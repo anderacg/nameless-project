@@ -1,0 +1,233 @@
+{
+  "name": "Parchment and Plum world artwork",
+  "status": "review; not integrated",
+  "source": "doc/concepts/parchment-plum-world-source-2026-11-28.png",
+  "sampling": "source resolution; no downsampling; binary alpha; one-pixel transparent border",
+  "scale": "independent source illustrations; not normalized to game world scale",
+  "assets": [
+    {
+      "id": "unit-swordsman",
+      "file": "assets/unit-swordsman.png",
+      "width": 220,
+      "height": 218,
+      "sourceRect": [
+        0,
+        0,
+        314,
+        314
+      ],
+      "category": "unit",
+      "frames": 1
+    },
+    {
+      "id": "unit-spearman",
+      "file": "assets/unit-spearman.png",
+      "width": 191,
+      "height": 251,
+      "sourceRect": [
+        314,
+        0,
+        313,
+        314
+      ],
+      "category": "unit",
+      "frames": 1
+    },
+    {
+      "id": "unit-archer",
+      "file": "assets/unit-archer.png",
+      "width": 219,
+      "height": 216,
+      "sourceRect": [
+        627,
+        0,
+        313,
+        314
+      ],
+      "category": "unit",
+      "frames": 1
+    },
+    {
+      "id": "unit-healer",
+      "file": "assets/unit-healer.png",
+      "width": 194,
+      "height": 214,
+      "sourceRect": [
+        940,
+        0,
+        314,
+        314
+      ],
+      "category": "unit",
+      "frames": 1
+    },
+    {
+      "id": "unit-bandit",
+      "file": "assets/unit-bandit.png",
+      "width": 193,
+      "height": 199,
+      "sourceRect": [
+        0,
+        314,
+        314,
+        313
+      ],
+      "category": "unit",
+      "frames": 1
+    },
+    {
+      "id": "animal-wolf",
+      "file": "assets/animal-wolf.png",
+      "width": 236,
+      "height": 181,
+      "sourceRect": [
+        314,
+        314,
+        313,
+        313
+      ],
+      "category": "animal",
+      "frames": 1
+    },
+    {
+      "id": "animal-deer",
+      "file": "assets/animal-deer.png",
+      "width": 193,
+      "height": 226,
+      "sourceRect": [
+        627,
+        314,
+        313,
+        313
+      ],
+      "category": "animal",
+      "frames": 1
+    },
+    {
+      "id": "animal-sheep",
+      "file": "assets/animal-sheep.png",
+      "width": 187,
+      "height": 153,
+      "sourceRect": [
+        940,
+        314,
+        314,
+        313
+      ],
+      "category": "animal",
+      "frames": 1
+    },
+    {
+      "id": "building-castle",
+      "file": "assets/building-castle.png",
+      "width": 263,
+      "height": 262,
+      "sourceRect": [
+        0,
+        627,
+        314,
+        313
+      ],
+      "category": "building",
+      "frames": 1
+    },
+    {
+      "id": "building-cottage",
+      "file": "assets/building-cottage.png",
+      "width": 240,
+      "height": 224,
+      "sourceRect": [
+        314,
+        627,
+        313,
+        313
+      ],
+      "category": "building",
+      "frames": 1
+    },
+    {
+      "id": "building-windmill",
+      "file": "assets/building-windmill.png",
+      "width": 212,
+      "height": 256,
+      "sourceRect": [
+        627,
+        627,
+        313,
+        313
+      ],
+      "category": "building",
+      "frames": 1
+    },
+    {
+      "id": "building-bridge",
+      "file": "assets/building-bridge.png",
+      "width": 271,
+      "height": 177,
+      "sourceRect": [
+        940,
+        627,
+        314,
+        313
+      ],
+      "category": "building",
+      "frames": 1
+    },
+    {
+      "id": "nature-oak",
+      "file": "assets/nature-oak.png",
+      "width": 259,
+      "height": 228,
+      "sourceRect": [
+        0,
+        940,
+        314,
+        314
+      ],
+      "category": "nature",
+      "frames": 1
+    },
+    {
+      "id": "nature-pine",
+      "file": "assets/nature-pine.png",
+      "width": 195,
+      "height": 237,
+      "sourceRect": [
+        314,
+        940,
+        313,
+        314
+      ],
+      "category": "nature",
+      "frames": 1
+    },
+    {
+      "id": "nature-rocks",
+      "file": "assets/nature-rocks.png",
+      "width": 233,
+      "height": 174,
+      "sourceRect": [
+        627,
+        940,
+        313,
+        314
+      ],
+      "category": "nature",
+      "frames": 1
+    },
+    {
+      "id": "nature-wheat",
+      "file": "assets/nature-wheat.png",
+      "width": 201,
+      "height": 208,
+      "sourceRect": [
+        940,
+        940,
+        314,
+        314
+      ],
+      "category": "nature",
+      "frames": 1
+    }
+  ]
+}

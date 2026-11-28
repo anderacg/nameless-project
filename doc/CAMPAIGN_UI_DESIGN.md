@@ -59,3 +59,5 @@ Character study v2 (2026-11-28): [compact swordsman](../prototype/art/concepts/s
 Native character redraw (2026-11-28): [swordsman v3](../prototype/art/concepts/swordsman-v3/README.md) replaces downsampling with directly authored integer-coordinate shapes on a 32 × 32 canvas. Large helmet, compact body, simple face and readable equipment. Review asset only; no runtime changes.
 
 Parchment and Plum asset study (2026-11-28): [16-piece UI pack](../prototype/art/concepts/parchment-plum-ui/README.md) adds four containers, four button states and eight transparent icons based on the saved concept. Source sheet, individual PNGs, manifest and preview are preserved. Review artwork only; nine-slice layout and game integration remain unimplemented.
+
+Parchment and Plum world assets (2026-11-28): [16-piece world pack](../prototype/art/concepts/parchment-plum-world/README.md) accompanies the UI pack with five units, three animals, four structures and four environment sprites. These are transparent static source-resolution illustrations, not native 32px frames or runtime replacements. Scene scale, animation and equipment layers remain to be authored.
