@@ -2297,3 +2297,5 @@ Character sprite study (2026-11-28): [human swordsman](art/concepts/swordsman/RE
 Character study v2 (2026-11-28): [compact swordsman](art/concepts/swordsman-v2/README.md) adds a larger-head alternative, native 32 × 32 idle PNG and exact enlarged preview. Not integrated into gameplay.
 
 Native character redraw (2026-11-28): [swordsman v3](art/concepts/swordsman-v3/README.md) contains a directly authored 32 × 32 idle PNG, reproducible drawing source, metadata and exact 12× preview. Not loaded by the game.
+
+Parchment and Plum UI assets (2026-11-28): [review pack](art/concepts/parchment-plum-ui/README.md) provides 16 local PNGs, dimensions manifest, preview and reproducible export script. Includes panels, button states and dock icons; not loaded by the game.

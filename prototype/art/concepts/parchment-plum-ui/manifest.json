@@ -1,0 +1,200 @@
+{
+  "name": "Parchment and Plum UI study",
+  "status": "review artwork; not integrated",
+  "source": "doc/concepts/parchment-plum-ui-source-2026-11-28.png",
+  "sampling": "source pixels preserved at 1:1; trimmed gutters; binary alpha",
+  "assets": [
+    {
+      "id": "panel-company",
+      "file": "assets/panel-company.png",
+      "width": 285,
+      "height": 129,
+      "sourceRect": [
+        0,
+        0,
+        314,
+        314
+      ]
+    },
+    {
+      "id": "panel-parchment",
+      "file": "assets/panel-parchment.png",
+      "width": 278,
+      "height": 129,
+      "sourceRect": [
+        314,
+        0,
+        313,
+        314
+      ]
+    },
+    {
+      "id": "frame-minimap",
+      "file": "assets/frame-minimap.png",
+      "width": 222,
+      "height": 222,
+      "sourceRect": [
+        627,
+        0,
+        313,
+        314
+      ]
+    },
+    {
+      "id": "bar-toolbar",
+      "file": "assets/bar-toolbar.png",
+      "width": 285,
+      "height": 72,
+      "sourceRect": [
+        940,
+        0,
+        314,
+        314
+      ]
+    },
+    {
+      "id": "button-normal",
+      "file": "assets/button-normal.png",
+      "width": 232,
+      "height": 228,
+      "sourceRect": [
+        0,
+        314,
+        314,
+        313
+      ]
+    },
+    {
+      "id": "button-hover",
+      "file": "assets/button-hover.png",
+      "width": 232,
+      "height": 228,
+      "sourceRect": [
+        314,
+        314,
+        313,
+        313
+      ]
+    },
+    {
+      "id": "button-selected",
+      "file": "assets/button-selected.png",
+      "width": 232,
+      "height": 228,
+      "sourceRect": [
+        627,
+        314,
+        313,
+        313
+      ]
+    },
+    {
+      "id": "button-pressed",
+      "file": "assets/button-pressed.png",
+      "width": 232,
+      "height": 228,
+      "sourceRect": [
+        940,
+        314,
+        314,
+        313
+      ]
+    },
+    {
+      "id": "icon-camp",
+      "file": "assets/icon-camp.png",
+      "width": 216,
+      "height": 192,
+      "sourceRect": [
+        0,
+        627,
+        314,
+        313
+      ]
+    },
+    {
+      "id": "icon-army",
+      "file": "assets/icon-army.png",
+      "width": 175,
+      "height": 198,
+      "sourceRect": [
+        314,
+        627,
+        313,
+        313
+      ]
+    },
+    {
+      "id": "icon-skills",
+      "file": "assets/icon-skills.png",
+      "width": 249,
+      "height": 166,
+      "sourceRect": [
+        627,
+        627,
+        313,
+        313
+      ]
+    },
+    {
+      "id": "icon-bag",
+      "file": "assets/icon-bag.png",
+      "width": 210,
+      "height": 182,
+      "sourceRect": [
+        940,
+        627,
+        314,
+        313
+      ]
+    },
+    {
+      "id": "icon-journal",
+      "file": "assets/icon-journal.png",
+      "width": 205,
+      "height": 202,
+      "sourceRect": [
+        0,
+        940,
+        314,
+        314
+      ]
+    },
+    {
+      "id": "icon-settings",
+      "file": "assets/icon-settings.png",
+      "width": 206,
+      "height": 203,
+      "sourceRect": [
+        314,
+        940,
+        313,
+        314
+      ]
+    },
+    {
+      "id": "icon-hourglass",
+      "file": "assets/icon-hourglass.png",
+      "width": 172,
+      "height": 212,
+      "sourceRect": [
+        627,
+        940,
+        313,
+        314
+      ]
+    },
+    {
+      "id": "icon-company",
+      "file": "assets/icon-company.png",
+      "width": 199,
+      "height": 211,
+      "sourceRect": [
+        940,
+        940,
+        314,
+        314
+      ]
+    }
+  ]
+}

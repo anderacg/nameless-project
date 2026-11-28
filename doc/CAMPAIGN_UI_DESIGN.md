@@ -57,3 +57,5 @@ Character sprite study (2026-11-28): [human swordsman](../prototype/art/concepts
 Character study v2 (2026-11-28): [compact swordsman](../prototype/art/concepts/swordsman-v2/README.md) revises the example toward oversized heads, short bodies and chunky equipment. Review only; source art and native 32 × 32 export are both saved.
 
 Native character redraw (2026-11-28): [swordsman v3](../prototype/art/concepts/swordsman-v3/README.md) replaces downsampling with directly authored integer-coordinate shapes on a 32 × 32 canvas. Large helmet, compact body, simple face and readable equipment. Review asset only; no runtime changes.
+
+Parchment and Plum asset study (2026-11-28): [16-piece UI pack](../prototype/art/concepts/parchment-plum-ui/README.md) adds four containers, four button states and eight transparent icons based on the saved concept. Source sheet, individual PNGs, manifest and preview are preserved. Review artwork only; nine-slice layout and game integration remain unimplemented.
