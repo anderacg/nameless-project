@@ -2303,3 +2303,5 @@ Parchment and Plum UI assets (2026-11-28): [review pack](art/concepts/parchment-
 Parchment and Plum world artwork (2026-11-28): [review pack](art/concepts/parchment-plum-world/README.md) adds 16 individual local PNGs plus dimensions manifest, source-preserving export script and preview. Matches the UI concept; static source artwork only, not normalized world-scale sprites or an in-game replacement.
 
 Native soldier idle (2026-11-28): [blue swordsman](art/concepts/parchment-plum-soldier-idle/README.md) adds a directly drawn 32 × 32 frame and 128 × 32 breathing strip with metadata and previews. Based on the Parchment and Plum world artwork; not loaded by the game.
+
+Sprite Studio design-resolution editing (2026-11-28): [tool documentation](../engine/sprite%20arts/README.md#design-resolution-bases-and-skeleton-setup) covers original-resolution soldier and chibi bases, editable rest joints and sockets, larger rectangular part grids, binding, fit/pan and project exports. This changes the authoring tool only, not live world/battle sprites.

@@ -1,5 +1,5 @@
 /* Regression checks for pixel binding, hierarchy, authored parts and clip data. */
-(function(){
+(async function(){
  const R=SpriteRig,E=SpriteStudio,lines=[],ok=(v,name)=>{if(!v)throw Error(name);lines.push('PASS '+name);},pixels=c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data,equal=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
  try{
   ok(E.defaults.eyes===false,'new characters retain the original faceless style');
@@ -39,6 +39,35 @@
   for(let i=0;i<sheet.manifest.frames.length;i++){const cell=sheet.manifest.frames[i],frame=R.render(asset,asset.clips[walk].frames[i].pose),cv=document.createElement('canvas');cv.width=cv.height=cell.width;cv.getContext('2d').drawImage(frame.image,(cell.width-frame.image.width)/2,(cell.height-frame.image.height)/2);const actual=sheet.image.getContext('2d').getImageData(cell.x,cell.y,cell.width,cell.height).data;if(!equal(pixels(cv),actual))throw Error('Clip sheet pixels differ from a rendered keyframe.');}
   ok(true,'clip PNG cells match independently rendered keyframes exactly');
   const gray=R.render(custom,{armR:{angle:30}},{grayscale:true}),data=pixels(gray.image);ok(data.every((v,i)=>i%4!==0||v===data[i+1]&&v===data[i+2])&&data.every((v,i)=>i%4!==3||v===0||v===255),'animated skin and authored parts retain grayscale and binary alpha');
+  await SpriteRigBases.ready();
+  const design=R.normalize(SpriteRigBases.project()),designModel=R.skin(design),designFrame=R.render(design,{}, {facing:'right'}),source=SpriteRigBases.sourceImage(),designCanvas=document.createElement('canvas');designCanvas.width=source.width;designCanvas.height=source.height;designCanvas.getContext('2d').drawImage(designFrame.image,-Math.round(designFrame.origin[0]),-Math.round(designFrame.origin[1]));
+  ok(source.width===220&&source.height===218&&equal(pixels(designCanvas),pixels(source)),'design base retains every original soldier pixel without resizing');
+  ok(R.dimensions(design).width===220&&R.dimensions(design).height===218,'design source keeps its rectangular dimensions');
+  ok(designModel.rest.head[1]<designModel.rest.chest[1]&&designModel.rest.chest[1]<designModel.rest.pelvis[1]&&designModel.rest.forearmR[0]>designModel.rest.armR[0],'chibi skeleton has anatomical head, torso, hip and elbow placement');
+  const turnedDesign=R.render(design,{armR:{angle:25}}),neutralWeapon=designFrame.joints.weapon,turnedWeapon=turnedDesign.joints.weapon;
+  ok(Math.hypot(turnedWeapon.x-neutralWeapon.x,turnedWeapon.y-neutralWeapon.y)>2&&turnedDesign.layers.weapon&&designFrame.layers.shield,'weapon and shield use independent child sockets and visible source segments');
+  const designLeft=R.render(design,{}, {facing:'left'}),mirror=document.createElement('canvas');mirror.width=mirror.height=designFrame.image.width;const mg=mirror.getContext('2d');mg.translate(mirror.width,0);mg.scale(-1,1);mg.drawImage(designFrame.image,0,0);
+  ok(equal(pixels(mirror),pixels(designLeft.image))&&designLeft.joints.weapon.x===mirror.width-1-neutralWeapon.x,'design facing mirrors artwork and sockets together');
+  const rp=R.normalize({...design,joints:{head:[102,110]}}),rpf=R.render(rp,{}, {facing:'right'});
+  ok(equal(pixels(rpf.image),pixels(designFrame.image))&&rpf.joints.head.x===102+rpf.origin[0],'rest pivot edits preserve neutral artwork');
+  ok(R.render(rp,{head:{angle:15}}).image.toDataURL()!==R.render(design,{head:{angle:15}}).image.toDataURL(),'custom rest pivots change the actual rotation center');
+  const bound=designModel.skin.find(p=>p.bone==='head'),rebound=R.normalize({...design,pixelEdits:[{x:bound.x,y:bound.y,bind:true,bone:'handR'}]}),reboundPixel=R.skin(rebound).skin.find(p=>p.x===bound.x&&p.y===bound.y);
+  ok(reboundPixel.bone==='handR'&&reboundPixel.color===bound.color,'rebinding source pixels preserves original artwork colors');
+  const outside=R.normalize({...design,pixelEdits:[{x:180,y:150,bone:'chest',material:'gold',tone:0},{x:220,y:0},{x:0,y:218}]});
+  ok(outside.pixelEdits.length===1&&R.skin(outside).skin.some(p=>p.x===180&&p.y===150&&p.channel==='gold'),'painting and bounds validation use the selected source dimensions');
+  for(const resolution of SpriteRigBases.sizes){const mannequin=R.normalize(SpriteRigBases.project('mannequin',resolution)),mr=R.render(mannequin);if(R.dimensions(mannequin).width!==resolution||!R.skin(mannequin).skin.length||!Number.isFinite(R.headGuide(mr).length))throw Error('Invalid mannequin '+resolution);}
+  ok(true,'mannequin bases work at all seven authoring resolutions');
+  const blank=R.normalize(SpriteRigBases.project('blank',128));ok(!R.skin(blank).skin.length&&Number.isFinite(R.headGuide(R.render(blank)).length),'blank larger canvases retain a valid skeleton and head guide');
+  const part64=R.part({width:64,height:32,bone:'handR'});part64.pixels[16*64+32]=0;const largePart=R.render({...design,parts:[part64]});
+  ok(part64.pixels.length===2048&&largePart.layers['part:'+part64.id].getContext('2d').getImageData(Math.round(largePart.joints.handR.x),Math.round(largePart.joints.handR.y),1,1).data[3]===255,'rectangular custom parts render at their bone pivots');
+  const part256=R.part({width:256,height:256});ok(part256.pixels.length===65536,'custom part sources support 256 by 256 pixels');
+  const center=R.part({});center.pixels[8*16+8]=0;const grown=R.resizePart(center,64,32),shrunk=R.resizePart(grown,16,16);
+  ok(grown.pixels[16*64+32]===0&&equal(shrunk.pixels,center.pixels),'part resizing preserves centered pixels and crops reversibly when no marks are outside');
+  const motion=R.normalize({...design,clips:[{id:'motion',frames:[{pose:{handR:{x:20}}}]}]});
+  ok(R.sample(motion.clips[0]).pose.handR.x===20&&R.sheet(motion).manifest.frames[0].pose.handR.x===20,'large-rig translations survive playback and sheet export');
+  ok(JSON.stringify(R.read(JSON.parse(JSON.stringify({...rp,parts:[part64]}))))===JSON.stringify(R.normalize({...rp,parts:[part64]})),'design pixels, rest pivots and variable parts round-trip in editable projects');
+  const designSheet=R.sheet(design,0,{facing:'right'});ok(designSheet.manifest.mirrored===false&&designSheet.manifest.frames[0].joints.weapon&&designSheet.manifest.project.base==='parchment-soldier','design sheet metadata retains native facing, sockets and the model recipe');
+  const dg=pixels(R.render(design,{}, {grayscale:true}).image);ok(dg.every((v,i)=>i%4!==0||v===dg[i+1]&&v===dg[i+2]),'original-color design artwork supports grayscale preview');
   lines.push('DONE '+lines.length+' checks');
  }catch(e){lines.push('FAIL '+e.message);console.error(e);}
  document.getElementById('out').textContent=lines.join('\n');window.rigCheckResults=lines;
