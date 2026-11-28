@@ -1,0 +1,16 @@
+{
+  "name": "Human swordsman native redraw",
+  "image": "idle-right.png",
+  "frameWidth": 32,
+  "frameHeight": 32,
+  "frames": 1,
+  "pose": "idle",
+  "facing": "front three-quarter",
+  "pivot": {
+    "x": 16,
+    "y": 31
+  },
+  "layers": "one baked sprite",
+  "status": "review only; not loaded by game",
+  "authoring": "integer-coordinate shapes on a native 32x32 grid; draw.py"
+}

@@ -55,3 +55,5 @@ Preserve the existing top-down world, seamless battles and current controls. The
 Character sprite study (2026-11-28): [human swordsman](../prototype/art/concepts/swordsman/README.md), one transparent 32 × 32 idle frame using the concept palette. Source art is preserved in `concepts/characters/`. Separate review asset; live sprites are unchanged.
 
 Character study v2 (2026-11-28): [compact swordsman](../prototype/art/concepts/swordsman-v2/README.md) revises the example toward oversized heads, short bodies and chunky equipment. Review only; source art and native 32 × 32 export are both saved.
+
+Native character redraw (2026-11-28): [swordsman v3](../prototype/art/concepts/swordsman-v3/README.md) replaces downsampling with directly authored integer-coordinate shapes on a 32 × 32 canvas. Large helmet, compact body, simple face and readable equipment. Review asset only; no runtime changes.
