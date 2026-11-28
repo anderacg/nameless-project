@@ -68,6 +68,25 @@
   ok(JSON.stringify(R.read(JSON.parse(JSON.stringify({...rp,parts:[part64]}))))===JSON.stringify(R.normalize({...rp,parts:[part64]})),'design pixels, rest pivots and variable parts round-trip in editable projects');
   const designSheet=R.sheet(design,0,{facing:'right'});ok(designSheet.manifest.mirrored===false&&designSheet.manifest.frames[0].joints.weapon&&designSheet.manifest.project.base==='parchment-soldier','design sheet metadata retains native facing, sockets and the model recipe');
   const dg=pixels(R.render(design,{}, {grayscale:true}).image);ok(dg.every((v,i)=>i%4!==0||v===dg[i+1]&&v===dg[i+2]),'original-color design artwork supports grayscale preview');
+  const components=SpriteRigComponents,partSources=components.sources(design),entryIds=partSources.entries.map(p=>p.id);
+  ok(components.equipment.every(id=>entryIds.includes(id)),'helmet, armor, collar, belt, trousers, boots, sword and shield have separate populated PNG layers');
+  ok(components.body.every(id=>entryIds.includes(id)),'every anatomical body segment has independent source artwork under equipment');
+  const rebuilt=document.createElement('canvas');rebuilt.width=partSources.image.width;rebuilt.height=partSources.image.height;for(const entry of partSources.entries)rebuilt.getContext('2d').drawImage(entry.image,...entry.offset);
+  ok(equal(pixels(rebuilt),pixels(partSources.image)),'cropped part PNGs reassemble exactly using their exported layer order and offsets');
+  ok(partSources.entries.every(p=>p.image.width>2&&p.image.height>2&&p.pivot.every(Number.isFinite)&&p.offset.every(Number.isFinite)),'independent part exports retain native pixels, pivots and transparent padding');
+  const helmetTurn=R.render(design,{helmet:{angle:20}},{facing:'right'});
+  ok(helmetTurn.layers.helmet.toDataURL()!==designFrame.layers.helmet.toDataURL()&&equal(pixels(helmetTurn.layers.head),pixels(designFrame.layers.head)),'helmet rotation is independent of the face and head artwork');
+  const armorHidden=R.render({...design,hidden:components.equipment},{},{facing:'right'});
+  ok(!armorHidden.layers.helmet&&!armorHidden.layers.armor&&armorHidden.layers.chest&&armorHidden.layers.armL&&armorHidden.layers.handL,'equipment can be removed while body and hidden-side limbs remain available');
+  ok(pixels(armorHidden.image).filter((v,i)=>i%4===3&&v).length>0&&armorHidden.image.toDataURL()!==designFrame.image.toDataURL(),'body-only view reveals actual underpainting instead of an empty silhouette');
+  const hiddenParts=components.sources({...design,hidden:['helmet','weapon']});
+  ok(hiddenParts.entries.find(p=>p.id==='helmet').visible===false&&hiddenParts.entries.find(p=>p.id==='weapon').visible===false,'part bundles include hidden equipment and record its visibility');
+  const covered=designModel.underlay.find(p=>p.bone==='chest'&&designModel.skin.some(q=>q.x===p.x&&q.y===p.y&&q.bone==='armor'));
+  const bodyPaint=R.normalize({...design,pixelEdits:[{x:covered.x,y:covered.y,layer:'chest',bone:'chest',material:'gold',tone:0}]});
+  ok(equal(pixels(R.render(bodyPaint,{}, {facing:'right'}).image),pixels(designFrame.image)),'painting the covered body does not repaint or remove its armor');
+  const bodyEdit=R.skin(bodyPaint);ok(bodyEdit.skin.some(p=>p.x===covered.x&&p.y===covered.y&&p.bone==='armor')&&bodyEdit.skin.some(p=>p.x===covered.x&&p.y===covered.y&&p.bone==='chest'&&p.channel==='gold'),'different parts can retain separate pixels at the same source coordinate');
+  const bodyErase=R.normalize({...design,pixelEdits:[{x:covered.x,y:covered.y,layer:'chest',erase:true}]});
+  ok(equal(pixels(R.render(bodyErase,{}, {facing:'right'}).image),pixels(designFrame.image))&&!R.skin(bodyErase).underlay.some(p=>p.x===covered.x&&p.y===covered.y&&p.bone==='chest'),'erasing the hidden body removes only that anatomical layer');
   lines.push('DONE '+lines.length+' checks');
  }catch(e){lines.push('FAIL '+e.message);console.error(e);}
  document.getElementById('out').textContent=lines.join('\n');window.rigCheckResults=lines;

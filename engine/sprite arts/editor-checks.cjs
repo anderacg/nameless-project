@@ -45,6 +45,14 @@ fs.mkdirSync(artifacts,{recursive:true});
   await app.evaluate(()=>spriteRigEditor.useBase('mannequin',128));ok(await app.evaluate(()=>SpriteRig.dimensions(spriteRigEditor.state.asset).width===128),'128px mannequin loads through the editor');
   await app.click('#rig-undo');ok(await app.evaluate(()=>spriteRigEditor.state.asset.base==='parchment-soldier'&&spriteRigEditor.state.view===256),'base changes can be undone without clipping the restored model');
   await app.evaluate(()=>spriteRigEditor.useBase('parchment-soldier',64));await app.evaluate(()=>spriteStudioUI.show('pose'));
+  await app.click('#rig-body-only');ok(await app.evaluate(()=>SpriteRigComponents.equipment.every(id=>spriteRigEditor.state.asset.hidden.includes(id))),'body-only toggle hides armor and weapons together');
+  await app.screenshot({path:path.join(artifacts,'sprite-editor-body-only.png')});
+  await app.click('#rig-equip-all');ok(await app.evaluate(()=>!spriteRigEditor.state.asset.hidden.some(id=>SpriteRigComponents.equipment.includes(id))),'equipment toggle restores independent layers');
+  await app.evaluate(()=>spriteStudioUI.show('export'));
+  const downloadPromise=app.waitForEvent('download');await app.click('#rig-export-parts');const download=await downloadPromise;await download.saveAs(path.join(artifacts,'soldier-separated-parts.zip'));
+  ok(await app.locator('#rig-parts-export-status').innerText().then(t=>t.includes('25 independent PNG parts')),'separated-parts ZIP downloads with body, armor and weapon PNGs');
+  await app.selectOption('#rig-source-part','helmet');const singlePromise=app.waitForEvent('download');await app.click('#rig-export-source-part');const single=await singlePromise;await single.saveAs(path.join(artifacts,'helmet.png'));ok(single.suggestedFilename()==='helmet.png','selected equipment exports independently as a PNG');
+  await app.evaluate(()=>spriteStudioUI.show('pose'));
   await app.screenshot({path:path.join(artifacts,'sprite-editor-desktop.png')});
   for(const size of [{width:390,height:844},{width:844,height:390}]){await app.setViewportSize(size);await app.waitForTimeout(150);ok(await app.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no horizontal overflow at '+size.width+' by '+size.height);await app.screenshot({path:path.join(artifacts,'sprite-editor-'+size.width+'.png'),fullPage:true});}
   await app.setViewportSize({width:1440,height:1000});await app.goto(url('index.html'));await app.waitForFunction(()=>window.studioLiveReady);await app.waitForFunction(()=>spriteRigEditor.state.asset.base==='parchment-soldier');

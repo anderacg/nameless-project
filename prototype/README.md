@@ -2305,3 +2305,5 @@ Parchment and Plum world artwork (2026-11-28): [review pack](art/concepts/parchm
 Native soldier idle (2026-11-28): [blue swordsman](art/concepts/parchment-plum-soldier-idle/README.md) adds a directly drawn 32 × 32 frame and 128 × 32 breathing strip with metadata and previews. Based on the Parchment and Plum world artwork; not loaded by the game.
 
 Sprite Studio design-resolution editing (2026-11-28): [tool documentation](../engine/sprite%20arts/README.md#design-resolution-bases-and-skeleton-setup) covers original-resolution soldier and chibi bases, editable rest joints and sockets, larger rectangular part grids, binding, fit/pan and project exports. This changes the authoring tool only, not live world/battle sprites.
+
+Separated soldier parts (2026-11-28): the [Sprite Studio](../engine/sprite%20arts/README.md#separate-soldier-body-armor-and-weapons) exports the approved soldier as 25 independent body/equipment PNGs with skeleton pivots and assembly offsets. Includes helmet, torso armor, belt, trousers, boots, sword and shield. Tool only; game sprites are unchanged.
