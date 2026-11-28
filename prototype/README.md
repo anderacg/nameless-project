@@ -2291,3 +2291,5 @@ Building and supply icons (2026-11-25): a local transparent SVG sheet adds a foa
 Validation: uiicons 24, inklook 26 and campaignhud 37 checks passed. The campaignhud fixture explicitly selects Forged; inklook exercises the default Ink theme. All new artwork loads locally, retains transparent corners and preserves icon sizing. No fingerprints were re-recorded.
 
 UI concept reference (2026-11-28): [Parchment and Plum](../doc/concepts/ashmark-parchment-plum-2026-11-28.png) shows desktop, portrait phone and landscape phone directions. Reference notes are in [Campaign UI](../doc/CAMPAIGN_UI_DESIGN.md#parchment-and-plum-concept-reference-2026-11-28). Concept only; runtime UI is unchanged.
+
+Character sprite study (2026-11-28): [human swordsman](art/concepts/swordsman/README.md) contains a transparent 32 × 32 idle PNG, metadata and an exact 12× preview. Review asset only; not loaded by the game.
