@@ -2289,3 +2289,5 @@ Validation: uiicons, 22 checks passed, including semantic routing, local image l
 
 Building and supply icons (2026-11-25): a local transparent SVG sheet adds a foaming tavern tankard, water drop, barracks, hall, notice board, storehouse, prison and tournament crest. Town navigation uses the dedicated building artwork. Water needs in the ink HUD, campaign resources, legacy party panel, army condition and refill action use the drop; inventory waterskins keep their leather-container artwork. Tavern and social-drink actions use the beer mug.
 Validation: uiicons 24, inklook 26 and campaignhud 37 checks passed. The campaignhud fixture explicitly selects Forged; inklook exercises the default Ink theme. All new artwork loads locally, retains transparent corners and preserves icon sizing. No fingerprints were re-recorded.
+
+UI concept reference (2026-11-28): [Parchment and Plum](../doc/concepts/ashmark-parchment-plum-2026-11-28.png) shows desktop, portrait phone and landscape phone directions. Reference notes are in [Campaign UI](../doc/CAMPAIGN_UI_DESIGN.md#parchment-and-plum-concept-reference-2026-11-28). Concept only; runtime UI is unchanged.

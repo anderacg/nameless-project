@@ -43,3 +43,11 @@ Validation: minimapgui 8, campaignhud 37 and mapzoom 37 passed (82 assertions), 
 Foreground flags (2026-11-22): structural flags on holdings, sites and camps retain their original scene paint for memory, and replay over visible characters before the GUI. The foreground queue preserves camera offsets, fine-resolution coordinates, ground lift and source alpha. World battles replay it after their actual fighters. Dedicated battle minimaps now share the final, unshaken GUI pass and 40% terrain opacity; map dots, borders and view rectangles remain clear. Checks: minimapgui covers flag placement, pixel occlusion, both minimap paths and their draw order.
 
 Foreground-layer validation: minimapgui 13 and mapzoom 37 assertions passed, with no runtime errors. Desktop and both phone orientations were checked at device scale 2.
+
+## Parchment and Plum concept reference (2026-11-28)
+
+![Desktop, portrait phone and landscape phone concept](concepts/ashmark-parchment-plum-2026-11-28.png)
+
+Saved at the owner's request as a visual reference, not an implemented UI. The concept combines warm parchment menus, dark plum frames, restrained muted-gold highlights, stepped paper corners and crisp pixel icons. Desktop keeps compact persistent panels; portrait phone uses a compact army card and touch dock; landscape phone rearranges the same components around the world and combat.
+
+Preserve the existing top-down world, seamless battles and current controls. The illustrated map, buildings and characters are placeholders for this UI study. Maintain one icon/material scale across panels, transparent icon backgrounds, clear selected/pressed states and appropriate touch targets. Water needs use a drop; taverns use a beer mug; enemy difficulty stays above visible targets rather than in a changing regional HUD panel. Actual dimensions and responsive breakpoints must be checked in the game.
