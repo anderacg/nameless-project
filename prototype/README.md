@@ -2293,3 +2293,5 @@ Validation: uiicons 24, inklook 26 and campaignhud 37 checks passed. The campaig
 UI concept reference (2026-11-28): [Parchment and Plum](../doc/concepts/ashmark-parchment-plum-2026-11-28.png) shows desktop, portrait phone and landscape phone directions. Reference notes are in [Campaign UI](../doc/CAMPAIGN_UI_DESIGN.md#parchment-and-plum-concept-reference-2026-11-28). Concept only; runtime UI is unchanged.
 
 Character sprite study (2026-11-28): [human swordsman](art/concepts/swordsman/README.md) contains a transparent 32 × 32 idle PNG, metadata and an exact 12× preview. Review asset only; not loaded by the game.
+
+Character study v2 (2026-11-28): [compact swordsman](art/concepts/swordsman-v2/README.md) adds a larger-head alternative, native 32 × 32 idle PNG and exact enlarged preview. Not integrated into gameplay.

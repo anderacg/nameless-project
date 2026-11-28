@@ -53,3 +53,5 @@ Saved at the owner's request as a visual reference, not an implemented UI. The c
 Preserve the existing top-down world, seamless battles and current controls. The illustrated map, buildings and characters are placeholders for this UI study. Maintain one icon/material scale across panels, transparent icon backgrounds, clear selected/pressed states and appropriate touch targets. Water needs use a drop; taverns use a beer mug; enemy difficulty stays above visible targets rather than in a changing regional HUD panel. Actual dimensions and responsive breakpoints must be checked in the game.
 
 Character sprite study (2026-11-28): [human swordsman](../prototype/art/concepts/swordsman/README.md), one transparent 32 × 32 idle frame using the concept palette. Source art is preserved in `concepts/characters/`. Separate review asset; live sprites are unchanged.
+
+Character study v2 (2026-11-28): [compact swordsman](../prototype/art/concepts/swordsman-v2/README.md) revises the example toward oversized heads, short bodies and chunky equipment. Review only; source art and native 32 × 32 export are both saved.
