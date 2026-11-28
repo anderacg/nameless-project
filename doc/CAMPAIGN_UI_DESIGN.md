@@ -61,3 +61,5 @@ Native character redraw (2026-11-28): [swordsman v3](../prototype/art/concepts/s
 Parchment and Plum asset study (2026-11-28): [16-piece UI pack](../prototype/art/concepts/parchment-plum-ui/README.md) adds four containers, four button states and eight transparent icons based on the saved concept. Source sheet, individual PNGs, manifest and preview are preserved. Review artwork only; nine-slice layout and game integration remain unimplemented.
 
 Parchment and Plum world assets (2026-11-28): [16-piece world pack](../prototype/art/concepts/parchment-plum-world/README.md) accompanies the UI pack with five units, three animals, four structures and four environment sprites. These are transparent static source-resolution illustrations, not native 32px frames or runtime replacements. Scene scale, animation and equipment layers remain to be authored.
+
+Native soldier idle (2026-11-28): [blue swordsman](../prototype/art/concepts/parchment-plum-soldier-idle/README.md) adapts the new world artwork directly onto a 32 × 32 grid. Static frame, four-entry/two-pose breathing strip, timing metadata and enlarged previews; foot soles remain anchored. Review only.
