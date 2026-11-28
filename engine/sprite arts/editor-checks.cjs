@@ -48,10 +48,14 @@ fs.mkdirSync(artifacts,{recursive:true});
   await app.click('#rig-body-only');ok(await app.evaluate(()=>SpriteRigComponents.equipment.every(id=>spriteRigEditor.state.asset.hidden.includes(id))),'body-only toggle hides armor and weapons together');
   await app.screenshot({path:path.join(artifacts,'sprite-editor-body-only.png')});
   await app.click('#rig-equip-all');ok(await app.evaluate(()=>!spriteRigEditor.state.asset.hidden.some(id=>SpriteRigComponents.equipment.includes(id))),'equipment toggle restores independent layers');
+  await app.click('#rig-blank-face');ok(await app.evaluate(()=>SpriteRigComponents.facial.every(id=>spriteRigEditor.state.asset.hidden.includes(id))),'blank-face toggle hides facial layers independently of equipment');
+  await app.click('#rig-body-only');await app.screenshot({path:path.join(artifacts,'sprite-editor-blank-face.png')});await app.click('#rig-show-face');await app.click('#rig-equip-all');
+  ok(await app.evaluate(()=>SpriteRigComponents.facial.every(id=>!spriteRigEditor.state.asset.hidden.includes(id))),'facial features can be restored independently');
   await app.evaluate(()=>spriteStudioUI.show('export'));
   const downloadPromise=app.waitForEvent('download');await app.click('#rig-export-parts');const download=await downloadPromise;await download.saveAs(path.join(artifacts,'soldier-separated-parts.zip'));
-  ok(await app.locator('#rig-parts-export-status').innerText().then(t=>t.includes('25 independent PNG parts')),'separated-parts ZIP downloads with body, armor and weapon PNGs');
+  ok(await app.locator('#rig-parts-export-status').innerText().then(t=>t.includes('32 independent PNG parts')),'separated-parts ZIP downloads with body, armor and weapon PNGs');
   await app.selectOption('#rig-source-part','helmet');const singlePromise=app.waitForEvent('download');await app.click('#rig-export-source-part');const single=await singlePromise;await single.saveAs(path.join(artifacts,'helmet.png'));ok(single.suggestedFilename()==='helmet.png','selected equipment exports independently as a PNG');
+  await app.selectOption('#rig-source-part','eyeL');const eyePromise=app.waitForEvent('download');await app.click('#rig-export-source-part');const eyeDownload=await eyePromise;await eyeDownload.saveAs(path.join(artifacts,'eyeL.png'));ok(eyeDownload.suggestedFilename()==='eyeL.png','individual eye PNG can be exported from the editor');
   await app.evaluate(()=>spriteStudioUI.show('pose'));
   await app.screenshot({path:path.join(artifacts,'sprite-editor-desktop.png')});
   for(const size of [{width:390,height:844},{width:844,height:390}]){await app.setViewportSize(size);await app.waitForTimeout(150);ok(await app.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no horizontal overflow at '+size.width+' by '+size.height);await app.screenshot({path:path.join(artifacts,'sprite-editor-'+size.width+'.png'),fullPage:true});}

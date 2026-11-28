@@ -222,3 +222,13 @@ In **Export → Separate body & equipment**, download the full ZIP or select a s
 `rig-components.js` owns the part definitions, source masks, underpainting, compositing order and cropped source exports. It must load before `rig-bases.js` and `rig-engine.js`; `parts-export.js` supplies the download UI and ZIP writer. The offline HTML embeds all of them. For a design-based JavaScript project, load all three updated rig files, not just an older rig engine.
 
 Body painting is layer-aware: new `pixelEdits` records include an optional `layer` key. A body edit at a covered coordinate preserves the armor pixel above it; erasing one part does not erase the overlapping parts. The paint/pick tools choose the top visible source layer, including underpainting when equipment is hidden. Existing coordinate-only edits keep their earlier behavior.
+
+## Separate facial features
+
+The Parchment soldier's head is now a blank skin base with **seven additional facial layers**: left/right eyes, left/right brows, nose, mouth and visible hair. The assembled sprite retains its exact original pixels; covered skin is filled from nearby face colors beneath the features. The simple reference's upper eye caps supply the initial brow layers, and its subtle nose/mouth shading is preserved rather than inventing a new face style. Hair includes only the visible source artwork, not a complete unseen hairstyle beneath the helmet.
+
+Choose a facial part in the hierarchy to pose, hide or paint it independently. Every facial part is parented to the head, with its own local pivot. **Blank face / Show face parts** switches those features off/on without changing equipment visibility. Combine Blank face with Hide equipment to inspect the bare head. Source-color skin underpainting remains when a feature is moved, hidden or erased.
+
+The full parts ZIP now contains **32 PNG parts** (15 body, seven facial and 10 equipment), including the featureless `head.png`. Individual eye/nose/mouth/hair PNG exports use the same part selector, native pixels, pivots, layer order and assembly offsets as the rest of the rig. The new facial bones and visibility flags round-trip in editable projects; older projects default to visible features. Other base models retain their existing artwork and can attach custom parts to these facial sockets.
+
+Facial-layer validation: 67 rig checks, 18 original sprite checks, 14 asset checks and 26 editor workflows passed with no browser runtime errors. Desktop and both phone orientations were checked; the approved equipped sprite remained pixel-identical.

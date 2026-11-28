@@ -87,6 +87,17 @@
   const bodyEdit=R.skin(bodyPaint);ok(bodyEdit.skin.some(p=>p.x===covered.x&&p.y===covered.y&&p.bone==='armor')&&bodyEdit.skin.some(p=>p.x===covered.x&&p.y===covered.y&&p.bone==='chest'&&p.channel==='gold'),'different parts can retain separate pixels at the same source coordinate');
   const bodyErase=R.normalize({...design,pixelEdits:[{x:covered.x,y:covered.y,layer:'chest',erase:true}]});
   ok(equal(pixels(R.render(bodyErase,{}, {facing:'right'}).image),pixels(designFrame.image))&&!R.skin(bodyErase).underlay.some(p=>p.x===covered.x&&p.y===covered.y&&p.bone==='chest'),'erasing the hidden body removes only that anatomical layer');
+  const faceParts=components.sources(design),faceIds=components.facial;
+  ok(faceIds.length===7&&faceIds.every(id=>faceParts.entries.some(p=>p.id===id&&p.category==='face')),'eyes, brows, nose, mouth and hair export as seven populated facial layers');
+  const movedEye=R.render(design,{eyeL:{x:3}},{facing:'right'});
+  ok(movedEye.layers.eyeL.toDataURL()!==designFrame.layers.eyeL.toDataURL()&&equal(pixels(movedEye.layers.eyeR),pixels(designFrame.layers.eyeR))&&equal(pixels(movedEye.layers.head),pixels(designFrame.layers.head)),'moving one eye preserves the other eye and blank face');
+  const nakedFace=R.render({...design,hidden:faceIds},{},{facing:'right'}),faceCenter=[Math.round(nakedFace.origin[0]+90),Math.round(nakedFace.origin[1]+82)],basePixel=nakedFace.layers.head.getContext('2d').getImageData(...faceCenter,1,1).data;
+  ok(faceIds.every(id=>!nakedFace.layers[id])&&basePixel[3]===255&&basePixel[0]>135,'hiding facial features reveals filled skin instead of eye holes');
+  const sourceHead=faceParts.entries.find(p=>p.id==='head'),headPixel=sourceHead.image.getContext('2d').getImageData(90-sourceHead.sourceOffset[0],82-sourceHead.sourceOffset[1],1,1).data;
+  ok(headPixel[3]===255&&headPixel[0]>135,'head PNG is a blank face base underneath its independent eyes');
+  const faceTurn=R.render(design,{head:{angle:15}},{facing:'right'});
+  ok(faceIds.every(id=>faceTurn.joints[id].parent==='head'&&Math.abs(faceTurn.joints[id].angle-faceTurn.joints.head.angle)<1e-8),'all facial parts inherit the head transform');
+  ok(faceParts.entries.find(p=>p.id==='nose').pivot.every(Number.isFinite)&&faceParts.manifest.parts.filter(p=>p.category==='face').length===7,'facial PNG exports include native dimensions, local pivots and assembly offsets');
   lines.push('DONE '+lines.length+' checks');
  }catch(e){lines.push('FAIL '+e.message);console.error(e);}
  document.getElementById('out').textContent=lines.join('\n');window.rigCheckResults=lines;
