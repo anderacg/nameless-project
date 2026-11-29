@@ -1085,6 +1085,14 @@ const EXPECT={W1:'fdc52781',W2:'99e50804',W3:'d8106001',W4:'444dcdf5',W5:'bc12ad
 //  it (WORLD_TERRAIN.cast; gfx/worldterrain.js terrainChunk; tests/landshade.js); the levels' window wider west and north for it,
 //  so a chunk's steps by its edges are evened over the same ground as its neighbour's. The painted land only: W1-W4, W7, W8, B2
 //  and the sums held)
+// (W5 and W6 moved 2026-11-29, on purpose, 5dce3faa to 200ea792 and 5ed1cb6d to fafcbd21 on Linux Chromium: the owner, "Water color
+//  seems to have a sharp cut, can you make them blend more together", "Recheck water flow effect, right now it looks weird" and
+//  "Can we make the bridge have the center that has no stair". The painted water where two waters meet (a lake's shallows no
+//  longer along a big river's water, a brook's pale wedge out in a big river gone, a ford a track was laid over painted a ford:
+//  gfx/worldterrain.js DLR, ownSeg, fordTile, terDepthField; WORLD_TERRAIN.water.mouth, up; tests/waterblend.js): W5 and W6. The
+//  streaks on a big river fewer, shorter and fainter (WORLD_WAYS.river.flow.ink, wide.on, wide.len) and a bridge's cart way
+//  (gfx/worldways.js bridgeSlope; tests/bridgeroads.js), both drawn over the painted land: W6 only (663a5826 with the streaks 9 px
+//  long, fafcbd21 at 11). The generator untouched: W1-W4, W7, W8, B2 and the sums held)
 const SUMS={classic:'ae8faef9','Normal s1':'d13b56ff','Normal s2':'00c4e252','Normal s3':'ac5b694b','Large s1':'ce16e24d'};
 const r0=Math.random,pn=performance.now,t0=pn.call(performance),restorePaint=Kit.paintProgress();
 Kit.progress('worldprint start');
