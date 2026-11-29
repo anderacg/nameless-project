@@ -23,6 +23,13 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,W=t.WIND,Wd=t.Wind,Lv=t.Leaves,WK=
    ok(still.every(v=>v===0)&&low.every(v=>v===0),'in still air every clump stands upright (under '+W.calm+')');
    ok(part(breeze)>.02&&part(breeze)<part(gale)&&Math.max(...breeze.map(Math.abs))<=2,'a breeze stirs a few ('+Math.round(part(breeze)*100)+'% leaning, a px or two), a gale most ('+Math.round(part(gale)*100)+'%)');
    ok(mean(gale)>.5&&mean(west)<-.5&&gale.every(v=>Math.abs(v)<=n),'in a gale it leans downwind (east '+mean(gale).toFixed(2)+', west '+mean(west).toFixed(2)+' px on average), never past its most ('+n+')');
+   // (the owner, 2026-11-29: "make sure grass sway with the wind directions, and less sway when there no wind": it rocked both ways
+   //  about upright. Now always the wind's way, at any strength; and the lighter the air the fewer lean and the less they move)
+   {const S=[.13,W.kinds.clear,.42,.7,1],E=S.map(s=>leans(s,1)),Wt=S.map(s=>leans(s,-1)),against=E.reduce((a,v)=>a+v.filter(x=>x<0).length,0)+Wt.reduce((a,v)=>a+v.filter(x=>x>0).length,0);
+    ok(against===0&&E.every(v=>v.some(x=>x>0))&&Wt.every(v=>v.some(x=>x<0)),'at every strength a clump leans the wind\'s way or stands upright, none against it ('+against+' against, of '+E.length*2*E[0].length+' looks east and west)');
+    // (how much it moves: a clump's lean changing from one look to the next, 0.37 s on)
+    const stir=s=>{Wd.hold={s,d:1};let c=0,m=0;const was=[];for(let q=0;q<40;q++){Wd.read(0,0,100+q*.37);for(let i=0;i<60;i++){const v=Wd.grassLean(i*17,i*11,n);if(q){m++;if(v!==was[i])c++}was[i]=v}}return c/m},P1=E.map(part),M1=E.map(mean),St=S.map(stir);
+    ok(P1.every((v,i)=>!i||v>P1[i-1])&&M1.every((v,i)=>!i||v>M1[i-1])&&P1[1]<.25&&St[0]<St[4]&&St[1]<St[4],'the lighter the air the fewer lean and the less: '+S.map((s,i)=>s+': '+Math.round(P1[i]*100)+'%, '+M1[i].toFixed(2)+' px').join('; ')+' (a clear day\'s most '+W.kinds.clear+': under a quarter of the clumps; changing a look '+St.map(v=>Math.round(v*100)+'%').join(', ')+')')}
    Wd.hold={s:.7,d:1};Wd.read(0,0,50);const crop=t.CropWind.phase(80,80,'wheat',50),veg=Array.from({length:40},(_,i)=>Math.abs(t.CropWind.phase(80,80,'veg',i*.5))),wh=Array.from({length:40},(_,i)=>Math.abs(t.CropWind.phase(80,80,'wheat',i*.5)));
    ok(Math.max(...wh)>=Math.max(...veg)&&Math.max(...wh)>0&&Math.abs(crop)<=t.CropWind.lean,'the crops by the same wind, wheat more than broad leaves')}
   // ---- what stands
@@ -31,6 +38,7 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,W=t.WIND,Wd=t.Wind,Lv=t.Leaves,WK=
    ok(calm.every(v=>v===0)&&st.every(v=>v===0),'a tree stands still under '+W.tree.from+'; a stone in any wind');
    ok(br.some(Boolean)&&br.filter(Boolean).length<br.length*.7&&Math.max(...br.map(Math.abs))===1,'in a fresh wind its crown stirs a fine px now and then ('+Math.round(br.filter(Boolean).length/br.length*100)+'% of the time)');
    ok(Math.max(...ga.map(Math.abs))<=W.tree.most&&mean(ga)>.3&&mean(gw)<-.3&&mean(bu.map(Math.abs))<=mean(ga.map(Math.abs)),'in a gale it leans downwind, '+W.tree.most+' fine px at most ("not too much"); a bush less');
+   ok(![...br,...ga,...bu].some(v=>v<0)&&!gw.some(v=>v>0),'and never against the wind, as the grass');
    // (laid: whole in still air; its foot still, its crown moved)
    const c=t.ctx,di=c.drawImage,calls=[];c.drawImage=function(...a){calls.push(a)};
    try{const im=document.createElement('canvas');im.width=20;im.height=40;Wd.lay(im,100,50,10,20,2,0);const one=calls.length;calls.length=0;Wd.lay(im,100,50,10,20,2,2);
@@ -61,7 +69,7 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,W=t.WIND,Wd=t.Wind,Lv=t.Leaves,WK=
    Wd.hold={s:0,d:1};Wd.read(0,0);run(3);const gone=Gu.list.length,idle=Gu.pool.idle;Wd.hold={s:1,d:1};Wd.read(0,0);run(1);A.on=false;Gu.frame(cam);const off=Gu.list.length;A.on=true;Math.random=R0;
    ok(gone===0&&idle>0&&Gu.pool.out===0&&off===0&&n===0,'the wind dropped, they fade and are given back to their pool; Ambient life off: none; no Math.random ('+n+')')}
   // ---- the switch
-  {Wd.hold=null;W.on=false;const N=Wd.read(P.x,P.y);ok(N.sway===1&&N.tree===0,'WIND.on false: the grass sways as it always did, nothing else moves');W.on=true}
+  {Wd.hold=null;W.on=false;const N=Wd.read(P.x,P.y);ok(N.sway===1&&N.tree===0,'WIND.on false: the grass sways by one steady wind, nothing else moves');W.on=true}
   // ---- on the map's frame
   {Wd.hold={s:1,d:1};let err='';try{for(let i=0;i<6;i++){now+=50;t.drawWorld()}}catch(e){err=e.message}ok(!err&&Wd.now.s===1,'the map draws in a gale'+(err?' ('+err+')':''))}
  }finally{performance.now=pn;Math.random=R0;t.Weather.sample=samp0;Wd.hold=null;W.on=true;A.on=on0;Lv.pool.drain(Lv.list);t.Gusts.pool.drain(t.Gusts.list)}

@@ -25,13 +25,17 @@ class Wind{
     // (what each mover reads of it: the grass's sway and lean; a tree's)
     const s=N.s,G=WIND.grass,T=WIND.tree,u=s<WIND.calm?-1:(s-WIND.calm)/(1-WIND.calm),v=s<T.from?-1:(s-T.from)/(1-T.from);
     if(!WIND.on){N.sway=1;N.bias=0;N.tree=0;N.treeBias=0;return N}// (off: the grass as it always swayed, nothing else)
-    N.sway=u<0?0:G.sway[0]+(G.sway[1]-G.sway[0])*u;N.bias=u<0?0:N.d*G.lean*u*u;N.tree=v<0?0:T.sway[0]+(T.sway[1]-T.sway[0])*v;N.treeBias=v<0?0:N.d*T.lean*v;return N}
-  // (a clump's lean at fine px (X, Y), n its most, k its share (a crop's): its two waves rolling downwind, times the wind's sway)
-  static grassLean(X,Y,n,k=1,t=this.now.t){const N=this.now;if(!N.sway)return 0;const G=WORLD_FLORA.grass,d=N.d;
-    const v=k*G.wind*(N.bias+N.sway*(Math.sin(t*1.9-d*X*.05+Y*.03)+.8*Math.sin(t*G.gust[1]*6.28/3-d*X*6.28/G.gust[0]-Y*.01)));return Math.max(-n,Math.min(n,Math.round(v)))}
-  // (how far a standing thing's top is moved now, fine px: 0 in still air and for what does not sway)
-  static shift(p){const N=this.now,k=N.tree&&WIND.tree.kinds[p.kind];if(!k)return 0;const m=WIND.tree.most;
-    return Math.max(-m,Math.min(m,Math.round(k*(N.treeBias+N.tree*Math.sin(N.t*.75+p.x*.11+p.y*.07)))))}
+    N.sway=u<0?0:G.sway[0]+(G.sway[1]-G.sway[0])*u;N.bias=u<0?0:G.lean*u*u;N.tree=v<0?0:T.sway[0]+(T.sway[1]-T.sway[0])*v;N.treeBias=v<0?0:T.lean*v;return N}
+  /* a clump's lean at fine px (X, Y), n its most, k its share (a crop's). Always the wind's way, never against it (the owner,
+     2026-11-29: "make sure grass sway with the wind directions, and less sway when there no wind"; it rocked both ways about
+     upright, as much upwind as down, and only a gale set it leaning): two waves roll downwind over the land, each a gust passing;
+     a clump bends downwind as one comes over it (g, 0 between gusts to 1 at its crest, sharpened by WIND.grass.gust so the
+     crests are short and the grass between them upright) and stands up again behind it, by the wind's sway; a strong wind holds
+     it down besides (bias) */
+  static grassLean(X,Y,n,k=1,t=this.now.t){const N=this.now;if(!N.sway)return 0;const G=WORLD_FLORA.grass,d=N.d,
+      g=.5+(Math.sin(t*1.9-d*X*.05+Y*.03)+.8*Math.sin(t*G.gust[1]*6.28/3-d*X*6.28/G.gust[0]-Y*.01))/3.6,v=Math.min(n,Math.round(k*G.wind*(N.bias+N.sway*g**WIND.grass.gust)));return v>0?d*v:0}
+  // (how far a standing thing's top is moved now, fine px: 0 in still air and for what does not sway; downwind only, as the grass)
+  static shift(p){const N=this.now,k=N.tree&&WIND.tree.kinds[p.kind];if(!k)return 0;const g=.5+.5*Math.sin(N.t*.75+p.x*.11+p.y*.07),v=Math.min(WIND.tree.most,Math.round(k*(N.treeBias+N.tree*g*g)));return v>0?N.d*v:0}
   /* a standing thing's picture im laid at (sx, sy) (game px, w x h; r its fine px a game px), its top moved sh fine px: its foot
      still (the rest below WIND.tree.split of its height), its middle half as far, its crown all of it; sh 0: laid whole */
   static lay(im,sx,sy,w,h,r,sh){if(!sh){ctx.drawImage(im,sx,sy,w,h);return}const H=im.height,W=im.width,a=Math.round(H*WIND.tree.split),b=Math.round(H*(WIND.tree.split+.24)),m=Math.round(sh/2);

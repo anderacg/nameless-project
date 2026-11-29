@@ -85,10 +85,13 @@ const WEATHER={on:true,
    in still weather, in a gale: the calmer the day the deeper its lulls), so on a clear day the air stands still about half the time,
    between breezes, and a storm never drops under half its strength. Under calm nothing moves.
    Its way, west or east: the falling weather's own slant (a kind's art.fall.vx), else the day's and the region's (turn: days it holds).
-   grass: a clump's lean (worldterrain.js terrainEnts; the crops' too, worldart.js CropWind): its two rolling waves times sway (at a
-     breeze, at a gale), and lean px more downwind at a gale.
+   grass: a clump's lean (worldterrain.js terrainEnts; the crops' too, worldart.js CropWind), always downwind (the owner, 2026-11-29:
+     "make sure grass sway with the wind directions, and less sway when there no wind"): as a gust's wave comes over it it bends
+     sway px that way at the wave's crest (at a breeze, at a gale; gust: how sharp the crest, 1 a plain wave, more a shorter
+     crest and more of the grass upright between), and a strong wind holds it lean px down besides at a gale. So a breeze ticks a
+     clump in six or so a px downwind as each gust passes, and in a gale all of it lies over, one to three px, rolling.
    tree: what stands sways by its kind's share (kinds), from strength from up: its crown moved lean fine px downwind at a gale and
-     sway (at from, at a gale) fine px to and fro, most at most; its trunk still (split: the crown's share of its picture; its
+     sway (at from, at a gale) fine px more as a gust passes, downwind only as the grass, most at most; its trunk still (split: the crown's share of its picture; its
      middle half as far).
    leaf: leaves let go by the trees in view, from strength from: rate a second a tree at a gale, times the season's and the climate's
      share (season, clims: none from the frost's firs or the desert), most at once; each falls fall px a second from its crown, drifts
@@ -100,7 +103,7 @@ const WEATHER={on:true,
 const WIND={on:true,calm:.12,
   kinds:{clear:.22,cloudy:.42,rain:.6,storm:1,fog:.04,snow:.35,blizzard:1,sandstorm:1,heat:.1},
   gust:{slow:37,quick:13,far:900,lull:[0,.5]},turn:2,
-  grass:{sway:[.35,1.6],lean:1.1},
+  grass:{sway:[.6,2.6],lean:1.1,gust:2},
   tree:{from:.2,sway:[.4,1.4],lean:.8,most:2,split:.36,kinds:{tree:1,bush:.6,reeds:1,fern:.5}},
   leaf:{on:true,from:.2,rate:.22,most:48,fall:[7,13],drift:[14,34],flutter:2.2,rest:2.5,season:{spring:.5,summer:.5,autumn:2.5,winter:.25},clims:{grass:1,swamp:.7},size:2,lit:1.3},
   streak:{on:true,from:.3,rate:[1,7],most:14,len:[40,90],speed:[80,160],life:[.9,1.6],curl:3,thick:1,alpha:.5,col:'255,255,255'}};
