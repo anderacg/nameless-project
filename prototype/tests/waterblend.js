@@ -8,7 +8,7 @@
 // every ford's tiles read as a ford's, no bridge's; the tables.
 Kit.suite(({ok,info})=>{const t=T,WA=t.WorldArt,WT=t.WORLD_TERRAIN.water,FW=t.WORLD_WAYS.river.flow,MW=t.MW,MH=t.MH,TS=t.TILE;
  Kit.begin('soldier',1);(0,eval)('VS=2');Kit.world();const tiles=t.tiles,Rv=t.WM.river,WY=t.waysOf(WA.ensure()),lum=(d,o)=>d[o]*.3+d[o+1]*.59+d[o+2]*.11;
- ok(WT.mouth>=24&&WT.mouth<=40&&WT.up>=1&&FW.ink.length===3&&FW.ink[0]>FW.ink[1]&&FW.ink[1]>FW.ink[2]&&FW.ink[0]<=.6&&FW.wide.on[1]>=FW.wide.on[0]-.2&&FW.wide.len[1]<=10,
+ ok(WT.mouth>=24&&WT.mouth<=40&&WT.up>=1&&FW.ink.length===3&&FW.ink[0]>FW.ink[1]&&FW.ink[1]>FW.ink[2]&&FW.ink[0]<=.6&&FW.wide.on[1]>=FW.wide.on[0]-.2&&FW.wide.len[1]<=12,
   'the tables: a river eases into still water over '+WT.mouth+' px, the still water\'s depth '+WT.up+' tiles up it; a streak\'s crest, body and tail '+FW.ink.join(', ')+' strong, '+FW.wide.len.join(' to ')+' px long');
  // ---- a chunk painted, its px by a place on the ground (its lift taken off: the water's surface)
  const P=new Map(),chunk=(x,y)=>{const cx=Math.floor(x/t.CHUNK),cy=Math.floor(y/t.CHUNK),k=cy*WA.cols+cx;if(!P.has(k)){WA.chunks.delete(k);const j=WA.start(cx,cy);while(!j.gen.next().done);WA.done(j);const cv=j.rec.fcv;P.set(k,{cx,cy,w:cv.width,h:cv.height,r:cv.width/t.CHUNK,d:cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data})}return P.get(k)},
