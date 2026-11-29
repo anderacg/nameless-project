@@ -299,11 +299,12 @@ class CampFolk{
   static draw(s,ents,cam,V){const C=this.of.get(s);if(!C)return;const cl=dressClimAt(s.x,s.y),S=yourSight(V),k0=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,race=s.folkRace,now=performance.now()/1000;
     // (its animals as the herds are drawn (critters.js, gfx/sprites.js critterArt): their battle figure at the marchers' scale)
     for(const b of C.beasts){if(!S.sees(b.x,b.y,1.2))continue;ents.push({x:b.x,y:b.y,f:()=>{const A0=critterArt(b.id,0,b.v),N=PX.MAP_STEPS,fr=b.moving?Math.floor(b.walked/Math.max(4,A0.w)*N)%N:0,A=critterArt(b.id,fr,b.v),sx=Math.round(b.x-cam.x),sy=Math.round(b.y-cam.y),w=Math.max(4,A.w-2);
-      ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(sx-(w>>1),sy-1,w,2);ctx.save();ctx.translate(sx,sy);ctx.scale(b.dir<0?-A.k:A.k,A.k);ctx.drawImage(A.s,-(A.s.width>>1),-A.s.height+(A.k<1?2:1));ctx.restore()}})}
+      ctx.save();subT(b);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(sx-(w>>1),sy-1,w,2);ctx.restore();ctx.save();subT(b);ctx.translate(sx,sy);ctx.scale(b.dir<0?-A.k:A.k,A.k);ctx.drawImage(A.s,-(A.s.width>>1),-A.s.height+(A.k<1?2:1));ctx.restore()}})}
     for(const p of C.ppl){if(p.hid||SiteLife.busy(p)||!S.sees(p.x,p.y,1.2))continue;
       ents.push({x:p.x,y:p.y,f:()=>dressedIn(cl,()=>{const pose=p.moving?2+footFrame(p.walked,p.v):0,sp=p.R.unit?unitSprite(RACES[race][p.R.unit],0,false,p.v,pose,false,false,s.TR.col):personSprite(p.R.look,race,p.v+p.i,pose),
         k=k0*(p.R.child?.72:1),low=!p.moving&&(p.kneel||p.mode==='seat'&&!p.R.watch&&!p.play),[L,l]=ENCAMP.folk.sit,bob=p.play&&!p.moving&&Math.floor(now*3+p.i)%2?1:0,sx=Math.round(p.x-cam.x),sy=Math.round(p.y-cam.y),W2=sp.width,H=sp.height;
-        ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(sx-2,sy-1,5,2);ctx.save();ctx.translate(sx,sy-bob);ctx.scale(p.dir<0?-k:k,k);const X0=-Math.floor(W2/2),F0=H-1-L;/* (F0: the row his legs begin at, the sprite's last row empty under his feet) */
+        // (placed to a part of a px as a marching man is, render.js subT: a camp's people walked a whole map px at a time)
+        ctx.save();subT(p);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(sx-2,sy-1,5,2);ctx.restore();ctx.save();subT(p);ctx.translate(sx,sy-bob);ctx.scale(p.dir<0?-k:k,k);const X0=-Math.floor(W2/2),F0=H-1-L;/* (F0: the row his legs begin at, the sprite's last row empty under his feet) */
         if(!low)ctx.drawImage(sp,0,0,W2,H,X0,-H+2,W2,H);else{ctx.drawImage(sp,0,0,W2,F0,X0,-H+2+L-l,W2,F0);ctx.drawImage(sp,0,F0,W2,L,X0,1-l,W2,l)}ctx.restore()})})}}
 }
 Systems.add({name:'camp folk',order:{frame:141},frame:d=>CampFolk.step(d)});

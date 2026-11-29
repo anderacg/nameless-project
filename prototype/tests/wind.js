@@ -52,9 +52,17 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,W=t.WIND,Wd=t.Wind,Lv=t.Leaves,WK=
    const made=pool.made;run(W.leaf.rest+16,false);ok(Lv.list.length===0&&pool.out===0&&pool.idle>0&&pool.made===made,'landed, a leaf lies a moment, fades and is given back (all '+pool.idle+' idle again)');
    Wd.read(0,0);run(2);const some=Lv.list.length;A.on=false;trees();Lv.frame(cam);const off=Lv.list.length;A.on=true;Math.random=R0;
    ok(some>0&&off===0&&n===0,'Ambient life off: none; and no Math.random drawn ('+n+')')}
+  // ---- the wind seen: streaks (the owner, 2026-11-29: "Can you add the wind effect?")
+  {const Gu=t.Gusts,S=W.streak,cam={x:P.x-200,y:P.y-100},run=secs=>{for(let i=0;i<secs*20;i++){now+=50;Gu.frame(cam)}};let n=0;A.on=true;Math.random=()=>{n++;return R0()};
+   Wd.hold={s:S.from-.02,d:1};Wd.read(0,0);Gu.t=0;run(3);const calm=Gu.list.length;
+   Wd.hold={s:1,d:1};Wd.read(0,0);run(2);const some=Gu.list.slice(),x0=some.map(o=>o.x);run(.2);const east=some.filter((o,i)=>o.x>x0[i]).length;
+   Wd.hold={s:1,d:-1};Wd.read(0,0);Gu.pool.drain(Gu.list);run(1.5);const w0=Gu.list.slice(),xw=w0.map(o=>o.x);run(.2);const west=w0.filter((o,i)=>o.x<xw[i]).length;
+   ok(calm===0&&some.length>=2&&some.length<=S.most&&east===some.length&&w0.length>0&&west===w0.length,'under '+S.from+' no streak; in a gale they sweep downwind across the view, east or west as it blows ('+some.length+' at once, '+S.most+' at most)');
+   Wd.hold={s:0,d:1};Wd.read(0,0);run(3);const gone=Gu.list.length,idle=Gu.pool.idle;Wd.hold={s:1,d:1};Wd.read(0,0);run(1);A.on=false;Gu.frame(cam);const off=Gu.list.length;A.on=true;Math.random=R0;
+   ok(gone===0&&idle>0&&Gu.pool.out===0&&off===0&&n===0,'the wind dropped, they fade and are given back to their pool; Ambient life off: none; no Math.random ('+n+')')}
   // ---- the switch
   {Wd.hold=null;W.on=false;const N=Wd.read(P.x,P.y);ok(N.sway===1&&N.tree===0,'WIND.on false: the grass sways as it always did, nothing else moves');W.on=true}
   // ---- on the map's frame
   {Wd.hold={s:1,d:1};let err='';try{for(let i=0;i<6;i++){now+=50;t.drawWorld()}}catch(e){err=e.message}ok(!err&&Wd.now.s===1,'the map draws in a gale'+(err?' ('+err+')':''))}
- }finally{performance.now=pn;Math.random=R0;t.Weather.sample=samp0;Wd.hold=null;W.on=true;A.on=on0;Lv.pool.drain(Lv.list)}
+ }finally{performance.now=pn;Math.random=R0;t.Weather.sample=samp0;Wd.hold=null;W.on=true;A.on=on0;Lv.pool.drain(Lv.list);t.Gusts.pool.drain(t.Gusts.list)}
 });

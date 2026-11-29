@@ -2,7 +2,7 @@
 /* ---------- the wind, as drawn (its numbers: data/weather.js WIND) ----------
    Wind.read(x, y, now): the wind where you look, read once a frame (worldterrain.js terrainEnts): s its strength 0-1, d its way
    (-1 west, 1 east), kept in Wind.now for all that moves by it this frame: the grass and the crops (grassLean), what stands
-   (shift: a tree's crown, a bush, the reeds), the leaves (Leaves). grassLean's t: a moment other than the frame's (the crops' test). A pure reading of the clock, the place and the weather: the
+   (shift: a tree's crown, a bush, the reeds), the leaves (Leaves), the streaks that show it (Gusts). grassLean's t: a moment other than the frame's (the crops' test). A pure reading of the clock, the place and the weather: the
    same moment gives the same wind (the tests hold the clock), nothing kept between frames but the leaves in the air.
    Wind.hold {s, d}: the wind held so (the tests, the lab); null: the weather's.
    Leaves: a leaf is taken from a pool (core/pool.js) when a tree lets it go and given back when it has faded; drawn over
@@ -63,4 +63,23 @@ class Leaves{
       const X=Math.round((o.x-cam.x)*r)/r,Y=Math.round((o.y-o.z-cam.y)*r)/r,tw=o.z>0&&Math.sin(o.t*9+o.ph)>0;ctx.fillRect(X,Y,tw?2*k:k,tw?k:2*k)}
     ctx.restore()}
 }
-onWorld(()=>{Leaves.pool.drain(Leaves.list);Leaves.trees.length=0;Leaves.t=0});
+/* the wind seen: streaks sweeping downwind across the view (WIND.streak). Each from a pool; with the leaves' switches (Ambient life,
+   the wind on, less motion off), its own PRNG, the real clock */
+class Gusts{
+  static pool=new Pool('wind streak',()=>({x:0,y:0,len:0,v:0,t:0,life:0,ph:0,d:1}),32);
+  static list=[];static t=0;
+  static frame(cam){const S=WIND.streak,N=Wind.now,now=performance.now()/1000,dt=this.t?Math.min(.1,Math.max(0,now-this.t)):0,list=this.list;this.t=now;
+    if(!WIND.on||!S.on||!AMBIENT.on||reducedMotion()){this.pool.drain(list);return}
+    const u=N.s<S.from?0:(N.s-S.from)/(1-S.from);
+    // (new ones by the wind's strength, anywhere in the view and a little upwind of it)
+    if(u>0||N.s>=S.from){let n=(S.rate[0]+(S.rate[1]-S.rate[0])*u)*dt;for(;n>0&&list.length<S.most;n--){if(n<1&&ambR()>=n)break;const o=this.pool.take();o.d=N.d;o.len=S.len[0]+ambR()*(S.len[1]-S.len[0]);
+        o.x=cam.x+ambR()*(VW+60)-30-N.d*40;o.y=cam.y+ambR()*VH;o.v=(S.speed[0]+ambR()*(S.speed[1]-S.speed[0]))*(.6+.4*N.s);o.t=0;o.life=S.life[0]+ambR()*(S.life[1]-S.life[0]);o.ph=ambR()*6.283;list.push(o)}}
+    if(!list.length)return;for(const o of list){o.t+=dt;o.x+=o.d*o.v*dt}
+    this.pool.sweep(list,o=>o.t<o.life);
+    // (each a run of fine px along its way, curling, brightest at its middle)
+    const r=sceneRes(),n0=2;ctx.save();for(const o of list){const f=Math.sin(Math.PI*o.t/o.life),n=Math.round(o.len/n0);if(f<=0)continue;
+      for(let i=0;i<n;i++){const w=i/n,a=S.alpha*f*Math.sin(Math.PI*w);if(a<.04)continue;const X=Math.round((o.x-o.d*i*n0-cam.x)*r)/r,Y=Math.round((o.y+Math.sin(w*5+o.ph+o.t*2)*S.curl-cam.y)*r)/r;
+        ctx.fillStyle='rgba('+S.col+','+a.toFixed(2)+')';ctx.fillRect(X,Y,n0,S.thick)}}
+    ctx.restore()}
+}
+onWorld(()=>{Leaves.pool.drain(Leaves.list);Leaves.trees.length=0;Leaves.t=0;Gusts.pool.drain(Gusts.list);Gusts.t=0});

@@ -107,7 +107,9 @@ function* terrainChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
      water on their own ground, a house 30% of it). heldT: a tile a building or a camp stands on (lots.js OCC: a lot's own box, not its
      fields); it weighs shore.hold as land in the shore's field (the curve bows out round it, still a curve); near one the shore's
      wandering is calmed (calm: by shore.calm, eased in over the tiles about it: heldN); and no px of its own tile is water */
-  const heldT=(tx,ty)=>{if(!OCC||tx<0||ty<0||tx>=MW||ty>=MH)return false;const id=OCC[ty*MW+tx];if(!id)return false;const l=id>0&&LOT[id];return !l||tx>=l.x&&tx<l.x+l.n&&ty>=l.y&&ty<l.y+l.n},
+  // (a bridge's two ends hold theirs too: its abutments stood on the water's edge where the shore's curve cut their tile)
+  const XE=WM.xEnds||(WM.xEnds=(()=>{const A=new Uint8Array(MW*MH);for(const c of WM.crossings||[])if(c.kind==='bridge'){if(c.i>=0&&c.i<A.length)A[c.i]=1;if(c.j>=0&&c.j<A.length)A[c.j]=1}return A})());
+  const heldT=(tx,ty)=>{if(tx<0||ty<0||tx>=MW||ty>=MH)return false;if(XE[ty*MW+tx])return true;if(!OCC)return false;const id=OCC[ty*MW+tx];if(!id)return false;const l=id>0&&LOT[id];return !l||tx>=l.x&&tx<l.x+l.n&&ty>=l.y&&ty<l.y+l.n},
     heldN=(gx,gy)=>{const u=(gx-8)/TS,v=(gy-8)/TS,tx=Math.floor(u),ty=Math.floor(v);let any=false;for(let q=-1;q<=2&&!any;q++)for(let p=-1;p<=2;p++)if(heldT(tx+p,ty+q)){any=true;break}if(!any)return 0;
       const bx=labBS(u-tx),by=labBS(v-ty);let h=0;for(let q=0;q<4;q++)for(let p=0;p<4;p++)if(heldT(tx+p-1,ty+q-1))h+=bx[p]*by[q];return h},
     calm=(gx,gy)=>1-T.shore.calm*Math.min(1,heldN(gx,gy)*2);
