@@ -27,12 +27,24 @@ function marchLeaderSprite(o,f){
   const pose=f?2+Math.floor(f/2)%4:0,base=unitSprite(type,0,hero,0,pose,false,false,o.look().col);
   let s=MARCH_LEADERS.get(base);if(!s){const k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale;s=mkc(Math.ceil(base.width*k),Math.ceil(base.height*k),g=>g.drawImage(base,0,0,base.width*k,base.height*k));s.base=base;MARCH_LEADERS.set(base,s)}return s;
 }
+/* a man at the rim of your sight (the owner, 2026-11-29: "keep disappearing and it make it look like flicking"): seen, he comes in
+   over SEEN_FADE.in s; out of it, he goes over out s; at the rim, in and out of it frame by frame, he stays, half there. Drawn only,
+   on the real clock; one not asked of for gap s is taken as he is now. on false: there or not, as before */
+const SEEN_FADE={on:true,in:.25,out:.45,gap:.5};
+class SeenFade{
+  static st=new WeakMap();
+  // (how much of u is drawn now, 0 to 1: toward 1 while seen, toward 0 while not)
+  static of(u,seen,now=performance.now()/1000){const F=SEEN_FADE;if(!F.on||reducedMotion())return seen?1:0;let s=this.st.get(u);if(!s)this.st.set(u,s={a:0,t:now});
+    if(now-s.t>F.gap){s.a=0;s.t=now}const dt=Math.min(.1,Math.max(0,now-s.t));s.t=now;s.a=seen?Math.min(1,s.a+dt/F.in):Math.max(0,s.a-dt/F.out);return s.a}
+  static draw(a,f){const g=ctx.globalAlpha;ctx.globalAlpha=g*a;try{f()}finally{ctx.globalAlpha=g}}
+}
 function marchDraw(ents,o,cam){
   if(!WORLD_BATTLE.on)return false;const army=MarchArmy.of(o);army.sync();marchCircle(ents,o,cam,undefined,undefined,army);
   // (another's men only those in your sight, each by his own ground (worldobject.js spotted, manSpotted): a host's van seen as it comes
   // on, the rest still in the fog; yours and your companions' all)
   const own=o===P||o.faction==='player',S=!own&&SIGHT_EYES.armies&&G.mode==='world'&&!B?yourSight():null;
-  for(const u of army.units)if(!S||manSpotted(S,u)){ents.push({x:u.x,y:u.y,own,top:MapFlight.up(u),f:()=>drawMarcher(u,o,cam)})}
+  // (one coming into your sight or leaving it fades over a moment, never there one frame and gone the next: SeenFade)
+  for(const u of army.units){const a=S?SeenFade.of(u,manSpotted(S,u)):1;if(a<=0)continue;ents.push({x:u.x,y:u.y,own,top:MapFlight.up(u),f:a<1?()=>SeenFade.draw(a,()=>drawMarcher(u,o,cam)):()=>drawMarcher(u,o,cam)})}
   // (a beast's marker over its middle)
   const u0=army.units[0];if(u0&&o.mapKind==='monster')ents.push({x:o.x,y:o.y,f:()=>BANNERQ.push({o,marker:{h:marchSprite(u0,o).height*WORLD_BATTLE.sprite/WORLD_BATTLE.scale,col:o.look().col}})});return true;
 }

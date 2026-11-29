@@ -13,8 +13,8 @@
 // marched man by man (march.js marchMen), while any of its men is, each by his own ground (the owner, 2026-11-01: "a huge army
 // roaming around but suddenly disappear even with in just few feet away. and even weird when in the forest"): its middle first,
 // then, its men's reach touching your sight (MarchArmy.spread), man by man. SIGHT_EYES.armies off: by its middle alone, as before)
-const manSpotted=(S,u)=>S.sees(u.x,u.y,hiddenAt(u.x,u.y)?.45:1);
-const spotted=(o,V)=>{if(Waylay.hidden(o))return false;const S=yourSight(V);if(S.sees(o.x,o.y,hiddenAt(o.x,o.y)?.45:1))return true;
+const manSpotted=(S,u)=>S.sees(u.x,u.y,sightCover(u.x,u.y));// (a wood's cover, eased from tile to tile: map.js sightCover)
+const spotted=(o,V)=>{if(Waylay.hidden(o))return false;const S=yourSight(V);if(S.sees(o.x,o.y,sightCover(o.x,o.y)))return true;
   const a=SIGHT_EYES.armies&&o!==P&&marchMen(o);return !!a&&S.sees(o.x,o.y,1,MarchArmy.spread(o))&&a.units.some(u=>!u.dead&&manSpotted(S,u))};
 // Travel perception uses the brains' distance/cover thresholds and each observer's suspicion.
 function travelDetection(o){

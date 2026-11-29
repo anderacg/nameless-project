@@ -14,7 +14,7 @@ const CLIMS=['grass','frost','desert','swamp'],CLIM=Object.fromEntries(CLIMS.map
 const SPEEDMUL=[1,.85,1,0,1.1,0,.6];
 // (the land by its slope (worldgen.js landClasses, the map's slope: flat, a slope, steep; a cliff is rock no one walks), how fast it
 // is walked, times its kind's; from snow levels up (the map's lv) the cold heights slower still; how much farther one sees a level up)
-const SLOPE={mul:[1,.8,.55,.4],snow:14,cold:.6,sight:.03,sightMax:.5};
+const SLOPE={mul:[1,.8,.55,.4],snow:14,cold:.6,sight:.03,sightMax:.5,blend:true,wood:.45};// (blend, wood: sight by the ground eased from tile to tile, a wood's cover: visMulAt, sightCover)
 const slopeMulAt=i=>{const S=WM&&WM.slope;if(!S)return 1;const v=SLOPE.mul[S[i]];return WM.lv&&WM.lv[i]>=SLOPE.snow?v*SLOPE.cold:v};
 /* the way's price of a climb (the owner, 2026-11-15: "feel free to change the path finding"): a step from tile a to tile b costs, over
    its ground's, up tiles of open ground for each level climbed and down for each level gone down (the map's lv); a road's grade,
@@ -157,10 +157,22 @@ function speedAt(x,y,race,extra){
   const land=Math.max(.25,Math.max(.35,tm*cm)*slopeMulAt(Math.floor(y/TILE)*MW+Math.floor(x/TILE)))*(race==='human'&&c==='grass'&&t===T_OPEN?1.1:1);
   return (b?Math.max(land,land+(RoadBand.speed(b,race)-land)*RoadBand.share(b)):land)*w;
 }
-// (sight by the ground, times the weather's: fog, a blizzard or a sandstorm short)
-function visMulAt(x,y){const t=terrAt(x,y),c=climAt(x,y),tx=Math.floor(x/TILE),ty=Math.floor(y/TILE),lv=WM&&WM.lv&&tx>=0&&ty>=0&&tx<MW&&ty<MH?WM.lv[ty*MW+tx]:0;
-  return (t===T_HILL?1.3:t===T_FOREST?.7:c==='swamp'?.8:c==='desert'?1.2:1)*(1+Math.min(SLOPE.sightMax,lv*SLOPE.sight))*Weather.sight(x,y)}
+/* sight by the ground, times the weather's (fog, a blizzard or a sandstorm short). The ground's part is its tile's (visTile: a hill
+   1.3, a wood .7, the swamp .8, the desert 1.2, and more by its height), eased between the four tiles' middles round the place
+   (tileBlend; the owner, 2026-11-29: "the vision view distance make the sprite drawing weird and keep disappearing ... same goes for
+   when you walk up hill or down"): read off the one tile under you it leapt by a third at a wood's edge and at every step up a
+   slope, and everything at the rim of your sight came and went with it. At a tile's middle it is that tile's, as before.
+   SLOPE.blend false: the tile's alone, as before */
+function visTile(tx,ty){tx=Math.max(0,Math.min(MW-1,tx));ty=Math.max(0,Math.min(MH-1,ty));const t=tAt(tx,ty),c=CLIMS[climate[ty*MW+tx]],lv=WM&&WM.lv?WM.lv[ty*MW+tx]:0;
+  return (t===T_HILL?1.3:t===T_FOREST?.7:c==='swamp'?.8:c==='desert'?1.2:1)*(1+Math.min(SLOPE.sightMax,lv*SLOPE.sight))}
+// (f(tx, ty) eased between the four tiles' middles round map px (x, y): each tile's own at its middle)
+function tileBlend(f,x,y){const u=x/TILE-.5,v=y/TILE-.5,tx=Math.floor(u),ty=Math.floor(v),a=u-tx,b=v-ty;return (f(tx,ty)*(1-a)+f(tx+1,ty)*a)*(1-b)+(f(tx,ty+1)*(1-a)+f(tx+1,ty+1)*a)*b}
+function visMulAt(x,y){return (SLOPE.blend?tileBlend(visTile,x,y):visTile(Math.floor(x/TILE),Math.floor(y/TILE)))*Weather.sight(x,y)}
 const hiddenAt=(x,y)=>terrAt(x,y)===T_FOREST;
+/* how much of your sight reaches one standing at (x, y): SLOPE.wood (.45) in a wood, 1 in the open, eased from tile to tile as the
+   sight is (a man walking a wood's edge was seen and unseen with every tile he crossed); worldobject.js spotted, manSpotted */
+const coverTile=(tx,ty)=>tAt(Math.max(0,Math.min(MW-1,tx)),Math.max(0,Math.min(MH-1,ty)))===T_FOREST?SLOPE.wood:1;
+const sightCover=(x,y)=>SLOPE.blend?tileBlend(coverTile,x,y):hiddenAt(x,y)?SLOPE.wood:1;
 function nearWater(x,y,r){const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)if(tAt(tx+i,ty+j)===T_WATER&&tx+i>0&&ty+j>0&&tx+i<MW-1&&ty+j<MH-1)return true;return false}
 // move something stuck on water or a mountain (old saves, map changes) to the nearest open tile
 function unstick(o){
