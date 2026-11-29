@@ -78,5 +78,27 @@ const WEATHER={on:true,
       battle:{spd:.95},
       art:{dim:[255,196,110,.07]}}},
 };
+/* the wind (gfx/wind.js; the owner, 2026-11-29: "make the wind system so the grass not always sway, it should sway based on wind,
+   same goes for trees with leaf falling and flow with the wind (but not too much)"). Drawn only.
+   Its strength, 0 (still air) to 1 (a gale): by the weather where you look (kinds: each kind's base; fronts blended as the sky is),
+   times its gusts: two slow waves in time (gust.slow, gust.quick s; gust.far px a wave across the land) between its lull and 1 (lull:
+   in still weather, in a gale: the calmer the day the deeper its lulls), so on a clear day the air stands still about half the time,
+   between breezes, and a storm never drops under half its strength. Under calm nothing moves.
+   Its way, west or east: the falling weather's own slant (a kind's art.fall.vx), else the day's and the region's (turn: days it holds).
+   grass: a clump's lean (worldterrain.js terrainEnts; the crops' too, worldart.js CropWind): its two rolling waves times sway (at a
+     breeze, at a gale), and lean px more downwind at a gale.
+   tree: what stands sways by its kind's share (kinds), from strength from up: its crown moved lean fine px downwind at a gale and
+     sway (at from, at a gale) fine px to and fro, most at most; its trunk still (split: the crown's share of its picture; its
+     middle half as far).
+   leaf: leaves let go by the trees in view, from strength from: rate a second a tree at a gale, times the season's and the climate's
+     share (season, clims: none from the frost's firs or the desert), most at once; each falls fall px a second from its crown, drifts
+     drift px a second downwind at a gale, flutters flutter px side to side, lies rest s where it lands, then fades; size fine px
+     (two by one, turning), its tree's leaf colour times lit ---------- */
+const WIND={on:true,calm:.12,
+  kinds:{clear:.22,cloudy:.42,rain:.6,storm:1,fog:.04,snow:.35,blizzard:1,sandstorm:1,heat:.1},
+  gust:{slow:37,quick:13,far:900,lull:[0,.5]},turn:2,
+  grass:{sway:[.35,1.6],lean:1.1},
+  tree:{from:.2,sway:[.4,1.4],lean:.8,most:2,split:.36,kinds:{tree:1,bush:.6,reeds:1,fern:.5}},
+  leaf:{on:true,from:.2,rate:.22,most:48,fall:[7,13],drift:[14,34],flutter:2.2,rest:2.5,season:{spring:.5,summer:.5,autumn:2.5,winter:.25},clims:{grass:1,swamp:.7},size:1,lit:1.25}};
 // (the kinds in their order: the save's indices)
 const WEATHER_KINDS=Object.keys(WEATHER.kinds);

@@ -17,7 +17,8 @@ Kit.suite(({ok,info})=>{
   // ---- the wind alone: every clump in your sight drawn at the lean the wind gives it there and then (the two waves of terrainEnts),
   //  your band walking through it or not; the clock held so both looks are of the same moment
   {const GRS=t.WORLD_FLORA.grass,n=t.PX.flora.lean,pn=performance.now,T0=pn.call(performance)+5000,Gr=C.grass,c=cam();
-   const wind=(X,Y,ts)=>{const w1=ts*1.9,w2=ts*GRS.gust[1]*6.28/3,g2=6.28/GRS.gust[0];return Math.max(-n,Math.min(n,Math.round(GRS.wind*(Math.sin(w1+X*.05+Y*.03)+.8*Math.sin(w2+X*g2-Y*.01)))))};
+   // (a steady wind held while it is looked at, gfx/wind.js: what the wind gives a clump there and then, Wind.grassLean)
+   t.Wind.hold={s:.6,d:1};const wind=(X,Y,ts)=>{t.Wind.read(0,0,ts);return t.Wind.grassLean(X,Y,n)};
    const seen=k=>Gr.X[k]>=c.x*r&&Gr.X[k]<=(c.x+t.VW)*r&&Gr.Y[k]>=c.y*r&&Gr.Y[k]<=(c.y+t.VH)*r&&t.viewState(Gr.X[k]/r,Gr.Y[k]/r)===2;
    const A=t.MARCH_ARMIES.get(P),men=(A?A.units.filter(u=>!u.dead):[P]).map(u=>[u.x,u.y]),near=k=>men.some(([x,y])=>Math.abs(Gr.X[k]/r-x)<=4&&Math.abs(Gr.Y[k]/r-(y-t.liftAt(x,y)))<=3);
    try{performance.now=()=>T0;t.TGRASS.skip=1e9;Gr.L.fill(-99);t.terrainEnts([],c);
@@ -36,7 +37,7 @@ Kit.suite(({ok,info})=>{
       ok(full.pat>0&&full.px>0&&full.bad===0,'the grass laid over a man is the layer\'s own, px for px ('+full.pat+' men, '+full.px+' px, '+full.bad+' other than the layer\'s)');
       ok(half.px>0&&half.px<full.px&&half.bad===0,'and at a graphics level drawing half the clumps: none stands up round his feet that the layer left out ('+half.px+' px, '+half.bad+' other)')}
      finally{QN.grass=g0;TG.skip=1e9}}}
-   finally{performance.now=pn;t.TGRASS.skip=1e9}
+   finally{performance.now=pn;t.TGRASS.skip=1e9;t.Wind.hold=null}
    ok(typeof window.grassFoot==='undefined'&&!('touch' in GRS)&&!Gr.P&&!Gr.F,'nothing of the bending under feet is left: no feet told to the grass, no footprint in its numbers, no lean or press kept on a clump')}
   // ---- a man's ghost behind a wall or a tree (depth.js ghostOver) draws no grass
   {t.drawWorld();const Gr=C.grass;let k=-1;for(let i=0;i<Gr.n&&k<0;i++){const x=Gr.X[i]/r,y=Gr.Y[i]/r;if(Math.hypot(x-P.x,y-P.y)<90&&t.viewState(x,y)===2)k=i}

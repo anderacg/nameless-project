@@ -465,7 +465,7 @@ class WorldFrame{
   }
   /* flyers. What is in the air over everyone: the birds (ambient.js ambientAir), a blessing's motes (blessing.js). */
   flyers(){const {cam}=this;
-    drawSafe(ambientAir,cam);drawSafe(()=>BlessFx.draw(cam));// (the splashes and the flyers' shadows under everyone, the flyers over them: ambient.js)
+    drawSafe(ambientAir,cam);drawSafe(()=>Leaves.frame(cam));drawSafe(()=>BlessFx.draw(cam));// (the splashes and the flyers' shadows under everyone, the flyers over them: ambient.js)
   }
   /* squares. What rides on the figures: your men's health squares (ui/individualhealth.js), the map's flags (worldflags). Not in a fight
      on the map: the battle draws its own. */

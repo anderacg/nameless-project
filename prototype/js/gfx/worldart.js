@@ -249,8 +249,7 @@ function farmPlot(t,tx,ty,c,fr,ed,px,z=1,pxf=null){const h=(x,y,s)=>hash(x,y,t.s
 const CropWind={
   lean:2,amplitude:{hay:1,wheat:1,barley:1,rye:1,veg:.35,turnips:.3,potato:.4,flax:.85,herbs:.55,vines:.4,irrigated:.5},
   phase(x,y,kind,now=performance.now()/1000){
-    if(reducedMotion())return 0;const G=WORLD_FLORA.grass,z=2,X=x*z,Y=y*z;
-    return clamp(Math.round((this.amplitude[kind]||.5)*G.wind*(Math.sin(now*1.9+X*.05+Y*.03)+.8*Math.sin(now*G.gust[1]*6.28/3+X*6.28/G.gust[0]-Y*.01))),-this.lean,this.lean);
+    if(reducedMotion())return 0;const z=2;return Wind.grassLean(x*z,y*z,this.lean,this.amplitude[kind]||.5,now);// (by the wind now, as the grass: gfx/wind.js)
   },
   sprite(p,lean){return PX.worldCrop(p.kind,p.clim,p.variant,{fine:p.fine,stage:p.stage,snow:p.snow,wet:p.wet,terrace:p.terrace,plantsOnly:true,lean})},
   mask(p){if(p.path)return p.path;const path=p.path=new Path2D(),N=TILE*p.fine;

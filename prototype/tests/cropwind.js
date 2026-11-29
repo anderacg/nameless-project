@@ -1,5 +1,5 @@
 'use strict';
-Kit.suite(({ok,info})=>{const t=T,PX=t.PX,C=t.CropWind;window.requestAnimationFrame=()=>0;Kit.begin('soldier',1);Kit.world();
+Kit.suite(({ok,info})=>{const t=T,PX=t.PX,C=t.CropWind;window.requestAnimationFrame=()=>0;Kit.begin('soldier',1);Kit.world();t.Wind.hold={s:.7,d:1};t.Wind.read(0,0);// (a steady wind held while it is looked at: gfx/wind.js)
  const p={tx:5,ty:5,kind:'wheat',clim:'grass',variant:0,stage:'ripe',snow:0,wet:0,fine:2,mask:new Uint8Array(1024).fill(1)},opts={fine:2,stage:'ripe'},sum=a=>a.reduce((s,n)=>s+(n>0),0),pixels=c=>Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data),diff=(a,b)=>a.reduce((s,n,i)=>s+(n!==b[i]),0);
  const soil=PX.worldCrop('wheat','grass',0,{...opts,soilOnly:true}),left=C.sprite(p,-2),right=C.sprite(p,2);
  ok(sum(soil.a)===1024&&sum(left.a)>0&&sum(left.a)<1024,'farm soil is solid while the moving crop is a separate transparent sprite');
@@ -17,5 +17,6 @@ Kit.suite(({ok,info})=>{const t=T,PX=t.PX,C=t.CropWind;window.requestAnimationFr
   clear();C.draw(ground,10,10,0);const a=c.getImageData(0,0,120,120).data.slice(),time=phases.findIndex(n=>n!==phases[0])*.5;clear();C.draw(ground,10,10,time);const b=c.getImageData(0,0,120,120).data;
   ok(diff(a,b)>0&&diff(stable,pixels(soil))===0,'live drawing moves crop pixels without changing the soil');
  }finally{t.CHEAT.noFog=fog;c.restore()}
+ {t.Wind.hold={s:0,d:1};t.Wind.read(0,0);const still=Array.from({length:40},(_,i)=>C.phase(80,80,'wheat',i*.5));ok(still.every(v=>v===0),'in still air the crops stand upright');t.Wind.hold=null}
  ok(!ERR.length,'animated crops render without runtime errors');info('Transparent cached foliage, fixed roots, growth stages, wind amplitude and real farm integration exercised.');
 });

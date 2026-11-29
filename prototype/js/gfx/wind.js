@@ -1,0 +1,66 @@
+'use strict';
+/* ---------- the wind, as drawn (its numbers: data/weather.js WIND) ----------
+   Wind.read(x, y, now): the wind where you look, read once a frame (worldterrain.js terrainEnts): s its strength 0-1, d its way
+   (-1 west, 1 east), kept in Wind.now for all that moves by it this frame: the grass and the crops (grassLean), what stands
+   (shift: a tree's crown, a bush, the reeds), the leaves (Leaves). grassLean's t: a moment other than the frame's (the crops' test). A pure reading of the clock, the place and the weather: the
+   same moment gives the same wind (the tests hold the clock), nothing kept between frames but the leaves in the air.
+   Wind.hold {s, d}: the wind held so (the tests, the lab); null: the weather's.
+   Leaves: a leaf is taken from a pool (core/pool.js) when a tree lets it go and given back when it has faded; drawn over
+   everyone with the flyers (render.js flyers). Only with Ambient life on (Settings), its own PRNG (ambient.js ambR), by day or
+   night, where you see ---------- */
+class Wind{
+  static now={s:0,d:1,t:0,sway:0,bias:0,tree:0,treeBias:0};static hold=null;static mix=null;
+  // (the weather's base strength at (x, y): its fronts blended; and its way, by what falls there or the day's turn)
+  static base(x,y){const K=WIND.kinds,m=this.mix=Weather.sample(x,y,this.mix||new Float64Array(WEATHER_KINDS.length));let b=0,w=0,vx=0;
+    for(let i=0;i<m.length;i++){if(!m[i])continue;const k=WEATHER_KINDS[i];b+=m[i]*(K[k]??.25);w+=m[i];const f=WEATHER.kinds[k].art?.fall;if(f)vx+=m[i]*f.vx}
+    return{b:w?b/w:K.clear,vx}}
+  static way(x,y,vx){if(Math.abs(vx)>4)return vx<0?-1:1;const C=WEATHER.cell*TILE;return hs(Math.floor(Clock.day/WIND.turn),Math.floor(x/C)+31*Math.floor(y/C),917)<.5?-1:1}
+  // (its gusts at (x, y) at time t s, for weather of base strength b: between its lull and 1)
+  static gust(x,y,t,b){const G=WIND.gust,L=G.lull[0]+(G.lull[1]-G.lull[0])*b,u=.5+.5*Math.sin(t*6.283/G.slow+x/G.far),v=.5+.5*Math.sin(t*6.283/G.quick+1.7+y/G.far);return L+(1-L)*(.6*u+.4*v)}
+  static read(x,y,now=performance.now()/1000){const N=this.now,H=this.hold;N.t=now;
+    if(!WIND.on){N.s=1;N.d=1}else if(H){N.s=H.s;N.d=H.d}else{const B=this.base(x,y);N.s=clamp(B.b*this.gust(x,y,now,B.b),0,1)*(reducedMotion()?.5:1);N.d=this.way(x,y,B.vx)}
+    // (what each mover reads of it: the grass's sway and lean; a tree's)
+    const s=N.s,G=WIND.grass,T=WIND.tree,u=s<WIND.calm?-1:(s-WIND.calm)/(1-WIND.calm),v=s<T.from?-1:(s-T.from)/(1-T.from);
+    if(!WIND.on){N.sway=1;N.bias=0;N.tree=0;N.treeBias=0;return N}// (off: the grass as it always swayed, nothing else)
+    N.sway=u<0?0:G.sway[0]+(G.sway[1]-G.sway[0])*u;N.bias=u<0?0:N.d*G.lean*u*u;N.tree=v<0?0:T.sway[0]+(T.sway[1]-T.sway[0])*v;N.treeBias=v<0?0:N.d*T.lean*v;return N}
+  // (a clump's lean at fine px (X, Y), n its most, k its share (a crop's): its two waves rolling downwind, times the wind's sway)
+  static grassLean(X,Y,n,k=1,t=this.now.t){const N=this.now;if(!N.sway)return 0;const G=WORLD_FLORA.grass,d=N.d;
+    const v=k*G.wind*(N.bias+N.sway*(Math.sin(t*1.9-d*X*.05+Y*.03)+.8*Math.sin(t*G.gust[1]*6.28/3-d*X*6.28/G.gust[0]-Y*.01)));return Math.max(-n,Math.min(n,Math.round(v)))}
+  // (how far a standing thing's top is moved now, fine px: 0 in still air and for what does not sway)
+  static shift(p){const N=this.now,k=N.tree&&WIND.tree.kinds[p.kind];if(!k)return 0;const m=WIND.tree.most;
+    return Math.max(-m,Math.min(m,Math.round(k*(N.treeBias+N.tree*Math.sin(N.t*.75+p.x*.11+p.y*.07)))))}
+  /* a standing thing's picture im laid at (sx, sy) (game px, w x h; r its fine px a game px), its top moved sh fine px: its foot
+     still (the rest below WIND.tree.split of its height), its middle half as far, its crown all of it; sh 0: laid whole */
+  static lay(im,sx,sy,w,h,r,sh){if(!sh){ctx.drawImage(im,sx,sy,w,h);return}const H=im.height,W=im.width,a=Math.round(H*WIND.tree.split),b=Math.round(H*(WIND.tree.split+.24)),m=Math.round(sh/2);
+    ctx.drawImage(im,0,b,W,H-b,sx,sy+b/r,w,(H-b)/r);if(b>a)ctx.drawImage(im,0,a,W,b-a,sx+m/r,sy+a/r,w,(b-a)/r);ctx.drawImage(im,0,0,W,a,sx+sh/r,sy,w,a/r)}
+}
+class Leaves{
+  static pool=new Pool('leaf',()=>({x:0,y:0,z:0,vx:0,vz:0,t:0,life:0,land:0,ph:0,col:'',col2:''}),96);
+  static list=[];static trees=[];static t=0;static cols=new WeakMap();
+  // (a tree in your sight this frame: one that may let a leaf go; gathered as the frame lays its props, worldterrain.js terrainEnts)
+  static seen(p){if(p.kind==='tree'&&this.trees.length<400)this.trees.push(p)}
+  // (a tree's leaf colours, read off its crown once: its two commonest leafy px, lit by leaf.lit; none (bare, snowed white, a trunk
+  //  alone): null)
+  static colOf(im){let c=this.cols.get(im);if(c!==undefined)return c;c=null;
+    try{const w=im.width,h=Math.max(1,Math.round(im.height*.4)),d=im.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data,n=new Map();
+      for(let i=0;i<d.length;i+=4){if(d[i+3]<200)continue;const k=d[i]<<16|d[i+1]<<8|d[i+2];n.set(k,(n.get(k)||0)+1)}
+      const top=[...n].sort((a,b)=>b[1]-a[1]).slice(0,3).map(q=>q[0]),hex=k=>'#'+k.toString(16).padStart(6,'0'),leafy=k=>{const r=k>>16,g=k>>8&255,b=k&255;return Math.max(r,g)>b+12&&r+g+b<600&&r+g+b>90};
+      const L=top.filter(leafy);if(L.length)c=[PX.shade(hex(L[0]),WIND.leaf.lit),PX.shade(hex(L[L.length-1]),WIND.leaf.lit)]}catch(e){}// (a little lighter than its crown, to be seen against it)
+    this.cols.set(im,c);return c}
+  // each frame (render.js flyers): new leaves by the wind, each one's fall and drift, then all drawn
+  static frame(cam){const L=WIND.leaf,N=Wind.now,now=performance.now()/1000,dt=this.t?Math.min(.1,Math.max(0,now-this.t)):0,T=this.trees,list=this.list;this.t=now;
+    if(!WIND.on||!L.on||!AMBIENT.on||reducedMotion()){this.pool.drain(list);T.length=0;return}
+    const u=N.s<L.from?0:(N.s-L.from)/(1-L.from),r=sceneRes();
+    if(u>0&&T.length&&list.length<L.most){const S=Weather.season().k,share=(L.season[S]??1);let n=T.length*L.rate*u*share*dt;
+      for(;n>0&&list.length<L.most;n--){if(n<1&&ambR()>=n)break;const p=T[Math.floor(ambR()*T.length)],cl=L.clims[climAt(p.x,p.y)];if(!cl||ambR()>=cl)continue;const c=this.colOf(p.s);if(!c)continue;
+        const o=this.pool.take(),hgt=p.s.height/r;o.x=p.x+(ambR()-.5)*p.s.width/r*.6;o.y=p.y;o.z=hgt*(.45+ambR()*.4);o.vz=L.fall[0]+ambR()*(L.fall[1]-L.fall[0]);o.vx=(L.drift[0]+ambR()*(L.drift[1]-L.drift[0]));
+        o.t=0;o.land=0;o.ph=ambR()*6.283;o.col=c[ambR()<.5?0:1];list.push(o)}}
+    T.length=0;if(!list.length)return;
+    // (in the air it drifts downwind by the wind now and flutters; landed it lies, then fades)
+    for(const o of list){o.t+=dt;if(o.z>0){o.x+=(N.d*o.vx*Math.max(.25,u)+Math.sin(o.t*5+o.ph)*L.flutter)*dt;o.z-=o.vz*(.7+.3*Math.sin(o.t*3+o.ph))*dt;if(o.z<=0){o.z=0;o.land=o.t}}}
+    this.pool.sweep(list,o=>o.z>0||o.t-o.land<L.rest);
+    const q=1/r,k=L.size*q;ctx.save();for(const o of list){const a=o.z>0?Math.min(1,o.t*3):1-(o.t-o.land)/L.rest;if(a<=0)continue;ctx.globalAlpha=a;ctx.fillStyle=o.col;
+      const X=Math.round((o.x-cam.x)*r)/r,Y=Math.round((o.y-o.z-cam.y)*r)/r,tw=o.z>0&&Math.sin(o.t*9+o.ph)>0;ctx.fillRect(X,Y,tw?2*k:k,tw?k:2*k)}
+    ctx.restore()}
+}
+onWorld(()=>{Leaves.pool.drain(Leaves.list);Leaves.trees.length=0;Leaves.t=0});
