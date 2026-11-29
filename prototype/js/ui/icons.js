@@ -11,7 +11,8 @@ const UI_ICON_SHEETS=[
   ["art/ui/hourglass.svg",100,100],
   ["art/ui/monster.svg",100,100],
   ["art/ui/building-menu.svg",400,200],
-  ["art/ui/items-semantic.png",1280,1536]
+  ["art/ui/items-semantic.png",1280,1536],
+  ["art/ui/spider-silk.png",1254,1254]
 ];
 const UI_ILLUSTRATIONS={
   fire:[24,19,218,231],
@@ -109,7 +110,7 @@ Object.assign(UI_ILLUSTRATIONS,{
   plate:[1012,28,232,223,3],
   charm:[37,271,188,228,3],
   tusk:[275,269,192,218,3],
-  silk:[499,280,241,207,3],
+  silk:[0,0,1254,1254,9],
   vial:[780,268,192,232,3],
   scale:[1028,275,198,217,3],
   feather:[29,519,213,226,3],
