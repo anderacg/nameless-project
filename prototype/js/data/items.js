@@ -29,11 +29,11 @@ const BAG={per:.04,floor:.4,maxOver:15};
    pays sell × its worth (+ trade a level of Trading), × its holding's kind (city: better) */
 const VALUABLES={
   ring:{n:'Gold ring',v:60,r:'common',icon:'ring',col:'#e8c040',d:'A heavy band of gold.'},
-  earrings:{n:'Silver earrings',v:45,r:'common',icon:'earring',col:'#dfe4ea',d:'A pair of them, set with river pearls.'},
+  earrings:{art:'loot_pearlearrings',n:'Silver earrings',v:45,r:'common',icon:'earring',col:'#dfe4ea',d:'A pair of them, set with river pearls.'},
   jewels:{n:'Loose jewels',v:110,r:'common',icon:'gem',col:'#7fd8e8',d:'A pouch of cut stones.'},
   plate:{n:'Gilded plate',art:'item_dish',v:150,r:'rare',icon:'plate',col:'#e8c040',d:'A lord’s dish, gold over silver.'},
   chalice:{n:'Gold chalice',art:'item_chalice',v:190,r:'rare',icon:'jar',col:'#e8b94a',d:'A temple’s cup, heavy with gold.'},
-  relic:{n:'Old relic',v:280,r:'epic',icon:'charm',col:'#c58af0',d:'A saint’s token in a silver case. Collectors pay a fortune.'}
+  relic:{art:'loot_relic',n:'Old relic',v:280,r:'epic',icon:'charm',col:'#c58af0',d:'A saint’s token in a silver case. Collectors pay a fortune.'}
 };
 const VALUE={stack:5,sell:.6,trade:.01,kind:{hamlet:.75,village:.85,town:1,city:1.25,castle:1,fort:.9}};
 /* where they are found (world/sites.js valuablesFound, from the stream 'valuables'): p, the chance of any; n, how many [lo, hi];

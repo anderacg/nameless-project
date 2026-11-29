@@ -157,6 +157,8 @@ Spider Silk has a dedicated local transparent illustration of raw fibers and web
 
 The semantic atlas adds 30 transparent illustrations for equipment, trophies, valuables, drinks and mount species. Harnesses, mail, fur coats, helmet families, horse equipment, arrow quivers and bolt cases now show their own forms. Plates show dishes, chalices show cups and antlers show branching antlers. Mount species have distinct portraits; horse breeds share the horse illustration.
 
+A second visual pass reviewed all 83 shared item artwork families. A 24-cell loot atlas separates slime jelly from venom sacs, fish species, animal hides, raw tusks, named monster weapons and jewelry, silk and feather clothing, steel gauntlets, staff/wand silhouettes, milk, pearl earrings and the old relic. These are presentation overrides; generic metal tiers still share family illustrations with material swatches.
+
 Source and export instructions: `doc/concepts/item-icons/README.md`. Checks: `itemicons` audits all 565 definitions, shared SVG/canvas selection, transparency, atlas bounds and cache separation; `uiicons` covers the existing icon system.
 
 ## 6. Effort
