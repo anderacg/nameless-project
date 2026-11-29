@@ -1062,7 +1062,15 @@ const EXPECT={W1:'fdc52781',W2:'99e50804',W3:'d8106001',W4:'444dcdf5',W5:'bc12ad
 //  spacing table (worldplace.js PLACE_WIDE), so every generated world's holdings, and the roads, land and hamlets that follow them,
 //  stand elsewhere. Were 33d414fc, 3616ea63, 145e56de, c4701fb1. The Classic world is placed as it was (its widening 1): its sum
 //  and W1 to W8 and B2 above held)
-const SUMS={classic:'ae8faef9','Normal s1':'1c0f9110','Normal s2':'2d3780a7','Normal s3':'122aa4ac','Large s1':'c718813e'};
+// (Normal s1, s2, s3 and Large s1 re-recorded 2026-11-29, on purpose: the owner, of a long bridge laid along a lake's shore at a
+//  river's mouth, "Bridge should not build Like this and the generation still buggy": in a generated world a road crosses a
+//  river only where there is land past both banks, and never at a river's mouth (worldplace.js placeAcrossAt, F.mouthy, PLACE.mouth;
+//  tests/bridgeplace.js), so its roads and bridges, and the land and hamlets that follow them, stand elsewhere. Were 1c0f9110,
+//  2d3780a7, 122aa4ac, c718813e. The Classic world is built as it was (F.strict off for it): its sum, W1 to W4, W6 to W8 and B2
+//  above held. W5 alone moved with that work, e8d112b5 to 1059198a on Linux Chromium: a bridge's two end tiles hold the shore as
+//  a building's do (gfx/worldterrain.js heldT, WM.xEnds: its abutments stood in the water where the shore's curve cut their tile),
+//  so the painted water's edge at each bridge's ends differs; W6's three spots show no bridge end)
+const SUMS={classic:'ae8faef9','Normal s1':'d13b56ff','Normal s2':'00c4e252','Normal s3':'ac5b694b','Large s1':'ce16e24d'};
 const r0=Math.random,pn=performance.now,t0=pn.call(performance),restorePaint=Kit.paintProgress();
 Kit.progress('worldprint start');
 try{

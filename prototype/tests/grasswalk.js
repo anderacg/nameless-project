@@ -54,6 +54,30 @@ Kit.suite(({ok,info})=>{
         const q=t.grassPlace(p,u.x,u.y,r,cam),e=Math.max(Math.abs(q[0]+d[0]-(p.fx0/r-cam.x)),Math.abs(q[1]+d[1]-(p.oy/r+p.L-cam.y)));if(e>1e-9){off++;worst=Math.max(worst,e)}}}}
    finally{P.tx=P.ty=null}
    ok(pat>0&&sub>0&&off===0,'walking, the grass over a man\'s feet is laid on the layer\'s own px, his part of a px taken back off ('+pat+' patches over 40 frames, '+sub+' of men at a part of a px, '+off+' off the layer'+(off?', by up to '+worst.toFixed(2)+' px':'')+')')}}
+ // ---- and it is laid over him alone (the owner, 2026-11-29, a fourth time: "Do you really fix the unit touching grass?"). The patch
+ //  was as wide as his picture and two clumps deep and was laid whole: over the next man's legs and shadow and whatever stood by
+ //  him; and it was counted in the box the depth pass takes for his body (depth.js dbImage), so a bush beside him or south of his
+ //  feet was taken to cover him, put back over the patch, and your own man's ghost drawn on it. Now cut to his body's width, from a
+ //  clump over his feet down to his feet, and out of that box. Your band and another walking, no wind, each frame drawn with the
+ //  grass over feet and without: what differs lies on a figure's own legs, nowhere else
+ {const r=t.sceneRes(),A=t.MARCH_ARMIES.get(P),go0=window.grassOver,pn=performance.now;
+  if(t.VS<=1||r<=1||!A)info('no fine scene here (VS '+t.VS+', scene '+r+'): the patch\'s reach not checked');else{let now=pn.call(performance)+9000,diff=0,out=0,frames=0,figs=0;const calls=[];
+   const e=t.asParty({kind:'bandits',troops:Array(6).fill('militia'),x:P.x+60,y:P.y+26,cool:999,t:0,a:0,idle:false});W.parties.push(e);t.bandits.push(e);
+   const cv=document.querySelector('canvas'),g=cv.getContext('2d',{willReadFrequently:true}),grab=()=>{t.TGRASS.skip=1e9;t.drawWorld();return g.getImageData(0,0,cv.width,cv.height).data};
+   try{t.Wind.hold={s:0,d:1};performance.now=()=>now;P.tx=P.x+120;P.ty=P.y+8;e.tx=P.x-100;e.ty=P.y+30;
+    for(let i=0;i<12;i++){now+=33;t.updateWorld(.033);calls.length=0;
+     window.grassOver=(x,y,hw,cw)=>{calls.push([x,y-(t.LIFT_NOW||0),cw===undefined?hw:cw]);return go0(x,y,hw,cw)};const A1=grab();window.grassOver=()=>{};const B1=grab();window.grassOver=go0;const A2=grab();
+     // (each figure given grass: where his feet are on the screen and half his body's width; a px two plain looks differ at is something moving by itself)
+     const c={x:Math.floor(G.cam.x),y:Math.floor(G.cam.y)},sc=cv.width/t.VW,M=calls.map(q=>[(q[0]-c.x)*sc,(q[1]-c.y)*sc,q[2]*sc]);frames++;figs+=M.length;
+     for(let k=0;k<A1.length;k+=4){if(A1[k]===B1[k]&&A1[k+1]===B1[k+1]&&A1[k+2]===B1[k+2]||A1[k]!==A2[k]||A1[k+1]!==A2[k+1]||A1[k+2]!==A2[k+2])continue;diff++;const x=(k/4)%cv.width,y=Math.floor(k/4/cv.width);
+      if(!M.some(([mx,my,mw])=>Math.abs(x-mx)<=mw+2&&y>=my-12*sc&&y<=my+2))out++}}}
+   finally{performance.now=pn;window.grassOver=go0;t.Wind.hold=null;P.tx=P.ty=null;W.parties.splice(W.parties.indexOf(e),1);t.bandits.splice(t.bandits.indexOf(e),1);t.TGRASS.skip=1e9}
+   ok(frames>0&&figs>0&&diff>0&&out===0,'the grass over feet changes the screen on a figure\'s own legs only ('+frames+' frames, '+(figs/frames).toFixed(0)+' figures a frame, '+diff+' px changed, '+out+' of them off every figure\'s legs)');
+   // (the box the depth pass takes for his body: the patch not counted in it)
+   t.drawWorld();const u=A.units.find(u=>!u.dead&&t.grassPatch(u.x,u.y,6,r)),Wd=t.WDEPTH,own=Object.prototype.hasOwnProperty.call(t.ctx,'drawImage'),di=t.ctx.drawImage;
+   if(!u)info('no grass by any of your men: the depth box not checked');else{Wd.di=di;Wd.box[0]=Wd.box[1]=1e9;Wd.box[2]=Wd.box[3]=-1e9;t.ctx.drawImage=t.dbImage;Wd.trk=true;
+    try{t.grassOver(u.x,u.y,8,3)}finally{Wd.trk=false;if(own)t.ctx.drawImage=di;else delete t.ctx.drawImage}
+    ok(Wd.box[2]<Wd.box[0],'and it is not counted in the box the depth pass takes for his body: nothing beside him is taken to cover him')}}}
  // ---- the view's cells (fog.js viewSeen): in your sight 2, land you remember 1, land you never saw 0
  {t.drawWorld();const Q=t.VIEW_SEEN,S=W.seen,c=cam();let n2=0,n1=0,n0=0;for(let i=0;i<Q.C*Q.R;i++){const v=Q.a[i];if(v===2)n2++;else if(v===1)n1++;else n0++}
   const sx=Math.floor(P.x/t.TILE),sy=Math.floor(P.y/t.TILE);ok(t.viewState(P.x,P.y)===2&&n2>0,'where you stand is in your sight ('+n2+' cells of '+Q.C*Q.R+')');

@@ -530,12 +530,21 @@ function grassPatch(x,y,hw,r){const T=TGRASS,FL=PX.flora,A=FL.grassAtlas(),n=FL.
   return U?{U,BWb,BW,BH,fx0,oy,L}:null}
 // (where patch p of the man at (x, y) is laid, in the px his drawing is in: the layer's place, his part of a px taken back off)
 function grassPlace(p,x,y,r,cam){const d=VS>1?subOf({x,y}):GRASS_OVER.zero;return[p.fx0/r-cam.x-d[0],p.oy/r+p.L-cam.y-d[1]]}
-function grassOver(x,y,hw){const r=typeof sceneRes==='function'?sceneRes():1,T=TGRASS;if(r<=1||!T.recs||!T.cam||!PX.flora||WDEPTH.ghosting)return;const p=grassPatch(x,y,hw,r);if(!p)return;
+/* Only over his own feet (the owner, 2026-11-29, a fourth time: "Do you really fix the unit touching grass?"): the patch is as wide
+   as he is and two clumps deep, and it was laid whole, over whatever else had been drawn there since the layer: the next man's
+   legs and shadow, a stone, a flower. So grass came and went over a man's neighbours as he walked by them: measured with no wind,
+   17 men walking, 119 screen px a frame changed by it, 57% of them outside the man it was laid for. Now it is cut to his own
+   body's width (cw px each side of him) and from a clump's height over his feet down to his feet, no lower: nothing beside him,
+   under him or on anyone else is touched. And it is not counted in the box the depth pass takes for his body (depth.js dbImage,
+   WDEPTH.trk): counted, that box was a clump wider each side and a clump deeper than he is, so a bush beside him or south of his
+   feet was taken to cover him, put back over the patch, and your own man's ghost drawn on it. Measured after both: 13 px a frame,
+   none of them off a figure's own legs (tests/grasswalk.js) */
+function grassOver(x,y,hw,cw=hw){const r=typeof sceneRes==='function'?sceneRes():1,T=TGRASS;if(r<=1||!T.recs||!T.cam||!PX.flora||WDEPTH.ghosting)return;const p=grassPatch(x,y,hw,r);if(!p)return;
   GRASS_OVER.cv.getContext('2d').putImageData(GRASS_OVER.buf,0,0,0,0,p.BW,p.BH);
   // (laid where the layer lies, not where he is drawn: a man walking is drawn moved by a part of a px, his place to 1/VS px (render.js
   //  subT), and the grass over his feet was moved with him, so it slid a screen px to and fro against the grass round it as he went
   //  (the owner, 2026-11-29, again: "why i still see grass shaking when my hero hit them"); that part of a px taken back off here)
-  const q=grassPlace(p,x,y,r,T.cam);ctx.drawImage(GRASS_OVER.cv,0,0,p.BW,p.BH,q[0],q[1],p.BW/r,p.BH/r)}
+  const q=grassPlace(p,x,y,r,T.cam),GH=PX.flora.GH,cx=q[0]+(x*r-p.fx0)/r,trk=WDEPTH.trk;WDEPTH.trk=false;ctx.save();ctx.beginPath();ctx.rect(cx-cw,q[1],2*cw,GH/r);ctx.clip();try{ctx.drawImage(GRASS_OVER.cv,0,0,p.BW,p.BH,q[0],q[1],p.BW/r,p.BH/r)}finally{ctx.restore();WDEPTH.trk=trk}}
 // footprints, the lab's (LAB.prints; the owner, 2026-11-16: "Do all that"): a man walking leaves a print every step px, left and right of his
 // way, where the ground takes one (printGround: snow, sand, the marsh, wet ground by the water, and fainter grass and a dirt road), fading over fade s; kept in a ring
 // (fine px x, y lifted with the land, the time, the ground, the side), drawn under the grass (terrainEnts)
