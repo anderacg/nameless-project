@@ -149,6 +149,14 @@ A new item kind, `Valuable` (`core/items.js`), over a new table, `VALUABLES` (`d
 - **Saves:** unchanged. A category is read from the data, never saved.
 - **Fingerprints:** unchanged, so long as nothing's route changes. Food and drink only change their route with logistics phase 1, which carries that re-record.
 
+## 5a. Item illustrations (built, 2026-11-29)
+
+An optional `art` field selects an item's illustration independently of its legacy `icon` key. `ui/icons.js` resolves it once for inventory/shop SVGs and dropped-loot canvases; material swatches remain separate. Combat rules still read the original icon keys. Item IDs, stats, categories, prices and save records are unchanged.
+
+The semantic atlas adds 30 transparent illustrations for equipment, trophies, valuables, drinks and mount species. Harnesses, mail, fur coats, helmet families, horse equipment, arrow quivers and bolt cases now show their own forms. Plates show dishes, chalices show cups and antlers show branching antlers. Mount species have distinct portraits; horse breeds share the horse illustration.
+
+Source and export instructions: `doc/concepts/item-icons/README.md`. Checks: `itemicons` audits all 565 definitions, shared SVG/canvas selection, transparency, atlas bounds and cache separation; `uiicons` covers the existing icon system.
+
 ## 6. Effort
 
 **S–M**, one agent. Best built just before logistics phase 1, or as its first step.

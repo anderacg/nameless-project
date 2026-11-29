@@ -13,7 +13,7 @@ const BASES={
   sword:{n:'Sword',slot:'weapon',icon:'blade',hand:'one',v:12,m:t=>({dmg:+(1+1.5*t).toFixed(1)})},
   spear:{n:'Spear',slot:'weapon',icon:'spear',hand:'hybrid',v:12,tag:'spear',m:t=>({dmg:+(.5+t).toFixed(1),reach:2+t})},
   helm:{n:'Helm',slot:'head',icon:'helm',v:8,m:t=>({hp:4+4*t})},
-  mail:{n:'Armor',slot:'body',icon:'plate',v:16,heavyFrom:2,m:t=>({hp:8+8*t})},
+  mail:{n:'Armor',slot:'body',art:'item_mail',icon:'plate',v:16,heavyFrom:2,m:t=>({hp:8+8*t})},
   gloves:{n:'Gauntlets',slot:'arms',icon:'gloves',v:8,m:t=>({dmg:+(.5+.5*t).toFixed(1)})},
   greaves:{n:'Greaves',slot:'legs',icon:'greaves',v:8,m:t=>({hp:3+3*t})},
   boots:{n:'Boots',slot:'feet',icon:'boots',v:8,m:t=>({spd:+(.02+.02*t).toFixed(2),travel:+(.01+.01*t).toFixed(2)})},
@@ -29,17 +29,17 @@ const BASES={
   staff:{n:'Staff',slot:'weapon',icon:'staff',hand:'two',v:12,kind:'magic',shot:{sp:0,mp:7,cd:.78,mult:1.15},m:t=>({dmg:+(.5+1.2*t).toFixed(1),mp:6+6*t})},
   wand:{n:'Wand',slot:'weapon',icon:'wand',hand:'one',v:12,kind:'magic',shot:{sp:0,mp:4,cd:.5,mult:.7},m:t=>({dmg:+(.5+t).toFixed(1),mp:3+3*t})},
   dagger:{n:'Dagger',slot:'weapon',icon:'dagger',hand:'one',v:8,m:t=>({dmg:+(.5+t).toFixed(1),cd:-.15})},
-  greatsword:{n:'Greatsword',slot:'weapon',icon:'blade',hand:'two',v:16,m:t=>({dmg:+(3+2.2*t).toFixed(1),reach:3,cd:.2})},
-  warhammer:{n:'Warhammer',slot:'weapon',icon:'club',hand:'two',v:16,tag:'pierce',m:t=>({dmg:+(3.5+2*t).toFixed(1),cd:.3})},
+  greatsword:{n:'Greatsword',slot:'weapon',art:'item_greatsword',icon:'blade',hand:'two',v:16,m:t=>({dmg:+(3+2.2*t).toFixed(1),reach:3,cd:.2})},
+  warhammer:{n:'Warhammer',slot:'weapon',art:'item_warhammer',icon:'club',hand:'two',v:16,tag:'pierce',m:t=>({dmg:+(3.5+2*t).toFixed(1),cd:.3})},
   // off hand: a shield blocks and makes right-click a shield bash; a tome feeds magic; a torch lights the way
   shield:{n:'Shield',slot:'offhand',icon:'shield',v:10,m:t=>({hp:4+4*t,block:+(.04+.02*t).toFixed(2)})},
   tome:{n:'Tome',slot:'offhand',icon:'tome',v:12,m:t=>t>=3?{mp:6+5*t,sk:{spell:1}}:{mp:6+5*t}},
   torch:{n:'Torch',slot:'offhand',icon:'torch',v:6,m:t=>({vis:+(.05+.02*t).toFixed(2),dmg:+(.3+.3*t).toFixed(1)})},
   // mount gear: worn by your mount, counts only while you ride
-  chanfron:{n:'Chanfron',slot:'mhead',icon:'helm',v:10,m:t=>({hp:3+4*t})},
-  barding:{n:'Barding',slot:'marmor',icon:'plate',v:18,m:t=>({hp:8+8*t,travel:-.03})},
-  saddle:{n:'Saddle',slot:'macc',icon:'belt',v:10,m:t=>({spd:+(.02+.015*t).toFixed(2),travel:+(.02+.01*t).toFixed(2)})},
-  saddlebags:{n:'Saddlebags',slot:'macc',icon:'pack',v:12,m:t=>({slots:1+Math.floor(t/2)})},
+  chanfron:{n:'Chanfron',slot:'mhead',art:'item_chanfron',icon:'helm',v:10,m:t=>({hp:3+4*t})},
+  barding:{n:'Barding',slot:'marmor',art:'item_barding',icon:'plate',v:18,m:t=>({hp:8+8*t,travel:-.03})},
+  saddle:{n:'Saddle',slot:'macc',art:'item_saddle',icon:'belt',v:10,m:t=>({spd:+(.02+.015*t).toFixed(2),travel:+(.02+.01*t).toFixed(2)})},
+  saddlebags:{n:'Saddlebags',slot:'macc',art:'item_saddlebags',icon:'pack',v:12,m:t=>({slots:1+Math.floor(t/2)})},
   belt:{n:'Belt',slot:'belt',icon:'belt',v:8,m:t=>({slots:1+Math.floor(t/2),hp:2+2*t})}
 };
 function describeGear(m,tag){
@@ -49,7 +49,7 @@ function describeGear(m,tag){
 const HAND_NOTE={one:' One-handed: pair it with a shield or a second weapon.',two:'',hybrid:' Hybrid: a two-handed grip with the off hand empty (+20% damage, +4 reach), one-handed with a shield.',mount:' Worn by your mount.','':''};
 // ITEMS ids look like g_sword_2 (an iron sword)
 Object.keys(BASES).forEach(b=>MATERIALS.forEach((mat,t)=>{const B=BASES[b],m=B.m(t),tag=B.tag||(B.heavyFrom!=null&&t>=B.heavyFrom?'heavy':undefined);
-  ITEMS['g_'+b+'_'+t]={n:mat.n+' '+B.n,slot:B.slot,r:mat.k,tier:t,base:b,m,tag,v:B.v*2**t,icon:B.icon,col:mat.col,kind:B.kind,shot:B.shot,hand:B.hand,d:describeGear(m,tag)+HAND_NOTE[B.hand||(MOUNT_KEYS.includes(B.slot)?'mount':'')]+(B.kind==='ranged'?' Your attacks shoot arrows (stamina).':B.kind==='magic'?' Your attacks cast bolts of magic that splash (mana).':'')}}));
+  ITEMS['g_'+b+'_'+t]={n:mat.n+' '+B.n,slot:B.slot,r:mat.k,tier:t,base:b,m,tag,v:B.v*2**t,icon:B.icon,art:B.art,col:mat.col,kind:B.kind,shot:B.shot,hand:B.hand,d:describeGear(m,tag)+HAND_NOTE[B.hand||(MOUNT_KEYS.includes(B.slot)?'mount':'')]+(B.kind==='ranged'?' Your attacks shoot arrows (stamina).':B.kind==='magic'?' Your attacks cast bolts of magic that splash (mana).':'')}}));
 const gearId=(b,t)=>'g_'+b+'_'+t;
 /* damaged gear (the owner, 2026-11-13: "make drops for junk gears / damaged gear"; battle/drops.js): each ordinary piece in a damaged
    form, gd_<base>_<tier>, worn as it is: m × its good numbers (a slower swing or a heavier barding's slowness kept, a tome's Spellcraft lost), v
@@ -82,13 +82,16 @@ const ARMOR_STYLES={body:[
   ['slit-mask-helm','Slitted War Mask',3,'great','orc'],['dwarf-horned-helm','Dwarven Horned Helm',4,'horned','dwarf'],
   ['dwarf-rune-helm','Dwarven Rune Helm',5,'great','dwarf'],['elf-winged-helm','Elven Winged Helm',6,'plume','elf'],['forge-helm','Forge Helm',3,'kettle','dwarf']
 ]};
+// Shared item silhouettes; portrait-specific shapes keep their own equipment behavior.
+const ARMOR_ART={fur:'item_furcoat',brigandine:'item_leathercoat','coat-of-plates':'item_leathercoat','padded-jack':'coat',gambeson:'coat','orc-layered-hide':'item_leathercoat',nasal:'item_nasalhelm'};
+const HELM_ART={cap:'item_armingcap',coif:'item_coif',great:'item_greathelm',horned:'item_hornedhelm',closedHorned:'item_greathelm'};
 const STYLE_GEAR=[];
 for(const [slot,rows] of Object.entries(ARMOR_STYLES))for(const [part,n,tier,shape,extra,culture] of rows){
   const id='a_'+part,body=slot==='body',base=body?'mail':'helm',heavy=shape==='plate'||shape==='great'||shape==='horned'||shape==='closedHorned',light=body&&(shape==='leather'||shape==='harness'),
     armor=body?extra:null,m={hp:BASES[base].m(tier).hp+(heavy?4:0)};
   if(light)m.spd=.02;if(shape==='harness'){m.hp=Math.max(6,m.hp-4);m.crit=.02}if(heavy)m.spd=-.02;
   const col=light||tier===0?'#806047':extra==='orc'||culture==='orc'?'#8a8173':'#a9adb0',look=body?{armor:shape==='harness'?'leather':shape,harness:shape==='harness'}:{helm:shape},
-    it={n,slot,tier,base,armor,m,v:Math.round(BASES[base].v*2**tier*1.15),r:tier>=5?'epic':tier>=3?'rare':'common',icon:body?(light?'vest':'plate'):'helm',col,
+    it={n,slot,tier,base,armor,m,v:Math.round(BASES[base].v*2**tier*1.15),r:tier>=5?'epic':tier>=3?'rare':'common',icon:body?(light?'vest':'plate'):'helm',art:ARMOR_ART[part]||(body?(shape==='harness'?'item_harness':light?'vest':'plate'):HELM_ART[shape]||'helm'),col,
       portrait:{[body?'clothing':'headwear']:part},look,culture:body?culture:extra,d:describeGear(m,heavy&&body?'heavy':null),...(heavy&&body?{tag:'heavy'}:{})};
   if(body&&part==='fur')it.fur={cape:true};ITEMS[id]=it;STYLE_GEAR.push(id);
   const worn='ad_'+part,dm={};for(const [k,v] of Object.entries(m))dm[k]=v>0?+(v*DAMAGED.m).toFixed(k==='hp'?0:2)||v:v;
@@ -103,22 +106,22 @@ const randomGear=(lo,hi)=>{const base=Object.keys(BASES)[rint(0,Object.keys(BASE
 // sold at stables: where 'any' (every holding), 'town' (towns and castles), 'castle', or by race or climate. drop: only from beasts.
 // ign: terrain and climates crossed at full speed; fly crosses all of them.
 const MOUNTS={
-  mule:{n:'Pack Mule',r:'common',m:{travel:.05,slots:4},v:90,col:'#8a7a6a',where:'any',d:'Slow but steady, with saddlebags.'},
+  mule:{n:'Pack Mule',art:'item_mule',r:'common',m:{travel:.05,slots:4},v:90,col:'#8a7a6a',where:'any',d:'Slow but steady, with saddlebags.'},
   pony:{n:'Pony',r:'common',m:{travel:.12,spd:.04},v:130,col:'#a07a4a',where:'any',d:'Small and sure-footed.'},
   horse:{n:'Riding Horse',r:'common',m:{travel:.22,spd:.1},v:260,col:'#7a4a2a',where:'town',d:'A good horse for the long roads.'},
   destrier:{n:'War Destrier',r:'rare',m:{travel:.15,spd:.1,hp:30,dmg:2},v:640,col:'#3a3030',where:'castle',d:'Armored and bred for battle.'},
   courser:{n:'Courser',r:'rare',m:{travel:.32,spd:.18},v:560,col:'#d8c8a0',race:'human',d:'The fastest horse in the human kingdoms.'},
-  ram:{n:'Mountain Ram',r:'rare',m:{travel:.15,hp:20},ign:['hills','frost'],v:420,col:'#c8c0b0',race:'dwarf',d:'Dwarven stock that climbs anything.'},
-  elk:{n:'Great Elk',r:'rare',m:{travel:.18,vis:.1},ign:['forest'],v:440,col:'#9a6a3a',race:'elf',d:'Slips between the trees like a shadow.'},
-  warg:{n:'Warg',r:'rare',m:{travel:.22,spd:.18,dmg:3},v:480,col:'#5a5a5a',race:'orc',d:'Bites whatever its rider points at.'},
-  camel:{n:'Camel',r:'rare',m:{travel:.15,slots:2},ign:['desert'],v:380,col:'#d8b070',clim:'desert',d:'Crosses the sand without slowing.'},
-  strider:{n:'Marsh Strider',r:'rare',m:{travel:.15,hp:15},ign:['swamp'],v:380,col:'#5a8a5a',clim:'swamp',d:'A long-legged lizard at home in the bog.'},
-  griffin:{n:'Griffin',r:'epic',m:{travel:.4,vis:.25},fly:true,v:1600,col:'#e8dcc0',drop:true,d:'Tamed from a wild griffin.'},
-  drake:{n:'Young Drake',r:'epic',m:{travel:.35,hp:40,dmg:4},fly:true,v:2200,col:'#c84a3a',drop:true,d:'Hatched from an egg in a dragon’s hoard.'}
+  ram:{n:'Mountain Ram',art:'item_ram',r:'rare',m:{travel:.15,hp:20},ign:['hills','frost'],v:420,col:'#c8c0b0',race:'dwarf',d:'Dwarven stock that climbs anything.'},
+  elk:{n:'Great Elk',art:'item_elk',r:'rare',m:{travel:.18,vis:.1},ign:['forest'],v:440,col:'#9a6a3a',race:'elf',d:'Slips between the trees like a shadow.'},
+  warg:{n:'Warg',art:'item_warg',r:'rare',m:{travel:.22,spd:.18,dmg:3},v:480,col:'#5a5a5a',race:'orc',d:'Bites whatever its rider points at.'},
+  camel:{n:'Camel',art:'item_camel',r:'rare',m:{travel:.15,slots:2},ign:['desert'],v:380,col:'#d8b070',clim:'desert',d:'Crosses the sand without slowing.'},
+  strider:{n:'Marsh Strider',art:'item_strider',r:'rare',m:{travel:.15,hp:15},ign:['swamp'],v:380,col:'#5a8a5a',clim:'swamp',d:'A long-legged lizard at home in the bog.'},
+  griffin:{n:'Griffin',art:'item_griffin',r:'epic',m:{travel:.4,vis:.25},fly:true,v:1600,col:'#e8dcc0',drop:true,d:'Tamed from a wild griffin.'},
+  drake:{n:'Young Drake',art:'item_drake',r:'epic',m:{travel:.35,hp:40,dmg:4},fly:true,v:2200,col:'#c84a3a',drop:true,d:'Hatched from an egg in a dragon’s hoard.'}
 };
 const ALL_GROUND=['forest','hills','grass','frost','desert','swamp'];
 Object.keys(MOUNTS).forEach(k=>{const M=MOUNTS[k],ign=M.fly?ALL_GROUND:M.ign||[];
-  ITEMS['m_'+k]={n:M.n,slot:'mount',r:M.r,m:M.m,v:M.v,icon:'mount',col:M.col,ign,fly:!!M.fly,
+  ITEMS['m_'+k]={n:M.n,slot:'mount',r:M.r,m:M.m,v:M.v,icon:'mount',art:M.art,col:M.col,ign,fly:!!M.fly,
     d:M.d+' '+describeGear(M.m)+(M.fly?' Flies over forest, hills, sand and bog at full speed.':ign.length?' Crosses '+ign.join(' and ')+' at full speed.':'')}});
 
 /* ---------- quivers (doc/ITEMS_DESIGN.md §2b): no arrows nor bolts in the bag. A quiver is worn in its own slot (unworn, it takes a
@@ -145,5 +148,5 @@ const QUIVER={none:5};
 const arrowsText=Q=>Q.shots+' '+ARROWS[Q.arrow].n+' '+(ARROWS[Q.arrow].bolt?'bolts':'arrows');
 // ITEMS ids look like q_hunter
 Object.keys(QUIVERS).forEach(k=>{const Q=QUIVERS[k],A=ARROWS[Q.arrow];
-  ITEMS['q_'+k]={n:Q.n,slot:'quiver',r:Q.r,m:{},v:Q.v,icon:A.bolt?'bolts':'arrows',col:A.col,quiver:k,
+  ITEMS['q_'+k]={n:Q.n,slot:'quiver',r:Q.r,m:{},v:Q.v,icon:A.bolt?'bolts':'arrows',art:A.bolt?'item_boltcase':'item_quiver',col:A.col,quiver:k,
     d:cap1(arrowsText(Q))+' for a '+Q.fits+': your shots in every battle, the quiver full again at each start.'}});
