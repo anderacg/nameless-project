@@ -26,7 +26,16 @@ Kit.suite(({ok,info})=>{
     ok(under>0,'those at your men\'s feet among them ('+under+' within a step of '+men.length+' men): no foot bends or presses the grass');
     // (a moment on, the wind has moved it)
     const was=Gr.L.slice();performance.now=()=>T0+900;t.TGRASS.skip=1e9;t.terrainEnts([],c);let moved=0;for(let k=0;k<Gr.n;k++)if(seen(k)&&Gr.L[k]!==was[k])moved++;
-    ok(moved>0,'0.9 s on the wind has moved it ('+moved+' clumps lean another way)')}
+    ok(moved>0,'0.9 s on the wind has moved it ('+moved+' clumps lean another way)');
+    // ---- the grass drawn over a man is the layer's own, px for px (the owner, 2026-11-29: "I still grass shaking when my unit or hero
+    //  touch them"; grassPatch): at the full share of the clumps and at a graphics level that draws half of them, where the clumps the
+    //  layer left out stood up round his feet and were gone behind him; and the clumps further south that lie over them in the layer
+    {const QN=t.Quality.now,g0=QN.grass,TG=t.TGRASS,same=share=>{QN.grass=share;TG.skip=1e9;t.terrainEnts([],c);const BW=TG.buf.width,BH=TG.buf.height,U=TG.buf.u;let px=0,bad=0,pat=0;
+        for(const [x,y] of men){const p=t.grassPatch(x,y,6,r);if(!p)continue;pat++;for(let j=0;j<p.BH;j++)for(let i=0;i<p.BW;i++){const v=p.U[j*p.BWb+i];if(!v)continue;const X=p.fx0-TG.ox+i,Y=p.oy-TG.oy+j;if(X<0||Y<0||X>=BW||Y>=BH)continue;px++;if(U[Y*BW+X]!==v)bad++}}return{px,bad,pat}};
+     try{const full=same(1),half=same(.5);
+      ok(full.pat>0&&full.px>0&&full.bad===0,'the grass laid over a man is the layer\'s own, px for px ('+full.pat+' men, '+full.px+' px, '+full.bad+' other than the layer\'s)');
+      ok(half.px>0&&half.px<full.px&&half.bad===0,'and at a graphics level drawing half the clumps: none stands up round his feet that the layer left out ('+half.px+' px, '+half.bad+' other)')}
+     finally{QN.grass=g0;TG.skip=1e9}}}
    finally{performance.now=pn;t.TGRASS.skip=1e9}
    ok(typeof window.grassFoot==='undefined'&&!('touch' in GRS)&&!Gr.P&&!Gr.F,'nothing of the bending under feet is left: no feet told to the grass, no footprint in its numbers, no lean or press kept on a clump')}
   // ---- a man's ghost behind a wall or a tree (depth.js ghostOver) draws no grass
@@ -47,10 +56,10 @@ Kit.suite(({ok,info})=>{
   ok(known>0&&none===0,'the painted land drawn where you know it ('+known+' chunks), none of it where you know none ('+none+')')}
  // ---- out of your sight: the grass still, no prints, no water moving; on land you never saw no grass and no nature
  {const C2=fine();if(!C2)info('no fine chunk: still grass not checked');else{const Gr=C2.grass,vs0=window.viewState,c=cam(),y0=c.y*r,y1=(c.y+t.VH)*r;
-   const inView=k=>Gr.Y[k]>=y0&&Gr.Y[k]<=y1&&Gr.X[k]>=c.x*r&&Gr.X[k]<=(c.x+t.VW)*r;let drawn=0,leaning=0,props1=0,props0=0,still=0;
+   const inView=k=>Gr.Y[k]>=y0&&Gr.Y[k]<=y1&&Gr.X[k]>=c.x*r&&Gr.X[k]<=(c.x+t.VW)*r;let drawn=0,leaning=0,props1=0,props0=0,still=0;// (a clump the layer leaves out is marked GRASS_OVER.none)
    try{window.viewState=()=>1;Gr.L.fill(-99);let e=[];t.terrainEnts(e,c);props1=e.filter(q=>q.fl).length;
-     for(let k=0;k<Gr.n;k++)if(inView(k)&&Gr.L[k]!==-99){drawn++;if(Gr.L[k])leaning++}
-     window.viewState=()=>0;Gr.L.fill(-99);e=[];t.terrainEnts(e,c);props0=e.filter(q=>q.fl).length;for(let k=0;k<Gr.n;k++)if(inView(k)&&Gr.L[k]!==-99)still++}
+     for(let k=0;k<Gr.n;k++)if(inView(k)&&Gr.L[k]!==-99&&Gr.L[k]!==t.GRASS_OVER.none){drawn++;if(Gr.L[k])leaning++}
+     window.viewState=()=>0;Gr.L.fill(-99);e=[];t.terrainEnts(e,c);props0=e.filter(q=>q.fl).length;for(let k=0;k<Gr.n;k++)if(inView(k)&&Gr.L[k]!==-99&&Gr.L[k]!==t.GRASS_OVER.none)still++}
    finally{window.viewState=vs0;Gr.L.fill(0)}
    ok(drawn>0&&!leaning,'land you remember: its grass drawn still, upright ('+drawn+' clumps, '+leaning+' leaning)');
    ok(!still&&!props0&&props1>0,'land you never saw: no grass ('+still+' clumps) and no trees or stones ('+props0+'; remembered '+props1+')')}}

@@ -907,15 +907,19 @@ const CLOUD=(()=>{const c=document.createElement('canvas');c.width=384;c.height=
     if(d>.84&&hs(x,y,7)<(d-.84)/.16*.8)continue;g.fillStyle=d>.84?'rgba(0,0,0,.55)':'#000';g.fillRect(x,y,1,1)}return c})();
 // (the px of the canvas drawn on, in game px: a fine px where its transform holds them, else one)
 const envFine=()=>{const r=typeof sceneRes==='function'?sceneRes():1;return r>1&&ctx.getTransform().a>=r?1/r:1};
+// (water as painted all along a leap from x0 to x1 at the water's line y)
+const envWet=(x0,x1,y)=>drawnWet(x0,y)&&drawnWet(x1,y)&&drawnWet((x0+x1)>>1,y-3)&&drawnWet((x0+x1)>>1,y+2);
 // layer 0 (under everything): water glints, fish; layer 1 (over parties, under fog and night): clouds, smoke, snow, fireflies
 function drawEnv(cam,V,layer){
   const now=performance.now()/1000,dark=darkness(),x0=Math.max(0,Math.floor(cam.x/TILE)),y0=Math.max(0,Math.floor(cam.y/TILE)),x1=Math.min(MW-1,x0+Math.ceil(VW/TILE)+1),y1=Math.min(MH-1,y0+Math.ceil(VH/TILE)+1),
     q=envFine(),f=(x,y,w,h)=>ctx.fillRect(Math.round(x/q)*q,Math.round(y/q)*q,w*q,h*q),live=(x,y)=>viewState(x,y)===2;// (moving only where you see: fog.js VIEW_SEEN)
   ctx.save();
   // fish leap now and then over the fishing grounds (each its own colour: salmon, eel, pearl oysters' silver), lit on its back, its
-  // tail trailing as it turns over its arc, a splash and drops where it leaves the water and goes in
+  // tail trailing as it turns over its arc, a splash and drops where it leaves the water and goes in; only where its whole leap is over
+  // water as painted (envWet: a fishing ground's tile by the shore is painted part land; the owner, 2026-11-29: "fish on the land")
   if(layer===0){for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){const d=DEP_AT[ty*MW+tx];if(d<0||tiles[ty*MW+tx]!==T_WATER||!live(tx*TILE+8,ty*TILE+8))continue;const ph=(now*.4+hs(tx,ty,3)*7)%3;if(ph>1)continue;
-    const g=DEPOSITS[d].g,fx=tx*TILE+4+Math.floor(hs(tx,ty,5)*6)+ph*6-cam.x,fy=ty*TILE+10-Math.sin(ph*Math.PI)*5-cam.y,wy=ty*TILE+11-cam.y,up=ph<.5,n=Math.round(2/q);
+    const bx=tx*TILE+4+Math.floor(hs(tx,ty,5)*6);if(!envWet(bx-2,bx+9,ty*TILE+11))continue;
+    const g=DEPOSITS[d].g,fx=bx+ph*6-cam.x,fy=ty*TILE+10-Math.sin(ph*Math.PI)*5-cam.y,wy=ty*TILE+11-cam.y,up=ph<.5,n=Math.round(2/q);
     ctx.globalAlpha=1;ctx.fillStyle=GOODS[g].res==='fish'&&g!=='pearls'?GOODS[g].col:'#dfe4ea';f(fx,fy,n,1);if(q<1){f(up?fx-q:fx+n*q,fy+(up?q:-q),1,1);ctx.fillStyle='#eef4f8';f(fx+q,fy-q,1,1)}
     if(ph<.15||ph>.85){ctx.fillStyle='#d8ecfa';f(fx-1,wy,Math.round(4/q),1);if(q<1){ctx.globalAlpha=.7;f(fx-1.5,wy-q,1,1);f(fx+3,wy-2*q,1,1);f(fx+1,wy-3*q,1,1)}}}ctx.globalAlpha=1}
   // glints on water, sliding with the wind; in the fine scene a fine px each (3 x 1 lab px), on the sea's and the lakes' water only
