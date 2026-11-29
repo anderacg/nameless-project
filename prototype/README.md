@@ -1,5 +1,7 @@
 # Ashmark prototype
 
+**Item illustrations:** inventory, shops and dropped loot share presentation-only artwork selection. Thirty transparent illustrations distinguish equipment families, mount species, trophies, valuables and drinks; original combat icon keys and item mechanics remain unchanged. See `doc/ITEMS_DESIGN.md` §5a; checks: `itemicons`, `uiicons`.
+
 **Direct battle controls and shop previews:** ordinary battle clicks/taps select friends, attack foes or move the selected groups (including All). Shared selection feedback shows health, order and AI ownership; phone Orders puts common actions before collapsed advanced controls. Ground/target markers use real-time feedback and follow clicked enemies. Smith previews compare current/proposed portraits and stats; Buy & equip preserves old gear and rolls back failed transfers before charging gold. See `doc/CASUAL_INTERACTION_DESIGN.md`; checks: `casualbattle`, `shoppreview`, `mobilebattlehud`, `touch`, `rts`.
 
 **Portrait equipment:** 39 wearable armor and helmet styles now use their exact portrait parts, with corresponding battlefield armor/helmet families and harness straps. Smithies reserve two of their six weekly pieces for armor/headwear, using the same material budget and culture-biased stock; loot can include the styles and matching damaged versions that smiths repair. All races may wear them. See `doc/PORTRAIT_EQUIPMENT_DESIGN.md`; checks: `portraitgear`, `junkgear`, `furgear`.
@@ -2467,3 +2469,23 @@ Validation: uiicons, 22 checks passed, including semantic routing, local image l
 
 Building and supply icons (2026-11-25): a local transparent SVG sheet adds a foaming tavern tankard, water drop, barracks, hall, notice board, storehouse, prison and tournament crest. Town navigation uses the dedicated building artwork. Water needs in the ink HUD, campaign resources, legacy party panel, army condition and refill action use the drop; inventory waterskins keep their leather-container artwork. Tavern and social-drink actions use the beer mug.
 Validation: uiicons 24, inklook 26 and campaignhud 37 checks passed. The campaignhud fixture explicitly selects Forged; inklook exercises the default Ink theme. All new artwork loads locally, retains transparent corners and preserves icon sizing. No fingerprints were re-recorded.
+
+UI concept reference (2026-11-28): [Parchment and Plum](../doc/concepts/ashmark-parchment-plum-2026-11-28.png) shows desktop, portrait phone and landscape phone directions. Reference notes are in [Campaign UI](../doc/CAMPAIGN_UI_DESIGN.md#parchment-and-plum-concept-reference-2026-11-28). Concept only; runtime UI is unchanged.
+
+Character sprite study (2026-11-28): [human swordsman](art/concepts/swordsman/README.md) contains a transparent 32 × 32 idle PNG, metadata and an exact 12× preview. Review asset only; not loaded by the game.
+
+Character study v2 (2026-11-28): [compact swordsman](art/concepts/swordsman-v2/README.md) adds a larger-head alternative, native 32 × 32 idle PNG and exact enlarged preview. Not integrated into gameplay.
+
+Native character redraw (2026-11-28): [swordsman v3](art/concepts/swordsman-v3/README.md) contains a directly authored 32 × 32 idle PNG, reproducible drawing source, metadata and exact 12× preview. Not loaded by the game.
+
+Parchment and Plum UI assets (2026-11-28): [review pack](art/concepts/parchment-plum-ui/README.md) provides 16 local PNGs, dimensions manifest, preview and reproducible export script. Includes panels, button states and dock icons; not loaded by the game.
+
+Parchment and Plum world artwork (2026-11-28): [review pack](art/concepts/parchment-plum-world/README.md) adds 16 individual local PNGs plus dimensions manifest, source-preserving export script and preview. Matches the UI concept; static source artwork only, not normalized world-scale sprites or an in-game replacement.
+
+Native soldier idle (2026-11-28): [blue swordsman](art/concepts/parchment-plum-soldier-idle/README.md) adds a directly drawn 32 × 32 frame and 128 × 32 breathing strip with metadata and previews. Based on the Parchment and Plum world artwork; not loaded by the game.
+
+Sprite Studio design-resolution editing (2026-11-28): [tool documentation](../engine/sprite%20arts/README.md#design-resolution-bases-and-skeleton-setup) covers original-resolution soldier and chibi bases, editable rest joints and sockets, larger rectangular part grids, binding, fit/pan and project exports. This changes the authoring tool only, not live world/battle sprites.
+
+Separated soldier parts (2026-11-28): the [Sprite Studio](../engine/sprite%20arts/README.md#separate-soldier-body-armor-and-weapons) exports the approved soldier as 25 independent body/equipment PNGs with skeleton pivots and assembly offsets. Includes helmet, torso armor, belt, trousers, boots, sword and shield. Tool only; game sprites are unchanged.
+
+Sprite Studio facial parts (2026-11-28): the approved soldier adds seven separate facial layers (eyes, brows, nose, mouth and visible hair) over a blank skin head. Native PNG exports and editable projects retain their head-parented pivots and visibility. The complete parts pack now has 32 PNGs; no production game sprites changed.

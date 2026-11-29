@@ -10,7 +10,8 @@ const UI_ICON_SHEETS=[
   ["art/ui/icons-supplies.png",1254,1254],
   ["art/ui/hourglass.svg",100,100],
   ["art/ui/monster.svg",100,100],
-  ["art/ui/building-menu.svg",400,200]
+  ["art/ui/building-menu.svg",400,200],
+  ["art/ui/items-semantic.png",1280,1536]
 ];
 const UI_ILLUSTRATIONS={
   fire:[24,19,218,231],
@@ -151,6 +152,39 @@ Object.assign(UI_ILLUSTRATIONS,{
   flanked:[522,1021,204,172,4],
   hammer:[1041,994,179,230,4]
 });
+// Item-only art leaves legacy icon keys available to combat and figure rules.
+Object.assign(UI_ILLUSTRATIONS,{
+  item_warhammer:[0,0,256,256,8],
+  item_greatsword:[256,0,256,256,8],
+  item_mail:[512,0,256,256,8],
+  item_harness:[768,0,256,256,8],
+  item_furcoat:[1024,0,256,256,8],
+  item_armingcap:[0,256,256,256,8],
+  item_coif:[256,256,256,256,8],
+  item_greathelm:[512,256,256,256,8],
+  item_hornedhelm:[768,256,256,256,8],
+  item_nasalhelm:[1024,256,256,256,8],
+  item_chanfron:[0,512,256,256,8],
+  item_barding:[256,512,256,256,8],
+  item_saddle:[512,512,256,256,8],
+  item_saddlebags:[768,512,256,256,8],
+  item_quiver:[1024,512,256,256,8],
+  item_boltcase:[0,768,256,256,8],
+  item_antler:[256,768,256,256,8],
+  item_dish:[512,768,256,256,8],
+  item_chalice:[768,768,256,256,8],
+  item_spicejar:[1024,768,256,256,8],
+  item_mule:[0,1024,256,256,8],
+  item_ram:[256,1024,256,256,8],
+  item_elk:[512,1024,256,256,8],
+  item_warg:[768,1024,256,256,8],
+  item_camel:[1024,1024,256,256,8],
+  item_strider:[0,1280,256,256,8],
+  item_griffin:[256,1280,256,256,8],
+  item_drake:[512,1280,256,256,8],
+  item_liquor:[768,1280,256,256,8],
+  item_leathercoat:[1024,1280,256,256,8]
+});
 const UI_ICON_ALIASES={
   coin:"gold",
   candle:"altar",
@@ -265,14 +299,15 @@ function icon(name,size,cls){if(name==='ai')return '<svg class="'+(cls||'gico')+
 // for the battlefield's canvas (battle/drops.js: what lies on the ground, the owner 2026-11-12: "use the same icon in inventory");
 // null while its sheet loads, or for an item with no illustration (its pixel icon then: gfx/sprites.js itemIcon)
 const ITEM_ART_CV=new Map(),UI_SHEET_IMG=[];
-function itemArtCanvas(def,px){const name=UI_ICON_ALIASES[def.icon]||def.icon,A=UI_ILLUSTRATIONS[name];if(!A)return null;const col=/^#[a-f0-9]{3,8}$/i.test(def.col||'')?def.col:null,k=name+'|'+(col||'')+'|'+px;
+function itemArtName(def){const key=def.art||def.icon;return UI_ICON_ALIASES[key]||key;}
+function itemArtCanvas(def,px){const name=itemArtName(def),A=UI_ILLUSTRATIONS[name];if(!A)return null;const col=/^#[a-f0-9]{3,8}$/i.test(def.col||'')?def.col:null,k=name+'|'+(col||'')+'|'+px;
   if(ITEM_ART_CV.has(k))return ITEM_ART_CV.get(k);const i=A[4]||0,S=UI_ICON_SHEETS[i],img=UI_SHEET_IMG[i]||(UI_SHEET_IMG[i]=Object.assign(new Image(),{src:S[0]}));if(!img.complete||!img.naturalWidth)return null;
   const fx=img.naturalWidth/S[1],fy=img.naturalHeight/S[2],f=Math.min(px/A[2],px/A[3]),c=mkc(px,px,g=>{g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
     g.drawImage(img,A[0]*fx,A[1]*fy,A[2]*fx,A[3]*fy,(px-A[2]*f)/2,(px-A[3]*f)/2,A[2]*f,A[3]*f);
     if(col){g.beginPath();g.arc(px*.87,px*.87,px*.09,0,6.283);g.fillStyle=col;g.fill();g.lineWidth=Math.max(1,px*.03);g.strokeStyle='#c4a365';g.stroke()}});
   ITEM_ART_CV.set(k,c);return c}
 // Inventory uses the same illustrated categories; a small material swatch preserves item colour.
-function itemIllustration(def,size){const name=UI_ICON_ALIASES[def.icon]||def.icon;if(!UI_ILLUSTRATIONS[name])return '';const art=icon(name,100),col=/^#[a-f0-9]{3,8}$/i.test(def.col||'')?def.col:null;return '<svg class="gico item-illustration" data-item-illustration="'+def.icon+'" viewBox="0 0 100 100" width="'+size+'" height="'+size+'" aria-hidden="true" focusable="false">'+art+(col?'<circle cx="87" cy="87" r="9" fill="'+col+'" stroke="#c4a365" stroke-width="3"/>':'')+'</svg>'}
+function itemIllustration(def,size){const name=itemArtName(def);if(!UI_ILLUSTRATIONS[name])return '';const art=icon(name,100),col=/^#[a-f0-9]{3,8}$/i.test(def.col||'')?def.col:null;return '<svg class="gico item-illustration" data-item-illustration="'+def.icon+'" viewBox="0 0 100 100" width="'+size+'" height="'+size+'" aria-hidden="true" focusable="false">'+art+(col?'<circle cx="87" cy="87" r="9" fill="'+col+'" stroke="#c4a365" stroke-width="3"/>':'')+'</svg>'}
 const UI_ORDER_ART={
   shieldWall:["shieldWall"],
   hold:["hold"],

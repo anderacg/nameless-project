@@ -42,7 +42,7 @@ const MONSTER_REGIONS={edges:[24,42,64],shelter:16,rough:5,harsh:10,
 // trophies sell at any town market. icon and col pick the pixel icon drawn for the inventory
 const MATS={pelt:{n:'Wolf Pelt',v:12,icon:'pelt',col:'#9aa3ad'},tusk:{n:'Boar Tusk',v:14,icon:'tusk',col:'#e8e4d0'},tigerpelt:{n:'Tiger Pelt',v:90,icon:'pelt',col:'#e08a2a'},
   bearhide:{n:'Bear Hide',v:40,icon:'pelt',col:'#6e4e36'},silk:{n:'Spider Silk',v:25,icon:'silk',col:'#e4e0cf'},trollhide:{n:'Troll Hide',v:70,icon:'pelt',col:'#6a8a6a'},
-  hide:{n:'Deer Hide',v:10,icon:'pelt',col:'#b08050'},antler:{n:'Antler',v:22,icon:'tusk',col:'#e0d0b0'},rabbitfur:{n:'Rabbit Fur',v:4,icon:'pelt',col:'#c8b8a0'},
+  hide:{n:'Deer Hide',v:10,icon:'pelt',col:'#b08050'},antler:{n:'Antler',art:'item_antler',v:22,icon:'tusk',col:'#e0d0b0'},rabbitfur:{n:'Rabbit Fur',v:4,icon:'pelt',col:'#c8b8a0'},
   goo:{n:'Slime Jelly',v:9,icon:'vial',col:'#a0e060'},venom:{n:'Venom Sac',v:20,icon:'vial',col:'#78c474'},scale:{n:'Wyrm Scale',v:260,icon:'scale',col:'#e0b870'},feather:{n:'Griffin Feather',v:100,icon:'feather',col:'#e8dcc0'}};
 // breeds (the owner, 2026-11-12: "add more monster variations"): a lair of a kind may be one of its breeds, by the ground it lies on.
 // kind: whose it is (its figure, deaths, mind, prints and portrait its kind's, drawn in its own coats); where: its ground, where it
@@ -90,14 +90,14 @@ const ITEMS={
   clawblade:{n:'Tiger Claw Blade',slot:'weapon',r:'rare',d:'+3 damage. Crits 10% more often. Tears into archers.',m:{dmg:3,crit:.1},tag:'shock',v:140,icon:'blade',col:'#e08a2a'},
   trollclub:{n:'Troll Bone Club',slot:'weapon',r:'rare',d:'+6 damage, but swings 15% slower. Crushes armor.',m:{dmg:6,cd:.15},tag:'pierce',v:160,icon:'club',col:'#9a7a52'},
   wyrmspear:{n:'Wyrm Tooth Spear',slot:'weapon',r:'epic',d:'+5 damage and +6 reach. Fights as a spearman.',m:{dmg:5,reach:6},tag:'spear',v:320,icon:'spear',col:'#e0b870'},
-  bearcoat:{n:'Bear Hide Coat',slot:'body',r:'common',fur:{cape:true},d:'+25 health.',m:{hp:25},v:90,icon:'coat',col:'#6e4e36'},
+  bearcoat:{n:'Bear Hide Coat',art:'item_furcoat',slot:'body',r:'common',fur:{cape:true},d:'+25 health.',m:{hp:25},v:90,icon:'coat',col:'#6e4e36'},
   silkvest:{n:'Spider Silk Vest',slot:'body',r:'rare',d:'+15 health. Move 10% faster in battle.',m:{hp:15,spd:.1},v:120,icon:'vest',col:'#d8d4c4'},
   scorpplate:{n:'Scorpion Plate',slot:'body',r:'rare',d:'+30 health. Blocked hits deal 5% less. Heavy armor against arrows.',m:{hp:30,block:.05},tag:'heavy',v:180,icon:'plate',col:'#b5733e'},
-  trollhide:{n:'Troll Hide Armor',slot:'body',r:'rare',d:'+40 health. Heal 1 health per second in battle. Heavy armor against arrows.',m:{hp:40,regen:1},tag:'heavy',v:220,icon:'coat',col:'#6a8a6a'},
+  trollhide:{n:'Troll Hide Armor',art:'item_leathercoat',slot:'body',r:'rare',d:'+40 health. Heal 1 health per second in battle. Heavy armor against arrows.',m:{hp:40,regen:1},tag:'heavy',v:220,icon:'coat',col:'#6a8a6a'},
   fangcharm:{n:'Wolf Fang Earring',slot:'ear',r:'common',d:'See 15% farther on the map.',m:{vis:.15},v:40,icon:'earring',col:'#e8e4d0'},
   tuskcharm:{n:'Boar Tusk Ring',slot:'ring',r:'common',d:'+10 health.',m:{hp:10},v:35,icon:'ring',col:'#e8b94a'},
   griffcharm:{n:'Griffin Feather Cloak',slot:'cape',r:'rare',d:'Travel 15% faster on the map.',m:{travel:.15},v:150,icon:'cloak',col:'#6a9cf0'},
-  wyrmeye:{n:'Eye of the Wyrm',slot:'face',r:'epic',d:'+2 Tactics. See 10% farther.',m:{sk:{tact:2},vis:.1},v:280,icon:'charm',col:'#e0605a'}
+  wyrmeye:{n:'Eye of the Wyrm',art:'eye',slot:'face',r:'epic',d:'+2 Tactics. See 10% farther.',m:{sk:{tact:2},vis:.1},v:280,icon:'charm',col:'#e0605a'}
 };
 // how monster weapons are held: one hand, two hands, or hybrid (either)
 Object.assign(ITEMS.fangdagger,{hand:'one'});Object.assign(ITEMS.clawblade,{hand:'one'});Object.assign(ITEMS.trollclub,{hand:'two'});Object.assign(ITEMS.wyrmspear,{hand:'hybrid'});

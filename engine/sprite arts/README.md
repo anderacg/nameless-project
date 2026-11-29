@@ -184,3 +184,51 @@ The standalone **sprite-workshop.html** remains an offline snapshot. Its refresh
 Refresh reads files available from the server. It does **not** pull Git commits or deploy changed files. Additions to the supported unit, creature, weapon, icon and scenery tables are discovered automatically. A new generator family or changed dependencies still needs a catalog adapter/source-manifest entry.
 
 `studio-boot.js` reads the source manifest embedded in index.html and loads fresh sources. `source-refresh.js` supplies the refresh action, backup/restore and offline guidance. `serve.py` uses Python's standard library; no package installation or backend API is required. The complete editable kit includes the shared source files used by live loading.
+
+## Design-resolution bases and skeleton setup
+
+In **Character → Base model & resolution**, choose **Parchment soldier** to use the approved blue soldier at its original **220 × 218** pixels. The artwork is embedded locally in `rig-bases.js`, including in the offline HTML, and is not shrunk into a 16px or 32px figure. **Chibi mannequin** supplies a blank-faced, large-head base at 32, 48, 64, 96, 128, 192 or 256 pixels. **Empty skinned canvas** uses the same skeleton without body pixels. **Legacy game figure** retains the existing generator. Loading a base starts a new rig and is undoable; existing saved projects are not replaced automatically.
+
+The original soldier is segmented into visible body regions and independent **weapon/shield sockets**. This is a starting binding, not reconstructed anatomy beneath its equipment. In **Pose → Skeleton setup**, drag rest joints or enter source X/Y to change rotation pivots. Rest edits apply across clips while neutral artwork stays in place. Regular Pose controls still edit only the selected keyframe. Weapon and shield sockets inherit their hand transforms. In **Paint**, **Bind bone** assigns visible source pixels to the selected hierarchy bone without changing their original colors. Painted overrides retain their paint when rebound. Equipment swaps that expose hidden body regions need additional artwork.
+
+**Fit sprite** centers the visible artwork and chooses a suitable view size. Shift-drag or middle-drag pans the rig canvas; view sizes extend through 1024 pixels. Painting and joint picking share this viewport. Animation thumbnails use the larger model's viewport as well.
+
+Custom parts now have independent **source width and height**, each from 1 through 256. Select a new-part size, then change either dimension if a rectangle is needed. Resize preserves centered pixels and crops anything outside smaller bounds; Undo restores a crop. The paint grid preserves square pixel proportions. Part PNGs export their actual source dimensions. Existing parts without dimensions retain their original 16 × 16 grid; legacy body painting stays 17 × 19. Body paint bounds follow the chosen design base.
+
+Projects retain the selected base, optional rest-pivot overrides, color-preserving bindings, variable-size parts and clips. Larger bases have proportionate translation limits that survive playback and export. Source-color soldier pixels retain their exact colors; legacy appearance recipes do not restyle its baked helmet or clothing. Material painting and custom parts remain recolorable. Load `rig-bases.js` with the updated `rig-engine.js` when consuming a design-based JavaScript project. These tool changes do not replace game sprites or alter world/battle simulation.
+
+`build.py --bundle-only` rebuilds the offline HTML without refreshing unrelated generated catalogs. A normal build also refreshes monster art dependencies (including breed helpers required by the shared figure scripts) and wildlife adapters. Live refresh extracts the same monster dependencies.
+
+Focused browser checks, with the repository served locally and Playwright available:
+
+```sh
+python -m http.server 8765 --bind 127.0.0.1
+# In another terminal; omit CHROMIUM_PATH to use Playwright's bundled browser.
+CHROMIUM_PATH=/usr/bin/chromium node "engine/sprite arts/editor-checks.cjs" http://127.0.0.1:8765
+```
+
+The runner keeps at most two pages open, runs the rig, original sprite and native asset checks, then exercises base loading, rest-joint dragging, larger-grid painting, binding, rectangular parts, undo/redo, project reopen, panning, responsive layouts and live/offline loading. `SPRITE_CHECK_ARTIFACTS` chooses its report and screenshot folder (default `/tmp/ashmark-sprite-checks`).
+
+Validation (2026-11-28): rig checks 50, original sprite checks 18, native asset checks 14, and 19 editor workflow checks passed with zero browser runtime errors. Desktop 1440 x 1000, portrait 390 x 844 and landscape 844 x 390 were exercised; phone layouts had no horizontal overflow. Legacy neutral body pixels remained identical for every race. Game/world fingerprints were not re-recorded; production rendering and simulation files were not edited.
+
+## Separate soldier body, armor and weapons
+
+The **Parchment soldier** now has **25 independent source parts**: 15 anatomical segments (head, torso, hips, paired upper/lower arms, hands, thighs, shins and feet) and 10 equipment pieces (helmet, torso armor/tunic, neck guard, belt, two trousers, two boots, sword and shield). The assembled neutral sprite preserves the approved artwork pixel for pixel. Source pixels are partitioned by semantic masks; a simple native-grid underpainting supplies body regions behind the equipment and blue garment beneath the collar/belt. Those newly exposed regions are an editable starting base rather than fully painted replacement artwork.
+
+Each equipment piece is a child of its relevant anatomical joint, so it can be selected, posed and hidden independently in the hierarchy. **Hide equipment / Show equipment** switches the approved soldier between base-body and equipped views. These controls are disabled for other bases; legacy generator clothing is not silently converted into interchangeable artwork. Original legacy render layers can still be exported.
+
+In **Export → Separate body & equipment**, download the full ZIP or select a single source-part PNG. The ZIP contains native-resolution cropped transparent PNGs with a one-pixel clear border, `assembled.png`, an editable rig project and `manifest.json`. Reassemble the PNGs using `manifest.order` and each entry's frame-relative `offset`; `pivot` is relative to its cropped PNG, and `sourceOffset` is relative to the displayed native source grid. Export includes hidden equipment, recording its visibility. PNGs are not resized. The ZIP is created locally without a library, network upload or external artwork request.
+
+`rig-components.js` owns the part definitions, source masks, underpainting, compositing order and cropped source exports. It must load before `rig-bases.js` and `rig-engine.js`; `parts-export.js` supplies the download UI and ZIP writer. The offline HTML embeds all of them. For a design-based JavaScript project, load all three updated rig files, not just an older rig engine.
+
+Body painting is layer-aware: new `pixelEdits` records include an optional `layer` key. A body edit at a covered coordinate preserves the armor pixel above it; erasing one part does not erase the overlapping parts. The paint/pick tools choose the top visible source layer, including underpainting when equipment is hidden. Existing coordinate-only edits keep their earlier behavior.
+
+## Separate facial features
+
+The Parchment soldier's head is now a blank skin base with **seven additional facial layers**: left/right eyes, left/right brows, nose, mouth and visible hair. The assembled sprite retains its exact original pixels; covered skin is filled from nearby face colors beneath the features. The simple reference's upper eye caps supply the initial brow layers, and its subtle nose/mouth shading is preserved rather than inventing a new face style. Hair includes only the visible source artwork, not a complete unseen hairstyle beneath the helmet.
+
+Choose a facial part in the hierarchy to pose, hide or paint it independently. Every facial part is parented to the head, with its own local pivot. **Blank face / Show face parts** switches those features off/on without changing equipment visibility. Combine Blank face with Hide equipment to inspect the bare head. Source-color skin underpainting remains when a feature is moved, hidden or erased.
+
+The full parts ZIP now contains **32 PNG parts** (15 body, seven facial and 10 equipment), including the featureless `head.png`. Individual eye/nose/mouth/hair PNG exports use the same part selector, native pixels, pivots, layer order and assembly offsets as the rest of the rig. The new facial bones and visibility flags round-trip in editable projects; older projects default to visible features. Other base models retain their existing artwork and can attach custom parts to these facial sockets.
+
+Facial-layer validation: 67 rig checks, 18 original sprite checks, 14 asset checks and 26 editor workflows passed with no browser runtime errors. Desktop and both phone orientations were checked; the approved equipped sprite remained pixel-identical.

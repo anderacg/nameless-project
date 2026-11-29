@@ -1,0 +1,22 @@
+{
+  "name": "Parchment and Plum blue swordsman idle",
+  "image": "idle-sheet.png",
+  "frameWidth": 32,
+  "frameHeight": 32,
+  "frameCount": 4,
+  "frameDurationMs": [
+    350,
+    150,
+    350,
+    150
+  ],
+  "loop": true,
+  "groundAnchor": [
+    17,
+    31
+  ],
+  "facing": "three-quarter right",
+  "layers": "baked sprite",
+  "status": "review; not integrated",
+  "authoring": "integer-coordinate native drawing; draw.py"
+}

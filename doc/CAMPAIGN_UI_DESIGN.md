@@ -43,3 +43,35 @@ Validation: minimapgui 8, campaignhud 37 and mapzoom 37 passed (82 assertions), 
 Foreground flags (2026-11-22): structural flags on holdings, sites and camps retain their original scene paint for memory, and replay over visible characters before the GUI. The foreground queue preserves camera offsets, fine-resolution coordinates, ground lift and source alpha. World battles replay it after their actual fighters. Dedicated battle minimaps now share the final, unshaken GUI pass and 40% terrain opacity; map dots, borders and view rectangles remain clear. Checks: minimapgui covers flag placement, pixel occlusion, both minimap paths and their draw order.
 
 Foreground-layer validation: minimapgui 13 and mapzoom 37 assertions passed, with no runtime errors. Desktop and both phone orientations were checked at device scale 2.
+
+## Parchment and Plum concept reference (2026-11-28)
+
+![Desktop, portrait phone and landscape phone concept](concepts/ashmark-parchment-plum-2026-11-28.png)
+
+Saved at the owner's request as a visual reference, not an implemented UI. The concept combines warm parchment menus, dark plum frames, restrained muted-gold highlights, stepped paper corners and crisp pixel icons. Desktop keeps compact persistent panels; portrait phone uses a compact army card and touch dock; landscape phone rearranges the same components around the world and combat.
+
+Preserve the existing top-down world, seamless battles and current controls. The illustrated map, buildings and characters are placeholders for this UI study. Maintain one icon/material scale across panels, transparent icon backgrounds, clear selected/pressed states and appropriate touch targets. Water needs use a drop; taverns use a beer mug; enemy difficulty stays above visible targets rather than in a changing regional HUD panel. Actual dimensions and responsive breakpoints must be checked in the game.
+
+Character sprite study (2026-11-28): [human swordsman](../prototype/art/concepts/swordsman/README.md), one transparent 32 × 32 idle frame using the concept palette. Source art is preserved in `concepts/characters/`. Separate review asset; live sprites are unchanged.
+
+Character study v2 (2026-11-28): [compact swordsman](../prototype/art/concepts/swordsman-v2/README.md) revises the example toward oversized heads, short bodies and chunky equipment. Review only; source art and native 32 × 32 export are both saved.
+
+Native character redraw (2026-11-28): [swordsman v3](../prototype/art/concepts/swordsman-v3/README.md) replaces downsampling with directly authored integer-coordinate shapes on a 32 × 32 canvas. Large helmet, compact body, simple face and readable equipment. Review asset only; no runtime changes.
+
+Parchment and Plum asset study (2026-11-28): [16-piece UI pack](../prototype/art/concepts/parchment-plum-ui/README.md) adds four containers, four button states and eight transparent icons based on the saved concept. Source sheet, individual PNGs, manifest and preview are preserved. Review artwork only; nine-slice layout and game integration remain unimplemented.
+
+Parchment and Plum world assets (2026-11-28): [16-piece world pack](../prototype/art/concepts/parchment-plum-world/README.md) accompanies the UI pack with five units, three animals, four structures and four environment sprites. These are transparent static source-resolution illustrations, not native 32px frames or runtime replacements. Scene scale, animation and equipment layers remain to be authored.
+
+Native soldier idle (2026-11-28): [blue swordsman](../prototype/art/concepts/parchment-plum-soldier-idle/README.md) adapts the new world artwork directly onto a 32 × 32 grid. Static frame, four-entry/two-pose breathing strip, timing metadata and enlarged previews; foot soles remain anchored. Review only.
+
+Sprite Studio design bases (2026-11-28): the [editor](../engine/sprite%20arts/README.md#design-resolution-bases-and-skeleton-setup) now supports the original 220 × 218 soldier artwork, blank-faced chibi/empty bases at 32–256px, adjustable rest pivots, weapon/shield sockets, color-preserving bone binding and rectangular custom parts up to 256 × 256. Fit/pan and source painting use the selected grid. Legacy projects and game artwork remain unchanged.
+
+Validation (2026-11-28): rig checks 50, original sprite checks 18, native asset checks 14, and 19 editor workflow checks passed with zero browser runtime errors. Desktop 1440 x 1000, portrait 390 x 844 and landscape 844 x 390 were exercised; phone layouts had no horizontal overflow. Legacy neutral body pixels remained identical for every race. Game/world fingerprints were not re-recorded; production rendering and simulation files were not edited.
+
+Separate soldier parts (2026-11-28): [Sprite Studio](../engine/sprite%20arts/README.md#separate-soldier-body-armor-and-weapons) now separates the approved soldier into 15 anatomical and 10 equipment layers. Equipment inherits body joints and remains independently selectable, posed and visible. Native cropped PNG exports include pivots, assembly offsets, layer order and the editable project. Body/garment underpainting fills covered regions; the neutral equipped artwork is unchanged.
+
+Separated-part validation (2026-11-28): 61 rig, 18 original sprite and 14 native asset assertions passed, plus 23 editor workflows. Checks include independent helmet motion, body/equipment visibility, overlapping-layer paint/erase isolation, original equipped-pixel parity and native cropped-part reassembly. The downloaded ZIP also passed CRC checks and independent PNG reassembly outside the browser. Production game sprites and world fingerprints were not changed.
+
+Separate facial parts (2026-11-28): the approved soldier head now exports as a blank skin base plus left/right eyes, left/right brows, nose, mouth and visible hair. These seven child layers have local pivots, independent pose/paint/visibility and native PNG exports. Blank-face toggles preserve equipment state; reconstructed skin fills feature footprints. The approved assembled pixels are unchanged, and the full pack now has 32 PNGs.
+
+Facial-part validation (2026-11-28): 67 rig, 18 original sprite and 14 asset assertions passed, plus 26 editor workflows. Added checks cover populated feature PNGs, local pivots, head inheritance, independent eye motion, filled blank skin and face toggles. The assembled source pixels remain identical. Production sprites and world fingerprints were not changed.

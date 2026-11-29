@@ -21,7 +21,7 @@ const GOODS={grain:{n:'Grain',base:8,stack:30,icon:'sack',col:'#d8b860',food:tru
   wool:{cat:'resource',n:'Wool',base:9,stack:25,icon:'wool',col:'#eeeae0',d:'Shorn from the herds. Weavers turn it into cloth.'},
   tools:{n:'Tools',base:30,stack:10,icon:'tools',col:'#9aa3ad',d:'Saws, picks and hammers from the smithies. Every building project and estate wears them out.'},
   ale:{cat:'water',n:'Ale',base:12,stack:15,icon:'barrel',col:'#c88a3a',d:'Brewed from grain. Towns drink it; content people work harder. On the road one is a person’s day of drink, and it lifts your band\u2019s spirits as it comes into your stores.'},
-  spice:{n:'Spice',base:34,stack:25,icon:'jar',col:'#d87a30',d:'Light and precious. Worth the most per bag slot.'},
+  spice:{n:'Spice',art:'item_spicejar',base:34,stack:25,icon:'jar',col:'#d87a30',d:'Light and precious. Worth the most per bag slot.'},
   // regional goods (res): only mines and ports whose land holds them bring them up (resources.js), so they are cheap at the source
   // and dear everywhere else
   copper:{n:'Copper',base:16,stack:15,icon:'ingot',col:'#cd7f32',res:'ore',d:'Soft red metal from the hills. Smiths cast bronze from copper and tin.'},
@@ -42,7 +42,7 @@ const GOODS={grain:{n:'Grain',base:8,stack:30,icon:'sack',col:'#d8b860',food:tru
 // in taverns, at its base price
 const DRINK_GOODS={water:{n:'Waterskin',base:2,stack:50,icon:'skin',col:'#6aa8d8',drink:true,d:'A full waterskin: one person’s day of drink. Your band drinks on the march: with something to drink, stamina drains at its normal rate. Drunk, it is an empty waterskin; refill it free beside a river, a lake, an oasis or a well.'},
   skin_empty:{cat:'water',n:'Empty waterskin',base:2,stack:50,icon:'skinflat',col:'#a8845a',d:'An empty waterskin. Fill it free beside a river, a lake, an oasis or a well: it holds one person’s day of drink. Markets and taverns sell them.'},
-  liquor:{n:'Liquor',base:56,stack:20,icon:'vial',col:'#d89a3a',drink:true,d:'Spirits from the taverns, one person’s day of drink. It lifts your band’s spirits more than ale as it comes into your stores, and counts as a drink on the road.'}};
+  liquor:{n:'Liquor',art:'item_liquor',base:56,stack:20,icon:'vial',col:'#d89a3a',drink:true,d:'Spirits from the taverns, one person’s day of drink. It lifts your band’s spirits more than ale as it comes into your stores, and counts as a drink on the road.'}};
 for(const k in DRINK_GOODS)Object.defineProperty(GOODS,k,{value:DRINK_GOODS[k],enumerable:false});
 /* what water is carried in (world/supply.js): each container's goods, full (a drink) and empty. Drunk, a full one turns empty;
    filled, an empty one full; with no empty ones nothing fills. One today, the waterskin (one person's day); bigger skins and

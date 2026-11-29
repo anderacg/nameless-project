@@ -1,0 +1,16 @@
+{
+  "name": "Human swordsman",
+  "image": "idle-right.png",
+  "frameWidth": 32,
+  "frameHeight": 32,
+  "frames": 1,
+  "pose": "idle",
+  "facing": "three-quarter right",
+  "pivot": {
+    "x": 16,
+    "y": 31
+  },
+  "transparent": true,
+  "layers": "baked single sprite",
+  "status": "review concept; not integrated into game"
+}
