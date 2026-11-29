@@ -2509,3 +2509,5 @@ Separated soldier parts (2026-11-28): the [Sprite Studio](../engine/sprite%20art
 Sprite Studio facial parts (2026-11-28): the approved soldier adds seven separate facial layers (eyes, brows, nose, mouth and visible hair) over a blank skin head. Native PNG exports and editable projects retain their head-parented pivots and visibility. The complete parts pack now has 32 PNGs; no production game sprites changed.
 
 Hero concept (2026-11-29): [Parchment and Plum hero](../doc/concepts/characters/hero-parchment-plum-2026-11-29.md) preserves the approved compact hero direction and battlefield scale comparison. Design artwork only; live sprites are unchanged.
+
+Blank hero body rig (2026-11-29): [15-part source pack](art/concepts/parchment-plum-hero-base/README.md) provides cropped transparent body PNGs, assembly offsets, joint pivots, parent/local skeleton data, 16 empty attachment sockets, ZIP and an offline pose viewer. Original proportions and visible source pixels are retained. Design review asset, not a Sprite Studio project or live game replacement.

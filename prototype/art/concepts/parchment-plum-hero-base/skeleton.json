@@ -1,0 +1,318 @@
+{
+  "format": "ashmark-skeleton",
+  "version": 1,
+  "units": "source pixels",
+  "root": "chest",
+  "bones": [
+    {
+      "id": "chest",
+      "parent": null,
+      "local": [
+        279,
+        605
+      ],
+      "rest": [
+        279,
+        605
+      ]
+    },
+    {
+      "id": "pelvis",
+      "parent": "chest",
+      "local": [
+        -4,
+        130
+      ],
+      "rest": [
+        275,
+        735
+      ]
+    },
+    {
+      "id": "head",
+      "parent": "chest",
+      "local": [
+        -2,
+        -77
+      ],
+      "rest": [
+        277,
+        528
+      ]
+    },
+    {
+      "id": "armL",
+      "parent": "chest",
+      "local": [
+        -101,
+        -27
+      ],
+      "rest": [
+        178,
+        578
+      ]
+    },
+    {
+      "id": "forearmL",
+      "parent": "armL",
+      "local": [
+        -59,
+        61
+      ],
+      "rest": [
+        119,
+        639
+      ]
+    },
+    {
+      "id": "handL",
+      "parent": "forearmL",
+      "local": [
+        -36,
+        58
+      ],
+      "rest": [
+        83,
+        697
+      ]
+    },
+    {
+      "id": "armR",
+      "parent": "chest",
+      "local": [
+        112,
+        -27
+      ],
+      "rest": [
+        391,
+        578
+      ]
+    },
+    {
+      "id": "forearmR",
+      "parent": "armR",
+      "local": [
+        53,
+        55
+      ],
+      "rest": [
+        444,
+        633
+      ]
+    },
+    {
+      "id": "handR",
+      "parent": "forearmR",
+      "local": [
+        33,
+        64
+      ],
+      "rest": [
+        477,
+        697
+      ]
+    },
+    {
+      "id": "thighL",
+      "parent": "pelvis",
+      "local": [
+        -88,
+        26
+      ],
+      "rest": [
+        187,
+        761
+      ]
+    },
+    {
+      "id": "shinL",
+      "parent": "thighL",
+      "local": [
+        -12,
+        36
+      ],
+      "rest": [
+        175,
+        797
+      ]
+    },
+    {
+      "id": "footL",
+      "parent": "shinL",
+      "local": [
+        -10,
+        41
+      ],
+      "rest": [
+        165,
+        838
+      ]
+    },
+    {
+      "id": "thighR",
+      "parent": "pelvis",
+      "local": [
+        81,
+        26
+      ],
+      "rest": [
+        356,
+        761
+      ]
+    },
+    {
+      "id": "shinR",
+      "parent": "thighR",
+      "local": [
+        8,
+        36
+      ],
+      "rest": [
+        364,
+        797
+      ]
+    },
+    {
+      "id": "footR",
+      "parent": "shinR",
+      "local": [
+        11,
+        41
+      ],
+      "rest": [
+        375,
+        838
+      ]
+    }
+  ],
+  "sockets": [
+    {
+      "id": "eyeL",
+      "parent": "head",
+      "local": [
+        -36,
+        -200
+      ]
+    },
+    {
+      "id": "eyeR",
+      "parent": "head",
+      "local": [
+        120,
+        -200
+      ]
+    },
+    {
+      "id": "browL",
+      "parent": "head",
+      "local": [
+        -36,
+        -233
+      ]
+    },
+    {
+      "id": "browR",
+      "parent": "head",
+      "local": [
+        120,
+        -233
+      ]
+    },
+    {
+      "id": "nose",
+      "parent": "head",
+      "local": [
+        62,
+        -158
+      ]
+    },
+    {
+      "id": "mouth",
+      "parent": "head",
+      "local": [
+        40,
+        -106
+      ]
+    },
+    {
+      "id": "earL",
+      "parent": "head",
+      "local": [
+        -237,
+        -205
+      ]
+    },
+    {
+      "id": "earR",
+      "parent": "head",
+      "local": [
+        242,
+        -205
+      ]
+    },
+    {
+      "id": "hair",
+      "parent": "head",
+      "local": [
+        2,
+        -405
+      ]
+    },
+    {
+      "id": "helmet",
+      "parent": "head",
+      "local": [
+        2,
+        -418
+      ]
+    },
+    {
+      "id": "armor",
+      "parent": "chest",
+      "local": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "belt",
+      "parent": "pelvis",
+      "local": [
+        0,
+        -18
+      ]
+    },
+    {
+      "id": "weapon",
+      "parent": "handR",
+      "local": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "shield",
+      "parent": "handL",
+      "local": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "bootL",
+      "parent": "footL",
+      "local": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "bootR",
+      "parent": "footR",
+      "local": [
+        0,
+        0
+      ]
+    }
+  ]
+}
