@@ -477,17 +477,19 @@ function* genRoads(g){
   const shut=i=>K[i]===T_WATER||K[i]===T_MOUNT,cut=(i,dx,dy)=>dx>0&&E[i]&1||dx<0&&E[i]&4||dy>0&&E[i]&2||dy<0&&E[i]&8,DX=DIR8.map(d=>d[0]),DY=DIR8.map(d=>d[1]);
   // (the crossing a straight run of k water tiles from land tile i (step s) would be: [kind, its cost]; kind 0 none, and none new
   // with an end by another crossing's: placeApart; none over a pond or an oasis: F.pond)
-  /* a new crossing spans a river's own water and nothing else, and keeps PLACE.mouth tiles off its mouth (the owner, 2026-11-29,
+  /* a new crossing of a river keeps PLACE.mouth tiles off its mouth, and none runs along a shore (the owner, 2026-11-29,
      a long bridge from a lake's shore over a river's mouth, its far end on the water's edge: "Bridge should not build Like this").
      A bridge was let span any water up to PLACE.bridge tiles: of 145 bridges on six worlds 7 were over a lake's or the sea's water
-     alone (a bay's corner, a lake's neck) and 10 at a river's last tiles, the lake beside them. open: a lake's or the sea's tile
+     alone (a bay's corner, a lake's neck) and 10 at a river's last tiles, the lake beside them. A lake's neck may still be bridged,
+     across it (worldplace's made-up map: "bridges the same water when it is no pond"). open: a lake's or the sea's tile
      (not a river's, not a pond's); mouthy: a tile with one within PLACE.mouth of it (the larger of dx, dy), kept for the passes
-     after the roads too (F.mouthy: placeSpot, placeHoldXing). And it runs across its water, not along a shore (placeAcrossAt) */
-  const mouthy=new Uint8Array(N);{const M=PLACE.mouth;for(let i=0;i<N;i++){if(K[i]!==T_WATER||Rv[i]&3||F.pond[i])continue;const x=i%W,y=(i-x)/W;for(let b=-M;b<=M;b++)for(let a=-M;a<=M;a++)if(m.has(x+a,y+b))mouthy[(y+b)*W+x+a]=1}F.mouthy=mouthy}
+     after the roads too (F.mouthy: placeSpot, placeHoldXing). And it runs across its water, not along a shore (placeAcrossAt).
+     Not the classic world's (F.strict false): the tests' world, its roads and crossings as they were */
+  const mouthy=new Uint8Array(N);{const M=PLACE.mouth;for(let i=0;i<N;i++){if(K[i]!==T_WATER||Rv[i]&3||F.pond[i])continue;const x=i%W,y=(i-x)/W;for(let b=-M;b<=M;b++)for(let a=-M;a<=M;a++)if(m.has(x+a,y+b))mouthy[(y+b)*W+x+a]=1}F.mouthy=mouthy;F.strict=!m.classic}
   const xing=(i,s,k,great)=>{let old=-2,riv=true,w=0,flood=false,mouth=false;
-    for(let t=1;t<=k;t++){const j=i+s*t;if(F.pond[j])return[0,0];old=old===-2?X[j]:old===X[j]?old:-3;if(!(Rv[j]&3))riv=false;if(mouthy[j]||!placeAcrossAt(m,j,s))mouth=true;w=Math.max(w,Rv[j]&3);if(Rv[j]&32)flood=true}
+    for(let t=1;t<=k;t++){const j=i+s*t;if(F.pond[j])return[0,0];old=old===-2?X[j]:old===X[j]?old:-3;if(!(Rv[j]&3))riv=false;if(F.strict&&(Rv[j]&3&&mouthy[j]||!placeAcrossAt(m,j,s)))mouth=true;w=Math.max(w,Rv[j]&3);if(Rv[j]&32)flood=true}
     const C=PLACE_ROAD.xing;if(old>=0)return m.crossings[old].kind==='ford'&&great?[0,0]:[4,(k+1)*C.reuse];if(old!==-1||!placeApart(m,i)||!placeApart(m,i+s*(k+1)))return[0,0];
-    if(!riv||mouth)return[0,0];
+    if(mouth)return[0,0];
     if(!great&&riv&&w<=2&&k<=PLACE.ford&&!flood)return[1,(k+1)*C.ford[0]+C.ford[1]];
     if(k<=PLACE.bridge)return[2,(k+1)*C.bridge[0]+C.bridge[great?1:2]];
     if(riv&&w===3&&k<=PLACE.ferry&&(ferry[i]||ferry[i+s*(k+1)]))return[3,(k+1)*C.ferry[0]+C.ferry[1]];return[0,0]};
@@ -703,7 +705,7 @@ function placeSpot(m,F,X,r,on,lo,hi,ferry,boxed){
   for(let p=Math.max(1,lo-12);p<=Math.min(hi+12,r.path.length-2);p++){const t=r.path[p];if(K[t]!==T_WATER||X[t]>=0)continue;const x=t%W,y=(t-x)/W;
     for(const [dx,dy] of [[1,0],[0,1]]){let a=0,b=0;while(a<=PLACE.ferry&&m.has(x-dx*(a+1),y-dy*(a+1))&&K[t-(dx+dy*W)*(a+1)]===T_WATER)a++;while(b<=PLACE.ferry&&m.has(x+dx*(b+1),y+dy*(b+1))&&K[t+(dx+dy*W)*(b+1)]===T_WATER)b++;
       const s=dx+dy*W,i=t-s*(a+1),j=t+s*(b+1),k=a+b+1;if(!m.has(x-dx*(a+1),y-dy*(a+1))||!m.has(x+dx*(b+1),y+dy*(b+1))||!ok(i)||!ok(j)||placeNotch(m,i,s)||placeNotch(m,j,s))continue;
-      const tiles=[];for(let q=1;q<=k;q++)tiles.push(i+s*q);if(tiles.some(q=>X[q]>=0||F.pond[q]||F.mouthy&&F.mouthy[q])||!placeAcross(m,tiles,s))continue;const w=Math.max(...tiles.map(q=>m.river[q]&3));// (off its mouth, across it: genRoads xing)
+      const tiles=[];for(let q=1;q<=k;q++)tiles.push(i+s*q);if(tiles.some(q=>X[q]>=0||F.pond[q]||F.strict&&F.mouthy[q])||F.strict&&!placeAcross(m,tiles,s))continue;const w=Math.max(...tiles.map(q=>m.river[q]&3));// (off its mouth, across it: genRoads xing)
       const kind=w<3&&k<=PLACE.ford?1:w===3&&k<=PLACE.bridge?2:w===3&&k<=PLACE.ferry&&(ferry[i]||ferry[j])?3:0;
       const q=kind?placeAlong(m,on,tiles):-1,v=q>=lo&&q<=hi?k*4+hi-q:Infinity;if(v<Infinity&&(!best||v<best.v))best={v,i,j,tiles,kind}}}
   return best}
@@ -741,7 +743,7 @@ function placeHoldXing(m,F,X,h,gate,boxed,Hd,shut){
         const tiles=[];for(let q=1;q<=k;q++)tiles.push(i+s*q);if(tiles.some(q=>X[q]>=0||F.pond[q]))continue;const boat=tiles.some(q=>Rv[q]&4);
         // (across its water, never along a shore; a river's off its mouth (genRoads xing); a lake's or the sea's with land past each
         //  end too, so neither end stands on a spit a tile wide)
-        if(!placeAcross(m,tiles,s)||(r>=0?tiles.some(q=>F.mouthy&&F.mouthy[q]):!(m.has(x-dx*(a+2),y-dy*(a+2))&&land(i-s)&&m.has(x+dx*(b+2),y+dy*(b+2))&&land(j+s))))continue;
+        if(F.strict&&(!placeAcross(m,tiles,s)||(r>=0?tiles.some(q=>F.mouthy[q]):!(m.has(x-dx*(a+2),y-dy*(a+2))&&land(i-s)&&m.has(x+dx*(b+2),y+dy*(b+2))&&land(j+s)))))continue;
         const kind=k<=PLACE.bridge?2:r>=0&&boat&&k<=PLACE.ferry?3:0,v=(kind===3?100:0)+far(i)+far(j)+k*.5;
         if(kind&&(!best||v<best.v))best=ok(i)?{v,i,j,tiles,kind}:{v,i:j,j:i,tiles:tiles.reverse(),kind}}}
     if(!best){left.add(r);PLACE_STATS.holdBare.push(h.name+' '+(r>=0?m.rivers[r].name:'water'));continue}

@@ -15,7 +15,7 @@
    In the battle screen (ambientBattle, once it is over): battle.chance of any, the first after battle.wait s, battle.n of them, down
    on the fallen away from the living. CARRION.on false: none come ---------- */
 const CARRION={on:true,chance:[.3,.1,.9],near:70,arrive:[1,4],n:[1,.34,5],gap:[4,10],again:[20,45],
-  speed:[30,42],alt:[22,34],r:[14,24],spin:.5,circle:[6,14],fall:10,feed:[14,30],hop:[1.5,4],reach:5,scare:30,wary:[5,10],wait:20,back:2,rise:26,
+  speed:[30,42],alt:[22,34],r:[14,24],spin:.5,circle:[6,14],feed:[14,30],hop:[1.5,4],reach:5,scare:30,wary:[5,10],wait:20,back:2,rise:26,
   battle:{chance:.6,wait:[3,7],n:[2,4],scale:2,clear:40}};
 // one bird at a place m {x, y}: its ground point (x, y), alt px up, its state st (come, circle, drop, feed, flush, leave)
 class CarrionBird{
@@ -36,11 +36,12 @@ class CarrionBird{
     if(this.st==='circle'){this.ang+=this.w*dt;this.rr+=(this.r-this.rr)*Math.min(1,dt);this.x=m.x+Math.cos(this.ang)*this.rr;this.y=m.y+Math.sin(this.ang)*this.rr*.5;
       this.alt+=(this.top*.6-this.alt)*Math.min(1,dt*.25);if(this.t<this.until)return true;
       // (down only by a body no one is near; else round again, and off once it has waited long enough)
-      const q=this.pick(spots);if(q&&ambNear(F,q.x,q.y)[1]>=scare){this.spot=q;this.st='drop';this.to={x:q.x+(ambR()-.5)*A.reach*k,y:q.y+(ambR()-.5)*A.reach*k*.5};return true}
+      const q=this.pick(spots);if(q&&ambNear(F,q.x,q.y)[1]>=scare){this.spot=q;this.st='drop';this.to={x:q.x+(ambR()-.5)*A.reach*k,y:q.y+(ambR()-.5)*A.reach*k*.5};this.d0=Math.max(1,Math.hypot(this.to.x-this.x,this.to.y-this.y));this.a0=this.alt;return true}
       this.waited+=2;this.until=this.t+2;if(!q||this.waited>A.wait){this.st='leave';this.away(null)}return true}
     if(this.st==='drop'){const dx=this.to.x-this.x,dy=this.to.y-this.y,d=Math.hypot(dx,dy),st=Math.min(d,this.v*.7*dt);if(d>.01){this.x+=dx/d*st;this.y+=dy/d*st;this.dir=dx<0?-1:1}
-      this.alt=Math.max(0,this.alt-A.fall*k*dt*(d>12*k?.5:2));const [o,od]=ambNear(F,this.to.x,this.to.y);if(od<scare)return this.flush(o);
-      if(d<1&&this.alt<=0){this.st='feed';this.until=this.t+ambIn(A.feed);this.hopAt=this.t+ambIn(A.hop);this.hop=null}return true}
+      // (its height by the way it has left (ambient.js ambGlide): it touches down as it arrives, never sinking on the spot nor skimming)
+      const left=Math.hypot(this.to.x-this.x,this.to.y-this.y);this.alt=left<1?0:this.a0*ambGlide(left/this.d0);const [o,od]=ambNear(F,this.to.x,this.to.y);if(od<scare)return this.flush(o);
+      if(left<1){this.st='feed';this.until=this.t+ambIn(A.feed);this.hopAt=this.t+ambIn(A.hop);this.hop=null}return true}
     if(this.st==='feed'){const [o,od]=ambNear(F,this.x,this.y);if(od<scare)return this.flush(o);if(this.t>=this.until){this.st='leave';this.spot=null;this.away(null);return true}
       // (a hop to another side of the body now and then)
       if(this.hop){const dx=this.hop.x-this.x,dy=this.hop.y-this.y,d=Math.hypot(dx,dy),st=Math.min(d,14*k*dt);if(d>.2){this.x+=dx/d*st;this.y+=dy/d*st}else this.hop=null}

@@ -39,8 +39,10 @@ try{
  ok(Object.getOwnPropertyDescriptor(A,'on').get&&t.PREFS.ambient.def===true,'Ambient life is a setting (PREFS ambient), on by default; AMBIENT.on its view');
  // ---- by day, in the fields by a holding
  const H=t.townBy('Ashford'),hx=Math.floor(H.x/TILE),hy=Math.floor(H.y/TILE);
- const field=find((x,y)=>tAt(x,y)===t.T_OPEN&&cl(x,y)==='grass'&&!t.ambLot(x,y)&&Math.hypot(x-hx,y-hy)>=4,2,[hx,hy]);
- {const [x,y]=mid(field);at(x,y);const by=births(200),out=__amb.filter(b=>!b[3]);
+ // (the fields nearest Ashford, the first of them that shows its butterflies: which field is nearest moves with the roads, and
+ //  not every field has a butterflies' patch (2026-11-29: the roads moved with the crossings' rule, worldplace.js xing))
+ const openF=(x,y)=>tAt(x,y)===t.T_OPEN&&cl(x,y)==='grass'&&!t.ambLot(x,y)&&Math.hypot(x-hx,y-hy)>=4,fields=finds(openF,2,[hx,hy],6);let field=fields[0];
+ {let by={};for(const f of fields){const [x,y]=mid(f);at(x,y);by=births(200);field=f;if(by.fly>0)break}const [x,y]=mid(field),out=__amb.filter(b=>!b[3]);
   ok(by.fly>0&&!by.glow,'by day in the fields by '+H.name+': butterflies, no fireflies; birds depend on the resident patches ('+show(by)+')');
   ok(!out.length,'every one is born in your sight ('+__amb.length+' births, '+out.length+' out of it)');
   ok(t.AMB_KINDS.every(k=>!t.ambientCan(k,x+t.vis()*1.2,y)&&!t.ambientCan(k,x,y-t.vis()*1.5)),'and none may be born in the fog (beyond your sight), whatever its kind');
@@ -125,6 +127,16 @@ try{
   ok(none&&wait&&L.length>=2&&L.length<=A.battle.trees[1]*A.battle.n[1]&&fromTree&&up,'a battle begins (its deployment over): '+L.length+' birds burst out of its trees and fly up (none while deploying, none with the switch off)');
   Bt.over=true;t.ambientBattle();ok(AV.bt.crows&&!AV.bt.list.some(b=>b.k==='crow')&&!(AV.bt.meal&&AV.bt.meal.birds.length),'once it is over no crow stands circling at once (the carrion birds, in their own time: tests/carrion.js)');
   Math.random=R0;ok(n===0,'the battle’s birds draw no Math.random ('+n+')');Bt.ground=g0;Bt.over=false}
+ // ---- landing in step (the owner, 2026-11-29: "Ambient like birds etc when droping to the ground it not sync, the position shift a lot
+ //  and not realistic"): a bird's height comes down by the way it has left, and a flock's birds fly on to their own places, none leaping
+ {const [px,py]=mid(field),e=t.ambSpawn('peck',px,py);e.home={x:px,y:py};e.st='land';e.m.forEach((m,i)=>{m.x=px+60+i*4;m.y=py-20;m.alt=30});let skim=0,hover=0,up=0,n=0;const last=e.m.map(m=>m.alt);
+  while(e.st==='land'&&n++<3000){t.ambStep(e,.033,[],()=>true);e.m.forEach((m,i)=>{const d=Math.hypot(px+m.dx-m.x,py+m.dy-m.y);if(m.alt<=0&&d>1.5)skim++;if(d<1&&m.alt>1)hover++;if(m.alt>last[i]+1e-9)up++;last[i]=m.alt})}
+  ok(e.st==='peck'&&!skim&&!hover&&!up,'birds coming down to feed touch the ground as they arrive (none skimming it short of their place '+skim+', none hanging over it '+hover+', none climbing '+up+')');
+  // (a flock in from its roost: its birds seen through the air and down, the farthest any moves in one step)
+  const f=t.ambPlace(t.ambSpawn('flock',px,py),{key:'zzf',species:'sparrow',feed:{x:px,y:py,alt:0},roost:{x:px+170,y:py-50,alt:14}}),birds0=f.m.length;let jump=0,prev=null,k=0,landed=false;
+  const where=()=>{const a=[];if(f.k==='flock'||f.st==='land')t.ambBirds(f,(x,y,alt)=>a.push([x,y-alt]));else for(const m of f.m)a.push([f.x+m.dx,f.y+m.dy]);return a};
+  while(k++<4000&&!(f.k==='peck'&&f.st==='peck')){t.ambStep(f,.033,[],()=>true);const w=where();if(prev&&prev.length===w.length)w.forEach((p,i)=>{jump=Math.max(jump,Math.hypot(p[0]-prev[i][0],p[1]-prev[i][1]))});prev=w;if(f.st==='land')landed=true}
+  ok(f.k==='peck'&&f.st==='peck'&&landed&&f.m.length===birds0&&jump<4,'a flock in from its roost: its '+birds0+' birds each fly on down to a place of their own, none leaping (the most any moves in a step '+jump.toFixed(1)+' px), as many on the ground as flew in')}
  // the tame land: on a holding's land or by a road a spot is kept only A.tame of the time; in the wilds always
  {const A0=t.TOWNS[0],wild=(()=>{for(let ty=8;ty<MH-8;ty++)for(let tx=8;tx<MW-8;tx++){const x=(tx+.5)*TILE,y=(ty+.5)*TILE;if(t.tAt(tx,ty)===t.T_OPEN&&!t.landHold(x,y)&&!t.nearTile(tx,ty,t.T_ROAD,1))return[x,y]}})();
   A.tame=0;const onLand=t.ambWild(A0.x+30,A0.y+30),inWild=wild&&t.ambWild(wild[0],wild[1]);A.tame=1;const kept=t.ambWild(A0.x+30,A0.y+30);A.tame=T0;

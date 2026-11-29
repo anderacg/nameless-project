@@ -41,6 +41,11 @@ Kit.suite(({ok,info})=>{
    // ---- fed, it flies off
    lay(3);const m2=meal(0);m2.due=t.Clock.hours()-1;const s2=run(m2,3000,[],q=>q.sent>=1&&!q.birds.length||q.sent>q.most);
    ok(s2[0].join()==='come,circle,drop,feed,leave','fed, it flies off ('+s2[0].join(' > ')+')')}
+  // ---- its coming down in step with its way (the owner, 2026-11-29: "birds etc when droping to the ground it not sync, the position
+  //  shift a lot"): its height by the way it has left, so it touches down as it arrives: never on the ground short of its place,
+  //  never over its place still in the air, never climbing as it comes down
+  lay(3);{const m=meal(0);m.due=t.Clock.hours()-1;let skim=0,hover=0,up=0,drops=0,last=null;run(m,1500,[],q=>{const b=q.birds[0];if(b&&b.st==='drop'){drops++;const d=Math.hypot(b.to.x-b.x,b.to.y-b.y);if(b.alt<=0&&d>1.5)skim++;if(d<1&&b.alt>1)hover++;if(last!=null&&b.alt>last+1e-9)up++;last=b.alt}return b&&b.st==='feed'});
+   ok(drops>=2&&!skim&&!hover&&!up&&m.birds[0].alt===0,'it comes down by the way it has left: on the ground as it arrives ('+drops+' steps down; '+skim+' skimming, '+hover+' hanging over its place, '+up+' climbing)')}
   // ---- by day only, only where you see, none to bones; the switch
   lay(3);{const m=meal(0);m.due=t.Clock.hours()-1;G.clock=t.DAY*.75;run(m,60);const night=m.birds.length;G.clock=t.DAY*.3;
    const farM=meal(0);farM.x=P.x+5000;farM.due=t.Clock.hours()-1;run(farM,60);const far=farM.birds.length;

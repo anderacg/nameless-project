@@ -3,9 +3,10 @@
 // water's edge: "Bridge should not build Like this and the generation still buggy"; world/worldplace.js genRoads xing, mouthy,
 // placeAcrossAt, placeAcross, placeSpot, placeHoldXing; PLACE.mouth): a bridge was let span any water up to PLACE.bridge tiles, so of
 // 145 bridges on six worlds 7 were over a lake's or the sea's water alone and 10 at a river's last tiles with the lake beside them.
-// Now a road's crossing spans a river's own water, PLACE.mouth tiles off any open water, and every crossing runs across its water
-// (water on both sides of its line), never along a shore; a holding's own bridge over a lake's neck (the owner's earlier "bridges near
-// holdings to connect to any estates that may spawn across lands") only across it, with land past each end. Every road still laid.
+// Now a river's crossing keeps PLACE.mouth tiles off any open water, and every crossing runs across its water (water on both sides
+// of its line), never along a shore; a lake's neck may still be bridged, across it (a holding's own, the owner's earlier "bridges
+// near holdings to connect to any estates that may spawn across lands", with land past each end). Every road still laid. The
+// classic world, the tests', is left as it was.
 Kit.suite(({ok,info})=>{const t=T,W0=t.PLACE.mouth;
  // ---- the rule itself, on a little map: a channel three tiles wide running north to south
  {const W=9,H=7,K=new Uint8Array(W*H).fill(t.T_OPEN),m={w:W,h:H,kind:K};for(let y=0;y<H;y++)for(let x=3;x<=5;x++)K[y*W+x]=t.T_WATER;
@@ -25,5 +26,5 @@ Kit.suite(({ok,info})=>{const t=T,W0=t.PLACE.mouth;
  info(rows.join('; '));
  ok(all>60&&fails===0,'two worlds generated, every road laid ('+all+' crossings, the roads\' stage relaxed '+fails+' times)');
  ok(mouth===0,'no crossing of a river within '+W0+' tiles of open water: none at a river\'s mouth ('+mouth+')');
- ok(open<=4&&bad===0,'over a lake\'s or the sea\'s water only a holding\'s own bridge, across its neck ('+open+' of '+all+'; none a ford or a ferry)');
+ ok(open<=8&&bad===0,'over a lake\'s or the sea\'s water only a bridge, across its neck ('+open+' of '+all+'; none a ford or a ferry)');
 });

@@ -6,8 +6,11 @@
    same moment gives the same wind (the tests hold the clock), nothing kept between frames but the leaves in the air.
    Wind.hold {s, d}: the wind held so (the tests, the lab); null: the weather's.
    Leaves: a leaf is taken from a pool (core/pool.js) when a tree lets it go and given back when it has faded; drawn over
-   everyone with the flyers (render.js flyers). Only with Ambient life on (Settings), its own PRNG (ambient.js ambR), by day or
+   everyone with the flyers (render.js flyers). Only with Ambient life on (Settings), its own PRNG (windR), by day or
    night, where you see ---------- */
+// (the leaves' and the streaks' own PRNG, never Math.random nor the creatures' (ambient.js ambR: what they draw moves no bird))
+let WIND_Q=0;
+function windR(){if(!WIND_Q)WIND_Q=((Date.now()%2147483647)^0x51ed27)>>>0||1;const q=WIND_Q=WIND_Q+0x6d2b79f5|0;let z=Math.imul(q^q>>>15,1|q);z=z+Math.imul(z^z>>>7,61|z)^z;return ((z^z>>>14)>>>0)/4294967296}
 class Wind{
   static now={s:0,d:1,t:0,sway:0,bias:0,tree:0,treeBias:0};static hold=null;static mix=null;
   // (the weather's base strength at (x, y): its fronts blended; and its way, by what falls there or the day's turn)
@@ -52,9 +55,9 @@ class Leaves{
     if(!WIND.on||!L.on||!AMBIENT.on||reducedMotion()){this.pool.drain(list);T.length=0;return}
     const u=N.s<L.from?0:(N.s-L.from)/(1-L.from),r=sceneRes();
     if(u>0&&T.length&&list.length<L.most){const S=Weather.season().k,share=(L.season[S]??1);let n=T.length*L.rate*u*share*dt;
-      for(;n>0&&list.length<L.most;n--){if(n<1&&ambR()>=n)break;const p=T[Math.floor(ambR()*T.length)],cl=L.clims[climAt(p.x,p.y)];if(!cl||ambR()>=cl)continue;const c=this.colOf(p.s);if(!c)continue;
-        const o=this.pool.take(),hgt=p.s.height/r;o.x=p.x+(ambR()-.5)*p.s.width/r*.6;o.y=p.y;o.z=hgt*(.45+ambR()*.4);o.vz=L.fall[0]+ambR()*(L.fall[1]-L.fall[0]);o.vx=(L.drift[0]+ambR()*(L.drift[1]-L.drift[0]));
-        o.t=0;o.land=0;o.ph=ambR()*6.283;o.col=c[ambR()<.5?0:1];list.push(o)}}
+      for(;n>0&&list.length<L.most;n--){if(n<1&&windR()>=n)break;const p=T[Math.floor(windR()*T.length)],cl=L.clims[climAt(p.x,p.y)];if(!cl||windR()>=cl)continue;const c=this.colOf(p.s);if(!c)continue;
+        const o=this.pool.take(),hgt=p.s.height/r;o.x=p.x+(windR()-.5)*p.s.width/r*.6;o.y=p.y;o.z=hgt*(.45+windR()*.4);o.vz=L.fall[0]+windR()*(L.fall[1]-L.fall[0]);o.vx=(L.drift[0]+windR()*(L.drift[1]-L.drift[0]));
+        o.t=0;o.land=0;o.ph=windR()*6.283;o.col=c[windR()<.5?0:1];list.push(o)}}
     T.length=0;if(!list.length)return;
     // (in the air it drifts downwind by the wind now and flutters; landed it lies, then fades)
     for(const o of list){o.t+=dt;if(o.z>0){o.x+=(N.d*o.vx*Math.max(.25,u)+Math.sin(o.t*5+o.ph)*L.flutter)*dt;o.z-=o.vz*(.7+.3*Math.sin(o.t*3+o.ph))*dt;if(o.z<=0){o.z=0;o.land=o.t}}}
@@ -72,8 +75,8 @@ class Gusts{
     if(!WIND.on||!S.on||!AMBIENT.on||reducedMotion()){this.pool.drain(list);return}
     const u=N.s<S.from?0:(N.s-S.from)/(1-S.from);
     // (new ones by the wind's strength, anywhere in the view and a little upwind of it)
-    if(u>0||N.s>=S.from){let n=(S.rate[0]+(S.rate[1]-S.rate[0])*u)*dt;for(;n>0&&list.length<S.most;n--){if(n<1&&ambR()>=n)break;const o=this.pool.take();o.d=N.d;o.len=S.len[0]+ambR()*(S.len[1]-S.len[0]);
-        o.x=cam.x+ambR()*(VW+60)-30-N.d*40;o.y=cam.y+ambR()*VH;o.v=(S.speed[0]+ambR()*(S.speed[1]-S.speed[0]))*(.6+.4*N.s);o.t=0;o.life=S.life[0]+ambR()*(S.life[1]-S.life[0]);o.ph=ambR()*6.283;list.push(o)}}
+    if(u>0||N.s>=S.from){let n=(S.rate[0]+(S.rate[1]-S.rate[0])*u)*dt;for(;n>0&&list.length<S.most;n--){if(n<1&&windR()>=n)break;const o=this.pool.take();o.d=N.d;o.len=S.len[0]+windR()*(S.len[1]-S.len[0]);
+        o.x=cam.x+windR()*(VW+60)-30-N.d*40;o.y=cam.y+windR()*VH;o.v=(S.speed[0]+windR()*(S.speed[1]-S.speed[0]))*(.6+.4*N.s);o.t=0;o.life=S.life[0]+windR()*(S.life[1]-S.life[0]);o.ph=windR()*6.283;list.push(o)}}
     if(!list.length)return;for(const o of list){o.t+=dt;o.x+=o.d*o.v*dt}
     this.pool.sweep(list,o=>o.t<o.life);
     // (each a run of fine px along its way, curling, brightest at its middle)
