@@ -11,7 +11,9 @@ const UI_ICON_SHEETS=[
   ["art/ui/hourglass.svg",100,100],
   ["art/ui/monster.svg",100,100],
   ["art/ui/building-menu.svg",400,200],
-  ["art/ui/items-semantic.png",1280,1536]
+  ["art/ui/items-semantic.png",1280,1536],
+  ["art/ui/spider-silk.png",1254,1254],
+  ["art/ui/items-loot.png",1536,1024]
 ];
 const UI_ILLUSTRATIONS={
   fire:[24,19,218,231],
@@ -109,7 +111,7 @@ Object.assign(UI_ILLUSTRATIONS,{
   plate:[1012,28,232,223,3],
   charm:[37,271,188,228,3],
   tusk:[275,269,192,218,3],
-  silk:[499,280,241,207,3],
+  silk:[0,0,1254,1254,9],
   vial:[780,268,192,232,3],
   scale:[1028,275,198,217,3],
   feather:[29,519,213,226,3],
@@ -184,6 +186,32 @@ Object.assign(UI_ILLUSTRATIONS,{
   item_drake:[512,1280,256,256,8],
   item_liquor:[768,1280,256,256,8],
   item_leathercoat:[1024,1280,256,256,8]
+});
+Object.assign(UI_ILLUSTRATIONS,{
+  loot_jelly:[0,0,256,256,10],
+  loot_venom:[256,0,256,256,10],
+  loot_eel:[512,0,256,256,10],
+  loot_salmon:[768,0,256,256,10],
+  loot_tigerpelt:[1024,0,256,256,10],
+  loot_bearhide:[1280,0,256,256,10],
+  loot_deerhide:[0,256,256,256,10],
+  loot_rabbitfur:[256,256,256,256,10],
+  loot_trollhide:[512,256,256,256,10],
+  loot_tusk:[768,256,256,256,10],
+  loot_fangearring:[1024,256,256,256,10],
+  loot_tuskring:[1280,256,256,256,10],
+  loot_boneclub:[0,512,256,256,10],
+  loot_silkvest:[256,512,256,256,10],
+  loot_feathercloak:[512,512,256,256,10],
+  loot_gauntlets:[768,512,256,256,10],
+  loot_staff:[1024,512,256,256,10],
+  loot_wand:[1280,512,256,256,10],
+  loot_fangdagger:[0,768,256,256,10],
+  loot_clawblade:[256,768,256,256,10],
+  loot_wyrmspear:[512,768,256,256,10],
+  loot_relic:[768,768,256,256,10],
+  loot_pearlearrings:[1024,768,256,256,10],
+  loot_milk:[1280,768,256,256,10]
 });
 const UI_ICON_ALIASES={
   coin:"gold",
