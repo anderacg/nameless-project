@@ -3,8 +3,6 @@
 /* melee: on the world map each fighter is drawn sprite times as big (and his formation's slots as wide), so his melee reach and
    the few fixed melee distances (meleeK: a duel's slack, the riders' contact, a bowman's blade) are that much more too (the owner,
    2026-10-29: "the units overlap in world battle"); off, as they were */
-/* walk: a formation's walk on the map, of its slowest's full pace (a fight apart's MARCH.base): with the fight on the world's own
-   clock (battle.js), its men walking near the pace of those marching by */
 // (an army coming in is told as it comes ("X enters the battle"): where its men stepped in, every other side has as last seen (BattleSight
 // lastSeen), so a captain who has not set eyes on them still knows where to go: commander.js search; the owner, 2026-10-30: his army
 // stood idle as bandits joined, the watch routing)
@@ -18,10 +16,15 @@ const ARRIVAL={r:5,pulse:1.2,fade:1.5,col:{own:'#6fa8e0',ally:'#8fd08a',foe:'#e0
 const JOIN_RULES={every:5,band:{small:12,after:40,worn:.4,chance:.5},beast:{near:240,chance:.25},wild:o=>o.mapKind==='band'||o.mapKind==='monster',
   kin:(o,e)=>!!e&&(o.mapKind==='monster'?e.kind==='monster'&&o.id===e.ref?.id:e.kind==='party'&&(o.kind||'bandits')===((e.ref?.src||e.ref)?.kind||'bandits'))};// (kin: a pack or band of the kind you fight, riding to its own: as ever)
 // (clear: px kept between your army's room and a place's defenders' as a fight there begins: WorldBattleArea.clearOf)
-// (walk: a fight's walking share of a man's pace, the field's own (battle.js MARCH.base; was .75, near the map's march, when a fight on
-//  the map ran on the map's clock); blocked: battle seconds without a blow before a stalled fight is looked at, 5 (was 30 on that
+// (a formation's walk is the ladder's, in both kinds of battle: battle.js MARCH.walk, data/speed.js SPEED.gait; blocked: battle seconds without a blow before a stalled fight is looked at, 5 (was 30 on that
 //  clock, some 16 s on screen at 1x: as many now on the fight's own, battle.js battleStep))
-const WORLD_BATTLE={on:true,melee:true,walk:.55,scale:6,inner:8,outer:14,interaction:6,apron:22,join:220,regroup:7,returns:0,turn:3.5,blocked:5,stall:6,sprite:3,step:1/60,sightBase:1,perFighter:4,room:60,perMan:3,avoid:28,avoidScan:1,clear:24,escapeBlock:4};
+// (step: the longest battle step of a fight on the map, s: the frame loop's own (core/frametime.js FRAME_TIME.step), so a frame is one
+//  step at any frame rate, as on the battle screen; it was a 60th, the whole battle run twice a frame at 30 frames a second; a
+//  faster battle speed is still cut to steps this long: doc/TIME_SPEED_DESIGN.md)
+const WORLD_BATTLE={on:true,melee:true,scale:6,inner:8,outer:14,interaction:6,apron:22,join:220,regroup:7,returns:0,turn:3.5,blocked:5,stall:6,sprite:3,step:.05,sightBase:1,perFighter:4,room:60,perMan:3,avoid:28,avoidScan:1,clear:24,escapeBlock:4,scan:.25};
+// (scan: battle s between looks for who rides in (WorldBattleArea#reinforce): every frame it went through every lord, watch, band and
+//  beast of the world, some 9% of a fight's frame (the owner, 2026-11-26: "How can i improve world battle performance"); those on
+//  their way in still walk every frame)
 /* a fight on the map in the open (doc/OPEN_FIGHTS_DESIGN.md; the owner, 2026-11-14: "remove the battle area for hunting ... the
    same world speed", "the same as monsters", every fight on the map): ring: its circle drawn (false: none); reach: its field this
    much wider than the ring was, its edge twice your sight and more past where it began, that no one sees (a foe past it has got
@@ -42,7 +45,7 @@ const fightHolds=o=>inMapFight(o)||!!B?.world?.bystanders?.entries.has(o);
 //  the owner, 2026-11-15: "fix the battle performance")
 let OPEN_FIGHT_RT=0,OPEN_FIGHT_N=0;
 function openFightWorld(rt){const O=OPEN_FIGHT;if(!O.on||!O.world||!B?.world||B.paused||B.deploy||B.muster?.active||B.over||G.dead||G.modal){OPEN_FIGHT_RT=0;OPEN_FIGHT_N=0;return}
-  OPEN_FIGHT_RT+=rt;if(++OPEN_FIGHT_N<(O.every|0||1))return;rt=OPEN_FIGHT_RT;OPEN_FIGHT_RT=0;OPEN_FIGHT_N=0;
+  Time.pass(rt/Speed.mapRate()*G.speed);OPEN_FIGHT_RT+=rt;if(++OPEN_FIGHT_N<(O.every|0||1))return;rt=OPEN_FIGHT_RT;OPEN_FIGHT_RT=0;OPEN_FIGHT_N=0;
   Systems.hold=Systems.hold||new Set(O.held);lodTick(rt);Clock.advance(rt*G.speed*DAY/DAY_SECONDS);if(G.dead||!B)return;Systems.frame(rt*G.speed*WORLD_PACE,rt,O.still,true)}
 // (the fight over, B gone: your band's days and hours held through it run now; never while its Esc menu is up over it)
 function openFightOver(){if(Systems.hold&&!B)Systems.release()}
@@ -86,18 +89,37 @@ class BattleBystanders{
     for(const o of objects)if(!this.entries.has(o)&&this.eligible(o)&&Math.hypot(o.x-this.area.x,o.y-this.area.y)<this.area.r+this.margin(o)){const p=this.plan(o);if(p)this.entries.set(o,p)}
     for(const [o,p] of this.entries)if(!objects.has(o)||!this.eligible(o)){if(o.mapKind==='worker')o.moving=p.moving;this.entries.delete(o)}
   }
-  speed(o){if(o.mapKind==='ship')return o.k==='trade'?SHIP_SPD:BOAT_SPD;if(o.mapKind==='worker')return footPace(FIELD.hurry);if(o.mapKind==='critter')return CRITTERS[o.id].spd||20;if(o instanceof Party)return partySpeed(o,o.troops);return ENC_SPD.run}
+  speed(o){if(o.mapKind==='ship')return Speed.pace(o.k==='trade'?'ship':'boat');if(o.mapKind==='worker')return footPace(FIELD.hurry);if(o.mapKind==='critter')return CRITTERS[o.id].spd||20;if(o instanceof Party)return partySpeed(o,o.troops);return ENC_SPD.run}
   step(dt){
     this.time+=dt;if(this.time>=this.next){this.next=this.time+WORLD_BATTLE.avoidScan;this.scan()}
     for(const [o,p] of this.entries){if(!this.eligible(o))continue;if(p.nav.version!==WAYV){const q=this.plan(o);if(!q)continue;Object.assign(p,q)}
       let left=this.speed(o)*dt/this.area.scale,moved=0;
       while(left>0&&p.i<p.path.length){const q=p.path[p.i],dx=q.x-o.x,dy=q.y-o.y,d=Math.hypot(dx,dy);if(d<.1){p.i++;continue}const n=Math.min(left,d),to={x:o.x+dx*n/d,y:o.y+dy*n/d};if(!p.nav.clear(o,to))break;o.x=to.x;o.y=to.y;o.dir=dx>=0?1:-1;WALKED.set(o,(WALKED.get(o)||0)+n);left-=n;moved+=n}
       if(o.mapKind==='worker')o.moving=moved>0;
-      if(o instanceof Party)MarchArmy.of(o).step(dt/(this.area.scale*WORLD_SCALE.move));
+      if(o instanceof Party)MarchArmy.of(o).step(dt/(this.area.scale*WORLD_SCALE.move*WORLD_SCALE.travel));// (its men's time the party's own: moveStep's travel too, once)
     }
   }
   finish(){for(const [o,p] of this.entries)if(o.mapKind==='worker')o.moving=p.moving;this.entries.clear();this.navs.clear()}
 }
+/* the world's ground read into a field's grid (WorldBattleArea#terrain's, a fight on the map): each cell of a W x H field, s field px a world px, its corner at world (x0, y0): its tile's kind (water by its drawn depth,
+   a ford's shallows wadeable), its height, its climate, a road, the steps of the map's high ground as walls, the buildings' footprints */
+function worldGrid(x0,y0,W,H,s,env){
+  const cs=TERRAIN.cs,C=Math.ceil(W/cs),R=Math.ceil(H/cs),N=C*R,T=new BattleTerrain({cs,C,R,kind:new Uint8Array(N),lvl:new Uint8Array(N),up:new Int8Array(N).fill(-1)});
+  T.c0=CLIMS.indexOf(env.c);T.mix={c0:env.c,c:env.c,t:env.t,w:[]};T.clim=new Uint8Array(N);T.road=new Uint8Array(N);T.wall=new Uint8Array(N);
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){const i=r*C+c,p={x:x0+(c+.5)*cs/s,y:y0+(r+.5)*cs/s},tx=Math.floor(p.x/TILE),ty=Math.floor(p.y/TILE),j=ty*MW+tx,k=tAt(tx,ty);
+    // (the water as the map walks it, by its drawn depth there (worldterrain.js drawnDepth, map.js WATER): ankle to waist deep a ford's
+    //  shallows, deeper (swum, open water) deep; a water tile's dry px land. Was every water tile deep: a stream the bands waded walled
+    //  the fight in two, the owner, 2026-11-17: "Fighting across river or stream is bugged")
+    const dd=typeof drawnDepth==='function'?drawnDepth(p.x,p.y):(k===T_WATER?1:0),wet=dd>0?(depthBand(dd)>=4?TKIND.deep:TKIND.ford):-1;
+    T.kind[i]=k===T_MOUNT?TKIND.rock:k===T_FORD?TKIND.ford:wet>=0?wet:k===T_FOREST?TKIND.wood:climAt(p.x,p.y)==='swamp'?TKIND.marsh:TKIND.open;
+    if(k===T_ROAD){T.kind[i]=TKIND.open;T.road[i]=1}T.clim[i]=WM.climAt(tx,ty);
+    if(WM.has(tx,ty)){T.lvl[i]=Math.max(0,Math.min(3,(WM.elev[j]-64)>>5));const edge=WM.edge[j];if(p.x%TILE<cs/s&&edge&4)T.wall[i]|=4;if(p.x%TILE>TILE-cs/s&&edge&1)T.wall[i]|=1;if(p.y%TILE<cs/s&&edge&8)T.wall[i]|=8;if(p.y%TILE>TILE-cs/s&&edge&2)T.wall[i]|=2}
+  }
+  T.built=new Uint8Array(N);
+  for(const box of marchFootprints(x0,y0,x0+W/s,y0+H/s)){
+    for(let r=Math.max(0,Math.floor((box.y-y0)*s/cs));r<Math.min(R,Math.ceil((box.y+box.h-y0)*s/cs));r++)for(let c=Math.max(0,Math.floor((box.x-x0)*s/cs));c<Math.min(C,Math.ceil((box.x+box.w-x0)*s/cs));c++)T.built[r*C+c]=1;
+  }
+  return T}
 class WorldBattleArea{
   constructor(e){
     const other=e.ref?.src||e.ref,a={x:P.x,y:P.y,facing:marchFacing(P)},at0=other&&Number.isFinite(other.x)&&Number.isFinite(other.y)?other:{x:P.x+worldBattleReach(other),y:P.y};
@@ -137,21 +159,7 @@ class WorldBattleArea{
   exit(u,extra=0){let dx=u.x-this.cx,dy=u.y-this.cy,d=Math.hypot(dx,dy);if(d<1){dx=u.team?1:-1;dy=0;d=1}const r=this.radius+extra;return{x:this.cx+dx*r/d,y:this.cy+dy*r/d}}
   // The combat grid samples this exact window of the world. No mirrored/generated arena replaces it.
   terrain(){
-    const cs=TERRAIN.cs,C=Math.ceil(BW/cs),R=Math.ceil(BH/cs),N=C*R,T=new BattleTerrain({cs,C,R,kind:new Uint8Array(N),lvl:new Uint8Array(N),up:new Int8Array(N).fill(-1)});
-    T.c0=CLIMS.indexOf(this.env.c);T.mix={c0:this.env.c,c:this.env.c,t:this.env.t,w:[]};T.clim=new Uint8Array(N);T.road=new Uint8Array(N);T.wall=new Uint8Array(N);
-    for(let r=0;r<R;r++)for(let c=0;c<C;c++){const i=r*C+c,p=this.world({x:(c+.5)*cs,y:(r+.5)*cs}),tx=Math.floor(p.x/TILE),ty=Math.floor(p.y/TILE),j=ty*MW+tx,k=tAt(tx,ty);
-      // (the water as the map walks it, by its drawn depth there (worldterrain.js drawnDepth, map.js WATER): ankle to waist deep a ford's
-      //  shallows, deeper (swum, open water) deep; a water tile's dry px land. Was every water tile deep: a stream the bands waded walled
-      //  the fight in two, the owner, 2026-11-17: "Fighting across river or stream is bugged")
-      const dd=typeof drawnDepth==='function'?drawnDepth(p.x,p.y):(k===T_WATER?1:0),wet=dd>0?(depthBand(dd)>=4?TKIND.deep:TKIND.ford):-1;
-      T.kind[i]=k===T_MOUNT?TKIND.rock:k===T_FORD?TKIND.ford:wet>=0?wet:k===T_FOREST?TKIND.wood:climAt(p.x,p.y)==='swamp'?TKIND.marsh:TKIND.open;
-      if(k===T_ROAD){T.kind[i]=TKIND.open;T.road[i]=1}T.clim[i]=WM.climAt(tx,ty);
-      if(WM.has(tx,ty)){T.lvl[i]=Math.max(0,Math.min(3,(WM.elev[j]-64)>>5));const edge=WM.edge[j];if(p.x%TILE<cs/this.scale&&edge&4)T.wall[i]|=4;if(p.x%TILE>TILE-cs/this.scale&&edge&1)T.wall[i]|=1;if(p.y%TILE<cs/this.scale&&edge&8)T.wall[i]|=8;if(p.y%TILE>TILE-cs/this.scale&&edge&2)T.wall[i]|=2}
-    }
-    T.built=new Uint8Array(N);
-    for(const box of marchFootprints(this.x0,this.y0,this.x0+this.span,this.y0+this.span)){
-      for(let r=Math.max(0,Math.floor((box.y-this.y0)*this.scale/cs));r<Math.min(R,Math.ceil((box.y+box.h-this.y0)*this.scale/cs));r++)for(let c=Math.max(0,Math.floor((box.x-this.x0)*this.scale/cs));c<Math.min(C,Math.ceil((box.x+box.w-this.x0)*this.scale/cs));c++)T.built[r*C+c]=1;
-    }
+    const T=worldGrid(this.x0,this.y0,BW,BH,this.scale,this.env);
     OutpostTower.lay(T,this);// (a standing outpost tower: raised, sheer but its ladder, world/outposts.js)
     const plan={recipe:'world',hills:[],woods:[],marsh:[],rocks:[],rivers:[],lane:0,built:{houses:[],fields:[]}};T.routes.build(8,BH-8);this.escapeRoutes=T.route;T.route=Object.fromEntries(Object.entries(T.route).map(([who,g])=>{const cost=g.cost.slice();for(let i=0;i<cost.length;i++)if(!this.inside({x:(i%g.C+.5)*g.cs,y:(Math.floor(i/g.C)+.5)*g.cs},4))cost[i]=0;return[who,{...g,cost,pv:0,mv:null,off:null,memo:new Map(),dm:new Map()}]}));T.finish({seed:WM.seedNum||1},plan,BW,8,BH-8,1,false);return T;
   }
@@ -229,13 +237,19 @@ class WorldBattleArea{
   // Choose once from the reachable apron, rather than chasing a radial point which can be rock or behind a cliff.
   // (the way out reckoned from the middle of the block of WORLD_BATTLE.escapeBlock cells he stands in, so a group breaking together
   //  shares one reckoning (routeDist keeps a few) instead of each man his own over the whole field, a frame's spike of a third of a
-  //  second; his own way there is still his own: the owner, 2026-11-15, "fix the battle performance")
+  //  second; his own way there is still his own: the owner, 2026-11-15, "fix the battle performance". Since 2026-11-28 one
+  //  reckoning for the whole field (nearestField): the blocks of an army breaking at once still cost a frame an eighth of a second)
+  /* (the way to the nearest cell of a kind on grid g, for every cell at once (route.js routeNearest): 'out', the apron past the ring,
+     where the broken flee to; 'in', inside the ring, where those who rally come back to; made again when the ground or the ring changes) */
+  nearestField(g,kind){
+    const M=this.fields||(this.fields=new Map()),E=M.get(g)||M.set(g,{}).get(g),old=E[kind];if(old&&old.v===g.v&&old.r===this.radius)return old;
+    const seeds=[],top=fieldTop(),bot=fieldBot();for(let i=0;i<g.cost.length;i++){if(!g.cost[i])continue;const x=(i%g.C+.5)*g.cs,y=(Math.floor(i/g.C)+.5)*g.cs;
+      if(kind==='in'?this.inside({x,y},18):!(this.distance({x,y})<this.radius+2||x<8||x>BW-8||y<top||y>bot))seeds.push(i)}
+    const F=routeNearest(g,seeds);F.r=this.radius;E[kind]=F;return F}
+  nearestOf(g,kind,u){let s=routeIx(g,u.x,u.y);if(!g.cost[s]&&!g.mv[s])s=routeNear(g,s);return s<0?-1:this.nearestField(g,kind).S[s]}
   escapePlan(u){
     const g=this.escapeRoutes?.[routeWho(u.s)];if(!g)return null;const old=u.worldEscape;if(old&&old.g===g&&old.v===g.v)return old;
-    const c=g.cs*(WORLD_BATTLE.escapeBlock||1),D=routeDist(g,(Math.floor(u.x/c)+.5)*c,(Math.floor(u.y/c)+.5)*c);let at=-1,best=Infinity;
-    for(let i=0;i<D.length;i++){if(!Number.isFinite(D[i])||!g.cost[i])continue;const x=(i%g.C+.5)*g.cs,y=(Math.floor(i/g.C)+.5)*g.cs;
-      if(this.distance({x,y})<this.radius+2||x<8||x>BW-8||y<fieldTop()||y>fieldBot())continue;
-      if(D[i]<best){at=i;best=D[i]}}
+    const at=this.nearestOf(g,'out',u);
     const to=at<0?this.exit(u,2*g.cs):{x:(at%g.C+.5)*g.cs,y:(Math.floor(at/g.C)+.5)*g.cs},p=routePath(g,u.x,u.y,to.x,to.y,{budget:g.cost.length});
     return u.worldEscape={g,v:g.v,to,p,i:0};
   }
@@ -246,9 +260,7 @@ class WorldBattleArea{
   // Re-enter on the same terrain grid used to escape, through the nearest reachable point inside the ring.
   returnPlan(u){
     const g=this.escapeRoutes?.[routeWho(u.s)];if(!g)return null;
-    const D=routeDist(g,u.x,u.y);let at=-1,best=Infinity;
-    for(let i=0;i<D.length;i++){if(!g.cost[i]||!Number.isFinite(D[i]))continue;const x=(i%g.C+.5)*g.cs,y=(Math.floor(i/g.C)+.5)*g.cs;
-      if(!this.inside({x,y},18))continue;if(D[i]<best){at=i;best=D[i]}}
+    const at=this.nearestOf(g,'in',u);
     if(at<0)return null;const to={x:(at%g.C+.5)*g.cs,y:(Math.floor(at/g.C)+.5)*g.cs},p=routePath(g,u.x,u.y,to.x,to.y,{budget:g.cost.length});
     return{g,v:g.v,to,p,i:0};
   }
@@ -272,7 +284,7 @@ class WorldBattleArea{
     //  pace), a tenth faster for his life; out of breath (FATIGUE.runMin) he walks; drawn as he goes, running or walking; the owner,
     //  2026-11-20: "when they flee they run. But running and all those also based on stamina")
     const exit=this.escapePlan(u)?.to||this.exit(u,2),way=this.escapeWay(u),p=way?{x:u.x+way[0]*way[2],y:u.y+way[1]*way[2]}:exit,d=Math.hypot(p.x-u.x,p.y-u.y),
-      wk=staOf(u)<FATIGUE.runMin,spd=(wk?u.s.spd*MARCH.walk:u.s.spd*ROUT_RUN)*tiredMul(u).spd,s=d>0?Math.min(d,spd*dt*groundMul(u,(p.x-u.x)/d,(p.y-u.y)/d)):0;
+      wk=staOf(u)<FATIGUE.runMin,spd=(wk?u.s.spd*MARCH.walk:u.s.spd*Speed.ratio('rout','run'))*tiredMul(u).spd,s=d>0?Math.min(d,spd*dt*groundMul(u,(p.x-u.x)/d,(p.y-u.y)/d)):0;
     if(d>0){u.x+=(p.x-u.x)*s/d;u.y+=(p.y-u.y)*s/d;u.dir=Math.atan2(p.y-u.y,p.x-u.x);u.face=Math.cos(u.dir)>0?1:-1;u.spdNow=spd}fatigueStep(u,dt,s>0,wk,false);
     if(!this.inside(u,-2)){if(keep)hold();else this.depart(u)}
   }
@@ -292,10 +304,11 @@ class WorldBattleArea{
       if(u.worldFled){const key=u.team?'fledFoes':'fledMine';B[key]=Math.max(0,(B[key]||0)-1);delete u.worldFled}u.hp=u.hpLeft;delete u.left;delete u.fled;delete u.regroup;delete u.worldEscape;u.rout=false;u.shattered=false;u.rallied=false;u.tgt=null;
       const g=B.groups[u.grp],r=g?.resolve;if(r){if((r.worldReturns||0)<=a.cycle){r.worldReturns=a.cycle+1;r.routed=false;r.shattered=false;r.rallied=true;r.breakT=0;r.mor=MORALE.rally;r.confidence=0}r.refreshState();r.sync()}if(g&&!r?.routed){g.hold();g.aiReset()}battleEvent('rejoin',{u});
     }
-    this.reinforce(dt);(this.bystanders||(this.bystanders=new BattleBystanders(this))).step(dt);this.watchBlocked();
+    // (who rides in looked for every WORLD_BATTLE.scan s of the fight, not every frame)
+    const look=(this.scanT=(this.scanT||0)-dt)<=0;if(look)this.scanT=WORLD_BATTLE.scan;this.reinforce(dt,look);(this.bystanders||(this.bystanders=new BattleBystanders(this))).step(dt);this.watchBlocked();
   }
   enterMarchers(dt){
-    if(!this.arrivals.length)return;for(const army of new Set(this.arrivals.map(a=>a.army))){const o=army.owner,d=Math.hypot(o.x-this.x,o.y-this.y);if(o!==P&&d>Math.max(0,this.r-marchOuter(o)-3))walk(o,this.x-o.x,this.y-o.y,Math.min(d,partySpeed(o,o.troops)*dt/this.scale));army.step(dt/(this.scale*WORLD_SCALE.move),false,this.marchClamp,this.marchInside)}let entered=false;
+    if(!this.arrivals.length)return;for(const army of new Set(this.arrivals.map(a=>a.army))){const o=army.owner,d=Math.hypot(o.x-this.x,o.y-this.y);if(o!==P&&d>Math.max(0,this.r-marchOuter(o)-3))walk(o,this.x-o.x,this.y-o.y,Math.min(d,partySpeed(o,o.troops)*dt/this.scale));army.step(dt/(this.scale*WORLD_SCALE.move*WORLD_SCALE.travel),false,this.marchClamp,this.marchInside)}let entered=false;
     this.arrivals=this.arrivals.filter(a=>{const p=this.field(a.mini),u=a.u;u.x=p.x;u.y=p.y;if(!this.inside(p,6))return true;u.hp=u.hpLeft;delete u.waiting;delete u.left;SiteLife.bind(B,this,[u]);heralded([u]);const r=B.groups[u.grp]?.resolve;if(r){r.refreshState();r.sync()}entered=true;return false});
     if(entered){B.cmdT=0;B.moraleNext=0;setOrderUI()}
   }
@@ -310,11 +323,13 @@ class WorldBattleArea{
      then. An army counted in it at its start (the encounter's allies and foes) is in it wherever it stands, and walks in. Your
      companions' parties and the lords riding in your host are with you: they know of it from as far as of old, WORLD_BATTLE.join
      past the ring's edge */
-  knows(o,R=this.reach()){const d=Math.hypot(o.x-this.x,o.y-this.y),e=G.enc;if(e&&[...(e.allies||[]),...(e.foes||[])].some(f=>(f.src||f)===o))return true;
+  knows(o,R=this.reach(),E=this.counted()){const d=Math.hypot(o.x-this.x,o.y-this.y);if(E.has(o))return true;
     return o.mapKind==='cparty'||o.follow?d<=(this.ring??this.r)+WORLD_BATTLE.join:d-marchOuter(o)<=R}
+  // (the armies counted in it at its start: the encounter's allies and foes, by their owners)
+  counted(){const e=G.enc,s=new Set();if(e)for(const f of [...(e.allies||[]),...(e.foes||[])])s.add(f.src||f);return s}
   reach(){let r=this.core??this.r;if(B?.world===this)for(const u of B.units)if(fighting(u)){const w=this.world(u);r=Math.max(r,Math.hypot(w.x-this.x,w.y-this.y))}return r}
-  reinforce(dt){
-    const R=this.reach();for(const o of [...W.lords,...W.patrols,...cparties(),...bandits,...W.monsters.map(asMonster)]){if(this.participants.has(o)||o.dead||o.gone||o.inside||o.fight||!o.troops.length||!this.knows(o,R)||!this.tempted(o))continue;const team=this.teamFor(o);if(team<0)continue;this.participants.add(o);this.pending.push({o,team});if(this.sides){const r=this.sides.byOwner.get(o);log(this.sides.label(r)+' approaches: '+this.sides.intent(r)+'.',battleEnemy(0,team)?'bad':'gold','war')}}
+  reinforce(dt,look=true){
+    if(look){const R=this.reach(),E=this.counted();for(const o of [...W.lords,...W.patrols,...cparties(),...bandits,...W.monsters.map(asMonster)]){if(this.participants.has(o)||o.dead||o.gone||o.inside||o.fight||!o.troops.length||!this.knows(o,R,E)||!this.tempted(o))continue;const team=this.teamFor(o);if(team<0)continue;this.participants.add(o);this.pending.push({o,team});if(this.sides){const r=this.sides.byOwner.get(o);log(this.sides.label(r)+' approaches: '+this.sides.intent(r)+'.',battleEnemy(0,team)?'bad':'gold','war')}}}
     for(let i=this.pending.length-1;i>=0;i--){const a=this.pending[i],o=a.o,d=Math.hypot(o.x-this.x,o.y-this.y);if(this.sides){const r=this.sides.byOwner.get(o);if(r)a.team=r.team}if(d>this.r-3){const sp=Math.min(d,partySpeed(o,o.troops)*dt/this.scale);walk(o,this.x-o.x,this.y-o.y,sp);MARCH_ARMIES.get(o)?.step(dt/(this.scale*WORLD_SCALE.move),false);if(d<(a.best??Infinity)-1){a.best=d;a.stuck=0}else if((a.stuck=(a.stuck||0)+dt)>WORLD_BATTLE.stall)this.turnAway(i);continue}if(this.sides&&!this.sides.room(o,a.existing?a.existing.reduce((n,id)=>n+B.units.filter(u=>u.grp===id).length,0):null)){if((a.full=(a.full||0)+dt)>WORLD_BATTLE.stall)this.turnAway(i);continue}if(a.existing){for(const id of a.existing){const g=B.groups[id],m=B.units.filter(u=>u.grp===id);for(const u of m){u.hp=u.hpLeft;delete u.left;delete u.waiting}this.place(g,m,o,{x:0,y:(a.existing.indexOf(id)-(a.existing.length-1)/2)*5},o);if(g.resolve){g.resolve.refreshState();g.resolve.sync()}}SiteLife.bind(B,this);if(this.sides){const r=this.sides.byOwner.get(o);if(r)r.joined=true}B.cmdT=0;B.moraleNext=0;B.sight=null;log((o.mapKind==='lord'?lordName(o):o.name||o.label?.()||'An army')+' enters the battle.',a.team?'bad':'good','war');battleEvent('reinforcement',{party:o,team:a.team});setOrderUI()}else this.join(o,a.team);this.pending.splice(i,1)}
   }
   /* whether a band or a beast (JOIN_RULES.wild) near the fight rides in now (the owner, 2026-10-30: beasts joining a battle in the

@@ -98,7 +98,7 @@ const Router={
   // (its edges in closed, its tiles shut to the searches, the chunks they lie in and the pair cache made afresh, every walker's way
   // found again)
   close(xi,shut){const G=WM.graph,c=WM.crossings[xi];if(!c)return;G.closed[xi]=shut?1:0;SHUT=SHUT||new Uint8Array(MW*MH);
-    for(const i of c.tiles){SHUT[i]=SHUT[i]&2|(shut?1:0);G.chunk.delete(wayChunkOf(G,i))}PAIRS.clear();WAYV++},
+    for(const i of c.tiles){SHUT[i]=SHUT[i]&2|(shut?1:0);G.chunk.delete(wayChunkOf(G,i))}PAIRS.clear();WAYV++;RoadBand.touch()},
   // (the holdings' walls read again now, holdShut)
   holdings(){holdShut(true)},
   stats(){return{...WAYS}},
@@ -195,7 +195,7 @@ function buildWayGraph(g){
 }
 
 // the way graph charted again for the world in use (lots.js: its estates' tracks laid or taken up), its crossings shut as they were
-function wayRechart(){const G=WM.graph;WM.graph=buildWayGraph({map:WM,holdings:TOWNS,camps:CAMP_SPOTS});if(WM.graph.closed.length===G.closed.length)WM.graph.closed.set(G.closed);WAYN=null;PAIRS.clear();WAYV++}
+function wayRechart(){const G=WM.graph;WM.graph=buildWayGraph({map:WM,holdings:TOWNS,camps:CAMP_SPOTS});if(WM.graph.closed.length===G.closed.length)WM.graph.closed.set(G.closed);WAYN=null;PAIRS.clear();WAYV++;RoadBand.touch()}
 // ---- the router on the graph (the world in use: WM.graph)
 // what it keeps: the tiles shut (a byte a tile, bit 1 a crossing shut: Router.close; bit 2 a holding's walls: holdShut; null while
 // none is), the graph's nodes by tile (WAYN), the pair
@@ -443,8 +443,10 @@ function wayRouted(o,x,y){const r=ROUTES.get(o);return !!r&&!!r.legs&&!r.done&&r
 function wayTravel(o,goal,step){holdShut();
   const dd=Math.hypot(goal.x-o.x,goal.y-o.y),straight=()=>{const r=ROUTES.get(o);if(r)r.done=true;walk(o,goal.x-o.x,goal.y-o.y,Math.min(dd,step));return true};if(dd<=1)return true;
   if(goal.tw&&dd<TILE*1.6)return straight();
-  const gt=Math.floor(goal.y/TILE)*MW+Math.floor(goal.x/TILE),rm=wayKeep(goal);let r=ROUTES.get(o);
-  if(!r||r.goal!==gt||r.rm!==rm||r.v!==WAYV){r=wayTrip(o,goal);r.goal=gt;r.rm=rm;r.v=WAYV;r.li=0;r.path=null;ROUTES.set(o,r)}
+  // (fl: found for a swimmer or not, a climber or not (map.js WAY_NOSWIM, WAY_CLIMB): a band that can swim no longer, its stamina
+  // gone or its men changed, finds its way again, not on into the water of the way it had)
+  const gt=Math.floor(goal.y/TILE)*MW+Math.floor(goal.x/TILE),rm=wayKeep(goal),fl=(WAY_NOSWIM?1:0)|(WAY_CLIMB?2:0);let r=ROUTES.get(o);
+  if(!r||r.goal!==gt||r.rm!==rm||r.v!==WAYV||r.fl!==fl){r=wayTrip(o,goal);r.goal=gt;r.rm=rm;r.v=WAYV;r.fl=fl;r.li=0;r.path=null;ROUTES.set(o,r)}
   if(!r.legs)return goal.tw?straight():false;
   for(let n=0;n<64;n++){
     if(!r.path){if(r.li>=r.legs.length)return straight();r.path=wayLeg(r.legs[r.li++],o,goal);r.pi=0;r.pc=-1;if(!r.path){r.legs=null;return goal.tw?straight():false}if(WAY_SMOOTH.on)r.path=wayStraight(r,o,goal)}

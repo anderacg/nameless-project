@@ -44,7 +44,7 @@ class Horse{
      rider goes (terrain.js steerDir, on the riders' grid: nav, its body there), and kept off them as every soldier is (hold), off
      the rocks and trees (battle.js obstaclePush) and within the field (inside); stall: s it has hardly moved, held up */
   toward(x,y,spd,stop,dt){const dx=x-this.x,dy=y-this.y,d=Math.hypot(dx,dy);this.mv=d>stop;if(!this.mv)return true;
-    const ax=this.x,ay=this.y,n=this.nav||(this.nav={id:Math.random()*1e3|0,s:{mounted:true}}),st=Math.min(d,spd*dt*BATTLE_RHYTHM.move);n.x=ax;n.y=ay;const w=steerDir(n,x,y);
+    const ax=this.x,ay=this.y,n=this.nav||(this.nav={id:Math.random()*1e3|0,s:{mounted:true}}),st=Math.min(d,spd*dt*Speed.field());n.x=ax;n.y=ay;const w=steerDir(n,x,y);
     this.x+=(w?w[0]:dx/d)*st;this.y+=(w?w[1]:dy/d)*st;this.hold(ax,ay);
     const mv=Math.hypot(this.x-ax,this.y-ay);if(Math.abs(this.x-ax)>.3)this.face=this.x>ax?1:-1;this.stall=mv<st*.3?(this.stall||0)+dt:0;return false}
   // (its step from (ax, ay) refused or slid along where a soldier's would be: terrain.js hold)
@@ -94,6 +94,8 @@ class Dismount{
   static fall(u,say){const D=DISMOUNT;if(PHYSICS.on){u.down=u.downFor=D.stun;u.acl=0}else stun(u,D.stun);if(!steady(u))shake(u,PHYSICS.hit.downShock);
     B.floats.push({x:u.x,y:u.y-fxUp(20),t:say,life:1,c:'#ffc070'});
     for(let i=0;i<6;i++){const a=rnd(0,6.283),v=rnd(10,35);vfx({k:'dust',x:u.x,y:u.y-1,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.4,r:rnd(2,3),grow:8,life:rnd(.4,.7),col:dustCol()})}}
+  // (your hero where no one rides, a cave or a hold: on foot for the fight, his mount left outside)
+  static hero(u){if(u.hero&&u.s.mounted&&!u.afoot){u.s={...u.s,mounted:false};u.afoot=true;u.look=null}}
   // he climbs back into the saddle
   static up(u){const h=u.horse;if(!u.afoot||!h||h.dead)return;h.ride();u.x=h.x;u.y=h.y;u.s=Dismount.rideOf(u);u.afoot=false;u.remount=null;u.mountT=0;Dismount.role(u)}
   // (his group's role, as most of its men go now: commander.js reads it)

@@ -55,7 +55,7 @@ function unitSprite(type,team,hero,v,pose,bare,arm,tint,afoot){
     if(DOLL_FIGS.on&&DOLL_FIGS.edge)return spr[key]=s;
     const c=mkc(s.width*2,s.height*2,g=>g.drawImage(s,0,0,s.width*2,s.height*2));c.cw=s.cw*2;c.ch=s.ch*2;return spr[key]=c;}
   if(ST[type]&&ST[type].beast)return beastSprite(type,team===2?0:team,v,pose);
-  v=hero?0:(v||0)%6;pose=pose||0;const wk=(w,melee)=>bare&&melee?'m':w||'',key=type+team+(typeof Faces!=='undefined'?Faces.lookKey(hero,type):'')+(hero?'h'+P.race+wk(P.gear.weapon,heroKind()==='melee'&&!unarmed())+(P.gear.body||'')+(P.gear.head||'')+(P.gear.offhand||'')+(P.gear.cape||''):'')+(cg?'g'+wk(cg.weapon,cg.weapon&&(ITEMS[cg.weapon].kind||'melee')==='melee')+(cg.body||'')+(cg.head||'')+(cg.offhand||'')+(cg.cape||''):'')+'v'+v+'p'+pose+(bare==='bow'?'B':bare?'b':'')+(arm?'s':'')+(afoot?'f':'')+(tint?'c'+tint:'')+(DRESS.cold?'w':'')+(DRESS.clim&&ST[type]?.peasant?'d'+DRESS.clim:'');
+  v=hero?0:(v||0)%6;pose=pose||0;const wk=(w,melee)=>bare&&melee?'m':w||'',key=type+team+(typeof Faces!=='undefined'?Faces.lookKey(hero,type):'')+(hero?'h'+P.race+wk(P.gear.weapon,heroKind()==='melee'&&!unarmed())+(P.gear.body||'')+(P.gear.head||'')+(P.gear.offhand||'')+(P.gear.cape||'')+(HERO_RIDES.on&&P.gear.mount||''):'')+(cg?'g'+wk(cg.weapon,cg.weapon&&(ITEMS[cg.weapon].kind||'melee')==='melee')+(cg.body||'')+(cg.head||'')+(cg.offhand||'')+(cg.cape||''):'')+'v'+v+'p'+pose+(bare==='bow'?'B':bare?'b':'')+(arm?'s':'')+(afoot?'f':'')+(tint?'c'+tint:'')+(DRESS.cold?'w':'')+(DRESS.clim&&ST[type]?.peasant?'d'+DRESS.clim:'');
   {const c=bare?spr[key]:FIGURES.get(key);if(c)return c}
   // soldiers, your hero and companions: the template figures (people.js)
   const L0=spriteLook(type,team,hero,v,tint),L={...L0,...(arm?{weapon:null,slung:WPN[L0.weapon]?null:L0.weapon}:{}),...(afoot?{mount:null}:{})};
@@ -96,7 +96,7 @@ const DOWN_LOOK=new WeakMap();
    (team 0) wears the side's blue; a wild one nothing. Cached by kind, side, variant and pose (the climbs walk, the other blows
    strike) */
 const BEAST_POSES=PX.BEAST_POSES;
-const beastPoseOf=(type,p)=>type==='tiger'?p:p>=PX.BEAST_DEAD?p:p>=PX.BEAST_GRAZE&&p<=PX.BEAST_REST?p:p>=19?2+(p-19)%4:p>=12&&p<=14?p-6:p>=9&&p<=11&&type!=='dragon'?p-3:p;
+const beastPoseOf=(type,p)=>type==='tiger'?p:p>=PX.BEAST_DEAD?p:p>=PX.BEAST_FLY&&p<PX.BEAST_FLY+4?(PX.flies(type)?p:15+(p-PX.BEAST_FLY)):p>=PX.BEAST_GRAZE&&p<=PX.BEAST_REST?p:p>=19?2+(p-19)%4:p>=12&&p<=14?p-6:p>=9&&p<=11&&type!=='dragon'?p-3:p;
 function beastSprite(type,team,v,pose){v=(v||0)%3;pose=beastPoseOf(type,pose||0);const k='bst'+type+(team?1:0)+v+'p'+pose;
   return spr[k]||(spr[k]=cellOf(PX.beast(type,{v,pose,team:team?1:0})))}
 // a beast's pose now: striking (or breathing fire, winding up a spit), running or walking as it moves, leaping (a pounce), breathing
@@ -106,7 +106,7 @@ function beastPose(u,moved){
   if(u.s.breath&&u.br!=null&&u.br>3.5-ATK_ANIM*1.5)return 9+Math.min(2,Math.floor((3.5-u.br)/(ATK_ANIM*1.5)*3));
   if(u.atkAt!=null&&B.t-u.atkAt<ATK_ANIM)return 6+Math.min(2,Math.floor((B.t-u.atkAt)/ATK_ANIM*3));
   if(u.shot)return 6;
-  if((u.z||0)>1)return 16;
+  if((u.z||0)>1)return (BattleFlight.phase(u)||'ground')!=='ground'?PX.BEAST_FLY+Math.floor(B.t*8+(u.id||0))%4:16;// (on the wing: world/flight.js)
   if(moved){const phase=u.walkPhase!=null?u.walkPhase+(u.v||0):null;return u.spdNow>u.s.spd*.75?15+Math.floor(phase??B.t*12+(u.v||0))%4:2+Math.floor(phase??B.t*8+(u.v||0))%4}
   return (B.t*.8+((u.id||0)*.37)%1)%1<.45?1:0}
 // a monster on the world map (engine/beasts.js PX.beastMap): the dragon on the wing (its own small figure in a 32 cell, wings up,
@@ -300,7 +300,7 @@ function banditSprite(f){f=(f||0)%PEOPLE_STEPS;const k='bd'+f;return FIGURES.get
    PX.ramp: light, the colour, shade, deep), lit from the top left: its folds run down it, each column lit as its fold turns to the
    light and in shade as it turns away (BANNER.fold), the hem along its top lit and its foot in shade; its fly end waves (the
    device's columns stay flat, so it reads); the device in the middle of the field, light on a dark field and dark on a light one,
-   ringed in the field's deepest shade so it stays clear zoomed out (a pennant's the device in small: BANNER_DEV's every other row
+   flat, no ring round it (a pennant's the device in small: BANNER_DEV's every other row
    and column); outlined inside as every figure is (people.js poutline, the edge kept). f: the flutter (0, 1), the folds half a fold along.
    BANNER: the grid (w, h), the cloth's top and the pole's foot (rows; a caravan's top: trade), each shape's cloth [w, h], the folds
    across it (fold) and where its fly end begins to wave (fly, columns) */
@@ -313,14 +313,27 @@ const BANNER_DEV={vale:['..w..','..w..','wwwww','..x..','..x..'],karn:['wwwww','
   horde:['w...w','.w.w.','..x..','.w.w.','w...w'],salt:['..w..','wwwww','..w..','w.w.w','.www.'],crown:['.....','w.w.w','wwwww','wxwxw','.....'],
   star:['.....','..w..','.www.','..w..','.....'],
   sword:['..w..','..w..','..w..','wwwww','..x..'],tower:['w.w.w','wwwww','.www.','.wxw.','.www.'],sun:['w.w.w','.www.','wwxww','.www.','w.w.w'],
-  moon:['..ww.','.w...','.w...','.w...','..ww.'],key:['.ww..','w..w.','.ww..','..w..','..ww.'],chevron:['.....','..w..','.w.w.','w...w','.....'],skull:['.www.','wxwxw','.www.','.w.w.','.....'],coin:['ww','wx'],lantern:['.g.','gfg','gfg','.g.']};
+  moon:['..ww.','.w...','.w...','.w...','..ww.'],key:['.www.','.w.w.','.www.','..w..','..ww.'],chevron:['.....','..w..','.w.w.','w...w','.....'],
+  // (more for your flag, the owner, 2026-11-26: "add more color options and more emblems")
+  shield:['wwwww','wwwww','wwwww','.www.','..w..'],heart:['.w.w.','wwwww','wwwww','.www.','..w..'],arrow:['..w..','.www.','w.w.w','..w..','..w..'],
+  eye:['.....','.www.','ww.ww','.www.','.....'],wolf:['w...w','ww.ww','w.w.w','.www.','..w..'],eagle:['w.w.w','wwwww','.www.','..w..','.w.w.'],
+  lozenge:['..w..','.www.','ww.ww','.www.','..w..'],flame:['..w..','.ww..','.www.','ww.ww','.www.'],horseshoe:['.www.','w...w','w...w','w...w','x...x'],
+  ring:['.www.','w...w','w...w','w...w','.www.'],paw:['w.w.w','.....','.www.','wwwww','.www.'],axe:['w.x.w','wwxww','w.x.w','..x..','..x..'],
+  bars:['wwwww','.....','wwwww','.....','wwwww'],
+  skull:['.www.','wxwxw','.www.','.w.w.','.....'],coin:['ww','wx'],lantern:['.g.','gfg','gfg','.g.']};
+// (a device placed in a box w x h: its drawn part's own middle on the box's middle, so one with empty rows or columns sits as
+// centred as one that fills its 5 x 5 (the owner, 2026-11-26: "Make flag emblem aligned"); [dx, dy] from the box's corner)
+const devFit=(T,w,h)=>{let x0=99,x1=-1,y0=99,y1=-1;T.forEach((row,y)=>[...row].forEach((c,x)=>{if(c!=='.'){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}));
+  return x1<0?[0,0]:[((w-(x1-x0+1))>>1)-x0,((h-(y1-y0+1))>>1)-y0]};
+// (a device's inks on a field of col: light on a dark field, dark on a light one; lum, how light the field is)
+const devInk=col=>{const lum=[1,3,5].reduce((a,i,k)=>a+parseInt(col.slice(i,i+2),16)*[.3,.59,.11][k],0)/255;return{lum,D:lum>.6?['#4a2226','#2a1418']:['#f6eedc','#d0c4a6']}};
 /* a banner's cloth by s(x, y, colour): its first column at x0 (by the pole), the rest out to dir (1: to the right, -1: to the left,
    trailing back from a man facing right), its top row at top; its size by its shape from sizes (BANNER.cloth, BATTLE_BANNER.cloth),
    its folds and its fly's wave by o (fold, fly; notch: how deep a swallow tail is cut, 3 columns else): the field in its ramp, lit by its folds, each shape's own outline (a swallow tail's
-   notch, a rag's torn foot and fly, a pennant's taper), the device in the middle of the field ringed in its deepest shade (a
+   notch, a rag's torn foot and fly, a pennant's taper), the device in the middle of the field, flat (a
    pennant's in small, a caravan's coin gilt) */
 function bannerCloth(s,x0,top,b,f,sizes,dir,o){const R=PX.ramp(b.col),G=PPAL.gold,trade=b.k==='trade',pen=b.k==='pennant'||trade,[cw,ch]=sizes[b.k]||sizes.banner,X=i=>x0+dir*i;
-  const lum=[1,3,5].reduce((a,i,k)=>a+parseInt(b.col.slice(i,i+2),16)*[.3,.59,.11][k],0)/255,D=lum>.6?['#4a2226','#2a1418']:['#f6eedc','#d0c4a6'];
+  const {D}=devInk(b.col);
   // the cloth: each column's rows [r0, r1] by its shape
   const rows=i=>{if(pen){const t=Math.round(i*(ch-1)/(cw-1));return[[0,ch-1-t]]}
     if(b.k==='rag'){const d=[0,1,0,2,1,0,3,1,2,0,2][(i+f*3)%11];return i===cw-1?[[0,0],[2,2],[4,Math.min(5,ch-1)]]:[[0,ch-1-Math.min(d,ch>>1)]]}
@@ -329,10 +342,14 @@ function bannerCloth(s,x0,top,b,f,sizes,dir,o){const R=PX.ramp(b.col),G=PPAL.gol
   for(let i=0;i<cw;i++){const sl=Math.cos(ph(i)),k=i===0?1:sl>.45?0:sl<-.45?2:1;for(const [r0,r1] of rows(i))for(let r=r0;r<=r1;r++){const y=top+r+wave(i);at.set(i+','+r,y);s(X(i),y,R[r===0?Math.max(0,k-1):r===r1?Math.min(3,k+1):k])}}
   if(b.k==='rag'&&cw>7){s(X(cw-5),top+3+wave(cw-5),R[3]);s(X(cw-4),top+Math.min(5,ch-2)+wave(cw-4),R[3])}// (a hole, a stain)
   let T=BANNER_DEV[b.dev];if(T&&pen&&!trade&&b.dev!=='lantern')T=[0,2,4].map(y=>[0,2,4].map(x=>T[y][x]).join(''));
-  if(T){const i0=trade?1:pen?1:o.dev!=null?o.dev:(cw-T[0].length)>>1,r0=trade?0:pen?Math.min(2,ch-T.length):(ch-T.length)>>1,C={w:trade?G[0]:D[0],x:trade?G[2]:D[1],g:G[1],f:'#fff2a0'},dev=new Set();
-    T.forEach((row,y)=>[...row].forEach((c,x)=>{if(c!=='.')dev.add((i0+x)+','+(r0+y))}));
-    if(!trade)for(const p of dev){const [i,r]=p.split(',').map(Number);for(const [di,dr] of [[1,0],[-1,0],[0,1],[0,-1]]){const q=(i+di)+','+(r+dr);if(!dev.has(q)&&at.has(q))s(X(i+di),at.get(q),R[3])}}
+  if(T){const F=pen?[0,0]:devFit(T,o.dev!=null?T[0].length:cw,ch),i0=trade?1:pen?1:(o.dev!=null?o.dev:0)+F[0],r0=trade?0:pen?Math.min(2,ch-T.length):F[1],C={w:trade?G[0]:D[0],x:trade?G[2]:D[1],g:G[1],f:'#fff2a0'};
+    // (flat, no ring round it, on every field (the owner, 2026-11-26: "Please drop emblem outline"))
     T.forEach((row,y)=>[...row].forEach((c,x)=>{const q=(i0+x)+','+(r0+y);if(c!=='.'&&at.has(q))s(X(i0+x),at.get(q),C[c])}))}}
+// (a device alone on a square of its field, n px: the flag window's choices (ui/names.js deviceUrl), large enough to read)
+function deviceTile(col,dev,n=9){const R=PX.ramp(col),T=BANNER_DEV[dev],{D}=devInk(col),g=pgrid(n,n),C={w:D[0],x:D[1],g:PPAL.gold[1],f:'#fff2a0'};
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)pset(g,x,y,R[y===0?0:y===n-1?2:1]);
+  if(T){const [dx,dy]=devFit(T,n,n);T.forEach((row,y)=>[...row].forEach((c,x)=>{if(c!=='.')pset(g,dx+x,dy+y,C[c])}))}
+  return pcanvas(g)}
 function bannerSprite(b,f){f=f?1:0;const key='bn'+b.k+b.col+b.dev+f;if(spr[key])return spr[key];
   const N=BANNER,g=pgrid(N.w,N.h),s=(x,y,c)=>pset(g,x,y,c),Wd=PPAL.wood,G=PPAL.gold,trade=b.k==='trade',top=trade?N.trade:N.top,[cw]=N.cloth[b.k]||N.cloth.banner;
   // the pole, its foot darker; the finial: a collar, a knob, a point

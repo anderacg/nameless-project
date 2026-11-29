@@ -1,5 +1,5 @@
 'use strict';
-// World settings, Phase 2b (doc/WORLD_DESIGN.md §4, §15 2b): the holdings' defaults and density (worldsettings.js: 27 / 40 / 66,
+// World settings, Phase 2b (doc/WORLD_DESIGN.md §4, §15 2b): the holdings' defaults and density (worldsettings.js: 15 / 20 / 35 since 2026-11-27, were 27 / 40 / 66,
 // the owner's fewer of 2026-10-22; Fewer, Normal, More), the world code (worldCode, parseWorldCode: every setting and the seed,
 // read back clamped), the quick sketch (worldgen.js genSketch: fast at every size, the same twice, its coast the real one's),
 // the New world screen (worldsetup.js: after a past, the presets, Classic's locks, size, holdings and their notes,
@@ -11,9 +11,9 @@ window.RUN=async()=>{const r=Kit.report(),{ok,info}=r;try{
  try{localStorage.clear()}catch(e){}
  // ---- the holdings: the defaults and the density
  {const pr=['normal','large','huge','frontier','crowded'].map(p=>N(t.defaultSettings(p)).holdings),D=z=>['fewer','normal','more'].map(d=>t.densityHoldings(N({preset:z}),d)).join('/');
-  ok(J(pr)==='[27,40,66,28,40]'&&N(t.classicSettings()).holdings===37&&N({}).holdings===27,'the presets\' holdings: Normal 27, Large 40, Huge 66, Wild Frontier 28, Crowded Realms 40 (about 27% fewer than 37 / 55 / 90); Classic keeps its 37');
-  ok(D('normal')==='25/27/37'&&D('large')==='32/40/55'&&D('huge')==='53/66/90','the density: Fewer, Normal, More at Normal '+D('normal')+', Large '+D('large')+', Huge '+D('huge')+' (Fewer never under 25; More today\'s 37 / 55 / 90)');
-  const s=N({preset:'large'});ok(t.densityOf(s)==='normal'&&t.densityOf({...s,holdings:55})==='more'&&t.densityOf({...s,holdings:41})===null&&t.densityHoldings(N({preset:'normal',wild:'vast',land:'sea'}),'more')===37,'densityOf reads the density back (a number of its own: none); More within the land\'s limit')}
+  ok(J(pr)==='[15,20,35,15,20]'&&N(t.classicSettings()).holdings===37&&N({}).holdings===15,'the presets\' holdings: Normal 15, Large 20, Huge 35, Wild Frontier 15, Crowded Realms 20 (about half of 27 / 40 / 66, a whole number a realm, the owner, 2026-11-27); Classic keeps its 37');
+  ok(D('normal')==='12/15/21'&&D('large')==='16/20/27'&&D('huge')==='28/35/48','the density: Fewer, Normal, More at Normal '+D('normal')+', Large '+D('large')+', Huge '+D('huge')+' (Fewer never under 12)');
+  const s=N({preset:'large'});ok(t.densityOf(s)==='normal'&&t.densityOf({...s,holdings:27})==='more'&&t.densityOf({...s,holdings:21})===null&&t.densityHoldings(N({preset:'normal',wild:'vast',land:'sea'}),'more')===19&&t.densityHoldings(N({preset:'normal'}),'more')===21,'densityOf reads the density back (a number of its own: none); More within the land\'s limit')}
  // ---- the world code
  {const c=t.worldCode(N({preset:'large',seed:'redwater'})),back=t.parseWorldCode(c);
   ok(/^ASH1-L-[0-9A-Z]+-redwater$/.test(c)&&J(back)===J(N({preset:'large',seed:'redwater'})),'a world code: '+c+', read back to the same settings');
@@ -44,33 +44,31 @@ window.RUN=async()=>{const r=Kit.report(),{ok,info}=r;try{
  {const nb=[...document.querySelectorAll('#panel .nav [data-nav]')].map(b=>b.dataset.nav+':'+b.textContent);
   ok(G.mode==='title'&&G.menu==='world'&&/New world/.test(txt())&&/Dwarf, Hedge mage/.test(txt())&&J(nb)===J(['back:Back','close:Forge the world'])&&q('.ws-cv')&&q('.ws-cv').width>2,'the New world screen: its header, the preview drawn, Back on the left and Forge the world on the right ('+nb.join(', ')+')')}
  {const ps=[...document.querySelectorAll('#panel [data-act="ws-preset"]')];
-  ok(ps[0]&&ps[0].dataset.arg==='classic'&&ps[0].classList.contains('on')&&S.s.preset==='classic','the classic world offered first, and the choice at first (WORLD_DESIGN.md wave 4): '+ps.map(b=>b.textContent+(b.classList.contains('on')?' (chosen)':'')).join(', '))}
- t.act('ws-preset','classic');
- {const s=S.s,dis=n=>q('[data-act="'+n.split(' ')[0]+'"]'+(n.split(' ')[1]?'[data-arg="'+n.split(' ')[1]+'"]':'')).disabled;
-  ok(s.preset==='classic'&&s.seed==='CLASSIC'&&q('#wsSeed').disabled&&dis('ws-size large')&&dis('ws-dens more')&&dis('ws-random')&&!dis('ws-forge'),'Classic: its seed, size and holdings locked (greyed)');
+  ok(ps[0]&&ps[0].dataset.arg==='normal'&&ps[0].classList.contains('on')&&S.s.preset==='normal'&&S.s.seed&&S.s.seed!=='CLASSIC'&&!ps.some(b=>b.dataset.arg==='classic'),'no Classic world offered (the owner, 2026-11-27: "Delete classic world"); Normal first, and the choice at first, a fresh seed: '+ps.map(b=>b.textContent+(b.classList.contains('on')?' (chosen)':'')).join(', '))}
+ {const s0=J(S.s);t.act('ws-preset','classic');const kept=J(S.s)===s0;t.wsTyped(t.worldCode(t.classicSettings()));
+  ok(kept&&J(S.s)===s0&&/no longer offered/.test(S.note)&&S.s.preset!=='classic','asked for all the same (its button\'s act, its world code typed): refused, with a note ("'+S.note+'")');S.note='';t.wsRender()}
+ {const dis=n=>q('[data-act="'+n.split(' ')[0]+'"]'+(n.split(' ')[1]?'[data-arg="'+n.split(' ')[1]+'"]':'')).disabled;
   const danger=['monsters:deadly','bandits:many'].every(a=>q('[data-act="ws-set"][data-arg="'+a+'"]'))&&!q('[data-act="ws-set"][data-arg="climate:warm"]');
-  t.act('ws-adv');const free=['monsters:deadly','bandits:many'].every(a=>!dis('ws-set '+a)),locked=['wild:vast','climate:warm','economy:rich'].every(a=>dis('ws-set '+a)),
+  t.act('ws-adv');const open=['monsters:deadly','bandits:many','wild:vast','climate:warm','economy:rich'].every(a=>!dis('ws-set '+a))&&!q('#wsSeed').disabled&&!dis('ws-size large')&&!dis('ws-dens more')&&!dis('ws-random')&&!dis('ws-forge'),
     later=['sacred:common','sites:many','start:settler'].every(a=>!q('[data-act="ws-set"][data-arg="'+a+'"]')),hints=/Beasts in the wilds/.test(txt())&&/More beasts at the start/.test(q('[data-arg="monsters:deadly"]').title);
-  t.act('ws-set','monsters:deadly');t.act('ws-set','climate:warm');t.act('ws-size','huge');t.act('ws-hold','1');
-  ok(free&&locked&&S.s.preset==='classic'&&S.s.monsters==='deadly'&&S.s.climate==='temperate'&&S.s.w===448&&S.s.holdings===37,'Classic: only monsters and bandits stay open (§4.2); the rest refused');
+  ok(open,'every setting open: none locked');
   ok(danger&&later&&hints,'easier (the owner, 2026-11-08): Danger (monsters, bandits) shown unfolded, the land under More options; each setting its line of what it does, each choice its tip; the settings read by nothing yet (sacred places, founding sites, start) not shown');
   // (no start marked: the owner, 2026-11-08, "map creation preview should not show or highlight the city you start"; the ring was white)
   t.wsPreview(true);{const cv=q('.ws-cv'),d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let white=0;for(let i=0;i<d.length;i+=4)if(d[i]===255&&d[i+1]===255&&d[i+2]===255)white++;
-   ok(/holdings/.test(q('.ws-counts').textContent)&&!/ring|start/i.test(q('.ws-cap').textContent)&&!white,'its preview: '+q('.ws-cap').textContent+'; '+q('.ws-counts').textContent+'; '+q('.ws-time').textContent+'; no city ringed as your start ('+white+' ring pixels)')}
-  t.act('ws-set','monsters:normal')}
+   ok(/holdings/.test(q('.ws-counts').textContent)&&!/ring|start/i.test(q('.ws-cap').textContent)&&!white,'its preview: '+q('.ws-cap').textContent+'; '+q('.ws-counts').textContent+'; '+q('.ws-time').textContent+'; no city ringed as your start ('+white+' ring pixels)')}}
  t.act('ws-preset','normal');
- {const s=S.s;ok(s.preset==='normal'&&s.seed&&s.seed!=='CLASSIC'&&s.holdings===27&&s.w===448&&!q('#wsSeed').disabled&&q('#wsSeed').value===s.seed,'Normal: a fresh seed ('+s.seed+'), 448 x 320, 27 holdings')}
+ {const s=S.s;ok(s.preset==='normal'&&s.seed&&s.seed!=='CLASSIC'&&s.holdings===15&&s.w===448&&!q('#wsSeed').disabled&&q('#wsSeed').value===s.seed,'Normal: a fresh seed ('+s.seed+'), 448 x 320, 15 holdings')}
  {t.act('ws-random');const k1=t.wsMapKey(S.s),before=S.pics[k1];await new Promise(r=>setTimeout(r,S.wait+100));
   ok(!before&&S.pics[k1]&&S.last===S.pics[k1]&&S.s.seed,'Random: a new seed ('+S.s.seed+'), the preview redrawn '+S.wait+' ms after the change, the last picture shown meanwhile')}
  {const seen=new Set(),seeds=new Set();for(let i=0;i<12;i++){t.act('ws-surprise');seen.add(t.settingsKey({...S.s,seed:''}));seeds.add(S.s.seed)}
-  const s=S.s;ok(seen.size>=6&&seeds.size===12&&J(t.normSettings(s))===J(s)&&s.w<=640&&s.holdings>=25&&s.holdings<=t.maxHoldings(s)&&/A world of chance/.test(S.note),'Surprise me: a world of chance, its size (Normal or Large), holdings and every land and danger setting rolled, a fresh seed each time ('+seen.size+' mixes in 12)');
+  const s=S.s;ok(seen.size>=6&&seeds.size===12&&J(t.normSettings(s))===J(s)&&s.w<=640&&s.holdings>=12&&s.holdings<=t.maxHoldings(s)&&/A world of chance/.test(S.note),'Surprise me: a world of chance, its size (Normal or Large), holdings and every land and danger setting rolled, a fresh seed each time ('+seen.size+' mixes in 12)');
   {const L=Array.from({length:t.WS_FRESH},()=>t.freshSeed());ok(new Set(L).size===L.length&&L.every(v=>/^[a-z]+$/.test(v)),'a fresh seed never one of the last '+t.WS_FRESH+' given (two words of 32 each: a dozen rolls would meet one again one time in fifteen)')}
   t.act('ws-preset','normal')}
- t.act('ws-size','large');ok(S.s.w===640&&S.s.h===448&&S.s.holdings===40&&S.s.preset==='large','a Large size at the normal density is the Large preset (40 holdings)');
- t.act('ws-dens','more');ok(S.s.holdings===55&&S.s.preset==='custom'&&q('[data-act="ws-dens"][data-arg="more"]').classList.contains('on'),'More: 55 holdings; touching a setting makes it Custom');
- t.act('ws-dens','fewer');t.act('ws-hold','1');ok(S.s.holdings===33&&!q('[data-act="ws-dens"].on'),'Fewer (32), then + one: 33, a number of its own');
+ t.act('ws-size','large');ok(S.s.w===640&&S.s.h===448&&S.s.holdings===20&&S.s.preset==='large','a Large size at the normal density is the Large preset (20 holdings)');
+ t.act('ws-dens','more');ok(S.s.holdings===27&&S.s.preset==='custom'&&q('[data-act="ws-dens"][data-arg="more"]').classList.contains('on'),'More: 27 holdings; touching a setting makes it Custom');
+ t.act('ws-dens','fewer');t.act('ws-hold','1');ok(S.s.holdings===17&&!q('[data-act="ws-dens"].on'),'Fewer (16), then + one: 17, a number of its own');
  t.wsChange({holdings:999});const n1=S.note;t.act('ws-set','wild:vast');const n2=S.note;
- ok(/up to 110/.test(n1)&&S.s.holdings===82&&/Vast wild land/.test(n2),'live clamps with a note: 999 asked, "'+n1+'"; then Vast wild land, "'+n2+'"');
+ ok(/up to 55/.test(n1)&&S.s.holdings===41&&/Vast wild land/.test(n2),'live clamps with a note: 999 asked, "'+n1+'"; then Vast wild land, "'+n2+'"');
  t.act('ws-set','wild:normal');t.act('ws-size','custom');const w0=S.s.w;t.act('ws-w','1');
  ok(q('[data-act="ws-w"]')&&S.s.w===w0+32&&S.s.preset==='custom','Custom: width and height with − and + ('+S.s.w+' x '+S.s.h+')');
  for(let k=0;k<20;k++)t.act('ws-w','1');ok(S.s.w<=1024&&S.s.w*S.s.h<=786432,'the width stops at its limit ('+S.s.w+' x '+S.s.h+')');

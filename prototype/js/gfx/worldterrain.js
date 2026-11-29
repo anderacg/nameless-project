@@ -101,22 +101,32 @@ function* terrainChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
      the water (DW: the beach, wet sand and dunes, the lab's shore widths) and the water's to the land (DL: its depth, its foam), over the
      window and a margin as wide as the dunes reach) */
   const BKF=new Float32Array(W2*HE2).fill(1),ow=ti=>tiles[ti]===T_WATER&&(!(Rv[ti]&3)||WY.mouth[ti]),MG=Math.ceil(T.dune/2)+8,ex0=gx0-MG,ey0=gy0-MG,EW=GW+2*MG,EH=GH+2*MG,WAT=new Uint8Array(EW*EH),DW=new Float32Array(EW*EH),DL=new Float32Array(EW*EH),DLR=new Float32Array(EW*EH),WLV=new Float32Array(EW*EH);
+  /* a building's ground holds against the shore (the owner, 2026-11-29, a house at a lake's edge with the water under its corner:
+     "make sure there's no bug collapse between water and lands"): the shore is a curve wandering shore.warp px either side of the
+     tiles' edge, so it ran under what stands on the land tile by the water (on seed 1, 24 of the first 60 lots by water had painted
+     water on their own ground, a house 30% of it). heldT: a tile a building or a camp stands on (lots.js OCC: a lot's own box, not its
+     fields); it weighs shore.hold as land in the shore's field (the curve bows out round it, still a curve); near one the shore's
+     wandering is calmed (calm: by shore.calm, eased in over the tiles about it: heldN); and no px of its own tile is water */
+  const heldT=(tx,ty)=>{if(!OCC||tx<0||ty<0||tx>=MW||ty>=MH)return false;const id=OCC[ty*MW+tx];if(!id)return false;const l=id>0&&LOT[id];return !l||tx>=l.x&&tx<l.x+l.n&&ty>=l.y&&ty<l.y+l.n},
+    heldN=(gx,gy)=>{const u=(gx-8)/TS,v=(gy-8)/TS,tx=Math.floor(u),ty=Math.floor(v);let any=false;for(let q=-1;q<=2&&!any;q++)for(let p=-1;p<=2;p++)if(heldT(tx+p,ty+q)){any=true;break}if(!any)return 0;
+      const bx=labBS(u-tx),by=labBS(v-ty);let h=0;for(let q=0;q<4;q++)for(let p=0;p<4;p++)if(heldT(tx+p-1,ty+q-1))h+=bx[p]*by[q];return h},
+    calm=(gx,gy)=>1-T.shore.calm*Math.min(1,heldN(gx,gy)*2);
   {const ovf=(tx,ty)=>{tx=Math.max(0,Math.min(MW-1,tx));ty=Math.max(0,Math.min(MH-1,ty));return ow(ty*MW+tx)};
     // (the field a cubic B-spline over the tiles, read at a place warped by noise (shore.warp game px at shore.sc): a lake's or a bay's
     //  shore rounded and wandering, never the tiles' straight runs and diamonds (the owner: "Recheck if there's any weird squared
-    //  look"); bias keeps every water tile's middle water)
+    //  look"); bias keeps every water tile's middle water; by wnoise1, the shapes' noise: the shores where the bridges were laid to them)
     const SH=T.shore;
     // (a px with no open water's tile within the warp's reach and the spline's four tiles is land for sure: skipped before its noise
     //  is read, the same px as before; WN: those tiles counted, a prefix sum over the tiles the window reaches)
     const wt0x=Math.floor((ex0-SH.warp-8)/TS)-1,wt0y=Math.floor((ey0-SH.warp-8)/TS)-1,wtw=Math.floor((ex0+EW+SH.warp-8)/TS)+3-wt0x,wth=Math.floor((ey0+EH+SH.warp-8)/TS)+3-wt0y,WN=new Int32Array((wtw+1)*(wth+1));
     for(let b=0;b<wth;b++)for(let a=0;a<wtw;a++)WN[(b+1)*(wtw+1)+a+1]=(ovf(wt0x+a,wt0y+b)?1:0)+WN[b*(wtw+1)+a+1]+WN[(b+1)*(wtw+1)+a]-WN[b*(wtw+1)+a];
     const wsum=(x0,y0,x1,y1)=>{const s=wtw+1;x0-=wt0x;y0-=wt0y;x1+=1-wt0x;y1+=1-wt0y;return WN[y1*s+x1]-WN[y0*s+x1]-WN[y1*s+x0]+WN[y0*s+x0]};
-    for(let j=0;j<EH;j++){const gy=ey0+j,wy0=Math.floor((gy-SH.warp-8)/TS)-1,wy1=Math.floor((gy+SH.warp-8)/TS)+2;for(let i=0;i<EW;i++){if(!wsum(Math.floor((ex0+i-SH.warp-8)/TS)-1,wy0,Math.floor((ex0+i+SH.warp-8)/TS)+2,wy1))continue;const gx=ex0+i,wx=gx+(wnoise2(gx/SH.sc,gy/SH.sc,573)-.5)*2*SH.warp,wy=gy+(wnoise2(gx/SH.sc,gy/SH.sc,574)-.5)*2*SH.warp,
+    for(let j=0;j<EH;j++){const gy=ey0+j,wy0=Math.floor((gy-SH.warp-8)/TS)-1,wy1=Math.floor((gy+SH.warp-8)/TS)+2;for(let i=0;i<EW;i++){if(!wsum(Math.floor((ex0+i-SH.warp-8)/TS)-1,wy0,Math.floor((ex0+i+SH.warp-8)/TS)+2,wy1))continue;const gx=ex0+i,cm=calm(gx,gy),wx=gx+(wnoise1(gx/SH.sc,gy/SH.sc,573)-.5)*2*SH.warp*cm,wy=gy+(wnoise1(gx/SH.sc,gy/SH.sc,574)-.5)*2*SH.warp*cm,
         u=(wx-8)/TS,v=(wy-8)/TS,tx=Math.floor(u),ty=Math.floor(v),fu=u-tx,fv=v-ty,a=ovf(tx,ty),b=ovf(tx+1,ty),c=ovf(tx,ty+1),d=ovf(tx+1,ty+1);
         let any=a||b||c||d;if(!any)for(let q=-1;q<=2&&!any;q++)for(let p=-1;p<=2;p++)if(ovf(tx+p,ty+q)){any=true;break}if(!any)continue;
-        const bx=labBS(fu),by=labBS(fv);let bs=0;for(let q=0;q<4;q++){let rr=0;for(let p=0;p<4;p++)rr+=bx[p]*(ovf(tx+p-1,ty+q-1)?-1:1);bs+=by[q]*rr}
-        const f=bs-SH.bias+(wnoise2(gx/9,gy/9,571)-.5)*.5+(wnoise2(gx/3.5,gy/3.5,572)-.5)*.2;
-        if(f<0){const q=j*EW+i;WAT[q]=1;let lo=1e9;for(const [x,y,o] of [[tx,ty,a],[tx+1,ty,b],[tx,ty+1,c],[tx+1,ty+1,d]])if(o)lo=Math.min(lo,LV[Math.max(0,Math.min(MH-1,y))*MW+Math.max(0,Math.min(MW-1,x))]);WLV[q]=lo}}
+        const bx=labBS(fu),by=labBS(fv);let bs=0;for(let q=0;q<4;q++){let rr=0;for(let p=0;p<4;p++)rr+=bx[p]*(ovf(tx+p-1,ty+q-1)?-1:heldT(tx+p-1,ty+q-1)?SH.hold:1);bs+=by[q]*rr}
+        const f=bs-SH.bias+(wnoise1(gx/9,gy/9,571)-.5)*.5+(wnoise1(gx/3.5,gy/3.5,572)-.5)*.2;
+        if(f<0&&!heldT(gx>>4,gy>>4)){const q=j*EW+i;WAT[q]=1;let lo=1e9;for(const [x,y,o] of [[tx,ty,a],[tx+1,ty,b],[tx,ty+1,c],[tx+1,ty+1,d]])if(o)lo=Math.min(lo,LV[Math.max(0,Math.min(MH-1,y))*MW+Math.max(0,Math.min(MW-1,x))]);WLV[q]=lo}}
       yield}
     const cham=function*(D,src){for(let q=0;q<EW*EH;q++)D[q]=src(q)?0:1e6;
       for(let y=0;y<EH;y++,(y&7)||(yield))for(let x=0;x<EW;x++){const q=y*EW+x;let d=D[q];if(!d)continue;if(x>0)d=Math.min(d,D[q-1]+1);if(y>0){d=Math.min(d,D[q-EW]+1);if(x>0)d=Math.min(d,D[q-EW-1]+1.414);if(x<EW-1)d=Math.min(d,D[q-EW+1]+1.414)}D[q]=d}
@@ -139,9 +149,9 @@ function* terrainChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
     if(!WY.SWD){const n=WY.SP.length,D=WY.SWD=new Uint8Array(n);for(let q=0;q<n;q++){const a=WY.SP[q];D[q]=wr(Math.floor(WY.X[a]/TS),Math.floor(WY.Y[a]/TS))}}
     const SWD=WY.SWD;
     // (the field at game px (x, y), a float: under 0 the water, 0 to shore.bank its bank; null away from a wide river)
-    const fAt=(x,y)=>{const wx=x+(wnoise2(x/SH.sc,y/SH.sc,575)-.5)*2*SH.warp*1.2,wy=y+(wnoise2(x/SH.sc,y/SH.sc,576)-.5)*2*SH.warp*1.2,u=(wx-8)/TS,v=(wy-8)/TS,tx=Math.floor(u),ty=Math.floor(v);
-      const bx=labBS(u-tx),by=labBS(v-ty);let bs=0,any=false;for(let q=0;q<4;q++){let rr=0;for(let p=0;p<4;p++){const w=wr(tx+p-1,ty+q-1);if(w)any=true;rr+=bx[p]*(w?-1:1)}bs+=by[q]*rr}
-      return any?bs-SH.river+(wnoise2(x/7,y/7,577)-.5)*.3:null},near=(x,y)=>WRB[Math.max(0,Math.min(MH-1,y>>4))*MW+Math.max(0,Math.min(MW-1,x>>4))];
+    const fAt=(x,y)=>{const cm=calm(x,y),wx=x+(wnoise2(x/SH.sc,y/SH.sc,575)-.5)*2*SH.warp*1.2*cm,wy=y+(wnoise2(x/SH.sc,y/SH.sc,576)-.5)*2*SH.warp*1.2*cm,u=(wx-8)/TS,v=(wy-8)/TS,tx=Math.floor(u),ty=Math.floor(v);
+      const bx=labBS(u-tx),by=labBS(v-ty);let bs=0,any=false;for(let q=0;q<4;q++){let rr=0;for(let p=0;p<4;p++){const w=wr(tx+p-1,ty+q-1);if(w)any=true;rr+=bx[p]*(w?-1:heldT(tx+p-1,ty+q-1)?SH.hold:1)}bs+=by[q]*rr}
+      if(!any)return null;const f=bs-SH.river+(wnoise2(x/7,y/7,577)-.5)*.3;return f<0&&heldT(Math.floor(x/TS),Math.floor(y/TS))?.01:f},near=(x,y)=>WRB[Math.max(0,Math.min(MH-1,y>>4))*MW+Math.max(0,Math.min(MW-1,x>>4))];
     // (the land's heights by game px; the water, its depth and its bank by fine px, so its edge is smooth at the lab's px, never in
     //  steps of two (the owner: "Make sure the edge are smooth not square"))
     for(let j=0;j<GH;j++,(j&7)||(yield)){const gy=gy0+j;for(let i=0;i<GW;i++){const gx=gx0+i;if(!near(gx,gy))continue;const f=fAt(gx+.5,gy+.5);if(f===null)continue;const k=j*GW+i;if(RG.Q[k]<0)continue;
@@ -481,44 +491,44 @@ function* terrainProps(rec,P,F,G,KP,X,Y,w,h,x0,y0,ww,r,vis,Lv,St,at,WB){
       {const L=WB.lfAt(jx,jy);GX.push(jx);GY.push(jy-L)}GT.push(Math.max(0,KI.indexOf(GS.kinds[cl][g])));GV.push(Math.floor(hs(fx,fy,415)*4))}
     if(!(((fy-Y*r-1)/GS.step)&7))yield}
   out.sort((a,b)=>a.y-b.y);rec.props=out;{const g=rec.fcv&&rec.fcv.getContext('2d');for(const p of out)if(p.bake)if(g)g.drawImage(p.s,p.bake[0],p.bake[1]);else p.bake=null}
-  const ord=GX.map((_,k)=>k).sort((a,b)=>GY[a]-GY[b]);rec.grass={X:Int32Array.from(ord.map(k=>GX[k])),Y:Int32Array.from(ord.map(k=>GY[k])),T:Uint8Array.from(ord.map(k=>GT[k])),V:Uint8Array.from(ord.map(k=>GV[k])),P:new Float32Array(ord.length),n:ord.length}}
+  const ord=GX.map((_,k)=>k).sort((a,b)=>GY[a]-GY[b]);rec.grass={X:Int32Array.from(ord.map(k=>GX[k])),Y:Int32Array.from(ord.map(k=>GY[k])),T:Uint8Array.from(ord.map(k=>GT[k])),V:Uint8Array.from(ord.map(k=>GV[k])),n:ord.length}}
 
 // (a prop's picture at game px, for the depth overdraw's mask (gfx/depth.js depthPic): its fine picture taken down, kept on it)
 const terrainHalf=(s,r)=>s._h||(s._h=mkc(Math.ceil(s.width/r),Math.ceil(s.height/r),g=>{g.imageSmoothingEnabled=false;g.drawImage(s,0,0,s.width/r,s.height/r)}));
 /* the props and grass of the chunks in view, into the scene (render.js drawWorld): each prop among the buildings by its foot (st: kept
    with the scene, remembered under the fog), what stands put in the depth overdraw's pictures so a man behind it is covered; the
-   grass first, flat on the ground: each clump leaning by the wind (two waves rolling across the land), bent by every foot that goes
-   by it the way he walks (parted to his sides when he walks up or down the screen, or stands) and pressed down under him (GRASS_FEET;
-   WORLD_FLORA.grass push, flat); once left it eases back slowly, never past upright, the slower the longer he stood on it (back), and
-   some long trodden stay down (stay) (the owner, 2026-11-17: "I dont want a grass to shake when player touch, i want it to react based
-   on the units movement"), written into one buffer at the scene's resolution and laid once. Only what you see moves:
-   land you remember is drawn still, land you never saw not at all (fog.js VIEW_SEEN; the owner, 2026-11-17: "Make grass more
-   realistic when player walk by", "Don't draw anything beyond visibility") */
-const TGRASS={buf:null,cv:null,t:0,fr:0,skip:0,cam0:null,r:0,b0:null,b1:null};
+   grass first, flat on the ground: each clump leaning by the wind alone (two waves rolling across the land), written into one buffer at
+   the scene's resolution and laid once. No foot bends it (the owner, 2026-11-28: "the grass shaking when unit touching is a bit
+   weird please make it more realistic or remove it completely and only keep grass waving to the wind": the bending, pressing and
+   easing back of 2026-11-17 and 11-20, GRASS_FEET, taken out). Only what you see moves: land you remember is drawn still, land you
+   never saw not at all (fog.js VIEW_SEEN; the owner, 2026-11-17: "Don't draw anything beyond visibility") */
+const TGRASS={buf:null,cv:null,t:0,skip:0,cam0:null,r:0,b0:null,b1:null};
 // (the grass layer laid on the scene: the window w x h of it from (sx, sy) (its fine px), its strips with anything in them only)
 function grassLay(sx,sy,w,h,r){const T=TGRASS,BD=WORLD_FLORA.grass.layer.band,b0=T.b0,b1=T.b1;if(!b0)return;
   for(let b=0;b<b0.length;b++){if(b1[b]<0)continue;const ya=Math.max(b*BD,sy),yb=Math.min((b+1)*BD,sy+h,T.cv.height),xa=Math.max(b0[b],sx),xb=Math.min(b1[b]+1,sx+w);
     if(ya<yb&&xa<xb)ctx.drawImage(T.cv,xa,ya,xb-xa,yb-ya,(xa-sx)/r,(ya-sy)/r,(xb-xa)/r,(yb-ya)/r)}}
-// (the feet that bend the grass: each drawn man, beast and worker on the map says where he stands as he is drawn (marchDraw, the
-//  workers', the herds', the hunters', you alone): game px x, y, walking or standing, big (a rider, a beast: wider), who (his way
-//  across the screen since he last said, by who: last); the grass reads last frame's, as it is laid before they are drawn)
-const GRASS_FEET={now:[],last:new WeakMap()};
-function grassFoot(x,y,go,big,who){let vx=0;if(who&&typeof who==='object'){const l=GRASS_FEET.last.get(who);if(l){vx=x-l[0];l[0]=x}else GRASS_FEET.last.set(who,[x])}
-  GRASS_FEET.now.push(x,y,go?1:0,big?1:0,vx)}
 // a man standing in the grass, the lab's (its clumps in order of their feet with him): the clumps whose foot is just south of his (within
 // a clump's height) and within hw game px of him either side drawn again over him, as they lean this frame. (x, y): his foot, game px;
 // drawn where the scene's transform is (up by LIFT_NOW in liftDraw); none in his ghost behind a wall or a tree (depth.js ghostOver)
-const GRASS_OVER={buf:null,cv:null};
-function grassOver(x,y,hw){const r=typeof sceneRes==='function'?sceneRes():1,T=TGRASS;if(r<=1||!T.recs||!T.cam||!PX.flora||WDEPTH.ghosting)return;const FL=PX.flora,A=FL.grassAtlas(),n=FL.lean,GW=FL.GW,GH=FL.GH,
+// What he is given is the layer's own grass and nothing else (the owner, 2026-11-29: "I still grass shaking when my unit or hero touch
+// them"): only the clumps the layer drew (GRASS_OVER.none: one it left out, by the graphics level's share or out of your sight, is
+// left out here too: they stood up round a man's feet and were gone behind him), and with them the clumps further south that lie over
+// them in the layer and those reaching in from either side, in the layer's order: so the patch is the layer's picture px for px
+// (grassPatch), and laying it changes nothing but where his body was drawn
+const GRASS_OVER={buf:null,cv:null,none:-128};
+// (the patch for a man whose foot is at (x, y): its px (U, BWb a row), its size and its corner in fine px; null: no grass by him)
+function grassPatch(x,y,hw,r){const T=TGRASS,FL=PX.flora,A=FL.grassAtlas(),n=FL.lean,GW=FL.GW,GH=FL.GH,NO=GRASS_OVER.none,
     L=typeof LIFT_NOW==='number'?LIFT_NOW:0,fy=Math.round((y-L)*r),fx0=Math.round((x-hw)*r)-GW,fx1=Math.round((x+hw)*r)+GW,BW=fx1-fx0+1,BH=2*GH+2,oy=fy-GH;let U=null,BWb=0;
   for(const c of T.recs){const Gr=c.grass;if(!Gr||!Gr.L)continue;let lo=0,hi=Gr.n;while(lo<hi){const m=(lo+hi)>>1;if(Gr.Y[m]<=fy)lo=m+1;else hi=m}
-    for(let k=lo;k<Gr.n&&Gr.Y[k]<=fy+GH;k++){const X=Gr.X[k];if(X<fx0+GW||X>fx1-GW)continue;
+    for(let k=lo;k<Gr.n&&Gr.Y[k]<=fy+2*GH+2;k++){const X=Gr.X[k];if(X<fx0-GW||X>fx1+GW||Gr.L[k]===NO)continue;
       if(!U){if(!GRASS_OVER.buf||GRASS_OVER.buf.width<BW||GRASS_OVER.buf.height<BH){GRASS_OVER.buf=new ImageData(Math.max(BW,64),Math.max(BH,32));GRASS_OVER.buf.u=new Uint32Array(GRASS_OVER.buf.data.buffer);GRASS_OVER.cv=mkg(GRASS_OVER.buf.width,GRASS_OVER.buf.height)}
         U=GRASS_OVER.buf.u;U.fill(0);BWb=GRASS_OVER.buf.width}
-      const sp=A.px[(Gr.T[k]*4+Gr.V[k])*(2*n+1)+Gr.L[k]+n],D=sp.D,Cc=sp.C,bx=X-fx0-5,by=Gr.Y[k]-oy-9,cut=Gr.C?Gr.C[k]:0;
-      for(let j=0,q=0;j<Cc.length;j++,q+=2){if(D[q+1]<cut)continue;const px=bx+D[q],py=by+D[q+1];if(px>=0&&py>=0&&px<BW&&py<BH)U[py*BWb+px]=Cc[j]}}}
-  if(!U)return;GRASS_OVER.cv.getContext('2d').putImageData(GRASS_OVER.buf,0,0,0,0,BW,BH);
-  ctx.drawImage(GRASS_OVER.cv,0,0,BW,BH,fx0/r-T.cam.x,oy/r+L-T.cam.y,BW/r,BH/r)}
+      const sp=A.px[(Gr.T[k]*4+Gr.V[k])*(2*n+1)+Gr.L[k]+n],D=sp.D,Cc=sp.C,bx=X-fx0-5,by=Gr.Y[k]-oy-9;
+      for(let j=0,q=0;j<Cc.length;j++,q+=2){const px=bx+D[q],py=by+D[q+1];if(px>=0&&py>=0&&px<BW&&py<BH)U[py*BWb+px]=Cc[j]}}}
+  return U?{U,BWb,BW,BH,fx0,oy,L}:null}
+function grassOver(x,y,hw){const r=typeof sceneRes==='function'?sceneRes():1,T=TGRASS;if(r<=1||!T.recs||!T.cam||!PX.flora||WDEPTH.ghosting)return;const p=grassPatch(x,y,hw,r);if(!p)return;
+  GRASS_OVER.cv.getContext('2d').putImageData(GRASS_OVER.buf,0,0,0,0,p.BW,p.BH);
+  ctx.drawImage(GRASS_OVER.cv,0,0,p.BW,p.BH,p.fx0/r-T.cam.x,p.oy/r+p.L-T.cam.y,p.BW/r,p.BH/r)}
 // footprints, the lab's (LAB.prints; the owner, 2026-11-16: "Do all that"): a man walking leaves a print every step px, left and right of his
 // way, where the ground takes one (printGround: snow, sand, the marsh, wet ground by the water, and fainter grass and a dirt road), fading over fade s; kept in a ring
 // (fine px x, y lifted with the land, the time, the ground, the side), drawn under the grass (terrainEnts)
@@ -574,36 +584,20 @@ function climShares(cw,cl,tx,ty,fu,fv){const bx=labBS(fu),by=labBS(fv);for(let q
 // (the pick among a px's climates' shares: by a slow noise, a little grain at its edge, so a climate's border runs in ragged tongues and
 //  islands, not px by px salt and pepper (the owner, 2026-11-16: "Snow area looks too hard"))
 function climPick(gx,gy){const C=WORLD_TERRAIN.climPick;return Math.max(0,Math.min(.999,.5+(wnoise2(gx/C.sc,gy/C.sc,604)-.5)*C.k+(hs(gx,gy,603)-.5)*C.grain))}
-/* (last frame's feet into the grass of the chunks in view (recs), r fine px a game px, n the most lean, dt s since: a clump whose foot
-   is in his footprint (touch: hw game px either side of his feet, a big one's big; up behind them, down in front), one his body
-   touches, bent the way he walks across the screen (vx: walking up or down it, or standing, away from him, parted to his sides), the
-   more the nearer his middle, held so while he is on it; none beyond it (the wind sways them all, terrainEnts); within flat[0] of his
-   half width pressed down flat[1] of its height at most, the whole time he is on it counted (D: the longer, the slower it rises); a man
-   standing pushes feet[0] as much. Each its arrays made as it is first laid: P (its lean), F (pressed), D (s trodden), K (stays
-   down), L, C (its lean and cut drawn), H (the frame a foot last held it)) */
-function grassFeet(recs,r,n,dt){const G=WORLD_FLORA.grass,F=GRASS_FEET.now,fr=++TGRASS.fr;GRASS_FEET.now=[];
-  for(const c of recs){const Gr=c.grass;if(Gr&&!Gr.D){Gr.F=new Float32Array(Gr.n);Gr.D=new Float32Array(Gr.n);Gr.K=new Uint8Array(Gr.n);Gr.L=Gr.L||new Int8Array(Gr.n);Gr.C=new Uint8Array(Gr.n);Gr.H=new Uint32Array(Gr.n)}}
-  const TO=G.touch,U=TO.up*r,Dn=TO.down*r;
-  for(let i=0;i<F.length;i+=5){const x=F[i],y=F[i+1],s=F[i+2]?1:G.feet[0],R=(F[i+3]?TO.big:TO.hw)*r,vx=F[i+4],fx=x*r,fy=(y-liftAt(x,y))*r,Rf=R*G.flat[0],way=Math.abs(vx)>G.way?Math.sign(vx):0;
-    if(viewState(x,y)<2)continue;// (out of your sight: still)
-    for(const c of recs){const Gr=c.grass;if(!Gr||!Gr.n)continue;let lo=0,hi=Gr.n;while(lo<hi){const m=(lo+hi)>>1;if(Gr.Y[m]<fy-U)lo=m+1;else hi=m}
-      for(let k=lo;k<Gr.n&&Gr.Y[k]<=fy+Dn;k++){const dx=Gr.X[k]-fx;if(dx>R||dx<-R)continue;const a=Math.abs(dx);
-        const p=(way||(dx>=0?1:-1))*n*(1-.5*a/R)*1.2*s;if(Math.abs(p)>=Math.abs(Gr.P[k])||Gr.H[k]!==fr){Gr.P[k]=Gr.H[k]===fr&&Math.abs(Gr.P[k])>Math.abs(p)?Gr.P[k]:p;Gr.H[k]=fr}
-        if(a<Rf){const f=(1-a/Rf)*G.flat[1]*s;if(f>Gr.F[k])Gr.F[k]=f;if(Gr.H[k]===fr)Gr.D[k]+=dt}}}}}
 function terrainEnts(ents,cam){const r=sceneRes();bridgeEnts(ents,cam);if(r<=1)return;const WA=WorldArt,x0=cam.x-48,x1=cam.x+VW+48,y0=cam.y-8,y1=cam.y+VH+64,FL=PX.flora;
   const c0=Math.max(0,Math.floor(x0/CHUNK)),c1=Math.min(WA.cols-1,Math.floor(x1/CHUNK)),r0=Math.max(0,Math.floor(y0/CHUNK)),r1=Math.min(WA.rows-1,Math.floor(y1/CHUNK));
   const recs=[];for(let cy=r0;cy<=r1;cy++)for(let cx=c0;cx<=c1;cx++){const c=WA.chunks.get(cy*WA.cols+cx);if(c&&c.props&&c.fr===r)recs.push(c)}
   // (the grass)
   const Q=typeof viewSeen==='function'?viewSeen(cam):null,vs=(x,y)=>Q?viewState(x,y):2;
   // (in play, the layer made afresh every LY.every-th frame (WORLD_FLORA.grass layer): between, the last one laid again, shifted
-  //  by what the camera moved since, as long as that is within its margin (M fine px round the view, made with it); the wind, the
-  //  foam and the bending all on the frames it is made. Only its strips with anything in them cleared, put and laid (grassLay))
+  //  by what the camera moved since, as long as that is within its margin (M fine px round the view, made with it); the wind and
+  //  the foam on the frames it is made. Only its strips with anything in them cleared, put and laid (grassLay))
   const LY=WORLD_FLORA.grass.layer,half=WorldArt.liveOk&&LY.every>1,M=half?LY.margin:0,VWr=(VW+1)*r,VHr=(VH+1)*r,T0=TGRASS.cam0,
     sdx=T0?(cam.x-T0.x)*r:0,sdy=T0?(cam.y-T0.y)*r:0;
   if(half&&TGRASS.skip<LY.every-1&&TGRASS.cv&&TGRASS.r===r&&TGRASS.cv.width===VWr+2*M&&TGRASS.cv.height===VHr+2*M&&Math.abs(sdx)<=M&&Math.abs(sdy)<=M){TGRASS.skip++;grassLay(M+sdx,M+sdy,VWr,VHr,r)}
   else{const now=performance.now(),dt=Math.min(.1,(now-(TGRASS.t||now))/1000),G=WORLD_FLORA.grass,t=now/1000,BW=VWr+2*M,BH=VHr+2*M,A=FL.grassAtlas(),n=FL.lean,GW=FL.GW,GH=FL.GH,
-      w1=t*1.9,w2=t*G.gust[1]*6.28/3,g2=6.28/G.gust[0],B=G.back,SD=G.stay,cxr=cam.x*r-M,cyr=cam.y*r-M;TGRASS.t=now;TGRASS.skip=0;TGRASS.cam0={x:cam.x,y:cam.y};TGRASS.r=r;
-    const QN=typeof Quality!=='undefined'&&Quality.now,QG=QN?QN.grass:1;if(!QN||QN.feet)grassFeet(recs,r,n,dt);else GRASS_FEET.now.length=0;// (the graphics level's: gfx/quality.js)
+      w1=t*1.9,w2=t*G.gust[1]*6.28/3,g2=6.28/G.gust[0],cxr=cam.x*r-M,cyr=cam.y*r-M;TGRASS.t=now;TGRASS.skip=0;TGRASS.cam0={x:cam.x,y:cam.y};TGRASS.r=r;TGRASS.ox=cxr;TGRASS.oy=cyr;
+    const QN=typeof Quality!=='undefined'&&Quality.now,QG=QN?QN.grass:1;// (the graphics level's: gfx/quality.js)
     if(!TGRASS.buf||TGRASS.buf.width!==BW||TGRASS.buf.height!==BH){TGRASS.buf=new ImageData(BW,BH);TGRASS.buf.u=new Uint32Array(TGRASS.buf.data.buffer);TGRASS.cv=mkg(BW,BH);
       const nb=Math.ceil(BH/LY.band);TGRASS.b0=new Int32Array(nb).fill(1e9);TGRASS.b1=new Int32Array(nb).fill(-1)}
     // (what was written last time cleared, strip by strip, row by row; then each strip's span reckoned afresh as it is written)
@@ -624,18 +618,14 @@ function terrainEnts(ents,cam){const r=sceneRes();bridgeEnts(ents,cam);if(r<=1)r
         if(F)for(let k=0;k<F.length;k+=5){const x=F[k]+ox,y=F[k+1]+oy;if(x<0||y<0||x>=BW||y>=BH||vs((x+cxr)/r,(y+cyr)/r)<2)continue;
           if(F[k+2]===-1){if((((F[k+1]+c.cy*CHUNK*r)*.5-ts*24+F[k+3])%5+5)%5<1)put(x,y,WF)}
           else if(F[k+2]===-2){if(((ts*7+F[k+3]*.37)|0)%4===0)put(x,y,(F[k+3]&1)?WF:SP)}else{const v=F[k+4],len=(v&255)/10||RW.len,sp=(v>>8)/20||1,P=Math.max(RW.period,len*RW.wide.per),q=((F[k+2]-ts*RW.speed*sp+F[k+3])%P+P)%P;if(q<len)put(x,y,q>len-1.2?WF:q>len*.4?SP:SL)}}}}
-    for(const c of recs){const Gr=c.grass;if(!Gr)continue;const fy0=cyr-4,fy1=cyr+2*M+VH*r+GH;let lo=0,hi=Gr.n;while(lo<hi){const m=(lo+hi)>>1;if(Gr.Y[m]<fy0)lo=m+1;else hi=m}
-      for(let k=lo;k<Gr.n&&Gr.Y[k]<=fy1;k++){const X=Gr.X[k],Y=Gr.Y[k],bx=X-cxr-5,by=Y-cyr-9;if(bx<-GW||bx>BW||QG<1&&hs(X,Y,439)>=QG)continue;const st=vs(X/r,Y/r);if(!st)continue;
-        // (left, it eases back, never past upright: over back[0] s, back[1] s more for each s it was trodden (up to back[2]); pressed
-        //  down, over flat[2] s and as much more; one trodden stay[1] s or more stays down, stay[0] of them; none of it out of sight)
-        let lean=0,cut=0;if(st===2){const wind=G.wind*(Math.sin(w1+X*.05+Y*.03)+.8*Math.sin(w2+X*g2-Y*.01));let Pv=Gr.P[k];
-          if((Pv||Gr.F[k])&&Gr.H[k]!==TGRASS.fr&&!Gr.K[k]){const D=Gr.D[k];if(D>=SD[1]&&hs(X,Y,431)<SD[0])Gr.K[k]=1;else{const m=Math.min(D,B[2])*B[1];
-            Pv*=Math.exp(-dt/(B[0]+m));if(Pv<.05&&Pv>-.05)Pv=0;Gr.P[k]=Pv;Gr.F[k]*=Math.exp(-dt/(G.flat[2]+m));if(Gr.F[k]<.04)Gr.F[k]=0;if(!Pv&&!Gr.F[k])Gr.D[k]=0}}
-          cut=Math.round(Gr.F[k]*GH);lean=Math.max(-n,Math.min(n,Math.round(Pv?wind*(1-Math.min(1,Math.abs(Pv)/n)*.7)+Pv:wind)))}
-        const sp=A.px[(Gr.T[k]*4+Gr.V[k])*(2*n+1)+lean+n],D=sp.D,Cc=sp.C;Gr.L[k]=lean;Gr.C[k]=cut;
+    for(const c of recs){const Gr=c.grass;if(!Gr)continue;const GL=Gr.L||(Gr.L=new Int8Array(Gr.n).fill(GRASS_OVER.none)),fy0=cyr-4,fy1=cyr+2*M+VH*r+GH;let lo=0,hi=Gr.n;while(lo<hi){const m=(lo+hi)>>1;if(Gr.Y[m]<fy0)lo=m+1;else hi=m}
+      for(let k=lo;k<Gr.n&&Gr.Y[k]<=fy1;k++){const X=Gr.X[k],Y=Gr.Y[k],bx=X-cxr-5,by=Y-cyr-9;if(bx<-GW||bx>BW||QG<1&&hs(X,Y,439)>=QG){GL[k]=GRASS_OVER.none;continue}const st=vs(X/r,Y/r);if(!st){GL[k]=GRASS_OVER.none;continue}
+        // (its lean the wind's, in your sight; out of it upright; L: the lean it is drawn at, grassOver's; one not drawn: GRASS_OVER.none)
+        const lean=st===2?Math.max(-n,Math.min(n,Math.round(G.wind*(Math.sin(w1+X*.05+Y*.03)+.8*Math.sin(w2+X*g2-Y*.01))))):0;
+        const sp=A.px[(Gr.T[k]*4+Gr.V[k])*(2*n+1)+lean+n],D=sp.D,Cc=sp.C;GL[k]=lean;
         if(!sp.ex){let a0=1e9,a1=-1e9,c0=1e9,c1=-1e9;for(let q=0;q<D.length;q+=2){a0=Math.min(a0,D[q]);a1=Math.max(a1,D[q]);c0=Math.min(c0,D[q+1]);c1=Math.max(c1,D[q+1])}sp.ex=[a0,a1,c0,c1]}// (its pixels' reach, once)
         mk(bx+sp.ex[0],bx+sp.ex[1],by+sp.ex[2],by+sp.ex[3]);
-        for(let j=0,q=0;j<Cc.length;j++,q+=2){if(D[q+1]<cut)continue;const x=bx+D[q],y=by+D[q+1];if(x>=0&&y>=0&&x<BW&&y<BH)U[y*BW+x]=Cc[j]}}}
+        for(let j=0,q=0;j<Cc.length;j++,q+=2){const x=bx+D[q],y=by+D[q+1];if(x>=0&&y>=0&&x<BW&&y<BH)U[y*BW+x]=Cc[j]}}}
     {const g=TGRASS.cv.getContext('2d');for(let b=0;b<b0.length;b++)if(b1[b]>=0){const y=b*BD;g.putImageData(TGRASS.buf,0,0,b0[b],y,b1[b]-b0[b]+1,Math.min(BD,BH-y))}}
     grassLay(M,M,VWr,VHr,r)}
   TGRASS.recs=recs;TGRASS.cam=cam;

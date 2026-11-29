@@ -93,9 +93,8 @@ try{
   if(!R)ok(true,'(no ruins on this map)');else{R.seen=true;day();at(R.x+20,R.y+20);const by=births(120),cr=AV.list.filter(e=>e.k==='crow');
    ok(by.crow>0&&cr.length&&cr.every(e=>e.ak==='s'+R.i&&Math.hypot(e.x-R.x,e.y-R.y)<1),'crows circle the ruins you see ('+cr.length+' flock of '+(cr[0]?cr[0].m.length:0)+')')}
   const [x,y]=mid(field);at(x,y);const by=births(120);ok(!by.crow,'and none over open fields with no fight, trace or ruins ('+show(by)+')');
-  W.fights=[{id:'zz',x:x+30,y:y+10,sides:[[],[]]}];const by2=births(80);const cr=AV.list.filter(e=>e.k==='crow');
-  ok(by2.crow>0&&cr.some(e=>e.ak==='fzz'),'a fight in your sight draws crows over it');W.fights=[];frames(30);
-  ok(!AV.list.some(e=>e.k==='crow'),'and they are gone soon after it ends')}
+  W.fights=[{id:'zz',x:x+30,y:y+10,sides:[[],[]]}];const by2=births(80);
+  ok(!by2.crow&&!AV.list.some(e=>e.k==='crow'),'none over a fight while it lasts (the carrion birds come to its fallen after, in their own time: tests/carrion.js)');W.fights=[]}
  // ---- Math.random: never drawn by it
  {const [x,y]=mid(field);at(x,y);fast();const R0=Math.random;let n=0;Math.random=()=>{n++;return R0()};
   const run=on=>{A.on=on;AV.list.length=0;AV.t=0;n=0;Math.random=t.seeded(77);const s=Math.random;Math.random=()=>{n++;return s()};const t0=now;frames(80);now=t0;const k=n,next=[Math.random(),Math.random(),Math.random()];return [k,next.join(),AV.list.length]};
@@ -124,8 +123,7 @@ try{
   Bt.deploy=true;t.ambientBattle();const wait=!AV.bt.list.length;Bt.deploy=false;t.ambientBattle();const L=AV.bt.list.slice(),fromTree=L.every(b=>b.k==='bird'&&trees.some(p=>Math.abs(p.x-b.x)<=4&&p.y===b.y));
   now+=1500;t.ambientBattle();const up=AV.bt.list.every(b=>b.alt>L.find(q=>q===b).alt-1e-9);
   ok(none&&wait&&L.length>=2&&L.length<=A.battle.trees[1]*A.battle.n[1]&&fromTree&&up,'a battle begins (its deployment over): '+L.length+' birds burst out of its trees and fly up (none while deploying, none with the switch off)');
-  Bt.over=true;t.ambientBattle();const cr=AV.bt.list.filter(b=>b.k==='crow');
-  ok(cr.length>=2&&cr.length<=A.battle.crows[1],'once it is over, '+cr.length+' crows circle the field');
+  Bt.over=true;t.ambientBattle();ok(AV.bt.crows&&!AV.bt.list.some(b=>b.k==='crow')&&!(AV.bt.meal&&AV.bt.meal.birds.length),'once it is over no crow stands circling at once (the carrion birds, in their own time: tests/carrion.js)');
   Math.random=R0;ok(n===0,'the battle’s birds draw no Math.random ('+n+')');Bt.ground=g0;Bt.over=false}
  // the tame land: on a holding's land or by a road a spot is kept only A.tame of the time; in the wilds always
  {const A0=t.TOWNS[0],wild=(()=>{for(let ty=8;ty<MH-8;ty++)for(let tx=8;tx<MW-8;tx++){const x=(tx+.5)*TILE,y=(ty+.5)*TILE;if(t.tAt(tx,ty)===t.T_OPEN&&!t.landHold(x,y)&&!t.nearTile(tx,ty,t.T_ROAD,1))return[x,y]}})();

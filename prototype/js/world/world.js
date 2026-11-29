@@ -178,16 +178,16 @@ function campFight(c,own){own=own||c.foes();const bands=c.bands||[];
    to 80); a party moves near its slowest (3/4 the slowest, 1/4 the average), compressed so riders are about 1.5x foot. Big
    parties are slower, and a party mostly of riders loses more in forest, hills and swamp, unless the mounts are at home there.
    The same for you, lords, bands, patrols and your companions' parties (each with its own base: MAP_BASE x its factor). */
-const PACE_REF=38,MAP_BASE=34;
+const PACE_REF=SPEED.man,MAP_BASE=SPEED.base;// (the table's: data/speed.js)
 function paceRatio(sp){let n=0,sum=0,mn=1e9;for(const [s,c] of sp){if(!c)continue;n+=c;sum+=s*c;if(s<mn)mn=s}return n?Math.pow((.75*mn+.25*sum/n)/PACE_REF,.7):1}
 const sizeMul=n=>Math.max(.7,1-.006*Math.max(0,n-12));
 const mountedShare=sp=>{let n=0,m=0;for(const [s,c] of sp){n+=c;if(s>=60)m+=c}return n?m/n:0};
 const ROUGH_NONE=[],roughFor=(x,y,ign)=>{const t=RoadBand.on(x,y)?T_ROAD:terrAt(x,y);ign=ign||ROUGH_NONE;return t===T_FOREST&&!ign.includes('forest')||t===T_HILL&&!ign.includes('hills')||climAt(x,y)==='swamp'&&!ign.includes('swamp')};
 function listSpeeds(list){const m={};for(const k of list){const s=(ST[k]&&ST[k].spd)||PACE_REF;m[s]=(m[s]||0)+1}return Object.entries(m).map(([s,c])=>[+s,c])}
-// (a man on foot's pace, px a world second, at gait g (ON_FOOT.gait, or a number: times his walk): an army of one of ON_FOOT.unit's on
+// (a man on foot's pace, px a world second, at gait g (the ladder's, data/speed.js SPEED.gait and foot; or a number: times a march): an army of one of ON_FOOT.unit's on
 // open ground (partySpeed); footStep: his px this moment; footFrame: his stride's frame, 0-3, by the px he has walked (id: his
 // own offset in it), as the marchers' (march.js marcherStep))
-function footPace(g='walk'){return MAP_BASE*paceRatio(listSpeeds([ON_FOOT.unit]))*sizeMul(1)*(typeof g==='number'?g:ON_FOOT.gait[g]??1)}
+function footPace(g='walk'){return MAP_BASE*paceRatio(listSpeeds([ON_FOOT.unit]))*sizeMul(1)*(typeof g==='number'?g:Speed.share(g))}
 const footStep=(g,d)=>moveStep(footPace(g),d),footFrame=(walked,id=0)=>(Math.floor((walked||0)/(WALK.foot*WALK.step))+(id|0))%4;
 function partySpeed(o,list){const sp=listSpeeds(list);return MAP_BASE*paceRatio(sp)*sizeMul(list.length)*armyGround(o,partyGround,mountedShare(sp)>=.5)*EscapeStamina.factor(o)*marchOutriders(o)}// (Outriders: march.js)
 /* (the owner, 2026-11-01: the road's speed earned by the men on it, doc/LIVE_WORLD_DESIGN.md §6) an army's ground, at(x, y, arg)
@@ -210,8 +210,12 @@ const partyGround=(x,y,ride)=>Math.max(.45,speedAt(x,y)||1)*(ride&&roughFor(x,y)
 const caravanGround=(x,y)=>Math.max(.5,speedAt(x,y)||1);
 // (your band's: the land for your race and mounts, a Pathfinder's and Woodcraft's ease, rough ground for riders; HERO_GROUND: what
 // travelMul knows of your band for it)
-const HERO_GROUND={ign:null,ride:false};
-function heroGround(x,y){const H=HERO_GROUND;let t=(terrAt(x,y)===T_MOUNT?(headingUp(x,y,P.tx,P.ty)===false?LAB_WALK.cliffDown:LAB_WALK.cliff):speedAt(x,y,P.race,H.ign)||1)*headingMul(x,y,P.tx,P.ty)*(G.keys&&G.keys.shift?LAB_WALK.run:1);if(t<1&&has('path'))t=1-(1-t)/2;if(t<1&&terrAt(x,y)===T_FOREST)t=1-(1-t)*(1-Math.min(WOODCRAFT.cap,WOODCRAFT.per*skill('wood')));return t*(H.ride&&roughFor(x,y,H.ign)?.8:1)}
+const HERO_GROUND={ign:null,ride:false,fly:false};
+function heroGround(x,y){const H=HERO_GROUND;let t=(terrAt(x,y)===T_MOUNT?(headingUp(x,y,P.tx,P.ty)===false?LAB_WALK.cliffDown:LAB_WALK.cliff):speedAt(x,y,P.race,H.ign)||1)*headingMul(x,y,P.tx,P.ty)*(G.keys&&G.keys.shift?LAB_WALK.run:1);if(t<1&&has('path'))t=1-(1-t)/2;if(t<1&&terrAt(x,y)===T_FOREST)t=1-(1-t)*(1-Math.min(WOODCRAFT.cap,WOODCRAFT.per*skill('wood')));
+  // (a winged mount flies over the land's slopes too, which no home ground levels (map.js slopeMulAt): any land at the open's pace,
+  // the weather's still; the owner, 2026-11-28: "make sure mount system work": a griffin went 0.8 its pace over a hill's slope)
+  if(H.fly&&t<1){const k=terrAt(x,y);if(k!==T_MOUNT&&k!==T_WATER)t=Math.max(t,Math.min(1,Weather.speed(x,y,climAt(x,y),ALL_GROUND)))}
+  return t*(H.ride&&roughFor(x,y,H.ign)?.8:1)}
 // your hero's own pace: on foot a fit 40; mounted, by the mount
 // a lord's army: its pace, slowed by its baggage train unless it is mostly mounted
 const lordSpeed=l=>partySpeed(l,l.troops)*(mountedShare(listSpeeds(l.troops))>=.5?1:.85);
@@ -228,7 +232,7 @@ function bandPace(){
 }
 // (Woodcraft: in a wood, its slowing cut by WOODCRAFT.per a level, up to cap)
 const WOODCRAFT={per:.06,cap:.6,xp:.1};
-function travelMul(){const H=HERO_GROUND;H.ign=mountIgn();H.ride=mountedShare(bandSpeeds())>=.5;return bandPace()*armyGround(P,heroGround)*marchOutriders(P)}// (Outriders: march.js)
+function travelMul(){const H=HERO_GROUND;H.ign=mountIgn();H.fly=!!mountDef()?.fly;H.ride=mountedShare(bandSpeeds())>=.5;return bandPace()*armyGround(P,heroGround)*marchOutriders(P)}// (Outriders: march.js)
 // daily price of the land you camp in; holdings shelter you from all of it. (By the hour, world/supply.js: the frost's extra food,
 // its cold short of furs and frostbite; the desert's thirst.) Each night short of furs in the frost costs a little morale; swamp fever
 function survive(){
@@ -307,7 +311,7 @@ function updateWorld(dt){
   if(G.dead){if(G.mode!=='dead')showDeath();return}// (dead in hours passed off the map, a cage's day or a wake: the death's page, not a map that never moves again)
   if(G.paused)return;
   fastWatch();KNOWLEDGE.watch();// (last-known sightings: knowledge.js)
-  const d=dt*G.speed*WORLD_PACE;lodTick(dt);
+  const d=dt*G.speed*WORLD_PACE;lodTick(dt);Time.pass(dt/Speed.mapRate()*G.speed);
   if(Clock.advance(dt*G.speed*DAY/DAY_SECONDS,true)){
     // Finish this simulation step after the daily transaction releases input; an encounter may start its own loading job.
     LOADING.task.then(()=>{try{worldMoment(d,dt)}catch(e){if(typeof loopError==='function')loopError(e);else setTimeout(()=>{throw e})}},()=>{});return;

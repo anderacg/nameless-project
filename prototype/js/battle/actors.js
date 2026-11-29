@@ -119,7 +119,7 @@ const relocating=(u,g,tgt)=>!!(g&&g.mvId&&u.mvId!==g.mvId&&g.order==='hold'&&!(t
 const ACTORS=new WeakMap();
 class Actor extends Fighter{
   static of(u){const K=u.hero?HeroActor:isFighter(u)?CharActor:Actor;let a=ACTORS.get(u);if(!a||a.constructor!==K)ACTORS.set(u,a=new K(u));return a}
-  // Non-hero turns keep the original order and simulation clock. The hero's separate HERO_PACE turn stays in updateBattle.
+  // Non-hero turns keep the original order and simulation clock. The hero's separate turn (SPEED.hero) stays in updateBattle.
   static turns(dt){
     // every unit's moment (lords, chieftains and companions fight as your hero does: charmind.js CharacterMind.auto)
     // (the grid, spatial.js: only the one taking his turn moves, so he is held loose while he acts, then filed where he ends up)
@@ -127,11 +127,12 @@ class Actor extends Fighter{
     try{for(let i=0;i<B.units.length;i++){const u=B.units[i];if(u.hp<=0||u.hero)continue;S.hold(i);u.cd-=dt;Actor.of(u).turn(dt);S.release(i)}}finally{spatialClose()}
   }
   // a troop's or a beast's turn: its step, then a monster's ability and a dragon's breath
-  turn(dt){const u=this.u;if(u.resident&&!u.residentAwake){u.moving=false;return}if(u.wildlife)return (B.hunt||B.wild).turn(u,dt);this.step(dt,null);this.ability(dt);if(u.s.breath){u.br=(u.br??2.5)-dt;if(u.br<=0){const t=nearest(u);if(t&&Math.hypot(t.x-u.x,t.y-u.y)<90){this.breathe(t);u.br=3.5}}}}
+  turn(dt){const u=this.u;if(u.resident&&!u.residentAwake){u.moving=false;return}if(u.wildlife)return (B.hunt||B.wild).turn(u,dt);if(BattleFlight.turn(u,dt,this))return;this.step(dt,null);this.ability(dt);if(u.s.breath){u.br=(u.br??2.5)-dt;if(u.br<=0){const t=nearest(u);if(t&&Math.hypot(t.x-u.x,t.y-u.y)<90){this.breathe(t);u.br=3.5}}}}
   ability(dt){
     const u=this.u,ab=u.s.ability;
     if(ab==='regen')u.hp=Math.min(u.max,u.hp+4*dt);
-    else if(ab==='pounce'){u.ab=(u.ab??1.5)-dt;if(u.ab>0)return;const t=nearest(u);if(!t)return;const d=Math.hypot(t.x-u.x,t.y-u.y);if(d<24||d>110)return;
+    else if(ab==='pounce'){if(BattleFlight.flies(u))return;u.ab=(u.ab??1.5)-dt;if(u.ab>0)return;// (a winged one's pounce is its dive: world/flight.js)
+     const t=nearest(u);if(!t)return;const d=Math.hypot(t.x-u.x,t.y-u.y);if(d<24||d>110)return;
       const a=Math.atan2(t.y-u.y,t.x-u.x);fx(u.x,u.y-6,'#e8d8a0',6);u.x=t.x-Math.cos(a)*10;u.y=t.y-Math.sin(a)*10;u.face=Math.cos(a)>=0?1:-1;
       if(u.type==='tiger'&&PX.tiger)PX.tiger.pounce(u,B.t);this.hit(t,u.s.dmg*1.6);B.floats.push({x:u.x,y:u.y-fxUp(20),t:'POUNCE',life:.6,c:'#ffb070'});u.ab=4.5}
   }
@@ -315,7 +316,7 @@ class HeroActor extends CharActor{
     if(dx||dy)B.mt=null;else if(B.mt){const ex=B.mt.x-h.x,ey=B.mt.y-h.y,ed=Math.hypot(ex,ey);if(ed<3)B.mt=null;else{dx=ex/ed;dy=ey/ed}}
     const l=Math.hypot(dx,dy);
     const X=HeroHands.of(),run=l>0&&G.keys.shift&&!B.blocking&&X.sp>0;if(run){X.sp=Math.max(0,X.sp-STAM.sprint*dt);X.spT=0}
-    if(l>0){dx/=l;dy/=l;const sp=h.s.spd*(B.blocking?.55:1)*(B.draw?.6:1)*(run?SPRINT_MUL:1)*(h.slow>0?.5:1)*groundMul(h,dx,dy)*dt;h.x+=dx*sp;h.y+=dy*sp;h.face=dx>=0?1:-1;h.spdNow=h.s.spd;if(run)train('athl',dt*.4)}
+    if(l>0){dx/=l;dy/=l;const sp=h.s.spd*(B.blocking?.55:1)*(B.draw?.6:1)*(run?Speed.ratio('sprint','run'):1)*(h.slow>0?.5:1)*groundMul(h,dx,dy)*dt;h.x+=dx*sp;h.y+=dy*sp;h.face=dx>=0?1:-1;h.spdNow=h.s.spd;if(run)train('athl',dt*.4)}
     if(G.mouse.in&&G.mouse.type==='mouse')B.aim=Math.atan2(G.mouse.y-(h.y-6),G.mouse.x-h.x);
     else{const n=nearest(h);if(n)B.aim=Math.atan2(n.y-h.y,n.x-h.x)}
   }

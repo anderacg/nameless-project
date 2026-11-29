@@ -913,7 +913,39 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  (worldterrain.js faceCol, faceTexel; WORLD_TERRAIN.face). W1-W4, W7, W8, B2 and the sums hold. Were W5 ff899fde, W6 c2e6d9ef)
 // Managed Linux Chromium: W6 f9a69e4c on both untouched 5ecd53f and 937a988, all six view hashes identical.
 // The canonical W6 below is retained; the follow-up report records this pre-existing environment mismatch.
-const EXPECT={W1:'cf80f2ca',W2:'5d0e0087',W3:'579d48f1',W4:'730c7111',W5:'bc12addb',W6:'36c65d13',W7:'341a5a14',W8:'d8a7e003',B2:'23d198e7'};
+// (W1-W4 re-recorded 2026-11-27, on purpose: the holdings halved and every kind on the map (the owner: "Make holding less i feel it
+//  too dense please reduce it by 50%"; worldsettings.js WORLD_LIMITS.holdings, worldplace.js PLACE_HAMLET, placeAllKinds): the
+//  world's holdings, roads and the land round them all moved. Were W1 cf80f2ca, W2 5d0e0087, W3 579d48f1, W4 730c7111. W5-W8 and B2
+//  moved with them too (Linux Chromium: W5 1ef61184, W6 cef01159, W7 66c5a9f0, W8 b4d047bc, B2 a515cc57), left as they were: on this
+//  Linux Chromium they did not match before the change either (W5 dd093bbc, W6 255c61fb, W7 4bf588ba, W8 33a42c68, B2 db8853e7),
+//  to be measured again on the owner's own browser)
+// (W6, W7, W8 moved 2026-11-28, on purpose: the owner, "make the game use single time unit, speed and make all units, or characters even
+//  the town folk or camps or armys or bandit using the same speed system": the one ladder (data/speed.js SPEED.gait: the battle's
+//  speeds everywhere). W8, the parties' places after 600 frames, and W7, the save after three days: everyone on foot goes at the
+//  ladder's gaits, a stroll .56 of a march (was .76), laden .5 (.54), hurry 1.13 (1.09), a run 1.28 (1.5), and the table's rows for
+//  the bands going home or wandering, the beasts, the herds and the camps' animals are round numbers, up to 1.5% off the old ones.
+//  W6, the views by day and night: the third spot's two (2e3e47e7 120f2805 to ac8d603e 9441a43e), what moves in that view (folk at the
+//  ladder's gaits; a herd's animals on the map's own clock, core/time.js Time.t); the first two spots' four as before. The march's own change (8 px a
+//  second for 14.5, a day as much longer) moves none: the world is stepped here in its own seconds. W1-W5 and B2 held. Linux
+//  Chromium: W6 cef01159 to a7e796d4, W7 66c5a9f0 to eadc600f, W8 b4d047bc to 897d3497; the values below are the owner's own
+//  browser's, which did not match here before this either: W6, W7 and W8 to be measured again there)
+// (W6, W7, W8 moved again 2026-11-28, on purpose: the owner, "recheck pathfinding on bridges jump down water": a marching man keeps
+//  out of water over knee deep unless his army's own way goes through it, and crosses a bridge on its deck (march.js MARCH_MOVE.wet).
+//  An army is where its men are (its point their middle), so where a river is near, the armies marched man by man stand and go
+//  elsewhere: W8, the parties' places after 600 frames (bands 99 to 100), W7, the save after three days, and W6's first spot, your
+//  band by Ashford's river, by day and night (c7f5f5f7 d96c1bf3 to a660252f 5bb5483b); its other two spots' four as before. W1-W5
+//  and B2 held. Linux Chromium: W6 a7e796d4 to 4d360aee, W7 eadc600f to 4e533969, W8 897d3497 to d24a5ce7; the values below still
+//  the owner's own browser's, to be measured again there)
+// (W6 moved a third time 2026-11-28, on purpose: the owner, "the grass shaking when unit touching is a bit weird please make it more
+//  realistic or remove it completely and only keep grass waving to the wind": no foot bends or presses the grass now
+//  (worldterrain.js terrainEnts). Its third spot by night only, where a clump stood bent at someone's feet (9441a43e to 7288086c); its
+//  other five pictures, W1-W5, W7, W8 and B2 held. Linux Chromium: W6 4d360aee to 4864532b; to be measured again on the owner's PC)
+// (W5 and W6 moved 2026-11-29, on purpose: the owner, a house at a lake's edge with the water under its corner, "make sure there's no
+//  bug collapse between water and lands": a building's tile holds against the shore (gfx/worldterrain.js heldT: seed 1 had the sea's
+//  or a lake's water painted on the ground of 24 of its first 60 lots by water, now none), so the painted world's px by those lots
+//  changed (W5), and with them every one of W6's six pictures (its spots are by a holding). Nothing of the simulation: W1-W4, W7, W8
+//  and B2 held. Linux Chromium: W5 1ef61184 to 641a624f, W6 4864532b to 4328eaf5; to be measured again on the owner's PC)
+const EXPECT={W1:'fdc52781',W2:'99e50804',W3:'d8106001',W4:'444dcdf5',W5:'bc12addb',W6:'36c65d13',W7:'341a5a14',W8:'d8a7e003',B2:'23d198e7'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold
@@ -1011,7 +1043,14 @@ const EXPECT={W1:'cf80f2ca',W2:'5d0e0087',W3:'579d48f1',W4:'730c7111',W5:'bc12ad
 //  Large s1 127d2d4d)
 // (classic re-recorded 2026-11-17 again, on purpose: its peaks and great river back (7570e2c: W1-W8 above); the random presets'
 //  sums hold, the hints the classic world's alone. Was classic 943ffc16)
-const SUMS={classic:'cddc33f6','Normal s1':'91cae7e6','Normal s2':'3fd4482d','Normal s3':'43cecd26','Large s1':'37ce35ca'};
+// (all re-recorded 2026-11-27, on purpose: the holdings halved and every kind on the map (EXPECT above); the classic world's own 37
+//  as designed, its hamlets halved. Were classic cddc33f6, Normal s1 91cae7e6, s2 3fd4482d, s3 43cecd26, Large s1 37ce35ca)
+// (Normal s1, s2, s3 and Large s1 re-recorded 2026-11-28, on purpose: the owner, "I mean each holding should not too close to each
+//  other, make holding like town, city more spread": a world's holdings are placed as far apart as its land takes, up to twice the
+//  spacing table (worldplace.js PLACE_WIDE), so every generated world's holdings, and the roads, land and hamlets that follow them,
+//  stand elsewhere. Were 33d414fc, 3616ea63, 145e56de, c4701fb1. The Classic world is placed as it was (its widening 1): its sum
+//  and W1 to W8 and B2 above held)
+const SUMS={classic:'ae8faef9','Normal s1':'1c0f9110','Normal s2':'2d3780a7','Normal s3':'122aa4ac','Large s1':'c718813e'};
 const r0=Math.random,pn=performance.now,t0=pn.call(performance),restorePaint=Kit.paintProgress();
 Kit.progress('worldprint start');
 try{

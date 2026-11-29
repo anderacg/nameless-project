@@ -425,8 +425,10 @@ function campStep(){
   return false}
 // (Hurry, a forced march on key R and the action ring, is gone: the owner, 2026-10-31, "remove hurry features": an army marches at
 // its men's pace, its ring never outrunning them, world/march.js)
-// a battle that finds you in camp (battle/setup.js, before morale): caught unready, morale lower; the camp is struck either way
-function campCaught(opts){companyRules.cancel();if(!P.camp||opts.tournament||opts.sandbox)return;P.camp=null;P.morale=Math.max(0,P.morale-SUPPLY.camp.caught);log('They catch your band in camp, unready.','bad','band')}
+// a battle that finds you in camp (battle/setup.js, before morale): caught unready, morale lower; the camp is struck either way.
+// With your watch up (campsite.js CampWake.up, CAMP_WAKE.alarm) the alarm is raised: that share of the loss only
+function campCaught(opts){companyRules.cancel();if(!P.camp||opts.tournament||opts.sandbox)return;const up=CampWake.up>0;P.camp=null;P.morale=Math.max(0,P.morale-Math.round(SUPPLY.camp.caught*(up?CAMP_WAKE.alarm:1)));
+  log(up?'Your watch raises the alarm: they catch your band in camp, half ready.':'They catch your band in camp, unready.','bad','band')}
 /* your camp in your place: two tents and the fire, with your band's banner planted beside them; your figure and host are not
    drawn while you camp (the owner, 2026-10-23: render.js drawWorld pushes this instead), and stand there again when it breaks. In
    the depth order by its feet as everyone is (depth.js worldOverdraw: the trees in front of it drawn over it, whole: nf, none

@@ -194,12 +194,20 @@ defineKind('step','reunion',{cls:ReunionQuest});
    them in the grave ---------- */
 class Remains extends WorldObject{
   static list=[];
+  /* (what you set out with, P.kit: your gold, what you wore and carried, taken as a new game or a new life begins (core/session.js
+     begin, world/legacy.js reborn); dying, only what you gained past it is left with you: one who fell the day they set out leaves
+     nothing (the owner, 2026-11-26: "subtract with the starting gold ... so you can leave nothing since you just start the game and
+     died"). The experience a grave holds is this life's earned already (P.xpEarned)) */
+  static carried(){const out=[];for(const k in P.gear){const id=P.gear[k];if(id)out.push(['gear',id,1])}for(const s of P.inv)if(s)out.push([s.k,s.id,s.n||1]);return out}
+  static kitTake(){P.kit={gold:P.gold||0,items:this.carried()}}
+  // (items less the kit's, kind by kind, as many as it had of each)
+  static pastKit(items){const K=P.kit;if(!K)return items;const left=new Map();for(const [k,id,n] of K.items||[])left.set(k+':'+id,(left.get(k+':'+id)||0)+n);
+    const out=[];for(const [k,id,n] of items){const key=k+':'+id,m=Math.min(n,left.get(key)||0);if(m)left.set(key,left.get(key)-m);if(n-m>0)out.push([k,id,n-m])}return out}
   // (laid where you fell: all you wore and carried, and the share of your gold; your body as the fight on the map drew you falling
   // (corpse, its picture only while the game is open), else your kind lying (type, v): it rots as every body does (BodyRot, fell))
-  static lay(x,y,who){const items=[],cp=B?.world&&B.corpses?.find(c=>c.hero),at=cp?B.world.world(cp):null,ch=typeof charOf==='function'?charOf(P):null;if(at){x=at.x;y=at.y}
-    for(const k in P.gear){const id=P.gear[k];if(id){items.push(['gear',id,1]);P.gear[k]=null}}
-    P.inv=P.inv.map(s=>{if(s)items.push([s.k,s.id,s.n||1]);return null});
-    const gold=Math.floor((P.gold||0)*DEATH.remains.gold);P.gold=0;
+  static lay(x,y,who){const cp=B?.world&&B.corpses?.find(c=>c.hero),at=cp?B.world.world(cp):null,ch=typeof charOf==='function'?charOf(P):null;if(at){x=at.x;y=at.y}
+    const items=this.pastKit(this.carried());for(const k in P.gear)P.gear[k]=null;P.inv=P.inv.map(()=>null);
+    const gold=Math.floor(Math.max(0,(P.gold||0)-(P.kit?.gold||0))*DEATH.remains.gold);P.gold=0;
     const r=asRemains({rm:1,x:Math.round(x),y:Math.round(y),who,day:G.day,fell:G.day+Clock.frac,type:ch?.key||'militia',v:0,face:cp?.face||1,gold,items});if(cp)r.corpse=cp;this.list.push(r);return r}
   get mapKind(){return 'remains'}
   // (a grave or a crypt is met through its resting place, a site: world/lineage.js RestSite; remains not yet buried, as they are)
@@ -225,10 +233,9 @@ class Remains extends WorldObject{
     return [g&&g+' gold',n&&n+' piece'+(n>1?'s':'')].filter(Boolean).join(' and ')}
   // (your body where it lies, as it has rotted (world/carcasses.js BodyRot: as the fallen of every fight do), a glow while anything
   // is on it: your fall as the fight drew it, else your kind lying)
-  paint(g){const c=this.corpse,k=(B?.world?1:WORLD_BATTLE.sprite)/WORLD_BATTLE.scale;if(c?.sp){g.scale(k,k);g.translate(-c.x,-c.y);drawBody(g,c,1,1)}else BodyRot.plain(g,{type:this.grave&&!ST[this.type]?'militia':this.type||'militia',team:0,v:this.v||0,hero:!this.grave})}// (yours as you were; buried later, a plain man's)
+  paint(g,part){const c=this.corpse,k=(B?.world?1:WORLD_BATTLE.sprite)/WORLD_BATTLE.scale;if(c?.sp){g.scale(k,k);g.translate(-c.x,-c.y);drawBody(g,c,1,1,part)}else if(part!==1)BodyRot.plain(g,{type:this.grave&&!ST[this.type]?'militia':this.type||'militia',team:0,v:this.v||0,hero:!this.grave})}// (yours as you were; buried later, a plain man's)
   draw(ents,cam,V){if(!this.inView(V))return;const r=this;
-    ents.push({x:r.x,y:r.y,nf:1,loot:!r.empty(),f:()=>{const x=r.x-cam.x,y=r.y-cam.y;BodyRot.draw(r,x,y,r.fell??r.day,g=>r.paint(g),false,r.face||1);
-      if(!r.empty())lootGlow(x,y-2,LOOT_GLOW.r,performance.now()/1000,r.x*.13+r.y*.07,WORLD_VIEW.build)}})}
+    BodyRot.ents(ents,r,cam,r.fell??r.day,(g,part)=>r.paint(g,part),false,r.face||1,!r.empty(),LOOT_GLOW.r)}
   // each hour: a band near finds remains not yet picked clean, and carries all of it off (its plunder); never before your eyes
   static hour(){const X=DEATH.remains;
     for(const r of this.list){if(r.empty()||!r.robbable()||!Death.unseenAt(r.x,r.y))continue;const b=bandits.find(o=>!o.dead&&Math.hypot(o.x-r.x,o.y-r.y)<X.seek);if(!b||Math.random()>=X.find)continue;

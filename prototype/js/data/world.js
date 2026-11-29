@@ -48,7 +48,7 @@ const ART_KEEP={on:true,v:1,db:'ashmark-ground',most:[32,160],touch:21600000,pat
    colours are blurred over (a yard meets the worn ground round it softly); the grass's clumps thinned over a lot's
    tiles read at a place warped warp game px; open land meadow where a slow noise (with quick of a quicker one in it) passes
    meadow.at, the grass shading into it over band either side, grain at its edge; the sea's and lakes' shores a smooth curve over their tiles, read at a place warped shore.warp game px (noise at
-   shore.sc), shore.bias toward the water so no water tile's middle is land; a wide river's banks the same curve over its tiles, shore.river toward the water
+   shore.sc), shore.bias toward the water so no water tile's middle is land (a building's tile weighing shore.hold as land, the wandering calmed by shore.calm about it, so no water is painted under it: gfx/worldterrain.js heldT); a wide river's banks the same curve over its tiles, shore.river toward the water
    (so its own curves lie inside it), its dirt bank along that curve to shore.bank of the field past it; a river's water shore.lip fine px under its banks, its dirt edge (an earth face) along it; no terrace
    step within shore.unstep banks' width of a river (its bank one smooth slope, never stairs); the dry land within a lake's or a pool's tiles
    eased from the land round it down to its water over shore.basin game px (the generator holds such a tile at its water's level: a flat
@@ -72,12 +72,7 @@ const ART_KEEP={on:true,v:1,db:'ashmark-ground',most:[32,160],touch:21600000,pat
    tile; hills; mountain; village: a holding's lot within two tiles; each mix by weight) and the chance of each thing a cell of step
    fine px by the ground: woods (a forest tile; trees at woods, thinner at its edge), open ground (grass and meadow), hills, the
    mountains, the banks, the swamp's pools (lily: a pad's chance on one, reeds: round its edge, the lab's); grass: a clump's chance by the ground and the clumps' kinds (the flora's GRASS_KINDS); how it moves (gfx/worldterrain.js
-   grassFeet): wind, gust (every clump's sway, touched or not), touch (the footprint a character bends it within, game px: hw half its
-   width at his feet, a man's and a rider's or beast's (big), up behind his feet, down in front of them: only a clump whose foot is
-   in it, one his body touches; the owner, 2026-11-20: "pushing should be based on character touch"), lean (its most, px), way (game px a frame across the screen a walker
-   bends it his way, else away from him), back ([s it eases back upright in, never past it; s more for each s it was trodden; the most
-   s counted]), flat ([the share of the footprint's half width under his feet it is pressed within, the most of its height pressed down, s to rise again]),
-   stay ([the share of clumps trodden at least stay[1] s that stay down]), feet ([a man standing's share of a walker's push]) */
+   terrainEnts): wind, gust (every clump's sway: the wind alone moves it, no foot, the owner, 2026-11-28), lean (its most, px) */
 const WORLD_FLORA={step:9,
   look:{grass:{rock:'grey',bush:'oak',snow:false,moss:1},desert:{rock:'sand',bush:'dry',snow:false,moss:0},frost:{rock:'cold',bush:'dark',snow:true,moss:0},swamp:{rock:'grey',bush:'dark',snow:false,moss:1.6}},
   trees:{grass:{lowland:{oak:5,beech:3,birch:2.5,ash:2,maple:.6,poplar:.4,dead:.25},waterside:{willow:4,alder:3,birch:1,poplar:1},hills:{pine:4,fir:3,birch:1.5,oak:1,dead:.3},mountain:{fir:4,spruce:4,pine:1,dead:.5},village:{apple:3,oak:1,poplar:1}},
@@ -90,7 +85,7 @@ const WORLD_FLORA={step:9,
     swamp:{woods:.5,open:{tree:.02,bush:.02,stone:.0015,flowers:.006},hills:{tree:.05,bush:.02,boulder:.004},mountain:{tree:.02,boulder:.02,stone:.03},woods2:{bush:.06,log:.025,stump:.016,fern:.06,mushroom:.035},bank:{cattail:.2},pool:{lily:.1,reeds:.12}}},
   grass:{step:6,chance:{grass:{open:.38,meadow:.55,woods:.12,dune:.3},desert:{open:.05,meadow:.015,woods:.2,dune:.12},frost:{open:.3,meadow:.03,woods:.02,dune:.12},swamp:{open:.5,meadow:.3,woods:.22,dune:.35}},
     kinds:{grass:{open:'grass',meadow:'meadow',woods:'wood',dune:'dune'},desert:{open:'dry',meadow:'dry',woods:'dry',dune:'dune'},frost:{open:'frost',meadow:'frost',woods:'frost',dune:'frost'},swamp:{open:'marsh',meadow:'marsh',woods:'wood',dune:'marsh'}},
-    patch:38,wind:1,gust:[90,.65],touch:{hw:2,big:4,up:1,down:2},lean:3,way:.15,back:[1.6,1.2,8],flat:[.9,.75,26],stay:[.3,2.5],feet:[.4],
+    patch:38,wind:1,gust:[90,.65],lean:3,
     layer:{every:2,margin:8,band:32}}};// (layer: in play the grass layer made every every-th frame, margin fine px round the view, cleared, put and laid by band-row strips: worldterrain.js terrainEnts)
 /* the world's ways drawn finer (gfx/worldways.js; the owner, 2026-11-15: "make the lab river several sizes, there can be a big
    river"), in the lab's px (two a game px). river: half-widths by size (hw: [unused], a river one, two and three tiles wide (the
@@ -156,7 +151,7 @@ const CAVE_ROCK={r:30,feather:16,warp:11,grain:3,up:6,flat:1.3,rock:.55,bare:.55
    fine px across and down, mix its say); rock in strata band px tall of blocks block px wide, their bedding broken (crackGap), a joint
    by joint of them, wavering wob px along wobSc; earth's horizons along horizon px, pebble of its px; shaded shade either way by noise at
    sc px, foot darker down it; foam on foam of a wet foot's px; log: each face column recorded (tests only, off) */
-const WORLD_TERRAIN={face:{low:5,lowK:.62,over:2.4,overSc:6,overRock:1,overK:.9,root:.06,rootLen:4,rockN:[1.4,2.6],steep:[.85,1.15],sand:[1.05,1.4],blot:[5,4],mix:.7,band:5,block:[4,10],crackGap:.22,joint:.6,wob:4,wobSc:17,horizon:11,pebble:.03,shade:.12,sc:[6,15],foot:.22,foam:.3,log:false},prints:{step:2.6,side:.8,rim:.5,fade:40,max:4000,bank:6,kinds:{snow:0,sand:1,marsh:2,wet:3,grass:4,dirt:5},col:[[110,130,170],[150,112,66],[44,38,24],[96,78,52],[50,42,26],[54,38,22]],strong:[1,1,1,1,.85,.75],seen:2,pad:1.2},climWarp:14,climPick:{sc:7,k:2.2,grain:.3},snowPatch:{lo:.5,hi:.63,grain:.06,shade:9,tufts:.85},over:{keep:.25,grain:.08,feather:4,blur:3,warp:10},meadow:{at:.62,band:.06,quick:.3,grain:.025},shore:{warp:9,sc:34,bias:.15,river:.62,bank:.6,lip:2,unstep:3,reach:12,ice:16,basin:7},liftMax:20,steepG:.22,cliffG:.44,lh:8,detail:.7,sc:46,mount:1.5,steps:{from:.16,to:.32,min:.45,band:1},falls:{lip:4,pool:9,wide:1.2,rapid:{hw:8,mouth:48,join:16,bridge:14,ramp:22,white:.09,streak:5}},rim:{drop:3,north:.68,side:.8},flat:6,rock:11,snow:14,wet:5,sand:34,dune:80,oasis:22,pools:{at:.56,lo:4,deep:3.5,sc:44},blend:{r:8,k:.85,warp:10},
+const WORLD_TERRAIN={face:{low:5,lowK:.62,over:2.4,overSc:6,overRock:1,overK:.9,root:.06,rootLen:4,rockN:[1.4,2.6],steep:[.85,1.15],sand:[1.05,1.4],blot:[5,4],mix:.7,band:5,block:[4,10],crackGap:.22,joint:.6,wob:4,wobSc:17,horizon:11,pebble:.03,shade:.12,sc:[6,15],foot:.22,foam:.3,log:false},prints:{step:2.6,side:.8,rim:.5,fade:40,max:4000,bank:6,kinds:{snow:0,sand:1,marsh:2,wet:3,grass:4,dirt:5},col:[[110,130,170],[150,112,66],[44,38,24],[96,78,52],[50,42,26],[54,38,22]],strong:[1,1,1,1,.85,.75],seen:2,pad:1.2},climWarp:14,climPick:{sc:7,k:2.2,grain:.3},snowPatch:{lo:.5,hi:.63,grain:.06,shade:9,tufts:.85},over:{keep:.25,grain:.08,feather:4,blur:3,warp:10},meadow:{at:.62,band:.06,quick:.3,grain:.025},shore:{warp:9,sc:34,bias:.15,hold:3,calm:.8,river:.62,bank:.6,lip:2,unstep:3,reach:12,ice:16,basin:7},liftMax:20,steepG:.22,cliffG:.44,lh:8,detail:.7,sc:46,mount:1.5,steps:{from:.16,to:.32,min:.45,band:1},falls:{lip:4,pool:9,wide:1.2,rapid:{hw:8,mouth:48,join:16,bridge:14,ramp:22,white:.09,streak:5}},rim:{drop:3,north:.68,side:.8},flat:6,rock:11,snow:14,wet:5,sand:34,dune:80,oasis:22,pools:{at:.56,lo:4,deep:3.5,sc:44},blend:{r:8,k:.85,warp:10},
   decor:{flower:[[236,220,90],[236,240,246],[200,150,210],[240,160,120]],marram:[[214,204,150],[180,172,116]],drift:[[160,138,108],[196,178,146]],shell:[238,230,216],litter:[[110,92,50],[96,80,44],[128,104,58]]},bank:5,depth:.32,clear:.9,water:{murk:.3,clear:.6,mouth:18,rim:1.6,hw:6,foam:.5,bankFoam:.4},shade:.55};
 /* the map's ground from stored pieces (gfx/tileground.js TileSet, tileChunk; the owner, 2026-11-24: "would it better if we skip those
    drawing by using tileset concept?"): on (true; 'phone': on a phone only; a page's ?tiles on, ?tiles=0 off); period: a stored
@@ -215,10 +210,9 @@ const moveStep=(px,d,travel=true)=>px*d*WORLD_SCALE.move*(travel?WORLD_SCALE.tra
 /* on foot (the owner, 2026-11-15: "ensure that all characters in the game use the same speed system not separated"): everyone
    walking the map by himself (the holdings' and the camps' people, the estates' workers, the hunters, the clearers, an outpost's
    sentries, an army's men filing in at a gate) goes at a man on foot's pace in an army (unit's: world.js footPace), times his
-   gait, by the world's clock (moveStep); his legs a step each WALK.foot × WALK.step px as the marchers' (footFrame). stroll: about
-   his day; walk: on his way, a marcher's own; laden: carrying; stalk: creeping up on game; hurry: home from danger; run: fleeing (a walk 34 px a s
-   on open ground: stroll, laden and hurry the estates' workers' own paces as they were, 26, 18.2 and 37 px) */
-const ON_FOOT={unit:'militia',gait:{stroll:26/34,walk:1,laden:18.2/34,stalk:12/34,hurry:37/34,run:1.5}};
+   gait, by the world's clock (moveStep); his legs a step each WALK.foot × WALK.step px as the marchers' (footFrame). His gaits are
+   the one ladder's (data/speed.js SPEED.gait: stalk, laden, stroll, hurry; his walk its march, his run its flee: SPEED.foot) */
+const ON_FOOT={unit:'militia'};
 /* sight by kind (the owner, 2026-11-01: "Every unit spots now and has its vision range, so the army should depend on all units'
    capabilities"): each man's share of a character's sight, the one table for the map (fog.js Sight: your army's eyes, and every
    army's eyes for a threat on the march, marchstyles.js TravelStyle) and for battle (battlefog.js fogRange: FOG.char px times it,

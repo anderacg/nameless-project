@@ -204,12 +204,16 @@ SITE_CLASS.travelers=Encampment;
 class CampFolk{
   static of=new Map();
   static forget(s){this.of.delete(s)}
+  // (the i-th of n seats at the fire: round it but for the far side (ENCAMP.folk.open of the ring, behind the fire as you look at it:
+  //  whoever sat there was drawn under its frame, his head over its bar; the owner, 2026-11-28: "Character behind fire sprite seems weird");
+  //  more than row[0] of them in two rows, every other one row[1] px further out)
+  static seatAngle(i,n){const o=ENCAMP.folk.open;return (o-.5)*Math.PI+(i+.5)/n*2*Math.PI*(1-o)}
   // (who lives there: pop people (most at most), their roles filled in the kind's order and shares, each his tent, his seat at the
   // fire, his look, his own stream)
   static make(s){s.ground();const T=s.TR,F=ENCAMP.folk,n=Math.min(s.residents?.slots||s.pop,F.most),L=s.layout().slice(),R=seeded(s.seed*7919+13),roles=[];
     for(const [r,sh] of T.roles){const k=Math.max(1,Math.round(sh*n));for(let j=0;j<k&&roles.length<n;j++)roles.push(r)}while(roles.length<n)roles.push(T.roles[0][0]);
     const bare=!L.length;if(bare)L.push({x:s.x+10,y:s.y-4});
-    const N=FOLK_NAMES[s.folkRace]||FOLK_NAMES.human,ppl=roles.map((role,i)=>{const a=(i+.5)/n*Math.PI*2,q=L[i%L.length];return Object.assign(new CampDweller(),{site:s,name:N[folkHash(s.seed+'|'+i)%N.length],role,R:ENCAMP_ROLES[role],i,v:Math.floor(R()*7),door:{x:q.x+3,y:q.y+3},seat:{x:s.x+Math.cos(a)*F.seat,y:s.y+3+Math.sin(a)*F.seat*CAMP_SITE.squash},
+    const N=FOLK_NAMES[s.folkRace]||FOLK_NAMES.human,ppl=roles.map((role,i)=>{const a=CampFolk.seatAngle(i,n),sr=F.seat+(n>F.row[0]&&i%2?F.row[1]:0),q=L[i%L.length];return Object.assign(new CampDweller(),{site:s,name:N[folkHash(s.seed+'|'+i)%N.length],role,R:ENCAMP_ROLES[role],i,v:Math.floor(R()*7),door:{x:q.x+3,y:q.y+3},seat:{x:s.x+Math.cos(a)*sr,y:s.y+3+Math.sin(a)*sr*CAMP_SITE.squash},
       x:s.x,y:s.y,tx:s.x,ty:s.y,wait:0,walked:0,dir:R()<.5?-1:1,mode:null,hid:false,R2:seeded(s.seed*31+i*977+5)})});
     const watch=ppl.filter(p=>p.R.watch);watch.forEach((p,j)=>p.watch=j===0?'fire':j===1?'ring':null);
     const C={s,L,bare,ppl,P:s.props(),beasts:this.herd(s,L,s.props()),ring:Math.max(...L.map(q=>Math.hypot(q.x-s.x,(q.y-s.y)/CAMP_SITE.squash)),8)+F.ring};this.of.set(s,C);
@@ -234,7 +238,7 @@ class CampFolk{
   // (an animal's moment: by day it grazes, a few px at a time round its tether; by night, or with danger near, it stands)
   static graze(C,b,d){const G=ENCAMP.folk.graze,f=Clock.frac;b.moving=false;if(f>=ENCAMP.day.dusk||C.danger)return;if(b.wait>0){b.wait-=d;return}
     const dx=b.tx-b.x,dy=b.ty-b.y,dd=Math.hypot(dx,dy);
-    if(dd>.5){const st=Math.min(dd,moveStep(G.speed,d));b.x+=dx/dd*st;b.y+=dy/dd*st;b.walked+=st;if(Math.abs(dx)>.2)b.dir=dx>0?1:-1;b.moving=true;return}
+    if(dd>.5){const st=Math.min(dd,moveStep(Speed.pace('graze'),d));b.x+=dx/dd*st;b.y+=dy/dd*st;b.walked+=st;if(Math.abs(dx)>.2)b.dir=dx>0?1:-1;b.moving=true;return}
     const a=b.R()*Math.PI*2,r=b.R()*G.r,x=b.hx+Math.cos(a)*r,y=b.hy+Math.sin(a)*r*.7;if(passable(tAt(Math.floor(x/TILE),Math.floor(y/TILE)))){b.tx=x;b.ty=y}b.wait=G.pause[0]+b.R()*(G.pause[1]-G.pause[0])}
   // (where he goes next for that, from where he is; fresh: placed there at once)
   static aim(C,p,mode,fresh){const s=C.s,F=ENCAMP.folk,R=p.R2,w=p.R.work,f=Clock.frac,pray=f>=ENCAMP.day.pray[0]&&f<ENCAMP.day.pray[1];p.mode=mode;p.kneel=false;p.play=false;
@@ -289,15 +293,18 @@ class CampFolk{
         if(p.R.work==='out'&&p.mode==='work'&&p.leg==='go'){p.wait=F.work[0]+p.R2()*(F.work[1]-F.work[0]);p.leg='at';continue}
         this.aim(C,p,p.mode)}}}
   // (its people within your sight, each by his feet: a soldier of their people for a guard, a hunter or a ranger, else in their dress
-  // (people.js folkLook); sitting or kneeling at the fire: his legs hidden; a child smaller; the players bob to their tune)
+  // (people.js folkLook); sitting or kneeling at the fire: his legs drawn short under him (ENCAMP.folk.sit: his figure's sit[0] rows
+  //  of legs in sit[1], his body as much lower; they were cut off flat: "and got cut off"); a child smaller; the players bob to
+  //  their tune)
   static draw(s,ents,cam,V){const C=this.of.get(s);if(!C)return;const cl=dressClimAt(s.x,s.y),S=yourSight(V),k0=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,race=s.folkRace,now=performance.now()/1000;
     // (its animals as the herds are drawn (critters.js, gfx/sprites.js critterArt): their battle figure at the marchers' scale)
     for(const b of C.beasts){if(!S.sees(b.x,b.y,1.2))continue;ents.push({x:b.x,y:b.y,f:()=>{const A0=critterArt(b.id,0,b.v),N=PX.MAP_STEPS,fr=b.moving?Math.floor(b.walked/Math.max(4,A0.w)*N)%N:0,A=critterArt(b.id,fr,b.v),sx=Math.round(b.x-cam.x),sy=Math.round(b.y-cam.y),w=Math.max(4,A.w-2);
       ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(sx-(w>>1),sy-1,w,2);ctx.save();ctx.translate(sx,sy);ctx.scale(b.dir<0?-A.k:A.k,A.k);ctx.drawImage(A.s,-(A.s.width>>1),-A.s.height+(A.k<1?2:1));ctx.restore()}})}
     for(const p of C.ppl){if(p.hid||SiteLife.busy(p)||!S.sees(p.x,p.y,1.2))continue;
       ents.push({x:p.x,y:p.y,f:()=>dressedIn(cl,()=>{const pose=p.moving?2+footFrame(p.walked,p.v):0,sp=p.R.unit?unitSprite(RACES[race][p.R.unit],0,false,p.v,pose,false,false,s.TR.col):personSprite(p.R.look,race,p.v+p.i,pose),
-        k=k0*(p.R.child?.72:1),low=!p.moving&&(p.kneel||p.mode==='seat'&&!p.R.watch&&!p.play)?4:0,bob=p.play&&!p.moving&&Math.floor(now*3+p.i)%2?1:0,sx=Math.round(p.x-cam.x),sy=Math.round(p.y-cam.y),W2=sp.width,H=sp.height;
-        ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(sx-2,sy-1,5,2);ctx.save();ctx.translate(sx,sy-bob);ctx.scale(p.dir<0?-k:k,k);ctx.drawImage(sp,0,0,W2,H-low,-Math.floor(W2/2),-H+2+low,W2,H-low);ctx.restore()})})}}
+        k=k0*(p.R.child?.72:1),low=!p.moving&&(p.kneel||p.mode==='seat'&&!p.R.watch&&!p.play),[L,l]=ENCAMP.folk.sit,bob=p.play&&!p.moving&&Math.floor(now*3+p.i)%2?1:0,sx=Math.round(p.x-cam.x),sy=Math.round(p.y-cam.y),W2=sp.width,H=sp.height;
+        ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(sx-2,sy-1,5,2);ctx.save();ctx.translate(sx,sy-bob);ctx.scale(p.dir<0?-k:k,k);const X0=-Math.floor(W2/2),F0=H-1-L;/* (F0: the row his legs begin at, the sprite's last row empty under his feet) */
+        if(!low)ctx.drawImage(sp,0,0,W2,H,X0,-H+2,W2,H);else{ctx.drawImage(sp,0,0,W2,F0,X0,-H+2+L-l,W2,F0);ctx.drawImage(sp,0,F0,W2,L,X0,1-l,W2,l)}ctx.restore()})})}}
 }
 Systems.add({name:'camp folk',order:{frame:141},frame:d=>CampFolk.step(d)});
 onWorld(()=>CampFolk.of.clear());
@@ -324,7 +331,7 @@ class CampSpot extends WorldObject{
    box, in the ground's px with a finger's slack (I.tap), kept on it (o.box) for a tap (world.js pickAt), none for one not drawn;
    I: css (its size), gap, tap; name(o): its picture (ui/icons.js) */
 const MapBadges={
-  draw(items,cam,I,name){const m=ctx.getTransform(),sc=Math.hypot(m.a,m.b)||1,dpr=dprOf(),k=sc/dpr,V=vis(),S=yourSight(V),put=[];
+  draw(items,cam,I,name){const m=ctx.getTransform(),sc=Math.hypot(m.a,m.b)||1,dpr=dprOf(),k=sc/dpr,V=vis(),S=yourSight(V),put=[],snap=v=>Math.round(v*dpr)/dpr;
     for(const {o,a} of items){o.box=null;o.x=a.x;o.y=a.y;if(!S.sees(a.x,a.y,1.2))continue;
       const lf=typeof liftAt==='function'?liftAt(a.x,a.y):0,wx=a.x-cam.x,wy=a.y-a.up-lf-cam.y;put.push({o,a,lf,cx:(m.a*wx+m.c*wy+m.e)/dpr,cy:(m.b*wx+m.d*wy+m.f)/dpr})}
     if(!put.length)return;const w=I.css,h=I.css,hx=(m.a*(P.x-cam.x)+m.e)/dpr,hy=(m.d*(P.y-(typeof liftAt==='function'?liftAt(P.x,P.y):0)-cam.y)+m.f)/dpr,hw=8*k,hh=24*k;
@@ -334,10 +341,13 @@ const MapBadges={
       for(let j=0;j<i;j++){const q=put[j];if(p.x0<q.x0+w+I.gap&&p.x0+w+I.gap>q.x0&&p.y0<q.y0+h+I.gap&&p.y0+h+I.gap>q.y0)p.x0=q.x0+w+I.gap}}
     for(const p of put){const nm=name(p.o);if(!uiMarkerReady(nm))continue;
       const T=I.tap,gx=x=>(x*dpr-m.e)/m.a+cam.x,gy=y=>(y*dpr-m.f)/m.d+cam.y+p.lf;p.o.box=[gx(p.x0-T),gy(p.y0-T),gx(p.x0+w+T),gy(p.y0+h+T)];
-      ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);
+      // (put to the screen's own px, a device px, not a whole CSS px: the map glides a device px at a time (core.js VS), and a badge
+      //  snapped to CSS px stood still for dpr - 1 of its steps and then jumped dpr, shaking against its building on a phone
+      //  (dpr 3); the owner, 2026-11-28: "These icons around buildings are shaking")
+      const sx=snap(p.x0),sy=snap(p.y0),by=snap(p.y0+h);ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);
       // (a thin stalk down to what it stands at)
-      ctx.fillStyle='rgba(30,24,16,.75)';ctx.fillRect(Math.round(p.x0+w/2-1),Math.round(p.y0+h),2,Math.max(0,Math.round(p.cy-p.y0-h)));
-      ctx.translate(Math.round(p.x0),Math.round(p.y0));campBadge(ctx,nm,w,h);ctx.restore()}}
+      ctx.fillStyle='rgba(30,24,16,.75)';ctx.fillRect(snap(p.x0+w/2-1),by,2,Math.max(0,snap(p.cy)-by));
+      ctx.translate(sx,sy);campBadge(ctx,nm,w,h);ctx.restore()}}
 };
 const CampSpots={
   of:new Map(),

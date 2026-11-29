@@ -29,9 +29,9 @@ const grpUnits=g=>B.units.filter(u=>u.grp===g&&u.hp>0);
 // (a battle over: this long before its summary, the field left to settle)
 const END_WAIT=2;
 const GRP_FLAGS={walk:true,firm:false,cease:false,skirmish:false,melee:false,shieldWall:false};// Capability-filtered requests; soldiers keep their own equipment and stats.
-const MARCH={reached:10,skirmish:44,edge:40,base:.55,get walk(){return typeof B!=='undefined'&&B&&B.world?WORLD_BATTLE.walk:this.base}};
+const MARCH={reached:10,skirmish:44,edge:40,get walk(){return Speed.ratio('walk','run')}};
 // walking: a group set to walk, unless this order is a run (g.run: a double right-click, a charge); a walk keeps the slowest's
-// pace at MARCH.walk of it (base; a fight on the map WORLD_BATTLE.walk, near the world's own march), and builds no charge
+// pace at MARCH.walk of it (the ladder's walk of its run, data/speed.js SPEED.gait, in both kinds of battle), and builds no charge
 const walking=g=>!!(g&&g.walk&&!g.run);
 /* a rock or tree: whoever walks into one is put back on its rim (r+3 out from its centre), and so slides round it as he
    keeps on. Walking dead at its centre (a stack withdrawing or routing straight back, a march exactly through it), the push
@@ -65,20 +65,20 @@ const roomOf=(a,b)=>{const big=a.s.big||b.s.big;if(!JOSTLE.on)return big?18:8;co
   if(big)return foe?18:18*k;const R=(bodyOf(a)+bodyOf(b))/2*k;return foe?Math.min(R*JOSTLE.foe,Math.max(8,Math.min(a.s.reach||11,b.s.reach||11)*JOSTLE.reach)):R};
 // (the farthest two may stand apart and still be pushed: big ones always gathered)
 const roomMax=a=>(a.s.big?18:JOSTLE.on?(bodyOf(a)+JOSTLE.mount)/2:8)*(JOSTLE.on&&B.world?WORLD_BATTLE.sprite:1);
-function jostle(dt){const S=B.sides;if(S)S.memo=new Map();try{for(let p=0;p<(JOSTLE.on?JOSTLE.passes:1);p++)jostlePass(p?0:dt)}finally{if(S)S.memo=null}}
+function jostle(dt){const S=B.sides,own=!!S&&!S.memo;if(own)S.memo=new Map();try{for(let p=0;p<(JOSTLE.on?JOSTLE.passes:1);p++)jostlePass(p?0:dt)}finally{if(own)S.memo=null}}
 function jostlePass(dt){
   const U=B.units,S=spatialOpen(SPATIAL.jostle),big=[],list=[];for(let i=0;i<U.length;i++)if(U[i].hp>0&&U[i].s.big)big.push(i);
   let a=null,x0=0,y0=0;const gather=()=>{x0=a.x;y0=a.y;const r=roomMax(a)+JOSTLE.pad+1;list.length=0;for(const i of big)list.push(i);S.box(x0-r,y0-r,x0+r,y0+r,null,false,list)};
-  try{for(let i=0;i<U.length;i++){a=U[i];if(a.hp<=0)continue;let last=i;gather();
+  try{for(let i=0;i<U.length;i++){a=U[i];if(a.hp<=0||a.aloft)continue;let last=i;gather();// (one on the wing jostles no one: world/flight.js)
     for(let k=0;k<list.length;k++){const j=list[k];if(j<=last)continue;
       if(Math.abs(a.x-x0)>JOSTLE.pad||Math.abs(a.y-y0)>JOSTLE.pad){gather();k=-1;continue}
-      last=j;const b=U[j];if(b.hp<=0||battleFriend(a,b)&&(a.rout||b.rout||withdrawing(a)||withdrawing(b)))continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);const R=roomOf(a,b);if(d<R&&d>.01){if(PHYSICS.on){const q=(R-d)/d,f=physShare(a,b,dt,dx,dy);if(!a.hero){a.x-=dx*q*f;a.y-=dy*q*f;S.refile(i)}if(!b.hero){b.x+=dx*q*(1-f);b.y+=dy*q*(1-f);S.refile(j)}}else{const p=(R-d)*.5/d;if(!a.hero){a.x-=dx*p;a.y-=dy*p;S.refile(i)}if(!b.hero){b.x+=dx*p;b.y+=dy*p;S.refile(j)}}}}}}
+      last=j;const b=U[j];if(b.hp<=0||b.aloft||battleFriend(a,b)&&(a.rout||b.rout||withdrawing(a)||withdrawing(b)))continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);const R=roomOf(a,b);if(d<R&&d>.01){if(PHYSICS.on){const q=(R-d)/d,f=physShare(a,b,dt,dx,dy);if(!a.hero){a.x-=dx*q*f;a.y-=dy*q*f;S.refile(i)}if(!b.hero){b.x+=dx*q*(1-f);b.y+=dy*q*(1-f);S.refile(j)}}else{const p=(R-d)*.5/d;if(!a.hero){a.x-=dx*p;a.y-=dy*p;S.refile(i)}if(!b.hero){b.x+=dx*p;b.y+=dy*p;S.refile(j)}}}}}}
   finally{spatialClose()}
 }
 // off the rocks and trees (obstaclePush; the big ones shoulder through), inside the field, and no step into rock or impassable
 // water, nor over a cliff its blocked way: refused or slid along (terrain.js); was: where each stood as the frame began
 function keepOffObstacles(was){
-  for(const u of B.units){if(u.hp<=0||u.s.big)continue;for(const o of B.obs)obstaclePush(u,o,was.get(u))}
+  for(const u of B.units){if(u.hp<=0||u.s.big||u.aloft)continue;for(const o of B.obs)obstaclePush(u,o,was.get(u))}
   for(const u of B.units){u.x=clamp(u.x,8,BW-8);u.y=clamp(u.y,fieldTop(),fieldBot())}
   if(B.terrain)terrainHold(was);if(B.world)B.world.clamp()}
 // the fight over? one side with no one left fighting (or you withdrew: morale.js retreatNow); a side running off told in the log
@@ -100,7 +100,8 @@ const BATTLE_EARS=[];
 const battleOn=f=>{BATTLE_EARS.push(f)};
 function battleEvent(type,d){for(const f of BATTLE_EARS)f(type,d)}
 // Actor execution lives in actors.js; shared group defaults and frame orchestration remain here.
-// rt is real time; fighting runs on dt (BATTLE_PACE, 1: real time, calmed by data/units.js BATTLE_RHYTHM), effects on rt
+// rt is game time (core/time.js: a real second at 1x); fighting runs on it times the battle's own speed (dt), calmed by
+// data/units.js BATTLE_RHYTHM, effects on rt
 function updateBattle(rt){
   if(B?.muster?.active){B.muster.step(rt);return}
   if(B?.world){
@@ -113,15 +114,18 @@ function updateBattle(rt){
 // (how many times as far a man steps on this field as on a classic one: a fight on the map draws its men WORLD_BATTLE.sprite times
 // their size, so they step as many times as far a battle second to cross as many of their own lengths: battleStep)
 const fightSpace=()=>typeof B!=='undefined'&&B&&B.world?WORLD_BATTLE.sprite:1;
-function battleStep(rt,world){
+// (who is whose foe remembered through the step (BattleSides relation's memo: asked for every pair of men, groups and shots; an
+// army joining or the sides parting forget it, sides.js add, reserve, activate), asked afresh outside it)
+function battleStep(rt,world){const S=B.sides,own=!!S&&!S.memo;if(own)S.memo=new Map();try{stepBattle(rt,world)}finally{if(own)S.memo=null}}
+function stepBattle(rt,world){
   // the battle's speed: everything runs on its clock; paused, nothing moves but you can still give orders
   if(B.paused||B.deploy)return;if(!world)rt*=B.speed||1;if(!world&&B.slow>0){B.slow-=rt;rt*=VFX.slow}// (a charge's impact: a moment of slow motion, vfx.js)
   // (one clock for both kinds of battle (the owner, 2026-11-18: "make battle map and world battle use the same speed"): the fighting
-  //  on BATTLE_PACE, at BATTLE_TEMPO on screen (main.js), so a swing, a shot, a cooldown and a morale tick take as long on the map as on
+  //  on game seconds (main.js), so a swing, a shot, a cooldown and a morale tick take as long on the map as on
   //  a field; its men drawn WORLD_BATTLE.sprite times their size step as many times as far (fightSpace: groundMul, the missiles), so
   //  they cross as many of their own lengths a second. The world inside a fight on the map (its comers, bystanders, the regrouping)
-  //  keeps the map's own travel clock, dw (data/world.js moveStep), as those marching by: WORLD_TEMPO, as main.js steps the map)
-  const dt=rt*BATTLE_PACE,dw=world?moveStep(1,rt*WORLD_TEMPO*WORLD_PACE,true)*B.world.scale:dt;
+  //  keeps the map's own travel clock, dw (data/world.js moveStep), as those marching by: Time.map, as main.js steps the map)
+  const dt=rt,dw=world?moveStep(1,Time.map(rt)*WORLD_PACE,true)*B.world.scale:dt;
   B.t+=dt;for(const u of B.units){rankUnit(u);buffUnit(u)}// (each soldier's rank passives and his group's upgrades, once: battle/rankskills.js, world/buffs.js)
   // World combat keeps the campaign clock: a hero impact must not freeze every army.
   if(world){B.slow=0;if(B.hx)B.hx.stop=0}
@@ -132,10 +136,10 @@ function battleStep(rt,world){
     if(B.world&&!B.over){checkBattleOver();if(!B.over)B.world.step(dw)}
     // (RTS command: your hero fights on their own, as every unit does; the manual control is set aside for now)
     const was=new Map(B.units.map(u=>[u,[u.x,u.y]]));// (where each stood as the frame began: its motion, for the way round a rock or tree)
-    // (your hero on HERO_PACE, quicker than his men, in both kinds of battle (the owner, 2026-11-18: "Give the hero the same speed boost on
+    // (your hero on SPEED.hero, quicker than his men, in both kinds of battle (the owner, 2026-11-18: "Give the hero the same speed boost on
     //  the map"), but marching with them in his group's formation, his place in it, on their clock ("for the marching in army he need to be at
     //  the position": actors.js u.ranks, last step's)
-    const hp=B.hero&&B.hero.ranks?dt:rt*HERO_PACE;if(MANUAL_HERO)updateHero(hp);else if(B.hero)CharacterMind.of(B.hero).auto(hp);
+    const hp=B.hero&&B.hero.ranks?dt:rt*SPEED.hero;if(MANUAL_HERO)updateHero(hp);else if(B.hero)CharacterMind.of(B.hero).auto(hp);
     for(const id in B.groups)B.groups[id].step(dt);command(dt);companyRules.battle(dt);SiteLife.battle(dt);CharacterMind.command(dt);// (every group minds itself, then the captains give their orders: battlecontrol.js, commander.js)// (your hero fights on their own, as every character does: charmind.js; the enemy's captain: commander.js)
     for(const u of B.units){if(u.hp<=0)continue;if(u.kx||u.ky){u.x+=u.kx*dt;u.y+=u.ky*dt;if(Math.abs(u.kx)+Math.abs(u.ky)>60&&Math.random()<.4)vfx({k:'dust',x:u.x,y:u.y-1,vx:-u.kx*.1,vy:-u.ky*.05,r:2,grow:8,life:.4,col:'196,180,140'});const k=Math.pow(.004,dt);u.kx*=k;u.ky*=k;if(Math.abs(u.kx)+Math.abs(u.ky)<2)u.kx=u.ky=0}if(u.buffT>0)u.buffT-=dt;if(u.wardT>0)u.wardT-=dt}
     for(const u of B.units){if(u.hp<=0)continue;if(u.slow>0)u.slow-=dt;if(u.hero&&gm('regen'))u.hp=Math.min(u.max,u.hp+gm('regen')*dt)}

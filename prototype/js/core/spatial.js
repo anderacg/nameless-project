@@ -8,6 +8,8 @@
    (the battle's SpatialGrid idea, battle/spatial.js): a query gathers the buckets its box touches, sorts what it finds back
    into the list's order and puts each through the very test above, so it answers exactly as the scan of the whole list
    does, ties and all. The index is a snapshot: rebuild() it after things move. */
+// (its buckets, plain lists: given back and handed out again at each rebuild, core/pool.js)
+const SPATIAL_BUCKETS=new Pool('spatial bucket',()=>[],4096);
 class SpatialIndex{
   // cell: the bucket's width in px, a power of two (so its edges are exact in floats)
   constructor(list,cell){
@@ -17,13 +19,13 @@ class SpatialIndex{
   }
   rebuild(list){
     this.list=list;
-    this.buckets=new Map();
+    if(this.buckets){for(const b of this.buckets.values()){b.length=0;SPATIAL_BUCKETS.give(b)}this.buckets.clear()}else this.buckets=new Map();
     this.c0=this.r0=Infinity;
     this.c1=this.r1=-Infinity;
     list.forEach((o,i)=>{
       const c=this.col(o.x),r=this.col(o.y),k=this.key(c,r);
       let b=this.buckets.get(k);
-      if(!b)this.buckets.set(k,b=[]);
+      if(!b)this.buckets.set(k,b=SPATIAL_BUCKETS.take());
       b.push(i);
       if(c<this.c0)this.c0=c;
       if(c>this.c1)this.c1=c;

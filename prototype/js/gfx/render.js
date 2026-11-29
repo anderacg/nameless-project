@@ -152,8 +152,8 @@ function drawBanner1(q,cam,now,still){{if(q.marker){if(!inSight(q.o.x,q.o.y))ret
 /* a banner planted on a pole at the world lab's scale (engine/worldlab.js: a sprite's px a fine px): sprites.js bannerSprite's
    (BANNER: its pole, finial, cloth of its shape, its device) r times finer at its own size: the pole lit on its left, a gilt knob
    lit from the upper left, the cloth's folds shaded in three tones dithered where they meet and waving a game px (smoothly out
-   from the pole), its hem lit and its foot shaded, a banner's gilt fringe, its device r times its pattern, ringed a fine px in the
-   cloth's deepest shade; outlined inside as every figure is. Kept (spr); px, py: its pole's left and its foot's bottom edge */
+   from the pole), its hem lit and its foot shaded, a banner's gilt fringe, its device r times its pattern, flat;
+   outlined inside as every figure is. Kept (spr); px, py: its pole's left and its foot's bottom edge */
 function bannerFine(b,f,r){f=f?1:0;const key='bnf'+b.k+b.col+b.dev+f+r;if(spr[key])return spr[key];
   const N=BANNER,g=pgrid(N.w*r,N.h*r),s=(x,y,c)=>pset(g,x,y,c),Wd=PPAL.wood,G=PPAL.gold,R=PX.ramp(b.col),trade=b.k==='trade',pen=b.k==='pennant'||trade,
     top=(trade?N.trade:N.top)*r,foot=(N.foot+1)*r-1,p0=2*r,x0=p0+r,[c0,h0]=N.cloth[b.k]||N.cloth.banner,cw=c0*r,ch=h0*r,fly=N.fly*r,cut=cw-(N.notch||3)*r,m=ch>>1;
@@ -170,12 +170,11 @@ function bannerFine(b,f,r){f=f?1:0;const key='bnf'+b.k+b.col+b.dev+f+r;if(spr[ke
   for(let i=0;i<cw;i++){const sl=Math.cos(ph(i)),tone=j=>{const v=i<r?.2:sl,a=v>.5?0:v>-.2?1:2,e=Math.abs(v-.5)<.1?1:Math.abs(v+.2)<.1?2:0;return e&&(i+j)&1?e-(a===e?1:0):a};
     for(const [r0,r1] of rows(i)){if(r1<r0)continue;for(let j=r0;j<=r1;j++){const y=top+j+wave(i),k=tone(j);at.set(i+','+j,y);s(x0+i,y,R[j===r0?Math.max(0,k-1):j===r1?Math.min(3,k+1):k])}
       if(b.k==='banner'&&i<cut&&r1===ch-1&&!(i&1))s(x0+i,top+ch+wave(i),G[(i>>1)%2?1:2])}}
-  // (the device in the middle of the field, r px a dot of its pattern, ringed in the deepest shade; a pennant's small)
+  // (the device in the middle of the field, r px a dot of its pattern, flat; a pennant's small)
   let T=BANNER_DEV[b.dev];if(T&&pen&&!trade&&b.dev!=='lantern')T=[0,2,4].map(y=>[0,2,4].map(x=>T[y][x]).join(''));
-  if(T){const lum=[1,3,5].reduce((a,i,k)=>a+parseInt(b.col.slice(i,i+2),16)*[.3,.59,.11][k],0)/255,D=lum>.6?['#4a2226','#2a1418']:['#f6eedc','#d0c4a6'],C={w:trade?G[0]:D[0],x:trade?G[2]:D[1],g:G[1],f:'#fff2a0'},
-      i0=(trade?1:pen?1:N.dev!=null?N.dev:(c0-T[0].length)>>1)*r,j0=(trade?0:pen?Math.min(2,h0-T.length):(h0-T.length)>>1)*r,dev=new Map();
+  if(T){const {D}=devInk(b.col),C={w:trade?G[0]:D[0],x:trade?G[2]:D[1],g:G[1],f:'#fff2a0'},F=pen?[0,0]:devFit(T,N.dev!=null?T[0].length:c0,h0),
+      i0=(trade?1:pen?1:(N.dev!=null?N.dev:0)+F[0])*r,j0=(trade?0:pen?Math.min(2,h0-T.length):F[1])*r,dev=new Map();
     T.forEach((row,y)=>[...row].forEach((c,x)=>{if(c!=='.')for(let v=0;v<r;v++)for(let u=0;u<r;u++)dev.set((i0+x*r+u)+','+(j0+y*r+v),C[c])}));
-    if(!trade)for(const p of dev.keys()){const [i,j]=p.split(',').map(Number);for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const q=(i+di)+','+(j+dj);if(!dev.has(q)&&at.has(q))s(x0+i+di,at.get(q),R[3])}}
     for(const [p,c] of dev){const [i,j]=p.split(',').map(Number);if(at.has(p))s(x0+i,at.get(p),c)}}
   g.edge=true;poutline(g);const c=pcanvas(g);c.px=p0;c.py=foot+1;return spr[key]=c}
 // (a banner planted on a pole, its foot at (x, y) in game px, waving on the clock: bannerFine where the scene has fine px, else the
@@ -210,6 +209,41 @@ const resAt=s=>{const v=Math.floor(s);for(let r=Math.min(WORLD_VIEW.fine,RENDER.
 // open at (core.js MAPZOOM.auto), so a chunk painted while it loads is not painted again once it opens)
 const paintRes=()=>{const Z=typeof MAPZOOM!=='undefined'?MAPZOOM:null;return !Z||Z.map||!Z.auto?sceneRes():resAt(Z.auto)};
 let MEM=null;const memCv=()=>{const r=sceneRes();return MEM&&MEM.r===r&&MEM.width===(VW+1)*r&&MEM.height===(VH+1)*r?MEM:(MEM=mkg((VW+1)*r,(VH+1)*r),MEM.r=r,MEM)};
+/* a fight on the map fought over a still copy of its ground (the owner, 2026-11-26: "make it into a small battle map ... create a copy
+   version of the area and battle in a separate map", tried first in place): while a fight is fought on the map (B.world), what stands
+   (the painted ground, the land's tint and borders, the tracks, the estates, the buildings, camps and sites, their shadows: memCv) is
+   drawn once and kept, with what it queued (the places' labels, the lights, the banners, the plaques, the depth's pictures), and drawn
+   again only when the camera or the screen moves, more land becomes known (fog.js seenTick), or every every s (a fire's flame, a
+   flag's wave, the tracks); kept only once the painted land in view is all in (WorldArt.ready); no leaping fish (drawEnv's layer 0)
+   while it lasts. Its men, the fallen, everyone who moves, the fog, the night and the weather drawn every frame over it. on false:
+   all of it every frame, as ever: off since the ring's cut kept every feature of a fight on the map (the owner, 2026-11-26: "Can you
+   also include all feature in separated battle?": its fires, flags, water and fish live), and it saved little (its drawing 3.7 ms
+   either way, measured) */
+const FIGHT_SNAP={on:false,every:2};
+const FightSnap={key:'',at:0,q:null,
+  live(){return FIGHT_SNAP.on&&!!B?.world},
+  keyOf(cam,low){return cam.x+'|'+cam.y+'|'+low.width+'|'+low.height+'|'+low.r+'|'+VS+'|'+VW+'|'+VH+'|'+seenTick},
+  fresh(key,now){return this.live()&&!!this.q&&this.key===key&&now-this.at<FIGHT_SNAP.every*1000},
+  keep(key,now,q){if(!this.live()||!WorldArt.ready())return this.clear();this.key=key;this.at=now;this.q=q},
+  clear(){this.key='';this.q=null}};
+/* a fight on the map drawn as a cut of the map (the owner, 2026-11-26: "the separated should remain the same map detail just a cut
+   version in the battle ring ... keep all element the same and draw only ring's picture"): while a fight is fought on the map, the
+   map's picture inside its ring only, every element and every feature as the map draws it (its ground, woods, water, buildings, its
+   fires, flags and fish, the fog of what your men do not see: the owner, 2026-11-26, "include all feature in separated battle"),
+   whoever moves inside it, its men and its fallen; whoever moves outside it not drawn, and the dark past its edge (pad px past the ring, soft over feather px, in col). The world runs on round it as ever (armies riding
+   in: OPEN_FIGHT, worldbattle.js reinforce). on: PREFS.separate (the developer console's Ring only) */
+const RING_CUT={pad:4,feather:12,col:[12,14,19]};
+const RingCut={
+  on(){return !!B?.world&&!!prefGet('separate')},
+  inside(x,y){const a=B.world;return Math.hypot(x-a.x,y-a.y)<=a.r+RING_CUT.pad+RING_CUT.feather},
+  // (the dark past the ring's edge, over all the map drew: the feather's gradient only on its band, the flat dark past it, nothing
+  //  inside the ring, where the gradient is clear (a gradient over the whole screen was a fifth of a phone's frame); the view all in
+  //  the ring, nothing drawn. The bands overlap a px each way where both are clear or both whole, so the picture is the same; each circle its own path, moveTo: one joined to the last by a line leaves a hair of it)
+  draw(cam){const a=B.world,r=a.r+RING_CUT.pad,F=RING_CUT.feather,x=a.x-cam.x,y=a.y-cam.y,x0=-2,y0=-2,x1=VW+2,y1=VH+2,far=Math.max(Math.hypot(x-x0,y-y0),Math.hypot(x-x1,y-y0),Math.hypot(x-x0,y-y1),Math.hypot(x-x1,y-y1));
+    if(far<=r)return;const [R,G,Bl]=RING_CUT.col,col='rgb('+R+','+G+','+Bl+')',g=ctx.createRadialGradient(x,y,r,x,y,r+F);
+    g.addColorStop(0,'rgba('+R+','+G+','+Bl+',0)');g.addColorStop(1,col);
+    const ring=(R,O)=>{ctx.moveTo(x+R,y);ctx.arc(x,y,R,0,O)};ctx.beginPath();ring(r+F+2,Math.PI*2);ring(Math.max(0,r-1),Math.PI*2);ctx.fillStyle=g;ctx.fill('evenodd');
+    if(far>r+F+1){ctx.beginPath();ctx.rect(x0,y0,x1-x0,y1-y0);ring(r+F+1,Math.PI*2);ctx.fillStyle=col;ctx.fill('evenodd')}}};
 let OVR=null;const overCv=()=>OVR&&OVR.width===VW+1&&OVR.height===VH+1?OVR:(OVR=mkg(VW+1,VH+1));
 // the minimap's layers, bottom first, by what each thing is (mapKind): the holdings, then the sites, the beasts, the parties and
 // the caravans and the encounters on the road over them; a kind not here is not dotted
@@ -244,7 +278,7 @@ function drawMapFrame(r){ctx.save();const a=MAP_FRAME.art;
 // narrower than the panel under it (underway.js UW_MIN), so on a phone their edges meet (the owner, 2026-11-08: "the top right on
 // mobile is not well aligned"); the fallback fixed view as before)
 function worldMiniRect(){const campaign=window.campaignHud?.miniRect();if(campaign)return campaign;const zk=MAPZOOM.k();let s=112*zk/MW,mx=Math.round(6*zk),my=mx;
-  if(!FIXED_VIEW&&typeof safeInsets==='function'){const g=dprOf()/VS,I=safeInsets(),e=hudEdge();mx=Math.max(mx,Math.ceil((e+I.r)*g)+UW_FRAME);my=Math.max(my,Math.ceil((e+I.t)*g)+UW_FRAME);s=Math.max(s,(uwMin()*g-2*UW_FRAME)/MW)}// (its frame, UW_FRAME, outside its map)
+  if(!FIXED_VIEW&&typeof safeInsets==='function'){const g=dprOf()/VS,I=frameInsets(),e=hudEdge();mx=Math.max(mx,Math.ceil((e+I.r)*g)+UW_FRAME);my=Math.max(my,Math.ceil((e+I.t)*g)+UW_FRAME);s=Math.max(s,(uwMin()*g-2*UW_FRAME)/MW)}// (its frame, UW_FRAME, outside its map)
   const w=Math.round(MW*s),h=Math.round(MH*s);return{x:VW-w-mx,y:my,w,h,s}}
 /* the minimap a piece of the full map, zoomed in (the owner, 2026-11-08: "the map show on the worldmap should be a zoomed in version
    of new map"): the parchment of ui/map.js (fullMapPic: the ink wash, realms, coasts, the bare paper where you never were, its
@@ -292,106 +326,235 @@ function camFollow(px,py){const F=CAM_FOLLOW,o=F.out,now=performance.now()/1000,
 function drawSafe(f,...a){const c=ctx;c.save();try{f(...a)}catch(e){loopError(e)}finally{c.restore()}}
 // (your siege camp: a camp's model (structures.js campSprite: seed, then one of looks by the holding), dx left and dy down of you)
 const SIEGE_CAMP={seed:77,looks:6,dx:24,dy:2};
-function drawWorld(){
-  // (the camera to 1/VS px: G.cam; cam its whole pixels, the rest (fx, fy) the shift of everything drawn on the screen)
-  reveal();FIGURES.frame();const V=vis(),C=G.cam;if(!B?.world){const F=camFollow(P.x,P.y);C.x=snapV(clamp(F.x-VW/2,0,MW*TILE-VW));C.y=snapV(clamp(F.y-VH/2,0,MH*TILE-VH));}
-  const cam={x:Math.floor(C.x),y:Math.floor(C.y)},fx=C.x-cam.x,fy=C.y-cam.y,scr=ctx,low=memCv(),hi=VS>1,ents=[];let nPlace=0;
-  // what stands, into the scene in game pixels (memCv: its extra pixel each way counted in VW, VH while it is drawn)
-  ctx=low.getContext('2d', { willReadFrequently: true });ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,low.width,low.height);if(low.r>1){ctx.setTransform(low.r,0,0,low.r,0,0);ctx.imageSmoothingEnabled=false}if(hi){VW++;VH++}// (its transform reset each frame: nothing drawn into it can leave a shift that piles up)
-  WorldFlags.begin(cam);EnemyDifficulty.anchors.clear();IndividualHealth.anchors.clear();
-  try{
-  viewSeen(cam);// (what of the view you see, remember or never saw: fog.js VIEW_SEEN)
-  WorldArt.draw(ctx,cam);// (the painted map by chunks, those in view: worldart.js)
-  drawEnv(cam,V,0);drawLand(cam,'tint');drawTracks(cam);drawEstates(cam,V);
-  terrainEnts(ents,cam);// (the finer terrain's grass, laid now, and its nature among the buildings: worldterrain.js)
-  // each thing on the map draws itself onto the frame's list (WorldObject draw), in the order they always went (two as deep stay
-  // in it): the sites, the parties, the beasts, the herds, you, then the workers, caravans, ships, refugees, the encounters on
-  // the road (road.js) and fights
-  for(const s of W.sites)s.draw(ents,cam,V);SiteLife.draw(ents,cam,V);
-  Remains.drawAll(ents,cam,V);// (the remains of a hero who fell, the graves, your family's plot, the lords' crypts: world/death.js, world/lineage.js)
-  Carcass.drawAll(ents,cam,V);// (the fallen of a fight on the map: world/carcasses.js)
-  // the holdings (and their estates) are drawn as their placed buildings (lotEnts, called with the estates below)
-  drawParties(ents,cam,V);// lords, bands, patrols and your companions' parties (each party draws itself: parties.js)
-  for(const m of W.monsters)asMonster(m).draw(ents,cam,V);
-  drawHerds(ents,cam,V);// (a pasture's herd: one animal on each worked field tile; the rest as herds: critters.js)
-  // (your siege camp, raid and camp: not while a battle is fought on the map round you (B.world): its men stand there instead)
-  if(P.raid&&!B?.world)ents.push({x:P.x,y:P.y-1,f:()=>{subT(P);txt('Raiding '+Math.round(P.raid.t/RAID_TIME*100)+'%',Math.round(P.x-cam.x),Math.round(P.y-20-cam.y),'#ff9a90','center')}});
-  // (the siege camp: one of SIEGE_CAMP.looks by the holding besieged, of the ground's climate, at the lab's scale (gfx/campart.js
-  // CampArt.put: its model a fine px a px, at its own size) on its trampled yard, its fire lit and your banner planted)
-  if(P.siege&&!B?.world)ents.push({x:P.x,y:P.y-1,st:true,f:()=>{subT(P);const S=SIEGE_CAMP,t=townBy(P.siege.town),s=campSprite(S.seed+((t&&t.seed)|0)%S.looks,'camp',climAt(P.x,P.y)),X=Math.round(P.x-S.dx-s.ax-cam.x),Y=Math.round(P.y+S.dy-s.ay-cam.y),f=CampArt.fine(s);
-    ctx.drawImage(f.gr||s.gr,X,Y,s.width,s.height);CampArt.put(s,X,Y);drawFire(X+s.fire[0],Y+s.fire[1],(t&&t.seed)|0);drawPoleBanner(P.banner(),X+s.flag[0],Y+s.flag[1],0);txt('Siege day '+P.siege.days,Math.round(P.x-cam.x),Math.round(P.y-18-cam.y),'#e8b94a','center')}});
-  if(P.camp&&!B?.world){if(WORLD_BATTLE.on)marchCircle(ents,P,cam);bandCampEnts(ents,cam);}
-  if(P.stay&&P.stay.camp&&!B?.world)stayCampEnts(ents,cam);
-  CampWake.draw(ents,cam);// (the camp a battle caught you in, on the field while it lasts: world/campsite.js)// (your army camped by the gate while you stay: world/stay.js STAY_CAMP)// (your camp's tents, fire and banner in your place, by their feet among the trees as everyone is: world/supply.js)
-  // (you, not while you camp: on foot, a step each WALK.foot px you walk; mounted, your horse on the same feet, a step each WALK.ride px; your host behind, as a lord's: drawParties)
-  // (marching: you are one of your army, in your own place in it: march.js)
-  // (pitching camp: your men stand by while the tents go up, world/campsite.js)
-  if(!P.stay&&(!P.camp||WORLD_BATTLE.on&&CampSite.pitching('you',partySize()))&&!B?.world){if(WORLD_BATTLE.on){marchDraw(ents,P,cam)}
-    else{grassFoot(P.x,P.y,mapStepping(P,atGoal()),!!mountDef(),P);ents.push({x:P.x,y:P.y,own:1,id:P,f:()=>{subT(P);const sx=Math.round(P.x-cam.x),sy=Math.round(P.y-cam.y),m=mountDef(),go=mapStepping(P,atGoal()),s=partySprite('#e8b94a',m?m.col:'',go?frameOf(P,m?WALK.ride:WALK.foot,WALK.n):0);
-    ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(sx-(m?6:3),sy-1,m?12:6,2);drawHost(partySize(),'#3d74d6',sx-(m?P.dir*4:0),sy+2,P.dir,go?WALKED.get(P)||0:null,5,P.race);ctx.save();ctx.translate(sx,sy-10);ctx.scale(P.dir,1);ctx.drawImage(s,-(s.width>>1),13-s.height);ctx.restore()}})} }
-  GateFile.draw(ents,cam);GateFile.camps(ents,cam,V);// (armies filing in at a gate, camps by a gate with no room: world/gatefile.js)
-  drawFolk(ents,cam,V);drawTownFolk(ents,cam,V);Hunters.drawAll(ents,cam,V);drawCaravans(ents,cam,V);drawShips(ents,cam,V);drawRefugees(ents,cam,V);drawRoad(ents,cam,V);drawFights(ents,cam,V);
-  ambientWorld(ents,cam,V);// (the birds, critters and butterflies on the ground, with everyone; the rest stepped: ambient.js)
-  // the order: the ground (the chunks: their trees, woods and ranges painted in), what lies flat (fields, yards, borders), the
-  // shadows of what is built (one pass), the buildings, moored boats, camps and sites (in their own order, by their feet), then everyone who moves by their feet, each with
-  // what stands in front of him drawn again over him (depth.js worldOverdraw; whoever flies, after them all); then the clouds,
-  // smoke and weather, the fog, the night and its lights, the way you walk, and over it all the banners and every label, the
-  // quest marks, your goal and the pointer's brackets (worldui.js), and the minimap
-  TXTQ=[];TXTQ.ctx=scr;TXTQ.lo=ctx;LIGHTQ=[];BANNERQ=[];PLAQUEQ=[];WDEPTH.pics.length=0;const bents=[];PEN_ENTS.length=0;estateEnts(bents,cam,V);for(const e of PEN_ENTS)ents.push(e);PEN_ENTS.length=0;for(const e of ents.filter(e=>e.st))bents.push(e);
-  drawShadows(bents);bents.sort((a,b)=>a.y-b.y).forEach(e=>liftDraw(e));// (each up by its ground's lift: worldterrain.js liftDraw)// (their shadows first, in one pass: structures.js)
-  drawLand(cam,'line');// (the borders over all that stands and the water's glints, under everyone who moves: territory.js)
-  nPlace=TXTQ.length}finally{WorldFlags.collect=false;ctx=scr;if(hi){VW--;VH--}}
-  // onto the screen, shifted by the camera's fraction, as is everything over it up to the minimap
-  ctx.drawImage(low,-fx,-fy,low.width/low.r,low.height/low.r);ctx.save();ctx.translate(-fx,-fy);
-  // fog of war: keep the scene of structures, draw everyone, then put the remembered scene back over all but your sight, so
-  // nothing that moves shows outside it; labels likewise (a place's, where you know the land; anyone's, only in your sight)
-  drawSafe(ambientFlat,cam);drawSafe(worldOverdraw,ents.filter(e=>!e.st).sort((a,b)=>a.y-b.y),cam);drawSafe(ambientAir,cam);drawSafe(()=>BlessFx.draw(cam));// (the splashes and the flyers' shadows under everyone, the flyers over them: ambient.js)
-  if(!B?.world){drawSafe(()=>IndividualHealth.world(cam));drawSafe(()=>WorldFlags.draw(cam))}
-  // (at the screen's finer scale the remembered scene, the clouds and weather and the fog are laid in game pixels, as ever, into
-  // one more picture the scene's size (overCv), drawn up in one step: three full screens' work made one)
-  // (the clouds' shadows, smoke, snow and fireflies at the scene's fine px, before the fog: so only where you see (the owner,
-  //  2026-11-16: "draw them before the fog layer"))
-  drawSafe(drawEnv,cam,V,1);
-  const ov=hi?overCv():null;if(ov){ctx=ov.getContext('2d', { willReadFrequently: true });ctx.clearRect(0,0,ov.width,ov.height)}
-  try{
-  drawSafe(fogMem,low,cam,V);
-  // The geographic sky in native screen pixels (not the low-resolution overlay); in world combat, drawn over actors instead. Seen
-  // where you see, dim where you remember, none on land you have never seen (the owner, 2026-11-08)
-  if(!B?.world){const target=ctx;try{ctx=scr;drawSafe(()=>WeatherArt.drawMap())}finally{ctx=target}}
-  drawSafe(climateAir,cam);// (the frost's flakes, the swamp's mist: worldterrain.js)
-  // fog and night: the land you remember, outside your sight, lies dim; land you have never seen is dark (fog.js)
-  if(!CHEAT.noFog)drawSafe(drawWorldFog,cam,V);// (the console's fog off: ui/developer.js)
-  }finally{ctx=scr}if(ov)ctx.drawImage(ov,0,0);
-  // the tile grid and a building being placed lie over the fog
-  if(GRID.on||G.place)drawGrid(cam.x,cam.y,VW+1,VH+1,cam.x,cam.y,1);
-  if(G.place)drawPlace(cam);
-  const a=darkness();
-  if(a>0){ctx.fillStyle='rgba(10,14,50,'+(a*.34).toFixed(3)+')';ctx.fillRect(0,0,VW+1,VH+1)}
-  // torchlight: a warm glow over the dark, pulsing unevenly, its pool on the ground; light only, each fire draws its own flame
-  // (fire.js fireLights). FLAMES off: as it was, a round glow and a small flame of its own, flickering
-  if(FLAMES.on)fireLights(cam,a);
-  else{const now=performance.now();for(const L of LIGHTQ){if(!inSight(L.x+cam.x,L.y+cam.y))continue;const r=L.r*(1+.06*Math.sin(now/90+L.x)),g=ctx.createRadialGradient(L.x,L.y,1,L.x,L.y,r);g.addColorStop(0,'rgba(255,190,90,'+(.12+.28*a).toFixed(3)+')');g.addColorStop(1,'rgba(255,150,60,0)');
-    ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.fillRect(L.x-r,L.y-r,2*r,2*r);ctx.restore();const f=Math.floor(now/120+L.x)%2;rect(ctx,'#e8803a',L.x-1+f,L.y-2,2,2);rect(ctx,'#ffe090',L.x,L.y-1-f,1,1)}}
-  ambientGlow(cam);// (the fireflies' light: ambient.js)
-  wuiUnder(cam);// (the way you walk, your goal's ring, a click's ripple, the ring round what you chase: worldui.js)
-  drawTravelConcealment(cam);
-  drawTravelPace(cam);
-  drawTravelDetection(cam);
-  drawBanners(cam);// (the parties' labels and the packs' markers, over all, their counts queued with the rest)
-  // Queued names and counts use native-resolution text; their world anchors and visibility stay the same.
-  drawPlaques(cam);// (the holdings' bars, over all: structures.js)
-  drawSafe(()=>CampSpots.draw(cam));// (the camps' services near you, their icons: world/encampments.js)
-  drawSafe(()=>HoldSpots.draw(cam));
-  drawSafe(()=>LairSpots.draw(cam));// (a hideout's services while you may deal there: world/lairdeal.js)// (the holdings' places near you, over their buildings: world/holdspots.js)
-  const q=TXTQ;TXTQ=null;q.forEach((a,i)=>{const wx=a[1]+cam.x,wy=a[2]+cam.y;if(i<nPlace?seenAt(wx,wy+6):inSight(wx,wy+8))mapTxt(...a)});
-  drawQuestMarks(cam);drawRumourMarks(cam);// (the quests' marks, then the rumours' faint "?": news.js)
-  drawSafe(()=>EnemyDifficulty.world(cam));
-  wuiOver(cam);// (your goal's arrow, the arrow over what you chase, the brackets round what the pointer is on: worldui.js)
-  ctx.restore();
-  // minimap (the land from the tile data, a pixel per k tiles: worldart.js WorldArt.mini, k = ceil(MW / 256); where it lies on the
-  // screen: worldMiniRect)
-  if(!B?.world)drawWorldMini(V);
+// (the order the movers are drawn in: what lies on the ground first (lay: 0 blood, 1 the fallen: carcasses.js BodyRot.ents, a fight's
+//  fallen below), then everyone standing, each by its feet (the owner, 2026-11-26: "Carcass or dead body is draw over unit"))
+const byLay=(a,b)=>(a.lay??2)-(b.lay??2)||a.y-b.y;
+/* ---------- the map's frame, layer by layer (the owner, 2026-11-28: "Can you make the drawing layer more streamlined and more
+   structured?", "Define each layer carefully so it easier to maintain and develop further"; doc/DRAW_LAYERS.md: each layer's
+   definition in full, and where a new thing goes) ----------
+   WORLD_LAYERS is the order, bottom to top: a layer a row {name: its WorldFrame method, below, with its definition; pass; when: drawn
+   only while it holds, of the frame F}. drawWorld is one WorldFrame drawn: every layer in this order, each on its own (a layer that
+   throws is left out, its error told once, the canvas's state put back and the rest drawn: drawSafe). The passes:
+     scene   into the kept scene (memCv: the land and all that stands, in game px on the camera's whole pixels, at the scene's fine
+             px). The fog puts this picture back wherever you no longer see, so what is drawn here is remembered: nothing that moves.
+             In a fight on the map it is kept from a frame before while it holds (FightSnap: F.snap), only its list made afresh.
+     movers  onto the screen, over the scene, shifted by the camera's fraction (as every pass after): everyone who moves, in your
+             sight only (the veil covers the rest).
+     sky     what drifts over the land and what hides it. After it, nothing of the world shows outside your sight.
+     light   the dark and what lights it; what you are placing.
+     over    the interface on the map, in the screen's own px: never dimmed, never fogged.
+     mini    the minimap, on the screen itself. */
+const WORLD_LAYERS=[
+  {name:'ground',pass:'scene',when:F=>!F.snap},{name:'flat',pass:'scene',when:F=>!F.snap},{name:'nature',pass:'scene'},{name:'everyone',pass:'scene'},{name:'standing',pass:'scene'},
+  {name:'splashes',pass:'movers'},{name:'figures',pass:'movers'},{name:'flyers',pass:'movers'},{name:'squares',pass:'movers',when:()=>!B?.world},
+  {name:'weather',pass:'sky'},{name:'veil',pass:'sky'},
+  {name:'grid',pass:'light',when:()=>GRID.on||!!G.place},{name:'night',pass:'light'},
+  {name:'ways',pass:'over'},{name:'labels',pass:'over'},{name:'marks',pass:'over'},
+  {name:'minimap',pass:'mini',when:()=>!B?.world}];
+/* an entry of the frame's list (F.ents; what each thing on the map pushes from its draw(ents, cam, V): layer everyone), its fields:
+   one place for them all, so a new kind of thing says the same things the same way (tests/worldlayers.js: no entry carries another) */
+const WORLD_ENT={
+  y:'its feet on the map, px: where it stands, the order it is drawn in (lower on the screen, later) and what covers it',
+  x:'its place across, px (none: drawn with no lift and no bridge, and left out of a fight drawn as its ring alone)',
+  f:'its drawing, at the camera it was made with (ctx: the layer\'s canvas; labels by txt, lights, banners and plaques into their queues)',
+  st:'it stands (a building, a tree, a tent, a site): drawn into the kept scene by layer standing, remembered under the fog; else it moves: layer figures',
+  sh:'[picture, x, y]: its shadow, all laid in one pass under everything that stands',
+  fl:'fl(lift): its drawing at its ground\'s lift with no context saved round it (a prop: thousands a frame)',
+  r:'the scene\'s fine px its kept entry was made at (a prop\'s: made again when that changes)',
+  lx:'the point whose ground lifts it, across, where that is not its feet',
+  ly:'the point whose ground lifts it, down (a flyer\'s shadow point, a site\'s base)',
+  lay:'it lies on the ground, under everyone standing: 0 blood, 1 the fallen',
+  top:'it flies: drawn after every figure, covered by nothing',
+  own:'yours: what covers it fades and it shows through as a ghost',
+  nf:'it fades nothing that covers it (ambient life, the fallen)',
+  loot:'something to take: its outline shown where it is hidden',
+  id:'who it is (the thing itself): for a test or a pick to find its entry'};
+class WorldFrame{
+  constructor(){
+    // (the camera to 1/VS px: G.cam; cam its whole pixels, the rest (fx, fy) the shift of everything drawn on the screen)
+    reveal();FIGURES.frame();const V=vis(),C=G.cam;if(!B?.world){const F=camFollow(P.x,P.y);C.x=snapV(clamp(F.x-VW/2,0,MW*TILE-VW));C.y=snapV(clamp(F.y-VH/2,0,MH*TILE-VH));}
+    const cam={x:Math.floor(C.x),y:Math.floor(C.y)},fx=C.x-cam.x,fy=C.y-cam.y,scr=ctx,low=memCv(),hi=VS>1,ents=[];let nPlace=0;
+    // (in a fight on the map: what stands kept from a frame before while it still holds, FightSnap)
+    const now=performance.now(),sk=FightSnap.keyOf(cam,low),snap=FightSnap.fresh(sk,now),fight=FightSnap.live(),cut=RingCut.on();
+    Object.assign(this,{V,cam,fx,fy,scr,low,hi,ents,nPlace,now,sk,snap,fight,cut})
+  }
+  // (a pass's layers in the table's order, each while it holds and on its own: drawSafe)
+  pass(k){for(const l of WORLD_LAYERS)if(l.pass===k&&(!l.when||l.when(this)))drawSafe(()=>this[l.name]())}
+  draw(){const {cam,low,scr,hi,snap,fx,fy}=this;
+    // what stands, into the scene in game pixels (memCv: its extra pixel each way counted in VW, VH while it is drawn)
+    ctx=low.getContext('2d', { willReadFrequently: true });ctx.setTransform(1,0,0,1,0,0);if(!snap)ctx.clearRect(0,0,low.width,low.height);if(low.r>1){ctx.setTransform(low.r,0,0,low.r,0,0);ctx.imageSmoothingEnabled=false}if(hi){VW++;VH++}// (its transform reset each frame: nothing drawn into it can leave a shift that piles up)
+    WorldFlags.begin(cam);EnemyDifficulty.anchors.clear();IndividualHealth.anchors.clear();
+    try{
+    viewSeen(cam);// (what of the view you see, remember or never saw: fog.js VIEW_SEEN)
+    this.pass('scene');
+    this.nPlace=TXTQ.length}finally{WorldFlags.collect=false;ctx=scr;if(hi){VW--;VH--}}
+    // onto the screen, shifted by the camera's fraction, as is everything over it up to the minimap
+    ctx.drawImage(low,-fx,-fy,low.width/low.r,low.height/low.r);ctx.save();ctx.translate(-fx,-fy);
+    this.pass('movers');this.pass('sky');this.pass('light');this.pass('over');
+    ctx.restore();this.pass('mini')
+  }
+  // ---- scene
+  /* ground. The painted land: the chunks in view (worldart.js WorldArt.draw: the land, its water, roads and all that is painted once and
+     kept), then the ground's own life under everything (drawEnv 0: the water's glints, fish; none in a fight). A thing that never
+     changes belongs in the chunk's painting (worldart.js, worldterrain.js), not here a frame at a time. */
+  ground(){const {cam,V,fight}=this;WorldArt.draw(ctx,cam);if(!fight)drawEnv(cam,V,0)}
+  /* flat. What lies on the ground with no height, so nothing can stand behind it: the holdings' land (territory.js drawLand tint), the
+     tracks of who passed (gfx/tracks.js), the estates' fields, yards and paths (structures.js drawEstates). Drawn in this order, never
+     sorted. Anything with a height goes on the list instead (everyone, st). */
+  flat(){const {cam,V}=this;drawLand(cam,'tint');drawTracks(cam);drawEstates(cam,V)}
+  /* nature. The finer land's living part (worldterrain.js terrainEnts): the grass, flat and in the wind, laid at once from one buffer
+     (it stands behind nothing); the trees, rocks, bushes and logs of the chunks in view put on the list as standing entries (propEnt),
+     to be drawn by their feet among the buildings. */
+  nature(){terrainEnts(this.ents,this.cam)}
+  /* everyone. Nothing drawn: each thing on the map says how it is drawn, onto the frame's list (F.ents; an entry's fields: WORLD_ENT),
+     from its own draw(ents, cam, V) (WorldObject draw), in the order below (two as deep keep it). A new kind of thing is one more
+     line here and its own draw: it never draws at once, or it would lie under the buildings and over the fog. */
+  everyone(){const {ents,cam,V}=this;
+    // each thing on the map draws itself onto the frame's list (WorldObject draw), in the order they always went (two as deep stay
+    // in it): the sites, the parties, the beasts, the herds, you, then the workers, caravans, ships, refugees, the encounters on
+    // the road (road.js) and fights
+    for(const s of W.sites)s.draw(ents,cam,V);SiteLife.draw(ents,cam,V);
+    Remains.drawAll(ents,cam,V);// (the remains of a hero who fell, the graves, your family's plot, the lords' crypts: world/death.js, world/lineage.js)
+    Carcass.drawAll(ents,cam,V);// (the fallen of a fight on the map: world/carcasses.js)
+    // the holdings (and their estates) are drawn as their placed buildings (lotEnts, called with the estates below)
+    drawParties(ents,cam,V);// lords, bands, patrols and your companions' parties (each party draws itself: parties.js)
+    for(const m of W.monsters)asMonster(m).draw(ents,cam,V);
+    drawHerds(ents,cam,V);// (a pasture's herd: one animal on each worked field tile; the rest as herds: critters.js)
+    // (your siege camp, raid and camp: not while a battle is fought on the map round you (B.world): its men stand there instead)
+    if(P.raid&&!B?.world)ents.push({x:P.x,y:P.y-1,f:()=>{subT(P);txt('Raiding '+Math.round(P.raid.t/RAID_TIME*100)+'%',Math.round(P.x-cam.x),Math.round(P.y-20-cam.y),'#ff9a90','center')}});
+    // (the siege camp: one of SIEGE_CAMP.looks by the holding besieged, of the ground's climate, at the lab's scale (gfx/campart.js
+    // CampArt.put: its model a fine px a px, at its own size) on its trampled yard, its fire lit and your banner planted)
+    if(P.siege&&!B?.world)ents.push({x:P.x,y:P.y-1,st:true,f:()=>{subT(P);const S=SIEGE_CAMP,t=townBy(P.siege.town),s=campSprite(S.seed+((t&&t.seed)|0)%S.looks,'camp',climAt(P.x,P.y)),X=Math.round(P.x-S.dx-s.ax-cam.x),Y=Math.round(P.y+S.dy-s.ay-cam.y),f=CampArt.fine(s);
+      ctx.drawImage(f.gr||s.gr,X,Y,s.width,s.height);CampArt.put(s,X,Y);drawFire(X+s.fire[0],Y+s.fire[1],(t&&t.seed)|0);drawPoleBanner(P.banner(),X+s.flag[0],Y+s.flag[1],0);txt('Siege day '+P.siege.days,Math.round(P.x-cam.x),Math.round(P.y-18-cam.y),'#e8b94a','center')}});
+    if(P.camp&&!B?.world){if(WORLD_BATTLE.on)marchCircle(ents,P,cam);bandCampEnts(ents,cam);}
+    if(P.stay&&P.stay.camp&&!B?.world)stayCampEnts(ents,cam);
+    CampWake.draw(ents,cam);// (the camp a battle caught you in, on the field while it lasts: world/campsite.js)// (your army camped by the gate while you stay: world/stay.js STAY_CAMP)// (your camp's tents, fire and banner in your place, by their feet among the trees as everyone is: world/supply.js)
+    // (you, not while you camp: on foot, a step each WALK.foot px you walk; mounted, your horse on the same feet, a step each WALK.ride px; your host behind, as a lord's: drawParties)
+    // (marching: you are one of your army, in your own place in it: march.js)
+    // (pitching camp: your men stand by while the tents go up, world/campsite.js)
+    if(!P.stay&&(!P.camp||WORLD_BATTLE.on&&CampSite.pitching('you',partySize()))&&!B?.world){if(WORLD_BATTLE.on){marchDraw(ents,P,cam)}
+      else{ents.push({x:P.x,y:P.y,own:1,id:P,f:()=>{subT(P);const sx=Math.round(P.x-cam.x),sy=Math.round(P.y-cam.y),m=mountDef(),go=mapStepping(P,atGoal()),s=partySprite('#e8b94a',m?m.col:'',go?frameOf(P,m?WALK.ride:WALK.foot,WALK.n):0);
+      ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(sx-(m?6:3),sy-1,m?12:6,2);drawHost(partySize(),'#3d74d6',sx-(m?P.dir*4:0),sy+2,P.dir,go?WALKED.get(P)||0:null,5,P.race);ctx.save();ctx.translate(sx,sy-10);ctx.scale(P.dir,1);ctx.drawImage(s,-(s.width>>1),13-s.height);ctx.restore()}})} }
+    GateFile.draw(ents,cam);GateFile.camps(ents,cam,V);// (armies filing in at a gate, camps by a gate with no room: world/gatefile.js)
+    drawFolk(ents,cam,V);drawTownFolk(ents,cam,V);Hunters.drawAll(ents,cam,V);drawCaravans(ents,cam,V);drawShips(ents,cam,V);drawRefugees(ents,cam,V);drawRoad(ents,cam,V);drawFights(ents,cam,V);
+    ambientWorld(ents,cam,V);// (the birds, critters and butterflies on the ground, with everyone; the rest stepped: ambient.js)
+  }
+  /* standing. The frame's queues begun (TXTQ labels, LIGHTQ lights, BANNERQ tags, PLAQUEQ bars, WDEPTH.pics: filled by entries as they
+     draw, read by night, labels and figures); the estates' buildings and the pens' animals onto the list (structures.js estateEnts); then
+     all that stands (st): the shadows in one pass, each entry by its feet (y), up by its ground's lift (worldterrain.js liftDraw),
+     giving its picture to the depth (depth.js depthPic) so a figure behind it is covered; the borders over them (drawLand line). In a
+     kept fight frame nothing is drawn: the queues as they were kept. */
+  standing(){const {ents,cam,V,scr,snap,fight,sk,now}=this;
+    // (the frame's queues begun: labels, lights, banners, plaques, the depth's pictures; the estates' buildings and all that stands)
+    TXTQ=[];TXTQ.ctx=scr;TXTQ.lo=ctx;LIGHTQ=[];BANNERQ=[];PLAQUEQ=[];WDEPTH.pics.length=0;const bents=[];PEN_ENTS.length=0;estateEnts(bents,cam,V);for(const e of PEN_ENTS)ents.push(e);PEN_ENTS.length=0;for(const e of ents.filter(e=>e.st))bents.push(e);
+    if(snap){const q=FightSnap.q;TXTQ.push(...q.txt);LIGHTQ.push(...q.light);BANNERQ.push(...q.banner);PLAQUEQ.push(...q.plaque);WDEPTH.pics.push(...q.pics)}
+    else{drawShadows(bents);bents.sort((a,b)=>a.y-b.y).forEach(e=>liftDraw(e));// (each up by its ground's lift: worldterrain.js liftDraw)// (their shadows first, in one pass: structures.js)
+      drawLand(cam,'line');// (the borders over all that stands and the water's glints, under everyone who moves: territory.js)
+      if(fight)FightSnap.keep(sk,now,{txt:TXTQ.slice(),light:LIGHTQ.slice(),banner:BANNERQ.slice(),plaque:PLAQUEQ.slice(),pics:WDEPTH.pics.slice()});else FightSnap.clear()}
+  }
+  // ---- movers
+  /* splashes. Flat on the ground under everyone who moves: ripples, the flyers' shadows (ambient.js ambientFlat). */
+  splashes(){ambientFlat(this.cam)}
+  /* figures. Everyone who moves: the list's entries that do not stand (in a fight drawn as its ring alone, those inside it), what lies
+     first (lay), then each by its feet; each drawn (drawMover: on a bridge's deck, up by its ground's lift), then what stands in front
+     of it put back over it (depth.js worldOverdraw: a tree before a man covers him, fading over yours); those in flight (top) last. */
+  figures(){const {ents,cam,cut}=this;
+    // fog of war: keep the scene of structures, draw everyone, then put the remembered scene back over all but your sight, so
+    // nothing that moves shows outside it; labels likewise (a place's, where you know the land; anyone's, only in your sight)
+    drawSafe(worldOverdraw,ents.filter(e=>!e.st&&(!cut||RingCut.inside(e.x,e.y))).sort(byLay),cam);// (in a fight drawn as its ring alone, whoever moves outside it not drawn: RingCut)
+  }
+  /* flyers. What is in the air over everyone: the birds (ambient.js ambientAir), a blessing's motes (blessing.js). */
+  flyers(){const {cam}=this;
+    drawSafe(ambientAir,cam);drawSafe(()=>BlessFx.draw(cam));// (the splashes and the flyers' shadows under everyone, the flyers over them: ambient.js)
+  }
+  /* squares. What rides on the figures: your men's health squares (ui/individualhealth.js), the map's flags (worldflags). Not in a fight
+     on the map: the battle draws its own. */
+  squares(){const {cam}=this;
+    drawSafe(()=>IndividualHealth.world(cam));drawSafe(()=>WorldFlags.draw(cam))
+  }
+  // ---- sky
+  /* weather. What drifts low over the land: the clouds' shadows, smoke, snow, fireflies (drawEnv 1), at the scene's fine px. Before the
+     veil, so only where you see. */
+  weather(){const {cam,V}=this;
+    // (at the screen's finer scale the remembered scene, the clouds and weather and the fog are laid in game pixels, as ever, into
+    // one more picture the scene's size (overCv), drawn up in one step: three full screens' work made one)
+    // (the clouds' shadows, smoke, snow and fireflies at the scene's fine px, before the fog: so only where you see (the owner,
+    //  2026-11-16: "draw them before the fog layer"))
+    drawSafe(drawEnv,cam,V,1);
+  }
+  /* veil. What hides the land you do not see, in this order: the remembered scene put back over all but your sight (fog.js fogMem: so
+     no mover shows outside it), the sky (WeatherArt, at the screen's own px; not in a fight on the map), the climate's air (frost's
+     flakes, the swamp's mist), the fog and the dark of land never seen (drawWorldFog). At a finer screen all but the sky go into one
+     picture the scene's size (overCv), laid once. */
+  veil(){const {cam,V,low,scr,hi}=this;
+    const ov=hi?overCv():null;if(ov){ctx=ov.getContext('2d', { willReadFrequently: true });ctx.clearRect(0,0,ov.width,ov.height)}
+    try{
+    drawSafe(fogMem,low,cam,V);
+    // The geographic sky in native screen pixels (not the low-resolution overlay); in world combat, drawn over actors instead. Seen
+    // where you see, dim where you remember, none on land you have never seen (the owner, 2026-11-08)
+    if(!B?.world){const target=ctx;try{ctx=scr;drawSafe(()=>WeatherArt.drawMap())}finally{ctx=target}}
+    drawSafe(climateAir,cam);// (the frost's flakes, the swamp's mist: worldterrain.js)
+    // fog and night: the land you remember, outside your sight, lies dim; land you have never seen is dark (fog.js)
+    if(!CHEAT.noFog)drawSafe(drawWorldFog,cam,V);// (the console's fog off: ui/developer.js)
+    }finally{ctx=scr}if(ov)ctx.drawImage(ov,0,0);
+  }
+  // ---- light
+  /* grid. What you are placing, over the fog so it shows on land you do not see: the tile grid, the building being placed. */
+  grid(){const {cam}=this;
+    // the tile grid and a building being placed lie over the fog
+    drawGrid(cam.x,cam.y,VW+1,VH+1,cam.x,cam.y,1);
+    if(G.place)drawPlace(cam);
+  }
+  /* night. The dark over everything drawn so far, then what lights it: every fire's glow (LIGHTQ, queued by the entries that burn as
+     they drew: fire.js fireLights), the fireflies (ambient.js ambientGlow). A new light is a push into LIGHTQ from its entry's f. */
+  night(){const {cam}=this;
+    const a=darkness();
+    if(a>0){ctx.fillStyle='rgba(10,14,50,'+(a*.34).toFixed(3)+')';ctx.fillRect(0,0,VW+1,VH+1)}
+    // torchlight: a warm glow over the dark, pulsing unevenly, its pool on the ground; light only, each fire draws its own flame
+    // (fire.js fireLights). FLAMES off: as it was, a round glow and a small flame of its own, flickering
+    if(FLAMES.on)fireLights(cam,a);
+    else{const now=performance.now();for(const L of LIGHTQ){if(!inSight(L.x+cam.x,L.y+cam.y))continue;const r=L.r*(1+.06*Math.sin(now/90+L.x)),g=ctx.createRadialGradient(L.x,L.y,1,L.x,L.y,r);g.addColorStop(0,'rgba(255,190,90,'+(.12+.28*a).toFixed(3)+')');g.addColorStop(1,'rgba(255,150,60,0)');
+      ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.fillRect(L.x-r,L.y-r,2*r,2*r);ctx.restore();const f=Math.floor(now/120+L.x)%2;rect(ctx,'#e8803a',L.x-1+f,L.y-2,2,2);rect(ctx,'#ffe090',L.x,L.y-1-f,1,1)}}
+    ambientGlow(cam);// (the fireflies' light: ambient.js)
+  }
+  // ---- over
+  /* ways. Your travel on the map: the way you walk, your goal's ring, a click's ripple, the ring round what you chase (worldui.js
+     wuiUnder); how you travel (concealment, pace, who has seen you). Under every label. */
+  ways(){const {cam}=this;
+    wuiUnder(cam);// (the way you walk, your goal's ring, a click's ripple, the ring round what you chase: worldui.js)
+    drawTravelConcealment(cam);
+    drawTravelPace(cam);
+    drawTravelDetection(cam);
+  }
+  /* labels. Every name and number, sharp at the screen's own px: the parties' tags (BANNERQ), the holdings' bars (PLAQUEQ), the icons of
+     the camps', holdings' and hideouts' places, then the queued texts (TXTQ: txt called while an entry drew; the first nPlace are
+     places', shown where you know the land, the rest movers', only in your sight). */
+  labels(){const {cam,nPlace}=this;
+    drawBanners(cam);// (the parties' labels and the packs' markers, over all, their counts queued with the rest)
+    // Queued names and counts use native-resolution text; their world anchors and visibility stay the same.
+    drawPlaques(cam);// (the holdings' bars, over all: structures.js)
+    drawSafe(()=>CampSpots.draw(cam));// (the camps' services near you, their icons: world/encampments.js)
+    drawSafe(()=>HoldSpots.draw(cam));
+    drawSafe(()=>LairSpots.draw(cam));// (a hideout's services while you may deal there: world/lairdeal.js)// (the holdings' places near you, over their buildings: world/holdspots.js)
+    const q=TXTQ;TXTQ=null;q.forEach((a,i)=>{const wx=a[1]+cam.x,wy=a[2]+cam.y;if(i<nPlace?seenAt(wx,wy+6):inSight(wx,wy+8))mapTxt(...a)});
+  }
+  /* marks. Over all: the quests' and rumours' marks, a foe's strength, the dark past a fight's ring, then the pointer: your goal's
+     arrow, the arrow over what you chase, the brackets round what the pointer is on (worldui.js wuiOver). */
+  marks(){const {cam,cut}=this;
+    drawQuestMarks(cam);drawRumourMarks(cam);// (the quests' marks, then the rumours' faint "?": news.js)
+    drawSafe(()=>EnemyDifficulty.world(cam));
+    if(cut)drawSafe(()=>RingCut.draw(cam));// (a fight drawn as its ring alone: the dark past it)
+    wuiOver(cam);// (your goal's arrow, the arrow over what you chase, the brackets round what the pointer is on: worldui.js)
+  }
+  // ---- mini
+  /* minimap. The land from the tile data and who is on it, on the screen itself (drawWorldMini). Not in a fight on the map. */
+  minimap(){const {V}=this;
+    // minimap (the land from the tile data, a pixel per k tiles: worldart.js WorldArt.mini, k = ceil(MW / 256); where it lies on the
+    // screen: worldMiniRect)
+    drawWorldMini(V);
+  }
 }
+function drawWorld(){new WorldFrame().draw()}
 // Canvas GUI pass: world battles call this after units, effects and world labels.
 function drawWorldMini(V){
   if(MINIMAP.on){drawMiniMap(V);return}
@@ -518,7 +681,7 @@ function drawUnitAt(u){
   // (moving: a step in the last few frames, so a man who stops and starts as he settles does not flicker between standing and walking)
   // (stopped, those frames show the pass, his legs under him, not a stride frozen wide: the owner, "leg stuck before going to idle")
   // (knocked down: over, lying, up again, physics.js)
-  const dq=physDownPose(u);if(dq!=null){drawDowned(u,x,y-z,dq);u.plx=u.x;u.ply=u.y}else{const distance=u.plx!=null?Math.hypot(u.x-u.plx,u.y-u.ply):0,step=distance>.02;{const dt=Math.max(0,B.t-(u.wpT??B.t));u.wpT=B.t;u.walkPhase=(u.walkPhase||0)+Math.min(distance/(WALK.foot*WALK.step*(B.world?B.world.scale:WALK.field)),dt*WALK.cap)}u.plx=u.x;u.ply=u.y;u.movF=step?6:Math.max(0,(u.movF||0)-(B.paused?0:1));if(!step&&u.movF>0&&!(Math.floor(u.walkPhase+(u.v||0))&1))u.walkPhase+=1;const moved=u.movF>0;const beast=!!(ST[u.type]&&ST[u.type].beast),cl=moved&&typeof climbState==='function'?climbState(u):null;let pose=beast?beastPose(u,moved):procPose(u,moved);
+  const dq=physDownPose(u);if(dq!=null){drawDowned(u,x,y-z,dq);u.plx=u.x;u.ply=u.y}else{const distance=u.plx!=null?Math.hypot(u.x-u.plx,u.y-u.ply):0,step=distance>.02;{const dt=Math.max(0,B.t-(u.wpT??B.t));u.wpT=B.t;u.walkPhase=(u.walkPhase||0)+Math.min(distance/(WALK.foot*WALK.step*(B.world?B.world.scale:WALK.field)),dt*WALK.cap)}u.plx=u.x;u.ply=u.y;u.movF=step?6:Math.max(0,(u.movF||0)-(B.paused?0:1));if(!step&&u.movF>0&&!(Math.floor(u.walkPhase+(u.v||0))&1))u.walkPhase+=1;const moved=u.movF>0;if(u.hero)BattleFlight.skim(u,moved);const beast=!!(ST[u.type]&&ST[u.type].beast),cl=moved&&typeof climbState==='function'?climbState(u):null;let pose=beast?beastPose(u,moved):procPose(u,moved);
     // (on a hill's slope (the ground's climbState): walking or running up, bent forward on short slow steps; down, leaning on long ones)
     if(cl&&!beast&&((pose>=2&&pose<=5)||(pose>=15&&pose<=18)))pose=cl==='up'?19+Math.floor(B.t*5+(u.v||0))%4:23+Math.floor(B.t*9+(u.v||0))%4;
     // (rocked by a throw: leaning back from it, a step or two back, flinching; a mount rearing on its hocks: gfx/stagger.js)
@@ -626,7 +789,7 @@ function battleEnts(){
   let ents;if(B.terrain&&B.ground){ents=B.obs.filter(inV);propsInView(ents,vx-16,vy-16,vx+v.w+16,vy+v.h+40);for(const u of B.units)if(u.hp>0&&inV(u)&&seenBy(0,u))ents.push(u)}
   else ents=[...B.obs.filter(inV),...B.units.filter(u=>u.hp>0&&inV(u)&&seenBy(0,u))];
   for(const h of B.horses||[])if(inV(h))ents.push(h);// (horses no one rides: battle/dismount.js)
-  return ents.sort((a,b)=>a.y-b.y)}
+  return ents.sort((a,b)=>(a.aloft?1:0)-(b.aloft?1:0)||a.y-b.y)}// (one on the wing over everyone: world/flight.js)
 // (a canvas the field's size, only the part in view: the same pixels as drawing it whole)
 function drawInView(img){const v=camView(),vx=v.x,vy=v.y,W=img.width,H=img.height,x0=clamp(Math.floor(vx)-2,0,W),y0=clamp(Math.floor(vy)-2,0,H),x1=clamp(Math.ceil(vx+v.w)+2,0,W),y1=clamp(Math.ceil(vy+v.h)+2,0,H);
   if(x1>x0&&y1>y0)ctx.drawImage(img,x0,y0,x1-x0,y1-y0,x0,y0,x1-x0,y1-y0)}
@@ -675,13 +838,13 @@ function drawBattle(){
     // (the overdraw reckons in the map scene's pixels, on the camera's whole pixels as drawWorld keeps the scene (a fraction there
     //  left every pixel of the cover's mask off its grid: no tree drawn over anyone): under that transform, each drawn under the field's own)
     if(B.world){const T=ctx.getTransform(),w=B.world,k=T.a*w.scale,cam={x:Math.floor(G.cam.x),y:Math.floor(G.cam.y)};ctx.save();ctx.setTransform(k,0,0,k,T.e+k*(cam.x-w.x0),T.f+k*(cam.y-w.y0));
-      // (the fallen among them by their feet, just behind one standing where they lie: vfx.js corpseEnts)
+      // (the fallen among them on the ground, under everyone standing (byLay): vfx.js corpseEnts)
       const L=E.map(o=>({y:w.world(o).y,own:!o.kind&&!o.dk&&o.team===0,id:o,f:()=>{ctx.setTransform(T);draw(o)}}));
       // (each lying where he fell, up by its ground's lift as he stood; his blood apart, by its far edge, so the living standing in it are
       //  drawn over it, the owner, 2026-11-18: "The blood is draw above characters")
       for(const c of corpseEnts(camView())){const up=(c.corpse.pool*CORPSE_POOL.top+CORPSE_POOL.pad)*WORLD_BATTLE.sprite,at=f=>()=>{ctx.setTransform(T);ctx.translate(0,-fieldLift(c.x,c.y));drawBody(ctx,c.corpse,c.q,c.k,f)};
-        L.push({y:w.world({x:c.x,y:c.y-up}).y,nf:true,f:at(1)},{y:w.world(c).y,nf:true,f:at(2)})}
-      L.sort((a,b)=>a.y-b.y);
+        L.push({y:w.world({x:c.x,y:c.y-up}).y,lay:0,nf:true,f:at(1)},{y:w.world(c).y,lay:1,nf:true,f:at(2)})}
+      L.sort(byLay);
       try{worldOverdraw(L,cam)}finally{ctx.restore()}}else E.forEach(draw)}
   // (each missile and its shadow up by the lift of the ground under it, as the men it flies between: vfx.js fieldLift)
   for(const a of B.arrows){const Lf=fieldLift(a.x,a.y);if(a.arc){const z=Math.max(0,a.z),ang=Math.atan2(a.vy-a.vz,a.vx),sc=Math.min(1,z/50),kind=missileOf(a);
@@ -722,7 +885,15 @@ function drawBattle(){
   ctx.restore();
   calloutFrame();// (the banners for the big moments, over the field: battlehud.js)
 }
-function frame(){
+// (the canvas's width on the page, CSS px, read as the frame begins, before the HUD's sync writes to the page: read after those, it
+// made the browser lay the page out again mid-frame, a phone's battle frame a ms or more (gfx/worldui.js EnemyDifficulty's scale))
+// (FRAME_CSS: what a frame reads of the page once and keeps while it draws: the canvas's width; the safe insets (frameInsets: asked
+//  some 80 times a frame by the minimap's place, each asking making the page's whole style as text, 0.26 MB a frame, by the
+//  allocation profile of 2026-11-29; out of a frame, read afresh as before))
+const FRAME_CSS={w:0,live:false,safe:null};
+const frameInsets=()=>FRAME_CSS.live?FRAME_CSS.safe||(FRAME_CSS.safe=safeInsets()):safeInsets();
+function frame(){FRAME_CSS.live=true;FRAME_CSS.safe=null;try{frameDraw()}finally{FRAME_CSS.live=false}}
+function frameDraw(){FRAME_CSS.w=cv.clientWidth;
   {const sc=document.getElementById('screen');if(sc&&sc.dataset.mode!==G.mode){sc.dataset.mode=G.mode;updateHint();hideTip()}}
   window.mobileWorldHud?.sync();window.mobileBattleHud?.sync();window.campaignHud?.sync();
   // (loading: the overlay over the last frame, nothing drawn under it, so no effect draws a random number meanwhile: ui/loading.js)

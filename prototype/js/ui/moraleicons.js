@@ -116,7 +116,7 @@ function iconPick(x,y,team){
 // unit flag scale based on camera zoom? And make it a bit smaller and more flag like": k 1.5 (was 2, each the same size at any zoom),
 // grown as you come closer and shrunk as you draw back: the camera's zoom against its first view (a field's fitted view, the map's
 // own zoom), softened by zoom.pow, held within zoom.lo..hi
-const UICON={s:13,lift:22,k:1.5,crowd:2,zoom:{pow:1,lo:.6,hi:1.6}};// (its art in pixels, drawn about k times over; crowd: the badges a banner keeps in a press: iconLayout)
+const UICON={s:13,lift:22,big:12,k:1.5,crowd:2,zoom:{pow:1,lo:.6,hi:1.6}};// (its art in pixels, drawn about k times over; big: px a banner stands clear over a big beast's head (a troll, a wyrm, the dragon: by its figure's own height, its health bar under the banner as a man's squares are); crowd: the badges a banner keeps in a press: iconLayout)
 const iconZoom=()=>{const Z=UICON.zoom,r=B?.world?VS/Math.max(1,MAPZOOM.auto):B?.cam?B.cam.z/Math.max(.01,camFar()):1;return Math.max(Z.lo,Math.min(Z.hi,Math.pow(r,Z.pow)))};
 // (a battle drawn sharp (core.js bview, k canvas px a view px), or on the map (VS device px a map px): its art px a whole number of
 // device px, about k times its zoom as many, each flag put on a whole canvas px (iconPx))
@@ -158,11 +158,11 @@ function iconLayout(rt){
   const K=unitIconScale(),S=UICON.s,z=B.cam?B.cam.z:1,rm=reducedMotion(),IP=B.iconPos||(B.iconPos={}),dt=Math.max(0,B.t-(B.iconT??B.t)),sel=selGroups(),items=[];B.iconT=B.t;
   // (an enemy group your side does not see has no icon; one partly seen, over those seen: terrain.js seenBy)
   for(const g in B.groups){if(B.groups[g].resident)continue;const m=B.units.filter(u=>u.grp===g&&u.hp>0&&seenBy(0,u));if(!m.length){delete IP[g];continue}const mo=B.noMorale?null:grpMorale(m);
-    const f=m.filter(u=>!u.rout),at=f.length?f:m,cx=at.reduce((a,u)=>a+u.x,0)/at.length,cy=at.reduce((a,u)=>a+u.y,0)/at.length,top=Math.min(...at.map(u=>u.y));
+    const f=m.filter(u=>!u.rout),at=f.length?f:m,cx=at.reduce((a,u)=>a+u.x,0)/at.length,cy=at.reduce((a,u)=>a+u.y,0)/at.length,top=Math.min(...at.map(u=>u.y-(u.lifted?0:u.z||0)));// (one on the wing: over him where he flies, world/flight.js)
     let p=IP[g];if(!p||rm||B.deploy||B.muster&&(B.muster.active||B.ready)||Math.hypot(p.x-cx,p.y-top)>ICON_FAN.snap)p=IP[g]={x:cx,y:top,dx:p?p.dx:0};else{const k=1-Math.exp(-dt*ICON_FAN.follow);p.x+=(cx-p.x)*k;p.y+=(top-p.y)*k}
     const st=[...(aiHas(B.groups[g])?['ai']:[]),...(mo?statusOf(mo):[])],W=(S+(st.length?Math.ceil(st.length/2)*10+1:0))*K,H=flagH()*K,sp=fromField({x:p.x,y:p.y-iconLift(p)});
     if(sp.x<-W||sp.x>BVW+W||sp.y<0||sp.y>BVH+40)continue;// (off the view: none)
-    items.push({g,m,mo,st,W,H,cx,cy,p,team:m[0].team,bx:sp.x-S*K/2,y:Math.max(4,sp.y-UICON.lift*z*(B.world?WORLD_BATTLE.sprite:1)-H),tier:sel.includes(g)?3:B.iconHov===g?2:m[0].team?0:1})}
+    items.push({g,m,mo,st,W,H,cx,cy,p,team:m[0].team,bx:sp.x-S*K/2,y:Math.max(4,sp.y-Math.max(UICON.lift,...at.filter(u=>u.s.big).map(u=>IndividualHealth.top(actorSprite(u,0,true))+UICON.big))*z*(B.world?WORLD_BATTLE.sprite:1)-H),tier:sel.includes(g)?3:B.iconHov===g?2:m[0].team?0:1})}
   const hit=(a,b)=>a.bx<b.bx+b.W&&b.bx<a.bx+a.W&&a.y<b.y+b.H&&b.y<a.y+a.H,up=items.map((_,i)=>i),root=i=>up[i]===i?i:(up[i]=root(up[i]));
   // (a crowd: a banner whose badges reach over another's keeps its first UICON.crowd, one column, so a press of them stays legible)
   for(const a of items)if(a.st.length>UICON.crowd&&items.some(b=>b!==a&&hit(a,b))){a.st=a.st.slice(0,UICON.crowd);a.W=(S+Math.ceil(a.st.length/2)*10+1)*K}

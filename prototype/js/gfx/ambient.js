@@ -14,8 +14,8 @@
    them (depth.js; they fade nothing over them: nf), the pecking birds, hares, squirrels and butterflies (ambientWorld); flat
    on the ground under everyone, the splashes and the flyers' shadows (ambientFlat); in the air over everyone, under the fog and
    the labels, the flyers (ambientAir); over the night, the fireflies' light (ambientGlow). In battle (render.js drawBattle,
-   under its fog of war: ambientBattle) a few birds burst out of the trees in view as it begins, and crows circle the field once
-   it is over. on: a view over Settings → Ambient life (PREFS ambient, ui.js; off in tests/harness.js: tests/ambient.js turns
+   under its fog of war: ambientBattle) a few birds burst out of the trees in view as it begins, and once it is over the carrion
+   birds may come to its fallen (gfx/carrion.js). on: a view over Settings → Ambient life (PREFS ambient, ui.js; off in tests/harness.js: tests/ambient.js turns
    it on). Every distance in px (the map's, the field's), every time in s; [a, b]: from a to b ---------- */
 /* (owner, 2026-10-19: too many: about a third of the first numbers; density: one value for them all; the hours: dusk and dawn
    livelier, midday quieter (hours, by timeOfDay); the land: half as much on a holding's land or by a road (tame)) */
@@ -38,7 +38,7 @@ const AMBIENT={face:.6,homes:{tiles:8,tries:8,chance:.65,cache:256,quiet:2,memor
   // fireflies on warm nights in the woods (only within near × your sight: what a wood hides; .9, was .45, 2026-11-10: a night's sight
   // so short and their homes so far apart they were almost never seen) and over the marsh
   glow:{every:1,max:8,life:[4,9],near:.9},
-  fish:{every:6,max:1,shore:3,life:1.2},
+  fish:{every:6,max:1,shore:3,life:1.2,clear:5},
   hare:{every:20,max:1,scare:36,speed:[70,90],life:[12,24]},
   // a squirrel on the floor of a wood near you: it sits wait s, then darts off into the trees
   squirrel:{every:25,max:1,scare:26,speed:[60,75],near:.45,wait:[.8,2.5]},
@@ -58,8 +58,9 @@ const AMBIENT={face:.6,homes:{tiles:8,tries:8,chance:.65,cache:256,quiet:2,memor
   duck:{wet:.4,every:16,max:1,scare:32,speed:[5,9],life:[30,50],n:[2,4],turn:[4,8],ashore:.35,walk:6,bank:28,rest:[5,10],fly:{speed:[38,50],rise:20,top:24,settle:[60,110],turn:1.4}},
   lizard:{every:22,max:1,scare:24,speed:[28,40],life:[14,26]},
   vulture:{every:28,max:1,speed:[12,18],alt:[30,46],life:[22,36],range:48},
-  // battle: birds out of trees trees (n each), flying off at speed, climbing rise px a second; crows over the fallen
-  battle:{trees:[2,3],n:[3,5],speed:[44,70],rise:[22,34],life:5,crows:[3,5],r:[24,46],alt:[36,56],spin:.4}};
+  // battle: birds out of trees trees (n each), flying off at speed, climbing rise px a second (the carrion birds once it is over:
+  // gfx/carrion.js CARRION.battle)
+  battle:{trees:[2,3],n:[3,5],speed:[44,70],rise:[22,34],life:5}};
 Object.defineProperty(AMBIENT,'on',{get:()=>prefGet('ambient'),set:v=>{PREFS.ambient.v=!!v},enumerable:true});
 const AMB_KINDS=['flock','peck','crow','gull','fly','glow','fish','hare','squirrel','bat','owl','heron','duck','lizard','vulture'],
   AMB_BIRDS={flock:1,peck:1,crow:1,gull:1,owl:1,heron:1,duck:1,vulture:1},AMB_GROUND={peck:1,hare:1,squirrel:1,fly:1,heron:1,duck:1,lizard:1},
@@ -128,7 +129,7 @@ function ambHomeView(cam,V){const d=AMBIENT.homes.tiles*TILE,S=yourSight(V),r=S.
 function ambQuiet(e){if(!e.hk)return;AMBV.quiet.delete(e.hk);AMBV.quiet.set(e.hk,Clock.hours()+AMBIENT.homes.quiet);
   if(AMBV.quiet.size>AMBIENT.homes.memories)AMBV.quiet.delete(AMBV.quiet.keys().next().value)}
 function ambRemains(p){if(!AMBIENT.on||!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<0||p.y<0||p.x>=MW*TILE||p.y>=MH*TILE)return;
-  const key='m'+Math.floor(p.x/TILE)+':'+Math.floor(p.y/TILE);AMBV.meals.delete(key);AMBV.meals.set(key,{x:p.x,y:p.y,until:Clock.hours()+24*AMBIENT.homes.remains});
+  const key='m'+Math.floor(p.x/TILE)+':'+Math.floor(p.y/TILE);AMBV.meals.delete(key);AMBV.meals.set(key,{x:p.x,y:p.y,until:Clock.hours()+24*AMBIENT.homes.remains,...Carrion.plan()});// (its carrion birds: gfx/carrion.js)
   if(AMBV.meals.size>AMBIENT.homes.memories)AMBV.meals.delete(AMBV.meals.keys().next().value)}
 worldOn('fight:ended',d=>ambRemains(d.fight));
 worldOn('battle:ended',d=>{if(d.how==='won'||d.how==='lost')ambRemains(d.enc&&d.enc.ref||P)});
@@ -147,6 +148,9 @@ function ambPlace(e,h){e.hk=h.key;e.home=h;e.species=h.species;
 function ambShadow(alt){const f=Math.max(0,Math.min(1,Clock.frac/NIGHT_AT));return[alt*(.45-.9*f),alt*(.1+.12*Math.abs(.5-f))]}
 
 // may one of kind k be born at (x, y) now: in your sight, on its ground, at its hours, in its weather
+// (water as painted, clear px round a point: a water tile's corner by the shore is painted land (the owner, 2026-11-29: "I saw fish on the
+//  land with water effect"; its leap and rings were placed by the tile alone))
+function ambClearWater(x,y,r){return drawnWet(x,y)&&drawnWet(x-r,y)&&drawnWet(x+r,y)&&drawnWet(x,y-r)&&drawnWet(x,y+r)}
 function ambientCan(k,x,y){
   if(!inSight(x,y))return false;
   const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE),t=tAt(tx,ty),c=climAt(x,y),w=WEATHER.kinds[ambWeather()].like,d=darkness(),near=f=>yourSight().sees(x,y,f);
@@ -156,7 +160,7 @@ function ambientCan(k,x,y){
   if(k==='gull')return d<.35&&ambHabitat(k,x,y);
   if(k==='fly')return d<.1&&w==='clear'&&(c==='grass'||c==='swamp')&&t===T_OPEN&&ambLot(tx,ty)<2;
   if(k==='glow')return d>.55&&w==='clear'&&(c==='grass'||c==='swamp')&&(t===T_FOREST?near(AMBIENT.glow.near):c==='swamp'&&t!==T_WATER&&t!==T_MOUNT);
-  if(k==='fish')return c!=='frost'&&ambShore(x,y,AMBIENT.fish.shore);
+  if(k==='fish')return c!=='frost'&&ambShore(x,y,AMBIENT.fish.shore)&&ambClearWater(x,y,AMBIENT.fish.clear);
   if(k==='hare')return d<.6&&ambHabitat(k,x,y);
   if(k==='squirrel')return d<.4&&t===T_FOREST&&c!=='desert'&&near(AMBIENT.squirrel.near);
   if(k==='bat')return (timeOfDay()==='Dusk'||timeOfDay()==='Night')&&w==='clear'&&ambHabitat(k,x,y);
@@ -173,11 +177,11 @@ function ambFigures(x0,y0,x1,y1){const out=[],add=o=>{if(o&&o.x>=x0&&o.x<=x1&&o.
   if(!P.stay)add(P);for(const o of W.parties)if(!o.dead&&!o.inside)add(o);for(const f of W.folk||[])if(f.st!=='in'&&f.st!=='town')add(f);
   for(const L of [W.caravans,W.refugees,W.monsters])for(const o of L||[])add(o);for(const e of roadList())if(!e.trace&&!e.gone)add(e);return out}
 const ambNear=(F,x,y)=>{let b=null,bd=1e9;for(const o of F){const d=Math.hypot(o.x-x,o.y-y);if(d<bd){bd=d;b=o}}return [b,bd]};
-// (the crows' places in view: a fight, a trace on the road (a body, a burnt wagon), ruins you know: [key, x, y])
-function ambAnchors(){const out=[];for(const f of W.fights)out.push(['f'+f.id,f.x,f.y]);
+// (the crows' places in view: a trace on the road (a body, a burnt wagon), ruins you know, an army on the march: [key, x, y]; none
+// over a fight nor its fallen: the carrion birds come to those in their own time, gfx/carrion.js)
+function ambAnchors(){const out=[];
   for(const e of roadList())if(e.trace&&!e.gone)out.push(['r'+e.i,e.x,e.y]);
   for(const s of W.sites)if(s.type==='ruins'&&s.seen)out.push(['s'+s.i,s.x,s.y]);
-  for(const [key,p] of AMBV.meals)if(Clock.hours()<p.until)out.push([key,p.x,p.y]);
   for(const p of [P,...W.parties])if(!p.dead&&!p.inside&&!p.gone&&(p.tx!=null||p.state==='march'||p.order==='follow')){
     let n=0;for(const k in p.tc||{})n+=p.tc[k];if(n>=AMBIENT.homes.army)out.push(['a'+(p===P?'player':p.uid||p.name||p.id),p.x,p.y])}
   return out}
@@ -312,6 +316,7 @@ function ambientWorld(ents,cam,V){
   // (a fish's leap and splash: among the figures by its water's line, so a pier, a moored boat or a house before it covers it; the owner,
   // 2026-11-14: "the drawing layer between fish animation is not valid", it was drawn flat over all that stands)
   for(const e of L)if(e.k==='fish')ents.push({x:e.x,y:e.y,nf:1,f:()=>{ctx.save();ambFish(e,cam);ctx.restore()}});
+  Carrion.step(dt,F,inV);Carrion.ground(ents,cam);// (the carrion birds at the fallen: gfx/carrion.js)
   for(const e of L)if(AMB_GROUND[e.k]&&!(e.k==='peck'&&e.st!=='peck'&&e.st!=='perch')&&!(e.k==='heron'&&e.st==='flee')&&!(e.k==='duck'&&e.st==='fly'))ents.push({x:e.x,y:e.y,nf:1,f:()=>ambGround(e,cam)})}
 // ---- the pictures: tiny, crisp, made once (rows of letters, each a colour; '.' clear), each also facing left. At the lab's scale:
 // each px of them a fine px (drawn at ambK, WORLD_VIEW.build, of their size: ambPut), as big on the map as they were with twice the
@@ -400,6 +405,10 @@ function ambSpr(){if(AMBS)return AMBS;const both=s=>[s,ambFlip(s)],L=AMB_LOOK,pi
   const perch={sparrow:[['..hb','txdd','.yy.'],['....','txdh','.yyb']],pigeon:[['..hb','.xdh','txdd','.yy.'],['....','.xdd','txdh','.yyb']],
     raven:[['....hb','.xxdh.','txxdd.','..y.y.'],['......','.xxdd.','txxddh','..y.yb']]},S={air};
   for(const sp in perch)S[sp]=perch[sp].map(r=>both(pic(r,sp)));
+  // (the carrion birds down on the fallen, gfx/carrion.js: head up, then down to tear; a crow (0.45 m: 5 px), the frost's raven, a
+  //  vulture hunched over its broad wings, its bare head pale (1 m: 9 px))
+  S.down={raven:S.raven,crow:[['...hb','.xdh.','txdd.','.y.y.'],['.....','.xdd.','txddh','.y.yb']].map(r=>both(pic(r,'crow'))),
+    vulture:[['......hb.','.....wh..','.xxxddd..','txxxxdd..','.txxddd..','...y.y...'],['.........','.........','.xxxddw..','txxxxddh.','.txxdddhb','...y.y...']].map(r=>both(pic(r,'vulture')))};
   // (a heron standing tall, its long neck in an S, its black crest trailing, on long legs (cut at the waterline as it wades))
   S.heron=both(pic(['...khbb','....w..','....w..','...w...','.lldw..','tdddd..','...y...','...y...','..y.y..'],'heron'));
   // (a mallard: swimming low with a waterline under it, no legs; on land on its orange legs, two steps of a waddle; preening, its head
@@ -448,9 +457,10 @@ function ambBirds(e,f){const S=ambSpr(),rm=reducedMotion(),A=S.air,LA=AMB_LOOK.a
 // flat on the ground, under everyone (render.js drawWorld): the flyers' shadows, offset from
 // under them as the sun throws them (a lens of fine px, about the bird's span: a vulture's broad, a sparrow's a speck)
 function ambientFlat(cam){
-  const L=AMBV.list;if(!AMBIENT.on||!L.length)return;const q=ambK(),sn=v=>Math.round(v/q)*q;ctx.save();ctx.fillStyle='rgb('+SHADOW.col.join(',')+')';
-  for(const e of L){if(e.k==='fish')continue;ambBirds(e,(x,y,alt,s,a)=>{const w=Math.max(2,Math.round(s.width*.6)),sh=ambShadow(alt),X=sn(snapV(x+sh[0])-cam.x),Y=sn(snapV(y+sh[1])-cam.y);ctx.globalAlpha=.22*a;
-    ctx.fillRect(X-(w>>1)*q,Y,w*q,q);if(w>3)ctx.fillRect(X-((w>>1)-1)*q,Y+q,(w-2)*q,q)})}
+  const L=AMBV.list;if(!AMBIENT.on)return;const q=ambK(),sn=v=>Math.round(v/q)*q;ctx.save();ctx.fillStyle='rgb('+SHADOW.col.join(',')+')';
+  const sh=(x,y,alt,s,a)=>{const w=Math.max(2,Math.round(s.width*.6)),sh=ambShadow(alt),X=sn(snapV(x+sh[0])-cam.x),Y=sn(snapV(y+sh[1])-cam.y);ctx.globalAlpha=.22*a;
+    ctx.fillRect(X-(w>>1)*q,Y,w*q,q);if(w>3)ctx.fillRect(X-((w>>1)-1)*q,Y+q,(w-2)*q,q)};
+  for(const e of L)if(e.k!=='fish')ambBirds(e,sh);Carrion.air(sh);
   ctx.restore()}
 // (a fish's leap, its body turning over the arc, then its rings spreading and a few drops: ambientWorld queues it among the
 // figures; each a fine px)
@@ -461,8 +471,9 @@ function ambFish(e,cam){const p=e.t/e.life,q=ambK(),X=snapV(e.x)-cam.x,Y=snapV(e
       for(let dx=-r;dx<=r;dx++){const dy=Math.round(ry*Math.sqrt(Math.max(0,1-(dx/(r+.5))**2)));f(dx,-dy,1,1);if(dy)f(dx,dy,1,1)}
       if(u<.5){ctx.globalAlpha=1-u*2;f(-2,-4-Math.round(u*8),1,1);f(2,-2-Math.round(u*10),1,1);f(0,-5-Math.round(u*6),1,1)}}}
 // in the air, over everyone (render.js drawWorld: before the fog, which puts what is out of your sight under it)
-function ambientAir(cam){const L=AMBV.list;if(!AMBIENT.on||!L.length)return;const k=ambK();ctx.save();
-  for(const e of L)ambBirds(e,(x,y,alt,s,a)=>{if(a<=0)return;ctx.globalAlpha=a;ctx.drawImage(s,snapV(x)-cam.x-(s.width>>1)*k,snapV(y-alt)-cam.y-1,s.width*k,s.height*k)});
+function ambientAir(cam){const L=AMBV.list;if(!AMBIENT.on)return;const k=ambK();ctx.save();
+  const put=(x,y,alt,s,a)=>{if(a<=0)return;ctx.globalAlpha=a;ctx.drawImage(s,snapV(x)-cam.x-(s.width>>1)*k,snapV(y-alt)-cam.y-1,s.width*k,s.height*k)};
+  for(const e of L)ambBirds(e,put);Carrion.air(put);
   ctx.restore()}
 // the fireflies' light, over the night (render.js drawWorld, after the dark): only in your sight, and in a wood only near you; a fine
 // px of light, a cross of glow round it
@@ -476,24 +487,27 @@ function ambientGlow(cam){const L=AMBV.list;if(!AMBIENT.on||!L.some(e=>e.k==='gl
    1; a field without trees has none), and once it is over crows come circling over the fallen nearest the middle of the view.
    AMBV.bt: this battle's (b: which battle), dropped with it ---------- */
 function ambientBattle(){
-  if(!AMBIENT.on||!B)return;const now=performance.now()/1000;let S=AMBV.bt;if(!S||S.b!==B)S=AMBV.bt={b:B,burst:false,crows:false,list:[],t:now};
+  if(!AMBIENT.on||!B)return;const now=performance.now()/1000;let S=AMBV.bt;if(!S||S.b!==B)S=AMBV.bt={b:B,burst:false,crows:false,list:[],meal:null,t:now};
   const dt=Math.min(.1,Math.max(0,now-S.t));S.t=now;
   if(!S.burst&&!B.deploy){S.burst=true;ambBurst(S)}
-  if(!S.crows&&B.over){S.crows=true;ambFieldCrows(S)}
-  if(!S.list.length)return;const z=camPx(),sn=v=>Math.round(v*z)/z,Sp=ambSpr(),rm=reducedMotion(),k=ambK();// (the map's birds, their px fine px: as big on the field as they were)
-  for(const b of S.list){b.t+=dt;if(b.k==='crow'){b.a+=b.w*dt;b.x=b.cx+Math.cos(b.a)*b.r;b.y=b.cy+Math.sin(b.a)*b.r*.5}else if(b.t>b.d){b.x+=b.vx*dt;b.y+=b.vy*dt;b.alt+=b.va*dt}}
+  if(!S.crows&&B.over){S.crows=true;S.meal=Carrion.field(S)}// (the carrion birds to its fallen, in their own time: gfx/carrion.js)
+  if(S.meal)Carrion.fieldStep(S.meal,dt);const C=S.meal?S.meal.birds:[];
+  if(!S.list.length&&!C.length)return;const z=camPx(),sn=v=>Math.round(v*z)/z,Sp=ambSpr(),rm=reducedMotion(),k=ambK();// (the map's birds, their px fine px: as big on the field as they were)
+  for(const b of S.list){b.t+=dt;if(b.t>b.d){b.x+=b.vx*dt;b.y+=b.vy*dt;b.alt+=b.va*dt}}
   S.list=S.list.filter(b=>b.t<b.life);
-  const al=b=>b.k==='crow'?Math.min(1,b.t/.8):Math.max(0,Math.min(1,(b.life-b.t)/.6));
+  const al=b=>Math.max(0,Math.min(1,(b.life-b.t)/.6)),pig=b=>Sp.air.pigeon[ambBeat(AMB_LOOK.air.pigeon,b.t+b.ph,rm)];
+  const shade=(x,y,alt,s,a)=>{const sh=ambShadow(alt),w=Math.max(2,Math.round(s.width*.6))*k;ctx.globalAlpha=.22*a;ctx.fillRect(sn(x+sh[0])-w/2,sn(y+sh[1]),w,k)},
+    put=(x,y,alt,s,a)=>{ctx.globalAlpha=a;ctx.drawImage(s,sn(x)-(s.width>>1)*k,sn(y-alt)-1,s.width*k,s.height*k)};
   ctx.save();ctx.fillStyle='rgb('+SHADOW.col.join(',')+')';
-  for(const b of S.list){if(b.k!=='crow'&&b.t<=b.d)continue;const sh=ambShadow(b.alt);ctx.globalAlpha=.22*al(b);const w=Math.max(2,Math.round(Sp.air[b.k==='crow'?'crow':'pigeon'][1].width*.6))*k;ctx.fillRect(sn(b.x+sh[0])-w/2,sn(b.y+sh[1]),w,k)}
-  for(const b of S.list){if(b.k!=='crow'&&b.t<=b.d)continue;const sp=b.k==='crow'?'crow':'pigeon',s=Sp.air[sp][ambBeat(AMB_LOOK.air[sp],b.t+b.ph,rm)];ctx.globalAlpha=al(b);ctx.drawImage(s,sn(b.x)-(s.width>>1)*k,sn(b.y-b.alt)-1,s.width*k,s.height*k)}
+  for(const b of S.list)if(b.t>b.d)shade(b.x,b.y,b.alt,Sp.air.pigeon[1],al(b));
+  for(const b of C)if(b.air)shade(b.x,b.y,b.alt,b.pic(rm),b.alpha);
+  // (those down on the fallen, by their feet; then everything on the wing)
+  for(const b of C)if(!b.air){const p=b.pic(rm);ctx.globalAlpha=b.alpha;ctx.drawImage(p,sn(b.x)-(p.width>>1)*k,sn(b.y)-p.height*k+k,p.width*k,p.height*k)}
+  for(const b of S.list)if(b.t>b.d)put(b.x,b.y,b.alt,pig(b),al(b));
+  for(const b of C)if(b.air)put(b.x,b.y,b.alt,b.pic(rm),b.alpha);
   ctx.restore()}
 // (the birds out of the trees: trees trees in view (toward its middle), n birds each, off every way from its crown, one after another)
 function ambBurst(S){const A=AMBIENT.battle,T=B.ground&&B.ground.props;if(!T)return;const {x:vx,y:vy,w,h}=camView(),s=reducedMotion()?AMBIENT.slow:1;
   const inB=(p,f,g)=>p.dk===1&&p.x>=vx+w*f&&p.x<=vx+w*(1-f)&&p.y>=vy+h*g+16&&p.y<=vy+h*(1-g)+16,mid=T.filter(p=>inB(p,.2,.15)),trees=mid.length?mid:T.filter(p=>inB(p,0,0));// (the middle of the view first)
   for(let i=0,k=Math.max(1,Math.round(ambInt(A.trees)*(reducedMotion()?AMBIENT.calm:1)));i<k&&trees.length;i++){const p=trees.splice(Math.floor(ambR()*trees.length),1)[0],top=Math.max(8,(p.y-p.box[1])*.7);
     for(let q=0,n=ambInt(A.n);q<n;q++){const a=ambR()*6.283,v=ambIn(A.speed)*s;S.list.push({k:'bird',x:p.x+(ambR()-.5)*8,y:p.y,alt:top,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.6,va:ambIn(A.rise)*s,t:0,d:ambR()*.5,life:A.life,ph:ambR()*6.283})}}}
-// (crows over the fallen nearest the middle of the view, or its middle when none fell)
-function ambFieldCrows(S){const A=AMBIENT.battle,v=camView(),mx=v.x+v.w/2,my=v.y+v.h/2,cs=B.corpses||[];
-  const o=cs.length?cs.reduce((a,b)=>Math.hypot(b.x-mx,b.y-my)<Math.hypot(a.x-mx,a.y-my)?b:a):{x:mx,y:my},dir=ambR()<.5?1:-1;
-  for(let i=0,n=Math.max(2,Math.round(ambInt(A.crows)*(reducedMotion()?AMBIENT.calm:1)));i<n;i++)S.list.push({k:'crow',cx:o.x,cy:o.y,r:ambIn(A.r),a:ambR()*6.283,w:A.spin*dir*(.8+ambR()*.4)*(reducedMotion()?AMBIENT.slow:1),alt:ambIn(A.alt),ph:ambR()*6.283,t:0,d:0,life:1e9,x:o.x,y:o.y})}
