@@ -78,5 +78,34 @@ const WEATHER={on:true,
       battle:{spd:.95},
       art:{dim:[255,196,110,.07]}}},
 };
+/* the wind (gfx/wind.js; the owner, 2026-11-29: "make the wind system so the grass not always sway, it should sway based on wind,
+   same goes for trees with leaf falling and flow with the wind (but not too much)"). Drawn only.
+   Its strength, 0 (still air) to 1 (a gale): by the weather where you look (kinds: each kind's base; fronts blended as the sky is),
+   times its gusts: two slow waves in time (gust.slow, gust.quick s; gust.far px a wave across the land) between its lull and 1 (lull:
+   in still weather, in a gale: the calmer the day the deeper its lulls), so on a clear day the air stands still about half the time,
+   between breezes, and a storm never drops under half its strength. Under calm nothing moves.
+   Its way, west or east: the falling weather's own slant (a kind's art.fall.vx), else the day's and the region's (turn: days it holds).
+   grass: a clump's lean (worldterrain.js terrainEnts; the crops' too, worldart.js CropWind), always downwind (the owner, 2026-11-29:
+     "make sure grass sway with the wind directions, and less sway when there no wind"): as a gust's wave comes over it it bends
+     sway px that way at the wave's crest (at a breeze, at a gale; gust: how sharp the crest, 1 a plain wave, more a shorter
+     crest and more of the grass upright between), and a strong wind holds it lean px down besides at a gale. So a breeze ticks a
+     clump in six or so a px downwind as each gust passes, and in a gale all of it lies over, one to three px, rolling.
+   tree: what stands sways by its kind's share (kinds), from strength from up: its crown moved lean fine px downwind at a gale and
+     sway (at from, at a gale) fine px more as a gust passes, downwind only as the grass, most at most; its trunk still (split: the crown's share of its picture; its
+     middle half as far).
+   leaf: leaves let go by the trees in view, from strength from: rate a second a tree at a gale, times the season's and the climate's
+     share (season, clims: none from the frost's firs or the desert), most at once; each falls fall px a second from its crown, drifts
+     drift px a second downwind at a gale, flutters flutter px side to side, lies rest s where it lands, then fades; size fine px
+     (two by one of them, turning), its tree's leaf colour times lit.
+   streak: the wind seen (the owner, 2026-11-29: "Can you add the wind effect?"): from strength from, thin pale streaks sweep downwind
+     across the view, rate a second (at from, at a gale), most at once: each len px long and thick px thick, curling curl px, running speed px a second
+     (times the wind's strength), there life s, faint (alpha at its middle, less toward its ends and as it comes and goes) ---------- */
+const WIND={on:true,calm:.12,
+  kinds:{clear:.22,cloudy:.42,rain:.6,storm:1,fog:.04,snow:.35,blizzard:1,sandstorm:1,heat:.1},
+  gust:{slow:37,quick:13,far:900,lull:[0,.5]},turn:2,
+  grass:{sway:[.6,2.6],lean:1.1,gust:2},
+  tree:{from:.2,sway:[.4,1.4],lean:.8,most:2,split:.36,kinds:{tree:1,bush:.6,reeds:1,fern:.5}},
+  leaf:{on:true,from:.2,rate:.22,most:48,fall:[7,13],drift:[14,34],flutter:2.2,rest:2.5,season:{spring:.5,summer:.5,autumn:2.5,winter:.25},clims:{grass:1,swamp:.7},size:2,lit:1.3},
+  streak:{on:true,from:.3,rate:[1,7],most:14,len:[40,90],speed:[80,160],life:[.9,1.6],curl:3,thick:1,alpha:.5,col:'255,255,255'}};
 // (the kinds in their order: the save's indices)
 const WEATHER_KINDS=Object.keys(WEATHER.kinds);

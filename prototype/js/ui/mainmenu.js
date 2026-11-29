@@ -21,6 +21,7 @@ const MainMenu={el:null,scene:null,size:'',drawn:0,lore:0,loreAt:0,still:false,
   init(){const el=this.el=document.getElementById('mainmenu');if(!el)return;
     el.addEventListener('click',e=>{const b=e.target.closest('[data-mm]');if(b&&!b.disabled)this.pick(b.dataset.mm)});
     addEventListener('keydown',e=>this.key(e));addEventListener('resize',()=>{this.size=''});
+    {const b=document.createElement('div');b.className='mm-build';b.textContent='Build '+BUILD;el.appendChild(b)}// (which version this is: core.js BUILD)
     this.loreAt=performance.now();this.lore=Math.floor(Date.now()/MAINMENU.loreMs)%MAINMENU.lore.length;this.loreShow()},
   // (a button: what it does is the title's own act)
   pick(k){({new:()=>act('menu','new'),continue:()=>act('load'),settings:()=>act('menu','settings'),quit:()=>act('menu','exit'),load:()=>act('menu','load'),wiki:()=>act('menu','wiki')}[k]||(()=>{}))()},

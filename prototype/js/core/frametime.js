@@ -1,11 +1,18 @@
 'use strict';
 // Real elapsed time is consumed in bounded steps. Returning false ends catch-up at a mode transition.
-const FRAME_TIME={step:.05,catchup:.25,reserve:2,task:4};
+/* battle: the most of it a frame of a battle consumes, one step (the owner, 2026-11-29: "Can you also optimize the battle? It still
+   seems to be lag"). A battle's step is the dear part of its frame, and a frame that took longer than a step ran the battle again
+   to make the time up, up to five times (catchup), so it took longer still: once a phone fell under 20 frames a second it fell on
+   to 3 (measured, a 40-a-side fight, the CPU slowed 2x: 13 frames a second, 4x: 3). One step a frame: a frame too slow for it
+   slows the battle instead (at 10 frames a second it runs at half speed), and the frames stay as many as the drawing allows. */
+const FRAME_TIME={step:.05,catchup:.25,battle:.05,reserve:2,task:4};
 const FrameTime={
   pending:0,
   reset(){this.pending=0},
-  advance(elapsed,run){
-    this.pending=Math.min(FRAME_TIME.catchup,this.pending+Math.max(0,elapsed));
+  // (the most of the time passed a frame may make up now: a battle's one step, else the catch-up)
+  most(battle){return battle?FRAME_TIME.battle:FRAME_TIME.catchup},
+  advance(elapsed,run,most=FRAME_TIME.catchup){
+    this.pending=Math.min(most,this.pending+Math.max(0,elapsed));
     while(this.pending>1e-9){
       const dt=Math.min(FRAME_TIME.step,this.pending);this.pending-=dt;
       if(run(dt)===false){this.reset();break}

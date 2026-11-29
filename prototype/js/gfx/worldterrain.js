@@ -107,7 +107,9 @@ function* terrainChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
      water on their own ground, a house 30% of it). heldT: a tile a building or a camp stands on (lots.js OCC: a lot's own box, not its
      fields); it weighs shore.hold as land in the shore's field (the curve bows out round it, still a curve); near one the shore's
      wandering is calmed (calm: by shore.calm, eased in over the tiles about it: heldN); and no px of its own tile is water */
-  const heldT=(tx,ty)=>{if(!OCC||tx<0||ty<0||tx>=MW||ty>=MH)return false;const id=OCC[ty*MW+tx];if(!id)return false;const l=id>0&&LOT[id];return !l||tx>=l.x&&tx<l.x+l.n&&ty>=l.y&&ty<l.y+l.n},
+  // (a bridge's two ends hold theirs too: its abutments stood on the water's edge where the shore's curve cut their tile)
+  const XE=WM.xEnds||(WM.xEnds=(()=>{const A=new Uint8Array(MW*MH);for(const c of WM.crossings||[])if(c.kind==='bridge'){if(c.i>=0&&c.i<A.length)A[c.i]=1;if(c.j>=0&&c.j<A.length)A[c.j]=1}return A})());
+  const heldT=(tx,ty)=>{if(tx<0||ty<0||tx>=MW||ty>=MH)return false;if(XE[ty*MW+tx])return true;if(!OCC)return false;const id=OCC[ty*MW+tx];if(!id)return false;const l=id>0&&LOT[id];return !l||tx>=l.x&&tx<l.x+l.n&&ty>=l.y&&ty<l.y+l.n},
     heldN=(gx,gy)=>{const u=(gx-8)/TS,v=(gy-8)/TS,tx=Math.floor(u),ty=Math.floor(v);let any=false;for(let q=-1;q<=2&&!any;q++)for(let p=-1;p<=2;p++)if(heldT(tx+p,ty+q)){any=true;break}if(!any)return 0;
       const bx=labBS(u-tx),by=labBS(v-ty);let h=0;for(let q=0;q<4;q++)for(let p=0;p<4;p++)if(heldT(tx+p-1,ty+q-1))h+=bx[p]*by[q];return h},
     calm=(gx,gy)=>1-T.shore.calm*Math.min(1,heldN(gx,gy)*2);
@@ -515,7 +517,7 @@ function grassLay(sx,sy,w,h,r){const T=TGRASS,BD=WORLD_FLORA.grass.layer.band,b0
 // left out here too: they stood up round a man's feet and were gone behind him), and with them the clumps further south that lie over
 // them in the layer and those reaching in from either side, in the layer's order: so the patch is the layer's picture px for px
 // (grassPatch), and laying it changes nothing but where his body was drawn
-const GRASS_OVER={buf:null,cv:null,none:-128};
+const GRASS_OVER={buf:null,cv:null,none:-128,zero:[0,0]};
 // (the patch for a man whose foot is at (x, y): its px (U, BWb a row), its size and its corner in fine px; null: no grass by him)
 function grassPatch(x,y,hw,r){const T=TGRASS,FL=PX.flora,A=FL.grassAtlas(),n=FL.lean,GW=FL.GW,GH=FL.GH,NO=GRASS_OVER.none,
     L=typeof LIFT_NOW==='number'?LIFT_NOW:0,fy=Math.round((y-L)*r),fx0=Math.round((x-hw)*r)-GW,fx1=Math.round((x+hw)*r)+GW,BW=fx1-fx0+1,BH=2*GH+2,oy=fy-GH;let U=null,BWb=0;
@@ -526,9 +528,23 @@ function grassPatch(x,y,hw,r){const T=TGRASS,FL=PX.flora,A=FL.grassAtlas(),n=FL.
       const sp=A.px[(Gr.T[k]*4+Gr.V[k])*(2*n+1)+Gr.L[k]+n],D=sp.D,Cc=sp.C,bx=X-fx0-5,by=Gr.Y[k]-oy-9;
       for(let j=0,q=0;j<Cc.length;j++,q+=2){const px=bx+D[q],py=by+D[q+1];if(px>=0&&py>=0&&px<BW&&py<BH)U[py*BWb+px]=Cc[j]}}}
   return U?{U,BWb,BW,BH,fx0,oy,L}:null}
-function grassOver(x,y,hw){const r=typeof sceneRes==='function'?sceneRes():1,T=TGRASS;if(r<=1||!T.recs||!T.cam||!PX.flora||WDEPTH.ghosting)return;const p=grassPatch(x,y,hw,r);if(!p)return;
+// (where patch p of the man at (x, y) is laid, in the px his drawing is in: the layer's place, his part of a px taken back off)
+function grassPlace(p,x,y,r,cam){const d=VS>1?subOf({x,y}):GRASS_OVER.zero;return[p.fx0/r-cam.x-d[0],p.oy/r+p.L-cam.y-d[1]]}
+/* Only over his own feet (the owner, 2026-11-29, a fourth time: "Do you really fix the unit touching grass?"): the patch is as wide
+   as he is and two clumps deep, and it was laid whole, over whatever else had been drawn there since the layer: the next man's
+   legs and shadow, a stone, a flower. So grass came and went over a man's neighbours as he walked by them: measured with no wind,
+   17 men walking, 119 screen px a frame changed by it, 57% of them outside the man it was laid for. Now it is cut to his own
+   body's width (cw px each side of him) and from a clump's height over his feet down to his feet, no lower: nothing beside him,
+   under him or on anyone else is touched. And it is not counted in the box the depth pass takes for his body (depth.js dbImage,
+   WDEPTH.trk): counted, that box was a clump wider each side and a clump deeper than he is, so a bush beside him or south of his
+   feet was taken to cover him, put back over the patch, and your own man's ghost drawn on it. Measured after both: 13 px a frame,
+   none of them off a figure's own legs (tests/grasswalk.js) */
+function grassOver(x,y,hw,cw=hw){const r=typeof sceneRes==='function'?sceneRes():1,T=TGRASS;if(r<=1||!T.recs||!T.cam||!PX.flora||WDEPTH.ghosting)return;const p=grassPatch(x,y,hw,r);if(!p)return;
   GRASS_OVER.cv.getContext('2d').putImageData(GRASS_OVER.buf,0,0,0,0,p.BW,p.BH);
-  ctx.drawImage(GRASS_OVER.cv,0,0,p.BW,p.BH,p.fx0/r-T.cam.x,p.oy/r+p.L-T.cam.y,p.BW/r,p.BH/r)}
+  // (laid where the layer lies, not where he is drawn: a man walking is drawn moved by a part of a px, his place to 1/VS px (render.js
+  //  subT), and the grass over his feet was moved with him, so it slid a screen px to and fro against the grass round it as he went
+  //  (the owner, 2026-11-29, again: "why i still see grass shaking when my hero hit them"); that part of a px taken back off here)
+  const q=grassPlace(p,x,y,r,T.cam),GH=PX.flora.GH,cx=q[0]+(x*r-p.fx0)/r,trk=WDEPTH.trk;WDEPTH.trk=false;ctx.save();ctx.beginPath();ctx.rect(cx-cw,q[1],2*cw,GH/r);ctx.clip();try{ctx.drawImage(GRASS_OVER.cv,0,0,p.BW,p.BH,q[0],q[1],p.BW/r,p.BH/r)}finally{ctx.restore();WDEPTH.trk=trk}}
 // footprints, the lab's (LAB.prints; the owner, 2026-11-16: "Do all that"): a man walking leaves a print every step px, left and right of his
 // way, where the ground takes one (printGround: snow, sand, the marsh, wet ground by the water, and fainter grass and a dirt road), fading over fade s; kept in a ring
 // (fine px x, y lifted with the land, the time, the ground, the side), drawn under the grass (terrainEnts)
@@ -584,7 +600,8 @@ function climShares(cw,cl,tx,ty,fu,fv){const bx=labBS(fu),by=labBS(fv);for(let q
 // (the pick among a px's climates' shares: by a slow noise, a little grain at its edge, so a climate's border runs in ragged tongues and
 //  islands, not px by px salt and pepper (the owner, 2026-11-16: "Snow area looks too hard"))
 function climPick(gx,gy){const C=WORLD_TERRAIN.climPick;return Math.max(0,Math.min(.999,.5+(wnoise2(gx/C.sc,gy/C.sc,604)-.5)*C.k+(hs(gx,gy,603)-.5)*C.grain))}
-function terrainEnts(ents,cam){const r=sceneRes();bridgeEnts(ents,cam);if(r<=1)return;const WA=WorldArt,x0=cam.x-48,x1=cam.x+VW+48,y0=cam.y-8,y1=cam.y+VH+64,FL=PX.flora;
+function terrainEnts(ents,cam){const r=sceneRes();Wind.read(cam.x+VW/2,cam.y+VH/2);bridgeEnts(ents,cam);if(r<=1)return;// (the wind where you look, read once a frame: gfx/wind.js)
+ const WA=WorldArt,x0=cam.x-48,x1=cam.x+VW+48,y0=cam.y-8,y1=cam.y+VH+64,FL=PX.flora;
   const c0=Math.max(0,Math.floor(x0/CHUNK)),c1=Math.min(WA.cols-1,Math.floor(x1/CHUNK)),r0=Math.max(0,Math.floor(y0/CHUNK)),r1=Math.min(WA.rows-1,Math.floor(y1/CHUNK));
   const recs=[];for(let cy=r0;cy<=r1;cy++)for(let cx=c0;cx<=c1;cx++){const c=WA.chunks.get(cy*WA.cols+cx);if(c&&c.props&&c.fr===r)recs.push(c)}
   // (the grass)
@@ -595,8 +612,8 @@ function terrainEnts(ents,cam){const r=sceneRes();bridgeEnts(ents,cam);if(r<=1)r
   const LY=WORLD_FLORA.grass.layer,half=WorldArt.liveOk&&LY.every>1,M=half?LY.margin:0,VWr=(VW+1)*r,VHr=(VH+1)*r,T0=TGRASS.cam0,
     sdx=T0?(cam.x-T0.x)*r:0,sdy=T0?(cam.y-T0.y)*r:0;
   if(half&&TGRASS.skip<LY.every-1&&TGRASS.cv&&TGRASS.r===r&&TGRASS.cv.width===VWr+2*M&&TGRASS.cv.height===VHr+2*M&&Math.abs(sdx)<=M&&Math.abs(sdy)<=M){TGRASS.skip++;grassLay(M+sdx,M+sdy,VWr,VHr,r)}
-  else{const now=performance.now(),dt=Math.min(.1,(now-(TGRASS.t||now))/1000),G=WORLD_FLORA.grass,t=now/1000,BW=VWr+2*M,BH=VHr+2*M,A=FL.grassAtlas(),n=FL.lean,GW=FL.GW,GH=FL.GH,
-      w1=t*1.9,w2=t*G.gust[1]*6.28/3,g2=6.28/G.gust[0],cxr=cam.x*r-M,cyr=cam.y*r-M;TGRASS.t=now;TGRASS.skip=0;TGRASS.cam0={x:cam.x,y:cam.y};TGRASS.r=r;TGRASS.ox=cxr;TGRASS.oy=cyr;
+  else{const now=performance.now(),dt=Math.min(.1,(now-(TGRASS.t||now))/1000),G=WORLD_FLORA.grass,t=now/1000,WN=Wind.now,BW=VWr+2*M,BH=VHr+2*M,A=FL.grassAtlas(),n=FL.lean,GW=FL.GW,GH=FL.GH,
+      cxr=cam.x*r-M,cyr=cam.y*r-M;TGRASS.t=now;TGRASS.skip=0;TGRASS.cam0={x:cam.x,y:cam.y};TGRASS.r=r;TGRASS.ox=cxr;TGRASS.oy=cyr;
     const QN=typeof Quality!=='undefined'&&Quality.now,QG=QN?QN.grass:1;// (the graphics level's: gfx/quality.js)
     if(!TGRASS.buf||TGRASS.buf.width!==BW||TGRASS.buf.height!==BH){TGRASS.buf=new ImageData(BW,BH);TGRASS.buf.u=new Uint32Array(TGRASS.buf.data.buffer);TGRASS.cv=mkg(BW,BH);
       const nb=Math.ceil(BH/LY.band);TGRASS.b0=new Int32Array(nb).fill(1e9);TGRASS.b1=new Int32Array(nb).fill(-1)}
@@ -620,8 +637,9 @@ function terrainEnts(ents,cam){const r=sceneRes();bridgeEnts(ents,cam);if(r<=1)r
           else if(F[k+2]===-2){if(((ts*7+F[k+3]*.37)|0)%4===0)put(x,y,(F[k+3]&1)?WF:SP)}else{const v=F[k+4],len=(v&255)/10||RW.len,sp=(v>>8)/20||1,P=Math.max(RW.period,len*RW.wide.per),q=((F[k+2]-ts*RW.speed*sp+F[k+3])%P+P)%P;if(q<len)put(x,y,q>len-1.2?WF:q>len*.4?SP:SL)}}}}
     for(const c of recs){const Gr=c.grass;if(!Gr)continue;const GL=Gr.L||(Gr.L=new Int8Array(Gr.n).fill(GRASS_OVER.none)),fy0=cyr-4,fy1=cyr+2*M+VH*r+GH;let lo=0,hi=Gr.n;while(lo<hi){const m=(lo+hi)>>1;if(Gr.Y[m]<fy0)lo=m+1;else hi=m}
       for(let k=lo;k<Gr.n&&Gr.Y[k]<=fy1;k++){const X=Gr.X[k],Y=Gr.Y[k],bx=X-cxr-5,by=Y-cyr-9;if(bx<-GW||bx>BW||QG<1&&hs(X,Y,439)>=QG){GL[k]=GRASS_OVER.none;continue}const st=vs(X/r,Y/r);if(!st){GL[k]=GRASS_OVER.none;continue}
-        // (its lean the wind's, in your sight; out of it upright; L: the lean it is drawn at, grassOver's; one not drawn: GRASS_OVER.none)
-        const lean=st===2?Math.max(-n,Math.min(n,Math.round(G.wind*(Math.sin(w1+X*.05+Y*.03)+.8*Math.sin(w2+X*g2-Y*.01))))):0;
+        // (its lean the wind's now (gfx/wind.js: none in still air), in your sight; out of it upright; L: the lean it is drawn at,
+        //  grassOver's; one not drawn: GRASS_OVER.none)
+        const lean=st===2&&WN.sway?Wind.grassLean(X,Y,n):0;
         const sp=A.px[(Gr.T[k]*4+Gr.V[k])*(2*n+1)+lean+n],D=sp.D,Cc=sp.C;GL[k]=lean;
         if(!sp.ex){let a0=1e9,a1=-1e9,c0=1e9,c1=-1e9;for(let q=0;q<D.length;q+=2){a0=Math.min(a0,D[q]);a1=Math.max(a1,D[q]);c0=Math.min(c0,D[q+1]);c1=Math.max(c1,D[q+1])}sp.ex=[a0,a1,c0,c1]}// (its pixels' reach, once)
         mk(bx+sp.ex[0],bx+sp.ex[1],by+sp.ex[2],by+sp.ex[3]);
@@ -635,11 +653,11 @@ function terrainEnts(ents,cam){const r=sceneRes();bridgeEnts(ents,cam);if(r<=1)r
   //  (a flat one laid into the chunk's picture (bake) is drawn with it; each other's entry made once and kept with it, the camera read
   //  as it draws: TER_CAM)
   const px0=cam.x,px1=cam.x+VW;TER_CAM=cam;
-  for(const c of recs)for(const p of c.props){if(p.bake)continue;const X=p.x-p.ax/r,Y=p.y-p.ay/r;if(X>px1||X+p.s.width/r<px0||p.y<y0||Y>y1||!vs(p.x,p.y))continue;
+  for(const c of recs)for(const p of c.props){if(p.bake)continue;const X=p.x-p.ax/r,Y=p.y-p.ay/r;if(X>px1||X+p.s.width/r<px0||p.y<y0||Y>y1||!vs(p.x,p.y))continue;if(vs(p.x,p.y)===2)Leaves.seen(p);// (a tree in your sight may let a leaf go: gfx/wind.js)
     ents.push(p._e&&p._e.r===r?p._e:(p._e=propEnt(p,r)))}}
 let TER_CAM={x:0,y:0};
 // (a prop's entry among what stands: drawn at its lift by fl (liftDraw), what is not flat in the depth's pictures)
-function propEnt(p,r){const X=p.x-p.ax/r,Y=p.y-p.ay/r,w=p.s.width/r,h=p.s.height/r,fl=L=>{const c=TER_CAM,sx=Math.round((X-c.x)*r)/r,sy=Math.round((Y-c.y)*r)/r;ctx.drawImage(p.s,sx,sy-L,w,h);if(!p.low)depthPic(terrainHalf(p.s,r),sx,sy,p.ay/r)};
+function propEnt(p,r){const X=p.x-p.ax/r,Y=p.y-p.ay/r,w=p.s.width/r,h=p.s.height/r,fl=L=>{const c=TER_CAM,sx=Math.round((X-c.x)*r)/r,sy=Math.round((Y-c.y)*r)/r;Wind.lay(p.s,sx,sy-L,w,h,r,p.low?0:Wind.shift(p));if(!p.low)depthPic(terrainHalf(p.s,r),sx,sy,p.ay/r)};// (its crown by the wind: gfx/wind.js)
   return {st:true,x:p.x,y:p.y,r,fl,f:()=>fl(0)}}
 
 // (how deep the tundra's snow lies in its drifts at fine px (fx, fy), 0 to 1, eased: the open frost's ground, its grass clumps thinned under it)

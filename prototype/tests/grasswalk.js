@@ -17,7 +17,8 @@ Kit.suite(({ok,info})=>{
   // ---- the wind alone: every clump in your sight drawn at the lean the wind gives it there and then (the two waves of terrainEnts),
   //  your band walking through it or not; the clock held so both looks are of the same moment
   {const GRS=t.WORLD_FLORA.grass,n=t.PX.flora.lean,pn=performance.now,T0=pn.call(performance)+5000,Gr=C.grass,c=cam();
-   const wind=(X,Y,ts)=>{const w1=ts*1.9,w2=ts*GRS.gust[1]*6.28/3,g2=6.28/GRS.gust[0];return Math.max(-n,Math.min(n,Math.round(GRS.wind*(Math.sin(w1+X*.05+Y*.03)+.8*Math.sin(w2+X*g2-Y*.01)))))};
+   // (a steady wind held while it is looked at, gfx/wind.js: what the wind gives a clump there and then, Wind.grassLean)
+   t.Wind.hold={s:.6,d:1};const wind=(X,Y,ts)=>{t.Wind.read(0,0,ts);return t.Wind.grassLean(X,Y,n)};
    const seen=k=>Gr.X[k]>=c.x*r&&Gr.X[k]<=(c.x+t.VW)*r&&Gr.Y[k]>=c.y*r&&Gr.Y[k]<=(c.y+t.VH)*r&&t.viewState(Gr.X[k]/r,Gr.Y[k]/r)===2;
    const A=t.MARCH_ARMIES.get(P),men=(A?A.units.filter(u=>!u.dead):[P]).map(u=>[u.x,u.y]),near=k=>men.some(([x,y])=>Math.abs(Gr.X[k]/r-x)<=4&&Math.abs(Gr.Y[k]/r-(y-t.liftAt(x,y)))<=3);
    try{performance.now=()=>T0;t.TGRASS.skip=1e9;Gr.L.fill(-99);t.terrainEnts([],c);
@@ -36,12 +37,47 @@ Kit.suite(({ok,info})=>{
       ok(full.pat>0&&full.px>0&&full.bad===0,'the grass laid over a man is the layer\'s own, px for px ('+full.pat+' men, '+full.px+' px, '+full.bad+' other than the layer\'s)');
       ok(half.px>0&&half.px<full.px&&half.bad===0,'and at a graphics level drawing half the clumps: none stands up round his feet that the layer left out ('+half.px+' px, '+half.bad+' other)')}
      finally{QN.grass=g0;TG.skip=1e9}}}
-   finally{performance.now=pn;t.TGRASS.skip=1e9}
+   finally{performance.now=pn;t.TGRASS.skip=1e9;t.Wind.hold=null}
    ok(typeof window.grassFoot==='undefined'&&!('touch' in GRS)&&!Gr.P&&!Gr.F,'nothing of the bending under feet is left: no feet told to the grass, no footprint in its numbers, no lean or press kept on a clump')}
   // ---- a man's ghost behind a wall or a tree (depth.js ghostOver) draws no grass
   {t.drawWorld();const Gr=C.grass;let k=-1;for(let i=0;i<Gr.n&&k<0;i++){const x=Gr.X[i]/r,y=Gr.Y[i]/r;if(Math.hypot(x-P.x,y-P.y)<90&&t.viewState(x,y)===2)k=i}
    if(k<0)info('no clump in your sight by you');else{const gx=Gr.X[k]/r,gy=Gr.Y[k]/r,di=t.ctx.drawImage;let n=0,m=0;t.ctx.drawImage=function(...a){n++;return di.apply(this,a)};try{t.grassOver(gx,gy-2,6);m=n;n=0;t.WDEPTH.ghosting=true;t.grassOver(gx,gy-2,6)}finally{t.WDEPTH.ghosting=false;t.ctx.drawImage=di}
     ok(m>0&&n===0,'the grass by his feet drawn over a man ('+m+'), none in his ghost ('+n+')')}}}
+ // ---- the grass over a walking man lies where the layer lies (the owner, 2026-11-29, again: "why i still see grass shaking when my
+ //  hero hit them"): a man is drawn moved by a part of a px, his place to 1/VS px (render.js subT), and the patch over his feet was
+ //  laid in his moved px, so it slid a screen px to and fro against the layer as he walked. grassPlace: where the patch is laid;
+ //  with the man's own move put back on, it must be the layer's place exactly, for men at every part of a px
+ {const r=t.sceneRes(),A=t.MARCH_ARMIES.get(P),TG=t.TGRASS;
+  if(t.VS<=1||r<=1||!A||!TG.cam)info('the view holds no part px here (VS '+t.VS+', scene '+r+'): the patch\'s place not checked');else{let pat=0,sub=0,off=0,worst=0;
+   try{P.tx=P.x+90;P.ty=P.y+7;for(let i=0;i<40;i++){t.updateWorld(1/30);t.TGRASS.skip=1e9;t.drawWorld();const cam=TG.cam;
+      for(const u of A.units){if(u.dead)continue;const d=t.subOf(u),p=t.grassPatch(u.x,u.y,6,r);if(!p)continue;pat++;if(Math.abs(d[0])>1e-6||Math.abs(d[1])>1e-6)sub++;
+        const q=t.grassPlace(p,u.x,u.y,r,cam),e=Math.max(Math.abs(q[0]+d[0]-(p.fx0/r-cam.x)),Math.abs(q[1]+d[1]-(p.oy/r+p.L-cam.y)));if(e>1e-9){off++;worst=Math.max(worst,e)}}}}
+   finally{P.tx=P.ty=null}
+   ok(pat>0&&sub>0&&off===0,'walking, the grass over a man\'s feet is laid on the layer\'s own px, his part of a px taken back off ('+pat+' patches over 40 frames, '+sub+' of men at a part of a px, '+off+' off the layer'+(off?', by up to '+worst.toFixed(2)+' px':'')+')')}}
+ // ---- and it is laid over him alone (the owner, 2026-11-29, a fourth time: "Do you really fix the unit touching grass?"). The patch
+ //  was as wide as his picture and two clumps deep and was laid whole: over the next man's legs and shadow and whatever stood by
+ //  him; and it was counted in the box the depth pass takes for his body (depth.js dbImage), so a bush beside him or south of his
+ //  feet was taken to cover him, put back over the patch, and your own man's ghost drawn on it. Now cut to his body's width, from a
+ //  clump over his feet down to his feet, and out of that box. Your band and another walking, no wind, each frame drawn with the
+ //  grass over feet and without: what differs lies on a figure's own legs, nowhere else
+ {const r=t.sceneRes(),A=t.MARCH_ARMIES.get(P),go0=window.grassOver,pn=performance.now;
+  if(t.VS<=1||r<=1||!A)info('no fine scene here (VS '+t.VS+', scene '+r+'): the patch\'s reach not checked');else{let now=pn.call(performance)+9000,diff=0,out=0,frames=0,figs=0;const calls=[];
+   const e=t.asParty({kind:'bandits',troops:Array(6).fill('militia'),x:P.x+60,y:P.y+26,cool:999,t:0,a:0,idle:false});W.parties.push(e);t.bandits.push(e);
+   const cv=document.querySelector('canvas'),g=cv.getContext('2d',{willReadFrequently:true}),grab=()=>{t.TGRASS.skip=1e9;t.drawWorld();return g.getImageData(0,0,cv.width,cv.height).data};
+   try{t.Wind.hold={s:0,d:1};performance.now=()=>now;P.tx=P.x+120;P.ty=P.y+8;e.tx=P.x-100;e.ty=P.y+30;
+    for(let i=0;i<12;i++){now+=33;t.updateWorld(.033);calls.length=0;
+     window.grassOver=(x,y,hw,cw)=>{calls.push([x,y-(t.LIFT_NOW||0),cw===undefined?hw:cw]);return go0(x,y,hw,cw)};const A1=grab();window.grassOver=()=>{};const B1=grab();window.grassOver=go0;const A2=grab();
+     // (each figure given grass: where his feet are on the screen and half his body's width; a px two plain looks differ at is something moving by itself)
+     const c={x:Math.floor(G.cam.x),y:Math.floor(G.cam.y)},sc=cv.width/t.VW,M=calls.map(q=>[(q[0]-c.x)*sc,(q[1]-c.y)*sc,q[2]*sc]);frames++;figs+=M.length;
+     for(let k=0;k<A1.length;k+=4){if(A1[k]===B1[k]&&A1[k+1]===B1[k+1]&&A1[k+2]===B1[k+2]||A1[k]!==A2[k]||A1[k+1]!==A2[k+1]||A1[k+2]!==A2[k+2])continue;diff++;const x=(k/4)%cv.width,y=Math.floor(k/4/cv.width);
+      if(!M.some(([mx,my,mw])=>Math.abs(x-mx)<=mw+2&&y>=my-12*sc&&y<=my+2))out++}}}
+   finally{performance.now=pn;window.grassOver=go0;t.Wind.hold=null;P.tx=P.ty=null;W.parties.splice(W.parties.indexOf(e),1);t.bandits.splice(t.bandits.indexOf(e),1);t.TGRASS.skip=1e9}
+   ok(frames>0&&figs>0&&diff>0&&out===0,'the grass over feet changes the screen on a figure\'s own legs only ('+frames+' frames, '+(figs/frames).toFixed(0)+' figures a frame, '+diff+' px changed, '+out+' of them off every figure\'s legs)');
+   // (the box the depth pass takes for his body: the patch not counted in it)
+   t.drawWorld();const u=A.units.find(u=>!u.dead&&t.grassPatch(u.x,u.y,6,r)),Wd=t.WDEPTH,own=Object.prototype.hasOwnProperty.call(t.ctx,'drawImage'),di=t.ctx.drawImage;
+   if(!u)info('no grass by any of your men: the depth box not checked');else{Wd.di=di;Wd.box[0]=Wd.box[1]=1e9;Wd.box[2]=Wd.box[3]=-1e9;t.ctx.drawImage=t.dbImage;Wd.trk=true;
+    try{t.grassOver(u.x,u.y,8,3)}finally{Wd.trk=false;if(own)t.ctx.drawImage=di;else delete t.ctx.drawImage}
+    ok(Wd.box[2]<Wd.box[0],'and it is not counted in the box the depth pass takes for his body: nothing beside him is taken to cover him')}}}
  // ---- the view's cells (fog.js viewSeen): in your sight 2, land you remember 1, land you never saw 0
  {t.drawWorld();const Q=t.VIEW_SEEN,S=W.seen,c=cam();let n2=0,n1=0,n0=0;for(let i=0;i<Q.C*Q.R;i++){const v=Q.a[i];if(v===2)n2++;else if(v===1)n1++;else n0++}
   const sx=Math.floor(P.x/t.TILE),sy=Math.floor(P.y/t.TILE);ok(t.viewState(P.x,P.y)===2&&n2>0,'where you stand is in your sight ('+n2+' cells of '+Q.C*Q.R+')');

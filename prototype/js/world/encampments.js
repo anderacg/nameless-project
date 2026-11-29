@@ -192,15 +192,68 @@ class CampDweller extends WorldObject{
   pick(at){if(this.inView(at.V))at.add(this,6,4)}
   meet(){CampFolk.meet(this)}
   get calling(){return this.role==='folk'?'one of the '+this.site.name.toLowerCase():an(this.role)}
-  tip(){return '<b>'+this.name+'</b><small>'+cap1(this.calling)+', of the '+this.site.name.toLowerCase()+'</small><span class="act">Click: talk</span>'}
+  // (what he is at now, for his card: his chore; none told otherwise)
+  get doing(){return this.chore?this.chore.name:''}
+  tip(){const d=this.doing;return '<b>'+this.name+'</b><small>'+cap1(this.calling)+', of the '+this.site.name.toLowerCase()+(d?': '+d:'')+'</small><span class="act">Click: talk</span>'}
 }
 SITE_CLASS.travelers=Encampment;
 
 /* ---------- a camp's people (doc §4): made from its seed when it comes near you (ENCAMP.folk.near), with saved identities and health in SiteLife; their routine figures are recreated near you, as the estates'
-   workers are (world/folk.js); each where the hour says: asleep in his tent by night (the watch by the fire, another walking the
-   ring), round the fire at dawn and dusk, at his work by day (ENCAMP_ROLES: the fire, the ring, the wares, his tent's door, out to
-   the woods or the rocks and back, a prayer at midday, music, children at play). A band or a beast near sends them into their tents,
+   workers are (world/folk.js); each where the hour says (ENCAMP.day.parts): asleep in his tent by night (the watch by the fire,
+   another walking the ring), round the fire at its meals and in the evening, at his work by day (ENCAMP_ROLES: the fire, the ring,
+   the wares, his tent's door, out to the woods or the rocks and back, a prayer at midday, music, children at play) with the camp's
+   chores between and in their own hour (CampChore). A band or a beast near sends them into their tents,
    the guards to the fire. Drawn only within your sight. Their own seeded draws: the world's Math.random untouched ---------- */
+/* ---------- a camp's chores (the owner, 2026-11-29: "make them have chore to do not just sitting only at the camp fire, give them
+   some schedule"; data/encampments.js CAMP_CHORES, ENCAMP.chores) ----------
+   One person's chore under way: its legs in turn, each a place in his camp and what he does there (plan: every leg's place found,
+   AT; a chore one of whose places the camp lacks: null). CampFolk walks him to a leg's place; standing there, step: first he is at
+   it for its time (his act and tool seen: CampFolk.draw), then he takes up or puts down its load and is off to the next leg's;
+   false: it is done. His own seeded stream (R2): nothing of the world's ---------- */
+class CampChore{
+  constructor(k,legs){this.k=k;this.legs=legs;this.i=0;this.there=false}
+  get name(){return CAMP_CHORES[this.k].n}
+  // (off to its first place, whatever he held or bore put down)
+  begin(p){const L=this.legs[0];p.tx=L.x;p.ty=L.y;p.wait=0;p.tool=L.tool||null;p.act=null;p.load=null;return this}
+  step(p){const L=this.legs[this.i];if(!this.there){this.there=true;p.act=L.act||null;p.wait=L.time;return true}
+    this.there=false;p.act=null;if(L.take!==undefined)p.load=L.take;const N=this.legs[++this.i];if(!N){p.tool=null;return false}
+    p.tx=N.x;p.ty=N.y;p.tool=N.tool||null;return true}
+  static plan(C,p,k){const D=CAMP_CHORES[k],R=p.R2,legs=[];if(!D)return null;
+    for(const l of D.legs){const q=this.AT[l.at](C,p,R);if(!q)return null;legs.push({x:q.x,y:q.y,act:l.act,tool:l.tool,time:l.time[0]+R()*(l.time[1]-l.time[0]),take:l.take})}
+    return new CampChore(k,legs)}
+  // (ground a chore may be done on: he can stand there, off the road and the ford, dry, on no bridge's deck nor on anything the
+  //  map's art keeps clear (worldart.js plan.clear: a road's band, a bridge's head, a gate))
+  static ground(x,y){const t=tAt(Math.floor(x/TILE),Math.floor(y/TILE));return passable(t)&&t!==T_ROAD&&t!==T_FORD&&t!==T_WATER&&!WorldGround.wet(x,y)&&!WorldGround.bridge(x,y)&&!campKeptClear(x-3,y-3,x+3,y+3)}
+  // (a place he walks straight to from the fire over dry ground: none across the water, by a bridge or round a lake)
+  static dry(C,q){const s=C.s,d=Math.hypot(q.x-s.x,q.y-s.y);if(!this.ground(q.x,q.y))return false;for(let k=2;k<d-1;k++)if(WorldGround.wet(s.x+(q.x-s.x)*k/d,s.y+(q.y-s.y)*k/d))return false;return true}// (every px of the way: a brook is a px or two wide)
+  // (one of the camp's pieces of these kinds: the first, or any by his stream; none: null)
+  static piece(C,kinds,R){const a=C.P.filter(q=>kinds.includes(q.type));return a.length?a[R?Math.floor(R()*a.length):0]:null}
+  /* (the nearest bank of water, or wood, he can walk to within ENCAMP.chores.reach tiles of the fire, found once for a camp: a
+     water's bank the land beside a water tile, from its middle toward the water to 3 px short of the water as painted
+     (WorldGround.wet), and only one he walks straight to over dry ground; none: null) */
+  static near(C,kind){const K=C.near||(C.near={});if(kind in K)return K[kind];const s=C.s,r=ENCAMP.chores.reach,cx=Math.floor(s.x/TILE),cy=Math.floor(s.y/TILE),c=[];
+    for(let ty=cy-r;ty<=cy+r;ty++)for(let tx=cx-r;tx<=cx+r;tx++){const t=tAt(tx,ty);
+      if(kind==='wood'){if(t===T_FOREST)c.push({x:(tx+.5)*TILE,y:(ty+.5)*TILE});continue}
+      if(t!==T_WATER)continue;
+      for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]]){const u=tAt(tx+i,ty+j);if(u===T_WATER||u===T_FORD||!passable(u))continue;
+        const ax=(tx+i+.5)*TILE,ay=(ty+j+.5)*TILE;let k=0;while(k<TILE&&!WorldGround.wet(ax-i*(k+1),ay-j*(k+1)))k++;k=Math.max(0,k-3);c.push({x:ax-i*k,y:ay-j*k})}}
+    c.sort((a,b)=>Math.hypot(a.x-s.x,a.y-s.y)-Math.hypot(b.x-s.x,b.y-s.y));
+    let got=null;for(const q of c.slice(0,24))if(Math.hypot(q.x-s.x,q.y-s.y)>14&&CampChore.dry(C,q)&&Router.reach({x:s.x,y:s.y},q)){got=q;break}return K[kind]=got}
+  // (the places of a camp a leg may be at: where one stands there, by the camp, the man and his stream; null: the camp has none)
+  static AT={
+    fire:(C,p,R)=>({x:C.s.x+(p.i%2?9:-9)+R()*2-1,y:C.s.y+4+R()*2}),
+    pot:(C,p)=>({x:C.s.x+(p.i%2?6:-6),y:C.s.y+3}),
+    pile:(C,p)=>{const q=CampChore.piece(C,['woodpile']);return q?{x:q.x+(p.i%2?9:-9),y:q.y+2}:{x:C.s.x+(p.i%2?16:-16),y:C.s.y+8}},
+    water:(C,p,R)=>{const w=CampChore.near(C,'water'),q=w||CampChore.piece(C,['barrels']);return q?{x:q.x+(w?R()*6-3:p.i%2?8:-8),y:q.y+(w?0:3)}:null},
+    wood:(C,p,R)=>{const w=CampChore.near(C,'wood'),q=w||CampChore.piece(C,['woodpile']);return q?{x:q.x+(w?R()*8-4:p.i%2?-9:9),y:q.y+(w?R()*6-3:3)}:null},
+    tents:(C,p,R)=>{const q=C.L[Math.floor(R()*C.L.length)];return{x:q.x+(R()<.5?-1:1)*(CAMP_SITE.tent[0]+3),y:q.y+2}},
+    door:(C,p)=>({x:p.door.x+4,y:p.door.y+1}),
+    goods:(C,p,R)=>{const q=CampChore.piece(C,['wagon','cart','crates','sacks','barrels','stall'],R);return q?{x:q.x+(p.i%2?9:-9),y:q.y+4}:null},
+    beasts:(C,p,R)=>{const b=C.beasts[Math.floor(R()*C.beasts.length)];return b?{x:b.hx+7,y:b.hy+2}:null},
+    grass:(C,p,R)=>{for(let j=0;j<6;j++){const a=R()*Math.PI*2,r=C.ring+8+R()*26,x=C.s.x+Math.cos(a)*r,y=C.s.y+Math.sin(a)*r*CAMP_SITE.squash;if(CampChore.dry(C,{x,y}))return{x,y}}return null},
+    shrine:(C,p)=>{const q=CampChore.piece(C,['shrine']);return q?{x:q.x+(p.i%3-1)*6,y:q.y+5+p.i%2*2}:null},
+    rack:(C,p,R)=>{const q=CampChore.piece(C,['rack'],R);return q?{x:q.x+(p.i%2?8:-8),y:q.y+3}:null}};
+}
 class CampFolk{
   static of=new Map();
   static forget(s){this.of.delete(s)}
@@ -222,11 +275,21 @@ class CampFolk{
     SiteLife.attachCamp(C);return C}
   // (what he does now: sleep, watch (by the fire), ring (walking it), seat (at the fire), work, hide (in his tent: danger))
   static mode(C,p){const m=this.mode0(C,p);return m==='sleep'&&C.bare?'seat':m}// (no tent stands: they sleep round the fire)
-  static mode0(C,p){const f=Clock.frac,D=ENCAMP.day,night=f>=D.dusk,danger=C.danger;
+  // (the part of the camp's day it is, ENCAMP.day.parts: meal, work, chores, fire; after them night)
+  static part(f=Clock.frac){for(const [till,k] of ENCAMP.day.parts)if(f<till)return k;return 'night'}
+  static mode0(C,p){const k=this.part(),danger=C.danger;
     if(danger)return p.R.watch||p.role==='guard'?'seat':'sleep';
-    if(night)return p.watch==='fire'?'seat':p.watch==='ring'?'ring':'sleep';
-    if(f<D.dawn||f>=D.work)return 'seat';
-    return 'work'}
+    if(k==='night')return p.watch==='fire'?'seat':p.watch==='ring'?'ring':'sleep';
+    if(k==='fire')return 'seat';
+    // (a meal: the cook on his feet at the pot, one guard still walking the ring, the rest seated)
+    if(k==='meal')return p.R.work==='fire'?'work':p.watch==='ring'?'ring':'seat';
+    return k}
+  // (a chore for him now, begun: at a meal the cook's cooking; in the hour of chores, or between his own work, by his work's share
+  //  (ENCAMP.chores hour, share), one of his role's the camp has the places for; none: null)
+  static chore(C,p,mode){const X=ENCAMP.chores,w=p.R.work,R=p.R2,list=p.R.chores||X.any;
+    if(this.part()==='meal')return w==='fire'?CampChore.plan(C,p,'cook'):null;
+    if(!list.length||R()>=(mode==='chores'?X.hour[w]??1:X.share[w]??0))return null;
+    for(let j=0;j<X.tries;j++){const c=CampChore.plan(C,p,list[Math.floor(R()*list.length)]);if(c)return c}return null}
   // (its animals (ENCAMP_KINDS beasts: the prospectors' goats, the nomads' camels and goats): each tethered past the tents on ground
   // it may stand (not water, rock or a road, clear of tents and pieces), grazing round it)
   static herd(s,L,P){const G=ENCAMP.folk.graze,R=seeded(s.seed*577+29),out=[],r0=Math.max(10,...L.map(q=>Math.hypot(q.x-s.x,(q.y-s.y)/CAMP_SITE.squash)))+G.out;
@@ -241,25 +304,34 @@ class CampFolk{
     if(dd>.5){const st=Math.min(dd,moveStep(Speed.pace('graze'),d));b.x+=dx/dd*st;b.y+=dy/dd*st;b.walked+=st;if(Math.abs(dx)>.2)b.dir=dx>0?1:-1;b.moving=true;return}
     const a=b.R()*Math.PI*2,r=b.R()*G.r,x=b.hx+Math.cos(a)*r,y=b.hy+Math.sin(a)*r*.7;if(passable(tAt(Math.floor(x/TILE),Math.floor(y/TILE)))){b.tx=x;b.ty=y}b.wait=G.pause[0]+b.R()*(G.pause[1]-G.pause[0])}
   // (where he goes next for that, from where he is; fresh: placed there at once)
-  static aim(C,p,mode,fresh){const s=C.s,F=ENCAMP.folk,R=p.R2,w=p.R.work,f=Clock.frac,pray=f>=ENCAMP.day.pray[0]&&f<ENCAMP.day.pray[1];p.mode=mode;p.kneel=false;p.play=false;
+  static aim(C,p,mode,fresh){const s=C.s,F=ENCAMP.folk,X=ENCAMP.chores,R=p.R2,w=p.R.work,f=Clock.frac,pray=w==='pray'&&f>=ENCAMP.day.pray[0]&&f<ENCAMP.day.pray[1],busy=mode==='work'||mode==='chores';
+    // (a chore under way goes on through his work and the hour of chores; anything else calls him from it, what he held put down)
+    if(p.chore&&busy&&!pray&&!fresh){p.mode=mode;return}
+    p.mode=mode;p.kneel=false;p.play=false;p.chore=null;p.act=null;p.tool=null;p.load=null;
     const go=(x,y,wait)=>{p.tx=x;p.ty=y;p.wait=wait||0};
     if(mode==='sleep')return go(p.door.x,p.door.y);
     if(mode==='seat'){p.play=w==='play';return go(p.seat.x,p.seat.y)}
     const ring=()=>{p.wi=((p.wi??Math.floor(R()*8))+1)%8;const a=p.wi/8*Math.PI*2;go(s.x+Math.cos(a)*C.ring,s.y+Math.sin(a)*C.ring*CAMP_SITE.squash,R()*1.2)};
     if(mode==='ring')return ring();
     if(w==='ring')return ring();
+    if(pray){p.kneel=true;return go(p.seat.x,p.seat.y,F.pause[1])}
+    // (one who works out on his ground: home first from it, what he got there on his back; home, it is put down)
+    if(w==='out'&&!fresh){if(p.leg==='at'||p.leg==='go'&&mode==='chores'){p.load=p.leg==='at'&&!p.R.unit&&X.out[p.R.to]?.load||null;p.leg='back';return go(p.door.x,p.door.y)}if(p.leg==='back')p.leg=null}
+    // (a chore: in the hour of chores, or between his own work)
+    if(!(fresh&&w==='out'&&mode==='work')){const c=this.chore(C,p,mode);if(c){p.chore=c.begin(p);return}}
     if(w==='fire')return go(s.x+(p.i%2?7:-7),s.y+2+R()*2,F.pause[0]);
     // (by the wares: a wagon, a stall or the crates; about the carts and barrels; a burner at his mound; else by the first tent)
     const by=ks=>C.P.find(q=>ks.includes(q.type));
     if(w==='goods'){const q=by(['stall','wagon','crates'])||C.L[0];return go(q.x-8+R()*4,q.y+5,F.pause[0]+R()*F.pause[1])}
     if(w==='tend'){const q=by(['wagon','cart','barrels'])||C.L[0];return go(q.x-12+R()*10,q.y+6+R()*3,F.pause[0]+R()*F.pause[1])}
-    if(w==='tent'){const q=p.role==='burner'&&by(['mound']);if(q)return go(q.x+(p.i%2?9:-9),q.y+2,F.pause[1]);return go(p.door.x+4,p.door.y,F.pause[1])}
-    if(w==='pray'){if(pray){p.kneel=true;return go(p.seat.x,p.seat.y,F.pause[1])}return go(p.door.x+R()*6-3,p.door.y+2,F.pause[0]+R()*F.pause[1])}
+    // (at his own work by his tent, or a burner at his mound: seen at it, ENCAMP_ROLES act)
+    if(w==='tent'){const q=p.role==='burner'&&by(['mound']);if(p.R.act){p.act=p.R.act[0];p.tool=p.R.act[1]}if(q)return go(q.x+(p.i%2?9:-9),q.y+2,F.pause[1]);return go(p.door.x+4,p.door.y,F.pause[1])}
+    if(w==='pray')return go(p.door.x+R()*6-3,p.door.y+2,F.pause[0]+R()*F.pause[1]);
     if(w==='play'){p.play=true;return go(p.seat.x+R()*4-2,p.seat.y,F.pause[1])}
     if(w==='run'){const q=C.L[Math.floor(R()*C.L.length)];return go(q.x+R()*10-5,q.y+4+R()*4,R()*F.pause[0])}
     if(w==='out'){// (out to his day's spot on his ground and back, again and again; fresh: at it)
       if(!p.spot||p.spotDay!==G.day){p.spot=this.spot(C,p);p.spotDay=G.day}
-      if(fresh||!p.leg||p.leg==='back'){p.leg='go';return go(p.spot.x,p.spot.y,fresh?0:F.pause[0]+R()*F.pause[1])}p.leg='back';return go(p.door.x,p.door.y)}
+      p.leg='go';return go(p.spot.x,p.spot.y,fresh?0:F.pause[0]+R()*F.pause[1])}
     const q=C.L[Math.floor(R()*C.L.length)];return go(q.x+R()*16-8,q.y+6+R()*6,F.pause[0]+R()*F.pause[1])}
   // (his work spot: a tile of his kind of ground (to) out ENCAMP.folk.out tiles, one he can walk to (Router.reach: round water and rock
   // by the router's ways, step); drawn from the ring's own tiles of it, so a small grove is found as well as a forest; none: near the camp)
@@ -289,8 +361,10 @@ class CampFolk{
           if(!(dd>F.route*TILE&&Router.travel(p,{x:p.tx,y:p.ty,road:WAY.folk},st)&&Math.hypot(p.x-x0,p.y-y0)>st*.2)){p.x=x0+dx/dd*st;p.y=y0+dy/dd*st}
           const m=Math.hypot(p.x-x0,p.y-y0);p.walked+=m;if(Math.abs(p.x-x0)>.05)p.dir=p.x>x0?1:-1;p.moving=true;continue}
         p.moving=false;if(p.mode==='sleep'){p.hid=true;continue}
-        // (there: at work out on his ground a while; else on to the next of his round)
-        if(p.R.work==='out'&&p.mode==='work'&&p.leg==='go'){p.wait=F.work[0]+p.R2()*(F.work[1]-F.work[0]);p.leg='at';continue}
+        // (at his chore's place: at it a while, then on to its next; done: what is next for him)
+        if(p.chore){if(p.chore.step(p))continue;p.chore=null}
+        // (there: at work out on his ground a while, seen at it (ENCAMP.chores.out); else on to the next of his round)
+        if(p.R.work==='out'&&p.mode==='work'&&p.leg==='go'){const O=!p.R.unit&&ENCAMP.chores.out[p.R.to];p.wait=F.work[0]+p.R2()*(F.work[1]-F.work[0]);p.leg='at';p.act=O?O.act:null;p.tool=O&&O.tool||null;continue}
         this.aim(C,p,p.mode)}}}
   // (its people within your sight, each by his feet: a soldier of their people for a guard, a hunter or a ranger, else in their dress
   // (people.js folkLook); sitting or kneeling at the fire: his legs drawn short under him (ENCAMP.folk.sit: his figure's sit[0] rows
@@ -299,11 +373,15 @@ class CampFolk{
   static draw(s,ents,cam,V){const C=this.of.get(s);if(!C)return;const cl=dressClimAt(s.x,s.y),S=yourSight(V),k0=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,race=s.folkRace,now=performance.now()/1000;
     // (its animals as the herds are drawn (critters.js, gfx/sprites.js critterArt): their battle figure at the marchers' scale)
     for(const b of C.beasts){if(!S.sees(b.x,b.y,1.2))continue;ents.push({x:b.x,y:b.y,f:()=>{const A0=critterArt(b.id,0,b.v),N=PX.MAP_STEPS,fr=b.moving?Math.floor(b.walked/Math.max(4,A0.w)*N)%N:0,A=critterArt(b.id,fr,b.v),sx=Math.round(b.x-cam.x),sy=Math.round(b.y-cam.y),w=Math.max(4,A.w-2);
-      ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(sx-(w>>1),sy-1,w,2);ctx.save();ctx.translate(sx,sy);ctx.scale(b.dir<0?-A.k:A.k,A.k);ctx.drawImage(A.s,-(A.s.width>>1),-A.s.height+(A.k<1?2:1));ctx.restore()}})}
+      ctx.save();subT(b);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(sx-(w>>1),sy-1,w,2);ctx.restore();ctx.save();subT(b);ctx.translate(sx,sy);ctx.scale(b.dir<0?-A.k:A.k,A.k);ctx.drawImage(A.s,-(A.s.width>>1),-A.s.height+(A.k<1?2:1));ctx.restore()}})}
     for(const p of C.ppl){if(p.hid||SiteLife.busy(p)||!S.sees(p.x,p.y,1.2))continue;
-      ents.push({x:p.x,y:p.y,f:()=>dressedIn(cl,()=>{const pose=p.moving?2+footFrame(p.walked,p.v):0,sp=p.R.unit?unitSprite(RACES[race][p.R.unit],0,false,p.v,pose,false,false,s.TR.col):personSprite(p.R.look,race,p.v+p.i,pose),
-        k=k0*(p.R.child?.72:1),low=!p.moving&&(p.kneel||p.mode==='seat'&&!p.R.watch&&!p.play),[L,l]=ENCAMP.folk.sit,bob=p.play&&!p.moving&&Math.floor(now*3+p.i)%2?1:0,sx=Math.round(p.x-cam.x),sy=Math.round(p.y-cam.y),W2=sp.width,H=sp.height;
-        ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(sx-2,sy-1,5,2);ctx.save();ctx.translate(sx,sy-bob);ctx.scale(p.dir<0?-k:k,k);const X0=-Math.floor(W2/2),F0=H-1-L;/* (F0: the row his legs begin at, the sprite's last row empty under his feet) */
+      // (at a chore or his own work, standing where it is done: chopping or hammering (a blow's three frames, ENCAMP.chores.beat a
+      //  second), kneeling; a tool in his hand, a load on his back (scenedraw.js personAt); a soldier's own figure bears none)
+      ents.push({x:p.x,y:p.y,f:()=>dressedIn(cl,()=>{const act=!p.moving&&Math.hypot(p.tx-p.x,p.ty-p.y)<=1.5?p.act:null,blow=p.R.unit?0:act==='chop'?ATK_BASE.overhead:act==='work'?ATK_BASE.swing:0,
+        pose=p.moving?2+footFrame(p.walked,p.v):blow?blow+Math.floor(now*ENCAMP.chores.beat+p.i*.37)%3:0,sp=p.R.unit?unitSprite(RACES[race][p.R.unit],0,false,p.v,pose,false,false,s.TR.col):personAt(p.R.look,race,p.v+p.i,pose,p.tool,p.load),
+        k=k0*(p.R.child?.72:1),low=!p.moving&&(p.kneel||act==='kneel'||p.mode==='seat'&&!p.R.watch&&!p.play),[L,l]=ENCAMP.folk.sit,bob=p.play&&!p.moving&&Math.floor(now*3+p.i)%2?1:0,sx=Math.round(p.x-cam.x),sy=Math.round(p.y-cam.y),W2=sp.width,H=sp.height;
+        // (placed to a part of a px as a marching man is, render.js subT: a camp's people walked a whole map px at a time)
+        ctx.save();subT(p);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(sx-2,sy-1,5,2);ctx.restore();ctx.save();subT(p);ctx.translate(sx,sy-bob);ctx.scale(p.dir<0?-k:k,k);const X0=-Math.floor(W2/2),F0=H-1-L;/* (F0: the row his legs begin at, the sprite's last row empty under his feet) */
         if(!low)ctx.drawImage(sp,0,0,W2,H,X0,-H+2,W2,H);else{ctx.drawImage(sp,0,0,W2,F0,X0,-H+2+L-l,W2,F0);ctx.drawImage(sp,0,F0,W2,L,X0,1-l,W2,l)}ctx.restore()})})}}
 }
 Systems.add({name:'camp folk',order:{frame:141},frame:d=>CampFolk.step(d)});

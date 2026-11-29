@@ -180,7 +180,14 @@ class WorldBattleArea{
   syncCamera(){
     BVW=VW;BVH=VH;const c=B.cam||(B.cam={keys:{},lt:0});c.z=1/this.scale;c.fit=false;c.x=(G.cam.x-this.x0)*this.scale;c.y=(G.cam.y-this.y0)*this.scale;
   }
-  pan(dx,dy){G.cam.x=clamp(G.cam.x+dx,0,Math.max(0,MW*TILE-VW));G.cam.y=clamp(G.cam.y+dy,0,Math.max(0,MH*TILE-VH));this.syncCamera()}
+  /* The view to 1/VS px, as on the march (render.js WorldFrame: snapV; the owner, 2026-11-29: "I still see bandits or other unit
+     shaking the grass, also in the battle"): it follows your hero as the men walk to their places and goes where you drag it, by any
+     part of a px, and the map under the fight and the fight's own men each round such a view their own way, so the men stood a
+     screen px off the ground and the grass at most of its places and stepped to and fro on it as it moved (measured: the view moved
+     0.11 px a step, the men's part of the screen off the ground's at 22 steps of 24). eye: the view as asked, whole, so moves
+     smaller than a screen px add up (sx, sy: what it was set to: another's hand on G.cam since (camera.js) is taken as asked) */
+  pan(dx,dy){const e=this.eye&&this.eye.sx===G.cam.x&&this.eye.sy===G.cam.y?this.eye:(this.eye={x:G.cam.x,y:G.cam.y});
+    e.x=clamp(e.x+dx,0,Math.max(0,MW*TILE-VW));e.y=clamp(e.y+dy,0,Math.max(0,MH*TILE-VH));G.cam.x=e.sx=snapV(e.x);G.cam.y=e.sy=snapV(e.y);this.syncCamera()}
   base(){ctx.save();try{drawWorld()}finally{ctx.restore()}this.syncCamera()}
   hides(o){return o===P||this.participants.has(o)&&!this.pending.some(p=>p.o===o)}
   // (each side's sight, disks {x, y, r} in world px: yours, every living man's of yours (fog.js Sight: those that make its edge);

@@ -55,6 +55,11 @@ Kit.suite(({ok,info})=>{
   ok(H.list.length&&H.list.every(b=>b.st==='in'),'at night none of the '+H.list.length+' bands sets out');
   h=ours();herd('deer',3);run(3);const out=h.st!=='in';G.clock=DAY*.65;H.step(.02);ok(out&&h.st==='in','one still out as night falls goes in');
   ok(draws===0,'their steps drew no Math.random ('+draws+')');
+  // ---- drawn where they are to a part of a px, as a marching man is (the owner, 2026-11-29: "the hunter moving looks laggy and not
+  //  smooth like normal character": each was laid on whole map px, three of a phone's px at a step; render.js subT)
+  {const b=H.list.find(q=>q.st!=='in')||H.list[0],s0=window.subT,seen0=b.inView;let n=0,err='';if(b){b.inView=()=>true;const st=b.st;if(st==='in')b.st='out';b.x+=.34;window.subT=o=>{if(o===b)n++;return s0(o)};
+    try{const ents=[];b.draw(ents,{x:Math.floor(b.x)-100,y:Math.floor(b.y)-60},t.vis());t.ctx.save();for(const e of ents){t.ctx.save();try{e.f()}catch(x){err=x.message}t.ctx.restore()}t.ctx.restore()}finally{window.subT=s0;b.inView=seen0;b.st=st;b.x-=.34}}
+   ok(!!b&&n>=b.men.length&&!err,'each hunter is drawn where he is to a part of a px ('+n+' placed so for '+(b?b.men.length:0)+' men)'+(err?' ('+err+')':''))}
   // ---- off: none
   X.on=false;H.step(.02);const c2=herd('deer',3);run(200,null,.15);ok(!H.list.length&&!H.seen().length&&c2.n===3,'HUNTERS.on false: no hunters, the game left alone');
  }finally{H.step=step0;Object.assign(X,keep)}

@@ -23,7 +23,7 @@
 // campaign days, army headcount and flock turn radians/s. All other lifetimes below are real seconds.
 // (face: s at least between a creature's turns as drawn (ambFace), whatever its steps do; the owner 2026-11-18: "looping left and right
 //  rapidly"; duck.wet: s a duck's mate must be over water or land before it is drawn swimming or standing)
-const AMBIENT={face:.6,homes:{tiles:8,tries:8,chance:.65,cache:256,quiet:2,memories:96,remains:1,army:12,turn:1.6},margin:40,storm:.3,rain:.6,snow:.5,calm:.5,slow:.6,density:1,hours:{Dawn:1.5,Dusk:1.5,Midday:.6},tame:.5,
+const AMBIENT={land:{glide:44,split:12},face:.6,homes:{tiles:8,tries:8,chance:.65,cache:256,quiet:2,memories:96,remains:1,army:12,turn:1.6},margin:40,storm:.3,rain:.6,snow:.5,calm:.5,slow:.6,density:1,hours:{Dawn:1.5,Dusk:1.5,Midday:.6},tame:.5,
   // a flock over: n birds, at speed px a second, alt px up, its shadow on the ground below
   flock:{every:25,max:1,n:[3,7],speed:[24,34],alt:[46,72]},
   // resident birds peck in meadows or woods, with a local tree or roof to roost in; off they fly
@@ -72,6 +72,8 @@ onWorld(()=>{AMBV.list.length=0;AMBV.t=0;AMBV.bt=null;AMBV.homes.clear();AMBV.qu
 function ambR(){if(!AMBV.q)AMBV.q=((Date.now()%2147483647)^Math.imul(Math.round(P.x)*73856093^Math.round(P.y)*19349663,1))>>>0||1;
   const q=AMBV.q=AMBV.q+0x6d2b79f5|0;let z=Math.imul(q^q>>>15,1|q);z=z+Math.imul(z^z>>>7,61|z)^z;return ((z^z>>>14)>>>0)/4294967296}
 const ambIn=a=>a[0]+ambR()*(a[1]-a[0]);
+// (a landing's share of its height left with u of its way left, 1 to 0: eased at both ends, a flare as it touches down)
+const ambGlide=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};
 const ambInt=a=>Math.floor(a[0]+ambR()*(a[1]-a[0]+1));
 // the weather at a point (where you are, unless given; world/tracks.js reads it at a print): the region's (world/weather.js Weather;
 // WEATHER.on off, the old way: 'snow' in the frost, else 'clear'); the birds and the tracks read its like (rain, storm or snow)
@@ -218,8 +220,15 @@ function ambStep(e,dt,F,inV){
   if(e.k==='flock'){
     if(e.route){const d=Math.hypot(e.route.x-e.x,e.route.y-e.y),a=Math.atan2(e.route.y-e.y,e.route.x-e.x)+(d>30?Math.sin(e.t*.9+e.ph)*.2:0),turn=Math.atan2(Math.sin(a-e.h),Math.cos(a-e.h));
       e.h+=Math.sign(turn)*Math.min(Math.abs(turn),AMBIENT.homes.turn*dt);const step=Math.min(d,e.v*dt);e.x+=Math.cos(e.h)*step;e.y+=Math.sin(e.h)*step;
-      const alt=d<30?e.route.alt:AMBIENT.flock.alt[0];e.alt+=(alt-e.alt)*Math.min(1,dt*3);
-      if(d<=2&&Math.abs(e.alt-e.route.alt)<1){const h=e.home,hk=e.hk,species=e.species,p=ambSpawn('peck',e.route.x,e.route.y),high=e.route.alt;Object.assign(e,p,{home:h,hk,species,alt:high});if(high){e.st='perch';e.perched=0}return true}return e.t<e.life}
+      /* its way down (the owner, 2026-11-29: "birds etc when droping to the ground it not sync, the position shift a lot"): its height
+         was eased by the clock, not by how far it had to go, so it reached its place still in the air and sank straight down there, or
+         skimmed the ground to it; then every bird leapt from its place in the flock to a pecking place drawn afresh. Now within
+         AMBIENT.land.glide px it comes down by the way left (ambGlide), and land.split px out each bird flies on to its own place on
+         the ground from where it is in the flock (the pecking birds' landing, below) */
+      const LD=AMBIENT.land;if(d>=LD.glide){e.ga=null;e.alt+=(AMBIENT.flock.alt[0]-e.alt)*Math.min(1,dt*3)}else{if(e.ga==null)e.ga=e.alt;e.alt=e.route.alt+(e.ga-e.route.alt)*ambGlide(d/LD.glide)}
+      if(d<=(e.route.alt?2:LD.split)){const h=e.home,hk=e.hk,species=e.species,R=e.route,was=e.m.map(m=>[e.x-Math.cos(e.h)*m.back-Math.sin(e.h)*m.side,e.y-Math.sin(e.h)*m.back+Math.cos(e.h)*m.side,e.alt+m.da]),p=ambSpawn('peck',R.x,R.y),high=R.alt;
+        Object.assign(e,p,{home:h,hk,species,alt:high});if(high){e.st='perch';e.perched=0}else{e.st='land';e.lx=R.x;e.ly=R.y;e.m.length=Math.min(e.m.length,was.length);while(e.m.length<was.length)e.m.push({dx:Math.round((ambR()-.5)*12),dy:Math.round((ambR()-.5)*5),ph:ambR()*6.283,f:ambR()<.5?0:1});/* (as many as flew in) */
+          e.m.forEach((m,i)=>{const w=was[i];m.x=w[0];m.y=w[1];m.alt=Math.max(0,w[2])})}return true}return e.t<e.life}
     e.x+=e.vx*dt;e.y+=e.vy*dt;return e.t<e.life}
   if(e.k==='peck'&&e.home&&e.st==='peck'&&darkness()>=.35){
     if(e.home.roost){ambScatter(e,e.x+1,e.y);e.roost=e.home.roost}else return false;
@@ -229,9 +238,11 @@ function ambStep(e,dt,F,inV){
       // (with no one by its feeding place, down to it again, back times at most: flushed, then settled)
       if(e.home&&(e.backs||0)<A.back&&inV(e.home.x,e.home.y)&&ambNear(F,e.home.x,e.home.y)[1]>A.scare*1.6){e.backs=(e.backs||0)+1;e.st='land';e.roost=null;for(const m of e.m){m.x=e.x;m.y=e.y;m.alt=e.alt}return true}
       return false}
-    if(e.st==='land'){let any=false;for(const m of e.m){const tx=e.home.x+m.dx,ty=e.home.y+m.dy,d=Math.hypot(tx-m.x,ty-m.y),st=Math.min(d,A.speed[0]*s*dt);
-        if(d>1){m.x+=(tx-m.x)/d*st;m.y+=(ty-m.y)/d*st;any=true}m.alt=Math.max(0,m.alt-A.rise*s*dt*(d>20?.3:1));if(m.alt>0)any=true}
-      if(!any){e.x=e.home.x;e.y=e.home.y;e.alt=0;e.st='peck';e.life=e.t+ambIn(A.life)}return true}
+    // (down to their places (lx, ly: a flock's, else their home's): each bird's height by the way it has left, so it touches down as it
+    //  arrives, never sinking on the spot nor skimming the ground to it)
+    if(e.st==='land'){let any=false;const hx=e.lx??e.home.x,hy=e.ly??e.home.y;for(const m of e.m){const tx=hx+m.dx,ty=hy+m.dy,d=Math.hypot(tx-m.x,ty-m.y),st=Math.min(d,A.speed[0]*s*dt*(d<8?.6:1));
+        if(m.d0==null){m.d0=Math.max(1,d);m.a0=m.alt}if(d>1){m.x+=(tx-m.x)/d*st;m.y+=(ty-m.y)/d*st;any=true;m.alt=m.a0*ambGlide(Math.hypot(tx-m.x,ty-m.y)/m.d0)}else m.alt=0}
+      if(!any){for(const m of e.m)m.d0=null;e.x=hx;e.y=hy;e.lx=e.ly=null;e.alt=0;e.st='peck';e.life=e.t+ambIn(A.life)}return true}
     if(e.st==='peck'){const [o,d]=ambNear(F,e.x,e.y);if(d<A.scare)ambScatter(e,o.x,o.y);else if(e.t>e.life)ambScatter(e,e.x+ambR()-.5,e.y+ambR()-.5);return inV(e.x,e.y)}
     let any=false;for(const m of e.m){
       if(e.roost){const d=Math.hypot(e.roost.x-m.x,e.roost.y-m.y),step=Math.min(d,A.speed[0]*s*dt);if(d>2){m.x+=(e.roost.x-m.x)/d*step;m.y+=(e.roost.y-m.y)/d*step;any=true}m.alt+=(e.roost.alt-m.alt)*Math.min(1,dt*4)}
@@ -472,7 +483,9 @@ function ambFish(e,cam){const p=e.t/e.life,q=ambK(),X=snapV(e.x)-cam.x,Y=snapV(e
       if(u<.5){ctx.globalAlpha=1-u*2;f(-2,-4-Math.round(u*8),1,1);f(2,-2-Math.round(u*10),1,1);f(0,-5-Math.round(u*6),1,1)}}}
 // in the air, over everyone (render.js drawWorld: before the fog, which puts what is out of your sight under it)
 function ambientAir(cam){const L=AMBV.list;if(!AMBIENT.on)return;const k=ambK();ctx.save();
-  const put=(x,y,alt,s,a)=>{if(a<=0)return;ctx.globalAlpha=a;ctx.drawImage(s,snapV(x)-cam.x-(s.width>>1)*k,snapV(y-alt)-cam.y-1,s.width*k,s.height*k)};
+  // (a flyer's picture stands on its height by its foot, as one on the ground does (ambPut): laid by its top it leapt its own height
+  //  up as it landed and its picture changed)
+  const put=(x,y,alt,s,a)=>{if(a<=0)return;ctx.globalAlpha=a;ctx.drawImage(s,snapV(x)-cam.x-(s.width>>1)*k,snapV(y-alt)-cam.y+1-s.height*k,s.width*k,s.height*k)};
   for(const e of L)ambBirds(e,put);Carrion.air(put);
   ctx.restore()}
 // the fireflies' light, over the night (render.js drawWorld, after the dark): only in your sight, and in a wood only near you; a fine
@@ -497,7 +510,7 @@ function ambientBattle(){
   S.list=S.list.filter(b=>b.t<b.life);
   const al=b=>Math.max(0,Math.min(1,(b.life-b.t)/.6)),pig=b=>Sp.air.pigeon[ambBeat(AMB_LOOK.air.pigeon,b.t+b.ph,rm)];
   const shade=(x,y,alt,s,a)=>{const sh=ambShadow(alt),w=Math.max(2,Math.round(s.width*.6))*k;ctx.globalAlpha=.22*a;ctx.fillRect(sn(x+sh[0])-w/2,sn(y+sh[1]),w,k)},
-    put=(x,y,alt,s,a)=>{ctx.globalAlpha=a;ctx.drawImage(s,sn(x)-(s.width>>1)*k,sn(y-alt)-1,s.width*k,s.height*k)};
+    put=(x,y,alt,s,a)=>{ctx.globalAlpha=a;ctx.drawImage(s,sn(x)-(s.width>>1)*k,sn(y-alt)+k-s.height*k,s.width*k,s.height*k)};
   ctx.save();ctx.fillStyle='rgb('+SHADOW.col.join(',')+')';
   for(const b of S.list)if(b.t>b.d)shade(b.x,b.y,b.alt,Sp.air.pigeon[1],al(b));
   for(const b of C)if(b.air)shade(b.x,b.y,b.alt,b.pic(rm),b.alpha);
