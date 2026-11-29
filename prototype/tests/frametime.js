@@ -9,6 +9,12 @@ Kit.suite(({ok})=>{
   }
   let calls=0,total=0;F.advance(12,dt=>{calls++;total+=dt});
   ok(calls===5&&Math.abs(total-.25)<1e-8,'a long stall catches up at most 250 ms, without an unbounded update loop');
+  // (a battle's frame: one step, however long the frame before took (the owner, 2026-11-29: "Can you also optimize the battle? It
+  //  still seems to be lag"): a slow frame ran the battle up to five times to make its time up, and so took longer still)
+  {const M=t.FRAME_TIME;F.reset();let n=0,sum=0,most=0;for(let i=0;i<10;i++)F.advance(.1,dt=>{n++;sum+=dt;most=Math.max(most,dt)},F.most(true));
+   ok(F.most(true)===M.battle&&F.most(false)===M.catchup&&M.battle===M.step&&n===10&&most<=M.step+1e-9&&Math.abs(sum-.5)<1e-8,'in a battle a frame is one step: at 10 frames a second, '+n+' steps in 10 frames, the battle at '+Math.round(sum*100)+'% of its speed, never run twice in a frame');
+   F.reset();n=0;sum=0;for(let i=0;i<30;i++)F.advance(1/30,dt=>{n++;sum+=dt},F.most(true));ok(n===30&&Math.abs(sum-1)<1e-8,'at 30 frames a second it loses no time: '+n+' steps, one second');F.reset();
+   ok(/FrameTime\.most\(/.test(String(t.loop))&&/advance\(dt,stepSimulation,most\)/.test(String(t.loop)),'the game\'s loop asks for it')}
   calls=0;F.advance(.2,()=>{calls++;return false});
   ok(calls===1&&F.pending===0,'an opened page or battle discards the remainder of the old mode’s catch-up');
   F.pending=.1;F.reset();ok(F.pending===0,'resuming a hidden tab resets outstanding time');
