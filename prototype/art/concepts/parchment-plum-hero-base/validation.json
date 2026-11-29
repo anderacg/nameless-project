@@ -1,21 +1,19 @@
 {
   "parts": 15,
   "sockets": 16,
-  "visiblePixels": 366341,
-  "neutralPixelMatch": true,
-  "nativeSourceSize": [
-    1312,
-    1199
-  ],
   "frameSize": [
-    557,
-    887
+    610,
+    940
   ],
+  "allOutlinesClosed": true,
+  "allPivotsCovered": true,
+  "parentJointOverlaps": true,
   "checks": [
-    "No missing or duplicated visible pixels",
-    "Exact neutral RGBA reconstruction after documented alpha cleanup",
-    "Nonempty cropped PNGs with transparent corners",
-    "Parent/local pivots reconstruct all rest joints",
-    "Every attachment socket has a valid parent"
+    "Every visible silhouette boundary uses the continuous plum contour",
+    "Every part is complete, nonempty and separately outlined",
+    "All attachment pivots are inside the part",
+    "Each child overlaps its parent at the joint",
+    "Local transforms reproduce all rest joints",
+    "Explicit back-to-front layer order"
   ]
 }

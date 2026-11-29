@@ -2510,4 +2510,4 @@ Sprite Studio facial parts (2026-11-28): the approved soldier adds seven separat
 
 Hero concept (2026-11-29): [Parchment and Plum hero](../doc/concepts/characters/hero-parchment-plum-2026-11-29.md) preserves the approved compact hero direction and battlefield scale comparison. Design artwork only; live sprites are unchanged.
 
-Blank hero body rig (2026-11-29): [15-part source pack](art/concepts/parchment-plum-hero-base/README.md) provides cropped transparent body PNGs, assembly offsets, joint pivots, parent/local skeleton data, 16 empty attachment sockets, ZIP and an offline pose viewer. Original proportions and visible source pixels are retained. Design review asset, not a Sprite Studio project or live game replacement.
+Blank hero body rig (2026-11-29): [15-part source pack](art/concepts/parchment-plum-hero-base/README.md) now provides complete individually outlined body PNGs, rounded overlapping joint ends, bind angles, parent/local skeleton data, 16 empty sockets, ZIP and an offline viewer with editable layer order. This replaces the earlier open-edged source slices. Design review asset, not a Sprite Studio project or live game replacement.

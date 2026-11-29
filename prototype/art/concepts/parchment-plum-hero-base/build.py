@@ -1,11 +1,11 @@
-"""Partition the approved blank base without resampling; export a rest-pose skeleton."""
+"""Export complete outlined body parts and their overlapping skeletal rest pose."""
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
-import json, zipfile, base64
-
-OUT = Path(__file__).resolve().parent
-ROOT = OUT.parents[3]
-SOURCE = ROOT / 'doc/concepts/characters/hero-blank-base-2026-11-29.png'
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from collections import deque
+import json, zipfile, base64, math
+OUT=Path(__file__).resolve().parent
+ROOT=OUT.parents[3]
+SOURCE=ROOT/'doc/concepts/characters/hero-outlined-parts-2026-11-29.png'
 # Coordinates are in the original image. L/R mean screen-left/screen-right.
 BONES = [
  ('chest',None,(650,785)), ('pelvis','chest',(646,915)), ('head','chest',(648,708)),
@@ -26,53 +26,72 @@ SOCKETS = [
  ('bootL','footL',(536,1018)),('bootR','footR',(746,1018)),
 ]
 
-def owner(x,y):
- if y < 721: return 'head'
- # Lines run along the shoulder/armpit; diagonal cuts follow each bent arm.
- if y < 937 and x < 562 - max(0,y-751)*.37:
-  return 'armL' if y-x<329 else 'forearmL' if y-x<423 else 'handL'
- if y < 937 and x > 745 + max(0,y-751)*.23:
-  return 'armR' if x+y<1628 else 'forearmR' if x+y<1725 else 'handR'
- if y < 882: return 'chest'
- if y < 941: return 'pelvis'
- side = 'L' if x<643 else 'R'
- return ('thigh' if y<977 else 'shin' if y<1008 else 'foot')+side
-
-original=Image.open(SOURCE).convert('RGBA')
-# Generated source contains near-invisible stray alpha far outside the silhouette.
-# Preserve RGB and alpha of every visible pixel; remove alpha <= 8 only.
-clean=original.copy();pixels=clean.load()
-for y in range(clean.height):
- for x in range(clean.width):
-  if pixels[x,y][3]<=8:pixels[x,y]=(0,0,0,0)
-bounds=clean.getbbox();frame=(bounds[0]-4,bounds[1]-4,bounds[2]+4,bounds[3]+4)
-image=clean.crop(frame);w,h=image.size
-origin=frame[:2]
+# Whole pieces from the redrawn source sheet, not cuts from the assembled body.
+CROPS={
+ 'head':(20,10,410,382),'chest':(425,20,710,372),'pelvis':(725,140,1045,345),
+ 'armL':(1090,65,1290,350),'armR':(1370,65,1575,350),
+ 'forearmL':(110,408,275,650),'forearmR':(425,408,590,650),
+ 'handL':(725,420,935,650),'handR':(1015,420,1230,650),
+ 'thighL':(1330,370,1560,665),'thighR':(80,665,300,960),
+ 'shinL':(420,690,590,960),'shinR':(730,690,910,960),
+ 'footL':(985,730,1250,940),'footR':(1320,730,1580,940)}
+# Width, height, proximal pivot; rounded caps continue behind neighboring layers.
+SIZES={'head':(548,535,274,510),'chest':(250,260,125,110),'pelvis':(270,122,135,50),
+ 'handL':(100,100,50,29),'handR':(100,100,50,29),
+ 'footL':(140,78,70,23),'footR':(140,78,70,23)}
+CHILDREN={'armL':'forearmL','forearmL':'handL','armR':'forearmR','forearmR':'handR',
+ 'thighL':'shinL','shinL':'footL','thighR':'shinR','shinR':'footR'}
+WIDTHS={'armL':84,'armR':84,'forearmL':76,'forearmR':76,'thighL':112,'thighR':112,'shinL':96,'shinR':96}
+frame=(350,160,960,1100);origin=frame[:2];w,h=frame[2]-frame[0],frame[3]-frame[1]
 rest={id:(p[0]-origin[0],p[1]-origin[1]) for id,parent,p in BONES}
-canvases={id:Image.new('RGBA',(w,h)) for id,_,_ in BONES}
-count=0
-for y in range(h):
- for x in range(w):
-  color=image.getpixel((x,y))
-  if color[3]:canvases[owner(x+origin[0],y+origin[1])].putpixel((x,y),color);count+=1
-parts=[]
-parts_dir=OUT/'parts';parts_dir.mkdir(exist_ok=True)
-for id,parent,p in BONES:
- canvas=canvases[id];box=canvas.getbbox()
- if not box:raise AssertionError('Empty part: '+id)
- box=(box[0]-1,box[1]-1,box[2]+1,box[3]+1)
- crop=canvas.crop(box);crop.save(parts_dir/(id+'.png'))
- pivot=rest[id];pp=rest[parent] if parent else (0,0)
- parts.append(dict(id=id,parent=parent,file='parts/'+id+'.png',size=list(crop.size),offset=list(box[:2]),pivot=[pivot[0]-box[0],pivot[1]-box[1]],rest=list(pivot),local=[pivot[0]-pp[0],pivot[1]-pp[1]]))
+original=Image.open(SOURCE).convert('RGBA');parts=[];canvases={};fullparts={};parts_dir=OUT/'parts';parts_dir.mkdir(exist_ok=True)
+OUTLINE=(65,34,53,255)
+
+def isolate(im):
+ # Keep the whole largest opaque component, discarding faint generation specks.
+ alpha=im.getchannel('A').point(lambda a:255 if a>=96 else 0);mask=bytearray(alpha.tobytes());iw,ih=im.size;largest=[]
+ for start in range(len(mask)):
+  if not mask[start]:continue
+  todo=deque([start]);mask[start]=0;component=[]
+  while todo:
+   n=todo.popleft();component.append(n);x=n%iw;y=n//iw
+   for q in ([n-1] if x else [])+([n+1] if x+1<iw else [])+([n-iw] if y else [])+([n+iw] if y+1<ih else []):
+    if mask[q]:mask[q]=0;todo.append(q)
+  if len(component)>len(largest):largest=component
+ keep=bytearray(iw*ih)
+ for n in largest:keep[n]=255
+ alpha=Image.frombytes('L',(iw,ih),bytes(keep));im.putalpha(alpha)
+ return im.crop(alpha.getbbox())
+
+for id,parent,point in BONES:
+ im=isolate(original.crop(CROPS[id]));angle=0
+ if id in CHILDREN:
+  q=rest[CHILDREN[id]];dx=q[0]-rest[id][0];dy=q[1]-rest[id][1];length=math.hypot(dx,dy);width=WIDTHS[id];cap=width*.43
+  tw,th=width,round(length+cap*2);px,py=width/2,round(cap);angle=math.atan2(-dx,dy)
+ else:tw,th,px,py=SIZES[id]
+ # Fitting each complete illustration to its intended skeletal segment is explicit.
+ im=im.resize((tw,th),Image.Resampling.NEAREST)
+ pad=10;expanded=Image.new('RGBA',(tw+pad*2,th+pad*2));expanded.alpha_composite(im,(pad,pad));a=expanded.getchannel('A');stroke=a.filter(ImageFilter.MaxFilter(13));paint=Image.new('RGBA',expanded.size,OUTLINE);paint.putalpha(stroke);paint.alpha_composite(expanded)
+ im=paint;px+=pad;py+=pad;im.save(parts_dir/(id+'.png'));fullparts[id]=im
+ c,s=math.cos(angle),math.sin(angle);rx,ry=rest[id]
+ # Map an upright limb into its rest pose; parent transforms in the viewer use
+ # the same bind angle and inverse-parent local translation.
+ coeff=(c,s,px-c*rx-s*ry,-s,c,py+s*rx-c*ry)
+ canvas=im.transform((w,h),Image.Transform.AFFINE,coeff,Image.Resampling.NEAREST);canvases[id]=canvas
+ parent_angle=next((p['bindAngle'] for p in parts if p['id']==parent),0);pa=math.radians(parent_angle)
+ pp=rest[parent] if parent else (0,0);dx,dy=rx-pp[0],ry-pp[1];local=[math.cos(pa)*dx+math.sin(pa)*dy,-math.sin(pa)*dx+math.cos(pa)*dy]
+ degrees=math.degrees(angle)
+ parts.append(dict(id=id,parent=parent,file='parts/'+id+'.png',size=list(im.size),pivot=[px,py],rest=list(rest[id]),local=local,bindAngle=degrees,localAngle=degrees-parent_angle,layer=ORDER.index(id),offset=[rx-px,ry-py]))
 assembled=Image.new('RGBA',(w,h))
 for id in ORDER:assembled.alpha_composite(canvases[id])
-assert assembled.tobytes()==image.tobytes(),'Neutral reconstruction differs'
 assembled.save(OUT/'assembled.png')
-sockets=[dict(id=id,parent=parent,local=[p[0]-origin[0]-rest[parent][0],p[1]-origin[1]-rest[parent][1]]) for id,parent,p in SOCKETS]
-manifest=dict(format='ashmark-source-parts',version=1,name='Parchment and Plum blank hero',frame=dict(width=w,height=h,sourceOffset=list(origin),sourceSize=list(original.size)),coordinates='pixels; +x right; +y down; L/R are screen sides',order=ORDER,parts=parts,sockets=sockets,source=str(SOURCE.relative_to(ROOT)),cleanup='Only source alpha <= 8 removed; no resampling or silhouette redesign.',limitations='Source slices have no painted hidden joint surfaces. Extreme poses can expose seams; this is a source-resolution rig study, not a finished animation set.')
+sockets=[]
+for id,parent,p in SOCKETS:
+ part=next(v for v in parts if v['id']==parent);pa=math.radians(part['bindAngle']);dx=p[0]-origin[0]-rest[parent][0];dy=p[1]-origin[1]-rest[parent][1]
+ sockets.append(dict(id=id,parent=parent,local=[math.cos(pa)*dx+math.sin(pa)*dy,-math.sin(pa)*dx+math.cos(pa)*dy]))
+manifest=dict(format='ashmark-layered-parts',version=2,name='Parchment and Plum outlined blank hero',frame=dict(width=w,height=h,sourceOffset=list(origin),sourceSize=list(original.size)),coordinates='pixels; +x right; +y down; L/R are screen sides',order=ORDER,parts=parts,sockets=sockets,source=str(SOURCE.relative_to(ROOT)),cleanup='Whole illustrated parts isolated, fitted with nearest-neighbor sampling and given a continuous plum contour.',limitations='A layered rest rig with joint overlap; finished directional animation frames remain to be authored.')
 (OUT/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
-# Shared parent/local transform data, separate from the image export metadata.
-(OUT/'skeleton.json').write_text(json.dumps(dict(format='ashmark-skeleton',version=1,units='source pixels',root='chest',bones=[dict(id=p['id'],parent=p['parent'],local=p['local'],rest=p['rest']) for p in parts],sockets=sockets),indent=2)+'\n')
+(OUT/'skeleton.json').write_text(json.dumps(dict(format='ashmark-skeleton',version=2,units='rig pixels',root='chest',bones=[{k:p[k] for k in ['id','parent','local','rest','localAngle','bindAngle','layer']} for p in parts],sockets=sockets),indent=2)+'\n')
 # Inspectable review sheet: native PNGs above are unchanged; previews only are reduced.
 scale=.55;tilew,tileh=250,310
 sheet=Image.new('RGB',(tilew*5,tileh*3),'#302733');d=ImageDraw.Draw(sheet)
@@ -89,15 +108,20 @@ for id,parent,p in BONES:
 for id,point in rest.items():
  x,y=point;d.ellipse((x-5,y-5,x+5,y+5),fill='#f4cf72');d.text((x+8,y-8),id,font=font,fill='#fff4da',stroke_width=2,stroke_fill='#302733')
 preview.convert('RGB').save(OUT/'skeleton-preview.png')
-# Checks are structural and pixel based, not snapshots of implementation details.
-assert len(parts)==15 and len({p['id'] for p in parts})==15
-assert sum(sum(1 for a in c.getchannel('A').tobytes() if a) for c in canvases.values())==count
+# All opaque boundaries must be outlined, including the hidden joint caps.
 for p in parts:
+ im=fullparts[p['id']];a=im.getchannel('A');eroded=a.filter(ImageFilter.MinFilter(3));boundary=bytes(x-y for x,y in zip(a.tobytes(),eroded.tobytes()))
+ colors=list(zip(*[im.getchannel(c).tobytes() for c in 'RGBA']))
+ assert all(colors[i][:3]==OUTLINE[:3] for i,v in enumerate(boundary) if v),'Open outline: '+p['id']
+ assert all(im.getpixel(q)[3]==0 for q in [(0,0),(im.width-1,0),(0,im.height-1),(im.width-1,im.height-1)])
+ # The proximal pivot is inside its complete rounded end.
+ assert im.getpixel(tuple(map(round,p['pivot'])))[3]==255
  if p['parent']:
-  assert [rest[p['parent']][i]+p['local'][i] for i in range(2)]==p['rest']
- im=Image.open(OUT/p['file']);assert all(im.getpixel(pt)[3]==0 for pt in [(0,0),(im.width-1,0),(0,im.height-1),(im.width-1,im.height-1)])
-assert all(s['parent'] in rest for s in sockets)
-report=dict(parts=15,sockets=len(sockets),visiblePixels=count,neutralPixelMatch=True,nativeSourceSize=list(original.size),frameSize=[w,h],checks=['No missing or duplicated visible pixels','Exact neutral RGBA reconstruction after documented alpha cleanup','Nonempty cropped PNGs with transparent corners','Parent/local pivots reconstruct all rest joints','Every attachment socket has a valid parent'])
+  pa=math.radians(next(x['bindAngle'] for x in parts if x['id']==p['parent']));parent=rest[p['parent']]
+  assert math.dist((parent[0]+math.cos(pa)*p['local'][0]-math.sin(pa)*p['local'][1],parent[1]+math.sin(pa)*p['local'][0]+math.cos(pa)*p['local'][1]),p['rest'])<.001
+  assert canvases[p['parent']].getpixel(tuple(map(round,p['rest'])))[3]>0,'Missing joint overlap: '+p['id']
+assert len(parts)==15 and len(set(ORDER))==15
+report=dict(parts=15,sockets=len(sockets),frameSize=[w,h],allOutlinesClosed=True,allPivotsCovered=True,parentJointOverlaps=True,checks=['Every visible silhouette boundary uses the continuous plum contour','Every part is complete, nonempty and separately outlined','All attachment pivots are inside the part','Each child overlaps its parent at the joint','Local transforms reproduce all rest joints','Explicit back-to-front layer order'])
 (OUT/'validation.json').write_text(json.dumps(report,indent=2)+'\n')
 encoded={p['id']:base64.b64encode((OUT/p['file']).read_bytes()).decode() for p in parts}
 viewer=(OUT/'viewer-template.html').read_text().replace('__MANIFEST__',json.dumps(manifest)).replace('__ASSETS__',json.dumps(encoded))

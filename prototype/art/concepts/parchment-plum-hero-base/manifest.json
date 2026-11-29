@@ -1,17 +1,17 @@
 {
-  "format": "ashmark-source-parts",
-  "version": 1,
-  "name": "Parchment and Plum blank hero",
+  "format": "ashmark-layered-parts",
+  "version": 2,
+  "name": "Parchment and Plum outlined blank hero",
   "frame": {
-    "width": 557,
-    "height": 887,
+    "width": 610,
+    "height": 940,
     "sourceOffset": [
-      371,
-      180
+      350,
+      160
     ],
     "sourceSize": [
-      1312,
-      1199
+      1619,
+      971
     ]
   },
   "coordinates": "pixels; +x right; +y down; L/R are screen sides",
@@ -38,24 +38,27 @@
       "parent": null,
       "file": "parts/chest.png",
       "size": [
-        262,
-        163
-      ],
-      "offset": [
-        142,
-        540
+        270,
+        280
       ],
       "pivot": [
-        137,
-        65
+        135,
+        120
       ],
       "rest": [
-        279,
-        605
+        300,
+        625
       ],
       "local": [
-        279,
-        605
+        300.0,
+        625.0
+      ],
+      "bindAngle": 0.0,
+      "localAngle": 0.0,
+      "layer": 13,
+      "offset": [
+        165,
+        505
       ]
     },
     {
@@ -63,24 +66,27 @@
       "parent": "chest",
       "file": "parts/pelvis.png",
       "size": [
-        294,
-        61
-      ],
-      "offset": [
-        120,
-        701
+        290,
+        142
       ],
       "pivot": [
-        155,
-        34
+        145,
+        60
       ],
       "rest": [
-        275,
-        735
+        296,
+        755
       ],
       "local": [
-        -4,
-        130
+        -4.0,
+        130.0
+      ],
+      "bindAngle": 0.0,
+      "localAngle": 0.0,
+      "layer": 12,
+      "offset": [
+        151,
+        695
       ]
     },
     {
@@ -88,24 +94,27 @@
       "parent": "chest",
       "file": "parts/head.png",
       "size": [
-        551,
-        539
-      ],
-      "offset": [
-        3,
-        3
+        568,
+        555
       ],
       "pivot": [
-        274,
-        525
+        284,
+        520
       ],
       "rest": [
-        277,
-        528
+        298,
+        548
       ],
       "local": [
-        -2,
-        -77
+        -2.0,
+        -77.0
+      ],
+      "bindAngle": 0.0,
+      "localAngle": 0.0,
+      "layer": 14,
+      "offset": [
+        14,
+        28
       ]
     },
     {
@@ -113,24 +122,27 @@
       "parent": "chest",
       "file": "parts/armL.png",
       "size": [
-        126,
-        130
-      ],
-      "offset": [
-        66,
-        540
+        104,
+        177
       ],
       "pivot": [
-        112,
-        38
+        52.0,
+        46
       ],
       "rest": [
-        178,
-        578
+        199,
+        598
       ],
       "local": [
-        -101,
-        -27
+        -101.0,
+        -27.0
+      ],
+      "bindAngle": 44.04515874612782,
+      "localAngle": 44.04515874612782,
+      "layer": 3,
+      "offset": [
+        147.0,
+        552
       ]
     },
     {
@@ -138,24 +150,27 @@
       "parent": "armL",
       "file": "parts/forearmL.png",
       "size": [
-        120,
-        148
-      ],
-      "offset": [
-        34,
-        586
+        96,
+        154
       ],
       "pivot": [
-        85,
-        53
+        48.0,
+        43
       ],
       "rest": [
-        119,
-        639
+        140,
+        659
       ],
       "local": [
-        -59,
-        61
+        1.4210854715202004e-14,
+        84.8645980371085
+      ],
+      "bindAngle": 31.827446576673108,
+      "localAngle": -12.21771216945471,
+      "layer": 4,
+      "offset": [
+        92.0,
+        616
       ]
     },
     {
@@ -163,24 +178,27 @@
       "parent": "forearmL",
       "file": "parts/handL.png",
       "size": [
-        103,
-        107
-      ],
-      "offset": [
-        18,
-        645
+        120,
+        120
       ],
       "pivot": [
-        65,
-        52
+        60,
+        39
       ],
       "rest": [
-        83,
-        697
+        104,
+        717
       ],
       "local": [
-        -36,
-        58
+        -3.552713678800501e-15,
+        68.26419266350405
+      ],
+      "bindAngle": 0.0,
+      "localAngle": -31.827446576673108,
+      "layer": 5,
+      "offset": [
+        44,
+        678
       ]
     },
     {
@@ -188,24 +206,27 @@
       "parent": "chest",
       "file": "parts/armR.png",
       "size": [
-        96,
-        139
-      ],
-      "offset": [
-        374,
-        540
+        104,
+        169
       ],
       "pivot": [
-        17,
-        38
+        52.0,
+        46
       ],
       "rest": [
-        391,
-        578
+        412,
+        598
       ],
       "local": [
-        112,
-        -27
+        112.0,
+        -27.0
+      ],
+      "bindAngle": -43.93908830973577,
+      "localAngle": -43.93908830973577,
+      "layer": 9,
+      "offset": [
+        360.0,
+        552
       ]
     },
     {
@@ -213,24 +234,27 @@
       "parent": "armR",
       "file": "parts/forearmR.png",
       "size": [
-        135,
-        131
-      ],
-      "offset": [
-        398,
-        607
+        96,
+        157
       ],
       "pivot": [
-        46,
-        26
+        48.0,
+        43
       ],
       "rest": [
-        444,
-        633
+        465,
+        653
       ],
       "local": [
-        53,
-        55
+        0.0,
+        76.38062581571324
+      ],
+      "bindAngle": -27.276763383113682,
+      "localAngle": 16.66232492662209,
+      "layer": 10,
+      "offset": [
+        417.0,
+        610
       ]
     },
     {
@@ -238,24 +262,27 @@
       "parent": "forearmR",
       "file": "parts/handR.png",
       "size": [
-        98,
-        106
-      ],
-      "offset": [
-        437,
-        641
+        120,
+        120
       ],
       "pivot": [
-        40,
-        56
+        60,
+        39
       ],
       "rest": [
-        477,
-        697
+        498,
+        717
       ],
       "local": [
-        33,
-        64
+        3.552713678800501e-15,
+        72.00694410957877
+      ],
+      "bindAngle": 0.0,
+      "localAngle": 27.276763383113682,
+      "layer": 11,
+      "offset": [
+        438,
+        678
       ]
     },
     {
@@ -263,24 +290,27 @@
       "parent": "pelvis",
       "file": "parts/thighL.png",
       "size": [
-        152,
-        38
-      ],
-      "offset": [
-        121,
-        760
+        132,
+        154
       ],
       "pivot": [
-        66,
-        1
+        66.0,
+        58
       ],
       "rest": [
-        187,
-        761
+        208,
+        781
       ],
       "local": [
-        -88,
-        26
+        -88.0,
+        26.0
+      ],
+      "bindAngle": 18.43494882292201,
+      "localAngle": 18.43494882292201,
+      "layer": 2,
+      "offset": [
+        142.0,
+        723
       ]
     },
     {
@@ -288,24 +318,27 @@
       "parent": "thighL",
       "file": "parts/shinL.png",
       "size": [
-        173,
-        33
-      ],
-      "offset": [
-        88,
-        796
+        116,
+        145
       ],
       "pivot": [
-        87,
-        1
+        58.0,
+        51
       ],
       "rest": [
-        175,
-        797
+        196,
+        817
       ],
       "local": [
-        -12,
-        36
+        1.7763568394002505e-15,
+        37.947331922020545
+      ],
+      "bindAngle": 13.706961004079808,
+      "localAngle": -4.727987818842202,
+      "layer": 1,
+      "offset": [
+        138.0,
+        766
       ]
     },
     {
@@ -313,24 +346,27 @@
       "parent": "shinL",
       "file": "parts/footL.png",
       "size": [
-        150,
-        57
-      ],
-      "offset": [
-        88,
-        827
+        160,
+        98
       ],
       "pivot": [
-        77,
-        11
+        80,
+        33
       ],
       "rest": [
-        165,
-        838
+        186,
+        858
       ],
       "local": [
-        -10,
-        41
+        -1.7763568394002505e-15,
+        42.20189569201839
+      ],
+      "bindAngle": 0.0,
+      "localAngle": -13.706961004079808,
+      "layer": 0,
+      "offset": [
+        106,
+        825
       ]
     },
     {
@@ -338,24 +374,27 @@
       "parent": "pelvis",
       "file": "parts/thighR.png",
       "size": [
-        143,
-        38
-      ],
-      "offset": [
-        271,
-        760
+        132,
+        153
       ],
       "pivot": [
-        85,
-        1
+        66.0,
+        58
       ],
       "rest": [
-        356,
-        761
+        377,
+        781
       ],
       "local": [
-        81,
-        26
+        81.0,
+        26.0
+      ],
+      "bindAngle": -12.528807709151511,
+      "localAngle": -12.528807709151511,
+      "layer": 8,
+      "offset": [
+        311.0,
+        723
       ]
     },
     {
@@ -363,24 +402,27 @@
       "parent": "thighR",
       "file": "parts/shinR.png",
       "size": [
-        153,
-        33
-      ],
-      "offset": [
-        285,
-        796
+        116,
+        145
       ],
       "pivot": [
-        79,
-        1
+        58.0,
+        51
       ],
       "rest": [
-        364,
-        797
+        385,
+        817
       ],
       "local": [
-        8,
-        36
+        -8.881784197001252e-16,
+        36.87817782917155
+      ],
+      "bindAngle": -15.018360631150669,
+      "localAngle": -2.4895529219991577,
+      "layer": 7,
+      "offset": [
+        327.0,
+        766
       ]
     },
     {
@@ -388,24 +430,27 @@
       "parent": "shinR",
       "file": "parts/footR.png",
       "size": [
-        153,
-        57
-      ],
-      "offset": [
-        299,
-        827
+        160,
+        98
       ],
       "pivot": [
-        76,
-        11
+        80,
+        33
       ],
       "rest": [
-        375,
-        838
+        396,
+        858
       ],
       "local": [
-        11,
-        41
+        -1.7763568394002505e-15,
+        42.44997055358225
+      ],
+      "bindAngle": 0.0,
+      "localAngle": 15.018360631150669,
+      "layer": 6,
+      "offset": [
+        316,
+        825
       ]
     }
   ],
@@ -414,132 +459,132 @@
       "id": "eyeL",
       "parent": "head",
       "local": [
-        -36,
-        -200
+        -36.0,
+        -200.0
       ]
     },
     {
       "id": "eyeR",
       "parent": "head",
       "local": [
-        120,
-        -200
+        120.0,
+        -200.0
       ]
     },
     {
       "id": "browL",
       "parent": "head",
       "local": [
-        -36,
-        -233
+        -36.0,
+        -233.0
       ]
     },
     {
       "id": "browR",
       "parent": "head",
       "local": [
-        120,
-        -233
+        120.0,
+        -233.0
       ]
     },
     {
       "id": "nose",
       "parent": "head",
       "local": [
-        62,
-        -158
+        62.0,
+        -158.0
       ]
     },
     {
       "id": "mouth",
       "parent": "head",
       "local": [
-        40,
-        -106
+        40.0,
+        -106.0
       ]
     },
     {
       "id": "earL",
       "parent": "head",
       "local": [
-        -237,
-        -205
+        -237.0,
+        -205.0
       ]
     },
     {
       "id": "earR",
       "parent": "head",
       "local": [
-        242,
-        -205
+        242.0,
+        -205.0
       ]
     },
     {
       "id": "hair",
       "parent": "head",
       "local": [
-        2,
-        -405
+        2.0,
+        -405.0
       ]
     },
     {
       "id": "helmet",
       "parent": "head",
       "local": [
-        2,
-        -418
+        2.0,
+        -418.0
       ]
     },
     {
       "id": "armor",
       "parent": "chest",
       "local": [
-        0,
-        0
+        0.0,
+        0.0
       ]
     },
     {
       "id": "belt",
       "parent": "pelvis",
       "local": [
-        0,
-        -18
+        0.0,
+        -18.0
       ]
     },
     {
       "id": "weapon",
       "parent": "handR",
       "local": [
-        0,
-        0
+        0.0,
+        0.0
       ]
     },
     {
       "id": "shield",
       "parent": "handL",
       "local": [
-        0,
-        0
+        0.0,
+        0.0
       ]
     },
     {
       "id": "bootL",
       "parent": "footL",
       "local": [
-        0,
-        0
+        0.0,
+        0.0
       ]
     },
     {
       "id": "bootR",
       "parent": "footR",
       "local": [
-        0,
-        0
+        0.0,
+        0.0
       ]
     }
   ],
-  "source": "doc/concepts/characters/hero-blank-base-2026-11-29.png",
-  "cleanup": "Only source alpha <= 8 removed; no resampling or silhouette redesign.",
-  "limitations": "Source slices have no painted hidden joint surfaces. Extreme poses can expose seams; this is a source-resolution rig study, not a finished animation set."
+  "source": "doc/concepts/characters/hero-outlined-parts-2026-11-29.png",
+  "cleanup": "Whole illustrated parts isolated, fitted with nearest-neighbor sampling and given a continuous plum contour.",
+  "limitations": "A layered rest rig with joint overlap; finished directional animation frames remain to be authored."
 }
