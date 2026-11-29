@@ -278,7 +278,7 @@ function drawMapFrame(r){ctx.save();const a=MAP_FRAME.art;
 // narrower than the panel under it (underway.js UW_MIN), so on a phone their edges meet (the owner, 2026-11-08: "the top right on
 // mobile is not well aligned"); the fallback fixed view as before)
 function worldMiniRect(){const campaign=window.campaignHud?.miniRect();if(campaign)return campaign;const zk=MAPZOOM.k();let s=112*zk/MW,mx=Math.round(6*zk),my=mx;
-  if(!FIXED_VIEW&&typeof safeInsets==='function'){const g=dprOf()/VS,I=safeInsets(),e=hudEdge();mx=Math.max(mx,Math.ceil((e+I.r)*g)+UW_FRAME);my=Math.max(my,Math.ceil((e+I.t)*g)+UW_FRAME);s=Math.max(s,(uwMin()*g-2*UW_FRAME)/MW)}// (its frame, UW_FRAME, outside its map)
+  if(!FIXED_VIEW&&typeof safeInsets==='function'){const g=dprOf()/VS,I=frameInsets(),e=hudEdge();mx=Math.max(mx,Math.ceil((e+I.r)*g)+UW_FRAME);my=Math.max(my,Math.ceil((e+I.t)*g)+UW_FRAME);s=Math.max(s,(uwMin()*g-2*UW_FRAME)/MW)}// (its frame, UW_FRAME, outside its map)
   const w=Math.round(MW*s),h=Math.round(MH*s);return{x:VW-w-mx,y:my,w,h,s}}
 /* the minimap a piece of the full map, zoomed in (the owner, 2026-11-08: "the map show on the worldmap should be a zoomed in version
    of new map"): the parchment of ui/map.js (fullMapPic: the ink wash, realms, coasts, the bare paper where you never were, its
@@ -887,8 +887,13 @@ function drawBattle(){
 }
 // (the canvas's width on the page, CSS px, read as the frame begins, before the HUD's sync writes to the page: read after those, it
 // made the browser lay the page out again mid-frame, a phone's battle frame a ms or more (gfx/worldui.js EnemyDifficulty's scale))
-const FRAME_CSS={w:0};
-function frame(){FRAME_CSS.w=cv.clientWidth;
+// (FRAME_CSS: what a frame reads of the page once and keeps while it draws: the canvas's width; the safe insets (frameInsets: asked
+//  some 80 times a frame by the minimap's place, each asking making the page's whole style as text, 0.26 MB a frame, by the
+//  allocation profile of 2026-11-29; out of a frame, read afresh as before))
+const FRAME_CSS={w:0,live:false,safe:null};
+const frameInsets=()=>FRAME_CSS.live?FRAME_CSS.safe||(FRAME_CSS.safe=safeInsets()):safeInsets();
+function frame(){FRAME_CSS.live=true;FRAME_CSS.safe=null;try{frameDraw()}finally{FRAME_CSS.live=false}}
+function frameDraw(){FRAME_CSS.w=cv.clientWidth;
   {const sc=document.getElementById('screen');if(sc&&sc.dataset.mode!==G.mode){sc.dataset.mode=G.mode;updateHint();hideTip()}}
   window.mobileWorldHud?.sync();window.mobileBattleHud?.sync();window.campaignHud?.sync();
   // (loading: the overlay over the last frame, nothing drawn under it, so no effect draws a random number meanwhile: ui/loading.js)

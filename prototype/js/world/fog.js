@@ -23,7 +23,7 @@ const worldEye=()=>B?.world&&B.hero?B.world.world(B.hero):P;
    x0..x1, y0..y1: the men's box; rm: the widest sight; ver: counts its builds */
 const SIGHT_EYES={tol:3,most:6,rim:24,max:16,move:.5,middle:true,armies:true};// (armies: another army seen, and drawn, man by man: worldobject.js spotted, march.js marchDraw)
 class Sight{
-  constructor(){const K=SIGHT_EYES.rim;this.eyes=[];this.pool=[];this.raw=new Float64Array(96);this.was=new Float64Array(96);this.m=0;this.mw=-1;this.ord=[];this.key=new Float64Array(32);
+  constructor(){const K=SIGHT_EYES.rim;this.eyes=[];this.pool=new FramePool('sight eye',()=>({x:0,y:0,r:0}));/* (its eyes, the same ones every build: core/pool.js) */this.raw=new Float64Array(96);this.was=new Float64Array(96);this.m=0;this.mw=-1;this.ord=[];this.key=new Float64Array(32);
     this.cos=Float64Array.from({length:K},(_,i)=>Math.cos(i*2*Math.PI/K));this.sin=Float64Array.from({length:K},(_,i)=>Math.sin(i*2*Math.PI/K));
     this.by=(a,b)=>this.key[b]-this.key[a]||a-b;this.st={};this.V=0;this.ver=0;this.x0=this.y0=this.x1=this.y1=this.rm=0}
   // up to date for sight V (your army left further behind than a march's leap (MARCH_MOVE.teleport) is made again round you when
@@ -50,9 +50,9 @@ class Sight{
     let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity,rm=0;for(let i=0;i<3*m;i+=3){const x=R[i],y=R[i+1];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(R[i+2]>rm)rm=R[i+2]}
     this.x0=x0;this.y0=y0;this.x1=x1;this.y1=y1;this.rm=rm;this.ver++}
   // (the kept, tol px over their edge: how many)
-  pick(tol){const R=this.raw,o=this.ord,E=this.eyes,C=this.cos,S=this.sin,K=C.length;E.length=0;
+  pick(tol){const R=this.raw,o=this.ord,E=this.eyes,C=this.cos,S=this.sin,K=C.length;E.length=0;this.pool.rewind();
     for(let q=0;q<o.length;q++){const i=3*o[q],x=R[i],y=R[i+1],r=R[i+2];let out=!this.covered(x,y,tol);for(let k=0;k<K&&!out;k++)out=!this.covered(x+r*C[k],y+r*S[k],tol);
-      if(out){const e=this.pool[E.length]||(this.pool[E.length]={x:0,y:0,r:0});e.x=x;e.y=y;e.r=r;E.push(e)}}
+      if(out){const e=this.pool.take();e.x=x;e.y=y;e.r=r;E.push(e)}}
     return E.length}
   covered(x,y,tol){const E=this.eyes;for(let j=0;j<E.length;j++){const e=E[j],dx=x-e.x,dy=y-e.y,r=e.r+tol;if(dx*dx+dy*dy<=r*r)return true}return false}
   // (x, y) in your sight, each eye's r times k (k below 1: a wood's nearer sight, asked of every man; above: a margin past it), and

@@ -28,8 +28,12 @@ function travelDetection(o){
   else if(k==='refugee')range=WORLD_SCALE.sight.refugee*(cover?.55:1);
   else if(k==='critter'){if(!o.wild)return null;range=CRITTERS[o.id].shy*(cover?.6:1)}
   else if(k==='worker'){if(!folkSeen(o))return null;const t=townBy(o.home);if(!t||!Timed.of(t).has('fear'))return null;range=WORLD_SCALE.ai.folkFear;danger=true}
-  if(!(range>0))return null;const factor=k==='critter'?.6:k==='worker'?1:.55,base=range/(cover?factor:1),rows=TravelAwareness.scan(o,base,factor),visible=rows.filter(r=>r.within&&r.q>=1),nearest=(visible.length?visible:rows).slice().sort((a,b)=>a.distance-b.distance)[0],within=rows.some(r=>r.within),exposure=TravelAwareness.level(o),sees=visible.length>0;
-  return{o,range:nearest.range+Math.min(12,nearest.group.extent),distance:nearest.distance,within,sees,exposure,danger,rows,target:visible.length?nearest.group:null};
+  if(!(range>0))return null;const factor=k==='critter'?.6:k==='worker'?1:.55,base=range/(cover?factor:1),rows=TravelAwareness.scan(o,base,factor),exposure=TravelAwareness.level(o);
+  // (the nearest of the groups it sees (within, noticed), else of them all, the first on a tie; no list made for it: every watcher
+  //  asks this each frame, the allocation profile of 2026-11-29)
+  let seen=null,any=null,within=false;for(const r of rows){if(r.within){within=true;if(r.q>=1&&(!seen||r.distance<seen.distance))seen=r}if(!any||r.distance<any.distance)any=r}
+  const nearest=seen||any,sees=!!seen;
+  return{o,range:nearest.range+Math.min(12,nearest.group.extent),distance:nearest.distance,within,sees,exposure,danger,rows,target:sees?nearest.group:null};
 }
 // (what of being watched you can read: DETECT_SKILL, data/tree.js; off, all of it)
 function detectSkill(){if(!DETECT_SKILL.on)return{seen:true,near:true};const near=has(DETECT_SKILL.near);return{seen:near||has(DETECT_SKILL.seen),near}}
@@ -63,8 +67,11 @@ class TravelAwareness{
   static rows(o){let r=this.records.get(o);if(!r){r=new Map();this.records.set(o,r)}return r}
   // (a group's distance: to its nearest man (TRAVEL_GROUPS.nearest), your hero at his marcher; else, as before, its middle less its
   // spread, your hero where you are)
+  // (o's distance to the nearest of men: Infinity with none; a plain loop, no list made: 2.5 MB a frame of them on the map, a third
+  //  of all it made, by the allocation profile of 2026-11-29)
+  static nearMan(o,men){let d=Infinity;for(let i=0;i<men.length;i++){const v=Math.hypot(o.x-men[i].x,o.y-men[i].y);if(v<d)d=v}return d}
   static scan(o,base,factor){const N=TRAVEL_GROUPS.nearest;return (this.snapshot||TravelGroups.groups()).map(row=>{const group=row.id==='hero'&&!(N&&row.men)?{...row,x:P.x,y:P.y,cover:!!hiddenAt(P.x,P.y),moving:P.tx!=null}:row.id==='hero'?{...row,moving:P.tx!=null}:row,range=base*(group.cover?factor:1)*(1+Math.min(TRAVEL_GROUPS.maxSize,Math.sqrt(Math.max(0,group.count-1))*TRAVEL_GROUPS.size)),
-      distance=N&&group.men?Math.min(...group.men.map(u=>Math.hypot(o.x-u.x,o.y-u.y))):Math.max(0,Math.hypot(o.x-group.x,o.y-group.y)-Math.min(12,group.extent)),r=this.records.get(o)?.get(group.id);return{group,range,distance,within:distance<range,q:r?.q||0}})}
+      distance=N&&group.men?this.nearMan(o,group.men):Math.max(0,Math.hypot(o.x-group.x,o.y-group.y)-Math.min(12,group.extent)),r=this.records.get(o)?.get(group.id);return{group,range,distance,within:distance<range,q:r?.q||0}})}
   static notice(o,id='hero'){const group=(this.snapshot||TravelGroups.groups()).find(g=>g.id===id);if(group)this.rows(o).set(id,{q:1,last:this.time,power:group.power});this.states.set(o,1);this.live.add(o)}
   static sees(o){return !!travelDetection(o)?.sees}
   static target(o){return travelDetection(o)?.target||null}
