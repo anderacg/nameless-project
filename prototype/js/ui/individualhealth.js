@@ -2,8 +2,11 @@
 /* Screen-sized health segments: one square per 25 maximum HP, never a formation's combined health. On the map each man's squares
    stand over his head as it was drawn this frame (anchors: gfx/marchdraw.js drawMarcherAt, his place to the scene's px, his step's
    bob, the land's lift, a bridge's deck), laid on the screen's whole px, not the map's (the owner, 2026-11-25: "The hp square is not
-   smoothly attach to the units": they kept to the map's px and their own reckoning of his place, so they stepped as he glided) */
-const UNIT_HEALTH={per:25,size:2,gap:1,row:8,scale:.6,clear:1,edge:'#39372f',empty:'#292b28',healthy:'#8bc77a',hurt:'#dab35b',critical:'#d46c55'};
+   smoothly attach to the units": they kept to the map's px and their own reckoning of his place, so they stepped as he glided).
+   A lot of health (the owner, 2026-11-29, of the dragon's 120 squares: "the square are too much"): one of more than most squares
+   (three rows: over 600 HP in a fight, where health is doubled; a wyrm, the dragon; a bear and a troll keep their squares) has one bar instead, a row wide and bar.h high, in the same colours,
+   a notch every bar.tick HP so its length in notches says how much it is (more than bar.most of them: at its quarters) */
+const UNIT_HEALTH={per:25,size:2,gap:1,row:8,most:24,bar:{h:3,tick:500,most:6},scale:.6,clear:1,edge:'#39372f',empty:'#292b28',healthy:'#8bc77a',hurt:'#dab35b',critical:'#d46c55'};
 class IndividualHealth{
   static anchors=new Map();
   // (his head's place as drawn, map px: x, y on the scene's layer (its own translations: his sub-px place, the lift, a bridge), the
@@ -15,11 +18,17 @@ class IndividualHealth{
   static scale(k,pixels){return Math.max(1,Math.round(k*UNIT_HEALTH.scale*pixels))/pixels}
   static wanted(u){if(!(u.hp>0)||!(u.max>0)||u.left||u.residentHidden)return false;const selected=B&&B.sel!=='all'&&selGroups().includes(u.grp),target=B?.worldTarget===u;
     return HPBARS.on||ownHpBar(u)||u.hp<u.max-.01||selected||target||!!(u.tgt&&u.tgt.hp>0&&Math.hypot(u.x-u.tgt.x,u.y-u.tgt.y)<Math.max(u.s?.range||0,70*fightSpace()));}
+  // (whether his health is a bar: more squares than most)
+  static big(max){return max>0&&Number.isFinite(max)&&Math.ceil(max/UNIT_HEALTH.per)>UNIT_HEALTH.most}
+  // (the bar of one with a lot of health, its foot where the squares' is; drawn inside paint's transform)
+  static bar(hp,max,col){const H=UNIT_HEALTH,R=H.bar,w=H.row*(H.size+H.gap)-H.gap,x0=-Math.floor(w/2),y0=-R.h-H.gap,n=Math.floor((max-1)/R.tick),at=n>R.most?[.25,.5,.75]:Array.from({length:n},(_,i)=>(i+1)*R.tick/max);
+    ctx.fillStyle=H.edge;ctx.fillRect(x0-1,y0-1,w+2,R.h+2);ctx.fillStyle=H.empty;ctx.fillRect(x0,y0,w,R.h);if(hp>0){ctx.fillStyle=col;ctx.fillRect(x0,y0,Math.max(1,Math.round(clamp(hp/max,0,1)*w)),R.h)}
+    ctx.fillStyle=H.edge;for(const f of at)ctx.fillRect(x0+Math.round(f*w),y0+1,1,R.h-1)}
   static paint(x,y,hp,max,k=1){
-    const H=UNIT_HEALTH,values=this.segments(hp,max),rows=Math.ceil(values.length/H.row),cols=Math.min(H.row,values.length),step=H.size+H.gap,col=hp/max<.25?H.critical:hp/max<.6?H.hurt:H.healthy;
+    const H=UNIT_HEALTH,big=this.big(max),values=big?[]:this.segments(hp,max),rows=Math.ceil(values.length/H.row),cols=Math.min(H.row,values.length),step=H.size+H.gap,col=hp/max<.25?H.critical:hp/max<.6?H.hurt:H.healthy;
     // (on the screen's whole px: x, y to the device px under them)
     const m=ctx.getTransform(),X=m.a?(Math.round(x*m.a+m.e)-m.e)/m.a:Math.round(x),Y=m.d?(Math.round(y*m.d+m.f)-m.f)/m.d:Math.round(y);
-    ctx.save();ctx.translate(X,Y);ctx.scale(k,k);
+    ctx.save();ctx.translate(X,Y);ctx.scale(k,k);if(big)this.bar(hp,max,col);
     for(let i=0;i<values.length;i++){const x0=(i%H.row)*step-Math.floor((cols*step-H.gap)/2),y0=(Math.floor(i/H.row)-rows)*step;ctx.fillStyle=H.edge;ctx.fillRect(x0-1,y0-1,H.size+2,H.size+2);ctx.fillStyle=H.empty;ctx.fillRect(x0,y0,H.size,H.size);if(values[i]>0){ctx.fillStyle=col;ctx.fillRect(x0,y0,Math.max(1,Math.round(values[i]*H.size)),H.size)}}ctx.restore();
   }
   static battle(){if(!B)return;const k=this.scale(unitIconScale(),B.world?VS:bview().k);for(const u of B.units){if(!this.wanted(u)||!seenBy(0,u))continue;const h=(this.top(actorSprite(u,0,true))+(u.z||0))*fightSpace(),p=fromField({x:u.x,y:u.y-fieldLift(u.x,u.y)-h});this.paint(p.x,p.y-UNIT_HEALTH.clear*k,u.hp,u.max,k)}}

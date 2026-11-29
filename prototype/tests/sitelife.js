@@ -4,6 +4,14 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P,G=t.G,W=t.W,L=t.SiteLife,H=t.IndividualH
  ok(H.segments(100,100).join()==='1,1,1,1'&&H.segments(200,200).length===8,'individual maximum health controls the number of squares');
  ok(H.segments(30,100).join()==='1,0.2,0,0','damage empties squares with a partially filled last healthy square');
  ok(H.segments(30,30).join()==='1,1'&&H.segments(0,0).length===0,'a short last segment is full at maximum health; invalid health has no segments');
+ // A lot of health (the owner, 2026-11-29: "the square are too much"): over UNIT_HEALTH.most squares, one bar, notched by its size.
+ {const U=t.UNIT_HEALTH,c=t.ctx,fr=c.fillRect,R=[];c.fillRect=function(...a){R.push(a);return fr.apply(c,a)};
+  try{const w=U.row*(U.size+U.gap)-U.gap,e=U.size+2,draw=(hp,max)=>{R.length=0;H.paint(0,0,hp,max);return{sq:R.filter(r=>r[2]===e&&r[3]===e).length,frame:R.filter(r=>r[2]===w+2&&r[3]===U.bar.h+2).length,fill:R.filter(r=>r[2]<=w&&r[3]===U.bar.h).map(r=>r[2]),ticks:R.filter(r=>r[2]===1&&r[3]===U.bar.h-1).length}};
+   const bear=draw(460,460),top=draw(U.most*U.per,U.most*U.per),dragon=draw(1500,3000),wyrm=draw(1300,1300),huge=draw(1,10000);
+   ok(!H.big(U.most*U.per)&&H.big(U.most*U.per+1)&&bear.sq===19&&!bear.frame&&top.sq===U.most&&!top.frame,'up to '+U.most+' squares ('+U.most*U.per+' HP) health is squares, as before (a bear '+bear.sq+')');
+   ok(dragon.sq===0&&dragon.frame===1&&dragon.fill.includes(Math.round(.5*w))&&wyrm.sq===0&&wyrm.frame===1,'more is one bar a row wide, filled by the share left (a dragon at half: '+Math.round(.5*w)+' of '+w+' px), never a block of squares');
+   ok(dragon.ticks===5&&wyrm.ticks===2&&huge.ticks===3&&huge.fill.includes(1),'a notch every '+U.bar.tick+' HP says how much it is (a wyrm 2, the dragon 5), past '+U.bar.most+' at its quarters; a last sliver still shows')}
+  finally{c.fillRect=fr}}
  t.HPBARS.on=false;ok(!H.wanted({hp:100,max:100})&&H.wanted({hp:60,max:100}),'automatic health hides idle healthy individuals and shows wounds');
  t.HPBARS.on=true;ok(H.wanted({hp:100,max:100})&&!H.wanted({hp:0,max:100})&&!H.wanted({hp:20,max:100,residentHidden:true}),'always shows living visible people without exposing sleepers or dead units');t.HPBARS.on=false;
  const post=W.sites.find(s=>s instanceof t.Outpost&&s.guards>=3&&s.realm),first=L.ensure(post),ids=first.map(p=>p.id).join(),roster=post.guardList().join();
