@@ -1070,6 +1070,10 @@ const EXPECT={W1:'fdc52781',W2:'99e50804',W3:'d8106001',W4:'444dcdf5',W5:'bc12ad
 //  above held. W5 alone moved with that work, e8d112b5 to 1059198a on Linux Chromium: a bridge's two end tiles hold the shore as
 //  a building's do (gfx/worldterrain.js heldT, WM.xEnds: its abutments stood in the water where the shore's curve cut their tile),
 //  so the painted water's edge at each bridge's ends differs; W6's three spots show no bridge end)
+// (W6 moved 2026-11-29 again, on purpose, 142d43cb to f03d4672 on Linux Chromium, all six pictures: the owner, "Do you really fix
+//  the unit touching grass?": the grass over a walker's feet is cut to his own legs and kept out of the box the depth pass takes
+//  for his body (gfx/worldterrain.js grassOver; tests/grasswalk.js), so the px by every figure in those pictures differ: no grass
+//  laid over his neighbours, nothing beside him put back over it. Nothing else moved: W1-W5, W7, W8, B2 and the sums held)
 const SUMS={classic:'ae8faef9','Normal s1':'d13b56ff','Normal s2':'00c4e252','Normal s3':'ac5b694b','Large s1':'ce16e24d'};
 const r0=Math.random,pn=performance.now,t0=pn.call(performance),restorePaint=Kit.paintProgress();
 Kit.progress('worldprint start');
