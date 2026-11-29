@@ -29,14 +29,21 @@ function marchLeaderSprite(o,f){
 }
 /* a man at the rim of your sight (the owner, 2026-11-29: "keep disappearing and it make it look like flicking"): seen, he comes in
    over SEEN_FADE.in s; out of it, he goes over out s; at the rim, in and out of it frame by frame, he stays, half there. Drawn only,
-   on the real clock; one not asked of for gap s is taken as he is now. on false: there or not, as before */
+   on the real clock; one not asked of for gap s is taken as he is now. on false: there or not, as before.
+   Everyone drawn by your sight (the owner, 2026-11-29, again: "I still see sprite flicking near buildings. Same goes for camp and
+   hide outs"): it was the marching men's alone; a town's people, a camp's and its animals, a lair's and an outpost's men, the
+   estates' workers, the hunters and the refugees were there one frame and gone the next at the rim of your sight (on a phone held
+   upright your sight's rim crosses the screen, where a town or a camp lies as you come to it) and at every door and tent they
+   went into or came out of. They come and go through it too now: of(u, seen) with seen false for one gone indoors; wrap(a, f)
+   his drawing at that share */
 const SEEN_FADE={on:true,in:.25,out:.45,gap:.5};
 class SeenFade{
   static st=new WeakMap();
   // (how much of u is drawn now, 0 to 1: toward 1 while seen, toward 0 while not)
-  static of(u,seen,now=performance.now()/1000){const F=SEEN_FADE;if(!F.on||reducedMotion())return seen?1:0;let s=this.st.get(u);if(!s)this.st.set(u,s={a:0,t:now});
+  static of(u,seen,now=performance.now()/1000){const F=SEEN_FADE;if(!F.on||reducedMotion())return seen?1:0;let s=this.st.get(u);if(!s){if(!seen)return 0;this.st.set(u,s={a:0,t:now})}
     if(now-s.t>F.gap){s.a=0;s.t=now}const dt=Math.min(.1,Math.max(0,now-s.t));s.t=now;s.a=seen?Math.min(1,s.a+dt/F.in):Math.max(0,s.a-dt/F.out);return s.a}
   static draw(a,f){const g=ctx.globalAlpha;ctx.globalAlpha=g*a;try{f()}finally{ctx.globalAlpha=g}}
+  static wrap(a,f){return a<1?()=>this.draw(a,f):f}
 }
 function marchDraw(ents,o,cam){
   if(!WORLD_BATTLE.on)return false;const army=MarchArmy.of(o);army.sync();marchCircle(ents,o,cam,undefined,undefined,army);

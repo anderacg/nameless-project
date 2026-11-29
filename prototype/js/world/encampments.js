@@ -242,17 +242,17 @@ class CampChore{
   // (the places of a camp a leg may be at: where one stands there, by the camp, the man and his stream; null: the camp has none)
   static AT={
     fire:(C,p,R)=>({x:C.s.x+(p.i%2?9:-9)+R()*2-1,y:C.s.y+4+R()*2}),
-    pot:(C,p)=>({x:C.s.x+(p.i%2?6:-6),y:C.s.y+3}),
-    pile:(C,p)=>{const q=CampChore.piece(C,['woodpile']);return q?{x:q.x+(p.i%2?9:-9),y:q.y+2}:{x:C.s.x+(p.i%2?16:-16),y:C.s.y+8}},
+    pot:(C,p,R)=>({x:C.s.x+(p.i%2?6:-6)+R()*3-1.5,y:C.s.y+3+R()*2}),
+    pile:(C,p,R)=>{const q=CampChore.piece(C,['woodpile']);return q?{x:q.x+(p.i%2?9:-9)+R()*4-2,y:q.y+2+R()*2}:{x:C.s.x+(p.i%2?16:-16)+R()*4-2,y:C.s.y+8+R()*2}},
     water:(C,p,R)=>{const w=CampChore.near(C,'water'),q=w||CampChore.piece(C,['barrels']);return q?{x:q.x+(w?R()*6-3:p.i%2?8:-8),y:q.y+(w?0:3)}:null},
     wood:(C,p,R)=>{const w=CampChore.near(C,'wood'),q=w||CampChore.piece(C,['woodpile']);return q?{x:q.x+(w?R()*8-4:p.i%2?-9:9),y:q.y+(w?R()*6-3:3)}:null},
     tents:(C,p,R)=>{const q=C.L[Math.floor(R()*C.L.length)];return{x:q.x+(R()<.5?-1:1)*(CAMP_SITE.tent[0]+3),y:q.y+2}},
     door:(C,p)=>({x:p.door.x+4,y:p.door.y+1}),
-    goods:(C,p,R)=>{const q=CampChore.piece(C,['wagon','cart','crates','sacks','barrels','stall'],R);return q?{x:q.x+(p.i%2?9:-9),y:q.y+4}:null},
+    goods:(C,p,R)=>{const q=CampChore.piece(C,['wagon','cart','crates','sacks','barrels','stall'],R);return q?{x:q.x+(p.i%2?9:-9)+R()*4-2,y:q.y+4+R()*2}:null},
     beasts:(C,p,R)=>{const b=C.beasts[Math.floor(R()*C.beasts.length)];return b?{x:b.hx+7,y:b.hy+2}:null},
     grass:(C,p,R)=>{for(let j=0;j<6;j++){const a=R()*Math.PI*2,r=C.ring+8+R()*26,x=C.s.x+Math.cos(a)*r,y=C.s.y+Math.sin(a)*r*CAMP_SITE.squash;if(CampChore.dry(C,{x,y}))return{x,y}}return null},
-    shrine:(C,p)=>{const q=CampChore.piece(C,['shrine']);return q?{x:q.x+(p.i%3-1)*6,y:q.y+5+p.i%2*2}:null},
-    rack:(C,p,R)=>{const q=CampChore.piece(C,['rack'],R);return q?{x:q.x+(p.i%2?8:-8),y:q.y+3}:null}};
+    shrine:(C,p,R)=>{const q=CampChore.piece(C,['shrine']);return q?{x:q.x+(p.i%3-1)*6+R()*4-2,y:q.y+5+p.i%2*2+R()*2}:null},
+    rack:(C,p,R)=>{const q=CampChore.piece(C,['rack'],R);return q?{x:q.x+(p.i%2?8:-8)+R()*4-2,y:q.y+3+R()*2}:null}};
 }
 class CampFolk{
   static of=new Map();
@@ -372,17 +372,18 @@ class CampFolk{
   //  their tune)
   static draw(s,ents,cam,V){const C=this.of.get(s);if(!C)return;const cl=dressClimAt(s.x,s.y),S=yourSight(V),k0=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,race=s.folkRace,now=performance.now()/1000;
     // (its animals as the herds are drawn (critters.js, gfx/sprites.js critterArt): their battle figure at the marchers' scale)
-    for(const b of C.beasts){if(!S.sees(b.x,b.y,1.2))continue;ents.push({x:b.x,y:b.y,f:()=>{const A0=critterArt(b.id,0,b.v),N=PX.MAP_STEPS,fr=b.moving?Math.floor(b.walked/Math.max(4,A0.w)*N)%N:0,A=critterArt(b.id,fr,b.v),sx=Math.round(b.x-cam.x),sy=Math.round(b.y-cam.y),w=Math.max(4,A.w-2);
-      ctx.save();subT(b);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(sx-(w>>1),sy-1,w,2);ctx.restore();ctx.save();subT(b);ctx.translate(sx,sy);ctx.scale(b.dir<0?-A.k:A.k,A.k);ctx.drawImage(A.s,-(A.s.width>>1),-A.s.height+(A.k<1?2:1));ctx.restore()}})}
-    for(const p of C.ppl){if(p.hid||SiteLife.busy(p)||!S.sees(p.x,p.y,1.2))continue;
+    // (each, man and beast, through its coming into your sight and going, a man into his tent and out of it: marchdraw.js SeenFade)
+    for(const b of C.beasts){const fade=SeenFade.of(b,S.sees(b.x,b.y,1.2));if(fade<=0)continue;ents.push({x:b.x,y:b.y,f:SeenFade.wrap(fade,()=>{const A0=critterArt(b.id,0,b.v),N=PX.MAP_STEPS,fr=b.moving?Math.floor(b.walked/Math.max(4,A0.w)*N)%N:0,A=critterArt(b.id,fr,b.v),sx=Math.round(b.x-cam.x),sy=Math.round(b.y-cam.y),w=Math.max(4,A.w-2);
+      ctx.save();subT(b);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(sx-(w>>1),sy-1,w,2);ctx.restore();ctx.save();subT(b);ctx.translate(sx,sy);ctx.scale(b.dir<0?-A.k:A.k,A.k);ctx.drawImage(A.s,-(A.s.width>>1),-A.s.height+(A.k<1?2:1));ctx.restore()})})}
+    for(const p of C.ppl){const fade=SeenFade.of(p,!p.hid&&!SiteLife.busy(p)&&S.sees(p.x,p.y,1.2));if(fade<=0)continue;
       // (at a chore or his own work, standing where it is done: chopping or hammering (a blow's three frames, ENCAMP.chores.beat a
       //  second), kneeling; a tool in his hand, a load on his back (scenedraw.js personAt); a soldier's own figure bears none)
-      ents.push({x:p.x,y:p.y,f:()=>dressedIn(cl,()=>{const act=!p.moving&&Math.hypot(p.tx-p.x,p.ty-p.y)<=1.5?p.act:null,blow=p.R.unit?0:act==='chop'?ATK_BASE.overhead:act==='work'?ATK_BASE.swing:0,
+      ents.push({x:p.x,y:p.y,f:SeenFade.wrap(fade,()=>dressedIn(cl,()=>{const act=!p.moving&&Math.hypot(p.tx-p.x,p.ty-p.y)<=1.5?p.act:null,blow=p.R.unit?0:act==='chop'?ATK_BASE.overhead:act==='work'?ATK_BASE.swing:0,
         pose=p.moving?2+footFrame(p.walked,p.v):blow?blow+Math.floor(now*ENCAMP.chores.beat+p.i*.37)%3:0,sp=p.R.unit?unitSprite(RACES[race][p.R.unit],0,false,p.v,pose,false,false,s.TR.col):personAt(p.R.look,race,p.v+p.i,pose,p.tool,p.load),
         k=k0*(p.R.child?.72:1),low=!p.moving&&(p.kneel||act==='kneel'||p.mode==='seat'&&!p.R.watch&&!p.play),[L,l]=ENCAMP.folk.sit,bob=p.play&&!p.moving&&Math.floor(now*3+p.i)%2?1:0,sx=Math.round(p.x-cam.x),sy=Math.round(p.y-cam.y),W2=sp.width,H=sp.height;
         // (placed to a part of a px as a marching man is, render.js subT: a camp's people walked a whole map px at a time)
         ctx.save();subT(p);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(sx-2,sy-1,5,2);ctx.restore();ctx.save();subT(p);ctx.translate(sx,sy-bob);ctx.scale(p.dir<0?-k:k,k);const X0=-Math.floor(W2/2),F0=H-1-L;/* (F0: the row his legs begin at, the sprite's last row empty under his feet) */
-        if(!low)ctx.drawImage(sp,0,0,W2,H,X0,-H+2,W2,H);else{ctx.drawImage(sp,0,0,W2,F0,X0,-H+2+L-l,W2,F0);ctx.drawImage(sp,0,F0,W2,L,X0,1-l,W2,l)}ctx.restore()})})}}
+        if(!low)ctx.drawImage(sp,0,0,W2,H,X0,-H+2,W2,H);else{ctx.drawImage(sp,0,0,W2,F0,X0,-H+2+L-l,W2,F0);ctx.drawImage(sp,0,F0,W2,L,X0,1-l,W2,l)}ctx.restore()}))})}}
 }
 Systems.add({name:'camp folk',order:{frame:141},frame:d=>CampFolk.step(d)});
 onWorld(()=>CampFolk.of.clear());
