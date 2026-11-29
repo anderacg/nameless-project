@@ -72,7 +72,7 @@ class CampSite{
   static draw(ents,cam,c){const X=CAMP_SITE,now=performance.now()/1000,t0=this.t0.get(c.key),elapsed=t0==null?1e9:now-t0,L=this.layoutOf(c),clim=CLIMS[climate[Math.floor(c.y/TILE)*MW+Math.floor(c.x/TILE)]]||'grass';this.seen.set(c.key,now);
     const T=c.key==='you'&&P.camp?.pack?(P.camp.pack.visual??1)*(1-campPackProgress())*this.span(L.length):elapsed;
     L.forEach((q,i)=>{const p=T-i*X.gap;if(p<=0)return;const pic=c.pic?c.pic(q,i,clim):c.makeshift?this.rough(q,i,clim):this.pic(q.s,clim,i,c);ents.push({x:q.x,y:q.y,nf:1,st:inSight(q.x,q.y),f:()=>this.tent(pic,q,p,cam)})});
-    const lit=(L.length-1)*X.gap+X.pole+X.rise;if(T>=lit+X.fire)this.folk(ents,cam,c,L);
+    const lit=(L.length-1)*X.gap+X.pole+X.rise;if(T>=lit+X.fire)this.folk(ents,cam,c,L);// (the same moment as burning, below)
     ents.push({x:c.x,y:c.y+1,nf:1,f:()=>{const fx=Math.round(c.x-cam.x),fy=Math.round(c.y-cam.y);
       // (its pit under the flame (gfx/campart.js CampArt.pit: by its seed and its ground), lit, or its first smoke as it is lit, a
       // fine px a puff)
@@ -92,6 +92,10 @@ class CampSite{
       x=seat?Math.round(c.x+Math.cos(a)*F.seat):q.x+((i-ns)%2?F.door[0]:-F.door[0]),y=seat?Math.round(c.y+Math.sin(a)*F.seat*CAMP_SITE.squash):q.y+F.door[1];
       return{...u,x,y,tg:null,walking:false,gateAt:null,dir:x<=c.x?0:Math.PI,campMan:true}});
     this.men.set(c.key,{sig,list});return list}
+  // (whether its fire burns: its last tent up, not being packed; its people are about it from then)
+  static burning(c,L){const X=CAMP_SITE,t0=this.t0.get(c.key);if(c.key==='you'&&P.camp?.pack)return false;return t0==null||performance.now()/1000-t0>=(L.length-1)*X.gap+X.pole+X.rise+X.fire}
+  // (your men up in your camp now, you left out: those about it by day, the watch by night; none till its fire burns)
+  static watch(c,L){return this.burning(c,L)?this.folkOf(c,L).filter(u=>u.type!=='hero'):[]}
   static folk(ents,cam,c,L){for(const u of this.folkOf(c,L))ents.push({x:u.x,y:u.y,own:1,f:()=>drawMarcher(u,P,cam)})}
   // (one tent: its poles going up at its cloth's ends, then its cloth hauled up them, then standing, its shadow under it; at the
   // lab's scale (CampArt.put: its model a fine px a px, at its own size), the poles a fine px wide)
@@ -107,19 +111,27 @@ onWorld(()=>{CampSite.t0.clear();CampSite.seen.clear();CampSite.lay.clear();Camp
    A world battle that finds you camped (battle/setup.js, before campCaught strikes it): the camp stays on the field (drawn under the
    battle while it lasts: render.js drawWorld) and your men start in its tents: your hero up at once, the rest held at the tents'
    doors, unseen and out of the fight (as late arrivals are: u.waiting, worldbattle.js), coming out first s in and then a man every
-   gap s of the battle's time, the tents in turn. CAMP_WAKE.on false: as before, every man formed up at the start ---------- */
-const CAMP_WAKE={on:true,first:.5,gap:.3};
+   gap s of the battle's time, the tents in turn. CAMP_WAKE.on false: as before, every man formed up at the start.
+   The watch counts (the owner, 2026-11-29: "make watch count"; watch): the men up in your camp when it is found (CampSite.watch:
+   those drawn about it by day, the watch by night) are in the fight from its first moment, each where he stood, by the fire or his
+   tent's door; and with one of them up the alarm is raised: your band's morale falls by alarm of the camp's loss (supply.js
+   campCaught, SUPPLY.camp.caught) ---------- */
+const CAMP_WAKE={on:true,first:.5,gap:.3,watch:true,alarm:.5};
 class CampWake{
-  static camp=null;
-  // (the battle b catches you in camp: your men into its tents)
-  static begin(b){CampWake.camp=null;const X=CAMP_WAKE;if(!X.on||!P.camp||!b.world||!WORLD_BATTLE.on)return null;const c=CampSite.yours(P.x,P.y),n=c.n,L=CampSite.layoutOf(c);if(!L.length)return null;
-    const h=x=>Math.sin((x||0)*12.9898)*43758.5453%1,mine=b.units.filter(u=>u.team===0&&!u.hero&&u.sourceArmy===P&&u.hp>0).sort((p,q)=>h(p.id)-h(q.id)),W=b.world;
+  static camp=null;static up=0;
+  // (the battle b catches you in camp: your men into its tents, but those of the watch, who stand where they stood)
+  static begin(b){CampWake.camp=null;CampWake.up=0;const X=CAMP_WAKE;if(!X.on||!P.camp||!b.world||!WORLD_BATTLE.on)return null;const c=CampSite.yours(P.x,P.y),n=c.n,L=CampSite.layoutOf(c);if(!L.length)return null;
+    const h=x=>Math.sin((x||0)*12.9898)*43758.5453%1,W=b.world;let mine=b.units.filter(u=>u.team===0&&!u.hero&&u.sourceArmy===P&&u.hp>0).sort((p,q)=>h(p.id)-h(q.id));
+    // (each man up is his own in the battle: one of his group and kind, else of his kind)
+    const up=[];if(X.watch)for(const m of CampSite.watch(c,L)){const u=mine.find(q=>!up.includes(q)&&q.type===m.type&&q.sourceGroupId===m.row)||mine.find(q=>!up.includes(q)&&q.type===m.type);if(!u)continue;u.campAt=W.field(m);up.push(u)}
+    CampWake.up=up.length;mine=mine.filter(u=>!up.includes(u));
     mine.forEach((u,i)=>{const q=L[i%L.length],f=W.field({x:q.x+((i/L.length|0)%3-1)*2,y:q.y+3});Object.assign(u,{x:f.x,y:f.y,campAt:f,hpLeft:u.hp,hp:0,left:true,waiting:true,campWake:b.t+X.first+i*X.gap})});
-    CampWake.camp={x:P.x,y:P.y,n,c};return b.campWake=new CampWake(mine)}
-  constructor(men){this.men=men}
+    CampWake.camp={x:P.x,y:P.y,n,c};return b.campWake=new CampWake(mine,up)}
+  constructor(men,up=[]){this.men=men;this.up=up}
   // (each moment of the battle: those whose turn has come step out of their tent's door into the fight)
   // (each held at his tent's door till then, whatever the field's setting out did with him)
-  step(){if(!this.men.length)return;const now=B.t,out=[];this.men=this.men.filter(u=>{if(now<u.campWake||u.hpLeft==null){if(u.campAt){u.x=u.campAt.x;u.y=u.campAt.y}return true}out.push(u);return false});
+  // (the watch first, once: each set where he stood, after the field's setting out)
+  step(){for(const u of this.up){u.x=u.campAt.x;u.y=u.campAt.y;delete u.campAt}this.up.length=0;if(!this.men.length)return;const now=B.t,out=[];this.men=this.men.filter(u=>{if(now<u.campWake||u.hpLeft==null){if(u.campAt){u.x=u.campAt.x;u.y=u.campAt.y}return true}out.push(u);return false});
     for(const u of out){u.hp=u.hpLeft;delete u.hpLeft;delete u.waiting;delete u.left;delete u.campWake;delete u.campAt;if(typeof heralded==='function')heralded([u]);const r=B.groups[u.grp]?.resolve;if(r){r.refreshState();r.sync()}}
     if(out.length){B.cmdT=0;B.moraleNext=0;if(typeof setOrderUI==='function')setOrderUI()}}
   // (the camp on the field while the battle lasts)

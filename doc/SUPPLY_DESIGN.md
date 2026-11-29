@@ -131,7 +131,7 @@ Owner (2026-10-19): ale and liquor slow the drain and lift morale; water does ne
 - **Make camp** from the keyboard (**Z**, owner: yes), the bottom-right dock, or the **action ring** (§7a) for mouse and touch.
 - Your band stops and pitches tents (drawn at your figure: two small tents and a fire). Stamina +20 an hour, the wounded heal ×1.5, food and drink at the rest rate.
 - **Fast forward:** 8× is allowed in camp, and stops at once when anything hostile comes into sight, as travelling fast does.
-- **Breaking camp:** Break camp or any travel order starts a packing timer. The band stays put until it finishes, then follows the latest queued destination. A hostile band that finds you in camp catches you unready: your troops start that battle a little lower in morale.
+- **Breaking camp:** Break camp or any travel order starts a packing timer. The band stays put until it finishes, then follows the latest queued destination. A hostile band that finds you in camp catches you unready: your troops start that battle a little lower in morale. **The watch counts** (2026-11-29, built; `CAMP_WAKE.watch`, `alarm`): the men up in your camp (those about it by day, the watch by night) are in that fight from its first moment, each where he stood, and with one of them up the morale's loss is halved; the rest come out of the tents a man at a time.
 - Camping beside water refills empty waterskins for free.
 
 ## 7a. The action ring: left-click and hold (owner)
