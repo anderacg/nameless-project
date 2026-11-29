@@ -37,11 +37,18 @@ Kit.suite(({ok,info})=>{
   // ---- its stairs (the owner, 2026-11-21: "Why dont you make a stairs based on the height that player have to go up?"; worldways.js
   //  bridgeFall, bridgeH, bridgeShift): to a bank lower than its deck a bridge comes down by steps, as many as the height. stairsOf: a
   //  bridge's two ends, measured as it is made: its steps, the height they come down, and one standing half-way down them
-  const ST=BGS.stair,RISE=ST.rise*r/2,TREAD=ST.tread*r/2,flights=[],wrong=[],offIt=[];
-  const stairsOf=b=>{const p=b.pr,LEN=p.hi-p.lo;for(const [len,tip,mid] of [[p.sA,0,p.sA/2],[LEN-p.sB,LEN,(p.sB+LEN)/2]]){const steps=Math.ceil(len/TREAD),down=p.DL-t.bridgeH(p,tip);
+  const ST=BGS.stair,RISE=ST.rise*r/2,TREAD=ST.tread*r/2,flights=[],wrong=[],offIt=[],cart=[];
+  const stairsOf=b=>{const p=b.pr,LEN=p.hi-p.lo;for(const [len,tip,mid] of [[p.sA,0,p.sA/2],[LEN-p.sB,LEN,(p.sB+LEN)/2]]){const steps=Math.ceil(len/TREAD),down=p.DL-t.bridgeH(p,tip,p.cw+1);
       if(steps!==Math.round(down/RISE)||down>p.DL)wrong.push((b.mx|0)+','+(b.my|0)+': '+steps+' steps, '+down+' px');if(steps<2)continue;flights.push([steps,down]);
       if(b.diag)continue;const x=b.mx+b.ux*(mid+p.lo)/r,y=b.my+b.uy*(mid+p.lo)/r,bs=t.bridgeShift(x,y),at=bs?t.liftAt(x,y)-bs[1]:-1,due=Math.max(t.bridgeH(p,mid)/r,t.liftAt(x,y));
-      if(!bs||!bs[2]||Math.abs(at-due)>.01)offIt.push((x|0)+','+(y|0)+(bs?': drawn '+at.toFixed(1)+' px up, its step '+due.toFixed(1):': not on it'))}};
+      if(!bs||!bs[2]||Math.abs(at-due)>.01)offIt.push((x|0)+','+(y|0)+(bs?': drawn '+at.toFixed(1)+' px up, its step '+due.toFixed(1):': not on it'));
+      // (its cart way, down its middle (the owner, 2026-11-29: "make the bridge have the center that has no stair so it can make the
+      //  caravan pass throguh"; bridgeSlope, b.pr.cw): no step in it, never under the stairs beside it nor a step over them, level
+      //  with the deck where it leaves it; one on the stairs at its side drawn at his step's height, lower than one on the cart way)
+      {let step=0,under=0,over=0;const t0=tip?p.sB:0,t1=tip?LEN:p.sA;for(let q=t0;q<t1;q++){const c0=t.bridgeH(p,q),c1=t.bridgeH(p,q+1),s0=t.bridgeH(p,q,p.cw+1);step=Math.max(step,Math.abs(c1-c0));under=Math.max(under,s0-c0);over=Math.max(over,c0-s0)}
+       const sx=x-b.uy*(p.cw+1.5)/r,sy=y+b.ux*(p.cw+1.5)/r,b2=t.bridgeShift(sx,sy),at2=b2?t.liftAt(sx,sy)-b2[1]:-1,due2=Math.max(t.bridgeH(p,mid,p.cw+1.5)/r,t.liftAt(sx,sy));
+       if(!(p.cw>=2)||step>RISE/TREAD+1e-6||under>1e-6||over>RISE+1e-6||t.bridgeH(p,tip?p.sB:p.sA)!==p.DL||!b2||!b2[2]||Math.abs(at2-due2)>.01)
+        cart.push((b.mx|0)+','+(b.my|0)+': half-width '+p.cw+', its steepest px '+step.toFixed(2)+', '+under.toFixed(2)+' under the stairs, '+over.toFixed(2)+' over them'+(b2?', one on the stairs drawn '+at2.toFixed(1)+' up for '+due2.toFixed(1):', the stairs not on it'))}}};
   const shadowOf=b=>{const q=b.pic,p=b.pr,g=q.cv.getContext('2d',{willReadFrequently:true}),PW=q.cv.width,PH=q.cv.height,D=g.getImageData(0,0,PW,PH).data,hw=Math.round(b.hw*r),east=Math.round(b.mx*r-q.x*r)+hw-1,fe=Math.round(b.mx*r)+hw-1;
     let far=0;for(let y=0;y<PH;y++)for(let x=PW-1;x>east;x--)if(D[(y*PW+x)*4+3]===BGS.shadow){far=Math.max(far,x-east);break}
     let high=0,want=0;const fy0=Math.round(b.my*r+(b.uy>0?p.lo:-p.hi)),fy1=Math.round(b.my*r+(b.uy>0?p.hi:-p.lo));
@@ -55,7 +62,8 @@ Kit.suite(({ok,info})=>{
   {const k=r/2;ok(t.bridgeFall(0,k)===0&&t.bridgeFall(1,k)===RISE&&t.bridgeFall(TREAD,k)===RISE&&t.bridgeFall(TREAD+1,k)===2*RISE&&t.bridgeFall(10*TREAD,k)===10*RISE,'a bridge\'s stairs: a step of '+ST.rise+' down every '+ST.tread+' px, the first at its deck\'s end');
    const most=flights.reduce((a,f)=>f[0]>a[0]?f:a,[0,0]);info(flights.length+' flights of stairs on '+BR.length+' bridges; the longest '+most[0]+' steps down '+most[1]+' fine px');
    ok(flights.length>0&&!wrong.length,'each end comes down to its bank by as many steps as the height ('+flights.length+' flights of two steps or more; an end level with its bank has none)'+(wrong.length?': not '+wrong.slice(0,5).join('; '):''));
-   ok(!offIt.length,'one half-way down a bridge\'s stairs is on it, drawn at his step\'s height, not on the ground under them'+(offIt.length?': not '+offIt.slice(0,5).join('; '):''))}
+   ok(!offIt.length,'one half-way down a bridge\'s stairs is on it, drawn at his step\'s height, not on the ground under them'+(offIt.length?': not '+offIt.slice(0,5).join('; '):''))
+   ok(ST.cart>.42&&ST.cart<.8&&!cart.length,'down the middle of every flight a cart way, '+Math.round(ST.cart*100)+'% of the bridge\'s width (the wheels\' wear, '+Math.round(t.WORLD_WAYS.road.track*100)+'%, on it): no step in it (at most '+(RISE/TREAD).toFixed(2)+' px down a px), never under the stairs beside it nor a step over them; one on the stairs beside it drawn at his step'+(cart.length?': not '+cart.slice(0,4).join('; '):''))}
   if(!shades.length)info('no bridge running north and south on this world');else{const rows=shades.sort((a,b)=>a[0]-b[0]),lo=rows[0],hi=rows[rows.length-1];
    info(rows.length+' bridges north to south: the lowest '+lo[0]+' fine px over what is under it, its shadow '+lo[1]+' px off it; the highest '+hi[0]+', '+hi[1]);
    ok(rows.every(([h,f,w])=>Math.abs(f-w)<=2),'each one\'s shadow lies off its deck by its height over what is under it (cast '+BGS.cast[0]+' x; its east side\'s height > px found / px due: '+rows.map(([h,f,w])=>h+'>'+f+'/'+w).join(' ')+')');
