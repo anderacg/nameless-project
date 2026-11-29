@@ -945,6 +945,18 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  or a lake's water painted on the ground of 24 of its first 60 lots by water, now none), so the painted world's px by those lots
 //  changed (W5), and with them every one of W6's six pictures (its spots are by a holding). Nothing of the simulation: W1-W4, W7, W8
 //  and B2 held. Linux Chromium: W5 1ef61184 to 641a624f, W6 4864532b to 4328eaf5; to be measured again on the owner's PC)
+// (W5, W6 and W7 moved again 2026-11-29, each on purpose, measured one change at a time:
+//  W5 641a624f to e8d112b5: the shore by a held building wanders a little more (data/world.js shore.calm .8 to .5; no px of a
+//   building's ground is water still: tests/shorehold.js); nothing else moved with it.
+//  W6 4328eaf5 to 7b741f67: the owner, "why i still see grass shaking when my hero hit them": the grass over a walker's feet laid
+//   where the layer lies (worldterrain.js grassPlace); then to 142d43cb: the owner, "make the wind system so the grass not always
+//   sway" (gfx/wind.js: each clump's lean by the wind's strength at the picture's moment, not always swaying) and "the vision view
+//   distance make the sprite drawing weird" (map.js visMulAt eased from tile to tile: the rim of your sight in the pictures).
+//  W7 4e533969 to 7b70de7d: that same easing of your sight by the ground (and of a wood's cover, sightCover): between tiles'
+//   middles you see a little more or less than the one tile gave, so other tiles are known after three days; the save as long as
+//   it was (328511 chars).
+//  The allocation fixes and the pools (core/pool.js; travel detection's lists, the safe insets) moved nothing: after them W1-W5, W7,
+//  W8 and B2 as before. W1-W4, W8 and B2 held through all of it. To be measured again on the owner's PC)
 const EXPECT={W1:'fdc52781',W2:'99e50804',W3:'d8106001',W4:'444dcdf5',W5:'bc12addb',W6:'36c65d13',W7:'341a5a14',W8:'d8a7e003',B2:'23d198e7'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
