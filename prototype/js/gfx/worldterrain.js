@@ -101,6 +101,16 @@ function* terrainChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
      the water (DW: the beach, wet sand and dunes, the lab's shore widths) and the water's to the land (DL: its depth, its foam), over the
      window and a margin as wide as the dunes reach) */
   const BKF=new Float32Array(W2*HE2).fill(1),ow=ti=>tiles[ti]===T_WATER&&(!(Rv[ti]&3)||WY.mouth[ti]),MG=Math.ceil(T.dune/2)+8,ex0=gx0-MG,ey0=gy0-MG,EW=GW+2*MG,EH=GH+2*MG,WAT=new Uint8Array(EW*EH),DW=new Float32Array(EW*EH),DL=new Float32Array(EW*EH),DLR=new Float32Array(EW*EH),WLV=new Float32Array(EW*EH);
+  /* a building's ground holds against the shore (the owner, 2026-11-29, a house at a lake's edge with the water under its corner:
+     "make sure there's no bug collapse between water and lands"): the shore is a curve wandering shore.warp px either side of the
+     tiles' edge, so it ran under what stands on the land tile by the water (on seed 1, 24 of the first 60 lots by water had painted
+     water on their own ground, a house 30% of it). heldT: a tile a building or a camp stands on (lots.js OCC: a lot's own box, not its
+     fields); it weighs shore.hold as land in the shore's field (the curve bows out round it, still a curve); near one the shore's
+     wandering is calmed (calm: by shore.calm, eased in over the tiles about it: heldN); and no px of its own tile is water */
+  const heldT=(tx,ty)=>{if(!OCC||tx<0||ty<0||tx>=MW||ty>=MH)return false;const id=OCC[ty*MW+tx];if(!id)return false;const l=id>0&&LOT[id];return !l||tx>=l.x&&tx<l.x+l.n&&ty>=l.y&&ty<l.y+l.n},
+    heldN=(gx,gy)=>{const u=(gx-8)/TS,v=(gy-8)/TS,tx=Math.floor(u),ty=Math.floor(v);let any=false;for(let q=-1;q<=2&&!any;q++)for(let p=-1;p<=2;p++)if(heldT(tx+p,ty+q)){any=true;break}if(!any)return 0;
+      const bx=labBS(u-tx),by=labBS(v-ty);let h=0;for(let q=0;q<4;q++)for(let p=0;p<4;p++)if(heldT(tx+p-1,ty+q-1))h+=bx[p]*by[q];return h},
+    calm=(gx,gy)=>1-T.shore.calm*Math.min(1,heldN(gx,gy)*2);
   {const ovf=(tx,ty)=>{tx=Math.max(0,Math.min(MW-1,tx));ty=Math.max(0,Math.min(MH-1,ty));return ow(ty*MW+tx)};
     // (the field a cubic B-spline over the tiles, read at a place warped by noise (shore.warp game px at shore.sc): a lake's or a bay's
     //  shore rounded and wandering, never the tiles' straight runs and diamonds (the owner: "Recheck if there's any weird squared
@@ -111,12 +121,12 @@ function* terrainChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
     const wt0x=Math.floor((ex0-SH.warp-8)/TS)-1,wt0y=Math.floor((ey0-SH.warp-8)/TS)-1,wtw=Math.floor((ex0+EW+SH.warp-8)/TS)+3-wt0x,wth=Math.floor((ey0+EH+SH.warp-8)/TS)+3-wt0y,WN=new Int32Array((wtw+1)*(wth+1));
     for(let b=0;b<wth;b++)for(let a=0;a<wtw;a++)WN[(b+1)*(wtw+1)+a+1]=(ovf(wt0x+a,wt0y+b)?1:0)+WN[b*(wtw+1)+a+1]+WN[(b+1)*(wtw+1)+a]-WN[b*(wtw+1)+a];
     const wsum=(x0,y0,x1,y1)=>{const s=wtw+1;x0-=wt0x;y0-=wt0y;x1+=1-wt0x;y1+=1-wt0y;return WN[y1*s+x1]-WN[y0*s+x1]-WN[y1*s+x0]+WN[y0*s+x0]};
-    for(let j=0;j<EH;j++){const gy=ey0+j,wy0=Math.floor((gy-SH.warp-8)/TS)-1,wy1=Math.floor((gy+SH.warp-8)/TS)+2;for(let i=0;i<EW;i++){if(!wsum(Math.floor((ex0+i-SH.warp-8)/TS)-1,wy0,Math.floor((ex0+i+SH.warp-8)/TS)+2,wy1))continue;const gx=ex0+i,wx=gx+(wnoise1(gx/SH.sc,gy/SH.sc,573)-.5)*2*SH.warp,wy=gy+(wnoise1(gx/SH.sc,gy/SH.sc,574)-.5)*2*SH.warp,
+    for(let j=0;j<EH;j++){const gy=ey0+j,wy0=Math.floor((gy-SH.warp-8)/TS)-1,wy1=Math.floor((gy+SH.warp-8)/TS)+2;for(let i=0;i<EW;i++){if(!wsum(Math.floor((ex0+i-SH.warp-8)/TS)-1,wy0,Math.floor((ex0+i+SH.warp-8)/TS)+2,wy1))continue;const gx=ex0+i,cm=calm(gx,gy),wx=gx+(wnoise1(gx/SH.sc,gy/SH.sc,573)-.5)*2*SH.warp*cm,wy=gy+(wnoise1(gx/SH.sc,gy/SH.sc,574)-.5)*2*SH.warp*cm,
         u=(wx-8)/TS,v=(wy-8)/TS,tx=Math.floor(u),ty=Math.floor(v),fu=u-tx,fv=v-ty,a=ovf(tx,ty),b=ovf(tx+1,ty),c=ovf(tx,ty+1),d=ovf(tx+1,ty+1);
         let any=a||b||c||d;if(!any)for(let q=-1;q<=2&&!any;q++)for(let p=-1;p<=2;p++)if(ovf(tx+p,ty+q)){any=true;break}if(!any)continue;
-        const bx=labBS(fu),by=labBS(fv);let bs=0;for(let q=0;q<4;q++){let rr=0;for(let p=0;p<4;p++)rr+=bx[p]*(ovf(tx+p-1,ty+q-1)?-1:1);bs+=by[q]*rr}
+        const bx=labBS(fu),by=labBS(fv);let bs=0;for(let q=0;q<4;q++){let rr=0;for(let p=0;p<4;p++)rr+=bx[p]*(ovf(tx+p-1,ty+q-1)?-1:heldT(tx+p-1,ty+q-1)?SH.hold:1);bs+=by[q]*rr}
         const f=bs-SH.bias+(wnoise1(gx/9,gy/9,571)-.5)*.5+(wnoise1(gx/3.5,gy/3.5,572)-.5)*.2;
-        if(f<0){const q=j*EW+i;WAT[q]=1;let lo=1e9;for(const [x,y,o] of [[tx,ty,a],[tx+1,ty,b],[tx,ty+1,c],[tx+1,ty+1,d]])if(o)lo=Math.min(lo,LV[Math.max(0,Math.min(MH-1,y))*MW+Math.max(0,Math.min(MW-1,x))]);WLV[q]=lo}}
+        if(f<0&&!heldT(gx>>4,gy>>4)){const q=j*EW+i;WAT[q]=1;let lo=1e9;for(const [x,y,o] of [[tx,ty,a],[tx+1,ty,b],[tx,ty+1,c],[tx+1,ty+1,d]])if(o)lo=Math.min(lo,LV[Math.max(0,Math.min(MH-1,y))*MW+Math.max(0,Math.min(MW-1,x))]);WLV[q]=lo}}
       yield}
     const cham=function*(D,src){for(let q=0;q<EW*EH;q++)D[q]=src(q)?0:1e6;
       for(let y=0;y<EH;y++,(y&7)||(yield))for(let x=0;x<EW;x++){const q=y*EW+x;let d=D[q];if(!d)continue;if(x>0)d=Math.min(d,D[q-1]+1);if(y>0){d=Math.min(d,D[q-EW]+1);if(x>0)d=Math.min(d,D[q-EW-1]+1.414);if(x<EW-1)d=Math.min(d,D[q-EW+1]+1.414)}D[q]=d}
@@ -139,9 +149,9 @@ function* terrainChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
     if(!WY.SWD){const n=WY.SP.length,D=WY.SWD=new Uint8Array(n);for(let q=0;q<n;q++){const a=WY.SP[q];D[q]=wr(Math.floor(WY.X[a]/TS),Math.floor(WY.Y[a]/TS))}}
     const SWD=WY.SWD;
     // (the field at game px (x, y), a float: under 0 the water, 0 to shore.bank its bank; null away from a wide river)
-    const fAt=(x,y)=>{const wx=x+(wnoise2(x/SH.sc,y/SH.sc,575)-.5)*2*SH.warp*1.2,wy=y+(wnoise2(x/SH.sc,y/SH.sc,576)-.5)*2*SH.warp*1.2,u=(wx-8)/TS,v=(wy-8)/TS,tx=Math.floor(u),ty=Math.floor(v);
-      const bx=labBS(u-tx),by=labBS(v-ty);let bs=0,any=false;for(let q=0;q<4;q++){let rr=0;for(let p=0;p<4;p++){const w=wr(tx+p-1,ty+q-1);if(w)any=true;rr+=bx[p]*(w?-1:1)}bs+=by[q]*rr}
-      return any?bs-SH.river+(wnoise2(x/7,y/7,577)-.5)*.3:null},near=(x,y)=>WRB[Math.max(0,Math.min(MH-1,y>>4))*MW+Math.max(0,Math.min(MW-1,x>>4))];
+    const fAt=(x,y)=>{const cm=calm(x,y),wx=x+(wnoise2(x/SH.sc,y/SH.sc,575)-.5)*2*SH.warp*1.2*cm,wy=y+(wnoise2(x/SH.sc,y/SH.sc,576)-.5)*2*SH.warp*1.2*cm,u=(wx-8)/TS,v=(wy-8)/TS,tx=Math.floor(u),ty=Math.floor(v);
+      const bx=labBS(u-tx),by=labBS(v-ty);let bs=0,any=false;for(let q=0;q<4;q++){let rr=0;for(let p=0;p<4;p++){const w=wr(tx+p-1,ty+q-1);if(w)any=true;rr+=bx[p]*(w?-1:heldT(tx+p-1,ty+q-1)?SH.hold:1)}bs+=by[q]*rr}
+      if(!any)return null;const f=bs-SH.river+(wnoise2(x/7,y/7,577)-.5)*.3;return f<0&&heldT(Math.floor(x/TS),Math.floor(y/TS))?.01:f},near=(x,y)=>WRB[Math.max(0,Math.min(MH-1,y>>4))*MW+Math.max(0,Math.min(MW-1,x>>4))];
     // (the land's heights by game px; the water, its depth and its bank by fine px, so its edge is smooth at the lab's px, never in
     //  steps of two (the owner: "Make sure the edge are smooth not square"))
     for(let j=0;j<GH;j++,(j&7)||(yield)){const gy=gy0+j;for(let i=0;i<GW;i++){const gx=gx0+i;if(!near(gx,gy))continue;const f=fAt(gx+.5,gy+.5);if(f===null)continue;const k=j*GW+i;if(RG.Q[k]<0)continue;
