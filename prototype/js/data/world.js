@@ -103,6 +103,8 @@ const WORLD_FLORA={step:9,
    line smoothed over smooth times its half-width each way for it. wide: by its half-width (game px, hw a stream's to a big river's),
    its lanes out to edge of it, lit where the gate's noise is over on, its streaks len px long in its middle (mid less at its edge),
    speed times as quick, each every per times its length at least (the owner, 2026-11-18: "more line on the big river/stream");
+   ink: a streak's crest, body and tail, how strong (0 to 1; the owner, 2026-11-29: "Recheck water flow effect, right now it looks
+   weird": a wide river's long white streaks in most of its lanes read as rain on the water: fewer, shorter, fainter now).
    stride: a chunk's flow record's numbers a px. road: the lab's (LAB.road, the owner: "why the road scale not match with the lab?"):
    half-widths (a track, a road: both the lab's 13, 26 wide), its width wandering vary of it along it, its corners rounded (bend
    more cuts of its line); its worn look: a packed crown in
@@ -127,7 +129,7 @@ const WORLD_FLORA={step:9,
    deckLane) */
 const WORLD_WAYS={river:{step:1,spring:2.4,simp:.45,meanderL:110,meanderBig:18,hw:[0,10,22,38],brook:[2.6,4.8],bank:8,depth:[.36,.5,1,1.5],ford:.25,fordBar:{band:3,warp:3,blend:.42,gravel:.42,riffle:.6,stone:.2,cell:5},meander:6,mouth:1.6,tarn:{lv:3,w:3.2},
   flow:{lane:1.5,gate:22,on:.55,speed:10,period:30,len:7,edge:.7,smooth:2.5,stride:5,
-    wide:{hw:[1.5,9],edge:[.55,.88],on:[.62,.34],len:[5,15],mid:.45,speed:[1.3,.8],per:3.2}}},
+    wide:{hw:[1.5,9],edge:[.55,.88],on:[.62,.52],len:[5,9],mid:.45,speed:[1.3,.8],per:3.2},ink:[.5,.3,.16]}},
   road:{hw:[13,13],sh:22,vary:.18,bend:3,grade:.06,fade:36,biome:{mix:[.1,.3,.35,.22],patch:[.72,.56,.58,.6]},track:.42,wander:1.3,gravel:.07,puddle:.74,edge:3,wall:5},
   bridge:{clear:1.4,ramp:28,over:6,abut:4,open:3,brook:{span:3,clear:.6,apart:24,ford:1.6},pile:12,arch:26,rail:5,post:8,shade:3,shadow:96,
     flag:{w:6,h:4,mortar:.86,kerb:2,vary:.14},cut:{out:5,half:3,end:10},reach:28,diag:.45,walk:2,cast:[.55,.3],fill:0,stair:{rise:2,tread:3,shade:[1,.92],nose:1.12,riser:.7,run:24}}};
@@ -163,7 +165,7 @@ const CAVE_ROCK={r:30,feather:16,warp:11,grain:3,up:6,flat:1.3,rock:.55,bare:.55
      most, eased in over soft fine px of height (a low step shades little, a cliff fully) and evened over even px each way so its
      edge is soft; on false: none */
 const WORLD_TERRAIN={face:{low:5,lowK:.62,over:2.4,overSc:6,overRock:1,overK:.9,root:.06,rootLen:4,rockN:[1.4,2.6],steep:[.85,1.15],sand:[1.05,1.4],blot:[5,4],mix:.7,band:5,block:[4,10],crackGap:.22,joint:.6,wob:4,wobSc:17,horizon:11,pebble:.03,shade:.12,sc:[6,15],foot:.22,foam:.3,log:false},prints:{step:2.6,side:.8,rim:.5,fade:40,max:4000,bank:6,kinds:{snow:0,sand:1,marsh:2,wet:3,grass:4,dirt:5},col:[[110,130,170],[150,112,66],[44,38,24],[96,78,52],[50,42,26],[54,38,22]],strong:[1,1,1,1,.85,.75],seen:2,pad:1.2},climWarp:14,climPick:{sc:7,k:2.2,grain:.3},snowPatch:{lo:.5,hi:.63,grain:.06,shade:9,tufts:.85},over:{keep:.25,grain:.08,feather:4,blur:3,warp:10},meadow:{at:.62,band:.06,quick:.3,grain:.025},shore:{warp:9,sc:34,bias:.15,hold:3,calm:.5,river:.62,bank:.6,lip:2,unstep:3,reach:12,ice:16,basin:7},liftMax:20,steepG:.22,cliffG:.44,lh:8,detail:.7,sc:46,mount:1.5,steps:{from:.16,to:.32,min:.45,band:1},falls:{lip:4,pool:9,wide:1.2,rapid:{hw:8,mouth:48,join:16,bridge:14,ramp:22,white:.09,streak:5}},edge:{lip:1.22,lip2:1.09,lipLow:1.12,foot:.68,foot2:.84},rim:{drop:3,north:.58,side:.7,soft:.5},cast:{on:true,dir:[.55,.3],len:1.6,most:18,dark:.34,soft:6,even:2},flat:6,rock:11,snow:14,wet:5,sand:34,dune:80,oasis:22,pools:{at:.56,lo:4,deep:3.5,sc:44},blend:{r:8,k:.85,warp:10},
-  decor:{flower:[[236,220,90],[236,240,246],[200,150,210],[240,160,120]],marram:[[214,204,150],[180,172,116]],drift:[[160,138,108],[196,178,146]],shell:[238,230,216],litter:[[110,92,50],[96,80,44],[128,104,58]]},bank:5,depth:.32,clear:.9,water:{murk:.3,clear:.6,mouth:18,rim:1.6,hw:6,foam:.5,bankFoam:.4},shade:.55};
+  decor:{flower:[[236,220,90],[236,240,246],[200,150,210],[240,160,120]],marram:[[214,204,150],[180,172,116]],drift:[[160,138,108],[196,178,146]],shell:[238,230,216],litter:[[110,92,50],[96,80,44],[128,104,58]]},bank:5,depth:.32,clear:.9,water:{murk:.3,clear:.6,mouth:30,up:2,rim:1.6,hw:6,foam:.5,bankFoam:.4},shade:.55};
 /* the map's ground from stored pieces (gfx/tileground.js TileSet, tileChunk; the owner, 2026-11-24: "would it better if we skip those
    drawing by using tileset concept?"): on (true; 'phone': on a phone only; a page's ?tiles on, ?tiles=0 off); period: a stored
    texture's side (fine px, seamless); cross: the px its edges cross over; noise: the stored edge noise's side; rag: how ragged an edge
