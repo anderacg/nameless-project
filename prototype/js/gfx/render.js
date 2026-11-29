@@ -665,6 +665,10 @@ function bowAim(u){const t=u.tgt;if(!t||t.hp<=0)return 0;const d=Math.hypot(t.x-
   return BOW_AIM.steps.reduce((b,s)=>Math.abs(s-deg)<Math.abs(b-deg)?s:b,0)}
 // (in a battle on the map, a man up by his ground's lift, as everyone on it: worldterrain.js liftAt; the field's px B.world.scale a game px)
 function drawUnit(u){if(B.world){const p=B.world.world(u),L=liftAt(p.x,p.y)*B.world.scale;if(!L)return reduced(()=>drawUnitAt(u));ctx.save();ctx.translate(0,-L);try{return reduced(()=>drawUnitAt(u))}finally{ctx.restore()}}return drawUnitAt(u)}
+// (how far up him the map's water stands where unit u is in a fight on the map, figure px: 0 on dry ground or a bridge's deck; by
+//  the painted depth there as a marcher's (marchdraw.js wadeCut, WATER.cut), any water an ankle's at least)
+const UNIT_WET={};
+function unitWade(u){const p=B.world.world(u),g=WorldGround.at(p.x,p.y,UNIT_WET);return !g.wet||g.onDeck?0:wadeCut(g.depth)||WATER.cut[1]}
 function drawUnitAt(u){
   // (placed on the camera's pixels, not the field's: zoomed in, they glide instead of stepping)
   const q=camPx(),big=u.s.big?2:1,s=actorSprite(u),w=s.width,h=s.ch,x=Math.round(u.x*q)/q,y=Math.round(u.y*q)/q;FX_FIG.set(u,h);// (his figure's height as drawn, where effects on him are born: vfx.js bodyY)
@@ -672,10 +676,13 @@ function drawUnitAt(u){
   // (in a river (terrain.js groundAt; engine/ground.js paints it): deep water hides him to the waist, sunk 2 px, a ring of ripples
   // round him, its back half behind him; a ford wets his feet and splashes as he walks; a frozen ford (frost) is ice. From the
   // battle's time and his id: drawn only)
-  const z=Math.round(u.z||0),ghost=u.hero&&B.hx&&B.hx.inv>0,wk=B.terrain&&!z?groundAt(u.x,u.y):0,deep=wk===4,ford=wk===3&&B.env.c!=='frost',rr=Math.round(5*big+1);
+  // (in a fight on the map the water is the map's own, as painted, by its depth where he stands (unitWade): the battle's ground knows
+  //  only a ford and deep water by its cells, so a man waist-deep in a lake's shallows stood on it with a line at his feet, and one
+  //  on the painted water of a land cell showed nothing; the owner, 2026-11-29: "some unit sprites not react to the water at all")
+  const z=Math.round(u.z||0),ghost=u.hero&&B.hx&&B.hx.inv>0,wcut=B.world&&!z&&!u.lifted?unitWade(u):0,wdeep=wcut>=WATER.cut[2],wk=!B.world&&B.terrain&&!z?groundAt(u.x,u.y):0,deep=wk===4,ford=wk===3&&B.env.c!=='frost',rr=Math.round(5*big+1);
   // (standing up on a height (u.lifted: an outpost's tower, a siege's wall-walk), his shadow and rings at his feet up there)
   const fy=u.lifted?y-z:y;
-  if(deep)waterRing(x,y-2,rr,u,-1);else{const sh=u.lifted?1:1-Math.min(.5,(u.z||0)/32);ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x,fy,5.5*big*sh,1.8*big*sh,0,0,6.283);ctx.fill()}// (a soft shadow, smaller as he leaps)
+  if(deep)waterRing(x,y-2,rr,u,-1);else if(wcut){if(wdeep)waterRing(x,y+1-wcut,rr,u,-1)}else{const sh=u.lifted?1:1-Math.min(.5,(u.z||0)/32);ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x,fy,5.5*big*sh,1.8*big*sh,0,0,6.283);ctx.fill()}// (a soft shadow, smaller as he leaps)
   heroAura(u,x,fy,big);stateAura(u,x,fy,big);// (what lifts him, under his feet: vfx.js STATE_FX)
   const hit=u.hitAt!=null&&B.t-u.hitAt<.09;
   // (moving: a step in the last few frames, so a man who stops and starts as he settles does not flicker between standing and walking)
@@ -700,7 +707,9 @@ function drawUnitAt(u){
     const sg=u.stagAt!=null&&B.t-u.stagAt<.3?Math.sin((B.t-u.stagAt)/.3*Math.PI):0;if(sg)bx-=Math.round(2*sg);if(rl){bx+=rl.dx*Math.max(1,Math.round((sp.ch||sp.height)/20));bo+=rl.dy}
     if(!moved&&!dk&&!hit&&!sg&&!(u.atkAt!=null&&B.t-u.atkAt<ATK_ANIM)){const I=idleLife(u.id,B.t,beast?'beast':u.s.mounted?'mount':'foot');bx+=I.dx}// (standing: a horse's toss, a beast's sway)
     if(!beast&&DUEL.on&&u.atkLook&&u.atkAt!=null&&B.t-u.atkAt<ATK_ANIM)bx+=Math.round((u.atkLook==='bash'?2.5:1.5)*Math.sin((B.t-u.atkAt)/ATK_ANIM*Math.PI));
-    ctx.save();ctx.translate(x,y-z+bo);if(deep||ford){const sk=deep?2:0;ctx.translate(0,sk);ctx.beginPath();ctx.rect(-64,-128,128,128-sk-(deep?2:0));ctx.clip()}if(spinFace(u,dk?u.defFace:u.face)<0)ctx.scale(-1,1);{const ln=physLeanDrawn(u,16)+(dk==='dodge'&&!side?-.18*dp:0)-.15*sg+(rl&&!u.s.mounted?rl.lean*Math.min(1,STAGGER.reel.leanPx/(STAGGER.reel.lean*(sp.ch||sp.height))):0);if(ln)ctx.transform(1,0,-ln,1,0,0)}if(rl&&u.s.mounted){const hk=-Math.round(sp.width*.22);ctx.translate(hk,0);ctx.rotate(rl.lean/STAGGER.reel.lean*STAGGER.reel.rear);ctx.translate(-hk,0)}/* (leaning into his run: physics.js) */ctx.globalAlpha=(ghost?.55:1)*sa;
+    // (under the map's water: his body below its line faint and wavering, then the rest of him cut at it)
+    if(wcut){ctx.save();ctx.translate(x,y-z+bo);if(spinFace(u,dk?u.defFace:u.face)<0)ctx.scale(-1,1);ctx.beginPath();ctx.rect(-64,2-wcut,128,wcut+6);ctx.clip();ctx.globalAlpha=WATER.draw.under;ctx.drawImage(sp,-Math.floor(sp.width/2)+bx+Math.round(Math.sin(performance.now()/1000*3+(u.id||0))*.8),-sp.height+3);ctx.restore()}
+    ctx.save();ctx.translate(x,y-z+bo);if(deep||ford){const sk=deep?2:0;ctx.translate(0,sk);ctx.beginPath();ctx.rect(-64,-128,128,128-sk-(deep?2:0));ctx.clip()}else if(wcut){ctx.beginPath();ctx.rect(-64,-128,128,130-wcut);ctx.clip()}if(spinFace(u,dk?u.defFace:u.face)<0)ctx.scale(-1,1);{const ln=physLeanDrawn(u,16)+(dk==='dodge'&&!side?-.18*dp:0)-.15*sg+(rl&&!u.s.mounted?rl.lean*Math.min(1,STAGGER.reel.leanPx/(STAGGER.reel.lean*(sp.ch||sp.height))):0);if(ln)ctx.transform(1,0,-ln,1,0,0)}if(rl&&u.s.mounted){const hk=-Math.round(sp.width*.22);ctx.translate(hk,0);ctx.rotate(rl.lean/STAGGER.reel.lean*STAGGER.reel.rear);ctx.translate(-hk,0)}/* (leaning into his run: physics.js) */ctx.globalAlpha=(ghost?.55:1)*sa;
     // (his weapon in his hand behind his body or in front of it: weapons.js heldNow, figures.js GEAR.behind)
     const X=-Math.floor(sp.width/2)+bx,Y=-sp.height+2,hw=!beast&&heldNow(u,u.inMelee?sidearmLook(u):unitLook(u),sp,pose);if(hw&&hw.back)ctx.drawImage(hit?whiteOf(hw.w):hw.w,X+hw.x,Y+hw.y);
     const fb=!beast&&battleFlag(u),fw=fb?battleWave(u,moved):0;if(fb)battleFlagBack(u,fb,sp,X,Y,fw);// (his army's flag: marchgear.js)
@@ -712,7 +721,7 @@ function drawUnitAt(u){
     if(cl){const ph=(B.t*(cl==='up'?2.2:3)+((u.id||0)*.37))%1,dc=B.env.c==='frost'?'#e8eef4':B.env.c==='desert'?'#e6cc96':'#a8987a';
       if(cl==='up'&&ph<.4){const f=u.face<0?1:-1;ctx.fillStyle=dc;ctx.fillRect(Math.round(x+f*3),Math.round(y+1+ph*10),1,1);ctx.fillStyle='#6e6252';ctx.fillRect(Math.round(x+f*5),Math.round(y+ph*7),1,1)}
       else if(cl==='down'&&ph<.25){ctx.fillStyle=dc;ctx.globalAlpha=.7;ctx.fillRect(Math.round(x-(u.face<0?-4:4)),Math.round(y-1),2,1);ctx.globalAlpha=1}}
-    if(deep)waterRing(x,y-2,rr,u,1,moved);else if(ford){const ph=(B.t*3+(u.id||0)*.37)%1;ctx.fillStyle='rgba(232,242,240,.55)';ctx.fillRect(Math.round(x-rr+1),Math.round(y),2*rr-2,1);
+    if(deep)waterRing(x,y-2,rr,u,1,moved);else if(wdeep)waterRing(x,y+1-wcut,rr,u,1,moved);else if(ford||wcut){const ph=(B.t*3+(u.id||0)*.37)%1;ctx.fillStyle='rgba(232,242,240,.55)';ctx.fillRect(Math.round(x-rr+1),Math.round(y),2*rr-2,1);
       if(moved&&ph<.5){ctx.fillStyle='#e8f2f0';ctx.fillRect(Math.round(x-3),Math.round(y-1-ph*4),1,1);ctx.fillRect(Math.round(x+3),Math.round(y-ph*5),1,1);ctx.fillRect(Math.round(x+(u.face<0?4:-4)),Math.round(y),1,1)}}}// (his weapon in his hand: weapons.js)
   drawStuck(u,x,y-Math.round(u.z||0));// (arrows in him: vfx.js)
   stateAir(u,x,y-z,h);// (stars, sweat, a router's dust: vfx.js)
