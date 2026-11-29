@@ -1079,6 +1079,12 @@ const EXPECT={W1:'fdc52781',W2:'99e50804',W3:'d8106001',W4:'444dcdf5',W5:'bc12ad
 //  downwind or stands upright, never against the wind, and fewer lean in light air (gfx/wind.js Wind.grassLean; data/weather.js
 //  WIND.grass sway, gust; tests/wind.js), so the grass in those pictures stands otherwise. Nothing else moved: W1-W5, W7, W8, B2
 //  and the sums held)
+// (W5 and W6 moved 2026-11-29, on purpose, 1059198a to 5dce3faa and d3edbab5 to 5ed1cb6d on Linux Chromium (all six of W6's
+//  pictures): the owner, "Can you make the edge more outstanding? Or should we have shadow system?": the land's edges painted
+//  stronger (its lip, its foot, the crest of an unseen face: WORLD_TERRAIN.edge, rim) and high ground's shade on the ground beside
+//  it (WORLD_TERRAIN.cast; gfx/worldterrain.js terrainChunk; tests/landshade.js); the levels' window wider west and north for it,
+//  so a chunk's steps by its edges are evened over the same ground as its neighbour's. The painted land only: W1-W4, W7, W8, B2
+//  and the sums held)
 const SUMS={classic:'ae8faef9','Normal s1':'d13b56ff','Normal s2':'00c4e252','Normal s3':'ac5b694b','Large s1':'ce16e24d'};
 const r0=Math.random,pn=performance.now,t0=pn.call(performance),restorePaint=Kit.paintProgress();
 Kit.progress('worldprint start');

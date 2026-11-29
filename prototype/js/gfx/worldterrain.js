@@ -83,7 +83,10 @@ function* terrainChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
   const T=WORLD_TERRAIN,PAL=terrainPal(),LV=WM.lv||(WM.lv=reliefOf(WM)),LH=landHeight(WM),W2=w*r,H2=h*r,HE2=HE*r,out=new ImageData(W2,H2),O=out.data,CW=new Uint8ClampedArray(W2*HE2*4),WK=new Uint8Array(W2*HE2),WA=new Float32Array(W2*HE2),WL=new Int16Array(W2*HE2),WS=new Int16Array(W2*HE2),PL=new Uint8Array(W2*HE2),KD=new Uint8Array(W2*HE2),NT=new Uint8Array(W2*HE2),MWA=new Float32Array(W2*HE2).fill(-1),TS=16,WY=waysOf(P),WV=WORLD_WAYS,Rv=WM.river,k2=r/2;
   // (the game px whose levels are worked: the chunk, a px round it, and south of it as far as the highest lift reaches (HE rows))
   const CV=caveRocks(X,Y,w,HE);// (the caves whose rocky ground reaches the chunk: caveShare)
-  const gx0=X-2,gy0=Y-2,GW=w+4,GH=HE+4,Lv=new Float32Array(GW*GH),St=new Float32Array(GW*GH),Gx=new Float32Array(GW*GH),Gy=new Float32Array(GW*GH),Wa=new Uint8Array(GW*GH),SW=new Float32Array(GW*GH);const SEAK=new Uint8Array(GW*GH);// (its game px of still water: a fall's record, rec.falls)
+  // (the levels' window: the chunk and 2 game px round it; west and north as far as the shade of high ground is looked for
+  //  (WORLD_TERRAIN.cast: toward the light, most fine px, and even more), so a shade crosses from one chunk into the next whole)
+  const CSn=Math.hypot(WORLD_TERRAIN.cast.dir[0],WORLD_TERRAIN.cast.dir[1])||1,CSr=(v)=>WORLD_TERRAIN.cast.on?Math.ceil((WORLD_TERRAIN.cast.most*Math.abs(v)/CSn+WORLD_TERRAIN.cast.even)/r)+1:0,AW=2+CSr(WORLD_TERRAIN.cast.dir[0]),AN=2+CSr(WORLD_TERRAIN.cast.dir[1]);
+  const gx0=X-AW,gy0=Y-AN,GW=w+AW+2,GH=HE+AN+2,Lv=new Float32Array(GW*GH),St=new Float32Array(GW*GH),Gx=new Float32Array(GW*GH),Gy=new Float32Array(GW*GH),Wa=new Uint8Array(GW*GH),SW=new Float32Array(GW*GH);const SEAK=new Uint8Array(GW*GH);// (its game px of still water: a fall's record, rec.falls)
   const tlv=(tx,ty)=>LV[Math.max(0,Math.min(MH-1,ty))*MW+Math.max(0,Math.min(MW-1,tx))],tix=(gx,gy)=>Math.max(0,Math.min(MH-1,gy>>4))*MW+Math.max(0,Math.min(MW-1,gx>>4));
   // (the ways near: the rivers' and brooks' curves and the roads, at game px over the levels' window and at fine px over the chunk;
   //  the sea's and the lakes' tiles (a river's mouth on them with them) keep the shore's water)
@@ -357,34 +360,62 @@ function* terrainChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
      step (SW's, between); water (its colour's, WK) flat at its game px's level, or at the wet one's beside it. LFF its lift, WF wet,
      SF its step's share) */
   const LFF=new Int16Array(W2*HE2),WF=new Uint8Array(W2*HE2),SF=new Float32Array(W2*HE2),SB=T.steps.band;
+  // (land's lift at fine px (jx, jy) of the map, its game px kc: for the chunk's own px and, for the shade, those beside it; LSW its step's share)
+  let LSW=0;const landLift=(jx,jy,kc)=>{const u=(jx+.5)/r-.5-gx0,v=(jy+.5)/r-.5-gy0,i0=Math.max(0,Math.min(GW-2,Math.floor(u))),j0=Math.max(0,Math.min(GH-2,Math.floor(v))),fu=Math.max(0,Math.min(1,u-i0)),fv=Math.max(0,Math.min(1,v-j0)),k0=j0*GW+i0;
+    const ks=[k0,k0+1,k0+GW,k0+GW+1],ws=[(1-fu)*(1-fv),fu*(1-fv),(1-fu)*fv,fu*fv];let land=-1e9;for(const q of ks)if(!Wa[q])land=Math.max(land,Lv[q]);if(land<-1e8)land=Lv[kc]+.3;
+    let e=0,sw=0;for(let q=0;q<4;q++){e+=ws[q]*(Wa[ks[q]]?land:Lv[ks[q]]);sw+=ws[q]*SW[ks[q]]}
+    LSW=sw;return Math.max(0,Math.round((e+(Math.floor(e/SB)*SB-e)*sw)*T.lh))};
   for(let fy=0;fy<HE2;fy++,(yield)){const gy=Y+((fy/r)|0);for(let fx=0;fx<W2;fx++){const fi=fy*W2+fx,gx=X+((fx/r)|0),kc=at(gx,gy);
     if(WK[fi]){let l=Wa[kc]?Lv[kc]:1e9;if(l>1e8){for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){const j=kc+b*GW+a;if(j>=0&&j<GW*GH&&Wa[j])l=Math.min(l,Lv[j])}if(l>1e8)l=Lv[kc]}
       // (a river's water a little under its banks (shore.lip fine px), so its dirt edge shows along it (the owner: "keep that dirt edge"))
       WF[fi]=1;LFF[fi]=Math.max(0,Math.round(l*T.lh)-(WK[fi]===2?T.shore.lip:0));continue}
-    const u=(X*r+fx+.5)/r-.5-gx0,v=(Y*r+fy+.5)/r-.5-gy0,i0=Math.max(0,Math.min(GW-2,Math.floor(u))),j0=Math.max(0,Math.min(GH-2,Math.floor(v))),fu=Math.max(0,Math.min(1,u-i0)),fv=Math.max(0,Math.min(1,v-j0)),k0=j0*GW+i0;
-    const ks=[k0,k0+1,k0+GW,k0+GW+1],ws=[(1-fu)*(1-fv),fu*(1-fv),(1-fu)*fv,fu*fv];let land=-1e9;for(const q of ks)if(!Wa[q])land=Math.max(land,Lv[q]);if(land<-1e8)land=Lv[kc]+.3;
-    let e=0,sw=0;for(let q=0;q<4;q++){e+=ws[q]*(Wa[ks[q]]?land:Lv[ks[q]]);sw+=ws[q]*SW[ks[q]]}
-    SF[fi]=sw;LFF[fi]=Math.max(0,Math.round((e+(Math.floor(e/SB)*SB-e)*sw)*T.lh))}}
+    LFF[fi]=landLift(X*r+fx,Y*r+fy,kc);SF[fi]=LSW}}
   const lfAt=(jx,jy)=>{const fx=jx-X*r,fy=jy-Y*r;return fx>=0&&fy>=0&&fx<W2&&fy<HE2?LFF[fy*W2+fx]:LF[at(Math.floor(jx/r),Math.floor(jy/r))]};
   const DEPF=new Int32Array(W2*H2).fill(-1),TOP=new Uint8Array(W2*H2),lh=T.lh,SH=[],FL=[],SR=[],FR=[];
+  /* (the shade of high ground on the ground beside it, WORLD_TERRAIN.cast: how far the ground toward the light stands over this px,
+     past what its distance lets through, as a share of soft: 0 lit, 1 in full shade. The steps toward the light made once) */
+  const CS=T.cast,ED=T.edge,CN=Math.hypot(CS.dir[0],CS.dir[1])||1,CSX=[],CSY=[];for(let d=1;d<=CS.most;d++){CSX.push(-Math.round(d*CS.dir[0]/CN));CSY.push(-Math.round(d*CS.dir[1]/CN))}
+  // (a fine px's lift, in the chunk or beside it (water's its level), and whether it is water)
+  const gk=(jx,jy)=>at(Math.max(gx0,Math.min(gx0+GW-1,Math.floor(jx/r))),Math.max(gy0,Math.min(gy0+GH-1,Math.floor(jy/r)))),inF=(fx,fy)=>fx>=0&&fy>=0&&fx<W2&&fy<HE2;
+  const hAt=(fx,fy)=>{if(inF(fx,fy))return LFF[fy*W2+fx];const jx=X*r+fx,jy=Y*r+fy,kc=gk(jx,jy);return Wa[kc]?Math.max(0,Math.round(Lv[kc]*T.lh)):landLift(jx,jy,kc)},wAt=(fx,fy)=>inF(fx,fy)?WF[fy*W2+fx]:Wa[gk(X*r+fx,Y*r+fy)];
+  const castAt=(fx,fy,L)=>{let b=0;for(let d=0;d<CS.most;d++){const h=hAt(fx+CSX[d],fy+CSY[d])-L-(d+1)/CS.len;if(h>b)b=h}return b>=CS.soft?1:b/CS.soft};
+  // (every px's, then evened over the px within even of it: a px's lift is a whole number, so on a slope under a shade's edge one
+  //  px was shaded and the next not, and every low step threw a line of its own: a stipple; CAST the evened share)
+  //  (reckoned even px past the chunk each way, so the evening at its edge is the next chunk's too: C0 its window, -1 water)
+  const CAST=new Float32Array(W2*HE2);if(CS.on){const B=CS.even,CW0=W2+2*B,CH0=HE2+2*B,C0=new Float32Array(CW0*CH0);
+    // (a px all of whose way to the light lies in the chunk: read straight off its lifts, the common case)
+    const OFF=CSX.map((dx,d)=>CSY[d]*W2+dx),mx=-CSX[CS.most-1],my=-CSY[CS.most-1],soft=CS.soft,len=CS.len,most=CS.most;
+    for(let y=0;y<CH0;y++,(y&15)||(yield))for(let x=0;x<CW0;x++){const fx=x-B,fy=y-B;
+      if(fx>=mx&&fy>=my&&fx<W2&&fy<HE2){const fi=fy*W2+fx;if(WF[fi]){C0[y*CW0+x]=-1;continue}const L=LFF[fi];let b=0;for(let d=0;d<most;d++){const h=LFF[fi+OFF[d]]-L-(d+1)/len;if(h>b)b=h}C0[y*CW0+x]=b>=soft?1:b/soft}
+      else C0[y*CW0+x]=wAt(fx,fy)?-1:castAt(fx,fy,hAt(fx,fy))}
+    for(let fy=0;fy<HE2;fy++,(fy&31)||(yield))for(let fx=0;fx<W2;fx++){let a=0,n=0;for(let j=0;j<=2*B;j++)for(let i=0;i<=2*B;i++){const c=C0[(fy+j)*CW0+fx+i];if(c>=0){a+=c;n++}}CAST[fy*W2+fx]=n?a/n:0}}
   for(let fx=0;fx<W2;fx++){const x=(fx/r)|0,gx=X+x;let first=-1;
     for(let fy=0;fy<HE2;fy++){const y=(fy/r)|0,gy=Y+y,k=at(gx,gy),fi=fy*W2+fx,L=LFF[fi],wt=WF[fi],sy=fy-L,ci=fi*4;
       if(sy>=0&&sy<H2){const o=(sy*W2+fx)*4;let s=1;const fp=fy>0?fi-W2:fi,fq=fy>1?fi-2*W2:fi;
-        if(LFF[fp]>L+3&&!wt)s=.78;else if(LFF[fq]>L+3&&!wt)s=.9;
+        if(LFF[fp]>L+3&&!wt)s=ED.foot;else if(LFF[fq]>L+3&&!wt)s=ED.foot2;
         // (an edge where the ground falls away north, west or east, its face unseen from the south (the owner, 2026-11-15: "make an edge
         //  for the south ankle that we cannot see"): its crest's own px darkened)
-        else if(!wt){const RM=T.rim;if(fp!==fi&&LFF[fp]<L-RM.drop&&!WF[fp])s=RM.north;else{const fw=fx>0?fi-1:fi,fe=fx<W2-1?fi+1:fi;if(fw!==fi&&LFF[fw]<L-RM.drop&&!WF[fw]||fe!==fi&&LFF[fe]<L-RM.drop&&!WF[fe])s=RM.side}}
+        else if(!wt){const RM=T.rim,low=q=>q!==fi&&LFF[q]<L-RM.drop&&!WF[q],in2=v=>1-(1-v)*RM.soft;if(low(fp))s=RM.north;else{const fw=fx>0?fi-1:fi,fe=fx<W2-1?fi+1:fi;if(low(fw)||low(fe))s=RM.side;
+          // (the px inside the crest's: darkened by soft of it, so the edge is two px of line, not one)
+          //  (only behind a crest: its neighbour level with it, the one past that fallen away from the neighbour; a steady slope has none)
+          else{const crest=(a,b)=>!WF[a]&&!WF[b]&&Math.abs(LFF[a]-L)<=1&&LFF[b]<LFF[a]-RM.drop;if(fy>1&&crest(fp,fq))s=in2(RM.north);else if(fx>1&&crest(fi-1,fi-2)||fx<W2-2&&crest(fi+1,fi+2))s=in2(RM.side)}}}
+        // (high ground's shade on it, the darker of it and what it has)
+        if(CS.on&&!wt){const c=CAST[fi];if(c>0)s=s<1?s*(1-CS.dark*c*.5):1-CS.dark*c}// (a px shaded already, a foot or a crest: half of it more)
         O[o]=CW[ci]*s;O[o+1]=CW[ci+1]*s;O[o+2]=CW[ci+2]*s;O[o+3]=255;DEPF[sy*W2+fx]=fy;TOP[sy*W2+fx]=1;if(first<0)first=sy;
         const wk=WK[fy*W2+fx];if((wk===1||wk===2&&hs(fx+X*r,fy,547)<T.water.bankFoam)&&(fx>0&&!WK[fy*W2+fx-1]||fx<W2-1&&!WK[fy*W2+fx+1]||fy>0&&!WK[(fy-1)*W2+fx]||fy<HE2-1&&!WK[(fy+1)*W2+fx])){SH.push(fx,sy,(wnoise2((fx+X*r)/14,fy/14,540)*1900)|0);SR.push(fy)}if(wk===2&&WL[fy*W2+fx]){FL.push(fx,sy,Math.round(WA[fy*W2+fx])%30000,WL[fy*W2+fx],WS[fy*W2+fx]);FR.push(fy)}else if(wk===3){FL.push(fx,sy,-2,(hs(fx+X*r,fy,543)*100)|0,0);FR.push(fy)}}
       if(fy+1>=HE2)continue;const fN=fi+W2,kN=at(gx,Y+(((fy+1)/r)|0)),LN=LFF[fN],syN=fy+1-LN;if(syN<=sy+1)continue;
       // (the lip, lit; snow on a high one; a face within a road's wall px dressed stone (its cut or fill), never one falling to water: no
       //  masonry on a river's bank where no bridge stands (the owner, 2026-11-18: "Why there's a human made brick when there's no bridge?"))
       const wet=wt,wetB=WF[fN],n=syN-sy-1,ti=tix(gx,gy),t=tiles[ti],Q=PAL[CLG[k]],road=DG.S[k]<shG,wall=DG.S[k]<WORLD_WAYS.road.wall*WAY_LP&&!WY.RB[DG.Q[k]]&&!wetB,snowy=Lv[k]>=T.snow-1,FC=T.face,lvF=L/lh,rW=road||RG.S[k]<bankG+2||WK[fN]===2?0:Math.max(sst(n,FC.rockN[0]*lh,FC.rockN[1]*lh),sst(Math.hypot(Gx[k],Gy[k]),T.steepG*FC.steep[0],T.steepG*FC.steep[1]),sst(lvF,T.rock-1.6,T.rock-.6)),sW=road?0:sst(lvF,FC.sand[1],FC.sand[0]),rocky=rW>.5,sand=!rocky&&sW>.5;
-      if(sy>=0&&sy<H2&&!wet&&!(n<=3&&SF[fi]<.5&&SF[fN]<.5)){const o=(sy*W2+fx)*4;if(snowy){O[o]=242;O[o+1]=246;O[o+2]=252}else{O[o]=Math.min(255,O[o]*1.12);O[o+1]=Math.min(255,O[o+1]*1.12);O[o+2]=Math.min(255,O[o+2]*1.12)}}
+      if(sy>=0&&sy<H2&&!wet&&!(n<=3&&SF[fi]<.5&&SF[fN]<.5)){const o=(sy*W2+fx)*4;if(snowy){O[o]=242;O[o+1]=246;O[o+2]=252}else{const lip=n<=FC.low?ED.lipLow:ED.lip;O[o]=Math.min(255,O[o]*lip);O[o+1]=Math.min(255,O[o+1]*lip);O[o+2]=Math.min(255,O[o+2]*lip);
+        // (the px behind the lip lit a little too: its own top, if it is one, and not the foot of a step above)
+        const fb=fy>0&&n>FC.low?fi-W2:-1,sb=fb<0?-1:fy-1-LFF[fb];if(fb>=0&&!WF[fb]&&sb>=0&&sb<H2&&sb<sy&&DEPF[sb*W2+fx]===fy-1&&TOP[sb*W2+fx]){const ob=(sb*W2+fx)*4;O[ob]=Math.min(255,O[ob]*ED.lip2);O[ob+1]=Math.min(255,O[ob+1]*ED.lip2);O[ob+2]=Math.min(255,O[ob+2]*ED.lip2)}}}
       // (a small drop on smooth ground or along water: no face, the lab's way: this top shading into the next)
       // (nor a fall where either water is a rapids' (two rivers met, a steep reach): its water shades down into the next, white streaks on it)
       if(n<=3&&(SF[fi]<.5&&SF[fN]<.5&&!(wetB&&!wet&&WK[fN]===2)||wet&&wetB)||wet&&wetB&&(rapidAt(k)||rapidAt(kN))){const ci2=((fy+1)*W2+fx)*4;for(let dz=1;dz<=n;dz++){const yy=sy+dz;if(yy<0||yy>=H2)continue;const f=dz/(n+1),o=(yy*W2+fx)*4;
-          O[o]=CW[ci]+(CW[ci2]-CW[ci])*f;O[o+1]=CW[ci+1]+(CW[ci2+1]-CW[ci+1])*f;O[o+2]=CW[ci+2]+(CW[ci2+2]-CW[ci+2])*f;O[o+3]=255;DEPF[yy*W2+fx]=fy;TOP[yy*W2+fx]=1}continue}
+          // (in the shade both tops are in: unshaded, these px between them were bright dots all through a shade)
+          const ks=CS.on&&!wet?1-CS.dark*(CAST[fi]+(CAST[fN]-CAST[fi])*f):1;
+          O[o]=(CW[ci]+(CW[ci2]-CW[ci])*f)*ks;O[o+1]=(CW[ci+1]+(CW[ci2+1]-CW[ci+1])*f)*ks;O[o+2]=(CW[ci+2]+(CW[ci2+2]-CW[ci+2])*f)*ks;O[o+3]=255;DEPF[yy*W2+fx]=fy;TOP[yy*W2+fx]=1}continue}
       const col=faceCol(X*r+fx,Y*r+fy,n,rW);if(T.face.log)(rec.faceLog||(rec.faceLog=[])).push(fx,sy,n,col.ov,wall?1:wet&&wetB?2:0);// (each face column: x, top, height, its grass's overhang, 1 a wall, 2 a fall: tests/cliffface.js only)
       for(let dz=1;dz<=n;dz++){const yy=sy+dz;if(yy<0)continue;if(yy>=H2)break;const f=dz/Math.max(1,n),zh=L-dz,nz=hs(gx*r+fx%r,fy+dz,331),afx=X*r+fx;let c;
         if(wet&&wetB){if(dz===1)(rec.falls||(rec.falls=[])).push(X+fx/r,Y+fy/r,n,SEAK[k]&&SEAK[kN]?2:SEAK[k]||SEAK[kN]?1:0);// (each fall's column, game px, its drop (fine px), 1 beside still water, 2 over it: tests/waterfalls.js)
