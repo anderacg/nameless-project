@@ -42,6 +42,17 @@ Kit.suite(({ok,info})=>{
   {t.drawWorld();const Gr=C.grass;let k=-1;for(let i=0;i<Gr.n&&k<0;i++){const x=Gr.X[i]/r,y=Gr.Y[i]/r;if(Math.hypot(x-P.x,y-P.y)<90&&t.viewState(x,y)===2)k=i}
    if(k<0)info('no clump in your sight by you');else{const gx=Gr.X[k]/r,gy=Gr.Y[k]/r,di=t.ctx.drawImage;let n=0,m=0;t.ctx.drawImage=function(...a){n++;return di.apply(this,a)};try{t.grassOver(gx,gy-2,6);m=n;n=0;t.WDEPTH.ghosting=true;t.grassOver(gx,gy-2,6)}finally{t.WDEPTH.ghosting=false;t.ctx.drawImage=di}
     ok(m>0&&n===0,'the grass by his feet drawn over a man ('+m+'), none in his ghost ('+n+')')}}}
+ // ---- the grass over a walking man lies where the layer lies (the owner, 2026-11-29, again: "why i still see grass shaking when my
+ //  hero hit them"): a man is drawn moved by a part of a px, his place to 1/VS px (render.js subT), and the patch over his feet was
+ //  laid in his moved px, so it slid a screen px to and fro against the layer as he walked. grassPlace: where the patch is laid;
+ //  with the man's own move put back on, it must be the layer's place exactly, for men at every part of a px
+ {const r=t.sceneRes(),A=t.MARCH_ARMIES.get(P),TG=t.TGRASS;
+  if(t.VS<=1||r<=1||!A||!TG.cam)info('the view holds no part px here (VS '+t.VS+', scene '+r+'): the patch\'s place not checked');else{let pat=0,sub=0,off=0,worst=0;
+   try{P.tx=P.x+90;P.ty=P.y+7;for(let i=0;i<40;i++){t.updateWorld(1/30);t.TGRASS.skip=1e9;t.drawWorld();const cam=TG.cam;
+      for(const u of A.units){if(u.dead)continue;const d=t.subOf(u),p=t.grassPatch(u.x,u.y,6,r);if(!p)continue;pat++;if(Math.abs(d[0])>1e-6||Math.abs(d[1])>1e-6)sub++;
+        const q=t.grassPlace(p,u.x,u.y,r,cam),e=Math.max(Math.abs(q[0]+d[0]-(p.fx0/r-cam.x)),Math.abs(q[1]+d[1]-(p.oy/r+p.L-cam.y)));if(e>1e-9){off++;worst=Math.max(worst,e)}}}}
+   finally{P.tx=P.ty=null}
+   ok(pat>0&&sub>0&&off===0,'walking, the grass over a man\'s feet is laid on the layer\'s own px, his part of a px taken back off ('+pat+' patches over 40 frames, '+sub+' of men at a part of a px, '+off+' off the layer'+(off?', by up to '+worst.toFixed(2)+' px':'')+')')}}
  // ---- the view's cells (fog.js viewSeen): in your sight 2, land you remember 1, land you never saw 0
  {t.drawWorld();const Q=t.VIEW_SEEN,S=W.seen,c=cam();let n2=0,n1=0,n0=0;for(let i=0;i<Q.C*Q.R;i++){const v=Q.a[i];if(v===2)n2++;else if(v===1)n1++;else n0++}
   const sx=Math.floor(P.x/t.TILE),sy=Math.floor(P.y/t.TILE);ok(t.viewState(P.x,P.y)===2&&n2>0,'where you stand is in your sight ('+n2+' cells of '+Q.C*Q.R+')');

@@ -515,7 +515,7 @@ function grassLay(sx,sy,w,h,r){const T=TGRASS,BD=WORLD_FLORA.grass.layer.band,b0
 // left out here too: they stood up round a man's feet and were gone behind him), and with them the clumps further south that lie over
 // them in the layer and those reaching in from either side, in the layer's order: so the patch is the layer's picture px for px
 // (grassPatch), and laying it changes nothing but where his body was drawn
-const GRASS_OVER={buf:null,cv:null,none:-128};
+const GRASS_OVER={buf:null,cv:null,none:-128,zero:[0,0]};
 // (the patch for a man whose foot is at (x, y): its px (U, BWb a row), its size and its corner in fine px; null: no grass by him)
 function grassPatch(x,y,hw,r){const T=TGRASS,FL=PX.flora,A=FL.grassAtlas(),n=FL.lean,GW=FL.GW,GH=FL.GH,NO=GRASS_OVER.none,
     L=typeof LIFT_NOW==='number'?LIFT_NOW:0,fy=Math.round((y-L)*r),fx0=Math.round((x-hw)*r)-GW,fx1=Math.round((x+hw)*r)+GW,BW=fx1-fx0+1,BH=2*GH+2,oy=fy-GH;let U=null,BWb=0;
@@ -526,9 +526,14 @@ function grassPatch(x,y,hw,r){const T=TGRASS,FL=PX.flora,A=FL.grassAtlas(),n=FL.
       const sp=A.px[(Gr.T[k]*4+Gr.V[k])*(2*n+1)+Gr.L[k]+n],D=sp.D,Cc=sp.C,bx=X-fx0-5,by=Gr.Y[k]-oy-9;
       for(let j=0,q=0;j<Cc.length;j++,q+=2){const px=bx+D[q],py=by+D[q+1];if(px>=0&&py>=0&&px<BW&&py<BH)U[py*BWb+px]=Cc[j]}}}
   return U?{U,BWb,BW,BH,fx0,oy,L}:null}
+// (where patch p of the man at (x, y) is laid, in the px his drawing is in: the layer's place, his part of a px taken back off)
+function grassPlace(p,x,y,r,cam){const d=VS>1?subOf({x,y}):GRASS_OVER.zero;return[p.fx0/r-cam.x-d[0],p.oy/r+p.L-cam.y-d[1]]}
 function grassOver(x,y,hw){const r=typeof sceneRes==='function'?sceneRes():1,T=TGRASS;if(r<=1||!T.recs||!T.cam||!PX.flora||WDEPTH.ghosting)return;const p=grassPatch(x,y,hw,r);if(!p)return;
   GRASS_OVER.cv.getContext('2d').putImageData(GRASS_OVER.buf,0,0,0,0,p.BW,p.BH);
-  ctx.drawImage(GRASS_OVER.cv,0,0,p.BW,p.BH,p.fx0/r-T.cam.x,p.oy/r+p.L-T.cam.y,p.BW/r,p.BH/r)}
+  // (laid where the layer lies, not where he is drawn: a man walking is drawn moved by a part of a px, his place to 1/VS px (render.js
+  //  subT), and the grass over his feet was moved with him, so it slid a screen px to and fro against the grass round it as he went
+  //  (the owner, 2026-11-29, again: "why i still see grass shaking when my hero hit them"); that part of a px taken back off here)
+  const q=grassPlace(p,x,y,r,T.cam);ctx.drawImage(GRASS_OVER.cv,0,0,p.BW,p.BH,q[0],q[1],p.BW/r,p.BH/r)}
 // footprints, the lab's (LAB.prints; the owner, 2026-11-16: "Do all that"): a man walking leaves a print every step px, left and right of his
 // way, where the ground takes one (printGround: snow, sand, the marsh, wet ground by the water, and fainter grass and a dirt road), fading over fade s; kept in a ring
 // (fine px x, y lifted with the land, the time, the ground, the side), drawn under the grass (terrainEnts)
