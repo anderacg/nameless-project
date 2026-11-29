@@ -36,24 +36,56 @@ const TRAVELERS=ENCAMP_KINDS;// (the old name)
    fire; ring: walks round the camp; goods: by the wares; tend: about the animals and carts; tent: at his tent's door (a burner: at
    his mound); out: out to work on the ground round it, to (wood, rock, grass, any); pray: kneels at midday; play: music and dance
    by the fire; run: a child at play; idle: about the tents); watch: keeps the night's watch; child: smaller. Talked to (a click on
-   him): at (the place of its page he opens: trade, hire, fire) and say (what he does as you come up, after his name and calling) */
+   him): at (the place of its page he opens: trade, hire, fire) and say (what he does as you come up, after his name and calling);
+   chores: the camp's chores he takes (CAMP_CHORES; none given: ENCAMP.chores.any; []: none, he keeps to his calling);
+   act: what he is seen doing at his own work, [act, tool] (a smith hammering at his tent, a burner at his mound) */
 const ENCAMP_ROLES={
-  trader:{look:'merchant',work:'goods',at:'trade',say:'spreads out the wares for you'},guard:{unit:'melee',work:'ring',watch:true,at:'hire',say:'sizes you up, and names a price for a sword'},
-  drover:{look:'groom',work:'tend',at:'trade',say:'pats a wagon and says the traders will see you'},cook:{look:'innkeeper',work:'fire',at:'fire',say:'offers you a bowl from the pot'},
-  miner:{look:'smith',work:'out',to:'rock',at:'trade',say:'shows you a lump of ore, grinning'},smith:{look:'smith',work:'tent',at:'trade',say:'hammers on, and points you to the goods'},
-  ranger:{unit:'ranged',work:'out',to:'wood',watch:true,at:'hire',say:'watches you in silence, then nods'},singer:{look:'folk',work:'play',at:'fire',say:'hums a tune and waves you to the fire'},
-  hunter:{unit:'ranged',work:'out',to:'wood',watch:true,at:'hire',say:'eyes your weapons and laughs'},skinner:{look:'folk',work:'tent',at:'trade',say:'scrapes a hide and grunts at the furs for sale'},
-  priest:{look:'priest',work:'pray',at:'fire',say:'blesses your road'},pilgrim:{look:'folk',work:'pray',at:'fire',say:'murmurs a prayer for you'},
-  player:{look:'innkeeper',work:'play',at:'fire',say:'plays a few notes in your honour'},dancer:{look:'folk',work:'play',at:'fire',say:'twirls past and laughs'},
-  burner:{look:'smith',work:'tent',at:'trade',say:'wipes the soot away and points you to the charcoal'},woodcutter:{look:'folk',work:'out',to:'wood',at:'trade',say:'leans on the axe and points to the woodpile'},
-  herder:{look:'folk',work:'out',to:'grass',at:'trade',say:'whistles to the goats and greets you'},hermit:{look:'priest',work:'out',to:'any',at:'fire',say:'has been expecting you'},
-  folk:{look:'folk',work:'idle',at:'fire',say:'asks whether you have news of home'},child:{look:'folk',work:'run',child:true,at:'fire',say:'stares at your banner, then runs to tell the others'}
+  trader:{look:'merchant',work:'goods',chores:['haul'],at:'trade',say:'spreads out the wares for you'},guard:{unit:'melee',work:'ring',watch:true,chores:[],at:'hire',say:'sizes you up, and names a price for a sword'},
+  drover:{look:'groom',work:'tend',chores:['feed','haul','water','mend'],at:'trade',say:'pats a wagon and says the traders will see you'},cook:{look:'innkeeper',work:'fire',chores:['cook','cook','water','stoke','forage'],at:'fire',say:'offers you a bowl from the pot'},
+  miner:{look:'smith',work:'out',to:'rock',chores:['chop','mend','haul','water'],at:'trade',say:'shows you a lump of ore, grinning'},smith:{look:'smith',work:'tent',act:['work','hammer'],chores:['mend','chop','haul'],at:'trade',say:'hammers on, and points you to the goods'},
+  ranger:{unit:'ranged',work:'out',to:'wood',watch:true,chores:['stoke','water','forage'],at:'hire',say:'watches you in silence, then nods'},singer:{look:'folk',work:'play',chores:['water','forage','haul','stoke','wash'],at:'fire',say:'hums a tune and waves you to the fire'},
+  hunter:{unit:'ranged',work:'out',to:'wood',watch:true,chores:['stoke','water','racks'],at:'hire',say:'eyes your weapons and laughs'},skinner:{look:'folk',work:'tent',act:['work','dagger'],chores:['racks','racks','wash','water','haul'],at:'trade',say:'scrapes a hide and grunts at the furs for sale'},
+  priest:{look:'priest',work:'pray',chores:['shrine','stoke'],at:'fire',say:'blesses your road'},pilgrim:{look:'folk',work:'pray',chores:['water','firewood','chop','stoke','mend','haul','forage','wash','shrine','shrine'],at:'fire',say:'murmurs a prayer for you'},
+  player:{look:'innkeeper',work:'play',chores:['water','haul','stoke','mend'],at:'fire',say:'plays a few notes in your honour'},dancer:{look:'folk',work:'play',chores:['water','forage','wash','stoke'],at:'fire',say:'twirls past and laughs'},
+  burner:{look:'smith',work:'tent',act:['kneel',null],chores:['firewood','chop','water'],at:'trade',say:'wipes the soot away and points you to the charcoal'},woodcutter:{look:'folk',work:'out',to:'wood',chores:['chop','chop','stoke','mend'],at:'trade',say:'leans on the axe and points to the woodpile'},
+  herder:{look:'folk',work:'out',to:'grass',chores:['feed','water','mend'],at:'trade',say:'whistles to the goats and greets you'},hermit:{look:'priest',work:'out',to:'any',chores:['water','firewood','chop','stoke','forage'],at:'fire',say:'has been expecting you'},
+  folk:{look:'folk',work:'idle',at:'fire',say:'asks whether you have news of home'},child:{look:'folk',work:'run',child:true,chores:['water','forage'],at:'fire',say:'stares at your banner, then runs to tell the others'}
 };
+/* a camp's chores (the owner, 2026-11-29: "make them have chore to do not just sitting only at the camp fire, give them some
+   schedule"; world/encampments.js CampChore): n (what he is doing, told on him), and its legs in turn, each a walk to a place of
+   the camp (at) and a while there (time s, [least, most]) seen at it (act: chop, an overhead blow again and again; work, a swing;
+   kneel; none: standing), a tool in his hand the while (tool: gfx/people.js MAP_HELD), and what he has on his back when he leaves
+   it (take: gfx/people.js LOADS, a pail the churn, firewood the logs, stores a sack, forage a basket; null: put down).
+   The places (CampChore.AT): fire (beside it), pot (at it, the cook's side), pile (the woodpile; none: a chopping place by the fire),
+   water (the bank of the nearest water within ENCAMP.chores.reach tiles; none: its barrels), wood (the nearest wood's edge within
+   reach; none: its woodpile), tents (beside one of the tents), door (his own tent's), goods (its wagon, cart, crates, sacks or
+   barrels), beasts (one of its animals), grass (open ground just past the tents), shrine, rack. A chore one of whose places the
+   camp lacks is not taken there (no feeding with no animals, no shrine but the pilgrims') */
+const CAMP_CHORES={
+  water:{n:'fetching water',legs:[{at:'water',act:'kneel',time:[1.5,3],take:'herder'},{at:'pot',act:'kneel',time:[1,1.5],take:null}]},
+  firewood:{n:'gathering firewood',legs:[{at:'wood',act:'chop',tool:'axe',time:[4,7],take:'woodcutter'},{at:'pile',act:'kneel',time:[1,1.5],take:null}]},
+  chop:{n:'splitting firewood',legs:[{at:'pile',act:'chop',tool:'axe',time:[5,9]}]},
+  stoke:{n:'feeding the fire',legs:[{at:'pile',act:'kneel',time:[.8,1.2],take:'woodcutter'},{at:'fire',act:'kneel',time:[2,3],take:null}]},
+  cook:{n:'cooking',legs:[{at:'pot',act:'work',tool:'dagger',time:[5,9]}]},
+  mend:{n:'mending a tent',legs:[{at:'tents',act:'work',tool:'hammer',time:[4,8]}]},
+  haul:{n:'carrying stores',legs:[{at:'goods',act:'kneel',time:[1,2],take:'farmer'},{at:'door',act:'kneel',time:[1,1.5],take:null}]},
+  feed:{n:'feeding the animals',legs:[{at:'goods',act:'kneel',time:[1,2],take:'farmer'},{at:'beasts',act:'kneel',time:[3,5],take:null}]},
+  forage:{n:'foraging',legs:[{at:'grass',act:'kneel',time:[3,5]},{at:'grass',act:'kneel',time:[3,5],take:'fisher'},{at:'pot',act:'kneel',time:[1,1.5],take:null}]},
+  wash:{n:'washing clothes',legs:[{at:'water',act:'kneel',time:[5,8]}]},
+  shrine:{n:'praying at the shrine',legs:[{at:'shrine',act:'kneel',time:[5,9]}]},
+  racks:{n:'tending the drying racks',legs:[{at:'rack',act:'work',tool:'dagger',time:[4,7]}]}};
 /* the numbers: count (each kind's number grows with the world's land, (land / the base's)^pow, at least one: the owner, "at least one
    for each and scale based on the world"); poor: a poor group's, its camp makeshift (lean-tos and pup tents, bedrolls by the fire:
    world/campsite.js CAMP_SITE.makeshift; the owner, 2026-11-15, "Same goes for poor group of people"); tents (a tent for every per people, most at most, within rings rings round the fire: CampSite.place); stay (days a seasonal or wandering
-   camp stays: [least, most]); gap (tiles to the next camp); the day (Clock.frac): dawn, work till work, dusk till dusk (then night,
-   core.js NIGHT_AT); pray (the midday prayer, from to); folk (their pace px, a child's run x, how long they stop [least, most],
+   camp stays: [least, most]); gap (tiles to the next camp); the day (Clock.frac, its first half daylight): its parts in turn, each
+   [till, what the camp does]: meal (all to the fire and seated, the cook on his feet at the pot, one guard still walking the ring),
+   work (each at his calling, ENCAMP_ROLES work, with a chore between by his work's share: chores.share), chores (the camp's hour
+   of chores, CAMP_CHORES: each takes one after another, by chores.hour's share), fire (the evening round the fire), then night
+   (asleep, the watch up); dusk: its animals stand from then; pray (the pilgrims' midday prayer, from to); chores: any (the chores
+   of one whose role names none), share (by a role's work: the share of his working time he gives to chores; idle folk all of it, a
+   guard none), hour (the same in the hour of chores: all but these), reach (tiles: how far for water and wood), tries (chores
+   tried for one the camp has the places for), beat (blows a second at a chopping or a hammering), out (what one who works out on
+   his ground is seen doing there and brings back, by his ground: act, tool, load); folk (their pace px, a child's run x, how long they stop [least, most],
    how far out to work, tiles [least, most], how long at it; graze: its animals' tether (out px past the tents) and how far
    they wander from it (r px), their pace and stops; route: a walk longer than this (tiles) goes by the router (its ways
    round water and rock), near: how far a camp's people are kept for (px from you), most drawn,
@@ -66,7 +98,9 @@ const ENCAMP_ROLES={
 const ENCAMP_PROPS={wagon:{},cart:{},stall:{},shrine:{},rack:{},mound:{smoke:true},crates:{stack:true},barrels:{stack:true},sacks:{stack:true},woodpile:{stack:true},ring:12,gap:13};
 // (ground: where a camp whose tents cannot stand moves its fire when first drawn, r px round it, every step px: Encampment#ground)
 const ENCAMP={ground:{r:64,step:12},travellers:6,count:{pow:.5},tents:{per:3,most:8,rings:2},stay:{seasonal:[20,40],wandering:[3,8]},gap:24,
-  day:{dawn:.06,work:.4,dusk:.5,pray:[.18,.28]},
+  day:{parts:[[.035,'meal'],[.18,'work'],[.2,'meal'],[.31,'chores'],[.455,'work'],[.5,'fire']],dusk:.5,pray:[.2,.24]},
+  chores:{any:['water','firewood','chop','stoke','mend','haul','forage','wash'],share:{idle:1,pray:.8,fire:.8,play:.6,tend:.6,tent:.45,out:.3,goods:.2,run:.2,ring:0},hour:{ring:0,goods:.5,run:.5},reach:5,tries:4,beat:3,
+    out:{wood:{act:'chop',tool:'axe',load:'woodcutter'},rock:{act:'chop',tool:'pick',load:'miner'},any:{act:'kneel',load:'fisher'}}},
   folk:{graze:{r:10,pause:[3,9],out:22},route:2,gait:'stroll',run:1.5,pause:[1.5,4],out:[3,6],work:[4,9],near:520,most:16,seat:13,open:.25,row:[8,5],sit:[6,3],danger:90,ring:10},
   // (its services' icons on the map (world/encampments.js CampSpots; the owner, 2026-11-18: "interactable icons ... for each camp sites",
   //  "icons when close"): shown within near px of you and in your sight; css: the shared illustrated badge's size in CSS px;

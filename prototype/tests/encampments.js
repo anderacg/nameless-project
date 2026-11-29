@@ -37,7 +37,7 @@ Kit.suite(({ok,info})=>{
    ok(C.ppl.length>F.row[0]?two===2&&Math.abs(Math.max(...R)-Math.min(...R)-F.row[1])<1e-6:two===1,C.ppl.length+' at the fire: '+(two===2?'two rows, '+F.row[1]+' px apart':'one row'));
    ok(F.sit[1]>0&&F.sit[1]<F.sit[0]&&/sit/.test(String(t.CampFolk.draw))&&!/H-low/.test(String(t.CampFolk.draw)),'a seated figure\'s '+F.sit[0]+' rows of legs are drawn in '+F.sit[1]+', none cut off')}
   C=near(s,.22);ok(C.ppl.some(p=>p.role==='priest')&&C.ppl.filter(p=>p.R.work==='pray').every(p=>p.kneel&&Math.hypot(p.x-p.seat.x,p.y-p.seat.y)<2),'at midday the pilgrims kneel in prayer round the fire');
-  C=near(s,.45);ok(C.ppl.every(p=>p.mode==='seat'&&!p.hid),'at dusk everyone gathers at the fire');
+  C=near(s,.47);ok(C.ppl.every(p=>p.mode==='seat'&&!p.hid),'at dusk everyone gathers at the fire');
   {const hu=of(3)[0];hu.seen=true;W.monsters=W.monsters.filter(m=>Math.hypot(m.x-hu.x,m.y-hu.y)>F.danger*3);const H=near(hu,.15),out=H.ppl.filter(p=>p.R.work==='out');
    ok(out.length&&out.every(p=>Math.hypot(p.x-hu.x,p.y-hu.y)>=F.out[0]*t.TILE*.9),'by day the orc hunters are out on their ground, '+F.out.join('-')+' tiles off ('+out.map(p=>(Math.hypot(p.x-hu.x,p.y-hu.y)/t.TILE).toFixed(1)).join(', ')+')');
    const p=out[0];for(let i=0;i<400&&p.leg!=='back';i++)t.CampFolk.step(.1);const d0=Math.hypot(p.x-p.door.x,p.y-p.door.y);t.CampFolk.step(.1);// (one step: his spot may lie a tile from his tent, reached in a few)
