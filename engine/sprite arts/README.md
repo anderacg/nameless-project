@@ -232,3 +232,19 @@ Choose a facial part in the hierarchy to pose, hide or paint it independently. E
 The full parts ZIP now contains **32 PNG parts** (15 body, seven facial and 10 equipment), including the featureless `head.png`. Individual eye/nose/mouth/hair PNG exports use the same part selector, native pixels, pivots, layer order and assembly offsets as the rest of the rig. The new facial bones and visibility flags round-trip in editable projects; older projects default to visible features. Other base models retain their existing artwork and can attach custom parts to these facial sockets.
 
 Facial-layer validation: 67 rig checks, 18 original sprite checks, 14 asset checks and 26 editor workflows passed with no browser runtime errors. Desktop and both phone orientations were checked; the approved equipped sprite remained pixel-identical.
+
+## Outlined hero base — front and side
+
+New workspaces start with **Outlined blank hero**. Existing saved workspaces retain their previous base. Choose it under Character → Base model & resolution to replace the current model; Undo restores the previous project.
+
+In Pose, **Hero artwork view** switches between front/three-quarter and a dedicated right-facing side profile. Face left mirrors the current artwork and joints together. The side view has a narrower torso, profile head and right-facing feet, with darker far limbs behind the body. It is separate directional artwork, not the front model rotated flat.
+
+Both views use 15 complete, individually outlined body pieces with rounded overlapping joint ends. The skeleton exposes empty facial, ear, hair, equipment and weapon sockets. Select a body part and use **Move layer backward / forward** to change its stack position. Reset layer order restores that view's authored defaults. Painting/binding, visibility, rest-pivot editing, posing, clips, custom attached parts and PNG/parts ZIP exports work on this base. The source grid is 610 × 940; the artwork is not forced onto a 16px canvas. Native-grid directional animation remains an authoring task.
+
+The project stores the active `view`, a `layerOrder` per view, and inactive view `views` containing that view's pixel edits and rest pivots. Active edits remain in the existing top-level fields. Switching view saves and restores those fields, keeping front and side painting independent. Animation clips, custom attachments and visibility remain shared. Rig project version 1 and older base recipes are retained.
+
+`rig-hero.js` draws cached whole-part images with hierarchical transforms. Full-frame layer canvases are created only when an export reads them. It supplies source pixels lazily for APIs that need them and uses direct layer picking for painting, avoiding a full per-pixel skinning pass for each pose. `rig-hero-data.js` bundles 30 PNGs locally, so both the live page and offline workshop need no external artwork service. Load both hero modules before `rig-bases.js` and `rig-engine.js` when consuming an exported hero project.
+
+Source front parts are in `prototype/art/concepts/parchment-plum-hero-base/`; the side source is preserved in `doc/concepts/characters/hero-side-parts-2026-11-29.png`. Rebuild the bundled hero artwork with `python "engine/sprite arts/build-hero-art.py"`, then rebuild the offline workshop with `python "engine/sprite arts/build.py" --bundle-only`. The builder fits the source illustrations to their intended segment dimensions using nearest-neighbor sampling and complete contour masks.
+
+Focused hero checks: `CHROMIUM_PATH=/usr/bin/chromium node "engine/sprite arts/hero-checks.cjs" http://127.0.0.1:8765`. Validation: 20 hero workflow checks, 26 existing editor workflows, 67 rig checks, 18 original sprite checks and 14 asset checks passed. Both phone orientations and desktop were checked without horizontal overflow or browser runtime errors. Game sprites and world/battle fingerprints were not changed.
