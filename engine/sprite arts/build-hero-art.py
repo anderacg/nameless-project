@@ -1,4 +1,4 @@
-"""Bundle the complete front/side hero parts locally for the live and offline studio."""
+"""Bundle the complete front/three-quarter hero parts locally for the live and offline studio."""
 from pathlib import Path
 from PIL import Image,ImageFilter
 import json,base64,io,math
@@ -10,29 +10,30 @@ front=json.loads((PACK/'manifest.json').read_text())
 def encode(im):
  b=io.BytesIO();im.save(b,format='PNG');return 'data:image/png;base64,'+base64.b64encode(b.getvalue()).decode()
 front['images']={p['id']:encode(Image.open(PACK/p['file'])) for p in front['parts']}
-side=json.loads(json.dumps(front));side['source']='doc/concepts/characters/hero-side-parts-2026-11-29.png'
+side=json.loads(json.dumps(front));side['source']='doc/concepts/characters/hero-three-quarter-parts-2026-11-29.png'
 source=Image.open(ROOT/side['source']).convert('RGBA')
-crops={'head':(20,20,405,390),'chest':(435,65,670,385),'pelvis':(700,185,940,370),'armL':(1030,125,1190,350),'armR':(1290,125,1460,350),'forearmL':(85,450,240,680),'forearmR':(375,450,545,680),'handL':(680,460,850,680),'handR':(980,460,1155,680),'thighL':(1270,425,1465,700),'thighR':(65,715,255,1000),'shinL':(385,730,545,990),'shinR':(680,730,840,990),'footL':(935,790,1175,985),'footR':(1245,790,1480,985)}
-rest={'chest':[300,625],'pelvis':[300,755],'head':[300,548],'armL':[280,610],'forearmL':[264,673],'handL':[266,736],'armR':[325,610],'forearmR':[341,673],'handR':[358,736],'thighL':[282,786],'shinL':[272,835],'footL':[269,883],'thighR':[324,786],'shinR':[326,835],'footR':[328,883]}
+crops={'head':(20,5,410,385),'chest':(410,75,720,375),'pelvis':(745,130,1070,355),'armL':(1110,90,1310,355),'armR':(1380,100,1570,355),'forearmL':(90,415,275,655),'forearmR':(420,420,580,650),'handL':(720,435,925,645),'handR':(1070,445,1250,645),'thighL':(1355,385,1580,680),'thighR':(80,695,270,950),'shinL':(400,690,595,950),'shinR':(720,695,900,950),'footL':(1005,705,1270,955),'footR':(1340,730,1580,940)}
+rest={'chest':[300,625],'pelvis':[302,755],'head':[304,548],'armL':[236,610],'forearmL':[202,680],'handL':[174,741],'armR':[379,615],'forearmR':[409,677],'handR':[434,728],'thighL':[261,792],'shinL':[250,844],'footL':[244,891],'thighR':[350,790],'shinR':[356,839],'footR':[360,879]}
 children={'armL':'forearmL','armR':'forearmR','forearmL':'handL','forearmR':'handR','thighL':'shinL','thighR':'shinR','shinL':'footL','shinR':'footR'}
-order=['footL','shinL','thighL','armL','forearmL','handL','footR','shinR','thighR','pelvis','chest','armR','forearmR','handR','head'];side['order']=order;side['images']={}
+order=['footR','shinR','thighR','armR','forearmR','handR','footL','shinL','thighL','pelvis','chest','armL','forearmL','handL','head'];side['order']=order;side['images']={}
 for p in side['parts']:
  id=p['id'];im=isolate(source.crop(crops[id]));angle=0
  if id in children:
-  target=rest[children[id]];dx,dy=target[0]-rest[id][0],target[1]-rest[id][1];width=64 if id.startswith(('arm','forearm')) else 78;cap=width*.43;tw,th=width,round(math.hypot(dx,dy)+cap*2);px,py=width/2,round(cap);angle=math.degrees(math.atan2(-dx,dy))
+  target=rest[children[id]];dx,dy=target[0]-rest[id][0],target[1]-rest[id][1];width={'armL':82,'armR':66,'forearmL':74,'forearmR':62,'thighL':104,'thighR':85,'shinL':92,'shinR':78}[id];cap=width*.43;tw,th=width,round(math.hypot(dx,dy)+cap*2);px,py=width/2,round(cap);angle=math.degrees(math.atan2(-dx,dy))
  else:
-  tw,th,px,py={'head':(480,535,240,510),'chest':(168,252,84,110),'pelvis':(175,110,87,50),'handL':(75,90,37,25),'handR':(75,90,37,25),'footL':(115,68,38,20),'footR':(115,68,38,20)}[id]
+  tw,th,px,py={'head':(528,535,264,510),'chest':(235,245,115,104),'pelvis':(245,115,122,50),'handL':(94,96,47,28),'handR':(74,85,37,25),'footL':(133,82,51,25),'footR':(108,69,43,21)}[id]
  im=im.resize((tw,th),Image.Resampling.NEAREST);pad=10;c=Image.new('RGBA',(tw+20,th+20));c.alpha_composite(im,(10,10));stroke=c.getchannel('A').filter(ImageFilter.MaxFilter(13));outlined=Image.new('RGBA',c.size,(65,34,53,255));outlined.putalpha(stroke);outlined.alpha_composite(c);side['images'][id]=encode(outlined);p.update(size=list(outlined.size),pivot=[px+pad,py+pad],rest=rest[id],bindAngle=angle,layer=order.index(id))
 # Only bind-space rest positions and source art are needed by the studio; its
 # existing pelvis-rooted skeleton supplies hierarchical poses for both views.
 for view in [front,side]:
  for p in view['parts']:
   for key in ['local','localAngle','offset','file']:p.pop(key,None)
-# Side sockets intentionally occupy the profile face plane / near-side hands.
-side['socketRest']={'eyeL':[403,295],'eyeR':[420,295],'browL':[403,265],'browR':[420,265],'nose':[435,330],'mouth':[426,369],'hair':[290,114],'earL':[198,310],'earR':[213,310],'helmet':[290,102],'armor':rest['chest'],'belt':[300,735],'weapon':rest['handR'],'shield':rest['handL'],'bootL':rest['footL'],'bootR':rest['footR']}
+# The saved "side" key now identifies the gentler turned view, preserving projects.
+side['name']='Gentle three-quarter blank hero'
+side['socketRest']={'eyeL':[260,300],'eyeR':[398,295],'browL':[260,270],'browR':[398,265],'nose':[359,340],'mouth':[342,385],'hair':[300,114],'earL':[66,315],'earR':[541,320],'helmet':[300,102],'armor':rest['chest'],'belt':[302,735],'weapon':rest['handR'],'shield':rest['handL'],'bootL':rest['footL'],'bootR':rest['footR']}
 parents={p['id']:p for p in front['parts']};front['socketRest']={}
 for s in front['sockets']:
  p=parents[s['parent']];a=math.radians(p['bindAngle']);x,y=s['local'];front['socketRest'][s['id']]=[p['rest'][0]+math.cos(a)*x-math.sin(a)*y,p['rest'][1]+math.sin(a)*x+math.cos(a)*y]
 for v in [front,side]:v.pop('sockets',None)
 (OUT/'rig-hero-data.js').write_text('/* Generated by build-hero-art.py; local complete outlined body artwork. */\nglobalThis.SpriteRigHeroData='+json.dumps({'front':front,'side':side},separators=(',',':'))+';\n')
-print('Bundled 15 complete parts for each of front and side views')
+print('Bundled 15 complete parts for each of front and gentle three-quarter views')

@@ -21,6 +21,6 @@
   for(const d of draws){paint(g,d);let layer;Object.defineProperty(outLayers,d.id,{enumerable:true,get(){if(!layer){layer=document.createElement('canvas');layer.width=layer.height=size;paint(layer.getContext('2d'),d);}return layer;}});}
   const joints=Object.fromEntries(SpriteRig.bones.map(b=>{const v=world[b.id];return[b.id,{x:left?size-1-v.x-origin[0]:v.x+origin[0],y:v.y+origin[1],angle:left?-v.angle:v.angle,parent:b.parent}];})),anchors={hand:[joints.handR.x,joints.handR.y],off:[joints.handL.x,joints.handL.y],head:[joints.head.x,joints.head.y],feet:[(joints.footL.x+joints.footR.x)/2,Math.max(joints.footL.y,joints.footR.y)+1],root:[joints.pelvis.x,joints.pelvis.y]};return{image,layers:outLayers,joints,anchors,origin,model:m,gear:[],left:!!left};
  }
- function project(){return{base:'hero-base',view:'front',config:E.defaults,separate:SpriteRig.bones.map(b=>b.id),parts:[],clips:[{id:'idle',name:'Idle',loop:true,interpolate:true,frames:[{duration:500,pose:{}},{duration:500,pose:{chest:{y:3},head:{angle:1},armL:{angle:2},armR:{angle:-2}}}]}]};}
+ function project(){return{base:'hero-base',view:'side',config:E.defaults,separate:SpriteRig.bones.map(b=>b.id),parts:[],clips:[{id:'idle',name:'Idle',loop:true,interpolate:true,frames:[{duration:500,pose:{}},{duration:500,pose:{chest:{y:3},head:{angle:1},armL:{angle:2},armR:{angle:-2}}}]}]};}
  root.SpriteRigHero=Object.freeze({is,view,order,ready,loaded:()=>cache.size===2,meta,model,render,pick,project,data:views});
 })(globalThis);
