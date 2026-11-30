@@ -26,11 +26,21 @@ function invSort(){sortInventory();G.invSel=null}
 
 /* the screen: a body with each slot where it is worn, the mount below it, and the bag beside it */
 // how an item changes the hero against what it would replace, as a list of "+3 damage" strings
+/* (the owner, 2026-11-30: "Make change to compare": a piece's worth is what it does with what you wear, its sets with it) what wearing
+   id in key does to your sets: sa, sb, every set's bonus now and after (setMods: two-handed, your off hand into the bag); steps, a
+   line for each set that reaches a step or falls below one ([good, words]) */
+function setChange(id,key){const k=key||targetKey(id),then={...P.gear,[k]:id};if(twoHanded(id)&&k==='weapon')then.offhand=null;
+  const a=gearSets(P.gear),b=gearSets(then),A=new Map(a.map(s=>[s.kind+':'+s.k,s])),Bm=new Map(b.map(s=>[s.kind+':'+s.k,s])),steps=[],of=s=>s.have+(s.of&&s.kind!=='beast'?' of '+s.of:'');
+  for(const [n,s] of Bm){const o=A.get(n);if(s.step>(o?o.step:0))steps.push([true,s.n+' set, '+of(s)+': '+setSay(s.m)])}
+  for(const [n,s] of A){const o=Bm.get(n),st=o?o.step:0;if(st<s.step)steps.push([false,s.n+' set, down to '+(o?of(o):'none')+(o&&o.m?': '+setSay(o.m):': its bonus lost')])}
+  return{sa:setMods(P.gear),sb:setMods(then),steps}}
 function gearDiff(id,key){
-  const cur=P.gear[key||targetKey(id)],a=ITEMS[id].m,b=cur?ITEMS[cur].m:{},out=[];
-  for(const k of Object.keys(GEAR_STAT)){const d=(a[k]||0)-(b[k]||0);if(!d)continue;const [n,u,dir]=GEAR_STAT[k],v=u?Math.round(d*100):+d.toFixed(1),good=dir===-1?d<0:d>0;
+  const cur=P.gear[key||targetKey(id)],a=ITEMS[id].m,b=cur?ITEMS[cur].m:{},out=[],C=setChange(id,key);
+  // (each stat with what the sets gain or lose by it: their bonus after less their bonus now)
+  for(const k of Object.keys(GEAR_STAT)){const d=(a[k]||0)-(b[k]||0)+(C.sb[k]||0)-(C.sa[k]||0);if(Math.abs(d)<1e-9)continue;const [n,u,dir]=GEAR_STAT[k],v=u?Math.round(d*100):+d.toFixed(1),good=dir===-1?d<0:d>0;
     out.push('<span class="'+(good?'good':'bad')+'">'+(v>0?'+':'')+v+u+' '+n+'</span>')}
-  const sk=new Set([...Object.keys(a.sk||{}),...Object.keys(b.sk||{})]);for(const k of sk){const d=((a.sk||{})[k]||0)-((b.sk||{})[k]||0);if(d)out.push('<span class="'+(d>0?'good':'bad')+'">'+(d>0?'+':'')+d+' '+SKILLS[k].n+'</span>')}
+  const sk=new Set([...Object.keys(a.sk||{}),...Object.keys(b.sk||{}),...Object.keys(C.sa.sk),...Object.keys(C.sb.sk)]);for(const k of sk){const d=((a.sk||{})[k]||0)-((b.sk||{})[k]||0)+(C.sb.sk[k]||0)-(C.sa.sk[k]||0);if(d)out.push('<span class="'+(d>0?'good':'bad')+'">'+(d>0?'+':'')+d+' '+SKILLS[k].n+'</span>')}
+  for(const [good,w] of C.steps)out.push('<span class="'+(good?'good':'bad')+'">'+w+'</span>');
   return out;
 }
 function openInv(){if(G.mode!=='world'||G.modal)return;G.mode='inv';G.invArmy=false;G.invSel=null;G.invArm=null;G.invMore=false;G.invTab=G.invTab||'all';renderInv()}

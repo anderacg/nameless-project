@@ -37,6 +37,14 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P,G=t.G,I=t.ITEMS,S=t.GEAR_SETS,id=t.gearI
   {const cid=Object.keys(t.COMPS)[0],had=P.comps[cid];if(!had)P.comps[cid]={};const c=t.compInit(cid),ch=t.compOf(cid);const gg={...c.gear};
    try{Object.assign(c.gear,{head:id('helm',2),body:id('mail',2),arms:id('gloves',2),legs:id('greaves',2),feet:id('boots',2),offhand:id('shield',2)});t.SET_MODS.clear();const v=ch.gearMod('block');
     ok(Math.abs(v-I[id('shield',2)].m.block-S.material.iron.by[1].block)<1e-9,'a companion\'s too: six iron pieces, Ironclad\'s second step in its numbers ('+v.toFixed(2)+' less blocked)')}finally{c.gear=gg;if(!had)delete P.comps[cid]}}
+  // ---- compared with what you wear, sets and all (the owner, 2026-11-30: "Make change to compare"; ui/inventory.js setChange, gearDiff;
+  //      ui/invtools.js GearCompare): a third iron piece names the set it starts and counts its bonus; one taken off, the set it ends
+  {wear({head:id('helm',2),body:id('mail',2)});const d=t.gearDiff(id('gloves',2),'arms').join(' '),txt=d.replace(/<[^>]+>/g,'');
+   ok(/Ironclad set, 3 of 8/.test(txt)&&/\+2% less blocked damage/.test(txt),'a third iron piece: "'+txt+'"');
+   wear({head:id('helm',2),body:id('mail',2),arms:id('gloves',2)});const e=t.gearDiff(id('helm',3),'head').join(' ').replace(/<[^>]+>/g,'');
+   ok(/Ironclad set, down to 2 of 8: its bonus lost/.test(e)&&/-2% less blocked damage/.test(e),'a silver helm for the iron one: "'+e+'"');
+   const h=t.GearCompare.html(id('gloves',2));wear({head:id('helm',2),body:id('mail',2)});const h2=t.GearCompare.html(id('gloves',2));
+   ok(/Sets: less blocked damage/.test(h2)&&/Ironclad set/.test(h2),'the side-by-side compare too: a row of the sets\' bonus and the set it starts')}
   // ---- shown
   {wear({head:id('helm',2),body:id('mail',2),arms:id('gloves',2),body2:null,body3:null,offhand:'dragonhelm'});wear({head:id('helm',2),body:id('mail',2),arms:id('gloves',2)});
    G.mode='world';t.openInv();const txt=document.querySelector('#panel, .fb-inv, body').textContent;G.invSel='eq:head';t.renderInv();const det=document.body.textContent;
