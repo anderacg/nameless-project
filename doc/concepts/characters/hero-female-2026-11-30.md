@@ -1,6 +1,6 @@
 # Female blank hero
 
-![Refined front and gentle three-quarter head shapes](hero-female-oval-heads-2026-11-30.png)
+[Earlier oval head study, now superseded](hero-female-oval-heads-2026-11-30.png)
 
 [Original body-parts source sheet](hero-female-parts-2026-11-30.png)
 
@@ -10,6 +10,6 @@ The top three rows contain 15 front-view pieces; the lower three contain the sam
 
 Applied in [Sprite Studio](../../../engine/sprite%20arts/README.md#female-blank-hero-2026-11-30) as **Female blank hero**, using the shared 15-bone body rig and empty sockets. Layer order, source images and caches remain separate from the male base. Production native-grid animations and game integration remain future work.
 
-Head revision: the tool overrides the two original round head pieces with these face ovals. Both retain the existing head height while narrowing the lower face into a soft jaw and rounded chin. The turned head pivots at its chin, and empty ear/hair/helmet sockets follow the revised silhouette. All body pieces are preserved.
+Head alignment revision: the current tool uses the rounded, softly turned silhouette from the owner's screenshot, fitted from the existing front/gentle hero head source with a small female width adjustment. The neck pivot is centered under the head, and face/ear/hair/helmet sockets follow the new fit. This supersedes the narrower pointed-oval study above. Body pieces are preserved.
 
 The [modular hair kit](hero-hair-2026-11-30.md) now fits these oval heads in both views. All six styles are shared with the male base and retain separate front/back layers.

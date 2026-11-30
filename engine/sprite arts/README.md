@@ -259,7 +259,7 @@ Both male artwork sets remain byte-for-byte identical to the preceding revision.
 
 Female checks: `CHROMIUM_PATH=/usr/bin/chromium node "engine/sprite arts/female-hero-checks.cjs" http://127.0.0.1:8765`. Seventeen female workflows passed, including closed-outline checks on all 30 source parts and exact exported-layer reconstruction. The 21 male workflows, 26 existing editor workflows, 67 rig, 18 original sprite and 14 asset checks also passed. Game rendering and simulation files were not changed.
 
-Female head refinement (2026-11-30): Front and Gentle three-quarter now use face ovals with narrower lower cheeks, a soft jaw and a rounded chin instead of circular heads. Head height and body scale are retained. The turned-view chin pivot and empty ear/hair/helmet sockets follow the new silhouette. Source: `doc/concepts/characters/hero-female-oval-heads-2026-11-30.png`. All 28 female body-piece images and all male artwork remain unchanged. Eighteen focused female checks pass, including oval proportions, jaw taper, chin-pivot coverage, closed outlines and exact export reconstruction.
+Female head alignment (2026-11-30): both female views now follow the rounded, softly turned silhouette shown in the owner's tool screenshot, with a small width adjustment and a centered neck pivot. The earlier pointed oval study is archived. Empty face/ear/hair/helmet sockets follow the current silhouette; all 28 female body-piece images and all male artwork are unchanged. Eighteen focused female checks cover the reference proportions, centered neck, closed outlines and exact export reconstruction.
 
 ## Detachable hero hairstyles (2026-11-30)
 
@@ -272,3 +272,5 @@ The 24 source illustrations (six styles × two views × two layers) are bundled 
 On startup, the latest dedicated rig save now takes precedence over an older rig embedded in the collection snapshot. Explicit collection imports still load their contained rig. This prevents later hair edits being replaced by an old hairstyle on reload.
 
 Focused checks: `CHROMIUM_PATH=/usr/bin/chromium node "engine/sprite arts/hair-checks.cjs" http://127.0.0.1:8765`. The 38 checks cover all 24 base/view/style combinations, colors, head inheritance, independent visibility, exact layer reconstruction, persistence, None, offline artwork and phone layouts. Blank male/female artwork, source recipes and production game sprites remain unchanged.
+
+Turned hair alignment (2026-11-30): Gentle three-quarter now uses a dedicated asymmetric hair source (`doc/concepts/characters/hero-turned-hair-2026-11-30.png`). The parting and forehead opening follow the face turn, with fuller near-side locks and a tighter far side. All six front/back pairs remain independently layered and head-parented. Front-view hair source images are unchanged. The hair exporter checks that each turned fringe retains stronger near-side volume. Verified with 38 hair and 18 reference-head workflows.
