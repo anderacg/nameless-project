@@ -1093,6 +1093,12 @@ const EXPECT={W1:'fdc52781',W2:'99e50804',W3:'d8106001',W4:'444dcdf5',W5:'bc12ad
 //  streaks on a big river fewer, shorter and fainter (WORLD_WAYS.river.flow.ink, wide.on, wide.len) and a bridge's cart way
 //  (gfx/worldways.js bridgeSlope; tests/bridgeroads.js), both drawn over the painted land: W6 only (663a5826 with the streaks 9 px
 //  long, fafcbd21 at 11). The generator untouched: W1-W4, W7, W8, B2 and the sums held)
+// (W6 moved 2026-11-30, on purpose, fafcbd21 to a7163273 on Linux Chromium (its pictures by day and night): the owner, "The night
+//  seems not dark enough" (the night multiplied toward a deep blue: data/weather.js NIGHT_SKY), "fix bandit lair flag to match with
+//  new flag looks" (a site's flag the parties' pole banner, a lair's in its band's colour: world/sites.js), "fix the units armor to
+//  look more like armor" (mail's rings, plate's polish and pauldrons, the side's colour on the cloth under them: gfx/dollfigs.js,
+//  engine/doll.js), the leaves' shapes and the spotted marks (gfx/wind.js, render.js AlertMarks), all drawn only. W1-W5, W7, W8,
+//  B2 and the sums held)
 const SUMS={classic:'ae8faef9','Normal s1':'d13b56ff','Normal s2':'00c4e252','Normal s3':'ac5b694b','Large s1':'ce16e24d'};
 const r0=Math.random,pn=performance.now,t0=pn.call(performance),restorePaint=Kit.paintProgress();
 Kit.progress('worldprint start');
