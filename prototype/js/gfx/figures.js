@@ -109,7 +109,10 @@ const SHIELD_ART={heater:['rrrrr','rfffr','rfffr','rfffr','rfffr','.rfr.','..r..
   dev:{human:'vale',dwarf:'karn',elf:'sylvan',orc:'horde'}};
 class ShieldGear extends FigureGear{
   constructor(guard){super(guard?'guard':'shield',guard?'guard':'off');this.guard=guard}
-  draw(set,o,p){const m=shieldLook(o),plank=m==='plank',C=plank?PPAL.wood:pal(m),Tm=plank?PPAL.wood:pal(o.team),A=SHIELD_ART,rows=plank?A.plank:m==='wood'?A.round:A.heater,T=!plank&&typeof BANNER_DEV!=='undefined'&&BANNER_DEV[A.dev[o.race||'human']],
+  // (a shield you equip (o.offShield: your hero's, a companion's) its own: its face in the item's colour, an iron rim, so wood reads as
+  //  wood and mithril as mithril (the owner, 2026-11-30: "Shield should not always blue ... It should be based on what is equip and
+  //  items"); a soldier's his side's colour on its face, its rim his kind's, as before)
+  draw(set,o,p){const m=shieldLook(o),own=!o.shield&&!!o.offShield,plank=m==='plank',C=plank?PPAL.wood:own?PPAL.iron:pal(m),Tm=plank?PPAL.wood:own?pal(m):pal(o.team),A=SHIELD_ART,rows=plank?A.plank:m==='wood'?A.round:A.heater,T=!plank&&typeof BANNER_DEV!=='undefined'&&BANNER_DEV[A.dev[o.race||'human']],
       lum=Tm[1]&&Tm[1][0]==='#'?[1,3,5].reduce((a,i,k)=>a+parseInt(Tm[1].slice(i,i+2),16)*[.3,.59,.11][k],0)/255:.5,dv=lum>.6?Tm[3]:Tm[0],
       fore=this.foreNow(p),ox=this.guard?-1:fore?-1-SHIELD_HOLD.blow:-2,oy=this.guard?(this.guard==='low'?1:-1)-p.sh:fore?-1-p.sh:-2-p.sh,W=rows[0].length;
     rows.forEach((r,y)=>[...r].forEach((c,x)=>{if(c==='.')return;const edge=y===0||x===0||x===W-1||rows[y+1]?.[x]==='.'||!rows[y+1];
@@ -163,7 +166,7 @@ class MapHeld extends FigureGear{
 }
 class MapShield extends FigureGear{
   constructor(){super('shield','off')}
-  draw(set,o,p){if(p.cut!=null&&p.cut<5)return;const C=pal(shieldLook(o)),Tm=pal(o.team);set(0,0,C[1]);set(0,1,Tm[1]);set(0,2,C[2])}
+  draw(set,o,p){if(p.cut!=null&&p.cut<5)return;const own=!o.shield&&!!o.offShield,C=own?PPAL.iron:pal(shieldLook(o)),Tm=own?pal(shieldLook(o)):pal(o.team);set(0,0,C[1]);set(0,1,Tm[1]);set(0,2,C[2])}// (an equipped one its own colour, as ShieldGear)
 }
 class MapLoad extends FigureGear{
   constructor(job){super('load','back');this.job=job}

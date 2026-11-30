@@ -16,6 +16,11 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P,I=t.ITEMS,M=t.MONSTERS;Kit.begin('soldie
   ok(dr.includes('scale')&&!dr.includes('mail')&&dr.includes('horns')&&gr.includes('scale')&&gr.includes('crest'),'drawn as what it is: scale armour as scales ('+dr.join(' ')+'), the dragon helm horned, the griffin helm plumed ('+gr.join(' ')+')');
   Object.assign(P.gear,{weapon:'dragonfang'});ok(t.spriteLook('hero',0,true,0).weapon==='great','the fang greatsword held as a greatsword');
   const a=sp({body:'dragonscale',head:'dragonhelm'}),b=sp({body:t.gearId('mail',5),head:t.gearId('helm',5)}),c=sp({body:'wyrmscale',head:'griffhelm'});
-  ok(a!==b&&a!==c&&b!==c,'the dragon set, mithril and the wyrm scale each a picture of its own')}
+  ok(a!==b&&a!==c&&b!==c,'the dragon set, mithril and the wyrm scale each a picture of its own')
+  // (a shield you equip its own colour, not your side's blue (the owner, 2026-11-30: "Shield should not always blue ... based on what is
+  //  equip and items"; gfx/figures.js ShieldGear): a wooden and a mithril shield two pictures, neither with your side's blue on it)
+  {const blue=t.pal('blue'),has=(u,c)=>{const cv=t.unitSprite('hero',0,true,0,0),d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data,h=c.toLowerCase();for(let i=0;i<d.length;i+=4)if(d[i+3]&&'#'+[d[i],d[i+1],d[i+2]].map(v=>v.toString(16).padStart(2,'0')).join('')===h)return true;return false};
+   const w=sp({offhand:t.gearId('shield',0)}),wb=blue.some(c=>has(0,c)),mi=sp({offhand:t.gearId('shield',5)}),mb=blue.some(c=>has(0,c));
+   ok(w!==mi&&!wb&&!mb,'a shield you equip shows its own material: a wooden and a mithril one two pictures, no side\'s blue on either')}}
  finally{Object.assign(P.gear,g0)}
 });
