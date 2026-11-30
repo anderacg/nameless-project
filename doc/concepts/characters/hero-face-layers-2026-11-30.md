@@ -11,3 +11,9 @@ Pose exposes the choices and an Add classic face shortcut. Each feature can be p
 Replaced the first coarse pixel patterns with illustrated human eyelids, visible sclera and irises, folded ears with lobes, a shaded nose and closed shaped lips. Source: `hero-human-face-source-2026-11-30.png`. The extraction builder isolates eight connected transparent layers and excludes the source glow, so it cannot produce square backgrounds or detached flecks. Runtime fitting uses a three-pixel detail grid to match the sprite scale.
 
 Male eyes trim the outer lash extensions, brows are fuller and lips thinner; the female base uses softer brows and fuller lips. Front nose/mouth align to the eyes; turned features retain the authored sockets and narrower far-side eye. The original head and body outlines are unchanged. All independent customization, posing, project storage and exports remain available. Tapered human ears retain the earlier `pointed` storage key.
+
+## Current chibi reference revision
+
+The owner's anime sprite reference supersedes the realistic human feature treatment above. Current artwork uses large dark irises, small cream sclera wedges, a chunky curved upper lid, separate thin brows, small rounded ears with one simple inner fold, a tiny nose hook and a short mouth mark. No rendered nostrils, long nose bridge, lipstick or realistic lash detail.
+
+Source: `hero-chibi-face-source-2026-11-30.png`; the earlier human illustration remains archived. The same eight transparent layers, choices, sockets, saved edits and exports are retained. Male/female and front/turned previews are verified at source scale, with the far eye narrowed and feature spacing fitted to the existing head. The large eye to small nose/mouth proportions are checked for each base and view.
