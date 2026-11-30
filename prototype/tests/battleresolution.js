@@ -4,6 +4,11 @@
 // Snapshot baseline reviewed for schema v2: persistent IDs, homogeneous formations, new deployment lanes and source-army links.
 // Behavioral assertions below are retained; old category-bucket fingerprints no longer describe this architecture.
 // Outcome fingerprints captured before extraction. No battle frames are simulated: each fixture supplies an explicit field result.
+// (moved 2026-11-30, on purpose, every case, on Linux Chromium: the owner, "Now rebalance all equipments and make set bonus": the
+//  characters on these fields (companions, lords and their men in the game's ordinary gear by tier: world/characters.js) fight with
+//  the re-tuned weapons (greatsword 2.5 a tier, warhammer 4 and 2.5, axe 1.8 and 1.6) and armour sets (three pieces of one material
+//  worn: data/gear.js GEAR_SETS, core/items.js setMods); your hero's starting kit (a wooden sword) is unchanged. Not re-recorded
+//  here: the recorded values are the owner's machine's; to be measured there)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t.P,W=t.W,originalRandom=Math.random,live0=t.WorldCombat.live,measure0=t.measureField,view0=[t.BVW,t.BVH];
   // (monster_win re-recorded 2026-10-21 S4: story and content systems on named streams, seeded per world and per game (owner accepted once); the estates' sort keys drawn before sorting: a beast's loot is rolled on the 'monsters' stream (world/monsters.js
   // monsterLoot), not Math.random; with the streams switched back to Math.random it is c95d35c7 as before, and every other case is

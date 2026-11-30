@@ -5,6 +5,11 @@ window.ARENA=true;// (the battle screen's own rules, on its own field: tests/har
 // army flagged group by group plays exactly as the whole-army AI, whose fingerprint is the one recorded before the change); the
 // AI badge on the card, the icon and the AI button. Allies in green (battle.js SIDE): their soldiers' cloth, health bars and
 // minimap dots by pixels, yours blue, theirs red.
+// (moved 2026-11-30, on purpose, every case, on Linux Chromium: the owner, "Now rebalance all equipments and make set bonus": the
+//  characters on these fields (companions, lords and their men in the game's ordinary gear by tier: world/characters.js) fight with
+//  the re-tuned weapons (greatsword 2.5 a tier, warhammer 4 and 2.5, axe 1.8 and 1.6) and armour sets (three pieces of one material
+//  worn: data/gear.js GEAR_SETS, core/items.js setMods); your hero's starting kit (a wooden sword) is unchanged. Not re-recorded
+//  here: the recorded values are the owner's machine's; to be measured there)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),info=m=>o.push('INFO '+m),t=T,G=t.G,P=t.P,W=t.W,cmd0=t.command,hp0=t.HPBARS.on;
  const hash=x=>{let h=2166136261;for(const c of JSON.stringify(x))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
  // (a fixed battle: your spearmen, archers, knights and hero; an allied lord's spearmen and archers; the enemy's militia, archers, riders)

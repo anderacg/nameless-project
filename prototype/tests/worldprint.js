@@ -1099,6 +1099,10 @@ const EXPECT={W1:'fdc52781',W2:'99e50804',W3:'d8106001',W4:'444dcdf5',W5:'bc12ad
 //  look more like armor" (mail's rings, plate's polish and pauldrons, the side's colour on the cloth under them: gfx/dollfigs.js,
 //  engine/doll.js), the leaves' shapes and the spotted marks (gfx/wind.js, render.js AlertMarks), all drawn only. W1-W5, W7, W8,
 //  B2 and the sums held)
+// (W6 moved 2026-11-30 again, on purpose, a7163273 to 34dd5bb4 on Linux Chromium (its pictures): the owner, "Shield should not
+//  always blue" (an equipped shield's face its item's colour: gfx/figures.js ShieldGear), "Why heroe alway wears orange bottom?"
+//  (greaves, boots and gauntlets drawn, plain dark trousers: gfx/dollfigs.js), and the gear rebalanced with its sets (the
+//  characters' numbers: data/gear.js). W1-W5, W7, W8, B2 and the sums held)
 const SUMS={classic:'ae8faef9','Normal s1':'d13b56ff','Normal s2':'00c4e252','Normal s3':'ac5b694b','Large s1':'ce16e24d'};
 const r0=Math.random,pn=performance.now,t0=pn.call(performance),restorePaint=Kit.paintProgress();
 Kit.progress('worldprint start');
