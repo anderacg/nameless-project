@@ -13,3 +13,5 @@ Blank-base rig (2026-11-29): [outlined body pack](../../../prototype/art/concept
 Applied in Sprite Studio (2026-11-29): the [outlined hero base](../../../engine/sprite%20arts/README.md#outlined-hero-base--front-and-side) now supports the complete front parts and a dedicated side-profile set, with editable layer stacking and view-specific paint/rest pivots. Both views export through the tool's existing project and source-part workflow. Production game sprites are unchanged.
 
 Gentler turn applied (2026-11-29): [approved blank base](hero-gentle-three-quarter-2026-11-29.png) and [complete turned parts](hero-three-quarter-parts-2026-11-29.png) replace the strict profile in Sprite Studio. The default shows more of the face and chest, both shoulders and feet, and a visible far hand. The `side` project slot is retained for compatibility; the UI calls it Gentle three-quarter.
+
+Female base (2026-11-30): [source artwork and tool notes](hero-female-2026-11-30.md) add a matching female base in Front and Gentle three-quarter, with complete outlined parts and the same skeleton/export workflow.
