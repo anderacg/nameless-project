@@ -86,26 +86,29 @@ const monRec=(id,breed)=>{const b=breed&&MONSTER_BREEDS.kinds[breed];if(!b)retur
 const monOf=m=>monRec(m.id,m.breed);
 // gear for the hero. m: hp, dmg, reach (flat); cd, spd, crit, block, vis, travel (fractions); regen (health per second); sk (skill levels)
 const ITEMS={
-  fangdagger:{art:'loot_fangdagger',n:'Fang Dagger',slot:'weapon',r:'common',d:'Swings 12% faster.',m:{cd:-.12},v:60,icon:'dagger',col:'#e8e4d0'},
-  clawblade:{art:'loot_clawblade',n:'Tiger Claw Blade',slot:'weapon',r:'rare',d:'+3 damage. Crits 10% more often. Tears into archers.',m:{dmg:3,crit:.1},tag:'shock',v:140,icon:'blade',col:'#e08a2a'},
-  trollclub:{art:'loot_boneclub',n:'Troll Bone Club',slot:'weapon',r:'rare',d:'+6 damage, but swings 15% slower. Crushes armor.',m:{dmg:6,cd:.15},tag:'pierce',v:160,icon:'club',col:'#9a7a52'},
-  wyrmspear:{art:'loot_wyrmspear',n:'Wyrm Tooth Spear',slot:'weapon',r:'epic',d:'+5 damage and +6 reach. Fights as a spearman.',m:{dmg:5,reach:6},tag:'spear',v:320,icon:'spear',col:'#e0b870'},
+  fangdagger:{art:'loot_fangdagger',n:'Fang Dagger',slot:'weapon',r:'common',d:'+2 damage. Swings 15% faster. Crits 3% more often.',m:{dmg:2,cd:-.15,crit:.03},v:60,icon:'dagger',col:'#e8e4d0'},
+  clawblade:{art:'loot_clawblade',n:'Tiger Claw Blade',slot:'weapon',r:'rare',d:'+5 damage. Crits 10% more often. Tears into archers.',m:{dmg:5,crit:.1},tag:'shock',v:140,icon:'blade',col:'#e08a2a'},
+  trollclub:{art:'loot_boneclub',n:'Troll Bone Club',slot:'weapon',r:'rare',d:'+12 damage, but swings 20% slower. Crushes armor.',m:{dmg:12,cd:.2},tag:'pierce',v:160,icon:'club',col:'#9a7a52'},
+  wyrmspear:{art:'loot_wyrmspear',n:'Wyrm Tooth Spear',slot:'weapon',r:'epic',d:'+7 damage, +8 reach. Crits 5% more often. Fights as a spearman.',m:{dmg:7,reach:8,crit:.05},tag:'spear',v:320,icon:'spear',col:'#e0b870'},
   bearcoat:{n:'Bear Hide Coat',art:'item_furcoat',slot:'body',r:'common',fur:{cape:true},d:'+25 health.',m:{hp:25},v:90,icon:'coat',col:'#6e4e36'},
   silkvest:{art:'loot_silkvest',n:'Spider Silk Vest',slot:'body',r:'rare',d:'+15 health. Move 10% faster in battle.',m:{hp:15,spd:.1},v:120,icon:'vest',col:'#d8d4c4'},
   scorpplate:{n:'Scorpion Plate',slot:'body',r:'rare',d:'+30 health. Blocked hits deal 5% less. Heavy armor against arrows.',m:{hp:30,block:.05},tag:'heavy',v:180,icon:'plate',col:'#b5733e'},
   trollhide:{n:'Troll Hide Armor',art:'item_leathercoat',slot:'body',r:'rare',d:'+40 health. Heal 1 health per second in battle. Heavy armor against arrows.',m:{hp:40,regen:1},tag:'heavy',v:220,icon:'coat',col:'#6a8a6a'},
   fangcharm:{art:'loot_fangearring',n:'Wolf Fang Earring',slot:'ear',r:'common',d:'See 15% farther on the map.',m:{vis:.15},v:40,icon:'earring',col:'#e8e4d0'},
-  tuskcharm:{art:'loot_tuskring',n:'Boar Tusk Ring',slot:'ring',r:'common',d:'+10 health.',m:{hp:10},v:35,icon:'ring',col:'#e8b94a'},
+  tuskcharm:{art:'loot_tuskring',n:'Boar Tusk Ring',slot:'ring',r:'common',d:'+5 health.',m:{hp:5},v:35,icon:'ring',col:'#e8b94a'},
   griffcharm:{art:'loot_feathercloak',n:'Griffin Feather Cloak',slot:'cape',r:'rare',d:'Travel 15% faster on the map.',m:{travel:.15},v:150,icon:'cloak',col:'#6a9cf0'},
   wyrmeye:{n:'Eye of the Wyrm',art:'eye',slot:'face',r:'epic',d:'+2 Tactics. See 10% farther.',m:{sk:{tact:2},vis:.1},v:280,icon:'charm',col:'#e0605a'},
+  // (each beast's piece at least the ordinary gear of the tier its beast lives at (the owner, 2026-11-30, "rebalance all equipments":
+  //  the fang dagger, claw blade, troll club, wyrm spear, tusk ring and the dragon's pieces' numbers raised or brought down to it); sets of
+  //  them: data/gear.js GEAR_SETS)
   // (the beasts' finest (the owner, 2026-11-30: "Make even more cool equipments like dragon scale etc"): the dragon's set, the sand
   //  wyrm's scale, a griffin's plumes, a blood widow's silk; look: how each is drawn on you (armor 'scale': overlapping scales,
   //  engine/doll.js; helm: gfx/dollfigs.js DOLL_HELM; belt: its colour; weapon: the drawn kind)
-  dragonscale:{n:'Dragon Scale Armor',slot:'body',r:'epic',d:'+60 health. Blocked hits deal 10% less. Heavy armor against arrows.',m:{hp:60,block:.1},tag:'heavy',armor:'plate',v:900,icon:'plate',col:'#a8322a',look:{armor:'scale',belt:'gold'}},
-  dragonhelm:{n:'Dragon Horn Helm',slot:'head',r:'epic',d:'+25 health. +1 Leadership.',m:{hp:25,sk:{lead:1}},v:600,icon:'helm',col:'#a8322a',look:{helm:'dragon'}},
-  dragonfang:{n:'Dragonfang Greatsword',slot:'weapon',r:'epic',d:'+9 damage. Crits 15% more often. Crushes armor.',m:{dmg:9,crit:.15},tag:'pierce',hand:'two',v:800,icon:'blade',col:'#e0b870',look:{weapon:'great'}},
+  dragonscale:{n:'Dragon Scale Armor',slot:'body',r:'epic',d:'+64 health. Blocked hits deal 10% less. Heavy armor against arrows.',m:{hp:64,block:.1},tag:'heavy',armor:'plate',v:900,icon:'plate',col:'#a8322a',look:{armor:'scale',belt:'gold'}},
+  dragonhelm:{n:'Dragon Horn Helm',slot:'head',r:'epic',d:'+32 health. +1 Leadership.',m:{hp:32,sk:{lead:1}},v:600,icon:'helm',col:'#a8322a',look:{helm:'dragon'}},
+  dragonfang:{n:'Dragonfang Greatsword',slot:'weapon',r:'epic',d:'+18 damage, +3 reach, but swings 20% slower. Crits 10% more often. Crushes armor.',m:{dmg:18,reach:3,cd:.2,crit:.1},tag:'pierce',hand:'two',v:900,icon:'blade',col:'#e0b870',look:{weapon:'great'}},
   dragoncloak:{n:'Dragonwing Cloak',slot:'cape',r:'epic',d:'+20 health. See 20% farther on the map.',m:{hp:20,vis:.2},v:500,icon:'cloak',col:'#7a1e1e'},
-  wyrmscale:{n:'Wyrm Scale Mail',slot:'body',r:'epic',d:'+45 health. Move 5% faster in battle. Heavy armor against arrows.',m:{hp:45,spd:.05},tag:'heavy',armor:'plate',v:520,icon:'plate',col:'#d0a050',look:{armor:'scale'}},
+  wyrmscale:{n:'Wyrm Scale Mail',slot:'body',r:'epic',d:'+48 health. Move 5% faster in battle. Heavy armor against arrows.',m:{hp:48,spd:.05},tag:'heavy',armor:'plate',v:520,icon:'plate',col:'#d0a050',look:{armor:'scale'}},
   griffhelm:{n:'Griffin Plume Helm',slot:'head',r:'rare',d:'+18 health. See 10% farther on the map.',m:{hp:18,vis:.1},v:260,icon:'helm',col:'#c8ccd4',look:{helm:'griffin'}},
   widowcloak:{n:'Widow Silk Shroud',slot:'cape',r:'rare',d:'+10 health. Move 5% faster in battle.',m:{hp:10,spd:.05},v:200,icon:'cloak',col:'#3a1a22'}
 };

@@ -201,8 +201,8 @@ class PlayerParty extends Party{
     for(const key in this.gear){
       const id=this.gear[key];if(!id||!ITEMS[id])continue;if(MOUNT_KEYS.includes(key)&&!this.gear.mount)continue;
       const I=ITEMS[id];let v=I.m[k]||0;if(key==='offhand'&&I.slot==='weapon'&&k==='dmg')v*=.5;a+=v}
-    return a+this.treeMod(k)}
-  gearSkill(k){return Object.values(this.gear).reduce((a,id)=>a+(id&&ITEMS[id].m.sk&&ITEMS[id].m.sk[k]||0),0)}
+    return a+this.treeMod(k)+(setMods(this.gear)[k]||0)}// (and the sets worn: core/items.js setMods)
+  gearSkill(k){return Object.values(this.gear).reduce((a,id)=>a+(id&&ITEMS[id].m.sk&&ITEMS[id].m.sk[k]||0),0)+(setMods(this.gear).sk[k]||0)}
   // a discipline: as you trained it, with your companions' roles, your gear and your tree (charOf(P).skill: as trained only)
   // (as the effects made for the old top read it: its level to PROF.made, gear and tree on top)
   skillSafe(k){const lv=this.sk[k].lv;return this.skill(k)-profPow(lv)+profPow(Math.min(lv,PROF.made))}

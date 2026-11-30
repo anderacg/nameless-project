@@ -171,7 +171,7 @@ class Character extends Unit{
   // what its gear (in COMP_SLOTS), its tree and its perks give
   gearMod(k){
     const o=this.o;
-    return COMP_SLOTS.reduce((t,sl)=>{const it=o.gear[sl]&&ITEMS[o.gear[sl]];return t+(it&&it.m&&it.m[k]||0)},0)}
+    return COMP_SLOTS.reduce((t,sl)=>{const it=o.gear[sl]&&ITEMS[o.gear[sl]];return t+(it&&it.m&&it.m[k]||0)},0)+(o.gear?setMods(o.gear,COMP_SLOTS)[k]||0:0)}// (and its sets: core/items.js setMods)
   treeMod(k){return tmOf(this.o,k)}
   hasPerk(p){return this.o.perks.includes(p)}
   // its numbers on a battlefield, with the shots its quiver holds there (core/items.js quiverShots; none when it shoots nothing)
