@@ -136,6 +136,39 @@ function drawTravelDetection(cam){
   if(state.rows.length){const e=heroTagAt(cam);drawStealthEye(state.exposure,travelDetectionColor(state),e.x,e.y,STEALTH_EYE.player)}ctx.restore();
   return state;
 }
+/* a mark over whoever has just noticed you (the owner, 2026-11-30: "Can you make a spot mark when enemy spot you or spook icon when
+   wildlife spot or alert"): spot, a red burst with a "!" over a foe the moment it sees you (a band, a hostile lord, patrol or caravan,
+   a beast on the hunt, frightened workers: travelDetection's danger); spook, a smaller yellow burst with a dark "!" over wild game as it sees you
+   or bolts from anyone. Each pops up over pop s (from .4 of its size to 1.15, settling over as long again), holds hold s, fades over fade s; not again for the same one within again s. size:
+   its width in device px over the screen's (as the eye's), up px over the head. Shown whatever your Detection: the mark is what they
+   do on seeing you, the eye (above) how near they are to it. Real time; nothing saved */
+const ALERT_MARK={spot:{hold:1.6,again:8},spook:{hold:1.1,again:5},pop:.18,fade:.35,size:{spot:16,spook:13},up:2,stars:10};
+class AlertMarks{
+  static list=[];static was=new WeakMap();static last=new WeakMap();
+  static note(o,kind,now){const l=this.last.get(o);if(l!=null&&now-l<ALERT_MARK[kind].again)return;this.last.set(o,now);this.list.push({o,kind,t:now})}
+  // (who began to see you, or to flee, since last asked: the detection's rows (every watcher about, not only those Detection shows),
+  //  the herds in your sight)
+  static watch(now){const W0=this.was,st=travelDetectionState();
+    for(const d of st.rows){const o=d.o,wild=o.mapKind==='critter',on=d.sees&&(d.danger||wild);if(on&&!W0.get(o))this.note(o,wild?'spook':'spot',now);W0.set(o,on)}
+    for(const c of W.critters){const D=CRITTERS[c.id];if(!D||D.live)continue;const f=c.st==='flee'&&inSight(c.x,c.y),k=W0.get(c)||false;if(f&&k!=='flee')this.note(c,'spook',now);if(f)W0.set(c,'flee');else if(k==='flee')W0.set(c,false)}}
+  // (its picture, device px: a burst's points ringed dark, a "!" with its dot in it: a foe's red with a white "!", game's yellow,
+  //  smaller and rounder, with a dark one)
+  static pic(kind){const A=ALERT_MARK,w=A.size[kind]*dprOf(),h=w*1.1;return devPic('alert:'+kind,w,h,(g,W2,H)=>{g.lineJoin=g.lineCap='round';
+    const bang=(cx,y0,y1,lw,col)=>{g.strokeStyle='#2a1a14';g.lineWidth=lw+W2*.1;g.beginPath();g.moveTo(cx,y0);g.lineTo(cx,y1);g.stroke();g.beginPath();g.arc(cx,y1+lw*1.5,lw*.75,0,7);g.fillStyle='#2a1a14';g.fill();
+      g.strokeStyle=col;g.lineWidth=lw;g.beginPath();g.moveTo(cx,y0);g.lineTo(cx,y1);g.stroke();g.beginPath();g.arc(cx,y1+lw*1.5,lw*.5,0,7);g.fillStyle=col;g.fill()};
+    const spot=kind==='spot',cx=W2/2,cy=H*.46,R=W2*.47,r=W2*(spot?.3:.34),n=spot?16:12;g.beginPath();for(let i=0;i<n;i++){const a=i*2*Math.PI/n-Math.PI/2,q=i&1?r:R;g.lineTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q*1.05)}g.closePath();
+    g.fillStyle=spot?'#d8382c':'#f0cf4e';g.fill();g.strokeStyle='#2a1a14';g.lineWidth=W2*.07;g.stroke();bang(cx,cy-H*.24,cy+H*.06,W2*.12,spot?'#fff4d6':'#3a2414')})}
+  // (each over its head and over the strength stars a foe shows (worldui.js EnemyDifficulty: its anchor, the stars stars px over it
+  //  at the screen's own scale), up by the lift its ground is drawn at)
+  static draw(cam){if(B||P.stay){this.list.length=0;return}const now=performance.now()/1000,A=ALERT_MARK;this.watch(now);if(!this.list.length)return;const V=vis();
+    this.list=this.list.filter(m=>now-m.t<A[m.kind].hold+A.fade&&!m.o.dead&&!m.o.gone&&!m.o.inside);
+    ctx.save();ctx.imageSmoothingEnabled=false;for(const m of this.list){const o=m.o;if(!inSight(o.x,o.y)||o.inView&&!o.inView(V))continue;const e=now-m.t,H0=A[m.kind].hold,
+      q=e/A.pop,s=q<1?.4+.75*q:q<2?1.15-.15*(q-1):1,a=e<H0?1:1-(e-H0)/A.fade,c=this.pic(m.kind),w=c.width/VS*s,h=c.height/VS*s,
+      p=EnemyDifficulty.worldAnchor(o,cam),x=p.x,y=p.top-A.up-(m.kind==='spot'?A.stars*VW/(FRAME_CSS.w||VW):0);
+      ctx.globalAlpha=clamp(a,0,1);ctx.drawImage(c,snapV(x-w/2),snapV(y-h),w,h)}
+    ctx.restore()}
+}
+onWorld(()=>{AlertMarks.list.length=0;AlertMarks.was=new WeakMap();AlertMarks.last=new WeakMap()});
 // (what is queued over all: a pack's marker and its count; a party's label (armyTagAt); a banner planted on a pole, fluttering in
 // real time, still under reducedMotion (vfx.js), the only one drawn on the map: not a party's (a WorldObject), whose is on its card)
 function drawBanners(cam){const now=performance.now(),still=reducedMotion(),mine=q=>q.o===P||q.o.faction==='player'?1:0;
@@ -509,7 +542,8 @@ class WorldFrame{
      they drew: fire.js fireLights), the fireflies (ambient.js ambientGlow). A new light is a push into LIGHTQ from its entry's f. */
   night(){const {cam}=this;
     const a=darkness();
-    if(a>0){ctx.fillStyle='rgba(10,14,50,'+(a*.34).toFixed(3)+')';ctx.fillRect(0,0,VW+1,VH+1)}
+    if(a>0){const N=NIGHT_SKY,v=N.veil;ctx.save();ctx.globalCompositeOperation='multiply';ctx.globalAlpha=a*N.deep;ctx.fillStyle=N.tint;ctx.fillRect(0,0,VW+1,VH+1);ctx.restore();
+      ctx.fillStyle='rgba('+v[0]+','+v[1]+','+v[2]+','+(a*v[3]).toFixed(3)+')';ctx.fillRect(0,0,VW+1,VH+1)}// (NIGHT_SKY, data/weather.js)
     // torchlight: a warm glow over the dark, pulsing unevenly, its pool on the ground; light only, each fire draws its own flame
     // (fire.js fireLights). FLAMES off: as it was, a round glow and a small flame of its own, flickering
     if(FLAMES.on)fireLights(cam,a);
@@ -543,6 +577,7 @@ class WorldFrame{
   marks(){const {cam,cut}=this;
     drawQuestMarks(cam);drawRumourMarks(cam);// (the quests' marks, then the rumours' faint "?": news.js)
     drawSafe(()=>EnemyDifficulty.world(cam));
+    drawSafe(()=>AlertMarks.draw(cam));// (a "!" over whoever just noticed you, over its stars)
     if(cut)drawSafe(()=>RingCut.draw(cam));// (a fight drawn as its ring alone: the dark past it)
     wuiOver(cam);// (your goal's arrow, the arrow over what you chase, the brackets round what the pointer is on: worldui.js)
   }

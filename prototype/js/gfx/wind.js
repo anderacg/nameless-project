@@ -77,14 +77,15 @@ class Leaves{
       if(o.z>0){o.vx+=(v-o.vx)*ca;const c=Math.cos(o.t*o.w+o.ph);o.x+=(o.vx+L.sway*c)*dt;o.z-=o.vz*(L.slow+(1-L.slow)*c*c)*(1-L.lift*s*s)*dt;o.a+=(o.w*.5+L.spin*s)*dt;if(o.z<=0){o.z=0;o.land=o.t;o.vx*=L.stop}}
       else{const g=s>L.skid?v*(s-L.skid)/(1-L.skid)*L.roll:0;o.vx+=(g-o.vx)*ru;o.x+=o.vx*dt;if(Math.abs(o.vx)>2)o.a+=L.spin*s*dt}}
     const x0=cam.x-L.out,x1=cam.x+VW+L.out;this.pool.sweep(list,o=>o.x>x0&&o.x<x1&&(o.z>0||o.t-o.land<L.rest));
-    // (a leaf by how it is turned (a, a quarter turn a shape): flat, tipped one way (its underside showing), on its edge, tipped the
-    //  other; lying still: flat. Its shadow under it while it is up)
-    const k=L.size/r,h=k/2;ctx.save();for(const o of list){const a=o.z>0?Math.min(1,o.t*3):1-(o.t-o.land)/L.rest;if(a<=0)continue;
-      const X=Math.round((o.x-cam.x)*r)/r,G=Math.round((o.y-cam.y)*r)/r,Y=Math.round((o.y-o.z-cam.y)*r)/r,f=o.z>0||Math.abs(o.vx)>2?((Math.floor(o.a/1.5708)%4)+4)%4:0;
-      if(o.z>2){ctx.globalAlpha=a*L.shadow;ctx.fillStyle='#000';ctx.fillRect(X,G,k,h)}
-      ctx.globalAlpha=a;if(f===0){ctx.fillStyle=o.col;ctx.fillRect(X,Y,2*k,k)}
-      else if(f===2){ctx.fillStyle=o.col2;ctx.fillRect(X+h,Y,k,k)}
-      else{const up=f===1;ctx.fillStyle=o.col;ctx.fillRect(up?X+k:X,Y,k,k);ctx.fillStyle=o.col2;ctx.fillRect(up?X:X+k,Y+k,k,k)}}
+    // (a leaf by how it is turned (a quarter turn a shape, WIND.leaf.shapes: flat, tipped, on its edge, tipped the other way), its
+    //  upper side (L in a shape) its tree's colour and its underside (D) darker, the two sides changing over each half turn (the
+    //  owner, 2026-11-30: "the leaf itself still look like a square"); its point downwind; lying still: flat, upper side up. Each
+    //  shape's px px fine px. Its shadow under it while it is up)
+    const SH=L.shapes,e=L.px/r,mir=N.d<0;ctx.save();for(const o of list){const a=o.z>0?Math.min(1,o.t*3):1-(o.t-o.land)/L.rest;if(a<=0)continue;
+      const X=Math.round((o.x-cam.x)*r)/r,G=Math.round((o.y-cam.y)*r)/r,Y=Math.round((o.y-o.z-cam.y)*r)/r,q=o.z>0||Math.abs(o.vx)>2?((Math.floor(o.a/1.5708)%8)+8)%8:0,S=SH[q&3],under=q>=4;
+      if(o.z>2){ctx.globalAlpha=a*L.shadow;ctx.fillStyle='#000';ctx.fillRect(X,G,3*e,e)}
+      ctx.globalAlpha=a;for(const [ch,c] of [['L',under?o.col2:o.col],['D',under?o.col:o.col2]]){ctx.fillStyle=c;
+        for(let j=0;j<S.length;j++){const row=S[j],w=row.length;for(let i=0;i<w;i++)if(row[i]===ch)ctx.fillRect(X+(mir?w-1-i:i)*e,Y+j*e,e,e)}}}
     ctx.restore()}
 }
 /* the wind seen: streaks sweeping downwind across the view (WIND.streak). Each from a pool; with the leaves' switches (Ambient life,

@@ -78,6 +78,11 @@ const WEATHER={on:true,
       battle:{spd:.95},
       art:{dim:[255,196,110,.07]}}},
 };
+/* the night on the map (gfx/render.js WorldFrame night; the owner, 2026-11-30: "The night seems not dark enough"): the scene
+   multiplied toward tint, deep of the way at the darkest (a light px keeps tint's share of its colour: 26% of its red, 31% of its
+   green, 55% of its blue), then a thin veil of veil's colour, its last its strength at the darkest; both by the clock's darkness
+   (core/clock.js). It was the veil alone, 34% strong: a px kept two thirds of its light. The fires' glow and the fireflies after it */
+const NIGHT_SKY={tint:'rgb(64,78,140)',deep:.8,veil:[10,14,50,.12]};
 /* the wind (gfx/wind.js; the owner, 2026-11-29: "make the wind system so the grass not always sway, it should sway based on wind,
    same goes for trees with leaf falling and flow with the wind (but not too much)"). Drawn only.
    Its strength, 0 (still air) to 1 (a gale): by the weather where you look (kinds: each kind's base; fronts blended as the sky is),
@@ -100,8 +105,9 @@ const WEATHER={on:true,
      a second, swinging sway px a second side to side swing radians a second, falling slow of that at its swing's ends, and a gale
      holds it up (lift: its fall less by lift x the strength squared); it turns over a quarter at a time, its underside (its colour
      times under) showing, spin radians a second faster at a gale. Landed, it keeps stop of its speed, and a wind over skid skitters it on (roll of the wind's speed
-     at a gale, slowing over rub s), it lies rest s, then fades; out px past the view's side, gone. size fine px (two by one of them),
-     its tree's leaf colour times lit, its shadow (shadow strong) under it while it is up.
+     at a gale, slowing over rub s), it lies rest s, then fades; out px past the view's side, gone. Drawn as shapes (one a quarter turn: flat, tipped, on its edge,
+     tipped the other way; L its upper side, D its underside, the two changing over each half turn; its point downwind), px fine px
+     each of their px, its tree's leaf colour times lit, its shadow (shadow strong) under it while it is up.
    streak: the wind seen (the owner, 2026-11-29: "Can you add the wind effect?"): from strength from, thin pale streaks sweep downwind
      across the view, rate a second (at from, at a gale), most at once: each len px long and thick px thick, curling curl px, running speed px a second
      (times the wind's strength), there life s, faint (alpha at its middle, less toward its ends and as it comes and goes) ---------- */
@@ -111,7 +117,8 @@ const WIND={on:true,calm:.12,
   grass:{sway:[.6,2.6],lean:1.1,gust:2},
   tree:{from:.2,sway:[.4,1.4],lean:.8,most:2,split:.36,kinds:{tree:1,bush:.6,reeds:1,fern:.5}},
   leaf:{on:true,from:.2,rate:.22,most:48,fall:[7,13],air:5,wind:46,share:[.75,1.2],catch:.6,swing:[2.4,4.2],sway:9,slow:.35,lift:.5,spin:6,skid:.45,roll:.3,rub:.35,stop:.3,rest:2.5,out:60,
-    season:{spring:.5,summer:.5,autumn:2.5,winter:.25},clims:{grass:1,swamp:.7},size:2,lit:1.3,under:.72,shadow:.18},
+    season:{spring:.5,summer:.5,autumn:2.5,winter:.25},clims:{grass:1,swamp:.7},px:1,lit:1.3,under:.72,shadow:.18,
+    shapes:[['.LL..','LLLLD','..DD.'],['..LL','.LLD','LDD.'],['....','DDDD'],['LL..','DLL.','.DDL']]},
   streak:{on:true,from:.3,rate:[1,7],most:14,len:[40,90],speed:[80,160],life:[.9,1.6],curl:3,thick:1,alpha:.5,col:'255,255,255'}};
 // (the kinds in their order: the save's indices)
 const WEATHER_KINDS=Object.keys(WEATHER.kinds);
