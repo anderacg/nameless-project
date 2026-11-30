@@ -1,7 +1,7 @@
 /* Separate source-resolution anatomy and equipment, with editable underpainting. */
 (function(root){
  'use strict';
- const facialSlots=[['eyeL','head','Left eye',[90,82]],['eyeR','head','Right eye',[120,82]],['browL','head','Left brow',[90,72]],['browR','head','Right brow',[120,72]],['nose','head','Nose',[104,96]],['mouth','head','Mouth',[106,103]],['hair','head','Hair',[100,73]]];
+ const facialSlots=[['eyeL','head','Left eye',[90,82]],['eyeR','head','Right eye',[120,82]],['browL','head','Left brow',[90,72]],['browR','head','Right brow',[120,72]],['nose','head','Nose',[104,96]],['mouth','head','Mouth',[106,103]],['hair','head','Front hair',[100,73]]];
  const facial=facialSlots.map(s=>s[0]);
  const slots=[['helmet','head','Helmet'],['armor','chest','Torso armor / tunic'],['collar','chest','Neck guard'],['belt','pelvis','Belt'],['trouserL','thighL','Left trouser'],['trouserR','thighR','Right trouser'],['bootL','footL','Left boot'],['bootR','footR','Right boot'],...facialSlots.map(s=>s.slice(0,3)),['earL','head','Left ear'],['earR','head','Right ear'],['hairBack','head','Back hair']];
  const equipment=['armor','collar','trouserL','trouserR','belt','bootL','bootR','helmet','weapon','shield'];
