@@ -22,6 +22,12 @@ Kit.suite(({ok,info})=>{
   const apart=['griffin','dragon'].map(k=>[0,1,2,3].map(i=>loose(t.unitSprite(k,1,false,0,PX.BEAST_FLY+i))).reduce((a,b)=>a+b,0));
   ok(!apart[0]&&!apart[1],'and its feet on its body: no px of it apart on the wing (griffin '+apart[0]+', dragon '+apart[1]+')');
   ok(good&&F.map.shadow&&F.battle.shadow,'on the wing its feet raised off the ground rows (px in the bottom four: '+rows.join('; ')+'), a shadow under it on the map and in a fight')}
+ // (the dragon's legs hanging under it on the wing, bent, its claws on its feet (the owner's picture, 2026-11-30; PX.BEAST_HANG): its
+ //  lowest px under its body (the picture's middle, not its tail) rows below where they are with its legs drawn right up (reach 0),
+ //  the four frames each)
+ {const low=c=>{const d=px(c),w=c.width;for(let y=c.height-1;y>=0;y--)for(let x=Math.round(w*.3);x<w*.8;x++)if(d[(y*w+x)*4+3]>0)return y;return -1},H0=PX.BEAST_HANG,drop=[];
+  try{for(let i=0;i<4;i++){const o={pose:PX.BEAST_FLY+i,team:1},a=low(PX.beast('dragon',o));PX.BEAST_HANG={...H0,reach:0};drop.push(a-low(PX.beast('dragon',o)));PX.BEAST_HANG=H0}}finally{PX.BEAST_HANG=H0}
+  ok(drop.every(v=>v>=4),'the dragon on the wing hangs its legs under it, their claws on its feet: its lowest px '+drop.join('/')+' rows below its legs drawn up')}
  // ---- the map: who flies
  const [x,y]=Kit.field(t.TOWNS[0]);Kit.goTo(x,y);P.troops={hum_levy:3};for(let i=0;i<6;i++)t.updateWorld(1/30);t.drawWorld();
  const A=t.MARCH_ARMIES.get(P),hu=A.units.find(u=>u.type==='hero'),man=A.units.find(u=>u.type!=='hero');
