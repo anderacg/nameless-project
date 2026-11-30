@@ -14,6 +14,13 @@ Kit.suite(({ok,info})=>{
   //  raise"; engine/beasts.js PX.BEAST_TUCK): standing, its feet on its picture's ground rows; on the wing, its legs folded, none there)
  {const low=c=>{const d=px(c),w=c.width,h=c.height;let n=0;for(let y=h-4;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>0)n++;return n},rows=[];let good=true;
   for(const k of ['griffin','dragon']){const st=low(t.unitSprite(k,1,false,0,0)),fl=[0,1,2,3].map(i=>low(t.unitSprite(k,1,false,0,PX.BEAST_FLY+i)));rows.push(k+' '+st+' standing, '+fl.join('/')+' on the wing');if(!(st>0&&fl.every(v=>v<st*.35)))good=false}
+  // (and its folded feet on it, none apart (the owner, 2026-11-30: "Check feet they are not stick to the dragon body"): every px of its
+  //  picture on the wing joined to the rest by an edge: a claw only at a corner of the leg read as apart)
+  const loose=c=>{const d=px(c),w=c.width,h=c.height,id=new Int32Array(w*h).fill(-1),on=i=>d[i*4+3]>0,size=[];
+   for(let s0=0;s0<w*h;s0++){if(!on(s0)||id[s0]>=0)continue;const k=size.length,q=[s0];id[s0]=k;let n=0;while(q.length){const i=q.pop();n++;const x=i%w,y=(i-x)/w;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+a,Y=y+b,j=Y*w+X;if(X>=0&&Y>=0&&X<w&&Y<h&&id[j]<0&&on(j)){id[j]=k;q.push(j)}}}size.push(n)}
+   const big=size.indexOf(Math.max(...size,0));let n=0;for(let i=0;i<w*h;i++)if(id[i]>=0&&id[i]!==big&&i/w>=h/2)n++;return n};// (px in its lower half, where its feet are, not joined to its body)
+  const apart=['griffin','dragon'].map(k=>[0,1,2,3].map(i=>loose(t.unitSprite(k,1,false,0,PX.BEAST_FLY+i))).reduce((a,b)=>a+b,0));
+  ok(!apart[0]&&!apart[1],'and its feet on its body: no px of it apart on the wing (griffin '+apart[0]+', dragon '+apart[1]+')');
   ok(good&&F.map.shadow&&F.battle.shadow,'on the wing its feet raised off the ground rows (px in the bottom four: '+rows.join('; ')+'), a shadow under it on the map and in a fight')}
  // ---- the map: who flies
  const [x,y]=Kit.field(t.TOWNS[0]);Kit.goTo(x,y);P.troops={hum_levy:3};for(let i=0;i<6;i++)t.updateWorld(1/30);t.drawWorld();

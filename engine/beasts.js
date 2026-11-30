@@ -23,7 +23,7 @@
   // (its legs folded up under it on the wing (the owner, 2026-11-30: "When dragon or griffin flying ... make their feet raise"): each
   //  foot lift of the leg's length up toward the body, the forelegs fore of it forward, the hind ones hind back, trailing; a
   //  pixel's lift and fall with the wings' beat)
-  PX.BEAST_TUCK={lift:.72,fore:.3,hind:-.45};
+  PX.BEAST_TUCK={lift:.55,fore:.3,hind:-.45};// (no toes spread on the ground then, nor a claw beside them: its foot's tip on the leg itself, the owner 2026-11-30, "Check feet they are not stick to the dragon body")
   PX.BEAST_DEAD=DEAD;PX.BEAST_POSES=[0,1,2,3,4,5,15,16,17,18,6,7,8,9,10,11];
   /* colour: a hue-shifted ramp from one muted base (light warm toward yellow, shadows cool toward blue) */
   const h2r=c=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)];
@@ -153,17 +153,17 @@
       // (S.talons (the dragon's, the owner 2026-11-07: "dragon feet should not be a straight line"): the leg ends at its ankle, its
       // heel up off the ground; three toes from it, two spread forward and one back, only their tips on the ground, a gap between
       // them, each tipped with a hooked claw)
-      const T=S.talons&&!up?S.talons:0,ay=fy-T;
+      const T=S.talons&&!up&&!F.tuck?S.talons:0,ay=fy-T;
       if(fore&&S.elbow&&!up){const ex=rx-S.elbow+Math.round(dx/2),ey=Math.round(ry+(ay-ry)*.45);m.limb(rx,ry,ex,ey,w0,w0).limb(ex,ey,fx,ay,w0,w1)}
       else if(!fore&&hock){const kx=rx-hock+Math.round(dx/2),ky=Math.round((ry+ay)/2)+1;m.limb(rx,ry,kx,ky,w0,w1).limb(kx,ky,fx,ay,w1,w1)}else m.limb(rx,ry,fx,ay,w0,w1);
       const ty=fy-(T>1?1:0),tips=T?[[fx+3*T,ty,1],[fx+T,ty,1],[fx-T,ty,-1]]:[],toe=mask();for(const [tx] of tips)toe.limb(fx,ay,tx,ty,T>1?2:1,1);
-      if(!T)for(let j=0;j<(S.toes||0);j++)m.add(fx+Math.ceil(w1/2)+j,fy);
+      if(!T&&!F.tuck)for(let j=0;j<(S.toes||0);j++)m.add(fx+Math.ceil(w1/2)+j,fy);
       if(T){if(near)shade(g,m,LC,{noTop:true});else flat(g,m,LC,3,3);
         // (the toes in the leg's own colour, lit along the top; each claw hooked from the toe's tip down to the ground)
         for(const [x,y] of toe.pts())if(!m.has(x,y)||y>=ay)put(g,x,y,near?LC[toe.has(x,y-1)?1:0]:LC[toe.has(x,y-1)?2:1]);
         for(const [tx,,d] of tips){if(T>1)put(g,tx,ty,near?'#cfc6ae':'#8a8474');put(g,tx+d,fy,near?'#e8e0c8':'#a8a090')}return}
       if(near){shade(g,m,LC,{noTop:true});for(const [x,y] of m.pts())if(y>=fy-(S.paw||0))put(g,x,y,Dk[y===fy?2:1])}else{flat(g,m,LC,3,3);for(const [x,y] of m.pts())if(y===fy)put(g,x,y,Dk[3])}
-      if(S.claws&&(near||S.claws>1))put(g,fx+Math.ceil(w1/2)+(S.toes||0),fy,S.claws>1?'#d8d0bc':'#c8c0ac')};
+      if(S.claws&&(near||S.claws>1)&&!F.tuck)put(g,fx+Math.ceil(w1/2)+(S.toes||0),fy,S.claws>1?'#d8d0bc':'#c8c0ac')};
     if(S.wing)S.wing(g,F,P,true);
     leg(0,false);leg(1,false);
     if(S.tail)S.tail(g,hip-2,top[0]+1,F,P);
