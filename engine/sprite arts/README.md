@@ -284,3 +284,13 @@ For pixel customization, open Paint, choose a hair layer in the hierarchy, enabl
 Hair pixel edits are retained separately for every hairstyle and artwork view in `hairEdits[view][style]`. The active style's pixels remain in the usual `pixelEdits` list; inactive view records retain body edits and rest pivots. Switching style/view restores its corresponding hair edits. Removing hair keeps saved customizations, including tail pixels beyond the bare-body bounds. Older view records containing hair edits are retained under their current style when read. Projects and source-part ZIPs carry this data; no game-save changes are involved.
 
 Focused checks: `CHROMIUM_PATH=/usr/bin/chromium node "engine/sprite arts/hair-layer-checks.cjs" http://127.0.0.1:8765`. They exercise actual pointer painting behind the face, layer isolation, Solo, per-layer restore, independent style/view edits, None, reload, individual transparent PNG exports, offline restoration and phone layouts.
+
+## Hero facial artwork
+
+Pose now provides **Eyes**, **Ears**, **Nose** and **Mouth** choices for both hero bases and both artwork views. **Add classic face** enables a complete face in one click; None keeps any group blank. The original blank head artwork is unchanged. Choices include classic/keen/gentle eyes, rounded/pointed ears, soft/button noses and neutral/smiling mouths.
+
+Left/right eyes, left/right brows, left/right ears, nose and mouth are eight independent head-child layers. The three-quarter view uses narrower far-side features at the authored face sockets. Ears sit behind the head, facial details above it, and front hair above the face. Each part supports posing, stack order, visibility, selected-source painting, Solo, and transparent PNG/parts ZIP export. Blank face / Show face parts also controls the ears on hero bases.
+
+Projects retain `face` choices and `faceEdits[view][group][style]`. Active edits remain in `pixelEdits`; switching a feature style or artwork view restores its own painted details. Older projects default to blank features. All artwork is authored locally in `rig-hero.js`, with cached, hard-edged pixel layers and no external image requests. The offline workshop contains the same artwork and controls.
+
+Focused validation: `CHROMIUM_PATH=/usr/bin/chromium node "engine/sprite arts/face-layer-checks.cjs" http://127.0.0.1:8765` checks both bases/views, layer isolation, style/view edit retention, stacking, mobile layouts, exports and offline restore.
