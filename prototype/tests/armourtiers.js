@@ -38,8 +38,8 @@ Kit.suite(({ok,info})=>{
  // ---- the smithy's window: each group, what it wears and the next suit up, a man drawn in each; its armour card (the owner, 2026-11-30:
  //  "Make unit upgrade looks more interesting, like having a shiny effects and separated card screen"): its own header, the man in the
  //  next suit shining, the six suits as a ladder, Forge for the whole group, a reveal, Back to the smithy
- {t.enterTown(ash);t.act('tab','smith');const pn=document.getElementById('panel'),tx=pn.textContent,open=[...pn.querySelectorAll('[data-act="armour-open"]')].find(b=>b.dataset.arg===sp.id);
-  ok(/Armour for your soldiers/.test(tx)&&tx.includes('Bronze scale › Iron mail')&&pn.querySelectorAll('.armour-pics img').length>=4&&open,'the smithy: what each group wears, the next suit up, a man drawn in each, a button to its card');
+ {t.enterTown(ash);t.act('tab','smith');const pn=document.getElementById('panel'),tx=pn.textContent,open=[...pn.querySelectorAll('[data-act="armour-open"]')].find(b=>b.dataset.arg===sp.id+'|armour');
+  ok(/Armour and weapons for your soldiers/.test(tx)&&tx.includes('Bronze scale › Iron mail')&&pn.querySelectorAll('.armour-pics img').length>=4&&open,'the smithy: what each group wears, the next suit up, a man drawn in each, a button to its card');
   open.click();const h=pn.querySelector('.rwin h2')?.textContent,card=pn.querySelector('.acard'),shiny=pn.querySelector('.afig.shiny'),pips=pn.querySelectorAll('.aladder .apip'),fb=pn.querySelector('[data-act="armour-forge"]'),back=pn.querySelector('.nav [data-act="armour-close"]');
   ok(h==='Armour'&&card&&shiny&&/url\(data:image/.test(shiny.style.getPropertyValue('--pic'))&&shiny.querySelectorAll('.asp').length===4&&card.style.getPropertyValue('--glow')===X[A[2]].glow,'its card: its own header, the man in Iron mail shining (a light over his figure, sparks), the suit\'s glow');
   ok(pips.length===6&&pips[0].classList.contains('worn')&&pips[1].classList.contains('cur')&&pips[2].classList.contains('next')&&pips[5].classList.contains('far')&&fb&&!fb.disabled&&back,'the six suits as a ladder (worn, worn now, the next, out of reach), Forge, Back on the bottom bar');

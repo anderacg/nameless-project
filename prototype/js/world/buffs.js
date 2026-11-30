@@ -20,23 +20,31 @@ const Buffs={
   men(id){if(id==='hero'||String(id).startsWith('comp_'))return 1;const r=partyRoster(P),g=r.groups.find(x=>x.id===id);return (g?g.count:0)+r.wounded(id)},
   // (does buff b improve kind k (s: its numbers, a character's his own))
   fits(b,k,s=ST[k]){const w=b.who||{};if(!s)return false;
-    return (!w.armoured||armourable(k,s))&&(!w.race||w.race===s.race)&&(!w.unit||w.unit===(s.mounted?'mounted':s.range>0?'ranged':'foot'))&&(!w.cls||w.cls===unitClass(s))&&(!w.tier||s.tier>=w.tier[0]&&s.tier<=w.tier[1])&&(!w.kinds||w.kinds.includes(k))},
+    return (!w.armoured||armourable(k,s))&&(!w.armed||armable(k,s))&&(!w.race||w.race===s.race)&&(!w.unit||w.unit===(s.mounted?'mounted':s.range>0?'ranged':'foot'))&&(!w.cls||w.cls===unitClass(s))&&(!w.tier||s.tier>=w.tier[0]&&s.tier<=w.tier[1])&&(!w.kinds||w.kinds.includes(k))},
   // what a building (place: smith, stable, ...) of holding t offers: by its at, and its need (tier: the holding's)
   offer(t,place){return Object.keys(BUFFS).filter(id=>{const b=BUFFS[id];return b.at===place&&(!b.need||(t.T.tier||0)>=(b.need.tier||0))})},
   price(id,b){return Math.round((BUFFS[b]?.cost||0)*this.men(id))},
   // (a new man's share: what a group's upgrades cost a man)
   perMan(id){return this.list(id).reduce((n,x)=>n+(BUFFS[x.id].cost||0),0)},
   // why a group cannot have b here now ('' when it can)
-  why(t,place,id,b){const B=BUFFS[b];return !B||!this.offer(t,place).includes(b)?'Not offered here':this.has(id,b)?'They have it':!this.fits(B,this.kindOf(id),this.statsOf(id))?'Not for their kind':B.armour&&this.armourWhy(id,B)||(P.gold<this.price(id,b)?'Not enough gold':'')},
+  why(t,place,id,b){const B=BUFFS[b];return !B||!this.offer(t,place).includes(b)?'Not offered here':this.has(id,b)?'They have it':!this.fits(B,this.kindOf(id),this.statsOf(id))?'Not for their kind':B.armour&&this.armourWhy(id,B)||B.line==='weapon'&&this.weaponWhy(id,B)||(P.gold<this.price(id,b)?'Not enough gold':'')},
   // (a suit of armour (data/buffs.js ARMOUR_TIERS): not one their own matches, nor before the one under it, unless theirs is as good)
   armourWhy(id,B){const own=armorValue(this.statsOf(id)||{}),i=ARMOUR_TIERS.indexOf(this.idOf(B)),prev=BUFFS[ARMOUR_TIERS[i-1]];
     return B.armour.av<=own?'Their own is as good':prev&&prev.armour.av>own&&!this.has(id,ARMOUR_TIERS[i-1])?'First: '+prev.n:''},
+  // (a tempering of weapons (WEAPON_TIERS): the one before it first)
+  weaponWhy(id,B){const i=WEAPON_TIERS.indexOf(this.idOf(B)),prev=WEAPON_TIERS[i-1];return prev&&!this.has(id,prev)?'First: '+BUFFS[prev].n:''},
   idOf(B){return Object.keys(BUFFS).find(k=>BUFFS[k]===B)},
-  // (the finest suit a group wears, of those that fit its kind: its BUFFS id, or null; armour, its step: 0 none)
-  armourTop(list,k,s=ST[k]){let top=null;for(const x of list||[]){const b=BUFFS[x.id];if(b?.armour&&this.fits(b,k,s)&&(!top||b.step>BUFFS[top].step))top=x.id}return top},
-  armour(id){const t=this.armourTop(this.list(id),this.kindOf(id),this.statsOf(id));return t?BUFFS[t].step:0},
-  // (the finest any group of yours of a kind wears: the map draws its marchers in it, gfx/marchdraw.js)
-  kindArmour(k){let n=0;for(const g of partyRoster(P).groups)if(g.type===k)n=Math.max(n,this.armour(g.id));return n},
+  /* a ladder (data/buffs.js LADDERS: line armour or weapon): top, the finest a group has of it that fits its kind (its BUFFS id, or
+     null); step, its step (0 none); next, the next it may have (armour: none its own matches); kindStep, the finest any group of
+     yours of a kind has (the map draws its marchers so: gfx/marchdraw.js) */
+  top(list,k,s=ST[k],line){let top=null;for(const x of list||[]){const b=BUFFS[x.id];if(b?.line===line&&this.fits(b,k,s)&&(!top||b.step>BUFFS[top].step))top=x.id}return top},
+  step(id,line){const t=this.top(this.list(id),this.kindOf(id),this.statsOf(id),line);return t?BUFFS[t].step:0},
+  next(id,line){const n=this.step(id,line),own=armorValue(this.statsOf(id)||{});return LADDERS[line].find(b=>BUFFS[b].step>n&&(line!=='armour'||BUFFS[b].armour.av>own)&&!this.has(id,b))||null},
+  kindStep(k,line){let n=0;for(const g of partyRoster(P).groups)if(g.type===k)n=Math.max(n,this.step(g.id,line));return n},
+  // (the armour's own names for them)
+  armourTop(list,k,s=ST[k]){return this.top(list,k,s,'armour')},
+  armour(id){return this.step(id,'armour')},
+  kindArmour(k){return this.kindStep(k,'armour')},
   buy(t,place,id,b){if(this.why(t,place,id,b))return false;P.gold-=this.price(id,b);this.rec(id,true).push({id:b,from:t.name});return true},
   // a soldier's numbers with his group's upgrades that fit his kind (list: [{id}])
   apply(s,list,k){const m={};for(const x of list){const b=BUFFS[x.id];if(!b||!this.fits(b,k,s))continue;for(const [y,v] of Object.entries(b.mods||{}))m[y]=(m[y]||0)+v}
@@ -54,8 +62,11 @@ const Buffs={
 const BUFFED=new WeakSet();
 function buffUnit(u){if(BUFFED.has(u))return;BUFFED.add(u);if(u.team!==0)return;const g=B.groups[u.grp];if(!g?.player&&!u.hero)return;
   const id=u.hero?'hero':u.comp&&u.leader?.comp?'comp_'+u.leader.comp:null,list=id?Buffs.list(id):battleRec(g)?.buffs||[];if(!list.length)return;
-  const top=Buffs.armourTop(list,u.type,u.s);if(top)u.armour=BUFFS[top].step;// (drawn in it: gfx/sprites.js actorSprite)
+  const top=Buffs.armourTop(list,u.type,u.s),tw=Buffs.top(list,u.type,u.s,'weapon');if(top)u.armour=BUFFS[top].step;if(tw)u.temper=BUFFS[tw].step;// (drawn in them: gfx/sprites.js actorSprite, weapons.js heldNow)
   const s=Buffs.apply(u.s,list,u.type);if(s===u.s)return;if(s.hp!==u.s.hp){const full=u.hp>=u.max;u.max=s.hp;if(full)u.hp=s.hp}u.s=s}
 // (a kind that wears armour: a soldier drawn in a soldier's kit; no beast, mage, wild thing, goblin, nor your hero or a companion,
 // who wear what you give them)
 const armourable=(k,s=ST[k])=>!!s&&!!ST[k]&&k!=='hero'&&!COMPS[k]&&!s.beast&&!s.magic&&!s.wildlife&&!s.robe&&s.race!=='goblin'&&!(PEOPLE_LOOK[k]||PEOPLE_LOOK[s.look]||{}).robe;
+// (a kind whose weapons can be tempered: one who wears armour and fights with a blade, an axe, a hammer or a spear in hand (gfx/people.js
+// WPN); a bowman's bow is not tempered)
+const armable=(k,s=ST[k])=>armourable(k,s)&&!!WPN[(PEOPLE_LOOK[k]||PEOPLE_LOOK[s.look]||{}).weapon];

@@ -324,7 +324,11 @@ function stateFxAir(){if(!B||!FXP.length)return;ctx.save();ctx.globalCompositeOp
    plate or finer (from: data/buffs.js ARMOUR_TIERS step, u.armour) catches the light now and then, a little star on his breast (at of
    his height, r px its arms, the last suit's a pixel longer) in his suit's glow, white at its heart, for life s every every s, each on
    his own beat; drawn only, by the real clock and his id, never Math.random; none for reduced motion */
-const ARMOUR_GLINT={on:true,from:4,every:2.6,life:.22,r:2,at:.62};
-function armourGlint(u,x,y,h){const G=ARMOUR_GLINT;if(!G.on||!(u.armour>=G.from)||u.hp<=0||reducedMotion())return;const id=u.id|0,q=((performance.now()/1000/G.every+PX.hash(id,3,91))%1)*G.every/G.life;if(q>=1)return;
-  const r=G.r+(u.armour>=6?1:0),gx=Math.round(x+(PX.hash(id,4,91)-.5)*4),gy=Math.round(y-h*G.at);ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.sin(q*Math.PI);
-  ctx.fillStyle=BUFFS[ARMOUR_TIERS[u.armour-1]].glow;ctx.fillRect(gx,gy-r,1,2*r+1);ctx.fillRect(gx-r,gy,2*r+1,1);ctx.fillStyle='#ffffff';ctx.fillRect(gx,gy,1,1);ctx.restore()}
+// (and a weapon tempered Gilded or finer (WEAPON_TIERS, u.temper) at its point (weapons.js weaponSprite c.tip), on a beat of its own)
+const ARMOUR_GLINT={on:true,from:4,every:2.6,life:.22,r:2,at:.62,weapon:{from:4,every:1.9}};
+function armourGlint(u,x,y,h){const G=ARMOUR_GLINT;if(!G.on||!(u.armour>=G.from)||u.hp<=0||reducedMotion())return;glintAt(u,G.every,3,Math.round(x+(PX.hash(u.id|0,4,91)-.5)*4),Math.round(y-h*G.at),u.armour>=6,BUFFS[ARMOUR_TIERS[u.armour-1]].glow)}
+function weaponGlint(u,x,y,w){const G=ARMOUR_GLINT;if(!G.on||!(u.temper>=G.weapon.from)||!w?.tip||u.hp<=0||reducedMotion())return;glintAt(u,G.weapon.every,5,Math.round(x+w.tip[0]),Math.round(y+w.tip[1]),u.temper>=6,BUFFS[WEAPON_TIERS[u.temper-1]].glow)}
+// (one star at (gx, gy) on his own beat (every s, seed s0), its arms a pixel longer for the finest (big), in col, white at its heart)
+function glintAt(u,every,s0,gx,gy,big,col){const G=ARMOUR_GLINT,q=((performance.now()/1000/every+PX.hash(u.id|0,s0,91))%1)*every/G.life;if(q>=1)return;
+  const r=G.r+(big?1:0);ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.sin(q*Math.PI);
+  ctx.fillStyle=col;ctx.fillRect(gx,gy-r,1,2*r+1);ctx.fillRect(gx-r,gy,2*r+1,1);ctx.fillStyle='#ffffff';ctx.fillRect(gx,gy,1,1);ctx.restore()}

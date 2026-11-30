@@ -1133,7 +1133,8 @@ body:has(.overlay:not([hidden])) .discover{visibility:hidden}
 .apip.worn{border-color:color-mix(in srgb,var(--glow) 60%,transparent)}.apip.worn b{color:var(--glow)}.apip.cur{box-shadow:0 0 9px var(--glow)}
 .apip.next{border-color:var(--glow);animation:apulse 1.6s ease-in-out infinite}.apip.far{opacity:.75}.apip.far img{filter:grayscale(1) brightness(.45)}
 @keyframes apulse{50%{box-shadow:0 0 12px var(--glow)}}
-.aact{margin-top:var(--sp-2)}.aact .btn{width:100%;font-size:var(--fs-md);padding:8px 14px;border-color:var(--glow)}
+.aact{margin-top:var(--sp-2)}.aswitch{display:flex;gap:6px;margin:0 0 var(--sp-2)}.aswitch .tbtn{padding:0 12px}
+.afig.wpn img{height:96px}.aact .btn{width:100%;font-size:var(--fs-md);padding:8px 14px;border-color:var(--glow)}
 .acard.forged::before{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(circle at 50% 42%,#fff,color-mix(in srgb,var(--glow) 70%,transparent) 28%,transparent 70%);animation:aflash 1.2s ease-out forwards}
 @keyframes aflash{0%{opacity:.95}100%{opacity:0}}
 .aforged{position:absolute;left:50%;top:38%;z-index:3;white-space:nowrap;font-weight:700;font-size:var(--fs-lg);color:#fff;letter-spacing:.06em;text-shadow:0 0 8px var(--glow),0 1px 0 #000;padding:4px 28px;background:linear-gradient(90deg,transparent,rgba(0,0,0,.6) 20%,rgba(0,0,0,.6) 80%,transparent);animation:arise 1.6s ease-out forwards}
@@ -1141,7 +1142,7 @@ body:has(.overlay:not([hidden])) .discover{visibility:hidden}
 .acard.forged .afig.shiny .afig-in{animation:apop .6s ease-out}
 @keyframes apop{0%{transform:scale(1.25)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.acard *,.acard::before{animation:none!important}.acard.forged::before,.aforged{display:none}}
-@container (max-height:520px){.afig img{height:72px}.apip{width:38px;height:46px}.apip img{height:28px}.astats small{display:none}.aladder{margin-top:var(--sp-2)}}
+@container (max-height:520px){.afig img,.afig.wpn img{height:72px}.apip{width:38px;height:46px}.apip img{height:28px}.astats small{display:none}.aladder{margin-top:var(--sp-2)}}
 /* ---------- 8c. full map ---------- */
 /* map.js: a plain window (its header with the zoom on the right, the map beside its legend from edge to edge, its bottom bar);
    the map scrolls in its view, centred while it is smaller; its picture is scaled up without smoothing; the marks lie over it,
