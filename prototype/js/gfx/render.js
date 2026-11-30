@@ -916,8 +916,8 @@ function drawBattle(){
     else{ctx.fillStyle=p.c;ctx.fillRect(Math.round(p.x),Math.round(p.y),2,2)}ctx.restore()}
   vfxAir();stateFxAir();heroFxAir();WorldCombat.drawRewards();// (sparks, glows, embers, flying blood: vfx.js)
   if(DROPS.on)BattleDrops.of(B).draw();// (what falls: its dots and the icons on the ground, battle/drops.js)
-  // (a number pops up big and settles)
-  for(const f of B.floats){const a=f.age||0,k=a<.12?1+(1-a/.12)*.6:1,fy=f.y-fieldLift(f.x,f.y);if(k===1){txt(f.t,Math.round(f.x),Math.round(fy),f.c,'center');continue}ctx.save();ctx.translate(Math.round(f.x),Math.round(fy));ctx.scale(k,k);txt(f.t,0,0,f.c,'center');ctx.restore()}
+  // (a number pops up big and settles; at the battle's scale, never too big nor too small on the screen: sprites.js floatTxt)
+  for(const f of B.floats){const a=f.age||0,k=a<.12?1+(1-a/.12)*.6:1;floatTxt(f.t,f.x,f.y-fieldLift(f.x,f.y),f.c,k)}
   ctx.restore();
   IndividualHealth.battle();if(B.world)WorldFlags.draw(G.cam);
   battleTargetFeedback.drawTarget();

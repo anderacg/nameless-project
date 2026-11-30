@@ -466,6 +466,17 @@ function txt(s,x,y,col,al){if(TXTQ&&(ctx===TXTQ.ctx||ctx===TXTQ.lo)){TXTQ.push([
   // (on the map's canvas of VS px a game px, its picture enlarged; a battle drawn sharp (core.js bview) writes it at its own px)
   if(CVS>1&&ctx===ctx0&&MAPZOOM.map){const c=txtPic(s,col,al);ctx.drawImage(c,x-c.ox,y-c.oy);return}
   ctx.font=TXT_FONT;ctx.textAlign=al||'left';ctx.textBaseline='alphabetic';ctx.fillStyle='#000';ctx.fillText(s,x+1,y+1);ctx.fillStyle=col||'#e4e0cf';ctx.fillText(s,x,y)}
+/* a battle's floating text (a hit's number, FIRE, POUNCE: render.js drawBattle's B.floats) at the battle's own scale (the owner,
+   2026-11-30: "Can you make text show in battle scale as well and make it not too big"): as big as the fighters are drawn (8 px a
+   field's px times worldEffectScale: 3 in a fight on the map, where it was a speck), then its font held to min..max CSS px on the
+   screen at any zoom (an arena zoomed right in wrote it three times a man's head; 11.8 an arena's at its own size), in whole steps of the pixel font's 8 canvas px so its
+   letters stay crisp; drawn at the screen's own pixels where (x, y) falls under ctx's transform; pop: its size at birth */
+const FLOAT_TEXT={min:11,max:16};
+function floatTxtPx(){const M=ctx.getTransform(),w=FRAME_CSS.live?FRAME_CSS.w:cv.clientWidth,r=w&&cv.width?w/cv.width:1,css=8*worldEffectScale()*Math.hypot(M.a,M.b)*r,
+  c=Math.max(FLOAT_TEXT.min,Math.min(FLOAT_TEXT.max,css))/r;return 8*Math.max(1,Math.round(c/8))}
+function floatTxt(s,x,y,col,pop=1){const M=ctx.getTransform(),n=floatTxtPx(),d=n/8;ctx.save();ctx.setTransform(1,0,0,1,0,0);
+  ctx.translate(Math.round(M.a*x+M.c*y+M.e),Math.round(M.b*x+M.d*y+M.f));if(pop!==1)ctx.scale(pop,pop);
+  ctx.font=n+'px Silkscreen, "Courier New", monospace';ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillStyle='#000';ctx.fillText(s,d,d);ctx.fillStyle=col||'#e4e0cf';ctx.fillText(s,0,0);ctx.restore()}
 // (a label's picture: drawn as txt draws it at a whole pixel, its pen (ox, oy) a whole pixel in it, so its letters fall on the
 // same pixels; kept by text, colour and alignment, the lot let go when it grows past 600 or a font comes in)
 const TXTC=new Map();let TXTM=null;
