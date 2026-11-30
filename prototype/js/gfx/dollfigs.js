@@ -40,7 +40,10 @@ function dollParts(o){const T={dark:1},P=[],out=o.outer||'leather',arm=o.armor||
   //  barefoot, his legs wrapped in brown, a ragged fur loincloth; bare-chested under a studded leather strap (bareTop), else a scrap of
   //  a vest (a pelt for the boss); no side's colour on him (goblins fight only as foes), a leather belt over his fur)
   else if(o.race==='goblin')P.push(['hose',o.legs||'leather'],['loin','fur'],o.bareTop?['strap','leather']:['vest',out==='fur'?'fur':'leather'],['belt','leather']);
-  else{P.push(['hose',o.legs||DOLL_LEGS[[...String(o.hair)+o.skin].reduce((a,c)=>a+c.charCodeAt(0),0)%DOLL_LEGS.length]],['boots','leather']);
+  else{P.push(['hose',o.legs||DOLL_LEGS[[...String(o.hair)+o.skin].reduce((a,c)=>a+c.charCodeAt(0),0)%DOLL_LEGS.length]],['boots',o.feetC||'leather']);
+    // (what he wears on his legs and hands, worn (your hero's, a companion's: gfx/people.js legsC, feetC, handsC; the owner, 2026-11-30:
+    //  "Why heroe alway wears orange bottom? Do we have legs or bottom equipments?"): greaves over his shins, gauntlets on his hands)
+    if(o.legsC)P.push(['hose',o.legsC,{cover:'k'}]);if(o.handsC)P.push(['gauntlets',o.handsC]);
     // (no tabard (o.tabard false: your hero, his cape your colour): his armour itself shows)
     const tb=o.tabard===false?[]:o.outlaw?[['sash','team',T]]:o.surcoat?[['tabard',o.surcoat,{rows:DOLL_TABARD.coat}],['cross','team',T]]:[['tabard','team',{...T,rows:DOLL_TABARD.rows}]];
     /* (armour shows as armour (the owner, 2026-11-30: "fix the units armor to look more like armor, drop the color of each faction out

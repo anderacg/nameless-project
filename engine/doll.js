@@ -70,6 +70,8 @@
     hose:{slot:'legs',cover:'tk',mottle:.2},breeches:{slot:'legs',cover:'t',mottle:.2},
     // feet
     boots:{slot:'boots',cover:'o',rows:[13,14],extra:'k',dark:1},shoes:{slot:'boots',cover:'o',dark:1},
+    // (gauntlets: the hands in their metal or leather; greaves are the hose's part over the shins, in theirs: prototype gfx/dollfigs.js)
+    gauntlets:{slot:'boots',cover:'h'},
     // the body: a shirt (sleeves to the wrist or the elbow), a tunic to mid-thigh, a robe to the feet, a coat of mail
     shirt:{slot:'shirt',cover:'ncbul',mottle:.15},vest:{slot:'shirt',cover:'cb',mottle:.15},
     tunic:{slot:'tunic',cover:'ncbulpt',rows:[3,11],mottle:.25},robe:{slot:'tunic',cover:'ncbulptk',rows:[3,14],mottle:.25,skirt:true},

@@ -21,6 +21,12 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P,I=t.ITEMS,M=t.MONSTERS;Kit.begin('soldie
   //  equip and items"; gfx/figures.js ShieldGear): a wooden and a mithril shield two pictures, neither with your side's blue on it)
   {const blue=t.pal('blue'),has=(u,c)=>{const cv=t.unitSprite('hero',0,true,0,0),d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data,h=c.toLowerCase();for(let i=0;i<d.length;i+=4)if(d[i+3]&&'#'+[d[i],d[i+1],d[i+2]].map(v=>v.toString(16).padStart(2,'0')).join('')===h)return true;return false};
    const w=sp({offhand:t.gearId('shield',0)}),wb=blue.some(c=>has(0,c)),mi=sp({offhand:t.gearId('shield',5)}),mb=blue.some(c=>has(0,c));
-   ok(w!==mi&&!wb&&!mb,'a shield you equip shows its own material: a wooden and a mithril one two pictures, no side\'s blue on either')}}
+   ok(w!==mi&&!wb&&!mb,'a shield you equip shows its own material: a wooden and a mithril one two pictures, no side\'s blue on either')}
+  // (his legs, feet and hands as worn (the owner, 2026-11-30: "Why heroe alway wears orange bottom? Do we have legs or bottom
+  //  equipments?"): nothing on them, plain dark trousers, not leather; greaves over his shins, boots and gauntlets in their colours)
+  {const bare=parts({}),full=parts({legs:t.gearId('greaves',5),feet:t.gearId('boots',5),arms:t.gearId('gloves',5)}),L=t.spriteLook('hero',0,true,0),M=t.ITEMS[t.gearId('greaves',5)].col;
+   const hose=t.dollParts(L).filter(p=>p[0]==='hose');Object.assign(P.gear,{legs:null,feet:null,arms:null});const L0=t.spriteLook('hero',0,true,0),h0=t.dollParts(L0).find(p=>p[0]==='hose');
+   ok(h0&&h0[1]==='dark'&&hose.length===2&&hose[1][1]===M&&hose[1][2]?.cover==='k'&&full.includes('gauntlets')&&t.dollParts(L).find(p=>p[0]==='boots')[1]===t.ITEMS[t.gearId('boots',5)].col&&!bare.includes('gauntlets'),
+    'his legs as worn: bare, dark trousers ('+(h0&&h0[1])+'); greaves over his shins, boots and gauntlets in their own colour ('+full.join(' ')+')')}}
  finally{Object.assign(P.gear,g0)}
 });
