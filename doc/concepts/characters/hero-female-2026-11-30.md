@@ -11,3 +11,5 @@ The top three rows contain 15 front-view pieces; the lower three contain the sam
 Applied in [Sprite Studio](../../../engine/sprite%20arts/README.md#female-blank-hero-2026-11-30) as **Female blank hero**, using the shared 15-bone body rig and empty sockets. Layer order, source images and caches remain separate from the male base. Production native-grid animations and game integration remain future work.
 
 Head revision: the tool overrides the two original round head pieces with these face ovals. Both retain the existing head height while narrowing the lower face into a soft jaw and rounded chin. The turned head pivots at its chin, and empty ear/hair/helmet sockets follow the revised silhouette. All body pieces are preserved.
+
+The [modular hair kit](hero-hair-2026-11-30.md) now fits these oval heads in both views. All six styles are shared with the male base and retain separate front/back layers.

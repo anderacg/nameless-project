@@ -15,3 +15,5 @@ Applied in Sprite Studio (2026-11-29): the [outlined hero base](../../../engine/
 Gentler turn applied (2026-11-29): [approved blank base](hero-gentle-three-quarter-2026-11-29.png) and [complete turned parts](hero-three-quarter-parts-2026-11-29.png) replace the strict profile in Sprite Studio. The default shows more of the face and chest, both shoulders and feet, and a visible far hand. The `side` project slot is retained for compatibility; the UI calls it Gentle three-quarter.
 
 Female base (2026-11-30): [source artwork and tool notes](hero-female-2026-11-30.md) add a matching female base in Front and Gentle three-quarter, with complete outlined parts and the same skeleton/export workflow.
+
+Hairstyles (2026-11-30): [modular hair kit](hero-hair-2026-11-30.md) adds six shared styles with separate front/back layers and five colors to both bases and views in Sprite Studio.
