@@ -83,6 +83,20 @@ const WEATHER={on:true,
    green, 55% of its blue), then a thin veil of veil's colour, its last its strength at the darkest; both by the clock's darkness
    (core/clock.js). It was the veil alone, 34% strong: a px kept two thirds of its light. The fires' glow and the fireflies after it */
 const NIGHT_SKY={tint:'rgb(64,78,140)',deep:.8,veil:[10,14,50,.12]};
+/* the world's lights at night (gfx/nightlights.js; the owner, 2026-11-30: "Make night lighting across the world"). on: false (or
+   FLAMES off), none: the world as before. A building's windows: its model's glass pixels by their letter (glass: its colour's index
+   in col), added over the dark glow strong; each window comes on as the darkness (Clock.darkness) passes its own between dusk[0] and
+   dusk[1] (a hash of its id), over fade of it, and goes out so at dawn; share of the windows lit at all; flick: now and then one
+   dips (its noise at rate a second past over: by up to dip). pool: a lit building's light before its door, its reach by the lot's
+   tiles (r), its heart up px over the ground, s its strength (a fire's 1). lantern: by the door of share of the houses of the
+   tiers' holdings (off px aside, up px over the door's foot: its top), reach r, its glass down px over the ground, lit between
+   dusk; its iron and its glass. brazier: either side of the gate of the tiers' holdings' centres (apart px aside, down px before
+   it), reach r, lit between dusk; its iron, lit and shaded. most: such lights a frame; keep: the room left in the light queue
+   (FLAMES.lights) for the fires */
+const NIGHT_LIGHTS={on:true,glass:{g:0,G:0,a:0},col:[[255,188,92]],glow:.85,dusk:[.1,.6],fade:.15,share:.8,flick:{rate:.4,over:.78,dip:.5},
+  pool:{r:{1:10,2:15,4:24,8:34},up:3,s:.55},
+  lantern:{tiers:['town','city','castle','fort'],share:.5,off:4,up:9,r:11,down:6,dusk:[.2,.4],iron:'#2a2422',glow:'#ffd27a'},
+  brazier:{tiers:['village','fort','town','city','castle'],apart:9,down:3,r:22,dusk:[.15,.3],iron:['#3a3434','#24201f']},most:56,keep:24};
 /* the wind (gfx/wind.js; the owner, 2026-11-29: "make the wind system so the grass not always sway, it should sway based on wind,
    same goes for trees with leaf falling and flow with the wind (but not too much)"). Drawn only.
    Its strength, 0 (still air) to 1 (a gale): by the weather where you look (kinds: each kind's base; fronts blended as the sky is),

@@ -1108,6 +1108,10 @@ const EXPECT={W1:'fdc52781',W2:'99e50804',W3:'d8106001',W4:'444dcdf5',W5:'bc12ad
 //  placed elsewhere; that commit draws no untempered weapon differently and adds no Math.random, so it is the frame's order of its
 //  random draws, not a look. Nothing since moved it (the armour and weapon cards, barding, the carcass outline, the ground in front:
 //  fe319b58 at 9a60247, 8a238f7 and 5743451). W1-W5, W7, W8, B2 and the sums held)
+// (W6 moved 2026-11-30 again, on purpose, fe319b58 to 7eb24a18 on Linux Chromium: the owner, "Make night lighting across the world"
+//  (gfx/nightlights.js, NIGHT_LIGHTS): the first and the second spots' night frames lie by a holding, its windows, lanterns and braziers
+//  lit now (754834dc to 62e30f56, 0bfa35d3 to af671be1); the day frames and the third night unchanged, drawing only. W1-W5, W7, W8, B2
+//  and the sums held)
 const SUMS={classic:'ae8faef9','Normal s1':'d13b56ff','Normal s2':'00c4e252','Normal s3':'ac5b694b','Large s1':'ce16e24d'};
 const r0=Math.random,pn=performance.now,t0=pn.call(performance),restorePaint=Kit.paintProgress();
 Kit.progress('worldprint start');
