@@ -189,7 +189,9 @@ function lookOf(type,team,hero,v,cid,cg){
   if(o.mount==='horse')o.mountC=L.barded?'horseW':['horse','chestnut','horseB','horse','horseG','chestnut'][v];
   // (your mount under you (the owner, 2026-11-28: "make sure mount system work and horse sprite actually fit with hero when
   // mounting"): its figure's kind, its coat its own colour, a destrier barded: data/gear.js MOUNTS fig)
-  if(hero&&HERO_RIDES.on){const M=mountDef(),F=M&&M.fig;if(F){o.mount=F[0];o.mountC=M.col;o.barded=!!F[1]}}
+  if(hero&&HERO_RIDES.on){const M=mountDef(),F=M&&M.fig;if(F){o.mount=F[0];o.mountC=M.col;o.barded=!!F[1]}
+    // (the barding you put on it (the owner, 2026-11-30: "Make horse armor, mount armor more cool"): drawn by its material, heroBard)
+    const I=P.gear.marmor&&ITEMS[P.gear.marmor];if(o.mount&&I&&I.base==='barding'){o.barded=true;o.bard=heroBard(I.tier)}}
   // your hero: your race, your weapon, your armour and helm as you wear them
   if(hero||cg){const hk=hero?heroKind():cg&&cg.weapon?ITEMS[cg.weapon].kind||'melee':null,hw=hero&&P.gear.weapon?ITEMS[P.gear.weapon]:cg&&cg.weapon?ITEMS[cg.weapon]:null;
     // (a crossbow its own look, and so its own shot: the reload a crossbow's, battle/actors.js shotKind; the owner, 2026-11-01)
@@ -521,6 +523,38 @@ function horseLeg(set,P,C,near,thickTo,side){const w=s=>near?s===0?3:2:s<2?2:1,d
 // (its letters' colours: coat light, mid and shade, the mane, an eye)
 const horseCols=(C,Mn)=>({H:C[1],h:C[0],d:C[2],y:C[2],m:Mn[2],k:'#27272c'});
 // a horse standing, walking or galloping (HORSE_ART), in the cell by ps; returns the rider's seat row (drawMount's)
+/* barding (the owner, 2026-11-30: "Make horse armor, mount armor more cool"): a horse's or a stag's armour on its own pixels, o.bard
+   (data/buffs.js BARDING_TIERS look, a worn barding's: people.js lookOf; a barded kind's own, BARD_DEFAULT): kind cloth, a caparison
+   over its barrel only; else the caparison from its flank down, its hem dagged, a trim band at its top, and over it plates: the
+   crupper on its rump, the peytral on its chest, the crinet's lames down its neck (its mane left), the chanfron over its face (an eye
+   slot) and its crest (spike, plume in the side's colour, horns); leather or plate shaded from the top (plate's foot its deepest
+   tone, apart from a pale coat), mail a checker; rivets of its trim along their edges. metal: its colour (bardRamp: four tones),
+   cloth 'team' or a colour, trim its edges and rivets, ridge spikes of trim along its mane */
+// (your mount's barding by its material (data/gear.js MATERIALS: wood, bronze, iron, silver, gold, mithril, adamant): wood leather,
+// iron mail, the rest plate in its metal's colour; silver and mithril spiked, gold plumed, adamant horned and spined)
+const HERO_BARD=[{kind:'leather',metal:'#8a5a34',trim:'#c8a060'},{kind:'plate',metal:'#c08040',trim:'#f0c080'},{kind:'mail',metal:'#9aa0aa',trim:'#6e7684'},
+  {kind:'plate',metal:'#d0d6de',trim:'#ffffff',crest:'spike'},{kind:'plate',metal:'#d8b45a',trim:'#fff0a0',crest:'plume'},{kind:'plate',metal:'#7fc8d8',trim:'#e8ffff',crest:'spike'},
+  {kind:'plate',metal:'#6a4a9a',trim:'#d8a4ff',crest:'horns',ridge:true}];
+const heroBard=t=>HERO_BARD[Math.max(0,Math.min(HERO_BARD.length-1,t|0))];
+const BARD_DEFAULT={kind:'plate',metal:'#aeb6c4',trim:'#e0b040',crest:'spike'};
+const bardRamp=c=>[PX.mix(c,'#ffffff',.42),c,PX.mix(c,'#101018',.32),PX.mix(c,'#101018',.58)];
+function drawBarding(ps,on,mane,A,shape,F,y0,bob,Tm,o){const S=o.bard||BARD_DEFAULT,has=(x,y)=>on.has(x+','+y),M=bardRamp(S.metal||'#c4cad3'),Cl=S.cloth&&S.cloth!=='team'?bardRamp(S.cloth):Tm,
+    tr=S.trim||PPAL.gold[1],maned=new Set(mane.map(([x,y])=>x+','+y)),Y=y0+bob,cap0=S.kind==='cloth'?6:8,tone=(x,y,top,bot)=>S.kind==='mail'?((x+y)&1?M[1]:M[2]):top?M[0]:bot?M[2]:M[1];
+  for(let x=6;x<=22;x++){let last=-1;for(let k=cap0;k<=11;k++){const y=Y+k;if(!has(x,y))continue;last=y;ps(x,y,k===cap0?tr:k===cap0+1?Cl[1]:Cl[k%2?1:2])}if(last>=0)ps(x,last,x%3===0?tr:Cl[3])}
+  if(S.kind==='cloth')return;
+  const plate=(x0,x1,y1,y2)=>{for(let x=x0;x<=x1;x++)for(let y=Y+y1;y<=Y+y2;y++){if(!has(x,y)||maned.has(x+','+y))continue;const bot=y===Y+y2||!has(x,y+1);ps(x,y,S.kind==='plate'&&bot?M[3]:tone(x,y,!has(x,y-1),bot))}
+    for(let x=x0;x<=x1;x+=2)if(has(x,Y+y2))ps(x,Y+y2,tr)};
+  plate(6,11,5,7);plate(18,22,6,9);
+  const [hx,hy0]=A.poll[shape],hy=y0+hy0+bob+(F.head||0);
+  for(const k of on){const [x,y]=k.split(',').map(Number);if(x>=16&&x<hx&&y<Y+6&&!maned.has(k))ps(x,y,S.kind==='mail'?tone(x,y):(y-Y)&1?M[1]:M[2])}
+  // (the chanfron: the face's rows 1-4 from its brow and the nose's two, its eye a dark slot; then its crest over the ears)
+  const H=(c,r)=>has(hx+c,hy+r);for(let r=1;r<=5;r++)for(let c=1;c<=4;c++){if(!H(c,r)||r===5&&c<3)continue;ps(hx+c,hy+r,c===2&&r===2?'#1a1c26':r===1?M[0]:c===4||r===5?M[2]:M[1])}
+  const cr=S.crest,P2=(c,r,col)=>ps(hx+c,hy+r,col);
+  if(cr==='spike'){P2(2,0,M[0]);P2(2,-1,M[0]);P2(2,-2,tr)}
+  else if(cr==='plume'){P2(1,0,Tm[1]);P2(1,-1,Tm[0]);P2(0,-1,Tm[1]);P2(0,-2,Tm[0]);P2(-1,-2,Tm[1]);P2(-1,-1,Tm[2]);P2(2,0,tr)}
+  else if(cr==='horns'){const bone='#e8dcc0';P2(1,0,bone);P2(0,-1,bone);P2(-1,-1,'#c8b898');P2(3,0,bone);P2(3,-1,bone);P2(2,-2,'#c8b898')}
+  // (ridge: spikes of its trim along its crest, every other pixel of its mane's top)
+  if(S.ridge)for(const [x,y] of mane)if(!maned.has(x+','+(y-1))&&x%2===0)ps(x,y,tr)}
 function drawHorse(ps,o,walk,C,Mn,Tm,get){const A=horseBuild(),y0=A.y0,F=walk>=4?A.gallop[(walk-4)%4]:walk>=0?A.walk[walk%4]:A.idle[0],bob=F.bob,shape=F.body||'stand',col=horseCols(C,Mn),on=new Set();
   // the legs behind the body, the far pair first: from the hip, inside it, to the hoof
   for(const i of [0,2,1,3]){const L=F.legs[i],h=A.hips[i],G=y0+A.ground;horseLeg(ps,[[h+L[0],y0+8+bob],[h+L[1],G-L[2]],[h+L[3],G-L[4]],[h+L[5],G-L[6]]],C,i%2===1,y0+9+bob+A.thick,i<2?-1:1)}
@@ -533,7 +567,8 @@ function drawHorse(ps,o,walk,C,Mn,Tm,get){const A=horseBuild(),y0=A.y0,F=walk>=4
   if(get)mountCoat((x,y,c)=>c?ps(x,y,c):on.has(x+','+y)?get(x,y):null,32,32,C,false);
   horseDetail(ps,on,mane,A,F,shape,C,Mn,Tm,o,y0+bob);
   // barded: the side's colour over its body; else a saddle (and, no one in it, a cloth under it, its pommel, cantle and stirrup)
-  if(o.barded){const deep=HORSE_TACK.on&&A.poll,rows=deep?[Tm[1],PPAL.gold[1],Tm[1],Tm[1],Tm[2],Tm[2]]:[Tm[0],PPAL.gold[1],Tm[2],null];for(let x=6;x<=22;x++)rows.forEach((c,k)=>{const y=y0+6+k+bob;if(on.has(x+','+y))ps(x,y,c||(x%2?Tm[3]:Tm[2]))});
+  if(o.barded&&A.poll&&A.head)drawBarding(ps,on,mane,A,shape,F,y0,bob,Tm,o);
+  else if(o.barded){const deep=HORSE_TACK.on&&A.poll,rows=deep?[Tm[1],PPAL.gold[1],Tm[1],Tm[1],Tm[2],Tm[2]]:[Tm[0],PPAL.gold[1],Tm[2],null];for(let x=6;x<=22;x++)rows.forEach((c,k)=>{const y=y0+6+k+bob;if(on.has(x+','+y))ps(x,y,c||(x%2?Tm[3]:Tm[2]))});
     // (its hem dagged: every other pixel along its foot a shade deeper, a gilt point between)
     if(deep)for(let x=6;x<=22;x++){let y=-1;for(let k=0;k<6;k++)if(on.has(x+','+(y0+6+k+bob)))y=y0+6+k+bob;if(y>=0)ps(x,y,x%3===0?PPAL.gold[2]:Tm[3])}}
   else{const tk=HORSE_TACK.on;if(tk||o.saddled)for(let x=10;x<=16;x++){ps(x,y0+7+bob,Tm[1]);ps(x,y0+8+bob,Tm[2]);ps(x,y0+9+bob,tk?Tm[3]:x%2?Tm[3]:Tm[2])}

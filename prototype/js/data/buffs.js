@@ -57,4 +57,22 @@ Object.assign(BUFFS,{
   weapon6:{n:'Dragonfang',d:'Legendary: red-gold steel quenched in dragonfire, embers in its runes, on black dragonhide',at:'smith',need:{tier:4},cost:50,who:{armed:true},line:'weapon',step:6,glow:'#ff7a30',mods:{dmgPct:.08},
     temper:{blade:['#fff0c0','#ffb05a','#e0602a','#a83018'],haft:['#4a3a3a','#2e2222','#1e1414','#120c0c'],guard:['#ffe07a','#e0a030','#a86418','#6e3e10'],rune:'#ffe07a',tip:'#ffd040'}}});
 // (each ladder by its line: data/buffs.js's own ids in order, world/buffs.js Buffs.top, next)
-const LADDERS={armour:ARMOUR_TIERS,weapon:WEAPON_TIERS};
+/* barding, a ladder for your riders' mounts (the owner, 2026-11-30: "Make horse armor, mount armor more cool"): six, from a quilted
+   caparison to dragonscale, bought in turn at a smithy for a group of riders (who: mounted men who wear armour); mods: what each adds
+   (their health, on the one before); barding.look how the horse is drawn in it (gfx/people.js drawBarding: kind, metal, cloth, trim,
+   crest, ridge); glow its colour on the card */
+const BARDING_TIERS=['barding1','barding2','barding3','barding4','barding5','barding6'];
+Object.assign(BUFFS,{
+  barding1:{n:'Quilted caparison',d:'A padded caparison in your colours, trimmed in gold',at:'smith',need:{tier:3},cost:6,who:{unit:'mounted',armoured:true},line:'barding',step:1,glow:'#9fd18a',mods:{hpPct:.04},
+    barding:{look:{kind:'cloth',trim:'#e0b040'}}},
+  barding2:{n:'Leather barding',d:'Boiled leather over the rump, chest, neck and face',at:'smith',need:{tier:3},cost:12,who:{unit:'mounted',armoured:true},line:'barding',step:2,glow:'#b48654',mods:{hpPct:.04},
+    barding:{look:{kind:'leather',metal:'#8a5a34',trim:'#c8a060'}}},
+  barding3:{n:'Mail barding',d:'Iron mail over the horse, a steel face plate',at:'smith',need:{tier:3},cost:20,who:{unit:'mounted',armoured:true},line:'barding',step:3,glow:'#a6adb8',mods:{hpPct:.05},
+    barding:{look:{kind:'mail',metal:'#9aa0aa',trim:'#6e7684'}}},
+  barding4:{n:'Plate barding',d:'Steel plates on rump, chest and neck, a spiked chanfron',at:'smith',need:{tier:3},cost:30,who:{unit:'mounted',armoured:true},line:'barding',step:4,glow:'#e6edf6',mods:{hpPct:.06},
+    barding:{look:{kind:'plate',metal:'#b4bccb',trim:'#e8ecf2',crest:'spike'}}},
+  barding5:{n:'Gilded barding',d:'Gilded plate and a plumed chanfron over a caparison of your colours',at:'smith',need:{tier:4},cost:44,who:{unit:'mounted',armoured:true},line:'barding',step:5,glow:'#f4cc52',mods:{hpPct:.06},
+    barding:{look:{kind:'plate',metal:'#d8b45a',trim:'#fff0a0',crest:'plume'}}},
+  barding6:{n:'Dragonscale barding',d:'Black dragonscale plates, a horned chanfron, a spined crest and a crimson caparison',at:'smith',need:{tier:4},cost:64,who:{unit:'mounted',armoured:true},line:'barding',step:6,glow:'#e8482e',mods:{hpPct:.07},
+    barding:{look:{kind:'plate',metal:'#3a3542',trim:'#c0402a',crest:'horns',cloth:'#7a1a1a',ridge:true}}}});
+const LADDERS={armour:ARMOUR_TIERS,weapon:WEAPON_TIERS,barding:BARDING_TIERS};

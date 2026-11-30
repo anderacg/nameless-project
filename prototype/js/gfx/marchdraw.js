@@ -4,7 +4,7 @@
 // off, drawn apart: a flag's spear, gfx/marchgear.js).
 // (his look, as his sprite's: sprites.js spriteLook, kept on him)
 function marchLook(u,o){const type=u.character?u.type.replace(/^comp_/,''):u.type,hero=type==='hero',col=o.look().col;
-  const cl=dressClimAt(o.x,o.y),mt=hero?P.gear.mount||'':'',ar=marchArmour(type,o),tw=marchTemper(type,o);if(!u.mLook||u.mLookC!==col||u.mLookW!==cl||u.mLookM!==mt||(u.mLookA|0)!==ar||(u.mLookT|0)!==tw){u.mLookM=mt;u.mLookA=ar;u.mLookT=tw;const L=dressedIn(cl,()=>armouredIn(ar,()=>temperedIn(tw,()=>spriteLook(type,o.mapKind==='monster'?1:0,hero,hero||u.row==='leader'?0:u.id%6,col))));u.mLook=o.unarmed?{...L,weapon:null,slung:WPN[L.weapon]?null:L.weapon}:L;u.mLookC=col;u.mLookW=cl}return u.mLook}// (unarmed (refugees): their tools slung on their backs, nothing in hand)
+  const cl=dressClimAt(o.x,o.y),mt=hero?P.gear.mount||'':'',ar=marchArmour(type,o),tw=marchTemper(type,o),tb=marchBarding(type,o);if(!u.mLook||u.mLookC!==col||u.mLookW!==cl||u.mLookM!==mt||(u.mLookA|0)!==ar||(u.mLookT|0)!==tw||(u.mLookB|0)!==tb){u.mLookM=mt;u.mLookA=ar;u.mLookT=tw;u.mLookB=tb;const L=dressedIn(cl,()=>armouredIn(ar,()=>temperedIn(tw,()=>bardedIn(tb,()=>spriteLook(type,o.mapKind==='monster'?1:0,hero,hero||u.row==='leader'?0:u.id%6,col)))));u.mLook=o.unarmed?{...L,weapon:null,slung:WPN[L.weapon]?null:L.weapon}:L;u.mLookC=col;u.mLookW=cl}return u.mLook}// (unarmed (refugees): their tools slung on their backs, nothing in hand)
 // (his stride's frame on the march, 0-3: by the way he has walked, a step each WALK.foot × WALK.step px, so his feet keep to the ground)
 const marcherStep=u=>footFrame(u.walk,u.id);
 // (drawn walking: stepping, and not yet at his place: there, he stands at once, not on his last stride frozen for the rest of
@@ -12,11 +12,12 @@ const marcherStep=u=>footFrame(u.walk,u.id);
 const marchWalks=u=>!!u.walking&&!(u.tg&&Math.hypot(u.x-u.tg.x,u.y-u.tg.y)<MARCH_MOVE.home);
 function marchSprite(u,o,pose,bare){
   const type=chiefLookType(u.character?u.type.replace(/^comp_/,''):u.type,o.ld?.band),hero=type==='hero',lead=hero||u.row==='leader';
-  return dressedIn(dressClimAt(o.x,o.y),()=>armouredIn(marchArmour(type,o),()=>temperedIn(marchTemper(type,o),()=>unitSprite(type,o.mapKind==='monster'?1:0,hero,lead?0:u.id%6,pose??(marchWalks(u)?2+marcherStep(u):0),!!bare,!!o.unarmed,o.look().col))));
+  return dressedIn(dressClimAt(o.x,o.y),()=>armouredIn(marchArmour(type,o),()=>temperedIn(marchTemper(type,o),()=>bardedIn(marchBarding(type,o),()=>unitSprite(type,o.mapKind==='monster'?1:0,hero,lead?0:u.id%6,pose??(marchWalks(u)?2+marcherStep(u):0),!!bare,!!o.unarmed,o.look().col)))));
 }
 // (your marchers in the finest armour a group of their kind wears: world/buffs.js Buffs.kindArmour; anyone else's in their own)
 const marchArmour=(type,o)=>o===P&&type!=='hero'&&armourable(type)?Buffs.kindArmour(type):0;
 const marchTemper=(type,o)=>o===P&&type!=='hero'&&armable(type)?Buffs.kindStep(type,'weapon'):0;// (and their weapons)
+const marchBarding=(type,o)=>o===P&&type!=='hero'&&armourable(type)&&ST[type]?.mounted?Buffs.kindStep(type,'barding'):0;// (and their mounts' barding)
 // (your army's pictures made ahead in a frame's spare time (main.js paintIdle): standing and its four strides, armed and bare, one man
 // of each kind and look a call, in turn; each first built as he set off had cost a frame 25-50 ms (the owner, 2026-11-17: "lag/freeze"))
 const MARCH_WARM={on:true,poses:[0,2,3,4,5],i:0};

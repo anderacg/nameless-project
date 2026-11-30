@@ -27,12 +27,12 @@ const Buffs={
   // (a new man's share: what a group's upgrades cost a man)
   perMan(id){return this.list(id).reduce((n,x)=>n+(BUFFS[x.id].cost||0),0)},
   // why a group cannot have b here now ('' when it can)
-  why(t,place,id,b){const B=BUFFS[b];return !B||!this.offer(t,place).includes(b)?'Not offered here':this.has(id,b)?'They have it':!this.fits(B,this.kindOf(id),this.statsOf(id))?'Not for their kind':B.armour&&this.armourWhy(id,B)||B.line==='weapon'&&this.weaponWhy(id,B)||(P.gold<this.price(id,b)?'Not enough gold':'')},
+  why(t,place,id,b){const B=BUFFS[b];return !B||!this.offer(t,place).includes(b)?'Not offered here':this.has(id,b)?'They have it':!this.fits(B,this.kindOf(id),this.statsOf(id))?'Not for their kind':B.armour&&this.armourWhy(id,B)||B.line&&!B.armour&&this.weaponWhy(id,B)||(P.gold<this.price(id,b)?'Not enough gold':'')},
   // (a suit of armour (data/buffs.js ARMOUR_TIERS): not one their own matches, nor before the one under it, unless theirs is as good)
   armourWhy(id,B){const own=armorValue(this.statsOf(id)||{}),i=ARMOUR_TIERS.indexOf(this.idOf(B)),prev=BUFFS[ARMOUR_TIERS[i-1]];
     return B.armour.av<=own?'Their own is as good':prev&&prev.armour.av>own&&!this.has(id,ARMOUR_TIERS[i-1])?'First: '+prev.n:''},
-  // (a tempering of weapons (WEAPON_TIERS): the one before it first)
-  weaponWhy(id,B){const i=WEAPON_TIERS.indexOf(this.idOf(B)),prev=WEAPON_TIERS[i-1];return prev&&!this.has(id,prev)?'First: '+BUFFS[prev].n:''},
+  // (a tempering of weapons or a barding (WEAPON_TIERS, BARDING_TIERS): the one before it first)
+  weaponWhy(id,B){const T=LADDERS[B.line],i=T.indexOf(this.idOf(B)),prev=T[i-1];return prev&&!this.has(id,prev)?'First: '+BUFFS[prev].n:''},
   idOf(B){return Object.keys(BUFFS).find(k=>BUFFS[k]===B)},
   /* a ladder (data/buffs.js LADDERS: line armour or weapon): top, the finest a group has of it that fits its kind (its BUFFS id, or
      null); step, its step (0 none); next, the next it may have (armour: none its own matches); kindStep, the finest any group of
@@ -62,7 +62,7 @@ const Buffs={
 const BUFFED=new WeakSet();
 function buffUnit(u){if(BUFFED.has(u))return;BUFFED.add(u);if(u.team!==0)return;const g=B.groups[u.grp];if(!g?.player&&!u.hero)return;
   const id=u.hero?'hero':u.comp&&u.leader?.comp?'comp_'+u.leader.comp:null,list=id?Buffs.list(id):battleRec(g)?.buffs||[];if(!list.length)return;
-  const top=Buffs.armourTop(list,u.type,u.s),tw=Buffs.top(list,u.type,u.s,'weapon');if(top)u.armour=BUFFS[top].step;if(tw)u.temper=BUFFS[tw].step;// (drawn in them: gfx/sprites.js actorSprite, weapons.js heldNow)
+  const top=Buffs.armourTop(list,u.type,u.s),tw=Buffs.top(list,u.type,u.s,'weapon'),tb=Buffs.top(list,u.type,u.s,'barding');if(top)u.armour=BUFFS[top].step;if(tw)u.temper=BUFFS[tw].step;if(tb)u.barding=BUFFS[tb].step;// (drawn in them: gfx/sprites.js actorSprite, weapons.js heldNow)
   const s=Buffs.apply(u.s,list,u.type);if(s===u.s)return;if(s.hp!==u.s.hp){const full=u.hp>=u.max;u.max=s.hp;if(full)u.hp=s.hp}u.s=s}
 // (a kind that wears armour: a soldier drawn in a soldier's kit; no beast, mage, wild thing, goblin, nor your hero or a companion,
 // who wear what you give them)

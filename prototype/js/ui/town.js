@@ -239,9 +239,12 @@ function buffShop(t,place){const all=Buffs.offer(t,place),ids=all.filter(b=>!BUF
    button to its card for each (armourCard); forged there for the whole group (its price for all; the last two of each only at a
    city's or a castle's smithy) */
 function armourShop(t,place){const L='<div class="lab">Armour and weapons for your soldiers</div>',gs=partyRoster(P).groups.filter(g=>armourable(g.type));if(!gs.length)return L+'<p class="muted">None of yours wears armour.</p>';
-  return L+gs.map(g=>{const a=Buffs.step(g.id,'armour'),w=Buffs.step(g.id,'weapon'),nA=Buffs.next(g.id,'armour'),nW=armable(g.type)&&Buffs.next(g.id,'weapon');
-    const pics='<span class="armour-pics">'+kitPic(g.type,a,w)+(nA?'<i>›</i>'+kitPic(g.type,BUFFS[nA].step,w):'')+'</span>',line=(l,nx)=>kitNow(g.id,l)+(nx?' › '+BUFFS[nx].n:', the finest');
-    return railRow(htmlText(armyGroupLabel(g.id)),pics+htmlText('Armour: '+line('armour',nA)+(armable(g.type)?'. Weapons: '+line('weapon',nW):'')),railBtn('armour-open',g.id+'|armour',nA?'Upgrade armour':'See armour')+(armable(g.type)?railBtn('armour-open',g.id+'|weapon',nW?'Upgrade weapons':'See weapons'):''))}).join('')}
+  return L+gs.map(g=>{const a=Buffs.step(g.id,'armour'),w=Buffs.step(g.id,'weapon'),b=Buffs.step(g.id,'barding'),ls=kitLines(g.type),nx={};for(const l of ls)nx[l]=Buffs.next(g.id,l);
+    const pics='<span class="armour-pics">'+kitPic(g.type,a,w,b)+(nx.armour?'<i>›</i>'+kitPic(g.type,BUFFS[nx.armour].step,w,b):'')+'</span>',line=l=>KIT_LINE[l].n+': '+kitNow(g.id,l)+(nx[l]?' › '+BUFFS[nx[l]].n:', the finest');
+    return railRow(htmlText(armyGroupLabel(g.id)),pics+htmlText(ls.map(line).join('. ')),ls.map(l=>railBtn('armour-open',g.id+'|'+l,(nx[l]?'Upgrade ':'See ')+KIT_LINE[l].n.toLowerCase())).join(''))}).join('')}
+// (the ladders a kind may climb: armour; weapons if it fights with a blade or a spear (armable); barding if it rides)
+const KIT_LINE={armour:{n:'Armour'},weapon:{n:'Weapons'},barding:{n:'Barding'}};
+const kitLines=k=>['armour',...(armable(k)?['weapon']:[]),...(ST[k]?.mounted?['barding']:[])];
 // (what a group has of a ladder: its step's name, or its own)
 const kitNow=(id,line)=>{const n=Buffs.step(id,line);return n?BUFFS[LADDERS[line][n-1]].n:line==='armour'?'their own '+armorOf(ST[Buffs.kindOf(id)]):'their own'};
 /* the kit card (the owner, 2026-11-30: "Make unit upgrade looks more interesting, like having a shiny effects and separated card
@@ -251,17 +254,17 @@ const kitNow=(id,line)=>{const n=Buffs.step(id,line);return n?BUFFS[LADDERS[line
    large, shining the same (the men holding theirs: the smithy's list); what it changes; the six as a ladder, each drawn (had, the next, out of reach); a Forge button for
    the whole group; forged, a flash and the new step shown off (ARMOUR_REVEAL s). Reduced motion: still pictures */
 const ARMOUR_REVEAL=1.6,ROMAN=['I','II','III','IV','V','VI'];
-function armourCard(t,place,c){const id=c.id,k=Buffs.kindOf(id),line=c.line==='weapon'&&armable(k)?'weapon':'armour',W=line==='weapon',T=LADDERS[line],n=Buffs.step(id,line),nx=Buffs.next(id,line),N=nx&&BUFFS[nx],cur=n?BUFFS[T[n-1]]:null,
-    own=armorValue(ST[k]),men=Buffs.men(id),a0=Buffs.step(id,'armour'),w0=Buffs.step(id,'weapon'),show=N||cur,fresh=c.forged&&performance.now()/1000-c.forged.at<ARMOUR_REVEAL,glow=(show&&show.glow)||'#b48654',
+function armourCard(t,place,c){const id=c.id,k=Buffs.kindOf(id),ls=kitLines(k),line=ls.includes(c.line)?c.line:'armour',W=line==='weapon',H=line==='barding',T=LADDERS[line],n=Buffs.step(id,line),nx=Buffs.next(id,line),N=nx&&BUFFS[nx],cur=n?BUFFS[T[n-1]]:null,
+    own=armorValue(ST[k]),men=Buffs.men(id),a0=Buffs.step(id,'armour'),w0=Buffs.step(id,'weapon'),b0=Buffs.step(id,'barding'),show=N||cur,fresh=c.forged&&performance.now()/1000-c.forged.at<ARMOUR_REVEAL,glow=(show&&show.glow)||'#b48654',
     why=N&&(!Buffs.offer(t,place).includes(nx)?'Forged at a city\'s or a castle\'s smithy':Buffs.why(t,place,id,nx));
-  const at=step=>W?kitPicUrl(k,a0,step):kitPicUrl(k,step,w0),spark='<i class="asp a1"></i><i class="asp a2"></i><i class="asp a3"></i><i class="asp a4"></i>';
+  const at=step=>W?kitPicUrl(k,a0,step,b0):H?kitPicUrl(k,a0,w0,step):kitPicUrl(k,step,w0,b0),spark='<i class="asp a1"></i><i class="asp a2"></i><i class="asp a3"></i><i class="asp a4"></i>';
   const fig=(step,cls,cap)=>{const u=W?weaponPicUrl(k,step):at(step);return '<figure class="afig'+(W?' wpn':'')+(cls?' '+cls:'')+'" style="--pic:url('+u+')"><span class="afig-in"><img alt="" src="'+u+'">'+(cls?spark:'')+'</span><figcaption>'+cap+'</figcaption></figure>'};
   const stat=(l,a,b)=>'<div class="ast"><span>'+l+'</span><b>'+a+(b!=null?' <i>›</i> <em>'+b+'</em>':'')+'</b></div>';
-  const dmg=step=>Math.round(T.slice(0,step).reduce((v,b)=>v+(BUFFS[b].mods?.dmgPct||0),0)*100),av=cur&&!W?cur.armour.av:own,kind=cur&&!W?cur.armour.kind:armorOf(ST[k]);
-  const ladder='<div class="aladder" aria-label="'+(W?'The six temperings':'The six suits')+'">'+T.map((b,i)=>{const B=BUFFS[b],had=Buffs.has(id,b)||!W&&B.armour.av<=own,st=had?'worn':b===nx?'next':'far';
-    return '<span class="apip '+st+(B.step===n?' cur':'')+'" style="--glow:'+B.glow+'" title="'+htmlText(B.n+(W?', +'+dmg(B.step)+'% damage':', '+B.armour.av+' armour'))+'"><img alt="" src="'+(W?weaponPicUrl(k,B.step):at(B.step))+'"><b>'+ROMAN[i]+'</b></span>'}).join('')+'</div>';
-  const sw=armable(k)?'<div class="aswitch">'+['armour','weapon'].map(l=>'<button class="tbtn'+(l===line?' on':'')+'" type="button" data-act="armour-open" data-arg="'+id+'|'+l+'"'+(l===line?' aria-pressed="true"':'')+'>'+(l==='armour'?'Armour':'Weapons')+'</button>').join('')+'</div>':'';
-  const stats=W?stat('Damage','+'+dmg(n)+'%',N?'+'+dmg(N.step)+'%':null):stat('Armour',av,N?N.armour.av+' (+'+(N.armour.av-av)+')':null)+stat('Kind',kind,N&&N.armour.kind!==kind?N.armour.kind:null);
+  const sum=(step,m)=>Math.round(T.slice(0,step).reduce((v,b)=>v+(BUFFS[b].mods?.[m]||0),0)*100),dmg=step=>sum(step,'dmgPct'),hp=step=>sum(step,'hpPct'),A=line==='armour',av=cur&&A?cur.armour.av:own,kind=cur&&A?cur.armour.kind:armorOf(ST[k]);
+  const ladder='<div class="aladder" aria-label="'+(W?'The six temperings':'The six suits')+'">'+T.map((b,i)=>{const B=BUFFS[b],had=Buffs.has(id,b)||A&&B.armour.av<=own,st=had?'worn':b===nx?'next':'far';
+    return '<span class="apip '+st+(B.step===n?' cur':'')+'" style="--glow:'+B.glow+'" title="'+htmlText(B.n+(W?', +'+dmg(B.step)+'% damage':H?', +'+hp(B.step)+'% health':', '+B.armour.av+' armour'))+'"><img alt="" src="'+(W?weaponPicUrl(k,B.step):at(B.step))+'"><b>'+ROMAN[i]+'</b></span>'}).join('')+'</div>';
+  const sw=ls.length>1?'<div class="aswitch">'+ls.map(l=>'<button class="tbtn'+(l===line?' on':'')+'" type="button" data-act="armour-open" data-arg="'+id+'|'+l+'"'+(l===line?' aria-pressed="true"':'')+'>'+KIT_LINE[l].n+'</button>').join('')+'</div>':'';
+  const stats=W?stat('Damage','+'+dmg(n)+'%',N?'+'+dmg(N.step)+'%':null):H?stat('Health','+'+hp(n)+'%',N?'+'+hp(N.step)+'%':null):stat('Armour',av,N?N.armour.av+' (+'+(N.armour.av-av)+')':null)+stat('Kind',kind,N&&N.armour.kind!==kind?N.armour.kind:null);
   return sw+'<div class="acard'+(fresh?' forged':'')+'" style="--glow:'+glow+'">'+(fresh?'<div class="aforged" role="status">Forged: '+htmlText(c.forged.n)+'</div>':'')+
     '<div class="acard-top">'+(N?fig(n,'','Now: '+htmlText(kitNow(id,line)))+'<span class="aarrow">›</span>'+fig(N.step,'shiny','Next: '+htmlText(N.n)):fig(n,'shiny',htmlText(kitNow(id,line))+', the finest'))+
     '<div class="astats"><strong>'+htmlText(N?N.n:cur?cur.n:'Their own')+'</strong><small>'+htmlText(N?N.d:cur?cur.d:'')+'</small>'+stats+stat('Men',men)+(N?stat('Cost',N.cost+'g a man'):'')+
@@ -272,8 +275,8 @@ const ARMOUR_PICS=new Map();
 const cropPic=(s,k)=>{const d=s.getContext('2d').getImageData(0,0,s.width,s.height).data;let x0=s.width,y0=s.height,x1=-1,y1=-1;
   for(let y=0;y<s.height;y++)for(let x=0;x<s.width;x++)if(d[(y*s.width+x)*4+3]){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}
   const w=Math.max(1,x1-x0+1),h=Math.max(1,y1-y0+1);return mkc(w*k,h*k,g=>{g.imageSmoothingEnabled=false;g.drawImage(s,x0,y0,w,h,0,0,w*k,h*k)}).toDataURL()};
-const kitPic=(type,a,w)=>'<img alt="" src="'+kitPicUrl(type,a,w)+'">',armourPic=(type,n)=>kitPic(type,n,0),armourPicUrl=(type,n)=>kitPicUrl(type,n,0);
-function kitPicUrl(type,a,w=0){const k=type+'|'+a+'|'+w;let u=ARMOUR_PICS.get(k);if(!u){u=cropPic(armouredIn(a,()=>temperedIn(w,()=>unitSprite(type,0,false,0,0))),3);ARMOUR_PICS.set(k,u)}return u}
+const kitPic=(type,a,w,b)=>'<img alt="" src="'+kitPicUrl(type,a,w,b)+'">',armourPic=(type,n)=>kitPic(type,n,0,0),armourPicUrl=(type,n)=>kitPicUrl(type,n,0,0);
+function kitPicUrl(type,a,w=0,b=0){const k=type+'|'+a+'|'+w+'|'+b;let u=ARMOUR_PICS.get(k);if(!u){u=cropPic(kittedIn({armour:a,temper:w,barding:b},()=>unitSprite(type,0,false,0,0)),3);ARMOUR_PICS.set(k,u)}return u}
 function weaponPicUrl(type,w){const L=lookOf(type,0,false,0),wk=heldWeapon(L)||'sword',k='wpn|'+wk+'|'+w;let u=ARMOUR_PICS.get(k);
   if(!u){u=cropPic(weaponSprite(wk,'blue',pal(L.skin)[1],Math.round(WEAPON_STEPS*7/8),undefined,false,w),6);ARMOUR_PICS.set(k,u)}return u}
 // (one bought: its group, the upgrade, a line of it)
@@ -286,8 +289,8 @@ class Smithy extends Place{
   // the smithy; arg 'id|line', a bare id its armour)
   card(t){const c=this.armourAt;return c&&c.at===t.name&&partyRoster(P).groups.some(g=>g.id===c.id)?c:null}
   page(t){const c=this.card(t);return c?this.shut(t)||armourCard(t,this.id,c):super.page(t)}
-  view(t){const c=this.card(t);return c?{title:c.line==='weapon'?'Weapons':'Armour',sub:armyGroupLabel(c.id)+', '+t.name,back:['armour-close',null,'Back']}:null}
-  openArmour(arg,t){const [id,line]=String(arg).split('|');this.armourAt={at:t.name,id,line:line==='weapon'?'weapon':'armour'}}
+  view(t){const c=this.card(t);return c?{title:(KIT_LINE[c.line]||KIT_LINE.armour).n,sub:armyGroupLabel(c.id)+', '+t.name,back:['armour-close',null,'Back']}:null}
+  openArmour(arg,t){const [id,line]=String(arg).split('|');this.armourAt={at:t.name,id,line:KIT_LINE[line]?line:'armour'}}
   closeArmour(){this.armourAt=null}
   // (the next step up forged for the whole group: its reveal)
   forgeArmour(id,t){const c=this.card(t),nx=c&&Buffs.next(id,c.line);if(!nx||!Buffs.buy(t,this.id,id,nx))return;c.forged={n:BUFFS[nx].n,at:performance.now()/1000};log(armyGroupLabel(id)+': '+BUFFS[nx].n+', forged at '+t.name+'.','gold')}
