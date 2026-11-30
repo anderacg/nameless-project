@@ -801,16 +801,34 @@ function liftGround(x,y){return WorldGround.unproject(x,y)}
 // over it, where a ridge nearer hides it (liftFront); not while it is drawn again alone for its outline (depth.js ghostOver: the
 // ground's strips were outlined too, a box round a carcass by a slope, the owner, 2026-11-30: "when i hunt and carcass laying on the
 // floor but the floor got highlighted")
-function liftDraw(e,front){const x=e.lx??e.x;if(x==null){e.f();return}if(typeof WDEPTH!=='undefined'&&WDEPTH.ghosting)front=false;const y=e.ly??e.y,L=liftAt(x,y);if(!L){e.f();if(front){if(!(typeof ON_DECK!=='undefined'&&ON_DECK))liftFront(x,y,0);bridgeOver(x,y,0)}return}
+function liftDraw(e,front){const x=e.lx??e.x;if(x==null){e.f();return}if(typeof WDEPTH!=='undefined'&&WDEPTH.ghosting)front=false;const y=e.ly??e.y,L=liftAt(x,y),deck=typeof ON_DECK!=='undefined'&&ON_DECK,plan=front&&!deck?liftPlan(x,y,L):null;
+  if(plan)liftSave(plan);
+  if(!L){e.f();if(front){if(!deck)liftFront(x,y,0,plan);bridgeOver(x,y,0)}return}
   if(e.fl&&!front){const was=LIFT_NOW;LIFT_NOW=L;try{e.fl(L)}finally{LIFT_NOW=was}return}// (what draws itself at its lift (a prop): no context saved round it)
   const was=LIFT_NOW,nl=LIGHTQ.length,nb=BANNERQ.length;LIFT_NOW=L;ctx.save();ctx.translate(0,-L);try{e.f()}finally{ctx.restore();LIFT_NOW=was}
-  for(let i=nl;i<LIGHTQ.length;i++)LIGHTQ[i].y-=L;for(let i=nb;i<BANNERQ.length;i++)BANNERQ[i].lift=L;if(front){if(!(typeof ON_DECK!=='undefined'&&ON_DECK))liftFront(x,y,L);bridgeOver(x,y,L)}}// (on a bridge's deck (ON_DECK, render.js drawMover) no ground nearer is drawn over him: its lift is the water's, not the deck's)
-// (the ground nearer than (x, y) where it shows over the man standing there: his box, a column at a time, from the chunk's picture)
-function liftFront(x,y,L){const cam={x:Math.floor(G.cam.x),y:Math.floor(G.cam.y)},WA=WorldArt,top=Math.floor(y-L-26),bot=Math.floor(y-L),x0=Math.floor(x-9),x1=Math.floor(x+9),cx=Math.floor(x/CHUNK);
+  for(let i=nl;i<LIGHTQ.length;i++)LIGHTQ[i].y-=L;for(let i=nb;i<BANNERQ.length;i++)BANNERQ[i].lift=L;if(front){if(!deck)liftFront(x,y,L,plan);bridgeOver(x,y,L)}}// (on a bridge's deck (ON_DECK, render.js drawMover) no ground nearer is drawn over him: its lift is the water's, not the deck's)
+// (the ground nearer than (x, y) where it shows over the man standing there: his box, a column at a time (liftPlan: the runs of each
+// column whose ground lies in front of him). Put back over him as the scene showed it just before he was drawn (liftSave, then
+// liftFront: its ground, the realm's tint, its grass and flowers, all of it), not copied from the chunk's bare ground picture, which
+// came out a paler patch on him (the owner, 2026-11-30: "When climbing at this ankle the tile is bugged and sprite looks not
+// realistic"); and only for a rise worth the name: a man in a shallow dip, a path graded into a slope or a creek's bed, the ground in
+// front up no more than LIFT_FRONT.shallow px over his within look px ahead, keeps his legs, where the bank cut him off at the knee)
+const LIFT_FRONT={shallow:6,look:8};
+const frontRise=(x,y,L)=>{let m=0;for(let k=1;k<=LIFT_FRONT.look;k++)m=Math.max(m,liftAt(x,y+k)-L);return m};
+function liftPlan(x,y,L){const WA=WorldArt,top=Math.floor(y-L-26),bot=Math.floor(y-L),x0=Math.floor(x-9),x1=Math.floor(x+9);
   const depAt=(px,py)=>{const c=WA.chunks.get(Math.floor(py/CHUNK)*WA.cols+Math.floor(px/CHUNK));if(!c||!c.dep||px<0||py<0)return -1;return c.dep[(py-Math.floor(py/CHUNK)*CHUNK)*c.cv.width+px-Math.floor(px/CHUNK)*CHUNK]};
-  const lim=Math.floor(y)+1;let any=false;for(const py of [bot-1,bot-6,bot-14])if(depAt(Math.floor(x),py)>lim){any=true;break}if(!any)return;
-  for(let px=x0;px<=x1;px++){let a=-1;for(let py=top;py<=bot+1;py++){const hid=depAt(px,py)>lim;if(hid&&a<0)a=py;if((!hid||py===bot+1)&&a>=0){const e=hid?py+1:py,c=WA.chunks.get(Math.floor(a/CHUNK)*WA.cols+Math.floor(px/CHUNK));
-        if(c&&c.fcv){const X=Math.floor(px/CHUNK)*CHUNK,Y=Math.floor(a/CHUNK)*CHUNK,r=c.fr||1,h=Math.min(e,Y+CHUNK)-a;if(h>0)ctx.drawImage(c.fcv,(px-X)*r,(a-Y)*r,r,h*r,px-cam.x,a-cam.y,1,h)}a=-1}}}}
+  const lim=Math.floor(y)+1;let any=false;for(const py of [bot-1,bot-6,bot-14])if(depAt(Math.floor(x),py)>lim){any=true;break}if(!any||frontRise(x,y,L)<=LIFT_FRONT.shallow)return null;
+  const runs=[];for(let px=x0;px<=x1;px++){let a=-1;for(let py=top;py<=bot+1;py++){const hid=depAt(px,py)>lim;if(hid&&a<0)a=py;if((!hid||py===bot+1)&&a>=0){const e=hid?py+1:py;if(e>a)runs.push(px,a,e-a);a=-1}}}
+  return runs.length?{runs,x0,x1:x1+1,y0:top,y1:bot+2,cam:{x:Math.floor(G.cam.x),y:Math.floor(G.cam.y)}}:null}
+// (the scene under his box, before he is drawn: its own pixels at the canvas's own scale, into one kept canvas)
+let LIFT_CV=null;
+function liftSave(p){const m=ctx.getTransform(),cv=ctx.canvas,X=v=>m.a*(v-p.cam.x)+m.e,Y=v=>m.d*(v-p.cam.y)+m.f;
+  const sx=Math.max(0,Math.floor(X(p.x0))),sy=Math.max(0,Math.floor(Y(p.y0))),w=Math.min(cv.width,Math.ceil(X(p.x1)))-sx,h=Math.min(cv.height,Math.ceil(Y(p.y1)))-sy;if(w<1||h<1){p.runs.length=0;return}
+  if(!LIFT_CV||LIFT_CV.width<w||LIFT_CV.height<h)LIFT_CV=mkg(Math.max(w,LIFT_CV?.width||0,64),Math.max(h,LIFT_CV?.height||0,96));const g=LIFT_CV.getContext('2d');g.clearRect(0,0,w,h);g.drawImage(cv,sx,sy,w,h,0,0,w,h);Object.assign(p,{m,sx,sy,w,h})}
+// (and put back where the ground in front of him shows: each run of a column, its own pixels)
+function liftFront(x,y,L,p){if(!p||!p.runs.length||!p.m)return;const {m,sx,sy}=p,X=v=>m.a*(v-p.cam.x)+m.e,Y=v=>m.d*(v-p.cam.y)+m.f;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;
+  try{for(let i=0;i<p.runs.length;i+=3){const px=p.runs[i],a=p.runs[i+1],n=p.runs[i+2],dx=Math.round(X(px)),dy=Math.round(Y(a)),dw=Math.round(X(px+1))-dx,dh=Math.round(Y(a+n))-dy;
+    const ox=dx-sx,oy=dy-sy;if(dw>0&&dh>0&&ox>=0&&oy>=0&&ox+dw<=p.w&&oy+dh<=p.h)ctx.drawImage(LIFT_CV,ox,oy,dw,dh,dx,dy,dw,dh)}}finally{ctx.restore()}}
 
 /* The climate's own air (engine/worldlab.js): regional weather owns snowfall while enabled; legacy frost flakes remain when off.
    Swamp mist is selected at each visible patch, independent of the player. In the frost
