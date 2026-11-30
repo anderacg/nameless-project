@@ -96,17 +96,19 @@ const DOWN_LOOK=new WeakMap();
    (team 0) wears the side's blue; a wild one nothing. Cached by kind, side, variant and pose (the climbs walk, the other blows
    strike) */
 const BEAST_POSES=PX.BEAST_POSES;
-const beastPoseOf=(type,p)=>type==='tiger'?p:p>=PX.BEAST_DEAD?p:p>=PX.BEAST_FLY&&p<PX.BEAST_FLY+4?(PX.flies(type)?p:15+(p-PX.BEAST_FLY)):p>=PX.BEAST_GRAZE&&p<=PX.BEAST_REST?p:p>=19?2+(p-19)%4:p>=12&&p<=14?p-6:p>=9&&p<=11&&type!=='dragon'?p-3:p;
+const beastPoseOf=(type,p)=>type==='tiger'?p:p>=PX.BEAST_DEAD?p:PX.onWing(p)?(PX.flies(type)?(p>=PX.BEAST_FLY_BREATH&&type!=='dragon'?p-4:p):15+((p-PX.BEAST_FLY)&3)):p>=PX.BEAST_GRAZE&&p<=PX.BEAST_REST?p:p>=19?2+(p-19)%4:p>=12&&p<=14?p-6:p>=9&&p<=11&&type!=='dragon'?p-3:p;
 function beastSprite(type,team,v,pose){v=(v||0)%3;pose=beastPoseOf(type,pose||0);const k='bst'+type+(team?1:0)+v+'p'+pose;
   return spr[k]||(spr[k]=cellOf(PX.beast(type,{v,pose,team:team?1:0})))}
 // a beast's pose now: striking (or breathing fire, winding up a spit), running or walking as it moves, leaping (a pounce), breathing
 function beastPose(u,moved){
   if(u.type==='tiger'&&PX.tiger)return PX.tiger.live(u,B.t,moved,ATK_ANIM);
   if(PX.wolf&&PX.wolf.isWolf(u.type))return PX.wolf.live(u,B.t,moved,ATK_ANIM);
-  if(u.s.breath&&u.br!=null&&u.br>3.5-ATK_ANIM*1.5)return 9+Math.min(2,Math.floor((3.5-u.br)/(ATK_ANIM*1.5)*3));
+  const wing=(u.z||0)>1&&(BattleFlight.phase(u)||'ground')!=='ground';
+  // (on the wing its head aimed down: the blast held, then its end, no wind-up, its fire already pouring down)
+  if(u.s.breath&&u.br!=null&&u.br>3.5-ATK_ANIM*1.5){const i=Math.min(2,Math.floor((3.5-u.br)/(ATK_ANIM*1.5)*3));return wing?PX.BEAST_FLY_BREATH+[1,1,2][i]:9+i}
   if(u.atkAt!=null&&B.t-u.atkAt<ATK_ANIM)return 6+Math.min(2,Math.floor((B.t-u.atkAt)/ATK_ANIM*3));
   if(u.shot)return 6;
-  if((u.z||0)>1)return (BattleFlight.phase(u)||'ground')!=='ground'?PX.BEAST_FLY+Math.floor(B.t*8+(u.id||0))%4:16;// (on the wing: world/flight.js)
+  if((u.z||0)>1)return wing?PX.BEAST_FLY+Math.floor(B.t*8+(u.id||0))%4:16;// (on the wing: world/flight.js)
   if(moved){const phase=u.walkPhase!=null?u.walkPhase+(u.v||0):null;return u.spdNow>u.s.spd*.75?15+Math.floor(phase??B.t*12+(u.v||0))%4:2+Math.floor(phase??B.t*8+(u.v||0))%4}
   return (B.t*.8+((u.id||0)*.37)%1)%1<.45?1:0}
 // a monster on the world map (engine/beasts.js PX.beastMap): the dragon on the wing (its own small figure in a 32 cell, wings up,

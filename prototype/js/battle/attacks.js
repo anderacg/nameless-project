@@ -123,12 +123,16 @@ class Fighter{
     else{B.slashes.push({kind:style==='overhead'?'slam':'arc',x:u.x,y:u.y-6,a,life:.14,max:.14,arc:.8,r:R,w:1,dir:u.atkN%2?1:-1,area:7,col:'255,255,255'});
       if(!met&&(s.big||style==='overhead')){const b=(spatialOn()?SG.near(t.x,t.y,13,u.team,true):B.units).find(o=>o!==t&&o.hp>0&&battleEnemy(u,o)&&Math.hypot(o.x-t.x,o.y-t.y)<12);if(b)this.hit(b,dm*.5)}}
   }
-  // a dragon's fire: everyone in a cone ahead
+  // a dragon's fire: everyone in a cone ahead (on the wing, z px up: poured down from its jaws onto them, world/flight.js)
   breathe(t){
-    const u=this.u,a=Math.atan2(t.y-u.y,t.x-u.x),ox=u.x+Math.cos(a)*14,oy=u.y-10;u.face=Math.cos(a)>=0?1:-1;u.atkAt=B.t;
+    const u=this.u,a=Math.atan2(t.y-u.y,t.x-u.x),z=u.z||0;u.face=Math.cos(a)>=0?1:-1;u.atkAt=B.t;
+    const ox=z>2?u.x+u.face*fxUp(24):u.x+Math.cos(a)*14,oy=z>2?u.y-z-fxUp(14):u.y-10;// (on the wing its jaws: ahead of it, low under its raised body)
     for(const e of spatialOn()?SG.near(u.x,u.y,96,u.team,true):B.units){if(e.hp<=0||!battleEnemy(u,e))continue;const ea=Math.atan2(e.y-u.y,e.x-u.x),df=angGap(ea,a);
       if(df<.5&&Math.hypot(e.x-u.x,e.y-u.y)<95)this.hit(e,14*(.8+Math.random()*.4)*(tagsOf(e.s).includes('ward')?.6:1))}
-    for(let i=0;i<34;i++){const j=a+(Math.random()-.5)*.9,v=70+Math.random()*90;B.parts.push({x:ox,y:oy,vx:Math.cos(j)*v,vy:Math.sin(j)*v-20,life:.5,c:Math.random()<.5?'#ff7a30':'#ffd24a'})}
+    // (from the air: a stream from its jaws down to them, each flame along the first half of the way, flying on to the ground)
+    if(z>2){const tx=t.x,ty=t.y-2,d=Math.hypot(tx-ox,ty-oy),da=Math.atan2(ty-oy,tx-ox);
+      for(let i=0;i<34;i++){const s=Math.random()*.5,j=da+(Math.random()-.5)*.5,v=d/.45*(.6+Math.random()*.5);B.parts.push({x:ox+(tx-ox)*s,y:oy+(ty-oy)*s,vx:Math.cos(j)*v,vy:Math.sin(j)*v,life:.5*(1-s),c:Math.random()<.5?'#ff7a30':'#ffd24a'})}}
+    else for(let i=0;i<34;i++){const j=a+(Math.random()-.5)*.9,v=70+Math.random()*90;B.parts.push({x:ox,y:oy,vx:Math.cos(j)*v,vy:Math.sin(j)*v-20,life:.5,c:Math.random()<.5?'#ff7a30':'#ffd24a'})}
     B.floats.push({x:u.x,y:u.y-fxUp(30),t:'FIRE',life:.6,c:'#ff9a50'});shakeIt(3);
   }
   // a shooter's sidearm (Melee Mode): his melee damage, a blade's pace

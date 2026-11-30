@@ -14,7 +14,8 @@
      rise:   it takes wing over rise s, up to its kind's h px;
      air:    on the wing no blow from the ground reaches it (arrows, bolts and spells do: Fighter#wound), it jostles no one and
              no ground slows it; it flies at its mark (a griffin: the nearest shooter, else the nearest foe; the dragon: the
-             thickest of them, crowd px round) at spd times its pace, air s at least;
+             thickest of them, crowd px round) at spd times its pace, air s at least; the dragon breathes fire down on its
+             mark as on the ground, once its breath is back (Actor#breathe), its head aimed down;
      dive:   within dive px of its mark it comes down on it over land s and lands with its blow: blow times its damage on its
              mark, the dragon's on everyone slam px round it; then the ground again.
    Your hero's winged mount in a fight only skims: at a run its wings beat and it lifts hero px, no higher than a blow reaches.
@@ -69,6 +70,7 @@ class BattleFlight{
     if(f.ph==='rise'){f.t+=dt;const p=Math.min(1,f.t/F.rise);u.z=H*p*p*(3-2*p);u.aloft=u.z>F.reach*this.scale();if(p>=1){f.ph='air';f.t=0;f.mark=this.pick(u)}return true}
     if(f.ph==='air'){f.t+=dt;u.aloft=true;u.z=H+Math.sin(B.t*3+(u.id||0))*1.5*this.scale();let m=f.mark;if(!m||m.hp<=0||m.left)m=f.mark=this.pick(u);
       if(!m){f.ph='dive';f.t=0;f.from={x:u.x,y:u.y};return true}
+      if(u.s.breath){u.br=(u.br??2.5)-dt;if(u.br<=0&&Math.hypot(m.x-u.x,m.y-u.y)<90){actor.breathe(m);u.br=3.5}}
       const dx=m.x-u.x,dy=m.y-u.y,d=Math.hypot(dx,dy),st=Math.min(d,u.s.spd*F.spd*dt*Speed.field());if(d>.01){u.x+=dx/d*st;u.y+=dy/d*st;u.face=dx>=0?1:-1;u.dir=Math.atan2(dy,dx);u.spdNow=u.s.spd}
       if(d<F.dive*this.range()&&f.t>=F.air){f.ph='dive';f.t=0;f.from={x:u.x,y:u.y}}return true}
     // (dive: down on its mark, landing a body short of him, with its blow)

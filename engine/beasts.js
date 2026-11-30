@@ -20,6 +20,9 @@
   const GRAZE=80,REST=85;PX.BEAST_GRAZE=GRAZE;PX.BEAST_REST=REST;
   // (PX.BEAST_FLY + i: on the wing, its legs drawn up, its wings beating (i 0-3): a winged kind's only, PX.flies)
   const FLY=90;PX.BEAST_FLY=FLY;
+  // (PX.BEAST_FLY_BREATH + i: the dragon breathing fire on the wing, its head aimed down at the ground (i 0-2: drawing breath, the
+  //  blast, its end), the owner 2026-11-30: "When dragon perform fire breath, can you also add it when flying with head aim down?")
+  const FLY_BREATH=FLY+4;PX.BEAST_FLY_BREATH=FLY_BREATH;PX.onWing=p=>p>=FLY&&p<FLY_BREATH+3;
   // (its legs folded up under it on the wing (the owner, 2026-11-30: "When dragon or griffin flying ... make their feet raise"): each
   //  foot lift of the leg's length up toward the body, the forelegs fore of it forward, the hind ones hind back, trailing; a
   //  pixel's lift and fall with the wings' beat)
@@ -122,7 +125,7 @@
   /* the frame: what a pose asks of the body. act: idle, walk, run, atk, alt, dead; i: its step */
   // (PX.BEAST_GRAZE + i: its head down to the grass, nibbling (i 0-1); PX.BEAST_REST: lying with its legs folded under it, its head
   //  up: the map's wild game between its flights, world/critters.js; never in a battle)
-  function act(pose){if(pose>=DEAD)return['dead',pose-DEAD];if(pose===GRAZE||pose===GRAZE+1)return['graze',pose-GRAZE];if(pose===REST)return['rest',0];if(pose>=FLY&&pose<FLY+4)return['run',pose-FLY];if(pose<=1)return['idle',pose];if(pose<=5)return['walk',pose-2];if(pose<=8)return['atk',pose-6];
+  function act(pose){if(pose>=DEAD)return['dead',pose-DEAD];if(pose===GRAZE||pose===GRAZE+1)return['graze',pose-GRAZE];if(pose===REST)return['rest',0];if(pose>=FLY&&pose<FLY+4)return['run',pose-FLY];if(pose>=FLY_BREATH&&pose<FLY_BREATH+3)return['alt',pose-FLY_BREATH];if(pose<=1)return['idle',pose];if(pose<=5)return['walk',pose-2];if(pose<=8)return['atk',pose-6];
     if(pose<=11)return['alt',pose-9];if(pose<=14)return['atk',pose-12];if(pose<=18)return['run',pose-15];return['walk',(pose-19)%4]}
   /* a four-legged gait: legs [far hind, far fore, near hind, near fore] each [dx, lift]; bob (the body's rise, negative up); head
      [dx, dy]; jaw (open 0-2); tail (-1 down .. 1 up); paw (the near fore raised for a blow: 0-2); wing (fold, up, mid, down) */
@@ -526,6 +529,8 @@
       wing(g,P.sho-3*k+(far?3*k:0),P.top[1]+k-(far?2*k:0),mode,fly&&far?[D.ws[0],Math.round(D.ws[1]*(F.i%2?.65:.85))]:D.ws,C,{far,membrane:Mb,claw:bone})};
     S.marks=(g,b,F,o,P)=>{for(let x=P.hip-3*k;x<=P.sho;x+=2*k){const ty=P.top[0]+Math.round((P.top[1]-P.top[0])*(x-P.hip)/(P.sho-P.hip))-1;put(g,x,ty,Dk[1]);if(k>1){put(g,x+1,ty,Dk[2]);put(g,x,ty-1,Dk[2])}}};
     S.neck=(g,F,P)=>{const hh=F.dead?[P.sho+D.hd[0]+2*k,P.Y-D.hh/2-1]:breath?[[P.sho+D.hd[0]-2*k,P.Y-D.hd[1]-2*k],[P.sho+D.hd[0]+k,P.Y-D.hd[1]*.45],[P.sho+D.hd[0],P.Y-D.hd[1]*.5]][F.i]:[P.sho+D.hd[0]+Math.min(1,F.head[0])*k,P.Y-D.hd[1]+F.head[1]*k+P.b];
+      // (on the wing, the blast and its end: its head aimed down at the ground under it, as low as standing, so below its raised body)
+      if(fly&&breath&&F.i)hh[1]=P.Y-D.hd[1]*[0,.42,.48][F.i];
       const [hx,hy]=hh,mid=F.dead?[P.sho+(hx-P.sho)*.5,P.Y-4*k]:breath&&F.i?[(P.sho-k+hx-D.hw/2+1)/2,Math.min(P.top[1]+3*k,hy)-k]:[P.sho+3*k,Math.min(P.top[1]-5*k,hy+4*k)];
       // (breathing fire (the owner, 2026-11-07: "fix the dragon's head and neck, this is invalid anatomy"): the head lowered forward,
       // out before its chest, the neck arched gently from the shoulders down to it; never folded back over itself)
@@ -540,7 +545,8 @@
           for(let j=0;j<op;j++)put(g,x,my+j,j===0||x<x0+2?'#3a2430':'#6a3038');put(g,x,my+op,Lb[2]);if(k>1)put(g,x,my+op+1,C[2]);
           if(op>1&&(x-x0)%2===1){put(g,x,my,bone);put(g,x,my+op-1,bone)}}
         // (fire in its throat as it breathes)
-        if(breath&&F.i>0){const fx=sx+sl,fy=my+(jaw>>1);for(let j=0;j<Math.min((F.i===1?4:2)*k,D.W-3-fx);j++){put(g,fx+j,fy,j<2?'#ffe8a0':'#f0a040');if(j>1)put(g,fx+j,fy-1+(j%2),'#e86a30')}}}
+        // (on the wing the fire falls down and forward from its jaws, a pixel down for every one ahead)
+        if(breath&&F.i>0){const fx=sx+sl,fy=my+(jaw>>1),dn=fly?1:0;for(let j=0;j<Math.min((F.i===1?4:2)*k,D.W-3-fx);j++){put(g,fx+j,fy+j*dn,j<2?'#ffe8a0':'#f0a040');if(j>1)put(g,fx+j,fy-1+(j%2)+j*dn,'#e86a30')}}}
       put(g,sx+sl-1,Math.round(hy-sd/2+k*.5),Dk[3]);
       // (horns swept back, a brow, a burning eye)
       put(g,Math.round(hx+k),Math.round(hy-1),F.dead||F.shut?C[3]:'#f0d048');if(k>1){put(g,Math.round(hx+k+1),Math.round(hy-1),F.dead||F.shut?C[3]:'#e8a030');put(g,Math.round(hx+k-1),Math.round(hy-2),C[3]);put(g,Math.round(hx+k),Math.round(hy-2),C[3])}
@@ -584,7 +590,7 @@
   function figure(K,kind,o,fly){const r=raw(K,o,fly),g=grid(K.W,K.H);for(let y=0;y<K.H;y++)for(let x=0;x<K.W;x++)g.p[y*K.W+x]=r.p[(y+PAD)*r.w+x+PAD];return g}
   PX._beastFit=kind=>{const K=kind==='drake'?DRAKE:KINDS[kind];let a=1e9,b=1e9,c=-1e9,pa,pb,pc;for(const pose of kind==='drake'?[15,16]:[...PX.BEAST_POSES,DEAD,DEAD+1,DEAD+2])for(const v of [0,1,2])for(const team of [0,1]){const r=raw(K,{pose,v,team},kind==='drake');
     for(let y=0;y<r.h;y++)for(let x=0;x<r.w;x++)if(r.p[y*r.w+x]){if(x-PAD<a)a=x-PAD,pa=pose;if(x-PAD>c)c=x-PAD,pc=pose;if(y-PAD<b)b=y-PAD,pb=pose}}return{kind,W:K.W,H:K.H,left:a+'@'+pa,right:c+'@'+pc,top:b+'@'+pb,ok:a>=0&&c<K.W&&b>=0}};
-  PX.beast=(kind,o)=>{o=o||{};const K=KINDS[kind];if(!K)return null;const c=canvas(figure(K,kind,o,o.pose>=FLY&&o.pose<FLY+4&&K.deaths===WING_DEATHS));
+  PX.beast=(kind,o)=>{o=o||{};const K=KINDS[kind];if(!K)return null;const c=canvas(figure(K,kind,o,PX.onWing(o.pose)&&K.deaths===WING_DEATHS));
     if(fhOf[kind]==null){const g0=figure(K,kind,{v:0,team:1,pose:0});let t=g0.h;for(let y=0;y<g0.h&&t===g0.h;y++)for(let x=0;x<g0.w;x++)if(at(g0,x,y)){t=y;break}fhOf[kind]=g0.h-t}
     c.fh=fhOf[kind];c.kind=kind;return c};
   /* the world map's own figures (doc/WORLD_DESIGN.md §10.1), smaller than the battle's (a person stands 10 high there): each kind
