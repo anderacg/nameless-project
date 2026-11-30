@@ -20,8 +20,12 @@
    Your hero's winged mount in a fight only skims: at a run its wings beat and it lifts hero px, no higher than a blow reaches.
    FLIGHT.on false: no one flies, as before ---------- */
 const FLIGHT={on:true,
-  map:{h:{griffin:9,dragon:16,drake:9},rise:.9,land:.6,beat:.13,bob:1},
-  battle:{on:true,first:1.5,rise:.7,land:.45,air:1.2,spd:1.5,dive:46,reach:6,hero:5,
+  map:{h:{griffin:9,dragon:16,drake:9},rise:.9,land:.6,beat:.13,bob:1,
+    // (its shadow on the ground (the owner, 2026-11-30: "When dragon or griffin flying it should have some shadow"): w of its figure's
+    //  width across, a third as deep, a strength of a at the ground less fade at its height, less wide by shrink up there)
+    shadow:{w:.42,a:.36,fade:.1,shrink:.15}},
+  // (in a fight, a flyer's shadow: as wide as its wings, wide times its ground shadow's width at its height, never under half; a its strength)
+  battle:{on:true,first:1.5,rise:.7,land:.45,air:1.2,spd:1.5,dive:46,reach:6,hero:5,shadow:{wide:1.5,a:.3},
     kinds:{griffin:{h:22,ground:6,blow:1.6},dragon:{h:34,ground:9,blow:1.5,slam:30,crowd:30}}}};
 const MON_WING=new WeakMap();
 class MapFlight{
@@ -39,7 +43,7 @@ class MapFlight{
     R.pose=(o.mapKind==='monster'?PX.BEAST_FLY:15)+Math.floor(now/M.beat+(u.id||0))%4;return R}
   static up(u){return (u._air||0)>.5}
   // (his shadow on the ground under him, smaller and fainter the higher he is)
-  static shadow(x,y,air,w){ctx.save();ctx.globalAlpha=.3-.12*air;ctx.fillStyle='#000';const r=Math.max(2,w*.3*(1-.25*air));ctx.beginPath();ctx.ellipse(x,y,r,Math.max(1,r*.35),0,0,6.283);ctx.fill();ctx.restore()}
+  static shadow(x,y,air,w){const S=FLIGHT.map.shadow;ctx.save();ctx.globalAlpha=S.a-S.fade*air;ctx.fillStyle='#000';const r=Math.max(2,w*S.w*(1-S.shrink*air));ctx.beginPath();ctx.ellipse(x,y,r,Math.max(1,r*.33),0,0,6.283);ctx.fill();ctx.restore()}
 }
 // (each flyer's phase, kept aside: nothing new on his record while he is on the ground, so a fight's state reads as before)
 const FLIGHTS=new WeakMap();

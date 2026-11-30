@@ -717,7 +717,7 @@ function drawUnitAt(u){
   const z=Math.round(u.z||0),ghost=u.hero&&B.hx&&B.hx.inv>0,wcut=B.world&&!z&&!u.lifted?unitWade(u):0,wdeep=wcut>=WATER.cut[2],wk=!B.world&&B.terrain&&!z?groundAt(u.x,u.y):0,deep=wk===4,ford=wk===3&&B.env.c!=='frost',rr=Math.round(5*big+1);
   // (standing up on a height (u.lifted: an outpost's tower, a siege's wall-walk), his shadow and rings at his feet up there)
   const fy=u.lifted?y-z:y;
-  if(deep)waterRing(x,y-2,rr,u,-1);else if(wcut){if(wdeep)waterRing(x,y+1-wcut,rr,u,-1)}else{const sh=u.lifted?1:1-Math.min(.5,(u.z||0)/32);ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x,fy,5.5*big*sh,1.8*big*sh,0,0,6.283);ctx.fill()}// (a soft shadow, smaller as he leaps)
+  if(deep)waterRing(x,y-2,rr,u,-1);else if(wcut){if(wdeep)waterRing(x,y+1-wcut,rr,u,-1)}else{const fl=u.aloft||z>2&&BattleFlight.phase(u),FS=FLIGHT.battle.shadow,sh=u.lifted?1:fl?FS.wide*Math.max(.5,1-z/90):1-Math.min(.5,(u.z||0)/32);ctx.fillStyle=fl?'rgba(0,0,0,'+FS.a+')':'rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x,fy,5.5*big*sh,1.8*big*sh,0,0,6.283);ctx.fill()}// (a soft shadow, smaller as he leaps; a flyer's as wide as its wings, under it on the ground: world/flight.js FLIGHT.battle.shadow)
   heroAura(u,x,fy,big);stateAura(u,x,fy,big);// (what lifts him, under his feet: vfx.js STATE_FX)
   const hit=u.hitAt!=null&&B.t-u.hitAt<.09;
   // (moving: a step in the last few frames, so a man who stops and starts as he settles does not flicker between standing and walking)

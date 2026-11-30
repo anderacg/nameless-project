@@ -20,6 +20,10 @@
   const GRAZE=80,REST=85;PX.BEAST_GRAZE=GRAZE;PX.BEAST_REST=REST;
   // (PX.BEAST_FLY + i: on the wing, its legs drawn up, its wings beating (i 0-3): a winged kind's only, PX.flies)
   const FLY=90;PX.BEAST_FLY=FLY;
+  // (its legs folded up under it on the wing (the owner, 2026-11-30: "When dragon or griffin flying ... make their feet raise"): each
+  //  foot lift of the leg's length up toward the body, the forelegs fore of it forward, the hind ones hind back, trailing; a
+  //  pixel's lift and fall with the wings' beat)
+  PX.BEAST_TUCK={lift:.72,fore:.3,hind:-.45};
   PX.BEAST_DEAD=DEAD;PX.BEAST_POSES=[0,1,2,3,4,5,15,16,17,18,6,7,8,9,10,11];
   /* colour: a hue-shifted ramp from one muted base (light warm toward yellow, shadows cool toward blue) */
   const h2r=c=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)];
@@ -141,7 +145,8 @@
     if(F.a==='graze'&&S.head)F={...F,head:[2,Math.max(0,Math.round(S.head.y-S.head.h/2-2))],jaw:F.i,tail:0};
     const Y=S.Y,b=F.bob,lx=F.lean?1:0,hip=S.hip,sho=S.sho+lx,top=[Y-S.back[0]+b,Y-S.back[1]+b],bel=Y-S.belly+b,C=S.C,Dk=S.D,P={Y,b,lx,hip,sho,top,bel};
     // (a leg: from its root under the body to its foot on the ground (lift: raised), a hind one bent back at the hock)
-    const leg=(i,near)=>{const fore=i%2===1,[dx,lift]=F.legs[i]||[0,0],up=fore&&near&&S.pawUp?[0,S.pawUp,Math.ceil(S.pawUp/2)][F.paw]||0:0,rx=(fore?sho:hip)+(near?0:-1),ry=bel-1,
+    const TK=PX.BEAST_TUCK,L0=Y-bel;
+    const leg=(i,near)=>{const fore=i%2===1,[dx,lift]=F.tuck?[Math.round(L0*(fore?TK.fore:TK.hind)),Math.round(L0*TK.lift)+((F.i+i)&1)]:F.legs[i]||[0,0],up=fore&&near&&S.pawUp?[0,S.pawUp,Math.ceil(S.pawUp/2)][F.paw]||0:0,rx=(fore?sho:hip)+(near?0:-1),ry=bel-1,
       fx=rx+dx+(near?0:(fore?-1:1))+(up?2:0),fy=Y-lift-up,m=mask(),[w0,w1,hock]=fore&&S.fore?S.fore:S.legs,LC=fore&&S.foreC?S.foreC:S.legC||C;
       // (S.elbow: a foreleg bent as a great lizard's, the elbow back under the body and the forearm down and forward to the wrist;
       // S.toes: a long foot on the ground ahead of the leg, its claws at the end)
@@ -358,7 +363,7 @@
   // a griffin: a lion's hindquarters, an eagle's head, breast, forelegs and wings (folded up its back, spread to run and to strike)
   KINDS.griffin={W:32,H:25,coats:['#b8905a','#c09a5a','#8a7a66'],deaths:WING_DEATHS,
     draw(g,F,o){const v=o.v%3,C=R(this.coats[v]),Wc=R(['#8a6a48','#7a5e44','#6a6058'][v]),Wh=R('#e2dacb'),Dk=R('#4a3a30'),Yl=R('#c8a04a');
-      if(o.fly)F={...F,legs:[[-2,2],[-1,2],[-2,2],[-1,2]],bob:-1,wing:['up','mid','down','mid'][F.i&3]};// (on the wing: its legs drawn up under it)
+      if(o.fly)F={...F,tuck:true,bob:-1,tail:1,wing:['up','mid','down','mid'][F.i&3]};// (on the wing: its legs folded up under it, PX.BEAST_TUCK)
       const S={Y:g.h-2,hip:8,sho:18,back:[9,11],belly:5,ry:4,rh:4,rc:4.5,cx:1,legs:[2,1,1],fore:[1,1,0],foreC:Yl,C,D:Dk,paw:0,pawUp:4,claws:2,
         tail:(g,x,y,F)=>{const m=mask(),up=F.tail;m.limb(x+1,y,x-3,y+2-up,1,1).limb(x-3,y+2-up,x-4,Math.min(g.h-4,y+5-up*2),1,1);flat(g,m,C,2);put(g,x-4,Math.min(g.h-3,y+6-up*2),Dk[1]);put(g,x-5,Math.min(g.h-3,y+6-up*2),Dk[2])},
         wing:(g,F,P,far)=>wing(g,P.sho-2+(far?2:0),P.top[1]+1-(far?1:0),F.dead?(F.raise&&far?'mid':'down'):F.wing,[12,11],Wc,{far}),
@@ -494,7 +499,7 @@
   function dragon(g,F,o,D){const v=o.v%3,C=R(o.coat||['#9a3e36','#86363e','#a04e30'][v]),Lb=R('#d4b07a'),Mb=R(['#5e2a30','#4e2834','#6a3428'][v]),Dk=R('#3a2a2a'),k=D.k,bone='#e4dcc4';
     const breath=F.a==='alt',fly=o.fly;
     const S={Y:g.h-2,hip:D.hip,sho:D.sho,back:D.back,belly:D.belly,ry:D.ry,rh:D.rh,rc:D.rc,cx:1,legs:[D.legs[0],D.legs[1],D.legs[2]+k],C,L:Lb,lb:k-1,D:Dk,paw:0,pawUp:0,claws:2,elbow:2*k,toes:k+1,talons:k};
-    if(fly){F={...F,legs:[[-2*k,2*k],[-k,2*k],[-2*k,2*k],[-k,2*k]],bob:-k}}
+    if(fly){F={...F,tuck:true,bob:-k,tail:2}}// (its tail streaming out behind, up off the ground)// (its legs folded up under it: PX.BEAST_TUCK)
     S.tail=(g,x,y,F,P)=>{const up=F.tail*k,T=[[x+2,y+1,D.tw[0]],...D.tl.map(([dx,dy],j)=>[x+dx,P.Y+dy-up*(j+1)*.5+(F.dead?3:0),D.tw[j+1]])];tube(g,T,C,{L:Lb,belly:[0,1]});
       const [tx,ty]=T[T.length-1];for(const [dx,dy] of [[-1,0],[-1,-1],[-1,1]])put(g,tx+dx,ty+dy,Dk[1])};
     if(!o.wingless)S.wing=(g,F,P,far)=>{const mode=F.dead?(F.raise&&far?'mid':'down'):fly?(F.i%2?'mid':'up'):breath?['up','mid','mid'][F.i]:F.wing;wing(g,P.sho-3*k+(far?3*k:0),P.top[1]+k-(far?2*k:0),mode,D.ws,C,{far,membrane:Mb,claw:bone})};

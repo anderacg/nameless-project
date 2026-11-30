@@ -10,6 +10,11 @@ Kit.suite(({ok,info})=>{
  {const bad=[];for(const k of ['griffin','dragon']){const st=t.unitSprite(k,1,false,0,0),f=[0,1,2,3].map(i=>t.unitSprite(k,1,false,0,PX.BEAST_FLY+i));
    if(!f.every(c=>c&&c.width===st.width&&differ(c,st))||!differ(f[0],f[1]))bad.push(k)}
   ok(!bad.length&&t.unitSprite('wolf',1,false,0,PX.BEAST_FLY)===t.unitSprite('wolf',1,false,0,15),'a griffin and the dragon have their own figures on the wing, beating; a beast with no wings only runs'+(bad.length?' BAD '+bad:''))}
+ // (its feet raised on the wing (the owner, 2026-11-30: "When dragon or griffin flying it should have some shadow and make their feet
+  //  raise"; engine/beasts.js PX.BEAST_TUCK): standing, its feet on its picture's ground rows; on the wing, its legs folded, none there)
+ {const low=c=>{const d=px(c),w=c.width,h=c.height;let n=0;for(let y=h-4;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>0)n++;return n},rows=[];let good=true;
+  for(const k of ['griffin','dragon']){const st=low(t.unitSprite(k,1,false,0,0)),fl=[0,1,2,3].map(i=>low(t.unitSprite(k,1,false,0,PX.BEAST_FLY+i)));rows.push(k+' '+st+' standing, '+fl.join('/')+' on the wing');if(!(st>0&&fl.every(v=>v<st*.35)))good=false}
+  ok(good&&F.map.shadow&&F.battle.shadow,'on the wing its feet raised off the ground rows (px in the bottom four: '+rows.join('; ')+'), a shadow under it on the map and in a fight')}
  // ---- the map: who flies
  const [x,y]=Kit.field(t.TOWNS[0]);Kit.goTo(x,y);P.troops={hum_levy:3};for(let i=0;i<6;i++)t.updateWorld(1/30);t.drawWorld();
  const A=t.MARCH_ARMIES.get(P),hu=A.units.find(u=>u.type==='hero'),man=A.units.find(u=>u.type!=='hero');
