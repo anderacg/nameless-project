@@ -1,9 +1,13 @@
 # Female blank hero
 
-![Front and gentle three-quarter source parts](hero-female-parts-2026-11-30.png)
+![Refined front and gentle three-quarter head shapes](hero-female-oval-heads-2026-11-30.png)
+
+[Original body-parts source sheet](hero-female-parts-2026-11-30.png)
 
 The female base matches the established Parchment and Plum hero direction: oversized blank head, compact body, short limbs, muted plum outlines and restrained skin shading. The shoulders are slightly narrower, the waist softer and the pelvis broader; a plain plum top and shorts provide a modest base for equipment layers. Facial details, hair, ears and equipment remain separate attachments.
 
 The top three rows contain 15 front-view pieces; the lower three contain the same 15 pieces for the gentle three-quarter view. Each piece is complete and outlined around its entire contour, including the rounded joint ends. The atlas is source artwork; the tool exporter fits the complete shapes to their corresponding rig segments.
 
 Applied in [Sprite Studio](../../../engine/sprite%20arts/README.md#female-blank-hero-2026-11-30) as **Female blank hero**, using the shared 15-bone body rig and empty sockets. Layer order, source images and caches remain separate from the male base. Production native-grid animations and game integration remain future work.
+
+Head revision: the tool overrides the two original round head pieces with these face ovals. Both retain the existing head height while narrowing the lower face into a soft jaw and rounded chin. The turned head pivots at its chin, and empty ear/hair/helmet sockets follow the revised silhouette. All body pieces are preserved.

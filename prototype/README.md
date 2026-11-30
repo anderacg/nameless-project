@@ -2517,3 +2517,5 @@ Sprite Studio outlined hero (2026-11-29): the [tool](../engine/sprite%20arts/REA
 Sprite Studio gentle turn (2026-11-29): the outlined hero now defaults to the approved near-frontal three-quarter view, replacing the strict side profile. Both shoulders, hands and feet remain readable, with 15 complete outlined layers and the existing view-specific painting, pivots and exports. Checked with 21 focused hero workflows; gameplay sprites are unchanged.
 
 Sprite Studio female base (2026-11-30): choose **Female blank hero** in the [tool](../engine/sprite%20arts/README.md#female-blank-hero-2026-11-30). Dedicated front and gentle three-quarter artwork each use 15 complete outlined parts, the shared skeleton/sockets, layer ordering and the existing painting/export workflows. Live and offline builds bundle the artwork locally; male artwork and gameplay sprites are unchanged.
+
+Sprite Studio female head shape (2026-11-30): female Front and Gentle three-quarter heads now have narrower oval silhouettes, soft jaw taper and rounded chins. Skeleton attachments remain aligned, and body artwork is unchanged. Checked with 18 focused female workflows; game sprites are unchanged.
