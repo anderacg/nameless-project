@@ -22,6 +22,7 @@ const dollable=o=>DOLL_FIGS.on&&(!o.mount||DOLL_FIGS.riders)&&!!(window.PX&&PX.d
 // (each class its own outline (the owner, 2026-11-07: "distinct helmets"): a plume a great helm crested in the side's colour, a horned
 // helm its horns, a circlet gold round the brow, a wizard his tall hat, a shaman a skull; several parts a list)
 const DOLL_HELM={coif:['coif','steel'],closedHorned:[['great','steel'],['horns','linen']],bandana:['bandana','team'],pelt_wolf:['peltWolf','#c8c4b8'],pelt_bear:['peltBear','#7a5236'],cap:['cap','steel'],kettle:['kettle','steel'],great:['great','steel'],plume:[['great','steel'],['crest','team']],horned:[['kettle','iron'],['horns','linen']],
+  dragon:[['great','steel'],['horns','#e8dcc0']],griffin:[['great','steel'],['crest','#6a9cf0']],
   wizard:['wizard','purple'],straw:['cap','cloth'],skull:['skull','white'],bandage:['bandage','linen'],circlet:['circlet','gold'],crown:['crown','gold']};
 // a look's parts on the doll, in the game's materials ('team': the side's colour, a tone darker than the palette's lightest: T)
 // (o.helmC: a worn helm's own colour, its first part in it; an armour's colour (a '#rrggbb', the item's) its mail's too)
@@ -49,7 +50,7 @@ function dollParts(o){const T={dark:1},P=[],out=o.outer||'leather',arm=o.armor||
     const cloth=o.tabard===false||o.outlaw?o.inner||'linen':'team',A=DOLL_ARMOUR,skirt=o.outlaw||o.tabard===false?tb:o.surcoat?tb:[['tabard','team',{...T,cover:'t',rows:A.skirt[arm]||A.skirt.mail}]];
     if(o.harness)P.push(['shirt',o.inner||'linen'],['vest',out],['strap','leather'],['belt','leather']);
     else if(arm==='mail')P.push(['shirt',cloth],['mail',metal,A.mail],...skirt,['belt','leather']);
-    else if(arm==='plate')P.push(['shirt',cloth],['plate',metal],...skirt,['belt','leather']);
+    else if(arm==='plate'||arm==='scale')P.push(['shirt',cloth],[arm,metal],...skirt,['belt',o.beltC||'leather']);
     // (o.sleeves: a jerkin over the body only, his shirt's sleeves and collar showing (your hero: the owner, 2026-11-07, "too blocky");
     //  his side's colour on those sleeves, the leather over his body his own)
     else if(arm==='leather')P.push(['shirt',o.sleeves!==false?cloth:o.inner||'linen'],['tunic',out,o.sleeves!==false?{cover:'cbpt'}:undefined],...(o.sleeves!==false&&!o.surcoat?o.outlaw?tb:[]:tb),['belt','leather']);

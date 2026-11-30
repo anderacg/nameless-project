@@ -195,7 +195,7 @@ function lookOf(type,team,hero,v,cid,cg){
     // (a crossbow its own look, and so its own shot: the reload a crossbow's, battle/actors.js shotKind; the owner, 2026-11-01)
     if(hk==='ranged')o.weapon=hw&&(hw.base==='crossbow'||hw.shot?.flat)?'xbow':'bow';else if(hk==='magic')o.weapon='staff';
     else if(hero&&unarmed())o.weapon=null;// (bare hands: combat.js FISTS)
-    else if(hw)o.weapon=hw.base==='spear'||hw.tag==='spear'?'spear':hw.base==='warhammer'||hw.icon==='club'?'hammer':hw.base==='dagger'||hw.icon==='dagger'?'dagger':hw.base==='axe'||hw.icon==='axe'?'axe':hw.base==='great'||hw.base==='greatsword'?'great':'sword';
+    else if(hw)o.weapon=hw.look?.weapon||(hw.base==='spear'||hw.tag==='spear'?'spear':hw.base==='warhammer'||hw.icon==='club'?'hammer':hw.base==='dagger'||hw.icon==='dagger'?'dagger':hw.base==='axe'||hw.icon==='axe'?'axe':hw.base==='great'||hw.base==='greatsword'?'great':'sword');
     const body=hero?P.gear.body:cg&&cg.body,head=hero?P.gear.head:cg&&cg.head,lg=hero?P.gear.legs:cg&&cg.legs,ft=hero?P.gear.feet:cg&&cg.feet;
     // (what is worn on the legs and the feet: a rider's seated leg shows them, RIDER_LEG)
     if(lg&&ITEMS[lg]&&ITEMS[lg].col)o.legsC=ITEMS[lg].col;if(ft&&ITEMS[ft]&&ITEMS[ft].col)o.feetC=ITEMS[ft].col;
@@ -203,7 +203,7 @@ function lookOf(type,team,hero,v,cid,cg){
     // item's colour; a helm worn a helm in its colour; nothing worn, a leather jerkin, his head bare (the owner: "no need the crown"))
     // (armour the game counts as plate (its heavier tiers: core/items.js itemArmor) drawn as plate, polished with pauldrons, not as
     //  mail's rings: the owner, 2026-11-30, "show me when heroes fully equip armor")
-    if(body&&ITEMS[body]&&ITEMS[body].col){const bi=ITEMS[body];o.outer=bi.col;o.armor=bi.base==='mail'||bi.icon==='plate'?itemArmor(body)==='plate'?'plate':'mail':'leather';if(bi.look){o.armor=bi.look.armor;o.harness=!!bi.look.harness}}
+    if(body&&ITEMS[body]&&ITEMS[body].col){const bi=ITEMS[body];o.outer=bi.col;o.armor=bi.base==='mail'||bi.icon==='plate'?itemArmor(body)==='plate'?'plate':'mail':'leather';if(bi.look){o.armor=bi.look.armor;o.harness=!!bi.look.harness;if(bi.look.belt)o.beltC=bi.look.belt}}
     if(head&&ITEMS[head]&&ITEMS[head].col){o.helm=ITEMS[head].look?.helm||'kettle';o.helmC=ITEMS[head].col}
     // (a shield in the off hand shows, slung on his arm: drawn only, offShield (his kind's o.shield is what CharacterMind reads))
     const off=hero?P.gear.offhand:cg&&cg.offhand,oi=off&&ITEMS[off];if(oi&&oi.icon==='shield')o.offShield=oi.col||'wood'}
