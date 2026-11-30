@@ -759,7 +759,7 @@ function drawUnitAt(u){
     if(deep)waterRing(x,y-2,rr,u,1,moved);else if(wdeep)waterRing(x,y+1-wcut,rr,u,1,moved);else if(ford||wcut){const ph=(B.t*3+(u.id||0)*.37)%1;ctx.fillStyle='rgba(232,242,240,.55)';ctx.fillRect(Math.round(x-rr+1),Math.round(y),2*rr-2,1);
       if(moved&&ph<.5){ctx.fillStyle='#e8f2f0';ctx.fillRect(Math.round(x-3),Math.round(y-1-ph*4),1,1);ctx.fillRect(Math.round(x+3),Math.round(y-ph*5),1,1);ctx.fillRect(Math.round(x+(u.face<0?4:-4)),Math.round(y),1,1)}}}// (his weapon in his hand: weapons.js)
   drawStuck(u,x,y-Math.round(u.z||0));// (arrows in him: vfx.js)
-  stateAir(u,x,y-z,h);// (stars, sweat, a router's dust: vfx.js)
+  stateAir(u,x,y-z,h);armourGlint(u,x,y-z,h);// (stars, sweat, a router's dust; fine armour's glint: vfx.js)
   drawMorale(u,x,y-h-z-3);// (running or wavering: ui/moraleicons.js)
   // Individual health squares are drawn above the scene in IndividualHealth.battle; beasts always show their own.
   if(u.leader)txt(u.leader.name+' Lv'+u.leader.lv,x,y-h-8-z,sideCol(u,'say'),'center');// a leader: his name over him

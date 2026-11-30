@@ -26,13 +26,25 @@ Kit.suite(({ok,info})=>{
  ok(ua&&ub&&ua.s.armor==='mail'&&t.armorValue(ua.s)===30&&ua.armour===2&&ub.s.armor==='leather'&&!ub.armour&&e&&!e.armour,'in battle the group wears bronze scale (mail, 30); the other group its own leather, the foe his own');
  {const a=t.actorSprite(ua,0);ua.armour=0;const a0=t.actorSprite(ua,0);ua.armour=2;ub.armour=2;const b2=t.actorSprite(ub,0);ub.armour=0;const b=t.actorSprite(ub,0);ok(a!==a0&&px(a)!==px(a0)&&b!==b2&&px(b)!==px(b2),'drawn in it: his own picture, kept apart from his kind\'s own; the other group\'s men in their own')}
  {const pics=[0,1,2,3,4,5,6].map(n=>px(t.armouredIn(n,()=>t.unitSprite('hum_levy',0,false,0,0))));ok(new Set(pics).size===7,'a spearman in each of the six and his own: seven pictures')}
+ // (fine armour catches the light now and then: a little star on his breast in its glow, on his own beat; drawn only)
+ {const G=t.ARMOUR_GLINT,c=t.ctx,f0=c.fillRect,pn=performance.now,was=ua.armour,at=q=>{const ph=PX.hash(ua.id|0,3,91);performance.now=()=>((1-ph)+q*G.life/G.every)*G.every*1000};
+  const run=()=>{const n=[];c.fillRect=function(...a){n.push(this.fillStyle);return f0.apply(this,a)};const r0=Math.random;let k=0;Math.random=()=>{k++;return r0()};try{t.armourGlint(ua,100,100,20)}finally{c.fillRect=f0;Math.random=r0}return {n,k}};
+  try{ua.armour=4;at(.5);const on=run();at(1.5);const off=run();ua.armour=3;at(.5);const low=run();
+   ok(on.n.length===3&&on.n[0]===X[A[3]].glow.toLowerCase()&&!off.n.length&&!low.n.length&&!on.k,'in steel plate a man catches the light now and then (a star in its glow), between times not; in iron mail never; never Math.random')}
+  finally{performance.now=pn;ua.armour=was}}
  for(const u of Bt.units)if(u.team!==0)u.hp=0;t.checkBattleOver();Bt.endT=0;t.updateBattle(.01);if(t.B)t.finishBattle();t.hidePanel();G.mode='world';G.modal=false;
  // ---- on the map: your marchers of a kind in the finest a group of theirs wears
  ok(B.kindArmour('hum_levy')===2&&t.marchArmour('hum_levy',P)===2&&t.marchArmour('hum_lancer',P)===0&&t.marchArmour('hum_levy',{mapKind:'bandits'})===0,'on the map your Spearmen march in bronze scale; Lancers and anyone else\'s in their own');
- // ---- the smithy's window: each group, what it wears and the next suit up, a man drawn in each, forged at a tap
- {t.enterTown(ash);t.act('tab','smith');const pn=document.getElementById('panel'),tx=pn.textContent,btn=[...pn.querySelectorAll('[data-act="buff-buy"]')].find(b=>b.dataset.arg===sp.id+'|'+A[2]),g1=P.gold;
-  ok(/Armour for your soldiers/.test(tx)&&tx.includes('Bronze scale › Iron mail')&&pn.querySelectorAll('.armour-pics img').length>=4&&btn&&!btn.disabled,'the smithy: what each group wears, the next suit up, a man drawn in each, a Forge button');
-  if(btn)btn.click();ok(B.armour(sp.id)===3&&P.gold<g1,'forged: iron mail');t.act('leave')}
+ // ---- the smithy's window: each group, what it wears and the next suit up, a man drawn in each; its armour card (the owner, 2026-11-30:
+ //  "Make unit upgrade looks more interesting, like having a shiny effects and separated card screen"): its own header, the man in the
+ //  next suit shining, the six suits as a ladder, Forge for the whole group, a reveal, Back to the smithy
+ {t.enterTown(ash);t.act('tab','smith');const pn=document.getElementById('panel'),tx=pn.textContent,open=[...pn.querySelectorAll('[data-act="armour-open"]')].find(b=>b.dataset.arg===sp.id);
+  ok(/Armour for your soldiers/.test(tx)&&tx.includes('Bronze scale › Iron mail')&&pn.querySelectorAll('.armour-pics img').length>=4&&open,'the smithy: what each group wears, the next suit up, a man drawn in each, a button to its card');
+  open.click();const h=pn.querySelector('.rwin h2')?.textContent,card=pn.querySelector('.acard'),shiny=pn.querySelector('.afig.shiny'),pips=pn.querySelectorAll('.aladder .apip'),fb=pn.querySelector('[data-act="armour-forge"]'),back=pn.querySelector('.nav [data-act="armour-close"]');
+  ok(h==='Armour'&&card&&shiny&&/url\(data:image/.test(shiny.style.getPropertyValue('--pic'))&&shiny.querySelectorAll('.asp').length===4&&card.style.getPropertyValue('--glow')===X[A[2]].glow,'its card: its own header, the man in Iron mail shining (a light over his figure, sparks), the suit\'s glow');
+  ok(pips.length===6&&pips[0].classList.contains('worn')&&pips[1].classList.contains('cur')&&pips[2].classList.contains('next')&&pips[5].classList.contains('far')&&fb&&!fb.disabled&&back,'the six suits as a ladder (worn, worn now, the next, out of reach), Forge, Back on the bottom bar');
+  const g1=P.gold;fb.click();const c2=pn.querySelector('.acard');ok(B.armour(sp.id)===3&&P.gold<g1&&c2&&c2.classList.contains('forged')&&/Forged: Iron mail/.test(pn.querySelector('.aforged')?.textContent||'')&&/Steel plate/.test(c2.textContent),'forged: iron mail, a flash and its name, the card now on to Steel plate');
+  pn.querySelector('.nav [data-act="armour-close"]').click();ok(pn.querySelector('.rwin h2')?.textContent==='Smithy'&&!pn.querySelector('.acard'),'Back: the smithy again');t.act('leave')}
  // ---- kept: saved, and through a merge only what both had
  G.mode='world';t.saveGame(true,'quick');t.loadGame('quick');ok(B.armour(t.partyRoster(P).groups.find(g=>g.id===sp.id).id)===3,'saved and loaded');
  ok(!ERR.length,'no runtime errors'+(ERR.length?': '+ERR[0]:''));

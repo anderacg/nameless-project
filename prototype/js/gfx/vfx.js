@@ -320,3 +320,11 @@ function stateFxAir(){if(!B||!FXP.length)return;ctx.save();ctx.globalCompositeOp
   if(p.k==='spark'){ctx.fillStyle=p.col;ctx.globalAlpha=a;ctx.fillRect(Math.round(p.x),Math.round(p.y),1,1)}
   else if(p.k==='flash'){const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r);g.addColorStop(0,'rgba('+p.col+','+a.toFixed(2)+')');g.addColorStop(1,'rgba('+p.col+',0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fill()}},fxOnMan);
   ctx.globalCompositeOperation='source-over';for(const p of FXP)if(p.k==='sweat'){ctx.globalAlpha=1-p.age/p.life;ctx.fillStyle='#bfe4ff';ctx.fillRect(Math.round(p.x),Math.round(p.y+p.age*8-fxRaise(p)),1,1)}ctx.restore()}
+/* fine armour's glint (the owner, 2026-11-30: "Make unit upgrade looks more interesting, like having a shiny effects"): a man in steel
+   plate or finer (from: data/buffs.js ARMOUR_TIERS step, u.armour) catches the light now and then, a little star on his breast (at of
+   his height, r px its arms, the last suit's a pixel longer) in his suit's glow, white at its heart, for life s every every s, each on
+   his own beat; drawn only, by the real clock and his id, never Math.random; none for reduced motion */
+const ARMOUR_GLINT={on:true,from:4,every:2.6,life:.22,r:2,at:.62};
+function armourGlint(u,x,y,h){const G=ARMOUR_GLINT;if(!G.on||!(u.armour>=G.from)||u.hp<=0||reducedMotion())return;const id=u.id|0,q=((performance.now()/1000/G.every+PX.hash(id,3,91))%1)*G.every/G.life;if(q>=1)return;
+  const r=G.r+(u.armour>=6?1:0),gx=Math.round(x+(PX.hash(id,4,91)-.5)*4),gy=Math.round(y-h*G.at);ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.sin(q*Math.PI);
+  ctx.fillStyle=BUFFS[ARMOUR_TIERS[u.armour-1]].glow;ctx.fillRect(gx,gy-r,1,2*r+1);ctx.fillRect(gx-r,gy,2*r+1,1);ctx.fillStyle='#ffffff';ctx.fillRect(gx,gy,1,1);ctx.restore()}
