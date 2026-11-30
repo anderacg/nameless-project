@@ -101,3 +101,56 @@ function fireBlazes(){if(!FLAMES.on||!B||FXP.b!==B)return;for(const p of FXP)if(
 // (one blaze, p, a its life left)
 function fireBlaze(p,a){const k=worldEffectScale(),f=fireFlame('blaze',fireFrameAt(fireTime(),fireId(p)),0);ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,a*2.5));ctx.translate(Math.round(p.x),Math.round(p.y-fieldLift(p.x,p.y)));ctx.scale(k,k);
   ctx.drawImage(f.img,-f.ax,-f.ay+3);ctx.restore()}
+/* the dragon's breath (the owner, 2026-11-30: "Now enhance effects to be more cool looking"): a jet of fire from its jaws to its mark
+   (battle/attacks.js Actor#breathe, on the ground or from the wing), drawn only, by the real clock, never Math.random (a hash of
+   its count). puffs of fire leave its jaws through emit s, each flying travel s to its mark, growing from r[0] to r[1] px and
+   wavering up to wob px across the way: a crisp ball of pixels in the flame's colours (firePuff), white-hot at heart while young,
+   cooling a step at each heat of the way (orange, then red), a faint glow under it (glow, added); then splashing out over the
+   ground where it lands, splash px its own way (flat), orange then red, shrinking over linger s; a flash flash px at its jaws while it breathes; where it lands blazes (fireBlaze) spread px about the
+   mark burning blazeLife s, sparks, a scorch on the ground (scorch: r px, life s, fading over its last fade s, embers glowing in it
+   the first glow s) and, once each blaze dies down, smoke puffs rising rise px over smokeLife s; its sparks (B.parts, the
+   battle's own) drawn as embers, white-hot to red as they die. Lite graphics (fxLite): half the puffs, no blazes. FLAMES.on
+   false: as before */
+const BREATH={puffs:18,emit:.3,travel:.22,linger:.2,splash:18,r:[2,7],wob:4,glow:.22,heat:[.2,.5,.8],flash:9,blazes:4,blazeLife:[1,1.7],spread:14,
+  scorch:{r:12,life:6,fade:2.5,glow:2},smoke:2,smokeLife:1.8,rise:20};
+const BREATHS=[],BREATH_EMBERS=new WeakSet();let BREATH_N=0;
+const breathList=()=>{if(BREATHS.b!==B){BREATHS.length=0;BREATHS.b=B}return BREATHS};
+const breathH=(j,i,s)=>PX.hash(j.id,i,s);
+// a breath from (x0, y0) to (x1, y1) on the ground; a: the way it faces its mark; parts: its sparks in B.parts, drawn as embers
+function breathFire(x0,y0,x1,y1,a,parts){if(!FLAMES.on||!B)return;for(const p of parts||[])BREATH_EMBERS.add(p);breathList().push({x0,y0,x1,y1,a,id:++BREATH_N,t0:fireTime(),land:null})}
+// (it lands: its blazes about the mark, its sparks)
+function breathLand(j){const S=BREATH,k=worldEffectScale(),n=fxLite()?0:S.blazes,ca=Math.cos(j.a),sa=Math.sin(j.a);j.land=[];
+  for(let i=0;i<n;i++){const al=(breathH(j,i,81)-.25)*S.spread*k,pe=(breathH(j,i,82)-.5)*S.spread*k,x=j.x1+ca*al-sa*pe,y=j.y1+2+(sa*al+ca*pe)*.5,life=S.blazeLife[0]+breathH(j,i,83)*(S.blazeLife[1]-S.blazeLife[0]);
+    fxp({k:'blaze',x,y,life});j.land.push({x,y,life})}
+  fireSparks(j.x1,j.y1+2,8)}
+// the ground layer (vfx.js vfxGround, under the fighters): each breath's scorch, embers glowing in it while it is fresh
+function breathFxGround(){if(!FLAMES.on||!B||BREATHS.b!==B||!BREATHS.length)return;const S=BREATH.scorch,t=fireTime(),R=FLAMES.ramp;
+  for(let i=BREATHS.length-1;i>=0;i--)if(t-BREATHS[i].t0>BREATH.travel+S.life)BREATHS.splice(i,1);
+  for(const j of BREATHS){const e=t-j.t0-BREATH.travel,a=Math.min(1,e*6,(S.life-e)/S.fade);if(e<0||a<=0)continue;const x=j.x1,y=j.y1+2;
+    ctx.save();effectTransform(x,y);ctx.fillStyle='rgba(28,18,12,'+(.42*a).toFixed(2)+')';ctx.beginPath();ctx.ellipse(x,y,S.r,S.r*.42,0,0,6.283);ctx.fill();
+    ctx.fillStyle='rgba(14,9,7,'+(.4*a).toFixed(2)+')';ctx.beginPath();ctx.ellipse(x+1,y,S.r*.55,S.r*.24,0,0,6.283);ctx.fill();
+    if(e<S.glow){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=1-e/S.glow;
+      for(let q=0;q<6;q++){const f=(Math.floor(t*6)+q)&7;if(f>5)continue;ctx.fillStyle=R[2+(f&1)];ctx.fillRect(Math.round(x+(breathH(j,q,84)-.5)*S.r*1.6),Math.round(y+(breathH(j,q,85)-.5)*S.r*.7),1,1)}}
+    ctx.restore()}}
+// the air layer (vfx.js vfxAir, over the fighters): smoke off its blazes as they die down, the flash at its jaws, its puffs of fire
+function breathFxAir(){if(!FLAMES.on||!B||BREATHS.b!==B||!BREATHS.length)return;const S=BREATH,t=fireTime(),n=fxLite()?S.puffs>>1:S.puffs;
+  for(const j of BREATHS){const age=t-j.t0;if(age>=S.travel&&!j.land)breathLand(j);
+    if(j.land)j.land.forEach((b,i)=>{for(let q=0;q<S.smoke;q++){const e=age-S.travel-b.life*.5-q*.35;if(e<0||e>S.smokeLife)continue;const f=e/S.smokeLife;
+      ctx.save();effectTransform(b.x,b.y);ctx.fillStyle='rgba(70,64,62,'+(.38*(1-f)*Math.min(1,f*6)).toFixed(2)+')';ctx.beginPath();ctx.arc(b.x+Math.sin(e*2+i)*2,b.y-6-f*S.rise,1.5+f*4,0,6.283);ctx.fill();ctx.restore()}});
+    if(age>S.emit+S.travel+S.linger)continue;
+    const dx=j.x1-j.x0,dy=j.y1-j.y0,L=Math.hypot(dx,dy)||1,px=-dy/L,py=dx/L;ctx.save();ctx.globalCompositeOperation='lighter';
+    if(age<S.emit+.05){const r=Math.round(S.flash*(.8+.3*fireNoise(t*3,j.id)));ctx.save();effectTransform(j.x0,j.y0);ctx.globalAlpha=.8;ctx.drawImage(fireGlow(r,false),Math.round(j.x0-r),Math.round(j.y0-r));ctx.restore()}
+    for(let i=0;i<n;i++){const e=age-i/n*S.emit,f=e/S.travel,o=(f-1)*S.travel/S.linger;if(e<0||o>1)continue;const s=Math.min(1,f),q=s*(2-s),w=(breathH(j,i,86)-.5)*2*S.wob*Math.sin(Math.PI*q),
+        b=breathH(j,i,88)*6.283,sp=o>0?Math.pow(o,.4)*S.splash*(.4+.6*breathH(j,i,89)):0,
+        x=j.x0+dx*q+px*w+Math.cos(b)*sp,y=j.y0+dy*q+py*w+Math.sin(b)*sp*.45,r=Math.max(1,Math.round(S.r[0]+(S.r[1]-S.r[0])*q-(o>0?o*6:0))),a=o>0?1-o*o:1;
+      const h=o>0?(o<.5?2:3):S.heat.filter(v=>q>=v).length,g=Math.round(r*1.6),pf=firePuff(r,h,i%3);
+      ctx.save();effectTransform(x,y);ctx.globalAlpha=S.glow*a*(o>0?.4:1);ctx.drawImage(fireGlow(g,false),Math.round(x-g),Math.round(y-g));
+      ctx.globalCompositeOperation='source-over';ctx.globalAlpha=Math.min(1,a*1.5);ctx.drawImage(pf,Math.round(x)-r-1,Math.round(y)-r-1);ctx.restore()}
+    ctx.restore()}}
+// (a puff of fire: a ball r px round, its edge ragged (eight bumps by its variant v), in three rings of the flame's colours from
+// heat h (0 white-hot .. 3 red), its heart the hottest; drawn once each and kept)
+const PUFF_PICS=new Map();
+function firePuff(r,h,v){const key=r+','+h+','+v;let c=PUFF_PICS.get(key);if(c)return c;const R=FLAMES.ramp,w=2*r+3,m=r+1;
+  c=mkc(w,w,g=>{for(let y=0;y<w;y++)for(let x=0;x<w;x++){const dx=x+.5-m-.5,dy=y+.5-m-.5,d=Math.hypot(dx,dy)/Math.max(1,r),s=((Math.atan2(dy,dx)/6.283+1)*8|0)%8,e=1+.28*(PX.hash(s,v,87)-.5);
+    if(d>e)continue;g.fillStyle=R[Math.min(R.length-1,h+(d<.4*e?0:d<.75*e?1:2))];g.fillRect(x,y,1,1)}});
+  PUFF_PICS.set(key,c);return c}

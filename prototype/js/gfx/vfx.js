@@ -237,16 +237,17 @@ const fxRaise=p=>{const A=fxA(p);return(A.up||0)+fieldLift(p.x,p.y+(A.dz||0))};
 const vfxA=p=>Math.max(0,Math.min(1,p.life/p.max));
 // the ground layer: under the fighters
 function vfxGround(){
-  const L=B&&B.vfx;if(!L)return;
+  breathFxGround();const L=B&&B.vfx;if(!L)return;// (a dragon's scorch: fire.js)
   for(const p of L){const a=vfxA(p),k=worldEffectScale(),A=fxA(p);ctx.save();if(p.k==='dust'||p.k==='frost'||p.k==='shock'&&!p.area)effectTransform(p.x,p.y,k,A.dz,A.up);else ctx.translate(0,-fxRaise(p));
     if(p.k==='crack'){const al=Math.min(1,a*2)*.7;ctx.strokeStyle='rgba(58,40,24,'+al.toFixed(2)+')';ctx.lineWidth=k;const mx=p.x+Math.cos(p.a)*p.len*.55,my=p.y+Math.sin(p.a)*p.len*.55*.5;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(mx,my);ctx.lineTo(p.x+Math.cos(p.a+p.br*.4)*p.len,p.y+Math.sin(p.a+p.br*.4)*p.len*.5);ctx.moveTo(mx,my);ctx.lineTo(mx+Math.cos(p.a+p.br)*p.len*.35,my+Math.sin(p.a+p.br)*p.len*.35*.5);ctx.stroke()}
     else if(p.k==='frost'){ctx.fillStyle='rgba(200,230,255,'+(.5*Math.min(1,a*2)).toFixed(2)+')';ctx.fillRect(Math.round(p.x),Math.round(p.y),2,1)}
     else if(p.k==='shock'){const q=1-a;ctx.strokeStyle='rgba('+p.col+','+(a*.8).toFixed(2)+')';ctx.lineWidth=(2+2*a)*(p.area?k:1);ctx.beginPath();ctx.ellipse(p.x,p.y,p.r*(.3+.9*q),p.r*(.3+.9*q)*.45,0,0,6.283);ctx.stroke()}
     else if(p.k==='dust'){ctx.fillStyle='rgba('+p.col+','+(a*.45).toFixed(2)+')';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fill()}ctx.restore()}}
 // the air layer: over the fighters, glowing
-// (first the fire arrows in flight, burning (fire.js fireArrows), and a blaze left where a spell burst, drawn as they are, not added)
+// (first the fire arrows in flight, burning (fire.js fireArrows), and a blaze left where a spell burst, drawn as they are, not added;
+// a dragon's breath, its fire and its smoke: fire.js breathFxAir)
 function vfxAir(){
-  fireArrows();fireBlazes();const L=B&&B.vfx;if(!L)return;
+  fireArrows();fireBlazes();breathFxAir();const L=B&&B.vfx;if(!L)return;
   for(const p of L)if(p.k==='blood'){const A=fxA(p);ctx.save();effectTransform(p.x,p.y,undefined,A.dz);ctx.fillStyle='#c03232';ctx.fillRect(Math.round(p.x),Math.round(p.y-p.z*(A.zs||1)),1,1);ctx.restore()}
   ctx.save();ctx.globalCompositeOperation='lighter';
   for(const p of L){const a=vfxA(p),k=worldEffectScale(),A=fxA(p);ctx.save();if(p.k!=='swirl'&&!p.area)effectTransform(p.x,p.y,k,A.dz,A.up);else ctx.translate(0,-fxRaise(p));

@@ -133,6 +133,7 @@ class Fighter{
     if(z>2){const tx=t.x,ty=t.y-2,d=Math.hypot(tx-ox,ty-oy),da=Math.atan2(ty-oy,tx-ox);
       for(let i=0;i<34;i++){const s=Math.random()*.5,j=da+(Math.random()-.5)*.5,v=d/.45*(.6+Math.random()*.5);B.parts.push({x:ox+(tx-ox)*s,y:oy+(ty-oy)*s,vx:Math.cos(j)*v,vy:Math.sin(j)*v,life:.5*(1-s),c:Math.random()<.5?'#ff7a30':'#ffd24a'})}}
     else for(let i=0;i<34;i++){const j=a+(Math.random()-.5)*.9,v=70+Math.random()*90;B.parts.push({x:ox,y:oy,vx:Math.cos(j)*v,vy:Math.sin(j)*v-20,life:.5,c:Math.random()<.5?'#ff7a30':'#ffd24a'})}
+    breathFire(ox,oy,t.x,t.y-2,a,B.parts.slice(-34));// (its jet of fire, its blazes and scorch, drawn only: gfx/fire.js)
     B.floats.push({x:u.x,y:u.y-fxUp(30),t:'FIRE',life:.6,c:'#ff9a50'});shakeIt(3);
   }
   // a shooter's sidearm (Melee Mode): his melee damage, a blade's pace
