@@ -8,6 +8,10 @@ window.ARENA=true;// (the battle screen's own rules, on its own field: tests/har
 //  the re-tuned weapons (greatsword 2.5 a tier, warhammer 4 and 2.5, axe 1.8 and 1.6) and armour sets (three pieces of one material
 //  worn: data/gear.js GEAR_SETS, core/items.js setMods); your hero's starting kit (a wooden sword) is unchanged. Not re-recorded
 //  here: the recorded values are the owner's machine's; to be measured there)
+// (moved 2026-11-30 again, on purpose, every case, on Linux Chromium (siege, beasts, tournament and tournament_off had matched): the
+//  owner, "Make hero speed in battle less": your hero's speed stat, which each snapshot holds (data/speed.js HERO_SPEED: on foot 39.6,
+//  was 50). Checked: with HERO_SPEED {foot:50, ride:50, clock:true} every case gives its value as before. Not re-recorded: to be
+//  measured on the owner's machine)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t.P,W=t.W;
   // (chief_reuse re-recorded 2026-10-21 S4: story and content systems on named streams, seeded per world and per game (owner accepted once); the estates' sort keys drawn before sorting: begin draws the game's number and places the wild game and the beasts from
   // their own streams, so the shared Math.random this case's world runs on after it goes differently; with the streams switched back

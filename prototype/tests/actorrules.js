@@ -10,6 +10,10 @@ window.ARENA=true;// (the battle screen's own rules, on its own field: tests/har
 //  the re-tuned weapons (greatsword 2.5 a tier, warhammer 4 and 2.5, axe 1.8 and 1.6) and armour sets (three pieces of one material
 //  worn: data/gear.js GEAR_SETS, core/items.js setMods); your hero's starting kit (a wooden sword) is unchanged. Not re-recorded
 //  here: the recorded values are the owner's machine's; to be measured there)
+// (moved 2026-11-30 again, on purpose, every case, on Linux Chromium: the owner, "Make hero speed in battle less": your hero's speed
+//  stat, which each snapshot holds, and his pace (data/speed.js HERO_SPEED: on foot 39.6, was 50; his quicker clock no longer on his
+//  steps, battle.js HERO_STRIDE). Checked: with HERO_SPEED {foot:50, ride:50, clock:true} every case gives its value as before. Not
+//  re-recorded: to be measured on the owner's machine)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t.P,random0=Math.random,measure0=t.measureField,manual0=t.MANUAL_HERO,skills0=t.AUTOSK.on,blood0=t.BLOOD.on;
  // Group targeting owns near-opponent refresh; immediate defence bypasses crowd diversion. Assertions retain hit/target behavior.
  // (re-recorded 2026-10-19: a new skill, Woodcraft (6b911d6), in every character's skill table, which these snapshots hold; with it taken out every one matches as before: the battle's behaviour unchanged)

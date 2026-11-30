@@ -23,7 +23,7 @@
      on the march's old scale: 34 is a march (Speed.px turns it into px a second).
    body: a figure's own px to a map px: the battle screen and a town's scene draw a figure at its own size, 2 of its px to the
      map's 1 (a fight on the map draws it 3 times its field's px, 6 of them a map px: battle.js fightSpace).
-   hero: your hero out of his ranks, times his men's time (the owner, 2026-11-18). */
+   hero: your hero out of his ranks, times his men's time (the owner, 2026-11-18): his blows; his steps only with HERO_SPEED.clock. */
 const SPEED={
   man:38,base:34,
   gait:{stalk:3,laden:4,stroll:4.5,walk:5.643,march:8,hurry:9,run:10.26,rout:11.286,sprint:16.416},
@@ -32,3 +32,9 @@ const SPEED={
   body:2,
   hero:.85/.6
 };
+/* your hero's pace in a fight (the owner, 2026-11-30: "Make hero speed in battle less"): his speed stat before his gear's battle
+   speed (parties.js heroStats). foot: on foot, 10% over a Footman's 36 (data/units.js; a levy's 37, militia's 38); ride: riding
+   (heroStats mounted), a riding horse's 10% on it a Squire's or a Mounted Archer's 70. clock: whether his quicker clock (SPEED.hero,
+   out of his ranks) quickens his steps too (battle.js HERO_STRIDE; his blows keep it). Was 50 on foot or riding (a horse's 10% on it)
+   and the clock on: 71 px a field second on foot, 78 on a horse, against a footman's 36 and a squire's 70 */
+const HERO_SPEED={foot:39.6,ride:64,clock:false};

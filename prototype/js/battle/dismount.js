@@ -95,7 +95,7 @@ class Dismount{
     B.floats.push({x:u.x,y:u.y-fxUp(20),t:say,life:1,c:'#ffc070'});
     for(let i=0;i<6;i++){const a=rnd(0,6.283),v=rnd(10,35);vfx({k:'dust',x:u.x,y:u.y-1,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.4,r:rnd(2,3),grow:8,life:rnd(.4,.7),col:dustCol()})}}
   // (your hero where no one rides, a cave or a hold: on foot for the fight, his mount left outside)
-  static hero(u){if(u.hero&&u.s.mounted&&!u.afoot){u.s={...u.s,mounted:false};u.afoot=true;u.look=null}}
+  static hero(u){if(u.hero&&u.s.mounted&&!u.afoot){u.s={...u.s,mounted:false,spd:u.s.spd*HERO_SPEED.foot/HERO_SPEED.ride};u.afoot=true;u.look=null}}
   // he climbs back into the saddle
   static up(u){const h=u.horse;if(!u.afoot||!h||h.dead)return;h.ride();u.x=h.x;u.y=h.y;u.s=Dismount.rideOf(u);u.afoot=false;u.remount=null;u.mountT=0;Dismount.role(u)}
   // (his group's role, as most of its men go now: commander.js reads it)

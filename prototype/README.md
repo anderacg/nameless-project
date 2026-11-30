@@ -1239,6 +1239,23 @@ The map's own timers stay in its calendar units (shares of a day), made from the
 work of a battle (morale views, sight) still does all its men on one step. Tests: `smoothframes`, `speedtable`, `frametime`,
 `battlespeed`.
 
+**Your hero's pace in a fight** (2026-11-30, the owner: "Make hero speed in battle less"; `data/speed.js` `HERO_SPEED`): his speed
+stat on foot is 39.6, 10% over a Footman's 36 (was `HERO_BASE.spd` 50, now gone), riding 64 (`ride`, when `heroStats` makes him a
+rider), so a riding horse's 10% puts him at a Squire's 70; his gear's battle speed on top. His quicker clock out of his ranks
+(`SPEED.hero`, 1.42) still quickens his blows, not his steps (`clock` off: `battle.js` sets `HERO_STRIDE`, which `terrain.js`
+`groundMul` and his run's breath in `fatigue.js` take). Out of his ranks his pace (stat × clock) is 40 on foot (was 71; a
+Footman's 36), 70 on a riding horse (was 78), 76 on a courser (was 84), 64 on a griffin (was 71); measured on a field, his top
+1.10 times his running Footmen's (was 1.92). A tournament on foot (`Dismount.hero`) puts him back to his foot's pace. Tests:
+`tests/herospeed.js`.
+
+**A hunt's wind** (2026-11-30, the owner: "make stamina burn in hunting less"; `battle/fatigue.js` `FATIGUE.hunt`): in a hunt
+(`B.hunt`) every spend of stamina, your men's and your hero's (running down game, a charge's lump at the kill, a blow), is .5 of a
+fight's. What burnt it: the charges (18 a full one; your hero's took 43 of his 60 SP in 12 s), then the running (.8 a second). Your
+band's stamina after a hunt is the average your side ended with (`fieldStaminaBack`), so it falls half as far: four deer run down
+by six Footmen and you (about 20 s), 23 points, was 49 (your hero's SP 73% left, was none). The map's hours through it
+(`world/supply.js` `supplyHour`) burn none: your band stands still, and the field's average replaces it at the end; untouched.
+Tests: `tests/herospeed.js`.
+
 ## Figures and their gear (2026-10-31)
 
 The owner: "a body sprite plus separately drawn gear ... for ALL figures". Drawn only: no rule reads it.

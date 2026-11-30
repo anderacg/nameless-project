@@ -126,5 +126,6 @@ Tests: a new `smoothframes` (steps a frame, the worst step, no lump of periodic 
 - **Still counted in steps:** far parties, caravans, ships and beasts think every 4th or 12th step with that many steps' time (`WORLD_LOD`).
 - **Still on the wall clock, drawing only:** a camp's tents going up, a caravan's gait frames, flags and fires.
 - **Tests:** `speedtable` reads the table back from the code that moves each kind; `structure` got no new rule (§4 named one: no wall clock and no speed number in simulation files): the pace numbers of three data tables stay, above.
+- **Your hero's pace** (2026-11-30, the owner: "Make hero speed in battle less"; `data/speed.js` `HERO_SPEED`): his speed stat 39.6 on foot (was 50), 64 riding; `SPEED.hero` (x 1.42 out of his ranks) now quickens his blows only, not his steps (`HERO_SPEED.clock` off, `battle.js` `HERO_STRIDE`). Out of his ranks he runs 40 on foot, was 71, a Footman 36; 70 on a riding horse, was 78. Tests: `herospeed`.
 - **Not from this work:** `battlespeed`'s "a 20 v 20 melee on the map lasts 36 to 56 s" fails as it did before it (past 240 s then, 120 s now).
 

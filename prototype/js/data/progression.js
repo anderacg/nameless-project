@@ -91,10 +91,10 @@ const LEVEL={base:75,per:50,prof:1,pts:1,dmg:.5};
 // 2026-11-13, the owner: "reduce stats or attributes bonus": 15% of a node at 0, 60% at 100; was 1, a quarter at 0, whole at 100)
 const TREE_SCALE={lo:.25,full:100,past:.5,most:.6,whole:['slots','prison']};
 const treeScale=lv=>TREE_SCALE.most*(lv<=TREE_SCALE.full?TREE_SCALE.lo+(1-TREE_SCALE.lo)*lv/TREE_SCALE.full:1+TREE_SCALE.past*Math.log(lv/TREE_SCALE.full));
-// your hero's numbers before gear and tree: health, damage, battle speed, swing time, stamina, mana (2026-11-13, the owner: "starting
+// your hero's numbers before gear and tree: health, damage, swing time, stamina, mana (2026-11-13, the owner: "starting
 // hero power seems too strong": a veteran soldier 55 health and about 19 damage a second, was 67 and 31; a footman 32 and 7. Was hp
-// 58, dmg 9, spd 52, cd .423, sp 70, mp 42, as the old start's, every attribute 2)
-const HERO_BASE={hp:46,dmg:6,spd:50,cd:.48,sp:60,mp:36};
+// 58, dmg 9, spd 52, cd .423, sp 70, mp 42, as the old start's, every attribute 2). His battle speed: data/speed.js HERO_SPEED (was spd 50)
+const HERO_BASE={hp:46,dmg:6,cd:.48,sp:60,mp:36};
 const REWARD_TRAIN={battle:[['weapon',.6],['lead',.2],['tact',.2]],tourney:[['weapon',.7],['athl',.3]],monster:[['weapon',1]],hunt:[['hunt',1]],
   fight:[['weapon',.6],['lead',.4]],talk:[['pers',1]],search:[['scout',1]],trade:[['trade',1]],command:[['lead',1]],lore:[['scout',.5],['tact',.5]],story:[['pers',.5],['scout',.5]]};
 // (a quest's kind of practice, by its class: what doing it is)

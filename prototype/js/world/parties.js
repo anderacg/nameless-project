@@ -207,15 +207,16 @@ class PlayerParty extends Party{
   // (as the effects made for the old top read it: its level to PROF.made, gear and tree on top)
   skillSafe(k){const lv=this.sk[k].lv;return this.skill(k)-profPow(lv)+profPow(Math.min(lv,PROF.made))}
   skill(k){return profPow(this.sk[k].lv)+this.roleBonus(k)+this.gearSkill(k)+this.treeSkill(k)}// (a proficiency's level in power: profPow)
-  // your hero's numbers in battle (HERO_BASE): her level, disciplines, gear and tree
+  // your hero's numbers in battle (HERO_BASE; her pace HERO_SPEED, on foot or riding): her level, disciplines, gear and tree
   heroStats(){
     const tm=k=>this.treeMod(k),gm=k=>this.gearMod(k),melee=this.skill(meleeSk()),two=hybridTwo(),kind=heroKind(),fist=unarmed(),weak=this===P&&Death.weak()?DEATH.weak:null;// (bare hands: combat.js FISTS; weak after the beasts: world/death.js)
+    const ride=this===P&&HERO_RIDES.on&&!!mountDef()?.fig;
     return {n:'You',
       hp:Math.round((HERO_BASE.hp+gm('hp'))*(1+tm('hpPct'))),
       dmg:(HERO_BASE.dmg+LEVEL.dmg*this.level+this.bonus+melee*.6+gm('dmg'))*(1+tm('dmgPct'))*(two?1.2:1)*(fist?FISTS.dmg*(1+tm('fistPct')):1)*(weak?weak.dmg:1),
-      spd:HERO_BASE.spd*(1+gm('spd'))*(weak?weak.spd:1),
+      spd:(ride?HERO_SPEED.ride:HERO_SPEED.foot)*(1+gm('spd'))*(weak?weak.spd:1),
       reach:21+melee*.4+gm('reach')+(two?4:0)+(fist?FISTS.reach:0),
-      range:heroRange(),magic:kind==='magic',...(this===P&&HERO_RIDES.on&&mountDef()?.fig?{mounted:true}:{}),// (riding: drawn on your mount, a rider on the field; on foot no such number, as before)
+      range:heroRange(),magic:kind==='magic',...(ride?{mounted:true}:{}),// (riding: drawn on your mount, a rider on the field; on foot no such number, as before)
       dt:itemDt(this.gear.weapon)||(kind==='magic'?'arcane':'blunt'),armor:itemArmor(this.gear.body)||'none',race:this.race,
       cd:HERO_BASE.cd*(1+gm('cd'))*(fist?FISTS.cd*(1+tm('fistCd')):1),
       tags:Object.values(this.gear).map(id=>id&&ITEMS[id].tag).filter(Boolean)}}
