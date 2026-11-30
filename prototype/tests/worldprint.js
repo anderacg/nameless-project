@@ -1103,6 +1103,11 @@ const EXPECT={W1:'fdc52781',W2:'99e50804',W3:'d8106001',W4:'444dcdf5',W5:'bc12ad
 //  always blue" (an equipped shield's face its item's colour: gfx/figures.js ShieldGear), "Why heroe alway wears orange bottom?"
 //  (greaves, boots and gauntlets drawn, plain dark trousers: gfx/dollfigs.js), and the gear rebalanced with its sets (the
 //  characters' numbers: data/gear.js). W1-W5, W7, W8, B2 and the sums held)
+// (W6 moved 2026-11-30 again, 34dd5bb4 to fe319b58 on Linux Chromium, at the weapon tiers (9a60247; bisected: unchanged at 208cd96,
+//  20f662f and e8fbf2c): its six pictures differ only where two resting deer by your party lie (135, 19 and 39 px), the same deer
+//  placed elsewhere; that commit draws no untempered weapon differently and adds no Math.random, so it is the frame's order of its
+//  random draws, not a look. Nothing since moved it (the armour and weapon cards, barding, the carcass outline, the ground in front:
+//  fe319b58 at 9a60247, 8a238f7 and 5743451). W1-W5, W7, W8, B2 and the sums held)
 const SUMS={classic:'ae8faef9','Normal s1':'d13b56ff','Normal s2':'00c4e252','Normal s3':'ac5b694b','Large s1':'ce16e24d'};
 const r0=Math.random,pn=performance.now,t0=pn.call(performance),restorePaint=Kit.paintProgress();
 Kit.progress('worldprint start');
