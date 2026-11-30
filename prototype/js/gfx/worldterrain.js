@@ -798,8 +798,10 @@ const liftY=(x,y)=>y-liftAt(x,y);
 // the map point whose ground shows at the view's point (x, y) (the camera's map px plus the screen's): the chunk's own (rec.dep)
 function liftGround(x,y){return WorldGround.unproject(x,y)}
 // a thing drawn up by its ground's lift (e.x, e.ly or e.y: where it stands); a mover (front) has the ground in front of it drawn again
-// over it, where a ridge nearer hides it (liftFront)
-function liftDraw(e,front){const x=e.lx??e.x;if(x==null){e.f();return}const y=e.ly??e.y,L=liftAt(x,y);if(!L){e.f();if(front){if(!(typeof ON_DECK!=='undefined'&&ON_DECK))liftFront(x,y,0);bridgeOver(x,y,0)}return}
+// over it, where a ridge nearer hides it (liftFront); not while it is drawn again alone for its outline (depth.js ghostOver: the
+// ground's strips were outlined too, a box round a carcass by a slope, the owner, 2026-11-30: "when i hunt and carcass laying on the
+// floor but the floor got highlighted")
+function liftDraw(e,front){const x=e.lx??e.x;if(x==null){e.f();return}if(typeof WDEPTH!=='undefined'&&WDEPTH.ghosting)front=false;const y=e.ly??e.y,L=liftAt(x,y);if(!L){e.f();if(front){if(!(typeof ON_DECK!=='undefined'&&ON_DECK))liftFront(x,y,0);bridgeOver(x,y,0)}return}
   if(e.fl&&!front){const was=LIFT_NOW;LIFT_NOW=L;try{e.fl(L)}finally{LIFT_NOW=was}return}// (what draws itself at its lift (a prop): no context saved round it)
   const was=LIFT_NOW,nl=LIGHTQ.length,nb=BANNERQ.length;LIFT_NOW=L;ctx.save();ctx.translate(0,-L);try{e.f()}finally{ctx.restore();LIFT_NOW=was}
   for(let i=nl;i<LIGHTQ.length;i++)LIGHTQ[i].y-=L;for(let i=nb;i<BANNERQ.length;i++)BANNERQ[i].lift=L;if(front){if(!(typeof ON_DECK!=='undefined'&&ON_DECK))liftFront(x,y,L);bridgeOver(x,y,L)}}// (on a bridge's deck (ON_DECK, render.js drawMover) no ground nearer is drawn over him: its lift is the water's, not the deck's)

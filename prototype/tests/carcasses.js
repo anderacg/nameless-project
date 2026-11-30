@@ -48,4 +48,11 @@ Kit.suite(({ok,info})=>{
   const n0=C.list.length;C.lay([{x:P.x,y:P.y,type:'militia',wild:null,mon:null,bst:false,face:1}]);const c=C.list[C.list.length-1];
   ok(C.list.length===n0+1&&c.items.some(s=>s.id==='meat')&&!c.items.some(s=>s.k==='quest')&&G.loot.pile.length===1&&G.loot.pile[0].k==='quest','a quest item the fight gave stays in its window, the rest on the fallen');t.lootEnd();t.hidePanel();G.mode='world';C.list.pop()}
  {const was=t.CARCASS.on;t.CARCASS.on=false;ok(t.Carcass.from({world:{},corpses:[]})===null,'CARCASS off: none laid, the window as before');t.CARCASS.on=was}
+ // (outlined with something on it, the fallen alone: not the ground in front of it, drawn again over it where a slope nearer hides it,
+ //  which came out a box round it (the owner, 2026-11-30: "when i hunt and carcass laying on the floor but the floor got highlighted");
+ //  gfx/worldterrain.js liftDraw, depth.js ghostOver)
+ {const lf=window.liftFront,bo=window.bridgeOver,n={f:0,b:0};window.liftFront=(...a)=>{n.f++;return lf(...a)};window.bridgeOver=(...a)=>{n.b++;return bo(...a)};
+  try{const e={x:P.x,y:P.y,f:()=>{}};t.drawMover(e);const plain={...n};n.f=n.b=0;t.ghostOver(e,0,0,8,8,t.LOOT_GLOW.outline);
+   ok(plain.f+plain.b>0&&n.f===0&&n.b===0&&!t.WDEPTH.ghosting,'drawn, the ground in front of it put back over it; outlined, it alone (ground '+plain.f+'/'+n.f+', bridge '+plain.b+'/'+n.b+')')}
+  finally{window.liftFront=lf;window.bridgeOver=bo}}
 });
