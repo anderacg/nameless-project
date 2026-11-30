@@ -73,7 +73,11 @@
     // the body: a shirt (sleeves to the wrist or the elbow), a tunic to mid-thigh, a robe to the feet, a coat of mail
     shirt:{slot:'shirt',cover:'ncbul',mottle:.15},vest:{slot:'shirt',cover:'cb',mottle:.15},
     tunic:{slot:'tunic',cover:'ncbulpt',rows:[3,11],mottle:.25},robe:{slot:'tunic',cover:'ncbulptk',rows:[3,14],mottle:.25,skirt:true},
-    mail:{slot:'tunic',cover:'ncbulpt',rows:[3,10],mottle:.4},
+    mail:{slot:'tunic',cover:'ncbulpt',rows:[3,10],mottle:.4,rings:true},
+    // (armour that reads as metal (the owner, 2026-11-30: "make an armor look more metal and more cool looking"): mail's rings, every
+    //  other pixel a tone down (rings); a plate cuirass polished, lit down his right, its middle a tone down and his left two (a curved breast), a lame
+    //  across his belly a tone darker (polish), pauldrons out over his shoulders (pauldron))
+    plate:{slot:'tunic',cover:'ncbulp',rows:[3,8],polish:true,pauldron:true},
     // a uniform's front: a tabard in the side's colour over the chest and down the thighs, its sleeves left to what is under it
     tabard:{slot:'tabard',cover:'cbpt',rows:[4,11],cols:[2,6],mottle:.15},
     // a belt across the hips (its buckle in the middle), a strap from the right shoulder to the left hip
@@ -230,9 +234,14 @@
     const dropped=c=>(spec.drop||[]).some(([rg,sd])=>rg.includes(c.r)&&(!sd||c.side===sd)),tones={};
     for(const c of S.cells){const [x,y]=at(c);let k='skin',t=c.s;
       for(const p of parts){if(!p.cover||!p.cover.includes(c.r)||!inRows(c,p)||p.cols&&(c.x<p.cols[0]||c.x>p.cols[1]))continue;if(p.slot==='hair'&&headCover)continue;
-        t=c.s+(p.dark|0);if(p.mottle&&noise(x,y,p.slot.length)<p.mottle*LOOK.mottle)t+=noise(x,y,7)<.5?1:-1;k=p.m}
+        t=c.s+(p.dark|0);if(p.mottle&&noise(x,y,p.slot.length)<p.mottle*LOOK.mottle)t+=noise(x,y,7)<.5?1:-1;k=p.m;
+        if(p.rings&&((x+y)&1))t+=1;if(p.polish&&'cbp'.includes(c.r))t=(c.x<=2?0:c.x<=4?1:2)+(c.row===7?1:0)+(c.x===0||c.x===8?1:0)}
       if(slit&&c.r==='f'&&c.row===1){k='black';t=3}
       if(c.side==='R'&&!tones[c.r])tones[c.r]=[k,Math.max(0,Math.min(3,t))];if(!dropped(c))put(x,y,k,t)}
+    // (pauldrons: a plate's shoulders out a pixel past his shoulders' row each side, and down over his upper arms' outer edge, lit on
+    //  his right, shaded on his left; wherever his shoulders stand in this pose)
+    for(const p of parts){if(!p.pauldron)continue;const sh=S.cells.filter(c=>c.r==='n').map(at);if(!sh.length)continue;const y=Math.min(...sh.map(q=>q[1])),xs=sh.filter(q=>q[1]===y).map(q=>q[0]),x0=Math.min(...xs),x1=Math.max(...xs);
+      put(x0-1,y,p.m,0);put(x0,y,p.m,0);put(x1,y,p.m,2);put(x1+1,y,p.m,2);put(x0-2,y+1,p.m,1);put(x1+2,y+1,p.m,3)}
     // (a robe's skirt (the owner, 2026-11-07: "mage should wear robes as the reference"): whole from leg to leg down to his feet, its hem
     //  a pixel wider each side on its last two rows and darker on the last)
     for(const p of parts){if(!p.skirt)continue;const by=new Map();for(const c of S.cells){if(c.r!=='k'||dropped(c))continue;const [x,y]=at(c),r=by.get(y)||[x,x];by.set(y,[Math.min(r[0],x),Math.max(r[1],x)])}

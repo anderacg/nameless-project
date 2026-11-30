@@ -157,7 +157,12 @@ Kit.suite(({ok,info})=>{const t=T;Kit.begin('soldier');
  // 7ce306d, 3315d4a, cd8d095 the alpha's larger mount, 4662a8a, 4b3d633, 1703e02 the rider's lean, 442840a, d772b9e the ram's wool
  // round the seat: afaf8568, 66fd6d1f); then no lone speck in the wolf's coat from the alpha's 1.25 scale (engine/wolf.js mount,
  // tested above). Proof: d772b9e gives afaf8568 and 66fd6d1f; with that despeckle line out, again. Were af13280f, 1fbe3000)
- const OLD='ac399810',FIRST='633db5b';
+ // (both re-recorded 2026-11-30, on purpose: the owner, "fix the units armor to look more like armor, drop the color of each faction
+ // out since we have a flag", "make an armor look more metal and more cool looking, the color (inner cloth) can still have faction
+ // color": a rider's mail its rings a tone down, his plate polished with pauldrons, no tabard over either, his side's colour on his
+ // sleeves and a skirt (gfx/dollfigs.js DOLL_ARMOUR, engine/doll.js plate, rings). The horses untouched: the riders on them only.
+ // Proof: 093b4f7 gives ac399810 and 633db5b again. Were ac399810, 633db5b)
+ const OLD='ae0502b0',FIRST='c314d993';
  {A.on=false;const off=hash(pics());A.on=true;A.tall=false;const first=hash(pics());A.tall=true;const by=[0,1,2].map(n=>{A.leg=n;return hash(pics())});A.leg=LEG;
   info('pictures off '+off+', the first pass '+first+', leg +0 +1 +2 '+by.join(' ')+' (HORSE_ART.leg '+LEG+')');
   ok(off===OLD,'HORSE_ART.on false: the pre-horse horses, pixel for pixel ('+off+', recorded '+OLD+')');
