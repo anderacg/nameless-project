@@ -229,10 +229,24 @@ definePlace('tavern',Tavern);
 /* the smithy: its forge's pieces for sale (its week's stock), and its quivers */
 // a building's upgrades for your units (world/buffs.js Buffs; the owner, 2026-10-31: the tech tree, bought at a holding's smith and the
 // like): each it offers, a button for each of your groups it fits (its price for the whole group, or a mark when they have it)
-function buffShop(t,place){const ids=Buffs.offer(t,place),L='<div class="lab">Upgrades for your units</div>';if(!ids.length)return L+'<p class="muted">Nothing to offer yet.</p>';
+function buffShop(t,place){const all=Buffs.offer(t,place),ids=all.filter(b=>!BUFFS[b].armour),L='<div class="lab">Upgrades for your units</div>',arm=place==='smith'?armourShop(t,place):'';if(!ids.length)return arm+(all.length>ids.length?'':L+'<p class="muted">Nothing to offer yet.</p>');
   const gs=['hero',...Object.keys(P.comps).map(c=>'comp_'+c),...partyRoster(P).groups.map(g=>g.id)];
   return L+ids.map(b=>{const B=BUFFS[b],mine=gs.filter(id=>Buffs.fits(B,Buffs.kindOf(id),Buffs.statsOf(id)));
-    return railRow(htmlText(B.n),(B.d?htmlText(B.d)+', ':'')+Buffs.text(B)+', '+(B.cost||0)+'g a man',mine.map(id=>railBtn('buff-buy',id+'|'+b,htmlText(armyGroupLabel(id))+(Buffs.has(id,b)?' ✓':', '+Buffs.price(id,b)+'g'),Buffs.why(t,place,id,b))).join('')||'<small class="muted">None of yours</small>')}).join('')}
+    return railRow(htmlText(B.n),(B.d?htmlText(B.d)+', ':'')+Buffs.text(B)+', '+(B.cost||0)+'g a man',mine.map(id=>railBtn('buff-buy',id+'|'+b,htmlText(armyGroupLabel(id))+(Buffs.has(id,b)?' ✓':', '+Buffs.price(id,b)+'g'),Buffs.why(t,place,id,b))).join('')||'<small class="muted">None of yours</small>')}).join('')+arm}
+/* armour at the smithy (data/buffs.js ARMOUR_TIERS; the owner, 2026-11-30: "Make add unit armor upgrade and change appearance when
+   upgrade"): each of your groups that wears armour, what it wears now and the next suit up, each drawn on one of its men, and the
+   next forged for the whole group (its price for all; the last two only at a city's or a castle's smithy) */
+function armourShop(t,place){const L='<div class="lab">Armour for your soldiers</div>',gs=partyRoster(P).groups.filter(g=>armourable(g.type));if(!gs.length)return L+'<p class="muted">None of yours wears armour.</p>';
+  return L+gs.map(g=>{const n=Buffs.armour(g.id),own=armorValue(ST[g.type]),cur=n?BUFFS[ARMOUR_TIERS[n-1]]:null,nx=ARMOUR_TIERS.find(b=>BUFFS[b].step>n&&BUFFS[b].armour.av>own&&!Buffs.has(g.id,b)),N=nx&&BUFFS[nx];
+    const pics='<span class="armour-pics">'+armourPic(g.type,n)+(N?'<i>›</i>'+armourPic(g.type,N.step):'')+'</span>',now=cur?cur.n:'their own '+armorOf(ST[g.type]),
+      why=N&&(!Buffs.offer(t,place).includes(nx)?'Forged at a city\'s or a castle\'s smithy':Buffs.why(t,place,g.id,nx));
+    return railRow(htmlText(armyGroupLabel(g.id)),pics+htmlText(N?now+' › '+N.n+': '+N.d+', '+Buffs.text(N)+', '+N.cost+'g a man':now+', the finest there is'),N?railBtn('buff-buy',g.id+'|'+nx,'Forge, '+Buffs.price(g.id,nx)+'g',why):'')}).join('')}
+// (one of a kind's men standing in suit n (0 his own), cut to himself, three times his size, a picture kept)
+const ARMOUR_PICS=new Map();
+function armourPic(type,n){const k=type+'|'+n;let u=ARMOUR_PICS.get(k);if(!u){const s=armouredIn(n,()=>unitSprite(type,0,false,0,0)),d=s.getContext('2d').getImageData(0,0,s.width,s.height).data;let x0=s.width,y0=s.height,x1=-1,y1=-1;
+    for(let y=0;y<s.height;y++)for(let x=0;x<s.width;x++)if(d[(y*s.width+x)*4+3]){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}
+    const w=Math.max(1,x1-x0+1),h=Math.max(1,y1-y0+1);u=mkc(w*3,h*3,g=>{g.imageSmoothingEnabled=false;g.drawImage(s,x0,y0,w,h,0,0,w*3,h*3)}).toDataURL();ARMOUR_PICS.set(k,u)}
+  return '<img alt="" src="'+u+'">'}
 // (one bought: its group, the upgrade, a line of it)
 function buffBuy(arg,t,place){const [id,b]=String(arg).split('|');if(Buffs.buy(t,place,id,b))log(armyGroupLabel(id)+': '+BUFFS[b].n+' at '+t.name+'.','gold')}
 class Smithy extends Place{

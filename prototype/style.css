@@ -1105,6 +1105,9 @@ body:has(.overlay:not([hidden])) .discover{visibility:hidden}
   .panel.railed .rkacts,.panel.paged .rkacts{grid-template-columns:minmax(0,1fr)}
 }
 
+/* ---- armour at the smithy (ui/town.js armourShop): one of the group's men in what they wear and in the next suit up, crisp, side by side */
+.armour-pics{display:flex;align-items:flex-end;gap:4px;margin:2px 0 3px}.armour-pics img{image-rendering:pixelated;height:64px;width:auto}
+.armour-pics i{font-style:normal;color:var(--accent);font-size:var(--fs-md);align-self:center}
 /* ---------- 8c. full map ---------- */
 /* map.js: a plain window (its header with the zoom on the right, the map beside its legend from edge to edge, its bottom bar);
    the map scrolls in its view, centred while it is smaller; its picture is scaled up without smoothing; the marks lie over it,
