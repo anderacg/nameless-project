@@ -11,6 +11,11 @@ Kit.suite(({ok,info})=>{
  // ---- drawn: the knight's own barding is plate now; each of the six its own
  {const L=t.spriteLook('hum_knight',0,false,0),cloth=t.peopleSprite({...L,bard:{kind:'cloth'}},0),plate=t.peopleSprite(L,0);ok(L.barded&&px(cloth)!==px(plate),'a knight\'s destrier in plate barding, not a cloth only')}
  {const men=[0,1,2,3,4,5,6].map(n=>px(t.bardedIn(n,()=>t.unitSprite('hum_lancer',0,false,0,0))));ok(new Set(men).size===7,'a lancer\'s horse in each of the six and none: seven pictures')}
+ // (a layer of its own (the owner, 2026-11-30: "Make hourse or mount armor separated layer"): the caparison hangs below its belly over
+ //  its legs, its plates stand proud, a seam where they meet its coat: more of the picture than the horse alone, not its own pixels recoloured)
+ {const solid=c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i])n++;return n},L=t.spriteLook('hum_lancer',0,false,0),bare=solid(t.peopleSprite({...L,barded:false},0)),
+   cl=solid(t.peopleSprite({...L,barded:true,bard:X[H[0]].barding.look},0)),pl=solid(t.peopleSprite({...L,barded:true,bard:X[H[3]].barding.look},0));
+  ok(cl>bare+15&&pl>cl,'barding a layer over the horse: its caparison hanging past its belly ('+bare+' px bare, '+cl+' in a caparison, '+pl+' in plate, standing proud)')}
  ok(px(t.bardedIn(3,()=>t.unitSprite('hum_levy',0,false,0,0)))===px(t.unitSprite('hum_levy',0,false,0,0)),'a man on foot: no barding to draw');
  // (your hero's: by its material)
  {const m0=P.gear.mount,a0=P.gear.marmor;try{P.gear.mount='m_horse';P.gear.marmor=null;const bare=px(t.unitSprite('hero',0,true,0,0));P.gear.marmor='g_barding_2';const iron=px(t.unitSprite('hero',0,true,0,0));P.gear.marmor='g_barding_4';const gold=px(t.unitSprite('hero',0,true,0,0));
