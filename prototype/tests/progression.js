@@ -9,7 +9,7 @@ try{
  ok(Math.max(...Object.values(P.sk0))<=15,'a past starts its proficiencies at 15 at most ('+JSON.stringify(P.sk0)+')');
  t.gainXp(500);ok(P.level>=3&&t.talentsOf(P).points().left===P.level*t.LEVEL.pts&&!P.perkPend,'a battle\u2019s experience raises the level, a skill point each (points='+t.talentsOf(P).points().left+' lv='+P.level+')');
  t.openChar();ok(G.mode==='char','char opens');t.act('char-close');const h0=t.heroStats().hp;ok(t.takeNode('oneh_str')&&t.heroStats().hp>h0,'a Strength node raises health (what Strength gave)');
- t.takeNode('surv_quarter');ok(t.has('quarter'),'old perks now come from talents (Quartermaster, no milestone)');
+ P.level+=t.TREE_COST.n;t.takeNode('surv_quarter');ok(t.has('quarter'),'old perks now come from talents (Quartermaster, no milestone)');// (2026-12-01, the trees redesigned: a notable 3 points, was 2: the points for it given)
  while(G.mode==='perk')t.act('perk',G.perkOffer[0]);
  t.act('char-tab','party');t.act('char-close');ok(G.mode==='world','char close');
  P.gold=2000;t.enterTown(t.TOWNS[1]);t.act('tab','tavern');ok(/Brann/.test(document.getElementById('panel').innerHTML),'brann in tavern');

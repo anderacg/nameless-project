@@ -170,6 +170,67 @@ The owner: "Now can you add more physical skill based in weapon types? It can be
 - **Companions and lords** (`WEAPON_ARTS.ai`): their points spent as before (`autoTree` never takes an art node, so their builds are unchanged); each knows the art of what it holds from its level (3; Shadowstep, Impale, Skull Crack 6; Shield Charge 4), in a free slot of its own; another weapon, another art. A companion you lead gets it the same way, not from your points (simpler, and it follows its gear as you change it).
 - **Later:** a companion's art bought on its tree instead; lords' arts in auto-resolve strength.
 
+## 11c. The trees redesigned: longer branches, dearer milestones (2026-12-01, built)
+
+The owner: "Redesign the skill tree to make more progression and more upgrade choices for all paths, rebalance bonus points for each node, nerf them a bit since we will add more nodes, I want to make active skills or passive ones to get harder, the bonus points to attributes and certain stats to be more filler for progression"; then, on exclusive choices: "There should be no permanent lock node, just you'll take more time to complete each branch". So no node locks another: the choice is which branch you push first, and each takes many levels to finish.
+- **Deeper trees** (`data/tree.js` `PROF_TREE`): One-Handed, Two-Handed, Spellcraft and Leadership 8 tiers (were 5); Archery and Unarmed 7 (were 5); Blocking, Athletics, Tactics, Medicine and Scouting 7 (were 4); Engineering, Persuasion, Riding, Woodcraft, Hunting, Survival, Trade and Stewardship 6 (were 4). 258 tier nodes (were 164) and 383 bonus nodes (were 164), 641 in all, 659 with the weapon arts' 18 (were 328 and 346). Every old id is kept, meaning what it did (most a little weaker, some on another tier).
+- **A tier's two nodes:** the first its stat side (a small or a notable), the second its milestone where it has one (an active, an upgrade, a finisher, a keystone). The cheapest way to a node walks the stat sides (`core/talents.js` `pathTo`, now cheapest in points, was fewest nodes), so a character aiming for an active gathers stats on the way.
+- **Actives are milestones:** each tree with actives has its first on its third tier (gate 18) and its second on its fifth (gate 45), 3 points each (were 2, on the first or second tier). Every active has two or three upgrades after it, each a direction (node kind `u`, 2 points): Whirlwind Cyclone (wider) and Bladestorm (harder); Blade Dash Swift Dash (sooner, cheaper) and Deep Cuts (harder); Leap Slam Earthshaker (wider, stuns longer) and Quick Leap (sooner, cheaper); Earthquake Aftershock (wider, staggers longer) and Faultline (harder, sooner); Rain of Arrows Arrow Hail (wider), Barbed Rain (harder) and Endless Quiver (sooner, cheaper); Fireball Inferno (wider), Searing Fire (harder) and Spellweaver (sooner, with Frost Nova); Frost Nova Deep Freeze (longer, wider), Bitter Cold (harder) and Spellweaver; Healing Light Renewal (more), Radiance (wider) and Swift Mending (sooner, cheaper); War Cry Battle Hymn (longer, wider), Fearsome Roar (flinch) and Rallying Cry (sooner, cheaper); War Banner Standard Bearer (longer, wider) and Rallying Cry. Overcharge (a keystone) trades mana for harder spells. The combo's Third Blow and the finishers are upgrades too (2 points); Crushing Finisher is on One-Handed's seventh tier now.
+- **Costs and gates** (`TREE_COST`, `TREE_GATE`): small and bonus 1, upgrade 2, notable 3 (was 2), active 3 (was 2), keystone 5 (was 3), weapon art 2 (as before). Gates 0, 8, 18, 30, 45, 62, 80, 100 (were 0, 10, 25, 45, 70). Keystones are each tree's last tier: 50 to 65 points to grow a fighting tree whole (was about 30).
+- **The filler** (`PATH_RUN`, `PATH_FADE`, `TREE_PATH`): runs of 2, 3, 3, 3, 4, 4, 4 bonus nodes between tiers (were 2 each), 2 past the last; each bonus × `PATH_FADE` by its tier (1, 1.2, 1.2, 0.9, 0.6, 0.5, 0.4, 0.35): near the middle about what it gave, further out much less. Small nodes are lighter further out too: every tree's but One-Handed's, Archery's, Spellcraft's and Leadership's ×0.7 from the fourth tier, and the trees off the main fights' (Blocking, Athletics, Engineering, Persuasion, Scouting, Riding, Woodcraft, Hunting, Survival, Trade, Stewardship) ×0.8 from the second.
+- **The weapon arts** (`TREE_ARTS`, unchanged in what they do) still open early: Flurry off Third Blow, Rending Chop off Strength, Crescent Cleave off Toughness, Shield Charge off Toughness, Piercing Shot off Steady Aim, Heavy Bolt off Hawkeye (first tiers: the art at 8, its upgrade at 18); Shadowstep, Impale and Skull Crack re-hung off second-tier nodes (Keen Edge, Two-Handed's Stunning Finisher, Heft: the art at 18, its upgrade at 30), as Whirlwind, Leap Slam and Earthquake they hung from sit deeper now. Two-Handed's and Blocking's first tiers are ordered so no two arts face each other across neighbouring slices.
+- **No locks:** every node can be taken; refunds as before. `tests/treebalance.js` grows every tree whole.
+- **Old saves** (no migration): `TalentService#settle` replays a record's nodes in the order learned and keeps each only while it could be taken (known, reached, its gate met, its points there); the rest are dropped and their points come back; a slot whose skill is no longer known is emptied. Run as your save loads (`core/session.js`) and once for each companion, lord or chieftain kitted before this session (`world/characters.js` `kit`, `SETTLED`).
+- **AI characters** (`CLASS_PICK`): warrior Whirlwind, Riposte, Duelist, Blade Dash; guardian Steady Guard, Banner Bearer, War Cry, Thick Skin; rider Whirlwind, Mounted Pace, Duelist; archer Rain of Arrows, Marksman, Quick Hands, Eagle Eye; caster Fireball, Flow, Keen Mind, Frost Nova. A lord of level 2 to 6 has 2 to 6 points, so most now have no active skill from their trees until they level (their weapon arts are unchanged: those come with the weapon held).
+- **The page** (`ui/talents.js`): two rings of bonus nodes sit closer (`TREE_ROUND.db` 30) than a tier's or an art's (`dr` 46); a slice's view is at most `span` high (830, as One-Handed's whole slice was), moved out to show the furthest node you have or can take with two rings past it (`treeView`), so names stay as large as before and the rest is a drag away; an upgrade is drawn as its own size (`r.u`); the pane names it a Skill or Combo upgrade.
+- **Fingerprints** (on 09b3c93, Linux Chromium; none re-recorded, each move noted in its test): only what hashes a character's tree moved: `worldprint` W7 (the save's lords' trees; with every tree taken out it hashes the same), `battlesetup`'s eight field cases and `battleresolution`'s eight outcomes (they hash the world's lords and a captive chieftain whole: checked part by part, only those trees moved, never a unit on the field), `attackrules` lord_losses (the allied lord's tree). `actorrules`, `battlecommands`, `aishare`, W1-W6, W8 and B2 as before.
+
+**The budget.** Four builds, their proficiencies at each level as below, each skill point spent the AI's way (the way to its aims, then its strongest tree's lowest tier). Scored as the sum of each stat in units (10 health, 5% damage or health, 3% damage taken, crit, block, speed or troop bonus, 10 mana or stamina, 2 morale, a unit slot 2…; a keystone's cost counted against it). Swordsman One-Handed 30/55/80, Athletics 12/25/40, Blocking 8/20/35, Leadership 5/15/25 at level 10/20/30, aiming for Whirlwind, Blade Dash, Duelist; Archer Archery 30/55/80, Athletics, Scouting, Woodcraft, aiming for Rain of Arrows, Marksman, Eagle Eye; Battle mage Spellcraft 30/55/80, Medicine 12/30/45, aiming for Fireball, Frost Nova, Healing Light; Captain Leadership 25/50/75, Tactics 20/40/60, One-Handed, Persuasion, aiming for War Cry, War Banner, Drill Yard. `tests/treebalance.js` measures the same in the game.
+
+| Build | Lv | Score (all) | Without keystones | What changes (before → after) | Actives | Keystones |
+|---|---|---|---|---|---|---|
+| Swordsman | 10 | 0.83 → 1.58 (90%) | 0.83 → 1.58 (90%) | hp 4.3 → 5.5; dmg 0.1 → 0.3; dmgPct 0.6 → 2% | whirl,dash → whirl | 0 → 0 |
+| Swordsman | 20 | 4.92 → 4.05 (-18%) | 4.92 → 4.05 (-18%) | hp 11.5 → 14.1; dmg 0.4 → 0.7; dmgPct 5.6 → 4.5%; crit 3.2 → 0%; block 0 → 1.2% | whirl,dash → whirl,dash | 0 → 0 |
+| Swordsman | 30 | 11.78 → 9.41 (-20%) | 8.72 → 9.41 (8%) | hp 16.8 → 18.1; hpPct -5.1 → 0%; dmg 0.8 → 0.9; dmgPct 30.1 → 9.8%; dr -7.6 → 0%; crit 6.1 → 4.6%; block 3.1 → 4.1%; cd -6.1 → 0% | whirl,dash → whirl,dash | 2 → 0 |
+| Archer | 10 | 2.82 → 1.51 (-46%) | 2.82 → 1.51 (-46%) | dmgPct 0.6 → 2.1%; crit 0.9 → 1.3%; spd 0.6 → 0.7%; cd -2.3 → 0%; sp 1.4 → 1.4 | volley → volley | 0 → 0 |
+| Archer | 20 | 8 → 6.21 (-22%) | 8 → 6.21 (-22%) | dmgPct 1.6 → 5.1%; crit 5.6 → 3.5%; spd 1.6 → 4.2%; cd -3.2 → 0%; sp 4 → 7.8 | volley → volley | 0 → 0 |
+| Archer | 30 | 18.94 → 12.51 (-34%) | 12.27 → 12.51 (2%) | hpPct 10.2 → 0%; dmgPct 21.4 → 6.5%; crit 10.7 → 8.5%; spd 8.2 → 5.4%; cd -4.1 → -3.1%; sp 5.1 → 11.2; slots -1 → 0 | volley → volley | 2 → 0 |
+| Battle mage | 10 | 1.94 → 2.56 (32%) | 1.94 → 2.56 (32%) | mp 7.1 → 11; mpPct 0 → 3.3%; mpRegen 12.3 → 2.3% | fireball,nova,heal → fireball | 0 → 0 |
+| Battle mage | 20 | 12.52 → 6.24 (-50%) | 5.37 → 6.24 (16%) | hpPct -8 → 0%; mp 15.1 → 28.6; mpPct 29 → 8%; mpRegen 60 → 9.9% | fireball,nova,heal → fireball,nova | 1 → 0 |
+| Battle mage | 30 | 20.72 → 10.36 (-50%) | 11.54 → 10.36 (-10%) | hp 0 → 5.3; hpPct -10.2 → 0%; dr 2 → 0%; sp 5.1 → 0; mp 46.9 → 38.8; mpPct 38.8 → 10.3%; mpRegen 81.1 → 12.6%; regen 0 → 18% | fireball,nova,heal → fireball,nova,heal | 1 → 0 |
+| Captain | 10 | 1.71 → 1.89 (11%) | 1.71 → 1.89 (11%) | tHp 0.4 → 0.8%; tDmg 0.4 → 1.4%; morale 0.5 → 2.3; loot 2.9 → 0% | cry,banner → cry | 0 → 0 |
+| Captain | 20 | 9.58 → 5.04 (-47%) | 9.58 → 5.04 (-47%) | tHp 7.7 → 4.2%; tDmg 3 → 3.6%; morale 4.3 → 4.9; slots 1 → 0; loot 4.6 → 0% | cry,banner → cry,banner | 0 → 0 |
+| Captain | 30 | 15.38 → 10.85 (-29%) | 12.94 → 10.85 (-16%) | dmgPct -12.2 → 0%; tHp 17.9 → 7%; tDmg 11.2 → 7.7%; morale 7.5 → 6.3; slots 1 → 0; loot 5.9 → 7.1% | cry,banner → cry,banner | 1 → 0 |
+| All four | 10 | 7.3 → 7.5 (3%) | 7.3 → 7.5 (3%) | | | |
+| All four | 20 | 35.0 → 21.5 (-38%) | 27.9 → 21.5 (-23%) | | | |
+| All four | 30 | 66.8 → 43.1 (-35%) | 45.5 → 43.1 (-5%) | | | |
+
+What it shows: without keystones the builds' raw stats are about where they were at level 10 and 30 and lower at 20 (−23%, the Captain most: War Cry and War Banner cost 6 points now, and Tactics' notables are further); with them, much lower from level 20 on (−35 to −38%), because the old trees gave one or two keystones by level 20 to 30 (Berserker's Oath, Arcane Surge, Lone Wolf, Warlord) and the new ones none before about level 50. Health and stamina from the filler are a little higher early (the One-Handed and Archery paths), damage and the keystones' big percentages lower. This is short of the brief's "10 to 15% less" at level 20 and 30 when keystones are counted: the owner should say if keystones should come earlier, or the filler give more.
+
+A tree grown whole at proficiency 100 gives a little more than before (+6 to +48%), for about twice the points:
+
+| Tree | Tiers | Nodes | Points to grow it whole | At 100, whole |
+|---|---|---|---|---|
+| oneh | 5 → 8 | 20 → 41 | 31 → 64 | 14.1 → 16.44 (17%) |
+| twoh | 5 → 8 | 20 → 41 | 30 → 65 | 11.22 → 13.26 (18%) |
+| block | 4 → 7 | 16 → 35 | 23 → 55 | 13.04 → 17.93 (38%) |
+| archery | 5 → 7 | 20 → 35 | 30 → 56 | 22.64 → 24.27 (7%) |
+| spell | 5 → 8 | 20 → 41 | 28 → 62 | 24.38 → 27.08 (11%) |
+| fist | 5 → 7 | 20 → 35 | 30 → 57 | 20.52 → 21.66 (6%) |
+| athl | 4 → 7 | 16 → 35 | 21 → 51 | 22.22 → 25.93 (17%) |
+| lead | 5 → 8 | 20 → 41 | 30 → 65 | 17.4 → 25.78 (48%) |
+| tact | 4 → 7 | 16 → 35 | 22 → 53 | 19.9 → 27.2 (37%) |
+| med | 4 → 7 | 16 → 35 | 21 → 54 | 13.5 → 16.63 (23%) |
+| eng | 4 → 6 | 16 → 29 | 19 → 41 | 15.96 → 17.33 (9%) |
+| pers | 4 → 6 | 16 → 29 | 20 → 43 | 15.5 → 18.32 (18%) |
+| scout | 4 → 7 | 16 → 35 | 20 → 51 | 18.4 → 26.1 (42%) |
+| ride | 4 → 6 | 16 → 29 | 17 → 39 | 15.18 → 18.64 (23%) |
+| wood | 4 → 6 | 16 → 29 | 18 → 41 | 17.18 → 19.98 (16%) |
+| hunt | 4 → 6 | 16 → 29 | 17 → 39 | 12.4 → 16.16 (30%) |
+| surv | 4 → 6 | 16 → 29 | 18 → 41 | 16.72 → 19.65 (18%) |
+| trade | 4 → 6 | 16 → 29 | 17 → 37 | 14.8 → 19.55 (32%) |
+| stew | 4 → 6 | 16 → 29 | 17 → 37 | 13.8 → 16.91 (23%) |
+
 
 1. **Names, tabs, the Trait tab.** Display only.
 2. **Proficiency 0–99 and power.** Every effect keeps today's strength at 99.

@@ -17,7 +17,8 @@ try{
  ok(['k','n','a','s'].every(k=>nodes.some(id=>TR[id].t===k))&&nodes.filter(id=>TR[id].t==='k').length>=5,'small, notable, ability and keystone nodes ('+nodes.filter(id=>TR[id].t==='k').length+' keystones)');
  // (harder to unlock, the owner, 2026-11-13: a node's cost by its kind, its tier opening at its proficiency's level; a new tier each)
  ok(nodes.every(id=>t.talentsOf(P).cost(id)===t.TREE_COST[TR[id].t])&&t.TREE_COST.k>t.TREE_COST.n&&t.TREE_COST.n>t.TREE_COST.s&&profs.every(k=>t.PROF_TREE[k].length>=4),'nodes cost '+JSON.stringify(t.TREE_COST)+'; every tree 4 tiers or more');
- {const L=t.talentsOf(P),lv=P.sk.oneh.lv;P.level=99;P.sk.oneh.lv=0;const g=L.gate('oneh_whirl'),a=L.gated('oneh_whirl');P.sk.oneh.lv=g;const b=L.gated('oneh_whirl');P.sk.oneh.lv=lv;P.level=0;ok(g===t.TREE_GATE[1]&&a&&!b&&L.gate('oneh_third')===0&&L.gate('oneh_p1')===0,'a tier opens at its proficiency\'s level: Whirlwind\'s at One-Handed '+g+', the first tier and its path at once')}
+ // (2026-12-01, the trees redesigned: Whirlwind on the third tier now, at TREE_GATE[2]; was the second)
+ {const L=t.talentsOf(P),lv=P.sk.oneh.lv;P.level=99;P.sk.oneh.lv=0;const g=L.gate('oneh_whirl'),a=L.gated('oneh_whirl');P.sk.oneh.lv=g;const b=L.gated('oneh_whirl');P.sk.oneh.lv=lv;P.level=0;ok(g===t.TREE_GATE[2]&&a&&!b&&L.gate('oneh_third')===0&&L.gate('oneh_p1')===0,'a tier opens at its proficiency\'s level: Whirlwind\'s at One-Handed '+g+', the first tier and its path at once')}
  ok(ids.every(id=>TR[id].d&&TR[id].d.length>3),'every node is described');
  ok(Object.values(t.PERKS).length&&Object.keys(t.PERKS).filter(p=>!['captain'].includes(p)).every(p=>nodes.some(id=>TR[id].m.perk===p)),'every old perk is a node of a tree');
  // skill points: one a level (the owner, 2026-11-08: Skyrim's way), on any tree, no milestone
@@ -26,8 +27,9 @@ try{
  const h0=t.heroStats().hp;ok(t.takeNode('oneh_str')&&t.heroStats().hp>h0&&!t.canTake('oneh_third')&&!t.treePending().length,'Strength: more health; no point left for Third Blow, nothing waiting');
  P.gold=1000;const g0=P.gold;ok(t.refundNode('oneh_str')&&t.heroStats().hp===h0&&P.gold===g0-t.refundCost()&&t.talentsOf(P).points().left===1&&!t.canTake('oneh_third'),'unlearning it for '+t.refundCost()+' gold takes its health back and gives the point back');
  P.level=3;t.takeNode('oneh_third');t.takeNode('oneh_str');ok(t.treeHas('oneh_third')&&t.treeHas('oneh_str')&&!t.canTake('oneh_whirl'),'level 3: three points, Third Blow (2) and Strength (1) on the first tier; Whirlwind waits');
+ // (2026-12-01, the trees redesigned: the finishers on the second tier now, the way to one shorter: was five long)
  P.gold=1000;ok(t.refundNode('oneh_str')&&t.canTake('oneh_p1')&&!t.canTake('oneh_whirl'),'unlearn one, and the point goes up the path instead: its bonus node first (Whirlwind beyond it)');t.takeNode('oneh_p1');ok(!t.canRefund('oneh_third'),'the node a higher one grows from cannot go while it holds it');
- ok((w=>w.length===5&&w[0]==='oneh_p2'&&w[4]==='oneh_stun')(t.talentsOf(P).pathTo('oneh_stun'))&&!t.talentsOf(P).pathTo('oneh_p1').length,'the way to a node: what is still to learn, the first open now (pathTo)');
+ ok((w=>w.length===2&&w[0]==='oneh_p2'&&w[1]==='oneh_stun')(t.talentsOf(P).pathTo('oneh_stun'))&&!t.talentsOf(P).pathTo('oneh_p1').length,'the way to a node: what is still to learn, the first open now (pathTo)');
  // a node's strength by its proficiency (the owner: "quarter at 0"): Strength's health at One-Handed 0, 100, 400
  {const lv=P.sk.oneh.lv,at=v=>{P.sk.oneh.lv=v;const g=t.tmOf(P,'hp')-t.TREE[P.origin].m.hp;return Math.round(g*100)/100};P.gold=1000;t.takeNode('oneh_str')||(P.level++,t.takeNode('oneh_str'));
   const hp=P.tree.reduce((n,id)=>n+(TR[id]&&TR[id].prof==='oneh'&&TR[id].m.hp||0),0),a=at(0),b=at(100),c=at(400);P.sk.oneh.lv=lv;ok(Math.abs(a-hp*t.treeScale(0))<.01&&Math.abs(b-hp*t.TREE_SCALE.most)<.01&&c>b&&t.TREE_SCALE.most<1,'its One-Handed nodes\' '+hp+' health: '+Math.round(100*t.treeScale(0))+'% at 0 ('+a+'), '+Math.round(100*t.TREE_SCALE.most)+'% at 100 ('+b+'), more past it ('+c+' at 400)')}
@@ -41,7 +43,8 @@ try{
  const l0=t.abil('leap');learn(['twoh_shake']);const l1=t.abil('leap');ok(l1.r>l0.r&&l1.stun>l0.stun,'Earthshaker upgrades it');
  {const rn=P.renown;P.renown=1000;P.sk.lead.lv=Math.max(P.sk.lead.lv,100);const c0=t.partyRoster(P).groupLimit;learn(['lead_follow']);ok(t.partyRoster(P).groupLimit===Math.min(t.ARMY_LIMIT,c0+1),'Followers: +1 unit slot (a slot whole, at any Leadership)');P.renown=rn}
  const hc=t.hireCost('hum_levy');learn(['pers_silver']);ok(t.has('silver')&&t.hireCost('hum_levy')<hc,'Silver Tongue: the perk, and cheaper hiring');
- const ms=t.maxMP(),wm=t.talentsOf(P).pathTo('spell_clarity').reduce((n,id)=>n+(TR[id].m.mp||0),0);learn(['spell_clarity']);ok(Math.abs(t.maxMP()-(ms+wm*t.treeScale(100)))<=1&&wm>=20,'Clarity: +20 mana (with the bonus on its path: +'+wm+', '+Math.round(100*t.treeScale(100))+'% of it at Spellcasting 100)');
+ // (2026-12-01, the trees redesigned: Clarity +18 mana, was 20)
+ const ms=t.maxMP(),wm=t.talentsOf(P).pathTo('spell_clarity').reduce((n,id)=>n+(TR[id].m.mp||0),0);learn(['spell_clarity']);ok(Math.abs(t.maxMP()-(ms+wm*t.treeScale(100)))<=1&&wm>=18,'Clarity: +18 mana (with the bonus on its path: +'+wm+', '+Math.round(100*t.treeScale(100))+'% of it at Spellcasting 100)');
  // troops in battle
  P.troops={hum_spear:2};G.mode='world';G.modal=false;t.hidePanel();G.enc={kind:'party',ref:{cool:0,x:P.x,y:P.y},list:['militia']};t.startBattle({enemies:['militia'],tournament:false});
  const sp0=t.B.units.find(u=>u.type==='hum_spear').s.hp;t.B.over=true;t.B.endT=0;t.updateBattle(.01);t.act('cont');while(G.mode==='perk')t.act('perk',G.perkOffer[0]);
@@ -64,10 +67,11 @@ try{
  // dim; the whole circle at a press; another slice's node turns the wheel to it)
  {const ring=t.TREE_RING.flatMap(g=>g[1]),hubs=Object.keys(TR).filter(id=>TR[id].hub);
   ok(ring.length===profs.length&&profs.every(k=>ring.includes(k))&&t.skProfs(P).join()===ring.join(),'the wheel holds every proficiency, once, the switch going round it in its order');
-  // (2026-11-09, the owner: "add more attribute nodes to each proficiency": a run of PATH_RUN between each two tiers, PATH_TAIL past the last)
-  ok(profs.every(k=>{const T=t.PROF_TREE[k],B=Object.keys(TR).filter(id=>TR[id].prof===k&&TR[id].hub);if(B.length!==(T.length-1)*t.PATH_RUN+t.PATH_TAIL)return false;
-    return T.every((pair,i)=>i===T.length-1||(run=>run.length===t.PATH_RUN&&pair.every(([lo])=>TR[run[0]].links.includes(lo))&&T[i+1].every(([hi])=>TR[run[run.length-1]].links.includes(hi)))(B.filter(id=>TR[id].tier===i)))})
-    &&hubs.every(id=>TR[id].m&&Object.keys(TR[id].m).filter(q=>q!=='learn').length&&TR[id].t==='b'),hubs.length+' bonus nodes: a run of '+t.PATH_RUN+' between each two tiers (its first joining both below, its last both above) and '+t.PATH_TAIL+' past the last, each giving something');
+  // (2026-11-09, the owner: "add more attribute nodes to each proficiency": a run of PATH_RUN between each two tiers, PATH_TAIL past the last;
+  // (2026-12-01, the trees redesigned: PATH_RUN a run for each gap, 2 to 4; was 2 each)
+  ok(profs.every(k=>{const T=t.PROF_TREE[k],B=Object.keys(TR).filter(id=>TR[id].prof===k&&TR[id].hub);if(B.length!==T.slice(1).reduce((n,_,i)=>n+t.PATH_RUN[i],0)+t.PATH_TAIL)return false;
+    return T.every((pair,i)=>i===T.length-1||(run=>run.length===t.PATH_RUN[i]&&pair.every(([lo])=>TR[run[0]].links.includes(lo))&&T[i+1].every(([hi])=>TR[run[run.length-1]].links.includes(hi)))(B.filter(id=>TR[id].tier===i)))})
+    &&hubs.every(id=>TR[id].m&&Object.keys(TR[id].m).filter(q=>q!=='learn').length&&TR[id].t==='b'),hubs.length+' bonus nodes: a run of '+t.PATH_RUN.join(', ')+' between each two tiers, longer further out (its first joining both below, its last both above) and '+t.PATH_TAIL+' past the last, each giving something');
   ok(document.querySelectorAll('svg.tw .tp-node').length===Object.keys(TR).filter(id=>TR[id].prof).length&&document.querySelectorAll('svg.tw .tp-node:not(.far)').length===t.talentsOf(P).nodesOf(G.skTree).length,'every node of the wheel drawn, the shown slice\'s lit, the rest dim');
   const k0=G.skTree,far=Object.keys(TR).find(id=>TR[id].prof&&TR[id].prof!==k0);t.act('tree-sel',far);ok(G.skTree===TR[far].prof&&G.skSel===far&&document.querySelector('.tw-wheel').style.transform.includes('rotate'),'a node of another slice: the wheel turns to it, chosen');
   {const {P:Q}=t.treePos(),ids=Object.keys(Q),rr=id=>t.TREE_ROUND.r[TR[id].t]||16;let m=1e9,w='';for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const g=Math.hypot(Q[ids[i]][0]-Q[ids[j]][0],Q[ids[i]][1]-Q[ids[j]][1])-rr(ids[i])-rr(ids[j]);if(g<m){m=g;w=ids[i]+' / '+ids[j]}}
@@ -89,7 +93,8 @@ try{
   const k=G.skTree;t.act('tree-step','1');ok(vb().join()===t.treeView(G.skTree,false).join()&&G.skTree!==k,'another slice: its own view again');t.act('tree-step','-1')}
  P.sk.med.lv=20;t.act('tree-prof','med');const nodeCls=id=>document.querySelector('.tp-node[data-arg="'+id+'"]')?.getAttribute('class')||'';
  P.level=t.talentsOf(P).points().spent+t.TREE_COST.n;t.act('tree-prof','oneh');t.act('tree-prof','med');ok(/Field Surgeon/.test(panel())&&/Healing Light/.test(panel())&&/open/.test(nodeCls('med_surgeon'))&&/locked/.test(nodeCls('med_renew'))&&document.querySelector('svg.tr-svg.grow'),'Medicine\'s tree: a point left, its first tier open (pulsing), its next not yet; switching trees grows it anew');
- t.act('tree-sel','med_surgeon');ok(/Learn, 2 points/.test(panel())&&!document.querySelector('[data-act="tree-take"][data-arg="med_surgeon"]').disabled,'a node chosen on the tree: what it does, and Learn');
+ // (2026-12-01, the trees redesigned: a notable 3 points, was 2)
+ t.act('tree-sel','med_surgeon');ok(new RegExp('Learn, '+t.TREE_COST.n+' points').test(panel())&&!document.querySelector('[data-act="tree-take"][data-arg="med_surgeon"]').disabled,'a node chosen on the tree: what it does, and Learn');
  t.act('tree-take','med_surgeon');ok(t.treeHas('med_surgeon')&&/Unlearn/.test(panel())&&/have/.test(nodeCls('med_surgeon'))&&/just/.test(nodeCls('med_surgeon'))&&!/open/.test(nodeCls('med_heal'))&&!document.querySelector('svg.tr-svg.grow'),'learned from the page: lit and flaring, not grown again; no point left for Healing Light');
  // (each node's own icon from what it does (the owner, 2026-11-13: "use appropriate icons"); drawn on the shown slice only, a tap
  // marking its node in place, the wheel kept (the owner: "optimize skill tree performance"))
@@ -108,7 +113,9 @@ try{
  // active skills: every one learned on a node of a tree; slots fill themselves
  // (the weapon arts, learned on their weapons' trees too, have a suite of their own: weaponarts)
  const H=t.HSKILLS,ids2=Object.keys(H).filter(id=>!H[id].wpn);ok(ids2.length===10&&ids2.every(id=>TR[H[id].learn]&&TR[H[id].learn].prof&&TR[H[id].learn].m.unlock===id&&TR[H[id].learn].t!=='k'),'ten active skills, each learned on a node of a proficiency\'s tree (none a keystone)');
- t.act('begin','soldier');ok(!t.knows('whirl')&&P.slots.every(x=>x===null),'a new hero knows no active skills and has empty slots');P.level=6;P.sk.oneh.lv=Math.max(P.sk.oneh.lv,t.TREE_GATE[1]);['oneh_third','oneh_p1','oneh_p2','oneh_whirl'].forEach(id=>t.takeNode(id));ok(t.knows('whirl')&&P.slots[0]==='whirl','six points: Third Blow (2), its path\'s two bonuses, then Whirlwind (2), onto slot 1');
+ t.act('begin','soldier');ok(!t.knows('whirl')&&P.slots.every(x=>x===null),'a new hero knows no active skills and has empty slots');
+ // (2026-12-01, the trees redesigned: Whirlwind is a milestone: the third tier, 3 points; was six points: Third Blow, two bonuses, Whirlwind 2)
+ P.level=11;P.sk.oneh.lv=Math.max(P.sk.oneh.lv,t.TREE_GATE[2]);t.takeNode('oneh_third');t.talentsOf(P).pathTo('oneh_whirl').forEach(id=>t.takeNode(id));ok(t.knows('whirl')&&P.slots[0]==='whirl'&&t.talentsOf(P).points().left===0,'eleven points: Third Blow (2), the way up (five bonuses and Keen Edge), then Whirlwind (3), onto slot 1');
  const learnAll=()=>{for(const id of ids2){const N=TR[H[id].learn];P.sk[N.prof].lv=99;for(const x of t.talentsOf(P).pathTo(N.id))P.tree.push(x);t.slotSkill(id)}};// (each active's node and the way to it, put there)
  learnAll();ok(ids2.every(t.knows)&&ids2.every(id=>P.slots.includes(id)),'learning skills puts them on free slots ('+P.slots.map(x=>x||'-').join(' ')+')');
  G.mode='world';G.modal=false;t.hidePanel();t.openSkills('abilities');t.act('sk-slot','0');t.act('fb-choice','fireball');t.act('fb-apply');

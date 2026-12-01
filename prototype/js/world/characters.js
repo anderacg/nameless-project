@@ -128,7 +128,8 @@ class Character extends Unit{
      seven slots (COMP_SLOTS) and perks. A newcomer has grown on its own until now: its tree along its class's path, and (one
      that chooses for itself) the disciplines and gear of its level */
   kit(){
-    const o=this.o;if(o.kit>=2){if(this.aiOwned&&AUTO_LV.get(o)!==this.lv){AUTO_LV.set(o,this.lv);this.autoTree()}return o}// (its level risen since: its trees' points spent)
+    const o=this.o;if(o.kit>=2){if(!SETTLED.has(o)){SETTLED.add(o);talentsOf(o).settle()}// (a tree of an older save, kitted before this session, made sound once: core/talents.js settle)
+      if(this.aiOwned&&AUTO_LV.get(o)!==this.lv){AUTO_LV.set(o,this.lv);this.autoTree()}return o}// (its level risen since: its trees' points spent)
     o.gear=o.gear||{};o.perks=o.perks||[];o.sk=o.sk||{};
     const ai=this.aiOwned;
     for(const k of FIGHT_SK.concat(ai&&this.cls()==='caster'?['spell']:[]))if(!o.sk[k])o.sk[k]={lv:ai?Math.min(SK_MADE,Math.round(Math.floor(this.lv/3)*PROF.per)):0,xp:0};// (a caster its Spellcraft too)
@@ -136,7 +137,7 @@ class Character extends Unit{
     if(!o.tree){
       o.tree=['start'];o.slots=Array(10).fill(null);
       if(o.kit===1){delete o.pts;delete o.spent;delete o.build}}
-    o.kit=2;
+    o.kit=2;SETTLED.add(o);// (made this session: sound already)
     if(ai)this.outfit();
     this.autoTree();
     return o}
@@ -203,14 +204,17 @@ class Character extends Unit{
     return s}
 }
 const FIGHT_SK=['oneh','twoh','archery'];
-// (the level a lord's or chieftain's trees were last spent at: kit, not saved)
-const AUTO_LV=new WeakMap();
+// (the level a lord's or chieftain's trees were last spent at: kit, not saved; the records whose trees were settled this session)
+const AUTO_LV=new WeakMap(),SETTLED=new WeakSet();
 // health and damage against its kind's: [at level 0, more each level] (a recruit keeps the rate it had: o.grow)
 const CHAR_GROW={companion:{hp:[.9,.1],dmg:[.93,.07]},lord:{hp:[1.3,.08],dmg:[.95,.04]},chieftain:{hp:[1.3,.08],dmg:[.95,.04]}};
-// the nodes each class takes first when it can (the rest: the lowest it can)
-// (each an active skill near the front, so one comes in its first few levels on the round tree's paths)
-const CLASS_PICK={warrior:['oneh_dash','twoh_quake','oneh_duel'],guardian:['block_guard','lead_cry','twoh_hide','lead_bearer'],rider:['oneh_dash','ride_charge'],
-  archer:['arch_volley','arch_marks','arch_hands','arch_eagle'],caster:['spell_nova','spell_flow','spell_study']};
+// the nodes each class takes first when it can (the rest: the lowest it can; the way to each walks a tier's stat side, data/tree.js)
+// (2026-12-01, the trees redesigned: an active skill is a milestone now, its tree's third tier (One-Handed 18 and some twelve points),
+// so each class aims for its first active, then the stat notables on its way; was warrior Blade Dash, Earthquake, Duelist; guardian
+// Steady Guard, War Cry, Iron Hide, Banner Bearer; rider Blade Dash, Mounted Pace; archer Rain of Arrows, Marksman, Quick Hands, Eagle
+// Eye; caster Frost Nova, Flow, Spell Study)
+const CLASS_PICK={warrior:['oneh_whirl','oneh_riposte','oneh_duel','oneh_dash'],guardian:['block_guard','lead_bearer','lead_cry','block_skin'],rider:['oneh_whirl','ride_charge','oneh_duel'],
+  archer:['arch_volley','arch_marks','arch_hands','arch_eagle'],caster:['spell_fireball','spell_flow','spell_mind','spell_nova']};
 // the weapons (and a shield) a lord wears, by his people
 const OUTFIT={human:['sword','shield'],dwarf:['axe','shield'],elf:['spear'],orc:['axe']};
 
