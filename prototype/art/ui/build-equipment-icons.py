@@ -26,24 +26,27 @@ def crop_part(image,group):
  mask=Image.new('L',(x1-x0,y1-y0));mp=mask.load()
  for x,y in group:mp[x-x0,y-y0]=255
  part=image.crop((x0,y0,x1,y1));part.putalpha(mask);part.thumbnail((224,224),Image.Resampling.LANCZOS);return part
-catalog=(ROOT/'prototype/js/data/gear.js').read_text()
-styles=catalog.split('const ARMOR_STYLES={body:[',1)[1].split(']};',1)[0]
-body,head=styles.split('],head:[',1);registry={}
-for source,table,rows,sheet,dest in [('armor-styles',body,3,11,'equipment-armor.png'),('helmet-styles',head,4,12,'equipment-helmets.png')]:
- names=re.findall(r"\['([^']+)','([^']+)'",table)
- assert len(names)==(17 if rows==3 else 22),'Update the illustrated master for the changed equipment catalog'
- image=Image.open(SOURCE/(source+'-source-2026-12-01.png')).convert('RGBA');groups={}
- # Assign whole illustrations by their center, preserving tips that cross a grid line.
- for group in foreground(image):
-  col=min(5,int(sum(x for x,y in group)/len(group)*6/image.width));row=min(rows-1,int(sum(y for x,y in group)/len(group)*rows/image.height));cell=row*6+col
-  if len(group)>len(groups.get(cell,[])):groups[cell]=group
- atlas=Image.new('RGBA',(1536,rows*256))
- for i,(id,name) in enumerate(names):
-  group=groups.get(i,[]);assert len(group)>500,'Missing illustration: '+id
-  part=crop_part(image,group)
-  if id=='rivet-banded-helm':
-   closed=Image.open(SOURCE/'rivet-banded-source-2026-12-01.png').convert('RGBA');part=crop_part(closed,max(foreground(closed),key=len))
-  col,row=i%6,i//6;atlas.alpha_composite(part,(col*256+(256-part.width)//2,row*256+(256-part.height)//2))
-  registry['equip_'+id.replace('-','_')]=[col*256,row*256,256,256,sheet]
- atlas.save(OUT/dest,optimize=True);print(dest+': '+str(len(names))+' transparent illustrations')
-print(json.dumps(registry,separators=(',',':')))
+def main():
+ catalog=(ROOT/'prototype/js/data/gear.js').read_text()
+ styles=catalog.split('const ARMOR_STYLES={body:[',1)[1].split(']};',1)[0]
+ body,head=styles.split('],head:[',1);registry={}
+ for source,table,rows,sheet,dest in [('armor-styles',body,3,11,'equipment-armor.png'),('helmet-styles',head,4,12,'equipment-helmets.png')]:
+  names=re.findall(r"\['([^']+)','([^']+)'",table)
+  assert len(names)==(17 if rows==3 else 22),'Update the illustrated master for the changed equipment catalog'
+  image=Image.open(SOURCE/(source+'-source-2026-12-01.png')).convert('RGBA');groups={}
+  # Assign whole illustrations by their center, preserving tips that cross a grid line.
+  for group in foreground(image):
+   col=min(5,int(sum(x for x,y in group)/len(group)*6/image.width));row=min(rows-1,int(sum(y for x,y in group)/len(group)*rows/image.height));cell=row*6+col
+   if len(group)>len(groups.get(cell,[])):groups[cell]=group
+  atlas=Image.new('RGBA',(1536,rows*256))
+  for i,(id,name) in enumerate(names):
+   group=groups.get(i,[]);assert len(group)>500,'Missing illustration: '+id
+   part=crop_part(image,group)
+   if id=='rivet-banded-helm':
+    closed=Image.open(SOURCE/'rivet-banded-source-2026-12-01.png').convert('RGBA');part=crop_part(closed,max(foreground(closed),key=len))
+   col,row=i%6,i//6;atlas.alpha_composite(part,(col*256+(256-part.width)//2,row*256+(256-part.height)//2))
+   registry['equip_'+id.replace('-','_')]=[col*256,row*256,256,256,sheet]
+  atlas.save(OUT/dest,optimize=True);print(dest+': '+str(len(names))+' transparent illustrations')
+ print(json.dumps(registry,separators=(',',':')))
+
+if __name__=='__main__':main()

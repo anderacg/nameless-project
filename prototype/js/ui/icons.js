@@ -15,7 +15,8 @@ const UI_ICON_SHEETS=[
   ["art/ui/spider-silk.png",1254,1254],
   ["art/ui/items-loot.png",1536,1024],
   ["art/ui/equipment-armor.png",1536,768],
-  ["art/ui/equipment-helmets.png",1536,1024]
+  ["art/ui/equipment-helmets.png",1536,1024],
+  ["art/ui/equipment-weapons.png",1536,768]
 ];
 const UI_ILLUSTRATIONS={
   fire:[24,19,218,231],
@@ -197,6 +198,26 @@ Object.assign(UI_ILLUSTRATIONS,{
   equip_dwarf_rune_helm:[256,768,256,256,12],
   equip_elf_winged_helm:[512,768,256,256,12],
   equip_forge_helm:[768,768,256,256,12]
+});
+// Matching weapon/off-hand artwork; legacy combat icon keys stay unchanged.
+Object.assign(UI_ILLUSTRATIONS,{
+  weapon_sword:[0,0,256,256,13],
+  weapon_spear:[256,0,256,256,13],
+  weapon_axe:[512,0,256,256,13],
+  weapon_bow:[768,0,256,256,13],
+  weapon_crossbow:[1024,0,256,256,13],
+  weapon_staff:[1280,0,256,256,13],
+  weapon_wand:[0,256,256,256,13],
+  weapon_dagger:[256,256,256,256,13],
+  weapon_greatsword:[512,256,256,256,13],
+  weapon_warhammer:[768,256,256,256,13],
+  weapon_shield:[1024,256,256,256,13],
+  weapon_tome:[1280,256,256,256,13],
+  weapon_torch:[0,512,256,256,13],
+  weapon_fangdagger:[256,512,256,256,13],
+  weapon_clawblade:[512,512,256,256,13],
+  weapon_trollclub:[768,512,256,256,13],
+  weapon_wyrmspear:[1024,512,256,256,13]
 });
 // Item-only art leaves legacy icon keys available to combat and figure rules.
 Object.assign(UI_ILLUSTRATIONS,{
