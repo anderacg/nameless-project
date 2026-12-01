@@ -254,6 +254,10 @@ select.sel{background:var(--shade);color:var(--fg);border:1px solid var(--line);
 /* the first screen (ui/mainmenu.js): the scene fills it (its canvases sized in whole device pixels by the script), the banner down
    the left over it, the lore at the bottom right; on the title's other pages only the scene shows, dimmed under their windows */
 .mainmenu{position:absolute;inset:0;z-index:15;overflow:hidden;background:var(--void);user-select:none;-webkit-user-select:none}
+/* Desktop artwork is static and local; the mobile surface below remains independent. */
+.mainmenu[data-mobile="false"]{background:#302430 url('art/ui/menu-world.webp') center/cover no-repeat}
+.mainmenu[data-mobile="false"] .mm-art,.mainmenu[data-mobile="false"] .mm-cloth{display:none}
+.mainmenu[data-mobile="false"] .mm-banner{background:linear-gradient(90deg,rgba(29,20,33,.85),rgba(29,20,33,.5) 72%,transparent)}
 .mainmenu canvas{cursor:default;touch-action:manipulation}
 .mainmenu .mm-art{position:absolute;left:0;top:0}
 .mainmenu:not([data-page="main"]) .mm-banner,.mainmenu:not([data-page="main"]) .mm-lore{display:none}

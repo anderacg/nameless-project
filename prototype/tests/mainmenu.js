@@ -28,7 +28,7 @@ window.RUN=()=>{
       ok(bs.slice(0,5).every(r=>r.height>=(mobile?44:40)&&r.width>=150),tag+': all five buttons big enough to press ('+bs.slice(0,5).map(r=>Math.round(r.width)+'x'+Math.round(r.height)).join(', ')+')');
       const ti=q('.mm-title canvas').getBoundingClientRect(),art=q('.mm-art');
       if(mobile)ok(ban.width===W&&Math.abs(bs[0].left+bs[0].width/2-W/2)<1&&ev('MainMenu.scene')===null&&art.width===1&&q('.mm-cloth').width===1&&w.getComputedStyle(art).display==='none'&&w.getComputedStyle(q('.mm-lore')).display==='none',tag+': centred full-screen mobile menu, no scene or cloth allocated');
-      else{const em=q('.mm-emblem canvas').getBoundingClientRect();ok(em.width>0&&em.bottom<=ti.top+1&&ti.width<=ban.width&&art.width>0&&art.getBoundingClientRect().width>=W-1&&art.getBoundingClientRect().height>=H-1,tag+': emblem, title and full background restored on desktop')}};
+      else{const em=q('.mm-emblem canvas').getBoundingClientRect();ok(em.width>0&&em.bottom<=ti.top+1&&ti.width<=ban.width&&ev('MainMenu.scene')===null&&art.width===1&&w.getComputedStyle(mm).backgroundImage.includes('menu-world.webp'),tag+': emblem, title and static local world background restored on desktop')}};
     ev("MainMenu.size='';MainMenu.frame(performance.now())");fits(844,390,'844 × 390');
     // ---- the scene: seeded, the same pixels drawn twice
     ok(ev(`(()=>{const a=PX.canvas(400,240),b=PX.canvas(400,240);new MenuArt.MenuScene(400,240,100).draw(a.getContext('2d', { willReadFrequently: true }),3);new MenuArt.MenuScene(400,240,100).draw(b.getContext('2d', { willReadFrequently: true }),3);
