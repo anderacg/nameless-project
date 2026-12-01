@@ -113,6 +113,29 @@ const PEOPLE_LOOK={
   hob_chief:{race:'hobgoblin',helm:'bare',outer:'leather',inner:'fur',cape:'fur',weapon:'bigaxe',shield:'wood',outlaw:'own'},
   mage:{helm:'wizard',outer:'violet',weapon:'staff',robe:true,beard:'grey',hair:'grey'},hedge:{helm:'hood',hood:'brown',outer:'cloth',weapon:'staff',robe:true}
 };
+/* signature outfits (the owner, 2026-12-01: "make hero and companions have more unique look", signature outfits; capes "depends on
+   heroes or companion, but the cape should look fabric-like and distinctive"): your hero and each companion keep what they wear and
+   add pieces no soldier wears; no tabard, their side a band on the arm (signed). cape: a cape of cloth (figures.js CapeCloth): its
+   cloth ('banner': your army's flag's colour; a cloak you wear its own), lining, hem, len (long: to the calves, short: the hips), fur
+   (a pelt: mottled, its hem ragged); mantle: a pelt over the shoulders, its ears at the far one; scarf, sash, satchel, strap (a
+   quiver's or a bag's, across him), feather (in a hood), hood (worn when no helm is), beard (its style on the figure), face: their
+   portrait's (ui/faces.js Faces.companion): hair, beard, mark */
+const SIGNATURE={on:true,
+  hero:{cape:{cloth:'banner',hem:'#ece2c4',len:'long'}},
+  brann:{mantle:'wolf',cape:{cloth:'wolf',len:'short',fur:true},beard:'beardBraid',face:{hair:'#c05a20',beard:'braided'}},
+  elske:{cape:{cloth:'white',lining:'#9a8e78',hem:'#3f8a96',len:'long'},hood:'white',sash:'#3f8a96',satchel:'leather',strap:'leather',face:{hair:'#e0b850'}},
+  tavi:{cape:{cloth:'forest',lining:'#24301e',hem:'#7a5432',len:'short'},hood:'forest',feather:'#d4482a',strap:'leather',face:{hair:'#8a5a30'}},
+  ander:{cape:{cloth:'#34303a',lining:'#8a1e2a',hem:'#1c1a20',len:'long'},scarf:'#8a1e2a',face:{hair:'#2a2628',marks:'scar'}}};
+// (your army's flag's colour, a hero's cape's 'banner')
+const bannerCol=()=>typeof armyFlag==='function'?armyFlag().col:FACS.player?FACS.player.col:'#f0d060';
+// a named one's look signed (SIGNATURE S): no tabard, a band on the arm in the side's colour, a cape of cloth (worn's cloak or pelt its own;
+// a pelt worn still its o.cape, as every wearer's: the doll's own cloak left off for the cloth, dollfigs.js dollParts)
+function signed(o,S,worn){const C=S.cape,ci=worn&&ITEMS[worn.cape],fc=worn&&['body','cape'].map(s=>ITEMS[worn[s]]).find(it=>it?.fur?.cape);
+  o.tabard=false;o.band=true;o.sig=S;
+  if(C||ci||fc){o.cloth={...C,cloth:fc?fc.col||'fur':ci&&ci.col?ci.col:C.cloth==='banner'?bannerCol():C.cloth,fur:!!(fc||C&&C.fur&&!ci)};o.cape=fc?fc.col||'fur':false}
+  if(S.hood&&o.helm==='bare'){o.helm='hood';o.hood=S.hood}
+  if(S.beard&&o.beard)o.beardStyle=S.beard;
+  return o}
 // the plain troops' helms and cloth by variant (the rest wear their kind's)
 const PLAIN_HELM=['cap','bare','cap','hood','kettle','bare'],PLAIN_CLOTH=['leather','cloth','leather','linen','leather','cloth'];
 // a colour's own ramp (a companion's gear, a hero's armour: their colour)
@@ -217,6 +240,8 @@ function lookOf(type,team,hero,v,cid,cg){
   // Body and cape fur never grant an animal hood; each equipped slot supplies only its own visible part.
   const worn=hero?P.gear:cg;if(worn){for(const slot of ['body','cape']){const it=ITEMS[worn[slot]];if(it?.fur?.cape)o.cape=it.col||'fur'}
     const it=ITEMS[worn.head];if(it?.fur?.helm){o.helm=it.fur.helm;o.helmC=it.col||undefined}}
+  // (their signature outfits: SIGNATURE)
+  const sg=SIGNATURE.on&&(hero?SIGNATURE.hero:cid&&SIGNATURE[cid]);if(sg)signed(o,sg,worn);
   return o;
 }
 // the letters' colours for a look
@@ -713,7 +738,7 @@ function drawMountedRider(g,o,ox,oy,style,atk,lean=0){
   const r=pgrid(g.w,g.h),A=dollable(o)?drawDollBody(r,o,ox,oy,-1,style,atk,12):drawFigureBody(r,o,ox,oy,-1,style,atk,12),shift=y=>Math.round(Math.max(0,Math.min(2,(12-(y-oy))/6))*lean);
   if(r.body)g.body=g.body||new Set();
   for(let y=0;y<r.h;y++)for(let x=0;x<r.w;x++){const i=y*r.w+x,c=r.p[i];if(!c)continue;const X=x+shift(y);pset(g,X,y,c);if(r.body?.has(i)&&X>=0&&X<g.w)g.body.add(y*g.w+X)}
-  for(const key of ['hand','hand2','off','guard','back','free'])if(A[key])A[key]=[A[key][0]+shift(A[key][1]),A[key][1]];
+  for(const key of ['hand','hand2','off','guard','back','free','neck'])if(A[key])A[key]=[A[key][0]+shift(A[key][1]),A[key][1]];
   FigureRig.dress(g,o,A,style,atk);return A;
 }
 /* the sprite: a figure on foot in a 24×19 frame (the man at 4, 3), or a rider on its mount in 32×32, its gear on it (figures.js
@@ -767,7 +792,7 @@ function drawMapBody(g,o,ox,oy,walk,cut){
   // the legs by the stride (MAP_WALK), or a robe to the ground, the feet under its hem
   if(cut==null){if(o.robe){[Lc.b,Lc.c,Lc.c,Lc.d].forEach((c,x)=>set(x,ly,c));for(const [x,up] of S[2])if(!up)set(x,ly+1,Lc.d)}
     else{set(S[0],ly,Lc.L);set(S[1],ly,Lc.M);for(const [x,up] of S[2])set(x,up?ly:ly+1,Lc.F)}}
-  if(o.cape){const C=pal(o.cape===true?o.team:o.cape);for(let y=3;y<ly&&(cut==null||y<=cut);y++)set(0,y,C[y===3?1:2])}
+  {const cp=o.cape||o.cloth&&o.cloth.cloth;if(cp){const C=pal(cp===true?o.team:cp);for(let y=3;y<ly&&(cut==null||y<=cut);y++)set(0,y,C[y===3?1:2])}}// (a named one's cape of cloth its column too: SIGNATURE)
   const Bd=o.beard&&pal(o.beard);if(Bd){set(2,2,Bd[1]);set(3,2,Bd[2]);if(o.short)set(3,3,Bd[3])}
   if(o.ears)set(0,1,Lc.s);if(o.tusk)set(3,2,'#faf8db');if(o.scar)set(2,2,PEOPLE_SCAR);
   // the helm over the 3-px head: its top row (the face's row under a great helm, with its slit), a brim, horns, a plume
