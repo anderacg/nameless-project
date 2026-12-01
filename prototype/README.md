@@ -2599,3 +2599,7 @@ Skill artwork (2026-12-01): 42 painted transparent illustrations now cover all 1
 Fieldbook materials: `game-panels.css` replaces wood textures inside shared fieldbook windows with matte plum control surfaces and brass edges. Skills pages have parchment content and dark text; selection, hover, press and focus states retain distinct feedback. The material change uses CSS gradients and adds no image requests. Campaign/world rendering and skill logic are unchanged.
 
 Artwork integration: newer weapon arts reuse the matching painted action/weapon symbols. Remote weapon balance, tempering and charged-skill behavior are preserved alongside the local equipment/skill artwork and parchment/plum window finish.
+
+Generic stat icons (2026-12-01): `ui/icons.js` shares attribute/stat-family artwork between the skill tree (including small bonus nodes), character bonus summaries, fieldbook values/meters and unit cards. Tree attribute identity is presentation metadata; numeric bonuses and named ability artwork stay unchanged. Existing local painted atlases supply the symbols. Distant tree slices and the full-wheel overview retain lightweight rendering. Checks: `staticons`, `skillart`, `uiicons`.
+
+Desktop main-menu artwork (2026-12-01): `art/ui/menu-world.webp` provides the static adventurous kingdom panorama. `ui/mainmenu.js` no longer allocates or animates the desktop scene; title and emblem remain static canvases. A shaded left edge keeps menu choices readable. Mobile keeps its existing lightweight surface. Check: `mainmenu`.

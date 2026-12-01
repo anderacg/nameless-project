@@ -52,18 +52,18 @@ function skTreeOf(S){const L=skProfs(S);if(L.includes(G.skTree))return G.skTree;
 // most a slice's view shows at once, as high as One-Handed's whole slice was)
 const TREE_ROUND={r0:400,dr:46,db:30,span:830,gap:.6,spread:.25,top:46,foot:92,half:250,motes:24,r:{s:17,n:19,k:22,a:20,u:18,b:9,w:13}};
 /* each node's icon (the owner, 2026-11-13: "use appropriate icons"), from what it mainly does (ui/icons.js UI_ILLUSTRATIONS): the
-   active skill it unlocks or upgrades, its finisher, its perk, else its first effect (a proficiency's skill by that proficiency); a
-   bonus node none */
+   active skill it unlocks or upgrades, its finisher, its perk, else its first effect (a proficiency's skill by that proficiency);
+   bonus nodes use the same generic stat symbols */
 const NODE_ICON={
   ability:{"whirl":"skill_whirl","leap":"skill_leap","quake":"skill_quake","dash":"skill_dash","volley":"skill_volley","fireball":"skill_fireball","nova":"skill_nova","heal":"skill_heal","cry":"skill_cry","banner":"skill_banner","flurry":"skill_combo","rend":"weapon_axe","shadow":"skill_dash","impale":"weapon_spear","crescent":"skill_whirl","skull":"skill_impact","rush":"skill_bash","pierceshot":"skill_precision","heavybolt":"weapon_crossbow"},
   fin:{"stun":"skill_impact","push":"skill_shove"},
-  perk:{"shieldwall":"skill_guard","bloodlust":"skill_power","guide":"skill_precision","rearguard":"skill_prof_tact","slippery":"skill_dodge","drill":"skill_prof_eng","silver":"skill_prof_pers","oldsoldier":"skill_prof_lead","warden":"skill_guard","vanish":"skill_prof_scout","forced":"skill_haste","path":"skill_prof_wood","quarter":"skill_prof_stew","watch":"skill_prof_scout","sense":"skill_prof_scout"},
+  perk:{"shieldwall":"stat_defence","bloodlust":"stat_damage","guide":"stat_vision","rearguard":"stat_defence","slippery":"stat_speed","drill":"stat_training","silver":"stat_hiring","oldsoldier":"stat_capacity","warden":"stat_prisoners","vanish":"stat_vision","forced":"stat_speed","path":"stat_speed","quarter":"stat_food","watch":"stat_vision","sense":"stat_vision"},
   sk:{"oneh":"skill_prof_oneh","twoh":"skill_prof_twoh","block":"skill_prof_block","archery":"skill_prof_archery","spell":"skill_prof_spell","fist":"skill_prof_fist","athl":"skill_prof_athl","lead":"skill_prof_lead","tact":"skill_prof_tact","med":"skill_prof_med","eng":"skill_prof_eng","pers":"skill_prof_pers","scout":"skill_prof_scout","ride":"skill_prof_ride","wood":"skill_prof_wood","hunt":"skill_prof_hunt","surv":"skill_prof_surv","trade":"skill_prof_trade","stew":"skill_prof_stew"},
-  stat:{"combo3":"skill_combo","dmg":"skill_power","dmgPct":"skill_power","hp":"skill_vitality","hpPct":"skill_vitality","dr":"skill_guard","block":"skill_guard","crit":"skill_precision","reach":"skill_prof_twoh","cd":"skill_haste","spd":"skill_haste","sp":"skill_prof_athl","spRegen":"skill_recovery","mp":"skill_mana","mpPct":"skill_mana","mpRegen":"skill_mana","regen":"skill_recovery","travel":"skill_prof_athl","vis":"skill_prof_scout","slots":"skill_prof_lead","tHp":"skill_vitality","tDmg":"skill_power","food":"skill_prof_surv","hire":"skill_prof_pers","train":"skill_prof_eng","prison":"skill_guard","morale":"skill_cry","loot":"skill_prof_trade","kick":"skill_shove","fistPct":"skill_prof_fist","fistCd":"skill_haste","grabCd":"skill_prof_fist","grabDown":"skill_impact","dodgeCost":"skill_dodge","dodgeCd":"skill_dodge"}
+  get stat(){return STAT_ICON}
 };
-const nodeIcon=N=>{const m=N.m,I=NODE_ICON,ks=Object.keys(m),ab=m.unlock||ks.map(q=>Object.keys(I.ability).find(a=>q!==a&&q.startsWith(a))).find(Boolean);
-  if(ab)return I.ability[ab];if(m.fin)return I.fin[m.fin];if(m.perk)return I.perk[m.perk]||'skills';
-  const q=ks.find(q=>q==='sk'||I.stat[q]);return q==='sk'?I.sk[Object.keys(m.sk)[0]]||'book':I.stat[q]||'skills'};
+const nodeIcon=N=>{const m=N.m||{},I=NODE_ICON,ks=Object.keys(m),ab=m.unlock||ks.map(q=>Object.keys(I.ability).find(a=>q!==a&&q.startsWith(a))).find(Boolean);
+  if(ab)return I.ability[ab]||'stat_generic';if(N.attribute)return statIconName(N.attribute);if(m.fin)return I.fin[m.fin]||'stat_control';if(m.perk)return I.perk[m.perk]||'stat_generic';
+  const q=ks.find(q=>q==='sk'||q!=='learn'&&Object.hasOwn(I.stat,q))||(m.learn?'learn':null);return q==='sk'?I.sk[Object.keys(m.sk)[0]]||'stat_learning':statIconName(q)};
 // (a hexagon of radius r round x, y)
 const hexPts=(x,y,r)=>[0,1,2,3,4,5].map(i=>{const a=Math.PI/3*i+Math.PI/6;return (x+r*Math.cos(a)).toFixed(1)+','+(y+r*Math.sin(a)).toFixed(1)}).join(' ');
 // (every node's place, each slice's angle (a, radians, 0 east), width and rim; made once. rad: each ring's distance from the middle, a
@@ -116,7 +116,7 @@ function treeSvg(S,k){
     const full=cur&&!whole,lit=full&&(have||can);
     svg+='<g class="'+cls+'" data-act="tree-sel" data-arg="'+id+'" role="button" tabindex="'+(cur?0:-1)+'" aria-pressed="'+(G.skSel===id)+'" aria-label="'+htmlText(N.n)+' ('+(have?'learned':can?'can learn':ok?(TS.gated(id)?'needs '+SKILLS[N.prof].n+' '+TS.gate(id):'not enough points'):'not reached yet')+')"'+(grow?' style="--d:'+del(x,y)+';--fx:'+(-x).toFixed(0)+'px;--fy:'+(-y).toFixed(0)+'px"':'')+'>'+
       (lit?'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(r+16)+'" fill="url(#tpGlow)" class="tp-aura"/>':'')+(full&&(N.t==='a'||N.t==='w')?'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(r+6)+'" class="tp-ring"/>':'')+(G.skJust===id?'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(r+10)+'" class="tp-burst"/>':'')+body+
-      (full&&N.t!=='b'?icon(nodeIcon(N),r*1.15,'tp-glyph').replace('<svg ','<svg x="'+(x-r*.575).toFixed(1)+'" y="'+(y-r*.575).toFixed(1)+'" '+up(x,y)+' '):'')+
+      (full?icon(nodeIcon(N),r*1.15,'tp-glyph').replace('<svg ','<svg x="'+(x-r*.575).toFixed(1)+'" y="'+(y-r*.575).toFixed(1)+'" '+up(x,y)+' '):'')+
       '</g>';if(N.t!=='b'&&!whole&&cur){const side=N.side;labs+='<g class="tp-lab '+(have?'have':can?'open':ok?'wait':'locked')+'" style="--d:'+del(x,y)+'"><text text-anchor="'+(side<0?'end':'start')+'" class="tp-name"'+up(x,y)+'>'+nameLines(N.n,x,y,side)+'</text></g>'}}
   svg+=labs;
   // the view: the shown slice turned up, from just under its foot to over its rim (or the whole circle)
@@ -134,7 +134,7 @@ function treeNodePane(S,k){
   const cost=T.cost(id),gate=T.gate(id),why=have?(refund.ok?'':refund.code==='gold'?'Not enough gold to unlearn it.':'A node above grows from it: unlearn that first.'):!T.reach(id)?'Learn a node linked to it first.':
     T.gated(id)?'Needs '+SKILLS[k].n+' '+gate+' (now '+lv+').':pts.left<cost?'Needs '+cost+' skill point'+(cost>1?'s':'')+', you have '+pts.left+': one each level.':'';
   const str=Object.keys(N.m).some(q=>typeof N.m[q]==='number'||q==='sk')?'<p class="muted">At '+SKILLS[k].n+' '+lv+' it gives '+sc+'% of this ('+treeScaleText()+').</p>':'';
-  return '<aside class="tr-pane"><small>'+NODE_KIND(N)+', '+SKILLS[k].n+(N.hub?' path, after tier '+(N.tier+1):' tier '+(N.tier+1))+', '+cost+' point'+(cost>1?'s':'')+(gate?', at '+gate:'')+'</small><h3>'+htmlText(N.n)+'</h3><p>'+N.d+'</p>'+str+(u&&S===P?'<p class="muted">'+skillStats(u)+'.</p>':'')+
+  return '<aside class="tr-pane"><small>'+NODE_KIND(N)+', '+SKILLS[k].n+(N.hub?' path, after tier '+(N.tier+1):' tier '+(N.tier+1))+', '+cost+' point'+(cost>1?'s':'')+(gate?', at '+gate:'')+'</small><h3>'+fbIcon(nodeIcon(N),24)+' '+htmlText(N.n)+'</h3><p>'+N.d+'</p>'+str+(u&&S===P?'<p class="muted">'+skillStats(u)+'.</p>':'')+
     (have?'<p class="good">Learned</p>'+fbBtn('tree-refund',id,'Unlearn, '+refundCost()+'g',refund.ok?'':'x'):fbBtn('tree-take',id,fbIcon(nodeIcon(N))+' Learn, '+cost+' point'+(cost>1?'s':''),can?'':'x','primary'))+(why?'<p class="muted">'+why+'</p>':'')+'</aside>'}
 /* the traits (were Basics; the owner, 2026-11-08): the moves everyone has from the start, and what your race and your past are. The
    combo's Third Blow and its finishers are nodes of the weapons' trees (data/tree.js combo3, fin) */
