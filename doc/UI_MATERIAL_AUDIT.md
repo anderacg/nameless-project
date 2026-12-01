@@ -19,3 +19,17 @@ Dedicated illustrations, the full-screen death scene, minimap cartography, healt
 Validation: `uimaterials` checks legacy and fieldbook windows, settings, external popups, dice and HUD material/alpha/state contracts. Existing `paneltheme`, `settingsui`, `campaignhud` and phone battle HUD checks cover behavior and geometry. Desktop, portrait phone and landscape phone screenshots cover actual representative windows.
 
 Results: `uimaterials` 27/27, `paneltheme` 31/31, `settingsui` 19/19, `campaignhud` 37/37 and `mobilebattlehud` 39/39 pass (153 assertions). Seven real windows at 1440 × 1000, 390 × 844 and 844 × 390 pass 21 frame/navigation checks without runtime errors. Screenshots and reports are in `/workspace/artifacts/ui-material-audit-2026-12-01/`. No simulation or fingerprint values were changed.
+
+## Battle follow-up and removal audit
+
+The follow-up found that the desktop battle speed panel and the newly merged boss bar still read the old HUD material. They now share the same translucent plum surface, brass frame and control palette as the phone dock. Armed attack commands have an explicit brass state with dark text. Boss health, phases and warning colors keep their combat meaning. Shared HUD tokens also cover callouts and secondary controls without adding a solid backdrop to the whole command area.
+
+Removed `prototype/art/ui/title-cloth.png` (2,682,033 bytes, no runtime reference) and `oak-boards.png` (2,348,598 bytes, replaced by the shared gradient after removing its final campaign CSS reference): 5,030,631 bytes total. All 18 remaining runtime images/SVGs in `art/ui/` have production references. `forged-rim.png` stays because canvas minimaps and world service markers still draw from it. Icon sheets, item/skill artwork, concept/source packs and build scripts remain in use or are intentionally retained design sources.
+
+Removed the uncalled `MenuArt.menuBanner` painter, obsolete menu animation fields, redundant panel/control skin declarations, duplicate phone-frame override, and superseded dice-board SVG noise/crack and wood-gradient CSS. `MenuArt.MenuScene`, emblem and title stay because fieldbook artwork and the main menu still call them. No animation, portrait, inventory, battle or UI action rules were removed.
+
+Asset reference report and battle screenshots: `/workspace/artifacts/battle-ui-cleanup-2026-12-01/`. The reference audit excludes tests and does not infer that dynamic CSS classes or individual atlas cells are unused from a text search alone.
+
+The portrait boss header now reserves space beside the minimap so the full name fits. On compact screens, combat notifications sit below the boss bar and show only the newest message in two lines; optional activity guidance does not cover it. The underlying event history is retained.
+
+Follow-up validation: `uimaterials` 35/35, `paneltheme` 31/31, `settingsui` 19/19, `campaignhud` 37/37, `uiicons` 24/24, `dice` 13/13 and `mobilebattlehud` 39/39 pass (198 assertions). Eleven core windows pass 33 desktop/portrait/landscape frame and navigation checks. Real ordinary and Wolf Mother battles are reviewed at 1440 × 1000, 390 × 844 and 844 × 390, with touch-device phone layouts, full boss names, non-overlapping notifications, no missing artwork and no runtime errors. Normal main-menu startup also passes at desktop and phone sizes with no world generated. No simulation fingerprints were re-recorded.

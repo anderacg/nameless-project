@@ -10,10 +10,8 @@
      distance, the windows lit). Laid out from MENU_ART.seed (PX.rng, PX.hash: never Math.random), the same every time.
      Baked once into bg (the size changing makes a new one); draw(g, t) puts bg down and only the moving bits over it: the fire,
      its light, sparks and smoke, the column, the banners, the water's glints, the ships, the dragon.
-   menuBanner(w, h, flag): the banner down the left, its iron posts and rod, the dark cloth ragged at its foot, and the lighter
-     flag the emblem hangs on (flag: [x, y, w, h], in its pixels).
    menuEmblem(): the emblem, a pale tree whose roots run down into mountains. menuTitle(): ASHMARK in pale serif pixel capitals */
-const MENU_ART={seed:7,horizon:.34,fps:12,
+const MENU_ART={seed:7,horizon:.34,
   // the sky from its top down to the sunset (dithered bands), the sun (u: across the scene right of the banner, 0-1)
   sky:['#11112a','#1b1a37','#272244','#3c2b4e','#5c3352','#86404f','#b34f45','#da6c40','#f09848','#fbc463','#ffe39a'],sun:{u:.8,r:8},
   // the ranges: far (high, snowy, lit warm on the sun's side), near (lower, darker, wooded at the foot)
@@ -210,14 +208,6 @@ const MenuArt=(()=>{
       for(let i=0;i<6;i++){const ph=(t*.5+i/6)%1;P.px(A.fire[ph<.5?1:2],x+Math.round(Math.sin(i*2.3+t*1.5)*3+ph*5),y-8-Math.round(ph*20))}
       for(let i=0;i<9;i++){const ph=(t*.1+i/9)%1,sx=x+ph*26+Math.sin(t*.7+i)*2,sy=y-10-ph*this.L*.3,r=1+ph*3;g.save();g.globalAlpha=.5*(1-ph);g.fillStyle=A.smoke;g.fillRect(Math.round(sx-r),Math.round(sy-r),Math.round(r*2),Math.round(r*2));g.restore()}}
   }
-  /* the banner down the left: iron posts with rivets, the rod across the top, the dark cloth with its weave and folds, ragged at
-     its foot; flag: the lighter cloth the emblem hangs on, [x, y, w, h], its own foot ragged */
-  function menuBanner(w,h,flag){return PX.canvas(w,h,g=>{const P=PX.paint(g),foot=x=>h-5-Math.round(PX.hash(x>>1,2,11)*7)-(x%7===0?4:0);
-    for(let x=4;x<w-4;x++){const b=foot(x),fold=Math.sin(x/w*Math.PI*5.3);for(let y=5;y<b;y++){const n=PX.hash(x,y>>1,21);P.px(n<.06?'#0e0c10':fold<-.55?'#131116':fold>.6?'#1d1a21':'#18161c',x,y)}
-      if(PX.hash(x,7,13)>.55)P.rect('#18161c',x,b,1,1+Math.round(PX.hash(x,8,13)*4))}
-    if(flag){const [fx,fy,fw,fh]=flag;for(let x=fx;x<fx+fw;x++){const b=fy+fh-Math.round(PX.hash(x>>1,3,17)*5)-(x%5===2?4:0);for(let y=fy;y<b;y++){const e=x===fx||x===fx+fw-1;P.px(e?'#34303a':PX.hash(x,y>>1,23)<.05?'#1e1b22':'#252128',x,y)}}}
-    for(const x of [0,w-4]){P.rect('#1c1c22',x,0,4,h);P.rect('#3e3e48',x+1,0,2,h);P.rect('#5a5a66',x+1,0,1,h);for(let y=14;y<h-6;y+=Math.max(26,Math.round(h/8))){P.rect('#2a2a32',x,y,4,6);P.rect('#4a4a56',x,y,4,1);P.px('#9a9aa8',x+1,y+2);P.px('#9a9aa8',x+2,y+3)}}
-    P.rect('#1c1c22',0,0,w,5);P.rect('#4a4a56',0,1,w,1);P.rect('#2e2e38',0,2,w,2);for(const x of [2,w-3]){P.rect('#121216',x-2,0,5,6);P.rect('#6a6a78',x-1,1,2,2)}})}
   /* the emblem: a pale tree, its boughs branching to fine twigs, its roots running down the ridges of three snowy peaks (41 x 54).
      Values: 1 a shaded face's hatching, 2 a lit face, 3 bone (the tree, the snow, the outlines), 4 the cloth (a gap) */
   function menuEmblem(){const W=41,H=54,R=PX.rng(A.seed+3),M=new Uint8Array(W*H),set=(x,y,v)=>{x=Math.round(x);y=Math.round(y);if(x>=0&&y>=0&&x<W&&y<H)M[y*W+x]=v};
@@ -249,5 +239,5 @@ const MenuArt=(()=>{
       const at=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&M[y*W+x];
       for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(at(x,y)){g.fillStyle=y<=2?'#fff4dc':y>=11?'#b0a284':y>=9?'#cdc1a4':'#e8dec6';g.fillRect(x,y,1,1)}
         else if(at(x,y-1)||at(x,y-2)){g.fillStyle='#050406';g.fillRect(x,y,1,1)}else if(at(x-1,y)||at(x+1,y)||at(x,y+1)){g.fillStyle='#0c0a0e';g.fillRect(x,y,1,1)}}})}
-  return {MenuScene,menuBanner,menuEmblem,menuTitle};
+  return {MenuScene,menuEmblem,menuTitle};
 })();
