@@ -82,16 +82,14 @@ const ARMOR_STYLES={body:[
   ['slit-mask-helm','Slitted War Mask',3,'great','orc'],['dwarf-horned-helm','Dwarven Horned Helm',4,'horned','dwarf'],
   ['dwarf-rune-helm','Dwarven Rune Helm',5,'great','dwarf'],['elf-winged-helm','Elven Winged Helm',6,'plume','elf'],['forge-helm','Forge Helm',3,'kettle','dwarf']
 ]};
-// Shared item silhouettes; portrait-specific shapes keep their own equipment behavior.
-const ARMOR_ART={fur:'item_furcoat',brigandine:'item_leathercoat','coat-of-plates':'item_leathercoat','padded-jack':'coat',gambeson:'coat','orc-layered-hide':'item_leathercoat',nasal:'item_nasalhelm'};
-const HELM_ART={cap:'item_armingcap',coif:'item_coif',great:'item_greathelm',horned:'item_hornedhelm',closedHorned:'item_greathelm'};
+// Every catalog style has dedicated inventory artwork; combat silhouettes remain unchanged.
 const STYLE_GEAR=[];
 for(const [slot,rows] of Object.entries(ARMOR_STYLES))for(const [part,n,tier,shape,extra,culture] of rows){
   const id='a_'+part,body=slot==='body',base=body?'mail':'helm',heavy=shape==='plate'||shape==='great'||shape==='horned'||shape==='closedHorned',light=body&&(shape==='leather'||shape==='harness'),
     armor=body?extra:null,m={hp:BASES[base].m(tier).hp+(heavy?4:0)};
   if(light)m.spd=.02;if(shape==='harness'){m.hp=Math.max(6,m.hp-4);m.crit=.02}if(heavy)m.spd=-.02;
   const col=light||tier===0?'#806047':extra==='orc'||culture==='orc'?'#8a8173':'#a9adb0',look=body?{armor:shape==='harness'?'leather':shape,harness:shape==='harness'}:{helm:shape},
-    it={n,slot,tier,base,armor,m,v:Math.round(BASES[base].v*2**tier*1.15),r:tier>=5?'epic':tier>=3?'rare':'common',icon:body?(light?'vest':'plate'):'helm',art:ARMOR_ART[part]||(body?(shape==='harness'?'item_harness':light?'vest':'plate'):HELM_ART[shape]||'helm'),col,
+    it={n,slot,tier,base,armor,m,v:Math.round(BASES[base].v*2**tier*1.15),r:tier>=5?'epic':tier>=3?'rare':'common',icon:body?(light?'vest':'plate'):'helm',art:'equip_'+part.replace(/-/g,'_'),col,
       portrait:{[body?'clothing':'headwear']:part},look,culture:body?culture:extra,d:describeGear(m,heavy&&body?'heavy':null),...(heavy&&body?{tag:'heavy'}:{})};
   if(body&&part==='fur')it.fur={cape:true};ITEMS[id]=it;STYLE_GEAR.push(id);
   const worn='ad_'+part,dm={};for(const [k,v] of Object.entries(m))dm[k]=v>0?+(v*DAMAGED.m).toFixed(k==='hp'?0:2)||v:v;

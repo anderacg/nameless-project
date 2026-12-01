@@ -13,7 +13,9 @@ const UI_ICON_SHEETS=[
   ["art/ui/building-menu.svg",400,200],
   ["art/ui/items-semantic.png",1280,1536],
   ["art/ui/spider-silk.png",1254,1254],
-  ["art/ui/items-loot.png",1536,1024]
+  ["art/ui/items-loot.png",1536,1024],
+  ["art/ui/equipment-armor.png",1536,768],
+  ["art/ui/equipment-helmets.png",1536,1024]
 ];
 const UI_ILLUSTRATIONS={
   fire:[24,19,218,231],
@@ -153,6 +155,48 @@ Object.assign(UI_ILLUSTRATIONS,{
   leader:[244,1023,249,184,4],
   flanked:[522,1021,204,172,4],
   hammer:[1041,994,179,230,4]
+});
+// Dedicated portrait-catalog equipment illustrations, shared by intact and damaged gear.
+Object.assign(UI_ILLUSTRATIONS,{
+  equip_padded_jack:[0,0,256,256,11],
+  equip_gambeson:[256,0,256,256,11],
+  equip_orc_leather_vest:[512,0,256,256,11],
+  equip_orc_studded_leather:[768,0,256,256,11],
+  equip_orc_cross_harness:[1024,0,256,256,11],
+  equip_orc_ring_harness:[1280,0,256,256,11],
+  equip_orc_layered_hide:[0,256,256,256,11],
+  equip_orc_leather_guard:[256,256,256,256,11],
+  equip_brigandine:[512,256,256,256,11],
+  equip_coat_of_plates:[768,256,256,256,11],
+  equip_steel_cuirass:[1024,256,256,256,11],
+  equip_dwarf_runic_plate:[1280,256,256,256,11],
+  equip_dwarf_forge_plate:[0,512,256,256,11],
+  equip_elf_silver_scale:[256,512,256,256,11],
+  equip_elf_leaf_cuirass:[512,512,256,256,11],
+  equip_elf_leaf_mail:[768,512,256,256,11],
+  equip_fur:[1024,512,256,256,11],
+  equip_arming_cap:[0,0,256,256,12],
+  equip_coif:[256,0,256,256,12],
+  equip_nasal:[512,0,256,256,12],
+  equip_kettle:[768,0,256,256,12],
+  equip_sallet:[1024,0,256,256,12],
+  equip_open_bascinet:[1280,0,256,256,12],
+  equip_closed_knight_helm:[0,256,256,256,12],
+  equip_great_helm:[256,256,256,256,12],
+  equip_barrel_great_helm:[512,256,256,256,12],
+  equip_rivet_banded_helm:[768,256,256,256,12],
+  equip_fluted_knight_helm:[1024,256,256,256,12],
+  equip_horned_closed_helm:[1280,256,256,256,12],
+  equip_leaf_visor_helm:[0,512,256,256,12],
+  equip_tusked_closed_helm:[256,512,256,256,12],
+  equip_visored_bascinet:[512,512,256,256,12],
+  equip_closed_sallet:[768,512,256,256,12],
+  equip_beaked_bascinet:[1024,512,256,256,12],
+  equip_slit_mask_helm:[1280,512,256,256,12],
+  equip_dwarf_horned_helm:[0,768,256,256,12],
+  equip_dwarf_rune_helm:[256,768,256,256,12],
+  equip_elf_winged_helm:[512,768,256,256,12],
+  equip_forge_helm:[768,768,256,256,12]
 });
 // Item-only art leaves legacy icon keys available to combat and figure rules.
 Object.assign(UI_ILLUSTRATIONS,{
