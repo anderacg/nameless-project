@@ -164,6 +164,7 @@ class Actor extends Fighter{
     const u=this.u;
     if(PHYSICS.on&&physDown(u,dt))return;// (knocked down: he lies a moment, physics.js)
     if(u.stun>0){u.stun-=dt;u.spdNow=0;u.shot=null;return}
+    if(u.boss&&u.boss.holds(u,dt))return;// (a boss's move under way: it stands, battle/bosses.js)
     if(u.wind&&this.winding(dt))return;// (a hard attack wound up: he stands till it lands, attacks.js)
     if(u.rout){u.shot=null;return routStep(u,dt)}// (broken: it runs for its edge, morale.js)
     if(withdrawing(u)){u.shot=null;return withdrawStep(u,dt)}// (withdrawn: it leaves the field, morale.js)

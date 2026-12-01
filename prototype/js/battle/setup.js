@@ -331,6 +331,7 @@ class BattleSetup{
   *warm(){while(LOADING.on&&LOADING.shownAt&&(WARM.q.length||WARM.b.length)){warmStep();yield}}
   // (the field opened: the HUD; who reaches and sees whom from the start (the route, fog and sight grids: terrain.js))
   open(){
+    Bosses.open();// (a boss's fight: its fighter made the boss, battle/bosses.js)
     this.present();
     terrainStep();// (shooters on high ground: their range from where they stand at the start, terrain.js)
     sightStep(true);// (who sees whom from the start: those in woods, behind a rise or out of sight in the fog unseen, terrain.js)
