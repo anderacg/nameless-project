@@ -192,7 +192,10 @@ class Faces{
     // (in its realm's colour: a recipe's cloth, drawn so, its saved face unchanged)
     return r&&F?{...r,colors:{...r.colors,cloth:PX.shade(F.col,.7)}}:r}
   // (a companion's, bareheaded, in what they wear: P.comps' gear)
-  static companion(id){const c=COMPS[id],r=c?this.of('comp:'+id,c.race||'human',c.gender||'m','companion',true):null;return r?this.dress({...r,config:this.bare(r.config)},P.comps?.[id]?.gear,c.race||'human'):null}
+  // (in their signature's hair, beard and mark (gfx/people.js SIGNATURE face): the face kept as made, drawn so, as a lord's realm's cloth)
+  static companion(id){const c=COMPS[id],r=c?this.signed(this.of('comp:'+id,c.race||'human',c.gender||'m','companion',true),id):null;return r?this.dress({...r,config:this.bare(r.config)},P.comps?.[id]?.gear,c.race||'human'):null}
+  static signed(r,id){const F=r&&typeof SIGNATURE!=='undefined'&&SIGNATURE.on&&SIGNATURE[id]?.face;if(!F)return r;const c={...r.config};if(F.beard)c.beard=F.beard;if(F.marks)c.marks=F.marks;
+    return{...r,config:c,colors:F.hair?{...r.colors,hair:F.hair}:r.colors}}
   // ---- dressed as they are (FACE_GEAR): gear a slot's item ids (P.gear, a companion's); race the wearer's people
   static fits(race,part,v){return !!v&&PortraitEngine.partsFor(this.raceOf(race),part).includes(v)}
   static metal(t){const D=FACE_GEAR;return PX.mix(MATERIALS[t].col,D.steel,D.tint)}

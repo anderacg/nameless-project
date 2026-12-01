@@ -19,7 +19,7 @@
    figure's, over the head); rise: how far a pole stands over a small figure's head. peek: the share of a weapon behind the body that must
    show past it, else it is drawn before him (weapons.js peeks). cap: the finished figures FIGURES keeps (more
    while a frame needs them: hard, × cap at most); goad: a drover's (GoadGear: its length, its angle, as a weapon's) */
-const GEAR={layer:{main:2,shooter:2,guard:1,shield:1,quiver:-2,slung:-3,load:-2,goad:-1},behind:[-170,-105],back:{bow:'quiver',longbow:'quiver',xbow:'bolts'},
+const GEAR={layer:{main:2,shooter:2,guard:1,shield:1,quiver:-2,slung:-3,load:-2,goad:-1,cape:-4},behind:[-170,-105],back:{bow:'quiver',longbow:'quiver',xbow:'bolts'},
   room:16,mapRoom:5,rise:{spear:2,pike:4,lance:4,javelin:1,staff:1},cap:1500,hard:4,goad:[15,-118],peek:.4};
 /* the finished figures kept, by key: an LRU, the least lately drawn let go past cap, but never one drawn this frame or the last
    (tick: render.js counts the frames), so a crowd bigger than cap is never drawn afresh each frame; past cap × hard, the oldest go
@@ -192,13 +192,43 @@ class LuteGear extends FigureGear{
   draw(set,o,p){const W=PPAL.wood;for(const [x,y,c] of [[-3,-1,1],[-3,0,2],[-2,-2,0],[-2,-1,1],[-2,0,2],[-1,-2,1],[-1,-1,2],[-1,0,3]])set(x,y,W[c]);set(-2,-1,'#2e2018');
     for(let i=0;i<4;i++)set(i,-2-i,W[2]);set(4,-6,W[3]);set(0,0,pal(o.skin)[1])}
 }
+/* a cape of cloth (people.js SIGNATURE: your hero's, a companion's; the owner, 2026-12-01: "the cape should look fabric-like and
+   distinctive"): hung from his shoulders behind him, drawn under him (so it shows past his back, under his arm and between his legs,
+   a shade darker there), to his calves (long) or his hips (short), wider at its hem (flare); its outer edge lit, its middle the
+   cloth's, a fold a shade darker running down it, rippling a pixel with his steps; its lining where it turns at the hem and as it
+   lifts behind him; its hem a row of its trim (hem), scalloped. It sways with his steps (sway, by the walk's four frames), streams
+   back and lifts as he runs (run), trails a blow (blow), and lies back over his mount's rump as he rides (ride). A pelt (fur) mottled,
+   its hem ragged (PX.hash: never Math.random). Its collar over his far shoulder. CAPE_CLOTH its numbers */
+const CAPE_CLOTH={len:{long:10,short:6,ride:6},base:1,flare:{long:3,short:2,ride:3},sway:[1,0,2,1],ripple:[0,1,0,1],blow:[0,1,2],run:{trail:1,lift:3,flap:[0,1,0,1]},ride:{trail:2}};
+class CapeCloth extends FigureGear{
+  constructor(){super('cape','back')}
+  // (into grid g from the body's own pixels (g.body) and its neck's row (A.neck); A.walk its stride)
+  drape(g,o,A,p){const N=A.neck,B=g.body;if(!N||!B)return;const K=CAPE_CLOTH,C=o.cloth,R=pal(C.cloth),Ln=C.lining?pal(C.lining):[R[2],R[3],PX.shade(R[3],.8),PX.shade(R[3],.6)],Hm=C.hem&&!C.fur?pal(C.hem):null;
+    const w=g.w,S=N[1],walk=A.walk??-1,run=walk>=4&&walk<8,ride=!!o.mount,f=walk>=0?walk&3:0,edge=y=>{for(let x=0;x<w;x++)if(B.has(y*w+x))return x;return 99};
+    let foot=S;for(const i of B)foot=Math.max(foot,(i/w)|0);const a=Math.min(edge(S+1),edge(S+2));if(a>=99)return;
+    const kind=ride?'ride':C.len==='short'?'short':'long',len=Math.max(3,Math.min(K.len[kind],foot-S-(ride?0:2))-(run?K.run.lift:0)),H=S+len;
+    const swing=p.atk>=0?K.blow[p.atk]||0:run?K.run.trail+K.run.flap[f]:ride?(walk>=0?K.ride.trail:0):walk>=0?K.sway[f]:0,lift=run||swing>1;
+    const put=(x,y,c)=>{if(x<0||y<0||x>=w||y>=g.h||B.has(y*w+x)||!ride&&g.p[y*w+x])return;g.p[y*w+x]=c},fur=(x,y)=>PX.hash(x,y,17);
+    for(let y=S;y<=H;y++){const t=(y-S)/len,out=Math.round((y>S?K.base:0)+t*K.flare[kind]+(run?t:t*t)*swing),x0=a-1-out,wd=out+1,fk=Math.max(1,(wd>>1)+K.ripple[f]),fk2=wd>=5?fk+2:-1;
+      for(let x=x0;x<=a+(t>.4?1:3);x++){const k=x-x0;let c;
+        if(C.fur)c=R[x>=a?2:k===0?(fur(x,y)<.5?0:1):fur(x,y)<.3?2:fur(x,y)<.7?1:0];
+        else if(y===H)c=Hm?Hm[x>=a?2:1]:R[3];
+        else if(x>=a)c=R[2];
+        else if(k===0)c=lift&&t>.5?Ln[1]:t<.15?R[1]:R[0];
+        else c=wd>=3&&(k===fk||k===fk2)&&t>.2?R[2]:R[1];
+        put(x,y,c)}
+      // (the hem's turn: its lining at its outer corner; the hem scalloped a pixel under it, or a pelt's ragged)
+      if(y===H){if(!C.fur){put(x0,H,Ln[1]);if(wd>=2)put(x0,H-1,Ln[0])}for(let x=x0;x<a;x++)if(C.fur?fur(x,H+1)<.45:((x+f)&1)===0)put(x,H+1,C.fur?R[2]:Hm?Hm[2]:R[3])}}
+    // (its collar over his far shoulder)
+    if(!C.fur)for(const [x,c] of [[a,R[0]],[a+1,R[1]]])if(B.has(S*w+x))g.p[S*w+x]=c}
+}
 /* a figure laid out: its gear by its look (gearOf: what people.js lookOf gives it, or a map figure's own), put on its body from the
    body's anchors (dress), and the finished picture (frame) */
 class FigureRig{
   static gearOf(o,map){const G=[],k=o.weapon,s=shieldLook(o);
     if(map){if(MAP_HELD[k])G.push(new MapHeld(k));if(s)G.push(new MapShield());if(o.load)G.push(new MapLoad(o.load))}
     else{if(k)G.push(WPN[k]?new HandWeapon(k):k==='lute'?new LuteGear():new ShooterGear(k));if(s&&!o.mount)G.push(new ShieldGear(o.guardUp||null));
-      const q=GEAR.back[k]||GEAR.back[o.slung];if(q)G.push(new QuiverGear(q));if(o.slung)G.push(new SlungBow(o.slung));if(o.goad)G.push(new GoadGear());if(o.load)G.push(new BackLoad(o.load))}
+      const q=GEAR.back[k]||GEAR.back[o.slung];if(q)G.push(new QuiverGear(q));if(o.cloth)G.push(new CapeCloth());if(o.slung)G.push(new SlungBow(o.slung));if(o.goad)G.push(new GoadGear());if(o.load)G.push(new BackLoad(o.load))}
     return G.sort((a,b)=>a.layer-b.layer)}
   // its gear into grid g from the body's anchors A (people.js drawFigureBody, drawMapBody): behind it first, the nearest first, each
   // only where the body and what is already behind it are not; then in front, the nearest last
@@ -208,7 +238,7 @@ class FigureRig{
     const put=(x,X,Y,under)=>x.draw(under?(i,j,c)=>{if(!pget(g,Math.round(X+i),Math.round(Y+j)))pset(g,X+i,Y+j,c)}:(i,j,c)=>pset(g,X+i,Y+j,c),o,p);
     const lay=x=>x.behindNow&&x.behindNow(o,p)?-1:x.layer;
     const at=x=>A[x.atNow?x.atNow(p):x.at];
-    for(let i=G.length-1;i>=0;i--)if(lay(G[i])<0)put(G[i],at(G[i])[0],at(G[i])[1],true);
+    for(let i=G.length-1;i>=0;i--)if(lay(G[i])<0)G[i].drape?G[i].drape(g,o,A,p):put(G[i],at(G[i])[0],at(G[i])[1],true);// (a cape hung on the body itself: CapeCloth)
     for(const x of G)if(lay(x)>0)put(x,at(x)[0],at(x)[1],false)}
   /* the finished picture: g outlined round all it holds, cut to its frame (w wide, about g's middle less R each side; down to g's
      bottom from R in), grown each way only as far as its pixels reach past it, evenly about the frame's middle so its feet stay the

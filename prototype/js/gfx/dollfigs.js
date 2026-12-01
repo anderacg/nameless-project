@@ -35,7 +35,7 @@ const DOLL_TABARD={rows:[4,8],coat:[4,10]};
 // (armour: mail to his elbows and his hips, a tone darker (its rings the steel's middle and shade, not its shine), his shirt's sleeves below; the side's skirt under each, its rows by the skeleton's)
 const DOLL_ARMOUR={mail:{cover:'ncbup',rows:[3,9],dark:1},skirt:{mail:[10,11],plate:[9,11]}};// (coat: a knight's surcoat (o.surcoat, its cloth), to his knees, a cross on it)
 function dollParts(o){const T={dark:1},P=[],out=o.outer||'leather',arm=o.armor||'none',metal=out==='iron'||out==='steel'||out[0]==='#'?out:o.outlaw?'iron':'steel';
-  if(o.robe)P.push(['shoes','leather'],['robe',out],['sash','team',T]);
+  if(o.robe)P.push(['shoes','leather'],['robe',out],['sash',o.sig&&o.sig.sash||'team',T]);
   // (a goblin: no soldier's kit (the owner, 2026-11-08: "goblins should not wear full armor, make them realistic", and his reference):
   //  barefoot, his legs wrapped in brown, a ragged fur loincloth; bare-chested under a studded leather strap (bareTop), else a scrap of
   //  a vest (a pelt for the boss); no side's colour on him (goblins fight only as foes), a leather belt over his fur)
@@ -59,11 +59,23 @@ function dollParts(o){const T={dark:1},P=[],out=o.outer||'leather',arm=o.armor||
     else if(arm==='leather')P.push(['shirt',o.sleeves!==false?cloth:o.inner||'linen'],['tunic',out,o.sleeves!==false?{cover:'cbpt'}:undefined],...(o.sleeves!==false&&!o.surcoat?o.outlaw?tb:[]:tb),['belt','leather']);
     // (unarmoured: his sleeves his shirt's, the side's colour on his body only, so his arms read apart from it (the owner, 2026-11-07:
     //  "distinguishable for each body part"))
-    else P.push(['shirt',o.inner||'linen'],['vest',out],...(tb.length?tb:[['tabard','team',T]]),['belt','leather'])}
-  if(o.cape)P.push(['cloak',o.cape===true?'team':o.cape]);
+    else P.push(['shirt',o.inner||'linen'],['vest',out],...(tb.length||o.sig?tb:[['tabard','team',T]]),['belt','leather'])}
+  if(o.cape&&!o.cloth)P.push(['cloak',o.cape===true?'team':o.cape]);// (a named one's cape of cloth instead: figures.js CapeCloth)
+  if(o.sig)P.push(...sigParts(o));
   if(o.dollEye)P.push(['face','skin'],['eye','black']);
   const h0=o.helm==='hood'?['hood',o.hood||'olive']:DOLL_HELM[o.helm],h=h0&&o.helmC?Array.isArray(h0[0])?[[h0[0][0],o.helmC],...h0.slice(1)]:[h0[0],o.helmC]:h0;if(h)Array.isArray(h[0])?P.push(...h):P.push(h);
   return P}
+/* a named one's own pieces (people.js SIGNATURE): a strap across him, a satchel at his far hip, a pelt over his shoulders, a scarf,
+   a feather in his hood, and his side's colour a band round each upper arm (o.band); the doll's own parts for them (SIG_PARTS) */
+const SIG_PARTS={armband:{slot:'belt',cover:'u',rows:[5,5]},
+  mantle:{slot:'cloak',cover:'nu',rows:[3,4],shape:{at:'body',rows:['','','......01.','.....0122','......123']}},
+  scarf:{slot:'cloak',cover:'n',rows:[3,3],shape:{at:'body',rows:['','','','','...1','...2']}},
+  satchel:{slot:'strap',shape:{at:'body',rows:['','','','','','','','','......12','......23']}},
+  feather:{slot:'crest',shape:{at:'head',up:2,rows:['....0','...1.']}},
+  beardBraid:{slot:'beard',shape:{at:'head',rows:['.....','.....','.121.','..2..','..3..']}}};
+if(window.PX&&PX.DOLL)Object.assign(PX.DOLL.PARTS,SIG_PARTS);
+function sigParts(o){const S=o.sig,X=[];if(S.strap)X.push(['strap',S.strap]);if(S.satchel)X.push(['satchel',S.satchel]);if(S.mantle)X.push(['mantle',S.mantle]);if(S.scarf)X.push(['scarf',S.scarf]);
+  if(S.feather&&o.helm==='hood')X.push(['feather',S.feather]);if(o.band)X.push(['armband','team']);return X}
 // its doll's spec: race, skin, hair, beard, parts, the side's colour, pose. Its colours are channels painted at the last (engine/doll.js
 // PX.dollBase, dollPaint): every material by its own name (a ramp or a '#rrggbb', a world army's tint, by its JSON), painted through
 // the game's palette (pal); so one base serves every side and tint. seed: by the man himself (his race, skin and hair, his kit's shapes;
@@ -164,7 +176,9 @@ function drawDollBody(g,o,ox,oy,walk,style,atk,cut){
       for(let j=0;j<=n;j++){const x=ox+Math.round(ax+(bx-ax)*j/n),y=oy+Math.round(ay+(by-ay)*j/n)+Y;pset(g,x,y,k===pts.length-1&&j===n?sk:sl);if(x>=0&&y>=0&&x<g.w&&y<g.h)g.body.add(y*g.w+x)}}};
     arm(two.rear);arm(two.fore);const e=two.fore[two.fore.length-1],r2=two.rear[two.rear.length-1];hand=[ox+e[0],oy+e[1]+Y-1];hand2=[ox+r2[0],oy+r2[1]+Y]}
   const gy=(o.guardUp==='low'?8:5)+DOLL_FIGS.dy,B=DOLL_FIGS,Y=B.dy;
-  return{hand,hand2,off:[ox+B.off[0],oy+B.off[1]+sh+Y],guard:[ox+B.guard[0],oy+gy+sh],back:[ox+B.back[0],oy+B.back[1]+sh+Y],free:[ox+tx(fx),oy+ty(fy)],sh,rig:!!rig}}
+  // (neck: his shoulders' row under his head (a cape hangs from it: figures.js CapeCloth); walk: his stride)
+  const hd=cv.anchors.head;
+  return{hand,hand2,off:[ox+B.off[0],oy+B.off[1]+sh+Y],guard:[ox+B.guard[0],oy+gy+sh],back:[ox+B.back[0],oy+B.back[1]+sh+Y],free:[ox+tx(fx),oy+ty(fy)],neck:[ox+tx(hd[0]),oy+ty(hd[1])+3],walk,sh,rig:!!rig}}
 // (the two-handed holds, in the template's place: each arm's joints from the shoulder, the last its hand: brace, a pole levelled before
 // him, the far hand four pixels back along it; grip, a great weapon up before him, the far hand under the near)
 const DOLL_CARRY2={on:true,kinds:['great','bigaxe','hammer']};
