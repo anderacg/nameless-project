@@ -147,6 +147,7 @@ function stepBattle(rt,world){
     for(const u of B.units){if(u.hp<=0)continue;if(u.kx||u.ky){u.x+=u.kx*dt;u.y+=u.ky*dt;if(Math.abs(u.kx)+Math.abs(u.ky)>60&&Math.random()<.4)vfx({k:'dust',x:u.x,y:u.y-1,vx:-u.kx*.1,vy:-u.ky*.05,r:2,grow:8,life:.4,col:'196,180,140'});const k=Math.pow(.004,dt);u.kx*=k;u.ky*=k;if(Math.abs(u.kx)+Math.abs(u.ky)<2)u.kx=u.ky=0}if(u.buffT>0)u.buffT-=dt;if(u.wardT>0)u.wardT-=dt}
     for(const u of B.units){if(u.hp<=0)continue;if(u.slow>0)u.slow-=dt;if(u.hero&&gm('regen'))u.hp=Math.min(u.max,u.hp+gm('regen')*dt)}
     if(B.arts)ArtMarks.step(dt);// (bleeding, cracked armour, the pinned: a weapon art's marks, weaponarts.js)
+    if(B.specials)B.specials.step(dt);// (bound beasts led, runes on the field, the netted cut free: battle/specials.js)
     updateNonHeroActors(dt);if(B.boss)B.boss.step(dt);if(B.horses?.length)Horse.step(dt);// (mounts loose of a thrown rider: bolting, or a warg biting: battle/dismount.js)
     // (soldiers jostle apart; those running off the field, withdrawn or routed, slip through their own side)
     jostle(dt);

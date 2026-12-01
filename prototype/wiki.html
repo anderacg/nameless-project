@@ -171,6 +171,7 @@ tr:last-child td{border-bottom:0}
 <script src="js/data/conduct.js"></script>
 <script src="js/data/scenes.js"></script>
 <script src="js/data/abilities.js"></script>
+<script src="js/data/specials.js"></script>
 <script src="js/data/kits.js"></script>
 <script src="js/data/encounters.js"></script>
 <script src="js/data/jobchains.js"></script>
@@ -394,6 +395,7 @@ tr:last-child td{border-bottom:0}
 <script src="js/battle/beastmind.js"></script>
 <script src="js/battle/abilities.js"></script>
 <script src="js/battle/weaponarts.js"></script>
+<script src="js/battle/specials.js"></script>
 <script src="js/battle/formations.js"></script>
 <script src="js/battle/morale.js"></script>
 <script src="js/ui/moraleicons.js"></script>
@@ -437,6 +439,7 @@ tr:last-child td{border-bottom:0}
 <script src="js/gfx/skillfx.js"></script>
 <script src="js/gfx/artfx.js"></script>
 <script src="js/gfx/bossfx.js"></script>
+<script src="js/gfx/specialfx.js"></script>
 <script src="js/gfx/worldui.js"></script>
 <script src="js/gfx/mist.js"></script>
 <script src="js/gfx/ambient.js"></script>
@@ -658,6 +661,9 @@ section('troops','Troop trees','Hire tier 1 troops (or a Peasant Levy, tier 0, f
     ['militia','archer','horse','chief'].map(k=>'<div class="treebox">'+tree(k)+'</div>').join('')+'</div></div>'+
   '<div class="sub"><h3>Goblins</h3><p class="muted">Not for hire. Frail, quick and many, and short of nerve: their morale is '+GOBLINS.morale+' (a levy’s '+unitMoraleOf(ST.hum_levy)+'), so they break and run early. Their boss leads each camp, and any warband of '+GOBLINS.bossAt+' or more.</p><div class="trees">'+
     GOBLINS.mix.map(([k])=>k).concat(GOBLINS.boss).map(k=>'<div class="treebox">'+tree(k)+'</div>').join('')+'</div></div>'+
+  (SPECIALS.on?'<div class="sub"><h3>Special units</h3><p class="muted">Each people has one, and the outlaws and goblins two: a new way to fight, with a counter you can see. A lord of level '+SPECIALS.enemy.lord.lv+' or more leading '+SPECIALS.enemy.lord.men+' or more brings his people\u2019s to some fights (two from level '+SPECIALS.enemy.lord.big+'); a band of '+SPECIALS.enemy.band.men+' or more may bring a Beast Tamer or a Netter. They come only to the fight: no army on the map holds one. The four peoples\u2019 are hired at their towns\u2019 barracks, a few to a band.</p><div class="grid">'+
+    Object.keys(SPECIALS.kinds).filter(k=>!/^gob_/.test(k)).map(k=>{const K=SPECIALS.kinds[k],s=ST[k],H=K.hire;return '<article class="card entry"><div class="head">'+spr(k,0,3)+'<div><h3>'+s.n+'</h3><span class="muted">'+(K.people?RACES[K.people].n:'Outlaws and goblins')+', tier '+s.tier+'</span></div></div>'+
+      kv([['Does',K.what],['Counter',K.counter],...((s.actives||[]).length?[['Skills',s.actives.map(id=>ABILITIES[id].n).join(', ')]]:[]),['Found',H?'Hired at a '+RACES[K.people].n+' barracks, '+HIRE[k]+'g: at most '+H.cap+' in your band, from level '+H.lv+' and renown '+H.renown:'Never for hire: brought by bandit and goblin bands']])+'</article>'}).join('')+'</div></div>':'')+
   '<div class="sub"><h3>Companions</h3><div class="grid">'+Object.keys(COMPS).map(c=>{const C=COMPS[c];return '<article class="card entry"><div class="head">'+spr(c,0,3)+'<div><h3>'+C.n+'</h3><span class="muted">'+C.d+'</span></div></div>'+
     kv([['Found in',compTown(c).name+' tavern, '+C.cost+'g'],['Likes',Object.keys(C.react).filter(k=>C.react[k]>0).join(', ')||'—'],['Dislikes',Object.keys(C.react).filter(k=>C.react[k]<0).join(', ')||'—']])+'</article>'}).join('')+'</div>'+
   callout('Companions, lords and chieftains are characters, as you are: each has the full skill tree (its own, from the crossroads: two points to start and one a level), fighting skills that rise as they fight, gear in seven slots and perks, and fights as their kind grown by all of it; the tree gives their attributes and active skills, which they use from their own skill slots. Until a character joins you it grows its tree itself along its class’s path (warrior, guardian, rider, archer or caster, by what it fights with); once with you, its points are yours: Manage it in the Party tab and open its skill tree. Lords and chieftains wear gear of their level (a tier every three levels).')+callout('Companions leave when their approval falls to −5. Brann and Elske also quarrel when both travel with you. Give each one a role: '+Object.values(ROLES).join(', ')+'.')+'</div>');

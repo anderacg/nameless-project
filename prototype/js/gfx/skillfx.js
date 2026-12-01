@@ -85,7 +85,7 @@ battleOn((type,d)=>{if(!skOn()||!d||!d.u)return;if(type==='cast'&&SKILL_CAST[d.i
 // (each with what is left of its life (a) and how far through it (q), past its delay (del); null before it shows)
 function skAge(p){const s=p.age-(p.del||0),L=p.life-(p.del||0);return s<0?null:[1-s/L,s/L,s]}
 // on the ground, under the fighters: fissures, crater, scorch, rime, the rune, the volley's mark, the banner's reach
-function skillFxGround(){if(!B)return;skillBannerGround();if(!FXP.length||!SKILL_FX.on)return;ctx.save();fxEach(FXP,p=>{if(p.k[0]!=='s'||p.k[1]!=='k')return;const g=skAge(p);if(!g)return;const [a,q]=g;
+function skillFxGround(){if(!B)return;skillBannerGround();specialFxGround();if(!FXP.length||!SKILL_FX.on)return;ctx.save();fxEach(FXP,p=>{if(p.k[0]!=='s'||p.k[1]!=='k')return;const g=skAge(p);if(!g)return;const [a,q]=g;
   if(p.k==='skFissure'){const n=Math.min(1,q*5)*(p.pts.length-1);ctx.globalCompositeOperation='source-over';ctx.fillStyle='rgba(46,32,20,'+(Math.min(1,a*2)*.75).toFixed(2)+')';skPath(p,n,2);
     if(q<.5){ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,140,50,'+((1-q*2)*.9).toFixed(2)+')';skPath(p,n,1)}}
   else if(p.k==='skCrater'){ctx.globalCompositeOperation='source-over';const f=Math.min(1,a*2.5);skPatch(p.x,p.y,p.r,p.seed,'rgba(60,44,28,'+(.32*f).toFixed(2)+')');skPatch(p.x,p.y,p.r*.55,p.seed+1,'rgba(40,28,18,'+(.3*f).toFixed(2)+')')}
@@ -122,7 +122,7 @@ function skillFxAir(){if(!B)return;if(FXP.length&&SKILL_FX.on){ctx.save();fxEach
   else if(p.k==='skShout'){const d=4+26*q,f=a;ctx.fillStyle='rgba(255,210,120,'+(f*.85).toFixed(2)+')';for(let i=-6;i<=6;i++){const b=i/6*.7;ctx.fillRect(Math.round(p.x+p.f*Math.cos(b)*d),Math.round(p.y+Math.sin(b)*d*.8),1,1)}}
   else if(p.k==='skFlare'){const y=Math.round(p.y-q*6),x=Math.round(p.x);ctx.fillStyle='rgba(255,170,90,'+a.toFixed(2)+')';ctx.fillRect(x-2,y+2,1,1);ctx.fillRect(x-1,y+1,1,1);ctx.fillRect(x,y,1,1);ctx.fillRect(x+1,y+1,1,1);ctx.fillRect(x+2,y+2,1,1);ctx.fillStyle='rgba(255,255,220,'+a.toFixed(2)+')';ctx.fillRect(x,y,1,1)}
   ctx.globalAlpha=1},fxOnMan);ctx.restore();artFxAir()}// (the weapon arts': artfx.js)
-  skillBannerAir();skillChantAir()}
+  skillBannerAir();specialFxAir();skillChantAir()}
 /* ---------- the War Banner (B.banner, battle/combat.js: its point, reach r, time left t, side) ---------- */
 const BANNER_AT=new WeakMap();
 // (since it was planted, s, by the real clock; and how it fades in its last second)
@@ -175,6 +175,6 @@ function skillBolt(a){if(!SKILL_FX.on||!FLAMES.on||!(a.src&&a.src.splash>=28))re
   const fl=Math.floor(performance.now()/70)%4;ctx.save();effectTransform(a.x,a.y);for(let i=T.length-1;i>=0;i--){const r=Math.max(1,4-Math.round(i*.6)),pf=firePuff(r,Math.min(3,1+Math.floor(i/2)),(fl+i)%4);ctx.globalAlpha=1-i/T.length*.6;ctx.drawImage(pf,Math.round(T[i][0])-r-1,Math.round(T[i][1])-r-1)}
   ctx.globalAlpha=1;const pf=firePuff(4,0,fl);ctx.drawImage(pf,Math.round(a.x)-5,Math.round(a.y)-5);ctx.fillStyle='#ffffff';ctx.fillRect(Math.round(a.x)-1,Math.round(a.y)-1,2,2);ctx.restore();return true}
 // (on a man slowed by frost: rime at his feet, a glint now and then; render.js drawUnit, with the armour's glint)
-// (and a weapon art's marks: artfx.js artMark)
-function skillMark(u,x,y,h){if(u.art)artMark(u,x,y,h);if(!SKILL_FX.on||!(u.slow>0)||u.hp<=0||fxLite())return;const t=performance.now()/1000,id=u.id|0;ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(170,220,255,.55)';
+// (and a weapon art's marks: artfx.js artMark; a net or vines on the pinned: specialfx.js specialMark)
+function skillMark(u,x,y,h){if(u.art){artMark(u,x,y,h);if(u.art.pin&&u.art.pin.k)specialMark(u,x,y,h)}if(!SKILL_FX.on||!(u.slow>0)||u.hp<=0||fxLite())return;const t=performance.now()/1000,id=u.id|0;ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(170,220,255,.55)';
   ctx.fillRect(Math.round(x)-3,Math.round(y),2,1);ctx.fillRect(Math.round(x)+2,Math.round(y),2,1);if(Math.floor(t*4+id)%6===0){ctx.fillStyle='#ffffff';ctx.fillRect(Math.round(x)+(id%5)-2,Math.round(y-h*.5),1,1)}ctx.restore()}

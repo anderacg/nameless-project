@@ -956,6 +956,9 @@ body:has(.overlay:not([hidden])) .discover{visibility:hidden}
 .fb-mpick strong,.fb-mpick small{display:block}.fb-mpick small{font-size:11px;line-height:1.35;color:#c3b798;margin-top:2px}
 .fb-mpick.off{opacity:.5;cursor:default;border-color:#6b5533}
 @media (hover:hover){.fb-mpick:not(.off):hover{background:#3a2d1c}}
+/* a special unit's card (unitcard.js unitCard: data/specials.js): what it does and its counter; its row at the barracks (town.js) */
+.uc-special{margin:0 0 8px;padding:6px 8px;font-size:var(--fs-sm);line-height:1.4;color:var(--fg-2);background:#2e2619;border-left:3px solid #c9a64a;border-radius:var(--r-sm)}.uc-special b{margin-right:3px;color:#ffe9a8}.uc-special b.bad{margin-left:4px;color:var(--bad,#e88)}
+.rec-special{color:#e8d6a0}
 .uc-vs{margin-bottom:6px;font-size:var(--fs-sm);line-height:1.45;color:var(--fg-2)}
 .uc-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:6px;border-top:1px solid var(--line);font-size:var(--fs-sm);color:var(--accent)}.uc-foot>span{flex:1;cursor:help}.uc-foot .btns{margin:0}
 /* a companion's window: its card beside the rest (character.js renderComp) */

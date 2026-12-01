@@ -18,7 +18,7 @@ const noneTake=(b,e)=>armyDown(b)&&!takesAlive(e);
 const NONE_TAKEN=' With none of your army left standing, no prisoners are taken.';
 const getsAway=n=>' '+cap1(n)+' gets away while your men lie on the field.';
 function takePrisoners(slain){
-  let n=0;const pool=slain.filter(k=>ST[k].tier<4&&!ST[k].beast),want=Math.round(pool.length*.35);
+  let n=0;const pool=slain.filter(k=>ST[k].tier<4&&!ST[k].beast&&!ST[k].special),want=Math.round(pool.length*.35);
   while(n<want&&pool.length&&prisonerCount()<prisonCap()){const k=pool.splice(rint(0,pool.length-1),1)[0];P.prisoners[k]=(P.prisoners[k]||0)+1;n++}
   return n;
 }

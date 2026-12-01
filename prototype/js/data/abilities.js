@@ -82,7 +82,7 @@ const TRAITS={
    on: false, every one instant as before */
 const SKILL_CHANT={on:true,fireball:{t:.7,look:'chant'},nova:{t:.8,look:'chant'},heal:{t:1.1,look:'chant'},volley:{t:.6,look:'draw'},
   quake:{t:.5,look:'raise'},banner:{t:.6,look:'plant'},heavybolt:{t:.45,look:'draw'}};
-const chantOf=id=>SKILL_CHANT.on&&SKILL_CHANT[id]||null;
+const chantOf=id=>SKILL_CHANT.on&&(SKILL_CHANT[id]||SPECIALS.chant[id])||null;// (and a special unit's: data/specials.js)
 /* the charged skills a lord or a chieftain brings to a fight (the owner, 2026-12-01: "Also make enemy lords use the charged skills";
    none knew one: every lord a rider, his own points on dashes and his weapon's art): his first by his people from level lv, a second
    from big.lv, each in a free slot of his own, his trees' points untouched (battle/weaponarts.js lordChant, as a weapon art comes

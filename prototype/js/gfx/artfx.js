@@ -109,6 +109,6 @@ function artMark(u,x,y,h){const M=u.art;if(!SKILL_FX.on||u.hp<=0||fxLite())retur
   if(M.crack>0){const top=Y-Math.round(h*.7),gl=Math.floor(t*6+id)%5===0;ctx.fillStyle=gl?'#ffffff':'#c8d0d8';
     for(const [dx,dy] of [[-2,0],[-1,1],[-1,2],[0,3],[1,1],[2,2],[2,3]])ctx.fillRect(X+dx,top+dy,1,1);
     const ph=((t+id*.21)/ART_FX.crack.flake)%1;if(ph<.6){ctx.fillStyle='rgba(200,210,220,'+(1-ph/.6).toFixed(2)+')';ctx.fillRect(X+2-Math.round(ph*3),top+4+Math.round(ph*h*.6),1,1)}}
-  if(M.pin){const p=.5+.5*Math.sin(t*10);ctx.fillStyle='#4a3018';ctx.fillRect(X+3,Y-6,1,7);ctx.fillStyle='#c8c0b0';ctx.fillRect(X+3,Y-7,1,1);ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,220,150,'+(.4+.4*p).toFixed(2)+')';
+  if(M.pin&&!M.pin.k){const p=.5+.5*Math.sin(t*10);ctx.fillStyle='#4a3018';ctx.fillRect(X+3,Y-6,1,7);ctx.fillStyle='#c8c0b0';ctx.fillRect(X+3,Y-7,1,1);ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,220,150,'+(.4+.4*p).toFixed(2)+')';
     for(let i=0;i<16;i++){if(i%4===3)continue;const b=i/16*6.283;ctx.fillRect(Math.round(X+Math.cos(b)*5),Math.round(Y+Math.sin(b)*2),1,1)}}
   ctx.restore()}

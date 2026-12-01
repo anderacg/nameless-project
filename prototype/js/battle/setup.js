@@ -160,6 +160,7 @@ class BattleSetup{
       const i=(L.team?enc.foes:enc.allies||[]).indexOf(L.ref),prefix=L.team?(i<0?'e0_':'e'+(i+1)+'_'):'a'+i+'_';
       u.grp=prefix+'leader';u.sourceArmy=owner;
     }
+    Specials.muster(this);// (the fight's own specials, a lord's or a band's, and every special's bound beasts: battle/specials.js)
   }
   createGroups(){
     const {units}=this,groups=this.groups={};
@@ -167,7 +168,7 @@ class BattleSetup{
       if(!u.grp)u.grp=(u.hero?'hero':u.team?'e0_':'p_')+u.type; // isolated lab fixtures
       let gr=groups[u.grp];
       if(!gr){
-        const player=u.team===0&&!u.lord&&!u.leader,source=u.sourceArmy&&partyRoster(u.sourceArmy).groups.find(g=>g.id===u.sourceGroupId);
+        const player=u.team===0&&!u.lord&&!u.leader&&!u.bound,source=u.sourceArmy&&partyRoster(u.sourceArmy).groups.find(g=>g.id===u.sourceGroupId);
         gr=groups[u.grp]=new BattleControl(u.grp,u.team,{player,ally:u.team===0&&!player,foe:u.team===1,
           role:u.hero||u.comp||u.leader?'hero':grpOf(u.s),type:u.type,sourceGroupId:u.sourceGroupId,
           name:u.hero?(P.name||'Hero'):u.comp?COMPS[u.type].n:u.leader?u.leader.name:ST[u.type].n,
@@ -325,6 +326,7 @@ class BattleSetup{
     if(B.tourney)for(const u of B.units)Dismount.hero(u);// (a tournament is fought on foot: your mount left at the rail)
     if(B.btype)this.arrangeType();
     this.initialize();
+    Specials.begin(B);// (bound beasts at their master's heel, the troops that cast: battle/specials.js)
   }
   // (the sprites queued (sprites.js warmBattle) made now, while the overlay is up anyway; a quick start leaves them to its first
   // frames, as ever)

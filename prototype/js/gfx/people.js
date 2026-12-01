@@ -111,7 +111,19 @@ const PEOPLE_LOOK={
   // (a hobgoblin, kept for a special to come (the owner, 2026-11-08): bareheaded, his ruddy face and long ears, a leather jerkin and a
   // pelt, his big axe and shield)
   hob_chief:{race:'hobgoblin',helm:'bare',outer:'leather',inner:'fur',cape:'fur',weapon:'bigaxe',shield:'wood',outlaw:'own'},
-  mage:{helm:'wizard',outer:'violet',weapon:'staff',robe:true,beard:'grey',hair:'grey'},hedge:{helm:'hood',hood:'brown',outer:'cloth',weapon:'staff',robe:true}
+  mage:{helm:'wizard',outer:'violet',weapon:'staff',robe:true,beard:'grey',hair:'grey'},hedge:{helm:'hood',hood:'brown',outer:'cloth',weapon:'staff',robe:true},
+  // (the special units (data/specials.js; the owner, 2026-12-01: "Hold on the new sprite": today's 16-px figures): sig, pieces of their
+  //  own as a named one wears them (SIGNATURE: no tabard, the side's colour a band on the arm); temper: their weapon's tempering's
+  //  look (data/buffs.js WEAPON_TIERS), a rune glowing on it. The Warg Master in furs under a wolf's pelt and skull, a wolf mantle;
+  //  the War Priest in a white surcoat, his side's cross on it, a white hood and a staff; the Runesmith horned, in iron, his hammer's
+  //  rune lit, a satchel of chisels; the Beastcaller hooded in green under antlers, a feather, a staff; the Beast Tamer an outlaw
+  //  with a whip, a chain over his shoulder; the Netter hooded, a net in his fist)
+  warg_master:{helm:'pelt_wolf',outer:'fur',inner:'rust',weapon:'axe',sig:{mantle:'wolf',strap:'leather'}},
+  war_priest:{helm:'hood',hood:'white',outer:'white',inner:'linen',weapon:'staff',surcoat:'white'},
+  runesmith:{helm:'horned',outer:'iron',weapon:'hammer',temper:4,sig:{satchel:'leather',strap:'leather'}},
+  beastcaller:{helm:'antlered',outer:'forest',inner:'olive',weapon:'staff',sig:{feather:'#d4482a',strap:'leather'}},
+  band_tamer:{helm:'bandana',outer:'leather',inner:'fur',weapon:'whip',outlaw:'own',sig:{strap:'#8a909c'}},band_netter:{helm:'hood',hood:'dark',outer:'cloth',weapon:'net',outlaw:'own'},
+  gob_tamer:{race:'goblin',helm:'skull',outer:'fur',weapon:'whip',lead:true},gob_netter:{race:'goblin',helm:'hood',hood:'olive',outer:'leather',weapon:'net'}
 };
 /* signature outfits (the owner, 2026-12-01: "make hero and companions have more unique look", signature outfits; capes "depends on
    heroes or companion, but the cape should look fabric-like and distinctive"): your hero and each companion keep what they wear and
@@ -241,7 +253,7 @@ function lookOf(type,team,hero,v,cid,cg){
   const worn=hero?P.gear:cg;if(worn){for(const slot of ['body','cape']){const it=ITEMS[worn[slot]];if(it?.fur?.cape)o.cape=it.col||'fur'}
     const it=ITEMS[worn.head];if(it?.fur?.helm){o.helm=it.fur.helm;o.helmC=it.col||undefined}}
   // (their signature outfits: SIGNATURE)
-  const sg=SIGNATURE.on&&(hero?SIGNATURE.hero:cid&&SIGNATURE[cid]);if(sg)signed(o,sg,worn);
+  const sg=SIGNATURE.on&&(hero?SIGNATURE.hero:cid?SIGNATURE[cid]:L.sig);if(sg)signed(o,sg,worn);if(L.temper)o.temper=L.temper;// (a special's own pieces, its weapon's rune: PEOPLE_LOOK sig, temper)
   return o;
 }
 // the letters' colours for a look
@@ -378,7 +390,8 @@ function rigLimbs(g,o,ox,oy,R,sh,behind){const S=pal(o.skin),A=pal(o.outer),Lg=p
 //  a sword or a one-handed axe under half a spear, a great weapon or a maul two thirds of one)
 const WPN={sword:[5,'steel','guard'],great:[8,'steel','guard'],dagger:[3,'steel','guard'],cleaver:[4,'steel','cleaver'],axe:[5,'wood','axe'],bigaxe:[8,'wood','bigaxe'],hammer:[7,'wood','hammer'],
   spear:[12,'wood','tip'],pike:[15,'wood','tip'],javelin:[10,'wood','tip'],lance:[16,'wood','pennant'],
-  hoe:[10,'wood','hoe'],pick:[8,'wood','pick'],crook:[12,'wood','crook'],rod:[13,'wood','rod']};// (workers' tools: the world map, folk.js)
+  hoe:[10,'wood','hoe'],pick:[8,'wood','pick'],crook:[12,'wood','crook'],rod:[13,'wood','rod'],// (workers' tools: the world map, folk.js)
+  whip:[2,'wood','whip'],net:[1,'wood','net']};// (the specials': a tamer's whip, a netter's net, data/specials.js)
 const SWING={swing:[[-3,-4,-125],[1,-1,-5],[0,1,55]],thrust:[[-2,-1,-8],[2,-1,0],[0,-1,0]],overhead:[[-2,-6,-95],[0,-5,-35],[1,0,70]]};
 const POLE_SWING=[[-1,-2,-40],[1,-1,-2],[0,0,25]],WPN_REST={lance:-62,rod:-55,hoe:-75,pick:-75,crook:-82};// (a crook upright by him, a walking staff)
 // mounts: a horse (and its kin) seen from the side in a 32×32 cell, a rider's lower body hidden in it; walk 0-3 gallops (the
