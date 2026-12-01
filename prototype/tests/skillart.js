@@ -9,7 +9,7 @@ window.RUN=async()=>{const {ok,exc,out}=Kit.report(),t=T;
   ok(names.length===42&&new Set(names.map(k=>JSON.stringify(t.UI_ILLUSTRATIONS[k]))).size===42,'42 skill illustrations have distinct native atlas crops');
   ok(t.skillIconName(null)==='skills'&&t.skillIconName('unknown-skill')==='skills'&&t.skillIconName('constructor')==='skills','empty slots and unknown skills retain the shared neutral symbol');
   const nodes=Object.values(t.TREE).filter(n=>n.t!=='b');ok(nodes.every(n=>t.UI_ILLUSTRATIONS[t.nodeIcon(n)]),'every non-bonus tree node resolves to registered artwork');
-  ok(t.nodeIcon(t.TREE.lead_cry)==='skill_cry'&&t.nodeIcon(t.TREE.twoh_shake)==='skill_leap'&&t.nodeIcon(t.TREE.scout_eye)==='skill_prof_scout','active upgrades and scouting nodes select their action or discipline rather than unrelated items');
+  ok(t.nodeIcon(t.TREE.lead_cry)==='skill_cry'&&t.nodeIcon(t.TREE.twoh_shake)==='skill_leap'&&t.nodeIcon(t.TREE.scout_eye)==='stat_vision','active upgrades and scouting nodes select their action or discipline rather than unrelated items');
   ok(Object.entries(t.BAND_SKILL_ICON).every(([k,v])=>v===t.skillIconName(k)),'company proficiency summaries share the same skill illustrations');
   ok(t.UI_ORDER_ART.lunge[0]==='skill_dash'&&t.UI_ORDER_ART.volley[0]==='skill_volley'&&t.UI_ORDER_ART.rally[0]==='skill_cry'&&t.UI_ORDER_ART.counter[0]==='skill_riposte','battle skill buttons use matching action illustrations and retain command identities');
   ok(t.UI_ORDER_ART.mount[1]==='up'&&t.UI_ORDER_ART.dismount[1]==='down'&&t.UI_ORDER_ART.storm[1]==='bolt','battle action modifiers remain distinct over the new artwork');

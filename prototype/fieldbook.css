@@ -230,3 +230,6 @@
 
 /* Painted skill symbols retain smooth material detail at small UI scales. */
 [data-ui-icon^="skill_"]{image-rendering:auto}
+
+/* Stat glyphs are shared with tree nodes and remain secondary to their labels. */
+[data-ui-icon^="stat_"]{image-rendering:auto}.uc-l>.gico{margin-right:2px;vertical-align:-2px}.fb-attr-fx .gico{vertical-align:-2px}.tr-pane h3>.gico{vertical-align:-3px}

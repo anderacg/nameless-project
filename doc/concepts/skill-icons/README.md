@@ -17,3 +17,9 @@ Validation note: the focused artwork, shared-icon and talent-rule suites pass, a
 Shared fieldbook windows now use matte plum covers, headers and control faces with restrained brass edges. Skills content uses a warm parchment page and dark ink for readable labels and descriptions. This replaces the oak-board backgrounds on headers, tabs, slots, navigation and selection cards without adding texture downloads. Selected/primary controls use a warm brass fill, hover brightens the plum, pressed controls depress slightly, and keyboard focus remains visible. The same materials apply to skill assignment menus through the shared fieldbook shell; layouts and skill artwork are retained.
 
 Remote integration: the nine newer weapon arts use matching existing painted action/weapon symbols through the same shared mapping. Their gameplay definitions, charged-skill behavior and learning rules are preserved.
+
+## Generic attribute and stat symbols
+
+`STAT_ICON` in `ui/icons.js` gives each attribute and stat family one shared painted symbol, reusing bundled artwork. Strength, Agility, Intellect and Charisma retain their identity as presentation metadata on tree nodes; their numeric effects are unchanged. Flat, percentage and recovery bonuses share the appropriate stat family. Small bonus nodes now show their stat symbol in the selected slice; distant slices and the full-wheel overview keep their lightweight rendering. Named abilities retain action artwork.
+
+Character bonus summaries, fieldbook values/meters and unit-card stat rows use the same mapping. Health, stamina and morale reuse the campaign HUD pictures. No new images or downloads are needed. `staticons` checks attribute metadata, all-node coverage, stat families, screen consistency, numeric readouts and selected-slice rendering; `skillart` and `uiicons` check the underlying artwork.

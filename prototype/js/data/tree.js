@@ -183,7 +183,7 @@ const ORIGINS={
 const originOf=bg=>'o_'+(ORIGINS[bg]?bg:'soldier');
 (()=>{
   for(const prof in PROF_TREE){PROF_TREE[prof].forEach((pair,tier)=>pair.forEach(([id,t,n,m,d],i)=>{
-    TREE[id]={id,t,n,m:nodeMods(m),d:d||'',prof,tier,pair:pair[1-i][0],side:i?1:-1,links:[],entry:tier===0}}))}
+    TREE[id]={id,t,n,m:nodeMods(m),...(m.attr?{attribute:Object.keys(m.attr)[0]}:{}),d:d||'',prof,tier,pair:pair[1-i][0],side:i?1:-1,links:[],entry:tier===0}}))}
   // (the bonus nodes: a run of PATH_RUN between each two tiers, its first joining both below, its last both above; PATH_TAIL past the
   // last tier; each a ring of its own, the next of TREE_PATH's in turn (a repeat named II, III…); the tiers' rings between them)
   const link=(a,b)=>{TREE[a].links.push(b);TREE[b].links.push(a)},ROMAN=['','',' II',' III',' IV',' V'];
