@@ -16,7 +16,9 @@ const UI_ICON_SHEETS=[
   ["art/ui/items-loot.png",1536,1024],
   ["art/ui/equipment-armor.png",1536,768],
   ["art/ui/equipment-helmets.png",1536,1024],
-  ["art/ui/equipment-weapons.png",1536,768]
+  ["art/ui/equipment-weapons.png",1536,768],
+  ["art/ui/skills-proficiencies.png",1536,1024],
+  ["art/ui/skills-abilities.png",1536,768]
 ];
 const UI_ILLUSTRATIONS={
   fire:[24,19,218,231],
@@ -219,6 +221,53 @@ Object.assign(UI_ILLUSTRATIONS,{
   weapon_trollclub:[768,512,256,256,13],
   weapon_wyrmspear:[1024,512,256,256,13]
 });
+// Dedicated skills share semantic artwork across trees, slots, companions and battle controls.
+Object.assign(UI_ILLUSTRATIONS,{
+  skill_prof_oneh:[0,0,256,256,14],
+  skill_prof_twoh:[256,0,256,256,14],
+  skill_prof_block:[512,0,256,256,14],
+  skill_prof_archery:[768,0,256,256,14],
+  skill_prof_spell:[1024,0,256,256,14],
+  skill_prof_fist:[1280,0,256,256,14],
+  skill_prof_athl:[0,256,256,256,14],
+  skill_prof_lead:[256,256,256,256,14],
+  skill_prof_tact:[512,256,256,256,14],
+  skill_prof_med:[768,256,256,256,14],
+  skill_prof_eng:[1024,256,256,256,14],
+  skill_prof_pers:[1280,256,256,256,14],
+  skill_prof_scout:[0,512,256,256,14],
+  skill_prof_ride:[256,512,256,256,14],
+  skill_prof_wood:[512,512,256,256,14],
+  skill_prof_hunt:[768,512,256,256,14],
+  skill_prof_surv:[1024,512,256,256,14],
+  skill_prof_trade:[1280,512,256,256,14],
+  skill_prof_stew:[0,768,256,256,14],
+  skill_power:[256,768,256,256,14],
+  skill_vitality:[512,768,256,256,14],
+  skill_guard:[768,768,256,256,14],
+  skill_precision:[1024,768,256,256,14],
+  skill_haste:[1280,768,256,256,14],
+  skill_whirl:[0,0,256,256,15],
+  skill_leap:[256,0,256,256,15],
+  skill_quake:[512,0,256,256,15],
+  skill_dash:[768,0,256,256,15],
+  skill_volley:[1024,0,256,256,15],
+  skill_fireball:[1280,0,256,256,15],
+  skill_nova:[0,256,256,256,15],
+  skill_heal:[256,256,256,256,15],
+  skill_cry:[512,256,256,256,15],
+  skill_banner:[768,256,256,256,15],
+  skill_combo:[1024,256,256,256,15],
+  skill_dodge:[1280,256,256,256,15],
+  skill_shove:[0,512,256,256,15],
+  skill_bash:[256,512,256,256,15],
+  skill_mana:[512,512,256,256,15],
+  skill_recovery:[768,512,256,256,15],
+  skill_riposte:[1024,512,256,256,15],
+  skill_impact:[1280,512,256,256,15]
+});
+const SKILL_ART={"oneh":"skill_prof_oneh","twoh":"skill_prof_twoh","block":"skill_prof_block","archery":"skill_prof_archery","spell":"skill_prof_spell","fist":"skill_prof_fist","athl":"skill_prof_athl","lead":"skill_prof_lead","tact":"skill_prof_tact","med":"skill_prof_med","eng":"skill_prof_eng","pers":"skill_prof_pers","scout":"skill_prof_scout","ride":"skill_prof_ride","wood":"skill_prof_wood","hunt":"skill_prof_hunt","surv":"skill_prof_surv","trade":"skill_prof_trade","stew":"skill_prof_stew","whirl":"skill_whirl","leap":"skill_leap","quake":"skill_quake","dash":"skill_dash","volley":"skill_volley","fireball":"skill_fireball","nova":"skill_nova","heal":"skill_heal","cry":"skill_cry","banner":"skill_banner","combo":"skill_combo","dodge":"skill_dodge","shove":"skill_shove","bash":"skill_bash"};
+const skillIconName=id=>Object.hasOwn(SKILL_ART,id)?SKILL_ART[id]:'skills';
 // Item-only art leaves legacy icon keys available to combat and figure rules.
 Object.assign(UI_ILLUSTRATIONS,{
   item_warhammer:[0,0,256,256,8],
@@ -417,22 +466,22 @@ const UI_ORDER_ART={
   skirmish:["skirmish"],
   amove:["attack","right"],
   keep:["shieldWall","bracket"],
-  lunge:["sword","right"],
-  volley:["volley"],
+  lunge:["skill_dash"],
+  volley:["skill_volley"],
   pikePush:["pikePush"],
-  counter:["attack"],
-  storm:["volley","bolt"],
-  parthian:["bow","left"],
-  ward:["ward"],
-  pavise:["crest","bracket"],
-  rapid:["arrows","double"],
-  brace:["brace"],
-  fire:["fire"],
-  spur:["mount","double"],
-  rally:["rally"],
-  scout:["scout"],
-  dismount:["mount","down"],
-  mount:["mount","up"]
+  counter:["skill_riposte"],
+  storm:["skill_volley","bolt"],
+  parthian:["skill_prof_archery","left"],
+  ward:["skill_guard"],
+  pavise:["skill_prof_block","bracket"],
+  rapid:["skill_prof_archery","double"],
+  brace:["skill_guard"],
+  fire:["skill_fireball"],
+  spur:["skill_prof_ride","double"],
+  rally:["skill_cry"],
+  scout:["skill_prof_scout"],
+  dismount:["skill_prof_ride","down"],
+  mount:["skill_prof_ride","up"]
 };
 const UI_ICON_MARKS={right:'M68 78H94M86 70L94 78L86 86',left:'M94 78H68M76 70L68 78L76 86',up:'M81 94V68M73 76L81 68L89 76',down:'M81 68V94M73 86L81 94L89 86',cross:'M20 20L80 80',double:'M67 68L78 78L67 88M80 68L91 78L80 88',bracket:'M17 28V15H30M70 15H83V28M17 72V85H30M70 85H83V72',bolt:'M88 57L72 79H83L74 97L95 73H83Z',alert:'M81 65V80M81 89V90'};
 function uiIconMark(mark){const d=UI_ICON_MARKS[mark];return d?'<path d="'+d+'" fill="none" stroke="#211c14" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="'+d+'" fill="none" stroke="#f1d18a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>':''}
