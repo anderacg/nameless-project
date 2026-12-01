@@ -27,7 +27,8 @@ const SKILL_FX={on:true,areaGlow:.4,
   nova:{shards:16,life:1,rime:{life:3.2}},
   heal:{beam:{w:6,h:36,life:.9},rune:1.1,motes:4},
   cry:{waves:3,life:.7,flare:.9},
-  banner:{h:26,cloth:[11,8],wave:1.2,drop:.2,back:6,trim:'#e8b94a'}};
+  banner:{h:26,cloth:[11,8],wave:1.2,drop:.2,back:6,trim:'#e8b94a'},
+  wake:{core:.2,wisps:4,fan:1.1,wl:24,amp:.45,run:14,motes:6,drift:1.5}};
 // (particles of these kinds are drawn by solid paint, the rest by light added)
 const SKILL_SOLID=new Set(['skBit','skSpike','skChip','skSmoke','skShard']);
 const skOn=()=>SKILL_FX.on&&!!B&&!fxLite();
@@ -37,6 +38,18 @@ function pxLine(x0,y0,x1,y1,w=1){const n=Math.max(1,Math.ceil(Math.max(Math.abs(
 function skPatch(x,y,r,seed,fill){ctx.fillStyle=fill;ctx.beginPath();for(let i=0;i<32;i++){const b=i/32*6.283,e=r*(.78+.22*PX.hash(i>>1,seed,61)+.12*PX.hash(i,seed,62));ctx.lineTo(x+Math.cos(b)*e,y+Math.sin(b)*e*.42)}ctx.closePath();ctx.fill()}
 // (a puff of smoke or dust: n of them, rising)
 const skDust=(x,y,n,col,up=14)=>{for(let i=0;i<n;i++){const b=fxr()*6.283;fxp({k:'skSmoke',x:x+Math.cos(b)*4,y:y+Math.sin(b)*2,sv:[Math.cos(b)*(8+fxr()*14),-(up*.3+fxr()*up*.3)],r:2+fxr()*2,col,life:.8+fxr()*.5,area:true})}};
+// a wake of speed (a dash's, a shield's rush; the owner, 2026-12-01: "too straight, can we make it slightly cooler?"): a bright core
+// tapering to the head, wisps rippling off it and fanning out toward the tail, sparks shed behind. (x0,y0) the tail, (x1,y1) the head,
+// w wide, col at strength f, t the clock (s) its ripple runs by, sd its own (0..1); in the composite 'lighter' (SKILL_FX.wake)
+function speedWake(x0,y0,x1,y1,w,col,f,t,sd){const W=SKILL_FX.wake,dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy);if(L<1||f<=0)return;const nx=-dy/L,ny=dx/L,n=Math.max(2,Math.ceil(L/2)),A=v=>Math.max(0,Math.min(1,v)).toFixed(2);
+  // (the wisps, each a smooth ripple from its own tail to the head, the outer ones fanning wider behind)
+  for(let k=0;k<W.wisps;k++){const side=k/(W.wisps-1)*2-1,h=(sd*7.13+k*.618)%1,inner=Math.abs(side)<.5;let px=null,py=null;
+    for(let i=Math.floor(n*(.05+.35*h));i<=n;i++){const u=i/n,back=1-u,off=side*w*.5*(.3+W.fan*back)+Math.sin(u*L/W.wl*6.283-t*W.run+k*1.9+sd*6.283)*w*W.amp*Math.sqrt(back),x=x0+dx*u+nx*off,y=y0+dy*u+ny*off;
+      if(px!=null){ctx.fillStyle='rgba('+(inner?'255,255,255':col)+','+A(f*Math.pow(u,.9)*(inner?.6:.85))+')';pxLine(px,py,x,y)}px=x;py=y}}
+  // (the core: a thin bright line, thickening to a white head)
+  for(let i=0;i<=n;i++){const u=i/n,x=x0+dx*u,y=y0+dy*u,c=u>1-W.core?1:0;ctx.fillStyle='rgba(255,255,255,'+A(f*u*u)+')';for(let j=-c;j<=c;j++)ctx.fillRect(Math.round(x+nx*j),Math.round(y+ny*j),2,1)}
+  // (sparks shed behind, drifting out and up)
+  for(let k=0;k<W.motes;k++){const h=(sd*3.7+k*.381)%1,u=.1+.6*h,dr=(t*W.drift+h)%1,off=(k%2?1:-1)*w*(.4+dr*1.2);ctx.fillStyle='rgba('+col+','+A(f*(1-dr)*.9)+')';ctx.fillRect(Math.round(x0+dx*u+nx*off),Math.round(y0+dy*u+ny*off-dr*3),1,1)}}
 // what each cast leaves (u the caster; d the cast: at, where it aims; st, its state; A, the ability as it casts it, r its reach)
 const SKILL_CAST={
   whirl(u){const S=SKILL_FX.whirl,r=((u.s.reach||12)+12)*S.r,c=u.team?S.col[1]:S.col[0];for(let i=0;i<S.arcs;i++)fxp({k:'skArc',x:u.x,y:u.y-fxUp(6),fol:u,r,a:i/S.arcs*6.283,col:c,life:S.life});

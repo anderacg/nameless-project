@@ -10,12 +10,12 @@
        and a ring at his feet, dust where he is held (artMark);
      crescent: a wide glowing crescent sweeping the arc, grass and dirt thrown out, the foes in it streaking back;
      skull: a heavy blow down from overhead, a shockwave, the ground cracked under the foe, debris and stars;
-     rush: a dust wake and speed lines behind him, his shield's rim lit; at each foe he throws down, a burst and a ring;
+     rush: a dust wake and a rippling wake of speed behind him (skillfx.js speedWake), his shield's rim lit; at each foe he throws down, a burst and a ring;
      pierceshot: a glowing arrow's streak along its path, staying a moment, sparks bursting through each foe;
      heavybolt: a heavy dark trail, where it strikes a shock ring and debris, and a jolt over the one it staggers ---------- */
 const ART_FX={flurry:{r:16,life:.26,span:1.8,sparks:7},rend:{drops:9,life:.4},shadow:{ghosts:4,flash:14,life:.45},
   impale:{life:.42,w:3,spray:6},crescent:{life:.42,w:6,bits:12},skull:{drop:.1,ring:30,cracks:6,bits:10},
-  rush:{puffs:7,lines:4,ring:20},pierceshot:{life:.5,sparks:7},heavybolt:{life:.7,ring:26,bits:10},
+  rush:{puffs:7,wake:20,ring:20},pierceshot:{life:.5,sparks:7},heavybolt:{life:.7,ring:26,bits:10},
   bleed:{every:.35},crack:{flake:1.3}};
 // (particles of these kinds drawn by solid paint, the rest by light added)
 const ART_SOLID=new Set(['waDrop','waGhost']);
@@ -89,8 +89,7 @@ function artFxAir(){ctx.save();fxEach(FXP,p=>{if(p.k[0]!=='w'||p.k[1]!=='a'||p.k
   else if(p.k==='waSlam'){const t=Math.min(1,q/.45),f=q<.45?1:1-(q-.45)/.55,cx=(p.x+p.tx)/2,cy=Math.min(p.y,p.ty)-fxUp(22),N=28;
     for(let i=0;i<=N*t;i++){const u=i/N,x=(1-u)*(1-u)*p.x+2*(1-u)*u*cx+u*u*p.tx,y=(1-u)*(1-u)*p.y+2*(1-u)*u*cy+u*u*p.ty,head=u>t-.15,w=Math.max(1,Math.round((head?5:3)*k*(.4+.6*u)));
       ctx.fillStyle=head?waCol('255,255,255',f):waCol('255,220,160',f*u*.8);ctx.fillRect(Math.round(x-w/2),Math.round(y-w/2),w,w)}}
-  else if(p.k==='waSpeed'){const ca=Math.cos(p.a),sa=Math.sin(p.a),f=Math.min(1,a*3);for(let i=0;i<ART_FX.rush.lines;i++){const o=(i-(ART_FX.rush.lines-1)/2)*3,L=6+((i*7)%5);
-      ctx.fillStyle=waCol('235,240,255',f*.7);pxLine(p.x-ca*5-sa*o,p.y-sa*3+ca*o*.6,p.x-ca*(5+L)-sa*o,p.y-sa*(3+L*.6)+ca*o*.6)}}
+  else if(p.k==='waSpeed'){const ca=Math.cos(p.a),sa=Math.sin(p.a),L=ART_FX.rush.wake;speedWake(p.x-ca*(4+L),p.y-sa*(4+L)*.6,p.x-ca*4,p.y-sa*4*.6,9,'200,225,255',Math.min(1,a*3),s,(p.x*.11)%1)}
   else if(p.k==='waRim'){const f=Math.min(1,a*3),fl=Math.floor(s*20)%2;for(let i=-6;i<=6;i++){const b=p.a+i/6*1.1,x=p.x+Math.cos(b)*8,y=p.y+Math.sin(b)*6;ctx.fillStyle=waCol(Math.abs(i)<2||fl?'255,255,255':'170,210,255',f);ctx.fillRect(Math.round(x),Math.round(y)-1,2,3)}}
   else if(p.k==='waTrail'){const sh=p.shot;if(sh&&sh.life>0){p.ex=sh.x;p.ey=sh.y;p.end=s}const ex=p.ex!=null?p.ex:p.ox,ey=p.ey!=null?p.ey:p.oy,gone=p.end!=null&&!(sh&&sh.life>0)?Math.max(0,s-p.end):0,
       f=Math.max(0,1-gone/(p.heavy?ART_FX.heavybolt.life:ART_FX.pierceshot.life)),L=Math.hypot(ex-p.ox,ey-p.oy),n=Math.ceil(L/2),dx=(ex-p.ox)/Math.max(1,L),dy=(ey-p.oy)/Math.max(1,L);if(!f||!L)return;
