@@ -128,3 +128,40 @@
 .equipment-buy-preview header,.equipment-buy-preview footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.equipment-buy-preview header strong{font-size:16px;color:var(--accent)}
 .equipment-preview-pictures{display:flex;align-items:center;justify-content:center;gap:14px;margin:10px 0}.equipment-preview-pictures figure{margin:0;min-width:0;width:min(160px,42%);text-align:center}.equipment-preview-pictures img{display:block;width:100%;aspect-ratio:1;object-fit:contain;image-rendering:auto}.equipment-preview-pictures figcaption{font:11px/1.3 Arial,sans-serif;color:var(--fg-2)}
 .equipment-buy-preview p{margin:6px 0;font-size:12px}.equipment-preview-diff{display:flex;flex-wrap:wrap;gap:7px;font-size:12px;margin:8px 0 12px}.equipment-buy-preview footer .btn{min-height:44px}
+
+/* Fieldbook material: parchment pages inside a brass-edged plum cover. */
+.overlay .panel:has(.fb-shell){
+  --grain:none;--fb-land:none;--campaign-wood:none;
+  --ui-wood:linear-gradient(155deg,#49394d,#302634);--ui-selected:linear-gradient(#dfc38d,#b98f55);
+  --header-face:linear-gradient(#49394d,#352a3b);--footer-face:linear-gradient(#3c3042,#2b2431);
+  --button-face:var(--ui-wood);--button-hi:linear-gradient(#5a4560,#403246);--button-on:var(--ui-selected);--button-gilt:var(--ui-selected);
+  --panel:#302634;--panel-2:#3c3042;--panel-3:#49394d;--shade:#251f2b;
+  border:2px solid #aa8b5d;border-image:none;border-radius:5px;background:#332937;
+  box-shadow:inset 0 0 0 2px #4e3e53,inset 0 0 0 3px #b1966a55,0 12px 40px #0007;
+}
+.panel:has(.fb-shell) :is(.fb-head,.fb-pane-head,.fb-title,.fb-tree-head){background:var(--header-face);background-size:auto;border-image:none;border-color:#a78a6055}
+.panel:has(.fb-shell) :is(.fb-tabs,.fb-item-actions,.fb-node-actions){background:#352a3b;border-image:none;border-color:#a78a6055}
+.panel:has(.fb-shell)>.nav{background:var(--footer-face);background-size:auto;border-image:none;border-color:#a78a6077}
+.panel:has(.fb-shell) :is(.btn,.card,.fb-choice){
+  border:1px solid #a78a60;border-image:none;border-radius:4px;background:var(--ui-wood);background-size:auto;
+  color:#f3e6cc;text-shadow:0 1px #211b27;box-shadow:inset 0 0 0 1px #d7c2a018,0 2px 0 #211b27;
+  transition:background .12s,border-color .12s,box-shadow .12s,transform .08s;
+}
+.panel:has(.fb-shell) :is(.btn.primary,.btn.on,.card.on,.fb-choice.on,[aria-pressed="true"].btn,[aria-selected="true"].btn){background:var(--ui-selected);background-size:auto;color:#312536;text-shadow:none;box-shadow:inset 0 0 0 1px #f7e2b080,0 2px 0 #211b27}
+@media(hover:hover){.panel:has(.fb-shell) :is(.btn,.fb-choice):hover:not(:disabled):not(.on):not(.primary):not([aria-selected="true"]):not([aria-pressed="true"]){background:var(--button-hi);border-color:#e0c28b}}
+.panel:has(.fb-shell) :is(.btn,.fb-choice):active:not(:disabled){transform:translateY(1px);box-shadow:inset 0 2px 3px #211b2755}
+.panel:has(.fb-shell) :focus-visible{outline:2px solid #e6c68f;outline-offset:2px}
+.panel:has(.fb-shell) :is(.fb-pane,.fb-inspector,.fb-stage,.fb-person-detail,.fb-node-pane,.tr-pane){background-color:#332937}
+.panel:has(.fb-shell) .fb-tree-pane{background:radial-gradient(ellipse,#69516f44,transparent 70%),#302634}
+.panel:has(.fb-shell) .fb-skills>.fb-body>.fb-scroll{
+  --fg:#3d3039;--fg-2:#625347;--muted:#726153;--accent:#79552d;--good:#386743;--danger:#98463e;--panel-2:#f0e4ca;--line:#bca780;--line-2:#b49b73;
+  color:var(--fg);background:radial-gradient(ellipse at 10% 0,#fff4d788,transparent 60%),linear-gradient(120deg,#e7d7b5,#eadfc5 50%,#ddcda9);
+}
+.panel:has(.fb-shell) .fb-skills .fb-scroll :is(.lab,.fb-note,.gold){color:#79552d}
+.panel:has(.fb-shell) .fb-skills .fb-scroll :is(.muted,.row .info small){color:#726153}
+.panel:has(.fb-shell) .fb-skills .fb-scroll :is(.good,.info small.good){color:#386743}
+.panel:has(.fb-shell) .fb-skills .fb-scroll .row{border-color:#a78a6044}
+.panel:has(.fb-shell) .fb-skills .fb-scroll .bar{background:#cab992;box-shadow:inset 0 1px 2px #6d574a33}
+.panel:has(.fb-shell) .fb-head::after{background:#3c3042;border-color:#b69a6d;box-shadow:none}
+.panel:has(.fb-shell) :is(.btn.on,.btn.primary,.fb-choice.on) :is(small,.muted){color:#5e452e}
+.panel:has(.fb-shell) .fb-skills .fb-scroll .fb-note{background:#d7c6a4;border-left-color:#a37b44}

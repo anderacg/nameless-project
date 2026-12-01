@@ -172,7 +172,7 @@ function partyRosterPage(){
    role adds (a Scout to Scouting, a Surgeon to Medicine: 2 and a third of theirs, Leader.roleBonus), your gear and your skill tree.
    The Quartermaster and the Guide give the band their own effects (Leader.eatPerDay, world/supply.js, world.js bandPace) */
 const BAND_SKILLS=[['Command',['lead','tact','med','eng','pers']],['The road',['scout','surv','wood','hunt','ride','athl']],['Trade and rule',['trade','stew']]];
-const BAND_SKILL_ICON={lead:'banner',tact:'map',med:'wounded',eng:'tower',pers:'truce',scout:'eye',surv:'fire',wood:'axe',hunt:'furs',ride:'shoe',athl:'speed',trade:'gold',stew:'house'};
+const BAND_SKILL_ICON={lead:'skill_prof_lead',tact:'skill_prof_tact',med:'skill_prof_med',eng:'skill_prof_eng',pers:'skill_prof_pers',scout:'skill_prof_scout',surv:'skill_prof_surv',wood:'skill_prof_wood',hunt:'skill_prof_hunt',ride:'skill_prof_ride',athl:'skill_prof_athl',trade:'skill_prof_trade',stew:'skill_prof_stew'};
 const ROLE_ICON={scout:'eye',surgeon:'wounded',quarter:'bag',guide:'map',trainer:'shield'};
 // who gives a skill: [who, how much], yours first
 function bandSkillFrom(k){const rid=k==='scout'?roleOf('scout'):k==='med'?roleOf('surgeon'):null,rb=P.roleBonus(k),g=P.gearSkill(k),t=P.treeSkill(k);

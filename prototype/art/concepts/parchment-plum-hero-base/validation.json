@@ -1,0 +1,19 @@
+{
+  "parts": 15,
+  "sockets": 16,
+  "frameSize": [
+    610,
+    940
+  ],
+  "allOutlinesClosed": true,
+  "allPivotsCovered": true,
+  "parentJointOverlaps": true,
+  "checks": [
+    "Every visible silhouette boundary uses the continuous plum contour",
+    "Every part is complete, nonempty and separately outlined",
+    "All attachment pivots are inside the part",
+    "Each child overlaps its parent at the joint",
+    "Local transforms reproduce all rest joints",
+    "Explicit back-to-front layer order"
+  ]
+}

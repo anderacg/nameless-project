@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ashmark — blank hero rig</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:20px;background:#251e29;color:#f0e0bc;font:15px Arial,sans-serif}main{max-width:1000px;margin:auto}h1{font-size:22px;margin:0 0 8px}p{line-height:1.5;color:#c5b6b9}.layout{display:grid;grid-template-columns:minmax(220px,1fr) 290px;gap:20px}.stage,aside{border:2px solid #756376;background:#302733;padding:15px;border-radius:6px}.stage{display:flex;align-items:center;justify-content:center;min-height:420px}canvas{display:block;max-width:100%;max-height:70vh;width:auto;height:auto;image-rendering:pixelated}label{display:block;margin:15px 0 6px}input[type=range],select{width:100%}select,button{font:inherit;color:#f0e0bc;background:#443447;border:1px solid #bba079;padding:9px;border-radius:4px}button{cursor:pointer;margin:5px 3px 5px 0}button:active,button[aria-pressed=true]{background:#785b48}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #f6d181;outline-offset:3px}.inline{display:flex;gap:8px;align-items:center}.muted{font-size:13px}output{float:right}a{color:#f6d181}@media(max-width:650px){body{padding:12px}.layout{grid-template-columns:1fr}.stage{min-height:0}canvas{max-height:56vh}aside{width:100%}}
+</style></head><body><main><h1>Blank hero — separated body rig</h1><p>15 complete outlined parts · 16 attachment sockets · overlapping joints. L / R mean screen-left / screen-right.</p><div class="layout"><div class="stage"><canvas id="canvas" aria-label="Blank hero assembled from separate body parts"></canvas></div><aside>
+<label for="bone">Body part</label><select id="bone"></select>
+<label for="angle">Joint rotation <output id="degrees">0°</output></label><input id="angle" type="range" min="-35" max="35" value="0" step="1">
+<label class="inline"><input id="visible" type="checkbox" checked>Show selected part</label>
+<label class="inline"><input id="joints" type="checkbox" checked>Show skeleton</label>
+<label>Stack position <output id="layer"></output></label><button id="back">Move backward</button><button id="front">Move forward</button>
+<button id="idle" aria-pressed="false">Preview idle</button><button id="reset">Reset rig</button>
+<p id="details" class="muted"></p><p class="muted">Every part has a closed outline and rounded joint ends. Adjust the stack order to place limbs behind or in front of the body. This rig study still needs authored directional animation frames.</p>
+<a href="hero-base-parts.zip" download>Download parts & skeleton ZIP</a>
+</aside></div></main>
+<script>
+'use strict';
+const manifest=__MANIFEST__,encoded=__ASSETS__;
+const canvas=document.getElementById('canvas'),g=canvas.getContext('2d'),q=id=>document.getElementById(id),parts=new Map(manifest.parts.map(p=>[p.id,p])),angles={},hidden=new Set(),images={},transforms=new Map(),order=[...manifest.order];
+canvas.width=manifest.frame.width;canvas.height=manifest.frame.height;
+let idle=false,selected='head',time=0;
+function transform(id){if(transforms.has(id))return transforms.get(id);const p=parts.get(id),parent=p.parent?transform(p.parent):new DOMMatrix(),sway=idle?(id==='head'?Math.sin(time)*1.2:id==='armL'?Math.sin(time)*2:id==='armR'?-Math.sin(time)*2:0):0;const m=parent.translate(...p.local).rotate(p.localAngle+(angles[id]||0)+sway);transforms.set(id,m);return m;}
+function draw(){g.clearRect(0,0,canvas.width,canvas.height);g.imageSmoothingEnabled=false;transforms.clear();for(const id of order){const p=parts.get(id),m=transform(id);if(hidden.has(id))continue;g.save();g.setTransform(m);g.drawImage(images[id],-p.pivot[0],-p.pivot[1]);g.restore();}
+ if(q('joints').checked){for(const p of manifest.parts){const m=transform(p.id);if(p.parent){const n=transform(p.parent);g.beginPath();g.moveTo(n.e,n.f);g.lineTo(m.e,m.f);g.lineWidth=3;g.strokeStyle='#76c6d2';g.stroke();}g.beginPath();g.arc(m.e,m.f,p.id===selected?9:5,0,Math.PI*2);g.fillStyle=p.id===selected?'#fff2b0':'#eec06d';g.fill();}}}
+function controls(){const p=parts.get(selected);q('bone').value=selected;q('angle').value=angles[selected]||0;q('degrees').textContent=(angles[selected]||0)+'°';q('visible').checked=!hidden.has(selected);q('layer').textContent=(order.indexOf(selected)+1)+' / '+order.length;q('back').disabled=order.indexOf(selected)===0;q('front').disabled=order.indexOf(selected)===order.length-1;q('details').textContent='Parent: '+(p.parent||'root')+' · PNG '+p.size.join(' × ')+' · local pivot '+p.pivot.join(', ');}
+for(const p of manifest.parts){const o=document.createElement('option');o.value=p.id;o.textContent=p.id;q('bone').append(o);}
+q('bone').onchange=()=>{selected=q('bone').value;controls();draw();};q('angle').oninput=()=>{angles[selected]=Number(q('angle').value);controls();draw();};q('visible').onchange=()=>{hidden[q('visible').checked?'delete':'add'](selected);draw();};q('joints').onchange=draw;
+function reorder(delta){const i=order.indexOf(selected),j=i+delta;if(j<0||j>=order.length)return;[order[i],order[j]]=[order[j],order[i]];controls();draw();}q('back').onclick=()=>reorder(-1);q('front').onclick=()=>reorder(1);
+q('idle').onclick=()=>{idle=!idle;q('idle').setAttribute('aria-pressed',String(idle));q('idle').textContent=idle?'Pause idle':'Preview idle';draw();};
+q('reset').onclick=()=>{idle=false;for(const key of Object.keys(angles))delete angles[key];hidden.clear();order.splice(0,order.length,...manifest.order);q('idle').setAttribute('aria-pressed','false');q('idle').textContent='Preview idle';controls();draw();};
+window.ready=Promise.all(manifest.parts.map(p=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{images[p.id]=im;resolve();};im.onerror=reject;im.src='data:image/png;base64,'+encoded[p.id];}))).then(()=>{controls();draw();});
+function tick(t){if(idle){time=t/650;draw();}requestAnimationFrame(tick);}requestAnimationFrame(tick);
+</script></body></html>

@@ -232,3 +232,71 @@ Choose a facial part in the hierarchy to pose, hide or paint it independently. E
 The full parts ZIP now contains **32 PNG parts** (15 body, seven facial and 10 equipment), including the featureless `head.png`. Individual eye/nose/mouth/hair PNG exports use the same part selector, native pixels, pivots, layer order and assembly offsets as the rest of the rig. The new facial bones and visibility flags round-trip in editable projects; older projects default to visible features. Other base models retain their existing artwork and can attach custom parts to these facial sockets.
 
 Facial-layer validation: 67 rig checks, 18 original sprite checks, 14 asset checks and 26 editor workflows passed with no browser runtime errors. Desktop and both phone orientations were checked; the approved equipped sprite remained pixel-identical.
+
+## Outlined hero base — front and side
+
+New workspaces start with **Outlined blank hero** in **Gentle three-quarter** view. Existing saved workspaces retain their previous base. Choose it under Character → Base model & resolution to replace the current model; Undo restores the previous project.
+
+In Pose, **Hero artwork view** switches between **Front** and **Gentle three-quarter**. The turned view follows the approved near-frontal reference: most of the face and chest remain visible, both shoulders are separated, and both hands and feet remain readable. The near screen-left limbs sit in front; the slightly recessed screen-right limbs sit behind the body. Face left mirrors the artwork and joints together. This replaces the overly strict profile artwork.
+
+Both views use 15 complete, individually outlined body pieces with rounded overlapping joint ends. The skeleton exposes empty facial, ear, hair, equipment and weapon sockets. Select a body part and use **Move layer backward / forward** to change its stack position. Reset layer order restores that view's authored defaults. Painting/binding, visibility, rest-pivot editing, posing, clips, custom attached parts and PNG/parts ZIP exports work on this base. The source grid is 610 × 940; the artwork is not forced onto a 16px canvas. Native-grid directional animation remains an authoring task.
+
+The saved `side` view key now refers to the gentle three-quarter artwork, retaining existing project fields. The project stores the active `view`, a `layerOrder` per view, and inactive view `views` containing that view's pixel edits and rest pivots. Active edits remain in the existing top-level fields. Switching view saves and restores those fields, keeping front and side painting independent. Animation clips, custom attachments and visibility remain shared. Rig project version 1 and older base recipes are retained.
+
+`rig-hero.js` draws cached whole-part images with hierarchical transforms. Full-frame layer canvases are created only when an export reads them. It supplies source pixels lazily for APIs that need them and uses direct layer picking for painting, avoiding a full per-pixel skinning pass for each pose. `rig-hero-data.js` bundles 60 male/female PNGs locally, so both the live page and offline workshop need no external artwork service. Load both hero modules before `rig-bases.js` and `rig-engine.js` when consuming an exported hero project.
+
+Source front parts are in `prototype/art/concepts/parchment-plum-hero-base/`; the current turned source is preserved in `doc/concepts/characters/hero-three-quarter-parts-2026-11-29.png`, alongside the approved assembled concept `hero-gentle-three-quarter-2026-11-29.png`. The earlier strict-profile source remains archived for reference. Rebuild the bundled hero artwork with `python "engine/sprite arts/build-hero-art.py"`, then rebuild the offline workshop with `python "engine/sprite arts/build.py" --bundle-only`. The builder fits the source illustrations to their intended segment dimensions using nearest-neighbor sampling and complete contour masks.
+
+Focused hero checks: `CHROMIUM_PATH=/usr/bin/chromium node "engine/sprite arts/hero-checks.cjs" http://127.0.0.1:8765`. Current artwork validation: 21 hero workflow checks passed, covering the gentler default, visible shoulders/feet, view edits and exact export reconstruction. Earlier integration validation: 20 hero workflow checks, 26 existing editor workflows, 67 rig checks, 18 original sprite checks and 14 asset checks passed. Both phone orientations and desktop were checked without horizontal overflow or browser runtime errors. Game sprites and world/battle fingerprints were not changed.
+
+## Female blank hero (2026-11-30)
+
+Choose **Character → Base model & resolution → Female blank hero**, then Load base model. It starts in Gentle three-quarter; Pose also offers Front. Loading it follows the existing new-base behavior, and Undo restores the previous rig.
+
+The female base has its own 30 local PNG illustrations: 15 complete outlined parts for each view. It shares the male skeleton's IDs, attachment sockets and source grid, with slightly narrower shoulders, a softer waist, a broader pelvis and plain plum top/shorts. It supports layer order, posing, view-specific paint/rest edits, clips, mirroring, project reload and separate-part exports. Saved projects identify it as `hero-female`; `hero-base` continues to identify the male. Existing projects retain their base.
+
+Both male artwork sets remain byte-for-byte identical to the preceding revision. Artwork and painted-layer caches are keyed by base and view, so female edits cannot leak into the male model. `rig-hero-data.js` now bundles 60 complete part images for both bases. The source sheet is preserved in `doc/concepts/characters/hero-female-parts-2026-11-30.png`; rebuild it with the existing hero-art and offline-workshop build commands.
+
+Female checks: `CHROMIUM_PATH=/usr/bin/chromium node "engine/sprite arts/female-hero-checks.cjs" http://127.0.0.1:8765`. Seventeen female workflows passed, including closed-outline checks on all 30 source parts and exact exported-layer reconstruction. The 21 male workflows, 26 existing editor workflows, 67 rig, 18 original sprite and 14 asset checks also passed. Game rendering and simulation files were not changed.
+
+Female head alignment (2026-11-30): both female views now follow the rounded, softly turned silhouette shown in the owner's tool screenshot, with a small width adjustment and a centered neck pivot. The earlier pointed oval study is archived. Empty face/ear/hair/helmet sockets follow the current silhouette; all 28 female body-piece images and all male artwork are unchanged. Eighteen focused female checks cover the reference proportions, centered neck, closed outlines and exact export reconstruction.
+
+## Detachable hero hairstyles (2026-11-30)
+
+In **Pose → Hairstyle**, choose Tousled crop, Side sweep, Bob, Long waves, Ponytail or Side braid. Every style works on both male and female bases in Front and Gentle three-quarter. Hair color offers Brown, Black, Blond, Auburn and Silver; None / blank preserves the original bare head. Projects retain the selected style and color.
+
+Each hairstyle has separate **Visible hair** (`hair`) and **Back hair** (`hairBack`) layers, both parented to the head. Front hair sits above the face; back hair sits behind the body. Select either layer to pose it, hide it with the hierarchy eye control, or change its stack order. Both source PNGs, pivots and the selected order are included in the existing parts ZIP and project exports. Styling expands the editable source width to 900 while retaining body scale and the original rest coordinates. Removing hair restores the blank source image exactly.
+
+The 24 source illustrations (six styles × two views × two layers) are bundled locally in `rig-hair-data.js`, and cached fits/colors adapt them to each base's head shape. The source sheet is `doc/concepts/characters/hero-hair-parts-2026-11-30.png`. Run `python "engine/sprite arts/build-hero-hair.py"`, then `python "engine/sprite arts/build.py" --bundle-only` to rebuild the local and offline assets. Load `rig-hair-data.js` before `rig-hero.js` with the other hero dependencies when consuming exported hero projects.
+
+On startup, the latest dedicated rig save now takes precedence over an older rig embedded in the collection snapshot. Explicit collection imports still load their contained rig. This prevents later hair edits being replaced by an old hairstyle on reload.
+
+Focused checks: `CHROMIUM_PATH=/usr/bin/chromium node "engine/sprite arts/hair-checks.cjs" http://127.0.0.1:8765`. The 38 checks cover all 24 base/view/style combinations, colors, head inheritance, independent visibility, exact layer reconstruction, persistence, None, offline artwork and phone layouts. Blank male/female artwork, source recipes and production game sprites remain unchanged.
+
+Turned hair alignment (2026-11-30): Gentle three-quarter now uses a dedicated asymmetric hair source (`doc/concepts/characters/hero-turned-hair-2026-11-30.png`). The parting and forehead opening follow the face turn, with fuller near-side locks and a tighter far side. All six front/back pairs remain independently layered and head-parented. Front-view hair source images are unchanged. The hair exporter checks that each turned fringe retains stronger near-side volume. Verified with 38 hair and 18 reference-head workflows.
+
+## Editing hair as separate source layers
+
+The hierarchy and source-part exports identify **Front hair** and **Back hair** separately. Each layer can be posed, moved, hidden, reordered and exported independently; both inherit the head's motion.
+
+For pixel customization, open Paint, choose a hair layer in the hierarchy, enable Edit sprite pixels, and set **Paint target → Selected source layer**. **Solo selected layer** displays just that source layer, including back hair normally covered by the face/body. Pencil, eraser, pick and binding then address the selected layer rather than the top visible pixel. Switching back to Top visible layer exits Solo so the paint target matches the displayed composite. **Restore selected layer pixels** clears only that layer's current edits, preserving the face, body and other hair layer. Existing top-visible painting remains the default.
+
+Hair pixel edits are retained separately for every hairstyle and artwork view in `hairEdits[view][style]`. The active style's pixels remain in the usual `pixelEdits` list; inactive view records retain body edits and rest pivots. Switching style/view restores its corresponding hair edits. Removing hair keeps saved customizations, including tail pixels beyond the bare-body bounds. Older view records containing hair edits are retained under their current style when read. Projects and source-part ZIPs carry this data; no game-save changes are involved.
+
+Focused checks: `CHROMIUM_PATH=/usr/bin/chromium node "engine/sprite arts/hair-layer-checks.cjs" http://127.0.0.1:8765`. They exercise actual pointer painting behind the face, layer isolation, Solo, per-layer restore, independent style/view edits, None, reload, individual transparent PNG exports, offline restoration and phone layouts.
+
+## Hero facial artwork
+
+Pose now provides **Eyes**, **Ears**, **Nose** and **Mouth** choices for both hero bases and both artwork views. **Add classic face** enables a complete face in one click; None keeps any group blank. The original blank head artwork is unchanged. Choices include classic/keen/gentle eyes, rounded/tapered ears, soft/button noses and neutral/smiling mouths.
+
+Left/right eyes, left/right brows, left/right ears, nose and mouth are eight independent head-child layers. The three-quarter view uses narrower far-side features at the authored face sockets. Ears sit behind the head, facial details above it, and front hair above the face. Each part supports posing, stack order, visibility, selected-source painting, Solo, and transparent PNG/parts ZIP export. Blank face / Show face parts also controls the ears on hero bases.
+
+Projects retain `face` choices and `faceEdits[view][group][style]`. Active edits remain in `pixelEdits`; switching a feature style or artwork view restores its own painted details. Older projects default to blank features. The illustrated source sheet is extracted by `build-hero-face.py` into eight local PNGs bundled in `rig-face-data.js`. `rig-hero.js` fits those parts to each base/view, using a three-pixel detail grid and cached transparent layers. There are no runtime external image requests. The offline workshop contains the same artwork and controls.
+
+Focused validation: `CHROMIUM_PATH=/usr/bin/chromium node "engine/sprite arts/face-layer-checks.cjs" http://127.0.0.1:8765` checks both bases/views, layer isolation, style/view edit retention, stacking, mobile layouts, exports and offline restore.
+
+Chibi reference revision (2026-11-30): facial artwork now follows the supplied small anime sprite reference: large simple eyes with dark irises and small cream sclera, thin brows, small rounded ears, a tiny nose hook and a short expressive mouth. The earlier realistic nose/lip sheet is archived. Front and gentle three-quarter male/female views use the same local parts, with larger eye openings for gentle/female styles and a narrower far eye. All facial pieces remain independently editable; the original blank head and body artwork is retained.
+
+Current source: `doc/concepts/characters/hero-chibi-face-source-2026-11-30.png`. Run `python "engine/sprite arts/build-hero-face.py"`, then the usual offline bundle command. The extractor removes soft source glow and detached flecks; runtime fitting retains clean pixel clusters. Both rounded and tapered ears remain small human shapes; the saved `pointed` key remains compatible.
+
+Head-surface alignment (2026-11-30): facial layout now derives from the actual head center and radius. Front eyes are symmetric about that center, with nose/mouth on the same centerline. Gentle three-quarter uses one curved surface with yaw and a slight rising far-side baseline; features bend and compress across it instead of being flat, resized stamps. The near ear remains broader and the far ear is partially hidden. Default facial pivots now sit at the projected feature centers; explicit custom rest pivots still take precedence. Neutral head/body artwork, independent feature painting and project/export formats remain unchanged.

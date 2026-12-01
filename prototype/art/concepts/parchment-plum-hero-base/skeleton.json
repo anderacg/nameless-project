@@ -1,0 +1,363 @@
+{
+  "format": "ashmark-skeleton",
+  "version": 2,
+  "units": "rig pixels",
+  "root": "chest",
+  "bones": [
+    {
+      "id": "chest",
+      "parent": null,
+      "local": [
+        300.0,
+        625.0
+      ],
+      "rest": [
+        300,
+        625
+      ],
+      "localAngle": 0.0,
+      "bindAngle": 0.0,
+      "layer": 13
+    },
+    {
+      "id": "pelvis",
+      "parent": "chest",
+      "local": [
+        -4.0,
+        130.0
+      ],
+      "rest": [
+        296,
+        755
+      ],
+      "localAngle": 0.0,
+      "bindAngle": 0.0,
+      "layer": 12
+    },
+    {
+      "id": "head",
+      "parent": "chest",
+      "local": [
+        -2.0,
+        -77.0
+      ],
+      "rest": [
+        298,
+        548
+      ],
+      "localAngle": 0.0,
+      "bindAngle": 0.0,
+      "layer": 14
+    },
+    {
+      "id": "armL",
+      "parent": "chest",
+      "local": [
+        -101.0,
+        -27.0
+      ],
+      "rest": [
+        199,
+        598
+      ],
+      "localAngle": 44.04515874612782,
+      "bindAngle": 44.04515874612782,
+      "layer": 3
+    },
+    {
+      "id": "forearmL",
+      "parent": "armL",
+      "local": [
+        1.4210854715202004e-14,
+        84.8645980371085
+      ],
+      "rest": [
+        140,
+        659
+      ],
+      "localAngle": -12.21771216945471,
+      "bindAngle": 31.827446576673108,
+      "layer": 4
+    },
+    {
+      "id": "handL",
+      "parent": "forearmL",
+      "local": [
+        -3.552713678800501e-15,
+        68.26419266350405
+      ],
+      "rest": [
+        104,
+        717
+      ],
+      "localAngle": -31.827446576673108,
+      "bindAngle": 0.0,
+      "layer": 5
+    },
+    {
+      "id": "armR",
+      "parent": "chest",
+      "local": [
+        112.0,
+        -27.0
+      ],
+      "rest": [
+        412,
+        598
+      ],
+      "localAngle": -43.93908830973577,
+      "bindAngle": -43.93908830973577,
+      "layer": 9
+    },
+    {
+      "id": "forearmR",
+      "parent": "armR",
+      "local": [
+        0.0,
+        76.38062581571324
+      ],
+      "rest": [
+        465,
+        653
+      ],
+      "localAngle": 16.66232492662209,
+      "bindAngle": -27.276763383113682,
+      "layer": 10
+    },
+    {
+      "id": "handR",
+      "parent": "forearmR",
+      "local": [
+        3.552713678800501e-15,
+        72.00694410957877
+      ],
+      "rest": [
+        498,
+        717
+      ],
+      "localAngle": 27.276763383113682,
+      "bindAngle": 0.0,
+      "layer": 11
+    },
+    {
+      "id": "thighL",
+      "parent": "pelvis",
+      "local": [
+        -88.0,
+        26.0
+      ],
+      "rest": [
+        208,
+        781
+      ],
+      "localAngle": 18.43494882292201,
+      "bindAngle": 18.43494882292201,
+      "layer": 2
+    },
+    {
+      "id": "shinL",
+      "parent": "thighL",
+      "local": [
+        1.7763568394002505e-15,
+        37.947331922020545
+      ],
+      "rest": [
+        196,
+        817
+      ],
+      "localAngle": -4.727987818842202,
+      "bindAngle": 13.706961004079808,
+      "layer": 1
+    },
+    {
+      "id": "footL",
+      "parent": "shinL",
+      "local": [
+        -1.7763568394002505e-15,
+        42.20189569201839
+      ],
+      "rest": [
+        186,
+        858
+      ],
+      "localAngle": -13.706961004079808,
+      "bindAngle": 0.0,
+      "layer": 0
+    },
+    {
+      "id": "thighR",
+      "parent": "pelvis",
+      "local": [
+        81.0,
+        26.0
+      ],
+      "rest": [
+        377,
+        781
+      ],
+      "localAngle": -12.528807709151511,
+      "bindAngle": -12.528807709151511,
+      "layer": 8
+    },
+    {
+      "id": "shinR",
+      "parent": "thighR",
+      "local": [
+        -8.881784197001252e-16,
+        36.87817782917155
+      ],
+      "rest": [
+        385,
+        817
+      ],
+      "localAngle": -2.4895529219991577,
+      "bindAngle": -15.018360631150669,
+      "layer": 7
+    },
+    {
+      "id": "footR",
+      "parent": "shinR",
+      "local": [
+        -1.7763568394002505e-15,
+        42.44997055358225
+      ],
+      "rest": [
+        396,
+        858
+      ],
+      "localAngle": 15.018360631150669,
+      "bindAngle": 0.0,
+      "layer": 6
+    }
+  ],
+  "sockets": [
+    {
+      "id": "eyeL",
+      "parent": "head",
+      "local": [
+        -36.0,
+        -200.0
+      ]
+    },
+    {
+      "id": "eyeR",
+      "parent": "head",
+      "local": [
+        120.0,
+        -200.0
+      ]
+    },
+    {
+      "id": "browL",
+      "parent": "head",
+      "local": [
+        -36.0,
+        -233.0
+      ]
+    },
+    {
+      "id": "browR",
+      "parent": "head",
+      "local": [
+        120.0,
+        -233.0
+      ]
+    },
+    {
+      "id": "nose",
+      "parent": "head",
+      "local": [
+        62.0,
+        -158.0
+      ]
+    },
+    {
+      "id": "mouth",
+      "parent": "head",
+      "local": [
+        40.0,
+        -106.0
+      ]
+    },
+    {
+      "id": "earL",
+      "parent": "head",
+      "local": [
+        -237.0,
+        -205.0
+      ]
+    },
+    {
+      "id": "earR",
+      "parent": "head",
+      "local": [
+        242.0,
+        -205.0
+      ]
+    },
+    {
+      "id": "hair",
+      "parent": "head",
+      "local": [
+        2.0,
+        -405.0
+      ]
+    },
+    {
+      "id": "helmet",
+      "parent": "head",
+      "local": [
+        2.0,
+        -418.0
+      ]
+    },
+    {
+      "id": "armor",
+      "parent": "chest",
+      "local": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "belt",
+      "parent": "pelvis",
+      "local": [
+        0.0,
+        -18.0
+      ]
+    },
+    {
+      "id": "weapon",
+      "parent": "handR",
+      "local": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "shield",
+      "parent": "handL",
+      "local": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "bootL",
+      "parent": "footL",
+      "local": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "bootR",
+      "parent": "footR",
+      "local": [
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

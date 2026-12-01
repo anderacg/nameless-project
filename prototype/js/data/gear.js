@@ -10,8 +10,8 @@ const GEAR_STAT={hp:['health',''],dmg:['damage',''],reach:['reach',''],cd:['swin
 // base pieces: stats at tier t, where 0 is wood and 6 is adamant; value doubles each tier
 const BASES={
   // hand: one (shield or a second weapon in the off hand), two (both hands), hybrid (two-handed grip with the off hand empty, one-handed with something in it)
-  sword:{n:'Sword',slot:'weapon',icon:'blade',hand:'one',v:12,m:t=>({dmg:+(1+1.5*t).toFixed(1)})},
-  spear:{n:'Spear',slot:'weapon',icon:'spear',hand:'hybrid',v:12,tag:'spear',m:t=>({dmg:+(.5+t).toFixed(1),reach:2+t})},
+  sword:{art:'weapon_sword',n:'Sword',slot:'weapon',icon:'blade',hand:'one',v:12,m:t=>({dmg:+(1+1.5*t).toFixed(1)})},
+  spear:{art:'weapon_spear',n:'Spear',slot:'weapon',icon:'spear',hand:'hybrid',v:12,tag:'spear',m:t=>({dmg:+(.5+t).toFixed(1),reach:2+t})},
   helm:{n:'Helm',slot:'head',icon:'helm',v:8,m:t=>({hp:4+4*t})},
   mail:{n:'Armor',slot:'body',art:'item_mail',icon:'plate',v:16,heavyFrom:2,m:t=>({hp:8+8*t})},
   gloves:{art:'loot_gauntlets',n:'Gauntlets',slot:'arms',icon:'gloves',v:8,m:t=>({dmg:+(.5+.5*t).toFixed(1)})},
@@ -22,19 +22,19 @@ const BASES={
   ring:{n:'Ring',slot:'ring',icon:'ring',v:6,m:t=>({hp:1+Math.floor(t/2)})},
   cloak:{n:'Cloak',slot:'cape',icon:'cloak',v:8,m:t=>({hp:3+3*t,vis:+(.02+.02*t).toFixed(2)})},
   pack:{n:'Pack',slot:'bag',icon:'pack',v:10,m:t=>({slots:2+t})},
-  axe:{n:'Axe',slot:'weapon',icon:'axe',hand:'one',v:12,tag:'pierce',m:t=>({dmg:+(1.8+1.6*t).toFixed(1),cd:.12})},
+  axe:{art:'weapon_axe',n:'Axe',slot:'weapon',icon:'axe',hand:'one',v:12,tag:'pierce',m:t=>({dmg:+(1.8+1.6*t).toFixed(1),cd:.12})},
   // shot: what one attack costs (sp stamina or mp mana), its cooldown and its damage multiplier
-  bow:{n:'Bow',slot:'weapon',icon:'bow',hand:'two',v:12,kind:'ranged',shot:{sp:7,mp:0,cd:.62,mult:.95},m:t=>({dmg:+(1+1.3*t).toFixed(1)})},
-  crossbow:{n:'Crossbow',slot:'weapon',icon:'crossbow',hand:'two',v:14,kind:'ranged',tag:'pierce',shot:{sp:10,mp:0,cd:1.05,mult:1.5,flat:true},m:t=>({dmg:+(1.5+1.5*t).toFixed(1)})},
-  staff:{art:'loot_staff',n:'Staff',slot:'weapon',icon:'staff',hand:'two',v:12,kind:'magic',shot:{sp:0,mp:7,cd:.78,mult:1.15},m:t=>({dmg:+(.5+1.2*t).toFixed(1),mp:6+6*t})},
-  wand:{art:'loot_wand',n:'Wand',slot:'weapon',icon:'wand',hand:'one',v:12,kind:'magic',shot:{sp:0,mp:4,cd:.5,mult:.7},m:t=>({dmg:+(.5+t).toFixed(1),mp:3+3*t})},
-  dagger:{n:'Dagger',slot:'weapon',icon:'dagger',hand:'one',v:8,m:t=>({dmg:+(.5+t).toFixed(1),cd:-.15})},
-  greatsword:{n:'Greatsword',slot:'weapon',art:'item_greatsword',icon:'blade',hand:'two',v:16,m:t=>({dmg:+(3+2.5*t).toFixed(1),reach:3,cd:.2})},
-  warhammer:{n:'Warhammer',slot:'weapon',art:'item_warhammer',icon:'club',hand:'two',v:16,tag:'pierce',m:t=>({dmg:+(4+2.5*t).toFixed(1),cd:.3})},
+  bow:{art:'weapon_bow',n:'Bow',slot:'weapon',icon:'bow',hand:'two',v:12,kind:'ranged',shot:{sp:7,mp:0,cd:.62,mult:.95},m:t=>({dmg:+(1+1.3*t).toFixed(1)})},
+  crossbow:{art:'weapon_crossbow',n:'Crossbow',slot:'weapon',icon:'crossbow',hand:'two',v:14,kind:'ranged',tag:'pierce',shot:{sp:10,mp:0,cd:1.05,mult:1.5,flat:true},m:t=>({dmg:+(1.5+1.5*t).toFixed(1)})},
+  staff:{art:'weapon_staff',n:'Staff',slot:'weapon',icon:'staff',hand:'two',v:12,kind:'magic',shot:{sp:0,mp:7,cd:.78,mult:1.15},m:t=>({dmg:+(.5+1.2*t).toFixed(1),mp:6+6*t})},
+  wand:{art:'weapon_wand',n:'Wand',slot:'weapon',icon:'wand',hand:'one',v:12,kind:'magic',shot:{sp:0,mp:4,cd:.5,mult:.7},m:t=>({dmg:+(.5+t).toFixed(1),mp:3+3*t})},
+  dagger:{art:'weapon_dagger',n:'Dagger',slot:'weapon',icon:'dagger',hand:'one',v:8,m:t=>({dmg:+(.5+t).toFixed(1),cd:-.15})},
+  greatsword:{art:'weapon_greatsword',n:'Greatsword',slot:'weapon',icon:'blade',hand:'two',v:16,m:t=>({dmg:+(3+2.5*t).toFixed(1),reach:3,cd:.2})},
+  warhammer:{art:'weapon_warhammer',n:'Warhammer',slot:'weapon',icon:'club',hand:'two',v:16,tag:'pierce',m:t=>({dmg:+(4+2.5*t).toFixed(1),cd:.3})},
   // off hand: a shield blocks and makes right-click a shield bash; a tome feeds magic; a torch lights the way
-  shield:{n:'Shield',slot:'offhand',icon:'shield',v:10,m:t=>({hp:4+4*t,block:+(.04+.02*t).toFixed(2)})},
-  tome:{n:'Tome',slot:'offhand',icon:'tome',v:12,m:t=>t>=3?{mp:6+5*t,sk:{spell:1}}:{mp:6+5*t}},
-  torch:{n:'Torch',slot:'offhand',icon:'torch',v:6,m:t=>({vis:+(.05+.02*t).toFixed(2),dmg:+(.3+.3*t).toFixed(1)})},
+  shield:{art:'weapon_shield',n:'Shield',slot:'offhand',icon:'shield',v:10,m:t=>({hp:4+4*t,block:+(.04+.02*t).toFixed(2)})},
+  tome:{art:'weapon_tome',n:'Tome',slot:'offhand',icon:'tome',v:12,m:t=>t>=3?{mp:6+5*t,sk:{spell:1}}:{mp:6+5*t}},
+  torch:{art:'weapon_torch',n:'Torch',slot:'offhand',icon:'torch',v:6,m:t=>({vis:+(.05+.02*t).toFixed(2),dmg:+(.3+.3*t).toFixed(1)})},
   // mount gear: worn by your mount, counts only while you ride
   chanfron:{n:'Chanfron',slot:'mhead',art:'item_chanfron',icon:'helm',v:10,m:t=>({hp:3+4*t})},
   barding:{n:'Barding',slot:'marmor',art:'item_barding',icon:'plate',v:18,m:t=>({hp:8+8*t,travel:-.03})},
@@ -112,16 +112,14 @@ const ARMOR_STYLES={body:[
   ['slit-mask-helm','Slitted War Mask',3,'great','orc'],['dwarf-horned-helm','Dwarven Horned Helm',4,'horned','dwarf'],
   ['dwarf-rune-helm','Dwarven Rune Helm',5,'great','dwarf'],['elf-winged-helm','Elven Winged Helm',6,'plume','elf'],['forge-helm','Forge Helm',3,'kettle','dwarf']
 ]};
-// Shared item silhouettes; portrait-specific shapes keep their own equipment behavior.
-const ARMOR_ART={fur:'item_furcoat',brigandine:'item_leathercoat','coat-of-plates':'item_leathercoat','padded-jack':'coat',gambeson:'coat','orc-layered-hide':'item_leathercoat',nasal:'item_nasalhelm'};
-const HELM_ART={cap:'item_armingcap',coif:'item_coif',great:'item_greathelm',horned:'item_hornedhelm',closedHorned:'item_greathelm'};
+// Every catalog style has dedicated inventory artwork; combat silhouettes remain unchanged.
 const STYLE_GEAR=[];
 for(const [slot,rows] of Object.entries(ARMOR_STYLES))for(const [part,n,tier,shape,extra,culture] of rows){
   const id='a_'+part,body=slot==='body',base=body?'mail':'helm',heavy=shape==='plate'||shape==='great'||shape==='horned'||shape==='closedHorned',light=body&&(shape==='leather'||shape==='harness'),
     armor=body?extra:null,m={hp:BASES[base].m(tier).hp+(heavy?4:0)};
   if(light)m.spd=.02;if(shape==='harness'){m.hp=Math.max(6,m.hp-4);m.crit=.02}if(heavy)m.spd=-.02;
   const col=light||tier===0?'#806047':extra==='orc'||culture==='orc'?'#8a8173':'#a9adb0',look=body?{armor:shape==='harness'?'leather':shape,harness:shape==='harness'}:{helm:shape},
-    it={n,slot,tier,base,armor,m,v:Math.round(BASES[base].v*2**tier*1.15),r:tier>=5?'epic':tier>=3?'rare':'common',icon:body?(light?'vest':'plate'):'helm',art:ARMOR_ART[part]||(body?(shape==='harness'?'item_harness':light?'vest':'plate'):HELM_ART[shape]||'helm'),col,
+    it={n,slot,tier,base,armor,m,v:Math.round(BASES[base].v*2**tier*1.15),r:tier>=5?'epic':tier>=3?'rare':'common',icon:body?(light?'vest':'plate'):'helm',art:'equip_'+part.replace(/-/g,'_'),col,
       portrait:{[body?'clothing':'headwear']:part},look,culture:body?culture:extra,d:describeGear(m,heavy&&body?'heavy':null),...(heavy&&body?{tag:'heavy'}:{})};
   if(body&&part==='fur')it.fur={cape:true};ITEMS[id]=it;STYLE_GEAR.push(id);
   const worn='ad_'+part,dm={};for(const [k,v] of Object.entries(m))dm[k]=v>0?+(v*DAMAGED.m).toFixed(k==='hp'?0:2)||v:v;

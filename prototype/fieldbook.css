@@ -227,3 +227,6 @@
 .fb-shell .fb-details>h3{margin:var(--fb-m) 0 var(--fb-s)}.fb-shell .fb-details>:is(.btn,.btns)+p{margin-top:var(--fb-s)}
 .fb-shell .army-editor>*+*{margin-top:var(--fb-s)}.fb-shell .army-editor>:is(.fb-edit-actions,.fb-details){margin-top:var(--fb-m)}.fb-shell .army-editor>.btns{margin-bottom:0}.fb-shell .army-editor :is(.btns,.fb-edit-actions){gap:var(--fb-s)}
 .fb-shell .fb-condition-tags:empty{display:none}.fb-shell .fb-condition-facts+.fb-note{margin-top:var(--fb-m)}
+
+/* Painted skill symbols retain smooth material detail at small UI scales. */
+[data-ui-icon^="skill_"]{image-rendering:auto}
