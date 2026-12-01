@@ -172,15 +172,20 @@ const WORLD_TERRAIN={face:{low:5,lowK:.62,over:2.4,overSc:6,overRock:1,overK:.9,
    between two grounds is (the noise's share of the threshold); hs: the land's heights' grid (game px); bufs: the painter's buffers kept; water.band: the depth (levels) of each stored water band */
 const TILE_GROUND={on:false,period:128,cross:16,noise:256,rag:.55,hs:4,bufs:2,water:{band:[.2,.7,1.4]}};
 /* the map's ground from a tile atlas (gfx/tileatlas.js TileAtlas, atlasChunk, atlasSheet; the owner, 2026-12-01: "convert current tiles
-   into tileset and cover 8 directional tiles, angle tile, blend tiles, hill, edge and etc. the tileset is 32x32 per tile"): a prototype,
-   on (a page's ?atlas on, ?atlas=0 off); piece: a piece's side (px: a map tile at the scene's 2x); variants: of each piece, picked by
-   the tile's hash; edge: px at a piece's rim every variant keeps to the first's (so any meets any); rag: how ragged the edge between
-   two grounds is; drift: how much larger the tundra's snow drifts are than the lab's (laid as snow); grounds: the order they are laid in, the lowest first (TERK's names; deep, mid, shallow: still water's bands, a wide
-   river's each over its band); water: the depth (levels) a corner's water turns mid, then deep; terrace: from (levels: lower, flat),
-   step (levels a step), face (fine px at 2x a step's face), rag (its edge's), rock (levels: a face of rock from), foot (its foot's
-   darkening), shadow (on the ground below it), lip (its lip's light), side (its sides' shade) */
-const TILE_ATLAS={on:false,piece:32,variants:3,edge:5,rag:.35,drift:2,grounds:['deep','mid','shallow','wet','sand','dune','bank','oasis','grass','meadow','wood','scree','rock','snow'],
-  water:[.25,.8],terrace:{from:2,step:2,face:10,rag:.3,rock:9,foot:.3,shadow:.3,lip:.18,side:.22}};
+   into tileset and cover 8 directional tiles, angle tile, blend tiles, hill, edge and etc. the tileset is 32x32 per tile"; "I like it
+   please extend for waters and etc"): a prototype, on (a page's ?atlas on, ?atlas=0 off); piece: a piece's side (px: a map tile at the
+   scene's 2x); variants: of each piece, picked by the tile's hash; edge: px at a piece's rim every variant keeps to the first's (so any
+   meets any); rag: how ragged the edge between two grounds is; grounds: the order they are laid in, the lowest first (TERK's names;
+   deep, mid, shallow: still water's bands, a wide river's each over its band); water: band (the depth (levels) a corner's water's
+   piece turns mid, then deep: only its shape, its colour is laid by its depth px by px), reach (game px round the chunk its distance
+   to the land is reckoned over), smooth (game px the shore's mask is blurred over, so it is a curve), rag (how ragged the shore is
+   where it is cut again), mouth (game px a river's water eases into still water's over); light: the land's light, stronger than
+   today's painter's (slope: its slope's, lo and hi its darkest and lightest; cast: the high ground's shade); terrace: from (levels a step's height starts over), step (levels a step), face (fine px at 2x a
+   step's face), hill (tiles each way round a corner whose hills and mountains are counted, the share under which it has no steps,
+   the share from which its whole height: the plains and gentle woods flat, terraces on the hills), rag (its edge's), rock (levels: a
+   face of rock from), foot (its foot's darkening), shadow (on the ground below it), lip (its lip's light), side (its sides' shade) */
+const TILE_ATLAS={on:false,piece:32,variants:3,edge:5,rag:.35,grounds:['deep','mid','shallow','wet','sand','dune','bank','oasis','grass','meadow','wood','scree','rock','snow'],
+  water:{band:[.25,.8],reach:24,smooth:4,rag:.5,mouth:30},light:{slope:2,lo:-.3,hi:.22,cast:1.4},terrace:{from:4,step:4,face:14,hill:[3,.3,.6],rag:.3,rock:5,foot:.3,shadow:.3,lip:.18,side:.22}};
 const WORLD_SCALE={
   // every step on the map is moveStep(pace, d): pace (px per world second, unscaled) x d x move. Flee odds and chase choices
   // read the unscaled paces, so this changes how fast things look, never who outruns whom. .68 (D9): a band on foot some 9 px a
