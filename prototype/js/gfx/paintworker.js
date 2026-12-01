@@ -5,9 +5,10 @@
      {t:'boot', scripts}: the page's scripts, in its order (their URLs), loaded here;
      {t:'world', rec, n}: the world to paint, the page's save record (core/save.js saveRecord), loaded as a save is (the same world made
        again from its seed when it is another, its holdings from their records), answered {t:'ready', n};
-     {t:'paint', id, cx, cy, fine, n, day, clock, vs}: a chunk painted at fine (WorldArt.paintJob, all its steps) on that day at that
-       hour (the crops' season) and the page's scene scale, sent back as {t:'done', id, k, n, rec}: its pictures ImageBitmaps
-       (transferred), the rest as data (pwRec); {t:'stale'} for a job of a world it no longer has.
+     {t:'paint', id, cx, cy, fine, n, day, clock, vs, atlas}: a chunk painted at fine (WorldArt.paintJob, all its steps) on that day at
+       that hour (the crops' season), the page's scene scale and its painter (atlas: the tile atlas's, tileatlas.js atlasOn), sent
+       back as {t:'done', id, k, n, rec}: its pictures ImageBitmaps (transferred), the rest as data (pwRec); {t:'stale'} for a job
+       of a world it no longer has.
    Never loaded by a page: no <script> tag (tests/structure.js knows it). ---------- */
 const PW={booted:false,world:-1};
 {
@@ -56,7 +57,7 @@ async function pwRec(rec,tr){const out={},bm=new Map(),buf=new Set(),own=v=>{if(
 self.onmessage=async e=>{const m=e.data;try{
   if(m.t==='boot'){if(!PW.booted){for(const s of m.scripts)importScripts(s);PW.booted=true;for(const f of PW_QUIET)if(typeof self[f]==='function')self[f]=()=>{}}postMessage({t:'booted'});return}
   if(m.t==='world'){pwWorld(m.rec);PW.world=m.n;postMessage({t:'ready',n:m.n});return}
-  if(m.t==='paint'){if(m.n!==PW.world){postMessage({t:'stale',id:m.id,k:m.cy*WorldArt.cols+m.cx});return}G.day=m.day;G.clock=m.clock;VS=m.vs;
+  if(m.t==='paint'){if(m.n!==PW.world){postMessage({t:'stale',id:m.id,k:m.cy*WorldArt.cols+m.cx});return}G.day=m.day;G.clock=m.clock;VS=m.vs;TILE_ATLAS.on=!!m.atlas;
     const t0=performance.now(),j=WorldArt.paintJob(m.cx,m.cy,m.fine);runGen(j.gen);const t1=performance.now(),tr=[],rec=await pwRec(j.rec,tr);rec.wms=[t1-t0,performance.now()-t1];
     postMessage({t:'done',id:m.id,k:j.k,n:m.n,rec},tr);return}
 }catch(err){postMessage({t:'error',id:m.id,msg:String(err&&err.stack||err)})}};
