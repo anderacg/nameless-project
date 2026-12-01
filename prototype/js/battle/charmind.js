@@ -168,7 +168,7 @@ class ChampionMind extends CharacterMind{
   // his own moment, as an actor: his timers, a roll, leap or dash under way; true while it owns him (no decisions: commandCharacters)
   own(dt){const u=this.u,S=this.state;S.spT+=dt;if(u.s.mpRegen)S.mp=Math.min(S.mpMax,S.mp+CHAMP.mana*u.s.mpRegen*dt);S.win=Math.max(0,S.win-dt);for(const k in S.cds)S.cds[k]=Math.max(0,S.cds[k]-dt);
       S.shoveCd=Math.max(0,S.shoveCd-dt);S.rollCd=Math.max(0,S.rollCd-dt);S.inv=Math.max(0,S.inv-dt);
-      if(S.leap)return leapStep(u,S,dt);if(S.dash)return dashStep(u,S,dt);// (a leap or a dash under way: battle/abilities.js)
+      if(S.leap)return leapStep(u,S,dt);if(S.dash)return dashStep(u,S,dt);if(S.art)return artStep(u,S,dt);// (a leap or a dash under way: battle/abilities.js; a weapon art's: weaponarts.js)
       if(S.roll>0){S.roll-=dt;u.x=clamp(u.x+S.rx*170*dt,8,BW-8);u.y=clamp(u.y+S.ry*170*dt,fieldTop(),fieldBot());ownStep(u);u.face=S.rx>=0?1:-1;u.spdNow=170;return true}
       return this.called()}
   // the combo their weapon fights: a rider's sword, a spear's thrusts, a heavy hitter's cleaves

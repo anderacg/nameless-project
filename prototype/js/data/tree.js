@@ -6,7 +6,8 @@
    way), each its cost by kind (TREE_COST), a tier open once its proficiency reaches TREE_GATE, and what a node gives grows with
    its proficiency's level (treeScale: 15% at 0, 60% at 100, more past it).
    PROF_TREE[prof]: its tiers in order, each [a, b], a node [id, kind, name, effects, what it does] (no words: made from its effects,
-   describeNode). Kinds: s small, n notable, k keystone (a big trade-off), a ability (unlocks or upgrades an active skill).
+   describeNode). Kinds: s small, n notable, k keystone (a big trade-off), a ability (unlocks or upgrades an active skill), w a weapon
+   art or its upgrade (TREE_ARTS).
    Effects (m): attr {str…}: what a point of that old attribute gave, as its bonuses (data/progression.js attrMods; attributes are
    gone); learn: this proficiency learned faster; sk {skill: power}; perk: an old perk this node grants; unlock: an active
    skill; combo3: a third blow (the finisher) in your combo; fin: its finishing style (stun, push; a finisher brings the third blow).
@@ -126,7 +127,24 @@ const TREE_RING=[['Fighting',['oneh','twoh','block','fist','archery','spell']],[
 const PATH_RUN=2,PATH_TAIL=2;
 /* what a node costs in skill points, by its kind (the owner, 2026-11-13: "make skill harder to unlock"; was 1 each), and the level its
    proficiency must reach before a tier opens, a bonus node its tier below's (was none) */
-const TREE_COST={s:1,b:1,n:2,a:2,k:3},TREE_GATE=[0,10,25,45,70];
+const TREE_COST={s:1,b:1,n:2,a:2,k:3,w:2},TREE_GATE=[0,10,25,45,70];
+/* the weapon arts (the owner, 2026-12-01: "add more physical skill based in weapon types ... in different node path under weapon
+   master trees", in today's trees): each a side branch off a node of a weapon's tree (its first: from), out on that node's side, a
+   ring past it (ART_OUT of a pair's spread from the slice's middle), its upgrade a ring further, linked to it alone; the art opens at
+   the next tier's level (TREE_GATE), its upgrade at the one after. Each art's node [id, name, effects, text], its upgrade's the same.
+   Placed so no two face each other across neighbouring slices on one ring. The characters who spend their own points never take
+   them (world/characters.js autoTree): theirs come with the weapon they hold (battle/weaponarts.js artKnown) */
+const ART_OUT=1.8;
+const TREE_ARTS={
+  oneh:[['oneh_third',['oneh_flurry','Flurry',{unlock:'flurry'},'Weapon art: three quick cuts at the foe in front. Needs a sword.'],['oneh_flurry2','Flashing Steel',{flurryDmg:.25,flurryCd:.2},'Flurry cuts 25% harder and comes back 20% sooner.']],
+    ['oneh_str',['oneh_rend','Rending Chop',{unlock:'rend'},'Weapon art: a heavy chop that makes the foe bleed and cracks his armour. Needs an axe.'],['oneh_rend2','Deep Wounds',{rendDmg:.2,rendDur:3},'Rending Chop hits 20% harder; the bleeding and the crack last 3 seconds longer.']],
+    ['oneh_whirl',['oneh_shadow','Shadowstep',{unlock:'shadow'},'Weapon art: blink behind the nearest foe and stab him in the back. Needs a dagger.'],['oneh_shadow2','Ghost Blade',{shadowR:.4,shadowCd:.25},'Shadowstep reaches 40% farther and comes back 25% sooner.']]],
+  twoh:[['twoh_tough',['twoh_crescent','Crescent Cleave',{unlock:'crescent'},'Weapon art: a wide arc in front that throws back all it hits. Needs a greatsword.'],['twoh_crescent2','Full Moon',{crescentR:.3,crescentDmg:.2},'Crescent Cleave reaches 30% farther and hits 20% harder.']],
+    ['twoh_leap',['twoh_impale','Impale',{unlock:'impale'},'Weapon art: a thrust through every foe in a line, the first pinned. Needs a spear.'],['twoh_impale2','Skewer',{impaleR:.4,impaleDur:1},'Impale reaches 40% farther and pins a second longer.']],
+    ['twoh_quake',['twoh_skull','Skull Crack',{unlock:'skull'},'Weapon art: a crushing overhead blow that stuns and cracks armour. Needs a warhammer.'],['twoh_skull2','Bonebreaker',{skullStun:1,skullDmg:.2},'Skull Crack stuns a second longer and hits 20% harder.']]],
+  block:[['block_tough',['block_rush','Shield Charge',{unlock:'rush'},'Weapon art: rush behind your shield, knocking down the foes in your way. Needs a shield.'],['block_rush2','Battering Ram',{rushR:.4,rushStun:.5},'Shield Charge carries 40% farther and knocks down half a second longer.']]],
+  archery:[['arch_aim',['arch_pierce','Piercing Shot',{unlock:'pierceshot'},'Weapon art: an arrow loosed flat through up to four foes. Needs a bow.'],['arch_pierce2','Heartseeker',{pierceshotDmg:.3,pierceshotCd:.2},'Piercing Shot hits 30% harder and comes back 20% sooner.']],
+    ['arch_hawk',['arch_bolt','Heavy Bolt',{unlock:'heavybolt'},'Weapon art: a heavy bolt that throws its mark back and staggers him. Needs a crossbow.'],['arch_bolt2','Siege Bolt',{heavyboltDmg:.3,heavyboltStun:.5},'Heavy Bolt hits 30% harder and staggers half a second longer.']]]};
 const TREE_PATH={
   oneh:[{learn:.1,hp:4},{dmgPct:.02},{hp:6},{dmg:.5}],twoh:[{learn:.1,hp:4},{dmgPct:.02},{dr:.01},{hp:6}],block:[{learn:.1,hp:5},{block:.015},{dr:.01},{hp:6}],
   fist:[{learn:.1,hp:4},{fistPct:.03},{sp:5},{fistCd:-.02}],archery:[{learn:.1,crit:.01},{dmgPct:.02},{spd:.02},{sp:5}],spell:[{learn:.1,mp:5},{mpRegen:.08},{mp:8},{mpPct:.03}],
@@ -165,7 +183,7 @@ const ORIGINS={
 const originOf=bg=>'o_'+(ORIGINS[bg]?bg:'soldier');
 (()=>{
   for(const prof in PROF_TREE){PROF_TREE[prof].forEach((pair,tier)=>pair.forEach(([id,t,n,m,d],i)=>{
-    TREE[id]={id,t,n,m:nodeMods(m),d:d||'',prof,tier,pair:pair[1-i][0],links:[],entry:tier===0}}))}
+    TREE[id]={id,t,n,m:nodeMods(m),d:d||'',prof,tier,pair:pair[1-i][0],side:i?1:-1,links:[],entry:tier===0}}))}
   // (the bonus nodes: a run of PATH_RUN between each two tiers, its first joining both below, its last both above; PATH_TAIL past the
   // last tier; each a ring of its own, the next of TREE_PATH's in turn (a repeat named II, III…); the tiers' rings between them)
   const link=(a,b)=>{TREE[a].links.push(b);TREE[b].links.push(a)},ROMAN=['','',' II',' III',' IV',' V'];
@@ -175,6 +193,9 @@ const originOf=bg=>'o_'+(ORIGINS[bg]?bg:'soldier');
     T.forEach((pair,t)=>{if(t)ring++;for(const [id] of pair)TREE[id].ring=ring;
       const lo=pair.map(([id])=>id);let last=lo;const run=t<T.length-1?PATH_RUN:PATH_TAIL;
       for(let r=0;r<run;r++)last=[bonus(t,last)];if(t<T.length-1)for(const [hi] of T[t+1])link(last[0],hi)})}
+  // (the weapon arts: each off its node, on its side, the art a ring and a tier on, its upgrade one more of each)
+  for(const prof in TREE_ARTS)for(const [from,...two] of TREE_ARTS[prof]){const F=TREE[from];let prev=from;
+    two.forEach(([id,n,m,d],j)=>{TREE[id]={id,t:'w',n,m:nodeMods(m),d,prof,tier:F.tier+1+j,ring:F.ring+1+j,side:F.side,art:true,links:[]};link(prev,id);prev=id})}
   for(const bg in ORIGINS){const O=ORIGINS[bg];TREE['o_'+bg]={id:'o_'+bg,t:'origin',bg,n:O.n,m:nodeMods(O.m),links:[],d:''}}
   for(const r in RACES)TREE['r_'+r]={id:'r_'+r,t:'race',n:RACES[r].n,m:nodeMods({attr:RACES[r].attr}),links:[],d:''}
   // describe the small nodes from their effects

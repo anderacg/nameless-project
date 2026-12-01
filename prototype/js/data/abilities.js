@@ -14,7 +14,34 @@ const HERO_SKILLS={
   nova:{kind:'active',n:'Frost Nova',learn:'spell_nova',cd:14,mp:25,sp:0,magic:true,d:'A freezing burst: hurts and slows every enemy around you.'},
   heal:{kind:'active',n:'Healing Light',learn:'med_heal',cd:20,mp:30,sp:0,magic:true,d:'Mend 30% of your health, and 20% of your nearby troops’.'},
   cry:{kind:'active',n:'War Cry',learn:'lead_cry',cd:18,mp:30,sp:0,d:'Nearby troops hit 30% harder and move 25% faster for 6 seconds. Nearby enemies flinch.'},
-  banner:{kind:'active',n:'War Banner',learn:'lead_banner',cd:24,mp:20,sp:10,d:'Plant your banner: troops near it take 25% less damage for 8 seconds.'}};
+  banner:{kind:'active',n:'War Banner',learn:'lead_banner',cd:24,mp:20,sp:10,d:'Plant your banner: troops near it take 25% less damage for 8 seconds.'},
+  // the weapon arts (WEAPON_ARTS): wpn, the weapon each needs in hand; shots, the arrows or bolts it takes
+  flurry:{kind:'active',n:'Flurry',learn:'oneh_flurry',wpn:['sword'],cd:7,mp:0,sp:20,d:'Three quick cuts at the foe in front, the last likelier to crit. Needs a sword.'},
+  rend:{kind:'active',n:'Rending Chop',learn:'oneh_rend',wpn:['axe'],cd:9,mp:0,sp:22,d:'A heavy chop: the foe bleeds, and his armour cracks and lets more damage through. Needs an axe.'},
+  shadow:{kind:'active',n:'Shadowstep',learn:'oneh_shadow',wpn:['dagger'],cd:10,mp:0,sp:25,d:'Blink behind the nearest foe, unhurt, and stab him in the back: a sure crit. Needs a dagger.'},
+  impale:{kind:'active',n:'Impale',learn:'twoh_impale',wpn:['spear'],cd:8,mp:0,sp:20,d:'A thrust down a line through every foe in it; the first is pinned where he stands. Needs a spear, in either grip.'},
+  crescent:{kind:'active',n:'Crescent Cleave',learn:'twoh_crescent',wpn:['greatsword'],cd:8,mp:0,sp:22,d:'A wide arc in front, past your reach, throwing back all it hits. Needs a greatsword.'},
+  skull:{kind:'active',n:'Skull Crack',learn:'twoh_skull',wpn:['warhammer'],cd:10,mp:0,sp:25,d:'One crushing overhead blow: the foe stunned, his armour cracked. Needs a warhammer.'},
+  rush:{kind:'active',n:'Shield Charge',learn:'block_rush',wpn:['shield'],cd:12,mp:0,sp:25,d:'Rush forward behind your shield, knocking down and pushing aside the foes in your way; you take half damage meanwhile. Needs a shield.'},
+  pierceshot:{kind:'active',n:'Piercing Shot',learn:'arch_pierce',wpn:['bow'],shots:1,cd:8,mp:0,sp:15,d:'An arrow loosed flat and hard that flies through up to four foes. Needs a bow and an arrow.'},
+  heavybolt:{kind:'active',n:'Heavy Bolt',learn:'arch_bolt',wpn:['crossbow'],shots:1,cd:10,mp:0,sp:15,d:'A heavy bolt that throws its mark back and staggers him. Needs a crossbow and a bolt.'}};
+/* the weapon arts' numbers (the owner, 2026-12-01: "add more physical skill based in weapon types", in today's trees: data/tree.js
+   TREE_ARTS; battle/weaponarts.js). × damage is his blow's; an upgrade node tunes each (A.dmg, A.r, A.stun, A.dur, A.cd: core/talents.js)
+     flurry: cuts blows gap s apart at the foe in front, each mult, the last crit more likely by crit;
+     rend: a chop of mult; the foe bleeds bleed of his health a second for bleedT s, his armour cracked (crack more damage taken) crackT s;
+     shadow: a blink behind the nearest foe within r px (unhurt inv s), a backstab of mult, a sure crit;
+     impale: a thrust len px down a line wid px wide, mult to each in it, the first pinned (held where he stands) pin s;
+     crescent: a sweep arc radians either side of his aim, his reach + reach px, mult, thrown back kb;
+     skull: a smash of mult, crushing; stunned stun s, armour cracked crack for crackT s;
+     rush: dist px in dur s, those in the way mult, down (stunned) stun s and pushed kb; he takes taken × damage the while;
+     pierceshot: an arrow flat through n foes, mult each; heavybolt: a bolt of mult, thrown back kb, staggered stun s.
+   ai (the owner, 2026-12-01: "Also let companions and lords use weapon skills"): a companion, a lord or a chieftain knows the art of
+   the weapon it holds (and a shield's, with a slot free) from its level lv[art], its own trees' points untouched (battle/weaponarts.js
+   artKnown); on: false, none of it, and battles go as before the arts */
+const WEAPON_ARTS={flurry:{cuts:3,gap:.12,mult:.7,crit:.25},rend:{mult:1.4,bleed:.03,bleedT:5,crack:.15,crackT:6},shadow:{r:70,inv:.3,mult:2},
+  impale:{len:40,wid:6,mult:1.2,pin:1.5},crescent:{arc:1.57,reach:10,mult:1.4,kb:22},skull:{mult:1.8,stun:2,crack:.15,crackT:8},
+  rush:{dist:60,dur:.3,mult:.5,stun:.7,kb:26,taken:.5},pierceshot:{n:4,mult:1.5},heavybolt:{mult:2.2,kb:30,stun:1},
+  ai:{on:true,lv:{flurry:3,rend:3,crescent:3,rush:4,pierceshot:3,heavybolt:3,shadow:6,impale:6,skull:6}}};
 /* the traits (doc/UNIT_KITS_DESIGN.md §4): what a unit is, always on, several a unit: a troop's by its kind (has: from its numbers
    and tags), a monster's by its ability; first on its unit card (battle/unitkit.js UnitKit traits). A troop type may add or take
    one away (ST[type].traits: an id, or '-' and an id). Anti-cavalry and Anti-large (§4, KITS.traits2): mul, against riders and

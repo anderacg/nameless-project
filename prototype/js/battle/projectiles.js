@@ -20,7 +20,7 @@ const treeMark=(a,k)=>{if(k<32)a.tk|=1<<k;else(a.tkx||(a.tkx=[])).push(k)};
 // Swept world hitboxes follow the enlarged bodies; tactical collision and balance stay unchanged.
 function worldMissileHit(a,from,arc=false,units=null,scale=WORLD_BATTLE.sprite){
   const k=scale,dx=a.x-from.x,dy=a.y-from.y,pool=units||(spatialOn()?SG.near((a.x+from.x)/2,(a.y+from.y)/2,Math.hypot(dx,dy)/2+28*k,a.team,true):B.units);let best=null,at=Infinity;
-  for(const e of pool){if(e.hp<=0||!battleEnemy(e,a))continue;let lo=0,hi=1;
+  for(const e of pool){if(e.hp<=0||!battleEnemy(e,a)||a.past&&a.past.includes(e))continue;let lo=0,hi=1;
     const cut=(v,d,min,max)=>{if(Math.abs(d)<1e-9)return v>=min&&v<=max;let t0=(min-v)/d,t1=(max-v)/d;if(t0>t1)[t0,t1]=[t1,t0];lo=Math.max(lo,t0);hi=Math.min(hi,t1);return lo<=hi};
     const rx=(e.s.big?14:e.s.mounted?10:6)*k,ry=(e.s.big?arc?10:11:e.s.mounted?7:arc?5:7)*k,cy=e.y-(arc?0:(e.s.big||e.s.mounted?10:6)*k);
     if(!cut(from.x,dx,e.x-rx,e.x+rx)||!cut(from.y,dy,cy-ry,cy+ry)||arc&&!cut(from.z,a.z-from.z,0,9*k)||lo>=at)continue;best=e;at=lo;
@@ -69,7 +69,10 @@ class Missile{
     const a=this.a,mu=matchup(a.src||{},e.s);let dm=a.dmg*mu;
     if(Actor.of(e).guards(a.a+Math.PI,dm))dm=this.blocked(dm);
     if(a.web){e.slow=2;B.floats.push({x:e.x,y:e.y-fxUp(20),t:'Webbed',life:.6,c:'#e4e0cf'})}this.trains();
-    {const O={x:a.x-a.vx,y:a.y-a.vy,arrow:!a.magic},was=e.hp;e.shotAt=B.t;Actor.of(e).wound(dm*formTaken(e,O)*flankMul(e,O)*(B.works?B.works.cover(e,a.by):1),mu,dtOf(a.src),a.by,true);vfxHit(O,e,dm,{arrow:!a.magic,magic:a.magic,col:a.col||(a.src&&a.src.bolt)});if(a.src&&a.src.fireArrow)fireSparks(e.x,e.y-7);if(sfxOn())blowSound(O,e,true,a.magic);if(!a.magic)stickArrow(e,a);earnXp(a.by,e,was)}a.life=0;
+    {const O={x:a.x-a.vx,y:a.y-a.vy,arrow:!a.magic},was=e.hp;e.shotAt=B.t;Actor.of(e).wound(dm*formTaken(e,O)*flankMul(e,O)*(B.works?B.works.cover(e,a.by):1),mu,dtOf(a.src),a.by,true);vfxHit(O,e,dm,{arrow:!a.magic,magic:a.magic,col:a.col||(a.src&&a.src.bolt)});if(a.src&&a.src.fireArrow)fireSparks(e.x,e.y-7);if(sfxOn())blowSound(O,e,true,a.magic);if(!a.magic&&!a.pierce)stickArrow(e,a);earnXp(a.by,e,was)}
+    // (a weapon art's shot (weaponarts.js artShot): a Piercing Shot flies on through pierce of them; a Heavy Bolt throws back and staggers)
+    if(a.art){if(a.kb)knock(e,a.x-a.vx,a.y-a.vy,a.kb);if(a.stun)stun(e,a.stun);battleEvent('art',{u:a.by,id:a.art,e,x:a.x,y:a.y,a:a.a})}
+    if(a.pierce>1){a.pierce--;(a.past||(a.past=[])).push(e)}else a.life=0;
   }
 }
 // an arrow, javelin, stone or web: trees catch it only low, it hits on the way down, a miss sticks in the ground
@@ -90,7 +93,7 @@ class Bolt extends Missile{
     const a=this.a,from=B.world?{x:a.x,y:a.y}:null;a.x+=a.vx*dt;a.y+=a.vy*dt;a.life-=dt;this.cover(dt);
     if(a.life<=0)return;
     if(B.world){const e=worldMissileHit(a,from);if(e)this.strike(e);return}
-    for(const e of spatialOn()?SG.near(a.x,a.y+10,24,a.team,true):B.units){if(e.hp<=0||!battleEnemy(e,a))continue;if(Math.abs(e.x-a.x)<(e.s.big?14:6)&&Math.abs((e.y-(e.s.big?10:6))-a.y)<(e.s.big?11:7)){this.strike(e);break}}
+    for(const e of spatialOn()?SG.near(a.x,a.y+10,24,a.team,true):B.units){if(e.hp<=0||!battleEnemy(e,a)||a.past&&a.past.includes(e))continue;if(Math.abs(e.x-a.x)<(e.s.big?14:6)&&Math.abs((e.y-(e.s.big?10:6))-a.y)<(e.s.big?11:7)){this.strike(e);break}}
   }
   cover(dt){
     const a=this.a;if(a.elf)return;

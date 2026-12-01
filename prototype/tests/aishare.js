@@ -14,6 +14,11 @@ window.ARENA=true;// (the battle screen's own rules, on its own field: tests/har
 //  your hero's pace in it (data/speed.js HERO_SPEED: on foot 39.6, was 50; his quicker clock no longer on his steps, battle.js
 //  HERO_STRIDE). Checked: with HERO_SPEED {foot:50, ride:50, clock:true} it gives its value as before (722d5dd2 here, now 18eabb64).
 //  Not re-recorded: to be measured on the owner's machine)
+// (moved 2026-12-01, on purpose, the whole army's (seed 4242) alone, on Linux Chromium: the owner, "Also let companions and lords use
+//  weapon skills": the champions in it (a lord, a companion) know the art of the weapon they hold (battle/weaponarts.js artKnown,
+//  data/abilities.js WEAPON_ARTS.ai) and cast it. Checked: with WEAPON_ARTS.ai.on false it gives its value as before (18eabb64 here,
+//  now be9435f0); every other case here, and every case of attackrules, actorrules, battlesetup, battleresolution and battlecommands,
+//  as before either way. Not re-recorded: to be measured on the owner's machine)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),info=m=>o.push('INFO '+m),t=T,G=t.G,P=t.P,W=t.W,cmd0=t.command,hp0=t.HPBARS.on;
  const hash=x=>{let h=2166136261;for(const c of JSON.stringify(x))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
  // (a fixed battle: your spearmen, archers, knights and hero; an allied lord's spearmen and archers; the enemy's militia, archers, riders)

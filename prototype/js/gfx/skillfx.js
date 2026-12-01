@@ -84,7 +84,7 @@ function skillFxGround(){if(!B)return;skillBannerGround();if(!FXP.length||!SKILL
   else if(p.k==='skMark'){ctx.globalCompositeOperation='lighter';const f=Math.min(1,a*2),r=p.r*(1+.5*Math.max(0,1-q*2.5)),c='rgba(255,214,120,'+(.75*f).toFixed(2)+')';ctx.fillStyle=c;
     for(let i=0;i<48;i++){if(i%12>8)continue;const b=i/48*6.283+.13;ctx.fillRect(Math.round(p.x+Math.cos(b)*r),Math.round(p.y+Math.sin(b)*r*.42),1,1)}
     for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])pxLine(p.x+dx*r*.75,p.y+dy*r*.75*.42,p.x+dx*r*1.08,p.y+dy*r*1.08*.42);ctx.fillRect(Math.round(p.x)-1,Math.round(p.y),3,1)}
-  ctx.globalCompositeOperation='source-over'},fxOnMan);ctx.restore()}
+  ctx.globalCompositeOperation='source-over'},fxOnMan);ctx.restore();artFxGround()}// (the weapon arts': artfx.js)
 // (a fissure's path, n of its steps opened, in w px)
 function skPath(p,n,w){for(let i=0;i<Math.floor(n);i++){const [x0,y0]=p.pts[i],[x1,y1]=p.pts[i+1],f=Math.min(1,n-i);pxLine(p.x+x0,p.y+y0,p.x+x0+(x1-x0)*f,p.y+y0+(y1-y0)*f,i<2?w:Math.max(1,w-1))}}
 // in the air, over the fighters: the rest (light added, but what is solid: SKILL_SOLID)
@@ -107,7 +107,7 @@ function skillFxAir(){if(!B)return;if(FXP.length&&SKILL_FX.on){ctx.save();fxEach
   else if(p.k==='skMote'){const y=Math.round(p.y-p.rise*q),x=Math.round(p.x),f=Math.min(1,a*2);ctx.fillStyle='rgba('+p.col+','+f.toFixed(2)+')';ctx.fillRect(x-1,y,3,1);ctx.fillRect(x,y-1,1,3)}
   else if(p.k==='skShout'){const d=4+26*q,f=a;ctx.fillStyle='rgba(255,210,120,'+(f*.85).toFixed(2)+')';for(let i=-6;i<=6;i++){const b=i/6*.7;ctx.fillRect(Math.round(p.x+p.f*Math.cos(b)*d),Math.round(p.y+Math.sin(b)*d*.8),1,1)}}
   else if(p.k==='skFlare'){const y=Math.round(p.y-q*6),x=Math.round(p.x);ctx.fillStyle='rgba(255,170,90,'+a.toFixed(2)+')';ctx.fillRect(x-2,y+2,1,1);ctx.fillRect(x-1,y+1,1,1);ctx.fillRect(x,y,1,1);ctx.fillRect(x+1,y+1,1,1);ctx.fillRect(x+2,y+2,1,1);ctx.fillStyle='rgba(255,255,220,'+a.toFixed(2)+')';ctx.fillRect(x,y,1,1)}
-  ctx.globalAlpha=1},fxOnMan);ctx.restore()}
+  ctx.globalAlpha=1},fxOnMan);ctx.restore();artFxAir()}// (the weapon arts': artfx.js)
   skillBannerAir()}
 /* ---------- the War Banner (B.banner, battle/combat.js: its point, reach r, time left t, side) ---------- */
 const BANNER_AT=new WeakMap();
@@ -136,5 +136,6 @@ function skillBolt(a){if(!SKILL_FX.on||!FLAMES.on||!(a.src&&a.src.splash>=28))re
   const fl=Math.floor(performance.now()/70)%4;ctx.save();effectTransform(a.x,a.y);for(let i=T.length-1;i>=0;i--){const r=Math.max(1,4-Math.round(i*.6)),pf=firePuff(r,Math.min(3,1+Math.floor(i/2)),(fl+i)%4);ctx.globalAlpha=1-i/T.length*.6;ctx.drawImage(pf,Math.round(T[i][0])-r-1,Math.round(T[i][1])-r-1)}
   ctx.globalAlpha=1;const pf=firePuff(4,0,fl);ctx.drawImage(pf,Math.round(a.x)-5,Math.round(a.y)-5);ctx.fillStyle='#ffffff';ctx.fillRect(Math.round(a.x)-1,Math.round(a.y)-1,2,2);ctx.restore();return true}
 // (on a man slowed by frost: rime at his feet, a glint now and then; render.js drawUnit, with the armour's glint)
-function skillMark(u,x,y,h){if(!SKILL_FX.on||!(u.slow>0)||u.hp<=0||fxLite())return;const t=performance.now()/1000,id=u.id|0;ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(170,220,255,.55)';
+// (and a weapon art's marks: artfx.js artMark)
+function skillMark(u,x,y,h){if(u.art)artMark(u,x,y,h);if(!SKILL_FX.on||!(u.slow>0)||u.hp<=0||fxLite())return;const t=performance.now()/1000,id=u.id|0;ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(170,220,255,.55)';
   ctx.fillRect(Math.round(x)-3,Math.round(y),2,1);ctx.fillRect(Math.round(x)+2,Math.round(y),2,1);if(Math.floor(t*4+id)%6===0){ctx.fillStyle='#ffffff';ctx.fillRect(Math.round(x)+(id%5)-2,Math.round(y-h*.5),1,1)}ctx.restore()}

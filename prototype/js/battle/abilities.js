@@ -14,7 +14,7 @@ function kitOf(u,id){
     pay:()=>{if(!spend(A.sp,A.mp))return false;if(A.mp)train('spell',1.5);return true}}}
   const C=ChampionMind.stateOf(u),ch=u.unit&&u.unit.isChar?u.unit:null,sp=ch?ch.skill('spell'):0,A=ch?abilOf(ch.o,id,sp):{...ABILITIES[id],...NO_TUNE};
   return{u,st:C,A,sm:(ABILITIES[id].magic?1+.04*sp:1)*wx,hero:false,
-    strike:(e,m,o)=>{o=o||{};hit(u,e,u.s.dmg*m,o.dt);if(o.kb)knock(e,u.x,u.y,o.kb);if(o.stun)stun(e,o.stun)},
+    strike:(e,m,o)=>{o=o||{};if(o.crit&&Math.random()<o.crit)m*=1.8;hit(u,e,u.s.dmg*m,o.dt);if(o.kb)knock(e,u.x,u.y,o.kb);if(o.stun)stun(e,o.stun)},
     can:keep=>C.sp>=A.sp+(keep&&A.sp?CHAR_AI.keepSp:0)&&C.mp>=A.mp,
     pay:()=>{if(C.sp<A.sp||C.mp<A.mp)return false;C.sp-=A.sp;C.mp-=A.mp;if(A.sp)C.spT=0;return true}}}
 const foesOf=u=>B.units.filter(e=>battleEnemy(e,u)&&e.hp>0);
@@ -51,9 +51,10 @@ const CAST={
   banner(u,K){const A=K.A,R=100*A.r,T=8+A.dur;B.banner={x:u.x,y:u.y,r:R,t:T,team:u.team};
     for(const o of B.units)if(battleFriend(o,u)&&o.hp>0&&Math.hypot(o.x-u.x,o.y-u.y)<R)o.wardT=T;vfxRing(u.x,u.y,R*.8,'232,185,74',.6);vfxOn(u,()=>vfxBurst(u.x,u.y-fxUp(14),12,'#ffe08a',10,40,'ember',30));castSay(u,'BANNER','#e8b94a')}
 };
-// cast it: paid and cooled down, or false (your hero's own checks first: combat.js castSkill)
+// cast it: paid and cooled down, or false (your hero's own checks first: combat.js castSkill; what a weapon art needs there first:
+// weaponarts.js ART_NEEDS; what its cast tells, with its event)
 function castAbility(u,id,at){
-  const K=kitOf(u,id);if(K.st.cds[id]>0||Weather.skillBan(id,B.env&&B.env.w)||!K.pay())return false;K.st.cds[id]=K.A.cd;CAST[id](u,K,at);battleEvent('cast',{u,id,st:K.st,at,A:K.A});
+  const K=kitOf(u,id);if(K.st.cds[id]>0||Weather.skillBan(id,B.env&&B.env.w)||ART_NEEDS[id]&&!ART_NEEDS[id](u,K)||!K.pay())return false;K.st.cds[id]=K.A.cd;const x=CAST[id](u,K,at);battleEvent('cast',{u,id,st:K.st,at,A:K.A,...x});
   if(!K.hero&&!['cry','heal','banner'].includes(id))castSay(u,ABILITIES[id].n);return true}
 // a leap or a dash under way (your hero's and a champion's): true while it lasts
 function leapStep(u,st,dt){
@@ -94,6 +95,7 @@ function chooseAbility(u){
   const c={foes,mine,near,close,d,knot};
   for(const id of ABILITY_ORDER){if(!ids.includes(id))continue;const S=ABILITIES[id],K=kitOf(u,id);
     if(K.st.cds[id]>0||Weather.skillBan(id,B.env&&B.env.w)||!K.can(true)||S.melee&&hasBow(u)||S.needs==='bow'&&(!hasBow(u)||K.hero&&heroShotsLeft()<4))continue;
+    if(S.wpn&&(!artHeld(u,S)||S.shots&&!artShots(u,S.shots)))continue;// (a weapon art: its weapon in hand, its arrows: weaponarts.js)
     const at=ABILITY_WHEN[id](u,K,c);if(!at)continue;const p=at===true?null:at;
     if(K.hero){if(p)CharacterMind.of(u).aimAt(p);castSkill(id);return K.st.cds[id]>0}
     return castAbility(u,id,p||{x:close.x,y:close.y})}
