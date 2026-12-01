@@ -66,7 +66,7 @@ function drawBlade(set,hx,hy,deg,k,Tm,skin,len=WPN[k][0],thin=false,temper=0){if
 /* a missile in flight, pixel for pixel at the nearest of MISSILE_STEPS angles (the owner, 2026-11-06: "the spearhead, the arrow
    head"): its shaft, its head (an arrow's: a steel point and two barbs behind it; a javelin's: a leaf-shaped blade), an arrow's
    fletching; ax: its middle in its picture. MISSILE: each kind's [shaft from, to], head [from, to], barbs at, fletching, colours */
-const MISSILE_STEPS=16,MISSILE={arrow:{shaft:[-4,2],head:[3,4],barb:3,fletch:[-5,-4],wood:'#c8a878',steel:['#eef0f4','#a8b0bc','#6e7682'],feather:'#e8e2d0'},
+const MISSILE_STEPS=64,MISSILE={arrow:{shaft:[-4,2],head:[3,4],barb:3,fletch:[-5,-4],wood:'#c8a878',steel:['#eef0f4','#a8b0bc','#6e7682'],feather:'#e8e2d0'},
   javelin:{shaft:[-6,3],head:[4,6],barb:4,fletch:null,wood:'#9a6a3a',steel:['#eef0f4','#a8b0bc','#6e7682']}},MISSILE_PICS={};
 function missileSprite(kind,ang){const S=MISSILE_STEPS,i=((Math.round(ang/(2*Math.PI)*S)%S)+S)%S,key=kind+i;if(MISSILE_PICS[key])return MISSILE_PICS[key];
   const M=MISSILE[kind],R=9,g=pgrid(2*R+1,2*R+1),a=i/S*2*Math.PI,c=Math.cos(a),s=Math.sin(a),at=(t,n,col)=>pset(g,R+Math.round(c*t-s*n),R+Math.round(s*t+c*n),col);
@@ -74,6 +74,21 @@ function missileSprite(kind,ang){const S=MISSILE_STEPS,i=((Math.round(ang/(2*Mat
   if(M.fletch)for(let t=M.fletch[0];t<=M.fletch[1];t++){at(t,-1,M.feather);at(t,1,M.feather)}
   for(let t=M.head[0];t<=M.head[1];t++)at(t,0,t===M.head[1]?M.steel[0]:M.steel[1]);at(M.barb,-1,M.steel[2]);at(M.barb,1,M.steel[2]);
   const cv=pcanvas(g);cv.ax=R;return MISSILE_PICS[key]=cv}
+/* a missile on the move (the owner, 2026-12-01: "Can you also check arrow speed and frame? I see that its not smooth, recheck for all
+   projectiles"): set at the screen's nearest pixel, not the field's (at a zoom of 3 a field pixel is 3 of the screen's, so an arrow
+   rounded to it stepped unevenly); turned through MISSILE_STEPS angles (16 popped 22.5 degrees at a time, about 4 times an arc); and a
+   faint blur back along the way it came since the frame before, so one moving near its own length a frame does not strobe (a phone
+   at 30 frames a second: over it). Drawn only: where it was is kept aside (MISSILE_SEEN), never on its record ---------- */
+const MISSILE_BLUR={on:true,a:.34,min:.25,most:1.6,gap:.12},MISSILE_SEEN=new WeakMap();
+// (translate to (x, y) at the screen's nearest pixel; the transform a plain scale and shift, as the field's)
+function missileAt(x,y){const T=ctx.getTransform();ctx.translate((Math.round(T.a*x+T.e)-T.e)/T.a,(Math.round(T.d*y+T.f)-T.f)/T.d)}
+// (its blur back from its tail ((x, y) its middle), w field px wide, len its length, colour col: as far as it came since a frame ago (in the field's terms, so the
+//  camera's own panning blurs nothing), at most most of its length, none under min of it or after a pause)
+function missileBlur(a,x,y,w,len,col){const p=MISSILE_SEEN.get(a),now=performance.now(),M=MISSILE_BLUR;MISSILE_SEEN.set(a,{x,y,t:now});
+  if(!M.on||!p||now-p.t>M.gap*1000)return;const dx=x-p.x,dy=y-p.y,d=Math.hypot(dx,dy);if(d<len*M.min)return;
+  const L=Math.min(d,len*M.most),ux=dx/d,uy=dy/d,bx=x-ux*len/2,by=y-uy*len/2,T=ctx.getTransform(),x1=T.a*bx+T.e,y1=T.d*by+T.f,x0=T.a*(bx-ux*L)+T.e,y0=T.d*(by-uy*L)+T.f;
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);const g=ctx.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,'rgba('+col+',0)');g.addColorStop(1,'rgba('+col+','+M.a+')');
+  ctx.strokeStyle=g;ctx.lineWidth=Math.max(1,w*Math.abs(T.a));ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();ctx.restore()}
 // how he holds it now: [angle (degrees, 0 forward, -90 up), hand dx, hand dy] by what he is doing
 const HOLD={
   // at rest, on the march, in a charge, in guard near a foe, stunned, a parry (raised across before him: battle/defence.js) and
