@@ -1,0 +1,27 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>32-px dolls (draft)</title>
+<style>body{margin:0;padding:16px;background:#101014;color:#e8e4d8;font:14px Arial,sans-serif}h2{font-size:15px;margin:18px 0 6px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.cell{text-align:center;font-size:11px;color:#a8a498}canvas{image-rendering:pixelated;display:block}</style></head>
+<body>
+<h1 style="font-size:18px">32-px paper dolls, a draft (engine/doll32.js): not in the game</h1>
+<p>URL options: <code>?z=4</code> zoom, <code>&amp;team=red</code> the side's colour, <code>&amp;cell=1</code> the 32 x 32 cell marked.</p>
+<div id="out"></div>
+<script src="pixel.js"></script>
+<script src="doll.js"></script>
+<script src="doll32.js"></script>
+<script>
+// the draft's gallery: the looks standing, both ways; the walk and the blow; the gear apart; beside each, today's 16-px doll
+const Q=new URLSearchParams(location.search),Z=+Q.get('z')||4,TEAM=Q.get('team')||'blue',CELL=Q.get('cell')==='1',O=document.getElementById('out'),L=PX.DOLL32.LOOKS;
+// (a figure on a 32 x 32 cell's footing: the cell's box round it, the figure where the cell puts it)
+const big=(cv,lab,z)=>{z=z||Z;const pad=10,c=document.createElement('canvas'),W=32+2*pad,H=32+2*pad;c.width=W*z;c.height=H*z;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
+  const ox=pad-(cv.cell?cv.cell.x:0),oy=pad-(cv.cell?cv.cell.y:0);g.drawImage(cv,ox*z,oy*z,cv.width*z,cv.height*z);
+  if(CELL){g.strokeStyle='rgba(255,255,255,.25)';g.strokeRect(pad*z+.5,pad*z+.5,32*z-1,32*z-1)}
+  const d=document.createElement('div');d.className='cell';d.append(c,lab||'');return d};
+const row=(title,items)=>{const h=document.createElement('h2');h.textContent=title;const r=document.createElement('div');r.className='row';items.forEach(i=>r.append(i));O.append(h,r)};
+const doll=(n,more)=>PX.doll32({...L[n],team:L[n].team||TEAM,...(more||{})});
+row('Standing, facing left (as drawn)',Object.keys(L).map(n=>big(doll(n),n)));
+row('Standing, facing right (mirrored, as the game draws them)',Object.keys(L).map(n=>big(doll(n,{flip:true}),n)));
+for(const n of ['hero','militia','brann','knight'])row('Walking, four frames, and a blow (wind-up, strike, follow-through): '+n,[0,1,2,3].map(f=>big(doll(n,{pose:'walk',frame:f}),'walk '+f)).concat([0,1,2].map(f=>big(doll(n,{pose:'swing',frame:f}),'swing '+f))).concat([0,1,2,3].map(f=>big(doll(n,{pose:'walk',frame:f,flip:true}),'walk '+f+' R'))).concat([0,1,2].map(f=>big(doll(n,{pose:'swing',frame:f,flip:true}),'swing '+f+' R'))));
+row('Base bodies',Object.keys(PX.DOLL32.RACES).map(r=>big(PX.doll32({race:r,style:'bald',beard:false,parts:[['breeches','linen']]}),r)));
+</script>
+</body></html>
