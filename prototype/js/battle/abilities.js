@@ -53,7 +53,7 @@ const CAST={
 };
 // cast it: paid and cooled down, or false (your hero's own checks first: combat.js castSkill)
 function castAbility(u,id,at){
-  const K=kitOf(u,id);if(K.st.cds[id]>0||Weather.skillBan(id,B.env&&B.env.w)||!K.pay())return false;K.st.cds[id]=K.A.cd;CAST[id](u,K,at);battleEvent('cast',{u,id,st:K.st});
+  const K=kitOf(u,id);if(K.st.cds[id]>0||Weather.skillBan(id,B.env&&B.env.w)||!K.pay())return false;K.st.cds[id]=K.A.cd;CAST[id](u,K,at);battleEvent('cast',{u,id,st:K.st,at,A:K.A});
   if(!K.hero&&!['cry','heal','banner'].includes(id))castSay(u,ABILITIES[id].n);return true}
 // a leap or a dash under way (your hero's and a champion's): true while it lasts
 function leapStep(u,st,dt){
