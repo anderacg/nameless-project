@@ -19,18 +19,18 @@ const BASES={
   boots:{n:'Boots',slot:'feet',icon:'boots',v:8,m:t=>({spd:+(.02+.02*t).toFixed(2),travel:+(.01+.01*t).toFixed(2)})},
   mask:{n:'Mask',slot:'face',icon:'mask',v:8,m:t=>({block:+(.01+.01*t).toFixed(2)})},
   earring:{n:'Earring',slot:'ear',icon:'earring',v:10,m:t=>({crit:+(.01+.01*t).toFixed(2)})},
-  ring:{n:'Ring',slot:'ring',icon:'ring',v:6,m:t=>({hp:2+2*t})},
+  ring:{n:'Ring',slot:'ring',icon:'ring',v:6,m:t=>({hp:1+Math.floor(t/2)})},
   cloak:{n:'Cloak',slot:'cape',icon:'cloak',v:8,m:t=>({hp:3+3*t,vis:+(.02+.02*t).toFixed(2)})},
   pack:{n:'Pack',slot:'bag',icon:'pack',v:10,m:t=>({slots:2+t})},
-  axe:{art:'weapon_axe',n:'Axe',slot:'weapon',icon:'axe',hand:'one',v:12,tag:'pierce',m:t=>({dmg:+(2+1.8*t).toFixed(1),cd:.12})},
+  axe:{art:'weapon_axe',n:'Axe',slot:'weapon',icon:'axe',hand:'one',v:12,tag:'pierce',m:t=>({dmg:+(1.8+1.6*t).toFixed(1),cd:.12})},
   // shot: what one attack costs (sp stamina or mp mana), its cooldown and its damage multiplier
   bow:{art:'weapon_bow',n:'Bow',slot:'weapon',icon:'bow',hand:'two',v:12,kind:'ranged',shot:{sp:7,mp:0,cd:.62,mult:.95},m:t=>({dmg:+(1+1.3*t).toFixed(1)})},
   crossbow:{art:'weapon_crossbow',n:'Crossbow',slot:'weapon',icon:'crossbow',hand:'two',v:14,kind:'ranged',tag:'pierce',shot:{sp:10,mp:0,cd:1.05,mult:1.5,flat:true},m:t=>({dmg:+(1.5+1.5*t).toFixed(1)})},
   staff:{art:'weapon_staff',n:'Staff',slot:'weapon',icon:'staff',hand:'two',v:12,kind:'magic',shot:{sp:0,mp:7,cd:.78,mult:1.15},m:t=>({dmg:+(.5+1.2*t).toFixed(1),mp:6+6*t})},
   wand:{art:'weapon_wand',n:'Wand',slot:'weapon',icon:'wand',hand:'one',v:12,kind:'magic',shot:{sp:0,mp:4,cd:.5,mult:.7},m:t=>({dmg:+(.5+t).toFixed(1),mp:3+3*t})},
   dagger:{art:'weapon_dagger',n:'Dagger',slot:'weapon',icon:'dagger',hand:'one',v:8,m:t=>({dmg:+(.5+t).toFixed(1),cd:-.15})},
-  greatsword:{art:'weapon_greatsword',n:'Greatsword',slot:'weapon',icon:'blade',hand:'two',v:16,m:t=>({dmg:+(3+2.2*t).toFixed(1),reach:3,cd:.2})},
-  warhammer:{art:'weapon_warhammer',n:'Warhammer',slot:'weapon',icon:'club',hand:'two',v:16,tag:'pierce',m:t=>({dmg:+(3.5+2*t).toFixed(1),cd:.3})},
+  greatsword:{art:'weapon_greatsword',n:'Greatsword',slot:'weapon',icon:'blade',hand:'two',v:16,m:t=>({dmg:+(3+2.5*t).toFixed(1),reach:3,cd:.2})},
+  warhammer:{art:'weapon_warhammer',n:'Warhammer',slot:'weapon',icon:'club',hand:'two',v:16,tag:'pierce',m:t=>({dmg:+(4+2.5*t).toFixed(1),cd:.3})},
   // off hand: a shield blocks and makes right-click a shield bash; a tome feeds magic; a torch lights the way
   shield:{art:'weapon_shield',n:'Shield',slot:'offhand',icon:'shield',v:10,m:t=>({hp:4+4*t,block:+(.04+.02*t).toFixed(2)})},
   tome:{art:'weapon_tome',n:'Tome',slot:'offhand',icon:'tome',v:12,m:t=>t>=3?{mp:6+5*t,sk:{spell:1}}:{mp:6+5*t}},
@@ -42,6 +42,36 @@ const BASES={
   saddlebags:{n:'Saddlebags',slot:'macc',art:'item_saddlebags',icon:'pack',v:12,m:t=>({slots:1+Math.floor(t/2)})},
   belt:{n:'Belt',slot:'belt',icon:'belt',v:8,m:t=>({slots:1+Math.floor(t/2),hp:2+2*t})}
 };
+/* the balance (the owner, 2026-11-30: "rebalance all equipments and make set bonus"): a ring was 2 + 2 health a tier on each of ten
+   fingers (140 at adamant, more than any armour): 1 + 1 every second tier now (4 at adamant, 40 on ten fingers, under a helm); a
+   two-handed weapon a quarter more damage a second than a one-handed one of its tier (it gives up the shield): the greatsword
+   2.5 a tier (was 2.2), the warhammer 4 and 2.5 a tier (was 3.5 and 2, no more than the one-handed axe); the axe 1.6 a tier (was 1.8): it pierces
+   armour, so a little under the sword. The beasts' pieces each at least the ordinary gear of the tier their beast lives at
+   (data/monsters.js ITEMS) */
+/* sets: what you wear together gives more (GEAR_SETS; core/items.js gearSets, setMods: your hero's and a companion's numbers).
+   material: pieces of one material (any ordinary piece of its tier, a style's armour or helm, damaged or whole) in the worn slots
+     (slots: the weapon not among them), steps pieces for each step of its bonus (by: the whole of its bonus at that step, each
+     material its own: wood the road, bronze health, iron the guard, silver the crit, gold the lord's, mithril speed, adamant
+     the blow); named: the pieces (items) of a beast's set, worn anywhere, its bonus at so many of them (at); beast: any of the
+     beasts' pieces at all; culture: a people's armour and helms (the style's culture), at steps */
+const GEAR_SETS={slots:['head','body','arms','legs','feet','offhand','cape','belt'],
+  material:{steps:[3,5,7],
+    wood:{n:'Woodsman',by:[{travel:.03},{travel:.06,hp:4},{travel:.1,hp:8}]},
+    bronze:{n:'Bronze Guard',by:[{hp:6},{hp:12},{hp:20,block:.02}]},
+    iron:{n:'Ironclad',by:[{block:.02},{block:.04,hp:8},{block:.07,hp:14}]},
+    silver:{n:'Silverstrike',by:[{crit:.02},{crit:.04,hp:10},{crit:.07,hp:18}]},
+    gold:{n:'Gilded Lord',by:[{hp:10},{hp:18,vis:.05},{hp:28,vis:.1,sk:{lead:1}}]},
+    mithril:{n:'Mithril Dancer',by:[{spd:.03},{spd:.06,hp:14},{spd:.1,hp:24,crit:.03}]},
+    adamant:{n:'Adamant Wall',by:[{dmg:1},{dmg:2,hp:18},{dmg:4,hp:30,block:.05}]}},
+  named:{
+    dragon:{n:'Dragonborn',items:['dragonscale','dragonhelm','dragonfang','dragoncloak'],at:{2:{hp:20},3:{hp:30,crit:.05},4:{hp:40,crit:.05,dmg:4,block:.05,regen:.5}}},
+    wyrm:{n:'Wyrm Hunter',items:['wyrmspear','wyrmscale','wyrmeye'],at:{2:{hp:10,reach:4},3:{hp:10,reach:4,dmg:3,crit:.05}}},
+    sky:{n:'Sky Rider',items:['griffhelm','griffcharm'],at:{2:{travel:.08,vis:.08}}},
+    troll:{n:'Troll Blood',items:['trollhide','trollclub'],at:{2:{hp:15,regen:.5}}},
+    widow:{n:'Silk Shadow',items:['silkvest','widowcloak'],at:{2:{spd:.06,crit:.03}}}},
+  beast:{n:'Beast Slayer',steps:[3,5,7],by:[{crit:.03},{crit:.05,hp:15},{crit:.08,hp:25,dmg:2}],
+    items:['fangdagger','clawblade','trollclub','wyrmspear','bearcoat','silkvest','scorpplate','trollhide','fangcharm','tuskcharm','griffcharm','wyrmeye','dragonscale','dragonhelm','dragonfang','dragoncloak','wyrmscale','griffhelm','widowcloak']},
+  culture:{steps:[2,3],dwarf:{n:'Dwarven Forge',by:[{hp:12},{hp:20,block:.04}]},elf:{n:'Elven Grace',by:[{spd:.04},{spd:.07,crit:.03}]},orc:{n:'Horde Fury',by:[{dmg:1},{dmg:2,crit:.03}]}}};
 function describeGear(m,tag){
   const parts=Object.keys(m).filter(k=>GEAR_STAT[k]&&m[k]).map(k=>{const [n,u]=GEAR_STAT[k],v=u?Math.round(m[k]*100):m[k];return (v>0?'+':'')+v+u+' '+n});
   return cap1(parts.join(', '))+'.'+(tag==='spear'?' Fights as a spearman.':tag==='heavy'?' Heavy armor against arrows.':tag==='pierce'?' Pierces armor.':'');

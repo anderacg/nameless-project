@@ -1,6 +1,6 @@
 # Painted skill artwork — 2026-12-01
 
-Implemented 42 transparent skill illustrations in the same material style as the equipment artwork: 19 proficiencies, ten hero abilities, four basic moves and nine passive-effect families. Proficiency symbols show disciplines; ability symbols show the action rather than a generic inventory object. Blue/teal marks distinguish protection and movement, green marks recovery, purple marks mana, and warm impacts distinguish offensive skills.
+Implemented 42 transparent skill illustrations in the same material style as the equipment artwork: 19 proficiencies, ten core hero abilities, four basic moves and nine passive-effect families. Proficiency symbols show disciplines; ability symbols show the action rather than a generic inventory object. Blue/teal marks distinguish protection and movement, green marks recovery, purple marks mana, and warm impacts distinguish offensive skills.
 
 Masters: `proficiencies-source-2026-12-01.png` (six columns/four rows) and `abilities-source-2026-12-01.png` (six columns/three rows). Run `python prototype/art/ui/build-skill-icons.py`. The builder retains meaningful disconnected components such as arrows, slash strokes and sound arcs, removes low-opacity backdrop haze and tiny fragments, and fits each symbol in a consistently padded transparent 256 × 256 cell.
 
@@ -15,3 +15,5 @@ Validation note: the focused artwork, shared-icon and talent-rule suites pass, a
 ## Window material update
 
 Shared fieldbook windows now use matte plum covers, headers and control faces with restrained brass edges. Skills content uses a warm parchment page and dark ink for readable labels and descriptions. This replaces the oak-board backgrounds on headers, tabs, slots, navigation and selection cards without adding texture downloads. Selected/primary controls use a warm brass fill, hover brightens the plum, pressed controls depress slightly, and keyboard focus remains visible. The same materials apply to skill assignment menus through the shared fieldbook shell; layouts and skill artwork are retained.
+
+Remote integration: the nine newer weapon arts use matching existing painted action/weapon symbols through the same shared mapping. Their gameplay definitions, charged-skill behavior and learning rules are preserved.

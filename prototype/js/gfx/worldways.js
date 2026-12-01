@@ -195,8 +195,14 @@ function wayRoad(fx,fy,sd,hw,t,flat,land,k){const RR=WORLD_WAYS.road,C=WAY_COL,a
    height that player have to go up?"), as many steps as the height: bridgeFall(d, k): how far under its deck (fine px) it stands d
    fine px out along its stairs, a step of stair.rise down every stair.tread (lab px, k fine px each), the first at its deck's end */
 function bridgeFall(d,k){const S=WORLD_WAYS.bridge.stair;return d>0?Math.ceil(d/(S.tread*k))*S.rise*k:0}
-// (its height (fine px) t fine px along it from its first end: p its picture's measures (b.pr))
-function bridgeH(p,t){const k=p.r/2;return t<p.sA?p.DL-bridgeFall(p.sA-t,k):t>p.sB?p.DL-bridgeFall(t-p.sB,k):p.DL}
+/* down its middle no stairs but a ramp, for wheels (the owner, 2026-11-29: "Can we make the bridge have the center that has no stair
+   so it can make the caravan pass throguh? ... it make no sense to have only a stairs and no road for Carts"): stair.cart of its
+   width a cart way falling as steeply as the stairs beside it and as far, smooth; the stairs on both its sides for those on foot.
+   bridgeSlope(d): how far under its deck (fine px) the cart way lies d fine px out, never lower than the stairs' step there */
+function bridgeSlope(d){const S=WORLD_WAYS.bridge.stair;return d>0?d*S.rise/S.tread:0}
+// (its height (fine px) t fine px along it from its first end, v fine px off its middle line (its middle: the cart way): p its
+//  picture's measures (b.pr; cw: the cart way's half-width))
+function bridgeH(p,t,v=0){const k=p.r/2,d=t<p.sA?p.sA-t:t>p.sB?t-p.sB:0;return p.DL-(Math.abs(v)<=p.cw?bridgeSlope(d):bridgeFall(d,k))}
 function bridgePic(b,r){const BG=WORLD_WAYS.bridge,C=WAY_COL,lh=WORLD_TERRAIN.lh,k=r/2;
   {const mx=b.mx*r,my=b.my*r,ux=b.ux,uy=b.uy,nx=-uy,ny=ux,hl=b.L*r/2,hw=Math.round(b.hw*r),R=Math.round(BG.rail*k),SH=Math.ceil(BG.shade*k);
     // (what lies under it: the land's lift there (fine px) and whether it is water: the water as drawn where its chunk is painted, else the tiles')
@@ -216,7 +222,7 @@ function bridgePic(b,r){const BG=WORLD_WAYS.bridge,C=WAY_COL,lh=WORLD_TERRAIN.lh
     // (its stairs fall from the deck (bridgeFall) till they meet the land under them, never past it into a hollow with the land rising again)
     const ramp=(sg,e0)=>{const n=Math.ceil(DL*BG.stair.tread/BG.stair.rise);for(let e=0;e<=n;e++)if(upAt(sg*(hl+e0+e))>=DL-bridgeFall(e,k)-k)return e;return n};
     const rA=ramp(-1,eA),rB=ramp(1,eB),lo=-(hl+eA+rA),hi=hl+eB+rB,LEN=hi-lo,sA=-(hl+eA)-lo,sB=hl+eB-lo,
-      HL=Math.max(-lo,hi),pr=b.pr={lo,hi,sA,sB,DL,r,lA,lB},H=t=>bridgeH(pr,t);
+      HL=Math.max(-lo,hi),cw=Math.round(hw*BG.stair.cart),pr=b.pr={lo,hi,sA,sB,DL,r,lA,lB,cw},H=(t,v=0)=>bridgeH(pr,t,v);
     const CS=BG.cast,CX=Math.ceil(CS[0]*DL),CY=Math.ceil(CS[1]*DL);// (its shadow's reach from its deck at its highest: cast)
     const ext=Math.abs(ux)*HL+Math.abs(nx)*hw+2,eyt=Math.abs(uy)*HL+Math.abs(ny)*hw+2,bx0=Math.floor(mx-ext),bx1=Math.ceil(mx+ext)+SH+CX,by0=Math.floor(my-eyt),by1=Math.ceil(my+eyt);
     const py0=by0-DL-R-3,PW=bx1-bx0+1,PH=by1+SH+CY+2-py0+1,img=new ImageData(PW,PH),O=img.data;
@@ -240,7 +246,7 @@ function bridgePic(b,r){const BG=WORLD_WAYS.bridge,C=WAY_COL,lh=WORLD_TERRAIN.lh
        cast x its height over what lies under it away (fine px east and south a px of height), SH more, on the ground there at its
        own lift. So a deck high over a low bank lies well off its shadow, a ramp's shadow closes on it as it comes down, and one on
        the ground has none: its height read off the gap, where its shadow was SH px off it whatever its height) */
-    for(let y=by0;y<=by1;y++)for(let x=bx0-CX;x<=bx1;x++)if(inB(x,y)){const [t]=TV(x,y),hh=Math.max(0,H(t)-liftF(x,y)),gx=Math.round(x+SH+CS[0]*hh),gy=Math.round(y+SH+CS[1]*hh);
+    for(let y=by0;y<=by1;y++)for(let x=bx0-CX;x<=bx1;x++)if(inB(x,y)){const [t,v]=TV(x,y),hh=Math.max(0,H(t,v)-liftF(x,y)),gx=Math.round(x+SH+CS[0]*hh),gy=Math.round(y+SH+CS[1]*hh);
       put(gx,gy-liftF(gx,gy),[14,20,28],BG.shadow);if(hh>2)put(gx+1,gy-liftF(gx,gy),[14,20,28],BG.shadow)}
     // (a bridge running north and south: its piers stand out of its sides as cutwaters, pointed up- and downstream, each pier's lit
     //  cap and south face down to the water under its deck's beams, foam at its foot; its long sides show no piers else)
@@ -250,7 +256,7 @@ function bridgePic(b,r){const BG=WORLD_WAYS.bridge,C=WAY_COL,lh=WORLD_TERRAIN.lh
       for(let y=by0-out;y<=by1+out;y++)for(let x=bx0-out;x<=bx1+out;x++){if(!inP(x,y))continue;const lf=liftF(x,y),top=y-DL+beam+1;if(y-lf<=top)continue;
         put(x,top,inP(x,y-1)?C.stone[0]:C.cap);if(inP(x,y+1))continue;const lit=!inP(x-1,y);
         for(let yy=top+1;yy<y-lf;yy++)put(x,yy,course(x,yy,lit?1.08:.94));if(wetF(x,y)){put(x,y-lf,C.foam);put(x+1,y-lf,C.foam,150)}}}
-    for(let y=by0;y<=by1;y++)for(let x=bx0;x<=bx1;x++){if(!inB(x,y))continue;const [t,v]=TV(x,y),sy=y-Math.round(H(t)),pl=Math.floor(t/(4*k));
+    for(let y=by0;y<=by1;y++)for(let x=bx0;x<=bx1;x++){if(!inB(x,y))continue;const [t,v]=TV(x,y),sy=y-Math.round(H(t,v)),pl=Math.floor(t/(4*k));
       // (the deck: planks across, a thin gap between, knots, worn where the wheels go; a stone one's setts; shaded inside its north rail,
       //  lit along its north edge)
       let c;if(b.stone){const vv=v+hw,FW=FL.w*k,FH=FL.h*k;
@@ -260,12 +266,16 @@ function bridgePic(b,r){const BG=WORLD_WAYS.bridge,C=WAY_COL,lh=WORLD_TERRAIN.lh
       if(Math.abs(Math.abs(v)-hw*WORLD_WAYS.road.track)<1.3*k)c=tmul(c,.92);if(v*north>hw-1.5*k-2.5*k&&v*north<hw-1.5*k)c=tmul(c,.82);if(!inB(x,y-1))c=tmul(c,1.1);
       // (on its stairs: each tread a slab, shaded by turns, its outer edge lit; where they come down toward you, each one's riser
       //  under its edge, down to the tread below)
-      const dS=t<sA?sA-t:t>sB?t-sB:0;if(dS>0){const ST=BG.stair,TW=ST.tread*k,n=Math.ceil(dS/TW);c=tmul(b.stone?C.stone[1]:C.plank[0],ST.shade[n&1]);if(n*TW-dS<1)c=tmul(c,ST.nose)}
-      put(x,sy,c);if((t<sA||t>sB)&&inB(x,y+1)){const dz=Math.round(H(t))-Math.round(H(TV(x,y+1)[0]));for(let j=1;j<=dz;j++)put(x,sy+j,tmul(b.stone?C.stone[2]:C.beam[0],BG.stair.riser))}
+      // (down its middle the cart way: the deck's own setts or planks running on down the slope, a kerb between it and the stairs,
+      //  its side's face where it stands over the step beside it)
+      const dS=t<sA?sA-t:t>sB?t-sB:0;if(dS>0){const ST=BG.stair,TW=ST.tread*k,n=Math.ceil(dS/TW),av=Math.abs(v);
+        if(av>cw){c=tmul(b.stone?C.stone[1]:C.plank[0],ST.shade[n&1]);if(n*TW-dS<1)c=tmul(c,ST.nose)}else c=tmul(av>cw-k?(b.stone?C.stone[1]:C.beam[0]):c,av>cw-k?ST.kerb:ST.slope)}
+      put(x,sy,c);if((t<sA||t>sB)&&inB(x,y+1)){const [t2,v2]=TV(x,y+1),dz=Math.round(H(t,v))-Math.round(H(t2,v2)),way=Math.abs(v)<=cw&&Math.abs(v2)<=cw;// (the cart way coming down toward you: its own surface on down, no riser)
+        for(let j=1;j<=dz;j++)put(x,sy+j,way?c:tmul(b.stone?C.stone[2]:C.beam[0],BG.stair.riser))}
       // (a beam under its every edge)
       //  (its face under its edge where it stands over the ground: a stone one's dressed stone, its lit lip and its shade under it, not
       //   timber; a wooden one's beam; none where its end lies on the land)
-      const south=!inB(x,y+1),edge=south||!inB(x-1,y)||!inB(x+1,y),hg=Math.round(H(t))-liftF(x,y+1);
+      const south=!inB(x,y+1),edge=south||!inB(x-1,y)||!inB(x+1,y),hg=Math.round(H(t,v))-liftF(x,y+1);
       if(edge&&hg>1)for(let j=1;j<=Math.min(hg,beam);j++)put(x,sy+j,b.stone?(j===1?C.cap:j===beam?tmul(C.stone[2],.82):course(x,sy+j,.94)):j<=k?C.beam[0]:tmul(C.beam[0],.8));
       // (under its near (south) edge, down to what lies under it: piles braced between (a stone one's piers and arches), stone only at its
       //  very ends (its abutments); foam and a ripple at their feet in water)
@@ -286,7 +296,7 @@ function bridgePic(b,r){const BG=WORLD_WAYS.bridge,C=WAY_COL,lh=WORLD_TERRAIN.lh
         if(wet&&d<pw){put(x,gy,C.foam);put(x-1,gy+1,C.foam,170);put(x+1,gy+1,C.foam,170)}}}
     // (the rails on posts, or the parapets, along both its long sides on its very edge, rising rail px over it: a post every post px,
     //  a taller one at each corner, its top rail lit, its shadow under it, a middle rail; a stone one's parapet capped and coursed)
-    for(let y=by0;y<=by1;y++)for(let x=bx0;x<=bx1;x++){if(!inB(x,y))continue;const [t,v]=TV(x,y);if(!side(x,y,v))continue;const sy=y-Math.round(H(t)),end=Math.min(t,LEN-t),ps=((t%post)+post)%post<1.2*k;
+    for(let y=by0;y<=by1;y++)for(let x=bx0;x<=bx1;x++){if(!inB(x,y))continue;const [t,v]=TV(x,y);if(!side(x,y,v))continue;const sy=y-Math.round(H(t,v)),end=Math.min(t,LEN-t),ps=((t%post)+post)%post<1.2*k;
       if(b.stone){const pier=end<2.5*k||Math.abs(t-sA)<2*k||Math.abs(t-sB)<2*k,H=R+(pier?k:0);for(let j=1;j<=H;j++)put(x,sy-j,j===H?C.cap:j===H-1?C.stone[0]:j===1?tmul(C.stone[2],.8):(j===Math.ceil(H/2)||((x>>1)+(j>H/2?1:0))%3===0)?C.stone[2]:tmul(C.stone[1],1.04))}
       else if(end<1.5*k)for(let j=1;j<=R+2;j++)put(x,sy-j,j>=R+1?C.lit:j===1?C.beam[1]:C.beam[0]);
       else if(ps)for(let j=1;j<=R+1;j++)put(x,sy-j,j>=R?C.lit:C.beam[1]);
@@ -388,7 +398,7 @@ function bridgeShift(x,y){const P0=WorldArt.plan;if(!P0||!P0.ways||!P0.ways.brid
       if(v<la){const f=v/la;vx=b.ex+(A[0]-b.ex)*f;vy=b.ey+(A[1]-b.ey)*f}else if(v<la+ld){const f=(v-la)/ld;vx=A[0]+(Bp[0]-A[0])*f;vy=A[1]+(Bp[1]-A[1])*f}else{const f=(v-la-ld)/(lb||1);vx=Bp[0]+(b.fx-Bp[0])*f;vy=Bp[1]+(b.fy-Bp[1])*f}
       const qx=-b.uy,qy=b.ux;vx+=qx*q*.5;vy+=qy*q*.5}
     t=((vx-b.mx)*b.ux+(vy-b.my)*b.uy)*r-p.lo;const dq=Math.abs((vy-b.my)*b.ux-(vx-b.mx)*b.uy);
-    const on=t>=0&&t<=p.hi-p.lo&&dq<=b.hw+1,H=bridgeH(p,t),
+    const on=t>=0&&t<=p.hi-p.lo&&dq<=b.hw+1,H=bridgeH(p,t,dq*r),
       want=on?Math.max(H/r,liftAt(vx,vy)):liftAt(vx,vy);
     return [vx-x,vy-y-(want-liftAt(x,y)),on]}
   return null}

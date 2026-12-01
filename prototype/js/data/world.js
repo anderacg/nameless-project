@@ -103,6 +103,8 @@ const WORLD_FLORA={step:9,
    line smoothed over smooth times its half-width each way for it. wide: by its half-width (game px, hw a stream's to a big river's),
    its lanes out to edge of it, lit where the gate's noise is over on, its streaks len px long in its middle (mid less at its edge),
    speed times as quick, each every per times its length at least (the owner, 2026-11-18: "more line on the big river/stream");
+   ink: a streak's crest, body and tail, how strong (0 to 1; the owner, 2026-11-29: "Recheck water flow effect, right now it looks
+   weird": a wide river's long white streaks in most of its lanes read as rain on the water: fewer, shorter, fainter now).
    stride: a chunk's flow record's numbers a px. road: the lab's (LAB.road, the owner: "why the road scale not match with the lab?"):
    half-widths (a track, a road: both the lab's 13, 26 wide), its width wandering vary of it along it, its corners rounded (bend
    more cuts of its line); its worn look: a packed crown in
@@ -115,7 +117,7 @@ const WORLD_FLORA={step:9,
    bridge: its deck clear levels over the water, the road ramped up to it within ramp game px of each end; along its road's line
    across the water, over game px onto each bank; over open space (water, or more than open px under its beams) a pile every pile px
    at most (a stone bridge's arch every arch), evenly, nothing under it where its bank carries it; rails rail px tall, a
-   post every post px; no pier standing out of its sides within cut.end px of its very end (its abutment on the bank); its shadow shade px to the south-east and cast x its height over what lies under it more (east, south: worldways.js bridgePic), shadow its alpha (0-255); to a bank lower than its deck it comes down by stairs (the owner, 2026-11-21: "Why dont you make a stairs based on the height that player have to go up?"; worldways.js bridgeFall): a step of stair.rise down every stair.tread px (lab px), as many as its height, its treads shaded stair.shade by turns, each one's edge lit stair.nose, its riser stair.riser, one on them looked for within stair.run game px past its end; the road raised to its deck within fill game px of each end (0: none, the bank left as it lies and the stairs down to it; it was ramp px, an earth fill up to the deck, both its ends at one height); the road's fill under only abut game px of each
+   post every post px; no pier standing out of its sides within cut.end px of its very end (its abutment on the bank); its shadow shade px to the south-east and cast x its height over what lies under it more (east, south: worldways.js bridgePic), shadow its alpha (0-255); to a bank lower than its deck it comes down by stairs (the owner, 2026-11-21: "Why dont you make a stairs based on the height that player have to go up?"; worldways.js bridgeFall): a step of stair.rise down every stair.tread px (lab px), as many as its height, its treads shaded stair.shade by turns, each one's edge lit stair.nose, its riser stair.riser; down its middle a cart way with no steps, stair.cart of its half-width each side of its middle line, falling as the stairs do (worldways.js bridgeSlope), its surface the deck's shaded stair.slope, a kerb stair.kerb between it and the stairs; one on them looked for within stair.run game px past its end; the road raised to its deck within fill game px of each end (0: none, the bank left as it lies and the stairs down to it; it was ramp px, an earth fill up to the deck, both its ends at one height); the road's fill under only abut game px of each
    end, its open span the river and its banks as they are (worldways.js bridgeOpen); a brook under a road: a small bridge along
    the road, the brook's width and brook.span px of bank each side, its deck brook.clear levels over the water at least, none within
    brook.apart px of another bridge; on a track or over a brook under brook.ford px wide, a natural ford instead (shallow over gravel);
@@ -127,10 +129,10 @@ const WORLD_FLORA={step:9,
    deckLane) */
 const WORLD_WAYS={river:{step:1,spring:2.4,simp:.45,meanderL:110,meanderBig:18,hw:[0,10,22,38],brook:[2.6,4.8],bank:8,depth:[.36,.5,1,1.5],ford:.25,fordBar:{band:3,warp:3,blend:.42,gravel:.42,riffle:.6,stone:.2,cell:5},meander:6,mouth:1.6,tarn:{lv:3,w:3.2},
   flow:{lane:1.5,gate:22,on:.55,speed:10,period:30,len:7,edge:.7,smooth:2.5,stride:5,
-    wide:{hw:[1.5,9],edge:[.55,.88],on:[.62,.34],len:[5,15],mid:.45,speed:[1.3,.8],per:3.2}}},
+    wide:{hw:[1.5,9],edge:[.55,.88],on:[.62,.52],len:[5,11],mid:.45,speed:[1.3,.8],per:3.2},ink:[.5,.3,.16]}},
   road:{hw:[13,13],sh:22,vary:.18,bend:3,grade:.06,fade:36,biome:{mix:[.1,.3,.35,.22],patch:[.72,.56,.58,.6]},track:.42,wander:1.3,gravel:.07,puddle:.74,edge:3,wall:5},
   bridge:{clear:1.4,ramp:28,over:6,abut:4,open:3,brook:{span:3,clear:.6,apart:24,ford:1.6},pile:12,arch:26,rail:5,post:8,shade:3,shadow:96,
-    flag:{w:6,h:4,mortar:.86,kerb:2,vary:.14},cut:{out:5,half:3,end:10},reach:28,diag:.45,walk:2,cast:[.55,.3],fill:0,stair:{rise:2,tread:3,shade:[1,.92],nose:1.12,riser:.7,run:24}}};
+    flag:{w:6,h:4,mortar:.86,kerb:2,vary:.14},cut:{out:5,half:3,end:10},reach:28,diag:.45,walk:2,cast:[.55,.3],fill:0,stair:{rise:2,tread:3,shade:[1,.92],nose:1.12,riser:.7,run:24,cart:.55,kerb:.8,slope:.95}}};
 // (prints: footprints, the lab's: one every step px a man walks (a foot's stride: left, then right), side px off his way, fading over
 // fade s, max kept; on snow, sand, the marsh, and ground within bank px of drawn water, in their colours, a print's rim rim of its
 // strength: worldterrain.js stepPrint; each a foot's shape (PRINT_FOOT), pointing the way he walks)
@@ -163,12 +165,27 @@ const CAVE_ROCK={r:30,feather:16,warp:11,grain:3,up:6,flat:1.3,rock:.55,bare:.55
      most, eased in over soft fine px of height (a low step shades little, a cliff fully) and evened over even px each way so its
      edge is soft; on false: none */
 const WORLD_TERRAIN={face:{low:5,lowK:.62,over:2.4,overSc:6,overRock:1,overK:.9,root:.06,rootLen:4,rockN:[1.4,2.6],steep:[.85,1.15],sand:[1.05,1.4],blot:[5,4],mix:.7,band:5,block:[4,10],crackGap:.22,joint:.6,wob:4,wobSc:17,horizon:11,pebble:.03,shade:.12,sc:[6,15],foot:.22,foam:.3,log:false},prints:{step:2.6,side:.8,rim:.5,fade:40,max:4000,bank:6,kinds:{snow:0,sand:1,marsh:2,wet:3,grass:4,dirt:5},col:[[110,130,170],[150,112,66],[44,38,24],[96,78,52],[50,42,26],[54,38,22]],strong:[1,1,1,1,.85,.75],seen:2,pad:1.2},climWarp:14,climPick:{sc:7,k:2.2,grain:.3},snowPatch:{lo:.5,hi:.63,grain:.06,shade:9,tufts:.85},over:{keep:.25,grain:.08,feather:4,blur:3,warp:10},meadow:{at:.62,band:.06,quick:.3,grain:.025},shore:{warp:9,sc:34,bias:.15,hold:3,calm:.5,river:.62,bank:.6,lip:2,unstep:3,reach:12,ice:16,basin:7},liftMax:20,steepG:.22,cliffG:.44,lh:8,detail:.7,sc:46,mount:1.5,steps:{from:.16,to:.32,min:.45,band:1},falls:{lip:4,pool:9,wide:1.2,rapid:{hw:8,mouth:48,join:16,bridge:14,ramp:22,white:.09,streak:5}},edge:{lip:1.22,lip2:1.09,lipLow:1.12,foot:.68,foot2:.84},rim:{drop:3,north:.58,side:.7,soft:.5},cast:{on:true,dir:[.55,.3],len:1.6,most:18,dark:.34,soft:6,even:2},flat:6,rock:11,snow:14,wet:5,sand:34,dune:80,oasis:22,pools:{at:.56,lo:4,deep:3.5,sc:44},blend:{r:8,k:.85,warp:10},
-  decor:{flower:[[236,220,90],[236,240,246],[200,150,210],[240,160,120]],marram:[[214,204,150],[180,172,116]],drift:[[160,138,108],[196,178,146]],shell:[238,230,216],litter:[[110,92,50],[96,80,44],[128,104,58]]},bank:5,depth:.32,clear:.9,water:{murk:.3,clear:.6,mouth:18,rim:1.6,hw:6,foam:.5,bankFoam:.4},shade:.55};
+  decor:{flower:[[236,220,90],[236,240,246],[200,150,210],[240,160,120]],marram:[[214,204,150],[180,172,116]],drift:[[160,138,108],[196,178,146]],shell:[238,230,216],litter:[[110,92,50],[96,80,44],[128,104,58]]},bank:5,depth:.32,clear:.9,water:{murk:.3,clear:.6,mouth:30,up:2,rim:1.6,hw:6,foam:.5,bankFoam:.4},shade:.55};
 /* the map's ground from stored pieces (gfx/tileground.js TileSet, tileChunk; the owner, 2026-11-24: "would it better if we skip those
    drawing by using tileset concept?"): on (true; 'phone': on a phone only; a page's ?tiles on, ?tiles=0 off); period: a stored
    texture's side (fine px, seamless); cross: the px its edges cross over; noise: the stored edge noise's side; rag: how ragged an edge
    between two grounds is (the noise's share of the threshold); hs: the land's heights' grid (game px); bufs: the painter's buffers kept; water.band: the depth (levels) of each stored water band */
 const TILE_GROUND={on:false,period:128,cross:16,noise:256,rag:.55,hs:4,bufs:2,water:{band:[.2,.7,1.4]}};
+/* the map's ground from a tile atlas (gfx/tileatlas.js TileAtlas, atlasChunk, atlasSheet; the owner, 2026-12-01: "convert current tiles
+   into tileset and cover 8 directional tiles, angle tile, blend tiles, hill, edge and etc. the tileset is 32x32 per tile"; "I like it
+   please extend for waters and etc"): a prototype, on (a page's ?atlas on, ?atlas=0 off); piece: a piece's side (px: a map tile at the
+   scene's 2x); variants: of each piece, picked by the tile's hash; edge: px at a piece's rim every variant keeps to the first's (so any
+   meets any); rag: how ragged the edge between two grounds is; grounds: the order they are laid in, the lowest first (TERK's names;
+   deep, mid, shallow: still water's bands, a wide river's each over its band); water: band (the depth (levels) a corner's water's
+   piece turns mid, then deep: only its shape, its colour is laid by its depth px by px), reach (game px round the chunk its distance
+   to the land is reckoned over), smooth (game px the shore's mask is blurred over, so it is a curve), rag (how ragged the shore is
+   where it is cut again), mouth (game px a river's water eases into still water's over); light: the land's light, stronger than
+   today's painter's (slope: its slope's, lo and hi its darkest and lightest; cast: the high ground's shade); terrace: from (levels a step's height starts over), step (levels a step), face (fine px at 2x a
+   step's face), hill (tiles each way round a corner whose hills and mountains are counted, the share under which it has no steps,
+   the share from which its whole height: the plains and gentle woods flat, terraces on the hills), rag (its edge's), rock (levels: a
+   face of rock from), foot (its foot's darkening), shadow (on the ground below it), lip (its lip's light), side (its sides' shade) */
+const TILE_ATLAS={on:false,piece:32,variants:3,edge:5,rag:.35,grounds:['deep','mid','shallow','wet','sand','dune','bank','oasis','grass','meadow','wood','scree','rock','snow'],
+  water:{band:[.25,.8],reach:24,smooth:4,rag:.5,mouth:30},light:{slope:2,lo:-.3,hi:.22,cast:1.4},terrace:{from:4,step:4,face:14,hill:[3,.3,.6],rag:.3,rock:5,foot:.3,shadow:.3,lip:.18,side:.22}};
 const WORLD_SCALE={
   // every step on the map is moveStep(pace, d): pace (px per world second, unscaled) x d x move. Flee odds and chase choices
   // read the unscaled paces, so this changes how fast things look, never who outruns whom. .68 (D9): a band on foot some 9 px a

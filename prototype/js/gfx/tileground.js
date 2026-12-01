@@ -26,8 +26,9 @@ class TileSet{
     let lo=1,hi=0;for(const v of A){if(v<lo)lo=v;if(v>hi)hi=v}for(let k=0;k<A.length;k++)A[k]=(A[k]-lo)/(hi-lo||1);return this.nt=A}
   // a ground's texture in a climate (k: TERK, or TG_WATER + a depth band; river: a river's water), made when first asked
   get(ci,k){const key=ci*64+k;let t=this.tex.get(key);if(!t){const river=k>=TG_RIVER;t=this.seam((x,y)=>this.col(ci,river?k-8:k,river,x,y),601+key);this.tex.set(key,t)}return t}
-  // (a px's colour of ground k in climate ci at fine px (x, y): terLand's colours, its climate's grain and its small things)
-  col(ci,k,river,x,y){const Q=terrainPal()[ci],cl=CLIMS[ci],T=WORLD_TERRAIN,DC=T.decor,W=TILE_GROUND.water;
+  // (a px's colour of ground k in climate ci at fine px (x, y): terLand's colours, its climate's grain and its small things; plain: the
+  //  tundra's snow drifts left out (tileatlas.js lays them as a ground of their own))
+  col(ci,k,river,x,y,plain){const Q=terrainPal()[ci],cl=CLIMS[ci],T=WORLD_TERRAIN,DC=T.decor,W=TILE_GROUND.water;
     if(k>=TG_WATER){const b=k-TG_WATER,d=W.band[b],S=river?Q.river:Q.sea;
       if(cl==='frost'&&!river&&b===0){let c=tpick(Q.ice,x,y,372);if(Math.abs(wnoise2(x/10,y/10,373)-.5)<.018)c=tmul(c,.86);return c}
       let c=d<.4?tmix(S[0],S[1],d/.4):d<1?tmix(S[1],S[2],(d-.4)/.6):tmix(S[2],S[3],Math.min(1,d-1));const bed=river?Q.pebble[Math.floor(hs(x>>1,y>>1,374)*4)]:Q.bed[Math.sin(x*.35+y*.12+wnoise2(x/12,y/12,375)*6)>.55?0:1],
@@ -47,7 +48,7 @@ class TileSet{
       case TERK.meadow:c=tpick(Q.meadow,x,y,356);if(q<.05&&q>=.03)c=DC.flower[Math.floor(hs(x,y+1,581)*4)];else if(q<.03)c=tmul(Q.grass[q<.012?0:1],.72);break;
       default:c=tpick(Q.grass,x,y,357);if(q<.03)c=tmul(Q.grass[q<.012?0:1],.72);else if(q2<.015)c=tmul(Q.grass[0],.62)}
     if(cl==='desert'&&(k===TERK.grass||k===TERK.dune))c=tmul(c,1+.05*Math.sin(x*.3+y*.85+wnoise2(x/20,y/20,358)*7));
-    else if(cl==='frost'&&(k===TERK.grass||k===TERK.meadow)){const a=snowDrift(x,y);if(a>0){const sd=wnoise2(x/T.snowPatch.shade,y/T.snowPatch.shade,366);c=tmix(c,sd<.45?tmix(Q.meadow[2],Q.meadow[0],sd/.45):tmix(Q.meadow[0],Q.meadow[1],Math.min(1,(sd-.45)/.4)),a)}}
+    else if(cl==='frost'&&!plain&&(k===TERK.grass||k===TERK.meadow)){const a=snowDrift(x,y);if(a>0){const sd=wnoise2(x/T.snowPatch.shade,y/T.snowPatch.shade,366);c=tmix(c,sd<.45?tmix(Q.meadow[2],Q.meadow[0],sd/.45):tmix(Q.meadow[0],Q.meadow[1],Math.min(1,(sd-.45)/.4)),a)}}
     else if(cl==='swamp'&&k===TERK.meadow&&wnoise2(x/5,y/5,364)>.72)c=tmix(c,[120,136,130],.35);
     return c}
 }
@@ -65,11 +66,11 @@ function tgKind(ci,e,g,dd,wd,fx,fy){const T=WORLD_TERRAIN,wob=wnoise2(fx/50,fy/5
   if(dw<T.wet+wob*4)return TERK.wet;if(dw<T.sand+wob*12&&e<1.2)return TERK.sand;if(dw<T.dune+wob*20&&e<1.6&&CLIMS[ci]!=='swamp')return TERK.dune;
   if(wd>.5)return TERK.wood;return meadowShare(fx,fy)>=.5?TERK.meadow:TERK.grass}
 
-// the chunk X, Y, w x h (game px) painted r times finer into rec.fcv: terrainChunk's inputs and records (rec.fcv, fr, wet, shd, lift,
-// dep, shore, flow, props, grass), from the stored pieces
-function* tileChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
-  const T=WORLD_TERRAIN,TG=TILE_GROUND,PAL=terrainPal(),LV=WM.lv||(WM.lv=reliefOf(WM)),LH=landHeight(WM),WY=waysOf(P),WV=WORLD_WAYS,Rv=WM.river,k2=r/2,TS=16,R2=TS*r;
-  const W2=w*r,H2=h*r,HE2=HE*r,PS=TILES.P,PM=PS-1,NT=TILES.noise(),NN=TILES.N,NM=NN-1,nz=(x,y)=>NT[(y&NM)*NN+(x&NM)];
+// (the corners of chunk X, Y, w x HE (game px) at r, as the stored pieces read them (tileChunk, and tileatlas.js atlasChunk): each
+//  corner's height, its water's level (-1 land), its ground's key (climate x 32 + ground) and rank, its water's depth, the land's
+//  distance to the water; the land's heights on the finer grid and their step shares)
+function* tgCorners(P,X,Y,w,HE,r){
+  const T=WORLD_TERRAIN,TG=TILE_GROUND,LV=WM.lv||(WM.lv=reliefOf(WM)),LH=landHeight(WM),WY=waysOf(P),Rv=WM.river,TS=16;
   const ow=ti=>tiles[ti]===T_WATER&&(!(Rv[ti]&3)||WY.mouth[ti]),tAt=(tx,ty)=>Math.max(0,Math.min(MH-1,ty))*MW+Math.max(0,Math.min(MW-1,tx));
   // (a wide river's tiles (two tiles or more: its water the tiles', its banks smooth, as terrainChunk's), kept with the ways)
   if(!WY.WR){const A=WY.WR=new Uint8Array(MW*MH),B=WY.WRN=new Uint8Array(MW*MH);for(let i=0;i<MW*MH;i++)A[i]=tiles[i]===T_WATER&&(Rv[i]&3)>=2&&!WY.mouth[i]?1:0;
@@ -104,6 +105,13 @@ function* tileChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
   for(let b=0;b<CB;b++)for(let a=0;a<CA;a++){const c=b*CA+a;if(CW[c]>=0)continue;const bank=CR[c]===255,gx=(A0+a)*TS,gy=(B0+b)*TS,ci=CK[c]>>5,i=Math.max(1,Math.min(HA-2,Math.round((gx-HX0)/HS))),j=Math.max(1,Math.min(HB-2,Math.round((gy-HY0)/HS)));
     const g=Math.hypot((HE_[j*HA+i+1]-HE_[j*HA+i-1])/(2*HS),(HE_[(j+1)*HA+i]-HE_[(j-1)*HA+i])/(2*HS)),k0=tgKind(ci,CE[c],g,CD[c],terWood(WY.land,gx,gy),gx*r,gy*r),k=bank&&k0!==TERK.rock&&k0!==TERK.snow&&k0!==TERK.scree?TERK.bank:k0;CK[c]=ci*32+k;CR[c]=TG_RANK[k]*4+ci}
   yield;
+  return{ow,WR,wat,A0,B0,CA,CB,NC,CE,CW,CK,CR,CD,CP,HS,HX0,HY0,HA,HB,HE_,HSW}}
+// the chunk X, Y, w x h (game px) painted r times finer into rec.fcv: terrainChunk's inputs and records (rec.fcv, fr, wet, shd, lift,
+// dep, shore, flow, props, grass), from the stored pieces
+function* tileChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
+  const T=WORLD_TERRAIN,TG=TILE_GROUND,PAL=terrainPal(),WY=waysOf(P),WV=WORLD_WAYS,k2=r/2,TS=16,R2=TS*r;
+  const W2=w*r,H2=h*r,HE2=HE*r,PS=TILES.P,PM=PS-1,NT=TILES.noise(),NN=TILES.N,NM=NN-1,nz=(x,y)=>NT[(y&NM)*NN+(x&NM)];
+  const CS=yield* tgCorners(P,X,Y,w,HE,r),{A0,B0,CA,CB,NC,CE,CW,CK,CR,CD,CP,HX0,HY0,HA,HB,HE_,HSW,HS}=CS;
   // (each tile's grounds: those of its sixteen corners, highest first, with their keys; one alone, the tile is that ground)
   const CN=new Uint8Array(NC),CC=new Uint8Array(NC*16),CY=new Uint8Array(NC*16),CMK=new Uint16Array(NC*16),TX=[];
   for(let b=1;b<CB-2;b++)for(let a=1;a<CA-2;a++){const cell=b*CA+a,c0=cell-CA-1,o=cell*16;let n=0;
@@ -188,7 +196,12 @@ function* tileChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
     if(!(fx&31))yield}
   rec.fcv=mkcv(W2,H2);rec.fcv.getContext('2d').putImageData(out,0,0);rec.fr=r;
   {const o=[];for(let k=0,j=0;k<SH.length;k+=3,j++)if(DEPF[SH[k+1]*W2+SH[k]]===SR[j])o.push(SH[k],SH[k+1],SH[k+2]);rec.shore=Int16Array.from(o);rec.flow=new Int16Array(0);rec.shoreCut=0;rec.flowCut=0}
-  // (the records the game reads, as terrainChunk's: each game px wet or not, its distance to the drawn land, its lift, its ground row)
+  yield* tgRecords(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r,CS,WK,LFF,DEPF,TOP,RF,DF,bankF);BF.rec=null}
+// (a chunk's records from its fine px (WK: water, 1 still, 2 a river's; LFF: lift; DEPF, TOP: each screen px's ground row and whether a
+//  top) and its corners (C: tgCorners'), as terrainChunk's: each game px wet or not, its distance to the drawn land, its lift, its ground
+//  row; then what stands on it (terrainProps), given its game px levels, sea and water's distance from the corners (tileChunk, atlasChunk))
+function* tgRecords(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r,C,WK,LFF,DEPF,TOP,RF,DF,bankF){
+  const {ow,A0,B0,CA,CE,CD}=C,TS=16,lh=WORLD_TERRAIN.lh,W2=w*r,H2=h*r,HE2=HE*r;
   {const WE=rec.wet=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)WE[y*w+x]=WK[(y*r+(r>>1))*W2+x*r+(r>>1)];
     const SD=rec.shd=new Uint8Array(w*h),D=new Uint16Array(w*h);for(let k=0;k<w*h;k++)D[k]=WE[k]?765:0;
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const k=y*w+x;if(!D[k])continue;let v=D[k];if(x>0)v=Math.min(v,D[k-1]+3);if(y>0){v=Math.min(v,D[k-w]+3);if(x>0)v=Math.min(v,D[k-w-1]+4);if(x<w-1)v=Math.min(v,D[k-w+1]+4)}D[k]=v}
@@ -196,7 +209,6 @@ function* tileChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
     for(let k=0;k<w*h;k++)SD[k]=Math.min(255,Math.round(D[k]/3))}
   yield;
   {const LI=rec.lift=new Int16Array(w*h),DE=rec.dep=new Int16Array(w*h).fill(-1);for(let y=0;y<h;y++)for(let x=0;x<w;x++){LI[y*w+x]=LFF[(y*r+(r>>1))*W2+x*r+(r>>1)];const d=DEPF[(y*r)*W2+x*r];DE[y*w+x]=d<0?-1:Y+((d/r)|0)}}
-  // (what stands on it: terrainProps's, given its game px levels, sea and water's distance from the corners)
   const gx0=X-2,gy0=Y-2,GW=w+4,GH=HE+4,Lv=new Float32Array(GW*GH),St=new Float32Array(GW*GH),LF=new Int16Array(GW*GH),SEA=new Uint8Array(GW*GH),DW=new Float32Array(GW*GH);
   for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const gx=gx0+i,gy=gy0+j,tx=Math.floor(gx/TS),ty=Math.floor(gy/TS),c=(ty-B0)*CA+tx-A0,fu=(gx-tx*TS+.5)/TS,fv=(gy-ty*TS+.5)/TS,k=j*GW+i;
     const e=(CE[c]*(1-fu)+CE[c+1]*fu)*(1-fv)+(CE[c+CA]*(1-fu)+CE[c+CA+1]*fu)*fv;Lv[k]=e;St[k]=e;DW[k]=(CD[c]*(1-fu)+CD[c+1]*fu)*(1-fv)+(CD[c+CA]*(1-fu)+CD[c+CA+1]*fu)*fv;
@@ -204,7 +216,7 @@ function* tileChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
   const at=(gx,gy)=>(gy-gy0)*GW+gx-gx0,lfAt=(jx,jy)=>{const fx=jx-X*r,fy=jy-Y*r;return fx>=0&&fy>=0&&fx<W2&&fy<HE2?LFF[fy*W2+fx]:LF[at(Math.floor(jx/r),Math.floor(jy/r))]};
   const vis=(jx,jy)=>{const L=lfAt(jx,jy),sy=jy-Y*r-L,sx=jx-X*r;return sy<0?-2:sy>=H2||sx<0||sx>=W2?-3:DEPF[sy*W2+sx]===jy-Y*r&&TOP[sy*W2+sx]?sy:-1};
   const inW=(gx,gy)=>gx>=gx0&&gy>=gy0&&gx<gx0+GW&&gy<gy0+GH;
-  yield* terrainProps(rec,P,F,G,KP,X,Y,w,h,x0,y0,ww,r,vis,Lv,St,at,{RF,DF,seaT:ow,seaAt:(gx,gy)=>inW(gx,gy)&&SEA[at(gx,gy)]===1,dw:(gx,gy)=>inW(gx,gy)?DW[at(gx,gy)]:99,bankF,LF,lfAt,DEPF,W2,H2,PL:new Uint8Array(W2*HE2)});BF.rec=null}
+  yield* terrainProps(rec,P,F,G,KP,X,Y,w,h,x0,y0,ww,r,vis,Lv,St,at,{RF,DF,seaT:ow,seaAt:(gx,gy)=>inW(gx,gy)&&SEA[at(gx,gy)]===1,dw:(gx,gy)=>inW(gx,gy)?DW[at(gx,gy)]:99,bankF,LF,lfAt,DEPF,W2,H2,PL:new Uint8Array(W2*HE2)});}
 // (the stored strips: a face's look by its kind (0 earth, 1 rock, 2 sand, 3 a fall's white water) in a climate, P wide (along the
 //  face, seamless), 64 rows (its depth under the lip's level, by the level it stands at: strata run level))
 TileSet.prototype.faceOf=function(ci,kind){const key=ci*4+kind;let t=this.face.get(key);if(t)return t;const P=this.P,Q=terrainPal()[ci],FC=WORLD_TERRAIN.face,O=new Uint8ClampedArray(64*P*3);

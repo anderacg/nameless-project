@@ -92,5 +92,26 @@ Kit.suite(({ok,info})=>{
     const cnt=f=>{let k=0;const r=Math.random;Math.random=()=>{k++;return rnd0()};try{f()}finally{Math.random=r}return k};
     const kOn=cnt(()=>t.vfxExplode(0,0,30));F.on=false;const kOff=cnt(()=>t.vfxExplode(0,0,30));F.on=true;ok(kOn===kOff,'and the same draws of Math.random either way ('+kOn+')')}
    finally{L.exit()}})
+  // ---- a dragon's breath (the owner, 2026-11-30: "Now enhance effects to be more cool looking"): its jet of fire from its jaws, puffs
+  //  of pixels cooling as they fly, blazes, sparks and a scorch where it lands, smoke after; drawn only (the battle's dice and state
+  //  as before), never Math.random; off, nothing
+  {Kit.world();t.startBattle({enemies:['dragon'],tournament:false});Kit.engage();const B=t.B,b=B.units.find(u=>u.type==='dragon'),m=B.units.find(u=>u.team===0&&!u.hero)||B.hero,S=t.BREATH,X=t.FXP,T0=2e7;
+   const L=()=>(0,eval)('BREATHS'),cnt=f=>{let k=0;const r=Math.random;Math.random=()=>{k++;return rnd0()};try{f()}finally{Math.random=r}return k};
+   m.hp=m.max=1e4;b.x=m.x+50;b.y=m.y;b.z=0;at(T0);const n0=B.parts.length;t.Actor.of(b).breathe(m);const J=L()[L().length-1],sp=B.parts.slice(n0);
+   ok(J&&J.t0===T0/1000&&sp.length===34&&sp.every(p=>t.BREATH_EMBERS.has(p)),'it breathes: a jet from its jaws to its mark, its 34 sparks drawn as embers');
+   X.length=0;X.b=B;at(T0+S.travel*500);const w1=watch(()=>t.breathFxAir()),puffs=new Set(t.PUFF_PICS.values());
+   ok(w1.img.filter(c=>puffs.has(c)).length>=4&&w1.rnd===0&&!J.land,'on its way: its puffs of fire, no Math.random ('+w1.img.filter(c=>puffs.has(c)).length+' puffs)');
+   const pf=t.firePuff(5,0,1),d=pf.getContext('2d').getImageData(0,0,pf.width,pf.height).data,cols=new Set();for(let i=0;i<d.length;i+=4)if(d[i+3])cols.add('#'+[d[i],d[i+1],d[i+2]].map(v=>v.toString(16).padStart(2,'0')).join(''));
+   ok(pf===t.firePuff(5,0,1)&&[...cols].every(c=>F.ramp.includes(c))&&cols.has(F.ramp[0])&&!cols.has(F.ramp[5])&&t.firePuff(5,3,1)!==pf,'a puff: crisp pixels in the fire\'s colours, white-hot at heart, cooler ones redder; drawn once and kept');
+   at(T0+S.travel*1000+20);const w2=watch(()=>t.breathFxAir());
+   ok(J.land&&J.land.length===S.blazes&&X.filter(p=>p.k==='blaze').length===S.blazes&&X.some(p=>p.k==='spark')&&w2.rnd===0,'where it lands: '+S.blazes+' blazes, sparks');
+   at(T0+(S.travel+1)*1000);const w3=watch(()=>t.breathFxGround());ok(L().includes(J)&&w3.rnd===0,'its scorch on the ground while it cools');
+   at(T0+(S.travel+S.scorch.life+.5)*1000);t.breathFxGround();ok(!L().includes(J),'then gone ('+S.scorch.life+' s)');
+   b.z=34;at(T0+1e5);t.Actor.of(b).breathe(m);const A=L()[L().length-1];ok(A.y0<b.y-34&&A.y1>A.y0+30,'from the wing: from its jaws up there down to its mark');b.z=0;
+   const st=()=>JSON.stringify([B.parts.length,(B.vfx||[]).length,B.rings.length,B.slashes.length]),s0=st(),kJet=cnt(()=>t.breathFire(b.x,b.y-10,m.x,m.y-2,Math.PI,[]));
+   ok(kJet===0&&st()===s0,'its jet drawn only: no Math.random, nothing new among the battle\'s own (B.parts, B.vfx, B.rings, B.slashes)');
+   F.on=false;const k=L().length,n1=B.parts.length;t.Actor.of(b).breathe(m);F.on=true;
+   ok(L().length===k&&B.parts.length-n1===34,'FLAMES off: no jet, its 34 sparks as before');
+   at(1e7);Kit.world()}
  }finally{t.ctx.drawImage=img0;t.ctx.fillRect=rect0;Math.random=rnd0;performance.now=now0;F.on=on0;G.clock=clock;window.idleLife=life0}
 });

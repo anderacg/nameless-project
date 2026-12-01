@@ -58,6 +58,15 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,W=t.WIND,Wd=t.Wind,Lv=t.Leaves,WK=
    ok(calm===0&&first.length>0&&fell===first.length&&drift>=first.length*.8&&many<=W.leaf.most&&many>3,'under '+W.leaf.from+' none falls; in a gale the trees let leaves go, each falling and drifting downwind ('+first.length+' at first, '+many+' in the air and on the ground after 7 s, '+W.leaf.most+' at most)');
    ok(pool.out===Lv.list.length&&pool.made<=W.leaf.most+2,'each leaf is taken from the pool and no more made than are ever out at once ('+pool.made+' made, '+pool.out+' out)');
    const made=pool.made;run(W.leaf.rest+16,false);ok(Lv.list.length===0&&pool.out===0&&pool.idle>0&&pool.made===made,'landed, a leaf lies a moment, fades and is given back (all '+pool.idle+' idle again)');
+   // (riding the wind (the owner, 2026-11-29: "Leaf fall out from trees looks weird fix it, make it flow with the wind more"): leaves
+   //  let go with the wind held at s (a dozen times as many, to have enough): those up a while go at its speed (each by its own share), a breeze's slower;
+   //  landed a while, a gale skitters them on along the ground, a breeze leaves them lying)
+   {const rate=W.leaf.rate,ride=s=>{Wd.hold={s,d:1};Wd.read(0,0);pool.drain(Lv.list);Lv.t=0;run(5);
+      const up=Lv.list.filter(o=>o.z>1&&o.t>1.2),v=up.reduce((a,o)=>a+o.vx/o.k,0)/Math.max(1,up.length),grd=Lv.list.filter(o=>o.z===0&&o.t-o.land>1.2);
+      return{n:up.length,v,want:W.leaf.air+W.leaf.wind*s,skid:grd.filter(o=>Math.abs(o.vx)>2).length,grd:grd.length}};
+    W.leaf.rate=rate*12;let gale,breeze;try{gale=ride(1);breeze=ride(.35)}finally{W.leaf.rate=rate;pool.drain(Lv.list)}Wd.hold={s:1,d:1};
+    ok(gale.n>2&&breeze.n>2&&Math.abs(gale.v/gale.want-1)<.2&&Math.abs(breeze.v/breeze.want-1)<.2&&gale.v>breeze.v*2,'in the air a leaf goes with the wind: '+gale.v.toFixed(1)+' px a second in a gale (the wind '+gale.want+'), '+breeze.v.toFixed(1)+' in a breeze ('+breeze.want.toFixed(1)+'; '+gale.n+' and '+breeze.n+' leaves)');
+    ok(gale.grd>0&&breeze.grd>0&&gale.skid>=gale.grd*.8&&breeze.skid===0,'landed, a gale skitters it on along the ground ('+gale.skid+' of '+gale.grd+'), a breeze leaves it lying ('+breeze.grd+' lying)')}
    Wd.read(0,0);run(2);const some=Lv.list.length;A.on=false;trees();Lv.frame(cam);const off=Lv.list.length;A.on=true;Math.random=R0;
    ok(some>0&&off===0&&n===0,'Ambient life off: none; and no Math.random drawn ('+n+')')}
   // ---- the wind seen: streaks (the owner, 2026-11-29: "Can you add the wind effect?")

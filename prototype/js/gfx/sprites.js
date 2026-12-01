@@ -40,10 +40,19 @@ const FLINCH_POSE=41,LOOK_POSE=42,SHIFT_POSE=43,BRACE_POSE=44,GRIP_POSE=45,LIFE_
 // Climate is drawing context only; worn equipment owns fur and animal headwear.
 // (and the land's: clim, the climate he stands in, for a villager's clothes (data/dress.js FOLK_DRESS: a peasant, a worker, the folk);
 // dressedIn sets both by the climate)
-const DRESS={cold:false,clim:null},coldAt=(x,y)=>WINTER.on&&typeof climAt==='function'&&climAt(x,y)==='frost',dressClimAt=(x,y)=>typeof climAt==='function'?climAt(x,y):null;
+// (and armour: the suit he wears, a step of data/buffs.js ARMOUR_TIERS (0 his kind's own), armouredIn; drawn in it: armourLook; weapon:
+// his weapons' tempering, a step of WEAPON_TIERS, temperedIn: his look's temper, gfx/weapons.js drawBlade)
+// (barding: his mount's, a step of BARDING_TIERS, bardedIn: his look barded so, gfx/people.js drawBarding)
+const DRESS={cold:false,clim:null,armour:0,weapon:0,barding:0},coldAt=(x,y)=>WINTER.on&&typeof climAt==='function'&&climAt(x,y)==='frost',dressClimAt=(x,y)=>typeof climAt==='function'?climAt(x,y):null;
 function dressed(cold,f){const k=DRESS.cold;DRESS.cold=!!cold;try{return f()}finally{DRESS.cold=k}}
+function armouredIn(n,f){const k=DRESS.armour;DRESS.armour=n|0;try{return f()}finally{DRESS.armour=k}}
+function temperedIn(n,f){const k=DRESS.weapon;DRESS.weapon=n|0;try{return f()}finally{DRESS.weapon=k}}
+function bardedIn(n,f){const k=DRESS.barding;DRESS.barding=n|0;try{return f()}finally{DRESS.barding=k}}
+// (a soldier in all his group's kit: armour, weapons, barding (u.armour, temper, barding: world/buffs.js buffUnit))
+const kittedIn=(u,f)=>armouredIn(u.armour,()=>temperedIn(u.temper,()=>bardedIn(u.barding,f)));
+const armourLook=(L,n)=>{const A=BUFFS[ARMOUR_TIERS[n-1]];return A?{...L,surcoat:null,harness:false,...A.armour.look}:L};
 function dressedIn(clim,f){const k=DRESS.cold,c=DRESS.clim;DRESS.cold=!!(WINTER.on&&clim==='frost');DRESS.clim=clim||null;try{return f()}finally{DRESS.cold=k;DRESS.clim=c}}
-function spriteLook(type,team,hero,v,tint){const cg=COMPS[type]&&P.comps&&P.comps[type]&&P.comps[type].gear||null,L0=allyLook(lookOf(type,team===2?0:team,hero,hero?0:(v||0)%6,COMPS[type]?type:'',cg),team);const L1=DRESS.cold?winterLook(L0,v):L0,L2=ST[type]?.peasant&&DRESS.clim?folkDress(L1,DRESS.clim,(v|0)*3+1,true):L1;return tint?{...L2,team:tint}:L2}// (a peasant in his land's clothes, people.js folkDress)
+function spriteLook(type,team,hero,v,tint){const cg=COMPS[type]&&P.comps&&P.comps[type]&&P.comps[type].gear||null,L0=allyLook(lookOf(type,team===2?0:team,hero,hero?0:(v||0)%6,COMPS[type]?type:'',cg),team);const L1a=DRESS.cold?winterLook(L0,v):L0,L1b=DRESS.armour&&!hero&&armourable(type)?armourLook(L1a,DRESS.armour):L1a,L1c=DRESS.weapon&&!hero&&armable(type)?{...L1b,temper:DRESS.weapon}:L1b,L1=DRESS.barding&&!hero&&L1c.mount&&armourable(type)?{...L1c,barded:true,bard:BUFFS[BARDING_TIERS[DRESS.barding-1]].barding.look}:L1c,L2=ST[type]?.peasant&&DRESS.clim?folkDress(L1,DRESS.clim,(v|0)*3+1,true):L1;return tint?{...L2,team:tint}:L2}// (a peasant in his land's clothes, people.js folkDress)
 function unitSprite(type,team,hero,v,pose,bare,arm,tint,afoot){
   // a companion wears what you gave them: their weapon, armour and helm show (cg)
   const cg=COMPS[type]&&P.comps&&P.comps[type]&&P.comps[type].gear||null;
@@ -55,7 +64,7 @@ function unitSprite(type,team,hero,v,pose,bare,arm,tint,afoot){
     if(DOLL_FIGS.on&&DOLL_FIGS.edge)return spr[key]=s;
     const c=mkc(s.width*2,s.height*2,g=>g.drawImage(s,0,0,s.width*2,s.height*2));c.cw=s.cw*2;c.ch=s.ch*2;return spr[key]=c;}
   if(ST[type]&&ST[type].beast)return beastSprite(type,team===2?0:team,v,pose);
-  v=hero?0:(v||0)%6;pose=pose||0;const wk=(w,melee)=>bare&&melee?'m':w||'',key=type+team+(typeof Faces!=='undefined'?Faces.lookKey(hero,type):'')+(hero?'h'+P.race+wk(P.gear.weapon,heroKind()==='melee'&&!unarmed())+(P.gear.body||'')+(P.gear.head||'')+(P.gear.offhand||'')+(P.gear.cape||'')+(HERO_RIDES.on&&P.gear.mount||''):'')+(cg?'g'+wk(cg.weapon,cg.weapon&&(ITEMS[cg.weapon].kind||'melee')==='melee')+(cg.body||'')+(cg.head||'')+(cg.offhand||'')+(cg.cape||''):'')+'v'+v+'p'+pose+(bare==='bow'?'B':bare?'b':'')+(arm?'s':'')+(afoot?'f':'')+(tint?'c'+tint:'')+(DRESS.cold?'w':'')+(DRESS.clim&&ST[type]?.peasant?'d'+DRESS.clim:'');
+  v=hero?0:(v||0)%6;pose=pose||0;const wk=(w,melee)=>bare&&melee?'m':w||'',key=type+team+(typeof Faces!=='undefined'?Faces.lookKey(hero,type):'')+(hero?'h'+P.race+wk(P.gear.weapon,heroKind()==='melee'&&!unarmed())+(P.gear.body||'')+(P.gear.head||'')+(P.gear.offhand||'')+(P.gear.cape||'')+(HERO_RIDES.on&&P.gear.mount||'')+(HERO_RIDES.on&&P.gear.marmor||''):'')+(cg?'g'+wk(cg.weapon,cg.weapon&&(ITEMS[cg.weapon].kind||'melee')==='melee')+(cg.body||'')+(cg.head||'')+(cg.offhand||'')+(cg.cape||''):'')+'v'+v+'p'+pose+(bare==='bow'?'B':bare?'b':'')+(arm?'s':'')+(afoot?'f':'')+(tint?'c'+tint:'')+(DRESS.cold?'w':'')+(DRESS.clim&&ST[type]?.peasant?'d'+DRESS.clim:'')+(DRESS.armour&&!hero&&armourable(type)?'A'+DRESS.armour:'')+(DRESS.weapon&&!hero&&armable(type)?'W'+DRESS.weapon:'')+(DRESS.barding&&!hero&&armourable(type)?'H'+DRESS.barding:'');
   {const c=bare?spr[key]:FIGURES.get(key);if(c)return c}
   // soldiers, your hero and companions: the template figures (people.js)
   const L0=spriteLook(type,team,hero,v,tint),L={...L0,...(arm?{weapon:null,slung:WPN[L0.weapon]?null:L0.weapon}:{}),...(afoot?{mount:null}:{})};
@@ -65,10 +74,10 @@ function unitSprite(type,team,hero,v,pose,bare,arm,tint,afoot){
   const c=cellOf(peopleSprite(L,pose,bare));return bare?spr[key]=c:FIGURES.set(key,c);
 }
 // World combat retains the army's cloth and each marcher's appearance instead of repainting by battle side.
-const actorSprite=(u,pose,bare,arm)=>dressedIn(typeof B!=='undefined'&&B&&B.env?B.env.c:null,()=>unitSprite(u.type,u.worldSide??spriteTeam(u),u.hero,u.v,pose,bare,arm,u.worldTint,u.afoot));
+const actorSprite=(u,pose,bare,arm)=>dressedIn(typeof B!=='undefined'&&B&&B.env?B.env.c:null,()=>kittedIn(u,()=>unitSprite(u.type,u.worldSide??spriteTeam(u),u.hero,u.v,pose,bare,arm,u.worldTint,u.afoot)));// (in his group's armour, weapons and barding: world/buffs.js buffUnit)
 /* a horse no one rides (battle/dismount.js Horse): its rider's mount standing, saddled, a cloth of its side's colour under the
    saddle (people.js drawMount: saddled); in a rider's cell, its feet where his were. Cached by its look */
-function horseSprite(L){const key='hz'+L.mount+(L.mountC||'')+L.team+(L.barded?'b':'');if(spr[key])return spr[key];
+function horseSprite(L){const key='hz'+L.mount+(L.mountC||'')+L.team+(L.barded?'b'+(L.bard?L.bard.kind+L.bard.metal:''):'');if(spr[key])return spr[key];
   const box=mountMetrics(L.mount),g=pgrid(box.w,box.h);g.edge=true;drawMount(g,{...L,saddled:true},-1);poutline(g);return spr[key]=cellOf(pcanvas(g))}
 /* the fallen (vfx.js drawCorpses): a man flat where he fell, head the way he faced, turned a quarter pixel for pixel so he stays
    crisp; a rider thrown from his mount, which lies low beside him; a beast slumped where it stood. stand: him upright (his fall
@@ -96,17 +105,19 @@ const DOWN_LOOK=new WeakMap();
    (team 0) wears the side's blue; a wild one nothing. Cached by kind, side, variant and pose (the climbs walk, the other blows
    strike) */
 const BEAST_POSES=PX.BEAST_POSES;
-const beastPoseOf=(type,p)=>type==='tiger'?p:p>=PX.BEAST_DEAD?p:p>=PX.BEAST_FLY&&p<PX.BEAST_FLY+4?(PX.flies(type)?p:15+(p-PX.BEAST_FLY)):p>=PX.BEAST_GRAZE&&p<=PX.BEAST_REST?p:p>=19?2+(p-19)%4:p>=12&&p<=14?p-6:p>=9&&p<=11&&type!=='dragon'?p-3:p;
+const beastPoseOf=(type,p)=>type==='tiger'?p:p>=PX.BEAST_DEAD?p:PX.onWing(p)?(PX.flies(type)?(p>=PX.BEAST_FLY_BREATH&&type!=='dragon'?p-4:p):15+((p-PX.BEAST_FLY)&3)):p>=PX.BEAST_GRAZE&&p<=PX.BEAST_REST?p:p>=19?2+(p-19)%4:p>=12&&p<=14?p-6:p>=9&&p<=11&&type!=='dragon'?p-3:p;
 function beastSprite(type,team,v,pose){v=(v||0)%3;pose=beastPoseOf(type,pose||0);const k='bst'+type+(team?1:0)+v+'p'+pose;
   return spr[k]||(spr[k]=cellOf(PX.beast(type,{v,pose,team:team?1:0})))}
 // a beast's pose now: striking (or breathing fire, winding up a spit), running or walking as it moves, leaping (a pounce), breathing
 function beastPose(u,moved){
   if(u.type==='tiger'&&PX.tiger)return PX.tiger.live(u,B.t,moved,ATK_ANIM);
   if(PX.wolf&&PX.wolf.isWolf(u.type))return PX.wolf.live(u,B.t,moved,ATK_ANIM);
-  if(u.s.breath&&u.br!=null&&u.br>3.5-ATK_ANIM*1.5)return 9+Math.min(2,Math.floor((3.5-u.br)/(ATK_ANIM*1.5)*3));
+  const wing=(u.z||0)>1&&(BattleFlight.phase(u)||'ground')!=='ground';
+  // (on the wing its head aimed down: the blast held, then its end, no wind-up, its fire already pouring down)
+  if(u.s.breath&&u.br!=null&&u.br>3.5-ATK_ANIM*1.5){const i=Math.min(2,Math.floor((3.5-u.br)/(ATK_ANIM*1.5)*3));return wing?PX.BEAST_FLY_BREATH+[1,1,2][i]:9+i}
   if(u.atkAt!=null&&B.t-u.atkAt<ATK_ANIM)return 6+Math.min(2,Math.floor((B.t-u.atkAt)/ATK_ANIM*3));
   if(u.shot)return 6;
-  if((u.z||0)>1)return (BattleFlight.phase(u)||'ground')!=='ground'?PX.BEAST_FLY+Math.floor(B.t*8+(u.id||0))%4:16;// (on the wing: world/flight.js)
+  if((u.z||0)>1)return wing?PX.BEAST_FLY+Math.floor(B.t*8+(u.id||0))%4:16;// (on the wing: world/flight.js)
   if(moved){const phase=u.walkPhase!=null?u.walkPhase+(u.v||0):null;return u.spdNow>u.s.spd*.75?15+Math.floor(phase??B.t*12+(u.v||0))%4:2+Math.floor(phase??B.t*8+(u.v||0))%4}
   return (B.t*.8+((u.id||0)*.37)%1)%1<.45?1:0}
 // a monster on the world map (engine/beasts.js PX.beastMap): the dragon on the wing (its own small figure in a 32 cell, wings up,
@@ -464,6 +475,17 @@ function txt(s,x,y,col,al){if(TXTQ&&(ctx===TXTQ.ctx||ctx===TXTQ.lo)){TXTQ.push([
   // (on the map's canvas of VS px a game px, its picture enlarged; a battle drawn sharp (core.js bview) writes it at its own px)
   if(CVS>1&&ctx===ctx0&&MAPZOOM.map){const c=txtPic(s,col,al);ctx.drawImage(c,x-c.ox,y-c.oy);return}
   ctx.font=TXT_FONT;ctx.textAlign=al||'left';ctx.textBaseline='alphabetic';ctx.fillStyle='#000';ctx.fillText(s,x+1,y+1);ctx.fillStyle=col||'#e4e0cf';ctx.fillText(s,x,y)}
+/* a battle's floating text (a hit's number, FIRE, POUNCE: render.js drawBattle's B.floats) at the battle's own scale (the owner,
+   2026-11-30: "Can you make text show in battle scale as well and make it not too big"): as big as the fighters are drawn (8 px a
+   field's px times worldEffectScale: 3 in a fight on the map, where it was a speck), then its font held to min..max CSS px on the
+   screen at any zoom (an arena zoomed right in wrote it three times a man's head; 11.8 an arena's at its own size), in whole steps of the pixel font's 8 canvas px so its
+   letters stay crisp; drawn at the screen's own pixels where (x, y) falls under ctx's transform; pop: its size at birth */
+const FLOAT_TEXT={min:11,max:16};
+function floatTxtPx(){const M=ctx.getTransform(),w=FRAME_CSS.live?FRAME_CSS.w:cv.clientWidth,r=w&&cv.width?w/cv.width:1,css=8*worldEffectScale()*Math.hypot(M.a,M.b)*r,
+  c=Math.max(FLOAT_TEXT.min,Math.min(FLOAT_TEXT.max,css))/r;return 8*Math.max(1,Math.round(c/8))}
+function floatTxt(s,x,y,col,pop=1){const M=ctx.getTransform(),n=floatTxtPx(),d=n/8;ctx.save();ctx.setTransform(1,0,0,1,0,0);
+  ctx.translate(Math.round(M.a*x+M.c*y+M.e),Math.round(M.b*x+M.d*y+M.f));if(pop!==1)ctx.scale(pop,pop);
+  ctx.font=n+'px Silkscreen, "Courier New", monospace';ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillStyle='#000';ctx.fillText(s,d,d);ctx.fillStyle=col||'#e4e0cf';ctx.fillText(s,0,0);ctx.restore()}
 // (a label's picture: drawn as txt draws it at a whole pixel, its pen (ox, oy) a whole pixel in it, so its letters fall on the
 // same pixels; kept by text, colour and alignment, the lot let go when it grows past 600 or a font comes in)
 const TXTC=new Map();let TXTM=null;

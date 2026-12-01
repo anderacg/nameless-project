@@ -87,7 +87,7 @@ class Outpost extends Site{
   // (on the map: it, and its sentries walking their beat round it in your sight (OutpostWatch), each as the map's men are drawn,
   // the battle's figure with his weapon in hand (march.js drawMarcher); not while a battle is fought on the map: its guards are in
   // it, OutpostTower)
-  draw(ents,cam,V){super.draw(ents,cam,V);if(this.residents){if(!this.inView(V)||SiteLife.inBattle(this))return;const S=yourSight(V),o=SiteLife.force(this);for(const p of SiteLife.fighters(this))if(p.mode!=='sleep'&&S.sees(p.x,p.y,1.2))ents.push({x:p.x,y:p.y,f:()=>drawMarcher(p,o,cam)});return}const w=OutpostWatch.of.get(this);if(!w||!this.realm||!FACS[this.realm]||B&&B.world||!this.inView(V)||!yourSight(V).sees(this.x,this.y,1))return;
+  draw(ents,cam,V){super.draw(ents,cam,V);if(this.residents){if(!this.inView(V)||SiteLife.inBattle(this))return;const S=yourSight(V),o=SiteLife.force(this);for(const p of SiteLife.fighters(this)){const a=SeenFade.of(p,p.mode!=='sleep'&&S.sees(p.x,p.y,1.2));if(a>0)ents.push({x:p.x,y:p.y,f:SeenFade.wrap(a,()=>drawMarcher(p,o,cam))})}return}const w=OutpostWatch.of.get(this);if(!w||!this.realm||!FACS[this.realm]||B&&B.world||!this.inView(V)||!yourSight(V).sees(this.x,this.y,1))return;
     const o=this.sentryOwner();for(const u of w.men)ents.push({x:u.x,y:u.y,f:()=>drawMarcher(u,o,cam)})}
   // (who the sentries march for, as drawMarcher reads an army: its realm's colours, where it stands)
   sentryOwner(){const f=this.realm,col=FACS[f].col;return{x:this.x,y:this.y,fac:f,faction:f,mapKind:'patrol',look:()=>({col,dir:1}),banner:()=>({k:'banner',col,dev:f})}}

@@ -654,7 +654,7 @@ function* paintSteps(P,X,Y,w,h,g,ox,oy,rec){
   const E=mkcv(w,HE),eg=E.getContext('2d',{willReadFrequently:true});eg.putImageData(img,x0-X,y0-Y,X-x0,Y-y0,w,HE);
   const tx0=Math.max(0,(X>>4)-1),ty0=Math.max(0,(Y>>4)-1),tx1=Math.min(MW-1,((X+w-1)>>4)+1),ty1=Math.min(MH-1,((Y+HE-1)>>4)+1),rr=(col,x,y,w,h)=>{eg.fillStyle=col;eg.fillRect(x,y,w||1,h||1)};
   for(const pass of OVER){yield;eg.save();eg.beginPath();eg.rect(0,0,w,HE);eg.clip();eg.translate(-X,-Y);pass(P,rr,tx0,ty0,tx1,ty1);eg.restore()}
-  yield;yield* (tileGroundOn()?tileChunk:terrainChunk)(rec,P,eg.getImageData(0,0,w,HE).data,G0,KP,X,Y,w,h,HE,x0,y0,ww,r);
+  yield;yield* (atlasOn()?atlasChunk:tileGroundOn()?tileChunk:terrainChunk)(rec,P,eg.getImageData(0,0,w,HE).data,G0,KP,X,Y,w,h,HE,x0,y0,ww,r);
   g.save();g.imageSmoothingEnabled=false;g.clearRect(ox,oy,w,h);g.drawImage(rec.fcv,ox,oy,w,h);g.restore();
   rec.ms=performance.now()-t0;
 }
@@ -845,7 +845,7 @@ const ArtWorkers={list:[],n:0,id:0,fail:false,jobs:new Map(),ep:new Map(),keys:n
     for(const [cx,cy] of WA.queue){const free=this.list.find(w=>!w.busy&&w.wn===this.n);if(!free)break;const k=cy*WA.cols+cx,c=WA.chunks.get(k);if(c&&(c.fine||1)>=fine||this.jobs.has(k))continue;this.post(free,cx,cy,fine)}
     return true},
   post(w,cx,cy,fine,cb){const k=cy*WorldArt.cols+cx,id=++this.id;w.busy=true;this.jobs.set(k,{id,w,n:this.n,ep:this.ep.get(k)||0,cb,t:performance.now()});
-    w.postMessage({t:'paint',id,cx,cy,fine,n:this.n,day:G.day,clock:G.clock,vs:VS});return id},
+    w.postMessage({t:'paint',id,cx,cy,fine,n:this.n,day:G.day,clock:G.clock,vs:VS,atlas:atlasOn()});return id},
   msg(w,m){if(m.t==='ready'){if(m.n===this.n)w.wn=m.n;return}if(m.t==='error'){this.broke(m.msg);return}if(m.t!=='done'&&m.t!=='stale')return;w.busy=false;
     const k=m.k,j=this.jobs.get(k);if(!j||j.id!==m.id)return;this.jobs.delete(k);if(m.t==='stale')return;const rec=this.rec(m.rec);
     if(j.cb){j.cb(rec);return}if(m.n!==this.n||j.ep!==(this.ep.get(k)||0))return;const WA=WorldArt,c=WA.chunks.get(k);if(c&&(c.fine||1)>=(rec.fine||1))return;

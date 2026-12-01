@@ -120,10 +120,10 @@ const shoveKind=()=>grip()==='shield'?'bash':isBow()?'shove':null;
    shove or bash, the dodge roll, a skill cast (cast), each moment's timers (actions, was heroActions) and its part of the
    screen (drawHud, updateBar). The old names check first that a battle is under way, as they did, then hand over ---------- */
 class HeroHands{
-  constructor(){this.sp=P.sp;this.mp=P.mp;this.spT=9;this.step=-1;this.win=0;this.buf=false;this.roll=0;this.rollCd=0;this.inv=0;this.rx=0;this.ry=0;this.leap=null;this.dash=null;this.cds=Object.fromEntries(Object.keys(HSKILLS).map(k=>[k,0]));this.combo=0;this.comboT=0;this.stop=0}
-  // per-battle hero action state
+  constructor(){this.sp=P.sp;this.mp=P.mp;this.spT=9;this.step=-1;this.win=0;this.buf=false;this.roll=0;this.rollCd=0;this.inv=0;this.rx=0;this.ry=0;this.leap=null;this.dash=null;this.cds=Object.fromEntries(Object.keys(HSKILLS).filter(k=>!HSKILLS[k].wpn).map(k=>[k,0]));this.combo=0;this.comboT=0;this.stop=0}
+  // per-battle hero action state (a weapon art's cooldown kept from its first cast, as a champion's every one is: weaponarts.js)
   static of(){return B.hx||(vitals(),B.hx=new HeroHands())}
-  busy(){return this.roll>0||!!this.leap||!!this.dash}
+  busy(){return this.roll>0||!!this.leap||!!this.dash||!!this.art||!!this.chant}
   // pay stamina and mana together, or neither; says why when short
   spend(sp,mp){
     const X=this,h=B.hero;
@@ -141,7 +141,7 @@ class HeroHands{
   hitFoe(e,mult,o){
     Duel.meet(B.hero,e);if(!this.hard&&this.step!==heroCombo().length-1&&Defence.stops(B.hero,e))return;// (met in his stance: defence.js; the finisher, a hard attack never)
     const h=B.hero,X=this,dt=o.dt||shapeDt(o.shape,h.s.dt),mu=matchup(h.s,e.s,dt);let dm=h.s.dmg*(.85+Math.random()*.3)*mu*mult*(h.buffT>0?1.3:1)*(MANUAL_HERO?1:tiredMul(h).dmg);
-    if(!o.noCrit&&Math.random()<(has('bloodlust')?.2:.1)+gm('crit')){dm*=1.8;B.floats.push({x:e.x,y:e.y-fxUp(22),t:'Crit',life:.6,c:'#ffd24a'})}
+    if(!o.noCrit&&Math.random()<(has('bloodlust')?.2:.1)+gm('crit')+(o.crit||0)){dm*=1.8;B.floats.push({x:e.x,y:e.y-fxUp(22),t:'Crit',life:.6,c:'#ffd24a'})}// (o.crit: a weapon art's, more likely or sure)
     Actor.of(e).wound(dm*formTaken(e,h),mu,dt,h,false);vfxHit(h,e,dm,{crit:dm>h.s.dmg*1.7});battleEvent('blow',{u:h,e,crit:dm>h.s.dmg*1.7,kill:e.hp<=0});train(meleeSk(),2);
     knock(e,h.x,h.y,o.kb||0);if(o.stun)stun(e,o.stun);if(X.hard&&PHYSICS.on)physBlow(h,e,X.hard);// (your hero's hard attack: charmind.js)
     X.combo++;X.comboT=2.2;B.bestCombo=Math.max(B.bestCombo||0,X.combo);// (the longest chain: told in the log when the battle ends)
@@ -209,6 +209,8 @@ class HeroHands{
     const h=B.hero,S=HSKILLS[id];if(!h||h.hp<=0||this.busy())return;
     if(!knows(id)){B.floats.push({x:h.x,y:h.y-fxUp(26),t:'Learn '+S.n+' on the skill tree',life:.9,c:'#98a0ba'});return}
     if(S.needs==='bow'&&(!isBow()||heroShotsLeft()<4)){B.floats.push({x:h.x,y:h.y-fxUp(26),t:S.n+' needs a bow and 4 arrows',life:.9,c:'#98a0ba'});return}
+    if(S.wpn&&!artHeld(h,S)){B.floats.push({x:h.x,y:h.y-fxUp(26),t:artNeeds(S),life:.9,c:'#98a0ba'});return}// (a weapon art: its weapon in hand, weaponarts.js)
+    if(S.shots&&!artShots(h,S.shots)){B.floats.push({x:h.x,y:h.y-fxUp(26),t:'Out of '+(isBow()?'arrows':'bolts'),life:.9,c:'#98a0ba'});return}
     {const w=Weather.skillBan(id,B.env&&B.env.w);if(w){B.floats.push({x:h.x,y:h.y-fxUp(26),t:w,life:.9,c:'#98a0ba'});return}}// (the field's weather)
     castAbility(h,id);// (one cast for every caster: battle/abilities.js)
   }
@@ -222,7 +224,7 @@ class HeroHands{
     X.rollCd=Math.max(0,X.rollCd-dt);X.inv=Math.max(0,X.inv-dt);X.win=Math.max(0,X.win-dt);
     if(X.comboT>0&&(X.comboT-=dt)<=0)X.combo=0;
     if(B.banner&&(B.banner.t-=dt)<=0)B.banner=null;
-    if(X.dash)return dashStep(h,X,dt);if(X.leap)return leapStep(h,X,dt);// (a dash or a leap under way: battle/abilities.js)
+    if(X.chant)return chantStep(h,X,dt);if(X.dash)return dashStep(h,X,dt);if(X.leap)return leapStep(h,X,dt);if(X.art)return artStep(h,X,dt);// (a chant, a dash or a leap under way: battle/abilities.js; a weapon art's: weaponarts.js)
     if(X.roll>0){X.roll-=dt;h.x=clamp(h.x+X.rx*170*dt,8,BW-8);h.y=clamp(h.y+X.ry*170*dt,fieldTop(),fieldBot());h.face=X.rx>=0?1:-1;return true}
     if(X.buf&&h.cd<=0)swing();
     return false;
@@ -240,17 +242,17 @@ class HeroHands{
     if(MANUAL_HERO){ctx.fillStyle='#000';ctx.fillRect(5,20,62,4);ctx.fillRect(5,25,62,4);
       ctx.fillStyle=X.spT<STAM.delay?'#c8a24a':'#78c474';ctx.fillRect(6,21,Math.round(60*X.sp/maxSP()),2);
       ctx.fillStyle='#5a8fe8';ctx.fillRect(6,26,Math.round(60*X.mp/maxMP()),2)}
-    const short=(sp,mp)=>X.sp<sp||X.mp<mp,slots=[...(P.slots||[]).map((id,i)=>id?[SLOT_KEYS[i],(()=>{const A=abil(id);return[X.cds[id]/A.cd,!knows(id)||short(A.sp,A.mp)]})()]:null).filter(Boolean).map(([k,[f,lock]])=>[k,f,lock]),['F',X.rollCd/dodgeCd(),short(dodgeCost(),0)]];
+    const short=(sp,mp)=>X.sp<sp||X.mp<mp,slots=[...(P.slots||[]).map((id,i)=>id?[SLOT_KEYS[i],(()=>{const A=abil(id);return[(X.cds[id]||0)/A.cd,!knows(id)||short(A.sp,A.mp)||!heroHolds(A)]})()]:null).filter(Boolean).map(([k,[f,lock]])=>[k,f,lock]),['F',X.rollCd/dodgeCd(),short(dodgeCost(),0)]];
     // (the skill and dodge cooldowns: only with the manual control, set aside for now)
     if(MANUAL_HERO)slots.forEach(([k,f,lock],i)=>{const x=6+i*24,y=VH-30;rect(ctx,'#000',x-1,y-1,22,22);rect(ctx,lock?'#2a2e3e':'#3a4263',x,y,20,20);
       if(f>0)rect(ctx,'rgba(8,10,16,.75)',x,y,20,Math.round(20*f));txt(k,x+10,y+14,lock?'#646d88':f>0?'#98a0ba':'#e8b94a','center')});
-    if(B.banner){const b=B.banner;ctx.fillStyle='rgba(232,185,74,.12)';ctx.beginPath();ctx.arc(b.x,b.y-4,b.r,0,7);ctx.fill();rect(ctx,'#5a3a20',Math.round(b.x),Math.round(b.y)-22,1,22);rect(ctx,'#e8b94a',Math.round(b.x)+1,Math.round(b.y)-22,7,5)}
   }
   updateBar(){
     const X=this;$('#swing').textContent={melee:'Attack',ranged:'Shoot',magic:'Cast'}[heroKind()]+(heroShots()!=null?' ('+heroShotsLeft()+')':'');
     // (your hero's own bar only: the units' skill bar has data-slot buttons too, battlehud.js; written over, it threw and froze the loop)
-    document.querySelectorAll('#slotbar [data-slot]').forEach(b=>{const id=P.slots[+b.dataset.slot];if(!id)return;const A=abil(id),lock=!knows(id);b.disabled=lock||X.cds[id]>0;
-      b.textContent=SLOT_KEYS[+b.dataset.slot]+' '+A.n+(lock?' (not learned)':X.cds[id]>0?' '+Math.ceil(X.cds[id]):'');b.title=A.d+' Costs '+costText(A)+'.';const w=Weather.skillBan(id,B.env&&B.env.w);if(w&&!lock){b.disabled=true;b.title=w+'. '+b.title}});
+    // (a weapon art with the wrong weapon in hand: locked, saying what it needs, weaponarts.js)
+    document.querySelectorAll('#slotbar [data-slot]').forEach(b=>{const id=P.slots[+b.dataset.slot];if(!id)return;const A=abil(id),lock=!knows(id),wrong=!lock&&!heroHolds(A);b.disabled=lock||wrong||X.cds[id]>0;b.classList.toggle('locked',wrong);
+      b.textContent=SLOT_KEYS[+b.dataset.slot]+' '+A.n+(lock?' (not learned)':wrong?' (needs '+A.wpn.map(w=>WPN_NOUN[w]).join(' or ')+')':X.cds[id]>0?' '+Math.ceil(X.cds[id]):'');b.title=A.d+' Costs '+costText(A)+'.';const w=Weather.skillBan(id,B.env&&B.env.w);if(w&&!lock){b.disabled=true;b.title=w+'. '+b.title}});
     const db=document.querySelector('[data-skill="dodge"]');if(db){db.disabled=X.rollCd>0||X.sp<dodgeCost();db.textContent='F Dodge'+(X.rollCd>0?' '+X.rollCd.toFixed(1):'')}
   }
 }

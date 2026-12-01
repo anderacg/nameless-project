@@ -197,7 +197,7 @@ function vfxGhost(u){const sp=actorSprite(u,0,true),z=u.z||0;vfxOn(u,()=>vfx({k:
 // a spell's explosion: a flash, a ring of fire, embers and smoke; as fire burns (FLAMES.on), its embers cooling from yellow to red
 // and a blaze left a moment where it burst (fire.js fireBlazeAt: drawn only, off the battle's own effects; the same draws of
 // Math.random either way)
-function vfxExplode(x,y,r,col){vfx({k:'glow',x,y,r:r*1.1,area:true,life:.3,col:col||'#ffb050'});vfxRing(x,y+4,r,'255,150,70',.4);vfxBurst(x,y,16,'#ffd070',40,130,'ember',30,FLAMES.on);if(FLAMES.on)fireBlazeAt(x,y);vfxBurst(x,y,6,'#ff7a30',20,70,'spark');vfxSmoke(x,y,5);shakeIt(3)}
+function vfxExplode(x,y,r,col){vfx({k:'glow',x,y,r:r*1.1,area:true,life:.3,col:col||'#ffb050'});vfxRing(x,y+4,r,'255,150,70',.4);vfxBurst(x,y,16,'#ffd070',40,130,'ember',30,FLAMES.on);if(FLAMES.on){fireBlazeAt(x,y);skillBurst(x,y,r)}vfxBurst(x,y,6,'#ff7a30',20,70,'spark');vfxSmoke(x,y,5);shakeIt(3)}
 // each moment: they move, slow, fall, fade (blood that lands leaves a stain that fades)
 function vfxStep(dt){
   const L=B&&B.vfx;if(!L)return;
@@ -237,24 +237,25 @@ const fxRaise=p=>{const A=fxA(p);return(A.up||0)+fieldLift(p.x,p.y+(A.dz||0))};
 const vfxA=p=>Math.max(0,Math.min(1,p.life/p.max));
 // the ground layer: under the fighters
 function vfxGround(){
-  const L=B&&B.vfx;if(!L)return;
+  breathFxGround();const L=B&&B.vfx;if(!L)return;// (a dragon's scorch: fire.js)
   for(const p of L){const a=vfxA(p),k=worldEffectScale(),A=fxA(p);ctx.save();if(p.k==='dust'||p.k==='frost'||p.k==='shock'&&!p.area)effectTransform(p.x,p.y,k,A.dz,A.up);else ctx.translate(0,-fxRaise(p));
     if(p.k==='crack'){const al=Math.min(1,a*2)*.7;ctx.strokeStyle='rgba(58,40,24,'+al.toFixed(2)+')';ctx.lineWidth=k;const mx=p.x+Math.cos(p.a)*p.len*.55,my=p.y+Math.sin(p.a)*p.len*.55*.5;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(mx,my);ctx.lineTo(p.x+Math.cos(p.a+p.br*.4)*p.len,p.y+Math.sin(p.a+p.br*.4)*p.len*.5);ctx.moveTo(mx,my);ctx.lineTo(mx+Math.cos(p.a+p.br)*p.len*.35,my+Math.sin(p.a+p.br)*p.len*.35*.5);ctx.stroke()}
     else if(p.k==='frost'){ctx.fillStyle='rgba(200,230,255,'+(.5*Math.min(1,a*2)).toFixed(2)+')';ctx.fillRect(Math.round(p.x),Math.round(p.y),2,1)}
     else if(p.k==='shock'){const q=1-a;ctx.strokeStyle='rgba('+p.col+','+(a*.8).toFixed(2)+')';ctx.lineWidth=(2+2*a)*(p.area?k:1);ctx.beginPath();ctx.ellipse(p.x,p.y,p.r*(.3+.9*q),p.r*(.3+.9*q)*.45,0,0,6.283);ctx.stroke()}
     else if(p.k==='dust'){ctx.fillStyle='rgba('+p.col+','+(a*.45).toFixed(2)+')';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fill()}ctx.restore()}}
 // the air layer: over the fighters, glowing
-// (first the fire arrows in flight, burning (fire.js fireArrows), and a blaze left where a spell burst, drawn as they are, not added)
+// (first the fire arrows in flight, burning (fire.js fireArrows), and a blaze left where a spell burst, drawn as they are, not added;
+// a dragon's breath, its fire and its smoke: fire.js breathFxAir)
 function vfxAir(){
-  fireArrows();fireBlazes();const L=B&&B.vfx;if(!L)return;
+  fireArrows();fireBlazes();breathFxAir();const L=B&&B.vfx;if(!L)return;
   for(const p of L)if(p.k==='blood'){const A=fxA(p);ctx.save();effectTransform(p.x,p.y,undefined,A.dz);ctx.fillStyle='#c03232';ctx.fillRect(Math.round(p.x),Math.round(p.y-p.z*(A.zs||1)),1,1);ctx.restore()}
   ctx.save();ctx.globalCompositeOperation='lighter';
   for(const p of L){const a=vfxA(p),k=worldEffectScale(),A=fxA(p);ctx.save();if(p.k!=='swirl'&&!p.area)effectTransform(p.x,p.y,k,A.dz,A.up);else ctx.translate(0,-fxRaise(p));
     if(p.k==='spark'){ctx.strokeStyle=p.col;ctx.globalAlpha=a;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*.05,p.y-p.vy*.05);ctx.stroke()}
     else if(p.k==='ember'){ctx.fillStyle=FLAMES.on&&FIRE_EMBERS.has(p)?fireAge(a):p.col;ctx.globalAlpha=a*(Math.random()<.2?.4:1);ctx.fillRect(Math.round(p.x),Math.round(p.y),1+(a>.6),1+(a>.6))}
     else if(p.k==='swirl'){ctx.lineWidth=2*k;for(let k=0;k<3;k++){const b=p.a+k*2.094;ctx.strokeStyle=k?p.col:'#ffffff';ctx.globalAlpha=a*(k?.6:.9);ctx.beginPath();ctx.arc(p.x,p.y,p.r*(.7+.3*(1-a)),b,b+1.1);ctx.stroke()}}
-    else if(p.k==='ghost'){ctx.globalAlpha=a*.5;ctx.save();ctx.translate(Math.round(p.x),Math.round(p.y));if(p.face<0)ctx.scale(-1,1);ctx.drawImage(whiteOf(p.sp),-Math.floor(p.sp.width/2),-p.sp.height+2);ctx.restore()}
-    else if(p.k==='glow'){const r=p.r*(1.2-.4*a),g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r);g.addColorStop(0,p.col);g.addColorStop(1,'rgba(0,0,0,0)');ctx.globalAlpha=a;ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,r,0,6.283);ctx.fill()}ctx.restore()}
+    else if(p.k==='ghost'){ctx.globalAlpha=a*(SKILL_FX.on?.6:.5);ctx.save();ctx.translate(Math.round(p.x),Math.round(p.y));if(p.face<0)ctx.scale(-1,1);ctx.drawImage(SKILL_FX.on&&p.col?skTint(p.sp,p.col):whiteOf(p.sp),-Math.floor(p.sp.width/2),-p.sp.height+2);ctx.restore()}
+    else if(p.k==='glow'){const r=p.r*(1.2-.4*a),g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r);g.addColorStop(0,p.col);g.addColorStop(1,'rgba(0,0,0,0)');ctx.globalAlpha=a*(p.area&&SKILL_FX.on?SKILL_FX.areaGlow:1);ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,r,0,6.283);ctx.fill()}ctx.restore()}
   ctx.restore()}
 /* ---------- the fighters' states, shown on them (the owner, 2026-10-30: "highlight on units" when morale falls or buffs; Wave 1 of
    a livelier battle). Drawn only: their marks kept off the battle (STATE_MARKS, by unit and resolve; FXP, their own particles,
@@ -319,3 +320,15 @@ function stateFxAir(){if(!B||!FXP.length)return;ctx.save();ctx.globalCompositeOp
   if(p.k==='spark'){ctx.fillStyle=p.col;ctx.globalAlpha=a;ctx.fillRect(Math.round(p.x),Math.round(p.y),1,1)}
   else if(p.k==='flash'){const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r);g.addColorStop(0,'rgba('+p.col+','+a.toFixed(2)+')');g.addColorStop(1,'rgba('+p.col+',0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fill()}},fxOnMan);
   ctx.globalCompositeOperation='source-over';for(const p of FXP)if(p.k==='sweat'){ctx.globalAlpha=1-p.age/p.life;ctx.fillStyle='#bfe4ff';ctx.fillRect(Math.round(p.x),Math.round(p.y+p.age*8-fxRaise(p)),1,1)}ctx.restore()}
+/* fine armour's glint (the owner, 2026-11-30: "Make unit upgrade looks more interesting, like having a shiny effects"): a man in steel
+   plate or finer (from: data/buffs.js ARMOUR_TIERS step, u.armour) catches the light now and then, a little star on his breast (at of
+   his height, r px its arms, the last suit's a pixel longer) in his suit's glow, white at its heart, for life s every every s, each on
+   his own beat; drawn only, by the real clock and his id, never Math.random; none for reduced motion */
+// (and a weapon tempered Gilded or finer (WEAPON_TIERS, u.temper) at its point (weapons.js weaponSprite c.tip), on a beat of its own)
+const ARMOUR_GLINT={on:true,from:4,every:2.6,life:.22,r:2,at:.62,weapon:{from:4,every:1.9}};
+function armourGlint(u,x,y,h){const G=ARMOUR_GLINT;if(!G.on||!(u.armour>=G.from)||u.hp<=0||reducedMotion())return;glintAt(u,G.every,3,Math.round(x+(PX.hash(u.id|0,4,91)-.5)*4),Math.round(y-h*G.at),u.armour>=6,BUFFS[ARMOUR_TIERS[u.armour-1]].glow)}
+function weaponGlint(u,x,y,w){const G=ARMOUR_GLINT;if(!G.on||!(u.temper>=G.weapon.from)||!w?.tip||u.hp<=0||reducedMotion())return;glintAt(u,G.weapon.every,5,Math.round(x+w.tip[0]),Math.round(y+w.tip[1]),u.temper>=6,BUFFS[WEAPON_TIERS[u.temper-1]].glow)}
+// (one star at (gx, gy) on his own beat (every s, seed s0), its arms a pixel longer for the finest (big), in col, white at its heart)
+function glintAt(u,every,s0,gx,gy,big,col){const G=ARMOUR_GLINT,q=((performance.now()/1000/every+PX.hash(u.id|0,s0,91))%1)*every/G.life;if(q>=1)return;
+  const r=G.r+(big?1:0);ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.sin(q*Math.PI);
+  ctx.fillStyle=col;ctx.fillRect(gx,gy-r,1,2*r+1);ctx.fillRect(gx-r,gy,2*r+1,1);ctx.fillStyle='#ffffff';ctx.fillRect(gx,gy,1,1);ctx.restore()}

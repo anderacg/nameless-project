@@ -3,6 +3,7 @@
 // a companion, a lord, a chieftain, by role). Battles make every soldier from its Unit, with the numbers they always had.
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m);
 try{
+ (0,eval)('SKILL_CHANT.on=false');// (every skill at once here, as it was written for (the owner, 2026-12-01: "Can you make some of the skill charging/chanting time instead of instant"): what a skill does is tested here, its charge or chant in tests/skillchant.js; data/abilities.js SKILL_CHANT)
  const t=T,G=t.G,P=t.P,W=t.W,ST=t.ST;try{localStorage.clear()}catch(e){}t.act('begin','soldier');G.quietEvents=true;
  const same=(a,b)=>['hp','dmg','spd','reach','range','cd'].every(k=>Math.abs((a[k]||0)-(b[k]||0))<1e-9);
  // the kinds (hum_spear is the Shield Men since the troop tree, 2026-10-31: was the Man-at-Arms)
@@ -30,7 +31,7 @@ try{
   const sp=B.units.filter(u=>u.type==='hum_spear');ok(sp.length===3&&sp.every(u=>u.unit===t.troopOf('hum_spear')),'three spearmen: one Troop');
   B.over=true;B.endT=0;t.B=null}
  // abilities: one list for every unit; traits by what a unit is, actives cast the same way by every caster
- {const A=t.ABILITIES,act=Object.keys(A).filter(k=>A[k].kind==='active');ok(act.length===10&&act.every(k=>t.HSKILLS[k]===A[k]),'ten actives, the same ones your hero learns (HSKILLS is their view)');
+ {const A=t.ABILITIES,act=Object.keys(A).filter(k=>A[k].kind==='active');ok(act.length===19&&act.filter(k=>A[k].wpn).length===9&&act.every(k=>t.HSKILLS[k]===A[k]),'ten actives and nine weapon arts, the same ones your hero learns (HSKILLS is their view)');
   ok(t.traitsOf(ST.hum_knight).join()==='charge,heavy,wedge'&&t.traitsOf(ST.troll).includes('regen')&&t.traitsOf(ST.troll).includes('huge'),'traits: a knight\u2019s by its kind, a troll\u2019s by what it is ('+t.traitsOf(ST.troll).join(', ')+')');
   ok(t.troopOf('hum_spear').actives().length===0&&t.troopOf('hum_spear').traits().includes('antiCav'),'troops: their traits, no actives (yet)');
   ok((()=>{try{t.CHAMP_SK;return false}catch(e){return true}})(),'(the champions\u2019 own list is gone)');

@@ -6,7 +6,8 @@ class TalentService{
   skillDef(id){const skills=this.rules.skills();return Object.prototype.hasOwnProperty.call(skills,id)?skills[id]:null}
   has(id){return (this.owner.tree||[]).includes(id)}
   root(){const id=this.rules.root();return id&&this.has(id)?id:'start'}
-  knows(id){const S=this.skillDef(id);return !!S&&(!S.learn||this.has(S.learn))}
+  // (or, a weapon art, from what it holds: rules.art, a character not your hero: battle/weaponarts.js artKnown)
+  knows(id){const S=this.skillDef(id);return !!S&&(!S.learn||this.has(S.learn)||!!this.rules.art&&this.rules.art(id))}
   /* the round tree (data/tree.js TREE_RING, PROF_TREE, TREE_PATH; the owner, 2026-11-08, Skyrim's way): skill points, LEVEL.pts each
      level of the character's, spent on any of its nodes, each its cost by kind (2026-11-13, the owner: "make skill harder to unlock":
      TREE_COST); a node opens once a node linked to it is learned (a path's first pair at once: entry) and its proficiency has reached
@@ -78,7 +79,7 @@ class TalentService{
 const TALENTS=new WeakMap();
 function talentsOf(o){
   let service=TALENTS.get(o);if(!service){service=new TalentService(o,{nodes:TREE,skills:()=>HSKILLS,root:()=>o===P?o.origin:'start',slotCount:10,
-    wallet:P,refundCost:()=>15*P.level,costs:TREE_COST,gates:TREE_GATE,ai:()=>['lord','chieftain'].includes(charRole(o)),effect:k=>tmOf(o,k),finisher:o===P?{styles:()=>FIN_STYLE,ready:()=>finReady()}:null});TALENTS.set(o,service)}return service;
+    wallet:P,refundCost:()=>15*P.level,costs:TREE_COST,gates:TREE_GATE,ai:()=>['lord','chieftain'].includes(charRole(o)),art:o===P?null:id=>artKnown(o,id),effect:k=>tmOf(o,k),finisher:o===P?{styles:()=>FIN_STYLE,ready:()=>finReady()}:null});TALENTS.set(o,service)}return service;
 }
 // Shorthand commands also serve character AI; presentation stays outside the service itself.
 const knowsOf=(o,id)=>talentsOf(o).knows(id),treeHasOf=(o,id)=>talentsOf(o).has(id),treeRootOf=o=>talentsOf(o).root();

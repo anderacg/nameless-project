@@ -117,9 +117,10 @@ class Character extends Unit{
   // (the proficiency it fights with: its weapon's)
   weaponProf(){const c=this.cls();return c==='archer'?'archery':c==='caster'?'spell':this.meleeSkill()}
   rose(k,lv){}
-  // the learned skills in its slots (each character's own tree and slots; yours are P's)
+  // the learned skills in its slots (each character's own tree and slots; yours are P's; the weapon art of what it holds put in a free
+  // one, battle/weaponarts.js artSlots)
   actives(){
-    this.kit();
+    this.kit();artSlots(this.o);
     return (this.o.slots||[]).filter(id=>id&&HSKILLS[id]&&knowsOf(this.o,id))}
   card(){return charCard(this)}
   /* its kit on its record (made once, saved with it): the full skill tree as yours (its own tree, a skill point a level and one
@@ -151,7 +152,8 @@ class Character extends Unit{
   // learned yet: core/talents.js pathTo), else in the tree of its strongest proficiency, the lowest tier (a tier's first before its second)
   autoTree(){
     const o=this.o,want=CLASS_PICK[this.cls()]||[];if(!o.tree)return;
-    for(let k=0;k<64;k++){const open=Object.keys(TREE).filter(id=>TREE[id].prof&&canTakeOf(o,id));if(!open.length)break;
+    // (never a weapon art's node: its art comes with the weapon it holds, battle/weaponarts.js artKnown; its build as it was)
+    for(let k=0;k<64;k++){const open=Object.keys(TREE).filter(id=>TREE[id].prof&&!TREE[id].art&&canTakeOf(o,id));if(!open.length)break;
       const lv=id=>o.sk&&o.sk[TREE[id].prof]?o.sk[TREE[id].prof].lv:0;// (else its strongest proficiency's tree first (its nodes the strongest there), the lowest tier)
       const T=talentsOf(o),aim=want.map(w=>T.pathTo(w)[0]).find(id=>id&&T.canTake(id)),id=aim||open.sort((a,b)=>lv(b)-lv(a)||TREE[a].tier-TREE[b].tier)[0];if(!takeNodeOf(o,id,true))break}}
   // a lord's or chieftain's gear: of a tier by its level (one every three), a weapon of its people (outfitWeapons), armour and a
@@ -171,7 +173,7 @@ class Character extends Unit{
   // what its gear (in COMP_SLOTS), its tree and its perks give
   gearMod(k){
     const o=this.o;
-    return COMP_SLOTS.reduce((t,sl)=>{const it=o.gear[sl]&&ITEMS[o.gear[sl]];return t+(it&&it.m&&it.m[k]||0)},0)}
+    return COMP_SLOTS.reduce((t,sl)=>{const it=o.gear[sl]&&ITEMS[o.gear[sl]];return t+(it&&it.m&&it.m[k]||0)},0)+(o.gear?setMods(o.gear,COMP_SLOTS)[k]||0:0)}// (and its sets: core/items.js setMods)
   treeMod(k){return tmOf(this.o,k)}
   hasPerk(p){return this.o.perks.includes(p)}
   // its numbers on a battlefield, with the shots its quiver holds there (core/items.js quiverShots; none when it shoots nothing)

@@ -4,6 +4,7 @@ window.ARENA=true;// (the battle screen's own rules, on its own field: tests/har
 // one below, no milestone, a node's strength by its proficiency's level (treeScale); refunds cost gold and give the point back; effects reach the hero, troops, party, abilities and perks; the page works; saves.
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m);
 try{
+ (0,eval)('SKILL_CHANT.on=false');// (every skill at once here, as it was written for (the owner, 2026-12-01: "Can you make some of the skill charging/chanting time instead of instant"): what a skill does is tested here, its charge or chant in tests/skillchant.js; data/abilities.js SKILL_CHANT)
  (0,eval)('MANUAL_HERO=true');// (the manual control is set aside in play, RTS command: its skills are still tested here)
  const t=T,G=t.G,P=t.P,TR=t.TREE;try{localStorage.clear()}catch(e){}
  const panel=()=>document.getElementById('panel').innerHTML;
@@ -105,7 +106,8 @@ try{
  // saves
  P.xp=42;t.saveGame();const tree=P.tree.slice(),lvS=P.level;P.tree=['start'];P.level=0;P.xp=0;t.act('load');ok(JSON.stringify(P.tree)===JSON.stringify(tree)&&P.level===lvS&&P.xp===42,'the trees, the level and its experience survive a reload');
  // active skills: every one learned on a node of a tree; slots fill themselves
- const H=t.HSKILLS,ids2=Object.keys(H);ok(ids2.length===10&&ids2.every(id=>TR[H[id].learn]&&TR[H[id].learn].prof&&TR[H[id].learn].m.unlock===id&&TR[H[id].learn].t!=='k'),'ten active skills, each learned on a node of a proficiency\'s tree (none a keystone)');
+ // (the weapon arts, learned on their weapons' trees too, have a suite of their own: weaponarts)
+ const H=t.HSKILLS,ids2=Object.keys(H).filter(id=>!H[id].wpn);ok(ids2.length===10&&ids2.every(id=>TR[H[id].learn]&&TR[H[id].learn].prof&&TR[H[id].learn].m.unlock===id&&TR[H[id].learn].t!=='k'),'ten active skills, each learned on a node of a proficiency\'s tree (none a keystone)');
  t.act('begin','soldier');ok(!t.knows('whirl')&&P.slots.every(x=>x===null),'a new hero knows no active skills and has empty slots');P.level=6;P.sk.oneh.lv=Math.max(P.sk.oneh.lv,t.TREE_GATE[1]);['oneh_third','oneh_p1','oneh_p2','oneh_whirl'].forEach(id=>t.takeNode(id));ok(t.knows('whirl')&&P.slots[0]==='whirl','six points: Third Blow (2), its path\'s two bonuses, then Whirlwind (2), onto slot 1');
  const learnAll=()=>{for(const id of ids2){const N=TR[H[id].learn];P.sk[N.prof].lv=99;for(const x of t.talentsOf(P).pathTo(N.id))P.tree.push(x);t.slotSkill(id)}};// (each active's node and the way to it, put there)
  learnAll();ok(ids2.every(t.knows)&&ids2.every(id=>P.slots.includes(id)),'learning skills puts them on free slots ('+P.slots.map(x=>x||'-').join(' ')+')');

@@ -40,6 +40,7 @@ class Fighter{
     if(B.sight)sightStruck(source,t);// (whoever strikes or shoots at a side is seen by it: terrain.js)
     if(this.dodging()>0){B.floats.push({x:t.x,y:t.y-fxUp(16),t:'Dodge',life:.4,c:'#cfe0ff'});return}// (rolling, leaping, dashing: unhurt)
     amt=Dismount.share(t,this.taken(amt),source,missile,dt);// (a rider's horse takes its share: battle/dismount.js)
+    if(t.art)amt=ArtMarks.taken(t,amt);// (cracked armour, a shield's rush: a weapon art's marks, weaponarts.js)
     amt=Math.max(1,Math.round(amt*BATTLE_RHYTHM.dmg));const wasHp=t.hp,effective=Math.min(Math.max(0,wasHp),amt);if(B.opts.sandbox&&BattleLab.active)BattleLab.damage(t,effective,source);t.hp-=amt;B.lastHit=B.t;if(B.inside||B.holds)Interior.din(t);t.flash=.1;t.hitAt=B.t;Duel.struck(t,amt);moraleHurt(t,effective,source,missile);
     B.floats.push({x:t.x,y:t.y-fxUp(14),t:String(amt),life:.7,c:m>=1.25?'#ffb04a':m&&m<=.8?'#9aa3ad':isMagical(dt)?'#c8a0ff':t.team?'#ffe08a':'#ff9a90'});// (telling: orange, dulled: grey, magic: violet)
     if(BLOOD.on&&!undead(t))for(let i=0;i<2;i++)vfx({k:'blood',x:t.x,y:t.y,z:7,vx:(Math.random()-.5)*60,vy:(Math.random()-.5)*30,vz:20+Math.random()*50,life:1.2});// (gfx/vfx.js; none with Blood off)
@@ -123,12 +124,17 @@ class Fighter{
     else{B.slashes.push({kind:style==='overhead'?'slam':'arc',x:u.x,y:u.y-6,a,life:.14,max:.14,arc:.8,r:R,w:1,dir:u.atkN%2?1:-1,area:7,col:'255,255,255'});
       if(!met&&(s.big||style==='overhead')){const b=(spatialOn()?SG.near(t.x,t.y,13,u.team,true):B.units).find(o=>o!==t&&o.hp>0&&battleEnemy(u,o)&&Math.hypot(o.x-t.x,o.y-t.y)<12);if(b)this.hit(b,dm*.5)}}
   }
-  // a dragon's fire: everyone in a cone ahead
+  // a dragon's fire: everyone in a cone ahead (on the wing, z px up: poured down from its jaws onto them, world/flight.js)
   breathe(t){
-    const u=this.u,a=Math.atan2(t.y-u.y,t.x-u.x),ox=u.x+Math.cos(a)*14,oy=u.y-10;u.face=Math.cos(a)>=0?1:-1;u.atkAt=B.t;
+    const u=this.u,a=Math.atan2(t.y-u.y,t.x-u.x),z=u.z||0;u.face=Math.cos(a)>=0?1:-1;u.atkAt=B.t;
+    const ox=z>2?u.x+u.face*fxUp(24):u.x+Math.cos(a)*14,oy=z>2?u.y-z-fxUp(14):u.y-10;// (on the wing its jaws: ahead of it, low under its raised body)
     for(const e of spatialOn()?SG.near(u.x,u.y,96,u.team,true):B.units){if(e.hp<=0||!battleEnemy(u,e))continue;const ea=Math.atan2(e.y-u.y,e.x-u.x),df=angGap(ea,a);
       if(df<.5&&Math.hypot(e.x-u.x,e.y-u.y)<95)this.hit(e,14*(.8+Math.random()*.4)*(tagsOf(e.s).includes('ward')?.6:1))}
-    for(let i=0;i<34;i++){const j=a+(Math.random()-.5)*.9,v=70+Math.random()*90;B.parts.push({x:ox,y:oy,vx:Math.cos(j)*v,vy:Math.sin(j)*v-20,life:.5,c:Math.random()<.5?'#ff7a30':'#ffd24a'})}
+    // (from the air: a stream from its jaws down to them, each flame along the first half of the way, flying on to the ground)
+    if(z>2){const tx=t.x,ty=t.y-2,d=Math.hypot(tx-ox,ty-oy),da=Math.atan2(ty-oy,tx-ox);
+      for(let i=0;i<34;i++){const s=Math.random()*.5,j=da+(Math.random()-.5)*.5,v=d/.45*(.6+Math.random()*.5);B.parts.push({x:ox+(tx-ox)*s,y:oy+(ty-oy)*s,vx:Math.cos(j)*v,vy:Math.sin(j)*v,life:.5*(1-s),c:Math.random()<.5?'#ff7a30':'#ffd24a'})}}
+    else for(let i=0;i<34;i++){const j=a+(Math.random()-.5)*.9,v=70+Math.random()*90;B.parts.push({x:ox,y:oy,vx:Math.cos(j)*v,vy:Math.sin(j)*v-20,life:.5,c:Math.random()<.5?'#ff7a30':'#ffd24a'})}
+    breathFire(ox,oy,t.x,t.y-2,a,B.parts.slice(-34));// (its jet of fire, its blazes and scorch, drawn only: gfx/fire.js)
     B.floats.push({x:u.x,y:u.y-fxUp(30),t:'FIRE',life:.6,c:'#ff9a50'});shakeIt(3);
   }
   // a shooter's sidearm (Melee Mode): his melee damage, a blade's pace

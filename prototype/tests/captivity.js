@@ -41,11 +41,20 @@ Kit.suite(({ok,info})=>{
   setup();b=band();roll(.99);lose({kind:'party',ref:b,n:6,list:b.troops.slice(),band:'bandits'});t.act('cont');roll(0);t.act('held-persuade');window.Math.random=rnd;ok(!C.held&&P.gold===400-Math.floor(400*X.persuade.fine),'persuaded: let go for a fine');t.act('dlg-ok');
   // ---- where a band keeps you: a lair of its own kind, never a goblin camp for men (the owner, 2026-11-08: "I got captured by human
   // bandit but then I was sent to goblin camp")
-  {const gc=W.sites.find(x=>x instanceof t.GoblinCamp&&!x.cleared),hl=W.sites.find(x=>x instanceof t.Lair&&!(x instanceof t.GoblinCamp)&&!x.cleared&&!x.within);
+  {const gc=W.sites.find(x=>x instanceof t.GoblinCamp&&!x.cleared),hl=W.sites.find(x=>x instanceof t.Lair&&x.bandKind==='bandits'&&!x.cleared&&!x.within);
    if(gc&&hl){const x0=hl.x,y0=hl.y,p0=[P.x,P.y];try{P.x=gc.x+t.TILE;P.y=gc.y;hl.x=gc.x+8*t.TILE;hl.y=gc.y;
      const men=C.placeOf(C.captor({kind:'party',ref:{kind:'bandits'}})),gob=C.placeOf(C.captor({kind:'party',ref:{kind:'goblins'}})),at=C.placeOf(C.captor({kind:'camp',ref:gc}));
      ok(men&&men.i===hl.i&&gob&&gob.i===gc.i&&at&&at.i===gc.i&&C.captor({kind:'camp',ref:gc}).band==='goblins','bandits take you to their own '+hl.name+', never the goblins\' '+gc.name+' a step nearer; goblins to theirs; taken at a camp, held there')}
    finally{hl.x=x0;hl.y=y0;P.x=p0[0];P.y=p0[1]}}else ok(false,'a goblin camp and a bandits\' lair to test')}
+  // ---- nor to another kind of men's (the owner, 2026-11-29: "Why i saw two bandit group figthing eachother?"; option 3: captors keep
+  //  you at a lair of their own kind only): a raiders' hideout nearer than the bandits' is passed by; with none of their own kind
+  //  near, no place (held where you fell)
+  {const rl=W.sites.find(x=>x instanceof t.Lair&&x.bandKind==='raiders'&&!x.cleared&&!x.within),bl=W.sites.find(x=>x instanceof t.Lair&&x.bandKind==='bandits'&&!x.cleared&&!x.within);
+   if(rl&&bl){const r0=[rl.x,rl.y],b0=[bl.x,bl.y],p0=[P.x,P.y],far=W.sites.filter(x=>x instanceof t.Lair&&x!==rl&&x!==bl&&!x.cleared&&!x.within),was=far.map(x=>x.within);
+    try{for(const x of far)x.within=true;P.x=rl.x+t.TILE;P.y=rl.y;bl.x=rl.x+8*t.TILE;bl.y=rl.y;const cb=C.captor({kind:'party',ref:{kind:'bandits'}}),cr=C.captor({kind:'party',ref:{kind:'raiders'}}),a=C.placeOf(cb),r=C.placeOf(cr);
+     bl.x=rl.x+(X.stash.near+40)*t.TILE;const none=C.placeOf(cb);
+     ok(a&&a.i===bl.i&&r&&r.i===rl.i&&none===null&&t.armyRelation(t.asParty({kind:'bandits',troops:['militia'],x:0,y:0}),t.SiteLife.force(rl))<0,'bandits pass the raiders\' '+rl.name+' a step off for their own '+bl.name+' 8 tiles on; raiders keep you at theirs; no lair of their own kind within '+X.stash.near+' tiles: no place, held where you fell (the two kinds are foes in a fight)')}
+    finally{far.forEach((x,i)=>x.within=was[i]);rl.x=r0[0];rl.y=r0[1];bl.x=b0[0];bl.y=b0[1];P.x=p0[0];P.y=p0[1]}}else info('no raiders\' and bandits\' lairs both in this world: not checked')}
   // ---- serving the band: days pass, their raids are yours
   setup();b=band();roll(.99);lose({kind:'party',ref:b,n:6,list:b.troops.slice(),band:'bandits'});t.act('cont');window.Math.random=rnd;{t.addHonor(t.FIDS[0],30,true);const d0=G.day,h0=t.honorWith(t.FIDS[0]),g0=gearN();t.act('held-serve');
    ok(!C.held&&G.day-d0>=X.serve.band[0]&&t.honorWith(t.FIDS[0])<h0&&P.gold===400&&gearN()===g0,'riding with the band: days pass, honour lost with every realm, your gold and gear kept (and no wages while you are held)');t.act('dlg-ok')}
@@ -202,5 +211,15 @@ Kit.suite(({ok,info})=>{
   {setup();const b=band();roll(.99);lose({kind:'party',ref:b,n:6,list:b.troops.slice(),band:'bandits'});window.Math.random=rnd;t.act('cont');if(C.held){const d=JSON.parse(JSON.stringify(t.saveRecord()));t.applySave(d);
     ok(C.held&&G.mode==='dialog'&&/held-/.test(panel()),'saved while held: loaded, their page at once (mode '+G.mode+')');t.act('held-serve');t.act('dlg-ok')}}}
  }finally{window.Math.random=rnd;C.held=null;C.scattered=[];C.sells=sells;X.band.strip=strip0}
+ // ---- freed at their hideout, you can march off it (the owner, 2026-11-30: "I tapped and it seems my unit cannot move to that
+ //      location", captured and released at a hideout): set down clear of its picture's footing (Captivity.offFooting; march.js
+ //      siteFooting: walls to your marching men), and a tap 4 tiles off takes your band there
+ {const L=t.W.sites.filter(o=>o instanceof t.Lair&&!o.cleared).slice(0,40),m=X.release.clear,SY=['march guides','march','march formations'].map(n=>t.Systems.list.find(q=>q.name===n)),fac=P.fac;let close=0,n=0,went=0,tried=0;
+  P.fac=null;try{for(const o of L){o.seen=true;C.release({at:{k:'site',i:o.i,seed:o.seed},fac:null},'paid');n++;const R=t.siteFooting(o);if(R.some(r=>P.x>r.x-m&&P.x<r.x+r.w+m&&P.y>r.y-m&&P.y<r.y+r.h+m))close++;
+    if(tried>=12)continue;const g={x:P.x,y:P.y+64};if(!t.walkAt(g.x,g.y))continue;t.worldMove(g.x,g.y);if(P.tx==null)continue;tried++;const d0=Math.hypot(P.tx-P.x,P.ty-P.y),gx=P.tx,gy=P.ty;
+    for(let i=0;i<360&&P.tx!=null;i++)for(const z of SY)z.frame(1/30*t.WORLD_PACE*G.speed,1/30);if(P.tx==null||Math.hypot(gx-P.x,gy-P.y)<d0*.5)went++}}
+  finally{P.fac=fac;P.tx=P.ty=null}
+  ok(n>0&&!close,'freed at a hideout: set down clear of its picture by '+m+' px or more at all '+n+' ('+close+' within it)');
+  ok(tried>5&&went>=tried-1,'and a tap 4 tiles off takes your band there: '+went+' of '+tried+' at least half way in 12 s')}
  ok(!ERR.length,'no runtime errors');
 });

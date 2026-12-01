@@ -15,7 +15,16 @@ function skillStats(id){
   return{whirl:'Hits everything around you for '+x(1.3)+' damage',leap:'Leaps up to 100, stuns '+(1+A.stun).toFixed(1)+'s where you land',quake:'Hits everything within '+Math.round(50*A.r)+' for '+x(.9)+', staggers '+(.6+A.stun).toFixed(1)+'s',
     dash:'Dashes 80, '+x(1.1)+' to everyone you pass',volley:'8 arrows of '+x(.7)+' over a '+Math.round(28*A.r)+' radius; uses 4 arrows',fireball:x(2)+' fire bursting over '+Math.round(32*A.r),
     nova:x(.7)+' to everyone within '+Math.round(60*A.r)+', slowed '+(3+A.dur)+'s',heal:'Heals you '+Math.round(30*A.dmg*sm)+'% and troops within '+Math.round(90*A.r)+' '+Math.round(20*A.dmg*sm)+'%',
-    cry:'Troops within '+Math.round(90*A.r)+' fight harder for '+(6+A.dur)+'s; enemies flinch '+(.8+A.stun).toFixed(1)+'s',banner:'Troops within '+Math.round(100*A.r)+' take 25% less damage for '+(8+A.dur)+'s'}[id]+', '+costText(A)+', cooldown '+A.cd+'s';
+    cry:'Troops within '+Math.round(90*A.r)+' fight harder for '+(6+A.dur)+'s; enemies flinch '+(.8+A.stun).toFixed(1)+'s',banner:'Troops within '+Math.round(100*A.r)+' take 25% less damage for '+(8+A.dur)+'s',
+    ...artStats(A,x)}[id]+', '+costText(A)+', cooldown '+A.cd+'s';
+}
+// (the weapon arts' numbers in words: data/abilities.js WEAPON_ARTS)
+function artStats(A,x){const W=WEAPON_ARTS,pc=v=>Math.round(v*100)+'%';
+  return{flurry:W.flurry.cuts+' cuts of '+x(W.flurry.mult)+', the last '+pc(W.flurry.crit)+' likelier to crit',rend:x(W.rend.mult)+'; bleeds '+pc(W.rend.bleed)+' of his health a second for '+(W.rend.bleedT+A.dur)+'s, takes '+pc(W.rend.crack)+' more for '+(W.rend.crackT+A.dur)+'s',
+    shadow:'Within '+Math.round(W.shadow.r*A.r)+', a backstab of '+x(W.shadow.mult)+', a sure crit',impale:x(W.impale.mult)+' to each in '+Math.round(W.impale.len*A.r)+' past your reach, the first pinned '+(W.impale.pin+A.dur).toFixed(1)+'s',
+    crescent:x(W.crescent.mult)+' to all in front within your reach + '+Math.round(W.crescent.reach*A.r),skull:x(W.skull.mult)+', stuns '+(W.skull.stun+A.stun).toFixed(1)+'s, takes '+pc(W.skull.crack)+' more for '+(W.skull.crackT+A.dur)+'s',
+    rush:Math.round(W.rush.dist*A.r)+' forward, '+x(W.rush.mult)+' and down '+(W.rush.stun+A.stun).toFixed(1)+'s to each in the way, half damage to you meanwhile',pierceshot:x(W.pierceshot.mult)+' to each of up to '+W.pierceshot.n+' in its line; one arrow',
+    heavybolt:x(W.heavybolt.mult)+', staggers '+(W.heavybolt.stun+A.stun).toFixed(1)+'s; one bolt'}
 }
 /* the view: part of the Army window (ui/partypage.js), opened from a card's Skills (your hero's or a companion's) or by K (your
    hero's); its Back returns to that card on the Roster */
@@ -26,7 +35,7 @@ function openSkills(tab,who){
   if(who&&!P.comps[who])return;if(G.mode==='world'&&!G.modal)G.mode='char';if(G.mode!=='char')return;// (K from the map: the Army window, on your hero's)
   if(who)charKit(charOf(compInit(who),who));G.skWho=who||null;
   G.mode='skills';G.skTreeList=false;G.skTab=tab||G.skTab||'prof';if(!['prof','talents','traits','abilities'].includes(G.skTab))G.skTab='prof';G.skGrow=true;renderSkills()}
-const NODE_KIND=N=>({origin:'Origin',s:'Passive',n:'Notable',k:'Keystone',b:'Bonus'}[N.t]||(N.m.unlock?'Active skill':'Skill upgrade'));
+const NODE_KIND=N=>({origin:'Origin',s:'Passive',n:'Notable',k:'Keystone',b:'Bonus'}[N.t]||(N.art?N.m.unlock?'Weapon art':'Weapon art upgrade':N.m.unlock?'Active skill':'Skill upgrade'));
 // (the proficiencies whose trees it has: its own; the tree shown, G.skTree: one with a choice waiting, else your weapon's)
 const skProfs=S=>TREE_RING.flatMap(g=>g[1]).filter(k=>S.sk&&S.sk[k]&&PROF_TREE[k]);// (round the wheel, data/tree.js TREE_RING)
 function skTreeOf(S){const L=skProfs(S);if(L.includes(G.skTree))return G.skTree;const w=treePendingOf(S)[0];return w?w:L.includes(S===P?leaderOf(P).weaponProf():'oneh')?(S===P?leaderOf(P).weaponProf():'oneh'):L[0]}
@@ -39,12 +48,12 @@ function skTreeOf(S){const L=skProfs(S);if(L.includes(G.skTree))return G.skTree;
    open pulsing, reachable bronze, not yet dark. Shown anew (G.skGrow) the nodes fly out of the middle; one just learned (G.skJust)
    bursts. TREE_ROUND: its numbers, in the view's units (r0 far enough out that the first ring's nodes, evenly spaced, never touch:
    the owner, 2026-11-09, "make the node not overlap") */
-const TREE_ROUND={r0:400,dr:46,gap:.6,spread:.25,top:46,foot:92,half:250,motes:24,r:{s:17,n:19,k:22,a:20,b:9}};
+const TREE_ROUND={r0:400,dr:46,gap:.6,spread:.25,top:46,foot:92,half:250,motes:24,r:{s:17,n:19,k:22,a:20,b:9,w:13}};
 /* each node's icon (the owner, 2026-11-13: "use appropriate icons"), from what it mainly does (ui/icons.js UI_ILLUSTRATIONS): the
    active skill it unlocks or upgrades, its finisher, its perk, else its first effect (a proficiency's skill by that proficiency); a
    bonus node none */
 const NODE_ICON={
-  ability:{"whirl":"skill_whirl","leap":"skill_leap","quake":"skill_quake","dash":"skill_dash","volley":"skill_volley","fireball":"skill_fireball","nova":"skill_nova","heal":"skill_heal","cry":"skill_cry","banner":"skill_banner"},
+  ability:{"whirl":"skill_whirl","leap":"skill_leap","quake":"skill_quake","dash":"skill_dash","volley":"skill_volley","fireball":"skill_fireball","nova":"skill_nova","heal":"skill_heal","cry":"skill_cry","banner":"skill_banner","flurry":"skill_combo","rend":"weapon_axe","shadow":"skill_dash","impale":"weapon_spear","crescent":"skill_whirl","skull":"skill_impact","rush":"skill_bash","pierceshot":"skill_precision","heavybolt":"weapon_crossbow"},
   fin:{"stun":"skill_impact","push":"skill_shove"},
   perk:{"shieldwall":"skill_guard","bloodlust":"skill_power","guide":"skill_precision","rearguard":"skill_prof_tact","slippery":"skill_dodge","drill":"skill_prof_eng","silver":"skill_prof_pers","oldsoldier":"skill_prof_lead","warden":"skill_guard","vanish":"skill_prof_scout","forced":"skill_haste","path":"skill_prof_wood","quarter":"skill_prof_stew","watch":"skill_prof_scout","sense":"skill_prof_scout"},
   sk:{"oneh":"skill_prof_oneh","twoh":"skill_prof_twoh","block":"skill_prof_block","archery":"skill_prof_archery","spell":"skill_prof_spell","fist":"skill_prof_fist","athl":"skill_prof_athl","lead":"skill_prof_lead","tact":"skill_prof_tact","med":"skill_prof_med","eng":"skill_prof_eng","pers":"skill_prof_pers","scout":"skill_prof_scout","ride":"skill_prof_ride","wood":"skill_prof_wood","hunt":"skill_prof_hunt","surv":"skill_prof_surv","trade":"skill_prof_trade","stew":"skill_prof_stew"},
@@ -59,9 +68,9 @@ const hexPts=(x,y,r)=>[0,1,2,3,4,5].map(i=>{const a=Math.PI/3*i+Math.PI/6;return
 let TREE_POS=null;
 function treePos(){if(TREE_POS)return TREE_POS;const R=TREE_ROUND,P={},sec={},units=TREE_RING.reduce((n,[,L])=>n+L.length+R.gap,0);let u=R.gap/2;
   for(const [g,L] of TREE_RING){for(const k of L){const a=-Math.PI/2+(u+.5)/units*2*Math.PI,w=2*Math.PI/units,da=w*R.spread;u++;let top=0;
-    // (each node on its ring (data/tree.js ring): a pair a quarter of its slice either side of its middle, a bonus node on its middle;
-    // every node evenly spaced round each ring, none touching another)
-    for(const id in TREE){const N=TREE[id];if(N.prof!==k)continue;const r=R.r0+N.ring*R.dr,b=N.hub?a:a+(PROF_TREE[k][N.tier][0][0]===id?-da:da);P[id]=[r*Math.cos(b),r*Math.sin(b)];top=Math.max(top,N.ring)}
+    // (each node on its ring (data/tree.js ring): a pair a quarter of its slice either side of its middle (side), a bonus node on its
+    // middle, a weapon art farther out on its side (ART_OUT); every node evenly spaced round each ring, none touching another)
+    for(const id in TREE){const N=TREE[id];if(N.prof!==k)continue;const r=R.r0+N.ring*R.dr,b=N.hub?a:a+N.side*da*(N.art?ART_OUT:1);P[id]=[r*Math.cos(b),r*Math.sin(b)];top=Math.max(top,N.ring)}
     sec[k]={a,w,g,rim:R.r0+top*R.dr}}u+=R.gap}
   return TREE_POS={P,sec,rim:Math.max(...Object.values(sec).map(q=>q.rim))}}
 // (the view of the wheel: the shown slice turned up, from just under its foot to over its rim; or the whole circle)
@@ -98,9 +107,9 @@ function treeSvg(S,k){
     // (the shown slice's in full: its glow, its ring, its burst, its icon; the rest, and the whole wheel, the body alone: TREE_ROUND)
     const full=cur&&!whole,lit=full&&(have||can);
     svg+='<g class="'+cls+'" data-act="tree-sel" data-arg="'+id+'" role="button" tabindex="'+(cur?0:-1)+'" aria-pressed="'+(G.skSel===id)+'" aria-label="'+htmlText(N.n)+' ('+(have?'learned':can?'can learn':ok?(TS.gated(id)?'needs '+SKILLS[N.prof].n+' '+TS.gate(id):'not enough points'):'not reached yet')+')"'+(grow?' style="--d:'+del(x,y)+';--fx:'+(-x).toFixed(0)+'px;--fy:'+(-y).toFixed(0)+'px"':'')+'>'+
-      (lit?'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(r+16)+'" fill="url(#tpGlow)" class="tp-aura"/>':'')+(full&&N.t==='a'?'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(r+6)+'" class="tp-ring"/>':'')+(G.skJust===id?'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(r+10)+'" class="tp-burst"/>':'')+body+
+      (lit?'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(r+16)+'" fill="url(#tpGlow)" class="tp-aura"/>':'')+(full&&(N.t==='a'||N.t==='w')?'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(r+6)+'" class="tp-ring"/>':'')+(G.skJust===id?'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(r+10)+'" class="tp-burst"/>':'')+body+
       (full&&N.t!=='b'?icon(nodeIcon(N),r*1.15,'tp-glyph').replace('<svg ','<svg x="'+(x-r*.575).toFixed(1)+'" y="'+(y-r*.575).toFixed(1)+'" '+up(x,y)+' '):'')+
-      '</g>';if(N.t!=='b'&&!whole&&cur){const side=PROF_TREE[N.prof][N.tier][0][0]===id?-1:1;labs+='<g class="tp-lab '+(have?'have':can?'open':ok?'wait':'locked')+'" style="--d:'+del(x,y)+'"><text text-anchor="'+(side<0?'end':'start')+'" class="tp-name"'+up(x,y)+'>'+nameLines(N.n,x,y,side)+'</text></g>'}}
+      '</g>';if(N.t!=='b'&&!whole&&cur){const side=N.side;labs+='<g class="tp-lab '+(have?'have':can?'open':ok?'wait':'locked')+'" style="--d:'+del(x,y)+'"><text text-anchor="'+(side<0?'end':'start')+'" class="tp-name"'+up(x,y)+'>'+nameLines(N.n,x,y,side)+'</text></g>'}}
   svg+=labs;
   // the view: the shown slice turned up, from just under its foot to over its rim (or the whole circle)
   const vb=G.skVB&&G.skVBk===twKey(k)?G.skVB:treeView(k,whole);
@@ -140,6 +149,7 @@ function skillSlotPick(i){
  fbChoose({title:'Skill slot '+(i+1),value:S.slots[i]||'',items:[{id:'',name:'Empty slot',sub:'No skill assigned',ico:'skills'},...known.map(k=>({id:k,name:HSKILLS[k].n,sub:HSKILLS[k].d,ico:skillIconName(k),note:S.slots.includes(k)&&S.slots[i]!==k?'Moves this skill from slot '+(S.slots.indexOf(k)+1)+'.':''}))],back:renderSkills,apply:k=>{talentsOf(S).assignSlot(i,k);renderSkills()},focus:'[data-act="sk-slot"][data-arg="'+i+'"]'});
 }
 function skillBarBody(){
+ if(skSubj()!==P)artSlots(skSubj());// (a companion's weapon art in a slot of its own: battle/weaponarts.js)
  const S=skSubj(),known=Object.keys(HSKILLS).filter(k=>knowsOf(S,k));
  return '<div class="lab">Skill slots, used automatically in battle</div><div class="fb-slot-grid">'+SLOT_KEYS.map((k,i)=>{const id=S.slots[i];return fbBtn('sk-slot',i,'<small>'+(i+1)+'</small>'+fbIcon(skillIconName(id),28)+'<strong>'+(id?HSKILLS[id].n:'Empty')+'</strong>','','fb-slot')}).join('')+'</div><div class="lab">Active skills</div>'+(known.length?known.map(id=>'<div class="row">'+fbIcon(skillIconName(id),28)+'<div class="info"><strong>'+HSKILLS[id].n+'</strong><small>'+HSKILLS[id].d+'</small>'+(S===P?'<small>'+skillStats(id)+'</small>':'')+'<small class="'+(S.slots.includes(id)?'gold':'muted')+'">'+(S.slots.includes(id)?'In slot '+(S.slots.indexOf(id)+1):'Not assigned, will not be used in battle')+'</small></div></div>').join(''):'<p>No active skills yet. Learn them in the skill trees as your proficiencies rise.</p>');
 }

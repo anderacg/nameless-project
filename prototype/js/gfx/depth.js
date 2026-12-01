@@ -19,8 +19,9 @@
    tree looks obvious, right now it like my unit can walkover them"): a building fades only over your own men (another's behind it is
    hidden, as a wall hides him; a tree still fades over anyone's, as before); what covers one of yours fades to fade, and his hidden
    part shows through it as a ghost (ghost: its colour, alpha; one hidden min px or more, most a frame; on false: none), his figure drawn again flat in that colour through
-   what covers him, so he reads as behind it, never on its roof */
-const WDEPTH={on:true,ghosting:false,rcv:null,fade:.5,ghost:{on:true,col:'#fff1c4',a:.62,min:8,most:30},gcv:null,trk:false,di:null,fr:null,pics:[],al:new Map(),cov:new Set(),t:0,cv:null,img:null,C:[],box:[0,0,0,0],boxes:[]};
+   what covers him, so he reads as behind it, never on its roof; rim: drawn as his rim only, a fine px round his hidden part (the
+   owner, 2026-11-30: "When climbing at this ankle the tile is bugged": a flat pale patch half over him read as a broken tile; null: flat) */
+const WDEPTH={on:true,ghosting:false,rcv:null,fade:.5,ghost:{on:true,col:'#fff1c4',a:.62,min:8,most:30,rim:{col:'#fff1c4',a:.85}},gcv:null,trk:false,di:null,fr:null,pics:[],al:new Map(),cov:new Set(),t:0,cv:null,img:null,C:[],box:[0,0,0,0],boxes:[]};
 // a structure's picture as drawn this frame at (x, y) on the screen (before the shake): its opaque pixels stand by their feet; foot
 // (its row in the picture), one foot for all of it: a tree, a tent or a grave stands whole where it stands (a crown in front of a man
 // behind its trunk, though the crown's own columns end above his feet; the owner, 2026-11-16: "When character walk behind buildings,
@@ -94,7 +95,7 @@ function worldOverdraw(list,cam){
   try{for(const e of list){if(e.top){top.push(e);continue}if(!WDEPTH.on){one(e);continue}
     B[0]=B[1]=1e9;B[2]=B[3]=-1e9;WDEPTH.trk=true;const ok=one(e);WDEPTH.trk=false;if(!ok)continue;
     const x0=Math.max(0,Math.floor((B[0]-m.e)/k)),y0=Math.max(0,Math.floor((B[1]-m.f)/k)),x1=Math.min(cw,Math.ceil((B[2]-m.e)/k))-1,y1=Math.min(ch,Math.ceil((B[3]-m.f)/k))-1;
-    if(x1>=x0&&y1>=y0){WDEPTH.boxes.push([x0,y0,x1,y1,e.y,!!e.own]);const hid=overdrawBox(x0,y0,x1,y1,cam.x,cam.y,e.y,!!e.own,cam,!!e.nf);if(e.own&&hid>=WDEPTH.ghost.min&&ghosts++<WDEPTH.ghost.most)ghostOver(e,x0,y0,x1-x0+1,y1-y0+1);else if(e.loot&&(LOOT_GLOW.outline.all||hid>0)&&ghosts++<WDEPTH.ghost.most)ghostOver(e,x0,y0,x1-x0+1,y1-y0+1,LOOT_GLOW.outline)}}}
+    if(x1>=x0&&y1>=y0){WDEPTH.boxes.push([x0,y0,x1,y1,e.y,!!e.own]);const hid=overdrawBox(x0,y0,x1,y1,cam.x,cam.y,e.y,!!e.own,cam,!!e.nf);if(e.own&&WDEPTH.ghost.on&&hid>=WDEPTH.ghost.min&&ghosts++<WDEPTH.ghost.most)ghostOver(e,x0,y0,x1-x0+1,y1-y0+1,WDEPTH.ghost.rim||undefined);else if(e.loot&&(LOOT_GLOW.outline.all||hid>0)&&ghosts++<WDEPTH.ghost.most)ghostOver(e,x0,y0,x1-x0+1,y1-y0+1,LOOT_GLOW.outline)}}}
   finally{WDEPTH.trk=false;if(di)ctx.drawImage=WDEPTH.di;else delete ctx.drawImage;if(fr)ctx.fillRect=WDEPTH.fr;else delete ctx.fillRect}
   // (the structures' pictures kept while a fight on the map is drawn after the map, its men and fallen overdrawn by them too: render.js
   //  drawBattle; drawWorld clears them as it begins)

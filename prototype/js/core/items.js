@@ -301,4 +301,26 @@ const itemDef=s=>itemKind(s).def(s);
 const stackOf=(k,id)=>itemKind({k,id}).stack(id);
 const itemDt=id=>ITEM_KINDS.gear.damageType(id);
 const itemArmor=id=>ITEM_KINDS.gear.armourClass(id);
+/* the sets in what is worn (data/gear.js GEAR_SETS): gear, a slot's item by its key (your hero's P.gear, a companion's o.gear); keys,
+   the slots read (all of them by default). Each set worn at all: {k, n, kind (material, named, beast, culture), have (its pieces
+   worn), of (how many there are: the worn slots for a material, its items for a named set; none for a people's), steps (the counts
+   its steps want), step (how many reached), m (its bonus now: the step reached's whole bonus; null below its first), next ({at, m}:
+   the next step's; null at its last), pieces (a named set's items)} */
+const setOf=(k,n,kind,have,steps,by,of,pieces)=>{let st=0;while(st<steps.length&&have>=steps[st])st++;return{k,n,kind,have,of,steps,step:st,m:st?by[st-1]:null,next:st<steps.length?{at:steps[st],m:by[st]}:null,pieces:pieces||null}};
+function gearSets(gear,keys){const S=GEAR_SETS,ids=new Set(),worn=[];if(!gear)return[];
+  for(const k of keys||Object.keys(gear)){const id=gear[k];if(!id||!ITEMS[id])continue;ids.add(id);if(S.slots.includes(k))worn.push(ITEMS[id])}
+  const out=[],mat={},cul={};for(const I of worn){const t=I.base&&I.tier!=null&&MATERIALS[I.tier];if(t)mat[t.k]=(mat[t.k]||0)+1;if(I.culture&&S.culture[I.culture])cul[I.culture]=(cul[I.culture]||0)+1}
+  for(const k in mat){const D=S.material[k];if(D)out.push(setOf(k,D.n,'material',mat[k],S.material.steps,D.by,S.slots.length))}
+  for(const k in S.named){const D=S.named[k],have=D.items.filter(i=>ids.has(i)).length;if(!have)continue;const at=Object.keys(D.at).map(Number).sort((a,b)=>a-b);out.push(setOf(k,D.n,'named',have,at,at.map(a=>D.at[a]),D.items.length,D.items))}
+  {const D=S.beast,have=D.items.filter(i=>ids.has(i)).length;if(have)out.push(setOf('beast',D.n,'beast',have,D.steps,D.by,D.items.length))}
+  for(const k in cul)out.push(setOf(k,S.culture[k].n,'culture',cul[k],S.culture.steps,S.culture[k].by,null));
+  return out}
+// (every set's bonus now in gear, summed: {stat: value, sk: {skill: levels}}; kept by what is worn, as it is asked for each stat often)
+const SET_MODS=new Map();
+function setMods(gear,keys){const K=keys||Object.keys(gear||{}),key=K.map(k=>k+':'+(gear[k]||'')).join('|');let m=SET_MODS.get(key);if(m)return m;m={sk:{}};
+  for(const s of gearSets(gear,K))if(s.m)for(const [k,v] of Object.entries(s.m)){if(k==='sk'){for(const [a,b] of Object.entries(v))m.sk[a]=(m.sk[a]||0)+b}else m[k]=(m[k]||0)+v}
+  if(SET_MODS.size>256)SET_MODS.clear();SET_MODS.set(key,m);return m}
+// (a set's bonus in words: "+4% less blocked damage, +8 health, +1 Leadership")
+const setSay=m=>{if(!m)return '';const {sk,...rest}=m,a=describeGear(rest).replace(/\.$/,''),b=Object.entries(sk||{}).map(([k,v])=>'+'+v+' '+SKILLS[k].n);return [a,...b].filter(Boolean).join(', ')};
+
 const targetKey=id=>ITEM_KINDS.gear.keyOn(id);

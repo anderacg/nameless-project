@@ -4,7 +4,7 @@ window.RUN=async()=>{const {ok,exc,out}=Kit.report(),t=T;
  try{
   const profs=Object.keys(t.SKILLS),abilities=Object.keys(t.HSKILLS),traits=t.HERO_TRAITS.map(d=>d.id),names=Object.keys(t.UI_ILLUSTRATIONS).filter(k=>k.startsWith('skill_'));
   ok(profs.length===19&&profs.every(k=>t.skillIconName(k)==='skill_prof_'+k),'all 19 proficiencies have dedicated semantic artwork');
-  ok(abilities.length===10&&abilities.every(k=>t.skillIconName(k)==='skill_'+k)&&new Set(abilities.map(t.skillIconName)).size===10,'all ten hero abilities have distinct action illustrations');
+  ok(abilities.length>=10&&abilities.every(k=>t.UI_ILLUSTRATIONS[t.skillIconName(k)])&&new Set(['whirl','leap','quake','dash','volley','fireball','nova','heal','cry','banner'].map(t.skillIconName)).size===10,'hero and weapon abilities resolve to matching action artwork; the ten core hero abilities remain distinct');
   ok(traits.length===4&&traits.every(k=>t.UI_ILLUSTRATIONS[t.skillIconName(k)])&&new Set(traits.map(t.skillIconName)).size===4,'combo, dodge, shove and shield bash have separate move illustrations');
   ok(names.length===42&&new Set(names.map(k=>JSON.stringify(t.UI_ILLUSTRATIONS[k]))).size===42,'42 skill illustrations have distinct native atlas crops');
   ok(t.skillIconName(null)==='skills'&&t.skillIconName('unknown-skill')==='skills'&&t.skillIconName('constructor')==='skills','empty slots and unknown skills retain the shared neutral symbol');
@@ -13,11 +13,12 @@ window.RUN=async()=>{const {ok,exc,out}=Kit.report(),t=T;
   ok(Object.entries(t.BAND_SKILL_ICON).every(([k,v])=>v===t.skillIconName(k)),'company proficiency summaries share the same skill illustrations');
   ok(t.UI_ORDER_ART.lunge[0]==='skill_dash'&&t.UI_ORDER_ART.volley[0]==='skill_volley'&&t.UI_ORDER_ART.rally[0]==='skill_cry'&&t.UI_ORDER_ART.counter[0]==='skill_riposte','battle skill buttons use matching action illustrations and retain command identities');
   ok(t.UI_ORDER_ART.mount[1]==='up'&&t.UI_ORDER_ART.dismount[1]==='down'&&t.UI_ORDER_ART.storm[1]==='bolt','battle action modifiers remain distinct over the new artwork');
-  const saved=t.P.comps,who=t.G.skWho,c={lv:20,xp:0,tree:abilities.map(k=>t.HSKILLS[k].learn),slots:abilities.slice(),sk:Object.fromEntries(profs.map(k=>[k,{lv:100,xp:0}])),gear:t.emptyGear()};
+  const saved=t.P.comps,who=t.G.skWho,c={lv:20,xp:0,tree:abilities.map(k=>t.HSKILLS[k].learn),slots:abilities.slice(0,10),sk:Object.fromEntries(profs.map(k=>[k,{lv:100,xp:0}])),gear:t.emptyGear()};
   try{t.P.comps={...saved,brann:c};t.G.skWho='brann';const e=document.createElement('div');e.innerHTML=t.skillBarBody();
-   ok(abilities.every((k,i)=>e.querySelector('[data-act="sk-slot"][data-arg="'+i+'"] [data-ui-icon="'+t.skillIconName(k)+'"]')),'every populated skill slot displays its assigned ability artwork');
+   ok(c.slots.every((k,i)=>e.querySelector('[data-act="sk-slot"][data-arg="'+i+'"] [data-ui-icon="'+t.skillIconName(k)+'"]')),'every populated skill slot displays its assigned ability artwork');
    ok(abilities.every(k=>e.querySelector('.row [data-ui-icon="'+t.skillIconName(k)+'"]')),'known ability rows use the same icons as the assigned slots');
-   c.slots[0]=null;e.innerHTML=t.skillBarBody();ok(e.querySelector('[data-act="sk-slot"][data-arg="0"] [data-ui-icon="skills"]'),'an empty slot stays visually neutral');
+   c.slots[0]=null;e.innerHTML=t.skillBarBody();ok(c.slots[0]&&t.HSKILLS[c.slots[0]].wpn&&e.querySelector('[data-act="sk-slot"][data-arg="0"] [data-ui-icon="'+t.skillIconName(c.slots[0])+'"]'),'companion weapon-art autofill retains matching artwork');
+   const learned=c.tree;c.tree=abilities.filter(k=>!t.HSKILLS[k].wpn).map(k=>t.HSKILLS[k].learn);c.slots[0]=null;e.innerHTML=t.skillBarBody();ok(e.querySelector('[data-act="sk-slot"][data-arg="0"] [data-ui-icon="skills"]'),'an empty slot without an available weapon art stays visually neutral');c.tree=learned;
    e.innerHTML=t.profBody();ok([...e.querySelectorAll('[data-ui-icon]')].filter(n=>n.dataset.uiIcon.startsWith('skill_prof_')).length===Object.keys(t.COMP_SK).length,'companion proficiency rows use their discipline artwork');
    e.innerHTML=t.traitBody();ok(traits.every(k=>e.querySelector('[data-ui-icon="'+t.skillIconName(k)+'"]')),'basic trait cards show their own move artwork');
   }finally{t.P.comps=saved;t.G.skWho=who;}

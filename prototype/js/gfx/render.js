@@ -136,6 +136,39 @@ function drawTravelDetection(cam){
   if(state.rows.length){const e=heroTagAt(cam);drawStealthEye(state.exposure,travelDetectionColor(state),e.x,e.y,STEALTH_EYE.player)}ctx.restore();
   return state;
 }
+/* a mark over whoever has just noticed you (the owner, 2026-11-30: "Can you make a spot mark when enemy spot you or spook icon when
+   wildlife spot or alert"): spot, a red burst with a "!" over a foe the moment it sees you (a band, a hostile lord, patrol or caravan,
+   a beast on the hunt, frightened workers: travelDetection's danger); spook, a smaller yellow burst with a dark "!" over wild game as it sees you
+   or bolts from anyone. Each pops up over pop s (from .4 of its size to 1.15, settling over as long again), holds hold s, fades over fade s; not again for the same one within again s. size:
+   its width in device px over the screen's (as the eye's), up px over the head. Shown whatever your Detection: the mark is what they
+   do on seeing you, the eye (above) how near they are to it. Real time; nothing saved */
+const ALERT_MARK={spot:{hold:1.6,again:8},spook:{hold:1.1,again:5},pop:.18,fade:.35,size:{spot:16,spook:13},up:2,stars:10};
+class AlertMarks{
+  static list=[];static was=new WeakMap();static last=new WeakMap();
+  static note(o,kind,now){const l=this.last.get(o);if(l!=null&&now-l<ALERT_MARK[kind].again)return;this.last.set(o,now);this.list.push({o,kind,t:now})}
+  // (who began to see you, or to flee, since last asked: the detection's rows (every watcher about, not only those Detection shows),
+  //  the herds in your sight)
+  static watch(now){const W0=this.was,st=travelDetectionState();
+    for(const d of st.rows){const o=d.o,wild=o.mapKind==='critter',on=d.sees&&(d.danger||wild);if(on&&!W0.get(o))this.note(o,wild?'spook':'spot',now);W0.set(o,on)}
+    for(const c of W.critters){const D=CRITTERS[c.id];if(!D||D.live)continue;const f=c.st==='flee'&&inSight(c.x,c.y),k=W0.get(c)||false;if(f&&k!=='flee')this.note(c,'spook',now);if(f)W0.set(c,'flee');else if(k==='flee')W0.set(c,false)}}
+  // (its picture, device px: a burst's points ringed dark, a "!" with its dot in it: a foe's red with a white "!", game's yellow,
+  //  smaller and rounder, with a dark one)
+  static pic(kind){const A=ALERT_MARK,w=A.size[kind]*dprOf(),h=w*1.1;return devPic('alert:'+kind,w,h,(g,W2,H)=>{g.lineJoin=g.lineCap='round';
+    const bang=(cx,y0,y1,lw,col)=>{g.strokeStyle='#2a1a14';g.lineWidth=lw+W2*.1;g.beginPath();g.moveTo(cx,y0);g.lineTo(cx,y1);g.stroke();g.beginPath();g.arc(cx,y1+lw*1.5,lw*.75,0,7);g.fillStyle='#2a1a14';g.fill();
+      g.strokeStyle=col;g.lineWidth=lw;g.beginPath();g.moveTo(cx,y0);g.lineTo(cx,y1);g.stroke();g.beginPath();g.arc(cx,y1+lw*1.5,lw*.5,0,7);g.fillStyle=col;g.fill()};
+    const spot=kind==='spot',cx=W2/2,cy=H*.46,R=W2*.47,r=W2*(spot?.3:.34),n=spot?16:12;g.beginPath();for(let i=0;i<n;i++){const a=i*2*Math.PI/n-Math.PI/2,q=i&1?r:R;g.lineTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q*1.05)}g.closePath();
+    g.fillStyle=spot?'#d8382c':'#f0cf4e';g.fill();g.strokeStyle='#2a1a14';g.lineWidth=W2*.07;g.stroke();bang(cx,cy-H*.24,cy+H*.06,W2*.12,spot?'#fff4d6':'#3a2414')})}
+  // (each over its head and over the strength stars a foe shows (worldui.js EnemyDifficulty: its anchor, the stars stars px over it
+  //  at the screen's own scale), up by the lift its ground is drawn at)
+  static draw(cam){if(B||P.stay){this.list.length=0;return}const now=performance.now()/1000,A=ALERT_MARK;this.watch(now);if(!this.list.length)return;const V=vis();
+    this.list=this.list.filter(m=>now-m.t<A[m.kind].hold+A.fade&&!m.o.dead&&!m.o.gone&&!m.o.inside);
+    ctx.save();ctx.imageSmoothingEnabled=false;for(const m of this.list){const o=m.o;if(!inSight(o.x,o.y)||o.inView&&!o.inView(V))continue;const e=now-m.t,H0=A[m.kind].hold,
+      q=e/A.pop,s=q<1?.4+.75*q:q<2?1.15-.15*(q-1):1,a=e<H0?1:1-(e-H0)/A.fade,c=this.pic(m.kind),w=c.width/VS*s,h=c.height/VS*s,
+      p=EnemyDifficulty.worldAnchor(o,cam),x=p.x,y=p.top-A.up-(m.kind==='spot'?A.stars*VW/(FRAME_CSS.w||VW):0);
+      ctx.globalAlpha=clamp(a,0,1);ctx.drawImage(c,snapV(x-w/2),snapV(y-h),w,h)}
+    ctx.restore()}
+}
+onWorld(()=>{AlertMarks.list.length=0;AlertMarks.was=new WeakMap();AlertMarks.last=new WeakMap()});
 // (what is queued over all: a pack's marker and its count; a party's label (armyTagAt); a banner planted on a pole, fluttering in
 // real time, still under reducedMotion (vfx.js), the only one drawn on the map: not a party's (a WorldObject), whose is on its card)
 function drawBanners(cam){const now=performance.now(),still=reducedMotion(),mine=q=>q.o===P||q.o.faction==='player'?1:0;
@@ -509,7 +542,8 @@ class WorldFrame{
      they drew: fire.js fireLights), the fireflies (ambient.js ambientGlow). A new light is a push into LIGHTQ from its entry's f. */
   night(){const {cam}=this;
     const a=darkness();
-    if(a>0){ctx.fillStyle='rgba(10,14,50,'+(a*.34).toFixed(3)+')';ctx.fillRect(0,0,VW+1,VH+1)}
+    if(a>0){const N=NIGHT_SKY,v=N.veil;ctx.save();ctx.globalCompositeOperation='multiply';ctx.globalAlpha=a*N.deep;ctx.fillStyle=N.tint;ctx.fillRect(0,0,VW+1,VH+1);ctx.restore();
+      ctx.fillStyle='rgba('+v[0]+','+v[1]+','+v[2]+','+(a*v[3]).toFixed(3)+')';ctx.fillRect(0,0,VW+1,VH+1)}// (NIGHT_SKY, data/weather.js)
     // torchlight: a warm glow over the dark, pulsing unevenly, its pool on the ground; light only, each fire draws its own flame
     // (fire.js fireLights). FLAMES off: as it was, a round glow and a small flame of its own, flickering
     if(FLAMES.on)fireLights(cam,a);
@@ -543,6 +577,7 @@ class WorldFrame{
   marks(){const {cam,cut}=this;
     drawQuestMarks(cam);drawRumourMarks(cam);// (the quests' marks, then the rumours' faint "?": news.js)
     drawSafe(()=>EnemyDifficulty.world(cam));
+    drawSafe(()=>AlertMarks.draw(cam));// (a "!" over whoever just noticed you, over its stars)
     if(cut)drawSafe(()=>RingCut.draw(cam));// (a fight drawn as its ring alone: the dark past it)
     wuiOver(cam);// (your goal's arrow, the arrow over what you chase, the brackets round what the pointer is on: worldui.js)
   }
@@ -682,7 +717,7 @@ function drawUnitAt(u){
   const z=Math.round(u.z||0),ghost=u.hero&&B.hx&&B.hx.inv>0,wcut=B.world&&!z&&!u.lifted?unitWade(u):0,wdeep=wcut>=WATER.cut[2],wk=!B.world&&B.terrain&&!z?groundAt(u.x,u.y):0,deep=wk===4,ford=wk===3&&B.env.c!=='frost',rr=Math.round(5*big+1);
   // (standing up on a height (u.lifted: an outpost's tower, a siege's wall-walk), his shadow and rings at his feet up there)
   const fy=u.lifted?y-z:y;
-  if(deep)waterRing(x,y-2,rr,u,-1);else if(wcut){if(wdeep)waterRing(x,y+1-wcut,rr,u,-1)}else{const sh=u.lifted?1:1-Math.min(.5,(u.z||0)/32);ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x,fy,5.5*big*sh,1.8*big*sh,0,0,6.283);ctx.fill()}// (a soft shadow, smaller as he leaps)
+  if(deep)waterRing(x,y-2,rr,u,-1);else if(wcut){if(wdeep)waterRing(x,y+1-wcut,rr,u,-1)}else{const fl=u.aloft||z>2&&BattleFlight.phase(u),FS=FLIGHT.battle.shadow,sh=u.lifted?1:fl?FS.wide*Math.max(.5,1-z/90):1-Math.min(.5,(u.z||0)/32);ctx.fillStyle=fl?'rgba(0,0,0,'+FS.a+')':'rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x,fy,5.5*big*sh,1.8*big*sh,0,0,6.283);ctx.fill()}// (a soft shadow, smaller as he leaps; a flyer's as wide as its wings, under it on the ground: world/flight.js FLIGHT.battle.shadow)
   heroAura(u,x,fy,big);stateAura(u,x,fy,big);// (what lifts him, under his feet: vfx.js STATE_FX)
   const hit=u.hitAt!=null&&B.t-u.hitAt<.09;
   // (moving: a step in the last few frames, so a man who stops and starts as he settles does not flicker between standing and walking)
@@ -715,7 +750,7 @@ function drawUnitAt(u){
     const fb=!beast&&battleFlag(u),fw=fb?battleWave(u,moved):0;if(fb)battleFlagBack(u,fb,sp,X,Y,fw);// (his army's flag: marchgear.js)
     // (picked out: his rings first, round his body and his weapon, the pictures over them: outlineOf)
     {const hl=unitGlow(u);if(hl){ctx.save();ctx.globalAlpha=.55+.35*Math.sin(performance.now()/1000/STATE_FX.pulse*6.283+(u.id||0)*.13);ctx.drawImage(outlineOf(sp,hl),X-1,Y-1);if(hw)ctx.drawImage(outlineOf(hw.w,hl),X+hw.x-1,Y+hw.y-1);ctx.restore();if(hw&&hw.back)ctx.drawImage(hw.w,X+hw.x,Y+hw.y)}}
-    ctx.drawImage(hit?whiteOf(sp):statePic(u,sp),X,Y);if(bowK&&sp.hand){const f=bowFrame(pose),bp=bowPic(bowK,f.style,f.atk,f.aim?bowAim(u):0,pal(unitLook(u).skin)[1]);ctx.drawImage(hit?whiteOf(bp):bp,X+sp.hand[0]-bp.R,Y+sp.hand[1]-bp.R)}if(hw&&!hw.back){ctx.drawImage(hit?whiteOf(hw.w):hw.w,X+hw.x,Y+hw.y);if(!hit)drawGrip(sp,X,Y,unitLook(u))}if(fb)battleFlagFront(u,fb,hw,X,Y,fw);ctx.restore();
+    ctx.drawImage(hit?whiteOf(sp):statePic(u,sp),X,Y);if(bowK&&sp.hand){const f=bowFrame(pose),bp=bowPic(bowK,f.style,f.atk,f.aim?bowAim(u):0,pal(unitLook(u).skin)[1]);ctx.drawImage(hit?whiteOf(bp):bp,X+sp.hand[0]-bp.R,Y+sp.hand[1]-bp.R)}if(hw&&!hw.back){ctx.drawImage(hit?whiteOf(hw.w):hw.w,X+hw.x,Y+hw.y);if(!hit)drawGrip(sp,X,Y,unitLook(u))}if(hw)weaponGlint(u,X+hw.x,Y+hw.y,hw.w);if(fb)battleFlagFront(u,fb,hw,X,Y,fw);ctx.restore();
     // (climbing: a little grit trickles down the slope behind him now and then; coming down, a puff at the heel: from his id and the
     // battle's time, drawn only)
     if(cl){const ph=(B.t*(cl==='up'?2.2:3)+((u.id||0)*.37))%1,dc=B.env.c==='frost'?'#e8eef4':B.env.c==='desert'?'#e6cc96':'#a8987a';
@@ -724,7 +759,7 @@ function drawUnitAt(u){
     if(deep)waterRing(x,y-2,rr,u,1,moved);else if(wdeep)waterRing(x,y+1-wcut,rr,u,1,moved);else if(ford||wcut){const ph=(B.t*3+(u.id||0)*.37)%1;ctx.fillStyle='rgba(232,242,240,.55)';ctx.fillRect(Math.round(x-rr+1),Math.round(y),2*rr-2,1);
       if(moved&&ph<.5){ctx.fillStyle='#e8f2f0';ctx.fillRect(Math.round(x-3),Math.round(y-1-ph*4),1,1);ctx.fillRect(Math.round(x+3),Math.round(y-ph*5),1,1);ctx.fillRect(Math.round(x+(u.face<0?4:-4)),Math.round(y),1,1)}}}// (his weapon in his hand: weapons.js)
   drawStuck(u,x,y-Math.round(u.z||0));// (arrows in him: vfx.js)
-  stateAir(u,x,y-z,h);// (stars, sweat, a router's dust: vfx.js)
+  stateAir(u,x,y-z,h);armourGlint(u,x,y-z,h);skillMark(u,x,y-z,h);// (stars, sweat, a router's dust; fine armour's glint: vfx.js; frost on the slowed: skillfx.js)
   drawMorale(u,x,y-h-z-3);// (running or wavering: ui/moraleicons.js)
   // Individual health squares are drawn above the scene in IndividualHealth.battle; beasts always show their own.
   if(u.leader)txt(u.leader.name+' Lv'+u.leader.lv,x,y-h-8-z,sideCol(u,'say'),'center');// a leader: his name over him
@@ -823,7 +858,7 @@ function drawBattle(){
   if(!B.world&&B.terrain&&B.ground.water){const gw=B.ground,now=performance.now();if(!B.paused&&gw.wl)gw.wt=(gw.wt||0)+Math.min(.1,(now-gw.wl)/1000);gw.wl=now;
     if(!reducedMotion()){const v=camView();PX.battleWater(ctx,gw,gw.wt||0,[v.x,v.y,v.x+v.w,v.y+v.h])}}if(!B.world){const t=fieldTop()-FIELD_EDGE.body+6,b=fieldBot()+4;ctx.fillStyle='rgba(8,10,16,.35)';if(t>0)ctx.fillRect(0,0,BW,t);if(b<BH)ctx.fillRect(0,b,BW,BH-b);ctx.fillStyle='rgba(232,224,200,.18)';if(t>0)ctx.fillRect(0,t,BW,1);if(b<BH)ctx.fillRect(0,b,BW,1)}// (the field's edges in sight: battle.js fieldTop)
   if(!B.world){if(!B.deploy)drawExit();drawDeploy();}// (the withdrawal edge: morale.js; the deployment zone: deploy.js)
-  drawCorpses();vfxGround();stateGround();heroFxGround();// (the fallen and their blood; dust, shockwaves: vfx.js)
+  drawCorpses();vfxGround();stateGround();heroFxGround();skillFxGround();// (the fallen and their blood; dust, shockwaves: vfx.js)
   {const l=!B.world&&B.terrain&&B.ground?lodStep():0;TREE_A=1-l;if(l>0){if(l<1)ctx.globalAlpha=l;drawLayer(PX.battleCanopy(B.ground));ctx.globalAlpha=1}}// (a big wood zoomed out: its canopy layer, LOD)
   for(const g of playerGroups()){const gr=B.groups[g];if((gr.order!=='hold'&&gr.order!=='advance')||!grpUnits(g).length)continue;
     const fx_=Math.round(gr.ax),fy=Math.round(gr.ay);rect(ctx,C.wood,fx_,fy-14,1,14);rect(ctx,C.team[0],fx_+1,fy-14,6,4);rect(ctx,'#e4e0cf',fx_+3,fy-13,2,2)}
@@ -858,14 +893,15 @@ function drawBattle(){
   // (each missile and its shadow up by the lift of the ground under it, as the men it flies between: vfx.js fieldLift)
   for(const a of B.arrows){const Lf=fieldLift(a.x,a.y);if(a.arc){const z=Math.max(0,a.z),ang=Math.atan2(a.vy-a.vz,a.vx),sc=Math.min(1,z/50),kind=missileOf(a);
       ctx.fillStyle='rgba(0,0,0,'+(.35-sc*.2).toFixed(2)+')';const k=B.world?WORLD_BATTLE.sprite:1;ctx.fillRect(Math.round(a.x-2*k),Math.round(a.y-Lf),4*k,k);
-      ctx.save();ctx.translate(Math.round(a.x),Math.round(a.y-arrowUp(a)-Lf));ctx.scale(k,k);
+      const X=a.x,Y=a.y-arrowUp(a)-Lf;if(kind!=='web')missileBlur(a,X,Y,k,(kind==='javelin'?12:kind==='stone'?3:9)*k,kind==='stone'?'200,196,186':'235,225,200');// (its blur, at the screen's pixel: weapons.js)
+      ctx.save();missileAt(X,Y);ctx.scale(k,k);
       // (its look by what it is: a spider's web a sticky white clot with loose strands, a sling's stone, a javelin's long shaft; else an arrow)
       if(kind==='web'){const sp=Math.floor(a.t*12)%2;ctx.fillStyle='#eef0f4';ctx.fillRect(-1,-1,3,3);ctx.fillStyle='#c8ccd6';if(sp){ctx.fillRect(-3,-2,2,1);ctx.fillRect(2,2,2,1)}else{ctx.fillRect(-3,2,2,1);ctx.fillRect(2,-2,2,1)}ctx.fillStyle='#ffffff';ctx.fillRect(0,-1,1,1)}
       else if(kind==='stone'){ctx.fillStyle='#7a776e';ctx.fillRect(-1,-1,2,2);ctx.fillStyle='#a8a498';ctx.fillRect(-1,-1,1,1)}
       // (an arrow or a javelin: its own picture at the nearest of its angles, pixel for pixel, its head barbed: weapons.js missileSprite)
       else{const m=missileSprite(kind==='javelin'?'javelin':'arrow',ang);ctx.drawImage(m,-m.ax,-m.ax)}
       ctx.restore();continue}
-    if(a.magic){if(Math.random()<.6)vfx({k:'ember',x:a.x+rnd(-2,2),y:a.y+rnd(-2,2),vx:rnd(-12,12),vy:rnd(-12,6),life:rnd(.2,.4),col:a.col});const fl=Math.floor(performance.now()/80)%2;ctx.save();effectTransform(a.x,a.y);ctx.fillStyle=a.col;ctx.globalAlpha=.35;ctx.beginPath();ctx.arc(a.x,a.y,5+fl,0,7);ctx.fill();ctx.globalAlpha=1;ctx.beginPath();ctx.arc(a.x,a.y,2.5,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(Math.round(a.x)-1,Math.round(a.y)-1,2,2);ctx.restore();continue}ctx.save();ctx.translate(Math.round(a.x),Math.round(a.y-Lf));const k=B.world?WORLD_BATTLE.sprite:1;ctx.scale(k,k);{const m=missileSprite('arrow',a.a);ctx.drawImage(m,-m.ax,-m.ax)}ctx.restore()}
+    if(a.magic){if(Math.random()<.6)vfx({k:'ember',x:a.x+rnd(-2,2),y:a.y+rnd(-2,2),vx:rnd(-12,12),vy:rnd(-12,6),life:rnd(.2,.4),col:a.col});if(skillBolt(a))continue;const fl=Math.floor(performance.now()/80)%2;ctx.save();effectTransform(a.x,a.y);ctx.fillStyle=a.col;ctx.globalAlpha=.35;ctx.beginPath();ctx.arc(a.x,a.y,5+fl,0,7);ctx.fill();ctx.globalAlpha=1;ctx.beginPath();ctx.arc(a.x,a.y,2.5,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(Math.round(a.x)-1,Math.round(a.y)-1,2,2);ctx.restore();continue}const k=B.world?WORLD_BATTLE.sprite:1;missileBlur(a,a.x,a.y-Lf,k,9*k,'235,225,200');ctx.save();missileAt(a.x,a.y-Lf);ctx.scale(k,k);{const m=missileSprite('arrow',a.a);ctx.drawImage(m,-m.ax,-m.ax)}ctx.restore()}
   ambientBattle();// (birds out of the trees as it begins, crows over the field once it is over: ambient.js)
   // (the field's weather (gfx/weather.js), at the screen's scale, under the fog of war, as on the map; a battle on the map, whose
   // fog is the map's, drawn under the field (worldbattle.js base), has it over the field instead, below)
@@ -877,11 +913,12 @@ function drawBattle(){
   {const plain=B.slashes.filter(s=>!s.kind);for(const s of B.slashes)if(s.kind)drawSlash(s);fxEach(plain,s=>{ctx.strokeStyle='rgba('+(s.col||'255,255,255')+','+Math.min(1,s.life*7).toFixed(2)+')';ctx.lineWidth=(s.w||3)*worldEffectScale();ctx.beginPath();ctx.arc(s.x,s.y,s.r||B.hero.s.reach,s.a-(s.arc||1.1),s.a+(s.arc||1.1));ctx.stroke()})}
   fxEach(B.rings,r=>{const p=1-r.life/r.max;ctx.strokeStyle='rgba('+r.col+','+(r.life/r.max).toFixed(2)+')';ctx.lineWidth=3*worldEffectScale();ctx.beginPath();ctx.arc(r.x,r.y,r.r*(.5+.5*p),0,6.283);ctx.stroke()})
   for(const p of B.parts){ctx.save();effectTransform(p.x,p.y);if(p.stuck){const x=Math.round(p.x),y=Math.round(p.y);ctx.globalAlpha=Math.min(1,p.life*2);ctx.fillStyle='#c9b48a';ctx.fillRect(x-p.stuck,y-3,1,2);ctx.fillRect(x-2*p.stuck,y-5,1,2);ctx.fillStyle='#e8e4d0';ctx.fillRect(x-3*p.stuck,y-6,1,1);ctx.globalAlpha=1;ctx.restore();continue}
-    ctx.fillStyle=p.c;ctx.fillRect(Math.round(p.x),Math.round(p.y),2,2);ctx.restore()}
-  vfxAir();stateFxAir();heroFxAir();WorldCombat.drawRewards();// (sparks, glows, embers, flying blood: vfx.js)
+    if(BREATH_EMBERS.has(p)){ctx.globalCompositeOperation='lighter';ctx.fillStyle=fireAge(Math.min(1,p.life*2.2));const s=p.life>.25?2:1;ctx.fillRect(Math.round(p.x),Math.round(p.y),s,s)}// (a dragon's sparks, embers: fire.js)
+    else{ctx.fillStyle=p.c;ctx.fillRect(Math.round(p.x),Math.round(p.y),2,2)}ctx.restore()}
+  vfxAir();stateFxAir();heroFxAir();skillFxAir();WorldCombat.drawRewards();// (sparks, glows, embers, flying blood: vfx.js)
   if(DROPS.on)BattleDrops.of(B).draw();// (what falls: its dots and the icons on the ground, battle/drops.js)
-  // (a number pops up big and settles)
-  for(const f of B.floats){const a=f.age||0,k=a<.12?1+(1-a/.12)*.6:1,fy=f.y-fieldLift(f.x,f.y);if(k===1){txt(f.t,Math.round(f.x),Math.round(fy),f.c,'center');continue}ctx.save();ctx.translate(Math.round(f.x),Math.round(fy));ctx.scale(k,k);txt(f.t,0,0,f.c,'center');ctx.restore()}
+  // (a number pops up big and settles; at the battle's scale, never too big nor too small on the screen: sprites.js floatTxt)
+  for(const f of B.floats){const a=f.age||0,k=a<.12?1+(1-a/.12)*.6:1;floatTxt(f.t,f.x,f.y-fieldLift(f.x,f.y),f.c,k)}
   ctx.restore();
   IndividualHealth.battle();if(B.world)WorldFlags.draw(G.cam);
   battleTargetFeedback.drawTarget();

@@ -43,7 +43,7 @@ function campClear(type,tx,ty){const [x0,y0,w,h]=campFoot(type);
 function siteEnt(ents,cam,pic,x,y,ly,k,dim,flagOf,seed){const sp0=pic();
   ents.push({st:true,x,y,ly,sh:sp0.sh?[scaledPic(sp0.sh,k),Math.round(x-cam.x-sp0.ax*k),Math.round(y-cam.y+8-sp0.ay*k)]:null,f:()=>{const sp=pic(),X=Math.round(x-cam.x-sp.ax*k),Y=Math.round(y-cam.y+8-sp.ay*k),d=dim();
     if(sp.gr)ctx.drawImage(sp._fg&&sp._fr===sceneRes()*Math.round(k)?sp._fg:sp.gr,X,Y,sp.gr.width*k,sp.gr.height*k);
-    if(d)ctx.globalAlpha=.5;drawFine(sp,X,Y,k);if(!d)depthPic(scaledPic(sp,k),X,Y);if(sp.fire&&!d)drawFire(X+sp.fire[0]*k,Y+sp.fire[1]*k,seed);if(sp.flag&&!d)drawFlag(flagOf(),X+sp.flag[0]*k,Y+sp.flag[1]*k,seed);ctx.globalAlpha=1}})}
+    if(d)ctx.globalAlpha=.5;drawFine(sp,X,Y,k);if(!d)depthPic(scaledPic(sp,k),X,Y);if(sp.fire&&!d)drawFire(X+sp.fire[0]*k,Y+sp.fire[1]*k,seed);if(sp.flag&&!d)drawPoleBanner(flagOf(),X+sp.flag[0]*k,Y+sp.flag[1]*k,seed);ctx.globalAlpha=1}})}// (its flag as the parties' banners are drawn: render.js drawPoleBanner, the owner, 2026-11-30: "fix bandit lair flag to match with new flag looks")
 const unusedName=(list,sites)=>{const free=list.filter(n=>!sites.some(o=>o.name===n));return free.length?free[rint(0,free.length-1)]:list[rint(0,list.length-1)]};
 
 // scouting a cave, a camp or a hideout (Site scout): the chance your scouts get a close look unseen: Scouting and Agility, the
@@ -388,6 +388,8 @@ class Lair extends Site{
   get scouts(){return true}
   get emptyPage(){return true}
   get bandKind(){return this.band||'bandits'}
+  // (its band's own rag, as its bands carry on the road: sprites.js BAND_FLAG)
+  flag(){return{k:'rag',col:BAND_FLAG[this.bandKind]||BAND_FLAG.bandits,dev:'skull'}}
   returned(){this.ld=newChief(this.bandKind,this.newLv()+Math.floor(G.day/30));this.hoard=null}
   // whether band b may shelter here by night (world.js campNear): a bandit camp takes any band but goblins
   shelters(b){return b.kind!=='goblins'}

@@ -35,13 +35,16 @@ const GearCompare={
     for(const k of Object.keys(GEAR_STAT)){const x=b[k]||0,y=a[k]||0;if(!x&&!y)continue;const [n,u,dir]=GEAR_STAT[k],d=y-x;out.push([n,fmt(x,u),fmt(y,u),d?(dir===-1?d<0:d>0):null])}
     const sk=new Set([...Object.keys(a.sk||{}),...Object.keys(b.sk||{})]);
     for(const k of sk){const x=(b.sk||{})[k]||0,y=(a.sk||{})[k]||0;out.push([SKILLS[k].n,x||'—',y||'—',y===x?null:y>x])}
+    // (the sets' bonus with each worn, a row of each stat it changes: ui/inventory.js setChange)
+    const C=setChange(id);for(const k of Object.keys(GEAR_STAT)){const x=C.sa[k]||0,y=C.sb[k]||0;if(Math.abs(y-x)<1e-9)continue;const [n,u,dir]=GEAR_STAT[k],d=y-x;out.push(['Sets: '+n,fmt(x,u),fmt(y,u),dir===-1?d<0:d>0])}
     return out;
   },
   card(id,what){const I=ITEMS[id];return '<div class="gc-item"><small>'+what+'</small>'+(id?'<span data-icon="gear:'+id+'"></span><b style="color:'+RARITY[I.r]+'">'+htmlText(I.n)+'</b><small>'+cap1(I.r)+', '+I.v+'g</small>':'<span class="gc-empty"></span><b class="muted">Nothing</b><small>an empty slot</small>')+'</div>'},
   html(id){
     const key=targetKey(id),cur=P.gear[key],rows=this.rows(id,cur);
     return '<div class="gc"><div class="gc-head">'+this.card(cur,'Equipped')+'<span class="gc-vs">vs</span>'+this.card(id,'Selected')+'</div>'+
-      '<table class="gc-stats"><tbody>'+(rows.length?rows.map(([n,x,y,b])=>'<tr><td>'+x+'</td><th>'+n+'</th><td class="'+(b==null?'':b?'good':'bad')+'">'+y+(b==null?'':b?' ▲':' ▼')+'</td></tr>').join(''):'<tr><td colspan="3" class="muted">No stats to compare.</td></tr>')+'</tbody></table></div>';
+      '<table class="gc-stats"><tbody>'+(rows.length?rows.map(([n,x,y,b])=>'<tr><td>'+x+'</td><th>'+n+'</th><td class="'+(b==null?'':b?'good':'bad')+'">'+y+(b==null?'':b?' ▲':' ▼')+'</td></tr>').join(''):'<tr><td colspan="3" class="muted">No stats to compare.</td></tr>')+'</tbody></table>'+
+      setChange(id).steps.map(([g,w])=>'<p class="gc-set '+(g?'good':'bad')+'">'+w+'</p>').join('')+'</div>';
   },
   // ---- a small box beside a bag piece (a mouse: the owner, 2026-11-04: "on PC a small box alongside the weapon, no new window"):
   // beside the one the pointer is over, else beside the one picked (it stays while it is picked)

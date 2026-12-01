@@ -5,6 +5,24 @@ window.ARENA=true;// (the battle screen's own rules, on its own field: tests/har
 // army flagged group by group plays exactly as the whole-army AI, whose fingerprint is the one recorded before the change); the
 // AI badge on the card, the icon and the AI button. Allies in green (battle.js SIDE): their soldiers' cloth, health bars and
 // minimap dots by pixels, yours blue, theirs red.
+// (moved 2026-11-30, on purpose, every case, on Linux Chromium: the owner, "Now rebalance all equipments and make set bonus": the
+//  characters on these fields (companions, lords and their men in the game's ordinary gear by tier: world/characters.js) fight with
+//  the re-tuned weapons (greatsword 2.5 a tier, warhammer 4 and 2.5, axe 1.8 and 1.6) and armour sets (three pieces of one material
+//  worn: data/gear.js GEAR_SETS, core/items.js setMods); your hero's starting kit (a wooden sword) is unchanged. Not re-recorded
+//  here: the recorded values are the owner's machine's; to be measured there)
+// (moved 2026-11-30 again, on purpose, the whole army's (seed 4242), on Linux Chromium: the owner, "Make hero speed in battle less":
+//  your hero's pace in it (data/speed.js HERO_SPEED: on foot 39.6, was 50; his quicker clock no longer on his steps, battle.js
+//  HERO_STRIDE). Checked: with HERO_SPEED {foot:50, ride:50, clock:true} it gives its value as before (722d5dd2 here, now 18eabb64).
+//  Not re-recorded: to be measured on the owner's machine)
+// (moved 2026-12-01, on purpose, the whole army's (seed 4242) alone, on Linux Chromium: the owner, "Also let companions and lords use
+//  weapon skills": the champions in it (a lord, a companion) know the art of the weapon they hold (battle/weaponarts.js artKnown,
+//  data/abilities.js WEAPON_ARTS.ai) and cast it. Checked: with WEAPON_ARTS.ai.on false it gives its value as before (18eabb64 here,
+//  now be9435f0); every other case here, and every case of attackrules, actorrules, battlesetup, battleresolution and battlecommands,
+//  as before either way. Not re-recorded: to be measured on the owner's machine)
+// (moved again 2026-12-01, the same case alone: the owner, "Also make enemy lords use the charged skills": its lord knows his
+//  people's charged skill (data/abilities.js LORD_CHANT, battle/weaponarts.js lordChant) and casts it, its charge first. Checked: with
+//  LORD_CHANT.on false it gives be9435f0 as before, now 0b702774; every other case here and in the five battle suites as before
+//  either way. Not re-recorded)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),info=m=>o.push('INFO '+m),t=T,G=t.G,P=t.P,W=t.W,cmd0=t.command,hp0=t.HPBARS.on;
  const hash=x=>{let h=2166136261;for(const c of JSON.stringify(x))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
  // (a fixed battle: your spearmen, archers, knights and hero; an allied lord's spearmen and archers; the enemy's militia, archers, riders)

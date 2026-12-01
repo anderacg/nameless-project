@@ -50,7 +50,7 @@
    cell's page as ever. ---------- */
 const CAPTIVITY={escape:{base:.25,agi:.03,skill:.02,mounted:.15,night:.1,cover:.1,riders:.25,hurt:.15,min:.05,max:.9},
   ransom:{base:40,renown:.4,level:15,lord:1.5,harsh:1.25},persuade:{base:.2,cha:.04,pers:.04,renown:.001,honor:.004,regard:.004,war:.15,min:.05,max:.85,fine:.1},
-  serve:{band:[4,6],lord:[5,8],rep:6,honor:4},realm:{honor:20,days:[3,5],daily:.25},prison:{days:21,hidden:.25,fall:.04,floor:.5,break:{base:.12,agi:.02,athl:.01,guard:.06,min:.03,max:.6,hurt:.4,fails:2},beat:.2,heal:.1,bribe:{base:20,guard:15,share:.15,ch:.5,pers:.03,trade:.02,step:.15,war:.15,report:.6},events:.35,help:.15,rescue:{each:.07,max:.3}},stash:{back:[1,.75],fade:10,least:7,fence:.5,days:30,near:60},band:{strip:true},release:{by:2,out:5,far:12,loose:{tiles:60,near:16}},sold:{daily:.05,renown:.0005,floor:.1,far:40,price:1.2,persuade:.6,work:[3,5],days:10,harder:.06},straight:{band:.35,lord:.25,realm:.4,rel:.005,min:.05,max:.8},war:{price:3,realm:.08,parole:{rel:20,base:.02,per:.002,honor:.001,max:.1}},traits:{slippery:{escape:.15,break:.1},silver:.15,oldsoldier:{cost:.75,serve:.5}},scatter:{base:.35,morale:.3,lead:.04,min:.2,max:.9,days:[1,3]},light:[1,2],
+  serve:{band:[4,6],lord:[5,8],rep:6,honor:4},realm:{honor:20,days:[3,5],daily:.25},prison:{days:21,hidden:.25,fall:.04,floor:.5,break:{base:.12,agi:.02,athl:.01,guard:.06,min:.03,max:.6,hurt:.4,fails:2},beat:.2,heal:.1,bribe:{base:20,guard:15,share:.15,ch:.5,pers:.03,trade:.02,step:.15,war:.15,report:.6},events:.35,help:.15,rescue:{each:.07,max:.3}},stash:{back:[1,.75],fade:10,least:7,fence:.5,days:30,near:60},band:{strip:true},release:{by:2,out:5,far:12,loose:{tiles:60,near:16},clear:10},sold:{daily:.05,renown:.0005,floor:.1,far:40,price:1.2,persuade:.6,work:[3,5],days:10,harder:.06},straight:{band:.35,lord:.25,realm:.4,rel:.005,min:.05,max:.8},war:{price:3,realm:.08,parole:{rel:20,base:.02,per:.002,honor:.001,max:.1}},traits:{slippery:{escape:.15,break:.1},silver:.15,oldsoldier:{cost:.75,serve:.5}},scatter:{base:.35,morale:.3,lead:.04,min:.2,max:.9,days:[1,3]},light:[1,2],
   beast:{hp:.25}};
 class Captivity{
   static held=null;static scattered=[];
@@ -211,11 +211,13 @@ class Captivity{
   static stripBag(n=Infinity){const ids=[];for(const s of P.inv.slice()){if(ids.length>=n)break;if(s&&s.k==='gear'){const id=s.id,k=playerInventory.take('gear',id,Math.min(s.n||1,n-ids.length));for(let i=0;i<k;i++)ids.push(id)}}return ids}
   // where they keep you and what they took: a camp or hideout of a band's within stash.near tiles, a holding of their realm (at war,
   // its nearest walled one); null: none
-  // (a band's: the camp it took you at, else the nearest lair of its own kind, else of its own people: never a goblin camp for men's
-  // bands nor theirs for goblins; the owner, 2026-11-08, "captured by human bandit but then I was sent to goblin camp")
-  static placeOf(c,war=false){if(c.k==='band'){const band=c.band||'bandits',gob=band==='goblins',at=c.site&&W.sites.find(s=>s.i===c.site.i&&s.seed===c.site.seed&&!s.cleared);if(at)return{k:'site',i:at.i,seed:at.seed};
-      const near=W.sites.filter(s=>s instanceof Lair&&!s.cleared&&!s.within&&Math.hypot(s.x-P.x,s.y-P.y)<=CAPTIVITY.stash.near*TILE&&(s.bandKind==='goblins')===gob),
-        same=near.filter(s=>s.bandKind===band),l=Spatial.nearest(same.length?same:near,P.x,P.y);return l?{k:'site',i:l.i,seed:l.seed}:null}
+  // (a band's: the camp it took you at, else the nearest lair of its own kind, and of no other's: never a goblin camp for men's
+  // bands nor theirs for goblins (the owner, 2026-11-08, "captured by human bandit but then I was sent to goblin camp"), nor
+  // another kind of men's (the owner, 2026-11-29, "Why i saw two bandit group figthing eachother?": bandits left you at a
+  // raiders' hideout, and the kinds are foes in a fight, battle/sides.js armyRelation: its men and a band of your captors' near
+  // it fell on each other as they found you); none of its own kind near: held where you fell)
+  static placeOf(c,war=false){if(c.k==='band'){const band=c.band||'bandits',at=c.site&&W.sites.find(s=>s.i===c.site.i&&s.seed===c.site.seed&&!s.cleared);if(at)return{k:'site',i:at.i,seed:at.seed};
+      const l=Spatial.nearest(W.sites.filter(s=>s instanceof Lair&&!s.cleared&&!s.within&&s.bandKind===band&&Math.hypot(s.x-P.x,s.y-P.y)<=CAPTIVITY.stash.near*TILE),P.x,P.y);return l?{k:'site',i:l.i,seed:l.seed}:null}
     const own=TOWNS.filter(t=>t.owner===c.fac),walled=war?own.filter(t=>wallOf(t)>0):[],t=Spatial.nearest(walled.length?walled:own,P.x,P.y);return t?{k:'holding',town:t.name}:null}
   // (that place on the map now: {x, y, name, site | town}; null: gone)
   static spot(h){if(h.k==='site'){const s=W.sites.find(x=>x.i===h.i&&x.seed===h.seed);return s?{x:s.x,y:s.y,name:'the '+s.name,site:s}:null}const t=townBy(h.town);return t?{x:t.x,y:t.y,name:t.name,town:t}:null}
@@ -227,7 +229,7 @@ class Captivity{
   // at their gate; their place gone, at the nearest holding not hostile to you (the rest of the way)
   static release(c,how,realm){const home=realm&&P.fac&&Spatial.nearest(fiefsOf(P.fac),P.x,P.y),s=!home&&c.at&&this.spot(c.at);
     const X=CAPTIVITY.release,war=!!P.fac&&!!c.fac&&atWar(P.fac,c.fac);if(home)heroAtGate(home);else if(s)this.put(s,war?X.far:how==='broke'||how==='rescued'?X.out:0);else{const safe=TOWNS.filter(t=>!hostileTo(t.owner));heroAtGate(Spatial.nearest(safe.length?safe:TOWNS,P.x,P.y))}
-    this.loosen();this.unbind();G.lastTown=Spatial.nearestHolding(P.x,P.y);G.encCool=4;return home||s||G.lastTown}
+    this.loosen();if(s&&s.site)this.offFooting(s.site);this.unbind();G.lastTown=Spatial.nearestHolding(P.x,P.y);G.encCool=4;return home||s||G.lastTown}
   // (can one walk off (x, y): the tiles one could step onto from it by findPath's own rules (world/router.js: a ledge, a bridge's
   //  sides, a holding's walls, deep water for one who cannot swim), at least loose.tiles of them. A tile passable in itself (unstick)
   //  may still be boxed in by them, and the land's pieces (landPieces) read only the tiles' kinds: Router.reach says yes there)
@@ -242,6 +244,15 @@ class Captivity{
     for(let r=1;r<=X.near;r++){let best=null,bd=Infinity;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
       const x=(tx+dx+.5)*TILE,y=(ty+dy+.5)*TILE,d=dx*dx+dy*dy;if(d<bd&&this.loose(x,y)){bd=d;best={x,y}}}if(best){P.x=best.x;P.y=best.y;return false}}
     const safe=TOWNS.filter(t=>!hostileTo(t.owner));heroAtGate(Spatial.nearest(safe.length?safe:TOWNS,P.x,P.y));return false}
+  /* (clear of what is drawn of the place they held you at (the owner, 2026-11-30: "I tapped and it seems my unit cannot move to that
+     location", captured and released at a hideout): set down at its front, within a few px of its picture's footing (march.js
+     siteFooting: walls to your marching men, never to your hero's way), your men stood against it and your band could not march
+     off, every tap round it (a probe of seed 1's 76 lairs: 152 taps of 152 from there). Now, if you stand within release.clear px of
+     it, the nearest spot that is not, on ground you can walk off (loose), searched ring by ring out to loose.near tiles, its front
+     (south) first) */
+  static offFooting(s){if(typeof siteFooting!=='function')return;const R=siteFooting(s),m=CAPTIVITY.release.clear,near=(x,y)=>R.some(r=>x>r.x-m&&x<r.x+r.w+m&&y>r.y-m&&y<r.y+r.h+m);
+    if(!near(P.x,P.y))return;const x0=P.x,y0=P.y,N=CAPTIVITY.release.loose.near*TILE;
+    for(let d=4;d<=N;d+=4)for(let k=0;k<16;k++){const a=Math.PI/2+Math.ceil(k/2)*Math.PI/8*(k&1?1:-1),x=x0+Math.cos(a)*d,y=y0+Math.sin(a)*d;if(walkAt(x,y)&&!near(x,y)&&this.loose(x,y)){P.x=x;P.y=y;return}}}
   // (free, nothing of before holds you: no way, chase, follow, pitch or road trip still running, no page of a place or a fight, no
   //  camp or stay left where you were taken; your army stands where you do)
   static unbind(){P.tx=P.ty=null;P.stuck=0;G.chase=null;G.follow=null;G.pitch=null;G.byRoad=null;G.site=null;G.enc=null;P.stay=null;

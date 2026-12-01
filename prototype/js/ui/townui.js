@@ -100,10 +100,10 @@ function bldBuild(t,k){
 
 /* the window: the rail (the town's places, or your holding's buildings) and the chosen one's window */
 function showTown(t,body){
-  const s=G.town,tab=s.tab,hold=tab==='fief'&&t.owner==='player',bld=hold&&s.bld,P0=PLACES[tab];
+  const s=G.town,tab=s.tab,hold=tab==='fief'&&t.owner==='player',bld=hold&&s.bld,P0=PLACES[tab],V=!hold&&P0&&P0.view?P0.view(t):null;// (V: a place turned to one thing, its own header and Back: town.js Smithy#view)
   const items=hold?holdingItems(t):townPlaces(t).map(k=>PLACES[k].item(t,tab));
   const close=['leave',null,s.inScene?'Back to the streets':P.stay&&P.stay.town===t.name?'Back to your lodgings':'Leave '+t.label];
   showRail({head:{act:['tab','home'],on:!tab,...townHead(t,hold)},label:hold?'Walls and estates':'Places',items,
-    title:bld?bldName(bld):P0&&tab?(hold?'Your holding':P0.n):t.name,sub:tab?t.name+(hold?', '+(bld?'your holding':fiefIncome(t)+' gold a day'):''):cap1(t.label)+(t.owner?' of the '+FACS[t.owner].n:''),gold:true,
-    body:(s.greet?'<p class="gold">'+s.greet+'</p>':'')+body,back:bld?['tab','fief','Back']:tab&&!s.direct&&!s.only?['tab','home','Back']:null,close},'town:'+t.name+':'+(tab||'')+':'+(bld||''));
+    title:V?V.title:bld?bldName(bld):P0&&tab?(hold?'Your holding':P0.n):t.name,sub:V?V.sub:tab?t.name+(hold?', '+(bld?'your holding':fiefIncome(t)+' gold a day'):''):cap1(t.label)+(t.owner?' of the '+FACS[t.owner].n:''),gold:true,
+    body:(s.greet?'<p class="gold">'+s.greet+'</p>':'')+body,back:V?V.back:bld?['tab','fief','Back']:tab&&!s.direct&&!s.only?['tab','home','Back']:null,close},'town:'+t.name+':'+(tab||'')+':'+(bld||'')+(V?':'+V.sub:''));
 }

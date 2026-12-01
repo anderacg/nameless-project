@@ -78,6 +78,25 @@ const WEATHER={on:true,
       battle:{spd:.95},
       art:{dim:[255,196,110,.07]}}},
 };
+/* the night on the map (gfx/render.js WorldFrame night; the owner, 2026-11-30: "The night seems not dark enough"): the scene
+   multiplied toward tint, deep of the way at the darkest (a light px keeps tint's share of its colour: 26% of its red, 31% of its
+   green, 55% of its blue), then a thin veil of veil's colour, its last its strength at the darkest; both by the clock's darkness
+   (core/clock.js). It was the veil alone, 34% strong: a px kept two thirds of its light. The fires' glow and the fireflies after it */
+const NIGHT_SKY={tint:'rgb(64,78,140)',deep:.8,veil:[10,14,50,.12]};
+/* the world's lights at night (gfx/nightlights.js; the owner, 2026-11-30: "Make night lighting across the world"). on: false (or
+   FLAMES off), none: the world as before. A building's windows: its model's glass pixels by their letter (glass: its colour's index
+   in col), added over the dark glow strong; each window comes on as the darkness (Clock.darkness) passes its own between dusk[0] and
+   dusk[1] (a hash of its id), over fade of it, and goes out so at dawn; share of the windows lit at all; flick: now and then one
+   dips (its noise at rate a second past over: by up to dip). pool: a lit building's light before its door, its reach by the lot's
+   tiles (r), its heart up px over the ground, s its strength (a fire's 1). lantern: by the door of share of the houses of the
+   tiers' holdings (off px aside, up px over the door's foot: its top), reach r, its glass down px over the ground, lit between
+   dusk; its iron and its glass. brazier: either side of the gate of the tiers' holdings' centres (apart px aside, down px before
+   it), reach r, lit between dusk; its iron, lit and shaded. most: such lights a frame; keep: the room left in the light queue
+   (FLAMES.lights) for the fires */
+const NIGHT_LIGHTS={on:true,glass:{g:0,G:0,a:0},col:[[255,188,92]],glow:.85,dusk:[.1,.6],fade:.15,share:.8,flick:{rate:.4,over:.78,dip:.5},
+  pool:{r:{1:10,2:15,4:24,8:34},up:3,s:.55},
+  lantern:{tiers:['town','city','castle','fort'],share:.5,off:4,up:9,r:11,down:6,dusk:[.2,.4],iron:'#2a2422',glow:'#ffd27a'},
+  brazier:{tiers:['village','fort','town','city','castle'],apart:9,down:3,r:22,dusk:[.15,.3],iron:['#3a3434','#24201f']},most:56,keep:24};
 /* the wind (gfx/wind.js; the owner, 2026-11-29: "make the wind system so the grass not always sway, it should sway based on wind,
    same goes for trees with leaf falling and flow with the wind (but not too much)"). Drawn only.
    Its strength, 0 (still air) to 1 (a gale): by the weather where you look (kinds: each kind's base; fronts blended as the sky is),
@@ -94,9 +113,15 @@ const WEATHER={on:true,
      sway (at from, at a gale) fine px more as a gust passes, downwind only as the grass, most at most; its trunk still (split: the crown's share of its picture; its
      middle half as far).
    leaf: leaves let go by the trees in view, from strength from: rate a second a tree at a gale, times the season's and the climate's
-     share (season, clims: none from the frost's firs or the desert), most at once; each falls fall px a second from its crown, drifts
-     drift px a second downwind at a gale, flutters flutter px side to side, lies rest s where it lands, then fades; size fine px
-     (two by one of them, turning), its tree's leaf colour times lit.
+     share (season, clims: none from the frost's firs or the desert), most at once. In the air (the owner, 2026-11-29: "Leaf fall out
+     from trees looks weird fix it, make it flow with the wind more"): it rides the wind where it is (the gusts' waves over the land),
+     air px a second in still air and wind more at a gale, times its own share; its speed comes to that over catch s; it falls fall px
+     a second, swinging sway px a second side to side swing radians a second, falling slow of that at its swing's ends, and a gale
+     holds it up (lift: its fall less by lift x the strength squared); it turns over a quarter at a time, its underside (its colour
+     times under) showing, spin radians a second faster at a gale. Landed, it keeps stop of its speed, and a wind over skid skitters it on (roll of the wind's speed
+     at a gale, slowing over rub s), it lies rest s, then fades; out px past the view's side, gone. Drawn as shapes (one a quarter turn: flat, tipped, on its edge,
+     tipped the other way; L its upper side, D its underside, the two changing over each half turn; its point downwind), px fine px
+     each of their px, its tree's leaf colour times lit, its shadow (shadow strong) under it while it is up.
    streak: the wind seen (the owner, 2026-11-29: "Can you add the wind effect?"): from strength from, thin pale streaks sweep downwind
      across the view, rate a second (at from, at a gale), most at once: each len px long and thick px thick, curling curl px, running speed px a second
      (times the wind's strength), there life s, faint (alpha at its middle, less toward its ends and as it comes and goes) ---------- */
@@ -105,7 +130,9 @@ const WIND={on:true,calm:.12,
   gust:{slow:37,quick:13,far:900,lull:[0,.5]},turn:2,
   grass:{sway:[.6,2.6],lean:1.1,gust:2},
   tree:{from:.2,sway:[.4,1.4],lean:.8,most:2,split:.36,kinds:{tree:1,bush:.6,reeds:1,fern:.5}},
-  leaf:{on:true,from:.2,rate:.22,most:48,fall:[7,13],drift:[14,34],flutter:2.2,rest:2.5,season:{spring:.5,summer:.5,autumn:2.5,winter:.25},clims:{grass:1,swamp:.7},size:2,lit:1.3},
+  leaf:{on:true,from:.2,rate:.22,most:48,fall:[7,13],air:5,wind:46,share:[.75,1.2],catch:.6,swing:[2.4,4.2],sway:9,slow:.35,lift:.5,spin:6,skid:.45,roll:.3,rub:.35,stop:.3,rest:2.5,out:60,
+    season:{spring:.5,summer:.5,autumn:2.5,winter:.25},clims:{grass:1,swamp:.7},px:1,lit:1.3,under:.72,shadow:.18,
+    shapes:[['.LL..','LLLLD','..DD.'],['..LL','.LLD','LDD.'],['....','DDDD'],['LL..','DLL.','.DDL']]},
   streak:{on:true,from:.3,rate:[1,7],most:14,len:[40,90],speed:[80,160],life:[.9,1.6],curl:3,thick:1,alpha:.5,col:'255,255,255'}};
 // (the kinds in their order: the save's indices)
 const WEATHER_KINDS=Object.keys(WEATHER.kinds);

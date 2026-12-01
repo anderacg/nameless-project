@@ -8,7 +8,7 @@
      beat: a crit or a kill of your hero's slows the battle to slow for t s, at most once every every s (main.js heroBeat: the
        loop's own clock, never the battle's);
      whirl: after-images of the caster all round him (ghosts, of them); leap: his shadow shrinks as he rises; landing, debris
-       (debris pieces), a shockwave and a flash; dash: a streak of light behind him; a spell: sparks drawn into his hand, then a
+       (debris pieces), a shockwave and a flash; dash: a rippling wake of light behind him (skillfx.js speedWake); a spell: sparks drawn into his hand, then a
        burst (spell col by ability);
      aura: a faint gold glow under your hero, so you find her in the crowd (r px, at a, pulsing every pulse s).
    Light (Settings, Battle effects): the ribbons, streaks, flashes and rings; no debris, sparks or ghosts. Reduced motion: no zoom
@@ -67,7 +67,7 @@ function heroFxGround(){if(!B||!FXP.length)return;fxEach(FXP,p=>{const a=1-p.age
 function heroFxAir(){if(!B||!FXP.length)return;ctx.save();ctx.globalCompositeOperation='lighter';const K=worldEffectScale();fxEach(FXP,p=>{const a=1-p.age/p.life,q=p.age/p.life;
   if(p.k==='trail'){p={...p,r:p.r/K};const s=Math.min(1,q/.45),f=q<.45?1:1-(q-.45)/.55;if(p.shape==='thrust'||p.shape==='twin'){for(const o of p.shape==='twin'?[-.28,.28]:[0]){const b=p.a+o,e=p.r*s;trailLine(p.x+Math.cos(b)*3,p.y+Math.sin(b)*3,p.x+Math.cos(b)*e,p.y+Math.sin(b)*e,p.w,p.col,f)}}
     else if(p.shape==='slam'){const cx=p.x+Math.cos(p.a)*p.r*.6,cy=p.y+6+Math.sin(p.a)*p.r*.6;trailLine(cx,cy-22,cx,cy-22+18*s,p.w,p.col,f)}else trailArc(p,s,f)}
-  else if(p.k==='streak'){const s=Math.min(1,q/.4),f=q<.4?1:1-(q-.4)/.6,hx=p.x+(p.tx-p.x)*s,hy=p.y+(p.ty-p.y)*s;trailLine(p.x+(p.tx-p.x)*Math.max(0,s-.8),p.y+(p.ty-p.y)*Math.max(0,s-.8),hx,hy,6*K,p.col,f)}
+  else if(p.k==='streak'){const s=Math.min(1,q/.4),f=q<.4?1:1-(q-.4)/.6,hx=p.x+(p.tx-p.x)*s,hy=p.y+(p.ty-p.y)*s,tx=p.x+(p.tx-p.x)*Math.max(0,s-.8),ty=p.y+(p.ty-p.y)*Math.max(0,s-.8);if(skOn())speedWake(tx,ty,hx,hy,8*K,p.col,f,p.age,Math.abs(p.x*.137+p.y*.071)%1);else trailLine(tx,ty,hx,hy,6*K,p.col,f)}
   else if(p.k==='ghost'){const b=p.a+q*9,x=Math.round(p.x+Math.cos(b)*p.r),y=Math.round(p.y+Math.sin(b)*p.r*.5);ctx.globalAlpha=a*.35;ctx.save();ctx.globalCompositeOperation='source-over';ctx.translate(x,y);if(p.face<0)ctx.scale(-1,1);const sp=p.sp||(p.sp=actorSprite(p.u,0,true));ctx.drawImage(sp,-Math.floor(sp.width/2),-sp.height+2);ctx.restore();ctx.globalAlpha=1}
   else if(p.k==='star'){const r=p.r*(.5+.5*Math.sin(Math.PI*Math.min(1,q*1.5)));ctx.fillStyle='rgba(255,236,160,'+a.toFixed(2)+')';for(const [w,h] of [[r,1],[1,r*.8]])ctx.fillRect(Math.round(p.x-w),Math.round(p.y-h/2),Math.round(2*w),Math.max(1,Math.round(h)));
     const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r*.6);g.addColorStop(0,'rgba(255,255,255,'+a.toFixed(2)+')');g.addColorStop(1,'rgba(255,220,120,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,r*.6,0,6.283);ctx.fill()}

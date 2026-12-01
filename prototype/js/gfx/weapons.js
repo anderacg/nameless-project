@@ -14,10 +14,11 @@ const POLE=k=>k==='spear'||k==='pike'||k==='javelin'||k==='lance';
 // if not WPN's (a flag's longer spear: marchgear.js)
 const WEAPONS={};let WEAPON_N=0;
 // thin: a paper doll's (dollfigs.js): a line a pixel wide, unoutlined, as the owner's reference holds them
-function weaponSprite(k,team,skin,i,len=WPN[k][0],thin=false){
-  const key=k+team+skin+i+(len===WPN[k][0]?'':'L'+len)+(thin?'t':'');if(WEAPONS[key])return WEAPONS[key];
+// (temper: its tempering's step, data/buffs.js WEAPON_TIERS (0 plain); c.tip its point in the picture: a fine weapon's glint, vfx.js)
+function weaponSprite(k,team,skin,i,len=WPN[k][0],thin=false,temper=0){
+  const key=k+team+skin+i+(len===WPN[k][0]?'':'L'+len)+(thin?'t':'')+(temper?'T'+temper:'');if(WEAPONS[key])return WEAPONS[key];
   const R=len+(thin?8:4),S=R*2+1,g=pgrid(S,S),deg=i/WEAPON_STEPS*360;
-  drawBlade((x,y,c)=>pset(g,x,y,c),R,R,deg,k,pal(team),skin,len,thin);if(!thin)poutline(g);const c=pcanvas(g);c.R=R;c.n=++WEAPON_N;return WEAPONS[key]=c}
+  const tip=drawBlade((x,y,c)=>pset(g,x,y,c),R,R,deg,k,pal(team),skin,len,thin,temper);if(!thin)poutline(g);const c=pcanvas(g);c.R=R;c.n=++WEAPON_N;c.tip=tip;return WEAPONS[key]=c}
 // a weapon's pixels from its hand (hx, hy) at deg (figures.js HandWeapon draws the same into a figure; a worker's tool's head too),
 // len px long (WPN's, or the item's own: a flag's spear); returns the point just past its tip (a blow's flash)
 // (a thin weapon always straight (the owner, 2026-11-07: "the sword looks bending"): drawn along the nearest of the 16 slopes a line
@@ -25,8 +26,10 @@ function weaponSprite(k,team,skin,i,len=WPN[k][0],thin=false){
 // unevenly and the blade looks bent, the kink moving as it turns)
 const CLEAN_DEG=[0,26.565,45,63.435].flatMap(a=>[0,90,180,270].map(q=>a+q));
 const cleanDeg=d=>{d=((d%360)+360)%360;let b=0,bd=1e9;for(const c of CLEAN_DEG){const e=Math.abs(((d-c+540)%360)-180);if(e<bd){bd=e;b=c}}return b};
-function drawBlade(set,hx,hy,deg,k,Tm,skin,len=WPN[k][0],thin=false){if(thin)deg=cleanDeg(deg);
-  const [,mat,head]=WPN[k],W=PPAL.wood,M=PPAL.steel,col=mat==='steel'?M[1]:W[1],a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
+// (temper: its tempering (data/buffs.js WEAPON_TIERS temper): its blade, haft and guard in their own colours, a rune on its blade or by
+// its head, its point lit)
+function drawBlade(set,hx,hy,deg,k,Tm,skin,len=WPN[k][0],thin=false,temper=0){if(thin)deg=cleanDeg(deg);
+  const Tp=temper?BUFFS[WEAPON_TIERS[temper-1]]?.temper:null,[,mat,head]=WPN[k],W=Tp?.haft||PPAL.wood,M=Tp?.blade||PPAL.steel,Gd=Tp?.guard||PPAL.gold,col=mat==='steel'?M[1]:W[1],a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
   // (one pixel per step along the longer axis, so a slanted shaft is a single clean line, never two side by side)
   // (it returns its pixels: a blade's shine recolours the same ones, and a head sits on the shaft's own last pixel)
   const line=(x0,y0,ang,n,cl)=>{const pts=[];if(n<1)return pts;const ex=x0+Math.cos(ang)*(n-1),ey=y0+Math.sin(ang)*(n-1),st=Math.max(1,Math.round(Math.max(Math.abs(ex-x0),Math.abs(ey-y0))));for(let i=0;i<=st;i++){const p=[Math.round(x0+(ex-x0)*i/st),Math.round(y0+(ey-y0)*i/st)],q=pts[pts.length-1];
@@ -37,9 +40,9 @@ function drawBlade(set,hx,hy,deg,k,Tm,skin,len=WPN[k][0],thin=false){if(thin)deg
   //  and never reaches under his feet, 2026-11-07: "make sure the sprite looks correct")
   line(hx,hy,a+Math.PI,POLE(k)&&k!=='javelin'?(thin&&k!=='lance'?5:3):1,W[2]);const shaft=line(hx,hy,a,len,col);
   const [tx,ty]=shaft[shaft.length-1];
-  if(head==='guard'){shaft.slice(1).forEach(([x,y])=>set(x,y,M[0]));set(hx-s,hy+c,PPAL.gold[1]);set(hx+s,hy-c,PPAL.gold[2]);
+  if(head==='guard'){shaft.slice(1).forEach(([x,y])=>set(x,y,M[0]));set(hx-s,hy+c,Gd[1]);set(hx+s,hy-c,Gd[2]);
     // (thin: its edge a tone darker down the blade's far side, its point lit, a pommel behind the hand)
-    if(thin){shaft.slice(1,-1).forEach(([x,y],j)=>{if(j&1)set(x,y,M[1])});set(tx,ty,'#ffffff');set(Math.round(hx-c),Math.round(hy-s),PPAL.gold[2])}}
+    if(thin){shaft.slice(1,-1).forEach(([x,y],j)=>{if(j&1)set(x,y,M[1])});set(tx,ty,'#ffffff');set(Math.round(hx-c),Math.round(hy-s),Gd[2])}}
   // (a spearhead: thin (a paper doll's), on the shaft's last pixels (its length as it was): its socket, a leaf of steel three pixels
   //  long, a pixel either side of it where it widens; else its tip two pixels)
   const P=(t,n)=>[Math.round(tx+c*t-s*n),Math.round(ty+s*t+c*n)];
@@ -57,11 +60,13 @@ function drawBlade(set,hx,hy,deg,k,Tm,skin,len=WPN[k][0],thin=false){if(thin)deg
   if(head==='pick'){for(const k2 of [-2,-1,1,2])set(tx+px*k2,ty+py*k2,Math.abs(k2)===1?M[1]:M[2]);set(tx+px*2-c,ty+py*2-s,M[2]);set(tx-px*2-c,ty-py*2-s,M[2])}
   if(head==='crook'){set(tx+c,ty+s,W[1]);set(tx+c+px,ty+s+py,W[1]);set(tx+px*2,ty+py*2,W[1]);set(tx+px*2-c,ty+py*2-s,W[2])}
   if(head==='rod'){for(let i=1;i<=5;i++)set(tx,ty+i,'#d8dce4')}
+  // (tempered: a rune halfway up a blade, or on the shaft under a head; its point lit)
+  if(Tp){const n=shaft.length;if(Tp.rune&&n>3){const [rx,ry]=shaft[head==='guard'?Math.floor(n/2):n-2];set(rx,ry,Tp.rune)}if(Tp.tip){if(head==='tip'&&!thin)set(tx+c,ty+s,Tp.tip);else set(tx,ty,Tp.tip)}}
   set(hx,hy,skin);return[tx+c,ty+s]}
 /* a missile in flight, pixel for pixel at the nearest of MISSILE_STEPS angles (the owner, 2026-11-06: "the spearhead, the arrow
    head"): its shaft, its head (an arrow's: a steel point and two barbs behind it; a javelin's: a leaf-shaped blade), an arrow's
    fletching; ax: its middle in its picture. MISSILE: each kind's [shaft from, to], head [from, to], barbs at, fletching, colours */
-const MISSILE_STEPS=16,MISSILE={arrow:{shaft:[-4,2],head:[3,4],barb:3,fletch:[-5,-4],wood:'#c8a878',steel:['#eef0f4','#a8b0bc','#6e7682'],feather:'#e8e2d0'},
+const MISSILE_STEPS=64,MISSILE={arrow:{shaft:[-4,2],head:[3,4],barb:3,fletch:[-5,-4],wood:'#c8a878',steel:['#eef0f4','#a8b0bc','#6e7682'],feather:'#e8e2d0'},
   javelin:{shaft:[-6,3],head:[4,6],barb:4,fletch:null,wood:'#9a6a3a',steel:['#eef0f4','#a8b0bc','#6e7682']}},MISSILE_PICS={};
 function missileSprite(kind,ang){const S=MISSILE_STEPS,i=((Math.round(ang/(2*Math.PI)*S)%S)+S)%S,key=kind+i;if(MISSILE_PICS[key])return MISSILE_PICS[key];
   const M=MISSILE[kind],R=9,g=pgrid(2*R+1,2*R+1),a=i/S*2*Math.PI,c=Math.cos(a),s=Math.sin(a),at=(t,n,col)=>pset(g,R+Math.round(c*t-s*n),R+Math.round(s*t+c*n),col);
@@ -69,6 +74,21 @@ function missileSprite(kind,ang){const S=MISSILE_STEPS,i=((Math.round(ang/(2*Mat
   if(M.fletch)for(let t=M.fletch[0];t<=M.fletch[1];t++){at(t,-1,M.feather);at(t,1,M.feather)}
   for(let t=M.head[0];t<=M.head[1];t++)at(t,0,t===M.head[1]?M.steel[0]:M.steel[1]);at(M.barb,-1,M.steel[2]);at(M.barb,1,M.steel[2]);
   const cv=pcanvas(g);cv.ax=R;return MISSILE_PICS[key]=cv}
+/* a missile on the move (the owner, 2026-12-01: "Can you also check arrow speed and frame? I see that its not smooth, recheck for all
+   projectiles"): set at the screen's nearest pixel, not the field's (at a zoom of 3 a field pixel is 3 of the screen's, so an arrow
+   rounded to it stepped unevenly); turned through MISSILE_STEPS angles (16 popped 22.5 degrees at a time, about 4 times an arc); and a
+   faint blur back along the way it came since the frame before, so one moving near its own length a frame does not strobe (a phone
+   at 30 frames a second: over it). Drawn only: where it was is kept aside (MISSILE_SEEN), never on its record ---------- */
+const MISSILE_BLUR={on:true,a:.34,min:.25,most:1.6,gap:.12},MISSILE_SEEN=new WeakMap();
+// (translate to (x, y) at the screen's nearest pixel; the transform a plain scale and shift, as the field's)
+function missileAt(x,y){const T=ctx.getTransform();ctx.translate((Math.round(T.a*x+T.e)-T.e)/T.a,(Math.round(T.d*y+T.f)-T.f)/T.d)}
+// (its blur back from its tail ((x, y) its middle), w field px wide, len its length, colour col: as far as it came since a frame ago (in the field's terms, so the
+//  camera's own panning blurs nothing), at most most of its length, none under min of it or after a pause)
+function missileBlur(a,x,y,w,len,col){const p=MISSILE_SEEN.get(a),now=performance.now(),M=MISSILE_BLUR;MISSILE_SEEN.set(a,{x,y,t:now});
+  if(!M.on||!p||now-p.t>M.gap*1000)return;const dx=x-p.x,dy=y-p.y,d=Math.hypot(dx,dy);if(d<len*M.min)return;
+  const L=Math.min(d,len*M.most),ux=dx/d,uy=dy/d,bx=x-ux*len/2,by=y-uy*len/2,T=ctx.getTransform(),x1=T.a*bx+T.e,y1=T.d*by+T.f,x0=T.a*(bx-ux*L)+T.e,y0=T.d*(by-uy*L)+T.f;
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);const g=ctx.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,'rgba('+col+',0)');g.addColorStop(1,'rgba('+col+','+M.a+')');
+  ctx.strokeStyle=g;ctx.lineWidth=Math.max(1,w*Math.abs(T.a));ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();ctx.restore()}
 // how he holds it now: [angle (degrees, 0 forward, -90 up), hand dx, hand dy] by what he is doing
 const HOLD={
   // at rest, on the march, in a charge, in guard near a foe, stunned, a parry (raised across before him: battle/defence.js) and
@@ -137,7 +157,7 @@ const SHOULDER={on:true,deg:-126,up:4};// (up: px slid up along its shaft, its b
 function mapHeld(L,sp,walking,step){
   const k=heldWeapon(L);if(!k||!sp.hand)return null;
   if(SHEATH.on&&SHEATH.kinds.includes(k)&&!L.mount&&dollable(L)){if(!SHEATH.show)return null;const w=sheathSprite(k,L.team,pal(L.skin)[1]);return{w,x:sp.hand[0]+SHEATH.at[0]-w.R,y:sp.hand[1]+SHEATH.at[1]-w.R,back:true,sheathed:true}}const kind=holdKind(k),sh=SHOULDER.on&&walking&&kind==='pole'&&k!=='javelin'&&!L.mount&&dollable(L),deg=sh?SHOULDER.deg:groundClamp(holdTab(kind,L)[walking?'march':'rest'],WPN[k][0],sp,L);
-  const i=((Math.round(deg/360*WEAPON_STEPS)%WEAPON_STEPS)+WEAPON_STEPS)%WEAPON_STEPS,sw=walking?swayOf(step,false,L,k):null,w=weaponSprite(k,L.team,pal(L.skin)[1],i,undefined,dollable(L)),a=(i/WEAPON_STEPS*360+180)%360-180,up=sh?SHOULDER.up:0,ua=deg*Math.PI/180,x=sp.hand[0]-w.R+(sw?sw[0]:0)+Math.round(Math.cos(ua)*up),y=sp.hand[1]-w.R+(sw?sw[1]:0)+Math.round(Math.sin(ua)*up);
+  const i=((Math.round(deg/360*WEAPON_STEPS)%WEAPON_STEPS)+WEAPON_STEPS)%WEAPON_STEPS,sw=walking?swayOf(step,false,L,k):null,w=weaponSprite(k,L.team,pal(L.skin)[1],i,undefined,dollable(L),L.temper|0),a=(i/WEAPON_STEPS*360+180)%360-180,up=sh?SHOULDER.up:0,ua=deg*Math.PI/180,x=sp.hand[0]-w.R+(sw?sw[0]:0)+Math.round(Math.cos(ua)*up),y=sp.hand[1]-w.R+(sw?sw[1]:0)+Math.round(Math.sin(ua)*up);
   return{w,x,y,back:heldBack(k,a,L)&&peeks(sp,w,x,y)}}
 // draw it, in the fighter's own (already turned) frame: (bx, by) is where his sprite's corner went
 // (the weapon turns toward how he should hold it, WEAPON_TURN degrees a second, never snapping: a man whose state flickers from
@@ -176,7 +196,7 @@ function heldNow(u,o,sp,pose){
   // (the step drawn changes only when the angle is well past the middle between two: no flicker on the boundary)
   if(u.wIdx==null||Math.abs(((f-u.wIdx)%WEAPON_STEPS+WEAPON_STEPS*1.5)%WEAPON_STEPS-WEAPON_STEPS/2)>.8)u.wIdx=Math.round(f);
   const st=!u.nearW&&!sp.rig?poseStride(pose):null,sw=st?swayOf(st[0],st[1],o,k):null;
-  const i=((u.wIdx%WEAPON_STEPS)+WEAPON_STEPS)%WEAPON_STEPS,w=weaponSprite(k,o.team,pal(o.skin)[1],i,flagPole(u,k),dollable(o)),a=(i/WEAPON_STEPS*360+180)%360-180;
+  const i=((u.wIdx%WEAPON_STEPS)+WEAPON_STEPS)%WEAPON_STEPS,w=weaponSprite(k,o.team,pal(o.skin)[1],i,flagPole(u,k),dollable(o),u.temper|0),a=(i/WEAPON_STEPS*360+180)%360-180;
   HELD.w=w;HELD.k=k;HELD.i=i;HELD.x=sp.hand[0]+Math.round(dx)-w.R+(sw?sw[0]:0);HELD.y=sp.hand[1]+Math.round(dy)-w.R+(sw?sw[1]:0);HELD.back=heldBack(k,a,o)&&peeks(sp,w,HELD.x,HELD.y);return HELD}
 // (a picture's alpha by pixel, read once)
 function alphaOf(c){if(c.alpha)return c.alpha;const d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data,A=new Uint8Array(c.width*c.height);for(let i=0;i<A.length;i++)A[i]=d[i*4+3];return c.alpha=A}

@@ -75,6 +75,12 @@ function faceTexel(Q,CW,ci,ax,ay,dz,n,zh,f,rW,sW,snowy,wetB,col){const FC=WORLD_
 // (a tone of a palette by patches a few px across, a little grain within: the lab's pick)
 const tpick=(L3,x,y,s)=>L3[Math.min(L3.length-1,Math.floor((wnoise2(x/5,y/5,s)*.8+hs(x,y,s+1)*.2)*L3.length))];
 
+// (a ford's tile: the generator's, or a road's tile on a river with no bridge's mark, a ford a later track was laid over (one in
+//  seed 1's Normal world; worldart.js artGenPlan reads it so too): painted a ford, never a bare pinch in a big river)
+const fordTile=i=>tiles[i]===T_FORD||tiles[i]===T_ROAD&&(WM.river[i]&3)>0&&!(WM.feat[i]&32);
+// (the wide rivers' tiles, and the tiles within 3 of one, kept with the ways: WY.WR, WY.WRN)
+function wideRiverTiles(WY,Rv){if(WY.WR)return;const A=WY.WR=new Uint8Array(MW*MH),B=WY.WRN=new Uint8Array(MW*MH);for(let i=0;i<MW*MH;i++)A[i]=tiles[i]===T_WATER&&(Rv[i]&3)>=2&&!WY.mouth[i]?1:0;
+  for(let i=0;i<MW*MH;i++){if(!A[i])continue;const x=i%MW,y=(i-x)/MW;for(let b=-3;b<=3;b++)for(let a=-3;a<=3;a++){const u=x+a,v=y+b;if(u>=0&&v>=0&&u<MW&&v<MH)B[v*MW+u]=1}}}
 // the chunk X, Y, w x h (game px) painted r times finer into rec.fcv: F its game-px picture as painted (the yards, trampled ground,
 // ferries, ore), G its ground alone (the window x0, y0, ww wide), KP the ground's water mask and distances (artGenGround's: M, DT,
 // X0, Y0, RW: the sea's and the lakes'); its ways the lab's (worldways.js: the rivers and brooks as curves, their surface stepping
@@ -140,14 +146,16 @@ function* terrainChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
     // (DLR: the water's distance to the land that is no river's water either: a lake's shore where a river runs into it no shore, the
     //  river's water its own, and a river's px there as deep as the lake's would be (the owner, 2026-11-18: "make river and lake,
     //  ponds colors and characteristics blend"))
-    {const RE=yield* waysBand(WY.SA,ex0,ey0,EW,EH,1,1);yield* cham(DLR,q=>!WAT[q]&&!(RE.S[q]<0));yield}
+    //  (nor is a wide river's water, which is its tiles' and wider than its curves' own band (the owner, 2026-11-29: "Water color seems
+    //  to have a sharp cut, can you make them blend more together": where a wide river met a lake the lake drew its shallows and
+    //  its foam straight across the river, a pale bar with another colour each side of it); wideT: a wide river's tile at px q)
+    wideRiverTiles(WY,Rv);
+    {const RE=yield* waysBand(WY.SA,ex0,ey0,EW,EH,1,1),WRt=WY.WR,wideT=q=>{const x=ex0+q%EW,y=ey0+((q/EW)|0);return x>=0&&y>=0&&x<MW*TS&&y<MH*TS&&WRt[(y>>4)*MW+(x>>4)]===1};yield* cham(DLR,q=>!WAT[q]&&!(RE.S[q]<0)&&!wideT(q));yield}
     /* (a wide river's banks (two tiles or more): one smooth curve over its tiles, read the same way, its water every px inside it
        (the river's own curves there giving its flow; its depth by how far in it is), drawn shore.river wider than its tiles so its
        curves lie inside it: its banks never show a bulge for each of its curves' points (the
        owner, 2026-11-15: "the wide water has a scalloped edge, a round bulge per tile")) */
-    // (the wide rivers' tiles, and the tiles within 3 of one, kept with the ways: WY.WR, WY.WRN)
-    if(!WY.WR){const A=WY.WR=new Uint8Array(MW*MH),B=WY.WRN=new Uint8Array(MW*MH);for(let i=0;i<MW*MH;i++)A[i]=tiles[i]===T_WATER&&(Rv[i]&3)>=2&&!WY.mouth[i]?1:0;
-      for(let i=0;i<MW*MH;i++){if(!A[i])continue;const x=i%MW,y=(i-x)/MW;for(let b=-3;b<=3;b++)for(let a=-3;a<=3;a++){const u=x+a,v=y+b;if(u>=0&&v>=0&&u<MW&&v<MH)B[v*MW+u]=1}}}
+    wideRiverTiles(WY,Rv);
     const WRA=WY.WR,WRB=WY.WRN,wr=(tx,ty)=>WRA[Math.max(0,Math.min(MH-1,ty))*MW+Math.max(0,Math.min(MW-1,tx))];
     // (which of the rivers' segments are the wide water's own (they start on its tiles): its smooth bank dries only its own px, never a
     //  stream's running into it (the owner, 2026-11-16: "it should be watered or shallow path not like a whole land cross the river"))
@@ -163,13 +171,20 @@ function* terrainChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
         if(f<0)RG.S[k]=-WY.HW[WY.SP[RG.Q[k]]]*Math.max(.08,Math.min(.6,-f*.9));else if(f<SH.bank&&RG.S[k]<0&&SWD[RG.Q[k]])RG.S[k]=.5}}
     // (its dirt bank along that curve, as wide all along: an earth face at the water, then mud, dark grass up it (BKF, what the bank's
     //  colour reads; the owner: "keep that dirt edge"))
+    // (the wide water's own curve near the chunk: the pieces on its tiles as wide as a big river (WQ). A px of its water lying nearest a
+    //  brook's or a stream's last pieces, run out into it, is the big river's all the same: its depth, lanes and foam the big river's
+    //  (the owner, 2026-11-29: "Water color seems to have a sharp cut": a pale wedge with straight sides where a brook joined one))
+    const WQ=[],SA=WY.SA,wideHw=WV.river.hw[2]*WAY_LP-.5,QM=96;for(let s=0;s<SWD.length;s++){if(!SWD[s]||WY.HW[WY.SP[s]]<wideHw)continue;const x=SA[s*6],y=SA[s*6+1];if(x>X-QM&&x<X+w+QM&&y>Y-QM&&y<Y+HE+QM)WQ.push(s)}
+    const ownSeg=(x,y,fi)=>{let bd=1e9,bs=-1,bt=0;for(const s of WQ){const o=s*6,ax=SA[o],ay=SA[o+1],dx=SA[o+2]-ax,dy=SA[o+3]-ay,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(x-ax-dx*t,y-ay-dy*t)-(SA[o+4]+(SA[o+5]-SA[o+4])*t);if(d<bd){bd=d;bs=s;bt=t}}
+      if(bs>=0){RF.Q[fi]=bs;RF.T[fi]=bt}};
     for(let fy=0;fy<HE2;fy++,(yield)){const y=Y+(fy+.5)/r;for(let fx=0;fx<W2;fx++){const x=X+(fx+.5)/r;if(!near(x|0,y|0))continue;const fi=fy*W2+fx;if(RF.Q[fi]<0)continue;const f=fAt(x,y);if(f===null)continue;
+        if(f<0&&WY.HW[WY.SP[RF.Q[fi]]]<wideHw)ownSeg(x,y,fi);
         if(f<0)RF.S[fi]=-WY.HW[WY.SP[RF.Q[fi]]]*r*Math.max(.08,Math.min(.6,-f*.9));else if(f<SH.bank&&!(RF.S[fi]<0&&!SWD[RF.Q[fi]])){BKF[fi]=Math.min(BKF[fi],f/SH.bank);if(RF.S[fi]<0)RF.S[fi]=.5}}}
     yield}
   // (a river's ford, its weight by game px: its tiles blended over a warped B-spline, so the bar has no tile's square (the owner,
   //  2026-11-17: "The walkable path on river is not realistic"); NF: the tiles within two of a ford's, where it is asked)
-  const FB2=WV.river.fordBar,NF=WY.NF||(WY.NF=(()=>{const A=new Uint8Array(MW*MH);for(let i=0;i<MW*MH;i++){if(tiles[i]!==T_FORD)continue;const x=i%MW,y=(i-x)/MW;for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++){const u=x+a,v=y+b;if(u>=0&&v>=0&&u<MW&&v<MH)A[v*MW+u]=1}}return A})()),
-    isF=(tx,ty)=>tiles[Math.max(0,Math.min(MH-1,ty))*MW+Math.max(0,Math.min(MW-1,tx))]===T_FORD?1:0,
+  const FB2=WV.river.fordBar,NF=WY.NF||(WY.NF=(()=>{const A=new Uint8Array(MW*MH);for(let i=0;i<MW*MH;i++){if(!fordTile(i))continue;const x=i%MW,y=(i-x)/MW;for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++){const u=x+a,v=y+b;if(u>=0&&v>=0&&u<MW&&v<MH)A[v*MW+u]=1}}return A})()),
+    isF=(tx,ty)=>fordTile(Math.max(0,Math.min(MH-1,ty))*MW+Math.max(0,Math.min(MW-1,tx)))?1:0,
     fordShare=(gx,gy)=>{const wx=gx+(wnoise2(gx/11,gy/11,527)-.5)*2*FB2.warp,wy=gy+(wnoise2(gx/11,gy/11,528)-.5)*2*FB2.warp,u=(wx-8)/TS,v=(wy-8)/TS,tx=Math.floor(u),ty=Math.floor(v),bx=labBS(u-tx),by=labBS(v-ty);
       let s=0;for(let q=0;q<4;q++)for(let p=0;p<4;p++)s+=bx[p]*by[q]*isF(tx+p-1,ty+q-1);return sstep(Math.min(1,s/FB2.blend))};
   const WB0dw=(gx,gy)=>{const q=(gy-ey0)*EW+gx-ex0;return q>=0&&q<EW*EH?DW[q]:99},eq=(gx,gy)=>(gy-ey0)*EW+gx-ex0,seaAt=(gx,gy)=>{const q=eq(gx,gy);return q>=0&&q<EW*EH&&WAT[q]===1};
@@ -659,13 +674,16 @@ function terrainEnts(ents,cam){const r=sceneRes();Wind.read(cam.x+VW/2,cam.y+VH/
       for(const q of B[o+3]>=16?printPad(r):printFoot(B[o+5],B[o+4]<0,r)){const i=(y+q[1])*BW+x+q[0],v=((q[2]?A1:A0)<<24|c0)>>>0;if((U[i]>>>24)<(v>>>24))U[i]=v}{const R=Math.ceil(1.5*r)+1;mk(x-R,x+R,y-R,y+R)}}}
   // (the water moving, the lab's: foam riding the shore, the river's current in streaks running down it (a lit crest, a darker trough
     //  behind it, each px of a streak sharing its phase with those beside it, so they run as lines, not dots), white down a fall)
-    {const ts=now/1000,FO=0xd8f6f4ec,SP=0x5cf2ece0,SL=0x30eee4d4,WF=0x99fffcfa,RW=WORLD_WAYS.river.flow;
+    //  (a streak's crest, body and tail as strong as flow.ink says (they were .6, .36, .19: on a wide river on a phone's screen its
+    //   long white streaks in every lane read as rain on the water; the owner, 2026-11-29: "Recheck water flow effect, right now it
+    //   looks weird"); a fall's white water and the shore's foam as they were)
+    {const ts=now/1000,RW=WORLD_WAYS.river.flow,ink=(a,rgb)=>((Math.round(a*255)<<24)|rgb)>>>0,FO=0xd8f6f4ec,WF=0x99fffcfa,CR=ink(RW.ink[0],0xfffcfa),SP=ink(RW.ink[1],0xf2ece0),SL=ink(RW.ink[2],0xeee4d4);
       const put=(x,y,v)=>{U[y*BW+x]=v;const b=(y/BD)|0;if(x<b0[b])b0[b]=x;if(x>b1[b])b1[b]=x};
       for(const c of recs){const S=c.shore,F=c.flow,ox=c.cx*CHUNK*r-cxr,oy=c.cy*CHUNK*r-cyr;
         if(S)for(let k=0;k<S.length;k+=3){const x=S[k]+ox,y=S[k+1]+oy;if(x<0||y<0||x>=BW||y>=BH||vs((x+cxr)/r,(y+cyr)/r)<2)continue;if(Math.sin(ts*1.6+S[k+2]/100)>.45)put(x,y,FO)}
         if(F)for(let k=0;k<F.length;k+=5){const x=F[k]+ox,y=F[k+1]+oy;if(x<0||y<0||x>=BW||y>=BH||vs((x+cxr)/r,(y+cyr)/r)<2)continue;
           if(F[k+2]===-1){if((((F[k+1]+c.cy*CHUNK*r)*.5-ts*24+F[k+3])%5+5)%5<1)put(x,y,WF)}
-          else if(F[k+2]===-2){if(((ts*7+F[k+3]*.37)|0)%4===0)put(x,y,(F[k+3]&1)?WF:SP)}else{const v=F[k+4],len=(v&255)/10||RW.len,sp=(v>>8)/20||1,P=Math.max(RW.period,len*RW.wide.per),q=((F[k+2]-ts*RW.speed*sp+F[k+3])%P+P)%P;if(q<len)put(x,y,q>len-1.2?WF:q>len*.4?SP:SL)}}}}
+          else if(F[k+2]===-2){if(((ts*7+F[k+3]*.37)|0)%4===0)put(x,y,(F[k+3]&1)?WF:SP)}else{const v=F[k+4],len=(v&255)/10||RW.len,sp=(v>>8)/20||1,P=Math.max(RW.period,len*RW.wide.per),q=((F[k+2]-ts*RW.speed*sp+F[k+3])%P+P)%P;if(q<len)put(x,y,q>len-1.2?CR:q>len*.4?SP:SL)}}}}
     for(const c of recs){const Gr=c.grass;if(!Gr)continue;const GL=Gr.L||(Gr.L=new Int8Array(Gr.n).fill(GRASS_OVER.none)),fy0=cyr-4,fy1=cyr+2*M+VH*r+GH;let lo=0,hi=Gr.n;while(lo<hi){const m=(lo+hi)>>1;if(Gr.Y[m]<fy0)lo=m+1;else hi=m}
       for(let k=lo;k<Gr.n&&Gr.Y[k]<=fy1;k++){const X=Gr.X[k],Y=Gr.Y[k],bx=X-cxr-5,by=Y-cyr-9;if(bx<-GW||bx>BW||QG<1&&hs(X,Y,439)>=QG){GL[k]=GRASS_OVER.none;continue}const st=vs(X/r,Y/r);if(!st){GL[k]=GRASS_OVER.none;continue}
         // (its lean the wind's now (gfx/wind.js: none in still air), in your sight; out of it upright; L: the lean it is drawn at,
@@ -742,7 +760,12 @@ function terLand(Q,c,t,e,g,dd,open,fx,fy,wd){const T=WORLD_TERRAIN,cl=CLIMS[c],w
 // shallow sea frozen
 // (the sea's depth class between the tiles' middles, smooth (a cubic B-spline over them, read at a warped place): its colour never
 // stepping along a tile's edge (the owner: "make sure the map generation dont have this kind if flat stair anywhere"))
-function terDepth(P,gx,gy){const A=P._depF||(P._depF=Float32Array.from(P.dep,v=>v===9?4:Math.min(4,v+1))),wx=gx+(wnoise2(gx/40,gy/40,605)-.5)*20,wy=gy+(wnoise2(gx/40,gy/40,606)-.5)*20;
+/* (a river's own tiles by still water are no shore to that water (the owner, 2026-11-29: "Water color seems to have a sharp cut, can
+   you make them blend more together": a lake drew its shallows, pale, across the mouth of every river running into it): each as
+   deep as the water beside it, water.up tiles up the river) */
+function terDepthField(P){const A=Float32Array.from(P.dep,v=>v===9?4:Math.min(4,v+1)),Rv=WM.river;
+  for(let p=0;p<WORLD_TERRAIN.water.up;p++){const B=A.slice();for(let i=0;i<MW*MH;i++){if(A[i]>=4||!(Rv[i]&3))continue;const x=i%MW;let m=A[i];if(x>0)m=Math.max(m,A[i-1]);if(x<MW-1)m=Math.max(m,A[i+1]);if(i>=MW)m=Math.max(m,A[i-MW]);if(i<MW*(MH-1))m=Math.max(m,A[i+MW]);B[i]=m}A.set(B)}return A}
+function terDepth(P,gx,gy){const A=P._depF||(P._depF=terDepthField(P)),wx=gx+(wnoise2(gx/40,gy/40,605)-.5)*20,wy=gy+(wnoise2(gx/40,gy/40,606)-.5)*20;
   return labAt(A,MW,MH,(wx-8)/16,(wy-8)/16)}
 function terWater(Q,c,m,dd,P,gx,gy,fx,fy){const T=WORLD_TERRAIN,river=m===2||m===3,d=river?Math.min(1.4,dd*.14):Math.min(terDepth(P,gx,gy)*T.depth*2,dd*.09);
   if(CLIMS[c]==='frost'&&!river&&d<.45+(wnoise2(fx/40,fy/40,371)-.5)*.5){let col=tpick(Q.ice,fx,fy,372);if(Math.abs(wnoise2(fx/10,fy/10,373)-.5)<.018)col=tmul(col,.86);return col}
@@ -775,17 +798,37 @@ const liftY=(x,y)=>y-liftAt(x,y);
 // the map point whose ground shows at the view's point (x, y) (the camera's map px plus the screen's): the chunk's own (rec.dep)
 function liftGround(x,y){return WorldGround.unproject(x,y)}
 // a thing drawn up by its ground's lift (e.x, e.ly or e.y: where it stands); a mover (front) has the ground in front of it drawn again
-// over it, where a ridge nearer hides it (liftFront)
-function liftDraw(e,front){const x=e.lx??e.x;if(x==null){e.f();return}const y=e.ly??e.y,L=liftAt(x,y);if(!L){e.f();if(front){if(!(typeof ON_DECK!=='undefined'&&ON_DECK))liftFront(x,y,0);bridgeOver(x,y,0)}return}
+// over it, where a ridge nearer hides it (liftFront); not while it is drawn again alone for its outline (depth.js ghostOver: the
+// ground's strips were outlined too, a box round a carcass by a slope, the owner, 2026-11-30: "when i hunt and carcass laying on the
+// floor but the floor got highlighted")
+function liftDraw(e,front){const x=e.lx??e.x;if(x==null){e.f();return}if(typeof WDEPTH!=='undefined'&&WDEPTH.ghosting)front=false;const y=e.ly??e.y,L=liftAt(x,y),deck=typeof ON_DECK!=='undefined'&&ON_DECK,plan=front&&!deck?liftPlan(x,y,L):null;
+  if(plan)liftSave(plan);
+  if(!L){e.f();if(front){if(!deck)liftFront(x,y,0,plan);bridgeOver(x,y,0)}return}
   if(e.fl&&!front){const was=LIFT_NOW;LIFT_NOW=L;try{e.fl(L)}finally{LIFT_NOW=was}return}// (what draws itself at its lift (a prop): no context saved round it)
   const was=LIFT_NOW,nl=LIGHTQ.length,nb=BANNERQ.length;LIFT_NOW=L;ctx.save();ctx.translate(0,-L);try{e.f()}finally{ctx.restore();LIFT_NOW=was}
-  for(let i=nl;i<LIGHTQ.length;i++)LIGHTQ[i].y-=L;for(let i=nb;i<BANNERQ.length;i++)BANNERQ[i].lift=L;if(front){if(!(typeof ON_DECK!=='undefined'&&ON_DECK))liftFront(x,y,L);bridgeOver(x,y,L)}}// (on a bridge's deck (ON_DECK, render.js drawMover) no ground nearer is drawn over him: its lift is the water's, not the deck's)
-// (the ground nearer than (x, y) where it shows over the man standing there: his box, a column at a time, from the chunk's picture)
-function liftFront(x,y,L){const cam={x:Math.floor(G.cam.x),y:Math.floor(G.cam.y)},WA=WorldArt,top=Math.floor(y-L-26),bot=Math.floor(y-L),x0=Math.floor(x-9),x1=Math.floor(x+9),cx=Math.floor(x/CHUNK);
+  for(let i=nl;i<LIGHTQ.length;i++)LIGHTQ[i].y-=L;for(let i=nb;i<BANNERQ.length;i++)BANNERQ[i].lift=L;if(front){if(!deck)liftFront(x,y,L,plan);bridgeOver(x,y,L)}}// (on a bridge's deck (ON_DECK, render.js drawMover) no ground nearer is drawn over him: its lift is the water's, not the deck's)
+// (the ground nearer than (x, y) where it shows over the man standing there: his box, a column at a time (liftPlan: the runs of each
+// column whose ground lies in front of him). Put back over him as the scene showed it just before he was drawn (liftSave, then
+// liftFront: its ground, the realm's tint, its grass and flowers, all of it), not copied from the chunk's bare ground picture, which
+// came out a paler patch on him (the owner, 2026-11-30: "When climbing at this ankle the tile is bugged and sprite looks not
+// realistic"); and only for a rise worth the name: a man in a shallow dip, a path graded into a slope or a creek's bed, the ground in
+// front up no more than LIFT_FRONT.shallow px over his within look px ahead, keeps his legs, where the bank cut him off at the knee)
+const LIFT_FRONT={shallow:6,look:8};
+const frontRise=(x,y,L)=>{let m=0;for(let k=1;k<=LIFT_FRONT.look;k++)m=Math.max(m,liftAt(x,y+k)-L);return m};
+function liftPlan(x,y,L){const WA=WorldArt,top=Math.floor(y-L-26),bot=Math.floor(y-L),x0=Math.floor(x-9),x1=Math.floor(x+9);
   const depAt=(px,py)=>{const c=WA.chunks.get(Math.floor(py/CHUNK)*WA.cols+Math.floor(px/CHUNK));if(!c||!c.dep||px<0||py<0)return -1;return c.dep[(py-Math.floor(py/CHUNK)*CHUNK)*c.cv.width+px-Math.floor(px/CHUNK)*CHUNK]};
-  const lim=Math.floor(y)+1;let any=false;for(const py of [bot-1,bot-6,bot-14])if(depAt(Math.floor(x),py)>lim){any=true;break}if(!any)return;
-  for(let px=x0;px<=x1;px++){let a=-1;for(let py=top;py<=bot+1;py++){const hid=depAt(px,py)>lim;if(hid&&a<0)a=py;if((!hid||py===bot+1)&&a>=0){const e=hid?py+1:py,c=WA.chunks.get(Math.floor(a/CHUNK)*WA.cols+Math.floor(px/CHUNK));
-        if(c&&c.fcv){const X=Math.floor(px/CHUNK)*CHUNK,Y=Math.floor(a/CHUNK)*CHUNK,r=c.fr||1,h=Math.min(e,Y+CHUNK)-a;if(h>0)ctx.drawImage(c.fcv,(px-X)*r,(a-Y)*r,r,h*r,px-cam.x,a-cam.y,1,h)}a=-1}}}}
+  const lim=Math.floor(y)+1;let any=false;for(const py of [bot-1,bot-6,bot-14])if(depAt(Math.floor(x),py)>lim){any=true;break}if(!any||frontRise(x,y,L)<=LIFT_FRONT.shallow)return null;
+  const runs=[];for(let px=x0;px<=x1;px++){let a=-1;for(let py=top;py<=bot+1;py++){const hid=depAt(px,py)>lim;if(hid&&a<0)a=py;if((!hid||py===bot+1)&&a>=0){const e=hid?py+1:py;if(e>a)runs.push(px,a,e-a);a=-1}}}
+  return runs.length?{runs,x0,x1:x1+1,y0:top,y1:bot+2,cam:{x:Math.floor(G.cam.x),y:Math.floor(G.cam.y)}}:null}
+// (the scene under his box, before he is drawn: its own pixels at the canvas's own scale, into one kept canvas)
+let LIFT_CV=null;
+function liftSave(p){const m=ctx.getTransform(),cv=ctx.canvas,X=v=>m.a*(v-p.cam.x)+m.e,Y=v=>m.d*(v-p.cam.y)+m.f;
+  const sx=Math.max(0,Math.floor(X(p.x0))),sy=Math.max(0,Math.floor(Y(p.y0))),w=Math.min(cv.width,Math.ceil(X(p.x1)))-sx,h=Math.min(cv.height,Math.ceil(Y(p.y1)))-sy;if(w<1||h<1){p.runs.length=0;return}
+  if(!LIFT_CV||LIFT_CV.width<w||LIFT_CV.height<h)LIFT_CV=mkg(Math.max(w,LIFT_CV?.width||0,64),Math.max(h,LIFT_CV?.height||0,96));const g=LIFT_CV.getContext('2d');g.clearRect(0,0,w,h);g.drawImage(cv,sx,sy,w,h,0,0,w,h);Object.assign(p,{m,sx,sy,w,h})}
+// (and put back where the ground in front of him shows: each run of a column, its own pixels)
+function liftFront(x,y,L,p){if(!p||!p.runs.length||!p.m)return;const {m,sx,sy}=p,X=v=>m.a*(v-p.cam.x)+m.e,Y=v=>m.d*(v-p.cam.y)+m.f;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;
+  try{for(let i=0;i<p.runs.length;i+=3){const px=p.runs[i],a=p.runs[i+1],n=p.runs[i+2],dx=Math.round(X(px)),dy=Math.round(Y(a)),dw=Math.round(X(px+1))-dx,dh=Math.round(Y(a+n))-dy;
+    const ox=dx-sx,oy=dy-sy;if(dw>0&&dh>0&&ox>=0&&oy>=0&&ox+dw<=p.w&&oy+dh<=p.h)ctx.drawImage(LIFT_CV,ox,oy,dw,dh,dx,dy,dw,dh)}}finally{ctx.restore()}}
 
 /* The climate's own air (engine/worldlab.js): regional weather owns snowfall while enabled; legacy frost flakes remain when off.
    Swamp mist is selected at each visible patch, independent of the player. In the frost

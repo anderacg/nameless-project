@@ -26,11 +26,21 @@ function invSort(){sortInventory();G.invSel=null}
 
 /* the screen: a body with each slot where it is worn, the mount below it, and the bag beside it */
 // how an item changes the hero against what it would replace, as a list of "+3 damage" strings
+/* (the owner, 2026-11-30: "Make change to compare": a piece's worth is what it does with what you wear, its sets with it) what wearing
+   id in key does to your sets: sa, sb, every set's bonus now and after (setMods: two-handed, your off hand into the bag); steps, a
+   line for each set that reaches a step or falls below one ([good, words]) */
+function setChange(id,key){const k=key||targetKey(id),then={...P.gear,[k]:id};if(twoHanded(id)&&k==='weapon')then.offhand=null;
+  const a=gearSets(P.gear),b=gearSets(then),A=new Map(a.map(s=>[s.kind+':'+s.k,s])),Bm=new Map(b.map(s=>[s.kind+':'+s.k,s])),steps=[],of=s=>s.have+(s.of&&s.kind!=='beast'?' of '+s.of:'');
+  for(const [n,s] of Bm){const o=A.get(n);if(s.step>(o?o.step:0))steps.push([true,s.n+' set, '+of(s)+': '+setSay(s.m)])}
+  for(const [n,s] of A){const o=Bm.get(n),st=o?o.step:0;if(st<s.step)steps.push([false,s.n+' set, down to '+(o?of(o):'none')+(o&&o.m?': '+setSay(o.m):': its bonus lost')])}
+  return{sa:setMods(P.gear),sb:setMods(then),steps}}
 function gearDiff(id,key){
-  const cur=P.gear[key||targetKey(id)],a=ITEMS[id].m,b=cur?ITEMS[cur].m:{},out=[];
-  for(const k of Object.keys(GEAR_STAT)){const d=(a[k]||0)-(b[k]||0);if(!d)continue;const [n,u,dir]=GEAR_STAT[k],v=u?Math.round(d*100):+d.toFixed(1),good=dir===-1?d<0:d>0;
+  const cur=P.gear[key||targetKey(id)],a=ITEMS[id].m,b=cur?ITEMS[cur].m:{},out=[],C=setChange(id,key);
+  // (each stat with what the sets gain or lose by it: their bonus after less their bonus now)
+  for(const k of Object.keys(GEAR_STAT)){const d=(a[k]||0)-(b[k]||0)+(C.sb[k]||0)-(C.sa[k]||0);if(Math.abs(d)<1e-9)continue;const [n,u,dir]=GEAR_STAT[k],v=u?Math.round(d*100):+d.toFixed(1),good=dir===-1?d<0:d>0;
     out.push('<span class="'+(good?'good':'bad')+'">'+(v>0?'+':'')+v+u+' '+n+'</span>')}
-  const sk=new Set([...Object.keys(a.sk||{}),...Object.keys(b.sk||{})]);for(const k of sk){const d=((a.sk||{})[k]||0)-((b.sk||{})[k]||0);if(d)out.push('<span class="'+(d>0?'good':'bad')+'">'+(d>0?'+':'')+d+' '+SKILLS[k].n+'</span>')}
+  const sk=new Set([...Object.keys(a.sk||{}),...Object.keys(b.sk||{}),...Object.keys(C.sa.sk),...Object.keys(C.sb.sk)]);for(const k of sk){const d=((a.sk||{})[k]||0)-((b.sk||{})[k]||0)+(C.sb.sk[k]||0)-(C.sa.sk[k]||0);if(d)out.push('<span class="'+(d>0?'good':'bad')+'">'+(d>0?'+':'')+d+' '+SKILLS[k].n+'</span>')}
+  for(const [good,w] of C.steps)out.push('<span class="'+(good?'good':'bad')+'">'+w+'</span>');
   return out;
 }
 function openInv(){if(G.mode!=='world'||G.modal)return;G.mode='inv';G.invArmy=false;G.invSel=null;G.invArm=null;G.invMore=false;G.invTab=G.invTab||'all';renderInv()}
@@ -58,7 +68,7 @@ function detailHtml(){
   if(s.k==='mat')return '<h3>'+K.name(s)+'</h3><p class="muted">'+C.n+', stack of '+s.n+' (max '+K.stack(s.id)+')</p><p>Worth about '+K.worth(s)+'g each, '+K.worth(s)*s.n+'g for the stack. Sell it at any town market.</p>'+over+'<div class="btns">'+dropIf(k,K)+'</div>';
   if(s.k==='val')return '<h3 style="color:'+K.colour(s)+'">'+K.name(s)+'</h3><p class="muted">'+C.n+', '+s.n+' of '+K.stack(s.id)+' in this slot</p><p>'+K.describe(s)+'</p><p class="muted">Worth about '+K.worth(s)+'g each. Any market buys it; a city pays best.</p>'+over+'<div class="btns">'+dropIf(k,K)+'</div>';
   if(s.k==='quest')return '<h3>'+K.name(s)+'</h3><p class="muted">'+C.n+'</p><p>'+K.describe(s)+'</p><p class="muted">Bound to its quest: it cannot be sold or left behind, and it is gone once the quest is over.</p>'+over;
-  const I=ITEMS[s.id],head='<h3 style="color:'+K.colour(s)+'">'+K.name(s)+'</h3><p class="muted">'+cap1(I.r)+' '+K.label(s)+', worth about '+K.worth(s)+'g</p><p>'+K.describe(s)+'</p>';
+  const I=ITEMS[s.id],head='<h3 style="color:'+K.colour(s)+'">'+K.name(s)+'</h3><p class="muted">'+cap1(I.r)+' '+K.label(s)+', worth about '+K.worth(s)+'g</p><p>'+K.describe(s)+'</p>'+itemSetHtml(s.id);
   if(eq){const g=key==='weapon'&&I.hand==='hybrid'?'<p class="gold">'+(offI()?'One-handed grip: your off hand is full.':'Two-handed grip: +20% damage, +4 reach.')+'</p>':key==='offhand'&&I.slot==='weapon'?'<p class="gold">Dual wield: half its damage adds to your main hand, and your combo turns quick.</p>':MOUNT_KEYS.includes(key)?'<p class="muted">Worn by your '+(mountDef()?mountDef().n:'mount')+'.</p>':'';
     return head+g+'<p class="muted">Equipped'+(key==='offhand'?' in your off hand':key==='weapon'?' in your main hand':'')+'.</p><div class="btns"><button class="btn sm" type="button" data-act="inv-unequip" data-arg="'+key+'"'+(invFree()?'':' disabled')+'>Unequip</button></div>'}
   const tk=K.keyOn(s.id),cur=P.gear[tk],why=K.verb('equip').why(k),diff=gearDiff(s.id,tk),off=K.verb('off').shown(k);
@@ -68,6 +78,19 @@ function detailHtml(){
     '<div class="btns"><button class="btn sm primary" type="button" data-act="inv-equip" data-arg="'+k+'"'+(why?' disabled':'')+'>'+(I.slot==='weapon'?(cur?'Swap main hand':'Main hand'):cur?'Swap':'Equip')+'</button>'+
     (off?'<button class="btn sm" type="button" data-act="inv-off" data-arg="'+k+'"'+(K.verb('off').why(k)?' disabled':'')+'>'+(P.gear.offhand?'Swap off hand':'Off hand')+'</button>':'')+dropIf(k,K)+'</div>'+over;
 }
+// (the sets worn, each with how far it is, its bonus now and its next step's: data/gear.js GEAR_SETS, core/items.js gearSets; a
+//  set shows from its first step, or with two of it worn)
+function setsHtml(gear){const L=gearSets(gear).filter(s=>s.step||s.have>=2).sort((a,b)=>b.step-a.step||b.have-a.have);if(!L.length)return '';
+  const what=s=>s.kind==='material'?' '+MATERIALS.find(m=>m.k===s.k).n.toLowerCase()+' pieces':s.kind==='beast'?' beast pieces':s.kind==='culture'?' pieces':'';
+  return '<div class="fb-sets"><small>SETS</small>'+L.map(s=>'<p><b'+(s.step?' class="gold"':'')+'>'+s.n+'</b> <span class="muted">'+s.have+(s.of&&s.kind!=='beast'?' of '+s.of:'')+what(s)+'</span>'+(s.m?'<br>'+setSay(s.m):'')+(s.next?'<br><span class="muted">At '+s.next.at+': '+setSay(s.next.m)+'</span>':'')+'</p>').join('')+'</div>'}
+// (the sets a piece is of, each with how many of it you wear and its steps)
+function itemSetHtml(id){const I=ITEMS[id],S=GEAR_SETS;if(!I)return '';const cur=gearSets(P.gear),have=(k,kind)=>(cur.find(s=>s.k===k&&s.kind===kind)||{}).have||0,L=[];
+  const steps=(st,by)=>st.map((a,i)=>a+': '+setSay(by[i])).join(' · '),mt=I.base&&I.tier!=null&&S.slots.includes(I.slot)&&MATERIALS[I.tier];
+  if(mt&&S.material[mt.k])L.push([S.material[mt.k].n,have(mt.k,'material')+' '+mt.n.toLowerCase()+' pieces worn',steps(S.material.steps,S.material[mt.k].by)]);
+  for(const k in S.named){const D=S.named[k];if(!D.items.includes(id))continue;const at=Object.keys(D.at).map(Number).sort((a,b)=>a-b);L.push([D.n,have(k,'named')+' of '+D.items.length+' worn: '+D.items.map(i=>ITEMS[i].n).join(', '),steps(at,at.map(a=>D.at[a]))])}
+  if(S.beast.items.includes(id))L.push([S.beast.n,have('beast','beast')+' beast pieces worn',steps(S.beast.steps,S.beast.by)]);
+  if(I.culture&&S.culture[I.culture]&&S.slots.includes(I.slot))L.push([S.culture[I.culture].n,have(I.culture,'culture')+' worn',steps(S.culture.steps,S.culture[I.culture].by)]);
+  return L.map(([n,h,st])=>'<p class="set"><b class="gold">'+n+' set</b> <span class="muted">'+h+'</span><br><small>'+st+'</small></p>').join('')}
 // Equipment slots retain their identities; each has its own labelled touch target.
 const INV_SLOT_LABELS={ear:'Earring',head:'Head',face:'Face',arms:'Arms',body:'Body',cape:'Cape',offhand:'Off hand',weapon:'Main hand',belt:'Belt',bag:'Bag',quiver:'Quiver',legs:'Legs',feet:'Feet',mount:'Mount',mhead:'Barding head',marmor:'Barding',macc:'Accessory'};
 // (the tabs: data/items.js BAG_TABS, each category's tab; Supplies shows your food, drink and morale over its items, read only)
@@ -86,7 +109,7 @@ function renderInv(){
  const I=playerInventory,size=I.size,used=I.used,over=I.over,fit=selGear(),hs=heroStats(),tab=BAG_TABS.some(([k])=>k===G.invTab)?G.invTab:'all';
  const place=key=>{const label=key.startsWith('ring')?'Ring '+(+key.slice(4)+1):INV_SLOT_LABELS[key]||SLOTS[slotOfKey(key)],why=blockedWhy(key),c='eq'+(key.startsWith('ring')?' ring':'')+(why?(MOUNT_KEYS.includes(key)?' off':' lock'):fit&&accepts(key,fit)?' fit':'');return eqHtml(key,label,c)};
  const group=(title,keys)=>'<div class="fb-eq-group"><small>'+title+'</small><div class="fb-eq-grid">'+keys.map(place).join('')+'</div></div>';
- const equipment='<section class="fb-pane fb-equipment" aria-label="Equipment"><div class="fb-pane-head"><h3>Equipment</h3>'+fbIcon('hero')+'</div><div class="fb-scroll" data-fb-scroll="equipment">'+group('WORN',EQUIP.filter(k=>!k.startsWith('ring')&&!MOUNT_KEYS.includes(k)))+group('RINGS, TEN SEPARATE SLOTS',EQUIP.filter(k=>k.startsWith('ring')))+group('MOUNT, '+(mountDef()?mountDef().n:'ON FOOT'),MOUNT_KEYS)+'<div class="fb-stat-grid">'+fbStat('wounded','Health',hs.hp)+fbStat('power','Damage',Math.round(hs.dmg))+'</div></div></section>';
+ const equipment='<section class="fb-pane fb-equipment" aria-label="Equipment"><div class="fb-pane-head"><h3>Equipment</h3>'+fbIcon('hero')+'</div><div class="fb-scroll" data-fb-scroll="equipment">'+group('WORN',EQUIP.filter(k=>!k.startsWith('ring')&&!MOUNT_KEYS.includes(k)))+group('RINGS, TEN SEPARATE SLOTS',EQUIP.filter(k=>k.startsWith('ring')))+group('MOUNT, '+(mountDef()?mountDef().n:'ON FOOT'),MOUNT_KEYS)+'<div class="fb-stat-grid">'+fbStat('wounded','Health',hs.hp)+fbStat('power','Damage',Math.round(hs.dmg))+'</div>'+setsHtml(P.gear)+'</div></section>';
  const labels={all:['bag','All'],equip:['sword','Gear'],supplies:['food','Supply'],goods:['crate','Goods'],trophies:['gold','Loot'],quest:['scroll','Quest']};
  const bag='<section class="fb-pane fb-bag" aria-label="Bag"><div class="fb-bag-categories" role="tablist" aria-label="Item categories">'+BAG_TABS.map(([k,l])=>'<button class="btn sm'+(tab===k?' on':'')+'" type="button" role="tab" aria-selected="'+(tab===k)+'" tabindex="'+(tab===k?0:-1)+'" aria-label="'+l+'" data-act="inv-tab" data-arg="'+k+'">'+fbIcon(labels[k][0])+labels[k][1]+'</button>').join('')+'</div><div class="invcap'+(over?' over':'')+'" title="'+used+' of '+size+' slots'+(over?', '+over+' past them (at most '+BAG.maxOver+')':'')+'" role="meter" aria-label="Bag slots used" aria-valuenow="'+used+'" aria-valuemin="0" aria-valuemax="'+Math.max(size,used)+'"><i style="width:'+Math.min(100,100*used/size)+'%"></i></div>'+(tab==='supplies'?suppliesLine():'')+'<div class="fb-bag-find">'+Finder.html('inv','Search your bag')+'</div><div class="fb-scroll" data-fb-scroll="bag:'+tab+'"><p class="muted find-none" data-find-none="inv" hidden>Nothing in your bag by that name.</p><div class="invgrid">'+P.inv.map((rec,i)=>tab!=='all'&&(!rec||(itemCat(rec)||{}).tab!==tab)?'':slotHtml(rec,i,i<size?'Empty slot':'Overflow slot',i>=size?'over':'')).join('')+'</div></div><div class="fb-bag-footer"><span>'+used+' / '+size+' slots'+(over?', <b class="bad">'+over+' overflow, pace −'+Math.round((1-I.burden())*100)+'%</b>':'')+'</span>'+fbBtn('inv-sort',null,fbIcon('bag')+' Sort')+'</div></section>';
  const views='<div class="fb-inv-views">'+fbTabs([['bag','Bag'],['equipment','Equipment']],G.invView||'bag','inv-view','Inventory pages')+'</div>';

@@ -129,7 +129,7 @@ class SiteLife{
   static figures(){const out=[];for(const [s,people] of this.active){if(s instanceof Encampment||this.under(s))continue;for(const p of people){const f=new ResidentFigure(s,p);if(f.here())out.push(f)}}return out}
   static visible(){const out=[],S=yourSight();for(const [s,people] of this.active)if(!this.inBattle(s)&&!this.under(s))for(const p of people)if(p.hp>0&&!p.away&&p.mode!=='sleep'&&S.sees(p.x,p.y,1.2))out.push(p);return out}
   static draw(ents,cam,V){const S=yourSight(V);for(const [s,people] of this.active){if(s instanceof Encampment||s instanceof Outpost||this.inBattle(s)||this.under(s))continue;const owner=this.force(s);
-    for(const p of people)if(p.hp>0&&!p.away&&p.mode!=='sleep'&&S.sees(p.x,p.y,1.2))ents.push({x:p.x,y:p.y,f:()=>drawMarcher(p,owner,cam)})}}
+    for(const p of people){if(!(p.hp>0)||p.away)continue;const a=SeenFade.of(p,p.mode!=='sleep'&&S.sees(p.x,p.y,1.2));if(a>0)ents.push({x:p.x,y:p.y,f:SeenFade.wrap(a,()=>drawMarcher(p,owner,cam))})}}}// (through his coming and going: marchdraw.js SeenFade)
   static bind(b,area,only=null){const units=only||b.units,used=new Set(b.units.filter(u=>u.resident).map(u=>u.resident)),main=G.enc?.ref;let changed=false;
     for(const u of units){if(u.resident||u.hero||u.comp||u.waiting)continue;const source=armySource(u.sourceArmy);let s=source?.residentSite;
       if(!s&&u.team===1&&u.grp.startsWith('e0_')&&this.managed(main))s=main;

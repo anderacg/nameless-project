@@ -22,6 +22,7 @@ const dollable=o=>DOLL_FIGS.on&&(!o.mount||DOLL_FIGS.riders)&&!!(window.PX&&PX.d
 // (each class its own outline (the owner, 2026-11-07: "distinct helmets"): a plume a great helm crested in the side's colour, a horned
 // helm its horns, a circlet gold round the brow, a wizard his tall hat, a shaman a skull; several parts a list)
 const DOLL_HELM={coif:['coif','steel'],closedHorned:[['great','steel'],['horns','linen']],bandana:['bandana','team'],pelt_wolf:['peltWolf','#c8c4b8'],pelt_bear:['peltBear','#7a5236'],cap:['cap','steel'],kettle:['kettle','steel'],great:['great','steel'],plume:[['great','steel'],['crest','team']],horned:[['kettle','iron'],['horns','linen']],
+  dragon:[['great','steel'],['horns','#e8dcc0']],griffin:[['great','steel'],['crest','#6a9cf0']],
   wizard:['wizard','purple'],straw:['cap','cloth'],skull:['skull','white'],bandage:['bandage','linen'],circlet:['circlet','gold'],crown:['crown','gold']};
 // a look's parts on the doll, in the game's materials ('team': the side's colour, a tone darker than the palette's lightest: T)
 // (o.helmC: a worn helm's own colour, its first part in it; an armour's colour (a '#rrggbb', the item's) its mail's too)
@@ -30,20 +31,32 @@ const DOLL_HELM={coif:['coif','steel'],closedHorned:[['great','steel'],['horns',
 // (each man's hose its own cloth by his hair and skin: six men of a kind told apart by their legs under their helms, now their cloth is no longer mottled)
 const DOLL_LEGS=['leather','dark','cloth'];
 const DOLL_REACH={k:.7,fist:.6};
-const DOLL_TABARD={rows:[4,8],coat:[4,10]};// (coat: a knight's surcoat (o.surcoat, its cloth), to his knees, a cross on it)
+const DOLL_TABARD={rows:[4,8],coat:[4,10]};
+// (armour: mail to his elbows and his hips, a tone darker (its rings the steel's middle and shade, not its shine), his shirt's sleeves below; the side's skirt under each, its rows by the skeleton's)
+const DOLL_ARMOUR={mail:{cover:'ncbup',rows:[3,9],dark:1},skirt:{mail:[10,11],plate:[9,11]}};// (coat: a knight's surcoat (o.surcoat, its cloth), to his knees, a cross on it)
 function dollParts(o){const T={dark:1},P=[],out=o.outer||'leather',arm=o.armor||'none',metal=out==='iron'||out==='steel'||out[0]==='#'?out:o.outlaw?'iron':'steel';
   if(o.robe)P.push(['shoes','leather'],['robe',out],['sash','team',T]);
   // (a goblin: no soldier's kit (the owner, 2026-11-08: "goblins should not wear full armor, make them realistic", and his reference):
   //  barefoot, his legs wrapped in brown, a ragged fur loincloth; bare-chested under a studded leather strap (bareTop), else a scrap of
   //  a vest (a pelt for the boss); no side's colour on him (goblins fight only as foes), a leather belt over his fur)
   else if(o.race==='goblin')P.push(['hose',o.legs||'leather'],['loin','fur'],o.bareTop?['strap','leather']:['vest',out==='fur'?'fur':'leather'],['belt','leather']);
-  else{P.push(['hose',o.legs||DOLL_LEGS[[...String(o.hair)+o.skin].reduce((a,c)=>a+c.charCodeAt(0),0)%DOLL_LEGS.length]],['boots','leather']);
+  else{P.push(['hose',o.legs||DOLL_LEGS[[...String(o.hair)+o.skin].reduce((a,c)=>a+c.charCodeAt(0),0)%DOLL_LEGS.length]],['boots',o.feetC||'leather']);
+    // (what he wears on his legs and hands, worn (your hero's, a companion's: gfx/people.js legsC, feetC, handsC; the owner, 2026-11-30:
+    //  "Why heroe alway wears orange bottom? Do we have legs or bottom equipments?"): greaves over his shins, gauntlets on his hands)
+    if(o.legsC)P.push(['hose',o.legsC,{cover:'k'}]);if(o.handsC)P.push(['gauntlets',o.handsC]);
     // (no tabard (o.tabard false: your hero, his cape your colour): his armour itself shows)
     const tb=o.tabard===false?[]:o.outlaw?[['sash','team',T]]:o.surcoat?[['tabard',o.surcoat,{rows:DOLL_TABARD.coat}],['cross','team',T]]:[['tabard','team',{...T,rows:DOLL_TABARD.rows}]];
+    /* (armour shows as armour (the owner, 2026-11-30: "fix the units armor to look more like armor, drop the color of each faction out
+       since we have a flag", "the color (inner cloth) can still have faction color"): no tabard over it; the side's colour is the
+       cloth under it, his shirt's sleeves (from the elbow under mail, none under plate) and a skirt below its hem (DOLL_ARMOUR); a
+       knight's surcoat and its cross as they were, an outlaw's sash, your hero's own linen) */
+    const cloth=o.tabard===false||o.outlaw?o.inner||'linen':'team',A=DOLL_ARMOUR,skirt=o.outlaw||o.tabard===false?tb:o.surcoat?tb:[['tabard','team',{...T,cover:'t',rows:A.skirt[arm]||A.skirt.mail}]];
     if(o.harness)P.push(['shirt',o.inner||'linen'],['vest',out],['strap','leather'],['belt','leather']);
-    else if(arm==='mail'||arm==='plate')P.push(['mail',metal],...tb,['belt','leather']);
-    // (o.sleeves: a jerkin over the body only, his shirt's sleeves and collar showing (your hero: the owner, 2026-11-07, "too blocky"))
-    else if(arm==='leather')P.push(['shirt',o.inner||'linen'],['tunic',out,o.sleeves!==false?{cover:'cbpt'}:undefined],...tb,['belt','leather']);
+    else if(arm==='mail')P.push(['shirt',cloth],['mail',metal,A.mail],...skirt,['belt','leather']);
+    else if(arm==='plate'||arm==='scale')P.push(['shirt',cloth],[arm,metal],...skirt,['belt',o.beltC||'leather']);
+    // (o.sleeves: a jerkin over the body only, his shirt's sleeves and collar showing (your hero: the owner, 2026-11-07, "too blocky");
+    //  his side's colour on those sleeves, the leather over his body his own)
+    else if(arm==='leather')P.push(['shirt',o.sleeves!==false?cloth:o.inner||'linen'],['tunic',out,o.sleeves!==false?{cover:'cbpt'}:undefined],...(o.sleeves!==false&&!o.surcoat?o.outlaw?tb:[]:tb),['belt','leather']);
     // (unarmoured: his sleeves his shirt's, the side's colour on his body only, so his arms read apart from it (the owner, 2026-11-07:
     //  "distinguishable for each body part"))
     else P.push(['shirt',o.inner||'linen'],['vest',out],...(tb.length?tb:[['tabard','team',T]]),['belt','leather'])}

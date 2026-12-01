@@ -37,5 +37,18 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,S=t.SLOPE,TILE=t.TILE,MW=t.MW,MH=t
    const e=t.asParty({kind:'bandits',troops:Array(6).fill('militia'),x:P.x+40,y:P.y,cool:99,t:0,a:0,idle:true});t.bandits.push(e);let err='',n=[];const pn=performance.now;let now=pn.call(performance)+500;
    try{performance.now=()=>now;for(let i=0;i<12;i++){now+=50;t.updateWorld(.01);const ents=[];t.marchDraw(ents,e,{x:P.x-200,y:P.y-100});n.push(ents.filter(q=>q.own===false).length);t.drawWorld()}}catch(x){err=x.message}finally{performance.now=pn;t.bandits.length=0}
    ok(!err&&n[0]===0&&n[n.length-1]>=3,'a band coming into your sight: none of its men drawn the first frame, then those in your sight ('+n[0]+' then '+n[n.length-1]+'), the map drawing'+(err?' ('+err+')':''))}
+  // ---- everyone drawn by your sight comes and goes through it too (the owner, 2026-11-29, again: "I still see sprite flicking near
+  //  buildings. Same goes for camp and hide outs"): it was the marching men's alone. A camp's man gone into his tent is still drawn
+  //  the next frame, fading, and gone once out s have passed; come out again, he comes in over in s; so the town's people, a lair's
+  //  and an outpost's men, the workers and the hunters
+  {F.on=true;const W=t.W,s=W.sites.filter(x=>x instanceof t.Encampment&&x.kind===4).sort((a,b)=>b.pop-a.pop)[0],pn=performance.now;let now=pn.call(performance)+900;
+   s.seen=true;W.monsters=W.monsters.filter(m=>Math.hypot(m.x-s.x,m.y-s.y)>500);t.bandits.length=0;t.CampFolk.forget(s);Kit.goTo(s.x,s.y+50);G.clock=t.DAY*.26;for(let i=0;i<6;i++)t.CampFolk.step(.05);
+   const C=t.CampFolk.of.get(s),cam={x:P.x-200,y:P.y-150},V=t.vis(),Sg=t.yourSight(V),p=C.ppl.find(q=>!q.hid&&Sg.sees(q.x,q.y,1)&&C.ppl.filter(z=>z.x===q.x&&z.y===q.y).length===1),has=()=>{const e=[];t.CampFolk.draw(s,e,cam,V);return e.some(q=>q.x===p.x&&q.y===p.y)};
+   try{performance.now=()=>now;const first=has();for(let i=0;i<10;i++){now+=50;has()}const full=t.SeenFade.of(p,true,now/1000);
+    p.hid=true;now+=50;const going=has(),part=t.SeenFade.st.get(p).a;let gone=true;for(let i=0;i<Math.ceil(F.out/.05)+1;i++){now+=50;gone=has()}p.hid=false;now+=50;has();now+=50;const back=has(),rise=t.SeenFade.st.get(p).a;
+    ok(!first&&full===1&&going&&part>0&&part<1&&!gone&&back&&rise>0&&rise<1,'a camp\'s man comes in from nothing; gone into his tent he is drawn the next frame, fading ('+part.toFixed(2)+'), and not once '+F.out+' s have passed; come out, he comes in again ('+rise.toFixed(2)+')')}
+   finally{performance.now=pn;p.hid=false}
+   const uses=[['a town\'s people',t.TownFolk.draw],['a lair\'s men',t.SiteLife.draw],['an outpost\'s',t.Outpost.prototype.draw],['a hunters\' band',t.HunterBand.prototype.draw],['a camp\'s people and animals',t.CampFolk.draw]].filter(([n,f])=>!/SeenFade\.of\(/.test(String(f))).map(q=>q[0]);
+   ok(!uses.length&&t.SeenFade.of({},false,5)===0&&!t.SeenFade.st.has(P),'so do a town\'s people, a lair\'s and an outpost\'s men, the hunters, a camp\'s animals'+(uses.length?' (not: '+uses.join(', ')+')':'')+'; one never seen is kept no count of')}
  }finally{S.blend=b0;F.on=f0}
 });

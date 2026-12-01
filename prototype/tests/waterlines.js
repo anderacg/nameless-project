@@ -19,7 +19,9 @@ Kit.suite(({ok,info})=>{
  ok(recs.length>=4&&(cut>0||sc>0),'the streaks and foam a land in front drew over are let go ('+cut+' streak px, '+sc+' foam px)');
  ok(seen>500&&bad/seen<.03,'every streak kept on the water the picture shows: '+bad+' of '+seen+' read land at its game px ('+(bad/seen*100).toFixed(2)+'%, a bank\'s own px)');
  const mean=a=>a.reduce((s,v)=>s+v,0)/Math.max(1,a.length),mx=a=>a.reduce((s,v)=>Math.max(s,v),0);
- ok(lw.length>100&&ls.length>100&&mean(lw)>mean(ls)*1.4,'a big river\'s streaks longer than a stream\'s: '+mean(lw).toFixed(1)+' px against '+mean(ls).toFixed(1)+' ('+lw.length+' and '+ls.length+' px)');
+ // (1.3 times, was 1.4: the owner, 2026-11-29, "Recheck water flow effect, right now it looks weird": a big river's streaks
+ //  11 px at most, were 15 (WORLD_WAYS.river.flow.wide.len), 1.36 times a stream's now)
+ ok(lw.length>100&&ls.length>100&&mean(lw)>mean(ls)*1.3,'a big river\'s streaks longer than a stream\'s: '+mean(lw).toFixed(1)+' px against '+mean(ls).toFixed(1)+' ('+lw.length+' and '+ls.length+' px)');
  ok(mx(lw)>=FW.wide.len[1]*.9&&mx(lw)>mean(lw)+1,'longer in its middle: up to '+mx(lw).toFixed(1)+' px, '+mean(lw).toFixed(1)+' on average');
  // ---- what the overlay costs a frame, by a river
  {const c=recs.reduce((a,b)=>b.flow.length>a.flow.length?b:a);Kit.goTo(c.cx*t.CHUNK+t.CHUNK/2,c.cy*t.CHUNK+t.CHUNK/2);G.mode='world';G.modal=false;for(let i=0;i<40;i++){t.drawWorld();WA.step(60)}
