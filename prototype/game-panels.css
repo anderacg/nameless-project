@@ -1,17 +1,19 @@
-/* Windows and field controls share the campaign's illustrated iron and oak. */
+/* Shared Parchment and Plum materials. Alpha belongs to surfaces, never text/icons. */
 :root{
-  --ui-rim:url('art/ui/forged-rim.png');
-  --ui-oak:url('art/ui/oak-boards.png');
-  --ui-wood:linear-gradient(#17130ed9,#17130ed9),var(--ui-oak);
-  --ui-selected:linear-gradient(#a4864899,#594320c9),var(--ui-oak);
-  --ui-ink:#e7d7b3;--ui-muted:#baa984;--ui-line:#8e7448;
+  --ui-rim:none;
+  --ui-oak:none;
+  --ui-panel:#332937e6;--ui-inset:#30263438;
+  --ui-header:linear-gradient(155deg,#49394df5,#352a3bf5);--ui-footer:linear-gradient(#3c3042f5,#2b2431f5);
+  --ui-wood:linear-gradient(155deg,#49394df5,#302634f5);
+  --ui-selected:linear-gradient(#dfc38d,#b98f55);
+  --ui-ink:#f3e6cc;--ui-muted:#c8b9c7;--ui-line:#aa8b5d;
 }
 .screen:has(>.overlay:not([hidden]))>.hudlayer{visibility:hidden}
 
 /* Keep each window's scrolling and navigation; only its material changes. */
 .overlay .panel:not(.slain){
-  border:10px solid transparent;border-image:var(--ui-rim) 176/12px;
-  border-radius:0;background:var(--grain),linear-gradient(#271e16d9,#17140fce);
+  border:2px solid var(--ui-line);border-image:none;
+  border-radius:5px;background:var(--ui-panel);
   background-clip:padding-box;box-shadow:0 12px 40px #0008;
   color:var(--ui-ink);font-family:var(--font);
   --fg:#e7d7b3;--fg-2:#d0c1a2;--muted:#baa984;--line:#655133;--line-2:#977d50;
@@ -33,11 +35,11 @@
 .panel :is(.fb-stat,.fb-meter,.keys>div){border-color:#80673f66}
 .panel :is(.fb-figure,.fb-character-stage,.fb-portrait){background-color:transparent}
 
-/* Small iron frames; gold fills mark a choice without the old heavy underline. */
+/* Thin brass frames; gold fills mark a choice without the old heavy underline. */
 .panel :is(.btn,.card,.rkact,.fb-choice),.mainmenu[data-mobile] .mm-btn,
 .screen[data-mode="battle"] :is(.btn,.obtn,.tbtn,.cbtn,.dbtn,.mbh-speed-grid button,.mbh-dock button,.mbh-options button,.mbh-tools button,.battle-quick-orders button){
-  border:3px solid transparent;border-image:var(--ui-rim) 176/5px;
-  border-radius:0;background:var(--ui-wood);background-size:auto,640px 320px;
+  border:1px solid var(--ui-line);border-image:none;
+  border-radius:4px;background:var(--ui-wood);background-size:auto,640px 320px;
   background-clip:padding-box;box-shadow:inset 0 1px #d8ba7618,0 2px 3px #0004;
   color:var(--ui-ink);text-shadow:0 1px 1px #000a;
 }
@@ -55,7 +57,7 @@
   box-shadow:inset 2px 0 #d5b572;
 }
 .panel :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="color"]),select,textarea){
-  background-color:#15130ed9;border-color:#94794c;border-radius:2px;
+  background-color:#251f2bed;border-color:#94794c;border-radius:2px;
   color:var(--ui-ink);box-shadow:inset 0 1px 3px #0008;max-width:100%;
 }
 .panel :is(input[type="checkbox"],input[type="radio"],input[type="range"]){accent-color:#c6a565}
@@ -68,16 +70,16 @@
 /* Battle drawers, deployment and the loading plaque keep the same frame family. */
 .screen[data-mode="battle"] :is(.btop,.binfo,.borders,.mbh-drawer,.mbh-dock),
 .screen .lwin{
-  border:6px solid transparent;border-image:var(--ui-rim) 176/8px;
-  border-radius:0;background:var(--ui-wood);background-size:auto,640px 320px;
+  border:2px solid var(--ui-line);border-image:none;
+  border-radius:4px;background:var(--ui-wood);background-size:auto,640px 320px;
   background-clip:padding-box;box-shadow:0 4px 16px #0006;color:var(--ui-ink);
 }
 .screen.mobile-battle .mobile-battle-hud :is(.binfo,.borders){border:0;background:none;box-shadow:none}
 .screen.mobile-battle .mobile-battle-hud :is(.btop,.mbh-dock){border-width:1px;border-image-width:6px}
 .screen.mobile-battle:has(.mbh-drawer:not([hidden])) :is(.battle-start,.hint){visibility:hidden}
 .screen[data-mode="battle"] .ucard{
-  border:3px solid transparent;border-image:var(--ui-rim) 176/4px;
-  border-radius:0;background:var(--ui-wood);background-size:auto,640px 320px;
+  border:1px solid var(--ui-line);border-image:none;
+  border-radius:4px;background:var(--ui-wood);background-size:auto,640px 320px;
   background-clip:padding-box;
 }
 .screen[data-mode="battle"] .ucard.on{
@@ -102,9 +104,9 @@
 .panel :is(button,input,select,textarea):focus-visible{outline:2px solid #f1d38f;outline-offset:2px}
 .panel :is(button,.btn):disabled{opacity:.45;filter:saturate(.45)}
 
-/* The same artwork at a smaller frame scale, with full-size touch targets. */
+/* Thin frames keep the same width on phones, with full-size touch targets. */
 @media(max-width:720px),(max-height:520px){
-  .overlay .panel:not(.slain){border:6px solid transparent;border-image:var(--ui-rim) 176/8px;box-shadow:none}
+  .overlay .panel:not(.slain){border:2px solid var(--ui-line);border-image:none;box-shadow:none}
   .panel .fb-head{min-height:44px;padding:6px 10px}
   .panel :is(.fb-head,.rwin>.top) h2{font-size:19px}
   .panel :is(.fb-head>.muted,.rwin>.top>.muted){font-size:11px}
@@ -118,53 +120,53 @@
 }
 
 /* Equipment popups live outside .screen, but use its locally bundled materials. */
-:is(.gc-tip,.gc-card,.slot-menu){border:6px solid transparent;border-image:var(--ui-rim) 176/8px;border-radius:0;background:var(--ui-wood);background-size:auto,640px 320px;background-clip:padding-box;color:var(--ui-ink)}
-.gc-card .btn{border:3px solid transparent;border-image:var(--ui-rim) 176/5px;border-radius:0;background:var(--ui-wood);background-size:auto,640px 320px;box-shadow:none}
+:is(.gc-tip,.gc-card,.slot-menu){border:2px solid var(--ui-line);border-image:none;border-radius:4px;background:var(--ui-wood);background-size:auto,640px 320px;background-clip:padding-box;color:var(--ui-ink)}
+.gc-card .btn{border:1px solid var(--ui-line);border-image:none;border-radius:4px;background:var(--ui-wood);background-size:auto,640px 320px;box-shadow:none}
 .gc-card .btn.primary{background:var(--ui-selected);background-size:auto,640px 320px}
 .slot-menu .sm-i:is(:hover,:focus-visible):not(:disabled){background:var(--ui-selected);background-size:auto,640px 320px}
 
 /* Inspect equipment before spending gold; the preview never equips it. */
-.equipment-buy-preview{margin:10px 0;padding:12px;border:7px solid transparent;border-image:var(--ui-rim) 176/9px;background:var(--ui-wood);background-clip:padding-box}
+.equipment-buy-preview{margin:10px 0;padding:12px;border:1px solid var(--ui-line);border-image:none;background:var(--ui-wood);background-clip:padding-box}
 .equipment-buy-preview header,.equipment-buy-preview footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.equipment-buy-preview header strong{font-size:16px;color:var(--accent)}
 .equipment-preview-pictures{display:flex;align-items:center;justify-content:center;gap:14px;margin:10px 0}.equipment-preview-pictures figure{margin:0;min-width:0;width:min(160px,42%);text-align:center}.equipment-preview-pictures img{display:block;width:100%;aspect-ratio:1;object-fit:contain;image-rendering:auto}.equipment-preview-pictures figcaption{font:11px/1.3 Arial,sans-serif;color:var(--fg-2)}
 .equipment-buy-preview p{margin:6px 0;font-size:12px}.equipment-preview-diff{display:flex;flex-wrap:wrap;gap:7px;font-size:12px;margin:8px 0 12px}.equipment-buy-preview footer .btn{min-height:44px}
 
-/* Fieldbook material: parchment pages inside a brass-edged plum cover. */
-.overlay .panel:has(.fb-shell,.settings-layout){
+/* Every window shares one cover; illustrated content and semantic status colors remain distinct. */
+.overlay .panel:not(.slain){
   --grain:none;--fb-land:none;--campaign-wood:none;
-  --ui-wood:linear-gradient(155deg,#49394d,#302634);--ui-selected:linear-gradient(#dfc38d,#b98f55);
-  --header-face:linear-gradient(#49394d,#352a3b);--footer-face:linear-gradient(#3c3042,#2b2431);
+  --ui-wood:linear-gradient(155deg,#49394df5,#302634f5);--ui-selected:linear-gradient(#dfc38d,#b98f55);
+  --header-face:var(--ui-header);--footer-face:var(--ui-footer);
   --button-face:var(--ui-wood);--button-hi:linear-gradient(#5a4560,#403246);--button-on:var(--ui-selected);--button-gilt:var(--ui-selected);
   --panel:#302634;--panel-2:#3c3042;--panel-3:#49394d;--shade:#251f2b;
-  border:2px solid #aa8b5d;border-image:none;border-radius:5px;background:#332937;
+  border:2px solid #aa8b5d;border-image:none;border-radius:5px;background:var(--ui-panel);
   box-shadow:inset 0 0 0 2px #4e3e53,inset 0 0 0 3px #b1966a55,0 12px 40px #0007;
 }
-.panel:has(.fb-shell,.settings-layout) :is(.fb-head,.fb-pane-head,.fb-title,.fb-tree-head){background:var(--header-face);background-size:auto;border-image:none;border-color:#a78a6055}
-.panel:has(.fb-shell,.settings-layout) :is(.fb-tabs,.fb-item-actions,.fb-node-actions){background:#352a3b;border-image:none;border-color:#a78a6055}
-.panel:has(.fb-shell,.settings-layout)>.nav{background:var(--footer-face);background-size:auto;border-image:none;border-color:#a78a6077}
-.panel:has(.fb-shell,.settings-layout) :is(.btn,.card,.fb-choice){
+.panel :is(.fb-head,.fb-pane-head,.fb-title,.fb-tree-head){background:var(--header-face);background-size:auto;border-image:none;border-color:#a78a6055}
+.panel :is(.fb-tabs,.fb-item-actions,.fb-node-actions){background:#352a3b66;border-image:none;border-color:#a78a6055}
+.panel>.nav{background:var(--footer-face);background-size:auto;border-image:none;border-color:#a78a6077}
+.panel :is(.btn,.card,.fb-choice){
   border:1px solid #a78a60;border-image:none;border-radius:4px;background:var(--ui-wood);background-size:auto;
   color:#f3e6cc;text-shadow:0 1px #211b27;box-shadow:inset 0 0 0 1px #d7c2a018,0 2px 0 #211b27;
   transition:background .12s,border-color .12s,box-shadow .12s,transform .08s;
 }
-.panel:has(.fb-shell,.settings-layout) :is(.btn.primary,.btn.on,.card.on,.fb-choice.on,[aria-pressed="true"].btn,[aria-selected="true"].btn){background:var(--ui-selected);background-size:auto;color:#312536;text-shadow:none;box-shadow:inset 0 0 0 1px #f7e2b080,0 2px 0 #211b27}
-@media(hover:hover){.panel:has(.fb-shell,.settings-layout) :is(.btn,.fb-choice):hover:not(:disabled):not(.on):not(.primary):not([aria-selected="true"]):not([aria-pressed="true"]){background:var(--button-hi);border-color:#e0c28b}}
-.panel:has(.fb-shell,.settings-layout) :is(.btn,.fb-choice):active:not(:disabled){transform:translateY(1px);box-shadow:inset 0 2px 3px #211b2755}
-.panel:has(.fb-shell,.settings-layout) :focus-visible{outline:2px solid #e6c68f;outline-offset:2px}
-.panel:has(.fb-shell,.settings-layout) :is(.fb-pane,.fb-inspector,.fb-stage,.fb-person-detail,.fb-node-pane,.tr-pane){background-color:#332937}
-.panel:has(.fb-shell,.settings-layout) .fb-tree-pane{background:radial-gradient(ellipse,#69516f44,transparent 70%),#302634}
-.panel:has(.fb-shell,.settings-layout) .fb-skills>.fb-body>.fb-scroll{
+.panel :is(.btn.primary,.btn.on,.card.on,.fb-choice.on,[aria-pressed="true"].btn,[aria-selected="true"].btn){background:var(--ui-selected);background-size:auto;color:#312536;text-shadow:none;box-shadow:inset 0 0 0 1px #f7e2b080,0 2px 0 #211b27}
+@media(hover:hover){.panel :is(.btn,.fb-choice):hover:not(:disabled):not(.on):not(.primary):not([aria-selected="true"]):not([aria-pressed="true"]){background:var(--button-hi);border-color:#e0c28b}}
+.panel :is(.btn,.fb-choice):active:not(:disabled){transform:translateY(1px);box-shadow:inset 0 2px 3px #211b2755}
+.panel :focus-visible{outline:2px solid #e6c68f;outline-offset:2px}
+.panel :is(.fb-pane,.fb-inspector,.fb-stage,.fb-person-detail,.fb-node-pane,.tr-pane){background:var(--ui-inset)}
+.panel .fb-tree-pane{background:radial-gradient(ellipse,#69516f33,transparent 70%),#30263430}
+.panel .fb-skills>.fb-body>.fb-scroll{
   --fg:#3d3039;--fg-2:#625347;--muted:#726153;--accent:#79552d;--good:#386743;--danger:#98463e;--panel-2:#f0e4ca;--line:#bca780;--line-2:#b49b73;
-  color:var(--fg);background:radial-gradient(ellipse at 10% 0,#fff4d788,transparent 60%),linear-gradient(120deg,#e7d7b5,#eadfc5 50%,#ddcda9);
+  color:var(--fg);background:radial-gradient(ellipse at 10% 0,#fff4d788,transparent 60%),linear-gradient(120deg,#e7d7b5f5,#eadfc5f5 50%,#ddcda9f5);
 }
-.panel:has(.fb-shell,.settings-layout) .fb-skills .fb-scroll :is(.lab,.fb-note,.gold){color:#79552d}
-.panel:has(.fb-shell,.settings-layout) .fb-skills .fb-scroll :is(.muted,.row .info small){color:#726153}
-.panel:has(.fb-shell,.settings-layout) .fb-skills .fb-scroll :is(.good,.info small.good){color:#386743}
-.panel:has(.fb-shell,.settings-layout) .fb-skills .fb-scroll .row{border-color:#a78a6044}
-.panel:has(.fb-shell,.settings-layout) .fb-skills .fb-scroll .bar{background:#cab992;box-shadow:inset 0 1px 2px #6d574a33}
-.panel:has(.fb-shell,.settings-layout) .fb-head::after{background:#3c3042;border-color:#b69a6d;box-shadow:none}
-.panel:has(.fb-shell,.settings-layout) :is(.btn.on,.btn.primary,.fb-choice.on) :is(small,.muted){color:#5e452e}
-.panel:has(.fb-shell,.settings-layout) .fb-skills .fb-scroll .fb-note{background:#d7c6a4;border-left-color:#a37b44}
+.panel .fb-skills .fb-scroll :is(.lab,.fb-note,.gold){color:#79552d}
+.panel .fb-skills .fb-scroll :is(.muted,.row .info small){color:#726153}
+.panel .fb-skills .fb-scroll :is(.good,.info small.good){color:#386743}
+.panel .fb-skills .fb-scroll .row{border-color:#a78a6044}
+.panel .fb-skills .fb-scroll .bar{background:#cab992;box-shadow:inset 0 1px 2px #6d574a33}
+.panel .fb-head::after{background:#3c3042;border-color:#b69a6d;box-shadow:none}
+.panel :is(.btn.on,.btn.primary,.fb-choice.on) :is(small,.muted){color:#5e452e}
+.panel .fb-skills .fb-scroll .fb-note{background:#d7c6a4;border-left-color:#a37b44}
 
 /* Settings: category rail, independently scrolling choices and a fixed navigation bar. */
 .overlay .panel:has(>.settings-layout){width:min(960px,100%);height:min(720px,100%);overflow:hidden;padding:16px;gap:12px}
@@ -208,3 +210,52 @@
  .settings-row{padding:12px 0}.settings-reset{flex-wrap:wrap}
 }
 @media(max-width:480px){.settings-row{grid-template-columns:minmax(0,1fr);gap:8px}.settings-choice{justify-content:flex-start}.settings-choice .btn{min-height:44px}.settings-shortcuts dl>div{grid-template-columns:90px minmax(0,1fr)}}
+
+/* Remaining legacy window sections no longer paint an opaque brown layer over the cover. */
+.panel:not(.slain) :is(.rail,.rwbody,.qw-list,.qw-detail,.slots,.ws-set,.fb-scroll,.fb-stage){background-color:transparent}
+.panel:not(.slain) :is(.top:first-child,.rwin>.top,.rail-head){background:var(--ui-header);border-image:none}
+.panel:not(.slain) :is(.rwin>.nav,.btns.nav){background:var(--ui-footer);border-image:none}
+.panel:not(.slain) :is(.rail,.fb-tabs,.qw-tabs){background:#30263455;border-color:#aa8b5d55}
+.panel:not(.slain) :is(.rail-i,.qw-row,.fb-person):is(.on,[aria-selected="true"]){background:#b98f552b;border-color:#cbaa75;box-shadow:inset 2px 0 #d5ad70}
+.panel :is(.btn,.card,.fb-choice,.rkact).ui-clicked:not(:disabled){transform:translateY(1px);box-shadow:inset 0 2px 3px #211b2777}
+.overlay{background:radial-gradient(ellipse,#21192512,#100c1638)}
+
+/* HUD variants retain their placements and shapes while sharing window colors. */
+#screen{--campaign-wood:var(--ui-wood);--campaign-fill:#332937d9;--campaign-frame:none;
+ --ink-panel:#332937db;--ink-panel-hi:#3c3042ed;--ink-btn:linear-gradient(#49394df5,#302634f5);--ink-btn-on:var(--ui-selected);
+ --ink-gold:#d5ad70;--ink-gold-deep:#aa8b5d;--ink-gold-fg:#f0dfbc;--ink-fg:#f3e6cc;--ink-fg-2:#c8b9c7}
+#screen.campaign-world :is(.campaign-rail,.campaign-company,.mwh-status,.mwh-drawer,.mwh-speeds,.mwh-map){background:var(--ui-panel);border-color:var(--ui-line);border-image:none}
+#screen.campaign-world :is(.campaign-rail,.campaign-company){border-width:2px;border-radius:5px}
+#screen.campaign-world :is(.dbtn,.tbtn,.mwh-dock button,.mwh-dock [id="speedToggle"]){border-color:var(--ui-line);border-image:none;background:var(--ui-wood);color:var(--ui-ink)}
+#screen.campaign-world :is(.dbtn,.tbtn,.mwh-dock button):is(.on,[aria-pressed="true"],[aria-expanded="true"]){background:var(--ui-selected);color:#312536}
+#screen :is(.tip,.qt-pop,.hint,.toasts>div){background:var(--ui-panel);border-color:var(--ui-line);color:var(--ui-ink)}
+#screen[data-mode="battle"] :is(.btop,.binfo,.borders,.mbh-drawer,.mbh-dock){background:var(--ui-panel);border-color:var(--ui-line);border-image:none;border-radius:4px}
+#screen[data-mode="battle"] :is(.btn,.obtn,.tbtn,.cbtn,.dbtn,.mbh-dock button,.mbh-options button,.mbh-tools button,.battle-quick-orders button,.ucard){border-color:var(--ui-line);border-image:none;background:var(--ui-wood);color:var(--ui-ink)}
+#screen[data-mode="battle"] :is(.btn,.obtn,.tbtn,.cbtn,.dbtn,.mbh-dock button,.mbh-options button,.mbh-tools button,.battle-quick-orders button,.ucard):is(.on,.primary,[aria-pressed="true"],[aria-expanded="true"]){background:var(--ui-selected);color:#312536}
+#screen.mobile-battle .mobile-battle-hud :is(.binfo,.borders){background:none;border:0;box-shadow:none}
+
+/* Popups and prompts outside the window inherit the same cover and control material. */
+:is(.gc-tip,.gc-card,.slot-menu,.equipment-buy-preview,.lwin){background:var(--ui-panel);border-color:var(--ui-line);border-image:none;border-radius:5px}
+:is(.gc-card,.slot-menu) :is(.btn,.sm-i){background:var(--ui-wood);color:var(--ui-ink);border-color:var(--ui-line)}
+:is(.gc-card,.slot-menu) :is(.btn.primary,.sm-i:hover,.sm-i:focus-visible){background:var(--ui-selected);color:#312536}
+.dice-card{clip-path:none;background:var(--ui-panel);border:2px solid var(--ui-line);border-radius:5px;box-shadow:inset 0 0 0 2px #aa8b5d22,0 12px 40px #0007}
+.dice-card::before{background:none}
+.dice-lab{background:var(--ui-header);border-color:var(--ui-line);color:var(--ui-ink)}
+.dice-go{background:var(--ui-wood);border:1px solid var(--ui-line);color:var(--ui-ink);min-height:44px}
+@media(hover:hover){.dice-go:hover{background:linear-gradient(#5a4560,#403246)}}
+/* Tile menus and rail choices are controls too, rather than a second material family. */
+.panel :is(.gm-tile,.rail-i,.save-slot,.ft-house){background:var(--ui-wood);border:1px solid var(--ui-line);border-image:none;border-radius:4px;color:var(--ui-ink)}
+.panel :is(.gm-tile,.rail-i,.save-slot,.ft-house):is(.on,[aria-selected="true"],[aria-pressed="true"]){background:var(--ui-selected);color:#312536}
+@media(hover:hover){.panel :is(.gm-tile,.rail-i,.save-slot,.ft-house):hover:not(:disabled){border-color:#e0c28b;box-shadow:inset 0 0 0 1px #e0c28b44}}
+.panel :is(.gm-tile,.rail-i,.save-slot,.ft-house):active:not(:disabled){transform:translateY(1px)}
+
+#screen.screen.ink.campaign-world.mobile-world .mwh-dock :is(button,[id="speedToggle"]){border:1px solid var(--ui-line);background:var(--ui-wood)}
+#screen.screen.ink.campaign-world.mobile-world :is(.mwh-dock,.mwh-speeds,.mwh-map) :is(button,[id="speedToggle"]):is(.on,[aria-pressed="true"],[aria-expanded="true"]){background:var(--ui-selected);color:#312536}
+.mainmenu .mm-btn:focus-visible{background:var(--ui-selected);color:#312536;text-shadow:none}
+@media(hover:hover){.gc-card .btn:hover:not(:disabled):not(.primary){background:linear-gradient(#5a4560,#403246);border-color:#e0c28b}}
+
+/* Inventory and roster internals used their own brown gradients, independent of the cover. */
+.panel .fb-person{background:linear-gradient(#49394dbb,#302634bb)}
+.panel .fb-person.on{background:linear-gradient(#69516fcc,#403246cc);border-color:#d5ad70}
+.panel .fb-shell .slot:not(.over){background:radial-gradient(ellipse,#aa8b5d12,transparent 75%),linear-gradient(#3c3042dd,#251f2bdd);box-shadow:inset 0 1px 3px #211b2766}
+.panel :is(.ri-ico,.rkico){background:none;border:0;box-shadow:none}

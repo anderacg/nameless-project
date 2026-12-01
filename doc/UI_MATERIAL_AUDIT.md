@@ -1,0 +1,21 @@
+# Shared UI material audit
+
+Implemented 2026-12-01. The Parchment and Plum window style is the common material family for player UI. The old fieldbook-only selector left many windows with wood textures and thicker iron rims; several popups and HUD controls had their own unrelated brown fills.
+
+| Surface | Shared treatment |
+| --- | --- |
+| Settings, Army, inventory, skills and Journal | Plum cover, thin brass frame, consistent control states |
+| Town rails, legacy dialogs, save/load and new-game windows | Same cover, headers, navigation and choice frames |
+| Game-menu tiles and rail selections | Plum controls, brass selected/hover/focus feedback |
+| Equipment comparison, slot menus and purchase previews | Same popup surfaces and controls outside the window shell |
+| Campaign and battle HUD | Shared plum colors and brass highlights; existing positions, compact scales and Ink/Forged shapes retained |
+| Loading plaque, tooltips, hints and toasts | Same color family and readable surface contrast |
+| Dice prompt | Plum card and brass frame replacing the cracked wood board; die artwork and roll behavior retained |
+
+`prototype/game-panels.css` owns the shared colors and alpha. Main covers use `#332937e6` (about 90% opacity), HUD covers around 85%, and headers/controls around 96%. Only backgrounds use alpha: text and icons stay fully opaque. Nested layers are light tints or transparent rather than stacks of opaque brown fills. Illustrated parchment pages retain a nearly solid light surface for dark-text contrast. No blanket opacity, additional background downloads or new blur filters are used.
+
+Dedicated illustrations, the full-screen death scene, minimap cartography, health/status colors and world artwork remain meaningful content rather than being recolored as controls. The CSS changes do not change actions, window dimensions, keyboard navigation, persistence or simulation rules. Ink and Forged retain their intentional shape differences while sharing colors.
+
+Validation: `uimaterials` checks legacy and fieldbook windows, settings, external popups, dice and HUD material/alpha/state contracts. Existing `paneltheme`, `settingsui`, `campaignhud` and phone battle HUD checks cover behavior and geometry. Desktop, portrait phone and landscape phone screenshots cover actual representative windows.
+
+Results: `uimaterials` 27/27, `paneltheme` 31/31, `settingsui` 19/19, `campaignhud` 37/37 and `mobilebattlehud` 39/39 pass (153 assertions). Seven real windows at 1440 × 1000, 390 × 844 and 844 × 390 pass 21 frame/navigation checks without runtime errors. Screenshots and reports are in `/workspace/artifacts/ui-material-audit-2026-12-01/`. No simulation or fingerprint values were changed.
