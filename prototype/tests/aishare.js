@@ -19,6 +19,10 @@ window.ARENA=true;// (the battle screen's own rules, on its own field: tests/har
 //  data/abilities.js WEAPON_ARTS.ai) and cast it. Checked: with WEAPON_ARTS.ai.on false it gives its value as before (18eabb64 here,
 //  now be9435f0); every other case here, and every case of attackrules, actorrules, battlesetup, battleresolution and battlecommands,
 //  as before either way. Not re-recorded: to be measured on the owner's machine)
+// (moved again 2026-12-01, the same case alone: the owner, "Also make enemy lords use the charged skills": its lord knows his
+//  people's charged skill (data/abilities.js LORD_CHANT, battle/weaponarts.js lordChant) and casts it, its charge first. Checked: with
+//  LORD_CHANT.on false it gives be9435f0 as before, now 0b702774; every other case here and in the five battle suites as before
+//  either way. Not re-recorded)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),info=m=>o.push('INFO '+m),t=T,G=t.G,P=t.P,W=t.W,cmd0=t.command,hp0=t.HPBARS.on;
  const hash=x=>{let h=2166136261;for(const c of JSON.stringify(x))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
  // (a fixed battle: your spearmen, archers, knights and hero; an allied lord's spearmen and archers; the enemy's militia, archers, riders)

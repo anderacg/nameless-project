@@ -83,6 +83,12 @@ const TRAITS={
 const SKILL_CHANT={on:true,fireball:{t:.7,look:'chant'},nova:{t:.8,look:'chant'},heal:{t:1.1,look:'chant'},volley:{t:.6,look:'draw'},
   quake:{t:.5,look:'raise'},banner:{t:.6,look:'plant'},heavybolt:{t:.45,look:'draw'}};
 const chantOf=id=>SKILL_CHANT.on&&SKILL_CHANT[id]||null;
+/* the charged skills a lord or a chieftain brings to a fight (the owner, 2026-12-01: "Also make enemy lords use the charged skills";
+   none knew one: every lord a rider, his own points on dashes and his weapon's art): his first by his people from level lv, a second
+   from big.lv, each in a free slot of his own, his trees' points untouched (battle/weaponarts.js lordChant, as a weapon art comes
+   with his weapon); a chieftain's by none (chief). Cast as anyone's: when it fits (battle/abilities.js ABILITY_WHEN), its charge
+   first. on: false, none of it */
+const LORD_CHANT={on:true,lv:3,lord:{human:'banner',dwarf:'quake',elf:'heal',orc:'quake'},chief:'quake',big:{lv:7,human:'heal',dwarf:'banner',elf:'nova',orc:'fireball',chief:'fireball'}};
 // (its time in its description, from the table: the skill tree, the slots, a companion's page)
 for(const id in SKILL_CHANT)if(HERO_SKILLS[id])HERO_SKILLS[id].d+=' Takes '+SKILL_CHANT[id].t+' s to '+(SKILL_CHANT[id].look==='chant'?'chant':'ready')+'.';
 // (the old name: the characters' skills and the traits, one list)

@@ -27,10 +27,15 @@ const ART_IDS=Object.keys(HSKILLS).filter(id=>HSKILLS[id].wpn);
 /* a character who is not your hero (a companion, a lord, a chieftain) knows the art of what it holds once its level reaches
    WEAPON_ARTS.ai.lv (on: false, none of it), and keeps it in a free skill slot of its own (artSlots: its weapon's first, then its
    shield's while one is free); a weapon changed, the old art leaves its slot */
-function artKnown(o,id){const G=WEAPON_ARTS.ai,S=HSKILLS[id];return !!(G.on&&S&&S.wpn&&o!==P&&(o.lv|0)>=G.lv[id]&&gearFits(o.gear,S))}
-function artSlots(o){if(!WEAPON_ARTS.ai.on||o===P||!o.slots)return;const S=o.slots,T=talentsOf(o);
-  for(let i=0;i<S.length;i++)if(S[i]&&HSKILLS[S[i]]&&HSKILLS[S[i]].wpn&&!T.knows(S[i]))S[i]=null;
-  for(const id of ART_IDS.filter(id=>id!=='rush').concat('rush'))if(T.knows(id)&&!S.includes(id)){const i=S.indexOf(null);if(i>=0)S[i]=id}}
+function artKnown(o,id){const G=WEAPON_ARTS.ai,S=HSKILLS[id];return !!(G.on&&S&&S.wpn&&o!==P&&(o.lv|0)>=G.lv[id]&&gearFits(o.gear,S))||lordChant(o).includes(id)}
+// a lord's or a chieftain's own charged skills by his level and his people (data/abilities.js LORD_CHANT); none for anyone else
+function lordChant(o){const L=LORD_CHANT;if(!L.on||o===P||!o)return [];const role=charRole(o);if(role!=='lord'&&role!=='chieftain')return [];
+  const r=role==='chieftain'?'chief':charOf(o).race||'human',lv=o.lv|0,out=[];if(lv>=L.lv){const a=role==='chieftain'?L.chief:L.lord[r]||L.lord.human;if(a)out.push(a)}
+  if(lv>=L.big.lv){const b=L.big[r]||L.big.human;if(b&&!out.includes(b))out.push(b)}return out}
+function artSlots(o){if(o===P||!o.slots)return;const S=o.slots,T=talentsOf(o);
+  if(WEAPON_ARTS.ai.on){for(let i=0;i<S.length;i++)if(S[i]&&HSKILLS[S[i]]&&HSKILLS[S[i]].wpn&&!T.knows(S[i]))S[i]=null;
+    for(const id of ART_IDS.filter(id=>id!=='rush').concat('rush'))if(T.knows(id)&&!S.includes(id)){const i=S.indexOf(null);if(i>=0)S[i]=id}}
+  for(const id of lordChant(o))if(T.knows(id)&&!S.includes(id)){const i=S.indexOf(null);if(i>=0)S[i]=id}}// (a lord's charged skills: lordChant)
 /* ---------- what an art leaves on a man (u.art), kept by the battle (B.arts, those marked), stepped with it ---------- */
 class ArtMarks{
   static of(u){if(!u.art){u.art={};(B.arts||(B.arts=new Set())).add(u)}return u.art}
