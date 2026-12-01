@@ -28,7 +28,8 @@ const SKILL_FX={on:true,areaGlow:.4,
   heal:{beam:{w:6,h:36,life:.9},rune:1.1,motes:4},
   cry:{waves:3,life:.7,flare:.9},
   banner:{h:26,cloth:[11,8],wave:1.2,drop:.2,back:6,trim:'#e8b94a'},
-  wake:{core:.2,wisps:4,fan:1.1,wl:24,amp:.45,run:14,motes:6,drift:1.5}};
+  wake:{core:.2,wisps:4,fan:1.1,wl:24,amp:.45,run:14,motes:6,drift:1.5},
+  chant:{bar:[14,2],runes:12,ring:10,motes:8,reach:14,spin:1.5,col:{fireball:'255,140,60',nova:'170,220,255',heal:'140,240,140',volley:'255,224,138',quake:'214,176,120',banner:'232,185,74',heavybolt:'255,200,140'}}};
 // (particles of these kinds are drawn by solid paint, the rest by light added)
 const SKILL_SOLID=new Set(['skBit','skSpike','skChip','skSmoke','skShard']);
 const skOn=()=>SKILL_FX.on&&!!B&&!fxLite();
@@ -121,7 +122,7 @@ function skillFxAir(){if(!B)return;if(FXP.length&&SKILL_FX.on){ctx.save();fxEach
   else if(p.k==='skShout'){const d=4+26*q,f=a;ctx.fillStyle='rgba(255,210,120,'+(f*.85).toFixed(2)+')';for(let i=-6;i<=6;i++){const b=i/6*.7;ctx.fillRect(Math.round(p.x+p.f*Math.cos(b)*d),Math.round(p.y+Math.sin(b)*d*.8),1,1)}}
   else if(p.k==='skFlare'){const y=Math.round(p.y-q*6),x=Math.round(p.x);ctx.fillStyle='rgba(255,170,90,'+a.toFixed(2)+')';ctx.fillRect(x-2,y+2,1,1);ctx.fillRect(x-1,y+1,1,1);ctx.fillRect(x,y,1,1);ctx.fillRect(x+1,y+1,1,1);ctx.fillRect(x+2,y+2,1,1);ctx.fillStyle='rgba(255,255,220,'+a.toFixed(2)+')';ctx.fillRect(x,y,1,1)}
   ctx.globalAlpha=1},fxOnMan);ctx.restore();artFxAir()}// (the weapon arts': artfx.js)
-  skillBannerAir()}
+  skillBannerAir();skillChantAir()}
 /* ---------- the War Banner (B.banner, battle/combat.js: its point, reach r, time left t, side) ---------- */
 const BANNER_AT=new WeakMap();
 // (since it was planted, s, by the real clock; and how it fades in its last second)
@@ -132,6 +133,31 @@ function skillBannerGround(){const b=B.banner;if(!b)return;const [s,f]=bannerNow
   ctx.fillStyle='rgba(255,220,130,'+((.35+.2*pu)*f).toFixed(2)+')';const n=Math.round(r/2);for(let i=0;i<n;i++){if(i%4===3)continue;const a=i/n*6.283+s*.2;ctx.fillRect(Math.round(b.x+Math.cos(a)*r),Math.round(b.y+Math.sin(a)*r*.42),1,1)}ctx.restore()}
 // the banner itself: a pole a step behind where he stood (back px), its crossbar and finial, and its flag in its side's colour,
 // bordered in gold with a boss at its heart, swallow-tailed, fluttering
+/* ---------- a charge or a chant under way (battle/abilities.js chantStep; data/abilities.js SKILL_CHANT): a bar over him filling,
+   seen in Light too (the foe's, so you see what is coming); and its look (SKILL_FX.chant): chant, runes turning at his feet and motes
+   drawn into his hand round a growing light; draw, a light gathering at his bow hand; raise, a glint on the weapon held high, dust
+   stirring as it comes; plant, motes of gold rising round him. Drawn by the clock, nothing kept by the battle ---------- */
+const CHANTS=[];
+battleOn((type,d)=>{if(type==='chant'&&d&&d.c)CHANTS.push({u:d.u,c:d.c,id:d.id,b:B})});
+function skillChantAir(){for(let i=CHANTS.length-1;i>=0;i--){const E=CHANTS[i];if(E.c.done||E.b!==B||E.u.hp<=0)CHANTS.splice(i,1)}if(!CHANTS.length)return;
+  const S=SKILL_FX.chant,t=performance.now()/1000,fx=skOn();ctx.save();
+  for(const {u,c,id} of CHANTS){const q=Math.max(0,Math.min(1,c.t/c.T)),col=S.col[id]||'255,236,170',f=u.face||1,A=v=>Math.max(0,Math.min(1,v)).toFixed(2);
+    if(fx){ctx.globalCompositeOperation='lighter';const hx=u.x+fxUp(4)*f,hy=bodyY(u,FX_BODY.cast);
+      if(c.look==='chant'){const R=fxUp(S.ring)*(.6+.4*q);ctx.fillStyle='rgba('+col+','+A(.3+.55*q)+')';
+        for(let k=0;k<S.runes;k++){const b=k/S.runes*6.283+t*S.spin,x=Math.round(u.x+Math.cos(b)*R),y=Math.round(u.y+Math.sin(b)*R*.45);k%2?ctx.fillRect(x,y,2,1):ctx.fillRect(x,y-1,1,2)}
+        ctx.fillStyle='rgba('+col+','+A(.15+.3*q)+')';for(let k=0;k<24;k++){const b=k/24*6.283-t*S.spin*.6;ctx.fillRect(Math.round(u.x+Math.cos(b)*R*.6),Math.round(u.y+Math.sin(b)*R*.27),1,1)}}
+      if(c.look!=='raise'){const n=c.look==='plant'?S.motes+4:S.motes;for(let k=0;k<n;k++){const ph=(t*1.3+k/n)%1;
+        if(c.look==='plant'){const b=k*2.4,r=fxUp(10);ctx.fillStyle='rgba('+col+','+A((1-ph)*.9*(.4+.6*q))+')';ctx.fillRect(Math.round(u.x+Math.cos(b)*r*(1-ph*.4)),Math.round(u.y-fxUp(20)*ph+Math.sin(b)*r*.3),1,1);continue}
+        const b=k*2.4+ph*3,rr=fxUp(S.reach)*(1-ph)*(c.look==='draw'?.6:1);ctx.fillStyle='rgba('+col+','+A(ph*(.5+.5*q))+')';ctx.fillRect(Math.round(hx+Math.cos(b)*rr),Math.round(hy+Math.sin(b)*rr*.6),1,1)}}
+      // (the light gathering: at his hand, or a glint over his raised weapon)
+      const gx=c.look==='raise'?u.x+fxUp(2)*f:hx,gy=c.look==='raise'?bodyY(u,1.25):hy,r=fxUp(2+5*q),g=ctx.createRadialGradient(gx,gy,0,gx,gy,r);
+      g.addColorStop(0,'rgba(255,255,255,'+A(.35+.5*q)+')');g.addColorStop(.4,'rgba('+col+','+A(.25+.45*q)+')');g.addColorStop(1,'rgba('+col+',0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(gx,gy,r,0,6.283);ctx.fill();
+      if(c.look==='raise'||c.look==='draw'){const L=Math.round(1+fxUp(4)*q*(.8+.2*Math.sin(t*20)));ctx.fillStyle='rgba(255,255,255,'+A(.4+.6*q)+')';ctx.fillRect(Math.round(gx)-L,Math.round(gy),2*L+1,1);ctx.fillRect(Math.round(gx),Math.round(gy)-L,1,2*L+1)}
+      if(c.look==='raise'&&q>.5){ctx.fillStyle='rgba('+col+','+A((q-.5)*.8)+')';for(let k=0;k<6;k++){const b=k/6*6.283+t;ctx.fillRect(Math.round(u.x+Math.cos(b)*fxUp(8)),Math.round(u.y+Math.sin(b)*fxUp(3)),2,1)}}}
+    // (the bar: over his head, filling)
+    ctx.globalCompositeOperation='source-over';const w=Math.round(fxUp(S.bar[0])),h=Math.max(1,Math.round(fxUp(S.bar[1])/2)),x=Math.round(u.x-w/2),y=Math.round(bodyY(u,1.18));
+    ctx.fillStyle='rgba(10,12,18,.65)';ctx.fillRect(x-1,y-1,w+2,h+2);ctx.fillStyle='rgb('+col+')';ctx.fillRect(x,y,Math.round(w*q),h);if(q>0){ctx.fillStyle='#fff';ctx.fillRect(x+Math.max(0,Math.round(w*q)-1),y,1,h)}}
+  ctx.restore()}
 function skillBannerAir(){const b=B.banner;if(!b)return;const [s,f]=bannerNow(b),S=SKILL_FX.banner,k=worldEffectScale(),drop=s<S.drop?Math.round((1-s/S.drop)*24):0,[cw,ch]=S.cloth,H=S.h,pl=(SIDE[sideKey({team:b.team})]||SIDE.own).plate,still=reducedMotion(),bx=b.x-fxUp(S.back),by=b.y-fxUp(2);
   ctx.save();ctx.globalAlpha=f;ctx.translate(Math.round(bx),Math.round(by-fieldLift(bx,by)));ctx.scale(k,k);ctx.translate(0,-drop);
   ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(-2,0,5,1);ctx.fillStyle='#4a3018';ctx.fillRect(0,-H,1,H+1);ctx.fillStyle='#7a5430';ctx.fillRect(-1,-H,1,H-2);

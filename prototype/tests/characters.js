@@ -3,6 +3,7 @@
 // a companion, a lord, a chieftain, by role). Battles make every soldier from its Unit, with the numbers they always had.
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m);
 try{
+ (0,eval)('SKILL_CHANT.on=false');// (every skill at once here, as it was written for (the owner, 2026-12-01: "Can you make some of the skill charging/chanting time instead of instant"): what a skill does is tested here, its charge or chant in tests/skillchant.js; data/abilities.js SKILL_CHANT)
  const t=T,G=t.G,P=t.P,W=t.W,ST=t.ST;try{localStorage.clear()}catch(e){}t.act('begin','soldier');G.quietEvents=true;
  const same=(a,b)=>['hp','dmg','spd','reach','range','cd'].every(k=>Math.abs((a[k]||0)-(b[k]||0))<1e-9);
  // the kinds (hum_spear is the Shield Men since the troop tree, 2026-10-31: was the Man-at-Arms)

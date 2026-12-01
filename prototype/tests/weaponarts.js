@@ -5,7 +5,7 @@
 // a companion, a lord or a chieftain knows the art of what it holds from its level, its trees as they were; each its own look, drawn
 // only, none of it by Math.random.
 Kit.suite(({ok,info})=>{
- const t=T,TR=t.TREE,H=t.HSKILLS,W=t.WEAPON_ARTS,rnd0=Math.random,lite0=t.PREFS.bfx.v,ai0=W.ai.on,ARTS=Object.keys(H).filter(id=>H[id].wpn);
+ const t=T,TR=t.TREE,H=t.HSKILLS,W=t.WEAPON_ARTS,rnd0=Math.random,lite0=t.PREFS.bfx.v,ai0=W.ai.on,chant0=t.SKILL_CHANT.on,ARTS=Object.keys(H).filter(id=>H[id].wpn);
  const GEAR={flurry:'sword',rend:'axe',shadow:'dagger',impale:'spear',crescent:'greatsword',skull:'warhammer',rush:'sword',pierceshot:'bow',heavybolt:'crossbow'};
  const arm=id=>{P.gear.weapon=t.gearId(GEAR[id],2);P.gear.offhand=id==='rush'?t.gearId('shield',2):null;P.gear.quiver=null};
  const learn=id=>{const N=TR[H[id].learn];P.sk[N.prof].lv=99;P.level=99;for(const x of t.talentsOf(P).pathTo(N.id))P.tree.push(x);t.slotSkill(id)};
@@ -19,6 +19,7 @@ Kit.suite(({ok,info})=>{
  const step=(n,dt=.02)=>{for(let i=0;i<n&&t.B;i++)t.updateBattle(dt)};
  const done=()=>{};// (each fight set aside by the next, as tests/skillfx.js does)
  try{
+  t.SKILL_CHANT.on=false;// (every skill at once here, as it was written for (the owner, 2026-12-01: "Can you make some of the skill charging/chanting time instead of instant"): what a skill does is tested here, its charge or chant in tests/skillchant.js; data/abilities.js SKILL_CHANT)
   Kit.begin('soldier',1);Kit.clear();t.PREFS.bfx.v='full';
   // ---- on the trees: each art a node of its weapon's tree off one of its first nodes, its upgrade a ring past it
   ok(ARTS.length===9&&ARTS.every(id=>{const N=TR[H[id].learn];return N&&N.t==='w'&&N.art&&N.m.unlock===id&&N.links.length===2&&TR[N.links[0]].prof===N.prof&&!TR[N.links[0]].art&&TR[N.links[1]].art&&TR[N.links[1]].links.length===1}),
@@ -86,5 +87,5 @@ Kit.suite(({ok,info})=>{
    for(const p of t.FXP)p.age=(p.del||0)+(p.life-(p.del||0))*.3;let r=0;const c=t.ctx,f0=c.fillRect;let fills=0;c.fillRect=function(...a){fills++;return f0.apply(this,a)};Math.random=()=>{r++;return rnd0()};
    try{t.skillFxGround();t.skillFxAir();for(const u of B.units)if(u.art)t.skillMark(u,u.x,u.y,16)}finally{Math.random=rnd0;c.fillRect=f0}ok(fills>0&&r===0,H[id].n+': drawn ('+fills+' fills), no Math.random');done()}
   {t.PREFS.bfx.v='light';arm('crescent');fight();t.FXP.length=0;t.castSkill('crescent');ok(![...kinds()].some(x=>/^wa/.test(x)),'Light: no looks');done();t.PREFS.bfx.v='full'}
- }catch(e){info('EXC '+e.message+' '+e.stack);ok(false,'threw')}finally{Math.random=rnd0;t.PREFS.bfx.v=lite0;W.ai.on=ai0;try{t.BattleSetup.undo()}catch(e){}}
+ }catch(e){info('EXC '+e.message+' '+e.stack);ok(false,'threw')}finally{Math.random=rnd0;t.PREFS.bfx.v=lite0;W.ai.on=ai0;t.SKILL_CHANT.on=chant0;try{t.BattleSetup.undo()}catch(e){}}
 });

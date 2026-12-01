@@ -5,7 +5,7 @@
 // scorch, the War Banner itself), drawn only: no Math.random in what a cast leaves or in drawing it, none of it with Battle effects
 // Light; the banner drawn on the field now, not in the HUD's frame.
 Kit.suite(({ok,info})=>{
- const t=T,rnd0=Math.random,img0=t.ctx.drawImage,rect0=t.ctx.fillRect,lite0=t.PREFS.bfx.v,burst0=window.skillBurst;
+ const t=T,rnd0=Math.random,img0=t.ctx.drawImage,rect0=t.ctx.fillRect,lite0=t.PREFS.bfx.v,burst0=window.skillBurst,chant0=t.SKILL_CHANT.on;t.SKILL_CHANT.on=false;// (every skill at once here, as it was written for (the owner, 2026-12-01: "Can you make some of the skill charging/chanting time instead of instant"): what a skill does is tested here, its charge or chant in tests/skillchant.js; data/abilities.js SKILL_CHANT)
  const watch=f=>{const out={img:0,fill:0,rnd:0},c=t.ctx;c.drawImage=function(...a){out.img++;return img0.apply(this,a)};c.fillRect=function(...a){out.fill++;return rect0.apply(this,a)};
   Math.random=()=>{out.rnd++;return rnd0()};try{f()}finally{c.drawImage=img0;c.fillRect=rect0;Math.random=rnd0}return out};
  const start=()=>{Kit.world();t.startBattle({enemies:['militia','militia','militia','militia'],tournament:false});Kit.engage();const B=t.B,h=B.hero;for(const u of B.units){u.s={...u.s,spd:0};u.cd=999;u.hp=u.max=9999}
@@ -39,5 +39,5 @@ Kit.suite(({ok,info})=>{
   // ---- the banner: drawn on the field, no longer in the HUD's frame
   ok(!String(t.HeroHands.prototype.drawHud).includes('B.banner'),'the HUD draws no banner');
   {t.PREFS.bfx.v='full';const B=start();t.castAbility(B.hero,'banner');const w=watch(()=>{t.skillBannerGround();t.skillBannerAir()});ok(w.fill>20&&w.rnd===0,'the banner, its flag and its reach drawn on the field ('+w.fill+' fills)')}
- }finally{Math.random=rnd0;t.ctx.drawImage=img0;t.ctx.fillRect=rect0;t.PREFS.bfx.v=lite0;window.skillBurst=burst0;try{t.BattleSetup.undo()}catch(e){}}
+ }finally{Math.random=rnd0;t.ctx.drawImage=img0;t.ctx.fillRect=rect0;t.PREFS.bfx.v=lite0;window.skillBurst=burst0;t.SKILL_CHANT.on=chant0;try{t.BattleSetup.undo()}catch(e){}}
 });

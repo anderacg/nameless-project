@@ -123,7 +123,7 @@ class HeroHands{
   constructor(){this.sp=P.sp;this.mp=P.mp;this.spT=9;this.step=-1;this.win=0;this.buf=false;this.roll=0;this.rollCd=0;this.inv=0;this.rx=0;this.ry=0;this.leap=null;this.dash=null;this.cds=Object.fromEntries(Object.keys(HSKILLS).filter(k=>!HSKILLS[k].wpn).map(k=>[k,0]));this.combo=0;this.comboT=0;this.stop=0}
   // per-battle hero action state (a weapon art's cooldown kept from its first cast, as a champion's every one is: weaponarts.js)
   static of(){return B.hx||(vitals(),B.hx=new HeroHands())}
-  busy(){return this.roll>0||!!this.leap||!!this.dash||!!this.art}
+  busy(){return this.roll>0||!!this.leap||!!this.dash||!!this.art||!!this.chant}
   // pay stamina and mana together, or neither; says why when short
   spend(sp,mp){
     const X=this,h=B.hero;
@@ -224,7 +224,7 @@ class HeroHands{
     X.rollCd=Math.max(0,X.rollCd-dt);X.inv=Math.max(0,X.inv-dt);X.win=Math.max(0,X.win-dt);
     if(X.comboT>0&&(X.comboT-=dt)<=0)X.combo=0;
     if(B.banner&&(B.banner.t-=dt)<=0)B.banner=null;
-    if(X.dash)return dashStep(h,X,dt);if(X.leap)return leapStep(h,X,dt);if(X.art)return artStep(h,X,dt);// (a dash or a leap under way: battle/abilities.js; a weapon art's: weaponarts.js)
+    if(X.chant)return chantStep(h,X,dt);if(X.dash)return dashStep(h,X,dt);if(X.leap)return leapStep(h,X,dt);if(X.art)return artStep(h,X,dt);// (a chant, a dash or a leap under way: battle/abilities.js; a weapon art's: weaponarts.js)
     if(X.roll>0){X.roll-=dt;h.x=clamp(h.x+X.rx*170*dt,8,BW-8);h.y=clamp(h.y+X.ry*170*dt,fieldTop(),fieldBot());h.face=X.rx>=0?1:-1;return true}
     if(X.buf&&h.cd<=0)swing();
     return false;

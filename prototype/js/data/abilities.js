@@ -74,6 +74,17 @@ const TRAITS={
   regen:{kind:'trait',n:'Regenerate',has:s=>s.ability==='regen',d:'Regenerates 4 health per second.'},
   huge:{kind:'trait',n:'Huge',has:s=>!!s.big,d:'Takes up more room and ignores battleground rules.'}
 };
+/* the skills charged or chanted before they go off (the owner, 2026-12-01: "Can you make some of the skill charging/chanting time
+   instead of instant"): t s of standing still, paid and cooled down as it begins (battle/abilities.js castAbility, chantStep); a
+   stun or a knockdown meanwhile breaks it, lost with what it cost. look, what it shows the while (gfx/skillfx.js): chant, a spell's
+   words (runes turning at his feet, motes drawn into his hand); draw, a bow or a crossbow drawn; raise, a weapon raised high; plant,
+   a banner lifted to be planted. The quick ones (a cut, a leap, a dash, a cry, the weapon arts but the heavy bolt) stay instant.
+   on: false, every one instant as before */
+const SKILL_CHANT={on:true,fireball:{t:.7,look:'chant'},nova:{t:.8,look:'chant'},heal:{t:1.1,look:'chant'},volley:{t:.6,look:'draw'},
+  quake:{t:.5,look:'raise'},banner:{t:.6,look:'plant'},heavybolt:{t:.45,look:'draw'}};
+const chantOf=id=>SKILL_CHANT.on&&SKILL_CHANT[id]||null;
+// (its time in its description, from the table: the skill tree, the slots, a companion's page)
+for(const id in SKILL_CHANT)if(HERO_SKILLS[id])HERO_SKILLS[id].d+=' Takes '+SKILL_CHANT[id].t+' s to '+(SKILL_CHANT[id].look==='chant'?'chant':'ready')+'.';
 // (the old name: the characters' skills and the traits, one list)
 const ABILITIES={...HERO_SKILLS,...TRAITS};
 const abilityText=(id,s)=>{const d=ABILITIES[id].d;return typeof d==='function'?d(s):d};

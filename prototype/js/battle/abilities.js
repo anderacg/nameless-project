@@ -53,9 +53,20 @@ const CAST={
 };
 // cast it: paid and cooled down, or false (your hero's own checks first: combat.js castSkill; what a weapon art needs there first:
 // weaponarts.js ART_NEEDS; what its cast tells, with its event)
+// (a charged or chanted one (data/abilities.js SKILL_CHANT) begins here, told by the event chant, and goes off when its time is up:
+// chantStep; your hero's aim the one she holds then, a champion's the point he chose now)
 function castAbility(u,id,at){
-  const K=kitOf(u,id);if(K.st.cds[id]>0||Weather.skillBan(id,B.env&&B.env.w)||ART_NEEDS[id]&&!ART_NEEDS[id](u,K)||!K.pay())return false;K.st.cds[id]=K.A.cd;const x=CAST[id](u,K,at);battleEvent('cast',{u,id,st:K.st,at,A:K.A,...x});
-  if(!K.hero&&!['cry','heal','banner'].includes(id))castSay(u,ABILITIES[id].n);return true}
+  const K=kitOf(u,id);if(K.st.cds[id]>0||Weather.skillBan(id,B.env&&B.env.w)||ART_NEEDS[id]&&!ART_NEEDS[id](u,K)||!K.pay())return false;K.st.cds[id]=K.A.cd;
+  const say=()=>{if(!K.hero&&!['cry','heal','banner'].includes(id))castSay(u,ABILITIES[id].n)},W=chantOf(id);
+  if(W){const C=K.st.chant={id,at,t:0,T:W.t,look:W.look};if(at&&!K.hero)u.face=at.x>=u.x?1:-1;say();battleEvent('chant',{u,id,c:C});return true}
+  castGo(u,id,K,at);say();return true}
+// (it goes off: its cast, told by the event cast)
+function castGo(u,id,K,at){const x=CAST[id](u,K,at);battleEvent('cast',{u,id,st:K.st,at,A:K.A,...x});return true}
+// a charge or a chant under way (your hero's and a champion's): he stands, its time running; stunned or down, it breaks, lost with
+// its cost (the event chantbreak); true while it owns him
+function chantStep(u,st,dt){const C=st.chant;
+  if(u.stun>0||u.hp<=0){st.chant=null;C.done=true;if(u.hp>0)B.floats.push({x:u.x,y:u.y-fxUp(26),t:'Interrupted',life:.8,c:'#98a0ba'});battleEvent('chantbreak',{u,id:C.id,c:C});return false}
+  C.t+=dt;u.spdNow=0;if(C.t>=C.T){st.chant=null;C.done=true;castGo(u,C.id,kitOf(u,C.id),C.at)}return true}
 // a leap or a dash under way (your hero's and a champion's): true while it lasts
 function leapStep(u,st,dt){
   const L=st.leap;L.t+=dt;const p=Math.min(1,L.t/L.dur);if(Math.random()<.6)vfxGhost(u);u.x=L.sx+(L.tx-L.sx)*p;u.y=L.sy+(L.ty-L.sy)*p;u.z=Math.sin(Math.PI*p)*16;

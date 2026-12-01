@@ -4,6 +4,7 @@ window.ARENA=true;// (the battle screen's own rules, on its own field: tests/har
 // one below, no milestone, a node's strength by its proficiency's level (treeScale); refunds cost gold and give the point back; effects reach the hero, troops, party, abilities and perks; the page works; saves.
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m);
 try{
+ (0,eval)('SKILL_CHANT.on=false');// (every skill at once here, as it was written for (the owner, 2026-12-01: "Can you make some of the skill charging/chanting time instead of instant"): what a skill does is tested here, its charge or chant in tests/skillchant.js; data/abilities.js SKILL_CHANT)
  (0,eval)('MANUAL_HERO=true');// (the manual control is set aside in play, RTS command: its skills are still tested here)
  const t=T,G=t.G,P=t.P,TR=t.TREE;try{localStorage.clear()}catch(e){}
  const panel=()=>document.getElementById('panel').innerHTML;
