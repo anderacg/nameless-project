@@ -44,8 +44,8 @@ const CLASS_N={spear:'Spear infantry',foot:'Melee infantry',ranged:'Missile infa
 const classN=s=>s.mounted&&s.range?'Missile cavalry':tagsOf(s).includes('shield')&&unitClass(s)==='foot'?'Shield infantry':CLASS_N[unitClass(s)];
 // the card; from: the troop it is trained from (its numbers shown as gains and losses)
 function unitCard(k,from){
-  const s=ST[k];return cardHtml({key:k,s,name:s.n,sub:'Tier '+s.tier+(s.race?', '+raceOf(s.race).n:''),from:from&&ST[from],fromN:from&&ST[from]&&ST[from].n,
-    abil:unitAbilities(s),kit:kitChips({type:k}),foot:(HIRE[k]?'Hire '+hireCost(k)+'g, ':'')+(UP_FROM(k)?'Train '+trainCost(k)+'g, ':'')+'Upkeep '+(soldierPay(k)+(s.mounted?BAND_PAY.mounted:0))+'g a day'})}
+  const s=ST[k],X=specialOf(k);return cardHtml({key:k,s,name:s.n,sub:'Tier '+s.tier+(s.race?', '+raceOf(s.race).n:''),from:from&&ST[from],fromN:from&&ST[from]&&ST[from].n,
+    abil:unitAbilities(s),kit:kitChips({type:k}),skills:troopOf(k).actives().map(id=>[ABILITIES[id].n,abilityText(id,s)]),special:X&&{what:X.what,counter:X.counter},foot:(HIRE[k]?'Hire '+hireCost(k)+'g, ':'')+(UP_FROM(k)?'Train '+trainCost(k)+'g, ':'')+'Upkeep '+(soldierPay(k)+(s.mounted?BAND_PAY.mounted:0))+'g a day'})}
 /* growth (the owner, 2026-11-01: "the unit detail should show which stat they grow from the original"): a troop group or a
    character now against its original, and what grew it, in the order a battle gives it. A troop group: its kind's own numbers (ST),
    then your talents (tHp, tDmg: as Unit.fieldStats), its rank (proficiency on damage and health, its ladder's reach and range
@@ -97,7 +97,8 @@ function charCard(c){
    (▲▼ against the troop it trains from); its buttons under its name; its traits and skills as chips, what it is strong and weak
    against, its upkeep.
    o: key, s, name, sub, hero, from, fromN, grow, now, strength {fit, max, hurt}, rank and meters ({label, v, max, tip}: a hero's
-   stamina and mana), abil, skills, kit (a troop's: kitChips, its stances, skills in slots and earned perks), foot, footTip, acts */
+   stamina and mana), abil, skills, kit (a troop's: kitChips, its stances, skills in slots and earned perks), special (a special unit's:
+   what it does, its counter: data/specials.js), foot, footTip, acts */
 class UnitCard{
   constructor(o){Object.assign(this,o)}
   static pct(v,m){return Math.round(clamp(v/(m||1),0,1)*1000)/10}
@@ -121,6 +122,7 @@ class UnitCard{
     return '<div class="ucard-x" data-unit="'+this.key+'"><div class="uc-head"><img class="uc-pic" src="'+(this.pic||portrait(this.key,this.hero))+'" alt=""><canvas class="uc-pic uc-anim" width="120" height="120" hidden data-spr="'+this.key+'"'+(this.hero?' data-hero="1"':'')+'></canvas><div class="uc-name"><strong>'+this.name+'</strong><small>'+this.sub+'</small><small>'+glyphSVG(this.hero?'hero':iconOfType(this.key),14)+' '+classN(s)+', <span class="uc-type" title="Its damage type, and the armour it wears">'+DMG[dtOf(s)].n+(isMagical(dtOf(s))?' (magic)':'')+', '+ARMOR[armorOf(s)].n+'</span></small>'+(this.fromN?'<small class="uc-from">▲▼ against '+this.fromN+'</small>':'')+'<button class="btn sm uc-sprbtn" type="button" data-act="uc-sprite" data-arg="'+this.key+'" aria-pressed="false">View sprite</button></div></div>'+(this.acts?'<div class="uc-acts">'+this.acts+'</div>':'')+
       this.strengthHtml()+this.rankHtml()+'<div class="uc-stats">'+unitNumbers(s).map(r=>this.bar(r,M,F)).join('')+'</div>'+this.growHtml()+
       (this.abil.length||this.skills?.length||this.kit?'<div class="uc-abs">'+chips(this.abil)+(this.kit?chips(this.kit.stances,' st')+chips(this.kit.skills,' sk')+chips(this.kit.perks,' pk'):'')+chips(this.skills||[],' sk')+'</div>':'')+
+      (this.special?'<p class="uc-special"><b>Special</b> '+htmlText(this.special.what)+' <b class="bad">Counter</b> '+htmlText(this.special.counter)+'</p>':'')+
       '<div class="uc-vs"><span class="good">✔ Strong vs</span> '+(vs.strong.join(', ')||'—')+'<br><span class="bad">✖ Weak vs</span> '+(vs.weak.join(', ')||'—')+'</div>'+
       (this.foot?'<div class="uc-foot"><span'+(this.footTip?' title="'+htmlText(this.footTip)+'"':'')+'>'+this.foot+'</span></div>':'')+'</div>'}
 }

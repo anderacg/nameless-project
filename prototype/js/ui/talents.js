@@ -35,7 +35,7 @@ function openSkills(tab,who){
   if(who&&!P.comps[who])return;if(G.mode==='world'&&!G.modal)G.mode='char';if(G.mode!=='char')return;// (K from the map: the Army window, on your hero's)
   if(who)charKit(charOf(compInit(who),who));G.skWho=who||null;
   G.mode='skills';G.skTreeList=false;G.skTab=tab||G.skTab||'prof';if(!['prof','talents','traits','abilities'].includes(G.skTab))G.skTab='prof';G.skGrow=true;renderSkills()}
-const NODE_KIND=N=>({origin:'Origin',s:'Passive',n:'Notable',k:'Keystone',b:'Bonus'}[N.t]||(N.art?N.m.unlock?'Weapon art':'Weapon art upgrade':N.m.unlock?'Active skill':'Skill upgrade'));
+const NODE_KIND=N=>({origin:'Origin',s:'Passive',n:'Notable',k:'Keystone',b:'Bonus',u:N.m.combo3?'Combo upgrade':'Skill upgrade'}[N.t]||(N.art?N.m.unlock?'Weapon art':'Weapon art upgrade':N.m.unlock?'Active skill':'Skill upgrade'));
 // (the proficiencies whose trees it has: its own; the tree shown, G.skTree: one with a choice waiting, else your weapon's)
 const skProfs=S=>TREE_RING.flatMap(g=>g[1]).filter(k=>S.sk&&S.sk[k]&&PROF_TREE[k]);// (round the wheel, data/tree.js TREE_RING)
 function skTreeOf(S){const L=skProfs(S);if(L.includes(G.skTree))return G.skTree;const w=treePendingOf(S)[0];return w?w:L.includes(S===P?leaderOf(P).weaponProf():'oneh')?(S===P?leaderOf(P).weaponProf():'oneh'):L[0]}
@@ -48,7 +48,9 @@ function skTreeOf(S){const L=skProfs(S);if(L.includes(G.skTree))return G.skTree;
    open pulsing, reachable bronze, not yet dark. Shown anew (G.skGrow) the nodes fly out of the middle; one just learned (G.skJust)
    bursts. TREE_ROUND: its numbers, in the view's units (r0 far enough out that the first ring's nodes, evenly spaced, never touch:
    the owner, 2026-11-09, "make the node not overlap") */
-const TREE_ROUND={r0:400,dr:46,gap:.6,spread:.25,top:46,foot:92,half:250,motes:24,r:{s:17,n:19,k:22,a:20,b:9,w:13}};
+// (db: the step between two rings of bonus nodes alone, closer than a tier's dr: the longer paths of 2026-12-01 kept short; span: the
+// most a slice's view shows at once, as high as One-Handed's whole slice was)
+const TREE_ROUND={r0:400,dr:46,db:30,span:830,gap:.6,spread:.25,top:46,foot:92,half:250,motes:24,r:{s:17,n:19,k:22,a:20,u:18,b:9,w:13}};
 /* each node's icon (the owner, 2026-11-13: "use appropriate icons"), from what it mainly does (ui/icons.js UI_ILLUSTRATIONS): the
    active skill it unlocks or upgrades, its finisher, its perk, else its first effect (a proficiency's skill by that proficiency);
    bonus nodes use the same generic stat symbols */
@@ -64,17 +66,23 @@ const nodeIcon=N=>{const m=N.m||{},I=NODE_ICON,ks=Object.keys(m),ab=m.unlock||ks
   const q=ks.find(q=>q==='sk'||q!=='learn'&&Object.hasOwn(I.stat,q))||(m.learn?'learn':null);return q==='sk'?I.sk[Object.keys(m.sk)[0]]||'stat_learning':statIconName(q)};
 // (a hexagon of radius r round x, y)
 const hexPts=(x,y,r)=>[0,1,2,3,4,5].map(i=>{const a=Math.PI/3*i+Math.PI/6;return (x+r*Math.cos(a)).toFixed(1)+','+(y+r*Math.sin(a)).toFixed(1)}).join(' ');
-// (every node's place, each slice's angle (a, radians, 0 east), width and rim; made once)
+// (every node's place, each slice's angle (a, radians, 0 east), width and rim; made once. rad: each ring's distance from the middle, a
+// tier's (or a weapon art's) ring dr from its neighbours, two rings of bonus nodes alone db apart)
 let TREE_POS=null;
-function treePos(){if(TREE_POS)return TREE_POS;const R=TREE_ROUND,P={},sec={},units=TREE_RING.reduce((n,[,L])=>n+L.length+R.gap,0);let u=R.gap/2;
+function ringRad(){const R=TREE_ROUND,top=Math.max(...Object.values(TREE).map(N=>N.ring||0)),tier=[];for(const id in TREE){const N=TREE[id];if(N.prof&&!N.hub)tier[N.ring]=true}
+  const rad=[R.r0];for(let n=1;n<=top;n++)rad[n]=rad[n-1]+(tier[n]||tier[n-1]?R.dr:R.db);return rad}
+function treePos(){if(TREE_POS)return TREE_POS;const R=TREE_ROUND,P={},sec={},units=TREE_RING.reduce((n,[,L])=>n+L.length+R.gap,0),rad=ringRad();let u=R.gap/2;
   for(const [g,L] of TREE_RING){for(const k of L){const a=-Math.PI/2+(u+.5)/units*2*Math.PI,w=2*Math.PI/units,da=w*R.spread;u++;let top=0;
     // (each node on its ring (data/tree.js ring): a pair a quarter of its slice either side of its middle (side), a bonus node on its
     // middle, a weapon art farther out on its side (ART_OUT); every node evenly spaced round each ring, none touching another)
-    for(const id in TREE){const N=TREE[id];if(N.prof!==k)continue;const r=R.r0+N.ring*R.dr,b=N.hub?a:a+N.side*da*(N.art?ART_OUT:1);P[id]=[r*Math.cos(b),r*Math.sin(b)];top=Math.max(top,N.ring)}
-    sec[k]={a,w,g,rim:R.r0+top*R.dr}}u+=R.gap}
-  return TREE_POS={P,sec,rim:Math.max(...Object.values(sec).map(q=>q.rim))}}
-// (the view of the wheel: the shown slice turned up, from just under its foot to over its rim; or the whole circle)
-const treeView=(k,whole)=>{const R=TREE_ROUND,{sec,rim}=treePos(),s=sec[k]||sec.oneh;return whole?[-(rim+110),-(rim+110),2*(rim+110),2*(rim+110)]:[-R.half,-(s.rim+R.top),2*R.half,s.rim+R.top-R.r0+R.foot]};
+    for(const id in TREE){const N=TREE[id];if(N.prof!==k)continue;const r=rad[N.ring],b=N.hub?a:a+N.side*da*(N.art?ART_OUT:1);P[id]=[r*Math.cos(b),r*Math.sin(b)];top=Math.max(top,N.ring)}
+    sec[k]={a,w,g,rim:rad[top]}}u+=R.gap}
+  return TREE_POS={P,sec,rad,rim:Math.max(...Object.values(sec).map(q=>q.rim))}}
+// (the view of the wheel: the shown slice turned up, from just under its foot to over its rim, at most span high (the longer trees of
+// 2026-12-01 kept as large as before), moved out so the furthest node S has or can take shows two rings past it; or the whole circle)
+const treeView=(k,whole,S)=>{const R=TREE_ROUND,{P,sec,rim}=treePos(),s=sec[k]||sec.oneh;if(whole)return [-(rim+110),-(rim+110),2*(rim+110),2*(rim+110)];
+  const T=talentsOf(S||skSubj()),far=Math.max(0,...Object.keys(P).filter(id=>TREE[id].prof===k&&(T.has(id)||T.canTake(id))).map(id=>Math.hypot(...P[id]))),
+    top=Math.min(s.rim+R.top,Math.max(R.r0-R.foot+R.span,far+2*R.dr)),h=Math.min(R.span,s.rim+R.top-R.r0+R.foot);return [-R.half,-top,2*R.half,h]};
 const twKey=k=>k+(G.skWhole?'*':'');
 // (a name beside its node, outward of its pair (side -1 left, 1 right), in two lines when long)
 const nameLines=(n,x,y,side)=>{const w=n.split(' '),tx=(x+side*(TREE_ROUND.r.n+9)).toFixed(1);if(n.length<11||w.length<2)return '<tspan x="'+tx+'" y="'+(y+5).toFixed(1)+'">'+htmlText(n)+'</tspan>';const h=Math.ceil(w.length/2);
@@ -85,7 +93,7 @@ function treeSvg(S,k){
   const del=(x,y)=>grow?(.1+Math.hypot(x,y)/rim*.7).toFixed(2)+'s':'0s',up=(x,y)=>' transform="rotate('+(-spin).toFixed(2)+' '+x.toFixed(1)+' '+y.toFixed(1)+')"';
   let defs='<defs><radialGradient id="tpGlow"><stop offset="0" stop-color="#ffe08a" stop-opacity=".55"/><stop offset="1" stop-color="#ffe08a" stop-opacity="0"/></radialGradient></defs>';
   // the field: faint motes; the rings each tier stands on
-  let svg='';const top=Math.max(...Object.values(TREE).map(N=>N.ring||0));for(let n=0;n<=top;n+=3)svg+='<circle cx="0" cy="0" r="'+(R.r0+n*R.dr)+'" class="tw-ring"/>';
+  let svg='';const {rad}=treePos();for(let n=0;n<rad.length;n+=3)svg+='<circle cx="0" cy="0" r="'+rad[n]+'" class="tw-ring"/>';
   svg+=[...Array(TREE_ROUND.motes)].map((_,i)=>{const a=hash(i,1,53)*Math.PI*2,r=hash(i,2,53)*(rim+60);return '<circle class="tp-mote" cx="'+(r*Math.cos(a)).toFixed(0)+'" cy="'+(r*Math.sin(a)).toFixed(0)+'" r="'+(hash(i,3,53)<.3?2:1.3)+'" style="--t:'+(hash(i,4,53)*4).toFixed(2)+'s"/>'}).join('');
   // each slice: its spoke from the middle, its proficiency's name and level at its foot, the shown one lit
   for(const q in sec){const s=sec[q],x=Math.cos(s.a),y=Math.sin(s.a),lx=(R.r0-62)*x,ly=(R.r0-62)*y,on=q===k,lv=TS.profLv(q);if(!whole&&!on){svg+='<line x1="'+(48*x).toFixed(1)+'" y1="'+(48*y).toFixed(1)+'" x2="'+((R.r0-26)*x).toFixed(1)+'" y2="'+((R.r0-26)*y).toFixed(1)+'" class="tw-spoke"/>';continue}
@@ -112,7 +120,7 @@ function treeSvg(S,k){
       '</g>';if(N.t!=='b'&&!whole&&cur){const side=N.side;labs+='<g class="tp-lab '+(have?'have':can?'open':ok?'wait':'locked')+'" style="--d:'+del(x,y)+'"><text text-anchor="'+(side<0?'end':'start')+'" class="tp-name"'+up(x,y)+'>'+nameLines(N.n,x,y,side)+'</text></g>'}}
   svg+=labs;
   // the view: the shown slice turned up, from just under its foot to over its rim (or the whole circle)
-  const vb=G.skVB&&G.skVBk===twKey(k)?G.skVB:treeView(k,whole);
+  const vb=G.skVB&&G.skVBk===twKey(k)?G.skVB:treeView(k,whole,S);
   return '<svg class="tr-svg tp tw'+(grow?' grow':'')+(whole?' whole':'')+'" data-key="'+twKey(k)+'" viewBox="'+vb.map(v=>+v.toFixed(1)).join(' ')+'" preserveAspectRatio="xMidYMid meet" role="group" aria-label="The skill tree, '+SKILLS[k].n+' shown">'+defs+
     '<g class="tw-wheel" style="--from:'+from.toFixed(2)+'deg;--to:'+spin.toFixed(2)+'deg;transform:rotate('+spin.toFixed(2)+'deg)">'+svg+'</g></svg>';
 }

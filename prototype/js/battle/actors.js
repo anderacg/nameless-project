@@ -118,7 +118,8 @@ const relocating=(u,g,tgt)=>!!(g&&g.mvId&&u.mvId!==g.mvId&&g.order==='hold'&&!(t
    your weapon, the attack's facing, no press, their wounds and aim, and the manual control) override what differs ---------- */
 const ACTORS=new WeakMap();
 class Actor extends Fighter{
-  static of(u){const K=u.hero?HeroActor:isFighter(u)?CharActor:Actor;let a=ACTORS.get(u);if(!a||a.constructor!==K)ACTORS.set(u,a=new K(u));return a}
+  // (a troop with skills of its own, u.caster: a CasterActor, battle/specials.js)
+  static of(u){const K=u.hero?HeroActor:isFighter(u)?CharActor:u.caster?CasterActor:Actor;let a=ACTORS.get(u);if(!a||a.constructor!==K)ACTORS.set(u,a=new K(u));return a}
   // Non-hero turns keep the original order and simulation clock. The hero's separate turn (SPEED.hero) stays in updateBattle.
   static turns(dt){
     // every unit's moment (lords, chieftains and companions fight as your hero does: charmind.js CharacterMind.auto)
@@ -164,6 +165,7 @@ class Actor extends Fighter{
     const u=this.u;
     if(PHYSICS.on&&physDown(u,dt))return;// (knocked down: he lies a moment, physics.js)
     if(u.stun>0){u.stun-=dt;u.spdNow=0;u.shot=null;return}
+    if(u.boss&&u.boss.holds(u,dt))return;// (a boss's move under way: it stands, battle/bosses.js)
     if(u.wind&&this.winding(dt))return;// (a hard attack wound up: he stands till it lands, attacks.js)
     if(u.rout){u.shot=null;return routStep(u,dt)}// (broken: it runs for its edge, morale.js)
     if(withdrawing(u)){u.shot=null;return withdrawStep(u,dt)}// (withdrawn: it leaves the field, morale.js)

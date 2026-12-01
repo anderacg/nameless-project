@@ -30,16 +30,28 @@ class TalentService{
   // (unlearned, nothing left hanging: every other node learned still reached from the middle without it)
   canRefund(id){const N=this.node(id);if(!N||!N.prof||!this.has(id))return false;const L=(this.owner.tree||[]).filter(x=>x!==id&&this.node(x)?.prof),seen=new Set(L.filter(x=>this.node(x).entry)),q=[...seen];
     while(q.length){const x=q.pop();for(const l of this.node(x).links||[])if(L.includes(l)&&!seen.has(l)){seen.add(l);q.push(l)}}return seen.size===L.length}
-  // (the nodes still to learn on the shortest way to id, the first one open now: [] when it is learned or out of reach)
-  pathTo(id){if(!this.node(id)||this.has(id))return [];const prev=new Map([[id,null]]),q=[id];
-    while(q.length){const x=q.shift();if(this.reach(x)){const out=[];for(let y=x;y!=null;y=prev.get(y))out.push(y);return out}
-      for(const l of this.node(x).links||[])if(!this.has(l)&&!prev.has(l)&&this.node(l)?.prof){prev.set(l,x);q.push(l)}}return []}
+  // (the nodes still to learn on the cheapest way to id (in points: a tier's passive before its milestone), the first one open now: []
+  // when it is learned or out of reach)
+  pathTo(id){if(!this.node(id)||this.has(id))return [];const prev=new Map([[id,null]]),got=new Map([[id,this.cost(id)]]),q=[id];
+    while(q.length){let i=0;for(let j=1;j<q.length;j++)if(got.get(q[j])<got.get(q[i]))i=j;const x=q.splice(i,1)[0];
+      if(this.reach(x)){const out=[];for(let y=x;y!=null;y=prev.get(y))out.push(y);return out}
+      for(const l of this.node(x).links||[]){if(this.has(l)||!this.node(l)?.prof)continue;const c=got.get(x)+this.cost(l);if(!got.has(l)||c<got.get(l)){got.set(l,c);prev.set(l,x);if(!q.includes(l))q.push(l)}}}return []}
   // (a proficiency's nodes: its pairs and the bonus nodes between them)
   nodesOf(k){const R=this.rules.nodes;return Object.keys(R).filter(id=>R[id]&&R[id].prof===k)}
   // what waits: each point left while a node can be taken (the first tree with one, once a point); of one tree, prof: [prof] if it has one
   pending(prof){const R=this.trees(),left=this.points().left;if(!left)return [];const can=k=>this.nodesOf(k).some(id=>this.canTake(id));
     if(prof)return R[prof]&&can(prof)?[prof]:[];const k=Object.keys(R).find(can);return k?Array(left).fill(k):[]}
   apply(id){return !!this.node(id)}
+  /* a record's tree made sound again, as a save of an older tree is loaded (no migration: the owner, the trees redesigned 2026-12-01):
+     its nodes replayed in the order learned, each kept only while it could be taken (known, reached, its gate met, its points there),
+     the rest dropped and their points given back (points are what the tree holds); a slot whose skill is no longer known emptied.
+     Returns the ids dropped */
+  settle(){
+    const o=this.owner,old=(o.tree||[]).slice();o.tree=old.filter(id=>{const N=this.node(id);return N&&!N.prof});
+    let rest=old.filter(id=>this.node(id)?.prof&&!o.tree.includes(id)),grew=true;
+    while(grew){grew=false;rest=rest.filter(id=>{if(this.has(id)||!this.canTake(id))return !this.has(id);o.tree.push(id);grew=true;return false})}
+    if(o.slots)o.slots=o.slots.map(id=>id&&this.knows(id)?id:null);
+    return old.filter(id=>!o.tree.includes(id))}
   autoSlot(id){
     if(!this.knows(id))return -1;const o=this.owner;o.slots=o.slots||Array(this.rules.slotCount).fill(null);
     if(o.slots.includes(id))return o.slots.indexOf(id);const i=o.slots.indexOf(null);if(i>=0)o.slots[i]=id;return i;

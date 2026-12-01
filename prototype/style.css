@@ -659,6 +659,20 @@ body:has(.overlay:not([hidden])) .discover{visibility:hidden}
 .callout.foe{color:var(--side-foe-fg);border-top:2px solid var(--side-foe)}
 .callout.ally{color:var(--side-ally-fg);border-top:2px solid var(--side-ally)}
 @keyframes callout{0%{opacity:0;transform:translateY(-6px)}10%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+/* the boss bar (ui/bossbar.js BossBar): its name and phase, its health (a pale bar easing after the red), a pip at each phase's share,
+   lit once reached; under the balance of power, the banners pushed under it while it shows */
+.bboss{position:absolute;top:calc(var(--e-t) + 60px);left:50%;transform:translateX(-50%);width:420px;max-width:46%;padding:4px 10px 6px;display:flex;flex-direction:column;gap:3px;pointer-events:none;
+  background:var(--hud-face);border:1px solid var(--trim);border-top:2px solid var(--side-foe);border-radius:var(--r-md);box-shadow:var(--float),var(--plate-sm)}
+.bboss[hidden]{display:none}
+.bb-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font:700 var(--fs-sm)/1.2 Arial,sans-serif;white-space:nowrap;overflow:hidden}
+.bb-name{color:#ffd27a;font-size:var(--fs-base);letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis}.bb-phase{color:var(--muted);font-size:var(--fs-2xs);letter-spacing:.08em;text-transform:uppercase}
+.bb-bar{position:relative;height:10px;background:#1a1418;border:1px solid #000;border-radius:3px;overflow:hidden}
+.bb-bar i{position:absolute;left:0;top:0;bottom:0}.bb-bar .bb-ease{background:#f0d0b0;opacity:.55}.bb-bar .bb-hp{background:linear-gradient(#f07a6a,#a8322e)}
+.bb-pip{position:absolute;top:-1px;bottom:-1px;width:2px;margin-left:-1px;background:#fff2c0;box-shadow:0 0 0 1px rgba(0,0,0,.6)}.bb-pip.on{background:#3a2a2a}
+.bboss.rage{border-top-color:#ff4028;box-shadow:var(--float),var(--plate-sm),0 0 10px rgba(255,64,40,.45)}.bboss.rage .bb-phase{color:#ff8a70}
+.bb-move{display:flex;align-items:center;gap:6px;font:700 var(--fs-2xs)/1 Arial,sans-serif;color:#ffb070;letter-spacing:.08em}.bb-move[hidden]{display:none}.bb-move em{font-style:normal}
+.bb-move span{flex:1;height:4px;background:#1a1418;border:1px solid #000;border-radius:2px;overflow:hidden}.bb-move i{display:block;height:100%;background:#ffb070}
+.bhud:has(.bboss:not([hidden]))>.callouts{top:calc(var(--e-t) + 118px)}
 /* the orders over the unit cards (bottom middle) */
 .bcmd{position:absolute;left:50%;transform:translateX(-50%);bottom:var(--e-b);width:max-content;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:calc(100% - 540px)}
 .borders{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:4px;background:var(--hud-face);border:1px solid var(--trim);border-radius:var(--r-md);box-shadow:var(--float),inset 0 0 0 1px var(--shade)}
@@ -942,6 +956,9 @@ body:has(.overlay:not([hidden])) .discover{visibility:hidden}
 .fb-mpick strong,.fb-mpick small{display:block}.fb-mpick small{font-size:11px;line-height:1.35;color:#c3b798;margin-top:2px}
 .fb-mpick.off{opacity:.5;cursor:default;border-color:#6b5533}
 @media (hover:hover){.fb-mpick:not(.off):hover{background:#3a2d1c}}
+/* a special unit's card (unitcard.js unitCard: data/specials.js): what it does and its counter; its row at the barracks (town.js) */
+.uc-special{margin:0 0 8px;padding:6px 8px;font-size:var(--fs-sm);line-height:1.4;color:var(--fg-2);background:#2e2619;border-left:3px solid #c9a64a;border-radius:var(--r-sm)}.uc-special b{margin-right:3px;color:#ffe9a8}.uc-special b.bad{margin-left:4px;color:var(--bad,#e88)}
+.rec-special{color:#e8d6a0}
 .uc-vs{margin-bottom:6px;font-size:var(--fs-sm);line-height:1.45;color:var(--fg-2)}
 .uc-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:6px;border-top:1px solid var(--line);font-size:var(--fs-sm);color:var(--accent)}.uc-foot>span{flex:1;cursor:help}.uc-foot .btns{margin:0}
 /* a companion's window: its card beside the rest (character.js renderComp) */
@@ -1736,6 +1753,9 @@ img[src^="art/portrait/game/"]{image-rendering:auto;object-fit:cover;box-sizing:
 .screen.mobile-battle .btime,.screen.mobile-battle .bcmd{display:none}
 .screen.mobile-battle .toasts{top:var(--e-t);bottom:auto;width:min(60%,310px)}.screen.mobile-battle .toasts>div{display:none}.screen.mobile-battle .toasts>div:last-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11px;line-height:1.3;padding:5px 8px}
 .screen.mobile-battle .bhud>.callouts{top:calc(var(--e-t) + 46px);left:var(--e-l);right:var(--e-r);transform:none;width:auto;max-width:none}.screen.mobile-battle .callout{font-size:12px;padding:4px 9px}
+/* (the boss bar on a phone: at the very top, the banners under it) */
+.screen.mobile-battle .bboss{top:var(--e-t);width:min(46%,360px);max-width:none;padding:3px 8px 4px;gap:2px}.screen.mobile-battle .bb-bar{height:7px}.screen.mobile-battle .bb-name{font-size:12px}
+.screen.mobile-battle .bhud:has(.bboss:not([hidden]))>.callouts{top:calc(var(--e-t) + 50px)}
 @media(max-height:500px){.mobile-battle-hud .bcards .ucard{height:50px;width:56px}.mobile-battle-hud .bcards .ucard.all{height:46px}.mobile-battle-hud .ucard .upic{width:23px;height:23px;top:3px}.mobile-battle-hud .btop{padding:3px 8px}}
 
 /* Battle preparation stays centered over the field on every screen. */

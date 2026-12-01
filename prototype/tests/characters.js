@@ -63,11 +63,13 @@ try{
   const hb=t.charStats(cc).hp;cb.tree.push('block_skin');const ha=t.charStats(cc).hp;cb.tree.pop();ok(ha>hb,'and what its trees give shows in its numbers (Thick Skin: '+hb+' \u2192 '+ha+' health)')}
  // the window: a companion's card, its tree to grow (the Skills page, for it), its slots
  {P.comps={brann:{ap:0,role:''}};const cb=t.compInit('brann');cb.lv=0;cb.xp=0;t.charKit(t.charOf(cb,'brann'));cb.lv=3;cb.sk.oneh.lv=45;// (a newcomer spends what its level has given it at once: kit; the rest is yours)
-cb.lv=6;['oneh_third','oneh_p1','oneh_p2','oneh_whirl'].forEach(id=>t.takeNodeOf(cb,id,true));G.mode='world';G.modal=false;t.hidePanel();t.openComp('brann');const pn=()=>document.getElementById('panel');
+ // (2026-12-01, the trees redesigned: Whirlwind a milestone, the third tier and 3 points: Third Blow and the way to it eleven points, was six;
+ // the node learned on its page Riposte (a notable, 3), Blade Dash being deeper now)
+cb.lv=11;t.takeNodeOf(cb,'oneh_third',true);t.talentsOf(cb).pathTo('oneh_whirl').forEach(id=>t.takeNodeOf(cb,id,true));G.mode='world';G.modal=false;t.hidePanel();t.openComp('brann');const pn=()=>document.getElementById('panel');
   ok((card=>card&&card.querySelectorAll('.ucard-x .uc-stats .uc-stat').length>=8&&card.querySelector('[data-unit-tab="character"]')&&/Whirlwind/.test(card.innerHTML))(pn().querySelector('.fb-comp-detail')),'a companion\u2019s window shows its card: its numbers, abilities and its skills');
-  const P0=P.tree.slice();cb.sk.oneh.lv=60;t.renderComp();cb.lv=9;t.act('party-comp-tab','skills');ok(/Skill points to spend<\/span><strong>3<\/strong>/.test(pn().querySelector('.fb-skills-summary').innerHTML)&&pn().querySelector('.fb-unit-actions [data-act="cm-tree"]'),'its points to spend (level 9: nine, six spent), and its trees to open');
+  const P0=P.tree.slice();cb.sk.oneh.lv=60;t.renderComp();cb.lv=14;t.act('party-comp-tab','skills');ok(/Skill points to spend<\/span><strong>3<\/strong>/.test(pn().querySelector('.fb-skills-summary').innerHTML)&&pn().querySelector('.fb-unit-actions [data-act="cm-tree"]'),'its points to spend (level 14: fourteen, eleven spent), and its trees to open');
   t.act('cm-tree');ok(G.mode==='skills'&&G.skWho==='brann'&&/Brann’s skills/.test(pn().innerHTML)&&/Back to Brann/.test(pn().innerHTML)&&!/Special skills/.test(pn().innerHTML),'the Skills page opens on Brann\u2019s own tree');
-  const nd='oneh_dash';t.act('tree-take',nd);ok(cb.tree.includes(nd)&&t.talentsOf(cb).points().left===3-t.TREE_COST.a&&P.tree.join()===P0.join(),'learning there grows Brann\u2019s tree, not yours ('+nd+')');
+  const nd='oneh_riposte';t.act('tree-take',nd);ok(cb.tree.includes(nd)&&t.talentsOf(cb).points().left===3-t.TREE_COST.n&&P.tree.join()===P0.join(),'learning there grows Brann\u2019s tree, not yours ('+nd+')');
   t.act('sk-tab','abilities');const PS=JSON.stringify(P.slots);t.act('slot-set','4:whirl');ok(cb.slots[4]==='whirl'&&JSON.stringify(P.slots)===PS,'its skill bar sets its own slots');
   t.act('sk-close');ok(G.mode==='char'&&t.compShown()&&/Brann the Wolf/.test(pn().innerHTML),'and Back returns to its card in the Army window');
   t.act('char-close');t.openSkills('talents');ok(!G.skWho&&/<h2>Skills<\/h2>/.test(pn().innerHTML),'your own Skills page is still yours');t.act('sk-close')}

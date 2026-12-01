@@ -1156,6 +1156,10 @@ try{
  {seed(9007);P.x=-999;P.y=-999;P.tx=P.ty=null;G.chase=null;t.setSpeed(3);let f=0;
   for(;f<4000&&G.day<d0+3;f++){if(!(f%250))Kit.progress('three-day simulation',{frame:f,day:G.day});t.updateWorld(.05)}
   const mode=G.mode;G.mode='world';const s=save();
+  // (W7 moved 2026-12-01, on purpose, on Linux Chromium (a8544ad2 there, was 7b70de7d): the skill trees redesigned (the owner, "Redesign
+  //  the skill tree to make more progression ...", doc/PROFICIENCY_DESIGN.md §11c): the save holds the lords' and chieftains' trees,
+  //  spent on the new trees. Checked: the save with every tree and slots taken out hashes the same before and after (e28111e0); W1-W6,
+  //  W8 and B2 as before. Not re-recorded: to be measured on the owner's machine)
   check('W7',fnv().s(s).x,'the save once 3 days have passed (day '+G.day+', '+f+' more frames, mode '+mode+', '+s.length+' chars)')}
  // ---- begin twice: the same world and the same game as the first begin, a fresh page's
  {Kit.progress('starting second game');seed(9001);t.act('begin','soldier');G.quietEvents=true;G.mode='world';G.modal=false;t.hidePanel();

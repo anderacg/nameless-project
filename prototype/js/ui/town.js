@@ -3,7 +3,7 @@
 const RECRUIT_WHY={barracks:'Upgraded only at a barracks',amount:'Enter a positive whole number with a valid total cost',target:'Choose an existing group of this unit type, or a new group','wounded-group':'Wait for this group’s wounded to return before upgrading it',slot:'No free unit slot: one full unit of its new kind trains, the rest stay, and they need a slot of their own',groups:'Army slot or troop-group limit reached. Train Leadership, choose another group, or make room',gold:'Not enough gold for this order',capacity:'Not enough headcount capacity for this order',volunteers:'Not enough volunteers for this order',standing:'Not enough standing',closed:'No one will enlist while the holding recovers',unavailable:'This holding does not raise that troop',experience:'Needs more experience: fight with them',troops:'No soldiers of that kind',upgrade:'Not a valid troop upgrade','training-unavailable':'Needs an expert trainer of its role (here, or yours in your camp)','companion-unavailable':'This companion is not available here','companion-hired':'Already in your band','invalid-unit':'Unknown recruit'};
 // (a troop name for many: Lancer, Lancers; Spearman, Spearmen)
 const troopsWord=n=>/man$/.test(n)?n.slice(0,-3)+'men':/s$/.test(n)?n:n+'s';
-const recruitmentWhy=r=>r.code==='horses'&&r.horses?r.horses.why:RECRUIT_WHY[r.code]||'';
+const recruitmentWhy=r=>r.code==='horses'&&r.horses?r.horses.why:r.code==='special'?r.why:RECRUIT_WHY[r.code]||'';
 function recruitmentFeedback(r,t){
   if(r.ok){
     if(r.code==='hire')log((r.count>1?r.count+' × '+ST[r.kind].n:cap1(an(ST[r.kind].n.toLowerCase())))+' join'+(r.count>1?'':'s')+' your band.');
@@ -406,9 +406,11 @@ class Barracks extends Place{
     return closed||Timed.of(t).has('turmoil')?'<p class="muted">'+(closed?'No one here will take up arms: '+t.name+' was '+closed+' and is still burying its dead.':t.name+' is in turmoil after changing hands. No one will enlist for '+Timed.of(t).daysLeft('turmoil')+' more days.')+'</p>':'';
   }
   hires(t){return t.races.flatMap(r=>t.hires(r))}
-  // (its desk: the town's troops, their price, its willing, the standing each needs)
-  deskOf(t){return new HireDesk('rec-',{state:G.town,kinds:this.hires(t),cost:hireCost,willing:Math.floor(t.vol||0),why:k=>!canHire(t,k)?'Needs standing '+needFor(k):'',
-    line:k=>'You lead ×'+(P.troops[k]||0),note:'More volunteers come forward each day as the '+t.label+' grows and prospers.',extra:this.volunteers(t),
+  // (its desk: the town's troops and its people's specials (core/recruitment.js specialHires: a few of each, from your level and
+  // renown, what it does on its row), their price, its willing, the standing each needs)
+  deskOf(t){const sp=k=>specialOf(k)?.hire;return new HireDesk('rec-',{state:G.town,kinds:[...this.hires(t),...specialHires(t)],cost:hireCost,willing:Math.floor(t.vol||0),why:k=>!canHire(t,k)?'Needs standing '+needFor(k):specialWhy(k),
+    avail:k=>sp(k)?Math.max(0,sp(k).cap-specialHave(k)):Infinity,
+    line:k=>'You lead ×'+(P.troops[k]||0)+(sp(k)?' of '+sp(k).cap+'. <span class="rec-special">Special: '+htmlText(specialOf(k).what)+'</span>':''),note:'More volunteers come forward each day as the '+t.label+' grows and prospers.',extra:this.volunteers(t),
     hire:(k,n,tgt)=>{const r=recruitment.hire(t,k,n,tgt);if(r.ok)recruitmentFeedback(r,t);return {ok:r.ok,cost:r.cost,why:r.ok?'':recruitmentWhy(r)}}})}
   body(t){
     const s=G.town,tab=t.T.train&&s.recTab==='train'?'train':'hire',v=Math.floor(t.vol||0);

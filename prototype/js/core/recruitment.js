@@ -18,8 +18,9 @@ class RecruitmentService{
     if(!this.rules.troops[k]||!Number.isFinite(this.rules.hire[k]))return fail('invalid-unit');
     if(!troopAmount(n)||!Number.isSafeInteger(cost)||cost<0)return fail('amount');
     if(this.closed(t))return fail('closed');
-    if(!t.races.some(r=>t.hires(r).includes(k)))return fail('unavailable');
+    if(!t.races.some(r=>t.hires(r).includes(k))&&!(this.rules.specials&&this.rules.specials(t).includes(k)))return fail('unavailable');
     if(!this.rules.canHire(t,k))return fail('standing');
+    {const why=this.rules.specialWhy&&this.rules.specialWhy(k,n);if(why)return {...fail('special'),why}}// (a special: your level, renown, the most in your band)
     if((t.vol||0)<n)return fail('volunteers');
     if(this.player.gold<cost)return fail('gold');
     if(this.rules.size()+n>this.rules.capacity())return fail('capacity');
@@ -84,13 +85,18 @@ class RecruitmentService{
   recruitPrisoner(k){const result=this.quotePrisoner(k);if(!result.ok)return result;this.player.gold-=result.cost;this.player.prisoners[k]--;if(this.rules.add)this.rules.add(k,1,this.rules.prisonerTarget?.(k));else this.player.add(k);return result}
 
 }
+/* the special units for hire (data/specials.js SPECIALS; the owner, 2026-12-01): at the barracks of a town of their people, a few of
+   each in your band (hire.cap, the wounded counted), from your level and renown; specialWhy: '' or why not (n more) */
+const specialHires=t=>SPECIALS.on&&t?Object.keys(SPECIALS.kinds).filter(k=>{const K=SPECIALS.kinds[k];return !!K.hire&&t.races.includes(K.people)}):[];
+const specialHave=k=>(P.troops[k]||0)+((P.wounded||{})[k]||0);
+function specialWhy(k,n=1){const H=specialOf(k)?.hire;if(!H)return '';return (P.level|0)<H.lv?'Needs level '+H.lv:(P.renown|0)<H.renown?'Needs renown '+H.renown:specialHave(k)+n>H.cap?'At most '+H.cap+' in your band':''}
 // a soldier's experience in a fight (attacks.js: by the harm he does and his kills), and his group's for fighting, winning and
 // an auto-resolved fight's share; his group gains its men's average (battle/resolution.js groupRanks)
 const TROOP_XP={dmg:.5,kill:6,fight:4,win:4,auto:.6};
 // (a special upgrade: to this tier or up, or into a caster, only with an expert trainer of its role)
 const TRAIN_PLACE={tier:3};
 const recruitment=new RecruitmentService(P,{troops:ST,upgrades:UP,companions:COMPS,compTown:id=>compTown(id),hire:HIRE,xp:TROOP_XP,trainPlace:TRAIN_PLACE,prisonerCost:10,has,effect:tm,
-  lead:()=>skill('lead'),size:partySize,capacity:partyCap,canHire:(t,k)=>canHire(t,k),day:()=>G.day,
+  lead:()=>skill('lead'),size:partySize,specials:t=>specialHires(t),specialWhy:(k,n)=>specialWhy(k,n),capacity:partyCap,canHire:(t,k)=>canHire(t,k),day:()=>G.day,
   upgradeTrainer:(t,to)=>upgradeTrainer(t,to),roster:()=>partyRoster(P),target:k=>recruitTarget(k)||partyRoster(P).groups.find(g=>g.type===k&&partyRoster(P).groupRoom(k,g.id)>0)?.id||'new',
   // (a barracks open to you: a holding with one, not sacked, raided or in turmoil; a mounted kind's horses: horsesFor)
   barracks:t=>!!t&&!!t.T?.tabs?.includes('recruit')&&!recruitment.closed(t),horses:(t,from,to,n)=>horsesFor(t,from,to,n),useHorses:h=>playerInventory.take('gear',h.id,h.own),

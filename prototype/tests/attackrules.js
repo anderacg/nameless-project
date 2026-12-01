@@ -13,6 +13,9 @@ window.ARENA=true;// (the battle screen's own rules, on its own field: tests/har
 //  the owner, "Make hero speed in battle less": your hero's pace in these fights (data/speed.js HERO_SPEED: on foot 39.6, was 50; his
 //  quicker clock no longer on his steps, battle.js HERO_STRIDE). Checked: with HERO_SPEED {foot:50, ride:50, clock:true} every case
 //  gives its value as before. Not re-recorded: to be measured on the owner's machine)
+// (moved 2026-12-01, on purpose, lord_losses alone, on Linux Chromium (its value there d1e3e058, was eeb5fd6c): the skill trees
+//  redesigned (the owner, "Redesign the skill tree to make more progression and more upgrade choices for all paths ...", doc/PROFICIENCY_DESIGN.md §11c): the allied lord's tree, which the snapshot holds, is spent on the new trees (his three points: Strength and two
+//  bonus nodes, was Third Blow and one); every other case as before. Not re-recorded: to be measured on the owner's machine)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t.P,random0=Math.random,measure0=t.measureField,blood0=t.BLOOD.on,manual0=t.MANUAL_HERO,autoSkills0=t.AUTOSK.on;
   // lord_losses re-recorded: an allied lord's fallen man lies in his side's green cloth (battle.js SIDE; the corpse's look, vfx.js), nothing of the fight else
   // (re-recorded 2026-10-19: a new skill, Woodcraft (6b911d6), in every character's skill table, which these snapshots hold; with it taken out every one matches as before: the battle's behaviour unchanged)

@@ -10,8 +10,10 @@ class GameSession{
     // (a skill the save does not have yet, one added since: from 0)
     this.resetPlayer(savedPlayer);
     // (an older save: its trees' nodes of old gone, its attributes and the level's old choice dropped (no migration: its level's points
-    // are spent again on the tree))
-    if(savedPlayer){const p=this.player;p.tree=(p.tree||[]).filter(id=>typeof TREE==='undefined'||TREE[id]);for(const k of ['tp','attr','lvUp','lvPick','pts'])delete p[k]}
+    // are spent again on the tree); a node of the trees before 2026-12-01's that no longer fits where it stands (unreached, its gate not
+    // met, dearer than the points): dropped too, its points back (core/talents.js settle))
+    if(savedPlayer){const p=this.player;p.tree=(p.tree||[]).filter(id=>typeof TREE==='undefined'||TREE[id]);for(const k of ['tp','attr','lvUp','lvPick','pts'])delete p[k];
+      if(typeof talentsOf!=='undefined'&&typeof TREE!=='undefined')talentsOf(p).settle()}
     replace(this.world,makeWorldState());
   }
   // your hero alone made afresh (a new game; a new person in the same world: world/legacy.js), the runtime and the world kept

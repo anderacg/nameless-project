@@ -23,7 +23,8 @@ const dollable=o=>DOLL_FIGS.on&&(!o.mount||DOLL_FIGS.riders)&&!!(window.PX&&PX.d
 // helm its horns, a circlet gold round the brow, a wizard his tall hat, a shaman a skull; several parts a list)
 const DOLL_HELM={coif:['coif','steel'],closedHorned:[['great','steel'],['horns','linen']],bandana:['bandana','team'],pelt_wolf:['peltWolf','#c8c4b8'],pelt_bear:['peltBear','#7a5236'],cap:['cap','steel'],kettle:['kettle','steel'],great:['great','steel'],plume:[['great','steel'],['crest','team']],horned:[['kettle','iron'],['horns','linen']],
   dragon:[['great','steel'],['horns','#e8dcc0']],griffin:[['great','steel'],['crest','#6a9cf0']],
-  wizard:['wizard','purple'],straw:['cap','cloth'],skull:['skull','white'],bandage:['bandage','linen'],circlet:['circlet','gold'],crown:['crown','gold']};
+  wizard:['wizard','purple'],straw:['cap','cloth'],skull:['skull','white'],bandage:['bandage','linen'],circlet:['circlet','gold'],crown:['crown','gold'],
+  antlered:[['hood','forest'],['horns','#9a6a3a']]};// (a Beastcaller's: his hood under a stag's antlers, data/specials.js)
 // a look's parts on the doll, in the game's materials ('team': the side's colour, a tone darker than the palette's lightest: T)
 // (o.helmC: a worn helm's own colour, its first part in it; an armour's colour (a '#rrggbb', the item's) its mail's too)
 // (a tabard to his hips, his thighs his own; a jerkin with no sleeves of its own, his shirt's showing (the owner, 2026-11-07:
@@ -75,7 +76,7 @@ const SIG_PARTS={armband:{slot:'belt',cover:'u',rows:[5,5]},
   beardBraid:{slot:'beard',shape:{at:'head',rows:['.....','.....','.121.','..2..','..3..']}}};
 if(window.PX&&PX.DOLL)Object.assign(PX.DOLL.PARTS,SIG_PARTS);
 function sigParts(o){const S=o.sig,X=[];if(S.strap)X.push(['strap',S.strap]);if(S.satchel)X.push(['satchel',S.satchel]);if(S.mantle)X.push(['mantle',S.mantle]);if(S.scarf)X.push(['scarf',S.scarf]);
-  if(S.feather&&o.helm==='hood')X.push(['feather',S.feather]);if(o.band)X.push(['armband','team']);return X}
+  if(S.feather&&(o.helm==='hood'||o.helm==='antlered'))X.push(['feather',S.feather]);if(o.band)X.push(['armband','team']);return X}
 // its doll's spec: race, skin, hair, beard, parts, the side's colour, pose. Its colours are channels painted at the last (engine/doll.js
 // PX.dollBase, dollPaint): every material by its own name (a ramp or a '#rrggbb', a world army's tint, by its JSON), painted through
 // the game's palette (pal); so one base serves every side and tint. seed: by the man himself (his race, skin and hair, his kit's shapes;

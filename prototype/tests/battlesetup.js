@@ -12,6 +12,11 @@ window.ARENA=true;// (the battle screen's own rules, on its own field: tests/har
 //  owner, "Make hero speed in battle less": your hero's speed stat, which each snapshot holds (data/speed.js HERO_SPEED: on foot 39.6,
 //  was 50). Checked: with HERO_SPEED {foot:50, ride:50, clock:true} every case gives its value as before. Not re-recorded: to be
 //  measured on the owner's machine)
+// (moved 2026-12-01, on purpose, field, reinforced, chief_reuse, siege, beasts, deployment_off, narrow and wide, on Linux Chromium
+//  (tournament and tournament_off as before): the skill trees redesigned (the owner, "Redesign the skill tree to make more progression and more upgrade choices for all paths ...", doc/PROFICIENCY_DESIGN.md §11c): these hash the world's lords, chieftains and
+//  companions whole, their trees spent on the new trees (world/characters.js CLASS_PICK, the cheapest way: core/talents.js pathTo).
+//  Checked on battleresolution's field_win, lord_win and lord_loss (each part of their snapshot hashed apart, before and after): only
+//  a lord's tree and a captive chieftain's moved, every unit on the field and every lord's other fields as before. Not re-recorded)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t.P,W=t.W;
   // (chief_reuse re-recorded 2026-10-21 S4: story and content systems on named streams, seeded per world and per game (owner accepted once); the estates' sort keys drawn before sorting: begin draws the game's number and places the wild game and the beasts from
   // their own streams, so the shared Math.random this case's world runs on after it goes differently; with the streams switched back
