@@ -21,3 +21,24 @@ const BAND_WORDS={
   noun:['Company','Riders','Blades','Lances','Banners','Brothers','Swords','Hounds','Wolves','Ravens','Shields','Spears','Sworn','Band'],
   place:{human:['Ashford','Redwater','Millbrook','Harrowfield','Greyhollow','Westmarch'],dwarf:['Stonehold','Deepforge','Ironpeak','Hammerdeep','Coldvein'],
     elf:['Silverwood','Moonbrook','Thornvale','Starfall','Willowmere'],orc:['Bloodsand','Skullrock','Dustwater','Redfang','Ashgor']}};
+
+
+// Generated-world naming pools: edit these without changing the familiar cast or old world codes.
+const WORLD_NAMING={max:36,count:48,seed:24,code:65536,
+ places:{
+  human:[['Alder','Amber','Barrow','Briar','Cinder','Copper','Dawn','Dun','East','Fair','Fox','Green','Grey','Hazel','Kings','Lark','Raven','Red','Rose','West','White','Winter'],['bridge','brook','bury','crest','dale','fall','field','ford','haven','hearth','hill','holm','mere','stead','vale','watch','wick','wood']],
+  dwarf:[['Anvil','Black','Bronze','Crag','Deep','Ember','Flint','Frost','Gold','Granite','Hammer','Iron','Karn','Khaz','Rune','Silver','Stone','Thorn'],['bastion','crag','deep','delve','drum','forge','gate','hall','hammer','hearth','hold','peak','rak','ridge','vault','vein']],
+  elf:[['Ael','Amber','Briar','Dew','Dusk','Elder','Fern','Glimmer','Ivy','Laurel','Linden','Moon','Silver','Star','Thistle','Willow','Wind'],['bough','brook','dell','fall','glade','glen','grove','haven','leaf','mere','song','spring','vale','veil','well','wood']],
+  orc:[['Ash','Black','Blood','Bone','Burnt','Crag','Dust','Fang','Gor','Iron','Red','Scorch','Skull','Storm','Sun','Thunder'],['claw','crag','fang','fire','gulch','maw','reach','ridge','rock','scar','spire','tooth','tusk','watch','well']],
+  league:[['Anchor','Azure','Bright','Coral','Dawn','Fair','Gull','High','Pearl','Salt','Seaward','Silver','South','Storm','Tide','White'],['bay','break','cliff','cove','harbor','haven','isle','landing','light','mouth','port','quay','reach','sail','shore']]},
+ given:{human:['Aldren','Ansel','Beatrice','Branwen','Cedric','Corwin','Edric','Elinor','Emrys','Gareth','Giselle','Isolde','Leofric','Lucan','Maren','Osric','Rosalind','Rowena','Theobald','Ysabel'],
+ dwarf:['Balin','Bera','Borin','Dagna','Dori','Durin','Edda','Frida','Gilda','Gorin','Haldra','Hrogar','Kelda','Kilra','Morna','Nori','Ragna','Thrain','Torra','Varrik'],
+ elf:['Aelion','Alara','Caelan','Elariel','Elowen','Faelar','Ilyra','Ithriel','Laerion','Liora','Lysara','Maelor','Naeris','Nyriel','Orion','Sylara','Thalion','Vaelis','Ylanna','Zeriel'],
+ orc:['Azgra','Bolka','Durgan','Gashka','Gorak','Grukka','Hagra','Korga','Mogran','Mokra','Raznak','Rukara','Shagra','Snagra','Throg','Ulgra','Urnak','Vorga','Zugra','Zurna'],
+ league:['Alessa','Armand','Cassian','Celia','Dario','Elisa','Ilario','Iona','Isabetta','Ivo','Leona','Marcello','Marina','Nerissa','Orsino','Renzo','Selene','Talia','Valerio','Vittoria']},
+ women:{human:['Beatrice','Branwen','Elinor','Giselle','Isolde','Maren','Rosalind','Rowena','Ysabel'],dwarf:['Bera','Dagna','Edda','Frida','Gilda','Haldra','Kelda','Morna','Ragna','Torra'],elf:['Alara','Elariel','Elowen','Ilyra','Liora','Lysara','Nyriel','Sylara','Ylanna'],orc:['Azgra','Bolka','Gashka','Grukka','Hagra','Korga','Mokra','Rukara','Shagra','Snagra','Ulgra','Vorga','Zugra','Zurna'],league:['Alessa','Celia','Elisa','Iona','Isabetta','Leona','Marina','Nerissa','Selene','Talia','Vittoria']},
+ bynames:{human:['Ashward','Blackthorn','Dawnward','Fairbourne','Greycloak','Hawthorne','Ironmere','Redwyne','Rookwood','Wintermere'],
+ dwarf:['Anvilborn','Bronzebeard','Coalhand','Embervein','Flintshield','Goldmantle','Ironbrow','Runekeeper','Stoneheart','Deepdelver'],
+ elf:['Dawnleaf','Duskweaver','Fernsong','Glenwarden','Moonwhisper','Silverbranch','Starfall','Thornweaver','Willowlight','Windwalker'],
+ orc:['Ashfist','Bloodtusk','Bonebreaker','Dustrunner','Flamefang','Ironjaw','Redscar','Skullcleaver','Stormborn','Thundermaw'],
+ league:['Brightsail','Coralwind','Fairwake','Gullwatch','Pearlwake','Saltwind','Seaglass','Stormsail','Tideborn','Whitewake']}};

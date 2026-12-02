@@ -110,6 +110,24 @@ const LORD_SYL={
 // the name's syllables says so (core/pronouns.js genderHash; no draw), and takes the woman's title. Lord and Lady are drawn as
 // they are; Ser, Warden, Admiral and Captain are either
 const LORD_SHE={Thane:'Clanmother',Warchief:'Warmother',Chief:'Chieftess'};
+// Names have their own stream. Legacy draws still run so changing names does not move the terrain or settlements.
+class WorldNames{
+ constructor(s,attempt=0){this.s=s.names;this.R=seeded(seedNum('world-names:'+(this.s.seed||s.seed)+':'+attempt));this.used=new Set();this.people=new Set();this.pl=0;this.ld=0}
+ draw(a){return a[Math.floor(this.R()*a.length)]}
+ unique(make,used){for(let i=0;i<500;i++){const n=make(i),key=n.toLowerCase();if(!used.has(key)){used.add(key);return n}}let i=2,n=make(0);while(used.has((n+' '+i).toLowerCase()))i++;n+=' '+i;used.add(n.toLowerCase());return n}
+ place(culture,familiar){const custom=this.s.places?.[this.pl++];if(custom)return this.unique(i=>custom+(i?' '+(i+1):''),this.used);
+  if(this.s.style==='familiar')return this.unique(i=>familiar+(i?' '+(i+1):''),this.used);
+  const [A,B]=WORLD_NAMING.places[culture]||WORLD_NAMING.places.human;return this.unique(()=>this.draw(A)+this.draw(B),this.used);
+ }
+ lords(n,original){const out={},titles=Object.values(LORD_SYL).flatMap(a=>a[0]).concat(Object.values(LORD_SHE)),titled=name=>titles.some(t=>name.startsWith(t+' '));
+  for(const fac of PLACE_REALMS){const c=PLACE_PEOPLE[fac],[T]=LORD_SYL[c],L=out[fac]=[],base=original?.[fac]||FACS[fac].lords;
+   for(let i=0;i<n;i++){const custom=this.s.lords?.[this.ld++];if(!custom&&this.s.style==='familiar'){L.push(this.unique(j=>base[i]+(j?' '+(j+1):''),this.people));continue}
+    L.push(this.unique(()=>{const name=custom||this.draw(WORLD_NAMING.given[c])+' '+this.draw(WORLD_NAMING.bynames[c]);if(titled(name))return name;
+     const sex=custom?genderHash(name):WORLD_NAMING.women[c].includes(name.split(' ')[0])?'f':'m',ti=this.draw(T),title=ti==='Lord'||ti==='Lady'?(sex==='f'?'Lady':'Lord'):ti;return (LORD_SHE[title]&&sex==='f'?LORD_SHE[title]:title)+' '+name},this.people));
+   }
+  }return out;
+ }
+}
 // prices: each people's (as today's holdings'), moved by the land (placeMod)
 const PLACE_MOD={human:{grain:.8,iron:1.35,cloth:1.1,timber:1,furs:1.3,spice:1.4},dwarf:{grain:1.3,iron:.75,cloth:1.3,timber:1.2,furs:.8,spice:1.5},
   elf:{grain:.95,iron:1.4,cloth:.85,timber:.65,furs:1.35,spice:1.25},orc:{grain:1.05,iron:1.3,cloth:1.4,timber:1.5,furs:1.2,spice:.65}};
@@ -270,15 +288,15 @@ function* genHoldings(g){
     if(pass>=PLACE.regrow-1||placeEven(m,F,P.map(h=>({tx:h.i%W,ty:(h.i-h.i%W)/W,kind:h.kind,realm:h.f})),N))break}
     placeForts(P,h=>h.f,(a,b)=>d2(a.i,b.i));placeAllKinds(P,(a,b)=>d2(a.i,b.i));
     // their data: realm, races, style, name, prices and note
-    const used=new Set(),ports={};
+    const used=new Set(),ports={},names=g.s.names?new WorldNames(g.s,g.attempt):null;if(names){g.work.names=names;g.work.legacyNames=used}
     for(const h of P){const [tx,ty]=xy(h.i),pp=PLACE_PEOPLE[h.f],c=CLIMS[m.clim[h.i]],water=placePort(m,F,h.i)>=0;
       const races=pp!=='league'?[pp]:F.dF[h.i]<=3?['elf','human']:c==='swamp'||c==='desert'?['human','orc']:F.dM[h.i]<=8?['human','dwarf']:R()<.5?['human','elf']:['elf','orc'];
-      const d={name:placeName(R,races[0],used),realm:h.f,races,kind:h.kind,clim:c,tx,ty,seed:out.length+1};
+      const d={name:(()=>{const name=placeName(R,races[0],used);return names?names.place(pp,name):name})(),realm:h.f,races,kind:h.kind,clim:c,tx,ty,seed:out.length+1};
       if(water&&(pp==='league'||h.kind!=='castle'&&h.kind!=='city'&&!ports[h.f]&&F.dH[h.i]<=2)){d.style='port';ports[h.f]=1}
       else if(h.kind==='village'&&c==='swamp')d.style='stilt';
       if(h.kind!=='castle')d.mod=placeMod(m,F,d,h.i,R);d.note=placeNote(m,F,d,h.i);
       out.push(Object.assign({name:d.name,realm:d.realm},d.style?{style:d.style}:{},d))}
-    g.lords=placeLords(R,Math.round(areaTable(PLACE.lords,N)))}
+    const lordCount=Math.round(areaTable(PLACE.lords,N));g.lords=placeLords(R,lordCount);if(names)g.lords=names.lords(Math.max(4,lordCount),g.lords)}
   // each capital's liking as it was chosen (its own tile a hill, say: the checks', placeCheck), then the ground under each holding
   // opened (forest and hills within 2 tiles: placeOpenUnder)
   g.work.like={};for(const h of out)if(h.kind==='city')g.work.like[h.name]=placeSuit(m,F,PLACE_PEOPLE[h.realm],h.ty*W+h.tx);
@@ -310,9 +328,9 @@ function* genHamlets(g){
   // (a hamlet among them, if any are made: the first, should every draw have made a village; the owner, 2026-11-27, every kind of holding on the map)
   if(P.length&&!P.some(h=>h.kind==='hamlet'))P[0].kind='hamlet';
   yield .8;
-  const used=new Set(own.map(h=>h.name));
+  const used=g.work.legacyNames||new Set(own.map(h=>h.name)),names=g.work.names;
   for(const h of P){const near=own.reduce((a,o)=>(o.tx-h.tx)*(o.tx-h.tx)+(o.ty-h.ty)*(o.ty-h.ty)<(a.tx-h.tx)*(a.tx-h.tx)+(a.ty-h.ty)*(a.ty-h.ty)?o:a,own[0]);
-    const races=[near.races[0]],c=CLIMS[m.clim[h.i]],d={name:placeName(R,races[0],used),realm:null,races,kind:h.kind,clim:c,tx:h.tx,ty:h.ty,seed:g.holdings.length+1};
+    const races=[near.races[0]],c=CLIMS[m.clim[h.i]],d={name:(()=>{const name=placeName(R,races[0],used);return names?names.place(races[0],name):name})(),realm:null,races,kind:h.kind,clim:c,tx:h.tx,ty:h.ty,seed:g.holdings.length+1};
     if(h.kind==='village'&&c==='swamp')d.style='stilt';
     d.mod=placeMod(m,F,d,h.i,R);d.note=placeNote(m,F,d,h.i).replace(/^An? /,'A free ').replace(' village ',h.kind==='hamlet'?' hamlet ':' village ');
     g.holdings.push(d);placeOpenUnder(m,K,d)}
