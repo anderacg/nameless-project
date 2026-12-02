@@ -77,7 +77,7 @@ const PREFS={
   autoskills:prefOnOff(true,()=>autoUI()),// your characters use their skills on their own (Auto skills, K: deploy.js)
   keepform:prefOnOff(true,()=>{if(typeof keepFormUI==='function')keepFormUI()}),// keep formation: two or more groups sent as one block (Shift+K, the order bar's button: commands.js toggleKeepForm)
   bauto:prefOnOff(false),// the AI in command of your army (A), kept for the next battle (setAuto, deploy.js)
-  inklook:prefOnOff(true,v=>{if(typeof INK!=='undefined'){INK.on=v;window.inkHud?.apply();updateHUD(true)}}),// the interface's look: Ink (ui/inkhud.js, ink-hud.css) or Forged (the gold-trimmed oak frames)
+  inklook:prefOnOff(true,v=>{if(typeof INK!=='undefined'){INK.on=v;window.inkHud?.apply();updateHUD(true)}}),// the interface's look: Ink (ui/inkhud.js, ink-hud.css) or Forged (the framed campaign layout)
   ambient:prefOnOff(true),// ambient life: birds, crows, gulls, butterflies, fireflies, fish and small critters on the map, a few birds in battle (drawn only: AMBIENT.on, gfx/ambient.js)
   bfog:prefOnOff(true),// fog of war in battle: each side sees only what its soldiers can (FOG.on, battlefog.js)
   bshake:prefOnOff(true),// screen shake and flash in battle, up close only (SHAKE.on, gfx/vfx.js screenFx)
