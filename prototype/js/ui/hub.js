@@ -31,11 +31,11 @@ function showEsc(msg){
   if(G.mode!=='esc'){if(B&&B.draw)B.draw=null;G.esc={mode:G.mode,html:ov.hidden?null:panel.innerHTML,cls:panel.className,modal:G.modal}}
   G.mode='esc';const E=G.esc,from=E.mode,was=E.page;E.page='menu';G.overArmed=null;
   const tile=e=>{const why=menuWhy(e,E);
-    return '<button type="button" class="gm-tile" data-act="esc-go" data-arg="'+e.id+'"'+(why?' disabled':'')+'>'+fbIcon(e.icon,32)+'<strong>'+e.label+'</strong><kbd>'+e.key+'</kbd>'+(why?'<small>'+htmlText(why)+'</small>':'')+'</button>'};
+    return '<button type="button" class="gm-tile" data-act="esc-go" data-arg="'+e.id+'"'+(why?' disabled title="'+htmlText(why)+'"':'')+'>'+fbIcon(e.icon,32)+'<strong>'+e.label+'</strong><kbd>'+e.key+'</kbd>'+(why?'<small>'+htmlText(why)+'</small>':'')+'</button>'};
   const sys=(a,ico,label,why)=>'<button type="button" class="btn gm-sys-btn" data-act="'+a+'"'+(why?' disabled':'')+'>'+fbIcon(ico,20)+'<span><strong>'+label+'</strong>'+(why?'<small>'+htmlText(why)+'</small>':'')+'</span></button>';
-  fbShow('Paused',escWorld(),'','<div class="fb-scroll gm-body" data-fb-scroll="gm"><div class="gm-tiles" role="group" aria-label="Windows">'+Object.values(MENU_ENTRIES).map(tile).join('')+'</div>'+
-    '<div class="gm-sys" role="group" aria-label="Game">'+sys('esc-saves','save','Save game',escSaveWhy(from))+sys('esc-loads','load','Load game',readSave()?'':'No saved game')+
-    sys('esc-settings','settings','Settings')+sys('esc-main','menu','Main menu')+sys('esc-exit','exit','Exit game')+'</div>'+(msg?'<p class="gold gm-msg" role="status">'+msg+'</p>':'')+'</div>',
+  fbShow('Paused','Day '+G.day,'','<div class="fb-scroll gm-body" data-fb-scroll="gm"><section class="gm-section" aria-label="Company windows"><h3>Company</h3><div class="gm-tiles" role="group" aria-label="Windows">'+Object.values(MENU_ENTRIES).map(tile).join('')+'</div></section>'+
+    '<section class="gm-section" aria-label="Game controls"><h3>Game</h3><div class="gm-sys" role="group" aria-label="Game">'+sys('esc-saves','save','Save game',escSaveWhy(from))+sys('esc-loads','load','Load game',readSave()?'':'No saved game')+
+    sys('esc-settings','settings','Settings')+sys('esc-main','menu','Main menu')+sys('esc-exit','exit','Exit game')+'</div></section><details class="gm-campaign"><summary>Campaign details</summary><div>'+escWorld()+'</div></details>'+(msg?'<p class="gold gm-msg" role="status">'+msg+'</p>':'')+'</div>',
     null,['esc-resume',null,'Resume'],'fb-gm',htmlText(bandName())+', '+(from==='battle'?'in battle':from==='scene'?'in the streets':'on the road'));
   // (under the keyboard: opened, the first window that can open, else Resume; back from a page, the button that opened it)
   const at=was==null?panel.querySelector('.gm-tile:not([disabled])')||panel.querySelector('.nav [data-nav="close"]'):panel.querySelector('[data-act="'+({save:'esc-saves',load:'esc-loads',settings:'esc-settings',world:'esc-wpage'}[was]||'esc-resume')+'"]:not([disabled])');
