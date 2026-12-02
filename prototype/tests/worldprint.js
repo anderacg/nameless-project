@@ -1117,6 +1117,16 @@ const EXPECT={W1:'fdc52781',W2:'99e50804',W3:'d8106001',W4:'444dcdf5',W5:'bc12ad
 //  (world/exertion.js EscapeStamina.run secs, world/critters.js HERD_MIND), and its bolt after a hunt spends too, so game fleeing
 //  a band away from you tires and stops sooner: the save's herds and the movers' places. On Linux Chromium W7 a8544ad2 to 3a07ff92,
 //  W8 d24a5ce7 to 74e9c410; W1-W6 and B2 held. To be measured again on the owner's PC)
+// (W6 and the generated worlds' sums moved 2026-12-02, on purpose, not re-recorded: the owner, 2026-12-01, "Fix bridge generation,
+//  avoid using stair bridge ... the bridge require same level land to be no stair, or going to higher one will require stair", "Also
+//  bridge like in attached picture is also not allow, it's over kill". On a generated world a crossing is laid only straight across
+//  to the nearest land, its banks within a level (world/worldplace.js placeShort, placeRise, PLACE.stair, PLACE_ROAD.xing.stair), so
+//  its bridges, roads and the land by them move: Normal s1 d13b56ff to 3eed5d9b, s2 00c4e252 to b387069b, s3 ac5b694b to 80d2c2af,
+//  Large s1 ce16e24d to 98fd3882; the classic world's crossings as they were (F.strict): its sum held. A deck drawn at its higher
+//  bank's level, not 1.4 levels over its water (gfx/worldways.js bridgeDeck), its run-on and slant (bridgePic, waysOf): W6's first two
+//  spots by day and night, by Ashford's river and its bridges, on Linux Chromium 0fa392ed f8ef4f6f 144f02e9 5522b51f to 526d0ac2
+//  c7847099 12eb5e36 db3c4a4e (W6 5e6dcaa8 to 28447f9f); its third spot as before. W1-W5, W7, W8 and B2 held (W5 200ea792 here
+//  before and after: the bridges are their own layer, not painted into the ground). To be measured again on the owner's PC)
 const SUMS={classic:'ae8faef9','Normal s1':'d13b56ff','Normal s2':'00c4e252','Normal s3':'ac5b694b','Large s1':'ce16e24d'};
 const r0=Math.random,pn=performance.now,t0=pn.call(performance),restorePaint=Kit.paintProgress();
 Kit.progress('worldprint start');

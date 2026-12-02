@@ -114,7 +114,8 @@ const WORLD_FLORA={step:9,
    Its look by the land it runs through (biome, the climates' order: grass, frost, desert, swamp; the owner: "make it blend more
    naturally with biomes"): mix of the ground's colour in it, and the ground over it in patches where its noise passes patch (snow,
    sand drifts, mud); at a dead end it narrows and fades into the land over fade game px.
-   bridge: its deck clear levels over the water, the road ramped up to it within ramp game px of each end; along its road's line
+   bridge: its deck at its higher bank's level (the owner, 2026-12-01: "the bridge require same level land to be no stair"; worldways.js
+   bridgeDeck: it stood 1.4 levels over its water, over both banks), the road ramped up to it within ramp game px of each end; along its road's line
    across the water, over game px onto each bank; over open space (water, or more than open px under its beams) a pile every pile px
    at most (a stone bridge's arch every arch), evenly, nothing under it where its bank carries it; rails rail px tall, a
    post every post px; no pier standing out of its sides within cut.end px of its very end (its abutment on the bank); its shadow shade px to the south-east and cast x its height over what lies under it more (east, south: worldways.js bridgePic), shadow its alpha (0-255); to a bank lower than its deck it comes down by stairs (the owner, 2026-11-21: "Why dont you make a stairs based on the height that player have to go up?"; worldways.js bridgeFall): a step of stair.rise down every stair.tread px (lab px), as many as its height, its treads shaded stair.shade by turns, each one's edge lit stair.nose, its riser stair.riser; down its middle a cart way with no steps, stair.cart of its half-width each side of its middle line, falling as the stairs do (worldways.js bridgeSlope), its surface the deck's shaded stair.slope, a kerb stair.kerb between it and the stairs; one on them looked for within stair.run game px past its end; the road raised to its deck within fill game px of each end (0: none, the bank left as it lies and the stairs down to it; it was ramp px, an earth fill up to the deck, both its ends at one height); the road's fill under only abut game px of each
@@ -131,7 +132,7 @@ const WORLD_WAYS={river:{step:1,spring:2.4,simp:.45,meanderL:110,meanderBig:18,h
   flow:{lane:1.5,gate:22,on:.55,speed:10,period:30,len:7,edge:.7,smooth:2.5,stride:5,
     wide:{hw:[1.5,9],edge:[.55,.88],on:[.62,.52],len:[5,11],mid:.45,speed:[1.3,.8],per:3.2},ink:[.5,.3,.16]}},
   road:{hw:[13,13],sh:22,vary:.18,bend:3,grade:.06,fade:36,biome:{mix:[.1,.3,.35,.22],patch:[.72,.56,.58,.6]},track:.42,wander:1.3,gravel:.07,puddle:.74,edge:3,wall:5},
-  bridge:{clear:1.4,ramp:28,over:6,abut:4,open:3,brook:{span:3,clear:.6,apart:24,ford:1.6},pile:12,arch:26,rail:5,post:8,shade:3,shadow:96,
+  bridge:{ramp:28,over:6,abut:4,open:3,brook:{span:3,clear:.6,apart:24,ford:1.6},pile:12,arch:26,rail:5,post:8,shade:3,shadow:96,
     flag:{w:6,h:4,mortar:.86,kerb:2,vary:.14},cut:{out:5,half:3,end:10},reach:28,diag:.45,walk:2,cast:[.55,.3],fill:0,stair:{rise:2,tread:3,shade:[1,.92],nose:1.12,riser:.7,run:24,cart:.55,kerb:.8,slope:.95}}};
 // (prints: every band's, one system since 2026-12-01: data/tracks.js TRACKS, gfx/tracks.js)
 /* a footprint's shape (gfx/tracks.js printFoot; the owner, 2026-11-17: "Tracks footprints is in the wrong position and not realistic"):
