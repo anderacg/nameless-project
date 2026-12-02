@@ -436,6 +436,20 @@ select.sel{background:var(--shade);color:var(--fg);border:1px solid var(--line);
 /* the quests you track, under the band card (ui/questtrack.js); a quest just taken below them, its bar running down */
 .qtrack{position:absolute;left:var(--e-l);top:calc(var(--e-t) + 210px);width:272px;display:flex;flex-direction:column;gap:6px;pointer-events:auto}
 .qtrack[hidden]{display:none}
+/* quick access (ui/questtrack.js QuickBar): round icons pinned at the bottom right, a column over the bottom bar's buttons, Quests
+   (the tracker shown or folded, the count you track on it) and Gear (your equipment), each its name on a tag across its foot */
+.quickbar{position:absolute;right:var(--e-r);bottom:var(--e-b,12px);display:flex;flex-direction:column;gap:14px;pointer-events:auto;z-index:2}
+.quickbar[hidden]{display:none}
+/* (on a phone over its dock till the dock is measured: ui/questtrack.js QuickBar#place) */
+.screen.mobile-world .quickbar{bottom:calc(var(--e-b) + var(--mobile-hud-height,56px) + 12px)}
+.qb-btn{position:relative;display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:1px solid var(--trim);border-radius:50%;background:var(--hud-face);color:var(--fg);box-shadow:var(--float);cursor:pointer}
+.qb-btn .qb-art{display:block;width:26px;height:26px;pointer-events:none}
+.qb-btn[aria-expanded="true"]{border-color:var(--trim-hi)}
+.qb-btn:focus-visible{outline:2px solid var(--trim-hi);outline-offset:1px}
+.qb-tag{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);padding:0 5px;border:1px solid rgba(226,189,104,.55);border-radius:6px;background:var(--hud-face);font:700 9px/11px Arial,sans-serif;color:var(--fg);white-space:nowrap;pointer-events:none}
+.qb-n{position:absolute;top:-3px;right:-3px;min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;border-radius:8px;background:var(--accent);color:#211a11;font:700 10px/16px Arial,sans-serif;text-align:center;pointer-events:none}
+.qb-n[hidden]{display:none}
+.screen:not([data-mode="world"]) .quickbar{display:none}
 .qt-list,.qt-pop{background:var(--hud-face);border:1px solid var(--trim);border-radius:var(--r-md);box-shadow:var(--float),inset 0 0 0 1px var(--shade);padding:6px 8px}
 .qt-head,.qt-new{display:block;font-size:var(--fs-2xs);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--trim-hi);margin-bottom:3px}
 .qt-row{display:block;width:100%;min-height:var(--tap);padding:4px 4px 5px;font:inherit;text-align:left;color:var(--fg);background:none;border:0;border-left:2px solid transparent;cursor:pointer}
@@ -1715,6 +1729,8 @@ img[src^="art/portrait/game/"]{image-rendering:auto;object-fit:cover;box-sizing:
 .screen.mobile-world .toasts{bottom:calc(var(--e-b) + var(--mobile-hud-height,108px) + 12px);width:min(75%,380px)}
 .screen.mobile-world .lgroup{bottom:calc(var(--e-b) + var(--mobile-hud-height,108px) + 12px)}.screen.mobile-world.party-open .lgroup{display:none}
 .screen.mobile-world.party-open .toasts,.screen.mobile-world:has(#worldSpeedChoices:not([hidden])) .toasts{display:none}
+/* (the quick bar and the tracker's offer step aside while the speeds are open, the whole tracker too under the map's drawer, as wide as the screen, and the party's details: the owner, 2026-12-02, "Make sure all panel show in the menu ir screen are not colliding") */
+.screen.mobile-world.party-open :is(.quickbar,#qtrack),.screen.mobile-world:has(#worldMapChoices:not([hidden])) :is(.quickbar,#qtrack),.screen.mobile-world:has(#worldSpeedChoices:not([hidden])) :is(.quickbar,#qtrack .qt-pop){display:none}
 .screen.mobile-controls .overlay:has(.fb-gm){align-items:flex-end;padding:0}
 .screen.mobile-controls .panel:has(.fb-gm){width:100%;height:min(620px,85%);max-height:calc(100% - var(--e-t));border-radius:12px 12px 0 0;border:1px solid var(--trim);padding:0;padding-bottom:var(--sa-b)}
 .screen.mobile-controls .fb-gm .gm-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.screen.mobile-controls .fb-gm .gm-tile{min-height:64px}.screen.mobile-controls .fb-gm .gm-tile kbd{display:none}.screen.mobile-controls .fb-gm .gm-sys{grid-template-columns:repeat(2,minmax(0,1fr))}.screen.mobile-controls .fb-gm .gm-sys-btn{min-height:44px;justify-content:flex-start}

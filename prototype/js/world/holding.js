@@ -197,7 +197,7 @@ function setCamps(list,m){CAMP_SPOTS.length=0;for(const c0 of list){const c=m?ca
 function campOffEdge(c,m){const E=EDGE_PLACE,[rx,ry]=E.r,W=m.w,H=m.h,K=m.kind,R=E.camp;
   const by=(x,y)=>edgeNear((x+.5)*TILE-rx,(y+.5)*TILE-ry,(x+.5)*TILE+rx,(y+.5)*TILE+4,m);if(!by(c.tx,c.ty))return c;
   const clear=(cx,cy)=>{for(let y=cy-2;y<=cy+1;y++)for(let x=cx-1;x<=cx+2;x++){if(x<1||y<1||x>=W-1||y>=H-1)return false;const t=K[y*W+x];if(t===T_ROAD||t===T_WATER||t===T_MOUNT||t===T_FORD)return false}return true};
-  const B=ledgeBits(m),D=[[1,0,1],[0,1,2],[-1,0,4],[0,-1,8]],s=c.ty*W+c.tx,seen=new Set([s]),q=[s];let best=null,bd=1e9;
+  const B=ledgeBits(m,null,'land'),D=[[1,0,1],[0,1,2],[-1,0,4],[0,-1,8]],s=c.ty*W+c.tx,seen=new Set([s]),q=[s];let best=null,bd=1e9;
   for(let h=0;h<q.length;h++){const i=q[h],x=i%W,y=(i-x)/W,d=(x-c.tx)*(x-c.tx)+(y-c.ty)*(y-c.ty);if(h&&d<bd&&clear(x,y)&&!by(x,y)){bd=d;best={tx:x,ty:y}}
     for(const [dx,dy,bo] of D){const nx=x+dx,ny=y+dy,j=ny*W+nx;if(Math.abs(nx-c.tx)>R||Math.abs(ny-c.ty)>R||nx<0||ny<0||nx>=W||ny>=H||seen.has(j)||!walkTile(j,m)||B[i]&bo)continue;seen.add(j);q.push(j)}}
   if(best)for(let y=best.ty-1;y<=best.ty;y++)for(let x=best.tx;x<=best.tx+1;x++){K[y*W+x]=T_OPEN;m.high[y*W+x]=0}

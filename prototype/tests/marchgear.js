@@ -63,7 +63,9 @@ Kit.suite(({ok,info})=>{
    const day=drawn(u),dayLit=t.LIGHTQ.length;ok(day.length===(R.get(u).flag?2:1)&&!dayLit,'by day no torch, no light');
    dark(true);const night=drawn(u),L=t.LIGHTQ[0],x=Math.round(u.x-cam.x),y=Math.round(u.y-cam.y);
    ok(night.length===day.length+1&&gear().has(night[night.length-1])&&t.LIGHTQ.length===1&&Math.abs(L.x-x)<=8&&L.y<y-3&&L.y>y-20,'at night a torch in his hand, drawn over him, its light at its flame over his feet ('+[L?.x-x,L?.y-y]+')');
-   const n=A.units.reduce((s,u)=>s+(R.get(u).torch?1:0),0);let lights=0;for(const v of A.units){drawn(v);lights+=t.LIGHTQ.length}ok(lights===n,'every torch is lit, and only those ('+lights+')');
+   const n=A.units.reduce((s,u)=>s+(R.get(u).torch?1:0),0);let lights=0,sum=0,most=0;for(const v of A.units){drawn(v);lights+=t.LIGHTQ.length;for(const q of t.LIGHTQ){sum+=q.s??1;most=Math.max(most,q.s??1)}}ok(lights===n,'every torch is lit, and only those ('+lights+')');
+   // (the owner, 2026-12-02: "Torch power is too bright and i cannot see my characters": a torch a share of a fire's light, a band's together no more than M.band)
+   ok(n>1&&most<=M.glow+1e-9&&sum<=M.band+1e-9&&Math.abs(sum-Math.min(n*M.glow,M.band))<1e-6,'its torches light less than a fire each ('+most.toFixed(2)+'), all '+n+' together '+sum.toFixed(2)+' of a fire\'s light, no more than '+M.band);
    const far={x:cam.x+5000,y:cam.y};window.eval('LIGHTQ=[]');let out=0,w=null;t.ctx.drawImage=function(s){const o=s&&s.src||s;if(o!==w&&!o?.fist)out++};try{for(const v of A.units){w=held(v);window.drawMarcher(v,lord,far)}}finally{t.ctx.drawImage=img0}
    ok(out===A.units.length&&!t.LIGHTQ.length,'a man off the screen shows no gear')}
   // ---- an army of shields: one torch all the same

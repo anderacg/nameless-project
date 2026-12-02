@@ -36,6 +36,10 @@ class InkHud{
     const root=document.documentElement.style;root.setProperty('--ink-frame',this.frameUrl);root.setProperty('--ink-ring','url('+this.ring(INK.ring.px,INK.ring.band,11).toDataURL()+')');
     root.setProperty('--ink-rim','url('+this.ring(256,256/2*INK.rim.share,23).toDataURL()+')');
     this.corners();this.apply();
+    // (laid out again whenever what it is laid by changes size or comes into sight (the owner, 2026-12-02: "Why quest panel collide with
+    //  other panel? Make sure all panel show in the menu ir screen are not colliding"): it was measured only as the HUD was brought up
+    //  to date, so a card measured while hidden stood 0 px tall and the tracker lay over it until the next update)
+    if(typeof ResizeObserver!=='undefined'){const ro=new ResizeObserver(()=>this.place());ro.observe(this.hero);ro.observe(screen);this.ro=ro}
   }
   // Ink changes its HUD frame; shared window materials stay under game-panels.css.
   apply(){this.screen.classList.toggle('ink',INK.on);if(INK.on)this.screen.style.setProperty('--campaign-frame',this.frameUrl);else this.screen.style.removeProperty('--campaign-frame')}
@@ -108,8 +112,6 @@ class InkHud{
       bar('hp','HP',100*hp/max,hp+'/'+max,hp<max*.35)+'<span class="ink-pair">'+bar('sta','STA',sta,sta+'%',sta<SUPPLY.tired)+bar('mor','MOR',mor,mor+'%',mor<30)+'</span>'+
       '<span class="ink-res">'+res('gold','Gold',P.gold.toLocaleString('en'))+res('food','Food',days(S.foodDays),S.foodDays<1)+res('water','Drink',days(S.drinkDays),S.drinkDays<1)+'</span></span>';
     setHtml(this.hero,html);this.hero.setAttribute('aria-label',htmlText(bandName())+'. Your hero\'s health '+hp+' of '+max+', stamina '+sta+'%, morale '+mor+'%; gold '+P.gold+', food '+days(S.foodDays)+', drink '+days(S.drinkDays)+'. Party status');
-    // (the quests and the party's details start under the card, however tall it stands)
-    this.screen.style.setProperty('--ink-hero-h',this.hero.offsetHeight+'px');
     this.hero.setAttribute('aria-expanded',String(this.screen.classList.contains('party-open')));
     // (one quest shown, the tracked one, and how many more on its tag: ink-hud.css)
     const head=document.querySelector('#qtrack .qt-list:not(.qt-road) .qt-head');if(head){const n=head.parentNode.querySelectorAll('.qt-row').length,more=n>1?'+'+(n-1)+' more':'';if(head.dataset.more!==more)head.dataset.more=more}
@@ -118,7 +120,16 @@ class InkHud{
     //  its weather; its time is the dial's)
     const D=dayParts(),line=[D.day,D.season,D.weather].filter(Boolean).join(' · ');
     setHtml(this.day,htmlText(line));this.day.setAttribute('aria-label',line+', '+D.time);this.day.title=D.tip||D.time;setHtml(this.hour,D.sky);this.hour.title=D.time;
-    const m=window.campaignHud.mobileMini,host=m.parentNode.getBoundingClientRect(),r=m.getBoundingClientRect();
+    this.place();
+  }
+  // where its parts stand, by what they hang from: the tracker and the party's details under the card, however tall it stands; the dial
+  // and the day on and under the minimap. Each only once what it is measured by is laid out (a part hidden measures 0: kept as it was)
+  place(){if(this.hero.hidden)return;const m=window.campaignHud?.mobileMini;
+    const hh=this.hero.offsetHeight;if(hh)this.screen.style.setProperty('--ink-hero-h',hh+'px');
+    if(!m||m.hidden)return;if(this.mo!==m&&this.ro){this.ro.observe(m);this.mo=m}
+    const host=m.parentNode.getBoundingClientRect(),r=m.getBoundingClientRect();if(!r.width)return;
+    // (the room left of it, so the party's details stop short of it)
+    this.screen.style.setProperty('--ink-dial-x',r.left-host.left+'px');
     // (the day and night round its rim, laid over it; drawn again as the hour moves on)
     Object.assign(this.dial.style,{left:r.left-host.left+'px',top:r.top-host.top+'px',width:r.width+'px',height:r.height+'px'});this.dialDraw(r.width);
     {const A=INK.dial,ro=r.width/2-A.rim*r.width,rc=ro-A.band*r.width/2,a=Math.PI+Clock.frac*2*Math.PI;this.hour.style.left=r.left+r.width/2+Math.cos(a)*rc-host.left+'px';this.hour.style.top=r.top+r.height/2+Math.sin(a)*rc-host.top+'px'}

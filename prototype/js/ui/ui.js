@@ -90,7 +90,7 @@ const PREFS={
   // gpu, the screen's canvas left to the GPU (core.js RENDER.gpu), read as the page loads
   painters:{def:'auto',read:s=>['auto','on','off'].includes(s)?s:'auto',write:String,apply:()=>{if(typeof ArtWorkers!=='undefined')ArtWorkers.stop()}},
   paintahead:prefOnOff(false,v=>{ART_PACE.ahead=v?ART_PACE.lead:0}),
-  mapart:{def:'std',read:s=>['std','tiles','atlas'].includes(s)?s:'std',write:String,apply:()=>{if(typeof WorldArt!=='undefined')WorldArt.invalidate()}},
+  mapart:{def:'std',read:s=>['std','tiles','atlas'].includes(s)?s:'std',write:String,apply:()=>{if(typeof WorldArt!=='undefined')WorldArt.invalidate();if(typeof ledgeRepaint==='function')ledgeRepaint()}},
   gpu:prefOnOff(false),
   // dev mode (Settings → Developer tools, or the developer console's devmode): what only a developer wants on the map: the count
   // over an army's or a herd's banner, the tally over a fight (the owner, 2026-11-14: "remove the numbers above the group, make it

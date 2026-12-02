@@ -11,14 +11,16 @@
    drawMarcher draws them: marchGear, then back before his body and front after it ---------- */
 /* MARCH_GEAR, the one table. flags, torches: each on or off; flag, torch: the share of a group's men who carry one; pole: a
    flag's spear by the weapon it stands for, [the weapon it is drawn as, its length] (the flags themselves the battle's:
-   BATTLE_BANNER); brand: the torch held [angle (degrees: 0 forward, -90 up), haft px]; light: its light's reach (px); fade: the
+   BATTLE_BANNER); brand: the torch held [angle (degrees: 0 forward, -90 up), haft px]; light: its light's reach (px); glow: its
+   light's strength (a camp fire's 1), band: the most an army's torches give together, shared out (the owner, 2026-12-02: "Torch
+   power is too bright and i cannot see my characters": each torch a fire's whole, a band's ten burned it white); fade: the
    darkness by which a torch is fully lit (it fades in as night falls, out before dawn); flutter: a flag's waves a second as he
    walks; cull: px past the screen's edge a man still shows his; banner: the map's flags against the battle's (BATTLE_BANNER), smaller
    and flown higher (the owner, 2026-11-25: "flag on unit seems too big or it draw over the unit"): a spear's cloth (cloth, each shape's
    [w, h]: a banner 10 x 7, its device whole), its spear pole px longer; a back flag's pole (back: h px) and a realm's hung banner (hang:
    7 x 8, its device inside the trim), so the cloth flies clear of his head */
 const MARCH_GEAR={flags:true,torches:true,flag:.2,torch:.2,pole:{spear:['spear',15],pike:['pike',18],javelin:['javelin',14],lance:['spear',18]},
-  brand:[-104,5],light:14,fade:.25,flutter:3,cull:40,
+  brand:[-104,5],light:14,glow:.4,band:.9,fade:.25,flutter:3,cull:40,
   banner:{cloth:{banner:[10,7],rag:[9,7],pennant:[9,6],trade:[7,4]},pole:11,back:{h:25,up:3},hang:{on:true,w:7,h:8,bar:3}}};
 // (a marcher id's hash: his rank in his group)
 const marchHash=id=>{let h=Math.imul((id|0)^0x5bd1e995,0x9e3779b1);h^=h>>>15;h=Math.imul(h,0x85ebca6b);return(h^h>>>13)>>>0};
@@ -41,8 +43,8 @@ function marchRoles(A){const G=MARCH_GEAR;let R=MARCH_ROLES.get(A.units);if(R&&R
     men.forEach((u,i)=>{if(i<nf){const r=R.get(u);r.flag=true;r.pole=r.kit.pole}});
     for(const pass of [false,true])for(const u of men){const r=R.get(u);if(nt>0&&r.kit.free&&!r.torch&&(pass||!r.flag)){r.torch=true;nt--;lit++}}}
   // (no free hand in it: its leader, else its first man, holds one by his shield)
-  if(!lit&&G.torch>0){const u=A.units.find(u=>R.get(u)?.kit&&u.character)||[...R.keys()].sort((a,b)=>marchHash(a.id)-marchHash(b.id))[0];if(u)R.get(u).torch=true}
-  return R}
+  if(!lit&&G.torch>0){const u=A.units.find(u=>R.get(u)?.kit&&u.character)||[...R.keys()].sort((a,b)=>marchHash(a.id)-marchHash(b.id))[0];if(u){R.get(u).torch=true;lit=1}}
+  R.lit=lit;return R}
 /* the pictures, each drawn once and kept, outlined as the weapons are (weapons.js weaponSprite): a flag's cloth, a spearman's flag
    on his spear (by its angle's step, the army's banner, his skin, its wave), a back flag (by banner and wave) and a torch (by his
    skin and its flame's flicker) */
@@ -71,7 +73,7 @@ function torchSprite(skin,f,lean){const on=FLAMES.on,key=(on?'fT'+(lean|0)+',':'
    by its corner) */
 class MarchKit{
   of(u,o,x,y,sx){this.owner=o;this.u=u;this.x=x;this.y=y;this.sx=sx;this.flag=null;this.torch=0;this.bare=false;this.r=null;const G=MARCH_GEAR,m=G.cull;
-    if(!(G.flags||G.torches)||x<-m||y<-m||x>VW+m||y>VH+m)return this;const A=MARCH_ARMIES.get(o),r=A&&marchRoles(A).get(u);if(!r)return this;this.r=r;
+    if(!(G.flags||G.torches)||x<-m||y<-m||x>VW+m||y>VH+m)return this;const A=MARCH_ARMIES.get(o),R=A&&marchRoles(A),r=R&&R.get(u);if(!r)return this;this.r=r;this.lit=R.lit||1;
     if(r.flag&&G.flags){const b=o.banner?.();if(b&&typeof b==='object'){this.flag=b;this.bare=!!r.pole}}
     if(r.torch&&G.torches&&Clock.isNight)this.torch=Math.min(1,Clock.darkness()/G.fade);return this}
   // (a flag's wave: still while he stands, MARCH_GEAR.flutter a second as he walks)
@@ -87,7 +89,7 @@ class MarchKit{
     // light at the flame's foot, with its pool on the ground at his feet (g))
     if(this.torch>0&&s.free){const on=FLAMES.on,c=on?torchSprite(this.r.kit.skin,fireFrameAt(fireTime(),this.u.id),marchWalks(this.u)?-FLAMES.lean:0):torchSprite(this.r.kit.skin,Math.floor(performance.now()/120+this.u.id)%2),a=ctx.globalAlpha,hx=bx+s.free[0],hy=by+s.free[1];
       ctx.globalAlpha=a*this.torch;ctx.drawImage(c,hx-c.R,hy-c.R);ctx.globalAlpha=a;
-      const L={x:Math.round(this.x+this.sx*(hx+c.fx)),y:Math.round(this.y+Math.abs(this.sx)*(hy+c.fy)),r:MARCH_GEAR.light};if(on){L.id=this.u.id;L.g=Math.max(0,this.y-L.y)}LIGHTQ.push(L)}}
+      const L={x:Math.round(this.x+this.sx*(hx+c.fx)),y:Math.round(this.y+Math.abs(this.sx)*(hy+c.fy)),r:MARCH_GEAR.light,s:Math.min(MARCH_GEAR.glow,MARCH_GEAR.band/this.lit)};if(on){L.id=this.u.id;L.g=Math.max(0,this.y-L.y)}LIGHTQ.push(L)}}
 }
 const MARCH_KIT=new MarchKit();
 const marchGear=(u,o,x,y,sx)=>MARCH_KIT.of(u,o,x,y,sx);
