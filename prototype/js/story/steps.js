@@ -204,6 +204,7 @@ class LairQuest extends StepQuest{
   setup(t,lord,s){
     const own=s&&s.site!=null?W.sites.find(x=>x.i===s.site):null,lair=own&&(own instanceof Lair||own instanceof Cave)&&!own.cleared?own:s&&LairQuest.near(s.near||t,s.band);// (a cave given, as a chain's beast's: it, not the nearest hideout)
     if(!lair)return false;
+    this.strict=!!s.strict;
     this.band=s.band||lair.band;
     this.bind(lair);
     this.giver=t.name;
@@ -248,6 +249,7 @@ class LairQuest extends StepQuest{
   lapse(){
     const s=this.lair();
     if(s&&!s.cleared)return super.lapse();
+    if(this.strict)return this.fail('The target is no longer available; no penalty is charged.','left');
     const n=LairQuest.near(this.to,this.band,STEP.retarget);
     if(!n)return this.pay('gone','gone');
     const was=this.to.name;

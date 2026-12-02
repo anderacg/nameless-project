@@ -125,11 +125,11 @@ const DevConsole={
       if(!best)throw Error('No walkable spot by '+name+'.');return this.teleport(best[0],best[1])};
     if(cmd==='ander'||cmd==='enc'&&/^(wounded|traveller)\s+ander$/i.test(arg)){if(G.mode!=='world')throw Error('Spawn from the campaign map.');
       if(!Wounded.anderFree())throw Error('Ander The Fallen has been met already this game (never twice), or lies on the road or rides in a chain now.');
-      const K=kindOf('encounter','traveller'),p=roadSpot(K.on,0,K.near)||roadSpot('wild'),e=p&&roadSpawn('traveller',p[0],p[1]);if(!e)throw Error('No spot for him here: try elsewhere.');
+      const K=kindOf('encounter','traveller'),p=roadSpot(K.on,0,K.near,K.id)||roadSpot('wild'),e=p&&roadSpawnAt('traveller',p[0],p[1]);if(!e)throw Error('No spot for him here: try elsewhere.');
       Wounded.ander(e);return 'Ander The Fallen lies wounded '+Math.round(e.fromYou()/TILE)+' tiles to the '+compass(e.x-P.x,e.y-P.y)+'. Tend his wounds, take him home and clear his attackers’ hideout: he joins you.'}
     if(cmd==='enc'){const ks=Kinds.on('encounter','travelHour');if(!arg)return 'Encounter kinds: '+ks.map(K=>K.id+' ('+K.n+')').join(', ');
       const K=find(ks,arg);if(!K)throw Error('No encounter kind '+arg+'. Type enc for the list.');if(G.mode!=='world')throw Error('Spawn from the campaign map.');
-      const p=roadSpot(K.on,0,K.near)||roadSpot('wild'),e=p&&roadSpawn(K.id,p[0],p[1]);if(!e)throw Error('No spot for a '+K.n.toLowerCase()+' here: try elsewhere.');
+      const p=roadSpot(K.on,0,K.near,K.id)||roadSpot('wild'),e=p&&roadSpawnAt(K.id,p[0],p[1]);if(!e)throw Error('No spot for a '+K.n.toLowerCase()+' here: try elsewhere.');
       return K.n+' ('+K.id+') spawned '+Math.round(e.fromYou()/TILE)+' tiles to the '+compass(e.x-P.x,e.y-P.y)+'.'}
     if(cmd==='quest'){const ks=Kinds.all('quest');if(!arg)return 'Quest kinds: '+ks.map(K=>K.id).join(', ');
       const K=find(ks,arg);if(!K)throw Error('No quest kind '+arg+'. Type quest for the list.');const t=Spatial.nearestHolding(P.x,P.y);

@@ -234,7 +234,7 @@ const Outcome={
     // a quest chain of that kind (thread, its old name, read too: a saved quest's reward may carry it), what it knows to begin with (story/questchain.js QuestChain.start)
     start:{
       apply(v,ctx,res){
-        res.started=(v.questChain||v.thread)?QuestChain.start(v.questChain||v.thread,v.memory):roadSpawn(v.k,v.x,v.y);
+        res.started=(v.questChain||v.thread)?QuestChain.start(v.questChain||v.thread,v.memory):roadSpawnAt(v.k,v.x,v.y);
       },
       text:v=>'then: '+((v.questChain||v.thread)?kindOf(QUESTCHAIN_SHAPE,v.questChain||v.thread):kindOf('encounter',v.k)).n.toLowerCase(),
     },

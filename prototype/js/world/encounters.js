@@ -87,7 +87,7 @@ class Shepherd extends Encounter{
     const S=ENC_SHEEP,R=roadSt(),r=roadRng(),n=r.int(S.n[0],S.n[1]),at=[];
     for(let k=0;k<60&&at.length<n;k++){
       const a=r.next()*6.2832,d=S.r[0]+r.next()*(S.r[1]-S.r[0]),x=this.x+Math.cos(a)*d,y=this.y+Math.sin(a)*d,tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);
-      if(tx<2||ty<2||tx>=MW-2||ty>=MH-2||!passable(tAt(tx,ty))||occAt(tx,ty)||!Router.reach(P,{x,y})||at.some(([u,v])=>Math.hypot(u-x,v-y)<14))continue;
+      if(tx<2||ty<2||tx>=MW-2||ty>=MH-2||!EncounterSites.walk(x,y,4)||!Router.reach(this,{x,y})||this.origin&&!EncounterSites.near(townBy(this.origin.town),this.origin.estate,{x,y})||at.some(([u,v])=>Math.hypot(u-x,v-y)<14))continue;
       at.push([x,y]);
     }
     if(at.length<2)return false;
