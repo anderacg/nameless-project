@@ -10,19 +10,44 @@
      holding's streets: scene/scene.js), comp (a companion's talk, its giver.comp: CompanionSpeaker);
    - its conditions (when, its giver's at: story/forms.js conditions), once (once a game) or cool (days before it is offered
      again: the day it last ended, QuestChain.once('book:'+id)), the same few a holding a week (a hash, no draw) ---------- */
+// A local introductory route, regional work and a real boss home; all targets are existing world objects.
+const QUEST_PROGRESSION={siteRadius:40,bossRadius:100,combatRatio:1.2};
+class QuestProgression{
+  static completed(id,town){return QuestChain.once('book-complete:'+id+(town?':'+town:''))!=null}
+  static field(t){if(!t||t.gone||t.ruined?.()||foeAt(t)||!Gates.admits(t).ok)return null;
+    for(const k of ['pasture','farm']){const p=EncounterSites.meeting(t,k);if(p)return{...p,name:ESTATES[k].n+' of '+t.name}}
+    const p=wellGate(t);return p&&EncounterSites.walk(p.x,p.y,2)&&Router.reach(P,p)?{x:p.x,y:p.y,name:'Approach to '+t.name}:null;
+  }
+  static site(t){if(!t)return null;return W.sites.filter(s=>s instanceof Hideout&&!s.within&&!s.cleared&&Math.hypot(s.x-t.x,s.y-t.y)<=QUEST_PROGRESSION.siteRadius*TILE&&Router.reach(P,s)&&s.guess().pw<=Math.max(1,partyPower())*QUEST_PROGRESSION.combatRatio).sort((a,b)=>qTiles(a,t)-qTiles(b,t))[0]||null}
+  static boss(t){if(!t||!BOSSES.on)return null;for(const id of Object.keys(BOSSES.kinds)){const site=Bosses.home(id);if(site&&!site.cleared&&Bosses.state.dead[id]==null&&Math.hypot(site.x-t.x,site.y-t.y)<=QUEST_PROGRESSION.bossRadius*TILE&&Router.reach(P,site))return{id,site}}return null}
+  static reward(th,kind){const t=townBy(th.memory.town);if(!t||t.gone)return;
+    if(kind==='supply'){ensureEcon(t);t.stock.grain=(t.stock.grain||0)+12;t.stock.tools=(t.stock.tools||0)+3;t.gar=Math.min(t.T.gar||0,(t.gar||0)+2)}
+    else Quiet.set(t,kind==='boss'&&BOSSES.kinds[th.memory.boss]?.home.site==='cave'?'beast':'band','Your company secured the region.');
+  }
+}
+defineCond('completed',(v,c)=>QuestProgression.completed(v));
+defineCond('localCompleted',(v,c)=>QuestProgression.completed(v,c.town));
+defineCond('localWork',(v,c)=>!!QuestProgression.field(townBy(c.town))===!!v);
+defineCond('regionalSite',(v,c)=>!!QuestProgression.site(townBy(c.town))===!!v);
+defineCond('bossSite',(v,c)=>!!QuestProgression.boss(townBy(c.town))===!!v);
+defineCond('estateNear',(v,c)=>!!EncounterSites.origin(Object.keys(ENCOUNTER_SITES).find(k=>ENCOUNTER_SITES[k]===v)||'sheep',c.x??P.x,c.y??P.y));
+defineGoal('regionalclear',{start(st,th){const t=townBy(th.memory.town),b=st.tier==='late'?QuestProgression.boss(t):null,site=b?.site||(st.tier!=='late'?QuestProgression.site(t):null);if(!site)return null;
+  if(b)th.memory.boss=b.id;return Stories.quest('lair',st,th,{site:site.i,strict:true});
+}});
 class Questbook{
   static entry(id){return Object.prototype.hasOwnProperty.call(QUESTBOOK,id)?QUESTBOOK[id]:null}
   static all(){return Object.keys(QUESTBOOK)}
   // ---- may it be offered: not under way, once done or still cooling, its giver's, its place's and your conditions
   static live(id){return QuestChain.list().on.some(th=>th.k==='book:'+id)}
-  static ready(id){const E=this.entry(id),d=QuestChain.once('book:'+id);return !this.live(id)&&(d==null||!E.once&&E.cool!=null&&G.day-d>=E.cool)}
+  static ready(id){const E=this.entry(id),d=E?.progression?this.completedDay(id):QuestChain.once('book:'+id);return !this.live(id)&&(d==null||!E.once&&E.cool!=null&&G.day-d>=E.cool)}
+  static completedDay(id){return QuestChain.once('book-complete:'+id)}
   static offers(by,ctx){const G0=kindOf('giver',by);if(!G0)return [];
     const ids=this.all().filter(id=>{const E=this.entry(id);return E.giver?.by===by&&this.ready(id)&&G0.fits(E,ctx)&&Stories.holds(E.giver.at,ctx)&&Stories.holds(E.when,ctx)});
-    const h=id=>Rng.seedOf('book:'+id+':'+(ctx.town||'')+':'+Math.floor(G.day/7));return ids.sort((a,b)=>h(a)-h(b)).slice(0,QUESTBOOK_OFFER.offers)}
+    const h=id=>Rng.seedOf('book:'+id+':'+(ctx.town||'')+':'+Math.floor(G.day/7));return ids.sort((a,b)=>(this.entry(b).priority||0)-(this.entry(a).priority||0)||h(a)-h(b)).slice(0,QUESTBOOK_OFFER.offers)}
   // ---- begun: its quest chain, its memory where it was offered (at: a step to begin at; force: offered or not); its line
-  static take(id,ctx,at,force){const E=this.entry(id);if(!E||this.live(id)||!force&&!this.ready(id))return null;
+  static take(id,ctx,at,force){const E=this.entry(id);if(!E||this.live(id)||!force&&(!this.ready(id)||!kindOf('giver',E.giver?.by)?.fits(E,ctx)||!Stories.holds(E.giver.at,ctx)||!Stories.holds(E.when,ctx)))return null;
     const m={book:id,town:ctx.town||Spatial.nearestHolding(P.x,P.y)?.name,fac:ctx.fac||townBy(ctx.town)?.owner||null,lord:ctx.lord||null,x:Math.round(ctx.x??P.x),y:Math.round(ctx.y??P.y)};
-    if(ctx.comp)m.comp=ctx.comp;const th=QuestChain.start('book:'+id,m,at);if(th)log('New quest: '+E.title+'.','gold','story',th.journalKey);return th}
+    if(ctx.comp)m.comp=ctx.comp;const th=QuestChain.start('book:'+id,m,at);if(th){log('New quest: '+E.title+'.','gold','story',th.journalKey);if(E.progression)QuestTrack.set(th.journalKey)}return th}
   // ---- the givers' offers drawn: a card (a tavern's), a row (a board's), a reply (a lord's, a companion's), a button (the priest's)
   static pic(id,t){const g=this.entry(id).giver;return g.pic==='folk'||!g.pic?personPic('folk',t?.races?.[0]||'human',Rng.seedOf(id)%4):portrait(g.pic)}
   static card(id,t){const E=this.entry(id);return {pic:this.pic(id,t),name:E.giver.name||'A stranger',role:E.title,note:Stories.fill(E.text,{memory:{town:t.name,fac:t.owner}}),acts:[['qb-take',id,'Take it']]}}
@@ -48,7 +73,7 @@ defineGiver('road',{fits:()=>G.mode==='world'||G.mode==='dialog'});
 defineGiver('temple',{fits:(E,c)=>!!c.town&&!!townBy(c.town)?.T.temple});
 defineGiver('comp',{fits:(E,c)=>!!c.comp&&E.giver.comp===c.comp&&!!P.comps[c.comp]});
 // (over, however it ended: the day kept, for once and cool)
-worldOn('questchain:ended',d=>{const k=d?.e?.k;if(typeof k==='string'&&k.startsWith('book:'))QuestChain.mark(k)});
+worldOn('questchain:ended',d=>{const k=d?.e?.k;if(typeof k==='string'&&k.startsWith('book:')){QuestChain.mark(k);if(d.how==='done'||d.how==='ok'){QuestChain.mark('book-complete:'+k.slice(5));if(d.e.memory.town)QuestChain.mark('book-complete:'+k.slice(5)+':'+d.e.memory.town)}}});
 // every entry defined as a story, at load
 for(const id of Questbook.all())Questbook.compile(id);
 // (its offers taken: from a tavern's card, a board's row (the holding you are in), a lord's reply (id@lord), a companion's (id#comp),

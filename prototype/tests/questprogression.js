@@ -1,0 +1,21 @@
+'use strict';
+// Introductory work is dependable; progression records success, uses real sites, and survives archive pruning/saves.
+Kit.suite(({ok})=>{const t=T,P=t.P,G=t.G,Q=t.Questbook;Kit.begin('soldier',23);Kit.world();Kit.clear();
+ const town=t.TOWNS.find(a=>t.QuestProgression.field(a));ok(!!town,'a friendly holding provides a valid introductory destination');if(!town)return;
+ Kit.goHome(town);const C=t.Stories.ctx({town:town.name});t.QuestChain.store().on=[];delete t.QuestChain.store().once;P.quests=[];P.level=1;P.renown=0;
+ const offers=Q.offers('board',C);ok(offers[0]==='local_rounds'&&offers.length<=t.QUESTBOOK_OFFER.offers,'introductory work is pinned without increasing board clutter');
+ ok(!Q.offers('board',C).includes('valley_watch'),'regional work is not offered before the introduction');
+ const th=Q.take('local_rounds',C);ok(th&&t.QuestTrack.key()===th.journalKey,'accepting the introduction tracks the one main objective');
+ th.end('left');ok(!t.QuestProgression.completed('local_rounds')&&Q.ready('local_rounds'),'deferring or abandoning does not unlock progression or permanently remove introductory work');
+ const th2=Q.take('local_rounds',C);th2.end('done');ok(t.QuestProgression.completed('local_rounds',town.name)&&!Q.ready('local_rounds'),'successful completion is recorded once for its actual region');
+ P.level=3;ok(Q.offers('board',C).includes('valley_watch'),'regional work unlocks after local success and company experience');
+ const other=t.TOWNS.find(a=>a.name!==town.name);ok(!Q.offers('board',t.Stories.ctx({town:other.name})).includes('valley_watch'),'a local chain does not switch to an unrelated holding');
+ const store=t.QuestChain.store();store.ended=[];const rec=t.Saves.saveOf('threads');ok(rec.threads?.once['book-complete:local_rounds:'+town.name]!=null,'success milestones survive a pruned history and are included in existing saves');
+ const field=t.QuestProgression.field(town);ok(field&&t.EncounterSites.walk(field.x,field.y)&&t.Router.reach(P,field),'the introductory goal points at a real accessible place');
+ const n=t.W.sites.length;t.QuestProgression.site(town);t.QuestProgression.boss(town);ok(t.W.sites.length===n,'regional and boss offers never create fake lairs');
+ const lm=t.W.sites.find(s=>(s instanceof t.Lair||s instanceof t.Cave)&&!s.cleared);if(lm){const q=t.Quest.make('lair',town,null,{site:lm.i,strict:true});ok(q&&q.strict,'progression expeditions can bind an exact site');if(q){q.accept();const gold=P.gold;lm.cleared=true;q.lapse();ok(P.gold===gold&&!P.quests.includes(q),'a vanished strict target closes without a payout or unrelated retarget');lm.cleared=false}}
+ t.Saves.part('threads').load(JSON.parse(JSON.stringify(rec.threads)));ok(t.QuestProgression.completed('local_rounds',town.name)&&!Q.ready('local_rounds'),'loading the existing quest-chain save restores success milestones');
+ const run=Q.take('local_rounds',C,'fields',true),inspect=run&&P.quests.find(q=>q.id===run.wait?.id);ok(inspect&&inspect.to.x===field.x&&inspect.to.y===field.y,'the actual introductory goal binds the accessible estate point');
+ if(inspect){P.x=inspect.to.x;P.y=inspect.to.y;ok(inspect.near(),'the estate objective can be reached on the world map');inspect.reached();const report=P.quests.find(q=>q.id===run.wait?.id),gold=P.gold;ok(report?.to.town===town.name,'inspection advances to the original holding for the report');report?.arrive(town);ok(!t.QuestChain.store().on.includes(run)&&P.gold===gold+35,'the actual report completes the chain and pays its promised gold once')}
+ ok(!ERR.length,'progression checks produce no runtime errors');
+});

@@ -23,7 +23,7 @@ Object.assign(QUESTBOOK,{
     text:'{lord} wants a word carried to {lord.his} steward, quickly and quietly.',
     steps:{start:{goal:'visit',to:{pick:'realm'},title:'Carry {lord}’s word',note:'Carry {lord}’s word to {to}.',say:'The steward reads it, and burns it.',days:8,reward:{gold:30,rel:5,honor:2}}}},
   // (the road's: a page first, a check, a beast hunt)
-  shepherds_wolves:{title:'The shepherd’s wolves',ico:'sheep',giver:{by:'road',name:'A shepherd',pic:'folk'},when:{threat:'beast'},cool:30,
+  shepherds_wolves:{title:'The shepherd’s wolves',ico:'sheep',giver:{by:'road',name:'A shepherd',pic:'folk',at:{estateNear:'pasture'}},when:{threat:'beast'},cool:30,
     text:'A shepherd waves you down: something has been taking his flock at night.',
     steps:{
       start:{title:'The shepherd’s flock',text:'“Three ewes this week,” he says. “Tracks as big as my hand.”',note:'Hear the shepherd out.',choose:[
@@ -51,4 +51,29 @@ Object.assign(QUESTBOOK,{
   lords_enemy:{title:'The enemy’s champion',ico:'sword',giver:{by:'lord'},when:{realm:'same',war:true},cool:20,fail:{days:30,say:'{lord} has found someone else for the work.',out:{rel:-3}},
     text:'{lord} wants an enemy lord brought low before the month is out.',
     steps:{start:{goal:'kill',lord:'enemy',title:'Bring down an enemy lord',note:'Beat {to} in battle.',stage:'The enemy lord',say:'{lord} will hear of it.',reward:{gold:120,rel:8,honor:5,renown:5}}}}
+});
+
+Object.assign(QUESTBOOK,{
+  local_rounds:{title:'A place in the valley',ico:'map',main:true,progression:true,priority:100,once:true,giver:{by:'board',name:'The local reeve'},when:{localWork:true},
+    text:'An introduction to {town}: inspect its working fields and return with your report. No fighting or supplies required.',
+    steps:{start:{title:'Your first local contract',text:'Learn the approaches to {town} and inspect a nearby working estate. The reeve will pay for a reliable report.',choose:[
+      {label:'Inspect the fields',icon:'map',next:'fields'},{label:'Another time',icon:'exit',how:'left'}]},
+      fields:{goal:'visit',to:th=>QuestProgression.field(townBy(th.memory.town)),title:'Inspect the local fields',note:'Reach the marked, accessible edge of the estate near {town}.',say:'You inspect the estate and its approach.',fail:[],next:'report'},
+      report:{goal:'visit',to:{town:'{town}'},title:'Report to the reeve',note:'Return to {town} with your report.',fail:[],next:'thanks'},
+      thanks:{end:{reward:{gold:35,xp:40,rep:4,renown:2,goods:{grain:2}},say:'You are known in {town}. The notice board will carry regional work once your company is more experienced.'}}}},
+  valley_watch:{title:'Keep the valley working',ico:'banner',main:true,progression:true,priority:90,once:true,giver:{by:'board',name:'The local watch'},when:{localCompleted:'local_rounds',level:3},
+    text:'Help {town} secure its roads or provision its watch. Choose the work that suits your company.',
+    steps:{start:{title:'Strengthen the valley',text:'The watch needs capable allies. A manageable nearby hideout can be cleared, or you can bring grain and tools to support the garrison.',choose:[
+      {label:'Clear a nearby hideout',icon:'sword',when:{regionalSite:true},next:'clear'},
+      {label:'Supply the watch',icon:'sack',next:'supply'},{label:'Another time',icon:'exit',how:'left'}]},
+      clear:{goal:'regionalclear',title:'Secure the local road',note:'Clear the marked hideout near {town}.',fail:[],next:'secured'},
+      supply:{goal:'deliver',to:{town:'{town}'},give:{grain:12,tools:3},title:'Supply the watch',note:'Bring 12 grain and 3 tools to {town}.',fail:[],next:'supplied'},
+      secured:{end:{reward:th=>({gold:140,xp:100,rep:8,renown:5,call:()=>QuestProgression.reward(th,'band')}),say:'The hideout is broken. New bandit trouble around {town} is suppressed for a while.'}},
+      supplied:{end:{reward:th=>({gold:180,xp:80,rep:8,renown:4,call:()=>QuestProgression.reward(th,'supply')}),say:'The supplies enter the town stores and reinforce the local watch.'}}}},
+  valley_reckoning:{title:'The shadow over the valley',ico:'monster',main:true,progression:true,priority:80,once:true,giver:{by:'board',name:'The regional council'},when:{localCompleted:'valley_watch',renown:20,bossSite:true},
+    text:'A regional boss remains within reach of {town}. This is a dangerous expedition: prepare your hero or your army before departing.',
+    steps:{start:{title:'A regional threat',text:'The council asks your company to end a real boss threat in the region. The marked home is the actual lair; its normal guards, boss phases and loot still apply.',choose:[
+      {label:'Take the expedition',icon:'monster',when:{bossSite:true},next:'lair'},{label:'Prepare first',icon:'exit',how:'left'}]},
+      lair:{goal:'regionalclear',tier:'late',title:'End the regional threat',note:'Clear the marked boss home. The expedition is dangerous; bring a prepared company.',fail:[],next:'honored'},
+      honored:{end:{reward:th=>({gold:300,xp:180,rep:12,renown:10,call:()=>QuestProgression.reward(th,'boss')}),say:'The boss home is cleared. {town} honors your company, and new local trouble is suppressed for a while.'}}}}
 });

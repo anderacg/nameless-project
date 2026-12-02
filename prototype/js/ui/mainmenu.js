@@ -9,13 +9,13 @@
    On mobile the menu fills the screen, centred, with no scene or cloth drawn; the emblem hides on short screens.
    Arrows move between the buttons, Enter presses one; Esc does nothing here (ui.js onEscape).
    The desktop world view is a local static background; the emblem and title use the largest whole pixel scale that fits. */
-const MAINMENU={artH:420,loreMs:9000,
+const MAINMENU={loreMs:9000,
   mobileQuery:'(max-width:720px), (max-width:960px) and (max-height:540px), (pointer:coarse) and (max-width:1100px)',
   lore:['The road was built to feed the valleys.','Every holding remembers who burned it.','In the Vale, a shield wall is a wall of neighbours.',
     'The Karn Clans keep their oaths as they keep their gates: shut.','A banner is only cloth until someone rides beneath it.',
     'Salt League ships carry anything that pays, and a few things that bite.','The Ashgor Horde counts its wealth in horses and in grudges.',
     'The elves planted the southern woods before anyone counted years.']};
-const MainMenu={el:null,scene:null,size:'',drawn:0,lore:0,loreAt:0,still:false,
+const MainMenu={el:null,scene:null,size:'',lore:0,loreAt:0,
   init(){const el=this.el=document.getElementById('mainmenu');if(!el)return;
     el.addEventListener('click',e=>{const b=e.target.closest('[data-mm]');if(b&&!b.disabled)this.pick(b.dataset.mm)});
     addEventListener('keydown',e=>this.key(e));addEventListener('resize',()=>{this.size=''});
@@ -47,7 +47,7 @@ const MainMenu={el:null,scene:null,size:'',drawn:0,lore:0,loreAt:0,still:false,
     const mobile=matchMedia(MAINMENU.mobileQuery).matches;el.dataset.mobile=String(mobile);
     const key=[cw,ch,dpr,mobile,el.dataset.page].join();if(key===this.size)return;this.size=key;
     const px=(c,w,h,k)=>{c.width=w;c.height=h;c.style.width=w*k/dpr+'px';c.style.height=h*k/dpr+'px'};
-    this.cv=el.querySelector('.mm-art');this.drawn=0;
+    this.cv=el.querySelector('.mm-art');
     this.scene=null;px(this.cv,1,1,1);px(el.querySelector('.mm-cloth'),1,1,1);
     // (the title and emblem stay as small static pictures; mobile draws neither a scene nor a cloth background)
     const tc=el.querySelector('.mm-title canvas'),T=this.word||(this.word=MenuArt.menuTitle()),tr=el.querySelector('.mm-title').getBoundingClientRect(),

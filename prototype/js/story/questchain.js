@@ -250,8 +250,8 @@ QuestChain.starters={
   encounter:{
     until:'encounter:ended',
     start(v){
-      const at=v.x!=null?[v.x,v.y]:roadSpot(kindOf('encounter',v.encounter).on);
-      const e=at&&roadSpawn(v.encounter,at[0],at[1]);
+      const at=v.x!=null?[v.x,v.y]:roadSpot(kindOf('encounter',v.encounter).on,0,null,v.encounter);
+      const e=at&&roadSpawnAt(v.encounter,at[0],at[1]);
       return e?{shape:'encounter',id:e.i}:null;
     },
   },

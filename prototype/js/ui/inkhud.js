@@ -3,9 +3,8 @@
    then "Can you remove the outer frame? ... ensure that all ui sharing the same color tone? I want a frame to be golden and ..." and
    "why I see black border and look squared, golden rusted", then "The rust seems a bit too much ... just make it like a golden frame
    with thinner border"): one warm tone (dark see-through panels, cream words, gold), every frame
-   in the game a thin band of gold (a faint grain, no rust) with rounded corners and no black line (the forged rim's place in campaign-hud.css and
-   game-panels.css: --campaign-frame, --ui-rim; each framed thing's corners rounded to it, its fill no longer showing square past
-   them), round buttons, your army's flag and the minimap in a ring of the same gold, and on a phone your army's card top left (its flag,
+   on the Ink HUD a thin band of gold (a faint grain, no rust) with rounded corners and no black line (--campaign-frame);
+   shared windows and battle controls use game-panels.css. The HUD keeps round buttons, your army's flag and the minimap in a ring of the same gold, and on a phone your army's card top left (its flag,
    health, stamina, morale, gold, food and drink). Its look is ink-hud.css (every rule under .screen.ink); its art is drawn here once, from INK.
    on: the look (Settings → Interface look); frame: the frame's picture (px across; slice, the part of each edge a border shows, as the
    forged rim's 176; band, the gold's width in it; its golds; rust and spots, its blotches (none now); pits and pit, its faint grain); ring: a round button's ring (px across, its
@@ -38,14 +37,14 @@ class InkHud{
     root.setProperty('--ink-rim','url('+this.ring(256,256/2*INK.rim.share,23).toDataURL()+')');
     this.corners();this.apply();
   }
-  // (on: the screen's class, and the game's two frames swapped for the gold one; off: both as the stylesheets have them)
-  apply(){this.screen.classList.toggle('ink',INK.on);for(const v of ['--campaign-frame','--ui-rim'])if(INK.on)this.screen.style.setProperty(v,this.frameUrl);else this.screen.style.removeProperty(v)}
+  // Ink changes its HUD frame; shared window materials stay under game-panels.css.
+  apply(){this.screen.classList.toggle('ink',INK.on);if(INK.on)this.screen.style.setProperty('--campaign-frame',this.frameUrl);else this.screen.style.removeProperty('--campaign-frame')}
   // every framed thing's corners rounded to the frame's: each stylesheet rule that lays a frame, its own selector, a radius of its frame's width
   // (the gold's corners are a quarter circle the frame's width across), in the same @media; so no fill shows square past the gold
   corners(){
     const out=[],each=(rules,media)=>{for(const r of rules){if(r.media&&r.cssRules){each(r.cssRules,r.media.mediaText);continue}
       // (its border-image as written: a shorthand with var() in it leaves its longhands blank to the stylesheet's eye)
-      const bi=r.style&&r.style.getPropertyValue('border-image')||'',m=/var\(--(?:campaign-frame|ui-rim|ink-frame)\)\s*[\d.]+\s*\/\s*([\d.]+)px/.exec(bi);if(!r.selectorText||!m)continue;
+      const bi=r.style&&r.style.getPropertyValue('border-image')||'',m=/var\(--(?:campaign-frame|ink-frame)\)\s*[\d.]+\s*\/\s*([\d.]+)px/.exec(bi);if(!r.selectorText||!m)continue;
       const px=parseFloat(m[1]),sel=r.selectorText.split(',').filter(x=>!x.includes('::')).join(',');if(!px||!sel)continue;
       const rule='.screen.ink :is('+sel+'){border-radius:'+px+'px}';out.push(media?'@media '+media+'{'+rule+'}':rule)}};
     for(const sh of document.styleSheets){let rs;try{rs=sh.cssRules}catch(e){continue}if(rs)each(rs,'')}

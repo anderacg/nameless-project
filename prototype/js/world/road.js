@@ -50,6 +50,50 @@ const roadLand=(x,y)=>new StoryPlace(x,y).landKind;
 // (each reads the tile's story place: story/storyplace.js StoryPlace, via story/context.js Story.at, its terrain, climate, land and cover at the tile's middle)
 const roadOwned=(x,y)=>{const t=landHold(x,y);return t&&t.owner?t:null};
 const roadBeside=(tx,ty)=>{const p=Story.at(tx,ty);return p.terrain!==T_ROAD&&p.terrain!==T_FORD&&!p.byRoad&&p.by(T_ROAD,ENC_BY)&&!roadPaint()[ty*MW+tx]};
+// Semantic anchors and physical ground for player-facing encounter placement. No terrain painting is requested.
+const ENCOUNTER_SITES={warning:'pasture',sheep:'pasture',mine:'mine',mud:'farm'};
+class EncounterContext extends StoryContext{
+  constructor(x,y){super();this.x=x;this.y=y;this.tx=Math.floor(x/TILE);this.ty=Math.floor(y/TILE)}
+  get nearHold(){return this.once('nearHold',()=>{const t=this.nearest;return t&&Math.hypot(t.x-this.x,t.y-this.y)<WORLD_SCALE.law.eventNear*TILE?t:null})}
+  get weather(){return this.once('weather',()=>ambWeather(this.x,this.y))}
+}
+class EncounterSites{
+  static lot(t,k){return t&&!t.gone&&bldLv(t,k)>0&&(t.lots||[]).find(l=>l.k===k&&l.st!=='ruined'&&l.st!=='building')||null}
+  static walk(x,y,r=2){
+    const F=footMask();for(const [dx,dy]of [[0,0],[r,0],[-r,0],[0,r],[0,-r],[r,r],[-r,-r],[r,-r],[-r,r]]){
+      const X=x+dx,Y=y+dy,tx=Math.floor(X/TILE),ty=Math.floor(Y/TILE),i=ty*MW+tx;
+      if(tx<1||ty<1||tx>=MW-1||ty>=MH-1||!walkTile(i)||F[i]||TownWall.at(tx,ty))return false;
+      if(WorldGround.wet(X,Y)&&!WorldGround.bridge(X,Y)?.[2])return false;
+    }return true;
+  }
+  static around(at,lo,hi,R){for(let i=0;i<48;i++){const a=R.next()*Math.PI*2,d=lo+R.next()*(hi-lo),p={x:at.x+Math.cos(a)*d,y:at.y+Math.sin(a)*d};if(this.walk(p.x,p.y,3)&&Router.reach(at,p))return p}return null}
+  static near(t,k,p,r=12*TILE){const l=this.lot(t,k);return !!l&&Math.hypot(p.x-lotMid(l).x,p.y-lotMid(l).y)<=r}
+  static meeting(t,k,from=P){const l=this.lot(t,k);if(!l)return null;const [x,y]=lotDoor(l);
+    for(let r=0;r<=5;r++)for(const [dx,dy]of r?[[r,0],[-r,0],[0,r],[0,-r],[r,r],[-r,-r],[r,-r],[-r,r]]:[[0,0]]){
+      const p={x:(x+dx+.5)*TILE,y:(y+dy+.5)*TILE};if(this.walk(p.x,p.y,3)&&Router.reach(from,p))return p;
+    }return null;
+  }
+  static anchors(k){const estate=ENCOUNTER_SITES[k];if(!estate)return [];const far=vis()+ENC_SPAWN.near[1]+12*TILE;
+    return TOWNS.filter(t=>{const l=this.lot(t,estate);if(!l)return false;const p=lotMid(l);return Math.hypot(p.x-P.x,p.y-P.y)<far}).map(t=>({town:t.name,estate}));
+  }
+  static origin(k,x,y){const estate=ENCOUNTER_SITES[k];if(!estate)return null;return this.anchors(k).filter(a=>this.near(townBy(a.town),estate,{x,y})).sort((a,b)=>{const A=lotMid(this.lot(townBy(a.town),estate)),B=lotMid(this.lot(townBy(b.town),estate));return Math.hypot(A.x-x,A.y-y)-Math.hypot(B.x-x,B.y-y)})[0]||null}
+  static fits(k,x,y){return !ENCOUNTER_SITES[k]||!!this.origin(k,x,y)}
+  static scene(e){const m=e.dir<0?-1:1;
+    return e.D.scene(e).every(([kind,what,dx,dy,o={}])=>{
+      if(['wisp','dust','smoke','notes'].includes(kind))return true;const x=o.at?o.at[0]:e.x+dx*m,y=o.at?o.at[1]:e.y+dy;
+      const radius=['cart','oldcart','wreck','bld','barrier'].includes(kind)?8:kind==='beast'||kind==='horse'||kind==='rider'?4:2;
+      return this.walk(x,y,radius)&&Router.reach(e,{x,y});
+    });
+  }
+  static spot(k){const D=ROAD_ENC[k],origins=this.anchors(k),R=roadRng(),V=vis();
+    for(const a of origins){const t=townBy(a.town),l=this.lot(t,a.estate);if(!l)continue;const mid=lotMid(l);
+      for(let i=0;i<ENC_SPAWN.tries;i++){const angle=R.next()*Math.PI*2,d=(2+R.next()*6)*TILE,x=mid.x+Math.cos(angle)*d,y=mid.y+Math.sin(angle)*d,tx=Math.floor(x/TILE),ty=Math.floor(y/TILE),away=Math.hypot(x-P.x,y-P.y);
+        if(away<V+ENC_SPAWN.near[0]||away>V+ENC_SPAWN.near[1]+8*TILE||!ENC_ON[D.on](tx,ty)||!this.walk(x,y,4)||!Router.reach(P,{x,y}))continue;
+        return[x,y];
+      }
+    }return null;
+  }
+}
 const ENC_ON={road:(tx,ty)=>Story.at(tx,ty).byRoad,byroad:roadBeside,open:(tx,ty)=>{const p=Story.at(tx,ty);return p.terrain===T_OPEN&&!p.byRoad},wild:(tx,ty)=>{const p=Story.at(tx,ty);return p.terrain!==T_ROAD&&!p.byRoad},
   wood:(tx,ty)=>{const p=Story.at(tx,ty);return(p.woodsEdge||p.terrain===T_OPEN&&p.climate==='frost')&&!p.byRoad},hill:(tx,ty)=>{const p=Story.at(tx,ty);return p.terrain===T_HILL||p.by(T_MOUNT,1)},
   bog:(tx,ty)=>{const p=Story.at(tx,ty);return p.terrain!==T_ROAD&&p.climate==='swamp'},cover:(tx,ty)=>{const p=Story.at(tx,ty);return p.by(T_ROAD,2)&&!!p.cover},
@@ -120,12 +164,19 @@ function drawRoad(ents,cam,V){for(const e of roadList())e.draw(ents,cam,V)}
 // toward: dir) the open side when only one is (a wood's edge: its camp out of the trees), else you. None if its setup finds no
 // way for it from there (a procession with nowhere to go)
 const roadOpen=(x,y,i)=>{const q=tAt(Math.floor(x/TILE)+i,Math.floor(y/TILE));return q===T_OPEN||q===T_ROAD};
-function roadSpawn(k,x,y){const D=ROAD_ENC[k],R=roadSt(),r=roadRng(),now=roadNow(),L=ENC_LIFE[D.life||D.beh],t=Spatial.nearestHolding(x,y),side=roadOpen(x,y,1)!==roadOpen(x,y,-1)?(roadOpen(x,y,1)?1:-1):0;
-  const e=asRoadEnc({rd:1,i:++R.id,k,x,y,dir:side||(P.x>=x?1:-1),beh:D.beh,race:t&&t.races?t.races[r.int(0,t.races.length-1)]:'human',t0:now,end:now+L[0]+r.next()*(L[1]-L[0]),d0:Math.hypot(x-P.x,y-P.y),seed:r.int(1,9999),seen:0,met:0,done:0});
+function roadSpawn(k,x,y,origin){const D=ROAD_ENC[k],R=roadSt(),r=roadRng(),now=roadNow(),L=ENC_LIFE[D.life||D.beh],t=origin?townBy(origin.town):Spatial.nearestHolding(x,y),side=roadOpen(x,y,1)!==roadOpen(x,y,-1)?(roadOpen(x,y,1)?1:-1):0;
+  const e=asRoadEnc({rd:1,i:++R.id,k,x,y,...(origin?{origin}:{}),dir:side||(P.x>=x?1:-1),beh:D.beh,race:t&&t.races?t.races[r.int(0,t.races.length-1)]:'human',t0:now,end:now+L[0]+r.next()*(L[1]-L[0]),d0:Math.hypot(x-P.x,y-P.y),seed:r.int(1,9999),seen:0,met:0,done:0});
   if(e.setup()===false)return null;R.on.push(e);if(R.day!==G.day){R.day=G.day;R.n=0}R.n++;R.cd[k]=G.day;return e}
+// Validated production entry point; roadSpawn remains the low-level factory used by isolated behavior tests.
+function roadSpawnAt(k,x,y){if(!ROAD_ENC[k]||!ROAD_ENC[k].ok(new EncounterContext(x,y))||!ENC_ON[ROAD_ENC[k].on](Math.floor(x/TILE),Math.floor(y/TILE))||!EncounterSites.walk(x,y,3)||!EncounterSites.fits(k,x,y)||!Router.reach(P,{x,y}))return null;
+  const R=roadSt(),n=R.on.length,day=R.day,count=R.n,cd=R.cd[k],e=roadSpawn(k,x,y,EncounterSites.origin(k,x,y));
+  if(e&&EncounterSites.scene(e))return e;
+  R.on.splice(n);R.day=day;R.n=count;if(cd==null)delete R.cd[k];else R.cd[k]=cd;return null;
+}
 // a spot for its ground (ENC_ON): past your sight by near px, ahead of where you are going (within arc; else wider after half the
 // tries), on ground you can walk to, nothing built on it, clear of the holdings
-function roadSpot(on,arc,near){const S=ENC_SPAWN,V=vis(),fit=ENC_ON[on],R=roadRng(),a0=P.tx!=null?Math.atan2(P.ty-P.y,P.tx-P.x):R.next()*6.2832,N=near||S.near;
+function roadSpot(on,arc,near,kind){
+  if(kind&&ENCOUNTER_SITES[kind])return EncounterSites.spot(kind);const S=ENC_SPAWN,V=vis(),fit=ENC_ON[on],R=roadRng(),a0=P.tx!=null?Math.atan2(P.ty-P.y,P.tx-P.x):R.next()*6.2832,N=near||S.near;
   for(let i=0;i<S.tries;i++){const a=a0+(R.next()*2-1)*(arc||S.arc*(i<S.tries/2?1:2.86)),r=V+N[0]+R.next()*(N[1]-N[0]),x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r,tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);
     if(tx<2||ty<2||tx>=MW-2||ty>=MH-2||!passable(tAt(tx,ty))||occAt(tx,ty)||!fit(tx,ty))continue;
     if(TOWNS.some(t=>Math.hypot(t.tx-tx,t.ty-ty)<S.hold)||!Router.reach(P,{x,y}))continue;
@@ -134,9 +185,9 @@ function roadSpot(on,arc,near){const S=ENC_SPAWN,V=vis(),fit=ENC_ON[on],R=roadRn
 const roadW=k=>{const D=ROAD_ENC[k];return D.w*(D.wf?D.wf():1)};
 // which comes: of the kinds the pity timer can start (its bucket: story/kinds.js) that can come here and now (not too soon again),
 // by weight; tried at its own ground, else another
-function roadPick(){const R=roadSt(),c=storyCtx(),ks=Kinds.on('encounter','travelHour').map(K=>K.id).filter(k=>!(R.cd[k]!=null&&G.day-R.cd[k]<(ROAD_ENC[k].again??ENC_SPAWN.again))&&ROAD_ENC[k].ok(c));
+function roadPick(){const R=roadSt(),ks=Kinds.on('encounter','travelHour').map(K=>K.id).filter(k=>!(R.cd[k]!=null&&G.day-R.cd[k]<(ROAD_ENC[k].again??ENC_SPAWN.again)));
   while(ks.length){let r=roadRng().next()*ks.reduce((a,k)=>a+roadW(k),0),k=ks[0];for(const q of ks){r-=roadW(q);if(r<=0){k=q;break}}
-    const D=ROAD_ENC[k],p=roadSpot(D.on,D.beh==='approach'?ENC_SPAWN.arcTo:0,D.near),e=p&&roadSpawn(k,p[0],p[1]);if(e)return e;ks.splice(ks.indexOf(k),1)}
+    const D=ROAD_ENC[k],p=roadSpot(D.on,D.beh==='approach'?ENC_SPAWN.arcTo:0,D.near,k),e=p&&roadSpawnAt(k,p[0],p[1]);if(e)return e;ks.splice(ks.indexOf(k),1)}
   return null}
 // the hour's roll: none past perDay a day or while one is about; else the pity timer's chance, by the land you are on
 function roadRoll(){const R=roadSt(),S=ENC_SPAWN;if(R.day!==G.day){R.day=G.day;R.n=0}

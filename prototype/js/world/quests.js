@@ -19,11 +19,12 @@ const questBy=id=>P.quests.find(q=>q.id===id);
 const questWay=g=>{const d=Math.round(qTiles(g,P));return d<2?'here':d+' tiles '+compass(g.x-P.x,g.y-P.y)};
 // a free spot 8 to 16 tiles from a holding, on ground you can reach
 function spotNear(t,lo,hi,ok){
-  const from=startHolding(),r=questRng();
-  for(let k=0;k<300;k++){const a=r.next()*6.283,d=(lo+r.next()*(hi-lo))*TILE,x=t.x+Math.cos(a)*d,y=t.y+Math.sin(a)*d,tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);
-    if(tx<2||ty<2||tx>=MW-2||ty>=MH-2||!passable(tAt(tx,ty))||!Router.reach(from,{x:(tx+.5)*TILE,y:(ty+.5)*TILE})||TOWNS.some(o=>Math.hypot(o.x-x,o.y-y)<48)||(ok&&!ok(x,y)))continue;return{x:(tx+.5)*TILE,y:(ty+.5)*TILE}}
+  const from=t,r=questRng();
+  for(let k=0;k<300;k++){const a=r.next()*6.283,d=(lo+r.next()*(hi-lo))*TILE,tx=Math.floor((t.x+Math.cos(a)*d)/TILE),ty=Math.floor((t.y+Math.sin(a)*d)/TILE),x=(tx+.5)*TILE,y=(ty+.5)*TILE;
+    if(tx<2||ty<2||tx>=MW-2||ty>=MH-2||!passable(tAt(tx,ty))||!EncounterSites.walk(x,y,3)||!Router.reach(from,{x,y})||TOWNS.some(o=>Math.hypot(o.x-x,o.y-y)<48)||(ok&&!ok(x,y)))continue;return{x,y}}
   return null;
 }
+
 /* ---------- a job: what every kind a board or a lord offers shares (on the Quest shape, story/quest.js) ----------
    No job fails for time. A kind where time does not matter (bounty, beast, clear, hunt, troops, lordkill, raid) has no timing
    at all: it stays till it is done or given up. One where it does (timed: courier, supply) has a best-by day, its days from the
@@ -277,8 +278,8 @@ const causeOf=(it,t)=>!it?'':it.k==='caravan'?'They robbed a caravan'+(it.detail
 function bandOut(t,n,name,qid,site,more){
   const s=site&&!site.cleared?site:Troubles.lairs(t)[0];
   if(!s)return null;
-  const r=questRng(),x=s.x+r.int(-12,12),y=s.y+r.int(10,18),kind=climAt(x,y)==='desert'?'raiders':climAt(x,y)==='swamp'?'bog':'bandits';
-  const list=Rng.use('quests',()=>makeEnemies(n,false,kind)),ld=Rng.use('quests',()=>newChief(kind,2+Math.floor(G.day/20))),h=spotNear(t,...BOUNTY.haunt)||{x:t.x,y:t.y};
+  const r=questRng(),p=EncounterSites.around(s,10,28,r);if(!p)return null;const {x,y}=p,kind=climAt(x,y)==='desert'?'raiders':climAt(x,y)==='swamp'?'bog':'bandits';
+  const list=Rng.use('quests',()=>makeEnemies(n,false,kind)),ld=Rng.use('quests',()=>newChief(kind,2+2*MonsterRegions.at(s.x,s.y).tier)),h=spotNear(t,...BOUNTY.haunt)||EncounterSites.meeting(t,'farm')||p;
   const b=asParty({x,y,n,kind,list,t:0,a:0,idle:false,cool:0,qid,name,ld,haunt:{x:Math.round(h.x),y:Math.round(h.y)},...(more||{})});
   bandits.push(b);
   return b;
@@ -299,15 +300,15 @@ function beastSpot(t,fit){const H=WORLD_SCALE.spawn.monsterHold,lo=Math.ceil(H/T
   return spotNear(t,lo,QUEST_BEAST.far[0],ok)||spotNear(t,lo,QUEST_BEAST.far[1],ok)}
 // (of the beasts ids, the first, in a draw's order, with such a spot: [its id, the spot], else null; its habitat where it lives)
 function beastLair(t,ids){const R=questRng(),left=ids.slice();while(left.length){const id=left.splice(R.int(0,left.length-1),1)[0],M=MONSTERS[id];
-  const p=M&&beastSpot(t,(x,y)=>M.where.some(w=>habitatAt(x,y).includes(w)));if(p)return [id,p]}return null}
+  const p=M&&beastSpot(t,(x,y)=>{const area=MonsterRegions.at(x,y);return MonsterRegions.allows(id,area)&&MonsterRegions.where(id,area).some(w=>habitatAt(x,y).includes(w))});if(p)return [id,p]}return null}
 function packFor(t,mon,n,lv,qid){
   const m=Troubles.packs(t).find(o=>!o.qid&&(!mon||o.id===mon));
   if(m){m.qid=qid;return m}
   if(Quiet.is(t,'beast'))return null;
   const ids=mon?[mon]:Object.keys(MONSTERS).filter(id=>!MONSTERS[id].mythic&&(MONSTERS[id].where.includes(t.clim)||MONSTERS[id].where.includes('forest')&&t.clim==='grass'));
   if(!ids.length||!MONSTERS[ids[0]])return null;
-  const L=beastLair(t,ids);if(!L)return null;const [id,p]=L,M=MONSTERS[id];
-  const o=asMonster({id,x:p.x,y:p.y,hx:p.x,hy:p.y,lv,n:n||Math.max(...M.count),t:0,a:0,cool:0,qid});
+  const L=beastLair(t,ids);if(!L)return null;const [id,p]=L,M=MONSTERS[id],area=MonsterRegions.at(p.x,p.y);
+  const o=asMonster({id,x:p.x,y:p.y,hx:p.x,hy:p.y,lv:clamp(lv||1,area.lo,area.hi),n:n||MonsterRegions.count(id,area.tier,Math.max(...M.count)),t:0,a:0,cool:0,qid});
   W.monsters.push(o);
   return o;
 }
@@ -325,7 +326,7 @@ class BountyQuest extends JobQuest{
       this.cause=causeOf(Troubles.news(t,['caravan','raid','band'])[0],t)||'Seen in the lands of '+t.name+'.';
     }else if(lair&&!Quiet.is(t,'band')){
       this.site=lair.i;
-      this.n=questRng().int(4,6)+Math.floor(G.day/12);
+      this.n=questRng().int(4,6)+2*MonsterRegions.at(lair.x,lair.y).tier;
       this.band=questRng().pick(BAND_NAMES);
       this.cause='A band out of the '+lair.name+', '+Math.round(qTiles(lair,t))+' tiles '+compass(lair.x-t.x,lair.y-t.y)+', has taken to the roads by '+t.name+'.';
     }else return false;
@@ -435,8 +436,9 @@ class BeastQuest extends JobQuest{
       if(!ids.length)return false;
       const L=beastLair(t,ids);if(!L)return false;const p=L[1];this.mon=L[0];
       const M=MONSTERS[this.mon];
-      this.n=Math.max(M.count[0],M.count[1]);
-      this.lv=monLevel(questRng())+1;
+      const area=MonsterRegions.at(p.x,p.y);
+      this.n=MonsterRegions.count(this.mon,area.tier,questRng().int(M.count[0],M.count[1]));
+      this.lv=MonsterRegions.level(area,questRng());
       this.mx=Math.round(p.x);
       this.my=Math.round(p.y);
       this.stage=true;

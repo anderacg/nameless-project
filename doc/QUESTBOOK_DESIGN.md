@@ -114,3 +114,24 @@ The questbook's forms are not its own: they belong to every story. So:
 | The Wounded Traveller | `story/wounded.js` | a `defineStory`, every step in the forms: its escort an **escort** goal (its ends by `key`: carried off, home on his own, Ander loose), its pages (family, trail, thanks) **choices**, its trail a **track** goal, its clear, back and call goals, its rescue a **rescue** goal (by `key`: freed, or on to his walk home) picked up again by `resume: {freed: 'escort'}`. Only what is not a step stays its own code: the healed traveller's offer on the road, Ander wandering the taverns, the heirloom and Ander joining |
 
 A new story is written once, in one format: plain data for a simple one, with functions and `remember` where it needs them, its pages and goals the same either way.
+
+
+## 11. Local progression and valid places (built 2026-12-02)
+
+The existing board and story forms now carry a short local progression chain. Existing procedural jobs and older authored entries remain available; this is a progression spine, not a replacement for every mid- or late-game activity.
+
+| Entry | Offered when | Work and consequence |
+|---|---|---|
+| A place in the valley | An accessible friendly holding has a valid destination | Inspect a real pasture or farm edge, then return. Without an estate, inspect the holding approach, labelled as such. No combat, goods or deadline; 35 gold, 40 XP, local regard, renown and grain. |
+| Keep the valley working | Introduction completed here; level 3 | Clear an existing reachable hideout within 40 tiles, at most 1.2 times company power; or deliver 12 grain and 3 tools. Clearance uses the existing 20-day suppression of new local bandit trouble. Supplies enter town stores and add up to two garrison soldiers within capacity. |
+| The shadow over the valley | Regional work completed here; renown 20; an existing living boss home within 100 tiles is reachable | Clear that exact boss home, retaining normal guards, phases and loot. Local trouble is suppressed afterward. No boss nearby means no expedition offer. |
+
+The introductory offer sorts first within the existing two-entry authored offer cap. Accepting these entries tracks their main objective. Deferring leaves them available. Only success records progression; the existing saved quest-chain `once` dictionary stores global and holding-specific success markers, independent of the bounded archive. Old saves default through the existing chain store; no migration is needed. Each new entry succeeds once per game, with later steps tied to the original holding. Its exact-site expedition closes without reward or penalty if its target disappears; ordinary lair jobs retain their existing survivor retargeting.
+
+`world/road.js` owns `EncounterSites` and `EncounterContext`. Player-facing road spawns (`roadSpawnAt`) check conditions and weather at the destination, terrain rules, physical footprints, reachability and every grounded scene piece. Herders and stray flocks require an actual working pasture; miners require a mine; muddy farm carts require a farm as well as their existing mud rule. Missing, building or ruined lots cannot anchor them. Stray sheep stay within the pasture search area. Failed full-scene setup removes its parent and any children and restores the daily count and kind cooldown. Encounter IDs and random draws are not rewound. Source holding and estate are saved as plain provenance. No suitable site means skip, without a fabricated estate.
+
+The low-level `roadSpawn` factory remains for isolated behavior tests; natural selection, story outcomes, quest-chain starters and developer spawning use the validated wrapper. This does not relocate existing saved encounters or change world generation. Placement checks read ground and collision data without forcing terrain painting.
+
+Quest staging uses reachable, clear ground from its actual giver or hideout. New monster contracts respect the destination's regional species, habitat, level and count limits; new bounty strength uses regional tier rather than days survived. Already existing enemies retain their identity and strength. Rewards retain their existing capped scaling.
+
+Checks: `questplacement`, `questprogression`, `questregions`, with existing questbook branches, causes and danger suites. The quiet-board test accounts for the new introductory notice; the goods-purse assertion checks total value after existing goods rounding, without changing reward code.

@@ -1,22 +1,20 @@
 'use strict';
 window.PHONE=true;// (run in a phone's window, 844 x 390 with touch: tests/run-tests.ps1)
-// The ink look (the owner, 2026-11-24, a picture of a hand-inked mobile RPG: "Can we adjust ui to have similar vibe like this?", then "remove
-// the outer frame ... all ui sharing the same color tone ... a frame to be golden ...", \"golden rusted\", no black border, not square; ui/inkhud.js, ink-hud.css): every frame one of rusted gold, its corners round; on a phone's map your hero's card top left (level in a ring, health,
-// stamina, morale, experience) that opens the party's details, a round minimap, round buttons with their names under
-// them; Settings → Interface look: Forged puts every piece back as it was.
+// Ink's HUD layout and generated gold frame, sharing the current plum/brass window material.
+// Switching to Forged restores its layout while keeping the same window skin.
 Kit.suite(({ok,info})=>{
  const t=T,G=t.G,P=t.P;window.requestAnimationFrame=()=>0;Kit.begin('soldier',1);Kit.clear();Kit.world();G.paused=true;t.updateHUD(true);t.frame();
  if(!window.mobileWorldHud.media.matches)return ok(false,'the mobile layout is on: this suite needs a phone-sized window ('+innerWidth+' x '+innerHeight+')');
  const scr=document.getElementById('screen'),ink=window.inkHud,rect=e=>e.getBoundingClientRect(),shown=e=>!!e&&!e.hidden&&!!e.getClientRects().length&&getComputedStyle(e).display!=='none';
  ok(t.INK.on&&scr.classList.contains('ink')&&t.prefGet('inklook')===true,'the ink look is on at first');
- // (no frame round the screen; every frame in the game the rusted gold one: the forged rim's two names, campaign-hud.css and game-panels.css)
+ // Ink HUD artwork remains distinct from the common window material.
  {const cs=getComputedStyle(document.getElementById('panel')),bi=getComputedStyle(document.querySelector('.ink-hero')).borderImageSource;
   ok(!document.querySelector('.ink-edge'),'no frame round the screen');
-  ok(cs.getPropertyValue('--ui-rim').trim()===ink.frameUrl&&getComputedStyle(scr).getPropertyValue('--campaign-frame').trim()===ink.frameUrl&&bi.startsWith('url("data:image/png'),'every frame the rusted gold one: the windows\', the HUD\'s and the ink\'s own')
+  ok(cs.borderImageSource==='none'&&cs.backgroundColor==='rgba(51, 41, 55, 0.9)'&&getComputedStyle(scr).getPropertyValue('--campaign-frame').trim()===ink.frameUrl&&bi.startsWith('url("data:image/png'),'Ink keeps its HUD frame while windows use the shared translucent plum cover')
   const F=t.INK.frame,g=ink.frame().getContext('2d'),px=(x,y)=>g.getImageData(x,y,1,1).data,mid=F.px/2,edge=px(mid,Math.round(F.band/2)),hole=px(mid,F.band+20),corner=px(2,2);
   ok(edge[3]===255&&edge[0]>edge[2]+40&&Math.max(...edge.slice(0,3))>110&&hole[3]===0&&corner[3]===0,'the frame: gold along its side (rgb '+edge.slice(0,3).join(',')+'), nothing inside it, its corner cut round');
   const hero=t.$('.ink-hero'),qt=document.querySelector('#qtrack .qt-list'),pan=document.getElementById('panel');
-  ok(parseFloat(getComputedStyle(hero).borderTopLeftRadius)>=8&&document.getElementById('ink-corners')&&ink.cornerRules>10&&parseFloat(getComputedStyle(pan).borderTopLeftRadius)>=8,'their corners round, the windows\' too ('+ink.cornerRules+' framed rules rounded)');
+  ok(parseFloat(getComputedStyle(hero).borderTopLeftRadius)>=8&&document.getElementById('ink-corners')&&ink.cornerRules>10&&parseFloat(getComputedStyle(pan).borderTopLeftRadius)>=5,'their corners round, the windows\' too ('+ink.cornerRules+' framed rules rounded)');
   // (no black lines: the game's plates' hairline gold now)
   ok(!/rgb\(0, 0, 0\)/.test(getComputedStyle(scr).getPropertyValue('--plate'))&&!getComputedStyle(scr).getPropertyValue('--plate').includes('#000'),'no black hairline inside the plates')}
  // (your army's card: its flag (the owner: "Change level to army flag"), your level, health of your most, stamina, morale, your gold, food and
@@ -72,9 +70,9 @@ Kit.suite(({ok,info})=>{
  {const sr=rect(scr),G=parseFloat(getComputedStyle(scr).getPropertyValue('--ink-gap')),bs=[...document.querySelectorAll('.mwh-dock>div>button')];
   const tag=b=>{const e=b.querySelector('.dl,small');if(e&&shown(e))return{text:e.textContent,r:rect(e)};const a=getComputedStyle(b,'::after');return a.content&&a.content!=='none'?{text:a.content.replace(/"/g,''),r:{bottom:rect(b).bottom+parseFloat(a.bottom)*-1}}:null};
   const tags=bs.map(tag);ok(tags.every(Boolean)&&tags.every(t=>Math.round(sr.bottom-t.r.bottom)===G),'every round button named on a tag, '+G+' px from the screen\'s foot ('+tags.map(t=>t&&t.text).join(', ')+')')}
- // (Forged: every piece as it was)
+ // Forged restores its layout without restoring retired window artwork.
  t.prefSet('inklook',false);t.frame();
- ok(!scr.classList.contains('ink')&&!shown(ink.hero)&&!shown(ink.day)&&!shown(ink.dial)&&!shown(ink.hour)&&shown(document.querySelector('.mwh-status'))&&!scr.style.getPropertyValue('--campaign-frame')&&getComputedStyle(document.getElementById('panel')).getPropertyValue('--ui-rim').includes('forged-rim')&&shown(document.getElementById('partyToggle')),'Forged: no card, the forged frames back, the party strip back');
+ ok(!scr.classList.contains('ink')&&!shown(ink.hero)&&!shown(ink.day)&&!shown(ink.dial)&&!shown(ink.hour)&&shown(document.querySelector('.mwh-status'))&&!scr.style.getPropertyValue('--campaign-frame')&&getComputedStyle(document.getElementById('panel')).borderImageSource==='none'&&getComputedStyle(document.getElementById('panel')).backgroundColor==='rgba(51, 41, 55, 0.9)'&&shown(document.getElementById('partyToggle')),'Forged restores its party strip while retaining the shared window material');
  t.prefSet('inklook',true);t.frame();ok(scr.classList.contains('ink')&&shown(ink.hero),'and Ink again');
  ok(!ERR.length,'no runtime errors');
 });

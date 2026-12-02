@@ -46,12 +46,12 @@ Kit.suite(({ok})=>{
  {Kit.clear();lairsFar();ash.gar=ash.T.gar;P.jobs={};const tr=t.Troubles.of(ash);t.jobsAt(ash);
   const list=P.jobs.Ashford.list;ok(list.every(q=>q.person),'every offer is a giver\'s ('+list.map(q=>q.type+': '+(q.person&&q.person.name)).join(', ')+')');
   ok(list.every(q=>q.type!=='bounty'&&q.type!=='hunt'&&q.type!=='troops'),'with no band, no hideout, no game near and a full garrison: no bounty, hunt or troops offered ('+list.map(q=>q.type).join(', ')+')');
-  P.jobs={Ashford:{day:G.day,list:[],none:true}};t.enterTown?.(ash);const html=t.jobsBody(ash);ok(/class="nb bare"/.test(html)&&!/class="nb-note/.test(html),'an empty board is bare, no paper pinned to it (7a48c7e: no line saying so)')}
+  P.jobs={Ashford:{day:G.day,list:[],none:true}};t.enterTown?.(ash);const intro=t.jobsBody(ash);ok(/local_rounds/.test(intro),'a quiet starting board still offers the introductory contract');t.QuestChain.mark('book-complete:local_rounds');const html=t.jobsBody(ash);ok(/class="nb bare"/.test(html)&&!/class="nb-note/.test(html),'a board with no jobs or story offers is bare')}
  // ======== a giver's regard and their goods
  {Kit.clear();P.quests=[];const b=bandAt(ash.x+200,ash.y+40,4),q=t.makeQuest('bounty',ash);q.accept();const g=q.person,r0=t.Givers.regard(g);q.done=true;t.payQuest(q,ash.name);
   ok(t.Givers.regard(g)===r0+t.GIVER_REGARD.done,'a job done: '+g.name+' thinks better of you ('+t.Givers.regard(g)+')');
   const v=t.TOWNS.find(z=>z.kind==='village'),rv=t.Givers.of(v).find(x=>x.role==='reeve');t.ensureEcon(v);v.stock.grain=50;
-  const q2={type:'bounty',reward:{gold:100,rep:2,honor:0,xp:10}};t.JobQuest.purse(q2,rv,v);ok(q2.reward.gold===Math.round(100*rv.pays)&&q2.reward.goods&&q2.reward.goods[1]>0,'a village reeve pays part in goods: '+q2.reward.gold+' gold and '+(q2.reward.goods||[]).join(' '))}
+  const q2={type:'bounty',reward:{gold:100,rep:2,honor:0,xp:10}};t.JobQuest.purse(q2,rv,v);ok(q2.reward.gold>=Math.round(100*rv.pays)&&q2.reward.gold<100&&q2.reward.goods&&q2.reward.goods[1]>0&&q2.reward.gold+q2.reward.goods[1]*Math.max(1,t.marketPrice(v,q2.reward.goods[0]))>=99,'a village reeve pays part in goods: '+q2.reward.gold+' gold and '+(q2.reward.goods||[]).join(' '))}
  P.quests=[];Kit.clear();
  ok(!ERR.length,'no runtime errors'+(ERR.length?': '+ERR[0]:''));
 });
