@@ -834,16 +834,22 @@ const WorldArt={
    scale; one a worker at a time; a job of an older world or of a chunk let go since (forgot) thrown away when it comes back. Nature's
    sprites (PX.WN_SPR, numbered as each is first used) sent once by each worker with a key of their pixels, and the standing index's
    numbers made the page's. Off with no Worker, OffscreenCanvas or createImageBitmap, in tests (WorldArt.liveOk) and wiki pages, with
-   ?noworkers, or once one fails (the chunks painted here again, sliced, as before); the logic that must read a chunk at once
+   ?noworkers or Settings → Graphics → Background map painting Off (on a phone none unless On or ?workers: ui.js PREFS.painters), or
+   once one fails (the chunks painted here again, sliced, as before); the logic that must read a chunk at once
    (WorldArt.standing, chunk) still paints it here. ART_WORKERS: how many, and on/off */
 const ArtWorkers={list:[],n:0,id:0,fail:false,jobs:new Map(),ep:new Map(),keys:new Map(),
   ok(){return ART_WORKERS.on&&!this.fail&&typeof window!=='undefined'&&!window.PAINT_WORKER&&typeof Worker!=='undefined'&&typeof OffscreenCanvas!=='undefined'&&typeof createImageBitmap!=='undefined'&&
-    typeof document!=='undefined'&&!/[?&]noworkers/.test(location.search)&&!/wiki\.html/.test(location.pathname)},
+    typeof document!=='undefined'&&this.per()>0&&!/wiki\.html/.test(location.pathname)},
+  // (how many a core allows: ?noworkers none, ?workers one on a phone; else Settings' Background painting: Off none, On a phone one,
+  //  Auto ART_WORKERS's (a phone none: each a whole game's memory))
+  per(){const q=location.search,phone=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches,p=typeof PREFS!=='undefined'?PREFS.painters.v:'auto';
+    if(/[?&]noworkers/.test(q)||(p==='off'&&!/[?&]workers/.test(q)))return 0;return phone?Math.max(ART_WORKERS.phone,p==='on'||/[?&]workers/.test(q)?1:0):ART_WORKERS.most},
+  // (the pool let go (Settings changed): its chunks painted here till the next frame in play starts it again as now asked)
+  stop(){for(const w of this.list)w.terminate();this.list=[];this.jobs.clear();this.n++},
   url(){const s=[...document.scripts].find(e=>/gfx\/worldart\.js(\?|$)/.test(e.src));return s?s.src.replace(/worldart\.js.*/,'paintworker.js'):null},
   // (the pool, on the first frame in play (force: a test's); a world sent to it at once)
   start(force){if(this.list.length||!(force||WorldArt.liveOk)||!this.ok())return false;const u=this.url();if(!u)return false;
-    const phone=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches,hc=navigator.hardwareConcurrency||2,ask=/[?&]workers/.test(location.search),per=phone?ART_WORKERS.phone||(ask?1:0):ART_WORKERS.most;
-    if(per<1)return false;const n=Math.max(1,Math.min(per,hc-1));// (a phone: none unless ?workers, each a whole game's memory: ART_WORKERS.phone)
+    const per=this.per(),n=Math.max(1,Math.min(per,(navigator.hardwareConcurrency||2)-1));if(per<1)return false;
     const scripts=[...document.scripts].map(e=>e.src).filter(x=>x&&!/\/tests\//.test(x));
     try{for(let i=0;i<n;i++){const w=new Worker(u);w.wn=-1;w.busy=false;w.onmessage=e=>this.msg(w,e.data);w.onerror=e=>this.broke(e.message||'worker error');w.postMessage({t:'boot',scripts});this.list.push(w)}}catch(e){this.broke(e.message);return false}
     WorldArt.plan=null;WorldArt.lsig=lotSig();WorldArt.ensure();return true},
@@ -857,7 +863,7 @@ const ArtWorkers={list:[],n:0,id:0,fail:false,jobs:new Map(),ep:new Map(),keys:n
     for(const [cx,cy] of WA.queue){const free=this.list.find(w=>!w.busy&&w.wn===this.n);if(!free)break;const k=cy*WA.cols+cx,c=WA.chunks.get(k);if(c&&(c.fine||1)>=fine||this.jobs.has(k))continue;this.post(free,cx,cy,fine)}
     return true},
   post(w,cx,cy,fine,cb){const k=cy*WorldArt.cols+cx,id=++this.id;w.busy=true;this.jobs.set(k,{id,w,n:this.n,ep:this.ep.get(k)||0,cb,t:performance.now()});
-    w.postMessage({t:'paint',id,cx,cy,fine,n:this.n,day:G.day,clock:G.clock,vs:VS,atlas:atlasOn()});return id},
+    w.postMessage({t:'paint',id,cx,cy,fine,n:this.n,day:G.day,clock:G.clock,vs:VS,atlas:atlasOn(),tiles:tileGroundOn()});return id},
   msg(w,m){if(m.t==='ready'){if(m.n===this.n)w.wn=m.n;return}if(m.t==='error'){this.broke(m.msg);return}if(m.t!=='done'&&m.t!=='stale')return;w.busy=false;
     const k=m.k,j=this.jobs.get(k);if(!j||j.id!==m.id)return;this.jobs.delete(k);if(m.t==='stale')return;const rec=this.rec(m.rec);
     if(j.cb){j.cb(rec);return}if(m.n!==this.n||j.ep!==(this.ep.get(k)||0))return;const WA=WorldArt,c=WA.chunks.get(k);if(c&&(c.fine||1)>=(rec.fine||1))return;

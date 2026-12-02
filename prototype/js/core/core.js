@@ -5,7 +5,7 @@ const htmlText=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 const TILE=16,DAY=12,SAVE='ashmark.save.v2';
 // (the build's stamp, shown small at the title's foot (ui/mainmenu.js): its day and a count, moved on by whoever commits, so the
 //  owner can tell which version a site is serving (2026-11-29: fixes were looked for on a site still serving the day before's))
-const BUILD='2026-12-02.45';
+const BUILD='2026-12-02.46';
 // the world's size in tiles: the map that is in's (useWorld, world/worldmap.js); the classic map's till then
 let MW=224,MH=160;
 // the view: the game's pixels across and down (VW x VH). The game fills the window: each game pixel a whole number of device
@@ -20,12 +20,12 @@ let VS=1,CVS=1;
    Resolution, ui.js: Full none, Balanced 2, Fast 1.5). The game's art is whole pixels, so a canvas of fewer pixels shown at the
    window's size (pixelated, style.css) looks the same, its text a little coarser, and draws in a fraction of the time on a phone
    (at 3, Balanced fills 4/9 of the pixels, Fast 1/4) */
-// gpu: the screen's canvas left to the GPU (no willReadFrequently; Ashmark.html?gpu=1), and with it every canvas drawn each frame
+// gpu: the screen's canvas left to the GPU (no willReadFrequently; Ashmark.html?gpu=1, or Settings → Advanced → GPU canvas, read as the page loads), and with it every canvas drawn each frame
 // (sprites.js mkg: the scene, its overlay, the grass, the mist, the depth's masks). Off by default: measured headless on a
 // desktop GPU (doc/WORLD_DESIGN.md §3.5, "The frame's cost"), a GPU screen fed by the software canvases the frame is built in was
 // no faster, and every layer moved to the GPU was slower; for trying on a phone. sharpBattle: a battle fought apart drawn at the
 // screen's own pixels (bview, below); off, today's canvas of BVW x BVH stretched to the window
-const RENDER={cap:2,fps:60,fine:Infinity,gpu:/[?&]gpu=1/.test(location.search),sharpBattle:true};// (fine: the scene's fine px a game px at most, the graphics level's: gfx/quality.js, render.js resAt)
+const RENDER={cap:2,fps:60,fine:Infinity,gpu:/[?&]gpu=1/.test(location.search)||(()=>{try{return localStorage.getItem('ashmark.gpu')==='1'}catch(e){return false}})(),sharpBattle:true};// (fine: the scene's fine px a game px at most, the graphics level's: gfx/quality.js, render.js resAt)
 const dprOf=()=>Math.min(window.devicePixelRatio||1,RENDER.cap);
 // ctx: the context drawn into; the world map's ground and buildings go into a canvas of game pixels first (render.js drawWorld)
 const cv=$('#game');let ctx=cv.getContext('2d',{willReadFrequently:!RENDER.gpu});const ctx0=ctx;

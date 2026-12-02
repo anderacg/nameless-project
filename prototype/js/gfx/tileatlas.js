@@ -17,9 +17,9 @@
      up its lift, its tops cut from the ground by its shapes, its lips; then the faces px by px, world-placed (TileSet.faceOf's
      strips; white water where a river runs off a step, foam at its foot). Its records (lift, ground row, wet, shallows, props: tgRecords;
      the shore's foam and the rivers' current, rec.shore and rec.flow, as terrainChunk's) from the same shapes ---------- */
-// (whether the atlas paints the map: TILE_ATLAS.on, or the page's ?atlas (?atlas=0 off); a painter worker is told the page's
+// (whether the atlas paints the map: the page's ?atlas (?atlas=0 off), else Settings' Map painter, else TILE_ATLAS.on; a painter worker is told the page's
 //  (worldart.js ArtWorkers.post))
-function atlasOn(){const q=typeof location!=='undefined'&&/[?&]atlas(?:=([01]))?(?=&|$)/.exec(location.search||'');if(q)return q[1]!=='0';return !!TILE_ATLAS.on}
+function atlasOn(){const q=typeof location!=='undefined'&&/[?&]atlas(?:=([01]))?(?=&|$)/.exec(location.search||'');if(q)return q[1]!=='0';const m=mapArt();if(m)return m==='atlas';return !!TILE_ATLAS.on}
 // (a ground's key by its name in TILE_ATLAS.grounds: TERK's, or TG_WATER + a still water's depth band (a wide river's: TG_RIVER + it))
 const taKey=n=>n==='deep'?TG_WATER+2:n==='mid'?TG_WATER+1:n==='shallow'?TG_WATER:TERK[n];
 // (a ground's rank by its key: TILE_ATLAS.grounds' order, a river's water over the still water of its band)
