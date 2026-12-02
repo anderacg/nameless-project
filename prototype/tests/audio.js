@@ -63,9 +63,9 @@ try{
   const press=()=>window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyM',key:'M',shiftKey:true}));G.mode='world';G.modal=false;press();const on1=t.prefGet('mute')&&key('mute')==='1'&&A.muted;press();
   ok(on1&&!t.prefGet('mute')&&key('mute')==='0'&&/Sound on/.test((document.querySelector('#log')?.lastElementChild||{}).textContent),'Shift+M mutes, and Shift+M again brings the sound back ("Sound on.", on the screen: no journal line)');
   t.showTitle('settings');const pn=()=>document.getElementById('panel');
-  ok(pn().querySelectorAll('[data-act="sound"]').length===2&&['volmaster','volmusic','volsfx'].every(k=>pn().querySelectorAll('[data-act="'+k+'"]').length===5)&&/data-nav="back"/.test(pn().innerHTML),'Settings: Sound off/on and three volumes (0–100%), the bottom bar\'s Back still there');
+  ok(pn().querySelectorAll('[data-act="sound"]').length===2&&['volmaster','volmusic','volsfx'].every(k=>!!pn().querySelector('input[type="range"][data-setting-volume="'+k+'"]'))&&/data-nav="back"/.test(pn().innerHTML),'Settings: Sound off/on and three volume sliders (0–100%), the bottom bar\'s Back still there');
   t.act('sound','off');const off=A.muted&&pn().querySelector('[data-act="sound"][data-arg="off"]').classList.contains('on');t.act('volsfx','0.25');
-  ok(off&&t.prefGet('volsfx')===.25&&key('volsfx')==='0.25'&&pn().querySelector('[data-act="volsfx"][data-arg="0.25"]').classList.contains('on')&&G.menu==='settings','its buttons set, store and show the setting');
+  ok(off&&t.prefGet('volsfx')===.25&&key('volsfx')==='0.25'&&pn().querySelector('[data-setting-volume="volsfx"]').value==='25'&&G.menu==='settings','audio actions set, store and show the slider value');
   t.act('sound','on');t.prefSet('volmusic',.5);t.prefSet('volsfx',.8);ok(!A.muted,'and Sound on')}
  // ---- the music follows the scene
  {const {k}=clock(4),cur=()=>MU.cur&&MU.cur.name;let threw=null;

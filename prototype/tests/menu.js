@@ -45,7 +45,7 @@ try{
  // Settings: the title's own page, its Back to the menu; a change is kept as on the title
  {const tmp=document.createElement('div');tmp.innerHTML=t.settingsPage();const labs=e=>[...e.querySelectorAll('.lab')].map(x=>x.textContent).join('|');
   esc();t.act('esc-settings');const pn=document.getElementById('panel');
-  ok(G.mode==='esc'&&page()==='settings'&&labs(pn)===labs(tmp)&&/Realm economy/.test(labs(pn))&&/Sound/.test(labs(pn))&&/Developer tools/.test(labs(pn))&&navs()==='back:Back,close:Resume','Settings from the menu: the title’s page ('+labs(pn).split('|').length+' settings), Back and Resume');
+  ok(G.mode==='esc'&&page()==='settings'&&labs(pn)===labs(tmp)&&pn.querySelectorAll('[role="tab"]').length===7&&/Sound/.test(labs(pn))&&!!pn.querySelector('.settings-tools')&&navs()==='back:Back,close:Resume','Settings from the menu: the title’s page ('+labs(pn).split('|').length+' settings), Back and Resume');
   const g0=t.prefGet('guide');t.act('guide',g0?'off':'on');const on=q=>document.querySelector('#panel [data-act="guide"][data-arg="'+q+'"]');
   ok(page()==='settings'&&t.prefGet('guide')===!g0&&localStorage.getItem('ashmark.guide')===(g0?'0':'1')&&on(g0?'off':'on').classList.contains('on'),'a setting changed in game: the page redrawn, the setting stored (ashmark.guide '+localStorage.getItem('ashmark.guide')+')');
   esc();ok(G.mode==='esc'&&page()==='menu','Esc: back to the menu');t.act('esc-settings');ok(on(g0?'off':'on').classList.contains('on'),'opened again: the change kept');t.act('guide',g0?'on':'off');t.act('esc-resume');ok(G.mode==='world','Resume from Settings: back to the map')}
