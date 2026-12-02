@@ -1569,7 +1569,7 @@ function questEdgeMark(sx,sy,t){
   const M=QUEST_MARK,cx=VW/2,cy=VH/2,dx=sx-cx,dy=sy-cy,k=Math.min((cx-M.edge)/Math.max(1e-6,Math.abs(dx)),(cy-M.edge)/Math.max(1e-6,Math.abs(dy)));
   ctx.save();
   ctx.translate(...wuiOffMini(Math.round(cx+dx*k),Math.round(cy+dy*k)));// (clear of the minimap: worldui.js)
-  ctx.rotate(Math.atan2(dy,dx));
+  ctx.rotate(Math.atan2(dy,dx));const scale=wuiMarkerScale({height:20});ctx.scale(scale,scale);
   ctx.globalAlpha=.8+.2*Math.sin(t*1.5);
   const glow=ctx.createRadialGradient(0,0,2,0,0,10);glow.addColorStop(0,M.ring);glow.addColorStop(1,'rgba(0,0,0,0)');ctx.save();ctx.globalAlpha*=.45;ctx.fillStyle=glow;ctx.fillRect(-10,-10,20,20);ctx.restore();
   ctx.lineJoin='round';ctx.lineCap='round';

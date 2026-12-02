@@ -16,6 +16,13 @@ window.RUN=async()=>{const {ok,exc,out}=Kit.report(),t=T;
   {const c=t.wuiArrow('bang','#58a0e0'),d=pixels(c),a=(x,y)=>d[(Math.floor(y)*c.width+Math.floor(x))*4+3];
    ok(c.width===t.WUI_PIN.w*t.WUI_PIN.density&&c.k===1/t.WUI_PIN.density&&c.cx===t.WUI_PIN.w/2,'a mark: a pin '+t.WUI_PIN.w+' game px wide, at '+t.WUI_PIN.density+' px each');
    ok(a(1,1)<40&&a(c.width-2,1)<40&&a(c.width/2,c.height*.3)===255&&a(c.width/2,c.height-c.width*.12)>0,'its head solid, its point at the foot, its corners only glow');}
+  {const H=t.wuiMarkerHeight;ok(H(320,640)===20&&H(1440,900)===30&&H(390,844)===H(844,390),'marker limits follow the short screen edge, with matching portrait and landscape sizing');
+   const c=t.wuiArrow('bang','#58a0e0'),g=t.ctx,r=t.cv.clientWidth/t.cv.width,old=g.drawImage,draws=[];g.save();
+   try{g.drawImage=function(pic,...a){if(pic===c)draws.push(a);return old.call(this,pic,...a)};
+    for(const z of [.05,1,40]){g.setTransform(z,0,0,z,0,0);const scale=t.wuiMarkerScale(c),css=c.markHeight*z*r*scale;t.wuiPut(c,100,80,c.cx,c.tip);const a=draws.at(-1),k=a[2]/(c.width*c.k);
+     ok(css>=t.WUI_MARK.min*t.WUI_MARK.zoomMin-.01&&css<=t.WUI_MARK.max+.01&&Math.abs(a[0]+c.cx*k-100)<.001&&Math.abs(a[1]+c.tip*k-80)<.001,'zoom '+z+': pin remains readable, bounded and anchored to its target')}
+   }finally{g.drawImage=old;g.restore()}
+  }
   // the leaders' name plates (the owner, 2026-12-02: "font should scale and not too large"): min..max CSS px at any zoom, kept, laid and let go
   {const N=t.NAME_PLATE,g=t.ctx,cv=t.cv,r=cv.clientWidth&&cv.width?cv.clientWidth/cv.width:1;N.q.length=0;g.save();
    try{g.setTransform(40,0,0,40,0,0);t.namePlate('Hagga Mudjaw',1,5,5,'#c44');g.setTransform(.05,0,0,.05,0,0);t.namePlate('Hagga Mudjaw',1,5,5,'#c44');g.setTransform(2,0,0,2,0,0);t.namePlate('Hagga Mudjaw',12,5,5,'#c44')}finally{g.restore()}
