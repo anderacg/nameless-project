@@ -164,7 +164,7 @@
 /* (the log's lines in the bottom-left corner, beside the buttons, clear of the quest cards) */
 .screen.ink.mobile-world .toasts{left:var(--e-l);bottom:var(--e-b);width:min(46%,380px,calc(100% - 290px))}
 .screen.ink.mobile-world .toasts div{padding:3px 8px;font-size:11px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.screen.ink.campaign-world.mobile-world #stats{top:calc(var(--e-t) + var(--ink-hero-h,64px) + var(--ink-gap));bottom:auto;right:auto;width:300px;max-height:calc(100% - var(--e-t) - var(--ink-hero-h,64px) - var(--ink-gap) - var(--e-b) - var(--mobile-hud-height,60px) - 12px);background:var(--ink-panel-hi)}
+.screen.ink.campaign-world.mobile-world #stats{top:calc(var(--e-t) + var(--ink-hero-h,64px) + var(--ink-gap));bottom:auto;right:auto;width:min(300px,calc(var(--ink-dial-x,9999px) - var(--e-l) - var(--ink-gap)));max-height:calc(100% - var(--e-t) - var(--ink-hero-h,64px) - var(--ink-gap) - var(--e-b) - var(--mobile-hud-height,60px) - 12px);background:var(--ink-panel-hi)}
 /* (a phone held upright: the log's lines over the buttons) */
 @media (max-width:600px){
   .screen.ink.mobile-world .toasts{left:var(--e-l);bottom:calc(var(--e-b) + var(--mobile-hud-height,108px) + var(--ink-gap));width:min(80%,360px)}

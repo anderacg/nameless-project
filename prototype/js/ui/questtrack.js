@@ -12,8 +12,9 @@ const QT={el:null,pops:[]};
    the map at its bottom right, a column over the bottom bar's buttons and as theirs: Quests shows or folds the tracker (its road
    guide and the quests you track, where it always stood; a new quest's note shows all the same), the count of those you track on
    it, the choice kept (QUICKBAR.key); Gear opens your equipment (the Bag: ui/inventory.js openInv). QUICKBAR: key, the kept
-   choice's; art, each icon's painting (ui/icons.js); gap: px between the bottom bar and them (Gear's name tag hangs under it) ---------- */
-const QUICKBAR={key:'ashmark.qtrack',art:{quests:'scroll',gear:'helm'},gap:12};
+   choice's; art, each icon's painting (ui/icons.js); gap: px between the bottom bar and them (Gear's name tag hangs under it); bars:
+   the bottom bars they stand over, the first shown ---------- */
+const QUICKBAR={key:'ashmark.qtrack',art:{quests:'scroll',gear:'helm'},gap:12,bars:['.mwh-dock','nav.dock']};
 class QuickBar{
   constructor(){this.el=null;this.open=true;try{this.open=localStorage.getItem(QUICKBAR.key)!=='0'}catch(e){}}
   btn(k,label,title){return '<button type="button" class="qb-btn" data-qb="'+k+'" title="'+title+'" aria-label="'+label+'">'+icon(QUICKBAR.art[k],52,'qb-art')+'<span class="qb-tag">'+label+'</span><b class="qb-n" hidden></b></button>'}
@@ -21,12 +22,16 @@ class QuickBar{
     el.innerHTML=this.btn('quests','Quests','Your quests: show or fold the tracker').replace('<button ','<button aria-controls="qtrack" ')+this.btn('gear','Gear','Your equipment');host.appendChild(el);
     el.addEventListener('click',e=>{const b=e.target.closest('[data-qb]');if(!b)return;e.stopPropagation();if(b.dataset.qb==='quests')this.toggle();else openInv()})}
   toggle(){this.open=!this.open;try{localStorage.setItem(QUICKBAR.key,this.open?'1':'0')}catch(e){}questTrackHUD()}
-  // (each HUD tick, with the tracker: shown on the map as it is, its count of quests tracked; over the bottom bar (a phone's dock,
-  //  ui/input.js MobileWorldHud), else at the screen's foot)
+  // (each HUD tick, with the tracker: shown on the map as it is, its count of quests tracked)
   sync(on,host){if(!this.el)this.make(host);const el=this.el;el.hidden=!on;if(!on)return;
     const q=el.querySelector('[data-qb="quests"]'),b=q.querySelector('.qb-n'),n=QuestTrack.list().length;q.setAttribute('aria-expanded',String(this.open));b.hidden=!n;if(b.textContent!==String(n))b.textContent=n;
-    const d=document.querySelector('.mwh-dock'),r=d&&d.getClientRects().length?d.getBoundingClientRect():null;
-    el.style.bottom=r&&r.height?(host.getBoundingClientRect().bottom-r.top+QUICKBAR.gap)+'px':''}
+    this.place()}
+  // (over the bottom bar shown: a phone's dock (ui/input.js MobileWorldHud) or the windows' (Ashmark.html nav.dock: on a desktop they
+  //  had stood on its Journal), else at the screen's foot; laid again whenever one of them or the screen changes size or comes into
+  //  sight (ResizeObserver), not only on a HUD tick: measured while it was hidden, Gear had stood on Menu)
+  place(){const el=this.el;if(!el||el.hidden)return;const host=el.parentNode,bars=QUICKBAR.bars.map(s=>document.querySelector(s)).filter(Boolean);
+    if(typeof ResizeObserver!=='undefined'&&!this.ro){this.ro=new ResizeObserver(()=>this.place());this.ro.observe(host);for(const b of bars)this.ro.observe(b)}
+    const d=bars.find(b=>b.getClientRects().length&&b.getBoundingClientRect().height),r=d?d.getBoundingClientRect():null;el.style.bottom=r?(host.getBoundingClientRect().bottom-r.top+QUICKBAR.gap)+'px':''}
 }
 const quickBar=new QuickBar();
 // (a tracked one's lines: its title, what to do, the way to it)

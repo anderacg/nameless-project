@@ -440,6 +440,8 @@ select.sel{background:var(--shade);color:var(--fg);border:1px solid var(--line);
    (the tracker shown or folded, the count you track on it) and Gear (your equipment), each its name on a tag across its foot */
 .quickbar{position:absolute;right:var(--e-r);bottom:var(--e-b,12px);display:flex;flex-direction:column;gap:14px;pointer-events:auto;z-index:2}
 .quickbar[hidden]{display:none}
+/* (on a phone over its dock till the dock is measured: ui/questtrack.js QuickBar#place) */
+.screen.mobile-world .quickbar{bottom:calc(var(--e-b) + var(--mobile-hud-height,56px) + 12px)}
 .qb-btn{position:relative;display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:1px solid var(--trim);border-radius:50%;background:var(--hud-face);color:var(--fg);box-shadow:var(--float);cursor:pointer}
 .qb-btn .qb-art{display:block;width:26px;height:26px;pointer-events:none}
 .qb-btn[aria-expanded="true"]{border-color:var(--trim-hi)}
@@ -1727,6 +1729,8 @@ img[src^="art/portrait/game/"]{image-rendering:auto;object-fit:cover;box-sizing:
 .screen.mobile-world .toasts{bottom:calc(var(--e-b) + var(--mobile-hud-height,108px) + 12px);width:min(75%,380px)}
 .screen.mobile-world .lgroup{bottom:calc(var(--e-b) + var(--mobile-hud-height,108px) + 12px)}.screen.mobile-world.party-open .lgroup{display:none}
 .screen.mobile-world.party-open .toasts,.screen.mobile-world:has(#worldSpeedChoices:not([hidden])) .toasts{display:none}
+/* (the quick bar and the tracker's offer step aside while the speeds are open, the whole tracker too under the map's drawer, as wide as the screen, and the party's details: the owner, 2026-12-02, "Make sure all panel show in the menu ir screen are not colliding") */
+.screen.mobile-world.party-open :is(.quickbar,#qtrack),.screen.mobile-world:has(#worldMapChoices:not([hidden])) :is(.quickbar,#qtrack),.screen.mobile-world:has(#worldSpeedChoices:not([hidden])) :is(.quickbar,#qtrack .qt-pop){display:none}
 .screen.mobile-controls .overlay:has(.fb-gm){align-items:flex-end;padding:0}
 .screen.mobile-controls .panel:has(.fb-gm){width:100%;height:min(620px,85%);max-height:calc(100% - var(--e-t));border-radius:12px 12px 0 0;border:1px solid var(--trim);padding:0;padding-bottom:var(--sa-b)}
 .screen.mobile-controls .fb-gm .gm-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.screen.mobile-controls .fb-gm .gm-tile{min-height:64px}.screen.mobile-controls .fb-gm .gm-tile kbd{display:none}.screen.mobile-controls .fb-gm .gm-sys{grid-template-columns:repeat(2,minmax(0,1fr))}.screen.mobile-controls .fb-gm .gm-sys-btn{min-height:44px;justify-content:flex-start}
