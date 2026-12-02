@@ -4,6 +4,8 @@ const mkc=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=
 // a canvas drawn into every frame (the scene, the overlay over it, the grass, the fog's mist, the depth's masks): left to the GPU
 // with the screen's own (core.js RENDER.gpu, ?gpu=1), else as every other (willReadFrequently: the CPU's, read back cheaply)
 const mkg=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d',{willReadFrequently:!RENDER.gpu}).imageSmoothingEnabled=false;return c};
+// a scratch canvas at least w x h: c itself when it is so big, else a new one (make's) as big as both and least px a side at the least
+const grown=(c,w,h,least=0,make=mkg)=>c&&c.width>=w&&c.height>=h?c:make(Math.max(w,c?c.width:0,least),Math.max(h,c?c.height:0,least));
 const rect=(g,col,x,y,w=1,h=1)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
 const C={skin:'#e8c39e',dark:'#1a1410',steel:'#c9ced8',steel2:'#8e95a6',wood:'#8b5a2b',gold:'#e8b94a',hood:'#3d6b3a',team:['#3d74d6','#b8403a'],teamD:['#2a4f99','#7e2a26'],horse:'#7a4a26',horseD:'#573219'};
 const spr={};

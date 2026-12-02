@@ -168,6 +168,18 @@ const Kit={
     for(const [k,o] of Object.entries(sw)){was[k]=o[k];o[k]=typeof on==='object'?(on[k]??o[k]):on}
     try{return fn()}finally{for(const [k,o] of Object.entries(sw))o[k]=was[k]}
   },
+  /* the panels of sel shown (laid out, some size, not invisible) that lie over one another: {n, the shown; out, each pair
+     'a x b (w x h)'}. One inside another is not counted, nor a pair in meant (two class names: laid over it on purpose) */
+  overlaps(sel,meant=[]){
+    const R=e=>e.getBoundingClientRect(),has=(e,c)=>e.classList.contains(c),name=e=>(e.id?'#'+e.id:'')+'.'+[...e.classList].join('.');
+    const seen=e=>{if(!e.getClientRects().length)return false;const r=R(e),cs=getComputedStyle(e);return r.width>1&&r.height>1&&cs.visibility!=='hidden'&&+cs.opacity>.05};
+    const L=[...document.querySelectorAll(sel)].filter(seen),out=[];
+    for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];if(a.contains(b)||b.contains(a))continue;
+      if(meant.some(([x,y])=>has(a,x)&&has(b,y)||has(a,y)&&has(b,x)))continue;
+      const p=R(a),q=R(b),w=Math.min(p.right,q.right)-Math.max(p.left,q.left),h=Math.min(p.bottom,q.bottom)-Math.max(p.top,q.top);
+      if(w>.5&&h>.5)out.push(name(a)+' x '+name(b)+' ('+Math.round(w)+'x'+Math.round(h)+')')}
+    return {n:L.length,out};
+  },
   // Math.random seeded while fn runs
   seeded(seed,fn){
     return Kit.stub(T.seeded(seed),fn);

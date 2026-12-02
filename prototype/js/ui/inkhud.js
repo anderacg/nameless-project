@@ -39,7 +39,7 @@ class InkHud{
     // (laid out again whenever what it is laid by changes size or comes into sight (the owner, 2026-12-02: "Why quest panel collide with
     //  other panel? Make sure all panel show in the menu ir screen are not colliding"): it was measured only as the HUD was brought up
     //  to date, so a card measured while hidden stood 0 px tall and the tracker lay over it until the next update)
-    if(typeof ResizeObserver!=='undefined'){const ro=new ResizeObserver(()=>this.place());ro.observe(this.hero);ro.observe(screen);this.ro=ro}
+    this.lay=new Relayout(()=>this.place()).watch(this.hero,screen);
   }
   // Ink changes its HUD frame; shared window materials stay under game-panels.css.
   apply(){this.screen.classList.toggle('ink',INK.on);if(INK.on)this.screen.style.setProperty('--campaign-frame',this.frameUrl);else this.screen.style.removeProperty('--campaign-frame')}
@@ -62,25 +62,24 @@ class InkHud{
   // framed thing keeps its own fill, clipped to the same round corners: corners)
   frame(){
     const F=INK.frame,n=F.px,S=F.slice,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d'),rnd=inkRand(INK.seed+41);
-    const rr=(i)=>{g.roundRect(1+i,1+i,n-2-2*i,n-2-2*i,Math.max(2,S-1-i))};
-    g.beginPath();rr(0);rr(F.band);g.fillStyle=F.gilt[1];g.fill('evenodd');
-    g.save();g.beginPath();rr(0);rr(F.band);g.clip('evenodd');
-    g.lineWidth=F.band*.42;g.strokeStyle=F.gilt[0];g.globalAlpha=.8;g.beginPath();rr(F.band*.3);g.stroke();
-    g.lineWidth=F.band*.3;g.strokeStyle=F.gilt[2];g.globalAlpha=.85;g.beginPath();rr(F.band*.85);g.stroke();g.globalAlpha=1;
-    this.rust(g,n,rnd);g.restore();
-    g.lineWidth=4;g.strokeStyle=F.edge;g.beginPath();rr(2);g.stroke();g.beginPath();rr(F.band-2);g.stroke();
+    this.gild(g,i=>g.roundRect(1+i,1+i,n-2-2*i,n-2-2*i,Math.max(2,S-1-i)),F.band,4,2,()=>this.rust(g,n,rnd));
     return c;
   }
   // a ring of the same gold for round things (px across, its band, its seed): the buttons, your army's flag, the minimap
   ring(px,band,seed){
-    const F=INK.frame,c=document.createElement('canvas');c.width=c.height=px;const g=c.getContext('2d'),m=px/2,r0=m-1,r1=m-1-band,rnd=inkRand(INK.seed+seed);
-    const ring=()=>{g.beginPath();g.arc(m,m,r0,0,2*Math.PI);g.arc(m,m,r1,0,2*Math.PI,true)};
-    ring();g.fillStyle=F.gilt[1];g.fill();g.save();ring();g.clip();
-    g.lineWidth=band*.42;g.strokeStyle=F.gilt[0];g.globalAlpha=.8;g.beginPath();g.arc(m,m,r0-band*.3,0,2*Math.PI);g.stroke();
-    g.lineWidth=band*.3;g.strokeStyle=F.gilt[2];g.globalAlpha=.85;g.beginPath();g.arc(m,m,r1+band*.15,0,2*Math.PI);g.stroke();g.globalAlpha=1;
-    const k=px/INK.frame.px;g.scale(k*2,k*2);this.rust(g,px/(k*2),rnd);g.restore();
-    g.lineWidth=Math.max(1,px/90);g.strokeStyle=F.edge;g.beginPath();g.arc(m,m,r0-.5,0,2*Math.PI);g.stroke();g.beginPath();g.arc(m,m,r1+.5,0,2*Math.PI);g.stroke();
+    const c=document.createElement('canvas');c.width=c.height=px;const g=c.getContext('2d'),m=px/2,r0=m-1,rnd=inkRand(INK.seed+seed),k=px/INK.frame.px;
+    this.gild(g,i=>g.arc(m,m,r0-i,0,2*Math.PI),band,Math.max(1,px/90),.5,()=>{g.scale(k*2,k*2);this.rust(g,px/(k*2),rnd)});
     return c;
+  }
+  // the gold of a frame or a ring, along path(i) (a sub-path i px in from its outer edge): its band filled, lit along its outer side
+  // and deepened along its inner, its grain (grain, clipped to the band), and a fine dark line edge px wide, lap px in from either side
+  gild(g,path,band,edge,lap,grain){
+    const F=INK.frame,both=()=>{g.beginPath();path(0);path(band)},line=i=>{g.beginPath();path(i);g.stroke()};
+    both();g.fillStyle=F.gilt[1];g.fill('evenodd');g.save();both();g.clip('evenodd');
+    g.lineWidth=band*.42;g.strokeStyle=F.gilt[0];g.globalAlpha=.8;line(band*.3);
+    g.lineWidth=band*.3;g.strokeStyle=F.gilt[2];g.globalAlpha=.85;line(band*.85);g.globalAlpha=1;
+    grain();g.restore();
+    g.lineWidth=edge;g.strokeStyle=F.edge;line(lap);line(band-lap);
   }
   // (the sky's colour at t, a share of the day: between the two of INK.dial.sky about it)
   sky(t){const S=INK.dial.sky;let i=1;while(i<S.length-1&&S[i][0]<t)i++;const [a,ca]=S[i-1],[b,cb]=S[i],k=b>a?Math.max(0,Math.min(1,(t-a)/(b-a))):0,h=(c,j)=>parseInt(c.slice(j,j+2),16);
@@ -126,19 +125,19 @@ class InkHud{
   // and the day on and under the minimap. Each only once what it is measured by is laid out (a part hidden measures 0: kept as it was)
   place(){if(this.hero.hidden)return;const m=window.campaignHud?.mobileMini;
     const hh=this.hero.offsetHeight;if(hh)this.screen.style.setProperty('--ink-hero-h',hh+'px');
-    if(!m||m.hidden)return;if(this.mo!==m&&this.ro){this.ro.observe(m);this.mo=m}
-    const host=m.parentNode.getBoundingClientRect(),r=m.getBoundingClientRect();if(!r.width)return;
+    if(!m||m.hidden)return;this.lay.watch(m);
+    const host=m.parentNode,r=boxIn(m,host);if(!r.width)return;
     // (the room left of it, so the party's details stop short of it)
-    this.screen.style.setProperty('--ink-dial-x',r.left-host.left+'px');
+    this.screen.style.setProperty('--ink-dial-x',r.left+'px');
     // (the day and night round its rim, laid over it; drawn again as the hour moves on)
-    Object.assign(this.dial.style,{left:r.left-host.left+'px',top:r.top-host.top+'px',width:r.width+'px',height:r.height+'px'});this.dialDraw(r.width);
-    {const A=INK.dial,ro=r.width/2-A.rim*r.width,rc=ro-A.band*r.width/2,a=Math.PI+Clock.frac*2*Math.PI;this.hour.style.left=r.left+r.width/2+Math.cos(a)*rc-host.left+'px';this.hour.style.top=r.top+r.height/2+Math.sin(a)*rc-host.top+'px'}
+    Object.assign(this.dial.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});this.dialDraw(r.width);
+    {const A=INK.dial,ro=r.width/2-A.rim*r.width,rc=ro-A.band*r.width/2,a=Math.PI+Clock.frac*2*Math.PI;this.hour.style.left=r.left+r.width/2+Math.cos(a)*rc+'px';this.hour.style.top=r.top+r.height/2+Math.sin(a)*rc+'px'}
     // (centred under it, but never past its right side: the minimap stands at the screen's edge and the line can be the wider)
-    this.day.style.left=Math.min(r.left+r.width/2,r.right-this.day.offsetWidth/2)-host.left+'px';this.day.style.top=r.bottom-host.top-INK.dayLap+'px';
+    this.day.style.left=Math.min(r.left+r.width/2,r.right-this.day.offsetWidth/2)+'px';this.day.style.top=r.bottom-INK.dayLap+'px';
     // (what stands at the right under the day's line: a level's skill points, ink-hud.css .lgroup)
     // (under the box of what your band is doing, when it shows: ui/underway.js)
-    const uw=document.getElementById('underway'),below=uw&&!uw.hidden?uw.getBoundingClientRect().bottom:this.day.getBoundingClientRect().bottom;
-    this.screen.style.setProperty('--ink-side-top',below-host.top+INK.gap+'px');
+    const uw=document.getElementById('underway'),below=boxIn(uw&&!uw.hidden?uw:this.day,host).bottom;
+    this.screen.style.setProperty('--ink-side-top',below+INK.gap+'px');
   }
 }
 window.inkHud=document.getElementById('screen')?new InkHud(document.getElementById('screen')):null;

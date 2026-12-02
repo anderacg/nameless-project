@@ -30,8 +30,8 @@ class QuickBar{
   //  had stood on its Journal), else at the screen's foot; laid again whenever one of them or the screen changes size or comes into
   //  sight (ResizeObserver), not only on a HUD tick: measured while it was hidden, Gear had stood on Menu)
   place(){const el=this.el;if(!el||el.hidden)return;const host=el.parentNode,bars=QUICKBAR.bars.map(s=>document.querySelector(s)).filter(Boolean);
-    if(typeof ResizeObserver!=='undefined'&&!this.ro){this.ro=new ResizeObserver(()=>this.place());this.ro.observe(host);for(const b of bars)this.ro.observe(b)}
-    const d=bars.find(b=>b.getClientRects().length&&b.getBoundingClientRect().height),r=d?d.getBoundingClientRect():null;el.style.bottom=r?(host.getBoundingClientRect().bottom-r.top+QUICKBAR.gap)+'px':''}
+    (this.lay??=new Relayout(()=>this.place())).watch(host,...bars);
+    const d=bars.find(shownBox);el.style.bottom=d?(host.getBoundingClientRect().height-boxIn(d,host).top+QUICKBAR.gap)+'px':''}
 }
 const quickBar=new QuickBar();
 // (a tracked one's lines: its title, what to do, the way to it)

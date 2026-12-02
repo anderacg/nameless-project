@@ -81,7 +81,7 @@ const ArtKeep={
   isPic:v=>!!v&&typeof v==='object'&&(typeof v.getContext==='function'||typeof ImageBitmap!=='undefined'&&v instanceof ImageBitmap),
   // (rows y..y+n of a picture, RGBA: a canvas read where it lies; a worker's picture drawn onto a strip first)
   read(v,y,n){if(v.getContext)return v.getContext('2d',{willReadFrequently:true}).getImageData(0,y,v.width,n).data;
-    let c=this.sc;if(!c||c.width<v.width||c.height<n)c=this.sc=mkcv(Math.max(v.width,c?c.width:0),Math.max(n,c?c.height:0));
+    const c=this.sc=grown(this.sc,v.width,n,0,mkcv);
     const g=c.getContext('2d',{willReadFrequently:true});g.clearRect(0,0,v.width,n);g.drawImage(v,0,y,v.width,n,0,0,v.width,n);return g.getImageData(0,0,v.width,n).data},
   *pixels(v,tr){const w=v.width,h=v.height,buf=new Uint8ClampedArray(w*h*4),S=ART_KEEP.strip;for(let y=0;y<h;y+=S){buf.set(this.read(v,y,Math.min(S,h-y)),y*w*4);yield}tr.push(buf.buffer);return{w,h,buf:buf.buffer}},
   // (what is not a picture: numbers, strings and plain records and lists as they are (meta), a typed layer copied aside by its path)

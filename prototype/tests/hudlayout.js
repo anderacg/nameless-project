@@ -10,16 +10,8 @@ Kit.suite(({ok,info})=>{
  window.requestAnimationFrame=()=>0;t.frame();const hud=()=>{t.updateHUD(true);t.questTrackHUD();t.inkHud?.place();t.quickBar.place()},R=e=>e.getBoundingClientRect();
  const SEL='.ink-hero,.ink-day,.ink-dial,.campaign-mobile-survey,#qtrack .qt-list,#qtrack .qt-pop,#qtrack .qt-survival,#quickbar .qb-btn,.mwh-dock>div,#worldSpeedChoices,#worldMapChoices,#stats,.lgroup';
  // (the dial is laid over the minimap's rim on purpose)
- const MEANT=[['ink-dial','campaign-mobile-survey']],has=(e,c)=>e.classList.contains(c);
- const seen=e=>{if(!e.getClientRects().length)return false;const r=R(e),cs=getComputedStyle(e);return r.width>1&&r.height>1&&cs.visibility!=='hidden'&&+cs.opacity>.05};
- const name=e=>(e.id?'#'+e.id:'')+'.'+[...e.classList].join('.');
- const clashes=()=>{const L=[...document.querySelectorAll(SEL)].filter(seen),out=[];
-  for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];if(a.contains(b)||b.contains(a))continue;
-   if(MEANT.some(([x,y])=>has(a,x)&&has(b,y)||has(a,y)&&has(b,x)))continue;
-   const p=R(a),q=R(b),w=Math.min(p.right,q.right)-Math.max(p.left,q.left),h=Math.min(p.bottom,q.bottom)-Math.max(p.top,q.top);
-   if(w>.5&&h>.5)out.push(name(a)+' x '+name(b)+' ('+Math.round(w)+'x'+Math.round(h)+')')}
-  return {n:L.length,out}};
- const check=what=>{const c=clashes();ok(c.n>=5&&!c.out.length,what+': '+c.n+' panels, none on another'+(c.out.length?' ('+c.out.join('; ')+')':''))};
+ const MEANT=[['ink-dial','campaign-mobile-survey']];
+ const check=what=>{const c=Kit.overlaps(SEL,MEANT);ok(c.n>=5&&!c.out.length,what+': '+c.n+' panels, none on another'+(c.out.length?' ('+c.out.join('; ')+')':''))};
  const click=id=>{document.getElementById(id).click();hud()};
  try{
   if(!t.quickBar.open)t.quickBar.toggle();

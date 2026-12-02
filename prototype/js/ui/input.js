@@ -375,16 +375,15 @@ class MobileWorldHud{
     this.speedButton=$('#speedToggle');this.partyButton=$('#partyToggle');this.choices=$('#worldSpeedChoices');
     this.mapChoices=document.createElement('div');this.mapChoices.id='worldMapChoices';this.mapChoices.className='mwh-map';this.mapChoices.hidden=true;this.mapChoices.setAttribute('role','group');this.mapChoices.setAttribute('aria-label','Map view and zoom');this.mapChoices.innerHTML='<strong>Map view</strong><div class="mwh-map-actions"><div data-place="mapOut"></div><div data-place="mapIn"></div><div data-place="mapFull"></div></div>';this.root.appendChild(this.mapChoices);this.mapChoices.addEventListener('click',e=>{if(e.target.closest('[data-act="hunt-area"]')){WildHunt.toggle();this.close()}});
     this.mapButton=document.createElement('button');this.mapButton.type='button';this.mapButton.id='mapToggle';this.mapButton.className='dbtn';this.mapButton.setAttribute('aria-controls','worldMapChoices');this.mapButton.setAttribute('aria-expanded','false');this.mapButton.innerHTML=icon('map',18)+'<span class="dl">Map ▴</span>';this.root.querySelector('[data-place="map"]').appendChild(this.mapButton);
-    this.mapButton.addEventListener('click',()=>{const open=this.mapChoices.hidden;this.close();this.mapChoices.hidden=!open;this.mapButton.setAttribute('aria-expanded',String(open))});
     const node=(selector,place)=>{return HudControls.bind($(selector),this.root.querySelector('[data-place="'+place+'"]')||this.choices,()=>this.enabled,20)};
     this.nodes=[node('#pause','pause'),node('#mapBtn','mapFull'),node('#zoomOut','mapOut'),node('#zoomIn','mapIn'),node('#charBtn','army'),node('#menuBtn','menu'),node('#wday','day'),node('.wtime','speed')];
-    this.speedButton.addEventListener('click',()=>{const open=this.choices.hidden;this.close();this.choices.hidden=!open;this.speedButton.setAttribute('aria-expanded',String(open));this.speed()});
-    this.partyButton.addEventListener('click',()=>{const open=this.partyButton.getAttribute('aria-expanded')!=='true';this.close();this.partyButton.setAttribute('aria-expanded',String(open));this.screen.classList.toggle('party-open',open)});
+    // (its drawers: the speeds, the map's view and zoom, the party's details (a class on the screen: ui/inkhud.js opens it from the card))
+    this.drawers=new Drawers([{button:this.speedButton,panel:this.choices},{button:this.mapButton,panel:this.mapChoices},{button:this.partyButton,show:v=>this.screen.classList.toggle('party-open',v)}],()=>this.speed());
     document.addEventListener('click',e=>{if(e.target.closest('[data-speed]')||!this.root.contains(e.target)&&!$('#stats').contains(e.target))this.close();this.sync()});
     document.addEventListener('pointerdown',e=>{if(!this.root.contains(e.target)&&!$('#stats').contains(e.target))this.close()});
     this.media.addEventListener('change',()=>this.sync());addEventListener('resize',()=>this.sync());
     window.visualViewport?.addEventListener('resize',()=>{fitScreen();this.sync()});
-    new ResizeObserver(()=>this.measure()).observe(this.root);
+    new Relayout(()=>this.measure()).watch(this.root);
     this.sync();this.speed();
   }
   sync(){
@@ -396,10 +395,7 @@ class MobileWorldHud{
     this.measure();
   }
   measure(){if(this.enabled){const pixels=this.root.getBoundingClientRect().height,height=pixels+'px';if(pixels>0&&this.screen.style.getPropertyValue('--mobile-hud-height')!==height)this.screen.style.setProperty('--mobile-hud-height',height)}}
-  close(){
-    const was=!this.choices.hidden||!this.mapChoices.hidden||this.partyButton.getAttribute('aria-expanded')==='true';
-    this.mapChoices.hidden=true;this.mapButton.setAttribute('aria-expanded','false');this.choices.hidden=true;this.speedButton.setAttribute('aria-expanded','false');this.partyButton.setAttribute('aria-expanded','false');this.screen.classList.remove('party-open');this.speed();return was;
-  }
+  close(){const was=this.drawers.close();this.speed();return was}
   speed(){this.speedButton.querySelector('strong').textContent=G.speed+'× '+(this.choices.hidden?'▴':'▾');this.speedButton.setAttribute('aria-label','Travel speed '+G.speed+' times')}
   update(fitness,morale,stamina){
     const label=this.partyButton.querySelector('span'),html=[['fit',fitness],['mor',morale],['sta',stamina]].map(([k,v])=>window.campaignHud.condition(k,v)).join('');label.classList.add('campaign-condition-row');if(label._html!==html){setHtml(label,html);this.measure()}
@@ -421,7 +417,7 @@ class MobileBattleHud{
       drawer('battleMoreChoices','Battle view','<div class="mbh-options" data-bplace="options"><button type="button" data-bview="out">Zoom −</button><button type="button" data-bview="in">Zoom +</button><button type="button" data-bview="reset">Reset view</button></div><div data-bplace="info"></div>');
     $('#bbar').appendChild(this.root);setHtml($('#bMenu'),icon('menu',18)+'<span>Menu</span>');
     this.panels=[['battleSpeedToggle','battleSpeedChoices'],['battleOrdersToggle','battleOrderChoices'],['battleMoreToggle','battleMoreChoices']].map(([button,panel])=>({button:$('#'+button),panel:$('#'+panel)}));
-    for(const p of this.panels)p.button.addEventListener('click',()=>{const open=p.panel.hidden;this.close();p.panel.hidden=!open;p.button.setAttribute('aria-expanded',String(open))});
+    this.drawers=new Drawers(this.panels);
     this.root.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&e.target.closest('.battle-advanced>summary,[data-bquick]')||e.key==='Tab'&&this.panels.some(p=>!p.panel.hidden))e.stopPropagation()});
     $('#battleAttackQuick').addEventListener('click',()=>{if(!B||B.deploy||B.muster?.active||B.over)return;if(Casual.on())Casual.give('attack');else armAttackMove();this.close();this.update()});// (casual command: the selection on Attack, battle/casual.js)
     this.root.addEventListener('click',e=>{const b=e.target.closest('[data-bquick]');if(!b||b.disabled||!B)return;const k=b.dataset.bquick;
@@ -429,7 +425,7 @@ class MobileBattleHud{
     this.root.addEventListener('click',e=>{if(e.target.closest('.mbh-close'))this.close();const view=e.target.closest('[data-bview]');if(view){if(view.dataset.bview==='reset')camReset();else camZoom(view.dataset.bview==='in'?1:-1)}});
     document.addEventListener('click',e=>{if(e.target.closest('[data-bspeed],[data-order],#bAmove,#bCharge,[data-sslot],[data-power],#bAuto')||!this.root.contains(e.target))this.close();this.sync()});
     document.addEventListener('pointerdown',e=>{if(!this.root.contains(e.target))this.close()});
-    new ResizeObserver(()=>this.measure()).observe(this.root);
+    new Relayout(()=>this.measure()).watch(this.root);
     window.mobileWorldHud.media.addEventListener('change',()=>this.sync());addEventListener('resize',()=>this.sync());
   }
   move(el,place){
@@ -448,7 +444,7 @@ class MobileBattleHud{
     if(enabled){this.move($('#huntEnd'),'action');// (End hunt an action button over the dock, always in reach in a hunt: the owner, 2026-11-18)
       this.move($('#bCmd'),'powers');if(this.battle!==B){this.battle=B;this.update()}}
   }
-  close(){const was=this.panels.some(p=>!p.panel.hidden);for(const p of this.panels){p.panel.hidden=true;p.button.setAttribute('aria-expanded','false')}return was}
+  close(){return this.drawers.close()}
   measure(){if(this.enabled){const height=this.root.getBoundingClientRect().height;if(height>0)this.screen.style.setProperty('--mobile-battle-height',height+'px')}}
   update(){
     if(!this.enabled||!B)return;const speed=B.speed||1,button=$('#battleSpeedToggle'),text=speed+'× ▴';setHtml(button,icon('hourglass',18)+'<span>'+text+'</span>');button.setAttribute('aria-label','Battle speed '+speed+' times');

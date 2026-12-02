@@ -81,7 +81,7 @@ function mistFlat(F,G,C,R,cs,x0,y0,x1,y1){
 // (alpha), in ground px
 function mistLay(x,y,w,h,mask){
   const M=mistV();if(w<=0||h<=0){M.w=0;return M}const r=MIST.res,cw=Math.ceil(w/r)+1,ch=Math.ceil(h/r)+1;
-  if(!M.cv||M.cv.width<cw||M.cv.height<ch){M.cv=mkg(Math.max(cw,M.cv?M.cv.width:0),Math.max(ch,M.cv?M.cv.height:0));M.pat=[]}
+  {const c=grown(M.cv,cw,ch);if(c!==M.cv){M.cv=c;M.pat=[]}}
   const g=M.cv.getContext('2d', { willReadFrequently: true }),rm=reducedMotion(),t=mistTime();M.t=t;M.x=x;M.y=y;M.w=cw;M.h=ch;
   g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.clearRect(0,0,cw,ch);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='low';
   for(let i=0;i<M.tex.length;i++){const s=MIST.scale[i],L=MIST.n*s,[vx,vy]=MIST.drift[i],ox=((x-vx*t)%L+L)%L,oy=((y-vy*t)%L+L)%L,p=M.pat[i]||(M.pat[i]=g.createPattern(M.tex[i],'repeat'));

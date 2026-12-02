@@ -13,6 +13,28 @@ function hidePanel(){ov.hidden=true;G.modal=false;if(typeof GearCompare!=='undef
 // (a part redrawn on a clock (the party card, the day, the battle's unit panel): written only when what it shows has changed, so the
 // buttons under a finger are not replaced by the same ones a quarter of a second later and the tap lost)
 function setHtml(el,h){if(el&&el._html!==h){el._html=h;el.innerHTML=h}}
+/* ---------- the HUD's parts: where they stand and what they open ---------- */
+// (laid out again (fn) whenever what a part is laid by changes size or comes into sight, not only on a HUD tick: a part measured
+// while hidden stood 0 px tall (ui/inkhud.js, ui/questtrack.js QuickBar). watch: each of els watched once; none without ResizeObserver)
+class Relayout{
+  constructor(fn){this.ro=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>fn()):null;this.els=new Set()}
+  watch(...els){for(const e of els)if(e&&this.ro&&!this.els.has(e)){this.els.add(e);this.ro.observe(e)}return this}
+}
+// (shown: laid out, and some height to it)
+const shownBox=e=>!!e&&e.getClientRects().length>0&&e.getBoundingClientRect().height>0;
+// (e's box from host's top left, px)
+function boxIn(e,host){const r=e.getBoundingClientRect(),h=host.getBoundingClientRect();return{left:r.left-h.left,top:r.top-h.top,right:r.right-h.left,bottom:r.bottom-h.top,width:r.width,height:r.height}}
+/* a bar's drawers (the phone's map bar and battle bar, ui/input.js): each {button, panel} or {button, show(v)} (what it opens shown
+   some other way: the party's details by a class on the screen); one open at a time, opening one shuts the rest, its button's
+   aria-expanded kept. after: called once one opens or shuts by its button */
+class Drawers{
+  constructor(list,after){this.list=list;this.after=after||null;for(const d of list){d.show??=(v=>{d.panel.hidden=!v});d.button.addEventListener('click',()=>this.toggle(d))}}
+  opened(d){return d.panel?!d.panel.hidden:d.button.getAttribute('aria-expanded')==='true'}
+  set(d,v){d.show(v);d.button.setAttribute('aria-expanded',String(v))}
+  toggle(d){const open=!this.opened(d);this.close();this.set(d,open);this.after?.()}
+  // (all shut: whether any was open)
+  close(){const was=this.list.some(d=>this.opened(d));for(const d of this.list)this.set(d,false);return was}
+}
 function nav(back,close){const b=(a,cls,k)=>'<button class="btn'+cls+'" type="button" data-nav="'+k+'" data-act="'+a[0]+'"'+(a[1]!=null?' data-arg="'+a[1]+'"':'')+(a[3]?' disabled title="'+a[3]+'"':'')+(a[4]?' data-noesc':'')+'>'+a[2]+'</button>';
   return '<div class="btns nav">'+(back?b(back,'','back'):'')+'<span class="grow"></span>'+(close?b(close,' primary','close'):'')+'</div>'}
 /* windows anyone can open over the map or the streets: Help (H), your Quests (Q: ui/questwindow.js) and the Journal (J, L: ui/journal.js); closing goes back where you were */
