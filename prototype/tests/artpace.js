@@ -19,12 +19,16 @@ Kit.suite(({ok,info})=>{
   WA.liveOk=true;const k=Math.floor(P.y/t.CHUNK)*WA.cols+Math.floor(P.x/t.CHUNK),cx=k%WA.cols,cy=(k/WA.cols)|0,c0=WA.chunks.get(k),want=pic(c0);WA.chunks.delete(k);WA.recycle(c0.cv);
   let stood=0;const si=WA.standIn;WA.standIn=function(...a){const r=si.apply(this,a);if(r)stood++;return r};
   try{WA.idleAt=performance.now();const a=performance.now();WA.draw(t.ctx,cam());const ms=performance.now()-a;
-   ok(WA.live()&&!WA.chunks.has(k)&&WA.jobs.has(k)&&stood>0,'in play a chunk in view not painted yet is not painted whole in the frame: a stand-in drawn ('+stood+'), its job begun, the frame '+ms.toFixed(0)+' ms');
+   const fine=t.paintRes(),quick=fine>1;ok(WA.live()&&!WA.chunks.has(k)&&(quick?WA.quick.has(k):WA.jobs.has(k))&&stood>0,'in play a chunk in view not painted yet is not painted whole in the frame: a stand-in drawn ('+stood+'), its job begun ('+(quick?'at the game\'s px first, the scene '+fine+' times finer':'at the scene\'s px')+'), the frame '+ms.toFixed(0)+' ms');
    const [X,Y]=WA.rect(cx,cy);let seen=0;WA.standing(X,Y,X+t.CHUNK-1,Y+t.CHUNK-1,()=>seen++,true);ok(!WA.chunks.has(k)&&seen===0,'the depth pass skips a chunk not painted yet in play (nothing of it stands in front: '+seen+' entries)');
    ok(WA.queue.length&&WA.queue[0][0]===cx&&WA.queue[0][1]===cy,'it is queued first ('+WA.queue.slice(0,3).map(q=>q.join(',')).join(' ')+')');
    ok(WA.need>0&&WA.need<=AP.most,'the deadlines ask a frame '+WA.need.toFixed(1)+' ms (at most '+AP.most+')');
    // (a frame's steps until it is painted: no step its whole painting; the chunk the same pixels as painted at once)
-   let frames=0,long=0;while(!WA.chunks.has(k)&&frames<3000){WA.idleAt=performance.now();const a=performance.now();WA.draw(t.ctx,cam());WA.idle(0);long=Math.max(long,performance.now()-a);frames++}
+   // (the scene finer than a game px: painted at the game's px first (WorldArt.quickJob: the owner, 2026-12-02), then finer)
+   let frames=0,long=0,first=null;const done=()=>WA.chunks.has(k)&&(WA.chunks.get(k).fine||1)>=fine;while(!WA.chunks.has(k)&&frames<3000){WA.idleAt=performance.now();const a=performance.now();WA.draw(t.ctx,cam());WA.idle(0);long=Math.max(long,performance.now()-a);frames++;if(!first&&WA.chunks.has(k))first={fine:WA.chunks.get(k).fine||1,at:frames}}
+   //  (made finer after the land not painted yet round it, the stand-ins first: here in long slices)
+   let more=0;while(quick&&!done()&&more<600){WA.idleAt=performance.now();WA.draw(t.ctx,cam());WA.step(100);more++}
+   if(quick)ok(first&&first.fine===1&&done(),'it shows painted at the game\'s px first, after '+(first&&first.at)+' frames, made finer after the land round it ('+more+' slices of 100 ms)');
    const c1=WA.chunks.get(k);ok(c1&&frames>1,'painted a step at a time over '+frames+' frames, the longest '+long.toFixed(0)+' ms (its work '+(WA.est|0)+' ms a chunk)');
    ok(c1&&pic(c1)===want,'the chunk painted a step at a time is the one painted at once ('+(c1?pic(c1):'none')+' and '+want+')');
    const n=stood;WA.draw(t.ctx,cam());ok(stood===n,'painted, no stand-in drawn for it again');
