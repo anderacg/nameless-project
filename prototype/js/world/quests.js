@@ -1554,26 +1554,28 @@ function drawQuestMarks(cam){
     if(Q.homeMark())continue;
     const c=wuiArrow(q.done||questReady(q)?'ask':'bang',on?M.on:M.col);wuiPut(c,sx,sy-22+bob,c.cx,c.tip)}
 }
-// (brackets round the tracked goal, breathing)
+// (brackets round the tracked goal, breathing: gilt corners on a dark edge, as the marks' pins (the owner, 2026-12-02: "more stylish
+//  and more cool", icons.js uiMarkPin))
 function questBrackets(x,y,t){
-  const M=QUEST_MARK,r=9+Math.round((1+Math.sin(t*1.5))*1.5),a=3;
-  for(const [dx,dy] of [[-1,-1],[1,-1],[-1,1],[1,1]]){const cx=x+dx*r,cy=y-6+dy*r;rect(ctx,M.ring,dx<0?cx:cx-a+1,cy,a,1);rect(ctx,M.ring,cx,dy<0?cy:cy-a+1,1,a)}
+  const M=QUEST_MARK,r=9+Math.round((1+Math.sin(t*1.5))*1.5),a=4;ctx.save();ctx.lineCap='square';ctx.lineJoin='miter';
+  for(const [w,c] of [[2.4,UI_MARK_PIN.edge],[1,M.ring]]){ctx.lineWidth=w;ctx.strokeStyle=c;ctx.beginPath();
+    for(const [dx,dy] of [[-1,-1],[1,-1],[-1,1],[1,1]]){const cx=x+dx*r,cy=y-6+dy*r;ctx.moveTo(cx-dx*a,cy);ctx.lineTo(cx,cy);ctx.lineTo(cx,cy-dy*a)}ctx.stroke()}
+  ctx.restore();
 }
-// (an arrow at the screen's edge toward the tracked goal off it)
+// (a gilt dart at the screen's edge toward the tracked goal off it, a fainter chevron trailing it, glowing in the marks' gold)
 function questEdgeMark(sx,sy,t){
   const M=QUEST_MARK,cx=VW/2,cy=VH/2,dx=sx-cx,dy=sy-cy,k=Math.min((cx-M.edge)/Math.max(1e-6,Math.abs(dx)),(cy-M.edge)/Math.max(1e-6,Math.abs(dy)));
   ctx.save();
   ctx.translate(...wuiOffMini(Math.round(cx+dx*k),Math.round(cy+dy*k)));// (clear of the minimap: worldui.js)
   ctx.rotate(Math.atan2(dy,dx));
-  ctx.globalAlpha=.75+.25*Math.sin(t*1.5);
-  ctx.fillStyle=M.ring;
-  ctx.beginPath();
-  ctx.moveTo(6,0);
-  ctx.lineTo(-4,-5);
-  ctx.lineTo(-2,0);
-  ctx.lineTo(-4,5);
-  ctx.closePath();
-  ctx.fill();
+  ctx.globalAlpha=.8+.2*Math.sin(t*1.5);
+  const glow=ctx.createRadialGradient(0,0,2,0,0,10);glow.addColorStop(0,M.ring);glow.addColorStop(1,'rgba(0,0,0,0)');ctx.save();ctx.globalAlpha*=.45;ctx.fillStyle=glow;ctx.fillRect(-10,-10,20,20);ctx.restore();
+  ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(-6,-4);ctx.lineTo(-9,0);ctx.lineTo(-6,4);ctx.lineWidth=2.4;ctx.strokeStyle=UI_MARK_PIN.edge;ctx.stroke();ctx.lineWidth=1;ctx.strokeStyle=M.ring;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(7,0);ctx.lineTo(-4,-6);ctx.lineTo(-1.5,0);ctx.lineTo(-4,6);ctx.closePath();
+  const gold=ctx.createLinearGradient(0,-6,0,6);UI_MARK_PIN.rim.forEach((c,i)=>gold.addColorStop(i/(UI_MARK_PIN.rim.length-1),c));
+  ctx.lineWidth=2;ctx.strokeStyle=UI_MARK_PIN.edge;ctx.stroke();ctx.fillStyle=gold;ctx.fill();
+  ctx.beginPath();ctx.moveTo(-2.5,-3.6);ctx.lineTo(5.5,0);ctx.lineWidth=.6;ctx.strokeStyle=UI_MARK_PIN.ink;ctx.stroke();
   ctx.restore();
 }
 // the minimap's dots (dot: gfx/render.js drawWorld's), the tracked one last, bigger, in a white ring

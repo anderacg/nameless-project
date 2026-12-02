@@ -12,6 +12,16 @@ window.RUN=async()=>{const {ok,exc,out}=Kit.report(),t=T;
   }
   for(const kind of ['eye','water'])ok(new Set([0,.25,.5,.75,1].map(level=>hash(t.uiIndicatorCanvas(kind,18,18,'#b8c7a1',level)))).size===5,kind+': all five exposure/fill states remain visually distinct');
   ok(new Set(['stand','fall','squash','home','bang','ask'].map(k=>hash(t.wuiArrow(k,'#d6b052')))).size>=5,'navigation, home, warning and question markers retain distinct shapes');
+  // the "!" and "?" pins (the owner, 2026-12-02: "more stylish and more cool"): painted dense, clear at the corners, the point at the foot's middle
+  {const c=t.wuiArrow('bang','#58a0e0'),d=pixels(c),a=(x,y)=>d[(Math.floor(y)*c.width+Math.floor(x))*4+3];
+   ok(c.width===t.WUI_PIN.w*t.WUI_PIN.density&&c.k===1/t.WUI_PIN.density&&c.cx===t.WUI_PIN.w/2,'a mark: a pin '+t.WUI_PIN.w+' game px wide, at '+t.WUI_PIN.density+' px each');
+   ok(a(1,1)<40&&a(c.width-2,1)<40&&a(c.width/2,c.height*.3)===255&&a(c.width/2,c.height-c.width*.12)>0,'its head solid, its point at the foot, its corners only glow');}
+  // the leaders' name plates (the owner, 2026-12-02: "font should scale and not too large"): min..max CSS px at any zoom, kept, laid and let go
+  {const N=t.NAME_PLATE,g=t.ctx,cv=t.cv,r=cv.clientWidth&&cv.width?cv.clientWidth/cv.width:1;N.q.length=0;g.save();
+   try{g.setTransform(40,0,0,40,0,0);t.namePlate('Hagga Mudjaw',1,5,5,'#c44');g.setTransform(.05,0,0,.05,0,0);t.namePlate('Hagga Mudjaw',1,5,5,'#c44');g.setTransform(2,0,0,2,0,0);t.namePlate('Hagga Mudjaw',12,5,5,'#c44')}finally{g.restore()}
+   const [big,small,mid]=N.q.map(q=>q.S*r);ok(Math.abs(big-N.max)<=r&&Math.abs(small-N.min)<=r&&mid>=N.min-r&&mid<=N.max+r,'a plate\'s font: '+N.max+' CSS px close in, '+N.min+' far out ('+big.toFixed(1)+', '+small.toFixed(1)+', '+mid.toFixed(1)+')');
+   const p1=t.namePlatePic('Hagga Mudjaw',1,'#c44',N.q[0].S);ok(p1===t.namePlatePic('Hagga Mudjaw',1,'#c44',N.q[0].S)&&p1.width>p1.height*3&&pixels(p1).some((v,i)=>i%4===3&&v===255),'painted once, a plate wider than tall');
+   t.namePlates();ok(N.q.length===0,'laid over the fight, its queue let go');}
   const rank=new Image();rank.src=t.badgeSrc('steel',3);await rank.decode();ok(rank.width===96&&rank.height===104&&rank.src!==t.badgeSrc('steel',4)&&rank.src!==t.badgeSrc('gold',3),'rank shield preserves metal and chevron differences at high resolution');
   const c=document.createElement('canvas');c.width=c.height=100;const g=c.getContext('2d');t.sceneServiceIcon(g,'crown',10,10);ok(pixels(c).some((v,i)=>i%4===3&&v>0),'town NPC markers render the shared painted artwork');
   const ready=window.uiIconReady;
