@@ -55,9 +55,12 @@ const asHerd=asClass(Herd);
    the hoppers hop) its own beat behind the first; bedded down at night, lying; grazing, its head down to the grass for graze s, then
    up for look s, each animal on its own time; drinking at the water's edge, its head down; wary, its head up, still; else walking as
    it steps. how: critterArt's pose; fr: its step; up: px over its shadow; st: the herd's doing as drawn (flockSt); m: the animal,
-   its leaps by the ground it covers (WILD_LIFE.leap px a leap), never on the clock) */
+   its leaps by the ground it covers (WILD_LIFE.leap px a leap), never on the clock; tiring (EscapeStamina), its leaps lower under
+   WILD_LIFE.tired.leap of its wind, and under tired.trot it trots, spent: the owner, 2026-12-02, "Make wildlife also tired from
+   running away") */
 function herdPose(c,i,go,fr,st=c.st,m){const L=WILD_LIFE,now=Time.t;
-  if(st==='flee'&&go){const b=L.bounders.includes(c.id)?L.bound:L.hoppers.includes(c.id)?L.hop:0;return{how:'run',fr,up:b?Math.round(b*Math.abs(Math.sin(((m?m.d:now*30)/L.leap+i*.37)*Math.PI))):0}}
+  if(st==='flee'&&go){const q=EscapeStamina.ratio(c),T=L.tired;if(q<T.trot)return{how:null,fr,up:0};
+    const b=(L.bounders.includes(c.id)?L.bound:L.hoppers.includes(c.id)?L.hop:0)*Math.min(1,q/T.leap);return{how:'run',fr,up:b?Math.round(b*Math.abs(Math.sin(((m?m.d:now*30)/L.leap+i*.37)*Math.PI))):0}}
   if(go)return{how:null,fr,up:0};
   if(st==='bed')return{how:'rest',fr:0,up:0};
   if(st==='drink')return{how:'graze',fr:Math.floor(now*2+i)&1,up:0};
@@ -294,10 +297,11 @@ function herdGather(c,d,mx,my){const X=HERD_SCATTER,sp=herdSp(c),st=moveStep(Spe
 const HERD_MIND={think(c,d,hide){
     const A=WORLD_SCALE.ai,D=CRITTERS[c.id],threat=WildlifeThreats.target(c),ox=c.x,oy=c.y;c.cool=Math.max(0,c.cool-d);
     // (fleeing: its grazing ground goes with it, and it keeps on away a little after, so it does not turn back into you)
-    if(threat){const sp=moveStep(D.spd*Math.min(1,speedAt(c.x,c.y)||1),d);Router.flee(c,threat,sp);
+    if(threat){const sp=moveStep(D.spd*Math.min(1,speedAt(c.x,c.y)||1),d);Router.flee(c,threat,sp,d/WORLD_PACE);
       c.hx=c.x;c.hy=c.y;c.a=Math.atan2(c.y-threat.y,c.x-threat.x);c.t=Math.max(c.t,1.5);c.idle=false;c.st='flee';c.drink=null}
-    // (still bolting from a hunt (HERD_SCATTER.run): on the way its animals ran, at their speed, till it tires of it or is stopped)
-    else if(c.run>0){c.run-=d;if(!walk(c,Math.cos(c.a),Math.sin(c.a),moveStep(D.spd*Math.min(1,speedAt(c.x,c.y)||1),d),(x,y)=>habitatOk(c.id,x,y)))c.run=0;c.hx=c.x;c.hy=c.y;c.idle=false;c.st='flee'}
+    // (still bolting from a hunt (HERD_SCATTER.run): on the way its animals ran, at their speed slowed and spent as any flight's
+    //  (EscapeStamina), till it tires of it or is stopped)
+    else if(c.run>0){c.run-=d;if(!EscapeStamina.run(c,null,moveStep(D.spd*Math.min(1,speedAt(c.x,c.y)||1),d),n=>walk(c,Math.cos(c.a),Math.sin(c.a),n,(x,y)=>habitatOk(c.id,x,y)),false,d/WORLD_PACE))c.run=0;c.hx=c.x;c.hy=c.y;c.idle=false;c.st='flee'}
     // (else, its moment between flights (between: wary, bedded down; not on a holding's ground, which it walks off first), or grazing
     //  and wandering, now and then to water)
     else if(D.live||wildTame(c.x,c.y)||!this.between(c,D,d)){c.t-=d;if(c.t<=0){const R=critRng();c.t=2+R.next()*4;c.a=R.next()*6.283;c.idle=R.chance(.5);c.st=null;

@@ -1112,6 +1112,11 @@ const EXPECT={W1:'fdc52781',W2:'99e50804',W3:'d8106001',W4:'444dcdf5',W5:'bc12ad
 //  (gfx/nightlights.js, NIGHT_LIGHTS): the first and the second spots' night frames lie by a holding, its windows, lanterns and braziers
 //  lit now (754834dc to 62e30f56, 0bfa35d3 to af671be1); the day frames and the third night unchanged, drawing only. W1-W5, W7, W8, B2
 //  and the sums held)
+// (W7 and W8 moved 2026-12-02, on purpose, not re-recorded: the owner, "Make wildlife also tired from running away". A herd away
+//  from you thinks every few frames and ran that many frames' way in one step, spending one frame's wind: it now spends them all
+//  (world/exertion.js EscapeStamina.run secs, world/critters.js HERD_MIND), and its bolt after a hunt spends too, so game fleeing
+//  a band away from you tires and stops sooner: the save's herds and the movers' places. On Linux Chromium W7 a8544ad2 to 3a07ff92,
+//  W8 d24a5ce7 to 74e9c410; W1-W6 and B2 held. To be measured again on the owner's PC)
 const SUMS={classic:'ae8faef9','Normal s1':'d13b56ff','Normal s2':'00c4e252','Normal s3':'ac5b694b','Large s1':'ce16e24d'};
 const r0=Math.random,pn=performance.now,t0=pn.call(performance),restorePaint=Kit.paintProgress();
 Kit.progress('worldprint start');
