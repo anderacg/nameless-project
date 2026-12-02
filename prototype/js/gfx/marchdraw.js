@@ -4,14 +4,14 @@
 // off, drawn apart: a flag's spear, gfx/marchgear.js).
 // (his look, as his sprite's: sprites.js spriteLook, kept on him)
 function marchLook(u,o){const type=u.character?u.type.replace(/^comp_/,''):u.type,hero=type==='hero',col=o.look().col;
-  const cl=dressClimAt(o.x,o.y),mt=hero?P.gear.mount||'':'',ar=marchArmour(type,o),tw=marchTemper(type,o),tb=marchBarding(type,o);if(!u.mLook||u.mLookC!==col||u.mLookW!==cl||u.mLookM!==mt||(u.mLookA|0)!==ar||(u.mLookT|0)!==tw||(u.mLookB|0)!==tb){u.mLookM=mt;u.mLookA=ar;u.mLookT=tw;u.mLookB=tb;const L=dressedIn(cl,()=>armouredIn(ar,()=>temperedIn(tw,()=>bardedIn(tb,()=>spriteLook(type,o.mapKind==='monster'?1:0,hero,hero||u.row==='leader'?0:u.id%6,col)))));u.mLook=o.unarmed?{...L,weapon:null,slung:WPN[L.weapon]?null:L.weapon}:L;u.mLookC=col;u.mLookW=cl}return u.mLook}// (unarmed (refugees): their tools slung on their backs, nothing in hand)
+  const cl=dressClimAt(o.x,o.y),mt=hero?P.gear.mount||'':'',ar=marchArmour(type,o),tw=marchTemper(type,o),tb=marchBarding(type,o);if(!u.mLook||u.mLookC!==col||u.mLookW!==cl||u.mLookM!==mt||(u.mLookA|0)!==ar||(u.mLookT|0)!==tw||(u.mLookB|0)!==tb){u.mLookM=mt;u.mLookA=ar;u.mLookT=tw;u.mLookB=tb;const L=dressedIn(cl,()=>armouredIn(ar,()=>temperedIn(tw,()=>bardedIn(tb,()=>spriteLook(type,o.mapKind==='monster'?1:0,hero,hero||u.row==='leader'||u.character?0:u.id%6,col)))));u.mLook=o.unarmed?{...L,weapon:null,slung:WPN[L.weapon]?null:L.weapon}:L;u.mLookC=col;u.mLookW=cl}return u.mLook}// (unarmed (refugees): their tools slung on their backs, nothing in hand)
 // (his stride's frame on the march, 0-3: by the way he has walked, a step each WALK.foot × WALK.step px, so his feet keep to the ground)
 const marcherStep=u=>footFrame(u.walk,u.id);
 // (drawn walking: stepping, and not yet at his place: there, he stands at once, not on his last stride frozen for the rest of
 // MARCH_MOVE.stride; the owner, "leg stuck before going to idle". Drawn only: the march itself reads u.walking)
 const marchWalks=u=>!!u.walking&&!(u.tg&&Math.hypot(u.x-u.tg.x,u.y-u.tg.y)<MARCH_MOVE.home);
 function marchSprite(u,o,pose,bare){
-  const type=chiefLookType(u.character?u.type.replace(/^comp_/,''):u.type,o.ld?.band),hero=type==='hero',lead=hero||u.row==='leader';
+  const type=chiefLookType(u.character?u.type.replace(/^comp_/,''):u.type,o.ld?.band),hero=type==='hero',lead=hero||u.row==='leader'||u.character;// (a character in his first look, as in battle: sprites.js CharFigure)
   return dressedIn(dressClimAt(o.x,o.y),()=>armouredIn(marchArmour(type,o),()=>temperedIn(marchTemper(type,o),()=>bardedIn(marchBarding(type,o),()=>unitSprite(type,o.mapKind==='monster'?1:0,hero,lead?0:u.id%6,pose??(marchWalks(u)?2+marcherStep(u):0),!!bare,!!o.unarmed,o.look().col)))));
 }
 // (your marchers in the finest armour a group of their kind wears: world/buffs.js Buffs.kindArmour; anyone else's in their own)
@@ -24,11 +24,10 @@ const MARCH_WARM={on:true,poses:[0,2,3,4,5],i:0};
 function marchWarm(ms){const Q=MARCH_WARM,A=Q.on&&WORLD_BATTLE.on&&MARCH_ARMIES.get(P);if(!A||!A.units.length)return;const t0=performance.now(),U=A.units,seen=new Set();
   for(let n=0;n<U.length&&performance.now()-t0<ms;n++){const u=U[(Q.i+n)%U.length],k=u.type+'|'+(u.row==='leader'||u.character?0:u.id%6);if(seen.has(k))continue;seen.add(k);
     for(const p of Q.poses)for(const b of [false,true]){const a=performance.now();marchSprite(u,P,p,b);if(performance.now()-a>2){Q.i=(Q.i+n)%U.length;return}}}Q.i=(Q.i+1)%U.length}// (one new picture a call at most)
-// Leaders use the same character kind and equipment as battle; cached cells also serve map picking and banner height.
+// Leaders are their character's figure (sprites.js CharFigure), as in battle and every window; cached cells also serve map picking and banner height.
 const MARCH_LEADERS=new WeakMap();
 function marchLeaderSprite(o,f){
-  const hero=o===P,cid=o.cid,type=hero?'hero':cid?charOf(compInit(cid),cid).key:o.mapKind==='lord'?charOf(o).key:o.ld?charOf(o.ld).key:partyRoster(o).groups[0]?.type||'militia';
-  const pose=f?2+Math.floor(f/2)%4:0,base=unitSprite(type,0,hero,0,pose,false,false,o.look().col);
+  const pose=f?2+Math.floor(f/2)%4:0,base=CharFigure.sprite(o,pose);
   let s=MARCH_LEADERS.get(base);if(!s){const k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale;s=mkc(Math.ceil(base.width*k),Math.ceil(base.height*k),g=>g.drawImage(base,0,0,base.width*k,base.height*k));s.base=base;MARCH_LEADERS.set(base,s)}return s;
 }
 /* a man at the rim of your sight (the owner, 2026-11-29: "keep disappearing and it make it look like flicking"): seen, he comes in
