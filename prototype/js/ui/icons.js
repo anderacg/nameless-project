@@ -605,10 +605,19 @@ function uiIndicator(g,kind,x,y,w,h,col='#d6b052',level=1,mode='stand'){
  }else if(mode==='bang'||mode==='ask'){
   g.scale(1,w/h);uiMarkPin(g,mode,col,100*h/w);
  }else{
-  const d=mode==='home'?'M15 46L50 13L85 46H75V87H57V62H43V87H25V46Z':'M35 9Q50 4 65 9L63 51H88L50 91L12 51H37Z';
-  const p=new Path2D(d);g.fill(p);g.stroke(p);g.beginPath();g.moveTo(43,16);g.lineTo(43,47);g.strokeStyle='#fff0c1';g.lineWidth=3;g.stroke();
+  if(mode==='home'){const p=new Path2D('M15 46L50 13L85 46H75V87H57V62H43V87H25V46Z');g.fill(p);g.stroke(p)}
+  else uiDestinationArrow(g,col);
  }
  g.restore();
+}
+// The travel goal: a brass spearhead and plum enamel, with an inset compass gem. Transparent outside the rim.
+function uiDestinationArrow(g,col){g.save();g.lineJoin='round';g.lineCap='round';
+ const rim=g.createLinearGradient(15,12,80,88);rim.addColorStop(0,'#fff1bc');rim.addColorStop(.45,col);rim.addColorStop(1,'#8d6231');
+ const body=new Path2D('M50 94L12 49L30 52V20Q50 9 70 20V52L88 49Z');g.fillStyle='#302536';g.strokeStyle='#201927';g.lineWidth=9;g.stroke(body);g.fill(body);g.strokeStyle=rim;g.lineWidth=5;g.stroke(body);
+ const tip=new Path2D('M23 57L50 88L77 57L59 63L50 78L41 63Z');g.fillStyle=rim;g.fill(tip);g.beginPath();g.moveTo(50,78);g.lineTo(50,88);g.lineTo(77,57);g.lineTo(59,63);g.closePath();g.fillStyle='#b98d4e';g.fill();
+ g.beginPath();g.moveTo(38,49);g.lineTo(50,61);g.lineTo(62,49);g.strokeStyle='#e5c586';g.lineWidth=3;g.stroke();
+ const gem=new Path2D('M50 20L61 32L50 44L39 32Z'),light=g.createLinearGradient(40,21,60,43);light.addColorStop(0,'#e7f1da');light.addColorStop(.4,col);light.addColorStop(1,'#5d6473');g.fillStyle=light;g.strokeStyle='#e1bb73';g.lineWidth=3;g.fill(gem);g.stroke(gem);
+ g.beginPath();g.moveTo(46,29);g.lineTo(50,24);g.strokeStyle='#fff5dc';g.lineWidth=2;g.stroke();g.restore();
 }
 /* a quest's, an encounter's or a rumour's mark (the owner, 2026-12-02: "Make "!" And relevant quest icon looks more stylish and more
    cool"): a map pin in its colour, lit from above and gilt-rimmed, a dark well in its head holding a cream "!" (bang) or "?" (ask),

@@ -415,7 +415,8 @@ class Barracks extends Place{
   body(t){
     const s=G.town,tab=t.T.train&&s.recTab==='train'?'train':'hire',v=Math.floor(t.vol||0);
     const tabs=t.T.train?'<div class="rec-tabs" role="tablist">'+[['hire','Hire'],['train','Train & upgrade']].map(([k,n])=>'<button class="btn sm'+(k===tab?' on':'')+'" type="button" role="tab" aria-selected="'+(k===tab)+'" data-act="rec-tab" data-arg="'+k+'">'+n+'</button>').join('')+'</div>':'';
-    const head='<div class="top rec-top">'+tabs+'<span class="lab">'+t.races.map(r=>RACES[r].n).join(' and ')+' troops, '+unitsLine()+'</span><span class="lab">Standing <b class="gold" style="font-size:14px">'+standingAt(t)+'</b>, '+v+' willing</span></div>';
+    const r=partyRoster(P),stat=(ico,label,value)=>'<span class="rec-resource">'+icon(ico,16)+'<span>'+label+' <b>'+value+'</b></span></span>';
+    const head='<div class="rec-top">'+tabs+'<div class="rec-resources" aria-label="Recruitment resources">'+stat('gold','Gold',P.gold)+stat('troops','Units',r.slots+' / '+r.groupLimit)+stat('recruit','Willing',v)+stat('banner','Standing',standingAt(t))+'</div></div>';
     return head+(tab==='train'&&!s.info?this.trainTab(t):this.deskOf(t).body());
   }
   // (its free volunteers, world/volunteers.js: taking them while you stay here or camp on its lands, or why they will not come)

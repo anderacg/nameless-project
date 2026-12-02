@@ -55,16 +55,23 @@ const WUI_ARROW={stand:['..###..','..###..','..###..','#######','.#####.','..###
 const WUI_LETTER=['bang','ask'];
 // (a "!" or "?" a pin, WUI_PIN game px wide and tall, painted at dense device px to a game px (the owner, 2026-12-02, icons.js uiMarkPin))
 const WUI_PIN={w:12,h:15,density:10};
+// CSS-pixel bounds follow the short screen edge; cached artwork and map coordinates stay unchanged.
+const WUI_MARK={min:20,max:30,short:.055,zoomMin:.75};
+const wuiMarkerHeight=(w,h)=>clamp(Math.min(w,h)*WUI_MARK.short,WUI_MARK.min,WUI_MARK.max);
+function wuiMarkerScale(c){const m=ctx.getTransform(),w=FRAME_CSS.live?FRAME_CSS.w:cv.clientWidth,r=w&&cv.width?w/cv.width:1,z=Math.hypot(m.a,m.b)*r;
+  if(!z)return 1;const max=wuiMarkerHeight(w||cv.width,cv.height*r),h=(c.markHeight||c.height*(c.k||1))*z;
+  return clamp(h,max*WUI_MARK.zoomMin,max)/h;
+}
 function wuiArrow(k,col){const key='a'+k+col;let c=WUIP.get(key);if(c)return c;
- if(WUI_LETTER.includes(k)){const P=WUI_PIN;c=uiIndicatorCanvas('arrow',P.w,P.h,col,1,k,P.density);c.k=1/P.density;c.cx=P.w/2;c.tip=P.h-.5;WUIP.set(key,c);return c}
+ if(WUI_LETTER.includes(k)){const P=WUI_PIN;c=uiIndicatorCanvas('arrow',P.w,P.h,col,1,k,P.density);c.k=1/P.density;c.cx=P.w/2;c.tip=P.h-.5;c.markHeight=P.h;WUIP.set(key,c);return c}
  const M=WUI_ARROW[k],h=M.length,w=M[0].length;
- c=uiIndicatorCanvas('arrow',w+2,h+2,col,1,k);c.k=.25;c.cx=(w+2)/2;c.tip=h;WUIP.set(key,c);return c}
+ c=uiIndicatorCanvas('arrow',w+2,h+2,col,1,k,WUI_PIN.density);c.k=1/WUI_PIN.density;c.cx=(w+2)/2;c.tip=k==='home'?h:(h+2)*.985;c.markHeight=9;WUIP.set(key,c);return c}
 // Shared crossed-sword artwork with a hostile rim (ready when the local atlas loads): the marker
 // over a party you go to attack. tip: the row of its pommels in the picture, cx its middle
 function wuiSwords(){let c=WUIP.get('x');if(c)return c;if(!uiIconReady('attack'))return null;
  c=mkc(52,48,g=>{g.scale(4,4);g.fillStyle=PEOPLE_OUT;g.strokeStyle=WUI_K.col.foe;g.lineWidth=1;g.beginPath();g.ellipse(6.5,6,5.7,5.4,0,0,Math.PI*2);g.fill();g.stroke();uiCanvasIcon(g,'attack',1.5,1,10,10)});c.k=.25;c.cx=6;c.tip=10;c.uiIcon='attack';WUIP.set('x',c);return c}
 // (a picture with its point (px, py) at the screen's (x, y))
-const wuiPut=(c,x,y,px,py)=>{if(!c)return;ctx.save();if(c.uiPainted||c.uiIcon)ctx.imageSmoothingEnabled=true;if(c.k)ctx.drawImage(c,x-px,y-py,c.width*c.k,c.height*c.k);else ctx.drawImage(c,x-px,y-py);ctx.restore()};// (k: fine artwork drawn back to its logical size)
+const wuiPut=(c,x,y,px,py)=>{if(!c)return;ctx.save();if(c.uiPainted||c.uiIcon)ctx.imageSmoothingEnabled=true;const s=c.markHeight?wuiMarkerScale(c):1;if(c.k)ctx.drawImage(c,x-px*s,y-py*s,c.width*c.k*s,c.height*c.k*s);else ctx.drawImage(c,x-px,y-py);ctx.restore()};// (k: fine artwork drawn back to its logical size)
 /* a footprint of the way (the owner, 2026-10-23: small footprints for its dots, in their gold, at their spacing): a foot's shape
    (gfx/tracks.js printFoot: its sole, the ball a little to its inner side, and its heel apart), a left one mirrored along its
    length. d: one of WUI_FOOT.dirs (16) ways, 0 east,
@@ -268,7 +275,7 @@ function wuiRoadUnder(cam,now,rm){const V=vis();for(const e of roadList()){if(!e
 function wuiRoadOver(cam,now,rm){const V=vis(),col=WUI_K.col.enc,bang=wuiArrow('bang',col),p=rm?1:(1+Math.sin(now/1000*5))/2,bob=rm?0:Math.round(p*2);
   for(const e of roadList()){if(!e.marked()||e.D.silent&&!e.inView(V))continue;const b=e.box(),x=Math.round(wuiX((b[0]+b[2])/2,cam)),top=Math.floor(wuiY(b[1],cam)),y=wuiY(e.y,cam);
     if(x>=0&&x<=VW&&top>=4&&y<=VH){const by=top-2-bob;ctx.globalAlpha=.75+.25*p;wuiPut(bang,x,by,bang.cx,bang.tip);ctx.globalAlpha=1;
-      if(e.D.call&&e.inView(V)){let t0=ROAD_SAY.get(e);if(t0==null)ROAD_SAY.set(e,t0=now);const q=(now-t0)/1000;if(q<ENC_LIFE.say){ctx.globalAlpha=Math.min(1,(ENC_LIFE.say-q)*2);mapTxt(prFill(e.D.call,null),x,by-bang.tip-3,'#fff2c8','center');ctx.globalAlpha=1}}
+      if(e.D.call&&e.inView(V)){let t0=ROAD_SAY.get(e);if(t0==null)ROAD_SAY.set(e,t0=now);const q=(now-t0)/1000;if(q<ENC_LIFE.say){ctx.globalAlpha=Math.min(1,(ENC_LIFE.say-q)*2);mapTxt(prFill(e.D.call,null),x,by-bang.tip*wuiMarkerScale(bang)-3,'#fff2c8','center');ctx.globalAlpha=1}}
       continue}
     const mx=12,my=24,cx=VW/2,cy=VH/2,dx=x-cx,dy=(top+y)/2-cy,k=Math.min((cx-mx)/Math.max(1e-6,Math.abs(dx)),(cy-my)/Math.max(1e-6,Math.abs(dy))),[ax,ay]=wuiOffMini(Math.round(cx+dx*k),Math.round(cy+dy*k)),a=Math.atan2(dy,dx),ux=Math.cos(a),uy=Math.sin(a);
     const d=(Math.round((a+Math.PI)/(Math.PI/8))%16+16)%16,sx=Math.round(ax+ux*WAVE.src),sy=Math.round(ay+uy*WAVE.src),nA=rm?2:WAVE.arcs;

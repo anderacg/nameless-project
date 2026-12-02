@@ -77,3 +77,12 @@ Separate facial parts (2026-11-28): the approved soldier head now exports as a b
 Facial-part validation (2026-11-28): 67 rig, 18 original sprite and 14 asset assertions passed, plus 26 editor workflows. Added checks cover populated feature PNGs, local pivots, head inheritance, independent eye motion, filled blank skin and face toggles. The assembled source pixels remain identical. Production sprites and world fingerprints were not changed.
 
 Hero unit direction (2026-11-29): [approved hero and battlefield scale sheet](concepts/characters/hero-parchment-plum-2026-11-29.md) uses a rounded helmet, compact proportions, plum outlines and blue/ivory equipment. Saved design reference; native sprite parts and animations remain to be authored.
+
+
+## Responsive world markers (2026-12-02)
+
+Quest, rumor, intel and road-encounter pins use one screen-aware draw scale in `gfx/worldui.js` (`WUI_MARK`, `wuiMarkerHeight`, `wuiMarkerScale`). Their height cap follows the shorter canvas edge at 5.5%, bounded to 20–30 CSS pixels. Zooming out can reduce them to 75% of that cap; zooming in cannot enlarge them beyond it. CSS size includes the current canvas transform and canvas-to-display ratio, so device pixel density does not enlarge the marker. Cached dense artwork is reused across zoom, resize and orientation changes. Scaling happens around the existing marker tip. Rumor picking, target coordinates, quests and save data are unchanged. Encounter callouts account for the resized pin. Terrain rings and footprints keep their map scale.
+
+The travel destination arrow uses a brass spearhead with plum enamel, a faceted point and a small compass gem (`ui/icons.js`, `uiDestinationArrow`). Existing falling, landing, bobbing, arrival and reduced-motion behavior remain. Its dense cache and screen cap share the pin path. Tracked offscreen quest/guide darts use the same responsive scale and retain minimap avoidance. This is artwork and presentation only; no routing or simulation changes.
+
+Checks: `indicatorart` includes size limits, orientation and extreme-zoom tip anchoring; existing `worldui` and `questmarks` cover pointer/quest behavior. Desktop and phone artwork checks accompany the patch. No world or battle fingerprint expectations are re-recorded for this visual change.

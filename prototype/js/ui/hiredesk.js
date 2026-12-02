@@ -40,9 +40,9 @@ class HireDesk{
      amount chosen on its stepper (state amt, by row: u:kind, g:unit), at most its most now (the willing, your gold, its room); none
      chosen, its most. The stepper: -, the count, +, then 1, 5, 10 (those under its most: RECRUIT_UI.steps) and Max */
   want(key,max){const a=this.s.amt&&this.s.amt[key];return max<1?0:Math.max(1,Math.min(max,a==null?max:a))}
-  stepper(key,n,max){if(max<1)return '';const b=(v,l,why)=>this.btn('amt',key+'|'+v,l,why);
-    return b('-1','−',n<=1?'One at the least':'')+'<span class="rec-n" aria-live="polite" data-rec-n="'+key+'">'+n+'</span>'+b('+1','+',n>=max?'No more now':'')+
-      RECRUIT_UI.steps.filter(v=>v<max).map(v=>b('='+v,String(v),n===v?'Chosen':'')).join('')+b('=max','Max',n===max?'Chosen':'')}
+  stepper(key,n,max){if(max<1)return '';const name=key[0]==='u'?ST[key.slice(2)]?.n:armyGroupLabel(key.slice(2)),b=(v,l,why,verb)=>this.btn('amt',key+'|'+v,l,why).replace('type="button"','type="button" aria-label="'+htmlText(verb+' for '+name)+'"');
+    return '<div class="rec-quantity" role="group" aria-label="'+htmlText('Recruit amount for '+name)+'"><div class="rec-adjust">'+b('-1','−',n<=1?'One at the least':'','One fewer')+'<span class="rec-n" aria-live="polite" data-rec-n="'+key+'">'+n+'</span>'+b('+1','+',n>=max?'No more now':'','One more')+'</div><div class="rec-presets">'+
+      RECRUIT_UI.steps.filter(v=>v<max).map(v=>b('='+v,String(v),n===v?'Chosen':'','Choose '+v)).join('')+b('=max','Max',n===max?'Chosen':'','Choose maximum')+'</div></div>'}
   // (a stepper pressed: key|v, v a step (-1, +1) or a count (=n, =max), kept within 1 and the row's most)
   amt(arg){const [key,v]=String(arg).split('|'),k=key.slice(2),row=key[0]==='u'?this.unit(k):this.fill(partyRoster(P).groups.find(g=>g.id===k)||{type:''}),max=row.max||0,s=this.s;
     const was=this.want(key,max),n=v==='=max'?max:v[0]==='='?+v.slice(1):was+(+v);(s.amt||(s.amt={}))[key]=Math.max(1,Math.min(max,n||1))}
@@ -53,7 +53,7 @@ class HireDesk{
     const S=this.src,ks=S.kinds,r=partyRoster(P),kind=s=>s.range?'ranged':s.mounted?'mounted':'melee';let pick=s.pick;if(!ks.includes(pick))pick=ks[0]||null;
     const units=ks.map(k=>{const st=ST[k],u=this.unit(k);
       return '<div class="rec-row'+(pick===k?' sel':'')+'" data-act="'+this.p+'pick" data-arg="'+k+'"><button class="rec-pic" type="button" data-act="'+this.p+'info" data-arg="'+k+'" aria-label="'+htmlText(st.n)+': its card"><img src="'+portrait(k)+'" alt=""><span class="rec-badge" aria-hidden="true">i</span></button>'+
-        '<div class="rec-txt"><strong>'+glyphSVG(iconOfType(k),14)+' '+st.n+'</strong><small>Tier '+st.tier+(st.race?', '+raceOf(st.race).n:'')+', '+kind(st)+', <b>'+(u.n||u.size)+(u.n&&u.n<u.size?' of '+u.size:'')+' men</b>, <b class="gold">'+(u.n?u.cost:u.size*this.src.cost(k))+'g</b></small><small>'+S.line(k)+(u.why?', <span class="bad">'+htmlText(u.why)+'</span>':'')+'</small></div>'+
+        '<div class="rec-txt"><button class="rec-name" type="button" data-act="'+this.p+'pick" data-arg="'+k+'" aria-pressed="'+(pick===k)+'"><strong>'+icon(iconOfType(k),16)+' '+htmlText(st.n)+'</strong></button><small>Tier '+st.tier+(st.race?', '+raceOf(st.race).n:'')+', '+kind(st)+', <b>'+(u.n||u.size)+(u.n&&u.n<u.size?' of '+u.size:'')+' men</b>, <b class="gold">'+(u.n?u.cost:u.size*this.src.cost(k))+'g</b></small><small>'+S.line(k)+(u.why?', <span class="bad">'+htmlText(u.why)+'</span>':'')+'</small></div>'+
         '<div class="rec-step">'+(u.why?'':this.stepper('u:'+k,u.n,u.max))+this.btn('unit',k,u.why?'Recruit':'Recruit '+u.n+', '+u.cost+'g',u.why,u.why?'':' primary')+'</div></div>'}).join('');
     const gs=this.short(),fills=gs.map(g=>{const f=this.fill(g),n=unitSize(g.type),w=r.wounded(g.id);
       return '<div class="rec-row rec-refill"><div class="rec-txt"><strong>'+groupBadge(g,12)+' '+htmlText(armyGroupLabel(g.id))+'</strong><span class="rec-meter" aria-hidden="true"><i style="width:'+Math.round(g.count/n*100)+'%"></i><b style="width:'+Math.round(w/n*100)+'%"></b></span>'+
@@ -61,11 +61,11 @@ class HireDesk{
         '<div class="rec-step">'+(f.why?'':this.stepper('g:'+g.id,f.n,f.max))+this.btn('refill',g.id,'Refill'+(f.n?' +'+f.n+', '+f.cost+'g':''),f.why)+'</div></div>'}).join(''),
       all=gs.map(g=>this.fill(g)).filter(f=>!f.why),allCost=all.reduce((a,f)=>a+f.cost,0);
     const ask=s.recAsk?'<div class="recruit-confirm" role="status">Spend '+s.recAsk.cost+'g, more than half your gold?<div class="btns">'+this.btn('ok',null,'Yes, hire','',' primary')+this.btn('no',null,'Cancel','')+'</div></div>':'';
-    return '<div class="recwrap"><div class="reclist">'+ask+(s.recruitNotice?'<p class="rec-notice" role="status">'+s.recruitNotice+'</p>':'')+
-      '<div class="lab">New units <small class="muted">choose how many, a full unit at most</small></div><div class="rec-rows">'+units+'</div>'+
-      '<div class="lab">Replenish your units</div><div class="rec-rows">'+(S.extra||'')+(fills||'<p class="muted">None of your units of these kinds is short.</p>')+'</div>'+
+    return '<div class="recwrap rec-desk"><div class="reclist">'+ask+(s.recruitNotice?'<p class="rec-notice" role="status">'+s.recruitNotice+'</p>':'')+
+      '<section class="rec-section" aria-label="New units"><h3>New units</h3><p class="rec-hint">Choose your recruits. Each order creates one unit.</p><div class="rec-rows">'+(units||'<p class="muted">No troops are available here.</p>')+'</div></section>'+
+      '<section class="rec-section" aria-label="Replenish your units"><h3>Replenish your units</h3><div class="rec-rows">'+(S.extra||'')+(fills||'<p class="muted">None of your units of these kinds is short.</p>')+'</div>'+
       (gs.length>1?'<div class="btns rec-all">'+this.btn('refillall',null,'Refill all'+(allCost?', '+allCost+'g':''),all.length?'':'None can be refilled now')+'</div>':'')+
-      (S.note?'<p class="muted" style="font-size:12px">'+S.note+'</p>':'')+'</div><div class="reccard">'+(pick?unitCard(pick):'')+'</div></div>'}
+      '</section>'+(S.note?'<p class="muted rec-hint">'+S.note+'</p>':'')+'</div><div class="reccard">'+(pick?unitCard(pick):'')+'</div></div>'}
   // ---- its acts (a: the act, its prefix taken off)
   act(a,arg){const v=a.slice(this.p.length),f={amt:'amt',pick:'pick',unit:'buy',refill:'buy',refillall:'buy',ok:'buy',no:'buy',info:'info','info-back':'info'}[v];
     if(f)this[f](arg,v);return !!f}
@@ -81,7 +81,7 @@ class HireDesk{
       const x=f.n*Buffs.perMan(g.id);if(x){P.gold-=x;spent+=x}}// (the new men's share of the unit's upgrades: world/buffs.js)
     s.recruitNotice=got?(v==='unit'?'A new unit of '+got+' '+ST[arg].n+(got>1?'s':'')+' joins you':got+' men join your unit'+(v==='refillall'?'s':''))+' for '+spent+'g.'+(why?' '+why+'.':''):why}
   // a unit's card: beside the list on a wide screen (picked), in the window over it on a small one (Back: the list, where you were)
-  info(arg,v){const s=this.s;if(v==='info-back'){s.info=null;s.recBack=true;return}s.pick=arg;if(!window.matchMedia('(max-width:820px),(max-height:600px)').matches)return;s.info=arg;s.recScroll=panelScroll()}
+  info(arg,v){const s=this.s;if(v==='info-back'){s.info=null;s.recBack=true;return}s.pick=arg;if(!window.matchMedia('(max-width:1100px),(max-height:600px)').matches)return;s.info=arg;s.recScroll=panelScroll()}
   // (drawn again after an act: back from a card, the list where you left it; a card opened, its top)
   focus(a){const s=this.s,p=this.p;if(a===p+'info-back'&&s.recBack){s.recBack=false;panelScroll(s.recScroll||0);return true}if((a===p+'info'||a===p+'pick')&&s.info){panelScroll(0);return true}return false}
 }
