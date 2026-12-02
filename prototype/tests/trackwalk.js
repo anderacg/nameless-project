@@ -50,6 +50,18 @@ Kit.suite(({ok,info})=>{
    const lastX=tr.p[tr.p.length-3],was=o.x;ok(tr.tx===o.x&&lastX<o.x&&east(A.u,lastX+4)>0,'its prints drawn on past its last point ('+lastX+') to its head ('+tr.tx+')');
    o.x+=6;K.step(o,'lord',false,now);const B=at();ok(west(A.u,B.u,was-3),'it walks on 6 px: every print behind where it was as it was');
    for(let k=0;k<4;k++){o.x+=6;K.step(o,'lord',false,now)}const C=at();ok(tr.size>=6&&west(B.u,C.u,was+6-3),'on past its next point (laid at '+tr.p[tr.p.length-3]+'): every print behind as it was')}
+  // ---- turning: a print laid never moves, but those on its way from its head's last kept spot (TRACKS.tip px back) to where it is
+  //      (drawn lifted as the land is: liftAt) (the owner, 2026-12-02: "The foot tracks are bending with character like a line joint": the
+  //      stretch on to its head was a curve from its last point, swinging round it as the band turned)
+  {K.reset();const o={x:x0,y:y0+40,n:12,tc:{hum_foot:11}},now=t.trackNow(),cam={x:Math.floor(x0+90-t.VW/2),y:Math.floor(y0-t.VH/2)},r=t.sceneRes();K.step(o,'lord',false,now);
+   let a=0,prev=null,moved=0,worst=0,frames=0,heads=[];const W2=()=>L.im.width;
+   for(let d=0;d<150;d+=3){if(d<50)o.x+=3;else{a=Math.min(Math.PI/2,a+3/45);o.x+=3*Math.cos(a);o.y-=3*Math.sin(a)}K.step(o,'lord',false,now);heads.push([o.x,o.y]);
+    const u=lay(t.W.tracks.slice(),x0+90,y0).u,hx=(o.x-cam.x)*r,hy=(o.y-t.liftAt(o.x,o.y)-cam.y)*r,[qx,qy]=heads.length>1?heads[heads.length-2]:[o.x,o.y],px=(qx-cam.x)*r,py=(qy-t.liftAt(qx,qy)-cam.y)*r,R=(t.TRACKS.tip+6)*r;
+    if(prev){frames++;let m=0;for(let i=0;i<u.length;i++){if(!(prev[i]>>>24)||u[i]===prev[i])continue;const X=i%W2(),Y=(i/W2())|0;if(Math.hypot(X-hx,Y-hy)<R||Math.hypot(X-px,Y-py)<R)continue;m++}
+     if(m){moved++;worst=Math.max(worst,m)}}prev=u}
+   const tr=t.W.tracks[0];ok(tr&&tr.size>=5&&frames>40&&!moved,'a band turning a quarter round, 3 px a frame: every print laid stays where it was ('+frames+' frames, '+(tr?tr.size:0)+' points; '+moved+' frames moved some, '+worst+' px at worst)');
+   ok(tr&&tr.fp&&tr.fp.filter(Boolean).length===tr.size-1&&tr.fp.every(f=>f.length>=4),'each stretch kept as its head walked it ('+(tr&&tr.fp?tr.fp.filter(Boolean).map(f=>f.length/2).join(', '):'none')+' points)');
+   const sv=t.Track.from(JSON.parse(JSON.stringify(tr)));ok(!sv.fp&&sv.size===tr.size&&lay([sv],x0+90,y0).n>0,'not saved: a loaded trail bends as before, drawn')}
   // ---- marched or not: as wide as its size makes it
   {K.reset();t.MARCH_ARMIES.delete(P);for(let i=0;i<40;i++)t.updateWorld(1/30);const xs=P.x;P.tx=P.x+300;P.ty=P.y;for(let i=0;i<30*10&&P.x<xs+170;i++)t.updateWorld(1/30);P.tx=null;
    const tr=t.W.tracks.find(q=>q.k==='you'),lord=new t.Track('lord',25,0,'X',0),a=t.MARCH_ARMIES.get(P);const Mw=tr&&(t.trackMen(tr,'foot'),t.TRACK_MEN.w),Lw=(t.trackMen(lord,'foot'),t.TRACK_MEN.w);
