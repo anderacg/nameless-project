@@ -51,5 +51,6 @@ class NamedPortraits{
       return peopleSprite({...L,mount:null,helm:['bare','cap','circlet','kettle'][(h>>>4)%4],hair:['brown','black','grey','ginger','blond'][(h>>>8)%5],weapon:null,shield:null},0)})
   }
 }
-// (a lord's: its face (ui/faces.js), while there are; else its painting, or its figure)
-const lordPic=l=>{const f=typeof Faces!=='undefined'&&Faces.ok()?Faces.lord(l):null;return f?Faces.pic(f):NamedPortraits.lord(l)};
+// (a lord's: its face (ui/faces.js), while there are; else a lord of the realms his figure, the one the map and the battle draw
+// (sprites.js CharFigure); one who is no lord of them (a family's kin, an heir to come) its painting, or a figure made for it)
+const lordPic=l=>{const f=typeof Faces!=='undefined'&&Faces.ok()?Faces.lord(l):null;return f?Faces.pic(f):W.lords&&W.lords.includes(l)?CharFigure.pic(l):NamedPortraits.lord(l)};

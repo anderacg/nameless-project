@@ -47,7 +47,7 @@ const ArtKeep={
     for(const q of P.tramples)if(at(q[0],q[1]))for(const v of q)mix(v*16);
     for(const s of typeof W!=='undefined'&&W.sites||[])if((s.type==='cave'||s.lairLook==='cave')&&at(s.x,s.y)){mix(s.x);mix(s.y)}
     return (hh>>>0).toString(36)},
-  key(cx,cy,fine,sea){return[this.stamp,worldKey(WM),WM.sum,CHUNK,cx,cy,fine,sea,this.sig(cx,cy)].concat(atlasOn()?['atlas']:[]).join('|')},// (the atlas's chunks (tileatlas.js) kept apart)
+  key(cx,cy,fine,sea){return[this.stamp,worldKey(WM),WM.sum,CHUNK,cx,cy,fine,sea,this.sig(cx,cy)].concat(atlasOn()?['atlas']:tileGroundOn()?['tiles']:[]).join('|')},// (the atlas's chunks (tileatlas.js) kept apart)
   ask(cx,cy){if(!this.ok)return false;const A=WorldArt,k=cy*A.cols+cx,fine=typeof paintRes==='function'?paintRes():1,sea=farmSeason();let s=this.st.get(k);
     if(s&&(s.fine!==fine||s.sea!==sea||s.plan!==A.plan||s.v==='hit'&&!A.chunks.has(k)))s=null;
     if(!s){let key;try{key=this.key(cx,cy,fine,sea)}catch(e){return false}

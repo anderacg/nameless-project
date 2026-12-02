@@ -73,6 +73,25 @@ function unitSprite(type,team,hero,v,pose,bare,arm,tint,afoot){
   if(bare&&pose>=6&&pose<=14&&heldWeapon(L)&&L.mount){const k0=key.replace('p'+pose+'b','p0b');return spr[key]=spr[k0]||(spr[k0]=cellOf(peopleSprite(L,0,true)))}
   const c=cellOf(peopleSprite(L,pose,bare));return bare?spr[key]=c:FIGURES.set(key,c);
 }
+/* a character's figure: your hero, a companion, a lord or a band's chief, one for the map, the battle and every window (the owner,
+   2026-12-02: "Can you ensure that the hero, companion,lord sprites and artwork show in army has the same sprite in world map or
+   battle map, please use the same game data and object"). Its kind its Character's (charOf: 'hero', a companion's id, a lord's
+   realm's best kind), its own gear, the face it shares with its portrait (people.js lookOf, ui/faces.js), its first look (v 0, as a
+   leader is in battle: worldbattle.js place) and the colour of the army it marches with (yours for your hero and the companions with
+   you, a companion's own party's, a lord's), dressed for the land it stands in, as the map draws it (gfx/marchdraw.js marchSprite,
+   marchLeaderSprite) and a fight on the map dresses it (worldbattle.js u.worldTint, actorSprite): unitSprite's one figure, kept in
+   FIGURES by all of that. pic: that very figure as a picture (ui/battlehud.js figurePic) */
+const CharFigure={
+  // (who: your hero (P or 'hero'), a companion (its id), or a record (a lord, a companion's own party, a band): its kind, whether
+  //  it is your hero, and its army)
+  of(who){if(who===P||who==='hero')return{type:'hero',hero:true,army:P};
+    if(typeof who==='string'){const c=compInit(who),p=c&&c.party;return{type:c?charOf(c,who).key:who,hero:false,army:p&&!p.dead&&!p.inside?p:P}}
+    const o=who,type=o.cid?charOf(compInit(o.cid),o.cid).key:o.mapKind==='lord'||o.fac&&Array.isArray(o.troops)?charOf(o).key:o.ld?charOf(o.ld).key:partyRoster(o).groups[0]?.type||'militia';
+    return{type,hero:false,army:o}},
+  sprite(who,pose=0,bare=false,arm=false){const F=this.of(who),A=F.army;
+    return dressedIn(Number.isFinite(A.x)&&typeof dressClimAt==='function'?dressClimAt(A.x,A.y):null,()=>unitSprite(F.type,0,F.hero,0,pose,bare,arm,A.look?.().col))},
+  pic(who){return figurePic(this.sprite(who))}
+};
 // World combat retains the army's cloth and each marcher's appearance instead of repainting by battle side.
 const actorSprite=(u,pose,bare,arm)=>dressedIn(typeof B!=='undefined'&&B&&B.env?B.env.c:null,()=>kittedIn(u,()=>unitSprite(u.type,u.worldSide??spriteTeam(u),u.hero,u.v,pose,bare,arm,u.worldTint,u.afoot)));// (in his group's armour, weapons and barding: world/buffs.js buffUnit)
 /* a horse no one rides (battle/dismount.js Horse): its rider's mount standing, saddled, a cloth of its side's colour under the

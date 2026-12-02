@@ -13,6 +13,10 @@ const TRACKS={on:true,head:true,// (head: laid at a marched army's foremost man,
 
   // a trail's point every sample px walked; a jump of more than gap samples (into a holding, out of one, a ferry) starts a new trail
   sample:24,gap:4,
+  // between two points, the walker's head every tip px (tipMost at most): the line a stretch's prints lie on, never saved (the owner,
+  // 2026-12-02: "The foot tracks are bending with character like a line joint": the newest stretch was drawn bent from its last point
+  // to the head, swinging round that point as the band turned)
+  tip:4,tipMost:24,
   // the points kept in all, the oldest dropped first (slack: how far over the cap before they are cut back), never older than keep hours
   cap:4000,slack:400,keep:48,
   // how clear a print is (0-1) on each ground (the prints your men left under their feet before 2026-12-01: worldterrain.js

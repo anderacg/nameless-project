@@ -24,7 +24,15 @@ const WORLD_VIEW={fine:2,build:.5,house:1,sites:{shrine:2},zoom:2,phoneZoom:1.5,
    is kept, keep of them at most, while it stays near the view. In play while the game's loop drew within alive ms (one slow frame,
    a model made, never makes the next paint a chunk whole). The way the view moves: its heading eased by turn a frame, a way taken
    where the heading leans lean or more along it (.38: aslant takes both), none while the view's speed is still px a second or less */
-const ART_PACE={view:25,most:18,slice:4,est:3000,learn:.3,rest:.1,speed:8,soon:250,safety:1.25,ease:.1,keep:2,alive:2000,turn:.15,lean:.38,still:4};
+// (the owner, 2026-12-02: "make map drawing not to have this kind of no detailed. Or atleast make it draw before camera reach it":
+//  land in view not painted yet gets must ms of a frame at least, though the frame has none left (it had the frame's leftover alone,
+//  4 ms at most, nothing once a phone's frame ran long); at the scene's finer scale it is painted first at the game's px, a quarter of
+//  the work, then finer, unless its finer painting is quick of the way done; ahead: the ms a frame the chunks ahead get by their
+//  deadlines (need, worked out and unused till now), the frame's time or not; 0: none, the frame's leftover alone (6 measured, a phone
+//  at the CPU's pace: the stand-in 4% of a walk to 1%, the frames 38 a second to 30)); lead: ahead's ms with Settings → Graphics →
+//  Paint land ahead on (ui.js PREFS.paintahead, off by default: the owner, 2026-12-02, "why not put all thise parameter in url to
+//  actual settings")
+const ART_PACE={view:25,must:10,ahead:0,lead:6,quick:.5,most:18,slice:4,est:3000,learn:.3,rest:.1,speed:8,soon:250,safety:1.25,ease:.1,keep:2,alive:2000,turn:.15,lean:.38,still:4};
 // the map's painter workers (gfx/worldart.js ArtWorkers): on in play; how many on a phone, and at most elsewhere (never more than the
 // device's cores less one; each worker holds a whole second copy of the game and its world, about 300 MB at a phone's size, so one on a
 // phone); help: ms a chunk in view may wait for a worker before it is painted here too (the first done kept)

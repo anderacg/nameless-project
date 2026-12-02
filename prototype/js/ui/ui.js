@@ -82,6 +82,16 @@ const PREFS={
   bfog:prefOnOff(true),// fog of war in battle: each side sees only what its soldiers can (FOG.on, battlefog.js)
   bshake:prefOnOff(true),// screen shake and flash in battle, up close only (SHAKE.on, gfx/vfx.js screenFx)
   bfx:{def:'full',read:s=>s==='light'?'light':'full',write:String},// battle effects: Full, or Light (the rings, colours and stars only, no particles: gfx/vfx.js STATE_FX)
+  // the map's painting (the owner, 2026-12-02: "why not put all thise parameter in url to actual settings"; the page's ?workers,
+  // ?noworkers, ?tiles, ?atlas and ?gpu=1 still win over them): painters, the painter workers (Auto: a phone none, else ART_WORKERS.most;
+  // On: a phone one too; Off: none, the map painted between frames: worldart.js ArtWorkers.per), let go at once and started again as
+  // now asked; paintahead, the land ahead painted by its deadlines, the frame's time or not (ART_PACE.lead ms a frame, else ahead 0);
+  // mapart, the map's painter: Standard (data's own), the stored pieces (tileground.js) or the atlas (tileatlas.js), the map painted again;
+  // gpu, the screen's canvas left to the GPU (core.js RENDER.gpu), read as the page loads
+  painters:{def:'auto',read:s=>['auto','on','off'].includes(s)?s:'auto',write:String,apply:()=>{if(typeof ArtWorkers!=='undefined')ArtWorkers.stop()}},
+  paintahead:prefOnOff(false,v=>{ART_PACE.ahead=v?ART_PACE.lead:0}),
+  mapart:{def:'std',read:s=>['std','tiles','atlas'].includes(s)?s:'std',write:String,apply:()=>{if(typeof WorldArt!=='undefined')WorldArt.invalidate()}},
+  gpu:prefOnOff(false),
   // dev mode (Settings → Developer tools, or the developer console's devmode): what only a developer wants on the map: the count
   // over an army's or a herd's banner, the tally over a fight (the owner, 2026-11-14: "remove the numbers above the group, make it
   // available for dev mode only"; gfx/render.js drawBanners, world/fights.js, world/critters.js)
@@ -95,6 +105,7 @@ const PREFS={
 // what a setting reads as from storage (as the game loads)
 function prefLoad(k){const p=PREFS[k];try{return p.read(localStorage.getItem('ashmark.'+k))}catch(e){return p.def}}
 for(const k in PREFS)PREFS[k].v=prefLoad(k);
+PREFS.paintahead.apply(PREFS.paintahead.v);
 const RES_CAP={full:Infinity,bal:2,fast:1.5};MAPZOOM.z=PREFS.mapzoom.v;
 // the density drawn at and the frames a second: Resolution's and Frame rate's, each no more than the graphics level's (gfx/quality.js)
 function renderCaps(){const q=typeof Quality!=='undefined'&&Quality.now;RENDER.cap=Math.min(RES_CAP[PREFS.res.v],q?q.cap:Infinity);RENDER.fps=Math.min(PREFS.fps.v,q?q.fps:60);fitScreen()}
@@ -119,8 +130,8 @@ function settingAct(a,arg){
   if(a==='dev-open'){DevConsole.show();return true}
   if(a==='dev-mode'){prefSet('dev',!DEV.on);toast(DEV.on?'Dev mode on.':'Dev mode off.');settingsRefresh();return true}
   if(a==='dev-perf'){toast(FrameProf.toggle());settingsRefresh();return true}// (the frame timings, ui/frameprof.js)// (Settings → Developer tools: what the old DEV tab opened, developer.js)
-  if(a==='res')prefSet('res',arg);else if(a==='fps')prefSet('fps',+arg);else if(a==='econmode')setEconMode(arg);else if(a==='bspeed')setBattleSpeed(+arg,true);else if(['grid','blood','hpbars','casual','bdeploy','bpause','guide','bfog','ambient','bshake','inklook','autoskills','keepform'].includes(a))prefSet(a,arg==='on');
-  else if(a==='opaths'||a==='bfx'||a==='gfx')prefSet(a,arg);else if(a==='mapzoom')prefSet('mapzoom',+arg||0);
+  if(a==='res')prefSet('res',arg);else if(a==='fps')prefSet('fps',+arg);else if(a==='econmode')setEconMode(arg);else if(a==='bspeed')setBattleSpeed(+arg,true);else if(['grid','blood','hpbars','casual','bdeploy','bpause','guide','bfog','ambient','bshake','inklook','autoskills','keepform','paintahead','gpu'].includes(a))prefSet(a,arg==='on');
+  else if(a==='opaths'||a==='bfx'||a==='gfx'||a==='painters'||a==='mapart')prefSet(a,arg);else if(a==='mapzoom')prefSet('mapzoom',+arg||0);
   else if(a==='sound')prefSet('mute',arg==='off');else if(VOLUMES.some(([k])=>k===a))prefSet(a,+arg);else return false;
   SettingsView.reset=false;settingsRefresh();return true}
 // The three audio buses; settings uses 1% sliders.
@@ -157,12 +168,12 @@ function originArt(key){const [sky,coat,glow,land,weapon]=ORIGIN_ART[key]||ORIGI
 /* Settings share one layout on the title and Game Menu; changes apply and save at once. */
 const SETTINGS_SECTIONS=[
   {id:'gameplay',n:'Gameplay',ico:'skills',d:'Choose how you command your army.',keys:['casual','bspeed','bdeploy','autoskills','keepform','bfog']},
-  {id:'graphics',n:'Graphics',ico:'eye',d:'Balance detail, smoothness and battery use.',keys:['gfx','res','fps','ambient','bfx']},
+  {id:'graphics',n:'Graphics',ico:'eye',d:'Balance detail, smoothness and battery use.',keys:['gfx','res','fps','ambient','bfx','painters','paintahead']},
   {id:'audio',n:'Audio',ico:'skill_cry',d:'Adjust music and sound effects.',keys:['mute','volmaster','volmusic','volsfx']},
   {id:'interface',n:'Interface',ico:'settings',d:'Choose what appears on your screen.',keys:['inklook','guide','hpbars','opaths','mapzoom','grid']},
   {id:'accessibility',n:'Accessibility',ico:'stat_health',d:'Reduce intense combat visuals.',keys:['bshake','blood']},
   {id:'controls',n:'Controls',ico:'skill_prof_tact',d:'Keyboard, mouse and touch reference. Key bindings are fixed.',keys:[]},
-  {id:'advanced',n:'Advanced',ico:'anvil',d:'Diagnostics and developer tools.',keys:[]}
+  {id:'advanced',n:'Advanced',ico:'anvil',d:'Experimental drawing options and developer tools.',keys:['mapart','gpu']}
 ];
 const SettingsView={tab:'gameplay',reset:false};
 function settingsRefresh(focus){const body=panel.querySelector('.settings-body'),scroll=body?.scrollTop||0,active=document.activeElement,
@@ -184,7 +195,9 @@ function settingsContents(id){const choice=(key,label,desc,opts)=>settingsChoice
     choice('res','Render scale','Lower settings reduce drawing resolution to improve performance. Quality presets may limit it further.',[['full','Full'],['bal','Balanced'],['fast','Performance']])+
     choice('fps','Frame rate limit','30 FPS uses less power. Graphics quality may apply a lower limit.',[[30,'30 FPS'],[60,'60 FPS']])+
     settingsToggle('ambient','Ambient wildlife','Decorative birds, insects and small creatures. Does not affect huntable wildlife.')+
-    choice('bfx','Combat effects','Reduced keeps essential status indicators with fewer particles.',[['full','Full'],['light','Reduced']]);
+    choice('bfx','Combat effects','Reduced keeps essential status indicators with fewer particles.',[['full','Full'],['light','Reduced']])+
+    choice('painters','Background map painting','Paints new land on other processor cores. Auto uses it on computers only; On also uses it on phones, which costs more memory.',[['auto','Auto'],['on','On'],['off','Off']])+
+    settingsToggle('paintahead','Paint land ahead','Paints the land you are heading towards before you reach it. Smoother map, lower frame rate.');
   if(id==='audio')return settingsChoice('sound','Sound','Turn all audio on or off. Shortcut: Shift + M.',[['off','Off'],['on','On']],prefGet('mute')?'off':'on')+
     (prefGet('mute')?'<p class="settings-notice" role="status">Sound is off. Your volume levels are kept for when you turn it on.</p>':'')+
     VOLUMES.map(([key,name])=>'<div class="settings-row"><div><label class="lab" for="setting-'+key+'">'+({volmaster:'Master volume',volmusic:'Music volume',volsfx:'Effects volume'}[key])+'</label><p>'+({volmaster:'Overall audio level.',volmusic:'Background music.',volsfx:'Combat and interface sounds.'}[key])+'</p></div><div class="settings-volume"><input id="setting-'+key+'" type="range" min="0" max="100" step="1" value="'+Math.round(prefGet(key)*100)+'" data-setting-volume="'+key+'" aria-describedby="setting-'+key+'-value"><output id="setting-'+key+'-value" for="setting-'+key+'">'+Math.round(prefGet(key)*100)+'%</output></div></div>').join('');
@@ -196,7 +209,9 @@ function settingsContents(id){const choice=(key,label,desc,opts)=>settingsChoice
     settingsToggle('grid','Map grid','Show tile boundaries on the map. Shortcut: G.');
   if(id==='accessibility')return settingsToggle('bshake','Screen shake and flashes','Turn off close-up camera shake and impact flashes.')+settingsToggle('blood','Blood effects','Show blood sprays and stains. Fallen units remain visible when this is off.')+'<p class="settings-notice">Reduced-motion preferences from your device are respected automatically.</p>';
   if(id==='controls')return '<div class="settings-shortcuts">'+KEYS.map(([name,rows],i)=>'<details'+(i===0?' open':'')+'><summary>'+name+'</summary><dl>'+rows.map(([key,desc])=>'<div><dt>'+key+'</dt><dd>'+desc+'</dd></div>').join('')+'</dl></details>').join('')+'<p>Touch: tap to interact, hold for the action ring, and pinch to zoom.</p></div>';
-  return '<details class="settings-tools"><summary>Developer tools</summary><p>Diagnostic tools for testing. Leave these off during normal play.</p><div class="btns"><button class="btn" type="button" data-act="dev-open">Open developer tools</button><button class="btn'+(FRAMEPROF.on?' on':'')+'" type="button" data-act="dev-perf" aria-pressed="'+FRAMEPROF.on+'">Frame timings</button><button class="btn'+(DEV.on?' on':'')+'" type="button" data-act="dev-mode" aria-pressed="'+DEV.on+'">Developer mode</button></div></details>';
+  return choice('mapart','Map painter','Experimental ways to paint the map ground. Standard is the finished look.',[['std','Standard'],['tiles','Tiles'],['atlas','Atlas']])+
+    settingsToggle('gpu','GPU canvas','Draws the screen with the graphics card. Takes effect after reloading the game.')+
+    '<details class="settings-tools"><summary>Developer tools</summary><p>Diagnostic tools for testing. Leave these off during normal play.</p><div class="btns"><button class="btn" type="button" data-act="dev-open">Open developer tools</button><button class="btn'+(FRAMEPROF.on?' on':'')+'" type="button" data-act="dev-perf" aria-pressed="'+FRAMEPROF.on+'">Frame timings</button><button class="btn'+(DEV.on?' on':'')+'" type="button" data-act="dev-mode" aria-pressed="'+DEV.on+'">Developer mode</button></div></details>';
 }
 function settingsPage(){return '<div class="top"><h2>Settings</h2><span class="muted">Changes save automatically</span></div><div class="settings-layout"><div class="settings-tabs" role="tablist" aria-label="Settings categories" aria-orientation="'+(matchMedia('(max-width:640px), (max-height:480px)').matches?'horizontal':'vertical')+'">'+SETTINGS_SECTIONS.map(x=>'<button id="tab-'+x.id+'" class="btn'+(SettingsView.tab===x.id?' on':'')+'" type="button" role="tab" aria-selected="'+(SettingsView.tab===x.id)+'" aria-controls="settings-'+x.id+'" tabindex="'+(SettingsView.tab===x.id?0:-1)+'" data-act="settings-tab" data-arg="'+x.id+'">'+icon(x.ico,18)+'<span>'+x.n+'</span></button>').join('')+'</div><div class="settings-body">'+SETTINGS_SECTIONS.map(x=>'<section id="settings-'+x.id+'" role="tabpanel" aria-labelledby="tab-'+x.id+'" tabindex="0"'+(SettingsView.tab===x.id?'':' hidden')+'><header><h3>'+x.n+'</h3><p>'+x.d+'</p></header>'+settingsContents(x.id)+(x.keys.length?'<div class="settings-reset"><button id="reset-'+x.id+'" class="btn sm" type="button" data-act="settings-reset">'+(SettingsView.reset===x.id?'Confirm reset':'Reset section')+'</button><span>'+(SettingsView.reset===x.id?'Restore '+x.n.toLowerCase()+' defaults?':'Restore only these settings to their defaults.')+'</span></div>':'')+'</section>').join('')+'</div></div>'}
 panel.addEventListener('input',e=>{const key=e.target.dataset.settingVolume;if(!VOLUMES.some(([k])=>k===key))return;prefSet(key,+e.target.value/100);if(SettingsView.reset){SettingsView.reset=false;const reset=panel.querySelector('.settings-reset');if(reset){reset.querySelector('button').textContent='Reset section';reset.querySelector('span').textContent='Restore only these settings to their defaults.'}}const out=document.getElementById('setting-'+key+'-value');if(out)out.textContent=Math.round(prefGet(key)*100)+'%'});

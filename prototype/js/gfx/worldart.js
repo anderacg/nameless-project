@@ -685,7 +685,7 @@ const runGen=gen=>{let r;while(!(r=gen.next()).done);return r.value};
 //     invalidate (world/ships.js: what sails under it).
 //   bytes(): what it holds.
 const WorldArt={
-  plan:null,chunks:new Map(),jobs:new Map(),queue:[],miss:new Map(),pool:[],view:new Set(),full:null,dirty:new Set(),cnt:new Map(),minis:{},decks:new Map(),last:null,slice:4,sliceView:12,REACH:8,idleAt:-1e9,ahead:2,vel:0,hx:0,hy:0,frameMs:16,lastT:0,est:0,need:0,drawSpent:0,
+  plan:null,chunks:new Map(),jobs:new Map(),quick:new Map(),queue:[],miss:new Map(),pool:[],view:new Set(),full:null,dirty:new Set(),cnt:new Map(),minis:{},decks:new Map(),last:null,slice:4,sliceView:12,REACH:8,idleAt:-1e9,ahead:2,vel:0,hx:0,hy:0,frameMs:16,lastT:0,est:0,need:0,drawSpent:0,
   // (in play (the game's loop, not a test's page: liveOk) no chunk is ever painted whole in a frame: ART_PACE. In play: the loop
   //  gave the painter its time (idle) since the map was last drawn (idled), however long that frame took (a frame of 6 s made the next
   //  paint a chunk whole, 2026-11-20), or within ART_PACE.alive ms)
@@ -701,7 +701,7 @@ const WorldArt={
     j=this.paintJob(cx,cy,typeof paintRes==='function'?paintRes():1,cv);this.jobs.set(k,j);return j},
   // (a chunk's painting at fine, onto cv (a new canvas if none): its steps, its record; no pool, no job kept (a painter worker's: paintworker.js))
   paintJob(cx,cy,fine,cv){const k=cy*this.cols+cx,[X,Y,w,h]=this.rect(cx,cy);cv=cv||mkcv(w,h);const rec={cx,cy,cv,fine};return{k,rec,gen:paintSteps(this.ensure(),X,Y,w,h,cv.getContext('2d', { willReadFrequently: true }),0,0,rec)}},
-  done(j){this.jobs.delete(j.k);this.chunks.set(j.k,j.rec);ArtKeep.made(j.k,j.rec);for(const [k,c] of this.chunks){if(this.chunks.size<=this.capNow)break;if(this.view.has(k))continue;this.chunks.delete(k);this.recycle(c.cv)}},
+  done(j){if(j.quick)this.quick.delete(j.k);else{this.jobs.delete(j.k);ArtKeep.made(j.k,j.rec)}this.chunks.set(j.k,j.rec);for(const [k,c] of this.chunks){if(this.chunks.size<=this.capNow)break;if(this.view.has(k))continue;this.chunks.delete(k);this.recycle(c.cv)}},
   recycle(cv){if(cv&&cv.getContext&&this.pool.length<4)this.pool.push(cv)},// (a worker's picture is an ImageBitmap: never pooled)
   chunk(cx,cy){const k=cy*this.cols+cx,c=this.chunks.get(k);if(c){this.chunks.delete(k);this.chunks.set(k,c);return c.cv}const j=this.start(cx,cy);runGen(j.gen);this.done(j);return j.rec.cv},
   // (every chunk in the last view drawn that is known painted: nothing stands in for one still coming (render.js FightSnap))
@@ -746,11 +746,15 @@ const WorldArt={
     if(ArtKeep.ok)this.queue=this.queue.filter(([cx,cy])=>!ArtKeep.ask(cx,cy));
     const keep=new Set(this.queue.map(([cx,cy])=>cy*this.cols+cx));
     // (a job no longer queued let go; in play keep of them kept while near the view, their work not lost when the way bends)
+    for(const [k,j] of this.quick)if(!this.view.has(k)){this.quick.delete(k);this.recycle(j.rec.cv)}
     let spare=live?AP.keep:0;for(const [k,j] of this.jobs)if(!keep.has(k)){const [cx,cy]=at(k);if(spare>0&&cx>=c0-A-1&&cx<=c1+A+1&&cy>=r0-A-1&&cy<=r1+A+1){spare--;continue}this.jobs.delete(k);this.recycle(j.rec.cv)}
     // (sliceView ms a frame while a chunk in view still waits for its fine paint; those ahead in the frame's time left over once it is
     //  drawn (idle: main.js), slice ms here only while no game loop gives it that (the tests' frames))
     let inView=false;for(const k of this.view)if(stale(k)){inView=true;break}
-    if(live){this.drawSpent=this.step(Math.min(FRAME_TIME.task,FrameBudget.left(),wait?AP.view:inView?this.sliceView:0));return}
+    // (in play: what the frame has left, task ms at most; but land in view not painted gets must ms a frame at least, view at most,
+    //  and the chunks ahead what their deadlines ask (need, most at most), the frame's time or not: the owner, 2026-12-02, "make it
+    //  draw before camera reach it")
+    if(live){const left=Math.min(FRAME_TIME.task,FrameBudget.left());this.drawSpent=this.step(wait?Math.max(AP.must,Math.min(AP.view,FrameBudget.left())):Math.max(Math.min(left,inView?this.sliceView:0),Math.min(AP.ahead,this.need||0)));return}
     this.step(inView?this.sliceView:performance.now()-this.idleAt<250?0:this.slice)},
   // (a chunk in view not painted yet, in play: the minimap's colours (mini, a px a tile) smoothed over its part of the view, as long
   //  as it takes; none where you know none of its land)
@@ -770,13 +774,21 @@ const WorldArt={
   },
   idle(ms){this.keepLive();if(this.queue.length&&ms>0)this.step(ms);ArtKeep.pump();this.drawSpent=0},
   step(ms){if(!(ms>0))return 0;let Q=this.queue;if(ArtWorkers.feed(this)){const now=performance.now();Q=[...this.miss].filter(([k,t])=>now-t>ART_WORKERS.help).map(([k])=>[k%this.cols,(k/this.cols)|0]);if(!Q.length)return 0}
-    const t0=performance.now();while(Q.length&&performance.now()-t0<ms){const [cx,cy]=Q[0],c0=this.chunks.get(cy*this.cols+cx);if(c0&&(c0.fine||1)>=(typeof paintRes==='function'?paintRes():1)){Q.shift();continue}const j=this.start(cx,cy),a=performance.now();let end=false;
+    const t0=performance.now();while(Q.length&&performance.now()-t0<ms){const [cx,cy]=Q[0],k=cy*this.cols+cx,c0=this.chunks.get(k);if(c0&&(c0.fine||1)>=(typeof paintRes==='function'?paintRes():1)){Q.shift();continue}
+      const j=!c0&&this.quickOk(k)?this.quickJob(cx,cy):this.start(cx,cy),a=performance.now();let end=false;
       while(performance.now()-t0<ms)if(j.gen.next().done){end=true;break}
-      j.spent=(j.spent||0)+performance.now()-a;if(end){this.learn(j);this.done(j);Q.shift()}}
+      j.spent=(j.spent||0)+performance.now()-a;if(end){if(!j.quick)this.learn(j);this.done(j);Q.shift()}}
     return performance.now()-t0},
+  /* (the owner, 2026-12-02: "make map drawing not to have this kind of no detailed. Or atleast make it draw before camera reach it":
+      a chunk in view not painted yet, in play, at the scene's finer scale, painted first at the game's px, a quarter of the work
+      (its stand-in gone the sooner), then finer as one painted coarser is (draw's stale); unless its finer painting is ART_PACE.quick
+      of the way done) */
+  quickOk(k){if(!this.live()||!this.view.has(k)||(typeof paintRes==='function'?paintRes():1)<=1)return false;const j=this.jobs.get(k);return !(j&&(j.spent||0)>=(this.est||ART_PACE.est)*ART_PACE.quick)},
+  quickJob(cx,cy){const k=cy*this.cols+cx;let j=this.quick.get(k);if(j)return j;const [,,w,h]=this.rect(cx,cy),i=this.pool.findIndex(c=>c.width===w&&c.height===h);
+    j=this.paintJob(cx,cy,1,i>=0?this.pool.splice(i,1)[0]:mkcv(w,h));j.quick=true;this.quick.set(k,j);return j},
   // (a chunk painted at the scene's resolution: its work (ms) eased into what one costs (est))
   learn(j){if((j.rec.fine||1)>=(typeof paintRes==='function'?paintRes():1))this.est=this.est?this.est+(j.spent-this.est)*ART_PACE.learn:j.spent},
-  invalidate(r){ArtWorkers.stale(!r);this.plan=null;CLEAR=null;this.minis={};this.decks.clear();this.queue=[];for(const j of this.jobs.values())this.recycle(j.rec.cv);this.jobs.clear();
+  invalidate(r){ArtWorkers.stale(!r);this.plan=null;CLEAR=null;this.minis={};this.decks.clear();this.queue=[];for(const j of [...this.jobs.values(),...this.quick.values()])this.recycle(j.rec.cv);this.jobs.clear();this.quick.clear();
     if(!r){ArtKeep.reset();for(const c of this.chunks.values())this.recycle(c.cv);this.chunks.clear();this.full=null;this.dirty.clear();this.cnt.clear();return}
     this.forget(r.x*TILE-this.REACH*TILE,r.y*TILE-this.REACH*TILE,(r.x+r.w+this.REACH)*TILE,(r.y+r.h+this.REACH)*TILE)},
   // a lot placed, taken away or its model changed (lots.js relot): the plan kept (its ground kept clear of the land's nature) and only
@@ -786,7 +798,7 @@ const WorldArt={
   // (the chunks meeting the rect x0..x1, y0..y1 (px) let go, any being painted too, and marked to paint again in the whole picture)
   forget(x0,y0,x1,y1){
     for(let cy=Math.max(0,Math.floor(y0/CHUNK));cy<=Math.min(this.rows-1,Math.floor((y1-1)/CHUNK));cy++)for(let cx=Math.max(0,Math.floor(x0/CHUNK));cx<=Math.min(this.cols-1,Math.floor((x1-1)/CHUNK));cx++){
-      const k=cy*this.cols+cx,c=this.chunks.get(k),j=this.jobs.get(k);if(c){this.chunks.delete(k);this.recycle(c.cv)}if(j){this.jobs.delete(k);this.recycle(j.rec.cv)}if(this.full)this.dirty.add(k);ArtWorkers.forgot(k);ArtKeep.forgot(k)}},
+      const k=cy*this.cols+cx,c=this.chunks.get(k),j=this.jobs.get(k),q=this.quick.get(k);if(c){this.chunks.delete(k);this.recycle(c.cv)}if(j){this.jobs.delete(k);this.recycle(j.rec.cv)}if(q){this.quick.delete(k);this.recycle(q.rec.cv)}if(this.full)this.dirty.add(k);ArtWorkers.forgot(k);ArtKeep.forgot(k)}},
   whole(){const W=MW*TILE,H=MH*TILE;if(this.full&&(this.full.width!==W||this.full.height!==H))this.full=null;
     if(!this.full){this.full=mkcv(W,H);this.dirty=new Set();this.cnt.clear();for(let k=0;k<this.cols*this.rows;k++)this.dirty.add(k)}
     if(this.dirty.size){const g=this.full.getContext('2d', { willReadFrequently: true });
@@ -822,16 +834,22 @@ const WorldArt={
    scale; one a worker at a time; a job of an older world or of a chunk let go since (forgot) thrown away when it comes back. Nature's
    sprites (PX.WN_SPR, numbered as each is first used) sent once by each worker with a key of their pixels, and the standing index's
    numbers made the page's. Off with no Worker, OffscreenCanvas or createImageBitmap, in tests (WorldArt.liveOk) and wiki pages, with
-   ?noworkers, or once one fails (the chunks painted here again, sliced, as before); the logic that must read a chunk at once
+   ?noworkers or Settings → Graphics → Background map painting Off (on a phone none unless On or ?workers: ui.js PREFS.painters), or
+   once one fails (the chunks painted here again, sliced, as before); the logic that must read a chunk at once
    (WorldArt.standing, chunk) still paints it here. ART_WORKERS: how many, and on/off */
 const ArtWorkers={list:[],n:0,id:0,fail:false,jobs:new Map(),ep:new Map(),keys:new Map(),
   ok(){return ART_WORKERS.on&&!this.fail&&typeof window!=='undefined'&&!window.PAINT_WORKER&&typeof Worker!=='undefined'&&typeof OffscreenCanvas!=='undefined'&&typeof createImageBitmap!=='undefined'&&
-    typeof document!=='undefined'&&!/[?&]noworkers/.test(location.search)&&!/wiki\.html/.test(location.pathname)},
+    typeof document!=='undefined'&&this.per()>0&&!/wiki\.html/.test(location.pathname)},
+  // (how many a core allows: ?noworkers none, ?workers one on a phone; else Settings' Background painting: Off none, On a phone one,
+  //  Auto ART_WORKERS's (a phone none: each a whole game's memory))
+  per(){const q=location.search,phone=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches,p=typeof PREFS!=='undefined'?PREFS.painters.v:'auto';
+    if(/[?&]noworkers/.test(q)||(p==='off'&&!/[?&]workers/.test(q)))return 0;return phone?Math.max(ART_WORKERS.phone,p==='on'||/[?&]workers/.test(q)?1:0):ART_WORKERS.most},
+  // (the pool let go (Settings changed): its chunks painted here till the next frame in play starts it again as now asked)
+  stop(){for(const w of this.list)w.terminate();this.list=[];this.jobs.clear();this.n++},
   url(){const s=[...document.scripts].find(e=>/gfx\/worldart\.js(\?|$)/.test(e.src));return s?s.src.replace(/worldart\.js.*/,'paintworker.js'):null},
   // (the pool, on the first frame in play (force: a test's); a world sent to it at once)
   start(force){if(this.list.length||!(force||WorldArt.liveOk)||!this.ok())return false;const u=this.url();if(!u)return false;
-    const phone=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches,hc=navigator.hardwareConcurrency||2,ask=/[?&]workers/.test(location.search),per=phone?ART_WORKERS.phone||(ask?1:0):ART_WORKERS.most;
-    if(per<1)return false;const n=Math.max(1,Math.min(per,hc-1));// (a phone: none unless ?workers, each a whole game's memory: ART_WORKERS.phone)
+    const per=this.per(),n=Math.max(1,Math.min(per,(navigator.hardwareConcurrency||2)-1));if(per<1)return false;
     const scripts=[...document.scripts].map(e=>e.src).filter(x=>x&&!/\/tests\//.test(x));
     try{for(let i=0;i<n;i++){const w=new Worker(u);w.wn=-1;w.busy=false;w.onmessage=e=>this.msg(w,e.data);w.onerror=e=>this.broke(e.message||'worker error');w.postMessage({t:'boot',scripts});this.list.push(w)}}catch(e){this.broke(e.message);return false}
     WorldArt.plan=null;WorldArt.lsig=lotSig();WorldArt.ensure();return true},
@@ -845,7 +863,7 @@ const ArtWorkers={list:[],n:0,id:0,fail:false,jobs:new Map(),ep:new Map(),keys:n
     for(const [cx,cy] of WA.queue){const free=this.list.find(w=>!w.busy&&w.wn===this.n);if(!free)break;const k=cy*WA.cols+cx,c=WA.chunks.get(k);if(c&&(c.fine||1)>=fine||this.jobs.has(k))continue;this.post(free,cx,cy,fine)}
     return true},
   post(w,cx,cy,fine,cb){const k=cy*WorldArt.cols+cx,id=++this.id;w.busy=true;this.jobs.set(k,{id,w,n:this.n,ep:this.ep.get(k)||0,cb,t:performance.now()});
-    w.postMessage({t:'paint',id,cx,cy,fine,n:this.n,day:G.day,clock:G.clock,vs:VS,atlas:atlasOn()});return id},
+    w.postMessage({t:'paint',id,cx,cy,fine,n:this.n,day:G.day,clock:G.clock,vs:VS,atlas:atlasOn(),tiles:tileGroundOn()});return id},
   msg(w,m){if(m.t==='ready'){if(m.n===this.n)w.wn=m.n;return}if(m.t==='error'){this.broke(m.msg);return}if(m.t!=='done'&&m.t!=='stale')return;w.busy=false;
     const k=m.k,j=this.jobs.get(k);if(!j||j.id!==m.id)return;this.jobs.delete(k);if(m.t==='stale')return;const rec=this.rec(m.rec);
     if(j.cb){j.cb(rec);return}if(m.n!==this.n||j.ep!==(this.ep.get(k)||0))return;const WA=WorldArt,c=WA.chunks.get(k);if(c&&(c.fine||1)>=(rec.fine||1))return;

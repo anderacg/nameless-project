@@ -97,7 +97,7 @@ function partyUnitCard(d,r){const {u,c,kind}=d,h=kind==='hero',x=rosterXp(d.id,u
   const hp=h?P.hp:kind==='comp'&&u.hurt?Math.round(s.hp*compHealthShare(c)):s.hp,now={hp,mor:clamp(mor*(.6+.4*clamp(P.morale,0,100)/100),20,100)};
   const rank=kind==='troop'?{label:x.label||x.txt,val:x.val,v:x.v,max:x.max}:{label:'To level '+(d.level+1),v:x.v,max:x.max};
   const tip=partyWageNote(u)+(u.wounded||u.hurt?' '+partyRecoveryText(u)+'. Based on current care; '+(u.cid?'companion recovery updates hourly':'troop recovery is checked daily')+'.':'');
-  return new UnitCard({key:u.type||d.id,s,name:htmlText(u.name),sub:{hero:'Hero',comp:'Companion',troop:'Troop'}[kind]+', '+(kind==='troop'?'Tier ':'Level ')+d.level+(h?', '+rankName()+', '+RACES[P.race].n+' '+manWord(P):''),
+  return new UnitCard({key:u.type||d.id,fig:h?'hero':u.cid||null,s,name:htmlText(u.name),sub:{hero:'Hero',comp:'Companion',troop:'Troop'}[kind]+', '+(kind==='troop'?'Tier ':'Level ')+d.level+(h?', '+rankName()+', '+RACES[P.race].n+' '+manWord(P):''),
     hero:h,pic:u.pic,grow:gr.stats,now,strength:kind==='troop'?{fit:u.fit,max:unitSize(u.type),hurt:u.wounded}:null,rank,meters:h?(v=>[{label:'Stamina',v:P.sp,max:v[1],tip:'Spent running and fighting; back with rest'},{label:'Mana',v:P.mp,max:v[2],tip:'Spent on spells; back with rest'}])(vitals()):null,abil:unitAbilities(s),kit:kind==='troop'?kitChips(u.g||(P.woundedGroups||[]).find(w=>w.id===d.id)||{id:d.id,type:u.type}):null,skills:d.ch?d.ch.actives().map(id=>[ABILITIES[id].n,abilityText(id,s)]):null,
     foot:'Upkeep '+partyUnitWage(u)+'g a day',footTip:tip,acts:partyUnitActions(d,r)}).html()}
 const PARTY_TABS={character:'Character',gear:'Equipment',role:'Role'};

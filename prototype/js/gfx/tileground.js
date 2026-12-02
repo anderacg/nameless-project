@@ -52,8 +52,10 @@ class TileSet{
     else if(cl==='swamp'&&k===TERK.meadow&&wnoise2(x/5,y/5,364)>.72)c=tmix(c,[120,136,130],.35);
     return c}
 }
-// (whether the stored pieces paint the map: TILE_GROUND.on, or the page's ?tiles)
-function tileGroundOn(){const q=typeof location!=='undefined'&&/[?&]tiles(=([01]))?/.exec(location.search);if(q)return q[2]!=='0';const o=TILE_GROUND.on;
+// (Settings → Advanced → Map painter (ui.js PREFS.mapart): tiles or atlas, null for Standard (the data's own); a worker has no Settings: the page's sent)
+const mapArt=()=>{const v=typeof PREFS!=='undefined'&&PREFS.mapart?PREFS.mapart.v:'std';return v==='std'?null:v};
+// (whether the stored pieces paint the map: the page's ?tiles, else the Map painter, else TILE_GROUND.on)
+function tileGroundOn(){const q=typeof location!=='undefined'&&/[?&]tiles(=([01]))?/.exec(location.search);if(q)return q[2]!=='0';const m=mapArt();if(m)return m==='tiles';const o=TILE_GROUND.on;
   return o==='phone'?typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches:!!o}
 const TG_WATER=16,TG_RIVER=24;// (a water texture's k: TG_WATER (still water) or TG_RIVER (a river's) + its depth band)
 const TILES=new TileSet();

@@ -6,14 +6,18 @@ Kit.suite(({ok,info})=>{const t=T,A=t.WorldArt,F=t.FrameBudget;window.requestAni
  try{
   t.ART_WORKERS.on=false;t.ART_KEEP.on=false;A.liveOk=true;
   let expected=hash(cached);if(cached.fine!==t.paintRes()){const j=A.paintJob(cx,cy,t.paintRes());t.runGen(j.gen);expected=hash(j.rec)}
-  A.jobs.delete(key);A.chunks.delete(key);A.keepLive();F.begin(performance.now()-100,30);A.draw(t.ctx,cam);
-  ok(!A.chunks.has(key)&&!A.jobs.has(key),'reproduction: an exhausted frame shows a placeholder and cannot start its terrain job');
-  const start=performance.now();F.begin(start,30);t.paintPriority(start);const job=A.jobs.get(key);
-  ok(job&&job.spent>0&&!A.chunks.has(key),'priority painting advances missing terrain before the expensive frame');
+  // (land in view not painted gets ART_PACE.must ms of an exhausted frame, never its whole painting; the scene finer than a game px,
+  //  it is painted at the game's px first (WorldArt.quickJob: the owner, 2026-12-02), then finer)
+  const fine=t.paintRes(),jobOf=()=>A.jobs.get(key)||A.quick.get(key);A.jobs.delete(key);A.quick.delete(key);A.chunks.delete(key);A.keepLive();F.begin(performance.now()-100,30);const d0=performance.now();A.draw(t.ctx,cam);const dms=performance.now()-d0;
+  ok(!A.chunks.has(key)&&(jobOf()?.spent||0)<=t.ART_PACE.must+40,'an exhausted frame shows a placeholder and paints at most ART_PACE.must ('+t.ART_PACE.must+') ms of its land, never all of it ('+(jobOf()?.spent||0).toFixed(1)+' ms; the frame '+dms.toFixed(0)+' ms)');
+  const s0=jobOf()?.spent||0,start=performance.now();F.begin(start,30);t.paintPriority(start);const job=jobOf();
+  ok(job&&job.spent>s0&&!A.chunks.has(key),'priority painting advances missing terrain before the expensive frame');
   const spent=job?.spent||0;F.begin(performance.now()-100,30);let idle=0;F.run(performance.now()-100,30,[['late paint',ms=>{idle++;A.idle(ms)}]]);
   ok(!idle&&job.spent===spent,'an exhausted frame still starts no speculative background work');
-  let frames=1,max=0;while(!A.chunks.has(key)&&frames<3000){const now=performance.now();F.begin(now,30);t.paintPriority(now);max=Math.max(max,performance.now()-now);F.begin(performance.now()-100,30);F.run(performance.now()-100,30,[['late paint',ms=>A.idle(ms)]]);frames++;if(!(frames%400))Kit.progress('recovering visible terrain',{frames})}
+  const done=()=>A.chunks.has(key)&&(A.chunks.get(key).fine||1)>=fine;let frames=1,max=0;while(!A.chunks.has(key)&&frames<3000){A.draw(t.ctx,cam);const now=performance.now();F.begin(now,30);t.paintPriority(now);max=Math.max(max,performance.now()-now);F.begin(performance.now()-100,30);F.run(performance.now()-100,30,[['late paint',ms=>A.idle(ms)]]);frames++;if(!(frames%400))Kit.progress('recovering visible terrain',{frames})}
   ok(A.chunks.has(key)&&frames>1,'missing land finishes across busy frames even when no after-render budget is available');
+  //  (made finer after, as the frames' time allows: here in long slices)
+  let more=0;while(!done()&&more<600){A.draw(t.ctx,cam);A.step(100);more++}
   ok(A.chunks.has(key)&&hash(A.chunks.get(key))===expected,'the recovered terrain matches the original painter pixel for pixel');
   info('Recovery: '+frames+' bounded slices; longest '+max.toFixed(1)+' ms');
   const queue=A.queue,step=A.step;let calls=0;A.step=()=>{calls++;return 0};A.queue=[[cx,cy]];

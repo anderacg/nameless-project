@@ -96,7 +96,7 @@ function charCard(c){
    the tip and in a line under them), and now (now: {id: value}) beside that, a red end what lowers it, a green one what raises it
    (▲▼ against the troop it trains from); its buttons under its name; its traits and skills as chips, what it is strong and weak
    against, its upkeep.
-   o: key, s, name, sub, hero, from, fromN, grow, now, strength {fit, max, hurt}, rank and meters ({label, v, max, tip}: a hero's
+   o: key, s, name, sub, hero, fig (a character's: 'hero' or a companion's id, his sprite his figure: sprites.js CharFigure), from, fromN, grow, now, strength {fit, max, hurt}, rank and meters ({label, v, max, tip}: a hero's
    stamina and mana), abil, skills, kit (a troop's: kitChips, its stances, skills in slots and earned perks), special (a special unit's:
    what it does, its counter: data/specials.js), foot, footTip, acts */
 class UnitCard{
@@ -119,7 +119,7 @@ class UnitCard{
   meter(R,cls){return '<div class="uc-rank'+(cls||'')+'" title="'+htmlText(R.tip||R.label)+'"><span class="uc-l">'+(statDisplayIcon(R.label,null)?icon(statDisplayIcon(R.label,null),12)+' ':'')+htmlText(R.label)+'</span><span class="uc-bar"><i style="width:'+UnitCard.pct(R.v,R.max)+'%"></i></span><span class="uc-v">'+(R.val!=null?htmlText(R.val):R.max?Math.round(R.v)+' / '+R.max:'—')+'</span></div>'}
   rankHtml(){return (this.rank?this.meter(this.rank):'')+(this.meters||[]).map(m=>this.meter(m,' uc-meter')).join('')}
   html(){const s=this.s,M=ucMax(),F=this.from?Object.fromEntries(unitNumbers(this.from).map(r=>[r[0],r[2]])):null,vs=vsInfo(s),chips=(l,cls)=>l.map(([n,d])=>'<span class="uc-ab'+(cls||'')+'" title="'+htmlText(d)+'" tabindex="0">'+n+'</span>').join('');
-    return '<div class="ucard-x" data-unit="'+this.key+'"><div class="uc-head"><img class="uc-pic" src="'+(this.pic||portrait(this.key,this.hero))+'" alt=""><canvas class="uc-pic uc-anim" width="120" height="120" hidden data-spr="'+this.key+'"'+(this.hero?' data-hero="1"':'')+'></canvas><div class="uc-name"><strong>'+this.name+'</strong><small>'+this.sub+'</small><small>'+glyphSVG(this.hero?'hero':iconOfType(this.key),14)+' '+classN(s)+', <span class="uc-type" title="Its damage type, and the armour it wears">'+DMG[dtOf(s)].n+(isMagical(dtOf(s))?' (magic)':'')+', '+ARMOR[armorOf(s)].n+'</span></small>'+(this.fromN?'<small class="uc-from">▲▼ against '+this.fromN+'</small>':'')+'<button class="btn sm uc-sprbtn" type="button" data-act="uc-sprite" data-arg="'+this.key+'" aria-pressed="false">View sprite</button></div></div>'+(this.acts?'<div class="uc-acts">'+this.acts+'</div>':'')+
+    return '<div class="ucard-x" data-unit="'+this.key+'"><div class="uc-head"><img class="uc-pic" src="'+(this.pic||portrait(this.key,this.hero))+'" alt=""><canvas class="uc-pic uc-anim" width="120" height="120" hidden data-spr="'+this.key+'"'+(this.hero?' data-hero="1"':'')+(this.fig?' data-fig="'+this.fig+'"':'')+'></canvas><div class="uc-name"><strong>'+this.name+'</strong><small>'+this.sub+'</small><small>'+glyphSVG(this.hero?'hero':iconOfType(this.key),14)+' '+classN(s)+', <span class="uc-type" title="Its damage type, and the armour it wears">'+DMG[dtOf(s)].n+(isMagical(dtOf(s))?' (magic)':'')+', '+ARMOR[armorOf(s)].n+'</span></small>'+(this.fromN?'<small class="uc-from">▲▼ against '+this.fromN+'</small>':'')+'<button class="btn sm uc-sprbtn" type="button" data-act="uc-sprite" data-arg="'+this.key+'" aria-pressed="false">View sprite</button></div></div>'+(this.acts?'<div class="uc-acts">'+this.acts+'</div>':'')+
       this.strengthHtml()+this.rankHtml()+'<div class="uc-stats">'+unitNumbers(s).map(r=>this.bar(r,M,F)).join('')+'</div>'+this.growHtml()+
       (this.abil.length||this.skills?.length||this.kit?'<div class="uc-abs">'+chips(this.abil)+(this.kit?chips(this.kit.stances,' st')+chips(this.kit.skills,' sk')+chips(this.kit.perks,' pk'):'')+chips(this.skills||[],' sk')+'</div>':'')+
       (this.special?'<p class="uc-special"><b>Special</b> '+htmlText(this.special.what)+' <b class="bad">Counter</b> '+htmlText(this.special.counter)+'</p>':'')+
@@ -137,7 +137,8 @@ class SpriteView{
     const img=card.querySelector('img.uc-pic'),cv=card.querySelector('canvas.uc-anim'),b=card.querySelector('.uc-sprbtn'),on=cv.hidden;
     cv.hidden=!on;img.hidden=on;if(b){b.textContent=on?'View portrait':'View sprite';b.setAttribute('aria-pressed',on)}if(on)this.draw(cv)}
   // (as large as the canvas takes the figure standing, cw × ch inside its cell; its feet on the bottom)
-  static draw(cv){const type=cv.dataset.spr,hero=!!cv.dataset.hero,s=unitSprite(type,0,hero,!hero&&typeof Faces!=='undefined'&&Faces.unit(type)?Faces.vOf(type):0,0),g=cv.getContext('2d'),k=Math.max(1,Math.floor(Math.min(cv.width/(s.cw||s.width),(cv.height-4)/(s.ch||s.height))));
+  // (a character's (fig: 'hero' or a companion's id): his figure, the one the map and the battle draw (sprites.js CharFigure))
+  static draw(cv){const type=cv.dataset.spr,hero=!!cv.dataset.hero,s=cv.dataset.fig?CharFigure.sprite(cv.dataset.fig):unitSprite(type,0,hero,!hero&&typeof Faces!=='undefined'&&Faces.unit(type)?Faces.vOf(type):0,0),g=cv.getContext('2d'),k=Math.max(1,Math.floor(Math.min(cv.width/(s.cw||s.width),(cv.height-4)/(s.ch||s.height))));
     g.clearRect(0,0,cv.width,cv.height);g.imageSmoothingEnabled=false;g.drawImage(s,Math.round((cv.width-s.width*k)/2),cv.height-2-s.height*k,s.width*k,s.height*k)}
 }
 onAct('uc-',(a,arg)=>{if(a==='uc-sprite')SpriteView.toggle(arg)});

@@ -23,5 +23,18 @@ window.RUN=()=>{const {ok,exc,out}=Kit.report(),t=T,old=Object.fromEntries(Objec
   t.settingAct('settings-tab','controls');ok(q('.settings-shortcuts dl dt')&&pn.querySelectorAll('.settings-shortcuts dt').length>10&&visible().length===1,'controls use grouped key/action rows instead of one dense paragraph');
   t.G.mode='esc';t.G.esc={page:'settings'};t.escSettings();t.settingAct('settings-tab','audio');ok(t.G.esc.page==='settings'&&t.SettingsView.tab==='audio'&&!!q('.nav [data-nav="close"]')&&q('.nav [data-nav="close"]').textContent==='Resume','the in-game menu shares the categories while retaining Back and Resume');
   ok(!q('[data-act="bpause"]')&&!q('[data-act="separate"]'),'obsolete battle-start and internal ring-cut switches are not exposed');
+  // (the URL's switches as settings (the owner, 2026-12-02: "why not put all thise parameter in url to actual settings"): the painter
+  //  workers, the land painted ahead, the map's painter, the GPU canvas)
+  t.settingAct('settings-tab','graphics');ok(!!q('[data-act="painters"][data-arg="on"]')&&!!q('[data-act="paintahead"][data-arg="on"]'),'Graphics offers background map painting and painting land ahead');
+  {const AW=t.ArtWorkers,L=AW.list,n=AW.n;let gone=0;AW.list=[{terminate:()=>gone++}];t.settingAct('painters','off');
+   ok(t.prefLoad('painters')==='off'&&gone===1&&!AW.list.length&&AW.n===n+1&&AW.per()===0&&!AW.ok(),'Background painting Off: the workers let go at once, none started again');
+   t.settingAct('painters','auto');ok(AW.per()===(matchMedia('(pointer: coarse)').matches?t.ART_WORKERS.phone:t.ART_WORKERS.most),'Auto: as many as the data gives this device ('+AW.per()+')');
+   t.settingAct('painters','on');ok(AW.per()>=1,'On: one at least, a phone too');AW.list=L}
+  t.settingAct('paintahead','on');ok(t.ART_PACE.ahead===t.ART_PACE.lead&&t.ART_PACE.lead>0&&t.prefLoad('paintahead')===true,'Paint land ahead On: '+t.ART_PACE.lead+' ms a frame for the land ahead');
+  t.settingAct('paintahead','off');ok(t.ART_PACE.ahead===0,'Off: none, the frame\'s leftover alone');
+  t.settingAct('settings-tab','advanced');ok(!!q('[data-act="mapart"][data-arg="atlas"]')&&!!q('[data-act="gpu"][data-arg="on"]'),'Advanced offers the map painter and the GPU canvas');
+  t.settingAct('mapart','atlas');ok(t.atlasOn()&&!t.tileGroundOn(),'Map painter Atlas: the atlas paints');t.settingAct('mapart','tiles');ok(!t.atlasOn()&&t.tileGroundOn(),'Tiles: the stored pieces paint');
+  t.settingAct('mapart','std');ok(t.atlasOn()===!!t.TILE_ATLAS.on&&t.prefLoad('mapart')==='std','Standard: the data\'s own');
+  t.settingAct('gpu','on');ok(localStorage.getItem('ashmark.gpu')==='1','GPU canvas saved for the next load (core.js RENDER.gpu reads it)');t.settingAct('gpu','off');
  }catch(e){exc(e)}finally{for(const[k,v]of Object.entries(old))t.prefSet(k,v);t.SettingsView.tab=tab;t.SettingsView.reset=false;out()}
 };

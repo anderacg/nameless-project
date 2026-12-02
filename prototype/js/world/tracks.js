@@ -37,8 +37,8 @@ const trackHeading=(dx,dy)=>compass(dx,dy).replace(/north|south|east|west/g,w=>w
    never saved: box (its points' bounds, for the drawing's quick skip), read (you have read it once: it trained you), by (who
    walks it, while it is still walked: Tracks.live), tx, ty (where its walker's head is now: its prints are drawn on to there), s0
    (how far its first point lies along it from where it began: its prints' places along it never shift as its oldest are dropped),
-   seed (its men's own lines and steps), gk (each stretch's bend and length) and gc (its ground under each stretch), as the drawing
-   reads them (gfx/tracks.js). In a save
+   seed (its men's own lines and steps), gk (each stretch's bend and length), gc (its ground under each stretch), fp (each stretch
+   as its walker's head walked it, seen this session) and tip (the newest one's so far), as the drawing reads them (gfx/tracks.js). In a save
    (toJSON): [k, n, m, nm, q, x0, y0, t0, then each next point as its steps from the last: dx, dy, dt] */
 // (where a band's prints are laid this moment (the owner, 2026-11-01: "please also change the tracks to the head as well"): its army's
 // head, marched man by man (march.js), the foremost of its men the way it went (dx, dy); else (TRACKS.head off, no army near) where it
@@ -66,7 +66,7 @@ class Track{
   add(x,y,t){x=Math.round(x);y=Math.round(y);if(!this.p.length)this.seed=(x*73856093^y*19349663^t)|0;this.p.push(x,y,t);this.tx=x;this.ty=y;const b=this.box;if(x<b[0])b[0]=x;if(y<b[1])b[1]=y;if(x>b[2])b[2]=x;if(y>b[3])b[3]=y}
   // its first n points gone (the oldest), its bounds again
   trim(n){if(n<=0)return;const p=this.p,g=this.gk;for(let i=0;i<n&&3*i+3<p.length;i++)this.s0+=g&&3*i+2<g.length?g[3*i+2]:Math.hypot(p[3*i+3]-p[3*i],p[3*i+4]-p[3*i+1]);
-    p.splice(0,3*n);if(g)g.splice(0,3*n);if(this.gc)this.gc.splice(0,n);const b=this.box;b[0]=b[1]=Infinity;b[2]=b[3]=-Infinity;
+    p.splice(0,3*n);if(g)g.splice(0,3*n);if(this.gc)this.gc.splice(0,n);if(this.fp)this.fp.splice(0,n);const b=this.box;b[0]=b[1]=Infinity;b[2]=b[3]=-Infinity;
     for(let i=0;i<p.length;i+=3){if(p[i]<b[0])b[0]=p[i];if(p[i+1]<b[1])b[1]=p[i+1];if(p[i]>b[2])b[2]=p[i];if(p[i+1]>b[3])b[3]=p[i+1]}}
   toJSON(){const p=this.p,a=[this.k,this.n,this.m,this.nm,this.q];if(p.length)a.push(p[0],p[1],p[2]);for(let i=3;i<p.length;i+=3)a.push(p[i]-p[i-3],p[i+1]-p[i-2],p[i+2]-p[i-1]);return a}
   static from(a){const tr=new Track(a[0],a[1],a[2],a[3],a[4]);if(a.length<8)return tr;let x=a[5],y=a[6],t=a[7];tr.add(x,y,t);
@@ -112,15 +112,19 @@ const Tracks={
      its head kept as its trail's tip, never saved (its prints drawn on to there, gfx/tracks.js). The points laid as they were before
      the tip (2026-12-01): the save, and worldprint's W7, as before */
   step(o,k,off,now){const O=this.OPEN;let s=O.get(o);
-    if(off){if(s)s.tr=null;return}
-    if(!s){O.set(o,{tr:null,x:o.x,y:o.y,t:now});return}
+    if(off){if(s){s.tr=null;s.tip.length=0}return}
+    if(!s){O.set(o,{tr:null,x:o.x,y:o.y,t:now,tip:[]});return}
     const dx=o.x-s.x,dy=o.y-s.y,d2=dx*dx+dy*dy,S=TRACKS.sample;if(d2<1)return;
-    if(d2>S*S*TRACKS.gap*TRACKS.gap){s.tr=null;s.x=o.x;s.y=o.y;s.t=now;return}
+    if(d2>S*S*TRACKS.gap*TRACKS.gap){s.tr=null;s.tip.length=0;s.x=o.x;s.y=o.y;s.t=now;return}
     const h=trackHead(o,dx,dy),hx=h.x,hy=h.y;
-    if(d2<S*S){const tr=s.tr;if(tr&&!tr.gone){tr.tx=Math.round(hx);tr.ty=Math.round(hy)}return}
+    if(d2<S*S){const tr=s.tr;if(tr&&!tr.gone){tr.tx=Math.round(hx);tr.ty=Math.round(hy)}this.tipAt(s,hx,hy);return}
     if(!trackGround(hx,hy))s.tr=null;
-    else{if(!s.tr||s.tr.gone){s.tr=this.start(o,k);const fx=s.hx??s.x,fy=s.hy??s.y;if(trackGround(fx,fy)){s.tr.add(fx,fy,s.t);this.n++}}s.tr.add(hx,hy,now);this.n++}
-    s.hx=hx;s.hy=hy;s.x=o.x;s.y=o.y;s.t=now},
+    else{if(!s.tr||s.tr.gone){s.tr=this.start(o,k);s.tr.tip=s.tip;const fx=s.hx??s.x,fy=s.hy??s.y;if(trackGround(fx,fy)){s.tr.add(fx,fy,s.t);this.n++}}
+      const tr=s.tr,i=tr.size-1;tr.add(hx,hy,now);this.n++;if(i>=0){const q=tr.p;(tr.fp||(tr.fp=[]))[i]=Float32Array.from([q[3*i],q[3*i+1],...s.tip,q[3*i+3],q[3*i+4]])}}
+    s.tip.length=0;s.hx=hx;s.hy=hy;s.x=o.x;s.y=o.y;s.t=now},
+  // (a walker's head on its way to its next point, kept every TRACKS.tip px, tipMost at most: the line its newest stretch's prints lie
+  //  on, and once its next point is laid that stretch's (Track#fp))
+  tipAt(s,x,y){const T=s.tip,n=T.length,lx=n?T[n-2]:s.hx??s.x,ly=n?T[n-1]:s.hy??s.y;if(n<2*TRACKS.tipMost&&(x-lx)**2+(y-ly)**2>=TRACKS.tip*TRACKS.tip)T.push(x,y)},
   // each frame: every band on the map (no list made: the frame's own), then the cap
   frame(){if(!TRACKS.on||!W.tracks)return;const now=trackNow();
     this.step(P,'you',!!P.stay,now);
