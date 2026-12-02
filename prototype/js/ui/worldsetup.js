@@ -64,7 +64,7 @@ const freshSeed=()=>{let v;do{const r=crypto.getRandomValues(new Uint32Array(1))
 // (a phone: a coarse pointer, the short side of the screen under 900 px: Huge is slow to forge there, D44)
 const phoneSlow=()=>matchMedia('(pointer: coarse)').matches&&Math.min(screen.width,screen.height)<900;
 // the settings the screen holds, clamped (Normal with a fresh seed by default, never the classic world); a world with no seed gets a fresh one
-const wsNormal=()=>normSettings({...defaultSettings('normal'),seed:freshSeed()});
+const wsNormal=()=>normSettings({...defaultSettings('normal'),seed:freshSeed(),names:{style:'varied'}});
 function newWorldSettings(){const S=WSETUP;if(!S.s||S.s.preset==='classic')S.s=wsNormal();if(!S.s.seed)S.s=normSettings({...S.s,seed:freshSeed()});
   if(!SAVE_ZIP&&S.s.w*S.s.h>S.zipless)S.s=wsNormal();return S.s}
 // (a new game begun with no settings given (session.js begin: the tests' way, act('begin', past); the player's is always through this
@@ -84,6 +84,12 @@ function wsChange(o,why){const S=WSETUP,want={...S.s,...o};let s=wsPreset(normSe
   S.noteAt='';S.s=s;S.full=S.full&&S.full.key===settingsKey(s)?S.full:null}
 // the screen (past: the past chosen on the New game page)
 function worldSetup(past){if(!BGS[past])return false;const S=WSETUP;S.past=past;newWorldSettings();G.mode='title';G.menu='world';wsRender();wsPreview(true);return true}
+function wsNames(s){const n=s.names||{style:'familiar'},mode=n.style,preview=s.names?new WorldNames(s):null,samples=mode==='varied'?['human','dwarf','elf','orc','league'].map(c=>preview.place(c,'')).join(' · ')+' | Lords: '+Object.values(preview.lords(4,null)).slice(0,3).map(a=>a[0]).join(' · '):(n.places?.slice(0,5).join(' · ')||'Familiar settlement pools and the original lords.');
+ const field=(key,label,placeholder)=>'<label>'+label+'<textarea data-ws-names="'+key+'" rows="3" maxlength="'+(WORLD_NAMING.count*(WORLD_NAMING.max*2+1))+'" placeholder="'+placeholder+'">'+htmlText((n[key]||[]).join('\n'))+'</textarea></label>';
+ return '<section class="ws-names"><div class="lab">World names</div><div class="tabs" role="group" aria-label="World names">'+[['varied','Expanded cultural names'],['familiar','Familiar names']].map(([v,label])=>'<button class="btn sm'+(mode===v?' on':'')+'" type="button" data-act="ws-names-mode" data-arg="'+v+'" aria-pressed="'+(mode===v)+'">'+label+'</button>').join('')+'</div>'+
+  '<p class="muted">Names for new cities, villages and lords. Existing campaigns keep their names.</p><label>Naming seed <small>Leave blank to follow the world seed.</small><span class="ws-line"><input data-ws-names="seed" type="text" maxlength="'+WORLD_NAMING.seed+'" value="'+htmlText(n.seed||'')+'" placeholder="Same as world seed"><button class="btn sm" type="button" data-act="ws-names-random">Reroll names</button></span></label>'+
+  '<p class="ws-name-samples" aria-label="Example cultural names">'+htmlText(samples)+'</p><details'+(n.places||n.lords?' open':'')+'><summary>Use your own names</summary><p class="muted">Optional: one per line, up to '+WORLD_NAMING.count+' in each list. Used first; cultural names fill the rest. Lords may include a title.</p>'+field('places','Preferred settlement names','Silverhaven\nRavenwatch')+field('lords','Preferred lord names','Lady Isolde\nCedric Hawthorne')+'</details></section>';
+}
 function wsRender(focus){const S=WSETUP,s=S.s,D=s.w*s.h,sc=panel.querySelector('.ws-set'),top=sc?sc.scrollTop:0;
   const chip=(act,arg,label,on,dis,tip)=>'<button class="btn sm'+(on?' on':'')+'" type="button" data-act="'+act+'" data-arg="'+arg+'" aria-pressed="'+!!on+'"'+(tip?' title="'+htmlText(tip)+'"':'')+(dis?' disabled':'')+'>'+label+'</button>';
   const step=(act,v,lo,hi,dis)=>'<span class="ws-num"><button class="btn sm" type="button" data-act="'+act+'" data-arg="-1" aria-label="Fewer"'+(dis||v<=lo?' disabled':'')+'>−</button><b>'+v+'</b><button class="btn sm" type="button" data-act="'+act+'" data-arg="1" aria-label="More"'+(dis||v>=hi?' disabled':'')+'>+</button></span>';
@@ -103,8 +109,8 @@ function wsRender(focus){const S=WSETUP,s=S.s,D=s.w*s.h,sc=panel.querySelector('
     '<p class="muted">'+L.holdings.min+' to '+mx+' for this land, shared among the five realms'+(s.wild==='vast'||s.land==='sea'?' (fewer with '+(s.wild==='vast'?'Vast wild land':'More sea')+')':'')+'.</p>'+
     note('')+WS_GROUPS.filter(g=>g[3]).map(group).join('')+
     '<button class="btn sm ws-adv" type="button" data-act="ws-adv" aria-expanded="'+S.adv+'">'+(S.adv?'Fewer options ▾':'More options ▸')+'<small>'+WS_GROUPS.filter(g=>!g[3]).map(g=>g[1].toLowerCase()).join(', ')+'</small></button>'+
-    (S.adv?'<div class="ws-advs">'+WS_GROUPS.filter(g=>!g[3]).map(group).join('')+'</div>':'')+
-    '<div class="lab">Seed and sharing</div><div class="ws-line"><input id="wsSeed" class="ws-seed" type="text" maxlength="60" autocomplete="off" spellcheck="false" aria-label="Seed or world code" placeholder="a word, or a world code" value="'+htmlText(S.typed!=null?S.typed:s.seed)+'">'+
+    (S.adv?'<div class="ws-advs">'+WS_GROUPS.filter(g=>!g[3]).map(group).join('')+wsNames(s)+'</div>':'')+
+    '<div class="lab">Seed and sharing</div><div class="ws-line"><input id="wsSeed" class="ws-seed" type="text" maxlength="'+WORLD_NAMING.code+'" autocomplete="off" spellcheck="false" aria-label="Seed or world code" placeholder="a word, or a world code" value="'+htmlText(S.typed!=null?S.typed:s.seed)+'">'+
       '<button class="btn sm" type="button" data-act="ws-random">Random</button></div>'+
     '<div class="ws-line ws-code"><span>World code <b>'+htmlText(worldCode(s))+'</b></span><button class="btn sm" type="button" data-act="ws-copy">Copy</button></div>'+
     '<p class="muted">The same seed and settings make the same world: share the code, or paste a friend\'s into the seed.</p>'+note('seed')+'</div>'+
@@ -158,8 +164,10 @@ onAct('ws-',(a,arg)=>{const S=WSETUP;if(G.menu!=='world'||!S.s)return;const s=S.
   if(a==='ws-back'){clearTimeout(S.timer);return showTitle('past')}
   if(a==='ws-forge'){clearTimeout(S.timer);wsSeedNow();return begin(S.past,S.s)}
   if(a==='ws-copy'){const c=worldCode(s);copyText(c).then(ok=>{if(G.menu!=='world')return;S.noteAt='seed';S.note=ok?'World code '+c+' copied.':'Could not copy it: the code is '+c+'.';wsRender(f)});return}
+  if(a==='ws-names-mode'){if(!['varied','familiar'].includes(arg))return;wsChange({names:{...(s.names||{}),style:arg}});return wsRender(f)}
+  if(a==='ws-names-random'){wsChange({names:{...(s.names||{}),style:'varied',seed:freshSeed()}});return wsRender(f)}
   if(a==='ws-adv'){S.adv=!S.adv;return wsRender(f)}
-  if(a==='ws-preset'&&WS_PRESET[arg]&&arg!=='custom'){S.custom=false;S.typed=null;S.note='';S.s=normSettings({...defaultSettings(arg),seed:s.seed||freshSeed()});S.full=null;return wsRender(f)}
+  if(a==='ws-preset'&&WS_PRESET[arg]&&arg!=='custom'){S.custom=false;S.typed=null;S.note='';S.s=normSettings({...defaultSettings(arg),seed:s.seed||freshSeed(),names:s.names});S.full=null;return wsRender(f)}
   if(a==='ws-surprise'){S.typed=null;S.custom=false;const pick=L=>L[wsRoll(L.length)],z=WS_SIZE[pick(['normal','normal','large'])],o={preset:'custom',seed:freshSeed(),w:z[0],h:z[1]};
     for(const [,,ks] of WS_GROUPS)for(const k of ks)o[k]=pick(SETTING_CHOICES[k]);o.holdings=densityHoldings(normSettings(o),pick(Object.keys(HOLDING_DENSITY)));
     S.s=s;wsChange(o);S.note='A world of chance: '+WS_GROUPS.flatMap(g=>g[2]).map(k=>WS_SET.find(r=>r[0]===k)[2][S.s[k]].toLowerCase()+' '+WS_SET.find(r=>r[0]===k)[1].toLowerCase()).slice(0,4).join(', ')+'…';return wsRender(f)}
@@ -173,6 +181,10 @@ onAct('ws-',(a,arg)=>{const S=WSETUP;if(G.menu!=='world'||!S.s)return;const s=S.
   if(a==='ws-hold'){wsChange({holdings:s.holdings+(+arg)});return wsRender(f)}
 });
 // the seed field: typing (input), Enter (Regenerate), Esc (out of the field: the next Esc goes Back)
+panel.addEventListener('input',e=>{const k=e.target?.dataset?.wsNames;if(!['seed','places','lords'].includes(k)||G.menu!=='world')return;
+ wsChange({names:{...(WSETUP.s.names||{style:'familiar'}),[k]:e.target.value}});const code=panel.querySelector('.ws-code b');if(code)code.textContent=worldCode(WSETUP.s);
+ const sample=panel.querySelector('.ws-name-samples');if(sample){const box=document.createElement('div');box.innerHTML=wsNames(WSETUP.s);sample.textContent=box.querySelector('.ws-name-samples').textContent}wsPreview();
+});
 panel.addEventListener('input',e=>{if(e.target&&e.target.id==='wsSeed')wsTyped(e.target.value)});
 panel.addEventListener('keydown',e=>{if(!e.target||e.target.id!=='wsSeed')return;if(e.key==='Enter'){e.preventDefault();act('ws-regen')}else if(e.key==='Escape')e.target.blur()});
 /* the World page (the Esc menu's: ui.js): the world in use, its name, preset, seed and world code (Copy), every setting, and
@@ -181,6 +193,6 @@ function worldPage(){const m=WM,s=m.settings,n=m.first?m.first.towns.length:TOWN
   let L=0;for(let i=0;i<m.kind.length;i++)if(m.kind[i]!==T_WATER)L++;
   return '<div class="ws-page">'+row('World',htmlText(worldName(m))+', '+wsTypeName(s.preset))+row('Seed','<b>'+htmlText(s.seed)+'</b>')+
     '<div class="ws-row"><span class="ws-k">World code</span><span class="ws-line"><b>'+htmlText(worldCode(s))+'</b><button class="btn sm" type="button" data-act="esc-code">Copy</button></span></div>'+
-    row('Size',s.w+' × '+s.h+' tiles')+row('Holdings',n+(n!==s.holdings?' ('+s.holdings+' asked: too few fitted)':''))+
+    row('Names',(s.names?.style==='varied'?'Expanded cultural names':'Familiar names')+(s.names?.seed?' · naming seed '+htmlText(s.names.seed):'')+(s.names?.places?' · '+s.names.places.length+' preferred settlements':'')+(s.names?.lords?' · '+s.names.lords.length+' preferred lords':''))+row('Size',s.w+' × '+s.h+' tiles')+row('Holdings',n+(n!==s.holdings?' ('+s.holdings+' asked: too few fitted)':''))+
     WS_SET.map(([k,name,C])=>row(name,C[s[k]]+(WS_LATER.includes(k)?' <small class="muted">later</small>':''))).join('')+
     row('Now',wsRivers(m)+' rivers, '+(m.crossings||[]).length+' crossings, '+CAMP_SPOTS.length+' camps, '+Math.round(L*100/m.kind.length)+'% land')+'</div>'}

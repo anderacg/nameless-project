@@ -70,9 +70,16 @@ function normSettings(s){
   // holdings: the preset's at its size, else by the area (as the presets' are); Classic's 37
   const hd=Math.floor(num(s.holdings,preset!=='custom'&&o.w===D.w&&o.h===D.h?D.holdings:Math.round(areaTable(L.holdings.def,o.w*o.h))));
   o.holdings=preset==='classic'?WORLD_PRESETS.classic.holdings:clamp(hd,L.holdings.min,maxHoldings(o));
-  const out={};for(const k of SETTING_KEYS)out[k]=o[k];return out}
+  const out={};for(const k of SETTING_KEYS)out[k]=o[k];const names=preset!=='classic'&&normWorldNames(s.names);if(names)out.names=names;return out}
+// Optional naming configuration. Absent means the original names, key and ASH1 code remain byte-for-byte compatible.
+function normWorldNames(n){if(!n||typeof n!=='object')return null;const out={style:n.style==='varied'?'varied':'familiar'},clean=v=>String(v??'').replace(/[\u0000-\u001f<>]/g,' ').replace(/\s+/g,' ').trim(),trim=v=>Array.from(v).slice(0,WORLD_NAMING.max).join('');
+ const seed=typeof n.seed==='string'?n.seed.trim().slice(0,WORLD_NAMING.seed):'';if(seed)out.seed=seed;
+ for(const k of ['places','lords']){const src=Array.isArray(n[k])?n[k]:typeof n[k]==='string'?n[k].split(/[\n,;]+/):[],seen=new Set(),list=[];
+  for(const v of src){if(typeof v!=='string')continue;const name=trim(clean(v)),id=name.toLowerCase();if(name&&!seen.has(id)){seen.add(id);list.push(name)}if(list.length>=WORLD_NAMING.count)break}if(list.length)out[k]=list;
+ }return out.style==='familiar'&&!out.seed&&!out.places&&!out.lords?null:out;
+}
 // the settings as one text: equal for equal clamped settings (the world's key: WM.sum, world reuse, the save)
-function settingsKey(s){return s?JSON.stringify(SETTING_KEYS.map(k=>normSettings(s)[k])):''}
+function settingsKey(s){if(!s)return '';const n=normSettings(s),a=SETTING_KEYS.map(k=>n[k]);if(n.names)a.push(n.names);return JSON.stringify(a)}
 // the classic world's settings (o: its free ones, monsters, bandits and start)
 function classicSettings(o){return normSettings({...(o||{}),preset:'classic'})}
 // a seed text as 32 bits: FNV-1a over its characters
@@ -85,8 +92,10 @@ const CODE_KEYS=['hamlets','sacred','wild','land','rivers','mountains','climate'
 // (the number's parts after the choices: [the key, its radix, its value as stored, and back])
 const CODE_NUM=[['holdings',256,s=>s.holdings,v=>v],['w',33,s=>s.w/WORLD_LIMITS.step,v=>v*WORLD_LIMITS.step],['h',25,s=>s.h/WORLD_LIMITS.step,v=>v*WORLD_LIMITS.step]];
 function worldCode(s){s=normSettings(s);let n=0;for(const k of CODE_KEYS)n=n*SETTING_CHOICES[k].length+SETTING_CHOICES[k].indexOf(s[k]);
-  for(const [,r,get] of CODE_NUM)n=n*r+get(s);return 'ASH1-'+CODE_PRESET[s.preset]+'-'+n.toString(36).toUpperCase()+'-'+s.seed}
-function parseWorldCode(text){const m=/^\s*ASH1-([A-Z])-([0-9A-Z]{1,12})-(.*)$/i.exec(String(text||''));if(!m)return null;
+  for(const [,r,get] of CODE_NUM)n=n*r+get(s);const base=CODE_PRESET[s.preset]+'-'+n.toString(36).toUpperCase()+'-';return s.names?'ASH2-'+base+encodeURIComponent(JSON.stringify(s.seed)).replace(/~/g,'%7E')+'~'+encodeURIComponent(JSON.stringify(s.names)):'ASH1-'+base+s.seed}
+function parseWorldCode(text){text=String(text||'');if(/^\s*ASH2-/i.test(text)){const v=/^\s*ASH2-([A-Z])-([0-9A-Z]{1,12})-([^~]*)~(.+)$/i.exec(text);if(!v||text.length>WORLD_NAMING.code)return null;
+ try{const base=parseWorldCode('ASH1-'+v[1]+'-'+v[2]+'-'+JSON.parse(decodeURIComponent(v[3])));return base?normSettings({...base,names:JSON.parse(decodeURIComponent(v[4]))}):null}catch(e){return null}}
+ const m=/^\s*ASH1-([A-Z])-([0-9A-Z]{1,12})-(.*)$/i.exec(String(text||''));if(!m)return null;
   const preset=Object.keys(CODE_PRESET).find(p=>CODE_PRESET[p]===m[1].toUpperCase());let n=parseInt(m[2],36);if(!preset||!isFinite(n))return null;
   const s={preset,seed:m[3]};for(let k=CODE_NUM.length-1;k>=0;k--){const [key,r,,put]=CODE_NUM[k];s[key]=put(n%r);n=Math.floor(n/r)}
   for(let k=CODE_KEYS.length-1;k>=0;k--){const C=SETTING_CHOICES[CODE_KEYS[k]];s[CODE_KEYS[k]]=C[n%C.length];n=Math.floor(n/C.length)}

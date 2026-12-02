@@ -1,0 +1,24 @@
+'use strict';
+// Naming settings preserve old keys/codes; new names use an independent stream and existing generated-world records.
+Kit.suite(({ok})=>{const t=T,N=t.normSettings,J=JSON.stringify,base=N({...t.defaultSettings('normal'),w:320,h:224,seed:'name-check',hamlets:'few'});
+ const familiar=t.settingsKey(base);ok(!base.names&&familiar===J(t.SETTING_KEYS.map(k=>base[k]))&&t.worldCode(base).startsWith('ASH1-'),'missing naming options retain the old settings key and ASH1 code');
+ const s=N({...base,seed:'river~雪',names:{style:'varied',seed:'another',places:['Silverhaven','銀の港'],lords:['Lady Ysabel','Cedric Hawthorne']}}),code=t.worldCode(s);
+ ok(code.startsWith('ASH2-')&&J(t.parseWorldCode(code))===J(s),'new codes round-trip Unicode, preferred names, independent naming seed and a tilde in the world seed');
+ ok(t.parseWorldCode('ASH2-N-bad-%~%')===null,'malformed extended codes fail safely');
+ ok(J(N(JSON.parse(J(s))))===J(s)&&J(N(s))===J(s),'naming options survive saved JSON and repeated normalization');
+ ok(!N({...s,preset:'classic'}).names,'classic fixtures and legacy campaigns retain the familiar cast');
+ const clean=t.normWorldNames({style:'varied',places:[' A ','a','B\nC',...Array.from({length:100},(_,i)=>'Name '+i)]});
+ ok(clean.places.length===t.WORLD_NAMING.count&&clean.places[0]==='A'&&clean.places[1]==='B C','preferred lists are trimmed, deduplicated case-insensitively and bounded');
+ const make=(seed='one')=>new t.WorldNames({...base,names:{style:'varied',seed}}),sample=n=>['human','dwarf','elf','orc','league'].flatMap(c=>Array.from({length:20},()=>n.place(c,'')));
+ const a=sample(make()),b=sample(make()),c=sample(make('two'));ok(J(a)===J(b)&&J(a)!==J(c)&&new Set(a).size===a.length,'cultural names are unique, reproducible and reroll independently');
+ const l=make().lords(12,null),all=Object.values(l).flat();ok(Object.keys(l).length===5&&all.length===60&&new Set(all).size===60,'all five realms can have a unique generated lord cast');
+ const own=new t.WorldNames(s);ok(own.place('human','Old')==='Silverhaven'&&own.place('league','Old')==='銀の港'&&Object.values(own.lords(4,null)).flat()[0]==='Lady Ysabel','preferred names take precedence and an explicit lord title is preserved');
+ const x=t.genWorld(base),y=t.genWorld({...base,names:{style:'varied',seed:'one'}}),z=t.genWorld({...base,names:{style:'varied',seed:'two'}}),bytes=a=>Array.from(a).join(','),layout=a=>J(a.holdings.map(h=>[h.tx,h.ty,h.kind,h.realm,h.races,h.mod]));
+ ok(['kind','clim','high'].every(k=>bytes(x.map[k])===bytes(y.map[k])&&bytes(y.map[k])===bytes(z.map[k]))&&layout(x)===layout(y)&&layout(y)===layout(z),'naming and rerolling names do not change terrain, holding positions, races or prices');
+ ok(J(y.holdings.map(h=>h.name))!==J(z.holdings.map(h=>h.name))&&y.lords&&z.lords,'actual generated worlds use the new settlement and lord names');
+ const names=new Set(y.holdings.map(h=>h.name));ok(y.map.roads.every(r=>(!r.a||names.has(r.a))&&(!r.b||names.has(r.b)))&&(y.map.crossings||[]).every(c=>!c.toll||names.has(c.toll)),'roads and toll crossings refer to the actual new holding names');
+ t.worldSetup('soldier');t.act('ws-adv');ok(!!document.querySelector('.ws-names'),'world creation exposes naming controls under More options');
+ t.act('ws-names-mode','varied');const e=document.querySelector('[data-ws-names="places"]');e.value='My Haven\nMy Keep';e.dispatchEvent(new Event('input',{bubbles:true}));ok(t.WSETUP.s.names.places.join(',')==='My Haven,My Keep'&&document.querySelector('[data-ws-names="places"]')===e,'editing preferred names updates configuration without replacing the input');
+ t.act('ws-names-random');ok(!!t.WSETUP.s.names.seed&&t.WSETUP.s.names.places[0]==='My Haven','reroll names retains preferred names');
+ ok(!ERR.length,'naming checks produce no runtime errors');
+});

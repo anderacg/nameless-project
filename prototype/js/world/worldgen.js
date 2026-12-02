@@ -1032,7 +1032,8 @@ function genSketch(settings){
     if(ok){const v=worth(pick);if(!best||v>best.v)best={v,pick}}}
     if(best||gap*.9<gap0*PLACE.capMin)break;gap*=.9}
   for(const f of PLACE_REALMS){const c=best?best.pick[f]:cand[f][0];if(c)P.push({f,kind:'city',i:c[1]})}
-  const WK=PLACE_WIDE.most,quota=placeQuota(s.holdings),left={},rc=PLACE.reach*WK*Math.max(1,Math.sqrt(land*k*k/s.holdings)/PLACE.space),rk=rc/(PLACE.reach*WK);// (the preview: at the widest, PLACE_WIDE)for(const f of PLACE_REALMS)left[f]=placeKinds(f,quota[f]);
+  const WK=PLACE_WIDE.most,quota=placeQuota(s.holdings),left={},rc=PLACE.reach*WK*Math.max(1,Math.sqrt(land*k*k/s.holdings)/PLACE.space),rk=rc/(PLACE.reach*WK);// (the preview: at the widest, PLACE_WIDE)
+  for(const f of PLACE_REALMS)left[f]=placeKinds(f,quota[f]);
   for(let more=true;more;){more=false;
     for(const f of PLACE_REALMS){if(!left[f].length)continue;more=true;const kind=left[f].shift(),own=P.filter(h=>h.f===f);if(!own.length)continue;const p=PLACE_PEOPLE[f];let top=null;
       for(let u=0;u<60;u++){const b=own[Math.floor(RH()*own.length)].i,dx=RH()*(2*rc+1)-rc,dy=RH()*(2*rc+1)-rc,dd=dx*dx+dy*dy;if(dd>rc*rc||dd<144)continue;

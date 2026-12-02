@@ -333,3 +333,13 @@
  .panel .gm-tile,.screen.mobile-controls .fb-gm .gm-tile{min-height:55px;flex-direction:row;gap:8px;padding:7px}.panel .gm-tile kbd{display:none}.panel .gm-tile small{display:none}
  .panel .gm-sys,.screen.mobile-controls .fb-gm .gm-sys{grid-template-columns:repeat(5,minmax(0,1fr))}.panel .gm-sys-btn{padding:6px;min-height:40px;gap:6px}
 }
+
+
+/* New-world naming stays with the advanced People options. */
+.panel .ws-names{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);min-width:0}
+.panel .ws-names label{display:flex;flex-direction:column;gap:6px;margin:10px 0;font-size:13px;color:var(--ui-ink)}
+.panel .ws-names label small,.panel .ws-names p{font-size:12px;line-height:1.5;color:var(--ui-muted)}
+.panel .ws-names input{min-width:0;flex:1;width:140px;min-height:38px;padding:7px 8px;box-sizing:border-box}.panel .ws-names textarea{width:100%;max-width:100%;box-sizing:border-box;resize:vertical;min-height:70px;padding:8px;font:13px/1.5 Arial,sans-serif}
+.panel .ws-name-samples{overflow-wrap:anywhere;padding:8px;border-left:2px solid var(--ui-line)}
+.panel .ws-names summary{cursor:pointer;padding:8px 0;min-height:32px}
+.panel .ws-code b,.panel .ws-page .ws-line b{overflow-wrap:anywhere;word-break:break-word}
