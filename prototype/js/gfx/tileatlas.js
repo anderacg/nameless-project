@@ -28,6 +28,29 @@ const TA_RANK=(()=>{const R=new Uint8Array(32);TILE_ATLAS.grounds.forEach((n,i)=
 //  first share, its full height over its second): none on the plains, then one each terrace.step levels over terrace.from, as many as
 //  the lift's room holds)
 const taStep=(e,hl)=>{const TT=TILE_ATLAS.terrace,H=TT.hill,u=Math.max(0,Math.min(1,(hl-H[1])/(H[2]-H[1]))),th=(e-TT.from)*u*u*(3-2*u);return th<TT.step?0:Math.min(Math.floor(WORLD_TERRAIN.liftMax*WORLD_TERRAIN.lh/TT.face),Math.floor(th/TT.step))};
+/* the land's height as the atlas paints it, game px at (x, y), for the ledges while it paints the map (map.js ledgeBits; the owner,
+   2026-12-02: "recheck pathfinding, I plan to use atlas mode right now it seems to avoid path that by the look of my eye it should be
+   able to cross": the ledges were the other painter's faces, the plains' small ones never painted here): each tile's corners' steps
+   (taStep, as atlasChunk's: the land's height, the hill and mountain tiles round it; a water's corner as the land's), its steps by
+   their shapes (the painter's own masks and variants), terrace.face/2 game px a step. Kept for each map */
+const TA_HEIGHTS=new WeakMap();
+function atlasHeight(m){let F=TA_HEIGHTS.get(m);if(F)return F;
+  const W=m.w,H=m.h,CA=W+1,TT=TILE_ATLAS.terrace,HR=TT.hill[0],K=m.kind,LH=landHeight(m),A=ATLAS,S=A.S,V=A.V,Fr=TT.face/2,TS=16,AL=new Uint8Array(CA*(H+1));
+  // (the hill and mountain tiles in each corner's box: a summed table)
+  const SW=W+1,SM=new Int32Array(SW*(H+1));for(let y=0;y<H;y++)for(let x=0;x<W;x++){const t=K[y*W+x];SM[(y+1)*SW+x+1]=(t===T_HILL||t===T_MOUNT?1:0)+SM[y*SW+x+1]+SM[(y+1)*SW+x]-SM[y*SW+x]}
+  const box=(x0,y0,x1,y1)=>SM[y1*SW+x1]-SM[y0*SW+x1]-SM[y1*SW+x0]+SM[y0*SW+x0];
+  for(let ty=0;ty<=H;ty++)for(let tx=0;tx<=W;tx++){let hl=0;
+    // (clamped at the map's edge as the painter's: its edge tiles counted again)
+    for(let b=-HR;b<HR;b++){const yy=Math.max(0,Math.min(H-1,ty+b)),x0=tx-HR,x1=tx+HR,a0=Math.max(0,x0),a1=Math.min(W,x1);if(a1>a0)hl+=box(a0,yy,a1,yy+1);
+      if(x0<0)hl+=(-x0)*box(0,yy,1,yy+1);if(x1>W)hl+=(x1-W)*box(W-1,yy,W,yy+1)}
+    AL[ty*CA+tx]=taStep(Math.max(0,LH(tx*TS*2,ty*TS*2)),hl/(4*HR*HR))}
+  const L=[0,0,0,0];
+  F=(x,y)=>{const tx=Math.floor(x/TS),ty=Math.floor(y/TS);if(tx<0||ty<0||tx>=W||ty>=H)return 0;const c=ty*CA+tx;L[0]=AL[c];L[1]=AL[c+1];L[2]=AL[c+CA];L[3]=AL[c+CA+1];
+    const l0=Math.min(L[0],L[1],L[2],L[3]),l1=Math.max(L[0],L[1],L[2],L[3]);if(l0===l1)return l0*Fr;
+    const v=Math.floor(hs(tx,ty,977)*V),p=Math.min(S-1,Math.floor((y-ty*TS+.5)*S/TS))*S+Math.min(S-1,Math.floor((x-tx*TS+.5)*S/TS));let l=l0;
+    for(let s=l0+1;s<=l1;s++){let mk=0;for(let q=0;q<4;q++)if(L[q]>=s)mk|=1<<q;if(!A.shape(mk,v,true)[p])break;l++}
+    return l*Fr};
+  TA_HEIGHTS.set(m,F);return F}
 // (a face's kind (TileSet.faceOf: 0 earth, 1 rock, 2 sand, 3 a fall's white water) under a ground k at height e)
 const taFace=(k,e)=>k>=TG_WATER?3:k===TERK.rock||k===TERK.scree||k===TERK.snow||e>=TILE_ATLAS.terrace.rock?1:k===TERK.sand||k===TERK.dune||k===TERK.wet?2:0;
 class TileAtlas{
