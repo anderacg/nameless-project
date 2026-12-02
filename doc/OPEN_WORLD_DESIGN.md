@@ -417,6 +417,7 @@ That is a separate decision, best made after this world exists.
             - Each drawn man's, horse's and beast's every step leaves a print under his own foot, on grass and dirt roads as on snow and sand (`gfx/worldterrain.js` `stepPrint`, `printGround`); walked grass stays down behind him.
             - A band's kept trail is as wide as its men walked, a print a man a step strewn across it (`world/tracks.js` `trackHead`, `gfx/tracks.js` `trackPic`); it waits while its men's own prints show.
             - Left: the yellow footprints from you to where you tapped (`gfx/worldui.js` `wuiTrail`) still march by the clock, not by your steps: the owner to say if those were meant.
+            - Since 2026-12-01 one tracks system for all (doc/WORLD_DESIGN.md §12.7): the men's own prints and the trail's art are gone; every band's prints, yours too, are drawn from its trail.
             - Tests: `tests/trackwalk.js`.
           - **A bridge reads as high (2026-11-21; the owner: "it like floating ... without shadow or something to tell that it's higher"). Built.**
             - Its shadow cast by its height over what lies under it (`gfx/worldways.js` `bridgePic`, `WORLD_WAYS.bridge.cast`); its end's face stops at the bank it lands on.
