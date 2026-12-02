@@ -106,6 +106,10 @@ Kit.suite(({ok,info})=>{
     ok(![t.clothSprite(b,0),t.flagSprite(b,0),t.flagSprite({k:'rag',col:'#2a1e14',dev:'skull'},1),t.bannerSprite(b,0),t.battleBackFlag(b,0),t.poleFlagSprite('spear',b,'#f3bfad',0),t.torchSprite('#f3bfad',0)].some(navy)&&tip&&Math.hypot(...tip)>6,'no outline on a flag (a spear’s, a back pole’s, a holding’s or a site’s on the map, an army’s banner), a pole or a torch; the cloth hung from the spear’s own tip ('+tip+')');
     // (the owner, 2026-11-07: "not too square and big enough to be distinctive": the army cards' banner in small, wider than tall,
     // the device in its field; a flag man's spear drawn longer, so his cloth flies over his head)
+    // (the owner, 2026-12-02, a patrol's pennants floating by its men: the tip from the spear's middle, on its own last pixel, never
+    // its picture's point from the corner (weapons.js c.tip, a fine weapon's glint))
+    {const w=hw.w,[tx,ty]=tip,a=w.getContext('2d').getImageData(Math.round(w.R+tx),Math.round(w.R+ty),1,1).data[3];
+     ok(Math.hypot(tx,ty)<=w.R+1&&a>0&&w.poleTip===tip,'the cloth\'s tip on the spear itself, from its middle ('+tip+', R '+w.R+')')}
     const c=t.clothSprite(b,0),Q=t.BATTLE_BANNER,[cw,ch]=Q.cloth[b.k]||Q.cloth.banner;
     ok(cw>ch&&ch>=7&&c.width>=cw&&hw.w.R>t.WPN[hw.k][0]+4,'its cloth '+cw+' × '+ch+' (a '+b.k+'), its spear '+(hw.w.R-8)+' long, not '+t.WPN[hw.k][0])}
    // (a realm's banner at his back hung from a crossbar (the owner, 2026-11-10: "only for a large one. But the pole should still at

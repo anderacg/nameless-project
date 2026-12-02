@@ -603,12 +603,30 @@ function uiIndicator(g,kind,x,y,w,h,col='#d6b052',level=1,mode='stand'){
  }else if(kind==='flag'){
   g.beginPath();g.moveTo(24,94);g.lineTo(24,10);g.strokeStyle='#947344';g.lineWidth=6;g.stroke();g.beginPath();g.moveTo(28,13);g.bezierCurveTo(48,3,64,25,87,12);g.lineTo(84,56);g.bezierCurveTo(62,70,48,44,28,55);g.closePath();g.fill();g.stroke();
  }else if(mode==='bang'||mode==='ask'){
-  g.font='bold 86px Georgia';g.textAlign='center';g.textBaseline='middle';g.lineWidth=6;g.strokeStyle='#403522';g.strokeText(mode==='bang'?'!':'?',50,54);g.fillText(mode==='bang'?'!':'?',50,54);
+  g.scale(1,w/h);uiMarkPin(g,mode,col,100*h/w);
  }else{
   const d=mode==='home'?'M15 46L50 13L85 46H75V87H57V62H43V87H25V46Z':'M35 9Q50 4 65 9L63 51H88L50 91L12 51H37Z';
   const p=new Path2D(d);g.fill(p);g.stroke(p);g.beginPath();g.moveTo(43,16);g.lineTo(43,47);g.strokeStyle='#fff0c1';g.lineWidth=3;g.stroke();
  }
  g.restore();
+}
+/* a quest's, an encounter's or a rumour's mark (the owner, 2026-12-02: "Make "!" And relevant quest icon looks more stylish and more
+   cool"): a map pin in its colour, lit from above and gilt-rimmed, a dark well in its head holding a cream "!" (bang) or "?" (ask),
+   a soft glow of its colour behind and a glint; in a space 100 wide, H tall, its point at the foot. UI_MARK_PIN: its colours */
+const UI_MARK_PIN={edge:'#1a130b',rim:['#fff1b8','#e2b85c','#8e6424'],well:'#1d160e',ink:'#fff6dc',inkEdge:'#140e07'};
+function uiMarkPin(g,mode,col,H){const M=UI_MARK_PIN,cx=50,cy=44,r=37,tip=H-4,pin=()=>{g.beginPath();g.arc(cx,cy,r,Math.PI*.78,Math.PI*2.22);g.lineTo(cx,tip);g.closePath()};
+ const glow=g.createRadialGradient(cx,cy,r*.6,cx,cy,50);glow.addColorStop(0,col);glow.addColorStop(1,'rgba(0,0,0,0)');g.save();g.globalAlpha=.45;g.fillStyle=glow;g.fillRect(0,0,100,H);g.restore();
+ pin();g.lineJoin='round';g.lineWidth=12;g.strokeStyle=M.edge;g.stroke();g.fillStyle=col;g.fill();
+ const sh=g.createLinearGradient(0,cy-r,0,tip);sh.addColorStop(0,'rgba(255,255,255,.55)');sh.addColorStop(.35,'rgba(255,255,255,0)');sh.addColorStop(.6,'rgba(0,0,0,.1)');sh.addColorStop(1,'rgba(0,0,0,.5)');g.fillStyle=sh;g.fill();
+ const rim=g.createLinearGradient(0,cy-r,0,tip);M.rim.forEach((c,i)=>rim.addColorStop(i/(M.rim.length-1),c));g.lineWidth=5;g.strokeStyle=rim;g.stroke();
+ g.beginPath();g.arc(cx,cy,r*.7,0,Math.PI*2);const well=g.createRadialGradient(cx,cy-6,2,cx,cy,r*.7);well.addColorStop(0,'#3a2c1a');well.addColorStop(1,M.well);g.fillStyle=well;g.fill();g.lineWidth=3;g.strokeStyle=col;g.stroke();
+ const ink=(w,c)=>{g.strokeStyle=g.fillStyle=c;g.lineWidth=w;g.lineCap=g.lineJoin='round';
+  if(mode==='bang'){g.beginPath();g.moveTo(cx-6.5,cy-17);g.lineTo(cx+6.5,cy-17);g.lineTo(cx+3,cy+5);g.lineTo(cx-3,cy+5);g.closePath();g.fill();g.stroke()}
+  else{g.beginPath();g.arc(cx,cy-9,9.5,Math.PI*1.05,Math.PI*2.4);g.quadraticCurveTo(cx,cy-1,cx,cy+5);g.lineWidth=w+8;g.stroke()}
+  g.beginPath();g.arc(cx,cy+15,5.5+w/2,0,Math.PI*2);g.fill()};
+ ink(6,M.inkEdge);ink(1,M.ink);
+ g.save();g.translate(cx-17,cy-22);g.rotate(-.7);g.beginPath();g.ellipse(0,0,9,4.5,0,0,Math.PI*2);g.fillStyle='rgba(255,255,255,.45)';g.fill();g.restore();
+ g.save();g.translate(cx+r*.78,cy-r*.78);g.fillStyle='#fffbe8';g.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,d=i%2?2.2:9;g.lineTo(Math.cos(a)*d,Math.sin(a)*d)}g.closePath();g.fill();g.restore();
 }
 function uiIndicatorCanvas(kind,w,h,col,level=1,mode='stand',density=4){
  const c=document.createElement('canvas');c.width=Math.ceil(w*density);c.height=Math.ceil(h*density);c.uiPainted=true;const g=c.getContext('2d');g.scale(c.width/w,c.height/h);uiIndicator(g,kind,0,0,w,h,col,level,mode);return c;

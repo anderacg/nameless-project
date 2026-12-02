@@ -150,5 +150,8 @@ function battleFlagBack(u,b,sp,X,Y,f){if(!sp.back||POLE(heldWeapon(unitLook(u)))
 function battleFlagFront(u,b,hw,X,Y,f){if(!hw||!POLE(hw.k))return;const [tx,ty]=poleTip(hw.w),l=Math.hypot(tx,ty)||1,k=Math.max(0,l-2)/l,c=clothSprite(b,f);
   ctx.drawImage(c,Math.round(X+hw.x+hw.w.R+tx*k)-c.ax,Math.round(Y+hw.y+hw.w.R+ty*k)-c.ay)}
 // (a weapon picture's tip: its pixel farthest from the hand at its middle (R), kept on the picture)
-function poleTip(w){if(w.tip)return w.tip;const R=w.R,d=w.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w.width,w.height).data;let best=0,tip=[0,-1];
-  for(let y=0;y<w.height;y++)for(let x=0;x<w.width;x++)if(d[(y*w.width+x)*4+3]){const r=Math.hypot(x-R,y-R);if(r>best){best=r;tip=[x-R,y-R]}}return w.tip=tip}
+// (kept as w.poleTip, from its middle: w.tip is the picture's own point, from its corner, a fine weapon's glint (weapons.js); read here
+// it hung every flag a picture's half off its spear, the cloth alone floating by the men (the owner, 2026-12-02: "The flag bug may be
+// from guard patrol"))
+function poleTip(w){if(w.poleTip)return w.poleTip;const R=w.R,d=w.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w.width,w.height).data;let best=0,tip=[0,-1];
+  for(let y=0;y<w.height;y++)for(let x=0;x<w.width;x++)if(d[(y*w.width+x)*4+3]){const r=Math.hypot(x-R,y-R);if(r>best){best=r;tip=[x-R,y-R]}}return w.poleTip=tip}

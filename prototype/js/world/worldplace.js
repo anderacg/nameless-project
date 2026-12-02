@@ -85,9 +85,12 @@ const placeGap=(a,b,k=PLACE_K)=>Math.round((PLACE_GAP[a]&&PLACE_GAP[a][b]||PLACE
    the centres keep to dry ground, placeDry, 2026-10-22: Large s2 balanced at its fourth). fordTown: a ford with an end within this
    many tiles (the larger of dx, dy) of a town, city, castle or fort is built a bridge (the owner, 2026-11-15: "There's case where
    the city not build a bridge which is weird because it has a road connected to the edge": a road down to a ford by a castle read
-   as a road into the river); 0: fords anywhere, as before */
+   as a road into the river); 0: fords anywhere, as before. stair: the most levels a bridge's two banks may stand apart (the owner,
+   2026-12-01: "the bridge require same level land to be no stair, or going to higher one will require stair", "not too dramatic
+   stair"; a level is a terrace's step): its deck at the higher bank, its stairs down to the lower; more, no bridge there, the road
+   crosses elsewhere (placeLevel) */
 const PLACE={reach:40,cap:.3,skew:.25,suit:.6,day:60,land:2000,landR:90,lords:[[37,4],[55,6],[90,9],[200,18]],bridge:3,ford:3,ferry:12,mouth:2,gap:60,apart:3,spread:.3,even:.24,
-  capMin:.6,space:54,room:[.3,30],pull:.05,regrow:5,fordTown:8};
+  capMin:.6,space:54,room:[.3,30],pull:.05,regrow:5,fordTown:8,stair:1};
 // the land a realm's holdings will claim, reckoned as territory.js does at the start (placeRealmLand): its travel cost by tile kind
 // (its LAND_COST, which loads after the generator runs; 0 closed) and a holding's first growth past its kind's reach (its GROW0)
 const PLACE_CLAIM={cost:[1,1.7,1.5,0,.8,4,1.5],grow:4};
@@ -444,8 +447,9 @@ function placeLords(R,n){if(n<=4)return null;const used=new Set(PLACE_REALMS.fla
    x4 in a wild region, x0.8-1.25 by a noise (so a road wanders as the land leads it), +1.5 a terrace climbed or
    descended, +brook a stream's tile (the owner, 2026-11-15: "Make the road avoid streams so fewer bridges": a road goes round a
    brook's head or along it where it can, crossing it where it must, at a ford or a small bridge: worldways.js); peaks, water (but
-   straight across, below) and cliff edges closed */
-const PLACE_ROAD={hm:1,grade:2.5,brook:5,pull:40,slack:1.04,round:[6,3,1.5,.75],xing:{bridge:[2,8,12],ford:[1.5,4],ferry:[2,16],reuse:.5}};
+   straight across, below) and cliff edges closed. xing.stair: a bridge's cost more a level its banks stand apart (PLACE.stair), so a
+   level crossing near is taken before one with stairs (placeSpot and placeHoldXing weigh it the same) */
+const PLACE_ROAD={hm:1,grade:2.5,brook:5,pull:40,slack:1.04,round:[6,3,1.5,.75],xing:{bridge:[2,8,12],ford:[1.5,4],ferry:[2,16],reuse:.5,stair:8}};
 // (a holding's centre as lots.js lays it (centreBox): a village's hall 2 x 2, any other's 4 x 4, its bottom row on the holding's
 // tile, its gate the tile below: {x, y, n})
 const placeBox=h=>{const n=h.kind==='village'?2:4;return{x:h.tx-(n>>1),y:h.ty-n+1,n}};
@@ -484,14 +488,16 @@ function* genRoads(g){
      across it (worldplace's made-up map: "bridges the same water when it is no pond"). open: a lake's or the sea's tile
      (not a river's, not a pond's); mouthy: a tile with one within PLACE.mouth of it (the larger of dx, dy), kept for the passes
      after the roads too (F.mouthy: placeSpot, placeHoldXing). And it runs across its water, not along a shore (placeAcrossAt).
-     Not the classic world's (F.strict false): the tests' world, its roads and crossings as they were */
+     Not the classic world's (F.strict false): the tests' world, its roads and crossings as they were. And it goes to the nearest
+     land over its water, never down it (placeShort); a bridge's banks within PLACE.stair levels, the level ones cheaper (placeLevel) */
   const mouthy=new Uint8Array(N);{const M=PLACE.mouth;for(let i=0;i<N;i++){if(K[i]!==T_WATER||Rv[i]&3||F.pond[i])continue;const x=i%W,y=(i-x)/W;for(let b=-M;b<=M;b++)for(let a=-M;a<=M;a++)if(m.has(x+a,y+b))mouthy[(y+b)*W+x+a]=1}F.mouthy=mouthy;F.strict=!m.classic}
   const xing=(i,s,k,great)=>{let old=-2,riv=true,w=0,flood=false,mouth=false;
     for(let t=1;t<=k;t++){const j=i+s*t;if(F.pond[j])return[0,0];old=old===-2?X[j]:old===X[j]?old:-3;if(!(Rv[j]&3))riv=false;if(F.strict&&(Rv[j]&3&&mouthy[j]||!placeAcrossAt(m,j,s)))mouth=true;w=Math.max(w,Rv[j]&3);if(Rv[j]&32)flood=true}
     const C=PLACE_ROAD.xing;if(old>=0)return m.crossings[old].kind==='ford'&&great?[0,0]:[4,(k+1)*C.reuse];if(old!==-1||!placeApart(m,i)||!placeApart(m,i+s*(k+1)))return[0,0];
-    if(mouth)return[0,0];
+    if(mouth||F.strict&&!placeShort(m,i,s,k))return[0,0];
     if(!great&&riv&&w<=2&&k<=PLACE.ford&&!flood)return[1,(k+1)*C.ford[0]+C.ford[1]];
-    if(k<=PLACE.bridge)return[2,(k+1)*C.bridge[0]+C.bridge[great?1:2]];
+    const rise=F.strict?Math.abs(LHt[i]-LHt[i+s*(k+1)]):0;
+    if(k<=PLACE.bridge&&rise<=PLACE.stair)return[2,(k+1)*C.bridge[0]+C.bridge[great?1:2]+rise*C.stair];
     if(riv&&w===3&&k<=PLACE.ferry&&(ferry[i]||ferry[i+s*(k+1)]))return[3,(k+1)*C.ferry[0]+C.ferry[1]];return[0,0]};
   // the least-cost search (A*: the octile distance x PLACE_ROAD.hm to go), inside box [x0, y0, x1, y1]: the tiles a to b, or null
   const G=new Float32Array(N),from=new Int32Array(N),mark=new Uint32Array(N),done=new Uint32Array(N);let stamp=0,hf=new Float64Array(4096),hi=new Int32Array(4096),hn=0;
@@ -666,13 +672,14 @@ function placeCross(m,F,X,a,b,tiles,kind,great,Hd,rid){
 /* (the fords by a town, city, castle or fort built bridges: each ford with an end within PLACE.fordTown tiles of one (placeByTown),
    once every road and track is laid, so the ways stay as they were and only the crossing changes, and only where a road joined to
    the holdings reaches both its ends (the road that reads as running into the river): its tiles road with the
-   bridge's mark, stone over more than a tile, its toll the nearest such holding within 8 tiles, as placeCross makes a bridge) */
+   bridge's mark, stone over more than a tile, its toll the nearest such holding within 8 tiles, as placeCross makes a bridge; in a
+   generated world only where its banks stand within PLACE.stair levels, else it stays a ford) */
 function placeTownBridges(m,Hd){const W=m.w,K=m.kind;if(!PLACE.fordTown)return;
   // (the roads joined to the holdings: from each gate over road and ford tiles, 8 ways; a ford one of whose ends they do not reach is
   // a track's or nobody's, and stays a ford: a bridge has a road at both its ends)
   const on=new Uint8Array(W*m.h),q=[];for(const h of Hd){const i=(h.ty+1)*W+h.tx;if(!on[i]){on[i]=1;q.push(i)}}
   for(let a=0;a<q.length;a++){const i=q[a],x=i%W,y=(i-x)/W;for(const [dx,dy] of DIR8){const nx=x+dx,ny=y+dy,j=ny*W+nx;if(m.has(nx,ny)&&!on[j]&&(K[j]===T_ROAD||K[j]===T_FORD)){on[j]=1;q.push(j)}}}
-  for(const c of m.crossings){if(c.kind!=='ford'||!on[c.i]||!on[c.j]||!placeByTown(m,c.i,c.j,Hd))continue;c.kind='bridge';c.stone=c.tiles.length>1;for(const i of c.tiles){m.kind[i]=T_ROAD;m.feat[i]|=32}
+  for(const c of m.crossings){if(c.kind!=='ford'||!on[c.i]||!on[c.j]||!placeByTown(m,c.i,c.j,Hd)||!m.classic&&placeRise(m,c.i,c.j)>PLACE.stair)continue;c.kind='bridge';c.stone=c.tiles.length>1;for(const i of c.tiles){m.kind[i]=T_ROAD;m.feat[i]|=32}
     let td=65;for(const h of Hd)if(h.kind!=='village')for(const i of [c.i,c.j]){const x=i%W,y=(i-x)/W,d=(x-h.tx)*(x-h.tx)+(y-h.ty)*(y-h.ty);if(d<td){td=d;c.toll=h.name}}}}
 // (whether an end of a crossing from tile a to tile b lies within PLACE.fordTown tiles of a town, city, castle or fort of Hd)
 function placeByTown(m,a,b,Hd){const R=PLACE.fordTown,W=m.w;if(!R)return false;
@@ -691,6 +698,19 @@ function placeAcrossAt(m,j,s){const W=m.w,N=W*m.h,K=m.kind,x=j%W,w=i=>i>=0&&i<N&
   if(s===1||s===-1)return (l&&w(j-W-1)||w(j-W)||r&&w(j-W+1))&&(l&&w(j+W-1)||w(j+W)||r&&w(j+W+1));
   if(s===W||s===-W)return l&&(w(j-1-W)||w(j-1)||w(j-1+W))&&r&&(w(j+1-W)||w(j+1)||w(j+1+W));return true}
 function placeAcross(m,tiles,s){for(const j of tiles)if(!placeAcrossAt(m,j,s))return false;return true}
+/* a crossing goes to the nearest land over its water (the owner, 2026-12-01: "when to connect between two lands it check nearest
+   opposite side land neighbors"): from land tile i over k water tiles by step s, its water no narrower the other way at any of its
+   tiles than it is long, so it runs across its water, never down it. One ran 3 tiles down a stream 2 wide by a city's castle, its
+   bridge drawn beside the wall (a crossing's, a ford's or a bridge's tiles count as the water they span) */
+function placeShort(m,i,s,k){const W=m.w,H=m.h,K=m.kind,across=s===1||s===-1,wet=j=>K[j]===T_WATER||K[j]===T_FORD||!!m.feat&&(m.feat[j]&32)>0;
+  for(let t=1;t<=k;t++){const j=i+s*t,x=j%W,y=(j-x)/W;let n=1;
+    for(const d of [1,-1])for(let e=1;n<k;e++){const u=across?x:x+d*e,v=across?y+d*e:y;if(u<0||v<0||u>=W||v>=H||!wet(v*W+u))break;n++}
+    if(n<k)return false}
+  return true}
+// (the land's level at tile i's middle, as the roads and the bridges are drawn on it (worldgen.js landHeight): a bridge's two banks
+//  within PLACE.stair of each other (placeRise), its deck at the higher (worldways.js bridgeDeck))
+function placeLevel(m,i){const W=m.w,x=i%W;return landHeight(m)(x*32+16,(i-x)/W*32+16)}
+const placeRise=(m,a,b)=>Math.abs(placeLevel(m,a)-placeLevel(m,b));
 // (a crossing's end tile i, crossing by step s, a notch: water on both its sides across the way, so its road would read as one
 // more tile of bridge (world.js bridgeAt) and a ford's or bridge's end would stand in the river)
 function placeNotch(m,i,s){const W=m.w,K=m.kind,x=i%W,y=(i-x)/W;
@@ -705,9 +725,9 @@ function placeSpot(m,F,X,r,on,lo,hi,ferry,boxed){
   for(let p=Math.max(1,lo-12);p<=Math.min(hi+12,r.path.length-2);p++){const t=r.path[p];if(K[t]!==T_WATER||X[t]>=0)continue;const x=t%W,y=(t-x)/W;
     for(const [dx,dy] of [[1,0],[0,1]]){let a=0,b=0;while(a<=PLACE.ferry&&m.has(x-dx*(a+1),y-dy*(a+1))&&K[t-(dx+dy*W)*(a+1)]===T_WATER)a++;while(b<=PLACE.ferry&&m.has(x+dx*(b+1),y+dy*(b+1))&&K[t+(dx+dy*W)*(b+1)]===T_WATER)b++;
       const s=dx+dy*W,i=t-s*(a+1),j=t+s*(b+1),k=a+b+1;if(!m.has(x-dx*(a+1),y-dy*(a+1))||!m.has(x+dx*(b+1),y+dy*(b+1))||!ok(i)||!ok(j)||placeNotch(m,i,s)||placeNotch(m,j,s))continue;
-      const tiles=[];for(let q=1;q<=k;q++)tiles.push(i+s*q);if(tiles.some(q=>X[q]>=0||F.pond[q]||F.strict&&F.mouthy[q])||F.strict&&!placeAcross(m,tiles,s))continue;const w=Math.max(...tiles.map(q=>m.river[q]&3));// (off its mouth, across it: genRoads xing)
-      const kind=w<3&&k<=PLACE.ford?1:w===3&&k<=PLACE.bridge?2:w===3&&k<=PLACE.ferry&&(ferry[i]||ferry[j])?3:0;
-      const q=kind?placeAlong(m,on,tiles):-1,v=q>=lo&&q<=hi?k*4+hi-q:Infinity;if(v<Infinity&&(!best||v<best.v))best={v,i,j,tiles,kind}}}
+      const tiles=[];for(let q=1;q<=k;q++)tiles.push(i+s*q);if(tiles.some(q=>X[q]>=0||F.pond[q]||F.strict&&F.mouthy[q])||F.strict&&(!placeAcross(m,tiles,s)||!placeShort(m,i,s,k)))continue;const w=Math.max(...tiles.map(q=>m.river[q]&3));// (off its mouth, across it, to the nearest land: genRoads xing)
+      const rise=F.strict?placeRise(m,i,j):0,kind=w<3&&k<=PLACE.ford?1:w===3&&k<=PLACE.bridge&&rise<=PLACE.stair?2:w===3&&k<=PLACE.ferry&&(ferry[i]||ferry[j])?3:0;
+      const q=kind?placeAlong(m,on,tiles):-1,v=q>=lo&&q<=hi?k*4+hi-q+(kind===2?rise*PLACE_ROAD.xing.stair:0):Infinity;if(v<Infinity&&(!best||v<best.v))best={v,i,j,tiles,kind}}}
   return best}
 /* a holding's rivers crossed near it (the owner's play-test 3: "estates spawn on the opposite side of the holdings, separated by a
    river; workers cannot cross"; and his: "make sure that you have bridges near holdings to connect to any estates that may spawn
@@ -718,8 +738,9 @@ function placeSpot(m,F,X,r,on,lo,hi,ferry,boxed){
    PLACE_HOLD.round[0] times the straight way's, 4 ways, and round[1]), a crossing of it there: a straight run of water, across or
    down, from land walked to near (not far round) to land not, its ends within PLACE_HOLD.end of h, off every holding's centre
    (boxed) and the ground in front of its gate (a tile each side of it and below), no notch, none by another crossing's end
-   (placeApart), none of it a crossing yet; a bridge (PLACE.bridge tiles at most), else on a river boats sail a ferry
-   (PLACE.ferry); a bridge first, then the nearest (both ends), then the narrowest. One a river; where none can be made the
+   (placeApart), none of it a crossing yet, to the nearest land over its water (placeShort); a bridge (PLACE.bridge tiles at most,
+   its banks within PLACE.stair levels), else on a river boats sail a ferry (PLACE.ferry); a bridge first, then the nearest (both
+   ends, a level of its banks' difference as far as PLACE_ROAD.xing.stair tiles), then the narrowest. One a river; where none can be made the
    river is left (PLACE_STATS.holdBare: a pocket of land in a bend, say). Land not walked to in a piece of fewer than
    PLACE_HOLD.pocket tiles (4 ways: a lone tile of land in the river) is no bank to cross to. spur, lead, loop: the bridges' tracks' (genRoads: how far
    one is sought, its straight lead off the bridge, how much longer than the way over the bridge it may be) */
@@ -743,8 +764,9 @@ function placeHoldXing(m,F,X,h,gate,boxed,Hd,shut){
         const tiles=[];for(let q=1;q<=k;q++)tiles.push(i+s*q);if(tiles.some(q=>X[q]>=0||F.pond[q]))continue;const boat=tiles.some(q=>Rv[q]&4);
         // (across its water, never along a shore; a river's off its mouth (genRoads xing); a lake's or the sea's with land past each
         //  end too, so neither end stands on a spit a tile wide)
-        if(F.strict&&(!placeAcross(m,tiles,s)||(r>=0?tiles.some(q=>F.mouthy[q]):!(m.has(x-dx*(a+2),y-dy*(a+2))&&land(i-s)&&m.has(x+dx*(b+2),y+dy*(b+2))&&land(j+s)))))continue;
-        const kind=k<=PLACE.bridge?2:r>=0&&boat&&k<=PLACE.ferry?3:0,v=(kind===3?100:0)+far(i)+far(j)+k*.5;
+        if(F.strict&&(!placeAcross(m,tiles,s)||!placeShort(m,i,s,k)||(r>=0?tiles.some(q=>F.mouthy[q]):!(m.has(x-dx*(a+2),y-dy*(a+2))&&land(i-s)&&m.has(x+dx*(b+2),y+dy*(b+2))&&land(j+s)))))continue;
+        // (a bridge's banks within PLACE.stair levels, the level ones first: genRoads xing)
+        const rise=F.strict?placeRise(m,i,j):0,kind=k<=PLACE.bridge&&rise<=PLACE.stair?2:r>=0&&boat&&k<=PLACE.ferry?3:0,v=(kind===3?100:0)+far(i)+far(j)+k*.5+(kind===2?rise*PLACE_ROAD.xing.stair:0);
         if(kind&&(!best||v<best.v))best=ok(i)?{v,i,j,tiles,kind}:{v,i:j,j:i,tiles:tiles.reverse(),kind}}}
     if(!best){left.add(r);PLACE_STATS.holdBare.push(h.name+' '+(r>=0?m.rivers[r].name:'water'));continue}
     placeCross(m,F,X,best.i,best.j,best.tiles,best.kind,false,Hd,r>=0?r:null);PLACE_STATS.holdXing++;left.add(r)}}

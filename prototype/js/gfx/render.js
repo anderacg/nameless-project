@@ -762,7 +762,7 @@ function drawUnitAt(u){
   stateAir(u,x,y-z,h);armourGlint(u,x,y-z,h);skillMark(u,x,y-z,h);// (stars, sweat, a router's dust; fine armour's glint: vfx.js; frost on the slowed: skillfx.js)
   drawMorale(u,x,y-h-z-3);// (running or wavering: ui/moraleicons.js)
   // Individual health squares are drawn above the scene in IndividualHealth.battle; beasts always show their own.
-  if(u.leader)txt(u.leader.name+' Lv'+u.leader.lv,x,y-h-8-z,sideCol(u,'say'),'center');// a leader: his name over him
+  if(u.leader)namePlate(u.leader.name,u.leader.lv,x,y-h-4-z,sideCol(u,'say'));// a leader: his name plate over him, laid over all (sprites.js)
   if(B.world)ctx.restore();
 }
 // one knocked down (physics.js physDownPose: q 0 standing to 1 lying): he goes over as the fallen do (vfx.js drawBody), lies, and
@@ -922,7 +922,7 @@ function drawBattle(){
   ctx.restore();
   IndividualHealth.battle();if(B.world)WorldFlags.draw(G.cam);
   battleTargetFeedback.drawTarget();
-  drawFogGhosts();drawUnitIcons();drawGroupHealth();// (the fog's ghosts, where enemy groups were last seen; each group's type, health, morale and weaknesses, over it, the same size at any zoom: ui/moraleicons.js; its health of what it began with, a bar standing by it: battlehud.js)
+  drawFogGhosts();drawUnitIcons();drawGroupHealth();namePlates();// (the fog's ghosts, where enemy groups were last seen; each group's type, health, morale and weaknesses, over it, the same size at any zoom: ui/moraleicons.js; its health of what it began with, a bar standing by it: battlehud.js; the leaders' name plates over those: sprites.js)
   // the HUD at the screen's scale over the zoomed-out field
   ctx.save();ctx.scale(V.w/VW,V.h/VH);
   if(B.world)WeatherArt.drawMap();// (a battle on the map: its weather over the field, under the HUD)

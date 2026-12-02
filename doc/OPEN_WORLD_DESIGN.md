@@ -417,10 +417,12 @@ That is a separate decision, best made after this world exists.
             - Each drawn man's, horse's and beast's every step leaves a print under his own foot, on grass and dirt roads as on snow and sand (`gfx/worldterrain.js` `stepPrint`, `printGround`); walked grass stays down behind him.
             - A band's kept trail is as wide as its men walked, a print a man a step strewn across it (`world/tracks.js` `trackHead`, `gfx/tracks.js` `trackPic`); it waits while its men's own prints show.
             - Left: the yellow footprints from you to where you tapped (`gfx/worldui.js` `wuiTrail`) still march by the clock, not by your steps: the owner to say if those were meant.
+            - Since 2026-12-01 one tracks system for all (doc/WORLD_DESIGN.md §12.7): the men's own prints and the trail's art are gone; every band's prints, yours too, are drawn from its trail.
             - Tests: `tests/trackwalk.js`.
           - **A bridge reads as high (2026-11-21; the owner: "it like floating ... without shadow or something to tell that it's higher"). Built.**
             - Its shadow cast by its height over what lies under it (`gfx/worldways.js` `bridgePic`, `WORLD_WAYS.bridge.cast`); its end's face stops at the bank it lands on.
             - Stairs (the owner: "Why dont you make a stairs based on the height that player have to go up?"): no fill under the road at its ends (`fill` 0), the bridge down to each bank by as many steps as the height (`bridgeFall`, `stair`); one on them drawn at his step (`bridgeShift`).
+            - Level with its banks (2026-12-01; the owner: "avoid using stair bridge ... the bridge require same level land to be no stair, or going to higher one will require stair", "Use one with stair (but not too dramatic stair)", length "adjustable but 3-4 is fine"). Built: the deck at its higher bank's level (`bridgeDeck`; it stood 1.4 levels over its water with stairs at both ends), stairs only down to the lower bank, a level at most (`PLACE.stair`); laid only straight across to the nearest land (`world/worldplace.js` `placeShort`), `PLACE.bridge` (3) water tiles at most. Tests: `tests/bridgelevel.js`.
             - Left: no tree kept from under a deck's sides; a bridge end whose own road tile is painted as water (two on the seed 1 world) has no land to meet.
             - Tests: `tests/bridgeroads.js`.
           - **Wild game by the ground under it (2026-11-21; the owner: "Wildlife doesnt seems to be effected by water, rivers or hills?"). Built.**

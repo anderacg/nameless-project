@@ -21,10 +21,11 @@ class HuntTracks{
     if(best){const p=best.l[Math.min(best.l.length-1,best.i+HUNT_TRACK.ahead)];return {x:p.x,y:p.y}}
     let near=null;for(const [u,p] of this.seen)if(live(u)&&(!near||Math.hypot(p.x-C.x,p.y-C.y)<Math.hypot(near.x-C.x,near.y-C.y)))near=p;return near}
   // the prints your hunters read, under everyone (render.js drawBattle): a beast's own kind of print, fading with its age
-  draw(hunters){const r=this.reach,k=WORLD_BATTLE.sprite,CR=Object.keys(TRACKS.col).indexOf('known');
+  // (the map's prints' shapes, gfx/tracks.js printPic: a beast's pad, in the known gold)
+  draw(hunters){const r=this.reach,k=WORLD_BATTLE.sprite,z=2;
     for(const [u,l] of this.trails){const D=CRITTERS[u.wildlife],art=D&&D.size>=2?TRACKS.art.game.big:TRACKS.art.game.small;
       l.forEach((p,i)=>{if(!this.readable(p,hunters,r))return;const a=1-(B.t-p.t)/HUNT_TRACK.life;if(a<=0)return;
-        ctx.save();ctx.globalAlpha=Math.min(1,a);ctx.imageSmoothingEnabled=false;ctx.translate(p.x,p.y);ctx.scale(k,k);const S=trackPic(art,0,p.a,i&1,CR);ctx.drawImage(S,S.ox,S.oy);ctx.restore()})}}
+        ctx.save();ctx.globalAlpha=Math.min(1,a);ctx.imageSmoothingEnabled=false;ctx.translate(p.x,p.y);ctx.scale(k,k);const S=printPic(art,printWay(p.a),i&1,z,TRACKS.col.known,'paw');ctx.drawImage(S,S.ox/z,S.oy/z,S.width/z,S.height/z);ctx.restore()})}}
 }
 // (where a herd's animal i stands on the map: where the map draws it now (critters.js HERD_FLOCK: each animal walking about its own
 //  spot), its foot and its facing (the owner, 2026-11-20: "The hunting wildlife when hunt start should be start at the position in when

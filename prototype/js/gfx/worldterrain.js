@@ -591,38 +591,6 @@ function grassOver(x,y,hw,cw=hw){const r=typeof sceneRes==='function'?sceneRes()
   //  subT), and the grass over his feet was moved with him, so it slid a screen px to and fro against the grass round it as he went
   //  (the owner, 2026-11-29, again: "why i still see grass shaking when my hero hit them"); that part of a px taken back off here)
   const q=grassPlace(p,x,y,r,T.cam),GH=PX.flora.GH,cx=q[0]+(x*r-p.fx0)/r,trk=WDEPTH.trk;WDEPTH.trk=false;ctx.save();ctx.beginPath();ctx.rect(cx-cw,q[1],2*cw,GH/r);ctx.clip();try{ctx.drawImage(GRASS_OVER.cv,0,0,p.BW,p.BH,q[0],q[1],p.BW/r,p.BH/r)}finally{ctx.restore();WDEPTH.trk=trk}}
-// footprints, the lab's (LAB.prints; the owner, 2026-11-16: "Do all that"): a man walking leaves a print every step px, left and right of his
-// way, where the ground takes one (printGround: snow, sand, the marsh, wet ground by the water, and fainter grass and a dirt road), fading over fade s; kept in a ring
-// (fine px x, y lifted with the land, the time, the ground, the side), drawn under the grass (terrainEnts)
-const FOOTPRINTS={buf:null,n:0,at:0,walk:new WeakMap(),seen:new WeakMap()};
-// (a footprint's px pointing way d of PRINT_FOOT.dirs (0 east, on clockwise), a left or right foot, at z fine px a game px (its sizes
-// z/2 times PRINT_FOOT's): [x, y, deep (1 within its deep middle, else 0), along (px toward its toe)] about its middle, kept)
-const FOOT_MASK=new Map();
-function printFoot(d,left,z=2){const F=PRINT_FOOT,key=d+(left?'l':'r')+z;let m=FOOT_MASK.get(key);if(m)return m;m=[];const a=d/F.dirs*6.2832,ux=Math.cos(a),uy=Math.sin(a),k=z/2,vc=(left?1:-1)*F.inner*k;
-  const S=F.sole.map(v=>v*k),H=F.heel.map(v=>v*k),R=Math.ceil(3*k)+1;
-  for(let y=-R;y<=R;y++)for(let x=-R;x<=R;x++){const u=x*ux+y*uy,v=y*ux-x*uy,qs=((u-S[0])/S[1])**2+((v-vc)/S[2])**2,qh=((u-H[0])/H[1])**2+(v/H[2])**2,q=Math.min(qs,qh);if(q<=1)m.push([x,y,q<=F.deep*F.deep?1:0,u])}
-  FOOT_MASK.set(key,m);return m}
-// (on every ground a trail is kept on (the owner, 2026-11-21: "Tracks are not follow the characters, can you make it more realistic follow
-//  the characters and amount of steps"): grass and a dirt road's dust too, fainter (prints.strong by its kind), none on paving, a
-//  bridge's deck, water or the peaks. PRINT_AT.s: how strong there, by its ground's cover as a trail's (data/tracks.js cover))
-const PRINT_AT={s:1};
-function printGround(x,y){const t=terrAt(x,y),PR=WORLD_TERRAIN.prints,K=PR.kinds,P0=PRINT_AT;P0.s=1;if(t===T_WATER||t===T_FORD||t===T_MOUNT)return -1;
-  if(t===T_ROAD||RoadBand.on(x,y)){if(typeof trackRoad!=='function'||trackRoad(x,y,t)!=='dirt')return -1;P0.s=PR.strong[K.dirt];return K.dirt}
-  const c=CLIMS[terClimate(Math.floor(x),Math.floor(y))];
-  if(c==='frost'||(WM.lv&&WM.lv[Math.floor(y/TILE)*MW+Math.floor(x/TILE)]>=SLOPE.snow))return K.snow;if(c==='desert')return K.sand;if(c==='swamp')return K.marsh;
-  const b=PR.bank;if(drawnWet(x+b,y)||drawnWet(x-b,y)||drawnWet(x,y+b)||drawnWet(x,y-b))return K.wet;
-  P0.s=PR.strong[K.grass]*(typeof TRACKS==='undefined'?1:t===T_FOREST?Math.max(.5,TRACKS.cover.forest*2):t===T_HILL?TRACKS.cover.hill:1);return K.grass}
-// (pad: a hoof's or a paw's, a round print, not a boot's; o: whose he is: his band's trail is told its men's prints are being drawn
-//  (printsSeen), so its own strewn prints wait while theirs last. Kept: its strength with its side's sign, its shape with its ground)
-function stepPrint(u,pad,o){const F=FOOTPRINTS,PR=WORLD_TERRAIN.prints,r=typeof sceneRes==='function'?sceneRes():1;if(r<=1)return;let w=F.walk.get(u);if(!w){F.walk.set(u,{x:u.x,y:u.y,d:0,side:1});return}
-  const dx=u.x-w.x,dy=u.y-w.y,l=Math.hypot(dx,dy);w.x=u.x;w.y=u.y;if(!l||l>PR.step*4)return;w.d+=l;if(w.d<PR.step)return;w.d=0;w.side=-w.side;
-  const px=u.x-dy/l*w.side*PR.side,py=u.y+dx/l*w.side*PR.side,g=printGround(px,py);if(g<0)return;const D=PRINT_FOOT.dirs,d=((Math.round(Math.atan2(dy,dx)/6.2832*D))%D+D)%D;
-  if(!F.buf)F.buf=new Float32Array(PR.max*6);const q=F.at*6,B=F.buf,nw=performance.now();B[q]=px*r;B[q+1]=(py-liftAt(px,py))*r;B[q+2]=nw;B[q+3]=g+(pad?16:0);B[q+4]=w.side*PRINT_AT.s;B[q+5]=d;F.at=(F.at+1)%PR.max;F.n=Math.min(PR.max,F.n+1);if(o)F.seen.set(o,nw)}
-// (o's men's own prints laid within prints.seen s: the time now (ms), else 0)
-function printsSeen(o){const t=FOOTPRINTS.seen.get(o),nw=performance.now();return t&&nw-t<WORLD_TERRAIN.prints.seen*1000?nw:0}
-// (a hoof's or a paw's print: a round pad pad lab px across, its middle deep; kept by its scale)
-const PAD_MASK=new Map();
-function printPad(z=2){let m=PAD_MASK.get(z);if(m)return m;m=[];const R=WORLD_TERRAIN.prints.pad*z/2,n=Math.ceil(R);for(let y=-n;y<=n;y++)for(let x=-n;x<=n;x++){const q=(x*x+y*y)/(R*R);if(q<=1)m.push([x,y,q<=.3?1:0,0])}PAD_MASK.set(z,m);return m}
 // (a river's run, its current's line: its line smoothed over smooth times its half-width each way (a wide one's line wanders within
 // its water: its current runs straighter), and each point's distance along it, game px)
 function riverRun(WY){const X=WY.X,Y=WY.Y,n=X.length,SX=new Float32Array(n),SY=new Float32Array(n),C=new Float32Array(n),on=new Uint8Array(n),D=new Float32Array(n),K=WORLD_WAYS.river.flow.smooth;
@@ -667,11 +635,6 @@ function terrainEnts(ents,cam){const r=sceneRes();Wind.read(cam.x+VW/2,cam.y+VH/
     const U=TGRASS.buf.u,BD=LY.band,b0=TGRASS.b0,b1=TGRASS.b1;
     for(let b=0;b<b0.length;b++){if(b1[b]<0)continue;for(let y=b*BD,ye=Math.min(BH,y+BD);y<ye;y++)U.fill(0,y*BW+b0[b],y*BW+b1[b]+1);b0[b]=1e9;b1[b]=-1}
     const mk=(xa,xb,ya,yb)=>{if(xa<0)xa=0;if(xb>=BW)xb=BW-1;if(ya<0)ya=0;if(yb>=BH)yb=BH-1;if(xa>xb||ya>yb)return;for(let b=(ya/BD)|0,be=(yb/BD)|0;b<=be;b++){if(xa<b0[b])b0[b]=xa;if(xb>b1[b])b1[b]=xb}};
-    // (footprints, the lab's, fading: under the grass)
-  //  each a foot's shape pointing his way (printFoot), deeper in its middle
-  {const F=FOOTPRINTS,PR=WORLD_TERRAIN.prints,nw=now,B=F.buf;for(let k=0;k<F.n;k++){const o=k*6,a=1-(nw-B[o+2])/1000/PR.fade;if(a<=0)continue;const x=Math.round(B[o]-cxr),y=Math.round(B[o+1]-cyr);
-      if(x<4||y<4||x>=BW-4||y>=BH-4||vs(B[o]/r,B[o+1]/r)<2)continue;const c=PR.col[B[o+3]&15],c0=c[2]<<16|c[1]<<8|c[0],st=Math.abs(B[o+4]),A1=Math.round(204*a*st),A0=Math.round(204*a*st*PR.rim);
-      for(const q of B[o+3]>=16?printPad(r):printFoot(B[o+5],B[o+4]<0,r)){const i=(y+q[1])*BW+x+q[0],v=((q[2]?A1:A0)<<24|c0)>>>0;if((U[i]>>>24)<(v>>>24))U[i]=v}{const R=Math.ceil(1.5*r)+1;mk(x-R,x+R,y-R,y+R)}}}
   // (the water moving, the lab's: foam riding the shore, the river's current in streaks running down it (a lit crest, a darker trough
     //  behind it, each px of a streak sharing its phase with those beside it, so they run as lines, not dots), white down a fall)
     //  (a streak's crest, body and tail as strong as flow.ink says (they were .6, .36, .19: on a wide river on a phone's screen its

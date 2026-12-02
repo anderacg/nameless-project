@@ -74,10 +74,12 @@ function waysOf(P){if(P.ways)return P.ways;
     let ux=ax,uy=ay,L=al-TILE+BW.over*2,diag=false;const mx=(ex+fx)/2,my=(ey+fy)/2,hw=(WORLD_WAYS.road.hw[1]-1)*WAY_LP;
     /* (where its river runs on a slant (its river's square across within BW.diag radians of the diagonal to its tiles' way), it crosses it square instead, on the
        slant (the owner, 2026-11-16: "Where is diagonal bridge variation"): its axis the river's own across, turned to the nearest
-       eighth of a turn, the road joined to its ends; those crossing walk its tiles straight, drawn along its deck: bridgeShift) */
-    {let bd=1e9,rx=0,ry=0;for(let q=0;q<SA.length;q+=6){const x1=SA[q],y1=SA[q+1],dx=SA[q+2]-x1,dy=SA[q+3]-y1,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((mx-x1)*dx+(my-y1)*dy)/l2)),d=Math.hypot(mx-x1-dx*t,my-y1-dy*t);if(d<bd){bd=d;rx=dx;ry=dy}}
+       eighth of a turn, the road joined to its ends; those crossing walk its tiles straight, drawn along its deck: bridgeShift. Only one
+       over a river's own water, and only to the diagonal: one over a lake's turned by a stream beside it ran on 5 tiles along the
+       shore, and one turned square to its own way lay across its road, 12 px long) */
+    if(c.tiles.every(t=>Rv[t]&3)){let bd=1e9,rx=0,ry=0;for(let q=0;q<SA.length;q+=6){const x1=SA[q],y1=SA[q+1],dx=SA[q+2]-x1,dy=SA[q+3]-y1,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((mx-x1)*dx+(my-y1)*dy)/l2)),d=Math.hypot(mx-x1-dx*t,my-y1-dy*t);if(d<bd){bd=d;rx=dx;ry=dy}}
       const rl=Math.hypot(rx,ry);if(bd<TILE*1.5&&rl>0){let nx=-ry/rl,ny=rx/rl;if(nx*ax+ny*ay<0){nx=-nx;ny=-ny}const sn=Math.round(Math.atan2(ny,nx)/(Math.PI/4))*(Math.PI/4),qx=Math.round(Math.cos(sn)*1e6)/1e6,qy=Math.round(Math.sin(sn)*1e6)/1e6,dot=qx*ax+qy*ay;
-        if(dot<.99&&Math.abs(Math.acos(Math.min(1,nx*ax+ny*ay))-Math.PI/4)<BW.diag){ux=qx;uy=qy;L=(al-TILE)*dot+BW.over*2;diag=true}}}
+        if(dot>.5&&dot<.99&&Math.abs(Math.acos(Math.min(1,nx*ax+ny*ay))-Math.PI/4)<BW.diag){ux=qx;uy=qy;L=(al-TILE)*dot+BW.over*2;diag=true}}}
     BRG.push({c,mx,my,ux,uy,L,hw,dk:bridgeDeck(c),stone:!!c.stone,diag,ex,ey,fx,fy,al,ax,ay});
     SX.push(ex,ey,mx-ux*L/2,my-uy*L/2,1,mx+ux*L/2,my+uy*L/2,fx,fy,1)}
   const S=SX,nR=S.length/5,RA=new Float32Array(nR*6),RK=new Uint8Array(nR),RL=new Float32Array(nR);
@@ -215,12 +217,16 @@ function bridgePic(b,r){const BG=WORLD_WAYS.bridge,C=WAY_COL,lh=WORLD_TERRAIN.lh
     const wetAt=s=>wetF(mx+ux*s,my+uy*s),upAt=s=>liftF(mx+ux*s,my+uy*s),D0=Math.round(b.dk*lh),
       // (a bank's top at the deck's level within reach: the deck runs on to it, over the low shore or the water before it (the owner,
       //  2026-11-18: "Why bridge not connect to the land?"), never ending on a strip of shore against the bank's face; its end already on
-      //  such ground: no further, never on over the water past a strip of land; none: as below)
-      top=sg=>{for(let e=-1;e<=BG.reach*r;e++){const s1=sg*(hl+e+1);if(!wetAt(s1)&&upAt(s1)>=D0-k)return Math.max(0,e)}return -1},
+      //  such ground: no further, never on over the water past a strip of land; none: as below. Its deck its higher bank's, a bank
+      //  within a step under it is its top: it ran on the whole reach looking for one a px higher, a 3 tiles' bridge drawn 6 long)
+      top=sg=>{for(let e=-1;e<=BG.reach*r;e++){const s1=sg*(hl+e+1);if(!wetAt(s1)&&upAt(s1)>=D0-BG.stair.rise*k)return Math.max(0,e)}return -1},
       runOn=sg=>{const t0=top(sg);if(t0>=0)return t0;let e=0;while(e<BG.reach*r){const s1=sg*(hl+e+1);if(!(wetAt(s1)||wetAt(sg*(hl+e+3))||upAt(sg*(hl+e+4*k))>upAt(s1)+k))break;e++}return e};
-    const eA=runOn(-1),eB=runOn(1),lA=Math.max(0,liftF(mx-ux*(hl+eA+2),my-uy*(hl+eA+2))),lB=Math.max(0,liftF(mx+ux*(hl+eB+2),my+uy*(hl+eB+2))),DL=Math.max(Math.round(b.dk*lh),lA,lB);
-    // (its stairs fall from the deck (bridgeFall) till they meet the land under them, never past it into a hollow with the land rising again)
-    const ramp=(sg,e0)=>{const n=Math.ceil(DL*BG.stair.tread/BG.stair.rise);for(let e=0;e<=n;e++)if(upAt(sg*(hl+e0+e))>=DL-bridgeFall(e,k)-k)return e;return n};
+    // (a bank's height as drawn: its highest a step's tread on from the deck's end, over the lip of its shore)
+    const bank=(sg,e)=>{let h=0;for(let d=2;d<=2+BG.stair.tread*k;d++)h=Math.max(h,upAt(sg*(hl+e+d)));return h};
+    const eA=runOn(-1),eB=runOn(1),lA=bank(-1,eA),lB=bank(1,eB),DL=Math.max(Math.round(b.dk*lh),lA,lB);
+    // (its stairs fall from the deck (bridgeFall) till they meet the land under them, never past it into a hollow with the land rising again;
+    //  none where its bank lies less than a step under it: its banks level, the owner's "same level land to be no stair")
+    const ramp=(sg,e0)=>{const n=Math.ceil(DL*BG.stair.tread/BG.stair.rise);for(let e=0;e<=n;e++)if(upAt(sg*(hl+e0+e))>=DL-bridgeFall(e,k)-(e?k:BG.stair.rise*k))return e;return n};
     const rA=ramp(-1,eA),rB=ramp(1,eB),lo=-(hl+eA+rA),hi=hl+eB+rB,LEN=hi-lo,sA=-(hl+eA)-lo,sB=hl+eB-lo,
       HL=Math.max(-lo,hi),cw=Math.round(hw*BG.stair.cart),pr=b.pr={lo,hi,sA,sB,DL,r,lA,lB,cw},H=(t,v=0)=>bridgeH(pr,t,v);
     const CS=BG.cast,CX=Math.ceil(CS[0]*DL),CY=Math.ceil(CS[1]*DL);// (its shadow's reach from its deck at its highest: cast)
@@ -408,8 +414,10 @@ function bridgeOpen(BRS,B,x0,y0,w,h,sc,reach){if(!BRS)return;const ab=WORLD_WAYS
   for(const b of BRS){const hl=b.L/2-ab,hv=b.hw+reach;if(hl<=0)continue;const ex=(Math.abs(b.ux)*hl+Math.abs(b.uy)*hv)*sc,ey=(Math.abs(b.uy)*hl+Math.abs(b.ux)*hv)*sc,cx=b.mx*sc-x0,cy=b.my*sc-y0;
     const xa=Math.max(0,Math.floor(cx-ex)),xb=Math.min(w-1,Math.ceil(cx+ex)),ya=Math.max(0,Math.floor(cy-ey)),yb=Math.min(h-1,Math.ceil(cy+ey));
     for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){const dx=(x+.5-cx)/sc,dy=(y+.5-cy)/sc;if(Math.abs(dx*b.ux+dy*b.uy)<hl&&Math.abs(dy*b.ux-dx*b.uy)<hv){const j=y*w+x;B.S[j]=1e9;B.Q[j]=-1}}}}
-// (a bridge's deck's level: clear levels over its water, never under its banks)
-function bridgeDeck(c){const L=WM.lv;let wl=1e9;for(const t of c.tiles)wl=Math.min(wl,L[t]);return Math.max(wl+WORLD_WAYS.bridge.clear,L[c.i],L[c.j])}
+// (a bridge's deck's level: its higher bank's (worldplace.js placeLevel), level from it to the lower, which its stairs come down to
+//  (the owner, 2026-12-01: "the bridge require same level land to be no stair, or going to higher one will require stair"); it stood
+//  clear levels over its water, higher than both its banks, with stairs down to each)
+function bridgeDeck(c){return Math.max(placeLevel(WM,c.i),placeLevel(WM,c.j))}
 // (a bridge's deck at game px, for what sails under it (worldart.js WorldArt.deck, world/ships.js): its deck and rails, one colour:
 // only its shape is read)
 function wayDeck(c){const b=(waysOf(WorldArt.ensure()).bridges||[]).find(q=>q.c===c);if(!b)return {cv:mkc(1,1,()=>{}),x:0,y:0,foot:0};

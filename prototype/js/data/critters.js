@@ -21,7 +21,8 @@ const WILD_ART={on:true};
    water within r tiles and stands at its edge (within at px of it) time s, its head down; town, px round a holding it keeps out of
    (and its lots: it walks off them, away from the holding); graze, s with its head down to the grass, then look s with it up;
    bound, px the leaps of its bounders reach as they flee, hop its hoppers' (leap: px of ground one leap covers, so they leap as they run,
-   never on the clock while barely moving) */
+   never on the clock while barely moving); tired: a fleeing herd's leaps lower under leap of its escape stamina (data/exertion.js
+   ESCAPE_STAMINA, its share left), none and a trot under trot (the owner, 2026-12-02: "Make wildlife also tired from running away") */
 /* (flock: a herd's animals each on its own, a loose unit round the herd's point (critters.js herdFlock; the owner, 2026-11-18: "dont make
    them moving the same, make them move in formation like army but more spread like one unit"): most drawn of livestock (wild game keeps every member); gap its width × between
    its ranks and files, jit that × of jitter; flee its spots that × wider as it bolts; pace an animal's speed against the herd's (+ its own
@@ -36,7 +37,7 @@ const WILD_ART={on:true};
    a frame for its animals to go straight to their spots; pull: the shares of its way out from the herd's point an animal's spot is
    tried at, the first on ground it may stand on (critters.js flockLand))
    (wade: an animal in the drawn water (critters.js herdWade): most, the share of its picture the water takes at most) */
-const WILD_LIFE={night:.55,wary:1.6,drink:{chance:.25,r:4,at:6,time:[4,8]},town:48,graze:[6,12],look:[2,4],bound:3,hop:2,leap:10,
+const WILD_LIFE={night:.55,wary:1.6,drink:{chance:.25,r:4,at:6,time:[4,8]},town:48,graze:[6,12],look:[2,4],bound:3,hop:2,leap:10,tired:{leap:.6,trot:.15},
   flock:{most:6,gap:1.8,jit:.35,flee:1.8,pace:[.85,.3],amble:5,catch:1.6,start:[.6,2.4],keep:.8,wander:[.22,7,13],split:{n:4,far:2.4,per:[35,70]},turn:[3,8],
     face:{hold:.6,v:1.2},hold:{st:.4,go:.3},move:[.8,.3,.5],hd:2.5,snap:160,pull:[1,.6,.3]},
   wade:{most:.6},

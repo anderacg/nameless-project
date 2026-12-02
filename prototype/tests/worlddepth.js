@@ -35,6 +35,16 @@ try{
    let cl=false;for(let Y=r[1];Y<=r[3]&&!cl;Y++)for(let X=r[0];X<=r[2];X++)if(t.isClear(X,Y)){cl=true;break}if(!cl)return[lx,ly]}return null};
  let edge=null,lord=null;for(let y=6;y<MH-6&&!edge;y++)for(let x=6;x<MW-6;x++)if([[0,0],[0,-1],[-1,0],[1,0],[-1,-1],[1,-1]].every(([a,b])=>tAt(x+a,y+b)===t.T_FOREST)&&[[0,1],[0,2],[-1,1],[1,1],[2,1],[3,1],[3,2],[2,2]].every(([a,b])=>tAt(x+a,y+b)===t.T_OPEN)&&(lord=spot(x,y))){edge=[x,y];break}
  ok(deep.length>20&&edge,'a deep wood ('+deep.length+' tiles 7 x 5 deep) and a wood\'s south edge onto open ground ('+edge+'; a lord\'s spot before it '+lord+') to stand in');
+ // ---- a picture's feet: a roof's eave stands by its wall's foot (a man behind a hut not drawn over its roof's edge; the owner,
+ // 2026-12-02); a back house in a cluster's gap, wider than WDEPTH.eave, still stands behind; a building's fade is your men's alone
+ {const pic=(w,h,rects)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle='#806040';for(const r of rects)g.fillRect(...r);return c};
+  const hut=pic(20,20,[[6,8,8,10],[3,2,14,6]]),H=t.picFeet(hut),gap=t.picFeet(pic(20,20,[[0,4,6,16],[14,4,6,16],[6,0,8,10]])),at=(D,x,y)=>D.F[y*D.w+x];
+  ok(at(H,3,5)===17&&at(H,16,5)===17&&at(H,9,3)===17&&at(H,2,5)===-1,'a hut\'s eaves, '+D.eave+' px over its wall, stand by its wall\'s foot (row '+at(H,3,5)+', 17; its roof '+at(H,9,3)+')');
+  ok(at(gap,9,5)===9&&at(gap,10,5)===9&&at(gap,6,5)===19&&at(gap,2,5)===19,'a back house in an 8 px gap between two: its middle stands by its own foot (row '+at(gap,9,5)+', 9), its edges within '+D.eave+' px by theirs ('+at(gap,6,5)+')');
+  park();const tw=t.townBy('Ashford');P.x=tw.x+40;P.y=tw.y+30;settle();const cam=G.cam,AL=D.al,hold=[...D.pics];
+  const alpha=own=>{D.pics.length=0;D.pics.push([hut,40,40,null,0]);AL.set(hut,.5);t.overdrawBox(40,40,59,59,cam.x,cam.y,cam.y+39,own,cam,true);const st=D.img.width;return D.img.data[((10*st)+10)*4+3]};
+  const mine=alpha(true),theirs=alpha(false);AL.delete(hut);D.pics.length=0;D.pics.push(...hold);
+  ok(mine===128&&theirs===255,'a house faded over your men: over yours it shows at '+(mine/255).toFixed(2)+', over another\'s whole ('+(theirs/255).toFixed(2)+'): he stays hidden behind it')}
  // ---- the index: the same after the map is painted afresh; sorted by foot; small
  {const cap0=WA.cap;WA.cap=WA.cols*WA.rows;const sum=()=>{let n=0,spr=0,rock=0,h=2166136261,sorted=true,bytes=0;for(let cy=0;cy<WA.rows;cy++)for(let cx=0;cx<WA.cols;cx++){WA.standing(cx*512,cy*512,cx*512,cy*512,()=>{});const S=WA.chunks.get(cy*WA.cols+cx).n.stand;
      n+=S.n;bytes+=S.bytes;for(let k=0;k<S.n;k++){if(S.E[k*4+2]>=0)spr++;else rock++;if(k&&S.E[k*4+3]<S.E[k*4-1])sorted=false}for(let i=0;i<S.E.length;i++)h=Math.imul(h^(S.E[i]&65535),16777619)>>>0}return{n,spr,rock,h,sorted,bytes}};

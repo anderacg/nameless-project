@@ -513,6 +513,33 @@ function mapTxt(s,x,y,col,al,o){
   g.save();try{g.setTransform(1,0,0,1,0,0);g.shadowBlur=0;g.drawImage(c,px-c.ox,py-c.oy)}finally{g.restore()}
 }
 
+/* a leader's name plate in a fight (the owner, 2026-12-02: "The named lord and bandits should have a cooler name plate and font
+   should scale and not too large"; the label was the 8 px pixel font at the fight's zoom, a third of the screen on a phone): a dark
+   plate with a gilt rim and a pointed end, his level in a gilt badge on its left, his name in cream, his side's colour along its
+   foot. Its font px game px over him as the fight is drawn, held to min..max CSS px at any zoom; painted at the screen's own px
+   and kept (cache); queued while the men are drawn (namePlate) and laid over them all (namePlates, render.js drawBattle) */
+const NAME_PLATE={px:6,min:9,max:12,font:'Arial, sans-serif',ink:'#f6e9c8',edge:'#0b0907',body:['#2c2219','#110d0a'],rim:['#f4d98e','#b98a3a'],
+  badge:['#fff0b8','#d8a94e','#8a5f22'],badgeInk:'#2a1a08',cache:new Map(),q:[]};
+function namePlatePic(name,lv,col,S){const N=NAME_PLATE,k=name+'|'+lv+'|'+col+'|'+S;let c=N.cache.get(k);if(c)return c;if(N.cache.size>200)N.cache.clear();
+  const font='bold '+S+'px '+N.font,m=TXTM||(TXTM=mkc(1,1,()=>{}).getContext('2d',{willReadFrequently:true}));m.font=font;
+  const tw=Math.ceil(m.measureText(name).width),h=Math.round(S*1.5),br=Math.round(h*.62),lw=Math.max(1,Math.round(S/8)),pad=Math.round(S*.5),a=Math.round(h*.38),
+    m0=lw+1,bx=m0+br,x0=bx,x1=bx+br+pad+tw+pad+a,y0=m0+br-h/2,y1=y0+h,W=x1+m0,H=2*(m0+br);
+  c=mkc(W,H,g=>{g.lineJoin='round';
+    const plate=()=>{g.beginPath();g.moveTo(x0,y0);g.lineTo(x1-a,y0);g.lineTo(x1,(y0+y1)/2);g.lineTo(x1-a,y1);g.lineTo(x0,y1);g.closePath()};
+    plate();const body=g.createLinearGradient(0,y0,0,y1);body.addColorStop(0,N.body[0]);body.addColorStop(1,N.body[1]);g.fillStyle=body;g.globalAlpha=.92;g.fill();g.globalAlpha=1;
+    g.save();plate();g.clip();g.fillStyle=col;g.fillRect(x0,y1-Math.max(1,Math.round(S*.16)),x1-x0,h);g.fillStyle='rgba(255,236,190,.16)';g.fillRect(x0,y0+lw,x1-x0,Math.max(1,lw));g.restore();
+    const rim=g.createLinearGradient(0,y0,0,y1);rim.addColorStop(0,N.rim[0]);rim.addColorStop(1,N.rim[1]);plate();g.lineWidth=lw*2+1;g.strokeStyle=N.edge;g.stroke();g.lineWidth=lw;g.strokeStyle=rim;g.stroke();
+    g.font=font;g.textAlign='left';g.textBaseline='middle';const tx=bx+br+pad,ty=(y0+y1)/2+lw*.5;g.fillStyle=N.edge;g.fillText(name,tx+lw,ty+lw);g.fillStyle=N.ink;g.fillText(name,tx,ty);
+    const by=H/2;g.beginPath();g.arc(bx,by,br,0,Math.PI*2);g.lineWidth=lw*2+1;g.strokeStyle=N.edge;g.stroke();
+    const gold=g.createLinearGradient(0,by-br,0,by+br);N.badge.forEach((c,i)=>gold.addColorStop(i/(N.badge.length-1),c));g.fillStyle=gold;g.fill();
+    g.beginPath();g.arc(bx,by,br-lw*1.5,0,Math.PI*2);g.lineWidth=Math.max(1,lw*.75);g.strokeStyle='rgba(60,36,10,.55)';g.stroke();
+    const L=String(lv);g.font='bold '+Math.round(S*(L.length>1?.78:.92))+'px '+N.font;g.textAlign='center';g.fillStyle=N.badgeInk;g.fillText(L,bx,by+lw*.5)});
+  N.cache.set(k,c);return c}
+function namePlate(name,lv,x,y,col){const N=NAME_PLATE;if(N.q.length>400)N.q.length=0;const M=ctx.getTransform(),w=typeof FRAME_CSS!=='undefined'&&FRAME_CSS.live?FRAME_CSS.w:cv.clientWidth,r=w&&cv.width?w/cv.width:1,
+  css=Math.max(N.min,Math.min(N.max,N.px*Math.hypot(M.a,M.b)*r));N.q.push({name,lv,col,S:Math.round(css/r),x:M.a*x+M.c*y+M.e,y:M.b*x+M.d*y+M.f})}
+function namePlates(){const Q=NAME_PLATE.q;if(!Q.length)return;ctx.save();ctx.setTransform(1,0,0,1,0,0);
+  try{for(const p of Q){const c=namePlatePic(p.name,p.lv,p.col,p.S);ctx.drawImage(c,Math.round(p.x-c.width/2),Math.round(p.y-c.height))}}finally{ctx.restore();Q.length=0}}
+
 /* how big a host looks: followers trail the banner, more of them the bigger the band, at most 9 (render.js drawHost) */
 const hostSize=n=>n<5?0:Math.min(9,Math.round(Math.sqrt(n)*1.7)-2);
 // (a follower on the map: people.js followerSprite)

@@ -50,10 +50,14 @@ function wuiRing(rx,ry,col){const z=wuiZ(),k='r'+rx+','+ry+col+z;let c=WUIP.get(
 // the arrow, pointing down, outlined dark, lit on its upper left: standing, falling (drawn out), landing (squashed). tip: the
 // row of its point in the picture, cx its middle
 const WUI_ARROW={stand:['..###..','..###..','..###..','#######','.#####.','..###..','...#...'],fall:['.###.','.###.','.###.','.###.','.###.','#####','.###.','..#..'],squash:['..#####..','..#####..','#########','.#######.','...###...']};
-// (a "!" or a "?" is a letter, painted in a square as tall as its rows, never squeezed to its pattern's 3 or 5 px (the owner,
-// 2026-11-21, a needle of a "!" over a hail: "What is that "!" And why it scale like that?"); an arrow's own box is its squash and stretch)
+// (a "!" or a "?" is a pin of its own size, never squeezed to an arrow's box (the owner, 2026-11-21, a needle of a "!" over a hail:
+// "What is that "!" And why it scale like that?"); an arrow's own box is its squash and stretch)
 const WUI_LETTER=['bang','ask'];
-function wuiArrow(k,col){const key='a'+k+col;let c=WUIP.get(key);if(c)return c;const M=WUI_ARROW[k],h=M.length,w=WUI_LETTER.includes(k)?h:M[0].length;
+// (a "!" or "?" a pin, WUI_PIN game px wide and tall, painted at dense device px to a game px (the owner, 2026-12-02, icons.js uiMarkPin))
+const WUI_PIN={w:12,h:15,density:10};
+function wuiArrow(k,col){const key='a'+k+col;let c=WUIP.get(key);if(c)return c;
+ if(WUI_LETTER.includes(k)){const P=WUI_PIN;c=uiIndicatorCanvas('arrow',P.w,P.h,col,1,k,P.density);c.k=1/P.density;c.cx=P.w/2;c.tip=P.h-.5;WUIP.set(key,c);return c}
+ const M=WUI_ARROW[k],h=M.length,w=M[0].length;
  c=uiIndicatorCanvas('arrow',w+2,h+2,col,1,k);c.k=.25;c.cx=(w+2)/2;c.tip=h;WUIP.set(key,c);return c}
 // Shared crossed-sword artwork with a hostile rim (ready when the local atlas loads): the marker
 // over a party you go to attack. tip: the row of its pommels in the picture, cx its middle
@@ -62,7 +66,7 @@ function wuiSwords(){let c=WUIP.get('x');if(c)return c;if(!uiIconReady('attack')
 // (a picture with its point (px, py) at the screen's (x, y))
 const wuiPut=(c,x,y,px,py)=>{if(!c)return;ctx.save();if(c.uiPainted||c.uiIcon)ctx.imageSmoothingEnabled=true;if(c.k)ctx.drawImage(c,x-px,y-py,c.width*c.k,c.height*c.k);else ctx.drawImage(c,x-px,y-py);ctx.restore()};// (k: fine artwork drawn back to its logical size)
 /* a footprint of the way (the owner, 2026-10-23: small footprints for its dots, in their gold, at their spacing): a foot's shape
-   (worldterrain.js printFoot: its sole, the ball a little to its inner side, and its heel apart), a left one mirrored along its
+   (gfx/tracks.js printFoot: its sole, the ball a little to its inner side, and its heel apart), a left one mirrored along its
    length. d: one of WUI_FOOT.dirs (16) ways, 0 east,
    on clockwise; a pixel edge round it in the dark at WUI_FOOT.edge, its toe's tip lit. gap: px from one print to the next along
    the way (a left, then a right); side: px each sits off the way's middle; look: px before and after it the way's heading is read
@@ -74,7 +78,7 @@ const wuiPut=(c,x,y,px,py)=>{if(!c)return;ctx.save();if(c.uiPainted||c.uiIcon)ct
 // tracks men leave), pointing one of dirs ways, its feet side px either side of the way (a walker's gauge, not two trails))
 const WUI_FOOT={gap:7,side:1.1,look:4,dirs:16,edge:.55};
 function wuiFoot(d,left,col){const z=wuiZ(),key='f'+d+(left?'l':'r')+col+z;let c=WUIP.get(key);if(c)return c;const M=printFoot(d,left,Math.max(2,z)),F=WUI_FOOT,s=Math.max(2,z)/z;
-  // (a foot's shape (worldterrain.js printFoot, as the tracks men leave): its rim in the dark at F.edge, its toe's px lit)
+  // (a foot's shape (gfx/tracks.js printFoot, as every trail's prints): its rim in the dark at F.edge, its toe's px lit)
   const x0=Math.min(...M.map(q=>q[0])),y0=Math.min(...M.map(q=>q[1])),W=Math.max(...M.map(q=>q[0]))-x0+1,H=Math.max(...M.map(q=>q[1]))-y0+1,A=new Uint8Array(W*H),at=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&A[y*W+x];
   let tu=-1e9;for(const q of M){A[(q[1]-y0)*W+q[0]-x0]=1;tu=Math.max(tu,q[3])}
   c=mkc(W+2,H+2,g=>{g.globalAlpha=F.edge;for(let y=-1;y<=H;y++)for(let x=-1;x<=W;x++)if(!at(x,y)&&(at(x-1,y)||at(x+1,y)||at(x,y-1)||at(x,y+1)))rect(g,WUI_K.dark,x+1,y+1);
@@ -236,8 +240,7 @@ function wuiOver(cam){if(G.mode==='title')return;const now=WUI.now||performance.
    not yet seen, over the fog too), its call-out over that for ENC_LIFE.say s the first time you see it there; off the screen,
    at the screen's edge toward it, its waves rolling in from there "((((" (arcs round a point just past the edge), the "!" just
    inside them. All in real time, still under reducedMotion ---- */
-WUI_ARROW.bang=['###','###','###','###','###','.#.','...','###','###'];// (a plain "!", in the encounters' blue: WUI_K.col.enc)
-WUI_ARROW.ask=['.###.','##.##','...##','..##.','.##..','.##..','.....','.##..','.##..'];// (a "?": a rumour heard, world/news.js drawRumourMarks)
+// (the encounters' "!" a pin in their blue, WUI_K.col.enc; a rumour's "?" the same pin: wuiArrow, world/news.js drawRumourMarks)
 /* (under them: sound waves, rings rippling out from their feet along the ground one after another, fading as they spread; the
    map's own crisp rings (wuiRing), WAVE: s a ring takes (t), rings at once (n), how far past the scene it spreads (px), the
    ground's tilt (ry: of rx), its strength at the start (a); at the screen's edge: arcs at once, how far they roll in (edge, px),

@@ -11,45 +11,45 @@ function trackRoad(x,y,t){const on=RoadBand.on(x,y);if(!on)return '';if(on===2)r
   if(t===T_ROAD){const f=F[ty*MW+tx];if(f&32)return 'deck';if(f&64)return 'great';if(f&128)return 'dirt'}
   for(let v=Math.max(0,ty-1);v<=Math.min(MH-1,ty+1);v++)for(let u=Math.max(0,tx-1);u<=Math.min(MW-1,tx+1);u++)if(WM.kind[v*MW+u]===T_ROAD&&F[v*MW+u]&64)return 'great';
   return 'dirt'}
-/* (a print's spot (x, y), in one record kept for it (no new object): g how clear the ground keeps it (0 none: water, fords, the
-   peaks, a bridge's deck; a road's, data/tracks.js road; else its climate's, by its cover), life the hours it lasts there (its
-   climate's, or its road's where that keeps them; cut by its weather), road its road ('' none) and c its climate) */
-const TRACK_SPOT={g:0,life:0,road:'',c:''};
-function trackSpot(x,y){const t=terrAt(x,y),c=climAt(x,y),o=TRACK_SPOT,R=TRACKS.road,bad=t===T_WATER||t===T_FORD||t===T_MOUNT,r=bad?'':trackRoad(x,y,t);o.c=c;o.road=r;
-  o.g=bad?0:r?R.ground[r]||0:TRACKS.ground[c]*(t===T_HILL?TRACKS.cover.hill:t===T_FOREST?TRACKS.cover.forest:TRACKS.cover.open);
-  o.life=(r&&o.g?R.life[r]:TRACKS.life[c])/TRACKS.weather[ambWeather(x,y)];return o}
+/* (a print's spot (x, y), in one record kept for it (no new object): k its ground (data/tracks.js ground; '' none: water, fords,
+   the peaks, a bridge's deck), g how clear it keeps a print (its ground's, by its cover off the roads), base the hours one lasts
+   there in clear weather (its climate's, or its road's where that keeps them), life that cut by its weather, road its road ('' none)
+   and c its climate) */
+const TRACK_SPOT={k:'',g:0,base:0,life:0,road:'',c:''};
+function trackSpot(x,y){const t=terrAt(x,y),c=climAt(x,y),o=TRACK_SPOT,G=TRACKS.ground,bad=t===T_WATER||t===T_FORD||t===T_MOUNT,r=bad?'':trackRoad(x,y,t);o.c=c;o.road=r;
+  o.k=bad||r==='deck'?'':r==='great'?'paving':r?'dirt':trackGroundKind(x,y,t,c);
+  o.g=!o.k?0:r?G[o.k]:G[o.k]*(t===T_HILL?TRACKS.cover.hill:t===T_FOREST?TRACKS.cover.forest:TRACKS.cover.open);
+  o.base=r&&o.g?TRACKS.road.life[r]:TRACKS.life[c];o.life=o.base/TRACKS.weather[ambWeather(x,y)];return o}
+// (the ground of open land at (x, y), c its tile's climate: as the land is painted where the painter is (worldterrain.js terClimate:
+//  a climate's ragged edge), snow on the heights (SLOPE.snow), wet within TRACKS.bank px of drawn water)
+function trackGroundKind(x,y,t,c){const pc=typeof terClimate==='function'&&typeof climate!=='undefined'?CLIMS[terClimate(Math.floor(x),Math.floor(y))]:c;
+  if(pc==='frost'||(WM.lv&&WM.lv[Math.floor(y/TILE)*MW+Math.floor(x/TILE)]>=SLOPE.snow))return 'snow';if(pc==='desert')return 'sand';if(pc==='swamp')return 'marsh';
+  const b=TRACKS.bank,G=WorldGround;return G.wet(x+b,y)||G.wet(x-b,y)||G.wet(x,y+b)||G.wet(x,y-b)?'wet':'grass'}
 const trackGround=(x,y)=>trackSpot(x,y).g;
 const trackLife=(x,y)=>trackSpot(x,y).life;
 // (the world's time in tenths of an hour: a print's time)
 const trackNow=()=>Math.round(Clock.hours()*10);
-// (a party's size class, 0-3: data/tracks.js size)
-const trackClass=n=>{const S=TRACKS.size;return n<=S[0]?0:n<=S[1]?1:n<=S[2]?2:3};
 // ('northeast' to 'NE')
 const trackHeading=(dx,dy)=>compass(dx,dy).replace(/north|south|east|west/g,w=>w[0].toUpperCase());
 /* a trail: one band's prints since it last came off a road. k its kind ('you', 'lord', 'band:raiders', 'patrol', 'cparty',
    'caravan', 'refugee', 'mon:wolf', 'crit:deer'), n how many walked it, m 1 mounted, nm its name as it was ('' for yours, a beast's or game's: its kind's, trackWho), q a bounty's quest
    id (0: none); p its points, x, y, t three by three (whole px; t: tenths of an hour since the world began, trackNow). Kept aside,
-   never saved: box (its points' bounds, for the drawing's quick skip), read (you have read it once: it trained you) and by (who
-   walks it, while it is still walked: Tracks.live). In a save
+   never saved: box (its points' bounds, for the drawing's quick skip), read (you have read it once: it trained you), by (who
+   walks it, while it is still walked: Tracks.live), tx, ty (where its walker's head is now: its prints are drawn on to there), s0
+   (how far its first point lies along it from where it began: its prints' places along it never shift as its oldest are dropped),
+   seed (its men's own lines and steps), gk (each stretch's bend and length) and gc (its ground under each stretch), as the drawing
+   reads them (gfx/tracks.js). In a save
    (toJSON): [k, n, m, nm, q, x0, y0, t0, then each next point as its steps from the last: dx, dy, dt] */
 // (where a band's prints are laid this moment (the owner, 2026-11-01: "please also change the tracks to the head as well"): its army's
 // head, marched man by man (march.js), the foremost of its men the way it went (dx, dy); else (TRACKS.head off, no army near) where it
 // stands. One answer, written afresh)
-// (and how wide it walks there (the owner, 2026-11-21: "Tracks are not follow the characters"): w half the width of its men across its
-//  way (px; -1 not known: no army marched), c how far the middle of them lies to the side of its head (its way's left hand negative))
-const TRACK_AT={x:0,y:0,w:-1,c:0};
-function trackHead(o,dx,dy){const T=TRACK_AT,a=TRACKS.head&&WORLD_BATTLE.on&&MARCH_ARMIES.get(o);T.x=o.x;T.y=o.y;T.w=-1;T.c=0;if(!a||!a.units.length||Math.hypot(o.x-a.x,o.y-a.y)>MARCH_MOVE.teleport)return T;
-  const l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l;let b=-Infinity,lo=Infinity,hi=-Infinity,hq=0;
-  for(const u of a.units)if(!u.dead){const k=(u.x-o.x)*dx+(u.y-o.y)*dy,q=(u.x-o.x)*nx+(u.y-o.y)*ny;if(k>b){b=k;T.x=u.x;T.y=u.y;hq=q}if(q<lo)lo=q;if(q>hi)hi=q}
-  if(hi>=lo){T.w=(hi-lo)/2;T.c=(lo+hi)/2-hq}return T}
+// (how wide a band walks is its size's alone, marched or not (data/tracks.js spread: gfx/tracks.js), the owner, 2026-12-01: one
+//  system for all, so a lord's army far off leaves the trail it would leave beside you)
+const TRACK_AT={x:0,y:0};
+function trackHead(o,dx,dy){const T=TRACK_AT,a=TRACKS.head&&WORLD_BATTLE.on&&MARCH_ARMIES.get(o);T.x=o.x;T.y=o.y;if(!a||!a.units.length||Math.hypot(o.x-a.x,o.y-a.y)>MARCH_MOVE.teleport)return T;
+  let b=-Infinity;for(const u of a.units)if(!u.dead){const k=(u.x-o.x)*dx+(u.y-o.y)*dy;if(k>b){b=k;T.x=u.x;T.y=u.y}}return T}
 class Track{
-  constructor(k,n,m,nm,q){this.k=k;this.n=n;this.m=m;this.nm=nm;this.q=q||0;this.p=[];this.box=[Infinity,Infinity,-Infinity,-Infinity];this.w=-1;this.c=0;this.rt=null}
-  // (kept aside, never saved: w, c how wide its band walked and where its middle lay off its line (trackHead, eased as it is laid);
-  //  rt: for each point laid while its men's own prints were being drawn (worldterrain.js stepPrint), the real time, ms: its
-  //  stretch is theirs while they last (gfx/tracks.js drawTracks))
-  get wide(){return this.w>=0?this.w:Math.max(0,Math.sqrt(this.n)-1)*TRACKS.spread}
-  walked(w,c){if(w<0)return;if(this.w<0){this.w=w;this.c=c}else{this.w+=(w-this.w)*TRACKS.ease;this.c+=(c-this.c)*TRACKS.ease}}
-  stamp(ms){if(!ms)return;if(!this.rt)this.rt=[];this.rt[this.size-1]=ms}
+  constructor(k,n,m,nm,q){this.k=k;this.n=n;this.m=m;this.nm=nm;this.q=q||0;this.p=[];this.box=[Infinity,Infinity,-Infinity,-Infinity];this.tx=NaN;this.ty=NaN;this.s0=0;this.seed=0;this.gk=null;this.gc=null}
   get own(){return this.k==='you'}
   get size(){return this.p.length/3}
   // how old its stretch from point i is, in hours at now (trackNow): as old as its newer end (a band that stood a while, then walked
@@ -63,9 +63,10 @@ class Track{
   get art(){const A=TRACKS.art,k=this.k,i=k.indexOf(':'),kind=i<0?k:k.slice(0,i),id=i<0?'':k.slice(i+1);
     if(kind==='mon')return A.beast[id]||A.style[this.style];if(kind==='crit')return CRITTERS[id]&&CRITTERS[id].size>=2?A.game.big:A.game.small;
     return this.m&&kind!=='caravan'?A.mounted:A.who[kind]||A.style[this.style]}
-  add(x,y,t){x=Math.round(x);y=Math.round(y);this.p.push(x,y,t);const b=this.box;if(x<b[0])b[0]=x;if(y<b[1])b[1]=y;if(x>b[2])b[2]=x;if(y>b[3])b[3]=y}
+  add(x,y,t){x=Math.round(x);y=Math.round(y);if(!this.p.length)this.seed=(x*73856093^y*19349663^t)|0;this.p.push(x,y,t);this.tx=x;this.ty=y;const b=this.box;if(x<b[0])b[0]=x;if(y<b[1])b[1]=y;if(x>b[2])b[2]=x;if(y>b[3])b[3]=y}
   // its first n points gone (the oldest), its bounds again
-  trim(n){if(n<=0)return;this.p.splice(0,3*n);if(this.rt)this.rt.splice(0,n);const b=this.box,p=this.p;b[0]=b[1]=Infinity;b[2]=b[3]=-Infinity;
+  trim(n){if(n<=0)return;const p=this.p,g=this.gk;for(let i=0;i<n&&3*i+3<p.length;i++)this.s0+=g&&3*i+2<g.length?g[3*i+2]:Math.hypot(p[3*i+3]-p[3*i],p[3*i+4]-p[3*i+1]);
+    p.splice(0,3*n);if(g)g.splice(0,3*n);if(this.gc)this.gc.splice(0,n);const b=this.box;b[0]=b[1]=Infinity;b[2]=b[3]=-Infinity;
     for(let i=0;i<p.length;i+=3){if(p[i]<b[0])b[0]=p[i];if(p[i+1]<b[1])b[1]=p[i+1];if(p[i]>b[2])b[2]=p[i];if(p[i+1]>b[3])b[3]=p[i+1]}}
   toJSON(){const p=this.p,a=[this.k,this.n,this.m,this.nm,this.q];if(p.length)a.push(p[0],p[1],p[2]);for(let i=3;i<p.length;i+=3)a.push(p[i]-p[i-3],p[i+1]-p[i-2],p[i+2]-p[i-1]);return a}
   static from(a){const tr=new Track(a[0],a[1],a[2],a[3],a[4]);if(a.length<8)return tr;let x=a[5],y=a[6],t=a[7];tr.add(x,y,t);
@@ -98,7 +99,7 @@ const Tracks={
   reset(){W.tracks=[];this.n=0;this.known=new Set();this.OPEN=new WeakMap()},
   // a new trail for o (its kind k), as it is now
   start(o,k){let n=1,m=0,nm='',q=0;
-    if(o===P){n=P.troopCount()+1;m=mountDef()?1:0}
+    if(o===P){n=P.troopCount()+1;let r=mountDef()?1:0;for(const u in P.troops)if(ST[u]&&ST[u].mounted)r+=P.troops[u];m=r*2>=n?1:0}// (mounted as a lord's army is: most of it)
     else if(k==='caravan'){n=(o.guards||0)+1;nm='The caravan of '+o.from}
     else if(k==='refugee'){n=o.n;nm='Refugees from '+o.from}
     else if(k.startsWith('mon:')||k.startsWith('crit:'))n=o.n||1;
@@ -107,16 +108,19 @@ const Tracks={
     const tr=new Track(k,n,m,nm,q);tr.by=o;W.tracks.push(tr);return tr},
   // the walker of a trail still being walked (its last point fresh while it is: Track#age), else null
   live(tr){const o=tr.by,s=o&&this.OPEN.get(o);return s&&s.tr===tr?o:null},
-  // one band's moment (k its kind; off: not walking on the map now, its trail ended)
+  /* one band's moment (k its kind; off: not walking on the map now, its trail ended): past sample px a point at its head; short of it,
+     its head kept as its trail's tip, never saved (its prints drawn on to there, gfx/tracks.js). The points laid as they were before
+     the tip (2026-12-01): the save, and worldprint's W7, as before */
   step(o,k,off,now){const O=this.OPEN;let s=O.get(o);
     if(off){if(s)s.tr=null;return}
     if(!s){O.set(o,{tr:null,x:o.x,y:o.y,t:now});return}
-    const dx=o.x-s.x,dy=o.y-s.y,d2=dx*dx+dy*dy,S=TRACKS.sample;if(d2<S*S)return;
-    if(d2>S*S*TRACKS.gap*TRACKS.gap)s.tr=null;
-    else{const h=trackHead(o,dx,dy),hx=h.x,hy=h.y;if(!trackGround(hx,hy))s.tr=null;
-      else{if(!s.tr||s.tr.gone){s.tr=this.start(o,k);const fx=s.hx??s.x,fy=s.hy??s.y;if(trackGround(fx,fy)){s.tr.add(fx,fy,s.t);this.n++}}s.tr.add(hx,hy,now);this.n++;s.tr.walked(h.w,h.c);s.tr.stamp(typeof printsSeen==='function'?printsSeen(o):0)}
-      s.hx=hx;s.hy=hy}
-    s.x=o.x;s.y=o.y;s.t=now},
+    const dx=o.x-s.x,dy=o.y-s.y,d2=dx*dx+dy*dy,S=TRACKS.sample;if(d2<1)return;
+    if(d2>S*S*TRACKS.gap*TRACKS.gap){s.tr=null;s.x=o.x;s.y=o.y;s.t=now;return}
+    const h=trackHead(o,dx,dy),hx=h.x,hy=h.y;
+    if(d2<S*S){const tr=s.tr;if(tr&&!tr.gone){tr.tx=Math.round(hx);tr.ty=Math.round(hy)}return}
+    if(!trackGround(hx,hy))s.tr=null;
+    else{if(!s.tr||s.tr.gone){s.tr=this.start(o,k);const fx=s.hx??s.x,fy=s.hy??s.y;if(trackGround(fx,fy)){s.tr.add(fx,fy,s.t);this.n++}}s.tr.add(hx,hy,now);this.n++}
+    s.hx=hx;s.hy=hy;s.x=o.x;s.y=o.y;s.t=now},
   // each frame: every band on the map (no list made: the frame's own), then the cap
   frame(){if(!TRACKS.on||!W.tracks)return;const now=trackNow();
     this.step(P,'you',!!P.stay,now);
@@ -147,10 +151,11 @@ const Tracks={
      army, not its middle alone); r2, v2, x, y: the old circle round you, others' and your own */
   view(){const V=this.V,s=vis(),lv=skill('scout'),S=TRACKS.see;V.now=trackNow();V.lv=lv;V.age=S.age[0]+S.age[1]*lv;
     V.k=Math.min(1,S.range[0]+S.range[1]*lv);V.eye=yourSight(s);const r=s*V.k;V.r2=r*r;V.v2=s*s;V.x=P.x;V.y=P.y;return V},
-  // (x, y) of trail tr in your sight: your own within any man's, others' within his share k of it (V: view)
-  sees(tr,x,y,V){return tr.own?V.eye.sees(x,y):V.eye.sees(x,y,V.k)},
+  // (x, y) of trail tr, age hours old there, in your sight: your own and anyone's fresh ones within any man's, others' within his
+  // share k of it (V: view)
+  sees(tr,x,y,V,age){return tr.own||age<TRACKS.see.fresh?V.eye.sees(x,y):V.eye.sees(x,y,V.k)},
   // how old trail tr's stretch from point i is if you see it (in your sight; others' by your Scouting), else null (V: view)
-  sight(tr,i,V){const p=tr.p,age=tr.age(i,V.now,this.live(tr));return !tr.own&&age>V.age||!this.sees(tr,p[3*i],p[3*i+1],V)?null:age},
+  sight(tr,i,V){const p=tr.p,age=tr.age(i,V.now,this.live(tr));return !tr.own&&age>V.age||!this.sees(tr,p[3*i],p[3*i+1],V,age)?null:age},
   // (how clear a print of age hours is at (x, y): its ground's, faded over its life there; 0 gone; its spot left in TRACK_SPOT)
   clear(x,y,age){const o=trackSpot(x,y),f=o.life?1-age/o.life:0;return f>0?TRACKS.alpha*o.g*f:0},
   // how clearly you see trail tr's point i (its stretch to the next): 0 not at all, else its alpha (V: view)

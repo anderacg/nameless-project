@@ -85,7 +85,7 @@ const wayTile=p=>{const h=p instanceof Holding,tx=h?p.tx:Math.floor(p.x/TILE),ty
 // the way to a holding, a goal for Router.travel: the spot in front of its gate (dx along it), by the holding's roads
 const gateGoal=(t,dx)=>({x:t.x+(dx||0),y:t.y+12,tw:t});
 const Router={
-  flee(o,threat,step){return EscapeStamina.flee(o,threat,step)},
+  flee(o,threat,step,secs){return EscapeStamina.flee(o,threat,step,secs)},
   // (its way kept marked with the goal and where the step left it: Router.ahead. Yours by road on a trip too short for a column
   // (marchstyles.js TRAVEL_STYLES.steady, TravelStyle long): the plain way from where you stand, no road keeping, so a click a little
   // way along the road walks there, not back to the road's nearest node first; the way drawn ahead of you, gfx/worldui.js wuiWay's walker, too)

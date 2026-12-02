@@ -7,13 +7,16 @@ class EscapeStamina{
   static ratio(o){if(o===P)return clamp(P.bsta/100,0,1);return o.escapeSta==null?1:clamp(o.escapeSta/this.capacity(o),0,1)}
   static factor(o){if(o===P)return 1;const q=this.ratio(o);return q>=.6?1:q>=.25?.8+(q-.25)/.35*.2:ESCAPE_STAMINA.floor+q/.25*(.8-ESCAPE_STAMINA.floor)}
   static state(o){if(o===P){const s=P.staminaState();return s==='fresh'?(P.bsta<60?'tiring':'fresh'):s}const q=this.ratio(o);return q>=.6?'fresh':q>=.4?'tiring':q>=.15?'tired':'exhausted'}
-  static run(o,threat,step,move,factored=false){
+  /* secs: the simulation seconds this step stands for (a herd that thinks on every n-th frame (worldobject.js lodMid) runs n frames'
+     way in one step, and spends n frames' stamina for it; it spent one, so it tired n times slower: the owner, 2026-12-02, "Make
+     wildlife also tired from running away") */
+  static run(o,threat,step,move,factored=false,secs=this.dt){
     if(o===P)return move(step);const x=o.x,y=o.y,capacity=this.capacity(o),budget=step*(factored?1:this.factor(o)),result=move(budget),moved=Math.hypot(o.x-x,o.y-y);
     let s=this.active.get(o);if(!s){s={at:this.time,frame:-1};this.active.set(o,s)}s.threat=threat;s.at=this.time;
-    if(moved>.001&&s.frame!==this.frame){o.escapeSta=Math.max(0,Math.min(capacity,o.escapeSta??capacity)-this.dt*Math.min(1,moved/Math.max(.001,budget)));s.frame=this.frame}
+    if(moved>.001&&s.frame!==this.frame){o.escapeSta=Math.max(0,Math.min(capacity,o.escapeSta??capacity)-secs*Math.min(1,moved/Math.max(.001,budget)));s.frame=this.frame}
     return result;
   }
-  static flee(o,threat,step){return this.run(o,threat,step,n=>FleeRoutes.step(o,threat,n),['lord','band','patrol','cparty'].includes(o.mapKind))}
+  static flee(o,threat,step,secs){return this.run(o,threat,step,n=>FleeRoutes.step(o,threat,n),['lord','band','patrol','cparty'].includes(o.mapKind),secs)}
   static tick(rt){
     if(G.paused||G.modal||B)return;this.dt=Math.max(0,rt*G.speed);this.time+=this.dt;this.frame++;
     // Loaded tired entities are adopted without resetting their saved stamina.

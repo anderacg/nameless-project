@@ -66,6 +66,6 @@ try{
   K.reset();const now=t.trackNow();let j=0;while(K.n<TR.cap){const tr=new t.Track(j%2?'band:bandits':'lord',j%5?30:8,j%3?0:1,'X',0);W.tracks.push(tr);let x=P.x-180+(j*37)%360,y=P.y-110+(j*53)%220;
    for(let i=0;i<20&&K.n<TR.cap;i++){x+=Math.round(20*Math.cos(j*.7));y+=Math.round(20*Math.sin(j*.7));tr.add(x,y,now-30+i);K.n++}j++}
   {const [a,b,c,n]=draw();info('the cap ('+TR.cap+' points) round you, at most '+TR.max+' prints: drawWorld '+a.toFixed(2)+' ms with tracks, '+b.toFixed(2)+' without; drawTracks alone '+c.toFixed(3)+' ms for '+n+' prints')}
-  TR.max=1e9;{const [a,b,c,n]=draw();info('the same with no limit on prints: drawWorld '+a.toFixed(2)+' ms with, '+b.toFixed(2)+' without; drawTracks alone '+c.toFixed(3)+' ms for '+n+' prints')}TR.max=700}
+  const mx=TR.max;TR.max=1e9;{const [a,b,c,n]=draw();info('the same with no limit on prints: drawWorld '+a.toFixed(2)+' ms with, '+b.toFixed(2)+' without; drawTracks alone '+c.toFixed(3)+' ms for '+n+' prints')}TR.max=mx}
 }catch(e){o.push('EXC '+e.message+' '+e.stack)}
 const d=document.createElement('pre');d.id='OUT';d.textContent=o.concat(ERR.map(e=>'ERR '+e)).join('\n');document.body.appendChild(d)};

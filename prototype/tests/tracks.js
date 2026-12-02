@@ -4,13 +4,17 @@
 // laid never moves or turns; they fade with age, faster in the desert's wind and the frost's snow; the oldest dropped first past the cap; your own always seen while they last, others' by Scouting (older and
 // farther with each level), only in your sight; a trail's card says more as Scouting rises; hovering one or Look on the action
 // ring reads it (training Scouting once); saved and loaded, a save without them loads; with TRACKS.on off nothing is kept or saved.
+// (2026-12-01, one system for all, the owner: "can we have just one tracks system for all?": the ground's numbers are the prints'
+// your men left under their feet (TRACKS.ground by kind: grass .85, a dirt road .75, paving .3, were .55, .5, .3); anyone's fresh
+// trail seen in all your sight (see.fresh); the prints the lab's shapes by the fine px, not the art's; the stretch on to the walker
+// drawn too (tests/trackwalk.js))
 Kit.suite(({ok,info})=>{
  const t=T,G=t.G,P=t.P,W=t.W,TR=t.TRACKS,K=t.Tracks;
  Kit.begin('soldier',5151);Kit.clear();Kit.world({encCool:1e9});
  const quiet=()=>{Kit.clear();G.encCool=1e9;W.road&&(W.road.on=[])};
  // (a run of n open tiles of climate c going east, far from the holdings, none of them on a road: its first tile's middle)
  const run=(c,n)=>{for(let ty=6;ty<t.MH-6;ty++)for(let tx=6;tx<t.MW-n-6;tx++){let good=true;
-   for(let k=0;k<n&&good;k++){const x=(tx+k+.5)*16,y=(ty+.5)*16;good=t.tAt(tx+k,ty)===t.T_OPEN&&t.climAt(x,y)===c&&t.trackGround(x,y)>0&&t.trackGround(x,y-8)>0&&t.trackGround(x,y+8)>0}
+   for(let k=0;k<n&&good;k++){const x=(tx+k+.5)*16,y=(ty+.5)*16;good=t.tAt(tx+k,ty)===t.T_OPEN&&t.climAt(x,y)===c&&t.trackGround(x,y)>0&&t.trackGround(x,y-8)>0&&t.trackGround(x,y+8)>0&&t.trackSpot(x,y).k===({grass:'grass',swamp:'marsh',desert:'sand',frost:'snow'}[c]||t.trackSpot(x,y).k)}
    if(good&&!t.TOWNS.some(h=>Math.hypot(h.x-(tx+.5)*16,h.y-(ty+.5)*16)<160))return {x:(tx+.5)*16,y:(ty+.5)*16}}return null};
  const lvOfPow=v=>v<=t.PROF.lin*t.PROF.k?v/t.PROF.k:t.PROF.lin*Math.exp((v-t.PROF.lin*t.PROF.k)/t.PROF.log),lvTo=n=>{P.sk.scout.lv=0;P.sk.scout.lv=lvOfPow(Math.max(0,n-t.skill('scout')))};// (Scouting's power n: data/progression.js profPow)
  const mine=()=>W.tracks.filter(x=>x.own);
@@ -32,12 +36,12 @@ Kit.suite(({ok,info})=>{
    if(k===t.T_ROAD){if(F[i]&32)deck=deck||{x,y};else if(!great&&F[i]&64&&away(x,y))great={x,y};else if(!dirt&&F[i]&128&&away(x,y))dirt={x,y}}
    else if(k===t.T_WATER)water=water||{x,y};else if(k===t.T_FORD)ford=ford||{x,y}}
   const g=o=>o?t.trackGround(o.x,o.y):null,gg=t.trackGround(grass.x,grass.y);
-  ok(dirt&&great&&t.trackRoad(dirt.x,dirt.y,t.T_ROAD)==='dirt'&&t.trackRoad(great.x,great.y,t.T_ROAD)==='great'&&g(dirt)===TR.road.ground.dirt&&g(great)===TR.road.ground.great&&g(great)<g(dirt)&&g(dirt)<gg,
+  ok(dirt&&great&&t.trackRoad(dirt.x,dirt.y,t.T_ROAD)==='dirt'&&t.trackRoad(great.x,great.y,t.T_ROAD)==='great'&&g(dirt)===TR.ground.dirt&&g(great)===TR.ground.paving&&g(great)<g(dirt)&&g(dirt)<gg,
    'prints on a road: a dirt road ('+(dirt&&t.regionAt(dirt.x,dirt.y).name)+') keeps them at '+g(dirt)+', a great road ('+(great&&t.regionAt(great.x,great.y).name)+') fainter at '+g(great)+' (open grass '+gg+')');
   const lr=o=>t.trackLife(o.x,o.y),wf=o=>TR.weather[t.ambWeather(o.x,o.y)],lg=t.trackLife(grass.x,grass.y);
   ok(lr(dirt)===TR.road.life.dirt/wf(dirt)&&lr(great)===TR.road.life.great/wf(great)&&lr(great)<lr(dirt)&&lr(dirt)<lg,'and short-lived: '+lr(dirt).toFixed(1)+' h on the dirt road, '+lr(great).toFixed(1)+' h on the great road (the traffic treads them out; '+lg+' h on grass)');
   {let est=null;for(let ty=6;ty<t.MH-6&&!est;ty++)for(let tx=6;tx<t.MW-6;tx++){const x=(tx+.5)*16,y=(ty+.5)*16;if(t.RoadBand.on(x,y)===2){est={x,y};break}}
-   ok(!est||t.trackRoad(est.x,est.y,t.terrAt(est.x,est.y))==='dirt'&&g(est)===TR.road.ground.dirt,est?'an estate\'s track reads as a dirt road ('+g(est)+')':'no estate\'s track on this world')}
+   ok(!est||t.trackRoad(est.x,est.y,t.terrAt(est.x,est.y))==='dirt'&&g(est)===TR.ground.dirt,est?'an estate\'s track reads as a dirt road ('+g(est)+')':'no estate\'s track on this world')}
   ok(water&&g(water)===0&&(!ford||g(ford)===0)&&(!deck||g(deck)===0),'none on water, a ford'+(ford?'':' (none here)')+' or a bridge\'s deck'+(deck?'':' (none here)'));
   {const cl=(o,h)=>K.clear(o.x,o.y,h),ld=lr(dirt),c1=cl(dirt,1),road1=t.TRACK_SPOT.road;
    ok(c1>0&&road1==='dirt'&&c1<cl(grass,1)&&cl(dirt,ld-.2)>0&&cl(dirt,ld+.2)===0&&cl(grass,ld+.2)>0,'an hour-old print on the dirt road shows at '+c1.toFixed(2)+' (on grass '+cl(grass,1).toFixed(2)+'), gone past '+ld+' h (on grass still '+cl(grass,ld+.2).toFixed(2)+')')}
@@ -56,15 +60,11 @@ Kit.suite(({ok,info})=>{
    const on=grab();TR.on=false;const off=grab();TR.on=true;let diff=0;for(let i=0;i<on.length;i+=4)if(on[i]!==off[i]||on[i+1]!==off[i+1]||on[i+2]!==off[i+2])diff++;
    const onRoad=!!tr&&tr.p.every((v,i)=>i%3||!!t.trackRoad(v,tr.p[i+1],t.terrAt(v,tr.p[i+1])));
    ok(tr&&onRoad&&diff>10,'a band of 12 walking a track between places: '+(tr?tr.size:0)+' points, all on the road, its prints drawn ('+diff+' pixels differ from the frame without tracks)');
-  // (the prints: each art pixelated at its size in the game, 8 ways, whole pixels; each way the same print turned, no light)
-  {const arts=Object.keys(t.TRACK_PX),bad=[];
-   for(const id of arts){const g=t.TRACK_PX[id],n=g.length===16&&Math.max(...g.filter((q,i)=>!(i>>1&1)).map(q=>Math.max(q.r.length,q.r[0].length))),px=t.TRACKS.art.px[id];if(!n||(!t.trackLine(id)&&Math.abs(n-px)>2))bad.push(id+' '+n+'/'+px)}
-   ok(arts.length===14&&!bad.length,'each of the '+arts.length+' arts pixelated: 8 ways, a left and right step each, as long as its art in the game'+(bad.length?': wrong for '+bad.join(', '):''));
-   const S=t.trackPic('hobnail',1,0,0,0);ok(Number.isInteger(S.ox)&&Number.isInteger(S.oy)&&S.width<20,'a print in whole game pixels ('+S.width+'×'+S.height+')');
-   const on=(id,w,alt)=>{const S=t.trackPic(id,2,w*Math.PI/4,alt,0),d=S.getContext('2d').getImageData(0,0,S.width,S.height).data,o=new Set(),c=new Set();for(let i=0;i<d.length;i+=4)if(d[i+3]){const x=(i/4)%S.width+S.ox,y=(i/4/S.width|0)+S.oy;o.add(x+','+y);c.add(d[i]+','+d[i+1]+','+d[i+2])}return{o,c}};const off=[];
-   for(const id of arts)for(let w=0;w<8;w++)for(const alt of [0,1]){const A=on(id,w,alt),B=on(id,(w+2)%8,alt),R=new Set([...A.o].map(k=>{const [x,y]=k.split(',').map(Number);return (-y)+','+x}));
-    if(R.size!==B.o.size||[...R].some(k=>!B.o.has(k))||A.c.size>2||t.trackPic(id,2,w*Math.PI/4+.3,alt,0)!==t.trackPic(id,2,w*Math.PI/4,alt,0))off.push(id+' '+w)}
-   ok(!off.length,'each of the 8 ways the same print turned (the straight ones alike, the slants alike), its lanes too, a heading its nearest way\'s, no light on it'+(off.length?': not for '+off.slice(0,6).join(', '):''))}}
+  // (the prints: the lab's shapes by the scene's fine px (gfx/tracks.js printMask), each of the 16 ways; a left foot the right one mirrored)
+  {const ids=Object.keys(TR.shape),st=id=>({rut:'rut',drag:'drag',pad:'hoof'})[TR.shape[id][0]]||'foot',bad=[];
+   for(const id of ids)for(let d=0;d<16;d++){const R=t.printMask(id,d,false,2,st(id)),Lm=t.printMask(id,d,true,2,st(id));if(!R.length||Math.abs(R.length-Lm.length)>Math.max(2,R.length*.15))bad.push(id+' '+d)}
+   const F=t.printFoot(0,false,2),Fl=t.printFoot(0,true,2),mir=F.every(([x,y])=>Fl.some(q=>q[0]===x&&q[1]===-y));
+   ok(!bad.length&&mir,'each of the '+ids.length+' shapes ('+ids.join(', ')+') at each of 16 ways, a left and a right alike (as many fine px, give or take a slant\'s rounding), a left foot the right one mirrored'+(bad.length?': wrong for '+bad.slice(0,6).join(', '):''))}}
   else info('no straight enough track between places for the drawn check')}
  // ---- a print laid stays where it lies, turned as it was: the walker turning, or walking on, never moves or turns an older one
  // (the owner's bug, 2026-10-23: the prints already laid turned as the band changed its way)
@@ -75,8 +75,9 @@ Kit.suite(({ok,info})=>{
   const same=(A,B,keep)=>{let n=0;const cx=Math.floor(G.cam.x),cy=Math.floor(G.cam.y);for(let i=0;i<A.length;i+=4)if(A[i]!==B[i]||A[i+1]!==B[i+1]||A[i+2]!==B[i+2]){const j=i/4;if(!keep||keep(j%t.VW+cx,(j/t.VW|0)+cy))n++}return n};
   const tr=W.tracks[0],a0=grab();TR.on=false;const bare=grab();TR.on=true;const laid=same(a0,bare);
   o.y=grass.y+up*10;K.step(o,'band:bandits',false,now);const a1=grab();
-  ok(tr&&tr.size===6&&laid>20&&same(a0,a1)===0,'the walker turns '+(up<0?'north':'south')+' 10 px (no new point yet): every print as it was ('+laid+' pixels of prints, '+same(a0,a1)+' changed)');
-  o.y=grass.y+up*(S+6);K.step(o,'band:bandits',false,now);const a2=grab(),bx=grass.x+5*S,M=9+TR.lane*2,away=(x,y)=>!(x>bx-M&&x<bx+M&&(y-grass.y)*up>-M&&(y-grass.y)*up<S+6+M);// (the new stretch's box: as wide as its prints' lanes)
+  const bx=grass.x+5*S,M=9+t.trackMen(tr,'foot').w,away=(x,y)=>!(x>bx-M&&x<bx+M&&(y-grass.y)*up>-M&&(y-grass.y)*up<S+6+M);// (the new stretch's box: as wide as its men walk)
+  ok(tr&&tr.size===6&&laid>20&&same(a0,a1,away)===0,'the walker turns '+(up<0?'north':'south')+' 10 px (no new point yet): every print as it was ('+laid+' pixels of prints, '+same(a0,a1,away)+' changed; '+same(a0,a1)+' new on its way on to him)');
+  o.y=grass.y+up*(S+6);K.step(o,'band:bandits',false,now);const a2=grab();
   ok(tr.size===7&&same(a1,a2)>0&&same(a1,a2,away)===0,'it walks on that way past a sample: a point kept and its prints laid ('+same(a1,a2)+' pixels), the older prints untouched ('+same(a1,a2,away)+' changed away from the new stretch)')}
  // ---- fading: by age, and faster in the desert's wind and the frost's snow
  {const now=t.trackNow(),lifeOf=c=>{const s=run(c,2);return s?t.trackLife(s.x,s.y):null},lg=lifeOf('grass'),ld=lifeOf('desert'),lf=lifeOf('frost');
@@ -93,7 +94,9 @@ Kit.suite(({ok,info})=>{
  // ---- who sees what: your own always; others' by Scouting, older and farther with each level; only in your sight
  {K.reset();Kit.goTo(grass.x,grass.y);const now=t.trackNow(),Vs=t.vis(),mk=(own,h,d)=>{const tr=new t.Track(own?'you':'band:bandits',6,0,'X',0);tr.add(grass.x+d,grass.y,now-h*10);tr.add(grass.x+d+24,grass.y,now-h*10+3);return tr};
   const rows=[];for(const lv of [0,3,6,10]){lvTo(lv);const V=K.view(),R=Math.sqrt(V.r2),seeAge=TR.see.age[0]+TR.see.age[1]*lv,sees=(h,d)=>K.seen(mk(false,h,d),0,V)>0;
-   ok(sees(seeAge-.5,R*.5)&&!sees(seeAge+.5,R*.5)&&sees(1,R-2)&&!sees(1,R+2),'Scouting '+lv+': others\' tracks up to '+seeAge+' h old, within '+Math.round(R)+' px ('+Math.round(R/V.v2**.5*100)+'% of your sight)');
+   const hm=(TR.see.fresh+seeAge)/2,far=(R+Math.sqrt(V.v2))/2;
+   ok(sees(seeAge-.5,R*.5)&&!sees(seeAge+.5,R*.5)&&sees(hm,R-2)&&!sees(hm,R+2),'Scouting '+lv+': others\' tracks up to '+seeAge+' h old, within '+Math.round(R)+' px ('+Math.round(R/V.v2**.5*100)+'% of your sight)');
+   ok(R>=Math.sqrt(V.v2)-4||sees(1,far),'Scouting '+lv+': anyone\'s fresh tracks (under '+TR.see.fresh+' h) in all your sight, as your own');
    rows.push(lv+': '+seeAge+' h, '+Math.round(R)+' px');
    ok(K.seen(mk(true,20,Math.sqrt(V.v2)-30),0,V)>0&&K.seen(mk(true,20,Math.sqrt(V.v2)+5),0,V)===0,'Scouting '+lv+': your own, 20 h old near the edge of your sight, seen; past it, not')}
   info('others\' tracks by Scouting: '+rows.join('; '));
