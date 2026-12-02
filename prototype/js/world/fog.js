@@ -192,13 +192,34 @@ function fogPut(E,cam){ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmooth
 // brought down to game px first (FOG_MEM: as it was laid, nearest) and cut there: a quarter of the px cut, the same picture (the
 // disk's px each game px's, as drawn up r times before; the scene itself left whole)
 let FOG_MEM=null;
+/* (a figure you see drawn whole (the owner, 2026-12-02, a deer's head gone at your sight's edge: "Why deer is get cut off"): one seen
+   by where it stands, its head or its tail past the rim, lost that part under the remembered scene. So each figure drawn this frame
+   (depth.js WDEPTH.boxes) whose box reaches past every eye's clear disk has its own px, the frame against the kept scene in its box
+   at game px, taken as the figures are drawn (before the clouds' shadows and the weather, which are not his) and kept out of what is
+   put back: what is not drawn (out of your sight) is never in it. most: the figures taken a frame at most; diff: the colour change
+   (r + g + b) that counts as his px) */
+const FOG_FIGS={most:24,diff:24,cuts:[],cv:null,a:null,b:null};
+function fogFigures(mem,cam,V){const K=FOG_FIGS,boxes=typeof WDEPTH!=='undefined'?WDEPTH.boxes:null;K.cuts.length=0;if(!boxes||!boxes.length||!mem)return;
+  const E=yourSight(V).eyes,r=mem.r||1,m=ctx.getTransform(),scr=ctx.canvas;
+  const clear=(x,y)=>E.some(e=>{const R=e.r-Math.min(WFOG.feather,e.r*.5);return Math.hypot(x-(e.x-cam.x),y-(e.y-cam.y))<=R});
+  for(const [x0,y0,x1,y1] of boxes){if(K.cuts.length>=K.most)break;if(clear(x0,y0)&&clear(x1+1,y0)&&clear(x0,y1+1)&&clear(x1+1,y1+1))continue;
+    const w=x1-x0+1,h=y1-y0+1;if(!K.a||K.a.width<w||K.a.height<h){K.a=mkg(Math.max(w,K.a?.width||0,64),Math.max(h,K.a?.height||0,64));K.b=mkg(K.a.width,K.a.height)}
+    const ga=K.a.getContext('2d'),gb=K.b.getContext('2d');ga.clearRect(0,0,w,h);gb.clearRect(0,0,w,h);ga.imageSmoothingEnabled=gb.imageSmoothingEnabled=false;
+    ga.drawImage(scr,Math.round(m.a*x0+m.e),Math.round(m.d*y0+m.f),w*m.a,h*m.d,0,0,w,h);gb.drawImage(mem,x0*r,y0*r,w*r,h*r,0,0,w,h);
+    const A=ga.getImageData(0,0,w,h),Bd=gb.getImageData(0,0,w,h).data,D=A.data;let n=0;
+    for(let i=0;i<D.length;i+=4){const on=Math.abs(D[i]-Bd[i])+Math.abs(D[i+1]-Bd[i+1])+Math.abs(D[i+2]-Bd[i+2])>K.diff;D[i]=D[i+1]=D[i+2]=0;D[i+3]=on?255:0;if(on)n++}
+    if(n)K.cuts.push([x0,y0,A])}}
+// (those figures' px cut out of the remembered scene g (at game px) before it is laid)
+function fogFigCut(g){const K=FOG_FIGS;for(const [x0,y0,A] of K.cuts){if(!K.cv||K.cv.width<A.width||K.cv.height<A.height)K.cv=mkg(Math.max(A.width,K.cv?.width||0,64),Math.max(A.height,K.cv?.height||0,64));
+  K.cv.getContext('2d').putImageData(A,0,0);g.drawImage(K.cv,0,0,A.width,A.height,x0,y0,A.width,A.height)}}
 function fogMem(mem,cam,V){
   const E=yourSight(V).eyes,r=mem.r||1,w=mem.width/r,h=mem.height/r;let c=mem;
-  // (the scene kept for the next frame in a fight on the map (render.js FightSnap): cut in a copy, never itself)
-  if(r>1||FightSnap.live()){if(!FOG_MEM||FOG_MEM.width!==w||FOG_MEM.height!==h)FOG_MEM=mkg(w,h);c=FOG_MEM;const q=c.getContext('2d');q.clearRect(0,0,w,h);q.imageSmoothingEnabled=ctx.imageSmoothingEnabled;q.drawImage(mem,0,0,w,h)}
+  // (the scene kept for the next frame in a fight on the map (render.js FightSnap): cut in a copy, never itself; a figure's px to keep
+  //  out of it (fogFigures) cut in a copy too, the scene itself left whole)
+  if(r>1||FightSnap.live()||FOG_FIGS.cuts.length){if(!FOG_MEM||FOG_MEM.width!==w||FOG_MEM.height!==h)FOG_MEM=mkg(w,h);c=FOG_MEM;const q=c.getContext('2d');q.clearRect(0,0,w,h);q.imageSmoothingEnabled=ctx.imageSmoothingEnabled;q.drawImage(mem,0,0,w,h)}
   const g=c.getContext('2d', { willReadFrequently: true });g.save();g.setTransform(1,0,0,1,0,0);if(c===mem&&r>1)g.setTransform(r,0,0,r,0,0);g.globalCompositeOperation='destination-out';
   for(let j=0;j<E.length;j++){const e=E[j],s=fogDisk(e.r),hh=s.width>>1;g.drawImage(s,Math.round(e.x-cam.x)-hh,Math.round(e.y-cam.y)-hh)}
-  g.restore();ctx.drawImage(c,0,0,w,h)}
+  if(c!==mem)fogFigCut(g);g.restore();ctx.drawImage(c,0,0,w,h)}
 // (a black disk r px wide (rounded), its rim fading over WFOG.feather px: drawn once a radius and kept, keep of them (a gradient
 // drawn afresh for a dozen eyes a frame cost ms; a stamp a tenth of it))
 const FOG_DISK={keep:12,pics:new Map()};

@@ -495,6 +495,7 @@ class WorldFrame{
     // fog of war: keep the scene of structures, draw everyone, then put the remembered scene back over all but your sight, so
     // nothing that moves shows outside it; labels likewise (a place's, where you know the land; anyone's, only in your sight)
     drawSafe(worldOverdraw,ents.filter(e=>!e.st&&(!cut||RingCut.inside(e.x,e.y))).sort(byLay),cam);// (in a fight drawn as its ring alone, whoever moves outside it not drawn: RingCut)
+    drawSafe(fogFigures,this.low,cam,this.V);// (each seen at your sight's rim kept whole under the fog: fog.js)
   }
   /* flyers. What is in the air over everyone: the birds (ambient.js ambientAir), a blessing's motes (blessing.js). */
   flyers(){const {cam}=this;

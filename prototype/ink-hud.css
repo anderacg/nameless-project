@@ -105,6 +105,12 @@
 /* (one new-quest card at a time on a phone: two reached down over the day under the hero's card) */
 .screen.ink.mobile-world .qtrack .qt-pop:nth-last-child(n+2){display:none}
 
+/* (the quick icons under the minimap, ui/questtrack.js QuickBar: round as the dock's, their tags as its) */
+.screen.ink .qb-btn{border:0;background:var(--ink-btn);color:var(--ink-fg);box-shadow:0 2px 4px rgba(0,0,0,.45)}
+.screen.ink .qb-tag{background:var(--ink-panel-hi);color:var(--ink-fg);font-family:var(--font)}
+.screen.ink .qb-n{background:var(--ink-gold);color:#211a11;font-family:var(--font)}
+.screen.ink .quickbar{gap:calc(var(--ink-gap) + 8px)}
+
 /* ---------- 5. dock ---------- */
 .screen.ink.campaign-world.mobile-world .mobile-world-hud{display:flex;flex-direction:row;align-items:flex-end;justify-content:flex-end;gap:8px}
 /* (the day is on the minimap now, section 6: the strip that held it hidden, its line still kept up for the forged look) */
