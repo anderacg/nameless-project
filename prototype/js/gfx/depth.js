@@ -21,16 +21,22 @@
    part shows through it as a ghost (ghost: its colour, alpha; one hidden min px or more, most a frame; on false: none), his figure drawn again flat in that colour through
    what covers him, so he reads as behind it, never on its roof; rim: drawn as his rim only, a fine px round his hidden part (the
    owner, 2026-11-30: "When climbing at this ankle the tile is bugged": a flat pale patch half over him read as a broken tile; null: flat) */
-const WDEPTH={on:true,ghosting:false,rcv:null,fade:.5,ghost:{on:true,col:'#fff1c4',a:.62,min:8,most:30,rim:{col:'#fff1c4',a:.85}},gcv:null,trk:false,di:null,fr:null,pics:[],al:new Map(),cov:new Set(),t:0,cv:null,img:null,C:[],box:[0,0,0,0],boxes:[]};
+const WDEPTH={on:true,eave:3,ghosting:false,rcv:null,fade:.5,ghost:{on:true,col:'#fff1c4',a:.62,min:8,most:30,rim:{col:'#fff1c4',a:.85}},gcv:null,trk:false,di:null,fr:null,pics:[],al:new Map(),cov:new Set(),t:0,cv:null,img:null,C:[],box:[0,0,0,0],boxes:[]};
 // a structure's picture as drawn this frame at (x, y) on the screen (before the shake): its opaque pixels stand by their feet; foot
 // (its row in the picture), one foot for all of it: a tree, a tent or a grave stands whole where it stands (a crown in front of a man
 // behind its trunk, though the crown's own columns end above his feet; the owner, 2026-11-16: "When character walk behind buildings,
 // tree, etc. bring those concept in")
 function depthPic(img,x,y,foot){if(img&&WDEPTH.on)WDEPTH.pics.push([img,Math.round(x),Math.round(y-LIFT_NOW),foot==null?null:Math.round(foot),Math.round(LIFT_NOW)])}// (up by the lift it is drawn at: worldterrain.js liftDraw; its feet compared on the ground, the lift put back)
-// (a picture's feet: for each opaque pixel the row its column's run of opaque pixels ends on, -1 where it is clear; kept on it)
+// (a picture's feet: for each opaque pixel the row its column's run of opaque pixels ends on, -1 where it is clear; kept on it.
+//  A run whose last row goes on opaque sideways, within WDEPTH.eave px, into a column that runs lower stands by that one's foot: a
+//  roof's eave over its wall, a yurt's skirt (the owner, 2026-12-02: "fix the drawing orders": a man behind a hut was drawn over
+//  its roof's edge, the eave's columns ending above his feet); a back house in a cluster's gap, wider than that, stands behind)
 function picFeet(img){if(img._df)return img._df;const w=img.width,h=img.height,d=img.getContext('2d', { willReadFrequently: true }).getImageData(0,0,w,h).data,F=new Int16Array(w*h).fill(-1);let top=h,mx=-1;
   for(let x=0;x<w;x++)for(let y=0;y<h;y++){if(d[(y*w+x)*4+3]<250)continue;let y1=y;while(y1+1<h&&d[((y1+1)*w+x)*4+3]>=250)y1++;for(let k=y;k<=y1;k++)F[k*w+x]=y1;if(y<top)top=y;if(y1>mx)mx=y1;y=y1}
-  return img._df={w,h,F,top,foot:mx}}
+  const R=WDEPTH.eave,E=F.slice();for(let x=0;x<w;x++)for(let y=0;y<h;y++){const f=F[y*w+x];if(f!==y)continue;let to=f;
+    for(const s of [-1,1])for(let k=1;k<=R;k++){const g=F[y*w+x+s*k];if(x+s*k<0||x+s*k>=w||g<0)break;if(g>to)to=g}
+    if(to>f)for(let k=y;k>=0&&F[k*w+x]===f;k--)E[k*w+x]=to}
+  return img._df={w,h,F:E,top,foot:mx}}
 // (the box a figure draws in, on the canvas's own pixels: every picture's drawn pixels and rect while it is drawn; the context's
 // own drawImage and fillRect wrapped over the pass, whatever they are, and put back after it)
 function dbAdd(x,y,w,h){if(!WDEPTH.trk)return;const m=ctx.getTransform(),a=m.a*x+m.c*y+m.e,b=m.b*x+m.d*y+m.f,c=m.a*(x+w)+m.c*(y+h)+m.e,d=m.b*(x+w)+m.d*(y+h)+m.f,B=WDEPTH.box;
@@ -55,7 +61,8 @@ function overdrawBox(x0,y0,x1,y1,ox,oy,fy,own,cam,nf){
       if(r<0){if(dx<cx0||dx>cx1)continue;for(let y=Math.max(cy0,dy);y<=Math.min(cy1,dy-r-1);y++){M[((y-wy0)*st+dx-wx0)*4+3]=A;n++}}
       else{const s=PX.WN_SPR[r],N=s.width,a=s.a,b=s.box;for(let y=Math.max(cy0,dy+b[1]);y<=Math.min(cy1,dy+b[3]);y++){const ro=(y-dy)*N-dx,mo=(y-wy0)*st-wx0;
         for(let x=Math.max(cx0,dx+b[0]);x<=Math.min(cx1,dx+b[2]);x++)if(a[ro+x]){M[(mo+x)*4+3]=A;n++}}}}
-    else{const [img,px,py,ft,L]=k,D=picFeet(img),F=D.F,X=px+cam.x,Y=py+cam.y;key=img;const A=Math.round((AL.has(key)?AL.get(key):1)*255);
+    // (a building's fade is your men's alone: another's behind it hidden whole, though yours behind it, or behind its like, fade it)
+    else{const [img,px,py,ft,L]=k,D=picFeet(img),F=D.F,X=px+cam.x,Y=py+cam.y;key=img;const A=own&&AL.has(key)?Math.round(AL.get(key)*255):255;
       for(let y=Math.max(wy0,Y+D.top);y<=Math.min(wy1,Y+D.h-1);y++){const ro=(y-Y)*D.w-X,mo=(y-wy0)*st-wx0;for(let x=Math.max(wx0,X);x<=Math.min(wx1,X+D.w-1);x++){const f=F[ro+x];if(f>=0&&Y+L+(ft??f)>fy){M[(mo+x)*4+3]=A;n++}}}}
     if(n){any=1;hid+=n;if(!nf&&(S||own))WDEPTH.cov.add(key)}}
   if(!any)return false;
