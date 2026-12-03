@@ -1,6 +1,6 @@
 'use strict';
 /* Optional road choices. Sites, hunting, supply and company rules retain their own actions and rewards. */
-const ROAD_GUIDE={radius:80,refresh:1};
+const ROAD_GUIDE={radius:80,refresh:1,leads:2};
 class RoadGuide{
   constructor(){this.reset()}
   reset(v={}){const g=v.target;this.target=g&&Number.isFinite(g.x)&&Number.isFinite(g.y)&&['hunt','clear','explore'].includes(g.kind)?{kind:g.kind,x:g.x,y:g.y,name:String(g.name||'Destination'),...(Number.isInteger(g.site)?{site:g.site}:{})}:null;this.animal=null;this.choices=[];this.next=0}
@@ -34,7 +34,7 @@ class RoadGuide{
   }
   clear(){this.target=null;this.animal=null}
 }
-const roadGuide=new RoadGuide();
+const roadGuide=new RoadGuide(),roadLeads={list:[]};
 onWorld(()=>roadGuide.reset());
 Saves.add({key:'roadGuide',order:287,defaults:{},save:()=>roadGuide.save(),load:v=>roadGuide.reset(v)});
 const roadTime=h=>!Number.isFinite(h)?'Unavailable':h<1?Math.max(1,Math.ceil(h*60))+' game min':h.toFixed(1)+' game hours';
@@ -48,9 +48,14 @@ function renderRoadGuide(){
   const choices=roadGuide.options(),rest=roadRestInfo(),titles={hunt:'Hunt wildlife',clear:'Clear a camp',explore:'Explore a site'},icons={hunt:'bow',clear:'sword',explore:'map'},goal=roadGuide.goal();
   // only what was found: an empty kind is no card (the owner, 2026-12-03: "On the road is a bit mislead")
   const cards=choices.map((g,i)=>({ico:icons[g.kind],name:titles[g.kind],role:htmlText(g.name),facts:[roadTime(g.hours)+' travel','Area: '+g.risk,g.reward],note:'Marks it on your map. Nothing happens until you go there.',acts:[['road-track',i,'Track']]}));
+  // (game trails you see, fresh enough to lead you to their animals: world/huntleads.js; the nearest few)
+  const leads=roadLeads.list=HuntLeads.seen().slice(0,ROAD_GUIDE.leads);
+  for(const [i,l] of leads.entries())cards.push({ico:'bow',name:'Fresh tracks',role:CRITTERS[l.c.id].n,facts:[Math.max(1,Math.round(l.d/TILE))+' tiles away',l.age<.05?'Its animals walk it now':trackAgo(l.age)],note:'Gold on your map. Follow them: you go quietly, and the animals notice you later.',acts:[['road-trail',i,'Follow the trail']]});
   PAGE_SCREEN.show({ico:'map',title:'Nearby',sub:'Things you have found close by, and rest',body:
     (goal?railRow('Tracking '+htmlText(goal.name),htmlText(questWay(goal))+(goal.kind==='hunt'?' · Last seen position':''),railBtn('road-clear',null,'Stop tracking')):'')+
     (cards.length?railCards(cards):railRow('Nothing found close by','Animals in sight, and camps, hideouts, ruins or caves you have discovered, show here.'))+railRow('Rest until ready',Math.round(P.bsta)+'% stamina · '+roadTime(rest.hours)+' to full stamina in camp'+(rest.note?' · '+htmlText(rest.note):'')+(companyRules.recover?' · Rest in progress':''),railBtn(companyRules.recover?'road-stop':'road-rest',null,companyRules.recover?'Stop recovery':'Rest until ready',companyRules.recover?'':rest.why))+
+    (HuntLeads.tr?railRow('Following '+CRITTERS[HuntLeads.c.id].one+' tracks','Quietly, toward their newest prints',railBtn('road-untrail',null,'Stop')):'')+
+    (Pets.list.length?railRow('Your pets',Pets.out().length+' of '+Pets.list.length+' flying with you',railBtn('road-pets',null,'Pets')):'')+
     (!P.camp?railRow('Make camp','Pitch tents here and stay until you pack',railBtn('road-camp',null,'Make camp',P.stay||P.siege||P.raid||Captivity.held?'Unavailable during this activity':'')):'')+
     (P.camp&&!P.camp.pack?railRow('Leave camp','Pack your tents before travelling',railBtn('road-pack',null,'Pack camp')):'')+
     '<p class="muted">Resting runs time faster, eats food and water as usual, and stops if danger comes. Times and danger are estimates.</p>',back:['road-close',null,'Back'],close:['road-close',null,'Return to world']},'roadguide');
@@ -60,6 +65,9 @@ onAct('road-',(a,arg)=>{
   if(a==='road-close')closeOver();
   else if(a==='road-track'){if(roadGuide.track(+arg)){closeOver();toast('Destination tracked. Choose your approach.','gold','story')}else renderRoadGuide()}
   else if(a==='road-clear'){roadGuide.clear();renderRoadGuide()}
+  else if(a==='road-trail'){const l=roadLeads.list[+arg];if(!l){renderRoadGuide();return}closeOver();HuntLeads.follow(l.tr)}
+  else if(a==='road-untrail'){HuntLeads.stop();P.tx=P.ty=null;renderRoadGuide()}
+  else if(a==='road-pets'){openPets();return}
   else if(a==='road-stop'){companyRules.stopRecovery();renderRoadGuide()}
   else if(a==='road-camp'){closeOver();toggleCamp()}
   else if(a==='road-pack'){closeOver();breakCamp()}

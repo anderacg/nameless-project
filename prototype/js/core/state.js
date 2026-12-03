@@ -20,7 +20,7 @@ const prisonerCount=()=>P.prisonerCount();
 // own (its node, r_<race>); its learning of proficiency k: its nodes' learn in that tree)
 const nodeScale=(o,N)=>N.prof?treeScale(o.sk&&o.sk[N.prof]?o.sk[N.prof].lv:0):1;
 const raceNodeOf=o=>o.origin&&typeof TREE!=='undefined'?TREE['r_'+o.race]:null;// (a hero's: her record has an origin)
-const tmOf=(o,k)=>{if(typeof TREE==='undefined')return 0;const w=TREE_SCALE.whole.includes(k);let a=o.own&&o.own[k]||0;for(const id of o.tree||[]){const N=TREE[id],v=N&&N.m[k];if(v)a+=w?v:v*nodeScale(o,N)}const R=raceNodeOf(o);return a+(R&&R.m[k]||0)};// (o.own: a companion's own bonuses, what its old attributes gave)
+const tmOf=(o,k)=>{if(typeof TREE==='undefined')return 0;const w=TREE_SCALE.whole.includes(k);let a=o.own&&o.own[k]||0;for(const id of o.tree||[]){const N=TREE[id],v=N&&N.m[k];if(v)a+=w?v:v*nodeScale(o,N)}const R=raceNodeOf(o);return a+(R&&R.m[k]||0)+(o===P&&typeof Pets!=='undefined'?Pets.fx(k):0)};// (o.own: a companion's own bonuses, what its old attributes gave; your hero's pets out, world/pets.js)
 const treeLearnOf=(o,k)=>typeof TREE==='undefined'?0:(o.tree||[]).reduce((a,id)=>a+(TREE[id]&&TREE[id].prof===k&&TREE[id].m.learn||0),0);
 const tm=k=>P.treeMod(k);
 const treeSkOf=(o,k)=>typeof TREE==='undefined'?0:(o.tree||[]).reduce((a,id)=>{const N=TREE[id];return a+(N&&N.m.sk&&N.m.sk[k]?N.m.sk[k]*nodeScale(o,N):0)},0);

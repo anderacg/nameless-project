@@ -471,11 +471,19 @@ function mapRingItems(wx,wy,o,cx,cy){
     !P.camp&&!campWhy()&&{icon:'fire',label:'Make camp',run:makeCamp},
     P.camp&&{icon:'fire',label:P.camp.pack?'Cancel packing':'Break camp',run:()=>P.camp.pack?cancelCampPack():breakCamp(),active:true},
     followItem(o),
+    ...huntRingItems(wx,wy,ground),
     ground&&{icon:'banner',label:'Travel here',run:()=>worldMove(wx,wy)},
     (ground||P.byRoad)&&{icon:'map',label:'By road',run:()=>roadGo(wx,wy),active:!!P.byRoad},
     canFill(L)&&{icon:'water',label:SKINS.on||skinsWant()<=0||skinsEmpty()?'Fill waterskins':SKINS_NONE,active:!!SKINS.on,run:()=>fillSkins()},// (none to fill: said so)
     goodN('liquor')>0&&{icon:'barrel',label:BAND.liquor?'Water first':'Drink liquor',active:!!BAND.liquor,run:()=>{BAND.liquor=!BAND.liquor;toast(BAND.liquor?'Your band drinks its liquor first: a hard march.':'Your band drinks water first again.');updateHUD(true)}},
     look&&{icon:'eye',label:'Look',run:()=>holdCard(look,cx,cy)}].filter(Boolean)}
+
+// (a lead under the point: Follow the trail, or Stop tracking while you follow one (world/huntleads.js); a wild bird by it in reach:
+//  Lure it (world/pets.js))
+function huntRingItems(wx,wy,ground){if(!ground)return [];const lead=!HuntLeads.tr&&HuntLeads.at(wx,wy),bird=Pets.near(wx,wy);
+  return[HuntLeads.tr&&{icon:'bow',label:'Stop tracking',active:true,run:()=>{HuntLeads.stop();P.tx=P.ty=null}},
+    lead&&{icon:'bow',label:'Follow the trail',run:()=>HuntLeads.follow(lead.tr)},
+    bird&&{icon:'feather',label:'Lure the '+PETS[bird.sp].n.toLowerCase(),run:()=>Pets.lure(bird)}].filter(Boolean)}
 
 // a click on another party (ui/input.js partyRing): Approach (today's chase: Attack one hostile, its crossed swords as the marker
 // over it while you go: icons.js ICONS.attack, else Meet), Follow (or Stop following, lit), and the map ring's Look on it

@@ -14,17 +14,17 @@ const QT={el:null,pops:[]};
    it, the choice kept (QUICKBAR.key); Gear opens your equipment (the Bag: ui/inventory.js openInv). QUICKBAR: key, the kept
    choice's; art, each icon's painting (ui/icons.js); gap: px between the bottom bar and them (Gear's name tag hangs under it); bars:
    the bottom bars they stand over, the first shown ---------- */
-const QUICKBAR={key:'ashmark.qtrack',art:{quests:'scroll',gear:'helm'},gap:12,bars:['.mwh-dock','nav.dock']};
+const QUICKBAR={key:'ashmark.qtrack',art:{quests:'scroll',gear:'helm',pets:'feather'},gap:12,bars:['.mwh-dock','nav.dock']};
 class QuickBar{
   constructor(){this.el=null;this.open=true;try{this.open=localStorage.getItem(QUICKBAR.key)!=='0'}catch(e){}}
   btn(k,label,title){return '<button type="button" class="qb-btn" data-qb="'+k+'" title="'+title+'" aria-label="'+label+'">'+icon(QUICKBAR.art[k],52,'qb-art')+'<span class="qb-tag">'+label+'</span><b class="qb-n" hidden></b></button>'}
   make(host){const el=this.el=document.createElement('nav');el.id='quickbar';el.className='quickbar';el.setAttribute('aria-label','Quick access');
-    el.innerHTML=this.btn('quests','Quests','Your quests: show or fold the tracker').replace('<button ','<button aria-controls="qtrack" ')+this.btn('gear','Gear','Your equipment');host.appendChild(el);
-    el.addEventListener('click',e=>{const b=e.target.closest('[data-qb]');if(!b)return;e.stopPropagation();if(b.dataset.qb==='quests')this.toggle();else openInv()})}
+    el.innerHTML=this.btn('quests','Quests','Your quests: show or fold the tracker').replace('<button ','<button aria-controls="qtrack" ')+this.btn('gear','Gear','Your equipment')+this.btn('pets','Pets','Your pets');host.appendChild(el);
+    el.addEventListener('click',e=>{const b=e.target.closest('[data-qb]');if(!b)return;e.stopPropagation();const k=b.dataset.qb;if(k==='quests')this.toggle();else if(k==='pets')openPets();else openInv()})}
   toggle(){this.open=!this.open;try{localStorage.setItem(QUICKBAR.key,this.open?'1':'0')}catch(e){}questTrackHUD()}
   // (each HUD tick, with the tracker: shown on the map as it is, its count of quests tracked)
   sync(on,host){if(!this.el)this.make(host);const el=this.el;el.hidden=!on;if(!on)return;
-    const q=el.querySelector('[data-qb="quests"]'),b=q.querySelector('.qb-n'),n=QuestTrack.list().length;q.setAttribute('aria-expanded',String(this.open));b.hidden=!n;if(b.textContent!==String(n))b.textContent=n;
+    const q=el.querySelector('[data-qb="quests"]'),b=q.querySelector('.qb-n'),n=QuestTrack.list().length;q.setAttribute('aria-expanded',String(this.open));b.hidden=!n;if(b.textContent!==String(n))b.textContent=n;el.querySelector('[data-qb="pets"]').hidden=!Pets.list.length;// (Pets once you have one: world/pets.js)
     this.place()}
   // (over the bottom bar shown: a phone's dock (ui/input.js MobileWorldHud) or the windows' (Ashmark.html nav.dock: on a desktop they
   //  had stood on its Journal), else at the screen's foot; laid again whenever one of them or the screen changes size or comes into

@@ -26,7 +26,7 @@ function travelDetection(o){
   else if(k==='monster'){const m=MONSTERS[o.id];range=(m.mythic?.see||WORLD_SCALE.sight.monster)*(cover?.55:1);danger=!!(m.aggro||m.mythic)}
   else if(k==='caravan'){if(o.mine)return null;range=o.brain.sight(WORLD_SCALE.sight.caravan);danger=hostileTo(o.fac)}
   else if(k==='refugee')range=WORLD_SCALE.sight.refugee*(cover?.55:1);
-  else if(k==='critter'){if(!o.wild)return null;range=CRITTERS[o.id].shy*(cover?.6:1)}
+  else if(k==='critter'){if(!o.wild)return null;range=CRITTERS[o.id].shy*(cover?.6:1)*(typeof HuntLeads!=='undefined'?HuntLeads.notice():1)}// (less while you stalk them on a lead: world/huntleads.js)
   else if(k==='worker'){if(!folkSeen(o))return null;const t=townBy(o.home);if(!t||!Timed.of(t).has('fear'))return null;range=WORLD_SCALE.ai.folkFear;danger=true}
   if(!(range>0))return null;const factor=k==='critter'?.6:k==='worker'?1:.55,base=range/(cover?factor:1),rows=TravelAwareness.scan(o,base,factor),exposure=TravelAwareness.level(o);
   // (the nearest of the groups it sees (within, noticed), else of them all, the first on a tie; no list made for it: every watcher

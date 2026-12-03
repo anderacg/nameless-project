@@ -63,3 +63,10 @@ const TRACKS={on:true,head:true,// (head: laid at a marched army's foremost man,
   // what the card calls each style (mounted people: mounted)
   how:{foot:'on foot',hoof:'hooves',paw:'paws',rut:'wagon wheels',drag:'something dragged',mounted:'mounted'}
 };
+/* the game's trails as leads (the owner, 2026-12-03: "Make hunting more fun, add tracks tracking so the game use track as a leads
+   (currently only show in gold when hunting begins)"; world/huntleads.js HuntLeads): a trail of wild game whose newest prints are at
+   most fresh hours old (+ hunt × your Hunting, + your pets' lead, data/pets.js) and whose animals still roam shows in the known gold on
+   the map; hold on it and Follow the trail: your band walks along it, every re (s) aiming ahead hops points past the nearest; stalk: while
+   you follow and for quiet s after you find them, the herd sees you only within this share of its shy reach (critters.js
+   WildlifeThreats: as a stalking hunter's noticeAt); found: the herd in your sight, xp of Hunting for the find (train) */
+const HUNT_LEADS={fresh:4,hunt:.08,most:12,re:.5,ahead:2,stalk:.45,quiet:20,train:3,far:900};

@@ -178,7 +178,7 @@ const Tracks={
   load(v){this.reset();if(!v||!v.l)return;W.tracks=v.l.map(a=>Track.from(a)).filter(tr=>tr.p.length);this.n=W.tracks.reduce((a,tr)=>a+tr.size,0);this.known=new Set(v.kq||[])}
 };
 // the card of the trail under a point on the map, as the pointer's tip or the action ring's Look shows it ('' for none): reading it
-function trackTip(wx,wy){const h=Tracks.at(wx,wy);if(!h)return '';Tracks.read(h.tr);return h.tr.card(h.i,skill('scout'))}
+function trackTip(wx,wy){const h=Tracks.at(wx,wy);if(!h)return '';Tracks.read(h.tr);return h.tr.card(h.i,skill('scout'))+(HuntLeads.lit(h.tr)?HuntLeads.note(h.tr):'')}// (a lead: world/huntleads.js)
 onWorld(()=>Tracks.reset());
 // (its work in the world's frame and hour: core/systems.js; first in the frame, so no frame another system ends skips it)
 Systems.add({name:'tracks',order:{frame:5,hour:20},frame:()=>Tracks.frame(),hour:()=>Tracks.hour()});

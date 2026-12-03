@@ -87,10 +87,10 @@ function drawTracks(cam){if(!TRACKS.on||!W.tracks)return 0;const L=TRACK_LAYER,c
   if(!L.rgb){L.rgb=new Uint32Array(TRACK_KINDS.length+1);TRACK_KINDS.concat('known').forEach((k,i)=>{const c=T.col[k];L.rgb[i]=c[2]<<16|c[1]<<8|c[0]});L.live=new Float32Array(2+3*L.cells)}
   const U=L.u,B=L.b,N=L.nb;for(let y=B[1];y<=B[3];y++)U.fill(0,y*BW+B[0],y*BW+B[2]+1);N[0]=BW;N[1]=BH;N[2]=N[3]=-1;
   let left=T.max;
-  if(W.tracks.length){const V=Tracks.view(),D=PRINT_FOOT.dirs,x0=cam.x-16,y0=cam.y-16,x1=cam.x+BW/r+16,y1=cam.y+BH/r+16,KN=TRACK_KINDS.length,cell=L.cell;
+  if(W.tracks.length){const V=Tracks.view(),D=PRINT_FOOT.dirs,x0=cam.x-16,y0=cam.y-16,x1=cam.x+BW/r+16,y1=cam.y+BH/r+16,KN=TRACK_KINDS.length,cell=L.cell,LH=HuntLeads.hours();
     all:for(let ti=W.tracks.length-1;ti>=0;ti--){const tr=W.tracks[ti],p=tr.p,np=tr.size,live=!!Tracks.live(tr)&&tr.tx===tr.tx,b=tr.box,st=tr.style,id=tr.art,line=trackLine(id),M=trackMen(tr,st),m=M.w+T.sample;
       if(!np||Math.max(b[2],live?tr.tx:-Infinity)+m<x0||Math.min(b[0],live?tr.tx:Infinity)-m>x1||Math.max(b[3],live?tr.ty:-Infinity)+m<y0||Math.min(b[1],live?tr.ty:Infinity)-m>y1)continue;
-      const step=T.step[st],gold=tr.q&&Tracks.known.has(tr.q),last=live?np:np-1,mk=trackMasks(id,r,st);
+      const step=T.step[st],gold=tr.q&&Tracks.known.has(tr.q)||HuntLeads.lit(tr,LH),last=live?np:np-1,mk=trackMasks(id,r,st);
       // (each kept stretch's bend and length, worked out once (gk), and each point's distance along the trail)
       const g=tr.gk||(tr.gk=[]);for(let i=g.length/3;i<np-1;i++){trackBend(p,i,p[3*i+3],p[3*i+4],g,3*i);if(tr.fp&&tr.fp[i])g[3*i+2]=L.C[trackPoly(tr,i,true,g,3*i,L.X,L.C)-1]}
       if(L.s.length<np)L.s=new Float64Array(np*2);const S=L.s;S[0]=tr.s0;for(let i=1;i<np;i++)S[i]=S[i-1]+g[3*i-1];

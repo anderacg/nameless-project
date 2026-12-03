@@ -468,10 +468,10 @@ function ambBirds(e,f){const S=ambSpr(),rm=reducedMotion(),A=S.air,LA=AMB_LOOK.a
 // flat on the ground, under everyone (render.js drawWorld): the flyers' shadows, offset from
 // under them as the sun throws them (a lens of fine px, about the bird's span: a vulture's broad, a sparrow's a speck)
 function ambientFlat(cam){
-  const L=AMBV.list;if(!AMBIENT.on)return;const q=ambK(),sn=v=>Math.round(v/q)*q;ctx.save();ctx.fillStyle='rgb('+SHADOW.col.join(',')+')';
+  const L=AMBV.list,on=AMBIENT.on;if(!on&&!PetFlock.shown())return;const q=ambK(),sn=v=>Math.round(v/q)*q;ctx.save();ctx.fillStyle='rgb('+SHADOW.col.join(',')+')';
   const sh=(x,y,alt,s,a)=>{const w=Math.max(2,Math.round(s.width*.6)),sh=ambShadow(alt),X=sn(snapV(x+sh[0])-cam.x),Y=sn(snapV(y+sh[1])-cam.y);ctx.globalAlpha=.22*a;
     ctx.fillRect(X-(w>>1)*q,Y,w*q,q);if(w>3)ctx.fillRect(X-((w>>1)-1)*q,Y+q,(w-2)*q,q)};
-  for(const e of L)if(e.k!=='fish')ambBirds(e,sh);Carrion.air(sh);
+  if(on){for(const e of L)if(e.k!=='fish')ambBirds(e,sh);Carrion.air(sh)}PetFlock.air(sh);
   ctx.restore()}
 // (a fish's leap, its body turning over the arc, then its rings spreading and a few drops: ambientWorld queues it among the
 // figures; each a fine px)
@@ -482,11 +482,11 @@ function ambFish(e,cam){const p=e.t/e.life,q=ambK(),X=snapV(e.x)-cam.x,Y=snapV(e
       for(let dx=-r;dx<=r;dx++){const dy=Math.round(ry*Math.sqrt(Math.max(0,1-(dx/(r+.5))**2)));f(dx,-dy,1,1);if(dy)f(dx,dy,1,1)}
       if(u<.5){ctx.globalAlpha=1-u*2;f(-2,-4-Math.round(u*8),1,1);f(2,-2-Math.round(u*10),1,1);f(0,-5-Math.round(u*6),1,1)}}}
 // in the air, over everyone (render.js drawWorld: before the fog, which puts what is out of your sight under it)
-function ambientAir(cam){const L=AMBV.list;if(!AMBIENT.on)return;const k=ambK();ctx.save();
+function ambientAir(cam){const L=AMBV.list,on=AMBIENT.on;if(!on&&!PetFlock.shown())return;const k=ambK();ctx.save();
   // (a flyer's picture stands on its height by its foot, as one on the ground does (ambPut): laid by its top it leapt its own height
   //  up as it landed and its picture changed)
   const put=(x,y,alt,s,a)=>{if(a<=0)return;ctx.globalAlpha=a;ctx.drawImage(s,snapV(x)-cam.x-(s.width>>1)*k,snapV(y-alt)-cam.y+1-s.height*k,s.width*k,s.height*k)};
-  for(const e of L)ambBirds(e,put);Carrion.air(put);
+  if(on){for(const e of L)ambBirds(e,put);Carrion.air(put)}PetFlock.air(put);// (your pets too, ambient life on or off: gfx/pets.js)
   ctx.restore()}
 // the fireflies' light, over the night (render.js drawWorld, after the dark): only in your sight, and in a wood only near you; a fine
 // px of light, a cross of glow round it
