@@ -6,7 +6,7 @@
 // at most PET_RULES.out out, PET_RULES.most kept; let go, it is gone; saved; the Pets page keeps the frame rule
 Kit.suite(({ok})=>{
  const t=T,P=t.P,G=t.G,K=t.Pets,amb=t.AMBV.list.slice();
- Kit.begin('soldier',61);Kit.clear();Kit.world();G.paused=true;const R=t.rngOf('pets'),chance=R.chance;
+ Kit.begin('soldier',61);Kit.clear();Kit.world();G.paused=true;const R=t.rngOf('pets'),chance=R.chance,ambOn=t.AMBIENT.on;t.AMBIENT.on=true;
  const flock=(sp,dx=30)=>{const e={k:'peck',st:'peck',species:sp,x:P.x+dx,y:P.y,t:0,life:99,ph:0,m:[{dx:0,dy:0,ph:0,f:0},{dx:3,dy:1,ph:1,f:1}]};t.AMBV.list.push(e);return e};
  try{
   t.AMBV.list.length=0;
@@ -42,9 +42,12 @@ Kit.suite(({ok})=>{
   const id=K.list[1].id;t.act('pet-free',id);ok(K.list.length===4&&t.panel.querySelector('[data-act="pet-freeok"]'),'Let go asks first');t.act('pet-freeok',id);
   ok(K.list.length===3&&!K.list.some(p=>p.id===id)&&t.PetFlock.gone.length===1,'let go: it flies off and is gone');
   t.act('pet-close');ok(G.mode==='world','Return to world closes it');
+  {const was=G.mode;G.mode='roadguide';ok(t.PetFlock.shown(),'still drawn under a window over the map');G.mode=was}
   t.questTrackHUD();const qb=document.querySelector('#quickbar [data-qb="pets"]');ok(qb&&!qb.hidden,'the quick bar shows Pets once you have one');
   qb.click();ok(G.mode==='petpage','and opens the Pets page');t.act('pet-close');
-  K.reset();t.PetFlock.sync();t.questTrackHUD();ok(document.querySelector('#quickbar [data-qb="pets"]').hidden,'no pets: no Pets button');
- }finally{R.chance=chance;t.AMBV.list.length=0;t.AMBV.list.push(...amb)}
+  for(const p of K.list.slice())K.release(p.id);ok(!K.list.length&&t.PetFlock.shown()&&t.PetFlock.gone.length>0,'the last one let go is still drawn flying off');
+  K.reset();t.PetFlock.gone.length=0;t.PetFlock.sync();t.questTrackHUD();ok(document.querySelector('#quickbar [data-qb="pets"]').hidden,'no pets: no Pets button');
+  {const f=flock('sparrow');t.AMBIENT.on=false;ok(!K.near(f.x,f.y),'Ambient life off: no bird to lure (none drawn)');G.mode='world';t.openPets();ok(t.panel.textContent.includes('Ambient life is off'),'and the Pets page says so');t.act('pet-close');t.AMBIENT.on=true}
+ }finally{t.AMBIENT.on=ambOn;R.chance=chance;t.AMBV.list.length=0;t.AMBV.list.push(...amb)}
  ok(!ERR.length,'pets produce no runtime errors');
 });

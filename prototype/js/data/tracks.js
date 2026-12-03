@@ -68,5 +68,6 @@ const TRACKS={on:true,head:true,// (head: laid at a marched army's foremost man,
    most fresh hours old (+ hunt × your Hunting, + your pets' lead, data/pets.js) and whose animals still roam shows in the known gold on
    the map; hold on it and Follow the trail: your band walks along it, every re (s) aiming ahead hops points past the nearest; stalk: while
    you follow and for quiet s after you find them, the herd sees you only within this share of its shy reach (critters.js
-   WildlifeThreats: as a stalking hunter's noticeAt); found: the herd in your sight, xp of Hunting for the find (train) */
-const HUNT_LEADS={fresh:4,hunt:.08,most:12,re:.5,ahead:2,stalk:.45,quiet:20,train:3,far:900};
+   WildlifeThreats: as a stalking hunter's noticeAt; that herd only); found: the herd in your sight, xp of Hunting for the find (train,
+   once a herd); stall: re-aims in a row your band has not moved before the trail is lost */
+const HUNT_LEADS={fresh:4,hunt:.08,most:12,re:.5,ahead:2,stalk:.45,quiet:20,train:3,far:900,stall:8};

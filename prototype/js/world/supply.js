@@ -478,10 +478,10 @@ function mapRingItems(wx,wy,o,cx,cy){
     goodN('liquor')>0&&{icon:'barrel',label:BAND.liquor?'Water first':'Drink liquor',active:!!BAND.liquor,run:()=>{BAND.liquor=!BAND.liquor;toast(BAND.liquor?'Your band drinks its liquor first: a hard march.':'Your band drinks water first again.');updateHUD(true)}},
     look&&{icon:'eye',label:'Look',run:()=>holdCard(look,cx,cy)}].filter(Boolean)}
 
-// (a lead under the point: Follow the trail, or Stop tracking while you follow one (world/huntleads.js); a wild bird by it in reach:
+// (a lead under the point: Follow the trail, or Leave the trail while you follow one (world/huntleads.js); a wild bird by it in reach:
 //  Lure it (world/pets.js))
 function huntRingItems(wx,wy,ground){if(!ground)return [];const lead=!HuntLeads.tr&&HuntLeads.at(wx,wy),bird=Pets.near(wx,wy);
-  return[HuntLeads.tr&&{icon:'bow',label:'Stop tracking',active:true,run:()=>{HuntLeads.stop();P.tx=P.ty=null}},
+  return[HuntLeads.tr&&{icon:'bow',label:'Leave the trail',active:true,run:()=>{HuntLeads.stop();P.tx=P.ty=null}},
     lead&&{icon:'bow',label:'Follow the trail',run:()=>HuntLeads.follow(lead.tr)},
     bird&&{icon:'feather',label:'Lure the '+PETS[bird.sp].n.toLowerCase(),run:()=>Pets.lure(bird)}].filter(Boolean)}
 

@@ -6,17 +6,18 @@
    mapRingItems), or on the Nearby page (world/roadguide.js). Saved; a world begins with none ---------- */
 class PetRoster{
   constructor(){this.reset()}
-  reset(v){this.list=Array.isArray(v)?v.filter(p=>p&&PETS[p.sp]).map(p=>({id:p.id|0,sp:p.sp,name:String(p.name||PETS[p.sp].n),out:!!p.out,day:p.day|0})):[];this.n=Math.max(0,...this.list.map(p=>p.id));this.fxc=null}
+  reset(v){this.list=Array.isArray(v)?v.filter(p=>p&&PETS[p.sp]).map(p=>({id:p.id|0,sp:p.sp,name:String(p.name||PETS[p.sp].n),out:!!p.out,day:p.day|0})):[];this.n=Math.max(0,...this.list.map(p=>p.id));this.fxc=null;this.ver=(this.ver|0)+1}
   save(){return this.list.length?this.list.map(p=>({...p})):undefined}
   out(){return this.list.filter(p=>p.out)}
   // (what the pets out give: stat k summed, made once a change (fxc))
   fx(k){if(!this.list.length)return 0;const c=this.fxc||(this.fxc=this.out().reduce((o,p)=>{const f=PETS[p.sp].fx||{};for(const q in f)o[q]=(o[q]||0)+f[q];return o},{}));return c[k]||0}
   lead(){return this.out().reduce((h,p)=>h+(PETS[p.sp].lead||0),0)}
-  changed(){this.fxc=null;if(typeof PetFlock!=='undefined')PetFlock.sync();if(typeof updateHUD==='function')updateHUD(true)}
+  changed(){this.fxc=null;this.ver++;if(typeof PetFlock!=='undefined')PetFlock.sync();if(typeof updateHUD==='function')updateHUD(true)}
   /* the wild bird by (wx, wy) you could lure now: an ambient pecking flock on the ground (its species, gfx/ambient.js) or an owl gliding,
      within near px of the point and PET_RULES.reach of your band: {e, sp, d} (d its distance from you), else null; anywhere in reach with
-     no point (the Nearby page) */
-  near(wx,wy,near=18){if(G.mode!=='world'||P.stay||P.inside||typeof AMBV==='undefined')return null;let best=null;
+     no point (the Nearby page); none while Settings → Ambient life is off (its birds not drawn) */
+  near(wx,wy,near=18){if(G.mode!=='world'||P.stay||P.inside||typeof AMBV==='undefined'||!AMBIENT.on)return null;// (Ambient life off: none drawn, none to lure)
+let best=null;
     for(const e of AMBV.list){const sp=e.k==='peck'&&e.st==='peck'?e.species:e.k==='owl'?'owl':null;if(!sp||!PETS[sp]||!PETS[sp].ambient.includes(e.k))continue;
       const d=Math.hypot(e.x-P.x,e.y-P.y);if(d>PET_RULES.reach||wx!=null&&Math.hypot(e.x-wx,e.y-(wy+(e.alt||0)))>near)continue;if(!best||d<best.d)best={e,sp,d}}
     return best}
@@ -50,6 +51,7 @@ function renderPets(){const L=Pets.list,h=Pets.near();
     acts:[['pet-out',p.id,p.out?'Cage':'Fly with me',!p.out&&Pets.out().length>=PET_RULES.out?PET_RULES.out+' fly with you at most':''],['pet-free',p.id,'Let go']]}});
   PAGE_SCREEN.show({ico:'feather',title:'Pets',sub:L.length?L.length+' of '+PET_RULES.most+' · '+Pets.out().length+' of '+PET_RULES.out+' flying with you':'Birds you lure in the wild',body:
     (h?railRow('A '+PETS[h.sp].n.toLowerCase()+' nearby',Math.round(Pets.odds(h.sp)*100)+'% to lure it with '+GOODS[PETS[h.sp].bait].n.toLowerCase()+' (you have '+goodN(PETS[h.sp].bait)+')',railBtn('pet-lure',null,'Lure it',Pets.why(h.sp))):'')+
+    (AMBIENT.on?'':railRow('Ambient life is off','Turn it on in Settings to see wild birds to lure.'))+
     (L.length?railCards(cards):railRow('No pets yet','Sparrows and pigeons peck in the fields and woods, ravens in the frost, owls glide by at night. Come near, hold on one and Lure it with grain (seed-eaters) or meat (ravens, owls).'))+
     '<p class="muted">Pets that fly with you give their perk. The rest wait in their cage and give nothing.</p>',back:['pet-back',null,'Back'],close:['pet-close',null,'Return to world']},'petpage')}
 onAct('pet-',(a,arg)=>{if(G.mode!=='petpage')return;
