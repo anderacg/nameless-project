@@ -52,6 +52,14 @@ Kit.suite(({ok,info})=>{
   {dark(1);N.on=false;frame();const n=mine().length,off=px();N.on=true;frame();const on=px();
    ok(!n&&off!==on,'NIGHT_LIGHTS off: no lights of theirs, the night drawn otherwise');
    G.clock=t.DAY*.3;N.on=false;frame();const d0=px();N.on=true;frame();ok(d0===px(),'by day the frame the same either way')}
+  // ---- the light map (the owner, 2026-12-03: "In the night time it should be dark and the light from light source should be actually a
+  // thing"): the dark its own light where no light reaches, a light's own near its heart; the night darker than the tint's; by day none
+  {const M=t.NIGHT_SKY.map,on1=M.on,lum=()=>{const c=t.ctx.canvas,d=t.ctx.getImageData(0,0,c.width,c.height).data;let a=0;for(let i=0;i<d.length;i+=4)a+=d[i]+d[i+1]+d[i+2];return a/(d.length/4)/3};
+   try{dark(1);M.on=true;frame();const c=t.NightMap.c,d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,k=M.cell,rgb=(x,y)=>{const i=4*(Math.floor(y/k)*c.width+Math.floor(x/k));return [d[i],d[i+1],d[i+2]]};
+    let lo=1e9;for(let i=0;i<d.length;i+=4)lo=Math.min(lo,d[i]+d[i+1]+d[i+2]);const br=kind('br')[0],at1=rgb(br.x,br.y+br.g),A=M.amb;
+    ok(lo===A[0]+A[1]+A[2]&&at1[0]>200&&at1[0]>=at1[2]&&at1[2]>A[2],'a light map: the dark\'s own '+A+' where no light reaches, a brazier\'s pool '+at1+' (warm, at full its true colours)');
+    const on=lum();M.on=false;frame();const off=lum();ok(on<off,'the night darker than the tint\'s ('+on.toFixed(1)+' against '+off.toFixed(1)+' a px)');
+    G.clock=t.DAY*.3;M.on=false;frame();const d0=px();M.on=true;frame();ok(d0===px(),'by day the frame the same either way')}finally{M.on=on1}}
   // ---- the night's frame, timed: with them and without, frame by frame in turn
   // (here, and at a phone's 844 x 390 @3 as tests/visual/fireperf.js draws it)
   const view=(0,eval)('v=>{const o=[VW,VH,VS];if(v)[VW,VH,VS]=v;return o}'),med=a=>a.slice().sort((x,y)=>x-y)[a.length>>1];

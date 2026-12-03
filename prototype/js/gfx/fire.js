@@ -59,13 +59,14 @@ const fireAge=a=>FLAMES.ramp[Math.min(FLAMES.ramp.length-1,1+Math.floor((1-a)*(F
 /* the lights (render.js drawWorld, over the night's dark): each a glow, its reach and strength wavering on the noise of its id, with a
    flattened pool on the ground under it (g: px from the light down to the ground); light only, each fire draws its own flame.
    A steady light gives its own noise (k) and pulse (p), and its strength (s: 1 a fire's); a lit building its windows (w:
-   nightlights.js nightWindows). a: the darkness */
-function fireLights(cam,a){const t=fireTime(),G=FLAMES.glow;ctx.save();ctx.globalCompositeOperation='lighter';
-  for(const L of LIGHTQ){const id=L.id??L.x,k=L.k??fireNoise(t*1.4,id),r=Math.max(2,Math.round(L.r*(1+(L.p??G.pulse)*(2*k-1))));
+   nightlights.js nightWindows). a: the darkness. Under the light map (nightlights.js NightMap) only the halo: its reach haloR and
+   strength halo of it (NIGHT_SKY.map), the pool its */
+function fireLights(cam,a){const t=fireTime(),G=FLAMES.glow,M=NightMap.on()?NIGHT_SKY.map:null,hr=M?M.haloR:1,ha=M?M.halo:1;ctx.save();ctx.globalCompositeOperation='lighter';
+  for(const L of LIGHTQ){const id=L.id??L.x,k=L.k??fireNoise(t*1.4,id),r=Math.max(2,Math.round(L.r*hr*(1+(L.p??G.pulse)*(2*k-1))));
     if(L.w&&inSight(L.x+cam.x,L.y+cam.y))nightWindows(L,a);
     if(L.x+r<0||L.y-r>VH+1||L.x-r>VW+1||L.y+r+(L.g||0)<0||!inSight(L.x+cam.x,L.y+cam.y))continue;
-    const al=(.12+.28*a)*(.8+.5*k)*(L.s??1),s=fireGlow(r,false);ctx.globalAlpha=Math.min(1,al);ctx.drawImage(s,L.x-r,L.y-r);
-    if(L.g!=null){const p=fireGlow(r,true);ctx.globalAlpha=Math.min(1,al*G.pool);ctx.drawImage(p,L.x-r,L.y+L.g-(p.height>>1))}}
+    const al=(.12+.28*a)*(.8+.5*k)*(L.s??1)*ha,s=fireGlow(r,false);ctx.globalAlpha=Math.min(1,al);ctx.drawImage(s,L.x-r,L.y-r);
+    if(L.g!=null&&!M){const p=fireGlow(r,true);ctx.globalAlpha=Math.min(1,al*G.pool);ctx.drawImage(p,L.x-r,L.y+L.g-(p.height>>1))}}
   ctx.restore()}
 // (a light's picture by reach, drawn once and kept: round, or flattened for its pool; in G.steps crisp rings of strength, its
 // heart yellower than its rim)

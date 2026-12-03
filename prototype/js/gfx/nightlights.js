@@ -58,3 +58,27 @@ function nightWindows(L,a){const Q=NIGHT_LIGHTS,g=L.w,q=L.sc,X=L.x+L.ox,Y=L.y+L.
   for(let j=0;j<g.w.length;j++){const id=L.id*16+j;if(PX.hash(id,2,91)>=Q.share)continue;const s=nlAt(a,id,Q.dusk[0],Q.dusk[1]);if(s<=0)continue;const [x,y,w,h]=g.w[j];
     ctx.globalAlpha=Math.min(1,Q.glow*s*nlFlick(t,id));ctx.drawImage(g.pic,x,y,w,h,X+x*q,Y+y*q,w*q,h*q)}
   ctx.globalAlpha=g0}
+/* the night's light map (render.js WorldFrame night; the owner, 2026-12-03: "In the night time it should be dark and the light from
+   light source should be actually a thing"): a canvas a light map px every NIGHT_SKY.map.cell game px, filled with the dark's own
+   light (amb by the darkness), each light of the frame (LIGHTQ, in your sight) added to it soft and round, its pool flattened on the
+   ground under it; multiplied over the scene, so what a light reaches keeps its true colours and the rest goes dark. Kept between
+   frames (its canvas and its two pictures); drawing only */
+const NightMap={c:null,pics:{},
+  on:()=>!!NIGHT_SKY.map&&NIGHT_SKY.map.on&&FLAMES.on,
+  // (a light's picture, drawn once at 64 px a reach and scaled: its colour heart to rim, its strength (1 - d²)^fall; flat: its pool's)
+  pic(flat){const M=NIGHT_SKY.map,key=flat?'p':'g';if(this.pics[key])return this.pics[key];const R=64,w=2*R,h=flat?Math.round(w*M.flat):w,cy=h/2;
+    return this.pics[key]=mkc(w,h,g=>{const im=g.createImageData(w,h),d=im.data;
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++){const q=((x+.5-R)/R)**2+((y+.5-cy)/cy)**2;if(q>=1)continue;const v=Math.pow(1-q,M.fall),u=Math.sqrt(v),i=4*(y*w+x);
+        for(let j=0;j<3;j++)d[i+j]=Math.round(M.rim[j]+(M.heart[j]-M.rim[j])*u);d[i+3]=Math.round(255*v)}
+      g.putImageData(im,0,0)})},
+  // the map of the frame at darkness a, multiplied over the scene (ctx: the scene's, in game px)
+  draw(cam,a){const M=NIGHT_SKY.map,k=M.cell,w=Math.ceil((VW+1)/k)+1,h=Math.ceil((VH+1)/k)+1,t=fireTime(),G=FLAMES.glow;
+    this.c=grown(this.c,w,h);const g=this.c.getContext('2d'),A=M.amb.map(v=>Math.round(255+(v-255)*a)),gp=this.pic(false),pp=this.pic(true);
+    g.save();g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle='rgb('+A.join(',')+')';g.fillRect(0,0,w,h);
+    g.globalCompositeOperation='lighter';g.imageSmoothingEnabled=true;g.scale(1/k,1/k);
+    for(const L of LIGHTQ){const id=L.id??L.x,n=L.k??fireNoise(t*1.4,id),r=Math.max(2,L.r*(1+(L.p??G.pulse)*(2*n-1))),Q=L.w?M.room:M,R=r*Q.reach,P=r*Q.pool,gy=L.g!=null?L.y+L.g:null;
+      if(L.x+Math.max(R,P)<0||L.x-Math.max(R,P)>VW+1||L.y+R<0&&(gy==null||gy+P<0)||L.y-R>VH+1&&(gy==null||gy-P>VH+1)||!inSight(L.x+cam.x,L.y+cam.y))continue;
+      const s=Math.min(1,a*M.lift*(L.s??1)*(.85+.3*n));g.globalAlpha=s;g.drawImage(gp,L.x-R,L.y-R,2*R,2*R);
+      if(gy!=null){const ph=2*P*M.flat;g.globalAlpha=s*G.pool;g.drawImage(pp,L.x-P,gy-ph/2,2*P,ph)}}
+    g.restore();
+    ctx.save();ctx.globalCompositeOperation='multiply';ctx.imageSmoothingEnabled=true;ctx.drawImage(this.c,0,0,w,h,0,0,w*k,h*k);ctx.restore()}};

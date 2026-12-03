@@ -410,17 +410,49 @@
   // (the scale found for a plan turned to its fitYaws, kept: PX.modelFitClear() forgets them)
   const FITS=new Map();PX.modelFitClear=()=>FITS.clear();
 
+  /* depth (the owner, 2026-12-03: "Please make sure on the inside detail it should have a correct angle and depth, level of detail how
+     shading work"). An opening (a window's glass, a dark mouth: RECESS.open; a door's every letter but its frame's, RECESS.frame,
+     whatever its culture's colours) is set into its wall: in the shade of its lintel (its top row) and of its jamb on the light's
+     side (the light from the left: its left column), its glass there the dark's; the sill under it lit (its top to the light:
+     RECESS.sill); the glass's glint at its far corner, away from the shade; a flame, gold or a warm light (RECESS.glow) never
+     shaded. Read on the decal's own rows (dc.src), so the same at any detail. And the model shades itself: a pixel of a face turned to
+     the light whose way to it (the ground shadows' own, SUN: from behind, high on the left) another face of the model stands in, more
+     than CAST.near px nearer the light, a tone deeper: a tower's shade on the roof beside it, a chimney's on its roof.
+     PX.MODEL_DEPTH: both (recess, cast); on false, none: the models as before */
+  const RECESS={on:true,open:new Set([...'gGdeDXjmqa#']),frame:'tlpun.',glow:'oOyka',sill:'tlpbus'},CAST={on:true,near:1.5};PX.MODEL_DEPTH={recess:RECESS,cast:CAST};
+  // (the recess of a decal's pixel at (du, dv): 1 in the shade, 2 the glass's glint, -1 the sill under an opening, 0 else; side: +1 its
+  // u to the right on the screen (the light's jamb its left), -1 to the left)
+  function recess(dc,du,dv,side){if(!RECESS.on)return 0;const R=dc.src,h=R.length,w=R[0].length,c=Math.floor(du/dc.k),r=h-1-Math.floor(dv/dc.k),ch=R[r][c],
+      O=DOORISH.test(dc.kind)?x=>!RECESS.frame.includes(x):x=>RECESS.open.has(x),op=(r,c)=>r>=0&&r<h&&c>=0&&c<w&&O(R[r][c]);
+    if(!O(ch))return op(r-1,c)?-1:0;if(RECESS.glow.includes(ch))return 0;if(!op(r-1,c)||side&&!op(r,c-side))return 1;return ch==='g'&&side&&!op(r,c+side)&&!op(r+1,c)?2:0}
+  // (the model's own shade: its pixels in it, 1. Every face (the hidden ones too: they stand in the light's way all the same) drawn
+  // as seen from the light into a map of a px a cell, the nearest to the light kept; a pixel whose point lies more than near behind
+  // the map's nearest there, another face's, is in its shade; a face turned from the light (a wall toward the camera: the light is
+  // behind, high on the left) in its own half light already. dk: the detail)
+  function castShade(F,M,PT,fid,dk){const out=new Uint8Array(M*M);if(!CAST.on)return out;const D=nrm([-SUN[0],-SUN[1],1]),A=nrm([D[1],-D[0],0]),Bv=cross(A,D),near=CAST.near*dk;
+    const Q=F.map(f=>f.ghost?null:f.P.map(p=>[dot(p,A),dot(p,Bv)]));let a0=1e9,b0=1e9,a1=-1e9,b1=-1e9;
+    for(const P of Q)if(P)for(const [a,b] of P){a0=Math.min(a0,a);a1=Math.max(a1,a);b0=Math.min(b0,b);b1=Math.max(b1,b)}if(a0>a1)return out;
+    a0=Math.floor(a0)-1;b0=Math.floor(b0)-1;const W=Math.ceil(a1)-a0+2,H=Math.ceil(b1)-b0+2,dm=new Float32Array(W*H).fill(-1e9),im=new Int16Array(W*H).fill(-1);
+    for(let fi=0;fi<F.length;fi++){const P=Q[fi],f=F[fi];if(!P)continue;const nd=dot(f.n,D);if(Math.abs(nd)<1e-3)continue;const na=dot(f.n,A),nb=dot(f.n,Bv);
+      let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,ar=0;for(const [a,b] of P){x0=Math.min(x0,a);x1=Math.max(x1,a);y0=Math.min(y0,b);y1=Math.max(y1,b)}
+      for(let i=0;i<P.length;i++){const p=P[i],r=P[(i+1)%P.length];ar+=p[0]*r[1]-r[0]*p[1]}if(Math.abs(ar)<1e-6)continue;const sg=ar>0?1:-1;
+      for(let y=Math.floor(y0-b0);y<=Math.ceil(y1-b0);y++)for(let x=Math.floor(x0-a0);x<=Math.ceil(x1-a0);x++){if(x<0||y<0||x>=W||y>=H)continue;const pa=x+a0+.5,pb=y+b0+.5;let ins=true;
+        for(let i=0;i<P.length&&ins;i++){const p=P[i],r=P[(i+1)%P.length];if(sg*((r[0]-p[0])*(pb-p[1])-(r[1]-p[1])*(pa-p[0]))<-.35)ins=false}if(!ins)continue;
+        const d=(f.c-pa*na-pb*nb)/nd,k=y*W+x;if(d>dm[k]){dm[k]=d;im[k]=fi}}}
+    for(let q=0;q<M*M;q++){const fi=fid[q];if(fi<0||F[fi].flat||dot(F[fi].n,D)<=0)continue;const p=[PT[q*3],PT[q*3+1],PT[q*3+2]],x=Math.floor(dot(p,A)-a0),y=Math.floor(dot(p,Bv)-b0);if(x<0||y<0||x>=W||y>=H)continue;
+      const k=y*W+x;if(im[k]>=0&&im[k]!==fi&&dm[k]-dot(p,D)>near)out[q]=1}
+    return out}
   /* the model to pixels: each face's pixels (their centres inside it) on its plane, the nearest kept, then shaded */
   function render(spec,sc){
-    const {F,G,yaw,base,beds}=build(spec,sc),N=spec.cell||16,sd=spec.seed|0;
+    const {F,G,yaw,base,beds}=build(spec,sc),N=spec.cell||16,sd=spec.seed|0,DK=spec.detail>1?spec.detail|0:1;
     for(const f of F){if(f.cls==='roof'){const tp=f.P.reduce((a,q)=>q[2]>a[2]?q:a),d=sub(tp,f.O),pe=dot(d,f.eu);
         f.ev=nrm(sub(d,f.eu.map(x=>x*pe)));f.fh=dot(d,f.ev);f.fw=f.P.reduce((a,q)=>Math.max(a,dot(sub(q,f.O),f.eu)),0)*f.su}}
     let di=0;for(const d of spec.decals||[]){di++;const f=F.find(q=>q.name===d.wall&&!q.gable===!d.gable),rows=bigRows(DECAL[d.kind],spec.detail),w=rows[0].length,h=rows.length;
-      if(f){f.dec.push({id:di,kind:d.kind,rows,w,h,u0:Math.round((d.at==null?.5:d.at)*f.fw-w/2),v0:Math.max(f.foot&&!DOORISH.test(d.kind)?1:0,G.Z(d.z||0)),onGable:!!d.gable});continue}
+      if(f){f.dec.push({id:di,kind:d.kind,rows,src:DECAL[d.kind],k:DK,w,h,u0:Math.round((d.at==null?.5:d.at)*f.fw-w/2),v0:Math.max(f.foot&&!DOORISH.test(d.kind)?1:0,G.Z(d.z||0)),onGable:!!d.gable});continue}
       // (a round tower's side by its letter, 'name.S': the decal on its facets round the curve there, turned with the building)
       const dot=d.wall.lastIndexOf('.'),pn=d.wall.slice(0,dot),s=d.wall.slice(dot+1),fs=F.filter(q=>q.part===pn&&q.round);if(!fs.length||!SIDES[s])continue;
       const C=fs.reduce((a,q)=>a+q.fw,0),dv=G.dir(...SIDES[s]),c=((Math.atan2(dv[1],dv[0])/(2*Math.PI))%1+1)%1*C,u0=Math.round(c+((d.at==null?.5:d.at)-.5)*C/4-w/2),v0=G.Z(d.z||0);
-      for(const q of fs)if(u0<q.uo+q.fw&&u0+w>q.uo)q.dec.push({id:di,kind:d.kind,rows,w,h,u0,v0,main:u0+w/2>=q.uo&&u0+w/2<q.uo+q.fw})}
+      for(const q of fs)if(u0<q.uo+q.fw&&u0+w>q.uo)q.dec.push({id:di,kind:d.kind,rows,src:DECAL[d.kind],k:DK,w,h,u0,v0,main:u0+w/2>=q.uo&&u0+w/2<q.uo+q.fw})}
     // the screen: x, g - z, on a buffer with room round the cell
     const M=N*2,B=M*M,ox=M>>1,oy=Math.round(M*.7),depth=new Float32Array(B).fill(-1e9),fid=new Int16Array(B).fill(-1),PT=new Float32Array(B*3);
     for(let fi=0;fi<F.length;fi++){const f=F[fi];if(f.vis<=1e-4||f.ghost)continue;const S=f.P.map(p=>[p[0]+ox,p[1]-p[2]+oy]);
@@ -430,12 +462,15 @@
         const px=X+.5,py=Y+.5;let ins=true;for(let i=0;i<S.length&&ins;i++){const a=S[i],b=S[(i+1)%S.length];if(sg*((b[0]-a[0])*(py-a[1])-(b[1]-a[1])*(px-a[0]))<-1e-7)ins=false}if(!ins)continue;
         const wx=px-ox,wy=py-oy,t=(f.c-f.n[0]*wx-f.n[1]*wy)/f.vis,dd=t+f.prio*1e-3,q=Y*M+X;
         if(dd>depth[q]+1e-6){depth[q]=dd;fid[q]=fi;PT[q*3]=wx;PT[q*3+1]=wy+t;PT[q*3+2]=t}}}
+    const CS=castShade(F,M,PT,fid,DK);
     // shade every pixel a face won; note the walls' feet on the ground (for tufts) and the doors' steps (for a worn apron)
     // (and what each pixel is, for the season's overlays: its face, its (u, v) on it, its height, its tone by the light, its decal's letter)
     const RP=ramps(),col=new Uint8Array(B*3),A=new Uint8Array(B),DEC=new Int16Array(B),FL=new Uint8Array(B),GZ=new Uint8Array(B),SU=new Float32Array(B),SV=new Float32Array(B),SZ=new Float32Array(B),SB=new Uint8Array(B),SC=new Uint8Array(B),SM=new Uint8Array(B);
     for(let q=0;q<B;q++){const fi=fid[q];if(fi<0)continue;const f=F[fi],d=sub([PT[q*3],PT[q*3+1],PT[q*3+2]],f.O),u=dot(d,f.eu)*f.su+(f.uo||0),v=dot(d,f.ev),s=dot(f.ln||(f.ln=litN(f)),L);
-      const b=toneOf(f.cls==='lip'?'roof':f.cls,s);let mat,t,dk=0,step=false;
-      for(const dc of f.dec){const du=Math.floor(u)-dc.u0,dv=Math.floor(v)-dc.v0;if(du>=0&&du<dc.w&&dv>=0&&dv<dc.h){const ch=dc.rows[dc.h-1-dv][du];if(ch!=='.'){[mat,t]=DCOL[ch];if('gGde'.includes(ch))t=Math.min(3,t+(b>1?1:0));dk=dc.id;step=ch==='p'&&dv===0;SC[q]=ch.charCodeAt(0);break}}}
+      const b=Math.min(3,toneOf(f.cls==='lip'?'roof':f.cls,s)+CS[q]);let mat,t,dk=0,step=false;
+      for(const dc of f.dec){const du=Math.floor(u)-dc.u0,dv=Math.floor(v)-dc.v0;if(du>=0&&du<dc.w&&dv>=0&&dv<dc.h){const ch=dc.rows[dc.h-1-dv][du];if(ch!=='.'){[mat,t]=DCOL[ch];if('gGde'.includes(ch))t=Math.min(3,t+(b>1?1:0));
+        const rc=recess(dc,du,dv,Math.sign(f.eu[0]));if(rc===2)t=DCOL.G[1];else if(rc>0){if(ch==='g'||ch==='G')[mat,t]=['dark',3];else t=Math.min(3,t+1)}else if(rc<0&&RECESS.sill.includes(ch))t=Math.max(0,t-1);
+        dk=dc.id;step=ch==='p'&&dv===0;SC[q]=ch.charCodeAt(0);break}}}
       SU[q]=u;SV[q]=v;SZ[q]=PT[q*3+2];SB[q]=b;
       if(!dk)[mat,t]=texel(f,u,f.vo?v+f.vo:v,b,sd);
       SM[q]=MATI[mat];const c=RP[mat][Math.max(0,Math.min(3,t))];col[q*3]=c[0];col[q*3+1]=c[1];col[q*3+2]=c[2];A[q]=1;DEC[q]=dk;FL[q]=f.flat?1:f.fine?2:0;

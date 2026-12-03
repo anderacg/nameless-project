@@ -81,8 +81,18 @@ const WEATHER={on:true,
 /* the night on the map (gfx/render.js WorldFrame night; the owner, 2026-11-30: "The night seems not dark enough"): the scene
    multiplied toward tint, deep of the way at the darkest (a light px keeps tint's share of its colour: 26% of its red, 31% of its
    green, 55% of its blue), then a thin veil of veil's colour, its last its strength at the darkest; both by the clock's darkness
-   (core/clock.js). It was the veil alone, 34% strong: a px kept two thirds of its light. The fires' glow and the fireflies after it */
-const NIGHT_SKY={tint:'rgb(64,78,140)',deep:.8,veil:[10,14,50,.12]};
+   (core/clock.js). It was the veil alone, 34% strong: a px kept two thirds of its light. The fires' glow and the fireflies after it.
+   map (the owner, 2026-12-03: "In the night time it should be dark and the light from light source should be actually a thing"): the
+   dark is a light map multiplied over the scene (gfx/nightlights.js NightMap), in place of tint and veil: amb the dark's own light at
+   its darkest (a px keeps 15% of its red, 19% of its green, 38% of its blue), white by day; each light (LIGHTQ) adds itself to it,
+   its colour from heart to rim, its strength falling off as (1 - d²)^fall, reach its reach (L.r) times, lift its strength; its pool
+   (L.g) flattened by flat on the ground under it, pool times its reach; a lit building's (its windows': L.w) room's reach and pool
+   instead, its light out of its door and windows, not over its walls (a castle's reach is a lot's); so a light shows the true colours round it and the dark
+   keeps the rest. cell: game px a light map px. Then over it, light only: a halo at each light (halo its strength, haloR its reach
+   of the fire's old glow), the windows, the fireflies. shade: the share of the day's shadows gone at the darkest (no sun). on
+   false: tint and veil as before */
+const NIGHT_SKY={tint:'rgb(64,78,140)',deep:.8,veil:[10,14,50,.12],
+  map:{on:true,amb:[38,48,96],cell:2,reach:2.6,pool:3,flat:.55,heart:[255,232,190],rim:[255,138,58],fall:2.2,lift:1.15,room:{reach:.9,pool:1.6},halo:.25,haloR:.55,shade:.65}};
 /* the world's lights at night (gfx/nightlights.js; the owner, 2026-11-30: "Make night lighting across the world"). on: false (or
    FLAMES off), none: the world as before. A building's windows: its model's glass pixels by their letter (glass: its colour's index
    in col), added over the dark glow strong; each window comes on as the darkness (Clock.darkness) passes its own between dusk[0] and

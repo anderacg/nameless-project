@@ -540,11 +540,13 @@ class WorldFrame{
     drawGrid(cam.x,cam.y,VW+1,VH+1,cam.x,cam.y,1);
     if(G.place)drawPlace(cam);
   }
-  /* night. The dark over everything drawn so far, then what lights it: every fire's glow (LIGHTQ, queued by the entries that burn as
-     they drew: fire.js fireLights), the fireflies (ambient.js ambientGlow). A new light is a push into LIGHTQ from its entry's f. */
+  /* night. The dark over everything drawn so far, lit where the lights reach (nightlights.js NightMap: LIGHTQ, queued by the entries
+     that burn as they drew), then their light itself: every fire's halo, the windows (fire.js fireLights), the fireflies (ambient.js
+     ambientGlow). A new light is a push into LIGHTQ from its entry's f. */
   night(){const {cam}=this;
     const a=darkness();
-    if(a>0){const N=NIGHT_SKY,v=N.veil;ctx.save();ctx.globalCompositeOperation='multiply';ctx.globalAlpha=a*N.deep;ctx.fillStyle=N.tint;ctx.fillRect(0,0,VW+1,VH+1);ctx.restore();
+    if(a>0&&NightMap.on())NightMap.draw(cam,a);// (the light map, the lights' true colours in the dark: nightlights.js)
+    else if(a>0){const N=NIGHT_SKY,v=N.veil;ctx.save();ctx.globalCompositeOperation='multiply';ctx.globalAlpha=a*N.deep;ctx.fillStyle=N.tint;ctx.fillRect(0,0,VW+1,VH+1);ctx.restore();
       ctx.fillStyle='rgba('+v[0]+','+v[1]+','+v[2]+','+(a*v[3]).toFixed(3)+')';ctx.fillRect(0,0,VW+1,VH+1)}// (NIGHT_SKY, data/weather.js)
     // torchlight: a warm glow over the dark, pulsing unevenly, its pool on the ground; light only, each fire draws its own flame
     // (fire.js fireLights). FLAMES off: as it was, a round glow and a small flame of its own, flickering

@@ -33,6 +33,7 @@ The game draws every building, site and camp on the world map as a model of `bui
 - **Land:** `spec.env` is the climate (`desert`, `swamp`, `frost`) or a landscape the Vale builds for (`forest`, `highland`, `coast`); `spec.snow` 0–1 the snow overlay (kept to thirds).
 - **Fortification and levels:** `spec.fort` (0–3) the walls of a centre; `spec.lv` (1–3) an estate's level.
 - **Flags and fires:** a model that flies one returns `flag` (its pole's foot, cell px); a camp returns `marks.fire`, where the game stands its flame (`PX.flame`).
+- **Depth** (2026-12-03): openings set into their walls (`model.js` `recess`: the lintel's and the left jamb's shade, a lit sill, the glass's glint) and each model's own cast shade (`castShade`: a shadow map from the light, the ground shadows' `SUN`); `PX.MODEL_DEPTH.recess.on` and `.cast.on` false, the models as before.
 - **Sites:** `PX.MODEL_SITES` (ruins 32, cave 32: a heap of rough rock in four looks by its seed, its mouth low in the rock, no straight edge (2026-12-03); crypt 32: a mausoleum, a barrow or a dungeon's stair by seed % 3; shrine 16, `spec.glow`) by `PX.buildingModel`; the camps by `PX.clusterModel` (`camp` and `travelers` 32, `hideout` 64).
 
 

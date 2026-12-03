@@ -411,7 +411,7 @@ const SHADOW={a:PX.MODEL_SHADE,col:[20,24,12]};let SHM=null;
 // the shadow pass: the entries' sh ([picture, x, y] on the screen) as one mask, laid once
 function drawShadows(list){let any=false;for(const e of list)if(e.sh){any=true;break}if(!any)return;const W=ctx.canvas.width,H=ctx.canvas.height;
   if(!SHM||SHM.width!==W||SHM.height!==H)SHM=mkc(W,H,()=>{});const g=SHM.getContext('2d', { willReadFrequently: true });g.clearRect(0,0,W,H);for(const e of list)if(e.sh)g.drawImage(e.sh[0],e.sh[1],e.sh[2]-(e.x!=null?liftAt(e.x,e.ly??e.y):0));
-  ctx.globalAlpha=SHADOW.a;ctx.drawImage(SHM,0,0);ctx.globalAlpha=1}
+  ctx.globalAlpha=SHADOW.a*(NightMap.on()?1-NIGHT_SKY.map.shade*darkness():1);ctx.drawImage(SHM,0,0);ctx.globalAlpha=1}// (no sun at night: NIGHT_SKY.map.shade)
 
 /* camps and sites (sites.js), each its model (engine/buildmodels.js) in its climate's make, the frost's snow on it: a bandits' camp
    (PX.clusterModel camp, 32: one or two tents round a fire), a hideout (64: three tents in a ring of stakes) and travellers (32: a
