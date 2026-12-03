@@ -96,6 +96,9 @@ class WorldMap{
   pondsAt(){const L=[...(this.ponds||[]),...(this.oases||[])];let m=this._ponds;
     if(!m||m.n!==L.length){m=new Map();for(const p of L)for(const j of p.tiles)m.set(j,p);m.n=L.length;Object.defineProperty(this,'_ponds',{value:m,configurable:true,writable:true})}return m}
 }
+// (the covers made while the game loads, not at the first fight on the map, which they held up a moment (the owner, 2026-12-03: the
+//  largest world's stall when a band meets you): session.js begin and save.js loadGame's last step)
+function coversWarm(){if(WM)WM.covers()}
 /* what a generated world's battle reads beside its tile (WorldMap#siteNear): pure, the least weight another climate must have at one of
    the 9 tiles for the field to mix (the covers fade to 0 some 4 tiles off a border); wood, a road's wood neighbours for a lane (as the
    art's, worldart.js GENART.wood); lots, the tiles each way it looks for buildings and fields */

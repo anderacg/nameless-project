@@ -107,13 +107,14 @@ const GEN_GLADE={min:80,every:420,apart:14,edge:4,r:[3.6,5],rough:.3,scale:3,rin
 const GEN_RELIEF={per:11,smooth:2,hill:[3,8],bank:2};
 // (a cubic B-spline's four weights at t (0-1), and A (a cw x ch grid) by them at grid point (u, v): smooth, never along the grid)
 const labBS=t=>{const t2=t*t,t3=t2*t;return [(1-t)*(1-t)*(1-t)/6,(3*t3-6*t2+4)/6,(-3*t3+3*t2+3*t+1)/6,t3/6]};
-// (labAt for several grids of one size at a place: the weights once (labWeights, into LABW/LABB, no arrays made), each grid's sum in
-//  labAt's own order (labSum): the same numbers)
-const LABW=new Float64Array(8),LABB=new Int32Array(2);
+// (labAt for several grids of one size at a place: the weights and the 4 x 4 cells' columns and rows once (labWeights, into LABW/LABB,
+//  no arrays made), each grid's sum in labAt's own order (labSum, the grids of labWeights' size): the same numbers)
+const LABW=new Float64Array(8),LABB=new Int32Array(8);
 function labBSInto(t,O,o){const t2=t*t,t3=t2*t;O[o]=(1-t)*(1-t)*(1-t)/6;O[o+1]=(3*t3-6*t2+4)/6;O[o+2]=(-3*t3+3*t2+3*t+1)/6;O[o+3]=t3/6}
-function labWeights(cw,ch,u,v){u=Math.max(0,Math.min(cw-1.001,u));v=Math.max(0,Math.min(ch-1.001,v));const bx=Math.floor(u),by=Math.floor(v);LABB[0]=bx;LABB[1]=by;labBSInto(u-bx,LABW,0);labBSInto(v-by,LABW,4)}
-function labSum(A,cw,ch){const bx=LABB[0],by=LABB[1];let s=0;
-  for(let b=0;b<4;b++){const row=Math.max(0,Math.min(ch-1,by+b-1))*cw;let r=0;for(let a=0;a<4;a++)r+=LABW[a]*A[row+Math.max(0,Math.min(cw-1,bx+a-1))];s+=LABW[4+b]*r}return s}
+function labWeights(cw,ch,u,v){u=Math.max(0,Math.min(cw-1.001,u));v=Math.max(0,Math.min(ch-1.001,v));const bx=Math.floor(u),by=Math.floor(v);labBSInto(u-bx,LABW,0);labBSInto(v-by,LABW,4);
+  for(let a=0;a<4;a++){LABB[a]=Math.max(0,Math.min(cw-1,bx+a-1));LABB[4+a]=Math.max(0,Math.min(ch-1,by+a-1))*cw}}
+function labSum(A){const W=LABW,I=LABB;let s=0;
+  for(let b=4;b<8;b++){const row=I[b];s+=W[b]*(W[0]*A[row+I[0]]+W[1]*A[row+I[1]]+W[2]*A[row+I[2]]+W[3]*A[row+I[3]])}return s}
 function labAt(A,cw,ch,u,v){u=Math.max(0,Math.min(cw-1.001,u));v=Math.max(0,Math.min(ch-1.001,v));const bx=Math.floor(u),by=Math.floor(v),wx=labBS(u-bx),wy=labBS(v-by);let s=0;
   for(let b=0;b<4;b++){const row=Math.max(0,Math.min(ch-1,by+b-1))*cw;let r=0;for(let a=0;a<4;a++)r+=wx[a]*A[row+Math.max(0,Math.min(cw-1,bx+a-1))];s+=wy[b]*r}return s}
 // (f to the power p, p 1 or more: its whole power multiplied out, the rest between it and the next; no Math.pow in the generator)
@@ -159,8 +160,8 @@ function labTerrain(s,R,cw,ch,k,K,D){const T=LAB_GEN,N=cw*ch,W=cw*k,H=ch*k,A=W*H
    (the lab's noise, amp levels at sc lab px, calm by CL), the hills, and the ranges and uplands roughed by the lab's peak noise and
    stepped in its shelves (engine/worldlab.js elev); levels, the sea under 0 */
 function labField(L,cw,ch,k,seed){const T=LAB_GEN,S=T.steps,s=(seed|0)+911,q=32*k;
-  return (x,y)=>{const u=x/q-.5,v=y/q-.5;let e=labAt(L.CB,cw,ch,u,v)+(gfbm(x/T.roll.sc,y/T.roll.sc,s,4)-.5)*T.roll.amp*labAt(L.CL,cw,ch,u,v)+labAt(L.HL,cw,ch,u,v);
-    const mm=labAt(L.M,cw,ch,u,v);if(mm>.05){const M=mm*(.8+.4*gfbm(x/T.ranges.detail,y/T.ranges.detail,s+23,3)),kq=M/S.band,fl=Math.floor(kq),sh=1+(S.sharp-1)*sstep((gfbm(x/S.sc,y/S.sc,s+24,2)-S.at)/.2);
+  return (x,y)=>{labWeights(cw,ch,x/q-.5,y/q-.5);const cb=labSum(L.CB,cw,ch),cl=labSum(L.CL,cw,ch),hl=labSum(L.HL,cw,ch),mm=labSum(L.M,cw,ch);// (the weights once for its four grids: labAt's numbers)
+    let e=cb+(gfbm(x/T.roll.sc,y/T.roll.sc,s,4)-.5)*T.roll.amp*cl+hl;if(mm>.05){const M=mm*(.8+.4*gfbm(x/T.ranges.detail,y/T.ranges.detail,s+23,3)),kq=M/S.band,fl=Math.floor(kq),sh=1+(S.sharp-1)*sstep((gfbm(x/S.sc,y/S.sc,s+24,2)-S.at)/.2);
       e+=(fl+labPow(kq-fl,sh))*S.band}
     return e}}
 /* the land as the map draws it (landHeight; fresh: made again, the land changed): the lab's land, and over it, smooth, what the stages
