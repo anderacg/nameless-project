@@ -22,7 +22,7 @@ try{
  t.updateHUD(true);{const tags=[...document.querySelectorAll('#stats .pc-tags .tag')].map(x=>x.textContent);ok(tags.includes('In camp')&&document.getElementById('campBtn').classList.contains('on'),'the card says In camp, the dock’s Camp is lit')}
  {const L=t.supplyLand();ok(t.staminaRate(false,t.drinkNext(L),L).n===S.rest.camp,'in camp stamina comes back +'+S.rest.camp+' an hour');const b0=P.bsta;t.supplyHour();ok(Math.abs(P.bsta-b0-S.rest.camp)<1e-9,'and an hour passes so ('+Math.round(b0)+' → '+Math.round(P.bsta)+')')}
  Kit.key('KeyZ','z');ok(!!P.camp?.pack,'Z again: packing begins');packed();ok(!P.camp&&msgs(/breaks camp/)===1,'the camp is struck after packing');
- document.getElementById('campBtn').click();ok(!!P.camp,'the dock’s Camp makes camp');document.getElementById('campBtn').click();packed();ok(!P.camp,'and packs it before leaving');
+ document.getElementById('campBtn').click();t.act('road-camp');ok(!!P.camp,'the dock’s Camp opens the road guide; its Make camp makes camp');document.getElementById('campBtn').click();t.act('road-pack');packed();ok(!P.camp,'and its Pack camp packs it before leaving');
  // ---- a travel order breaks it
  reset();t.makeCamp();P.tx=P.x+60;P.ty=P.y;t.updateWorld(.05);ok(!!P.camp?.pack&&P.tx!=null,'a travel order starts packing');packed();t.updateWorld(.05);ok(!P.camp&&P.tx!=null,'then the band marches');
  // ---- not inside a holding
@@ -48,7 +48,7 @@ try{
   ok(!wait()&&mine.every(u=>u.hp>0&&!u.left)&&seen.some(n=>n>0&&n<mine.length),'they come out one after another, a man every '+t.CAMP_WAKE.gap+' s of the battle (all out after '+took.toFixed(1)+' s; '+seen.slice(0,6).join(', ')+' still in)');
   b.over=true;b.endT=0;ev('B=null');t.fieldDone();Kit.world()}
  // ---- drawn at your figure, and saved
- reset();t.makeCamp();{const E=[];t.bandCampEnts(E,{x:Math.floor(P.x-t.VW/2),y:Math.floor(P.y-t.VH/2)});let err='';t.ctx.save();try{for(const e of E)e.f()}catch(x){err=x.message}t.ctx.restore();ok(!err&&E.length>=2,'the camp, its tents and a fire, is drawn ('+E.length+' pieces)'+(err?' ('+err+')':''));
+ reset();t.makeCamp();P.camp.at-=1;P.camp.up=P.camp.at+1.01;{const E=[];t.bandCampEnts(E,{x:Math.floor(P.x-t.VW/2),y:Math.floor(P.y-t.VH/2)});let err='';t.ctx.save();try{for(const e of E)e.f()}catch(x){err=x.message}t.ctx.restore();ok(!err&&E.length>=2,'the camp, its tents and a fire, is drawn ('+E.length+' pieces)'+(err?' ('+err+')':''));
   // (its tents stand with the trees and houses since c463fba (the owner: walking behind things): each one in sight registered for the
   //  overdraw (st), so a man behind it shows through; the fire, flat, never)
   const F=E[E.length-1],tents=E.slice(0,-1);
@@ -69,7 +69,7 @@ try{
     window.drawTravelDetection=aside(dt);
     const wb=t.WORLD_BATTLE.on;t.WORLD_BATTLE.on=true;try{t.drawWorld()}finally{t.WORLD_BATTLE.on=wb;window.marchDraw=ps;window.bannerAt=ba;window.drawTravelDetection=dt}return{hero,bn}};
   reset();const a=draws();ok(a.hero>0&&!a.bn.includes(P),'(out of camp your figure is drawn, no banner over it: its banner is on its card)');
-  t.makeCamp();{const p=t.CampSite.pitching('you',t.partySize());ok(p,'pitching: the camp goes up a tent after another, your men standing by (world/campsite.js)')}t.CampSite.t0.set('you',performance.now()/1000-99);const b=draws(),pole=b.bn.find(o=>o!==P&&o.faction==='player'),c=t.campAt(P.x,P.y),px=pole&&pole.x-2,py=pole&&pole.headY()-t.BANNER_GAP;
+  t.makeCamp();{const p=t.CampSite.pitching('you',t.partySize());ok(p,'pitching: the camp goes up a tent after another, your men standing by (world/campsite.js)')}P.camp.up=P.camp.at;const b=draws(),pole=b.bn.find(o=>o!==P&&o.faction==='player'),c=t.campAt(P.x,P.y),px=pole&&pole.x-2,py=pole&&pole.headY()-t.BANNER_GAP;
   ok(!!P.camp&&!b.hero&&!b.bn.includes(P),'in camp your figure, host and the banner over you are not drawn');
   {const L=t.CampSite.lay.get('you')?.p||[];ok(pole&&L.some(q=>Math.abs(pole.x-q.x)<=12&&Math.abs(pole.y-q.y)<=4),'your banner stands on a pole planted in the camp, beside its first tent'+(pole?' ('+Math.round(pole.x)+','+Math.round(pole.y)+')':''))}
   const at=[P.x,P.y];t.breakCamp();packed();const d=draws();ok(d.hero>0&&!d.bn.some(o=>o!==P&&o.faction==='player')&&P.x===at[0]&&P.y===at[1],'the camp broken, your figure is drawn again at its spot')}
@@ -113,9 +113,11 @@ try{
  Kit.begin('soldier',4242);ok(!P.camp,'a new game: no camp');
  // ---- a makeshift camp (the owner, 2026-11-15: "The player camp seems too big for the first level, make it like makeshift camp. Same
  // goes for poor group of people"; world/campsite.js CAMP_SITE.makeshift)
- {const M=t.CAMP_SITE.makeshift,C=t.CampSite,lv=P.level,tr=P.troops;try{P.level=1;P.troops={hum_levy:8};const c=C.yours(P.x,P.y);
+ {const M=t.CAMP_SITE.makeshift,C=t.CampSite,lv=P.level,tr=P.troops;try{ev('BAND=freshBand()');P.level=1;P.troops={hum_levy:8};const c=C.yours(P.x,P.y);
    ok(C.humble()&&c.makeshift&&c.per===M.per&&C.tents(c.n,c.per,c.most)===2,'your first camp a makeshift one: '+C.tents(c.n,c.per,c.most)+' tents for '+c.n+' men, lean-tos and pup tents ('+M.styles.join(', ')+'), bedrolls by the fire');
-   P.level=M.level;P.troops={hum_levy:M.men+4};const f=C.yours(P.x,P.y);ok(!C.humble()&&!f.makeshift&&C.tents(f.n)===Math.ceil(f.n/t.CAMP_SITE.men),'grown (level '+M.level+', '+f.n+' men): an army\'s camp, its commander\'s pavilion and tents')}finally{P.level=lv;P.troops=tr}
+   P.level=M.level;P.troops={hum_levy:M.men+4};ok(C.humble()&&C.yours(P.x,P.y).makeshift,'grown, it stays as it is till you make camp again (the owner, 2026-12-03: "stay the same until upgrades")');
+   ok(C.upgrade()&&!C.upgrade(),'making camp so upgrades it, once');const f=C.yours(P.x,P.y);ok(!C.humble()&&!f.makeshift&&C.tents(f.n)===Math.ceil(f.n/t.CAMP_SITE.men),'grown (level '+M.level+', '+f.n+' men): an army\'s camp, its commander\'s pavilion and tents');
+   P.troops={hum_levy:3};C.upgrade();ok(!C.humble()&&!C.yours(P.x,P.y).makeshift,'and so for good: fewer men never take it back to lean-tos')}finally{P.level=lv;P.troops=tr}
   const poor=t.ENCAMP_KINDS.filter(k=>k.poor).map(k=>k.key);ok(poor.includes('refugees')&&t.ENCAMP_KINDS.filter(k=>k.poor).every(k=>k.tents.styles.every(s=>['leanto','pup','hut'].includes(s))),'poor groups\' camps makeshift too: '+poor.join(', '))}
 }catch(e){o.push('EXC '+e.message+' '+e.stack)}finally{window.toast=toast0}
 const d=document.createElement('pre');d.id='OUT';d.textContent=o.concat(ERR.map(e=>'ERR '+e)).join('\n');document.body.appendChild(d)};

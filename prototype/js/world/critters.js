@@ -48,7 +48,7 @@ class Herd extends WorldObject{
       ctx.save();ctx.translate(x,y-(cut?0:q.up));ctx.scale(sx,a.k);if(cut){ctx.beginPath();ctx.rect(bx-8,by-8,a.s.width+16,a.s.height+8-cut);ctx.clip()}ctx.drawImage(a.s,bx,by);ctx.restore();
       if(cut)drawWading(a.s,x,y,sx,a.k,bx,by,cut,v0+i,go,cam);
     }})})}
-  tip(){const D=CRITTERS[this.id];return this.wild?'<b>'+D.n+(this.n>1?' ×'+this.n:'')+'</b><small>Wild game</small><span class="act">Click: hunt</span>':''}// (livestock: never hovered)
+  tip(){const D=CRITTERS[this.id];return this.wild?'<b>'+(this.n>1?D.n+' ×'+this.n:D.one[0].toUpperCase()+D.one.slice(1))+'</b><small>Wild game</small><span class="act">Click: hunt</span>':''}// (livestock: never hovered)
 }
 const asHerd=asClass(Herd);
 /* (each of a herd's animals drawn by what the herd does (HERD_MIND st): fleeing, a gallop, its bounders leaping (WILD_LIFE.bound px,
@@ -173,7 +173,8 @@ function spawnCritter(initial){
   for(let k=0;k<200;k++){
     const x=R.int(2,MW-3)*TILE+8,y=R.int(2,MH-3)*TILE+8,tags=habitatAt(x,y);
     if(!D.where.some(w=>tags.includes(w))||wildTame(x,y)||D.where.includes('forest')&&!tags.includes('forest')&&R.next()>CRITTER_WOODS.keep||D.rare&&tags.some(g=>D.rare[g]!=null&&R.next()>D.rare[g])||Math.hypot(x-P.x,y-P.y)<WORLD_SCALE.spawn.critter[initial?0:1]||TOWNS.some(t=>Math.hypot(t.x-x,t.y-y)<WORLD_SCALE.spawn.critterHold))continue;
-    W.critters.push(asHerd({crit:true,id,x,y,hx:x,hy:y,n:R.int(D.herd[0],D.herd[1]),t:0,a:0,dir:1,tire:0,cool:0}));return;
+    const n=R.int(D.herd[0],D.herd[1]),lone=n>1&&loneAt('game',x,y);// (lone: one alone that never regrows, data/world.js LONE)
+    W.critters.push(asHerd({crit:true,id,x,y,hx:x,hy:y,n:lone?1:n,...(lone?{lone:1}:{}),t:0,a:0,dir:1,tire:0,cool:0}));return;
   }
 }
 // can this kind of livestock stand here? its own ground and climate, never a road, a holding's yard, or another estate's plot
@@ -248,7 +249,7 @@ function initCritters(){TOWNS.filter(t=>t.T.herds).forEach(spawnHerd);for(let i=
 function critterDay(){
   const R=critRng(),D=density(WM);
   for(let k=0;k<D.daily.critters;k++)if(W.critters.filter(c=>!c.home).length<D.critterCap&&R.chance(.7))spawnCritter(false);
-  for(const c of W.critters){herdKind(c);const D=CRITTERS[c.id];if(c.n<D.herd[1]&&R.chance(c.home?.35:.15))c.n++}
+  for(const c of W.critters){herdKind(c);const D=CRITTERS[c.id];if(c.n<D.herd[1]&&!c.lone&&R.chance(c.home?.35:.15))c.n++}
   TOWNS.filter(t=>t.T.herds&&!herdOf(t)&&R.chance(.25)).forEach(spawnHerd);
 }
 // Nearby people and beasts spook game even outside the player's view. Runtime caches never enter saves.

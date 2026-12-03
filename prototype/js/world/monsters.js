@@ -30,7 +30,7 @@ class Monster extends Party{
       ctx.save();ctx.translate(sx,sy-lift);if(Y?m.dir<0:faceDir(m)<0)ctx.scale(-1,1);ctx.drawImage(s,-(w>>1),-s.height+2);ctx.restore();
       if(!Y&&DEV.on)txt((m.n>1?m.n+' ':'')+'Lv'+m.lv,sx,sy-h,STANCE_COL[M.aggro||stance(monPower(m))==='afraid'?stance(monPower(m)):'wary'],'center')}})}
   mapDot(V){const Y=MONSTERS[this.id].mythic;return yourSight(V).sees(this.x,this.y)?[Y?'#ff7a30':'#c58af0',Y?2:1]:null}
-  tip(){const M=monOf(this);return '<b>'+(this.eater?Death.nameOf(this)+', ':'')+(M.n||this.id)+(this.n>1?' ×'+this.n:'')+'</b><small>Level '+this.lv+tipOdds(monPower(this))+(this.id==='wolf'&&this.alpha?', Led by an Alpha Wolf':'')+'</small><span class="act">Click: fight</span>'}
+  tip(){const M=monOf(this);return '<b>'+(this.eater?Death.nameOf(this)+', ':'')+(this.n===1&&!MONSTERS[this.id].mythic&&ST[M.unit]?'Lone '+ST[M.unit].n.toLowerCase():(M.n||this.id)+(this.n>1?' ×'+this.n:''))+'</b><small>Level '+this.lv+tipOdds(monPower(this))+(this.id==='wolf'&&this.alpha?', Led by an Alpha Wolf':'')+'</small><span class="act">Click: fight</span>'}
   // as one side of a fight on the map (fights.js), the face every party there shows: its fighters (n of its kind), its strength
   // (monPower; in a fight, its fighters at its level), its name, no realm; it loses its fighters one by one (n goes down)
   get troops(){return monsterTroops(this)}
@@ -71,7 +71,7 @@ class MonsterRegions{
   static count(id,tier,n){return Math.max(1,Math.ceil(n*MONSTER_REGIONS.packScale[tier]))}
   // Descending level weights use one draw from the existing monster stream.
   static level(area,r){const n=area.hi-area.lo+1;let roll=r.int(0,n*(n+1)/2-1);for(let i=0;i<n;i++){const weight=n-i;if(roll<weight)return area.lo+i;roll-=weight}return area.hi}
-  static birth(id,x,y,r){const M=MONSTERS[id],area=this.at(x,y),m=asMonster({id,x,y,hx:x,hy:y,lv:this.level(area,r),n:this.count(id,area.tier,r.int(M.count[0],M.count[1])),t:0,a:0,cool:0});
+  static birth(id,x,y,r){const M=MONSTERS[id],area=this.at(x,y),n=this.count(id,area.tier,r.int(M.count[0],M.count[1])),m=asMonster({id,x,y,hx:x,hy:y,lv:this.level(area,r),n:loneAt('beast',x,y)?1:n,t:0,a:0,cool:0});
     if(area.tier>=MONSTER_REGIONS.alphaTier&&wolfAlphaAt(m))m.alpha=1;const breed=area.tier>=MONSTER_REGIONS.breedTier&&breedAt(id,x,y,habitatAt(x,y));if(breed)m.breed=breed;W.monsters.push(m);return m;
   }
   static threat(foes,mine=partyPower()){let risk=0;for(const edge of MONSTER_REGIONS.risk)if(foes/Math.max(1,mine)>=edge)risk++;return{risk,stars:risk+1,word:MONSTER_REGIONS.words[risk]}}

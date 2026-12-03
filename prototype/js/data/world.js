@@ -351,6 +351,12 @@ const DENSITY={
       sites:{cave:['land',.35],hideout:['wild',1],ruins:['land',.35],shrine:['land',.35],goblins:['wild',1],crypt:['land',.35]}},
     daily:{bandits:'bandits',monsters:'monsterCap',critters:'critterCap'}}
 };
+/* lone ones (the owner, 2026-12-03: "Make enemy or monster can be a group of one unit as well. Same goes for wildlife"): the share of
+   new packs of beasts (beast: world/monsters.js MonsterRegions.birth), outlaw bands (outlaw: world/world.js spawnBandit; no chieftain,
+   none coming back to it) and wild herds (game: world/critters.js spawnCritter; it never regrows) that are one alone. Told by the
+   spot's hash (salt), never a draw, so the world's dice fall as before */
+const LONE={beast:.15,outlaw:.1,game:.2,salt:4321};
+function loneAt(k,x,y,s=0){return PX.hash(Math.round(x),Math.round(y),LONE.salt+s)<LONE[k]}
 // a world's land: its tiles not water (a ford is water), counted once (kept off every list and hash, as WorldMap's _site)
 function worldLand(m){if(m._land==null)Object.defineProperty(m,'_land',{value:m.kind.reduce((n,k)=>k===T_WATER||k===T_FORD?n:n+1,0),configurable:true});return m._land}
 // a world's ports: its holdings with a port, counted once the world is in (as it first stands: a new game counts first; a port

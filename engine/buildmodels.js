@@ -433,21 +433,20 @@
     // and moss on its crown, scree at its foot; sandstone in the desert, dark rock in the swamp, grey granite (the frost's snow on it)
     // (one of four by its seed: an outcrop; a tall cliff face hung with ivy, a crag jutting over its mouth; a low wide mound, its mouth
     // a long dark slot; a mouth between twin crags, bones before it)
-    cave(Q,o){const d=o.d,rk={desert:'sandrock',swamp:'darkrock'}[o.env]||'rock',moss=o.env==='desert'?0:o.env==='swamp'?.5:.35,s=o.seed,L=d.chance(.5)?-1:1,v=d.int(0,3);Q.role='cave';
+    cave(Q,o){const d=o.d,rk={desert:'sandrock',swamp:'darkrock'}[o.env]||'rock',moss=o.env==='desert'||o.env==='frost'?0:o.env==='swamp'?.5:.35,s=o.seed,L=d.chance(.5)?-1:1,v=d.int(0,3);Q.role='cave';
       const scree=pts=>{for(const [a,b,k] of pts)Q.prop('boulder',[a*L,b],0,k);if(o.env==='swamp')Q.bed([-6,6],[10,14],'water')};
-      if(v===1){crag(Q,'m',[0,-8],13,12,6,rk,moss,s);crag(Q,'m2',[L*10,-5],6,7,5,rk,moss,s+1);Q.box('f0',[-9,9],[1,5],[0,11],rk,{top:true,topMat:moss?'moss':rk});
-        crag(Q,'ov',[L*-3,3],5,10,3,rk,moss,s+3);Q.dec('f0.S','Cave2',.6,0);if(moss)Q.dec('f0.S','Ivy',.85,5);if(moss)Q.dec('f0.S','Ivy',.15,6);
+      // (its mouth, low in the rock's face (the owner, 2026-12-03: "make a caves not look like a man-made"): a dark opening, rough
+      // lumps of rock either side of it and a lip of rock over it, so no straight edge nor flat top shows round it)
+      const mouth=(x,y,w,h)=>{Q.box('f0',[x-w,x+w],[y,y+2],[0,h],rk,{top:true,topMat:rk});Q.dec('f0.S','Cave2',.5,0);
+        crag(Q,'jl',[x-w-3.2,y-.4],3.2,h,3,rk,moss,s+5);crag(Q,'jr',[x+w+3,y-.2],3,h-1,3,rk,moss,s+6);crag(Q,'lip',[x,y-w-.2],w+1.6,h-1,4,rk,moss,s+7)};
+      if(v===1){crag(Q,'m',[0,-9.5],12,12,6,rk,moss,s);crag(Q,'m2',[L*10,-5],6,7,5,rk,moss,s+1);mouth(0,5.5,5,6);
         scree([[-10,7,1.3],[9,8,1.2],[-5,9,.8],[4,10,.7]]);return}
-      if(v===2){crag(Q,'m',[L*-2,-4],12,4,5,rk,moss,s);crag(Q,'m2',[L*8,-2],7,3,4,rk,moss,s+1);crag(Q,'m3',[-L*10,0],5,2,3,rk,moss,s+2);
-        Q.box('f0',[-7,7],[3,6],[0,5],rk,{top:true,topMat:moss?'moss':rk});Q.dec('f0.S','Cave2',.5,0);if(o.env!=='desert')Q.prop('stump',[L*9,6],0,1.2);
-        scree([[-9,8,1],[6,9,1.2],[0,10,.7],[11,5,.9]]);return}
-      if(v===3){crag(Q,'l',[-8,-4],7,9,8,rk,moss,s);crag(Q,'r',[8,-5],7.5,10,9,rk,moss,s+1);crag(Q,'b',[0,-9],7,8,6,rk,moss,s+2);
-        Q.box('f0',[-4,4],[1,5],[0,9],rk,{top:true,topMat:moss?'moss':rk});Q.dec('f0.S','Cave',.5,0);
-        for(const [a,b] of [[-3,8],[2,9],[4,7]])Q.prop('tusk',[a*L,b],a<0?1:0,1);scree([[-11,7,1.3],[11,8,1.2],[-6,10,.7]]);return}
-      crag(Q,'m',[L*2,-6],10,7,10,rk,moss,s);crag(Q,'m2',[-L*8,-7],6,5,6,rk,moss,s+1);crag(Q,'m3',[L*9,-2],5.5,3,5,rk,moss,s+2);
-      Q.box('f0',[-6,6],[3,7],[0,9],rk,{top:true});Q.box('c0',[-6,-2.5],[3,6.5],[9,11],rk,{top:true,topMat:moss?'moss':rk});Q.box('c1',[-1,4],[2.5,6],[9,12],rk,{top:true});Q.box('f1',[6,8],[2,6],[0,8],rk,{top:true});Q.box('f2',[-8,-6],[2,6],[0,6],rk,{top:true});
-      Q.dec('f0.S',d.pick(['Cave','Cave2']),.5,0);Q.dec('f0.N','Cave2',.5,0);
-      for(const [a,b,k] of [[-9,7,1.2],[7,8,1.5],[-4,9,.8],[10,4,.9],[3,10,.7]])Q.prop('boulder',[a*L,b],0,k);if(o.env==='swamp')Q.bed([-6,6],[10,14],'water')},
+      if(v===2){crag(Q,'m',[L*-2,-5.5],10,4,5,rk,moss,s);crag(Q,'m2',[L*8,-2],7,3,4,rk,moss,s+1);crag(Q,'m3',[-L*10,0],5,2,3,rk,moss,s+2);mouth(L*-1,7.5,3.5,4);
+        if(o.env!=='desert')Q.prop('stump',[L*9,6],0,1.2);scree([[-10,11,1],[8,11,1.2],[12,6,.9]]);return}
+      if(v===3){crag(Q,'l',[-8,-4],7,9,8,rk,moss,s);crag(Q,'r',[8,-5],7.5,10,9,rk,moss,s+1);crag(Q,'b',[0,-9],7,8,6,rk,moss,s+2);mouth(0,2.5,3.5,6);
+        scree([[-11,7,1.3],[11,8,1.2],[-6,10,.7],[5,10,.6]]);return}
+      crag(Q,'m',[L*2,-6],10,7,10,rk,moss,s);crag(Q,'m2',[-L*8,-7],6,5,6,rk,moss,s+1);crag(Q,'m3',[L*9,-2],5.5,3,5,rk,moss,s+2);mouth(0,3.5,4,6);
+      scree([[-9,7,1.2],[7,8,1.5],[-4,9,.8],[10,4,.9],[3,10,.7]])},
     /* a crypt (the owner, 2026-12-03: undead "in the ruins or caves or dungeons, crypts"), one of three by its seed (seed % 3, as the
        site names it: prototype/js/world/sites.js CRYPT_NAMES): a mausoleum, a
        stone house of the dead on a plinth under a stone gable, its dark door, headstones before it; a barrow, a long grassed mound,

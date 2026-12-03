@@ -9,7 +9,9 @@ function spawnBandit(initial,ld){// (ld: a chieftain coming back)
     const x=rint(3,MW-4)*TILE+8,y=rint(3,MH-4)*TILE+8;
     if(!passable(terrAt(x,y)))continue;
     if(Math.hypot(x-P.x,y-P.y)<WORLD_SCALE.spawn.bandit[initial?0:1]||!farFromHomes(x,y,WORLD_SCALE.spawn.away)||Outposts.guarded(x,y))continue;// (none by a held outpost: world/outposts.js)
-    const c=climAt(x,y),n=rint(3,5)+Math.floor(G.day/12),kind=c==='desert'?'raiders':c==='swamp'?'bog':'bandits';bandits.push(asParty({x,y,n,kind,list:makeEnemies(n,false,kind),t:0,a:0,idle:false,cool:0,ld:ld||newChief(kind,1+Math.floor(G.day/25)+(Math.random()<.3?1:0))}));if(ld&&Math.hypot(x-P.x,y-P.y)<vis()*3)log(ld.name+' is back on the roads with a new band.','bad');return;
+    // (lone: an outlaw on his own, no chieftain, data/world.js LONE; his band and its chieftain drawn as ever, so the world's dice fall as before, and the one kept)
+    const c=climAt(x,y),lone=!ld&&loneAt('outlaw',x,y,G.day),n=rint(3,5)+Math.floor(G.day/12),kind=c==='desert'?'raiders':c==='swamp'?'bog':'bandits',list=makeEnemies(n,false,kind);
+    const chief=ld||newChief(kind,1+Math.floor(G.day/25)+(Math.random()<.3?1:0));bandits.push(asParty({x,y,n:lone?1:n,kind,list:lone?list.slice(0,1):list,t:0,a:0,idle:false,cool:0,ld:lone?null:chief}));if(ld&&Math.hypot(x-P.x,y-P.y)<vis()*3)log(ld.name+' is back on the roads with a new band.','bad');return;
   }
 }
 /* where you come out onto the map by a holding (a new game, a load that left you off the land, a defeat, leaving your lodgings):

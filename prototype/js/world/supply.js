@@ -54,15 +54,16 @@ const SUPPLY={march:2,rough:1.5,night:1.3,forced:1.5,dry:1.5,desertDry:2,heat:1.
   drink:{perDay:1,rest:.5,once:true,order:['water','ale','liquor'],water:{morale:0},ale:{morale:2},liquor:{morale:6}},skins:{start:4,recruit:1,lot:5},
   thirst:{desert:2,parched:12,pace:.85,morale:1,dying:24,death:48,toll:6,hero:{hp:.1,mp:.1}},lost:{days:7,keep:20},
   fill:{days:2,near:.5,well:1.5,timed:true,minPerDay:15,min:5,max:180},furPer:5,frost:{every:6,morale:1},
-  battleMin:25,camp:{heal:1.5,caught:8,r:12,step:8,hop:2,across:4,m:2,road:4,lot:0,ring:1,site:4,pole:[20,1],pack:{base:15,tent:3,max:45}},hint:60,hurt:3,fever:{sick:.5,die:.2,dieMin:.05,med:.02}};
+  battleMin:25,camp:{heal:1.5,caught:8,r:12,step:8,hop:2,across:4,m:2,road:4,lot:0,ring:1,site:4,pole:[20,1],pitch:{base:10,tent:3,max:60},pack:{base:15,tent:3,max:60}},hint:60,hurt:3,fever:{sick:.5,die:.2,dieMin:.05,med:.02}};
 
 /* the band's own record, kept beside P (not on it: P is your hero's record too, which every battle's snapshot holds whole): its
-   camp ({at: the hour it was made} or null) and the hour's counters: food and drink due (fractions of a ration), hours hungry,
+   camp ({at: the hour it was made, men: those it was pitched for, up: the hour its tents stand, pack: its packing} or null), its
+   grade (0 makeshift, 1 an army's tents: campsite.js CampSite.upgrade) and the hour's counters: food and drink due (fractions of a ration), hours hungry,
    thirsty, exhausted and Tired, the cold's shortage piling up toward frostbite; liquor first (your choice), the hint seen, and
    what hurt it lately ({why, day}); the sick among the wounded and of what ({kind: {why: n}}, never more than P.wounded), and
    the men lost for good lately ([{k, why, day}]: died of thirst or hunger, deserted). A fresh one for each new game or load (onWorld); saved in the world part once it is not
    fresh (core/saves.js) */
-const freshBand=()=>({camp:null,eat:0,drink:0,hungry:0,dry:0,worn:0,tired:0,cold:0,liquor:false,hint:false,hurt:[],sick:{},lost:[]}),BAND_FRESH=JSON.stringify(freshBand());
+const freshBand=()=>({camp:null,grade:0,eat:0,drink:0,hungry:0,dry:0,worn:0,tired:0,cold:0,liquor:false,hint:false,hurt:[],sick:{},lost:[]}),BAND_FRESH=JSON.stringify(freshBand());
 let BAND=freshBand();
 onWorld(()=>{BAND=freshBand()});
 // (the sick and the lost written only when there are any, so a save with none is as it was; filled in again on loading)
@@ -400,21 +401,30 @@ function makeCamp(){if(P.camp||campWhy())return false;const s=campSpot();G.chase
   if(!s){toast('No clear ground to camp here.','bad','band');return false}
   if(!s.across&&Math.hypot(s.x-P.x,s.y-P.y)<=SUPPLY.camp.hop*TILE){P.x=s.x;P.y=s.y;P.stuck=0;return pitchCamp()}
   P.tx=s.x;P.ty=s.y;P.stuck=0;G.pitch={x:s.x,y:s.y};toast('Your band makes for clear ground to camp.',undefined,'band');return true}
-function pitchCamp(){G.pitch=null;P.camp={at:Clock.hours()};CampSite.strike('you');CampSite.pitch('you');P.tx=P.ty=null;G.chase=null;
-  toast('Your band makes camp. Stamina comes back faster, and the wounded mend.','good','band');updateHUD(true);return true}
+/* pitched (the owner, 2026-12-03: "Tents also increase based on the army numbers which may take longer time if big army"): its
+   tents for the men you lead now (P.camp.men: as many until you camp again; campsite.js CampSite.yours), going up on the game clock,
+   SUPPLY.camp.pitch's base minutes and tent more a tent (max at most; up: the hour they all stand); your camp's grade first
+   (campsite.js CampSite.upgrade) */
+function pitchCamp(){G.pitch=null;CampSite.upgrade();const at=Clock.hours();P.camp={at,men:partySize()};CampSite.strike('you');
+  const n=CampSite.layoutOf(CampSite.yours(P.x,P.y)).length,K=SUPPLY.camp.pitch,h=Math.min(K.max,K.base+K.tent*n)/60;P.camp.up=at+h;P.tx=P.ty=null;G.chase=null;
+  toast('Your band makes camp: '+n+(n>1?' tents':' tent')+', up in about '+Math.round(h*60)+' game minutes. Stamina comes back faster, and the wounded mend.','good','band');updateHUD(true);return true}
 // your march ends (world.js marchStep): at the clear ground you made for, the band pitches; anywhere else the plan is dropped
 function campArrive(){const p=G.pitch;if(!p)return;G.pitch=null;if(Math.hypot(p.x-P.x,p.y-P.y)<3&&!campWhy()){P.x=p.x;P.y=p.y;pitchCamp()}}
+// (your tents going up: the game hours left, its share done; a camp from before them: up)
+const campPitchLeft=()=>Math.max(0,(P.camp?.up??0)-Clock.hours());
+const campPitchProgress=()=>{const p=P.camp;return !p||p.up==null||Clock.hours()>=p.up?1:clamp((Clock.hours()-p.at)/Math.max(.001,p.up-p.at),0,1)};
 const campPackLeft=()=>Math.max(0,(P.camp?.pack?.until||0)-Clock.hours());
 const campPackProgress=()=>{const p=P.camp?.pack;return p?clamp((Clock.hours()-p.at)/Math.max(.001,p.until-p.at),0,1):0};
 function campPackQueue(){const p=P.camp?.pack;if(!p)return;if(G.chase||G.follow)delete p.goal;else if(P.tx!=null)p.goal={x:P.tx,y:P.ty}}
 function breakCamp(why){
   if(!P.camp||P.camp.pack)return false;companyRules.cancel();if(P.recruit)volunteerStop('packing camp');
-  const c=CampSite.yours(P.x,P.y),n=CampSite.layoutOf(c).length,K=SUPPLY.camp.pack,h=Math.min(K.max,K.base+K.tent*n)/60,at=Clock.hours(),t0=CampSite.t0.get('you');
-  P.camp.pack={at,until:at+h,visual:t0==null?1:clamp((performance.now()/1000-t0)/CampSite.span(n),0,1),...(why?{why}:{})};
+  // (visual: how far its tents were up; all up, your men walk to them and strike them in turn: campsite.js CampSite.packWalk)
+  const c=CampSite.yours(P.x,P.y),n=CampSite.layoutOf(c).length,K=SUPPLY.camp.pack,h=Math.min(K.max,K.base+K.tent*n)/60,at=Clock.hours();
+  P.camp.pack={at,until:at+h,visual:campPitchProgress(),...(why?{why}:{})};
   toast('Your band packs camp before departing. About '+Math.round(h*60)+' game minutes.','','band');updateHUD(true);return true;
 }
 function finishCampPack(){const p=P.camp?.pack;if(!p)return false;P.camp=null;CampSite.strike('you');if(P.tx==null&&!G.chase&&!G.follow&&p.goal){P.tx=p.goal.x;P.ty=p.goal.y}toast(p.why||'Your band breaks camp.',undefined,'band');updateHUD(true);return true}
-function cancelCampPack(){if(!P.camp?.pack)return false;delete P.camp.pack;P.tx=P.ty=null;G.chase=null;followStop();companyRules.cancel();CampSite.strike('you');CampSite.pitch('you');toast('Your band stays in camp.','','band');updateHUD(true);return true}
+function cancelCampPack(){if(!P.camp?.pack)return false;delete P.camp.pack;P.camp.up=Math.min(P.camp.up??0,Clock.hours());P.tx=P.ty=null;G.chase=null;followStop();companyRules.cancel();CampSite.strike('you');toast('Your band stays in camp.','','band');updateHUD(true);return true}
 function toggleCamp(){companyRules.cancel();return P.camp?breakCamp():makeCamp()}
 // Each moment in camp (world.js marchStep): travel starts packing; true once packed, when marching may resume. A press that may
 // yet open the action ring waits (RING.press). Anything hostile in sight returns fast time to 1x, including while packing.

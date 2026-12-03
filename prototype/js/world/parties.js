@@ -116,7 +116,7 @@ class BandParty extends Party{
   get faction(){return null}
   // (its chieftain hardens it: leaders.js chiefLv)
   power(){return this.pw||(this.pw=rating(this.troops,chiefLv(this)))}
-  tip(){return '<b>'+this.label()+'</b>'+chiefTip(this)+'<small>'+this.fighters+' fighters'+tipOdds(this.power())+paceVs(partySpeed(this,this.troops))+'</small>'+(this.carry?'<small class="gold">They hold '+this.carry.map(c=>c.n).join(' and ')+' captive</small>':'')+'<span class="act">Click: actions, double-click: attack</span>'}
+  tip(){return '<b>'+this.label()+'</b>'+chiefTip(this)+'<small>'+this.fighters+(this.fighters===1?' fighter':' fighters')+tipOdds(this.power())+paceVs(partySpeed(this,this.troops))+'</small>'+(this.carry?'<small class="gold">They hold '+this.carry.map(c=>c.n).join(' and ')+' captive</small>':'')+'<span class="act">Click: actions, double-click: attack</span>'}
   get brain(){return BRAINS.band}
   // (a tattered rag: red, a desert raider's ochre, a bog raider's green; flagB, colB: a fight's own men under their place's flag and
   //  colours (battle/setup.js: a camp's or a hideout's, sites.js flag; a realm's real toll-men, their holding's: encounters.js roadFight))
