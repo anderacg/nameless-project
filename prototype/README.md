@@ -2682,4 +2682,4 @@ Configurable world names (2026-12-02): New world → More options → World name
 
 Campaign quests add First Steps and a selectable Hero’s Ambition to New World and the Quests journal. First Steps observes ordinary jobs, hunts, recruitment, refilling and camping. The hunt leads from a scouting report to a trail beast and a named apex dragon. The feud assigns two veteran rival companies and replaces rivals who can no longer take the field. `world/campaignquests.js` owns objectives and placement. `ui/campaignquests.js` owns their setup and journal choices. Both use the existing quest and world save records.
 
-New Game uses an automatically assigned hero portrait while the portrait builder is paused. Saved custom portraits still load through the existing face roster. `FACES.maker` controls the New Game editor in `ui/faces.js`.
+New Game shows an automatic hero portrait for the selected race and gender and carries the displayed face into the campaign. `FACES.maker` in `ui/faces.js` controls the paused editor. Saved portraits load through the face roster.

@@ -60,7 +60,8 @@ function saveNames(){const was=bandName();for(const [k,f] of [['hero','name'],['
   closeOver();if(bandName()!==was)log('Your band is now '+htmlText(bandName())+'.','good');updateHUD(true)}
 onAct('nm-',(a,arg)=>{
   if(a==='nm-open'){if(G.mode==='world'&&!G.modal)openNames();return}
-  if(a==='nm-gender'&&(arg==='m'||arg==='f')&&nameDraft===NEW_NAMES){NEW_NAMES.gender=arg;for(const b of panel.querySelectorAll('[data-act="nm-gender"]')){const on=b.dataset.arg===arg;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}return}
+  if(a==='nm-gender'&&(arg==='m'||arg==='f')&&nameDraft===NEW_NAMES){NEW_NAMES.gender=arg;for(const b of panel.querySelectorAll('[data-act="nm-gender"]')){const on=b.dataset.arg===arg;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
+    if(typeof Faces!=='undefined'&&Faces.ok()&&!Faces.makerOn())Faces.refresh();return}
   if(a==='nm-random'&&(arg==='hero'||arg==='band')){const race=G.mode==='title'?G.race||'human':P.race,v=arg==='hero'?randomHeroName(race,G.mode==='title'?NEW_NAMES.gender:genderOf(P)):randomBandName(race);
     nameDraft[arg]=v;const i=panel.querySelector('[data-name="'+arg+'"]');if(i)i.value=v;return}
   // (the flag's choices: the draft's colour or device, the flag's part of the page drawn again)
