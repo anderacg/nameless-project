@@ -161,7 +161,7 @@ try{
  // withdrawn from: the ruin remembers them; Attack or Leave, no new roll
  {const r=R1;fresh(r);strong();enter(r);rolls([0,.99,.99],()=>t.act('site-search'));const e=G.enc,n=e.list.length,lv=e.lv,id=r.id;
    t.concludeEncounter(false,{},0,false,[],{caught:0,got:1,standing:n,fallen:0});ok(r.guard&&r.guard.id===id&&r.guard.n===n&&r.guard.lv===lv&&!r.looted,'withdrawn: the ruin remembers them ('+n+' × '+t.ST[t.MONSTERS[id].unit].n+', level '+lv+')');done();
-   enter(r);const U=t.ST[t.MONSTERS[id].unit].n;ok(acts()==='site-ask:q'&&text().includes('Guardians: '+n+' × '+U+', level '+lv)&&q('.nav [data-nav="close"]').dataset.act==='site-leave'&&!q('.rkact[data-act="site-search"]'),'the page shows them: "Guardians: '+n+' × '+U+', level '+lv+'", Attack and Leave only');
+   enter(r);const U=t.monSay(r.guardList(r.guard));ok(acts()==='site-ask:q'&&text().includes('Guardians: '+U+', level '+lv)&&q('.nav [data-nav="close"]').dataset.act==='site-leave'&&!q('.rkact[data-act="site-search"]'),'the page shows them: "Guardians: '+U+', level '+lv+'", Attack and Leave only');
    t.act('site-leave');enter(r);ok(r.guard.n===n&&r.guard.lv===lv&&text().includes('level '+lv),'no new roll on another visit');
    t.act('site-ask');ok(q('#panel.confirm')&&q('.nav [data-nav="close"]').dataset.act==='site-fight','Attack asks first');t.act('site-fight');
    ok(G.enc&&G.enc.lv===lv&&G.enc.list.length===n&&!G.enc.sealed,'the fight with them as they were');t.concludeEncounter(false,{},0,true,[]);ok(r.guard&&r.guard.n===n,'beaten by them: still remembered');done();
