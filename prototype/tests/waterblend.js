@@ -29,6 +29,6 @@ Kit.suite(({ok,info})=>{const t=T,WA=t.WorldArt,WT=t.WORLD_TERRAIN.water,FW=t.WO
   if(!m)info('no brook ends in a big river\'s water here ('+E.length+' found): not checked');
   else ok(!pale,'a brook run out into a big river: the water there the big river\'s, no paler than its middle beside it at '+m+' places of '+E.length+' (the most over it '+worst.toFixed(1)+' of 255; the pale wedge was 16 to 34 over)')}
  // ---- the fords: each one's tiles a ford's to the painter, a bridge's never
- if(typeof t.fordTile==='function'){const F=t.WM.crossings.filter(c=>c.kind==='ford'),B=t.WM.crossings.filter(c=>c.kind==='bridge'),road=F.filter(c=>c.tiles.some(i=>tiles[i]===t.T_ROAD)).length;
+ if('fordTile' in window){const F=t.WM.crossings.filter(c=>c.kind==='ford'),B=t.WM.crossings.filter(c=>c.kind==='bridge'),road=F.filter(c=>c.tiles.some(i=>tiles[i]===t.T_ROAD)).length;
   ok(F.length>0&&F.every(c=>c.tiles.every(i=>t.fordTile(i)))&&!B.some(c=>c.tiles.some(i=>t.fordTile(i))),'every ford\'s tiles painted a ford ('+F.length+' fords, '+road+' with a track laid over its tiles), no bridge\'s ('+B.length+')')}
 });
