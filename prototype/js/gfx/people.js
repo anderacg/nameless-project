@@ -41,6 +41,9 @@ const PPAL={
   cloth:['#e7d494','#cea65f','#9c8850','#6f4d2b'],linen:['#f0ead8','#d8cdb4','#b0a488','#857a62'],dark:['#44563e','#37403c','#404945','#27272c'],
   white:['#faf8db','#dacdc1','#b3a49a','#75776c'],purple:['#dfb2c6','#9b6aa2','#6a4a8a','#3a2a5a'],forest:['#8cd590','#4a9a5a','#2e6a40','#1e4a2e'],
   rust:['#e0905a','#b8603a','#8a3a24','#5a2418'],
+  // (the undead's (data/undead.js): bone, a ghoul's and a wraith's skin; rusted iron, grave rags, a shroud)
+  bone:['#ece6d2','#cfc6a8','#a39a7c','#6a6250'],boneOld:['#e0d6b4','#bfb08a','#948664','#625840'],ghoul:['#a8b49a','#86927a','#626e5a','#424a3c'],ghoulDark:['#96a088','#76806a','#565e4c','#3a4034'],
+  wraith:['#dce8f2','#a6bcd2','#6e88a8','#405474'],rustiron:['#a89a88','#7e6e60','#5a4a40','#3a2e28'],grave:['#8a8270','#6a6250','#4a4436','#302c24'],spectre:['#c4d6e8','#8ea8c4','#62809e','#3e5272'],shroud:['#5a5068','#423a50','#2e283a','#1c1824'],
   // (villagers' natural cloth, data/dress.js FOLK_DRESS: undyed hemp, ash-grey wool, sun-pale sand)
   hemp:['#e4d6b0','#c4b088','#988660','#6a5c40'],ash:['#d8d6d0','#b0aca4','#868278','#5c5a54'],reed:['#a8a878','#828458','#5e623c','#404428'],sand:['#f2e2bc','#d8c294','#b09a6c','#7a6a48'],
   blue:['#a9d4fb','#398dd5','#3056ac','#353287'],red:['#ea7e82','#c74453','#aa1e42','#891a37'],
@@ -50,6 +53,7 @@ const PPAL={
 };
 const PEOPLE_EYE='#9ee4ef';
 // each race: its skins, its hair, its eyes; a variant v (0-5) takes one of each
+const UNDEAD_RACES=['skeleton','ghoul','wraith'];
 const RACE_LOOK={
   human:{skin:['skin','skinTan','skin','skinDark','skin','skinTan'],hair:['brown','blond','black','ginger','brown','grey'],eye:PEOPLE_EYE},
   elf:{skin:['elf'],hair:['blond','silver','blond','brown','silver','blond'],eye:'#a8f0c8',ears:true},
@@ -57,7 +61,9 @@ const RACE_LOOK={
   orc:{skin:['orc','orcDark','orcGrey'],hair:['black','black','brown','black','grey','black'],eye:'#ffdc04',tusk:true},
   goblin:{skin:['goblin','goblinDark'],hair:['black','brown','black'],eye:'#ffdc04',short:true},
   // (a hobgoblin: a goblin band's warchief, a man's height, ruddy (engine/doll.js RACES.hobgoblin))
-  hobgoblin:{skin:['hobgoblin','hobgoblinDark'],hair:['black','black','brown'],eye:'#ffdc04'}
+  hobgoblin:{skin:['hobgoblin','hobgoblinDark'],hair:['black','black','brown'],eye:'#ffdc04'},
+  // (the undead: no hair (people.js lookOf), their eyes the doll's dark sockets (engine/doll.js skull))
+  skeleton:{skin:['bone','boneOld'],hair:['black'],eye:'#1a1c26'},ghoul:{skin:['ghoul','ghoulDark'],hair:['black'],eye:'#1a1c26'},wraith:{skin:['wraith'],hair:['black'],eye:'#1a1c26'}
 };
 /* each kind's look: helm (cap, kettle, great, plume, horned, hood, wizard, crown, circlet, skull, bare), outer (the garment's
    material), inner, weapon (sword, great, dagger, axe, bigaxe, hammer, spear, pike, javelin, bow, longbow, xbow, sling, staff,
@@ -123,7 +129,13 @@ const PEOPLE_LOOK={
   runesmith:{helm:'horned',outer:'iron',weapon:'hammer',temper:4,sig:{satchel:'leather',strap:'leather'}},
   beastcaller:{helm:'antlered',outer:'forest',inner:'olive',weapon:'staff',sig:{feather:'#d4482a',strap:'leather'}},
   band_tamer:{helm:'bandana',outer:'leather',inner:'fur',weapon:'whip',outlaw:'own',sig:{strap:'#8a909c'}},band_netter:{helm:'hood',hood:'dark',outer:'cloth',weapon:'net',outlaw:'own'},
-  gob_tamer:{race:'goblin',helm:'skull',outer:'fur',weapon:'whip',lead:true},gob_netter:{race:'goblin',helm:'hood',hood:'olive',outer:'leather',weapon:'net'}
+  gob_tamer:{race:'goblin',helm:'skull',outer:'fur',weapon:'whip',lead:true},gob_netter:{race:'goblin',helm:'hood',hood:'olive',outer:'leather',weapon:'net'},
+  // (the undead (data/undead.js; the owner, 2026-12-03): a skeleton in rusted iron under an old kettle helm, sword and a shield of
+  //  rotten planks, or bare to his ribs (dollfigs.js dollParts: by the man); its archer bare-headed with a bow; a ghoul in grave rags,
+  //  clawing bare-handed; a wraith pale as mist in its shroud and hood, a blade of its own; the Necromancer robed and hooded in it, his staff)
+  skeleton:{helm:'kettle',outer:'rustiron',weapon:'sword',shield:'plank'},skel_archer:{helm:'bare',outer:'rustiron',weapon:'bow'},
+  ghoul:{helm:'bare',outer:'grave',weapon:null},wraith:{helm:'hood',hood:'spectre',outer:'spectre',weapon:'sword'},
+  necromancer:{helm:'hood',hood:'shroud',outer:'shroud',inner:'grave',weapon:'staff',robe:true,hair:'grey'}
 };
 /* signature outfits (the owner, 2026-12-01: "make hero and companions have more unique look", signature outfits; capes "depends on
    heroes or companion, but the cape should look fabric-like and distinctive"): your hero and each companion keep what they wear and
@@ -218,6 +230,7 @@ function lookOf(type,team,hero,v,cid,cg){
     robe:L.robe,surcoat:L.surcoat,cape:L.cape,mount:L.mount,barded:L.barded,shortHair:v%2===0,scar:L.scar,armor:hero?L.armor:st?armorOf(st):'none'};
   // (a goblin's own variants (the owner, 2026-11-08: "they might not wear a top, only leather bottoms"): every other one bare to the
   // waist, his breeches leather or dark; a leader always clothed: dollfigs.js dollParts)
+  if(UNDEAD_RACES.includes(race)){o.hairStyle='bald';o.beard=null;o.bareTop=race==='ghoul'||race==='skeleton'&&v%2===1}// (the undead: bald; a ghoul and every other skeleton bare to the waist)
   if(race==='goblin'){o.hairStyle='bald';if(!L.lead&&L.outer!=='fur'){o.bareTop=v%2===1;o.legs=v%3===0?'dark':'leather'}}// (and bald, as his reference)
   if(L.outlaw==='own')o.outlaw=true;else if(L.outlaw){const D=OUTLAW_DRESS;o.outlaw=true;o.helm=D.helm[(v+D.helm.indexOf(L.helm)+6)%D.helm.length];o.outer=D.cloth[(v*5+1)%D.cloth.length];o.inner=D.inner[v%D.inner.length];if(o.helm==='hood')o.hood=D.hood[v%D.hood.length]}
   if(L.plain){o.helm=race==='orc'&&PLAIN_HELM[v]==='hood'?'bare':PLAIN_HELM[v];o.outer=PLAIN_CLOTH[v]}

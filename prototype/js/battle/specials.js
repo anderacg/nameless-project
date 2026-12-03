@@ -96,7 +96,8 @@ class Bond{
     if(dh>X.near*k)g.moveTo(hx,hy,{run:dh>X.run*k});else if(g.hasTarget||g.order!=='hold')g.hold()}
   // (he is down: the pack scatters, or the beast breaks loose)
   part(){const men=this.live(),how=this.K&&this.K.lose||'scatter';this.state=how==='loose'?'loose':'gone';
-    if(how==='loose'){this.left=SPECIALS.loose.rage;this.g.loose=true;for(const u of men)u.loose=true;if(men[0])moraleSay(men[0],'Broke loose!','#ffb04a',1.2)}
+    if(how==='crumble'){for(const u of men)Bond.crumble(u);if(men[0])moraleSay(men[0],'The risen crumble!','#c8a0ff',1.2)}// (a Necromancer's: data/undead.js)
+    else if(how==='loose'){this.left=SPECIALS.loose.rage;this.g.loose=true;for(const u of men)u.loose=true;if(men[0])moraleSay(men[0],'Broke loose!','#ffb04a',1.2)}
     else{for(const u of men){u.rout=true;u.tgt=null}if(men[0])moraleSay(men[0],'The '+this.g.name.split('’s ').pop()+' scatter!','#ffb04a',1.2)}
     battleEvent('bond',{u:this.m,how,men})}
   // (broken free: on whoever is nearest within near px, either side's, for rage s; then, or none near, it runs. A friend of its old
@@ -109,6 +110,8 @@ class Bond{
       if(d<=(u.s.reach||11)+(e.s.big?12:0)+4&&u.cd<=0){u.face=e.x>=u.x?1:-1;u.atkAt=B.t;Actor.of(u).hit(e,u.s.dmg);u.cd=(u.s.cd||1)*BATTLE_RHYTHM.strike}}
     if(!this.live().length)this.state='gone'}
   static of(u){return B&&B.specials?B.specials.bondOf(u):null}
+  // (one of a Necromancer's risen, he fallen: down to dust where it stands, none's kill; it leaves bones, never blood)
+  static crumble(u){if(u.hp<=0)return;u.hp=0;u.tgt=null;const cp={x:u.x,y:u.y,team:u.team,face:u.face,wait:true};B.corpses.push(cp);vfxDeath(u,cp)}
 }
 /* ---------- a troop that casts (u.caster): its skills by the one path (battle/abilities.js), its state a champion's; standing while
    it charges or chants, broken by a stun or a rout; then its own turn as any soldier's ---------- */
@@ -126,6 +129,9 @@ const SPECIAL_CAST={
   call(u,K){const b=Bond.of(u)||Bond.make(u),men=b.summon(1);return{men}},
   vines(u,K,at){const X=SPECIALS.vines,k=meleeK(),L=withinOf(at.x,at.y,X.at*k,foesOf(u)).filter(e=>!e.left),e=L.length?L.reduce((a,o)=>Math.hypot(o.x-at.x,o.y-at.y)<Math.hypot(a.x-at.x,a.y-at.y)?o:a):null;
     if(e){ArtMarks.pin(e,X.t);e.art.pin.k='vines';moraleSay(e,'Rooted!','#a8e890',.8)}return{e}},
+  // (Raise Dead: a skeleton stood up where the fallen lay (at, or the nearest still there), bound to him: data/undead.js)
+  raise(u,K,at){const c=at&&B.corpses.includes(at)&&!at.raised?at:raisable(u);if(!c)return{};c.raised=true;if(!c.baked)B.corpses.splice(B.corpses.indexOf(c),1);
+    const b=Bond.of(u)||Bond.make(u),men=b.summon(1);for(const o of men){o.x=c.x;o.y=c.y;o.face=c.face||1;moraleSay(o,'Risen!','#c8a0ff',.8)}u.raisedN=(u.raisedN||0)+1;return{men,c}},
   net(u,K,at){const X=SPECIALS.net,a=angleOf(K,at),d=Math.hypot(at.x-u.x,at.y-u.y);Missile.fire(u,a,u.s.dmg*X.mult,{...u.s,flat:false,magic:false,range:X.reach*meleeK()},d,{exact:true});
     const r=B.arrows[B.arrows.length-1];Object.assign(r,{web:true,art:'net'});return{a,shot:r}}};
 // when each fits (chooseAbility; c: the moment): a point to aim at, true (where he stands), or nothing
@@ -135,7 +141,12 @@ const SPECIAL_WHEN={
   rune:(u,K,c)=>{const X=SPECIALS.rune,k=c.knot(X.r*meleeK());return k&&k.n>=X.min&&Math.hypot(k.x-u.x,k.y-u.y)<X.reach*meleeK()?k:null},
   call:(u,K,c)=>c.d<SPECIALS.call.near*meleeK()&&(Bond.of(u)?.live().length||0)<SPECIALS.call.max,
   vines:(u,K,c)=>{const R=SPECIALS.vines.reach*meleeK(),L=c.foes.filter(e=>!e.rout&&!e.left&&!(e.art&&e.art.pin)&&Math.hypot(e.x-u.x,e.y-u.y)<R);return L.find(e=>e.s.mounted)||L.find(e=>e===c.close)||null},
+  raise:(u,K,c)=>{const X=UNDEAD.raise;return (Bond.of(u)?.live().length||0)<X.max&&(u.raisedN||0)<X.most?raisable(u):null},
   net:(u,K,c)=>{const X=SPECIALS.net,k=meleeK();return c.d>X.min*k&&c.d<X.reach*k&&!c.close.rout&&!(c.close.art&&c.close.art.pin)?c.close:null}};
+// (the fallen nearest a Necromancer within UNDEAD.raise.near px, to be raised: a man (no beast nor big one, not your hero), not raised yet)
+function raisable(u){const r=UNDEAD.raise.near*meleeK();let best=null,bd=r;
+  for(const c of B.corpses||[]){if(c.raised||!Number.isFinite(c.x))continue;const t=DEATH_OF.get(c);if(!t||t.hero||t.s.big||t.s.beast||ST[t.type]?.beast||t.s.wildlife)continue;const d=Math.hypot(c.x-u.x,c.y-u.y);if(d<bd){bd=d;best=c}}
+  return best}
 Object.assign(CAST,SPECIAL_CAST);Object.assign(ABILITY_WHEN,SPECIAL_WHEN);ABILITY_ORDER.push(...Object.keys(SPECIAL_CAST));
 // (a net strikes: the man pinned where he stands; projectiles.js tells it as an art's shot)
 battleOn((type,d)=>{if(type!=='art'||!d||d.id!=='net'||!d.e||d.e.hp<=0)return;ArtMarks.pin(d.e,SPECIALS.net.t);d.e.art.pin.k='net';moraleSay(d.e,'Netted!','#e4e0cf',.8)});

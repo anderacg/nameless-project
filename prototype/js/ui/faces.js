@@ -217,8 +217,8 @@ class Faces{
     return this.fits(r,'clothing',cl)?{...rec,config:PortraitEngine.normalize({...rec.config,clothing:cl}),colors:{...rec.colors,metal:this.metal(t)}}:rec}
   /* (a troop's face (FACE_UNIT): one of its people's, a man or a woman by its kind and v (the figure's variant), dressed as the
      figure (lookOf) is (v: which figure, by default the kind's own, vOf); the same in every world, kept; null for a beast, a
-     companion (their own), a kind unknown) */
-  static unit(type,v){if(!this.ok())return null;const s=ST[type];if(!s||s.beast||COMPS[type])return null;v=v??this.vOf(type);const key=type+':'+(v|0),C=this.units??=new Map();if(C.has(key))return C.get(key);
+     companion (their own), the undead (their figure: data/undead.js), a kind unknown) */
+  static unit(type,v){if(!this.ok())return null;const s=ST[type];if(!s||s.beast||s.undead||COMPS[type])return null;v=v??this.vOf(type);const key=type+':'+(v|0),C=this.units??=new Map();if(C.has(key))return C.get(key);
     let rec=null;try{rec=this.dressUnit(type,v|0)}catch(e){rec=null}C.set(key,rec);return rec}
   // (a kind's own figure where none is named: its card's (ui/unitcard.js), so kinds of a people are not all one skin and hair)
   static vOf(type){return PortraitCharacters.hash('v:'+type)%6}

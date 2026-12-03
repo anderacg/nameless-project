@@ -344,11 +344,11 @@ const SITE_SPACE={gap:14,relax:.6,lots:8,own:{hideout:9,goblins:9},first:['gobli
 const EDGE_PLACE={step:4,steep:6,margin:8,r:[16,20],cost:{lot:1000,outpost:400},camp:3,free:['cave']};
 const DENSITY={
   classic:{bandits:30,camps:12,monsterStart:48,monsterCap:60,critterStart:96,critterCap:120,caravans:72,refugees:42,ships:30,
-    sites:{cave:30,hideout:24,ruins:21,shrine:18,goblins:12},daily:{bandits:1,monsters:3,critters:3}},
+    sites:{cave:30,hideout:24,ruins:21,shrine:18,goblins:12,crypt:14},daily:{bandits:1,monsters:3,critters:3}},
   grow:{land:32042,holdings:37,ports:9,roads:1680,track:.5,wild:37400,
     by:{bandits:['land',.8],camps:['land',1],monsterStart:['land',1],monsterCap:['land',1],critterStart:['land',1],critterCap:['land',1],
       caravans:['holdings',1],refugees:['holdings',1],ships:['ports',1],
-      sites:{cave:['land',.35],hideout:['wild',1],ruins:['land',.35],shrine:['land',.35],goblins:['wild',1]}},
+      sites:{cave:['land',.35],hideout:['wild',1],ruins:['land',.35],shrine:['land',.35],goblins:['wild',1],crypt:['land',.35]}},
     daily:{bandits:'bandits',monsters:'monsterCap',critters:'critterCap'}}
 };
 // a world's land: its tiles not water (a ford is water), counted once (kept off every list and hash, as WorldMap's _site)

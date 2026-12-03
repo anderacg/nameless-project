@@ -159,10 +159,10 @@ class Interior{
   static din(t){const D=B.din||(B.din=[]);D.push({x:t.x,y:t.y,t:B.t});while(D.length>24||D.length&&B.t-D[0].t>INTERIOR.hear.keep)D.shift()}
   static heardIn(){return B.inside||(B.holds&&G.enc&&G.enc.kind==='camp'?'camp':null)}
   static on(e){return INTERIOR.on&&!!e&&(e.kind==='cave'||e.kind==='camp'&&e.ref instanceof Hideout&&(e.ref.tunnel||!!e.ref.within))}// (a hideout's camp of tents is fought on the map; a bandit lair, or a den in ruins, inside)
-  static styleOf(e){const r=e&&e.ref,cel=r instanceof Ruins||r&&r.within;return r instanceof Hideout?cel?'den':'hideout':cel?'cellar':'cave'}
+  static styleOf(e){const r=e&&e.ref,cel=r instanceof Ruins||r instanceof Tomb||r&&r.within;return r instanceof Hideout?cel?'den':'hideout':cel?'cellar':'cave'}
   // (its size: by what lairs in it (INTERIOR.sizes), now and then one larger by its place; the same every visit; a camp's, a cave)
   static sizeOf(o){const s=o&&o.ref!==undefined&&o.kind?o.ref:o,Z=INTERIOR.sizes,O=Z.order;if(!s||s instanceof Hideout)return 'cave';const M=MONSTERS[s.id];if(!M)return 'cave';
-    const U=ST[M.unit],n=((M.count||[1,1])[1]||1)+1;let i=O.indexOf(M.mythic||U&&U.big?'great':n<=2?'hollow':n<=4?'small':'cave');
+    const U=ST[M.unit],n=s instanceof Cave?s.lairN:((M.count||[1,1])[1]||1)+1;let i=O.indexOf(M.mythic||U&&U.big?'great':n<=2?'hollow':n<=4?'small':'cave');
     if(i<O.length-1&&hash(Math.floor(s.x||0),Math.floor(s.y||0),913)<Z.grow)i++;return O[i]}
   static menOf(o){return (INTERIOR.sizes[Interior.sizeOf(o)]||{}).men||INTERIOR.men}
   static seedOf(e){const r=e&&e.ref||{};return Math.floor(hash(Math.floor(r.x||0),Math.floor(r.y||0),911+(r.cyc||0))*4294967296)>>>0}

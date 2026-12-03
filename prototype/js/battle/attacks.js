@@ -67,7 +67,7 @@ class Fighter{
   hit(t,dm,dt){
     const att=this.u,m=matchup(att.s,t.s,dt);dm*=m*(att.buffT>0?1.3:1)*groundHit(att,t);/* (from high ground harder, from marsh softer: terrain.js) */if(att.comp)compTrain(att.type,compMeleeSk(att.type),2);
     if(Actor.of(t).guards(Math.atan2(att.y-t.y,att.x-t.x),dm)){dm*=blockMul();fx(t.x+Math.cos(B.aim)*10,t.y-6,'#cfe0ff',5);B.floats.push({x:t.x,y:t.y-fxUp(14),t:'Block',life:.5,c:'#9fc0ff'})}
-    const was=t.hp;Actor.of(t).wound(dm*formTaken(t,att)*flankMul(t,att),m,dt||dtOf(att.s),att,false);vfxHit(att,t,dm);this.earnXp(t,was);// (its formation: formations.js; the side it is hit on: morale.js)
+    const was=t.hp;Actor.of(t).wound(dm*formTaken(t,att)*flankMul(t,att),m,dt||dtOf(att.s),att,false);vfxHit(att,t,dm);this.earnXp(t,was);if(att.s.drain&&was>0&&att.hp>0)att.hp=Math.min(att.max,att.hp+(was-Math.max(0,t.hp))*att.s.drain);// (its formation: formations.js; the side it is hit on: morale.js; a wraith's blow heals it: data/undead.js)
     if(sfxOn())blowSound(att,t,false,isMagical(dt||dtOf(att.s)));
   }
   // one of your troops (not your hero, a companion or a lord's man) earns XP for a blow: the damage it dealt, and a kill by the foe's tier

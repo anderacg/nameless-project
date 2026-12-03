@@ -13,9 +13,14 @@ const SITE_TYPES={
   ruins:{n:'Ruins',ico:'ruin',col:'#e8d8a0',respawn:40,d:'Old treasure, found only once, and guardians that may wake. Once searched, others move in.'},
   shrine:{n:'Shrine',ico:'altar',col:'#7fd8e8',d:'Pray once a week to recover and gain insight.'},
   // (goblins' camps: placed only while GOBLINS.on, from their own random stream, so the world's Math.random is as it was: genSites)
-  goblins:{n:'Goblin camp',ico:'sword',col:GOBLINS.col,respawn:GOBLINS.respawn,d:GOBLINS.d,on:()=>GOBLINS.on,stream:'goblins'}
+  goblins:{n:'Goblin camp',ico:'sword',col:GOBLINS.col,respawn:GOBLINS.respawn,d:GOBLINS.d,on:()=>GOBLINS.on,stream:'goblins'},
+  // (crypts: the restless dead's (data/undead.js), placed last, only while UNDEAD.on, from their own stream: the sites before them as they were)
+  crypt:{n:'Crypt',ico:'ruin',col:'#9a8ab8',respawn:30,on:()=>UNDEAD.on,stream:'crypts',d:'A tomb of the old dead: a mausoleum, a barrow or a dungeon’s stair. The dead do not rest there, and a Necromancer keeps them. Beat them for their grave goods.'}
 };
 const CAVE_NAMES=['Wolfden','Bonehollow','Darkmaw','Echo Cave','Gloomhole','Dripstone Cave','Old Burrow','Frostmaw','Sunken Grotto','Ashpit','Howling Cave','Mossy Hollow','Black Cleft','Glittercave'];
+// a crypt's name by its look (engine/buildmodels.js crypt: 0 a mausoleum, 1 a barrow, 2 a dungeon's stair)
+const CRYPT_NAMES=[['Old Mausoleum','Silent Tomb','Kings’ Crypt','Pale Sepulchre','Hollow Tomb','Weeping Vault'],['Grey Barrow','Howe of Bones','Long Barrow','Raven Howe','Cold Mound','Witch Barrow'],
+  ['Deep Dungeon','Black Stair','Forgotten Oubliette','Iron Dungeon','Lost Catacombs','Old Gaol']];
 const RUIN_NAMES=['Fallen Tower','Old Watchfort','Sunken Temple','Broken Arch','Kingsgrave','Ruined Abbey','Lost Hall','Crumbled Keep','Elder Barrow','Shattered Gate'];
 const SHRINE_NAMES={grass:'Standing Stones',forest:'Moon Grove',frost:'Frost Altar',desert:'Sun Obelisk',swamp:'Bog Idol'};
 const HIDEOUT_NAMES={bandits:'Bandit hideout',raiders:'Raider den',bog:'Bog raider camp'};
@@ -156,6 +161,9 @@ class Site extends WorldObject{
 // a cave: a monster lair in a hill or mountain; its beasts fight harder than in the open, and guard a chest. From outside only
 // tracks and bones: how big, how many, roughly; your scouts can find out what lairs there (Scout)
 const beastSize=u=>ST[u].hp<40?'small':ST[u].hp<120?'big':'huge',fewSay=n=>n<=2?'one or two':n<=4?'a few':n<=7?'several':'many';
+// a lair's band as cards, one a kind (its leader first): the first with facts, the last with a note
+const lairCards=(list,role,facts,note)=>{const ks=Object.entries(countsOf(list)).sort(([a],[b])=>!!ST[b].special-!!ST[a].special);
+  return railCards(ks.map(([k,n],i)=>({pic:portrait(k),name:ST[k].n,role,n,facts:i?[]:facts,note:i===ks.length-1?note:''})))};
 class Cave extends Site{
   get screen(){return PAGE_SCREEN}
   static ground(tx,ty){return tAt(tx,ty)===T_HILL||tAt(tx,ty)===T_MOUNT}
@@ -164,30 +172,37 @@ class Cave extends Site{
     for(let j=-1;j<=0;j++)for(let i=0;i<=1;i++)if(tAt(tx+i,ty+j)===T_ROAD)return false;return true}
   static point(tx,ty){return[(tx+.5)*TILE,(ty+1)*TILE+CAVE_MOUTH]}
   static reachRow(ty){return ty+1}
-  setup(sites){this.name=unusedName(CAVE_NAMES,sites);this.id=caveMonster(this.x,this.y)}
-  returned(){this.id=caveMonster(this.x,this.y)}// (something new moves in)
+  setup(sites){this.name=unusedName(CAVE_NAMES,sites);this.id=caveMonster(this.x,this.y);this.undeadIn(seeded(this.seed*7919>>>0))}
+  returned(){this.id=caveMonster(this.x,this.y);this.undeadIn(seeded((this.seed*7919+G.day*104729)>>>0))}// (something new moves in)
+  // (or the restless dead, by its climate's chance (data/undead.js UNDEAD.cave), a Necromancer at their head by UNDEAD.lead.cave; R:
+  //  its own seeded draws, never the world's)
+  undeadIn(R){const U=UNDEAD;delete this.lead;if(!U.on||R()>=(U.cave[climAt(this.x,this.y)]??U.cave.any))return;this.id='undead';this.lead=R()<U.lead.cave}
   get mouth(){return true}
   get scouts(){return true}
   box(box){box(this,this.x-8,this.y-16-CAVE_MOUTH,this.x+8,this.y+2)}
-  get lair(){const M=MONSTERS[this.id];return{M,U:ST[M.unit],n:M.count[1]+1}}
+  // (what lairs there: its host, its kind, how many, and who (monList: a host's kinds mixed, its leader among them))
+  get lairN(){return MONSTERS[this.id].count[1]+1}
+  get lair(){const M=MONSTERS[this.id],n=this.lairN;return{M,U:ST[M.unit],n,list:monList(M,n,this.lead)}}
   // (from outside, by Insight (window.js insight): bones and tracks; how big and how many; what lairs there, at about what level)
   get lvAbout(){return monLevel0()+1}
-  about(r){const {M,U,n}=this.lair;return '<p>'+(this.within?'Deep in the cellars of the '+this.within+'. ':'A cave mouth in the '+r.name.toLowerCase()+'. ')+(this.spied()?M.n+' lair here, more than you would meet in the open.':
-    'Bones and tracks litter the ground'+insight([', going in and out.',': '+beastSize(M.unit)+' tracks, '+fewSay(n)+' of them, going in and out.',': '+n+' × '+U.n.toLowerCase()+' by their sign, level '+this.lvAbout+' or '+(this.lvAbout+1)+'.'],'know what lairs there'))+'</p>'+(this.within?'':'<p class="muted">'+this.T.d+'</p>')}
+  about(r){const {M,n,list}=this.lair;return '<p>'+this.where(r)+(this.spied()?M.n+' lair here, more than you would meet in the open.':
+    this.sign+insight([', going in and out.',': '+beastSize(M.unit)+' tracks, '+fewSay(n)+' of them, going in and out.',': '+monSay(list)+' by their sign, level '+this.lvAbout+' or '+(this.lvAbout+1)+'.'],'know what lairs there'))+'</p>'+(this.within?'':'<p class="muted">'+this.T.d+'</p>')}
+  where(r){return this.within?'Deep in the cellars of the '+this.within+'. ':'A cave mouth in the '+r.name.toLowerCase()+'. '}
+  get sign(){return 'Bones and tracks litter the ground'}
   lairWon(){if(!this.within)return super.lairWon();clearPlace(this,this.T.respawn);return ''}
   // (its fight's level, rolled now and kept for it: caveFight)
   spyRoll(){return{lv:monLevel()+1}}
-  spyLine(){const {U,n}=this.lair;return 'Your scouts creep to the mouth and back unseen: '+n+' × '+U.n.toLowerCase()+', level '+this.spied().lv+'.'}
+  spyLine(){return 'Your scouts creep to the mouth and back unseen: '+monSay(this.lair.list)+', level '+this.spied().lv+'.'}
   alarm(){G.site=null;log('A stone rolls under a scout’s boot. Something wakes in the dark.','bad');caveFight(this)}
-  power(lv){const {M,n}=this.lair;return rating(Array(n).fill(M.unit),lv)}
-  page(r){const {M,U,n}=this.lair,y=this.spied(),loot=y&&['trophy: '+MATS[M.mat].n.toLowerCase(),...M.gear.map(([it,ch])=>ITEMS[it].n+' ('+Math.round(Math.min(1,ch*(1+.1*(y.lv-1)))*100)+'%)'),'a chest'].join(', ');
-    return{body:this.about(r)+(y?'<div class="lab">What your scouts saw</div>'+railCards([{pic:portrait(M.unit),name:U.n,role:'Lairing in the cave',n,facts:['Level '+y.lv,['Stronger than usual','bad'],'Power '+this.power(y.lv)+' vs your '+partyPower()],note:'Likely loot: '+loot+'.'}]):
+  power(lv){return rating(this.lair.list,lv)}
+  page(r){const {M,U,n,list}=this.lair,y=this.spied(),loot=y&&['trophy: '+MATS[M.mat].n.toLowerCase(),...M.gear.map(([it,ch])=>ITEMS[it].n+' ('+Math.round(Math.min(1,ch*(1+.1*(y.lv-1)))*100)+'%)'),'a chest'].join(', ');
+    return{body:this.about(r)+(y?'<div class="lab">What your scouts saw</div>'+lairCards(list,'Lairing in the '+this.T.n.toLowerCase(),['Level '+y.lv,['Stronger than usual','bad'],'Power '+this.power(y.lv)+' vs your '+partyPower()],'Likely loot: '+loot+'.'):
         pageFacts([insight(['tracks and bones',cap1(fewSay(n))+', '+beastSize(M.unit),n+' × '+U.n.toLowerCase()+', power '+this.power(this.lvAbout)+' vs your '+partyPower()],'know what lairs there'),!this.within&&'a chest, they say'])),
       acts:[this.scoutDeed(),{icon:'cave',label:'Enter',act:'site-ask',facts:[y?'power '+this.power(y.lv)+' vs '+partyPower():insightLv()===2?'power about '+this.power(this.lvAbout)+' vs '+partyPower():'what lairs there: unknown',!this.within&&'a chest'],tip:'Go in and fight whatever lairs there. It asks you first.'}],
       note:'Whatever lairs here fights harder than in the open.'}}
-  act(a,arg,done){if(super.act(a,arg,done))return true;if(this.cleared)return false;const y=this.spied(),{U,n}=this.lair;
+  act(a,arg,done){if(super.act(a,arg,done))return true;if(this.cleared)return false;const y=this.spied(),{list}=this.lair;
     if(a==='site-ask'&&INTERIOR.on){Interior.show(this,y&&y.lv);return true}// (who goes in with you: battle/interior.js)
-    if(a==='site-ask'){railConfirm({title:'Enter the '+this.name+'?',sub:this.T.n,text:y?n+' × '+U.n.toLowerCase()+' (level '+y.lv+') wait in the dark. Once inside, you fight.':'Something lairs in the dark. Once inside, you fight.',
+    if(a==='site-ask'){railConfirm({title:'Enter the '+this.name+'?',sub:this.T.n,text:y?monSay(list)+' (level '+y.lv+') wait in the dark. Once inside, you fight.':'Something lairs in the dark. Once inside, you fight.',
       facts:[y?'Power '+this.power(y.lv)+' vs your '+partyPower():'You do not know what you will meet'],confirm:['site-fight',null,'Enter'],back:['site-tab','home','Back']});return true}
     if(a==='site-fight'){G.site=null;caveFight(this,y&&y.lv);return true}return false}
   get clearJob(){return true}
@@ -260,6 +275,9 @@ const RUIN_OCC={
       return true}},
   bandits:{w:2,land:{held:.8,wild:1.4},line:'Bandits have made the ruins their den.',make:(s,o)=>{o.s=occupantSite(s,'hideout')}},
   creatures:{w:1.5,clim:{frost:1.4,swamp:1.4},land:{held:.5,wild:1.6},line:'Something has made its lair in the deep cellars.',make:(s,o)=>{o.s=occupantSite(s,'cave')}},
+  // (the restless dead risen in the cellars: a cave's lair of them, a Necromancer by UNDEAD.lead.ruin; none while the undead are off)
+  restless:{get w(){return UNDEAD.on?1.2:0},clim:{swamp:1.4},land:{held:.6,wild:1.4},line:'Cold air breathes from the cellars, and something shuffles in the dark below.',
+    make:(s,o,R)=>{const c=o.s=occupantSite(s,'cave');c.id='undead';c.lead=R()<UNDEAD.lead.ruin}},
   cultists:{w:1,clim:{swamp:2,desert:1.3},land:{held:.6,wild:1.4},line:'Robed cultists chant by torchlight in the old hall.',say:['robed figures by torchlight','cultists'],foes:['hedge','militia','militia'],make:(s,o,R)=>ruinFoes(o,R)},
   robbers:{w:1,land:{held:1.4,wild:.8},line:'Grave robbers dig in the old barrows by lantern light.',say:['figures digging by lantern light','grave robbers'],foes:['militia','archer'],make:(s,o,R)=>ruinFoes(o,R)},
   empty:{w:2,line:'Only wind in the stones.',page:s=>({body:pageFacts(['Nobody lives here now','others may come in '+Math.max(1,s.back-G.day)+' days'])})}
@@ -311,22 +329,26 @@ class Ruins extends Site{
   // the treasure, its guardians asleep (what the carvings told: lore), the three checks as Insight shows them
   treasurePage(r){const y=this.lore(),w=this.stirs,aw=awareChance(),st=stealthChance(),lc=loreChance();
     return{body:this.about(r)+(w?'<p class="bad">Something stirs below… whatever guards the treasure is waking.</p>':'')+(y?'<div class="lab">What the carvings say</div>'+this.guardCards(y,'Asleep below, guarding the treasure'):'')+
-        pageFacts(['A treasure, found only once',y?'guarded by '+y.n+' × '+ST[MONSTERS[y.id].unit].n.toLowerCase():'guardians that may wake']),
+        pageFacts(['A treasure, found only once',y?'guarded by '+monSay(this.guardList(y)):'guardians that may wake']),
       acts:[{icon:'ruin',label:w?'Search anyway':'Search',act:'site-search',facts:[w?'<span class="bad">they are stirring</span>':insight(['you may hear them stir',oddsWord(aw)+' to hear them stir',pct(aw)+' to hear them stir'],'know the odds'),insight(['you may go unheard',oddsWord(st)+' to go unheard',pct(st)+' unheard'],'know the odds')],
           tip:'Search the ruins for their treasure. Its guardians may wake: Scouting and Agility may warn you first, and you may still leave; Agility, the night and a band of '+RUIN.small+' or fewer help you take it unheard. Woken, they fight at once: there is no leaving.'},
         {icon:'book',label:'Read',act:'site-lore',facts:[insight(['the old carvings',oddsWord(lc)+' to read them',pct(lc)+' to read them'],'know the odds'),'once a visit'],why:this.loreTried()?(y?'You have read what guards it':'The carvings are too worn'):'',
           tip:'Read the carvings on its walls (Intellect): they tell what guards the treasure, how many and how strong.'}]}}
   // guardians you met and left: Attack or Leave, as you found them
-  guardPage(r){const g=this.guard,M=MONSTERS[g.id];
-    return{body:this.about(r)+'<div class="lab">Guardians</div>'+this.guardCards(g,'Awake, guarding the treasure')+pageFacts(['Guardians: '+g.n+' × '+ST[M.unit].n+', level '+g.lv]),
+  guardPage(r){const g=this.guard;
+    return{body:this.about(r)+'<div class="lab">Guardians</div>'+this.guardCards(g,'Awake, guarding the treasure')+pageFacts(['Guardians: '+monSay(this.guardList(g))+', level '+g.lv]),
       acts:[{icon:'attack',label:'Attack',act:'site-ask',facts:['power '+this.guardPower(g)+' vs '+partyPower(),'the treasure beyond'],tip:'Fight the guardians you found here: beaten, their treasure is yours. It asks you first.'}]}}
-  guardPower(g){return rating(Array(g.n).fill(MONSTERS[g.id].unit),g.lv)}
-  guardCards(g,role){const M=MONSTERS[g.id];return railCards([{pic:portrait(M.unit),name:ST[M.unit].n,role,n:g.n,facts:['Level '+g.lv,'Power '+this.guardPower(g)+' vs your '+partyPower()]}])}
+  // (its guardians {id, n, lv, lead}: who they are, monList)
+  guardList(g){return monList(MONSTERS[g.id],g.n,g.lead)}
+  guardPower(g){return rating(this.guardList(g),g.lv)}
+  guardCards(g,role){return lairCards(this.guardList(g),role,['Level '+g.lv,'Power '+this.guardPower(g)+' vs your '+partyPower()])}
   // what the carvings told this visit (G.siteSpy: its rolls, kept for the fight); read them already
   lore(){const y=G.siteSpy;return y&&y.s===this&&y.ok&&y.id?y:null}
   loreTried(){const y=G.siteSpy;return !!(y&&y.s===this&&y.lore)}
-  guardRoll(){const id=caveMonster(this.x,this.y);return{id,n:MONSTERS[id].count[1]+1,lv:monLevel()+1}}
-  guardFight(g,sealed){G.site=null;this.id=g.id;this.lv=g.lv;startEncounter({kind:'cave',ref:this,lv:g.lv,list:Array(g.n).fill(MONSTERS[g.id].unit),sealed:sealed||null,inside:Interior.pick(Interior.menOf(this))})}
+  // (the restless dead guard the old treasure (the owner, 2026-12-03: "replace dire boar in ruins"), a Necromancer at their head by
+  //  UNDEAD.lead.ruin; with the undead off, a beast of the land as before)
+  guardRoll(){const U=UNDEAD.on,id=U?'undead':caveMonster(this.x,this.y);return{id,n:MONSTERS[id].count[1]+1,lv:monLevel()+1,lead:U&&Math.random()<UNDEAD.lead.ruin}}
+  guardFight(g,sealed){G.site=null;this.id=g.id;this.lv=g.lv;startEncounter({kind:'cave',ref:this,lv:g.lv,list:this.guardList(g),sealed:sealed||null,inside:Interior.pick(Interior.menOf(this))})}
   // searching: woken (unless you hear them first: stirs, or go unheard), the fight at once; else the chest or the old lore
   search(done){const r=Math.random(),wake=this.stirs||r<RUIN.wake;
     if(wake&&!this.stirs&&Math.random()<awareChance()){this.stirs=true;train('scout',3);return done('Something stirs below… Your scouts hear it first: whatever guards the treasure is waking. Search anyway, or leave.')}
@@ -337,20 +359,43 @@ class Ruins extends Site{
     gainXp(30,'lore');P.renown+=2;done('No treasure, but the carvings tell of the old kings. You learn much. (+30 XP, +2 renown)')}
   // the guardians beaten (engage.js ON_WIN.cave): their treasure, for sure; left or beaten by them, it remembers them
   lairWon(){delete this.guard;delete this.stirs;this.looted=true;const x=' Beyond them lies the treasure.'+siteChest(this);clearPlace(this,this.T.respawn);return x}
-  lairLost(e){if(!this.looted)this.guard={id:this.id,n:Math.max(1,e.list.length),lv:e.lv}}
+  lairLost(e){const M=MONSTERS[this.id];if(!this.looted)this.guard={id:this.id,n:Math.max(1,e.list.length),lv:e.lv,lead:!!M.lead&&e.list.includes(M.lead)}}
   // the cultists or grave robbers beaten (ON_WIN.ruin): their purse, and the ruins empty
   occWon(e){const g=rint(10,25)+3*e.list.length;P.gold+=g;this.occGone();return ' They leave behind a purse of '+g+' gold.'}
   act(a,arg,done){
-    if(this.guard){if(a==='site-ask'){const g=this.guard;railConfirm({title:'Attack the guardians?',sub:this.name,text:g.n+' × '+ST[MONSTERS[g.id].unit].n.toLowerCase()+' (level '+g.lv+') stand between you and the treasure.',
+    if(this.guard){if(a==='site-ask'){const g=this.guard;railConfirm({title:'Attack the guardians?',sub:this.name,text:monSay(this.guardList(g))+' (level '+g.lv+') stand between you and the treasure.',
         facts:['Power '+this.guardPower(g)+' vs your '+partyPower()],confirm:['site-fight',null,'Attack'],back:['site-tab','home','Back']});return true}
       if(a==='site-fight'){this.guardFight(this.guard);return true}return false}
     if(!this.looted){
       if(a==='site-search'){this.search(done);return true}
       if(a==='site-lore'&&!this.loreTried()){const ok=Math.random()<loreChance(),g=ok&&(this.lore()||this.guardRoll());G.siteSpy={s:this,lore:true,ok,...(g||{})};
-        done(ok?'The carvings warn of what sleeps below: '+g.n+' × '+ST[MONSTERS[g.id].unit].n.toLowerCase()+', level '+g.lv+'.':'The carvings are too worn to read.');return true}
+        done(ok?'The carvings warn of what sleeps below: '+monSay(this.guardList(g))+', level '+g.lv+'.':'The carvings are too worn to read.');return true}
       return false}
     if(this.cleared)return false;const s=this.occSite;if(s)return s.act(a,arg,done);
     const o=this.occ,K=o&&RUIN_OCC[o.k];return !!(K&&K.act&&K.act(this,o,a,arg,done))}
+}
+
+/* a crypt (the owner, 2026-12-03: undead "in the ruins or caves or dugeons, crypts"): the restless dead's own (data/undead.js), a
+   mausoleum, a barrow or a dungeon's stair by its seed (look: seed % 3, as engine/buildmodels.js crypt draws it; its name by it,
+   CRYPT_NAMES), on open ground as ruins stand. Inside a cave's ways (fought in its cellars, battle/interior.js), a Necromancer
+   always at their head and UNDEAD.crypt.more more of them than a cave holds; its grave goods a ruin's chest. (Tomb: world/lineage.js
+   Crypt is a great house's.) */
+class Tomb extends Cave{
+  static ground(tx,ty){return tAt(tx,ty)===T_OPEN}
+  static clear(tx,ty){return Ruins.clear(tx,ty)}
+  static point(tx,ty){return Site.point(tx,ty)}
+  static reachRow(ty){return ty}
+  get look(){return(this.seed%3+3)%3}
+  setup(sites){this.name=unusedName(CRYPT_NAMES[this.look],sites);this.stir()}
+  returned(){this.stir()}
+  stir(){this.id='undead';this.lead=true}
+  get mouth(){return false}
+  box(box){box(this,this.x-12,this.y-16,this.x+12,this.y+8)}
+  get lairN(){return super.lairN+UNDEAD.crypt.more}
+  get chest(){return{gold:30,gear:.85,finds:'ruin'}}
+  where(r){return ['A stone mausoleum','A grassed barrow','A dungeon’s stair'][this.look]+' in the '+r.name.toLowerCase()+'. '}
+  get sign(){return 'The air is cold at its door, and old bones lie about it'}
+  alarm(){G.site=null;log(UNDEAD.meet,'bad');caveFight(this)}
 }
 
 // a shrine: pray once a week to recover, or leave an offering (its two choices: story/choice.js Choices, s the shrine; its
@@ -666,7 +711,7 @@ class GoblinCamp extends Hideout{
   lootSay(n){return super.lootSay(n)+', and a pile of stolen goods'}
 }
 // (the travellers' camps: world/encampments.js Encampment, set there)
-const SITE_CLASS={camp:BanditCamp,cave:Cave,hideout:Hideout,ruins:Ruins,shrine:Shrine,goblins:GoblinCamp};
+const SITE_CLASS={camp:BanditCamp,cave:Cave,hideout:Hideout,ruins:Ruins,shrine:Shrine,goblins:GoblinCamp,crypt:Tomb};
 // a site of its kind again (from a save)
 const siteOf=s=>{if(s instanceof Site)return s;Object.setPrototypeOf(s,SITE_CLASS[s.type].prototype);s.restore();return s};
 const camps=()=>W.sites.filter(s=>s instanceof BanditCamp);
@@ -764,8 +809,8 @@ function valuablesFound(where,who){
 // (lv: its level as your scouts saw it; else rolled now)
 // (inside: who went in with you, battle/interior.js Interior.pick; none chosen, the best of your band)
 function caveFight(s,lv,inside){
-  const M=MONSTERS[s.id];s.lv=lv||monLevel()+1;
-  startEncounter({kind:'cave',ref:s,lv:s.lv,list:Array(M.count[1]+1).fill(M.unit),inside:inside||Interior.pick(Interior.menOf(s))});
+  s.lv=lv||monLevel()+1;
+  startEncounter({kind:'cave',ref:s,lv:s.lv,list:s.lair.list,inside:inside||Interior.pick(Interior.menOf(s))});
 }
 
 /* the window (window.js): a page (PAGE_SCREEN: the site's page, G.siteTab a step inside it), or the site's areas down the rail,

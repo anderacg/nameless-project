@@ -11,10 +11,11 @@
      howl: his howl's waves out from his head (a War Cry's), a flare over each wolf spurred;
      bless: a ring of light out to its reach, motes rising off each man warded;
      call: leaves and green dust where the hart comes; vines: leaves burst up round the rooted;
-     bond: a pack scattering, dust at each beast's feet; a beast breaking loose, its chain's links flung off ---------- */
+     bond: a pack scattering, dust at each beast's feet; a beast breaking loose, its chain's links flung off;
+     raise: a Necromancer's risen, a violet ring and motes where they stand up (data/undead.js) ---------- */
 const SPECIAL_FX={rune:{col:'255,150,60',glyphs:8,spin:.6},chain:{sag:.18,most:8,link:2,col:['#b8bec8','#6a707c']},net:{col:'#d8ccb0',knot:'#8a7a58'},
   vines:{col:['#4a9a5a','#2e6a40'],leaf:'#8cd590'},howl:{waves:3,life:.8,flare:.9},bless:{motes:3,ring:.8},call:{leaves:10},
-  chant:{howl:'255,176,112',bless:'255,242,176',rune:'255,150,60',call:'168,232,144',vines:'140,220,120'}};
+  chant:{howl:'255,176,112',bless:'255,242,176',rune:'255,150,60',call:'168,232,144',vines:'140,220,120',raise:'200,160,255'}};
 Object.assign(SKILL_FX.chant.col,SPECIAL_FX.chant);
 // (leaves thrown up round (x, y), n of them)
 const spLeaves=(x,y,n)=>{const V=SPECIAL_FX.vines;for(let i=0;i<n;i++){const b=fxr()*6.283,v=30+fxr()*40;fxp({k:'skBit',x,y,vx:Math.cos(b)*v,vy:Math.sin(b)*v*.4,z:1,vz:30+fxr()*40,g:200,col:fxr()<.5?V.col[0]:V.leaf,life:.8,area:true})}};
@@ -26,7 +27,9 @@ const SPECIAL_LOOK={
     for(const o of d.men||[])for(let i=0;i<S.motes;i++){const del=fxr()*.4;fxp({k:'skMote',x:o.x+fxUp((fxr()-.5)*8),y:o.y-fxUp(fxr()*4),fol:o,rise:16+fxr()*10,del,life:.7+del,col:'255,244,200'})}},
   rune(u,d){const z=d.z;if(!z)return;waRing(z.x,z.y,z.r,SPECIAL_FX.rune.col);skDust(z.x,z.y,6,'170,140,100',14);waBits(z.x,z.y,6,['#8a7458','#5e4c38'],50,40)},
   call(u,d){for(const h of d.men||[]){skDust(h.x,h.y,5,'150,190,120',12);spLeaves(h.x,h.y,SPECIAL_FX.call.leaves)}},
-  vines(u,d){const e=d.e;if(!e)return;spLeaves(e.x,e.y,8);waRing(e.x,e.y,fxUp(10),'140,220,120')}};
+  vines(u,d){const e=d.e;if(!e)return;spLeaves(e.x,e.y,8);waRing(e.x,e.y,fxUp(10),'140,220,120')},
+  // (a Necromancer's Raise Dead: a violet ring where the fallen lay, dust and motes rising off the risen: data/undead.js)
+  raise(u,d){for(const o of d.men||[]){waRing(o.x,o.y,fxUp(12),'168,120,232');skDust(o.x,o.y,6,'150,140,120',14);for(let i=0;i<4;i++){const del=fxr()*.4;fxp({k:'skMote',x:o.x+fxUp((fxr()-.5)*8),y:o.y-fxUp(fxr()*4),fol:o,rise:18+fxr()*10,del,life:.8+del,col:'200,160,255'})}}}};
 battleOn((type,d)=>{if(!skOn()||!d||!d.u)return;if(type==='cast'&&SPECIAL_LOOK[d.id])SPECIAL_LOOK[d.id](d.u,d);
   if(type==='bond')for(const b of d.men||[]){skDust(b.x,b.y,4,'170,150,120',14);if(d.how==='loose')waBits(b.x,bodyY(b,.7),6,SPECIAL_FX.chain.col,60,50)}});
 /* ---------- on the ground: the runes lying on the field (B.specials zones), drawn in Light too, as the War Banner's reach is ---------- */

@@ -78,7 +78,7 @@
       well:[16,0],signpost:[16,0],shrine:[16,0],tent:[16,1],wagon:[16,0],cart:[16,0],stall:[16,0],haystack:[16,0],woodpile:[16,0],fence:[16,0],crates:[16,0],barrels:[16,0],
       cottage:[32,2],townhouse:[32,3],fisherhut:[32,2],chapel:[32,0],tower:[32,0],
       smithy:[32,0],barn:[32,0],granary:[32,0],windmill:[32,0],watermill:[32,0],warehouse:[32,0],lumbershed:[32,0],minehead:[32,0],
-      crane:[32,0],ruins:[32,0],cave:[32,0],
+      crane:[32,0],ruins:[32,0],cave:[32,0],crypt:[32,0],
       tavern:[64,0],church:[64,0],longhouse:[64,4],keep:[64,0],gatehouse:[64,0],village:[64,0],citadel:[64,0]},
     clusters:{row:64,yard:64,farmstead:64,smithy:64,inn:64,chapel:64,market:64,mill:64,lumber:64,mine:64,quarry:64,fishery:64,pasture:64,brewery:64,granary:64,workshop:64,
       quarter:128,camp:32,travelers:32,hideout:64,townhall:64,fort:64,banditlook:32,banditpen:32,banditcage:32,banditstash:32,banditgate:32}};
@@ -447,10 +447,25 @@
       crag(Q,'m',[L*2,-6],10,7,10,rk,moss,s);crag(Q,'m2',[-L*8,-7],6,5,6,rk,moss,s+1);crag(Q,'m3',[L*9,-2],5.5,3,5,rk,moss,s+2);
       Q.box('f0',[-6,6],[3,7],[0,9],rk,{top:true});Q.box('c0',[-6,-2.5],[3,6.5],[9,11],rk,{top:true,topMat:moss?'moss':rk});Q.box('c1',[-1,4],[2.5,6],[9,12],rk,{top:true});Q.box('f1',[6,8],[2,6],[0,8],rk,{top:true});Q.box('f2',[-8,-6],[2,6],[0,6],rk,{top:true});
       Q.dec('f0.S',d.pick(['Cave','Cave2']),.5,0);Q.dec('f0.N','Cave2',.5,0);
-      for(const [a,b,k] of [[-9,7,1.2],[7,8,1.5],[-4,9,.8],[10,4,.9],[3,10,.7]])Q.prop('boulder',[a*L,b],0,k);if(o.env==='swamp')Q.bed([-6,6],[10,14],'water')}
+      for(const [a,b,k] of [[-9,7,1.2],[7,8,1.5],[-4,9,.8],[10,4,.9],[3,10,.7]])Q.prop('boulder',[a*L,b],0,k);if(o.env==='swamp')Q.bed([-6,6],[10,14],'water')},
+    /* a crypt (the owner, 2026-12-03: undead "in the ruins or caves or dungeons, crypts"), one of three by its seed (seed % 3, as the
+       site names it: prototype/js/world/sites.js CRYPT_NAMES): a mausoleum, a
+       stone house of the dead on a plinth under a stone gable, its dark door, headstones before it; a barrow, a long grassed mound,
+       standing stones flanking its stone-framed mouth; a dungeon's sunken stair, a block of old masonry round a dark way down, broken
+       columns either side. Sandstone in the desert, dark rock in the swamp; moss, ivy and bones */
+    crypt(Q,o){const d=o.d,st=o.look.fieldstone,rk={desert:'sandrock',swamp:'darkrock'}[o.env]||'rock',moss=o.env==='desert'?rk:'moss',v=((o.seed|0)%3+3)%3;Q.role='crypt';
+      if(v===0){Q.box('pl',[-9,9],[-8,6],[0,1.5],rk,{top:true,topMat:moss});Q.box('h',[-6,6],[-7,3],[1.5,11],st,{top:true});Q.roof('h','gable','v',4,st,{ov:1});
+        Q.dec('h.S','Arch',.5,1.5);if(d.chance(.7))Q.dec('h.E','Ivy',.4,3);
+        for(const [a,b] of [[-10,9],[-5,10],[5,10],[10,8]])if(d.chance(.8))Q.prop('headstone',[a,b],d.int(0,1),1.2);Q.prop('tusk',[d.int(-3,3),9],0,.9);return}
+      if(v===1){crag(Q,'m',[0,-5],9,5,3,o.env==='desert'?rk:'moss',0,o.seed);Q.box('f',[-4.5,4.5],[3,7],[0,8],st,{top:true,topMat:moss});Q.dec('f.S','Cave',.5,0);
+        for(const [a,h] of [[-7.5,8],[7.5,7]])Q.round('s'+a,[a,7],1.3,[0,h-1.5],rk,{form:'cone',rise:2,mat:rk,o:0,lip:0},{rough:.6,rs:o.seed+a});
+        Q.prop('tusk',[-3,9],1,1);Q.prop('boulder',[9,9],0,1);return}
+      Q.box('pl',[-10,10],[-7,7],[0,2],rk,{top:true,topMat:moss});Q.box('f',[-6,6],[-3,4],[2,12],st,{top:true,topMat:moss});Q.dec('f.S','Arch',.5,0);Q.box('st',[-3,3],[4,7],[0,2],st,{top:true});
+      column(Q,'l',[-8,2],d.int(7,10),st,true,1.1);column(Q,'r',[8,2],d.int(9,12),st,d.chance(.5),1.1);
+      Q.prop('block',[-6,9],1,1.3);Q.prop('headstone',[6,9],0,1.2);Q.prop('tusk',[1,10],0,.9)}
   };
   // the centres stand straight on; the rest have 4 facings
-  const FRONT=['keep','citadel','gatehouse','village'];PX.MODEL_FRONT=FRONT;const SITES=['ruins','shrine','cave'];PX.MODEL_SITES=SITES;
+  const FRONT=['keep','citadel','gatehouse','village'];PX.MODEL_FRONT=FRONT;const SITES=['ruins','shrine','cave','crypt'];PX.MODEL_SITES=SITES;
 
   /* the cultures' styles (PX.registerBuildStyle, at the end): a culture's style table is LOOK0 with the cultures it builds on (from)
      and then its own laid over it, and in a climate that climate's overrides over that; its plans its own, else its from's, else

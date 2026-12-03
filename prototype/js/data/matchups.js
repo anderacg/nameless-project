@@ -58,7 +58,7 @@ const shapeDt=(shape,base)=>shape==='thrust'||shape==='twin'?'pierce':shape==='s
 // what is left of a blow of type dt (else the attacker's) from a on d, after armour or ward and resistances
 function typeMul(a,d,dt){dt=dt||dtOf(a);if(!DMG[dt])return 1;
   if(isMagical(dt))return (tagsOf(d).includes('ward')?WARD:1)*((d.resist&&d.resist[dt])||1)*((RACE_RESIST[d.race]||{})[dt]||1);
-  const m=1-armorValue(d)/100*(ARMOR_PEN[dt]??0);return m<1&&(a.ap!=null||tagsOf(a).includes('pierce'))?m+(1-m)*(a.ap??AP):m}// (ap: a Heavy bolt's, data/kits.js MASTERY)
+  const m=1-armorValue(d)/100*(ARMOR_PEN[dt]??0),r=(d.resist&&d.resist[dt])||1;return r*(m<1&&(a.ap!=null||tagsOf(a).includes('pierce'))?m+(1-m)*(a.ap??AP):m)}// (r: a resistance to a physical blow too, the undead's: data/undead.js; ap: a Heavy bolt's, data/kits.js MASTERY)
 const tagsOf=s=>s.tags||[];
 /* every unit two attacks: a melee damage and a missile damage. A shooter's melee (his sidearm: Melee Mode) is s.mdmg, else
    MELEE_SHOT of his shot; a fighter's missile is his shot if he has one, else none (0) */

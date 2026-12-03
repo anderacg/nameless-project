@@ -11,7 +11,7 @@ class RoadGuide{
     for(const c of W.critters){if(!c.wild||!CRITTERS[c.id]?.meat)continue;
       for(let i=0;i<c.n;i++){const m=HERD_FLOCK.get(c)?.m[i];if(!m||m.dead||!c.memberVisible(m,V))continue;const p=herdSpotNow(c,i);found.push({kind:'hunt',...p,name:CRITTERS[c.id].one,reward:'Meat; possible hide or materials',animal:{c,m,i}})}
     }
-    for(const s of W.sites){if(!this.known(s))continue;const kind=['camp','hideout','goblins'].includes(s.type)?'clear':['ruins','cave'].includes(s.type)?'explore':null;if(!kind)continue;
+    for(const s of W.sites){if(!this.known(s))continue;const kind=['camp','hideout','goblins'].includes(s.type)?'clear':['ruins','cave','crypt'].includes(s.type)?'explore':null;if(!kind)continue;
       found.push({kind,x:s.x,y:s.y,site:s.i,name:Discovery.nameOf(s),reward:kind==='clear'?'Combat experience; loot to collect':'Exploration; possible treasure'})}
     found.sort((a,b)=>qTiles(a,P)-qTiles(b,P));const choices=[];
     for(const kind of ['hunt','clear','explore']){for(const g of found){if(g.kind!==kind||!Router.reach(P,g))continue;const days=Router.days(P,g,MAP_BASE*travelMul());if(!Number.isFinite(days))continue;

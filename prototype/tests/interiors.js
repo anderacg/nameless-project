@@ -64,7 +64,7 @@ Kit.suite(({ok,info})=>{
    // for the din (the owner, 2026-11-13: "Make the hideout bandits come out when they hear fighting"); a cave's beasts hear none)
    {const H=t.INTERIOR.hear,g=Object.values(b.groups).find(q=>q.team===1&&!q.roused&&!t.insideRoused(q)),m=g&&t.grpUnits(g.id)[0];
     const dx=m&&m.x-H.r.hideout*.8;b.din=[{x:dx,y:m&&m.y,t:b.t}];ok(g&&t.insideRoused(g),'a squad of theirs hears a fight '+Math.round(H.r.hideout*.8)+' px off and comes out');
-    const g2=Object.values(b.groups).find(q=>q.team===1&&!q.roused&&q!==g),m2=g2&&t.grpUnits(g2.id)[0];if(g2){const was=b.inside;b.inside='cave';b.din=[{x:m2.x-40,y:m2.y,t:b.t}];try{ok(!t.insideRoused(g2),'a cave’s beasts hear none: they wait to be found')}finally{b.inside=was}}
+    const g2=Object.values(b.groups).find(q=>q.team===1&&!q.roused&&q!==g),m2=g2&&t.grpUnits(g2.id)[0];if(g2){const was=b.inside,A0=t.INTERIOR.alarm;b.inside='cave';t.INTERIOR.alarm=0;b.din=[{x:m2.x-40,y:m2.y,t:b.t}];try{ok(!t.insideRoused(g2),'a cave’s beasts hear none: they wait to be found (the din alone: no squad\'s alarm)')}finally{b.inside=was;t.INTERIOR.alarm=A0}}
     b.din=[]}
    t.B=null;t.fieldDone();Kit.world()}
   // ---- off: the field as before

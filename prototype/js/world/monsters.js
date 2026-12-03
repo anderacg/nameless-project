@@ -165,7 +165,7 @@ function updateMonsters(d){BAND_GRID=beastPreyGrid();try{return landHeldFor(()=>
 function startMonster(m){startEncounter({kind:'monster',ref:m,lv:m.lv,list:monsterTroops(m)})}
 // roll trophies and gear for a won monster fight, into the bag (the victory panel lists them with the rest of the spoils)
 function monsterLoot(m,slain){
-  const M=monOf(m),all=slain.filter(k=>k===M.unit||m.id==='wolf'&&k===WOLF_ALPHA.unit).length,mats=Math.max(0,all-(G.enc?.field?.mats?.[M.mat]||0));// (the hides the field gave already: battle/drops.js)
+  const M=monOf(m),all=slain.filter(k=>monKin(M,k)||m.id==='wolf'&&k===WOLF_ALPHA.unit).length,mats=Math.max(0,all-(G.enc?.field?.mats?.[M.mat]||0));// (the hides the field gave already: battle/drops.js)
   if(mats&&M.mat){const kept=invAdd('mat',M.mat,mats);if(kept<mats)log('Your bag is full. You leave '+(mats-kept)+' '+MATS[M.mat].n.toLowerCase()+(mats-kept>1?'s':'')+' behind.','bad')}
   // (every beast's meat: a hide picked up on the field cost its meat)
   if(M.meat&&all){const n=invAdd('good','meat',all*M.meat);if(n)worldEmit('meat:hunted',{n})}
@@ -175,7 +175,8 @@ function monsterLoot(m,slain){
   }
   return '';
 }
-function monsterXp(m,slain){return Math.round(slain.reduce((a,k)=>a+(k===monOf(m).unit?monOf(m).xp:m.id==='wolf'&&k===WOLF_ALPHA.unit?WOLF_ALPHA.xp:0),0)*(1+.25*(m.lv-1)))}
+// (a host's leader (data/undead.js lead) worth three of his)
+function monsterXp(m,slain){const M=monOf(m);return Math.round(slain.reduce((a,k)=>a+(monKin(M,k)?M.xp*(k===M.lead?3:1):m.id==='wolf'&&k===WOLF_ALPHA.unit?WOLF_ALPHA.xp:0),0)*(1+.25*(m.lv-1)))}
 
 /* mythic monsters (MONSTERS[id].mythic): one of each at a time, anywhere on the map. W.mythic[id] = {back}: the day the next one
    may appear. It hunts you when it sees you, mauls any army it lands on, burns the fields of holdings near it, and pays a hoard. */

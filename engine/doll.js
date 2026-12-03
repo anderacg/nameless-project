@@ -40,11 +40,17 @@
     goblin:{skin:'goblin',drop:[5,10],goblinEars:true,seat:{drop:[5]}},
     // (a hobgoblin (the owner, 2026-11-08: a goblin band's warchief "should be hobgoblin not human"): a goblin grown to a man's height
     //  and broad as an orc, his long ears, his own ruddy skin)
-    hobgoblin:{skin:'hobgoblin',dup:[12],wide:true,goblinEars:true,seat:{dup:[]}}};
+    hobgoblin:{skin:'hobgoblin',dup:[12],wide:true,goblinEars:true,seat:{dup:[]}},
+    // (the undead (the owner, 2026-12-03: "Add undeads like skeletons, necromancer etc."): a skeleton, bone for skin, a skull's dark
+    //  eye and jaw (skull), his ribs showing wherever nothing covers his chest (ribs); a ghoul, grey-green and stooped, a row short in
+    //  the chest; a wraith, pale as mist, a skull's eye in its hood)
+    skeleton:{skin:'bone',dup:[12],skull:true,ribs:true,seat:{dup:[]}},ghoul:{skin:'ghoul',drop:[5],skull:true,seat:{drop:[5]}},
+    wraith:{skin:'wraith',dup:[12],skull:true,seat:{dup:[]}}};
   /* the materials, each four tones: lit, mid, shade, edge (muted, as the owner's reference) */
   const MAT={
     skin:['#f9b488','#e28852','#c67749','#a5623e'],hobgoblin:['#e0a070','#c47a48','#9a5630','#6a3820'],elf:['#f8d8c8','#e8b8a4','#c8968a','#9a7068'],dwarf:['#f4b090','#d88a68','#b86a50','#8a4a38'],
     orc:['#a8c070','#86a050','#647a3a','#465a28'],
+    bone:['#ece6d2','#cfc6a8','#a39a7c','#6a6250'],ghoul:['#a8b49a','#86927a','#626e5a','#424a3c'],wraith:['#dce8f2','#a6bcd2','#6e88a8','#405474'],
     linen:['#e0e0c7','#b5b5a1','#8c8c7c','#6b6b5f'],buff:['#c8b070','#a08a52','#7a6a3a','#56482a'],leather:['#a06a3a','#7a4b22','#5a3416','#3a220e'],
     wool:['#9a8a6a','#76684c','#564a34','#3a3222'],grey:['#9a9a8c','#78786c','#58584e','#3c3c34'],
     mail:['#b8bcb4','#8e928a','#6a6e66','#4a4e48'],steel:['#d8dce0','#a8b0b8','#7a8490','#525a66'],iron:['#8a8e96','#6a6e76','#4e525a','#34383e'],
@@ -242,6 +248,9 @@
         t=c.s+(p.dark|0);if(p.mottle&&noise(x,y,p.slot.length)<p.mottle*LOOK.mottle)t+=noise(x,y,7)<.5?1:-1;k=p.m;
         if(p.rings&&((x+y)&1))t+=1;if(p.scales&&c.s<3){const dx=(x+((y>>1)&1))&1;t=y&1?dx?2:1:dx?1:0}if(p.polish&&'cbp'.includes(c.r))t=(c.x<=2?0:c.x<=4?1:2)+(c.row===7?1:0)+(c.x===0||c.x===8?1:0)}
       if(slit&&c.r==='f'&&c.row===1){k='black';t=3}
+      // (a skull: an eye socket and the jaw's shadow where its face is bare; the ribs: every other row of a bare chest its edge's tone)
+      if(R.skull&&k==='skin'&&c.r==='f'){if(c.row===1&&c.x===4){k='#1a1c26';t=0}else if(c.row===2&&c.x===3)t=3}
+      if(R.ribs&&k==='skin'&&'cb'.includes(c.r)&&c.row%2===1&&c.x>=2&&c.x<=6)t=3;
       if(c.side==='R'&&!tones[c.r])tones[c.r]=[k,Math.max(0,Math.min(3,t))];if(!dropped(c))put(x,y,k,t)}
     // (pauldrons: a plate's shoulders out a pixel past his shoulders' row each side, and down over his upper arms' outer edge, lit on
     //  his right, shaded on his left; wherever his shoulders stand in this pose)

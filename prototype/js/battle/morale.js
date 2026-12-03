@@ -169,7 +169,7 @@ const steadiness=u=>clamp(UNIT_MOR.ref/unitMoraleOf(u.s),UNIT_MOR.min,UNIT_MOR.m
 function shake(u,n){if(B.noMorale)return;const r=resolveOf(u);if(r)r.shock(n*steadiness(u)/r.initialCount)}
 // Health, damage, attack rate and tier make support quality-aware; withdrawing or routing troops offer no reassurance.
 function moraleStrength(u){return fighting(u)&&!withdrawing(u)?Math.sqrt(Math.max(1,u.max)*Math.max(.5,u.s.dmg||0)/Math.max(.2,u.s.cd||1))*clamp(u.hp/Math.max(1,u.max),0,1)*(1+.15*((u.s.tier||1)-1))*(u.s.big?1.5:1):0}
-const steady=u=>!!(u.hero||u.comp||u.leader||u.s.beast||u.s.big||ST[u.type]&&ST[u.type].beast);
+const steady=u=>!!(u.hero||u.comp||u.leader||u.s.beast||u.s.big||u.s.undead||ST[u.type]&&(ST[u.type].beast||ST[u.type].undead));// (the undead never break: data/undead.js)
 // is it still in the fight (not dead, not running)
 const fighting=u=>u.hp>0&&!u.rout;
 function moraleInit(units,opts){
