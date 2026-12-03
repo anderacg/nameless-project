@@ -203,6 +203,41 @@ const TREE_ARTS={
   block:[['block_tough',['block_rush','Shield Charge',{unlock:'rush'},'Weapon art: rush behind your shield, knocking down the foes in your way. Needs a shield.'],['block_rush2','Battering Ram',{rushR:.4,rushStun:.5},'Shield Charge carries 40% farther and knocks down half a second longer.']]],
   archery:[['arch_aim',['arch_pierce','Piercing Shot',{unlock:'pierceshot'},'Weapon art: an arrow loosed flat through up to four foes. Needs a bow.'],['arch_pierce2','Heartseeker',{pierceshotDmg:.3,pierceshotCd:.2},'Piercing Shot hits 30% harder and comes back 20% sooner.']],
     ['arch_hawk',['arch_bolt','Heavy Bolt',{unlock:'heavybolt'},'Weapon art: a heavy bolt that throws its mark back and staggers him. Needs a crossbow.'],['arch_bolt2','Siege Bolt',{heavyboltDmg:.3,heavyboltStun:.5},'Heavy Bolt hits 30% harder and staggers half a second longer.']]]};
+/* side branches (the owner, 2026-12-03: "Can you make skill tree path not fixed just two paths per proficiency?"): each tree's own
+   shape past its two paths, a branch off one node of a pair, out on that node's side (BRANCH_OUT of a pair's spread from the slice's
+   middle), its nodes one after another, each on the next ring of bonus nodes past the last but one with no pair on it or beside it, a tier on,
+   linked to the one before alone: a lane of its own that ends in a notable (or an upgrade of the active it grows from). One or two a
+   tree, off different tiers and sides, so no two trees are the same shape. Every node can be taken, as the rest; the characters who
+   spend their own points never take them (world/characters.js autoTree), their builds as they were. Each [from, node…], a node
+   [id, kind, name, effects, what it does] as PROF_TREE's */
+const BRANCH_OUT=1.6;
+const TREE_BRANCH={
+  oneh:[['oneh_riposte',['oneh_feint','s','Feint',{crit:.02}],['oneh_parry','s','Parry',{block:.03}],['oneh_counter','n','Counterstroke',{block:.04,crit:.04,dmgPct:.04},'Your guard holds 4% better, +4% crit chance and +4% damage.']],
+    ['oneh_dash',['oneh_footwork','s','Footwork',{spd:.03}],['oneh_flow','s','Flowing Cuts',{cd:-.03}],['oneh_tempo','u','Tempo',{dashCd:.15,whirlCd:.15},'Blade Dash and Whirlwind come back 15% sooner.']]],
+  twoh:[['twoh_hide',['twoh_neck','s','Thick Neck',{hp:8}],['twoh_brace','s','Braced Stance',{dr:.015}],['twoh_unmoved','n','Unmoved',{dr:.04,hpPct:.04},'Take 4% less damage. +4% health.']],
+    ['twoh_quake',['twoh_momentum','s','Momentum',{dmgPct:.02}],['twoh_tremor','u','Tremors',{quakeR:.2,leapR:.15},'Earthquake reaches 20% farther, and Leap Slam lands in a 15% wider circle.']]],
+  block:[['block_rear',['block_cover','s','Covering Guard',{block:.015}],['block_shelter','n','Shelter',{tHp:.03,block:.02},'Troops get +3% health. Your guard holds 2% better.']],
+    ['block_line',['block_rim','s','Weighted Rim',{block:.01,dmgPct:.015}],['block_bash','s','Rim Strike',{dmgPct:.02}],['block_fighter','n','Shield Fighter',{block:.03,dmgPct:.03},'Your guard holds 3% better. +3% damage.']]],
+  fist:[['fist_grapple',['fist_clinch','s','Clinch',{grabCd:.1},'You grapple 10% more often.'],['fist_hipthrow','s','Hip Throw',{grabDown:.1},'A throw puts them down more surely.'],['fist_wrestler','n','Wrestler',{grabCd:.15,grabDown:.15,hp:8},'You grapple 15% more often, and a throw puts them down more surely. +8 health.']]],
+  archery:[['arch_marks',['arch_wind','s','Read the Wind',{crit:.015}],['arch_long','s','Long Shot',{vis:.03}],['arch_sniper','n','Sniper',{crit:.04,dmgPct:.04},'+4% crit chance, +4% damage.']],
+    ['arch_barbed',['arch_fletch','s','Fletcher',{dmgPct:.02}],['arch_storm','u','Arrowstorm',{volleyR:.2,volleyDmg:.15},'Rain of Arrows covers 20% more ground and hits 15% harder.']]],
+  spell:[['spell_mind',['spell_lore','s','Old Lore',{mp:6}],['spell_runes','s','Runes',{mpRegen:.06}],['spell_scholar','n','Scholar',{sk:{spell:2},mpPct:.06},'+2 Spellcraft. +6% mana.']],
+    ['spell_nova',['spell_rime','s','Rime',{mp:5}],['spell_shatter','u','Shatter',{novaDmg:.15,novaR:.15},'Frost Nova bites 15% harder and reaches 15% farther.'],['spell_winter','n','Winter’s Heart',{mpPct:.05,dr:.02},'+5% mana. Take 2% less damage.']]],
+  athl:[['athl_fleet',['athl_pace','s','Steady Pace',{travel:.015}],['athl_runner','n','Runner',{spd:.04,sp:6},'Move 4% faster in battle. +6 stamina.']]],
+  ride:[['ride_saddle',['ride_care','s','Horse Care',{travel:.015}],['ride_steed','n','Warhorse',{hp:8,spd:.03},'+8 health. Move 3% faster in battle.']]],
+  wood:[['wood_wild',['wood_herb','s','Herb Lore',{regen:.1}],['wood_grove','n','Grove Keeper',{regen:.2,sk:{wood:1}},'+1 Woodcraft. Heal 0.2 health a second in battle.']]],
+  hunt:[['hunt_master',['hunt_snare','s','Snares',{food:.02}],['hunt_spoor','s','Spoor',{vis:.02}],['hunt_hounds','n','Houndmaster',{crit:.03,food:.03},'+3% crit chance. Your band eats 3% less.']]],
+  surv:[['surv_iron',['surv_tough','s','Toughened',{hp:5}],['surv_endure','n','Enduring',{hp:8,regen:.15},'+8 health. Heal 0.15 health a second in battle.']]],
+  scout:[['scout_vanish',['scout_sign','s','Hide Sign',{travel:.01}],['scout_shade','s','Shadow Walk',{vis:.02}],['scout_phantom','n','Phantom',{travel:.02,vis:.03},'Travel 2% faster. See 3% farther.']],
+    ['scout_map',['scout_stars','s','Star Reckoning',{travel:.01}],['scout_chart','n','Chartmaker',{travel:.02,sk:{scout:1}},'+1 Scouting. Travel 2% faster.']]],
+  lead:[['lead_presence',['lead_word','s','Word of Command',{morale:1}],['lead_order','s','Ordered Ranks',{tHp:.015}],['lead_trust','n','Veterans’ Trust',{tDmg:.02,morale:1.5},'Troops deal 2% more damage. Morale never falls below 1.5 more.']],
+    ['lead_banner',['lead_colours','s','Colours',{morale:1}],['lead_rally2','u','Rally Point',{bannerR:.2,bannerDur:2},'War Banner covers 20% more ground and lasts 2 seconds longer.']]],
+  tact:[['tact_command',['tact_outriders','s','Outriders',{vis:.02}],['tact_ambush','n','Ambusher',{tDmg:.04,vis:.03},'Troops deal 4% more damage. See 3% farther.']]],
+  med:[['med_fire',['med_poultice','s','Poultice',{regen:.15}],['med_bandage','s','Bandager',{tHp:.02}],['med_hospital','n','Field Hospital',{tHp:.04,regen:.2},'Troops get +4% health. Heal 0.2 health a second in battle.']]],
+  eng:[['eng_drill',['eng_carpenter','s','Carpenter',{sk:{eng:1}}],['eng_palisade','n','Palisades',{tHp:.04,sk:{eng:1}},'+1 Engineering. Troops get +4% health.']]],
+  pers:[['pers_warden',['pers_gossip','s','Gossip',{sk:{pers:.8}}],['pers_courtier','n','Courtier',{hire:.03,morale:2},'Hiring troops costs 3% less. Morale never falls below 2 more.']]],
+  trade:[['trade_lender',['trade_scales','s','True Scales',{loot:.02}],['trade_contracts','s','Contracts',{hire:.015}],['trade_banker','n','Banker',{loot:.05,hire:.02},'Take 5% more gold from battles. Hiring troops costs 2% less.']]],
+  stew:[['stew_lord',['stew_clerks','s','Clerks',{food:.02}],['stew_keep','n','Warden of the Keep',{tHp:.03,morale:2},'Troops get +3% health. Morale never falls below 2 more.']]]};
 const TREE_PATH={
   oneh:[{learn:.1,hp:3},{dmgPct:.02},{hp:4},{dmg:.5}],twoh:[{learn:.1,hp:3},{dmgPct:.02},{dr:.01},{hp:4}],block:[{learn:.1,hp:4},{block:.012},{dr:.008},{hp:5}],
   fist:[{learn:.1,hp:4},{fistPct:.03},{sp:5},{fistCd:-.02}],archery:[{learn:.1,crit:.012},{dmgPct:.025},{spd:.02},{sp:4}],spell:[{learn:.1,mp:5},{mpRegen:.08},{mp:8},{mpPct:.03}],
@@ -254,6 +289,12 @@ const originOf=bg=>'o_'+(ORIGINS[bg]?bg:'soldier');
   // (the weapon arts: each off its node, on its side, the art a ring and a tier on, its upgrade one more of each)
   for(const prof in TREE_ARTS)for(const [from,...two] of TREE_ARTS[prof]){const F=TREE[from];let prev=from;
     two.forEach(([id,n,m,d],j)=>{TREE[id]={id,t:'w',n,m:nodeMods(m),d,prof,tier:F.tier+1+j,ring:F.ring+1+j,side:F.side,art:true,links:[]};link(prev,id);prev=id})}
+  // (the side branches: each off its node, on its side, a tier on each, on the next ring of bonus nodes but one with no pair on it or
+  // beside it, so a pair's name never runs under a branch's node)
+  for(const prof in TREE_BRANCH){const T=PROF_TREE[prof],pr=new Set(T.flat().map(([id])=>TREE[id].ring));
+    for(const [from,...ns] of TREE_BRANCH[prof]){const F=TREE[from];let prev=from,ring=F.ring;
+      ns.forEach(([id,t,n,m,d],j)=>{if(TREE[id])throw new Error('tree: '+id+' twice');ring+=2;while(pr.has(ring)||pr.has(ring-1)||pr.has(ring+1))ring++;
+        TREE[id]={id,t,n,m:nodeMods(m),d:d||'',prof,tier:Math.min(F.tier+1+j,T.length-1),ring,side:F.side,lane:F.side*BRANCH_OUT,branch:true,links:[]};link(prev,id);prev=id})}}
   for(const bg in ORIGINS){const O=ORIGINS[bg];TREE['o_'+bg]={id:'o_'+bg,t:'origin',bg,n:O.n,m:nodeMods(O.m),links:[],d:''}}
   for(const r in RACES)TREE['r_'+r]={id:'r_'+r,t:'race',n:RACES[r].n,m:nodeMods({attr:RACES[r].attr}),links:[],d:''}
   // describe the small nodes from their effects

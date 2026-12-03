@@ -26,7 +26,7 @@ Kit.suite(({ok,info})=>{
    return L.filter(id=>TR[id].tier>=4).every(id=>{const [q,v]=val(id);return !near[q]||v<near[q]})})&&t.PATH_FADE.slice(3).every((f,i,a)=>f<1&&(!i||f<=a[i-1])),
   hubs.length+' bonus nodes, runs of '+t.PATH_RUN.join(', ')+' between tiers, each × '+t.PATH_FADE.join(', ')+' by its tier: lighter further out');
  // no node locks another (the owner, 2026-12-01: "There should be no permanent lock node"): a tree grown whole, every node taken
- {const o={lv:999,sk:{},tree:['start']};for(const k of profs)o.sk[k]={lv:150,xp:0};const S=t.talentsOf(o);let left=[];
+ {const o={lv:1999,sk:{},tree:['start']};for(const k of profs)o.sk[k]={lv:150,xp:0};const S=t.talentsOf(o);let left=[];
   for(const k of profs){for(const id of nodesOf(k))S.pathTo(id).forEach(x=>S.take(x));left=left.concat(nodesOf(k).filter(id=>!S.has(id)))}
   ok(!left.length&&o.tree.length-1===all.length,'every tree can be grown whole, nothing locked ('+all.length+' nodes, '+all.reduce((n,id)=>n+S.cost(id),0)+' points)'+(left.length?': '+left.join(' '):''))}
  // the budget: four builds at levels 10, 20, 30 (their proficiencies as shown), each point spent the AI's way (the way to its aims, then
@@ -50,12 +50,15 @@ Kit.suite(({ok,info})=>{
   ' against before (no keystone by level 30 now); without keystones '+[10,20,30].map(l=>pc(sum[l].q,sum[l].q0)+'%').join(', ')+' (within -30% and +10%)');
  // a tree grown whole at proficiency 100: near what it gave before, for twice the points or so (OLD_FULL: the same on the code before)
  const OLD_FULL={oneh:14.1,twoh:11.22,block:13.04,archery:22.64,spell:24.38,fist:20.52,athl:22.22,lead:17.4,tact:19.9,med:13.5,eng:15.96,pers:15.5,scout:18.4,ride:15.18,wood:17.18,hunt:12.4,surv:16.72,trade:14.8,stew:13.8};
- const full=k=>score({sk:{[k]:{lv:100}},tree:nodesOf(k)});
+ // (its two paths: the side branches of 2026-12-03 apart, data/tree.js TREE_BRANCH, each tree's own shape: they add a little, at most
+ // BR_MOST more)
+ const full=(k,br)=>score({sk:{[k]:{lv:100}},tree:nodesOf(k).filter(id=>br||!TR[id].branch)}),BR_MOST=.3;
  ok(profs.every(k=>full(k)>OLD_FULL[k]*.95&&full(k)<OLD_FULL[k]*1.5),'a tree grown whole at 100 near before: '+profs.map(k=>k+' '+pc(full(k),OLD_FULL[k])+'%').join(', '));
+ ok(profs.every(k=>t.TREE_BRANCH[k]&&full(k,1)>full(k)&&full(k,1)<=full(k)*(1+BR_MOST)),'its side branches add a little to a tree grown whole (at most '+BR_MOST*100+'%): '+profs.map(k=>k+' +'+pc(full(k,1),full(k))+'%').join(', '));
  // AI characters: their trees (spent by world/characters.js autoTree) hold only nodes that can stand, never a weapon art's
  {for(const id in t.COMPS)P.comps[id]=P.comps[id]||{ap:0,role:''};const recs=[...t.W.lords.filter(Boolean).slice(0,12),...Object.keys(t.COMPS).map(id=>t.compInit(id))].filter(Boolean);let bad=[];
-  for(const o of recs){const c=t.charOf(o);c.kit();const dropped=t.talentsOf(o).settle();bad=bad.concat(dropped,o.tree.filter(id=>!TR[id]||TR[id].art))}
-  ok(recs.length&&!bad.length,recs.length+' lords and companions: every node of theirs valid and reached, none a weapon art'+(bad.length?': '+bad.join(' '):'')+' (e.g. '+recs[0].tree.slice(1).join(' ')+')')}
+  for(const o of recs){const c=t.charOf(o);c.kit();const dropped=t.talentsOf(o).settle();bad=bad.concat(dropped,o.tree.filter(id=>!TR[id]||TR[id].art||TR[id].branch))}
+  ok(recs.length&&!bad.length,recs.length+' lords and companions: every node of theirs valid and reached, none a weapon art\'s or a side branch\'s'+(bad.length?': '+bad.join(' '):'')+' (e.g. '+recs[0].tree.slice(1).join(' ')+')')}
  // an older save: its tree made sound as it loads, a node unknown or out of reach dropped and its points given back
  {P.level=3;P.sk.oneh.lv=0;P.tree=[P.origin,'oneh_whirl','an_old_node','oneh_third','oneh_p1'];t.saveGame();P.tree=[P.origin];t.act('load');
   const S=t.talentsOf(P);ok(P.tree.join()===[P.origin,'oneh_third','oneh_p1'].join()&&S.points().left===0,'an older save loads: an unknown node and one out of reach (Whirlwind, deeper now) dropped, their points back ('+P.tree.join(' ')+')');

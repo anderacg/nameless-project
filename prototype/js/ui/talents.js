@@ -69,13 +69,14 @@ const hexPts=(x,y,r)=>[0,1,2,3,4,5].map(i=>{const a=Math.PI/3*i+Math.PI/6;return
 // (every node's place, each slice's angle (a, radians, 0 east), width and rim; made once. rad: each ring's distance from the middle, a
 // tier's (or a weapon art's) ring dr from its neighbours, two rings of bonus nodes alone db apart)
 let TREE_POS=null;
-function ringRad(){const R=TREE_ROUND,top=Math.max(...Object.values(TREE).map(N=>N.ring||0)),tier=[];for(const id in TREE){const N=TREE[id];if(N.prof&&!N.hub)tier[N.ring]=true}
+function ringRad(){const R=TREE_ROUND,top=Math.max(...Object.values(TREE).map(N=>N.ring||0)),tier=[];for(const id in TREE){const N=TREE[id];if(N.prof&&!N.hub&&!N.branch)tier[N.ring]=true}
   const rad=[R.r0];for(let n=1;n<=top;n++)rad[n]=rad[n-1]+(tier[n]||tier[n-1]?R.dr:R.db);return rad}
 function treePos(){if(TREE_POS)return TREE_POS;const R=TREE_ROUND,P={},sec={},units=TREE_RING.reduce((n,[,L])=>n+L.length+R.gap,0),rad=ringRad();let u=R.gap/2;
   for(const [g,L] of TREE_RING){for(const k of L){const a=-Math.PI/2+(u+.5)/units*2*Math.PI,w=2*Math.PI/units,da=w*R.spread;u++;let top=0;
     // (each node on its ring (data/tree.js ring): a pair a quarter of its slice either side of its middle (side), a bonus node on its
-    // middle, a weapon art farther out on its side (ART_OUT); every node evenly spaced round each ring, none touching another)
-    for(const id in TREE){const N=TREE[id];if(N.prof!==k)continue;const r=rad[N.ring],b=N.hub?a:a+N.side*da*(N.art?ART_OUT:1);P[id]=[r*Math.cos(b),r*Math.sin(b)];top=Math.max(top,N.ring)}
+    // middle, a weapon art farther out on its side (ART_OUT), a side branch's at its lane (data/tree.js BRANCH_OUT); every node evenly
+    // spaced round each ring, none touching another)
+    for(const id in TREE){const N=TREE[id];if(N.prof!==k)continue;const r=rad[N.ring],b=N.hub?a:a+da*(N.lane??N.side*(N.art?ART_OUT:1));P[id]=[r*Math.cos(b),r*Math.sin(b)];top=Math.max(top,N.ring)}
     sec[k]={a,w,g,rim:rad[top]}}u+=R.gap}
   return TREE_POS={P,sec,rad,rim:Math.max(...Object.values(sec).map(q=>q.rim))}}
 // (the view of the wheel: the shown slice turned up, from just under its foot to over its rim, at most span high (the longer trees of
@@ -134,7 +135,7 @@ function treeNodePane(S,k){
   const cost=T.cost(id),gate=T.gate(id),why=have?(refund.ok?'':refund.code==='gold'?'Not enough gold to unlearn it.':'A node above grows from it: unlearn that first.'):!T.reach(id)?'Learn a node linked to it first.':
     T.gated(id)?'Needs '+SKILLS[k].n+' '+gate+' (now '+lv+').':pts.left<cost?'Needs '+cost+' skill point'+(cost>1?'s':'')+', you have '+pts.left+': one each level.':'';
   const str=Object.keys(N.m).some(q=>typeof N.m[q]==='number'||q==='sk')?'<p class="muted">At '+SKILLS[k].n+' '+lv+' it gives '+sc+'% of this ('+treeScaleText()+').</p>':'';
-  return '<aside class="tr-pane"><small>'+NODE_KIND(N)+', '+SKILLS[k].n+(N.hub?' path, after tier '+(N.tier+1):' tier '+(N.tier+1))+', '+cost+' point'+(cost>1?'s':'')+(gate?', at '+gate:'')+'</small><h3>'+fbIcon(nodeIcon(N),24)+' '+htmlText(N.n)+'</h3><p>'+N.d+'</p>'+str+(u&&S===P?'<p class="muted">'+skillStats(u)+'.</p>':'')+
+  return '<aside class="tr-pane"><small>'+NODE_KIND(N)+', '+SKILLS[k].n+(N.hub?' path, after tier '+(N.tier+1):(N.branch?' side branch,':'')+' tier '+(N.tier+1))+', '+cost+' point'+(cost>1?'s':'')+(gate?', at '+gate:'')+'</small><h3>'+fbIcon(nodeIcon(N),24)+' '+htmlText(N.n)+'</h3><p>'+N.d+'</p>'+str+(u&&S===P?'<p class="muted">'+skillStats(u)+'.</p>':'')+
     (have?'<p class="good">Learned</p>'+fbBtn('tree-refund',id,'Unlearn, '+refundCost()+'g',refund.ok?'':'x'):fbBtn('tree-take',id,fbIcon(nodeIcon(N))+' Learn, '+cost+' point'+(cost>1?'s':''),can?'':'x','primary'))+(why?'<p class="muted">'+why+'</p>':'')+'</aside>'}
 /* the traits (were Basics; the owner, 2026-11-08): the moves everyone has from the start, and what your race and your past are. The
    combo's Third Blow and its finishers are nodes of the weapons' trees (data/tree.js combo3, fin) */
