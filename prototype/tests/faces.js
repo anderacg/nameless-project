@@ -14,6 +14,15 @@ Kit.suite(({ok,info})=>{
  // (kept in the save: the same faces after a save and a load)
  const saved=JSON.parse(JSON.stringify(F.save())),was=JSON.stringify([F.you(),F.lord(L),F.companion('brann')]);F.load(saved);
  ok(JSON.stringify([F.you(),F.lord(L),F.companion('brann')])===was,'the same faces after a save and a load ('+saved.characters.length+' kept)');
+ // The campaign skips the in-game builder and uses the automatic portrait for new heroes.
+ {const prev={mode:t.G.mode,menu:t.G.menu},draft=F.draft;try{
+   F.draft=null;t.showTitle('new');
+   ok(!Kit.q('.face-maker')&&!F.draft&&Kit.q('[data-act="menu"][data-arg="past"]'),'new game omits the portrait builder and can continue to the hero’s past');
+   F.draft={race:P.race,g:P.gender==='f'?'f':'m',rec:F.random((you.config.seed+1)>>>0,P.race,P.gender,true)};
+   const old=F.draft;t.act('fm-random');
+   ok(F.draft===old,'the old randomize action is inactive while portrait editing is paused');
+   F.start();ok(F.you().config.seed===t.Rng.worldOf('face:you')&&!F.draft,'starting a hero uses the automatic portrait while the builder is paused');
+ }finally{F.draft=draft;F.load(saved);Object.assign(t.G,prev);t.hidePanel()}}
  // (the figure as the face: hair, its colour, a beard)
  const lk=F.look(F.you()),o=t.lookOf('hero',0,true,0,'',null),cl=F.look(F.companion('brann')),oc=t.lookOf('brann',0,false,0,'brann',null);
  ok(o.hairStyle===lk.hairStyle&&o.hair===lk.hair&&(o.beard||null)===lk.beard&&oc.hairStyle===cl.hairStyle&&oc.hair===cl.hair,'your figure\'s hair and beard are your portrait\'s ('+lk.hairStyle+' '+lk.hair+'), a companion\'s its own');

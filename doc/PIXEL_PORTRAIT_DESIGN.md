@@ -1,5 +1,7 @@
 # Pixel portraits — implemented
 
+The New Game portrait builder is paused with `FACES.maker` off. New heroes receive an automatic portrait for their selected race and gender. Campaign saves still restore the saved portrait recipe.
+
 Continuous elf neck curve (2026-11-14): owner requested a simple `) (` outline. Each side now uses one inward-bowed contour from below the jaw through the neck into the shoulder flare, replacing the segmented transition. Material texture, face anchors, jaw-width adjustment and collar skin cleanup remain. The regression checks for an inward middle and fuller endpoints across profiles, face choices, width settings and native/production scales.
 
 Elf jaw/neck side anatomy (2026-11-14): owner review identified unrealistic straight side backing and sharp junctions in the earlier narrowed neck. The painted renderer now uses a rounded lower-jaw / neck union with a smooth transition into the existing collar fit. Coverage is removed inside the original skin only; local colored edge shading supports the curved surface. Jaw-width customization remains visible. Upper-face pixels, facial feature layers, equipment and all non-elf profiles retain their existing rendering. Native/production shape checks now reject the old side shelf and verify jaw-width control.

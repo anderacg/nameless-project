@@ -13,7 +13,7 @@
    The figure matches the face (Faces.look): your hero's and a companion's hair on the battle doll as the portrait's (its length:
    FACE_HAIR by the engine's hairGroups, a bun its own; its colour the portrait's), a beard if it has one
    (dollfigs.js: o.hairStyle, o.beardStyle; no eye, as every soldier) ---------- */
-const FACES={on:true,px:256,mode:'random'};
+const FACES={on:true,maker:false,px:256,mode:'random'};
 /* (the owner, 2026-11-09: "Can you make the face a bit more like dwarf?") a dwarf's face by the marks of their people (FACE_KIN,
    Faces.kin): the engine draws a dwarf from every face and nose a human may have, so any of theirs not of their people's own is
    swapped for one that is (face, nose, ears, brows; a man's thin beard a full or braided one), each drawn
@@ -109,6 +109,7 @@ const FACE_PARTS=[['face','Face'],['ears','Ears'],['hair','Hair'],['eyes','Eyes'
 const FACE_TINTS=[['skin','Skin'],['hair','Hair'],['iris','Eyes'],['lips','Lips'],['cloth','Cloth'],['metal','Metal'],['headwear','Headwear']];
 class Faces{
   static ok(){return FACES.on&&typeof PortraitCharacters!=='undefined'&&typeof PortraitEngine!=='undefined'}
+  static makerOn(){return FACES.maker&&this.ok()}
   static profileOf(g){return g==='f'?'female':'male'}
   static raceOf(r){r=FACE_RACE[r]||r;return PortraitEngine.races.includes(r)?r:'human'}
   // (a face drawn at random for a race and a man or a woman, its seed given)
@@ -157,7 +158,7 @@ class Faces{
   // ---- the world's roster: made as the game starts (your face the page's, else one drawn by your race and gender), or loaded
   // (from the world's seed alone (Rng.worldOf): made before the game's number is drawn, from the last game's it made a second new
   // game's faces unlike a fresh page's, worldsave)
-  static start(){this.R=null;this.pics=new Map();if(!this.ok())return;const g=P.gender==='f'?'f':'m',D=this.draft,
+  static start(){this.R=null;this.pics=new Map();if(!this.ok())return;const g=P.gender==='f'?'f':'m',D=this.makerOn()?this.draft:null,
       rec=D&&D.race===P.race&&D.g===g?D.rec:this.random(Rng.worldOf('face:you'),P.race,g,true);this.draft=null;
     try{this.R=new PortraitCharacters.Roster({seed:Rng.worldOf('faces'),player:rec})}catch(e){this.R=null}}
   // (a new person in the same world, world/legacy.js: a face of their own (n: the generation), kin's like the one who fell, theirs
@@ -243,12 +244,13 @@ class Faces{
 Saves.add({key:'faces',order:365,save:()=>Faces.save(),load:v=>Faces.load(v)});
 // A face requested before the bundled art decoded refreshes in place when it is ready.
 addEventListener('portrait-art-ready',()=>{const previous=new Map();for(const [key,url] of Faces.pics||[])previous.set(url,key);Faces.pics=new Map();for(const img of document.images){const key=previous.get(img.getAttribute('src'));if(key)img.src=Faces.url(JSON.parse(key));}Faces.refresh()});
-onAct('fm-',(a,arg)=>{
-  if(a==='fm-random')Faces.reroll();else return false;
+onAct('fm-',a=>{
+  if(!Faces.makerOn()||a!=='fm-random')return false;
+  Faces.reroll();
   const y=panel.scrollTop;showTitle('new');panel.scrollTop=y;return true});
 // (its lists and its preset: the page made again; its pickers and sliders as they move: only the portrait)
-document.addEventListener('change',e=>{const t=e.target;if(!t||!t.closest||!t.closest('.face-maker'))return;
+document.addEventListener('change',e=>{const t=e.target;if(!Faces.makerOn()||!t?.closest?.('.face-maker'))return;
   if(t.dataset.fmPart)Faces.set(t.dataset.fmPart,t.value);else if(t.hasAttribute('data-fm-preset')){if(!t.value)return;Faces.preset(t.value)}else return;
   const y=panel.scrollTop;showTitle('new');panel.scrollTop=y});
-document.addEventListener('input',e=>{const t=e.target;if(!t||!t.closest||!t.closest('.face-maker'))return;
+document.addEventListener('input',e=>{const t=e.target;if(!Faces.makerOn()||!t?.closest?.('.face-maker'))return;
   if(t.dataset.fmTint)Faces.tint(t.dataset.fmTint,t.value);else if(t.dataset.fmAdj){Faces.adjust(t.dataset.fmAdj,t.value);const b=t.parentNode.querySelector('b');if(b)b.textContent=t.value}else return;Faces.refresh()});
