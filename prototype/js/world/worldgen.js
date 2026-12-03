@@ -6,7 +6,7 @@
      genWorld(settings): the same steps run at once (the tests, the wiki, LOADING.sync): the result,
        {map, holdings, camps, lords, hamlets, sacred, lair, regions, rivers, crossings, graph, tries, relaxed}
        holdings: places.js's schema (CLASSIC_PLACES) plus their tiles; installWorld (worldmap.js) puts it in
-     genSketch(settings): the New world screen's quick sketch (§4.3: a coarse pass, at the end of this file)
+     genSketch(settings): a coarse map for generator comparison tests (§4.3)
    The stage context g: s (the clamped settings), map (a WorldMap), rng(stage, attempt) (genRng: the stage's own stream), work
    (working fields, dropped at the end), hints (CLASSIC_HINTS when classic), attempt, tick() (true once about 10 ms of work have
    passed since the last yield: when a stage yields, never what it makes), and what the stages hand on (holdings, camps, lords,
@@ -958,8 +958,8 @@ function genHoldBrooks(m,Hd){const W=m.w,F=m.flow,cut=new Uint8Array(W*m.h),q=[]
   for(const i of q)F[i]=F[i]&~31|(GEN_RIVER.brook-1);
   return q.length}
 
-/* ---------- the quick sketch (§4.3, D28): the world these settings make, roughly, for the New game screen's preview, in tens of
-   ms at any size: a WorldMap of GEN_SKETCH.n cells across (k tiles a cell), each cell taken at its middle tile point.
+/* ---------- the quick sketch (§4.3): a coarse world for comparison with the full generator, in tens of ms at any size.
+   A WorldMap of GEN_SKETCH.n cells across (k tiles a cell), each cell taken at its middle tile point.
    Real at those points: the land (stage 1's field and stream, labCoast, cut at its share), the lab's land (stage 2's labTerrain
    and labField on the cells, its own draws), the climates' temperature and moisture noise (stage 3's salts and cuts) and the
    forests' patches (stage 5's). Approximate: the kinds (by the cells' heights and falls), the rivers (a coarse drainage,
@@ -1033,7 +1033,7 @@ function genSketch(settings){
     if(ok){const v=worth(pick);if(!best||v>best.v)best={v,pick}}}
     if(best||gap*.9<gap0*PLACE.capMin)break;gap*=.9}
   for(const f of PLACE_REALMS){const c=best?best.pick[f]:cand[f][0];if(c)P.push({f,kind:'city',i:c[1]})}
-  const WK=PLACE_WIDE.most,quota=placeQuota(s.holdings),left={},rc=PLACE.reach*WK*Math.max(1,Math.sqrt(land*k*k/s.holdings)/PLACE.space),rk=rc/(PLACE.reach*WK);// (the preview: at the widest, PLACE_WIDE)
+  const WK=PLACE_WIDE.most,quota=placeQuota(s.holdings),left={},rc=PLACE.reach*WK*Math.max(1,Math.sqrt(land*k*k/s.holdings)/PLACE.space),rk=rc/(PLACE.reach*WK);// (the sketch: at the widest, PLACE_WIDE)
   for(const f of PLACE_REALMS)left[f]=placeKinds(f,quota[f]);
   for(let more=true;more;){more=false;
     for(const f of PLACE_REALMS){if(!left[f].length)continue;more=true;const kind=left[f].shift(),own=P.filter(h=>h.f===f);if(!own.length)continue;const p=PLACE_PEOPLE[f];let top=null;
