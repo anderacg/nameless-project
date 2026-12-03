@@ -219,7 +219,7 @@ function bridgePic(b,r){const BG=WORLD_WAYS.bridge,C=WAY_COL,lh=WORLD_TERRAIN.lh
     //  painter's level, its stairs down to the atlas's flat banks a tile and a half each end; the owner, 2026-12-02: "Over engineer
     //  bridge still exist"))
     const wetAt=s=>wetF(mx+ux*s,my+uy*s),upAt=s=>liftF(mx+ux*s,my+uy*s),
-      D0=atlasOn()?Math.max(...[-1,1].map(sg=>{let e=0,h=0;while(e<BG.reach*r&&wetAt(sg*(hl+e+1)))e++;for(let d=2;d<=2+BG.stair.tread*k;d++)h=Math.max(h,upAt(sg*(hl+e+d)));return h})):Math.round(b.dk*lh),
+      D0=Math.max(...[-1,1].map(sg=>{let e=0,h=0;while(e<BG.reach*r&&wetAt(sg*(hl+e+1)))e++;for(let d=2;d<=2+BG.stair.tread*k;d++)h=Math.max(h,upAt(sg*(hl+e+d)));return h})),
       // (a bank's top at the deck's level within reach: the deck runs on to it, over the low shore or the water before it (the owner,
       //  2026-11-18: "Why bridge not connect to the land?"), never ending on a strip of shore against the bank's face; its end already on
       //  such ground: no further, never on over the water past a strip of land; none: as below. Its deck its higher bank's, a bank
@@ -321,7 +321,7 @@ function bridgeEnts(ents,cam){const r=sceneRes(),P0=WorldArt.plan;if(!P0)return;
   for(const b of BRS){const ex=b.L/2+b.hw+8+WORLD_WAYS.bridge.reach*2;if(b.mx+ex<cam.x||b.mx-ex>cam.x+VW||b.my+ex<cam.y||b.my-ex-40>cam.y+VH||!seenAny(b.mx-b.L/2,b.my-b.L/2,b.mx+b.L/2+1,b.my+b.L/2+1))continue;// (none of it known: fog.js VIEW_SEEN)
     const ends=()=>[-1,1].every(sg=>{const x=b.mx+sg*b.ux*(b.L/2+12),y=b.my+sg*b.uy*(b.L/2+12),c=WorldArt.chunks.get(Math.floor(y/CHUNK)*WorldArt.cols+Math.floor(x/CHUNK));return c&&c.lift&&(c.fr||1)>=r});
     // (made again once the land at both its ends is painted, so its ends meet the land as it is drawn)
-    if(!b.pic||b.picR!==r||b.picA!==atlasOn()||(!b.picEnds&&ends())){const c=WorldArt.chunks.get(Math.floor(b.my/CHUNK)*WorldArt.cols+Math.floor(b.mx/CHUNK));if(!c||!c.lift)continue;b.picEnds=ends();b.pic=bridgePic(b,r);b.picR=r;b.picA=atlasOn()}
+    if(!b.pic||b.picR!==r||(!b.picEnds&&ends())){const c=WorldArt.chunks.get(Math.floor(b.my/CHUNK)*WorldArt.cols+Math.floor(b.mx/CHUNK));if(!c||!c.lift)continue;b.picEnds=ends();b.pic=bridgePic(b,r);b.picR=r}
     const q=b.pic;ents.push({st:true,y:q.y1,f:()=>ctx.drawImage(q.cv,q.x-cam.x,q.y-cam.y,q.cv.width/r,q.cv.height/r)})}}
 function bridgeOver(x,y,L){const P0=WorldArt.plan;if(!P0||!P0.ways||ON_DECK)return;const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);if(tx<0||ty<0||tx>=MW||ty>=MH||!waterBand(ty*MW+tx))return;
   const r=sceneRes(),cam={x:Math.floor(G.cam.x),y:Math.floor(G.cam.y)};

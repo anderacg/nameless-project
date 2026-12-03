@@ -481,7 +481,7 @@ function* artGenGround(P,D,x0,y0,w,h,I,keep){
       if(!same)wnb(K,tx,ty,N9);for(let y=ya;y<yb;y++){const o=(y-Y0)*RW-X0;if(same)M.fill(k,o+xa,o+xb);else for(let x=xa;x<xb;x++)M[o+x]=wpxN(N9,x,y)}}
     yield}
   const DT=yield* wdist(M,RW,RH);yield;
-  if(keep)Object.assign(keep,{M,DT,X0,Y0,RW,RH});// (the water mask and distances, for the finer terrain: worldterrain.js terrainChunk)
+  if(keep)Object.assign(keep,{M,DT,X0,Y0,RW,RH});// (the water mask and distances, for the finer terrain: tileatlas.js atlasChunk)
   const tx0=x0>>4,ty0=y0>>4,tx1=(x0+w-1)>>4,ty1=(y0+h-1)>>4,LW=tx1-tx0+2,LG=new Float32Array(LW*(ty1-ty0+2)),DG=new Float32Array(LW*(ty1-ty0+2)),dep=P.dep;
   for(let y=ty0;y<=ty1+1;y++)for(let x=tx0;x<=tx1+1;x++){const k=(y-ty0)*LW+x-tx0;LG[k]=(fbm(x/4.5,y/4.5,77)-.5)*2;
     let s=0,n=0;for(const [a,b] of [[0,0],[-1,0],[0,-1],[-1,-1]]){const tx=x+a,ty=y+b;if(tx<0||ty<0||tx>=MW||ty>=MH)continue;s+=Math.min(4,dep[ty*MW+tx]===9?4:dep[ty*MW+tx]);n++}DG[k]=n?s/n:4}
@@ -642,8 +642,9 @@ const OVER=[
 function* paintSteps(P,X,Y,w,h,g,ox,oy,rec){
   // (the world lab's painter, the only one (the owner, 2026-11-15: "use the LAB version ... Remove all old concepts"): the ground's
   //  water kept and its tiles' grounds, the yards and trampled patches over them, the ferries and ore; then the lab's terrain, ways
-  //  and nature at the scene's resolution (worldterrain.js terrainChunk), and the game-px picture taken from it. The land is drawn
-  //  lifted by its height, so a chunk's picture shows the land south of it too, as far as the highest lift (HE rows))
+  //  and nature at the scene's resolution (tileatlas.js atlasChunk, the only painter (the owner, 2026-12-03: "Can we archive the standard and tiles in different folder? Use only atlas and no more option"): Standard's and Tiles'
+  //  are in archive/painters/), and the game-px picture taken from it. The land is drawn lifted by its height, so a chunk's picture
+  //  shows the land south of it too, as far as the highest lift (HE rows))
   const r=Math.max(1,rec.fine||1),Wp=MW*TILE,Hp=MH*TILE,HE=Math.min(h+Math.ceil(WORLD_TERRAIN.liftMax*WORLD_TERRAIN.lh/r),Hp-Y),
     t0=performance.now(),AP=PX.WN_APRON,x0=Math.max(0,X-AP),y0=Math.max(0,Y-AP),ww=Math.min(Wp,X+w+AP)-x0,wh=Math.min(Hp,Y+HE+AP)-y0,img=new ImageData(ww,wh),D=img.data,KP={};
   yield* artGenGround(P,D,x0,y0,ww,wh,{x:x0,y:y0,w:ww,h:wh},KP);
@@ -654,7 +655,7 @@ function* paintSteps(P,X,Y,w,h,g,ox,oy,rec){
   const E=mkcv(w,HE),eg=E.getContext('2d',{willReadFrequently:true});eg.putImageData(img,x0-X,y0-Y,X-x0,Y-y0,w,HE);
   const tx0=Math.max(0,(X>>4)-1),ty0=Math.max(0,(Y>>4)-1),tx1=Math.min(MW-1,((X+w-1)>>4)+1),ty1=Math.min(MH-1,((Y+HE-1)>>4)+1),rr=(col,x,y,w,h)=>{eg.fillStyle=col;eg.fillRect(x,y,w||1,h||1)};
   for(const pass of OVER){yield;eg.save();eg.beginPath();eg.rect(0,0,w,HE);eg.clip();eg.translate(-X,-Y);pass(P,rr,tx0,ty0,tx1,ty1);eg.restore()}
-  yield;yield* (atlasOn()?atlasChunk:tileGroundOn()?tileChunk:terrainChunk)(rec,P,eg.getImageData(0,0,w,HE).data,G0,KP,X,Y,w,h,HE,x0,y0,ww,r);
+  yield;yield* atlasChunk(rec,P,eg.getImageData(0,0,w,HE).data,G0,KP,X,Y,w,h,HE,x0,y0,ww,r);
   g.save();g.imageSmoothingEnabled=false;g.clearRect(ox,oy,w,h);g.drawImage(rec.fcv,ox,oy,w,h);g.restore();
   rec.ms=performance.now()-t0;
 }
@@ -863,7 +864,7 @@ const ArtWorkers={list:[],n:0,id:0,fail:false,jobs:new Map(),ep:new Map(),keys:n
     for(const [cx,cy] of WA.queue){const free=this.list.find(w=>!w.busy&&w.wn===this.n);if(!free)break;const k=cy*WA.cols+cx,c=WA.chunks.get(k);if(c&&(c.fine||1)>=fine||this.jobs.has(k))continue;this.post(free,cx,cy,fine)}
     return true},
   post(w,cx,cy,fine,cb){const k=cy*WorldArt.cols+cx,id=++this.id;w.busy=true;this.jobs.set(k,{id,w,n:this.n,ep:this.ep.get(k)||0,cb,t:performance.now()});
-    w.postMessage({t:'paint',id,cx,cy,fine,n:this.n,day:G.day,clock:G.clock,vs:VS,atlas:atlasOn(),tiles:tileGroundOn()});return id},
+    w.postMessage({t:'paint',id,cx,cy,fine,n:this.n,day:G.day,clock:G.clock,vs:VS});return id},
   msg(w,m){if(m.t==='ready'){if(m.n===this.n)w.wn=m.n;return}if(m.t==='error'){this.broke(m.msg);return}if(m.t!=='done'&&m.t!=='stale')return;w.busy=false;
     const k=m.k,j=this.jobs.get(k);if(!j||j.id!==m.id)return;this.jobs.delete(k);if(m.t==='stale')return;const rec=this.rec(m.rec);
     if(j.cb){j.cb(rec);return}if(m.n!==this.n||j.ep!==(this.ep.get(k)||0))return;const WA=WorldArt,c=WA.chunks.get(k);if(c&&(c.fine||1)>=(rec.fine||1))return;

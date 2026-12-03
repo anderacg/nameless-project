@@ -32,9 +32,7 @@ window.RUN=()=>{const {ok,exc,out}=Kit.report(),t=T,old=Object.fromEntries(Objec
    t.settingAct('painters','on');ok(AW.per()>=1,'On: one at least, a phone too');AW.list=L}
   t.settingAct('paintahead','on');ok(t.ART_PACE.ahead===t.ART_PACE.lead&&t.ART_PACE.lead>0&&t.prefLoad('paintahead')===true,'Paint land ahead On: '+t.ART_PACE.lead+' ms a frame for the land ahead');
   t.settingAct('paintahead','off');ok(t.ART_PACE.ahead===0,'Off: none, the frame\'s leftover alone');
-  t.settingAct('settings-tab','advanced');ok(!!q('[data-act="mapart"][data-arg="atlas"]')&&!!q('[data-act="gpu"][data-arg="on"]'),'Advanced offers the map painter and the GPU canvas');
-  t.settingAct('mapart','atlas');ok(t.atlasOn()&&!t.tileGroundOn(),'Map painter Atlas: the atlas paints');t.settingAct('mapart','tiles');ok(!t.atlasOn()&&t.tileGroundOn(),'Tiles: the stored pieces paint');
-  t.settingAct('mapart','std');ok(t.atlasOn()===!!t.TILE_ATLAS.on&&t.prefLoad('mapart')==='std','Standard: the data\'s own');
+  t.settingAct('settings-tab','advanced');ok(!q('[data-act="mapart"]')&&!!q('[data-act="gpu"][data-arg="on"]')&&!t.PREFS.mapart,'Advanced offers the GPU canvas, no map painter to choose (the atlas paints the map: the owner, 2026-12-03)');
   t.settingAct('gpu','on');ok(localStorage.getItem('ashmark.gpu')==='1','GPU canvas saved for the next load (core.js RENDER.gpu reads it)');t.settingAct('gpu','off');
  }catch(e){exc(e)}finally{for(const[k,v]of Object.entries(old))t.prefSet(k,v);t.SettingsView.tab=tab;t.SettingsView.reset=false;out()}
 };

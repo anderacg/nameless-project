@@ -37,8 +37,9 @@ const climbCost=(L,a,b,road)=>{if(!L)return 0;const d=L[b]-L[a];return (d>0?d*CL
    cross")); the generator's camps always the land's (holding.js campOffEdge), so a world is the same whatever paints it */
 const LEDGE={up:9,down:16,rate:1.5,soft:.5,coarse:4,big:3,rounds:8};
 const LEDGES=new WeakMap(),LEDGE_ON={m:null,B:null,src:''};
-// (whose faces the ledges are: the atlas's while it paints the map, else the land's)
-const ledgeSrc=()=>typeof atlasOn==='function'&&atlasOn()?'atlas':'land';
+// (whose faces the ledges are: the atlas's, the one painter; the land's asked for by name (holding.js campOffEdge), or for a world made
+//  as the page loads, before the atlas's script is in (gfx/tileatlas.js atlasHeight), as while it was one painter of three)
+const ledgeSrc=()=>typeof atlasHeight==='function'?'atlas':'land';
 function ledgeBits(m=WM,holds,src=ledgeSrc()){if(LEDGE_ON.m===m&&LEDGE_ON.src===src&&(LEDGE_ON.B.pk||!holds))return LEDGE_ON.B;let C=LEDGES.get(m);if(!C)LEDGES.set(m,C={});let B=C[src];
   if(!B){const W=m.w,H=m.h,N=W*H,K=m.kind,ht=src==='atlas'?atlasHeight(m):ledgeHt(m),L=LEDGE,XT=new Uint8Array(N);
     B=new Uint8Array(N);for(const c of m.crossings)for(const i of c.tiles)XT[i]=1;const gr=i=>K[i]===T_ROAD||K[i]===T_FORD;
@@ -48,8 +49,6 @@ function ledgeBits(m=WM,holds,src=ledgeSrc()){if(LEDGE_ON.m===m&&LEDGE_ON.src===
     for(let ty=0;ty<H;ty++)for(let tx=0;tx<W;tx++){const i=ty*W+tx,cx=tx*TILE+8,cy=ty*TILE+8;if(tx+1<W)edge(i,i+1,cx,cy,1,0,1,4);if(ty+1<H)edge(i,i+W,cx,cy,0,1,2,8)}
     C[src]=B}
   if(holds&&!B.pk){ledgeOpen(m,B,holds);B.pk=1}LEDGE_ON.m=m;LEDGE_ON.src=src;LEDGE_ON.B=B;return B}
-// (the map's painter changed: the ways charted again over its ledges (router.js wayRechart), its pockets opened)
-function ledgeRepaint(){if(WM&&WM.graph&&typeof wayRechart==='function')wayRechart()}
 // (the land's height at game px (x, y), as the ledges read it: landHeight in game px, never under 0)
 const ledgeHt=m=>{const hf=landHeight(m),lh=WORLD_TERRAIN.lh;return(x,y)=>Math.max(0,hf(x*2+1,y*2+1))*lh};
 /* a steep edge by what is built (data/world.js EDGE_PLACE): edgeStep(x0, y0, x1, y1, m) the most the land rises or falls from one

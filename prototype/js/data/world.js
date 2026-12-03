@@ -173,14 +173,14 @@ const CAVE_ROCK={r:30,feather:16,warp:11,grain:3,up:6,flat:1.3,rock:.55,bare:.55
      edge is soft; on false: none */
 const WORLD_TERRAIN={face:{low:5,lowK:.62,over:2.4,overSc:6,overRock:1,overK:.9,root:.06,rootLen:4,rockN:[1.4,2.6],steep:[.85,1.15],sand:[1.05,1.4],blot:[5,4],mix:.7,band:5,block:[4,10],crackGap:.22,joint:.6,wob:4,wobSc:17,horizon:11,pebble:.03,shade:.12,sc:[6,15],foot:.22,foam:.3,log:false},climWarp:14,climPick:{sc:7,k:2.2,grain:.3},snowPatch:{lo:.5,hi:.63,grain:.06,shade:9,tufts:.85},over:{keep:.25,grain:.08,feather:4,blur:3,warp:10},meadow:{at:.62,band:.06,quick:.3,grain:.025},shore:{warp:9,sc:34,bias:.15,hold:3,calm:.5,river:.62,bank:.6,lip:2,unstep:3,reach:12,ice:16,basin:7},liftMax:20,steepG:.22,cliffG:.44,lh:8,detail:.7,sc:46,mount:1.5,steps:{from:.16,to:.32,min:.45,band:1},falls:{lip:4,pool:9,wide:1.2,rapid:{hw:8,mouth:48,join:16,bridge:14,ramp:22,white:.09,streak:5}},edge:{lip:1.22,lip2:1.09,lipLow:1.12,foot:.68,foot2:.84},rim:{drop:3,north:.58,side:.7,soft:.5},cast:{on:true,dir:[.55,.3],len:1.6,most:18,dark:.34,soft:6,even:2},flat:6,rock:11,snow:14,wet:5,sand:34,dune:80,oasis:22,pools:{at:.56,lo:4,deep:3.5,sc:44},blend:{r:8,k:.85,warp:10},
   decor:{flower:[[236,220,90],[236,240,246],[200,150,210],[240,160,120]],marram:[[214,204,150],[180,172,116]],drift:[[160,138,108],[196,178,146]],shell:[238,230,216],litter:[[110,92,50],[96,80,44],[128,104,58]]},bank:5,depth:.32,clear:.9,water:{murk:.3,clear:.6,mouth:30,up:2,rim:1.6,hw:6,foam:.5,bankFoam:.4},shade:.55};
-/* the map's ground from stored pieces (gfx/tileground.js TileSet, tileChunk; the owner, 2026-11-24: "would it better if we skip those
-   drawing by using tileset concept?"): on (true; 'phone': on a phone only; a page's ?tiles on, ?tiles=0 off); period: a stored
+/* the map's ground from stored pieces (gfx/tileground.js TileSet, the atlas's colours; the owner, 2026-11-24: "would it better if we
+   skip those drawing by using tileset concept?"; its own painter archived, archive/painters/tiles.js); period: a stored
    texture's side (fine px, seamless); cross: the px its edges cross over; noise: the stored edge noise's side; rag: how ragged an edge
    between two grounds is (the noise's share of the threshold); hs: the land's heights' grid (game px); bufs: the painter's buffers kept; water.band: the depth (levels) of each stored water band */
-const TILE_GROUND={on:false,period:128,cross:16,noise:256,rag:.55,hs:4,bufs:2,water:{band:[.2,.7,1.4]}};
+const TILE_GROUND={period:128,cross:16,noise:256,rag:.55,hs:4,bufs:2,water:{band:[.2,.7,1.4]}};
 /* the map's ground from a tile atlas (gfx/tileatlas.js TileAtlas, atlasChunk, atlasSheet; the owner, 2026-12-01: "convert current tiles
    into tileset and cover 8 directional tiles, angle tile, blend tiles, hill, edge and etc. the tileset is 32x32 per tile"; "I like it
-   please extend for waters and etc"): a prototype, on (a page's ?atlas on, ?atlas=0 off); piece: a piece's side (px: a map tile at the
+   please extend for waters and etc"): the map's one painter (2026-12-03: "Use only atlas and no more option"); piece: a piece's side (px: a map tile at the
    scene's 2x); variants: of each piece, picked by the tile's hash; edge: px at a piece's rim every variant keeps to the first's (so any
    meets any); rag: how ragged the edge between two grounds is; grounds: the order they are laid in, the lowest first (TERK's names;
    deep, mid, shallow: still water's bands, a wide river's each over its band); water: band (the depth (levels) a corner's water's
@@ -191,7 +191,7 @@ const TILE_GROUND={on:false,period:128,cross:16,noise:256,rag:.55,hs:4,bufs:2,wa
    step's face), hill (tiles each way round a corner whose hills and mountains are counted, the share under which it has no steps,
    the share from which its whole height: the plains and gentle woods flat, terraces on the hills), rag (its edge's), rock (levels: a
    face of rock from), foot (its foot's darkening), shadow (on the ground below it), lip (its lip's light), side (its sides' shade) */
-const TILE_ATLAS={on:false,piece:32,variants:3,edge:5,rag:.35,grounds:['deep','mid','shallow','wet','sand','dune','bank','oasis','grass','meadow','wood','scree','rock','snow'],
+const TILE_ATLAS={piece:32,variants:3,edge:5,rag:.35,grounds:['deep','mid','shallow','wet','sand','dune','bank','oasis','grass','meadow','wood','scree','rock','snow'],
   water:{band:[.25,.8],reach:24,smooth:4,rag:.5,mouth:30},light:{slope:2,lo:-.3,hi:.22,cast:1.4},terrace:{from:4,step:4,face:14,hill:[3,.3,.6],rag:.3,rock:5,foot:.3,shadow:.3,lip:.18,side:.22}};
 const WORLD_SCALE={
   // every step on the map is moveStep(pace, d): pace (px per world second, unscaled) x d x move. Flee odds and chase choices
