@@ -64,14 +64,14 @@ const SPAWN_MUL={calm:.6,few:.6,normal:1,deadly:1.5,many:1.5},spawnMul=k=>WM.set
    (WM.first: useWorld). Then the game put in, in one step (the session, your hero from your race and past, the world as it first
    stood, its sites, beasts and bands), then the land round you painted. A failure before the putting in leaves the last game as
    it was */
-function begin(k,settings){
+function begin(k,settings,campaign){
   if(typeof k==='string'&&k.startsWith('world:'))return worldSetup(k.slice(6));
   const b=BGS[k];if(!b)return false;if(settings===undefined)settings=beginWorldSettings();
   const want=settings||!WM?{gen:'ashmark-1',settings:normSettings(settings||classicSettings())}:null,
     made=want&&worldKey(want)!==worldKey(WM)?{r:want.settings&&worldPreviewTake(want.settings)}:null,t0=performance.now();
   runSteps('Forging the world…',[...(made?[...(made.r?[]:forgeSteps(want.gen,want.settings,r=>{made.r=r;if(want.settings)forgeTimed(want.settings,performance.now()-t0)})),{id:'install',label:'Drawing borders',w:150,run:()=>{WorldKeep.put(made.r);return forgeInstallSteps(made.r)}}]:[]),
     {id:'holds',label:'Raising the holdings',w:made?150:3,run:holdModelsWarm},// (before your start is chosen: its ways go round them, world/start.js; once, a piece at a time, not at once in it)
-    {id:'world',label:'Peopling the land',w:made?150:4,run:()=>startGameSteps(k,b)},{id:'ground',label:'Recalling the land',w:made?10:1,run:recallView},{id:'paint',label:'Painting the first lands',w:made?150:3,run:()=>paintViewSteps()},{id:'near',label:'Building the villages',w:made?60:2,run:buildNear},{id:'walls',label:'Raising the walls',w:made?150:3,run:holdShutWarm},{id:'cover',label:'Reading the land',w:made?20:1,run:coversWarm}],
+    {id:'world',label:'Peopling the land',w:made?150:4,run:()=>startGameSteps(k,b,campaign)},{id:'ground',label:'Recalling the land',w:made?10:1,run:recallView},{id:'paint',label:'Painting the first lands',w:made?150:3,run:()=>paintViewSteps()},{id:'near',label:'Building the villages',w:made?60:2,run:buildNear},{id:'walls',label:'Raising the walls',w:made?150:3,run:holdShutWarm},{id:'cover',label:'Reading the land',w:made?20:1,run:coversWarm}],
     {back:['Back to the title',()=>showTitle()]}).catch(()=>{});// (a failure shows itself: its error view)
 }
 /* (a generated world but the classic one starts as its seed says (doc/WORLD_DESIGN.md §4.4, D30): its first sites, herds, bands and
@@ -81,7 +81,7 @@ function begin(k,settings){
 const seededStart=()=>!WM.classic,startDraws=(own,fn)=>own?Rng.use('start',fn):fn();
 function startGame(k,b){runGen(startGameSteps(k,b))}
 // (the same as steps, each part its own: loading.js runSteps; the same draws in the same order)
-function* startGameSteps(k,b){
+function* startGameSteps(k,b,campaign){
   resetSession();heroFrom(k,b);yield 0;
   // (a new game on the map: every system's world reset first, onWorld; the game's number for its random streams, core/rng.js,
   // drawn before the wild game and the beasts are placed from them)
@@ -97,7 +97,7 @@ function* startGameSteps(k,b){
   Remains.kitTake();// (what you set out with: never left with your remains, world/death.js)
   // (named: the hero and the band in the first line; the band's name only once you gave it one)
   hidePanel();G.msgs=[];if(S)log(S.line+' '+(P.band?htmlText(P.band)+' is you alone for now: ':'')+'Win fame around here and the locals will follow you.');else log('You ride out of '+home.name+' alone, as '+(P.name?htmlText(P.name)+', ':'')+(rc.n==='Elf'||rc.n==='Orc'?'an ':'a ')+rc.n.toLowerCase()+' '+b.n.toLowerCase()+'. '+
-    (P.band?htmlText(P.band)+' is you alone for now: win fame around here and the locals will follow you.':'Win fame around here and the locals will follow you.'));updateHint();updateHUD(true);
+    (P.band?htmlText(P.band)+' is you alone for now: win fame around here and the locals will follow you.':'Win fame around here and the locals will follow you.'));Campaign.newGame(campaign);updateHint();updateHUD(true);
 }
 // your hero from your race and past (a new game, a new person: world/legacy.js): names, face, knacks, proficiencies, origin, gear
 function heroFrom(k,b){

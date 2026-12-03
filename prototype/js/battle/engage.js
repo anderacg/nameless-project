@@ -9,7 +9,7 @@ const partyPower=()=>rating(playerList());
 // stance: how a roaming party judges you from its power against yours
 const ATTACK_AT=.8,FLEE_AT=.5,STANCE_COL={attack:'#ff9a90',wary:'#e8d8a0',afraid:'#78c474'};
 const stance=(pw,observer=null)=>{const r=pw/Math.max(1,observer?TravelAwareness.power(observer):partyPower());return r>=ATTACK_AT?'attack':r>=FLEE_AT?'wary':'afraid'};
-const monPower=m=>m.pw||(m.pw=rating(monsterTroops(m),m.lv));
+const monPower=m=>m.pw||(m.pw=Math.round(rating(monsterTroops(m),m.lv)*bossPowerMul(campaignBossId(m))));
 /* fear (the owner, 2026-11-01: bands that fled your army walked back into it to reach their camp): one afraid of your army keeps
    away from it while it remembers it (fearSeen: a group of yours it saw within TRAVEL_GROUPS.memory, TravelAwareness), in its
    sight or not, straight away from your army's middle (armyMid); and it takes refuge only where your army is neither at nor across
@@ -220,9 +220,9 @@ function startEncounter(e){if(B&&G.mode==='battle')return false;// (none while a
   const vm=vitals(),hurt=reinfHtml(e)+(P.hp<vm[0]*.6?'<p class="bad">You are wounded: '+Math.round(P.hp)+' / '+vm[0]+' health. Rest at an inn or travel to recover.</p>':''),cls=ratio<.6?'good':ratio<1?'gold':'bad',vs='Your power <strong>'+(inside?rating(mine):partyPower())+'</strong> vs <strong>'+rating(e.list,e.lv)+'</strong>, threat <strong class="'+cls+'">'+threat+'</strong>',lord=e.kind==='lord'&&e.ref,f=lord&&FACS[lord.fac];
   if(e.kind==='monster'||e.kind==='cave'){const M=monOf(e.ref),u=ST[M.unit],Y=M.mythic;
     const finds=[M.mat&&'Trophy: '+MATS[M.mat].n+'.',M.gear.length&&'Rare finds: '+M.gear.map(([it])=>'<span style="color:'+RARITY[ITEMS[it].r]+'">'+ITEMS[it].n+'</span>').join(', ')+'.',Y&&Y.hoard&&'It guards a hoard of about '+Y.hoard.gold+' gold.'].filter(Boolean).join(' ');
-    return showPanel('<h2>'+(Y?Y.title:(e.kind==='cave'?e.ref.name+': ':'')+M.n+'<span class="muted">, level '+e.lv+'</span>')+'</h2><p>'+(M.undead?UNDEAD.meet+' ':'')+M.d+'</p>'+Bosses.say(e)+'<p>'+(e.ref.id==='wolf'&&e.list.includes(WOLF_ALPHA.unit)||M.mix?Object.entries(countsOf(e.list)).map(([k,n])=>n+' × '+ST[k].n+' ('+ST[k].hp+' hp)').join(', '):e.list.length+' × '+u.n+' ('+u.hp+' hp'+(e.lv>1?', stronger with level':'')+')')+'. '+vsLine(u)+(inside?'. You go in with <strong>'+(mine.length-1)+'</strong> of your band; the rest wait outside.</p>':'. You have <strong>'+P.fighters+'</strong> fighters.</p>')+ground+typeHtml(e)+
+    return showPanel('<h2>'+(e.ref.campaignStage?htmlText(e.ref.name):Y?Y.title:(e.kind==='cave'?e.ref.name+': ':'')+M.n+'<span class="muted">, level '+e.lv+'</span>')+'</h2><p>'+(M.undead?UNDEAD.meet+' ':'')+M.d+'</p>'+Bosses.say(e)+'<p>'+(e.ref.id==='wolf'&&e.list.includes(WOLF_ALPHA.unit)||M.mix?Object.entries(countsOf(e.list)).map(([k,n])=>n+' × '+ST[k].n+' ('+ST[k].hp+' hp)').join(', '):e.list.length+' × '+u.n+' ('+u.hp+' hp'+(e.lv>1?', stronger with level':'')+')')+'. '+vsLine(u)+(inside?'. You go in with <strong>'+(mine.length-1)+'</strong> of your band; the rest wait outside.</p>':'. You have <strong>'+P.fighters+'</strong> fighters.</p>')+ground+typeHtml(e)+
       (finds?'<p class="muted">'+finds+'</p>':'')+hurt+'<p>'+vs+'</p>'+
-      '<div class="btns">'+encounterAttackButtons(e)+'<button class="btn" type="button" data-act="auto">Auto-resolve</button>'+fleeBtn(e)+'</div>')}
+      '<div class="btns">'+encounterAttackButtons(e)+(e.ref.campaignStage?'':'<button class="btn" type="button" data-act="auto">Auto-resolve</button>')+fleeBtn(e)+'</div>')}
   if(e.kind==='field')return showPanel('<h2>'+e.title+'</h2><p>You ride into the battle'+(e.allies.length?' beside '+e.allies.map(l=>l.name).join(', '):'')+'.</p>'+ground+hurt+'<p>'+vs+'</p><div class="btns"><button class="btn primary" type="button" data-act="fight">Fight</button><button class="btn" type="button" data-act="auto">Auto-resolve</button><button class="btn" type="button" data-act="flee">Leave them to it</button></div>');
   showPanel('<h2>'+(e.title?e.title:lord?lord.name+' attacks':e.kind==='camp'?e.ref.name||'Bandit camp':band[0])+'</h2>'+(lord?'<p class="muted">An army of the <span style="color:'+f.col+'">'+f.n+'</span>.</p>':band[2]&&!e.title&&e.kind==='party'?'<p>'+band[2]+'</p>':'')+Bosses.say(e)+'<p>Scouts count about <strong>'+encounterMainFighters(e)+'</strong> '+(e.word||'fighters')+(encounterMainFighters(e)>e.list.length?' including their leader':'')+'.'+ground+''+(inside?' You go in with <strong>'+(mine.length-1)+'</strong> of your band; the rest wait outside.':' You have <strong>'+P.fighters+'</strong> fighters, including yourself.')+'</p>'+typeHtml(e)+hurt+'<p>'+vs+'</p><div class="btns">'+encounterAttackButtons(e)+'<button class="btn" type="button" data-act="auto">Auto-resolve</button>'+fleeBtn(e)+'</div>');
 }
@@ -294,7 +294,8 @@ const ON_WIN={
 };
 const encLost=(e,slain)=>{const L=ON_WIN[e.kind]&&ON_WIN[e.kind].lost;if(L)L(e,slain||[])};// (slain: those of theirs who fell)
 function autoResolve(){
-  const e=G.enc,inside=Interior.on(e)&&e.inside,pl=inside?Interior.list(inside):playerList(),al=e.allies||[],fl=e.foes||[],pp=(power(pl)+power(lordTroops(al)))*(.8+Math.random()*.4)*(1+.05*skill('tact')),ep=(power(e.list)*lvPow(e.lv)+power(lordTroops(fl)))*(e.kind==='lord'?lordTac([e.ref,...fl]):lordTac(fl))*(.8+Math.random()*.4),win=pp>ep;
+  const e=G.enc;if(!e||e.ref?.campaignStage)return;
+  const inside=Interior.on(e)&&e.inside,pl=inside?Interior.list(inside):playerList(),al=e.allies||[],fl=e.foes||[],pp=(power(pl)+power(lordTroops(al)))*(.8+Math.random()*.4)*(1+.05*skill('tact')),ep=(power(e.list)*lvPow(e.lv)+power(lordTroops(fl)))*(e.kind==='lord'?lordTac([e.ref,...fl]):lordTac(fl))*(.8+Math.random()*.4),win=pp>ep;
   const loser=win?ep/pp:pp/ep,frac=win?clamp(.1+.6*loser*loser,.05,.8):1,lost=inside?Interior.losses(inside,frac):partyRoster(P).losses(frac);e.fell=win?1:clamp(.1+.6*loser*loser,.05,.5);// (their share fallen: a siege's walls, resolution.js)
   const helpers=e.kind==='field'&&win?lordTroops(fl).slice():[];
   al.forEach(l=>cull(l,Math.min(frac,.85)));fl.forEach(l=>cull(l,win?.6:clamp(.1+.6*loser*loser,.05,.5)));

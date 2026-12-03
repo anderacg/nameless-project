@@ -35,6 +35,9 @@
    | battle:ended     | {enc, how}              | battle/resolution.js: won, lost, withdrawn, rundown      | encounters, escorts |
    | incident:ended   | {e}                     | story/incident.js                                       | (none yet)        |
    | weather:changed  | {k, was, x, y}          | world/weather.js (the weather where you are, each hour) | (none yet)        |
+   | company:refilled | {n}       | world/supply.js (filled a waterskin) | first steps |
+   | company:camped   | {}        | world/supply.js (pitched camp) | first steps |
+   | company:hired    | {n}       | ui/town.js (hired soldiers) | first steps |
    | quest:ended      | {e, how: paid or failed}| story/quest.js (paid or failed)                         | quest chains' steps    |
    | page:chosen      | {e, how}                | story/questchain.js (a quest chain's page: the choice's how)     | quest chains' steps    |
    | quest chain:ended     | {e, how}                | story/questchain.js (its last step ended: that step's key)  | (none yet)        |

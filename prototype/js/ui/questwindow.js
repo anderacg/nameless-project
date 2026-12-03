@@ -97,7 +97,7 @@ function qwList(items,tab,sel){
   return '<div class="qw-list" role="group" aria-label="'+qwTabName(tab)+'">'+
     (tk?'<div class="lab">Tracked</div>'+qwRow(tk,sel):'')+
     (mine.length?'<div class="lab">'+lab+(tab==='past'?'':', '+(mine.length+(tk?1:0)))+'</div>'+mine.map(x=>qwRow(x,sel)).join(''):tk?'':'<div class="lab">'+lab+'</div><p class="muted">'+none+'</p>')+
-    (offers.length?'<div class="lab">Offered where you have been</div>'+offers.map(x=>qwRow(x,sel)).join(''):'')+'</div>';
+    (offers.length?'<div class="lab">Offered where you have been</div>'+offers.map(x=>qwRow(x,sel)).join(''):'')+(tab==='main'?campaignJournalActions():'')+'</div>';
 }
 // ---- the one chosen in full
 const qwBtn=(act,arg,label,why,cls)=>'<button class="btn sm'+(cls?' '+cls:'')+'" type="button" data-act="'+act+'" data-arg="'+htmlText(arg)+'"'+(why?' disabled title="'+why+'"':'')+'>'+label+'</button>';
@@ -124,7 +124,8 @@ function qwProgress(q){
  return '<div class="fb-progress" role="progressbar" aria-label="Quest progress" aria-valuemin="0" aria-valuemax="'+n+'" aria-valuenow="'+Math.min(n,have)+'">'+fbIcon(q.type==='troops'?'troops':'crate',26)+'<div>'+htmlText(q.progress())+'<div class="fb-bar"><i style="width:'+Math.min(100,have/n*100)+'%"></i></div></div></div>';
 }
 function qwQuest(it){
- const q=it.q,f=questFacts(q),at=f.findIndex(([k])=>k==='Reward'),steps='<ol class="qw-steps">'+q.steps().map(([s,done])=>'<li'+(done?' class="good"':'')+'>'+s+'</li>').join('')+'</ol>';f.splice(at<0?f.length:at,0,['Steps',steps]);
+ const q=it.q;if(q.type==='firststeps'||q.type==='heroambition')return campaignQuestBody(it);
+ const f=questFacts(q),at=f.findIndex(([k])=>k==='Reward'),steps='<ol class="qw-steps">'+q.steps().map(([s,done])=>'<li'+(done?' class="good"':'')+'>'+s+'</li>').join('')+'</ol>';f.splice(at<0?f.length:at,0,['Steps',steps]);
  return qwHead(it,q.title)+'<div class="fb-qobjective">'+fbIcon(it.state==='completed'?'truce':'region',24)+'<span>'+htmlText(it.state==='completed'?'Return to '+qwReturnTo(q)+' for your reward':q.handsOver?q.aim():q.todo())+'</span></div>'+qwProgress(q)+qwButtons(it,qwGoal(it))+'<div class="fb-qfacts"><span>'+fbIcon('sun')+htmlText(q.timing())+'</span><span>'+fbIcon('region')+htmlText(q.reportLine())+'</span></div><ol class="fb-qsteps">'+q.steps().map(([v,done])=>'<li class="'+(done?'good':'')+'">'+v+'</li>').join('')+'</ol>'+fbRewards(q.reward,q.earned())+fbDetails('Details & terms','<p class="qw-text">'+q.text+'</p>'+qwFacts(f));
 }
 // (a story: its objective, the quest its stage waits on (how far along, where), then its stages: those done, and the one now)

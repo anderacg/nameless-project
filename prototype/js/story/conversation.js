@@ -146,7 +146,7 @@ class LordSpeaker extends Speaker{
   // (the page under the replies: his standing toward you and the way to attack him; in his Work, his job; in another topic, none)
   body(talk){const l=this.o,f=FACS[l.fac],free=P.fac===l.fac||l.inside,tp=talk?.cv?.topic;if(tp)return tp==='work'?lordJobHtml(l):'';
     return relHtml(l,!talk?.lords)+(l.inside?'<p class="muted">Holding court in '+l.inside+', with '+l.troops.length+' soldiers quartered alongside the garrison.</p>':'')+
-      '<div class="btns">'+(free?'':'<button class="btn" type="button" data-act="lord-attack">Attack</button>')+'</div>'+(free?'':'<p class="muted">Attacking makes the '+f.n+' hostile to you for 20 days.</p>')}
+      '<div class="btns">'+(!free&&Campaign.rival(l)?'<button class="btn primary" type="button" data-act="ambition-challenge">Challenge rival company</button>':'')+(free?'':'<button class="btn" type="button" data-act="lord-attack">Attack</button>')+'</div>'+(free?'':'<p class="muted">Attacking makes the '+f.n+' hostile to you for 20 days.</p>')}
 }
 class FolkSpeaker extends Speaker{
   get key(){return 'folk:'+(this.t?.name||'')}

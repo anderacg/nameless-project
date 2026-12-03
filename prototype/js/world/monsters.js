@@ -30,14 +30,14 @@ class Monster extends Party{
       ctx.save();ctx.translate(sx,sy-lift);if(Y?m.dir<0:faceDir(m)<0)ctx.scale(-1,1);ctx.drawImage(s,-(w>>1),-s.height+2);ctx.restore();
       if(!Y&&DEV.on)txt((m.n>1?m.n+' ':'')+'Lv'+m.lv,sx,sy-h,STANCE_COL[M.aggro||stance(monPower(m))==='afraid'?stance(monPower(m)):'wary'],'center')}})}
   mapDot(V){const Y=MONSTERS[this.id].mythic;return yourSight(V).sees(this.x,this.y)?[Y?'#ff7a30':'#c58af0',Y?2:1]:null}
-  tip(){const M=monOf(this);return '<b>'+(this.eater?Death.nameOf(this)+', ':'')+(this.n===1&&!MONSTERS[this.id].mythic&&ST[M.unit]?'Lone '+ST[M.unit].n.toLowerCase():(M.n||this.id)+(this.n>1?' ×'+this.n:''))+'</b><small>Level '+this.lv+tipOdds(monPower(this))+(this.id==='wolf'&&this.alpha?', Led by an Alpha Wolf':'')+'</small><span class="act">Click: fight</span>'}
+  tip(){const M=monOf(this);return '<b>'+(this.eater?Death.nameOf(this)+', ':'')+(this.campaignStage?htmlText(this.name)+(this.n>1?' ×'+this.n:''):this.n===1&&!MONSTERS[this.id].mythic&&ST[M.unit]?'Lone '+ST[M.unit].n.toLowerCase():(M.n||this.id)+(this.n>1?' ×'+this.n:''))+'</b><small>Level '+this.lv+tipOdds(monPower(this))+(this.id==='wolf'&&this.alpha?', Led by an Alpha Wolf':'')+'</small><span class="act">Click: fight</span>'}
   // as one side of a fight on the map (fights.js), the face every party there shows: its fighters (n of its kind), its strength
   // (monPower; in a fight, its fighters at its level), its name, no realm; it loses its fighters one by one (n goes down)
   get troops(){return monsterTroops(this)}
   set troops(list){this.tc=countsOf(list);this.changed()}
   power(){return monPower(this)}
   fightPower(){return power(this.troops)*lvPow(this.lv)}
-  label(){return monOf(this).n+(this.id==='wolf'&&this.alpha?', Alpha Wolf':'')}
+  label(){return this.campaignStage?this.name:monOf(this).n+(this.id==='wolf'&&this.alpha?', Alpha Wolf':'')}
   get faction(){return null}
   removeAny(k=1){const n=Math.max(0,Math.min(Math.floor(k),this.n)),a=this.id==='wolf'&&this.alpha&&this.n>0?1:0,regular=Math.min(n,this.n-a),out=Array(regular).fill(monOf(this).unit);if(n>regular){out.push(WOLF_ALPHA.unit);this.alpha=0}this.n-=n;this.pw=0;MON_COUNTS.delete(this);super.changed();return out}
   // a blow in a fight on the map (blow: the strength of the fighter that dealt it): a wound (hurt); wounds as strong as one of
@@ -115,6 +115,7 @@ function monsterDay(){const D=density(WM);for(let k=0;k<D.daily.monsters;k++)if(
 // off, or wander near the lair; one that waits to be hunted charges when you corner it. True when it falls on you
 const BEAST_MIND={think(m,d,hide){
     if(inFight(m))return false;// (fighting on the map: fights.js)
+    if(m.campaignStage==='apex'){m.cool=Math.max(0,m.cool-d);if(!m.cool&&qTiles(m,P)<=3&&G.encCool<=0&&TravelAwareness.sees(m)){startMonster(m);return true}return false}
     if(MONSTERS[m.id].mythic)return roamMythic(m,d);
     const x0=m.x,y0=m.y,wild0=!landHold(x0,y0);try{return BEAST_MIND.move(m,d,hide)}finally{beastKeepsOut(m,x0,y0,wild0)}},
   move(m,d,hide){
@@ -134,7 +135,7 @@ const BEAST_MIND={think(m,d,hide){
     return false},
   // far from you (the far tier, worldobject.js): a beast holds by its lair (doc/WORLD_DESIGN.md §3.5: it wanders only near you); a
   // mythic one roams on, as a mid one thinks
-  farStep(m,d,x,k){return MONSTERS[m.id].mythic?lodMid(this,m,k,d,x):false}};
+  farStep(m,d,x,k){return !m.campaignStage&&MONSTERS[m.id].mythic?lodMid(this,m,k,d,x):false}};
 // a beast keeps off the holdings' land (the owner, 2026-11-05: "they tend to avoid holding territories"): a step from the wilds onto a
 // holding's land taken back, and it turns for its lair; one on such land already walks off it as it will (a lair at a land's rim)
 function beastKeepsOut(m,x0,y0,wild0){if(!wild0||(m.x===x0&&m.y===y0)||!landHold(m.x,m.y))return;m.x=x0;m.y=y0;m.a=Math.atan2(m.hy-m.y,m.hx-m.x);m.t=2}
@@ -162,7 +163,8 @@ function beastRouted(m){m.fight=null;asMonster(m).removeAny(Math.ceil(m.n*DEFEND
   m.cool=6;m.a=Math.atan2(m.hy-m.y,m.hx-m.x);m.t=3;if(near)log('The '+nm+(many?' break off and slink':' breaks off and slinks')+' away.')}
 // (each beast asks whose land it stands on, before and after its step, and none of them changes it: looked at once, territory.js landHeldFor)
 function updateMonsters(d){BAND_GRID=beastPreyGrid();try{return landHeldFor(()=>lodEach(W.monsters,BEAST_MIND,d,hiddenAt(P.x,P.y)?.55:1))}finally{BAND_GRID=null}}
-function startMonster(m){startEncounter({kind:'monster',ref:m,lv:m.lv,list:monsterTroops(m)})}
+const campaignBossId=m=>m.campaignStage==='apex'?'apexdragon':m.campaignStage==='trial'?'apextrial':null;
+function startMonster(m){const boss=campaignBossId(m);startEncounter({kind:'monster',ref:m,lv:m.lv,list:monsterTroops(m),...(boss?{boss,title:m.name}:{})})}
 // roll trophies and gear for a won monster fight, into the bag (the victory panel lists them with the rest of the spoils)
 function monsterLoot(m,slain){
   const M=monOf(m),all=slain.filter(k=>monKin(M,k)||m.id==='wolf'&&k===WOLF_ALPHA.unit).length,mats=Math.max(0,all-(G.enc?.field?.mats?.[M.mat]||0));// (the hides the field gave already: battle/drops.js)
@@ -182,7 +184,7 @@ function monsterXp(m,slain){const M=monOf(m);return Math.round(slain.reduce((a,k
    may appear. It hunts you when it sees you, mauls any army it lands on, burns the fields of holdings near it, and pays a hoard. */
 const LAIR_TILES={mountains:()=>T_MOUNT,hills:()=>T_HILL};
 const mythicIds=()=>Object.keys(MONSTERS).filter(id=>MONSTERS[id].mythic);
-const mythicOf=id=>W.monsters.find(m=>m.id===id);
+const mythicOf=id=>W.monsters.find(m=>m.id===id&&!m.campaignStage);
 // a line of news about the mythic monsters abroad, for the realms page and tavern talk
 const mythicNews=(verb)=>W.monsters.filter(m=>MONSTERS[m.id].mythic).map(m=>cap1(an(MONSTERS[m.id].n.toLowerCase()))+' '+verb+' near '+Spatial.nearestHolding(m.x,m.y).name+'.').join(' ');
 function spawnMythic(id){
@@ -216,7 +218,7 @@ function roamMythic(m,d){
 // slain: its hoard (all of its gold yours: res.own, never shared with those beside you, engage.js reinfCut), and the wait for the next one
 function mythicSlain(m,res){
   const M=MONSTERS[m.id],Y=M.mythic,H=Y.hoard||{};let txt='';
-  W.mythic[m.id]={back:G.day+Y.back};res.fame=Y.fame;
+  if(!m.campaignStage)W.mythic[m.id]={back:G.day+Y.back};res.fame=Y.fame;
   if(H.gold){res.gold+=H.gold;res.own=(res.own||0)+H.gold}if(H.renown)P.renown+=H.renown;if(H.text)txt+=' '+H.text;
   if(H.gear){const g=Rng.use('monsters',()=>randomGear(H.gear[0],H.gear[1]));if(!invAdd('gear',g,1))log('Your bag is full. You leave a '+ITEMS[g].n+' behind.','bad')}
   if(H.egg&&monRng().chance(H.egg[1])&&invAdd('gear',H.egg[0],1))txt+=' Among the gold, an egg hatches: a <span style="color:'+RARITY[ITEMS[H.egg[0]].r]+'">'+ITEMS[H.egg[0]].n+'</span>.';

@@ -29,7 +29,7 @@ function bossFxGround(){const b=B&&B.boss;if(!b)return;const t=performance.now()
 function bossWave(x,y,r,a){ctx.save();ctx.translate(0,-fieldLift(x,y));ctx.strokeStyle='rgba('+BOSS_FX.ring.call+','+(a*.85).toFixed(2)+')';ctx.lineWidth=2*worldEffectScale();ctx.beginPath();ctx.arc(x,y-fxUp(6),r,0,6.283);ctx.stroke();ctx.restore()}
 // over the fighters: its rocks in flight, its aura, its bars; then the boss bar (ui/bossbar.js)
 function bossFxAir(){const b=B&&B.boss;BossBar.sync(b);if(!b)return;const u=b.u,t=performance.now()/1000,k=worldEffectScale();ctx.save();
-  for(const r of b.rocks){const q=Math.min(1,r.t/r.T),x=r.x0+(r.x-r.x0)*q,y=r.y0+(r.y-r.y0)*q-fieldLift(r.x0,r.y0)*(1-q)-fieldLift(r.x,r.y)*q,h=fxUp(BOSS_FX.rock.h)*4*q*(1-q),s=Math.round(BOSS_FX.rock.px*k),C=BOSS_FX.rock.col;
+  for(const r of b.rocks){const q=Math.min(1,r.t/r.T),x=r.x0+(r.x-r.x0)*q,y=r.y0+(r.y-r.y0)*q-fieldLift(r.x0,r.y0)*(1-q)-fieldLift(r.x,r.y)*q,h=fxUp(BOSS_FX.rock.h)*4*q*(1-q),s=Math.round(BOSS_FX.rock.px*k),C=r.X.cols||BOSS_FX.rock.col;
     ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(Math.round(x-s),Math.round(y),2*s,Math.max(1,Math.round(s/2)));ctx.fillStyle=C[0];ctx.fillRect(Math.round(x-s),Math.round(y-h-s),2*s,2*s);ctx.fillStyle=C[1];ctx.fillRect(Math.round(x-s),Math.round(y-h-s),s,s);ctx.fillStyle=C[2];ctx.fillRect(Math.round(x),Math.round(y-h),s,s)}
   if(u.hp>0&&!b.slain&&seenBy(0,u)){const L=fieldLift(u.x,u.y),X=u.x;
     // (enraged: embers rising round him, by the clock)

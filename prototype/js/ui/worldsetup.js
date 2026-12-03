@@ -71,7 +71,7 @@ function newWorldSettings(){const S=WSETUP;if(!S.s||S.s.preset==='classic')S.s=w
 // screen): the screen's choice if one was made, else the classic world, the tests' fixed one)
 const beginWorldSettings=()=>WSETUP.s||classicSettings();
 // (a new visit to New game: the same choice, a fresh seed for a world of its own)
-function worldSetupFresh(){const S=WSETUP;S.typed=null;S.note='';if(S.s)S.s=normSettings({...S.s,seed:freshSeed()})}
+function worldSetupFresh(){const S=WSETUP;S.typed=null;S.note='';S.ambition='';S.guide=true;if(S.s)S.s=normSettings({...S.s,seed:freshSeed()})}
 // the preset these settings are (one whose every setting they share), else custom
 function wsPreset(s){
   const p=WS_TYPES.find(p=>SETTING_KEYS.every(k=>['v','preset','seed'].includes(k)||normSettings(defaultSettings(p))[k]===s[k]));
@@ -100,7 +100,7 @@ function wsRender(focus){const S=WSETUP,s=S.s,D=s.w*s.h,sc=panel.querySelector('
   const group=([id,name,ks])=>'<div class="lab">'+name+'</div>'+ks.map(row).join('');
   const note=at=>S.note&&(S.noteAt||'')===at?'<p class="gold ws-note">'+S.note+'</p>':'';
   showPanel('<div class="top"><h2>New world</h2><span class="muted">'+RACES[G.race||'human'].n+', '+BGS[S.past].n+'</span></div><div class="ws">'+
-    '<div class="ws-set"><div class="lab">World type</div><div class="tabs" role="group" aria-label="World type">'+WS_TYPES.map(p=>chip('ws-preset',p,WS_PRESET[p][0],s.preset===p,p==='huge'&&!SAVE_ZIP,WS_PRESET[p][1])).join('')+
+    '<div class="ws-set">'+campaignSetup(S)+'<div class="lab">World type</div><div class="tabs" role="group" aria-label="World type">'+WS_TYPES.map(p=>chip('ws-preset',p,WS_PRESET[p][0],s.preset===p,p==='huge'&&!SAVE_ZIP,WS_PRESET[p][1])).join('')+
       (s.preset==='custom'?chip('ws-preset','custom','Custom',true,true):'')+'</div><div class="ws-line ws-type"><p class="muted">'+WS_PRESET[s.preset][1]+'</p><button class="btn sm ws-dice" type="button" data-act="ws-surprise" title="A world of chance: its type, size and every setting">Surprise me</button></div>'+
     '<div class="lab">Size</div><div class="tabs" role="group" aria-label="Size">'+sizes+'</div>'+
     (size==='custom'||S.custom?'<div class="ws-line">Width '+step('ws-w',s.w,L.w[0],L.w[1])+' Height '+step('ws-h',s.h,L.h[0],L.h[1])+'</div>':'')+
@@ -162,7 +162,9 @@ function wsTyped(v){const S=WSETUP,c=parseWorldCode(v);
 function wsSeedNow(){const S=WSETUP;if(S.typed!=null&&!S.typed.trim()){S.s=normSettings({...S.s,seed:freshSeed()});S.typed=null}else S.typed=null}
 onAct('ws-',(a,arg)=>{const S=WSETUP;if(G.menu!=='world'||!S.s)return;const s=S.s,f='[data-act="'+a+'"]'+(arg!=null?'[data-arg="'+arg+'"]':'');
   if(a==='ws-back'){clearTimeout(S.timer);return showTitle('past')}
-  if(a==='ws-forge'){clearTimeout(S.timer);wsSeedNow();return begin(S.past,S.s)}
+  if(a==='ws-forge'){clearTimeout(S.timer);wsSeedNow();return begin(S.past,S.s,{guide:S.guide,ambition:S.ambition})}
+  if(a==='ws-ambition'){if(arg&&!Object.hasOwn(CAMPAIGN_GOALS,arg))return;S.ambition=arg||'';return wsRender(f)}
+  if(a==='ws-guide'){S.guide=S.guide===false;return wsRender(f)}
   if(a==='ws-copy'){const c=worldCode(s);copyText(c).then(ok=>{if(G.menu!=='world')return;S.noteAt='seed';S.note=ok?'World code '+c+' copied.':'Could not copy it: the code is '+c+'.';wsRender(f)});return}
   if(a==='ws-names-mode'){if(!['varied','familiar'].includes(arg))return;wsChange({names:{...(s.names||{}),style:arg}});return wsRender(f)}
   if(a==='ws-names-random'){wsChange({names:{...(s.names||{}),style:'varied',seed:freshSeed()}});return wsRender(f)}
