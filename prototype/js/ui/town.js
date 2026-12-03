@@ -6,6 +6,7 @@ const troopsWord=n=>/man$/.test(n)?n.slice(0,-3)+'men':/s$/.test(n)?n:n+'s';
 const recruitmentWhy=r=>r.code==='horses'&&r.horses?r.horses.why:r.code==='special'?r.why:RECRUIT_WHY[r.code]||'';
 function recruitmentFeedback(r,t){
   if(r.ok){
+    if(r.code==='hire')worldEmit('company:hired',{n:r.count});
     if(r.code==='hire')log((r.count>1?r.count+' × '+ST[r.kind].n:cap1(an(ST[r.kind].n.toLowerCase())))+' join'+(r.count>1?'':'s')+' your band.');
     else if(r.code==='group-training')log(armyGroupLabel(r.id)+': '+r.count+' × '+ST[r.from].n+' upgraded to '+ST[r.to].n+(r.cost?' for '+r.cost+'g':'')+'. They start again at rank 1.'+(r.split?' The other '+r.stay+' stay as they were.':''),'good');
     else if(r.code==='companion')log(COMPS[r.id].n+' joins your band.','good');

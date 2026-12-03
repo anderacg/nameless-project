@@ -128,7 +128,7 @@ const SKIN=CONTAINERS.skin,skinsEmpty=()=>goodN(SKIN.empty);
 // what can be filled now: that, as far as your empty skins go)
 const skinsFull=()=>Math.ceil(P.drinkHour(true)*24*SUPPLY.fill.days),skinsWant=()=>skinsFull()-goodN(SKIN.full),skinsFillable=()=>Math.min(Math.max(0,skinsWant()),skinsEmpty());
 // n empty ones filled, full now (never lost: past the bag's limit too): how many
-function skinsFill(n){n=Math.min(n,skinsEmpty());if(n>0){goodTake(SKIN.empty,n);playerInventory.add('good',SKIN.full,n,true)}return Math.max(0,n)}
+function skinsFill(n){n=Math.min(n,skinsEmpty());if(n>0){goodTake(SKIN.empty,n);playerInventory.add('good',SKIN.full,n,true);worldEmit('company:refilled',{n})}return Math.max(0,n)}
 // why nothing fills ('' if some can): full, or no empty waterskins (the ring, the tapster's button and the log say so)
 const SKINS_NONE='No empty waterskins';
 const skinsWhy=()=>skinsWant()<=0?'Your waterskins are full.':!skinsEmpty()?SKINS_NONE+': buy them at a market or a tavern.':'';
@@ -407,7 +407,7 @@ function makeCamp(){if(P.camp||campWhy())return false;const s=campSpot();G.chase
    (campsite.js CampSite.upgrade) */
 function pitchCamp(){G.pitch=null;CampSite.upgrade();const at=Clock.hours();P.camp={at,men:partySize()};CampSite.strike('you');
   const n=CampSite.layoutOf(CampSite.yours(P.x,P.y)).length,K=SUPPLY.camp.pitch,h=Math.min(K.max,K.base+K.tent*n)/60;P.camp.up=at+h;P.tx=P.ty=null;G.chase=null;
-  toast('Your band makes camp: '+n+(n>1?' tents':' tent')+', up in about '+Math.round(h*60)+' game minutes. Stamina comes back faster, and the wounded mend.','good','band');updateHUD(true);return true}
+  worldEmit('company:camped',{});toast('Your band makes camp: '+n+(n>1?' tents':' tent')+', up in about '+Math.round(h*60)+' game minutes. Stamina comes back faster, and the wounded mend.','good','band');updateHUD(true);return true}
 // your march ends (world.js marchStep): at the clear ground you made for, the band pitches; anywhere else the plan is dropped
 function campArrive(){const p=G.pitch;if(!p)return;G.pitch=null;if(Math.hypot(p.x-P.x,p.y-P.y)<3&&!campWhy()){P.x=p.x;P.y=p.y;pitchCamp()}}
 // (your tents going up: the game hours left, its share done; a camp from before them: up)

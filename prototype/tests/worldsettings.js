@@ -3,7 +3,7 @@
 // the owner's fewer of 2026-10-22; Fewer, Normal, More), the world code (worldCode, parseWorldCode: every setting and the seed,
 // read back clamped), the quick sketch (worldgen.js genSketch: fast at every size, the same twice, its coast the real one's),
 // the New world screen (worldsetup.js: after a past, the presets, Classic's locks, size, holdings and their notes,
-// a seed or a world code typed, the preview, Esc and Back, Forge the world; the full preview reused by the forge), a seeded start
+// a seed or a world code typed, settings without a preview, Esc and Back, Forge the world), a seeded start
 // (a generated world's first sites, herds, bands and beasts from its seed; the classic world's as ever), the Esc menu's World
 // page and the save list's line. Flag off and -Gen. INFO: the sketch's time and agreement at each size.
 window.RUN=async()=>{const r=Kit.report(),{ok,info}=r;try{
@@ -42,7 +42,7 @@ window.RUN=async()=>{const r=Kit.report(),{ok,info}=r;try{
  // ---- the screen
  t.act('race','dwarf');t.act('begin','world:hedge');
  {const nb=[...document.querySelectorAll('#panel .nav [data-nav]')].map(b=>b.dataset.nav+':'+b.textContent);
-  ok(G.mode==='title'&&G.menu==='world'&&/New world/.test(txt())&&/Dwarf, Hedge mage/.test(txt())&&J(nb)===J(['back:Back','close:Forge the world'])&&q('.ws-cv')&&q('.ws-cv').width>2,'the New world screen: its header, the preview drawn, Back on the left and Forge the world on the right ('+nb.join(', ')+')')}
+  ok(G.mode==='title'&&G.menu==='world'&&/New world/.test(txt())&&/Dwarf, Hedge mage/.test(txt())&&J(nb)===J(['back:Back','close:Forge the world'])&&q('.ws-set')&&!q(':is(.ws-view, canvas)'),'New world opens with one settings panel, Back on the left and Forge the world on the right ('+nb.join(', ')+')')}
  {const ps=[...document.querySelectorAll('#panel [data-act="ws-preset"]')];
   ok(ps[0]&&ps[0].dataset.arg==='normal'&&ps[0].classList.contains('on')&&S.s.preset==='normal'&&S.s.seed&&S.s.seed!=='CLASSIC'&&!ps.some(b=>b.dataset.arg==='classic'),'no Classic world offered (the owner, 2026-11-27: "Delete classic world"); Normal first, and the choice at first, a fresh seed: '+ps.map(b=>b.textContent+(b.classList.contains('on')?' (chosen)':'')).join(', '))}
  {const s0=J(S.s);t.act('ws-preset','classic');const kept=J(S.s)===s0;t.wsTyped(t.worldCode(t.classicSettings()));
@@ -52,14 +52,11 @@ window.RUN=async()=>{const r=Kit.report(),{ok,info}=r;try{
   t.act('ws-adv');const open=['monsters:deadly','bandits:many','wild:vast','climate:warm','economy:rich'].every(a=>!dis('ws-set '+a))&&!q('#wsSeed').disabled&&!dis('ws-size large')&&!dis('ws-dens more')&&!dis('ws-random')&&!dis('ws-forge'),
     later=['sacred:common','sites:many','start:settler'].every(a=>!q('[data-act="ws-set"][data-arg="'+a+'"]')),hints=/Beasts in the wilds/.test(txt())&&/More beasts at the start/.test(q('[data-arg="monsters:deadly"]').title);
   ok(open,'every setting open: none locked');
-  ok(danger&&later&&hints,'easier (the owner, 2026-11-08): Danger (monsters, bandits) shown unfolded, the land under More options; each setting its line of what it does, each choice its tip; the settings read by nothing yet (sacred places, founding sites, start) not shown');
-  // (no start marked: the owner, 2026-11-08, "map creation preview should not show or highlight the city you start"; the ring was white)
-  t.wsPreview(true);{const cv=q('.ws-cv'),d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let white=0;for(let i=0;i<d.length;i+=4)if(d[i]===255&&d[i+1]===255&&d[i+2]===255)white++;
-   ok(/holdings/.test(q('.ws-counts').textContent)&&!/ring|start/i.test(q('.ws-cap').textContent)&&!white,'its preview: '+q('.ws-cap').textContent+'; '+q('.ws-counts').textContent+'; '+q('.ws-time').textContent+'; no city ringed as your start ('+white+' ring pixels)')}}
+  ok(danger&&later&&hints,'easier (the owner, 2026-11-08): Danger (monsters, bandits) shown unfolded, the land under More options; each setting its line of what it does, each choice its tip; the settings read by nothing yet (sacred places, founding sites, start) not shown')}
  t.act('ws-preset','normal');
  {const s=S.s;ok(s.preset==='normal'&&s.seed&&s.seed!=='CLASSIC'&&s.holdings===15&&s.w===448&&!q('#wsSeed').disabled&&q('#wsSeed').value===s.seed,'Normal: a fresh seed ('+s.seed+'), 448 x 320, 15 holdings')}
- {t.act('ws-random');const k1=t.wsMapKey(S.s),before=S.pics[k1];await new Promise(r=>setTimeout(r,S.wait+100));
-  ok(!before&&S.pics[k1]&&S.last===S.pics[k1]&&S.s.seed,'Random: a new seed ('+S.s.seed+'), the preview redrawn '+S.wait+' ms after the change, the last picture shown meanwhile')}
+ {const seed=S.s.seed,map=t.WM;t.act('ws-random');
+  ok(S.s.seed!==seed&&q('#wsSeed').value===S.s.seed&&q('.ws-code b').textContent===t.worldCode(S.s)&&t.WM===map&&!q(':is(.ws-view, canvas)'),'Random changes the seed and world code while keeping the current map')}
  {const seen=new Set(),seeds=new Set();for(let i=0;i<12;i++){t.act('ws-surprise');seen.add(t.settingsKey({...S.s,seed:''}));seeds.add(S.s.seed)}
   const s=S.s;ok(seen.size>=6&&seeds.size===12&&J(t.normSettings(s))===J(s)&&s.w<=640&&s.holdings>=12&&s.holdings<=t.maxHoldings(s)&&/A world of chance/.test(S.note),'Surprise me: a world of chance, its size (Normal or Large), holdings and every land and danger setting rolled, a fresh seed each time ('+seen.size+' mixes in 12)');
   {const L=Array.from({length:t.WS_FRESH},()=>t.freshSeed());ok(new Set(L).size===L.length&&L.every(v=>/^[a-z]+$/.test(v)),'a fresh seed never one of the last '+t.WS_FRESH+' given (two words of 32 each: a dozen rolls would meet one again one time in fifteen)')}
@@ -75,6 +72,8 @@ window.RUN=async()=>{const r=Kit.report(),{ok,info}=r;try{
  // a seed typed, a code pasted
  {const i=q('#wsSeed');i.value='  mymap ';i.dispatchEvent(new Event('input',{bubbles:true}));
   ok(S.s.seed==='mymap'&&q('.ws-code b').textContent===t.worldCode(S.s),'a seed typed: '+S.s.seed+', its code at once');
+  i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+  ok(q('#wsSeed').value==='mymap'&&S.typed===null&&q('.ws-code b').textContent===t.worldCode(S.s),'Enter confirms the normalized seed and keeps its world code');
   const code=t.worldCode(N({preset:'frontier',seed:'redwater'})),i2=q('#wsSeed');i2.value=code;i2.dispatchEvent(new Event('input',{bubbles:true}));
   ok(J(S.s)===J(N({preset:'frontier',seed:'redwater'}))&&/World code read/.test(txt()),'a world code pasted in the seed: every setting from it (Wild Frontier, redwater)')}
  // Esc follows the bar: Back to the New game page; the choice kept

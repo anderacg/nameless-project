@@ -1,4 +1,5 @@
 'use strict';
+const bossPowerMul=id=>{const R=id&&BOSSES.kinds[id];return R?Math.sqrt(R.hp*R.dmg):1};
 /* ---------- the bosses (data/bosses.js BOSSES; doc/BOSSES_DESIGN.md): where each lives, the fight that has it, and its mind ----------
    Bosses: each boss's home, found the first time a fight at a site of its kind is asked about (home) and kept with the world
    (W.bosses: home, the site's index; dead, the day it fell; saved only once there is any); meet (battle/engage.js startEncounter):
@@ -15,25 +16,26 @@ const Bosses={
   dead(id){return this.state.dead[id]!=null},
   // (its home: kept once found; else the first site of its kind there is now (a cave among the peaks first; the hideout with the most
   //  people at its start), kept)
-  home(id){const S=this.state,i=S.home[id];if(i!=null)return W.sites[i]||null;const s=this.find(BOSSES.kinds[id].home);if(s)S.home[id]=W.sites.indexOf(s);return s},
+  home(id){if(BOSSES.kinds[id]?.home.site==='campaign')return null;const S=this.state,i=S.home[id];if(i!=null)return W.sites[i]||null;const s=this.find(BOSSES.kinds[id].home);if(s)S.home[id]=W.sites.indexOf(s);return s},
   find(H){const L=W.sites.filter(s=>!s.within&&(H.site==='cave'?s instanceof Cave&&s.id===H.id:s instanceof Hideout&&s.bandKind===H.band));if(!L.length)return null;
     if(H.site==='hideout'){const n=s=>s.life?s.lifeBase():s.size0;return L.reduce((a,s)=>n(s)>n(a)?s:a)}
     if(H.mount)return L.find(s=>peaksNear(s.tx,s.ty,H.mount))||L[0];return L[0]},
   // (the boss whose home a fight is at, if alive: a cave of its beasts, a hideout of its band; null)
   at(e){const s=e.ref;if(!s)return null;for(const id of Object.keys(BOSSES.kinds)){const H=BOSSES.kinds[id].home;
-      if(this.dead(id)||(H.site==='cave'?e.kind!=='cave'||!(s instanceof Cave)||s.id!==H.id:e.kind!=='camp'||!(s instanceof Hideout)||s.bandKind!==H.band))continue;
+      if(H.site==='campaign'||this.dead(id)||(H.site==='cave'?e.kind!=='cave'||!(s instanceof Cave)||s.id!==H.id:e.kind!=='camp'||!(s instanceof Hideout)||s.bandKind!==H.band))continue;
       if(this.home(id)===s)return id}return null},
   meet(e){if(!BOSSES.on||!e||e.boss)return;const id=this.at(e);if(!id)return;const R=BOSSES.kinds[id];e.boss=id;
     if(R.swap&&!e.list.includes(R.unit)){const i=e.list.indexOf(R.swap);if(i>=0)e.list[i]=R.unit}
     if(R.keep!=null){const i=e.list.indexOf(R.unit),kin=breedOf(R.unit);let n=0;e.list=e.list.filter((k,j)=>j===i||breedOf(k)!==kin||n++<R.keep)}},
   // (its line in the fight's panel)
-  say(e){const R=e&&e.boss&&BOSSES.kinds[e.boss];return R?'<p class="bad"><strong>'+R.n+'</strong> is here. It fights in phases: watch for its moves, and the ring where they land.</p>':''},
-  open(){const e=G.enc;if(!BOSSES.on||!B||!e||!e.boss||B.opts.tournament||B.opts.sandbox)return;const R=BOSSES.kinds[e.boss],team=1;
+  record(e){const R=e?.boss&&BOSSES.kinds[e.boss];return R?.home.site==='campaign'?{...R,n:e.ref.name||R.n,unit:monOf(e.ref).unit}:R},
+  say(e){const R=this.record(e);return R?'<p class="bad"><strong>'+R.n+'</strong> is here. It fights in phases: watch for its moves, and the ring where they land.</p>':''},
+  open(){const e=G.enc;if(!BOSSES.on||!B||!e||!e.boss||B.opts.tournament||B.opts.sandbox)return;const R=this.record(e),team=1;
     const u=R.unit==='chief'?B.units.find(x=>x.team===team&&x.leader&&x.leader.ref===e.ref.ld)||B.units.find(x=>x.team===team&&x.leader):B.units.find(x=>x.team===team&&x.hp>0&&breedOf(x.type)===breedOf(R.unit));
     if(u)B.boss=new BossMind(u,e.boss,R,e)},
   slain(id){const S=this.state;if(S.dead[id]==null)S.dead[id]=G.day},
   // (a won fight: its piece (on the spoils' pile, or in your bag) and the line for the victory panel; given once a fight)
-  spoils(e){if(!e||!e.boss||e.bossGot)return '';e.bossGot=true;const R=BOSSES.kinds[e.boss],I=ITEMS[R.loot];this.slain(e.boss);
+  spoils(e){if(!e||!e.boss||e.bossGot)return '';e.bossGot=true;const R=this.record(e);this.slain(e.boss);if(!R.loot)return '';const I=ITEMS[R.loot];
     const pile=looting(),got=invAdd('gear',R.loot,1);return ' <strong>'+R.n+'</strong> '+(R.end||'is slain')+(got?': the <span style="color:'+RARITY[I.r]+'">'+I.n+'</span> '+(pile?'is among the spoils':'is yours')+'.':'. '+BAG_FULL+': you leave the '+I.n+'.')}
 };
 // (peaks within r tiles of a tile: a mountain lair)
@@ -78,7 +80,7 @@ class BossMind{
   broken(){const M=this.move,u=this.u;this.move=null;B.floats.push({x:u.x,y:u.y-fxUp(30),t:'Interrupted',life:1,c:'#98a0ba'});battleEvent('boss',{b:this,k:'break',m:M})}
   fall(){this.slain=true;this.move=null;this.queued=null;if(this.e)this.e.bossFell=true;Bosses.slain(this.id);log(this.R.dead,'good','war');battleEvent('boss',{b:this,k:'fall'})}
   // (every foe inside its ring when it lands: struck, stunned, thrown back; none outside)
-  strike(M,X){const u=this.u;for(const e of foesOf(u)){if(e.left||Math.hypot(e.x-M.x,e.y-M.y)-(e.s.big?6:0)>M.r)continue;hit(u,e,u.s.dmg*X.dmg,'blunt');if(e.hp>0){if(X.stun)stun(e,X.stun);if(X.kb)knock(e,M.x,M.y,X.kb)}}}
+  strike(M,X){const u=this.u;for(const e of foesOf(u)){if(e.left||Math.hypot(e.x-M.x,e.y-M.y)-(e.s.big?6:0)>M.r)continue;hit(u,e,u.s.dmg*X.dmg,X.damageType||'blunt');if(e.hp>0){if(X.stun)stun(e,X.stun);if(X.kb)knock(e,M.x,M.y,X.kb)}}}
   // (its rocks in flight, landing where their ring was laid)
   flight(dt){for(const r of this.rocks){r.t+=dt;if(r.t>=r.T&&!r.done){r.done=true;this.strike(r,r.X);battleEvent('boss',{b:this,k:'hit',m:{k:'rock',x:r.x,y:r.y,r:r.r,X:r.X}})}}this.rocks=this.rocks.filter(r=>!r.done)}
   // (those it calls: from its side's start furthest from your men, a group of their own under its captain)

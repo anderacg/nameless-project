@@ -66,7 +66,7 @@ function questTrackHUD(){
   for(const d of el.querySelectorAll('.qt-pop')){const o=old.get(d.dataset.k);if(o){d.replaceWith(o);o.classList.toggle('going',d.classList.contains('going'))}}
 }
 // a quest taken: its note (a story's step has its story's place in your Quests; one tracked already, none)
-worldOn('quest:new',d=>{const q=d&&d.q;if(!q||q.story||QuestTrack.list().includes('q'+q.id))return;
+worldOn('quest:new',d=>{const q=d&&d.q;if(!q||q.type==='firststeps'||q.type==='heroambition'||q.story||QuestTrack.list().includes('q'+q.id))return;
   QT.pops.push({k:'q'+q.id,title:q.title,until:performance.now()/1000+QTRACK.show});if(QT.el)QT.el.dataset.sig='';if(typeof updateHUD==='function'&&WM)questTrackHUD()});
 onAct('qt-',(a,arg)=>{
   if(a==='qt-track'){QuestTrack.set(arg);QT.pops=QT.pops.filter(p=>p.k!==arg)}

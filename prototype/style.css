@@ -295,11 +295,9 @@ select.sel{background:var(--shade);color:var(--fg);border:1px solid var(--line);
 @keyframes mmfade{from{opacity:0}}
 
 /* ---------- 5b. new world ---------- */
-/* worldsetup.js: the settings down the left (they scroll), the preview beside them (it stays), the bottom bar under both; on a
-   phone on its side the preview narrows to about 240 px. The World page (the Esc menu's): a name and its value a row */
+/* worldsetup.js: the settings scroll between the title and bottom bar. The World page lists each setting and its value. */
 .panel.wsp{overflow:hidden;border:2px solid var(--trim);box-shadow:var(--deep),inset 0 0 0 2px var(--shade)}
-.ws{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:18px}
-.ws-set{min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;padding:12px;scrollbar-width:thin;scrollbar-color:var(--line-2) transparent;
+.ws-set{flex:1;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;padding:12px;scrollbar-width:thin;scrollbar-color:var(--line-2) transparent;
   background:linear-gradient(135deg,#27221b,#1a1612);border:1px solid var(--line);box-shadow:inset 0 0 0 2px var(--shade)}
 .ws-set .lab{display:flex;align-items:center;gap:8px;color:#c8ae7b;margin-top:6px}
 .ws-set .lab:first-child{margin-top:0}
@@ -316,25 +314,12 @@ select.sel{background:var(--shade);color:var(--fg);border:1px solid var(--line);
 .ws-advs{display:flex;flex-direction:column;gap:6px;padding:8px 0 4px;border-top:1px solid var(--line)}
 .ws-row{display:grid;grid-template-columns:130px minmax(0,1fr);align-items:center;gap:10px}
 .ws-k{color:var(--fg-2);font-size:var(--fs-md)}.ws-k small{color:var(--faint)}.ws-set .ws-k small{display:block;font-size:var(--fs-sm);line-height:1.25;margin-top:1px}
-.ws-view{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:12px;
-  background:linear-gradient(135deg,#27221b,#1a1612);border:1px solid var(--line);box-shadow:inset 0 0 0 2px var(--shade);scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
-.ws-cv{display:block;width:auto;height:auto;max-width:100%;flex:none;align-self:flex-start;image-rendering:pixelated;background:var(--field);border:1px solid var(--line-2)}
-.ws-view p{margin:0;font-size:var(--fs-md);flex:none}.ws-counts{padding:8px 0;border-block:1px solid var(--line)}.ws-cap{font-size:var(--fs-sm)!important}.ws-counts{color:var(--fg)}
 .ws-note{font-size:var(--fs-md)}
 .ws-page{display:flex;flex-direction:column;gap:6px}.ws-page .ws-row{grid-template-columns:150px minmax(0,1fr)}
-@media (max-width:1060px){.ws{grid-template-columns:minmax(0,1fr) 340px}}
 @media (max-width:860px),(max-height:520px){
-  .ws{grid-template-columns:minmax(0,1fr) 244px;gap:12px}
-  .ws-row{grid-template-columns:104px minmax(0,1fr)}.ws-set{gap:6px}.ws-set,.ws-view{padding:8px}
-  .ws-cv{max-height:170px}.ws-view{gap:4px}.ws-view p{font-size:var(--fs-sm)}
-  .ws-cap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-xs)!important}
-  .ws-view .btns{gap:4px;flex-wrap:nowrap}.ws-view .btns .btn{padding:3px 7px;font-size:var(--fs-sm)}
+  .ws-row{grid-template-columns:104px minmax(0,1fr)}.ws-set{gap:6px;padding:8px}
 }
-@media (pointer:coarse) and (max-height:520px){.ws .tabs .btn.sm,.ws-num .btn{min-height:36px}}
-@media (max-width:520px) and (orientation:portrait){
-  .ws{display:flex;flex-direction:column;overflow:auto}
-  .ws-set,.ws-view{flex:none;min-height:auto;overflow:visible}
-}
+@media (pointer:coarse) and (max-height:520px){.ws-set .tabs .btn.sm,.ws-num .btn{min-height:36px}}
 
 /* ---------- 6. world HUD ---------- */
 /* HUD frames: dark glass, a hairline, a gold top edge */

@@ -135,3 +135,13 @@ The low-level `roadSpawn` factory remains for isolated behavior tests; natural s
 Quest staging uses reachable, clear ground from its actual giver or hideout. New monster contracts respect the destination's regional species, habitat, level and count limits; new bounty strength uses regional tier rather than days survived. Already existing enemies retain their identity and strength. Rewards retain their existing capped scaling.
 
 Checks: `questplacement`, `questprogression`, `questregions`, with existing questbook branches, causes and danger suites. The quiet-board test accounts for the new introductory notice; the goods-purse assertion checks total value after existing goods rounding, without changing reward code.
+
+## Campaign tutorial and ambitions
+
+New campaigns can start **Make a Name** and choose an ambition on the New World page. The Quests journal’s Main tab offers either later. Make a Name tracks the first notice board job or its existing route and records combat, water, camp and recruitment from normal play. The first paid job unlocks a small supply reward. Optional lessons can be completed in any order, and the player can skip the guide from its journal entry.
+
+**Slay the Apex Beast** binds a named dragon to a seeded, reachable wild site. The settlement report leads to a local trail beast that teaches the telegraphed sweep. The dragon adds ranged impacts and a final rage phase, with a fixed level and a recovery window after attacks. A search marker is removed when the quest sees its target. The hunt is independent of the roaming mythic dragon’s life cycle.
+
+**Break the Rival Lords** selects two reachable lords from the generated roster. The scouting report gives their companies fixed endgame levels and different troop mixes. Players can challenge them in the field or defeat them in ordinary battles. A permanent loss or change of allegiance can pass the feud to another reachable claimant. Both named victories are needed, and each counts once.
+
+Quest stages, sightings and the rival roster use ordinary quest records. Permanent completion uses quest-chain milestones. The dragon and promoted lords use the normal world saves. The company’s estimated readiness updates as it grows. Each completed ambition is archived and pays a campaign reward. The world remains playable afterward.

@@ -24,6 +24,15 @@
    slain unless given: the King is taken, not killed); dead: what the log says once it is */
 const BOSSES={on:true,
   kinds:{
+    apexdragon:{n:'The Apex Dragon',home:{site:'campaign'},unit:'dragon',hp:1.9,dmg:1.28,spd:1.04,k:1.14,glow:'#edae78',
+      phases:[{at:1,n:'Wing buffet',moves:['buffet']},{at:.58,n:'Burning ground',cry:'The dragon turns its fire on distant fighters!',moves:['buffet','embers']},{at:.22,n:'Last flight',rage:{spd:1.12,cd:.85,dmg:1.08},once:'buffet',moves:['buffet','embers']}],
+      moves:{buffet:{does:'slam',wind:1.45,breaks:false,rest:1.6,cd:5.2,say:'WING BUFFET',near:50,ahead:18,r:29,dmg:1.65,stun:.7,kb:22},
+        embers:{does:'rock',wind:1.1,rest:1.5,cd:6,min:55,max:200,fly:.65,r:22,dmg:1.35,stun:.35,damageType:'fire',cols:['#ef833e','#fff0ae','#bf4d35']}},
+      loot:'dragonfang',dead:'The apex dragon falls. The wilds will remember this hunt.'},
+    apextrial:{n:'The Trail Beast',home:{site:'campaign'},hp:1.17,dmg:1.05,spd:1,k:1,glow:null,
+      phases:[{at:1,n:'Cornered',moves:['sweep']}],
+      moves:{sweep:{does:'slam',wind:1.45,breaks:false,rest:1.6,cd:5.6,say:'SWEEP',near:40,ahead:15,r:24,dmg:1.15,kb:12}},
+      dead:'The beast on the dragon’s trail is beaten.'},
     wolfmother:{n:'The Wolf Mother',home:{site:'cave',id:'wolf'},unit:'alpha_wolf',swap:'wolf',hp:6,dmg:1.5,spd:1.1,k:1.2,tint:[232,236,244,.38],glow:'#e4ecf8',
       phases:[{at:1,n:'The hunt'},{at:.5,n:'The howl',cry:'The Wolf Mother bleeds: she will call her pack!',once:'howl'},{at:.25,n:'The last howl',once:'howl'}],
       moves:{howl:{does:'call',wind:2.4,breaks:true,rest:0,cd:0,say:'HOWL',call:{unit:'wolf',n:4},cry:'The Wolf Mother howls!',done:'Her pack answers the howl!',broken:'The howl is broken!'}},
