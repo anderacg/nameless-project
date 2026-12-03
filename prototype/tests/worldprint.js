@@ -957,7 +957,13 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //   it was (328511 chars).
 //  The allocation fixes and the pools (core/pool.js; travel detection's lists, the safe insets) moved nothing: after them W1-W5, W7,
 //  W8 and B2 as before. W1-W4, W8 and B2 held through all of it. To be measured again on the owner's PC)
-const EXPECT={W1:'fdc52781',W2:'99e50804',W3:'d8106001',W4:'444dcdf5',W5:'bc12addb',W6:'36c65d13',W7:'341a5a14',W8:'d8a7e003',B2:'23d198e7'};
+// (W7 and B2 moved 2026-12-03, on purpose: the owner, "Add undeads like skeletons, necromancer etc. They ahould be randomly in the
+//  ruins or caves or dugeons, crypts": the crypts (world/sites.js Tomb, SITE_TYPES.crypt), placed last from their own stream, are
+//  21 more sites on the classic world (220 to 241), so the saves hold them: W7 446aeea1 to 0a625afd (327477 to 330945 chars), B2
+//  a515cc57 to 4b387b9f (250161 to 253629 chars). W1-W6, W8, the generator's sums, the battle suites and rts held. Linux Chromium,
+//  measured on the code before and after in turn; there W5, W6, W8, W7 (446aeea1) and B2 (a515cc57) already differed from this
+//  table before the change, left as they are; to be measured again on the owner's PC)
+const EXPECT={W1:'fdc52781',W2:'99e50804',W3:'d8106001',W4:'444dcdf5',W5:'bc12addb',W6:'36c65d13',W7:'0a625afd',W8:'d8a7e003',B2:'4b387b9f'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold
