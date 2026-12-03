@@ -32,8 +32,12 @@ Kit.suite(({ok,info})=>{
   ok(!draws,'their life draws nothing from the world’s Math.random ('+draws+')');
   // (their seats: round the fire but for its far side, where a man sat under its frame (the owner, 2026-11-28: "Character behind fire
   //  sprite seems weird and got cut off"); more than F.row[0] of them in two rows; a seated figure's legs drawn short, not cut off)
-  {const sq=t.CAMP_SITE.squash,far=C.ppl.filter(p=>p.seat.y<s.y+3-F.seat*sq*.5&&Math.abs(p.seat.x-s.x)<F.seat*.7),R=C.ppl.map(p=>Math.hypot(p.seat.x-s.x,(p.seat.y-s.y-3)/sq)),two=new Set(R.map(r=>Math.round(r))).size;
-   ok(!far.length&&C.ppl.every((p,i)=>Math.abs(Math.atan2((p.seat.y-s.y-3)/sq,p.seat.x-s.x)-Math.atan2(Math.sin(t.CampFolk.seatAngle(i,C.ppl.length)),Math.cos(t.CampFolk.seatAngle(i,C.ppl.length))))<1e-6),'no seat on the far side of the fire: '+C.ppl.length+' seats round the rest of it');
+  // (and none under a tent's or a piece's picture: one before the fire under a tent's roof, moved round the ring to a free place,
+  //  the owner, 2026-12-03: "When unit walking over roofs ... the sprite get cut-off")
+  {const sq=t.CAMP_SITE.squash,n=C.ppl.length,ring=i=>{const a=t.CampFolk.seatAngle(i,n),r=F.seat+(n>F.row[0]&&i%2?F.row[1]:0);return{x:s.x+Math.cos(a)*r,y:s.y+3+Math.sin(a)*r*sq}},
+     far=C.ppl.filter(p=>p.seat.y<s.y+3-F.seat*sq*.5&&Math.abs(p.seat.x-s.x)<F.seat*.7),R=C.ppl.map((p,i)=>Math.hypot(ring(i).x-s.x,(ring(i).y-s.y-3)/sq)),two=new Set(R.map(r=>Math.round(r))).size,
+     moved=C.ppl.filter((p,i)=>Math.hypot(p.seat.x-ring(i).x,p.seat.y-ring(i).y)>1e-6),under=C.ppl.filter(p=>t.CampFolk.inBlock(C,p.seat.x,p.seat.y));
+   ok(!far.length&&!under.length&&C.ppl.every((p,i)=>moved.includes(p)||Math.abs(Math.atan2((p.seat.y-s.y-3)/sq,p.seat.x-s.x)-Math.atan2(Math.sin(t.CampFolk.seatAngle(i,n)),Math.cos(t.CampFolk.seatAngle(i,n))))<1e-6),'no seat on the far side of the fire nor under a tent: '+n+' seats round the rest of it ('+moved.length+' moved out from under one)');
    ok(C.ppl.length>F.row[0]?two===2&&Math.abs(Math.max(...R)-Math.min(...R)-F.row[1])<1e-6:two===1,C.ppl.length+' at the fire: '+(two===2?'two rows, '+F.row[1]+' px apart':'one row'));
    ok(F.sit[1]>0&&F.sit[1]<F.sit[0]&&/sit/.test(String(t.CampFolk.draw))&&!/H-low/.test(String(t.CampFolk.draw)),'a seated figure\'s '+F.sit[0]+' rows of legs are drawn in '+F.sit[1]+', none cut off')}
   C=near(s,.22);ok(C.ppl.some(p=>p.role==='priest')&&C.ppl.filter(p=>p.R.work==='pray').every(p=>p.kneel&&Math.hypot(p.x-p.seat.x,p.y-p.seat.y)<2),'at midday the pilgrims kneel in prayer round the fire');
@@ -90,6 +94,17 @@ Kit.suite(({ok,info})=>{
   {const hu=of(3)[1]||of(3)[0];hu.seen=true;W.monsters=W.monsters.filter(z=>Math.hypot(z.x-hu.x,z.y-hu.y)>F.danger*3);const H=near(hu,.1),p=H.ppl.find(z=>z.R.work==='out');
    p.x=p.door.x;p.y=p.door.y;p.leg='back';t.CampFolk.aim(H,p,'work');const d0=Math.hypot(p.x-p.spot.x,p.y-p.spot.y);let wet=0,steps=0;for(let i=0;i<600&&Math.hypot(p.x-p.tx,p.y-p.ty)>1.5;i++){t.CampFolk.step(.1);steps++;if(!t.passable(t.tAt(Math.floor(p.x/t.TILE),Math.floor(p.y/t.TILE))))wet++}
    ok(d0>t.ENCAMP.folk.route*t.TILE&&Math.hypot(p.x-p.spot.x,p.y-p.spot.y)<=1.5&&!wet&&t.Router.reach({x:hu.x,y:hu.y},p.spot),'a hunter walks out to his spot by the router’s ways, never over water or rock ('+(d0/t.TILE).toFixed(1)+' tiles, '+steps+' steps)')}
+  // ---- round the tents, not through them (the owner, 2026-12-03: "When unit walking over roofs of the buildings or structure, the
+  // sprite get cut-off"): a tent stands whole at its foot, so one whose feet were in its picture was drawn under it; walking by day,
+  // none steps into a tent's or a piece's picture, where in straight lines (ENCAMP.folk.clear null) many did; and they get about
+  {const CF=t.CampFolk,K0=F.clear,run=on=>{let into=0,there=0,steps=0;
+     for(const c of camps().filter(c=>c.layout().length>=2).slice(0,5)){c.seen=true;W.monsters=W.monsters.filter(z=>Math.hypot(z.x-c.x,z.y-c.y)>F.danger*3);const C=near(c,.08);
+       F.clear=[0,0];C.B=null;C.G=undefined;const B=CF.blocks(C);F.clear=on?K0:null;C.B=null;C.G=undefined;
+       for(let i=0;i<800;i++){G.clock+=t.DAY*.00002;const was=C.ppl.map(p=>[p.x,p.y,p.moving]);CF.step(.05);
+         C.ppl.forEach((p,j)=>{if(was[j][2]&&!p.moving)there++;if(!p.moving)return;steps++;if(!B.some(b=>CF.inside(b,was[j][0],was[j][1]))&&B.some(b=>CF.inside(b,p.x,p.y)))into++})}}
+     F.clear=K0;return{into,there,steps}};
+   const a=run(true),b=run(false);
+   ok(!a.into&&b.into>0&&a.there>=b.there*.7,'walking by day they go round the tents and pieces: '+a.into+' steps into a tent\'s picture ('+b.into+' walking straight), '+a.there+' places reached ('+b.there+')')}
   // ---- the pages: each kind's places
   const go=x=>{Kit.world();x.seen=true;P.x=x.x;P.y=x.y+20;G.lastSite=null;t.interact(x);return [...document.querySelectorAll('.rail-i .ri-n')].map(b=>b.textContent).join()};
   P.gold=500;

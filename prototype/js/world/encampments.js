@@ -269,10 +269,19 @@ class CampFolk{
     const N=FOLK_NAMES[s.folkRace]||FOLK_NAMES.human,ppl=roles.map((role,i)=>{const a=CampFolk.seatAngle(i,n),sr=F.seat+(n>F.row[0]&&i%2?F.row[1]:0),q=L[i%L.length];return Object.assign(new CampDweller(),{site:s,name:N[folkHash(s.seed+'|'+i)%N.length],role,R:ENCAMP_ROLES[role],i,v:Math.floor(R()*7),door:{x:q.x+3,y:q.y+3},seat:{x:s.x+Math.cos(a)*sr,y:s.y+3+Math.sin(a)*sr*CAMP_SITE.squash},
       x:s.x,y:s.y,tx:s.x,ty:s.y,wait:0,walked:0,dir:R()<.5?-1:1,mode:null,hid:false,R2:seeded(s.seed*31+i*977+5)})});
     const watch=ppl.filter(p=>p.R.watch);watch.forEach((p,j)=>p.watch=j===0?'fire':j===1?'ring':null);
-    const C={s,L,bare,ppl,P:s.props(),beasts:this.herd(s,L,s.props()),ring:Math.max(...L.map(q=>Math.hypot(q.x-s.x,(q.y-s.y)/CAMP_SITE.squash)),8)+F.ring};this.of.set(s,C);
+    const C={s,L,bare,ppl,P:s.props(),beasts:this.herd(s,L,s.props()),ring:Math.max(...L.map(q=>Math.hypot(q.x-s.x,(q.y-s.y)/CAMP_SITE.squash)),8)+F.ring};this.of.set(s,C);this.seats(C);
     // (placed where the hour has them: as if you had watched all along)
-    for(const p of ppl){this.aim(C,p,this.mode(C,p),true);p.x=p.tx;p.y=p.ty;p.wait=p.R2()*2;if(p.mode==='sleep')p.hid=true}
+    for(const p of ppl){this.aim(C,p,this.mode(C,p),true);this.clear(C,p);p.x=p.tx;p.y=p.ty;p.wait=p.R2()*2;if(p.mode==='sleep')p.hid=true}
     SiteLife.attachCamp(C);return C}
+  // (the seats under a tent's or a piece's picture (a tent before the fire stands with its roof up to it: one seated there was drawn
+  //  under it), each moved round its ring from its place to the nearest free one on the fire's open side and clear of the others
+  //  (ENCAMP.folk.gap px), else so a row (row[1]) further out, up to 7; the rest where they were)
+  static seats(C){const F=ENCAMP.folk,s=C.s,sq=CAMP_SITE.squash,n=C.ppl.length,lo=(F.open-.5)*Math.PI,span=2*Math.PI*(1-F.open),
+      bad=C.ppl.filter(p=>this.inBlock(C,p.seat.x,p.seat.y)),taken=C.ppl.filter(p=>!bad.includes(p)).map(p=>p.seat);
+    for(const p of bad){const a0=this.seatAngle(p.i,n),r0=Math.hypot(p.seat.x-s.x,(p.seat.y-s.y-3)/sq);let put=null;
+      for(let k=0;k<8&&!put;k++)for(let d=0;d<=span&&!put;d+=.05)for(const a of [a0+d,a0-d]){if(a<lo||a>lo+span)continue;
+        const x=s.x+Math.cos(a)*(r0+k*F.row[1]),y=s.y+3+Math.sin(a)*(r0+k*F.row[1])*sq;if(!this.inBlock(C,x,y)&&taken.every(q=>Math.hypot(q.x-x,q.y-y)>=F.gap)){put={x,y};break}}
+      if(put){p.seat=put;taken.push(put)}}}
   // (what he does now: sleep, watch (by the fire), ring (walking it), seat (at the fire), work, hide (in his tent: danger))
   static mode(C,p){const m=this.mode0(C,p);return m==='sleep'&&C.bare?'seat':m}// (no tent stands: they sleep round the fire)
   // (the part of the camp's day it is, ENCAMP.day.parts: meal, work, chores, fire; after them night)
@@ -302,7 +311,7 @@ class CampFolk{
   static graze(C,b,d){const G=ENCAMP.folk.graze,f=Clock.frac;b.moving=false;if(f>=ENCAMP.day.dusk||C.danger)return;if(b.wait>0){b.wait-=d;return}
     const dx=b.tx-b.x,dy=b.ty-b.y,dd=Math.hypot(dx,dy);
     if(dd>.5){const st=Math.min(dd,moveStep(Speed.pace('graze'),d));b.x+=dx/dd*st;b.y+=dy/dd*st;b.walked+=st;if(Math.abs(dx)>.2)b.dir=dx>0?1:-1;b.moving=true;return}
-    const a=b.R()*Math.PI*2,r=b.R()*G.r,x=b.hx+Math.cos(a)*r,y=b.hy+Math.sin(a)*r*.7;if(passable(tAt(Math.floor(x/TILE),Math.floor(y/TILE)))){b.tx=x;b.ty=y}b.wait=G.pause[0]+b.R()*(G.pause[1]-G.pause[0])}
+    const a=b.R()*Math.PI*2,r=b.R()*G.r,x=b.hx+Math.cos(a)*r,y=b.hy+Math.sin(a)*r*.7;if(passable(tAt(Math.floor(x/TILE),Math.floor(y/TILE)))&&!this.inBlock(C,x,y)){b.tx=x;b.ty=y}b.wait=G.pause[0]+b.R()*(G.pause[1]-G.pause[0])}
   // (where he goes next for that, from where he is; fresh: placed there at once)
   static aim(C,p,mode,fresh){const s=C.s,F=ENCAMP.folk,X=ENCAMP.chores,R=p.R2,w=p.R.work,f=Clock.frac,pray=w==='pray'&&f>=ENCAMP.day.pray[0]&&f<ENCAMP.day.pray[1],busy=mode==='work'||mode==='chores';
     // (a chore under way goes on through his work and the hour of chores; anything else calls him from it, what he held put down)
@@ -355,10 +364,12 @@ class CampFolk{
       for(const p of C.ppl){if(SiteLife.busy(p)){p.moving=false;continue}const m=this.mode(C,p);if(m!==p.mode){if(p.hid&&m!=='sleep'){p.hid=false;p.x=p.door.x;p.y=p.door.y}this.aim(C,p,m)}
         if(p.hid){p.moving=false;continue}
         if(p.wait>0){p.wait-=d;p.moving=false;continue}
-        const dx=p.tx-p.x,dy=p.ty-p.y,dd=Math.hypot(dx,dy);
-        // (a long walk, out to his work or home from it, by the router's ways (WAY.folk: a worker's); within the camp, or none found, straight)
-        if(dd>1){const st=Math.min(dd,footStep(C.danger?'hurry':F.gait,d)*(p.R.child?F.run:1)),x0=p.x,y0=p.y;
-          if(!(dd>F.route*TILE&&Router.travel(p,{x:p.tx,y:p.ty,road:WAY.folk},st)&&Math.hypot(p.x-x0,p.y-y0)>st*.2)){p.x=x0+dx/dd*st;p.y=y0+dy/dd*st}
+        this.clear(C,p);const dx=p.tx-p.x,dy=p.ty-p.y,dd=Math.hypot(dx,dy);
+        // (a long walk, out to his work or home from it, by the router's ways (WAY.folk: a worker's); within the camp, or none found,
+        //  straight, round the tents and pieces in his way (via); never by the router while within the camp's grid, its ways not round them)
+        if(dd>1){const st=Math.min(dd,footStep(C.danger?'hurry':F.gait,d)*(p.R.child?F.run:1)),x0=p.x,y0=p.y,v=this.via(C,p);
+          if(v){const vx=v.x-x0,vy=v.y-y0,vd=Math.hypot(vx,vy),s=Math.min(st,vd);p.x=x0+vx/vd*s;p.y=y0+vy/vd*s}
+          else if(!(dd>F.route*TILE&&!this.within(C,p.x,p.y)&&Router.travel(p,{x:p.tx,y:p.ty,road:WAY.folk},st)&&Math.hypot(p.x-x0,p.y-y0)>st*.2)){p.x=x0+dx/dd*st;p.y=y0+dy/dd*st}
           const m=Math.hypot(p.x-x0,p.y-y0);p.walked+=m;if(Math.abs(p.x-x0)>.05)p.dir=p.x>x0?1:-1;p.moving=true;continue}
         p.moving=false;if(p.mode==='sleep'){p.hid=true;continue}
         // (at his chore's place: at it a while, then on to its next; done: what is next for him)
@@ -366,6 +377,57 @@ class CampFolk{
         // (there: at work out on his ground a while, seen at it (ENCAMP.chores.out); else on to the next of his round)
         if(p.R.work==='out'&&p.mode==='work'&&p.leg==='go'){const O=!p.R.unit&&ENCAMP.chores.out[p.R.to];p.wait=F.work[0]+p.R2()*(F.work[1]-F.work[0]);p.leg='at';p.act=O?O.act:null;p.tool=O&&O.tool||null;continue}
         this.aim(C,p,p.mode)}}}
+  /* (what they walk round: each tent's and piece's picture on the map, its drawn box from its top down to its foot, made once for
+     the camp. A tent stands whole at its foot (gfx/depth.js depthPic): one whose feet were within it had it drawn back over him, and
+     he walked over its roof cut off (the owner, 2026-12-03: "When unit walking over roofs of the buildings or structure, the sprite
+     get cut-off"); ENCAMP.folk.clear: px kept from it at its sides, and over and under it; null: none, they walk straight) */
+  static blocks(C){if(!ENCAMP.folk.clear)return [];if(C.B)return C.B;const s=C.s,[m,v]=ENCAMP.folk.clear,clim=CLIMS[climate[Math.floor(s.y/TILE)*MW+Math.floor(s.x/TILE)]]||'grass',out=[];
+    const add=(q,pic)=>{const b=opaqueBox(pic);if(b[2]<=b[0])return;const X=Math.round(q.x-pic.ax),Y=Math.round(q.y-pic.ay+1);out.push([X+b[0]-m,Y+b[1]-v,X+b[2]+1+m,Y+pic.height+v])};
+    if(!C.bare)C.L.forEach((q,i)=>add(q,s.tentPic(q,i,clim)));for(const q of C.P)add(q,propPic(q,clim,s.look(0)));return C.B=out}
+  static inside(b,x,y){return x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]}
+  static inBlock(C,x,y){return this.blocks(C).some(b=>this.inside(b,x,y))}
+  // (a place out of any block: to its nearest side that is clear ground and in none; a few times over, blocks touching)
+  static out(C,x,y){for(let k=0;k<4;k++){const b=this.blocks(C).find(b=>this.inside(b,x,y));if(!b)break;
+      [x,y]=[[b[0]-1,y],[b[2]+1,y],[x,b[1]-1],[x,b[3]+1]].map(([u,v])=>[u,v,Math.hypot(u-x,v-y)+(this.free(C,u,v)?0:1e4)]).sort((a,b)=>a[2]-b[2])[0]}
+    return{x,y}}
+  // (his goal out of any block, once as it is set)
+  static clear(C,p){if(p.ck===p.tx+','+p.ty)return;p.path=null;const q=this.out(C,p.tx,p.ty);p.tx=q.x;p.ty=q.y;p.ck=p.tx+','+p.ty}
+  static free(C,x,y){return !this.inBlock(C,x,y)&&passable(tAt(Math.floor(x/TILE),Math.floor(y/TILE)))}
+  // (a straight way from a to b in no block, half a px at a time)
+  static see(C,ax,ay,bx,by){const n=Math.ceil(2*Math.hypot(bx-ax,by-ay));for(let k=1;k<=n;k++)if(this.inBlock(C,ax+(bx-ax)*k/n,ay+(by-ay)*k/n))return false;return true}
+  // (the camp's ground in cells of ENCAMP.folk.cell px round its blocks, each shut if its middle is in one or on ground he may not
+  //  stand on; made once for the camp; no blocks: null)
+  static grid(C){if(C.G!==undefined)return C.G;const B=this.blocks(C);if(!B.length)return C.G=null;const c=ENCAMP.folk.cell,m=2*c,
+      x0=Math.min(...B.map(b=>b[0]))-m,y0=Math.min(...B.map(b=>b[1]))-m,w=Math.ceil((Math.max(...B.map(b=>b[2]))+m-x0)/c),h=Math.ceil((Math.max(...B.map(b=>b[3]))+m-y0)/c),shut=new Uint8Array(w*h);
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++)shut[j*w+i]=this.free(C,x0+(i+.5)*c,y0+(j+.5)*c)?0:1;
+    return C.G={x0,y0,w,h,c,shut}}
+  static within(C,x,y){const G=this.grid(C);return !!G&&x>=G.x0&&x<G.x0+G.w*G.c&&y>=G.y0&&y<G.y0+G.h*G.c}
+  /* (his way to (tx, ty) round the camp's tents and pieces, its corners: in a block, out of it first by its nearest side; then none
+     if he sees his goal from there; else the fewest cells over the camp's grid from the open cell by him to the open cell by it,
+     never into a shut one nor cutting one's corner, drawn tight (each corner the furthest he sees on it). A goal past the grid: the
+     way to its edge toward it, on from there as before. No way: none, straight) */
+  static path(C,x,y,tx,ty){const G=this.grid(C);if(!G)return [];const pre=[];if(this.inBlock(C,x,y)){const q=this.out(C,x,y);pre.push(q);x=q.x;y=q.y}
+    if(this.see(C,x,y,tx,ty))return pre;const {x0,y0,w,h,c,shut}=G,inG=this.within(C,tx,ty),from=new Int32Array(w*h).fill(-1),
+      mid=a=>({x:x0+(a%w+.5)*c,y:y0+(Math.floor(a/w)+.5)*c}),
+      // (the open cell nearest a place, 4 cells round its own at most (one by a block's edge has its middle in it), one he sees from
+      //  it first)
+      near=(x,y)=>{const gi=Math.floor((x-x0)/c),gj=Math.floor((y-y0)/c);let n=-1,nd=1e9;
+        for(let j=Math.max(0,gj-4);j<=Math.min(h-1,gj+4);j++)for(let i=Math.max(0,gi-4);i<=Math.min(w-1,gi+4);i++){const a=j*w+i,m=mid(a),d=(m.x-x)**2+(m.y-y)**2+(this.see(C,x,y,m.x,m.y)?0:1e6);if(!shut[a]&&d<nd){nd=d;n=a}}return n},
+      gx=Math.max(x0,Math.min(x0+w*c-1,tx)),gy=Math.max(y0,Math.min(y0+h*c-1,ty)),S=near(x,y);let T=near(gx,gy);
+    if(S<0)return pre;from[S]=S;const Q=[S];let R=S,rd=1e9;
+    for(let k=0;k<Q.length&&!(T>=0&&from[T]>=0);k++){const a=Q[k],i=a%w,j=(a-i)/w,m=mid(a),d=(m.x-gx)**2+(m.y-gy)**2;if(d<rd){rd=d;R=a}
+      for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const ii=i+di,jj=j+dj,b=jj*w+ii;if((!di&&!dj)||ii<0||jj<0||ii>=w||jj>=h||from[b]>=0)continue;
+        if(shut[b]||di&&dj&&(shut[j*w+ii]||shut[jj*w+i]))continue;from[b]=a;Q.push(b)}}
+    // (his goal not to be reached round them (in a gap too narrow, shut in): the cell nearest it he can reach his goal instead, or
+    //  one past the grid's edge his way to it from there)
+    let to=null;if(T<0||from[T]<0){T=R;if(inG){to=mid(T);tx=to.x;ty=to.y}}
+    const pts=[];for(let a=T;;a=from[a]){pts.push(mid(a));if(a===S)break}pts.reverse();if(inG)pts.push({x:tx,y:ty});
+    const way=[];let ax=x,ay=y;for(let k=0;k<pts.length;){let f=k;while(f+1<pts.length&&this.see(C,ax,ay,pts[f+1].x,pts[f+1].y))f++;way.push(pts[f]);ax=pts[f].x;ay=pts[f].y;k=f+1}
+    if(inG)way.pop();const all=pre.concat(way);all.to=to;return all}
+  // (the corner he walks to next on his way (path, made as his goal is set, again if he was put off it: the next corner, or his goal,
+  //  out of his sight, while he or it is within the camp); none: null)
+  static via(C,p){const q0=p.path&&(p.path[0]||{x:p.tx,y:p.ty});if(!p.path||(p.path.length||this.within(C,p.tx,p.ty)||this.within(C,p.x,p.y))&&!this.inBlock(C,p.x,p.y)&&!this.see(C,p.x,p.y,q0.x,q0.y)){p.path=this.path(C,p.x,p.y,p.tx,p.ty);const q=p.path.to;if(q){p.tx=q.x;p.ty=q.y;p.ck=q.x+','+q.y}}
+    while(p.path.length&&Math.hypot(p.path[0].x-p.x,p.path[0].y-p.y)<.5)p.path.shift();return p.path[0]||null}
   // (its people within your sight, each by his feet: a soldier of their people for a guard, a hunter or a ranger, else in their dress
   // (people.js folkLook); sitting or kneeling at the fire: his legs drawn short under him (ENCAMP.folk.sit: his figure's sit[0] rows
   //  of legs in sit[1], his body as much lower; they were cut off flat: "and got cut off"); a child smaller; the players bob to

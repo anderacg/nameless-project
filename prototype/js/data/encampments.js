@@ -90,8 +90,10 @@ const CAMP_CHORES={
    they wander from it (r px), their pace and stops; route: a walk longer than this (tiles) goes by the router (its ways
    round water and rock), near: how far a camp's people are kept for (px from you), most drawn,
    seat: the ring round the fire, px; open: the share of it left empty, the far side of the fire; row: more than row[0] seated,
-   every other one row[1] px further out; sit: a seated figure's rows of legs, and the rows they are drawn in; danger px: a band or beast that near sends them in); travellers: the first kinds who travel
-   and may camp anywhere, among a ruin's broken walls too (sites.js RUIN_OCC) */
+   every other one row[1] px further out; sit: a seated figure's rows of legs, and the rows they are drawn in; danger px: a band or beast that near sends them in; clear: px
+   they keep from a tent's or a piece's picture [at its sides, over and under it] as they walk round it, null: straight through;
+   cell: px of the grid their way round them is found on; gap: px between two seats at the fire, one moved out from under a
+   tent's picture); travellers: the first kinds who travel and may camp anywhere, among a ruin's broken walls too (sites.js RUIN_OCC) */
 /* a camp's pieces, drawn pixel by pixel (gfx/campart.js CampArt.prop): stack: n of it heaped in one pile (the owner: "if they are a
    cluster then just stack them"), else each on its own; smoke: a thin smoke over it (a charcoal mound); ring: px past the tents
    they stand at; gap: px kept from a tent and from one another */
@@ -101,7 +103,7 @@ const ENCAMP={ground:{r:64,step:12},travellers:6,count:{pow:.5},tents:{per:3,mos
   day:{parts:[[.035,'meal'],[.18,'work'],[.2,'meal'],[.31,'chores'],[.455,'work'],[.5,'fire']],dusk:.5,pray:[.2,.24]},
   chores:{any:['water','firewood','chop','stoke','mend','haul','forage','wash'],share:{idle:1,pray:.8,fire:.8,play:.6,tend:.6,tent:.45,out:.3,goods:.2,run:.2,ring:0},hour:{ring:0,goods:.5,run:.5},reach:5,tries:4,beat:3,
     out:{wood:{act:'chop',tool:'axe',load:'woodcutter'},rock:{act:'chop',tool:'pick',load:'miner'},any:{act:'kneel',load:'fisher'}}},
-  folk:{graze:{r:10,pause:[3,9],out:22},route:2,gait:'stroll',run:1.5,pause:[1.5,4],out:[3,6],work:[4,9],near:520,most:16,seat:13,open:.25,row:[8,5],sit:[6,3],danger:90,ring:10},
+  folk:{graze:{r:10,pause:[3,9],out:22},route:2,gait:'stroll',run:1.5,pause:[1.5,4],out:[3,6],work:[4,9],near:520,most:16,seat:13,open:.25,row:[8,5],sit:[6,3],danger:90,ring:10,clear:[3,1],cell:2,gap:4},
   // (its services' icons on the map (world/encampments.js CampSpots; the owner, 2026-11-18: "interactable icons ... for each camp sites",
   //  "icons when close"): shown within near px of you and in your sight; css: the shared illustrated badge's size in CSS px;
   //  up: world px over its ground by what it stands at (a tent, a piece, the fire); gap: CSS px kept between two, and off your hero;
