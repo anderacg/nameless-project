@@ -46,13 +46,14 @@ function roadRestInfo(){
 function openRoadGuide(){if(G.mode!=='world'||G.modal)return false;if(!openOver('roadguide',''))return false;renderRoadGuide();return true}
 function renderRoadGuide(){
   const choices=roadGuide.options(),rest=roadRestInfo(),titles={hunt:'Hunt wildlife',clear:'Clear a camp',explore:'Explore a site'},icons={hunt:'bow',clear:'sword',explore:'map'},goal=roadGuide.goal();
-  const cards=['hunt','clear','explore'].map(kind=>{const g=choices.find(g=>g.kind===kind),i=choices.indexOf(g);return {ico:icons[kind],name:titles[kind],role:g?htmlText(g.name):'Keep scouting',facts:g?[roadTime(g.hours)+' travel','Area: '+g.risk,g.reward]:[],note:g?'Track the destination, then choose how to approach.':'No discovered, reachable opportunity nearby.',acts:g?[['road-track',i,'Track destination']]:[]}});
-  PAGE_SCREEN.show({ico:'map',title:'On the road',sub:'Choose your next adventure or rest your band',body:
+  // only what was found: an empty kind is no card (the owner, 2026-12-03: "On the road is a bit mislead")
+  const cards=choices.map((g,i)=>({ico:icons[g.kind],name:titles[g.kind],role:htmlText(g.name),facts:[roadTime(g.hours)+' travel','Area: '+g.risk,g.reward],note:'Marks it on your map. Nothing happens until you go there.',acts:[['road-track',i,'Track']]}));
+  PAGE_SCREEN.show({ico:'map',title:'Nearby',sub:'Things you have found close by, and rest',body:
     (goal?railRow('Tracking '+htmlText(goal.name),htmlText(questWay(goal))+(goal.kind==='hunt'?' · Last seen position':''),railBtn('road-clear',null,'Stop tracking')):'')+
-    railCards(cards)+railRow('Rest until ready',Math.round(P.bsta)+'% stamina · '+roadTime(rest.hours)+' to full stamina in camp'+(rest.note?' · '+htmlText(rest.note):'')+(companyRules.recover?' · Rest in progress':''),railBtn(companyRules.recover?'road-stop':'road-rest',null,companyRules.recover?'Stop recovery':'Rest until ready',companyRules.recover?'':rest.why))+
-    (!P.camp?railRow('Set up camp','Pitch tents without a recovery target',railBtn('road-camp',null,'Make camp',P.stay||P.siege||P.raid||Captivity.held?'Unavailable during this activity':'')):'')+
+    (cards.length?railCards(cards):railRow('Nothing found close by','Animals in sight, and camps, hideouts, ruins or caves you have discovered, show here.'))+railRow('Rest until ready',Math.round(P.bsta)+'% stamina · '+roadTime(rest.hours)+' to full stamina in camp'+(rest.note?' · '+htmlText(rest.note):'')+(companyRules.recover?' · Rest in progress':''),railBtn(companyRules.recover?'road-stop':'road-rest',null,companyRules.recover?'Stop recovery':'Rest until ready',companyRules.recover?'':rest.why))+
+    (!P.camp?railRow('Make camp','Pitch tents here and stay until you pack',railBtn('road-camp',null,'Make camp',P.stay||P.siege||P.raid||Captivity.held?'Unavailable during this activity':'')):'')+
     (P.camp&&!P.camp.pack?railRow('Leave camp','Pack your tents before travelling',railBtn('road-pack',null,'Pack camp')):'')+
-    '<p class="muted">Rest advances time at 4× (or your faster setting). Food and water are consumed normally. Wounded soldiers heal on their usual schedule. Danger interrupts recovery; departure still requires packing camp.</p><p class="muted">Travel and area danger are estimates. Wildlife markers retain the last seen position when animals leave sight. Loot is collected manually.</p>',back:['road-close',null,'Back'],close:['road-close',null,'Return to world']},'roadguide');
+    '<p class="muted">Resting runs time faster, eats food and water as usual, and stops if danger comes. Times and danger are estimates.</p>',back:['road-close',null,'Back'],close:['road-close',null,'Return to world']},'roadguide');
 }
 onAct('road-',(a,arg)=>{
   if(a==='road-open'){openRoadGuide();return}if(G.mode!=='roadguide')return;

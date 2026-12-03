@@ -22,9 +22,10 @@ Kit.suite(({ok})=>{
   ruin.looted=true;camp.cleared=true;ok(R.options().length===0,'searched ruins and cleared camps are not offered again');
   ruin.looted=false;camp.cleared=false;t.Router.reach=()=>false;ok(!R.options().length,'unreachable sites are excluded');t.Router.reach=()=>true;
   R.options();ok(R.track(0),'a discovered camp can be tracked');camp.cleared=true;ok(!R.goal(),'a cleared target removes its obsolete marker');camp.cleared=false;
-  t.openRoadGuide();ok(G.mode==='roadguide'&&t.panel.querySelectorAll('.rcard').length===3&&t.panel.querySelector('[data-nav="back"]')&&t.panel.querySelector('[data-nav="close"]'),'guide uses framed choices and standard back/exit navigation');
-  ok(t.panel.querySelectorAll('.rc-art [data-ui-icon]').length===3&&t.panel.textContent.includes('Hunt wildlife')&&t.panel.textContent.includes('Clear a camp')&&t.panel.querySelectorAll('[data-act="road-track"]').length===2,'guide renders real titled choices, transparent icons and tracking buttons');
-  t.act('road-close');t.questTrackHUD();ok(G.mode==='world'&&document.querySelector('#qtrack [data-act="road-open"]'),'world HUD opens the optional guide without a quest');
+  t.openRoadGuide();ok(G.mode==='roadguide'&&t.panel.querySelectorAll('.rcard').length===2&&document.getElementById('ov').textContent.includes('Nearby')&&t.panel.querySelector('[data-nav="back"]')&&t.panel.querySelector('[data-nav="close"]'),'guide uses framed choices and standard back/exit navigation');
+  ok(t.panel.querySelectorAll('.rc-art [data-ui-icon]').length===2&&!t.panel.textContent.includes('Hunt wildlife')&&t.panel.textContent.includes('Clear a camp')&&t.panel.querySelectorAll('[data-act="road-track"]').length===2,'only what was found gets a card, each with its icon and Track button');
+  ruin.looted=camp.looted=true;camp.cleared=true;t.renderRoadGuide();ok(!t.panel.querySelector('.rcard')&&t.panel.textContent.includes('Nothing found close by'),'nothing found: one line, not three empty cards (2026-12-03)');ruin.looted=camp.looted=false;camp.cleared=false;t.renderRoadGuide();
+  t.act('road-close');t.questTrackHUD();ok(G.mode==='world'&&document.querySelector('#qtrack [data-act="road-open"]')?.textContent.includes('Nearby'),'world HUD opens the optional guide without a quest');
   window.dangerInSight=()=>'';window.campSpot=()=>({x:P.x,y:P.y,across:false});window.supplyLand=()=>({desert:false,frost:false,well:true,water:false,rough:false});
   t.playerInventory.add('good','grain',50);P.stay=null;P.siege=null;P.raid=null;P.camp=null;P.bsta=30;G.speed=2;G.paused=true;G.chase=G.follow=G.pitch=null;P.tx=P.ty=null;
   const estimate=t.roadRestInfo();ok(estimate.rate===20&&estimate.hours===3.5&&!estimate.why,'rest shows the actual supplied camp recovery estimate');
