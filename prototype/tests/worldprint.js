@@ -963,7 +963,19 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  a515cc57 to 4b387b9f (250161 to 253629 chars). W1-W6, W8, the generator's sums, the battle suites and rts held. Linux Chromium,
 //  measured on the code before and after in turn; there W5, W6, W8, W7 (446aeea1) and B2 (a515cc57) already differed from this
 //  table before the change, left as they are; to be measured again on the owner's PC)
-const EXPECT={W1:'fdc52781',W2:'99e50804',W3:'d8106001',W4:'444dcdf5',W5:'bc12addb',W6:'36c65d13',W7:'0a625afd',W8:'d8a7e003',B2:'4b387b9f'};
+// (W6, W7, W8 and B2 re-recorded 2026-12-03, on purpose, with the owner's leave ("Ok"), on Linux Chromium:
+//  - lone groups (87dd39a; the owner, "Make enemy or monster can be a group of one unit as well. Same goes for wildlife"): a beast's
+//    lair, an outlaw band and a herd now and then one alone (data/world.js loneAt), so 3 of the 100 bands are lone men: W8 (parties'
+//    places) 01f51357 to 65bac41f, W7 (the save after 3 days) 0a625afd to a55b3431, B2 (the save after begin) 4b387b9f to 66148628,
+//    W6 97804470 to eb185a14;
+//  - lights that light and buildings with depth (5467636; the owner, "In the night time it should be dark and the light from light
+//    source should be actually a thing", "on the inside detail it should have a correct angle and depth"): the night a light map
+//    (gfx/nightlights.js NightMap), windows and doors set into their walls and each model's own shade (engine/model.js
+//    PX.MODEL_DEPTH): W6 eb185a14 to fedcaf44.
+//  W1-W5, the generator's sums, the battle suites and rts held through both. W6 and W8 were the owner's PC's (36c65d13, d8a7e003),
+//  which already differed here; these are Linux Chromium's, to be measured again on the owner's PC. W5 (bc12addb, here 1de8c8c1)
+//  left as it is: unmoved by either)
+const EXPECT={W1:'fdc52781',W2:'99e50804',W3:'d8106001',W4:'444dcdf5',W5:'bc12addb',W6:'fedcaf44',W7:'a55b3431',W8:'65bac41f',B2:'66148628'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold
