@@ -194,8 +194,9 @@ class CampDweller extends WorldObject{
   get calling(){return this.role==='folk'?'one of the '+this.site.name.toLowerCase():an(this.role)}
   // (what he is at now, for his card: his chore; none told otherwise)
   get doing(){return this.chore?this.chore.name:''}
-  tip(){const d=this.doing;return '<b>'+this.name+'</b><small>'+cap1(this.calling)+', of the '+this.site.name.toLowerCase()+(d?': '+d:'')+'</small><span class="act">Click: talk</span>'}
+  tip(){const d=this.doing;return '<b>'+this.name+'</b><small>'+cap1(this.calling)+', of the '+this.site.name.toLowerCase()+(d?': '+d:'')+'</small><span class="act">Click: '+(this.chore?'busy':'talk')+'</span>'}
 }
+onAct('cf-',a=>CampFolk.act(a));
 SITE_CLASS.travelers=Encampment;
 
 /* ---------- a camp's people (doc §4): made from its seed when it comes near you (ENCAMP.folk.near), with saved identities and health in SiteLife; their routine figures are recreated near you, as the estates'
@@ -353,7 +354,16 @@ class CampFolk{
   // (everyone out of his tent, for a click: world.js worldObjects)
   static all(){const out=[];for(const C of this.of.values())for(const p of C.ppl)if(!p.hid&&!SiteLife.busy(p))out.push(p);return out}
   // (talked to: his camp's page, at his place in it if it has one (no wares: its fire), his greeting over it)
-  static meet(p){const s=p.site,at=p.R.at==='trade'&&!s.TR.goods.length||p.R.at==='hire'&&!s.unit?'fire':p.R.at;s.solo(at);if(G.site!==s)return;
+  /* a talk with him (the owner, 2026-12-04: "all living like town folks should interact the same as NPC, bring dialogue system"):
+     what he does as you come up, then his place in the camp's page (his reply: cf-go); at a chore, his words over his head instead
+     (ui/speech.js), and nothing more from him a while however often he is clicked */
+  static at(p){const s=p.site;return p.R.at==='trade'&&!s.TR.goods.length||p.R.at==='hire'&&!s.unit?'fire':p.R.at}
+  static meet(p){if(Speech.busy(p))return;const s=p.site,B=DIALOGUE.busy;
+    if(p.chore||G.mode!=='world'||G.modal)return Speech.say(p,B[(p.said=(p.said||0)+1)%B.length]);
+    G.campTalk=p;new Conversation(new PieceSpeaker({role:'camper',o:p,key:'camp:'+s.seed+':'+p.i,name:p.name,sub:cap1(p.calling)+', of the '+s.name.toLowerCase(),
+      replies:[{act:'cf-go',arg:this.at(p),label:DIALOGUE.camp[this.at(p)]||'Show me.',primary:true}]})).say(htmlText(p.name)+' '+p.R.say+'.',true).show({close:['cf-leave',null,'Leave']})}
+  // (his reply: the camp's page at his place, his greeting over it; Leave: back to the map)
+  static act(a){const p=G.campTalk;G.campTalk=null;Conversation.now=null;hidePanel();if(a!=='cf-go'||!p)return;const s=p.site;s.solo(this.at(p));if(G.site!==s)return;
     G.siteMsg=htmlText(p.name)+', '+p.calling+', '+p.R.say+'.';showSite()}
   // each moment: the camps near you have their people, those far forget them; each walks to where he is going, stops a while, and
   // goes on to the next; going to sleep, he goes into his tent at its door (unseen), and out of it again when he wakes

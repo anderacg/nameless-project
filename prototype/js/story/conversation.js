@@ -257,6 +257,21 @@ class WorkerSpeaker extends Speaker{
   name(){return cap1(an(this.o.job))+' of '+this.t.name}
   sub(){return this.t.owner?'Subject of the '+FACS[this.t.owner].n:''}
 }
+/* a band of a holding's hunters met on the map (world/hunters.js HunterBand): their first man speaks, what they are about; where the
+   game is (the nearest wild herd to you and which way), and news and the holding's work as any townsperson's */
+class HunterSpeaker extends FolkSpeaker{
+  get role(){return 'hunter'}
+  get key(){return 'hunter:'+this.o.id}
+  name(){return this.o.men[0].name}
+  sub(){return (this.o.men.length>1?'Hunters':'A hunter')+' of '+this.o.home}
+  who(){return this.o.men[0]}
+  greet(){return this.fill(DIALOGUE.hunter.greet.replace('{doing}',this.o.doing()))}
+  replies(){return [!this.asked?.game&&{act:'talk-game',arg:'folk',label:DIALOGUE.hunter.ask},...super.replies()]}
+  act(k,cv){if(k!=='game')return super.act(k,cv);const a=this.asked||(this.asked={}),D=DIALOGUE.hunter,h=this.herd();if(a.game)return;a.game=true;
+    cv.say(D.ask,false,heroName()||'You').say(h?D.game.replace('{herd}',cap1(CRITTERS[h.id].n.toLowerCase())).replace('{dir}',compass(h.x-P.x,h.y-P.y)):D.none);cv.reshow()}
+  // (the nearest wild herd within HUNTERS.range of you; null: none)
+  herd(){let b=null,bd=HUNTERS.range;for(const c of W.critters){if(!(c.n>0)||c.gone||!CRITTERS[c.id]||CRITTERS[c.id].live)continue;const d=Math.hypot(c.x-P.x,c.y-P.y);if(d<bd){bd=d;b=c}}return b}
+}
 class CompanionSpeaker extends Speaker{
   get role(){return 'companion'}
   get key(){return 'comp:'+this.o}

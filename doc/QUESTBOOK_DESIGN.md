@@ -122,7 +122,7 @@ The existing board and story forms now carry a short local progression chain. Ex
 
 | Entry | Offered when | Work and consequence |
 |---|---|---|
-| A place in the valley | An accessible friendly holding has a valid destination | Inspect a real pasture or farm edge, then return. Without an estate, inspect the holding approach, labelled as such. No combat, goods or deadline; 35 gold, 40 XP, local regard, renown and grain. |
+| A place in the valley | An accessible friendly holding has a valid destination | Inspect a real pasture or farm edge: stay there 8 seconds while a timer runs over you (leaving starts it over). Then report to the reeve (else the steward or the captain) in their talk, from the holding's notice board; arriving does not complete it. Without an estate, inspect the holding approach, labelled as such. No combat, goods or deadline; 35 gold, 40 XP, local regard, renown and grain. |
 | Keep the valley working | Introduction completed here; level 3 | Clear an existing reachable hideout within 40 tiles, at most 1.2 times company power; or deliver 12 grain and 3 tools. Clearance uses the existing 20-day suppression of new local bandit trouble. Supplies enter town stores and add up to two garrison soldiers within capacity. |
 | The shadow over the valley | Regional work completed here; renown 20; an existing living boss home within 100 tiles is reachable | Clear that exact boss home, retaining normal guards, phases and loot. Local trouble is suppressed afterward. No boss nearby means no expedition offer. |
 

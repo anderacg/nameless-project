@@ -62,10 +62,12 @@ Kit.suite(({ok,info})=>{
    const hit=t.pickAt(p.x,p.y-3);ok(hit===p,'clicked on, it is him that is picked, not '+(hit&&hit!==p?(hit.name||hit.mapKind):'his holding'));
    t.approach(p);ok(G.mode==='world'&&G.modal&&!G.town&&Kit.text().includes(p.name)&&Kit.q('[data-act="talk-work"]'),'clicked nearby, the resident offers a conversation with a Work option');
    t.act('talk-folk-leave');ok(!G.modal&&G.mode==='world','leaving a resident conversation returns to the map');t.P.x=x;t.P.y=y}
-  // (clicked from afar: he greets you where he is, and you stay put: no walk to him into his holding (the owner, 2026-11-15))
-  {const P=t.P,x0=P.x,y0=P.y,tx=P.tx,tt=window.toast,said=[];P.x=p.x+200;P.y=p.y;G.chase=null;P.tx=null;
-   try{window.toast=x=>said.push(String(x));t.approach(p);ok(!G.chase&&P.tx==null&&said.length===1&&G.mode==='world','clicked from afar: greeted where he is, no walk ('+said.length+' said)')}
-   finally{window.toast=tt;P.x=x0;P.y=y0;P.tx=tx;G.chase=null}}
+  // (clicked from afar: he greets you where he is, over his head (ui/speech.js), and you stay put: no walk to him into his holding
+  // (the owner, 2026-11-15); clicked again at once, nothing more: the owner, 2026-12-04, "ensure player cannot spam clicking with them")
+  {const P=t.P,x0=P.x,y0=P.y,tx=P.tx;P.x=p.x+200;P.y=p.y;G.chase=null;P.tx=null;t.Speech.list.clear();
+   try{t.approach(p);const s=t.Speech.said(p);ok(!G.chase&&P.tx==null&&!!s&&!G.modal&&G.mode==='world','clicked from afar: greeted where he is, over his head, no walk ("'+s+'")');
+    const e=t.Speech.list.get(p).t;t.approach(p);ok(t.Speech.list.get(p).t===e,'clicked again at once: nothing more from him')}
+   finally{P.x=x0;P.y=y0;P.tx=tx;G.chase=null;t.Speech.list.clear()}}
   // (drawn as the workers and the armies are: their figures, to the screen's own pixel)
   {let bad='';for(const q of e)try{t.ctx.save();q.f()}catch(x){bad=x.message}finally{t.ctx.restore()}ok(!bad,'each drawn as a figure, no error'+(bad?': '+bad:''))}}
  // ---- where they live (the owner, 2026-11-15: "Are townfolks also live in houses?", then link them): a house's page lists who lives

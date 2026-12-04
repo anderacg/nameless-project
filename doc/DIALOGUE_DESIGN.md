@@ -202,6 +202,25 @@ Measured on a phone (844×390), 2026-12-04:
 | A story page with no speaker | `ChoicePage` | stays a window (it is a narrator, not a person) |
 | A shop's keeper | a greeting line, then the shop | built (2026-12-04): the shop first, the keeper over it with Talk; in the box their wares a row back to the shop |
 
+### 11.5.1 Everyone on the map talks, or calls out (built 2026-12-04)
+
+The owner, 2026-12-04: "all living like town folks should interact the same as NPC, bring dialogue system. If some busy and not bring the dialogue, just add a text callout above their head like they saying and ensure player cannot spam clicking with them".
+
+A word over someone's head is `ui/speech.js` (`Speech`; numbers `CALLOUT`, data/dialogue.js):
+- a pale bubble over their head, in Arial, its line broken into rows;
+- shown for a time that grows with the line's length, then faded;
+- while it shows, and a second after, a click on them does nothing.
+
+| Who, on the map | Near and free | Busy, or far |
+|---|---|---|
+| A townsperson (`TownDweller`) | a talk (`FolkSpeaker`): news and work | a word over the head. Busy: at work at their post (a smith at the anvil), a child at play, or hurrying home |
+| Hunters (`HunterBand`) | a talk (`HunterSpeaker`): what they are about, **Any game about?** (the nearest wild herd and which way), news and work | stalking: they hush you; far: what they are about |
+| Refugees | a talk (`PieceSpeaker`, role `refugee`): their plea; feed, settle, volunteers and rob as its replies | (none) |
+| A caravan | a talk with its master (role `merchant`): the news of its road; its trade and your deeds under it, the same talk after each deed | (none) |
+| A camp's person (`CampDweller`) | a talk (role `camper`): what they do as you come up; their place in the camp's page is their reply (`cf-go`) | at a chore: a word over the head |
+
+Estate workers, lords, patrols, the streets' people and the keepers already talked in the box.
+
 ### 11.6 Townsfolk get a little more to say
 
 A townsperson today says one line of gossip (`sceneGossip`). In the box they answer a few rows, from what the game already knows:
