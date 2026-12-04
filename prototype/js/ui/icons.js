@@ -640,3 +640,33 @@ function uiMarkPin(g,mode,col,H){const M=UI_MARK_PIN,cx=50,cy=44,r=37,tip=H-4,pi
 function uiIndicatorCanvas(kind,w,h,col,level=1,mode='stand',density=4){
  const c=document.createElement('canvas');c.width=Math.ceil(w*density);c.height=Math.ceil(h*density);c.uiPainted=true;const g=c.getContext('2d');g.scale(c.width/w,c.height/h);uiIndicator(g,kind,0,0,w,h,col,level,mode);return c;
 }
+
+// World map glyphs. Every silhouette uses the same dark plum outline, ivory face and coloured inset.
+const MAP_GLYPH_EDGE='#25202b';
+const MAP_GLYPHS={
+ quest:['M22 90V63Q22 55 30 49L19 28L38 23L50 8L62 23L81 28L70 49Q78 55 78 63V90Z',
+   'M27 32L39 29L50 42L61 29L73 32L50 74Z','M50 17L56 25L50 33L44 25Z'],
+ report:['M23 23L36 14H69L80 26V78L50 91L20 78Z',
+   'M30 31H70V72L50 82L30 72Z','M35 53L42 46L49 53L63 39L70 46L49 67Z'],
+ search:['M50 9L71 23L86 48L70 70L50 91L30 70L14 48L29 23Z',
+   'M24 46Q50 22 76 46Q50 72 24 46Z','M50 32L60 46L50 60L40 46Z'],
+ rumor:['M16 30L35 14H69L84 30V64L64 79L50 92L50 77H31L16 63Z',
+   'M26 34L38 24H66L74 34V59L62 68H36L26 58Z','M37 46L43 40L49 46L43 52ZM51 46L57 40L63 46L57 52Z'],
+ encounter:['M13 34L28 31L24 12L36 16L50 38L64 16L76 12L72 31L87 34L77 50L72 66L60 72L56 87L50 93L44 87L40 72L28 66L23 50Z',
+   'M24 40L35 40L50 48L65 40L76 40L65 63L55 68L50 84L45 68L35 63Z','M33 46L45 51L43 57L37 55ZM67 46L55 51L57 57L63 55Z'],
+ home:['M12 76L27 48L36 53L51 12L65 38L73 29L88 76L63 89V66Q62 52 50 52Q38 52 37 66V89Z',
+   'M23 72L30 59L40 64Q41 46 50 43Q63 46 66 62L74 49L80 72L71 76V66Q71 44 52 40L51 26L43 47L34 55Z','M51 24L56 38L51 36L46 39Z'],
+ destination:['M50 9L64 28L84 31L50 91L16 31L36 28Z',
+   'M27 37L39 35L50 51L61 35L73 37L50 81Z','M50 18L58 29L50 41L42 29Z']
+};
+function uiMapGlyph(g,kind,w,h,col){
+ const [shape,inset,detail]=MAP_GLYPHS[kind];g.save();g.scale(w/100,h/100);g.lineJoin='round';
+ const body=new Path2D(shape),face=g.createLinearGradient(16,8,75,95);
+ face.addColorStop(0,'#fff6e5');face.addColorStop(.62,'#e8d9b9');face.addColorStop(1,'#ae987c');
+ g.fillStyle=face;g.fill(body);g.lineWidth=8;g.strokeStyle=MAP_GLYPH_EDGE;g.stroke(body);
+ g.fillStyle=col;g.fill(new Path2D(inset));g.fillStyle=MAP_GLYPH_EDGE;g.fill(new Path2D(detail));
+ if(kind==='destination'||kind==='quest'){
+   const gem=new Path2D('M50 21L55 28L50 35L45 28Z');g.fillStyle='#fff5dd';g.fill(gem);
+ }
+ g.restore();
+}

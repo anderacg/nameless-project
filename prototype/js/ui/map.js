@@ -35,8 +35,7 @@ const FULLMAP={zooms:[.5,1,2,3,4,6],wide:640,open:4,ppt:1,pics:{},drag:null,pinc
   // tile (fewer on a wider map, smoothPx at most across), the tint and the borders drawn over it cut at 45° as the world's are
   // (world/territory.js LandArt), on the land you have seen; under 1 px a tile, and the minimap's, tile by tile as before)
   smooth:4,smoothPx:2048};
-// (a rumour's "?": its look, inline)
-const fmRumour=()=>'color:'+RUMOUR_COL+';font:700 12px/1 Arial,sans-serif;text-shadow:0 0 2px #000,0 1px 1px #000',FM_RGB={},fmRgb=c=>FM_RGB[c]||(FM_RGB[c]=[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]);
+const FM_RGB={},fmRgb=c=>FM_RGB[c]||(FM_RGB[c]=[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]);
 // (a ground's colour as an ink wash on the paper: muted (FULLMAP.sat), laid over the paper (wash), toned by it)
 const fmWash=c=>{const F=FULLMAP,P=fmRgb(F.paper),l=c[0]*.3+c[1]*.59+c[2]*.11;return c.map((v,i)=>Math.round(((l+(v-l)*F.sat)*F.wash+P[i]*(1-F.wash))*(.8+.2*P[i]/255)))};
 // (the icons' scale at ppt px a tile: smaller than the land grows, never under .65 or over 2)
@@ -88,6 +87,10 @@ function fmIcon(o){const F=FULLMAP,town=!(o instanceof Site),l=town?(o.lots||[])
   if(x1<0)return null;const w=x1-x0+1,h=y1-y0+1,cut=mkc(w,h,g=>g.drawImage(c,-x0,-y0)),r={key,url:cut.toDataURL(),cv:cut,w,h};F.icons.set(o,r);return r}
 // (an icon's tag: its width the kind's (FULLMAP.icon) × the zoom's scale (--zs, on the picture), its height by its shape)
 const fmImg=(ic,b)=>'<img class="fm-s" src="'+ic.url+'" alt="" style="--b:'+b+';--a:'+(ic.h/ic.w).toFixed(3)+'">';
+function fmMarker(kind,col,cls,style='',title=''){
+  const c=wuiArrow(kind,col);c.mapUrl??=c.toDataURL();
+  return '<img class="'+cls+'" src="'+c.mapUrl+'" alt="" style="'+style+'"'+(title?' title="'+htmlText(title)+'"':'')+'>';
+}
 function fullMapMarks(ppt){const F=FULLMAP,at=(x,y)=>'left:calc(var(--z) * '+x.toFixed(2)+'px);top:calc(var(--z) * '+y.toFixed(2)+'px)';let h='';
   for(const x of WM.crossings||[]){const tx=x.i%MW,ty=Math.floor(x.i/MW);if(seenTile(tx,ty))h+='<i class="fm-x '+x.kind+'" style="'+at(tx+.5,ty+.5)+'" title="'+cap1(x.kind)+'"></i>'}
   for(const t of TOWNS){if(!seenTile(t.tx,t.ty))continue;const k=F.kinds[t.kind]?t.kind:'village',T=HOLDING_TYPES[t.kind];
@@ -100,8 +103,8 @@ function fullMapMarks(ppt){const F=FULLMAP,at=(x,y)=>'left:calc(var(--z) * '+x.t
   // name and what makes it so in its tooltip: world/provinces.js)
   if(PROVINCE.on)for(const p of Provinces.all()){const s=p.seat;if(!seenTile(s.tx,s.ty))continue;const d=Provinces.danger(p),lock=GATES.on&&!Gates.admits(s).ok;
     h+='<span class="fm-prov lv'+d.lv+'" style="'+at(s.tx+.5,s.ty+.5)+'" title="'+htmlText(p.name+' ('+p.holdings.length+' holdings): '+d.word+(d.what.length?' ('+d.what.join(', ')+')':'')+(lock?'. Its gate refuses you: '+Gates.admits(s).need.join(', or '):''))+'">'+d.word+(lock?' <i class="fm-lock"></i>':'')+'</span>'}
-  for(const m of questMapMarks())h+='<i class="fm-q'+(m.on?' on':'')+'" style="'+at(m.x/TILE,m.y/TILE)+'" title="'+htmlText(m.title)+(m.on?' (tracked)':'')+'"></i>';
-  for(const m of rumourMarks())if(rumourFade(m)>0)h+='<b class="fm-r" style="'+at(m.x/TILE,m.y/TILE)+';'+fmRumour()+'" title="'+htmlText('A rumour (day '+m.day+'): '+m.t)+'">?</b>';
+  for(const m of questMapMarks())h+=fmMarker(m.kind,m.on?QUEST_MARK.on:QUEST_MARK.col,'fm-q'+(m.on?' on':''),at(m.x/TILE,m.y/TILE),m.title+(m.on?' (tracked)':''));
+  for(const m of rumourMarks())if(rumourFade(m)>0)h+=fmMarker(m.i?'search':'rumor',m.i?INTEL.col:RUMOUR_COL,'fm-r',at(m.x/TILE,m.y/TILE),(m.i?'Information':'Rumour')+' (day '+m.day+') · '+m.t);
   return h+'<span class="fm-you" style="'+at(P.x/TILE,P.y/TILE)+'" title="You"></span>'}
 // the legend: the realms that hold land, the kinds of holding, rivers and crossings this world has, then you, roads, the unknown
 function fullMapLegend(){const F=FULLMAP,cr=WM.crossings||[],it=(i,n)=>'<li>'+i+'<span>'+n+'</span></li>',sec=(n,l)=>l.length?'<div class="lab">'+n+'</div><ul>'+l.join('')+'</ul>':'',sw=c=>'<i class="fm-sw" style="background:'+c+'"></i>';
@@ -110,7 +113,7 @@ function fullMapLegend(){const F=FULLMAP,cr=WM.crossings||[],it=(i,n)=>'<li>'+i+
   return '<aside class="fm-leg" aria-label="Legend">'+ '<div class="lab">Your region</div><div class="fm-danger"><strong>'+htmlText(area.name)+'</strong><span>Monsters Lv '+area.lo+'–'+area.hi+'</span><span class="danger-stars" style="--danger-col:#dfc47e" role="img" aria-label="'+(area.tier+1)+' of 4 area danger stars">'+stars+'</span><small>Enemy stars compare visible threats with your company.</small></div>' +sec('Realms',fs)+sec('Holdings',Object.keys(F.kinds).filter(k=>TOWNS.some(t=>(F.kinds[t.kind]?t.kind:'village')===k)).map(k=>{const t=TOWNS.find(t=>(F.kinds[t.kind]?t.kind:'village')===k),ic=t&&fmIcon(t);return it(ic?'<img class="fm-ls" src="'+ic.url+'" alt="">':'<i class="fm-k '+k+'" style="--c:#d8d0b8"></i>',F.kinds[k])}))+
     sec('Rivers',WM.rivers&&WM.rivers.length?[1,2,3].map(w=>it(sw(F.river[w]),F.riverN[w])):[])+sec('Crossings',['bridge','ford','ferry'].filter(k=>cr.some(x=>x.kind===k)).map(k=>it('<i class="fm-x '+k+'"></i>',cap1(k))))+
     sec('Provinces',!PROVINCE.on?[]:PROVINCE.words.map((w,i)=>it('<span class="fm-prov lv'+i+'" style="position:static;transform:none;translate:none">'+w+'</span>',['nothing on its land your army need fear','something to watch','strong enough to beat you','far stronger than you'][i]))).concat(GATES.on?[it('<i class="fm-lock"></i>','Its seat refuses you')]:[])+
-    sec('Map',[it('<i class="fm-you"></i>','You'),...(P.quests.length?[it('<i class="fm-q"></i>','Quest')]:[]),...(P.track?[it('<i class="fm-q on"></i>','Tracked quest')]:[]),...(rumourMarks().some(m=>rumourFade(m)>0)?[it('<b class="fm-r" style="'+fmRumour()+'">?</b>','Rumour')]:[]),it(sw(F.road),'Road'),it(sw(F.unknown),'Unexplored')])+'</aside>'}
+    sec('Map',[it('<i class="fm-you"></i>','You'),...(P.quests.length?[it(fmMarker('quest',QUEST_MARK.col,'fm-q'),'Quest')]:[]),...(P.track?[it(fmMarker('quest',QUEST_MARK.on,'fm-q on'),'Tracked quest')]:[]),...(rumourMarks().some(m=>rumourFade(m)>0)?[it(fmMarker('rumor',RUMOUR_COL,'fm-r'),'Rumour')]:[]),it(sw(F.road),'Road'),it(sw(F.unknown),'Unexplored')])+'</aside>'}
 // the scale it opens at in a view of the room the window gives it (fullMapFit: the whole map filling it, never under 1 px a tile
 // (.5 over FULLMAP.wide tiles) or over FULLMAP.open), and the zoom a step of FULLMAP.zooms in or out (dir), about tile point at
 // (else the view's middle)

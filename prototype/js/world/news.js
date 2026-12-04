@@ -256,7 +256,7 @@ function rumourHtml(r){
 const rumourMarks=()=>newsW().marks.filter(m=>Clock.daysSince(m.day)<NEWS.markDays);
 const rumourFade=m=>clamp(m.day+NEWS.markDays-G.day-Clock.frac,0,1);
 const RUMOUR_COL='#cdb8ff';
-function drawRumourMarks(cam){const r=wuiArrow('ask',RUMOUR_COL),g=wuiArrow('ask',INTEL.col);for(const m of rumourMarks()){const a=rumourFade(m),sx=Math.round(m.x-cam.x),sy=Math.round(m.y-cam.y),c=m.i?g:r;
+function drawRumourMarks(cam){const r=wuiArrow('rumor',RUMOUR_COL),g=wuiArrow('search',INTEL.col);for(const m of rumourMarks()){const a=rumourFade(m),sx=Math.round(m.x-cam.x),sy=Math.round(m.y-cam.y),c=m.i?g:r;
   if(a<=0||sx<-10||sy<-10||sx>VW+10||sy>VH+16)continue;ctx.save();ctx.globalAlpha=.8*a;wuiPut(c,sx,sy-2,c.cx,c.tip);ctx.restore()}}
 // (the tooltip over one, where nothing else is under the pointer: input.js)
 function rumourTip(wx,wy){const m=rumourMarks().filter(m=>rumourFade(m)>0&&Math.abs(m.x-wx)<=6&&wy>=m.y-16&&wy<=m.y-2)[0];
