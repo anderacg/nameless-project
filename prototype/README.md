@@ -1089,7 +1089,8 @@ fights on its own: no deployment; a group on Attack is the AI's (`aiHas`), one o
 In the fight, for the selected groups: Attack, Hold, Fall back (`CASUAL_BACK` px back from the nearest foe seen, facing it), the
 formations and Retreat. A tap on the field only picks (`rtsOrder`, `formDragTo`, `armAttackMove` do nothing; `battleTap`); the detailed
 orders, stances, skills, Keep formation and AI are hidden (`#bbar.casual`), their keys still working on a desktop. On a phone, the Orders
-drawer's quick row is Attack, Hold, Fall back, Retreat. The tests' harness turns it off (`CASUAL.on=false`), as Auto.
+drawer's quick row is Attack, Hold, Fall back, Retreat, and that is the drawer's one Retreat: the bar's own Withdraw is not shown again
+under Formations (2026-12-04). The tests' harness turns it off (`CASUAL.on=false`), as Auto.
 
 **Auto (A):** A hands the selected groups to the AI (`g.aiCmd`, this battle only), or with nothing selected your whole army (`B.auto`, remembered: `BAUTO`); `deploy.js` `aiHas`/`aiAll`/`aiAny`. Your captain orders only the groups it has (`captainGroups`), counts the rest as friends (`assess`) and never orders them; the commander powers are its only with the whole army. Handing groups over starts its captain afresh (`aiReset` clears every AI note); any order, formation, flag or ability button of yours takes back the groups it is given to (`takeCommand(gs)`); groups you sent withdrawing keep withdrawing. Posture keeps attacking down to `attackAt − FOE_CMD.hold` and is remembered per captain (your army and your allies apart). Cavalry pick a flank once and keep it; riders 3 s in melee on any charge, a rescue included, pull back to charge again; hunting archers head home for at least 3 s without focus-firing at a run. Only a wavering group not engaged hand to hand pulls back (an engaged one fights on), and a braced group is never sent to plug a gap. Tests: `tests/controlaudit.js`, `tests/aishare.js`.
 
