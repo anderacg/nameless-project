@@ -2686,4 +2686,4 @@ Configurable world names (2026-12-02): New world → More options → World name
 
 Campaign quests add First Steps and a selectable Hero’s Ambition to New World and the Quests journal. First Steps observes ordinary jobs, hunts, recruitment, refilling and camping. The hunt leads from a scouting report to a trail beast and a named apex dragon. The feud assigns two veteran rival companies and replaces rivals who can no longer take the field. `world/campaignquests.js` owns objectives and placement. `ui/campaignquests.js` owns their setup and journal choices. Both use the existing quest and world save records.
 
-Character cards, New Game and equipment comparisons use unit sprites while painted artwork is paused. The game keeps saved face recipes for character appearance. `FACES.art` controls portrait display.
+Character cards and equipment comparisons use unit sprites while painted artwork is paused. New Game ends with the flag controls before navigation. The game keeps saved face recipes for character appearance. `FACES.art` controls portrait display.

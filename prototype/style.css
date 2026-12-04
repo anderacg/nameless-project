@@ -552,7 +552,6 @@ body:has(.overlay:not([hidden])) .discover{visibility:hidden}
 .fm-side{display:grid;gap:6px;flex:0 0 130px;width:130px;min-width:0}
 .fm-side>*{width:100%;min-width:0;box-sizing:border-box}
 .fm-side select{min-height:var(--tap);font:inherit;font-size:var(--fs-sm);color:var(--fg);background:var(--shade);border:1px solid var(--line-2);border-radius:4px}
-.hero-start-sprite{display:block;width:88px;height:88px;object-fit:contain;image-rendering:pixelated;background:var(--field);border:1px solid var(--line-2);border-radius:4px}
 .fm-portrait{display:block;width:128px;height:128px;image-rendering:pixelated;background:var(--shade);border:1px solid var(--line-2);border-radius:4px}
 .fm-main{display:grid;gap:8px;flex:1 1 0;min-width:0}
 .fm-rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:3px 12px}
