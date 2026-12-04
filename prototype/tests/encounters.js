@@ -153,7 +153,7 @@ try{
  // ---- the highlights: heard or seen, a log line and a sound; the "!", the glow, the call-out on the screen; the arrow off it
  {goHome();P.sk.scout.lv=0;const n0=G.msgs.length,e=t.roadSpawn('traveller',P.x+V+60,P.y+10);frames(1);
   ok(e.seen&&G.msgs.slice(n0).some(m=>/calls out from the road to the east/.test(m.m)),'heard: a log line ("'+(G.msgs[G.msgs.length-1]||{}).m+'")');
-  const bang=t.wuiArrow('bang',t.WUI_K.col.enc);
+  const bang=t.wuiArrow('encounter',t.WUI_K.col.enc);
   const spy=fn=>{const r={bang:0,arrow:0,glow:0,say:0};const di=CanvasRenderingContext2D.prototype.drawImage,wr=window.wuiRing,wa=window.wuiArc;
     CanvasRenderingContext2D.prototype.drawImage=function(s,...a){if(s===bang)r.bang++;return di.call(this,s,...a)};
     window.wuiRing=(...a)=>{r.glow++;return wr(...a)};window.wuiArc=(...a)=>{r.arrow++;return wa(...a)};// (its sound waves: the map's rings, worldui.js wuiRoadUnder; at the screen's edge, arcs)

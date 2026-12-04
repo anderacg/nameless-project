@@ -1642,45 +1642,42 @@ function lordJobHtml(l){
 /* the map: a marker over each quest's goal (a home a step is bound for, an escort's, has its own house: gfx/worldui.js
    wuiEscorts); the tracked one's the strongest: brackets round its goal, its mark brighter, an arrow at the screen's edge
    while it is off it (QUEST_MARK: its colours, the arrow's inset, the minimap dots' sizes) */
-const QUEST_MARK={col:'#ffe040',on:'#fff6c0',ring:'#ffd040',edge:14,mini:2,miniOn:4,dia:[1.8,3.2],ink:.6};
+const QUEST_MARK={col:'#b88d54',on:'#edd094',ring:'#dbc188',edge:14,mini:2,miniOn:4,dia:[1.8,3.2],ink:.6};
+const questGlyph=(q,g)=>g.r?'search':q.homeMark()?'home':q.done||questReady(q)?'report':'quest';
 // (on the minimap a goal is a small diamond in the minimap's own unit, as your mark there is (render.js drawMiniMap u: its width a 112th):
 //  dia its half-diagonal, a goal's and the tracked one's, inked ink thick (the owner, 2026-11-22: "Quest tracker destination in minimap seems
 //  to be too big and look weird in pc": a square 6 px by the map's zoom, where the minimap is some 40 px wide, a seventh of it on a big screen))
-// (its "!" and "?" the map's own marks (worldui.js wuiArrow), as an encounter's and a rumour's: drawn after the labels' pass, txt
-//  wrote them in the 8 px font enlarged; a lead's circle a fine px wide, as the rings are)
+// Markers sit above map labels. Search circles use a fine stroke so the terrain stays visible.
 function drawQuestMarks(cam){
-  const guide=typeof roadGuide!=='undefined'&&roadGuide.goal();if(guide){const x=Math.round(guide.x-cam.x),y=Math.round(liftY(guide.x,guide.y)-cam.y),t=performance.now()/300;if(x<0||y<0||x>VW||y>VH)questEdgeMark(x,y,t);else questBrackets(x,y,t)}
-  const t=performance.now()/300,M=QUEST_MARK,bob=Math.round(Math.sin(t)*2);
-  for(const q of P.quests){const Q=Quest.as(q),on=QuestTrack.on(Q),g=questGoal(q);if(!g)continue;const sx=Math.round(g.x-cam.x),sy=Math.round((typeof liftY==='function'?liftY(g.x,g.y):g.y)-cam.y);// (over its goal as drawn, up by its ground's lift)
+  const t=reducedMotion()?0:performance.now()/300,M=QUEST_MARK,bob=Math.round(Math.sin(t)*2);
+  let guide=typeof roadGuide!=='undefined'&&roadGuide.goal();
+  for(const record of P.quests){const q=Quest.as(record),g=q.goal();if(!g)continue;
+    if(guide&&Math.hypot(g.x-guide.x,g.y-guide.y)<TILE)guide=null;
+    const on=QuestTrack.on(q),kind=questGlyph(q,g),sx=Math.round(g.x-cam.x),sy=Math.round(liftY(g.x,g.y)-cam.y);
     if(sx<-10||sy<-10||sx>VW+10||sy>VH+10){if(on)questEdgeMark(sx,sy,t);continue}
-    // (a lead: its circle, dashed, a ? at its middle: where to look, Q4)
-    if(g.r){ctx.save();ctx.strokeStyle=on?M.on:M.col;ctx.globalAlpha=on?.8:.5;ctx.setLineDash([4,3]);ctx.lineWidth=1/wuiZ();ctx.beginPath();ctx.arc(sx,sy,g.r*TILE,0,6.283);ctx.stroke();ctx.restore();const c=wuiArrow('ask',on?M.on:M.col);wuiPut(c,sx,sy+2+bob,c.cx,c.tip);continue}
+    if(g.r){ctx.save();ctx.strokeStyle=on?M.on:M.col;ctx.globalAlpha=on?.8:.5;ctx.setLineDash([4,3]);ctx.lineWidth=1/wuiZ();ctx.beginPath();ctx.arc(sx,sy,g.r*TILE,0,Math.PI*2);ctx.stroke();ctx.restore();wuiDrawArrow(sx,sy+2+bob,kind,on?M.on:M.col);continue}
     if(on)questBrackets(sx,sy,t);
-    if(Q.homeMark())continue;
-    const c=wuiArrow(q.done||questReady(q)?'ask':'bang',on?M.on:M.col);wuiPut(c,sx,sy-22+bob,c.cx,c.tip)}
+    if(kind!=='home')wuiDrawArrow(sx,sy-22+bob,kind,on?M.on:M.col)}
+  if(guide){
+    const x=Math.round(guide.x-cam.x),y=Math.round(liftY(guide.x,guide.y)-cam.y);
+    if(x<0||y<0||x>VW||y>VH)questEdgeMark(x,y,t);else{questBrackets(x,y,t);wuiDrawArrow(x,y-14+bob,'stand',M.on)}
+  }
 }
-// (brackets round the tracked goal, breathing: gilt corners on a dark edge, as the marks' pins (the owner, 2026-12-02: "more stylish
-//  and more cool", icons.js uiMarkPin))
+// Tracked goals have gold corner brackets with a dark edge.
 function questBrackets(x,y,t){
   const M=QUEST_MARK,r=9+Math.round((1+Math.sin(t*1.5))*1.5),a=4;ctx.save();ctx.lineCap='square';ctx.lineJoin='miter';
-  for(const [w,c] of [[2.4,UI_MARK_PIN.edge],[1,M.ring]]){ctx.lineWidth=w;ctx.strokeStyle=c;ctx.beginPath();
+  for(const [w,c] of [[2.4,MAP_GLYPH_EDGE],[1,M.ring]]){ctx.lineWidth=w;ctx.strokeStyle=c;ctx.beginPath();
     for(const [dx,dy] of [[-1,-1],[1,-1],[-1,1],[1,1]]){const cx=x+dx*r,cy=y-6+dy*r;ctx.moveTo(cx-dx*a,cy);ctx.lineTo(cx,cy);ctx.lineTo(cx,cy-dy*a)}ctx.stroke()}
   ctx.restore();
 }
-// (a gilt dart at the screen's edge toward the tracked goal off it, a fainter chevron trailing it, glowing in the marks' gold)
+// Rotate the destination glyph toward tracked goals beyond the screen.
 function questEdgeMark(sx,sy,t){
-  const M=QUEST_MARK,cx=VW/2,cy=VH/2,dx=sx-cx,dy=sy-cy,k=Math.min((cx-M.edge)/Math.max(1e-6,Math.abs(dx)),(cy-M.edge)/Math.max(1e-6,Math.abs(dy)));
+  const M=QUEST_MARK,c=wuiArrow('stand',M.on),edge=Math.max(M.edge,c.markHeight*wuiMarkerScale(c)*.65),cx=VW/2,cy=VH/2,dx=sx-cx,dy=sy-cy,
+    k=Math.min((cx-edge)/Math.max(1e-6,Math.abs(dx)),(cy-edge)/Math.max(1e-6,Math.abs(dy)));
   ctx.save();
-  ctx.translate(...wuiOffMini(Math.round(cx+dx*k),Math.round(cy+dy*k)));// (clear of the minimap: worldui.js)
-  ctx.rotate(Math.atan2(dy,dx));const scale=wuiMarkerScale({height:20});ctx.scale(scale,scale);
-  ctx.globalAlpha=.8+.2*Math.sin(t*1.5);
-  const glow=ctx.createRadialGradient(0,0,2,0,0,10);glow.addColorStop(0,M.ring);glow.addColorStop(1,'rgba(0,0,0,0)');ctx.save();ctx.globalAlpha*=.45;ctx.fillStyle=glow;ctx.fillRect(-10,-10,20,20);ctx.restore();
-  ctx.lineJoin='round';ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(-6,-4);ctx.lineTo(-9,0);ctx.lineTo(-6,4);ctx.lineWidth=2.4;ctx.strokeStyle=UI_MARK_PIN.edge;ctx.stroke();ctx.lineWidth=1;ctx.strokeStyle=M.ring;ctx.stroke();
-  ctx.beginPath();ctx.moveTo(7,0);ctx.lineTo(-4,-6);ctx.lineTo(-1.5,0);ctx.lineTo(-4,6);ctx.closePath();
-  const gold=ctx.createLinearGradient(0,-6,0,6);UI_MARK_PIN.rim.forEach((c,i)=>gold.addColorStop(i/(UI_MARK_PIN.rim.length-1),c));
-  ctx.lineWidth=2;ctx.strokeStyle=UI_MARK_PIN.edge;ctx.stroke();ctx.fillStyle=gold;ctx.fill();
-  ctx.beginPath();ctx.moveTo(-2.5,-3.6);ctx.lineTo(5.5,0);ctx.lineWidth=.6;ctx.strokeStyle=UI_MARK_PIN.ink;ctx.stroke();
+  ctx.translate(...wuiOffMini(Math.round(cx+dx*k),Math.round(cy+dy*k)));
+  ctx.rotate(Math.atan2(dy,dx)-Math.PI/2);ctx.globalAlpha=.9+.1*Math.sin(t*1.5);
+  wuiPut(c,0,0,c.cx,c.height*c.k/2);
   ctx.restore();
 }
 // the minimap's dots (dot: gfx/render.js drawWorld's), the tracked one last, bigger, in a white ring
@@ -1694,6 +1691,10 @@ function questMiniMark(g,x,y,u,tracked,ink){const M=QUEST_MARK,r=M.dia[tracked?1
   g.fillStyle=tracked?M.ring:M.col;g.fill();g.lineJoin='round';g.lineWidth=M.ink*u;g.strokeStyle=ink;g.stroke();
   if(tracked){g.beginPath();g.moveTo(x,y-r*.55);g.lineTo(x+r*.55,y);g.lineTo(x,y+r*.15);g.lineTo(x-r*.55,y);g.closePath();g.fillStyle=M.on;g.fill()}g.restore()}
 // the full map's marks (ui/map.js): each quest's goal, its title, whether it is the tracked one
-const questMapMarks=()=>P.quests.map(q=>{const g=questGoal(q);return g&&{x:g.x,y:g.y,title:q.title+(g.name?': '+g.name:''),on:QuestTrack.on(q)}}).filter(Boolean).concat(typeof roadGuide!=='undefined'&&roadGuide.goal()?[{...roadGuide.goal(),title:roadGuide.goal().name,on:true}]:[]);
+function questMapMarks(){
+  const marks=P.quests.map(q=>{const Q=Quest.as(q),g=Q.goal();return g&&{x:g.x,y:g.y,kind:questGlyph(Q,g),title:q.title+(g.name?' · '+g.name:''),on:QuestTrack.on(q)}}).filter(Boolean);
+  const guide=typeof roadGuide!=='undefined'&&roadGuide.goal();if(guide&&!marks.some(m=>Math.hypot(m.x-guide.x,m.y-guide.y)<TILE))marks.push({...guide,kind:'stand',title:guide.name,on:true});
+  return marks;
+}
 // its work in the world's day and frame (core/systems.js)
 Systems.add({name:'quests',order:{day:210},day:questDay});

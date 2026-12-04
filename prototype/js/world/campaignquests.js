@@ -3,9 +3,9 @@
 const CAMPAIGN_GOALS={
   apex:{title:'Slay the Apex Beast',tag:'Hunt a legendary dragon',about:'Follow signs of a dragon into the wilds. Learn to read its attacks and bring back its trophy.'},
   rivals:{title:'Break the Rival Lords',tag:'Defeat two veteran commanders',about:'Scout their companies and defeat both rivals. Bring a trained army or catch each commander away from their allies.'},
-  // (world/crown.js; the owner, 2026-12-04: "Add ambition, become a ruler where you make everyone respect you")
-  crown:{title:'Rise to the Crown',tag:'Rule a realm',about:'Win the respect of a realm\u2019s lords and people and claim its crown, or proclaim a realm of your own from your holdings (Journal, Crown).'}
+  ruler:{title:'Become a Ruler',tag:'Earn the right to rule',about:'Earn the trust of a settlement and the recognition of every surviving realm. Return to your chosen seat to be proclaimed ruler.'}
 };
+const CAMPAIGN_CROWN={renown:150,respect:40,honor:25,distance:32,reach:3};
 const CAMPAIGN_LESSONS={
   job:'Take a job from a settlement notice board.',
   pay:'Complete a job and collect your pay.',
@@ -111,14 +111,15 @@ class HeroAmbitionQuest extends StepQuest{
     this.stage='choose';this.takes({quiet:true,prize:{gold:300,xp:180,renown:35}});
   }
   get cat(){return 'main'}
-  reportLine(){return 'Completes when you defeat your chosen foes'}
+  reportLine(){return this.ambition==='ruler'?'Return to your seat to accept the crown':'Completes when you defeat your chosen foes'}
   earned(){return this.reward.gold}
   choose(kind){
     if(this.stage!=='choose'||!Object.hasOwn(CAMPAIGN_GOALS,kind))return false;
     const t=campaignVenue();if(!t)return false;
-    if(kind==='crown'){this.ambition=kind;this.stage='crown';Object.assign(this,{title:CAMPAIGN_GOALS[kind].title,text:CAMPAIGN_GOALS[kind].about});log('Ambition chosen: '+this.title+'.','gold','story',this.journalKey);if(Crown.rules)this.complete();return true}
     const r=campaignRoll(kind+':'+P.home);
-    if(kind==='apex'){
+    if(kind==='ruler'){
+      this.ambition=kind;this.stage='recognition';this.pickCrownSeat();
+    }else if(kind==='apex'){
       const den=apexGround(r);if(!den)return false;
       this.den={...den,id:'dragon',lv:CAMPAIGN_APEX.level,n:1,name:r.pick(CAMPAIGN_APEX.names)+', '+r.pick(CAMPAIGN_APEX.titles)};
       this.trial=apexTrial(den,r);
@@ -127,7 +128,7 @@ class HeroAmbitionQuest extends StepQuest{
       if(!a||!b)return false;
       this.rivals=[a,b].map((l,rank)=>({id:l.id,fac:l.fac,name:l.name,rank,won:false,heard:false}));
     }
-    this.ambition=kind;this.brief=t.name;this.stage='briefing';
+    if(kind!=='ruler'){this.ambition=kind;this.brief=t.name;this.stage='briefing'}
     Object.assign(this,{title:CAMPAIGN_GOALS[kind].title,text:CAMPAIGN_GOALS[kind].about});
     log('Ambition chosen: '+this.title+'.','gold','story',this.journalKey);
     if(G.town?.ref===t)this.arrive(t);
@@ -166,8 +167,43 @@ class HeroAmbitionQuest extends StepQuest{
   }
   targetRival(){return this.rivals.find(o=>!o.won)}
   rivalSeat(o){return fiefsOf(o.fac).filter(t=>!t.gone&&Router.reach(P,t)).sort((a,b)=>qTiles(a,P)-qTiles(b,P))[0]}
+  crownSeat(){const t=townBy(this.seat);return t&&!t.gone&&!t.ruined()&&(!t.owner||t.owner==='player')?t:null}
+  pickCrownSeat(){
+    if(this.crownSeat())return;
+    const home=townBy(P.home)||P,choices=TOWNS.filter(t=>(!t.owner||t.owner==='player')&&campaignHolding(t));
+    const ranked=choices.sort((a,b)=>qTiles(b,home)-qTiles(a,home));
+    this.seat=(ranked.find(t=>t.owner==='player')||ranked.find(t=>qTiles(t,home)>=CAMPAIGN_CROWN.distance)||ranked[0])?.name||null;
+  }
+  endorsements(){return FIDS.filter(f=>!W.dead[f]&&fiefsOf(f).some(t=>!t.gone)).map(f=>({f,honor:honorWith(f),peace:!hostileTo(f)}))}
+  crownRequirements(){
+    const C=CAMPAIGN_CROWN,t=this.crownSeat(),local=t?repAt(t.name):0;
+    return [
+      ['Earn renown · '+Math.floor(P.renown)+' / '+C.renown,P.renown>=C.renown],
+      [t?'Earn the trust of '+htmlText(t.name)+' · '+Math.round(local)+' / '+C.respect:'Find a free settlement or establish a fief of your own',!!t&&local>=C.respect],
+      ...this.endorsements().map(({f,honor,peace})=>['Recognition from the '+htmlText(FACS[f].n)+' · '+Math.round(honor)+' / '+C.honor+(peace?'':' · Hostile'),peace&&honor>=C.honor]),
+      ['Stand independent of any mercenary contract',!P.fac]
+    ];
+  }
+  crownWhy(){
+    const t=this.crownSeat();if(!t)return 'A free settlement or a fief of your own is required.';
+    if(!this.crownRequirements().every(([,done])=>done))return 'Complete the recognition requirements first.';
+    if(!campaignHolding(t)||closedNow(t)||t.besieged())return 'The seat must be secure before the proclamation.';
+    if(G.town?.ref!==t&&qTiles(P,gateSpot(t))>CAMPAIGN_CROWN.reach)return 'Return to your seat to accept the crown.';
+    return '';
+  }
+  proclaim(){
+    if(this.stage!=='recognition'||!P.quests.includes(this)||P.crown||this.crownWhy())return false;
+    const t=this.crownSeat();t.owner='player';
+    P.crown={seat:t.name,day:G.day};
+    worldEvent({involved:true,text:htmlText(P.name||'Your hero')+' is proclaimed ruler at '+htmlText(t.name)+'.',cls:'good',fac:['player'],x:t.x,y:t.y,
+      past:t.name+' chose its ruler'});
+    this.complete();return true;
+  }
   seek(){
-    if(this.stage==='crown')return null;
+    if(this.stage==='recognition'){
+      const t=this.crownSeat();if(!t)return null;
+      return campaignGoalAt(t,t.name+(repAt(t.name)<CAMPAIGN_CROWN.respect?' · Local support':' · Seat of rule'));
+    }
     if(this.stage==='briefing'){
       const t=campaignHolding(townBy(this.brief))?townBy(this.brief):campaignVenue();
       return campaignGoalAt(t,t?.name+' scouting report');
@@ -180,7 +216,12 @@ class HeroAmbitionQuest extends StepQuest{
   }
   todo(){
     if(this.stage==='choose')return 'Choose a campaign goal.';
-    if(this.stage==='crown')return 'Earn a realm\u2019s respect and press your claim, or proclaim your own realm (Journal, Crown).';
+    if(this.stage==='recognition'){
+      const t=this.crownSeat();if(!t)return 'Find a free settlement or establish a fief as your seat.';
+      if(repAt(t.name)<CAMPAIGN_CROWN.respect)return 'Help the people of '+t.name+' to earn their support.';
+      if(this.crownRequirements().every(([,done])=>done))return 'Return to '+t.name+' and accept the crown.';
+      return 'Earn renown and serve the surviving realms to win their recognition.';
+    }
     if(this.stage==='briefing')return 'Visit the marked settlement to collect the scouting report.';
     if(this.stage==='feud'){
       const o=this.targetRival();return o?'Defeat '+o.name+' and '+CAMPAIGN_RIVALS[o.rank].style+'.':'Both rivals are defeated.';
@@ -190,12 +231,12 @@ class HeroAmbitionQuest extends StepQuest{
   progress(){return this.todo()}
   steps(){
     if(this.stage==='choose')return [['Choose an ambition.',false]];
-    if(this.stage==='crown')return [['Hold '+CROWN.proclaim.holdings+' holdings of your own, or win a realm\u2019s lords',playerFiefs().length>=CROWN.proclaim.holdings||FIDS.some(f=>Crown.claimSteps(f).every(s=>s.ok))],['Rule a realm.',!!Crown.rules]];
+    if(this.stage==='recognition')return [...this.crownRequirements(),['Accept the crown at your seat',false]];
     if(this.ambition==='rivals')return [['Collect the scouting report.',this.stage==='feud'],...this.rivals.map(o=>['Defeat '+htmlText(o.name)+' · '+CAMPAIGN_RIVALS[o.rank].style,o.won])];
     return [['Collect the hunters’ report.',this.stage!=='briefing'],...(this.trial?[['Defeat the beast on the trail.',this.stage==='apex']]:[]),['Slay '+htmlText(this.den.name)+'.',false]];
   }
   readiness(){
-    if(this.stage==='crown')return '';
+    if(this.stage==='recognition')return 'Take local jobs for reputation and help lords or their holdings to earn honor.';
     if(this.stage==='feud'){
       const o=this.targetRival(),l=o&&W.lords.find(l=>l.id===o.id);
       return l&&!l.dead?'Company outlook: '+campaignDanger(l.power()*lordTac([l]))+'. '+CAMPAIGN_RIVALS[o.rank].hint:'The rival company is regrouping.';
@@ -205,6 +246,7 @@ class HeroAmbitionQuest extends StepQuest{
     return 'Company outlook: '+campaignDanger(pw)+'. '+(this.stage==='trial'?'Close in after the beast commits to an attack.':'Spread out at marked impacts and strike while the dragon recovers.');
   }
   poll(){
+    if(this.stage==='recognition'){this.pickCrownSeat();return}
     if(this.stage==='feud'){
       const o=this.targetRival(),l=o&&W.lords.find(l=>l.id===o.id);
       if(l&&!o.heard&&l.inView(vis()))o.heard=true;
@@ -214,7 +256,8 @@ class HeroAmbitionQuest extends StepQuest{
     if(m&&!this.sighted&&m.inView(vis())){this.sighted=true;log('Quarry found: '+m.name+'.','gold','story',this.journalKey)}
   }
   lapse(){
-    if(this.stage==='feud')this.refreshRivals();
+    if(this.stage==='recognition')this.pickCrownSeat();
+    else if(this.stage==='feud')this.refreshRivals();
     else if(this.beastSpec()&&!this.beast()&&!B&&!G.enc){this.sighted=false;this.spawnBeast()}
   }
   slain(m){
@@ -266,7 +309,6 @@ worldOn('company:camped',()=>Campaign.lesson('rest'));
 worldOn('company:hired',()=>Campaign.lesson('train'));
 worldOn('monster:slain',({monster})=>Campaign.ambition()?.slain(monster));
 worldOn('lord:beaten',({lord})=>Campaign.ambition()?.beaten(lord));
-worldOn('crown:taken',()=>{const q=Campaign.ambition();if(q?.stage==='crown')q.complete()});
 worldOn('battle:ended',({enc,how})=>{
   if(how==='won'){Campaign.lesson('field');Campaign.lesson('train')}
   if(enc?.ref?.campaignStage==='apex'&&enc.bossFell){const q=Campaign.ambition();if(q){W.monsters=W.monsters.filter(m=>m!==enc.ref);q.slain(enc.ref)}}
@@ -277,3 +319,5 @@ Systems.add({name:'campaign guidance',order:{frame:149.5},frame:(d,dt)=>{
   if(G.mode!=='world'||G.modal||G.dead||!P.quests.length||(campaignPollIn-=dt)>0)return;
   campaignPollIn=1;Campaign.ambition()?.poll();
 }});
+// a realm's crown taken by the Journal's Crown (world/crown.js: a claim yielded or won, or a realm proclaimed) is a ruler's too
+worldOn('crown:taken',()=>{const q=Campaign.ambition();if(q?.stage==='recognition'&&q.ambition==='ruler')q.complete()});

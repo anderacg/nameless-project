@@ -200,7 +200,7 @@ class Encounter extends Happening{
     if(this.inView(V))ENC_SCENE.draw(this,ents,cam);
   }
   marker(){
-    return this.marked()?{x:this.x,y:this.y,icon:'!',col:'#e8b94a',tip:this.D.n}:null;
+    return this.marked()?{x:this.x,y:this.y,icon:'encounter',col:WUI_K.col.enc,tip:this.D.n}:null;
   }
   mapDot(V){
     const k=this.marked()&&this.inView(V)?this.marker():null;

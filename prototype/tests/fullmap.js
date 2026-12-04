@@ -114,10 +114,10 @@ Kit.suite(({ok,info})=>{
   t.act('map-close');S.fill(1);world();press();
   const xs=(WM.crossings||[]).length;
   ok(qa('.fm-pic .fm-h').length===t.TOWNS.length&&qa('.fm-pic .fm-x').length===xs&&/100% explored/.test(q('.fm-head .muted').textContent),'everything seen: every holding marked ('+qa('.fm-pic .fm-h').length+') and every crossing ('+xs+')');
-  // (2026-11-08, the owner: "use holding sprite or places sprite instead of dots or circle")
-  {const imgs=qa('.fm-pic .fm-h img.fm-s');ok(imgs.length===t.TOWNS.length&&imgs.every(i=>/^data:image\/png/.test(i.src))&&!qa('.fm-pic .fm-h .fm-k').length,'each holding drawn as its own centre building ('+imgs.length+' pictures), no dot');
+  {const imgs=qa('.fm-pic .fm-h img.fm-s');ok(imgs.length===t.TOWNS.length&&imgs.every((i,k)=>i.src===t.fmIcon(t.TOWNS[k]).url),'each holding uses a cached map glyph ('+imgs.length+' pictures)');
    const pl=t.Discovery.places().filter(s=>s instanceof t.Site),was=pl.map(s=>s.seen),cnt=()=>qa('.fm-pic .fm-st img.fm-s').length,n0=cnt();
-   try{pl.forEach(s=>s.seen=true);t.fullMapShow(t.FULLMAP.ppt);ok(n0===pl.filter((s,i)=>!s.scoutable||was[i]).length&&cnt()===pl.length&&cnt()>0,'each place found drawn as its sprite ('+cnt()+': caves, ruins, shrines, hideouts, goblin camps), none before you find it ('+n0+')')}
+   try{pl.forEach(s=>s.seen=true);t.fullMapShow(t.FULLMAP.ppt);ok(n0===pl.filter((s,i)=>!s.scoutable||was[i]).length&&cnt()===pl.length&&cnt()>0,'each place found uses its type glyph and stays hidden until discovered');
+    const cave=pl.find(s=>s.type==='cave');ok(cave&&qa('.fm-pic .fm-st img').some(i=>i.src===t.mapGlyphUrl(t.wuiArrow('cave',cave.mapDot()[0])))&&/>Cave</.test(t.fullMapLegend()),'known caves use the cave glyph and get a legend entry')}
    finally{pl.forEach((s,i)=>s.seen=was[i]);t.fullMapShow(t.FULLMAP.ppt)}}
   {const named=qa('.fm-h b').map(b=>b.textContent),cities=t.TOWNS.filter(h=>h.T.tier>=3).map(h=>h.name);ok(cities.every(n=>named.includes(n)),'the towns, cities and castles named on it ('+named.length+' names)')}
   {const leg=q('.fm-leg').textContent,owners=[...new Set(t.TOWNS.map(h=>h.owner).filter(Boolean))];
@@ -130,6 +130,13 @@ Kit.suite(({ok,info})=>{
     ok(ti>=0&&p.join()!==base.join(),'a realm\'s land is tinted ('+base.join(',')+' → '+p.join(',')+')');
     {const wi=[1,2,3].map(w=>WM.river.findIndex(v=>(v&3)===w)),cs=wi.map(i=>i<0?null:at(i).join());ok(wi.every((i,j)=>i<0||cs[j]===t.fmRgb(F.river[j+1]).join()),'rivers coloured by width (brook, river, great river: '+cs.join(' / ')+')')}}
   t.act('map-close');S.set(keep);
+  {const cave=W.sites.find(s=>s.type==='cave'),hold=t.TOWNS[0],cam={...G.cam},saved=S.slice(),was=cave?.seen,draw=window.miniMapGlyph,marks=[];
+   window.miniMapGlyph=(g,k,c,x,y,w)=>{marks.push(k);return draw(g,k,c,x,y,w)};
+   const capture=o=>{G.cam.x=o.x-t.VW/2;G.cam.y=o.y-t.VH/2;marks.length=0;(0,eval)('MINI_AT=-Infinity');t.drawMiniMap(t.vis());return marks.slice()};
+   try{if(hold)S[hold.ty*MW+hold.tx]=1;ok(hold&&capture(hold).includes(t.mapObjectGlyph(hold)),'the minimap paints the holding glyph');
+    if(cave){cave.seen=false;const hidden=capture(cave).filter(k=>k==='cave').length;cave.seen=true;
+      ok(capture(cave).filter(k=>k==='cave').length===hidden+1,'the minimap reveals the cave glyph only after discovery')}}
+   finally{if(cave)cave.seen=was;Object.assign(G.cam,cam);S.set(saved);window.miniMapGlyph=draw}}
   // ---- a phone on its side: 844 x 390 ----
   {const css0=scr.style.cssText;scr.style.cssText+=';width:844px;height:390px';world();press();q('#panel').style.animation='none';
     const s=scr.getBoundingClientRect(),p=q('#panel').getBoundingClientRect(),n=q('#panel > .nav').getBoundingClientRect(),vw=q('.fm-view').getBoundingClientRect(),lg=q('.fm-leg').getBoundingClientRect(),pn=q('#panel');

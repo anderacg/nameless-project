@@ -19,13 +19,13 @@ Kit.suite(({ok,info})=>{
    r.gone=true;Cr.day();const r2=Cr.ruler(f);ok(r2&&r2!==r&&Cr.rulers[f]===r2.id,'his gone, the next rules ('+r2.name+')');r.gone=false}
   // ---- a claim: steps, then most lords behind you, the ruler yields
   setup();
-  {const q=t.Campaign.start('heroambition');ok(q&&q.choose('crown')&&q.stage==='crown'&&/claim/.test(q.todo())&&t.CAMPAIGN_GOALS.crown,'the hero\'s ambition: Rise to the Crown ('+(q&&q.todo())+')');
+  {const q=t.Campaign.start('heroambition');ok(q&&q.choose('ruler')&&q.stage==='recognition','the hero\'s ambition: Become a Ruler ('+(q&&q.todo())+')');
    const f='vale',old=Cr.ruler(f);ok(/Renown/.test(Cr.claimWhy(f)),'no renown, no claim: "'+Cr.claimWhy(f)+'"');
    ready(f);won(f,0);ok(/lords/.test(Cr.claimWhy(f)),'no lords behind you: "'+Cr.claimWhy(f)+'"');
    won(f,99);const o=live(f).find(l=>l!==old);W.lrel[t.lordKey(o,old)]=200;ok(Cr.backing(f).loyal.includes(o),'a lord who loves his ruler more than you stands with the ruler ('+o.name+')');delete W.lrel[t.lordKey(o,old)];
    const b=Cr.backing(f);ok(b.share===1&&Cr.claimHow(f)==='yield'&&Cr.claimWhy(f)==='','every lord behind you: the ruler would yield');
    ok(Cr.claim(f)&&P.fac===f&&Cr.rules===f&&!Cr.ruler(f)&&Cr.rulers[f]==='you'&&!old.gone&&old.fac===f&&t.relWith(old)<80,'claimed: you rule the '+t.FACS[f].n+', '+old.name+' yields and stays its lord, thinking less of you ('+Math.round(t.relWith(old))+')');
-   ok(Cr.yourTitle()==='King','you are its '+Cr.yourTitle());ok(q&&!P.quests.includes(q),'Rise to the Crown fulfilled ('+(q&&q.fate)+')')}
+   ok(Cr.yourTitle()==='King','you are its '+Cr.yourTitle());ok(q&&!P.quests.includes(q),'Become a Ruler fulfilled by a crown taken ('+(q&&q.fate)+')')}
   // ---- with fewer: civil war, the loyalists break off with the holdings nearest them; fallen, their lords bend the knee
   setup();
   {const f='karn',old=Cr.ruler(f),n=live(f).length-1,k=Math.ceil(C.claim.war*n);ready(f);won(f,k);const own0=t.TOWNS.filter(x=>x.owner===f).length;

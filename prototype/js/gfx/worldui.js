@@ -47,14 +47,9 @@ function wuiRing(rx,ry,col){const z=wuiZ(),k='r'+rx+','+ry+col+z;let c=WUIP.get(
   for(let i=0;i<n;i++){const a=i/n*6.2832;pts.add((Math.round((rx+1)*z+Math.cos(a)*rx*z))+','+(Math.round((ry+1)*z+Math.sin(a)*ry*z)))}
   c=mkc((2*rx+3)*z,(2*ry+4)*z,g=>{const P2=[...pts].map(p=>p.split(',').map(Number));g.globalAlpha=.7;for(const [x,y] of P2)rect(g,WUI_K.dark,x,y+1);g.globalAlpha=1;for(const [x,y] of P2)rect(g,col,x,y)});
   c.cx=rx+1;c.cy=ry+1;c.k=1/z;WUIP.set(k,c);return c}
-// the arrow, pointing down, outlined dark, lit on its upper left: standing, falling (drawn out), landing (squashed). tip: the
-// row of its point in the picture, cx its middle
-const WUI_ARROW={stand:['..###..','..###..','..###..','#######','.#####.','..###..','...#...'],fall:['.###.','.###.','.###.','.###.','.###.','#####','.###.','..#..'],squash:['..#####..','..#####..','#########','.#######.','...###...']};
-// (a "!" or a "?" is a pin of its own size, never squeezed to an arrow's box (the owner, 2026-11-21, a needle of a "!" over a hail:
-// "What is that "!" And why it scale like that?"); an arrow's own box is its squash and stretch)
-const WUI_LETTER=['bang','ask'];
-// (a "!" or "?" a pin, WUI_PIN game px wide and tall, painted at dense device px to a game px (the owner, 2026-12-02, icons.js uiMarkPin))
-const WUI_PIN={w:12,h:15,density:10};
+// Travel uses three proportions for its landing animation. All other map glyphs have fixed silhouettes.
+const WUI_ARROW={stand:[13,15],fall:[11,17],squash:[15,12]};
+const WUI_PIN={w:14,h:15,density:8};
 // CSS-pixel bounds follow the short screen edge; cached artwork and map coordinates stay unchanged.
 const WUI_MARK={min:20,max:30,short:.055,zoomMin:.75};
 const wuiMarkerHeight=(w,h)=>clamp(Math.min(w,h)*WUI_MARK.short,WUI_MARK.min,WUI_MARK.max);
@@ -63,9 +58,19 @@ function wuiMarkerScale(c){const m=ctx.getTransform(),w=FRAME_CSS.live?FRAME_CSS
   return clamp(h,max*WUI_MARK.zoomMin,max)/h;
 }
 function wuiArrow(k,col){const key='a'+k+col;let c=WUIP.get(key);if(c)return c;
- if(WUI_LETTER.includes(k)){const P=WUI_PIN;c=uiIndicatorCanvas('arrow',P.w,P.h,col,1,k,P.density);c.k=1/P.density;c.cx=P.w/2;c.tip=P.h-.5;c.markHeight=P.h;WUIP.set(key,c);return c}
- const M=WUI_ARROW[k],h=M.length,w=M[0].length;
- c=uiIndicatorCanvas('arrow',w+2,h+2,col,1,k,WUI_PIN.density);c.k=1/WUI_PIN.density;c.cx=(w+2)/2;c.tip=k==='home'?h:(h+2)*.985;c.markHeight=9;WUIP.set(key,c);return c}
+ const P=WUI_PIN,pose=WUI_ARROW[k],[w,h]=pose||[P.w,P.h];
+ c=mkc(w*P.density,h*P.density,g=>uiMapGlyph(g,pose?'destination':k,w*P.density,h*P.density,col));
+ c.uiPainted=true;c.k=1/P.density;c.cx=w/2;c.tip=h*.95;c.markHeight=P.h;WUIP.set(key,c);return c}
+const mapGlyphUrl=c=>c.mapUrl??=c.toDataURL();
+const MAP_HOLD_GLYPH={hamlet:'home',village:'village',town:'town',city:'city',fort:'fort',castle:'castle'};
+const MAP_SITE_GLYPH={cave:'cave',crypt:'crypt',rest:'crypt',ruins:'ruin',shrine:'shrine',outpost:'outpost',camp:'camp',travelers:'camp',hideout:'camp',goblins:'camp'};
+const mapBoss=o=>o.mapKind==='monster'&&(!!MONSTERS[o.id]?.mythic||BOSSES.on&&!!campaignBossId(o));
+function mapObjectGlyph(o){
+  if(o.mapKind==='town')return MAP_HOLD_GLYPH[o.kind]||'village';
+  if(o.mapKind==='site')return MAP_SITE_GLYPH[o.type]||'search';
+  if(o.mapKind==='road')return 'encounter';
+  return mapBoss(o)?'boss':null;
+}
 // Shared crossed-sword artwork with a hostile rim (ready when the local atlas loads): the marker
 // over a party you go to attack. tip: the row of its pommels in the picture, cx its middle
 function wuiSwords(){let c=WUIP.get('x');if(c)return c;if(!uiIconReady('attack'))return null;
@@ -174,7 +179,7 @@ function wuiHover(now,dt){const H=WUI.hp,M=G.mouse;
 // (a world x or y on the screen: whole pixels, or to 1/VS px for what glides; cam: the camera's whole pixels)
 const wuiX=(x,cam)=>snapV(x)-cam.x,wuiY=(y,cam)=>snapV(y)-cam.y;
 // the arrow at screen (x, y): its point there; k its shape
-function wuiDrawArrow(x,y,k,col){const c=wuiArrow(k,col);ctx.save();ctx.imageSmoothingEnabled=true;wuiPut(c,x,y,c.cx,c.tip);ctx.restore()}
+function wuiDrawArrow(x,y,k,col){const c=wuiArrow(k,col);wuiPut(c,x,y,c.cx,c.tip)}
 // the crossed swords at screen (x, y): their pommels' row there; at least WUI_K.swords CSS px high (zoomed far out, a phone's
 // farthest: smooth artwork with the same minimum readable screen size)
 function wuiDrawSwords(x,y){const c=wuiSwords();if(!c)return;const k=c.k||1,s=Math.max(1,WUI_K.swords/(c.height*k*VS/dprOf()));
@@ -247,7 +252,7 @@ function wuiOver(cam){if(G.mode==='title')return;const now=WUI.now||performance.
    not yet seen, over the fog too), its call-out over that for ENC_LIFE.say s the first time you see it there; off the screen,
    at the screen's edge toward it, its waves rolling in from there "((((" (arcs round a point just past the edge), the "!" just
    inside them. All in real time, still under reducedMotion ---- */
-// (the encounters' "!" a pin in their blue, WUI_K.col.enc; a rumour's "?" the same pin: wuiArrow, world/news.js drawRumourMarks)
+// Encounters and rumors share the speech glyph. Information uses a search diamond.
 /* (under them: sound waves, rings rippling out from their feet along the ground one after another, fading as they spread; the
    map's own crisp rings (wuiRing), WAVE: s a ring takes (t), rings at once (n), how far past the scene it spreads (px), the
    ground's tilt (ry: of rx), its strength at the start (a); at the screen's edge: arcs at once, how far they roll in (edge, px),
@@ -272,15 +277,15 @@ function wuiRoadUnder(cam,now,rm){const V=vis();for(const e of roadList()){if(!e
   wuiWaves(Math.round(wuiX((b[0]+b[2])/2,cam)),Math.round(wuiY(b[3]-1,cam)),Math.max(6,Math.round((b[2]-b[0])*.5)),WAVE.px,WAVE.ry,e.seed||0,now,rm)}}
 // (its call in the map's own text at the screen's px (sprites.js mapTxt), as every label on the map: drawn after the labels'
 // pass, txt wrote it in the 8 px font enlarged VS times, letters a finger high across the screen)
-function wuiRoadOver(cam,now,rm){const V=vis(),col=WUI_K.col.enc,bang=wuiArrow('bang',col),p=rm?1:(1+Math.sin(now/1000*5))/2,bob=rm?0:Math.round(p*2);
+function wuiRoadOver(cam,now,rm){const V=vis(),col=WUI_K.col.enc,marker=wuiArrow('encounter',col),p=rm?1:(1+Math.sin(now/1000*5))/2,bob=rm?0:Math.round(p*2);
   for(const e of roadList()){if(!e.marked()||e.D.silent&&!e.inView(V))continue;const b=e.box(),x=Math.round(wuiX((b[0]+b[2])/2,cam)),top=Math.floor(wuiY(b[1],cam)),y=wuiY(e.y,cam);
-    if(x>=0&&x<=VW&&top>=4&&y<=VH){const by=top-2-bob;ctx.globalAlpha=.75+.25*p;wuiPut(bang,x,by,bang.cx,bang.tip);ctx.globalAlpha=1;
-      if(e.D.call&&e.inView(V)){let t0=ROAD_SAY.get(e);if(t0==null)ROAD_SAY.set(e,t0=now);const q=(now-t0)/1000;if(q<ENC_LIFE.say){ctx.globalAlpha=Math.min(1,(ENC_LIFE.say-q)*2);mapTxt(prFill(e.D.call,null),x,by-bang.tip*wuiMarkerScale(bang)-3,'#fff2c8','center');ctx.globalAlpha=1}}
+    if(x>=0&&x<=VW&&top>=4&&y<=VH){const by=top-2-bob;ctx.globalAlpha=.75+.25*p;wuiPut(marker,x,by,marker.cx,marker.tip);ctx.globalAlpha=1;
+      if(e.D.call&&e.inView(V)){let t0=ROAD_SAY.get(e);if(t0==null)ROAD_SAY.set(e,t0=now);const q=(now-t0)/1000;if(q<ENC_LIFE.say){ctx.globalAlpha=Math.min(1,(ENC_LIFE.say-q)*2);mapTxt(prFill(e.D.call,null),x,by-marker.tip*wuiMarkerScale(marker)-3,'#fff2c8','center');ctx.globalAlpha=1}}
       continue}
     const mx=12,my=24,cx=VW/2,cy=VH/2,dx=x-cx,dy=(top+y)/2-cy,k=Math.min((cx-mx)/Math.max(1e-6,Math.abs(dx)),(cy-my)/Math.max(1e-6,Math.abs(dy))),[ax,ay]=wuiOffMini(Math.round(cx+dx*k),Math.round(cy+dy*k)),a=Math.atan2(dy,dx),ux=Math.cos(a),uy=Math.sin(a);
     const d=(Math.round((a+Math.PI)/(Math.PI/8))%16+16)%16,sx=Math.round(ax+ux*WAVE.src),sy=Math.round(ay+uy*WAVE.src),nA=rm?2:WAVE.arcs;
     for(let i=0;i<(e.D.silent?0:nA);i++){const q=rm?(i+1)/(nA+1):((now/1000/WAVE.t+i/nA+(e.seed||0)*.37)%1),c=wuiArc(4+Math.round(q*WAVE.edge),d,col);ctx.globalAlpha=WAVE.a*Math.min(1,q*5)*(1-q*q);wuiPut(c,sx,sy,c.cx,c.cy)}
-    ctx.globalAlpha=.8+.2*p;const in_=WAVE.edge-WAVE.src+12;wuiPut(bang,Math.round(ax-ux*in_),Math.round(ay-uy*in_)+4,bang.cx,bang.tip);ctx.globalAlpha=1}}
+    ctx.globalAlpha=.8+.2*p;const in_=WAVE.edge-WAVE.src+12;wuiPut(marker,Math.round(ax-ux*in_),Math.round(ay-uy*in_)+4,marker.cx,marker.tip);ctx.globalAlpha=1}}
 /* White sound waves originate at the disturbance; offscreen they roll in from a point beyond that edge, as encounters do.
    There is no !, label, tooltip or map mark: hearing a sound is not knowing who fought or what happened. */
 function wuiDistractions(cam,now,rm){const col=DISTRACTION.col;
@@ -294,7 +299,6 @@ function wuiDistractions(cam,now,rm){const col=DISTRACTION.col;
 /* ---- a home a step is bound for (story/steps.js homeMark: an escort's place, a chain's family's door): a small house, in the
    friends' green, bobbing over it (a holding's middle, a house's or an estate's door), while it is on the screen; its dot on the
    minimap is the quests' (render.js). Still, under reducedMotion ---- */
-WUI_ARROW.home=['...#...','..###..','.#####.','#######','.#####.','.##.##.','.##.##.'];
 function wuiEscorts(cam,now,rm){const c=wuiArrow('home',WUI_K.col.friend),bob=rm?0:Math.round((1+Math.sin(now/1000*3))/2*2);
   for(const q of P.quests){const h=Quest.as(q).homeMark();if(!h)continue;const x=Math.round(h.x-cam.x),y=Math.round(h.y-cam.y);if(x<-10||y<-10||x>VW+10||y>VH+10)continue;wuiPut(c,x,y-12-bob,c.cx,c.tip)}}
 /* ---- your waterskins filling (world/supply.js SKINS, the owner, 2026-10-23): a small water drop beside your figure's head, right of
@@ -332,7 +336,8 @@ class EnemyDifficulty{
   static drawAt(x,y,risk,a,k){const C=ENEMY_DIFFICULTY,w=4*C.size+3*C.gap;ctx.save();ctx.translate(x,y);ctx.scale(k,k);ctx.globalAlpha=a;ctx.lineJoin='round';ctx.lineWidth=1;
     for(let i=0;i<4;i++){const cx=-w/2+C.size/2+i*(C.size+C.gap),cy=-C.size/2;ctx.beginPath();for(let p=0;p<10;p++){const angle=-Math.PI/2+p*Math.PI/5,r=p%2?C.size*.23:C.size/2,px=cx+Math.cos(angle)*r,py=cy+Math.sin(angle)*r;if(p)ctx.lineTo(px,py);else ctx.moveTo(px,py)}ctx.closePath();ctx.fillStyle=i<=risk?C.colors[risk]:'#302a22';ctx.strokeStyle=i<=risk?'#ead8aa':'#8b7959';ctx.fill();ctx.stroke()}ctx.restore()}
   static world(cam){if(G.mode!=='world'||B?.world)return;const now=performance.now()/1000,k=VW/(FRAME_CSS.w||VW);
-    for(const e of this.worldEntries(cam,now)){const p=this.worldAnchor(e.o,cam);this.drawAt(p.x,p.top-5*k,e.risk,e.a,k)}
+    for(const e of this.worldEntries(cam,now)){const p=this.worldAnchor(e.o,cam);this.drawAt(p.x,p.top-5*k,e.risk,e.a,k);
+      if(mapBoss(e.o))wuiDrawArrow(p.x,p.top-(ENEMY_DIFFICULTY.size+8)*k,'boss',MAP_BOSS_COL)}
   }
   static battle(items){this.reset(B);const now=performance.now()/1000,mine=this.company(now),seen=new Set(),armies=new Map(),target=B.worldTarget||battleTargetFeedback.target(selGroups());
     for(const it of items){if(!it.m.length||!battleEnemy(0,it.m[0]))continue;const wild=it.m[0].s.wildlife;if(wild)continue;const owner=armySource(it.m[0].sourceArmy)||B.groups[it.g],old=armies.get(owner);if(old){old.units.push(...it.m);if(it.y<old.it.y)old.it=it}else armies.set(owner,{it,units:it.m.slice()})}

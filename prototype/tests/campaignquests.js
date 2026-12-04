@@ -72,4 +72,27 @@ Kit.suite(({ok})=>{
  ok(t.Quest.as(saved) instanceof t.HeroAmbitionQuest&&saved.rivals[0].won&&!saved.rivals[1].won,'the journal quest saves progress and restores its behaviour');
  t.worldEmit('lord:beaten',{lord:replacement});
  ok(!C.ambition()&&t.QuestChain.once('campaign:ambition')!=null,'the final rival completes the ambition');
+
+ Kit.progress('ruler ambition');begin();
+ ok(/data-arg="ruler"/.test(t.campaignSetup({ambition:'ruler'})),'Become a Ruler is available in New World');
+ C.newGame({guide:false,ambition:'ruler'});q=C.ambition();
+ const seat=q?.crownSeat(),crown=t.CAMPAIGN_CROWN;
+ ok(seat&&!seat.owner&&q.stage==='recognition'&&t.Router.reach(P,seat)&&q.goal()?.x===seat.x,'the ruler ambition marks a reachable free settlement without revealing a moving target');
+ if(!seat)return;
+ ok(!q.proclaim()&&!seat.owner&&!P.crown,'starting the ambition cannot confer a title or transfer the settlement');
+ P.renown=crown.renown;P.rep[seat.name]=crown.respect;
+ const states=q.endorsements(),dissent=states.at(-1).f;
+ for(const o of states)P.honor[o.f]=crown.honor;
+ const gate=t.gateSpot(seat);Kit.goTo(gate.x,gate.y);
+ P.honor[dissent]--;ok(!q.proclaim(),'every surviving realm must recognize the claim');P.honor[dissent]++;
+ P.fac=dissent;ok(!q.proclaim(),'a mercenary contract blocks an independent coronation');P.fac=null;
+ t.Timed.of(P,'hostile').set(dissent,5);ok(!q.proclaim(),'a hostile realm blocks the proclamation even with enough honor');delete P.hostile[dissent];
+ const preCrown=t.saveRecord();t.applySave(JSON.parse(JSON.stringify(preCrown)));q=C.ambition();
+ ok(q?.crownSeat()?.name===seat.name&&q.crownRequirements().every(([,done])=>done),'saving preserves the selected seat and all recognition progress');
+ Kit.world();Kit.goTo(gate.x,gate.y);t.openQuests();t.showCampaignQuest(q);
+ const claim=document.querySelector('[data-act="ambition-crown"]');ok(claim&&!claim.disabled,'the journal enables the proclamation at a secure seat');claim?.click();
+ ok(P.crown?.seat===seat.name&&t.townBy(seat.name).owner==='player'&&!C.ambition()&&t.QuestChain.once('campaign:ambition')!=null,'the proclamation confers a title, establishes a player fief, and completes the ambition');
+ const goldAfter=P.gold;ok(!q.proclaim()&&P.gold===goldAfter,'the crown reward is paid once');
+ const postCrown=t.saveRecord();t.applySave(JSON.parse(JSON.stringify(postCrown)));
+ ok(P.crown?.seat===seat.name&&t.townBy(seat.name).owner==='player'&&t.realmsPage().includes('Proclaimed ruler'),'reloading preserves the crown, fief and realm journal title');
 });

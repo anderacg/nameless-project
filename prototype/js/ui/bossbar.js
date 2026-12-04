@@ -6,7 +6,7 @@
    the HUD; shown while the fight has a boss. Its moments as the HUD's banners (battlehud.js callout) ---------- */
 const BossBar={el:null,key:'',ease:1,lt:0,b:null,
   make(){const host=document.getElementById('bbar');if(!host)return null;const el=document.createElement('div');el.className='bboss';el.id='bBoss';el.hidden=true;el.setAttribute('role','status');
-    el.innerHTML='<div class="bb-head"><img class="bb-art" alt="" hidden><b class="bb-name"></b><span class="bb-phase"></span></div><div class="bb-bar"><i class="bb-ease"></i><i class="bb-hp"></i><span class="bb-pips"></span></div><div class="bb-move" hidden><em></em><span><i></i></span></div>';host.appendChild(el);return el},
+    el.innerHTML='<div class="bb-head"><img class="bb-art" alt="" hidden><img class="bb-crest" alt="" src="'+mapGlyphUrl(wuiArrow('boss',MAP_BOSS_COL))+'"><b class="bb-name"></b><span class="bb-phase"></span></div><div class="bb-bar"><i class="bb-ease"></i><i class="bb-hp"></i><span class="bb-pips"></span></div><div class="bb-move" hidden><em></em><span><i></i></span></div>';host.appendChild(el);return el},
   // (each drawn frame, gfx/bossfx.js bossFxAir: its words when they change, its bars by the real clock)
   sync(b){if(!b){const el=this.el;if(el&&!el.hidden){el.hidden=true;this.key=''}return}const el=this.el||(this.el=this.make());if(!el)return;
     if(b!==this.b){this.b=b;this.ease=b.share;this.lt=0;this.key='';const img=el.querySelector('.bb-art'),src=NamedPortraits.painted(b.id);

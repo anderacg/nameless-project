@@ -76,8 +76,12 @@ function drawMiniField(){
   ctx.save();ctx.globalAlpha=MINIMAP.opacity;
   if(gm)ctx.drawImage(gm,r.x,r.y,r.w,r.h);else{ctx.fillStyle='#5a7846';ctx.fillRect(r.x,r.y,r.w,r.h)}
   fogMiniField(r);ctx.restore();// (the ground out of your side's sight shaded: battlefog.js)
-  for(const u of B.units){if(u.hp<=0||!seenBy(0,u))continue;ctx.fillStyle=u.hero?'#e8b94a':sideCol(u,u.rout?'rout':'ui');ctx.fillRect(Math.round(r.x+u.x*kx),Math.round(r.y+u.y*ky),1,1)}
+  const boss=B.boss?.u;
+  for(const u of B.units){if(u===boss||u.hp<=0||!seenBy(0,u))continue;ctx.fillStyle=u.hero?'#e8b94a':sideCol(u,u.rout?'rout':'ui');ctx.fillRect(Math.round(r.x+u.x*kx),Math.round(r.y+u.y*ky),1,1)}
   ctx.strokeStyle=MAP_FRAME.view;ctx.lineWidth=1;ctx.strokeRect(Math.round(r.x+c.x*kx)+.5,Math.round(r.y+c.y*ky)+.5,Math.round(V.w/c.z*kx),Math.round(V.h/c.z*ky));
+  if(boss&&boss.hp>0&&!boss.left&&seenBy(0,boss)){
+    ctx.save();ctx.beginPath();ctx.rect(r.x,r.y,r.w,r.h);ctx.clip();miniMapGlyph(ctx,'boss',MAP_BOSS_COL,r.x+boss.x*kx,r.y+boss.y*ky,MINIMAP.bossIcon*r.w/112);ctx.restore();
+  }
   // (zoomed in: by how much; drawn sharp, how many device px a field px)
   if(c.z>camFar()+.01)txt((V.sharp?Math.round(c.z*V.k*10)/10:c.z)+'×',r.x+r.w-2,r.y+r.h+8,MAP_FRAME.muted,'right');
 }

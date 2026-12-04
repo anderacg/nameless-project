@@ -155,6 +155,10 @@ A Journal section that follows the frame rule: inner pages have Back on the bar,
   - the other realms: war, peace, alliance.
 - A claim, a proclamation, a war or an alliance asks first, on a page with Confirm.
 
+## The Hero's Ambition
+
+The Hero's Ambition **Become a Ruler** (`world/campaignquests.js`, doc/QUESTBOOK_DESIGN.md) is a lighter path built alongside this one: a seat of your own proclaimed (`P.crown`), with no realm. A crown taken here (a claim, or a realm proclaimed; the `crown:taken` event) fulfils it too.
+
 ## Saves
 
 - `crown` (order 346): rulers, the realm you rule, since, grants, plotters, peace refusals, the next tide.

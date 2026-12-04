@@ -82,11 +82,11 @@ Kit.suite(({ok,info})=>{
   ok(Object.keys(W.news.heard).length===2&&q('#panel [data-act="intel-pick"]')&&!q('#panel [data-act="buy-news"]')&&/Buy information/.test(Kit.panel()),'the tavern of '+A.name+': 2 free rumours, and Buy information (no Buy news)');
   t.act('leave');Kit.world()}
 
- // ---- the full map's "?" marks
+ // ---- the full map's rumor glyphs
  {fresh();const it=t.newsRecord('beast',{x:A.x+40,y:A.y+30},{id:'wolf',n:5});t.rumourHear(it,t.rumourSource('tavern',A.name,A));const m=t.rumourMarks()[0];
-  const h=t.fullMapMarks(1),n=(h.match(/class="fm-r"/g)||[]).length;ok(n===1&&h.includes('>?</b>'),'the full map draws each rumour\'s "?" ('+n+')');
+  const h=t.fullMapMarks(1),n=(h.match(/<img class="fm-r" src="data:image\/png/g)||[]).length;ok(n===1,'the full map draws each rumour glyph ('+n+')');
   Kit.world();t.fullMapOpen({x:m.x/t.TILE,y:m.y/t.TILE});const b=q('.fm-r');
-  ok(G.mode==='fullmap'&&b&&b.textContent==='?'&&b.title.includes(m.t)&&/Rumour/.test(q('.fm-leg').textContent),'open: the "?" on it, the rumour its title, Rumour in the legend');t.act('map-close');Kit.world()}
+  ok(G.mode==='fullmap'&&b?.tagName==='IMG'&&b.title.includes(m.t)&&/Rumour/.test(q('.fm-leg').textContent),'the glyph carries the rumor tooltip and appears in the legend');t.act('map-close');Kit.world()}
 
  // ---- your own conquest (siege.js captureAct): proclaimed and spreading, your band named as the taker; yours: no rider, no news
  // to you, the Chronicle logs it once, as you did it
