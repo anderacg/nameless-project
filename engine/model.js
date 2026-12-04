@@ -284,7 +284,8 @@
         case 'canvas':case 'canvasR':case 'canvasB':return[m,cl(b+(iu%5===0?1:0)+sp)];// a tent's seams
         default:return[m,cl(b+sp)]}}
     if(f.cls==='floor')return[m,cl(b+sp+(H(iu>>1,iv>>1,sd+4)<.1?1:0))];
-    if(f.cls==='top'){if(m==='iron')return[m,3];if(m==='ember')return h<.25?['flame',2]:['iron',h<.6?3:2];// (a fire's ash and embers: the game's flame stands over it)
+    if(f.cls==='top'){if(m==='iron')return[m,3];if(m==='steel')return['iron',h<.15?1:0];// (an anvil's worn bright face)
+      if(m==='ember')return h<.25?['flame',2]:['iron',h<.6?3:2];// (a fire's ash and embers: the game's flame stands over it)
       if(m==='crop')return iv%2?['soil',cl(b+1)]:[m,cl(b+(h<.2?1:0))];if(m==='logend')return['log',iu%3===2?2:H(iu,iv>>1,sd+7)<.25?1:0];
       if(m==='water')return[m,h<.08?0:1];return[m,cl(b-1+sp)]}
     // walls: the chimney's cap, the band of shade under the eaves, the footing, weathering at the foot, the frame, the wall's courses
@@ -311,12 +312,12 @@
       default:return[m,cl(b+sp+wx)]}
   }
   /* decals: tiny pictures on a wall, rows top to bottom; '.' shows the wall. t frame (timber), l lintel (stone), p a step, d e door
-     (lit, shade), k latch, g G glass (pane, glint), s shutter, b board, y gold, r flowers, c greens, o O the forge's glow, # its dark
-     mouth, w the mill-wheel */
+     (lit, shade), k latch, g G glass (pane, glint), s shutter, b board, y gold, r flowers, c greens, o O f F the forge's fire (its
+     flames, its heart, its red, its coals; the game makes them burn: hearths.js), # its dark mouth, w the mill-wheel */
   const DECAL={door:['ttt','tet','tdk','ppp'],doorL:['tttt','teet','tdet','tdkt','pppp'],door3:['ttttt','teeet','tdedt','tdekt','ppppp'],
     win:['ll','Gg','gg'],shut:['.ll.','sGgs','sggs'],winF:['.ll.','sGgs','sggs','rcrc'],lancet:['l','g','G','g'],
     sign:['ttt.','.yby','.bbb'],lamp:['t','y'],beams:['t.t.t.t'],goods:['rycr','bbbb'],
-    barn:['tttttt','tdeedt','teddet','tdeedt','teddet','pppppp'],stall:['tttt','t##t','t##t','tddt'],forge:['tttttt','t####t','t#oo#t','tOOOOt','pppppp'],
+    barn:['tttttt','tdeedt','teddet','tdeedt','teddet','pppppp'],stall:['tttt','t##t','t##t','tddt'],forge:['tttttt','t#ii#t','t#oo#t','tfOOft','pppppp'],
     wheel:['..www..','.w.w.w.','w..w..w','wwwwwww','w..w..w','.w.w.w.','..www..'],
     // (stage 2: an arrow slit, a rose window, a gate's portcullis, a mine's timbered adit, a dwarf's rune door, an open arch, ivy, a
     // ladder, a small wheel, a shuttered hatch)
@@ -324,7 +325,7 @@
     adit:['tttttt','th##ht','t####t','t####t'],rune:['tttt','tyyt','tdet','tdkt','pppp'],arch:['.ll.','l##l','l##l','l##l'],
     ivy:['v.v','vvv','.vv','v.v','.v.'],ladder:['t.t','ttt','t.t','ttt','t.t','ttt','t.t'],wheel5:['.www.','w.w.w','wwwww','w.w.w','.www.'],hatch:['ttt','tbt','ttt']};
   const DCOL={t:['timber',2],l:['stone',0],p:['stone',1],d:['door',1],e:['door',2],k:['gold',0],g:['glass',3],G:['glass',2],s:['door',1],b:['plank',1],y:['gold',1],
-    r:['flower',1],c:['crop',1],o:['flame',1],O:['flame',0],'#':['iron',3],w:['timber',1],h:['iron',3],i:['iron',1],v:['canopy',2],n:['canvas',2],L:['log',0],M:['log',2],D:['dark',2],X:['dark',0],
+    r:['flower',1],c:['crop',1],o:['flame',1],O:['flame',0],f:['flame',2],F:['flame',3],'#':['iron',3],w:['timber',1],h:['iron',3],i:['iron',1],v:['canopy',2],n:['canvas',2],L:['log',0],M:['log',2],D:['dark',2],X:['dark',0],
     // (W5: moon glass and its light, a warm glow, the elves' bark frames)
     m:['moon',2],j:['moon',0],q:['moon',3],a:['glass',1],u:['bark',2]};
   /* stage 3's decals, at the owner's scale (a figure a tile tall, the smallest building 32 px; capitalised): a door 5 x 8 on its step,
@@ -334,7 +335,9 @@
   const gen=(w,h,f)=>Array.from({length:h},(_,r)=>Array.from({length:w},(_,c)=>f(c,r)).join(''));
   const barnDoors=(w,h)=>gen(w,h,(c,r)=>{const m=w>>1,y=h-2-r;if(r===h-1)return'p';if(r===0||c===0||c===w-1||c===m||r===h>>1)return't';const lc=c<m?c-1:w-2-c;return lc===Math.round(y*(m-2)/(h-3))?'t':lc%2?'e':'d'});
   const archOf=(w,h,bars)=>{const cx=(w-1)/2,R=w/2-.5;return gen(w,h,(c,r)=>{const d=Math.hypot(c-cx,r<R?R-r:0);if(d>R+.01)return'.';if(d>R-1.01||c===0||c===w-1)return'l';return bars&&(c%3===1||r%3===1)?'i':'#'})};
-  const FORGE=['tttttttttttt','t##########t','t##o#######t','t#oOo######t','t#OOO##iii#t','t#lll###i##t','t#lll##iii#t','t#lll######t','pppppppppppp'];
+  // (the owner, 2026-12-04: "The blacksmith building need more detail, especially that anvil looking and fire in the building": the
+// forge's hearth: its iron hood narrowing to the flue, the fire on a stone hearth, its coals glowing along it, tongs hung by it)
+const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foOof##it','t#foOOOof#it','t#FfFfFfF#it','tllpllpll##t','pppppppppppp'];
   Object.assign(DECAL,{Door:['.ttt.','tdedt','tdedt','tdedt','tdedt','tdekt','tdedt','tdedt','ppppp'],Door2:['.ttttt.','tdetedt','tdetedt','tdetedt','tdetedt','tdktkdt','tdetedt','tdetedt','tdetedt','ppppppp'],
     Win:['llll','tGgt','tggt','tggt','tttt'],WinS:['.llll.','stGgts','stggts','stggts','.tttt.'],WinF:['.llll.','.tGgt.','.tggt.','.tggt.','rcrrcr','.bbbb.'],
     Lancet:['.l.','lGl','lgl','lgl','lgl','lll'],Lancet2:['.lll.','lGlgl','lglgl','lglgl','lglgl','lllll'],Rose:['.lll.','lgGgl','lGyGl','lgGgl','.lll.'],
@@ -357,7 +360,7 @@
   /* props: small things in a yard or at a wall, each a few parts round its foot (at), turned by face (0-3) */
   const PROP={barrel:[{k:'tower',round:true,r:1.3,z:[0,3],wall:'plank',roof:{form:'lid',mat:'plank'}}],sacks:[{k:'tower',round:true,r:1.2,z:[0,2],wall:'linen',roof:{form:'lid',mat:'linen'}},{k:'tower',round:true,r:1.1,c:[2,0],z:[0,2],wall:'linen',roof:{form:'lid',mat:'linen'}}],
     crate:[{k:'box',w:2,d:2,z:[0,2],wall:'plank',top:true}],woodpile:[{k:'box',w:5,d:2,z:[0,2],wall:'log',top:true,topMat:'logend'}],bench:[{k:'box',w:4,d:1,z:[0,2],wall:'plank',top:true}],
-    trough:[{k:'box',w:4,d:2,z:[0,2],wall:'plank',top:true,topMat:'water'}],anvil:[{k:'box',w:2,d:1,z:[0,2],wall:'iron',top:true}],headstone:[{k:'box',w:2,d:1,z:[0,3],wall:'stone',top:true}],
+    trough:[{k:'box',w:4,d:2,z:[0,2],wall:'plank',top:true,topMat:'water'}],anvil:[{k:'tower',round:true,r:1.1,z:[0,1.5],wall:'log',roof:{form:'lid',mat:'logend'}},{k:'box',w:.9,d:.6,z:[1.5,2.3],wall:'iron',top:true},{k:'box',w:2.6,d:1,z:[2.3,3.1],wall:'iron',top:true,topMat:'steel'},{k:'box',w:1.3,d:.5,c:[1.95,0],z:[2.5,3],wall:'iron',top:true,topMat:'steel'}],headstone:[{k:'box',w:2,d:1,z:[0,3],wall:'stone',top:true}],
     coal:[{k:'box',w:4,d:3,z:[0,1],wall:'plank',top:true,topMat:'iron'}],hay:[{k:'tower',round:true,r:2.5,z:[0,2],wall:'thatch',roof:{form:'cone',rise:3,mat:'thatch',o:0}}],
     cart:[{k:'box',w:5,d:3,z:[1,3],wall:'plank',top:true},{k:'box',w:1,d:1,c:[-1,2],z:[0,2],wall:'timber',top:true},{k:'box',w:1,d:1,c:[-1,-2],z:[0,2],wall:'timber',top:true}],
     washing:[{k:'box',w:1,d:1,c:[-4,0],z:[0,5],wall:'timber',top:true},{k:'box',w:1,d:1,c:[4,0],z:[0,5],wall:'timber',top:true},{k:'box',w:7,d:1,z:[3,5],wall:'linen',top:true}],
