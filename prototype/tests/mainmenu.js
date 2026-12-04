@@ -44,7 +44,11 @@ window.RUN=()=>{
     q('[data-mm="new"]').click();
     ok(ev('G.menu')==='new'&&mm.dataset.page==='new'&&w.getComputedStyle(q('.mm-banner')).display==='none'&&!d.getElementById('ov').hidden,'New Campaign: the New game page, the scene behind it, the banner put away');
     {d.querySelector('#panel .nav [data-act="menu"][data-arg="past"]').click();ok(ev('G.menu')==='past','its Next: your past');
-      d.querySelector('#panel [data-act="begin"][data-arg="world:soldier"]').click();ok(ev('G.menu')==='world'&&/New world/.test(d.getElementById('panel').textContent)&&ev('WM')===null,'a past: the New world screen, still no world made');
+      const past=d.querySelector('#panel [data-act="begin"][data-arg="world:soldier"]'),color=el=>w.getComputedStyle(el).color;
+      const ink=()=>color(past)==='rgb(33, 27, 39)'&&[...past.querySelectorAll(':scope > strong, :scope > span')].every(el=>color(el)===color(past));
+      past.classList.add('ui-clicked');ok(ink(),'pressed past card uses dark ink for the title, weapon and description');past.classList.remove('ui-clicked');
+      past.setAttribute('aria-selected','true');ok(ink(),'selected past card also uses dark ink');past.removeAttribute('aria-selected');
+      past.click();ok(ev('G.menu')==='world'&&/New world/.test(d.getElementById('panel').textContent)&&ev('WM')===null,'a past: the New world screen, still no world made');
       d.querySelector('#panel [data-act="ws-back"]').click();ok(ev('G.menu')==='past','its Back: your past again');
       d.querySelector('#panel .nav [data-nav="back"]').click();ok(ev('G.menu')==='new','and Back: your hero')}
     d.querySelector('#panel .nav [data-nav="back"]').click();ok(ev('G.menu')==='main'&&!mm.hidden&&mm.dataset.page==='main'&&d.getElementById('ov').hidden,'Back: the main menu again');

@@ -2710,3 +2710,5 @@ Campaign quests add First Steps and a selectable Hero’s Ambition to New World 
 Character cards and equipment comparisons use unit sprites while painted artwork is paused. New Game ends with the flag controls before navigation. The game keeps saved face recipes for character appearance. `FACES.art` controls portrait display.
 
 Town residents offer local jobs through **Is there work here?** in conversation. Ask in the streets or talk to a nearby resident on the world map. `story/conversation.js` lists the holding's offers, and `world/quests.js` handles the same acceptance rules used by the notice board. Accepting a job removes it from both places.
+
+Hero background cards use dark text for their gold pressed and selected states. The title, starting weapon and description share the same ink.

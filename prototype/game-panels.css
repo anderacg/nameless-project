@@ -137,6 +137,9 @@
 .panel :is(.btn.primary,.btn.on,.card.on,.fb-choice.on,[aria-pressed="true"].btn,[aria-selected="true"].btn){background:var(--ui-selected);background-size:auto;color:#312536;text-shadow:none;box-shadow:inset 0 0 0 1px #f7e2b080,0 2px 0 #211b27}
 @media(hover:hover){.panel :is(.btn,.fb-choice):hover:not(:disabled):not(.on):not(.primary):not([aria-selected="true"]):not([aria-pressed="true"]){background:var(--button-hi);border-color:#e0c28b}}
 .panel :is(.btn,.card,.fb-choice,.rkact):is(:active,.ui-clicked):not(:disabled){background:var(--ui-selected);color:#312536;text-shadow:none;transform:translateY(1px);box-shadow:inset 0 2px 3px #211b2755}
+/* Origin card labels follow the dark ink when the card turns gold. */
+.panel .origin-card:is(.on,[aria-selected="true"],[aria-pressed="true"],:active,.ui-clicked):not(:disabled){background:var(--ui-selected);color:#211b27;text-shadow:none}
+.panel .origin-card:is(.on,[aria-selected="true"],[aria-pressed="true"],:active,.ui-clicked):not(:disabled)>:is(strong,span){color:inherit}
 .panel :focus-visible{outline:2px solid #e6c68f;outline-offset:2px}
 .panel :is(.fb-pane,.fb-inspector,.fb-stage,.fb-person-detail,.fb-node-pane,.tr-pane){background:var(--ui-inset)}
 .panel .fb-tree-pane{background:radial-gradient(ellipse,#69516f33,transparent 70%),#30263430}
