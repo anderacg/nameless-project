@@ -1,6 +1,6 @@
 # Fights inside: design
 
-**Status:** 2026-11-06: caves, ruins' cellars and hideouts built (`prototype/js/battle/interior.js`, `tests/interiors.js`); siege walls built (§4: `prototype/js/battle/siegeworks.js`, `tests/siegewalls.js`); walls round holdings on the map built (§5: `prototype/js/world/townwalls.js`, `tests/townwalls.js`).
+**Status:** 2026-11-06: caves, ruins' cellars and hideouts built (`prototype/js/battle/interior.js`, `tests/interiors.js`); siege walls built (§4: `prototype/js/battle/siegeworks.js`, `tests/siegewalls.js`); walls round holdings on the map built (§5: `prototype/js/world/townwalls.js`, `tests/townwalls.js`). 2026-12-03: a siege on the battle test bench (`battle/lab.js` `LabSiegeSetup`, the field `SiegeField`; `tests/labsiege.js`).
 
 **The owner's asks and decisions (2026-11-06):**
 1. "Please do the small in caves fighting."

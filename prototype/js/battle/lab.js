@@ -3,6 +3,8 @@
 /* the lab's BattleSite (worldmap.js battleSiteOf): its terrain and climate as a world tile's, amid its own kind; no road, river or
    bridge. World Phase 2 (config.site, as a generated world's tile would have them): river {w: 1-3, delta, flood}, crossing {kind:
    'bridge'|'ford'|'ferry', stone} and high {kind: 'rise'|'steep'|'cliffed', scree, mixed, shoulder: 0-7 (E, SE, S ... NE)} */
+// (a lab siege's defaults, and the kinds of holding it may stand for: LabSiegeSetup)
+const LAB_SIEGE={walls:2,ram:true,engines:0,place:'castle',places:['castle','city','fort','village']};
 const labSite=c=>{const s=c.site||{};return battleSiteOf({t:{open:T_OPEN,forest:T_FOREST,hill:T_HILL}[c.terrain],c:c.climate,name:'Battle laboratory',
   ...(s.river?{river:{w:1,dir:2,nav:false,delta:false,flood:false,name:'',seasonal:null,...s.river}}:{}),...(s.crossing?{crossing:{d:0,stone:false,toll:null,...s.crossing}}:{}),
   ...(s.high?{high:{up:0,scree:false,mixed:false,shoulder:null,...s.high}}:{})})};
@@ -88,6 +90,21 @@ class LabBattleSetup extends BattleSetup{
     for(const [side,team] of [['left',0],['right',1]]){if(!Object.hasOwn(C,side))continue;const v=C[side];if(v===null){B.cmdForce[team]=null;continue}
       if(v.group!=null){const row=this.rows.find(r=>r.team===team&&r.index===v.group),u=row&&B.units.find(x=>x.grp===row.id&&x.hp>0);B.cmdForce[team]=u?u.id:null}if(v.lead!=null)B.cmdLead[team]=v.lead}}
 }
+/* the lab's siege (config.type {kind: 'siege', walls, ram, engines, place}; the owner, 2026-12-03: "can we have a test map for the
+   seige"): the assault on a holding's wall (siegeworks.js SiegeField), the left side storming it, the right side its defenders at
+   their posts. Its holding the first of the world's of kind place (its culture, its houses in the yard), its walls walls (1 a
+   palisade, 2 stone, 3 great); ram: the ram built; engines: your trebuchets (0-3). Its field the lab's, its ground the wall's */
+const labHolding=k=>{const t=TOWNS.filter(h=>h.kind===k.place).sort((a,b)=>a.name.localeCompare(b.name))[0]||TOWNS.find(h=>h.walled())||TOWNS[0];return Object.assign(Object.create(t),{wall:k.walls})};
+class LabSiegeSetup extends LabBattleSetup{
+  constructor(config){super(config);const k=config.type;this.siege=new SiegeField(labHolding(k),{ram:k.ram,engines:k.engines,seed:config.seed})}
+  get works(){return this.siege.works}
+  groundSpec(){if(!this.env)return null;const g=this.siege.ground(this.env);this.env.text+=' Test battle: no campaign rewards or losses.';return g}
+  battleType(){return null}
+  fogOn(){return this.config.fog===true}
+  terrain(){return this.siege.terrain(this)}
+  *paint(){yield* this.siege.paint(this)}
+  muster(){super.muster();this.siege.muster()}
+}
 const BattleLab={
   session:null,last:null,
   get active(){return !!this.session},
@@ -150,9 +167,15 @@ const BattleLab={
   },
   // (the type key, normalized: see LabBattleSetup.battleType)
   validType(t){if(t==null||t==='field'||t==='bridge'||t==='ambush')return t??'field';const bad=m=>{throw Error('Type: '+m)};
-    if(typeof t!=='object'||Array.isArray(t)||!['bridge','ambush'].includes(t.kind))bad("use 'field', 'bridge', 'ambush' or {kind, side, ford}.");const o={kind:t.kind};
+    if(t==='siege')t={kind:'siege'};if(t&&t.kind==='siege')return this.validSiege(t,bad);
+    if(typeof t!=='object'||Array.isArray(t)||!['bridge','ambush'].includes(t.kind))bad("use 'field', 'bridge', 'ambush', 'siege' or {kind, side, ford}.");const o={kind:t.kind};
     if(t.side!=null){if(t.side!=='left'&&t.side!=='right')bad("side is 'left' or 'right' (the side set upon).");o.side=t.side}
     if(t.ford!=null){if(t.kind!=='bridge'||typeof t.ford!=='boolean')bad('ford (true or false) is for a bridge.');o.ford=t.ford}return o},
+  // (a siege's type, normalized: see LabSiegeSetup; LAB_SIEGE its defaults)
+  validSiege(t,bad){const o={kind:'siege',...LAB_SIEGE,...t};
+    if(![1,2,3].includes(o.walls))bad('a siege\'s walls are 1 (a palisade), 2 (stone) or 3 (great).');if(typeof o.ram!=='boolean')bad('ram must be true or false.');
+    if(![0,1,2,3].includes(o.engines))bad('engines are 0-3 trebuchets.');if(!LAB_SIEGE.places.includes(o.place))bad('place is one of '+LAB_SIEGE.places.join(', ')+'.');
+    return{kind:'siege',walls:o.walls,ram:o.ram,engines:o.engines,place:o.place}},
   // (the ground key, normalized: see LabBattleSetup.groundSpec)
   validGround(g){
     if(g==null||g==='none'||g==='auto')return g??'none';const bad=m=>{throw Error('Ground: '+m)};if(typeof g!=='object'||Array.isArray(g))bad("use 'none', 'auto', {recipe, seed, river} or {hills, woods, marsh, rivers, seed}.");
@@ -188,7 +211,8 @@ const BattleLab={
     {name:'Combined arms',config:{leftGroups:[{type:'hum_foot',count:20},{type:'hum_bow',count:12},{type:'hum_knight',count:6,form:'wedge'}],rightGroups:[{type:'hum_foot',count:20},{type:'hum_bow',count:12},{type:'hum_knight',count:6,form:'wedge'}]}},
     {name:'Duplicate formations',config:{leftGroups:[{type:'hum_foot',count:15,name:'Left guard'},{type:'hum_foot',count:15,name:'Right guard'},{type:'hum_bow',count:12}],rightGroups:[{type:'dw_clan',count:15},{type:'dw_clan',count:15},{type:'dw_sling',count:12}]}},
     {name:'Mounted archers vs footmen',config:{leftGroups:[{type:'hum_hbow',count:50}],rightGroups:[{type:'hum_foot',count:100}]}},
-    {name:'Footmen vs berserkers',config:{leftGroups:[{type:'hum_foot',count:100}],rightGroups:[{type:'dw_berserk',count:100}]}}
+    {name:'Footmen vs berserkers',config:{leftGroups:[{type:'hum_foot',count:100}],rightGroups:[{type:'dw_berserk',count:100}]}},
+    {name:'Siege: storm a stone castle',config:{type:{kind:'siege',walls:2,ram:true,engines:1},leftGroups:[{type:'hum_foot',count:40},{type:'hum_bow',count:20}],rightGroups:[{type:'hum_bow',count:16},{type:'hum_foot',count:20}]}}
   ].map(p=>({...p,config:this.validate(p.config)}))},
   savedPresets(){try{const value=JSON.parse(localStorage.getItem(this.presetKey)||'[]');if(!Array.isArray(value))return [];return value.slice(0,20).flatMap(p=>{try{return [{name:this.presetName(p.name),config:this.validate(p.config)}]}catch(e){return []}})}catch(e){return []}},
   presetName(value){if(typeof value!=='string'||!value.trim()||/[\u0000-\u001f\u007f]/.test(value)||Array.from(value.trim()).length>32)throw Error('Preset names need 1–32 characters without controls.');return value.trim()},
@@ -206,7 +230,7 @@ const BattleLab={
       if(typeof P.changed==='function')P.changed();
       this.restoreRecord(G,Object.getOwnPropertyDescriptors({...makeRuntimeState(),mode:'world',modal:false,day:G.day,quietEvents:true}));
       // (its start in steps (setup.js BattleSetup.start), the test's own work its last; a failure's way back exits the test)
-      Math.random=seeded(c.seed);new LabBattleSetup(c).start(()=>{this.last=structuredClone(c);this.session.result=null;this.beginTelemetry();
+      Math.random=seeded(c.seed);new (c.type.kind==='siege'?LabSiegeSetup:LabBattleSetup)(c).start(()=>{this.last=structuredClone(c);this.session.result=null;this.beginTelemetry();
         if(typeof DevConsole!=='undefined'){DevConsole.close();DevConsole.labStatus()}},['Exit the test',()=>this.exit()]).catch(()=>{});
       return 'Battle test started. Use the normal orders, or the test toolbar to pause, step, restart and exit.';
     }catch(e){this.exit();throw e}
