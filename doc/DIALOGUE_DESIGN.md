@@ -10,6 +10,8 @@ Status: **phase 1 built** (2026-10-28): `story/conversation.js` (`Conversation`,
 Tests: conversation (topics, Not now, Esc, ways, won in part, remarks, your line, a road page's exchange and keys), lorddialogue, hosts, pronouns.
 - **Edge cases** (checked 2026-11-09): asking by a way says what you ask, then how you put it (`ask`; his regard has no ask: the way is the asking); leaning on him costs his liking won or lost (`DIALOGUE.ways.fear.cost`, not for tribute), and he remembers it in his words ("You leaned on me"); the way marked as suiting him is one open to you; an aim with no way open is not tried. What he remembers: kin words only to kin of the one of your line he knew (else you are a stranger under their banner, their pronouns theirs, none known: they); never what you said to him this visit, nor the grudge he named; your name once to each of your line, the war once a month (`DIALOGUE.remember.month`); the last `keep` of what was said remembered. A story page's exchange starts afresh with a new subject or world (an encounter's number is not enough), and once begun tells a result that came of no choice (a fight's end) too. The number keys stay the game's on the map.
 
+**The dialogue box (designed 2026-12-04, not built; §11):** talk shown as in an RPG: a box along the bottom, the speaker's painted bust and words on its left, numbered choices on its right, the world in sight above. A presentation only (`DialogueBox`, the view from `Conversation`); what is said stays as built. Phases D1–D4; mock-ups in `concepts/`. Waiting on the owner's answers (§11.9).
+
 ## 1. Today
 
 Talk is scattered, each place with its own page and its own words:
@@ -126,3 +128,126 @@ Saved with the world (`Saves.add({key: 'talk', defaults: …})`); forgotten slow
 5. **Phase 1 scope:** lords and townsfolk only, or workers too?
 
 Named faces (2026-10-30): TALK_PIC.lord resolves the speaker record through lordPic, keeping identity by name across allegiance and captivity. The four companions and twenty founding lords use detailed individual art, with compact WebP copies for the game; extra generated lords retain stable varied sprite portraits. The same resolution serves the journal and prison cards. Tests: portraits and conversation.
+
+## 11. The dialogue box (designed 2026-12-04, not built)
+
+The owner (2026-12-04): "Research and design the new dialogue system when you interact with lords, npc such as town folk etc. i want it to be like rpg game where the dialogue is show in below box with selectable choice alongside at its right".
+
+What is said stays as built (§1–§10: speakers, topics, checks, memory). This is how it is shown: a box along the bottom of the screen, the speaker on its left, your choices on its right, the world still in sight above.
+
+![The box on a phone (844×390): a lord's topics, a way to sway him with odds, a townsperson, the lord's facts card](concepts/dialogue-box-phone-2026-12-04.png)
+
+![The box on a desktop (1440×810)](concepts/dialogue-box-desktop-2026-12-04.png)
+
+The mock-up is static HTML over a real map shot and the painted portraits; no game code yet.
+
+### 11.1 What is wrong today
+
+Measured on a phone (844×390), 2026-12-04:
+- **A lord fills the screen.** His facts (level, renown, skills, "power 169 vs your 32") and the lines said come first. Only 2 of his 5 topics show before the bar; the rest need a scroll.
+- **Small faces.** The header's portrait is a 48 px sprite, though 121 painted busts are in the game (`art/portrait/game`, 256 px).
+- **A townsperson's one line is a whole window.** It covers the street they stand in.
+- **No sense of a talk.** Lines are a list, not spoken: no pacing, no turn-taking, the place hidden behind the window.
+
+### 11.2 The box
+
+**Phone (844×390):**
+- **Size:** 184 px tall, 10 px from the edges; the top 200 px of the screen stays the world.
+- **Three columns:**
+  - **Bust** (150 px): the speaker's painted portrait, standing 34 px above the box's top edge. Under it, a tag for how they stand with you (Warm, Stranger, Hostile), in its colour.
+  - **Speech** (the rest):
+    - a name plate: the name in the display face, then what they are ("Lord of the Vale Crown · 12 soldiers"; "farmer of Ashby · townsfolk");
+    - an **i** button (a lord, a captor): his facts card, over the world above the box (realm, holding, army and power against yours, level, renown, skills, manner once known, regard);
+    - their words in 15.5 px. Your own last choice shows above them, small, in your colour ("You  Win his regard.").
+  - **Choices** (318 px): numbered rows of 30 px, 4 in sight, more by scrolling.
+    - A topic row ends in ›.
+    - A check's row carries its odds chip (likely, 62%, a long chance), coloured.
+    - A cost shows after the label ("A gift 50 gold").
+    - *Not now* stays one dashed row at the end, with its reason.
+    - The first row is lit; arrows or the wheel move the light, Enter or Space picks it.
+- **The strip** (34 px, under speech and choices): Back on the left (on a topic's page; Esc), Log, a one-line hint, the way out on the right (Leave; Esc when there is no Back).
+
+**Desktop:** the same box, 250 px tall and no wider than 1100 px, centred; a 220 px bust and larger type.
+
+**Frame rule:** the box keeps its parts: the plate is the header, the rows are the content (only choices), the strip is the bottom bar from `nav()` (Back left, way out right; Esc follows it). It is a dock at the bottom, not a centred window: the adaptation this section asks the owner to approve (§11.9).
+
+### 11.3 How a talk goes
+
+- **Words appear as spoken.** A typewriter at about 60 characters a second (`DIALOGUE_BOX.cps`); a tap on the speech, Space or Enter shows the rest at once. The choices are there from the start, so a player who reads fast answers at once.
+- **Pages, not scroll.** Words longer than the speech column split at a sentence into pages (▼ and "1/2" in the corner); a tap goes on. The greeting and his remarks (`LordSpeaker#remarks`) are pages of one turn.
+- **Turn-taking.** Your choice shows as your line ("You  Ask about other lords."; a choice's `words` when it has them), then theirs. The box shows the last exchange only; the **Log** button opens the whole talk (`TalkMemory`'s lines this visit, kept as today: `TALK.lines`).
+- **Topics** (`Speaker#topics`) work as today: a topic's row opens its replies in the same column, the strip gains Back.
+- **Checks:** the odds chip as today (`Conversation.odds`, by Insight). The die (`ui/dice.js` `Dice`) rolls over the world above the box, not over it; the answer comes as his words.
+- **Keys** as today: 1–9 answer (`Conversation.key`), Esc follows the strip.
+- **The world waits:** the clock stops while the box is open; the box counts as an open window for everything that asks.
+
+### 11.4 Around the box
+
+- **The speaker is marked on the map:** a gold ring round their army or figure (in the streets, the person). On the phone the camera eases so they stand in the strip of world above the box.
+- **The map's controls step back:** the bottom buttons and Nearby hide while the box is open (they would sit under it); the party card stays.
+- **A light dim** at the bottom of the world (the mock-up's gradient), so the box reads as in front.
+
+### 11.5 Who speaks in it
+
+| Who | Today | In the box |
+|---|---|---|
+| A lord | `lordMeet` → `Conversation` (`LordSpeaker`) | all of it; his facts behind **i** |
+| Townsfolk, a guard | `sceneTalk` → `FolkSpeaker`, `GuardSpeaker`: one line | the box over the street; their few replies (§11.6) |
+| A worker | `WorkerSpeaker`, in the estate's rail | the box over the estate (its rail stays for the estate's own pages) |
+| A captor | `CaptorSpeaker` | the box; pay, persuade, serve as rows |
+| A companion | `CompanionSpeaker` (Army → Role → Talk with) | the box over the camp or map |
+| A story page with a speaker | `ChoicePage` with `page.who` | the box: the page's text as their words, its choices as rows |
+| A story page with no speaker | `ChoicePage` | stays a window (it is a narrator, not a person) |
+| A shop's keeper | a greeting line, then the shop | the greeting in the box; Trade as a row opens the shop |
+
+### 11.6 Townsfolk get a little more to say
+
+A townsperson today says one line of gossip (`sceneGossip`). In the box they answer a few rows, from what the game already knows:
+- **What news?**: today's gossip (`sceneGossip`), one a visit;
+- **Ask about work**: the town's board, or who is hiring;
+- **Where is …?**: the market, the tavern, the lord's hall (the scene's own buildings): the place marked on the street;
+- a row for what you know that they would care about (a burnt bridge, a beast abroad), when there is one;
+- **Goodbye** is the strip's Leave.
+
+Their words by trade and culture later (§9 "Later").
+
+### 11.7 Classes
+
+- **`DialogueBox`** (new, `ui/dialoguebox.js`): the presentation. It owns the dock's element, the typewriter and pages, the lit row, the log's page, the ring on the map, and hiding the map's controls. `show(view)`, `say(lines)`, `close()`. No game rules.
+- **`Conversation`** keeps the content and gives the box a **view**:
+  ```
+  {speaker:{pic,name,sub,tag,facts}, said:[{who,text}], rows:[{key,label,note,odds,cost,act,arg,topic}], not:[{label,why}], back, close}
+  ```
+  `Conversation#show` sends the view to `DialogueBox.show` where today it builds HTML for `showPanel`; `#html` stays for the estate's rail and the tests until each place moves.
+- **`ChoicePage`** gives the same view when its page has `who`.
+- **Tunables** in one table, `DIALOGUE_BOX` (`data/dialogue.js`): `{on:true, cps:60, phone:{h:184,pic:150,col:318}, desk:{h:250,pic:220,col:400,max:1100}, rows:4, dim:.55}`. `on:false` gives today's window.
+- **Styles:** a new `style.css` section, "Dialogue box".
+- **Selectors kept** for the tests: `.talk-line`, `.talk-replies [data-key]`.
+
+### 11.8 Phases
+
+| Phase | What | Effort |
+|---|---|---|
+| D1 | `DialogueBox` and the view; lords, townsfolk, guards, captors and companions in it, the same content; the bust, plate, rows, strip, keys, Esc, **i** facts card | M |
+| D2 | Typewriter, pages, your line shown, the Log | S |
+| D3 | Story pages with a speaker, shop greetings, workers; townsfolk's rows (§11.6) | M |
+| D4 | The ring and camera on the speaker, the map's controls hidden, the dim; the die above the box | S–M |
+
+**Tests:** a new `dialoguebox` suite:
+- at 844×390 and at desktop size the box fits, nothing overflows, the rows sit right of the speech, 4 rows in sight;
+- the keys (1–9, arrows, Enter), Esc and Back follow the strip;
+- the typewriter finishes on a tap and pages go on;
+- the frame strip's Back on the left and way out on the right;
+- `DIALOGUE_BOX.on=false` gives today's window.
+
+`conversation`, `lorddialogue`, `captivity`, `hosts` and `pronouns` keep passing, their selectors kept. **Fingerprints:** none move (presentation only; the townsfolk's rows draw on the `talk` stream, which no fingerprint reads).
+
+### 11.9 For the owner to decide
+
+1. **The bust:** in the box's left as drawn, or a larger half-figure standing above the box (more of the world covered)? *Suggested: in the box.*
+2. **Typewriter:** on at 60 characters a second, faster, or off (a setting)? *Suggested: on, with a setting to turn it off.*
+3. **Your line shown** above theirs ("You  Win his regard."): yes or no? *Suggested: yes, one line.*
+4. **A lord's facts:** behind **i** as drawn, or always in sight on desktop? *Suggested: behind **i** on the phone, in sight on a wide desktop.*
+5. **The frame rule:** a dock at the bottom with its strip as the bar, instead of a centred window? *Suggested: yes, for talk only.*
+6. ***Not now*:** one dashed row with the reason, as today? *Suggested: yes.*
+7. **The map's controls** hidden while talking? *Suggested: yes.*
