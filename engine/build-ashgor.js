@@ -233,7 +233,7 @@
       smithy(Q,o){const d=o.d,dw=Q.home('smithy','work'),s=d.chance(.5)?1:-1,c=[-s*5,-4],y=yurt(Q,o,{c,r:7.5,z:12,dw});Q.chim(c,y.top-2,y.top+4,2,{mat:'iron'});
         const fu=s*7;Q.box('hb',[fu-3.5,fu+3.5],[1,5],[0,5],'stone',{top:true,topMat:'ember'});Q.dec('hb.S','GlowAsh',.5,0);Q.box('bl',[fu+s*3.5-1.5,fu+s*3.5+1.5],[3,5],[0,2],'hide',{top:true,topMat:'timber'});
         awning(Q,'aw',[fu-6,fu+6],[-2,8],9,'hide');Q.box('wb',s>0?[fu+6,fu+7]:[fu-7,fu-6],[-2,7],[0,7],'hide',{top:true,topMat:'timber'});
-        Q.prop('stump',[fu-s*2,11],0,1.2);Q.prop('anvil',[fu-s*2,11],0,1.2,2.4);Q.prop('coal',[-s*12,8],0,1.5);Q.prop('barrel',[fu+s*4,11],0,1.4);yardOf(Q,o,c,7.5,-s)},
+        Q.prop('anvil',[fu-s*2,11],0,1.2);Q.prop('coal',[-s*12,8],0,1.5);Q.prop('barrel',[fu+s*4,11],0,1.4);yardOf(Q,o,c,7.5,-s)},
       // a farm's barn: rough logs under a wagon roof of hide (a vault, its arched end to the front), its great braced doors there, a
       // wagon wheel leaning by them, hay
       // (in three looks, by its dice: this; a log store, its side to the front under a ridge of hide, a skull on its end, beside a hay

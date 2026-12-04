@@ -24,16 +24,32 @@ const QUEST_ARCHIVE={keep:60};
    kinds they give, world/quests.js), why (what they care about, said on their offers), pays (gold: a share of a job's gold they
    pay, the rest in goods of the holding's (GIVER_PAY)). A holding has every one whose at fits, in this order. To add one: a row */
 const GIVERS={
-  reeve:{where:'the reeve’s house',n:'reeve',at:{kind:['village','hamlet']},jobs:['beast','bounty','hunt','missing'],why:'The village is mine to keep.',pays:.5},
+  reeve:{where:'the reeve’s house',n:'reeve',at:{kind:['village','hamlet']},jobs:['beast','bounty','hunt','missing','message'],why:'The village is mine to keep.',pays:.5},
   herder:{where:'the pasture',n:'herder',at:{estate:'pasture'},jobs:['beast'],why:'Every ewe lost is a winter lost.',pays:.4},
   captain:{where:'the watch house',n:'captain of the watch',at:{walls:1},jobs:['bounty','clear','troops','outlair'],why:'The roads are the watch’s to keep.',pays:1},
-  steward:{where:'the lord’s hall',n:'steward',at:{kind:['town','city','castle','fort']},jobs:['supply','courier','troops','mend'],why:'The stores answer to me.',pays:1},
-  merchant:{where:'the market square',n:'merchant',at:{estate:'market'},jobs:['supply','bounty','convoy'],why:'My caravans go out on those roads.',pays:1},
+  steward:{where:'the lord’s hall',n:'steward',at:{kind:['town','city','castle','fort']},jobs:['supply','courier','troops','mend','message'],why:'The stores answer to me.',pays:1},
+  merchant:{where:'the market square',n:'merchant',at:{estate:'market'},jobs:['supply','bounty','convoy','message'],why:'My caravans go out on those roads.',pays:1},
   tanner:{where:'the tanners’ yard',n:'tanner',at:{estate:'workshop'},jobs:['hunt'],why:'No hides, no leather.',pays:.7},
   innkeeper:{where:'the tavern',n:'innkeeper',at:{kind:['hamlet','village','town','city']},jobs:['hunt'],why:'A full table keeps the tavern full.',pays:.6},
-  priest:{where:'the temple',n:'priest',at:{temple:true},jobs:['missing'],why:'Every soul of this parish is in my keeping.',pays:.8}};
+  priest:{where:'the temple',n:'priest',at:{temple:true},jobs:['missing','message'],why:'Every soul of this parish is in my keeping.',pays:.8}};
 // what a giver who pays partly in goods pays the rest in: the first of these the holding has in stock, as many as that gold buys
 const GIVER_PAY=['cheese','grain','ale','cloth','furs','tools'];
 // a giver's regard for you (P.grel): what a job done, given up, and work offered by them asks (offered: their kinds at least
 // that regard; a kind not listed none)
 const GIVER_REGARD={done:3,left:-4,needs:{}};
+/* carrying word (the owner, 2026-12-04: "some quest has to deliver a message to someone, or have to talk to submit quest";
+   world/quests.js MessageQuest): a giver's spoken message for someone elsewhere, given by talking to them yourself. to: whom a
+   giver's trade sends word to (a giver of one of those trades at another holding, near tiles from it; a lord as far as lordFar); a lord's message, and a
+   steward's lordTo of the time, goes to a lord (a lord's: another lord not at war with his realm; a steward's: its realm's own);
+   back: the chance you bring their answer home (reported to the sender in a talk), else you are paid as you give it; best by
+   days, plus a day for every perTile tiles (twice that with an answer to bring); pay: gold, plus perTile a tile; rep (a lord's:
+   honor) and xp. words: what each sender says ({town} the sender's holding), answers: what may be sent back */
+const MESSAGE_JOB={near:[12,55],lordFar:110,lordTo:.4,back:.5,days:5,perTile:.125,pay:[18,1.3],rep:3,honor:2,xp:12,
+  to:{reeve:['reeve','steward'],steward:['steward','reeve'],merchant:['merchant'],priest:['priest']},
+  words:{
+    reeve:['The ford below {town} is out. Send your carts by the hill road till we mend it.','We can spare seed grain come spring, if you can spare us a smith.','Wolves took three of our ewes this week. Keep your flocks in at night.'],
+    steward:['The levy is called for the new moon. Have your men ready to march.','The granary tithe is due before the month is out.','Riders were seen on the east road. Keep the gates watched at night.'],
+    merchant:['Salt is dear on the coast. Buy now and hold it.','My wagons will be with you within ten days. Keep me a stall.','The toll on the river road has doubled. Send your goods by the hills.'],
+    priest:['The harvest feast is upon us. Send word to every house.','A sickness is in the low farms. Boil your water.','Pray with us for those we lost at the ford.'],
+    lord:['My lord bids you to council at the next full moon.','Our borders are quiet. Let them stay so between us.','The roads between our lands need watching. Will you send riders?']},
+  answers:['We will. Tell them so.','It will be done before the month is out.','Not this year. Tell them I am sorry for it.','We hear it, and we thank them for the warning.','Tell them we are ready.']};

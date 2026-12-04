@@ -118,7 +118,7 @@ class LordSpeaker extends Speaker{
       // (his house, the rule on: told only to a close friend, world/lineage.js LordHouse#tell)
       ...(DEATH.on?[{act:'lr-house',arg:l.id,label:'Tell me of your house',short:pr(l).his+' house',topic:'talk',why:LordHouse.of(l).tellWhy(l)}]:[]),
       ...this.aims(),
-      ...(this.cv?.aim?[]:relReplies(l)),...Questbook.replies(l).map(r=>({...r,topic:'work'}))]}
+      ...(this.cv?.aim?[]:relReplies(l)),...Questbook.replies(l).map(r=>({...r,topic:'work'})),...(this.cv?.aim||hostileTo(l.fac)?[]:QuestTalk.rows(this))]}
   aimLabel(id){return this.fill(DIALOGUE.checks[id].label)}
   // (what you can try to win of him (an aim: praise him, his soldiers, his company, tribute); an aim open (cv.aim), its ways instead)
   aims(){const l=this.o,C=DIALOGUE.checks,cv=this.cv,topicOf=id=>id==='flatter'||id==='threaten'?'sway':'ask';
@@ -186,6 +186,17 @@ class FolkSpeaker extends Speaker{
     if(k==='news'){let s=rumourSay(rumourSource('estate','folk:'+t.name,t,{from:'a townsperson of '+t.name}));for(let i=0;!s&&i<6;i++){const g=sceneGossip(t);if(!cv.lines.some(l=>l.html===g))s=g}cv.say(s||D.nothing)}
     if(k==='work'){this.offers=this.workOffers();cv.topic='work';const n=this.offers.length;cv.say(n>1?D.many.replace('{n}',n):n?D.one:D.none)}
     cv.reshow()}
+}
+// a holding's giver (world/givers.js): who gave you work there, or whom you carry word to; met at its notice board (story/questtalk.js:
+// your quests for them are their talk's choices)
+class GiverSpeaker extends Speaker{
+  get role(){return 'giver'}
+  get key(){return 'giver:'+this.o.key}
+  name(){return this.o.name}
+  sub(){return 'The '+this.o.n+' of '+this.o.town}
+  greet(again){const g=DIALOGUE.greet.giver;return this.fill((again?g.again:g.first).replace(/\{trade\}/g,this.o.n).replace(/\{why\}/g,GIVERS[this.o.role]?.why||''))}
+  facts(){const r=Givers.regard(this.o);return '<p class="muted">'+htmlText(cap1(this.o.n))+' of '+htmlText(this.o.town)+'. Their regard for you: '+signedNum(r)+'.</p>'}
+  replies(){return QuestTalk.rows(this)}
 }
 class GuardSpeaker extends Speaker{
   get role(){return 'guard'}
@@ -264,8 +275,9 @@ class Conversation{
      (odds: a chance) a small chip by its label, read by Insight */
   answers(rs){rs=rs.filter(Boolean);const T=this.sp.topics(),tp=T.find(x=>x.id===this.topic),ofT=r=>T.some(x=>x.id===r.topic);
     let shown=tp?rs.filter(r=>r.topic===tp.id):rs.filter(r=>!ofT(r));
-    if(!tp)shown=[...T.map(x=>{const of=rs.filter(r=>r.topic===x.id),free=of.filter(r=>!r.why);if(!of.length&&!x.has)return null;
-      return {act:'talk-topic',arg:x.id,label:x.label,note:x.note||free.map(r=>r.short||r.label).join(', '),why:free.length||x.has?'':of.map(r=>r.why)[0]}}).filter(Boolean),...shown];
+    // (a quest's (first: story/questtalk.js) before the topics)
+    if(!tp)shown=[...shown.filter(r=>r.first),...T.map(x=>{const of=rs.filter(r=>r.topic===x.id),free=of.filter(r=>!r.why);if(!of.length&&!x.has)return null;
+      return {act:'talk-topic',arg:x.id,label:x.label,note:x.note||free.map(r=>r.short||r.label).join(', '),why:free.length||x.has?'':of.map(r=>r.why)[0]}}).filter(Boolean),...shown.filter(r=>!r.first)];
     const can=shown.filter(r=>!r.why),cant=shown.filter(r=>r.why);
     const btn=(r,i)=>'<button class="btn talk-r'+(r.primary?' primary':'')+(r.back?' talk-back':'')+'" type="button" data-act="'+r.act+'"'+(r.arg!=null?' data-arg="'+r.arg+'"':'')+(i<9?' data-key="'+(i+1)+'"':'')+'>'+
       (i<9?'<b class="talk-k">'+(i+1)+'</b>':'')+'<span class="talk-l">'+r.label+(r.odds!=null?Conversation.odds(r.odds):'')+'</span>'+(r.note?'<small class="talk-out">'+r.note+'</small>':'')+'</button>';

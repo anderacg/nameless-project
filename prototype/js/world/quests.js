@@ -711,8 +711,10 @@ class CourierQuest extends JobQuest{
   /* handed over, not dropped at the gate (the owner, 2026-11-14: "sending a word quests should have player interact with the one who
      should deliver a word, not just walk near"): reported at the holding it goes to, to its steward, its Jobs tab opened as you
      come in (ui/town.js enterTown); ready while you carry the letter; paid as you hand it over */
+  // (whom: the steward there, else the reeve: story/questtalk.js QuestTalk.to)
   handTo(){
-    return 'the steward of '+this.to;
+    const d=townBy(this.to),g=d&&QuestTalk.to(this,d);
+    return g?Givers.label(g):'the steward of '+this.to;
   }
   get handsOver(){
     return true;
@@ -758,11 +760,106 @@ class CourierQuest extends JobQuest{
   }
   handOver(t){
     const L=this.carried();
-    log('You hand the letter to '+this.handTo()+'.'+(L&&!L.seal?' The steward frowns at the broken seal.':' The steward breaks the seal and reads.'),L&&!L.seal?'bad':'good','story',this.journalKey);
+    const g=QuestTalk.to(this,t),who=g?g.name:'The steward';
+    log('You hand the letter to '+this.handTo()+'.'+(L&&!L.seal?' '+who+' frowns at the broken seal.':' '+who+' breaks the seal and reads.'),L&&!L.seal?'bad':'good','story',this.journalKey);
     addRep(t.name,L&&!L.seal?1:3,true);
     // (its seal as it was handed over, for its pay after: earned)
     this.opened=!!L&&!L.seal;
     if(L)P.inv[LETTER.slotOf(L.id)]=null;
+  }
+}
+/* carrying word (the owner, 2026-12-04: "some quest has to deliver a message to someone, or have to talk to submit quest";
+   MESSAGE_JOB, data/quests.js): a giver's or a lord's spoken message for someone elsewhere: a giver at another holding (met at its
+   notice board) or a lord (met where he is). Given by talking to them yourself (story/questtalk.js: their talk's first choice);
+   with an answer to bring home (back), done once it is given, reported to the sender in a talk; else paid as you give it. Over
+   when they are: their holding gone or held against you, the lord dead or turned on you. Plain fields: to (their holding, a
+   giver's), toKey (their speaker's key: 'giver:' and theirs, or 'lord:' and his id), toName, words, back, said, answer */
+class MessageQuest extends JobQuest{
+  get timed(){return true}
+  setup(t,lord,spec){
+    const M=MESSAGE_JOB,R=questRng(),g=spec&&Givers.byKey(spec.who),role=lord?'lord':g?.role,say=M.words[role];if(!say)return false;
+    const free=o=>!hostileTo(o.fac??o.owner)&&!(t.owner&&atWar(o.fac??o.owner,t.owner)),near=(o,far=M.near[1])=>{const d=qTiles(o,t);return d>=M.near[0]&&d<=far};
+    let to=null;
+    if(lord||role==='steward'&&R.chance(M.lordTo)){
+      const ls=W.lords.filter(l=>l!==lord&&!l.dead&&!l.gone&&free(l)&&near(l,M.lordFar)&&(lord?!atWar(l.fac,lord.fac):l.fac===t.owner));
+      if(ls.length){const l=R.pick(ls);to={key:'lord:'+l.id,name:l.name,at:l}}}
+    if(!to&&!lord){const roles=M.to[role]||[],dest=TOWNS.filter(o=>o!==t&&!o.gone&&free(o)&&!besieged(o)&&near(o)&&Givers.of(o).some(x=>roles.includes(x.role)));
+      if(dest.length){const d=R.pick(dest),w=Givers.of(d).filter(x=>roles.includes(x.role)).sort((a,b)=>roles.indexOf(a.role)-roles.indexOf(b.role))[0];to={key:'giver:'+w.key,name:w.name+', the '+w.n+' of '+d.name,to:d.name,at:d}}}
+    if(!to)return false;
+    const d=qTiles(to.at,t);
+    Object.assign(this,{toKey:to.key,toName:to.name,words:R.pick(say).replace(/\{town\}/g,t.name),back:R.chance(M.back),said:false});
+    if(to.to)this.to=to.to;
+    this.days=Math.ceil(d*M.perTile*(this.back?2:1))+M.days;
+    this.title='Word for '+to.name.split(',')[0];
+    this.text='Carry word from '+this.from()+' to '+to.name+', '+Math.round(d)+' tiles to the '+compass(to.at.x-t.x,to.at.y-t.y)+'. Give it to them yourself. '+(this.back?'Bring their answer back.':'You are paid when it is given.');
+    this.pays(M.pay[0]+d*M.pay[1]*(this.back?1.5:1),lord?0:M.rep,lord?M.honor:0,M.xp);
+  }
+  // (the sender, as said: a giver by name, a lord by his)
+  from(){
+    const g=this.person;
+    return g?g.name+', the '+g.n+' of '+this.home:this.giver;
+  }
+  toLord(){
+    return this.toKey?.startsWith('lord:')?W.lords.find(l=>'lord:'+l.id===this.toKey)||null:null;
+  }
+  toGiver(){
+    return this.toKey?.startsWith('giver:')?Givers.byKey(this.toKey.slice(6)):null;
+  }
+  begin(){
+    const g=this.seek();
+    if(g){this.x=g.x;this.y=g.y}
+  }
+  // (where they are: a giver's holding; a lord's holding while he is in one, else where he rides)
+  seek(){
+    const l=this.toLord(),at=l?(l.inside&&townBy(l.inside))||l:townBy(this.to);
+    return at?{x:at.x,y:at.y,name:l?l.name:this.to}:null;
+  }
+  // (reported at the board: where it is to be given, then, its answer given, at home)
+  reportableAt(t){
+    return this.said?this.back&&super.reportableAt(t):!!this.to&&t.name===this.to;
+  }
+  // (whom to talk to at the holding t now: the one it is for, while it is not given; story/questtalk.js)
+  talkAt(t){
+    return !this.said&&this.to===t?.name?this.toGiver():null;
+  }
+  // (their talk's first choice: give it)
+  talkRows(sp){
+    return !this.said&&sp.key===this.toKey?[{act:'qtalk-word',arg:this.id,label:'Give word from '+this.from().split(',')[0],note:this.title,primary:true,first:true}]:[];
+  }
+  // given: your words, theirs; an answer to bring home (done: report it), else paid here (a lord's: at his realm's holding nearest)
+  give(cv){
+    const Q=QUEST_TALK,f=s=>s.replace(/\{from\}/g,this.from().split(',')[0]).replace(/\{words\}/g,this.words).replace(/\{answer\}/g,this.answer||'');
+    this.said=true;
+    cv.say(f(Q.word.you),false,heroName()||'You').say(f(Q.word.they[this.id%Q.word.they.length]));
+    if(this.back){this.answer=MESSAGE_JOB.answers[this.id%MESSAGE_JOB.answers.length];cv.say(f(Q.word.answer));this.finish();return}
+    const l=this.toLord(),at=l?lordPayAt(l):townBy(this.to);
+    this.pay(at?.name);
+  }
+  aim(){
+    return this.said?'Bring '+this.toName.split(',')[0]+'’s answer to '+this.from().split(',')[0]:'Give word to '+this.toName;
+  }
+  todo(){
+    return this.aim()+'.';
+  }
+  tally(){
+    return '';
+  }
+  get reportsBack(){
+    return this.back;
+  }
+  reportLine(){
+    return this.back?super.reportLine():'Paid when you give it to '+this.toName.split(',')[0];
+  }
+  // (over: the one it is for gone, or turned against you)
+  gone(){
+    if(super.gone()||this.said)return super.gone();
+    const l=this.toLord(),t=this.to&&townBy(this.to);
+    return this.toKey.startsWith('lord:')?!l||l.dead||l.gone||hostileTo(l.fac):!t||!!t.gone||!!t.owner&&hostileTo(t.owner);
+  }
+  goneWhy(){
+    if(super.gone()||this.said)return super.goneWhy();
+    const l=this.toLord();
+    return this.toKey.startsWith('lord:')?(!l||l.dead||l.gone?this.toName+' is no more.':this.toName+' is your enemy now.'):this.to+' is lost to you now.';
   }
 }
 // reinforcements: troops of a tier or better handed over to the garrison (the greenest that qualify first); offered only while
@@ -1314,6 +1411,7 @@ defineKinds('quest',{},{
   supply:{cls:SupplyQuest},
   hunt:{cls:HuntQuest},
   courier:{cls:CourierQuest},
+  message:{cls:MessageQuest},
   troops:{cls:TroopsQuest},
   lordkill:{cls:LordkillQuest},
   raid:{cls:RaidQuest},
@@ -1375,7 +1473,7 @@ function jobsAt(t){
 }
 // a lord's job: war work if his faction is at war (raids only for those who serve him), else a bounty or a beast near his lands
 function lordJob(l){
-  const t=Spatial.nearest(fiefsOf(l.fac).length?fiefsOf(l.fac):TOWNS,l.x,l.y);const kinds=enemiesOf(l.fac).length?(P.fac===l.fac?['lordkill','raid','relieve','scout','outpost','hold','outscout']:['lordkill','relieve','scout','outpost','hold','outscout']):['bounty','beast'];
+  const t=Spatial.nearest(fiefsOf(l.fac).length?fiefsOf(l.fac):TOWNS,l.x,l.y);const kinds=enemiesOf(l.fac).length?(P.fac===l.fac?['lordkill','raid','relieve','scout','outpost','hold','outscout','message']:['lordkill','relieve','scout','outpost','hold','outscout','message']):['bounty','beast','message'];
   for(let k=0;k<6;k++){const q=makeQuest(questRng().pick(kinds),t,l);if(q)return q}return null;
 }
 /* taking a quest, where it points, how far along it is, reporting and failing: the quest's own (story/quest.js); the names
@@ -1475,9 +1573,11 @@ function offerRow(q,act,arg){
 function readyRow(q){q=Quest.as(q);const g=q.person,hand=q.handsOver,late=!!q.reward&&q.reward.gold>0&&q.earned()<q.reward.gold;// (late: it pays less now)
   return '<div class="row qw-ready"><div class="info"><strong>'+htmlText(q.title)+' <span class="qw-st done">Ready</span></strong>'+(q.handTo?'<small class="qw-who">For '+htmlText(q.handTo())+'</small>':g?'<small class="qw-who">'+htmlText(g.name+', the '+g.n)+'</small>':q.giver?'<small class="qw-who">'+htmlText(q.giver)+'</small>':'')+
     '<p class="qw-pay">'+icon('gold',14)+' '+q.rewardLine()+(late?' <span class="bad">(late: '+q.earned()+' gold)</span>':'')+'</p>'+qwMore(q)+'</div>'+
-    '<div class="acts"><button class="btn primary" type="button" data-act="q-turnin" data-arg="'+q.id+'">'+(hand?'Hand over':'Report')+'</button></div></div>'}
-function laterRow(q){q=Quest.as(q);
-  return '<div class="row qw-later"><div class="info"><strong>'+htmlText(q.title)+'</strong><small>'+htmlText(q.handsOver?'You have '+q.progress():'Still to do: '+q.todo())+'</small>'+qwMore(q)+'</div></div>'}
+    '<div class="acts"><button class="btn primary" type="button" data-act="qtalk-talk" data-arg="'+q.id+'" title="'+htmlText('Talk with '+(QuestTalk.to(q,G.town?.ref||townBy(q.home))||{name:q.giver}).name)+'">'+(hand?'Hand over':'Report')+'</button></div></div>'}
+// (not done yet; one to be told here in a talk (a message: talkAt), Speak with them, story/questtalk.js)
+function laterRow(q){q=Quest.as(q);const g=q.talkAt?.(G.town?.ref);
+  return '<div class="row qw-later"><div class="info"><strong>'+htmlText(q.title)+'</strong><small>'+htmlText(q.handsOver?'You have '+q.progress():'Still to do: '+q.todo())+'</small>'+qwMore(q)+'</div>'+
+    (g?'<div class="acts"><button class="btn primary" type="button" data-act="qtalk-talk" data-arg="'+q.id+'">Speak with '+htmlText(g.name)+'</button></div>':'')+'</div>'}
 // (the whole of a quest, folded: hereRow's info without its title)
 const qwMore=q=>'<details class="qw-more"><summary>Details</summary>'+hereRow(q).replace(/^<div class="row"><div class="info"><strong>.*?<\/strong>/,'<div><div>').replace(/<div class="acts">.*$/,'')+'</div></details>';
 // (a quest of yours reported here, in full: who gave it and why, the true thing it is about, its words, its steps (done ticked,
@@ -1527,7 +1627,8 @@ const lordPayAt=l=>Spatial.nearest(fiefsOf(l.fac),l.x,l.y)||Spatial.nearestHoldi
 function lordJobHtml(l){
   if(hostileTo(l.fac))return '';
   const done=P.quests.filter(q=>q.lord&&q.giver===l.name&&q.done),mine=P.quests.find(q=>q.lord&&q.giver===l.name);
-  if(done.length)return '<p class="gold">'+l.name+' hears your report.</p><div class="btns"><button class="btn primary" type="button" data-act="q-lord-report">Report: '+done.map(q=>q.title).join(', ')+'</button></div>';
+  // (told in the talk: its first choices, story/questtalk.js)
+  if(done.length)return '<p class="gold">Report to '+pr(l).him+' in your talk: '+done.map(q=>htmlText(q.title)).join(', ')+'.</p>';
   if(mine)return '<p class="muted">You are working for '+l.name+': '+mine.title+'.</p>';
   if(l.asked===G.day)return '';
   if(!G.lordJob||G.lordJob.giver!==l.name)G.lordJob=lordJob(l);

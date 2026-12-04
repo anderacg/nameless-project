@@ -45,7 +45,7 @@ const FLINCH_POSE=41,LOOK_POSE=42,SHIFT_POSE=43,BRACE_POSE=44,GRIP_POSE=45,LIFE_
 // (and armour: the suit he wears, a step of data/buffs.js ARMOUR_TIERS (0 his kind's own), armouredIn; drawn in it: armourLook; weapon:
 // his weapons' tempering, a step of WEAPON_TIERS, temperedIn: his look's temper, gfx/weapons.js drawBlade)
 // (barding: his mount's, a step of BARDING_TIERS, bardedIn: his look barded so, gfx/people.js drawBarding)
-const DRESS={cold:false,clim:null,armour:0,weapon:0,barding:0},coldAt=(x,y)=>WINTER.on&&typeof climAt==='function'&&climAt(x,y)==='frost',dressClimAt=(x,y)=>typeof climAt==='function'?climAt(x,y):null;
+const DRESS={cold:false,clim:null,armour:0,weapon:0,barding:0,lord:null},coldAt=(x,y)=>WINTER.on&&typeof climAt==='function'&&climAt(x,y)==='frost',dressClimAt=(x,y)=>typeof climAt==='function'?climAt(x,y):null;
 function dressed(cold,f){const k=DRESS.cold;DRESS.cold=!!cold;try{return f()}finally{DRESS.cold=k}}
 function armouredIn(n,f){const k=DRESS.armour;DRESS.armour=n|0;try{return f()}finally{DRESS.armour=k}}
 function temperedIn(n,f){const k=DRESS.weapon;DRESS.weapon=n|0;try{return f()}finally{DRESS.weapon=k}}
@@ -53,8 +53,10 @@ function bardedIn(n,f){const k=DRESS.barding;DRESS.barding=n|0;try{return f()}fi
 // (a soldier in all his group's kit: armour, weapons, barding (u.armour, temper, barding: world/buffs.js buffUnit))
 const kittedIn=(u,f)=>armouredIn(u.armour,()=>temperedIn(u.temper,()=>bardedIn(u.barding,f)));
 const armourLook=(L,n)=>{const A=BUFFS[ARMOUR_TIERS[n-1]];return A?{...L,surcoat:null,harness:false,...A.armour.look}:L};
+// (a lord's figure drawn in his own look (people.js LordLook): his signature over his realm's rider's, while f runs)
+function lordDressed(l,f){const s=DRESS.lord;DRESS.lord=l?LordLook.of(l):null;try{return f()}finally{DRESS.lord=s}}
 function dressedIn(clim,f){const k=DRESS.cold,c=DRESS.clim;DRESS.cold=!!(WINTER.on&&clim==='frost');DRESS.clim=clim||null;try{return f()}finally{DRESS.cold=k;DRESS.clim=c}}
-function spriteLook(type,team,hero,v,tint){const cg=COMPS[type]&&P.comps&&P.comps[type]&&P.comps[type].gear||null,L0=allyLook(lookOf(type,team===2?0:team,hero,hero?0:(v||0)%6,COMPS[type]?type:'',cg),team);const L1a=DRESS.cold?winterLook(L0,v):L0,L1b=DRESS.armour&&!hero&&armourable(type)?armourLook(L1a,DRESS.armour):L1a,L1c=DRESS.weapon&&!hero&&armable(type)?{...L1b,temper:DRESS.weapon}:L1b,L1=DRESS.barding&&!hero&&L1c.mount&&armourable(type)?{...L1c,barded:true,bard:BUFFS[BARDING_TIERS[DRESS.barding-1]].barding.look}:L1c,L2=ST[type]?.peasant&&DRESS.clim?folkDress(L1,DRESS.clim,(v|0)*3+1,true):L1;return tint?{...L2,team:tint}:L2}// (a peasant in his land's clothes, people.js folkDress)
+function spriteLook(type,team,hero,v,tint){const cg=COMPS[type]&&P.comps&&P.comps[type]&&P.comps[type].gear||null,L0=allyLook(lookOf(type,team===2?0:team,hero,hero?0:(v||0)%6,COMPS[type]?type:'',cg),team);const L1a=DRESS.cold?winterLook(L0,v):L0,L1b=DRESS.armour&&!hero&&armourable(type)?armourLook(L1a,DRESS.armour):L1a,L1c=DRESS.weapon&&!hero&&armable(type)?{...L1b,temper:DRESS.weapon}:L1b,L1=DRESS.barding&&!hero&&L1c.mount&&armourable(type)?{...L1c,barded:true,bard:BUFFS[BARDING_TIERS[DRESS.barding-1]].barding.look}:L1c,L2a=ST[type]?.peasant&&DRESS.clim?folkDress(L1,DRESS.clim,(v|0)*3+1,true):L1,L2=DRESS.lord&&!hero?signed({...L2a},DRESS.lord,null):L2a;return tint?{...L2,team:tint}:L2}// (a peasant in his land's clothes, people.js folkDress)
 function unitSprite(type,team,hero,v,pose,bare,arm,tint,afoot){
   // a companion wears what you gave them: their weapon, armour and helm show (cg)
   const cg=COMPS[type]&&P.comps&&P.comps[type]&&P.comps[type].gear||null;
@@ -65,7 +67,7 @@ function unitSprite(type,team,hero,v,pose,bare,arm,tint,afoot){
   if(ST[type]?.wildlife){const id=ST[type].wildlife,f=pose>=2?pose%PX.MAP_STEPS:0,key='hunt:'+id+':'+f;if(spr[key])return spr[key];const s=critterSprite(id,f);
     return spr[key]=s}
   if(ST[type]&&ST[type].beast)return beastSprite(type,team===2?0:team,v,pose);
-  v=hero?0:(v||0)%6;pose=pose||0;const wk=(w,melee)=>bare&&melee?'m':w||'',key=type+team+(typeof Faces!=='undefined'?Faces.lookKey(hero,type):'')+(hero?'h'+P.race+wk(P.gear.weapon,heroKind()==='melee'&&!unarmed())+(P.gear.body||'')+(P.gear.head||'')+(P.gear.offhand||'')+(P.gear.cape||'')+(HERO_RIDES.on&&P.gear.mount||'')+(HERO_RIDES.on&&P.gear.marmor||''):'')+(cg?'g'+wk(cg.weapon,cg.weapon&&(ITEMS[cg.weapon].kind||'melee')==='melee')+(cg.body||'')+(cg.head||'')+(cg.offhand||'')+(cg.cape||''):'')+'v'+v+'p'+pose+(bare==='bow'?'B':bare?'b':'')+(arm?'s':'')+(afoot?'f':'')+(tint?'c'+tint:'')+(DRESS.cold?'w':'')+(DRESS.clim&&ST[type]?.peasant?'d'+DRESS.clim:'')+(DRESS.armour&&!hero&&armourable(type)?'A'+DRESS.armour:'')+(DRESS.weapon&&!hero&&armable(type)?'W'+DRESS.weapon:'')+(DRESS.barding&&!hero&&armourable(type)?'H'+DRESS.barding:'')+(SIGNATURE.on&&(hero||COMPS[type]&&SIGNATURE[type])?'S'+(hero?bannerCol():''):'');// (S: a signature outfit, your hero's cape your flag's colour: people.js SIGNATURE)
+  v=hero?0:(v||0)%6;pose=pose||0;const wk=(w,melee)=>bare&&melee?'m':w||'',key=type+team+(typeof Faces!=='undefined'?Faces.lookKey(hero,type):'')+(hero?'h'+P.race+wk(P.gear.weapon,heroKind()==='melee'&&!unarmed())+(P.gear.body||'')+(P.gear.head||'')+(P.gear.offhand||'')+(P.gear.cape||'')+(HERO_RIDES.on&&P.gear.mount||'')+(HERO_RIDES.on&&P.gear.marmor||''):'')+(cg?'g'+wk(cg.weapon,cg.weapon&&(ITEMS[cg.weapon].kind||'melee')==='melee')+(cg.body||'')+(cg.head||'')+(cg.offhand||'')+(cg.cape||''):'')+'v'+v+'p'+pose+(bare==='bow'?'B':bare?'b':'')+(arm?'s':'')+(afoot?'f':'')+(tint?'c'+tint:'')+(DRESS.cold?'w':'')+(DRESS.clim&&ST[type]?.peasant?'d'+DRESS.clim:'')+(DRESS.armour&&!hero&&armourable(type)?'A'+DRESS.armour:'')+(DRESS.weapon&&!hero&&armable(type)?'W'+DRESS.weapon:'')+(DRESS.barding&&!hero&&armourable(type)?'H'+DRESS.barding:'')+(SIGNATURE.on&&(hero||COMPS[type]&&SIGNATURE[type])?'S'+(hero?bannerCol():''):'')+(DRESS.lord&&!hero?'L'+DRESS.lord.k:'');// (S: a signature outfit, your hero's cape your flag's colour: people.js SIGNATURE)
   {const c=bare?spr[key]:FIGURES.get(key);if(c)return c}
   // soldiers, your hero and companions: the template figures (people.js)
   const L0=spriteLook(type,team,hero,v,tint),L={...L0,...(arm?{weapon:null,slung:WPN[L0.weapon]?null:L0.weapon}:{}),...(afoot?{mount:null}:{})};
@@ -85,16 +87,17 @@ function unitSprite(type,team,hero,v,pose,bare,arm,tint,afoot){
 const CharFigure={
   // (who: your hero (P or 'hero'), a companion (its id), or a record (a lord, a companion's own party, a band): its kind, whether
   //  it is your hero, and its army)
+  // (a lord: lord, his record, drawn in his own look: lordDressed)
   of(who){if(who===P||who==='hero')return{type:'hero',hero:true,army:P};
     if(typeof who==='string'){const c=compInit(who),p=c&&c.party;return{type:c?charOf(c,who).key:who,hero:false,army:p&&!p.dead&&!p.inside?p:P}}
     const o=who,type=o.cid?charOf(compInit(o.cid),o.cid).key:o.mapKind==='lord'||o.fac&&Array.isArray(o.troops)?charOf(o).key:o.ld?charOf(o.ld).key:partyRoster(o).groups[0]?.type||'militia';
-    return{type,hero:false,army:o}},
+    return{type,hero:false,army:o,lord:charRole(o)==='lord'?o:null}},
   sprite(who,pose=0,bare=false,arm=false){const F=this.of(who),A=F.army;
-    return dressedIn(Number.isFinite(A.x)&&typeof dressClimAt==='function'?dressClimAt(A.x,A.y):null,()=>unitSprite(F.type,0,F.hero,0,pose,bare,arm,A.look?.().col))},
+    return lordDressed(F.lord,()=>dressedIn(Number.isFinite(A.x)&&typeof dressClimAt==='function'?dressClimAt(A.x,A.y):null,()=>unitSprite(F.type,0,F.hero,0,pose,bare,arm,A.look?.().col)))},
   pic(who){return figurePic(this.sprite(who))}
 };
 // World combat retains the army's cloth and each marcher's appearance instead of repainting by battle side.
-const actorSprite=(u,pose,bare,arm)=>dressedIn(typeof B!=='undefined'&&B&&B.env?B.env.c:null,()=>kittedIn(u,()=>unitSprite(u.type,u.worldSide??spriteTeam(u),u.hero,u.v,pose,bare,arm,u.worldTint,u.afoot)));// (in his group's armour, weapons and barding: world/buffs.js buffUnit)
+const actorSprite=(u,pose,bare,arm)=>lordDressed(u.unit?.role==='lord'?u.unit.o:null,()=>dressedIn(typeof B!=='undefined'&&B&&B.env?B.env.c:null,()=>kittedIn(u,()=>unitSprite(u.type,u.worldSide??spriteTeam(u),u.hero,u.v,pose,bare,arm,u.worldTint,u.afoot))));// (a lord in his own look: lordDressed) (in his group's armour, weapons and barding: world/buffs.js buffUnit)
 /* a horse no one rides (battle/dismount.js Horse): its rider's mount standing, saddled, a cloth of its side's colour under the
    saddle (people.js drawMount: saddled); in a rider's cell, its feet where his were. Cached by its look */
 function horseSprite(L){const key='hz'+L.mount+(L.mountC||'')+L.team+(L.barded?'b'+(L.bard?L.bard.kind+L.bard.metal:''):'');if(spr[key])return spr[key];

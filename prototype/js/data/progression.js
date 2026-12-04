@@ -98,7 +98,7 @@ const HERO_BASE={hp:46,dmg:6,cd:.48,sp:60,mp:36};
 const REWARD_TRAIN={battle:[['weapon',.6],['lead',.2],['tact',.2]],tourney:[['weapon',.7],['athl',.3]],monster:[['weapon',1]],hunt:[['hunt',1]],
   fight:[['weapon',.6],['lead',.4]],talk:[['pers',1]],search:[['scout',1]],trade:[['trade',1]],command:[['lead',1]],lore:[['scout',.5],['tact',.5]],story:[['pers',.5],['scout',.5]]};
 // (a quest's kind of practice, by its class: what doing it is)
-const QUEST_TRAIN={CourierQuest:'trade',SupplyQuest:'trade',StashQuest:'trade',FieldLootQuest:'trade',ScoutQuest:'search',VisitQuest:'search',MissingQuest:'search',
+const QUEST_TRAIN={CourierQuest:'trade',MessageQuest:'trade',SupplyQuest:'trade',StashQuest:'trade',FieldLootQuest:'trade',ScoutQuest:'search',VisitQuest:'search',MissingQuest:'search',
   HuntQuest:'hunt',TroopsQuest:'command',RelieveQuest:'command'};
 const PERKS={
   shieldwall:{n:'Shieldwall',d:'Blocked hits deal only 10% damage.'},

@@ -55,7 +55,7 @@ Kit.suite(({ok})=>{
  t.invAdd('mat','hide',qh.n);near(vil);t.updateWorld(.01);t.act('q-turnin',String(qh.id));ok(!P.quests.length&&!t.invCount('mat','hide'),'the tanner takes '+qh.n+' deer hides');t.act('leave');done();
  // courier
  let qr=null;for(let k=0;k<10&&!qr;k++)qr=t.makeQuest('courier',ash);t.acceptQuest(qr);const dest=t.townBy(qr.to),g1=P.gold;near(dest);t.updateWorld(.01);
- ok(P.quests.length===1&&P.gold===g1&&G.town?.tab==='jobs'&&/Hand over/.test(document.getElementById('panel').innerHTML)&&/For the steward of/.test(document.getElementById('panel').innerHTML),'come to '+qr.to+': nothing paid yet, its Jobs open on the letter, for its steward, to hand over (the owner, 2026-11-14)');
+ ok(P.quests.length===1&&P.gold===g1&&G.town?.tab==='jobs'&&/Hand over/.test(document.getElementById('panel').innerHTML)&&/For [^,<]+, the (steward|reeve) of /.test(document.getElementById('panel').innerHTML),'come to '+qr.to+': nothing paid yet, its Jobs open on the letter, for its steward (by name: story/questtalk.js), to hand over (the owner, 2026-11-14)');
  t.act('q-turnin',String(qr.id));ok(!P.quests.length&&P.gold>=g1+qr.reward.gold,'handed to the steward: the letter is paid for');t.act('leave');done();
  // troops
  const cas=t.TOWNS.find(x=>x.kind==='castle'&&x.owner==='vale');cas.gar=2;const qt=t.makeQuest('troops',cas);t.acceptQuest(qt);P.troops={hum_levy:5,hum_spear:qt.n+1};const gar=cas.gar=4;

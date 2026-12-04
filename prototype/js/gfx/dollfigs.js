@@ -24,7 +24,7 @@ const dollable=o=>DOLL_FIGS.on&&(!o.mount||DOLL_FIGS.riders)&&!!(window.PX&&PX.d
 const DOLL_HELM={coif:['coif','steel'],closedHorned:[['great','steel'],['horns','linen']],bandana:['bandana','team'],pelt_wolf:['peltWolf','#c8c4b8'],pelt_bear:['peltBear','#7a5236'],cap:['cap','steel'],kettle:['kettle','steel'],great:['great','steel'],plume:[['great','steel'],['crest','team']],horned:[['kettle','iron'],['horns','linen']],
   dragon:[['great','steel'],['horns','#e8dcc0']],griffin:[['great','steel'],['crest','#6a9cf0']],
   wizard:['wizard','purple'],straw:['cap','cloth'],skull:['skull','white'],bandage:['bandage','linen'],circlet:['circlet','gold'],crown:['crown','gold'],
-  antlered:[['hood','forest'],['horns','#9a6a3a']]};// (a Beastcaller's: his hood under a stag's antlers, data/specials.js)
+  antlered:[['hood','forest'],['horns','#9a6a3a']],hat:['hat','dark']};// (a Beastcaller's: his hood under a stag's antlers, data/specials.js)
 // a look's parts on the doll, in the game's materials ('team': the side's colour, a tone darker than the palette's lightest: T)
 // (o.helmC: a worn helm's own colour, its first part in it; an armour's colour (a '#rrggbb', the item's) its mail's too)
 // (a tabard to his hips, his thighs his own; a jerkin with no sleeves of its own, his shirt's showing (the owner, 2026-11-07:
@@ -50,7 +50,7 @@ function dollParts(o){const T={dark:1},P=[],out=o.outer||'leather',arm=o.armor||
     //  "Why heroe alway wears orange bottom? Do we have legs or bottom equipments?"): greaves over his shins, gauntlets on his hands)
     if(o.legsC)P.push(['hose',o.legsC,{cover:'k'}]);if(o.handsC)P.push(['gauntlets',o.handsC]);
     // (no tabard (o.tabard false: your hero, his cape your colour): his armour itself shows)
-    const tb=o.tabard===false?[]:o.outlaw?[['sash','team',T]]:o.surcoat?[['tabard',o.surcoat,{rows:DOLL_TABARD.coat}],['cross','team',T]]:[['tabard','team',{...T,rows:DOLL_TABARD.rows}]];
+    const tb=o.tabard===false?o.sig?.own?.surcoat?[['tabard',o.surcoat,{rows:DOLL_TABARD.coat}]]:[]:o.outlaw?[['sash','team',T]]:o.surcoat?[['tabard',o.surcoat,{rows:DOLL_TABARD.coat}],['cross','team',T]]:[['tabard','team',{...T,rows:DOLL_TABARD.rows}]];
     /* (armour shows as armour (the owner, 2026-11-30: "fix the units armor to look more like armor, drop the color of each faction out
        since we have a flag", "the color (inner cloth) can still have faction color"): no tabard over it; the side's colour is the
        cloth under it, his shirt's sleeves (from the elbow under mail, none under plate) and a skirt below its hem (DOLL_ARMOUR); a
@@ -77,10 +77,17 @@ const SIG_PARTS={armband:{slot:'belt',cover:'u',rows:[5,5]},
   scarf:{slot:'cloak',cover:'n',rows:[3,3],shape:{at:'body',rows:['','','','','...1','...2']}},
   satchel:{slot:'strap',shape:{at:'body',rows:['','','','','','','','','......12','......23']}},
   feather:{slot:'crest',shape:{at:'head',up:2,rows:['....0','...1.']}},
-  beardBraid:{slot:'beard',shape:{at:'head',rows:['.....','.....','.121.','..2..','..3..']}}};
+  beardBraid:{slot:'beard',shape:{at:'head',rows:['.....','.....','.121.','..2..','..3..']}},
+  // (a lord's own (people.js LORD_LOOK): a long braid down his back, a crest of hair over a shaved head, an iron jaw over his chin,
+  //  a sailor's hat, its crown and its broad brim)
+  braid:{slot:'beard',shape:{at:'head',rows:['.....','.....','....2','....3','....2','....3','....3']}},
+  mohawk:{slot:'crest',shape:{at:'head',up:1,rows:['.122.']}},
+  jaw:{slot:'head',shape:{at:'head',rows:['.....','.....','012..','.12..']}},
+  hat:{slot:'head',cover:'s',shape:{at:'head',up:1,rows:['.111.','01112']}}};
 if(window.PX&&PX.DOLL)Object.assign(PX.DOLL.PARTS,SIG_PARTS);
 function sigParts(o){const S=o.sig,X=[];if(S.strap)X.push(['strap',S.strap]);if(S.satchel)X.push(['satchel',S.satchel]);if(S.mantle)X.push(['mantle',S.mantle]);if(S.scarf)X.push(['scarf',S.scarf]);
-  if(S.feather&&(o.helm==='hood'||o.helm==='antlered'))X.push(['feather',S.feather]);if(o.band)X.push(['armband','team']);return X}
+  if(S.feather&&(o.helm==='hood'||o.helm==='antlered'||o.helm==='hat'))X.push(['feather',S.feather]);if(o.band)X.push(['armband','team']);
+  if(S.braid)X.push(['braid','hair']);if(S.mohawk)X.push(['mohawk','hair']);if(S.jaw)X.push(['jaw',S.jaw]);return X}
 // its doll's spec: race, skin, hair, beard, parts, the side's colour, pose. Its colours are channels painted at the last (engine/doll.js
 // PX.dollBase, dollPaint): every material by its own name (a ramp or a '#rrggbb', a world army's tint, by its JSON), painted through
 // the game's palette (pal); so one base serves every side and tint. seed: by the man himself (his race, skin and hair, his kit's shapes;

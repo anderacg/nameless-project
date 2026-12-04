@@ -1530,7 +1530,9 @@ img[src^="art/portrait/game/"]{image-rendering:auto;object-fit:cover;box-sizing:
    The phone's (844×390) first, a wide screen's larger, a phone held upright stacked; the HUD steps back as for every window
    (game-panels.css) */
 .overlay:has(> .panel.talkbox){align-items:flex-end;background:linear-gradient(180deg,transparent 40%,rgba(9,8,10,.45))}
-.panel.talkbox{--h:clamp(150px,47cqh,250px);--pic:min(220px,calc(var(--h) - 34px),20cqw);--col:clamp(190px,37cqw,400px);position:relative;width:min(1100px,100%);height:var(--h);max-height:100%;overflow:visible;display:grid;gap:0 12px;padding:8px 10px 6px;
+/* (its buttons scale with it (the owner, 2026-12-04: "Make sure the button scale with box"): --row a choice's height, --bfs their
+   type, both from the box's height; over the panels' own button sizes, game-panels.css) */
+.panel.talkbox{--h:clamp(150px,47cqh,250px);--pic:min(220px,calc(var(--h) - 34px),20cqw);--col:clamp(190px,37cqw,400px);--row:clamp(30px,calc(var(--h) * .2),46px);--bfs:clamp(12px,calc(var(--h) * .072),17px);position:relative;width:min(1100px,100%);height:var(--h);max-height:100%;overflow:visible;display:grid;gap:0 12px;padding:8px 10px 6px;
   grid-template-columns:var(--pic) minmax(0,1fr) var(--col);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"pic plate rows" "pic text rows" "pic strip strip";
   background:var(--grain),var(--hud-face);-webkit-backdrop-filter:none;backdrop-filter:none;animation:tbx-in .16s ease-out}
 @keyframes tbx-in{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
@@ -1561,23 +1563,23 @@ img[src^="art/portrait/game/"]{image-rendering:auto;object-fit:cover;box-sizing:
 .tbx-rows{grid-area:rows;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:4px;padding-left:10px;border-left:1px solid var(--line);scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
 .tbx-rows .talk-topic{margin:0;font-size:var(--fs-2xs)}
 .tbx-rows .talk-replies,.tbx-rows .rkacts,.tbx-extra{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;margin:0}
-.tbx-rows .talk-r,.tbx-extra .btn{flex:none;flex-wrap:nowrap;justify-content:flex-start;gap:6px;min-width:0;overflow:hidden;min-height:30px;padding:3px 8px;font-size:var(--fs-base);text-align:left}
-.tbx-rows .talk-k{flex:none;display:grid;place-items:center;width:18px;height:18px;min-width:0;margin:0;border:1px solid var(--line);border-radius:var(--r-sm);font-size:var(--fs-2xs)}
+.panel.talkbox .tbx-rows :is(.btn,.rkact){flex:none;flex-wrap:nowrap;justify-content:flex-start;gap:6px;box-sizing:border-box;width:100%;max-width:100%;min-width:0;overflow:hidden;min-height:var(--row);padding:2px calc(var(--bfs) * .6);font-size:var(--bfs);line-height:1.2;text-align:left}
+.tbx-rows .talk-k{flex:none;display:grid;place-items:center;width:calc(var(--bfs) * 1.3);height:calc(var(--bfs) * 1.3);min-width:0;margin:0;border:1px solid var(--line);border-radius:var(--r-sm);font-size:calc(var(--bfs) * .78)}
 .tbx-rows .talk-r:focus-visible .talk-k,.tbx-rows .talk-r:hover .talk-k{border-color:var(--trim-hi);color:var(--trim-hi)}
-.tbx-rows .talk-l{flex:0 1 auto;min-width:0;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
+.tbx-rows .talk-l{display:block;flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tbx-rows .talk-odds{margin-left:auto}
 .tbx-rows .talk-out{display:inline;flex:1 1 0;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tbx-rows .talk-not{margin:0;padding:3px 8px;border:1px dashed var(--line);border-radius:var(--r-sm)}
-.tbx-rows .rkact{min-height:30px;padding:3px 8px;gap:6px}.tbx-rows .rka-ico{display:none}.tbx-rows .rka-t{min-width:0}.tbx-rows .rka-t b{font-size:var(--fs-base)}.tbx-rows .rka-t small:not(.rka-why){display:none}
-.tbx-rows .rkact kbd{position:static;order:-1;flex:none;display:grid;place-items:center;width:18px;height:18px;border:1px solid var(--line);border-radius:var(--r-sm);font-weight:400}
+.tbx-rows .rka-ico{display:none}.tbx-rows .rka-t{min-width:0;overflow:hidden}.tbx-rows .rka-t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--bfs)}.tbx-rows .rka-t small:not(.rka-why){display:none}
+.tbx-rows .rkact kbd{position:static;order:-1;flex:none;display:grid;place-items:center;width:calc(var(--bfs) * 1.3);height:calc(var(--bfs) * 1.3);font-size:calc(var(--bfs) * .78);border:1px solid var(--line);border-radius:var(--r-sm);font-weight:400}
 .tbx-rows .rka-note{margin:0;font-size:var(--fs-2xs)}
 .tbx-info{position:absolute;z-index:2;left:calc(var(--pic) + 22px);bottom:calc(100% + 8px);width:min(380px,calc(100% - var(--pic) - 32px));max-height:min(60vh,320px);overflow:auto;padding:8px 12px;
   background:var(--glass-hi);border:1px solid var(--trim);border-radius:var(--r-md);box-shadow:inset 0 0 0 1px #000,var(--float);font-size:var(--fs-md)}
 .tbx-info p{margin:0 0 4px}.tbx-info-h b{font-family:var(--display);color:var(--trim-hi)}
 .panel.talkbox > .btns.nav:last-child{grid-area:strip;position:static;margin:4px 0 0;padding:5px 0 0;gap:8px;background:none;border-top:1px solid var(--line);border-image:none}
-.panel.talkbox > .nav .btn{min-height:26px;padding:0 14px}
+.panel.talkbox > .nav .btn{min-height:calc(var(--row) * .8);padding:0 calc(var(--bfs) * .9);font-size:var(--bfs)}
 @container ovl (min-width:1000px) and (min-height:560px){
-  .panel.talkbox .tbx-plate h2{font-size:24px}.tbx-text{font-size:18px}.tbx-rows .talk-r,.tbx-extra .btn{min-height:36px;font-size:15px}}
+  .panel.talkbox .tbx-plate h2{font-size:24px}.tbx-text{font-size:18px}}
 @container ovl (max-width:560px){
   .panel.talkbox{--pic:84px;height:auto;max-height:78%;grid-template-columns:var(--pic) minmax(0,1fr);grid-template-rows:auto minmax(64px,auto) minmax(0,auto) auto;grid-template-areas:"pic plate" "pic text" "rows rows" "strip strip"}
   .tbx-pic{margin-top:-24px;align-self:start}.tbx-rows{padding:6px 0 0;border-left:0;border-top:1px solid var(--line);max-height:40vh}}

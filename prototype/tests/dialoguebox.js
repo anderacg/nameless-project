@@ -19,6 +19,10 @@ Kit.suite(({ok})=>{
   const ov=t.ov.getBoundingClientRect(),pn=box('#panel'),tx=box('.tbx-text'),rw=box('.tbx-rows'),bar=box('.tbx ~ .nav'),pic=box('.tbx-pic');
   ok(pn.bottom<=ov.bottom+1&&pn.height<=ov.height*.62&&pn.top>ov.top+ov.height*.3,'along the bottom, the world in sight above it ('+Math.round(pn.top)+'–'+Math.round(pn.bottom)+' in '+Math.round(ov.top)+'–'+Math.round(ov.bottom)+')');
   ok(pic.right<=tx.left+1&&rw.left>=tx.right-1&&bar.top>=tx.bottom-1&&bar.top>=rw.bottom-1,'its portrait on the left, the words in the middle, the choices on their right, the strip under both');
+  // (the owner, 2026-12-04: "Make sure the button scale with box"): each choice and strip button inside its column, sized by the box
+  const fit=(s,in_)=>qa(s).every(e=>{const r=e.getBoundingClientRect();return r.left>=in_.left-1&&r.right<=in_.right+1&&r.height>=20});
+  const rh=qa('.tbx-rows .talk-r').map(e=>e.getBoundingClientRect().height),bh=box('#panel').height;
+  ok(fit('.tbx-rows .btn',rw)&&fit('.tbx ~ .nav .btn',bar)&&rh.length&&rh.every(h=>h>=bh*.12&&h<=bh*.3),'its buttons inside their columns and sized by the box (rows '+Math.round(rh[0])+' of '+Math.round(bh)+' px, as wide as the column: '+Math.round(box('.tbx-rows .talk-r').width)+')');
   ok(document.activeElement===q('.tbx-rows button')&&qa('.tbx-rows .talk-replies [data-key]').length>=3,'the choices numbered, the first lit');
   ok(q('.tbx ~ .nav [data-nav="close"]')&&q('.tbx-log')?.disabled,'the strip: the Log (nothing before yet), the way out on the right');
   // ---- facts behind the i; keys, Back and Esc
@@ -51,7 +55,7 @@ Kit.suite(({ok})=>{
   t.hidePanel();
   // ---- a story page with someone speaking; the box off
   G.mode='story';t.CHOICE_PAGE.show({ico:'people',title:'A page',text:'“Help us.”',who:{name:'Old Ada',pic:'',sub:'At the well'},choices:[new t.Choice({label:'Yes',run:()=>''}),new t.Choice({label:'No',run:()=>''})],subject:{},act:'thr-do'},'dbx');
-  ok(t.DialogueBox.shown()&&q('.talk-head h2').textContent==='Old Ada'&&qa('.tbx-rows .rkact[data-rk]').map(b=>b.dataset.rk).join('')==='12'&&t.railShown(),'a story page with someone speaking: the box, its choices on the right, numbered');
+  ok(t.DialogueBox.shown()&&q('.talk-head h2').textContent==='Old Ada'&&qa('.tbx-rows .rkact[data-rk]').map(b=>b.dataset.rk).join('')==='12'&&t.railShown()&&fit('.tbx-rows .rkact',box('.tbx-rows'))&&qa('.tbx-rows .rkact').every(e=>e.getBoundingClientRect().height<=box('#panel').height*.3),'a story page with someone speaking: the box, its choices on the right, numbered, sized as a talk\'s');
   D.on=false;try{t.CHOICE_PAGE.show({ico:'people',title:'A page',text:'“Help us.”',who:{name:'Old Ada',pic:'',sub:''},choices:[],subject:{},act:'thr-do',done:true},'dbx2');
     ok(!t.DialogueBox.shown()&&q('.talk-head h2')?.textContent==='Old Ada','the box off: the old window')}finally{D.on=true}
   t.hidePanel();G.mode='world';
