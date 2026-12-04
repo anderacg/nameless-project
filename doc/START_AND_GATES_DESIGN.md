@@ -21,7 +21,7 @@ The rest of this document is written to those decisions.
 
 | What | Today | Where |
 |---|---|---|
-| Pasts | Eight: soldier, guard, woodcutter, exile, apprentice, hedge mage, merchant, **nobody** (no weapon, 5 gold, 3 grain, Unarmed 2, Athletics 1) | `data/progression.js` `BGS`, `data/tree.js` `ORIGINS` |
+| Pasts | Eight: soldier, guard, woodcutter, exile, apprentice, hedge mage, merchant, **nobody** (bare hands, 5 gold, 3 grain, Unarmed 6, Athletics 3) | `data/progression.js` `BGS`, `data/tree.js` `ORIGINS` |
 | Where you begin | Every past: at the gate of your people's capital (`capitalOf(P.race)`), "You ride out of Ashford alone" | `core/session.js` `startGame` |
 | Start setting | Wanderer (today's) or Settler (a camp founded; designed, §7.5 of WORLD_DESIGN, not built) | `world/worldsettings.js` `start` |
 | Hamlets | Free folk's hamlets and small villages past every realm's reach: 24 on the classic seed | `world/worldplace.js` `genHamlets` |
@@ -48,7 +48,7 @@ Every past begins in a hamlet or a small village (`BGS[k].start`), each for its 
 | Hedge mage | a hamlet near a shrine or ruins | the old stones called you here |
 | Merchant | a village on a trade road | your family's cart lost a wheel and its goods on the road; you are here to start again |
 
-Each past's knack stays as it is. A past whose place cannot be found (no such village on the map) takes the next row's kind, then any far hamlet, then any village; then its people's capital, as today.
+A past whose place cannot be found (no such village on the map) takes the next row's kind, then any far hamlet, then any village, then its people's capital.
 
 ### 1.2 Which hamlet
 
@@ -67,7 +67,7 @@ For the pasts that begin in a realm's village, "far" is 1 day or more from its c
 - **Your band from nothing:** the hamlet hires a few melee volunteers (its `hires`), so your first men are the hamlet's own.
 - **The way home stays open:** the hamlet is marked Home on the map until you have a holding of your own.
 
-Nothing else changes: the same pasts' gold, gear and tree; the world is the same world.
+Armed backgrounds start with 25–35 gold, five grain, and their basic weapon. Ranged backgrounds have a worn quiver or bolt case. The woodcutter and merchant's child each carry two units of trade goods. Every past gives at most six free levels in a proficiency and a learning knack of up to 25%. Each humble start gives the same home reputation.
 
 ### 1.4 What it costs to build
 

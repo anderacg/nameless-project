@@ -4,8 +4,13 @@
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m);
 try{
  const t=T,G=t.G,P=t.P,W=t.W,TILE=t.TILE;
- const zero=Object.keys(t.BGS).filter(b=>{t.act('begin',b);return !Object.keys(P.sk).every(k=>P.sk[k].lv===(P.sk0[k]||0)&&P.sk[k].xp===0)});
- ok(!zero.length&&Object.keys(t.SKILLS).length>=17,Object.keys(t.SKILLS).length+' proficiencies, all at 0 for every past but its free start'+(zero.length?' (not: '+zero.join(', ')+')':''));
+ const starts=Object.entries(t.BGS).map(([k,b])=>{t.act('begin',k);return {
+   skills:Object.entries(P.sk).every(([s,p])=>p.lv===(P.sk0[s]||0)&&p.lv===3*(b.sk[s]||0)&&p.lv<=6&&p.xp===0),
+   kit:P.gold===b.gold&&P.gold<=(k==='nobody'?5:35)&&t.goodN('grain')===b.cargo.grain&&t.goodN('grain')<=5&&
+     ['timber','cloth'].every(g=>t.goodN(g)===(b.cargo[g]||0)&&t.goodN(g)<=2)&&P.gear.weapon===(b.weapon?t.gearId(b.weapon,0):null)&&
+     P.gear.quiver===(b.gear?.quiver||null)&&P.bonus===0&&!t.troopCount()};});
+ ok(Object.keys(t.SKILLS).length>=17&&starts.every(s=>s.skills),'all eight backgrounds start with at most six free levels in each relevant proficiency');
+ ok(starts.every(s=>s.kit),'all eight backgrounds receive a small purse and supplies, their signature gear, and no flat damage or troops');
  t.act('begin','soldier');G.quietEvents=true;
  {t.train('oneh',5);t.train('twoh',5);ok(P.sk.oneh.xp>P.sk.twoh.xp,'a knack (the soldier’s One-Handed) learns faster than the rest ('+P.sk.oneh.xp.toFixed(1)+' xp against '+P.sk.twoh.xp.toFixed(1)+' for Two-Handed)');P.sk.oneh={lv:0,xp:0};P.sk.twoh={lv:0,xp:0}}
  const up=(k,f)=>{const x=P.sk[k].xp+P.sk[k].lv*1000;f();return P.sk[k].xp+P.sk[k].lv*1000>x};

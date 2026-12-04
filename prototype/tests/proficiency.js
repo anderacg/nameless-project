@@ -6,9 +6,9 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m);
 try{
  const t=T,G=t.G,P=t.P,PROF=t.PROF;try{localStorage.clear()}catch(e){}
  t.act('begin','soldier');G.quietEvents=true;const H=t.leaderOf(P);
- // where you start: level 0, every proficiency 0 but your past's, free (15 at most: PROF.pastPer a point, rounded)
+ // A new hero gets only a few free levels from their past.
  ok(P.level===0&&t.talentsOf(P).points().left===0,'a new hero is level 0 with no skill point waiting (level '+P.level+')');
- ok(P.sk.oneh.lv===Math.round(2*PROF.pastPer)&&P.sk.oneh.lv===15&&P.sk.lead.lv===Math.round(PROF.pastPer)&&P.sk.trade.lv===0,'a veteran starts at One-Handed '+P.sk.oneh.lv+' and Leadership '+P.sk.lead.lv+', the rest at 0');
+ ok(P.sk.oneh.lv===6&&P.sk.lead.lv===3&&P.sk.trade.lv===0,'a veteran starts at One-Handed '+P.sk.oneh.lv+' and Leadership '+P.sk.lead.lv+', the rest at 0');
  // power (the owner, 2026-11-08: "nerf the buff from proficiency"): .06 a level to 100, then slower (profPow)
  ok(Math.abs(t.profPow(100)-6)<1e-9&&Math.abs(t.profPow(50)-3)<1e-9&&t.profPow(500)>9.9&&t.profPow(500)<10.1&&t.profPow(1000)<12,'power: 3 at 50, 6 at 100, '+t.profPow(500).toFixed(1)+' at 500, '+t.profPow(1000).toFixed(1)+' at 1000 (was a level ÷ 9.9: 10 at 99)');
  P.sk.archery={lv:100,xp:0};ok(Math.abs(t.skill('archery')-6)<1e-9,'Archery 100 is a power of 6');P.sk.archery={lv:0,xp:0};

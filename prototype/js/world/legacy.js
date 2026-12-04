@@ -76,7 +76,7 @@ class Legacy{
       '<div class="lab">Your name, or leave it for later</div>'+nameFields(NEW_NAMES)+
       '<div class="lab">Your family, the name your line goes by, on its graves and its plot</div><label class="nm-field"><span>Family</span><span class="nm-line"><input data-name="family" type="text" maxlength="'+NAMING.max+'" autocomplete="off" spellcheck="false" value="'+htmlText(NEW_NAMES.family??this.familyGuess())+'" placeholder="'+htmlText(this.familyGuess())+'"></span></label>'+
       '<div class="lab">Your past, it decides who you are and where you begin</div><div class="cards origin-cards">'+kinCard+Object.keys(BGS).map(k=>{const B0=BGS[k],w=B0.weapon?BASES[B0.weapon]:null;
-        return '<button class="card origin-card" type="button" data-act="death-past" data-arg="'+k+'">'+originArt(k)+'<strong>'+B0.n+'</strong><span class="gold">'+(w?w.n:'Bare hands')+'</span><span>'+B0.d+'</span></button>'}).join('')+'</div>'+
+        return '<button class="card origin-card" type="button" data-act="death-past" data-arg="'+k+'">'+originArt(k)+'<strong>'+B0.n+'</strong><span class="gold">'+(w?w.n:'Bare hands')+' · '+B0.gold+' gold</span><span>'+B0.d+'</span></button>'}).join('')+'</div>'+
       nav(['death-slain',null,'Back'],null))}
   // (where the family is known: its plot's holding, else the home of the one who fell, while it stands; null: none)
   static kinHome(){return [townBy(this.plot?.at),townBy(P.home)].find(t=>t&&!t.gone)||null}
@@ -114,7 +114,7 @@ class Legacy{
     gameSession.resetPlayer();P.qid=qid;Captivity.held=null;Captivity.scattered=[];Death.slain=null;Death.pending=null;
     heroFrom(k,b);skinsStart();P.born=G.day;if(typeof Faces!=='undefined')Faces.next(faces,kin&&old.face,this.fallen,!!kin);this.kin=kin?{rel:kin,of:old.n}:{rel:null,of:old.n};
     fogReset();Discovery.reset();KNOWLEDGE.reset();for(const s of W.sites)s.seen=false;
-    let {home}=heroHome(k,b);
+    let {home}=heroHome(k);
     // (kin: a share of their renown, half what their lords thought of them, the grudges against them half held against you; where the
     // family is known, its plot's holding or their home, your start; their keepsake in your bag)
     if(kin){P.renown+=Math.round((old.renown||0)*K.renown);P.lrel={};for(const id in rel0){const v=Math.round(rel0[id]*K.rel);if(v)P.lrel[id]=v}

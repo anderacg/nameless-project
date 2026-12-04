@@ -15,6 +15,7 @@ try{
   t.showEsc();t.escAct('esc-leave','main');t.begin('soldier');
   ok(!t.B&&document.getElementById('bbar').hidden,'starting from a battle discards the old battle and its HUD');
   t.saveGame(true,'1');const save=t.readSlot('1');
+  Object.assign(save.P,{gold:60,bonus:1,apt:{oneh:.5},sk0:{oneh:15}});save.P.sk.oneh.lv=18;
   delete save.P.stay;delete save.P.wounded;delete save.P.recruits;delete save.P.captives;
   localStorage.setItem(t.slotKey('1'),JSON.stringify(save));
   P.stay={town:'Ashford'};P.wounded={hum_levy:5};P.recruits={ghost:{}};P.captives=[{name:'Old captive'}];t.invAdd('good','grain',100);
@@ -22,6 +23,7 @@ try{
   t.loadGame('1');
   ok(!P.stay&&!Object.keys(P.wounded).length&&!Object.keys(P.recruits).length&&!P.captives.length,'optional fields absent from a save use defaults instead of the previous campaign');
   ok(t.goodN('grain')===t.BGS.soldier.cargo.grain,'loading restores the saved inventory, not goods picked up since');
+  ok(P.gold===60&&P.bonus===1&&P.apt.oneh===.5&&P.sk0.oneh===15&&P.sk.oneh.lv===18,'an existing hero keeps their saved gold, starting bonuses and earned levels');
   ok(!G.loot&&!G.place&&!G.chase&&!G.paused,'loading clears previous session interactions');
   ok(t.P===P&&P instanceof t.PlayerParty&&t.charOf(P)===hero,'loading retains the live player record and its behavior');
 }catch(e){o.push('EXC '+e.message+' '+e.stack)}

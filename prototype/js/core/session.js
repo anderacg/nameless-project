@@ -90,7 +90,7 @@ function* startGameSteps(k,b,campaign){
   // drawn under one)
   const own=seededStart();useWorld(WM);for(const v of initWorldSteps())yield v*.5;if(own)Rng.reset();
   const ops=Outposts.place();Outposts.hold(ops);startDraws(own,()=>{W.sites=genSites()});W.sites.push(...ops);Outposts.reserve();fogReset();yield .6;if(!own)Rng.newGame();startDraws(own,initCritters);yield .7;
-  const {S,home}=heroHome(k,b),rc=RACES[P.race];yield .85;
+  const {S,home}=heroHome(k),rc=RACES[P.race];yield .85;
   startDraws(own,()=>{for(let i=0,n=Math.round(density(WM).bandits*spawnMul('bandits'));i<n;i++)spawnBandit(true);goblinsStart();
     for(let i=0,n=Math.round(density(WM).monsterStart*spawnMul('monsters'));i<n;i++)spawnMonster(true)});
   if(own)Rng.newGame();Weather.fair(P.x,P.y);// (a clear sky over your start: data/weather.js WEATHER.start)
@@ -101,19 +101,20 @@ function* startGameSteps(k,b,campaign){
 }
 // your hero from your race and past (a new game, a new person: world/legacy.js): names, face, knacks, proficiencies, origin, gear
 function heroFrom(k,b){
-  nameStart();P.bg=k;P.gold=b.gold;P.troops={...b.troops};P.bonus=b.bonus;// (the names typed on the New game page, if any: ui/names.js)
+  nameStart();P.bg=k;P.gold=b.gold;P.troops={...b.troops};// (the names typed on the New game page, if any: ui/names.js)
   const rc=RACES[P.race=G.race||'human'];if(typeof Faces!=='undefined')Faces.start();// (your face: the New game page's, or one drawn for you: ui/faces.js)
-  // every proficiency starts at 0 but your past's, free (PROF.pastPer a point, rounded: 15 at most; sk0); your race and past give a knack: 25% faster learning per point (P.apt)
-  for(const src of [b.sk,rc.sk])for(const s in src||{})P.apt[s]=(P.apt[s]||0)+.25*src[s];
-  for(const s in b.sk||{})if(P.sk[s])P.sk[s].lv=P.sk0[s]=Math.min(SK_MADE,Math.round(PROF.pastPer*b.sk[s]));
+  // A race gives 25% faster learning per point. A past gives its own smaller knack and a few free levels.
+  for(const s in rc.sk||{})P.apt[s]=.25*rc.sk[s];
+  for(const s in b.sk||{}){P.apt[s]=(P.apt[s]||0)+PROF.pastApt*b.sk[s];
+    if(P.sk[s])P.sk[s].lv=P.sk0[s]=Math.min(SK_MADE,Math.round(PROF.pastPer*b.sk[s]))}
   P.origin=originOf(k);P.tree=[P.origin];// (your past's and your race's bonuses: their nodes, data/tree.js ORIGINS, RACE_NODES)
   // (your past's weapon: none for a nobody, bare hands, combat.js FISTS)
   P.gear.weapon=b.weapon?gearId(b.weapon,0):null;Object.assign(P.gear,b.gear);for(const g in b.cargo)invAdd('good',g,b.cargo[g]);
 }
 // where your past begins (a hamlet or a small village by its reason, world/start.js StartPlace; none fits, your people's capital):
 // your standing there, and you at its gate. Gives {S: the start place, home}
-function heroHome(k,b){
-  const S=StartPlace.pick(k),home=S?S.t:capitalOf(P.race);P.home=home.name;if(b.rep)P.rep[home.name]=b.rep;
+function heroHome(k){
+  const S=StartPlace.pick(k),home=S?S.t:capitalOf(P.race);P.home=home.name;
   if(S)P.rep[home.name]=Math.max(P.rep[home.name]||0,HUMBLE_START.rep);// (nothing past what you see revealed: the owner, 2026-11-05)
   heroAtGate(home);G.mode='world';G.lastTown=home;// (in front of its gate, on land: world.js gateSpot)
   return {S,home}
