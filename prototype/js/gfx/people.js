@@ -151,6 +151,53 @@ const SIGNATURE={on:true,
   elske:{cape:{cloth:'white',lining:'#9a8e78',hem:'#3f8a96',len:'long'},hood:'white',sash:'#3f8a96',satchel:'leather',strap:'leather',face:{hair:'#e0b850'}},
   tavi:{cape:{cloth:'forest',lining:'#24301e',hem:'#7a5432',len:'short'},hood:'forest',feather:'#d4482a',strap:'leather',face:{hair:'#8a5a30'}},
   ander:{cape:{cloth:'#34303a',lining:'#8a1e2a',hem:'#1c1a20',len:'long'},scarf:'#8a1e2a',face:{hair:'#2a2628',marks:'scar'}}};
+/* each lord his own look (the owner, 2026-12-04: "Make heroes, companions, lords has more unique look on their unit sprites"): a lord
+   rode as his realm's best rider, every lord of a realm the same man. Now each is signed as a companion is (signed: no tabard, his
+   realm's colour a band on the arm), dressed as his painted portrait (art/portrait/game/lord_*.webp): own, what he is and wears over
+   his rider's look (helm, helmC its colour, hair, hairStyle, beard (a colour, or null: none), beardStyle, skin, outer, armor, weapon,
+   surcoat: a surcoat of his colours), his mount's coat (coat: drawMount), a long braid down the back (braid), a crest of hair
+   (mohawk), an iron jaw (jaw), a sailor's hat (helm 'hat'); and a signature's own pieces (cape, mantle, scarf, sash, strap, feather).
+   named: by his name in the realm's list (data/factions.js; a retitled one by it too: lordListed); anyone else, a successor or a
+   new lord, one of his realm's (realm), drawn by his house (or his name), his hair and beard his portrait's face's (ui/faces.js) */
+const LORD_LOOK={on:true,
+  named:{
+    'Lord Aldric':{own:{helm:'circlet',hair:'grey',hairStyle:'cropMid',beard:'grey',beardStyle:'beardF',armor:'plate',outer:'steel',coat:'horseW'},cape:{cloth:'#c85a1c',lining:'#ece2c4',hem:'#ece2c4',len:'long'}},
+    'Lady Maren':{own:{helm:'bare',hair:'#5a3420',hairStyle:'crop',beard:null,armor:'plate',outer:'steel',coat:'chestnut'},braid:true,cape:{cloth:'#d0641e',lining:'#7a2a10',hem:'#f0c040',len:'short'}},
+    'Ser Corwin':{own:{helm:'bare',hair:'ginger',hairStyle:'cropMid',beard:null,armor:'plate',outer:'steel',surcoat:'#ece2c4',coat:'horse'},scarf:'#d0641e'},
+    'Lady Rowena':{own:{helm:'bare',skin:'skinDark',hair:'#4e4a50',hairStyle:'cropBun',beard:null,armor:'none',outer:'#8a2a1a',inner:'#e8c070',coat:'horseB'},sash:'#e8c070',cape:{cloth:'#b8401c',lining:'#e8c070',hem:'#e8c070',len:'long'}},
+    'Thane Borka':{own:{helm:'bare',hair:'ginger',hairStyle:'crop',beard:null,armor:'plate',outer:'steel'},braid:true,cape:{cloth:'#2a4aa8',lining:'#1a2a60',hem:'#ece6da',len:'short'}},
+    'Thane Hroth':{own:{helm:'bare',hair:'grey',hairStyle:'cropMid',beard:'grey',beardStyle:'beardBraid',armor:'mail',outer:'steel',coat:'horseW'},mantle:'#e8e4dc',cape:{cloth:'#2a4aa8',lining:'#1a2a60',hem:'#ece6da',len:'long'}},
+    'Thane Dain':{own:{helm:'bare',skin:'skinTan',hairStyle:'bald',hair:'black',beard:'black',beardStyle:'beardBraid',armor:'plate',outer:'steel',inner:'#2e4ea0',weapon:'hammer',coat:'horseB'},sash:'#2e4ea0'},
+    'Thane Gimra':{own:{helm:'bare',hair:'grey',hairStyle:'cropBun',beard:null,armor:'mail',outer:'steel',coat:'horseG'},braid:true,cape:{cloth:'#2a4aa8',lining:'#c8a040',hem:'#c8a040',len:'long'}},
+    'Lady Ithriel':{own:{helm:'circlet',helmC:'silver',hair:'silver',hairStyle:'cropLong',armor:'none',outer:'#c890b8',inner:'#f4e8f0',coat:'horseW'},cape:{cloth:'#d8a8c8',lining:'#f4e8f0',hem:'#f4e8f0',len:'long'}},
+    'Lord Caelan':{own:{helm:'bare',hair:'black',hairStyle:'cropBun',armor:'scale',outer:'silver',coat:'horseB'},braid:true,cape:{cloth:'#ece4e8',lining:'#8a1e3a',hem:'#d87aa8',len:'short'}},
+    'Warden Sylas':{own:{helm:'bare',hair:'#8a4a22',hairStyle:'cropLong',armor:'leather',outer:'forest'},strap:'leather',cape:{cloth:'#2e5a34',lining:'#1a301c',hem:'#5a4028',len:'short'}},
+    'Lord Faelar':{own:{helm:'bare',skin:'skinTan',hair:'blond',hairStyle:'cropMid',armor:'plate',outer:'silver',coat:'horseG'},cape:{cloth:'#f4ece0',lining:'#d87aa8',hem:'#e8c040',len:'long'}},
+    'Warchief Ulgra':{own:{helm:'bare',hair:'grey',hairStyle:'crop',armor:'leather',outer:'#5a3a28',coat:'warg'},braid:true,cape:{cloth:'#8a1e1e',len:'short',fur:true}},
+    'Gash Bonecleaver':{own:{helm:'bare',hair:'black',hairStyle:'cropLong',armor:'none',outer:'leather',weapon:'bigaxe'},strap:'#e8e0c8',cape:{cloth:'#6a1616',len:'short',fur:true}},
+    'Mok the Red':{own:{helm:'bare',hair:'#c0281c',hairStyle:'bald',beard:'#c0281c',beardStyle:'beardF',armor:'leather',outer:'#9a3020',coat:'rust'},mohawk:true,cape:{cloth:'#a82418',lining:'#5a1010',hem:'#5a1010',len:'long'}},
+    'Grukk Ironjaw':{own:{helm:'bare',hair:'black',hairStyle:'crop',armor:'plate',outer:'iron',weapon:'hammer',coat:'horseB'},jaw:'iron',cape:{cloth:'#8a1e1e',lining:'#3a0e0e',hem:'#3a0e0e',len:'long'}},
+    'Admiral Cass':{own:{helm:'hat',helmC:'#24305a',hair:'silver',hairStyle:'cropLong',armor:'none',outer:'#24305a',inner:'linen'},feather:'#ece8dc',cape:{cloth:'#2a7a8a',lining:'#1a3a48',hem:'#d0a040',len:'long'}},
+    'Captain Ivo':{own:{helm:'bandana',helmC:'#2a8a9a',skin:'skinDark',hair:'black',hairStyle:'cropMid',armor:'none',outer:'#e8e0cc',inner:'linen',coat:'chestnut'},strap:'leather',sash:'#2a8a9a'},
+    'Admiral Neri':{own:{helm:'bare',hair:'black',hairStyle:'cropMid',armor:'none',outer:'#1e5a6a',inner:'linen',coat:'horseB'},sash:'#d0a040',cape:{cloth:'#1e5a6a',lining:'#d0a040',hem:'#d0a040',len:'short'}},
+    'Captain Mirelle':{own:{helm:'bare',hair:'ginger',hairStyle:'cropLong',armor:'leather',outer:'#6a4028',inner:'linen',coat:'horseG'},cape:{cloth:'#2a8a8a',lining:'#184a4a',hem:'#e8c870',len:'short'}}},
+  // (anyone else of a realm: one helm of its list, one cloth for his cape, its lining and hem, one coat; by his house)
+  realm:{vale:{helm:['circlet','bare','plume','coif'],cape:['#c85a1c','#7a2a30','#2e4a7a','#3a5a2e'],trim:['#ece2c4','#e8c040'],coat:['horse','chestnut','horseB','horseG','horseW']},
+    karn:{helm:['bare','horned','great'],cape:['#2a4aa8','#4a3a6a','#5a2a20'],trim:['#ece6da','#c8a040'],coat:['fleece','horseG','horseB']},
+    sylvan:{helm:['circlet','bare','bare'],cape:['#d8a8c8','#2e5a34','#ece4e8','#5a3a7a'],trim:['#f4e8f0','#e8c040'],coat:['stag','horseW','horseG']},
+    horde:{helm:['bare','horned','skull'],cape:['#8a1e1e','#3a2a20','#6a5020'],trim:['#3a0e0e','#e8e0c8'],coat:['wolf','warg','rust']},
+    salt:{helm:['bare','hat','bandana'],cape:['#2a7a8a','#1e5a6a','#24305a'],trim:['#d0a040','#ece8dc'],coat:['stag','chestnut','horseB']}}};
+class LordLook{
+  static seen=new WeakMap();
+  // (lord l's signature: his named one, else his realm's by his house; k its key in the figures' cache)
+  static of(l){if(!LORD_LOOK.on||!l)return null;let s=this.seen.get(l);if(s&&s.name===l.name)return s;
+    const nm=typeof lordListed==='function'?lordListed(l.name):l.name,N=LORD_LOOK.named[nm];s=N?{...N,own:{...N.own}}:this.made(l);
+    s.name=l.name;s.k=Rng.seedOf(JSON.stringify(s)).toString(36);this.seen.set(l,s);return s}
+  // (one of no list's: his realm's pieces by his house's name, his hair his face's)
+  static made(l){const R=LORD_LOOK.realm[l.fac]||LORD_LOOK.realm.vale,h=Rng.seedOf('lordlook:'+(l.house||l.name||'')),at=(a,i)=>a[(h>>>i)%a.length];
+    const f=typeof Faces!=='undefined'&&Faces.ok()?Faces.lord(l):null,fl=f?Faces.look(f):{},he=genderOf(l)==='f';
+    return{own:{helm:at(R.helm,0),...fl,...(he?{beard:null}:{}),coat:at(R.coat,9)},cape:{cloth:at(R.cape,3),lining:PX.shade(at(R.cape,3),.55),hem:at(R.trim,6),len:(h>>>12)&1?'long':'short'}}}
+}
 // (your army's flag's colour, a hero's cape's 'banner')
 const bannerCol=()=>typeof armyFlag==='function'?armyFlag().col:FACS.player?FACS.player.col:'#f0d060';
 // a named one's look signed (SIGNATURE S): no tabard, a band on the arm in the side's colour, a cape of cloth (worn's cloak or pelt its own;
@@ -160,6 +207,7 @@ function signed(o,S,worn){const C=S.cape,ci=worn&&ITEMS[worn.cape],fc=worn&&['bo
   if(C||ci||fc){o.cloth={...C,cloth:fc?fc.col||'fur':ci&&ci.col?ci.col:C.cloth==='banner'?bannerCol():C.cloth,fur:!!(fc||C&&C.fur&&!ci)};o.cape=fc?fc.col||'fur':false}
   if(S.hood&&o.helm==='bare'){o.helm='hood';o.hood=S.hood}
   if(S.beard&&o.beard)o.beardStyle=S.beard;
+  if(S.own)Object.assign(o,S.own);// (a lord's own: LORD_LOOK)
   return o}
 // the plain troops' helms and cloth by variant (the rest wear their kind's)
 const PLAIN_HELM=['cap','bare','cap','hood','kettle','bare'],PLAIN_CLOTH=['leather','cloth','leather','linen','leather','cloth'];
@@ -681,7 +729,7 @@ function drawMount(g,o,walk,dx=0,dy=0){const ps=(x,y,c)=>pset(g,x+dx,y+dy,c);// 
   // (engine/beasts.js PX.flyMount); a saddle on its back)
   {const fm=window.PX&&PX.flyMount&&PX.flyMount(o.mount,walk);if(fm){const A=fm.g,oy=32-A.h,sy=oy+fm.seat;for(let y=0;y<A.h;y++)for(let x=0;x<A.w;x++){const c=A.p[y*A.w+x];if(c)ps(x,y+oy,c)}
     for(let x=11;x<=15;x++)ps(x+fm.riderX,sy-1,PPAL.leather[x<13?0:1]);if(o.saddled){ps(11+fm.riderX,sy-2,PPAL.leather[0]);ps(15+fm.riderX,sy-2,PPAL.leather[1])}return sy-6+dy}}
-  const kind=o.mount,C=pal(kind==='horse'?o.mountC||'horse':kind==='stag'?'stag':kind==='ram'?'fleece':kind),Mn=pal(kind==='ram'?'wool':kind==='wolf'||kind==='warg'?kind:'dark'),Tm=pal(o.team);
+  const kind=o.mount,C=pal(o.coat||(kind==='horse'?o.mountC||'horse':kind==='stag'?'stag':kind==='ram'?'fleece':kind)),Mn=pal(kind==='ram'?'wool':kind==='wolf'||kind==='warg'?kind:'dark'),Tm=pal(o.team);
   if(horseArt(kind))return drawHorse(ps,o,walk,C,Mn,Tm,(x,y)=>pget(g,x+dx,y+dy))+dy;
   const gal=walk>=4,y0=kind==='ram'?16:14,legs=kind==='ram'?3:5,bob=gal?[0,-1,-2,-1][walk-4]:walk===1||walk===3?-1:0;
   // (a wolf, a warg, a ram: drawn by hand, engine/beasts.js PX.mountArt; its saddle or barding only on its body)
@@ -727,7 +775,7 @@ const LIE_T=[
 function drawMountDown(g,o,lie){
   // (a winged mount: the beast's own dead figure, on the grid's ground)
   {const fm=window.PX&&PX.flyMount&&PX.flyMount(o.mount,'dead');if(fm){const A=fm.g,oy=g.h-A.h;for(let y=Math.max(0,-oy);y<A.h;y++)for(let x=0;x<Math.min(A.w,g.w);x++){const c=A.p[y*A.w+x];if(c)pset(g,x,y+oy,c)}return}}
-  const kind=o.mount,C=pal(kind==='horse'?o.mountC||'horse':kind==='stag'?'stag':kind==='ram'?'fleece':kind),Mn=pal(kind==='ram'?'wool':kind==='wolf'||kind==='warg'?kind:'dark'),Tm=pal(o.team),y0=9;
+  const kind=o.mount,C=pal(o.coat||(kind==='horse'?o.mountC||'horse':kind==='stag'?'stag':kind==='ram'?'fleece':kind)),Mn=pal(kind==='ram'?'wool':kind==='wolf'||kind==='warg'?kind:'dark'),Tm=pal(o.team),y0=9;
   // (a horse: HORSE_ART's, its legs as a standing one's, out toward you; its cloth over its body, or its saddle)
   if(horseArt(kind)){const D=horseBuild().down,col=horseCols(C,Mn),on=new Set(),ps=(x,y,c)=>pset(g,x,y0+y,c);
     for(const i of [0,2,1,3])horseLeg(ps,D.legs[i],C,i%2===1,D.thick,i<2?-1:1);
