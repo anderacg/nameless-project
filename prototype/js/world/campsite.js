@@ -163,8 +163,7 @@ class CampWake{
   // (each held at his tent's door till then, whatever the field's setting out did with him)
   // (the watch first, once: each set where he stood, after the field's setting out)
   step(){for(const u of this.up){u.x=u.campAt.x;u.y=u.campAt.y;delete u.campAt}this.up.length=0;if(!this.men.length)return;const now=B.t,out=[];this.men=this.men.filter(u=>{if(now<u.campWake||u.hpLeft==null){if(u.campAt){u.x=u.campAt.x;u.y=u.campAt.y}return true}out.push(u);return false});
-    for(const u of out){u.hp=u.hpLeft;delete u.hpLeft;delete u.waiting;delete u.left;delete u.campWake;delete u.campAt;if(typeof heralded==='function')heralded([u]);const r=B.groups[u.grp]?.resolve;if(r){r.refreshState();r.sync()}}
-    if(out.length){B.cmdT=0;B.moraleNext=0;if(typeof setOrderUI==='function')setOrderUI()}}
+    for(const u of out){delete u.campWake;delete u.campAt}stepIn(out)}
   // (the camp on the field while the battle lasts)
   static draw(ents,cam){const C=CampWake.camp;if(!C)return;if(!B||!B.world){CampWake.camp=null;return}CampSite.draw(ents,cam,{...(C.c||{...CampSite.yours(C.x,C.y),n:C.n}),folk:false})}// (as it was laid when the battle found you)
 }

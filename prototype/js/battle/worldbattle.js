@@ -56,7 +56,7 @@ const SEAMLESS={on:true,kinds:['party','lord','patrol','caravan','monster','fiel
 // (a party or beast you held on and chose Talk (Choose, a beast) in its ring: its meeting opens its window, its talk and its choices, once;
 // the owner, 2026-11-12: "can we use hold to talk or take action instead of remove them completely")
 const Talk={o:null,set(o){this.o=o},of(o){return!!o&&!!this.o&&(this.o===o||this.o===o.src)},clear(){this.o=null}};
-const seamless=e=>!!(SEAMLESS.on&&WORLD_BATTLE.on&&e&&SEAMLESS.kinds.includes(e.kind)&&!Interior.on(e)&&!SiegeWorks.on(e)&&!Talk.of(e.ref));
+const seamless=e=>!!(SEAMLESS.on&&WORLD_BATTLE.on&&e&&(SEAMLESS.kinds.includes(e.kind)||!!e.door)&&!Interior.on(e)&&!SiegeWorks.on(e)&&!Talk.of(e.ref));
 // Those near a fight on the map step aside out of its way and wait there till it is over (their own moments held: fightHolds), the
 // world running on or not. Existing work/travel orders stay on their owners.
 class BattleBystanders{
@@ -302,7 +302,7 @@ class WorldBattleArea{
   clamp(){for(const u of B.units)if(u.hp>0&&!u.rout&&!withdrawing(u)){const p=this.constrain(u);u.x=p.x;u.y=p.y}
     for(const g of Object.values(B.groups))if(g.order!=='rout'&&g.order!=='withdraw'){const p=this.constrain({x:g.ax,y:g.ay},16);g.ax=p.x;g.ay=p.y;for(const q of g.queue||[]){const a=this.constrain(q,16);q.x=a.x;q.y=a.y}}}
   step(dt){
-    B.surprise?.step();B.campWake?.step();this.enterMarchers(dt);OutpostTower.step(B);// (an outpost tower's archers falling back from its ladder)
+    B.surprise?.step();B.campWake?.step();B.doorOut?.step();this.enterMarchers(dt);OutpostTower.step(B);// (an outpost tower's archers falling back from its ladder)
     for(const u of B.units){const a=u.regroup;if(!a)continue;
       if(a.phase==='rest'){a.t+=dt;if(a.t>=WORLD_BATTLE.regroup)a.phase='return';continue}
       const w=a.way||(a.way=this.returnPlan(u));if(!w)continue;const way=this.escapeWay(u,w),s=way?Math.min(way[2],u.s.spd*dt):0;
@@ -371,7 +371,7 @@ class WorldBattleArea{
     if(e)for(const key of ['allies','foes'])e[key]=(e[key]||[]).filter(f=>!waiting.has(f.src||f));
     BVH=FIELD_H;BVW=Math.round(FIELD_H*MAPZOOM.vw/MAPZOOM.vh);if(b.hero&&(b.hero.hp>0||b.hero.left)){const a=MARCH_ARMIES.get(P),p=a?a.middleOf('hero',this.world(b.hero)):this.world(b.hero);P.x=p.x;P.y=p.y;P.tx=null;if(a){a.x=P.x;a.y=P.y}}// (your army's middle where your hero's place puts it)
   }
-  ended(ap,ae){return !ap||!ae}
+  ended(ap,ae){return !ap||!ae&&!B.doorOut?.waiting}// (a place's own still at its door: not over, DoorOut)
 }
 // Preparation has its own real-time movement clock. No combat systems or late arrivals run here. Each army forms up from where it
 // stands; men made for the fight (a place's, no army on the map) from their side's start (WorldBattleArea.clearOf). max: s of its own
@@ -455,7 +455,7 @@ class WorldBattleSetup extends BattleSetup{
       if(!g.player&&source&&Number.isFinite(anchor?.x)&&Number.isFinite(anchor?.y)){a.participants.add(anchor);if(source!==primary&&source!==e.ref&&!a.initial.has(anchor)&&!a.inside(a.field(anchor),6)){const team=g.team;let p=a.pending.find(p=>p.o===anchor);if(!p){p={o:anchor,team,existing:[]};a.pending.push(p)}p.existing.push(id);m.forEach(u=>{u.hpLeft=u.hp;u.hp=0;u.left=true;u.waiting=true});continue}}
       const key=marchRowOf(g,first),formation=g.player?rows:source instanceof Party?marchRows(source):[],offset=formation.find(r=>r.id===key)||{x:0,y:first?.leader?0:(Object.keys(B.groups).indexOf(id)%5-2)*7};a.place(g,m,g.player?a.starts[0]:this.area.joinedFight&&Number.isFinite(anchor?.x)?anchor:a.starts[1],offset,g.player?P:source?.src||source||e.ref,true);// (men of no army of their own, a camp's after a load: they stand for the place, e.ref)
     }
-    OutpostTower.post(B,a);SiteLife.bind(B,a);// (an outpost's archers on its tower: world/outposts.js)
+    OutpostTower.post(B,a);SiteLife.bind(B,a);DoorOut.begin(B,a,e);// (an outpost's archers on its tower: world/outposts.js; a place's own out of its door)
     if(this.surprise||a.joinedFight||seamless(e)){B.ready=false;B.paused=false}else{B.muster=new BattleMuster(B);B.ready=false;B.paused=false}B.speed=BSPEED.v;B.deploy=false;exitInit(B.units);a.clamp();B.sight=null;for(const u of B.units){delete u.ls;u.hid=0}if(BattleSides.eligible(e))this.area.sides=B.sides=new BattleSides(B,e);Surprise.begin(B,e);if(e&&e.btype&&e.btype.kind==='ambush')e.btype=false;sightStep(true);warmBattle(B.units);
   }
   present(){super.present();B.deploy=false;bbar.hidden=false;this.area.syncCamera();WorldCombat.begin(B);if(B.muster?.active)toast('Armies are moving to their starting formations. Combat begins only after Start Battle.')}
@@ -463,4 +463,30 @@ class WorldBattleSetup extends BattleSetup{
 }
 // (the encounters fought on the map, in the world battle: engage.js inFightReach reads it too)
 const WORLD_BATTLE_KINDS=['party','lord','patrol','caravan','monster','field','villagers','estate','camp','ruin','outpost'];
-function worldBattleEligible(opts){return WORLD_BATTLE.on&&!opts.sandbox&&!opts.tournament&&G.enc&&WORLD_BATTLE_KINDS.includes(G.enc.kind)}
+// (and one with a door, whatever its kind: its own come out of it at you, DoorOut)
+function worldBattleEligible(opts){return WORLD_BATTLE.on&&!opts.sandbox&&!opts.tournament&&G.enc&&(WORLD_BATTLE_KINDS.includes(G.enc.kind)||!!G.enc.door)}
+// (men held out of a fight on the map (u.waiting, unseen, their health kept in hpLeft) step into it: world/campsite.js CampWake, DoorOut)
+function stepIn(out){for(const u of out){u.hp=u.hpLeft;delete u.hpLeft;delete u.waiting;delete u.left;heralded([u]);const r=B.groups[u.grp]?.resolve;if(r){r.refreshState();r.sync()}}
+  if(out.length){B.cmdT=0;B.moraleNext=0;if(typeof setOrderUI==='function')setOrderUI()}}
+/* ---------- out of the door (the owner, 2026-12-04: "for a surprised attack on player when searching, scouting, it should be on the
+   world map and the unit should come out from building, caves, etc."): a fight that catches you at a place (your scouts seen at a
+   cave, a crypt, a hideout or a camp, at its stash; a ruin's guardians woken as you search; caught at an estate's sabotage) has a
+   door (e.door {x, y}: world/sites.js Site door, the estate's building) and is fought on the map, not inside (Interior.on). Its own
+   made for the fight, and its residents who live under the ground (a tunnel lair's: SiteLife.under; not those already about it,
+   where they stand) are held unseen at the door and come out of it, awake, first s in, then one every gap s; with none of them left
+   fighting, the next at once, and the fight not over while any wait (ended). Those still at the door when it ends (you withdrew)
+   are back unhurt (settle: they were counted slain). on false: formed up at the start, as any fight on the map ---------- */
+const DOOR_OUT={on:true,first:.4,gap:.35};
+class DoorOut{
+  static begin(b,area,e){const X=DOOR_OUT;if(!X.on||!e?.door)return null;const at=area.constrain(area.field(e.door),8);
+    const men=b.units.filter(u=>u.team===1&&u.hp>0&&!u.hero&&(!u.resident||SiteLife.under(u.residentSite)));if(!men.length)return null;
+    men.forEach((u,i)=>Object.assign(u,{x:at.x,y:at.y,hpLeft:u.hp,hp:0,left:true,waiting:true,doorOut:b.t+X.first+i*X.gap}));return b.doorOut=new DoorOut(men,at)}
+  constructor(men,at){this.men=men;this.at=at}
+  get waiting(){return this.men.length}
+  // (each moment: held at the door till his turn, then out of it into the fight; the next at once with none of theirs fighting)
+  step(){if(!this.men.length)return;const now=B.t,none=!B.units.some(u=>u.team===1&&fighting(u));let first=none;const out=[];
+    this.men=this.men.filter(u=>{if(u.hpLeft==null)return false;if(now>=u.doorOut||first){first=false;out.push(u);return false}u.x=this.at.x;u.y=this.at.y;return true});
+    for(const u of out){delete u.doorOut;u.x=this.at.x+(Math.random()-.5)*6;u.y=this.at.y+(Math.random()-.5)*6;if(u.resident){u.residentAwake=true;u.residentHidden=false;u.residentAlarm=B.t}}stepIn(out)}
+  // (the fight over: those still at the door back, unhurt, where they were)
+  settle(){for(const u of this.men){u.hp=u.hpLeft;delete u.hpLeft;delete u.waiting;delete u.left;delete u.doorOut}this.men.length=0}
+}

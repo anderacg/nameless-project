@@ -1,6 +1,6 @@
 # Fights inside: design
 
-**Status:** 2026-11-06: caves, ruins' cellars and hideouts built (`prototype/js/battle/interior.js`, `tests/interiors.js`); siege walls built (§4: `prototype/js/battle/siegeworks.js`, `tests/siegewalls.js`); walls round holdings on the map built (§5: `prototype/js/world/townwalls.js`, `tests/townwalls.js`). 2026-12-03: a siege on the battle test bench (`battle/lab.js` `LabSiegeSetup`, the field `SiegeField`; `tests/labsiege.js`). 2026-12-04: the mouth is always the way out, however narrow (`InteriorSetup#mouth`; a mouth under `EXITS.min` was none).
+**Status:** 2026-11-06: caves, ruins' cellars and hideouts built (`prototype/js/battle/interior.js`, `tests/interiors.js`); siege walls built (§4: `prototype/js/battle/siegeworks.js`, `tests/siegewalls.js`); walls round holdings on the map built (§5: `prototype/js/world/townwalls.js`, `tests/townwalls.js`). 2026-12-03: a siege on the battle test bench (`battle/lab.js` `LabSiegeSetup`, the field `SiegeField`; `tests/labsiege.js`). 2026-12-04: the mouth is always the way out, however narrow (`InteriorSetup#mouth`; a mouth under `EXITS.min` was none). A fight that catches you at its mouth (your scouts seen, guardians woken as you search) is no longer fought inside: on the map, they come out of it (`Interior.on`: no `e.door`; doc/OPEN_FIGHTS_DESIGN.md).
 
 **The owner's asks and decisions (2026-11-06):**
 1. "Please do the small in caves fighting."
