@@ -31,7 +31,20 @@ Object.assign(RESIST,{skeleton:{pierce:.5,slash:.8,blunt:1.5,frost:.5,fire:1.2},
 // the host: its kinds mixed by share (mix), a Necromancer at its head by chance (lead); where: [] and w 0, never on the open map
 MONSTERS.undead={n:'The restless dead',unit:'skeleton',mix:[['skeleton',.4],['skel_archer',.25],['ghoul',.2],['wraith',.15]],lead:'necromancer',undead:true,
   count:[5,6],where:[],w:0,aggro:true,xp:14,mat:'bonedust',gear:[['bonering',.08],['deathshroud',.06],['gravemask',.05]],
-  d:'Skeletons in rusted mail, ghouls and the odd wraith, raised from the old graves. They never flee, and arrows pass through their bones: bring hammers.'};
+  d:'Bare skeletons, ghouls and the odd wraith, raised from the old graves. They never flee, and arrows pass through their bones: bring hammers.'};
+/* the risen dead abroad (the owner, 2026-12-04: "Is there a skeleton wandering around as well?", then "Yes all"): bands of skeletons and
+   their archers (MONSTERS.risen; never born as a beast is: where [] and w 0) walking the map three ways (world/monsters.js RisenDead),
+   each on its own stream ('risen'), its level and size by the region as a beast's:
+     night: at nightfall (at.dusk, the hour) by chance, n bands rise in the wilds near you (near: px from you), and at dawn (at.dawn)
+       those not fighting sink back into the earth;
+     haunt: at dawn, by each crypt and undead cave not cleared with none of its own about, by chance a band wanders out of it (near: px
+       from it), keeping near it, up to cap at once;
+     roam: at dawn, by chance a band anywhere in the wilds, far from you and the holdings, up to cap at once.
+   They take no beast's place (world/monsters.js monsterDay counts the beasts alone). on: false, none */
+UNDEAD.roam={on:true,at:{dusk:12,dawn:0},night:{chance:.35,n:[1,2],near:[260,560]},haunt:{chance:.25,near:[40,110],cap:6},roam:{chance:.2,cap:2}};
+MONSTERS.risen={n:'Risen dead',unit:'skeleton',mix:[['skeleton',.65],['skel_archer',.35]],undead:true,count:[2,4],where:[],w:0,aggro:true,xp:10,mat:'bonedust',gear:[['bonering',.05]],
+  meet:'Bones rattle in the cold air. The dead walk here, in the open.',
+  d:'Skeletons risen from old graves, walking the wilds by night or near the crypts they left. They never flee: bring hammers.'};
 // a host's troops, n of them: its one kind (unit), or its kinds by their shares (mix: parted by largest remainder, the earlier kind first
 // on a tie, so a host and its n are the same band every time), its leader one of the n (lead: true, and the host has one)
 function monList(M,n,lead){if(!M.mix)return Array(n).fill(M.unit);const k=lead&&M.lead?n-1:n,q=M.mix.map(([u,w],i)=>[u,w*k,i]),L=[];

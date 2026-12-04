@@ -5,13 +5,17 @@
 function habitatAt(x,y){const t=terrAt(x,y),c=t===T_FOREST&&climAt(x,y);return t===T_FOREST?['forest',c==='swamp'?'swamp':c==='frost'?'snowwood':'']:t===T_HILL?['hills']:t===T_OPEN?[climAt(x,y)]:[]}
 /* a beast on the map (W.monsters: plain data, saved as it is; made a Monster in place: asMonster): a world object (parties.js) */
 const MON_COUNTS=new WeakMap();
-const monsterTroops=m=>m.id==='wolf'&&m.alpha&&m.n>0?[WOLF_ALPHA.unit,...Array(m.n-1).fill('wolf')]:Array(Math.max(0,m.n)).fill(monOf(m).unit);
+// (a mixed kind's (its mix: the risen dead's skeletons and archers): its counts by troop, kept by it, made again by monList whenever
+// they no longer add up to its n (made, loaded))
+const monMix=m=>!!monOf(m).mix,sumOf=c=>Object.values(c).reduce((a,b)=>a+b,0);
+const mixCounts=m=>{let c=MON_COUNTS.get(m);if(!c||sumOf(c)!==Math.max(0,m.n)){c=countsOf(monList(monOf(m),Math.max(0,m.n),false));MON_COUNTS.set(m,c)}return c};
+const monsterTroops=m=>monMix(m)?Object.entries(mixCounts(m)).flatMap(([k,n])=>Array(Math.max(0,n)).fill(k)):m.id==='wolf'&&m.alpha&&m.n>0?[WOLF_ALPHA.unit,...Array(m.n-1).fill('wolf')]:Array(Math.max(0,m.n)).fill(monOf(m).unit);
 // A spawn-only roll derived from its lair; no extra draw advances either RNG stream.
 const wolfAlphaAt=m=>m.id==='wolf'&&m.n>1&&PX.hash(Math.round(m.hx),Math.round(m.hy),(WM?.seedNum||0)^m.lv)<WOLF_ALPHA.chance;
 class Monster extends Party{
-  get tc(){let c=MON_COUNTS.get(this);if(!c){c={};if(this.id==='wolf'&&this.alpha&&this.n>0)c[WOLF_ALPHA.unit]=1;MON_COUNTS.set(this,c)}const a=this.id==='wolf'&&this.alpha&&this.n>0?1:0;if(a)c[WOLF_ALPHA.unit]=1;else delete c[WOLF_ALPHA.unit];c[monOf(this).unit]=Math.max(0,this.n-a);return c}
-  set tc(counts){const a=this.id==='wolf'?Math.min(1,counts[WOLF_ALPHA.unit]||0):0;if(this.id==='wolf')this.alpha=a;this.n=(counts[monOf(this).unit]||0)+a;MON_COUNTS.set(this,{...counts,...(a?{[WOLF_ALPHA.unit]:a}:{})});this.pw=0}
-  changed(){const c=MON_COUNTS.get(this);if(c){const a=this.id==='wolf'?Math.min(1,c[WOLF_ALPHA.unit]||0):0;if(this.id==='wolf')this.alpha=a;this.n=(c[monOf(this).unit]||0)+a}this.pw=0;super.changed()}
+  get tc(){if(monMix(this))return mixCounts(this);let c=MON_COUNTS.get(this);if(!c){c={};if(this.id==='wolf'&&this.alpha&&this.n>0)c[WOLF_ALPHA.unit]=1;MON_COUNTS.set(this,c)}const a=this.id==='wolf'&&this.alpha&&this.n>0?1:0;if(a)c[WOLF_ALPHA.unit]=1;else delete c[WOLF_ALPHA.unit];c[monOf(this).unit]=Math.max(0,this.n-a);return c}
+  set tc(counts){if(monMix(this)){const M=monOf(this),c={};for(const k in counts)if(monKin(M,k)&&counts[k]>0)c[k]=counts[k];MON_COUNTS.set(this,c);this.n=sumOf(c);this.pw=0;return}const a=this.id==='wolf'?Math.min(1,counts[WOLF_ALPHA.unit]||0):0;if(this.id==='wolf')this.alpha=a;this.n=(counts[monOf(this).unit]||0)+a;MON_COUNTS.set(this,{...counts,...(a?{[WOLF_ALPHA.unit]:a}:{})});this.pw=0}
+  changed(){const c=MON_COUNTS.get(this);if(c&&monMix(this))this.n=sumOf(c);else if(c){const a=this.id==='wolf'?Math.min(1,c[WOLF_ALPHA.unit]||0):0;if(this.id==='wolf')this.alpha=a;this.n=(c[monOf(this).unit]||0)+a}this.pw=0;super.changed()}
   look(){return{col:'#c58af0',dir:faceDir(this),moving:true,race:ST[monOf(this).unit]?.race}}
   get mapKind(){return 'monster'}
   // its record in a save (MON_KEYS, below)
@@ -39,7 +43,8 @@ class Monster extends Party{
   fightPower(){return power(this.troops)*lvPow(this.lv)}
   label(){return this.campaignStage?this.name:monOf(this).n+(this.id==='wolf'&&this.alpha?', Alpha Wolf':'')}
   get faction(){return null}
-  removeAny(k=1){const n=Math.max(0,Math.min(Math.floor(k),this.n)),a=this.id==='wolf'&&this.alpha&&this.n>0?1:0,regular=Math.min(n,this.n-a),out=Array(regular).fill(monOf(this).unit);if(n>regular){out.push(WOLF_ALPHA.unit);this.alpha=0}this.n-=n;this.pw=0;MON_COUNTS.delete(this);super.changed();return out}
+  removeAny(k=1){if(monMix(this)){const c=mixCounts(this),L=monsterTroops(this),out=L.slice(L.length-Math.max(0,Math.min(Math.floor(k),L.length)));for(const u of out)c[u]--;this.n-=out.length;this.pw=0;super.changed();return out}
+    const n=Math.max(0,Math.min(Math.floor(k),this.n)),a=this.id==='wolf'&&this.alpha&&this.n>0?1:0,regular=Math.min(n,this.n-a),out=Array(regular).fill(monOf(this).unit);if(n>regular){out.push(WOLF_ALPHA.unit);this.alpha=0}this.n-=n;this.pw=0;MON_COUNTS.delete(this);super.changed();return out}
   // a blow in a fight on the map (blow: the strength of the fighter that dealt it): a wound (hurt); wounds as strong as one of
   // the pack fell it, so a troll takes the blows of many militia
   takeLoss(blow){const one=this.fightPower()/Math.max(1,this.n);this.hurt=(this.hurt||0)+blow;while(this.n>0&&this.hurt>=one){this.hurt-=one;this.removeAny(1)}}
@@ -110,7 +115,7 @@ function spawnMonster(initial){
 // not found in the wilds this time), within WORLD_SCALE.spawn.rim tiles of a land's edge, away from every holding and estate
 const lairLand=(x,y,rim)=>!landHold(x,y)||!!rim&&landRim(x,y,WORLD_SCALE.spawn.rim)&&farFromHomes(x,y,WORLD_SCALE.spawn.away);
 // (as many tries a day as the world's density: data/world.js)
-function monsterDay(){const D=density(WM);for(let k=0;k<D.daily.monsters;k++)if(W.monsters.length<D.monsterCap&&monRng().chance(.6))spawnMonster(false);mythicDay()}
+function monsterDay(){const D=density(WM),beasts=()=>W.monsters.filter(m=>m.id!=='risen').length;for(let k=0;k<D.daily.monsters;k++)if(beasts()<D.monsterCap&&monRng().chance(.6))spawnMonster(false);mythicDay()}// (the risen dead not among them: RisenDead)
 // a beast's moment (parties.js lodThink; hide: how well you are hidden from it): a mythic one roams; the rest hunt you, keep
 // off, or wander near the lair; one that waits to be hunted charges when you corner it. True when it falls on you
 const BEAST_MIND={think(m,d,hide){
@@ -158,7 +163,7 @@ function beastPreyGrid(){const b=lodBox(DEFEND.meet+WORLD_LOD.lag),box=lodBox(0)
 const beastMeets=m=>m.cool<=0&&fightsOnMap(m)&&(BAND_GRID&&lodIn(BAND_GRID.box,m.x,m.y)?BAND_GRID.within(m.x,m.y,DEFEND.meet):beastPrey()).find(b=>!b.qid&&!b.fight&&!b.gone&&!b.dead&&!b.inside&&b.troops.length&&Math.hypot(b.x-m.x,b.y-m.y)<DEFEND.meet&&beastDares(m,b))||null;
 // beaten in a fight on the map: cut down as it flees (DEFEND.rout of the pack, rounded up: a lone beast dies), and those left
 // break off, wounded, and slink back to its lair
-function beastRouted(m){m.fight=null;asMonster(m).removeAny(Math.ceil(m.n*DEFEND.rout));m.pw=0;const near=Math.hypot(m.x-P.x,m.y-P.y)<vis()*1.5,nm=monOf(m).n.toLowerCase(),many=/s$/.test(nm);
+function beastRouted(m){m.fight=null;asMonster(m).removeAny(Math.ceil(m.n*DEFEND.rout));m.pw=0;const near=Math.hypot(m.x-P.x,m.y-P.y)<vis()*1.5,nm=monOf(m).n.toLowerCase(),many=/s$|dead$/.test(nm);
   if(m.n<=0){W.monsters=W.monsters.filter(x=>x!==m);if(near)log('The '+nm+(many?' are':' is')+' slain near '+Spatial.nearestHolding(m.x,m.y).name+'.');return}
   m.cool=6;m.a=Math.atan2(m.hy-m.y,m.hx-m.x);m.t=3;if(near)log('The '+nm+(many?' break off and slink':' breaks off and slinks')+' away.')}
 // (each beast asks whose land it stands on, before and after its step, and none of them changes it: looked at once, territory.js landHeldFor)
@@ -227,3 +232,25 @@ function mythicSlain(m,res){
 }
 // its work in the world's day and frame (core/systems.js)
 Systems.add({name:'monsters',order:{day:60,frame:110},day:monsterDay,frame:updateMonsters,ends:true});
+/* the risen dead abroad (data/undead.js UNDEAD.roam): bands of MONSTERS.risen on the map, each a beast as the rest (it wanders near
+   where it rose, hunts you, falls on bands), its walk kept on it (walk: night, haunt or roam; saved with it). At nightfall the night's
+   rise near you; at dawn they sink back into the earth, and the day's haunts and roamers come out */
+const RisenDead={
+  rng:()=>rngOf('risen'),
+  of:w=>W.monsters.filter(m=>m.id==='risen'&&(!w||m.walk===w)),
+  // (somewhere it may stand: land it walks (its ground), in the wilds; f(k): the k-th place to try, [x, y]; null if none of 60)
+  spot(f){for(let k=0;k<60;k++){const [x,y]=f(k);if(x<TILE*2||y<TILE*2||x>(MW-2)*TILE||y>(MH-2)*TILE)continue;if(habitatAt(x,y).length&&lairLand(x,y,false))return[x,y]}return null},
+  around(R,x,y,r){return this.spot(()=>{const a=R.next()*6.283,d=r[0]+R.next()*(r[1]-r[0]);return[x+Math.cos(a)*d,y+Math.sin(a)*d]})},
+  rise(at,walk,R){if(!at)return null;const m=MonsterRegions.birth('risen',at[0],at[1],R);m.walk=walk;return m},
+  seen:m=>Math.hypot(m.x-P.x,m.y-P.y)<vis()*1.2,
+  busy:m=>!!m.fight||G.enc?.ref===m,
+  hour(h){const U=UNDEAD.roam;if(!U.on||!UNDEAD.on||!W.monsters)return;const R=this.rng();
+    if(h===U.at.dusk&&R.chance(U.night.chance)){const n=R.int(U.night.n[0],U.night.n[1]),L=[];for(let i=0;i<n;i++){const m=this.rise(this.around(R,P.x,P.y,U.night.near),'night',R);if(m)L.push(m)}
+      if(L.length)log('The dead walk tonight. Pale shapes rise from the earth in the dark.','bad')}
+    if(h!==U.at.dawn)return;
+    const gone=this.of('night').filter(m=>!this.busy(m));if(gone.length){W.monsters=W.monsters.filter(m=>!gone.includes(m));if(gone.some(this.seen))log('With the dawn, the risen dead sink back into the earth.')}
+    const near=(m,s)=>Math.hypot(m.hx-s.x,m.hy-s.y)<=U.haunt.near[1]+8;
+    for(const s of W.sites||[])if(s instanceof Cave&&s.id==='undead'&&!s.cleared&&this.of('haunt').length<U.haunt.cap&&!this.of('haunt').some(m=>near(m,s))&&R.chance(U.haunt.chance))this.rise(this.around(R,s.x,s.y,U.haunt.near),'haunt',R);
+    if(this.of('roam').length<U.roam.cap&&R.chance(U.roam.chance)){const S=WORLD_SCALE.spawn;
+      this.rise(this.spot(()=>{const x=R.int(2,MW-3)*TILE+8,y=R.int(2,MH-3)*TILE+8;return Math.hypot(x-P.x,y-P.y)<S.monster[1]||TOWNS.some(t=>Math.hypot(t.x-x,t.y-y)<S.monsterHold)?[-1,-1]:[x,y]}),'roam',R)}}};
+Systems.add({name:'risen dead',order:{hour:62},hour:h=>RisenDead.hour(h)});
