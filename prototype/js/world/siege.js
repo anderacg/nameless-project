@@ -191,8 +191,8 @@ function captureAct(a){
   else{
     const lead=P.fac||G.capWith;let to=lead&&a!=='cap-keep'?lead:'player';
     if(a==='cap-keep'&&!P.fac&&G.capWith){addHonor(G.capWith,-15,true);lines.push('You keep it for yourself. The '+FACS[G.capWith].n+', who led the siege, will not forget it.')}
-    if(a==='cap-keep'&&P.fac){const e=P.fac;addHonor(e,-30,true);P.fac=null;Timed.of(P,'hostile').set(e,30);lines.push('You keep it for yourself. The '+FACS[e].n+' calls you a traitor.')}
-    if(to!=='player'){const pay=t.T.handover;P.gold+=pay;addHonor(to,15,true);lines.push('The '+FACS[to].n+' takes '+t.name+' and pays you '+pay+' gold.')}
+    if(a==='cap-keep'&&P.fac&&P.fac!==Crown.rules){const e=P.fac;addHonor(e,-30,true);P.fac=null;Timed.of(P,'hostile').set(e,30);lines.push('You keep it for yourself. The '+FACS[e].n+' calls you a traitor.')}
+    if(to!=='player'&&to===Crown.rules)lines.push(t.name+' is your realm\'s now.');else if(to!=='player'){const pay=t.T.handover;P.gold+=pay;addHonor(to,15,true);lines.push('The '+FACS[to].n+' takes '+t.name+' and pays you '+pay+' gold.')}
     else lines.push(t.name+' is your fief now. Garrison it from the Fief tab when you enter.');
     t.owner=to;t.gar=to==='player'?2:4;Timed.of(t).set('turmoil',10);
     // (your conquest proclaimed: your band named as the taker, in the name of the realm it goes to; yours, so heard already)

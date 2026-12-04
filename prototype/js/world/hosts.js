@@ -46,6 +46,8 @@ class Host{
   static yours(){const ps=cparties().filter(p=>p.order==='follow'&&!p.inside&&!p.fight),ls=this.lords().filter(l=>!l.fight),seq=o=>o.cid?o.fseq||0:o.follow.seq||0;
     const m=[...ps,...ls].sort((a,b)=>seq(a)-seq(b));return m.length?new Host(P,m):null}
   static lords(){return W.lords.filter(l=>l.follow&&!l.dead&&!l.gone&&!l.held)}
+  // (how many lords your host holds: a ruler's more, world/crown.js)
+  static most(){return Crown.rules?CROWN.summon.max:HOSTS.lord.max}
   // (the host an army is in, or leads: yours, or the lord's you follow)
   static of(o){const h=this.yours();if(h&&(h.lead===o||h.members.includes(o)))return h;const u=this.leader();if(u&&(o===P||o===u))return new Host(u,[...this.campMembers(u),P]);
     const L=o.campaign?o:o.with&&W.lords.find(l=>l.id===o.with&&l.campaign&&!l.dead);return L?new Host(L,this.campMembers(L)):null}
@@ -103,7 +105,7 @@ class Host{
   static friend(l){return !!l&&!hostileTo(l.fac)&&(!!P.fac&&(P.fac===l.fac||relOf(P.fac,l.fac).s==='ally')||relWith(l)>=HOSTS.lord.rel)}
   // (why he will not follow you now: '' he may; false: not to be asked)
   static askWhy(l){const X=HOSTS.lord;if(!l||l.dead||l.follow||hostileTo(l.fac)||this.leader()===l)return false;const w=pr(l);if(!this.friend(l))return w.He+' does not know you well enough';
-    if(this.lords().length>=X.max)return 'Your host has lords enough';if(l.troops.length<X.troops)return w.He+' has too few men';if(l.state==='siege'||l.state==='relieve')return w.He+' has a siege to see to';return ''}
+    if(this.lords().length>=this.most())return 'Your host has lords enough';if(l.troops.length<X.troops)return w.He+' has too few men';if(l.state==='siege'||l.state==='relieve')return w.He+' has a siege to see to';return ''}
   // he follows you, for days; his line
   static lead(l,days){const X=HOSTS.lord,n=days||rint(...X.days);if(l.inside)l.leave();l.follow={since:G.day,until:G.day+n,seq:this.seq()};log(lordName(l)+' follows you for '+n+' days.','good','war');return n}
   static release(l,why){if(!l.follow)return;l.follow=null;if(!l.dead)lordThink(l);if(why)log(why,'gold','war')}

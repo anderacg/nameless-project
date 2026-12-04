@@ -487,8 +487,8 @@ definePlace('recruit',Barracks);
 class Hall extends Place{
   constructor(id){
     super(id,{n:'Lord’s hall',short:'Hall',ico:'hall',verbs:{'hall-talk':'talk',contract:'sign','end-contract':'end'}});
-    this.signing=new Choice({label:'Sign',need:t=>P.fac?'You serve a realm already':'',run:t=>{P.fac=t.owner;Timed.of(P,'hostile').clear(t.owner);log('You sign on with the '+FACS[t.owner].n+'. Their enemies are now yours.','gold')}});
-    this.ending=new Choice({label:'End contract',need:t=>P.fac===t.owner?'':'You do not serve them',run:t=>{P.fac=null;log('You end your contract with the '+FACS[t.owner].n+'.')}});
+    this.signing=new Choice({label:'Sign',need:t=>Crown.rules?'You rule the '+FACS[Crown.rules].n:P.fac?'You serve a realm already':'',run:t=>{P.fac=t.owner;Timed.of(P,'hostile').clear(t.owner);log('You sign on with the '+FACS[t.owner].n+'. Their enemies are now yours.','gold')}});
+    this.ending=new Choice({label:'End contract',need:t=>Crown.rules===t.owner?'You rule them':P.fac===t.owner?'':'You do not serve them',run:t=>{P.fac=null;log('You end your contract with the '+FACS[t.owner].n+'.')}});
   }
   // towns and castles have one; a village only while a lord is inside
   at(t){
@@ -499,7 +499,7 @@ class Hall extends Place{
     return '<div class="lab">Held by</div><p>'+(t.owner==='player'?'You hold '+t.name+'. Its reeve keeps the ledgers in the Steward’s office.':f?'The '+sw(t.owner)+'. Your honor with them: '+honorWith(t.owner)+'. '+(enemiesOf(t.owner).length?'At war with the '+enemiesOf(t.owner).map(sw).join(' and the ')+'.':'At peace.'):'No realm.')+'</p>'+
       '<div class="lab">Lords holding court</div>'+(ls.length?railCards(ls.map(l=>({fac:l.fac,name:lordName(l),role:cap1(lordWord(l))+' of the '+sw(l.fac),facts:[l.troops.length+' soldiers quartered here','Toward you: '+relTag(relWith(l))],
         acts:[['hall-talk',l.id,'Talk',hostileTo(l.fac)&&!lordSpares(l)?'Your realms are at odds':'']]}))):'<p class="muted">None today.</p>')+
-      (!t.T.contract||t.owner==='player'?'':'<div class="lab">Service</div>'+(P.fac===t.owner?railRow('Your contract','The '+f.n+' pays you '+Math.round(BAND_PAY.merc*100)+'% of your soldiers’ wages each day: '+mercPay()+'g now.',b(this.ending))
+      (!t.T.contract||t.owner==='player'?'':'<div class="lab">Service</div>'+(Crown.rules===t.owner?railRow('Your realm','You rule the '+f.n+' ('+Crown.yourTitle()+'). Its treasury pays '+Math.round(BAND_PAY.merc*100)+'% of your soldiers’ wages each day: '+mercPay()+'g now.'):P.fac===t.owner?railRow('Your contract','The '+f.n+' pays you '+Math.round(BAND_PAY.merc*100)+'% of your soldiers’ wages each day: '+mercPay()+'g now.',b(this.ending))
         :P.fac?'<p class="muted">You serve the '+sw(P.fac)+'.</p>':railRow('Mercenary contract','Serve the '+f.n+' for 1 gold per troop each day. Their enemies become yours.',b(this.signing))));
   }
   // a lord holding court: his own talk, Leave back here (input.js)

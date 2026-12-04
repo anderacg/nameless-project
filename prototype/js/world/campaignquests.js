@@ -2,7 +2,9 @@
 /* Campaign milestones use the quest journal, tracker, archive and save records. */
 const CAMPAIGN_GOALS={
   apex:{title:'Slay the Apex Beast',tag:'Hunt a legendary dragon',about:'Follow signs of a dragon into the wilds. Learn to read its attacks and bring back its trophy.'},
-  rivals:{title:'Break the Rival Lords',tag:'Defeat two veteran commanders',about:'Scout their companies and defeat both rivals. Bring a trained army or catch each commander away from their allies.'}
+  rivals:{title:'Break the Rival Lords',tag:'Defeat two veteran commanders',about:'Scout their companies and defeat both rivals. Bring a trained army or catch each commander away from their allies.'},
+  // (world/crown.js; the owner, 2026-12-04: "Add ambition, become a ruler where you make everyone respect you")
+  crown:{title:'Rise to the Crown',tag:'Rule a realm',about:'Win the respect of a realm\u2019s lords and people and claim its crown, or proclaim a realm of your own from your holdings (Journal, Crown).'}
 };
 const CAMPAIGN_LESSONS={
   job:'Take a job from a settlement notice board.',
@@ -114,6 +116,7 @@ class HeroAmbitionQuest extends StepQuest{
   choose(kind){
     if(this.stage!=='choose'||!Object.hasOwn(CAMPAIGN_GOALS,kind))return false;
     const t=campaignVenue();if(!t)return false;
+    if(kind==='crown'){this.ambition=kind;this.stage='crown';Object.assign(this,{title:CAMPAIGN_GOALS[kind].title,text:CAMPAIGN_GOALS[kind].about});log('Ambition chosen: '+this.title+'.','gold','story',this.journalKey);if(Crown.rules)this.complete();return true}
     const r=campaignRoll(kind+':'+P.home);
     if(kind==='apex'){
       const den=apexGround(r);if(!den)return false;
@@ -164,6 +167,7 @@ class HeroAmbitionQuest extends StepQuest{
   targetRival(){return this.rivals.find(o=>!o.won)}
   rivalSeat(o){return fiefsOf(o.fac).filter(t=>!t.gone&&Router.reach(P,t)).sort((a,b)=>qTiles(a,P)-qTiles(b,P))[0]}
   seek(){
+    if(this.stage==='crown')return null;
     if(this.stage==='briefing'){
       const t=campaignHolding(townBy(this.brief))?townBy(this.brief):campaignVenue();
       return campaignGoalAt(t,t?.name+' scouting report');
@@ -176,6 +180,7 @@ class HeroAmbitionQuest extends StepQuest{
   }
   todo(){
     if(this.stage==='choose')return 'Choose a campaign goal.';
+    if(this.stage==='crown')return 'Earn a realm\u2019s respect and press your claim, or proclaim your own realm (Journal, Crown).';
     if(this.stage==='briefing')return 'Visit the marked settlement to collect the scouting report.';
     if(this.stage==='feud'){
       const o=this.targetRival();return o?'Defeat '+o.name+' and '+CAMPAIGN_RIVALS[o.rank].style+'.':'Both rivals are defeated.';
@@ -185,10 +190,12 @@ class HeroAmbitionQuest extends StepQuest{
   progress(){return this.todo()}
   steps(){
     if(this.stage==='choose')return [['Choose an ambition.',false]];
+    if(this.stage==='crown')return [['Hold '+CROWN.proclaim.holdings+' holdings of your own, or win a realm\u2019s lords',playerFiefs().length>=CROWN.proclaim.holdings||FIDS.some(f=>Crown.claimSteps(f).every(s=>s.ok))],['Rule a realm.',!!Crown.rules]];
     if(this.ambition==='rivals')return [['Collect the scouting report.',this.stage==='feud'],...this.rivals.map(o=>['Defeat '+htmlText(o.name)+' · '+CAMPAIGN_RIVALS[o.rank].style,o.won])];
     return [['Collect the hunters’ report.',this.stage!=='briefing'],...(this.trial?[['Defeat the beast on the trail.',this.stage==='apex']]:[]),['Slay '+htmlText(this.den.name)+'.',false]];
   }
   readiness(){
+    if(this.stage==='crown')return '';
     if(this.stage==='feud'){
       const o=this.targetRival(),l=o&&W.lords.find(l=>l.id===o.id);
       return l&&!l.dead?'Company outlook: '+campaignDanger(l.power()*lordTac([l]))+'. '+CAMPAIGN_RIVALS[o.rank].hint:'The rival company is regrouping.';
@@ -259,6 +266,7 @@ worldOn('company:camped',()=>Campaign.lesson('rest'));
 worldOn('company:hired',()=>Campaign.lesson('train'));
 worldOn('monster:slain',({monster})=>Campaign.ambition()?.slain(monster));
 worldOn('lord:beaten',({lord})=>Campaign.ambition()?.beaten(lord));
+worldOn('crown:taken',()=>{const q=Campaign.ambition();if(q?.stage==='crown')q.complete()});
 worldOn('battle:ended',({enc,how})=>{
   if(how==='won'){Campaign.lesson('field');Campaign.lesson('train')}
   if(enc?.ref?.campaignStage==='apex'&&enc.bossFell){const q=Campaign.ambition();if(q){W.monsters=W.monsters.filter(m=>m!==enc.ref);q.slain(enc.ref)}}

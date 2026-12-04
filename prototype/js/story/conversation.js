@@ -61,7 +61,7 @@ class LordSpeaker extends Speaker{
   temper(){return lordTemper(this.o)}
   tag(){const [,n,c]=relLevel(relWith(this.o));return [n,c]}
   knowsTemper(){return insightLv()>=2||!!TalkMemory.all[this.key]?.temper}
-  sub(){const l=this.o,f=FACS[l.fac];return cap1(lordWord(l))+' of the <span style="color:'+f.col+'">'+f.n+'</span>, leading '+l.troops.length+' soldiers (power '+l.power()+' vs your '+partyPower()+')'+(this.knowsTemper()?', '+this.temper():'')}
+  sub(){const l=this.o,f=FACS[l.fac];return (Crown.roleOf(l)||cap1(lordWord(l)))+' of the <span style="color:'+f.col+'">'+f.n+'</span>, leading '+l.troops.length+' soldiers (power '+l.power()+' vs your '+partyPower()+')'+(this.knowsTemper()?', '+this.temper():'')}
   // (his first words: what he holds against you first (a threat a month, a slight a week), else by his temper)
   greet(again){const m=TalkMemory.mine(this.key)?TalkMemory.all[this.key]:{},G0=DIALOGUE.greet.lord,g=G0[this.temper()]||G0;
     return this.fill(m.threat!=null&&G.day-m.threat<=30?G0.threatened:m.slight!=null&&G.day-m.slight<=7?G0.slighted:again?g.again:g.first)}
@@ -118,7 +118,7 @@ class LordSpeaker extends Speaker{
       // (his house, the rule on: told only to a close friend, world/lineage.js LordHouse#tell)
       ...(DEATH.on?[{act:'lr-house',arg:l.id,label:'Tell me of your house',short:pr(l).his+' house',topic:'talk',why:LordHouse.of(l).tellWhy(l)}]:[]),
       ...this.aims(),
-      ...(this.cv?.aim?[]:relReplies(l)),...Questbook.replies(l).map(r=>({...r,topic:'work'})),...(this.cv?.aim||hostileTo(l.fac)?[]:QuestTalk.rows(this))]}
+      ...(this.cv?.aim?[]:relReplies(l)),...(this.cv?.aim?[]:Crown.replies(l)),...Questbook.replies(l).map(r=>({...r,topic:'work'})),...(this.cv?.aim||hostileTo(l.fac)?[]:QuestTalk.rows(this))]}
   aimLabel(id){return this.fill(DIALOGUE.checks[id].label)}
   // (what you can try to win of him (an aim: praise him, his soldiers, his company, tribute); an aim open (cv.aim), its ways instead)
   aims(){const l=this.o,C=DIALOGUE.checks,cv=this.cv,topicOf=id=>id==='flatter'||id==='threaten'?'sway':'ask';

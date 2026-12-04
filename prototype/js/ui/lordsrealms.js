@@ -8,7 +8,7 @@ const journalRealms=()=>FIDS.filter(f=>KNOWLEDGE.knowsRealm(f));
 const journalReport=l=>{const r=KNOWLEDGE.lords[l.id];return r?'Last known, day '+r.at+(r.day>r.at?' (heard day '+r.day+')':'')+': '+htmlText(r.text):'Last known: whereabouts unknown'};
 function realmsPage(){
   const fs=journalRealms(),known=TOWNS.filter(t=>Object.hasOwn(KNOWLEDGE.holdings,t.name)),sw=f=>'<span style="color:'+FACS[f].col+'">'+FACS[f].n+'</span>';
-  return '<div class="lab">Your standing</div><p>'+(P.fac?'You serve the '+sw(P.fac)+' as a mercenary, for '+troopCount()+' gold a day.':'You are independent. Sign a mercenary contract in a town tavern.')+
+  return '<div class="lab">Your standing</div><p>'+(Crown.rules?'You rule the '+sw(Crown.rules)+' as its '+Crown.yourTitle()+' (the Journal\'s Crown).':P.fac?'You serve the '+sw(P.fac)+' as a mercenary, for '+troopCount()+' gold a day.':'You are independent. Sign a mercenary contract in a town tavern.')+
     fs.filter(f=>!P.fac&&Timed.of(P,'hostile').has(f)).map(f=>' The '+sw(f)+' is hostile to you until day '+Timed.of(P,'hostile').end(f)+'.').join('')+'</p>'+
     (playerFiefs().length?'<div class="lab" style="margin-top:6px">Your fiefs</div>'+playerFiefs().map(t=>'<div class="row"><div class="info"><strong>'+t.name+'</strong><small>'+t.label+', garrison '+t.gar+', '+fiefIncome(t)+' gold a day'+(besieged(t)?', <span class="bad">under siege</span>':'')+'</small></div></div>').join(''):'')+
     (P.siege?'<p class="gold">You are besieging '+P.siege.town+' (day '+P.siege.days+').</p>':'')+
