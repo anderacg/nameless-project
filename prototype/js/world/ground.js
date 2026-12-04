@@ -2,11 +2,18 @@
 // Ground as painted: cached chunks first, existing tile/height fallbacks otherwise. Coordinates are map pixels.
 // Water describes the ground beneath a bridge; onDeck describes the walkable surface above it.
 const WorldGround={
-  depth(x,y){x=Math.floor(x);y=Math.floor(y);if(!drawnWet(x,y))return 0;const i=Math.floor(y/TILE)*MW+Math.floor(x/TILE),dt=waterDepths(WM)[i],D=dt<0?WATER.open:dt;
+  depth(x,y){x=Math.floor(x);y=Math.floor(y);if(!drawnWet(x,y)||this.ice(x,y))return 0;const i=Math.floor(y/TILE)*MW+Math.floor(x/TILE),dt=waterDepths(WM)[i],D=dt<0?WATER.open:dt;
   const cx=Math.floor(x/CHUNK),cy=Math.floor(y/CHUNK),c=WorldArt.chunks.get(cy*WorldArt.cols+cx);if(!c||!c.shd)return D;
   const sd=c.shd[(y-cy*CHUNK)*c.cv.width+x-cx*CHUNK];return D*Math.min(1,(sd+.5)/WATER.draw.ramp)},
   wet(x,y){x=Math.floor(x);y=Math.floor(y);if(typeof WorldArt==='undefined'||x<0||y<0||x>=MW*TILE||y>=MH*TILE)return false;const cx=Math.floor(x/CHUNK),cy=Math.floor(y/CHUNK),c=WorldArt.chunks.get(cy*WorldArt.cols+cx);
   if(c&&c.wet){const w=c.cv.width,v=c.wet[(y-cy*CHUNK)*w+x-cx*CHUNK];if(v!==undefined)return v>0}return waterBand(Math.floor(y/TILE)*MW+Math.floor(x/TILE))>0},
+  // (drawn frozen: the tundra's shallows painted as ice (gfx/tileatlas.js, its chunk's rec.ice). Water still for the ways, camps and
+  //  herds' paths (wet), but what stands on it stands on it: no wading, no swimming, none cut off at its legs (the owner, 2026-12-04:
+  //  "Please assess all sprite get cutting off issue. Check the wildlife in the picture": deer on a frozen lake's edge cut at the knee)
+  ice(x,y){x=Math.floor(x);y=Math.floor(y);if(typeof WorldArt==='undefined'||x<0||y<0||x>=MW*TILE||y>=MH*TILE)return false;const cx=Math.floor(x/CHUNK),cy=Math.floor(y/CHUNK),c=WorldArt.chunks.get(cy*WorldArt.cols+cx);
+  return !!(c&&c.ice&&c.ice[(y-cy*CHUNK)*c.cv.width+x-cx*CHUNK])},
+  // (open water as drawn: wet and not frozen; what a thing there wades or swims in)
+  open(x,y){return this.wet(x,y)&&!this.ice(x,y)},
   height(x,y){if(!isFinite(x)||!isFinite(y)||typeof WorldArt==='undefined')return 0;x=Math.floor(x);y=Math.floor(y);if(x<0||y<0||x>=MW*TILE||y>=MH*TILE)return 0;
   const WA=WorldArt,cx=Math.floor(x/CHUNK),cy=Math.floor(y/CHUNK),c=WA.chunks.get(cy*WA.cols+cx);
   if(c&&c.lift){const w=c.cv.width,v=c.lift[(y-cy*CHUNK)*w+x-cx*CHUNK];if(v!==undefined)return v/(c.fr||1)}
@@ -17,7 +24,7 @@ const WorldGround={
   at(x,y,out={}){
     const height=liftAt(x,y),shift=this.bridge(x,y);
     out.x=x;out.y=y;out.height=height;out.shift=shift;out.onDeck=!!(shift&&shift[2]);
-    out.wet=drawnWet(x,y);out.depth=out.wet?drawnDepth(x,y):0;
+    out.ice=this.ice(x,y);out.wet=drawnWet(x,y)&&!out.ice;out.depth=out.wet?drawnDepth(x,y):0;
     out.drawX=x+(shift?shift[0]:0);out.drawY=y-height+(shift?shift[1]:0);
     return out;
   }

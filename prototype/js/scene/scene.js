@@ -50,11 +50,15 @@ function sceneTalk(n){
   if(n.lord){const l=W.lords.find(x=>x.id===n.lord);if(l&&!l.dead)return lordMeet(l);return}
   if(n.guard)return new Conversation(new GuardSpeaker(n,t)).say(hostileTo(t.owner)?'Keep your hand off your sword, stranger.':'Move along. The gate shuts at nightfall.').show({close:['scene-back',null,'Back to the streets']});
   const R=SCENE_ROLES[n.role];
+  // (the priest, in the dialogue box: their blessing, and the quests of the temple as the page's buttons)
   if(n.role==='priest'){const fresh=t.blessDay!==G.day;if(fresh){t.blessDay=G.day;P.morale=clamp(P.morale+BLESSING.morale,0,100);updateHUD(true)}
-    return sceneSay(R.n,'&ldquo;'+prFill(R.say,null)+'&rdquo;'+(fresh?'<br><span class="good">You rest in the cool of the temple. Morale +'+BLESSING.morale+'.</span>':'<br><span class="muted">You have prayed here today.</span>')+'</p><div class="btns">'+Questbook.priest(t)+'</div><p>')}// (the questbook's: story/questbook.js)
+    return new Conversation(new PieceSpeaker({role:'priest',t,key:'priest:'+t.name,name:R.n,sub:'Of the temple of '+t.name})).say(prFill(R.say,null))
+      .say(fresh?'<span class="good">You rest in the cool of the temple. Morale +'+BLESSING.morale+'.</span>':'<span class="muted">You have prayed here today.</span>',true)
+      .show({body:'<div class="btns">'+Questbook.priest(t)+'</div>',close:['scene-back',null,'Back to the streets']})}
+  // (a building's keeper: its page, and they speak in the dialogue box: story/conversation.js KeeperSpeaker)
+  if(R.tab&&G.town&&KEEPERS[R.tab]){G.town.tab=R.tab;G.town.bld=null;G.town.direct=true;G.town.inScene=true;G.mode='town';renderTown();updateHint();return act('talk-keeper',R.tab)}// (the questbook's: story/questbook.js)
   if(R.tab&&G.town){G.town.tab=R.tab;G.town.bld=null;G.town.direct=true;G.town.inScene=true;G.town.greet=R.n+': &ldquo;'+prFill(R.say,null)+'&rdquo;';G.mode='town';renderTown();updateHint()}
 }
-function sceneSay(who,html){showPanel('<h2>'+who+'</h2><p>'+html+'</p>'+nav(null,['scene-back',null,'Back to the streets']))}
 // a townsperson's news: the place itself, a war, a monster abroad, or idle talk
 function sceneGossip(t){
   const opts=[...SCENE_GOSSIP];ensureEcon(t);

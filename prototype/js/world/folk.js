@@ -245,7 +245,8 @@ function workerMeet(f,from){
   const cv=new Conversation(new WorkerSpeaker(f,t)).say(mem?warySay(f):(foodDays(t)<2?'There is hardly any bread left in '+t.name+'.':t.pros>70?'Good times in '+t.name+'.':'We get by.')+(short.length?' We are short of '+short.join(', ')+'.':'')+(glut.length?' There is plenty of '+glut.join(', ')+'.':''));if(rum)cv.say('And have you heard? '+rum);
   const body='<p class="muted">'+t.name+': '+t.pop+' people, prosperity '+Math.round(t.pros)+'%, food for '+foodDays(t)+' days.'+(mem?' <span class="bad">They remember what you did.</span>':'')+'</p>'+
     railKeyActions(workerDeeds(t,f),own?'':'Robbing or press-ganging: reputation in '+t.name+' falls, the '+(t.owner?FACS[t.owner].n:'owner')+' resents it, and its workers flee the fields for a while.'),close=['dlg-close',null,'Leave'];
-  cv.show(from?{rail:[from,'folk','wk'],body,back:['wk-back',null,'Back'],close}:{body,close});
+  // (in the dialogue box, over the map or the estate's window: Back to the estate's people; the owner, 2026-12-04: "Make sure the dialogue is apply every where")
+  cv.show(from?{body,back:['wk-back',null,'Back'],close}:{body,close});
 }
 // his deeds: Hire; someone else's worker, Rob and Press-gang (each asks first: wk-ask)
 // (whoever you take on joins as what he is, a farmer, a woodcutter, a miner: tier 0, trained up to a levy (data/units.js peasantKind))

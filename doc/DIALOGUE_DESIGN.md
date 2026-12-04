@@ -200,7 +200,7 @@ Measured on a phone (844×390), 2026-12-04:
 | A companion | `CompanionSpeaker` (Army → Role → Talk with) | the box over the camp or map |
 | A story page with a speaker | `ChoicePage` with `page.who` | the box: the page's text as their words, its choices as rows |
 | A story page with no speaker | `ChoicePage` | stays a window (it is a narrator, not a person) |
-| A shop's keeper | a greeting line, then the shop | the greeting in the box; Trade as a row opens the shop |
+| A shop's keeper | a greeting line, then the shop | built (2026-12-04): the shop first, the keeper over it with Talk; in the box their wares a row back to the shop |
 
 ### 11.6 Townsfolk get a little more to say
 
@@ -247,6 +247,8 @@ Their words by trade and culture later (§9 "Later").
 ### 11.9 For the owner to decide
 
 **Answered (the owner, 2026-12-04):** "1. Portraits (if no portrait use sprite) 2. On with toggle 3. Ok 4. Ok 5. Ok 6. Ok 7. Ok". So: the painting in the box (`TALK_ART`; with none, the sprite of `TALK_PIC`); typing on at 60 a second, a setting to turn it off; your line echoed; the facts behind **i**, larger on a wide desktop; the dock; Not now one dashed row; the map's controls hidden while the box is up.
+
+**Keepers and the box everywhere (built 2026-12-04; the owner: "Make sure the dialogue is apply every where, like people in building as well"; asked, "Shop first, Talk button"):** §11.5's shop row as built: each place of a holding (`ui/town.js` `PLACES`) with a keeper (`KEEPERS`, data/dialogue.js) shows them over its page (`keeperHead`: face, name, today's greeting, Talk); Talk opens `KeeperSpeaker` (a `FolkSpeaker`: news and work) in the box, its first reply their wares (back to the page), then their question (`KeeperSpeaker.TELL`). The street scene's keepers open their place with the box over it. `PieceSpeaker` gives a one-page speaker the box: the priest, a watch's captain (world/patrols.js), a lord's offer and a marshal's call (world/hosts.js). A worker opened from an estate's window speaks in the box, Back to its people (no longer its rail). Still windows: pages with no one speaking (a site, a narrator's story page), and the story pages with someone speaking that have a body of their own. Tests: `tests/keepers.js`; `scenes`, `patrols`, `estateui` updated.
 
 **As built:** the box is the panel itself (`.panel.talkbox`, style.css 8g; its parts placed by a grid over the conversation's own markup, so every test's selector still finds them); sized by the game screen (container units), stacked on a narrow one. Typing marks the unsaid letters with a CSS highlight, so the text itself is whole from the start. A tap on the text shows it all, then turns to the next part (▼ i/n). The Log keeps the talk's earlier lines in the box, hidden until opened. A story page with someone speaking (`page.who`) and no body of its own opens in the box too, its choices numbered on the right.
 

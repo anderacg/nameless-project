@@ -187,6 +187,54 @@ class FolkSpeaker extends Speaker{
     if(k==='work'){this.offers=this.workOffers();cv.topic='work';const n=this.offers.length;cv.say(n>1?D.many.replace('{n}',n):n?D.one:D.none)}
     cv.reshow()}
 }
+/* someone with their piece to say on a page of its own (the owner, 2026-12-04: "Make sure the dialogue is apply every where"): a
+   watch's captain stopping you (world/patrols.js), a lord riding up or his marshal's call (world/hosts.js), a temple's priest
+   (scene/scene.js): w {role (their face's, TALK_PIC and TALK_ART, of o and t), key, name, sub, facts (over their words), replies (the
+   page's buttons: {act, arg, label, why, primary}, their own systems' acts)}; their words the talk's lines */
+class PieceSpeaker extends Speaker{
+  constructor(w){super(w.o??null,w.t);this.w=w}
+  get role(){return this.w.role||'folk'}
+  get key(){return this.w.key||this.role}
+  name(){return this.w.name}
+  sub(){return this.w.sub||''}
+  get factsSaid(){return !!this.w.facts}
+  facts(){return this.w.facts||''}
+  greet(){return ''}
+  replies(){return this.w.replies||[]}
+}
+/* a building's keeper (data/dialogue.js KEEPERS; the owner, 2026-12-04: "Make sure the dialogue is apply every where, like people in
+   building as well", "Shop first, Talk button"): one of the holding's people, their name by its seed, over its place's page (ui/town.js
+   keeperHead) with today's greeting and Talk. In the box: their wares (back to the page), their own question (TELL: what the place
+   knows), and news and work as any townsperson's */
+class KeeperSpeaker extends FolkSpeaker{
+  // (their name: the holding's own turn through its race's names, each keeper the next by a step, so no two of one holding share one)
+  constructor(place,t){const K=KEEPERS[place],race=t.races?.[0]||'human',N=FOLK_NAMES[race]||FOLK_NAMES.human,h=folkHash(t.name),i=Object.keys(KEEPERS).indexOf(place),st=N.length%7?7:5;
+    super({id:'keep:'+t.name+':'+place,name:N[((h>>>16)+i*st)%N.length],v:(folkHash(t.name+'|'+place)>>>8)%4,race,role:K.role,keeper:place},t);this.place=place;this.K=K}
+  get role(){return 'keeper'}
+  get key(){return 'keeper:'+this.t.name+':'+this.place}
+  sub(){return cap1(this.K.n)+' of '+this.t.name}
+  greet(again){const L=again&&this.K.again||this.K.say;return this.fill(L[folkHash(this.key+'|'+G.day)%L.length])}
+  // (their greeting today, over the place's page: as the box would open with it)
+  line(){return this.greet(TalkMemory.mine(this.key))}
+  replies(){return [{act:'talk-keeper-wares',arg:this.place,label:this.K.wares,primary:true},!this.asked?.ask&&{act:'talk-ask',arg:'folk',label:this.K.ask},...super.replies()]}
+  act(k,cv){if(k!=='ask')return super.act(k,cv);const a=this.asked||(this.asked={});if(a.ask)return;a.ask=true;
+    cv.say(this.K.ask,false,heroName()||'You').say(KeeperSpeaker.TELL[this.place]?.(this.t)||'Nothing worth telling.');cv.reshow()}
+  static and(a){return a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a.join('')}
+  // (what each place knows, said in answer to your question)
+  static TELL={
+    trade:t=>{ensureEcon(t);const gs=Object.keys(GOODS).filter(itemGood),of=s=>gs.filter(g=>marketState(t,g)===s).slice(0,2).map(g=>GOODS[g].n.toLowerCase()),a=of('shortage'),b=of('surplus');
+      return (a.length?'We are short of '+KeeperSpeaker.and(a)+'. Bring some and I pay well.':'Nothing is short just now.')+(b.length?' There is more '+KeeperSpeaker.and(b)+' than anyone wants.':'')},
+    smith:t=>{ensureEcon(t);const s=marketState(t,'steel');return s==='shortage'?'Steel is short here, so my prices are up. Bring your own and I ask only for the work.':
+      s==='surplus'?'Plenty of good steel this week. A fair time to buy.':'Good metal, fair prices. Bring your own and I ask only for the work.'},
+    tavern:t=>{const c=compsHere(t).map(id=>COMPS[id].n);return c.length?KeeperSpeaker.and(c)+(c.length>1?' are':' is')+' by the fire, looking for work.':'Only the usual crowd tonight. A bed is yours, if you want one.'},
+    stable:t=>{const s=stableStock(t).map(id=>ITEMS[id]).sort((a,b)=>b.v-a.v)[0];return s?'The '+s.n.toLowerCase()+'. Not cheap, but worth every coin.':'Nothing worth your coin today, I am afraid.'},
+    recruit:t=>{const n=Math.floor(t.vol||0);return n?n+' here would take up arms, if the pay is right.':'No one left who would take up arms, not this week.'},
+    hall:t=>{const l=lordsInside(t).filter(l=>!l.gone);return l.length?l[0].name+' holds court here today.'+(l.length>1?' '+(l.length-1)+' more with '+pr(l[0]).him+'.':''):'The lord is away. You may wait, or leave word.'},
+    tourney:t=>'The town\'s champion. Nobody has beaten '+(folkHash(t.name)%2?'her':'him')+' this season.',
+    prison:t=>{const n=Prisons.of(t.name).length;return n?n+' behind these bars. Some go free, for a price.':'Empty, for once. Keep it that way.'},
+    fief:t=>'Food for '+foodDays(t)+' days, prosperity '+Math.round(t.pros)+'%, and '+fiefIncome(t)+' gold a day to your purse.'
+  };
+}
 // a holding's giver (world/givers.js): who gave you work there, or whom you carry word to; met at its notice board (story/questtalk.js:
 // your quests for them are their talk's choices)
 class GiverSpeaker extends Speaker{
@@ -306,7 +354,11 @@ onAct('talk-',(a,arg)=>{
   if(a==='talk-topic'){const cv=Conversation.now;if(!cv||ov.hidden)return;cv.topic=arg||null;cv.aim=null;cv.reshow();return}
   if(a==='talk-comp'){if(!P.comps[arg]||P.comps[arg].jail||!['char','dialog'].includes(G.mode))return;G.mode='dialog';const sp=new CompanionSpeaker(arg);sp.show(new Conversation(sp));return}
   if(a==='talk-back'){hidePanel();G.mode='world';openChar();return}
+  if(a==='talk-keeper'){const t=G.town?.ref;if(!t||!KEEPERS[arg]||G.town.tab!==arg)return;G.mode='dialog';new Conversation(new KeeperSpeaker(arg,t)).show({close:['talk-keeper-wares',arg,'Back to the '+(PLACES[arg].short||PLACES[arg].n).toLowerCase()]});return}
   const cv=Conversation.now,sp=cv?.sp;
+  // (a keeper's: their wares back to the page; their question, news and work as anyone's)
+  if(sp instanceof KeeperSpeaker){if(!G.town||G.mode!=='dialog')return;if(a==='talk-keeper-wares'){Conversation.now=null;renderTown();return}
+    if(a==='talk-job-info'||a==='talk-job-take')return sp.jobAct(a,arg,cv);if(arg==='folk')sp.act(a.slice(5),cv);return}
   if(sp instanceof CompanionSpeaker){if(sp.o===arg&&P.comps[arg])sp.act(a.slice(5),cv);return}
   if(sp instanceof FolkSpeaker){if(ov.hidden||!G.modal||!['world','scene'].includes(G.mode))return;
     if(a==='talk-folk-leave'&&G.mode==='world'){Conversation.now=null;hidePanel();return}

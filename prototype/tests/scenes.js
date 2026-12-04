@@ -36,12 +36,13 @@ try{
  // ---- talking: click someone, walk there, and their tab opens
  const inn=S.npcs.find(n=>n.role==='innkeeper');p.x=S.start.x;p.y=S.start.y;const c=t.sceneCam(S);t.sceneClick((inn.x-c.x)*t.SCENE_ZOOM,(inn.y-6-c.y)*t.SCENE_ZOOM);
  let i=0;for(;i<400&&G.mode==='scene';i++)t.updateScene(.05);
- ok(G.mode==='town'&&G.town.tab==='tavern'&&/Innkeeper/.test(panel())&&/Back to the streets/.test(panel()),'clicking the innkeeper walks you over and opens the tavern ('+i+' steps)');
+ ok(G.mode==='dialog'&&G.town.tab==='tavern'&&document.getElementById('panel').classList.contains('talkbox')&&/Innkeeper/.test(panel()),'clicking the innkeeper walks you over: they speak in the dialogue box, over the tavern ('+i+' steps)');
+ t.act('talk-keeper-wares','tavern');ok(G.mode==='town'&&/Back to the streets/.test(panel()),'their wares: the tavern\'s page, Back to the streets');
  t.act('tab','trade');ok(G.town.inScene&&/Trade|Buy/.test(panel()),'the other tabs stay at hand');
  t.act('leave');ok(G.mode==='scene'&&!G.modal&&G.scene===S,'Back to the streets returns to the town');
- const cap=S.npcs.find(n=>n.role==='captain');p.x=cap.x;p.y=cap.y;t.sceneUse();ok(G.town.tab==='recruit','the captain of the guard opens recruiting');esc();ok(G.mode==='scene','Esc closes it back to the street');
+ const cap=S.npcs.find(n=>n.role==='captain');p.x=cap.x;p.y=cap.y;t.sceneUse();ok(G.town.tab==='recruit'&&G.mode==='dialog','the captain of the guard speaks, over the recruiting');esc();ok(G.mode==='town'&&G.town.tab==='recruit','Esc: the recruiting');esc();ok(G.mode==='scene','Esc again closes it back to the street');
  // ---- the temple and the townsfolk
- const pr=S.npcs.find(n=>n.role==='priest');const m0=P.morale=50;p.x=pr.x;p.y=pr.y;t.sceneUse();ok(P.morale===m0+t.BLESSING.morale&&/Morale/.test(panel()),'the priest blesses you');t.act('scene-back');
+ const pr=S.npcs.find(n=>n.role==='priest');const m0=P.morale=50;p.x=pr.x;p.y=pr.y;t.sceneUse();ok(P.morale===m0+t.BLESSING.morale&&/Morale/.test(panel())&&document.getElementById('panel').classList.contains('talkbox'),'the priest blesses you, in the dialogue box');t.act('scene-back');
  t.sceneUse();ok(P.morale===m0+t.BLESSING.morale&&/prayed here today/.test(panel()),'once a day');esc();ok(G.mode==='scene'&&!G.modal,'Esc closes the talk');
  const f=S.folk[0];p.x=f.x;p.y=f.y;S.npcs.forEach(n=>{n.x+=999});t.sceneUse();ok(/&ldquo;|“/.test(panel()),'townsfolk share gossip');S.npcs.forEach(n=>{n.x-=999});
  const job=t.makeQuest('courier',tw),count=P.quests.length;P.jobs[tw.name]={day:G.day,list:[job]};

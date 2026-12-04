@@ -23,14 +23,17 @@ Kit.suite(({ok,info})=>{
    ok(/Have it made, of your own materials/.test(pn.textContent)&&[...pn.querySelectorAll('[data-act="commission-tier"]')].some(b=>b.dataset.arg==='2'),'carrying steel, the smith offers to make you a piece of it (Iron)');
    t.act('commission-tier','2');pn=document.getElementById('panel');const mk=[...pn.querySelectorAll('[data-act="commission-make"]')],sw=mk.find(b=>b.dataset.arg===id);
    ok(mk.length>=10&&sw&&!sw.disabled,'its pieces at that tier, each a button ('+mk.length+')');
-   const fee=+(sw.closest('.row').querySelector('.gold').textContent.replace('g','')),list=t.gearPrice(id);
-   ok(fee>0&&fee<list*C.work,'its fee the work, less what is left of your bar: '+fee+'g (the piece '+list+'g, its work '+Math.round(list*C.work)+'g)');
+   const gtx=sw.closest('.row').querySelector('.gold').textContent,fee=gtx[0]==='+'?-parseInt(gtx.slice(1)):parseInt(gtx),list=t.gearPrice(id),SM=t.PLACES.smith;
+   ok(fee===SM.cmFee(id,ash)&&fee<list*C.work,'its fee the work, less what is left of your bar at this market: '+gtx+' (the piece '+list+'g, its work '+Math.round(list*C.work)+'g; a + the smith paying you)');
    const st0=ash.stock.steel||0,g0=P.gold;sw.click();
-   ok(t.invCount('gear',id)===1&&t.goodN('steel')===2&&P.gold===g0-fee,'made: the sword yours, one bar of steel and '+fee+'g gone ('+bag()+')');
+   ok(t.invCount('gear',id)===1&&t.goodN('steel')===2&&P.gold===g0-fee,'made: the sword yours, one bar of steel gone, '+gtx+' ('+bag()+')');
    ok(Math.abs((ash.stock.steel||0)-st0-(1-m.steel))<1e-6,'what is left of the bar into its stores (+'+(+(1-m.steel).toFixed(2))+' steel)');
-   P.gold=0;t.act('tab','smith');pn=document.getElementById('panel');const b2=[...pn.querySelectorAll('[data-act="commission-make"]')].find(b=>b.dataset.arg===id);
-   ok(b2&&b2.disabled&&b2.title==='Not enough gold','no gold, no work');P.gold=1e6;
-   t.goodTake('steel',2);t.act('tab','smith');pn=document.getElementById('panel');ok(!pn.querySelector('[data-act="commission-make"]'),'no metal, nothing to make of it')}
+   {const s1=ash.stock.steel;ash.stock.steel=5000;P.gold=0;t.act('tab','smith');pn=document.getElementById('panel');const ml=t.gearId('mail',2),b2=[...pn.querySelectorAll('[data-act="commission-make"]')].find(b=>b.dataset.arg===ml);
+    ok(SM.cmFee(ml,ash)>0&&b2&&b2.disabled&&b2.title==='Not enough gold','where steel is cheap, a mail\'s work costs you ('+SM.cmFee(ml,ash)+'g; a sword\'s '+SM.cmFee(id,ash)+'g): no gold, no work');P.gold=1e6;ash.stock.steel=s1}
+   {const s1=ash.stock.steel;ash.stock.steel=0;t.act('tab','smith');const r=[...document.querySelectorAll('#panel [data-act="commission-make"]')].find(b=>b.dataset.arg===id)?.closest('.row'),g1=P.gold;
+    const f=SM.cmFee(id,ash),shown=r.querySelector('.gold').textContent;r.querySelector('button').click();
+    ok(f<0&&shown==='+'+(-f)+'g'&&/pays you for the rest/.test(r.textContent)&&P.gold===g1-f,'where steel is dear, the rest of your bar is worth more than the work: the smith pays you the difference ('+shown+', paid '+(P.gold-g1)+'g)');ash.stock.steel+=s1}
+   t.goodTake('steel',1);t.act('tab','smith');pn=document.getElementById('panel');ok(!pn.querySelector('[data-act="commission-make"]'),'no metal, nothing to make of it')}
   {const id=t.gearId('gloves',2);t.invAdd('good','steel',1);t.act('tab','smith');t.act('commission-tier','2');const pn=document.getElementById('panel'),b=[...pn.querySelectorAll('[data-act="commission-make"]')].find(x=>x.dataset.arg===id);
    ok(b&&b.disabled&&/leather/.test(b.title),'gloves need leather too: "'+(b&&b.title)+'"');
    t.invAdd('good','leather',1);t.act('tab','smith');const b2=[...document.querySelectorAll('#panel [data-act="commission-make"]')].find(x=>x.dataset.arg===id);

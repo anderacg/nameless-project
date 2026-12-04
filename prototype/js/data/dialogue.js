@@ -120,6 +120,22 @@ const DIALOGUE={
     realm:'You will be held until someone pays for you.',broker:'I paid good silver for you. Now you will pay me back, with a little on top.',
     you:'Let me go. You will gain nothing by holding me.',no:'You talk too much. The price just went up.'}
 };
+/* a building's keeper (story/conversation.js KeeperSpeaker; the owner, 2026-12-04: "Make sure the dialogue is apply every where, like
+   people in building as well", then "Shop first, Talk button"): who keeps each of a holding's places, by its place (ui/town.js
+   PLACES). role: their trade (their painting's, NamedPortraits.town; art 'melee': their race's soldier's); look: their sprite's
+   (personPic); n: what they are; say: their greetings (one a day), again once you have met; wares: the reply back to the place's
+   page; ask: your question of them, its answer what the place knows (KeeperSpeaker.TELL) */
+const KEEPERS={
+  trade:{role:'merchant',look:'merchant',n:'merchant',say:['Fresh goods, fair prices. Mostly fair.','Buying or selling? Either way, come closer.','No harm in looking, friend.'],again:['Back again? Good. Business is slow.','{you}! Come, see what came in.'],wares:'Show me your goods',ask:'What sells well here?'},
+  tavern:{role:'innkeeper',look:'innkeeper',n:'innkeeper',say:['A bed, a meal, and sellswords by the fire.','Sit, sit. What will it be?','Mind the floor, it was just swept.'],again:['{you}! Your usual table is free.','Back already? The ale is fresh.'],wares:'What do you have tonight?',ask:'Who is drinking here tonight?'},
+  smith:{role:'smith',look:'smith',n:'smith',say:['Blades, mail and arrows. Mind the sparks.','Strike while the iron is hot, they say.','Something to mend, or something new?'],again:['{you}. That blade of yours holding up?','Back again. What do you need?'],wares:'Show me your wares',ask:'How is your metal?'},
+  stable:{role:'groom',look:'groom',n:'stablemaster',say:['Good horses, if you can pay for them.','Careful, that grey one bites.','Looking for a mount?'],again:['{you}. Come to see the horses again?'],wares:'Show me the horses',ask:'Which would you ride?'},
+  recruit:{role:'captain',look:'guard',art:'melee',n:'sergeant',say:['Looking for fighters? Some here would follow you.','Stand straight when you talk to me.','You hiring, or just looking?'],again:['{you}. Come for more men?'],wares:'Who would follow me?',ask:'How are the men here?'},
+  hall:{role:'steward',look:'steward',n:'steward',say:['The lord\'s hall. State your business.','You may wait. The lord is busy.'],again:['{you}. Back to see the lord?'],wares:'Take me in',ask:'Is the lord here?'},
+  tourney:{role:'herald',look:'steward',n:'herald',say:['The lists are open! Who will face the champion?','Steel and glory! Who will try the champion?'],again:['{you}! Back for another bout?'],wares:'Show me the lists',ask:'Who is the champion?'},
+  prison:{role:'gaoler',look:'guard',art:'melee',n:'gaoler',say:['No visitors without good reason.','Keys don\'t come cheap, stranger.'],again:['You again. Who is it this time?'],wares:'Show me who you hold',ask:'Who is behind these bars?'},
+  fief:{role:'reeve',look:'steward',n:'reeve',say:['Welcome home, my {you.lord}. The ledgers are ready.','My {you.lord}. There is much to see to.'],wares:'Show me the ledgers',ask:'How fares the holding?'}
+};
 // a lord's temper (drawn once, from the stream talk, at your first meeting): how he speaks, and what moves him
 const TEMPERS=['proud','honourable','greedy','cunning','kind'];
 const TALK_PIC={
@@ -129,7 +145,9 @@ const TALK_PIC={
   folk:(n,t)=>personPic('folk',t?.races?.[0]||'human',n?.v||0),
   guard:(n,t)=>portrait(RACES[t?.races?.[0]||'human']?.melee||'hum_foot'),
   worker:(f,t)=>personPic('folk',t?.races?.[0]||'human',(f?.id||'').length%4),
-  giver:(g,t)=>personPic(GIVER_LOOK[g.role]?.look||'folk',g.race||'human',0)
+  giver:(g,t)=>personPic(GIVER_LOOK[g.role]?.look||'folk',g.race||'human',0),
+  keeper:(k,t)=>personPic(KEEPERS[k.keeper].look,k.race,k.v),
+  priest:(n,t)=>personPic('priest',t?.races?.[0]||'human',0)
 };
 /* each role's painting in the dialogue box (ui/dialoguebox.js; the owner, 2026-12-04: "Portraits (if no portrait use sprite)"):
    a founding lord's or a companion's own (ui/characterportraits.js NamedPortraits), a townsperson's or a worker's by their trade, a
@@ -141,6 +159,7 @@ const TALK_ART={
   worker:(f,t)=>NamedPortraits.town(tradeOf(f),t,f?.race)||NamedPortraits.unit(peasantKind(t?.races?.[0]||'human',tradeOf(f))),
   guard:(n,t)=>NamedPortraits.unit(RACES[t?.races?.[0]||'human']?.melee||'hum_foot'),
   captor:c=>c.k==='band'?NamedPortraits.unit('militia'):c.k==='broker'?'':NamedPortraits.unit(RACES[fiefsOf(c.fac)[0]?.races?.[0]||'human']?.melee||'hum_foot'),
+  keeper:(k,t)=>NamedPortraits.town(k.role,t,k.race)||(KEEPERS[k.keeper].art==='melee'?NamedPortraits.unit(RACES[k.race]?.melee||'hum_foot'):''),
   giver:(g,t)=>{const a=GIVER_LOOK[g.role]?.art;return NamedPortraits.town(g.role,t,g.race)||(!a?'':NamedPortraits.unit(a==='melee'?RACES[g.race||'human']?.melee||'hum_foot':peasantKind(g.race||'human',a)))}
 };
 // a giver's look (data/quests.js GIVERS, by their trade): look, their sprite's (scene/ SCENE_ROLES' looks); art, their painting's (a

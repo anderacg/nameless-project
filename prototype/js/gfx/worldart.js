@@ -926,7 +926,7 @@ const CLOUD=(()=>{const c=document.createElement('canvas');c.width=384;c.height=
 // (the px of the canvas drawn on, in game px: a fine px where its transform holds them, else one)
 const envFine=()=>{const r=typeof sceneRes==='function'?sceneRes():1;return r>1&&ctx.getTransform().a>=r?1/r:1};
 // (water as painted all along a leap from x0 to x1 at the water's line y)
-const envWet=(x0,x1,y)=>drawnWet(x0,y)&&drawnWet(x1,y)&&drawnWet((x0+x1)>>1,y-3)&&drawnWet((x0+x1)>>1,y+2);
+const envWet=(x0,x1,y)=>drawnOpen(x0,y)&&drawnOpen(x1,y)&&drawnOpen((x0+x1)>>1,y-3)&&drawnOpen((x0+x1)>>1,y+2);
 // layer 0 (under everything): water glints, fish; layer 1 (over parties, under fog and night): clouds, smoke, snow, fireflies
 function drawEnv(cam,V,layer){
   const now=performance.now()/1000,dark=darkness(),x0=Math.max(0,Math.floor(cam.x/TILE)),y0=Math.max(0,Math.floor(cam.y/TILE)),x1=Math.min(MW-1,x0+Math.ceil(VW/TILE)+1),y1=Math.min(MH-1,y0+Math.ceil(VH/TILE)+1),

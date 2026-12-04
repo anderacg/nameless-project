@@ -131,7 +131,7 @@ function flockOk(c,x,y,dry){const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);if
 function flockLand(c,q){const dry=typeof drawnWet!=='function'||!drawnWet(c.x,c.y);for(const k of WILD_LIFE.flock.pull)if(flockOk(c,c.x+q[0]*k,c.y+q[1]*k,dry))return k===1?q:[q[0]*k,q[1]*k];return [0,0]}
 // (an animal pushed (dx, dy) by its neighbour, but never from ground it may stand on to ground it may not)
 function flockPush(c,m,dx,dy,dry){if(flockOk(c,m.x+dx,m.y+dy,dry)||!flockOk(c,m.x,m.y,dry)){m.x+=dx;m.y+=dy}}
-function herdWade(m,a){if(typeof drawnWet!=='function'||!drawnWet(m.x,m.y))return 0;const K=WILD_LIFE.wade,d=wadeCut(drawnDepth(m.x,m.y))||WATER.cut[1];
+function herdWade(m,a){if(typeof drawnOpen!=='function'||!drawnOpen(m.x,m.y))return 0;const K=WILD_LIFE.wade,d=wadeCut(drawnDepth(m.x,m.y))||WATER.cut[1];
   return Math.max(1,Math.min(Math.round(a.s.height*K.most),Math.round(d*WORLD_BATTLE.sprite/WORLD_BATTLE.scale/a.k)))}
 // (its record in a save: packed on a generated world, worldobject.js packRec, its grazing drawn again on its next moment (t, a:
 // 0); herdRec reads it back, either way)

@@ -38,7 +38,7 @@ try{
  // crime: rob a worker, and the guards come for you
  const q=t.patrolOf(h);world();h.crime=null;t.wrong(h,t.CONDUCT.robWorker);ok(t.crimeAt(h)&&t.crimeAt(h).fine===t.CONDUCT.robWorker.rep*t.PATROL.fine,'a crime is remembered with a fine ('+t.crimeAt(h).fine+' gold)');
  q.cool=0;G.encCool=0;q.back=G.day+5;for(let i=0;i<400&&G.mode==='world';i++){if(i%40===0){P.x=q.x+40;P.y=q.y;t.TravelAwareness.notice(q)}t.updatePatrols(.05)}// (kept near: the day watch rides its beat, so it may turn away first)
- ok(G.mode==='dialog'&&/stops you/.test(panel())&&G.pt===q,'the guards come and stop you');
+ ok(G.mode==='dialog'&&/wronged the people/.test(panel())&&document.getElementById('panel').classList.contains('talkbox')&&G.pt===q,'the guards come and stop you: their captain speaks in the dialogue box');
  P.gold=500;t.act('pt-pay');ok(!t.crimeAt(h)&&P.gold===500-t.CONDUCT.robWorker.rep*t.PATROL.fine,'paying the fine closes the matter');t.act('dlg-ok');
  world();t.wrong(h,t.CONDUCT.robWorker);G.encCool=0;t.patrolMeet(q);t.act('pt-fight');ok(G.enc&&G.enc.kind==='patrol'&&t.hostileTo(q.fac),'refusing means a fight, and their realm turns hostile');
  P.troops={hum_knight:20};t.act('auto');ok(!W.patrols.includes(q)&&/scattered/.test(panel()),'beating them scatters the patrol');t.act('cont');while(G.mode==='perk')t.act('perk',G.perkOffer[0]);
