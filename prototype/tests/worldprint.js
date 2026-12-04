@@ -975,7 +975,13 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  W1-W5, the generator's sums, the battle suites and rts held through both. W6 and W8 were the owner's PC's (36c65d13, d8a7e003),
 //  which already differed here; these are Linux Chromium's, to be measured again on the owner's PC. W5 (bc12addb, here 1de8c8c1)
 //  left as it is: unmoved by either)
-const EXPECT={W1:'fdc52781',W2:'99e50804',W3:'d8106001',W4:'444dcdf5',W5:'bc12addb',W6:'fedcaf44',W7:'a55b3431',W8:'65bac41f',B2:'66148628'};
+// (W7 re-recorded 2026-12-04, on purpose, with the owner's leave ("Go"), on Linux Chromium: roaming undead (d68e57c; the owner,
+//  "Is there a skeleton wandering around as well?", "Yes all"): night walkers, haunts near crypts and undead caves, rare roamers
+//  (world/monsters.js, data/undead.js UNDEAD.roam), drawn from their own stream, so the save after 3 days holds the bands risen by
+//  then and that stream: W7 a55b3431 to 6cd43b22 (325720 chars). With UNDEAD.roam off W7 was a55b3431 again. W1-W6, W8, B2, the
+//  generator's sums, the battle suites and rts held (measured on the code before and after; W5 and the sums already differed
+//  here, left as they are; to be measured again on the owner's PC))
+const EXPECT={W1:'fdc52781',W2:'99e50804',W3:'d8106001',W4:'444dcdf5',W5:'bc12addb',W6:'fedcaf44',W7:'6cd43b22',W8:'65bac41f',B2:'66148628'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold
