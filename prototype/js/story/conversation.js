@@ -37,6 +37,10 @@ class Speaker{
   name(){return 'Someone'}
   sub(){return ''}
   pic(){const f=TALK_PIC[this.role];return f?f(this.o,this.t):''}
+  // (their painting, for the dialogue box (ui/dialoguebox.js; the owner, 2026-12-04: "Portraits (if no portrait use sprite)"): TALK_ART's, '' none)
+  art(){const f=TALK_ART[this.role];return f&&typeof NamedPortraits!=='undefined'?f(this.o,this.t)||'':''}
+  // (how they stand with you, under their portrait: [word, class]; none)
+  tag(){return null}
   // (what stands under its name: html; its replies; the rest of the page: html)
   facts(){return ''}
   replies(){return []}
@@ -55,6 +59,7 @@ class LordSpeaker extends Speaker{
   name(){return this.o.name}
   realm(){return FACS[this.o.fac].n}
   temper(){return lordTemper(this.o)}
+  tag(){const [,n,c]=relLevel(relWith(this.o));return [n,c]}
   knowsTemper(){return insightLv()>=2||!!TalkMemory.all[this.key]?.temper}
   sub(){const l=this.o,f=FACS[l.fac];return cap1(lordWord(l))+' of the <span style="color:'+f.col+'">'+f.n+'</span>, leading '+l.troops.length+' soldiers (power '+l.power()+' vs your '+partyPower()+')'+(this.knowsTemper()?', '+this.temper():'')}
   // (his first words: what he holds against you first (a threat a month, a slight a week), else by his temper)
@@ -148,9 +153,17 @@ class LordSpeaker extends Speaker{
     return relHtml(l,!talk?.lords)+(l.inside?'<p class="muted">Holding court in '+l.inside+', with '+l.troops.length+' soldiers quartered alongside the garrison.</p>':'')+
       '<div class="btns">'+(!free&&Campaign.rival(l)?'<button class="btn primary" type="button" data-act="ambition-challenge">Challenge rival company</button>':'')+(free?'':'<button class="btn" type="button" data-act="lord-attack">Attack</button>')+'</div>'+(free?'':'<p class="muted">Attacking makes the '+f.n+' hostile to you for 20 days.</p>')}
 }
+// a townsperson: their gossip, then what you can ask (doc/DIALOGUE_DESIGN.md §11.6): the news (a rumour heard in town, else more
+// gossip) and the work on the board, each once a talk (DIALOGUE.folk)
 class FolkSpeaker extends Speaker{
   get key(){return 'folk:'+(this.t?.name||'')}
   name(){return this.o?.name||'A townsperson'}
+  replies(){if(!this.t)return [];const a=this.asked||{},D=DIALOGUE.folk;return [!a.news&&{act:'talk-news',arg:'folk',label:D.news},!a.work&&{act:'talk-work',arg:'folk',label:D.work}]}
+  act(k,cv){const t=this.t,a=this.asked||(this.asked={}),D=DIALOGUE.folk;if(!t||a[k]||!D[k])return;a[k]=true;cv.say(D[k],false,heroName()||'You');
+    // (a rumour heard in town; none, gossip not said yet this talk)
+    if(k==='news'){let s=rumourSay(rumourSource('estate','folk:'+t.name,t,{from:'a townsperson of '+t.name}));for(let i=0;!s&&i<6;i++){const g=sceneGossip(t);if(!cv.lines.some(l=>l.html===g))s=g}cv.say(s||D.nothing)}
+    if(k==='work'){const n=jobsAt(t).length;cv.say(n>1?D.many.replace('{n}',n):n?D.one:D.none)}
+    cv.reshow()}
 }
 class GuardSpeaker extends Speaker{
   get role(){return 'guard'}
@@ -201,6 +214,9 @@ class CaptorSpeaker extends Speaker{
   name(){const c=this.o;return this.lord?.name||(c.k==='broker'?cap1(c.name):c.k==='band'?'Their chief':'Their captain')}
   sub(){const c=this.o;return c.k==='broker'?'Holds you, bought from your captors':'Holds you: '+c.name}
   pic(){return this.lord?TALK_PIC.lord(this.lord):TALK_PIC.captor(this.o)}
+  art(){return this.lord?TALK_ART.lord(this.lord):TALK_ART.captor(this.o)}
+  // (what holds you, said over their words in the dialogue box: not a card to open)
+  get factsSaid(){return true}
   greet(){return this.fill(DIALOGUE.captor[this.o.took?'robbed':this.o.k]||'')}
   facts(){return Captivity.facts(this.o)}
   replies(){return Captivity.replies(this.o)}
@@ -214,7 +230,13 @@ class Conversation{
   head(){return Conversation.headOf({pic:this.sp.pic(),name:this.sp.name(),sub:this.sp.sub()})}
   // (a speaker's head: face, name and standing; a story's page with someone speaking draws one too: story/choice.js ChoicePage)
   static headOf(w){return '<div class="talk-head">'+(w.pic?'<img class="talk-pic" src="'+w.pic+'" alt="">':'')+'<div class="talk-who"><h2>'+htmlText(w.name)+'</h2>'+(w.sub?'<span class="muted">'+w.sub+'</span>':'')+'</div></div>'}
-  said(){return this.lines.length?'<div class="talk-lines">'+this.lines.slice(-TALK.lines).map(l=>l.who?'<p class="talk-line'+(l.you?' you':'')+'"><b>'+htmlText(l.who)+'</b> &ldquo;'+l.html+'&rdquo;</p>':'<div class="talk-told">'+l.html+'</div>').join('')+'</div>':''}
+  said(){return this.lines.length?'<div class="talk-lines">'+this.lines.slice(-TALK.lines).map(Conversation.line).join('')+'</div>':''}
+  static line(l){return l.who?'<p class="talk-line'+(l.you?' you':'')+'"><b>'+htmlText(l.who)+'</b> &ldquo;'+l.html+'&rdquo;</p>':'<div class="talk-told">'+l.html+'</div>'}
+  /* what the dialogue box shows of it (ui/dialoguebox.js DialogueBox.show): the speaker (their painting, else TALK_PIC's), the last
+     TALK.lines said (those before the last exchange old: the Log's), the replies, the page's own blocks (o.body), its bar */
+  view(o){const sp=this.sp,n=this.lines.length;if(n>(this.seen||0)){this.from=this.seen||0;this.seen=n}const from=this.from||0,k=Math.max(0,n-TALK.lines),art=sp.art();
+    return {key:this,head:{pic:art||sp.pic(),art:!!art,name:sp.name(),sub:sp.sub(),tag:sp.tag()},lines:this.lines.slice(k).map((l,i)=>({html:Conversation.line(l),old:k+i<from,you:!!l.you})),
+      lead:sp.factsSaid?'<div class="tbx-facts">'+sp.facts()+'</div>':'',info:sp.factsSaid?'':sp.facts(),body:o.body??'',under:!!this.topic,rows:this.answers(sp.replies()),back:this.backTo()||o.back||null,close:o.close}}
   /* the replies shown: an open topic's (its bar's Back to the rest: show), else those of no topic and one button for each
      topic; numbered, as keys; those that cannot be chosen now folded into one line under them, each with why. A reply's odds
      (odds: a chance) a small chip by its label, read by Insight */
@@ -233,7 +255,7 @@ class Conversation{
   html(o={}){return '<div class="talk">'+(o.head===false?'':this.head())+this.sp.facts()+this.said()+this.answers(this.sp.replies())+(o.body??'')+'</div>'}
   // shown: in the dialog, or in a holding's rail ({rail: [from, tab, key]}); close (and back) its bottom bar's
   show(o){Conversation.now=this;this.last=o;if(o.rail){const [from,tab,k]=o.rail;estateRail(from,tab,{title:this.sp.name(),sub:this.sp.sub(),body:this.html({...o,head:false}),back:this.backTo()||o.back,close:o.close},k);return}
-    showPanel(this.html(o)+nav(this.backTo()||o.back||null,o.close))}
+    if(DialogueBox.on())return DialogueBox.show(this.view(o));showPanel(this.html(o)+nav(this.backTo()||o.back||null,o.close))}
   // (its bar's Back: an aim's ways back to its topic, a topic back to the rest; none: the page's own)
   backTo(){return this.aim?['talk-topic',this.topic,'Back']:this.topic?['talk-topic','','Back']:null}
   // (drawn again as it stands: its own way (again: a lord's audience), else as last shown)
@@ -252,6 +274,7 @@ onAct('talk-',(a,arg)=>{
   if(a==='talk-back'){hidePanel();G.mode='world';openChar();return}
   const cv=Conversation.now,sp=cv?.sp;
   if(sp instanceof CompanionSpeaker){if(sp.o===arg&&P.comps[arg])sp.act(a.slice(5),cv);return}
+  if(sp instanceof FolkSpeaker){if(arg==='folk')sp.act(a.slice(5),cv);return}
   if(!(sp instanceof LordSpeaker)||String(sp.o.id)!==String(arg)||G.enc?.kind!=='lord'||G.enc.ref!==sp.o||sp.o.dead)return;sp.act(a.slice(5),cv)});
 // banter: an hour on the road (not in a holding, nor held), once a day at most, two companions of yours speak (DIALOGUE.banter)
 const Banter={hour(){const m=TalkMemory.of('banter'),here=compsInBand();if(m.day===G.day||here.length<2||P.stay||G.town||Captivity.held||G.mode!=='world')return;

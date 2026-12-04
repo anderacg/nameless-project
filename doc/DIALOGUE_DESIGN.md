@@ -10,7 +10,7 @@ Status: **phase 1 built** (2026-10-28): `story/conversation.js` (`Conversation`,
 Tests: conversation (topics, Not now, Esc, ways, won in part, remarks, your line, a road page's exchange and keys), lorddialogue, hosts, pronouns.
 - **Edge cases** (checked 2026-11-09): asking by a way says what you ask, then how you put it (`ask`; his regard has no ask: the way is the asking); leaning on him costs his liking won or lost (`DIALOGUE.ways.fear.cost`, not for tribute), and he remembers it in his words ("You leaned on me"); the way marked as suiting him is one open to you; an aim with no way open is not tried. What he remembers: kin words only to kin of the one of your line he knew (else you are a stranger under their banner, their pronouns theirs, none known: they); never what you said to him this visit, nor the grudge he named; your name once to each of your line, the war once a month (`DIALOGUE.remember.month`); the last `keep` of what was said remembered. A story page's exchange starts afresh with a new subject or world (an encounter's number is not enough), and once begun tells a result that came of no choice (a fight's end) too. The number keys stay the game's on the map.
 
-**The dialogue box (designed 2026-12-04, not built; §11):** talk shown as in an RPG: a box along the bottom, the speaker's painted bust and words on its left, numbered choices on its right, the world in sight above. A presentation only (`DialogueBox`, the view from `Conversation`); what is said stays as built. Phases D1–D4; mock-ups in `concepts/`. Waiting on the owner's answers (§11.9).
+**The dialogue box (built 2026-12-04, D1–D4; §11):** talk shown as in an RPG: a box along the bottom, the speaker's painting on its left (none painted: their sprite), their words in its middle, numbered choices on its right, the strip under them; the world in sight above, the camera eased between you and them and lifted clear of the box, a gold ring round them. A presentation only (`ui/dialoguebox.js` `DialogueBox`, the view from `Conversation#view` and `ChoicePage#talk`; tunables `DIALOGUE_BOX`, data/dialogue.js); what is said stays as built, but for a townsperson's two new questions (§11.6). Words typed as spoken (Settings → Interface, Typing dialogue); your choice echoed over their answer, the rest of the talk in the Log; a lord's facts behind **i**. `DIALOGUE_BOX.on` false brings the old window back. Tests: `tests/dialoguebox.js`. The owner's answers: §11.9.
 
 ## 1. Today
 
@@ -129,7 +129,7 @@ Saved with the world (`Saves.add({key: 'talk', defaults: …})`); forgotten slow
 
 Named faces (2026-10-30): TALK_PIC.lord resolves the speaker record through lordPic, keeping identity by name across allegiance and captivity. The four companions and twenty founding lords use detailed individual art, with compact WebP copies for the game; extra generated lords retain stable varied sprite portraits. The same resolution serves the journal and prison cards. Tests: portraits and conversation.
 
-## 11. The dialogue box (designed 2026-12-04, not built)
+## 11. The dialogue box (designed 2026-12-04, built the same day)
 
 The owner (2026-12-04): "Research and design the new dialogue system when you interact with lords, npc such as town folk etc. i want it to be like rpg game where the dialogue is show in below box with selectable choice alongside at its right".
 
@@ -243,6 +243,10 @@ Their words by trade and culture later (§9 "Later").
 `conversation`, `lorddialogue`, `captivity`, `hosts` and `pronouns` keep passing, their selectors kept. **Fingerprints:** none move (presentation only; the townsfolk's rows draw on the `talk` stream, which no fingerprint reads).
 
 ### 11.9 For the owner to decide
+
+**Answered (the owner, 2026-12-04):** "1. Portraits (if no portrait use sprite) 2. On with toggle 3. Ok 4. Ok 5. Ok 6. Ok 7. Ok". So: the painting in the box (`TALK_ART`; with none, the sprite of `TALK_PIC`); typing on at 60 a second, a setting to turn it off; your line echoed; the facts behind **i**, larger on a wide desktop; the dock; Not now one dashed row; the map's controls hidden while the box is up.
+
+**As built:** the box is the panel itself (`.panel.talkbox`, style.css 8g; its parts placed by a grid over the conversation's own markup, so every test's selector still finds them); sized by the game screen (container units), stacked on a narrow one. Typing marks the unsaid letters with a CSS highlight, so the text itself is whole from the start. A tap on the text shows it all, then turns to the next part (▼ i/n). The Log keeps the talk's earlier lines in the box, hidden until opened. A story page with someone speaking (`page.who`) and no body of its own opens in the box too, its choices numbered on the right.
 
 1. **The bust:** in the box's left as drawn, or a larger half-figure standing above the box (more of the world covered)? *Suggested: in the box.*
 2. **Typewriter:** on at 60 characters a second, faster, or off (a setting)? *Suggested: on, with a setting to turn it off.*

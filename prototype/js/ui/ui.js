@@ -3,7 +3,7 @@
 // (key: the window it is; the same one drawn again while shown changes in place (window.js morph), keeping what stays the same:
 // the button under a finger, its focus, the scroll; none, or another window, drawn afresh, the first button in focus). Any window
 // opened closes the map's action ring (ring.js)
-function showPanel(html,key){if(typeof ActionRing==='function')ActionRing.close();if(typeof GearCompare!=='undefined'){GearCompare.hide();SlotMenu.close()}const same=key&&!ov.hidden&&panel.dataset.win===key;panel.classList.remove('wide','railed','paged','fmap','wsp','slain');panel.dataset.win=key||'';
+function showPanel(html,key){if(typeof ActionRing==='function')ActionRing.close();if(typeof GearCompare!=='undefined'){GearCompare.hide();SlotMenu.close()}const same=key&&!ov.hidden&&panel.dataset.win===key;panel.classList.remove('wide','railed','paged','fmap','wsp','slain','talkbox');panel.dataset.win=key||'';
   if(same){const t=document.createElement('div');t.innerHTML=html;morphKids(panel,t)}else panel.innerHTML=html;ov.hidden=false;G.modal=true;
   if(!same){const b=panel.querySelector('button:not([disabled]),.card');if(b)b.focus({preventScroll:true})}}
 function hidePanel(){ov.hidden=true;G.modal=false;if(typeof GearCompare!=='undefined'){GearCompare.hide();GearCompare.close();SlotMenu.close()}}
@@ -91,7 +91,8 @@ const PREFS={
   gfx:{def:'auto',read:s=>['auto','low','medium','high'].includes(s)?s:'auto',write:String,apply:()=>{if(typeof Quality!=='undefined')Quality.apply()}},// graphics: Auto, Low, Medium, High (data/quality.js, gfx/quality.js)
   mapzoom:{def:0,read:s=>{const v=parseInt(s,10);return Number.isSafeInteger(v)&&v>=1?v:0},write:String,apply:v=>{MAPZOOM.z=v;fitScreen()}},// the world map's zoom: 0 auto, else its scale (core.js MAPZOOM)
   bspeed:{def:1,read:s=>BATTLE_SPEEDS.includes(+s)?+s:1,write:String},// the speed each battle starts at
-  guide:prefOnOff(true,()=>{if(typeof updateHint==='function')updateHint()}),// guide texts: the hints at the top of the screen and the helper lines in towns and battle
+  guide:prefOnOff(true,()=>{if(typeof updateHint==='function')updateHint()}),
+  typewriter:prefOnOff(true),// a talk's words come as spoken, letter by letter (ui/dialoguebox.js; the owner, 2026-12-04: "On with toggle")// guide texts: the hints at the top of the screen and the helper lines in towns and battle
   bpause:prefOnOff(true),
   bdeploy:prefOnOff(true),// deployment: a battle you fight opens frozen, to place your band first (deploy.js)
   hpbars:prefOnOff(false,v=>{const b=typeof document!=='undefined'&&document.getElementById('hpBtn');if(b){b.classList.toggle('on',v);b.setAttribute('aria-pressed',String(v))}}),// health bars over every fighter in battle, off unless asked for (the owner, 2026-10-31: "make unit health for each individual off by default"); the HP bars button shows it
@@ -151,7 +152,7 @@ function settingAct(a,arg){
   if(a==='dev-open'){DevConsole.show();return true}
   if(a==='dev-mode'){prefSet('dev',!DEV.on);toast(DEV.on?'Dev mode on.':'Dev mode off.');settingsRefresh();return true}
   if(a==='dev-perf'){toast(FrameProf.toggle());settingsRefresh();return true}// (the frame timings, ui/frameprof.js)// (Settings → Developer tools: what the old DEV tab opened, developer.js)
-  if(a==='res')prefSet('res',arg);else if(a==='fps')prefSet('fps',+arg);else if(a==='econmode')setEconMode(arg);else if(a==='bspeed')setBattleSpeed(+arg,true);else if(['grid','blood','hpbars','casual','bdeploy','bpause','guide','bfog','ambient','bshake','inklook','autoskills','keepform','paintahead','gpu'].includes(a))prefSet(a,arg==='on');
+  if(a==='res')prefSet('res',arg);else if(a==='fps')prefSet('fps',+arg);else if(a==='econmode')setEconMode(arg);else if(a==='bspeed')setBattleSpeed(+arg,true);else if(['grid','blood','hpbars','casual','bdeploy','bpause','guide','typewriter','bfog','ambient','bshake','inklook','autoskills','keepform','paintahead','gpu'].includes(a))prefSet(a,arg==='on');
   else if(a==='opaths'||a==='bfx'||a==='gfx'||a==='painters')prefSet(a,arg);else if(a==='mapzoom')prefSet('mapzoom',+arg||0);
   else if(a==='sound')prefSet('mute',arg==='off');else if(VOLUMES.some(([k])=>k===a))prefSet(a,+arg);else return false;
   SettingsView.reset=false;settingsRefresh();return true}
@@ -191,7 +192,7 @@ const SETTINGS_SECTIONS=[
   {id:'gameplay',n:'Gameplay',ico:'skills',d:'Choose how you command your army.',keys:['casual','bspeed','bdeploy','autoskills','keepform','bfog']},
   {id:'graphics',n:'Graphics',ico:'eye',d:'Balance detail, smoothness and battery use.',keys:['gfx','res','fps','ambient','bfx','painters','paintahead']},
   {id:'audio',n:'Audio',ico:'skill_cry',d:'Adjust music and sound effects.',keys:['mute','volmaster','volmusic','volsfx']},
-  {id:'interface',n:'Interface',ico:'settings',d:'Choose what appears on your screen.',keys:['inklook','guide','hpbars','opaths','mapzoom','grid']},
+  {id:'interface',n:'Interface',ico:'settings',d:'Choose what appears on your screen.',keys:['inklook','guide','typewriter','hpbars','opaths','mapzoom','grid']},
   {id:'accessibility',n:'Accessibility',ico:'stat_health',d:'Reduce intense combat visuals.',keys:['bshake','blood']},
   {id:'controls',n:'Controls',ico:'skill_prof_tact',d:'Keyboard, mouse and touch reference. Key bindings are fixed.',keys:[]},
   {id:'advanced',n:'Advanced',ico:'anvil',d:'Experimental drawing options and developer tools.',keys:['gpu']}
@@ -224,6 +225,7 @@ function settingsContents(id){const choice=(key,label,desc,opts)=>settingsChoice
     VOLUMES.map(([key,name])=>'<div class="settings-row"><div><label class="lab" for="setting-'+key+'">'+({volmaster:'Master volume',volmusic:'Music volume',volsfx:'Effects volume'}[key])+'</label><p>'+({volmaster:'Overall audio level.',volmusic:'Background music.',volsfx:'Combat and interface sounds.'}[key])+'</p></div><div class="settings-volume"><input id="setting-'+key+'" type="range" min="0" max="100" step="1" value="'+Math.round(prefGet(key)*100)+'" data-setting-volume="'+key+'" aria-describedby="setting-'+key+'-value"><output id="setting-'+key+'-value" for="setting-'+key+'">'+Math.round(prefGet(key)*100)+'%</output></div></div>').join('');
   if(id==='interface')return settingsChoice('inklook','Interface style','Choose the frame style used by the campaign HUD.',[['on','Ink'],['off','Forged']],prefGet('inklook')?'on':'off')+
     settingsToggle('guide','Activity hints','Show suggested activities and extra guidance in towns and battles.')+
+    settingsToggle('typewriter','Typing dialogue','Words in a conversation appear as they are spoken. A tap, Space or Enter shows them all.')+
     settingsChoice('hpbars','Individual health','Small health squares near units. Automatic shows them when relevant.',[['off','Automatic'],['on','Always']],prefGet('hpbars')?'on':'off')+
     choice('opaths','Order paths','Show routes for all groups or just selected and recently ordered groups. Off keeps a straight selection line.',[['all','All'],['sel','Selected'],['off','Off']])+
     choice('mapzoom','Map zoom','Auto adapts to your device. Higher values zoom in. You can also use the wheel, pinch or map buttons.',[[0,'Auto'],...Array.from({length:MAPZOOM.hi-MAPZOOM.lo+1},(_,i)=>[MAPZOOM.lo+i,(MAPZOOM.lo+i)+'×'])])+

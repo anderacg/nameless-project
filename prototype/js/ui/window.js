@@ -154,7 +154,7 @@ function showRail(o,key){
 }
 // (every other window is a plain one: showPanel takes the rail's classes off with the rest)
 // drawn again after an action: the focus back on the button pressed (else the chosen entry, else the header)
-const railShown=()=>!ov.hidden&&(panel.classList.contains('railed')||panel.classList.contains('paged'));
+const railShown=()=>!ov.hidden&&(panel.classList.contains('railed')||panel.classList.contains('paged')||panel.classList.contains('talkbox'));// (the dialogue box too: a story's page with someone speaking, ui/dialoguebox.js)
 function railFocus(a,arg){if(!railShown())return;const b=panel.querySelector('.rwbody [data-act="'+a+'"][data-arg="'+arg+'"]:not([disabled])')||panel.querySelector('.rail-i.on')||panel.querySelector('.rail-head');if(b)b.focus({preventScroll:true})}
 // a number key picks the rail's entry with that key (the window in front has a rail): true if one was there
 function railKey(k){if(ov.hidden||!panel.classList.contains('railed'))return false;const b=panel.querySelector('.rail-i[data-key="'+k+'"]');if(!b)return false;act(b.dataset.act,b.dataset.arg);return true}

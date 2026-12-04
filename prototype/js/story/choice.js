@@ -92,10 +92,16 @@ class ChoicePage extends PageScreen{
      and facts (what you know: a list; none: no line), or body (its own markup), choices (Choice list), subject (what they
      are about), act (the action its buttons send), done (no choices now), note, back, close}; key: as PageScreen's */
   show(o,key){
+    // (someone speaking, the dialogue box (ui/dialoguebox.js): their portrait and words, what was said before them, the choices on its right)
+    if(o.who&&o.body==null&&DialogueBox.on())return this.talk(o,key);
     // (someone speaking (o.who: {name, pic, sub}): their head, the text in a talk's frame: story/conversation.js)
     const text=o.who?Conversation.headOf(o.who)+'<div class="talk-lines"><div class="talk-told">'+o.text+'</div></div>':'<p>'+o.text+'</p>',said=this.exchange(o,key),body=(o.body!=null?o.body:text+(o.facts?pageFacts(o.facts):''))+said;
     super.show({ico:o.ico,title:o.title,sub:o.sub,banner:o.banner,msg:said?null:o.msg,body,acts:o.done?[]:this.buttons(o.choices,o.subject,o.act),keys:CHOICE_KEYS,note:o.note,back:o.back,close:o.close},key);
   }
+  talk(o,key){const said=this.exchange(o,key),W0=o.who,art=W0.art||'';
+    DialogueBox.show({key:'page:'+key,head:{pic:art||W0.pic,art:!!art,name:W0.name,sub:W0.sub,tag:W0.tag||null},
+      said:said+(!said&&o.msg?'<div class="talk-lines"><div class="talk-told gold">'+o.msg+'</div></div>':'')+'<div class="talk-lines"><div class="talk-told">'+o.text+'</div></div>',
+      info:o.facts?pageFacts(o.facts):'',rows:o.done?'':railKeyActions(this.buttons(o.choices,o.subject,o.act),o.note,CHOICE_KEYS),back:o.back,close:o.close})}
   /* (the exchange on its page, kept while the page is the same (key) about the same (subject): each choice made, your words (sayFor) or what you did, and what
      came of it (its result, o.msg), as a talk's lines: story/conversation.js; the last TALK.lines of them; once it has begun, a result
      that came of no choice (a fight's end) told too) */

@@ -18,6 +18,7 @@
      8c. full map      the world's map in a window (M, or the minimap): the map, its marks, its legend (map.js)
      8d. quests        your Quests (C): the list and the one chosen in full; the quests' facts, the boards' too (questwindow.js)
      8e. conversations a talk with someone: their face and name, what was said, your replies (story/conversation.js)
+     8g. dialogue box  a talk as in an RPG: a box along the bottom, the speaker on its left, your choices on its right (ui/dialoguebox.js)
      9. responsive     compact screens (phones, small windows), touch pointers, phones held upright
    ===================================================================================================================== */
 
@@ -109,7 +110,7 @@ button,.btn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
    pane's that scrolls up and down keeps its bar, an empty track when all fits, so nothing shifts as it fills; one look for all
    (fieldbook.css's too). A window of its own panes (rail windows, the Army and Character book, the quests, the saves) leaves it
    to them; a small one (a menu list, a quest's reward) has none */
-:is(.panel:not(.railed,.paged,.wsp,.qrw-card):not(:has(.fb-shell,.slots,.qw,> .menulist)),.slots,.ws-set,.binfo,.rail,.rwbody,.fm-leg,.qw-list,.qw-detail,
+:is(.panel:not(.railed,.paged,.wsp,.qrw-card,.talkbox):not(:has(.fb-shell,.slots,.qw,> .menulist)),.slots,.ws-set,.binfo,.rail,.rwbody,.fm-leg,.qw-list,.qw-detail,
   .fb-march .fb-body,.screen.mobile-world #stats,.mbh-drawer,.army-panel,.fb-scroll,.fb-qscroll,.fb-node-copy,.fb-tree-overview,.fb-tree-list,.ch-scroll){
   overflow-y:scroll!important;scrollbar-width:thin!important;scrollbar-color:var(--line-2) rgba(0,0,0,.35)!important}
 /* buttons: one look, three sizes (.btn, .btn.sm, and the HUD's square ones); gold border on hover, gold text when on */
@@ -1521,6 +1522,65 @@ img[src^="art/portrait/game/"]{image-rendering:auto;object-fit:cover;box-sizing:
   .spirit-stage{--d:80px;--r:calc(50cqh - var(--d) / 2 - 8px);--sx:1.15}.spirit-way{padding:4px}.spirit-way span{display:none}}
 /* (a phone upright (the owner: "On the mobile vertical it's got cut"): circles a little smaller) */
 @media (orientation:portrait){.panel.slain .spirit-stage{--d:104px}.panel.slain .slain-life h3{margin-top:12px}.slain-lab{margin-top:14px}}
+
+/* ---------- 8g. the dialogue box (ui/dialoguebox.js; doc/DIALOGUE_DESIGN.md §11; the owner, 2026-12-04: "like rpg game where the
+   dialogue is show in below box with selectable choice alongside at its right"): a box along the bottom, the world in sight above;
+   the speaker's portrait on its left standing over its top edge (a painting, or their sprite pixel-sharp), their name and standing
+   (the plate) over their words, your choices down its right, the strip (nav) under words and choices; the facts card over the box.
+   The phone's (844×390) first, a wide screen's larger, a phone held upright stacked; the HUD steps back as for every window
+   (game-panels.css) */
+.overlay:has(> .panel.talkbox){align-items:flex-end;background:linear-gradient(180deg,transparent 40%,rgba(9,8,10,.45))}
+.panel.talkbox{--h:clamp(150px,47cqh,250px);--pic:min(220px,calc(var(--h) - 34px),20cqw);--col:clamp(190px,37cqw,400px);position:relative;width:min(1100px,100%);height:var(--h);max-height:100%;overflow:visible;display:grid;gap:0 12px;padding:8px 10px 6px;
+  grid-template-columns:var(--pic) minmax(0,1fr) var(--col);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"pic plate rows" "pic text rows" "pic strip strip";
+  background:var(--grain),var(--hud-face);-webkit-backdrop-filter:none;backdrop-filter:none;animation:tbx-in .16s ease-out}
+@keyframes tbx-in{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+.tbx,.tbx-head{display:contents}
+.tbx-pic{grid-area:pic;align-self:end;position:relative;margin-top:calc(-1*min(56px,8cqh));line-height:0}
+.panel.talkbox .tbx-pic .talk-pic{width:var(--pic);height:var(--pic);object-fit:contain;image-rendering:pixelated;background:var(--field);border:1px solid var(--trim);border-radius:var(--r-sm);box-shadow:inset 0 0 0 1px #000,0 6px 16px rgba(0,0,0,.6)}
+.panel.talkbox .tbx-pic .talk-pic.art{object-fit:cover;image-rendering:auto}
+.tbx-tag{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);padding:1px 7px;font-size:var(--fs-2xs);line-height:14px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;background:#1c1510;border:1px solid var(--line)}
+.tbx-plate{grid-area:plate;display:flex;align-items:baseline;gap:8px;min-width:0;padding-bottom:3px;border-bottom:1px solid var(--line)}
+.panel.talkbox .tbx-plate h2{flex:none;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:20px}
+.tbx-sub{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-sm)}
+.tbx-i{flex:none;align-self:center;width:24px;height:24px;padding:0;border:1px solid var(--trim);border-radius:50%;background:var(--button-face);color:var(--trim-hi);font:italic 700 14px var(--display);cursor:pointer}
+.tbx-i[aria-expanded="true"]{background:var(--button-on);color:var(--accent-ink);box-shadow:0 0 0 1px var(--trim-hi)}
+.tbx-text{grid-area:text;min-height:0;overflow:auto;scrollbar-width:none;padding-top:6px;font-size:15.5px;line-height:1.38;cursor:pointer;outline:0}
+.tbx-text::-webkit-scrollbar{display:none}
+.tbx-text.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 14px),transparent);mask-image:linear-gradient(#000 calc(100% - 14px),transparent)}
+.tbx-text .talk-lines{display:block;margin:0;padding:0;background:none;border:0}
+.tbx-text .talk-line,.tbx-text .talk-told{margin:0 0 4px}
+.tbx-text .talk-line:not(.you)>b{display:none}
+.tbx-text .talk-line.you{color:var(--muted);font-size:var(--fs-md);font-style:italic}.tbx-text .talk-line.you>b{font-style:normal;margin-right:4px}
+.tbx-text .talk-told{color:var(--fg-2)}
+.tbx:not(.log) .tbx-text .old{display:none}.tbx.log .tbx-text .old{opacity:.72}
+.tbx-echo{margin:0 0 4px;color:var(--muted);font-size:var(--fs-md);font-style:italic}.tbx-echo b{font-style:normal;color:var(--side-me-fg);margin-right:4px}
+.tbx-facts{margin-bottom:4px;font-size:var(--fs-md)}.tbx-facts p{margin:0 0 2px}
+.tbx-under{margin-top:4px;font-size:var(--fs-md)}
+::highlight(tbx-unsaid){color:transparent;text-shadow:none}
+.tbx-more{grid-area:text;align-self:end;justify-self:end;padding:0 2px 0 18px;background:linear-gradient(90deg,transparent,var(--panel) 14px);font-size:var(--fs-2xs);color:var(--faint);pointer-events:none}.tbx-more.on{color:var(--trim-hi)}
+.tbx-rows{grid-area:rows;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:4px;padding-left:10px;border-left:1px solid var(--line);scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
+.tbx-rows .talk-topic{margin:0;font-size:var(--fs-2xs)}
+.tbx-rows .talk-replies,.tbx-rows .rkacts,.tbx-extra{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;margin:0}
+.tbx-rows .talk-r,.tbx-extra .btn{flex:none;flex-wrap:nowrap;justify-content:flex-start;gap:6px;min-width:0;overflow:hidden;min-height:30px;padding:3px 8px;font-size:var(--fs-base);text-align:left}
+.tbx-rows .talk-k{flex:none;display:grid;place-items:center;width:18px;height:18px;min-width:0;margin:0;border:1px solid var(--line);border-radius:var(--r-sm);font-size:var(--fs-2xs)}
+.tbx-rows .talk-r:focus-visible .talk-k,.tbx-rows .talk-r:hover .talk-k{border-color:var(--trim-hi);color:var(--trim-hi)}
+.tbx-rows .talk-l{flex:0 1 auto;min-width:0;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
+.tbx-rows .talk-odds{margin-left:auto}
+.tbx-rows .talk-out{display:inline;flex:1 1 0;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tbx-rows .talk-not{margin:0;padding:3px 8px;border:1px dashed var(--line);border-radius:var(--r-sm)}
+.tbx-rows .rkact{min-height:30px;padding:3px 8px;gap:6px}.tbx-rows .rka-ico{display:none}.tbx-rows .rka-t{min-width:0}.tbx-rows .rka-t b{font-size:var(--fs-base)}.tbx-rows .rka-t small:not(.rka-why){display:none}
+.tbx-rows .rkact kbd{position:static;order:-1;flex:none;display:grid;place-items:center;width:18px;height:18px;border:1px solid var(--line);border-radius:var(--r-sm);font-weight:400}
+.tbx-rows .rka-note{margin:0;font-size:var(--fs-2xs)}
+.tbx-info{position:absolute;z-index:2;left:calc(var(--pic) + 22px);bottom:calc(100% + 8px);width:min(380px,calc(100% - var(--pic) - 32px));max-height:min(60vh,320px);overflow:auto;padding:8px 12px;
+  background:var(--glass-hi);border:1px solid var(--trim);border-radius:var(--r-md);box-shadow:inset 0 0 0 1px #000,var(--float);font-size:var(--fs-md)}
+.tbx-info p{margin:0 0 4px}.tbx-info-h b{font-family:var(--display);color:var(--trim-hi)}
+.panel.talkbox > .btns.nav:last-child{grid-area:strip;position:static;margin:4px 0 0;padding:5px 0 0;gap:8px;background:none;border-top:1px solid var(--line);border-image:none}
+.panel.talkbox > .nav .btn{min-height:26px;padding:0 14px}
+@container ovl (min-width:1000px) and (min-height:560px){
+  .panel.talkbox .tbx-plate h2{font-size:24px}.tbx-text{font-size:18px}.tbx-rows .talk-r,.tbx-extra .btn{min-height:36px;font-size:15px}}
+@container ovl (max-width:560px){
+  .panel.talkbox{--pic:84px;height:auto;max-height:78%;grid-template-columns:var(--pic) minmax(0,1fr);grid-template-rows:auto minmax(64px,auto) minmax(0,auto) auto;grid-template-areas:"pic plate" "pic text" "rows rows" "strip strip"}
+  .tbx-pic{margin-top:-24px;align-self:start}.tbx-rows{padding:6px 0 0;border-left:0;border-top:1px solid var(--line);max-height:40vh}}
 
 /* ---------- 9. responsive ---------- */
 /* a touch screen: everything you press at least 44 px, and nothing that only hovering shows */

@@ -405,7 +405,7 @@ const WORLD_ENT={
 class WorldFrame{
   constructor(){
     // (the camera to 1/VS px: G.cam; cam its whole pixels, the rest (fx, fy) the shift of everything drawn on the screen)
-    reveal();FIGURES.frame();const V=vis(),C=G.cam;if(!B?.world){const F=camFollow(P.x,P.y);C.x=snapV(clamp(F.x-VW/2,0,MW*TILE-VW));C.y=snapV(clamp(F.y-VH/2,0,MH*TILE-VH));}
+    reveal();FIGURES.frame();const V=vis(),C=G.cam;if(!B?.world){const T=DialogueBox.camAt(P.x,P.y),F=camFollow(T?T.x:P.x,T?T.y:P.y);C.x=snapV(clamp(F.x-VW/2,0,MW*TILE-VW));C.y=snapV(clamp(F.y-VH/2,0,MH*TILE-VH));}
     const cam={x:Math.floor(C.x),y:Math.floor(C.y)},fx=C.x-cam.x,fy=C.y-cam.y,scr=ctx,low=memCv(),hi=VS>1,ents=[];let nPlace=0;
     // (in a fight on the map: what stands kept from a frame before while it still holds, FightSnap)
     const now=performance.now(),sk=FightSnap.keyOf(cam,low),snap=FightSnap.fresh(sk,now),fight=FightSnap.live(),cut=RingCut.on();
@@ -583,6 +583,7 @@ class WorldFrame{
     drawSafe(()=>EnemyDifficulty.world(cam));
     drawSafe(()=>AlertMarks.draw(cam));// (a "!" over whoever just noticed you, over its stars)
     if(cut)drawSafe(()=>RingCut.draw(cam));// (a fight drawn as its ring alone: the dark past it)
+    drawSafe(()=>DialogueBox.mark(cam));// (the ring round whoever you talk with: ui/dialoguebox.js)
     wuiOver(cam);// (your goal's arrow, the arrow over what you chase, the brackets round what the pointer is on: worldui.js)
   }
   // ---- mini

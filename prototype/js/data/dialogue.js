@@ -54,6 +54,8 @@ const DIALOGUE={
   part:.2,
   // (what another lord tells you of a lord's manner, asked about other lords)
   tells:'Of their manner: {list}.',
+  // (a townsperson's answers (story/conversation.js FolkSpeaker; doc/DIALOGUE_DESIGN.md §11.6): what you ask, then the work on the board, by how much is posted)
+  folk:{news:'What news?',work:'Is there work here?',none:'Not that I know of. Nothing on the board this week.',one:'There is a notice up on the board. Someone wants a hand.',many:'The board has {n} notices up. Take your pick.',nothing:'That is all I know.'},
   /* your words as you choose on a story's page (story/choice.js ChoicePage: the exchange kept on the page as a talk's lines), by the
      choice's label, only those that mean the same wherever they are; a choice's own words first (the toll's); none: what you did */
   says:{'Ask for news':'Any news from the road?','Ask why they fled':'What drove you from your homes?','Call them out':'Come out. We know you are there.',
@@ -126,3 +128,19 @@ const TALK_PIC={
   guard:(n,t)=>portrait(RACES[t?.races?.[0]||'human']?.melee||'hum_foot'),
   worker:(f,t)=>personPic('folk',t?.races?.[0]||'human',(f?.id||'').length%4)
 };
+/* each role's painting in the dialogue box (ui/dialoguebox.js; the owner, 2026-12-04: "Portraits (if no portrait use sprite)"):
+   a founding lord's or a companion's own (ui/characterportraits.js NamedPortraits), a townsperson's or a worker's by their trade, a
+   guard's or a captain's by their realm's soldiers; '' none painted, their sprite (TALK_PIC) instead */
+const TALK_ART={
+  lord:l=>NamedPortraits.of(l.name),
+  companion:id=>NamedPortraits.of(id),
+  folk:(n,t)=>NamedPortraits.unit(peasantKind(t?.races?.[0]||'human',DIALOGUE_BOX.trades[(n?.v||0)%DIALOGUE_BOX.trades.length])),
+  worker:(f,t)=>NamedPortraits.unit(peasantKind(t?.races?.[0]||'human',tradeOf(f))),
+  guard:(n,t)=>NamedPortraits.unit(RACES[t?.races?.[0]||'human']?.melee||'hum_foot'),
+  captor:c=>c.k==='band'?NamedPortraits.unit('militia'):c.k==='broker'?'':NamedPortraits.unit(RACES[fiefsOf(c.fac)[0]?.races?.[0]||'human']?.melee||'hum_foot')
+};
+/* the dialogue box (ui/dialoguebox.js; doc/DIALOGUE_DESIGN.md §11): on (false: the talk's old window); cps, the letters a second its
+   words come at (Settings → Interface → Typing dialogue); lift, the most of the screen's height the map's camera is lowered by to keep
+   you and the one you talk with above the box; ring, px past their figure the ring round them stands; trades, a townsperson's by
+   their look (their painting's) */
+const DIALOGUE_BOX={on:true,cps:60,lift:.3,ring:4,trades:['farmer','herder','fisher','woodcutter','miner','quarryman']};
