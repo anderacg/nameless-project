@@ -215,7 +215,12 @@ class InteriorSetup extends BattleSetup{
   fogOn(){return true}
   muster(){super.muster();B.inside=this.style;B.interior=this.lay;B.dark=INTERIOR.dark;B.sightK=INTERIOR.sight;if(this.lay.fires)B.lights=this.lay.fires.map(f=>({x:f.x,y:f.y,r:this.lay.X.light}));
     for(const u of B.units)if(isRider(u))Dismount.down(u,'none');else Dismount.hero(u);// (no one rides inside)
-    this.place();Interior.look()}
+    if(EXITS.on)B.exits=[this.mouth()];this.place();Interior.look()}
+  // (the one way out: the mouth's open stretch of the west edge, however narrow (morale.js exitSpans leaves out one under EXITS.min:
+  // a narrow mouth was no way out at all, and those withdrawing walked into the rock at their own row; the owner, 2026-12-04: "make
+  // caves or ruins map able to retreat via entrance"))
+  mouth(){const y=this.lay.rooms[0].y,g=B.terrain&&B.terrain.route&&B.terrain.route.foot,open=s=>!g||g.cost[routeIx(g,MORALE.edge,s)]>0,top=fieldTop(),bot=fieldBot();
+    let a=Math.round(y),b=a;while(a-8>=top&&open(a-8))a-=8;while(b+8<=bot&&open(b+8))b+=8;return{side:'W',a,b}}
   // (a camp's men in squads of INTERIOR.squad, each a group of its own (as beastmind.js beastPacks splits a pack), so they keep the chambers)
   squads(){const n=INTERIOR.squad;for(const id of Object.keys(B.groups)){const g=B.groups[id],m=grpUnits(id);if(g.team===0||g.role==='hero'||m.length<=n)continue;
     const k=Math.ceil(m.length/n),name=g.name.replace(/ \d+$/,'');for(let i=1;i<k;i++){const q=B.groups[id+'~'+(i+1)]=new BattleControl(id+'~'+(i+1),g.team,{player:false,ally:g.ally,foe:g.foe,role:g.role,type:g.type,sourceGroupId:g.sourceGroupId,name:name+' '+(i+1),face:g.face});
