@@ -981,7 +981,13 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  then and that stream: W7 a55b3431 to 6cd43b22 (325720 chars). With UNDEAD.roam off W7 was a55b3431 again. W1-W6, W8, B2, the
 //  generator's sums, the battle suites and rts held (measured on the code before and after; W5 and the sums already differed
 //  here, left as they are; to be measured again on the owner's PC))
-const EXPECT={W1:'fdc52781',W2:'99e50804',W3:'d8106001',W4:'444dcdf5',W5:'bc12addb',W6:'fedcaf44',W7:'6cd43b22',W8:'65bac41f',B2:'66148628'};
+// (W5 and W6 re-recorded 2026-12-04, on purpose, with the owner's leave ("Yes, re-record"), on Linux Chromium: the smithy's forge
+//  and its smiths (b880f29, 56f07b6; the owner, "The blacksmith building need more detail, especially that anvil looking and fire in
+//  the building", "Do we have a blacksmith working there", "Go"): its hearth and anvil in every smithy's model (engine/model.js), so
+//  the painted world W5 1de8c8c1 to 3817d751 (it was bc12addb on the owner's PC and already 1de8c8c1 here before); the hearth burning
+//  and its smiths at their posts (gfx/hearths.js, world/townfolk.js) in the smithy in sight at spot 1, W6 fedcaf44 to 0a0114a8.
+//  W1-W4, W7, W8, B2, the battle suites and rts held; the generator's Normal and Large sums already differed here, left as they are)
+const EXPECT={W1:'fdc52781',W2:'99e50804',W3:'d8106001',W4:'444dcdf5',W5:'3817d751',W6:'0a0114a8',W7:'6cd43b22',W8:'65bac41f',B2:'66148628'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold
