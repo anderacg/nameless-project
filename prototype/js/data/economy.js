@@ -4,13 +4,13 @@
 /* estates and walls (estates.js): t.bld = {farm:lv, …}, t.wall = 0..its kind's wallMax (holdings.js) */
 const ESTATES={
   farm:{n:'Farmland',goods:['grain','fruit'],cost:70,ground:'open',work:'farmer',d:'Fields: 6 grain and a little fruit a day per level (less in frost, desert and swamp).'},
-  pasture:{n:'Pasture',goods:['meat','milk','cheese','wool'],cost:80,ground:'open',work:'herder',d:'Herds behind a fence: meat, milk, cheese and 2 wool a day per level.'},
-  lumber:{n:'Woodcutter',goods:['timber'],cost:60,ground:'forest',work:'woodcutter',d:'A logging camp: 4 timber a day per level.'},
+  pasture:{n:'Pasture',goods:['meat','milk','cheese','wool','hides'],cost:80,ground:'open',work:'herder',d:'Herds behind a fence: meat, milk, cheese, 2 wool and a hide a day per level.'},
+  lumber:{n:'Woodcutter',goods:['timber','charcoal','bowstaves'],cost:60,ground:'forest',work:'woodcutter',d:'A logging camp: 4 timber a day per level; it burns half a timber into 1 charcoal and cuts a few bowstaves.'},
   mine:{n:'Mine',goods:['iron'],cost:120,ground:'rock',work:'miner',d:'A mine in the hills: 3 iron a day per level.'},
   quarry:{n:'Quarry',goods:['stone'],cost:90,ground:'rock',work:'miner',d:'Cut stone for walls and halls: 4 stone a day per level.'},
   port:{n:'Port',goods:['fish','spice'],cost:140,ground:'shore',work:'fisher',d:'Piers and boats: 5 fish a day per level, and ships bring spice.'},
-  workshop:{n:'Weavers & Tanners',goods:['cloth','furs'],cost:90,ground:null,d:'Turns 2 wool into 2 cloth a day per level; trappers bring furs in the frost.'},
-  smithy:{n:'Smithy',goods:['tools'],cost:110,ground:null,d:'Turns 1 iron and 1 timber into 1 tools a day per level.'},
+  workshop:{n:'Weavers & Tanners',goods:['cloth','leather','arrows','bolts','furs'],cost:90,ground:null,d:'Turns 2 wool into 2 cloth and 2 hides into 1.5 leather a day per level, and its fletchers make arrows and bolts of timber; trappers bring furs in the frost.'},
+  smithy:{n:'Smithy',goods:['tools','steel'],cost:110,ground:null,d:'Turns 1 iron and 1 charcoal into 1 tools a day per level, and as much again into half a bar of steel.'},
   brewery:{n:'Brewery',goods:['ale'],cost:80,ground:null,d:'Turns 2 grain into 2 ale a day per level. Ale keeps people content.'},
   granary:{n:'Granary',goods:[],cost:90,ground:null,d:'+50% storage per level, food spoils half as fast, and more people can live here.'},
   market:{n:'Market',goods:[],cost:110,ground:null,d:'Stalls and a counting house: +3 gold a day in dues per level, and caravans set out more often.'}
@@ -35,10 +35,14 @@ const ESTATE_LAND={
 const FERTILE={moist:20,water:3};
 const WALL_N=['No walls','Palisade','Stone walls','Great walls'],WALL_COST=[0,100,300,650];
 
-/* what each estate makes per level per day, from what (inputs come out of the holding's stock), and what people need (economy.js) */
+/* what each estate makes per level per day, from what (inputs come out of the holding's stock), and what people need (economy.js);
+   more: its other lines of work, each the same (the owner, 2026-12-04: "Rebalance economy add new item such as materials relevant to
+   equipments"): a woodcutter's bowstaves and charcoal, a pasture's hides, a workshop's tanners and fletchers, a smithy's steel */
 const MAKE={
-  farm:{out:{grain:6,fruit:.8}},pasture:{out:{meat:1.5,milk:2,cheese:.6,wool:2}},lumber:{out:{timber:4}},mine:{out:{iron:3}},quarry:{out:{stone:4}},
-  port:{out:{fish:5,spice:.6}},workshop:{in:{wool:2},out:{cloth:2}},smithy:{in:{iron:1,timber:1},out:{tools:1}},brewery:{in:{grain:2},out:{ale:2}},
+  farm:{out:{grain:6,fruit:.8}},pasture:{out:{meat:1.5,milk:2,cheese:.6,wool:2},more:[{out:{hides:1}}]},lumber:{out:{timber:4},more:[{out:{bowstaves:.25}},{in:{timber:.5},out:{charcoal:1}}]},
+  mine:{out:{iron:3}},quarry:{out:{stone:4}},port:{out:{fish:5,spice:.6}},
+  workshop:{in:{wool:2},out:{cloth:2},more:[{in:{hides:2},out:{leather:1.5}},{in:{timber:.5},out:{arrows:6,bolts:3}}]},
+  smithy:{in:{iron:1,charcoal:1},out:{tools:1},more:[{in:{iron:1,charcoal:1},out:{steel:.5}}]},brewery:{in:{grain:2},out:{ale:2}},
   market:{},granary:{}
 };
 const FARM_CLIM={grass:1,frost:.5,desert:.7,swamp:.75};
@@ -57,9 +61,20 @@ const FISH_W={salmon:{grass:1,frost:1.6,desert:0,swamp:.2},eel:{grass:.4,frost:0
 // what a mine or port brings up per level from each vein or fishing ground in its land (rich ones up to twice that)
 const RES_RATE={copper:3,tin:2.5,iron:3,silver:1,gold:.5,gems:.4,mithril:.2,adamant:.12,salmon:2,eel:2.5,pearls:.15};
 const RES_RANGE=WORLD_SCALE.econ.resRange,HOME_RANGE=WORLD_SCALE.econ.homeRange;// tiles from a holding to the veins and waters it works (to its own home deposit)
-// what a smith takes from its holding's stock to forge one piece of each material tier (wood, bronze, iron, silver, gold, mithril,
-// adamant): it forges only what its holding has the metal for
-const FORGE=[{timber:1},{copper:1,tin:1},{iron:2},{silver:2},{gold:2},{mithril:2},{adamant:2}];
+// what a smith takes from its holding's stock to forge a piece of each material tier (wood, bronze, iron, silver, gold, mithril,
+// adamant), for a piece of the tier's middle worth (10 x 2^tier): a piece takes its share by its worth (between FORGE_PART.w's), so
+// a ring less, a mail more; it forges only what its holding has the metal for. Its metal about half a piece's worth (was twice a
+// piece's own: 2 bars each; the owner, 2026-12-04: "Rebalance economy"), the iron tier of steel
+const FORGE=[{timber:.4},{copper:.35,tin:.35},{steel:.25},{silver:.75},{gold:.8},{mithril:.75},{adamant:.9}];
+// besides: leather for the stitched and strapped, bowstaves for bows (by the piece's kind, BASES), when its holding has them; w: a
+// piece's share of its tier's metal, at least and at most
+const FORGE_PART={leather:{n:.5,bases:['gloves','boots','belt','greaves','saddle','saddlebags','barding','chanfron','pack']},bowstaves:{n:1,bases:['bow','crossbow']},w:[.5,3]};
+// a smith's price: a piece's own (Gear cost), metal its share of it, that share by what its metal costs in this market (its price ÷ its
+// base, between lo and hi): cheap at the mines, dear far from them
+const SMITH_PRICE={metal:.5,lo:.7,hi:1.6};
+// trophies sold at a market go into its stock as the goods they are (pelts and hides as hides, spider silk as cloth; per trophy), and
+// fetch their worth by that good's price there (its price ÷ its base, between lo and hi); the rest their worth as ever
+const TROPHY_INTO={into:{pelt:{hides:1},hide:{hides:1},rabbitfur:{hides:.3},bearhide:{hides:3},trollhide:{hides:4},tigerpelt:{hides:4},silk:{cloth:1}},lo:.6,hi:1.6};
 
 /* building projects: gold, plus materials from the holding's own stock */
 const ESTATE_MAT=(k,lv)=>({timber:6*lv,tools:lv,...(['mine','quarry','port','market','granary','smithy'].includes(k)?{stone:5*lv}:{})});

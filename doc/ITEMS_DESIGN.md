@@ -39,9 +39,9 @@ One table, `ITEM_CATS` (`data/items.js`, new), and every item has exactly one ca
 | **Quiver** | quivers and bolt cases, plain to master-made | an equip slot (the quiver); its size is your shots in a battle (§2b) |
 | **Food** | grain, meat, fish, milk, cheese, fruit | the **food pool** (logistics); spoils by kind |
 | **Water** (owner) | water, ale, liquor | the **water pool** (logistics); ale and liquor add morale as they go in (§2a) |
-| **Resource** | iron, timber, stone, wool, furs | trade; building materials (estates, walls); crafting later |
+| **Resource** | iron, timber, stone, wool, furs; hides, leather, charcoal, steel, bowstaves (2026-12-04) | trade; building materials (estates, walls); the smith's metal, leather and bowstaves (`FORGE`, `FORGE_PART`); crafting later |
 | **Trade good** | cloth, tools, spice | trade |
-| **Trophy** | beast hides, fangs, scales | sell; crafting later |
+| **Trophy** | beast hides, fangs, scales | sell (pelts and hides into a market's stock as hides, priced by them there: `TROPHY_INTO`, 2026-12-04); crafting later |
 | **Quest item** | the sealed letter, an heirloom, a found map | **bound:** cannot be sold or dropped; **takes a bag slot** (owner); leaves when its quest or chain ends |
 | **Valuable** | jewels, rings, relics, gilded plate (owner: now) | sell; worth a lot for one slot; found in lairs, caves, ruins, camps, and on lords and chieftains (§4b) |
 

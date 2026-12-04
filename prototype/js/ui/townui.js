@@ -85,8 +85,10 @@ function bldTop(t,k){
 }
 function bldWorks(t,k,here){
   if(k==='wall'||k==='house')return '';const lv=bldLv(t,k),M=MAKE[k]||{},gs=ESTATES[k].goods,hands=W.folk.filter(f=>f.home===t.name&&f.k===k),L=t.last||{};let h='';
-  {if(lv&&M.out)h+='<div class="lab">Production</div><p style="font-size:14px">'+(Object.keys(M.out).some(g=>(L.out||{})[g])?'Made yesterday: '+Object.keys(M.out).filter(g=>(L.out||{})[g]).map(g=>L.out[g]+' '+GOODS[g].n.toLowerCase()).join(', ')+'.':'Nothing made yesterday.')+
-      (M.in?' Uses '+Object.keys(M.in).map(g=>M.in[g]*lv+' '+GOODS[g].n.toLowerCase()).join(' and ')+' a day from the stores.':'')+
+  {const Ls=lv&&M.out?estateOf(t,k).lines():[],mk=[...new Set(Ls.flatMap(x=>Object.keys(x.out)))],mi={},and=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a.join('');
+   for(const x of Ls)for(const g in x.in||{})mi[g]=(mi[g]||0)+x.in[g];
+   if(lv&&M.out)h+='<div class="lab">Production</div><p style="font-size:14px">'+(mk.some(g=>(L.out||{})[g])?'Made yesterday: '+mk.filter(g=>(L.out||{})[g]).map(g=>L.out[g]+' '+GOODS[g].n.toLowerCase()).join(', ')+'.':'Nothing made yesterday.')+
+      (Object.keys(mi).length?' Uses '+and(Object.keys(mi).map(g=>+(mi[g]*lv).toFixed(1)+' '+GOODS[g].n.toLowerCase()))+' a day from the stores.':'')+
       (ESTATES[k].work?' '+(hands.length?hands.length+' '+ESTATES[k].work+(hands.length>1?'s':'')+' about'+(hands.some(f=>f.st!=='in')?', '+hands.filter(f=>f.st!=='in').length+' carrying the day’s load':'')+(here?'.':'; meet them at the estate on the map.'):here?'':'Its '+ESTATES[k].work+'s are met at the estate on the map.'):'')+'</p>';
     if(gs.length){ensureEcon(t);h+='<div class="lab">In store</div><p style="font-size:14px">'+gs.map(g=>GOODS[g].n+' <b>'+Math.floor(t.stock[g]||0)+'</b>'+(marketState(t,g)?' <span class="'+(marketState(t,g)==='shortage'?'bad':'good')+'">('+marketState(t,g)+')</span>':'')).join(', ')+'</p>'}}
   return h;

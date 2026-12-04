@@ -28,7 +28,8 @@ class Economy{
   init(){
     const t=this.t;
     t.pop=t.T.pop0;t.pros=55;t.tax=1;t.vol=Math.round(t.pop*VOL_POOL.start);t.stock={};t.popF=0;t.hist=[];
-    for(const g of T_GOODS()){const m=(t.mod&&t.mod[g])||1,tg=this.target(g);t.stock[g]=Math.round(Math.max(2,tg)*Math.min(3,Math.pow(1/m,2))*(.8+Math.random()*.4))}
+    // (the materials of arms (GOODS mat) their share by a hash of the place, not a draw: the world's draws stay as they were)
+    for(const g of T_GOODS()){const m=(t.mod&&t.mod[g])||1,tg=this.target(g),r=GOODS[g].mat?PX.hash(t.tx|0,t.ty|0,g.length*31+g.charCodeAt(0)):Math.random();t.stock[g]=Math.round(Math.max(2,tg)*Math.min(3,Math.pow(1/m,2))*(.8+r*.4))}
     // regional goods (metals, gems, rare fish, pearls): a store of what its own land yields, none of the rest
     for(const g of T_GOODS())if(GOODS[g].res)t.stock[g]=resOf(t)[g]?Math.round(Math.max(4,this.target(g))*(1+Math.random())):0}
   ensure(){
@@ -39,7 +40,7 @@ class Economy{
     if(isFood(g))n=(N.food*per+t.gar/4)/3;
     else n=((N[g]||0)+(t.T.wants[g]||0))*per;
     if(g==='furs'&&climAt(t.x,t.y)==='frost')n+=1.5*per;
-    for(const k in MAKE){const i=MAKE[k].in;if(i&&i[g])n+=i[g]*bldLv(t,k)}
+    for(const k in MAKE)for(const L of [MAKE[k],...(MAKE[k].more||[])]){const i=L.in;if(i&&i[g])n+=i[g]*bldLv(t,k)}
     const w=t.work&&projectNeed(t.work);if(w&&w[g])n+=w[g]/5;
     return n}
   // it aims to keep ten days of what it needs; prices rise below that and fall above it
@@ -239,6 +240,9 @@ const itemTerms=buying=>{const t=G.town&&G.town.ref;if(!t||!t.T)return 1;const m
 const tradeTerms=t=>{const T=TRADE_TERMS,s=clamp(standingAt(t),T.lo,T.hi)/100*T.stand,h=G.town&&G.town.ref===t?G.town.haggle:null;return{stand:s,haggle:h==='won'?T.haggle:h==='lost'?-T.annoy:0}};
 const buyGoods=(t,g,n)=>Economy.of(t).buy(g,n);
 const sellGoods=(t,g,n)=>Economy.of(t).sell(g,n);
+// a trophy's worth at a market by what it is there (data/economy.js TROPHY_INTO): 1 for one of none of its goods, or with no market
+const trophyMarket=(id,t)=>{const I=TROPHY_INTO.into[id];if(!I||!t||!t.T)return 1;const E=Economy.of(t);let a=0,b=0;
+  for(const g in I){a+=E.price(g)*I[g];b+=GOODS[g].base*I[g]}return clamp(a/b,TROPHY_INTO.lo,TROPHY_INTO.hi)};
 const nextBuy=(t,g)=>Economy.of(t).buyPrice(g),nextSell=(t,g)=>Economy.of(t).sellPrice(g),goodsQuote=(t,g,n,buying)=>Economy.of(t).quote(g,n,buying);
 
 const projectNeed=w=>w.k==='wall'?WALL_MAT[w.lv]:ESTATE_MAT(w.k,w.lv);

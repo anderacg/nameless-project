@@ -25,10 +25,12 @@ try{
  {const z=TW.find(q=>t.resHas(q,'fish').length&&t.bldLv(q,'port'));if(z){const g=t.resHas(z,'fish')[0],b=z.stock[g]||0;for(let i=0;i<8;i++)t.produce(z);ok((z.stock[g]||0)>b,z.name+'’s port lands its waters’ catch ('+g+')')}}
  {const z=TW.find(q=>t.resHas(q,'ore').length);ok(t.jobGood(z,'miner')[0]===t.resHas(z,'ore').sort((a,b)=>t.resOf(z)[b]-t.resOf(z)[a])[0],'its miners carry its own ore ('+t.jobGood(z,'miner')[0]+')')}
  // ---- the smith forges from what its holding has
- {const z=t.townBy('Ashford');t.ensureEcon(z);for(const g of ['copper','tin','iron','silver','gold','mithril','adamant'])z.stock[g]=0;z.stock.timber=50;W.shops=W.shops||{};delete W.shops[z.name];
+ {const z=t.townBy('Ashford');t.ensureEcon(z);for(const g of ['copper','tin','iron','steel','silver','gold','mithril','adamant'])z.stock[g]=0;z.stock.timber=50;W.shops=W.shops||{};delete W.shops[z.name];
   ok(t.smithStock(z).every(id=>t.ITEMS[id].tier===0),'with no metal in town the smith makes only wooden pieces');
   z.stock.mithril=8;delete W.shops[z.name];const st=t.smithStock(z),m=st.filter(id=>t.ITEMS[id].tier===5).length;
-  ok(st.every(id=>[0,5].includes(t.ITEMS[id].tier))&&m>0&&z.stock.mithril===8-2*m,'given mithril it forges mithril pieces ('+m+'), using 2 mithril for each');
+  // (each piece its share of its tier's metal by its worth (data/economy.js FORGE; was 2 bars a piece, the owner, 2026-12-04: "Rebalance economy"))
+  {const used=st.filter(id=>t.ITEMS[id].tier===5).reduce((a,id)=>a+t.forgeOf(id).mithril,0);
+   ok(st.every(id=>[0,5].includes(t.ITEMS[id].tier))&&m>0&&Math.abs(z.stock.mithril-Math.max(0,8-used))<1e-9,'given mithril it forges mithril pieces ('+m+'), using each one\'s share of it ('+(+used.toFixed(2))+' in all)')}
   z.stock.copper=5;z.stock.tin=0;delete W.shops[z.name];ok(t.smithStock(z).every(id=>t.ITEMS[id].tier!==1),'bronze needs tin as well as copper')}
  // ---- the town panel tells you what its land yields
  {const z=TW.find(q=>t.resText(q));G.mode='world';G.modal=false;t.hidePanel();t.enterTown(z);ok(new RegExp('yields').test(document.getElementById('panel').innerHTML),z.name+'’s panel names its land’s resources: '+t.resText(z));t.act('leave')}

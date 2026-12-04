@@ -34,6 +34,13 @@ const forgeText=t=>{const ok=forgeTiers(t),has=MATERIALS.filter((m,k)=>k&&ok.inc
 const stableStock=t=>ITEM_KINDS.mount.stockAt(t);
 const canBuyMount=(t,id)=>ITEM_KINDS.mount.canBuyAt({id},t);
 const gearPrice=id=>ITEM_KINDS.gear.cost({id});
+// a piece's metal, leather and bowstaves at a smithy: its tier's metal (data/economy.js FORGE) by its share (its worth ÷ its tier's
+// middle worth, within FORGE_PART.w), and its kind's (FORGE_PART)
+const forgeOf=id=>{const I=ITEMS[id],k=I.tier||0,F=FORGE_PART,w=clamp(I.v/(10*2**k),F.w[0],F.w[1]),o={};
+  for(const g in FORGE[k])o[g]=FORGE[k][g]*w;for(const g of ['leather','bowstaves'])if(F[g].bases.includes(I.base))o[g]=F[g].n;return o};
+// what a smith asks for a piece: its own price, its metal's share of it by what that metal costs in this market (SMITH_PRICE)
+const smithPrice=(id,t)=>{const c=gearPrice(id),m=forgeOf(id),S=SMITH_PRICE;if(!t||!t.T)return c;ensureEcon(t);const E=Economy.of(t);let a=0,b=0;
+  for(const g in m){a+=E.price(g)*m[g];b+=GOODS[g].base*m[g]}return b?Math.max(1,Math.round(c*(1-S.metal+S.metal*clamp(a/b,S.lo,S.hi)))):c};
 // the quivers a holding sells at a place of it (trade, smith: core/items.js Quiver stockAt), as rows to buy (act: the place's verb)
 const quiverStock=(t,place)=>ITEM_KINDS.quiver.stockAt(t,place);
 function quiverRows(t,place,act){
@@ -304,14 +311,15 @@ class Smithy extends Place{
     W.shops=W.shops||{};const sh=W.shops[t.name];
     if(!sh||Clock.daysSince(sh.day)>=7){const items=[],bases=Object.keys(BASES);
       for(let i=0;i<6;i++){const ok=forgeTiers(t);if(!ok.length)break;const w=ok.map(k=>k?1+k*.25:.6);let x=Math.random()*w.reduce((a,b)=>a+b,0),tier=ok[0];for(let j=0;j<ok.length;j++){x-=w[j];if(x<0){tier=ok[j];break}}
-        for(const g in FORGE[tier])t.stock[g]-=FORGE[tier][g];items.push(i<2?(styleGear(i?'head':'body',tier,t.races?.[0])||gearId(i?'helm':'mail',tier)):gearId(bases[rint(0,bases.length-1)],tier))}
+        const id=i<2?(styleGear(i?'head':'body',tier,t.races?.[0])||gearId(i?'helm':'mail',tier)):gearId(bases[rint(0,bases.length-1)],tier),m=forgeOf(id);
+        for(const g in m)if(FORGE[tier][g]!=null||(t.stock[g]||0)>=m[g])t.stock[g]=Math.max(0,(t.stock[g]||0)-m[g]);items.push(id)}
       W.shops[t.name]={day:G.day,items}}
     return W.shops[t.name].items;
   }
   body(t){
     const st=this.stock(t);
     return railCards([{pic:personPic('smith',t.races[0]),name:'The smith',role:'At the forge of '+t.name,facts:[st.length?st.length+' pieces for sale':'Sold out','New stock in '+(7-Clock.daysSince(W.shops[t.name].day)%7)+' days'],
-      note:forgeText(t)+' Bring copper and tin, silver, gold, mithril or adamantite to its market and the smith will forge with them.'}])+this.previewPane(t)+'<div class="lab">For sale</div>'+(st.length?st.map((id,i)=>{const I=ITEMS[id],p=gearPrice(id);
+      note:forgeText(t)+' Bring copper and tin, steel, silver, gold, mithril or adamantite to its market and the smith will forge with them; leather and bowstaves for the strapped pieces and the bows. Its prices follow what its metal costs here.'}])+this.previewPane(t)+'<div class="lab">For sale</div>'+(st.length?st.map((id,i)=>{const I=ITEMS[id],p=smithPrice(id,t);
       return '<div class="row"><div class="info"><strong style="color:'+RARITY[I.r]+'">'+I.n+'</strong><small>'+SLOTS[I.slot]+', '+I.d+'</small><small class="diff">'+(gearDiff(id).join(', ')||'<span class="muted">No change from what you wear.</span>')+'</small></div><div class="acts">'+railBtn('preview-gear',i,'Preview')+railBtn('buy-gear',i,'Buy',P.gold<p?'Not enough gold':playerInventory.room('gear',id)<1?BAG_FULL:'')+'</div><span class="own gold">'+p+'g</span></div>'}).join('')
       :'<p class="muted">Sold out until the next delivery.</p>')+this.mendRows()+quiverRows(t,'smith','buy-quiver');
   }
@@ -327,7 +335,7 @@ class Smithy extends Place{
     return '<section class="equipment-buy-preview" aria-label="Equipment comparison" tabindex="-1"><header><strong>'+htmlText(I.n)+'</strong>'+railBtn('preview-close',null,'Close preview')+'</header><div class="equipment-preview-pictures">'+images+'</div><p>Compared with '+htmlText(current?ITEMS[current].n:'an empty '+SLOTS[I.slot].toLowerCase()+' slot')+'</p><div class="equipment-preview-diff">'+(diff.join(' ')||'Same stats as your current equipment.')+'</div><footer><b class="gold">'+price+'g</b>'+railBtn('buy-equip',id,'Buy & equip',P.gold<price?'Not enough gold':blocked)+railBtn('buy-gear',this.stock(t).indexOf(id),'Buy to bag',P.gold<price?'Not enough gold':playerInventory.room('gear',id)<1?BAG_FULL:'')+'</footer></section>';
   }
   buyEquip(id,t){const st=this.stock(t),i=st.indexOf(id);if(i<0||this.previewId!==id||this.previewAt!==t.name||!ITEMS[id])return false;
-    const key=targetKey(id),price=gearPrice(id);if(P.gold<price||!heroEquipment.accepts(key,id)||heroEquipment.blockedWhy(key))return false;
+    const key=targetKey(id),price=smithPrice(id,t);if(P.gold<price||!heroEquipment.accepts(key,id)||heroEquipment.blockedWhy(key))return false;
     const result=heroEquipment.transaction(()=>{const old=P.gear[key];P.gear[key]=id;return !old||playerInventory.add('gear',old,1)===1},BAG_FULL);
     if(!equipmentFeedback(result))return false;P.gold-=price;st.splice(i,1);this.closePreview();addRep(t.name,ITEMS[id].v/120,true);log('You buy and equip the '+ITEMS[id].n+'.','gold');updateHUD(true);return true;
   }
@@ -345,7 +353,7 @@ class Smithy extends Place{
   buyBuff(arg,t){buffBuy(arg,t,this.id)}
   // a piece (its place in the stock): yours, your standing up a little
   buyGear(arg,t){
-    const st=this.stock(t),id=st[+arg];if(id&&P.gold>=gearPrice(id)&&invAdd('gear',id,1)){P.gold-=gearPrice(id);st.splice(+arg,1);this.closePreview();addRep(t.name,ITEMS[id].v/120,true);log('You buy the '+ITEMS[id].n+'.','gold')}
+    const st=this.stock(t),id=st[+arg],p=id&&smithPrice(id,t);if(id&&P.gold>=p&&invAdd('gear',id,1)){P.gold-=p;st.splice(+arg,1);this.closePreview();addRep(t.name,ITEMS[id].v/120,true);log('You buy the '+ITEMS[id].n+'.','gold')}
   }
   // a quiver (its id): yours, your standing up a little
   buyQuiver(arg,t){quiverBuy(arg,t,this.id)}

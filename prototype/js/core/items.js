@@ -39,6 +39,7 @@ const SELL_VERB={id:'sell',icon:'gold',label:'Sell',tip:'Sell it at the market.'
     const x=P.inv[i],K=itemKind(x),g=K.fetches(x,G.town&&G.town.ref);
     if(!catAllows(i,'sell'))return;
     P.gold+=g;
+    if(K.into)K.into(x,G.town&&G.town.ref);
     P.inv[i]=null;
     if(!x.back)train('trade',g/20);// (a thing bought back (ui/trade.js Buyback) trains nothing sold again: sold and bought back over and over it trained Trading for nothing)
     const back=Buyback.note(x,g,G.town&&G.town.ref);// (kept a while, to buy back: ui/trade.js)
@@ -221,14 +222,17 @@ class Good extends ItemKind{
   // a drink into your stores: its morale, once (world/supply.js drinkIn)
   gained(s,n){if(this.catId(s)==='water')drinkIn(s.id,n)}
 }
-/* trophies: what beasts leave, sold at any market (STACK to a slot) */
+/* trophies: what beasts leave, sold at any market (STACK to a slot); pelts and hides (and spider silk) go into its stock as hides
+   (as cloth) and fetch their worth by what those cost there (data/economy.js TROPHY_INTO, world/economy.js trophyMarket) */
 class Trophy extends ItemKind{
   constructor(){super('mat')}
   def(s){return MATS[s.id]}
   catId(s){return 'trophy'}
   stack(id){return STACK}
   worth(s){return MATS[s.id].v}
-  price(s){return Math.round(MATS[s.id].v*(.75+.01*skillSafe('trade'))*itemTerms(false))}
+  price(s,t){return Math.round(MATS[s.id].v*(.75+.01*skillSafe('trade'))*itemTerms(false)*trophyMarket(s.id,t))}
+  // (sold at a market: into its stock as the goods it is)
+  into(s,t){const I=TROPHY_INTO.into[s.id];if(!I||!t||!t.T)return;ensureEcon(t);for(const g in I)t.stock[g]=(t.stock[g]||0)+I[g]*(s.n||1)}
   title(s){return this.name(s)+', '+s.n+' trophies'}
   sold(s){return s.n+' '+this.name(s).toLowerCase()+(s.n>1?'s':'')}
   // a sorted bag: the dearest first, the bigger stack first

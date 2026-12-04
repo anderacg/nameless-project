@@ -8,10 +8,10 @@ const GOODS={grain:{n:'Grain',base:8,stack:30,icon:'sack',col:'#d8b860',food:tru
   fish:{n:'Fish',base:7,stack:20,icon:'fish',col:'#8ab0c8',food:true,spoil:.1,d:'Cheap by the water. Spoils quickly.'},
   milk:{art:'loot_milk',n:'Milk',base:5,stack:20,icon:'jug',col:'#eeeae0',food:true,spoil:.2,d:'Fresh from the herds. Drink it within days.'},
   cheese:{n:'Cheese',base:13,stack:25,icon:'cheese',col:'#e8c040',food:true,spoil:0,d:'Hard dwarven and farm cheeses. Never spoils.'},
-  // (ammo: no longer an item (doc/ITEMS_DESIGN.md §2b: a quiver holds your shots); only a holding's old stores of them, kept as goods
-  // so the world's draws stay as they were; nobody makes them now)
-  arrows:{n:'Arrows',base:1,stack:50,icon:'arrows',col:'#c8b48a',ammo:true,d:'A holding’s old stores of arrows.'},
-  bolts:{n:'Bolts',base:2,stack:40,icon:'bolts',col:'#9aa3ad',ammo:true,d:'A holding’s old stores of bolts.'},
+  // (ammo: no longer an item (doc/ITEMS_DESIGN.md §2b: a quiver holds your shots, full at every battle's start); the garrisons' own:
+  // fletchers make them (data/economy.js MAKE workshop), forts and castles use them (HOLDING_TYPES wants); never in your bag)
+  arrows:{n:'Arrows',base:2,stack:50,icon:'arrows',col:'#c8b48a',ammo:true,d:'Sheaves of arrows for a holding’s archers.'},
+  bolts:{n:'Bolts',base:3,stack:40,icon:'bolts',col:'#9aa3ad',ammo:true,d:'Crossbow bolts for a holding’s garrison.'},
   fruit:{n:'Fruit',base:9,stack:25,icon:'fruit',col:'#d84a3a',food:true,spoil:.05,d:'Apples, dates and berries. Slow to spoil.'},
   iron:{cat:'resource',n:'Iron',base:28,stack:15,icon:'ingot',col:'#9aa3ad',d:'Heavy bars for smiths. Cheap in the mountain holds.'},
   cloth:{n:'Cloth',base:20,stack:20,icon:'bolt',col:'#b05a4a',d:'Bolts of woven cloth from the lowland towns.'},
@@ -19,7 +19,7 @@ const GOODS={grain:{n:'Grain',base:8,stack:30,icon:'sack',col:'#d8b860',food:tru
   furs:{cat:'resource',n:'Furs',base:24,stack:20,icon:'pelt',col:'#8a6a4a',d:'Keep your band warm in the frost: carry 1 for every 5 people.'},
   stone:{cat:'resource',n:'Stone',base:6,stack:25,icon:'stone',col:'#a7a49a',d:'Cut blocks from the quarries. Walls and halls are built of it.'},
   wool:{cat:'resource',n:'Wool',base:9,stack:25,icon:'wool',col:'#eeeae0',d:'Shorn from the herds. Weavers turn it into cloth.'},
-  tools:{n:'Tools',base:30,stack:10,icon:'tools',col:'#9aa3ad',d:'Saws, picks and hammers from the smithies. Every building project and estate wears them out.'},
+  tools:{n:'Tools',base:48,stack:10,icon:'tools',col:'#9aa3ad',d:'Saws, picks and hammers from the smithies. Every building project and estate wears them out.'},
   ale:{cat:'water',n:'Ale',base:12,stack:15,icon:'barrel',col:'#c88a3a',d:'Brewed from grain. Towns drink it; content people work harder. On the road one is a person’s day of drink, and it lifts your band\u2019s spirits as it comes into your stores.'},
   spice:{n:'Spice',art:'item_spicejar',base:34,stack:25,icon:'jar',col:'#d87a30',d:'Light and precious. Worth the most per bag slot.'},
   // regional goods (res): only mines and ports whose land holds them bring them up (resources.js), so they are cheap at the source
@@ -33,7 +33,17 @@ const GOODS={grain:{n:'Grain',base:8,stack:30,icon:'sack',col:'#d8b860',food:tru
   adamant:{n:'Adamantite',base:400,stack:15,icon:'ingot',col:'#b07af0',res:'ore',d:'The rarest metal of all, in a handful of deep mountain seams.'},
   salmon:{art:'loot_salmon',n:'Salmon',base:16,stack:20,icon:'fish',col:'#e88a6a',food:true,spoil:.08,res:'fish',d:'Caught in cold rivers and northern waters. Prized at every table.'},
   eel:{art:'loot_eel',n:'Eel',base:11,stack:20,icon:'fish',col:'#6a7a4a',food:true,spoil:.07,res:'fish',d:'Trapped in the bogs and slow waters of the swamp.'},
-  pearls:{cat:'valuable',n:'Pearls',base:150,stack:25,icon:'pearl',col:'#f0ece0',res:'fish',d:'Dived for in warm southern waters. A fortune in a pouch.'}};
+  pearls:{cat:'valuable',n:'Pearls',base:150,stack:25,icon:'pearl',col:'#f0ece0',res:'fish',d:'Dived for in warm southern waters. A fortune in a pouch.'},
+  // the materials of arms and armour (the owner, 2026-12-04: "Rebalance economy add new item such as materials relevant to
+  // equipments"): hides from the herds and the hunt (and the pelts and hides you sell), tanned to leather; charcoal burned from timber;
+  // steel from iron and charcoal; bowstaves from the forests. Made by the estates (data/economy.js MAKE more), taken by the smith for
+  // what it forges (FORGE, FORGE_PART), wanted by the garrisons (HOLDING_TYPES wants); mat: one of them (a holding's first
+  // store of it by a hash, not a draw: world/economy.js Economy init)
+  hides:{cat:'resource',mat:true,n:'Hides',base:12,stack:20,icon:'pelt',col:'#a07850',d:'Raw skins from the herds and the hunt. Tanners make leather of them; a market takes your pelts and hides as them.'},
+  leather:{cat:'resource',mat:true,n:'Leather',base:26,stack:20,icon:'gloves',col:'#8a5a32',d:'Tanned hides. Smiths need it for gloves, boots, belts, saddles and barding.'},
+  charcoal:{cat:'resource',mat:true,n:'Charcoal',base:9,stack:30,icon:'sack',col:'#4a4440',d:'Burned from timber in the woods. Every smithy fires its forge with it.'},
+  steel:{cat:'resource',mat:true,n:'Steel',base:90,stack:15,icon:'ingot',col:'#c8d0dc',d:'Iron worked with charcoal at a smithy. Every iron piece a smith forges takes some.'},
+  bowstaves:{cat:'resource',mat:true,n:'Bowstaves',base:20,stack:20,icon:'bow',col:'#a8743a',d:'Seasoned yew and ash from the forests, for bows and crossbows.'}};
 // the road's drinks (world/supply.js SUPPLY.drink; ale, a trade good above, counts as one too; all three of the category Water): goods in the bag like any other
 // (GOODS[id]), but no market trades them. They are kept out of GOODS's keys (not enumerable), so no holding stocks or prices them
 // and the world's draws stay as they were. One of each is one person's day of drink (the owner, 2026-10-24). Water is carried in
