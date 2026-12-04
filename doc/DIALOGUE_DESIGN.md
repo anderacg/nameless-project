@@ -169,6 +169,8 @@ Measured on a phone (844×390), 2026-12-04:
 
 **Desktop:** the same box, 250 px tall and no wider than 1100 px, centred; a 220 px bust and larger type.
 
+**Buttons scale with the box (built 2026-12-04; the owner: "Make sure the button scale with box"):** every choice row is as wide as the choices' column, a label too long for it ends in …; a row's height and type follow the box's height (`--row` a fifth of it, 30–46 px; `--bfs` 12–17 px), the strip's buttons too, over the panels' own button sizes (game-panels.css). A phone's rows 34 px, a desktop's 46.
+
 **Frame rule:** the box keeps its parts: the plate is the header, the rows are the content (only choices), the strip is the bottom bar from `nav()` (Back left, way out right; Esc follows it). It is a dock at the bottom, not a centred window: the adaptation this section asks the owner to approve (§11.9).
 
 ### 11.3 How a talk goes
