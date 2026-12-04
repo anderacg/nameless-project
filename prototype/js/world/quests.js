@@ -1505,9 +1505,11 @@ function jobsBody(t){
     NoticeBoard.html(t,offers);// (a cork board, its papers pinned: ui/noticeboard.js; the questbook's among them: story/questbook.js)
 }
 // town actions (from the town screen) and log actions (from the character screen)
+function takeTownJob(t,q){const list=jobsAt(t),i=list.indexOf(q);if(i<0||Quest.as(q).state!=='available')return false;
+  const accepted=acceptQuest(q);if(accepted||Quest.as(q).needless())list.splice(i,1);return accepted}
 function questAct(a,arg,t){
   if(!a.startsWith('q-'))return false;
-  if(a==='q-accept'&&t){const list=jobsAt(t),q=list[+arg];if(q&&Quest.as(q).state==='available'&&(acceptQuest(q)||Quest.as(q).needless()))list.splice(+arg,1)}// (taken, or its need passed: off the board)
+  if(a==='q-accept'&&t)takeTownJob(t,jobsAt(t)[+arg]);// (taken, or its need passed: off the board)
   else if(a==='q-turnin'&&t){const q=questBy(+arg);if(q&&canReportAt(q,t)){if(q.done&&!Quest.as(q).handsOver)payQuest(q,t.name);else turnIn(q,t)}}
   // (every one ready here, in turn: one reward window for them all, ui/questreward.js)
   else if(a==='q-turnall'&&t){for(const q of P.quests.filter(q=>canReportAt(q,t)&&questReady(q)))if(q.done&&!Quest.as(q).handsOver)payQuest(q,t.name);else turnIn(q,t)}

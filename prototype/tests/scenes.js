@@ -43,7 +43,14 @@ try{
  // ---- the temple and the townsfolk
  const pr=S.npcs.find(n=>n.role==='priest');const m0=P.morale=50;p.x=pr.x;p.y=pr.y;t.sceneUse();ok(P.morale===m0+t.BLESSING.morale&&/Morale/.test(panel()),'the priest blesses you');t.act('scene-back');
  t.sceneUse();ok(P.morale===m0+t.BLESSING.morale&&/prayed here today/.test(panel()),'once a day');esc();ok(G.mode==='scene'&&!G.modal,'Esc closes the talk');
- const f=S.folk[0];p.x=f.x;p.y=f.y;S.npcs.forEach(n=>{n.x+=999});t.sceneUse();ok(/&ldquo;|“/.test(panel()),'townsfolk share gossip');S.npcs.forEach(n=>{n.x-=999});t.act('scene-back');
+ const f=S.folk[0];p.x=f.x;p.y=f.y;S.npcs.forEach(n=>{n.x+=999});t.sceneUse();ok(/&ldquo;|“/.test(panel()),'townsfolk share gossip');S.npcs.forEach(n=>{n.x-=999});
+ const job=t.makeQuest('courier',tw),count=P.quests.length;P.jobs[tw.name]={day:G.day,list:[job]};
+ t.act('talk-work','folk');ok(panel().includes('data-act="talk-job-info"'),'asking a townsperson about work lists the local board offer');
+ t.act('talk-job-take','0');ok(P.quests.length===count,'the job must be viewed before accepting it');
+ t.act('talk-job-info','0');ok(panel().includes('data-act="talk-job-take"')&&panel().includes('Accept '),'the villager explains the job and offers it directly');
+ t.act('talk-job-take','0');t.act('talk-job-take','0');
+ ok(P.quests.length===count+1&&P.quests.includes(job)&&!t.jobsAt(tw).includes(job),'accepting in conversation adds the same job once and removes it from the board');
+ t.act('scene-back');
  const fx=S.folk.map(q=>q.x+','+q.y).join();for(let k=0;k<60;k++)t.updateScene(.1);ok(S.folk.map(q=>q.x+','+q.y).join()!==fx,'townsfolk walk the streets');
  // ---- pause and save inside; night
  esc();ok(G.mode==='esc'&&!/Finish what/.test(panel()),'Esc pauses inside, and you may save');t.act('esc-save');ok(t.readSave(),'saved');esc();ok(G.mode==='scene','resume');

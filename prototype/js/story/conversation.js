@@ -153,16 +153,38 @@ class LordSpeaker extends Speaker{
     return relHtml(l,!talk?.lords)+(l.inside?'<p class="muted">Holding court in '+l.inside+', with '+l.troops.length+' soldiers quartered alongside the garrison.</p>':'')+
       '<div class="btns">'+(!free&&Campaign.rival(l)?'<button class="btn primary" type="button" data-act="ambition-challenge">Challenge rival company</button>':'')+(free?'':'<button class="btn" type="button" data-act="lord-attack">Attack</button>')+'</div>'+(free?'':'<p class="muted">Attacking makes the '+f.n+' hostile to you for 20 days.</p>')}
 }
-// a townsperson: their gossip, then what you can ask (doc/DIALOGUE_DESIGN.md §11.6): the news (a rumour heard in town, else more
-// gossip) and the work on the board, each once a talk (DIALOGUE.folk)
+// Townsfolk share news and let you take the holding's current jobs through their Work topic.
 class FolkSpeaker extends Speaker{
   get key(){return 'folk:'+(this.t?.name||'')}
   name(){return this.o?.name||'A townsperson'}
-  replies(){if(!this.t)return [];const a=this.asked||{},D=DIALOGUE.folk;return [!a.news&&{act:'talk-news',arg:'folk',label:D.news},!a.work&&{act:'talk-work',arg:'folk',label:D.work}]}
+  topics(){return this.asked?.work?[{id:'work',label:'Local jobs',has:true}]:[]}
+  workOpen(){return this.t&&!this.t.gone&&!this.t.ruined()&&!foeAt(this.t)}
+  workOffers(){return this.workOpen()?jobsAt(this.t).slice():[]}
+  replies(){if(!this.t)return [];const a=this.asked||{},D=DIALOGUE.folk;
+    return [!a.news&&{act:'talk-news',arg:'folk',label:D.news},!a.work&&{act:'talk-work',arg:'folk',label:D.work},
+      ...(this.selected!=null?[{act:'talk-job-take',arg:this.selected,label:'Accept '+htmlText(this.offers[this.selected].title),primary:true,topic:'work'}]:[]),
+      ...(this.offers||[]).map((raw,i)=>{const q=Quest.as(raw);return {act:'talk-job-info',arg:i,label:htmlText(q.title),
+        note:q.rewardLine(),topic:'work',why:q.state==='locked'?htmlText(q.needs().filter(n=>!n.met).map(n=>n.what).join('; ')):''}})];
+  }
+  jobAct(a,arg,cv){if(cv.topic!=='work'||!this.workOpen()||!/^\d+$/.test(String(arg)))return;
+    const i=+arg,raw=this.offers?.[i];if(!raw)return;
+    if(!jobsAt(this.t).includes(raw)){
+      this.offers=this.workOffers();this.selected=null;cv.say('That job is no longer available.');return cv.reshow();
+    }
+    const q=Quest.as(raw);if(q.state!=='available'){this.selected=null;return cv.reshow()}
+    if(a==='talk-job-info'){
+      this.selected=i;cv.say(htmlText(q.text||q.title));
+      cv.say([q.rewardLine(),htmlText(q.timing()||''),htmlText(q.reportLine()||'')].filter(Boolean).join(' · '),true);
+    }else if(this.selected===i){
+      const accepted=takeTownJob(this.t,raw);this.offers=this.workOffers();this.selected=null;
+      cv.say(accepted?'I’ll let them know you’ve taken the job.':'You can’t take that job right now.');updateHUD(true);
+    }
+    cv.reshow();
+  }
   act(k,cv){const t=this.t,a=this.asked||(this.asked={}),D=DIALOGUE.folk;if(!t||a[k]||!D[k])return;a[k]=true;cv.say(D[k],false,heroName()||'You');
     // (a rumour heard in town; none, gossip not said yet this talk)
     if(k==='news'){let s=rumourSay(rumourSource('estate','folk:'+t.name,t,{from:'a townsperson of '+t.name}));for(let i=0;!s&&i<6;i++){const g=sceneGossip(t);if(!cv.lines.some(l=>l.html===g))s=g}cv.say(s||D.nothing)}
-    if(k==='work'){const n=jobsAt(t).length;cv.say(n>1?D.many.replace('{n}',n):n?D.one:D.none)}
+    if(k==='work'){this.offers=this.workOffers();cv.topic='work';const n=this.offers.length;cv.say(n>1?D.many.replace('{n}',n):n?D.one:D.none)}
     cv.reshow()}
 }
 class GuardSpeaker extends Speaker{
@@ -274,7 +296,10 @@ onAct('talk-',(a,arg)=>{
   if(a==='talk-back'){hidePanel();G.mode='world';openChar();return}
   const cv=Conversation.now,sp=cv?.sp;
   if(sp instanceof CompanionSpeaker){if(sp.o===arg&&P.comps[arg])sp.act(a.slice(5),cv);return}
-  if(sp instanceof FolkSpeaker){if(arg==='folk')sp.act(a.slice(5),cv);return}
+  if(sp instanceof FolkSpeaker){if(ov.hidden||!G.modal||!['world','scene'].includes(G.mode))return;
+    if(a==='talk-folk-leave'&&G.mode==='world'){Conversation.now=null;hidePanel();return}
+    if(a==='talk-job-info'||a==='talk-job-take')return sp.jobAct(a,arg,cv);
+    if(arg==='folk')sp.act(a.slice(5),cv);return}
   if(!(sp instanceof LordSpeaker)||String(sp.o.id)!==String(arg)||G.enc?.kind!=='lord'||G.enc.ref!==sp.o||sp.o.dead)return;sp.act(a.slice(5),cv)});
 // banter: an hour on the road (not in a holding, nor held), once a day at most, two companions of yours speak (DIALOGUE.banter)
 const Banter={hour(){const m=TalkMemory.of('banter'),here=compsInBand();if(m.day===G.day||here.length<2||P.stay||G.town||Captivity.held||G.mode!=='world')return;

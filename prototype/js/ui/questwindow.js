@@ -92,7 +92,7 @@ function qwRow(it,sel){
 function qwList(items,tab,sel){
   const tk=items.find(x=>x.k===P.track),rest=items.filter(x=>x!==tk),mine=rest.filter(x=>!x.o),offers=rest.filter(x=>x.o);
   const none={main:'No main story yet.',side:'No side quests. Help those you meet on the road, and more may come of it.',
-    job:'No jobs. Look for work on the notice board of any holding, or ask a friendly lord.',past:'Nothing done, failed or given up yet.'}[tab];
+    job:'No jobs. Ask a townsperson or a friendly lord, or check a settlement notice board.',past:'Nothing done, failed or given up yet.'}[tab];
   const lab={main:'Main story',side:'Side quests',job:'Your jobs',past:'Archive, the last '+QUEST_ARCHIVE.keep}[tab];
   return '<div class="qw-list" role="group" aria-label="'+qwTabName(tab)+'">'+
     (tk?'<div class="lab">Tracked</div>'+qwRow(tk,sel):'')+

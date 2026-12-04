@@ -204,7 +204,7 @@ Measured on a phone (844×390), 2026-12-04:
 
 A townsperson today says one line of gossip (`sceneGossip`). In the box they answer a few rows, from what the game already knows:
 - **What news?**: today's gossip (`sceneGossip`), one a visit;
-- **Ask about work**: the town's board, or who is hiring;
+- **Ask about work**: browse local jobs, read the terms, and accept directly. The dialogue and notice board share the same offers. Accepted jobs follow the usual journal and turn-in rules. Nearby outdoor residents offer this conversation too;
 - **Where is …?**: the market, the tavern, the lord's hall (the scene's own buildings): the place marked on the street;
 - a row for what you know that they would care about (a burnt bridge, a beast abroad), when there is one;
 - **Goodbye** is the strip's Leave.

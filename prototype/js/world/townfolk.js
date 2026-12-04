@@ -50,18 +50,21 @@ class TownWalk{
 }
 
 /* a holding's person on the map (TownFolk makes them): a world object seen within your sight while out of doors, his name, role
-   and holding over him; a click on him walks you to him and he greets you (TOWNFOLK.greet: by what he is about), nothing more */
+   and holding over him. Nearby clicks start a conversation; from farther away they call out a greeting. */
 class TownDweller extends WorldObject{
   get mapKind(){return 'townsfolk'}
   here(){const C=TownFolk.of.get(this.holding);return !!C&&!this.hid&&C.ppl.includes(this)}
   get meetsAnyTime(){return true}
   inView(V){return !this.hid&&yourSight(V).sees(this.x,this.y,1.3)}
   pick(at){if(this.inView(at.V))at.add(this,5,4)}
-  meet(){const L=TOWNFOLK.greet[this.mode]||TOWNFOLK.greet.chat,line=L[folkHash(this.id+'|'+G.day+'|'+this.mode)%L.length];toast(this.name+', '+this.role+' of '+Discovery.nameOf(this.holding)+': “'+line+'”')}
+  meet(){const L=TOWNFOLK.greet[this.mode]||TOWNFOLK.greet.chat,line=L[folkHash(this.id+'|'+G.day+'|'+this.mode)%L.length];
+    if(this.canTalk())return new Conversation(new FolkSpeaker(this,this.holding)).say(htmlText(line)).show({close:['talk-folk-leave',null,'Leave']});
+    toast(this.name+', '+this.role+' of '+Discovery.nameOf(this.holding)+': “'+line+'”')}
+  canTalk(){return G.mode==='world'&&!G.modal&&Math.hypot(this.x-P.x,this.y-P.y)<=worldBattleReach(this)}
   // (where he lives: a house of its (houses.js House: its kind) or its centre (its keep, hall or citadel); where he is now)
   lives(){const l=this.home?.lot;return !l?'':l.k==='house'?'lives in a '+housePick(this.holding,l).kindN().toLowerCase():'lives in the '+String(l.type||'hall').replace(/_/g,' ')}
   where(){return TOWNFOLK.where[this.hid?'home':this.mode==='work'&&!this.job&&!this.child?'errand':this.mode]||''}
-  tip(){const n=Discovery.nameOf(this.holding),L=this.lives();return '<b>'+htmlText(this.name)+'</b><small>'+cap1(this.role)+', of '+htmlText(n)+(L?', '+L:'')+'</small><span class="act">Click: greet</span>'}
+  tip(){const n=Discovery.nameOf(this.holding),L=this.lives();return '<b>'+htmlText(this.name)+'</b><small>'+cap1(this.role)+', of '+htmlText(n)+(L?', '+L:'')+'</small><span class="act">Click: '+(this.canTalk()?'talk':'greet')+'</span>'}
 }
 
 /* ---------- a holding's people (C: its ground, walk; its spots: homes, places of work, the square (before the centre's gate), the

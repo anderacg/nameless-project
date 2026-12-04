@@ -55,10 +55,11 @@ Kit.suite(({ok,info})=>{
   const n=C.ppl.filter(p=>!p.hid&&S.sees(p.x,p.y,1.3)&&Math.abs(p.x-cam.x-t.VW/2)<t.VW/2&&Math.abs(p.y-cam.y-t.VH/2)<t.VH/2).length;ok(n>0&&e.length>=n,'drawn about the town within your sight ('+e.length+')');
   const sv=S.sees;try{S.sees=()=>false;const e2=[];TF.draw(e2,cam,V);ok(!e2.length,'out of your sight, none')}finally{S.sees=sv}
   const p=C.ppl.find(q=>!q.hid);ok(p&&t.TownFolk.all().includes(p)&&p.tip().includes(p.name)&&p.tip().includes(city.name)&&t.worldObjects().includes(p),'one hovered: '+p.tip().replace(/<[^>]+>/g,' ').trim())
-  // (clicked: he greets you, nothing more (the owner, 2026-11-15: "clicking at town folks should not open the city dialogue"))
-  {const m0=G.mode,n0=(G.msgs||[]).length,tt=window.toast,said=[];try{window.toast=x=>said.push(String(x));p.meet()}finally{window.toast=tt}
+  // A nearby townsperson opens a personal conversation and leaves the town window closed.
+  {const x=t.P.x,y=t.P.y;t.P.x=p.x;t.P.y=p.y;
    const hit=t.pickAt(p.x,p.y-3);ok(hit===p,'clicked on, it is him that is picked, not '+(hit&&hit!==p?(hit.name||hit.mapKind):'his holding'));
-   ok(G.mode===m0&&!G.town&&said.length===1&&said[0].includes(p.name)&&/“.+”/.test(said[0]),'clicked, he greets you, no holding window: '+said[0])}
+   t.approach(p);ok(G.mode==='world'&&G.modal&&!G.town&&Kit.text().includes(p.name)&&Kit.q('[data-act="talk-work"]'),'clicked nearby, the resident offers a conversation with a Work option');
+   t.act('talk-folk-leave');ok(!G.modal&&G.mode==='world','leaving a resident conversation returns to the map');t.P.x=x;t.P.y=y}
   // (clicked from afar: he greets you where he is, and you stay put: no walk to him into his holding (the owner, 2026-11-15))
   {const P=t.P,x0=P.x,y0=P.y,tx=P.tx,tt=window.toast,said=[];P.x=p.x+200;P.y=p.y;G.chase=null;P.tx=null;
    try{window.toast=x=>said.push(String(x));t.approach(p);ok(!G.chase&&P.tx==null&&said.length===1&&G.mode==='world','clicked from afar: greeted where he is, no walk ('+said.length+' said)')}

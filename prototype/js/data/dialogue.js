@@ -55,7 +55,7 @@ const DIALOGUE={
   // (what another lord tells you of a lord's manner, asked about other lords)
   tells:'Of their manner: {list}.',
   // (a townsperson's answers (story/conversation.js FolkSpeaker; doc/DIALOGUE_DESIGN.md §11.6): what you ask, then the work on the board, by how much is posted)
-  folk:{news:'What news?',work:'Is there work here?',none:'Not that I know of. Nothing on the board this week.',one:'There is a notice up on the board. Someone wants a hand.',many:'The board has {n} notices up. Take your pick.',nothing:'That is all I know.'},
+  folk:{news:'What news?',work:'Is there work here?',none:'I don’t know of any work for you here right now.',one:'Someone here wants a hand. I can tell you about the job.',many:'I know of {n} jobs around here. Which one interests you?',nothing:'That is all I know.'},
   /* your words as you choose on a story's page (story/choice.js ChoicePage: the exchange kept on the page as a talk's lines), by the
      choice's label, only those that mean the same wherever they are; a choice's own words first (the toll's); none: what you did */
   says:{'Ask for news':'Any news from the road?','Ask why they fled':'What drove you from your homes?','Call them out':'Come out. We know you are there.',
