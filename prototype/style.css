@@ -238,7 +238,7 @@ select.sel{background:var(--shade);color:var(--fg);border:1px solid var(--line);
 .origin-card strong,.origin-card span{margin-inline:10px}
 .origin-card strong{margin-top:3px}
 .origin-card.off{opacity:.55;cursor:default;filter:grayscale(.6)}.origin-card.off .gold{color:var(--muted,#a99)}/* (a past you may not take: kin with no home of the family standing, world/legacy.js kinWhy) */
-.origin-art{display:block;width:100%;height:96px;background:#231e18;image-rendering:pixelated;border-bottom:1px solid var(--line)}
+.origin-art{display:block;width:100%;height:auto;max-height:136px;aspect-ratio:720/267;object-fit:cover;background:#231e18;border-bottom:1px solid var(--line)}
 .origin-card:focus-visible .origin-art{border-bottom-color:var(--accent)}@media (hover:hover){.origin-card:hover .origin-art{border-bottom-color:var(--accent)}}
 /* save slots: a row each, the slot and its delete */
 .panel:has(> .slots){overflow:hidden}
@@ -666,6 +666,9 @@ body:has(.overlay:not([hidden])) .discover{visibility:hidden}
   background:var(--hud-face);border:1px solid var(--trim);border-top:2px solid var(--side-foe);border-radius:var(--r-md);box-shadow:var(--float),var(--plate-sm)}
 .bboss[hidden]{display:none}
 .bb-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font:700 var(--fs-sm)/1.2 Arial,sans-serif;white-space:nowrap;overflow:hidden}
+.bb-head:has(.bb-art:not([hidden])){align-items:center;justify-content:flex-start}
+.bb-art{width:28px;height:28px;flex:none;object-fit:cover;border:1px solid var(--line-2);border-radius:3px}
+.bb-head:has(.bb-art:not([hidden])) .bb-phase{margin-left:auto}
 .bb-name{color:#ffd27a;font-size:var(--fs-base);letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis}.bb-phase{color:var(--muted);font-size:var(--fs-2xs);letter-spacing:.08em;text-transform:uppercase}
 .bb-bar{position:relative;height:10px;background:#1a1418;border:1px solid #000;border-radius:3px;overflow:hidden}
 .bb-bar i{position:absolute;left:0;top:0;bottom:0}.bb-bar .bb-ease{background:#f0d0b0;opacity:.55}.bb-bar .bb-hp{background:linear-gradient(#f07a6a,#a8322e)}
@@ -918,6 +921,7 @@ body:has(.overlay:not([hidden])) .discover{visibility:hidden}
 .uc-head{display:flex;gap:10px;align-items:center;margin-bottom:8px}
 /* (the card's picture: its portrait, or its sprite (View sprite), one size; smaller on a short screen) */
 .uc-pic{width:80px;height:80px;flex:none;image-rendering:pixelated;background:var(--field);border:1px solid var(--line-2);border-radius:var(--r-sm)}
+.uc-pic.art{image-rendering:auto;object-fit:cover}
 .uc-sprbtn{align-self:flex-start;margin-top:3px}
 @media(max-height:500px){.uc-pic{width:64px;height:64px}}
 .uc-name{display:flex;flex-direction:column;gap:2px}

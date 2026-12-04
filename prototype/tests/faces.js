@@ -10,7 +10,8 @@ Kit.suite(({ok,info})=>{
  const you=F.you();ok(!!you&&you.config.race===F.raceOf(P.race)&&you.config.headwear==='none','your face is made as the game starts, of your race ('+(you&&you.config.race)+'), bareheaded');
  const L=t.W.lords[0],L2=t.W.lords[1],a=F.lord(L),b=F.lord(L),c=F.lord(L2);
  ok(!!a&&JSON.stringify(a)===JSON.stringify(b)&&JSON.stringify(a.config)!==JSON.stringify(c.config),'a lord\'s face made once and kept by name ('+L.name+'), another lord\'s its own');
- ok(/^data:image\/png/.test(t.lordPic(L))&&/^data:image\/png/.test(t.portrait('hero',true))&&/^data:image\/png/.test(t.portrait('brann')),'the lords\', your hero\'s and a companion\'s portraits are their faces');
+ const art=t.NamedPortraits;
+ ok(t.lordPic(L)===(art.painted(L.name)||t.CharFigure.pic(L))&&t.portrait('hero',true)===art.hero(P)&&t.portrait('brann')===art.painted('brann'),'lords, matching heroes and named companions use their bundled artwork');
  // (kept in the save: the same faces after a save and a load)
  const saved=JSON.parse(JSON.stringify(F.save())),was=JSON.stringify([F.you(),F.lord(L),F.companion('brann')]);F.load(saved);
  ok(JSON.stringify([F.you(),F.lord(L),F.companion('brann')])===was,'the same faces after a save and a load ('+saved.characters.length+' kept)');
@@ -26,7 +27,7 @@ Kit.suite(({ok,info})=>{
    ok(F.you().config.race==='elf'&&F.you().config.profile==='female','the campaign generates the selected hero’s appearance');
    const troop=t.portrait('hum_foot'),beast=t.portrait('wolf');
    ok(troop===t.hudPic('hum_foot')&&beast===t.hudPic('wolf')&&t.unitCard('hum_foot').includes('src="'+troop+'"'),'troop and beast cards use their unit sprites');
-   ok(t.portrait('hero',true)===t.CharFigure.pic(P)&&t.portrait('brann')===t.CharFigure.pic('brann')&&t.lordPic(L)===t.CharFigure.pic(L),'hero, companion and lord cards use their world figures');
+   ok(t.portrait('hero',true)===t.CharFigure.pic(P)&&t.hudPic('brann')===t.CharFigure.pic('brann'),'an unmatched hero and the battle roster still use the corresponding sprites');
  }finally{F.draft=draft;F.load(saved);Object.assign(P,hero);t.NEW_NAMES.gender=g;Object.assign(t.G,prev);t.hidePanel()}}
  // (the figure as the face: hair, its colour, a beard)
  const lk=F.look(F.you()),o=t.lookOf('hero',0,true,0,'',null),cl=F.look(F.companion('brann')),oc=t.lookOf('brann',0,false,0,'brann',null);
@@ -36,9 +37,10 @@ Kit.suite(({ok,info})=>{
  // each proportion, a preset; each changes your face)
  F.draft=null;const html=F.maker('dwarf','f'),E=t.PortraitEngine,r0=JSON.stringify(F.draft.rec);
  const hairs=E.partsFor('dwarf','hair'),h1=hairs.find(v=>v!==F.draft.rec.config.hair);F.set('hair',h1);const r1=JSON.stringify(F.draft.rec);
- F.tint('iris','#2a6a9a');const r2=JSON.stringify(F.draft.rec);F.adjust('jawWidth',2);const r3=JSON.stringify(F.draft.rec);
+ F.tint('iris','#2a6a9a');const r2=JSON.stringify(F.draft.rec),jaw=F.draft.rec.config.adjustments.jawWidth===2?1:2;
+ F.adjust('jawWidth',jaw);const r3=JSON.stringify(F.draft.rec);
  const parts=(html.match(/data-fm-part=/g)||[]).length,tints=(html.match(/type="color"/g)||[]).length,adjs=(html.match(/type="range"/g)||[]).length;
- ok(/fm-portrait/.test(html)&&parts>=10&&tints===7&&adjs===Object.keys(E.adjustments).length&&F.draft.rec.config.race==='dwarf'&&F.draft.rec.config.hair===h1&&F.draft.rec.colors.iris==='#2a6a9a'&&F.draft.rec.config.adjustments.jawWidth===2&&new Set([r0,r1,r2,r3]).size===4,
+ ok(/fm-portrait/.test(html)&&parts>=10&&tints===7&&adjs===Object.keys(E.adjustments).length&&F.draft.rec.config.race==='dwarf'&&F.draft.rec.config.hair===h1&&F.draft.rec.colors.iris==='#2a6a9a'&&F.draft.rec.config.adjustments.jawWidth===jaw&&new Set([r0,r1,r2,r3]).size===4,
    'the face maker: '+parts+' parts, '+tints+' colour pickers and '+adjs+' proportions, each changing your face');
  F.draft=null;
  // ---- dressed as they are (FACE_GEAR): armour and helm by tier and people, metal its material's; none worn, no armour drawn; lords armoured by standing
@@ -47,7 +49,7 @@ Kit.suite(({ok,info})=>{
    const seen=[];for(let tr=0;tr<7;tr++){P.gear.body=t.gearId('mail',tr);P.gear.head=t.gearId('helm',tr);const c=F.yours();seen.push(c.config.clothing+'/'+c.config.headwear);
      if(c.config.clothing!==F.armour(tr,t.Faces.raceOf(P.race))||c.config.headwear!==F.helm(tr,t.Faces.raceOf(P.race))||(tr>0&&c.colors.metal!==F.metal(tr)))seen.push('WRONG')}
    ok(!seen.includes('WRONG')&&new Set(seen).size>=5,'your armour and helm drawn as worn, wood to adamant, the metal its material\'s ('+seen.join(', ')+')');
-   const pic0=t.portrait('hero',true);P.gear.body=t.gearId('mail',1);ok(t.portrait('hero',true)!==pic0,'a new piece put on: your portrait drawn anew');
+   const pic0=t.hudPic('hero',true);P.gear.body=t.gearId('mail',1);ok(t.hudPic('hero',true)!==pic0,'a new piece put on: your equipped sprite drawn anew');
    for(const r of ['dwarf','elf','orc'])ok(t.PortraitEngine.partsFor(r,'clothing').includes(F.armour(4,r))&&t.PortraitEngine.partsFor(r,'headwear').includes(F.helm(4,r)),t.an(r)+'\'s armour of their own make where it has one ('+F.armour(4,r)+', '+F.helm(4,r)+')');
    P.gear.body='bearcoat';ok(F.yours().config.clothing==='fur','a bear hide coat: fur');
    P.comps={brann:{ap:5,role:''}};t.compInit('brann');P.comps.brann.gear.body=t.gearId('mail',6);ok(F.companion('brann').config.clothing===F.armour(6,'human'),'a companion in the armour you gave him ('+F.companion('brann').config.clothing+')');
@@ -75,5 +77,5 @@ Kit.suite(({ok,info})=>{
   ok(E.races.every(r=>E.faceCoveringHelmets.includes(F.helm(6,r))),'highest worn helmet tier covers the face for every race');
  }finally{F.draft=saved}}
  // (switched off: the paintings again)
- t.FACES.on=false;try{ok(t.lordPic(L)===t.CharFigure.pic(L),'the lord still uses its sprite when face generation is off')}finally{t.FACES.on=true}
+ t.FACES.on=false;try{ok(t.lordPic(L)===(art.painted(L.name)||t.CharFigure.pic(L)),'a lord can still use their painting or sprite when face generation is off')}finally{t.FACES.on=true}
 });

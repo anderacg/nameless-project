@@ -2708,7 +2708,7 @@ Configurable world names (2026-12-02): New world → More options → World name
 
 Campaign quests add First Steps and a selectable Hero’s Ambition to New World and the Quests journal. First Steps observes ordinary jobs, hunts, recruitment, refilling and camping. The hunt leads from a scouting report to a trail beast and a named apex dragon. The feud assigns two veteran rival companies and replaces rivals who can no longer take the field. `world/campaignquests.js` owns objectives and placement. `ui/campaignquests.js` owns their setup and journal choices. Both use the existing quest and world save records.
 
-Character cards and equipment comparisons use unit sprites while painted artwork is paused. New Game ends with the flag controls before navigation. The game keeps saved face recipes for character appearance. `FACES.art` controls portrait display.
+New Game ends with the flag controls before navigation. Its past cards and the legacy background chooser share the eight painted background illustrations. Named portraits appear in character cards and dialogue, with painted boss art in encounters and the boss bar. Compatible hero profiles use the four painted hero portraits. Equipment comparisons, the tactical HUD and other characters use unit sprites. The game keeps saved face recipes for character appearance. See `art/portrait/README.md` for the image sets.
 
 Town residents offer local jobs through **Is there work here?** in conversation. Ask in the streets or talk to a nearby resident on the world map. `story/conversation.js` lists the holding's offers, and `world/quests.js` handles the same acceptance rules used by the notice board. Accepting a job removes it from both places.
 

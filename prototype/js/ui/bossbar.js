@@ -6,10 +6,11 @@
    the HUD; shown while the fight has a boss. Its moments as the HUD's banners (battlehud.js callout) ---------- */
 const BossBar={el:null,key:'',ease:1,lt:0,b:null,
   make(){const host=document.getElementById('bbar');if(!host)return null;const el=document.createElement('div');el.className='bboss';el.id='bBoss';el.hidden=true;el.setAttribute('role','status');
-    el.innerHTML='<div class="bb-head"><b class="bb-name"></b><span class="bb-phase"></span></div><div class="bb-bar"><i class="bb-ease"></i><i class="bb-hp"></i><span class="bb-pips"></span></div><div class="bb-move" hidden><em></em><span><i></i></span></div>';host.appendChild(el);return el},
+    el.innerHTML='<div class="bb-head"><img class="bb-art" alt="" hidden><b class="bb-name"></b><span class="bb-phase"></span></div><div class="bb-bar"><i class="bb-ease"></i><i class="bb-hp"></i><span class="bb-pips"></span></div><div class="bb-move" hidden><em></em><span><i></i></span></div>';host.appendChild(el);return el},
   // (each drawn frame, gfx/bossfx.js bossFxAir: its words when they change, its bars by the real clock)
   sync(b){if(!b){const el=this.el;if(el&&!el.hidden){el.hidden=true;this.key=''}return}const el=this.el||(this.el=this.make());if(!el)return;
-    if(b!==this.b){this.b=b;this.ease=b.share;this.lt=0;this.key=''}
+    if(b!==this.b){this.b=b;this.ease=b.share;this.lt=0;this.key='';const img=el.querySelector('.bb-art'),src=NamedPortraits.painted(b.id);
+      img.hidden=!src;if(src)img.src=src;else img.removeAttribute('src')}
     const R=b.R,ld=b.u.leader,name=ld?ld.name+', '+R.n.replace(/^The /,'the '):R.n,key=b.id+'|'+b.ph+'|'+b.slain+'|'+name;
     if(key!==this.key){this.key=key;el.hidden=false;el.dataset.boss=b.id;el.classList.toggle('rage',!!b.rage);el.querySelector('.bb-name').textContent=name;el.querySelector('.bb-phase').textContent=b.slain?'Slain':b.phase.n;
       el.querySelector('.bb-pips').innerHTML=R.phases.filter(p=>p.at<1).map(p=>'<span class="bb-pip'+(b.share<=p.at?' on':'')+'" style="left:'+(p.at*100)+'%" title="'+htmlText(p.n)+'"></span>').join('');}

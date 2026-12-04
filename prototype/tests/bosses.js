@@ -36,6 +36,7 @@ Kit.suite(({ok,info})=>{
    {const b=fight(()=>{Kit.goTo(den.x,den.y+30);t.caveFight(den,2)}),M=b&&b.boss,u=M&&M.u;
     ok(M&&u.type==='alpha_wolf'&&u.max>=t.ST.alpha_wolf.hp*BO.kinds.wolfmother.hp*.9&&u.bossK===BO.kinds.wolfmother.k,'in the fight: the alpha is the Wolf Mother ('+(u&&u.max)+' health, drawn '+(u&&u.bossK)+' x)');
     t.drawBattle();const el=Kit.q('#bBoss');ok(el&&!el.hidden&&/Wolf Mother/.test(el.textContent)&&/hunt/i.test(el.querySelector('.bb-phase').textContent)&&el.querySelectorAll('.bb-pip').length===2,'the boss bar: '+(el&&el.textContent)+', a pip at each phase');
+    const art=el.querySelector('.bb-art');ok(!art.hidden&&art.getAttribute('src')===t.NamedPortraits.painted('wolfmother'),'the boss bar shows the Wolf Mother’s own portrait');
     {const g=Object.values(b.groups).find(g=>g.player&&t.grpUnits(g.id).length);g.withdraw();ok(g.order!=='withdraw'&&t.barredNow(),'no Retreat from her: the order refused')}
     const n0=team(1).length;u.hp=u.max*.49;u.s={...u.s,spd:40};step(.1);
     ok(M.ph===1&&M.move&&M.move.k==='howl'&&evs.includes('phase')&&evs.includes('begin:howl'),'at half: the howl begins ('+evs.join(', ')+')');

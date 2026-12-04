@@ -44,6 +44,8 @@ window.RUN=()=>{
     q('[data-mm="new"]').click();
     ok(ev('G.menu')==='new'&&mm.dataset.page==='new'&&w.getComputedStyle(q('.mm-banner')).display==='none'&&!d.getElementById('ov').hidden,'New Campaign: the New game page, the scene behind it, the banner put away');
     {d.querySelector('#panel .nav [data-act="menu"][data-arg="past"]').click();ok(ev('G.menu')==='past','its Next: your past');
+      const art=[...d.querySelectorAll('#panel .origin-card .origin-art')];
+      ok(art.length===8&&new Set(art.map(el=>el.getAttribute('src'))).size===8&&art.every(el=>el.getAttribute('src').startsWith('art/portrait/game/pasts/')),'all eight pasts use their own locally bundled illustrations');
       const past=d.querySelector('#panel [data-act="begin"][data-arg="world:soldier"]'),color=el=>w.getComputedStyle(el).color;
       const ink=()=>color(past)==='rgb(33, 27, 39)'&&[...past.querySelectorAll(':scope > strong, :scope > span')].every(el=>color(el)===color(past));
       past.classList.add('ui-clicked');ok(ink(),'pressed past card uses dark ink for the title, weapon and description');past.classList.remove('ui-clicked');

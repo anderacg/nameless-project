@@ -31,6 +31,9 @@ def dependencies():
     pending = ["index.html", ".nojekyll", "prototype/Ashmark.html",
                "prototype/wiki.html", "prototype/manifest.webmanifest",
                "prototype/art/portrait/portraits.json"]
+    for folder in ("characters", "pasts"):
+        pending.extend(path.relative_to(ROOT).as_posix() for path in
+                       (ROOT / "prototype/art/portrait/game" / folder).glob("*.webp"))
     files = set()
     while pending:
         name = pending.pop()
@@ -51,7 +54,10 @@ def dependencies():
         elif source.suffix == ".webmanifest":
             paths = [icon["src"] for icon in json.loads(source.read_text())["icons"]]
         elif source.suffix == ".css":
-            paths = re.findall(r"url\(\s*['\"]?([^'\"\s)]+)", source.read_text())
+            # Read quoted data URLs as a whole, including embedded SVG filters.
+            matches = re.findall(r"""url\(\s*(?:"([^"]*)"|'([^']*)'|([^'"()\s]+))\s*\)""",
+                                 source.read_text(encoding="utf-8"))
+            paths = [double or single or bare for double, single, bare in matches]
         for path in paths:
             url = urlsplit(path)
             if url.scheme or url.netloc or not url.path:
