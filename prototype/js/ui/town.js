@@ -240,7 +240,7 @@ definePlace('tavern',Tavern);
 function buffShop(t,place){const all=Buffs.offer(t,place),ids=all.filter(b=>!BUFFS[b].line),L='<div class="lab">Upgrades for your units</div>',arm=place==='smith'?armourShop(t,place):'';if(!ids.length)return arm+(all.length>ids.length?'':L+'<p class="muted">Nothing to offer yet.</p>');
   const gs=['hero',...Object.keys(P.comps).map(c=>'comp_'+c),...partyRoster(P).groups.map(g=>g.id)];
   return L+ids.map(b=>{const B=BUFFS[b],mine=gs.filter(id=>Buffs.fits(B,Buffs.kindOf(id),Buffs.statsOf(id)));
-    return railRow(htmlText(B.n),(B.d?htmlText(B.d)+', ':'')+Buffs.text(B)+', '+(B.cost||0)+'g a man',mine.map(id=>railBtn('buff-buy',id+'|'+b,htmlText(armyGroupLabel(id))+(Buffs.has(id,b)?' ✓':', '+Buffs.price(id,b)+'g'),Buffs.why(t,place,id,b))).join('')||'<small class="muted">None of yours</small>')}).join('')+arm}
+    return railRow(htmlText(B.n),(B.d?htmlText(B.d)+', ':'')+Buffs.text(B)+', '+(B.cost||0)+'g a man',mine.map(id=>railBtn('buff-buy',id+'|'+b,htmlText(armyGroupLabel(id))+(Buffs.has(id,b)?' ✓':', '+Buffs.price(id,b,t)+'g'),Buffs.why(t,place,id,b))).join('')||'<small class="muted">None of yours</small>')}).join('')+arm}
 /* armour and weapons at the smithy (data/buffs.js ARMOUR_TIERS, WEAPON_TIERS; the owner, 2026-11-30: "Make add unit armor upgrade and
    change appearance when upgrade", "Same goes for weapons, can we have more variations from normal to legendary weapons"): each of your
    groups that wears armour, a man of it in his kit now and in the next suit up, what each ladder has reached and its next step, a
@@ -275,8 +275,8 @@ function armourCard(t,place,c){const id=c.id,k=Buffs.kindOf(id),ls=kitLines(k),l
   const stats=W?stat('Damage','+'+dmg(n)+'%',N?'+'+dmg(N.step)+'%':null):H?stat('Health','+'+hp(n)+'%',N?'+'+hp(N.step)+'%':null):stat('Armour',av,N?N.armour.av+' (+'+(N.armour.av-av)+')':null)+stat('Kind',kind,N&&N.armour.kind!==kind?N.armour.kind:null);
   return sw+'<div class="acard'+(fresh?' forged':'')+'" style="--glow:'+glow+'">'+(fresh?'<div class="aforged" role="status">Forged: '+htmlText(c.forged.n)+'</div>':'')+
     '<div class="acard-top">'+(N?fig(n,'','Now: '+htmlText(kitNow(id,line)))+'<span class="aarrow">›</span>'+fig(N.step,'shiny','Next: '+htmlText(N.n)):fig(n,'shiny',htmlText(kitNow(id,line))+', the finest'))+
-    '<div class="astats"><strong>'+htmlText(N?N.n:cur?cur.n:'Their own')+'</strong><small>'+htmlText(N?N.d:cur?cur.d:'')+'</small>'+stats+stat('Men',men)+(N?stat('Cost',N.cost+'g a man'):'')+
-      (N?'<div class="aact">'+railBtn('armour-forge',id,'Forge, '+Buffs.price(id,nx)+'g',why)+'</div>':'<p class="muted">The finest there is.</p>')+'</div></div>'+ladder+'</div>'}
+    '<div class="astats"><strong>'+htmlText(N?N.n:cur?cur.n:'Their own')+'</strong><small>'+htmlText(N?N.d:cur?cur.d:'')+'</small>'+stats+stat('Men',men)+(N?stat('Cost',N.cost+'g a man')+(LADDER_MAT[nx]?stat('From its stores',Buffs.matText(Buffs.mats(id,nx))):''):'')+
+      (N?'<div class="aact">'+railBtn('armour-forge',id,'Forge, '+Buffs.price(id,nx,t)+'g',why)+'</div>':'<p class="muted">The finest there is.</p>')+'</div></div>'+ladder+'</div>'}
 // (one of a kind's men standing in suit a and weapons tempered w (0 his own), cut to himself, three times his size; a weapon of his kind
 // tempered w, raised, six times its size: pictures kept)
 const ARMOUR_PICS=new Map();
@@ -291,7 +291,7 @@ function weaponPicUrl(type,w){const L=lookOf(type,0,false,0),wk=heldWeapon(L)||'
 function buffBuy(arg,t,place){const [id,b]=String(arg).split('|');if(Buffs.buy(t,place,id,b))log(armyGroupLabel(id)+': '+BUFFS[b].n+' at '+t.name+'.','gold')}
 class Smithy extends Place{
   constructor(id){
-    super(id,{n:'Smithy',ico:'anvil',verbs:{'buy-gear':'buyGear','buy-equip':'buyEquip','preview-gear':'previewGear','preview-close':'closePreview','buy-quiver':'buyQuiver','buff-buy':'buyBuff','mend-gear':'mendGear','armour-open':'openArmour','armour-close':'closeArmour','armour-forge':'forgeArmour'}});
+    super(id,{n:'Smithy',ico:'anvil',verbs:{'commission-tier':'pickTier','commission-make':'commission','buy-gear':'buyGear','buy-equip':'buyEquip','preview-gear':'previewGear','preview-close':'closePreview','buy-quiver':'buyQuiver','buff-buy':'buyBuff','mend-gear':'mendGear','armour-open':'openArmour','armour-close':'closeArmour','armour-forge':'forgeArmour'}});
   }
   // (the kit card open: one of your groups and a ladder (armour or weapon), at this holding (armourCard): its window that group's, Back to
   // the smithy; arg 'id|line', a bare id its armour)
@@ -321,8 +321,35 @@ class Smithy extends Place{
     return railCards([{pic:personPic('smith',t.races[0]),name:'The smith',role:'At the forge of '+t.name,facts:[st.length?st.length+' pieces for sale':'Sold out','New stock in '+(7-Clock.daysSince(W.shops[t.name].day)%7)+' days'],
       note:forgeText(t)+' Bring copper and tin, steel, silver, gold, mithril or adamantite to its market and the smith will forge with them; leather and bowstaves for the strapped pieces and the bows. Its prices follow what its metal costs here.'}])+this.previewPane(t)+'<div class="lab">For sale</div>'+(st.length?st.map((id,i)=>{const I=ITEMS[id],p=smithPrice(id,t);
       return '<div class="row"><div class="info"><strong style="color:'+RARITY[I.r]+'">'+I.n+'</strong><small>'+SLOTS[I.slot]+', '+I.d+'</small><small class="diff">'+(gearDiff(id).join(', ')||'<span class="muted">No change from what you wear.</span>')+'</small></div><div class="acts">'+railBtn('preview-gear',i,'Preview')+railBtn('buy-gear',i,'Buy',P.gold<p?'Not enough gold':playerInventory.room('gear',id)<1?BAG_FULL:'')+'</div><span class="own gold">'+p+'g</span></div>'}).join('')
-      :'<p class="muted">Sold out until the next delivery.</p>')+this.mendRows()+quiverRows(t,'smith','buy-quiver');
+      :'<p class="muted">Sold out until the next delivery.</p>')+this.commissionRows(t)+this.mendRows()+quiverRows(t,'smith','buy-quiver');
   }
+  /* commissions (data/economy.js COMMISSION; the owner, 2026-12-04: "For Not done, do it"): a piece made of your own materials, the
+     smith paid only for the work. A tier whose metal you carry (its button), then each kind of piece of it, what it takes from your
+     bag and its fee; the beasts' own pieces, any whose trophies you carry */
+  // (what a piece takes from your bag: its tier's metal, leather and bowstaves in whole bars; a beast's piece its recipe)
+  cmNeed(id){const B=COMMISSION.beast[id];if(B)return {...B};const m=forgeOf(id),o={};for(const g in m)o[g]=Math.max(1,Math.ceil(m[g]-1e-9));return o}
+  cmHas(g){return MATS[g]&&!GOODS[g]?invCount('mat',g):goodN(g)}
+  // (its fee: a share of its price; less, for a smith's piece, what is left of your bars at this market)
+  cmFee(id,t){const w=gearPrice(id)*COMMISSION.work;if(COMMISSION.beast[id])return Math.max(1,Math.round(w));ensureEcon(t);const m=forgeOf(id),n=this.cmNeed(id);let left=0;
+    for(const g in n)left+=(n[g]-(m[g]||0))*nextSell(t,g);return Math.max(1,Math.round(w-left))}
+  cmWhy(id,t){const n=this.cmNeed(id),s=Object.keys(n).filter(g=>this.cmHas(g)<n[g]);return s.length?'You need '+s.map(g=>n[g]+' '+(MATS[g]&&!GOODS[g]?MATS[g].n:GOODS[g].n).toLowerCase()).join(', '):P.gold<this.cmFee(id,t)?'Not enough gold':''}
+  cmTiers(){return FORGE.map((m,k)=>k).filter(k=>Object.keys(FORGE[k]).every(g=>goodN(g)>=1))}
+  cmRow(id,t){const I=ITEMS[id],n=this.cmNeed(id),f=this.cmFee(id,t);
+    return '<div class="row"><div class="info"><strong style="color:'+RARITY[I.r]+'">'+I.n+'</strong><small>'+SLOTS[I.slot]+', of your '+Object.keys(n).map(g=>n[g]+' '+(MATS[g]&&!GOODS[g]?MATS[g].n:GOODS[g].n).toLowerCase()).join(', ')+'</small></div><div class="acts">'+railBtn('commission-make',id,'Have it made',this.cmWhy(id,t))+'</div><span class="own gold">'+f+'g</span></div>'}
+  commissionRows(t){const ks=this.cmTiers(),sel=ks.includes(this.cmTier)?this.cmTier:null,bs=Object.keys(COMMISSION.beast).filter(id=>ITEMS[id]&&Object.keys(COMMISSION.beast[id]).some(g=>MATS[g]&&!GOODS[g]&&invCount('mat',g)>0));
+    let h='<div class="lab">Have it made, of your own materials</div>';
+    h+=ks.length?'<div class="row"><div class="info"><small>Bring the metal and the smith asks only for the work. Its metal:</small></div><div class="acts">'+ks.map(k=>railBtn('commission-tier',k,MATERIALS[k].n+(k===sel?' ✓':''))).join('')+'</div></div>':'<p class="muted">Carry timber, copper and tin, steel, silver, gold, mithril or adamantite, and the smith will make what you ask of it; your trophies too.</p>';
+    if(sel!=null)h+=Object.keys(BASES).map(b=>gearId(b,sel)).filter(id=>ITEMS[id]).map(id=>this.cmRow(id,t)).join('');
+    if(bs.length)h+='<div class="row"><div class="info"><small>Of your trophies:</small></div></div>'+bs.map(id=>this.cmRow(id,t)).join('');
+    return h}
+  pickTier(arg){this.cmTier=+arg}
+  // (made: its materials from your bag (the rest of a bar into its stores), its fee paid, the piece yours; no room: nothing taken)
+  commission(id,t){if(!ITEMS[id]||this.cmWhy(id,t))return;const B=COMMISSION.beast[id];if(!B&&!this.cmTiers().includes(ITEMS[id].tier))return;
+    const n=this.cmNeed(id),f=this.cmFee(id,t),m=B?{}:forgeOf(id);
+    for(const g in n)playerInventory.take(MATS[g]&&!GOODS[g]?'mat':'good',g,n[g]);
+    if(!invAdd('gear',id,1)){for(const g in n)invAdd(MATS[g]&&!GOODS[g]?'mat':'good',g,n[g]);log(BAG_FULL,'bad');return}
+    ensureEcon(t);for(const g in m)t.stock[g]=(t.stock[g]||0)+(n[g]-m[g]);
+    P.gold-=f;addRep(t.name,f/120,true);log('The smith of '+t.name+' makes you '+ITEMS[id].n+' of your own materials, for '+f+' gold.','gold');if(typeof updateHUD==='function')updateHUD(true)}
   previewGear(arg,t){this.previewId=this.stock(t)[+arg]||null;this.previewAt=t.name}
   closePreview(){this.previewId=null;this.previewAt=null}
   focus(a){if(a!=='preview-gear')return false;const el=panel.querySelector('.equipment-buy-preview');if(!el)return false;el.focus({preventScroll:true});el.scrollIntoView({block:'start'});return true}

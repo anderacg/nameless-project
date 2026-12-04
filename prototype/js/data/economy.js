@@ -74,6 +74,13 @@ const FORGE_PART={leather:{n:.5,bases:['gloves','boots','belt','greaves','saddle
 const SMITH_PRICE={metal:.5,lo:.7,hi:1.6};
 // trophies sold at a market go into its stock as the goods they are (pelts and hides as hides, spider silk as cloth; per trophy), and
 // fetch their worth by that good's price there (its price ÷ its base, between lo and hi); the rest their worth as ever
+// commissions (the owner, 2026-12-04: "For Not done, do it": your own materials to a smith; ui/town.js Smithy commission): a piece of
+// any kind and tier made of your materials, its metal, leather and bowstaves (forgeOf) in whole bars from your bag (what is left of a
+// bar the smith's stores', its worth at its market off the fee); work: its fee, a share of the piece's own price. beast: the beasts'
+// own pieces from their trophies (data/monsters.js MATS) and what else each takes; the dragon's none (it leaves no trophy)
+const COMMISSION={work:.4,beast:{fangdagger:{pelt:3,iron:1},fangcharm:{pelt:3},tuskcharm:{tusk:3},clawblade:{tigerpelt:1,iron:1},bearcoat:{bearhide:2,leather:1},
+  silkvest:{silk:4,leather:1},widowcloak:{silk:6},trollhide:{trollhide:3,leather:1},trollclub:{trollhide:1,timber:2,iron:1},scorpplate:{venom:4,leather:1},
+  wyrmspear:{scale:1,steel:1,timber:1},wyrmeye:{scale:1,gems:1},wyrmscale:{scale:1,steel:1,leather:1},griffcharm:{feather:1,silver:1},griffhelm:{feather:2,steel:1}}};
 const TROPHY_INTO={into:{pelt:{hides:1},hide:{hides:1},rabbitfur:{hides:.3},bearhide:{hides:3},trollhide:{hides:4},tigerpelt:{hides:4},silk:{cloth:1}},lo:.6,hi:1.6};
 
 /* building projects: gold, plus materials from the holding's own stock */

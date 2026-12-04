@@ -6,6 +6,8 @@
 Kit.suite(({ok,info})=>{
  const t=T,P=t.P,G=t.G,B=t.Buffs,X=t.BUFFS,A=t.ARMOUR_TIERS;Kit.begin('soldier',1);Kit.clear();Kit.world();P.sk.lead.lv=10*PROF.per;P.gold=1e6;
  const ash=t.townBy('Ashford'),city=t.TOWNS.find(x=>x.kind==='city'||x.kind==='castle'),twn=t.TOWNS.find(x=>x.kind==='town'),r=t.partyRoster(P);P.troops={};P.rep[ash.name]=90;
+ // (Ashford's stores full of the ladders' metal: the suits take theirs from a holding's stores now, tests/commissions.js)
+ t.ensureEcon(ash);for(const g of ['leather','copper','tin','iron','steel','silver','gold','cloth'])ash.stock[g]=500;
  const px=c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let h=2166136261;for(let i=0;i<d.length;i++)h=Math.imul(h^d[i],16777619);return c.width+'x'+c.height+':'+(h>>>0).toString(16)};
  // ---- the ladder
  {const L=A.map(id=>X[id]);ok(L.length===6&&L.every((b,i)=>b.step===i+1&&b.at==='smith'&&b.who.armoured&&t.ARMOR[b.armour.kind]&&(!i||b.armour.av>L[i-1].armour.av&&b.cost>L[i-1].cost)),'six suits, each worth more and dearer than the one before: '+L.map(b=>b.n+' '+b.armour.av).join(', '));
@@ -15,7 +17,7 @@ Kit.suite(({ok,info})=>{
  ok(t.armourable('hum_levy')&&t.armourable('hum_lancer')&&!t.armourable('wolf')&&!t.armourable('hero')&&!Object.keys(t.ST).filter(k=>t.ST[k].magic).some(k=>t.armourable(k)),'soldiers wear it; no beast, your hero (his own gear), nor a mage');
  r.add('hum_levy',10,'new');r.add('hum_levy',6,'new');r.add('hum_lancer',4,'new');const [sp,sp2]=r.groups.filter(g=>g.type==='hum_levy'),ln=r.groups.find(g=>g.type==='hum_lancer');
  ok(B.why(ash,'smith',sp.id,A[1])==='First: Hardened leather'&&B.price(sp.id,A[0])===40,'Spearmen (leather): Hardened leather first, 40g for ten');
- const g0=P.gold;ok(B.buy(ash,'smith',sp.id,A[0])&&P.gold===g0-40&&B.armour(sp.id)===1&&!B.why(ash,'smith',sp.id,A[1])&&B.buy(ash,'smith',sp.id,A[1])&&B.armour(sp.id)===2,'bought, then Bronze scale: they wear the finer');
+ const g0=P.gold,p0=B.price(sp.id,A[0],ash);ok(B.buy(ash,'smith',sp.id,A[0])&&P.gold===g0-p0&&B.armour(sp.id)===1&&!B.why(ash,'smith',sp.id,A[1])&&B.buy(ash,'smith',sp.id,A[1])&&B.armour(sp.id)===2,'bought, then Bronze scale: they wear the finer');
  ok(B.why(ash,'smith',ln.id,A[0])==='Their own is as good'&&B.why(ash,'smith',ln.id,A[1])==='Their own is as good'&&!B.why(ash,'smith',ln.id,A[2]),'Lancers (mail): leather and bronze no better than theirs; iron mail straight away');
  ok(B.why(twn,'smith',sp.id,A[4])==='Not offered here'&&!B.why(ash,'smith',sp.id,A[4]).startsWith('Not offered'),'gilded plate not at a town, at a city (Ashford)');
  ok(B.perMan(sp.id)===X[A[0]].cost+X[A[1]].cost,'a new man in the group pays for both suits ('+B.perMan(sp.id)+'g)');

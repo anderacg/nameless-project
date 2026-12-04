@@ -76,3 +76,11 @@ Object.assign(BUFFS,{
   barding6:{n:'Dragonscale barding',d:'Black dragonscale plates, a horned chanfron, a spined crest and a crimson caparison',at:'smith',need:{tier:4},cost:64,who:{unit:'mounted',armoured:true},line:'barding',step:6,glow:'#e8482e',mods:{hpPct:.07},
     barding:{look:{kind:'plate',metal:'#3a3542',trim:'#c0402a',crest:'horns',cloth:'#7a1a1a',ridge:true}}}});
 const LADDERS={armour:ARMOUR_TIERS,weapon:WEAPON_TIERS,barding:BARDING_TIERS};
+/* what each step takes a man from the holding's stores besides its gold (the owner, 2026-12-04: "Rebalance economy add new item such
+   as materials relevant to equipments", "For Not done, do it"): its leather, bronze, iron, steel, silver or gold (data/places.js
+   GOODS), about two fifths of its cost at their base prices; its price its cost and what they cost there over their base
+   (world/buffs.js Buffs mats, price): cheaper where they are plenty, dearer where short, not forged with too few in its stores */
+const LADDER_MAT={
+  armour1:{leather:.06},armour2:{copper:.1,tin:.1},armour3:{iron:.17},armour4:{steel:.09},armour5:{steel:.09,gold:.04},armour6:{steel:.15,gold:.04},
+  weapon1:{steel:.02},weapon2:{steel:.045},weapon3:{steel:.05,silver:.03},weapon4:{steel:.06,gold:.03},weapon5:{silver:.2},weapon6:{steel:.1,gold:.07},
+  barding1:{cloth:.12},barding2:{leather:.18},barding3:{iron:.28},barding4:{steel:.13},barding5:{steel:.1,gold:.07},barding6:{steel:.15,leather:.3}};
