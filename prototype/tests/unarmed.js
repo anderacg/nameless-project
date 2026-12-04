@@ -34,6 +34,7 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,ev=s=>(0,eval)(s);
    ok(px(t.unitSprite('hero',0,true,0,t.DEF_POSE,false))!==still,'meeting a blow bare-handed: his fists up')}
   B.over=true;B.endT=0;t.updateBattle(.01);t.act('cont');while(G.mode==='perk')t.act('perk',G.perkOffer[0]);
   // ======== the brawler's chain: its talents move the fists' numbers
+  P.sk.fist.lv=t.TREE_GATE[t.TREE.fist_open.tier];
   {const d0=t.heroStats().dmg,c0=t.heroStats().cd,k0=t.heroCombo()[2].mult;P.tree.push('fist_knuckles','fist_shins','fist_quick','fist_open');const d1=t.heroStats().dmg,c1=t.heroStats().cd,k1=t.heroCombo()[2].mult;
    ok(d1>d0*1.1&&c1<c0&&k1>k0,'Bare Knuckles and Open Hand: harder and quicker blows, as strong as Unarmed '+P.sk.fist.lv+' makes them ('+d0.toFixed(1)+' → '+d1.toFixed(1)+'), Iron Shins a harder kick (×'+k0+' → ×'+k1+')');
    P.gear.weapon=t.gearId('sword',0);const s1=t.heroStats();P.tree=P.tree.filter(id=>!['fist_knuckles','fist_shins','fist_quick','fist_open'].includes(id));const s0=t.heroStats();P.gear.weapon=null;ok(s1.dmg===s0.dmg&&s1.cd===s0.cd,'with a weapon in hand the brawler\'s talents add nothing to its blows');

@@ -4,6 +4,14 @@
 
 Open [index.html](index.html) to browse and filter the collection, including Companions and Lords. [portraits.json](portraits.json) maps IDs to names, races, tags, source files, dimensions, checksums and character identity notes.
 
-The game uses 30 small 256 × 256 WebP copies in `game/` for named companions and founding lords in cards, conversations, the lords journal and prisons, plus the six corrected bear, wolf, boar, tiger, griffin and dragon poses in unit portraits. These are loaded when displayed; full PNG sources are excluded from the deployment archive. Every troop type shows its painted portrait too (2026-10-29): `gamecopies.py` writes their 91 copies into `game/` and `js/data/unitportraits.js`; run it again after changing a PNG. The customizable player keeps a generated sprite portrait, and the battle's own unit cards keep the troops' sprites. Extra world-generated lords use stable varied sprite portraits. Portrait identity follows a lord's name when allegiance or captivity changes.
+`game/` keeps the legacy 256 × 256 WebP portraits, including the original named characters and corrected animal poses. `gamecopies.py` maintains those files and `js/data/unitportraits.js`. Full PNG sources stay in the art library. Portrait identity follows a lord's name through allegiance changes and captivity.
 
 Animal composition: wolves, bears, boars, tigers, griffins and dragons use grounded quadruped poses with visible bodies and legs. Humanoids keep their bust portraits; other creatures retain anatomy suited to their species.
+
+## Painted character and background artwork
+
+`game/characters/` contains 24 local 384 × 384 WebP portraits from the three illustrated concept sets. Named lords and companions use their own portraits in dialogue and character cards. Four hero portraits match specific race, gender and past combinations. Human trade portraits appear for matching town roles, and encounter cards and the boss HUD use the artwork of the named foe. Other units continue to use their sprites in the field.
+
+`game/pasts/` contains the eight 720 × 267 WebP background scenes used by New Game and the legacy background chooser. Their [source illustrations](../concepts/hero-backgrounds/) are kept separately from the deployed copies.
+
+The legacy portrait export script owns the files directly under `game/`. The deployment script includes the two subfolders with the game.

@@ -135,13 +135,13 @@ const TALK_PIC={
    a founding lord's or a companion's own (ui/characterportraits.js NamedPortraits), a townsperson's or a worker's by their trade, a
    guard's or a captain's by their realm's soldiers; '' none painted, their sprite (TALK_PIC) instead */
 const TALK_ART={
-  lord:l=>NamedPortraits.of(l.name),
+  lord:l=>NamedPortraits.of(l.heir?.cid||l.name),
   companion:id=>NamedPortraits.of(id),
-  folk:(n,t)=>NamedPortraits.unit(peasantKind(t?.races?.[0]||'human',DIALOGUE_BOX.trades[(n?.v||0)%DIALOGUE_BOX.trades.length])),
-  worker:(f,t)=>NamedPortraits.unit(peasantKind(t?.races?.[0]||'human',tradeOf(f))),
+  folk:(n,t)=>n?.child?'':NamedPortraits.town(n?.trade||n?.role,t,n?.race)||NamedPortraits.unit(peasantKind(n?.race||t?.races?.[0]||'human',DIALOGUE_BOX.trades[(n?.v||0)%DIALOGUE_BOX.trades.length])),
+  worker:(f,t)=>NamedPortraits.town(tradeOf(f),t,f?.race)||NamedPortraits.unit(peasantKind(t?.races?.[0]||'human',tradeOf(f))),
   guard:(n,t)=>NamedPortraits.unit(RACES[t?.races?.[0]||'human']?.melee||'hum_foot'),
   captor:c=>c.k==='band'?NamedPortraits.unit('militia'):c.k==='broker'?'':NamedPortraits.unit(RACES[fiefsOf(c.fac)[0]?.races?.[0]||'human']?.melee||'hum_foot'),
-  giver:g=>{const a=GIVER_LOOK[g.role]?.art;return !a?'':NamedPortraits.unit(a==='melee'?RACES[g.race||'human']?.melee||'hum_foot':peasantKind(g.race||'human',a))}
+  giver:(g,t)=>{const a=GIVER_LOOK[g.role]?.art;return NamedPortraits.town(g.role,t,g.race)||(!a?'':NamedPortraits.unit(a==='melee'?RACES[g.race||'human']?.melee||'hum_foot':peasantKind(g.race||'human',a)))}
 };
 // a giver's look (data/quests.js GIVERS, by their trade): look, their sprite's (scene/ SCENE_ROLES' looks); art, their painting's (a
 // trade's, TRADES, or melee: their race's soldier); none, their sprite

@@ -1,5 +1,13 @@
 'use strict';
-/* Authored portraits for the optional artwork mode. Extra lords and family members can use a stable sprite. */
+/* Painted character portraits use stable names. Characters without a matching painting can keep their sprite. */
+const PAINTED_CHARACTERS={
+  brann:'brann',elske:'sister-elske',tavi:'tavi-quickfoot',ander:'ander',
+  'Lord Aldric':'lord-aldric','Lady Maren':'lady-maren','Ser Corwin':'ser-corwin','Thane Borka':'clanmother-borka',
+  'Thane Gimra':'clanmother-gimra','Lady Ithriel':'lady-ithriel','Warchief Ulgra':'warmother-ulgra','Admiral Cass':'admiral-cass',
+  apexdragon:'ashmaw',wolfmother:'wolf-mother',banditking:'bandit-king',trollchief:'troll-chieftain',necromancer:'necromancer'
+};
+const PAINTED_HEROES={human:['m','soldier','road-captain'],elf:['f','exile','elf-pathfinder'],dwarf:['m','guard','dwarf-vanguard'],orc:['f','hedge','orc-hedge-mage']};
+const PAINTED_TRADES={smith:'ashford-blacksmith',herder:'pasture-herder',merchant:'salt-league-merchant',trader:'salt-league-merchant'};
 const NAMED_PORTRAITS={
   "brann": "brann.webp?v=eb6e933d",
   "elske": "elske.webp?v=eec0d775",
@@ -37,7 +45,13 @@ const PORTRAIT_LIKE={hum_lancer:'hum_squire',hum_crossbow:'hum_xbow',gob_stab:'o
   band_looter:'militia',band_cutthroat:'militia',band_brigand:'militia',band_highway:'spearman',band_poacher:'archer',alpha_wolf:'wolf'};// (the outlaws the old bandits', the alpha a wolf: with faces off, every kind its picture)
 for(const k of Object.keys(MONSTER_BREEDS.kinds))PORTRAIT_LIKE[k]??=breedOf(k);// (a breed its kind's painting)
 class NamedPortraits{
-  static of(key){if(!Object.hasOwn(NAMED_PORTRAITS,key)&&typeof lordListed==='function')key=lordListed(key);return Object.hasOwn(NAMED_PORTRAITS,key)?'art/portrait/game/'+NAMED_PORTRAITS[key]:''}// (a retitled lord by her listed name: data/factions.js)
+  static path(file){return file?'art/portrait/game/characters/'+file+'.webp':''}
+  static painted(key){const name=lordListed(key);return this.path(Object.hasOwn(PAINTED_CHARACTERS,name)?PAINTED_CHARACTERS[name]:null)}
+  static of(key){const name=lordListed(key);return this.painted(name)||(Object.hasOwn(NAMED_PORTRAITS,name)?'art/portrait/game/'+NAMED_PORTRAITS[name]:'')}
+  static hero(p){if(!Object.hasOwn(PAINTED_HEROES,p.race))return '';const [gender,past,file]=PAINTED_HEROES[p.race];
+    return (p.gender||'m')===gender&&p.bg===past?this.path(file):''}
+  static town(role,t,race=t?.races?.[0]){if(race!=='human'||!Object.hasOwn(PAINTED_TRADES,role))return '';
+    if((role==='merchant'||role==='trader')&&t?.owner!=='salt')return '';return this.path(PAINTED_TRADES[role])}
   // (a troop's: its kind's painted portrait, data/unitportraits.js, after a named one)
   // (a kind with no painting of its own yet: its neighbour's, PORTRAIT_LIKE)
   static unit(type){const k=Object.hasOwn(UNIT_PORTRAITS,type)?type:PORTRAIT_LIKE[type];return this.of(type)||(k&&Object.hasOwn(UNIT_PORTRAITS,k)?'art/portrait/game/'+UNIT_PORTRAITS[k]:k?this.of(k):'')}
@@ -50,4 +64,5 @@ class NamedPortraits{
 }
 // (a lord's: its face (ui/faces.js), while there are; else a lord of the realms his figure, the one the map and the battle draw
 // (sprites.js CharFigure); one who is no lord of them (a family's kin, an heir to come) its painting, or a figure made for it)
-const lordPic=l=>{const f=FACES.art&&typeof Faces!=='undefined'&&Faces.ok()?Faces.lord(l):null;return f?Faces.pic(f):W.lords&&W.lords.includes(l)?CharFigure.pic(l):NamedPortraits.lord(l)};
+const lordPic=l=>{const art=!FACES.art&&NamedPortraits.painted(l.heir?.cid||l.name);if(art)return art;
+  const f=FACES.art&&typeof Faces!=='undefined'&&Faces.ok()?Faces.lord(l):null;return f?Faces.pic(f):W.lords&&W.lords.includes(l)?CharFigure.pic(l):NamedPortraits.lord(l)};

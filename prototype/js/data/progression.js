@@ -1,16 +1,15 @@
 'use strict';
 /* ---------- data: backgrounds, attributes, skills, perks and companions ---------- */
-// A past decides your weapon (in wood), your purse and your strengths (bonus: damage, halved 2026-11-13: was 2, 1, 1). weapon: a gear base (none: your bare hands, combat.js
-// FISTS); gear: what else you wear ({slot: item}: a shooter's first quiver).
+// A past gives a basic weapon (none for a Nobody), a small purse and supplies, and a head start in its proficiencies.
 const BGS={
-  soldier:{n:'Veteran soldier',weapon:'sword',d:'A sword and 60 gold. Known in your home town, so you can hire there right away. One-Handed and Leadership.',gold:60,cargo:{grain:8},troops:{},bonus:1,sk:{oneh:2,lead:1},rep:12},
-  guard:{n:'Village guard',weapon:'spear',d:'A spear and 45 gold. Steady against riders and beasts. Leadership.',gold:45,cargo:{grain:8},troops:{},bonus:.5,sk:{lead:2},rep:6},
-  woodcutter:{n:'Woodcutter',weapon:'axe',d:'An axe, 35 gold and a load of timber. Tough and at home in the woods. Athletics.',gold:35,cargo:{grain:6,timber:6},troops:{},bonus:.5,sk:{athl:2}},
-  exile:{n:'Exiled archer',weapon:'bow',gear:{quiver:'q_worn'},d:'A bow, a worn quiver of 20 arrows and 45 gold. Moves unseen and sees far. Scouting and Archery.',gold:45,cargo:{grain:6},troops:{},bonus:0,sk:{scout:1,archery:1}},
-  merchant:{n:'Merchant\u2019s child',weapon:'crossbow',gear:{quiver:'q_wornCase'},d:'A crossbow, a worn case of 20 bolts, 110 gold and a small cart to trade. Trade.',gold:110,cargo:{grain:10,cloth:4},troops:{},bonus:0,sk:{trade:2}},
-  hedge:{n:'Hedge mage',weapon:'staff',d:'A staff and 40 gold. Your spells hit hard; your purse is light. Spellcraft.',gold:40,cargo:{grain:6},troops:{},bonus:0,sk:{spell:2}},
-  nobody:{n:'Nobody',weapon:null,d:'Nothing but the clothes you stand in, a few coins and a crust for the road. You fight with your bare hands. Unarmed and Athletics.',gold:5,cargo:{grain:3},troops:{},bonus:0,sk:{fist:2,athl:1}},
-  apprentice:{n:'Runaway apprentice',weapon:'wand',d:'A wand, 55 gold and a quick wit. Spellcraft and Medicine.',gold:55,cargo:{grain:6},troops:{},bonus:0,sk:{spell:1,med:1}}
+  soldier:{n:'Veteran soldier',weapon:'sword',d:'Campaign experience gives you a small head start in One-Handed and Leadership.',gold:30,cargo:{grain:5},troops:{},sk:{oneh:2,lead:1}},
+  guard:{n:'Village guard',weapon:'spear',d:'Steady against riders and beasts, with a small head start in Leadership.',gold:30,cargo:{grain:5},troops:{},sk:{lead:2}},
+  woodcutter:{n:'Woodcutter',weapon:'axe',d:'A little timber to sell and a small head start in Athletics.',gold:25,cargo:{grain:5,timber:2},troops:{},sk:{athl:2}},
+  exile:{n:'Exiled archer',weapon:'bow',gear:{quiver:'q_worn'},d:'A worn quiver of 20 arrows and a small head start in Scouting and Archery.',gold:25,cargo:{grain:5},troops:{},sk:{scout:1,archery:1}},
+  merchant:{n:'Merchant\u2019s child',weapon:'crossbow',gear:{quiver:'q_wornCase'},d:'A worn case of 20 bolts, some cloth to sell, and a small head start in Trade.',gold:35,cargo:{grain:5,cloth:2},troops:{},sk:{trade:2}},
+  hedge:{n:'Hedge mage',weapon:'staff',d:'A self-taught caster with a small head start in Spellcraft.',gold:25,cargo:{grain:5},troops:{},sk:{spell:2}},
+  nobody:{n:'Nobody',weapon:null,d:'A crust for the road and a small head start in Unarmed and Athletics.',gold:5,cargo:{grain:3},troops:{},sk:{fist:2,athl:1}},
+  apprentice:{n:'Runaway apprentice',weapon:'wand',d:'A small head start in Spellcraft and Medicine from your unfinished studies.',gold:25,cargo:{grain:5},troops:{},sk:{spell:1,med:1}}
 };
 // where a past begins and why (doc/START_AND_GATES_DESIGN.md §1.1; the owner, 2026-11-05: "start from nothing: you spawn in a
 // small hamlet far away", every past, each its reason; a Nobody in a natural hamlet): at, whose (free: the free folk's; realm: a
@@ -34,8 +33,7 @@ const PAST_START={
 const ATTRS={str:{n:'Strength',profs:['oneh','twoh','fist','athl'],fx:{hp:2,dmg:.25}},agi:{n:'Agility',profs:['athl','ride','archery'],fx:{sp:2.5,cd:-.015,spd:.02}},
   int:{n:'Intellect',profs:['spell','med','tact','eng'],fx:{mp:3}},cha:{n:'Charisma',profs:['pers','lead','trade'],fx:{hire:.01}}};
 const attrMods=(a,m={})=>{for(const k in a||{})for(const f in ATTRS[k].fx)m[f]=+((m[f]||0)+ATTRS[k].fx[f]*a[k]).toFixed(4);return m};
-// proficiencies (were disciplines): every one starts at 0 and rises only by doing what it names (state.js train); each gives more of
-// that. A race or background gives a knack (P.apt): its proficiencies are learned faster, never higher to start
+// Proficiencies rise by use (state.js train). A past gives a few starting levels. Race and past can both give faster learning (P.apt).
 // (what each does, by proficiency level: power is .06 a level to 100, slower past it (profPow); "per 10 levels" to 100)
 const SKILLS={
   // fighting
@@ -69,15 +67,14 @@ const SKILLS={
    500, about 12 at 1000; it was a level ÷ 9.9, 10 at 99); xp0, xpUp: practice to the next level, xp0 + xpUp × its level; burst, damp:
    a proficiency practised more than burst times in one hour gets damp[0] of it, past twice that damp[1], till the next hour; reward:
    practice for each point of experience a deed gives, by kind (REWARD_TRAIN), 'weapon' your fighting proficiency; rose: a message
-   every so many levels; pastPer: the levels a past gives free for each point of its head start (P.sk0, rounded: 15 at most, the
-   owner: "start at very low proficiency bonus like up to 15"; was 10, 20 at most) */
+   every so many levels; pastPer: starting levels per point of a past's head start (P.sk0, up to 6); pastApt: learning bonus per point */
 // (slowed 2.5x, 2026-11-08, the owner: "proficiency increase too fast": a small battle won gave about 3 levels of your weapon's and
 // Leadership at 20-30; now about 1.5. 0 to 99 about 2750 practice, was 1100; your level, worked out from them, follows. Was xp0 4, xpUp .145)
 // (no top for now, 2026-11-08, the owner: "remove the proficiency cap for now, may be max at 9999": max 9999, was 99. made: the old top:
 // the most a made character starts with (a lord, a chieftain, a companion, a past), and as far as the effects made for it read a
 // proficiency (prices, Survival's food, Blocking's stamina, sight: skillSafe, its gear and tree on top as ever), past it they would turn
 // over (a price under nothing, a block that gives stamina back); the rest grow on with it)
-const PROF={max:Infinity,made:99,per:50/3,k:.06,lin:100,log:2.5,xp0:10,xpUp:.3625,burst:6,damp:[.5,.25],reward:.5,rose:10,pastPer:7.5};
+const PROF={max:Infinity,made:99,per:50/3,k:.06,lin:100,log:2.5,xp0:10,xpUp:.3625,burst:6,damp:[.5,.25],reward:.5,rose:10,pastPer:3,pastApt:.125};
 // a proficiency's power at level lv (PROF k, lin, log)
 const profPow=lv=>lv<=PROF.lin?lv*PROF.k:PROF.lin*PROF.k+PROF.log*Math.log(lv/PROF.lin);
 /* your level, as Skyrim's (the owner, 2026-11-08: "you get XP from quest, battle, etc. and from proficiency. Once level up you will get
