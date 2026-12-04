@@ -4,7 +4,8 @@
    Only round holdings near you, never saved, as the estates' workers (world/folk.js) and a camp's people (world/encampments.js
    CampFolk) are: made from the holding's seed as you come near, each where the hour has him (as if you had watched all along),
    forgotten far off. As many as its people give (TOWNFOLK.per, least to most). Each has a home (one of its houses, or its centre)
-   and, by his role, a place of work (TOWNFOLK.work: the smithy's door, the market, a stall or a cart in the street, the well);
+   and, by his role, a place of work (TOWNFOLK.work: the smithy's door, the market, a stall or a cart in the street, the well; a
+   smith his post in it, at its anvil or its fire, at his work there: TOWNFOLK.craft);
    the rest have no trade (at their door, on errands to the well and the square), and the children play in the square. Their day:
    asleep at home by night (inside, unseen); out at their door at dawn; at work in the morning; at midday some at the square before
    the centre, the market or the well; back to work; in the evening at the tavern (the brewery's door) or chatting outside their
@@ -57,10 +58,10 @@ class TownDweller extends WorldObject{
   get meetsAnyTime(){return true}
   inView(V){return !this.hid&&yourSight(V).sees(this.x,this.y,1.3)}
   pick(at){if(this.inView(at.V))at.add(this,5,4)}
-  meet(){const L=TOWNFOLK.greet[this.mode]||TOWNFOLK.greet.chat,line=L[folkHash(this.id+'|'+G.day+'|'+this.mode)%L.length];toast(this.name+', '+this.role+' of '+Discovery.nameOf(this.holding)+': “'+line+'”')}
+  meet(){const L=TOWNFOLK.greet[TownFolk.atPost(this)?this.post.k:this.mode]||TOWNFOLK.greet.chat,line=L[folkHash(this.id+'|'+G.day+'|'+this.mode)%L.length];toast(this.name+', '+this.role+' of '+Discovery.nameOf(this.holding)+': “'+line+'”')}
   // (where he lives: a house of its (houses.js House: its kind) or its centre (its keep, hall or citadel); where he is now)
   lives(){const l=this.home?.lot;return !l?'':l.k==='house'?'lives in a '+housePick(this.holding,l).kindN().toLowerCase():'lives in the '+String(l.type||'hall').replace(/_/g,' ')}
-  where(){return TOWNFOLK.where[this.hid?'home':this.mode==='work'&&!this.job&&!this.child?'errand':this.mode]||''}
+  where(){return TOWNFOLK.where[this.hid?'home':TownFolk.atPost(this)?this.post.k:this.mode==='work'&&!this.job&&!this.child?'errand':this.mode]||''}
   tip(){const n=Discovery.nameOf(this.holding),L=this.lives();return '<b>'+htmlText(this.name)+'</b><small>'+cap1(this.role)+', of '+htmlText(n)+(L?', '+L:'')+'</small><span class="act">Click: greet</span>'}
 }
 
@@ -81,6 +82,18 @@ class TownFolk{
   static door(C,l,r){const [dx,dy]=lotDoor(l),W=C.walk,ring=[];for(let j=-1;j<=l.n;j++)for(let i=-1;i<=l.n;i++)if(i<0||j<0||i>=l.n||j>=l.n)ring.push([l.x+i,l.y+j]);
     ring.sort((a,b)=>Math.hypot(a[0]-dx,a[1]-dy)-Math.hypot(b[0]-dx,b[1]-dy));
     for(const [x,y] of ring){const k=W.at(x,y);if(k>=0&&W.free[k]&&C.reach[k]<Infinity){const s=this.spot(C,'lot'+l.id,x,y,r||0,(l.x+l.n/2)*TILE);if(s)s.lot=l;return s}}return null}
+  /* a post at lot l, by its door's spot s (TOWNFOLK.craft k): beside its anvil facing it, his feet at its foot, or before its fire
+     (gfx/hearths.js Hearths: found in its model's pixels), on the map: {k, lot, x, y, dir, at: [x, y] where his work is}; null: none
+     there, or too far from the door to walk to straight */
+  static post(C,t,l,s,k){const Q=TOWNFOLK.craft[k];if(!Q||typeof Hearths==='undefined')return null;const m=lotModel(t,l),N=l.n*TILE,[bx,by,bn]=lotDrawBox(l,l.x*TILE,(l.y+l.n)*TILE,N),q=bn/m.cell;
+    let o=null;if(k==='anvil'){const A=Hearths.anvil(m.img,m);if(A){const [x0,y0,x1]=A.face;o={x:bx+x0*q-Q.off,y:by+(A.foot+1)*q,dir:1,at:[bx+(x0+x1)/2*q,by+y0*q]}}}
+    else{const F=Hearths.pix(m.img,m);if(F){const [x0,y0,w]=F.box,cx=bx+(x0+w/2)*q;o={x:cx+Q.off,y:by+(F.foot+1)*q,dir:-1,at:[cx,by+y0*q]}}}
+    if(!o)return null;const d=C.walk.mid(s.area[0]),X=l.x*TILE+2,Y=l.y*TILE+2,E=(l.x+l.n)*TILE-2,S=(l.y+l.n)*TILE-2;o.x=clamp(o.x,X,E);o.y=clamp(o.y,Y,S);
+    // (its way in: the door's own tile, then straight into the lot's yard before it, so never across another lot)
+    o.way=[d,{x:clamp(d.x,X,E),y:clamp(d.y,Y,S)}];return Math.hypot(o.x-d.x,o.y-d.y)<=3*TILE?Object.assign(o,{k,lot:l}):null}
+  // (at work at his post, and there now)
+  static working(p){return !!p.post&&p.mode==='work'}
+  static atPost(p){return this.working(p)&&Math.abs(p.x-p.post.x)<.5&&Math.abs(p.y-p.post.y)<.5}
   /* who lives there (count): homes by the room each gives (its households, its centre's; lots.js HOUSING), the places of work
      filled first one a place, then the second of each, children and those of no trade the rest; each his home, name, look and
      stream */
@@ -93,7 +106,7 @@ class TownFolk{
     for(const l of lots){const k=l.k==='nook'?l.type:INNER.includes(l.k)&&bldLv(t,l.k)>0?l.k:null,J=k&&F.work[k];
       if(l.k==='house'||l.k==='centre'){const s=this.door(C,l),room=l.k==='house'?lotHouseholds(t,l)*HOUSING.household:HOUSING.centre[l.type]||0;if(s&&room>0)homes.push([s,room])}
       if(!J)continue;const s=this.door(C,l,k==='brewery'||k==='market'?2:1);if(!s)continue;
-      if(k==='well')well.push(s);if(k==='market')C.market=s;if(k==='brewery')C.tavern=s;for(let n=0;n<J.n;n++)jobs.push({n,k,s,J})}
+      if(k==='well')well.push(s);if(k==='market')C.market=s;if(k==='brewery')C.tavern=s;for(let n=0;n<J.n;n++)jobs.push({n,k,s,J,post:J.at?this.post(C,t,l,s,J.at[n%J.at.length]):null})}
     if(!homes.length)homes.push([C.square,1]);jobs.sort((a,b)=>a.n-b.n);
     C.noon=[C.square,C.market,...well].filter(Boolean);C.errands=[C.square,...well];
     const N=this.count(t),kids=Math.round(N*F.child),work=Math.min(jobs.length,N-kids-Math.round((N-kids)*F.folk)),room=homes.reduce((a,h)=>a+h[1],0),D=F.day,span=a=>a[0]+R()*(a[1]-a[0]);
@@ -102,13 +115,13 @@ class TownFolk{
       if(job){const W=walk.field(job.s.area[0]);h=A.reduce((a,b)=>W[b.s.area[0]]<W[a.s.area[0]]?b:a)}else{let w=R()*A.reduce((a,b)=>a+b.cap,0);h=A.find(b=>(w-=b.cap)<0)||A[0]}
       h.n++;return h.s};
     for(let i=0;i<N;i++){const job=i<work?jobs[i]:null,child=!job&&i>=N-kids,race=t.races.length>1&&R()<.2?t.races[1]:t.races[0],id=t.name+'|tf|'+i,Nm=FOLK_NAMES[race]||FOLK_NAMES.human,home=homeOf(job);
-      const J=job&&job.J,p=Object.assign(new TownDweller(),{holding:t,id,i,name:Nm[folkHash(id)%Nm.length],race,child,home,job:job?job.s:null,
+      const J=job&&job.J,p=Object.assign(new TownDweller(),{holding:t,id,i,name:Nm[folkHash(id)%Nm.length],race,child,home,job:job?job.s:null,post:job&&job.post||null,
         role:J?J.role:child?'child':t.T.rural?'villager':'townsman',look:J&&J.look||'folk',trade:J&&J.trade||null,v:folkHash(id+'|v')%32,R:seeded(t.seed*31+i*977+5),
         wake:span(D.wake),work:span(D.work),noon:span(D.noon),back:span(D.back),eve:span(D.eve),bed:span(D.home),x:0,y:0,dir:R()<.5?-1:1,walked:0,wait:0,wp:[],mode:null,hid:true,moving:false,shifts:0});
       C.ppl.push(p)}
     this.place(C);return C}
   // (everyone where the hour has them, at once: as you first come near, or after the clock leapt (a rest, a wait))
-  static place(C){const f=Clock.frac;C.f=f;for(const p of C.ppl){const m=this.mode(C,p,f);this.aim(C,p,m);p.pend=false;p.wp=[];p.x=p.stand.x;p.y=p.stand.y;p.hid=m==='home';p.moving=false;p.wait=p.R()*3;if(!p.hid)this.face(C,p)}}
+  static place(C){const f=Clock.frac;C.f=f;for(const p of C.ppl){const m=this.mode(C,p,f);this.aim(C,p,m);p.pend=false;p.wp=[];const at=this.working(p)?p.post:p.stand;p.x=at.x;p.y=at.y;p.hid=m==='home';p.moving=false;p.wait=p.R()*3;if(!p.hid)this.face(C,p)}}
   // (what he does now, by the hour: home (asleep: inside), at his door (dawn, and a child's midday and evening), at work (a child
   // at play), at the square, the market or the well at midday, at the tavern or chatting at his door in the evening)
   static mode(C,p,f){if(C.danger||f<p.wake||f>=p.bed)return 'home';if(f<p.work)return 'door';
@@ -128,14 +141,18 @@ class TownFolk{
   static aim(C,p,m){p.mode=m;p.spot=this.spotFor(C,p,m);p.stand=this.stand(C,p,p.spot);p.hurry=m==='home'&&C.danger;p.wait=0;
     if(p.hid&&m!=='home'){p.hid=false;const d=this.stand(C,p,p.home);p.x=d.x;p.y=d.y}p.pend=!p.hid;p.wp=[]}
   // (the way to his stand, at most TOWNFOLK.searches a frame; none found: he stands where he is)
-  static route(C,p){if(this.budget<=0)return false;this.budget--;p.pend=false;p.wp=C.walk.way(p.x,p.y,p.stand)||[];if(!p.wp.length)this.arrive(C,p);return true}
-  // (there: home, in at his door; else a while, facing whoever stands by him or the place he works at)
-  static arrive(C,p){p.moving=false;if(p.mode==='home'){p.hid=true;return}const I=TOWNFOLK.idle;p.wait=I.wait[0]+p.R()*(I.wait[1]-I.wait[0])*(p.child?.5:1);this.face(C,p)}
-  static face(C,p){const I=TOWNFOLK.idle;let o=null,od=I.chat;for(const q of C.ppl){if(q===p||q.hid||q.moving)continue;const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<od){od=d;o=q}}
+  static route(C,p){if(this.budget<=0)return false;this.budget--;p.pend=false;let w=C.walk.way(p.x,p.y,p.stand);
+    // (from his post (off the walkable ground, by the anvil or the fire) first back to the door)
+    if(!w&&p.post){const [d,e]=p.post.way,w2=C.walk.way(d.x,d.y,p.stand);if(w2)w=[e,d,...w2]}
+    p.wp=w||[];if(!p.wp.length)this.arrive(C,p);return true}
+  // (there: home, in at his door; at his work's door with a post in it, on to his post; else a while, facing whoever stands by him
+  // or the place he works at)
+  static arrive(C,p){p.moving=false;if(p.mode==='home'){p.hid=true;return}if(this.working(p)&&!this.atPost(p)){p.wp=[...p.post.way,{x:p.post.x,y:p.post.y}];return}const I=TOWNFOLK.idle;p.wait=I.wait[0]+p.R()*(I.wait[1]-I.wait[0])*(p.child?.5:1);this.face(C,p)}
+  static face(C,p){if(this.atPost(p)){p.dir=p.post.dir;return}const I=TOWNFOLK.idle;let o=null,od=I.chat;for(const q of C.ppl){if(q===p||q.hid||q.moving)continue;const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<od){od=d;o=q}}
     const fx=o?o.x:p.mode==='work'&&p.spot&&p.spot.face!=null?p.spot.face:null;if(fx!=null&&Math.abs(fx-p.x)>1)p.dir=fx>p.x?1:-1}
   // (a band or a beast near, the holding afraid, besieged or sacked: everyone in)
   static danger(t){return besieged(t)||ruined(t)||Timed.of(t).has('fear')||folkThreat(t.x,t.y,TOWNFOLK.danger)}
-  // his moment: a new thing to do as the hour turns; on his way, a step; there, a while, then maybe another spot of it (shift),
+  // his moment: a new thing to do as the hour turns; on his way, a step; at his post, at his work; there, a while, then maybe another spot of it (shift),
   // a turn, or a look at whoever is by him. Still out late (TOWNFOLK.day.late), in at once
   static live(C,p,d){const F=TOWNFOLK,f=Clock.frac,m=this.mode(C,p,f);if(m!==p.mode)this.aim(C,p,m);if(p.hid)return;
     if(m==='home'&&(f>=F.day.late||f<p.wake)&&!C.danger){p.hid=true;p.moving=false;p.wp=[];return}
@@ -143,7 +160,7 @@ class TownFolk{
     if(p.wp.length){const q=p.wp[0],dx=q.x-p.x,dy=q.y-p.y,dd=Math.hypot(dx,dy),st=footStep(p.hurry?F.haste:F.gait,d)*(p.child?F.kid:1);
       if(Math.abs(dx)>.2)p.dir=dx>0?1:-1;p.moving=true;
       if(dd<=st){p.x=q.x;p.y=q.y;p.walked+=dd;p.wp.shift();if(!p.wp.length)this.arrive(C,p)}else{p.x+=dx/dd*st;p.y+=dy/dd*st;p.walked+=st}return}
-    p.moving=false;if((p.wait-=d)>0)return;const I=F.idle,r=p.R();
+    p.moving=false;if(this.atPost(p))return;if((p.wait-=d)>0)return;const I=F.idle,r=p.R();
     if(r<I.shift*(p.child?2:1)&&p.spot.area.length>1){p.shifts++;const s=this.stand(C,p,p.spot);if(C.walk.clear(p.x,p.y,s.x,s.y)){p.stand=s;p.wp=[s];return}}
     else if(r<I.shift+I.turn)p.dir=-p.dir;
     this.arrive(C,p)}
@@ -159,14 +176,21 @@ class TownFolk{
   // (everyone out of doors, for a click: world.js worldObjects)
   static all(){const out=[];for(const C of this.of.values())for(const p of C.ppl)if(!p.hid)out.push(p);return out}
   // within your sight, each by his feet: a trade's peasant (data/units.js peasantKind: as the estates' workers, in the owner's
-  // colour) or his role's dress (people.js folkLook), his land's clothes; a child smaller
-  static draw(ents,cam,V){if(!this.of.size)return;const S=yourSight(V),k0=WORLD_BATTLE.sprite/WORLD_BATTLE.scale;
+  // colour) or his role's dress (people.js folkLook), his land's clothes; a child smaller. One with a post (a smith) in his trade's
+  // look (scenedraw.js personAt), at his post at his work: his blows at its beat, sparks off the anvil as each lands, the forge
+  // worked flaring (gfx/hearths.js Hearths.work)
+  static draw(ents,cam,V){if(!this.of.size)return;const S=yourSight(V),k0=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,now=fireTime();
     for(const [t,C] of this.of){const cl=dressClimAt(t.x,t.y),tint=FACS[t.owner]?.col||'#bda882';
       // (each through his coming into your sight and his going, and into his door and out of it: marchdraw.js SeenFade)
       for(const p of C.ppl){const sx=Math.round(p.x-cam.x),sy=Math.round(p.y-cam.y);if(sx<-16||sy<-8||sx>VW+16||sy>VH+40)continue;const a=SeenFade.of(p,!p.hid&&S.sees(p.x,p.y,1.3)&&!B?.world?.hides(p));if(a<=0)continue;
-        ents.push({x:p.x,y:p.y,f:SeenFade.wrap(a,()=>dressedIn(cl,()=>{ctx.save();subT(p);const pose=p.moving?2+footFrame(p.walked,p.i):0,k=k0*(p.child?.72:1),u=peasantKind(p.race,p.trade||'farmer'),
-          sp=unitSprite(ST[u]?u:'militia',0,false,p.v%6,pose,false,!p.trade,tint);
-          ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(sx-2,sy-1,5,2);ctx.translate(sx,sy);ctx.scale(p.dir<0?-k:k,k);ctx.drawImage(sp,-Math.floor(sp.width/2),-sp.height+2);ctx.restore()}))})}}}
+        const L=this.atPost(p)&&p.post.lot;// (at his post in its yard: drawn after its picture, the depth pass deciding what stands before him)
+        ents.push({x:p.x,y:L?Math.max(p.y,(L.y+L.n)*TILE):p.y,f:SeenFade.wrap(a,()=>dressedIn(cl,()=>{ctx.save();subT(p);const Q=this.atPost(p)&&TOWNFOLK.craft[p.post.k],b=Q?now*Q.beat+p.i*.37:0,f=Q?Math.floor(b)%3:0,pose=p.moving?2+footFrame(p.walked,p.i):Q?ATK_BASE[Q.act]+f:0,k=k0*(p.child?.72:1),u=peasantKind(p.race,p.trade||'farmer'),
+          sp=p.post?personAt(p.look,p.race,p.v,pose,Q?Q.tool:null):unitSprite(ST[u]?u:'militia',0,false,p.v%6,pose,false,!p.trade,tint);
+          ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(sx-2,sy-1,5,2);ctx.translate(sx,sy);ctx.scale(p.dir<0?-k:k,k);ctx.drawImage(sp,-Math.floor(sp.width/2),-sp.height+2);ctx.restore();if(Q&&f===2)this.blow(p,Q,b,cam)}))})}}}
+  // (his blow landing (its last pose): sparks off the anvil, each a px flying out and falling as the blow's moment passes; the fire
+  // worked, hotter a while)
+  static blow(p,Q,b,cam){if(p.post.k==='forge'){Hearths.work(p.post.lot);return}const R=FLAMES.ramp,n=Math.floor(b),u=b-n,[ax,ay]=p.post.at;
+    for(let i=0;i<Q.sparks;i++){const h=PX.hash(n,i,p.i+91),v=PX.hash(n,i,p.i+92),x=ax-cam.x+(h-.5)*10*u,y=ay-cam.y-4*v*u+6*u*u;ctx.fillStyle=R[Math.min(R.length-1,Math.floor(u*3+v))];ctx.fillRect(Math.round(x),Math.round(y),1,1)}}
 }
 const drawTownFolk=(ents,cam,V)=>TownFolk.draw(ents,cam,V);
 Systems.add({name:'town folk',order:{frame:143},frame:d=>TownFolk.step(d)});

@@ -12,7 +12,9 @@ Kit.suite(({ok,info})=>{
  // (by holding h at share fr of the day, its people made afresh; n moments of d on, the clock on with them as the world's runs it)
  const near=(h,fr)=>{Kit.goTo(h.x,h.y+40);G.clock=t.DAY*fr;TF.of.clear();counted(()=>TF.step(.05));return TF.of.get(h)};
  let inside=0,seen=0;const lots=h=>(h.lots||[]).filter(l=>l.st==='built'||l.st==='building');
- const check=C=>{for(const p of C.ppl){if(p.hid)continue;seen++;const tx=Math.floor(p.x/TILE),ty=Math.floor(p.y/TILE);if(t.occAt(tx,ty)>0||!t.passable(t.tAt(tx,ty)))inside++}};
+ // (a smith in his smithy's yard, at its anvil or its fire or on his way there from its door, is where he works: tests/smiths.js)
+ const yard=(p,tx,ty)=>{const l=p.post&&p.post.lot;return !!l&&tx>=l.x&&ty>=l.y&&tx<l.x+l.n&&ty<l.y+l.n};
+ const check=C=>{for(const p of C.ppl){if(p.hid)continue;seen++;const tx=Math.floor(p.x/TILE),ty=Math.floor(p.y/TILE);if((t.occAt(tx,ty)>0||!t.passable(t.tAt(tx,ty)))&&!yard(p,tx,ty))inside++}};
  const run=(C,n,d=.1)=>counted(()=>{for(let i=0;i<n;i++){G.clock=(G.clock+t.DAY*d/(t.WORLD_PACE*t.DAY_SECONDS))%t.DAY;TF.step(d);check(C)}});
  const city=t.TOWNS.filter(h=>h.lots&&h.kind==='city').sort((a,b)=>b.pop-a.pop)[0],ham=t.TOWNS.find(h=>h.lots&&h.kind==='hamlet');
  // ---- how many: one for every TOWNFOLK.per of its people, least to most

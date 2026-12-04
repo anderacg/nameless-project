@@ -131,14 +131,14 @@
     smithy(Q,o){const L=o.look,d=o.d,dw=Q.home('smithy','work'),v=d.int(0,2);
       if(v===1){Q.box('f',[-9,7],[-8,5],[0,11],L.fort,{dw});Q.roof('f','hip','u',6,o.roofMat,{o:1});Q.dec('f.S','Forge',.45);Q.dec('f.N',L.door,.5);Q.dec('f.W',L.win,.5,3);Q.dec('f.W','Ivy',.2,0);
         chimney(Q,[-1,-5],8,24,5);Q.box('cs',[7,12],[-6,3],[0,7],'plank',{foot:'stone',keep:1});Q.roof('cs','shed','u',2,o.roofMat,{o:1,ov:0,keep:1});Q.dec('cs.E','Hatch',.5,1);Q.dec('cs.S','Hatch',.5,1);
-        Q.prop('coal',[10,6]);Q.prop('anvil',[-4,8]);Q.prop('trough',[3,8.5],0,1.4);Q.prop('barrel',[-8,8.5],0,1.4);return}
+        Q.prop('coal',[10,6]);Q.prop('anvil',[-7,8]);Q.prop('trough',[3,8.5],0,1.4);return}
       if(v===2){Q.box('f',[-9,5],[-9,4],[0,11],'daub',{dw,frame:L.frame,foot:'stone'});Q.roof('f','gable','v',7,o.roofMat,{ov:1,lip:1});Q.dec('f.S','Forge',.5);Q.dec('f.N',L.door,.5);Q.dec('f.E',L.win,.5,3);Q.dec('f.W','Hatch',.5,4);
         chimney(Q,[-6,-6],9,24,4);for(const [a,b] of [[7,-4],[12,-4],[7,2],[12,2]])Q.box('sf'+a+b,[a,a+1.5],[b,b+1.5],[0,7],'timber',{top:true});
         for(const b of [-4,2])Q.box('sr'+b,[7,13.5],[b,b+1.5],[6,7],'timber',{top:true,thin:true});Q.wheel('gs',-12,5,3,2.5,'stone',2);Q.prop('anvil',[1,8]);Q.prop('crate',[-5,8],0,1.4);return}
       Q.box('f',[-12,6],[-8,3],[0,11],L.shed||'plank',{dw,foot:'stone'});Q.roof('f','gable','u',6,o.roofMat,{ov:1});Q.dec('f.S','Forge',.35);Q.dec('f.N',L.door,.5);Q.dec('f.W',L.win,.5,3);
       chimney(Q,[8.5,-3],0,22,5);Q.box('aw',[-1,6],[3,9],[9,10],'timber',{thin:true});Q.roof('aw','shed','u',2,o.roofMat,{o:1,ov:0});
       for(const a of [-1,4.5])Q.box('po'+a,[a,a+1.5],[7.5,9],[0,9],'timber',{top:true});
-      Q.box('bi',[1,5],[4,6],[0,2],'iron',{top:true});Q.box('bi2',[1.5,4.5],[4,5.5],[2,3],'iron',{top:true});Q.prop('crate',[3,7.5],0,1.5);Q.prop('anvil',[-6,11]);Q.prop('barrel',[10,6],0,1.6)},
+      Q.box('bi',[1,5],[4,6],[0,2],'iron',{top:true});Q.box('bi2',[1.5,4.5],[4,5.5],[2,3],'iron',{top:true});Q.prop('crate',[3,7.5],0,1.5);Q.prop('anvil',[2,11]);Q.prop('barrel',[10,6],0,1.6)},
     // a barn (the farm): long, framed plaster on a stone footing under a deep thatch, its braced doors, hatches at the ends; grain
     // stacks beside it, field rows in a fence before it
     // (in three looks: the long thatched barn; a tall barn of planks, its gable and great doors to the front, a loft hatch and its

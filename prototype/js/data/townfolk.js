@@ -15,17 +15,21 @@
    chat px. cost: a step's cost by the ground (roads cheapest: they keep to the streets and lanes).
    work: each place of work, an estate's building by its key or a street's nook by its type (world/lots.js INNER,
    LOT_STREET.nooks): who works there (role), how many, and their look (gfx/people.js folkLook) or a peasant's trade (data/units.js
-   peasantKind: the estates' workers' figures). greet: what one says when you click him, by what he is about (TownFolk mode; the
+   peasantKind: the estates' workers' figures); at: their posts in turn (the first one's, the second's), by craft. craft (the owner,
+   2026-12-04: "Do we have a blacksmith working there"): a post at a place of work, where one works in his trade's look: anvil (by
+   the smithy's anvil, facing it: off px aside; his blow (a pose of sprites.js ATK_BASE), its tool, beat blows a second, sparks off
+   the anvil each blow) and forge (before its fire, off px aside, working it: its fire flares, gfx/hearths.js). greet: what one says when you click him, by what he is about (TownFolk mode; the
    owner, 2026-11-15: "clicking at town folks should not open the city dialogue"); where: where one is, by the same, as his
    house's page tells it (ui/house.js) */
 const TOWNFOLK={on:true,near:520,forget:120,per:8,least:3,most:28,child:.15,folk:.3,gait:'stroll',haste:'hurry',kid:1.25,pad:3,square:{w:2,d:3},danger:110,searches:12,
   day:{wake:[.004,.04],work:[.05,.09],noon:[.19,.23],back:[.28,.32],eve:[.39,.44],home:[.47,.53],late:.6},noon:.55,tavern:.6,
   idle:{wait:[1.5,5],shift:.35,turn:.4,chat:16},cost:{road:1,open:1.3,hill:1.8,forest:2.4,other:1.6},
-  work:{smithy:{role:'smith',n:2,look:'smith'},market:{role:'trader',n:3,look:'merchant'},workshop:{role:'artisan',n:2,look:'folk'},
+  work:{smithy:{role:'smith',n:2,look:'smith',at:['anvil','forge']},market:{role:'trader',n:3,look:'merchant'},workshop:{role:'artisan',n:2,look:'folk'},
     brewery:{role:'alewife',n:1,look:'innkeeper'},granary:{role:'granary keeper',n:1,look:'steward'},stall:{role:'stallholder',n:1,look:'merchant'},
     well:{role:'water carrier',n:1,look:'folk'},cart:{role:'carter',n:1,trade:'farmer'},barrels:{role:'cooper',n:1,trade:'farmer'},
     crates:{role:'porter',n:1,trade:'farmer'},woodpile:{role:'woodcutter',n:1,trade:'woodcutter'},haystack:{role:'farmhand',n:1,trade:'herder'}},
-  greet:{work:['Busy day. Mind the cart.','Can\'t stop, there\'s work to do.','Good day to you.'],noon:['Fine weather for the market.','Heard the roads are bad of late.','Good day, traveller.'],
+  craft:{anvil:{act:'overhead',tool:'hammer',beat:1.6,off:4,sparks:4},forge:{act:'swing',tool:'dagger',beat:.7,off:5,sparks:0}},
+  greet:{anvil:['Mind the sparks!','Strike while the iron\'s hot, they say.','Need a blade? Ask inside.'],forge:['Hot work, this.','Stand back from the fire, friend.','Iron won\'t heat itself.'],work:['Busy day. Mind the cart.','Can\'t stop, there\'s work to do.','Good day to you.'],noon:['Fine weather for the market.','Heard the roads are bad of late.','Good day, traveller.'],
     tavern:['The ale here is the best for leagues.','Buy a round, will you?','Evening, stranger.'],chat:['Evening.','Mind how you go.','A quiet day, thank the gods.'],
     door:['Morning.','Up early, are we?','Good morning.'],play:['Are you a knight?','Can I see your sword?','Catch me if you can!'],home:['Off home, it\'s late.','Stay safe out there.']},
-  where:{home:'at home',door:'at the door',work:'at work',errand:'on errands',noon:'out at midday',tavern:'at the tavern',chat:'outside, talking',play:'at play in the square'}};
+  where:{anvil:'at the anvil',forge:'at the forge',home:'at home',door:'at the door',work:'at work',errand:'on errands',noon:'out at midday',tavern:'at the tavern',chat:'outside, talking',play:'at play in the square'}};
