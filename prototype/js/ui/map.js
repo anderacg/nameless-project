@@ -16,11 +16,11 @@
    (2026-11-08, the owner: "make it look more like maps with a paper textures and color tones. Make the map allow pinch for zoom in
    and out or drag; use holding sprite or places sprite instead of dots or circle") An old map: the land an ink wash on paper
    (fmWash: muted, toward FULLMAP.paper), its coasts inked, the realms' borders darker, what you never saw the bare paper; its grain,
-   stains and a darkened, torn edge laid over it (fullMapPaper). Each holding its own centre building (structures.js lotSprite) and
-   each place you have seen its sprite (siteSprite), sized by the zoom (fmIconScale), the realm's colour under it, the names in ink.
+   stains and a darkened, torn edge laid over it (fullMapPaper). Holdings and known places use map glyphs, sized by the zoom
+   (fmIconScale), with the realm's color on holdings and names in ink.
    Any zoom between the first and last of FULLMAP.zooms: a pinch, the wheel or a trackpad's, about the point under it (fullMapScale);
    − and + step through FULLMAP.zooms; a drag (a finger or the mouse) pans ---------- */
-const FULLMAP={zooms:[.5,1,2,3,4,6],wide:640,open:4,ppt:1,pics:{},drag:null,pinch:null,ms:0,icons:new Map(),
+const FULLMAP={zooms:[.5,1,2,3,4,6],wide:640,open:4,ppt:1,pics:{},drag:null,pinch:null,ms:0,
   // (the rivers by width (1 a brook, 2 a river, 3 a great river), the realms' tint and border strength, the unexplored land: the bare
   // paper)
   river:['','#7ea4b4','#55809c','#3a6283'],riverN:['','Brook','River','Great river'],tint:.3,edge:.75,unknown:'#d2bf95',road:'#9a7a4a',
@@ -80,25 +80,26 @@ function fmSmooth(img,S,own,sn,facs,w,h){const F=FULLMAP,rgb=c=>'rgb('+c.map(v=>
 // quests' goals (the tracked one the strongest), the rumours' "?" (the rumour on hover), and you
 // (an icon: the picture cut to what is drawn on it, as an image's address, kept a holding or a place while its look holds: a
 // holding's centre building (structures.js lotSprite, burnt when ruined), a place's sprite (siteSprite); null: none)
-function fmIcon(o){const F=FULLMAP,town=!(o instanceof Site),l=town?(o.lots||[]).find(q=>q.k==='centre'):null;if(town&&!l)return null;
-  const c=town?lotSprite(o,l):siteSprite(o),key=c,had=F.icons.get(o);if(had&&had.key===key)return had;
-  const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let x0=c.width,y0=c.height,x1=-1,y1=-1;
-  for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}
-  if(x1<0)return null;const w=x1-x0+1,h=y1-y0+1,cut=mkc(w,h,g=>g.drawImage(c,-x0,-y0)),r={key,url:cut.toDataURL(),cv:cut,w,h};F.icons.set(o,r);return r}
+function fmIcon(o){
+  const kind=mapObjectGlyph(o);if(!kind)return null;
+  const col=o.mapKind==='town'?o._memCol||facCol(o):o.mapDot()?.[0]||WUI_K.col.neutral;
+  const c=wuiArrow(kind,col);return {url:mapGlyphUrl(c),w:c.width,h:c.height};
+}
 // (an icon's tag: its width the kind's (FULLMAP.icon) × the zoom's scale (--zs, on the picture), its height by its shape)
 const fmImg=(ic,b)=>'<img class="fm-s" src="'+ic.url+'" alt="" style="--b:'+b+';--a:'+(ic.h/ic.w).toFixed(3)+'">';
 function fmMarker(kind,col,cls,style='',title=''){
-  const c=wuiArrow(kind,col);c.mapUrl??=c.toDataURL();
-  return '<img class="'+cls+'" src="'+c.mapUrl+'" alt="" style="'+style+'"'+(title?' title="'+htmlText(title)+'"':'')+'>';
+  return '<img class="'+cls+'" src="'+mapGlyphUrl(wuiArrow(kind,col))+'" alt="" style="'+style+'"'+(title?' title="'+htmlText(title)+'"':'')+'>';
 }
+const fullMapSites=()=>Discovery.places().filter(s=>s instanceof Site&&seenTile(Math.floor(s.x/TILE),Math.floor(s.y/TILE))&&(!s.scoutable||s.seen));
+const FM_SITE_NAME={cave:'Cave',crypt:'Tomb or crypt',ruin:'Ruins',shrine:'Shrine',camp:'Camp',outpost:'Outpost',search:'Landmark'};
 function fullMapMarks(ppt){const F=FULLMAP,at=(x,y)=>'left:calc(var(--z) * '+x.toFixed(2)+'px);top:calc(var(--z) * '+y.toFixed(2)+'px)';let h='';
   for(const x of WM.crossings||[]){const tx=x.i%MW,ty=Math.floor(x.i/MW);if(seenTile(tx,ty))h+='<i class="fm-x '+x.kind+'" style="'+at(tx+.5,ty+.5)+'" title="'+cap1(x.kind)+'"></i>'}
   for(const t of TOWNS){if(!seenTile(t.tx,t.ty))continue;const k=F.kinds[t.kind]?t.kind:'village',T=HOLDING_TYPES[t.kind];
-    const ic=fmIcon(t);h+='<span class="fm-h '+k+(T&&T.tier>=3?' big':'')+'" style="'+at(t.tx+.5,t.ty+.5)+';--c:'+(t._memCol||facCol(t))+'" title="'+htmlText(Discovery.nameOf(t)+(Discovery.named(t)?', '+t.label:'')+(t.owner?' of the '+FACS[t.owner].n:''))+'">'+
-      (ic?fmImg(ic,F.icon[k]):'<i class="fm-k '+k+'"></i>')+'<b'+(Discovery.named(t)?'':' class="fm-unk"')+'>'+htmlText(Discovery.nameOf(t))+'</b></span>'}
+    const ic=fmIcon(t);h+='<span class="fm-h '+k+(T&&T.tier>=3?' big':'')+'" style="'+at(t.tx+.5,t.ty+.5)+'" title="'+htmlText(Discovery.nameOf(t)+(Discovery.named(t)?', '+t.label:'')+(t.owner?' of the '+FACS[t.owner].n:''))+'">'+
+      fmImg(ic,F.icon[k])+'<b'+(Discovery.named(t)?'':' class="fm-unk"')+'>'+htmlText(Discovery.nameOf(t))+'</b></span>'}
   // (the places you have seen (a cave, ruins, a shrine, a hideout, a goblin camp: world/discovery.js), each its sprite, its name or kind
   // on hover; a hideout only once found)
-  for(const s of Discovery.places()){if(!(s instanceof Site)||!seenTile(Math.floor(s.x/TILE),Math.floor(s.y/TILE))||s.scoutable&&!s.seen)continue;const ic=fmIcon(s);if(ic)h+='<span class="fm-st" style="'+at(s.x/TILE,s.y/TILE)+'" title="'+htmlText(Discovery.nameOf(s))+'">'+fmImg(ic,F.icon.site)+'</span>'}
+  for(const s of fullMapSites())h+='<span class="fm-st" style="'+at(s.x/TILE,s.y/TILE)+'" title="'+htmlText(Discovery.nameOf(s))+'">'+fmImg(fmIcon(s),F.icon.site)+'</span>';
   // (the provinces: at each seat (its name the holding's own, under it) its danger and a lock where it refuses you; the province's
   // name and what makes it so in its tooltip: world/provinces.js)
   if(PROVINCE.on)for(const p of Provinces.all()){const s=p.seat;if(!seenTile(s.tx,s.ty))continue;const d=Provinces.danger(p),lock=GATES.on&&!Gates.admits(s).ok;
@@ -109,8 +110,9 @@ function fullMapMarks(ppt){const F=FULLMAP,at=(x,y)=>'left:calc(var(--z) * '+x.t
 // the legend: the realms that hold land, the kinds of holding, rivers and crossings this world has, then you, roads, the unknown
 function fullMapLegend(){const F=FULLMAP,cr=WM.crossings||[],it=(i,n)=>'<li>'+i+'<span>'+n+'</span></li>',sec=(n,l)=>l.length?'<div class="lab">'+n+'</div><ul>'+l.join('')+'</ul>':'',sw=c=>'<i class="fm-sw" style="background:'+c+'"></i>';
   const fs=Object.keys(FACS).filter(f=>TOWNS.some(t=>t.owner===f)).map(f=>it(sw(landCol(f)),FACS[f].n)).concat(TOWNS.some(t=>!t.owner)?[it(sw(landCol(null)),'No realm')]:[]);
+  const sites=new Set(fullMapSites().map(mapObjectGlyph)),legendGlyphs=(keys,labels)=>[...keys].map(k=>it(fmMarker(MAP_HOLD_GLYPH[k]||k,WUI_K.col.neutral,'fm-ls'),labels[k]));
   const area=MonsterRegions.at(P.x,P.y),stars=Array.from({length:4},(_,i)=>'<svg class="danger-star'+(i<=area.tier?' lit':'')+'" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 2L15 8.2L22 9.2L17 14.1L18.2 21L12 17.7L5.8 21L7 14.1L2 9.2L9 8.2Z"/></svg>').join('');
-  return '<aside class="fm-leg" aria-label="Legend">'+ '<div class="lab">Your region</div><div class="fm-danger"><strong>'+htmlText(area.name)+'</strong><span>Monsters Lv '+area.lo+'–'+area.hi+'</span><span class="danger-stars" style="--danger-col:#dfc47e" role="img" aria-label="'+(area.tier+1)+' of 4 area danger stars">'+stars+'</span><small>Enemy stars compare visible threats with your company.</small></div>' +sec('Realms',fs)+sec('Holdings',Object.keys(F.kinds).filter(k=>TOWNS.some(t=>(F.kinds[t.kind]?t.kind:'village')===k)).map(k=>{const t=TOWNS.find(t=>(F.kinds[t.kind]?t.kind:'village')===k),ic=t&&fmIcon(t);return it(ic?'<img class="fm-ls" src="'+ic.url+'" alt="">':'<i class="fm-k '+k+'" style="--c:#d8d0b8"></i>',F.kinds[k])}))+
+  return '<aside class="fm-leg" aria-label="Legend">'+ '<div class="lab">Your region</div><div class="fm-danger"><strong>'+htmlText(area.name)+'</strong><span>Monsters Lv '+area.lo+'–'+area.hi+'</span><span class="danger-stars" style="--danger-col:#dfc47e" role="img" aria-label="'+(area.tier+1)+' of 4 area danger stars">'+stars+'</span><small>Enemy stars compare visible threats with your company.</small></div>' +sec('Realms',fs)+sec('Holdings',legendGlyphs(Object.keys(F.kinds).filter(k=>TOWNS.some(t=>(F.kinds[t.kind]?t.kind:'village')===k)),F.kinds))+sec('Sites',legendGlyphs(sites,FM_SITE_NAME))+
     sec('Rivers',WM.rivers&&WM.rivers.length?[1,2,3].map(w=>it(sw(F.river[w]),F.riverN[w])):[])+sec('Crossings',['bridge','ford','ferry'].filter(k=>cr.some(x=>x.kind===k)).map(k=>it('<i class="fm-x '+k+'"></i>',cap1(k))))+
     sec('Provinces',!PROVINCE.on?[]:PROVINCE.words.map((w,i)=>it('<span class="fm-prov lv'+i+'" style="position:static;transform:none;translate:none">'+w+'</span>',['nothing on its land your army need fear','something to watch','strong enough to beat you','far stronger than you'][i]))).concat(GATES.on?[it('<i class="fm-lock"></i>','Its seat refuses you')]:[])+
     sec('Map',[it('<i class="fm-you"></i>','You'),...(P.quests.length?[it(fmMarker('quest',QUEST_MARK.col,'fm-q'),'Quest')]:[]),...(P.track?[it(fmMarker('quest',QUEST_MARK.on,'fm-q on'),'Tracked quest')]:[]),...(rumourMarks().some(m=>rumourFade(m)>0)?[it(fmMarker('rumor',RUMOUR_COL,'fm-r'),'Rumour')]:[]),it(sw(F.road),'Road'),it(sw(F.unknown),'Unexplored')])+'</aside>'}

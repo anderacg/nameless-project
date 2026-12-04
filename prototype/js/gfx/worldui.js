@@ -61,6 +61,16 @@ function wuiArrow(k,col){const key='a'+k+col;let c=WUIP.get(key);if(c)return c;
  const P=WUI_PIN,pose=WUI_ARROW[k],[w,h]=pose||[P.w,P.h];
  c=mkc(w*P.density,h*P.density,g=>uiMapGlyph(g,pose?'destination':k,w*P.density,h*P.density,col));
  c.uiPainted=true;c.k=1/P.density;c.cx=w/2;c.tip=h*.95;c.markHeight=P.h;WUIP.set(key,c);return c}
+const mapGlyphUrl=c=>c.mapUrl??=c.toDataURL();
+const MAP_HOLD_GLYPH={hamlet:'home',village:'village',town:'town',city:'city',fort:'fort',castle:'castle'};
+const MAP_SITE_GLYPH={cave:'cave',crypt:'crypt',rest:'crypt',ruins:'ruin',shrine:'shrine',outpost:'outpost',camp:'camp',travelers:'camp',hideout:'camp',goblins:'camp'};
+const mapBoss=o=>o.mapKind==='monster'&&(!!MONSTERS[o.id]?.mythic||BOSSES.on&&!!campaignBossId(o));
+function mapObjectGlyph(o){
+  if(o.mapKind==='town')return MAP_HOLD_GLYPH[o.kind]||'village';
+  if(o.mapKind==='site')return MAP_SITE_GLYPH[o.type]||'search';
+  if(o.mapKind==='road')return 'encounter';
+  return mapBoss(o)?'boss':null;
+}
 // Shared crossed-sword artwork with a hostile rim (ready when the local atlas loads): the marker
 // over a party you go to attack. tip: the row of its pommels in the picture, cx its middle
 function wuiSwords(){let c=WUIP.get('x');if(c)return c;if(!uiIconReady('attack'))return null;
@@ -242,7 +252,7 @@ function wuiOver(cam){if(G.mode==='title')return;const now=WUI.now||performance.
    not yet seen, over the fog too), its call-out over that for ENC_LIFE.say s the first time you see it there; off the screen,
    at the screen's edge toward it, its waves rolling in from there "((((" (arcs round a point just past the edge), the "!" just
    inside them. All in real time, still under reducedMotion ---- */
-// Encounters carry the blue crest. Rumors and information use their own glyphs in world/news.js.
+// Encounters and rumors share the speech glyph. Information uses a search diamond.
 /* (under them: sound waves, rings rippling out from their feet along the ground one after another, fading as they spread; the
    map's own crisp rings (wuiRing), WAVE: s a ring takes (t), rings at once (n), how far past the scene it spreads (px), the
    ground's tilt (ry: of rx), its strength at the start (a); at the screen's edge: arcs at once, how far they roll in (edge, px),
@@ -326,7 +336,8 @@ class EnemyDifficulty{
   static drawAt(x,y,risk,a,k){const C=ENEMY_DIFFICULTY,w=4*C.size+3*C.gap;ctx.save();ctx.translate(x,y);ctx.scale(k,k);ctx.globalAlpha=a;ctx.lineJoin='round';ctx.lineWidth=1;
     for(let i=0;i<4;i++){const cx=-w/2+C.size/2+i*(C.size+C.gap),cy=-C.size/2;ctx.beginPath();for(let p=0;p<10;p++){const angle=-Math.PI/2+p*Math.PI/5,r=p%2?C.size*.23:C.size/2,px=cx+Math.cos(angle)*r,py=cy+Math.sin(angle)*r;if(p)ctx.lineTo(px,py);else ctx.moveTo(px,py)}ctx.closePath();ctx.fillStyle=i<=risk?C.colors[risk]:'#302a22';ctx.strokeStyle=i<=risk?'#ead8aa':'#8b7959';ctx.fill();ctx.stroke()}ctx.restore()}
   static world(cam){if(G.mode!=='world'||B?.world)return;const now=performance.now()/1000,k=VW/(FRAME_CSS.w||VW);
-    for(const e of this.worldEntries(cam,now)){const p=this.worldAnchor(e.o,cam);this.drawAt(p.x,p.top-5*k,e.risk,e.a,k)}
+    for(const e of this.worldEntries(cam,now)){const p=this.worldAnchor(e.o,cam);this.drawAt(p.x,p.top-5*k,e.risk,e.a,k);
+      if(mapBoss(e.o))wuiDrawArrow(p.x,p.top-(ENEMY_DIFFICULTY.size+8)*k,'boss',MAP_BOSS_COL)}
   }
   static battle(items){this.reset(B);const now=performance.now()/1000,mine=this.company(now),seen=new Set(),armies=new Map(),target=B.worldTarget||battleTargetFeedback.target(selGroups());
     for(const it of items){if(!it.m.length||!battleEnemy(0,it.m[0]))continue;const wild=it.m[0].s.wildlife;if(wild)continue;const owner=armySource(it.m[0].sourceArmy)||B.groups[it.g],old=armies.get(owner);if(old){old.units.push(...it.m);if(it.y<old.it.y)old.it=it}else armies.set(owner,{it,units:it.m.slice()})}

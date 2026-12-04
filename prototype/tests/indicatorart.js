@@ -11,9 +11,14 @@ window.RUN=async()=>{const {ok,exc,out}=Kit.report(),t=T;
    ok(!d[3]&&!d[(c.width-1)*4+3]&&!d[d.length-1],kind+': no opaque square outside its silhouette');
   }
   for(const kind of ['eye','water'])ok(new Set([0,.25,.5,.75,1].map(level=>hash(t.uiIndicatorCanvas(kind,18,18,'#b8c7a1',level)))).size===5,kind+': all five exposure/fill states remain visually distinct');
-  const kinds=['stand','fall','squash','home','encounter','quest','report','search','rumor'];
-  ok(new Set(kinds.map(k=>hash(t.wuiArrow(k,'#d6b052')))).size===kinds.length,'travel poses and every map marker have distinct artwork');
-  {const c=t.wuiArrow('encounter','#58a0e0'),d=pixels(c),a=(x,y)=>d[(Math.floor(y)*c.width+Math.floor(x))*4+3];
+  const kinds=['stand','fall','squash','home','village','town','city','fort','castle','outpost','boss','cave','camp','ruin','shrine','crypt','quest','report','search','rumor'];
+  ok(new Set(kinds.map(k=>hash(t.wuiArrow(k,'#d6b052')))).size===kinds.length,'travel poses, settlement types and landmarks each have distinct artwork');
+  const blue=t.WUI_K.col.enc;
+  ok(hash(t.wuiArrow('encounter',blue))===hash(t.wuiArrow('rumor',blue))&&hash(t.wuiArrow('encounter',blue))!==hash(t.wuiArrow('rumor',t.RUMOUR_COL)),
+    'encounters reuse the rumor silhouette with a blue inset');
+  ok(t.mapObjectGlyph({mapKind:'monster',id:'dragon'})==='boss'&&t.mapObjectGlyph({mapKind:'monster',id:'wolf',campaignStage:'trial'})==='boss'&&
+    !t.mapObjectGlyph({mapKind:'monster',id:'wolf'})&&t.mapObjectGlyph({mapKind:'site',type:'cave'})==='cave','only mythic and scripted boss targets get the crest');
+  {const c=t.wuiArrow('boss',t.MAP_BOSS_COL),d=pixels(c),a=(x,y)=>d[(Math.floor(y)*c.width+Math.floor(x))*4+3];
    ok(c.width===t.WUI_PIN.w*t.WUI_PIN.density&&c.k===1/t.WUI_PIN.density&&c.cx===t.WUI_PIN.w/2,'a mark: a pin '+t.WUI_PIN.w+' game px wide, at '+t.WUI_PIN.density+' px each');
    ok(a(1,1)===0&&a(c.width-2,1)===0&&a(c.width/2,c.height*.5)===255&&a(c.width/2,c.height*.9)>0,'solid silhouette and a pointed foot on transparent pixels');}
   {const H=t.wuiMarkerHeight;ok(H(320,640)===20&&H(1440,900)===30&&H(390,844)===H(844,390),'marker limits follow the short screen edge, with matching portrait and landscape sizing');
