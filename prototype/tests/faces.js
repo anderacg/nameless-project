@@ -14,16 +14,16 @@ Kit.suite(({ok,info})=>{
  // (kept in the save: the same faces after a save and a load)
  const saved=JSON.parse(JSON.stringify(F.save())),was=JSON.stringify([F.you(),F.lord(L),F.companion('brann')]);F.load(saved);
  ok(JSON.stringify([F.you(),F.lord(L),F.companion('brann')])===was,'the same faces after a save and a load ('+saved.characters.length+' kept)');
- // New Game shows the selected hero as a sprite.
+ // New Game keeps the flag controls and starts the hero with an automatic face recipe.
  {const prev={mode:t.G.mode,menu:t.G.menu,race:t.G.race},draft=F.draft,g=t.NEW_NAMES.gender,hero={race:P.race,gender:P.gender};try{
    F.draft=null;t.showTitle('new');
-   ok(!Kit.q('.face-maker,.fm-portrait')&&Kit.q('.hero-start-sprite').src===F.heroSprite(t.G.race,t.NEW_NAMES.gender)&&Kit.q('[data-act="menu"][data-arg="past"]'),'New Game shows a unit sprite and can continue to the hero’s past');
+   const preview='.hero-start-sprite,.face-maker,.fm-portrait';
+   ok(!Kit.q(preview)&&Kit.q('.nm-flag')&&Kit.q('[data-act="menu"][data-arg="past"]'),'New Game shows the flag controls and navigation without a character preview');
    t.act('race','elf');t.act('nm-gender','f');
-   ok(F.draft.rec.config.race==='elf'&&F.draft.rec.config.profile==='female'&&Kit.q('.hero-start-sprite').src===F.heroSprite('elf','f'),'the sprite updates with the selected race and gender');
-   const old=F.draft;t.act('fm-random');
-   ok(F.draft===old,'the old randomize action is inactive while portrait editing is paused');
-   P.race='elf';P.gender='f';F.start();
-   ok(JSON.stringify(F.you())===JSON.stringify(old.rec)&&!F.draft,'the campaign keeps the face recipe used by the New Game sprite');
+   ok(!Kit.q(preview)&&!F.draft&&t.G.race==='elf'&&t.NEW_NAMES.gender==='f','race and gender selections work without opening a preview');
+   t.act('fm-random');ok(!F.draft,'the paused editor does not generate a draft');
+   P.race=t.G.race;P.gender=t.NEW_NAMES.gender;F.start();
+   ok(F.you().config.race==='elf'&&F.you().config.profile==='female','the campaign generates the selected hero’s appearance');
    const troop=t.portrait('hum_foot'),beast=t.portrait('wolf');
    ok(troop===t.hudPic('hum_foot')&&beast===t.hudPic('wolf')&&t.unitCard('hum_foot').includes('src="'+troop+'"'),'troop and beast cards use their unit sprites');
    ok(t.portrait('hero',true)===t.CharFigure.pic(P)&&t.portrait('brann')===t.CharFigure.pic('brann')&&t.lordPic(L)===t.CharFigure.pic(L),'hero, companion and lord cards use their world figures');

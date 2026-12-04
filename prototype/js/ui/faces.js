@@ -137,10 +137,6 @@ class Faces{
   static draftFor(race,g){const D=this.draft;if(D&&D.race===race&&D.g===g)return D.rec;
     const rec=D?.rec?PortraitCharacters.recipe({config:{...PortraitEngine.startProfile(this.profileOf(g),PortraitEngine.startRace(this.raceOf(race),D.rec.config)),hair:D.rec.config.hair},colors:{}}):this.random(Math.random()*4294967296,race,g,true);
     this.draft={race,g,rec};return rec}
-  static heroArt(race,g){return '<img class="fm-portrait" src="'+this.url(this.draftFor(race,g))+'" alt="Your hero’s portrait">'}
-  static heroSprite(race,g){const rec=this.ok()?this.draftFor(race,g):null,
-      look={...folkLook('folk',race,0),helm:'bare',hood:null,robe:false,outer:'leather',...(rec?this.look(rec):{})};
-    return spritePic('hero-start:'+JSON.stringify(look),()=>cellOf(peopleSprite(look,0)))}
   static maker(race,g){if(!this.ok())return '';const E=PortraitEngine,rec=this.draftFor(race,g),c=rec.config,r=this.raceOf(race);
     const part=([k,n])=>{const L=E.partsFor(r,k);return L.length<2?'':'<label class="fm-row"><span>'+n+'</span><select data-fm-part="'+k+'">'+L.map(v=>'<option value="'+v+'"'+(v===c[k]?' selected':'')+'>'+this.partName(v)+'</option>').join('')+'</select></label>'};
     const tint=([k,n])=>'<label class="fm-tint"><input type="color" data-fm-tint="'+k+'" value="'+(rec.colors[k]||E.colors[k])+'"><span>'+n+'</span></label>';
@@ -158,8 +154,7 @@ class Faces{
   static preset(i){const D=this.draft,p=PortraitEngine.presets?.[+i];if(!D||!p)return;D.rec=PortraitCharacters.recipe({config:PortraitEngine.startRace(this.raceOf(D.race),PortraitEngine.normalize(p.config)),colors:D.rec.colors})}
   static reroll(){const D=this.draft;if(D)D.rec=this.random(Math.random()*4294967296,D.race,D.g,true)}
   // (the portrait shown again as a picker or a slider moves, the page kept as it is)
-  static refresh(){const img=panel.querySelector('.fm-portrait');if(!img)return;
-    const rec=this.makerOn()?this.draft?.rec:this.draftFor(G.race,NEW_NAMES.gender);if(rec)img.src=this.url(rec,this.makerOn())}
+  static refresh(){const img=panel.querySelector('.fm-portrait');if(img&&this.draft)img.src=this.url(this.draft.rec,true)}
   // ---- the world's roster: made as the game starts (your face the page's, else one drawn by your race and gender), or loaded
   // (from the world's seed alone (Rng.worldOf): made before the game's number is drawn, from the last game's it made a second new
   // game's faces unlike a fresh page's, worldsave)
