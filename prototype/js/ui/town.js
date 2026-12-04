@@ -319,9 +319,10 @@ class Smithy extends Place{
   closePreview(){this.previewId=null;this.previewAt=null}
   focus(a){if(a!=='preview-gear')return false;const el=panel.querySelector('.equipment-buy-preview');if(!el)return false;el.focus({preventScroll:true});el.scrollIntoView({block:'start'});return true}
   previewPane(t){const id=this.previewAt===t.name&&this.stock(t).includes(this.previewId)?this.previewId:null;if(!id)return '';const I=ITEMS[id],key=targetKey(id),current=P.gear[key],price=gearPrice(id),diff=gearDiff(id,key),blocked=heroEquipment.blockedWhy(key);
-    let images=itemIllustration(I,64);if(['body','head','cape'].includes(I.slot)&&typeof Faces!=='undefined'&&Faces.ok()){
-      const base=Faces.you(),next=Faces.dress(base,{...P.gear,[key]:id},P.race,P.bg),now=Faces.yours();
-      images='<figure><img src="'+Faces.pic(now)+'" alt="Current equipment"><figcaption>Wearing now</figcaption></figure><figure><img src="'+Faces.pic(next)+'" alt="Preview with '+htmlText(I.n)+'"><figcaption>With '+htmlText(I.n)+'</figcaption></figure>';
+    let images=itemIllustration(I,64);if(['body','head','cape'].includes(I.slot)){
+      const now=CharFigure.pic(P),look=lookOf('hero',0,true,0,null,null,{...P.gear,[key]:id}),
+        next=spritePic('gear-preview:'+JSON.stringify(look),()=>cellOf(peopleSprite(look,0)));
+      images='<figure><img src="'+now+'" alt="Current equipment"><figcaption>Wearing now</figcaption></figure><figure><img src="'+next+'" alt="Preview with '+htmlText(I.n)+'"><figcaption>With '+htmlText(I.n)+'</figcaption></figure>';
     }
     return '<section class="equipment-buy-preview" aria-label="Equipment comparison" tabindex="-1"><header><strong>'+htmlText(I.n)+'</strong>'+railBtn('preview-close',null,'Close preview')+'</header><div class="equipment-preview-pictures">'+images+'</div><p>Compared with '+htmlText(current?ITEMS[current].n:'an empty '+SLOTS[I.slot].toLowerCase()+' slot')+'</p><div class="equipment-preview-diff">'+(diff.join(' ')||'Same stats as your current equipment.')+'</div><footer><b class="gold">'+price+'g</b>'+railBtn('buy-equip',id,'Buy & equip',P.gold<price?'Not enough gold':blocked)+railBtn('buy-gear',this.stock(t).indexOf(id),'Buy to bag',P.gold<price?'Not enough gold':playerInventory.room('gear',id)<1?BAG_FULL:'')+'</footer></section>';
   }

@@ -13,7 +13,7 @@
    The figure matches the face (Faces.look): your hero's and a companion's hair on the battle doll as the portrait's (its length:
    FACE_HAIR by the engine's hairGroups, a bun its own; its colour the portrait's), a beard if it has one
    (dollfigs.js: o.hairStyle, o.beardStyle; no eye, as every soldier) ---------- */
-const FACES={on:true,maker:false,px:256,mode:'random'};
+const FACES={on:true,art:false,maker:false,px:256,mode:'random'};
 /* (the owner, 2026-11-09: "Can you make the face a bit more like dwarf?") a dwarf's face by the marks of their people (FACE_KIN,
    Faces.kin): the engine draws a dwarf from every face and nose a human may have, so any of theirs not of their people's own is
    swapped for one that is (face, nose, ears, brows; a man's thin beard a full or braided one), each drawn
@@ -109,7 +109,7 @@ const FACE_PARTS=[['face','Face'],['ears','Ears'],['hair','Hair'],['eyes','Eyes'
 const FACE_TINTS=[['skin','Skin'],['hair','Hair'],['iris','Eyes'],['lips','Lips'],['cloth','Cloth'],['metal','Metal'],['headwear','Headwear']];
 class Faces{
   static ok(){return FACES.on&&typeof PortraitCharacters!=='undefined'&&typeof PortraitEngine!=='undefined'}
-  static makerOn(){return FACES.maker&&this.ok()}
+  static makerOn(){return FACES.art&&FACES.maker&&this.ok()}
   static profileOf(g){return g==='f'?'female':'male'}
   static raceOf(r){r=FACE_RACE[r]||r;return PortraitEngine.races.includes(r)?r:'human'}
   // (a face drawn at random for a race and a man or a woman, its seed given)
@@ -138,6 +138,9 @@ class Faces{
     const rec=D?.rec?PortraitCharacters.recipe({config:{...PortraitEngine.startProfile(this.profileOf(g),PortraitEngine.startRace(this.raceOf(race),D.rec.config)),hair:D.rec.config.hair},colors:{}}):this.random(Math.random()*4294967296,race,g,true);
     this.draft={race,g,rec};return rec}
   static heroArt(race,g){return '<img class="fm-portrait" src="'+this.url(this.draftFor(race,g))+'" alt="Your hero’s portrait">'}
+  static heroSprite(race,g){const rec=this.ok()?this.draftFor(race,g):null,
+      look={...folkLook('folk',race,0),helm:'bare',hood:null,robe:false,outer:'leather',...(rec?this.look(rec):{})};
+    return spritePic('hero-start:'+JSON.stringify(look),()=>cellOf(peopleSprite(look,0)))}
   static maker(race,g){if(!this.ok())return '';const E=PortraitEngine,rec=this.draftFor(race,g),c=rec.config,r=this.raceOf(race);
     const part=([k,n])=>{const L=E.partsFor(r,k);return L.length<2?'':'<label class="fm-row"><span>'+n+'</span><select data-fm-part="'+k+'">'+L.map(v=>'<option value="'+v+'"'+(v===c[k]?' selected':'')+'>'+this.partName(v)+'</option>').join('')+'</select></label>'};
     const tint=([k,n])=>'<label class="fm-tint"><input type="color" data-fm-tint="'+k+'" value="'+(rec.colors[k]||E.colors[k])+'"><span>'+n+'</span></label>';

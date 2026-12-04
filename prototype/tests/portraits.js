@@ -3,7 +3,7 @@
 Kit.suite(({ok})=>{
  const t=T;Kit.begin('soldier',23);Kit.clear();Kit.world({town:null});
  // (the paintings, faces switched off (ui/faces.js FACES.on); with them on, the generated faces: below)
- t.FACES.on=false;
+ t.FACES.art=true;t.FACES.on=false;
  const names=t.FIDS.flatMap(f=>t.FACS[f].lords),lords=names.map(name=>t.lordPic({name,fac:t.FIDS.find(f=>t.FACS[f].lords.includes(name))}));
  ok(lords.every(s=>s.startsWith('art/portrait/game/'))&&new Set(lords).size===20,'the twenty founding lords have distinct authored portraits');
  const comps=['brann','elske','tavi','ander'].map(id=>t.portrait(id));
@@ -76,5 +76,5 @@ Kit.suite(({ok})=>{
   const mine=t.PortraitCharacters.recipe({config:F.random(5,'human','m').config,colors:{skin:'#123456',hair:'#654321'}});
   ok(F.kin(mine,'human').colors.skin==='#123456'&&F.kin(mine,'human').colors.hair==='#654321','a face\'s own chosen colours are kept');
   // (faces off: every kind its painting still, the outlaws the old bandits', the alpha a wolf's)
-  t.FACES.on=false;const miss=types.filter(k=>!t.portrait(k).startsWith('art/portrait/game/'));ok(!miss.length,'faces off: every kind its painting ('+miss.join(', ')+')');t.FACES.on=true}
+  t.FACES.on=false;const miss=types.filter(k=>!t.portrait(k).startsWith('art/portrait/game/'));ok(!miss.length,'faces off: every kind its painting ('+miss.join(', ')+')');t.FACES.on=true;t.FACES.art=false}
 });

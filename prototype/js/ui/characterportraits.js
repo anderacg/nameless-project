@@ -1,8 +1,5 @@
 'use strict';
-/* Character faces and corrected animal poses use compact WebP artwork. Named faces stay independent of equipment and allegiance;
-   full PNG artwork stays in art/portrait. Extra generated lords retain a stable individual sprite look. The troops' painted portraits:
-   data/unitportraits.js (NamedPortraits.unit): a beast's always, a troop's only with faces off (else its generated face, ui/faces.js
-   Faces.unit). */
+/* Authored portraits for the optional artwork mode. Extra lords and family members can use a stable sprite. */
 const NAMED_PORTRAITS={
   "brann": "brann.webp?v=eb6e933d",
   "elske": "elske.webp?v=eec0d775",
@@ -45,7 +42,7 @@ class NamedPortraits{
   // (a kind with no painting of its own yet: its neighbour's, PORTRAIT_LIKE)
   static unit(type){const k=Object.hasOwn(UNIT_PORTRAITS,type)?type:PORTRAIT_LIKE[type];return this.of(type)||(k&&Object.hasOwn(UNIT_PORTRAITS,k)?'art/portrait/game/'+UNIT_PORTRAITS[k]:k?this.of(k):'')}
   static lord(l){
-    const art=this.of(l.name);if(art)return art;
+    const art=FACES.art&&this.of(l.name);if(art)return art;
     const key=l.name||l.id||'lord';let h=2166136261;for(const c of key)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;
     return spritePic('lord:'+key,()=>{const L=lookOf(lordUnit(l),0,false,h%6);
       return peopleSprite({...L,mount:null,helm:['bare','cap','circlet','kettle'][(h>>>4)%4],hair:['brown','black','grey','ginger','blond'][(h>>>8)%5],weapon:null,shield:null},0)})
@@ -53,4 +50,4 @@ class NamedPortraits{
 }
 // (a lord's: its face (ui/faces.js), while there are; else a lord of the realms his figure, the one the map and the battle draw
 // (sprites.js CharFigure); one who is no lord of them (a family's kin, an heir to come) its painting, or a figure made for it)
-const lordPic=l=>{const f=typeof Faces!=='undefined'&&Faces.ok()?Faces.lord(l):null;return f?Faces.pic(f):W.lords&&W.lords.includes(l)?CharFigure.pic(l):NamedPortraits.lord(l)};
+const lordPic=l=>{const f=FACES.art&&typeof Faces!=='undefined'&&Faces.ok()?Faces.lord(l):null;return f?Faces.pic(f):W.lords&&W.lords.includes(l)?CharFigure.pic(l):NamedPortraits.lord(l)};
