@@ -153,7 +153,9 @@ function drawFallen(g,c,V,q,k,part){const X=Math.round(c.x),Y=Math.round(c.y),M=
   if(V.wk){const F=FALL_FLY,w0=q>=1?c.wi:(c.wi+Math.round(q*F.turns*WEAPON_STEPS))%WEAPON_STEPS,w=weaponSprite(V.wk,V.team,c.skin,w0,undefined,DOLL_FIGS.on),wx=c.wx*V.wd,x=q>=1?wx:3+(wx-3)*q,y=q>=1?c.wy:-9+(c.wy+9)*q-F.h*Math.sin(Math.PI*q);g.drawImage(w,Math.round(x)-w.R,Math.round(y)-w.R)}
   // (his dying in frames (DYING): staggering, then on his knees (none for a fall backwards), then his death, a pixel up as he lands)
   const D=DYING,fr=!V.stagger||q>=1?'dead':q<D.stagger?'stagger':V.fall!=='back'&&q<D.kneel?'kneel':'dead';
-  if(fr==='stagger'||fr==='kneel'){g.translate(0,1);g.drawImage(fr==='stagger'?V.stagger:V.kneel,-12,-18)}
+  // (a skeleton's bones coming apart after his flinch: sprites.js boneDeath)
+  if(V.bones&&fr!=='stagger'&&q<1)for(const b of V.bones){const [s,x,y]=boneAt(b,(q-D.stagger)/(1-D.stagger));g.drawImage(s,x,y)}
+  else if(fr==='stagger'||fr==='kneel'){g.translate(0,1);g.drawImage(fr==='stagger'?V.stagger:V.kneel,-12,-18)}
   else{if(q>=1)for(const [s,x,y] of V.bits)g.drawImage(s,x-(s.width>>1),y-(s.height>>1));g.drawImage(V.body,-V.ax,1-V.ay-(q<D.land?1:0))}
   g.restore();if(M&&V.ride==='under')mount();
   g.restore();if(B?.world)g.restore()}

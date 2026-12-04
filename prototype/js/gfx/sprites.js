@@ -173,7 +173,7 @@ function downedOf(u){const c=corpseOf(u);if(!c.wk)return DEATHS.on&&ST[u.type]?.
    CRITTER_DEATHS). fall: how a beast goes down into each (vfx.js drawBody; a kind's own first, 'kind.name'; else pressed low).
    on false: corpseOf's one corpse for every one, as before (the fingerprints' proof) ---------- */
 const DEATHS={on:true,man:{face:3,back:3,curl:2,knees:2,flung:2},helm:.35,hats:['cap','kettle','great','plume','horned','straw','wizard'],
-  rider:{clear:3,across:2,under:2},mount:{side:3,belly:2},
+  rider:{clear:3,across:2,under:2},mount:{side:3,belly:2},bones:{pile:1,scatter:1},
   beast:{side:3,back:2,slump:2,wing:2,curl:3,splay:2,limp:2,melt:3,burst:2,sag:2,over:3,flung:2,flat:3,belly:2,arch:2},wild:{back:3,belly:2,slump:2},
   fall:{back:'back','troll.back':'tip',over:'over',flung:'over',melt:'melt',burst:'melt',sag:'melt'},
   // blood by kind (the owner, 2026-11-03: "make sure that not all monsters have red blood"; drawn only): a kind's (blood), its pool's
@@ -208,7 +208,9 @@ function deathOf(u){const c=corpseOf(u);if(!DEATHS.on)return c;const id=u.id|0,S
   if(S.beast){const names=PX.BEAST_DEATHS[wildKind(u.type)||u.type]||['side'],how=deathPick(id,Object.fromEntries(names.map(n=>[n,DEATHS.beast[n]??1])),1);
     return m[how]||(m[how]={beast:c.beast,down:actorSprite(u,PX.BEAST_DEAD+names.indexOf(how)),how:DEATHS.fall[u.type+'.'+how]||DEATHS.fall[how]||'side',name:how,blood:bloodOf(u),...(PX.wolf.isWolf(u.type)?{frames:Array.from({length:8},(_,i)=>actorSprite(u,PX.wolf.pose('death_'+how,i)))}:{})})}
   const L=deathLook(u),ride=c.mount?deathPick(id,DEATHS.rider,2):null,lie=ride&&deathPick(id,DEATHS.mount,3),how=ride==='across'?'face':ride==='under'?'back':deathPick(id,DEATHS.man,1),
-    helm=DEATHS.hats.includes(L.helm)&&PX.hash(id,4,7177)<DEATHS.helm,k=how+(helm?'h':'')+(ride?ride+lie:'');
+    bones=!ride&&L.race==='skeleton'&&L.bareTop&&deathPick(id,DEATHS.bones,5);
+  if(bones)return m['bones '+bones]||(m['bones '+bones]=Object.assign(boneDeath(c,L,bones),{blood:bloodOf(u)}));
+  const helm=DEATHS.hats.includes(L.helm)&&PX.hash(id,4,7177)<DEATHS.helm,k=how+(helm?'h':'')+(ride?ride+lie:'');
   return m[k]||(m[k]=Object.assign(manDeath(c,L,how,helm,ride,lie),{blood:bloodOf(u)}))}
 // (a horse killed under its rider, who fought on (battle/dismount.js): on its side or its belly by a hash of where it lies, a
 // wolf as a wolf (mountDown); null if it is not a rider's)
@@ -220,6 +222,31 @@ function wildDeath(u,c,m,how){if(m[how])return m[how];const s=critterDead(ST[u.t
   return m[how]={beast:b,down:mkc(b.width,b.height,g=>g.drawImage(s,(b.width>>1)-s.width,b.height-s.height*2,s.width*2,s.height*2)),how:how==='back'?'back':'side',name:how,blood:bloodOf(u)}}
 // (where a man's gear lies by him, by his death: [x, y] from his feet (the side he faced ahead): his shield, his helm, and (arms
 // flung) the bow or staff he held)
+/* a skeleton's death (the owner, 2026-12-04: "Make death animations like bone piles or spread skeleton parts"): struck, he flinches,
+   then comes apart, each bone from where it stood: pile, slumped down into a heap, his skull on top; scatter, flung apart, his skull
+   rolled off ahead. parts: each bone (its shape, where it stands: x, its lowest row y, from his feet); shapes: their pixels lying
+   down ('0'-'3' the bone's tones lit to edge, x a hole; upright: the long ones turned up while they still stand, the first half of
+   their fall); lay: where each part lands (x, y), how high it hops on the way (hop) and how late it goes (d, of the fall); shield:
+   where his shield lies */
+const BONES={hole:'#1a1c26',upright:['shin','long','short','ribs'],
+  shapes:{skull:['.011.','0x1x2','.122.'],ribs:['1.1.1','01112','2.2.2'],pelvis:['0112','2..3'],long:['1...1','01112'],shin:['1..1','0112'],short:['1..','012']},
+  parts:[['shin',-1,0],['shin',2,0],['long',-1,-5],['long',1,-5],['short',-3,-6],['short',3,-6],['pelvis',0,-7],['ribs',0,-8],['skull',0,-13]],
+  lay:{pile:[[-4,1,0,0],[4,1,0,0],[2,0,0,.05],[-2,-1,0,.05],[-4,-2,1,.1],[4,-2,1,.1],[0,-1,0,.15],[-1,-3,0,.2],[2,-5,1,.3]],
+    scatter:[[-13,2,3,0],[10,-2,3,0],[-8,-1,4,0],[7,3,3,.05],[4,-4,4,0],[-3,4,3,.05],[-5,1,2,.1],[2,0,2,.1],[13,0,6,.15]]},
+  shield:{pile:[-8,1],scatter:[-2,6]}};
+function boneDeath(c,L,how){const r=manDeath(c,L,'face',false),Y=BONES,C=pal(L.skin||'bone'),
+    spr=rows=>mkc(rows[0].length,rows.length,g=>rows.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch==='.')return;g.fillStyle=ch==='x'?Y.hole:C[+ch];g.fillRect(x,y,1,1)}))),
+    turn=rows=>[...rows[rows.length-1]].map((_,x)=>rows.map(row=>row[x]).reverse().join('')),S={};
+  for(const n in Y.shapes)S[n]={lie:spr(Y.shapes[n]),up:Y.upright.includes(n)?spr(turn(Y.shapes[n])):null,dark:spr(Y.shapes[n].map(row=>row.replace(/[^.]/g,'3')))};
+  const parts=Y.parts.map(([n,sx,sy],i)=>{const [ex,ey,hop,d]=Y.lay[how][i];return{...S[n],sx,sy,ex,ey,hop,d}});
+  // (lying: every bone where it landed, one picture, each over its own dark edge a row under it, so a heap's bones read apart; ax,
+  //  ay: his feet in it)
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const q of parts){const w=q.lie.width,h=q.lie.height;x0=Math.min(x0,q.ex-(w>>1));x1=Math.max(x1,q.ex-(w>>1)+w);y0=Math.min(y0,q.ey-h+1);y1=Math.max(y1,q.ey+2)}
+  const body=mkc(x1-x0,y1-y0,g=>{for(const q of parts){const x=q.ex-(q.lie.width>>1)-x0,y=q.ey-q.lie.height+1-y0;g.drawImage(q.dark,x,y+1);g.drawImage(q.lie,x,y)}});
+  return{...r,body,ax:-x0,ay:1-y0,fall:'back',bones:parts,bits:r.bits.slice(0,1).map(([s])=>[s,...Y.shield[how]]),pool:[0,0],name:'bones '+how}}
+// (where a bone is as he comes apart: p, how far through its own fall; upright, then lying, dropping as it falls, hopping as flung)
+function boneAt(q,u){const p=Math.max(0,Math.min(1,(u-q.d)/(1-q.d))),s=p<.5&&q.up?q.up:q.lie;
+  return[s,Math.round(q.sx+(q.ex-q.sx)*p-(s.width>>1)),Math.round(q.sy+(q.ey-q.sy)*p*p-q.hop*Math.sin(Math.PI*p)-s.height+1)]}
 const DEATH_BITS={face:[[5,6],[19,1]],back:[[-5,6],[-19,1]],curl:[[6,-8],[16,4]],knees:[[-7,0],[9,0]],flung:[[5,6],[-19,4],[3,-10]]};
 function manDeath(c,L,how,helm,ride,lie){
   const sh=L.short?1:0,B={...L,mount:null,weapon:c.wk?null:L.weapon,shield:null,offShield:null,...(helm?{helm:'bare'}:{})},
