@@ -987,7 +987,14 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  the painted world W5 1de8c8c1 to 3817d751 (it was bc12addb on the owner's PC and already 1de8c8c1 here before); the hearth burning
 //  and its smiths at their posts (gfx/hearths.js, world/townfolk.js) in the smithy in sight at spot 1, W6 fedcaf44 to 0a0114a8.
 //  W1-W4, W7, W8, B2, the battle suites and rts held; the generator's Normal and Large sums already differed here, left as they are)
-const EXPECT={W1:'fdc52781',W2:'99e50804',W3:'d8106001',W4:'444dcdf5',W5:'3817d751',W6:'0a0114a8',W7:'6cd43b22',W8:'65bac41f',B2:'66148628'};
+// (W3, W7 and B2 re-recorded 2026-12-04, on purpose, with the owner's leave ("Make it happen"), on Linux Chromium: the materials of
+//  arms and armour (41770a5; the owner, "Rebalance economy add new item such as materials relevant to equipments (if any)"): five new
+//  goods in every holding's stores (data/places.js GOODS hides, leather, charcoal, steel, bowstaves), the estates' new lines of work
+//  and the smith's new metal (data/economy.js MAKE more, FORGE), so the holdings as JSON W3 d8106001 to d2d559be, the save after 3
+//  days W7 6cd43b22 to e00db0d6, the save after begin B2 66148628 to bb75ad8f. Their first stores come from a hash, not a draw
+//  (world/economy.js Economy init), so W1, W2, W4-W6, W8, the battle suites and rts held; the generator's Normal and Large sums
+//  already differed here, left as they are)
+const EXPECT={W1:'fdc52781',W2:'99e50804',W3:'d2d559be',W4:'444dcdf5',W5:'3817d751',W6:'0a0114a8',W7:'e00db0d6',W8:'65bac41f',B2:'bb75ad8f'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold

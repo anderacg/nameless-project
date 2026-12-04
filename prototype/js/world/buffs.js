@@ -23,11 +23,18 @@ const Buffs={
     return (!w.armoured||armourable(k,s))&&(!w.armed||armable(k,s))&&(!w.race||w.race===s.race)&&(!w.unit||w.unit===(s.mounted?'mounted':s.range>0?'ranged':'foot'))&&(!w.cls||w.cls===unitClass(s))&&(!w.tier||s.tier>=w.tier[0]&&s.tier<=w.tier[1])&&(!w.kinds||w.kinds.includes(k))},
   // what a building (place: smith, stable, ...) of holding t offers: by its at, and its need (tier: the holding's)
   offer(t,place){return Object.keys(BUFFS).filter(id=>{const b=BUFFS[id];return b.at===place&&(!b.need||(t.T.tier||0)>=(b.need.tier||0))})},
-  price(id,b){return Math.round((BUFFS[b]?.cost||0)*this.men(id))},
+  // (its materials for a group from the holding's stores: a man's (data/buffs.js LADDER_MAT) for each of its men; in words)
+  mats(id,b){const M=LADDER_MAT[b]||{},n=this.men(id),o={};for(const g in M)o[g]=M[g]*n;return o},
+  matText(m){return Object.keys(m).map(g=>(+m[g].toFixed(1))+' '+GOODS[g].n.toLowerCase()).join(' and ')},
+  // (its price for a group: its cost a man, at a holding t its materials at what they cost there over their base (never under half))
+  price(id,b,t){const c=(BUFFS[b]?.cost||0)*this.men(id);let p=c;if(t&&t.T){ensureEcon(t);const E=Economy.of(t),m=this.mats(id,b);for(const g in m)p+=m[g]*(E.price(g)-GOODS[g].base)}
+    return Math.round(Math.max(c/2,p))},
+  // (why its holding's stores cannot give its materials ('' when they can))
+  matWhy(t,id,b){if(!t||!t.T)return '';ensureEcon(t);const m=this.mats(id,b),s=Object.keys(m).filter(g=>(t.stock[g]||0)<m[g]);return s.length?'Needs '+this.matText(Object.fromEntries(s.map(g=>[g,m[g]])))+' in '+t.name+'\'s stores':''},
   // (a new man's share: what a group's upgrades cost a man)
   perMan(id){return this.list(id).reduce((n,x)=>n+(BUFFS[x.id].cost||0),0)},
   // why a group cannot have b here now ('' when it can)
-  why(t,place,id,b){const B=BUFFS[b];return !B||!this.offer(t,place).includes(b)?'Not offered here':this.has(id,b)?'They have it':!this.fits(B,this.kindOf(id),this.statsOf(id))?'Not for their kind':B.armour&&this.armourWhy(id,B)||B.line&&!B.armour&&this.weaponWhy(id,B)||(P.gold<this.price(id,b)?'Not enough gold':'')},
+  why(t,place,id,b){const B=BUFFS[b];return !B||!this.offer(t,place).includes(b)?'Not offered here':this.has(id,b)?'They have it':!this.fits(B,this.kindOf(id),this.statsOf(id))?'Not for their kind':B.armour&&this.armourWhy(id,B)||B.line&&!B.armour&&this.weaponWhy(id,B)||this.matWhy(t,id,b)||(P.gold<this.price(id,b,t)?'Not enough gold':'')},
   // (a suit of armour (data/buffs.js ARMOUR_TIERS): not one their own matches, nor before the one under it, unless theirs is as good)
   armourWhy(id,B){const own=armorValue(this.statsOf(id)||{}),i=ARMOUR_TIERS.indexOf(this.idOf(B)),prev=BUFFS[ARMOUR_TIERS[i-1]];
     return B.armour.av<=own?'Their own is as good':prev&&prev.armour.av>own&&!this.has(id,ARMOUR_TIERS[i-1])?'First: '+prev.n:''},
@@ -45,7 +52,8 @@ const Buffs={
   armourTop(list,k,s=ST[k]){return this.top(list,k,s,'armour')},
   armour(id){return this.step(id,'armour')},
   kindArmour(k){return this.kindStep(k,'armour')},
-  buy(t,place,id,b){if(this.why(t,place,id,b))return false;P.gold-=this.price(id,b);this.rec(id,true).push({id:b,from:t.name});return true},
+  buy(t,place,id,b){if(this.why(t,place,id,b))return false;P.gold-=this.price(id,b,t);const m=this.mats(id,b);for(const g in m)t.stock[g]=Math.max(0,(t.stock[g]||0)-m[g]);
+    this.rec(id,true).push({id:b,from:t.name});return true},
   // a soldier's numbers with his group's upgrades that fit his kind (list: [{id}])
   apply(s,list,k){const m={};for(const x of list){const b=BUFFS[x.id];if(!b||!this.fits(b,k,s))continue;for(const [y,v] of Object.entries(b.mods||{}))m[y]=(m[y]||0)+v}
     // (its finest suit of armour: its kind, and its worth if more than their own)

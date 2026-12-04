@@ -7,6 +7,8 @@
 Kit.suite(({ok,info})=>{
  const t=T,P=t.P,G=t.G,B=t.Buffs,X=t.BUFFS,W=t.WEAPON_TIERS;Kit.begin('soldier',1);Kit.clear();Kit.world();P.sk.lead.lv=10*PROF.per;P.gold=1e6;
  const ash=t.townBy('Ashford'),twn=t.TOWNS.find(x=>x.kind==='town'),r=t.partyRoster(P);P.troops={};P.rep[ash.name]=90;
+ // (Ashford's stores full of the ladders' metal: the suits take theirs from a holding's stores now, tests/commissions.js)
+ t.ensureEcon(ash);for(const g of ['leather','copper','tin','iron','steel','silver','gold','cloth'])ash.stock[g]=500;
  const px=c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let h=2166136261;for(let i=0;i<d.length;i++)h=Math.imul(h^d[i],16777619);return c.width+'x'+c.height+':'+(h>>>0).toString(16)};
  // ---- the ladder
  {const L=W.map(id=>X[id]);ok(L.length===6&&L.every((b,i)=>b.step===i+1&&b.line==='weapon'&&b.at==='smith'&&b.who.armed&&b.mods.dmgPct>0&&b.temper.blade.length===4&&(!i||b.cost>L[i-1].cost))&&L[5].n==='Dragonfang','six temperings, each dearer, from '+L[0].n+' to '+L[5].n);
