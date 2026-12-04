@@ -70,13 +70,13 @@ try{
  ok(!off.length,'the world map draws every picture at a whole number of device pixels to its own, at whole device pixels'+(off.length?': '+[...new Set(off)].slice(0,6).join('; '):''));
  // ---- sprite cells: every figure sits in an 8, 16, 32 or 64 pixel square, feet on its bottom row, never cut off
  {const pow=c=>c.width===c.height&&[8,16,32,64].includes(c.width)&&c.cw<=c.width&&c.ch<=c.height,list=[];
-  const add=(n,c)=>list.push([n,c]);add('follower',t.followerSprite('#3d74d6',0));
-  add('caravan',t.caravanSprite('#3d74d6'));add('refugee',t.refugeeSprite(0));[0,1,2].forEach(v=>{add('ship trade',t.shipSprite({seed:v,big:true,col:'#3d74d6'}));add('ship fishing',t.shipSprite({seed:v,big:false}))});[0,1,2].forEach(v=>{add('ship trade',t.shipSprite({seed:v,big:true,col:'#3d74d6'}));add('ship fishing',t.shipSprite({seed:v,big:false}))});Object.keys(t.JOBS).forEach(j=>add('worker '+j,t.folkSprite(j,0)));Object.keys(t.CRITTERS).forEach(c=>add('critter '+c,t.critterSprite(c)));
+  const add=(n,c)=>list.push([n,c]);add('follower',t.figFollower('#3d74d6',0,'human',false,0));
+  add('caravan',t.caravanSprite('#3d74d6'));add('refugee',t.figRefugee(0,'human',0));[0,1,2].forEach(v=>{add('ship trade',t.shipSprite({seed:v,big:true,col:'#3d74d6'}));add('ship fishing',t.shipSprite({seed:v,big:false}))});[0,1,2].forEach(v=>{add('ship trade',t.shipSprite({seed:v,big:true,col:'#3d74d6'}));add('ship fishing',t.shipSprite({seed:v,big:false}))});Object.keys(t.JOBS).forEach(j=>add('worker '+j,t.figWorker(j,'human',1,0)));Object.keys(t.CRITTERS).forEach(c=>add('critter '+c,t.critterSprite(c)));
   Object.keys(t.ST).forEach(u=>{for(const pose of [0,3,7,10,13])add(u+' pose '+pose,t.unitSprite(u,0,false,0,pose))});add('hero',t.unitSprite('hero',0,true,0,7));
   Object.keys(t.MONSTERS).forEach(m=>add('monster '+m,t.unitSprite(t.MONSTERS[m].unit,1,false)));add('townsfolk',t.personSprite('folk','human',1,0));
   const bad=list.filter(([,c])=>!pow(c)).map(([n,c])=>n+' '+c.width+'x'+c.height),by={};list.forEach(([n,c])=>{(by[c.width]=by[c.width]||new Set()).add(n.split(' ')[0])});
   ok(!bad.length,list.length+' sprites, each in a power-of-two cell: '+Object.keys(by).map(k=>k+'x'+k+' '+[...by[k]].slice(0,6).join('/')).join(', ')+(bad.length?' — not: '+bad.slice(0,6).join(', '):''));
-  ok(t.followerSprite('#3d74d6',1).width===16,'army followers stand as tall as their lord, in a 16x16 cell')}
+  {const f=t.opaqueBox(t.figFollower('#3d74d6',1,'human',false,0)),u=t.opaqueBox(t.unitSprite('hum_spear',0,false,1,0));ok(Math.abs((f[3]-f[1])-(u[3]-u[1]))<=2,'army followers stand as tall as the soldiers (the battle\'s figures: '+(f[3]-f[1]+1)+' rows)')}}
  // ---- the tile grid: off by default; on, a line runs down every tile edge and nowhere else (all the land known, and the clock
  // held, so neither the fog's dark nor its drifting mist stands in the way)
  t.setGrid(false);

@@ -1,8 +1,7 @@
 'use strict';
-// The world map's own figures (doc/WORLD_DESIGN.md §10.1, Phase 1): smaller than the battle's, so a person is clearly smaller than
-// a house. A person 6 wide and 10 high over the outline under the feet (a dwarf 9), the beasts,
-// the herds, the caravan and the ships each at its size; every one in a power-of-two cell with its pixels well inside it, its
-// outline (the dark navy #1a1c26) round the silhouette only. The click targets keep their size for touch (the rings and REACH).
+// The world map's figures (doc/WORLD_DESIGN.md §10.1, Phase 1): its people the battle's figures, none outlined in navy (the owner,
+// 2026-12-04); the beasts, the herds, the caravan and the ships each at its size, every one in a power-of-two cell with its pixels
+// well inside it. The click targets keep their size for touch (the rings and REACH).
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),info=m=>o.push('INFO '+m);
 try{
  const t=T,G=t.G,P=t.P,W=t.W,OUT=[0x1a,0x1c,0x26];t.act('begin','soldier');G.quietEvents=true;
@@ -17,24 +16,18 @@ try{
    for(let y=0;y<H0;y++)for(let x=0;x<W0;x++){if(!a(x,y))continue;const edge=N.some(([i,j])=>!a(x+i,y+j));if(out(x,y)&&!seen.has(y*W0+x))inner++;if(edge&&!out(x,y))open++}
    const b=t.opaqueBox(s);return{w:b[2]-b[0]+1,h:b[3]-b[1]+1,fh:b[3]-b[1],bottom:b[3],cell:s.width,inner,open}};
  const cell=s=>s.width===s.height&&[8,16,32,64].includes(s.width);
- // ---- people: every follower (each variant, people and band), worker (loaded or not), refugee, bandit and leader on foot, at every step
- {const ps=[],races=['human','elf','dwarf','orc'];
-  for(const r of races)for(let v=0;v<6;v++)for(let f=0;f<4;f++){ps.push(['follower '+r+v,t.followerSprite('#3d74d6',f,v,r),r]);ps.push(['band '+r+v,t.followerSprite('#8a4a3a',f,v,r,true),r])}
-  for(let v=0;v<4;v++)ps.push(['refugee',t.refugeeSprite(v,v),'human']);
-  for(let v=0;v<4;v++)ps.push(['refugee',t.refugeeSprite(v,v),'human']);
-  // (a pole in his hand stands over his head as far as it reaches (figures.js GEAR.rise, the owner, 2026-10-31: gear drawn apart,
-  // nothing cut off); the man himself 10 high)
-  const rise=Math.max(...Object.values(t.GEAR.rise)),L=ps.map(([n,s,r])=>[n,look(s),r]),tall=L.filter(([n,q,r])=>q.fh>(r==='dwarf'?9:10)+rise||q.h<9),wide=L.filter(([n,q])=>q.w>9),cells=ps.filter(([n,s])=>s.width!==16||!cell(s));
-  const hq=w=>look(t.mapPerson({race:'human',skin:'skin',hair:'brown',helm:'bare',outer:'leather',inner:'dark',team:'#3d74d6',weapon:w},0)).fh;
-  const body=L.filter(([n])=>/^follower/.test(n)),bw=Math.max(...body.map(([n,q])=>q.w)),bh=hq('sword');
-  info('a person '+bh+' high over the outline under the feet ('+(bh+1)+' with it), a dwarf '+Math.min(...L.filter(([n,q,r])=>r==='dwarf').map(([n,q])=>q.fh))+'; '+Math.min(...L.map(([n,q])=>q.w))+'-'+bw+' wide with what is in the hand; a spear '+hq('spear')+', a pike '+hq('pike')+' high');
-  ok(!tall.length&&!cells.length&&L.length>=200,'every person on the map (followers, bands, workers, refugees: '+L.length+') is 10 high (a dwarf 9), a pole in his hand at most '+rise+' over his head, in a 16 cell'+(tall.length?': '+tall.slice(0,3).map(([n,q])=>n+' '+q.fh).join(', '):''));
-  ok(bh===10&&hq('spear')===10+t.GEAR.rise.spear&&hq('pike')===10+t.GEAR.rise.pike&&hq('dagger')===10,'a sword or a dagger in his hand stays within him; a spear or a pike stands its own reach over his head');
-  ok(!wide.length,'and at most 9 wide, held weapon or tool and load on the back included (6 without)'+(wide.length?': '+wide.slice(0,3).map(([n,q])=>n+' '+q.w).join(', '):''));
-  const bare=t.mapPerson({race:'human',skin:'skin',hair:'brown',helm:'bare',outer:'leather',inner:'dark',team:'#3d74d6'},0),qb=look(bare);
-  ok(qb.w===6&&qb.fh===10,'a person with nothing in his hands is 6 x 10 (with the outline; '+qb.w+' x '+qb.fh+')');
-  const oi=L.filter(([n,q])=>q.inner>0||q.open>0);ok(!oi.length,'each outlined round the silhouette only: no outline inside, no edge without it'+(oi.length?': '+oi.slice(0,3).map(([n,q])=>n+' '+q.inner+'/'+q.open).join(', '):''));
-  const house=16;ok(bh<house*.7,'a person ('+bh+') is clearly smaller than a house (a 16-px tile)')}
+ // ---- people: the map's own small figures, outlined in navy, are gone (the owner, 2026-12-04: "remove those old sprite that have
+ // outer line completely"): a follower (people and band), a worker (loaded or not), a refugee, one of the road's and a sailor are
+ // the battle's figures (people.js figFollower and the rest), with no navy pixel in any of them; the card's worker the same
+ {const navy=s=>{const d=s.getContext('2d',{willReadFrequently:true}).getImageData(0,0,s.width,s.height).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]&&d[i]===OUT[0]&&d[i+1]===OUT[1]&&d[i+2]===OUT[2])n++;return n};
+  const ps=[];for(const r of ['human','elf','dwarf','orc'])for(let v=0;v<6;v++){ps.push(['follower '+r+v,t.figFollower('#3d74d6',v,r,false,t.figPose(v,v%2===1))]);ps.push(['band '+r+v,t.figFollower('#8a4a3a',v,r,true,0)])}
+  for(const j of ['farmer','herder','woodcutter','miner','fisher','builder'])ps.push(['worker '+j,t.figWorker(j,'human',1,0)],['loaded '+j,t.figWorker(j,'human',0,2,true)]);
+  for(let v=0;v<4;v++)ps.push(['refugee '+v,t.figRefugee(v,'human',0)]);ps.push(['pilgrim',t.figRoad('pilgrim','human',1,0)],['kneeling',t.figKneel('pilgrim','human',1)],['down',t.figDown('traveller','human',0,1)]);
+  ps.push(['sailor',t.figCrew({...t.folkLook('folk','human',3),robe:false,helm:'cap',helmC:'leather',weapon:null})]);
+  const bad=ps.filter(([n,s])=>!s||navy(s));
+  ok(ps.length>=60&&!bad.length,'every person on the map is the battle\'s figure, none of them outlined in navy ('+ps.length+')'+(bad.length?': '+bad.slice(0,4).map(([n,s])=>n+' '+(s?navy(s):'none')).join(', '):''));
+  ok(['followerSprite','workerSprite','refugeeSprite','mapPerson','mapFigure','partySprite','banditSprite','roadPerson'].every(k=>typeof window[k]==='undefined'),'the old small figures\' makers are gone');
+  const u=t.workerPic('herder','human',1);ok(/^data:image\/png/.test(u)&&u===t.spritePic('wk:herder:human:1',()=>null),'a worker\'s card picture is made once, from the battle\'s figure (ui/battlehud.js workerPic)')}
  // ---- banners: each party its own (on its card since 2026-11-01: tests/bannercard.js), none for a beast or a herd
  {const tw=t.townBy('Ashford'),L=W.lords.find(l=>!l.dead);t.spawnBandit(true);const b=t.bandits[0];
   const pt=t.asParty({pt:true,watch:'day',home:tw.name,fac:tw.owner,troops:['hum_spear'],x:0,y:0,cool:0,dir:1}),cv=t.asParty({cv:true,fac:tw.owner,from:tw.name,to:tw.name,x:0,y:0,goods:{},guards:2,cool:0,dir:1});
@@ -63,20 +56,19 @@ try{
   // (his ring still picks him; out of sight, nothing does)
   ok(t.pickAt(L.x+6,L.y-4)===L,'his ring still picks him');L.x=P.x+t.vis()*1.5;ok(t.pickAt(L.x+6,L.y-4)!==L,'out of sight he answers no click');L.x=-9999}
  // ---- beasts, herds, the caravan and the ships: their sizes and cells
- // (E: the paper dolls' style with no outline (dollfigs.js DOLL_FIGS.edge, rim false): each figure 2 px less each way; with the
- // blended outline (rim) inside the figure, the same; a ring of navy to check only with the navy one)
- {const D=t.DOLL_FIGS,E=D.on&&D.edge?2:0,ring=q=>!(D.on&&D.edge)&&(q.inner||q.open);
+ // (E: no outline (the paper dolls' style): each figure 2 px less each way than it was with the navy one round it)
+ {const E=2;
   // (the wolf and the tiger the owner's approved art, 97fbe68 and d8a04a7: the wolf larger, the tiger in a 32 cell)
   const sz={wolf:[16,12],boar:[9,6],bear:[11,8],tiger:[17,9],spider:[9,6],scorpion:[10,7],slime:[7,5],troll:[9,13],wyrm:[15,7],griffin:[12,9]},rows=[],bad=[];
   for(const id of Object.keys(t.MONSTERS)){const M=t.MONSTERS[id];for(const f of [0,1]){const s=t.monsterMapSprite(id,f),q=look(s),z=sz[M.unit];
     if(M.mythic){if(s.width!==32)bad.push(id+' cell '+s.width);continue}
-    if(!z||s.width!==(M.unit==='slime'?8:M.unit==='tiger'?32:16)||Math.abs(q.w-z[0]+E)>1||Math.abs(q.h-z[1]+E)>1||ring(q))bad.push(id+' '+q.w+'x'+q.h+' in '+s.width+(q.inner||q.open?' outline '+q.inner+'/'+q.open:''));if(!f)rows.push(M.unit+' '+q.w+'x'+q.h)}}
+    if(!z||s.width!==(M.unit==='slime'?8:M.unit==='tiger'?32:16)||Math.abs(q.w-z[0]+E)>1||Math.abs(q.h-z[1]+E)>1)bad.push(id+' '+q.w+'x'+q.h+' in '+s.width+(q.inner||q.open?' outline '+q.inner+'/'+q.open:''));if(!f)rows.push(M.unit+' '+q.w+'x'+q.h)}}
   info('beasts: '+rows.join(', ')+'; the dragon in a 32 cell');
   ok(!bad.length&&rows.length>=10,'every beast on the map has its own small figure in a 16 cell (a slime in 8, the tiger in 32) at its size (the dragon its drake, 32: it should look huge)'+(bad.length?': '+bad.join('; '):''));
   ok(t.monsterMapSprite('wolf',0)!==t.unitSprite('wolf',1,false,0,2)&&t.monsterMapSprite('wolf',0)!==t.monsterMapSprite('wolf',1),'not the battle\'s figures, two steps each');
   // (the small ones drawn in more detail, f9b70d2: a sheep, pig, goat or hare in a 16 cell now, a hen, fowl or rabbit larger in its 8)
   const csz={cow:[11,7,16],sheep:[9,7,16],pig:[9,6,16],goat:[9,7,16],deer:[9,8,16],stag:[9,9,16],reindeer:[9,9,16],ibex:[9,8,16],gazelle:[9,8,16],hen:[7,7,8],rabbit:[8,7,8],hare:[9,8,16],fowl:[7,8,8],camel:[12,9,16],buffalo:[11,7,16],tamereindeer:[9,9,16]},cr=[],cb=[];
-  for(const id of Object.keys(t.CRITTERS))for(const f of [0,1]){const s=t.critterSprite(id,f),q=look(s),z=csz[id];if(!z||s.width!==z[2]||Math.abs(q.w-z[0]+E)>1||Math.abs(q.h-z[1]+E)>1||ring(q))cb.push(id+' '+q.w+'x'+q.h+' in '+s.width);if(!f)cr.push(id+' '+q.w+'x'+q.h)}
+  for(const id of Object.keys(t.CRITTERS))for(const f of [0,1]){const s=t.critterSprite(id,f),q=look(s),z=csz[id];if(!z||s.width!==z[2]||Math.abs(q.w-z[0]+E)>1||Math.abs(q.h-z[1]+E)>1)cb.push(id+' '+q.w+'x'+q.h+' in '+s.width);if(!f)cr.push(id+' '+q.w+'x'+q.h)}
   info('herds: '+cr.join(', '));
   ok(!cb.length,'every animal of the herds at its size: a cow or a water buffalo 11 x 7 in 16, a camel 12 x 9, a sheep, pig, goat or hare in 16, deer and their kin some 9 x 8 in 16, a hen, fowl or rabbit in 8'+(cb.length?': '+cb.join('; '):''));
   // (the caravan in the battle figures' style (the owner, 2026-11-01): at their density, a soldier 16 high, its cart a man and a half;

@@ -70,7 +70,7 @@ function personSprite(look,race,v,pose){
   const k='ps'+look+race+v+'p'+pose+(DRESS.clim||'');if(spr[k])return spr[k];
   return spr[k]=cellOf(peopleSprite(folkLook(look,race,v),pose));
 }
-// (the same person at a chore: a tool in his hand (people.js MAP_HELD), a load on his back (LOADS); neither: as he is. A camp's
+// (the same person at a chore: a tool in his hand (people.js WPN), a load on his back (LOADS); neither: as he is. A camp's
 // people at their chores: world/encampments.js CampFolk.draw)
 function personAt(look,race,v,pose,tool,load){if(!tool&&!load)return personSprite(look,race,v,pose);const k='pa'+look+race+v+'p'+pose+(tool||'')+'|'+(load||'')+(DRESS.clim||'');
   return spr[k]||(spr[k]=cellOf(peopleSprite({...folkLook(look,race,v),weapon:tool||null,shield:null,load:load||null},pose)))}

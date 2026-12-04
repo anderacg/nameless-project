@@ -156,10 +156,10 @@ function updateShips(d){sendBoats();lodEach(W.ships,SHIP_MIND,d,Clock.frac);W.sh
    a painted strake, or a stubby mast with its sail furled */
 const SH_HULL=['#9a7e5e','#6e5642','#4c3c34','#30262a'],SH_BAND=['#a8483a','#4a6a9a','#c8a040'];
 function shipSprite(o){
-  const big=!!o.big,v=(o.seed|0)%3,key='sh'+(big?1:0)+(o.col||'')+v+(o.moored?'m':'')+(figsOn()?'f':'');if(spr[key])return spr[key];
-  const n=big?32:16,WL=n-1,R=big?26:13,Wo=CV_WOOD,z=figsOn()?Math.max(1,Math.round(1/figK())):Math.round(1/WORLD_VIEW.build);
+  const big=!!o.big,v=(o.seed|0)%3,key='sh'+(big?1:0)+(o.col||'')+v+(o.moored?'m':'');if(spr[key])return spr[key];
+  const n=big?32:16,WL=n-1,R=big?26:13,Wo=CV_WOOD,z=Math.max(1,Math.round(1/figK()));
   // the crew: a sailor at the helm on the stern castle and one at the rail amidships, the fisherman in his boat: head and
-  // shoulders over the side (people.js mapPerson, to the first row of the body); each [his head's middle, his last row, which]
+  // shoulders over the side (people.js figCrew, to the first row of the body); each [his head's middle, his last row, which]
   // (each sits or stands in it: his last row two under the gunwale (a castle's parapet), the side hiding his legs; the owner,
   // 2026-11-14: "the unit in boat is separated from the boat", he stood on its rim)
   const look=k=>({...folkLook('folk','human',(o.seed|0)+k*7),robe:false,helm:k%2?'cap':'bare',helmC:'leather',weapon:null}),crew=big?[[6,R-2,0],[21,R+1,1]]:o.moored?[]:[[7,R+2,0]];
@@ -168,9 +168,9 @@ function shipSprite(o){
   const paint=man=>mkc(n*z,n*z,x=>{const line=(x0,y0,x1,y1,col)=>{const k=Math.max(Math.abs(x1-x0),Math.abs(y1-y0));x.fillStyle=col;for(let i=0;i<=k;i++)x.fillRect(Math.round(x0+(x1-x0)*i/k),Math.round(y0+(y1-y0)*i/k),1,1)};
     if(big){line(16*z,13*z,27*z,(R-3)*z,'#3e2e26');line(15*z,13*z,4*z,(R-4)*z,'#3e2e26')}const rig=shipRig(o,z,R,line);if(rig)x.drawImage(rig,0,0);
     for(const [mx,row,k] of crew)man(x,mx,row,k);x.drawImage(shipHullHi(o,z,R,WL),0,0);if(!big&&!o.moored)line(5*z,R*z,2*z,WL*z,Wo[1])});
-  // (MAP_FIGS: the crew the battle's figures (people.js figCrew) at their density; else the map's small figures, z times as large.
-  // His last row on the one over the hull's outline, his shoulders showing over it, as the small figure's head and shoulders do)
-  const hi=paint(figsOn()?(x,mx,row,k)=>{const m=figCrew(look(k));x.drawImage(m,mx*z-m.mx,row*z-m.height+1)}:(x,mx,row,k)=>{x.save();x.scale(z,z);x.drawImage(mapPerson(look(k),0,3),mx-8,row-14);x.restore()}),
+  // (the crew the battle's figures (people.js figCrew) at their density, his last row on the one over the hull's outline, his
+  // shoulders showing over it)
+  const hi=paint((x,mx,row,k)=>{const m=figCrew(look(k));x.drawImage(m,mx*z-m.mx,row*z-m.height+1)}),
     c=mkc(n,n,x=>x.drawImage(hi,0,0,n,n));c.hi=hi;
   c.cw=n;c.ch=n;c.ax=n>>1;c.ay=WL;c.stern=(n>>1)-(big?3:2);c.net=big?0:6;c.posts=big?[[4,R-3],[27,R-2]]:[[1,12],[14,11]];c.hull=WL-R;c.top=big?WL-(R-3):WL-11;return spr[key]=c;
 }
@@ -227,7 +227,7 @@ function shipHullHi(o,z,R,WL){
     P.forEach((r,j)=>[...r].forEach((q,i)=>{if(q==='.')return;s(cx-2+i,t0+j,i===1&&j===1?'#d8d8e0':i+j<=1?PX.shade(fc,1.15):i+j>=5?PX.shade(fc,.7):fc)}))}}
   if(!big&&o.moored){for(let x=5*z;x<=10*z;x++)s(x,Math.round((R-1)*z-((x-5*z)/(3*z))*z),Wo[1]);for(let x=11*z;x<13*z;x++)s(x,(R-3)*z,Wo[0]);
     const Nt=[cvMix('#a89a78','#4a4a66',.15),cvMix('#7a6e58','#4a4a66',.25)];for(let x=3*z;x<5*z;x++)for(let y=(R-1)*z;y<R*z;y++)s(x,y,Nt[(x+y)%2])}
-  g.edge=true;poutline(g);return pcanvas(g)}
+  poutline(g);return pcanvas(g)}
 // every ship in sight (Ship draw)
 function drawShips(ents,cam,V){for(const s of W.ships)asShip(s).draw(ents,cam,V)}
 // its work in the world's day and frame (core/systems.js)

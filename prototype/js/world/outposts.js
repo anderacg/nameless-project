@@ -346,7 +346,7 @@ function ladderSprite(h,lean,seed){const key=h+'|'+lean+'|'+(seed%5);let c=LADDE
     // (a rung: its top lit, the row under it its shade where it meets each rail; lashed every other one; the snapped one half)
     for(let x=a+1;x<b;x++){if(n===cut&&x>a+(b-a)/2)break;pset(g,x,y,Rg[0])}if(n!==cut){pset(g,a+1,y+1,Rg[1]);pset(g,b-1,y+1,Rg[1])}
     if(n%2===0){pset(g,a,y,A.rope);pset(g,b,y,A.rope)}}
-  g.edge=true;poutline(g);const pic=pcanvas(g),sd=lean>0?-1:1;
+  poutline(g);const pic=pcanvas(g),sd=lean>0?-1:1;
   c=mkc(W+1,h+1,q=>{q.drawImage(pic,0,0);q.globalCompositeOperation='destination-over';
     const s=mkc(W,h+1,z=>{z.drawImage(pic,0,0);z.globalCompositeOperation='source-in';z.fillStyle=A.shadow;z.fillRect(0,0,W,h+1)});q.drawImage(s,lean===0?1:sd,1)});
   c.ax=top;LADDER_PICS.set(key,c);return c}
@@ -371,7 +371,7 @@ function outpostSprite(s){const f=s.realm,col=f||s.band?s.col():null,dev=f?facDe
     if(R&&T&&T.length===5){const dv=new Set();T.forEach((row,y)=>[...row].forEach((q,x)=>{if(q!=='.')dv.add((x+1)+','+(y+3))}));
       for(const k of dv){const [i,r]=k.split(',').map(Number);for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]])if(!dv.has((i+a)+','+(r+b))&&i+a>0&&i+a<6)p(x0+i+a,7+r+b,R[3])}
       T.forEach((row,y)=>[...row].forEach((q,x)=>{if(q!=='.')p(x0+x+1,7+y+3,q==='x'?D[1]:D[0])}))}}
-  g.edge=true;poutline(g);const fl=pcanvas(g);
+  poutline(g);const fl=pcanvas(g);
   // (its tower beside it, level 2 a watchtower, 3 a stone tower, in its realm's builders' style)
   let m=null;if(s.lv>=2&&typeof PX!=='undefined'&&PX.buildingModel)try{m=PX.buildingModel({type:s.lv>=3?'tower':'watchtower',culture:f&&f!=='player'&&FAC_CULTURE[f]||'vale',seed:s.seed%7+1})}catch(e){m=null}
   const tw=m?m.cell:0,CW=tw+W,CH=Math.max(H,tw),fx=tw?tw-6:0;

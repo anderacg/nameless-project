@@ -6,7 +6,7 @@
      shore, a castle on its hill with its houses, fields and a windmill, a river down to the front with a bridge between two towers,
      pine woods, a road with a column marching under its banners, and your camp on the rocks in front, its fire, its tent and the
      white tree on its banner, your hero looking out over it all. The engine's own art where it has it (PX.worldTree, PX.buildingModel, PX.centreModel; the people
-     figures, people.js followerSprite), graded to dusk (dusk: darker and cooler, rimmed warm on the sun's side, hazed with the
+     figures, people.js figFollower), graded to dusk (dusk: darker and cooler, rimmed warm on the sun's side, hazed with the
      distance, the windows lit). Laid out from MENU_ART.seed (PX.rng, PX.hash: never Math.random), the same every time.
      Baked once into bg (the size changing makes a new one); draw(g, t) puts bg down and only the moving bits over it: the fire,
      its light, sparks and smoke, the column, the banners, the water's glints, the ships, the dragon.
@@ -32,6 +32,8 @@ const MenuArt=(()=>{
     return h(0,0)*(1-u)*(1-v)+h(1,0)*u*(1-v)+h(0,1)*(1-u)*v+h(1,1)*u*v};
   /* a sprite graded to dusk (haze 0-1, quantized; rim 0-1; win: its lit windows [[x, y]...]); kept, by its canvas */
   const DUSK=new WeakMap();
+  // (a man of the camp or the column: a lord's follower as the map draws him (people.js figFollower, at the map's size: figPic), step f)
+  const menuMan=(col,v,f)=>figPic(figFollower(col,v,'human',false,figPose(f,f>0)));
   function dusk(img,haze,rim=1,win){haze=Math.round(haze*20)/20;let m=DUSK.get(img);if(!m)DUSK.set(img,m=new Map());const k=haze+'|'+rim;if(m.has(k))return m.get(k);
     const w=img.width,h=img.height,c=PX.canvas(w,h),g=c.getContext('2d', { willReadFrequently: true });g.drawImage(img,0,0);const d=g.getImageData(0,0,w,h),p=d.data,[hr,hg,hb]=hx(A.haze),[rr,rg,rb]=hx(A.rim);
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(p[i+3]<8)continue;let R=p[i]*A.dusk[0],Gn=p[i+1]*A.dusk[1],Bl=p[i+2]*A.dusk[2];
@@ -178,7 +180,7 @@ const MenuArt=(()=>{
       put(dusk(m('barrels'),0,1),f.x+26,f.y+3);put(dusk(m('crates'),0,1),f.x+40,f.y+6);put(dusk(m('cart'),0,1),f.x+66,f.y+1);put(dusk(m('barrels'),0,1),f.x-76,f.y+6);
       P.rect('#2a1c14',f.x-7,f.y,14,2);P.rect('#4a3424',f.x-6,f.y-1,12,1);P.rect('#1a120c',f.x-4,f.y+2,8,1);for(let a=0;a<10;a++)P.px(a%2?'#6a6270':'#4a4250',f.x+Math.round(Math.cos(a*.63)*9),f.y+1+Math.round(Math.sin(a*.63)*2.5));
       const p=this.pole={x:f.x-14,y:f.y+1,h:Math.round(this.L*.42)};P.rect('#3a2a1c',p.x,p.y-p.h,2,p.h);P.rect('#5a4430',p.x,p.y-p.h,1,p.h);P.rect('#3a2a1c',p.x-1,p.y-p.h+1,30,2);P.rect('#c9a24e',p.x,p.y-p.h-2,2,2);
-      if(typeof followerSprite==='function'){put(dusk(followerSprite(A.camp,0,3,'human'),0,1),f.x-16,f.y+3);g.save();g.translate(f.x+15,f.y+2);g.scale(-1,1);put(dusk(followerSprite(A.camp,0,1,'human'),0,1),0,0);g.restore()}
+      if(typeof figFollower==='function'){put(dusk(menuMan(A.camp,3,0),0,1),f.x-16,f.y+3);g.save();g.translate(f.x+15,f.y+2);g.scale(-1,1);put(dusk(menuMan(A.camp,1,0),0,1),0,0);g.restore()}
       put(heroBack(),this.u(.3),this.H-2)}
     /* a frame at t seconds (still with reduced motion: a fixed t) */
     draw(g,t){g.drawImage(this.bg,0,0);const P=PX.paint(g),F=Math.floor(t*A.fps),hz=this.hz;
@@ -194,12 +196,12 @@ const MenuArt=(()=>{
       for(let i=0;i<w;i++){const off=Math.round(Math.sin(t*2.4-i*.4)*1.4*(i/w)),len=h-(i%4===1?4:0)-((i*7)%5===0?2:0)-(i>w-4?(i-w+4)*2:0);
         for(let j=0;j<len;j++){const r=T[j-ty],tr=r&&r[i-tx]==='#';P.px(tr?'#ece3cd':i===0?'#2c2832':j>len-2?'#0e0c10':j%9===4&&!tr?'#1a1720':'#211d27',x0+i,y0+j+off)}}}
     // the column on the eastern road, two banners among them, marching on east
-    column(g,t){const L=this.road;if(typeof followerSprite!=='function')return;let tot=0;const seg=L.slice(1).map((q,i)=>{const l=Math.hypot(q[0]-L[i][0],q[1]-L[i][1]);tot+=l;return l});
+    column(g,t){const L=this.road;if(typeof figFollower!=='function')return;let tot=0;const seg=L.slice(1).map((q,i)=>{const l=Math.hypot(q[0]-L[i][0],q[1]-L[i][1]);tot+=l;return l});
       const at=s=>{for(let i=0;i<seg.length;i++){if(s<=seg[i]){const k=s/seg[i];return[L[i][0]+(L[i+1][0]-L[i][0])*k,L[i][1]+(L[i+1][1]-L[i][1])*k]}s-=seg[i]}return L[L.length-1]};
       const n=18,gap=10,span=n*gap+tot,list=[],C=this._fw||(this._fw={});
       for(let i=0;i<n;i++){const s=(t*4+i*gap)%span;if(s<10||s>tot)continue;const [x,y]=at(s);list.push([x,y,i])}
       list.sort((a,b)=>a[1]-b[1]);const P=PX.paint(g);
-      for(const [x,y,i] of list){const f=Math.floor(t*6+i*3)%8,k=f+'_'+i%6;C[k]=C[k]||dusk(followerSprite(A.army,f,i%6,'human'),.05);g.drawImage(C[k],Math.round(x-8),Math.round(y-15));
+      for(const [x,y,i] of list){const f=Math.floor(t*6+i*3)%8,k=f+'_'+i%6;C[k]=C[k]||dusk(menuMan(A.army,i%6,f),.05);g.drawImage(C[k],Math.round(x-(C[k].width>>1)),Math.round(y+1-C[k].height));
         if(i%6===3){const bx=Math.round(x-1),by=Math.round(y-26);P.rect('#2a2018',bx,by,1,13);for(let j=0;j<5;j++)P.rect(j>3?'#7a2020':'#a83030',bx+1+j,by+Math.round(Math.sin(t*5+j)*.6),1,6-(j>3?2:0))}}}
     // the fire: its light on the rocks, flames, sparks, the smoke rising and drifting east
     flame(g,P,t,F){const {x,y}=this.fire;g.save();g.globalAlpha=.08+.04*Math.sin(t*9)+.02*Math.sin(t*23);g.fillStyle='#ff9a40';

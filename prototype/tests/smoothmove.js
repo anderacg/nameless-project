@@ -2,7 +2,7 @@
 // Smooth walking on the world map: the map drawn at the screen's own scale (core.js VS, here 3, as a 1080p desktop has it), the
 // camera following you to 1/VS of a game pixel and everyone who moves drawn at his own place to 1/VS px (render.js drawWorld,
 // subT), while what stands keeps to the map's grid and no picture is ever resampled; the walk cycles of WALK.n frames (render.js
-// WALK, people.js MAP_WALK, engine/beasts.js PX.mapLegs), frame 0 standing; clicks read through the fractional camera; the battle
+// WALK, engine/beasts.js PX.mapLegs), frame 0 standing; clicks read through the fractional camera; the battle
 // drawn as before.
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),info=m=>o.push('INFO '+m);
 const t=T,G=t.G,P=t.P,W=t.W,pn=performance.now,r0=Math.random,ev=s=>(0,eval)(s);

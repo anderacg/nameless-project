@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- figures and their gear (the owner, 2026-10-31: "a body sprite plus separately drawn gear" for every figure, the map's
-   small ones too). A figure is its body (people.js drawFigureBody, drawMapBody: the template, its clothes, helm, cape and limbs) and its
+   small ones too). A figure is its body (people.js drawFigureBody: the template, its clothes, helm, cape and limbs) and its
    gear apart (FigureGear): the weapon in its hand, a bow, a crossbow, a sling or a staff, its shield, what it wears on its back, a load.
    Each piece hangs from the body's anchor for it in the pose (hand, off: the shield arm, guard: a shield raised, back), behind the
    body or in front of it by GEAR.layer. A finished figure is body and gear laid in one grid and outlined once round them all, so it
@@ -15,12 +15,11 @@
    sling, a staff), guard (a shield raised before him), shield (slung on the far arm), quiver (on the back), slung (a bow put away,
    across the back), load (a worker's or a peddler's, on the map). behind: the battle's weapon in hand goes behind the body while
    it points up and back over the shoulder, between these angles (degrees: 0 forward, -90 up; a sword on the march, a wind-up). back:
-   what is worn on the back by the weapon carried. room: the px a figure's frame may grow each way for its gear (mapRoom: a small
-   figure's, over the head); rise: how far a pole stands over a small figure's head. peek: the share of a weapon behind the body that must
+   what is worn on the back by the weapon carried. room: the px a figure's frame may grow each way for its gear. peek: the share of a weapon behind the body that must
    show past it, else it is drawn before him (weapons.js peeks). cap: the finished figures FIGURES keeps (more
    while a frame needs them: hard, × cap at most); goad: a drover's (GoadGear: its length, its angle, as a weapon's) */
 const GEAR={layer:{main:2,shooter:2,guard:1,shield:1,quiver:-2,slung:-3,load:-2,goad:-1,cape:-4},behind:[-170,-105],back:{bow:'quiver',longbow:'quiver',xbow:'bolts'},
-  room:16,mapRoom:5,rise:{spear:2,pike:4,lance:4,javelin:1,staff:1},cap:1500,hard:4,goad:[15,-118],peek:.4};
+  room:16,cap:1500,hard:4,goad:[15,-118],peek:.4};
 /* the finished figures kept, by key: an LRU, the least lately drawn let go past cap, but never one drawn this frame or the last
    (tick: render.js counts the frames), so a crowd bigger than cap is never drawn afresh each frame; past cap × hard, the oldest go
    whatever. A hit moves its figure up once a frame */
@@ -145,34 +144,7 @@ class GoadGear extends FigureGear{
     for(let i=0;i<=st;i++){const x=Math.round(ex*i/st),y=Math.round(ey*i/st);if(q&&q[0]!==x&&q[1]!==y)set(q[0],y,W[2]);set(x,y,i===st?PPAL.iron[1]:W[i>st-3?2:1]);q=[x,y]}
     set(0,0,pal(o.skin)[1])}
 }
-// the map's small figures' gear (people.js drawMapBody): what is in the hand, a column before him from the hand (MAP_HELD: its rows
-// on his body; a pole GEAR.rise rows over his head), the hand over it; a shield slung behind him; a load on his back (drawMapLoad)
-class MapHeld extends FigureGear{
-  constructor(k){super('main','hand');this.k=k}
-  draw(set,o,p){if(p.cut!=null&&p.cut<4)return;const [r0,y1,mat,hd]=MAP_HELD[this.k],y0=r0-(GEAR.rise[this.k]||0),Wd=PPAL.wood,S=PPAL.steel,c=mat==='steel'?S[1]:mat==='leather'?PPAL.leather[1]:Wd[1],h=(x,y,col)=>set(x,y-5,col);
-    for(let y=y0;y<=Math.min(y1,p.ly-1,p.cut==null?99:p.cut);y++)h(1,y,c);
-    if(hd==='guard'){h(1,y0,S[0]);h(1,y1+1,PPAL.gold[1])}
-    if(hd==='tip')h(1,y0,S[0]);
-    if(hd==='gem'){const gm=o.race==='dwarf'?PPAL.gold:o.race==='orc'?PPAL.forest:o.race==='elf'?PPAL.teal:PPAL.violet;h(1,y0,gm[0])}
-    if(hd==='axe'||hd==='hammer'){h(2,y0,S[1]);h(2,y0+1,S[2]);if(hd==='hammer')h(0,y0,S[1])}
-    if(hd==='hoe')h(2,y0,S[1]);
-    if(hd==='pick'){h(2,y0+1,S[2]);h(0,y0,S[1])}
-    if(hd==='crook'){h(2,y0,Wd[1]);h(2,y0+1,Wd[2])}
-    if(hd==='rod'){h(2,y0-1,Wd[1]);h(3,y0,'#d8dce4');h(3,y0+1,'#d8dce4')}
-    if(hd==='bow'){h(1,y0,Wd[2]);h(1,y1,Wd[2]);for(let y=y0+1;y<y1;y++){h(2,y,Wd[1]);h(1,y,PPAL.linen[1])}}
-    if(hd==='xbow'){h(2,y0,Wd[1]);h(2,y0-1,S[1]);h(2,y0+1,S[1])}
-    if(hd==='lute'){h(1,y0,Wd[2]);h(1,y0+1,Wd[1]);h(2,y1-1,Wd[0]);h(2,y1,Wd[1]);h(1,y1,Wd[2])}// (a bard's: its neck up, its round body under the hand)
-    set(0,0,pal(o.skin)[1])}// (the hand)
-}
-class MapShield extends FigureGear{
-  constructor(){super('shield','off')}
-  draw(set,o,p){if(p.cut!=null&&p.cut<5)return;const own=!o.shield&&!!o.offShield,C=own?PPAL.iron:pal(shieldLook(o)),Tm=own?pal(shieldLook(o)):pal(o.team);set(0,0,C[1]);set(0,1,Tm[1]);set(0,2,C[2])}// (an equipped one its own colour, as ShieldGear)
-}
-class MapLoad extends FigureGear{
-  constructor(job){super('load','back');this.job=job}
-  draw(set,o,p){if(p.cut==null)drawMapLoad(set,this.job)}
-}
-/* the map's people at the battle's density (people.js MAP_FIGS): a load on the back (o.load: a job's, LOADS), behind him from
+/* the map's people at the battle's density (people.js figWorker and the rest): a load on the back (o.load: a job's, LOADS), behind him from
    between his shoulders, its top lift rows over them; LOAD_ART its pixels, x from -4 (the body's back edge 0): h light, H its
    colour, d shade, k deep (its ramp), e end grain, r a cord, f a fish. A lute (a bard's) across his front, its neck up and ahead */
 // (a paper doll's load in against his back, its top at his shoulders, behind his body and his back arm, so it is worn on his back,
@@ -222,18 +194,17 @@ class CapeCloth extends FigureGear{
     // (its collar over his far shoulder)
     if(!C.fur)for(const [x,c] of [[a,R[0]],[a+1,R[1]]])if(B.has(S*w+x))g.p[S*w+x]=c}
 }
-/* a figure laid out: its gear by its look (gearOf: what people.js lookOf gives it, or a map figure's own), put on its body from the
+/* a figure laid out: its gear by its look (gearOf: what people.js lookOf gives it), put on its body from the
    body's anchors (dress), and the finished picture (frame) */
 class FigureRig{
-  static gearOf(o,map){const G=[],k=o.weapon,s=shieldLook(o);
-    if(map){if(MAP_HELD[k])G.push(new MapHeld(k));if(s)G.push(new MapShield());if(o.load)G.push(new MapLoad(o.load))}
-    else{if(k)G.push(WPN[k]?new HandWeapon(k):k==='lute'?new LuteGear():new ShooterGear(k));if(s&&!o.mount)G.push(new ShieldGear(o.guardUp||null));
-      const q=GEAR.back[k]||GEAR.back[o.slung];if(q)G.push(new QuiverGear(q));if(o.cloth)G.push(new CapeCloth());if(o.slung)G.push(new SlungBow(o.slung));if(o.goad)G.push(new GoadGear());if(o.load)G.push(new BackLoad(o.load))}
+  static gearOf(o){const G=[],k=o.weapon,s=shieldLook(o);
+    if(k)G.push(WPN[k]?new HandWeapon(k):k==='lute'?new LuteGear():new ShooterGear(k));if(s&&!o.mount)G.push(new ShieldGear(o.guardUp||null));
+      const q=GEAR.back[k]||GEAR.back[o.slung];if(q)G.push(new QuiverGear(q));if(o.cloth)G.push(new CapeCloth());if(o.slung)G.push(new SlungBow(o.slung));if(o.goad)G.push(new GoadGear());if(o.load)G.push(new BackLoad(o.load));
     return G.sort((a,b)=>a.layer-b.layer)}
-  // its gear into grid g from the body's anchors A (people.js drawFigureBody, drawMapBody): behind it first, the nearest first, each
+  // its gear into grid g from the body's anchors A (people.js drawFigureBody): behind it first, the nearest first, each
   // only where the body and what is already behind it are not; then in front, the nearest last
   // (drop: for a doll, how far below his hand his feet stand, so a weapon held low stops over the ground: weapons.js downClamp)
-  static dress(g,o,A,style,atk){const G=FigureRig.gearOf(o,A.map),p={style,atk,sh:A.sh||0,ly:A.ly,cut:A.cut,rig:!!A.rig};
+  static dress(g,o,A,style,atk){const G=FigureRig.gearOf(o),p={style,atk,sh:A.sh||0,ly:A.ly,cut:A.cut,rig:!!A.rig};
     if(g.body&&A.hand){let fy=-1;for(const i of g.body)fy=Math.max(fy,(i/g.w)|0);p.drop=fy-A.hand[1]-1}
     const put=(x,X,Y,under)=>x.draw(under?(i,j,c)=>{if(!pget(g,Math.round(X+i),Math.round(Y+j)))pset(g,X+i,Y+j,c)}:(i,j,c)=>pset(g,X+i,Y+j,c),o,p);
     const lay=x=>x.behindNow&&x.behindNow(o,p)?-1:x.layer;
@@ -248,7 +219,7 @@ class FigureRig{
   // (a doll's blended outline (people.js prim) laid after its extent is taken: it never changes the cell, nor where its anchors fall)
   // (ax: the grid column of the body's middle (the owner, 2026-11-08: "check whether the unit and player hero is centered"): the
   // frame's middle on it, so the figure stands on its point, not 2 px aside, and does not jump as it turns; else the frame's own)
-  static frame(g,R,w,A,fh,rig,ax){const doll=g.body&&DOLL_FIGS.on&&DOLL_FIGS.edge;if(!g.body)poutline(g);else if(doll){pjoin(g);pfillHoles(g)}let x0=g.w,x1=-1;const top=Math.min(R,ptop(g));
+  static frame(g,R,w,A,fh,rig,ax){const doll=g.body&&DOLL_FIGS.on;if(!g.body)poutline(g);else if(doll){pjoin(g);pfillHoles(g)}let x0=g.w,x1=-1;const top=Math.min(R,ptop(g));
     for(let i=0;i<g.p.length;i++)if(g.p[i]){const x=i%g.w;if(x<x0)x0=x;if(x>x1)x1=x}
     if(doll&&DOLL_FIGS.rim){prim(g);pfillHoles(g)}
     const cx=ax??R+(w>>1),half=Math.max(w>>1,cx-x0,x1+1-cx),c=pcanvas(pcrop(g,cx-half,top,2*half,g.h-top));c.fh=fh;for(const k of FIG_ANCHORS)if(A[k])c[k]=[A[k][0]-(cx-half),A[k][1]-top];c.rig=rig;return c}

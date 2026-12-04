@@ -65,7 +65,7 @@ function torchSprite(skin,f,lean){const on=FLAMES.on,key=(on?'fT'+(lean|0)+',':'
   const [deg,n]=MARCH_GEAR.brand,R=n+4+(on?3:0),g=pgrid(2*R+1,2*R+1),a=deg*Math.PI/180,W=PPAL.wood;let q=null;
   for(let i=0;i<n;i++){const x=Math.round(R+Math.cos(a)*i),y=Math.round(R+Math.sin(a)*i);if(q&&q[0]!==x&&q[1]!==y)pset(g,q[0],y,W[2]);pset(g,x,y,i===n-1?'#3a2a1a':W[i<2?2:1]);q=[x,y]}
   if(!on)for(const [dx,dy,col] of MARCH_FLAME[f])pset(g,q[0]+dx,q[1]+dy,col);pset(g,R,R,skin);
-  g.edge=true;poutline(g);c=pcanvas(g);if(on){const s=fireFlame('torch',f,lean);c.getContext('2d').drawImage(s.img,q[0]-s.ax,q[1]-s.ay)}
+  poutline(g);c=pcanvas(g);if(on){const s=fireFlame('torch',f,lean);c.getContext('2d').drawImage(s.img,q[0]-s.ax,q[1]-s.ay)}
   c.R=R;c.fx=q[0]-R;c.fy=q[1]-1-R;MARCH_FLAGS.set(key,c);return c}
 /* the gear a marcher shows this frame: one record, set again for each man (march.js drawMarcher: marchGear(u, o, x, y, sx), x, y
    his feet on the screen, sx his scale and the way he faces). bare: his spear drawn apart, with the flag on it (march.js
@@ -121,13 +121,13 @@ const MARCH_BANNER={...BATTLE_BANNER,...MARCH_GEAR.banner,id:'m'};
 // (a flag's cloth alone, hung from (ax, ay) by its first column, trailing back to the left: a spear's in battle; Q its sizes, the
 // battle's unless said (the map's: MARCH_BANNER))
 function clothSprite(b,f,Q=BATTLE_BANNER){const key='fc'+b.k+b.col+b.dev+f+(Q.id||'');let c=MARCH_FLAGS.get(key);if(c)return c;const [cw,ch]=Q.cloth[b.k]||Q.cloth.banner,g=pgrid(cw+2,ch+4);
-  bannerCloth((x,y,c)=>pset(g,x,y,c),cw,2,b,f,Q.cloth,-1,Q);g.edge=true;poutline(g);c=pcanvas(g);c.ax=cw+1;c.ay=2;MARCH_FLAGS.set(key,c);return c}
+  bannerCloth((x,y,c)=>pset(g,x,y,c),cw,2,b,f,Q.cloth,-1,Q);poutline(g);c=pcanvas(g);c.ax=cw+1;c.ay=2;MARCH_FLAGS.set(key,c);return c}
 // (a flag at his back in battle: a tall pole up from under his shoulders, a gilt knob atop, the banner hung under it; ax, ay: the
 // shoulders' point)
 function battleBackFlag(b,f,Q=BATTLE_BANNER){if(b.k==='banner'&&Q.hang.on)return hangBackFlag(b,f,Q);const key='fB'+b.k+b.col+b.dev+f+(Q.id||'');let c=MARCH_FLAGS.get(key);if(c)return c;
   const {h,up}=Q.back,[cw]=Q.cloth[b.k]||Q.cloth.banner,g=pgrid(cw+3,h+4),x=cw+1,W=PPAL.wood;
   for(let y=2;y<=h+1;y++)pset(g,x,y,W[y>h-2?2:1]);pset(g,x,1,PPAL.gold[1]);pset(g,x,0,PPAL.gold[0]);bannerCloth((X,Y,c)=>pset(g,X,Y,c),x-1,3,b,f,Q.cloth,-1,Q);
-  g.edge=true;poutline(g);c=pcanvas(g);c.ax=x;c.ay=h+1-up;MARCH_FLAGS.set(key,c);return c}
+  poutline(g);c=pcanvas(g);c.ax=x;c.ay=h+1-up;MARCH_FLAGS.set(key,c);return c}
 /* (a realm's banner at his back hung as the group flags are (the owner, 2026-11-10: "do this kind of flag for a faction flag on units
    as well only for a large one. But the pole should still at left side"): the same tall pole and gilt knob, a crossbar out from it
    to the cloth's side with a gold knob at its end, the cloth hung under it, taller than wide (hang: w, h), a gold trim at its sides
@@ -142,7 +142,7 @@ function hangBackFlag(b,f,Q=BATTLE_BANNER){const key='fH'+b.col+b.dev+f+(Q.id||'
   for(let r=0;r<ch;r++)for(let i=0;i<cw;i++){const k=i+','+r,d=dev.get(k);
     s(x0+i+sw(r),y0+r,i===0||i===cw-1||r===ch-1?(r===ch-1||i===cw-1?G[2]:G[1]):d?(d==='x'?D[1]:D[0]):R[r===0?0:r>=ch-3?2:1])}
   for(let i=0;i<cw;i+=2)s(x0+i+sw(ch),y0+ch,G[1]);
-  g.edge=true;poutline(g);c=pcanvas(g);c.ax=x;c.ay=h+1-up;MARCH_FLAGS.set(key,c);return c}
+  poutline(g);c=pcanvas(g);c.ax=x;c.ay=h+1-up;MARCH_FLAGS.set(key,c);return c}
 // (its wave: still while he stands, MARCH_GEAR.flutter a second as he moves)
 const battleWave=(u,moved)=>moved?Math.floor(B.t*MARCH_GEAR.flutter+(u.id||0)*.37)%2:0;
 // (in drawUnit's frame: X, Y his sprite's corner; a spearman's flag is on his spear (battleFlagFront), not his back)

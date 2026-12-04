@@ -15,7 +15,7 @@
 // (back: what he wears on his back, its top left, out behind him; off: the shield arm's shield, its top left (a pixel in since
 // 2026-11-08, the owner: "shield should come a bit closer": against his arm, not held off it); guard: a shield raised before him, its
 // left); races: those the doll has
-const DOLL_FIGS={on:true,riders:true,edge:true,edgeK:.68,rim:true,rimK:.62,rimLit:.86,dx:2,dy:0,back:[2,6],off:[2,8],guard:[8],races:['human','elf','dwarf','orc','goblin','hobgoblin','skeleton','ghoul','wraith']};
+const DOLL_FIGS={on:true,riders:true,edgeK:.68,rim:true,rimK:.62,rimLit:.86,dx:2,dy:0,back:[2,6],off:[2,8],guard:[8],races:['human','elf','dwarf','orc','goblin','hobgoblin','skeleton','ghoul','wraith']};
 // whether a look is drawn as a doll
 const dollable=o=>DOLL_FIGS.on&&(!o.mount||DOLL_FIGS.riders)&&!!(window.PX&&PX.doll)&&DOLL_FIGS.races.includes(o.race||'human');
 // (a look's helm as the doll's head part and its material)
@@ -192,4 +192,4 @@ const DOLL_GRIP={brace:{fore:[[8,5],[10,7],[12,9]],rear:[[4,5],[5,7],[7,9]]},gri
 function drawDollFigure(g,o,ox,oy,walk,style,atk,cut){const A=drawDollBody(g,o,ox,oy,walk,style,atk,cut);FigureRig.dress(g,o,A,style,atk);return A}
 // the beasts and monsters in the same style (engine/beasts.js: no outline, their own edge darker) and at their real size beside the
 // dolls (PX.BEAST_SIZE: a boar; the wolf, the bear and the tiger drawn at their own size, the monsters as they are)
-if(window.PX&&PX.beast){PX.BEAST_EDGE=DOLL_FIGS.on&&DOLL_FIGS.edge;Object.assign(PX.BEAST_SIZE,DOLL_FIGS.on?{boar:.6}:{})}
+if(window.PX&&PX.beast){PX.BEAST_EDGE=true;Object.assign(PX.BEAST_SIZE,DOLL_FIGS.on?{boar:.6}:{})}

@@ -18,8 +18,8 @@ window.RUN=()=>{const o=[],t=T;
     for(let x=0;x<=10;x++){s(x,4,Wo[0]);s(x,5,Wo[2])}s(11,6,Wo[1]);s(12,6,Wo[1]);
     const wx=2,wy=4;for(const [x,y] of [[1,0],[2,0],[3,0],[4,0],[0,1],[5,1],[0,2],[5,2],[0,3],[5,3],[0,4],[5,4],[1,5],[2,5],[3,5],[4,5]])s(wx+x,wy+y,y>=4||x===0&&y>=2?Wo[3]:Wo[2]);
     for(const [x,y] of (f>>1&1?[[3,1],[4,3],[2,4],[1,2]]:[[2,1],[4,2],[3,4],[1,3]]))s(wx+x,wy+y,Wo[1]);for(const [x,y] of [[2,2],[3,2],[2,3],[3,3]])s(wx+x,wy+y,x===2&&y===2?'#8e95a6':'#6e7890');
-    t.poutline(g);const dr=t.mapPerson({race:'human',skin:'skinTan',hair:'brown',eye:t.PEOPLE_EYE,helm:'hood',hood:'linen',outer:'cloth',inner:'dark',team:'leather',weapon:'javelin',shortHair:true},f);
-    return t.cellOf(t.mkc(32,12,x=>{x.drawImage(t.pcanvas(g),0,0);x.drawImage(dr,26-8,12-16)}))};
+    t.poutline(g);const dr=t.figPic(t.figOf({race:'human',skin:'skinTan',hair:'brown',eye:t.PEOPLE_EYE,helm:'hood',hood:'linen',outer:'cloth',inner:'dark',team:'leather',weapon:'javelin',shortHair:true},t.figPose(f,f>0)));
+    return t.cellOf(t.mkc(32,12,x=>{x.drawImage(t.pcanvas(g),0,0);x.drawImage(dr,26-(dr.width>>1),12-dr.height)}))};
   const oldCart=burnt=>t.cellOf(t.mkc(14,12,g=>{g.drawImage(old('#6a5a48',0),0,20,14,12,0,0,14,12);if(burnt){g.globalCompositeOperation='source-atop';g.fillStyle='rgba(28,20,16,.62)';g.fillRect(0,0,14,12)}}));
   const nu=(c,f,w,how)=>t.caravanSprite(c,f,w,how),guard=(v,p,c)=>t.unitSprite('hum_spear',0,false,v,p,false,false,c||col);
   // (a row: its label and its pictures [picture, scale (map px to its px), facing, dx, dy]; a group: pictures drawn together, their

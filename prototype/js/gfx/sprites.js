@@ -60,11 +60,10 @@ function unitSprite(type,team,hero,v,pose,bare,arm,tint,afoot){
   const cg=COMPS[type]&&P.comps&&P.comps[type]&&P.comps[type].gear||null;
   // (a beast or a monster: its own figure (engine/beasts.js), one of three variants, its poses: beastSprite)
   // (wildlife hunted: the map's own animal; with the paper dolls at its real size beside them (the owner, 2026-11-06: "fit with the
-  //  current sprites scale"), drawn with no outline, its own edge darkened, as theirs (critters.js CRITTER_EDGE); else doubled)
+  //  current sprites scale"), drawn with no outline, its own edge darkened, as theirs (critters.js))
   {const wk=wildKind(type);if(wk)return beastSprite(wk,team===2?0:team,v,pose)}
   if(ST[type]?.wildlife){const id=ST[type].wildlife,f=pose>=2?pose%PX.MAP_STEPS:0,key='hunt:'+id+':'+f;if(spr[key])return spr[key];const s=critterSprite(id,f);
-    if(DOLL_FIGS.on&&DOLL_FIGS.edge)return spr[key]=s;
-    const c=mkc(s.width*2,s.height*2,g=>g.drawImage(s,0,0,s.width*2,s.height*2));c.cw=s.cw*2;c.ch=s.ch*2;return spr[key]=c;}
+    return spr[key]=s}
   if(ST[type]&&ST[type].beast)return beastSprite(type,team===2?0:team,v,pose);
   v=hero?0:(v||0)%6;pose=pose||0;const wk=(w,melee)=>bare&&melee?'m':w||'',key=type+team+(typeof Faces!=='undefined'?Faces.lookKey(hero,type):'')+(hero?'h'+P.race+wk(P.gear.weapon,heroKind()==='melee'&&!unarmed())+(P.gear.body||'')+(P.gear.head||'')+(P.gear.offhand||'')+(P.gear.cape||'')+(HERO_RIDES.on&&P.gear.mount||'')+(HERO_RIDES.on&&P.gear.marmor||''):'')+(cg?'g'+wk(cg.weapon,cg.weapon&&(ITEMS[cg.weapon].kind||'melee')==='melee')+(cg.body||'')+(cg.head||'')+(cg.offhand||'')+(cg.cape||''):'')+'v'+v+'p'+pose+(bare==='bow'?'B':bare?'b':'')+(arm?'s':'')+(afoot?'f':'')+(tint?'c'+tint:'')+(DRESS.cold?'w':'')+(DRESS.clim&&ST[type]?.peasant?'d'+DRESS.clim:'')+(DRESS.armour&&!hero&&armourable(type)?'A'+DRESS.armour:'')+(DRESS.weapon&&!hero&&armable(type)?'W'+DRESS.weapon:'')+(DRESS.barding&&!hero&&armourable(type)?'H'+DRESS.barding:'')+(SIGNATURE.on&&(hero||COMPS[type]&&SIGNATURE[type])?'S'+(hero?bannerCol():''):'');// (S: a signature outfit, your hero's cape your flag's colour: people.js SIGNATURE)
   {const c=bare?spr[key]:FIGURES.get(key);if(c)return c}
@@ -99,7 +98,7 @@ const actorSprite=(u,pose,bare,arm)=>dressedIn(typeof B!=='undefined'&&B&&B.env?
 /* a horse no one rides (battle/dismount.js Horse): its rider's mount standing, saddled, a cloth of its side's colour under the
    saddle (people.js drawMount: saddled); in a rider's cell, its feet where his were. Cached by its look */
 function horseSprite(L){const key='hz'+L.mount+(L.mountC||'')+L.team+(L.barded?'b'+(L.bard?L.bard.kind+L.bard.metal:''):'');if(spr[key])return spr[key];
-  const box=mountMetrics(L.mount),g=pgrid(box.w,box.h);g.edge=true;drawMount(g,{...L,saddled:true},-1);poutline(g);return spr[key]=cellOf(pcanvas(g))}
+  const box=mountMetrics(L.mount),g=pgrid(box.w,box.h);drawMount(g,{...L,saddled:true},-1);poutline(g);return spr[key]=cellOf(pcanvas(g))}
 /* the fallen (vfx.js drawCorpses): a man flat where he fell, head the way he faced, turned a quarter pixel for pixel so he stays
    crisp; a rider thrown from his mount, which lies low beside him; a beast slumped where it stood. stand: him upright (his fall
    turns it about his feet), body: him lying, ax, ay: his feet in it; wk: the weapon he dropped; mount: his mount standing, down:
@@ -152,7 +151,7 @@ function corpseOf(u){
   if(ST[u.type]&&ST[u.type].beast)c={beast:base,down:actorSprite(u,PX.BEAST_DEAD),how:BEAST_FALL[u.type]||'side',...(u.type==='tiger'?{frames:Array.from({length:8},(_,i)=>actorSprite(u,PX.tiger.pose('death_back',i)))}:PX.wolf.isWolf(u.type)?{frames:Array.from({length:8},(_,i)=>actorSprite(u,PX.wolf.pose('death_side',i)))}:{})};
   else{const L=unitLook(u),wk=heldWeapon(L),g=pgrid(24,20);drawFigure(g,{...L,mount:null,weapon:wk?null:L.weapon},4,3,-1,null,-1);const lie=pturn(g);poutline(g);poutline(lie);
     c={stand:pcanvas(g),body:pcanvas(lie),ax:2,ay:12,wk,team:L.team};
-    if(L.mount){const box=mountMetrics(L.mount),m=pgrid(box.w,box.h),d=pgrid(box.w,box.downH);m.edge=d.edge=true;drawMount(m,L,-1);drawMountDown(d,L);poutline(m);poutline(d);c.mount=pcanvas(m);c.down=pcanvas(d);DOWN_LOOK.set(c.down,L)}}
+    if(L.mount){const box=mountMetrics(L.mount),m=pgrid(box.w,box.h),d=pgrid(box.w,box.downH);drawMount(m,L,-1);drawMountDown(d,L);poutline(m);poutline(d);c.mount=pcanvas(m);c.down=pcanvas(d);DOWN_LOOK.set(c.down,L)}}
   CORPSES.set(base,c);return c}
 /* one knocked down, not dead (render.js drawDowned): him falling and lying as the fallen do, but his weapon kept in his hand (the
    owner, 2026-11-01: "draw a weapon from start to finish"), GEAR.room rows over him for it (top); his corpse's (corpseOf) when he
@@ -235,9 +234,9 @@ function manDeath(c,L,how,helm,ride,lie){
     for(let x=9;x<=13;x++)pset(body,x,gy,x<12?Lc.L:Lc.M);pset(body,7,gy,Lc.F);pset(body,8,gy,Lc.F);ax=12;ay=18;pool=[4,2];fall='knees'}
   else body=pturn(g0);
   // (his shield and his helm off him, each lying on its side)
-  const bits=[],at=DEATH_BITS[how],piece=(o,turn,i)=>{const p=pdiff(fig(o,null,-1),g0);if(!p)return;const q=turn?pturn(p):pmove(p,(x,y)=>[0,p.h-1-2*y]);if(dollable(B))q.edge=true;poutline(q);bits.push([pcanvas(q),...at[i]])};
+  const bits=[],at=DEATH_BITS[how],piece=(o,turn,i)=>{const p=pdiff(fig(o,null,-1),g0);if(!p)return;const q=turn?pturn(p):pmove(p,(x,y)=>[0,p.h-1-2*y]);poutline(q);bits.push([pcanvas(q),...at[i]])};
   if(shieldLook(L))piece({...B,shield:L.shield,offShield:L.offShield},true,0);if(helm)piece({...B,helm:L.helm},false,1);
-  if(how==='flung'&&B.weapon){const p=pdiff(g0,fig({...B,weapon:null},null,-1));if(p){const q=pturn(p);if(dollable(B))q.edge=true;poutline(q);bits.push([pcanvas(q),...at[2]])}}
+  if(how==='flung'&&B.weapon){const p=pdiff(g0,fig({...B,weapon:null},null,-1));if(p){const q=pturn(p);poutline(q);bits.push([pcanvas(q),...at[2]])}}
   // (his dying (the owner, 2026-11-07: "a dying sequence", after his knight sheet): struck, he staggers back (the flinch); then to his
   // knees, upright, his legs folded under him; then down into his death; in his own pictures, never the standing one turned)
   // (kneeling: a doll in its own kneeling pose (one knee down, the other up, dollfigs.js DOLL_MOVES.kneel); the old figure his body
@@ -246,7 +245,7 @@ function manDeath(c,L,how,helm,ride,lie){
   if(!B.robe){const gy=17-sh;if(dollable(B)){}
     else{const Lc=lettersOf(B);pset(kn,15,gy-1,Lc.L);pset(kn,15,gy,Lc.M);pset(kn,16,gy,Lc.F);pset(kn,6,gy,Lc.F);pset(kn,5,gy,Lc.F)}}
   // (all of them in the dolls' style, their outline inside them, however they were moved or turned)
-  const doll=dollable(B);for(const q of [stg,kn,body])if(doll)q.edge=true;poutline(stg);poutline(kn);
+  const doll=dollable(B);for(const q of [stg,kn,body])poutline(stg);poutline(kn);
   poutline(body);const r={stand:c.stand,stagger:pcanvas(stg),kneel:pcanvas(kn),body:pcanvas(body),ax,ay,wk:c.wk,team:c.team,fall,wd,bits,pool,name:how+(helm?' helm':'')};
   if(ride)Object.assign(r,{mount:c.mount,down:lie==='side'&&L.mount==='horse'?c.down:mountDown(L,lie),ride,at:{clear:[9,8],across:[-4,-8],under:[-2,0]}[ride],name:r.name+'|'+ride+'|'+lie});
   return r}
@@ -266,7 +265,7 @@ function mountDown(L,lie){const G=19,belly=lie==='belly';let d;
     const at=[];for(let x=0;x<32;x++)if(m.p[(bel+1)*32+x]&&!m.p[(bel+1)*32+x-1])at.push(x);
     for(const x of at){const s=x<16?-1:1;if(belly){pset(d,x,G,'#27272c');continue}const c=m.p[(bel+2)*32+x];pset(d,x,G-1,c);pset(d,x+1,G-1,c);pset(d,x+s,G,'#27272c');pset(d,x+1+s,G,'#27272c')}}
   // (its outline inside it as every figure's, however it was moved: people.js poutline)
-  if(DOLL_FIGS.on&&DOLL_FIGS.edge)d.edge=true;poutline(d);return pcanvas(d)}
+  poutline(d);return pcanvas(d)}
 // which pose a fighter shows now: striking just after an attack, striding while moving, breathing while still
 /* the sprites a battle will need, made a little each frame before they are first shown (WARM.budget ms a frame, during the
    deployment and the opening): every body of every kind, side and look on the field, standing, breathing, walking and
@@ -314,14 +313,6 @@ function procPose(u,moved){
   // (standing: breathing, slow, each on his own rhythm)
   return (B.t*.8+((u.id||0)*.37)%1)%1<.45?1:0;
 }
-// a banner bearer on the map (people.js mapFigure): the party's leader in the banner's colour, on foot or riding a mount of colour
-// mc; f the step (0 to WALK.n-1)
-function partySprite(col,mc,f,race){f=(f||0)%PEOPLE_STEPS;const you=col==='#e8b94a';race=race||(you?P.race:'human');const k='p'+col+(mc||'')+f+race,c=FIGURES.get(k);if(c)return c;
-  const R=RACE_LOOK[race]||RACE_LOOK.human;
-  return FIGURES.set(k,mapFigure({race,skin:R.skin[0],hair:R.hair[you?0:2],eye:R.eye,ears:R.ears,tusk:R.tusk,short:R.short,beard:R.beard?R.hair[0]:null,
-    helm:you?'crown':'kettle',outer:'steel',inner:'dark',team:col,shortHair:true},f,mc||null))}
-// a bandit on the map: hooded, a spear
-function banditSprite(f){f=(f||0)%PEOPLE_STEPS;const k='bd'+f;return FIGURES.get(k)||FIGURES.set(k,mapFigure({race:'human',skin:'skinTan',hair:'black',helm:'hood',hood:'leather',outer:'leather',inner:'dark',team:'#8a3a2a',weapon:'spear',shortHair:true},f,null))}
 /* a party's banner: on its card (ui.js tipFlag; none floats over an army now, the owner, 2026-11-01) and on your camp's pole
    (render.js drawBanners): a pole with a gilt finial (a spearhead over a knob and a collar) and its cloth flying east, in a 32
    cell, the pole's foot at (px, py) of the cell (render.js bannerAt stands it there), its cloth's middle lx. Its look b
@@ -387,7 +378,7 @@ function bannerSprite(b,f){f=f?1:0;const key='bn'+b.k+b.col+b.dev+f;if(spr[key])
   // the pole, its foot darker; the finial: a collar, a knob, a point
   for(let y=top;y<=N.foot;y++)s(2,y,y>N.foot-4?Wd[2]:Wd[1]);s(2,top-1,G[2]);s(1,top-2,G[2]);s(2,top-2,G[0]);s(3,top-2,G[1]);s(2,top-3,G[0]);
   bannerCloth(s,3,top,b,f,N.cloth,1,N);
-  g.edge=true;poutline(g);const c=cellOf(pcanvas(g)),n=c.width;c.px=(n>>1)-(N.w>>1)+2;c.py=n-N.h+N.foot;c.lx=c.px+1+(cw>>1);return spr[key]=c}
+  poutline(g);const c=cellOf(pcanvas(g)),n=c.width;c.px=(n>>1)-(N.w>>1)+2;c.py=n-N.h+N.foot;c.lx=c.px+1+(cw>>1);return spr[key]=c}
 /* pre-rendered world map: ground colors per climate, then terrain on top; mini: the minimap's colour of each kind of tile (T_OPEN
    ... T_FORD, map.js) */
 const PAL={
@@ -563,4 +554,4 @@ function namePlates(){const Q=NAME_PLATE.q;if(!Q.length)return;ctx.save();ctx.se
 
 /* how big a host looks: followers trail the banner, more of them the bigger the band, at most 9 (render.js drawHost) */
 const hostSize=n=>n<5?0:Math.min(9,Math.round(Math.sqrt(n)*1.7)-2);
-// (a follower on the map: people.js followerSprite)
+// (a follower on the map: people.js figFollower)

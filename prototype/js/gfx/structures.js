@@ -100,7 +100,7 @@ function charred(src,seed){return mkc(src.width,src.height,g=>{g.drawImage(src,0
 const FLAG_POLE=15;
 function flagSprite(b,f){const k='fl'+b.k+b.col+b.dev+f;if(spr[k])return spr[k];const Q=BATTLE_BANNER,[cw]=Q.cloth[b.k]||Q.cloth.banner,h=FLAG_POLE,g=pgrid(cw+4,h+3),W=PPAL.wood;
   for(let y=2;y<=h+1;y++)pset(g,1,y,W[y>h-2?2:1]);pset(g,1,1,PPAL.gold[1]);pset(g,1,0,PPAL.gold[0]);bannerCloth((x,y,c)=>pset(g,x,y,c),2,3,b,f,Q.cloth,1,Q);
-  g.edge=true;poutline(g);const c=pcanvas(g);c.ax=1;c.ay=h+1;return spr[k]=c}
+  poutline(g);const c=pcanvas(g);c.ax=1;c.ay=h+1;return spr[k]=c}
 /* (the flag on the map at the lab's scale (WORLD_VIEW.build: a picture's px a fine px), as the battle's men carry theirs: its pole
    z fine px a game px, two across, lit on its left, a round gilt knob; the same cloth (bannerCloth) z times as large, its fly waving z
    times as deep, its device z px a pixel (the cloth's own pixels where its device lies, from the cloth painted with it and without);
@@ -115,7 +115,7 @@ function flagFine(b,f){const k='flf'+b.k+b.col+b.dev+f;if(spr[k])return spr[k];c
   if(b.dev){const A=new Map(),B=new Map();bannerCloth((x,y,c)=>A.set(x+','+y,c),0,0,b,f,Q.cloth,1,Q);bannerCloth((x,y,c)=>B.set(x+','+y,c),0,0,{...b,dev:null},f,Q.cloth,1,Q);
     for(const [p,c] of A){if(B.get(p)===c)continue;const [i,y]=p.split(',').map(Number),r=y-wv(i,cw,Q.fly,1);
       for(let dx=0;dx<z;dx++)for(let dy=0;dy<z;dy++){const j=i*z+dx;pset(g,x0+j,top+r*z+dy+wv(j,cw*z,o.fly,z),c)}}}
-  g.edge=true;poutline(g);const c=pcanvas(g);c.ax=1;c.ay=h+1;c.z=z;return spr[k]=c}
+  poutline(g);const c=pcanvas(g);c.ax=1;c.ay=h+1;c.z=z;return spr[k]=c}
 // Structural flags stay in the remembered scene and are replayed over visible characters, before the GUI.
 const WorldFlags={
   list:[],collect:false,cam:null,
@@ -166,16 +166,13 @@ function holdingEnts(t,ents,cam,V){
    building stands whole with scaffolding against its side. Its crew, of the holding's people (race), by the site's size
    (SITE.crew): builders on the planks, each walking to a spot (SITE.spots along it, by a hash), hammering there SITE.swings
    overhead blows (the soldiers' frames, people.js), a spark at each strike, then on to the next; one more on the ground
-   carrying planks in and going back for more (the owner, 2026-11-04: "add all three"). Off the battle's figures (figsOn), the
-   one small builder as before. Drawn only, from the clock and the site's seed */
+   carrying planks in and going back for more (the owner, 2026-11-04: "add all three"). Drawn only, from the clock and the site's seed */
 const SITE={walk:1.2,swing:.42,swings:3,spots:5,crew:[[16,1,0],[32,1,1],[999,2,1]],carry:5};
 function drawSite(s,X,Y,N,p,full,seed,race){
   const now=performance.now(),top=Math.round(N*.82),h=full?N:Math.max(2,Math.round(top*p));race=race||'human';
   if(!full&&h>0){const c=s._f&&s._fr===sceneRes()?s._f:s,q=c.width/N;ctx.drawImage(c,0,c.width-h*q,c.width,h*q,X,Y-h,N,h)}// (a centre's at its finer picture: lotFine)
   const x0=full?X+(N>>1):X+1,x1=X+N-2,poles=full?[x0,x1]:N>16?[x0,X+(N>>1),x1]:[x0,x1];scaffold(poles,x0,x1,Y,top,seed);
   const ly=full?Y-Math.round(top/2):Math.max(Y-top+2,Y-h-1),span=Math.max(1,x1-x0-4);
-  if(!figsOn()){const wx=x0+2+Math.round((Math.sin(now/900+seed)*.5+.5)*span),f=Math.floor(now*PEOPLE_STEPS/720)%PEOPLE_STEPS;
-    ctx.drawImage(workerSprite('builder',f,race,seed%4),wx-8,ly-14);if(Math.floor(now/180+seed)%7===0)rect(ctx,'#ffe090',wx+4,ly-8,1,1);return}
   const S=SITE,[,nb,carry]=S.crew.find(c=>N<=c[0]),T=S.walk+S.swings*S.swing,spot=(i,n)=>x0+2+Math.round(hash(n,seed+i*977,31)*span);
   for(let i=0;i<nb;i++){/* a builder: walking to his spot, then hammering there */
     const t=now/1000+(seed%97)*.37+i*1.9,n=Math.floor(t/T),c=t-n*T,a=spot(i,n-1),b=spot(i,n),y=i?Math.min(Y-2,ly+6):ly;let x,pose,face=b>=a?1:-1;
