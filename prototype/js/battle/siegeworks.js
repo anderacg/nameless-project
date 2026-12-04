@@ -420,13 +420,18 @@ class SiegeArt{
   get mini(){if(this._mini||!this.cv)return this._mini||null;const cs=TERRAIN.cs,C=Math.ceil(BW/cs),R=Math.ceil(BH/cs),cv=mkcv(C,R),g=cv.getContext('2d');g.imageSmoothingEnabled=true;
     g.fillStyle='rgb(84,110,62)';g.fillRect(0,0,C,R);g.drawImage(this.cv,0,0,BW,BH,0,0,C,R);g.fillStyle=this.C[1];for(const r of this.w.towers)g.fillRect(this.w.c0-1,r,4,SIEGE_WALL.tower);return this._mini=cv}
 }
-/* ---------- the assault (startBattle: SiegeWorks.on): BattleSetup's steps against the wall ---------- */
-class SiegeSetup extends BattleSetup{
-  constructor(opts){super(opts);const e=G.enc,t=e.ref,s=mySiege(t);this.ram=!!G.capWith||!!s&&s.days>=RAM_DAYS;this.seed=Math.floor(hash(t.tx||0,t.ty||0,431)*4294967296)>>>0}
-  groundSpec(){const E=this.env,n=siegeEngines(G.enc.ref);E.t=T_OPEN;E.name='Shadow of the walls';E.text='The walls of '+G.enc.ref.name+': climb them by your ladders'+(this.ram?', or break the gate with the ram':'')+(n?'; your '+(n>1?n+' trebuchets':'trebuchet')+' batter the wall (click a stretch of it to aim them)':'')+'; their archers hold the wall-walk.';return{siege:true,seed:this.seed}}
-  terrain(){const FI=this.field;this.works=new SiegeWorks(G.enc.ref,BW,FI.top,FI.bot,{ram:this.ram,seed:this.seed,engines:siegeEngines(G.enc.ref)});return this.TR=buildTerrain({...this.ground,W:BW,top:FI.top,bot:FI.bot,siege:this.works})}
-  *paint(){this.works.clim=this.env.c;const base=yield* arenaSteps(this.env.c);this.painted=yield* new SiegeArt(this.works,base).paintSteps()}
-  muster(){super.muster();B.works=this.works;B.holds=true;for(const u of B.units)if(isRider(u))Dismount.down(u,'none');else Dismount.hero(u);this.post();this.works.placeEngines();this.works.placeMantlets()}
+/* ---------- a siege's field: the holding's wall on it (SiegeWorks), its ground painted, the defenders at their posts. One owner of
+   them for the assault (SiegeSetup) and the battle lab's siege (lab.js LabSiegeSetup): t, the holding (its walls: wallOf); ram,
+   the ram built; engines, your trebuchets; seed, the works' own ---------- */
+class SiegeField{
+  constructor(t,o){this.t=t;this.ram=!!o.ram;this.engines=o.engines|0;this.seed=o.seed>>>0;this.works=null}
+  // (the field's ground: open, its name and its words; S the setup's env)
+  ground(E){const n=this.engines;E.t=T_OPEN;E.name='Shadow of the walls';E.text='The walls of '+this.t.name+': climb them by your ladders'+(this.ram?', or break the gate with the ram':'')+(n?'; your '+(n>1?n+' trebuchets':'trebuchet')+' batter the wall (click a stretch of it to aim them)':'')+'; their archers hold the wall-walk.';return{siege:true,seed:this.seed}}
+  // (the works on the setup S's field, and its terrain: theirs)
+  terrain(S){const FI=S.field;this.works=new SiegeWorks(this.t,BW,FI.top,FI.bot,{ram:this.ram,seed:this.seed,engines:this.engines});return S.TR=buildTerrain({...S.ground,W:BW,top:FI.top,bot:FI.bot,siege:this.works})}
+  *paint(S){this.works.clim=S.env.c;const base=yield* arenaSteps(S.env.c);S.painted=yield* new SiegeArt(this.works,base).paintSteps()}
+  // (B made: the works its, everyone on foot holding his post, the defenders posted, your engines and mantlets out)
+  muster(){B.works=this.works;B.holds=true;for(const u of B.units)if(isRider(u))Dismount.down(u,'none');else Dismount.hero(u);this.post();this.works.placeEngines();this.works.placeMantlets()}
   /* (the defenders at their posts: shooters along the wall-walk, clear of the gate and towers, in a file facing out; foot behind
      the gate; the rest (lords, characters) by the lord's standard in the court) */
   post(){const w=this.works,cs=w.cs,gs=Object.values(B.groups).filter(g=>g.team!==0&&grpUnits(g.id).length),arc=gs.filter(g=>g.role==='arc'||g.role==='mag'),foot=gs.filter(g=>g.role==='inf'||g.role==='cav'),rest=gs.filter(g=>!arc.includes(g)&&!foot.includes(g));
@@ -435,4 +440,13 @@ class SiegeSetup extends BattleSetup{
       const S=formSlots(g.form,m.length,g.face,g.files);m.forEach((u,i)=>{u.sx=S[i][0];u.sy=S[i][1];u.x=x+u.sx;u.y=y+u.sy;u.dir=g.face;u.face=-1})};
     const wx=(w.x0+w.x1)/2;arc.forEach((g,i)=>{const r=walk[Math.floor((i+.5)*walk.length/Math.max(1,arc.length))]||walk[0];const m=grpUnits(g.id);put(g,wx,(r+.5)*cs,m.length)});
     const gy=(w.gy0+w.gy1)/2;foot.forEach((g,i)=>put(g,w.x1+50+Math.floor(i/3)*40,gy+((i%3)-1)*56,4));const f=w.flag;rest.forEach((g,i)=>put(g,Math.min(BW-40,f.x+16+i*20),f.y+(i%2?28:-28),4))}
+}
+/* ---------- the assault (startBattle: SiegeWorks.on): BattleSetup's steps against the wall, its field a SiegeField ---------- */
+class SiegeSetup extends BattleSetup{
+  constructor(opts){super(opts);const t=G.enc.ref,s=mySiege(t);this.siege=new SiegeField(t,{ram:!!G.capWith||!!s&&s.days>=RAM_DAYS,engines:siegeEngines(t),seed:Math.floor(hash(t.tx||0,t.ty||0,431)*4294967296)})}
+  get works(){return this.siege.works}
+  groundSpec(){return this.siege.ground(this.env)}
+  terrain(){return this.siege.terrain(this)}
+  *paint(){yield* this.siege.paint(this)}
+  muster(){super.muster();this.siege.muster()}
 }

@@ -117,15 +117,25 @@ function marchNear(x,y){const a=marchLive(P);if(!a)return Math.hypot(x-P.x,y-P.y
 // px of it, or your men stand in their places (a spot they cannot all stand round); not marched man by man, at once.
 // headArrive (the owner, 2026-11-01: "in order the guide to consider to be counted as arrived, only the head should be enough but
 // only when the formation is completed"): your march's point at x, y (its head on your goal: marchAim) and its formation complete,
-// every man in his place (within the column's place px of it, or resting there), or its guide stood there arriveWait s (men held off
+// every man in his place (within inPlace px of it, or resting there), or its guide stood there arriveWait s (men held off
 // their places: a building, water))
+// (the owner, 2026-12-03: "why my army stop right before even reach the destination point": its middle stood where its head's place
+// would be on your goal, every man in his place by then, yet its front short of it: the ground, the men's brake; your goal cleared,
+// its marker gone) its head on your goal too: with every man in his place and its front short of your goal by more than headOn px
+// (as it faces your goal: its foremost man), not there yet; it makes for so much further (marchAim, MARCH_AIM.cut)
 function marchArrived(x,y){const a=MARCH_MOVE.menCentre&&WORLD_BATTLE.on&&MARCH_ARMIES.get(P);if(!a||!a.units.length||Math.hypot(P.x-a.x,P.y-a.y)>MARCH_MOVE.teleport)return true;
-  if(MARCH_MOVE.headArrive){const pl=TRAVEL_STYLES.column.place;return a.units.every(u=>u.dead||u.rest||!u.goal||Math.hypot(u.x-u.goal.x,u.y-u.goal.y)<=pl)||(a.still||0)>=MARCH_MOVE.arriveWait}
+  if(MARCH_MOVE.headArrive){const pl=MARCH_MOVE.inPlace;if((a.still||0)>=MARCH_MOVE.arriveWait)return true;
+    return a.units.every(u=>u.dead||u.rest||!u.goal||Math.hypot(u.x-u.goal.x,u.y-u.goal.y)<=pl)&&marchHeadOn(a)}
   return Math.hypot(a.wx-x,a.wy-y)<=MARCH_MOVE.arrive||a.units.every(u=>u.dead||u.rest||!u.goal)}
+// (your army's front on your goal (marchArrived): a column's guide is its head, on it already; else its foremost man (none fallen
+// or given up) within headOn px of it as it faces it, or MARCH_AIM.cut grows by the rest, up to its front's reach)
+function marchHeadOn(a){const A=MARCH_AIM;if(a.col||!a.rows||P.tx==null||!(A.m>0))return true;const co=Math.cos(A.f),si=Math.sin(A.f);let h=-Infinity;
+  for(const u of a.units)if(!u.dead&&!u.gave&&u.goal)h=Math.max(h,u.x*co+u.y*si);const s=P.tx*co+P.ty*si-h;
+  if(!(s>MARCH_MOVE.headOn)||A.cut>=A.m)return true;A.cut=Math.min(A.m,A.cut+s);return false}
 // (where your march's point makes for, bound for tx, ty, so that its head stands there (headArrive): short of it by its formation's
-// front, its foremost place's reach ahead of its middle as it faces that way (kept till its layout or the way turns); a column's
+// front, its foremost place's reach ahead of its middle as it faces that way (kept till its layout or the way turns), less MARCH_AIM.cut (marchHeadOn); a column's
 // guide is its head already, a chase, a follow or a camp to pitch (its middle there: supply.js) its goal itself; nearer than that, where it stands. One answer, written afresh)
-const MARCH_AIM={x:0,y:0,key:null,f:0,m:0};
+const MARCH_AIM={x:0,y:0,key:null,f:0,m:0,cut:0,tx:NaN,ty:NaN};
 // (TRAVEL_STYLES.steady; the owner, 2026-11-02: "just fix the reforming logic bug": a short click along the road turned your column's
 // head back down its own file, and it re-formed round its middle again and again) your column sent to a spot on its own file, behind
 // its head and before its tail (MarchColumn along): its head on by as far as the spot is from its middle, so its middle stands there,
@@ -141,8 +151,9 @@ function marchAim(tx,ty){const A=MARCH_AIM,a=MARCH_MOVE.headArrive&&!G.chase&&!G
   const dx=tx-P.x,dy=ty-P.y,l=Math.hypot(dx,dy);if(l<1e-6)return A;const f=Math.atan2(dy,dx);
   if(A.key!==a.key||Math.abs(Math.atan2(Math.sin(f-A.f),Math.cos(f-A.f)))>.05){const co=Math.cos(f),si=Math.sin(f);let m=0;
     for(const row of a.rows){const x=row.x*co-row.y*si,y=row.x*si+row.y*co;for(const [sx,sy] of marchSlots(row,f+(row.face||0))){const k=(x+sx/WORLD_BATTLE.scale)*co+(y+sy/WORLD_BATTLE.scale)*si;if(k>m)m=k}}
-    A.key=a.key;A.f=f;A.m=m}
-  const k=Math.max(0,l-A.m)/l;A.x=P.x+dx*k;A.y=P.y+dy*k;return A}
+    if(A.key!==a.key)A.cut=0;A.key=a.key;A.f=f;A.m=m}
+  if(A.tx!==tx||A.ty!==ty){A.tx=tx;A.ty=ty;A.cut=0}
+  const k=Math.max(0,l-Math.max(0,A.m-A.cut))/l;A.x=P.x+dx*k;A.y=P.y+dy*k;return A}
 // (a man's disc on the map: his body's half and MARCH_RING.pad: what his army's outline wraps)
 const marchDisc=u=>marchBody(u)/2+MARCH_RING.pad;
 // (px from o's point to the edge of box b (world px: x0, y0, x1, y1) on the way to your army: its footprint's reach toward you)
@@ -216,7 +227,8 @@ const marchCart=(o,at=o)=>{const d=o.dir<0?-1:1;return MARCH_CART.map(([x,r])=>(
    with no other way in his army's box swims */
 // formGiveUp, formTry, formMove, formGain: a man short of his place, no nearer it by formGain px in formTry s, stands where he is, till its guide goes formMove px
 // or it is ordered anew (MarchArmy formWatch; the owner, 2026-11-02); off: they try on, as before
-const MARCH_MOVE={wet:{own:2,hold:24,dear:15},slit:8,formGiveUp:true,formTry:5,formMove:8,formGain:2,cell:4,pad:48,chunk:64,repath:.45,refresh:2,catchup:1,turn:.9,settle:.2,gap:2.4,active:180,queries:6,teleport:160,bucket:8,waypoint:.15,sidestep:[0,.65,-.65,1.2,-1.2],part:3,stride:.3,home:.5,wake:1,squeeze:[.4,1,2,0],road:1.45,jam:1.5,cadence:9,body:1,leash:[4,.6],menCentre:true,lead:[4,.6],wide:192,arrive:2,meetEdge:true,follow:{look:6,gap:1.5,gain:4,moving:2},headArrive:true,arriveWait:3,footing:true,
+// inPlace: px from his place a man counts in it for your arrival; headOn: px your army's front may stand short of your goal (marchArrived)
+const MARCH_MOVE={wet:{own:2,hold:24,dear:15},slit:8,formGiveUp:true,formTry:5,formMove:8,formGain:2,cell:4,pad:48,chunk:64,repath:.45,refresh:2,catchup:1,turn:.9,settle:.2,gap:2.4,active:180,queries:6,teleport:160,inPlace:1.5,headOn:2,bucket:8,waypoint:.15,sidestep:[0,.65,-.65,1.2,-1.2],part:3,stride:.3,home:.5,wake:1,squeeze:[.4,1,2,0],road:1.45,jam:1.5,cadence:9,body:1,leash:[4,.6],menCentre:true,lead:[4,.6],wide:192,arrive:2,meetEdge:true,follow:{look:6,gap:1.5,gain:4,moving:2},headArrive:true,arriveWait:3,footing:true,
   about:{on:true,cos:-.7,leg:200,halt:.6,pass:6,side:1.2,look:16,slow:.7,most:20,loop:{on:true,gap:10,end:0,pace:.8,ease:1,margin:2}}};
 /* (the owner, 2026-11-01: "how about making a ring like freeform based on the area?") the ring drawn round an army is the outline
    of the ground its men stand on: each man a soft disc (his body and pad px; a caravan's wagon one too), their fields summed on a

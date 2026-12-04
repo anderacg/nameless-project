@@ -1908,6 +1908,8 @@ img[src^="art/portrait/game/"]{image-rendering:auto;object-fit:cover;box-sizing:
 #bbar:not(.casual) .borders .ogrp.casual,.screen:not(.casual-battle) .battle-quick-orders [data-bquick="back"]{display:none}
 #bbar.casual .borders .ogrp.orders,#bbar.casual .borders .ogrp.stances,#bbar.casual .borders .ogrp.abils,#bbar.casual #bKeep,#bbar.casual #bAuto,#bbar.casual #bSkills{display:none}
 .screen.casual-battle .battle-quick-orders [data-bquick="ai"],.mobile-battle-hud .borders .ogrp.casual .obtn{display:none}
+/* (one Retreat: the drawer's quick orders carry it, so the bar's own Withdraw is not shown again under them; the owner, 2026-12-04: "why we have two retreat actions?") */
+.mobile-battle-hud .borders .ogrp.wd{display:none}
 #screen:not(.mobile-battle) .borders .casual .obtn{width:auto;min-width:58px;gap:4px;padding:3px 9px}
 #screen:not(.mobile-battle) .borders .casual .mbh-label{display:inline;font:700 11px Arial,sans-serif}
 
