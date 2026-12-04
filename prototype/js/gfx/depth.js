@@ -89,7 +89,9 @@ function ghostOver(e,x0,y0,w,h,ring){const G=ring||WDEPTH.ghost;if(!(ring||G.on)
   g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-in';g.fillStyle=G.col;g.fillRect(0,0,W,H);if(!(ring&&ring.all)){g.globalCompositeOperation='destination-in';g.imageSmoothingEnabled=false;g.drawImage(WDEPTH.cv,0,0,w,h,0,0,W,H)}g.globalCompositeOperation='source-over';
   ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=ring?G.a:Math.min(1,G.a/WDEPTH.fade);ctx.drawImage(cv,0,0,W,H,Math.round(m.a*x0+m.e),Math.round(m.d*y0+m.f),W,H);ctx.restore()}
 // the figures, by their feet (render.js drawWorld's ents that move: {y, f, own, top}), each with what stands in front of it put
-// back over it; those in flight after them all; each at its own place to the screen's pixel (render.js drawMover). The context's
+// back over it (by its feet as drawn: snapV, the px it is drawn at, not where it is between them: a deer at 201.5, drawn at 202, was
+// hidden by a tree standing at 202, its legs below the trunk's; the owner, 2026-12-04: "Please assess all sprite get cutting off issue");
+// those in flight after them all; each at its own place to the screen's pixel (render.js drawMover). The context's
 // transform: the kept scene's game pixels onto the screen. The fades step first, toward what covered your own last frame
 function worldOverdraw(list,cam){
   const now=performance.now(),st=WDEPTH.t?Math.min(.1,Math.max(0,now-WDEPTH.t)/1000)*PROPFADE.rate:1,AL=WDEPTH.al,cov=WDEPTH.cov;WDEPTH.t=now;
@@ -102,7 +104,7 @@ function worldOverdraw(list,cam){
   try{for(const e of list){if(e.top){top.push(e);continue}if(!WDEPTH.on){one(e);continue}
     B[0]=B[1]=1e9;B[2]=B[3]=-1e9;WDEPTH.trk=true;const ok=one(e);WDEPTH.trk=false;if(!ok)continue;
     const x0=Math.max(0,Math.floor((B[0]-m.e)/k)),y0=Math.max(0,Math.floor((B[1]-m.f)/k)),x1=Math.min(cw,Math.ceil((B[2]-m.e)/k))-1,y1=Math.min(ch,Math.ceil((B[3]-m.f)/k))-1;
-    if(x1>=x0&&y1>=y0){WDEPTH.boxes.push([x0,y0,x1,y1,e.y,!!e.own]);const hid=overdrawBox(x0,y0,x1,y1,cam.x,cam.y,e.y,!!e.own,cam,!!e.nf);if(e.own&&WDEPTH.ghost.on&&hid>=WDEPTH.ghost.min&&ghosts++<WDEPTH.ghost.most)ghostOver(e,x0,y0,x1-x0+1,y1-y0+1,WDEPTH.ghost.rim||undefined);else if(e.loot&&(LOOT_GLOW.outline.all||hid>0)&&ghosts++<WDEPTH.ghost.most)ghostOver(e,x0,y0,x1-x0+1,y1-y0+1,LOOT_GLOW.outline)}}}
+    if(x1>=x0&&y1>=y0){WDEPTH.boxes.push([x0,y0,x1,y1,e.y,!!e.own]);const hid=overdrawBox(x0,y0,x1,y1,cam.x,cam.y,snapV(e.y),!!e.own,cam,!!e.nf);if(e.own&&WDEPTH.ghost.on&&hid>=WDEPTH.ghost.min&&ghosts++<WDEPTH.ghost.most)ghostOver(e,x0,y0,x1-x0+1,y1-y0+1,WDEPTH.ghost.rim||undefined);else if(e.loot&&(LOOT_GLOW.outline.all||hid>0)&&ghosts++<WDEPTH.ghost.most)ghostOver(e,x0,y0,x1-x0+1,y1-y0+1,LOOT_GLOW.outline)}}}
   finally{WDEPTH.trk=false;if(di)ctx.drawImage=WDEPTH.di;else delete ctx.drawImage;if(fr)ctx.fillRect=WDEPTH.fr;else delete ctx.fillRect}
   // (the structures' pictures kept while a fight on the map is drawn after the map, its men and fallen overdrawn by them too: render.js
   //  drawBattle; drawWorld clears them as it begins)

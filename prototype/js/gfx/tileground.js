@@ -140,7 +140,7 @@ TileSet.prototype.faceOf=function(ci,kind){const key=ci*4+kind;let t=this.face.g
 //  it is done or its job let go (worldart.js jobs), so two chunks painted by turns never share one)
 TileSet.prototype.bufs=function(n,m,rec){const P=this.pool||(this.pool=[]),live=r=>typeof WorldArt!=='undefined'&&[...WorldArt.jobs.values()].some(j=>j.rec===r);
   let B=P.find(B=>B.n===n&&B.m===m&&(!B.rec||!live(B.rec)));
-  if(!B){B={n,m,CO:new Uint8ClampedArray(n*3),WK:new Uint8Array(n),LFF:new Int16Array(n),SF:new Float32Array(n),DEPF:new Int32Array(m),TOP:new Uint8Array(m)};if(P.length<TILE_GROUND.bufs)P.push(B)}
+  if(!B){B={n,m,CO:new Uint8ClampedArray(n*3),WK:new Uint8Array(n),LFF:new Int16Array(n),SF:new Float32Array(n),DEPF:new Int32Array(m),TOP:new Uint8Array(m),ICE:new Uint8Array(n)};if(P.length<TILE_GROUND.bufs)P.push(B)}
   B.rec=rec;return B};
 // (the road's stored colours: 0 its packed crown, 1 its loose sides and gravel)
 TileSet.prototype.road=function(kind){const key=900+kind;let t=this.tex.get(key);if(t)return t;const C=WAY_COL,RR=WORLD_WAYS.road;

@@ -152,7 +152,7 @@ function ambShadow(alt){const f=Math.max(0,Math.min(1,Clock.frac/NIGHT_AT));retu
 // may one of kind k be born at (x, y) now: in your sight, on its ground, at its hours, in its weather
 // (water as painted, clear px round a point: a water tile's corner by the shore is painted land (the owner, 2026-11-29: "I saw fish on the
 //  land with water effect"; its leap and rings were placed by the tile alone))
-function ambClearWater(x,y,r){return drawnWet(x,y)&&drawnWet(x-r,y)&&drawnWet(x+r,y)&&drawnWet(x,y-r)&&drawnWet(x,y+r)}
+function ambClearWater(x,y,r){return drawnOpen(x,y)&&drawnOpen(x-r,y)&&drawnOpen(x+r,y)&&drawnOpen(x,y-r)&&drawnOpen(x,y+r)}
 function ambientCan(k,x,y){
   if(!inSight(x,y))return false;
   const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE),t=tAt(tx,ty),c=climAt(x,y),w=WEATHER.kinds[ambWeather()].like,d=darkness(),near=f=>yourSight().sees(x,y,f);
@@ -205,11 +205,11 @@ function ambSpawn(k,x,y){
   else if(k==='duck'){Object.assign(e,{st:'swim',dir:ambR()<.5?1:-1,h:e.ph,v:ambIn(A.speed)*s,life:ambIn(A.life),turn:ambIn(A.turn),m:[]});
     for(let i=0,n=ambInt(A.n);i<n;i++)e.m.push({dx:i?Math.round((ambR()-.5)*14):0,dy:i?Math.round((ambR()-.5)*6):0,ph:ambR()*6.283});
     // (its home's tile is water, but the water drawn on it may lie a little off: onto the nearest drawn water, else resting on the bank)
-    if(!drawnWet(x,y)){let w=null;for(let r=2;r<=16&&!w;r+=2)for(let a=0;a<8&&!w;a++){const X=x+Math.cos(a*.785)*r,Y=y+Math.sin(a*.785)*r*.7;if(ambDuckWet(X,Y))w={x:X,y:Y}}
+    if(!drawnOpen(x,y)){let w=null;for(let r=2;r<=16&&!w;r+=2)for(let a=0;a<8&&!w;a++){const X=x+Math.cos(a*.785)*r,Y=y+Math.sin(a*.785)*r*.7;if(ambDuckWet(X,Y))w={x:X,y:Y}}
       if(w){e.x=w.x;e.y=w.y}else Object.assign(e,{st:'rest',wp:{x,y}})}}
   else if(k==='heron'||k==='lizard')Object.assign(e,{st:'sit',dir:ambR()<.5?1:-1,h:e.ph,v:ambIn(A.speed)*s,life:ambIn(A.life),run:0});
   // (a heron often out in the shallows by its bank, wading: on drawn water within 10 px no deeper than WATER's second band)
-  if(k==='heron'&&ambR()<.5)for(let r=2;r<=10;r+=2){let hit=false;for(let a=0;a<8&&!hit;a++){const X=x+Math.cos(a*.785+e.ph)*r,Y=y+Math.sin(a*.785+e.ph)*r*.7;if(drawnWet(X,Y)&&depthBand(drawnDepth(X,Y))<=2){e.x=X;e.y=Y;hit=true}}if(hit)break}
+  if(k==='heron'&&ambR()<.5)for(let r=2;r<=10;r+=2){let hit=false;for(let a=0;a<8&&!hit;a++){const X=x+Math.cos(a*.785+e.ph)*r,Y=y+Math.sin(a*.785+e.ph)*r*.7;if(drawnOpen(X,Y)&&depthBand(drawnDepth(X,Y))<=2){e.x=X;e.y=Y;hit=true}}if(hit)break}
   return e}
 // (the birds pecking, up and away from (fx, fy): each its own way, a little apart)
 function ambScatter(e,fx,fy){ambQuiet(e);const A=AMBIENT.peck,s=reducedMotion()?AMBIENT.slow:1,a0=Math.atan2(e.y-fy,e.x-fx);e.st='fly';e.ft=e.t;
@@ -274,12 +274,12 @@ function ambStep(e,dt,F,inV){
   return false}
 // (a duck's water is the drawn water of its habitat; its bank the dry land drawn by it (on a water tile too, where the drawn bank
 //  reaches over it: the owner's screenshot), never a road, a building or a yard)
-const ambDuckWet=(x,y)=>drawnWet(x,y)&&ambHabitat('duck',x,y);
-function ambDuckLand(x,y){const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);if(tx<1||ty<1||tx>=MW-1||ty>=MH-1||drawnWet(x,y))return false;const t=tAt(tx,ty);
+const ambDuckWet=(x,y)=>drawnOpen(x,y)&&ambHabitat('duck',x,y);
+function ambDuckLand(x,y){const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);if(tx<1||ty<1||tx>=MW-1||ty>=MH-1||drawnOpen(x,y))return false;const t=tAt(tx,ty);
   return (t===T_WATER||passable(t)&&t!==T_ROAD&&nearTile(tx,ty,T_WATER,1))&&ambLot(tx,ty)<2}
 // (a dry spot by the water within r px, the bank it waddles up onto: on rings out from it, one with drawn water just behind it)
 function ambBank(e,r){for(let d=6;d<=r;d+=4)for(let a=0;a<12;a++){const an=a/12*6.283+e.ph,c=Math.cos(an),sn=Math.sin(an),x=e.x+c*d,y=e.y+sn*d*.7;
-    if(ambDuckLand(x,y)&&drawnWet(x-c*5,y-sn*3.5))return{x,y}}return null}
+    if(ambDuckLand(x,y)&&drawnOpen(x-c*5,y-sn*3.5))return{x,y}}return null}
 /* a duck's moment (AMBIENT.duck): swimming about on the drawn water (it turns back at its edge); on a new turn, now and then, it
    waddles ashore onto the bank and rests there, then back into the water where it left it; anyone near, or its time up, and it
    flies, coming down on the water again settle px on (not at its time's end: then it flies off) */
@@ -444,11 +444,11 @@ function ambGround(e,cam){const S=ambSpr(),X=snapV(e.x)-cam.x,Y=snapV(e.y)-cam.y
   // (each duck by where it is: on the drawn water swimming, bobbing; on land on its legs, waddling as it goes, preening as it rests)
   if(e.k==='duck'){ctx.globalAlpha=Math.min(1,e.t/.6);const f=ambDir(e)<0?1:0,D=S.duck,go=e.st==='ashore'||e.st==='back';
     for(const m of e.m){const x=e.x+m.dx,y=e.y+m.dy,mx=snapV(x)-cam.x,my=snapV(y)-cam.y;
-      if(ambWet(m,drawnWet(x,y),e.t,e.st==='swim'))ambPut(D.swim[f],mx,my+1+(Math.floor(e.t*1.4+m.ph)%2)*q);
+      if(ambWet(m,drawnOpen(x,y),e.t,e.st==='swim'))ambPut(D.swim[f],mx,my+1+(Math.floor(e.t*1.4+m.ph)%2)*q);
       else ambPut(go?D.walk[Math.floor(e.t*6+m.ph)%2][f]:Math.floor(e.t*.5+m.ph)%3===0?D.preen[f]:D.walk[0][f],mx,my+1)}
     ctx.globalAlpha=1;return}
   // (a heron in the drawn water: its legs cut at the waterline by how deep it stands (AMBIENT.heron.wade), a ripple round them)
-  if(e.k==='heron'&&drawnWet(e.x,e.y)){const sp=S.heron[ambDir(e)<0?1:0],cut=Math.min(AMBIENT.heron.wade,[1,2,3,3,3][depthBand(drawnDepth(e.x,e.y))]),k=q,h=sp.height-cut;
+  if(e.k==='heron'&&drawnOpen(e.x,e.y)){const sp=S.heron[ambDir(e)<0?1:0],cut=Math.min(AMBIENT.heron.wade,[1,2,3,3,3][depthBand(drawnDepth(e.x,e.y))]),k=q,h=sp.height-cut;
     ctx.globalAlpha=Math.max(0,Math.min(1,e.t/.6,(e.life-e.t)/.6));ctx.drawImage(sp,0,0,sp.width,h,X-(sp.width>>1)*k,Y+1-h*k,sp.width*k,h*k);
     ctx.fillStyle='rgba(220,235,240,.5)';ctx.fillRect(X-2*k,Y,5*k,k);ctx.globalAlpha=1;return}
   if(e.k==='heron'||e.k==='lizard'){const sp=S[e.k][ambDir(e)<0?1:0];ctx.globalAlpha=Math.max(0,Math.min(1,e.t/.6,(e.life-e.t)/.6));

@@ -125,7 +125,7 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
   const cOf=(i,j)=>c0+j*CA+i,vOf=(i,j)=>Math.floor(hs(ta0+i,tb0+j,977)*V),PI=new Uint8Array(R2);for(let u=0;u<R2;u++)PI[u]=Math.min(S-1,Math.floor((u+.5)*S/R2));
   // the grounds: each tile's lowest ground whole, those over it by their masks, the higher over the lower; each fine px's ground
   // (GK: its key), water (WK: 1 still, 2 a river's) and lift (LFF: its step's) by the same shapes
-  const FL=mkcv(W2,HE2),fg=FL.getContext('2d');fg.imageSmoothingEnabled=false;const BF=TILES.bufs(W2*HE2,W2*H2,rec),WK=BF.WK,LFF=BF.LFF,GK=BF.GK||(BF.GK=new Uint8Array(BF.n));
+  const FL=mkcv(W2,HE2),fg=FL.getContext('2d');fg.imageSmoothingEnabled=false;const BF=TILES.bufs(W2*HE2,W2*H2,rec),WK=BF.WK,LFF=BF.LFF,GK=BF.GK||(BF.GK=new Uint8Array(BF.n)),ICE=(BF.ICE||(BF.ICE=new Uint8Array(BF.n))).fill(0);
   const rk=[0,0,0,0],ks=[0,0,0,0],cs=[0,0,0,0];let lo=99,hi=0;
   for(let j=0;j<NB;j++){for(let i=0;i<NA;i++){const c=cOf(i,j),v=vOf(i,j),dx=ox+i*R2,dy=oy+j*R2;cs[0]=c;cs[1]=c+1;cs[2]=c+CA;cs[3]=c+CA+1;
       let n=0;for(let q=0;q<4;q++){const R=AR[cs[q]];let s=0;for(;s<n;s++)if(rk[s]===R)break;if(s===n){rk[n]=R;ks[n]=AK[cs[q]];n++}}
@@ -186,7 +186,8 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
     const P0=WTX[base+b],P1=t>0?WTX[base+b+1]:P0;cl[0]=P0[to]+(P1[to]-P0[to])*t;cl[1]=P0[to+1]+(P1[to+1]-P0[to+1])*t;cl[2]=P0[to+2]+(P1[to+2]-P0[to+2])*t;
     if(d>WBD[2]){const D3=(riv?PAL[ci].river:PAL[ci].sea)[3],u=Math.min(1,(d-WBD[2])/.6);cl[0]+=(D3[0]-cl[0])*u;cl[1]+=(D3[1]-cl[1])*u;cl[2]+=(D3[2]-cl[2])*u}};
   // (one climate's water at depth dS, wR of it a river's (its depth by dd, its distance to the land), the tundra's shallows frozen)
-  const wat=(ci,dS,wR,dd,to,ax,ay)=>{const fr=ci===CLIM.frost;if(wR<1){if(fr&&dS<.45+(NT[((ay>>3)&NM)*NN+((ax>>3)&NM)]-.5)*.5){const t=WTX[ci*6];cl[0]=t[to];cl[1]=t[to+1];cl[2]=t[to+2]}else wcol(ci,false,dS,to,fr)}
+  //  (ICEF: whether the last px it coloured was ice: its px kept in ICE, the chunk's rec.ice)
+  let ICEF=0;const wat=(ci,dS,wR,dd,to,ax,ay)=>{const fr=ci===CLIM.frost;if(wR<1){if(fr&&dS<.45+(NT[((ay>>3)&NM)*NN+((ax>>3)&NM)]-.5)*.5){ICEF=1;const t=WTX[ci*6];cl[0]=t[to];cl[1]=t[to+1];cl[2]=t[to+2]}else wcol(ci,false,dS,to,fr)}
     if(wR>0){const s0=cl[0],s1=cl[1],s2=cl[2];wcol(ci,true,Math.min(Math.max(1.4,dS),dd*.14),to,false);if(wR<1){cl[0]=s0+(cl[0]-s0)*wR;cl[1]=s1+(cl[1]-s1)*wR;cl[2]=s2+(cl[2]-s2)*wR}}};
   // (whether the land at game px (x, y) is flat, as today's painter's (its puddles, the grass in its crown): its heights' grid's slope)
   const flatAt=(x,y)=>{const {HA,HB,HE_,HS,HX0,HY0}=CS,i=Math.max(1,Math.min(HA-2,Math.round((x-HX0)/HS))),j=Math.max(1,Math.min(HB-2,Math.round((y-HY0)/HS)));return Math.hypot(HE_[j*HA+i+1]-HE_[j*HA+i-1],HE_[(j+1)*HA+i]-HE_[(j-1)*HA+i])/(2*HS)<.03};
@@ -230,7 +231,7 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
         if(!wR&&dS>=CLR&&dd>=RIM){if(dS>=2&&!w2&&(gk&31)===TG_WATER+2&&ci===c1)continue;const k3=k*3;
           if(WCc[k3]<0){const dc=Q=>dS<1?tmix(Q[1],Q[2],(dS-.4)/.6):tmix(Q[2],Q[3],Math.min(1,dS-1)),c=w2?tmix(dc(PAL[c1].sea),dc(PAL[c2].sea),w2):dc(PAL[c1].sea);WCc[k3]=c[0];WCc[k3+1]=c[1];WCc[k3+2]=c[2]}
           O[o]=WCc[k3];O[o+1]=WCc[k3+1];O[o+2]=WCc[k3+2];O[o+3]=255;continue}
-        wat(c1,dS,wR,dd,to,ax,ay);if(w2>0){const s0=cl[0],s1=cl[1],s2=cl[2];wat(c2,dS,wR,dd,to,ax,ay);cl[0]=s0+(cl[0]-s0)*w2;cl[1]=s1+(cl[1]-s1)*w2;cl[2]=s2+(cl[2]-s2)*w2}
+        ICEF=0;wat(c1,dS,wR,dd,to,ax,ay);ICE[fi]=ICEF;if(w2>0){const s0=cl[0],s1=cl[1],s2=cl[2];wat(c2,dS,wR,dd,to,ax,ay);cl[0]=s0+(cl[0]-s0)*w2;cl[1]=s1+(cl[1]-s1)*w2;cl[2]=s2+(cl[2]-s2)*w2}
         if(dd<RIM){const Q=PAL[c1],u=1-dd/RIM,nz=NT[nrow+(ax&NM)]*.65+hs(ax,ay,378)*.35;cl[0]+=(Q.sea[0][0]-cl[0])*.25*u;cl[1]+=(Q.sea[0][1]-cl[1])*.25*u;cl[2]+=(Q.sea[0][2]-cl[2])*.25*u;
           if(nz>1-.7*u){const f=T.water.foam*(.4+.6*u);cl[0]+=(Q.foam[0]-cl[0])*f;cl[1]+=(Q.foam[1]-cl[1])*f;cl[2]+=(Q.foam[2]-cl[2])*f}}
         O[o]=cl[0];O[o+1]=cl[1];O[o+2]=cl[2];O[o+3]=255;continue}
@@ -313,6 +314,8 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
   {const c=mkcv(W2,H2);c.getContext('2d').putImageData(FO,0,0);og.drawImage(c,0,0)}
   const keep=(A,R,n)=>{const o=[];let cut=0;for(let k=0,j=0;k<A.length;k+=n,j++){if(DEPF[A[k+1]*W2+A[k]]===R[j])for(let q=0;q<n;q++)o.push(A[k+q]);else cut++}return [Int16Array.from(o),cut]};
   rec.fcv=out;rec.fr=r;[rec.shore,rec.shoreCut]=keep(SH,SR,3);[rec.flow,rec.flowCut]=keep(FLW,FR,5);rec.gms=performance.now()-t0;
+  // (the ice: each game px drawn frozen or not, as rec.wet reads its px (world/ground.js WorldGround.ice); none kept for a chunk with none)
+  {const I=new Uint8Array(w*h);let any=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(ICE[(y*r+(r>>1))*W2+x*r+(r>>1)]){I[y*w+x]=1;any=1}rec.ice=any?I:null}
   yield* tgRecords(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r,CS,WK,LFF,DEPF,TOP,RF,DF,bankF);BF.rec=null}
 
 // the atlas as a labelled sheet: climate ci's (index or name) grounds (each the 16 masks across, a row a variant), then the steps'

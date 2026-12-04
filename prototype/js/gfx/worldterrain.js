@@ -339,6 +339,8 @@ function drawnWater(x,y){x=Math.floor(x);y=Math.floor(y);if(typeof WorldArt==='u
 // from the drawn bank over WATER.draw.ramp px, the lab's (it reads the depth at his px); 0 where no water is drawn)
 function drawnDepth(x,y){return WorldGround.depth(x,y)}
 function drawnWet(x,y){return WorldGround.wet(x,y)}
+// (whether it is drawn as open water a thing wades or swims in: wet, not frozen)
+function drawnOpen(x,y){return WorldGround.open(x,y)}
 function liftAt(x,y){return WorldGround.height(x,y)}
 // (where a thing standing at map px (x, y) is drawn: its y up by its ground's lift, as liftDraw draws it; what is drawn on it after
 //  the scene, out of liftDraw (a blessing's light, the eye over your hero, a quest's mark), there too)
