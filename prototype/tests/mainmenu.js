@@ -48,6 +48,17 @@ window.RUN=()=>{
       const ink=()=>color(past)==='rgb(33, 27, 39)'&&[...past.querySelectorAll(':scope > strong, :scope > span')].every(el=>color(el)===color(past));
       past.classList.add('ui-clicked');ok(ink(),'pressed past card uses dark ink for the title, weapon and description');past.classList.remove('ui-clicked');
       past.setAttribute('aria-selected','true');ok(ink(),'selected past card also uses dark ink');past.removeAttribute('aria-selected');
+      const controls=d.createElement('div');past.parentElement.after(controls);
+      controls.innerHTML='<button class="btn talk-r primary"><b class="talk-k">1</b><small class="talk-out">Reward</small><span class="talk-odds bad">10%</span></button>'+
+        '<button class="fb-choice on"><span><strong>Pick</strong><small>Details</small></span></button><button class="gm-tile ui-clicked"><strong>Army</strong><kbd>C</kbd></button>'+
+        '<button class="rail-i on"><span class="ri-t"><b>Market</b></span><kbd>1</kbd></button><button class="rkact ui-clicked"><span class="rka-t"><b>Recruit</b><small>Cost</small></span><kbd>R</kbd></button>'+
+        '<button class="card menu save-slot ui-clicked"><span class="mt"><strong>Save</strong><span>Day 2</span></span></button><button class="btn ui-clicked"><small>Continue</small></button>';
+      ok([...controls.querySelectorAll('button,strong,small,b,kbd,.mt span')].every(el=>color(el)==='rgb(33, 27, 39)')&&
+        color(controls.querySelector('.talk-odds'))==='rgb(75, 23, 34)','shared gold controls keep labels and shortcuts dark, with distinct readable odds');
+      const screen=d.getElementById('screen'),mode=screen.dataset.mode,pressed=controls.lastElementChild;
+      const fill=w.getComputedStyle(pressed).backgroundImage;screen.dataset.mode='battle';
+      ok(w.getComputedStyle(pressed).backgroundImage===fill&&color(pressed)===color(pressed.firstElementChild),'an open battle panel keeps its own pressed fill and readable label');
+      screen.dataset.mode=mode;controls.remove();
       past.click();ok(ev('G.menu')==='world'&&/New world/.test(d.getElementById('panel').textContent)&&ev('WM')===null,'a past: the New world screen, still no world made');
       d.querySelector('#panel [data-act="ws-back"]').click();ok(ev('G.menu')==='past','its Back: your past again');
       d.querySelector('#panel .nav [data-nav="back"]').click();ok(ev('G.menu')==='new','and Back: your hero')}
