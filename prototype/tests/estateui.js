@@ -69,10 +69,12 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
         'the '+t.ESTATE_AREAS[k].folk+': a card for each '+f.job+' at work there now (not the one out on the road), his own name and portrait, Talk and Recruit ('+inn.map(x=>x.name).join(', ')+')');
       ok(new Set(ws().map(x=>x.name+x.v)).size>1||ws().length<2,'each worker his own name and look, seeded');
       fits('the workers\' area',[['folk',()=>{}]]);
-      c.querySelector('[data-act="es-folk"]').click();ok(G.wk&&q('#panel.railed')&&on()==='folk'&&q('.rwbody .rkact[data-act="wk-hire"]')&&q('.nav [data-nav="back"]').dataset.act==='wk-back','Talk: the worker\'s talk in the window, on the estate\'s rail');
-      fits('the worker\'s window',[['worker',()=>{}]]);
+      // (the worker speaks in the dialogue box, over the estate: the owner, 2026-12-04, "Make sure the dialogue is apply every where"; was its rail)
+      c.querySelector('[data-act="es-folk"]').click();ok(G.wk&&q('#panel.talkbox')&&q('.tbx-rows [data-act="wk-hire"]')&&q('.nav [data-nav="back"]').dataset.act==='wk-back','Talk: the worker speaks in the dialogue box, Hire with his words, Back to the estate\'s people');
+      {const scr=q('#screen'),css=scr.style.cssText;scr.style.cssText+=';width:844px;height:390px';const p=q('#panel'),s=scr.getBoundingClientRect(),r=p.getBoundingClientRect();
+       ok(r.left>=s.left-.5&&r.right<=s.right+.5&&r.bottom<=s.bottom+.5&&p.scrollWidth<=p.clientWidth+1,'at 844 x 390 the worker\'s box fits');scr.style.cssText=css}
       t.act('wk-back');ok(G.mode==='dialog'&&G.est&&!G.wk&&G.estTab==='folk','Back: the '+t.ESTATE_AREAS[k].folk+' again');
-      t.act('es-folk');ok(G.wk&&on()==='folk','(Talk to the '+f.job+'s, as before, opens it too)');t.onEscape();ok(G.est&&!G.wk,'Esc from the worker: the estate again');
+      t.act('es-folk');ok(G.wk&&q('#panel.talkbox'),'(Talk to the '+f.job+'s, as before, opens it too)');t.onEscape();ok(G.est&&!G.wk,'Esc from the worker: the estate again');
       t.act('es-folk');t.act('es-tab','works');ok(G.est&&!G.wk&&G.mode==='dialog'&&on()==='works','another menu from the worker\'s window');
       // recruit one: a Peasant Levy (whatever his trade: the owner, 2026-10-31), the estate a pair of hands short, then someone new
       {world();t.estateMeet(t.estatePick(ash,k));t.act('es-tab','folk');const w=ws().find(x=>x.st==='in'),kk=t.recruitKind(ash,w),before=P.troops[kk]||0,g0=P.gold,h0=t.handsLeft(ash,k);ash.lost={};P.troops={hum_knight:2};t.showEstate();

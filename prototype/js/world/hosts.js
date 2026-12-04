@@ -148,8 +148,9 @@ class Host{
     if(G.quietEvents||G.mode!=='world'||G.modal||Captivity.held)return;
     const o=W.lords.find(l=>!this.askWhy(l)&&!l.inside&&!l.fight&&Math.hypot(l.x-P.x,l.y-P.y)<X.near);if(o&&Math.random()<X.offer)this.offer(o)}
   // (his offer: a page, Accept or Decline)
-  static offer(l){G.mode='dialog';G.hostOffer=l;showPanel('<h2>'+lordName(l)+'</h2><p>'+lordName(l)+' of the '+FACS[l.fac].n+' rides up beside you. “The road is safer for two hosts than one. May I ride with you for a while?”</p>'+
-    '<div class="btns">'+dlgBtn('hs-accept',null,'Accept',this.askWhy(l)||'',true)+'</div>'+nav(null,['hs-decline',null,'Decline']))}
+  // (said in the dialogue box: story/conversation.js PieceSpeaker)
+  static offer(l){G.mode='dialog';G.hostOffer=l;new Conversation(new PieceSpeaker({role:'lord',o:l,key:'host:'+l.id,name:lordName(l),sub:'Of the '+FACS[l.fac].n,replies:[{act:'hs-accept',label:'Accept',why:this.askWhy(l)||'',primary:true}]}))
+    .say(lordName(l)+' of the '+FACS[l.fac].n+' rides up beside you.',true).say('The road is safer for two hosts than one. May I ride with you for a while?').show({close:['hs-decline',null,'Decline']})}
   // ---- phase 3: each day, the realms' campaigns under way kept to their aim, ended when done; a realm at war may begin one
   static campaignDay(){const C=HOSTS.camp;
     for(const L of W.lords.filter(l=>l.campaign)){const c=L.campaign,t=townBy(c.tgt),ms=this.campMembers(L);
@@ -169,8 +170,9 @@ class Host{
     worldEvent({text:'The '+FACS[f].n+' make '+L.name+' their marshal: '+(ms.length+1)+' lords march on '+t.name+'.',fac:[f,t.owner],x:L.x,y:L.y,towns:[t],cls:t.owner===P.fac||t.owner==='player'?'bad':f===P.fac?'good':'',
       past:L.name+' of the '+FACS[f].n+' led '+(ms.length+1)+' lords on '+t.name});
     if(P.fac===f&&!this.under&&!G.quietEvents&&G.mode==='world'&&!G.modal&&!Captivity.held)this.summon(L);return L}
-  static summon(L){G.mode='dialog';G.hostSummon=L;const c=L.campaign;showPanel('<h2>'+lordName(L)+', marshal of the '+FACS[L.fac].n+'</h2><p>A rider brings word: '+lordName(L)+' calls the lords of the '+FACS[L.fac].n+' to march with '+pr(L).him+' on '+c.tgt+'. You serve the realm: will you ride with '+pr(L).his+' host?</p>'+
-    '<div class="btns">'+dlgBtn('hs-summon',null,'Ride with '+pr(L).his+' host',this.under?'You follow another':'',true)+'</div><p class="muted">Declining costs honour with the '+FACS[L.fac].n+' ('+HOSTS.camp.refuse+').</p>'+nav(null,['hs-decline-summon',null,'Decline']))}
+  static summon(L){G.mode='dialog';G.hostSummon=L;const c=L.campaign;new Conversation(new PieceSpeaker({role:'lord',o:L,key:'host:'+L.id,name:lordName(L),sub:'Marshal of the '+FACS[L.fac].n,
+      facts:'<p class="muted">Declining costs honour with the '+FACS[L.fac].n+' ('+HOSTS.camp.refuse+').</p>',replies:[{act:'hs-summon',label:'Ride with '+pr(L).his+' host',why:this.under?'You follow another':'',primary:true}]}))
+    .say('A rider brings word from '+lordName(L)+'.',true).say('The lords of the '+FACS[L.fac].n+' march with me on '+c.tgt+'. You serve the realm: ride with my host.').show({close:['hs-decline-summon',null,'Decline']})}
   // (a member gone its own way; a campaign ended, its line, its members released)
   // (one laying siege goes on with it: thinking afresh began his siege again from its first day)
   static part(l){l.with=null;l.wseq=null;if(!l.dead&&l.state!=='siege')lordThink(l)}

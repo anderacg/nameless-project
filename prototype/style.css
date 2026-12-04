@@ -1468,6 +1468,11 @@ img[src^="art/portrait/game/"]{image-rendering:auto;object-fit:cover;box-sizing:
 .talk-line.you b{color:var(--side-me-fg)}
 .talk-out{display:block;flex-basis:100%;margin-left:24px;color:var(--muted);font-weight:normal;font-size:var(--fs-xs)}
 .talk-r{flex-wrap:wrap}
+/* a building's keeper over its page (ui/town.js keeperHead): their face, name and greeting, and Talk */
+.keeper{display:flex;gap:var(--sp-2);align-items:center;margin-bottom:var(--sp-2);padding:var(--sp-1) var(--sp-2);background:var(--field);border-left:2px solid var(--trim);border-radius:var(--r-sm)}
+.keeper-pic{width:48px;height:48px;object-fit:cover;object-position:top;image-rendering:pixelated;border:1px solid var(--line);border-radius:var(--r-sm);flex:none}
+.keeper-say{flex:1;min-width:0}
+.keeper-say i{color:var(--fg-2)}
 .talk-l{display:inline-flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
 .talk-odds{padding:0 6px;border:1px solid var(--line-2);border-radius:9px;font-size:var(--fs-2xs);font-weight:normal;line-height:16px;color:var(--muted)}
 .talk-odds.good{border-color:var(--good);color:var(--good)}.talk-odds.bad{border-color:var(--danger);color:var(--danger)}

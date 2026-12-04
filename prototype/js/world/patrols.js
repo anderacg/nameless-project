@@ -113,12 +113,14 @@ class Watches{
     const t=townBy(p.home),f=FACS[p.fac],c=crimeAt(t),X=WATCH[watchOf(p)],cap='Captain '+(t?Watches.of(t).all()[watchOf(p)].cap:'');G.pt=p;P.tx=null;G.chase=null;p.cool=6;
     if(hostileTo(p.fac))return startEncounter({kind:'patrol',ref:p,list:p.troops.slice(),title:watchName(p)});
     G.mode='dialog';
-    if(c&&p.fac!=='player')return showPanel('<h2>The '+X.n.toLowerCase()+' of '+p.home+' stops you</h2><p><b>'+cap+'</b>: &ldquo;You have wronged the people of '+p.home+'. Pay '+c.fine+' gold to set it right, or answer for it.&rdquo;</p>'+
-      '<p class="muted">'+p.troops.length+' guards of the <span style="color:'+f.col+'">'+f.n+'</span> (power '+p.power()+' vs your '+partyPower()+'). Refusing makes the '+f.n+' hostile for 20 days.</p><div class="btns">'+
-      dlgBtn('pt-pay',null,'Pay '+c.fine+' gold',P.gold<c.fine?'Not enough gold':'',true)+dlgBtn('pt-fight',null,'Refuse and fight')+'</div>'+nav(null,['pt-run',null,'Run for it']));
+    // (its captain speaks in the dialogue box: story/conversation.js PieceSpeaker)
+    const w={role:'guard',t,key:'watch:'+p.home,name:cap,sub:'The '+X.n.toLowerCase()+' of '+p.home};
+    if(c&&p.fac!=='player')return new Conversation(new PieceSpeaker({...w,facts:'<p class="muted">'+p.troops.length+' guards of the <span style="color:'+f.col+'">'+f.n+'</span> (power '+p.power()+' vs your '+partyPower()+'). Refusing makes the '+f.n+' hostile for 20 days.</p>',
+      replies:[{act:'pt-pay',label:'Pay '+c.fine+' gold',why:P.gold<c.fine?'Not enough gold':'',primary:true},{act:'pt-fight',label:'Refuse and fight'}]}))
+      .say('You have wronged the people of '+p.home+'. Pay '+c.fine+' gold to set it right, or answer for it.').show({close:['pt-run',null,'Run for it']});
     const S=X.say,line=p.fac==='player'?prFill(S.mine,null):bandits.some(b=>patrolLand(p,b.x,b.y))?S.band:S.quiet[G.day%S.quiet.length],rum=t?rumourSay(rumourSource('watch',p.home,t,{from:'the watch of '+p.home})):'';// (news on its land: news.js)
-    showPanel('<h2>'+watchName(p)+'</h2><p class="muted">'+cap+' and '+p.troops.length+' soldiers of the <span style="color:'+f.col+'">'+f.n+'</span>, '+X.beat+' '+p.home+'.</p><p><b>'+cap+'</b>: &ldquo;'+line+'&rdquo;</p>'+(rum?'<p><b>'+cap+'</b>: &ldquo;Keep your eyes open. '+rum+'&rdquo;</p>':'')+'<div class="btns">'+
-      (p.fac==='player'||P.fac===p.fac?'':dlgBtn('pt-attack',null,'Attack (the '+f.n+' turns hostile)'))+'</div>'+nav(null,['dlg-close',null,'Leave']));
+    new Conversation(new PieceSpeaker({...w,sub:watchName(p),facts:'<p class="muted">'+cap+' and '+p.troops.length+' soldiers of the <span style="color:'+f.col+'">'+f.n+'</span>, '+X.beat+' '+p.home+'.</p>',
+      replies:p.fac==='player'||P.fac===p.fac?[]:[{act:'pt-attack',label:'Attack (the '+f.n+' turns hostile)'}]})).say(line).say(rum?'Keep your eyes open. '+rum:'').show({close:['dlg-close',null,'Leave']});
   }
   // its pt- actions: pay the fine, run for it, refuse and fight, attack
   static act(a){

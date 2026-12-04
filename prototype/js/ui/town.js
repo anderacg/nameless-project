@@ -670,12 +670,16 @@ function townPlace(t,tab){
   const p=PLACES[tab]||PLACES.tavern;if(outsideWalls(t)&&p.id!=='trade'||!townShows(t,p.id))return null;
   return p.opens(t)?p:null;
 }
+// a place's keeper over its page (data/dialogue.js KEEPERS, story/conversation.js KeeperSpeaker): their face, name and today's greeting,
+// and Talk (the dialogue box); none for a place shut, turned to one thing (the smith's armour card), one of your buildings, or with no keeper
+function keeperHead(t,p){if(!p||!KEEPERS[p.id]||p.shut(t)||p.view?.(t)||p.id==='fief'&&G.town.bld)return '';const sp=new KeeperSpeaker(p.id,t),pic=sp.art()||sp.pic();
+  return '<div class="keeper">'+(pic?'<img class="keeper-pic" src="'+pic+'" alt="">':'')+'<div class="keeper-say"><b>'+htmlText(sp.name())+'</b>, '+htmlText(sp.K.n)+'<br><i>&ldquo;'+sp.line()+'&rdquo;</i></div>'+railBtn('talk-keeper',p.id,'Talk')+'</div>'}
 function renderTown(){
   // (drawn again from a conversation over it (a lord's audience in its hall): that conversation is over, the town's window yours again;
   // else its buttons go to the conversation still open (the owner, 2026-11-01: "the right panel ... no response"))
   if(G.mode==='dialog'){G.enc=null;G.mode='town'}
   const t=G.town.ref,p=townPlace(t,G.town.tab);
-  KNOWLEDGE.watch();showTown(t,p?p.page(t):townOverview(t));G.town.greet=null;fillIcons();Finder.apply();// (items' pictures, where a page has them: the market's, ui/trade.js)
+  KNOWLEDGE.watch();showTown(t,p?keeperHead(t,p)+p.page(t):townOverview(t));G.town.greet=null;fillIcons();Finder.apply();// (items' pictures, where a page has them: the market's, ui/trade.js)
 }
 // (a quest to report here: straight to the Notices, Back to the overview; else the overview; the crier's proclamations that
 // have reached it: news.js proclaimAt)
