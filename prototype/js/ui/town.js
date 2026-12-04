@@ -329,13 +329,14 @@ class Smithy extends Place{
   // (what a piece takes from your bag: its tier's metal, leather and bowstaves in whole bars; a beast's piece its recipe)
   cmNeed(id){const B=COMMISSION.beast[id];if(B)return {...B};const m=forgeOf(id),o={};for(const g in m)o[g]=Math.max(1,Math.ceil(m[g]-1e-9));return o}
   cmHas(g){return MATS[g]&&!GOODS[g]?invCount('mat',g):goodN(g)}
-  // (its fee: a share of its price; less, for a smith's piece, what is left of your bars at this market)
+  // (its fee: a share of its price; less, for a smith's piece, what is left of your bars at this market: under nothing, the smith
+  // pays you the difference (the owner, 2026-12-04: "Ok go with that"))
   cmFee(id,t){const w=gearPrice(id)*COMMISSION.work;if(COMMISSION.beast[id])return Math.max(1,Math.round(w));ensureEcon(t);const m=forgeOf(id),n=this.cmNeed(id);let left=0;
-    for(const g in n)left+=(n[g]-(m[g]||0))*nextSell(t,g);return Math.max(1,Math.round(w-left))}
+    for(const g in n)left+=(n[g]-(m[g]||0))*nextSell(t,g);return Math.round(w-left)}
   cmWhy(id,t){const n=this.cmNeed(id),s=Object.keys(n).filter(g=>this.cmHas(g)<n[g]);return s.length?'You need '+s.map(g=>n[g]+' '+(MATS[g]&&!GOODS[g]?MATS[g].n:GOODS[g].n).toLowerCase()).join(', '):P.gold<this.cmFee(id,t)?'Not enough gold':''}
   cmTiers(){return FORGE.map((m,k)=>k).filter(k=>Object.keys(FORGE[k]).every(g=>goodN(g)>=1))}
   cmRow(id,t){const I=ITEMS[id],n=this.cmNeed(id),f=this.cmFee(id,t);
-    return '<div class="row"><div class="info"><strong style="color:'+RARITY[I.r]+'">'+I.n+'</strong><small>'+SLOTS[I.slot]+', of your '+Object.keys(n).map(g=>n[g]+' '+(MATS[g]&&!GOODS[g]?MATS[g].n:GOODS[g].n).toLowerCase()).join(', ')+'</small></div><div class="acts">'+railBtn('commission-make',id,'Have it made',this.cmWhy(id,t))+'</div><span class="own gold">'+f+'g</span></div>'}
+    return '<div class="row"><div class="info"><strong style="color:'+RARITY[I.r]+'">'+I.n+'</strong><small>'+SLOTS[I.slot]+', of your '+Object.keys(n).map(g=>n[g]+' '+(MATS[g]&&!GOODS[g]?MATS[g].n:GOODS[g].n).toLowerCase()).join(', ')+(f<0?'; the smith pays you for the rest':'')+'</small></div><div class="acts">'+railBtn('commission-make',id,'Have it made',this.cmWhy(id,t))+'</div><span class="own gold">'+(f<0?'+'+(-f):f)+'g</span></div>'}
   commissionRows(t){const ks=this.cmTiers(),sel=ks.includes(this.cmTier)?this.cmTier:null,bs=Object.keys(COMMISSION.beast).filter(id=>ITEMS[id]&&Object.keys(COMMISSION.beast[id]).some(g=>MATS[g]&&!GOODS[g]&&invCount('mat',g)>0));
     let h='<div class="lab">Have it made, of your own materials</div>';
     h+=ks.length?'<div class="row"><div class="info"><small>Bring the metal and the smith asks only for the work. Its metal:</small></div><div class="acts">'+ks.map(k=>railBtn('commission-tier',k,MATERIALS[k].n+(k===sel?' ✓':''))).join('')+'</div></div>':'<p class="muted">Carry timber, copper and tin, steel, silver, gold, mithril or adamantite, and the smith will make what you ask of it; your trophies too.</p>';
@@ -349,7 +350,7 @@ class Smithy extends Place{
     for(const g in n)playerInventory.take(MATS[g]&&!GOODS[g]?'mat':'good',g,n[g]);
     if(!invAdd('gear',id,1)){for(const g in n)invAdd(MATS[g]&&!GOODS[g]?'mat':'good',g,n[g]);log(BAG_FULL,'bad');return}
     ensureEcon(t);for(const g in m)t.stock[g]=(t.stock[g]||0)+(n[g]-m[g]);
-    P.gold-=f;addRep(t.name,f/120,true);log('The smith of '+t.name+' makes you '+ITEMS[id].n+' of your own materials, for '+f+' gold.','gold');if(typeof updateHUD==='function')updateHUD(true)}
+    P.gold-=f;addRep(t.name,gearPrice(id)*COMMISSION.work/120,true);log('The smith of '+t.name+' makes you '+ITEMS[id].n+' of your own materials, '+(f<0?'and pays you '+(-f)+' gold for the rest of your metal.':'for '+f+' gold.'),'gold');if(typeof updateHUD==='function')updateHUD(true)}
   previewGear(arg,t){this.previewId=this.stock(t)[+arg]||null;this.previewAt=t.name}
   closePreview(){this.previewId=null;this.previewAt=null}
   focus(a){if(a!=='preview-gear')return false;const el=panel.querySelector('.equipment-buy-preview');if(!el)return false;el.focus({preventScroll:true});el.scrollIntoView({block:'start'});return true}

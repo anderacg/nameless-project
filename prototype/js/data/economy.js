@@ -76,7 +76,7 @@ const SMITH_PRICE={metal:.5,lo:.7,hi:1.6};
 // fetch their worth by that good's price there (its price ÷ its base, between lo and hi); the rest their worth as ever
 // commissions (the owner, 2026-12-04: "For Not done, do it": your own materials to a smith; ui/town.js Smithy commission): a piece of
 // any kind and tier made of your materials, its metal, leather and bowstaves (forgeOf) in whole bars from your bag (what is left of a
-// bar the smith's stores', its worth at its market off the fee); work: its fee, a share of the piece's own price. beast: the beasts'
+// bar the smith's stores', its worth at its market off the fee, past it paid to you); work: its fee, a share of the piece's own price. beast: the beasts'
 // own pieces from their trophies (data/monsters.js MATS) and what else each takes; the dragon's none (it leaves no trophy)
 const COMMISSION={work:.4,beast:{fangdagger:{pelt:3,iron:1},fangcharm:{pelt:3},tuskcharm:{tusk:3},clawblade:{tigerpelt:1,iron:1},bearcoat:{bearhide:2,leather:1},
   silkvest:{silk:4,leather:1},widowcloak:{silk:6},trollhide:{trollhide:3,leather:1},trollclub:{trollhide:1,timber:2,iron:1},scorpplate:{venom:4,leather:1},
