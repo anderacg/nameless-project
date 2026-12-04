@@ -44,7 +44,12 @@
     // (the undead (the owner, 2026-12-03: "Add undeads like skeletons, necromancer etc."): a skeleton, bone for skin, a skull's dark
     //  eye and jaw (skull), his ribs showing wherever nothing covers his chest (ribs); a ghoul, grey-green and stooped, a row short in
     //  the chest; a wraith, pale as mist, a skull's eye in its hood)
-    skeleton:{skin:'bone',dup:[12],skull:true,ribs:true,seat:{dup:[]}},ghoul:{skin:'ghoul',drop:[5],skull:true,seat:{drop:[5]}},
+    // (bones: where nothing covers him, only these of his body's cells drawn ('.' left empty), so he reads as bones, not a pale man
+    //  (the owner, 2026-12-04: "they not look like skeleton in our game, please fix it in the current scale"): his arms apart from
+    //  his ribs, his belly hollow but for the spine, each leg a bone)
+    //  (skull: its face to the front, a pale dome, two eye holes, the nose's below; ribs: dark between them, the breastbone pale)
+    skeleton:{skin:'bone',dup:[12],skull:{eyes:[3,5],nose:[4],dome:true},ribs:{bone:4},seat:{dup:[]},bones:['...sss...','...ffs...','...ffs...','..nnnnn..','.ccccccc.','.u.ccc.u.',
+      '.u.bbb.ul','ll..b..ll','hlppppplh','hh.t.t.hh','...t.t...','...t.t...','...k..k..','...k...k.','...o...o.']},ghoul:{skin:'ghoul',drop:[5],skull:true,seat:{drop:[5]}},
     wraith:{skin:'wraith',dup:[12],skull:true,seat:{dup:[]}}};
   /* the materials, each four tones: lit, mid, shade, edge (muted, as the owner's reference) */
   const MAT={
@@ -249,9 +254,11 @@
         if(p.rings&&((x+y)&1))t+=1;if(p.scales&&c.s<3){const dx=(x+((y>>1)&1))&1;t=y&1?dx?2:1:dx?1:0}if(p.polish&&'cbp'.includes(c.r))t=(c.x<=2?0:c.x<=4?1:2)+(c.row===7?1:0)+(c.x===0||c.x===8?1:0)}
       if(slit&&c.r==='f'&&c.row===1){k='black';t=3}
       // (a skull: an eye socket and the jaw's shadow where its face is bare; the ribs: every other row of a bare chest its edge's tone)
-      if(R.skull&&k==='skin'&&c.r==='f'){if(c.row===1&&c.x===4){k='#1a1c26';t=0}else if(c.row===2&&c.x===3)t=3}
-      if(R.ribs&&k==='skin'&&'cb'.includes(c.r)&&c.row%2===1&&c.x>=2&&c.x<=6)t=3;
-      if(c.side==='R'&&!tones[c.r])tones[c.r]=[k,Math.max(0,Math.min(3,t))];if(!dropped(c))put(x,y,k,t)}
+      if(R.skull===true&&k==='skin'&&c.r==='f'){if(c.row===1&&c.x===4){k='#1a1c26';t=0}else if(c.row===2&&c.x===3)t=3}
+      else if(R.skull&&R.skull.eyes&&k==='skin'&&'sf'.includes(c.r)){const K=R.skull;if(c.row===1&&K.eyes.includes(c.x)){k='#1a1c26';t=0}else if(c.row===2&&K.nose.includes(c.x))t=3;else if(K.dome)t=Math.min(t,1)}
+      if(R.ribs&&k==='skin'&&'cb'.includes(c.r)&&c.row%2===1&&c.x>=2&&c.x<=6)t=c.x===R.ribs.bone?1:3;
+      const hollow=R.bones&&k==='skin'&&'cbptk'.includes(c.r)&&R.bones[c.row]&&R.bones[c.row][c.x]==='.';
+      if(c.side==='R'&&!tones[c.r])tones[c.r]=[k,Math.max(0,Math.min(3,t))];if(!dropped(c)&&!hollow)put(x,y,k,t)}
     // (pauldrons: a plate's shoulders out a pixel past his shoulders' row each side, and down over his upper arms' outer edge, lit on
     //  his right, shaded on his left; wherever his shoulders stand in this pose)
     for(const p of parts){if(!p.pauldron)continue;const sh=S.cells.filter(c=>c.r==='n').map(at);if(!sh.length)continue;const y=Math.min(...sh.map(q=>q[1])),xs=sh.filter(q=>q[1]===y).map(q=>q[0]),x0=Math.min(...xs),x1=Math.max(...xs);

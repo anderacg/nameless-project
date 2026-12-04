@@ -11,11 +11,6 @@
    smoke and notes (music) drawn live), each its feet at its point (o.at: at that point of the map, not with the encounter: one
    left behind as it runs), for the map (draw: each piece by its feet in the depth order, at the encounter's own place to the
    screen's pixel: subT) and for its page's banner (pics). The new kinds' pieces are stand-ins until the props of phase 3 */
-function roadPerson(key,race,v,f){const k='rp'+key+race+v+f+(DRESS.clim||'');return spr[k]||(spr[k]=mapPerson(ENC_LOOK[key](race,v),f))}
-function roadRider(key,race,v,f,col,coat){const k='rr'+key+race+v+f+col+coat;return spr[k]||(spr[k]=mapFigure({...ENC_LOOK[key](race,v),team:col||'leather'},f,coat||'horse'))}
-// (a saddled horse with no rider: the map's horse, a saddle and its blanket on its back, a stirrup hanging)
-function roadHorse(coat,f){const k='rh'+coat+f;if(spr[k])return spr[k];const g=pgrid(15,8),hs=drawMapHorse(g,coat,f,2,1),L=pal('leather'),R=pal('red');
-  hs(3,1,L[2]);hs(4,1,L[1]);hs(5,1,L[1]);hs(6,1,L[2]);hs(4,2,R[1]);hs(5,2,R[2]);hs(4,3,'#27272c');g.edge=true;poutline(g);return spr[k]=cellOf(pcanvas(g))}
 /* the scene's own things at the lab's scale (engine/worldflora.js's look: lit from the upper left, a few tones each, no black
    outline): each painted ENC_FINE px a game px (a px a fine px) and drawn figK() of its size as the figures are (dense: drawFig),
    so it stands as large as it did. n: its variant (encVar: the encounter's seed and the piece's place in it) */
@@ -42,19 +37,11 @@ function encLog(g,x0,x1,y){const B=ENC_INK.bark,E=ENC_INK.end;rect(g,B[3],x0,y,x
 function roadCarcass(id){const k='rpc'+id;if(spr[k])return spr[k];const s=critterSprite(id,0),f=s.dense?1:ENC_FINE,h=s.ch||s.height,w=s.width*f,H=h*f,B=ENC_INK.blood;
   return spr[k]=encPic(w,H+2,g=>{encOval(w/2,H-.5,Math.min(9,w/2-1),2,.3,7,(x,y,d)=>rect(g,d<.3?B[2]:d<.7?B[1]:B[0],x,y));rect(g,B[3],(w>>1)-3,H-2,2,1);
     g.save();g.translate(0,H);g.scale(f,-f);g.drawImage(s,0,s.height-h,s.width,h,0,0,s.width,h);g.restore()})}
-// (kneeling: the standing figure with its thighs folded away, ENC_KNEEL rows from its hips, on the ground)
-const ENC_KNEEL=3;
-function roadKneel(key,race,v){const k='rpk'+key+race+v;if(spr[k])return spr[k];const s=roadPerson(key,race,v,0),w=s.width,h=s.height,c=h-6;
-  return spr[k]=mkc(w,h-ENC_KNEEL,g=>{g.drawImage(s,0,0,w,c,0,0,w,c);g.drawImage(s,0,c+ENC_KNEEL,w,h-c-ENC_KNEEL,0,c,w,h-c-ENC_KNEEL)})}
 // (a patch of mud: wet and dark in its middle, drier at its rim, two ruts through it, puddles catching the light; three shapes)
 function roadMud(n){n%=3;const k='rpMud'+n;if(spr[k])return spr[k];const E=ENC_INK.earth,Wt=ENC_INK.wet;
   return spr[k]=encPic(32,8,g=>encOval(16,4.3,15-n,3.3+n*.2,.4,n+3,(x,y,d)=>{const lit=x<14&&y<4?1:x>20&&y>4?-1:0;
     rect(g,E[Math.max(0,Math.min(4,(d>.72?3:d>.4?2:1)+lit))],x,y);
     if((y===3||y===5)&&d<.8&&hash(x,y,n+9)<.7)rect(g,E[0],x,y);else if(d<.45&&hash(x,y,n+5)>.82)rect(g,Wt[y<4?1:0],x,y)}))}
-// (lying: the figure turned a quarter, head to the right, as the battle's fallen are (sprites.js corpseOf), on the ground)
-function roadDown(key,race,v,blood){const k='rpd'+key+race+v+(blood?'b':'');if(spr[k])return spr[k];if(blood){const b=roadDown(key,race,v);return spr[k]=mkc(16,16,g=>{rect(g,'#5a1414',3,13,10,1);rect(g,'#6e1a18',1,14,14,1);rect(g,'#8a2a22',5,14,5,1);rect(g,'#5a1414',3,15,10,1);g.drawImage(b,0,-1)})}
-  const L=pturn(mapGrid(ENC_LOOK[key](race,v),0));let h=L.h;
-  while(h>1&&!L.p.slice((h-1)*L.w,h*L.w).some(Boolean))h--;L.h=h+1;L.p.length=L.w*L.h;L.p.fill(null,h*L.w);L.edge=true;poutline(L);return spr[k]=cellOf(pcanvas(L))}
 // (a building or an object: its model (engine/buildmodels.js) in the climate there, made ENC_FINE times finer (its detail), its
 // shadow under it, the frost's snow on it; sd: its seed, which of its looks)
 function roadBld(type,e,sd=e.seed%4){const c=climAt(e.x,e.y),k='rb'+type+sd+c;if(spr[k])return spr[k];
@@ -132,11 +119,10 @@ class EncounterScene{
       out.push({k,s:ROAD_LIVE.includes(k)?null:dressedIn(dressClimAt(e.x,e.y),()=>this.pic(k,w,e,o,fr,go&&!o.at,encVar(e,dx,dy))),x:o.at?o.at[0]:e.x+dx*m,y:o.at?o.at[1]:e.y+dy,face:(o.face||1)*(o.at?1:m),a:o.a??1,o})}
     return out}
   pic(k,w,e,o,f,go,n=0){const r=e.race||'human',v=o.v||0;
-    if(figsOn()){const s=this.fig(k,w,r,v,o,figPose(f,go));if(s)return s}
-    return k==='walk'?roadPerson(w,r,v,f):k==='stand'?roadPerson(w,r,v,0):k==='kneel'?roadKneel(w,r,v):k==='down'?roadDown(w,r,v,o.blood):k==='soldier'?followerSprite(o.col||ENC_RAIDER,f,v,r,o.band):k==='refugee'?refugeeSprite(f,v):
-      k==='worker'?workerSprite(w,f,r,v):k==='beast'?critterSprite(w,f):k==='cart'?caravanSprite(o.col||'#8a7a5a',f?1+f%CARAVAN_ART.steps:0,f%CARAVAN_ART.turns):k==='bld'?roadBld(w,e):k==='prop'?roadProp(w,e,n):k==='fire'?roadFire(n):k==='cloth'?roadCloth(n):k==='wreck'?roadCart(1):
-      k==='rider'?roadRider(w,r,v,f,o.col,o.coat):k==='horse'?roadHorse(o.coat||'horse',f):k==='carcass'?roadCarcass(w):k==='mud'?roadMud(n):k==='oldcart'?roadCart(0):k==='embers'?roadEmbers(n):k==='bedroll'?roadBedroll(n):k==='basket'?roadBasket(n):k==='barrier'?roadBarrier(o.col||roadCol(e)):null}
-  // (its people as the battle's figures, at the marchers' size (people.js MAP_FIGS; p: its pose, figPose); null: none of them)
+    {const s=this.fig(k,w,r,v,o,figPose(f,go));if(s)return s}
+    return k==='beast'?critterSprite(w,f):k==='cart'?caravanSprite(o.col||'#8a7a5a',f?1+f%CARAVAN_ART.steps:0,f%CARAVAN_ART.turns):k==='bld'?roadBld(w,e):k==='prop'?roadProp(w,e,n):k==='fire'?roadFire(n):k==='cloth'?roadCloth(n):k==='wreck'?roadCart(1):
+      k==='carcass'?roadCarcass(w):k==='mud'?roadMud(n):k==='oldcart'?roadCart(0):k==='embers'?roadEmbers(n):k==='bedroll'?roadBedroll(n):k==='basket'?roadBasket(n):k==='barrier'?roadBarrier(o.col||roadCol(e)):null}
+  // (its people as the battle's figures, at the marchers' size (people.js figRoad and the rest; p: its pose, figPose); null: none of them)
   fig(k,w,r,v,o,p){return k==='walk'?figRoad(w,r,v,p):k==='stand'?figRoad(w,r,v,0):k==='kneel'?figKneel(w,r,v):k==='down'?figDown(w,r,v,o.blood):k==='soldier'?figFollower(o.col||ENC_RAIDER,v,r,o.band,p):
     k==='refugee'?figRefugee(v,'human',p):k==='worker'?figWorker(w,r,v,p):k==='rider'?figRider(w,r,v,o.col,o.coat,p):k==='horse'?figHorse(o.coat||'horse',p):null}
   // the box it covers on the map [x0, y0, x1, y1] (a click anywhere on it, the highlights round it; not what it left behind)

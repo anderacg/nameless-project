@@ -202,10 +202,19 @@ function typeHtml(e){const bt=e.btype;
   return canSpring(e)?'<p class="muted">There is cover here: you can lie in wait beside the road and spring an ambush on them as they pass.</p>':''}
 // (Spring an ambush: your band hidden beside the road, theirs on it in march order; no deployment for either)
 onAct('bt-',a=>{const e=G.enc;if(a==='bt-spring'&&e&&G.mode==='dialog'&&canSpring(e)){e.btype={kind:'ambush',hid:0};if(WORLD_BATTLE.on)e.aware=TravelAwareness.level(e.ref?.src||e.ref);startBattle({enemies:e.list,tournament:false,lv:e.lv||1,deploy:false})}});
+/* the way out barred (the owner, 2026-12-04: "bar the way out, remove it if the dungeon or cave map is not locked. Use only when in
+   small room or boss"): a boss's fight (e.boss: battle/bosses.js), or one inside a room so small (sizes: Interior.sizeOf, a cave's
+   one chamber) there is no getting past them; e.sealed its why: no Leave before it (fleeBtn, flee), no Retreat in it (barredNow:
+   battlecontrol.js withdraw, the Retreat buttons). Woken guardians barred it in every ruin till then. on false: never */
+const WAY_BARRED={on:true,sizes:['hollow']};
+function exitBarred(e){const X=WAY_BARRED;if(!X.on||!e)return null;if(e.boss)return(BOSSES.kinds[e.boss]?.n||'It')+' bars the way out';
+  return Interior.on(e)&&X.sizes.includes(Interior.sizeOf(e))?'no way past them in so small a room':null}
+// (no Retreat in this fight: its encounter's way out barred; never a tournament's or the test bench's)
+const barredNow=()=>!!(B&&!B.opts.tournament&&!B.opts.sandbox&&G.enc?.sealed);
 function startEncounter(e){if(B&&G.mode==='battle')return false;// (none while a fight goes on: the world runs on round one on the map, worldbattle.js openFightWorld)
   if(e.mine==null)e.mine=!!G.youAttack;G.youAttack=false;if(e.lv==null&&e.ref&&e.ref.ld)e.lv=chiefLv(e.ref);// did you start it (you may call that off)? a chieftain's band fights at its level
   if(e.btype==null){const bt=battleTypeFor(e);if(bt)e.btype=bt}// (a battle type: none with terrain off)
-  e.list=e.list||makeEnemies(e.n,e.kind==='camp',e.band);Bosses.meet(e);const env=battleEnv(),wx=Weather.battleText(env.w),ground='<p class="muted">Battleground: '+env.name+'. '+terrainEnvText(env,e.kind,e.btype)+(wx?' '+wx:'')+'</p>',band=BANDS[e.band||'bandits'];G.enc=e;G.mode='dialog';P.tx=null;G.chase=null;
+  e.list=e.list||makeEnemies(e.n,e.kind==='camp',e.band);Bosses.meet(e);if(e.sealed==null)e.sealed=exitBarred(e);const env=battleEnv(),wx=Weather.battleText(env.w),ground='<p class="muted">Battleground: '+env.name+'. '+terrainEnvText(env,e.kind,e.btype)+(wx?' '+wx:'')+'</p>',band=BANDS[e.band||'bandits'];G.enc=e;G.mode='dialog';P.tx=null;G.chase=null;
   const given=!!e.allies;e.allies=e.allies||nearAllies(e);e.foes=e.foes||nearFoes(e);if(!given)Host.decide(e);// (the lords of your host: hosts.js)
   if(!given&&e.kind!=='tourney'){for(const p of cparties())if(!p.fight&&!p.inside&&(inFightReach(e,p)||Host.joins(p)))e.allies.push(forceOf(p));// your companions' parties
     if(e.road&&e.road.k==='caravan')e.allies.push(guardsForce(e.road))}// (the caravan you ride to save: its own guards)
@@ -220,7 +229,7 @@ function startEncounter(e){if(B&&G.mode==='battle')return false;// (none while a
   const vm=vitals(),hurt=reinfHtml(e)+(P.hp<vm[0]*.6?'<p class="bad">You are wounded: '+Math.round(P.hp)+' / '+vm[0]+' health. Rest at an inn or travel to recover.</p>':''),cls=ratio<.6?'good':ratio<1?'gold':'bad',vs='Your power <strong>'+(inside?rating(mine):partyPower())+'</strong> vs <strong>'+rating(e.list,e.lv)+'</strong>, threat <strong class="'+cls+'">'+threat+'</strong>',lord=e.kind==='lord'&&e.ref,f=lord&&FACS[lord.fac];
   if(e.kind==='monster'||e.kind==='cave'){const M=monOf(e.ref),u=ST[M.unit],Y=M.mythic;
     const finds=[M.mat&&'Trophy: '+MATS[M.mat].n+'.',M.gear.length&&'Rare finds: '+M.gear.map(([it])=>'<span style="color:'+RARITY[ITEMS[it].r]+'">'+ITEMS[it].n+'</span>').join(', ')+'.',Y&&Y.hoard&&'It guards a hoard of about '+Y.hoard.gold+' gold.'].filter(Boolean).join(' ');
-    return showPanel('<h2>'+(e.ref.campaignStage?htmlText(e.ref.name):Y?Y.title:(e.kind==='cave'?e.ref.name+': ':'')+M.n+'<span class="muted">, level '+e.lv+'</span>')+'</h2><p>'+(M.undead?UNDEAD.meet+' ':'')+M.d+'</p>'+Bosses.say(e)+'<p>'+(e.ref.id==='wolf'&&e.list.includes(WOLF_ALPHA.unit)||M.mix?Object.entries(countsOf(e.list)).map(([k,n])=>n+' × '+ST[k].n+' ('+ST[k].hp+' hp)').join(', '):e.list.length+' × '+u.n+' ('+u.hp+' hp'+(e.lv>1?', stronger with level':'')+')')+'. '+vsLine(u)+(inside?'. You go in with <strong>'+(mine.length-1)+'</strong> of your band; the rest wait outside.</p>':'. You have <strong>'+P.fighters+'</strong> fighters.</p>')+ground+typeHtml(e)+
+    return showPanel('<h2>'+(e.ref.campaignStage?htmlText(e.ref.name):Y?Y.title:(e.kind==='cave'?e.ref.name+': ':'')+M.n+'<span class="muted">, level '+e.lv+'</span>')+'</h2><p>'+(M.undead?(M.meet||UNDEAD.meet)+' ':'')+M.d+'</p>'+Bosses.say(e)+'<p>'+(e.ref.id==='wolf'&&e.list.includes(WOLF_ALPHA.unit)||M.mix?Object.entries(countsOf(e.list)).map(([k,n])=>n+' × '+ST[k].n+' ('+ST[k].hp+' hp)').join(', '):e.list.length+' × '+u.n+' ('+u.hp+' hp'+(e.lv>1?', stronger with level':'')+')')+'. '+vsLine(u)+(inside?'. You go in with <strong>'+(mine.length-1)+'</strong> of your band; the rest wait outside.</p>':'. You have <strong>'+P.fighters+'</strong> fighters.</p>')+ground+typeHtml(e)+
       (finds?'<p class="muted">'+finds+'</p>':'')+hurt+'<p>'+vs+'</p>'+
       '<div class="btns">'+encounterAttackButtons(e)+(e.ref.campaignStage?'':'<button class="btn" type="button" data-act="auto">Auto-resolve</button>')+fleeBtn(e)+'</div>')}
   if(e.kind==='field')return showPanel('<h2>'+e.title+'</h2><p>You ride into the battle'+(e.allies.length?' beside '+e.allies.map(l=>l.name).join(', '):'')+'.</p>'+ground+hurt+'<p>'+vs+'</p><div class="btns"><button class="btn primary" type="button" data-act="fight">Fight</button><button class="btn" type="button" data-act="auto">Auto-resolve</button><button class="btn" type="button" data-act="flee">Leave them to it</button></div>');
@@ -248,8 +257,7 @@ function fleeOdds(e){
   const rough=terrAt(P.x,P.y)===T_FOREST||terrAt(P.x,P.y)===T_HILL,night=darkness()>.5,feet=mountDef()?.01*skill('ride'):.01*skill('athl');
   return{ch:clamp(.45+1.0*(my/th-1)+(night?.1:0)+(hiddenAt(P.x,P.y)?.1:0)+feet+(has('vanish')&&(rough||night)?.15:0),.1,.9)};
 }
-// the button: Leave, Flee with its odds, or why you cannot (sealed: a fight that cannot be left before the first blow, its why:
-// woken guardians, sites.js Ruins)
+// the button: Leave, Flee with its odds, or why you cannot (sealed: the way out barred, its why: WAY_BARRED)
 function fleeBtn(e,label){if(e.sealed)return '<button class="btn" type="button" data-act="flee" disabled title="'+e.sealed+'">Leave, '+e.sealed+'</button>';const od=fleeOdds(e);if(od.leave)return '<button class="btn" type="button" data-act="flee">'+(label||'Leave')+'</button>';
   return '<button class="btn" type="button" data-act="flee"'+(od.ch<=0?' disabled title="'+od.why+'"':'')+'>Flee, '+(od.ch<=0?od.why:Math.round(od.ch*100)+'% to get away')+'</button>'}
 const ESCAPE_GRACE={foe:.75,world:.5,leave:1};

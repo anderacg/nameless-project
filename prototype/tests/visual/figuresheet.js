@@ -18,7 +18,7 @@ window.RUN=()=>{const o=[],t=T,P=t.P;
   const hero=[];P.gear.weapon=sw;P.gear.offhand=null;hero.push(t.unitSprite('hero',0,true,0,0));P.gear.offhand=sh;hero.push(t.unitSprite('hero',0,true,0,0),t.unitSprite('hero',0,true,0,3),t.unitSprite('hero',0,true,0,t.DEF_POSE));
   P.gear.offhand=null;P.gear.weapon=bw;hero.push(t.unitSprite('hero',0,true,0,0),t.unitSprite('hero',0,true,0,10),t.unitSprite('hero',0,true,0,0,false,true));add('your hero',hero);
   add('battle bodies (bare)',kinds.map(k=>t.unitSprite(k,0,false,1,0,true)));
-  const map=[];for(const r of ['human','dwarf','elf','orc'])for(let v=0;v<6;v++)map.push(t.followerSprite('#3d74d6',2,v,r));for(const j of ['farmer','woodcutter','miner','fisher'])map.push(t.workerSprite(j,1,'human',0),t.workerSprite(j,1,'human',1,true));
+  const map=[];for(const r of ['human','dwarf','elf','orc'])for(let v=0;v<6;v++)map.push(t.figFollower('#3d74d6',v,r,false,2));for(const j of ['farmer','woodcutter','miner','fisher'])map.push(t.figWorker(j,'human',0,3),t.figWorker(j,'human',1,3,true));
   add('the map\'s people',map);
   // (the map's banners: each realm's standard, yours, a companion's, a guard's pennant and the night watch's, a band's rag, a caravan's)
   const bn=[...Object.keys(t.FACS).filter(k=>t.BANNER_DEV[k]).map(k=>({k:'banner',col:t.FACS[k].col,dev:k})),{k:'banner',col:t.FACS.player.col,dev:'crown'},{k:'banner',col:t.FACS.player.col,dev:'star'},

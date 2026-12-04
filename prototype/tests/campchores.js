@@ -13,7 +13,7 @@ Kit.suite(({ok,info})=>{
  const quiet=s=>{s.seen=true;W.monsters=W.monsters.filter(m=>Math.hypot(m.x-s.x,m.y-s.y)>E.folk.danger*4);t.bandits.length=0};
  const near=(s,fr,steps=6)=>{quiet(s);CF.forget(s);Kit.goTo(s.x,s.y+60);G.clock=t.DAY*fr;for(let i=0;i<steps;i++)CF.step(.05);return CF.of.get(s)};
  // ---- the tables
- {const bad=[];for(const [k,c] of Object.entries(CC)){if(!c.n||!c.legs.length)bad.push(k);for(const l of c.legs)if(!Ch.AT[l.at]||l.tool&&!t.MAP_HELD[l.tool]||l.take&&!t.LOADS[l.take]||!(l.time[1]>=l.time[0]&&l.time[0]>0)||l.act&&!['chop','work','kneel'].includes(l.act))bad.push(k+'/'+l.at)}
+ {const bad=[];for(const [k,c] of Object.entries(CC)){if(!c.n||!c.legs.length)bad.push(k);for(const l of c.legs)if(!Ch.AT[l.at]||l.tool&&!t.WPN[l.tool]||l.take&&!t.LOADS[l.take]||!(l.time[1]>=l.time[0]&&l.time[0]>0)||l.act&&!['chop','work','kneel'].includes(l.act))bad.push(k+'/'+l.at)}
   for(const [r,R] of Object.entries(t.ENCAMP_ROLES))for(const c of R.chores||[])if(!CC[c])bad.push(r+':'+c);for(const c of X.any)if(!CC[c])bad.push('any:'+c);
   ok(!bad.length,'every chore ('+Object.keys(CC).length+': '+Object.values(CC).map(c=>c.n).join(', ')+') has its places, tools and loads; every role\'s chores are chores'+(bad.length?' (wrong: '+bad.join(', ')+')':''));
   const Pt=E.day.parts;ok(Pt.every((p,i)=>!i||p[0]>Pt[i-1][0])&&Pt[Pt.length-1][0]===t.NIGHT_AT&&CF.part(.01)==='meal'&&CF.part(.1)==='work'&&CF.part(.19)==='meal'&&CF.part(.25)==='chores'&&CF.part(.4)==='work'&&CF.part(.47)==='fire'&&CF.part(.7)==='night',

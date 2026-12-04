@@ -45,9 +45,9 @@ Kit.suite(({ok,info})=>{const t=T,L=t.BattleLab,D=t.DEATHS,random=Math.random;
    ok(dead.includes(key(V.down))&&t.PX.BEAST_DEATHS.w_deer.includes(V.name),'its battle figure lies dead as a beast does: '+V.name)}
   // ======== the deaths: several to a kind, each its own picture
   {const few=[],same=[];
-   for(const [k,m] of ALL){const S=t.ST[k]||{},need=k==='tiger'?1:S.wildlife?3:S.beast?3:t.corpseOf(unit(k,1)).mount?6:5;if(m.size<need)few.push(k+' '+m.size);
+   for(const [k,m] of ALL){const S=t.ST[k]||{},need=k==='tiger'?1:S.wildlife?3:S.beast?3:t.deathOf(unit(k,1)).bones?2:t.corpseOf(unit(k,1)).mount?6:5;if(m.size<need)few.push(k+' '+m.size);
     const pics=[...m.values()].map(u=>key(draw(u,true)));if(new Set(pics).size!==pics.length)same.push(k)}
-   ok(!few.length,'each kind its deaths: a man 5 (face, back, curl, knees, flung), a rider 6 or more, a beast 3 (the tiger uses its approved side-fall)'+(few.length?': '+few.join(', '):''));
+   ok(!few.length,'each kind its deaths: a man 5 (face, back, curl, knees, flung), a rider 6 or more, a beast 3 (the tiger uses its approved side-fall), a skeleton 2 (bones)'+(few.length?': '+few.join(', '):''));
    ok(!same.length,'each of a kind\'s deaths drawn its own'+(same.length?': '+same.join(', '):''))}
   {const m=ALL.get('hum_foot'),names=[...m.keys()],helm=[...ALL.values()].some(x=>[...x.keys()].some(n=>/helm/.test(n)));
    ok(['face','back','curl','knees','flung'].every(n=>names.some(x=>x.startsWith(n)))&&helm,'a footman: face down, on his back, curled, on his knees, arms flung; some with their helm rolled off ('+names.join(', ')+')');
@@ -88,6 +88,13 @@ Kit.suite(({ok,info})=>{const t=T,L=t.BattleLab,D=t.DEATHS,random=Math.random;
    const c={x:G,y:G,team:1,face:1,sp:t.corpseOf(unit('spider',1)),td:0,dry:false,pool:9,seed:1,wi:0,wx:7,wy:2,skin:t.PPAL.wood[2]};t.DEATH_OF.set(c,unit('spider',1));
    const k0=D.on;D.on=false;const offRed=[...(()=>{const d=data(t.mkc(2*G,2*G,g=>t.drawBody(g,c,1,1)));const s=new Set();for(let i=0;i<d.length;i+=4)if(d[i+3])s.add(d[i]>d[i+1]+30?'r':'g');return s})()].includes('r');D.on=k0;
    ok(offRed,'DEATHS.on false: a spider bleeds red, as before')}
+  // ======== a skeleton comes apart (the owner, 2026-12-04: "Make death animations like bone piles or spread skeleton parts"): both
+  // deaths, its bones a heap or flung apart, its skull among them; mid-fall each bone on its way, apart from the standing figure
+  {const m=ALL.get('skeleton'),names=[...m.keys()].sort(),span=n=>{const b=box(t.deathOf(m.get(n)).body);return b[2]-b[0]};
+   ok(names.join()==='bones pile,bones scatter'&&span('bones scatter')>span('bones pile')+10&&t.deathOf(m.get('bones pile')).bones.length===t.BONES.parts.length,'a skeleton dies as bones: a pile ('+span('bones pile')+' px across) or flung apart ('+span('bones scatter')+' px), never as a man falls');
+   const u=m.get('bones scatter'),mid=box(draw(u,true,true,.6)),end=box(draw(u,true,true,1)),st=box(draw(u,true,true,.1));
+   ok(mid&&end&&st&&mid[2]-mid[0]>st[2]-st[0]&&mid[2]-mid[0]<end[2]-end[0]&&key(draw(u,true,true,.6))!==key(draw(u,true,true,1)),'mid-fall its bones on their way: spreading wider than it stood ('+(st[2]-st[0])+' px), not yet where they land ('+(mid[2]-mid[0])+' of '+(end[2]-end[0])+')');
+   ok(['militia','ghoul'].every(k=>[...ALL.get(k).keys()].every(n=>!/bones/.test(n))),'the living and a ghoul fall as men')}
   // ======== no random draw: the picks, the sprites and every frame of the falls
   {let n=0;Math.random=()=>{n++;return random()};
    try{for(const [k,m] of ALL)for(const u of m.values()){t.deathOf(u);for(const q of [0,.3,.55,.8,1])draw(u,true,true,q)}}finally{Math.random=random}

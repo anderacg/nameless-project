@@ -45,6 +45,22 @@ Kit.suite(({ok,info})=>{
   // ---- a ruin's guardians: its cellars
   {const ru=W.sites.find(s=>s instanceof t.Ruins);if(ru){Kit.world();Kit.goTo(ru.x,ru.y+30);ru.guardFight(ru.guardRoll?ru.guardRoll():{id:'wolf',n:3,lv:1});t.act('fight');const b=B();
     ok(b&&b.inside==='cellar'&&b.interior.X.box,'a ruin’s guardians: fought in its cellars, square-cut');t.B=null;t.fieldDone();Kit.world()}}
+  // ---- the way out barred only in a room so small (the owner, 2026-12-04: "bar the way out, remove it if the dungeon or cave map is
+  // not locked. Use only when in small room or boss"; battle/engage.js WAY_BARRED): a hollow's fight, no Leave and no Retreat; a cave's open
+  {const sz=t.Interior.sizeOf;try{Kit.world();const pick=()=>{const r=t.partyRoster(P),gs=r.groups.filter(x=>x.count>0);return{g:{[gs[0].id]:2},comps:[]}};
+    t.Interior.sizeOf=()=>'hollow';t.caveFight(cave,2,pick());const e=G.enc;
+    ok(e&&/small a room/.test(e.sealed||'')&&Kit.q('[data-act="flee"]').disabled,'a hollow, one chamber: the way out barred, no Leave ('+e.sealed+')');
+    t.act('fight');const b=B();if(b.ready)t.beginFight();const g=Object.values(b.groups).find(g=>g.player&&t.grpUnits(g.id).length);g.withdraw();
+    ok(g.order!=='withdraw','and no Retreat in its fight');b.over=true;t.B=null;t.fieldDone();Kit.world();
+    t.Interior.sizeOf=()=>'cave';t.caveFight(cave,2,pick());ok(!G.enc.sealed&&!Kit.q('[data-act="flee"]').disabled,'a cave of several chambers: the way out open');Kit.world()}finally{t.Interior.sizeOf=sz}}
+  // ---- a narrow mouth is still the way out (the owner, 2026-12-04: "make caves or ruins map able to retreat via entrance"): with
+  // EXITS.min past any mouth (battle/morale.js exitSpans finds none), the one exit is still the mouth, and those withdrawing leave by it
+  {const min0=t.EXITS.min;try{t.EXITS.min=9999;Kit.world();const r=t.partyRoster(P),gs=r.groups.filter(x=>x.count>0),pick={g:{[gs[0].id]:2},comps:[]};
+    t.caveFight(cave,2,pick);t.act('fight');const b=B(),m=b.interior.rooms[0],e=b.exits&&b.exits[0];if(b.ready)t.beginFight();
+    ok(b.exits.length===1&&e.side==='W'&&e.a<=m.y&&e.b>=m.y,'a narrow mouth: still the one way out ('+JSON.stringify(b.exits)+', the mouth at y '+m.y.toFixed(0)+')');
+    for(const g of Object.values(b.groups))if(g.team===0)g.withdraw();let n=0;while(!b.over&&n<1600){t.updateBattle(.05);n++}
+    ok(b.over&&units(0).every(u=>u.left||u.hp<=0),'withdrawn: they leave by it and the fight ends ('+(n*.05).toFixed(0)+' s; '+units(0).filter(u=>u.left).length+' left)');
+    t.B=null;t.fieldDone();Kit.world()}finally{t.EXITS.min=min0}}
   // ---- two kinds of hideout (the owner, 2026-11-06): a camp of tents, fought on the map as before; a bandit lair (a cave's mouth
   // or a dug tunnel), fought inside
   {const H=W.sites.filter(s=>s instanceof t.Hideout&&!(s instanceof t.GoblinCamp)&&!s.within),camp=H.find(s=>!s.tunnel),lairs=H.filter(s=>s.tunnel);

@@ -15,8 +15,6 @@ Kit.suite(({ok})=>{
   ok(r.per===3&&r.carry,'a big site: two builders and one carrying planks in')}
  {const r=run(16,'human',8);ok(r.per===1&&!r.carry,'a small one: its one builder')}
  {const r=run(32,'orc',8);ok(r.per===2&&r.carry&&r.races.has('orc'),'a middling one: a builder and a carrier')}
- {const was=t.MAP_FIGS.on;t.MAP_FIGS.on=false;let n=0;const ws=window.workerSprite;window.workerSprite=(...a)=>{n++;return ws(...a)};
-  try{t.drawSite(t.mkc(32,32,()=>{}),40,100,32,.5,false,7,'human')}finally{window.workerSprite=ws;t.MAP_FIGS.on=was}ok(n===1,'off the battle\'s figures: the small builder as before')}
  ok(t.LOADS.builder&&t.LOAD_ART.planks,'the carrier\'s planks: a load of their own');
  ok(!ERR.length,'no runtime errors'+(ERR.length?': '+ERR[0]:''));
 });

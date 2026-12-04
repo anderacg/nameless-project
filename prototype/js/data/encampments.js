@@ -54,7 +54,7 @@ const ENCAMP_ROLES={
 /* a camp's chores (the owner, 2026-11-29: "make them have chore to do not just sitting only at the camp fire, give them some
    schedule"; world/encampments.js CampChore): n (what he is doing, told on him), and its legs in turn, each a walk to a place of
    the camp (at) and a while there (time s, [least, most]) seen at it (act: chop, an overhead blow again and again; work, a swing;
-   kneel; none: standing), a tool in his hand the while (tool: gfx/people.js MAP_HELD), and what he has on his back when he leaves
+   kneel; none: standing), a tool in his hand the while (tool: gfx/people.js WPN), and what he has on his back when he leaves
    it (take: gfx/people.js LOADS, a pail the churn, firewood the logs, stores a sack, forage a basket; null: put down).
    The places (CampChore.AT): fire (beside it), pot (at it, the cook's side), pile (the woodpile; none: a chopping place by the fire),
    water (the bank of the nearest water within ENCAMP.chores.reach tiles; none: its barrels), wood (the nearest wood's edge within

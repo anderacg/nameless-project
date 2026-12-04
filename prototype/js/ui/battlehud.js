@@ -72,7 +72,7 @@ function figCrop(sp){const n=sp.width,S=Math.min(n,Math.max(sp.cw||n,(sp.ch||n)+
 // (a figure as a picture, kept with that very figure: a character's (sprites.js CharFigure.pic))
 const FIGURE_PICS=new WeakMap();
 function figurePic(sp){let u=FIGURE_PICS.get(sp);if(u==null){try{u=figCrop(sp)}catch(e){u=''}FIGURE_PICS.set(sp,u)}return u}
-const workerPic=(job,race,v)=>spritePic('wk:'+job+':'+race+':'+(v??1),()=>workerSprite(job,0,race,v??1));
+const workerPic=(job,race,v)=>spritePic('wk:'+job+':'+race+':'+(v??1),()=>figWorker(job,race,v??1,0));// (the map's worker as the battle's figure, as the townsfolk's: the old small one gone, the owner, 2026-12-04)
 const critterPic=id=>spritePic('cr:'+id,()=>critterSprite(id));// an animal (critters.js)
 const personPic=(look,race,v)=>spritePic('ps:'+look+':'+race+':'+(v||0),()=>personSprite(look,race,v||0,0));
 // the kind most of a group is (its card's picture and its numbers)

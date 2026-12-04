@@ -4,7 +4,7 @@
 
 The owner, 2026-11-14: "Can you remove the battle area for hunting? The hunting is just using the same world speed and battle sprites and hunt drops, trophy required player to click at carcass to loot them. This is also the same as monsters etc." Asked to choose, the owner picked: the world keeps running, every fight on the map, and the loot in a window where you decide what to take and look it over.
 
-Status: **built 2026-11-14**, extended for continuous encounters on 2026-11-22 (section 5 supersedes the older meeting, exclusion-zone and results-window rules below). Switches: `OPEN_FIGHT` (`battle/worldbattle.js`) and `CARCASS` (`data/drops.js`). Tests: `tests/openfights.js`, `tests/carcasses.js` and `tests/fallenlife.js` (yours too, looters, clearers).
+Status: **built 2026-11-14**, extended for continuous encounters on 2026-11-22 (section 5 supersedes the older meeting, exclusion-zone and results-window rules below). Switches: `OPEN_FIGHT` (`battle/worldbattle.js`) and `CARCASS` (`data/drops.js`). Tests: `tests/openfights.js`, `tests/carcasses.js` and `tests/fallenlife.js` (yours too, looters, clearers). 2026-12-04: a fight that catches you scouting or searching a place (a cave, a crypt, ruins, a hideout, an estate) is fought on the map, its own coming out of its door (`DoorOut`, `DOOR_OUT`; `tests/doorout.js`).
 
 ## 1. No ring
 

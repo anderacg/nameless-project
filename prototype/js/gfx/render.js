@@ -8,7 +8,7 @@ function drawHost(n,col,x,y,dir,wd,seed,race,band){
   const k=hostSize(n);if(!k)return;const pts=[];
   for(let i=0;i<k;i++){const row=Math.floor(i/3),c=i%3,j=hash(i,seed|0,7);pts.push([x-dir*(6+row*4+(c===1?2:0))+Math.round(j*2-1),y-2+(c-1)*3+(row%2),i])}
   pts.sort((a,b)=>a[1]-b[1]);
-  for(const [px,py,i] of pts){const f=wd==null?0:Math.floor(wd/WALK.foot+i*WALK.n*.325)%WALK.n,s=followerSprite(col,f,(i+(seed|0))%6,race,band);ctx.save();ctx.translate(Math.round(px),Math.round(py));if(dir<0)ctx.scale(-1,1);ctx.drawImage(s,-8,-14);ctx.restore()}
+  for(const [px,py,i] of pts){const f=wd==null?0:Math.floor(wd/WALK.foot+i*WALK.n*.325)%WALK.n,s=figFollower(col,(i+(seed|0))%6,race,band,figPose(f,wd!=null));drawFig(s,Math.round(px),Math.round(py),dir)}
 }
 // a mover's step on the map (doc §10.2, R13): its frame by how far it has walked (parties.js frameOf: a frame each stride px, n a
 // cycle), so the feet keep to the ground at every speed; 0 standing, once it has not moved for a moment (STILL_MS: a frame or two
@@ -209,7 +209,7 @@ function bannerFine(b,f,r){f=f?1:0;const key='bnf'+b.k+b.col+b.dev+f+r;if(spr[ke
       i0=(trade?1:pen?1:(N.dev!=null?N.dev:0)+F[0])*r,j0=(trade?0:pen?Math.min(2,h0-T.length):F[1])*r,dev=new Map();
     T.forEach((row,y)=>[...row].forEach((c,x)=>{if(c!=='.')for(let v=0;v<r;v++)for(let u=0;u<r;u++)dev.set((i0+x*r+u)+','+(j0+y*r+v),C[c])}));
     for(const [p,c] of dev){const [i,j]=p.split(',').map(Number);if(at.has(p))s(x0+i,at.get(p),c)}}
-  g.edge=true;poutline(g);const c=pcanvas(g);c.px=p0;c.py=foot+1;return spr[key]=c}
+  poutline(g);const c=pcanvas(g);c.px=p0;c.py=foot+1;return spr[key]=c}
 // (a banner planted on a pole, its foot at (x, y) in game px, waving on the clock: bannerFine where the scene has fine px, else the
 // map's flag (structures.js drawFlag))
 function drawPoleBanner(b,x,y,seed){const r=sceneRes();if(r<=1){drawFlag(b,x,y,seed);return}const s=bannerFine(b,Math.floor(performance.now()/400+(seed||0))%2,r);
@@ -466,7 +466,7 @@ class WorldFrame{
     // (marching: you are one of your army, in your own place in it: march.js)
     // (pitching camp: your men stand by while the tents go up, world/campsite.js)
     if(!P.stay&&(!P.camp||WORLD_BATTLE.on&&CampSite.pitching('you',partySize()))&&!B?.world){if(WORLD_BATTLE.on){marchDraw(ents,P,cam)}
-      else{ents.push({x:P.x,y:P.y,own:1,id:P,f:()=>{subT(P);const sx=Math.round(P.x-cam.x),sy=Math.round(P.y-cam.y),m=mountDef(),go=mapStepping(P,atGoal()),s=partySprite('#e8b94a',m?m.col:'',go?frameOf(P,m?WALK.ride:WALK.foot,WALK.n):0);
+      else{ents.push({x:P.x,y:P.y,own:1,id:P,f:()=>{subT(P);const sx=Math.round(P.x-cam.x),sy=Math.round(P.y-cam.y),m=mountDef(),go=mapStepping(P,atGoal()),s=marchLeaderSprite(P,go?frameOf(P,m?WALK.ride:WALK.foot,WALK.n):0);
       ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(sx-(m?6:3),sy-1,m?12:6,2);drawHost(partySize(),'#3d74d6',sx-(m?P.dir*4:0),sy+2,P.dir,go?WALKED.get(P)||0:null,5,P.race);ctx.save();ctx.translate(sx,sy-10);ctx.scale(P.dir,1);ctx.drawImage(s,-(s.width>>1),13-s.height);ctx.restore()}})} }
     GateFile.draw(ents,cam);GateFile.camps(ents,cam,V);// (armies filing in at a gate, camps by a gate with no room: world/gatefile.js)
     drawFolk(ents,cam,V);drawTownFolk(ents,cam,V);Hunters.drawAll(ents,cam,V);drawCaravans(ents,cam,V);drawShips(ents,cam,V);drawRefugees(ents,cam,V);drawRoad(ents,cam,V);drawFights(ents,cam,V);
@@ -657,7 +657,7 @@ function opaqueBox(s){if(s._ob)return s._ob;const d=s.getContext('2d', { willRea
   for(let y=0;y<s.height;y++)for(let x=0;x<s.width;x++)if(d[(y*s.width+x)*4+3]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}return s._ob=x1<0?[0,0,0,0]:[x0,y0,x1,y1]}
 // a party's leader as drawn (L: its look; f: the step, 0 to PEOPLE_STEPS-1): his picture, its cell's top left on the map and whether it faces
 // left. The cell's bottom is 3 below his place (a rider in the same 16 cell: the same feet, his banner taller)
-function partyFig(o,L,f){const s=WORLD_BATTLE.on?marchLeaderSprite(o,f):L.bandit?banditSprite(f):partySprite(L.col,L.rider==='horse'?C.horse:'',f,L.race);return{s,x:o.x-(s.width>>1),y:o.y+3-s.height,flip:L.dir<0}}
+function partyFig(o,L,f){const s=marchLeaderSprite(o,f);return{s,x:o.x-(s.width>>1),y:o.y+3-s.height,flip:L.dir<0}}
 // (the rows above a leader's cell top his label clears: his highest pixel in either step, so it stands still as he walks)
 const figTop=(L,o=P)=>Math.min(...[...Array(PEOPLE_STEPS).keys()].map(f=>{const s=partyFig(o,L,f).s;return 16-s.height+opaqueBox(s)[1]}));
 // every party in sight, one way (Party.draw: its host, its leader's figure, a torch on a night watch, its label)

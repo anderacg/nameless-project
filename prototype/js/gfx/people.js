@@ -130,10 +130,11 @@ const PEOPLE_LOOK={
   beastcaller:{helm:'antlered',outer:'forest',inner:'olive',weapon:'staff',sig:{feather:'#d4482a',strap:'leather'}},
   band_tamer:{helm:'bandana',outer:'leather',inner:'fur',weapon:'whip',outlaw:'own',sig:{strap:'#8a909c'}},band_netter:{helm:'hood',hood:'dark',outer:'cloth',weapon:'net',outlaw:'own'},
   gob_tamer:{race:'goblin',helm:'skull',outer:'fur',weapon:'whip',lead:true},gob_netter:{race:'goblin',helm:'hood',hood:'olive',outer:'leather',weapon:'net'},
-  // (the undead (data/undead.js; the owner, 2026-12-03): a skeleton in rusted iron under an old kettle helm, sword and a shield of
-  //  rotten planks, or bare to his ribs (dollfigs.js dollParts: by the man); its archer bare-headed with a bow; a ghoul in grave rags,
+  // (the undead (data/undead.js; the owner, 2026-12-03): a skeleton bare, its skull and ribs, grave rags at its loins, sword and a
+  //  shield of rotten planks (no armour: the owner, 2026-12-04: "Skeletons should not have an armor except if I tell you to draw one",
+  //  "Only like skeleton bosses may wear armor": a look's armored); its archer the same with a bow; a ghoul in grave rags,
   //  clawing bare-handed; a wraith pale as mist in its shroud and hood, a blade of its own; the Necromancer robed and hooded in it, his staff)
-  skeleton:{helm:'kettle',outer:'rustiron',weapon:'sword',shield:'plank'},skel_archer:{helm:'bare',outer:'rustiron',weapon:'bow'},
+  skeleton:{helm:'bare',outer:'grave',weapon:'sword',shield:'plank'},skel_archer:{helm:'bare',outer:'grave',weapon:'bow'},
   ghoul:{helm:'bare',outer:'grave',weapon:null},wraith:{helm:'hood',hood:'spectre',outer:'spectre',weapon:'sword'},
   necromancer:{helm:'hood',hood:'shroud',outer:'shroud',inner:'grave',weapon:'staff',robe:true,hair:'grey'}
 };
@@ -170,9 +171,9 @@ const pal=k=>Array.isArray(k)?k:PPAL[k]||(typeof k==='string'&&k[0]==='#'?rampOf
 const pgrid=(w,h)=>({w,h,p:new Array(w*h).fill(null)});
 const pset=(g,x,y,c)=>{x=Math.round(x);y=Math.round(y);if(x>=0&&y>=0&&x<g.w&&y<g.h)g.p[y*g.w+x]=c||null};
 const pget=(g,x,y)=>x>=0&&y>=0&&x<g.w&&y<g.h?g.p[y*g.w+x]:null;
-// (a paper doll's body (g.body: its pixels, dollfigs.js) wears no outline: only what is not the body is outlined. With the dolls'
-// edge (DOLL_FIGS.edge, the owner's reference: no outline anywhere), the rest wears none either: its own pixels at its silhouette's
-// edge a shade darker (DOLL_FIGS.edgeK), the body's untouched: a figure with a doll's body (g.body), or a mount drawn alone (g.edge))
+// (no outline anywhere (the owner's reference; the old navy line gone for good, the owner, 2026-12-04: "remove those old sprite that
+// have outer line completely"): a picture's own pixels at its silhouette's edge a shade darker (prim; DOLL_FIGS.rim off: edgeK), a
+// paper doll's body (g.body: its pixels, dollfigs.js) untouched)
 // (no pinholes (the owner, 2026-11-07: "fix any weird transparent pixel"): a gap of up to 3 px shut in by the figure, left where
 // two parts meet, takes the colour most of its neighbours share (never an eye copied, which stands alone))
 function pfillHoles(g){const w=g.w,h=g.h,seen=new Uint8Array(w*h),q=[];for(let i=0;i<w*h;i++){if(seen[i]||g.p[i])continue;const R=[];let open=false;q.push(i);seen[i]=1;
@@ -202,10 +203,9 @@ function prim(g){const w=g.w,h=g.h,hx=c=>[parseInt(c.slice(1,3),16),parseInt(c.s
     lit=X&&clr(x-1,y)||Y&&clr(x,y-1),dark=X&&clr(x+1,y)||Y&&clr(x,y+1);
     if(lit||dark)R.push([y*w+x,PX.rim([hx(c)],dark&&!lit?DOLL_FIGS.rimK:DOLL_FIGS.rimLit)])}
   for(const [i,c] of R)g.p[i]='#'+c.map(v=>v.toString(16).padStart(2,'0')).join('')}
-function poutline(g){const B=g.body,on=(x,y)=>!!pget(g,x,y)&&!(B&&B.has(y*g.w+x));
-  if(DOLL_FIGS.on&&DOLL_FIGS.edge&&(B||g.edge)){pfillHoles(g);if(DOLL_FIGS.rim){prim(g);pfillHoles(g)}else{const e=[];for(let y=0;y<g.h;y++)for(let x=0;x<g.w;x++){if(!on(x,y))continue;if(!pget(g,x-1,y)||!pget(g,x+1,y)||!pget(g,x,y-1)||!pget(g,x,y+1))e.push([x,y])}
-    for(const [x,y] of e){const c=pget(g,x,y);if(c&&c[0]==='#'&&c.length===7)pset(g,x,y,PX.shade(c,DOLL_FIGS.edgeK))}}return}
-  const o=[];for(let y=0;y<g.h;y++)for(let x=0;x<g.w;x++)if(!pget(g,x,y)&&(on(x-1,y)||on(x+1,y)||on(x,y-1)||on(x,y+1)))o.push([x,y]);for(const [x,y] of o)pset(g,x,y,PEOPLE_OUT)}
+function poutline(g){const B=g.body,on=(x,y)=>!!pget(g,x,y)&&!(B&&B.has(y*g.w+x));pfillHoles(g);
+  if(DOLL_FIGS.rim){prim(g);pfillHoles(g);return}const e=[];for(let y=0;y<g.h;y++)for(let x=0;x<g.w;x++){if(!on(x,y))continue;if(!pget(g,x-1,y)||!pget(g,x+1,y)||!pget(g,x,y-1)||!pget(g,x,y+1))e.push([x,y])}
+  for(const [x,y] of e){const c=pget(g,x,y);if(c&&c[0]==='#'&&c.length===7)pset(g,x,y,PX.shade(c,DOLL_FIGS.edgeK))}}
 // (the grid turned a quarter clockwise, pixel for pixel: what stood up now lies, head to the right)
 function pturn(g){const r=pgrid(g.h,g.w);if(g.body)r.body=new Set();for(let y=0;y<g.h;y++)for(let x=0;x<g.w;x++){const c=g.p[y*g.w+x];if(!c)continue;const j=x*r.w+(g.h-1-y);r.p[j]=c;if(g.body&&g.body.has(y*g.w+x))r.body.add(j)}return r}
 // (g's part from (x0, y0), w × h, as a grid of its own; ptop: g's first row with a pixel, g.h if none)
@@ -230,7 +230,7 @@ function lookOf(type,team,hero,v,cid,cg,heroGear=hero?P.gear:null){
     robe:L.robe,surcoat:L.surcoat,cape:L.cape,mount:L.mount,barded:L.barded,shortHair:v%2===0,scar:L.scar,armor:hero?L.armor:st?armorOf(st):'none'};
   // (a goblin's own variants (the owner, 2026-11-08: "they might not wear a top, only leather bottoms"): every other one bare to the
   // waist, his breeches leather or dark; a leader always clothed: dollfigs.js dollParts)
-  if(UNDEAD_RACES.includes(race)){o.hairStyle='bald';o.beard=null;o.bareTop=race==='ghoul'||race==='skeleton'&&v%2===1}// (the undead: bald; a ghoul and every other skeleton bare to the waist)
+  if(UNDEAD_RACES.includes(race)){o.hairStyle='bald';o.beard=null;o.bareTop=race==='ghoul'||race==='skeleton'&&!L.armored}// (the undead: bald; a ghoul and a skeleton bare to the waist, but one armoured (a boss's))
   if(race==='goblin'){o.hairStyle='bald';if(!L.lead&&L.outer!=='fur'){o.bareTop=v%2===1;o.legs=v%3===0?'dark':'leather'}}// (and bald, as his reference)
   if(L.outlaw==='own')o.outlaw=true;else if(L.outlaw){const D=OUTLAW_DRESS;o.outlaw=true;o.helm=D.helm[(v+D.helm.indexOf(L.helm)+6)%D.helm.length];o.outer=D.cloth[(v*5+1)%D.cloth.length];o.inner=D.inner[v%D.inner.length];if(o.helm==='hood')o.hood=D.hood[v%D.hood.length]}
   if(L.plain){o.helm=race==='orc'&&PLAIN_HELM[v]==='hood'?'bare':PLAIN_HELM[v];o.outer=PLAIN_CLOTH[v]}
@@ -333,7 +333,7 @@ function drawFigureBody(g,o,ox,oy,walk,style,atk,cut){
   if(h==='crown'){set(6,1,PPAL.gold[1]);set(7,1,PPAL.red[1]);set(8,1,PPAL.gold[2]);set(6,0,PPAL.gold[0]);set(8,0,PPAL.gold[1])}
   if(h==='circlet'){set(5,2,PPAL.gold[1]);set(6,2,PPAL.gold[0]);set(7,2,PPAL.teal[0]);set(8,2,PPAL.gold[1]);set(9,2,PPAL.gold[2])}
   if(h==='skull'){const W=PPAL.white;set(6,1,W[0]);set(7,1,W[1]);set(8,1,W[1]);set(5,2,W[1]);set(6,2,PEOPLE_OUT);set(7,2,W[1]);set(8,2,PEOPLE_OUT);set(9,2,W[2])}
-  if(h==='bandage'){set(5,3,'#d8d2c4');set(6,3,'#f2efe6');set(7,3,'#f2efe6');set(8,3,'#a8302a');set(9,3,'#d8d2c4')}// (a bandage round the brow, blood on it: one tended on the road, MAP_FIGS)
+  if(h==='bandage'){set(5,3,'#d8d2c4');set(6,3,'#f2efe6');set(7,3,'#f2efe6');set(8,3,'#a8302a');set(9,3,'#d8d2c4')}// (a bandage round the brow, blood on it: one tended on the road)
   if(rig)rigLimbs(g,o,ox,oy+bob,rig,sh,false);
   // (the hand: rigged, the fore fist (the weapon in it); else before the belt, moved with the body as it glances or shifts)
   const f=rig&&o.held&&rig.fore[2],hand=f?[ox+f[0],oy+bob+f[1]-(f[1]>=9?sh:0)]:[ox+11+(nd?nd.body[0]:0),oy+bob+10-sh+(nd?nd.body[1]:0)],gy=o.guardUp==='low'?8:5;
@@ -783,106 +783,18 @@ function peopleSprite(o,pose,bare){
   const R=GEAR.room;
   if(o.mount){const wolf=(o.mount==='wolf'||o.mount==='warg')&&window.PX&&PX.wolf,seatX=wolf?PX.wolf.riderX:window.PX&&PX.flySeat&&PX.flySeat(o.mount)?PX.flySeat(o.mount)[1]:0,box=mountMetrics(o.mount),g=pgrid(box.w+2*R,box.h+R),top=drawMount(g,o.mount==='ram'?{...o,ridden:true}:o,walk,R,R),rideY=top-6+RIDER_POSTURE.sink,A=drawMountedRider(g,{...o,shield:null,offShield:null},6+R+seatX,rideY,style,atk,walk>=0?(walk>=4?RIDER_POSTURE.gallop:RIDER_POSTURE.walk):0);
     // the rider's leg down the mount's side (the owner, 2026-11-04: the rider looked low, "show more of him"): his thigh forward
-    // from the hip over the cloth, the knee, the shin down the horse's side and his foot, outlined on its own so it reads
-    // against the cloth (RIDER_LEG: [x, y from the seat row, letter] each)
-    const leg=RIDER_LEG.map(([x,y,k])=>[x+R+seatX,top+y,riderLegCol(o,k,x,y)]),on=new Set(leg.map(([x,y])=>x+','+y));
-    if(!(DOLL_FIGS.on&&DOLL_FIGS.edge&&g.body))for(const [x,y] of leg)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=(x+dx)+','+(y+dy);if(!on.has(k)){on.add(k);pset(g,x+dx,y+dy,PEOPLE_OUT)}}
+    // from the hip over the cloth, the knee, the shin down the horse's side and his foot (RIDER_LEG: [x, y from the seat row,
+    // letter] each)
+    const leg=RIDER_LEG.map(([x,y,k])=>[x+R+seatX,top+y,riderLegCol(o,k,x,y)]);
     for(const [x,y,c] of leg)pset(g,x,y,c);return FigureRig.frame(g,R,box.w,A,box.h-(rideY-R),false,R+box.axis)}
   const g=pgrid(24+2*R,19+R),A=drawFigure(g,o,4+R,3+R,walk,style,atk);return FigureRig.frame(g,R,24,A,o.short?15:16,!!o.held&&(blow||pose===FLINCH_POSE),4+R+(g.body?FIG_AXIS.doll:FIG_AXIS.template));
 }
 
-/* the world map's own figures (doc/WORLD_DESIGN.md §10.1), smaller than the battle's, so a person is clearly smaller than a
-   house: a person 4 × 9 inside the outline (6 × 10 with it, over the outline under the feet; a dwarf a row shorter), a 3-px head,
-   the shoulders and the front in the side's colours, a belt, legs and feet. PEOPLE_MAP_T uses the battle template's letters
-   (lettersOf), so every look maps one to one; a small helm, beard, shield, cape and load go over it, and what is in the hand
-   stands in a column before him (MAP_HELD). walk 0 to PEOPLE_STEPS-1, a step each WALK.foot px walked (render.js stepOf), 0
-   standing (MAP_WALK). cut: only the rows down to it (a rider, a sailor at the rail). Since 2026-11-01 the map's people are the
-   battle's figures (MAP_FIGS, below): these stay for the map off the march (WORLD_BATTLE.on false), the menu's art, the cards,
-   and MAP_FIGS.on false */
-const PEOPLE_MAP_T=['.112','.2se','..tu','apqc','bpqd','bqrd','bkld'];
-/* the map's walk, PEOPLE_STEPS frames, facing right: the near leg's x and the far leg's on the legs' row (L, M: a hip each), and
-   the feet, [x, lifted] (a lifted foot drawn on the legs' row, nothing under it). Passing (the feet together; 0 is standing too),
-   the far foot swinging through lifted, the stride (contact), the back foot lifting off; then the same with the near leg ahead */
-const PEOPLE_STEPS=8,MAP_WALK=[[1,2,[[1],[2]]],[1,2,[[1],[3,1]]],[1,2,[[0],[3]]],[1,2,[[0,1],[3]]],[2,1,[[1],[2]]],[2,1,[[1],[3,1]]],[2,1,[[0],[3]]],[2,1,[[0,1],[3]]]];
-// what is in the hand: [top row, bottom row, material, head] (above the legs' row, so no gap is shut in by a striding foot)
-const MAP_HELD={sword:[2,4,'steel','guard'],great:[1,4,'steel','guard'],dagger:[3,4,'steel','guard'],axe:[2,6,'wood','axe'],bigaxe:[1,6,'wood','axe'],
-  hammer:[2,6,'wood','hammer'],spear:[0,6,'wood','tip'],pike:[0,6,'wood','tip'],javelin:[1,6,'wood','tip'],lance:[0,6,'wood','tip'],staff:[0,6,'wood','gem'],
-  hoe:[1,6,'wood','hoe'],pick:[2,6,'wood','pick'],crook:[0,6,'wood','crook'],rod:[1,6,'wood','rod'],bow:[2,6,'wood','bow'],longbow:[1,6,'wood','bow'],
-  xbow:[5,5,'wood','xbow'],sling:[6,6,'leather','sling'],lute:[2,5,'wood','lute']};
-function drawMapFigure(g,o,ox,oy,walk,cut){FigureRig.dress(g,o,drawMapBody(g,o,ox,oy,walk,cut),null,-1)}
-// (its body: the template, its legs, cape, beard and helm; returns its anchors, as drawFigureBody's: the hand (3, 5), the shield
-// arm (a shield slung behind him, its top), the back (his corner: a load's pixels are from it), ly the legs' row, cut)
-function drawMapBody(g,o,ox,oy,walk,cut){
-  const T=o.short?PEOPLE_MAP_T.filter((r,i)=>i!==4):PEOPLE_MAP_T,Lc=lettersOf(o),set=(x,y,c)=>pset(g,ox+x,oy+y,c),ly=T.length,w=walk>0?walk%PEOPLE_STEPS:0,S=MAP_WALK[w];
-  T.forEach((row,y)=>{if(cut==null||y<=cut)[...row].forEach((c,x)=>{if(c!=='.')set(x,y,Lc[c])})});
-  // the legs by the stride (MAP_WALK), or a robe to the ground, the feet under its hem
-  if(cut==null){if(o.robe){[Lc.b,Lc.c,Lc.c,Lc.d].forEach((c,x)=>set(x,ly,c));for(const [x,up] of S[2])if(!up)set(x,ly+1,Lc.d)}
-    else{set(S[0],ly,Lc.L);set(S[1],ly,Lc.M);for(const [x,up] of S[2])set(x,up?ly:ly+1,Lc.F)}}
-  {const cp=o.cape||o.cloth&&o.cloth.cloth;if(cp){const C=pal(cp===true?o.team:cp);for(let y=3;y<ly&&(cut==null||y<=cut);y++)set(0,y,C[y===3?1:2])}}// (a named one's cape of cloth its column too: SIGNATURE)
-  const Bd=o.beard&&pal(o.beard);if(Bd){set(2,2,Bd[1]);set(3,2,Bd[2]);if(o.short)set(3,3,Bd[3])}
-  if(o.ears)set(0,1,Lc.s);if(o.tusk)set(3,2,'#faf8db');if(o.scar)set(2,2,PEOPLE_SCAR);
-  // the helm over the 3-px head: its top row (the face's row under a great helm, with its slit), a brim, horns, a plume
-  const M=pal(o.helmC||(o.helm==='great'&&o.outer==='iron'?'iron':'steel')),h=o.helm,top=(a,b,c)=>{set(1,0,a);set(2,0,b);set(3,0,c)},Wt=PPAL.white;
-  if(h==='cap'||h==='kettle'||h==='horned'||h==='great'||h==='plume')top(M[0],M[1],M[2]);
-  if(h==='kettle')set(0,1,M[2]);
-  if(h==='great'||h==='plume'){set(1,1,M[1]);set(2,1,M[2]);set(3,1,PEOPLE_OUT);set(2,2,M[2]);set(3,2,M[3]);if(h==='plume')set(1,0,PPAL.red[1])}
-  if(h==='horned'){set(0,0,Wt[1]);set(4,0,Wt[2])}
-  if(h==='hood'){const C=pal(o.hood||'olive');top(C[0],C[1],C[2]);set(1,1,C[1]);set(1,2,C[2])}
-  if(h==='wizard'){const C=PPAL.purple;top(C[0],C[1],C[2]);set(0,1,C[2]);set(4,1,C[3])}
-  if(h==='straw'){const C=PPAL.cloth;top(C[0],C[1],C[1]);set(0,1,C[2]);set(4,1,C[2])}
-  if(h==='crown')top(PPAL.gold[1],PPAL.red[1],PPAL.gold[2]);
-  if(h==='circlet'){set(2,0,PPAL.gold[1]);set(3,0,PPAL.gold[2])}
-  if(h==='bandage'){set(0,1,'#d8d2c4');set(1,1,'#f2efe6');set(2,1,'#a8302a');set(3,1,'#f2efe6');set(4,1,'#d8d2c4')}// (a bandage round the brow, blood on it: one tended on the road)
-  if(h==='skull'){top(Wt[0],Wt[1],Wt[2]);set(3,1,PEOPLE_OUT)}
-  return{hand:[ox+3,oy+5],off:[ox-1,oy+3],back:[ox,oy],ly,cut,map:true};
-}
+// the map's walk: PEOPLE_STEPS frames (render.js WALK.n), a step each WALK.foot px walked, 0 standing (figPose: the battle's four steps)
+const PEOPLE_STEPS=8;
 // a load carried on the back (the left of a figure facing right): a sack, a churn, logs, a basket or a sack of ore
 const LOADS={farmer:['sack','#ece4cc'],herder:['churn','#d8dce4'],woodcutter:['logs','#9a6436'],miner:['sack','#7a808e'],fisher:['basket','#a8804e'],quarry:['sack','#a8a49a'],pack:['pack','#8a6a44'],
-  bundle:['bundle','#8a7458'],builder:['planks','#b08a58']};// (builder: planks over his shoulder, a building site's carrier: structures.js drawSite)// (bundle: a refugee's blanket rolled over his shoulders, a sack under it: MAP_FIGS only)
-function drawMapLoad(set,job){const L=LOADS[job]||LOADS.farmer,R=rampOf(L[1]);
-  if(L[0]==='logs'){set(-1,2,'#e8c890');set(-1,3,R[0]);set(-1,4,R[2]);set(-1,5,'#c8a070');return}
-  set(-1,3,R[0]);set(-1,4,R[1]);set(-1,5,R[2]);
-  if(L[0]==='pack'){set(-1,2,R[0]);set(-2,3,R[1]);set(-2,4,R[2]);set(-2,5,R[3])}// (a peddler's: a tall pack, two wide)
-  if(L[0]==='sack')set(-1,5,R[3]);if(L[0]==='churn')set(-1,3,R[3]);if(L[0]==='basket')set(-1,3,'#9ab8c8')}
-// (a map figure's grid: a person's interior placed at (3, 1: his middle on a 16 cell's), room round it for a load on his back and
-// what is in his hand, and GEAR.mapRoom rows over his head for a pole, cut away again but the one its outline takes; f the step,
-// cut as drawMapFigure)
-const MAP_OX=3;
-function mapGrid(o,f,cut){const R=GEAR.mapRoom,g=pgrid(11,11-(o.short?1:0)-(cut!=null?PEOPLE_MAP_T.length+1-cut:0)+R);drawMapFigure(g,o,MAP_OX,1+R,f,cut);
-  const t=Math.max(0,Math.min(R,ptop(g)-1));return pcrop(g,0,t,g.w,g.h-t)}
-
-/* a party's leader on the map: on foot a person, his sword (or, a bandit, his spear) in his hand; a lord (or you, mounted) on a
-   horse of the map's own, 11 × 6 inside its outline (13 × 8 with it), the rider seated on it to his belt (12 high): in a 16×16
-   cell, its feet on the bottom row but one. No banner in the hand: the party's banner floats over it, a sprite of its own
-   (sprites.js bannerSprite, render.js drawBanners). f: the step (0 to PEOPLE_STEPS-1: on foot a step each WALK.foot px; mounted,
-   the horse's legs a step each WALK.ride px); mountCol: the horse's coat. The horse's walk: its legs (far hind, near hind, far
-   fore, near fore; HORSE_STRIDE: the hooves' x) gathered under it, the near pair swinging forward lifted (HORSE_LIFT, a bit a leg: its hoof drawn up on the
-   legs' row: a pixel ahead swinging forward, its own lifting off), the stride, the far pair lifting off behind, gathered, the far pair swinging, the other stride, the near pair lifting */
-const MAP_HORSE=['.........hh','........hHe','.mhhhhhhHd.','m.HHHHHHHd.'],HORSE_LEGS=[2,3,7,8];
-const HORSE_UNDER=[0,0,0,0],HORSE_STRIDE=[HORSE_UNDER,[0,1,0,1],[-1,1,-1,1],HORSE_UNDER,HORSE_UNDER,[1,0,1,0],[1,-1,1,-1],HORSE_UNDER],HORSE_LIFT=[0,10,0,5,0,5,0,10];
-// (the map's horse on its own in g, its body's top left at (X, H0), its coat mountCol, step f: a rider seated on it (mapFigure), or
-// a saddle on an empty one (a runaway: encounterscene.js roadHorse); returns its pixel setter)
-function drawMapHorse(g,mountCol,f,X,H0){const H=pal(mountCol),Mn=pal('dark'),hs=(x,y,c)=>pset(g,X+x,H0+y,c);
-  MAP_HORSE.forEach((r,y)=>[...r].forEach((c,x)=>{const col={h:H[0],H:H[1],d:H[2],k:'#27272c',e:'#27272c',m:Mn[2]}[c];if(col)hs(x,y,col)}));
-  // the legs: the far pair in shade behind, the near pair over them; the lower half stepping by the stride
-  HORSE_LEGS.forEach((x,i)=>{const near=i%2===1,dx=HORSE_STRIDE[f][i];if(HORSE_LIFT[f]>>i&1)hs(x+dx,4,'#27272c');else{hs(x,4,near?H[1]:H[2]);hs(x+dx,5,'#27272c')}});
-  return hs}
-function mapFigure(o,f,mountCol){
-  f=(f||0)%PEOPLE_STEPS;
-  if(mountCol){const g=pgrid(15,16),H0=9,X=2,hs=drawMapHorse(g,mountCol,f,X,H0);
-    // the rider to his belt, his near leg down the horse's side
-    drawMapFigure(g,{...o,weapon:null,shield:null,cape:null},X+2,H0-3,-1,4);
-    const Lc=lettersOf(o);hs(3,3,Lc.L);hs(3,4,Lc.F);
-    poutline(g);return cellOf(pcanvas(g))}
-  return mapPerson({...o,weapon:o.weapon||'sword'},f);
-}
-
-/* the world map's people beside the lords, every one the same small figure (a soldier, a worker and a lord stand alike) in a
-   16×16 cell: a lord's followers in his colour and of his race, armed (a bandit's hooded); a worker with the tool of the trade;
-   a refugee with a blanket on the back. f: the step (0 to PEOPLE_STEPS-1), cut: as drawMapFigure (a sailor at the rail: ships.js) */
-function mapPerson(o,f,cut){const g=mapGrid(o,f,cut);poutline(g);return cellOf(pcanvas(g))}
-function followerSprite(col,f,v,race,band){v=(v||0)%6;f=(f||0)%PEOPLE_STEPS;race=race||'human';const k='fw'+col+f+v+race+(band?'b':''),c=FIGURES.get(k);if(c)return c;
-  return FIGURES.set(k,mapPerson(followerLook(col,v,race,band),f))}
+  bundle:['bundle','#8a7458'],builder:['planks','#b08a58']};// (builder: planks over his shoulder, a building site's carrier: structures.js drawSite)// (bundle: a refugee's blanket rolled over his shoulders, a sack under it)
 // (a follower's look: his lord's colour and race, armed, a shield now and then; a band's hooded and ragged)
 function followerLook(col,v,race,band){const R=RACE_LOOK[race]||RACE_LOOK.human,arms=['spear','spear','sword','spear','axe','spear'][v];
   return{race,skin:R.skin[v%R.skin.length],hair:R.hair[v%R.hair.length],eye:R.eye,ears:R.ears,tusk:R.tusk,short:R.short,beard:R.beard?R.hair[v%R.hair.length]:null,
@@ -894,12 +806,8 @@ const WORK_LOOK={farmer:{helm:'straw',outer:'cloth',team:'linen',weapon:'hoe'},h
   builder:{helm:'cap',helmC:'leather',outer:'linen',team:'leather',weapon:'hammer'}};
 // (the peasants recruited from the estates wear their trade's clothes and carry its tool: data/units.js TRADES)
 for(const k in ST)if(ST[k].peasant){const {team,...L}=WORK_LOOK[ST[k].peasant]||{...WORK_LOOK.miner,weapon:'hammer'};PEOPLE_LOOK[k]=L}
-function workerSprite(job,f,race,v,carry){v=(v||0)%4;f=(f||0)%PEOPLE_STEPS;race=race||'human';const k='wk'+job+f+race+v+(carry?'c':'')+(DRESS.clim||''),c=FIGURES.get(k);if(c)return c;
-  return FIGURES.set(k,mapPerson(workerLook(job,race,v,carry),f))}
 const workerLook=(job,race,v,carry)=>{const L=folkDress({...folkLook('folk',race,v*3+1),robe:false,...(WORK_LOOK[job]||WORK_LOOK.farmer)},DRESS.clim||'grass',v*3+1,true);if(carry){L.weapon=null;L.load=job}return L};// (loaded: his tool left behind)
-// a refugee: worn clothes, a hood, a rolled blanket on the back, a walking stick now and then
-function refugeeSprite(f,v){v=(v||0)%4;f=(f||0)%PEOPLE_STEPS;const k='rf'+f+v+(DRESS.clim||''),c=FIGURES.get(k);if(c)return c;
-  return FIGURES.set(k,mapPerson(refugeeLook(v,'human'),f))}
+// a refugee's look: worn clothes, a hood, a rolled blanket on the back, a walking stick now and then (figRefugee)
 const refugeeLook=(v,race)=>folkDress({...folkLook('folk',race,v*5+2),robe:false,helm:v%2?'hood':'bare',hood:'linen',outer:['linen','cloth','leather','linen'][v],team:'dark',cape:'leather',weapon:v===1||v===3?'crook':null},DRESS.clim||'grass',v*5+2,true);// (worn clothes, their land's in the frost and the desert)
 
 /* townsfolk: the same figures in their trade's clothes (and folk in all sorts, a dress now and then), their race's skin and hair */
@@ -925,11 +833,9 @@ function folkDress(L,clim,n,trade){const X=FOLK_DRESS;if(!X||!X.on)return L;cons
    with its own things: a follower's arms in his colour, a worker's tool or his load, a refugee's bundle, a peddler's pack, the
    wounded's blood and bandage, a rider's horse, a sailor at the rail. They walk as the marchers do (figPose: the battle's four
    steps, a step each WALK.foot px walked), standing at 0. Each made once and kept in FIGURES by its key, in its cell (sprites.js
-   cellOf), dense (drawn at the guards' size: encounterscene.js). figsOn(): MAP_FIGS.on while the march draws its men (off the
-   march, WORLD_BATTLE.on false, the map keeps its small figures throughout); off, the map's own small figures as before
-   (mapPerson, mapFigure): the proof (tests/mapfigs.js) ---------- */
-const MAP_FIGS={on:true};
-const figsOn=()=>MAP_FIGS.on&&WORLD_BATTLE.on;
+   cellOf), dense (drawn at the guards' size: encounterscene.js). The map's own small figures, outlined in navy, are gone (the owner,
+   2026-12-04: "remove those old sprite that have outer line completely"): the cards, the menu's art and the map off the march draw
+   these too ---------- */
 // (the map px to a figure's px, as the marchers'; a map walk frame f (0 to WALK.n-1) as a pose: walking (go) the battle's steps,
 // else standing)
 const figK=()=>WORLD_BATTLE.sprite/WORLD_BATTLE.scale,figPose=(f,go)=>go?2+(f||0)%4:0;
@@ -952,7 +858,7 @@ const refugeeOf=(v,race,who)=>{const L={...refugeeLook(v,race),load:'bundle'};re
 function figRefugee(v,race,pose,who){v=(v||0)%4;race=race||'human';who=who||'adult';return figKeep('mrf'+v+race+(who==='adult'?'':who)+'p'+pose+(DRESS.clim||''),()=>figOf(refugeeOf(v,race,who),pose))}
 function figRoad(key,race,v,pose){return figKeep('mrp'+key+race+v+'p'+pose+(DRESS.clim||''),()=>figOf(ENC_LOOK[key](race,v),pose))}
 function figRider(key,race,v,col,coat,pose){return figKeep('mrr'+key+race+v+col+coat+'p'+pose,()=>figOf({...ENC_LOOK[key](race,v),team:col||'leather',mount:'horse',mountC:coat||'horse'},pose))}
-function figHorse(coat,pose){return figKeep('mrh'+coat+'p'+pose,()=>{const g=pgrid(32,32);g.edge=true;drawMount(g,{mount:'horse',mountC:coat,team:'red',saddled:true},pose>=2?pose-2:-1);poutline(g);return cellOf(pcanvas(g))})}
+function figHorse(coat,pose){return figKeep('mrh'+coat+'p'+pose,()=>{const g=pgrid(32,32);drawMount(g,{mount:'horse',mountC:coat,team:'red',saddled:true},pose>=2?pose-2:-1);poutline(g);return cellOf(pcanvas(g))})}
 // a worker on the march's map carrying his load to his holding (folk.js): his trade's battle kind (type, v) in his holding's
 // cloth (tint), his tool left behind
 function figCarrier(type,v,tint,job,pose){const cl=ST[type]?.peasant?DRESS.clim:null;return figKeep('mca'+type+v+tint+job+'p'+pose+(cl||''),()=>{const L=lookOf(type,0,false,v%6);return figOf({...(cl?folkDress(L,cl,(v%6)*3+1,true):L),team:tint,weapon:null,load:job},pose)})}
