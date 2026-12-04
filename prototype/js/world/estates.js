@@ -88,17 +88,19 @@ class Estate extends WorldObject{
     const t=this.#t,k=this.k;
     return k==='mine'||k==='port'?resOut(t,k):k==='pasture'?herdMake(t):MAKE[k].out}
 
+  // its lines of work, each {in, out}: its main one (what it makes) and its others (MAKE more)
+  lines(){const M=MAKE[this.k];return [{in:M.in,out:this.makes()},...(M.more||[])]}
   /* its day's work (economy.js Economy produce): ws, how much of the work its holding's people staff; clim, the climate; add(g, n)
-     into the holding's stock. Workshops first take their inputs: as many batches as the stock allows; farms, pastures and
+     into the holding's stock. Each line in turn first takes its inputs: as many batches as the stock allows; farms, pastures and
      quarries make what their fields allow; a sabotaged one or one short of hands makes nothing or less */
   produce(ws,clim,add){
     const t=this.#t,k=this.k,st=t.stock,lv=bldLv(t,k),M=MAKE[k];
     if(!lv||!M.out||this.sabotaged())return;
-    let f=lv*ws*this.fieldShare()*handsLeft(t,k);if(M.in)for(const g in M.in)f=Math.min(f,(st[g]||0)/M.in[g]);if(f<=0)return;
-    if(M.in)for(const g in M.in)st[g]-=Math.round(M.in[g]*f);
-    const O=this.makes();
-    for(const g in O)add(g,O[g]*f*(k==='farm'?FARM_CLIM[clim]:1));
-    if(k==='workshop'&&clim==='frost')add('furs',f)}
+    const f0=lv*ws*this.fieldShare()*handsLeft(t,k);let main=0;
+    for(const [i,L] of this.lines().entries()){let f=f0;if(L.in)for(const g in L.in)f=Math.min(f,(st[g]||0)/L.in[g]);if(f<=0)continue;if(!i)main=f;
+      if(L.in)for(const g in L.in)st[g]-=Math.round(L.in[g]*f);
+      for(const g in L.out)add(g,L.out[g]*f*(k==='farm'?FARM_CLIM[clim]:1))}
+    if(k==='workshop'&&clim==='frost'&&main)add('furs',main)}
 }
 // a holding's estate of a kind (made once and kept aside), and the same placed on the map where its building stands
 function estateOf(t,k){
