@@ -27,14 +27,16 @@ Kit.suite(({ok,info})=>{
    const save0=t.Saves.saveOf('bosses');ok(save0.bosses&&save0.bosses.home.wolfmother===W.sites.indexOf(den),'kept in the save once found');
    // ---- the Wolf Mother at her den, not at another wolf cave; her pack's alpha is she
    Kit.goTo(den.x,den.y+30);t.caveFight(den,2);const e=G.enc;
-   ok(e.boss==='wolfmother'&&e.list.filter(k=>k==='alpha_wolf').length===1&&/The Wolf Mother<\/strong> is here/.test(Kit.panel()),'her den\'s fight is hers: an alpha among the wolves, the panel says so');Kit.world();
-   Kit.goTo(other.x,other.y+30);t.caveFight(other,2);ok(!G.enc.boss&&!/is here/.test(Kit.panel()),'another wolf cave: no boss');Kit.world();
+   ok(e.boss==='wolfmother'&&e.list.filter(k=>k==='alpha_wolf').length===1&&/The Wolf Mother<\/strong> is here/.test(Kit.panel()),'her den\'s fight is hers: an alpha among the wolves, the panel says so');
+   ok(/Wolf Mother bars the way out/.test(e.sealed||'')&&Kit.q('[data-act="flee"]').disabled,'the way out barred: no Leave ('+e.sealed+'; the owner, 2026-12-04: "Use only when in small room or boss")');Kit.world();
+   Kit.goTo(other.x,other.y+30);t.caveFight(other,2);ok(!G.enc.boss&&!/is here/.test(Kit.panel())&&!G.enc.sealed,'another wolf cave: no boss, the way out open');Kit.world();
    {const b=fight(()=>{Kit.goTo(other.x,other.y+30);t.caveFight(other,2)});ok(b&&!b.boss&&b.units.every(u=>!u.boss),'and none in its fight');end()}
    {Kit.goTo(P.x,P.y);t.startBattle({enemies:['wolf','wolf','alpha_wolf'],tournament:false});ok(t.B&&!t.B.boss,'nor in a fight on the road');end()}
    // ---- her fight: she is the alpha made big, her bar up; at half she howls (she stands, the ring filling), and wolves come
    {const b=fight(()=>{Kit.goTo(den.x,den.y+30);t.caveFight(den,2)}),M=b&&b.boss,u=M&&M.u;
     ok(M&&u.type==='alpha_wolf'&&u.max>=t.ST.alpha_wolf.hp*BO.kinds.wolfmother.hp*.9&&u.bossK===BO.kinds.wolfmother.k,'in the fight: the alpha is the Wolf Mother ('+(u&&u.max)+' health, drawn '+(u&&u.bossK)+' x)');
     t.drawBattle();const el=Kit.q('#bBoss');ok(el&&!el.hidden&&/Wolf Mother/.test(el.textContent)&&/hunt/i.test(el.querySelector('.bb-phase').textContent)&&el.querySelectorAll('.bb-pip').length===2,'the boss bar: '+(el&&el.textContent)+', a pip at each phase');
+    {const g=Object.values(b.groups).find(g=>g.player&&t.grpUnits(g.id).length);g.withdraw();ok(g.order!=='withdraw'&&t.barredNow(),'no Retreat from her: the order refused')}
     const n0=team(1).length;u.hp=u.max*.49;u.s={...u.s,spd:40};step(.1);
     ok(M.ph===1&&M.move&&M.move.k==='howl'&&evs.includes('phase')&&evs.includes('begin:howl'),'at half: the howl begins ('+evs.join(', ')+')');
     const x0=u.x,y0=u.y;step(1);ok(M.move&&Math.hypot(u.x-x0,u.y-y0)<1&&team(1).length===n0,'1 s in: she stands howling, no wolves yet');

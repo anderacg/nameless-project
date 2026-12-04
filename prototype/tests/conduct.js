@@ -2,7 +2,7 @@
 // Conduct (doc/CONDUCT_RUINS_DESIGN.md): Insight from Scouting (window.js insight: vague, rough or exact by skill('scout')); robbing
 // villagers (folk.js: loot by what they are doing, whether they fight back, the fight with them as peasants, what killing them
 // costs, fleeing or losing, their memory of you by days, saved); ruins (sites.js Ruins: treasure once, occupants after the
-// cooldown by climate and land, seeded, each occupant's page and actions); guardians (woken: a fight at once, no leaving; the
+// cooldown by climate and land, seeded, each occupant's page and actions); guardians (woken: a fight at once, the way out not barred; the
 // Awareness, Stealth and Lore checks; remembered after you withdraw). Rolls are steered by a stubbed Math.random (rolls).
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),info=m=>o.push('INFO '+m);
 try{
@@ -143,8 +143,8 @@ try{
  // ---- guardians (back to the early days: their level grows with them)
  G.day=5;const R1=ruins()[1]||ruins()[0];
  {const r=R1;fresh(r);strong();enter(r);rolls([0,.99,.99],()=>t.act('site-search'));const e=G.enc;
-   ok(e&&e.kind==='cave'&&e.ref===r&&e.sealed&&!G.site&&q('[data-act="flee"]').disabled&&/bar the way out/.test(q('[data-act="flee"]').title),'woken (heard too late, not quiet enough): the fight at once, no leaving');
-   t.act('flee');ok(G.enc===e,'(Leave does nothing)');t.act('auto');ok(/Victory/.test(panel())&&/chest holds/.test(panel())&&r.looted&&!r.guard,'beaten: their treasure, guaranteed');done()}
+   ok(e&&e.kind==='cave'&&e.ref===r&&e.door&&!e.sealed&&!G.site&&!/bar the way out/.test(q('[data-act="flee"]').title||''),'woken (heard too late, not quiet enough): the fight at once, out of the ruin; the way out not barred (the owner, 2026-12-04: "bar the way out, remove it")');
+   t.act('auto');ok(/Victory/.test(panel())&&/chest holds/.test(panel())&&r.looted&&!r.guard,'beaten: their treasure, guaranteed');done()}
  // awareness: warned, you may leave; Search anyway; stealth takes it unheard
  {const r=R1;fresh(r);enter(r);rolls([0,0],()=>t.act('site-search'));ok(!G.enc&&r.stirs&&G.site===r&&/Something stirs below/.test(text())&&q('.rkact[data-act="site-search"] b').textContent==='Search anyway'&&!r.looted,'Awareness: "Something stirs below…", no fight; Search anyway or Leave');
    t.act('site-leave');enter(r);ok(r.stirs&&q('.rkact[data-act="site-search"] b').textContent==='Search anyway','(it stays stirring: leaving and coming back rolls nothing new)');

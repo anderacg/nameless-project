@@ -215,7 +215,8 @@ class Cave extends Site{
    RUIN.wake of searches. Three checks, shown by Insight (window.js insight), may spare you the fight: Awareness before you search
    (Scouting and Agility: you hear them stir, and may still leave; stirs: kept until it is searched), Stealth as you search
    (Agility, the night, a band of RUIN.small or fewer: you take it unheard) and Lore (Intellect: the carvings tell what guards it,
-   its rolls made then and kept for the fight, as a scout's are; once a visit). Woken, they fight at once (sealed: no leaving);
+   its rolls made then and kept for the fight, as a scout's are; once a visit). Woken, they come out at you at once (fought on the
+   map, DoorOut; they barred the way out, no leaving, till the owner, 2026-12-04: "bar the way out, remove it");
    beaten, their treasure is yours; withdrawn from or beaten by, the ruin remembers them (guard: kind, count, level): Attack or
    Leave, no new roll. Searched, after its cooldown others move in (occ: chosen from RUIN_OCC by its climate and land, seeded by
    the ruin and its cycle, cyc), each a cooldown long; cleared, it lies empty a cooldown; theirs is their own loot or bounty,
@@ -334,7 +335,7 @@ class Ruins extends Site{
     return{body:this.about(r)+(w?'<p class="bad">Something stirs below… whatever guards the treasure is waking.</p>':'')+(y?'<div class="lab">What the carvings say</div>'+this.guardCards(y,'Asleep below, guarding the treasure'):'')+
         pageFacts(['A treasure, found only once',y?'guarded by '+monSay(this.guardList(y)):'guardians that may wake']),
       acts:[{icon:'ruin',label:w?'Search anyway':'Search',act:'site-search',facts:[w?'<span class="bad">they are stirring</span>':insight(['you may hear them stir',oddsWord(aw)+' to hear them stir',pct(aw)+' to hear them stir'],'know the odds'),insight(['you may go unheard',oddsWord(st)+' to go unheard',pct(st)+' unheard'],'know the odds')],
-          tip:'Search the ruins for their treasure. Its guardians may wake: Scouting and Agility may warn you first, and you may still leave; Agility, the night and a band of '+RUIN.small+' or fewer help you take it unheard. Woken, they fight at once: there is no leaving.'},
+          tip:'Search the ruins for their treasure. Its guardians may wake: Scouting and Agility may warn you first, and you may still leave; Agility, the night and a band of '+RUIN.small+' or fewer help you take it unheard. Woken, they come out at you at once.'},
         {icon:'book',label:'Read',act:'site-lore',facts:[insight(['the old carvings',oddsWord(lc)+' to read them',pct(lc)+' to read them'],'know the odds'),'once a visit'],why:this.loreTried()?(y?'You have read what guards it':'The carvings are too worn'):'',
           tip:'Read the carvings on its walls (Intellect): they tell what guards the treasure, how many and how strong.'}]}}
   // guardians you met and left: Attack or Leave, as you found them
@@ -352,11 +353,11 @@ class Ruins extends Site{
   //  UNDEAD.lead.ruin; with the undead off, a beast of the land as before)
   guardRoll(){const U=UNDEAD.on,id=U?'undead':caveMonster(this.x,this.y);return{id,n:MONSTERS[id].count[1]+1,lv:monLevel()+1,lead:U&&Math.random()<UNDEAD.lead.ruin}}
   // (out: woken as you search, they come out at you, fought on the map from its door)
-  guardFight(g,sealed,out){G.site=null;this.id=g.id;this.lv=g.lv;startEncounter({kind:'cave',ref:this,lv:g.lv,list:this.guardList(g),sealed:sealed||null,...(out?{door:this.door()}:{inside:Interior.pick(Interior.menOf(this))})})}
+  guardFight(g,out){G.site=null;this.id=g.id;this.lv=g.lv;startEncounter({kind:'cave',ref:this,lv:g.lv,list:this.guardList(g),...(out?{door:this.door()}:{inside:Interior.pick(Interior.menOf(this))})})}
   // searching: woken (unless you hear them first: stirs, or go unheard), the fight at once; else the chest or the old lore
   search(done){const r=Math.random(),wake=this.stirs||r<RUIN.wake;
     if(wake&&!this.stirs&&Math.random()<awareChance()){this.stirs=true;train('scout',3);return done('Something stirs below… Your scouts hear it first: whatever guards the treasure is waking. Search anyway, or leave.')}
-    if(wake&&Math.random()>=stealthChance()){log('Stones shift in the dark. The guardians wake and bar the way out!','bad');return this.guardFight(this.lore()||this.guardRoll(),'The guardians bar the way out',true)}
+    if(wake&&Math.random()>=stealthChance()){log('Stones shift in the dark. The guardians wake!','bad');return this.guardFight(this.lore()||this.guardRoll(),true)}
     delete this.stirs;this.looted=true;this.cleared=true;this.back=G.day+this.T.respawn;
     if(wake)return done('Soft-footed, your people slip past the guardians and lift a sealed chest from under their noses.'+siteChest(this));
     if(r<RUIN.chest)return done('Under a fallen slab you find a sealed chest.'+siteChest(this));

@@ -74,7 +74,7 @@ When you choose Rob, the workers decide whether to resist:
 ## 4. Guardians: a forced fight, prevented by stats
 
 - **Today:** about 30% of searches wake guardians, and you can still back out.
-- **Change:** if guardians wake, **the fight starts at once; there is no leaving**. Three checks, all shown with the §1 Insight rules, can prevent it:
+- **Change:** if guardians wake, **the fight starts at once** (2026-12-04: on the map, out of the ruin; the owner: "bar the way out, remove it", so you may withdraw). Three checks, all shown with the §1 Insight rules, can prevent it:
 
 | Check | When | Uses | On success |
 |---|---|---|---|

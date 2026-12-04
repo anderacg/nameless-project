@@ -45,6 +45,14 @@ Kit.suite(({ok,info})=>{
   // ---- a ruin's guardians: its cellars
   {const ru=W.sites.find(s=>s instanceof t.Ruins);if(ru){Kit.world();Kit.goTo(ru.x,ru.y+30);ru.guardFight(ru.guardRoll?ru.guardRoll():{id:'wolf',n:3,lv:1});t.act('fight');const b=B();
     ok(b&&b.inside==='cellar'&&b.interior.X.box,'a ruin’s guardians: fought in its cellars, square-cut');t.B=null;t.fieldDone();Kit.world()}}
+  // ---- the way out barred only in a room so small (the owner, 2026-12-04: "bar the way out, remove it if the dungeon or cave map is
+  // not locked. Use only when in small room or boss"; battle/engage.js WAY_BARRED): a hollow's fight, no Leave and no Retreat; a cave's open
+  {const sz=t.Interior.sizeOf;try{Kit.world();const pick=()=>{const r=t.partyRoster(P),gs=r.groups.filter(x=>x.count>0);return{g:{[gs[0].id]:2},comps:[]}};
+    t.Interior.sizeOf=()=>'hollow';t.caveFight(cave,2,pick());const e=G.enc;
+    ok(e&&/small a room/.test(e.sealed||'')&&Kit.q('[data-act="flee"]').disabled,'a hollow, one chamber: the way out barred, no Leave ('+e.sealed+')');
+    t.act('fight');const b=B();if(b.ready)t.beginFight();const g=Object.values(b.groups).find(g=>g.player&&t.grpUnits(g.id).length);g.withdraw();
+    ok(g.order!=='withdraw','and no Retreat in its fight');b.over=true;t.B=null;t.fieldDone();Kit.world();
+    t.Interior.sizeOf=()=>'cave';t.caveFight(cave,2,pick());ok(!G.enc.sealed&&!Kit.q('[data-act="flee"]').disabled,'a cave of several chambers: the way out open');Kit.world()}finally{t.Interior.sizeOf=sz}}
   // ---- a narrow mouth is still the way out (the owner, 2026-12-04: "make caves or ruins map able to retreat via entrance"): with
   // EXITS.min past any mouth (battle/morale.js exitSpans finds none), the one exit is still the mouth, and those withdrawing leave by it
   {const min0=t.EXITS.min;try{t.EXITS.min=9999;Kit.world();const r=t.partyRoster(P),gs=r.groups.filter(x=>x.count>0),pick={g:{[gs[0].id]:2},comps:[]};
