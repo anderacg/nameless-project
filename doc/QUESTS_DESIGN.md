@@ -3,7 +3,7 @@
 The owner, 2026-11-04: "Right now the chain quest and quest are barebones and look unnatural in many ways like why spawn
 bandits/monster near the holding for hunting quest. Can you use your game quest design skills and design the quest properly?"
 
-Status: **built** (2026-11-04), Q1–Q8 below, every kind of §5 (the caravan escort and the missing built last, 2026-11-04). The owner's answers:
+Status: **built** (2026-11-04), Q1–Q8 below; quests told in a talk, with word to carry, built 2026-12-04 (§14); every kind of §5 (the caravan escort and the missing built last, 2026-11-04). The owner's answers:
 D1 both (a target that is there first; when none, the world makes one as it would, never beside the holding); D2 yes; D3 yes, more
 givers to come (a row each); D4 yes; D5 mostly yes, by the giver; D6 all four chains; D7 old saves not kept for this change; D8 the
 quests' own stream.
@@ -291,3 +291,25 @@ Fingerprints: the quests draw from their own stream, so `worldprint` should hold
 gets its reason written, as always.
 
 Quest sight validation (2026-11-23): questleads 18, questkinds2 17, questkinds3 24 and quests 88 checks passed (147 total). Coverage includes loss/reacquisition of sight, aging last-seen circles, save/load, missing observations, legitimate reports, defeat-lord jobs and immediate scout return goals. No fingerprints were re-recorded.
+
+## 14. Quests told in a talk (built 2026-12-04)
+
+The owner, 2026-12-04: "Make quests able to integrated with dialogue like some quest has to deliver a message to someone, or have
+to talk to submit quest".
+
+- **Reporting is a talk** (`story/questtalk.js` `QuestTalk`): a job's Report or Hand over on the notice board opens a talk, in the
+  dialogue box, with whom it is reported to: its own giver at that holding (their painting by their trade, `GIVER_LOOK`; none, their
+  sprite), a courier's letter the steward (a village's reeve), else whoever keeps the board. They ask what you bring; reporting is
+  their talk's first choice: your words, the pay (the quest's own `turnIn` and `pay`; the reward's window over the talk), their
+  thanks (`QUEST_TALK`, data/dialogue.js). Back returns to the board. Report all stays, for many at once.
+- **A lord's job** is reported in his talk, its first choice before his topics (`qtalk-lord`); his Work topic says so.
+- **Carrying word** (`world/quests.js` `MessageQuest`, kind `message`; `MESSAGE_JOB`, data/quests.js): a reeve, steward, merchant
+  or priest sends a spoken message to a giver of a like trade at another holding (12–55 tiles), and a steward now and then to a lord
+  of its realm; a lord sends one to another lord not at war with his realm (up to 110 tiles: he rides). No letter: you give it
+  yourself, in a talk with them: at their holding's notice board ("Speak with Rafe"; you come in on it), or wherever you meet the
+  lord. Half bring an answer home (reported to the sender in a talk, the answer told), the rest pay as you give it. Best by a few
+  days, by the distance; over when the one it is for is gone or turned against you.
+- **A quest's own choices** in someone's talk: `Quest#talkRows(sp)` (the speaker's key: `giver:` and theirs, `lord:` and his id),
+  `talkAt(t)` (whom to see at a holding). Any kind may add its own the same way; a story's step could too (not built).
+- **Saves:** plain fields on the quest's record (`toKey`, `toName`, `to`, `words`, `back`, `said`, `answer`).
+- Tests: `tests/questtalk.js` (23 checks); `turnin`, `quests` updated for the talk.

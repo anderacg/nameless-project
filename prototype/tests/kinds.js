@@ -128,7 +128,7 @@ Kit.suite(({ok,info})=>{
  // ================= the Quest kinds (story/quest.js; the jobs, world/quests.js), every one
  t.QUEST_MARKS.band=t.QUEST_MARKS.beast=0;// (a job's marks, its holding quiet a while, are tested in tests/questmarks.js: here a job may be offered again at once)
  {const SH='quest',Q=t.Quest,all=K.all(SH),ids=all.map(k=>k.id),bad=[];Kit.world();Kit.clear();
-  ok(ids.join()==='bounty,beast,clear,supply,hunt,courier,troops,lordkill,raid,relieve,scout,convoy,missing,escort'&&all.every(k=>k.cls&&k.cls.prototype instanceof Q&&t.kindOf(SH,k.id)===k),'the job kinds: registered once each, each a subclass of Quest ('+all.map(k=>k.cls.name).join(', ')+')');
+  ok(ids.join()==='bounty,beast,clear,supply,hunt,courier,message,troops,lordkill,raid,relieve,scout,convoy,missing,outpost,outlair,mend,hold,outscout,escort'&&all.every(k=>k.cls&&k.cls.prototype instanceof Q&&t.kindOf(SH,k.id)===k),'the job kinds: registered once each, each a subclass of Quest ('+all.map(k=>k.cls.name).join(', ')+')');
   // (every realm at war with every other, so a lord has war work; a lord's kinds are made by a lord)
   // (game grazing by every holding: a hunt is offered only where it does, world/troubles.js)
   {const d=Object.keys(t.CRITTERS).find(k=>t.CRITTERS[k].mat&&t.CRITTERS[k].mat[0]==='hide'&&!t.CRITTERS[k].live);for(const h of t.TOWNS)W.critters.push({id:d,x:h.x+150,y:h.y+60,hx:h.x+150,hy:h.y+60,n:3,dir:1,cool:0})}

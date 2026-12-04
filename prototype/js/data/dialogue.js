@@ -17,6 +17,8 @@ const DIALOGUE={
       // (remembered: a threat for a month, a slight for a week; before any other words)
       threatened:'I have not forgotten your threats, {you}.',slighted:'You again. Mind your tongue this time.'},
     guard:{first:'Stranger.',again:'You again.'},
+    // (a holding's giver: {trade} theirs, {why} what they care about, data/quests.js GIVERS)
+    giver:{first:'{N}, the {trade} here. {why}',again:'{you}. What is it?'},
     worker:{}
   },
   /* a lord's checks (story/conversation.js LordSpeaker): once a day each (favour: once while he lends, RELATION.troopsDays). The
@@ -126,7 +128,8 @@ const TALK_PIC={
   captor:c=>c.k==='broker'?personPic('merchant',townBy(c.town)?.races?.[0]||'human',1):c.k==='band'?portrait('militia'):portrait(RACES[fiefsOf(c.fac)[0]?.races?.[0]||'human']?.melee||'hum_foot'),
   folk:(n,t)=>personPic('folk',t?.races?.[0]||'human',n?.v||0),
   guard:(n,t)=>portrait(RACES[t?.races?.[0]||'human']?.melee||'hum_foot'),
-  worker:(f,t)=>personPic('folk',t?.races?.[0]||'human',(f?.id||'').length%4)
+  worker:(f,t)=>personPic('folk',t?.races?.[0]||'human',(f?.id||'').length%4),
+  giver:(g,t)=>personPic(GIVER_LOOK[g.role]?.look||'folk',g.race||'human',0)
 };
 /* each role's painting in the dialogue box (ui/dialoguebox.js; the owner, 2026-12-04: "Portraits (if no portrait use sprite)"):
    a founding lord's or a companion's own (ui/characterportraits.js NamedPortraits), a townsperson's or a worker's by their trade, a
@@ -137,8 +140,24 @@ const TALK_ART={
   folk:(n,t)=>NamedPortraits.unit(peasantKind(t?.races?.[0]||'human',DIALOGUE_BOX.trades[(n?.v||0)%DIALOGUE_BOX.trades.length])),
   worker:(f,t)=>NamedPortraits.unit(peasantKind(t?.races?.[0]||'human',tradeOf(f))),
   guard:(n,t)=>NamedPortraits.unit(RACES[t?.races?.[0]||'human']?.melee||'hum_foot'),
-  captor:c=>c.k==='band'?NamedPortraits.unit('militia'):c.k==='broker'?'':NamedPortraits.unit(RACES[fiefsOf(c.fac)[0]?.races?.[0]||'human']?.melee||'hum_foot')
+  captor:c=>c.k==='band'?NamedPortraits.unit('militia'):c.k==='broker'?'':NamedPortraits.unit(RACES[fiefsOf(c.fac)[0]?.races?.[0]||'human']?.melee||'hum_foot'),
+  giver:g=>{const a=GIVER_LOOK[g.role]?.art;return !a?'':NamedPortraits.unit(a==='melee'?RACES[g.race||'human']?.melee||'hum_foot':peasantKind(g.race||'human',a))}
 };
+// a giver's look (data/quests.js GIVERS, by their trade): look, their sprite's (scene/ SCENE_ROLES' looks); art, their painting's (a
+// trade's, TRADES, or melee: their race's soldier); none, their sprite
+const GIVER_LOOK={reeve:{look:'steward',art:'farmer'},herder:{look:'folk',art:'herder'},captain:{look:'guard',art:'melee'},steward:{look:'steward'},
+  merchant:{look:'merchant'},tanner:{look:'smith',art:'woodcutter'},innkeeper:{look:'innkeeper'},priest:{look:'priest'}};
+/* quests told in a talk (story/questtalk.js; the owner, 2026-12-04: "some quest has to deliver a message to someone, or have to talk
+   to submit quest"): ask, a giver's words when you come with something for them; then your line and theirs by
+   what you came for: report (a deed done), hand (goods or troops handed over), letter (a courier's, its seal whole or broken),
+   word (a message given: yours, theirs, and the answer they send back with you), back (that answer brought home). {title} the
+   quest's, {from} who sent it, {to} who it is for, {words} the message, {answer} the answer. Theirs picked by the quest's number */
+const QUEST_TALK={ask:'You are back. Well?',
+  report:{you:'It is done: {title}.',they:['Good. I knew I asked the right one. Here, as promised.','So it is. You have earned this.','Then we sleep easier for it. Take your pay.']},
+  hand:{you:'Here, as you asked: {title}.',they:['All there. You have my thanks, and your pay.','Good. That will see us through.']},
+  letter:{you:'A letter for you, from {from}.',sealed:'The seal is whole. Good. Here, for your ride.',broken:'This seal is broken. You will be paid, but not in full.'},
+  word:{you:'Word from {from}: ‘{words}’',they:['I hear it. Thank you for bringing it so far.','So that is how it stands. My thanks.'],answer:'Take this back to {from}: ‘{answer}’'},
+  back:{you:'{to} sends answer: ‘{answer}’',they:['So that is how it stands. Thank you.','Good. That is what I needed to hear.']}};
 /* the dialogue box (ui/dialoguebox.js; doc/DIALOGUE_DESIGN.md §11): on (false: the talk's old window); cps, the letters a second its
    words come at (Settings → Interface → Typing dialogue); lift, the most of the screen's height the map's camera is lowered by to keep
    you and the one you talk with above the box; ring, px past their figure the ring round them stands; trades, a townsperson's by
