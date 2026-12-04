@@ -40,8 +40,8 @@ function dollParts(o){const T={dark:1},P=[],out=o.outer||'leather',arm=o.armor||
   // (a goblin: no soldier's kit (the owner, 2026-11-08: "goblins should not wear full armor, make them realistic", and his reference):
   //  barefoot, his legs wrapped in brown, a ragged fur loincloth; bare-chested under a studded leather strap (bareTop), else a scrap of
   //  a vest (a pelt for the boss); no side's colour on him (goblins fight only as foes), a leather belt over his fur)
-  // (the undead: no side's colour (they fight only as foes); a skeleton's bones bare to the hips or under rusted iron, grave rags at
-  //  his loins; a ghoul in rags alone; a wraith's shroud to its feet)
+  // (the undead: no side's colour (they fight only as foes); a skeleton's bones bare to the hips (in armour only an armored look's,
+  //  people.js), grave rags at his loins; a ghoul in rags alone; a wraith's shroud to its feet)
   else if(o.race==='wraith')P.push(['robe',out]);
   else if(o.race==='skeleton'||o.race==='ghoul')P.push(['loin','grave'],...(o.bareTop?[]:[['vest',out]]),['belt','leather']);
   else if(o.race==='goblin')P.push(['hose',o.legs||'leather'],['loin','fur'],o.bareTop?['strap','leather']:['vest',out==='fur'?'fur':'leather'],['belt','leather']);

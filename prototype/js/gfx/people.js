@@ -130,10 +130,11 @@ const PEOPLE_LOOK={
   beastcaller:{helm:'antlered',outer:'forest',inner:'olive',weapon:'staff',sig:{feather:'#d4482a',strap:'leather'}},
   band_tamer:{helm:'bandana',outer:'leather',inner:'fur',weapon:'whip',outlaw:'own',sig:{strap:'#8a909c'}},band_netter:{helm:'hood',hood:'dark',outer:'cloth',weapon:'net',outlaw:'own'},
   gob_tamer:{race:'goblin',helm:'skull',outer:'fur',weapon:'whip',lead:true},gob_netter:{race:'goblin',helm:'hood',hood:'olive',outer:'leather',weapon:'net'},
-  // (the undead (data/undead.js; the owner, 2026-12-03): a skeleton in rusted iron under an old kettle helm, sword and a shield of
-  //  rotten planks, or bare to his ribs (dollfigs.js dollParts: by the man); its archer bare-headed with a bow; a ghoul in grave rags,
+  // (the undead (data/undead.js; the owner, 2026-12-03): a skeleton bare, its skull and ribs, grave rags at its loins, sword and a
+  //  shield of rotten planks (no armour: the owner, 2026-12-04: "Skeletons should not have an armor except if I tell you to draw one",
+  //  "Only like skeleton bosses may wear armor": a look's armored); its archer the same with a bow; a ghoul in grave rags,
   //  clawing bare-handed; a wraith pale as mist in its shroud and hood, a blade of its own; the Necromancer robed and hooded in it, his staff)
-  skeleton:{helm:'kettle',outer:'rustiron',weapon:'sword',shield:'plank'},skel_archer:{helm:'bare',outer:'rustiron',weapon:'bow'},
+  skeleton:{helm:'bare',outer:'grave',weapon:'sword',shield:'plank'},skel_archer:{helm:'bare',outer:'grave',weapon:'bow'},
   ghoul:{helm:'bare',outer:'grave',weapon:null},wraith:{helm:'hood',hood:'spectre',outer:'spectre',weapon:'sword'},
   necromancer:{helm:'hood',hood:'shroud',outer:'shroud',inner:'grave',weapon:'staff',robe:true,hair:'grey'}
 };
@@ -229,7 +230,7 @@ function lookOf(type,team,hero,v,cid,cg,heroGear=hero?P.gear:null){
     robe:L.robe,surcoat:L.surcoat,cape:L.cape,mount:L.mount,barded:L.barded,shortHair:v%2===0,scar:L.scar,armor:hero?L.armor:st?armorOf(st):'none'};
   // (a goblin's own variants (the owner, 2026-11-08: "they might not wear a top, only leather bottoms"): every other one bare to the
   // waist, his breeches leather or dark; a leader always clothed: dollfigs.js dollParts)
-  if(UNDEAD_RACES.includes(race)){o.hairStyle='bald';o.beard=null;o.bareTop=race==='ghoul'||race==='skeleton'&&v%2===1}// (the undead: bald; a ghoul and every other skeleton bare to the waist)
+  if(UNDEAD_RACES.includes(race)){o.hairStyle='bald';o.beard=null;o.bareTop=race==='ghoul'||race==='skeleton'&&!L.armored}// (the undead: bald; a ghoul and a skeleton bare to the waist, but one armoured (a boss's))
   if(race==='goblin'){o.hairStyle='bald';if(!L.lead&&L.outer!=='fur'){o.bareTop=v%2===1;o.legs=v%3===0?'dark':'leather'}}// (and bald, as his reference)
   if(L.outlaw==='own')o.outlaw=true;else if(L.outlaw){const D=OUTLAW_DRESS;o.outlaw=true;o.helm=D.helm[(v+D.helm.indexOf(L.helm)+6)%D.helm.length];o.outer=D.cloth[(v*5+1)%D.cloth.length];o.inner=D.inner[v%D.inner.length];if(o.helm==='hood')o.hood=D.hood[v%D.hood.length]}
   if(L.plain){o.helm=race==='orc'&&PLAIN_HELM[v]==='hood'?'bare':PLAIN_HELM[v];o.outer=PLAIN_CLOTH[v]}
