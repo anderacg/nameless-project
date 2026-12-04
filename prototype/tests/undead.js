@@ -25,6 +25,12 @@ Kit.suite(({ok,info})=>{
    // (a skeleton bare (the owner, 2026-12-04: "Skeletons should not have an armor except if I tell you to draw one"; "Only like skeleton
    //  bosses may wear armor"): its skull and ribs, no helm, no coat, every one of them; one with an armored look (a boss's) clothed)
    ok(['skeleton','skel_archer'].every(k=>[0,1,2,3,4,5].every(v=>{const o=t.lookOf(k,1,false,v);return o.race==='skeleton'&&o.bareTop&&o.helm==='bare'})),'a skeleton is a skeleton: bare skull and ribs, no armour, every one');
+   // (drawn as bones (the owner, 2026-12-04: "they not look like skeleton in our game, please fix it in the current scale"): two eye
+   //  holes in its skull, its belly hollow beside the spine, a gap between its legs, where a man of the same cut is whole)
+   {const PX=t.PX,D=PX.DOLL.D,sp={uniform:[['loin','grave'],['belt','leather']],style:'bald',beard:false,bare:true,noShadow:true},sk=PX.doll({...sp,race:'skeleton'}),man=PX.doll({...sp,race:'human'});
+    const a=cv=>{const d=cv.getContext('2d').getImageData(0,0,D.W,D.H).data;return(x,y)=>d[(y*D.W+x)*4+3]>0},px=cv=>{const d=cv.getContext('2d').getImageData(0,0,D.W,D.H).data;return(x,y)=>d[(y*D.W+x)*4]+d[(y*D.W+x)*4+1]+d[(y*D.W+x)*4+2]},
+     S=a(sk),M=a(man),L=px(sk),ox=D.OX,oy=sk.oy,eyes=[3,5].filter(x=>L(ox+x,oy+1)<150).length,hollow=[[2,7],[3,7],[5,7],[6,7],[4,10]].filter(([x,r])=>!S(ox+x,oy+r)&&M(ox+x,oy+r)).length;
+    ok(eyes===2&&hollow===5,'a skeleton drawn as bones: two eye holes ('+eyes+'), hollow beside its spine and between its legs where a man is whole ('+hollow+' of 5)')}
    {const L0=t.PEOPLE_LOOK.skeleton;t.PEOPLE_LOOK.skeleton={...L0,armored:true};try{ok(!t.lookOf('skeleton',1,false,1).bareTop,'one with an armored look (a boss\'s) in its coat')}finally{t.PEOPLE_LOOK.skeleton=L0}}
    const L=t.monList(M,7,true),c=t.countsOf(L);
    ok(L.length===7&&L[6]==='necromancer'&&c.skeleton>=2&&c.skel_archer>=1&&c.ghoul>=1&&c.wraith>=1&&t.monList(M,7,true).join()===L.join(),'a band of 7, a Necromancer at its head: '+t.monSay(L)+' (the same every time)');
