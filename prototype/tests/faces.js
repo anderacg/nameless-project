@@ -3,7 +3,7 @@
 // can also use generated portraits; make hair style match with portraits"): the portrait engine loaded; your face made as the game
 // starts (by your race), a lord's and a companion's the first time they are shown, each kept by its id, the same after a save and
 // a load; the portraits shown where the paintings were; your figure's and a companion's hair (its length, colour) and beard the
-// portrait's; the New game page's face maker steps a part and a colour; FACES.on false brings back the paintings.
+// portrait's; the New Game sprite and the retained face maker's parts and colours.
 Kit.suite(({ok,info})=>{
  const t=T,P=t.P,F=t.Faces;Kit.begin('soldier',1);
  ok(typeof t.PortraitEngine==='object'&&typeof t.PortraitCharacters==='object'&&F.ok(),'the portrait engine is loaded (engine/face arts/grayscale)');
@@ -14,15 +14,20 @@ Kit.suite(({ok,info})=>{
  // (kept in the save: the same faces after a save and a load)
  const saved=JSON.parse(JSON.stringify(F.save())),was=JSON.stringify([F.you(),F.lord(L),F.companion('brann')]);F.load(saved);
  ok(JSON.stringify([F.you(),F.lord(L),F.companion('brann')])===was,'the same faces after a save and a load ('+saved.characters.length+' kept)');
- // The campaign skips the in-game builder and uses the automatic portrait for new heroes.
- {const prev={mode:t.G.mode,menu:t.G.menu},draft=F.draft;try{
+ // New Game shows the selected hero as a sprite.
+ {const prev={mode:t.G.mode,menu:t.G.menu,race:t.G.race},draft=F.draft,g=t.NEW_NAMES.gender,hero={race:P.race,gender:P.gender};try{
    F.draft=null;t.showTitle('new');
-   ok(!Kit.q('.face-maker')&&!F.draft&&Kit.q('[data-act="menu"][data-arg="past"]'),'new game omits the portrait builder and can continue to the hero’s past');
-   F.draft={race:P.race,g:P.gender==='f'?'f':'m',rec:F.random((you.config.seed+1)>>>0,P.race,P.gender,true)};
+   ok(!Kit.q('.face-maker,.fm-portrait')&&Kit.q('.hero-start-sprite').src===F.heroSprite(t.G.race,t.NEW_NAMES.gender)&&Kit.q('[data-act="menu"][data-arg="past"]'),'New Game shows a unit sprite and can continue to the hero’s past');
+   t.act('race','elf');t.act('nm-gender','f');
+   ok(F.draft.rec.config.race==='elf'&&F.draft.rec.config.profile==='female'&&Kit.q('.hero-start-sprite').src===F.heroSprite('elf','f'),'the sprite updates with the selected race and gender');
    const old=F.draft;t.act('fm-random');
    ok(F.draft===old,'the old randomize action is inactive while portrait editing is paused');
-   F.start();ok(F.you().config.seed===t.Rng.worldOf('face:you')&&!F.draft,'starting a hero uses the automatic portrait while the builder is paused');
- }finally{F.draft=draft;F.load(saved);Object.assign(t.G,prev);t.hidePanel()}}
+   P.race='elf';P.gender='f';F.start();
+   ok(JSON.stringify(F.you())===JSON.stringify(old.rec)&&!F.draft,'the campaign keeps the face recipe used by the New Game sprite');
+   const troop=t.portrait('hum_foot'),beast=t.portrait('wolf');
+   ok(troop===t.hudPic('hum_foot')&&beast===t.hudPic('wolf')&&t.unitCard('hum_foot').includes('src="'+troop+'"'),'troop and beast cards use their unit sprites');
+   ok(t.portrait('hero',true)===t.CharFigure.pic(P)&&t.portrait('brann')===t.CharFigure.pic('brann')&&t.lordPic(L)===t.CharFigure.pic(L),'hero, companion and lord cards use their world figures');
+ }finally{F.draft=draft;F.load(saved);Object.assign(P,hero);t.NEW_NAMES.gender=g;Object.assign(t.G,prev);t.hidePanel()}}
  // (the figure as the face: hair, its colour, a beard)
  const lk=F.look(F.you()),o=t.lookOf('hero',0,true,0,'',null),cl=F.look(F.companion('brann')),oc=t.lookOf('brann',0,false,0,'brann',null);
  ok(o.hairStyle===lk.hairStyle&&o.hair===lk.hair&&(o.beard||null)===lk.beard&&oc.hairStyle===cl.hairStyle&&oc.hair===cl.hair,'your figure\'s hair and beard are your portrait\'s ('+lk.hairStyle+' '+lk.hair+'), a companion\'s its own');
@@ -70,5 +75,5 @@ Kit.suite(({ok,info})=>{
   ok(E.races.every(r=>E.faceCoveringHelmets.includes(F.helm(6,r))),'highest worn helmet tier covers the face for every race');
  }finally{F.draft=saved}}
  // (switched off: the paintings again)
- t.FACES.on=false;try{ok(!/^data:/.test(t.lordPic(L))||!t.NamedPortraits.of(L.name),'FACES.on false: a lord\'s painting again')}finally{t.FACES.on=true}
+ t.FACES.on=false;try{ok(t.lordPic(L)===t.CharFigure.pic(L),'the lord still uses its sprite when face generation is off')}finally{t.FACES.on=true}
 });

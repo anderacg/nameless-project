@@ -12,7 +12,7 @@ function familyHeirLord(r){return r.heirId&&W.lords.find(o=>o.id===r.heirId)||nu
 function familyHeirNow(r){const l=familyHeirLord(r);return !l?'':l.gone||l.dead&&l.back>=1e9?'<span class="bad">fallen</span>':(FACS[l.fac]?'a lord of the '+htmlText(FACS[l.fac].n):'a lord')}
 // (a life's picture: the face they wore (Faces, ui/faces.js; one drawn by their name if none was kept), else a figure of their
 // people; yours as you are now)
-function familyPic(r){if(r.now)return portrait('hero',true);if(typeof Faces!=='undefined'&&Faces.ok())return Faces.pic(r.face||Faces.random(seedNum('face:'+r.who+':'+r.n),r.race,r.g));return hudPic(RACES[r.race]?.melee||'hum_levy')}
+function familyPic(r){if(r.now)return portrait('hero',true);if(FACES.art&&typeof Faces!=='undefined'&&Faces.ok())return Faces.pic(r.face||Faces.random(seedNum('face:'+r.who+':'+r.n),r.race,r.g));return hudPic(RACES[r.race]?.melee||'hum_levy')}
 /* ---- the chart (the owner, 2026-11-09: "Make the tree clean, with the sprite in the square box and click to show text"): square
    tiles, each one's picture, a line and their name under it; each below the one they came from, side by side with their siblings;
    a tile chosen tells its life beside the chart. Your line's (Family) and the lords' houses' (Houses) alike. style.css .ft-chart */

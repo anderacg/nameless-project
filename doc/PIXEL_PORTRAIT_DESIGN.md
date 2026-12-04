@@ -1,6 +1,6 @@
 # Pixel portraits — implemented
 
-The New Game portrait builder is paused with `FACES.maker` off. New heroes receive an automatic portrait for their selected race and gender. Campaign saves still restore the saved portrait recipe.
+Character cards, New Game and equipment comparisons use unit sprites while painted artwork is paused. The game keeps saved face recipes for character appearance. `FACES.art` controls portrait display.
 
 Continuous elf neck curve (2026-11-14): owner requested a simple `) (` outline. Each side now uses one inward-bowed contour from below the jaw through the neck into the shoulder flare, replacing the segmented transition. Material texture, face anchors, jaw-width adjustment and collar skin cleanup remain. The regression checks for an inward middle and fuller endpoints across profiles, face choices, width settings and native/production scales.
 

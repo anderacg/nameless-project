@@ -4,7 +4,7 @@ Kit.suite(({ok})=>{
  try{t.W.shops={[home.name]:{day:t.G.day,items:[id,id,'g_barding_2']}};t.P.gear={...t.emptyGear(),body:'g_mail_2'};t.P.inv=Array(t.INV_SIZE).fill(null);t.P.gold=10000;
   const snap=JSON.stringify(t.P.gear),price=t.gearPrice(id);S.previewGear('0',home);const html=S.previewPane(home);
   ok(JSON.stringify(t.P.gear)===snap&&t.P.gold===10000&&S.stock(home).length===3,'previewing changes neither equipment, gold nor shop stock');
-  ok(html.includes('Current equipment')&&html.includes('Preview with')&&html.includes('Buy & equip')&&html.includes('Compared with'),'preview shows current and proposed portraits, comparison and explicit purchase choices');
+  ok(html.includes('Current equipment')&&html.includes('Preview with')&&html.includes('Buy & equip')&&html.includes('Compared with'),'preview shows current and proposed unit sprites, comparison and explicit purchase choices');
   S.closePreview();ok(!S.previewPane(home)&&t.P.gold===10000,'closing a preview is free');
   S.previewGear('0',home);ok(S.buyEquip(id,home)&&t.P.gear.body===id&&t.P.gold===10000-price&&t.P.inv.some(s=>s?.id==='g_mail_2'),'Buy and equip charges once, equips the purchase and keeps the previous armor');
   const paid=t.P.gold;ok(!S.buyEquip(id,home)&&t.P.gold===paid&&S.stock(home).filter(k=>k===id).length===1,'a repeated stale purchase cannot buy the next duplicate item');

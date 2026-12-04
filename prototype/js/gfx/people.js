@@ -219,7 +219,7 @@ const OUTLAW_DRESS={helm:['bandana','hood','bare','bandana','cap','hood'],cloth:
 const WINTER={on:true};
 function winterLook(L){return L}
 const HERO_RIDES={on:true};// (off: your mount only its numbers, your hero drawn on foot as before)
-function lookOf(type,team,hero,v,cid,cg){
+function lookOf(type,team,hero,v,cid,cg,heroGear=hero?P.gear:null){
   const st=ST[type],race=hero?P.race:(st&&st.race)||(PEOPLE_LOOK[type]&&PEOPLE_LOOK[type].race)||'human',R=RACE_LOOK[race]||RACE_LOOK.human;
   let L=hero?{helm:'bare',outer:'leather',inner:'linen',armor:'leather',weapon:'sword'}:PEOPLE_LOOK[cid||type]||PEOPLE_LOOK[st&&st.look]||PEOPLE_LOOK.militia;
   L={...L};v=v||0;
@@ -238,17 +238,17 @@ function lookOf(type,team,hero,v,cid,cg){
   // mounting"): its figure's kind, its coat its own colour, a destrier barded: data/gear.js MOUNTS fig)
   if(hero&&HERO_RIDES.on){const M=mountDef(),F=M&&M.fig;if(F){o.mount=F[0];o.mountC=M.col;o.barded=!!F[1]}
     // (the barding you put on it (the owner, 2026-11-30: "Make horse armor, mount armor more cool"): drawn by its material, heroBard)
-    const I=P.gear.marmor&&ITEMS[P.gear.marmor];if(o.mount&&I&&I.base==='barding'){o.barded=true;o.bard=heroBard(I.tier)}}
+    const I=heroGear.marmor&&ITEMS[heroGear.marmor];if(o.mount&&I&&I.base==='barding'){o.barded=true;o.bard=heroBard(I.tier)}}
   // your hero: your race, your weapon, your armour and helm as you wear them
-  if(hero||cg){const hk=hero?heroKind():cg&&cg.weapon?ITEMS[cg.weapon].kind||'melee':null,hw=hero&&P.gear.weapon?ITEMS[P.gear.weapon]:cg&&cg.weapon?ITEMS[cg.weapon]:null;
+  if(hero||cg){const hk=hero?heroKind():cg&&cg.weapon?ITEMS[cg.weapon].kind||'melee':null,hw=hero&&heroGear.weapon?ITEMS[heroGear.weapon]:cg&&cg.weapon?ITEMS[cg.weapon]:null;
     // (a crossbow its own look, and so its own shot: the reload a crossbow's, battle/actors.js shotKind; the owner, 2026-11-01)
     if(hk==='ranged')o.weapon=hw&&(hw.base==='crossbow'||hw.shot?.flat)?'xbow':'bow';else if(hk==='magic')o.weapon='staff';
     else if(hero&&unarmed())o.weapon=null;// (bare hands: combat.js FISTS)
     else if(hw)o.weapon=hw.look?.weapon||(hw.base==='spear'||hw.tag==='spear'?'spear':hw.base==='warhammer'||hw.icon==='club'?'hammer':hw.base==='dagger'||hw.icon==='dagger'?'dagger':hw.base==='axe'||hw.icon==='axe'?'axe':hw.base==='great'||hw.base==='greatsword'?'great':'sword');
-    const body=hero?P.gear.body:cg&&cg.body,head=hero?P.gear.head:cg&&cg.head,lg=hero?P.gear.legs:cg&&cg.legs,ft=hero?P.gear.feet:cg&&cg.feet;
+    const body=hero?heroGear.body:cg&&cg.body,head=hero?heroGear.head:cg&&cg.head,lg=hero?heroGear.legs:cg&&cg.legs,ft=hero?heroGear.feet:cg&&cg.feet;
     // (what is worn on the legs and the feet: a rider's seated leg shows them, RIDER_LEG)
     if(lg&&ITEMS[lg]&&ITEMS[lg].col)o.legsC=ITEMS[lg].col;if(ft&&ITEMS[ft]&&ITEMS[ft].col)o.feetC=ITEMS[ft].col;
-    {const ar=hero?P.gear.arms:cg&&cg.arms;if(ar&&ITEMS[ar]&&ITEMS[ar].col)o.handsC=ITEMS[ar].col}// (gauntlets on his hands: dollfigs.js)
+    {const ar=hero?heroGear.arms:cg&&cg.arms;if(ar&&ITEMS[ar]&&ITEMS[ar].col)o.handsC=ITEMS[ar].col}// (gauntlets on his hands: dollfigs.js)
     // (the owner, 2026-11-07: "hero sprite looks weird": what he wears as it is: a mail or plate coat mail, a coat or vest a tunic, in the
     // item's colour; a helm worn a helm in its colour; nothing worn, a leather jerkin, his head bare (the owner: "no need the crown"))
     // (armour the game counts as plate (its heavier tiers: core/items.js itemArmor) drawn as plate, polished with pauldrons, not as
@@ -256,13 +256,13 @@ function lookOf(type,team,hero,v,cid,cg){
     if(body&&ITEMS[body]&&ITEMS[body].col){const bi=ITEMS[body];o.outer=bi.col;o.armor=bi.base==='mail'||bi.icon==='plate'?itemArmor(body)==='plate'?'plate':'mail':'leather';if(bi.look){o.armor=bi.look.armor;o.harness=!!bi.look.harness;if(bi.look.belt)o.beltC=bi.look.belt}}
     if(head&&ITEMS[head]&&ITEMS[head].col){o.helm=ITEMS[head].look?.helm||'kettle';o.helmC=ITEMS[head].col}
     // (a shield in the off hand shows, slung on his arm: drawn only, offShield (his kind's o.shield is what CharacterMind reads))
-    const off=hero?P.gear.offhand:cg&&cg.offhand,oi=off&&ITEMS[off];if(oi&&oi.icon==='shield')o.offShield=oi.col||'wood'}
+    const off=hero?heroGear.offhand:cg&&cg.offhand,oi=off&&ITEMS[off];if(oi&&oi.icon==='shield')o.offShield=oi.col||'wood'}
   // (no cape (the owner, 2026-11-07: "please remove cape"); his head a crop and an eye: "revise head")
   if(hero){o.cape=false;o.beard=null;o.hair=R.hair[0];o.tabard=false;o.sleeves=true;o.hairStyle='crop';o.legs=o.legs||'dark'}// (his trousers plain dark, not leather's orange: greaves over them when worn)// (no eye: as every soldier, the owner, 2026-11-07: "I don't want eyes")
   // (your hero's and a companion's hair, beard and face as their portraits (ui/faces.js Faces.look))
   const face=typeof Faces!=='undefined'&&Faces.ok()?hero?Faces.you():COMPS[cid]?Faces.companion(cid):null:null;if(face)Object.assign(o,Faces.look(face));
   // Body and cape fur never grant an animal hood; each equipped slot supplies only its own visible part.
-  const worn=hero?P.gear:cg;if(worn){for(const slot of ['body','cape']){const it=ITEMS[worn[slot]];if(it?.fur?.cape)o.cape=it.col||'fur'}
+  const worn=hero?heroGear:cg;if(worn){for(const slot of ['body','cape']){const it=ITEMS[worn[slot]];if(it?.fur?.cape)o.cape=it.col||'fur'}
     const it=ITEMS[worn.head];if(it?.fur?.helm){o.helm=it.fur.helm;o.helmC=it.col||undefined}}
   // (their signature outfits: SIGNATURE)
   const sg=SIGNATURE.on&&(hero?SIGNATURE.hero:cid?SIGNATURE[cid]:L.sig);if(sg)signed(o,sg,worn);if(L.temper)o.temper=L.temper;// (a special's own pieces, its weapon's rune: PEOPLE_LOOK sig, temper)
