@@ -5,7 +5,7 @@ const htmlText=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 const TILE=16,DAY=12,SAVE='ashmark.save.v2';
 // (the build's stamp, shown small at the title's foot (ui/mainmenu.js): its day and a count, moved on by whoever commits, so the
 //  owner can tell which version a site is serving (2026-11-29: fixes were looked for on a site still serving the day before's))
-const BUILD='2026-12-05.6';
+const BUILD='2026-12-05.7';
 // the world's size in tiles: the map that is in's (useWorld, world/worldmap.js); the classic map's till then
 let MW=224,MH=160;
 // the view: the game's pixels across and down (VW x VH). The game fills the window: each game pixel a whole number of device

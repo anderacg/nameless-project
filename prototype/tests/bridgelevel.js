@@ -33,14 +33,23 @@ Kit.suite(({ok,info})=>{const t=T,P=t.PLACE;
  // ---- one of them drawn (Normal s6, its city Wardhurst's bridge the one that ran down the stream by its castle): each bridge's deck
  //  at its higher bank, no stairs at that end, at most a terrace's step of them down to the lower, none where its banks stand level
  {const m=t.installWorld(keep),W=m.w,WA=t.WorldArt,C=t.CHUNK,r=t.sceneRes(),k=r/2,BG=t.WORLD_WAYS.bridge,ST=BG.stair,lh=t.WORLD_TERRAIN.lh,TL=t.TILE,
-   most=Math.ceil(P.stair*lh/(ST.rise*k)),BR=(t.waysOf(WA.ensure()).bridges||[]).filter(b=>!b.small),deck=[],hiSt=[],loSt=[],lvSt=[],lens=[];
+   most=Math.ceil(P.stair*lh/(ST.rise*k)),BR=(t.waysOf(WA.ensure()).bridges||[]).filter(b=>!b.small),deck=[],hiSt=[],loSt=[],lvSt=[],lens=[],past=[],fit=[];let dry=0;
   for(const b of BR){for(const sg of [-1,0,1]){const x=b.mx+sg*b.ux*(b.L/2+BG.reach+8),y=b.my+sg*b.uy*(b.L/2+BG.reach+8);WA.chunk(Math.max(0,Math.min(WA.cols-1,Math.floor(x/C))),Math.max(0,Math.min(WA.rows-1,Math.floor(y/C))))}
-   b.pic=t.bridgePic(b,r);b.picR=r;const p=b.pr,c=b.c,Li=t.placeLevel(m,c.i),Lj=t.placeLevel(m,c.j),at=(c.i%W)+','+Math.floor(c.i/W),
+   b.pic=t.bridgePic(b,r);b.picR=r;if(!b.pr){dry++;continue}/* (no water drawn under it: no bridge) */const p=b.pr,c=b.c,Li=t.placeLevel(m,c.i),Lj=t.placeLevel(m,c.j),at=(c.i%W)+','+Math.floor(c.i/W),
      steps=[Math.ceil(p.sA/(ST.tread*k)),Math.ceil((p.hi-p.lo-p.sB)/(ST.tread*k))],hi=Li>=Lj?0:1;
    lens.push((p.hi-p.lo)/r/TL);
+   // (its deck against the water drawn under its line: how far it runs past the water at each end, game px)
+   {const a=p.lo+p.sA,z=p.lo+p.sB;let f0=1e9,f1=-1e9;for(let s=a;s<=z;s++)if(t.drawnWet(b.mx+b.ux*s/r,b.my+b.uy*s/r)){if(s<f0)f0=s;if(s>f1)f1=s}
+    const wet=f1>=f0?(f1-f0+1)/r:0,most=Math.max(BG.over,(BG.least-wet)/2)+1.5,o=[(f0-a)/r,(z-f1)/r];fit.push([(z-a)/r,wet]);if(f1<f0||o[0]>most||o[1]>most)past.push(at+' '+((z-a)/r).toFixed(1)+' px over '+wet.toFixed(1)+' ('+o.map(v=>v.toFixed(1)).join('/')+')')}
    if(Math.abs(b.dk-Math.max(Li,Lj))>1e-9||p.DL-Math.round(b.dk*lh)>ST.rise*k)deck.push(at+': deck '+(p.DL/lh).toFixed(2)+' levels, its banks '+Li.toFixed(2)+' and '+Lj.toFixed(2));
    if(steps[hi]>0)hiSt.push(at+' '+steps[hi]);if(steps[1-hi]>most)loSt.push(at+' '+steps[1-hi]);if(Math.abs(Li-Lj)<=.25&&steps[0]+steps[1]>0)lvSt.push(at+' '+steps.join('/'))}
   lens.sort((a,b)=>a-b);ok(lens[lens.length-1]<=P.bridge+2,'Normal s6 drawn: '+BR.length+' bridges, '+lens[0].toFixed(2)+' to '+lens[lens.length-1].toFixed(2)+' tiles long, stairs and all: none over its water and a tile onto each bank ('+(P.bridge+2)+' tiles; one ran 6)');
+  // (no longer than its water as drawn (the owner, 2026-12-05, a stone bridge four times its river's width: "fix the bridge length not
+  //  to over engineer"): its length was its water's tiles' and 6 px more each end, but a river is drawn a band narrower than its tiles,
+  //  so decks ran 10 to 20 px onto each bank, 44 px over 23 px of water on average. Now the water painted under its line and
+  //  bridge.over px onto each bank (bridge.least px at least); none over a strait the painter drew as sand)
+  {const av=k=>fit.reduce((s,q)=>s+q[k],0)/Math.max(1,fit.length);
+   ok(fit.length&&!past.length,'each bridge ('+fit.length+') as long as the water drawn under it and '+BG.over+' px onto each bank, no longer (decks '+av(0).toFixed(1)+' px over '+av(1).toFixed(1)+' px of water on average'+(dry?'; '+dry+' crossing'+(dry>1?'s':'')+' drawn dry: no bridge':'')+')'+(past.length?': not '+past.slice(0,6).join('; '):''))}
   ok(BR.length&&!deck.length,'each bridge\'s deck at its higher bank\'s level (bridgeDeck), never raised over both'+(deck.length?': not '+deck.slice(0,4).join('; '):''));
   ok(!hiSt.length,'no stairs at a bridge\'s higher end'+(hiSt.length?': '+hiSt.slice(0,6).join(' '):''));
   ok(!loSt.length,'at most '+most+' steps down to its lower bank (a terrace\'s step)'+(loSt.length?': '+loSt.slice(0,6).join(' '):''));
