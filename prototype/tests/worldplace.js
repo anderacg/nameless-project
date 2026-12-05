@@ -107,21 +107,22 @@ try{
    // (along a river, where no crossing is: a stretch over 60 tiles only where none can be made in its first 60 (a ford or bridge
    // over 3 tiles of water at most, a ferry over 12 by a town or port; across or down the river, from walkable land joined to the
    // main land to such land, no end a notch with water on both sides across the way nor in a holding's centre or the ring beside
-   // and behind it, nor by another crossing's end; on a generated world across to the nearest land, a bridge's banks within
+   // and behind it, nor by another crossing's end, nor within PLACE.near of another of its river's (2026-12-05); on a generated
+   // world across its water, never along a shore (placeAcross, 2026-11-29), and across to the nearest land, a bridge's banks within
    // PLACE.stair levels (the owner, 2026-12-01: "the bridge require same level land to be no stair"; worldplace.js placeShort,
    // placeRise)): the bare stretches, as INFO)
    const main=new Int32Array(W*H).fill(-1),sz=[];for(let s=0;s<W*H;s++){if(main[s]>=0||K[s]===t.T_MOUNT||K[s]===t.T_WATER&&!(m.river[s]&3))continue;const st=[s];main[s]=sz.length;let n=0;
     while(st.length){const i=st.pop(),x=i%W;n++;for(const j of [x>0?i-1:-1,x<W-1?i+1:-1,i-W,i+W])if(j>=0&&j<W*H&&main[j]<0&&K[j]!==t.T_MOUNT&&(K[j]!==t.T_WATER||m.river[j]&3)){main[j]=main[s];st.push(j)}}sz.push(n)}
    const big=sz.indexOf(Math.max(...sz)),Xt=new Set(m.crossings.flatMap(c=>c.tiles)),bx=new Set();for(const h of Hd){const b=t.placeBox(h);for(let y=b.y-1;y<=h.ty;y++)for(let x=b.x-1;x<=b.x+b.n;x++)if(m.has(x,y)&&!(x===h.tx&&y===h.ty+1))bx.add(y*W+x)}
-   const end=(i,s)=>{const x=i%W,y=(i-x)/W,v=s===1||s===-1;return t.passable(K[i])&&K[i]!==t.T_FORD&&main[i]===big&&!bx.has(i)&&t.placeApart(m,i)&&!(v?K[i-W]===t.T_WATER&&K[i+W]===t.T_WATER:K[i-1]===t.T_WATER&&K[i+1]===t.T_WATER)};
-   const can=i=>{if(K[i]!==t.T_WATER||Xt.has(i))return false;const x=i%W,y=(i-x)/W;for(const [dx,dy] of [[1,0],[0,1]]){const s=dx+dy*W;let a=0,b=0;
+   const end=(i,s,rid)=>{const x=i%W,y=(i-x)/W,v=s===1||s===-1;return t.passable(K[i])&&K[i]!==t.T_FORD&&main[i]===big&&!bx.has(i)&&t.placeApart(m,i,rid)&&!(v?K[i-W]===t.T_WATER&&K[i+W]===t.T_WATER:K[i-1]===t.T_WATER&&K[i+1]===t.T_WATER)};
+   const can=(i,rid)=>{if(K[i]!==t.T_WATER||Xt.has(i))return false;const x=i%W,y=(i-x)/W;for(const [dx,dy] of [[1,0],[0,1]]){const s=dx+dy*W;let a=0,b=0;
      while(a<=12&&m.has(x-dx*(a+1),y-dy*(a+1))&&K[i-s*(a+1)]===t.T_WATER)a++;while(b<=12&&m.has(x+dx*(b+1),y+dy*(b+1))&&K[i+s*(b+1)]===t.T_WATER)b++;
-     const p=i-s*(a+1),q=i+s*(b+1),k=a+b+1;if(!m.has(x-dx*(a+1),y-dy*(a+1))||!m.has(x+dx*(b+1),y+dy*(b+1))||!end(p,s)||!end(q,s))continue;const T=[];for(let n=1;n<=k;n++)T.push(p+s*n);
-     if(T.some(j=>Xt.has(j)))continue;const w=Math.max(...T.map(j=>m.river[j]&3));
+     const p=i-s*(a+1),q=i+s*(b+1),k=a+b+1;if(!m.has(x-dx*(a+1),y-dy*(a+1))||!m.has(x+dx*(b+1),y+dy*(b+1))||!end(p,s,rid)||!end(q,s,rid))continue;const T=[];for(let n=1;n<=k;n++)T.push(p+s*n);
+     if(T.some(j=>Xt.has(j))||!m.classic&&!t.placeAcross(m,T,s))continue;const w=Math.max(...T.map(j=>m.river[j]&3));
      if((m.classic||t.placeShort(m,p,s,k))&&(k<=3&&(m.classic||w<3||t.placeRise(m,p,q)<=t.PLACE.stair)||w===3&&k<=12&&(town[p]||town[q])))return true}return false};
    const gaps=[],bare=[];for(const rv of m.rivers){const at=new Map(rv.path.map((i,k)=>[i,k])),pos=[0];
     for(const c of m.crossings){let p=-1;for(const i of c.tiles){if(at.has(i))p=at.get(i);else{const x=i%W,y=(i-x)/W;for(let b=-2;b<=2&&p<0;b++)for(let a=-2;a<=2&&p<0;a++)if(at.has(i+a+b*W)&&m.has(x+a,y+b))p=at.get(i+a+b*W)}}if(p>=0&&c.river===rv.id)pos.push(p)}
-    pos.push(rv.path.length-1);pos.sort((a,b)=>a-b);for(let k=1;k<pos.length;k++)if(pos[k]-pos[k-1]>60){const lo=pos[k-1],hi=Math.min(lo+60,pos[k]-1);let c=-1;for(let q=lo+1;q<=hi&&c<0;q++)if(can(rv.path[q]))c=q;
+    pos.push(rv.path.length-1);pos.sort((a,b)=>a-b);for(let k=1;k<pos.length;k++)if(pos[k]-pos[k-1]>60){const lo=pos[k-1],hi=Math.min(lo+60,pos[k]-1);let c=-1;for(let q=lo+1;q<=hi&&c<0;q++)if(can(rv.path[q],rv.id))c=q;
      const up=r.stats.droppedAt.some(d=>d.river===rv.id&&d.at>lo&&d.at<pos[k]);(c<0||up?bare:gaps).push(rv.name+' '+lo+'-'+pos[k]+(up?' (a bridge taken up there: no road reaches it)':c<0?'':' (could at '+c+')'))}}
    ok(!gaps.length,name+': along each of '+m.rivers.length+' rivers, crossings at most 60 tiles apart wherever one can be made'+(gaps.length?': '+gaps.join(', '):''));
    info(name+': bare stretches (no crossing can be made there: peaks or cut-off land on a bank, a great river too wide for a bridge away from towns, a bridge no road reaches): '+(bare.join(', ')||'none')+'; the generator’s: '+(r.stats.bare.join(', ')||'none'))}

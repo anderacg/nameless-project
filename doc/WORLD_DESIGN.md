@@ -1083,7 +1083,7 @@ These hold for **every allowed combination of settings** (§4.5). Counts scale w
 | A fair start | Each race's start city has ≥ 3 holdings within one day's travel and no wild region within 25 tiles | Holdings |
 | Ports | Every port and river port on water connected to another port or the sea | Holdings |
 | Wild | No holding inside; regions don't split a realm; each ≥ 1,500 tiles | Regions |
-| Rivers | Never uphill (elevation never rises downstream); each ends in water; crossings at most 60 tiles apart; great rivers only in non-frost climates at their mouths, or allowed to stay unfrozen | Rivers |
+| Rivers | Never uphill (elevation never rises downstream); each ends in water; crossings at most 60 tiles apart, and no two of one river within 12 (`PLACE.near`, 2026-12-05: a road goes round by the crossing already there); great rivers only in non-frost climates at their mouths, or allowed to stay unfrozen | Rivers |
 | Seasonal | Seasonal rivers are never the only way to a holding: every holding is reachable when every seasonal crossing is closed | Crossings |
 | Climates | Each ≥ 6% of land | Climate |
 | Lair | ≥ 60 tiles from holdings, ≥ 25 from roads | Lair |

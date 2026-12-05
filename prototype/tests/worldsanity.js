@@ -75,15 +75,17 @@ Kit.suite(({ok,info})=>{
    const F=cap.F,Xt=new Set(m.crossings.flatMap(c=>c.tiles)),town=new Uint8Array(NN);
    for(const h of TW)if(h.kind==='town'||h.kind==='city'||h.style==='port')for(let b=-8;b<=8;b++)for(let a=-8;a<=8;a++)if(a*a+b*b<=64&&m.has(h.tx+a,h.ty+b))town[(h.ty+b)*Wd+h.tx+a]=1;
    const bx=new Set();for(const h of TW){const b=t.placeBox(h);for(let y=b.y-1;y<=h.ty;y++)for(let x=b.x-1;x<=b.x+b.n;x++)if(m.has(x,y)&&!(x===h.tx&&y===h.ty+1))bx.add(y*Wd+x)}
-   const end=(i,s)=>walk(K[i])&&K[i]!==t.T_FORD&&F.conn[i]===F.main&&!bx.has(i)&&t.placeApart(m,i)&&!t.placeNotch(m,i,s);
-   const can=i=>{if(K[i]!==t.T_WATER||Xt.has(i))return false;const x=i%Wd,y=(i-x)/Wd;for(const [dx,dy] of [[1,0],[0,1]]){const s=dx+dy*Wd;let a=0,b=0;
+   const end=(i,s,rid)=>walk(K[i])&&K[i]!==t.T_FORD&&F.conn[i]===F.main&&!bx.has(i)&&t.placeApart(m,i,rid)&&!t.placeNotch(m,i,s);
+   // (rid: the river's, its crossings PLACE.near apart, 2026-12-05; a crossing off a pond and, on a generated world, off a river's mouth and
+   //  across its water, never along a shore: the generator's own rules of 2026-11-29, placeSpot's)
+   const can=(i,rid)=>{if(K[i]!==t.T_WATER||Xt.has(i))return false;const x=i%Wd,y=(i-x)/Wd;for(const [dx,dy] of [[1,0],[0,1]]){const s=dx+dy*Wd;let a=0,b=0;
      while(a<=12&&m.has(x-dx*(a+1),y-dy*(a+1))&&K[i-s*(a+1)]===t.T_WATER)a++;while(b<=12&&m.has(x+dx*(b+1),y+dy*(b+1))&&K[i+s*(b+1)]===t.T_WATER)b++;
      if(!m.has(x-dx*(a+1),y-dy*(a+1))||!m.has(x+dx*(b+1),y+dy*(b+1)))continue;const p=i-s*(a+1),q=i+s*(b+1),k=a+b+1,T2=[];for(let n=1;n<=k;n++)T2.push(p+s*n);
-     if(!end(p,s)||!end(q,s)||T2.some(j=>Xt.has(j)))continue;const w=Math.max(...T2.map(j=>m.river[j]&3));
+     if(!end(p,s,rid)||!end(q,s,rid)||T2.some(j=>Xt.has(j)||F.pond[j]||!m.classic&&F.mouthy[j])||!m.classic&&!t.placeAcross(m,T2,s))continue;const w=Math.max(...T2.map(j=>m.river[j]&3));
      if((m.classic||t.placeShort(m,p,s,k))&&(k<=3&&(m.classic||w<3||t.placeRise(m,p,q)<=t.PLACE.stair)||w===3&&k<=12&&(town[p]||town[q])))return true}return false};
    const gaps=[],bare=[];
    for(const rv of m.rivers){const on=new Map(rv.path.map((i,k)=>[i,k])),pos=[0,rv.path.length-1];for(const c of m.crossings)if(c.river===rv.id){const p=t.placeAlong(m,on,c.tiles);if(p>=0)pos.push(p)}
-    pos.sort((a,b)=>a-b);for(let k=1;k<pos.length;k++){if(pos[k]-pos[k-1]<=60)continue;let c=-1;for(let q=pos[k-1]+1;q<=Math.min(pos[k-1]+60,pos[k]-1)&&c<0;q++)if(can(rv.path[q]))c=q;
+    pos.sort((a,b)=>a-b);for(let k=1;k<pos.length;k++){if(pos[k]-pos[k-1]<=60)continue;let c=-1;for(let q=pos[k-1]+1;q<=Math.min(pos[k-1]+60,pos[k]-1)&&c<0;q++)if(can(rv.path[q],rv.id))c=q;
      const up=t.PLACE_STATS.droppedAt.some(d=>d.river===rv.id&&d.at>pos[k-1]&&d.at<pos[k]);(c<0||up?bare:gaps).push(rv.name+' '+pos[k-1]+'-'+pos[k]+(up?' (a bridge taken up there: no road reaches it)':c<0?'':' (could at '+c+')'))}}
    pass('Rivers',!up.length&&!dry.length&&!ice.length&&!gaps.length,name+': rivers: '+m.rivers.length+' never uphill, each ending in water, no great river freezing ('+m.rivers.filter(r=>r.width>=3).length+' great), crossings ('+m.crossings.length+') at most 60 tiles apart wherever one can be made'+
     (up.length?'; uphill: '+up.slice(0,3).join(', '):'')+(dry.length?'; ending on land: '+dry.slice(0,3).join(', '):'')+(ice.length?'; freezing: '+ice.join(', '):'')+(gaps.length?'; gaps: '+gaps.slice(0,3).join(', '):''));
