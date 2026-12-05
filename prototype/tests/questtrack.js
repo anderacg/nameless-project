@@ -12,7 +12,9 @@ Kit.suite(({ok})=>{
  const q1=take(5);ok(pop()&&pop().textContent.includes(q1.title)&&pop().querySelector('[data-act="qt-track"]')&&pop().querySelector('[data-act="qt-hide"]'),'a quest taken: its note under the tracker, with Track and ×');
  {const x=pop().querySelector('.qt-x'),r=x&&x.getBoundingClientRect(),pr=pop().getBoundingClientRect();ok(t.QTRACK.show===10&&x&&x.dataset.act==='qt-hide'&&(!pr.width||r.width<=24&&r.right>pr.right-12&&r.top<pr.top+12),'its × small, in its top corner; shown '+t.QTRACK.show+' s (the owner, 2026-11-04: 5 more)')}
  {const bar=pop().querySelector('.qt-bar i'),cs=getComputedStyle(bar);ok(cs.animationName==='qt-run'&&parseFloat(cs.animationDuration)===t.QTRACK.show,'its bar runs down over '+t.QTRACK.show+' s')}
- {const s=document.getElementById('stats').getBoundingClientRect(),r=tr().getBoundingClientRect();ok(r.top>=s.bottom&&Math.abs(r.left-s.left)<2,'under your band card, at its left edge')}
+ {t.frame();/* (the page's mode is set as a frame is drawn: off the map the tracker is not shown at all, style.css) */const r=tr().getBoundingClientRect();
+  if(window.campaignHud?.desktop){const m=t.worldMiniRect(),k=t.cv.clientWidth/t.VW,c=t.cv.getBoundingClientRect();ok(r.width>0&&r.top>=c.top+(m.y+m.h)*k&&Math.abs(r.right-(c.left+(m.x+m.w)*k))<16,'on a desktop: under the map at the top right, at its right edge (ui/questtrack.js qtPlace)')}
+  else{const s=document.getElementById('stats').getBoundingClientRect();ok(r.width>0&&r.top>=s.bottom&&Math.abs(r.left-s.left)<2,'under your band card, at its left edge')}}
  {const pn=performance.now;let now=pn.call(performance)+(t.QTRACK.show+.5)*1000;performance.now=()=>now;try{t.updateHUD(true)}finally{performance.now=pn}ok(!pop()&&!rows().length,'after '+t.QTRACK.show+' s it is gone by itself; nothing tracked: no tracker')}
  const q2=take(9);pop().querySelector('[data-act="qt-track"]').click();
  ok(!pop()&&rows().length===1&&rows()[0].textContent.includes(q2.title)&&P.track==='q'+q2.id&&rows()[0].classList.contains('on'),'Track: in the tracker, marked on the map');

@@ -35,7 +35,7 @@ const NoticeBoard={
   book(id,t,i){
     const E=Questbook.entry(id),g=E.giver||{},m={memory:{town:t.name}};
     return '<div class="nb-note"'+this.look(i,id)+'><div class="nb-kind">'+NOTICE.kinds.book+'</div><h4>'+htmlText(E.title)+'</h4><p>'+htmlText(Stories.fill(E.text,m))+'</p>'+
-      '<p class="nb-ask">'+htmlText(g.name?'Seek out '+g.name+(g.where?' at '+g.where:'')+'.':'Seek out the steward at the hall of '+t.name+'.')+'</p>'+
+      '<p class="nb-ask">'+htmlText(g.name?'Seek out '+g.name.replace(/^The /,'the ')+(g.where?' at '+g.where:'')+'.':'Seek out the steward at the hall of '+t.name+'.')+'</p>'+
       '<button class="btn sm" type="button" data-act="qb-take" data-arg="'+id+'">Take it</button></div>';
   },
   // the board: its jobs (none: a paper saying why), then the questbook's

@@ -161,11 +161,11 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),info=m=>o.pus
    const count=(d,cols,tol=0)=>{let n=0;for(let i=0;i<d.length;i+=4)if(cols.some(c=>Math.abs(d[i]-c[0])<=tol&&Math.abs(d[i+1]-c[1])<=tol&&Math.abs(d[i+2]-c[2])<=tol))n++;return n};
    const res={};
    const all0=B.units;for(const s of ['own','ally','foe']){const u=U[s];B.cam.z=3;B.cam.fit=false;t.camCentre(u.x,u.y-8);B.units=[u];try{t.frame()}finally{B.units=all0}const p=t.fromField({x:u.x,y:u.y}),z=B.cam.z,h=t.unitSprite(u.type,t.spriteTeam(u),false,u.v).ch;
-    const body=cx.getImageData(Math.round(p.x-6*z),Math.round(p.y-(h-2)*z),12*z,(h-2)*z).data,bar=cx.getImageData(Math.round(p.x-7*z),Math.round(p.y-(h+3)*z),14*z,3*z).data;
-    res[s]={cloth:Object.fromEntries(['own','ally','foe'].map(k=>[k,count(body,cloth[k].map(hex))])),bar:Object.fromEntries(['own','ally','foe'].map(k=>[k,count(bar,[hex(t.SIDE[k].ui)])]))}}
-   info('pixels by side (cloth: each side palette\'s pixels on the soldier; bar: each side colour in his health bar): '+JSON.stringify(res));
+    const body=cx.getImageData(Math.round(p.x-6*z),Math.round(p.y-(h-2)*z),12*z,(h-2)*z).data,bar=cx.getImageData(Math.round(p.x-12*z),Math.round(p.y-(h+10)*z),24*z,12*z).data;
+    res[s]={cloth:Object.fromEntries(['own','ally','foe'].map(k=>[k,count(body,cloth[k].map(hex))])),bar:Object.fromEntries(['own','ally','foe'].map(k=>[k,count(bar,[hex(t.SIDE[k].ui)])])),squares:count(bar,[hex(t.UNIT_HEALTH.healthy)])}}
+   info('pixels by side (cloth: each side palette\'s pixels on the soldier; bar: each side colour over his head; squares: the px of his health squares): '+JSON.stringify(res));
    ok(res.ally.cloth.ally>=6&&res.ally.cloth.own===0&&res.own.cloth.own>=6&&res.own.cloth.ally===0&&res.foe.cloth.foe>=6,'an allied soldier wears green, yours blue, theirs red (his sprite’s pixels)');
-   ok(res.ally.bar.ally>=6&&res.ally.bar.own===0&&res.own.bar.own>=6&&res.own.bar.ally===0&&res.foe.bar.foe>=6,'his health bar green, yours blue, theirs red');
+   /* (health is squares over each man now, coloured by how hurt he is, not by his side: ui/individualhealth.js UNIT_HEALTH, 2026-11-22; his side is told by his cloth) */ok(['own','ally','foe'].every(s=>res[s].squares>=6&&res[s].bar[s]===0),'each man\'s health squares over his head, in health\'s colour whatever his side ('+['own','ally','foe'].map(s=>res[s].squares).join(', ')+' px)');
    // (the small map: those three alone on it, each dot its side's colour; one of them running, the paler shade)
    const all=B.units,r=t.miniRect(),sx=t.BVW/t.VW,sy=t.BVH/t.VH,kx=r.w/t.BW,ky=r.h/t.BH;
    const dot=(u,k)=>{const X=(r.x+u.x*kx+.5)*sx,Y=(r.y+u.y*ky+.5)*sy,d=cx.getImageData(Math.round(X-2),Math.round(Y-2),5,5).data;return Object.fromEntries(['own','ally','foe'].map(s=>[s,count(d,[hex(t.SIDE[s][k])],24)]))};

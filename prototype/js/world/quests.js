@@ -5,7 +5,7 @@
    or lord name), lord (bool), fac, taken, reward {gold, rep, honor, xp}, done, ...type fields; a timed kind's: days, due}, its
    kind's class put on it (each kind below: its offer, its target, its deed, what it takes).
    Kill, clear and raid quests are done when the deed is (heard on the world's bus, core/bus.js); you then report back.
-   Deliveries are handed in where they were asked for. A courier pays on arrival. Lord quests can be reported to the lord or at
+   Deliveries are handed in where they were asked for. A courier pays as its letter is handed over. Lord quests can be reported to the lord or at
    any holding of his faction. No job fails for time (JobQuest). P.track: the one you track (ui/questwindow.js). Their numbers:
    data/quests.js (JOB_OFFERS, JOB_REFRESH, QUEST_LATE, QUEST_CLOSED, QUEST_ABANDON, JOB_NEEDS). */
 const BAND_NAMES=['Red Vipers','Ash Crows','Black Hounds','Grey Wolves','Bone Saws','Mud Rats','Iron Jaws','Night Owls','Rusty Knives','Hollow Men','Crooked Spears','Burnt Hands'];
@@ -663,7 +663,7 @@ class HuntQuest extends JobQuest{
 }
 // (the meat you hunt, on every meat job you carry: its tally)
 worldOn('meat:hunted',d=>{for(const q of P.quests)if(q.type==='hunt'&&!q.mat&&!q.done)q.got=(q.got||0)+d.n});
-// a courier: a sealed letter to a holding that is not hostile to you, paid on arrival there (a real one: opened, it pays
+// a courier: a sealed letter to a holding that is not hostile to you, paid as you hand it over there (a real one: opened, it pays
 // COURIER.opened of its gold)
 const COURIER={opened:.5};
 class CourierQuest extends JobQuest{
@@ -679,7 +679,7 @@ class CourierQuest extends JobQuest{
     this.days=Math.ceil(qTiles(d,t)/8)+5;
     this.cause='The steward has word for '+d.name+' that will not wait for the next rider.';
     this.title='Letter for '+d.name;
-    this.text='Carry a sealed letter from '+this.giver+' to '+d.name+', '+Math.round(qTiles(d,t))+' tiles to the '+compass(d.x-t.x,d.y-t.y)+'. You are paid on arrival.';
+    this.text='Carry a sealed letter from '+this.giver+' to '+d.name+', '+Math.round(qTiles(d,t))+' tiles to the '+compass(d.x-t.x,d.y-t.y)+'. You are paid when you hand it over there.';
     this.pays(25+qTiles(d,t)*1.6,5,2,15);
   }
   // (taken: the real letter in your bag, a Quest item (world/letters.js): what its realm writes, as a rider's would, addressed
@@ -724,6 +724,11 @@ class CourierQuest extends JobQuest{
   }
   ready(){
     return !this.letter||!!this.carried();
+  }
+  // (a letter carried is under way, not done: it is paid where it is handed over, not back home. Ready from the day you take it, it
+  //  had read "Completed: Return to Ashford for your reward" in your Quests and the tracker, with the letter still to carry)
+  get state(){
+    return this.id==null?super.state:'active';
   }
   progress(){
     return this.ready()?'the letter, '+(this.carried()?.seal===false?'its seal broken':'sealed'):'no letter';
