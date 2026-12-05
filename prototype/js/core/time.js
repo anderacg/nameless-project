@@ -4,7 +4,8 @@
    FRAME_TIME.step (core/frametime.js), to a battle as it is, to the map through map(dt).
    map(dt): the map's own seconds in dt game seconds. The map reckons in calendar time, a day DAY_SECONDS of its seconds (core.js),
    and how many of them a game second holds follows from the march's speed (core/speed.js Speed.mapRate), so a day's march covers
-   the same ground at any speed on screen; day(): the game seconds of a day at 1x.
+   the same ground at any speed on screen; game(dt): back again, the game seconds in dt of the map's (what a count shown to you runs
+   on: a stay's, story/steps.js); day(): the game seconds of a day at 1x.
    t: the game seconds played on the map (its speed in them, none while it is paused): what the map's own animation runs on that
    is also where things are (a herd's animals, a pasture's, an army turning: world.js updateWorld, worldbattle.js openFightWorld
    pass(dt)); ms(): the same in ms.
@@ -19,6 +20,7 @@ const TIME={even:{on:true,n:3,trust:4,gaps:30},steady:{on:true,slow:.9,fast:.55,
 const Time={
   t:0,beat:1/60,last:0,gap:[],err:0,win:[],hold:0,over:0,under:0,
   map(dt){return dt*Speed.mapRate()},
+  game(dt){return dt/Speed.mapRate()},
   day(){return DAY_SECONDS/Speed.mapRate()},
   pass(dt){this.t+=dt},
   ms(){return this.t*1000},

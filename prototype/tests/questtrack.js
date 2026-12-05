@@ -30,6 +30,15 @@ Kit.suite(({ok})=>{
   pops()[0].querySelector('[data-act="qt-track"]').click();ok(pops().length===1&&rows().some(r=>r.textContent.includes(qs[0].title)),'Track on one: it joins the tracker, the other note stays');
   [33,37,41].map(take);ok(pops().length===t.QTRACK.stack,'at most '+t.QTRACK.stack+' at once, the newest');
   const pn=performance.now;let now=pn.call(performance)+(t.QTRACK.show+.5)*1000;performance.now=()=>now;try{t.updateHUD(true)}finally{performance.now=pn}ok(!pops().length,'their time up, all gone')}
+ // ======== a note's time and its bar (the owner, 2026-12-05: "the quest track cooldown seems bug": drawn afresh its bar stood full
+ // again, and a window's time was taken off a note not seen)
+ {const pn=performance.now,QT=t.QT,S=t.QTRACK.show;let now=pn.call(performance);const tick=s=>{now+=s*1000;t.updateHUD(true)};performance.now=()=>now;
+  try{const q=take(45),p=QT.pops.find(p=>p.k==='q'+q.id),bar=()=>-parseFloat(pop().querySelector('.qt-bar i').style.animationDelay);
+   tick(3);const kept=pop();QT.el.dataset.sig='';t.updateHUD(true);ok(pop()===kept&&Math.abs(p.left-(S-3))<.01&&Math.abs(bar()-3)<.01,'drawn afresh 3 s on: its bar 3 s down ('+bar().toFixed(2)+'), not full again');
+   G.modal=true;tick(.1);tick(4);ok(tr().hidden&&Math.abs(p.left-(S-3))<.01,'a window open for 4 s: its time does not run under it ('+p.left.toFixed(2)+' s left)');
+   G.modal=false;tick(.1);ok(pop()&&pop()!==kept&&Math.abs(bar()-3)<.01,'the window shut: the note is back, its bar where it stood');
+   tick(S-3.2);ok(pop()&&pop().classList.contains('going')&&Math.abs(p.left-.2)<.01,'its last moment: going');tick(.3);ok(!pop(),'its '+S+' s on screen up: gone')}
+  finally{performance.now=pn;G.modal=false}}
  G.mode='battle';t.updateHUD(true);ok(tr().hidden,'not in battle');Kit.world();t.updateHUD(true);
  ok(!ERR.length,'no runtime errors'+(ERR.length?': '+ERR[0]:''));
 });
