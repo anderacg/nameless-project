@@ -1,0 +1,104 @@
+'use strict';
+/* ---------- a holding's own map (data/scenes.js SETTLEMENT; doc/SETTLEMENT_DESIGN.md; the owner, 2026-12-05) ----------
+   One plan for a holding, the same each visit (its seed), walked in peace (scene/town.js genTown) and fought over in its siege
+   (battle/siegeworks.js): a square of S tiles a side. Its ring a tile in from the edge: walls with their corners cut (a palisade,
+   stone, great walls: wallOf), else a fence. A gate on each side a road of the world leaves it by (SettlementLayout.sides: at most
+   SETTLEMENT.gates, none: one to the south), a street from each to the market square at its middle. Its keep or hall against a side
+   with no gate, a court before it and a street on to the square. Its places (the barracks and stable by the main gate, the tavern,
+   smithy and temple by the square: those its kind has), then its houses, each with a way from its door to the streets; a rural
+   holding's fields; a port's sea along the east and its pier. Each building {k, type (its model), x, y, w, h (its footprint, tiles),
+   n (its picture, px), up (the rows its picture stands over its footprint), door}. Never saved: made again from the holding.
+   rot(side): the same plan turned so that side faces west, as the siege's field has the wall it storms ---------- */
+class SettlementLayout{
+  /* (the sides its roads leave by, the great roads' first: each road of the world within reach[0] tiles of its tile, followed out
+     both ways to reach[1] tiles off; none, or no world: the south) */
+  static sides(t){const X=SETTLEMENT,[r0,r1]=X.reach,got=[];
+    if(typeof WM!=='undefined'&&WM&&WM.roads&&t.tx!=null){const d=i=>Math.hypot(i%MW-t.tx,Math.floor(i/MW)-t.ty);
+      for(const rd of WM.roads){if(rd.est||!rd.path||!rd.path.length)continue;const P=rd.path;let k=-1,bd=r0+.5;P.forEach((i,j)=>{const v=d(i);if(v<bd){bd=v;k=j}});if(k<0)continue;
+        for(const s of [-1,1]){let j=k;while(j+s>=0&&j+s<P.length&&d(P[j])<r1)j+=s;if(d(P[j])<=r0)continue;const dx=P[j]%MW-t.tx,dy=Math.floor(P[j]/MW)-t.ty;
+          got.push({side:Math.abs(dx)>=Math.abs(dy)?(dx>0?'E':'W'):(dy>0?'S':'N'),great:rd.kind==='road'})}}}
+    const port=t.style==='port',rank=s=>(got.some(g=>g.side===s&&g.great)?0:4)+X.sides.indexOf(s);
+    const out=[...new Set(got.map(g=>g.side))].filter(s=>!(port&&s==='E')).sort((a,b)=>rank(a)-rank(b)).slice(0,X.gates),free=X.keep.filter(s=>!(port&&s==='E'));
+    // (a side kept for its keep: the last of them to have a gate gives it up)
+    if(free.every(s=>out.includes(s)))out.splice(out.lastIndexOf([...out].reverse().find(s=>free.includes(s))),1);return out.length?out:['S']}
+  // (its plan, kept while nothing it is made from changes: its kind, walls, people's houses and roads)
+  static of(t){const sides=SettlementLayout.sides(t),key=[t.seed,t.kind,wallOf(t),SettlementLayout.houses(t),sides.join('')].join('|'),c=SettlementLayout.kept.get(t);
+    if(c&&c.key===key)return c.lay;const lay=new SettlementLayout(t,sides);SettlementLayout.kept.set(t,{key,lay});return lay}
+  static houses(t){const H=SETTLEMENT.houses,[a,b]=H.n[t.kind]||H.n.village;return clamp(Math.round((t.pop||100)/H.per),a,b)}
+  // (a model's footprint and picture: {type, n, w, h, up}; a model the builders lack: a cottage)
+  static model(type,k){const X=SETTLEMENT,MS=typeof PX!=='undefined'&&PX.MODEL_SIZES&&PX.MODEL_SIZES.types||{},m=MS[type]?type:'cottage',n=(MS[m]?MS[m].cell:32)*k,w=Math.max(2,Math.round(n*X.foot[0]/TILE)),h=Math.max(2,Math.round(n*X.foot[1]/TILE));
+    return{type:m,n,w,h,up:Math.max(0,Math.ceil(n/TILE)-h)}}
+  constructor(t,sides){const X=SETTLEMENT,S=X.size[t.kind]||X.size.village,R=seeded(t.seed*977+5),ri=(a,b)=>a+Math.floor(R()*(b-a+1));
+    Object.assign(this,{S,kind:t.kind,seed:t.seed,wall:wallOf(t),sides,port:t.style==='port',tiles:new Uint8Array(S*S),ring:new Uint8Array(S*S),blds:[],deco:[],gates:[],towers:[],pier:null});
+    const T=this.tiles,c=this.cut=this.wall>0?X.cut[t.kind]||0:0,set=(x,y,v)=>{if(x>=0&&y>=0&&x<S&&y<S)T[y*S+x]=v},at=(x,y)=>x<0||y<0||x>=S||y>=S?S_SOLID:T[y*S+x];
+    const fill=(x,y,w,h,v)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)set(i,j,v)},m=S-3;
+    // (inside its ring: two tiles in from the edge, the corners cut; the ring: what touches the inside from outside it)
+    const inside=(x,y)=>x>=2&&y>=2&&x<=m&&y<=m&&(x-2)+(y-2)>=c&&(m-x)+(y-2)>=c&&(x-2)+(m-y)>=c&&(m-x)+(m-y)>=c;this.inside=inside;
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){if(inside(x,y))continue;T[y*S+x]=S_SOLID;
+      let near=false;for(let j=-1;j<=1&&!near;j++)for(let i=-1;i<=1;i++)if(inside(x+i,y+j)){near=true;break}if(near)this.ring[y*S+x]=1}
+    // (a tile a along a side, d tiles in from the edge)
+    const edge=(s,a,d)=>s==='N'?[a,d]:s==='S'?[a,S-1-d]:s==='W'?[d,a]:[S-1-d,a];this.edge=edge;
+    // (the sea and a pier)
+    const east=this.east=this.port?S-2-X.port.sea:S-2;
+    if(this.port){for(let y=2;y<=m;y++)for(let x=east;x<=m;x++)if(inside(x,y))set(x,y,S_WATER)}
+    // (the square, and the gates with a street from each)
+    const [sw,sh]=X.square[t.kind]||X.square.village,cx=Math.round((2+east)/2),cy=S>>1,sq=this.square={x:cx-(sw>>1),y:cy-(sh>>1),w:sw,h:sh};fill(sq.x,sq.y,sq.w,sq.h,S_PATH);
+    const dot=(x,y)=>{for(const [i,j] of [[0,0],[1,0],[0,1],[1,1]])if(inside(x+i,y+j)&&at(x+i,y+j)!==S_WATER)set(x+i,y+j,S_PATH)};
+    // (a street two tiles wide from (x, y) to the square's middle: along the first axis, then the other)
+    const street=(x,y,horiz)=>{const tx=cx-1,ty=cy-1,go=h=>{if(h)while(x!==tx){dot(x,y);x+=Math.sign(tx-x)}else while(y!==ty){dot(x,y);y+=Math.sign(ty-y)}};go(horiz);go(!horiz);dot(x,y)};
+    const span=S-4-2*c-X.gateW-2,mid=(S>>1)-1;
+    for(const s of sides){const a=clamp(mid+Math.round((R()-.5)*2*X.off*S),2+c+1,2+c+1+Math.max(0,span)),[x0,y0]=edge(s,a,0),[x1,y1]=edge(s,a+X.gateW-1,1);
+      fill(Math.min(x0,x1),Math.min(y0,y1),Math.abs(x1-x0)+1,Math.abs(y1-y0)+1,S_PATH);for(let i=0;i<X.gateW;i++)for(const d of [0,1]){const [x,y]=edge(s,a+i,d);this.ring[y*S+x]=0}
+      const [gx,gy]=edge(s,a,2);this.gates.push({side:s,a,x:Math.min(x0,x1),y:Math.min(y0,y1),w:s==='N'||s==='S'?X.gateW:2,h:s==='N'||s==='S'?2:X.gateW});
+      street(s==='E'?gx-1:gx,s==='S'?gy-1:gy,s==='W'||s==='E');
+      if(this.wall>0)for(const q of [a-1,a+X.gateW]){const [x,y]=edge(s,q,1);this.towers.push({x,y,gate:true})}}
+    this.gate=this.gates[0];
+    if(this.wall>0)for(const [x,y] of [[2+c,1],[m-c,1],[S-2,2+c],[S-2,m-c],[m-c,S-2],[2+c,S-2],[1,m-c],[1,2+c]])if(!this.towers.some(q=>Math.abs(q.x-x)<2&&Math.abs(q.y-y)<2))this.towers.push({x,y});
+    if(this.port){const [pw,ph]=X.port.pier,py=clamp(cy+ri(-3,3),4+c,m-c-ph-2);fill(east,py,pw,ph,S_PIER);this.pier={x:east,y:py,w:pw,h:ph};for(let x=cx;x<east;x++)dot(x,py)}
+    // (a way from a door to the streets, round what stands in it; false: none)
+    const carve=(x,y)=>{const prev=new Int32Array(S*S).fill(-1),q=[y*S+x];prev[y*S+x]=y*S+x;let hit=-1;
+      for(let h=0;h<q.length&&hit<0;h++){const i=q[h],px=i%S,py=(i/S)|0;if(i!==y*S+x&&at(px,py)===S_PATH){hit=i;break}
+        for(const [dx,dy] of [[0,1],[1,0],[-1,0],[0,-1]]){const nx=px+dx,ny=py+dy,j=ny*S+nx,v=at(nx,ny);if((v===S_GROUND||v===S_PATH)&&prev[j]<0){prev[j]=i;q.push(j)}}}
+      if(hit<0)return false;for(let i=hit;i!==y*S+x;i=prev[i])set(i%S,(i/S)|0,S_PATH);set(x,y,S_PATH);return true};
+    // (does a footprint fit: its tiles bare ground, nothing solid beside it (so its door's tile is open), and no picture standing over
+    // another's door: a gap of the southern one's rise, three rows at most, between two with one above the other)
+    const fits=(x,y,M)=>{for(let j=y-1;j<=y+M.h;j++)for(let i=x-1;i<=x+M.w;i++){const v=at(i,j),own=i>=x&&i<x+M.w&&j>=y&&j<y+M.h;if(own?v!==S_GROUND:v===S_SOLID||v===S_WATER)return false}
+      return !this.blds.some(b=>x<b.x+b.w+1&&b.x<x+M.w+1&&(b.y>=y+M.h?b.y-(y+M.h)<Math.min(b.up,3):y>=b.y+b.h?y-(b.y+b.h)<Math.min(M.up,3):true))};
+    const put=(k,M,x,y)=>{fill(x,y,M.w,M.h,S_SOLID);const door=[x+(M.w>>1),y+M.h];if(!carve(door[0],door[1])){fill(x,y,M.w,M.h,S_GROUND);return null}const b={k,...M,x,y,door,v:ri(0,9)};this.blds.push(b);return b};
+    // (its keep or hall: against the first side it likes that has no gate, a court before its door)
+    {const ks=this.keepSide=X.keep.find(s=>!sides.includes(s)&&!(this.port&&s==='E'))||'N',M=SettlementLayout.model(X.hall[t.kind]||'keep',X.big.includes(t.kind)?X.kc:X.k);let b=null;
+      const want=ks==='N'?[cx-(M.w>>1),2+c+Math.min(M.up,3)]:ks==='W'?[3+c,cy-M.h-3]:[east-M.w-2-c,cy-M.h-3];
+      for(let r=0;r<10&&!b;r++)for(const [dx,dy] of [[0,0],[0,1],[1,0],[-1,0],[0,-1],[1,1],[-1,1]]){const x=want[0]+dx*r,y=want[1]+dy*r;if(fits(x,y,M)){b=put('hall',M,x,y);if(b)break}}
+      if(b){b.hall=true;this.keep=b;fill(b.x-1,b.y+b.h,b.w+2,2,S_PATH);for(let j=b.y+b.h;j<b.y+b.h+2;j++)for(let i=b.x-1;i<=b.x+b.w;i++)if(!inside(i,j))set(i,j,S_SOLID);street(b.door[0]-1,b.y+b.h+1,false)}}
+    // (a place where it likes to stand: the best of many tries that fits)
+    const place=(k,M,near)=>{let best=null,bs=1e9;const g=this.gate,[gx,gy]=edge(g.side,g.a,2);
+      for(let n=0;n<300;n++){const x=ri(2,m-M.w+1),y=ri(2,m-M.h);if(!fits(x,y,M))continue;const mx=x+M.w/2,my=y+M.h/2;
+        const sc=near==='gate'?Math.hypot(mx-gx,my-gy):near==='square'?Math.hypot(mx-cx,my-cy):near==='edge'?-Math.max(Math.abs(mx-S/2),Math.abs(my-S/2))+R()*4:R()*10;if(sc<bs){bs=sc;best=[x,y]}}
+      return best?put(k,M,best[0],best[1]):null};
+    const tabs=t.T&&t.T.tabs||[];
+    // (stalls along the top of the square, clear of the street down its middle, and a well in it: before its places, so no door opens on one)
+    if(tabs.includes('trade')){const n=clamp(sq.w/3|0,1,4);for(let i=0;i<n;i++){const x=sq.x+1+i*3,y=sq.y;if(x<=cx&&x+1>=cx-1)continue;set(x,y,S_SOLID);set(x+1,y,S_SOLID);this.deco.push({k:'stall',x,y,v:ri(0,9)})}}
+    {const wx=cx-1+ri(0,1),wy=sq.y+sq.h-2;set(wx,wy,S_SOLID);this.deco.push({k:'well',x:wx,y:wy})}
+    for(const k of X.order){if(k==='temple'?!(t.T&&t.T.temple):!tabs.includes(X.has[k]))continue;place(k,SettlementLayout.model(X.model[k],X.k),k==='barracks'||k==='stable'?'gate':'square')}
+    for(let i=SettlementLayout.houses(t);i>0;i--)place('house',SettlementLayout.model(X.houses.models[ri(0,X.houses.models.length-1)],X.k),'any');
+    // (a rural holding's fields at its edges; trees in the gaps)
+    if(t.T&&t.T.rural)for(let i=0;i<X.fields[0];i++){const w=X.fields[1]+ri(-1,1),h=X.fields[2]+ri(0,1),M={w,h,up:0};let best=null,bs=1e9;
+      for(let n=0;n<120;n++){const x=ri(2,m-w+1),y=ri(2,m-h+1);let ok=true;for(let j=y-1;j<=y+h&&ok;j++)for(let i2=x-1;i2<=x+w;i2++)if(at(i2,j)!==S_GROUND&&!(at(i2,j)===S_SOLID&&!inside(i2,j))||this.blds.some(b=>i2>=b.x&&i2<b.x+b.w&&j<b.y&&j>=b.y-b.up)){ok=false;break}
+        if(!ok)continue;const sc=-Math.max(Math.abs(x+w/2-S/2),Math.abs(y+h/2-S/2))+R()*3;if(sc<bs){bs=sc;best=[x,y]}}
+      if(best){fill(best[0],best[1],M.w,M.h,S_SOLID);this.deco.push({k:'field',x:best[0],y:best[1],w,h,v:ri(0,9)})}}
+    for(let n=0;n<S*1.2;n++){const x=ri(3,m-1),y=ri(3,m-1);if(at(x,y)!==S_GROUND)continue;let near=false;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(at(x+i,y+j)!==S_GROUND)near=true;
+      if(near||this.blds.some(b=>x>=b.x-1&&x<=b.x+b.w&&y<b.y&&y>=b.y-b.up-1))continue;set(x,y,S_SOLID);this.deco.push({k:'tree',x,y,v:ri(0,9)})}
+    // (lamps where the streets leave the square)
+    for(const g of this.gates){const [x,y]=edge(g.side,g.a-1,4),[x2,y2]=edge(g.side,g.a+X.gateW,4);for(const [lx,ly] of [[x,y],[x2,y2]])if(at(lx,ly)===S_GROUND)this.deco.push({k:'lamp',x:lx,y:ly})}
+  }
+  // (the gate on a side, else the one nearest it round the ring, else the main one)
+  gateOn(side){const O='NESW',d=s=>{const a=Math.abs(O.indexOf(s)-O.indexOf(side));return Math.min(a,4-a)};return [...this.gates].sort((a,b)=>d(a.side)-d(b.side))[0]||this.gate}
+  // (where one stands just inside a gate, px)
+  inAt(g){const [x,y]=this.edge(g.side,g.a+SETTLEMENT.gateW/2,2);return{x:(g.side==='N'||g.side==='S'?x:x+.5)*TILE,y:(g.side==='N'||g.side==='S'?y+1:y+.5)*TILE-(g.side==='S'?3:0)}}
+  /* (the plan turned so that side faces west: {S, gate: its gate's first row, rect(b): a footprint's tiles turned, pt(x, y)}; W as it
+     stands, S a quarter turn, E a half, N three quarters) */
+  rot(side){const S=this.S,f=side==='S'?(x,y)=>[S-1-y,x]:side==='E'?(x,y)=>[S-1-x,S-1-y]:side==='N'?(x,y)=>[y,S-1-x]:(x,y)=>[x,y];
+    const rect=b=>{const [ax,ay]=f(b.x,b.y),[bx,by]=f(b.x+b.w-1,b.y+b.h-1);return{x:Math.min(ax,bx),y:Math.min(ay,by),w:Math.abs(bx-ax)+1,h:Math.abs(by-ay)+1}};
+    const g=this.gates.find(q=>q.side===side)||this.gate;return{S,side:g.side,pt:f,rect,gate:rect(g).y}}
+}
+SettlementLayout.kept=new WeakMap();

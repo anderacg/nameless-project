@@ -14,52 +14,38 @@ function sceneCv(S){
       if(v===S_PATH){r('#8f8474',px,py,TILE,TILE);for(let j=0;j<4;j++)for(let i=0;i<4;i++){const s=n(x*4+i,y*4+j,3);r(s<.33?'#a39886':s<.66?'#9a8f7e':'#8a7f6e',px+i*4,py+j*4,3,3)}}
       if(v===S_WATER){r('#3a6a9a',px,py,TILE,TILE);if(n(x,y,7)<.5)r('#5a8aba',px+Math.floor(n(x,y,8)*10),py+Math.floor(n(x,y,9)*14),5,1)}
       if(v===S_PIER){r('#3a6a9a',px,py,TILE,TILE);r('#8a6a3a',px,py+1,TILE,TILE-2);for(let i=0;i<TILE;i+=4)r('#6a4a2a',px+i,py+1,1,TILE-2)}}
-    // walls: stone, a palisade, or a fence, with the gate
-    const wl=S.wall,wc=wl>=2?'#8a8e98':'#7a5a32',wd=wl>=2?'#5a5e68':'#4a3420',ring=(x,y)=>x===1||y===1||x===W-2||y===H-2;
-    for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){if(!ring(x,y)||sceneAt(S,x,y)!==S_SOLID)continue;const px=x*TILE,py=y*TILE;
+    // walls: stone, a palisade, or a fence, on every tile of its ring (scene/settlement.js: the gates' tiles open); its towers
+    const wl=S.wall,wc=wl>=2?'#8a8e98':'#7a5a32',wd=wl>=2?'#5a5e68':'#4a3420',RG=S.lay.ring;
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!RG[y*W+x])continue;const px=x*TILE,py=y*TILE;
       if(!wl){r('#7a5a32',px,py+10,TILE,2);r('#5a3a20',px+2,py+6,2,8);r('#5a3a20',px+10,py+6,2,8)}
       else if(wl===1){for(let i=0;i<TILE;i+=4){r(wc,px+i,py+2,3,13);r(wd,px+i+2,py+2,1,13);r('#9a7a4a',px+i,py+1,3,2)}}
       else{r(wc,px,py+2,TILE,13);r(wd,px,py+14,TILE,1);for(let i=0;i<TILE;i+=8)r('#a8acb6',px+i,py,5,3);r(wd,px+4,py+7,6,1)}}
-    {const gx=S.gate.x*TILE,gy=S.gate.y*TILE;r(wl>=2?'#5a5e68':'#4a3420',gx-4,gy-6,4,22);r(wl>=2?'#5a5e68':'#4a3420',gx+32,gy-6,4,22);if(wl>=2){r('#a8acb6',gx-5,gy-8,6,3);r('#a8acb6',gx+31,gy-8,6,3)}}
+    for(const q of S.lay.towers){const px=q.x*TILE-2,py=q.y*TILE-8;r('rgba(10,12,18,.3)',px+2,py+22,20,3);r(wc,px,py+4,20,20);r(wd,px,py+21,20,3);r(wd,px+19,py+4,1,20);
+      if(wl>=2){for(let i=0;i<20;i+=8)r('#a8acb6',px+i,py,5,5);r('#2a2e38',px+9,py+10,2,6)}else{r('#9a7a4a',px-1,py+2,22,3);for(let i=1;i<20;i+=4)r(wd,px+i,py+5,1,16)}
+      if(q.gate)S.lights.push({x:px+10,y:py+10,r:12})}
     // decorations under the buildings' line
     for(const d of S.deco){const px=d.x*TILE,py=d.y*TILE;
       if(d.k==='well'){r('#6a6e78',px+1,py+6,14,9);r('#8a8e98',px+1,py+6,14,2);r('#2a4a6a',px+3,py+8,10,3);r('#5a3a20',px+2,py-2,1,8);r('#5a3a20',px+13,py-2,1,8);r('#8a3d2d',px,py-4,16,3)}
       if(d.k==='lamp'){r('#3a3a40',px+7,py+3,2,12);r('#e8c060',px+6,py+1,4,3);S.lights.push({x:px+8,y:py+2,r:10})}
       if(d.k==='stall'){const aw=['#c84a3a','#3a74c8','#c8a03a','#4a9a4a'][d.v%4];r('#6a4a2a',px+2,py+6,28,9);r('#8a6a3a',px+2,py+6,28,2);r(aw,px,py-1,32,6);for(let i=0;i<32;i+=6)r('#f0ece0',px+i,py-1,3,6);r('#6a4a2a',px+1,py+4,1,11);r('#6a4a2a',px+30,py+4,1,11);
         for(let i=0;i<4;i++)r(['#c8a03a','#e05a3a','#78c474','#e8e4d0'][(d.v+i)%4],px+5+i*6,py+7,4,3)}
+      // (a field: tilled rows, its crop by its draw)
+      if(d.k==='field'){const c=[['#b89a4a','#d8c060'],['#6a8a3a','#8aa84a'],['#8a6a3a','#a8884a']][d.v%3];r('#6a5234',px,py,d.w*TILE,d.h*TILE);for(let j=1;j<d.h*TILE-1;j+=4){r(c[0],px+1,py+j,d.w*TILE-2,2);for(let i=2;i<d.w*TILE-2;i+=5)r(c[1],px+i,py+j,2,1)}}
       // (a tree: the battlefield's small one of the climate's species (engine/ground.js PX.smallTree), its shadow to the lower right)
       if(d.k==='tree'){const P=PX.GROUND_PAL[S.clim]||PX.GROUND_PAL.grass,sp=P.species.length?P.species[d.v%P.species.length][0]:'palm';g.drawImage(PX.battleShadow(14),px+5,py+11);g.drawImage(PX.smallTree(PX.GROUND_PAL[S.clim]?S.clim:'grass',sp,d.v%3),px,py)}}
     // the pier's boat
     if(S.pier){const px=(S.pier.x+3)*TILE,py=(S.pier.y+2)*TILE+2;r('#6a4a2a',px,py,24,6);r('#8a6a3a',px+2,py,20,2);r('#e8e4d0',px+10,py-14,1,14);r('#e8e4d0',px+11,py-12,8,9)}
-    // buildings, back to front
-    for(const b of [...S.blds].sort((a,c)=>a.y-c.y))paintBld(g,S,b,ST0);
+    // buildings: each one's ground and shadow here, its picture standing (drawScene: sorted with the people by its feet)
+    for(const b of S.blds)sceneBld(g,S,b);
   });
 }
-// one building, front-facing: the roof on top, the front wall below with its door, windows and the sign of whoever works here
-function paintBld(g,S,b,ST0){
-  const r=(c,x,y,w,h)=>rect(g,c,x,y,w||1,h||1),X=b.x*TILE,Y=b.y*TILE,W=b.w*TILE,H=b.h*TILE,roof=ST0.roof[b.v%ST0.roof.length],wall=ST0.wall,beam=ST0.beam;
-  const fh=Math.max(16,Math.round(H*.45)),fy=Y+H-fh,big=b.k==='hall'||b.k==='temple';
-  // roof: eaves, shingle rows, a ridge; leafy for elves, spiked for orcs
-  r(shade(roof,.7),X-2,fy-2,W+4,3);
-  for(let y=Y+2;y<fy-2;y+=3){r(roof,X,y,W,3);r(shade(roof,.85),X,y+2,W,1)}
-  r(shade(roof,1.2),X+2,Y+2,W-4,1);
-  if(ST0.leaf)for(let i=0;i<W*1.5;i++)r(i%2?'#5a9a4a':'#2a5a2a',X+Math.floor(hs(i,b.x,b.y)*(W-2)),Y+2+Math.floor(hs(b.y,i,b.x)*(fy-Y-4)),2,2);
-  if(ST0.spikes)for(let x=X;x<X+W;x+=5)r('#e8e4d0',x+2,Y-1,1,3);
-  if(b.k==='temple'){r(shade(roof,.8),X+W/2-5,Y-10,10,12);r('#e8c060',X+W/2-1,Y-14,2,5)}
-  if(b.k==='hall'){for(const fx of [X+3,X+W-6]){r('#5a3a20',fx,Y-12,1,14);r(S.col,fx+1,Y-12,5,4);r(shade(S.col,.7),fx+1,Y-9,5,1)}}
-  if(b.k==='tavern'||b.k==='smithy'){r('#6a6e78',X+W-10,Y-6,5,9);r('#4a4e58',X+W-10,Y-6,5,1)}
-  // the front wall
-  if(b.k==='stable'){r('#8a6a3a',X,fy,W,fh);r('#3a2a1a',X+4,fy+3,W-8,fh-3);r('#d8c060',X+6,fy+fh-5,W-12,5);r(beam,X,fy,W,1)}
-  else{r(wall,X,fy,W,fh);r(beam,X,fy,W,1);r(beam,X,fy,1,fh);r(beam,X+W-1,fy,1,fh);
-    if(ST0.stone)for(let y=fy+3;y<fy+fh;y+=4)r(shade(wall,.85),X+1,y,W-2,1);
-    else for(let x=X+8;x<X+W-4;x+=12)r(beam,x,fy,1,fh);
-    const dw=big?10:6,dx=X+W/2-dw/2;r('#3a2418',dx,fy+fh-11,dw,11);r('#5a3a24',dx+1,fy+fh-10,dw-2,1);
-    for(const wx of [X+4,X+W-9]){if(Math.abs(wx-dx)<8)continue;r('#2a3040',wx,fy+4,5,5);r(beam,wx,fy+6,5,1);S.lights.push({x:wx+2,y:fy+6,r:7})}}
-  if(b.k==='smithy'){r('#3a3a40',X+W-14,fy+fh-7,8,5);r('#e8803a',X+W-13,fy+fh-6,3,2);S.lights.push({x:X+W-12,y:fy+fh-5,r:12,col:'255,140,60'})}
-  if(b.k==='barracks'){r('#6a4a2a',X+2,fy+fh-9,1,9);r('#c9ced8',X+1,fy+fh-10,3,1);r('#6a4a2a',X+6,fy+fh-9,1,9);r('#c9ced8',X+5,fy+fh-10,3,1)}
-  // the sign of the trade
-  if(b.role){const sx=X+W/2+(big?8:6),sy=fy+2;r('#5a3a20',sx,sy,7,6);r('#c8a060',sx+1,sy+1,5,4);signIcon(g,SCENE_ROLES[b.role].icon,sx+2,sy+2)}
-}
+/* one building: its holding's builders' model (engine/buildmodels.js PX.buildingModel, as the map's and the siege's are), b.n px
+   across, its feet on its footprint's south edge; kept on it (b.pic at b.px, b.py); a lit doorway by night */
+function sceneBld(g,S,b){let m=null;try{m=PX.buildingModel({type:b.type,people:'human',culture:S.cul,seed:(S.seed+b.x+b.y*7)%4,yaw:0,env:S.clim||'grass',snow:S.clim==='frost'})}catch(e){m=null}
+  const n=b.n,X=Math.round(b.x*TILE+b.w*TILE/2-n/2),Y=(b.y+b.h)*TILE-n;b.px=X;b.py=Y;b.pic=null;if(!m||!m.img)return rect(g,'#6a4a2a',b.x*TILE,b.y*TILE,b.w*TILE,b.h*TILE);
+  b.pic=mkc(n,n,q=>{q.imageSmoothingEnabled=false;q.drawImage(m.img,0,0,n,n);if(m.snow&&m.snow.img)q.drawImage(m.snow.img,0,0,n,n)});
+  g.save();g.imageSmoothingEnabled=false;if(m.shadow)g.drawImage(m.shadow,X,Y,n,n);if(m.ground)g.drawImage(m.ground,X,Y,n,n);g.restore();
+  S.lights.push({x:(b.door[0]+.5)*TILE,y:b.door[1]*TILE-4,r:10})}
 // tiny 3x3 marks for signs and the markers over people
 function signIcon(g,name,x,y,col){uiCanvasIcon(g,name,x-1,y-1,5,5)}
 function sceneServiceIcon(g,name,x,y){g.save();g.translate(x,y);uiCanvasMarker(g,name,9,9);g.restore()}
@@ -78,8 +64,8 @@ function drawScene(){
   const S=G.scene;if(!S)return;const Z=SCENE_ZOOM,c=sceneCv(S),cam=sceneCam(S),p=S.p,now=performance.now();
   ctx.fillStyle='#0b0d14';ctx.fillRect(0,0,VW,VH);
   ctx.save();ctx.imageSmoothingEnabled=false;ctx.scale(Z,Z);ctx.translate(-cam.x,-cam.y);ctx.drawImage(c,0,0);
-  const T0=townBy(S.ref),race=T0.races[0],ents=[...S.npcs,...S.folk,p].sort((a,b)=>a.y-b.y);DRESS.clim=dressClimAt(T0.x,T0.y);// (its folk in their land's clothes: sprites.js DRESS; back to none at the end)
-  for(const o of ents){const hero=o===p,look=o.role?SCENE_ROLES[o.role].look:o.guard||o.lord?'guard':'folk',pose=o.moving?2+Math.floor((hero?p.t:o.t)*8)%4:Math.floor(now/600+(o.ph||0))%2;
+  const T0=townBy(S.ref),race=T0.races[0],ents=[...S.npcs,...S.folk,p,...S.blds.filter(b=>b.pic).map(b=>({bld:b,y:(b.y+b.h)*TILE-1}))].sort((a,b)=>a.y-b.y);DRESS.clim=dressClimAt(T0.x,T0.y);// (its folk in their land's clothes: sprites.js DRESS; back to none at the end)
+  for(const o of ents){if(o.bld){ctx.drawImage(o.bld.pic,o.bld.px,o.bld.py);continue}const hero=o===p,look=o.role?SCENE_ROLES[o.role].look:o.guard||o.lord?'guard':'folk',pose=o.moving?2+Math.floor((hero?p.t:o.t)*8)%4:Math.floor(now/600+(o.ph||0))%2;
     const s=hero?unitSprite('hero',0,true,0,pose):look==='guard'?unitSprite(RACES[o.race||race].melee,0,false,o.role?1:o.lord?0:3,pose):personSprite(look,o.race||race,o.v||(o.role||'').length,pose);
     ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(Math.round(o.x-5),Math.round(o.y-1),10,2);
     ctx.save();ctx.translate(Math.round(o.x),Math.round(o.y));if((o.dir||1)<0)ctx.scale(-1,1);ctx.drawImage(s,-Math.floor(s.width/2),-s.height+2);ctx.restore();
@@ -100,5 +86,5 @@ function drawScene(){
   txt(S.ref,6,14,'#e8b94a');
   if(n){const lab=n.folk?'Talk':n.guard?'Talk to the guard':n.lord?'Talk to '+nameOf(n):'Talk to the '+SCENE_ROLES[n.role].n.toLowerCase()+(SCENE_ROLES[n.role].tab?' ('+(townTabs(townBy(S.ref)).find(x=>x[0]===SCENE_ROLES[n.role].tab)||['',''])[1]+')':'');
     ctx.fillStyle='rgba(11,13,20,.8)';ctx.fillRect(VW/2-130,VH-26,260,18);txt('E, '+lab,VW/2,VH-13,'#ffe08a','center')}
-  else if(GUIDE.on&&p.y>(S.H-4)*TILE)txt('Walk out of the gate to leave',VW/2,VH-13,'#c8c2ae','center');
+  else if(GUIDE.on&&S.gates.some(q=>Math.hypot((q.x+q.w/2)*TILE-p.x,(q.y+q.h/2)*TILE-p.y)<5*TILE))txt('Walk out of the gate to leave',VW/2,VH-13,'#c8c2ae','center');
 }

@@ -5,6 +5,25 @@
 // (a role whose tab this holding lacks stays home; null just talks), icon marks them, say is how they greet you, look is
 // how they dress (guard: armed, as a soldier of the town's people; the rest wear their work clothes).
 const SCENE_ZOOM=2;
+/* SETTLEMENT, a holding's own map (the owner, 2026-12-05: "Windvale looks like a small farming village"; a city "should feel large
+   enough to walk through and defend"; doc/SETTLEMENT_DESIGN.md; scene/settlement.js SettlementLayout): one plan for a holding, walked
+   in peace (scene/town.js) and fought over in its siege (battle/siegeworks.js). size: its tiles a side by kind; cut: its ring's
+   corners cut (tiles) by kind; gates: at most so many, each gateW tiles wide, off: how far a gate may stand off its side's middle
+   (a share of the side); reach: a road within reach[0] tiles of the holding's tile is its road, the side it leaves by where it is
+   reach[1] tiles on; sides: the order gates are kept in (after the great roads'); keep: the sides its keep likes, the first with no
+   gate; square: the market square's tiles by kind; k / kc: its buildings' and its keep's pictures, times their model (kc: the kinds
+   in big); foot: a picture's footprint at its feet (its share of the width and height); hall: its centre's model by kind; model:
+   each place's; has: the tab that gives a holding that place (temple: its kind's); houses: one a per people, [least, most] by
+   kind, their models by draw; fields: a rural holding's crop fields, [n, w, h]; port: the sea's tiles along its east side and its
+   pier's; out: leaving by a gate, you stand that many tiles off its tile on the map, [nearest, farthest]; siege: its assault fought on this plan (off in the harness: the older suites keep their field); approach: the land
+   before the wall on that field (cells); slack: the field's spare height (px: the battle's bars take some) */
+const SETTLEMENT={on:true,size:{hamlet:26,village:30,town:42,fort:28,castle:38,city:52},cut:{fort:3,castle:5,city:7},gates:3,gateW:2,off:.12,reach:[3,9],
+  sides:['S','W','E','N'],keep:['N','E','W'],square:{hamlet:[6,4],village:[8,4],town:[12,6],fort:[8,5],castle:[10,6],city:[14,8]},
+  k:2,kc:3,big:['fort','castle','city'],foot:[.72,.42],hall:{hamlet:'longhouse',village:'village',town:'longhouse',fort:'keep',castle:'keep',city:'citadel'},
+  model:{tavern:'tavern',smithy:'smithy',temple:'church',stable:'barn',barracks:'longhouse',stores:'granary'},order:['barracks','stable','tavern','smithy','temple','stores'],
+  has:{barracks:'recruit',stable:'stable',tavern:'tavern',smithy:'smith',stores:'stores'},
+  houses:{per:28,n:{hamlet:[3,5],village:[5,8],town:[12,18],fort:[4,6],castle:[7,11],city:[26,38]},models:['cottage','cottage','townhouse']},
+  fields:[3,6,4],port:{sea:8,pier:[6,2]},out:[3,8],siege:true,approach:32,slack:200};
 const SCENE_ROLES={
   steward:{look:'steward',n:'Steward',bld:'hall',tab:'jobs',icon:'scroll',say:'The lord has work for those who can do it.'},
   reeve:{look:'steward',n:'Reeve',bld:'hall',tab:'fief',icon:'crown',say:'Welcome home, my {you.lord}. The ledgers are ready.'},
