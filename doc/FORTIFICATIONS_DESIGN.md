@@ -1,6 +1,6 @@
 # Fortifications: design
 
-Status: **design only, nothing built** (2026-12-05). The owner, before the walled plans go onto the world map: "can you design it to have more style, layout, and each wall or door may have upgrades in the future? I plan to add more wall type, upgrades, also towers, defensive weapons, structures, etc."
+Status: **design only, nothing built** (2026-12-05; revised the same day after the owner's reference sheet, §6). The owner, before the walled plans go onto the world map: "can you design it to have more style, layout, and each wall or door may have upgrades in the future? I plan to add more wall type, upgrades, also towers, defensive weapons, structures, etc."
 
 **Readers:** the owner, and the agents who build on it. It builds on `doc/SETTLEMENT_DESIGN.md` (the plan, its look, its siege).
 
@@ -104,7 +104,7 @@ Today every plan is a square with cut corners, a cross of streets and the keep a
 
 | Trace | Shape | For |
 |---|---|---|
-| Square | Cut corners (today's) | Forts, planned castles |
+| Yard | A tight square: the hall across the back, one great tower at a corner, a tower at the middle of each long side, a bent path from the gate to the hall (the owner's reference sheet). Today's cut corners are its variant for a great castle or a city | Forts, castles, walled villages |
 | Round | An oval | Palisades, hill forts, Ashgor |
 | Long | Twice as long as wide, a gate at each end | A town along one road |
 | Riverside | Wall on three sides, the water its fourth, the ends in towers at the shore | Ports, holdings on a river or lake |
@@ -122,20 +122,36 @@ Chosen by the land first (water beside it: riverside; rock: spur), then its kind
 | Ring lane | A lane inside the wall all the way round, short streets inward |
 | Grid | Blocks, for a city |
 | Lanes | Bent ways from the gates to the square |
+| Path | One bent dirt path from the gate to the hall, for a yard (the reference sheet) |
 
 **The keep's place:** against the far wall (today), in its inner ward, or in the middle on a mound.
 
 ## 6. Style by culture
 
-Today only the stone's colour changes with the culture: one tower shape, one gatehouse, one crown (measured 2026-12-05 on a sheet of every culture's gate). A recipe is looked up by type and culture, falling back to the type's plain one, so a culture's style is the recipes it overrides.
+Today only the stone's colour changes with the culture: one tower shape, one gatehouse, one crown (measured 2026-12-05 on a sheet of every culture's gate; Sylvan's great walls are Vale's picture).
 
-| Culture | Wall | Tower | Gate | Layouts it likes |
-|---|---|---|---|---|
-| Vale | Grey stone, square merlons | Square, a pointed red roof | Arched gatehouse, banners | Square, two wards; cross |
-| Salt League | Pale stone, a walk with lanterns | Round, flat top | Arch with a water gate at a port | Riverside; high street |
-| Karn | Dark, low and thick, a sloped foot | Squat bastion, no roof | A slab door under a band of runes | Spur; grid |
-| Ashgor | Mudbrick or stakes, a spiked crown | A platform on legs, horns | Two great posts, a totem over them | Round; ring lane |
-| Sylvan | Living timber and hedge | Slender, a leaf roof | An arch of grown branches | Round; lanes |
+**The owner's reference sheet** (2026-12-05, "Also see this reference"; a painted sheet, kept by the owner, not in the repo): a small walled holding for each of Vale Crown, Karn Clans, Sylvan Court, Ashgor Horde and Salt League, and three site variants (a pier, a bridge, a village on stilts). It is the target for a small holding. What the design takes from it:
+
+| In the sheet | In the design |
+|---|---|
+| One tall tower at a corner, different for each culture | Every holding has one **great tower**: a piece like any other (§2), so it upgrades and takes slots. Its recipe is the culture's |
+| The hall across the back wall | The culture's own hall against the far wall, filling most of it (the cultures' building styles exist: `engine/build-*.js`) |
+| The emblem on the gate's banners | The realm's emblem on the gate's two towers, not only its colour |
+| A dressed yard | `FORT_YARD`: what stands in each culture's yard (below) |
+| A bent dirt path | The `Path` street pattern for a yard; cobbled straight streets stay for towns and cities |
+| Towers along the walls | A tower at the middle of each long side: also where the wall is cut into stretches |
+| Its own ground and trees | The ground's mix by culture (gravel, dry grass, a shore) beside the climate's |
+| Site variants | The pier and the bridge are sites outside holdings: not this design. A village on stilts is a later trace for a holding in a swamp |
+
+A recipe is looked up by type and culture, falling back to the type's plain one, so a culture's style is the recipes it overrides.
+
+| Culture | Wall | Great tower | Gate | Hall | Its yard | Layouts it likes |
+|---|---|---|---|---|---|---|
+| Vale Crown | Grey stone, square merlons | Square, crenellated, the crown's flag | Two small towers, blue banners, an oak door | Timber-framed, red roof | Hay, a cart, a shed, fenced plots | Yard, two wards; cross |
+| Karn Clans | Dark stone | Round, crenellated | The same in dark stone, orange banners | Stone, slate roof | A forge and anvil, bare rock, pines, gravel | Spur, yard; grid |
+| Sylvan Court | Pale stone under old trees | Slender, a teal pointed roof, a lantern | Pale, green banners with a crescent | Teal roof with gold trim | A tree house, flower plots | Yard, round; lanes |
+| Ashgor Horde | A palisade of pointed stakes | A timber watchtower on legs | Two great posts, red banners, horns | A great hide tent | Round hide tents, a fire, drying racks | Round, yard; ring lane |
+| Salt League | White stone | Square, a teal pyramid roof | White, teal banners with an anchor | White walls, red tiles | Market stalls, nets, crates; a dock outside the wall | Riverside; high street |
 
 ## 7. How it is built in code
 
@@ -146,6 +162,7 @@ Today only the stone's colour changes with the culture: one tower shape, one gat
 | `Trace`, `TRACES`, `STREETS` | `scene/trace.js` | The ring from a shape; the streets from a pattern |
 | `SettlementLayout` | `scene/settlement.js` | Uses a trace and a street pattern; gives pieces. Its `ring`, `towers` and `gates` stay as views of them |
 | `FortArt` (today's `RingArt`) | `gfx/scenedraw.js` | A module for each (type, culture, neighbours), from a table of recipes `FORT_LOOK`. Defences are props on their slots |
+| `FORT_YARD` | `data/forts.js` | What stands in each culture's yard, and its ground: plain data, placed by the layout |
 | `SiegePlan`, `SiegeField` | `scene/settlement.js`, `battle/siegeworks.js` | Read each piece: its height, strength, ladders, and its defences as battle units |
 | Fortification page | `ui/estate.js` | The pieces by side, each with its next types and their costs. One project at a time, as today (`t.work`) |
 | Realms' holdings | `world/buildings.js` | Upgrade the weakest piece on the side that faces their enemy |
@@ -155,7 +172,7 @@ Today only the stone's colour changes with the culture: one tower shape, one gat
 | Step | What | What moves |
 |---|---|---|
 | 1 | Refactor: pieces, `Fort` and `FORT` with today's types only. The same pictures and rules | Nothing: every fingerprint and picture the same |
-| 2 | Traces, streets and the cultures' recipes, in the holding's own map | The look, and `scenes`, `settlementsiege` |
+| 2 | Traces, streets, the cultures' recipes and their yards, in the holding's own map: the step that should look like the reference sheet | The look, and `scenes`, `settlementsiege` |
 | 3 | The plan onto the world map (the owner's go-ahead of 2026-12-05) | The world fingerprints, re-recorded with a reason each |
 | 4 | Upgrades a piece at a time, damage a piece at a time, the Fortification page | A new saved field (`t.fort`, default empty) |
 | 5 | Defences and works in sieges; new wall, gate and tower types as content | The siege's rules; no fingerprint of today's battles |
