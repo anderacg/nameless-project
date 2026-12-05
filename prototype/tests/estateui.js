@@ -65,12 +65,13 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
     ash.work=null;world();
     // ---- its workers: in the window, on the same rail, Back to the overview
     {const f=W.folk.find(x=>x.home==='Ashford'),k=f.k,ws=()=>W.folk.filter(x=>x.home==='Ashford'&&x.k===k);ws()[0].st='out';world();t.estateMeet(t.estatePick(ash,k));t.act('es-tab','folk');const c=q('.rwbody .rcard'),inn=ws().filter(x=>x.st==='in');
-      ok(G.est&&!G.wk&&on()==='folk'&&h2()===t.ESTATE_AREAS[k].folk&&inn.length>=1&&qa('.rwbody .rcard').length===inn.length&&inn.every(x=>{const cd=q('.rwbody .rcard [data-act="es-folk"][data-arg="'+x.id+'"]');return cd&&cd.closest('.rcard').textContent.includes(x.name)&&cd.closest('.rcard').querySelector('img.rc-pic').src===t.workerPic(x.job,ash.races[0],x.v)&&cd.closest('.rcard').querySelector('[data-act="es-recruit"][data-arg="'+x.id+'"]')}),
+      ok(G.est&&!G.wk&&on()==='folk'&&h2()===t.ESTATE_AREAS[k].folk&&inn.length>=1&&qa('.rwbody .rcard').length===inn.length&&inn.every(x=>{const cd=q('.rwbody .rcard [data-act="es-folk"][data-arg="'+x.id+'"]');return cd&&cd.closest('.rcard').textContent.includes(x.name)&&cd.closest('.rcard').querySelector('img.rc-pic').getAttribute('src')===(t.TALK_ART.worker(x,ash)||t.workerPic(x.job,ash.races[0],x.v))&&cd.closest('.rcard').querySelector('[data-act="es-recruit"][data-arg="'+x.id+'"]')}),
         'the '+t.ESTATE_AREAS[k].folk+': a card for each '+f.job+' at work there now (not the one out on the road), his own name and portrait, Talk and Recruit ('+inn.map(x=>x.name).join(', ')+')');
       ok(new Set(ws().map(x=>x.name+x.v)).size>1||ws().length<2,'each worker his own name and look, seeded');
       fits('the workers\' area',[['folk',()=>{}]]);
       // (the worker speaks in the dialogue box, over the estate: the owner, 2026-12-04, "Make sure the dialogue is apply every where"; was its rail)
       c.querySelector('[data-act="es-folk"]').click();ok(G.wk&&q('#panel.talkbox')&&q('.tbx-rows [data-act="wk-hire"]')&&q('.nav [data-nav="back"]').dataset.act==='wk-back','Talk: the worker speaks in the dialogue box, Hire with his words, Back to the estate\'s people');
+      ok(q('.tbx-pic img.art')?.getAttribute('src')===c.querySelector('img.rc-pic').getAttribute('src'),'The worker keeps the same painted portrait in the card and in dialogue');
       {const scr=q('#screen'),css=scr.style.cssText;scr.style.cssText+=';width:844px;height:390px';const p=q('#panel'),s=scr.getBoundingClientRect(),r=p.getBoundingClientRect();
        ok(r.left>=s.left-.5&&r.right<=s.right+.5&&r.bottom<=s.bottom+.5&&p.scrollWidth<=p.clientWidth+1,'at 844 x 390 the worker\'s box fits');scr.style.cssText=css}
       t.act('wk-back');ok(G.mode==='dialog'&&G.est&&!G.wk&&G.estTab==='folk','Back: the '+t.ESTATE_AREAS[k].folk+' again');

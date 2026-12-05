@@ -48,8 +48,13 @@ Kit.suite(({ok})=>{
   const l2=W.lords.find(x=>x!==l&&!x.dead&&!t.hostileTo(x.fac)),nm=l2.name;l2.name='Nobody Painted';Object.assign(l2,{inside:null,x:P.x+30,y:P.y});
   try{t.lordMeet(l2);ok(q('.tbx-pic img.talk-pic')&&!q('.tbx-pic img.art'),'none painted: his sprite')}finally{l2.name=nm;t.act('lord-leave')}
   // ---- a townsperson: the news, the work
-  const tn=t.TOWNS.find(x=>!t.hostileTo(x.owner))||t.TOWNS[0];new t.Conversation(new t.FolkSpeaker({folk:true,name:'Wenna',v:2},tn)).say('Hello.').show({close:['scene-back',null,'Back']});
-  ok(q('.tbx-pic img.art')&&q('[data-act="talk-news"]')&&q('[data-act="talk-work"]'),'a townsperson: her painting by her trade, the news and the work to ask');
+  const tn=t.TOWNS.find(x=>!t.hostileTo(x.owner))||t.TOWNS[0];new t.Conversation(new t.FolkSpeaker({folk:true,name:'Alys',race:'human',v:2},tn)).say('Hello.').show({close:['scene-back',null,'Back']});
+  ok(q('.tbx-pic img.art')?.getAttribute('src')===t.NamedPortraits.path('town-human-villager')&&q('[data-act="talk-news"]')&&q('[data-act="talk-work"]'),'a townsperson has a civilian painting and the usual news and work choices');
+  {const art=t.TALK_ART,portraits=[['human','Bran'],['dwarf','Dagna'],['elf','Caelir'],['orc','Krenna']].map(([race,name])=>art.folk({race,name},tn));
+    ok(new Set(portraits).size===4&&portraits.every(src=>src.includes('/town-')),'adult civilians use separate art for their own race');
+    ok(!art.folk({race:'elf',child:true,name:'Aelin'},tn)&&!art.folk({race:'goblin',name:'Jory'},tn),'children and unsupported races use the civilian sprite fallback');
+    ok(art.worker({race:'human',job:'herder',name:'Bran'},tn)===t.NamedPortraits.path('pasture-herder')&&
+      art.giver({role:'innkeeper',race:'orc',name:'Krenna'},tn)===t.NamedPortraits.path('town-orc-innkeeper'),'worker and giver portraits match the civilian trade');}
   t.act('talk-news','folk');ok(qa('.talk-line.you').some(e=>/What news/.test(e.textContent))&&qa('.talk-lines>:not(.old)').length===2&&!q('[data-act="talk-news"]'),'the news: your question, her answer, asked once');
   t.act('talk-work','folk');ok(qa('.talk-lines>:not(.old)').pop()&&!q('[data-act="talk-work"]'),'the work on the board');
   t.hidePanel();

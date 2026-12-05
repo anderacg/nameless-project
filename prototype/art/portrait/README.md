@@ -10,7 +10,9 @@ Animal composition: wolves, bears, boars, tigers, griffins and dragons use groun
 
 ## Painted character and background artwork
 
-`game/characters/` contains 24 local 384 × 384 WebP portraits from the three illustrated concept sets. Named lords and companions use their own portraits in dialogue and character cards. Four hero portraits match specific race, gender and past combinations. Human trade portraits appear for matching town roles, and encounter cards and the boss HUD use the artwork of the named foe. Other units continue to use their sprites in the field.
+`game/characters/` contains 36 local 384 × 384 WebP portraits. Named lords and companions use their own portraits in dialogue and character cards. Four hero portraits match specific race, gender and past combinations. Encounter cards and the boss HUD use the artwork of the named foe.
+
+The twelve `town-` paintings show human, dwarf, elf, and orc civilians in everyday clothing. Dialogue and staff cards pick a matching portrait by race, gender, and trade. Children use civilian sprites. Military roles have their own portrait lookup.
 
 `game/pasts/` contains the eight 720 × 267 WebP background scenes used by New Game and the legacy background chooser. Their [source illustrations](../concepts/hero-backgrounds/) are kept separately from the deployed copies.
 
