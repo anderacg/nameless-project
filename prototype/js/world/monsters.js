@@ -132,9 +132,10 @@ const BEAST_MIND={think(m,d,hide){
     // afraid of you and remembering you (engage.js fearOf) it keeps away, just after a fight too, not back to its lair past you)
     const see=TravelAwareness.sees(m)?travelDetection(m).range:0,pw=monPower(m),at=stance(pw,m),fear=fearOf(m,at),st=dist<see||fear?at:null,hunt=M.aggro&&Math.hypot(prey.x-m.hx,prey.y-m.hy)<A.lairHunt;
     MapFlight.wing(m,true);// (hunting or fleeing, a winged one flies; wandering, it walks: world/flight.js)
-    if(m.cool>0&&!fear||!stanceMove(m,st,dist,dx,dy,see,moveStep(Speed.pace('beast')*Math.min(1,speedAt(m.x,m.y)||1),d),hunt)){MapFlight.wing(m,false);m.t-=d;if(m.t<=0){const R=m.id==='risen'?RisenDead.rng():monRng();m.t=2+R.next()*4;m.a=R.next()*6.283}
-      // wander, but stay near the lair
-      const hx=m.hx-m.x,hy=m.hy-m.y;if(Math.hypot(hx,hy)>A.lairLeash)m.a=Math.atan2(hy,hx);walk(m,Math.cos(m.a),Math.sin(m.a),moveStep(Speed.pace('beastWander'),d))}
+    if(m.cool>0&&!fear||!stanceMove(m,st,dist,dx,dy,see,moveStep(Speed.pace('beast')*Math.min(1,speedAt(m.x,m.y)||1),d),hunt)){MapFlight.wing(m,false);
+      {const H=Ruins.of(m);if(H){if(H.walkHome(m,d))return false}else{m.t-=d;if(m.t<=0){const R=m.id==='risen'?RisenDead.rng():monRng();m.t=2+R.next()*4;m.a=R.next()*6.283}
+      // wander, but stay near the lair (a ruin's guardians: back into it, Ruins#walkHome)
+      const hx=m.hx-m.x,hy=m.hy-m.y;if(Math.hypot(hx,hy)>A.lairLeash)m.a=Math.atan2(hy,hx);walk(m,Math.cos(m.a),Math.sin(m.a),moveStep(Speed.pace('beastWander'),d))}}}
     // a band it meets: it falls on them, and they fight back (a fight on the map)
     {const b=beastMeets(m);if(b){startFight([asMonster(m)],[b]);return false}}
     // (on you: a hunter when it is the stronger; one that waits to be hunted (a boar, a bear) when cornered, you right on it and
@@ -142,8 +143,8 @@ const BEAST_MIND={think(m,d,hide){
     {if((M.aggro?at==='attack':at!=='afraid')&&TravelAwareness.sees(m)&&dist<(WORLD_BATTLE.on?worldBattleReach(m):10)&&m.cool<=0&&G.encCool<=0&&!G.modal){startMonster(m);return true}}
     return false},
   // far from you (the far tier, worldobject.js): a beast holds by its lair (doc/WORLD_DESIGN.md §3.5: it wanders only near you); a
-  // mythic one roams on, as a mid one thinks
-  farStep(m,d,x,k){return !m.campaignStage&&(MONSTERS[m.id].mythic||m.inv)?lodMid(this,m,k,d,x):false}};
+  // mythic one roams on, as a mid one thinks; a ruin's guardians go back in (Ruins#goIn)
+  farStep(m,d,x,k){if(m.ruin&&!inFight(m)&&Ruins.of(m)?.goIn(m))return false;return !m.campaignStage&&(MONSTERS[m.id].mythic||m.inv)?lodMid(this,m,k,d,x):false}};
 // a beast keeps off the holdings' land (the owner, 2026-11-05: "they tend to avoid holding territories"): a step from the wilds onto a
 // holding's land taken back, and it turns for its lair; one on such land already walks off it as it will (a lair at a land's rim)
 function beastKeepsOut(m,x0,y0,wild0){if(!wild0||(m.x===x0&&m.y===y0)||!landHold(m.x,m.y))return;m.x=x0;m.y=y0;m.a=Math.atan2(m.hy-m.y,m.hx-m.x);m.t=2}

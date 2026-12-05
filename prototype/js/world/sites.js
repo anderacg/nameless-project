@@ -227,8 +227,8 @@ class Cave extends Site{
    travellers' rail) are one (occ.s), shown and acted on through it; the others' pages are RUIN_OCC's. Its picture never changes.
    RUIN: wake, chest (the share of quiet searches with a chest), aware [base, a Scouting level, an Agility point], stealth [base,
    an Agility point, the night, a small band (−: a bigger one)], lore [base, an Intellect point], the hermit's prices and XP, a
-   map's price, drop (the cultists' and robbers' chance of gear), fight (how many of them: [from, to]) */
-const RUIN={wake:.3,chest:.75,aware:[.25,.05,.03],stealth:[.2,.03,.2,.15],small:12,lore:[.2,.06],hermit:{rumour:5,lore:10,xp:25},map:30,drop:.25,fight:[5,9]};
+   map's price, drop (the cultists' and robbers' chance of gear), fight (how many of them: [from, to]), home (how near its door its woken guardians go back in, px) */
+const RUIN={wake:.3,chest:.75,aware:[.25,.05,.03],stealth:[.2,.03,.2,.15],small:12,lore:[.2,.06],hermit:{rumour:5,lore:10,xp:25},map:30,drop:.25,fight:[5,9],home:4};
 const awareChance=()=>{const A=RUIN.aware;return clamp(A[0]+A[1]*skill('scout')+A[2]*skill('athl'),.05,.95)};
 const stealthChance=()=>{const S=RUIN.stealth;return clamp(S[0]+S[1]*skill('athl')+(darkness()>.5?S[2]:0)+(partySize()<=RUIN.small?S[3]:-S[3]),.05,.9)};
 const loreChance=()=>clamp(RUIN.lore[0]+RUIN.lore[1]*attrCheck('int'),.05,.95);
@@ -345,7 +345,7 @@ class Ruins extends Site{
   // guardians you met and left: Attack or Leave, as you found them
   guardPage(r){const g=this.guard;
     return{body:this.about(r)+'<div class="lab">Guardians</div>'+this.guardCards(g,'Awake, guarding the treasure')+pageFacts(['Guardians: '+monSay(this.guardList(g))+', level '+g.lv]),
-      acts:[{icon:'attack',label:'Attack',act:'site-ask',facts:['power '+this.guardPower(g)+' vs '+partyPower(),'the treasure beyond'],tip:'Fight the guardians you found here: beaten, their treasure is yours. It asks you first.'}]}}
+      acts:[{icon:'attack',label:'Attack',act:'site-ask',facts:['power '+this.guardPower(g)+' vs '+partyPower(),'the treasure beyond'],tip:'Fight the guardians you found here: they come out at you, a fight on the map; beaten, their treasure is yours. It asks you first.'}]}}
   // (its guardians {id, n, lv, lead}: who they are, monList)
   guardList(g){return monList(MONSTERS[g.id],g.n,g.lead)}
   guardPower(g){return rating(this.guardList(g),g.lv)}
@@ -356,15 +356,19 @@ class Ruins extends Site{
   // (the restless dead guard the old treasure (the owner, 2026-12-03: "replace dire boar in ruins"), a Necromancer at their head by
   //  UNDEAD.lead.ruin; with the undead off, a beast of the land as before)
   guardRoll(){const U=UNDEAD.on,id=U?'undead':caveMonster(this.x,this.y);return{id,n:MONSTERS[id].count[1]+1,lv:monLevel()+1,lead:U&&Math.random()<UNDEAD.lead.ruin}}
-  // (out: woken as you search, they come out at you, fought on the map from its door)
-  guardFight(g,out){G.site=null;this.id=g.id;this.lv=g.lv;startEncounter({kind:'cave',ref:this,lv:g.lv,list:this.guardList(g),...(out?{door:this.door()}:{inside:Interior.pick(Interior.menOf(this))})})}
   /* (woken as you search: out of its door onto the map, a band of beasts as any (W.monsters; ruin: this ruin's name; lead: their
      leader), fought there as any beast is (kind monster, from its door: worldbattle.js DoorOut); after, as many as are left stay
      about the ruin (its home) as beasts do, at you again as beasts are. Slain by you (monster:slain): the treasure (guardsSlain);
-     gone otherwise: it lies unguarded (free) */
-  rouse(g){G.site=null;const d=this.door(),m=asMonster({id:g.id,x:d.x,y:d.y,hx:this.x,hy:this.y,lv:g.lv,n:this.guardList(g).length,t:0,a:0,cool:0,ruin:this.name,...(g.lead?{lead:true}:{})});
+     gone otherwise: it lies unguarded (free); nothing to fight, back in at its door (walkHome) */
+  rouse(g){G.site=null;delete this.guard;const d=this.door(),m=asMonster({id:g.id,x:d.x,y:d.y,hx:this.x,hy:this.y,lv:g.lv,n:this.guardList(g).length,t:0,a:0,cool:0,ruin:this.name,...(g.lead?{lead:true}:{})});
     W.monsters.push(m);this.woke=true;delete this.stirs;startEncounter({kind:'monster',ref:m,lv:m.lv,list:monsterTroops(m),door:d})}
   awake(){return W.monsters.find(m=>m.ruin===this.name&&m.n>0)||null}
+  static of(m){return m?.ruin?W.sites.find(s=>s instanceof Ruins&&s.name===m.ruin)||null:null}
+  /* (its guardians out with nothing to fight (BEAST_MIND): back to its door and in (the owner, 2026-12-05: "for monsters outside it
+     should walk back inside"), far from you at once (farStep); inside, awake (guard: Attack, and out they come again, rouse). True once in */
+  walkHome(m,d){const o=this.door(),dx=o.x-m.x,dy=o.y-m.y,r=Math.hypot(dx,dy);m.a=Math.atan2(dy,dx);
+    return r<=RUIN.home||!walk(m,dx/r,dy/r,Math.min(r,moveStep(Speed.pace('beastWander'),d)))?this.goIn(m):false}
+  goIn(m){W.monsters=W.monsters.filter(x=>x!==m);delete this.woke;if(!this.looted&&m.n>0)this.guard={id:m.id,n:m.n,lv:m.lv,...(m.lead?{lead:true}:{})};return true}
   guardsSlain(){delete this.woke;if(this.looted)return;const x=this.lairWon();worldEmit('site:cleared',{site:this});log('In '+this.name+','+x.replace(/<[^>]+>/g,''),'good')}
   // (its guardians out about it: who and how many; Leave, or meet them on the map)
   wokePage(r,m){return{body:this.about(r)+'<p class="bad">Its guardians are awake and about the ruins: '+monSay(monsterTroops(m))+', level '+m.lv+'. Beat them and the treasure is yours.</p>'+pageFacts(['Power '+monPower(m)+' vs your '+partyPower()])}}
@@ -386,7 +390,7 @@ class Ruins extends Site{
   act(a,arg,done){
     if(this.guard){if(a==='site-ask'){const g=this.guard;railConfirm({title:'Attack the guardians?',sub:this.name,text:monSay(this.guardList(g))+' (level '+g.lv+') stand between you and the treasure.',
         facts:['Power '+this.guardPower(g)+' vs your '+partyPower()],confirm:['site-fight',null,'Attack'],back:['site-tab','home','Back']});return true}
-      if(a==='site-fight'){this.guardFight(this.guard);return true}return false}
+      if(a==='site-fight'){this.rouse(this.guard);return true}return false}
     if(!this.looted){if(this.woke&&this.awake())return false;
       if(a==='site-search'){this.search(done);return true}
       if(a==='site-lore'&&!this.loreTried()){const ok=Math.random()<loreChance(),g=ok&&(this.lore()||this.guardRoll());G.siteSpy={s:this,lore:true,ok,...(g||{})};

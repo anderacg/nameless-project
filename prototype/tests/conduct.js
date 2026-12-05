@@ -167,6 +167,17 @@ try{
    const r2=W.sites.find(x=>x.name===r.name),m2=W.monsters.find(x=>x.ruin===r.name);enter(r2);ok(/awake and about the ruins/.test(text())&&!q('.rkact[data-act="site-search"]')&&q('.nav [data-nav="close"]').dataset.act==='site-leave','its page: its guardians awake about it, no search; Leave');
    t.act('site-leave');strong();Kit.goTo(m2.x,m2.y);m2.meet();ok(G.enc&&G.enc.kind==='monster'&&G.enc.ref===m2&&G.enc.list.length===n,'met on the map: a beast fight as any, '+n+' of them');
    t.act('auto');ok(/Victory/.test(panel())&&r2.looted&&!r2.woke&&!W.monsters.includes(m2),'beaten at last: the treasure');done()}
+ // nothing to fight, they walk back in at its door (the owner, 2026-12-05: "for monsters outside it should walk back inside"): awake
+ // inside, Attack and out they come again, a beast fight as any; far from you, in at once
+ {const r=W.sites.find(x=>x.name===R1.name);fresh(r);strong();enter(r);rolls([0,.99,.99],()=>t.act('site-search'));const m=G.enc.ref,lv=G.enc.lv;m.n-=1;m.pw=0;const n=m.n;
+   t.concludeEncounter(false,{},0,false,[],{caught:0,got:1,standing:n,fallen:0});done();m.x+=40;m.cool=99;const d0=Math.hypot(m.x-r.x,m.y-r.y);let k=0;
+   for(;k<900&&W.monsters.includes(m);k++){t.BEAST_MIND.think(m,.05,1);if(k===20)ok(W.monsters.includes(m)&&Math.hypot(m.x-r.x,m.y-r.y)<d0,'they turn for its door ('+Math.round(d0)+' px off)')}
+   ok(!W.monsters.includes(m)&&r.guard&&r.guard.n===n&&r.guard.lv===lv&&!r.woke&&!r.looted,'and go back in: awake inside, '+r.guard?.n+' of them, level '+r.guard?.lv+' ('+k+' steps)');
+   enter(r);ok(/Awake, guarding the treasure/.test(text())&&q('.rkact[data-act="site-ask"]')&&!q('.rkact[data-act="site-search"]'),'its page: the guardians inside, Attack, no search');
+   t.act('site-ask');t.act('site-fight');const e=G.enc;ok(e&&e.kind==='monster'&&e.ref.ruin===r.name&&W.monsters.includes(e.ref)&&e.list.length===n&&e.door&&!r.guard,'Attack: out they come, a beast fight on the map as any, '+(e&&e.list.length)+' of them');
+   const g0=P.gold;t.act('auto');ok(/Victory/.test(panel())&&r.looted&&!W.monsters.some(x=>x.ruin===r.name)&&P.gold>g0,'beaten: the treasure');done()}
+ {const r=W.sites.find(x=>x.name===R1.name);fresh(r);strong();enter(r);rolls([0,.99,.99],()=>t.act('site-search'));const m=G.enc.ref;t.concludeEncounter(false,{},0,false,[],{caught:0,got:1,standing:m.n,fallen:0});done();
+   t.BEAST_MIND.farStep(m,1,{},0);ok(!W.monsters.includes(m)&&r.guard&&r.guard.n===m.n,'far from you: back in at once')}
  // gone without you (slain by others): the treasure lies unguarded
  {const r=R1;fresh(r);strong();enter(r);rolls([0,.99,.99],()=>t.act('site-search'));const m=G.enc.ref;t.concludeEncounter(false,{},0,false,[],{caught:0,got:1,standing:m.n,fallen:0});done();
    W.monsters=W.monsters.filter(x=>x!==m);const g0=P.gold;enter(r);ok(/Search/.test(q('.rkact[data-act="site-search"]')?.textContent||'')&&r.free,'they are gone: Search again');
