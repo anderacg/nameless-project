@@ -5,6 +5,8 @@
 **Plan item:** IMPLEMENTATION_PLAN "Deferred: Procedural world (a seeded map)", made active by the owner on 2026-10-18. It also prepares world cliffs, which battles will take their cliffs from (TERRAIN_DESIGN §8).
 **Readers:** the owner, whose decisions are recorded in §16, and the developer agents who will build it.
 
+The regional overworld, walkable holdings, and building styles are illustrated in the [top-down concept boards](concepts/holding-layouts/README.md).
+
 **The owner's decisions so far** (2026-10-18):
 - **Scale:** a bigger world at the same 16-px tiles. World-map figures shrink: a person about 10 px tall in a 16 box.
 - **Seeded:** a seeded procedural world with a **classic seed** that resembles today's layout.

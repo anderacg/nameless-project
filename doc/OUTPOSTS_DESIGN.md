@@ -8,6 +8,8 @@ Status: named outposts in the code too since 2026-11-12 (`world/outposts.js`, `d
 
 **Readers:** the owner, and whoever builds §8.
 
+See the roadside upgrade sequence and its relationship to settlement defenses in the [tower concept board](concepts/holding-layouts/README.md#towers-and-outposts).
+
 ## Decisions (the owner's answers, 2026-11-10)
 
 1. **Where:** a few in each province, at road crossings, passes and fords, and at its key areas: natural resources (ore veins, fishing grounds: `world/resources.js` deposits).
