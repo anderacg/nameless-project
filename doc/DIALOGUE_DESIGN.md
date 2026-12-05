@@ -206,15 +206,19 @@ Measured on a phone (844×390), 2026-12-04:
 
 The owner, 2026-12-04: "all living like town folks should interact the same as NPC, bring dialogue system. If some busy and not bring the dialogue, just add a text callout above their head like they saying and ensure player cannot spam clicking with them".
 
-A word over someone's head is `ui/speech.js` (`Speech`; numbers `CALLOUT`, data/dialogue.js):
+A word over someone's head is `ui/speech.js` (`Speech`; numbers `SPEECH`, data/dialogue.js):
 - a pale bubble over their head, in Arial, its line broken into rows;
 - shown for a time that grows with the line's length, then faded;
 - while it shows, and a second after, a click on them does nothing.
 
-| Who, on the map | Near and free | Busy, or far |
+The owner, 2026-12-05: "you cannot interact with person if you are far away, same as when you click at townfolks and it popup the message above"; "the box callout above town folks will happen only when that person dont have much things to interact such as townfolks that has no quests or information, just a bland props in the world". So:
+- a click on anyone far walks you up to them first (`world.js` `approach`, the chase); nothing is said from afar. A townsperson by their holding's middle does not open its window after (`G.lastTown`);
+- a townsperson talks only when they have something for you today (`TownDweller#knows`, by a hash of them and the day): the holding's jobs (a quarter of folk, while it has some: `TOWNFOLK.knows.work`) or news (`knows.news`, three in ten). Their talk asks only what they know. Everyone else, and the busy, call out instead.
+
+| Who, on the map | Near, free, with something for you | Busy, or nothing for you |
 |---|---|---|
-| A townsperson (`TownDweller`) | a talk (`FolkSpeaker`): news and work | a word over the head. Busy: at work at their post (a smith at the anvil), a child at play, or hurrying home |
-| Hunters (`HunterBand`) | a talk (`HunterSpeaker`): what they are about, **Any game about?** (the nearest wild herd and which way), news and work | stalking: they hush you; far: what they are about |
+| A townsperson (`TownDweller`) | a talk (`FolkSpeaker`): news, and work if they know of it | a word over the head. Busy: at work at their post (a smith at the anvil), a child at play, or hurrying home |
+| Hunters (`HunterBand`) | a talk (`HunterSpeaker`): what they are about, **Any game about?** (the nearest wild herd and which way), news and work | stalking: they hush you |
 | Refugees | a talk (`PieceSpeaker`, role `refugee`): their plea; feed, settle, volunteers and rob as its replies | (none) |
 | A caravan | a talk with its master (role `merchant`): the news of its road; its trade and your deeds under it, the same talk after each deed | (none) |
 | A camp's person (`CampDweller`) | a talk (role `camper`): what they do as you come up; their place in the camp's page is their reply (`cf-go`) | at a chore: a word over the head |
@@ -225,7 +229,7 @@ Estate workers, lords, patrols, the streets' people and the keepers already talk
 
 A townsperson today says one line of gossip (`sceneGossip`). In the box they answer a few rows, from what the game already knows:
 - **What news?**: today's gossip (`sceneGossip`), one a visit;
-- **Ask about work**: browse local jobs, read the terms, and accept directly. The dialogue and notice board share the same offers. Accepted jobs follow the usual journal and turn-in rules. Nearby outdoor residents offer this conversation too;
+- **Ask about work**: browse local jobs, read the terms, and accept directly. Once one is picked, the rows are Accept and **What other jobs are there?** (back to the list), not the list again (the owner, 2026-12-05: "If selected quest, then the choice still have quest to select"). The dialogue and notice board share the same offers. Accepted jobs follow the usual journal and turn-in rules. Nearby outdoor residents offer this conversation too;
 - **Where is …?**: the market, the tavern, the lord's hall (the scene's own buildings): the place marked on the street;
 - a row for what you know that they would care about (a burnt bridge, a beast abroad), when there is one;
 - **Goodbye** is the strip's Leave.

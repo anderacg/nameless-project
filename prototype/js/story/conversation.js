@@ -160,13 +160,19 @@ class FolkSpeaker extends Speaker{
   topics(){return this.asked?.work?[{id:'work',label:'Local jobs',has:true}]:[]}
   workOpen(){return this.t&&!this.t.gone&&!this.t.ruined()&&!foeAt(this.t)}
   workOffers(){return this.workOpen()?jobsAt(this.t).slice():[]}
-  replies(){if(!this.t)return [];const a=this.asked||{},D=DIALOGUE.folk;
-    return [!a.news&&{act:'talk-news',arg:'folk',label:D.news},!a.work&&{act:'talk-work',arg:'folk',label:D.work},
-      ...(this.selected!=null?[{act:'talk-job-take',arg:this.selected,label:'Accept '+htmlText(this.offers[this.selected].title),primary:true,topic:'work'}]:[]),
-      ...(this.offers||[]).map((raw,i)=>{const q=Quest.as(raw);return {act:'talk-job-info',arg:i,label:htmlText(q.title),
-        note:q.rewardLine(),topic:'work',why:q.state==='locked'?htmlText(q.needs().filter(n=>!n.met).map(n=>n.what).join('; ')):''}})];
+  // (what he can tell, as the talk began: a townsperson's own (world/townfolk.js TownDweller#knows), anyone else news and work)
+  knows(){return this.kn??=this.o?.knows?.()||{news:true,work:true}}
+  replies(){if(!this.t)return [];const a=this.asked||{},D=DIALOGUE.folk,k=this.knows();
+    return [!a.news&&k.news&&{act:'talk-news',arg:'folk',label:D.news},!a.work&&k.work&&{act:'talk-work',arg:'folk',label:D.work},
+      // (a job picked: take it, or back to the others; not the list again under it: the owner, 2026-12-05, "If selected quest, then
+      // the choice still have quest to select")
+      ...(this.selected!=null?[{act:'talk-job-take',arg:this.selected,label:'Accept '+htmlText(this.offers[this.selected].title),primary:true,topic:'work'},
+        this.offers.length>1&&{act:'talk-job-back',arg:'work',label:D.others,topic:'work'}]:(this.offers||[]).map((raw,i)=>{const q=Quest.as(raw);return {act:'talk-job-info',arg:i,label:htmlText(q.title),
+        note:q.rewardLine(),topic:'work',why:q.state==='locked'?htmlText(q.needs().filter(n=>!n.met).map(n=>n.what).join('; ')):''}}))];
   }
-  jobAct(a,arg,cv){if(cv.topic!=='work'||!this.workOpen()||!/^\d+$/.test(String(arg)))return;
+  jobAct(a,arg,cv){if(cv.topic!=='work'||!this.workOpen())return;
+    if(a==='talk-job-back'){if(this.selected==null)return;this.selected=null;cv.say(DIALOGUE.folk.others,false,heroName()||'You');cv.say(DIALOGUE.folk.which);return cv.reshow()}
+    if(!/^\d+$/.test(String(arg)))return;
     const i=+arg,raw=this.offers?.[i];if(!raw)return;
     if(!jobsAt(this.t).includes(raw)){
       this.offers=this.workOffers();this.selected=null;cv.say('That job is no longer available.');return cv.reshow();
@@ -373,11 +379,11 @@ onAct('talk-',(a,arg)=>{
   const cv=Conversation.now,sp=cv?.sp;
   // (a keeper's: their wares back to the page; their question, news and work as anyone's)
   if(sp instanceof KeeperSpeaker){if(!G.town||G.mode!=='dialog')return;if(a==='talk-keeper-wares'){Conversation.now=null;renderTown();return}
-    if(a==='talk-job-info'||a==='talk-job-take')return sp.jobAct(a,arg,cv);if(arg==='folk')sp.act(a.slice(5),cv);return}
+    if(/^talk-job-(info|take|back)$/.test(a))return sp.jobAct(a,arg,cv);if(arg==='folk')sp.act(a.slice(5),cv);return}
   if(sp instanceof CompanionSpeaker){if(sp.o===arg&&P.comps[arg])sp.act(a.slice(5),cv);return}
   if(sp instanceof FolkSpeaker){if(ov.hidden||!G.modal||!['world','scene'].includes(G.mode))return;
     if(a==='talk-folk-leave'&&G.mode==='world'){Conversation.now=null;hidePanel();return}
-    if(a==='talk-job-info'||a==='talk-job-take')return sp.jobAct(a,arg,cv);
+    if(/^talk-job-(info|take|back)$/.test(a))return sp.jobAct(a,arg,cv);
     if(arg==='folk')sp.act(a.slice(5),cv);return}
   if(!(sp instanceof LordSpeaker)||String(sp.o.id)!==String(arg)||G.enc?.kind!=='lord'||G.enc.ref!==sp.o||sp.o.dead)return;sp.act(a.slice(5),cv)});
 // banter: an hour on the road (not in a holding, nor held), once a day at most, two companions of yours speak (DIALOGUE.banter)

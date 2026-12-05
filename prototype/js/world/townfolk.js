@@ -62,15 +62,23 @@ class TownDweller extends WorldObject{
   line(){const L=TOWNFOLK.greet[TownFolk.atPost(this)?this.post.k:this.mode]||TOWNFOLK.greet.chat;return L[folkHash(this.id+'|'+G.day+'|'+this.mode)%L.length]}
   // (too busy to stop and talk: at work at his post (a smith at his anvil), a child at play, hurrying home)
   busy(){return TownFolk.atPost(this)||!!this.child||!!this.hurry}
-  /* near and free, a talk (the owner, 2026-12-04: "all living like town folks should interact the same as NPC, bring dialogue
-     system"); busy or far, his words over his head (ui/speech.js), and nothing more from him a while however often he is clicked */
-  meet(){if(Speech.busy(this))return;if(this.canTalk()&&!this.busy())return new Conversation(new FolkSpeaker(this,this.holding)).say(htmlText(this.line())).show({close:['talk-folk-leave',null,'Leave']});
+  // (what he has for you today: work (he knows the holding's jobs, a share of folk while there are some), news (a share); null, none:
+  // a child, busy, or just about his day (TOWNFOLK.knows))
+  knows(){const t=this.holding,K=TOWNFOLK.knows;if(this.child||this.busy()||!t||t.gone)return null;const h=folkHash(this.id+'|knows|'+G.day)%1000/1000;
+    const work=h<K.work&&!t.ruined()&&!foeAt(t)&&jobsAt(t).length>0,news=work||h>=1-K.news;return work||news?{work,news}:null}
+  /* met where he stands, once you have walked up to him (world.js approach): with work or news for you, a talk (the owner, 2026-12-04:
+     "all living like town folks should interact the same as NPC, bring dialogue system"); busy or with nothing for you, his words
+     over his head (ui/speech.js), and nothing more from him a while however often he is clicked (2026-12-05: "the box callout above
+     town folks will happen only when that person dont have much things to interact"). By his holding's middle, its window does not
+     open after (G.lastTown: not till you go off and come back) */
+  meet(){if(Speech.busy(this))return;const t=this.holding;if(t&&Math.hypot(P.x-t.x,P.y-t.y)<11)G.lastTown=t;
+    if(this.canTalk()&&this.knows())return new Conversation(new FolkSpeaker(this,t)).say(htmlText(this.line())).show({close:['talk-folk-leave',null,'Leave']});
     Speech.say(this,this.line())}
   canTalk(){return G.mode==='world'&&!G.modal&&Math.hypot(this.x-P.x,this.y-P.y)<=worldBattleReach(this)}
   // (where he lives: a house of its (houses.js House: its kind) or its centre (its keep, hall or citadel); where he is now)
   lives(){const l=this.home?.lot;return !l?'':l.k==='house'?'lives in a '+housePick(this.holding,l).kindN().toLowerCase():'lives in the '+String(l.type||'hall').replace(/_/g,' ')}
   where(){return TOWNFOLK.where[this.hid?'home':TownFolk.atPost(this)?this.post.k:this.mode==='work'&&!this.job&&!this.child?'errand':this.mode]||''}
-  tip(){const n=Discovery.nameOf(this.holding),L=this.lives();return '<b>'+htmlText(this.name)+'</b><small>'+cap1(this.role)+', of '+htmlText(n)+(L?', '+L:'')+'</small><span class="act">Click: '+(this.busy()?'busy':this.canTalk()?'talk':'greet')+'</span>'}
+  tip(){const n=Discovery.nameOf(this.holding),L=this.lives();return '<b>'+htmlText(this.name)+'</b><small>'+cap1(this.role)+', of '+htmlText(n)+(L?', '+L:'')+'</small><span class="act">Click: '+(this.knows()?'talk':this.busy()?'busy':'greet')+'</span>'}
 }
 
 /* ---------- a holding's people (C: its ground, walk; its spots: homes, places of work, the square (before the centre's gate), the

@@ -25,8 +25,20 @@ Kit.suite(({ok})=>{
     p.child=true;t.approach(p);ok(!G.modal&&!!C.said(p),'a child at play: a word over the head, no talk ("'+C.said(p)+'")');
     {const bad=drawn();ok(!bad,'drawn over his head, no error'+(bad?': '+bad:''))}
     const e=C.list.get(p).t;t.approach(p);t.approach(p);ok(C.list.get(p).t===e&&!G.modal,'clicked again and again: nothing more');
-    p.child=false;free();t.approach(p);ok(G.modal&&t.Conversation.now?.sp instanceof t.FolkSpeaker&&!C.said(p),'grown and free, near: a talk');t.act('talk-folk-leave')}
-   finally{Object.assign(p,old);free()}}}
+    p.child=false;free();p.knows=()=>null;t.approach(p);ok(!G.modal&&!!C.said(p),'grown and free, nothing for you: a word over his head, no talk ("'+C.said(p)+'")');
+    free();p.knows=()=>({news:true,work:false});t.approach(p);const cv=t.Conversation.now;
+    ok(G.modal&&cv?.sp instanceof t.FolkSpeaker&&!C.said(p)&&Kit.q('[data-act="talk-news"]')&&!Kit.q('[data-act="talk-work"]'),'with news for you: a talk, news his only question');t.act('talk-folk-leave');
+    {const k=(()=>{let n=0;for(let d=0;d<40;d++){G.day+=1;delete p.knows;if(p.knows())n++}G.day-=40;return n})();ok(k>4&&k<36,'what he knows changes by the day: something for you on '+k+' of 40 days')}}
+   finally{delete p.knows;Object.assign(p,old);free()}}}
+ // ---- a job picked in a talk: Accept it or back to the others, not the list again under it (the owner, 2026-12-05: "If selected
+ // quest, then the choice still have quest to select")
+ {const town=t.TOWNS.find(x=>!x.gone&&!t.hostileTo(x.owner)&&!t.foeAt(x)&&t.jobsAt(x).length>1);
+  if(town){Kit.goTo(town.x,town.y+30);free();G.modal=true;const cv=new t.Conversation(new t.FolkSpeaker({name:'Edwin',v:1},town));cv.show({close:['talk-folk-leave',null,'Leave']});
+   t.act('talk-work','folk');const info=()=>Kit.qa('[data-act="talk-job-info"]').length,n=info();ok(n>1,'asked for work: '+n+' jobs to pick from');
+   t.act('talk-job-info','0');ok(Kit.q('[data-act="talk-job-take"]')&&!info()&&Kit.q('[data-act="talk-job-back"]'),'one picked: Accept it, or the other jobs; the jobs not listed again');
+   t.act('talk-job-back','work');ok(info()===n&&!Kit.q('[data-act="talk-job-take"]'),'the other jobs: the list again, none picked');
+   t.act('talk-folk-leave');free()}
+  else ok(true,'no holding with two jobs')}
  // ---- hunters: a talk, where the game is; stalking, they hush you over their heads
  {const town=t.TOWNS.find(x=>!x.gone&&!t.hostileTo(x.owner)),h=t.Hunters.make(town,0);h.st='out';Kit.goTo(town.x+40,town.y+40);h.x=P.x+3;h.y=P.y;free();t.Hunters.list.push(h);
   try{h.meet();const cv=t.Conversation.now;ok(cv?.sp instanceof t.HunterSpeaker&&Kit.q('[data-act="talk-game"]')&&/We are out/.test(Kit.text()),'hunters met: a talk with '+h.men[0].name+', their greeting');

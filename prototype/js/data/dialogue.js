@@ -64,7 +64,7 @@ const DIALOGUE={
   // (one of a camp's people at a chore, over his head; asked about his place there: its page opened, by ENCAMP_ROLES at)
   busy:['Can\'t stop now.','Busy, friend. Later.','Not now, there is work to do.'],
   camp:{trade:'Show me your goods.',hire:'I am looking for swords.',fire:'Can I sit by your fire?'},
-  folk:{news:'What news?',work:'Is there work here?',none:'I don’t know of any work for you here right now.',one:'Someone here wants a hand. I can tell you about the job.',many:'I know of {n} jobs around here. Which one interests you?',nothing:'That is all I know.'},
+  folk:{news:'What news?',work:'Is there work here?',none:'I don’t know of any work for you here right now.',one:'Someone here wants a hand. I can tell you about the job.',many:'I know of {n} jobs around here. Which one interests you?',nothing:'That is all I know.',others:'What other jobs are there?',which:'Which one, then?'},
   /* your words as you choose on a story's page (story/choice.js ChoicePage: the exchange kept on the page as a talk's lines), by the
      choice's label, only those that mean the same wherever they are; a choice's own words first (the toll's); none: what you did */
   says:{'Ask for news':'Any news from the road?','Ask why they fled':'What drove you from your homes?','Call them out':'Come out. We know you are there.',
