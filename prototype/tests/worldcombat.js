@@ -21,7 +21,13 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P,G=t.G,W=t.W;window.requestAnimationFrame
  ok(t.xpTotal()>=xp+t.CRITTERS.deer.xp&&b.worldXp===t.CRITTERS.deer.xp,'a kill awards real experience immediately');
  ok(b.worldRewards?.some(f=>f.kind==='xp'&&f.to===b.hero)&&b.worldRewards.some(f=>f.kind==='proficiency'&&f.to===b.hero),'actual XP and proficiency gains create motes targeting their recipient');
  ok(!b.floats.some(f=>f.key?.startsWith('gain:')),'rewards do not create floating text');
- {const rewards=b.worldRewards.length,earned=t.xpTotal(),msgs=G.msgs.length,log=document.getElementById('log').innerHTML;t.WorldCombat.notice('One-Handed proficiency',1,b.hero.unit);t.WorldCombat.notice('Athletics proficiency',1,b.hero.unit);
+ // (practice shows only at a death (the owner, 2026-12-05: "disable the proficiency gain effect when attacking? Just only show it when
+ //  unit dies"): a blow's own practice pays as before and raises no mote)
+ {const kept=b.worldRewards,sk=b.hero.unit.sk,k=Object.keys(sk).find(q=>sk[q].lv<t.SK_MAX),xp0=sk[k].xp;b.worldRewards=[];b.hero.unit.train(k,1);
+  ok(sk[k].xp>xp0&&!b.worldRewards.length,'practice from a blow, no one fallen: the skill gains ('+k+'), no mote shown');
+  b.worldRewardOrigin=victim;t.WorldCombat.notice('One-Handed proficiency',1,b.hero.unit);b.worldRewardOrigin=null;
+  ok(b.worldRewards.length===1&&b.worldRewards[0].kind==='proficiency'&&b.worldRewards[0].x===victim.x,'practice at a death: one mote, from the one who fell');b.worldRewards=kept}
+ {const rewards=b.worldRewards.length,earned=t.xpTotal(),msgs=G.msgs.length,log=document.getElementById('log').innerHTML;b.worldRewardOrigin=victim;t.WorldCombat.notice('One-Handed proficiency',1,b.hero.unit);t.WorldCombat.notice('Athletics proficiency',1,b.hero.unit);b.worldRewardOrigin=null;
   ok(b.worldRewards.length===rewards,'rapid proficiency gains combine per unit instead of stacking skill labels');
   const reward=b.worldRewards.find(f=>f.kind==='xp'),end=t.WorldCombat.rewardPoint(reward,1),oldX=b.hero.x;b.hero.x+=18;const moved=t.WorldCombat.rewardPoint(reward,1);b.hero.x=oldX;
   ok(end.x===oldX&&moved.x===oldX+18,'reward particles follow the recipient as it moves');
