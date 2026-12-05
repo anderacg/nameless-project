@@ -53,13 +53,16 @@ class SiegeWorks{
   // t: the holding; W, top, bot: the field; o: {ram: the ram built, seed}
   constructor(t,W,top,bot,o){const S=SIEGE_WALL,cs=TERRAIN.cs,w=wallOf(t);Object.assign(this,{t,W,top,bot,cs,w,ram:!!o.ram,seed:o.seed>>>0});
     this.kind=w>=3?'great':w>=2?'stone':'stake';this.L=S.lv[w]||1;this.hp=this.hp0=S.hp[w]||S.hp[1];this.open=false;
-    const C=Math.ceil(W/cs),R0=Math.max(0,Math.floor(top/cs)),R1=Math.min(Math.ceil(bot/cs)-1,Math.ceil(BH/cs)-1),c0=Math.round(W*S.x/cs);
-    Object.assign(this,{C,R0,R1,c0,c1:c0+S.thick-1});const mid=Math.round((R0+R1)/2),R=seeded(this.seed||1),g=S.gate;
+    const C=Math.ceil(W/cs),P=this.map=o.plan||null,c0=P?SETTLEMENT.approach:Math.round(W*S.x/cs);let R0=Math.max(0,Math.floor(top/cs)),R1=Math.min(Math.ceil(bot/cs)-1,Math.ceil(BH/cs)-1);
+    // (on its holding's plan (scene/settlement.js SiegePlan): the wall as long as the plan, the plan's rows amid the field's, its gate the plan's)
+    if(P){const off=R0+Math.max(0,(R1-R0+1-P.S)>>1);P.place(c0+S.thick,off);R0=Math.max(R0,off);R1=Math.min(R1,off+P.S-1)}
+    Object.assign(this,{C,R0,R1,c0,c1:c0+S.thick-1});const mid=P?P.off+P.r.gate+(SETTLEMENT.gateW>>1):Math.round((R0+R1)/2),R=seeded(this.seed||1),g=S.gate;
     this.g0=mid-(g>>1);this.g1=this.g0+g-1;
     // (towers flank the gate and stand every S.towers rows; stairs inside between them; ladders on stretches clear of both)
     const T=[this.g0-S.tower-1,this.g1+2],every=w>=3?S.towers>>1:S.towers;for(let r=this.g0-S.tower-1-every;r>R0+1;r-=every)T.push(r);for(let r=this.g1+2+every;r<R1-S.tower;r+=every)T.push(r);
     this.towers=T.filter(r=>r>R0&&r+S.tower-1<R1);const busy=r=>r>=this.g0-1&&r<=this.g1+1||this.towers.some(q=>r>=q-1&&r<=q+S.tower);
     this.stairs=[];for(let r=R0+3;r<R1-2;r+=S.stairs){let q=r;while(q<R1-2&&busy(q))q++;if(q<R1-2&&!this.stairs.includes(q))this.stairs.push(q)}
+    if(P)this.stairs=this.stairs.filter(r=>P.inside(this.c1+1,r)&&P.inside(this.c1+1,r+S.stair-1));// (none down onto a cut corner's rock)
     let free=[];for(let r=R0+2;r<R1-1;r++)if(!busy(r)&&!this.stairs.some(q=>Math.abs(q-r)<=1))free.push(r);
     this.ladders=[];for(let k=0;k<S.ladders&&free.length;k++){const want=R0+(R1-R0)*(k+1)/(S.ladders+1)+(R()-.5)*3;let best=free[0];for(const r of free)if(Math.abs(r-want)<Math.abs(best-want))best=r;this.ladders.push(best);free=free.filter(r=>Math.abs(r-best)>2)}
     this.lad=this.ladders.map(r=>({r,up:true,look:0,raise:0,tilt:0}));this.mantlets=[];this.sections();this.engines=[];this.shots=[];this.mangonel=null;this.nEngines=Math.max(0,o.engines|0);this.aim=null;const F=SIEGE_FIGHT.flag;this.flag={x:this.x1+F.x,y:Math.round((this.gy0+this.gy1)/2),court:F.court,prog:0,taken:false};this.houses=this.townPlan()}
@@ -76,6 +79,8 @@ class SiegeWorks{
   isTower(r){return this.towers.some(q=>r>=q&&r<q+SIEGE_WALL.tower)}
   // (the town behind it, SIEGE_TOWN: each building {x, y, w, h} its footprint, type, n its picture's size (px), the centre one big)
   townPlan(){const S=SIEGE_TOWN,t=this.t,MS=(typeof PX!=='undefined'&&PX.MODEL_SIZES&&PX.MODEL_SIZES.types)||{};if(!S.on||!MS.cottage)return[];
+    // (on its plan: each building where it stands, the standard in the keep's court)
+    if(this.map){const f=this.map.flagAt(this.cs);this.flag={x:f.x,y:f.y,court:Math.min(SIEGE_FIGHT.flag.court,SETTLEMENT.court),prog:0,taken:false};return this.map.houses(this.cs)}
     const R=seeded(((this.seed||1)^0x70A2E5)>>>0),out=[],x0=this.x1+S.inset,x1=this.W-S.edge,y0=this.top+S.edge,y1=this.bot-S.edge,gy=(this.gy0+this.gy1)/2;
     const c0=HOLDING_TYPES[t.kind]&&HOLDING_TYPES[t.kind].centre&&HOLDING_TYPES[t.kind].centre._,centre=MS[c0]?c0:'keep';
     let kinds=[...new Set((t.lots||[]).filter(l=>S.kinds.includes(l.k)).map(l=>l.type))].filter(k=>MS[k]&&MS[k].cell>=32);if(!kinds.length)kinds=['cottage'];
@@ -102,6 +107,10 @@ class SiegeWorks{
       if(!this.stairs.some(q=>r>=q&&r<q+S.stair)){bit(at(c1+1,r),2);bit(at(c1,r),0)}}
     // (the gate's passage walled from the wall-walk over it, and the field's ends closed)
     for(let c=c0;c<=c1;c++){bit(at(c,this.g0),3);if(this.g0>0)bit(at(c,this.g0-1),1);bit(at(c,this.g1),1);if(this.g1<R-1)bit(at(c,this.g1+1),3)}
+    /* (on its plan: behind the wall, whatever is not inside its ring is rock (its other sides' walls, the land beyond them, a port's
+       sea); the wall's own columns too above and below its rows) */
+    if(this.map){const P=this.map,rock=(c,r)=>{const i=at(c,r);kind[i]=TKIND.rock;lvl[i]=0;rockH[i]=L+1};
+      for(let r=0;r<R;r++){if(r<this.R0||r>this.R1)for(let c=c0-1;c<=c1;c++)rock(c,r);for(let c=c1+1;c<C;c++)if(!P.inside(c,r)||P.kind(c,r)===S_WATER)rock(c,r)}}
     return wall}
   // (the ram at work: each second, your foot at the gate's face (not running, not routing) take SIEGE_WALL.ram from it; broken, open)
   // (each frame: the ram at the gate; the engines and their stones)
@@ -305,10 +314,21 @@ class SiegeArt{
      noise), stones in it; a cobbled street from the gate's inner mouth to the court and on to the keep's door) */
   bailey(g){const w=this.w,S=SIEGE_TOWN,E=S.earth[w.clim]||S.earth.grass,s=w.seed+41,X0=w.x1,X1=BW,Y0=w.R0*w.cs,Y1=(w.R1+1)*w.cs,G=24,f=w.flag;
     const nz=(x,y)=>{const gx=Math.floor(x/G),gy=Math.floor(y/G),tx=x/G-gx,ty=y/G-gy,a=hs(gx,gy,s),b=hs(gx+1,gy,s),c=hs(gx,gy+1,s),d=hs(gx+1,gy+1,s);return a+(b-a)*tx+(c-a)*ty+(a-b-c+d)*tx*ty};
-    for(let y=Y0;y<Y1;y+=2)for(let x=X0;x<X1;x+=2){const n=nz(x,y)+(Math.abs(y-(w.gy0+w.gy1)/2)<40?.25:0);if(n<.42)continue;const v=hs(x>>1,y>>1,s+1);g.fillStyle=v<.12?E[1]:v>.9?E[2]:E[0];g.fillRect(x,y,2,2);if(v>.985){g.fillStyle='#8a8478';g.fillRect(x,y,1,1)}}
+    const P=w.map;
+    for(let y=Y0;y<Y1;y+=2)for(let x=X0;x<X1;x+=2){if(P&&!P.inside(Math.floor(x/w.cs),Math.floor(y/w.cs)))continue;const n=nz(x,y)+(Math.abs(y-(w.gy0+w.gy1)/2)<40?.25:0);if(n<.42)continue;const v=hs(x>>1,y>>1,s+1);g.fillStyle=v<.12?E[1]:v>.9?E[2]:E[0];g.fillRect(x,y,2,2);if(v>.985){g.fillStyle='#8a8478';g.fillRect(x,y,1,1)}}
+    if(P)return this.planArt(g);
     if(!f)return;const kp=(w.houses||[]).find(h=>h.big),cob=(x0,x1,wd)=>{const yc=f.y;for(let y=Math.round(yc-wd/2);y<yc+wd/2;y++)for(let x=Math.round(x0);x<x1;x++){const row=Math.floor(y/4),off=(row&1)*3,j=y%4===0||(x+off)%6===0,v=hs(Math.floor((x+off)/6),row,s+3);
       g.fillStyle=j?'#4e4840':v<.3?'#7a7268':v<.7?'#8a8276':'#9a9284';g.fillRect(x,y,1,1)}rect(g,'rgba(10,12,18,.3)',Math.round(x0),Math.round(yc+wd/2),Math.round(x1-x0),1)};
     cob(X0,f.x-f.court,S.road[0]);if(kp)cob(f.x+f.court,kp.x+kp.w/2,S.road[1])}
+  /* (its plan behind the wall (scene/settlement.js SiegePlan): cobbles on its streets, square and court; its other sides' walls, courses
+     of blocks under a lit top; a port's sea and pier; a village's fields tilled) */
+  planArt(g){const w=this.w,P=w.map,cs=w.cs,C=this.C,s=w.seed+3,R=Math.ceil(BH/cs);
+    for(let r=0;r<R;r++){
+      for(let c=w.c1+1;c<w.C;c++){const x=c*cs,y=r*cs,k=P.kind(c,r);
+        if(P.ring(c,r)){rect(g,C[1],x,y+2,cs,cs-2);rect(g,C[0],x,y,cs,3);rect(g,C[3],x,y+cs-2,cs,2);for(let i=(r&1)*4;i<cs;i+=8)rect(g,C[2],x+i,y+4,1,cs-7)}
+        else if(k===S_WATER||k===S_PIER){rect(g,'#3a6a9a',x,y,cs,cs);if(hs(c,r,s)<.4)rect(g,'#5a8aba',x+3,y+6,6,1);if(k===S_PIER){rect(g,'#8a6a3a',x,y+1,cs,cs-2);for(let i=0;i<cs;i+=4)rect(g,'#6a4a2a',x+i,y+1,1,cs-2)}}
+        else if(k===S_PATH&&P.inside(c,r))for(let py=y;py<y+cs;py++)for(let px=x;px<x+cs;px++){const row=Math.floor(py/4),off=(row&1)*3,j=py%4===0||(px+off)%6===0,v=hs(Math.floor((px+off)/6),row,s);g.fillStyle=j?'#4e4840':v<.3?'#7a7268':v<.7?'#8a8276':'#9a9284';g.fillRect(px,py,1,1)}}}
+    for(const d of P.decos('field',cs)){rect(g,'#6a5234',d.x,d.y,d.w,d.h);for(let j=1;j<d.h-1;j+=4)rect(g,'#b89a4a',d.x+1,d.y+j,d.w-2,2)}}
   /* (the castle's court: flagstones about the lord's standard before its keep, a kerb round them; its standard standing in the middle
      (flagProp), yours once taken (raiseFlag); its taking each frame (drawView)) */
   court(g){const f=this.w.flag;if(!f||!SIEGE_FIGHT.flag.on)return;const C=this.C,R=Math.round(f.court),s=this.w.seed+5;
@@ -424,11 +444,18 @@ class SiegeArt{
    them for the assault (SiegeSetup) and the battle lab's siege (lab.js LabSiegeSetup): t, the holding (its walls: wallOf); ram,
    the ram built; engines, your trebuchets; seed, the works' own ---------- */
 class SiegeField{
-  constructor(t,o){this.t=t;this.ram=!!o.ram;this.engines=o.engines|0;this.seed=o.seed>>>0;this.works=null}
+  constructor(t,o){this.t=t;this.ram=!!o.ram;this.engines=o.engines|0;this.seed=o.seed>>>0;this.works=null;
+    // (o.plan: fought on its holding's own plan, the gate on o.side the one stormed (scene/settlement.js SiegePlan); a holding it has none for: the open yard)
+    this.plan=o.plan&&FIELD_SIZES.on&&typeof SiegePlan!=='undefined'&&SiegePlan.on(t)?new SiegePlan(t,o.side):null}
+  // (its own field's size, on a plan; null: by the soldiers, as any battle's)
+  fieldKey(){return this.plan?SiegePlan.field(this.t):null}
+  /* (the measured field made to hold the plan: the battle's bars take what they take off its top and bottom (f), the plan's rows
+     between them, so the field is as tall as both need; no plan: as measured) */
+  fit(f){if(!this.plan)return f;const cs=TERRAIN.cs,mt=Math.ceil(f.top/cs)*cs,mb=Math.ceil((BH-f.bot)/cs)*cs;BH=mt+this.plan.S*cs+mb;if(BFIELD)BFIELD.h=BH;return{top:mt,bot:BH-mb}}
   // (the field's ground: open, its name and its words; S the setup's env)
-  ground(E){const n=this.engines;E.t=T_OPEN;E.name='Shadow of the walls';E.text='The walls of '+this.t.name+': climb them by your ladders'+(this.ram?', or break the gate with the ram':'')+(n?'; your '+(n>1?n+' trebuchets':'trebuchet')+' batter the wall (click a stretch of it to aim them)':'')+'; their archers hold the wall-walk.';return{siege:true,seed:this.seed}}
+  ground(E){const n=this.engines;E.t=T_OPEN;E.name='Shadow of the walls';E.text='The walls of '+this.t.name+(this.plan&&this.plan.lay.gates.length>1?', at its '+SIDE_N[this.plan.side]+' gate':'')+': climb them by your ladders'+(this.ram?', or break the gate with the ram':'')+(n?'; your '+(n>1?n+' trebuchets':'trebuchet')+' batter the wall (click a stretch of it to aim them)':'')+'; their archers hold the wall-walk.';return{siege:true,seed:this.seed}}
   // (the works on the setup S's field, and its terrain: theirs)
-  terrain(S){const FI=S.field;this.works=new SiegeWorks(this.t,BW,FI.top,FI.bot,{ram:this.ram,seed:this.seed,engines:this.engines});return S.TR=buildTerrain({...S.ground,W:BW,top:FI.top,bot:FI.bot,siege:this.works})}
+  terrain(S){const FI=S.field;this.works=new SiegeWorks(this.t,BW,FI.top,FI.bot,{ram:this.ram,seed:this.seed,engines:this.engines,plan:this.plan});return S.TR=buildTerrain({...S.ground,W:BW,top:FI.top,bot:FI.bot,siege:this.works})}
   *paint(S){this.works.clim=S.env.c;const base=yield* arenaSteps(S.env.c);S.painted=yield* new SiegeArt(this.works,base).paintSteps()}
   // (B made: the works its, everyone on foot holding his post, the defenders posted, your engines and mantlets out)
   muster(){B.works=this.works;B.holds=true;for(const u of B.units)if(isRider(u))Dismount.down(u,'none');else Dismount.hero(u);this.post();this.works.placeEngines();this.works.placeMantlets()}
@@ -443,7 +470,10 @@ class SiegeField{
 }
 /* ---------- the assault (startBattle: SiegeWorks.on): BattleSetup's steps against the wall, its field a SiegeField ---------- */
 class SiegeSetup extends BattleSetup{
-  constructor(opts){super(opts);const t=G.enc.ref,s=mySiege(t);this.siege=new SiegeField(t,{ram:!!G.capWith||!!s&&s.days>=RAM_DAYS,engines:siegeEngines(t),seed:Math.floor(hash(t.tx||0,t.ty||0,431)*4294967296)})}
+  constructor(opts){super(opts);const t=G.enc.ref,s=mySiege(t);this.siege=new SiegeField(t,{ram:!!G.capWith||!!s&&s.days>=RAM_DAYS,engines:siegeEngines(t),seed:Math.floor(hash(t.tx||0,t.ty||0,431)*4294967296),plan:true,side:sceneSide(t)})}
+  // (the gate you camped at is the one you storm: the side of it you stand on; its plan's field its own size)
+  fieldSize(){return this.siege.fieldKey()||super.fieldSize()}
+  fitField(f){return this.siege.fit(f)}
   get works(){return this.siege.works}
   groundSpec(){return this.siege.ground(this.env)}
   terrain(){return this.siege.terrain(this)}

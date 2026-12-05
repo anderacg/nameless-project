@@ -16,14 +16,14 @@ const SCENE_ZOOM=2;
    each place's; has: the tab that gives a holding that place (temple: its kind's); houses: one a per people, [least, most] by
    kind, their models by draw; fields: a rural holding's crop fields, [n, w, h]; port: the sea's tiles along its east side and its
    pier's; out: leaving by a gate, you stand that many tiles off its tile on the map, [nearest, farthest]; siege: its assault fought on this plan (off in the harness: the older suites keep their field); approach: the land
-   before the wall on that field (cells); slack: the field's spare height (px: the battle's bars take some) */
+   before the wall on that field (cells); slack: the field's spare height (px: the battle's bars take some); court: the standard's court before the keep, at most (px) */
 const SETTLEMENT={on:true,size:{hamlet:26,village:30,town:42,fort:28,castle:38,city:52},cut:{fort:3,castle:5,city:7},gates:3,gateW:2,off:.12,reach:[3,9],
   sides:['S','W','E','N'],keep:['N','E','W'],square:{hamlet:[6,4],village:[8,4],town:[12,6],fort:[8,5],castle:[10,6],city:[14,8]},
   k:2,kc:3,big:['fort','castle','city'],foot:[.72,.42],hall:{hamlet:'longhouse',village:'village',town:'longhouse',fort:'keep',castle:'keep',city:'citadel'},
   model:{tavern:'tavern',smithy:'smithy',temple:'church',stable:'barn',barracks:'longhouse',stores:'granary'},order:['barracks','stable','tavern','smithy','temple','stores'],
   has:{barracks:'recruit',stable:'stable',tavern:'tavern',smithy:'smith',stores:'stores'},
   houses:{per:28,n:{hamlet:[3,5],village:[5,8],town:[12,18],fort:[4,6],castle:[7,11],city:[26,38]},models:['cottage','cottage','townhouse']},
-  fields:[3,6,4],port:{sea:8,pier:[6,2]},out:[3,8],siege:true,approach:32,slack:200};
+  fields:[3,6,4],port:{sea:8,pier:[6,2]},out:[3,8],siege:true,approach:32,slack:200,court:40};
 const SCENE_ROLES={
   steward:{look:'steward',n:'Steward',bld:'hall',tab:'jobs',icon:'scroll',say:'The lord has work for those who can do it.'},
   reeve:{look:'steward',n:'Reeve',bld:'hall',tab:'fief',icon:'crown',say:'Welcome home, my {you.lord}. The ledgers are ready.'},

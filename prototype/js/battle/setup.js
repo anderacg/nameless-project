@@ -305,6 +305,8 @@ class BattleSetup{
     let heads=1+o.enemies.length;if(!o.tournament)heads+=compsInBand().length+P.list.length;if(e)for(const l of [...(e.allies||[]),...(e.foes||[])])heads+=n(l.troops)+1;
     const kind=bt&&TERRAIN.on&&!['siege','raid','tourney'].includes(e.kind)&&(bt.kind==='bridge'||bt.kind==='ambush')?bt.kind:null;
     return fieldSizeFor(heads,this.battleSite(),kind)}
+  // (the measured field as this battle needs it: as measured; a siege on its holding's plan makes room for the plan: siegeworks.js)
+  fitField(f){return f}
   // (the field, its look and its armies: their randoms drawn here, in this order)
   survey(){
     this.tarena=TourneyArena.forBattle(this.opts);// (a tournament's arena, or none: gfx/tourney.js)
@@ -314,7 +316,7 @@ class BattleSetup{
     this.ground=this.groundSpec();groundEnv(this.env,this.ground);// (the ground's recipe and seed before anyone spawns: D2, terrain.js)
     this.createUnits();
     this.btype=this.battleType();if(this.btype)this.typeGround();// (its type, if any: BTYPE)
-    this.field=measureField(!this.opts.sandbox);if(this.tarena)this.field=this.tarena.ring(this.field);// (an arena's fighters inside its wall)
+    this.field=this.fitField(measureField(!this.opts.sandbox));if(this.tarena)this.field=this.tarena.ring(this.field);// (an arena's fighters inside its wall)
     this.createGroups();
   }
   // (the battle's state (B), its type's lay-out, morale, the camera, deployment and the sprites queued (initialize))

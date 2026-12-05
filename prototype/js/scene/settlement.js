@@ -95,10 +95,38 @@ class SettlementLayout{
   gateOn(side){const O='NESW',d=s=>{const a=Math.abs(O.indexOf(s)-O.indexOf(side));return Math.min(a,4-a)};return [...this.gates].sort((a,b)=>d(a.side)-d(b.side))[0]||this.gate}
   // (where one stands just inside a gate, px)
   inAt(g){const [x,y]=this.edge(g.side,g.a+SETTLEMENT.gateW/2,2);return{x:(g.side==='N'||g.side==='S'?x:x+.5)*TILE,y:(g.side==='N'||g.side==='S'?y+1:y+.5)*TILE-(g.side==='S'?3:0)}}
-  /* (the plan turned so that side faces west: {S, gate: its gate's first row, rect(b): a footprint's tiles turned, pt(x, y)}; W as it
+  /* (the plan turned so that side faces west: {S, gate: its gate's first row, rect(b): a footprint's tiles turned, pt(x, y), inv}; W as it
      stands, S a quarter turn, E a half, N three quarters) */
   rot(side){const S=this.S,f=side==='S'?(x,y)=>[S-1-y,x]:side==='E'?(x,y)=>[S-1-x,S-1-y]:side==='N'?(x,y)=>[y,S-1-x]:(x,y)=>[x,y];
+    const inv=side==='S'?(x,y)=>[y,S-1-x]:side==='E'?(x,y)=>[S-1-x,S-1-y]:side==='N'?(x,y)=>[S-1-y,x]:(x,y)=>[x,y];// (a turned tile's own place)
     const rect=b=>{const [ax,ay]=f(b.x,b.y),[bx,by]=f(b.x+b.w-1,b.y+b.h-1);return{x:Math.min(ax,bx),y:Math.min(ay,by),w:Math.abs(bx-ax)+1,h:Math.abs(by-ay)+1}};
-    const g=this.gates.find(q=>q.side===side)||this.gate;return{S,side:g.side,pt:f,rect,gate:rect(g).y}}
+    const g=this.gates.find(q=>q.side===side)||this.gate;return{S,side:g.side,pt:f,inv,rect,gate:rect(g).y}}
 }
 SettlementLayout.kept=new WeakMap();
+/* ---------- the plan on its siege's field (battle/siegeworks.js SiegeWorks, o.plan; the owner, 2026-12-05: the assault fought on the
+   holding's own walls and streets) ----------
+   The plan turned so the gate stormed faces west (rot): the wall the works raise stands for its ring's two outer columns on that
+   side, its column 2 the first cell behind the wall (field column c), its row 0 the field's row off (place). Behind the wall the
+   field is the town: its streets, square and court, each building where it stands, the lord's standard in the keep's court; what
+   is not inside its ring is rock (its other three sides' walls, the land beyond them, a port's sea). Its field's size its own
+   (field: a FIELD_SIZES entry by kind, the approach before the wall and the plan behind it, slack px taller for the battle's
+   bars). SETTLEMENT.siege false, or a holding with no walls: the wall across an open yard, as before ---------- */
+class SiegePlan{
+  static on(t){return SETTLEMENT.on&&SETTLEMENT.siege&&!!t&&t.seed!=null&&!!t.T&&!!SETTLEMENT.size[t.kind]&&wallOf(t)>0}
+  static field(t){const X=SETTLEMENT,S=X.size[t.kind],cs=TERRAIN.cs,key='town_'+t.kind;if(!FIELD_SIZES[key])FIELD_SIZES[key]={n:'Its walls',w:(X.approach+SIEGE_WALL.thick+S-2)*cs,h:S*cs+X.slack,back:32,depth:320,band:0};return key}
+  constructor(t,side){const lay=SettlementLayout.of(t);this.lay=lay;this.r=lay.rot(lay.gateOn(side||lay.gate.side).side);this.S=lay.S;this.side=this.r.side;this.c=0;this.off=0}
+  place(c,off){this.c=c;this.off=off;return this}
+  // (the plan's tile under a field cell, [x, y]; null off the plan)
+  at(col,row){const rx=col-this.c+2,ry=row-this.off;return rx<0||ry<0||rx>=this.S||ry>=this.S?null:this.r.inv(rx,ry)}
+  inside(col,row){const p=this.at(col,row);return !!p&&this.lay.inside(p[0],p[1])}
+  kind(col,row){const p=this.at(col,row);return p?this.lay.tiles[p[1]*this.S+p[0]]:S_SOLID}
+  ring(col,row){const p=this.at(col,row);return !!p&&!!this.lay.ring[p[1]*this.S+p[0]]}
+  // (a footprint of the plan on the field, px)
+  box(b,cs){const q=this.r.rect(b);return{x:(q.x-2+this.c)*cs,y:(q.y+this.off)*cs,w:q.w*cs,h:q.h*cs}}
+  // (its buildings as the siege's town has them: each one's footprint, model, picture and scale; the keep big)
+  houses(cs){const MS=PX.MODEL_SIZES.types;return this.lay.blds.map(b=>({...this.box(b,cs),type:b.type,n:b.n,big:!!b.hall,k:b.n/MS[b.type].cell}))}
+  // (the lord's standard: in the court before the keep's door, px)
+  flagAt(cs){const b=this.lay.keep||this.lay.blds[0],q=this.box({x:b.door[0],y:b.door[1]+1,w:1,h:1},cs);return{x:q.x+cs/2,y:q.y+cs/2}}
+  // (a deco of a kind on the field: [{x, y, w, h}], px)
+  decos(k,cs){return this.lay.deco.filter(d=>d.k===k).map(d=>this.box({x:d.x,y:d.y,w:d.w||1,h:d.h||1},cs))}
+}
