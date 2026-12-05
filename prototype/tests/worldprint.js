@@ -1001,7 +1001,21 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //    in every save, W7 268f4f87 to 57a3345c, B2 b883baf4 to e503a6ec. Checked: with Crown's save taken out, both as they were.
 //  W1-W6, W8, the battle suites and rts held; the folk's talk and the inspection's stay (02dfad1) held them all; the generator's
 //  Normal and Large sums already differed here, left as they are)
-const EXPECT={W1:'fdc52781',W2:'99e50804',W3:'d2d559be',W4:'444dcdf5',W5:'3817d751',W6:'0a0114a8',W7:'57a3345c',W8:'65bac41f',B2:'e503a6ec'};
+// (W1-W8 and B2 re-recorded 2026-12-05, on purpose, with the owner's leave ("1", then "Ok"), on Linux Chromium: crossings kept
+//  apart (babc4ed; the owner's audit of the generator, "bridge spawn alongside which is not realistic"; world/worldplace.js placeApart,
+//  placeMost, genRoads' route and twin, PLACE.near, PLACE.apart): a river's crossings no nearer than 12 tiles, any two no nearer than
+//  3, a road that made a twin laid again without it. The game's world has 74 crossings for 94 and 29 bridges for 41, and its roads
+//  run to the ones left, so everything laid on it moves, each value for that one reason:
+//  - W1 fdc52781 to 65b5279c: the tiles (road and bridge tiles gone or moved);
+//  - W2 99e50804 to 67030e2c: the deposits (their ground is what the roads leave);
+//  - W3 d2d559be to e66d5c52: the holdings (lots and estates laid by other roads, a holding's own crossing 12 for 23);
+//  - W4 444dcdf5 to 8f60c4e0: the land claimed (reckoned along the roads);
+//  - W5 3817d751 to 1d8e7d25: the painted world (the same tiles, painted);
+//  - W6 0a0114a8 to 1a5ddffc: the three views (Ashford's river and its bridges in the first two);
+//  - W7 57a3345c to e1164013 and B2 e503a6ec to 47a25915: the saves (the world's seed-made parts, sites and parties with them);
+//  - W8 65bac41f to c1f3fb9d: the movers' places (their ways run by the new roads).
+//  The sums below with them. Measured twice, the same; the quest tracker's note and the stay's seconds (f2f316f) moved none)
+const EXPECT={W1:'65b5279c',W2:'67030e2c',W3:'e66d5c52',W4:'8f60c4e0',W5:'1d8e7d25',W6:'1a5ddffc',W7:'e1164013',W8:'c1f3fb9d',B2:'47a25915'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold
@@ -1171,7 +1185,11 @@ const EXPECT={W1:'fdc52781',W2:'99e50804',W3:'d2d559be',W4:'444dcdf5',W5:'3817d7
 //  spots by day and night, by Ashford's river and its bridges, on Linux Chromium 0fa392ed f8ef4f6f 144f02e9 5522b51f to 526d0ac2
 //  c7847099 12eb5e36 db3c4a4e (W6 5e6dcaa8 to 28447f9f); its third spot as before. W1-W5, W7, W8 and B2 held (W5 200ea792 here
 //  before and after: the bridges are their own layer, not painted into the ground). To be measured again on the owner's PC)
-const SUMS={classic:'ae8faef9','Normal s1':'d13b56ff','Normal s2':'00c4e252','Normal s3':'ac5b694b','Large s1':'ce16e24d'};
+// (the five sums re-recorded 2026-12-05, on purpose, with the owner's leave ("Ok"), on Linux Chromium: crossings kept apart (babc4ed,
+//  the note over EXPECT): the classic world's ae8faef9 to 5c49c20d. The four generated ones had moved before and were left (the
+//  2026-12-02 note above: the short, level crossings; Normal s1 d13b56ff to 3eed5d9b, and on since), so their records were three
+//  changes old; recorded now as they stand: Normal s1 3e95db87, s2 9d43a663, s3 31b7aab0, Large s1 7dda4922)
+const SUMS={classic:'5c49c20d','Normal s1':'3e95db87','Normal s2':'9d43a663','Normal s3':'31b7aab0','Large s1':'7dda4922'};
 const r0=Math.random,pn=performance.now,t0=pn.call(performance),restorePaint=Kit.paintProgress();
 Kit.progress('worldprint start');
 try{
