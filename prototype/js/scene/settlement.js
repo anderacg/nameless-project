@@ -54,9 +54,11 @@ class SettlementLayout{
       const [gx,gy]=edge(s,a,2);this.gates.push({side:s,a,x:Math.min(x0,x1),y:Math.min(y0,y1),w:s==='N'||s==='S'?X.gateW:2,h:s==='N'||s==='S'?2:X.gateW});
       street(s==='E'?gx-1:gx,s==='S'?gy-1:gy,s==='W'||s==='E');
       if(this.wall>0)for(const q of [a-1,a+X.gateW]){const [x,y]=edge(s,q,1);this.towers.push({x,y,gate:true})}}
-    this.gate=this.gates[0];
+    this.gate=this.gates[0];const ks=this.keepSide=X.keep.find(s=>!sides.includes(s)&&!(this.port&&s==='E'))||'N';
     if(this.wall>0)for(const [x,y] of [[lo+c,lo-1],[m-c,lo-1],[m+1,lo+c],[m+1,m-c],[m-c,m+1],[lo+c,m+1],[lo-1,m-c],[lo-1,lo+c]])if(!this.towers.some(q=>Math.abs(q.x-x)<2&&Math.abs(q.y-y)<2))this.towers.push({x,y});
-    this.cutPieces();this.def=new Defences(this,this.wall);
+    // (its one great tower, the owner's sheet, 2026-12-05: the corner tower by its keep, a northern one, so it hides no street)
+    if(this.wall>0){const [gx,gy]=ks==='W'?[lo-1,lo+c]:ks==='E'?[m+1,lo+c]:hs(t.seed,3,7)<.5?[lo+c,lo-1]:[m-c,lo-1],q=this.towers.find(q=>!q.gate&&q.x===gx&&q.y===gy)||this.towers.find(q=>!q.gate);if(q)q.great=true}
+    this.cutPieces();this.def=new Defences(this,this.wall,typeof holdingCulture==='function'?holdingCulture(t):'vale');
     if(this.port){const [pw,ph]=X.port.pier,py=clamp(cy+ri(-3,3),lo+2+c,m-c-ph-2);fill(east,py,pw,ph,S_PIER);this.pier={x:east,y:py,w:pw,h:ph};for(let x=cx;x<east;x++)dot(x,py)}
     // (a way from a door to the streets, round what stands in it; false: none)
     const carve=(x,y)=>{const prev=new Int32Array(S*S).fill(-1),q=[y*S+x];prev[y*S+x]=y*S+x;let hit=-1;
@@ -70,7 +72,7 @@ class SettlementLayout{
       return !this.blds.some(b=>x<b.x+b.w+1&&b.x<x+M.w+1&&(b.y>=y+M.h?b.y-(y+M.h)<Math.min(b.up,3):y>=b.y+b.h?y-(b.y+b.h)<Math.min(M.up,3):true))};
     const put=(k,M,x,y)=>{fill(x,y,M.w,M.h,S_SOLID);const door=[x+(M.w>>1),y+M.h];if(!carve(door[0],door[1])){fill(x,y,M.w,M.h,S_GROUND);return null}const b={k,...M,x,y,door,v:ri(0,9)};this.blds.push(b);return b};
     // (its keep or hall: against the first side it likes that has no gate, a court before its door)
-    {const ks=this.keepSide=X.keep.find(s=>!sides.includes(s)&&!(this.port&&s==='E'))||'N',M=SettlementLayout.model(X.hall[t.kind]||'keep',X.big.includes(t.kind)?X.kc:X.k);let b=null;
+    {const M=SettlementLayout.model(X.hall[t.kind]||'keep',X.big.includes(t.kind)?X.kc:X.k);let b=null;
       const want=ks==='N'?[cx-(M.w>>1),lo+c+Math.min(M.up,3)]:ks==='W'?[lo+1+c,cy-M.h-3]:[east-M.w-2-c,cy-M.h-3];
       for(let r=0;r<10&&!b;r++)for(const [dx,dy] of [[0,0],[0,1],[1,0],[-1,0],[0,-1],[1,1],[-1,1]]){const x=want[0]+dx*r,y=want[1]+dy*r;if(fits(x,y,M)){b=put('hall',M,x,y);if(b)break}}
       if(b){b.hall=true;this.keep=b;fill(b.x-1,b.y+b.h,b.w+2,2,S_PATH);for(let j=b.y+b.h;j<b.y+b.h+2;j++)for(let i=b.x-1;i<=b.x+b.w;i++)if(!inside(i,j))set(i,j,S_SOLID);street(b.door[0]-1,b.y+b.h+1,false)}}
@@ -101,13 +103,13 @@ class SettlementLayout{
   }
   /* (its defences cut into pieces, doc/FORTIFICATIONS_DESIGN.md: each tower; each gate; the ring between them in stretches (its
      tiles that join once the towers are taken out). pieces: [{name, k: 'wall' | 'tower' | 'gate', side, tiles, of: a tower's or a
-     gate's own record}], towers first, then gates, then stretches; pieceAt: each tile's piece (its place in pieces; -1 none).
+     gate's own record, great: its one great tower}], towers first, then gates, then stretches; pieceAt: each tile's piece (its place in pieces; -1 none).
      Names, the same while its shape is: a tower t and its number clockwise from the north (t1), a gate g and its side (gS), a
      stretch its side and its place along it clockwise (N1, N2; a side's only one: N). A stretch's side: the edge of the core most
      of it lies on, else (a cut corner) its quarter) */
   cutPieces(){const S=this.S,R=this.ring,at=this.pieceAt=new Int16Array(S*S).fill(-1),P=this.pieces=[],mid=(S-1)/2,lo=this.lo-1,hi=this.hi+1,O=['N','NE','E','SE','S','SW','W','NW'];
     const ang=(x,y)=>(Math.atan2(x-mid,mid-y)+2*Math.PI)%(2*Math.PI),add=p=>{for(const i of p.tiles)at[i]=P.length;P.push(p)};
-    [...this.towers].sort((a,b)=>ang(a.x,a.y)-ang(b.x,b.y)).forEach((q,n)=>add({name:'t'+(n+1),k:'tower',side:O[Math.round(ang(q.x,q.y)/(Math.PI/4))%8],tiles:[q.y*S+q.x],of:q}));
+    [...this.towers].sort((a,b)=>ang(a.x,a.y)-ang(b.x,b.y)).forEach((q,n)=>add({name:'t'+(n+1),k:'tower',side:O[Math.round(ang(q.x,q.y)/(Math.PI/4))%8],tiles:[q.y*S+q.x],of:q,great:!!q.great}));
     for(const g of this.gates){const tiles=[];for(let y=g.y;y<g.y+g.h;y++)for(let x=g.x;x<g.x+g.w;x++)tiles.push(y*S+x);add({name:'g'+g.side,k:'gate',side:g.side,tiles,of:g})}
     const seen=new Uint8Array(S*S),runs=[];
     for(let s=0;s<S*S;s++){if(!R[s]||seen[s]||at[s]>=0)continue;const tiles=[s];seen[s]=1;

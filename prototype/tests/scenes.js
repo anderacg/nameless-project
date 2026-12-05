@@ -7,7 +7,8 @@
 // save inside, and walk out of a gate and down its road onto the map on that gate's side. Its look (gfx/scenedraw.js): a walled
 // holding's ring stands (DefenceArt: shared models a wall tile, each on its own ground line), the country round it (roads, trees),
 // nothing built hidden behind a south wall. Its defences are pieces (doc/FORTIFICATIONS_DESIGN.md: stretches, towers, gates), each
-// with a type of the one table (data/defences.js DEFENCES, world/defences.js Defences).
+// with a type of the one table (data/defences.js DEFENCES, world/defences.js Defences), built as its culture builds it (DEFENCE_STYLE: the
+// owner's sheet of the five cultures' holdings), one of its towers its great tower.
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m);
 try{
  const t=T,G=t.G,P=t.P,W=t.W;try{localStorage.clear()}catch(e){}
@@ -82,14 +83,22 @@ try{
    if(P.filter(p=>p.k==='tower').length!==lay.towers.length||P.filter(p=>p.k==='gate').map(p=>p.name).join()!==lay.gates.map(g=>'g'+g.side).join())off.push(tw.name+' towers, gates');
    const ends=p=>{const s=new Set();for(const i of p.tiles){const x=i%S2,y=(i/S2)|0;for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++){const q=D.at(x+k,y+j);if(q&&q.k!=='wall')s.add(q.name)}}return s.size};
    if(w>0&&!P.filter(p=>p.k==='wall').every(p=>ends(p)===2))off.push(tw.name+' ends');
-   if(!P.every(p=>D.type(p)===DF.base[p.k][w]&&D.row(p)&&D.row(p).id===D.type(p)&&D.piece(p.name)===p))off.push(tw.name+' types');
+   if(!P.every(p=>D.type(p)===DF.base[p.great?'great':p.k][w]&&D.row(p)&&D.row(p).id===D.type(p)&&D.piece(p.name)===p))off.push(tw.name+' types');
    if(sig(new L(tw,L.sides(tw)).pieces)!==sig(P))off.push(tw.name+' laid out again')}
   ok(!off.length,'every holding\'s defences are pieces ('+np+' in the '+all.length+'): each tile of its ring a stretch\'s or a tower\'s, its gates\' tiles their gate\'s, a walled one\'s stretches each between two towers or gates, every name its own, each of its wall level\'s type, the same laid out again'+(off.length?'; not: '+off.slice(0,4).join('; '):''));
   const c=all.find(x=>t.wallOf(x)>=2),D=t.Defences.of(c),lay=L.of(c),g0=lay.gates[0],q0=lay.towers[0],st=D.pieces.find(p=>p.k==='wall'),W2=DF.wall;
   ok(D.at(g0.x,g0.y)===D.piece('g'+g0.side)&&D.at(q0.x,q0.y).k==='tower'&&D.at(st.tiles[0]%lay.S,(st.tiles[0]/lay.S)|0)===st&&D.at(0,0)===null&&D.at(-1,0)===null,'a tile\'s piece: '+c.name+'\'s gate '+D.at(g0.x,g0.y).name+', a tower '+D.at(q0.x,q0.y).name+', a stretch '+st.name+' ('+st.tiles.length+' tiles); none off its ring');
   ok(D.wallRow(D.at(q0.x,q0.y))===D.row(st)&&D.wallRow(st)===D.row(st)&&W2.fence.z===0&&W2.palisade.z<W2.stone.z&&W2.stone.z<W2.great.z&&[1,2,3].every(w=>W2[DF.base.wall[w]].lv===w),'a tower stands in its wall; the walls\' types rise with their level ('+['palisade','stone','great'].map(k=>W2[k].n+' '+W2[k].z).join(', ')+' px)');
   ok(Object.values(DF.tower).every(r=>t.DefenceArt.towers[r.look])&&Object.values(DF.gate).every(r=>!r.look||t.DefenceArt.gates[r.look])&&['wall','tower','gate'].every(k=>DF.base[k].every(id=>id==null||DF[k][id])),'every type is a row, and every tower\'s and gate\'s look a recipe');
-  ok(t.RingArt===t.DefenceArt,'the drawing\'s old name still answers')}
+  ok(t.RingArt===t.DefenceArt,'the drawing\'s old name still answers');
+  // (its one great tower: a corner tower, none of a gate's, north of its middle; the Great tower's type)
+  const bad=all.filter(x=>{const l=L.of(x),g=l.pieces.filter(p=>p.great);return t.wallOf(x)>0?g.length!==1||g[0].k!=='tower'||g[0].of.gate||g[0].of.y>l.S/2||t.Defences.of(x).type(g[0])!==DF.base.great[t.wallOf(x)]:g.length>0}).map(x=>x.name);
+  ok(!bad.length,'every walled holding has one great tower, a corner tower in its northern half; one with no wall none'+(bad.length?'; not: '+bad.slice(0,5).join(', '):''));
+  // (a culture's style: its own say laid over the type's row; every row it names a type, every look a recipe; every holding's culture has one)
+  const ST=t.DEFENCE_STYLE,kr=t.Defences.styled('karn','tower','square'),vr=t.Defences.styled('vale','tower','square');
+  ok(kr.look==='round'&&kr.id==='square'&&kr.key==='karn.square'&&kr.out===DF.tower.square.out&&vr.key==='square'&&vr.look===DF.tower.square.look&&t.Defences.styled('karn','tower','square')===kr,'a culture builds a type its own way: Karn\'s '+kr.n+' is round, the Vale\'s the type\'s own');
+  const odd=[];for(const cu in ST)for(const k in ST[cu])for(const id in ST[cu][k]){const r=t.Defences.styled(cu,k,id);if(!DF[k][id]||(k==='tower'&&!t.DefenceArt.towers[r.look])||(k==='gate'&&r.look&&!t.DefenceArt.gates[r.look]))odd.push(cu+' '+k+' '+id)}
+  ok(!odd.length&&all.every(x=>ST[t.holdingCulture(x)]),'every culture\'s style names types there are and looks that have a recipe ('+Object.keys(ST).join(', ')+')'+(odd.length?'; not: '+odd.join(', '):''))}
  // ---- its look (gfx/scenedraw.js DefenceArt, sceneGround): walls that stand, the country round them
  {const c=all.find(x=>t.wallOf(x)>=2),S2=t.genTown(c),lay=S2.lay,cv=t.sceneCv(S2),A=lay.art,T2=16,ringN=lay.ring.reduce((a,b)=>a+b,0);
   ok(!!A&&A.pieces.length>=ringN&&A.pieces.every(q=>q.img&&q.img.width>0&&q.y>0)&&S2.props.length>=A.pieces.length,'a walled holding\'s ring stands: '+A.pieces.length+' pieces for its '+ringN+' wall tiles, its towers and gatehouses');
@@ -105,6 +114,15 @@ try{
   const hid=all.filter(x=>t.wallOf(x)>0).flatMap(x=>{const l=L.of(x);return l.blds.filter(b=>{for(let j=b.y+b.h;j<=b.y+b.h+X.deep;j++)for(let i=b.x;i<b.x+b.w;i++)if(l.ring[j*l.S+i])return true;return false}).map(b=>x.name+' '+b.k)});
   ok(!hid.length,'no building stands hidden behind a south wall'+(hid.length?': '+hid.slice(0,4).join(', '):''));
   const sg=all.map(x=>L.of(x)).find(l=>l.wall>0&&l.gates.some(g=>g.side==='S'));if(sg){const g=sg.gates.find(q=>q.side==='S'),at=sg.inAt(g);ok(at.y<(g.y-X.deep+1)*T2,'in by a south gate, you stand '+X.deep+' rows in, clear of its gatehouse')}
+  // (each culture's own walls: the great tower of a holding of each, at stone walls, no two the same picture; its standard on its top;
+  // a roofed tower's roof its own culture's, never another's kept for it)
+  {const by={};for(const x of all){const cu=t.holdingCulture(x);if(!by[cu]||t.wallOf(x)>t.wallOf(by[cu]))by[cu]=x}
+   const sig=im=>{const d=im.getContext('2d').getImageData(0,0,im.width,im.height).data;let h=im.width*131+im.height;for(let i=0;i<d.length;i+=4)h=(h*31+d[i]*7+d[i+1]*3+d[i+2])|0;return h};
+   const look=(x,w)=>{const was=x.wall,kept=L.kept.get(x);x.wall=w;try{const s5=t.genTown(x);t.sceneCv(s5);const l=s5.lay,g=l.pieces.find(p=>p.great),a=l.art;return{g:sig(a.pieces.find(q=>q.piece===g.name).img),flag:a.pieces.filter(q=>q.flag).length,lamp:s5.lights.some(q=>q.col===l.def.row(g).lamp&&!!q.col)}}finally{x.wall=was;if(kept)L.kept.set(x,kept)}};// (its own plan back: the walk below holds its gates)
+   const cus=Object.keys(by).sort(),at2=cus.map(cu=>look(by[cu],2)),at1=cus.map(cu=>look(by[cu],1));
+   ok(cus.length>=5&&new Set(at2.map(q=>q.g)).size===cus.length&&at2.every(q=>q.flag===1),'each culture\'s great tower is its own ('+cus.join(', ')+': '+cus.length+' pictures), the holder\'s standard on its top');
+   ok(at2[cus.indexOf('sylvan')].lamp&&!at2[cus.indexOf('vale')].lamp,'the elves\' spire has a light in it by night');
+   const va=cus.indexOf('vale'),sy=cus.indexOf('sylvan');ok(at1[va].g!==at1[sy].g,'a lookout\'s roof is its own culture\'s (the Vale\'s is not the elves\')')}
   let err='';for(const tw2 of all)try{const s4=t.genTown(tw2);t.sceneCv(s4);if(!s4.cv||!s4.props)err+=tw2.name+' '}catch(e){err+=tw2.name+': '+e.message+' '}ok(!err,'all '+all.length+' holdings paint'+(err?': '+err.slice(0,200):''))}
  t.act('scene-back');
  const fx=S.folk.map(q=>q.x+','+q.y).join();for(let k=0;k<60;k++)t.updateScene(.1);ok(S.folk.map(q=>q.x+','+q.y).join()!==fx,'townsfolk walk the streets');

@@ -26,7 +26,7 @@ function townRoles(t){
    it, else the nearest: where you stand, S.start); none: its main gate) */
 function genTown(t,side){
   const L=SettlementLayout.of(t),W=L.S,H=L.S,R=seeded(t.seed*977+11),ri=(a,b)=>a+Math.floor(R()*(b-a+1)),X=SETTLEMENT;
-  const S={kind:'town',ref:t.name,W,H,tiles:L.tiles,lay:L,blds:L.blds.map(b=>({...b})),npcs:[],folk:[],deco:L.deco,style:t.style||t.races[0],clim:t.clim||climAt(t.x,t.y),wall:L.wall,seed:t.seed,col:facCol(t),port:L.port,
+  const S={kind:'town',ref:t.name,W,H,tiles:L.tiles,lay:L,blds:L.blds.map(b=>({...b})),npcs:[],folk:[],deco:L.deco,style:t.style||t.races[0],clim:t.clim||climAt(t.x,t.y),wall:L.wall,seed:t.seed,col:facCol(t),dev:t.owner?facDev(t.owner):null,port:L.port,
     gates:L.gates,gate:L.gate,square:L.square,pier:L.pier,cul:typeof holdingCulture==='function'?holdingCulture(t):'vale'};
   const at=(x,y)=>sceneAt(S,x,y),foot=(x,y)=>({x:(x+.5)*TILE,y:(y+1)*TILE-3}),roles=townRoles(t);
   // the people who work here, at their doors; a merchant at the first stall

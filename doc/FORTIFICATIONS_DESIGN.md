@@ -1,6 +1,6 @@
 # Fortifications: design
 
-Status: **step 1 of 5 built** (2026-12-05, §8: the pieces under today's game, nothing moved; the design revised the same day after the owner's reference sheet, §6). The owner, before the walled plans go onto the world map: "can you design it to have more style, layout, and each wall or door may have upgrades in the future? I plan to add more wall type, upgrades, also towers, defensive weapons, structures, etc."
+Status: **step 1 of 5 built, and the cultures' styles of step 2** (2026-12-05, §8: the pieces under today's game; then each culture's own walls, towers and gates, and a great tower in every walled holding. Layouts and dressed yards are next; the design revised the same day after the owner's reference sheet, §6). The owner, before the walled plans go onto the world map: "can you design it to have more style, layout, and each wall or door may have upgrades in the future? I plan to add more wall type, upgrades, also towers, defensive weapons, structures, etc."
 
 **Readers:** the owner, and the agents who build on it. It builds on `doc/SETTLEMENT_DESIGN.md` (the plan, its look, its siege).
 
@@ -171,12 +171,29 @@ The names are `Defences`, not `Fort`: `Fort` is already the fort holding's class
 
 **Step 1 as built** (2026-12-05). A walled holding's ring is cut at its towers and gates into stretches, named by side and place clockwise (`N`, or `N1`, `N2`; a cut corner is `NE`); towers are `t1`… clockwise from the north, gates `gN`, `gE`, `gS`, `gW`. The 49 holdings give 566 pieces; Ashford's great walls are 10 stretches, 12 towers and its gates. A holding with no wall has one or two fence stretches and open ways. Every piece's type is still its holding's wall level's (`DEFENCES.base`); nothing is saved. The wall's numbers moved out of `SETTLE_ART.wall` into the types' rows. Checked: every holding's picture at every wall level the same pixel for pixel as before; the battle, `rts` and world fingerprints unchanged.
 
+**The cultures' styles as built** (2026-12-05, the first half of step 2). `DEFENCE_STYLE` (`data/defences.js`) is a culture's say over a type's row; `Defences.styled(culture, kind, type)` lays it over the type, so a culture's style is the rows it changes. A holding's culture is `holdingCulture(t)`.
+
+| Culture | Walls | Towers | Great tower | Gate |
+|---|---|---|---|---|
+| Vale Crown | Grey stone, square merlons | Square, crenellated | Square, taller, the holder's standard | Gatehouse |
+| Salt League | White stone (`leagueStone`) | Square under a teal pyramid roof | The same, taller | Gatehouse in white |
+| Karn Clans | Dark granite, broad merlons | Round drums, merlons round the rim | A round drum, taller | Gatehouse between two drums |
+| Sylvan Court | Pale stone (`sylvanStone`), fine merlons | Slender, under a leaf cone | A spire with a light in it by night | Gatehouse between two spires |
+| Ashgor Horde | Pointed stakes at every wall level | Log towers under hide roofs | A deck on four posts under a hide roof | Two posts and a beam with horns and a skull |
+
+- **The great tower** is the corner tower by the keep, always in the plan's northern half so it hides no street (`SettlementLayout`: `tower.great`, the piece's `great`). Its type is `DEFENCES.base.great` by wall level: a Lookout with a palisade, a Great tower with stone. The holder's standard stands on its top.
+- **Gate banners** carry the holder's realm's device (`BANNER_DEV`), in the banners' own cloth colours.
+- **New recipes:** `DefenceArt.towers.roofed`, `round`, `spire`, `legs`; horns on `DefenceArt.gates.posts`.
+- **A fault found and fixed:** a roofed tower's picture was kept by its type and climate only, so the first culture painted in a session gave its roof to the others (a Vale palisade showed the elves' teal roofs). The kept picture now names its roof.
+- **Cost:** the first holding of a culture paints in 0.7 to 1.1 s (measured on the five cities at great walls), another of that culture in 0.1 to 0.2 s: as before.
+- Not built of §6: the hall across the back, the dressed yards, each culture's ground. They come with the layouts.
+
 ## 8. Build order
 
 | Step | What | What moves |
 |---|---|---|
 | 1 | **Built.** Refactor: pieces, `Defences` and `DEFENCES` with today's types only. The same pictures and rules | Nothing: every fingerprint and picture the same |
-| 2 | Traces, streets, the cultures' recipes and their yards, in the holding's own map: the step that should look like the reference sheet | The look, and `scenes`, `settlementsiege` |
+| 2 | Traces, streets, the cultures' recipes and their yards, in the holding's own map: the step that should look like the reference sheet. **The cultures' recipes and the great tower are built**; traces, streets and yards are not | The look, and `scenes`, `settlementsiege` |
 | 3 | The plan onto the world map (the owner's go-ahead of 2026-12-05) | The world fingerprints, re-recorded with a reason each |
 | 4 | Upgrades a piece at a time, damage a piece at a time, the Fortification page | A new saved field (`t.def`, default empty) |
 | 5 | Defences and works in sieges; new wall, gate and tower types as content | The siege's rules; no fingerprint of today's battles |
