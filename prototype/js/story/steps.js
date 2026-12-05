@@ -464,7 +464,9 @@ defineKinds('step',{},{
 /* each moment on the map: a quest chain's page that waits shown once you are free; else the first step at its place reached (one a
    moment); true: something opened (the moment ends there) */
 const Steps={
-  // (a stay under way: its quest's id, the seconds you have been there; runtime only, a load starts it over)
+  // (a stay under way: its quest's id, the seconds you have been there; runtime only, a load starts it over. Real seconds, not the
+  // map's: its timer counts down a second a second at any speed; the owner, 2026-12-05: "the game count down second is not exactly 1
+  // second". The map's time ran 0.4 of a real second a second at speed 1: core/core.js WORLD_PACE)
   held:new Map(),
   frame(d=0){
     if(G.mode!=='world')return false;

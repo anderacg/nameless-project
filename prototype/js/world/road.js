@@ -202,7 +202,7 @@ function roadTravel(d){const m=Math.hypot(P.x-ROAD_AT.x,P.y-ROAD_AT.y);ROAD_AT.x
 // each moment on the map (world.js updateWorld): a fight on the road left before its first blow (Encounter.unfought), your
 // passengers at their place (story/steps.js Steps.frame), the travel, then each encounter; true when one opened its page. One
 // story context for the moment (story/context.js Story.frame: its rolls read it)
-function updateRoad(d){Encounter.unfought();if(Steps.frame(d))return true;return Story.frame(()=>{roadTravel(d);const R=W.road;if(!R)return false;R.on=R.on.filter(e=>!e.gone);const V=vis(),now=roadNow();
+function updateRoad(d,dt=d){Encounter.unfought();if(Steps.frame(dt))return true;return Story.frame(()=>{roadTravel(d);const R=W.road;if(!R)return false;R.on=R.on.filter(e=>!e.gone);const V=vis(),now=roadNow();
   for(const e of R.on)if(asRoadEnc(e).step(d,V,now))return true;return false})}
 
 /* ---------- meeting one: its page ---------- */
