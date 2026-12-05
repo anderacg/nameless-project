@@ -83,6 +83,7 @@ The straight wall's rules stay (ladders, the ram, engines, sections, towers, sta
 
 ## 6. Left
 
+- **More style, layouts and upgrades a piece at a time:** designed, not built: `doc/FORTIFICATIONS_DESIGN.md` (the owner, 2026-12-05: "each wall or door may have upgrades in the future").
 - **The look, against the owner's picture:** no river or moat beside it; the keep is the engine's keep at 3 times its size, not a great hall across the back; no garden plots, crates or ladders against the walls; the siege's field still paints the three other sides' walls flat (`SiegeArt#planArt`), not with these models.
 - **First entry of a session** paints the wall kinds (0.9 s here, more on a phone): not yet warmed while the panel is open.
 - **One side at a time.** The other gates are shut rock in the fight; storming two gates at once, or a sally from another gate, is not built.
