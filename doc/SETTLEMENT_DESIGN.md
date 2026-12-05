@@ -1,6 +1,6 @@
 # Settlement maps: design
 
-Status: **built, first version** (2026-12-05; the owner, on the three scales of a world (the map, the country round you, the place you stand in): "can you show me with example like picture or draft drawings?", then "Can you do it"). Tests: `tests/scenes.js` (50), `tests/settlementsiege.js` (22). The look (§3a) is the same day's second pass, after the owner sent a painted castle town: "Why cant you make something like this".
+Status: **built, first version** (2026-12-05; the owner, on the three scales of a world (the map, the country round you, the place you stand in): "can you show me with example like picture or draft drawings?", then "Can you do it"). Tests: `tests/scenes.js` (64), `tests/settlementsiege.js` (22), `tests/maplayout.js` (31). A walled holding's plan is now read off the world map (§5a). The look (§3a) is the same day's second pass, after the owner sent a painted castle town: "Why cant you make something like this".
 
 **Readers:** the owner, and the agents who build on it.
 
@@ -81,9 +81,20 @@ The straight wall's rules stay (ladders, the ram, engines, sections, towers, sta
 | Felt | Stormed again on that side: the gate starts at .35 of its strength, each breached stretch at .4 (`SiegeWorks#scarred`) |
 | Saved | With the holding (`Holding.saveRec` `sc`); no migration, an old save has none |
 
+## 5a. A walled holding: the map's own plan (`MapLayout`)
+
+The owner, 2026-12-05: "the siege should work using the same location (separated map is fine but all detail should be the same, as well as outcome)". A holding with walls on the world map (19 of 49 on seed 1) is walked and stormed on a plan read off the map (`scene/maplayout.js` `MapLayout`, `MAP_PLAN`), not on a plan laid out afresh. `SettlementLayout.of(t)` returns it; both are a `HoldingPlan`, which holds what the scene and `SiegePlan` read.
+
+- **The plan** is the holding's place on the map at twice the size: the map's ring (`MapPlan`), its water, rock, woods and roads, and the holding's own lots as buildings, drawn as the map draws them.
+- **Walking it:** in by the way nearest where you stand on the map, out onto the map's own tile.
+- **The assault:** the side of the nearest way in that leads to the hall; the ring's own box, gate, towers and buildings.
+- **Scars** are noted by the map's tiles, so one breach shows on the map, in the streets and in the next assault.
+
+`doc/FORTIFICATIONS_DESIGN.md` §7 "One place" has the detail, what was measured of gates and paths, and what the assault does not copy. The tests' harness keeps the map's walls off, so §2 to §5 and their suites are of `SettlementLayout`, which every holding with no walls still uses.
+
 ## 6. Left
 
-- **More style, layouts and upgrades a piece at a time:** `doc/FORTIFICATIONS_DESIGN.md` (the owner, 2026-12-05: "each wall or door may have upgrades in the future"). Built: the ring is cut into pieces (stretches, towers, gates), each with a type of one table (`SettlementLayout#pieces`, `Defences`, `DEFENCES`); each culture builds its walls, towers and gates its own way (`DEFENCE_STYLE`), and every walled holding has one great tower with the holder's standard. Layouts (`scene/trace.js` `TRACES`, `STREETS`; `SETTLEMENT.trace`): forts and castles are tight square yards with a tower at each corner and mid-side, their culture's hall across from the main gate, a bent dirt path and a dressed yard (`SETTLE_YARD`); Ashgor's and most of the elves' places are round; a port has no wall on its water. The walls stand on the world map too, fitted round each holding's real buildings, with gates where the roads cross (`world/mapplan.js` `MapPlan`); this map of the holding and its siege still use their own plan, not that ring. Upgrades are not built.
+- **More style, layouts and upgrades a piece at a time:** `doc/FORTIFICATIONS_DESIGN.md` (the owner, 2026-12-05: "each wall or door may have upgrades in the future"). Built: the ring is cut into pieces (stretches, towers, gates), each with a type of one table (`SettlementLayout#pieces`, `Defences`, `DEFENCES`); each culture builds its walls, towers and gates its own way (`DEFENCE_STYLE`), and every walled holding has one great tower with the holder's standard. Layouts (`scene/trace.js` `TRACES`, `STREETS`; `SETTLEMENT.trace`): forts and castles are tight square yards with a tower at each corner and mid-side, their culture's hall across from the main gate, a bent dirt path and a dressed yard (`SETTLE_YARD`); Ashgor's and most of the elves' places are round; a port has no wall on its water. The walls stand on the world map too, fitted round each holding's real buildings, with gates where the roads cross (`world/mapplan.js` `MapPlan`), and a walled holding's own map and siege are read off that ring (§5a); a holding with no walls keeps a plan of its own. Upgrades are not built.
 - **The look, against the owner's picture:** no river or moat beside it; the keep is the engine's keep at 3 times its size, not a great hall across the back; no garden plots, crates or ladders against the walls; the siege's field still paints the three other sides' walls flat (`SiegeArt#planArt`), not with these models.
 - **First entry of a session** paints the wall kinds (0.9 s here, more on a phone): not yet warmed while the panel is open.
 - **One side at a time.** The other gates are shut rock in the fight; storming two gates at once, or a sally from another gate, is not built.

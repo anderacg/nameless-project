@@ -25,12 +25,15 @@ function enterScene(t,side=sceneSide(t)){
   if(G.town)G.town.inScene=false;G.mode='scene';hidePanel();updateHint();log('You walk into '+t.name+(S.in&&S.gates.length>1?' by its '+SIDE_N[S.in.side]+' gate':'')+'.');
 }
 /* out through a gate (the owner, 2026-12-05: a holding entered and left at its gates): you are on the map again, outside it on that
-   gate's side (sceneOutAt: the first open tile SETTLEMENT.out tiles off its own, a little to either hand; none: where you were).
+   gate's side (sceneOutAt: the first open tile SETTLEMENT.out tiles off its own, a little to either hand; none: where you were;
+   a plan read off the map, scene/maplayout.js: on the map's own tile under the one you walked out by).
    No side (the action): back to the place's panel, as before */
-function exitScene(side){const t=G.scene&&townBy(G.scene.ref);
+function exitScene(side,at){const t=G.scene&&townBy(G.scene.ref),L=G.scene&&G.scene.lay,w=at&&L&&L.world?L.world(at[0],at[1]):-1;
   if(!side||!t){G.scene=null;G.mode='town';if(G.town){G.town.inScene=false;renderTown()}else toWorld();return updateHint()}
-  G.scene=null;G.town=null;sceneOutAt(t,side);log('You leave '+t.name+' to the '+SIDE_N[side]+'.');toWorld();updateHint()}
-function sceneOutAt(t,side){if(typeof tiles==='undefined'||!tiles||t.tx==null)return false;const [dx,dy]=SIDE_D[side],[d0,d1]=SETTLEMENT.out;
+  G.scene=null;G.town=null;sceneOutAt(t,side,w);log('You leave '+t.name+' to the '+SIDE_N[side]+'.');toWorld();updateHint()}
+function sceneOutAt(t,side,w=-1){if(typeof tiles==='undefined'||!tiles||t.tx==null)return false;const [dx,dy]=SIDE_D[side],[d0,d1]=SETTLEMENT.out;
+  // (a plan read off the map: the map's own tile under the one you left by)
+  if(w>=0&&passable(tiles[w])&&occAt(w%MW,Math.floor(w/MW))===0&&!TownWall.at(w%MW,Math.floor(w/MW))){P.x=(w%MW+.5)*TILE;P.y=(Math.floor(w/MW)+.5)*TILE;P.tx=null;return true}
   for(let d=d0;d<=d1;d++)for(const o of [0,1,-1,2,-2]){const x=t.tx+dx*d+dy*o,y=t.ty+dy*d+dx*o;if(passable(tAt(x,y))&&occAt(x,y)===0){P.x=(x+.5)*TILE;P.y=(y+.5)*TILE;P.tx=null;return true}}
   return false}
 // back from a panel or a talk to the street
@@ -90,7 +93,7 @@ function updateScene(dt){
   if(p.goal&&Math.hypot(p.goal.x-p.x,p.goal.y-p.y)<TALK_R){const g=p.goal;p.goal=null;p.path=null;return sceneTalk(g)}
   if(p.moving)p.t+=d;
   // out by its road, or over its fields: the edge's tile
-  {const tx=Math.floor(p.x/TILE),ty=Math.floor((p.y-1)/TILE),out=ty<1?'N':ty>S.H-2?'S':tx<1?'W':tx>S.W-2?'E':null;if(out)return exitScene(out)}
+  {const tx=Math.floor(p.x/TILE),ty=Math.floor((p.y-1)/TILE),out=ty<1?'N':ty>S.H-2?'S':tx<1?'W':tx>S.W-2?'E':null;if(out)return exitScene(out,[tx,ty])}
   for(const f of S.folk){
     if(f.wait>0){f.wait-=d;f.moving=false;continue}
     if(!f.path||!f.path.length){const tgt=S.walk[rint(0,S.walk.length-1)];f.path=scenePath(S,Math.floor(f.x/TILE),Math.floor(f.y/TILE),tgt[0],tgt[1])||[];if(!f.path.length)f.wait=1+Math.random()*2;continue}

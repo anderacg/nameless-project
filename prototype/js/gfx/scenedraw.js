@@ -16,7 +16,7 @@ function sceneCv(S){
     const wl=S.wall,wc=wl>=2?'#8a8e98':'#7a5a32',wd=wl>=2?'#5a5e68':'#4a3420',RG=L.ring,ring=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&!!RG[y*W+x];
     if(wl>0){const A=DefenceArt.of(S);if(A.shadow){g.save();g.globalAlpha=PX.MODEL_SHADE;g.drawImage(A.shadow.img,A.shadow.x,A.shadow.y);g.restore()}S.props.push(...A.pieces);S.sentries=A.sentries;
       // (what an assault left, not yet mended (scene/settlement.js Scars): rubble where its wall was brought down, splinters in the gate stormed)
-      const sc=Scars.of(townBy(S.ref)),gq=sc&&S.gates.find(q=>q.side===sc.side);
+      const sc=Scars.of(townBy(S.ref)),gq=Scars.gate(L,sc);
       for(const i of A.skip){const x=i%W,y=(i/W)|0,px=x*T,py=y*T;for(let k=0;k<9;k++)r(k%3?wc:wd,px+Math.floor(n(x,y,40+k)*12),py+2+Math.floor(n(x,y,50+k)*11),3+(k%3),2+(k%2))}
       if(gq&&sc.gate)for(let k=0;k<9;k++)r(k%2?'#6a4a2a':'#3a2614',gq.x*T+Math.floor(n(gq.x,k,61)*(gq.w*T-6)),gq.y*T+Math.floor(n(gq.y,k,62)*(gq.h*T-3)),5+(k%3),2);
       for(const q of L.towers){const p=L.def.at(q.x,q.y),row=L.def.row(p),w=L.def.wallRow(p);if(q.gate)S.lights.push({x:q.x*T+8,y:q.y*T-w.z,r:14});if(row.lamp)S.lights.push({x:q.x*T+8,y:q.y*T+8-w.z-w.over-(row.up||0),r:22,col:row.lamp})}}
@@ -38,6 +38,8 @@ function sceneCv(S){
       // (a tree: the battlefield's own of the climate's species (engine/ground.js PX.battleTree), standing; its shadow to the lower right)
       if(d.k==='tree'||d.k==='wood'){const clim=PX.GROUND_PAL[S.clim]?S.clim:'grass',P=PX.GROUND_PAL[clim],sp=P.species.length?P.species[d.v%P.species.length][0]:'palm',[tw,sw]=AR.tree;
         g.drawImage(PX.battleShadow(sw),px+T/2-4,py+T-8);stand(PX.battleTree(clim,sp,d.v%3),px+T/2-tw/2,py+T-tw,py+T-2)}}
+    // (rock where the map has mountain: the battlefield's boulder, twice its size, on a tile of the map)
+    for(const d of S.deco)if(d.k==='rock'){const o=PX.battleObstacle('rock',S.clim,d.v),s=o.s,img=mkc(s.width*2,s.height*2,q=>{q.imageSmoothingEnabled=false;q.drawImage(s,0,0,s.width*2,s.height*2)});stand(img,d.x*T+T-s.width,(d.y+2)*T-s.height*2,(d.y+2)*T-2)}
     // the pier's boat
     if(S.pier){const px=(S.pier.x+3)*T,py=(S.pier.y+2)*T+2;r('#6a4a2a',px,py,24,6);r('#8a6a3a',px+2,py,20,2);r('#e8e4d0',px+10,py-14,1,14);r('#e8e4d0',px+11,py-12,8,9)}
     // buildings: each one's ground and shadow here, its picture standing (drawScene: sorted with the people by its feet)
@@ -88,12 +90,13 @@ function sceneGround(g,S){const W=S.W,H=S.H,T=TILE,PW=W*T,PH=H*T,L=S.lay,s=S.see
    stands on (drawScene), so a wall south of you hides you and one north of you stands behind you. Kept on the plan while its look
    holds (its culture, climate, walls, holder's colour and device, and scars). pieces: [{prop, img, px, py, y, piece: a tower's
    name, flag: a standard}]; shadow: its mask, laid once (S.flat: none);
-   sentries: its watch on the walk, [{x, y, z}]; skip: the ring's tiles an assault brought down (Scars).
+   sentries: its watch on the walk, [{x, y, z}]; skip: the ring's tiles an assault brought down (Scars: on a plan read off the
+   map, those on the map's own tiles noted).
    The map draws the same pieces at half their size for a holding's walls there (world/townwalls.js TownWall.art: S its plan on the
    map, world/mapplan.js; S.shut: its portcullis down) ---------- */
 class DefenceArt{
-  static of(S,sc=Scars.of(townBy(S.ref))){const L=S.lay,key=[S.cul,S.clim,S.wall,S.col,S.dev,sc?sc.side+(sc.gate?1:0)+sc.holes:'',S.shut?'shut':''].join('|');if(!L.art||L.art.key!==key)L.art=new DefenceArt(S,sc,key);return L.art}
-  static holes(L,sc){const out=new Set(),gq=sc&&L.gates.find(q=>q.side===sc.side);if(!gq)return out;
+  static of(S,sc=Scars.of(townBy(S.ref))){const L=S.lay,key=[S.cul,S.clim,S.wall,S.col,S.dev,sc?sc.side+(sc.gate?1:0)+sc.holes+(sc.at?'@'+sc.at.join('.'):'')+(sc.gw!=null?'g'+sc.gw:''):'',S.shut?'shut':''].join('|');if(!L.art||L.art.key!==key)L.art=new DefenceArt(S,sc,key);return L.art}
+  static holes(L,sc){const at=Scars.holes(L,sc);if(at)return at;const out=new Set(),gq=sc&&L.gates.find(q=>q.side===sc.side);if(!gq)return out;
     for(let k=0;k<sc.holes;k++){const a=gq.a+(k%2?-1:1)*(4+3*(k>>1));for(const b of [a,a+1]){const [x,y]=L.edge(gq.side,b,1);if(L.ring[y*L.S+x]&&!L.towers.some(q=>q.x===x&&q.y===y))out.add(y*L.S+x)}}return out}
   /* (a module: a model on a cell, its parts in the plan's px about its tile's corner (fill(box, parts, decals): box(name, x0, x1,
      y0, y1, z0, z1, more)); own(x, y, face): is a pixel standing at that ground point its own (none: all are); paint(g, ox, oy):
@@ -138,7 +141,7 @@ class DefenceArt{
     // (a north or south gate, by its row's recipe: a gatehouse, its arch dark, its portcullis raised (a gate an assault broke:
     // none); an east or west one's picture, seen from its side, is not made yet: an open way)
     for(const g of L.gates){if(g.side!=='N'&&g.side!=='S')continue;const p=D.at(g.x,g.y),row=D.row(p),w=D.wallRow(p);if(!row.look)continue;
-      const ry=g.side==='N'?g.y+1:g.y,gw=g.w*T,broken=!!(sc&&sc.gate&&sc.side===g.side),c={T,row,wall:w,look,gw,z:w.z+row.rise,crown:(...a)=>crown(w,...a)};
+      const ry=g.side==='N'?g.y+1:g.y,gw=g.w*T,broken=!!(sc&&sc.gate&&Scars.gate(L,sc)===g),c={T,row,wall:w,look,gw,z:w.z+row.rise,crown:(...a)=>crown(w,...a)};
       put(DefenceArt.mod([row.key,w.key,face(w),env].join()+'|g'+[g.w,broken].join()+(S.shut?'s':''),128,env,face(w),walk(w),box=>DefenceArt.gates[row.look](c,box),null,row.arch?(q,ox,oy)=>{const [aw,ah]=row.arch,x=Math.round(ox+gw/2-aw/2),y=Math.round(oy+T+2)-ah,R=aw/2;
         for(let j=0;j<ah;j++){const e=j<R?Math.round(R-Math.sqrt(R*R-(R-j)*(R-j))):0;rect(q,'#17151c',x+e,y+j,aw-2*e,1)}
         if(!broken){const dn=S.shut?ah-3:5;for(let i=3;i<aw-2;i+=4)rect(q,'#4a4a56',x+i,y+3,1,dn);for(let j=7;j<3+dn;j+=5)rect(q,'#5a5a66',x+3,y+j,aw-6,1)}
@@ -175,11 +178,12 @@ const RingArt=DefenceArt;// (its old name)
 /* one building: its holding's builders' model (engine/buildmodels.js PX.buildingModel, as the map's and the siege's are), b.n px
    across, drawn that much finer (its detail: true pixels, as the walls' and the trees' are, never doubled ones), its feet on its
    footprint's south edge; kept on it (b.pic at b.px, b.py); a lit doorway by night */
-function sceneBld(g,S,b){let m=null;const cell=(PX.MODEL_SIZES.types[b.type]||{}).cell||32;try{m=PX.buildingModel({type:b.type,people:'human',culture:S.cul,seed:(S.seed+b.x+b.y*7)%4,yaw:0,env:S.clim||'grass',snow:S.clim==='frost',detail:Math.max(1,Math.round(b.n/cell))})}catch(e){m=null}
-  const n=b.n,X=Math.round(b.x*TILE+b.w*TILE/2-n/2),Y=(b.y+b.h)*TILE-n;b.px=X;b.py=Y;b.pic=null;if(!m||!m.img)return rect(g,'#6a4a2a',b.x*TILE,b.y*TILE,b.w*TILE,b.h*TILE);
-  b.pic=mkc(n,n,q=>{q.imageSmoothingEnabled=false;q.drawImage(m.img,0,0,n,n);if(m.snow&&m.snow.img)q.drawImage(m.snow.img,0,0,n,n)});
+// (a building read off the map, b.lot: its lot's own model twice as fine, where its tiles are, b.at; burnt if its lot is)
+function sceneBld(g,S,b){let m=null;const cell=(PX.MODEL_SIZES.types[b.type]||{}).cell||32;try{m=b.lot?lotModel(townBy(S.ref),b.lot,2):PX.buildingModel({type:b.type,people:'human',culture:S.cul,seed:(S.seed+b.x+b.y*7)%4,yaw:0,env:S.clim||'grass',snow:S.clim==='frost',detail:Math.max(1,Math.round(b.n/cell))})}catch(e){m=null}
+  const n=b.n,X=b.at?b.at[0]:Math.round(b.x*TILE+b.w*TILE/2-n/2),Y=b.at?b.at[1]:(b.y+b.h)*TILE-n;b.px=X;b.py=Y;b.pic=null;if(!m||!m.img)return rect(g,'#6a4a2a',b.x*TILE,b.y*TILE,b.w*TILE,b.h*TILE);
+  b.pic=mkc(n,n,q=>{q.imageSmoothingEnabled=false;q.drawImage(m.img,0,0,n,n);if(m.snow&&m.snow.img)q.drawImage(m.snow.img,0,0,n,n)});if(b.lot&&b.lot.st==='ruined')b.pic=charred(b.pic,b.lot.seed);
   g.save();g.imageSmoothingEnabled=false;if(m.ground)g.drawImage(m.ground,X,Y,n,n);if(m.shadow){g.globalAlpha=PX.MODEL_SHADE;g.drawImage(m.shadow,X,Y,n,n)}g.restore();
-  S.lights.push({x:(b.door[0]+.5)*TILE,y:b.door[1]*TILE-4,r:10})}
+  if(!b.dark)S.lights.push({x:(b.door[0]+.5)*TILE,y:b.door[1]*TILE-4,r:10})}
 // tiny 3x3 marks for signs and the markers over people
 function signIcon(g,name,x,y,col){uiCanvasIcon(g,name,x-1,y-1,5,5)}
 function sceneServiceIcon(g,name,x,y){g.save();g.translate(x,y);uiCanvasMarker(g,name,9,9);g.restore()}

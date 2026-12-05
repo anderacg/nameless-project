@@ -120,6 +120,9 @@ class MapPlan{
     for(const [x,y,gap=2] of this.shape.towers)if(free(x,y,gap))this.towers.push({x,y});
     for(let y=0;y<S;y++)for(let x=0;x<S;x++){if(!this.at(x,y))continue;let n=0;for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]])if(this.at(x+i,y+j)||this.gates.some(g=>x+i>=g.x&&x+i<g.x+g.w&&y+j>=g.y&&y+j<g.y+g.h))n++;if(n<2&&free(x,y,2))this.towers.push({x,y,end:true})}
     const gx=hs(this.seed,3,7)<.5?R.x0:R.x1,q=this.towers.filter(q=>!q.gate).sort((a,d)=>Math.abs(a.x-gx)+2*Math.abs(a.y-R.y0)-Math.abs(d.x-gx)-2*Math.abs(d.y-R.y0))[0];if(q)q.great=true}
+  // (a tile of the map on its grid: its first half tile [x, y]; its ring's half tiles on it: [index])
+  spot(w){return[2*(w%MW-this.ox),2*(Math.floor(w/MW)-this.oy)]}
+  under(w){const S=this.S,[x,y]=this.spot(w),o=[];for(const [i,j] of [[0,0],[1,0],[0,1],[1,1]])if(this.at(x+i,y+j))o.push((y+j)*S+x+i);return o}
   // (is the map's tile (tx, ty) within its walls)
   holds(tx,ty){return tx>=0&&ty>=0&&tx<MW&&ty<MH&&this.side(ty*MW+tx)<0}
   // (a point of its grid on the map, px)
