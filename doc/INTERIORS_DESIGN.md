@@ -51,7 +51,7 @@ The assault on a walled holding (palisade, stone or great walls) is fought again
 
 ## 5. Walls round holdings on the map (built; off for now)
 
-The owner, 2026-11-06: "remove the walls for now". `TOWN_WALL.on` is false: no rings, fences, gates or cleared woods on the map, and no "Build a fence" on the estate's page. A holding's wall level still counts (sieges, its defenders, the siege field's wall). The code and `tests/townwalls.js` (which turns it on) stay, so one flag brings them back. Forts, the towns' hall and market and one citadel a realm stay.
+The owner, 2026-11-06: "remove the walls for now". `TOWN_WALL.on` was false from then until 2026-12-05, when the walls came back in a new look (`doc/FORTIFICATIONS_DESIGN.md` §7 "On the world map as built"; fences are still off). While it was off: no rings, fences, gates or cleared woods on the map, and no "Build a fence" on the estate's page. A holding's wall level still counts (sieges, its defenders, the siege field's wall). The code and `tests/townwalls.js` (which turns it on) stay, so one flag brings them back. Forts, the towns' hall and market and one citadel a realm stay.
 
 
 The owner (2026-11-06): "make a wall for holding or estates": drawn **and blocking**, the estates **inside the town wall**.

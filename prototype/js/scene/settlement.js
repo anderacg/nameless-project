@@ -35,7 +35,7 @@ class SettlementLayout{
     const fill=(x,y,w,h,v)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)set(i,j,v)},m=hi;
     // (inside its ring: two tiles in from the core's edge, in its trace's shape (scene/trace.js TRACES: the corners cut, a yard, round);
     // the ring: what touches the inside from outside it; the rest the country round it, open)
-    const shape=TR.make({lo,hi:m,c}),inside=shape.inside;this.inside=inside;
+    const shape=TR.make({x0:lo,y0:lo,x1:m,y1:m,c}),inside=shape.inside;this.inside=inside;this.rim={x0:lo-1,y0:lo-1,x1:m+1,y1:m+1};
     for(let y=0;y<S;y++)for(let x=0;x<S;x++){if(inside(x,y))continue;
       let near=false;for(let j=-1;j<=1&&!near;j++)for(let i=-1;i<=1;i++)if(inside(x+i,y+j)){near=true;break}if(near){this.ring[y*S+x]=1;T[y*S+x]=S_SOLID}else if(!o)T[y*S+x]=S_SOLID}
     // (a tile a along a side, d tiles in from the core's edge: 1 its ring, 2 the first inside it; less than 0 out in the country)
@@ -125,24 +125,8 @@ class SettlementLayout{
     // (lamps where the streets leave the square)
     for(const g of this.gates){const [x,y]=edge(g.side,g.a-1,4),[x2,y2]=edge(g.side,g.a+X.gateW,4);for(const [lx,ly] of [[x,y],[x2,y2]])if(at(lx,ly)===S_GROUND)this.deco.push({k:'lamp',x:lx,y:ly})}
   }
-  /* (its defences cut into pieces, doc/FORTIFICATIONS_DESIGN.md: each tower; each gate; the ring between them in stretches (its
-     tiles that join once the towers are taken out). pieces: [{name, k: 'wall' | 'tower' | 'gate', side, tiles, of: a tower's or a
-     gate's own record, great: its one great tower}], towers first, then gates, then stretches; pieceAt: each tile's piece (its place in pieces; -1 none).
-     Names, the same while its shape is: a tower t and its number clockwise from the north (t1), a gate g and its side (gS), a
-     stretch its side and its place along it clockwise (N1, N2; a side's only one: N). A stretch's side: the edge of the core most
-     of it lies on, else (a cut corner) its quarter) */
-  cutPieces(){const S=this.S,R=this.ring,at=this.pieceAt=new Int16Array(S*S).fill(-1),P=this.pieces=[],mid=(S-1)/2,lo=this.lo-1,hi=this.hi+1,O=['N','NE','E','SE','S','SW','W','NW'];
-    const ang=(x,y)=>(Math.atan2(x-mid,mid-y)+2*Math.PI)%(2*Math.PI),add=p=>{for(const i of p.tiles)at[i]=P.length;P.push(p)};
-    [...this.towers].sort((a,b)=>ang(a.x,a.y)-ang(b.x,b.y)).forEach((q,n)=>add({name:'t'+(n+1),k:'tower',side:O[Math.round(ang(q.x,q.y)/(Math.PI/4))%8],tiles:[q.y*S+q.x],of:q,great:!!q.great}));
-    for(const g of this.gates){const tiles=[];for(let y=g.y;y<g.y+g.h;y++)for(let x=g.x;x<g.x+g.w;x++)tiles.push(y*S+x);add({name:'g'+g.side,k:'gate',side:g.side,tiles,of:g})}
-    const seen=new Uint8Array(S*S),runs=[];
-    for(let s=0;s<S*S;s++){if(!R[s]||seen[s]||at[s]>=0)continue;const tiles=[s];seen[s]=1;
-      for(let h=0;h<tiles.length;h++){const i=tiles[h],x=i%S;for(const j of [i-S,i+S,x>0?i-1:-1,x<S-1?i+1:-1])if(j>=0&&j<S*S&&R[j]&&!seen[j]&&at[j]<0){seen[j]=1;tiles.push(j)}}
-      let n=0,e=0,so=0,w=0,cx=0,cy=0;for(const i of tiles){const x=i%S,y=(i/S)|0;cx+=x;cy+=y;if(y===lo)n++;if(y===hi)so++;if(x===lo)w++;if(x===hi)e++}cx/=tiles.length;cy/=tiles.length;
-      const best=Math.max(n,e,so,w),side=best*2>=tiles.length?(best===n?'N':best===e?'E':best===so?'S':'W'):(cy<mid?'N':'S')+(cx<mid?'W':'E');
-      // (its place along its side: its middle's turn from the side's own way, clockwise)
-      runs.push({k:'wall',side,tiles,turn:(ang(cx,cy)-O.indexOf(side)*Math.PI/4+3*Math.PI)%(2*Math.PI)})}
-    for(const side of O){const on=runs.filter(r=>r.side===side).sort((a,b)=>a.turn-b.turn);on.forEach((r,n)=>add({name:side+(on.length>1?n+1:''),k:'wall',side,tiles:r.tiles}))}}
+  // (its defences cut into pieces: world/defences.js Defences.cut)
+  cutPieces(){Defences.cut(this)}
   // (the gate on a side, else the one nearest it round the ring, else the main one)
   gateOn(side){const O='NESW',d=s=>{const a=Math.abs(O.indexOf(s)-O.indexOf(side));return Math.min(a,4-a)};return [...this.gates].sort((a,b)=>d(a.side)-d(b.side))[0]||this.gate}
   // (how far in from a gate one stands clear of its wall: a south wall's picture stands over the rows behind it)
