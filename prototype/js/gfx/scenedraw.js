@@ -14,12 +14,12 @@ function sceneCv(S){
       if(v===S_PIER){r('#8a6a3a',px,py+1,T,T-2);for(let i=0;i<T;i+=4)r('#6a4a2a',px+i,py+1,1,T-2)}}
     // its ring: walls, towers and gatehouses standing (RingArt), their shadow on the ground; no walls: a fence of posts and rails
     const wl=S.wall,wc=wl>=2?'#8a8e98':'#7a5a32',wd=wl>=2?'#5a5e68':'#4a3420',RG=L.ring,ring=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&!!RG[y*W+x];
-    if(wl>0){const A=RingArt.of(S);if(A.shadow){g.save();g.globalAlpha=PX.MODEL_SHADE;g.drawImage(A.shadow.img,A.shadow.x,A.shadow.y);g.restore()}S.props.push(...A.pieces);S.sentries=A.sentries;
+    if(wl>0){const A=DefenceArt.of(S);if(A.shadow){g.save();g.globalAlpha=PX.MODEL_SHADE;g.drawImage(A.shadow.img,A.shadow.x,A.shadow.y);g.restore()}S.props.push(...A.pieces);S.sentries=A.sentries;
       // (what an assault left, not yet mended (scene/settlement.js Scars): rubble where its wall was brought down, splinters in the gate stormed)
       const sc=Scars.of(townBy(S.ref)),gq=sc&&S.gates.find(q=>q.side===sc.side);
       for(const i of A.skip){const x=i%W,y=(i/W)|0,px=x*T,py=y*T;for(let k=0;k<9;k++)r(k%3?wc:wd,px+Math.floor(n(x,y,40+k)*12),py+2+Math.floor(n(x,y,50+k)*11),3+(k%3),2+(k%2))}
       if(gq&&sc.gate)for(let k=0;k<9;k++)r(k%2?'#6a4a2a':'#3a2614',gq.x*T+Math.floor(n(gq.x,k,61)*(gq.w*T-6)),gq.y*T+Math.floor(n(gq.y,k,62)*(gq.h*T-3)),5+(k%3),2);
-      for(const q of L.towers)if(q.gate)S.lights.push({x:q.x*T+8,y:q.y*T-AR.wall.z[wl],r:14})}
+      for(const q of L.towers)if(q.gate)S.lights.push({x:q.x*T+8,y:q.y*T-L.def.wallRow(L.def.at(q.x,q.y)).z,r:14})}
     else for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!RG[y*W+x])continue;const px=x*T,py=y*T;
       if(ring(x+1,y)){r('#8a6a3a',px+8,py+6,T,1);r('#6a4a2a',px+8,py+7,T,1);r('#8a6a3a',px+8,py+10,T,1);r('#6a4a2a',px+8,py+11,T,1)}
       if(ring(x,y+1)){r('#8a6a3a',px+7,py+8,1,T);r('#6a4a2a',px+8,py+8,1,T)}
@@ -73,25 +73,27 @@ function sceneGround(g,S){const W=S.W,H=S.H,T=TILE,PW=W*T,PH=H*T,L=S.lay,s=S.see
 /* ---------- a holding's ring as it stands (the owner, 2026-12-05, of a painted castle town: "Why cant you make something like
    this") ----------
    Its walls, towers and gatehouses are models of the engine's (engine/model.js PX.model: the buildings' own renderer, so their
-   stone, light and outline), on the plan's tiles: a wall-walk SETTLE_ART.wall.z up, merlons on its outer edge, its faces seen from
+   stone, light and outline), on the plan's tiles, each drawn as its piece's type says (data/defences.js DEFENCES, world/defences.js
+   Defences: a stretch's, a tower's and a gate's rows; a tower's and a gate's shapes by their recipes, DefenceArt.towers, .gates): a
+   wall-walk its row's z up, merlons on its outer edge, its faces seen from
    the south; a tower on each of the plan's, standing out of the wall; a gatehouse over a north or south gate, its arch and raised
    portcullis painted on, the holder's banners on the towers beside it; an east or west gate a gap in the wall (the tower south of it left out: it would
    hide the way). A palisade: stakes with their points, log towers under roofs, gateposts and a beam.
    Small models, never one of the whole ring (a model's cost is its picture's area: a city's ring in one took a second): a wall
    tile's is built with its eight neighbours about it, so it joins them with no outline between, and only its own pixels are kept
    (mod: those whose ground point is in its tile); one of each kind there is (the tiles about it that are wall, the sides open to
-   the country), kept for every holding of that stone (RingArt.kept). Each piece is drawn with the people by the ground line it
+   the country), kept for every holding of that stone (DefenceArt.kept). Each piece is drawn with the people by the ground line it
    stands on (drawScene), so a wall south of you hides you and one north of you stands behind you. Kept on the plan while its look
    holds (its culture, climate, walls, holder's colour and scars). pieces: [{prop, img, px, py, y}]; shadow: its mask, laid once;
    sentries: its watch on the walk, [{x, y, z}]; skip: the ring's tiles an assault brought down (Scars) ---------- */
-class RingArt{
-  static of(S){const L=S.lay,sc=Scars.of(townBy(S.ref)),key=[S.cul,S.clim,S.wall,S.col,sc?sc.side+(sc.gate?1:0)+sc.holes:''].join('|');if(!L.art||L.art.key!==key)L.art=new RingArt(S,sc,key);return L.art}
+class DefenceArt{
+  static of(S){const L=S.lay,sc=Scars.of(townBy(S.ref)),key=[S.cul,S.clim,S.wall,S.col,sc?sc.side+(sc.gate?1:0)+sc.holes:''].join('|');if(!L.art||L.art.key!==key)L.art=new DefenceArt(S,sc,key);return L.art}
   static holes(L,sc){const out=new Set(),gq=sc&&L.gates.find(q=>q.side===sc.side);if(!gq)return out;
     for(let k=0;k<sc.holes;k++){const a=gq.a+(k%2?-1:1)*(4+3*(k>>1));for(const b of [a,a+1]){const [x,y]=L.edge(gq.side,b,1);if(L.ring[y*L.S+x]&&!L.towers.some(q=>q.x===x&&q.y===y))out.add(y*L.S+x)}}return out}
   /* (a module: a model on a cell, its parts in the plan's px about its tile's corner (fill(box, parts, decals): box(name, x0, x1,
      y0, y1, z0, z1, more)); own(x, y, face): is a pixel standing at that ground point its own (none: all are); paint(g, ox, oy):
      drawn on before it is cut. {img, dx, dy}: its picture and where it lies from its tile's corner; null: nothing of its own shows) */
-  static mod(key,cell,env,wall,top,fill,own,paint){const K=RingArt.kept;if(K.has(key))return K.get(key);const parts=[],decals=[],N=cell;
+  static mod(key,cell,env,wall,top,fill,own,paint){const K=DefenceArt.kept;if(K.has(key))return K.get(key);const parts=[],decals=[],N=cell;
     fill((name,x0,x1,y0,y1,z0,z1,x)=>parts.push(Object.assign({k:'box',name,u:[x0,x1],v:[2*y0,2*y1],z:[z0,z1],wall,top:true,topMat:top},x)),parts,decals);
     const m=PX.model({cell:N,yaw:0,seed:7,env,parts,decals,dwellings:[],marks:{o:[0,0,0]}}),[ox,oy]=m.marks.o,q=m.img.getContext('2d',{willReadFrequently:true});if(paint)paint(q,ox,oy);
     const I=m.px,F=I.F,D=q.getImageData(0,0,N,N).data,mine=new Uint8Array(N*N);let x0=N,x1=-1,y0=N,y1=-1;
@@ -101,37 +103,53 @@ class RingArt{
     const w=x1-x0+1,h=y1-y0+1,out=x1<0?null:{dx:x0-ox,dy:y0-oy,img:mkc(w,h,g=>{const o=g.createImageData(w,h);for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*N+x;if(!mine[i])continue;const j=((y-y0)*w+x-x0)*4;o.data[j]=D[i*4];o.data[j+1]=D[i*4+1];o.data[j+2]=D[i*4+2];o.data[j+3]=255}g.putImageData(o,0,0)})};
     K.set(key,out);return out}
   constructor(S,sc,key){this.key=key;this.pieces=[];this.sentries=[];this.shadow=null;
-    const L=S.lay,W=S.W,T=TILE,A=SETTLE_ART.wall,wl=S.wall,wz=A.z[wl],tz=wz+A.tower[wl],pal=wl===1,env=S.clim||'grass',skip=this.skip=RingArt.holes(L,sc),gr=A.grow;
-    const look=PX.MODEL_LOOK&&PX.MODEL_LOOK[S.cul]||{},st=pal?'stakes':look.fort||'stone',top=pal?'plank':st,[ml,mh]=pal?A.stake:A.mer,gap=pal?2:3,cm=pal?{wall:'log',topMat:'log'}:null,K=[st,wl,env].join();
+    const L=S.lay,D=L.def,W=S.W,T=TILE,env=S.clim||'grass',skip=this.skip=DefenceArt.holes(L,sc),look=PX.MODEL_LOOK&&PX.MODEL_LOOK[S.cul]||{},stone=look.fort||'stone';
     const ring=(x,y)=>x>=0&&y>=0&&x<W&&y<W&&!!L.ring[y*W+x]&&!skip.has(y*W+x),gate=(x,y)=>L.gates.some(q=>x>=q.x&&x<q.x+q.w&&y>=q.y&&y<q.y+q.h),out=(x,y)=>!ring(x,y)&&!L.inside(x,y)&&!gate(x,y);
+    // (a ring tile's wall: its stretch's row, under a tower the wall it stands in; a wall's face, its walk and its crown's materials)
+    const rowAt=(x,y)=>D.wallRow(D.at(x,y)),face=r=>r.mat||stone,walk=r=>r.top||face(r),cmat=r=>r.crownMat?{wall:r.crownMat,topMat:r.crownMat}:null;
     // (a parapet along a strip and its merlons; a palisade's: its stakes' points)
-    const crown=(box,name,x0,x1,y0,y1,z)=>{box(name,x0,x1,y0,y1,z,z+2,cm);const al=x1-x0>=y1-y0;for(let a=(al?x0:y0)+1;a+ml<=(al?x1:y1);a+=ml+gap)al?box(name,a,a+ml,y0,y1,z+2,z+2+mh,cm):box(name,x0,x1,a,a+ml,z+2,z+2+mh,cm)};
+    const crown=(r,box,name,x0,x1,y0,y1,z)=>{const [ml,mh,gap]=r.crown,cm=cmat(r);box(name,x0,x1,y0,y1,z,z+2,cm);const al=x1-x0>=y1-y0;for(let a=(al?x0:y0)+1;a+ml<=(al?x1:y1);a+=ml+gap)al?box(name,a,a+ml,y0,y1,z+2,z+2+mh,cm):box(name,x0,x1,a,a+ml,z+2,z+2+mh,cm)};
     const put=(m,x,y,feet)=>{if(m)this.pieces.push({prop:true,img:m.img,px:x+m.dx,py:y+m.dy,y:feet})};
+    // (its towers that stand: each one's row, the wall it stands in, how far out of it and how high)
+    const tw=L.towers.filter(q=>!skip.has(q.y*W+q.x)).map(q=>{const p=D.at(q.x,q.y),row=D.row(p),wall=D.wallRow(p);return{q,T,row,wall,look,out:row.out,z:wall.z+wall.over,crown:(...a)=>crown(wall,...a)}});
     // (its shadow: every tile of wall, and every tower, swept along the light by its height: one mask)
     const sh=mkc(W*T,W*T,g=>{g.fillStyle='#000';const [sx,sy]=SETTLE_ART.sun,sweep=(x0,y0,x1,y1,z)=>{const dx=z*sx,dy=z*sy;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y0);g.lineTo(x1+dx,y0+dy);g.lineTo(x1+dx,y1+dy);g.lineTo(x0+dx,y1+dy);g.lineTo(x0,y1);g.fill()};
-      for(let y=0;y<W;y++)for(let x=0;x<W;x++)if(ring(x,y))sweep(x*T,y*T,(x+1)*T,(y+1)*T,wz);for(const q of L.towers)if(!skip.has(q.y*W+q.x))sweep(q.x*T-gr,q.y*T-gr,(q.x+1)*T+gr,(q.y+1)*T+gr,tz)});this.shadow={img:sh,x:0,y:0};
-    // (the walls, a tile at a time: its kind is the tiles about it that are wall and its sides open to the country)
-    for(let y=0;y<W;y++)for(let x=0;x<W;x++){if(!ring(x,y))continue;let bits='';for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)bits+=ring(x+i,y+j)?1:0;const o=[out(x,y-1),out(x,y+1),out(x-1,y),out(x+1,y)];
-      put(RingArt.mod(K+'|t'+bits+o.map(Number).join(''),96,env,st,top,box=>{for(const j of [-1,1])for(let i=-1;i<=1;i++)if(bits[(j+1)*3+i+1]==='1')box('rw',i*T,(i+1)*T,j*T,(j+1)*T,0,wz);box('rw',bits[3]==='1'?-T:0,bits[5]==='1'?2*T:T,0,T,0,wz);/* (its own row one stretch: a face with no pier at every tile) */
-        if(o[0])crown(box,'mer',0,T,0,2,wz);if(o[1])crown(box,'mer',0,T,T-2,T,wz);if(o[2])crown(box,'mer',0,2,0,T,wz);if(o[3])crown(box,'mer',T-2,T,0,T,wz)},
+      for(let y=0;y<W;y++)for(let x=0;x<W;x++)if(ring(x,y))sweep(x*T,y*T,(x+1)*T,(y+1)*T,rowAt(x,y).z);for(const c of tw)sweep(c.q.x*T-c.out,c.q.y*T-c.out,(c.q.x+1)*T+c.out,(c.q.y+1)*T+c.out,c.z)});this.shadow={img:sh,x:0,y:0};
+    // (the walls, a tile at a time: its kind is its wall's type, the tiles about it that are wall (drawn as its own type: stretches
+    // meet at a tower or a gate) and its sides open to the country)
+    for(let y=0;y<W;y++)for(let x=0;x<W;x++){if(!ring(x,y))continue;const r=rowAt(x,y),wz=r.z;let bits='';for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)bits+=ring(x+i,y+j)?1:0;const o=[out(x,y-1),out(x,y+1),out(x-1,y),out(x+1,y)];
+      put(DefenceArt.mod([r.id,face(r),env].join()+'|t'+bits+o.map(Number).join(''),96,env,face(r),walk(r),box=>{for(const j of [-1,1])for(let i=-1;i<=1;i++)if(bits[(j+1)*3+i+1]==='1')box('rw',i*T,(i+1)*T,j*T,(j+1)*T,0,wz);box('rw',bits[3]==='1'?-T:0,bits[5]==='1'?2*T:T,0,T,0,wz);/* (its own row one stretch: a face with no pier at every tile) */
+        if(o[0])crown(r,box,'mer',0,T,0,2,wz);if(o[1])crown(r,box,'mer',0,T,T-2,T,wz);if(o[2])crown(r,box,'mer',0,2,0,T,wz);if(o[3])crown(r,box,'mer',T-2,T,0,T,wz)},
         (px,ys,face)=>px>=0&&px<T&&(face?ys>0&&ys<=T:ys>=0&&ys<T)),x*T,y*T,(y+1)*T)}
-    // (its towers, each whole; none south of an east or west gate; the holder's banner on the two beside a north or south gate)
-    for(const q of L.towers){if(skip.has(q.y*W+q.x)||L.gates.some(g=>(g.side==='W'||g.side==='E')&&q.gate&&q.y===g.y+g.h&&q.x>=g.x&&q.x<g.x+g.w))continue;
-      const ban=!pal&&q.gate&&L.gates.some(g=>(g.side==='N'||g.side==='S')&&q.x>=g.x-1&&q.x<=g.x+g.w&&q.y>=g.y&&q.y<g.y+g.h);
-      put(RingArt.mod(K+'|w'+(ban?S.col:''),96,env,st,top,(box,parts,decals)=>{if(pal){parts.push({k:'tower',name:'t',c:[T/2,T],w:T+2*gr,z:[0,tz],wall:'log',roof:{form:'pyramid',rise:10,mat:look.roof||'thatch'}});return}
-        box('t',-gr,T+gr,-gr,T+gr,0,tz);crown(box,'tm',-gr,T+gr,-gr,2-gr,tz);crown(box,'tm',-gr,T+gr,T+gr-2,T+gr,tz);crown(box,'tm',-gr,2-gr,2-gr,T+gr-2,tz);crown(box,'tm',T+gr-2,T+gr,2-gr,T+gr-2,tz);if(!ban)decals.push({wall:'t.S',kind:'Slit',at:.5,z:Math.round(tz*.5)})},null,ban?(g,ox,oy)=>{const x=ox+T/2-3,y=oy+T+gr-tz+7;
-        rect(g,'#2a2a30',x-1,y-1,8,1);rect(g,S.col,x,y,6,11);rect(g,shade(S.col,.72),x+5,y,1,11);rect(g,'#e8c860',x+2,y+3,2,3);rect(g,'#e8c860',x+1,y+4,4,1);rect(g,S.col,x,y+11,2,2);rect(g,S.col,x+4,y+11,2,2)}:null),q.x*T,q.y*T,(q.y+1)*T+gr+.2)}
-    // (a gatehouse over a north or south gate: its arch, dark, its portcullis raised (a gate an assault broke: none); a palisade's:
-    // two posts and a beam)
-    for(const g of L.gates){if(g.side!=='N'&&g.side!=='S')continue;const ry=g.side==='N'?g.y+1:g.y,gw=g.w*T,z=wz+A.gate,broken=!!(sc&&sc.gate&&sc.side===g.side),[aw,ah]=A.arch;
-      put(RingArt.mod(K+'|g'+[g.w,broken].join(),128,env,st,top,box=>{if(pal){for(const x of [-3,gw-1])box('g',x,x+4,T-4,T+2,0,z,{wall:'log',topMat:'log'});box('g',-3,gw+3,T-3,T+1,z-4,z,{wall:'log',topMat:'log'});return}
-        box('g',-3,gw+3,-3,T+2,0,z);crown(box,'gm',-3,gw+3,-3,-1,z);crown(box,'gm',-3,gw+3,T,T+2,z)},null,pal?null:(q,ox,oy)=>{const x=Math.round(ox+gw/2-aw/2),y=Math.round(oy+T+2)-ah,R=aw/2;
+    // (its towers, each whole, by its row's recipe; none south of an east or west gate; the holder's banner on the two beside a north or south gate)
+    for(const c of tw){const q=c.q,w=c.wall;if(L.gates.some(g=>(g.side==='W'||g.side==='E')&&q.gate&&q.y===g.y+g.h&&q.x>=g.x&&q.x<g.x+g.w))continue;
+      const ban=c.ban=!!c.row.banner&&q.gate&&L.gates.some(g=>(g.side==='N'||g.side==='S')&&q.x>=g.x-1&&q.x<=g.x+g.w&&q.y>=g.y&&q.y<g.y+g.h);
+      put(DefenceArt.mod([c.row.id,w.id,face(w),env].join()+'|w'+(ban?S.col:''),96,env,face(w),walk(w),(box,parts,decals)=>DefenceArt.towers[c.row.look](c,box,parts,decals),null,ban?(g,ox,oy)=>{const x=ox+T/2-3,y=oy+T+c.out-c.z+7;
+        rect(g,'#2a2a30',x-1,y-1,8,1);rect(g,S.col,x,y,6,11);rect(g,shade(S.col,.72),x+5,y,1,11);rect(g,'#e8c860',x+2,y+3,2,3);rect(g,'#e8c860',x+1,y+4,4,1);rect(g,S.col,x,y+11,2,2);rect(g,S.col,x+4,y+11,2,2)}:null),q.x*T,q.y*T,(q.y+1)*T+c.out+.2)}
+    // (a north or south gate, by its row's recipe: a gatehouse, its arch dark, its portcullis raised (a gate an assault broke:
+    // none); an east or west one's picture, seen from its side, is not made yet: an open way)
+    for(const g of L.gates){if(g.side!=='N'&&g.side!=='S')continue;const p=D.at(g.x,g.y),row=D.row(p),w=D.wallRow(p);if(!row.look)continue;
+      const ry=g.side==='N'?g.y+1:g.y,gw=g.w*T,broken=!!(sc&&sc.gate&&sc.side===g.side),c={T,row,wall:w,look,gw,z:w.z+row.rise,crown:(...a)=>crown(w,...a)};
+      put(DefenceArt.mod([row.id,w.id,face(w),env].join()+'|g'+[g.w,broken].join(),128,env,face(w),walk(w),box=>DefenceArt.gates[row.look](c,box),null,row.arch?(q,ox,oy)=>{const [aw,ah]=row.arch,x=Math.round(ox+gw/2-aw/2),y=Math.round(oy+T+2)-ah,R=aw/2;
         for(let j=0;j<ah;j++){const e=j<R?Math.round(R-Math.sqrt(R*R-(R-j)*(R-j))):0;rect(q,'#17151c',x+e,y+j,aw-2*e,1)}
         if(!broken){for(let i=3;i<aw-2;i+=4)rect(q,'#4a4a56',x+i,y+3,1,5);rect(q,'#5a5a66',x+3,y+7,aw-6,1)}
-}),g.x*T,ry*T,(ry+1)*T+2.2)}
-    if(!pal)for(let y=0;y<W;y++)for(let x=0;x<W;x++)if(ring(x,y)&&!L.towers.some(t=>t.x===x&&t.y===y)&&hs(x,y,S.seed+77)<SETTLE_ART.sentry)this.sentries.push({sentry:true,x:x*T+T/2,y:(y+1)*T+.5,z:wz+5,dir:hs(x,y,S.seed+78)<.5?1:-1,ph:hs(x,y,S.seed+79)*6})}
+}:null),g.x*T,ry*T,(ry+1)*T+2.2)}
+    for(let y=0;y<W;y++)for(let x=0;x<W;x++)if(ring(x,y)&&rowAt(x,y).watch&&!L.towers.some(t=>t.x===x&&t.y===y)&&hs(x,y,S.seed+77)<SETTLE_ART.sentry)this.sentries.push({sentry:true,x:x*T+T/2,y:(y+1)*T+.5,z:rowAt(x,y).z+5,dir:hs(x,y,S.seed+78)<.5?1:-1,ph:hs(x,y,S.seed+79)*6})}
 }
-RingArt.kept=new Map();
+DefenceArt.kept=new Map();
+/* (a tower's and a gate's recipes, by their rows' look (data/defences.js): each fills its model's parts. c: {T, row, wall: the row
+   of the wall it stands in, z: its height (px), out: a tower's reach out of the wall, gw: a gate's width (px), ban: a tower with
+   the holder's banner, look: its culture's materials, crown(box, name, x0, x1, y0, y1, z): a parapet of its wall's}) */
+DefenceArt.towers={
+  log(c,box,parts){parts.push({k:'tower',name:'t',c:[c.T/2,c.T],w:c.T+2*c.out,z:[0,c.z],wall:c.row.mat,roof:{form:c.row.roof[0],rise:c.row.roof[1],mat:c.look.roof||'thatch'}})},
+  square(c,box,parts,decals){const T=c.T,g=c.out,z=c.z;box('t',-g,T+g,-g,T+g,0,z);c.crown(box,'tm',-g,T+g,-g,2-g,z);c.crown(box,'tm',-g,T+g,T+g-2,T+g,z);c.crown(box,'tm',-g,2-g,2-g,T+g-2,z);c.crown(box,'tm',T+g-2,T+g,2-g,T+g-2,z);
+    if(!c.ban)decals.push({wall:'t.S',kind:'Slit',at:.5,z:Math.round(z*.5)})}
+};
+DefenceArt.gates={
+  posts(c,box){const T=c.T,m={wall:c.row.mat,topMat:c.row.mat};for(const x of [-3,c.gw-1])box('g',x,x+4,T-4,T+2,0,c.z,m);box('g',-3,c.gw+3,T-3,T+1,c.z-4,c.z,m)},
+  house(c,box){const T=c.T;box('g',-3,c.gw+3,-3,T+2,0,c.z);c.crown(box,'gm',-3,c.gw+3,-3,-1,c.z);c.crown(box,'gm',-3,c.gw+3,T,T+2,c.z)}
+};
+const RingArt=DefenceArt;// (its old name)
 /* one building: its holding's builders' model (engine/buildmodels.js PX.buildingModel, as the map's and the siege's are), b.n px
    across, drawn that much finer (its detail: true pixels, as the walls' and the trees' are, never doubled ones), its feet on its
    footprint's south edge; kept on it (b.pic at b.px, b.py); a lit doorway by night */

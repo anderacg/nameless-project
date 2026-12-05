@@ -41,15 +41,15 @@ Every holding has one plan, made once from its seed. You walk that plan in peace
 - In by a south gate you stand `deep` rows in, clear of its gatehouse; the gate's guards too.
 - Keepers stand at their doors, a merchant at the first stall, lords by the hall, two guards inside every gate, folk on the streets. Talk, trade and saving are the scene's own, unchanged.
 
-## 3a. How it is drawn (`gfx/scenedraw.js`, `SETTLE_ART`)
+## 3a. How it is drawn (`gfx/scenedraw.js`, `SETTLE_ART`; the walls' numbers in `data/defences.js` `DEFENCES`)
 
 | Part | As built |
 |---|---|
 | Walls | The engine's models (`PX.model`, the buildings' own renderer): a wall-walk 22 px up (great walls 26, a palisade 13), merlons on its outer edge, its face seen from the south. A palisade: stakes with their points and a plank walk |
 | Towers | One on each of the plan's, standing 4 px out of the wall and 9 to 11 px over it; a palisade's are log towers under roofs |
 | Gates | North and south: a gatehouse, its arch and raised portcullis, the holder's banners on the two towers beside it. East and west: a gap in the wall beside one tower (the tower south of it is left out: it would hide the way) |
-| Depth | Every wall tile, tower and gatehouse is a piece drawn with the people by the ground line it stands on (`RingArt`, `S.props`): a wall south of you hides you, one north of you stands behind you. Trees and the well stand the same way |
-| Cost | A model's cost is its picture's area: the whole ring as one model took a second for a city. So a wall tile's model is built with its eight neighbours and only its own pixels kept, one for each kind of tile, shared by every holding of that stone (`RingArt.kept`: about 36 kinds). Measured here: a city paints in 0.35 to 0.45 s once the kinds exist, the first walled holding of a session in about 0.9 s, coming back in 0.1 s; a frame 0.2 ms |
+| Depth | Every wall tile, tower and gatehouse is a piece drawn with the people by the ground line it stands on (`DefenceArt`, once `RingArt`; `S.props`): a wall south of you hides you, one north of you stands behind you. Trees and the well stand the same way |
+| Cost | A model's cost is its picture's area: the whole ring as one model took a second for a city. So a wall tile's model is built with its eight neighbours and only its own pixels kept, one for each kind of tile, shared by every holding of that stone (`DefenceArt.kept`: about 36 kinds). Measured here: a city paints in 0.35 to 0.45 s once the kinds exist, the first walled holding of a session in about 0.9 s, coming back in 0.1 s; a frame 0.2 ms |
 | Ground | Painted a pixel at a time (`sceneGround`): grass in soft patches; inside the ring packed earth by the streets and buildings; streets cobbled in a walled place or a town, dirt in a village and on the roads outside |
 | Buildings | The same models, now drawn finer (`detail`) instead of pixel-doubled, so their pixels match the walls' and the trees'; their shadows shaded, not solid |
 | Trees | The battlefield's 32 px trees of the climate, standing |
@@ -83,7 +83,7 @@ The straight wall's rules stay (ladders, the ram, engines, sections, towers, sta
 
 ## 6. Left
 
-- **More style, layouts and upgrades a piece at a time:** designed, not built: `doc/FORTIFICATIONS_DESIGN.md` (the owner, 2026-12-05: "each wall or door may have upgrades in the future").
+- **More style, layouts and upgrades a piece at a time:** `doc/FORTIFICATIONS_DESIGN.md` (the owner, 2026-12-05: "each wall or door may have upgrades in the future"). Its step 1 is built: the ring is cut into pieces (stretches, towers, gates), each with a type of one table (`SettlementLayout#pieces`, `Defences`, `DEFENCES`), with the pictures unchanged. Layouts, the cultures' styles and upgrades are not built.
 - **The look, against the owner's picture:** no river or moat beside it; the keep is the engine's keep at 3 times its size, not a great hall across the back; no garden plots, crates or ladders against the walls; the siege's field still paints the three other sides' walls flat (`SiegeArt#planArt`), not with these models.
 - **First entry of a session** paints the wall kinds (0.9 s here, more on a phone): not yet warmed while the panel is open.
 - **One side at a time.** The other gates are shut rock in the fight; storming two gates at once, or a sally from another gate, is not built.

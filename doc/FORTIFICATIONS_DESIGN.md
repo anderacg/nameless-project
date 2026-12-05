@@ -1,6 +1,6 @@
 # Fortifications: design
 
-Status: **design only, nothing built** (2026-12-05; revised the same day after the owner's reference sheet, §6). The owner, before the walled plans go onto the world map: "can you design it to have more style, layout, and each wall or door may have upgrades in the future? I plan to add more wall type, upgrades, also towers, defensive weapons, structures, etc."
+Status: **step 1 of 5 built** (2026-12-05, §8: the pieces under today's game, nothing moved; the design revised the same day after the owner's reference sheet, §6). The owner, before the walled plans go onto the world map: "can you design it to have more style, layout, and each wall or door may have upgrades in the future? I plan to add more wall type, upgrades, also towers, defensive weapons, structures, etc."
 
 **Readers:** the owner, and the agents who build on it. It builds on `doc/SETTLEMENT_DESIGN.md` (the plan, its look, its siege).
 
@@ -16,7 +16,7 @@ Status: **design only, nothing built** (2026-12-05; revised the same day after t
 
 A holding's defences are a list of pieces on a trace. Each piece has a type from one table. The layout, the picture, the siege's rules and the upgrades all read the pieces.
 
-Today the whole holding has one number, `t.wall` (0 none, 1 palisade, 2 stone, 3 great). Its ring is a grid of wall tiles with a list of towers and gates, the picture is written into `RingArt`, and the siege reads the one number. Nothing can differ from side to side, and a new kind of wall means changes in five files.
+Today the whole holding has one number, `t.wall` (0 none, 1 palisade, 2 stone, 3 great). Its ring is a grid of wall tiles with a list of towers and gates, the picture was written into `RingArt`, and the siege reads the one number. Nothing can differ from side to side, and a new kind of wall meant changes in five files. (Step 1 changed the picture's half of this: the ring is cut into pieces and the drawing reads each piece's type from the one table, §7.)
 
 With pieces, a new wall type, tower, gate or defence is one row of the table and one drawing recipe.
 
@@ -30,7 +30,7 @@ With pieces, a new wall type, tower, gate or defence is one row of the table and
 
 Each piece has a name that stays the same while the trace does: its side and its place along it (`N1`, `gS`, `tNE`). Saves and the Fortification page use it.
 
-## 3. The types (one table, `data/forts.js` `FORT`)
+## 3. The types (one table, `data/defences.js` `DEFENCES`)
 
 A type is plain data: its name, what it upgrades to, its cost (gold, materials, days), what the holding must be to build it, its height and whether men stand on it, its strength against the ram and the trebuchet, whether ladders can go up it, and the name of its drawing recipe.
 
@@ -91,9 +91,9 @@ The numbers below are first numbers. Today's four wall levels keep today's numbe
 ## 4. The wall level stays, as the base
 
 - `t.wall` stays. It is the type every piece has until that piece gets its own. `wallOf(t)` is unchanged, so every rule, text and test that reads it keeps working.
-- A piece that differs is kept in `t.fort`, by its name: `{N1:{type:'great'}, gS:{type:'barbican', hp:310}, tNE:{slots:['ballista']}}`. Only pieces that differ are kept. A new field with a default (`{}`), no migration.
+- A piece that differs is kept in `t.def`, by its name: `{N1:{type:'great'}, gS:{type:'barbican', hp:310}, tNE:{slots:['ballista']}}`. Only pieces that differ are kept. A new field with a default (`{}`), no migration.
 - "Fortify" on the estate's page stays as today: it raises the base, and every piece below it with it.
-- **Strength where one number is needed** (a lord's siege days, the defenders' level): the weakest stretch or gate, since that is where an attacker goes. `Fort#level()` replaces `wallOf` in those few places when upgrades are built.
+- **Strength where one number is needed** (a lord's siege days, the defenders' level): the weakest stretch or gate, since that is where an attacker goes. `Defences#level()` replaces `wallOf` in those few places when upgrades are built.
 - **Damage** is a piece's strength left. At 0 a stretch is a breach and a gate is broken, and it stays so until repaired. This replaces `Scars` (a side, a gate, a count of holes) with the same idea a piece at a time.
 
 ## 5. Layouts
@@ -137,7 +137,7 @@ Today only the stone's colour changes with the culture: one tower shape, one gat
 | One tall tower at a corner, different for each culture | Every holding has one **great tower**: a piece like any other (§2), so it upgrades and takes slots. Its recipe is the culture's |
 | The hall across the back wall | The culture's own hall against the far wall, filling most of it (the cultures' building styles exist: `engine/build-*.js`) |
 | The emblem on the gate's banners | The realm's emblem on the gate's two towers, not only its colour |
-| A dressed yard | `FORT_YARD`: what stands in each culture's yard (below) |
+| A dressed yard | `DEFENCE_YARD`: what stands in each culture's yard (below) |
 | A bent dirt path | The `Path` street pattern for a yard; cobbled straight streets stay for towns and cities |
 | Towers along the walls | A tower at the middle of each long side: also where the wall is cut into stretches |
 | Its own ground and trees | The ground's mix by culture (gravel, dry grass, a shore) beside the climate's |
@@ -157,24 +157,28 @@ A recipe is looked up by type and culture, falling back to the type's plain one,
 
 | Class or table | Where | What it owns |
 |---|---|---|
-| `FORT` | `data/forts.js` | Every type: walls, gates, towers, defences, works. Plain data |
-| `Fort` | `world/fort.js` | A holding's pieces: `Fort.of(t)`, `piece(name)`, `at(tile)`, `level()`, `upgrade(name, type)`, `hit(name, dmg)`, `repair(name)`. Saved through the saves registry (`t.fort`) |
+| `DEFENCES` | `data/defences.js` | Every type: walls, gates, towers, defences, works. Plain data. **Built** with today's types: each row its name, heights, materials and its look's recipe; `DEFENCES.base` says which type each wall level gives |
+| `Defences` | `world/defences.js` | A holding's pieces: `Defences.of(t)`, `piece(name)`, `at(x,y)`, `type(piece)`, `row(piece)`, `wallRow(piece)` (**built**); `level()`, `upgrade(name, type)`, `hit(name, dmg)`, `repair(name)` with step 4, saved through the saves registry (`t.def`) |
 | `Trace`, `TRACES`, `STREETS` | `scene/trace.js` | The ring from a shape; the streets from a pattern |
-| `SettlementLayout` | `scene/settlement.js` | Uses a trace and a street pattern; gives pieces. Its `ring`, `towers` and `gates` stay as views of them |
-| `FortArt` (today's `RingArt`) | `gfx/scenedraw.js` | A module for each (type, culture, neighbours), from a table of recipes `FORT_LOOK`. Defences are props on their slots |
-| `FORT_YARD` | `data/forts.js` | What stands in each culture's yard, and its ground: plain data, placed by the layout |
+| `SettlementLayout` | `scene/settlement.js` | Uses a trace and a street pattern; gives pieces. Its `ring`, `towers` and `gates` stay as views of them. **Built:** `cutPieces` cuts today's ring into `pieces` (`{name, k, side, tiles}`) and `pieceAt` (a tile's piece) |
+| `DefenceArt` (was `RingArt`) | `gfx/scenedraw.js` | A module for each (type, culture, neighbours). **Built:** it reads each tile's type from its piece, so two stretches of one ring may differ; a tower's and a gate's look is a recipe by name (`DefenceArt.towers`, `DefenceArt.gates`). Defences are props on their slots |
+| `DEFENCE_YARD` | `data/defences.js` | What stands in each culture's yard, and its ground: plain data, placed by the layout |
 | `SiegePlan`, `SiegeField` | `scene/settlement.js`, `battle/siegeworks.js` | Read each piece: its height, strength, ladders, and its defences as battle units |
 | Fortification page | `ui/estate.js` | The pieces by side, each with its next types and their costs. One project at a time, as today (`t.work`) |
 | Realms' holdings | `world/buildings.js` | Upgrade the weakest piece on the side that faces their enemy |
+
+The names are `Defences`, not `Fort`: `Fort` is already the fort holding's class (`world/holding.js`).
+
+**Step 1 as built** (2026-12-05). A walled holding's ring is cut at its towers and gates into stretches, named by side and place clockwise (`N`, or `N1`, `N2`; a cut corner is `NE`); towers are `t1`… clockwise from the north, gates `gN`, `gE`, `gS`, `gW`. The 49 holdings give 566 pieces; Ashford's great walls are 10 stretches, 12 towers and its gates. A holding with no wall has one or two fence stretches and open ways. Every piece's type is still its holding's wall level's (`DEFENCES.base`); nothing is saved. The wall's numbers moved out of `SETTLE_ART.wall` into the types' rows. Checked: every holding's picture at every wall level the same pixel for pixel as before; the battle, `rts` and world fingerprints unchanged.
 
 ## 8. Build order
 
 | Step | What | What moves |
 |---|---|---|
-| 1 | Refactor: pieces, `Fort` and `FORT` with today's types only. The same pictures and rules | Nothing: every fingerprint and picture the same |
+| 1 | **Built.** Refactor: pieces, `Defences` and `DEFENCES` with today's types only. The same pictures and rules | Nothing: every fingerprint and picture the same |
 | 2 | Traces, streets, the cultures' recipes and their yards, in the holding's own map: the step that should look like the reference sheet | The look, and `scenes`, `settlementsiege` |
 | 3 | The plan onto the world map (the owner's go-ahead of 2026-12-05) | The world fingerprints, re-recorded with a reason each |
-| 4 | Upgrades a piece at a time, damage a piece at a time, the Fortification page | A new saved field (`t.fort`, default empty) |
+| 4 | Upgrades a piece at a time, damage a piece at a time, the Fortification page | A new saved field (`t.def`, default empty) |
 | 5 | Defences and works in sieges; new wall, gate and tower types as content | The siege's rules; no fingerprint of today's battles |
 
 Step 2 before step 3, so the world map gets the varied plans once, not the square ones and then a second re-record.

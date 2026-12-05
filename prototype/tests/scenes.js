@@ -5,8 +5,9 @@
 // from the gate, and the ring lets you out only by its gates. You walk in from the panel by the gate on your side, can't walk
 // through buildings, talk to people (which opens their tab, then back to the street), pray at the temple, hear gossip, pause and
 // save inside, and walk out of a gate and down its road onto the map on that gate's side. Its look (gfx/scenedraw.js): a walled
-// holding's ring stands (RingArt: shared models a wall tile, each on its own ground line), the country round it (roads, trees),
-// nothing built hidden behind a south wall.
+// holding's ring stands (DefenceArt: shared models a wall tile, each on its own ground line), the country round it (roads, trees),
+// nothing built hidden behind a south wall. Its defences are pieces (doc/FORTIFICATIONS_DESIGN.md: stretches, towers, gates), each
+// with a type of the one table (data/defences.js DEFENCES, world/defences.js Defences).
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m);
 try{
  const t=T,G=t.G,P=t.P,W=t.W;try{localStorage.clear()}catch(e){}
@@ -71,14 +72,32 @@ try{
  t.act('talk-job-info','0');ok(panel().includes('data-act="talk-job-take"')&&panel().includes('Accept '),'the villager explains the job and offers it directly');
  t.act('talk-job-take','0');t.act('talk-job-take','0');
  ok(P.quests.length===count+1&&P.quests.includes(job)&&!t.jobsAt(tw).includes(job),'accepting in conversation adds the same job once and removes it from the board');
- // ---- its look (gfx/scenedraw.js RingArt, sceneGround): walls that stand, the country round them
+ // ---- its defences in pieces (doc/FORTIFICATIONS_DESIGN.md, step 1): every tile of its ring a stretch's or a tower's, each with its type
+ {const DF=t.DEFENCES,off=[];let np=0;
+  for(const tw of all){const lay=L.of(tw),D=t.Defences.of(tw),S2=lay.S,P=D.pieces,w=t.wallOf(tw),names=P.map(p=>p.name),sig=q=>q.map(p=>p.name+':'+p.tiles.length).join();np+=P.length;
+   let un=0;for(let i=0;i<S2*S2;i++)if(lay.ring[i]&&lay.pieceAt[i]<0)un++;
+   const cover=P.reduce((a,p)=>a+p.tiles.length,0),want=lay.ring.reduce((a,b)=>a+b,0)+lay.gates.length*X.gateW*2;
+   if(un||cover!==want)off.push(tw.name+' tiles '+un+', '+cover+' of '+want);
+   if(new Set(names).size!==names.length)off.push(tw.name+' names '+names);
+   if(P.filter(p=>p.k==='tower').length!==lay.towers.length||P.filter(p=>p.k==='gate').map(p=>p.name).join()!==lay.gates.map(g=>'g'+g.side).join())off.push(tw.name+' towers, gates');
+   const ends=p=>{const s=new Set();for(const i of p.tiles){const x=i%S2,y=(i/S2)|0;for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++){const q=D.at(x+k,y+j);if(q&&q.k!=='wall')s.add(q.name)}}return s.size};
+   if(w>0&&!P.filter(p=>p.k==='wall').every(p=>ends(p)===2))off.push(tw.name+' ends');
+   if(!P.every(p=>D.type(p)===DF.base[p.k][w]&&D.row(p)&&D.row(p).id===D.type(p)&&D.piece(p.name)===p))off.push(tw.name+' types');
+   if(sig(new L(tw,L.sides(tw)).pieces)!==sig(P))off.push(tw.name+' laid out again')}
+  ok(!off.length,'every holding\'s defences are pieces ('+np+' in the '+all.length+'): each tile of its ring a stretch\'s or a tower\'s, its gates\' tiles their gate\'s, a walled one\'s stretches each between two towers or gates, every name its own, each of its wall level\'s type, the same laid out again'+(off.length?'; not: '+off.slice(0,4).join('; '):''));
+  const c=all.find(x=>t.wallOf(x)>=2),D=t.Defences.of(c),lay=L.of(c),g0=lay.gates[0],q0=lay.towers[0],st=D.pieces.find(p=>p.k==='wall'),W2=DF.wall;
+  ok(D.at(g0.x,g0.y)===D.piece('g'+g0.side)&&D.at(q0.x,q0.y).k==='tower'&&D.at(st.tiles[0]%lay.S,(st.tiles[0]/lay.S)|0)===st&&D.at(0,0)===null&&D.at(-1,0)===null,'a tile\'s piece: '+c.name+'\'s gate '+D.at(g0.x,g0.y).name+', a tower '+D.at(q0.x,q0.y).name+', a stretch '+st.name+' ('+st.tiles.length+' tiles); none off its ring');
+  ok(D.wallRow(D.at(q0.x,q0.y))===D.row(st)&&D.wallRow(st)===D.row(st)&&W2.fence.z===0&&W2.palisade.z<W2.stone.z&&W2.stone.z<W2.great.z&&[1,2,3].every(w=>W2[DF.base.wall[w]].lv===w),'a tower stands in its wall; the walls\' types rise with their level ('+['palisade','stone','great'].map(k=>W2[k].n+' '+W2[k].z).join(', ')+' px)');
+  ok(Object.values(DF.tower).every(r=>t.DefenceArt.towers[r.look])&&Object.values(DF.gate).every(r=>!r.look||t.DefenceArt.gates[r.look])&&['wall','tower','gate'].every(k=>DF.base[k].every(id=>id==null||DF[k][id])),'every type is a row, and every tower\'s and gate\'s look a recipe');
+  ok(t.RingArt===t.DefenceArt,'the drawing\'s old name still answers')}
+ // ---- its look (gfx/scenedraw.js DefenceArt, sceneGround): walls that stand, the country round them
  {const c=all.find(x=>t.wallOf(x)>=2),S2=t.genTown(c),lay=S2.lay,cv=t.sceneCv(S2),A=lay.art,T2=16,ringN=lay.ring.reduce((a,b)=>a+b,0);
   ok(!!A&&A.pieces.length>=ringN&&A.pieces.every(q=>q.img&&q.img.width>0&&q.y>0)&&S2.props.length>=A.pieces.length,'a walled holding\'s ring stands: '+A.pieces.length+' pieces for its '+ringN+' wall tiles, its towers and gatehouses');
   const feet=new Set(A.pieces.map(q=>Math.floor(q.y/T2)));ok(feet.size>=lay.core-2,'each stands on its own ground line, drawn with the people by it ('+feet.size+' lines)');
-  const n0=t.RingArt.kept.size,S3=t.genTown(all.find(x=>x!==c&&t.wallOf(x)===t.wallOf(c)&&t.holdingCulture(x)===S2.cul&&(x.clim||t.climAt(x.x,x.y))===S2.clim)||c);t.sceneCv(S3);
-  ok(t.RingArt.kept.size<n0+12,'its wall tiles are shared models, not one picture a holding ('+n0+' kinds, '+t.RingArt.kept.size+' after another holding of that stone)');
+  const n0=t.DefenceArt.kept.size,S3=t.genTown(all.find(x=>x!==c&&t.wallOf(x)===t.wallOf(c)&&t.holdingCulture(x)===S2.cul&&(x.clim||t.climAt(x.x,x.y))===S2.clim)||c);t.sceneCv(S3);
+  ok(t.DefenceArt.kept.size<n0+12,'its wall tiles are shared models, not one picture a holding ('+n0+' kinds, '+t.DefenceArt.kept.size+' after another holding of that stone)');
   ok(A.sentries.length>0&&A.sentries.every(q=>lay.ring[Math.floor((q.y-1)/T2)*lay.S+Math.floor(q.x/T2)]),'its watch walks the wall ('+A.sentries.length+')');
-  ok(t.RingArt.of(S2)===A,'kept while its look holds');
+  ok(t.DefenceArt.of(S2)===A,'kept while its look holds');
   // (the country: out of every gate a road to the edge; trees, none on a road or against the wall)
   const road=lay.gates.every(g=>{for(let d=-lay.o;d<0;d++){const [x,y]=lay.edge(g.side,g.a,d);if(lay.tiles[y*lay.S+x]!==t.S_PATH)return false}return true}),woods=lay.deco.filter(d=>d.k==='wood');
   ok(lay.o===X.land&&road&&woods.length>4&&woods.every(d=>!lay.inside(d.x,d.y)&&!lay.ring[d.y*lay.S+d.x]),'the country round it: '+lay.o+' tiles on every side, a road on from each gate to the edge, '+woods.length+' trees');

@@ -22,12 +22,11 @@ const SCENE_ZOOM=2;
    before the wall on that field (cells); slack: the field's spare height (px: the battle's bars take some); court: the standard's court before the keep, at most (px); scar: what an assault leaves (scene/settlement.js Scars): mended after days, at most holes breaches remembered, a broken gate at
    gate of its strength and a breached stretch at wall of its own when that side is stormed again */
 /* SETTLE_ART, how a holding's map is drawn (gfx/scenedraw.js; the owner, 2026-12-05, of a painted castle town: "Why cant you make
-   something like this"). wall: its height by wallOf (px), a tower's rise over it, how far a tower stands out of the wall (grow), a
-   gatehouse's rise, a merlon and a palisade's stake point [long, high], the arch [wide, high]; sentry: a guard on the walk at so many of its tiles (a share);
+   something like this"). Its walls', towers' and gates' own numbers are their types' (data/defences.js DEFENCES). sentry: a guard on the walk at so many of its tiles (a share);
    earth: inside a ring the ground is packed earth where this much of the noise and the nearness of a street say so (town: a walled
    or town-sized place; country: a village); tree: a tree's picture (engine/ground.js PX.battleTree) and its shadow's width; sun: a wall's shadow falls this far east and
    south a px of its height (engine/model.js SUN, the buildings' own) */
-const SETTLE_ART={wall:{z:[0,13,22,26],tower:[0,6,9,11],grow:4,gate:9,mer:[5,3],stake:[2,3],arch:[20,19]},sentry:.07,earth:{town:.42,country:.78},tree:[32,20],sun:[.6,.15]};
+const SETTLE_ART={sentry:.07,earth:{town:.42,country:.78},tree:[32,20],sun:[.6,.15]};
 const SETTLEMENT={on:true,land:6,size:{hamlet:26,village:30,town:42,fort:28,castle:38,city:52},cut:{fort:3,castle:5,city:7},gates:3,gateW:2,off:.12,reach:[3,9],
   sides:['S','W','E','N'],keep:['N','E','W'],square:{hamlet:[6,4],village:[8,4],town:[12,6],fort:[8,5],castle:[10,6],city:[14,8]},
   k:2,kc:3,big:['fort','castle','city'],foot:[.72,.42],hall:{hamlet:'longhouse',village:'village',town:'longhouse',fort:'keep',castle:'keep',city:'citadel'},
