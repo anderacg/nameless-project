@@ -2,6 +2,8 @@
 
 These design references use Ashmark’s current top-down camera and walking scale. The boards show proposed layouts and transitions for the regional world design.
 
+[Browse the structure and object atlas](../structure-atlas/README.md)
+
 ## Overworld and local maps
 
 Several overworld grid cells form one explorable region. Selecting Windvale Reach opens a local map at the current walking scale. Settlement approaches connect that map to walkable holdings such as Ashford.
