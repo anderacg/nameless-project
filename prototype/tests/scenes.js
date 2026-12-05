@@ -29,14 +29,30 @@ try{
  ok(new Set(towns.map(x=>t.genTown(x).tiles.join())).size===towns.length,'and no two towns look the same');
  // ---- the plan: its size by kind, its gates on its roads' sides, the ring shut but at them, the keep on a side with no gate
  {const off=[];for(const tw of all){const lay=L.of(tw),sides=L.sides(tw),S2=lay.S,open=(x,y)=>{const v=lay.tiles[y*S2+x];return v===t.S_GROUND||v===t.S_PATH||v===t.S_PIER},gate=(x,y)=>lay.gates.some(g=>x>=g.x&&x<g.x+g.w&&y>=g.y&&y<g.y+g.h);
-   if(lay.core!==X.size[tw.kind]||S2!==lay.core+2*X.land)off.push(tw.name+' size '+S2);if(lay.gates.map(g=>g.side).join()!==sides.join()||!sides.length||sides.length>X.gates)off.push(tw.name+' gates '+lay.gates.map(g=>g.side)+' for roads '+sides);
+   if(lay.core!==t.Trace.core(tw,lay.trace)||lay.core>X.size[tw.kind]||S2!==lay.core+2*X.land)off.push(tw.name+' size '+S2);if(lay.gates.map(g=>g.side).join()!==sides.join()||!sides.length||sides.length>X.gates)off.push(tw.name+' gates '+lay.gates.map(g=>g.side)+' for roads '+sides);
    if(sides.includes(lay.keepSide)||!lay.keep)off.push(tw.name+' keep on '+lay.keepSide);
    // (flood from the square with its gates shut: nothing outside its ring is reached; and every gate's tiles are open)
    const seen=new Uint8Array(S2*S2),q=[(lay.square.y+1)*S2+lay.square.x+1];seen[q[0]]=1;for(let h=0;h<q.length;h++){const i=q[h],x=i%S2,y=(i/S2)|0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,j=ny*S2+nx;if(nx>=0&&ny>=0&&nx<S2&&ny<S2&&!seen[j]&&open(nx,ny)&&!gate(nx,ny)){seen[j]=1;q.push(j)}}}
    let leak=0,through=0;for(let y=0;y<S2;y++)for(let x=0;x<S2;x++){if(seen[y*S2+x]&&!lay.inside(x,y))leak++;if(gate(x,y)&&open(x,y))through++}
    if(leak||through!==lay.gates.length*X.gateW*2)off.push(tw.name+' ring: '+leak+' leaks, '+through+' gate tiles');
-   if(t.wallOf(tw)>0?!(lay.cut>0&&lay.towers.length>=8+2*lay.gates.length-2):lay.towers.length||lay.cut)off.push(tw.name+' towers '+lay.towers.length+' cut '+lay.cut)}
-  ok(!off.length,'each plan: its kind\'s size, a gate on each side its roads leave by (3 at most), its keep on a side with none, its ring shut but at its gates, walls with cut corners and towers'+(off.length?': '+off.slice(0,4).join('; '):''))}
+   if(t.wallOf(tw)>0?!((t.TRACES[lay.trace].corners?lay.cut>0:lay.cut===0)&&lay.towers.length>=(t.TRACES[lay.trace].corners?(lay.port?5:8)+2*lay.gates.length-2:(lay.port?2:4)+2*lay.gates.length)):lay.towers.length||lay.cut)off.push(tw.name+' towers '+lay.towers.length+' cut '+lay.cut)}
+  ok(!off.length,'each plan: its kind\'s size, a gate on each side its roads leave by (3 at most), its keep on a side with none, its ring shut but at its gates, walls with towers (a cut square\'s corners cut)'+(off.length?': '+off.slice(0,4).join('; '):''))}
+ // ---- its shape and ways (scene/trace.js TRACES, STREETS; data/scenes.js SETTLEMENT.trace): a yard, round, a port open to its water
+ {const TRS=t.TRACES,by={},off=[];for(const tw of all){const lay=L.of(tw),cu=t.holdingCulture(tw),k=(X.trace[cu]||{})[tw.kind]||X.trace.any[tw.kind]||'cut',S2=lay.S,lo=lay.lo,hi=lay.hi;by[lay.trace]=(by[lay.trace]||0)+1;
+   if(lay.trace!==k||lay.dirt!==!!t.STREETS[t.Trace.streets(k)].dirt)off.push(tw.name+' is '+lay.trace);
+   const corner=lay.inside(lo,lo)&&lay.inside(hi,lo)&&lay.inside(lo,hi),mids=lay.inside(lo,S2>>1)&&lay.inside(S2>>1,lo)&&lay.inside(S2>>1,hi);
+   if(!mids||(k==='yard'?!corner:k==='round'?corner:corner!==(lay.cut===0)))off.push(tw.name+' shape');
+   if(lay.port){let wall=0,dry=0;for(let y=0;y<S2;y++)for(let x=lay.east;x<S2;x++){if(lay.ring[y*S2+x])wall++;const pr=lay.pier,on=pr&&x>=pr.x&&x<pr.x+pr.w&&y>=pr.y&&y<pr.y+pr.h;if(lay.tiles[y*S2+x]!==t.S_WATER&&!on)dry++}
+    const ends=lay.towers.filter(q=>q.x===lay.east-1&&!lay.ring[q.y*S2+q.x+1]).length;if(wall||dry||(lay.wall>0&&ends!==2))off.push(tw.name+' shore: '+wall+' wall, '+dry+' dry, '+ends+' end towers')}
+   if(TRS[k].back&&lay.wall>0){const opp={N:'S',S:'N',E:'W',W:'E'}[lay.gate.side],can=X.keep.includes(opp)&&!lay.sides.includes(opp)&&!(lay.port&&opp==='E'),Y=t.SETTLE_YARD[cu],things=lay.deco.filter(d=>d.k==='obj');
+    if(!lay.yard||!lay.keep||lay.keep.type!==t.PX.MODEL_LOOK[cu].hall||(can&&lay.keepSide!==opp))off.push(tw.name+' hall '+(lay.keep&&lay.keep.type)+' on '+lay.keepSide);
+    if(!Y||things.length<1||!things.every(d=>Y.objs.some(o=>o[0]===d.type)&&lay.tiles[d.y*S2+d.x]===t.S_SOLID&&lay.inside(d.x,d.y))||(tw.kind!=='fort'&&(Y.blds||[]).some(b=>!lay.blds.some(q=>q.k==='yard'&&q.type===b))))off.push(tw.name+' yard '+things.map(d=>d.type))}// (a fort's yard may have no room for a building more)
+   else if(lay.yard||lay.deco.some(d=>d.k==='obj'))off.push(tw.name+' dressed')}
+  ok(!off.length&&by.yard>0&&by.round>0&&by.cut>0,'each holding\'s shape is its kind\'s and culture\'s ('+Object.keys(by).map(k=>by[k]+' '+k).join(', ')+'): a yard square to its corners, a round one without them; a port\'s wall ends at its shore in two towers, the sea on to the plan\'s edge; a walled yard\'s hall its culture\'s own, across from its main gate where that side is free, its yard dressed as its culture\'s'+(off.length?'; not: '+off.slice(0,5).join('; '):''));
+  const yd=all.find(x=>L.of(x).trace==='yard'&&L.of(x).wall>0),cs=all.find(x=>L.of(x).trace==='cut'&&L.of(x).wall>0),ly=L.of(yd);
+  ok(ly.core<X.size[yd.kind]&&L.of(cs).core===X.size[cs.kind]&&ly.towers.some(q=>q.x===ly.lo-1&&q.y===ly.lo-1),'a yard is tight ('+yd.name+': '+ly.core+' tiles of a '+yd.kind+'\'s '+X.size[yd.kind]+'), a tower at its corners');
+  const types=[...new Set(Object.values(t.SETTLE_YARD).flatMap(y=>y.objs.map(o=>o[0])))],none=types.filter(ty=>{try{return !t.PX.objectModel({type:ty,people:'human',culture:'vale',seed:1,yaw:0,env:'grass'}).img}catch(e){return true}});
+  ok(!none.length&&Object.values(t.SETTLE_YARD).every(y=>(y.blds||[]).every(b=>t.PX.MODEL_SIZES.types[b])),'every thing of a yard is one the builders make ('+types.join(', ')+')'+(none.length?'; not: '+none:''))}
  {const kinds=[...new Set(all.map(x=>x.kind))],multi=all.filter(x=>L.of(x).gates.length>1).length,rural=all.filter(x=>x.T.rural),fields=rural.filter(x=>L.of(x).deco.some(d=>d.k==='field')).length;
   ok(kinds.length>=5&&multi>0,'every kind of holding has one ('+kinds.join(', ')+'); '+multi+' of '+all.length+' have more than one gate');
   ok(fields>=rural.length*.8,'villages and hamlets have their fields ('+fields+' of '+rural.length+')');

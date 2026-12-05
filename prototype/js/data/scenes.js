@@ -27,7 +27,22 @@ const SCENE_ZOOM=2;
    or town-sized place; country: a village); tree: a tree's picture (engine/ground.js PX.battleTree) and its shadow's width; sun: a wall's shadow falls this far east and
    south a px of its height (engine/model.js SUN, the buildings' own) */
 const SETTLE_ART={sentry:.07,earth:{town:.42,country:.78},tree:[32,20],sun:[.6,.15]};
-const SETTLEMENT={on:true,land:6,size:{hamlet:26,village:30,town:42,fort:28,castle:38,city:52},cut:{fort:3,castle:5,city:7},gates:3,gateW:2,off:.12,reach:[3,9],
+/* a plan's shape (scene/trace.js; doc/FORTIFICATIONS_DESIGN.md §5). TRACE.round: how square a round plan is (2 a circle); size: a
+   walled shape's core, a share of its kind's (a yard is tight); mid: a tower at a side's middle stands that many tiles clear of the others.
+   SETTLEMENT.trace: the shape by kind (any), and a culture's own for a kind; none: the cut square. streets: a shape's ways (none: the
+   cross); bend: where a bent path turns, a share of its way [least, most]. yard: a walled yard's or round's hall, its culture's own
+   (PX.MODEL_LOOK hall), so much of the width inside (hall).
+   SETTLE_YARD: what stands in such a yard, by its culture (the owner's sheet, 2026-12-05): blds, more of its own buildings; objs,
+   small things [the builders' object, how many]; plots, fenced plots (flowers: of flowers) */
+const TRACE={round:3,size:{yard:.86,round:.92},mid:5};
+const SETTLE_YARD={
+  vale:{objs:[['haystack',2],['cart',1],['woodpile',1]],plots:2},
+  league:{objs:[['crates',2],['barrels',2],['stall',1]]},
+  karn:{blds:['forge'],objs:[['woodpile',2],['crates',1],['barrels',1]]},
+  sylvan:{blds:['treehouse'],objs:[['barrels',1]],plots:2,flowers:true},
+  ashgor:{blds:['yurt','yurt'],objs:[['woodpile',2],['haystack',1]]}};
+const SETTLEMENT={on:true,land:6,trace:{any:{fort:'yard',castle:'yard'},ashgor:{fort:'round',castle:'round',village:'round',hamlet:'round'},sylvan:{castle:'round',village:'round',hamlet:'round'}},
+  streets:{yard:'path',round:'path'},bend:[.35,.65],yard:{hall:.34,plot:[3,2]},size:{hamlet:26,village:30,town:42,fort:28,castle:38,city:52},cut:{fort:3,castle:5,city:7},gates:3,gateW:2,off:.12,reach:[3,9],
   sides:['S','W','E','N'],keep:['N','E','W'],square:{hamlet:[6,4],village:[8,4],town:[12,6],fort:[8,5],castle:[10,6],city:[14,8]},
   k:2,kc:3,big:['fort','castle','city'],foot:[.72,.42],hall:{hamlet:'longhouse',village:'village',town:'longhouse',fort:'keep',castle:'keep',city:'citadel'},
   model:{tavern:'tavern',smithy:'smithy',temple:'church',stable:'barn',barracks:'longhouse',stores:'granary'},order:['barracks','stable','tavern','smithy','temple','stores'],

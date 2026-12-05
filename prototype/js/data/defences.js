@@ -26,8 +26,8 @@ const DEFENCES={
   tower:{
     log:{n:'Log tower',look:'log',out:4,mat:'log',roof:['pyramid',10]},
     square:{n:'Square tower',look:'square',out:4,banner:true},
-    lookout:{n:'Lookout',look:'log',out:5,up:8,mat:'log',roof:['pyramid',12],flag:true},
-    great:{n:'Great tower',look:'square',out:6,up:12,flag:true}},
+    lookout:{n:'Lookout',look:'log',out:6,up:10,mat:'log',roof:['pyramid',13],flag:true},
+    great:{n:'Great tower',look:'square',out:8,up:14,flag:true}},
   gate:{
     gap:{n:'Open way'},
     posts:{n:'Timber gate',look:'posts',rise:9,mat:'log'},
@@ -36,8 +36,8 @@ const DEFENCES={
 for(const k of ['wall','tower','gate'])for(const id in DEFENCES[k])DEFENCES[k][id].id=id;
 const DEFENCE_STYLE=(()=>{const white={mat:'leagueStone'},pale={mat:'sylvanStone',crown:[2,4,3]},dark={crown:[7,3,2]},stakes={mat:'stakes',top:'plank',crownMat:'log',crown:[2,4,2]};return{
   vale:{},
-  league:{wall:{stone:white,great:white},tower:{square:{look:'roofed',roof:['pyramid',9,'leagueTeal']},great:{look:'roofed',roof:['pyramid',15,'leagueTeal']}}},
+  league:{wall:{stone:white,great:white},tower:{square:{look:'roofed',roof:['pyramid',9,'leagueTeal']},great:{look:'roofed',roof:['pyramid',17,'leagueTeal']}}},
   karn:{wall:{stone:dark,great:dark},tower:{square:{look:'round'},great:{look:'round'}}},
-  sylvan:{wall:{stone:pale,great:pale},tower:{square:{look:'spire',out:2,roof:['cone',12,'leaf']},great:{look:'spire',out:4,up:8,roof:['cone',20,'leaf'],lamp:'150,230,244'}}},
+  sylvan:{wall:{stone:pale,great:pale},tower:{square:{look:'spire',out:2,roof:['cone',12,'leaf']},great:{look:'spire',out:5,up:12,roof:['cone',22,'leaf'],lamp:'150,230,244'}}},
   ashgor:{wall:{stone:stakes,great:stakes},tower:{square:{look:'log',mat:'log',roof:['pyramid',10]},great:{look:'legs',mat:'log',up:10,roof:['pyramid',9]}},
     gate:{gatehouse:{look:'posts',rise:12,mat:'log',arch:null,horns:'bone'}}}}})();

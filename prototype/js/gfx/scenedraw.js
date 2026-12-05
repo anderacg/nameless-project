@@ -27,11 +27,13 @@ function sceneCv(S){
     // decorations: what lies flat drawn here, what stands kept for the frame (S.props, sorted with the people)
     for(const d of S.deco){const px=d.x*T,py=d.y*T;
       if(d.k==='well'){const m=sceneObj(S,'well',d.x+d.y);if(m){g.save();g.globalAlpha=PX.MODEL_SHADE;if(m.shadow)g.drawImage(m.shadow,px,py);g.restore();stand(m.img,px,py+T-m.img.height,py+T-2)}else{r('#6a6e78',px+1,py+6,14,9);r('#8a8e98',px+1,py+6,14,2);r('#2a4a6a',px+3,py+8,10,3)}}
+      // (a small thing of its yard's: the builders' own (hay, a cart, a woodpile, crates), standing)
+      if(d.k==='obj'){const m=sceneObj(S,d.type,d.v);if(m){g.save();g.globalAlpha=PX.MODEL_SHADE;if(m.shadow)g.drawImage(m.shadow,px,py+T-m.img.height);g.restore();stand(m.img,px+((T-m.img.width)>>1),py+T-m.img.height,py+T-2)}}
       if(d.k==='lamp'){r('rgba(10,14,24,.25)',px+6,py+14,5,2);r('#3a3a40',px+7,py+3,2,12);r('#e8c060',px+6,py+1,4,3);S.lights.push({x:px+8,y:py+2,r:10})}
       if(d.k==='stall'){const aw=['#c84a3a','#3a74c8','#c8a03a','#4a9a4a'][d.v%4];r('rgba(10,14,24,.25)',px+2,py+14,30,3);r('#6a4a2a',px+2,py+6,28,9);r('#8a6a3a',px+2,py+6,28,2);r(aw,px,py-1,32,6);for(let i=0;i<32;i+=6)r('#f0ece0',px+i,py-1,3,6);r(shade(aw,.7),px,py+4,32,1);r('#6a4a2a',px+1,py+4,1,11);r('#6a4a2a',px+30,py+4,1,11);
         for(let i=0;i<4;i++)r(['#c8a03a','#e05a3a','#78c474','#e8e4d0'][(d.v+i)%4],px+5+i*6,py+7,4,3)}
-      // (a field: tilled rows, its crop by its draw, a fence of posts and rails round it)
-      if(d.k==='field'){const c=[['#b89a4a','#d8c060'],['#6a8a3a','#8aa84a'],['#8a6a3a','#a8884a']][d.v%3],w=d.w*T,h=d.h*T;r('#6a5234',px,py,w,h);for(let j=2;j<h-2;j+=4){r(c[0],px+2,py+j,w-4,2);for(let i=3;i<w-3;i+=5)r(c[1],px+i,py+j,2,1)}
+      // (a field: tilled rows, its crop by its draw (fl: flowers), a fence of posts and rails round it)
+      if(d.k==='field'){const c=(d.fl?[['#3c7838','#e8566a'],['#3c7838','#f6c45a'],['#3c7838','#c6aaf2']]:[['#b89a4a','#d8c060'],['#6a8a3a','#8aa84a'],['#8a6a3a','#a8884a']])[d.v%3],w=d.w*T,h=d.h*T;r('#6a5234',px,py,w,h);for(let j=2;j<h-2;j+=4){r(c[0],px+2,py+j,w-4,2);for(let i=3;i<w-3;i+=5)r(c[1],px+i,py+j,2,1)}
         for(const yy of [py,py+h-2]){r('#8a6a3a',px,yy,w,1);r('#5a3a20',px,yy+1,w,1)}for(const xx of [px,px+w-1])r('#6a4a2a',xx,py,1,h);for(let i=0;i<=w;i+=8)for(const yy of [py-2,py+h-4]){r('#7a5a32',Math.min(px+i,px+w-2),yy,2,5);r('#9a7a4a',Math.min(px+i,px+w-2),yy,1,1)}}
       // (a tree: the battlefield's own of the climate's species (engine/ground.js PX.battleTree), standing; its shadow to the lower right)
       if(d.k==='tree'||d.k==='wood'){const clim=PX.GROUND_PAL[S.clim]?S.clim:'grass',P=PX.GROUND_PAL[clim],sp=P.species.length?P.species[d.v%P.species.length][0]:'palm',[tw,sw]=AR.tree;
@@ -46,11 +48,11 @@ function sceneCv(S){
 function sceneObj(S,type,seed){try{return PX.objectModel({type,people:'human',culture:S.cul,seed:(S.seed+seed)%4,yaw:0,env:S.clim||'grass'})}catch(e){return null}}
 /* the ground of a holding's map, a pixel at a time (SETTLE_ART.earth): grass in soft patches of its climate's three greens; inside
    its ring, packed earth by the streets and buildings (a walled place and a town mostly earth, a village's worn only at its
-   doors), grass left in the far corners; its streets cobbled inside a walled place or a town, their edges broken, else a dirt
+   doors), grass left in the far corners; its streets cobbled inside a walled place or a town (a yard's or a round's bent path: dirt, L.dirt), their edges broken, else a dirt
    road, as the roads on from its gates are; water with a darker deep and glints */
 function sceneGround(g,S){const W=S.W,H=S.H,T=TILE,PW=W*T,PH=H*T,L=S.lay,s=S.seed*31,rgb=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
   const G0=(SCENE_GROUND[S.clim]||SCENE_GROUND.grass).map(rgb),E=(SIEGE_TOWN.earth[S.clim]||SIEGE_TOWN.earth.grass).map(rgb),CB=['#4e4840','#7a7268','#8a8276','#9a9284'].map(rgb),WA=['#3a6a9a','#5a8aba','#2f5a86'].map(rgb);
-  const town=S.wall>0||L.kind==='town'||L.kind==='city',thr=town?SETTLE_ART.earth.town:SETTLE_ART.earth.country,tile=(x,y)=>x<0||y<0||x>=W||y>=H?S_GROUND:S.tiles[y*W+x],path=(x,y)=>tile(x,y)===S_PATH;
+  const town=S.wall>0||L.kind==='town'||L.kind==='city',thr=town&&!L.dirt?SETTLE_ART.earth.town:SETTLE_ART.earth.country,tile=(x,y)=>x<0||y<0||x>=W||y>=H?S_GROUND:S.tiles[y*W+x],path=(x,y)=>tile(x,y)===S_PATH;
   // (how near a street or something standing each tile inside is, 1 to 0 three tiles off)
   const near=new Float32Array(W*H),d=new Int8Array(W*H).fill(-1),q=[];
   for(let i=0;i<W*H;i++){const v=S.tiles[i];if(L.inside(i%W,(i/W)|0)&&(v===S_PATH||v===S_SOLID)){d[i]=0;q.push(i)}}
@@ -65,7 +67,7 @@ function sceneGround(g,S){const W=S.W,H=S.H,T=TILE,PW=W*T,PH=H*T,L=S.lay,s=S.see
     if(v===S_WATER||v===S_PIER)c=hs(x>>2,y,s+4)<.07?WA[1]:nz(x,y,20,5)<.38?WA[2]:WA[0];
     else if(v===S_PATH){const fx=x&15,fy=y&15,rim=fx<2&&!path(tx-1,ty)||fx>13&&!path(tx+1,ty)||fy<2&&!path(tx,ty-1)||fy>13&&!path(tx,ty+1);
       if(rim&&h<.45)c=ground();
-      else if(town&&(ins||L.ring[ty*W+tx]||L.inside(tx,ty-1)||L.inside(tx,ty+1)||L.inside(tx-1,ty)||L.inside(tx+1,ty))){const row=y>>2,off=(row&1)*3,j=(y&3)===0||(x+off)%6===0,k=hs(Math.floor((x+off)/6),row,s+6);c=j?CB[0]:k<.3?CB[1]:k<.7?CB[2]:CB[3]}
+      else if(town&&!L.dirt&&(ins||L.ring[ty*W+tx]||L.inside(tx,ty-1)||L.inside(tx,ty+1)||L.inside(tx-1,ty)||L.inside(tx+1,ty))){const row=y>>2,off=(row&1)*3,j=(y&3)===0||(x+off)%6===0,k=hs(Math.floor((x+off)/6),row,s+6);c=j?CB[0]:k<.3?CB[1]:k<.7?CB[2]:CB[3]}
       else{const k=hs(x>>1,y>>1,s+8);c=k<.16?E[1]:k>.86?E[2]:h>.985?CB[3]:E[0]}}
     else c=ground();
     const i=(y*PW+x)*4;D[i]=c[0];D[i+1]=c[1];D[i+2]=c[2];D[i+3]=255}

@@ -29,36 +29,45 @@ class SettlementLayout{
   // (a model's footprint and picture: {type, n, w, h, up}; a model the builders lack: a cottage)
   static model(type,k){const X=SETTLEMENT,MS=typeof PX!=='undefined'&&PX.MODEL_SIZES&&PX.MODEL_SIZES.types||{},m=MS[type]?type:'cottage',n=(MS[m]?MS[m].cell:32)*k,w=Math.max(2,Math.round(n*X.foot[0]/TILE)),h=Math.max(2,Math.round(n*X.foot[1]/TILE));
     return{type:m,n,w,h,up:Math.max(0,Math.ceil(n/TILE)-h)}}
-  constructor(t,sides){const X=SETTLEMENT,o=X.land|0,core=X.size[t.kind]||X.size.village,S=core+2*o,lo=2+o,hi=S-1-lo,R=seeded(t.seed*977+5),ri=(a,b)=>a+Math.floor(R()*(b-a+1));
-    Object.assign(this,{S,o,core,lo,hi,kind:t.kind,seed:t.seed,wall:wallOf(t),sides,port:t.style==='port',tiles:new Uint8Array(S*S),ring:new Uint8Array(S*S),blds:[],deco:[],gates:[],towers:[],pier:null});
-    const T=this.tiles,c=this.cut=this.wall>0?X.cut[t.kind]||0:0,set=(x,y,v)=>{if(x>=0&&y>=0&&x<S&&y<S)T[y*S+x]=v},at=(x,y)=>x<0||y<0||x>=S||y>=S?S_SOLID:T[y*S+x];
+  constructor(t,sides){const X=SETTLEMENT,o=X.land|0,cul=typeof holdingCulture==='function'?holdingCulture(t):'vale',trace=Trace.of(t,cul),TR=TRACES[trace],ST=STREETS[Trace.streets(trace)],core=Trace.core(t,trace),S=core+2*o,lo=2+o,hi=S-1-lo,R=seeded(t.seed*977+5),ri=(a,b)=>a+Math.floor(R()*(b-a+1));
+    Object.assign(this,{S,o,core,lo,hi,kind:t.kind,seed:t.seed,wall:wallOf(t),sides,port:t.style==='port',cul,trace,dirt:!!ST.dirt,tiles:new Uint8Array(S*S),ring:new Uint8Array(S*S),blds:[],deco:[],gates:[],towers:[],pier:null});
+    const T=this.tiles,c=this.cut=this.wall>0&&TR.corners?X.cut[t.kind]||0:0,set=(x,y,v)=>{if(x>=0&&y>=0&&x<S&&y<S)T[y*S+x]=v},at=(x,y)=>x<0||y<0||x>=S||y>=S?S_SOLID:T[y*S+x];
     const fill=(x,y,w,h,v)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)set(i,j,v)},m=hi;
-    // (inside its ring: two tiles in from the core's edge, the corners cut; the ring: what touches the inside from outside it; the
-    // rest the country round it, open)
-    const inside=(x,y)=>x>=lo&&y>=lo&&x<=m&&y<=m&&(x-lo)+(y-lo)>=c&&(m-x)+(y-lo)>=c&&(x-lo)+(m-y)>=c&&(m-x)+(m-y)>=c;this.inside=inside;
+    // (inside its ring: two tiles in from the core's edge, in its trace's shape (scene/trace.js TRACES: the corners cut, a yard, round);
+    // the ring: what touches the inside from outside it; the rest the country round it, open)
+    const shape=TR.make({lo,hi:m,c}),inside=shape.inside;this.inside=inside;
     for(let y=0;y<S;y++)for(let x=0;x<S;x++){if(inside(x,y))continue;
       let near=false;for(let j=-1;j<=1&&!near;j++)for(let i=-1;i<=1;i++)if(inside(x+i,y+j)){near=true;break}if(near){this.ring[y*S+x]=1;T[y*S+x]=S_SOLID}else if(!o)T[y*S+x]=S_SOLID}
     // (a tile a along a side, d tiles in from the core's edge: 1 its ring, 2 the first inside it; less than 0 out in the country)
     const edge=(s,a,d)=>s==='N'?[a,d+o]:s==='S'?[a,S-1-d-o]:s==='W'?[d+o,a]:[S-1-d-o,a];this.edge=edge;
-    // (the sea and a pier)
+    // (the sea and a pier: the riverside of doc/FORTIFICATIONS_DESIGN.md §5)
     const east=this.east=this.port?m+1-X.port.sea:m+1;
-    if(this.port){for(let y=lo;y<=m;y++)for(let x=east;x<=m;x++)if(inside(x,y))set(x,y,S_WATER)}
-    // (the square, and the gates with a street from each)
+    // (a port: no wall on the water: its ring ends at the shore, the sea on to the plan's edge)
+    if(this.port)for(let y=0;y<S;y++)for(let x=east;x<S;x++){this.ring[y*S+x]=0;T[y*S+x]=S_WATER}
+    // (the square, and the gates with a street from each, as its streets run: scene/trace.js STREETS)
     const [sw,sh]=X.square[t.kind]||X.square.village,cx=Math.round((lo+east)/2),cy=S>>1,sq=this.square={x:cx-(sw>>1),y:cy-(sh>>1),w:sw,h:sh};fill(sq.x,sq.y,sq.w,sq.h,S_PATH);
     const dot=(x,y)=>{for(const [i,j] of [[0,0],[1,0],[0,1],[1,1]])if(inside(x+i,y+j)&&at(x+i,y+j)!==S_WATER)set(x+i,y+j,S_PATH)};
     // (a street two tiles wide from (x, y) to the square's middle: along the first axis, then the other)
-    const street=(x,y,horiz)=>{const tx=cx-1,ty=cy-1,go=h=>{if(h)while(x!==tx){dot(x,y);x+=Math.sign(tx-x)}else while(y!==ty){dot(x,y);y+=Math.sign(ty-y)}};go(horiz);go(!horiz);dot(x,y)};
-    const span=core-4-2*c-X.gateW-2,mid=(S>>1)-1;
-    for(const s of sides){const a=clamp(mid+Math.round((R()-.5)*2*X.off*core),lo+c+1,lo+c+1+Math.max(0,span)),[x0,y0]=edge(s,a,0),[x1,y1]=edge(s,a+X.gateW-1,1);
+    const street=(x,y,horiz)=>ST.run(x,y,cx-1,cy-1,horiz,dot,X.bend[0]+hs(x,y,t.seed+5)*(X.bend[1]-X.bend[0]));
+    // (where a gate may stand on a side: its first tile a, the ring straight from the tile before it to the one after it)
+    const straight=(s,q)=>{const [x1,y1]=edge(s,q,1),[x2,y2]=edge(s,q,2),[x0,y0]=edge(s,q,0);return !!this.ring[y1*S+x1]&&inside(x2,y2)&&!this.ring[y0*S+x0]};
+    const flat=s=>{let a0=-1,a1=-1;for(let a=1;a<S-X.gateW-1;a++){let ok=true;for(let q=a-1;q<=a+X.gateW&&ok;q++)ok=straight(s,q);if(ok){if(a0<0)a0=a;a1=a}}
+      if(this.port&&(s==='N'||s==='S'))a1=Math.max(a0,Math.min(a1,east-4-X.gateW));/* (a port's: clear of the tower at the shore) */return[a0,a1]},mid=(S>>1)-1;
+    for(const s of sides){const [f0,f1]=flat(s),a=clamp(mid+Math.round((R()-.5)*2*X.off*core),f0,f1),[x0,y0]=edge(s,a,0),[x1,y1]=edge(s,a+X.gateW-1,1);
       fill(Math.min(x0,x1),Math.min(y0,y1),Math.abs(x1-x0)+1,Math.abs(y1-y0)+1,S_PATH);for(let i=0;i<X.gateW;i++){for(const d of [0,1]){const [x,y]=edge(s,a+i,d);this.ring[y*S+x]=0}for(let d=-o;d<0;d++){const [x,y]=edge(s,a+i,d);set(x,y,S_PATH)}}// (its road on to the edge)
       const [gx,gy]=edge(s,a,2);this.gates.push({side:s,a,x:Math.min(x0,x1),y:Math.min(y0,y1),w:s==='N'||s==='S'?X.gateW:2,h:s==='N'||s==='S'?2:X.gateW});
       street(s==='E'?gx-1:gx,s==='S'?gy-1:gy,s==='W'||s==='E');
       if(this.wall>0)for(const q of [a-1,a+X.gateW]){const [x,y]=edge(s,q,1);this.towers.push({x,y,gate:true})}}
-    this.gate=this.gates[0];const ks=this.keepSide=X.keep.find(s=>!sides.includes(s)&&!(this.port&&s==='E'))||'N';
-    if(this.wall>0)for(const [x,y] of [[lo+c,lo-1],[m-c,lo-1],[m+1,lo+c],[m+1,m-c],[m-c,m+1],[lo+c,m+1],[lo-1,m-c],[lo-1,lo+c]])if(!this.towers.some(q=>Math.abs(q.x-x)<2&&Math.abs(q.y-y)<2))this.towers.push({x,y});
-    // (its one great tower, the owner's sheet, 2026-12-05: the corner tower by its keep, a northern one, so it hides no street)
-    if(this.wall>0){const [gx,gy]=ks==='W'?[lo-1,lo+c]:ks==='E'?[m+1,lo+c]:hs(t.seed,3,7)<.5?[lo+c,lo-1]:[m-c,lo-1],q=this.towers.find(q=>!q.gate&&q.x===gx&&q.y===gy)||this.towers.find(q=>!q.gate);if(q)q.great=true}
-    this.cutPieces();this.def=new Defences(this,this.wall,typeof holdingCulture==='function'?holdingCulture(t):'vale');
+    // (its keep's side: across from its main gate where its shape likes that (the hall across the back), else the first it likes with no gate)
+    this.gate=this.gates[0];const free=s=>!sides.includes(s)&&!(this.port&&s==='E'),opp={N:'S',S:'N',E:'W',W:'E'}[sides[0]],ks=this.keepSide=TR.back&&X.keep.includes(opp)&&free(opp)?opp:X.keep.find(free)||'N';
+    // (its towers: a port's wall ends in one at the shore; then its shape's)
+    const shore=[];if(this.port){let y0=-1,y1=-1;for(let y=0;y<S;y++)if(this.ring[y*S+east-1]){if(y0<0)y0=y;y1=y}if(y0>=0)shore.push([east-1,y0],[east-1,y1])}
+    if(this.wall>0)for(const [x,y,gap=2] of [...shore,...shape.towers])if(this.ring[y*S+x]&&!this.towers.some(q=>Math.abs(q.x-x)<gap&&Math.abs(q.y-y)<gap))this.towers.push({x,y});
+    // (its one great tower, the owner's sheet, 2026-12-05: the tower nearest the northern corner by its keep (on its keep's own wall
+    // first), so it hides no street)
+    if(this.wall>0){const west=ks==='W'||ks==='N'&&hs(t.seed,3,7)<.5,gx=west?lo-1:Math.min(m+1,east-1),gy=lo-1,far=q=>ks==='N'?Math.abs(q.x-gx)+2*Math.abs(q.y-gy):2*Math.abs(q.x-gx)+Math.abs(q.y-gy);
+      const q=this.towers.filter(q=>!q.gate).sort((a,b)=>far(a)-far(b))[0];if(q)q.great=true}
+    this.cutPieces();this.def=new Defences(this,this.wall,cul);
     if(this.port){const [pw,ph]=X.port.pier,py=clamp(cy+ri(-3,3),lo+2+c,m-c-ph-2);fill(east,py,pw,ph,S_PIER);this.pier={x:east,y:py,w:pw,h:ph};for(let x=cx;x<east;x++)dot(x,py)}
     // (a way from a door to the streets, round what stands in it; false: none)
     const carve=(x,y)=>{const prev=new Int32Array(S*S).fill(-1),q=[y*S+x];prev[y*S+x]=y*S+x;let hit=-1;
@@ -72,10 +81,14 @@ class SettlementLayout{
       return !this.blds.some(b=>x<b.x+b.w+1&&b.x<x+M.w+1&&(b.y>=y+M.h?b.y-(y+M.h)<Math.min(b.up,3):y>=b.y+b.h?y-(b.y+b.h)<Math.min(M.up,3):true))};
     const put=(k,M,x,y)=>{fill(x,y,M.w,M.h,S_SOLID);const door=[x+(M.w>>1),y+M.h];if(!carve(door[0],door[1])){fill(x,y,M.w,M.h,S_GROUND);return null}const b={k,...M,x,y,door,v:ri(0,9)};this.blds.push(b);return b};
     // (its keep or hall: against the first side it likes that has no gate, a court before its door)
-    {const M=SettlementLayout.model(X.hall[t.kind]||'keep',X.big.includes(t.kind)?X.kc:X.k);let b=null;
+    {const yard=this.yard=TR.back&&this.wall>0,own=yard&&typeof PX!=='undefined'&&PX.MODEL_LOOK&&(PX.MODEL_LOOK[cul]||{}).hall,MS=own&&PX.MODEL_SIZES.types[own];
+      // (a yard's: its culture's own hall, as wide as SETTLEMENT.yard.hall of the yard)
+      const M=MS?SettlementLayout.model(own,Math.max(1,Math.round(X.yard.hall*(m-lo+1)*TILE/MS.cell))):SettlementLayout.model(X.hall[t.kind]||'keep',X.big.includes(t.kind)?X.kc:X.k);let b=null;
       const want=ks==='N'?[cx-(M.w>>1),lo+c+Math.min(M.up,3)]:ks==='W'?[lo+1+c,cy-M.h-3]:[east-M.w-2-c,cy-M.h-3];
       for(let r=0;r<10&&!b;r++)for(const [dx,dy] of [[0,0],[0,1],[1,0],[-1,0],[0,-1],[1,1],[-1,1]]){const x=want[0]+dx*r,y=want[1]+dy*r;if(fits(x,y,M)){b=put('hall',M,x,y);if(b)break}}
-      if(b){b.hall=true;this.keep=b;fill(b.x-1,b.y+b.h,b.w+2,2,S_PATH);for(let j=b.y+b.h;j<b.y+b.h+2;j++)for(let i=b.x-1;i<=b.x+b.w;i++)if(!inside(i,j))set(i,j,S_SOLID);street(b.door[0]-1,b.y+b.h+1,false)}}
+      // (none of those: the nearest place it fits at all)
+      if(!b){const all=[];for(let y=lo;y<=m-M.h;y++)for(let x=lo;x<=m-M.w+1;x++)all.push([Math.hypot(x-want[0],y-want[1]),x,y]);all.sort((p,q)=>p[0]-q[0]);for(const [,x,y] of all)if(fits(x,y,M)&&(b=put('hall',M,x,y)))break}
+      if(b){b.hall=true;this.keep=b;for(let j=b.y+b.h;j<b.y+b.h+2;j++)for(let i=b.x-1;i<=b.x+b.w;i++)if(at(i,j)!==S_WATER)set(i,j,inside(i,j)?S_PATH:S_SOLID);street(b.door[0]-1,b.y+b.h+1,false)}}
     // (a place where it likes to stand: the best of many tries that fits)
     const place=(k,M,near)=>{let best=null,bs=1e9;const g=this.gate,[gx,gy]=edge(g.side,g.a,2);
       for(let n=0;n<300;n++){const x=ri(lo,m-M.w+1),y=ri(lo,m-M.h);if(!fits(x,y,M))continue;const mx=x+M.w/2,my=y+M.h/2;
@@ -87,13 +100,24 @@ class SettlementLayout{
     {const wx=cx-1+ri(0,1),wy=sq.y+sq.h-2;set(wx,wy,S_SOLID);this.deco.push({k:'well',x:wx,y:wy})}
     for(const k of X.order){if(k==='temple'?!(t.T&&t.T.temple):!tabs.includes(X.has[k]))continue;place(k,SettlementLayout.model(X.model[k],X.k),k==='barracks'||k==='stable'?'gate':'square')}
     for(let i=SettlementLayout.houses(t);i>0;i--)place('house',SettlementLayout.model(X.houses.models[ri(0,X.houses.models.length-1)],X.k),'any');
-    // (a rural holding's fields at its edges; trees in the gaps)
-    if(t.T&&t.T.rural)for(let i=0;i<X.fields[0];i++){const w=X.fields[1]+ri(-1,1),h=X.fields[2]+ri(0,1),M={w,h,up:0};let best=null,bs=1e9;
-      for(let n=0;n<120;n++){const x=ri(lo,m-w+1),y=ri(lo,m-h+1);let ok=true;for(let j=y-1;j<=y+h&&ok;j++)for(let i2=x-1;i2<=x+w;i2++)if((inside(i2,j)?at(i2,j)!==S_GROUND:!this.ring[j*S+i2]||i2>=x&&i2<x+w&&j>=y&&j<y+h)||this.blds.some(b=>i2>=b.x&&i2<b.x+b.w&&j<b.y&&j>=b.y-b.up)){ok=false;break}
-        if(!ok)continue;const sc=-Math.max(Math.abs(x+w/2-S/2),Math.abs(y+h/2-S/2))+R()*3;if(sc<bs){bs=sc;best=[x,y]}}
-      if(best){fill(best[0],best[1],M.w,M.h,S_SOLID);this.deco.push({k:'field',x:best[0],y:best[1],w,h,v:ri(0,9)})}}
+    // (a yard dressed as its culture's is, SETTLE_YARD: more of its own buildings, small things by its walls and buildings, fenced plots)
+    const under=(x,y)=>this.blds.some(b=>x>=b.x-1&&x<=b.x+b.w&&y<b.y&&y>=b.y-b.up-1),Y=this.yard&&SETTLE_YARD[cul]||null;
+    if(Y){for(const ty of Y.blds||[])place('yard',SettlementLayout.model(ty,X.k),'edge');
+      for(const [type,n] of Y.objs||[])for(let i=0;i<n;i++){let best=null,bs=1e9;
+        for(let k=0;k<80;k++){const x=ri(lo+1,m-1),y=ri(lo+1,m-1);if(at(x,y)!==S_GROUND||!inside(x,y)||under(x,y))continue;let free=0,by=9;
+          for(let j=-2;j<=2;j++)for(let i2=-2;i2<=2;i2++){const v=at(x+i2,y+j),d=Math.max(Math.abs(i2),Math.abs(j));if(d===1&&v===S_GROUND)free++;if(v===S_SOLID&&d<by)by=d}
+          if(free<5||by<2)continue;const sc=by+R()*2;if(sc<bs){bs=sc;best=[x,y]}}
+        if(best){set(best[0],best[1],S_SOLID);this.deco.push({k:'obj',type,x:best[0],y:best[1],v:ri(0,9)})}}}
+    // (a rural holding's fields at its edges, a yard's plots; trees in the gaps)
+    const plots=Y&&Y.plots?Array.from({length:Y.plots},()=>[X.yard.plot[0],X.yard.plot[1],!!Y.flowers]):[];
+    const lies=(x,y,w,h)=>{for(let j=y-1;j<=y+h;j++)for(let i2=x-1;i2<=x+w;i2++)if((inside(i2,j)?at(i2,j)!==S_GROUND:!this.ring[j*S+i2]||i2>=x&&i2<x+w&&j>=y&&j<y+h)||this.blds.some(b=>i2>=b.x&&i2<b.x+b.w&&j<b.y&&j>=b.y-b.up))return false;return true};
+    for(const q of [...(t.T&&t.T.rural?Array(X.fields[0]).fill(null):[]),...plots]){let w=q?q[0]:X.fields[1]+ri(-1,1),h=q?q[1]:X.fields[2]+ri(0,1),best=null,bs=1e9;const fl=!!(q&&q[2]);
+      for(let n=0;n<120;n++){const x=ri(lo,m-w+1),y=ri(lo,m-h+1);if(!lies(x,y,w,h))continue;const sc=-Math.max(Math.abs(x+w/2-S/2),Math.abs(y+h/2-S/2))+R()*3;if(sc<bs){bs=sc;best=[x,y]}}
+      // (none of those tries: the outermost place it lies at all, a smaller one if it must be (a round plan has no corners for it))
+      for(;!best&&w>=3&&h>=2;w--,h--){for(let y=lo;y<=m-h+1;y++)for(let x=lo;x<=m-w+1;x++){if(!lies(x,y,w,h))continue;const sc=-Math.max(Math.abs(x+w/2-S/2),Math.abs(y+h/2-S/2));if(sc<bs){bs=sc;best=[x,y]}}if(best)break}
+      if(best){fill(best[0],best[1],w,h,S_SOLID);this.deco.push({k:'field',x:best[0],y:best[1],w,h,v:ri(0,9),fl})}}
     for(let n=0;n<core*1.2;n++){const x=ri(lo+1,m-1),y=ri(lo+1,m-1);if(at(x,y)!==S_GROUND||!inside(x,y))continue;let near=false;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(at(x+i,y+j)!==S_GROUND)near=true;
-      if(near||this.blds.some(b=>x>=b.x-1&&x<=b.x+b.w&&y<b.y&&y>=b.y-b.up-1))continue;set(x,y,S_SOLID);this.deco.push({k:'tree',x,y,v:ri(0,9)})}
+      if(near||under(x,y))continue;set(x,y,S_SOLID);this.deco.push({k:'tree',x,y,v:ri(0,9)})}
     // (the country round it: trees in groves, clear of its ring, its roads and the edge you leave by)
     if(o){const [wc,wk]=X.wood;for(let y=1;y<S-1;y++)for(let x=1;x<S-1;x++){if(at(x,y)!==S_GROUND||inside(x,y)||R()>=wc*(hs(x>>2,y>>2,t.seed+9)<.45?1.9:.25))continue;let ok=true;
       for(let j=-wk;j<=wk&&ok;j++)for(let i=-wk;i<=wk;i++){const v=at(x+i,y+j);if(this.ring[(y+j)*S+x+i]||Math.abs(i)<2&&Math.abs(j)<2&&(v===S_PATH||v===S_SOLID)){ok=false;break}}
@@ -143,7 +167,7 @@ SettlementLayout.kept=new WeakMap();
    bars). SETTLEMENT.siege false, or a holding with no walls: the wall across an open yard, as before ---------- */
 class SiegePlan{
   static on(t){return SETTLEMENT.on&&SETTLEMENT.siege&&!!t&&t.seed!=null&&!!t.T&&!!SETTLEMENT.size[t.kind]&&wallOf(t)>0}
-  static field(t){const X=SETTLEMENT,S=X.size[t.kind],cs=TERRAIN.cs,key='town_'+t.kind;if(!FIELD_SIZES[key])FIELD_SIZES[key]={n:'Its walls',w:(X.approach+SIEGE_WALL.thick+S-2)*cs,h:S*cs+X.slack,back:32,depth:320,band:0};return key}
+  static field(t){const X=SETTLEMENT,S=SettlementLayout.of(t).core,cs=TERRAIN.cs,key='town_'+t.kind+(S===X.size[t.kind]?'':'_'+S);if(!FIELD_SIZES[key])FIELD_SIZES[key]={n:'Its walls',w:(X.approach+SIEGE_WALL.thick+S-2)*cs,h:S*cs+X.slack,back:32,depth:320,band:0};return key}
   constructor(t,side){const lay=SettlementLayout.of(t);this.lay=lay;this.r=lay.rot(lay.gateOn(side||lay.gate.side).side);this.S=lay.core;this.o=lay.o;this.gate=this.r.gate-lay.o;this.side=this.r.side;this.c=0;this.off=0}
   place(c,off){this.c=c;this.off=off;return this}
   // (the plan's tile under a field cell, [x, y]; null off the plan)

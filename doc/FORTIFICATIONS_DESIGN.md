@@ -1,6 +1,6 @@
 # Fortifications: design
 
-Status: **step 1 of 5 built, and the cultures' styles of step 2** (2026-12-05, §8: the pieces under today's game; then each culture's own walls, towers and gates, and a great tower in every walled holding. Layouts and dressed yards are next; the design revised the same day after the owner's reference sheet, §6). The owner, before the walled plans go onto the world map: "can you design it to have more style, layout, and each wall or door may have upgrades in the future? I plan to add more wall type, upgrades, also towers, defensive weapons, structures, etc."
+Status: **steps 1 and 2 of 5 built, step 2 in part** (2026-12-05, §7 and §8: the pieces under today's game; each culture's own walls, towers and gates, a great tower in every walled holding; then the layouts: tight yards, round plans, a port open to its water, the hall across the back, dressed yards. Not built of step 2: the traces Long, Two wards and Spur, the streets other than Cross and Path, each culture's own ground. The design was revised the same day after the owner's reference sheet, §6). The owner, before the walled plans go onto the world map: "can you design it to have more style, layout, and each wall or door may have upgrades in the future? I plan to add more wall type, upgrades, also towers, defensive weapons, structures, etc."
 
 **Readers:** the owner, and the agents who build on it. It builds on `doc/SETTLEMENT_DESIGN.md` (the plan, its look, its siege).
 
@@ -137,7 +137,7 @@ Today only the stone's colour changes with the culture: one tower shape, one gat
 | One tall tower at a corner, different for each culture | Every holding has one **great tower**: a piece like any other (§2), so it upgrades and takes slots. Its recipe is the culture's |
 | The hall across the back wall | The culture's own hall against the far wall, filling most of it (the cultures' building styles exist: `engine/build-*.js`) |
 | The emblem on the gate's banners | The realm's emblem on the gate's two towers, not only its colour |
-| A dressed yard | `DEFENCE_YARD`: what stands in each culture's yard (below) |
+| A dressed yard | `SETTLE_YARD` (`data/scenes.js`): what stands in each culture's yard (below) |
 | A bent dirt path | The `Path` street pattern for a yard; cobbled straight streets stay for towns and cities |
 | Towers along the walls | A tower at the middle of each long side: also where the wall is cut into stretches |
 | Its own ground and trees | The ground's mix by culture (gravel, dry grass, a shore) beside the climate's |
@@ -159,10 +159,10 @@ A recipe is looked up by type and culture, falling back to the type's plain one,
 |---|---|---|
 | `DEFENCES` | `data/defences.js` | Every type: walls, gates, towers, defences, works. Plain data. **Built** with today's types: each row its name, heights, materials and its look's recipe; `DEFENCES.base` says which type each wall level gives |
 | `Defences` | `world/defences.js` | A holding's pieces: `Defences.of(t)`, `piece(name)`, `at(x,y)`, `type(piece)`, `row(piece)`, `wallRow(piece)` (**built**); `level()`, `upgrade(name, type)`, `hit(name, dmg)`, `repair(name)` with step 4, saved through the saves registry (`t.def`) |
-| `Trace`, `TRACES`, `STREETS` | `scene/trace.js` | The ring from a shape; the streets from a pattern |
+| `Trace`, `TRACES`, `STREETS` | `scene/trace.js` | The ring from a shape; the streets from a pattern. **Built** with the traces `cut`, `yard`, `round` and the streets `cross`, `path` |
 | `SettlementLayout` | `scene/settlement.js` | Uses a trace and a street pattern; gives pieces. Its `ring`, `towers` and `gates` stay as views of them. **Built:** `cutPieces` cuts today's ring into `pieces` (`{name, k, side, tiles}`) and `pieceAt` (a tile's piece) |
 | `DefenceArt` (was `RingArt`) | `gfx/scenedraw.js` | A module for each (type, culture, neighbours). **Built:** it reads each tile's type from its piece, so two stretches of one ring may differ; a tower's and a gate's look is a recipe by name (`DefenceArt.towers`, `DefenceArt.gates`). Defences are props on their slots |
-| `DEFENCE_YARD` | `data/defences.js` | What stands in each culture's yard, and its ground: plain data, placed by the layout |
+| `SETTLE_YARD` (designed as `DEFENCE_YARD`) | `data/scenes.js` | What stands in each culture's yard: plain data, placed by the layout. **Built**; a culture's own ground is not |
 | `SiegePlan`, `SiegeField` | `scene/settlement.js`, `battle/siegeworks.js` | Read each piece: its height, strength, ladders, and its defences as battle units |
 | Fortification page | `ui/estate.js` | The pieces by side, each with its next types and their costs. One project at a time, as today (`t.work`) |
 | Realms' holdings | `world/buildings.js` | Upgrade the weakest piece on the side that faces their enemy |
@@ -186,14 +186,33 @@ The names are `Defences`, not `Fort`: `Fort` is already the fort holding's class
 - **New recipes:** `DefenceArt.towers.roofed`, `round`, `spire`, `legs`; horns on `DefenceArt.gates.posts`.
 - **A fault found and fixed:** a roofed tower's picture was kept by its type and climate only, so the first culture painted in a session gave its roof to the others (a Vale palisade showed the elves' teal roofs). The kept picture now names its roof.
 - **Cost:** the first holding of a culture paints in 0.7 to 1.1 s (measured on the five cities at great walls), another of that culture in 0.1 to 0.2 s: as before.
-- Not built of §6: the hall across the back, the dressed yards, each culture's ground. They come with the layouts.
+- Not built then of §6: the hall across the back, the dressed yards, each culture's ground. The first two came with the layouts, below.
+
+**The layouts as built** (2026-12-05, the second half of step 2). A trace is a row of `TRACES` (`scene/trace.js`): `make(box)` gives the ring's test (`inside(x,y)`) and where its towers stand; `corners` says it cuts its corners, `back` that its hall stands across from the main gate. A street pattern is a row of `STREETS`: `run(...)` lays one street, `dirt` says it is a path on grass, not cobbles in earth. Which holding gets which is a table, `SETTLEMENT.trace` (by culture, then kind) and `SETTLEMENT.streets` (by trace); `Trace.of(t, culture)`, `Trace.streets(trace)`, `Trace.core(t, trace)`.
+
+| Trace | Shape | Who has it today | Streets |
+|---|---|---|---|
+| `cut` | Today's square with cut corners | Cities, towns, and villages and hamlets of the Vale, Karn and the League (22 holdings, 5 of them walled) | `cross` |
+| `yard` | A tight square to its corners: a tower at each corner and at the middle of each side | Forts and castles of the Vale, Karn, the League and the elves' forts (10) | `path` |
+| `round` | A rounded square (a superellipse, `TRACE.round` 3) | Every Ashgor holding but its towns and city; the elves' castles, villages and hamlets (17, 4 of them walled) | `path` |
+
+- **A tight yard:** a walled yard or round plan is smaller than its kind's old square (`TRACE.size`: a yard .86, round .92 of it: a fort 24 or 26 tiles, a castle 32 or 34), so its hall fills the back. Places with no wall keep their size.
+- **The hall across the back:** in a yard or round plan the keep is its culture's own hall (`PX.MODEL_LOOK[culture].hall`: a longhouse, a stone hall, an elf hall, a chief's yurt), about a third of the yard wide (`SETTLEMENT.yard.hall`), against the side across from the main gate where that side has no gate and is not the sea.
+- **The bent path:** `path` goes from each gate to the square with one bend, at .35 to .65 of the way by the holding's seed (`SETTLEMENT.bend`), drawn as a dirt path on grass.
+- **A dressed yard** (`SETTLE_YARD`, by culture): the Vale hay, a cart, a woodpile and two fenced plots; the League crates, barrels and a stall; Karn a forge, woodpiles, crates and barrels; the elves a tree house and two flower plots; Ashgor two yurts, woodpiles and hay. Buildings where there is room (a fort's yard may have none); things only on free ground, none in a way.
+- **A port is open to its water** (the design's Riverside, built as a rule of every trace and not a trace of its own): no wall on the water's side, the sea on to the plan's edge, the wall ending in a tower at each shore; a gate on a side that meets the shore keeps clear of it; the keep never on the water's side.
+- **The great tower** is the tower nearest the keep's northern corner that is not a gate's. It is larger than in the first half (a Great tower stands 8 out and 14 up; a Lookout 6 and 10).
+- **Fields** that found no place in 120 tries are now placed on the outermost free ground, down to 3 by 2 tiles: every holding with fields has them.
+- **Counts:** the 49 holdings give 511 pieces (566 before: the yards and round plans are smaller, and a port has no wall on its water).
+- **Checked:** the refactor into `TRACES` and `STREETS` gave every holding's picture the same pixel for pixel before any new shape was switched on. With them on (all 49 holdings measured again): the five towns are unchanged at every wall level; four cities are unchanged without their walls and differ with them by the larger great tower; Saltmere, the League's port city, is now open to its sea; every fort and castle and all but two of the villages and hamlets changed (a new shape, or fields placed where none were). The battle, `rts` and world fingerprints are unchanged.
+- **Not built of §5 and §6:** the traces Long, Two wards and Spur; the streets High street, Ring lane, Grid and Lanes; the keep in an inner ward or on a mound; each culture's own ground; a trace chosen by the land (it comes with step 3, when a plan knows the water and rock beside it).
 
 ## 8. Build order
 
 | Step | What | What moves |
 |---|---|---|
 | 1 | **Built.** Refactor: pieces, `Defences` and `DEFENCES` with today's types only. The same pictures and rules | Nothing: every fingerprint and picture the same |
-| 2 | Traces, streets, the cultures' recipes and their yards, in the holding's own map: the step that should look like the reference sheet. **The cultures' recipes and the great tower are built**; traces, streets and yards are not | The look, and `scenes`, `settlementsiege` |
+| 2 | Traces, streets, the cultures' recipes and their yards, in the holding's own map: the step that should look like the reference sheet. **Built in part:** the cultures' recipes, the great tower, the traces `cut`, `yard`, `round` and the open port, the streets `cross` and `path`, the hall across the back, dressed yards. Not built: Long, Two wards, Spur; High street, Ring lane, Grid, Lanes; each culture's ground | The look, and `scenes`, `settlementsiege` |
 | 3 | The plan onto the world map (the owner's go-ahead of 2026-12-05) | The world fingerprints, re-recorded with a reason each |
 | 4 | Upgrades a piece at a time, damage a piece at a time, the Fortification page | A new saved field (`t.def`, default empty) |
 | 5 | Defences and works in sieges; new wall, gate and tower types as content | The siege's rules; no fingerprint of today's battles |

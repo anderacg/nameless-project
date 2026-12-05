@@ -49,7 +49,7 @@ Kit.suite(({ok,info})=>{
   {const d0=G.day;G.day+=X.scar.days;ok(!SC.of(h)&&!h.scar&&SC.line(h)==='','mended after '+X.scar.days+' days');G.day=d0}
   // ---- a castle and a fort have theirs; the switch off
   for(const k of ['castle','fort']){const c=t.TOWNS.find(z=>z.kind===k&&z.owner&&z.walled());if(!c)continue;t.Timed.of(P,'hostile').extend(c.owner,60);Kit.world();Kit.goTo(c.x,c.y+60);P.siege={town:c.name,days:3};G.bes=c;G.mode='besiege';t.startAssault(c,'siege');if(B()&&B().ready)t.beginFight();const v=B().works;
-   ok(!!v.map&&v.map.S===X.size[k]&&v.houses.length===t.SettlementLayout.of(c).blds.length,'a '+k+'\'s assault on its plan ('+c.name+', '+v.map.S+' tiles, '+v.houses.length+' buildings)');done()}
+   ok(!!v.map&&v.map.S===t.SettlementLayout.of(c).core&&v.map.S<=X.size[k]&&v.houses.length===t.SettlementLayout.of(c).blds.length,'a '+k+'\'s assault on its plan ('+c.name+', '+v.map.S+' tiles, '+v.houses.length+' buildings)');done()}
   X.siege=false;{const b3=assault(s1),w3=b3.works;ok(!w3.map&&w3.c0===Math.round(t.BW*SW.x/cs),'SETTLEMENT.siege off: the wall across an open yard, as before');done()}
  }finally{SW.on=on0;t.FIELD_SIZES.on=fs0;X.siege=sg0;t.B=null}
 });
