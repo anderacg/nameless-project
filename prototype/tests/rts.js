@@ -233,7 +233,7 @@ try{
   ok(document.querySelectorAll('.obtn[data-order] svg.oico').length===4&&document.querySelectorAll('.obtn[data-flag] svg.oico').length===5&&document.querySelector('#bCharge .k').textContent==='G','the orders are icon buttons with their keys (Charge on G: the owner’s layout, doc/UNIT_KITS_DESIGN.md §7b)');
   t.selectGroup(testGroup('inf'));let info=document.getElementById('bInfo').textContent;ok(info.includes(t.groupName(testGroup('inf')))&&/Health \d+ \/ \d+/.test(info)&&/Morale \d+/.test(info)&&/Damage/.test(info),'the selected unit\u2019s details: health, morale, its numbers');
   t.selectGroup('all');info=document.getElementById('bInfo').textContent;ok(/All troops/.test(info)&&info.includes(t.groupName(testGroup('inf')))&&info.includes(t.groupName(testGroup('arc'))),'with everyone selected, a line for each unit');
-  t.battlePause(true);ok(/Paused/.test(document.getElementById('bStatus').textContent),'the top bar says when the battle is paused');t.battlePause(false);
+  /* (a pause is told on its own button, the top bar's word kept as its tip: "Routine pause/speed wording uses the existing control buttons", ui/battlehud.js, 2026-11-23) */t.battlePause(true);{const p=document.getElementById('bPause');ok(p.classList.contains('on')&&p.getAttribute('aria-label')==='Resume battle'&&/Play/.test(p.textContent)&&/Paused/.test(document.getElementById('bStatus').title),'paused: the Pause button is pressed and reads Play ('+p.textContent.trim()+'), the top bar\'s tip says Paused')}t.battlePause(false);
   // the field: rings and lines (counted as they are drawn)
   const spy=f=>{let n=0;const ctx=t.ctx,o0=ctx.ellipse,l0=ctx.lineTo;ctx.ellipse=function(...a){n++;return o0.apply(this,a)};ctx.lineTo=function(...a){n++;return l0.apply(this,a)};f();ctx.ellipse=o0;ctx.lineTo=l0;return n};
   t.selectGroup(testGroup('inf'));const rings=spy(()=>t.drawSelection());ok(rings>=t.grpUnits(testGroup('inf')).length*2,'a ring under every soldier you have selected ('+rings+')');
@@ -421,7 +421,7 @@ t.takeNodeOf(cr,'oneh_third',true);t.talentsOf(cr).pathTo('oneh_whirl').forEach(
   t.stickArrow(e,{vx:100,vy:0});t.stickArrow(e,{vx:100,vy:0});t.stickArrow(e,{vx:100,vy:0});t.stickArrow(e,{vx:100,vy:0});ok(e.stuckA.length===3,'arrows stay stuck in a man (three at most)');
   const sh=B.units.find(u=>u.team===0&&t.tagsOf(u.s).includes('shield'))||me;sh.s={...sh.s,tags:['shield']};sh.dir=Math.PI;sh.inSlot=false;sh.grp=null;B.vfx=[];t.vfxHit({x:sh.x-40,y:sh.y},sh,5,{arrow:true});
   ok(B.vfx.some(p=>p.k==='spark'&&p.col==='#c8945a')&&!B.vfx.some(p=>p.k==='blood'),'an arrow into a shield: splinters, no blood');
-  const h=B.hero,X=t.heroState(),kinds=id=>{B.vfx=[];X.sp=X.mp=999;X.cds={};X.leap=X.dash=null;t.castAbility(h,id,{x:h.x+30,y:h.y});return new Set(B.vfx.map(p=>p.k))};
+  const h=B.hero,X=t.heroState(),kinds=id=>{B.vfx=[];X.sp=X.mp=999;X.cds={};X.leap=X.dash=null;t.castAbility(h,id,{x:h.x+30,y:h.y});if(X.chant)t.chantStep(h,X,X.chant.T+.01);/* (a chanted one goes off when its time is up: data/abilities.js SKILL_CHANT) */return new Set(B.vfx.map(p=>p.k))};
   ok(kinds('whirl').has('swirl'),'Whirlwind: a swirl of blades');ok(kinds('quake').has('crack'),'Earthquake: the ground cracks');ok(kinds('nova').has('frost'),'Frost Nova: frost on the ground');
   ok([...kinds('heal')].includes('ember'),'Healing Light: rising sparkles');ok(kinds('cry').has('shock'),'War Cry: rings of sound');
   X.sp=X.mp=999;X.cds={};t.castAbility(h,'leap',{x:h.x+60,y:h.y});B.vfx=[];let gh=0;for(let j=0;j<15&&X.leap;j++){t.leapStep(h,X,.03);gh+=B.vfx.filter(p=>p.k==='ghost').length}ok(gh>0,'Leap Slam: an afterimage trail ('+gh+')');ok(B.vfx.some(p=>p.k==='crack'),'and the ground cracks where they land');
@@ -449,7 +449,10 @@ t.takeNodeOf(cr,'oneh_third',true);t.talentsOf(cr).pathTo('oneh_whirl').forEach(
   t.rtsOrder(t.BW/4,e.y);ok(!B.groups[testGroup('inf')].run,'and the next order goes back to their pace');t.setOrder('charge');ok(!t.walking(B.groups[testGroup('inf')])&&B.groups[testGroup('inf')].order==='hold','Charge sets them running, and sends them nowhere');
   B.over=true;B.endT=0;t.B=null}
  // the icons: walking (advance), running (charge), a white flag (withdraw), the same flag over a unit that runs
- ok(t.ORDER_ICON.withdraw[0].includes('b')&&t.ORDER_ICON.charge.some(r=>r.includes('b'))&&t.GLYPH.routing,'advance walks, charge runs, withdraw is a white flag (and so is a routed unit\u2019s badge)');
+  // (painted art by name now, not rows of px: ui/icons.js UI_ORDER_ART, UI_STATUS_ART; ui/battlehud.js ORDER_ICON names each order's)
+ {const A=t.UI_ORDER_ART,O=t.ORDER_ICON,art=k=>A[O[k]]&&A[O[k]].join();
+  ok(art('advance')&&art('charge')&&art('withdraw')&&new Set(['advance','charge','withdraw'].map(art)).size===3&&/data-ui-order="withdraw"/.test(t.uiOrderIcon(O.withdraw,16))&&t.UI_STATUS_ART.routing.join()==='truce'&&t.GLYPH.routing,
+   'advance, charge and withdraw each have their own picture ('+['advance','charge','withdraw'].map(art).join(', ')+'); a routed unit\u2019s badge is the white flag')}
  // no flicker: closing on their foes and pointing their weapons, men do not flip their facing or their weapon's angle back and
  // forth from one frame to the next; and the icons follow their groups, never jumping (they may overlap: none here are at blows)
  {P.troops={hum_spear:8};G.mode='world';G.modal=false;t.hidePanel();const L=['orc_grunt','orc_grunt','orc_shield','orc_shield','hum_levy','hum_levy','militia','militia'];G.enc={kind:'party',ref:{cool:0,x:P.x,y:P.y},list:L};

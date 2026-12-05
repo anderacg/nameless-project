@@ -4,9 +4,13 @@
    animation to show the time running out"; 2026-11-04: 5 secs more, and a small close button). On the world map, under your band card (a phone: at the top left, the card hidden):
    the quests you track (world/quests.js QuestTrack.list), each its title, what to do now and which way; a click opens it in your
    Quests; the one marked on the map in gold. Each quest you take shows its note below it for QTRACK.show s, its bar running down (several taken at once: their notes stacked, at most QTRACK.stack, the oldest first; the owner, 2026-10-30): Track adds it
-   to the tracker and marks it, its × (in its top corner) lets it go, as the time does. ---------- */
+   to the tracker and marks it, its × (in its top corner) lets it go, as the time does.
+   A note's time (the owner, 2026-12-05: "the quest track cooldown seems bug"): the seconds it has left to show (left), real ones,
+   counted only while the tracker is on screen: a quest taken in a talk shows its whole time once the window is shut (the time had
+   run under it: 4 s of talk, and the note went with its bar at 40%). Its bar is set by that time each time the tracker is drawn
+   (a bar put back on the page starts over: redrawn at 9 s it stood full, and the note went a second later). ---------- */
 const QTRACK={show:10,fade:.3,gap:8,mapControls:24,stack:3,fold:2,foldKey:'ashmark.qtrack.all'};
-const QT={el:null,pops:[]};
+const QT={el:null,pops:[],at:0,on:false};
 /* ---------- quick access (the owner, 2026-12-02: "For quest tracking make it stick on screen for a quick access icon, equipment as
    well"; "The quest panel should be the old position and new circle buttons should align bottom right"): round icons pinned on
    the map at its bottom right, a column over the bottom bar's buttons and as theirs: Quests opens your Quests (ui/questwindow.js
@@ -66,23 +70,25 @@ function questTrackHUD(){
   let el=QT.el;const host=document.querySelector('.hudlayer');if(!host)return;
   if(!el){el=QT.el=document.createElement('aside');el.id='qtrack';el.className='qtrack';el.setAttribute('aria-label','Road guide and tracked quests');host.appendChild(el);
     el.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){e.stopPropagation();act(b.dataset.act,b.dataset.arg)}})}
-  const scr=document.getElementById('screen'),now=performance.now()/1000;QT.pops=QT.pops.filter(p=>now<p.until);const ps=QT.pops.slice(-QTRACK.stack);
-  const survival=typeof survivalGuide!=='undefined'?survivalGuide.popup():'',ks=QuestTrack.list(),on=G.mode==='world'&&!G.modal&&!scr?.classList.contains('party-open');
+  const scr=document.getElementById('screen'),now=performance.now()/1000,on=G.mode==='world'&&!G.modal&&!scr?.classList.contains('party-open');
+  {const gone=on&&QT.on?Math.max(0,now-QT.at):0;QT.at=now;QT.on=on;for(const p of QT.pops)p.left-=gone;QT.pops=QT.pops.filter(p=>p.left>0)}
+  const ps=QT.pops.slice(-QTRACK.stack),survival=typeof survivalGuide!=='undefined'?survivalGuide.popup():'',ks=QuestTrack.list();
   quickBar.sync(on,host);el.hidden=!on;if(!on){if(el.dataset.sig){el.innerHTML='';el.dataset.sig=''}return}qtPlace(el);
   const rows=trackFold.shown(ks).map(k=>{const L=qtLines(k);return '<button type="button" class="qt-row'+(k===P.track?' on':'')+'" data-act="qt-open" data-arg="'+k+'" title="Open it in your Quests"><b>'+htmlText(L.title)+'</b><small>'+htmlText(L.todo)+'</small>'+(L.way?'<em>'+htmlText(L.way)+'</em>':'')+'</button>'}).join('');
-  const going=p=>now>p.until-QTRACK.fade;
+  const going=p=>p.left<QTRACK.fade;
   const pop=p=>'<div class="qt-pop'+(going(p)?' going':'')+'" role="status" data-k="'+p.k+'"><button type="button" class="qt-x" data-act="qt-hide" data-arg="'+p.k+'" aria-label="Close" title="Close">×</button><span class="qt-new">New quest</span><b>'+htmlText(p.title)+'</b><div class="qt-btns"><button type="button" class="btn sm primary" data-act="qt-track" data-arg="'+p.k+'">Track</button></div><div class="qt-bar"><i style="animation-duration:'+QTRACK.show+'s"></i></div></div>';
   const goal=roadGuide.goal(),note=companyRules.recover?'Resting until ready':goal?htmlText(goal.name)+' · '+htmlText(questWay(goal)):'',guide='<div class="qt-list qt-road"><button type="button" class="qt-row" data-act="road-open" aria-label="Nearby: things found close by, and rest" title="Things found close by, and rest">'+icon('map',14)+' <b>Nearby</b><span class="qt-road-more" aria-hidden="true">›</span>'+'<small>'+(note||'Hunt, camps, ruins · rest')+'</small></button></div>';
   const html=guide+(rows?'<div class="qt-list qt-quests'+(trackFold.all?' qt-all':'')+'">'+trackFold.head(ks.length)+rows+'</div>':'')+(ps.length?'<div class="qt-pops">'+ps.map(pop).join('')+'</div>':'')+survival,sig=html.replace(/ going/g,'')+ps.map(p=>going(p)?'g':'').join('');
   if(el.dataset.sig===sig)return trackFold.fit(el);
-  // (each note's bar keeps running as the rest is drawn afresh: a note already shown is kept as it was)
+  // (a note already shown is kept as it was, the rest drawn afresh; each one's bar, kept or new, from the time it has left)
   const old=new Map([...el.querySelectorAll('.qt-pop')].map(d=>[d.dataset.k,d]));el.innerHTML=html;el.dataset.sig=sig;
-  for(const d of el.querySelectorAll('.qt-pop')){const o=old.get(d.dataset.k);if(o){d.replaceWith(o);o.classList.toggle('going',d.classList.contains('going'))}}
+  for(const d of el.querySelectorAll('.qt-pop')){const o=old.get(d.dataset.k),n=o||d;if(o){d.replaceWith(o);o.classList.toggle('going',d.classList.contains('going'))}
+    const p=QT.pops.find(p=>p.k===n.dataset.k),bar=n.querySelector('.qt-bar i');if(p&&bar)bar.style.animationDelay=(p.left-QTRACK.show)+'s'}
   trackFold.fit(el);
 }
 // a quest taken: its note (a story's step has its story's place in your Quests; one tracked already, none)
 worldOn('quest:new',d=>{const q=d&&d.q;if(!q||q.type==='firststeps'||q.type==='heroambition'||q.story||QuestTrack.list().includes('q'+q.id))return;
-  QT.pops.push({k:'q'+q.id,title:q.title,until:performance.now()/1000+QTRACK.show});if(QT.el)QT.el.dataset.sig='';if(typeof updateHUD==='function'&&WM)questTrackHUD()});
+  QT.pops.push({k:'q'+q.id,title:q.title,left:QTRACK.show});if(QT.el)QT.el.dataset.sig='';if(typeof updateHUD==='function'&&WM)questTrackHUD()});
 onAct('qt-',(a,arg)=>{
   if(a==='qt-fold')trackFold.toggle();
   else if(a==='qt-track'){QuestTrack.set(arg);QT.pops=QT.pops.filter(p=>p.k!==arg)}

@@ -57,9 +57,9 @@ Kit.suite(({ok,info})=>{
  {const f=facts();ok(q('.qw-detail h3').textContent===qb.title&&/Job/.test(q('.qw-meta').textContent)&&/, the .+ of Ashford$/.test(f['Given by'])&&f.Taken==='Day '+d0&&f.Timing==='No time limit'&&f['Turn in']==='At Ashford'&&/gold/.test(f.Reward),
    'a bounty in full: given by '+f['Given by']+', taken '+f.Taken+', '+f.Timing+', turn in '+f['Turn in']+', '+f.Reward);
   ok(/^Break the .+, last seen \d+ tiles [a-z]+(, within \d+ tiles of there \(day \d+\))?; 0 \/ 1 broken/.test(f.Steps)&&/Then report back at Ashford/.test(f.Steps)&&q('.qw-detail [data-act="qw-abandon"]'),'its steps: '+f.Steps+'; a job: Abandon')}
- // a courier: its best-by day, later pays less; paid on arrival
+ // a courier: its best-by day, later pays less; paid as you hand it over there, and under way till then (never "Return to" its home)
  t.act('qw-sel','q'+qc.id);
- {const f=facts();ok(f.Timing==='Best by day '+qc.due+' ('+qc.days+' days left); later pays less'&&f['Turn in']==='Paid on arrival at '+qc.to&&/Carry the letter to /.test(f.Steps)&&!/report back/.test(f.Steps),'a courier: '+f.Timing+', '+f['Turn in'])}
+ {const f=facts();ok(f.Timing==='Best by day '+qc.due+' ('+qc.days+' days left); later pays less'&&f['Turn in']==='Paid when you hand it to '+qc.handTo()&&!/Return to/.test(rowOf('q'+qc.id).textContent)&&/Carry the letter to /.test(q('.qw-detail .fb-qobjective').textContent)&&/Carry the letter to /.test(f.Steps)&&!/report back/.test(f.Steps),'a courier: '+f.Timing+', '+f['Turn in'])}
  // a lord's: given by the lord, where he is; reported to him or at any holding of his realm (as canReportAt)
  t.act('qw-sel','q'+ql.id);
  {const f=facts(),F=t.FACS[lord.fac].n,any=t.TOWNS.filter(h=>t.canReportAt(ql,h));ok(f['Given by'].startsWith(lord.name+' of the '+F)&&f['Turn in']==='To '+lord.name+', or at any holding of the '+F&&any.length>0&&any.every(h=>h.owner===lord.fac),

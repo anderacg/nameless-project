@@ -22,7 +22,7 @@ Kit.suite(({ok})=>{const t=T,P=t.P,G=t.G,Q=t.Questbook;Kit.begin('soldier',23);K
   ok(st>0&&!S.frame(1)&&P.quests.includes(inspect)&&S.timer()?.share>0&&/Inspecting/.test(S.timer().text),'there, a stay begins: its timer over you ('+(S.timer()&&S.timer().text)+', '+st+' s)');
   P.x+=400;S.frame(1);ok(!S.timer()&&P.quests.includes(inspect),'leaving the area stops it, and it starts over');P.x=inspect.to.x;
   {const h=()=>S.held.get(inspect.id)||0,a=h(),q=G.quietEvents,sp=G.speed;G.quietEvents=true;G.speed=3;
-   try{t.updateRoad(t.WORLD_PACE*3,1);ok(Math.abs(h()-a-3)<1e-9,'its timer counts real seconds by the speed set: x1 a second a second ('+(h()-a).toFixed(2)+' s for 1 s at x3)')}
+   try{t.updateRoad(t.WORLD_PACE*3,t.Time.map(1));ok(Math.abs(h()-a-3)<1e-9,'its timer counts game seconds by the speed set, not the map\'s: x1 a real second a second ('+(h()-a).toFixed(2)+' s for 1 s at x3)')}
    finally{G.quietEvents=q;G.speed=sp}}
   S.frame(st/2);ok(P.quests.includes(inspect),'half the stay: still inspecting');
   {let bad='';try{t.ctx.save();t.Speech.draw({x:Math.floor(P.x-t.VW/2),y:Math.floor(P.y-t.VH/2)})}catch(x){bad=x.message}finally{t.ctx.restore()}ok(!bad,'its timer drawn over you, no error'+(bad?': '+bad:''))}

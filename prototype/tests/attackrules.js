@@ -114,7 +114,22 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   //  spear_follow 83ec3708, heavy_follow d11ae43c, sidearm 66f4f808, launches f9eb87b1, ammunition 6d15f0c4, accuracy 8eed8a70,
   //  arc_hit e3dba594, arc_high_miss dce13481, arc_trees d5fce845, flat_hit 3b895e95, magic_splash 8d861f48, web_hit 49bcab8b,
   //  flat_trees 07f93c89, expiry_bounds 0e9ca37b, pause_freeze 8f051728, guard 13d790f6, shot_timing 81591d75)
-  const expected={"reductions":"db4a1a06","dodge":"27f672ad","enemy_kill":"45019bf4","own_losses":"02510a5d","hero_down":"026514ff","companion_down":"c6ff71ee","lord_losses":"afa70c69","melee":"01f4b9fa","spear_follow":"9ef7e81c","heavy_follow":"61711739","sidearm":"7484646c","launches":"8a54e471","ammunition":"85b47adb","accuracy":"41741ee0","arc_hit":"0a624feb","arc_high_miss":"f753adca","arc_trees":"8b794f78","flat_hit":"bd696920","magic_splash":"bd9dce59","web_hit":"32a9017e","flat_trees":"963a72c3","expiry_bounds":"2d75100e","pause_freeze":"e6469910","guard":"1b8178ef","shot_timing":"4969e9b6","moving_draw":"9560f12a"};
+  // (re-recorded 2026-12-05, on purpose, with the owner's leave ("Ok"), on Linux Chromium, none for a battle rule: the 26 of 26 cases
+  //  that stood off their records, each move traced to its commit by measuring every case at the commits between (nothing moved between
+  //  them; measured twice at the head, the same). They were off already by the moves written down at the head of this file and left
+  //  unrecorded then (2026-11-30 the gear rebalance and your hero's speed, 2026-12-01 the skill trees; measured at 99e306e). Two since.
+  //  The backgrounds' smaller starting bonuses (48a2daa "Reduce Ashmark background starting bonuses", in the codex merge cba7e7a,
+  //  2026-12-04; data/progression.js, core/session.js): a veteran soldier's damage bonus 0 for 1, free levels One-Handed 6 for 15 and
+  //  Leadership 3 for 8, 30 gold for 60, no standing at home; your hero's numbers, in each snapshot that holds them (every case begins a
+  //  soldier's game): every case. Crossings kept apart (babc4ed, 2026-12-05; world/worldplace.js placeApart): the world these fights
+  //  begin on moved, 74 crossings for 94 and the roads with them: reductions, enemy_kill, own_losses, lord_losses, heavy_follow,
+  //  launches, accuracy, arc_trees, flat_hit, magic_splash, web_hit, flat_trees, pause_freeze, guard, shot_timing, moving_draw. Were
+  //  reductions db4a1a06, dodge 27f672ad, enemy_kill 45019bf4, own_losses 02510a5d, hero_down 026514ff, companion_down c6ff71ee,
+  //  lord_losses afa70c69, melee 01f4b9fa, spear_follow 9ef7e81c, heavy_follow 61711739, sidearm 7484646c, launches 8a54e471, ammunition
+  //  85b47adb, accuracy 41741ee0, arc_hit 0a624feb, arc_high_miss f753adca, arc_trees 8b794f78, flat_hit bd696920, magic_splash bd9dce59,
+  //  web_hit 32a9017e, flat_trees 963a72c3, expiry_bounds 2d75100e, pause_freeze e6469910, guard 1b8178ef, shot_timing 4969e9b6,
+  //  moving_draw 9560f12a)
+  const expected={"reductions":"929ea143","dodge":"5cd9286f","enemy_kill":"66920931","own_losses":"ace3a4dc","hero_down":"0d7d16a7","companion_down":"7f22ee32","lord_losses":"fe8334b0","melee":"21e5aa68","spear_follow":"85b9c37d","heavy_follow":"af1717df","sidearm":"5a3a9d9a","launches":"98d3d7e3","ammunition":"3d3dcd21","accuracy":"58a2f0c1","arc_hit":"5c8df0da","arc_high_miss":"e7b4d8ed","arc_trees":"1705d804","flat_hit":"aecfa013","magic_splash":"191eb483","web_hit":"92dcbd68","flat_trees":"5827c851","expiry_bounds":"aca92402","pause_freeze":"3c6938ae","guard":"8e1a85e8","shot_timing":"7405da19","moving_draw":"b9f75e23"};
   const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
   const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
   const cases=['reductions','dodge','enemy_kill','own_losses','hero_down','companion_down','lord_losses','melee','spear_follow','heavy_follow','sidearm','launches','ammunition','accuracy','arc_hit','arc_high_miss','arc_trees','flat_hit','magic_splash','web_hit','flat_trees','expiry_bounds','pause_freeze','guard','shot_timing','moving_draw'];

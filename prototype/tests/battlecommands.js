@@ -27,7 +27,17 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   // (own_icon re-recorded 2026-11-01, on purpose: men fill the nearest free place (the owner, 2026-11-01); core/assign.js SLOTFILL, formations.js layForm): its group's
   //  slots go to its men by the least walking in all, not front slots first, so its men's sx, sy differ. With SLOTFILL.on false it
   //  is 64453fda again and the other 18 held both ways. Was 64453fda)
-  const expected={"pick":"723f5db6","select":"2b845867","boxes":"ee514f7a","control_groups":"e621bf86","move":"d888f4e9","queue":"bfed0aaf","attack":"f3d329d3","own_icon":"5db3fe6e","orders":"1d6414ea","flags":"9037748f","formations":"598705cc","line_drag":"10a5c3fc","deployment":"6d667ed5","empty":"b7f1987a","pointer_select":"9699bae8","pointer_orders":"2d1c35c9","pointer_line":"05c3e722","touch":"1e22ee24","keyboard":"b5056072"};
+  // (re-recorded 2026-12-05, on purpose, with the owner's leave ("Ok"), on Linux Chromium, none for a battle rule: the 5 of 19 cases
+  //  that stood off their records, each move traced to its commit by measuring every case at the commits between (nothing moved between
+  //  them; measured twice at the head, the same). They were off already by the moves written down at the head of this file and left
+  //  unrecorded then (2026-11-30 the gear rebalance and your hero's speed, 2026-12-01 the skill trees; measured at 99e306e), move,
+  //  own_icon, touch by those alone. Two since. The backgrounds' smaller starting bonuses (48a2daa "Reduce Ashmark background starting
+  //  bonuses", in the codex merge cba7e7a, 2026-12-04; data/progression.js, core/session.js): a veteran soldier's damage bonus 0 for 1,
+  //  free levels One-Handed 6 for 15 and Leadership 3 for 8, 30 gold for 60, no standing at home; your hero's numbers, in each snapshot
+  //  that holds them (every case begins a soldier's game): none. Crossings kept apart (babc4ed, 2026-12-05; world/worldplace.js
+  //  placeApart): the world these fights begin on moved, 74 crossings for 94 and the roads with them: attack, orders. Were move d888f4e9,
+  //  attack f3d329d3, own_icon 5db3fe6e, orders 1d6414ea, touch 1e22ee24)
+  const expected={"pick":"723f5db6","select":"2b845867","boxes":"ee514f7a","control_groups":"e621bf86","move":"6f0f21e3","queue":"bfed0aaf","attack":"21ff1d99","own_icon":"10e06120","orders":"5a73151e","flags":"9037748f","formations":"598705cc","line_drag":"10a5c3fc","deployment":"6d667ed5","empty":"b7f1987a","pointer_select":"9699bae8","pointer_orders":"2d1c35c9","pointer_line":"05c3e722","touch":"afb8f28e","keyboard":"b5056072"};
   const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
   const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
   const methods=['moveTo','attack','queueTo','hold','withdraw','setWalk','setFlag','setForm','setRun'],original={},calls=[];
