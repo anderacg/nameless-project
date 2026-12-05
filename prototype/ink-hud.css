@@ -99,6 +99,15 @@
 .screen.ink.mobile-world .qtrack .qt-pop .btn.sm{min-height:22px;height:22px;padding:0 8px;font-size:11px}
 .screen.ink.mobile-world .qtrack .qt-pop .qt-x{position:static;order:3;width:16px;height:22px;min-height:0;padding:0;font-size:14px;line-height:1}
 .screen.ink.mobile-world .qtrack .qt-pop .qt-bar{position:absolute;left:6px;right:6px;bottom:1px;height:2px;margin:0}
+/* (the survival card, "Drink is running low": its name, its words and its two buttons one under another, the close at its corner (the
+   owner, 2026-12-05, of a phone: "Fix this button"). The one-line grid above is a new quest's (name, one button, close): the card's
+   words took the button's column and its buttons the close's 16 px, so they hung out past the card, its name squeezed to nothing
+   and the close under its words) */
+.screen.ink.mobile-world .qtrack .qt-pop.qt-survival{display:block;padding:3px 22px 5px 6px}
+.screen.ink.mobile-world .qtrack .qt-pop.qt-survival>b{white-space:normal}
+.screen.ink.mobile-world .qtrack .qt-pop.qt-survival small{margin:2px 0 5px;font-size:10px;line-height:1.3}
+.screen.ink.mobile-world .qtrack .qt-pop.qt-survival .qt-btns{display:flex;flex-wrap:wrap;gap:5px}
+.screen.ink.mobile-world .qtrack .qt-pop.qt-survival .qt-x{position:absolute;top:1px;right:2px;width:20px}
 /* (one quest on a phone, the tracked one (else the first), the rest counted on the tag, as the owner's picture has it: inkhud.js) */
 .screen.ink.mobile-world .qtrack .qt-list:has(.qt-row.on) .qt-row:not(.on),.screen.ink.mobile-world .qtrack .qt-list:not(.qt-road):not(:has(.qt-row.on)) .qt-row:nth-of-type(n+2){display:none}
 .screen.ink.mobile-world .qtrack .qt-head[data-more]:not([data-more=""])::after{content:attr(data-more);margin-left:8px;padding:0 6px;border-radius:3px;background:rgba(226,189,104,.2);color:var(--ink-gold-fg);font-weight:700}

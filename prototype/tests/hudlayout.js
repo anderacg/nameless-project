@@ -27,6 +27,13 @@ Kit.suite(({ok,info})=>{
   click('mapToggle');check('the map drawer open');window.mobileWorldHud.close();hud();
   document.querySelector('.ink-hero').click();hud();ok(scr.classList.contains('party-open'),'the card opens the party\'s details');check('the party\'s details open');
   document.querySelector('.ink-hero').click();hud();check('closed again');
+  // ---- the survival card (the owner, 2026-12-05, its two buttons hung out past it on a phone: "Fix this button"): all of it in the card,
+  // its buttons under its words, the close at its corner (ink-hud.css .qt-survival; it was laid on a new quest's one-line grid)
+  {const S=t.survivalGuide,was=S.offer;try{for(const need of ['water','food']){S.offer={need,goal:{name:'Westbury well',x:t.P.x+64,y:t.P.y-64},until:performance.now()/1000+600};hud();
+    const c=document.querySelector('#qtrack .qt-survival'),b=c&&R(c),K=c?[...c.querySelectorAll('b,small,.btn,.qt-x')]:[],out=K.filter(e=>{const r=R(e);return !r.width||r.left<b.left-.5||r.right>b.right+.5||r.top<b.top-.5||r.bottom>b.bottom+.5}),
+      B=c?[...c.querySelectorAll('.btn')]:[],w=c&&c.querySelector('small'),x=c&&c.querySelector('.qt-x');
+    ok(K.length===5&&!out.length&&B.every(e=>R(e).top>=R(w).bottom)&&R(x).top<R(w).top&&R(x).left>=R(w).right-1,'the survival card ('+need+'): its name, words, two buttons and close all in the card ('+Math.round(b?b.width:0)+' px wide), the buttons under the words, the close at its corner'+(out.length?': out '+out.map(e=>e.className||e.tagName).join(', '):''));
+    check('the survival card up ('+need+')')}}finally{S.offer=was;hud()}}
  }finally{if(t.trackFold.all!==was)t.trackFold.toggle()}
  ok(!ERR.length,'no runtime errors'+(ERR.length?': '+ERR[0]:''));
 });
