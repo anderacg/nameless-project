@@ -17,16 +17,20 @@
 // pixels, its mask made there, and laid over him scaled up as the scene was.
 /* (2026-11-14, the owner: "make building transparent only player unit sprites when traveling", "make sure the transparent building,
    tree looks obvious, right now it like my unit can walkover them"): a building fades only over your own men (another's behind it is
-   hidden, as a wall hides him; a tree still fades over anyone's, as before); what covers one of yours fades to fade, and his hidden
+   hidden, as a wall hides him; a tree still fades over anyone's, as before: depthPic's soft, where trees are pictures); what covers one of yours fades to fade, and his hidden
    part shows through it as a ghost (ghost: its colour, alpha; one hidden min px or more, most a frame; on false: none), his figure drawn again flat in that colour through
    what covers him, so he reads as behind it, never on its roof; rim: drawn as his rim only, a fine px round his hidden part (the
    owner, 2026-11-30: "When climbing at this ankle the tile is bugged": a flat pale patch half over him read as a broken tile; null: flat) */
-const WDEPTH={on:true,eave:3,ghosting:false,rcv:null,fade:.5,ghost:{on:true,col:'#fff1c4',a:.62,min:8,most:30,rim:{col:'#fff1c4',a:.85}},gcv:null,trk:false,di:null,fr:null,pics:[],al:new Map(),cov:new Set(),t:0,cv:null,img:null,C:[],box:[0,0,0,0],boxes:[]};
+const WDEPTH={on:true,eave:3,eps:.01,ghosting:false,rcv:null,fade:.5,ghost:{on:true,col:'#fff1c4',a:.62,min:8,most:30,rim:{col:'#fff1c4',a:.85}},gcv:null,trk:false,di:null,fr:null,pics:[],al:new Map(),cov:new Set(),t:0,cv:null,img:null,C:[],box:[0,0,0,0],boxes:[]};
 // a structure's picture as drawn this frame at (x, y) on the screen (before the shake): its opaque pixels stand by their feet; foot
 // (its row in the picture), one foot for all of it: a tree, a tent or a grave stands whole where it stands (a crown in front of a man
 // behind its trunk, though the crown's own columns end above his feet; the owner, 2026-11-16: "When character walk behind buildings,
 // tree, etc. bring those concept in")
-function depthPic(img,x,y,foot){if(img&&WDEPTH.on)WDEPTH.pics.push([img,Math.round(x),Math.round(y-LIFT_NOW),foot==null?null:Math.round(foot),Math.round(LIFT_NOW)])}// (up by the lift it is drawn at: worldterrain.js liftDraw; its feet compared on the ground, the lift put back)
+function depthPic(img,x,y,foot,soft){if(img&&WDEPTH.on)WDEPTH.pics.push([img,Math.round(x),Math.round(y-LIFT_NOW),foot??null,Math.round(LIFT_NOW),y,!!soft])}// (up by the lift it is drawn at: worldterrain.js liftDraw; its feet compared on the ground, the lift put back)
+// (its feet where it is drawn, y and foot as they are given, to a part of a px: only the mask is on whole px. Each rounded, a tree
+//  at a half px with a half-px foot stood a px lower than it was drawn, its crown over a man level with its trunk or half a px
+//  before it; the owner, 2026-12-05: "the unit or living things gets cut-off or draw incorrectly". Level with it he is before it)
+const picGround=(p,cam)=>(p[5]??p[2]+p[4])+cam.y;
 // (a picture's feet: for each opaque pixel the row its column's run of opaque pixels ends on, -1 where it is clear; kept on it.
 //  A run whose last row goes on opaque sideways, within WDEPTH.eave px, into a column that runs lower stands by that one's foot: a
 //  roof's eave over its wall, a yurt's skirt (the owner, 2026-12-02: "fix the drawing orders": a man behind a hut was drawn over
@@ -51,7 +55,7 @@ function dbRect(x,y,w,h){dbAdd(x,y,w,h);return WDEPTH.fr.call(this,x,y,w,h)}
 function overdrawBox(x0,y0,x1,y1,ox,oy,fy,own,cam,nf){
   const w=x1-x0+1,h=y1-y0+1,wx0=x0+ox,wy0=y0+oy,wx1=x1+ox,wy1=y1+oy,C=WDEPTH.C,AL=WDEPTH.al;C.length=0;
   WorldArt.standing(wx0,wy0,wx1,wy1,(S,k)=>{const f=S.Y+S.E[k*4+3];if(f>fy)C.push([f,S,k])},WorldArt.live());// (in play a chunk not painted yet skipped: nothing of it stands in front yet)
-  for(const p of WDEPTH.pics){const D=picFeet(p[0]),px=p[1]+cam.x,py=p[2]+cam.y;if(py+p[4]+(p[3]??D.foot)>fy&&px<=wx1&&px+D.w>wx0&&py+D.top<=wy1&&py+D.h>wy0)C.push([py+D.foot,null,p])}
+  for(const p of WDEPTH.pics){const D=picFeet(p[0]),px=p[1]+cam.x,py=p[2]+cam.y;if(picGround(p,cam)+(p[3]??D.foot)>fy+WDEPTH.eps&&px<=wx1&&px+D.w>wx0&&py+D.top<=wy1&&py+D.h>wy0)C.push([py+D.foot,null,p])}
   if(!C.length)return;C.sort((a,b)=>a[0]-b[0]);
   {const c=grown(WDEPTH.cv,w,h,64);if(c!==WDEPTH.cv||!WDEPTH.img){WDEPTH.cv=c;WDEPTH.img=new ImageData(c.width,c.height)}}
   const I=WDEPTH.img,M=I.data,st=I.width;for(let y=0;y<h;y++)M.fill(0,y*st*4,(y*st+w)*4);let any=0,hid=0;
@@ -61,10 +65,13 @@ function overdrawBox(x0,y0,x1,y1,ox,oy,fy,own,cam,nf){
       if(r<0){if(dx<cx0||dx>cx1)continue;for(let y=Math.max(cy0,dy);y<=Math.min(cy1,dy-r-1);y++){M[((y-wy0)*st+dx-wx0)*4+3]=A;n++}}
       else{const s=PX.WN_SPR[r],N=s.width,a=s.a,b=s.box;for(let y=Math.max(cy0,dy+b[1]);y<=Math.min(cy1,dy+b[3]);y++){const ro=(y-dy)*N-dx,mo=(y-wy0)*st-wx0;
         for(let x=Math.max(cx0,dx+b[0]);x<=Math.min(cx1,dx+b[2]);x++)if(a[ro+x]){M[(mo+x)*4+3]=A;n++}}}}
-    // (a building's fade is your men's alone: another's behind it hidden whole, though yours behind it, or behind its like, fade it)
-    else{const [img,px,py,ft,L]=k,D=picFeet(img),F=D.F,X=px+cam.x,Y=py+cam.y;key=img;const A=own&&AL.has(key)?Math.round(AL.get(key)*255):255;
-      for(let y=Math.max(wy0,Y+D.top);y<=Math.min(wy1,Y+D.h-1);y++){const ro=(y-Y)*D.w-X,mo=(y-wy0)*st-wx0;for(let x=Math.max(wx0,X);x<=Math.min(wx1,X+D.w-1);x++){const f=F[ro+x];if(f>=0&&Y+L+(ft??f)>fy){M[(mo+x)*4+3]=A;n++}}}}
-    if(n){any=1;hid+=n;if(!nf&&(S||own))WDEPTH.cov.add(key)}}
+    // (a building's fade is your men's alone: another's behind it hidden whole, though yours behind it, or behind its like, fade it;
+    //  soft, a tree or a bush (worldterrain.js propEnt): it fades over anyone's, as one of the standing index does above. Drawn
+    //  finer than a game px they are pictures here, and had come to hide whole whoever was not yours: a camp's man at his chore
+    //  behind a tree was legs under a crown; the owner, 2026-12-05: "the unit or living things gets cut-off")
+    else{const [img,px,py,ft]=k,D=picFeet(img),F=D.F,X=px+cam.x,Y=py+cam.y,G0=picGround(k,cam),fe=fy+WDEPTH.eps;key=img;const mine=own||k[6],A=mine&&AL.has(key)?Math.round(AL.get(key)*255):255;
+      for(let y=Math.max(wy0,Y+D.top);y<=Math.min(wy1,Y+D.h-1);y++){const ro=(y-Y)*D.w-X,mo=(y-wy0)*st-wx0;for(let x=Math.max(wx0,X);x<=Math.min(wx1,X+D.w-1);x++){const f=F[ro+x];if(f>=0&&G0+(ft??f)>fe){M[(mo+x)*4+3]=A;n++}}}}
+    if(n){any=1;hid+=n;if(!nf&&(S||own||k[6]))WDEPTH.cov.add(key)}}
   if(!any)return false;
   const cv=WDEPTH.cv,g=cv.getContext('2d', { willReadFrequently: true }),mem=memCv(),r=mem.r||1;g.putImageData(I,0,0,0,0,w,h);
   if(r>1){// (the scene finer than a game px (render.js sceneRes): the mask brought up to it, the scene's own fine px kept in it)

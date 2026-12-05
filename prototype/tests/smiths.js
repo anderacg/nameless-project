@@ -17,6 +17,11 @@ Kit.suite(({ok,info})=>{
   info(town.name+': '+sm.map(p=>p.name+' '+(p.post?p.post.k:'-')+' '+p.mode).join(', '));
   ok(sm.length===2&&an&&fo,'the smithy of '+town.name+': its two smiths, one\'s post at its anvil, the other\'s at its fire');
   ok(sm.every(p=>TF.atPost(p)&&p.dir===p.post.dir),'at work they stand at their posts, facing their work');
+  // (kept in their yards, never two on one spot: one smith was drawn over the other; the owner, 2026-12-05)
+  {let n=0,least=1e9,where='';for(const h of t.TOWNS){if(!h.lots||!h.lots.some(l=>l.k==='smithy'&&l.st==='built'))continue;Kit.goTo(h.x,h.y+40);TF.of.clear();counted(()=>TF.step(.05));const c=TF.of.get(h),ps=c?c.ppl.filter(p=>p.post):[];
+    for(const a of ps)for(const b of ps)if(a.i<b.i&&a.post.lot===b.post.lot){n++;const d=Math.max(Math.abs(a.post.x-b.post.x),Math.abs(a.post.y-b.post.y));if(d<least){least=d;where=h.name}}}
+   Kit.goTo(town.x,town.y+40);G.clock=t.DAY*work;TF.of.clear();counted(()=>TF.step(.05));
+   ok(n>0&&least>=F.apart,'in every town with a smithy ('+n+' pairs) its two posts stand '+F.apart+' px apart at least (the nearest '+least.toFixed(1)+', '+where+')')}
   {const lot=an.post.lot,m=t.lotModel(town,lot),A=t.Hearths.anvil(m.img,m);
    ok(A&&Math.abs(an.post.at[1]-an.y)<14&&an.post.at[0]-an.x>0&&an.post.at[0]-an.x<12,'the first beside the anvil, its face just before him ('+(an.post.at[0]-an.x).toFixed(1)+' px aside, '+(an.y-an.post.at[1]).toFixed(1)+' px up)')}
   ok(an.where()==='at the anvil'&&fo.where()==='at the forge','where they are: at the anvil, at the forge');

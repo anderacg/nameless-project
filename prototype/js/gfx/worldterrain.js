@@ -254,7 +254,7 @@ function terrainEnts(ents,cam){const r=sceneRes();Wind.read(cam.x+VW/2,cam.y+VH/
     ents.push(p._e&&p._e.r===r?p._e:(p._e=propEnt(p,r)))}}
 let TER_CAM={x:0,y:0};
 // (a prop's entry among what stands: drawn at its lift by fl (liftDraw), what is not flat in the depth's pictures)
-function propEnt(p,r){const X=p.x-p.ax/r,Y=p.y-p.ay/r,w=p.s.width/r,h=p.s.height/r,fl=L=>{const c=TER_CAM,sx=Math.round((X-c.x)*r)/r,sy=Math.round((Y-c.y)*r)/r;Wind.lay(p.s,sx,sy-L,w,h,r,p.low?0:Wind.shift(p));if(!p.low)depthPic(terrainHalf(p.s,r),sx,sy,p.ay/r)};// (its crown by the wind: gfx/wind.js)
+function propEnt(p,r){const X=p.x-p.ax/r,Y=p.y-p.ay/r,w=p.s.width/r,h=p.s.height/r,fl=L=>{const c=TER_CAM,sx=Math.round((X-c.x)*r)/r,sy=Math.round((Y-c.y)*r)/r;Wind.lay(p.s,sx,sy-L,w,h,r,p.low?0:Wind.shift(p));if(!p.low)depthPic(terrainHalf(p.s,r),sx,sy,p.ay/r,true)};// (its crown by the wind: gfx/wind.js)
   return {st:true,x:p.x,y:p.y,r,fl,f:()=>fl(0)}}
 
 // (how deep the tundra's snow lies in its drifts at fine px (fx, fy), 0 to 1, eased: the open frost's ground, its grass clumps thinned under it)
