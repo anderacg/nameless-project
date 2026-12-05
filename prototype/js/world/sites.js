@@ -218,7 +218,10 @@ class Cave extends Site{
    its rolls made then and kept for the fight, as a scout's are; once a visit). Woken, they come out at you at once (fought on the
    map, DoorOut; they barred the way out, no leaving, till the owner, 2026-12-04: "bar the way out, remove it");
    beaten, their treasure is yours; withdrawn from or beaten by, the ruin remembers them (guard: kind, count, level): Attack or
-   Leave, no new roll. Searched, after its cooldown others move in (occ: chosen from RUIN_OCC by its climate and land, seeded by
+   Leave, no new roll. Woken as you search, they come out on the map as a band of beasts of their own (Ruins#rouse; the owner,
+   2026-12-05: "When alert and fight such as search ruin it should keep the monster state in the world right now it just
+   disappears. Also it should treat like other monster battle"): fought as any beast is, they stay about the ruin after, as many
+   as are left; slain by you, the treasure is yours; gone otherwise, it lies unguarded. Searched, after its cooldown others move in (occ: chosen from RUIN_OCC by its climate and land, seeded by
    the ruin and its cycle, cyc), each a cooldown long; cleared, it lies empty a cooldown; theirs is their own loot or bounty,
    never the ruin's treasure. Those that are a site of their own (bandits: a hideout's page; creatures: a cave's; travellers: the
    travellers' rail) are one (occ.s), shown and acted on through it; the others' pages are RUIN_OCC's. Its picture never changes.
@@ -326,6 +329,7 @@ class Ruins extends Site{
   places(r){return this.occSite.places(r)}
   page(r,step){this.settle();const o=this.occ;
     if(this.cleared)return{body:this.about(r)+'<p>Only wind in the stones.</p>'+pageFacts(['Others may shelter here in '+Math.max(1,this.back-G.day)+' days'])};
+    if(this.woke&&!this.looted){const m=this.awake();if(m)return this.wokePage(r,m);delete this.woke;this.free=true}
     if(this.guard)return this.guardPage(r);
     if(!this.looted)return this.treasurePage(r);
     const s=this.occSite,K=RUIN_OCC[o&&o.k||'empty'];if(s){const p=s.page(r,step);return{...p,body:'<p>'+K.line+'</p>'+p.body}}
@@ -354,14 +358,26 @@ class Ruins extends Site{
   guardRoll(){const U=UNDEAD.on,id=U?'undead':caveMonster(this.x,this.y);return{id,n:MONSTERS[id].count[1]+1,lv:monLevel()+1,lead:U&&Math.random()<UNDEAD.lead.ruin}}
   // (out: woken as you search, they come out at you, fought on the map from its door)
   guardFight(g,out){G.site=null;this.id=g.id;this.lv=g.lv;startEncounter({kind:'cave',ref:this,lv:g.lv,list:this.guardList(g),...(out?{door:this.door()}:{inside:Interior.pick(Interior.menOf(this))})})}
-  // searching: woken (unless you hear them first: stirs, or go unheard), the fight at once; else the chest or the old lore
-  search(done){const r=Math.random(),wake=this.stirs||r<RUIN.wake;
+  /* (woken as you search: out of its door onto the map, a band of beasts as any (W.monsters; ruin: this ruin's name; lead: their
+     leader), fought there as any beast is (kind monster, from its door: worldbattle.js DoorOut); after, as many as are left stay
+     about the ruin (its home) as beasts do, at you again as beasts are. Slain by you (monster:slain): the treasure (guardsSlain);
+     gone otherwise: it lies unguarded (free) */
+  rouse(g){G.site=null;const d=this.door(),m=asMonster({id:g.id,x:d.x,y:d.y,hx:this.x,hy:this.y,lv:g.lv,n:this.guardList(g).length,t:0,a:0,cool:0,ruin:this.name,...(g.lead?{lead:true}:{})});
+    W.monsters.push(m);this.woke=true;delete this.stirs;startEncounter({kind:'monster',ref:m,lv:m.lv,list:monsterTroops(m),door:d})}
+  awake(){return W.monsters.find(m=>m.ruin===this.name&&m.n>0)||null}
+  guardsSlain(){delete this.woke;if(this.looted)return;const x=this.lairWon();worldEmit('site:cleared',{site:this});log('In '+this.name+','+x.replace(/<[^>]+>/g,''),'good')}
+  // (its guardians out about it: who and how many; Leave, or meet them on the map)
+  wokePage(r,m){return{body:this.about(r)+'<p class="bad">Its guardians are awake and about the ruins: '+monSay(monsterTroops(m))+', level '+m.lv+'. Beat them and the treasure is yours.</p>'+pageFacts(['Power '+monPower(m)+' vs your '+partyPower()])}}
+  // searching: woken (unless you hear them first: stirs, or go unheard), the fight at once; else the chest or the old lore; its
+  // guardians gone (free), the chest
+  search(done){const r=Math.random(),wake=!this.free&&(this.stirs||r<RUIN.wake);if(this.free)return this.loot(done,'Its guardians gone, the treasure lies unguarded: under a fallen slab you find a sealed chest.'+siteChest(this));
     if(wake&&!this.stirs&&Math.random()<awareChance()){this.stirs=true;train('scout',3);return done('Something stirs below… Your scouts hear it first: whatever guards the treasure is waking. Search anyway, or leave.')}
-    if(wake&&Math.random()>=stealthChance()){log('Stones shift in the dark. The guardians wake!','bad');return this.guardFight(this.lore()||this.guardRoll(),true)}
-    delete this.stirs;this.looted=true;this.cleared=true;this.back=G.day+this.T.respawn;
-    if(wake)return done('Soft-footed, your people slip past the guardians and lift a sealed chest from under their noses.'+siteChest(this));
-    if(r<RUIN.chest)return done('Under a fallen slab you find a sealed chest.'+siteChest(this));
-    gainXp(30,'lore');P.renown+=2;done('No treasure, but the carvings tell of the old kings. You learn much. (+30 XP, +2 renown)')}
+    if(wake&&Math.random()>=stealthChance()){log('Stones shift in the dark. The guardians wake!','bad');return this.rouse(this.lore()||this.guardRoll())}
+    if(wake)return this.loot(done,'Soft-footed, your people slip past the guardians and lift a sealed chest from under their noses.',true);
+    if(r<RUIN.chest)return this.loot(done,'Under a fallen slab you find a sealed chest.',true);
+    gainXp(30,'lore');P.renown+=2;this.loot(done,'No treasure, but the carvings tell of the old kings. You learn much. (+30 XP, +2 renown)')}
+  // (searched: its treasure taken (chest: a chest found), the ruin empty a cooldown)
+  loot(done,say,chest){delete this.stirs;delete this.free;this.looted=true;this.cleared=true;this.back=G.day+this.T.respawn;done(chest?say+siteChest(this):say)}
   // the guardians beaten (engage.js ON_WIN.cave): their treasure, for sure; left or beaten by them, it remembers them
   lairWon(){delete this.guard;delete this.stirs;this.looted=true;const x=' Beyond them lies the treasure.'+siteChest(this);clearPlace(this,this.T.respawn);return x}
   lairLost(e){const M=MONSTERS[this.id];if(!this.looted)this.guard={id:this.id,n:Math.max(1,e.list.length),lv:e.lv,lead:!!M.lead&&e.list.includes(M.lead)}}
@@ -371,7 +387,7 @@ class Ruins extends Site{
     if(this.guard){if(a==='site-ask'){const g=this.guard;railConfirm({title:'Attack the guardians?',sub:this.name,text:monSay(this.guardList(g))+' (level '+g.lv+') stand between you and the treasure.',
         facts:['Power '+this.guardPower(g)+' vs your '+partyPower()],confirm:['site-fight',null,'Attack'],back:['site-tab','home','Back']});return true}
       if(a==='site-fight'){this.guardFight(this.guard);return true}return false}
-    if(!this.looted){
+    if(!this.looted){if(this.woke&&this.awake())return false;
       if(a==='site-search'){this.search(done);return true}
       if(a==='site-lore'&&!this.loreTried()){const ok=Math.random()<loreChance(),g=ok&&(this.lore()||this.guardRoll());G.siteSpy={s:this,lore:true,ok,...(g||{})};
         done(ok?'The carvings warn of what sleeps below: '+monSay(this.guardList(g))+', level '+g.lv+'.':'The carvings are too worn to read.');return true}
@@ -379,6 +395,8 @@ class Ruins extends Site{
     if(this.cleared)return false;const s=this.occSite;if(s)return s.act(a,arg,done);
     const o=this.occ,K=o&&RUIN_OCC[o.k];return !!(K&&K.act&&K.act(this,o,a,arg,done))}
 }
+// (a ruin's guardians, out on the map, slain by you: its treasure, Ruins#guardsSlain)
+worldOn('monster:slain',d=>{const m=d?.monster;if(m?.ruin)W.sites.find(s=>s instanceof Ruins&&s.name===m.ruin)?.guardsSlain()});
 
 /* a crypt (the owner, 2026-12-03: undead "in the ruins or caves or dugeons, crypts"): the restless dead's own (data/undead.js), a
    mausoleum, a barrow or a dungeon's stair by its seed (look: seed % 3, as engine/buildmodels.js crypt draws it; its name by it,

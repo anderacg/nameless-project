@@ -91,7 +91,7 @@ try{
 
  // ---- ruins: the treasure once; then occupants after the cooldown
  const ruins=()=>W.sites.filter(s=>s.type==='ruins'),R0=ruins()[0];
- const fresh=r=>{r.cleared=false;r.looted=false;delete r.occ;delete r.guard;delete r.stirs;r.cyc=0;r.back=0;r.seen=true};
+ const fresh=r=>{r.cleared=false;r.looted=false;delete r.occ;delete r.guard;delete r.stirs;delete r.woke;delete r.free;r.cyc=0;r.back=0;r.seen=true;W.monsters=W.monsters.filter(m=>m.ruin!==r.name)};
  const enter=r=>{world();G.lastSite=null;return t.enterSite(r)};
  const strong=()=>{P.troops={hum_knight:40,hum_long:30};P.hp=null;t.vitals();P.prisoners={}};
  {const r=R0;fresh(r);scout(0);enter(r);ok(G.site===r&&acts()==='site-search:q,site-lore:w','unsearched ruins: Search (Q) and Read the walls (W)');
@@ -143,8 +143,8 @@ try{
  // ---- guardians (back to the early days: their level grows with them)
  G.day=5;const R1=ruins()[1]||ruins()[0];
  {const r=R1;fresh(r);strong();enter(r);rolls([0,.99,.99],()=>t.act('site-search'));const e=G.enc;
-   ok(e&&e.kind==='cave'&&e.ref===r&&e.door&&!e.sealed&&!G.site&&!/bar the way out/.test(q('[data-act="flee"]').title||''),'woken (heard too late, not quiet enough): the fight at once, out of the ruin; the way out not barred (the owner, 2026-12-04: "bar the way out, remove it")');
-   t.act('auto');ok(/Victory/.test(panel())&&/chest holds/.test(panel())&&r.looted&&!r.guard,'beaten: their treasure, guaranteed');done()}
+   ok(e&&e.kind==='monster'&&e.ref?.ruin===r.name&&W.monsters.includes(e.ref)&&e.door&&!e.sealed&&!G.site&&!/bar the way out/.test(q('[data-act="flee"]').title||''),'woken (heard too late, not quiet enough): out of the ruin a band of beasts on the map, the fight at once as with any; the way out not barred (the owner, 2026-12-04: "bar the way out, remove it")');
+   const g0=P.gold,n0=G.msgs.length;t.act('auto');ok(/Victory/.test(panel())&&r.looted&&!r.guard&&!r.woke&&!W.monsters.includes(e.ref)&&P.gold>g0&&G.msgs.slice(n0).some(m=>/chest holds/.test(m.m)),'beaten: their treasure, guaranteed');done()}
  // awareness: warned, you may leave; Search anyway; stealth takes it unheard
  {const r=R1;fresh(r);enter(r);rolls([0,0],()=>t.act('site-search'));ok(!G.enc&&r.stirs&&G.site===r&&/Something stirs below/.test(text())&&q('.rkact[data-act="site-search"] b').textContent==='Search anyway'&&!r.looted,'Awareness: "Something stirs below…", no fight; Search anyway or Leave');
    t.act('site-leave');enter(r);ok(r.stirs&&q('.rkact[data-act="site-search"] b').textContent==='Search anyway','(it stays stirring: leaving and coming back rolls nothing new)');
@@ -153,19 +153,24 @@ try{
  // lore: what guards it, and the fight is that one
  {const r=R1;fresh(r);enter(r);rolls([0],()=>t.act('site-lore'));const y=G.siteSpy,U=y&&t.ST[t.MONSTERS[y.id].unit];
    ok(y&&y.ok&&y.id&&y.n&&y.lv&&/What the carvings say/.test(text())&&q('.rwbody .rcard')&&text().includes(U.n)&&q('.rkact[data-act="site-lore"]').disabled,'Lore: the carvings tell what guards it ('+y.n+' × '+U.n+', level '+y.lv+'); once a visit');
-   strong();rolls([0,.99,.99],()=>t.act('site-search'));ok(G.enc&&G.enc.lv===y.lv&&G.enc.list.length===y.n&&G.enc.list[0]===t.MONSTERS[y.id].unit,'and woken, they are what the carvings said');t.act('auto');done()}
+   strong();rolls([0,.99,.99],()=>t.act('site-search'));ok(G.enc&&G.enc.lv===y.lv&&G.enc.list.length===y.n&&G.enc.list[0]===t.MONSTERS[y.id].unit&&G.enc.ref.n===y.n,'and woken, they are what the carvings said');t.act('auto');done()}
  {const r=R1;fresh(r);enter(r);rolls([.99],()=>t.act('site-lore'));ok(!t.G.siteSpy.ok&&/too worn/.test(text())&&q('.rkact[data-act="site-lore"]').disabled,'Lore failed: too worn to read')}
  // the checks, as Insight shows them
  {const r=R1;fresh(r);const reads=[];for(const n of [0,6]){scout(n);enter(r);reads.push([q('.rkact[data-act="site-search"] small').innerHTML,q('.rkact[data-act="site-lore"] small').innerHTML])}scout(0);
    ok(!/%/.test(reads[0].join())&&/Scouting 2/.test(reads[0][0])&&/\d+% to hear them stir/.test(reads[1][0])&&/\d+% unheard/.test(reads[1][0])&&/\d+% to read them/.test(reads[1][1]),'the checks by Insight: no odds at Scouting 0, the chances at 6 ('+reads[1].map(x=>x.replace(/<[^>]+>/g,'')).join(' | ')+')')}
- // withdrawn from: the ruin remembers them; Attack or Leave, no new roll
- {const r=R1;fresh(r);strong();enter(r);rolls([0,.99,.99],()=>t.act('site-search'));const e=G.enc,n=e.list.length,lv=e.lv,id=r.id;
-   t.concludeEncounter(false,{},0,false,[],{caught:0,got:1,standing:n,fallen:0});ok(r.guard&&r.guard.id===id&&r.guard.n===n&&r.guard.lv===lv&&!r.looted,'withdrawn: the ruin remembers them ('+n+' × '+t.ST[t.MONSTERS[id].unit].n+', level '+lv+')');done();
-   enter(r);const U=t.monSay(r.guardList(r.guard));ok(acts()==='site-ask:q'&&text().includes('Guardians: '+U+', level '+lv)&&q('.nav [data-nav="close"]').dataset.act==='site-leave'&&!q('.rkact[data-act="site-search"]'),'the page shows them: "Guardians: '+U+', level '+lv+'", Attack and Leave only');
-   t.act('site-leave');enter(r);ok(r.guard.n===n&&r.guard.lv===lv&&text().includes('level '+lv),'no new roll on another visit');
-   t.act('site-ask');ok(q('#panel.confirm')&&q('.nav [data-nav="close"]').dataset.act==='site-fight','Attack asks first');t.act('site-fight');
-   ok(G.enc&&G.enc.lv===lv&&G.enc.list.length===n&&!G.enc.sealed,'the fight with them as they were');t.concludeEncounter(false,{},0,true,[]);ok(r.guard&&r.guard.n===n,'beaten by them: still remembered');done();
-   strong();enter(r);t.act('site-fight');t.act('auto');ok(/Victory/.test(panel())&&/chest holds/.test(panel())&&!r.guard&&r.looted,'beaten at last: the treasure');done()}
+ // withdrawn from: they stay on the map, about the ruin, as many as are left (the owner, 2026-12-05: "it should keep the monster
+ // state in the world right now it just disappears"); its page says so, no search; met again on the map, a beast fight as any
+ {const r=R1;fresh(r);strong();enter(r);rolls([0,.99,.99],()=>t.act('site-search'));const e=G.enc,m=e.ref,lv=e.lv;m.n-=1;m.pw=0;const n=m.n;
+   t.concludeEncounter(false,{},0,false,[],{caught:0,got:1,standing:n,fallen:0});done();
+   ok(W.monsters.includes(m)&&m.n===n&&m.lv===lv&&m.ruin===r.name&&Math.hypot(m.hx-r.x,m.hy-r.y)<1&&!r.looted&&!r.guard,'withdrawn: they stay on the map about the ruin, as many as are left ('+n+', level '+lv+')');
+   {const s=t.saveGame(true,'3');t.loadGame('3');const m2=W.monsters.find(x=>x.ruin===r.name);ok(m2&&m2.n===n&&m2.lv===lv,'kept in a save: '+(m2&&m2.n)+' of them')}
+   const r2=W.sites.find(x=>x.name===r.name),m2=W.monsters.find(x=>x.ruin===r.name);enter(r2);ok(/awake and about the ruins/.test(text())&&!q('.rkact[data-act="site-search"]')&&q('.nav [data-nav="close"]').dataset.act==='site-leave','its page: its guardians awake about it, no search; Leave');
+   t.act('site-leave');strong();Kit.goTo(m2.x,m2.y);m2.meet();ok(G.enc&&G.enc.kind==='monster'&&G.enc.ref===m2&&G.enc.list.length===n,'met on the map: a beast fight as any, '+n+' of them');
+   t.act('auto');ok(/Victory/.test(panel())&&r2.looted&&!r2.woke&&!W.monsters.includes(m2),'beaten at last: the treasure');done()}
+ // gone without you (slain by others): the treasure lies unguarded
+ {const r=R1;fresh(r);strong();enter(r);rolls([0,.99,.99],()=>t.act('site-search'));const m=G.enc.ref;t.concludeEncounter(false,{},0,false,[],{caught:0,got:1,standing:m.n,fallen:0});done();
+   W.monsters=W.monsters.filter(x=>x!==m);const g0=P.gold;enter(r);ok(/Search/.test(q('.rkact[data-act="site-search"]')?.textContent||'')&&r.free,'they are gone: Search again');
+   rolls([0,.99,.99],()=>t.act('site-search'));ok(!G.enc&&r.looted&&P.gold>g0&&/unguarded/.test(text()),'and the treasure lies unguarded')}
  // a camp's and a cave's page before your scouts look, and a parley's odds, by Insight
  {const c=t.camps()[0],cv=W.sites.find(s=>s.type==='cave');c.cleared=false;c.bands=[];cv.cleared=false;cv.seen=true;const M=t.MONSTERS[cv.id],out=[];
    for(const n of [0,3,6]){scout(n);enter(c);const a=q('.pg-facts').textContent;enter(cv);out.push([a,q('.rwbody').textContent])}scout(0);

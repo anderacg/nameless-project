@@ -8,13 +8,14 @@ const MON_COUNTS=new WeakMap();
 // (a mixed kind's (its mix: the risen dead's skeletons and archers): its counts by troop, kept by it, made again by monList whenever
 // they no longer add up to its n (made, loaded))
 const monMix=m=>!!monOf(m).mix,sumOf=c=>Object.values(c).reduce((a,b)=>a+b,0);
-const mixCounts=m=>{let c=MON_COUNTS.get(m);if(!c||sumOf(c)!==Math.max(0,m.n)){c=countsOf(monList(monOf(m),Math.max(0,m.n),false));MON_COUNTS.set(m,c)}return c};
+// (lead: its leader with it, a ruin's guardians' (world/sites.js Ruins#rouse), kept while he lives)
+const mixCounts=m=>{let c=MON_COUNTS.get(m);if(!c||sumOf(c)!==Math.max(0,m.n)){c=countsOf(monList(monOf(m),Math.max(0,m.n),!!m.lead));MON_COUNTS.set(m,c)}return c};
 const monsterTroops=m=>monMix(m)?Object.entries(mixCounts(m)).flatMap(([k,n])=>Array(Math.max(0,n)).fill(k)):m.id==='wolf'&&m.alpha&&m.n>0?[WOLF_ALPHA.unit,...Array(m.n-1).fill('wolf')]:Array(Math.max(0,m.n)).fill(monOf(m).unit);
 // A spawn-only roll derived from its lair; no extra draw advances either RNG stream.
 const wolfAlphaAt=m=>m.id==='wolf'&&m.n>1&&PX.hash(Math.round(m.hx),Math.round(m.hy),(WM?.seedNum||0)^m.lv)<WOLF_ALPHA.chance;
 class Monster extends Party{
   get tc(){if(monMix(this))return mixCounts(this);let c=MON_COUNTS.get(this);if(!c){c={};if(this.id==='wolf'&&this.alpha&&this.n>0)c[WOLF_ALPHA.unit]=1;MON_COUNTS.set(this,c)}const a=this.id==='wolf'&&this.alpha&&this.n>0?1:0;if(a)c[WOLF_ALPHA.unit]=1;else delete c[WOLF_ALPHA.unit];c[monOf(this).unit]=Math.max(0,this.n-a);return c}
-  set tc(counts){if(monMix(this)){const M=monOf(this),c={};for(const k in counts)if(monKin(M,k)&&counts[k]>0)c[k]=counts[k];MON_COUNTS.set(this,c);this.n=sumOf(c);this.pw=0;return}const a=this.id==='wolf'?Math.min(1,counts[WOLF_ALPHA.unit]||0):0;if(this.id==='wolf')this.alpha=a;this.n=(counts[monOf(this).unit]||0)+a;MON_COUNTS.set(this,{...counts,...(a?{[WOLF_ALPHA.unit]:a}:{})});this.pw=0}
+  set tc(counts){if(monMix(this)){const M=monOf(this),c={};for(const k in counts)if(monKin(M,k)&&counts[k]>0)c[k]=counts[k];MON_COUNTS.set(this,c);this.n=sumOf(c);this.pw=0;if(this.lead&&!c[M.lead])delete this.lead;return}const a=this.id==='wolf'?Math.min(1,counts[WOLF_ALPHA.unit]||0):0;if(this.id==='wolf')this.alpha=a;this.n=(counts[monOf(this).unit]||0)+a;MON_COUNTS.set(this,{...counts,...(a?{[WOLF_ALPHA.unit]:a}:{})});this.pw=0}
   changed(){const c=MON_COUNTS.get(this);if(c&&monMix(this))this.n=sumOf(c);else if(c){const a=this.id==='wolf'?Math.min(1,c[WOLF_ALPHA.unit]||0):0;if(this.id==='wolf')this.alpha=a;this.n=(c[monOf(this).unit]||0)+a}this.pw=0;super.changed()}
   look(){return{col:'#c58af0',dir:faceDir(this),moving:true,race:ST[monOf(this).unit]?.race}}
   get mapKind(){return 'monster'}

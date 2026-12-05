@@ -225,6 +225,8 @@ The owner, 2026-12-05: "you cannot interact with person if you are far away, sam
 
 Estate workers, lords, patrols, the streets' people and the keepers already talked in the box.
 
+A talk open on the map pauses the world until you leave it, as a lord's does (`Conversation.pauses`, main.js `stepSimulation`; the owner, 2026-12-05: "Talking to anyone will pause the game (like lord interaction)"). A word over a head does not.
+
 ### 11.6 Townsfolk get a little more to say
 
 A townsperson today says one line of gossip (`sceneGossip`). In the box they answer a few rows, from what the game already knows:

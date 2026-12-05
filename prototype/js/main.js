@@ -34,7 +34,7 @@ function stepSimulation(dt){
   if(G.mode==='battle'&&B){updateBattle(heroBeat(dt));openFightWorld(Time.map(dt))}
   else openFightOver();
   if(G.mode==='scene')updateScene(dt);
-  else if(G.mode==='world')updateWorld(Time.map(dt));
+  else if(G.mode==='world'&&!Conversation.pauses())updateWorld(Time.map(dt));// (a talk open: the world waits, story/conversation.js)
   return G.mode===mode;
 }
 // A hidden tab resumes from now, without replaying time spent in the background.

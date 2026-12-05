@@ -363,6 +363,9 @@ class Conversation{
   backTo(){return this.aim?['talk-topic',this.topic,'Back']:this.topic?['talk-topic','','Back']:null}
   // (drawn again as it stands: its own way (again: a lord's audience), else as last shown)
   reshow(){if(this.again)return this.again();if(this.last)this.show(this.last)}
+  // (a talk open on the map: the world waits till you leave it, as with a lord (main.js stepSimulation; the owner, 2026-12-05:
+  // "Talking to anyone will pause the game (like lord interaction)"))
+  static pauses(){return G.mode==='world'&&!ov.hidden&&(DialogueBox.shown()||!!Conversation.now&&G.modal)}
   // a number key: that reply, on the conversation shown (input.js)
   static key(k){if(ov.hidden)return false;const b=panel.querySelector('.talk-replies [data-key="'+k+'"]');if(!b||b.disabled)return false;act(b.dataset.act,b.dataset.arg);return true}
   static save(){return TalkMemory.save()}

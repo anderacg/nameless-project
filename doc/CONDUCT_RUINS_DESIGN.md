@@ -85,6 +85,13 @@ When you choose Rob, the workers decide whether to resist:
 - **If you fail and fight:**
   - **You win:** the treasure they guarded is yours, guaranteed.
   - **You flee:** **the ruin remembers what you found.** The page then shows "Guardians: 4 × Cave Bear, level 5" with **Attack** and **Leave** only; no new roll.
+- **Woken guardians are a band on the map** (2026-12-05; the owner: "When alert and fight such as search ruin it should keep the monster state in the world right now it just disappears. Also it should treat like other monster battle"; `Ruins#rouse`):
+  - they come out of the ruin as a band of beasts of their own (`W.monsters`, marked `ruin` with the ruin's name; `lead` while their Necromancer lives), and the fight is a beast fight like any other (kind `monster`, from the ruin's door), its ending and rolls the same;
+  - withdrawn from or beaten by, they stay about the ruin (its home), as many as are left, kept in saves, and come at you as beasts do; click them to fight again;
+  - while they are out, the ruin's page says so, with no Search;
+  - slain by you (`monster:slain`): the treasure is yours (`Ruins#guardsSlain`);
+  - gone any other way: the treasure lies unguarded; Search finds it with no roll (`free`).
+  - The **Attack** page above stays for guardians met inside, and for older saves.
 
 ## 5. Build notes
 

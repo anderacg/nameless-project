@@ -45,6 +45,13 @@ Kit.suite(({ok})=>{
    t.act('talk-game','folk');ok(cv.lines.some(l=>l.you)&&!Kit.q('[data-act="talk-game"]'),'asked where the game is, they tell: "'+cv.lines[cv.lines.length-1].html+'"');t.act('talk-folk-leave');
    free();h.st='stalk';h.meet();ok(!G.modal&&!!C.said(h),'stalking: they hush you over their heads ("'+C.said(h)+'")');h.meet();ok(!G.modal,'and stay hushed')}
   finally{t.Hunters.list=t.Hunters.list.filter(x=>x!==h);free()}}
+ // ---- a talk pauses the world till you leave it, as a lord's does (the owner, 2026-12-05: "Talking to anyone will pause the game
+ // (like lord interaction)"); a word over a head does not
+ {const town=t.TOWNS.find(x=>!x.gone&&!t.hostileTo(x.owner)),h=t.Hunters.make(town,0);h.st='out';Kit.goTo(town.x+40,town.y+40);h.x=P.x+3;h.y=P.y;free();t.Hunters.list.push(h);
+  try{h.meet();const c0=G.clock;for(let i=0;i<10;i++)t.stepSimulation(.05);ok(t.Conversation.pauses()&&G.clock===c0,'talking: the world waits (the clock at '+c0.toFixed(2)+')');
+   t.act('talk-folk-leave');for(let i=0;i<10;i++)t.stepSimulation(.05);ok(!t.Conversation.pauses()&&G.clock>c0,'left: the world goes on');
+   free();h.st='stalk';h.meet();const c1=G.clock;for(let i=0;i<10;i++)t.stepSimulation(.05);ok(!!C.said(h)&&G.clock>c1,'a word over their heads: the world goes on')}
+  finally{t.Hunters.list=t.Hunters.list.filter(x=>x!==h);free()}}
  // ---- refugees, in the dialogue box: their plea said, your deeds the replies
  {const src=t.TOWNS.find(x=>!x.gone&&x.owner),dst=t.TOWNS.find(x=>!x.gone&&x!==src),r=t.sendRefugees(src,dst,'hunger');Kit.goTo(src.x+60,src.y+60);r.x=P.x;r.y=P.y;free();
   t.refugeeMeet(r);const cv=t.Conversation.now;ok(cv?.sp.role==='refugee'&&Kit.q('[data-act="rf-rob"]')&&/Refugees from/.test(Kit.text())&&cv.lines.some(l=>/left/.test(l.html)),'refugees met: a talk, their plea and your deeds');
