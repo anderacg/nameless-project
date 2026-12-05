@@ -101,10 +101,13 @@ class TownFolk{
   /* a post at lot l, by its door's spot s (TOWNFOLK.craft k): beside its anvil facing it, his feet at its foot, or before its fire
      (gfx/hearths.js Hearths: found in its model's pixels), on the map: {k, lot, x, y, dir, at: [x, y] where his work is}; null: none
      there, or too far from the door to walk to straight */
-  static post(C,t,l,s,k){const Q=TOWNFOLK.craft[k];if(!Q||typeof Hearths==='undefined')return null;const m=lotModel(t,l),N=l.n*TILE,[bx,by,bn]=lotDrawBox(l,l.x*TILE,(l.y+l.n)*TILE,N),q=bn/m.cell;
+  static post(C,t,l,s,k,jobs){const Q=TOWNFOLK.craft[k];if(!Q||typeof Hearths==='undefined')return null;const m=lotModel(t,l),N=l.n*TILE,[bx,by,bn]=lotDrawBox(l,l.x*TILE,(l.y+l.n)*TILE,N),q=bn/m.cell;
     let o=null;if(k==='anvil'){const A=Hearths.anvil(m.img,m);if(A){const [x0,y0,x1]=A.face;o={x:bx+x0*q-Q.off,y:by+(A.foot+1)*q,dir:1,at:[bx+(x0+x1)/2*q,by+y0*q]}}}
     else{const F=Hearths.pix(m.img,m);if(F){const [x0,y0,w]=F.box,cx=bx+(x0+w/2)*q;o={x:cx+Q.off,y:by+(F.foot+1)*q,dir:-1,at:[cx,by+y0*q]}}}
     if(!o)return null;const d=C.walk.mid(s.area[0]),X=l.x*TILE+2,Y=l.y*TILE+2,E=(l.x+l.n)*TILE-2,S=(l.y+l.n)*TILE-2;o.x=clamp(o.x,X,E);o.y=clamp(o.y,Y,S);
+    // (kept in the yard, two posts of one lot could come to one spot, one smith drawn over the other: the later one stands
+    //  TOWNFOLK.apart px aside, facing his work; the owner, 2026-12-05: "the unit or living things gets cut-off or draw incorrectly")
+    {const A=TOWNFOLK.apart,b=(jobs||[]).find(j=>j.post&&j.post.lot===l&&Math.abs(j.post.x-o.x)<A&&Math.abs(j.post.y-o.y)<A);if(b){o.x=b.post.x-A>=X?b.post.x-A:b.post.x+A;o.dir=o.at[0]>=o.x?1:-1}}
     // (its way in: the door's own tile, then straight into the lot's yard before it, so never across another lot)
     o.way=[d,{x:clamp(d.x,X,E),y:clamp(d.y,Y,S)}];return Math.hypot(o.x-d.x,o.y-d.y)<=3*TILE?Object.assign(o,{k,lot:l}):null}
   // (at work at his post, and there now)
@@ -122,7 +125,7 @@ class TownFolk{
     for(const l of lots){const k=l.k==='nook'?l.type:INNER.includes(l.k)&&bldLv(t,l.k)>0?l.k:null,J=k&&F.work[k];
       if(l.k==='house'||l.k==='centre'){const s=this.door(C,l),room=l.k==='house'?lotHouseholds(t,l)*HOUSING.household:HOUSING.centre[l.type]||0;if(s&&room>0)homes.push([s,room])}
       if(!J)continue;const s=this.door(C,l,k==='brewery'||k==='market'?2:1);if(!s)continue;
-      if(k==='well')well.push(s);if(k==='market')C.market=s;if(k==='brewery')C.tavern=s;for(let n=0;n<J.n;n++)jobs.push({n,k,s,J,post:J.at?this.post(C,t,l,s,J.at[n%J.at.length]):null})}
+      if(k==='well')well.push(s);if(k==='market')C.market=s;if(k==='brewery')C.tavern=s;for(let n=0;n<J.n;n++)jobs.push({n,k,s,J,post:J.at?this.post(C,t,l,s,J.at[n%J.at.length],jobs):null})}
     if(!homes.length)homes.push([C.square,1]);jobs.sort((a,b)=>a.n-b.n);
     C.noon=[C.square,C.market,...well].filter(Boolean);C.errands=[C.square,...well];
     const N=this.count(t),kids=Math.round(N*F.child),work=Math.min(jobs.length,N-kids-Math.round((N-kids)*F.folk)),room=homes.reduce((a,h)=>a+h[1],0),D=F.day,span=a=>a[0]+R()*(a[1]-a[0]);

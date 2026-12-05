@@ -83,11 +83,14 @@ class WorldCombat{
   static remaining(b,n){return Math.max(0,n-(this.live(b)?b.worldWarXp||0:0))}
   static wildlifeRewards(b){const wild=b.hunt||b.wild;if(!wild)return;for(const c of wild.herds){const n=wild.animals.filter(u=>u.herd===c&&u.hp<=0&&!u.left).length;if(n)huntRewards(c,n,this.live(b)?n*CRITTERS[c.id].xp:b.worldHuntXp?.get(c)||0)}}
   // Cosmetic only: real gains are already paid. Merge practice by recipient, without numbers or popup logs.
+  // Practice shows only at a death (the owner, 2026-12-05: "disable the proficiency gain effect when attacking? Just only show it when
+  // unit dies"): a blow's own practice raises no mote, the kill's does (killed: its origin the one who fell). The gain itself is as it was.
   static notice(label,n,character){
     if(!this.live()||!(n>0))return;
     const to=character?B.units.find(u=>u.unit===character&&(u.hero||u.comp||B.groups[u.grp]?.player)):B.hero;
     if(!to||to.hp<=0||to.left)return;
-    const kind=label==='XP'?'xp':'proficiency',L=B.worldRewards||(B.worldRewards=[]),R=WORLD_REWARD;
+    const kind=label==='XP'?'xp':'proficiency';if(kind==='proficiency'&&!B.worldRewardOrigin)return;
+    const L=B.worldRewards||(B.worldRewards=[]),R=WORLD_REWARD;
     if(L.some(f=>f.to===to&&f.kind===kind&&f.age<R.merge))return;
     const serial=B.worldRewardSerial=(B.worldRewardSerial||0)+1,k=worldEffectScale(),from=B.worldRewardOrigin,a=hash(serial,to.id||0,712)*Math.PI*2;
     if(L.length>=R.max)L.shift();

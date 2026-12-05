@@ -55,7 +55,10 @@ try{
     ok(inM>20&&same===inM&&was>10,'over it the deck\'s own pixels: '+same+' of '+inM+' px of the deck in its box as the frame without it ('+was+' were the boat\'s, drawn over the deck before)');
     ok(!out,'and nothing else on the screen changed ('+out+' px)')}
    // ---- away from the bridges: as before
-   {const z=ports[0],dk=z&&t.dockOf(z);if(dk){const s=t.asShip({k:'fish',home:z.name,x:(dk.tx+.5)*TILE,y:(dk.ty+.5)*TILE,path:[],i:0,seed:3,dir:-1,state:'fish',until:1e9,big:false}),far=!t.decksOver(s,t.shipSprite(s));
+   // (the port whose dock lies farthest from any bridge: the first port's, Saltmere's, has had the city's bridge on its screen since
+   //  2026-12-05, the crossings kept apart, and the frame there is not the boat's alone)
+   {const off=z=>{const dk=t.dockOf(z);return dk?Math.min(...br.flatMap(c=>[c.i,c.j]).map(i=>Math.hypot(i%MW-dk.tx,((i/MW)|0)-dk.ty))):-1},z=ports.slice().sort((p,q)=>off(q)-off(p))[0],dk=z&&t.dockOf(z);
+    if(dk){const s=t.asShip({k:'fish',home:z.name,x:(dk.tx+.5)*TILE,y:(dk.ty+.5)*TILE,path:[],i:0,seed:3,dir:-1,state:'fish',until:1e9,big:false}),far=!t.decksOver(s,t.shipSprite(s));
      clear();P.x=s.x;P.y=s.y+40;t.reveal();W.ships=[s];const A=shot(),B=forced(shot);let d=0;for(let i=0;i<A.length;i++)if(A[i]!==B[i])d++;
      ok(far&&!d,'a boat away from the bridges is under none, and drawn as before: pixel-identical ('+d+' bytes)')}}
    // ---- at the screen's 3x: the deck put back on the scene's whole pixels (a boat at a fraction of a pixel)

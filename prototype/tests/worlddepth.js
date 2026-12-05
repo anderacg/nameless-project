@@ -1,10 +1,10 @@
 'use strict';
 // World depth (doc/WORLD_DESIGN.md §12.5, gfx/depth.js): what stands in front of a figure on the map is drawn again over it. The
-// chunks' standing index (engine/worldnature.js standIndex, WorldArt.standing) and the structures' pictures give what stands; each
+// frame's depth pictures give what stands (depthPic: the trees and bushes as drawn, worldterrain.js propEnt, and the structures); each
 // figure, once drawn, has the kept scene's pixels put back over it where something whose foot is lower stands. A party behind a
 // tree is under its crown; every figure in your sight shows through at WDEPTH.fade, fading there smoothly (yours,
-// an enemy's, a beast's alike); one in front has nothing over it; banners and labels stay on top; nothing outside your sight changes (the fog);
-// the index is the same after the map is painted afresh. The structures' shadows are their own pictures, laid in one pass as
+// an enemy's, a beast's alike); one in front has nothing over it; banners and labels stay on top; nothing outside your sight changes (the fog).
+// The structures' shadows are their own pictures, laid in one pass as
 // one mask (two never darken each other). Each case compares the frame with the depth on, off (WDEPTH.on: figures over all, as
 // before) and without the figure (the scene), at one held clock (performance.now), so only the depth differs.
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),info=m=>o.push('INFO '+m),t=T,G=t.G,P=t.P,W=t.W,pn=performance.now,r0=Math.random;let now=1e7;
@@ -13,15 +13,26 @@ try{
  Math.random=t.seeded(11);t.act('begin','soldier');G.quietEvents=true;G.mode='world';G.modal=false;t.hidePanel();G.encCool=1e9;G.clock=t.DAY*.3;P.troops={hum_spear:14,hum_bow:6};
  performance.now=()=>now;
  const D=t.WDEPTH,WA=t.WorldArt,TILE=t.TILE,MW=t.MW,MH=t.MH,VW=t.VW,VH=t.VH,tAt=(x,y)=>t.tiles[y*MW+x];
+ D.ghost.on=false;// (the ghost over one of yours, hidden, has its own suite: frontcover.js)
+ t.SEEN_FADE.on=false;// (a man out of your sight gone at once, not fading out over the next frames: marchdraw.js SeenFade)
  const park=()=>{for(const q of [...W.lords,...t.bandits,...W.monsters,...W.critters,...(W.patrols||[])]){q.x=-999;q.y=-999}W.folk=[];W.caravans=[];W.refugees=[];W.ships=[];W.fights=[];P.stay=null;P.tx=P.ty=null;G.chase=null};
  // (the fades settled: frames 50 ms apart; then frames at one clock: no fade moves, nothing animates)
  const settle=()=>{D.on=true;D.al.clear();D.cov.clear();D.t=0;for(let i=0;i<12;i++){now+=50;t.drawWorld()}};
- const grab=on=>{D.on=on;t.drawWorld();D.on=true;return t.ctx.getImageData(0,0,VW,VH).data};
+ // (the frame in game px: the screen may be finer (core.js VS), each game px read at its first screen px)
+ const shot=()=>{const k=Math.round(t.ctx.canvas.width/VW)||1,src=t.ctx.getImageData(0,0,VW*k,VH*k).data;if(k===1)return src;const out=new Uint8ClampedArray(VW*VH*4);
+   for(let y=0;y<VH;y++)for(let x=0;x<VW;x++){const a=(y*k*VW*k+x*k)*4,b=(y*VW+x)*4;out[b]=src[a];out[b+1]=src[a+1];out[b+2]=src[a+2];out[b+3]=src[a+3]}return out};
+ const grab=on=>{D.on=on;t.drawWorld();D.on=true;return shot()};
  const same=(a,b,i)=>a[i]===b[i]&&a[i+1]===b[i+1]&&a[i+2]===b[i+2];
- // (what stands in front of feet fy within a canvas box, from the index: a set of canvas pixels)
- const front=(box,fy)=>{const c=G.cam,m=new Set(),[x0,y0,x1,y1]=box;for(const e of WA.standing(x0+c.x,y0+c.y,x1+c.x,y1+c.y)){if(e.y<=fy)continue;const b=e.box;
+ // (what stands on the map's rect: the painted chunks' trees and bushes (worldterrain.js propEnt: each a depth picture as it is
+ //  drawn; the standing index holds no sprites since the atlas), as the index gave them: its foot, its picture's opaque px, its box)
+ const opq=new WeakMap(),opaque=s=>{let a=opq.get(s);if(!a)opq.set(s,a=Uint8Array.from(t.picFeet(s).F,v=>v>=0?1:0));return a};
+ const stood=(x0,y0,x1,y1)=>{const out=[];for(const c of WA.chunks.values())for(const p of c.props||[]){if(p.low)continue;const r=c.fr||1,s=t.terrainHalf(p.s,r),dx=Math.round(p.x-p.ax/r),dy=Math.round(p.y-p.ay/r);
+   if(dx>x1||dx+s.width<=x0||dy>y1||dy+s.height<=y0)continue;out.push({y:p.y,s:{a:opaque(s),width:s.width},dx,dy,box:[dx,dy,dx+s.width-1,dy+s.height-1]})}return out};
+ // (what stands in front of feet fy within a canvas box: a set of canvas pixels)
+ const camPx=()=>({x:Math.floor(G.cam.x),y:Math.floor(G.cam.y)});// (the scene's whole px: the camera follows you to a part of one)
+ const front=(box,fy)=>{const c=camPx(),m=new Set(),[x0,y0,x1,y1]=box;for(const e of stood(x0+c.x,y0+c.y,x1+c.x,y1+c.y)){if(e.y<=fy)continue;const b=e.box;
    for(let y=Math.max(b[1],y0+c.y);y<=Math.min(b[3],y1+c.y);y++)for(let x=Math.max(b[0],x0+c.x);x<=Math.min(b[2],x1+c.x);x++){if(e.s&&!e.s.a[(y-e.dy)*e.s.width+x-e.dx])continue;m.add((y-c.y)*VW+x-c.x)}}return m};
- const behind=(box,fy)=>WA.standing(box[0]+G.cam.x,box[1]+G.cam.y,box[2]+G.cam.x,box[3]+G.cam.y).filter(e=>e.y<=fy).length;
+ const behind=(box,fy)=>{const c=camPx();return stood(box[0]+c.x,box[1]+c.y,box[2]+c.x,box[3]+c.y).filter(e=>e.y<=fy).length};
  // a figure's pixels: on, off, the scene without it (hide/show it); in its box, those it drew (off differs from the scene)
  const look=(q,fy,hide,show)=>{settle();const on=grab(true),box=D.boxes.find(b=>b[4]===fy),off=grab(false);hide();const z=grab(true);show();if(!box)return null;
    const px=[];for(let y=box[1];y<=box[3];y++)for(let x=box[0];x<=box[2];x++){const i=(y*VW+x)*4;if(!same(off,z,i))px.push(y*VW+x)}return{on,off,z,box,px}};
@@ -31,7 +42,7 @@ try{
  // front of him (lord): nothing standing whose foot is lower over his box and round it, and no kept-clear ground there (a holding's
  // buildings and yards, whose pictures stand before him, roads). The wood's fringe (engine/worldnature.js PX.WN_FRINGE) and a
  // generated world's sparse edges set bushes and lone trees on that ground, so the spot is looked for along the edge)
- const spot=(x,y)=>{for(let dy=3;dy<=9;dy++)for(let dx=-8;dx<=24;dx+=2){const lx=x*TILE+dx,ly=(y+1)*TILE+dy,r=[lx-24,ly-18,lx+24,ly+6];if(WA.standing(...r).some(e=>e.y>ly))continue;
+ const spot=(x,y)=>{for(let dy=3;dy<=9;dy++)for(let dx=-8;dx<=24;dx+=2){const lx=x*TILE+dx,ly=(y+1)*TILE+dy,r=[lx-24,ly-18,lx+24,ly+6];if(stood(...r).some(e=>e.y>ly))continue;
    let cl=false;for(let Y=r[1];Y<=r[3]&&!cl;Y++)for(let X=r[0];X<=r[2];X++)if(t.isClear(X,Y)){cl=true;break}if(!cl)return[lx,ly]}return null};
  let edge=null,lord=null;for(let y=6;y<MH-6&&!edge;y++)for(let x=6;x<MW-6;x++)if([[0,0],[0,-1],[-1,0],[1,0],[-1,-1],[1,-1]].every(([a,b])=>tAt(x+a,y+b)===t.T_FOREST)&&[[0,1],[0,2],[-1,1],[1,1],[2,1],[3,1],[3,2],[2,2]].every(([a,b])=>tAt(x+a,y+b)===t.T_OPEN)&&(lord=spot(x,y))){edge=[x,y];break}
  ok(deep.length>20&&edge,'a deep wood ('+deep.length+' tiles 7 x 5 deep) and a wood\'s south edge onto open ground ('+edge+'; a lord\'s spot before it '+lord+') to stand in');
@@ -44,27 +55,31 @@ try{
   park();const tw=t.townBy('Ashford');P.x=tw.x+40;P.y=tw.y+30;settle();const cam=G.cam,AL=D.al,hold=[...D.pics];
   const alpha=own=>{D.pics.length=0;D.pics.push([hut,40,40,null,0]);AL.set(hut,.5);t.overdrawBox(40,40,59,59,cam.x,cam.y,cam.y+39,own,cam,true);const st=D.img.width;return D.img.data[((10*st)+10)*4+3]};
   const mine=alpha(true),theirs=alpha(false);AL.delete(hut);D.pics.length=0;D.pics.push(...hold);
-  ok(mine===128&&theirs===255,'a house faded over your men: over yours it shows at '+(mine/255).toFixed(2)+', over another\'s whole ('+(theirs/255).toFixed(2)+'): he stays hidden behind it')}
- // ---- the index: the same after the map is painted afresh; sorted by foot; small
- {const cap0=WA.cap;WA.cap=WA.cols*WA.rows;const sum=()=>{let n=0,spr=0,rock=0,h=2166136261,sorted=true,bytes=0;for(let cy=0;cy<WA.rows;cy++)for(let cx=0;cx<WA.cols;cx++){WA.standing(cx*512,cy*512,cx*512,cy*512,()=>{});const S=WA.chunks.get(cy*WA.cols+cx).n.stand;
-     n+=S.n;bytes+=S.bytes;for(let k=0;k<S.n;k++){if(S.E[k*4+2]>=0)spr++;else rock++;if(k&&S.E[k*4+3]<S.E[k*4-1])sorted=false}for(let i=0;i<S.E.length;i++)h=Math.imul(h^(S.E[i]&65535),16777619)>>>0}return{n,spr,rock,h,sorted,bytes}};
-  const a=sum();WA.invalidate();const b=sum();WA.cap=cap0;
-  ok(a.n===b.n&&a.h===b.h&&a.sorted&&a.spr>30000&&a.rock>1000,'the standing index: '+a.spr+' sprites (trees, small things standing; crossing a chunk\'s edge, in each) and '+a.rock+' column runs of rock, sorted by foot; the same after the map is painted afresh ('+b.n+', '+(a.h===b.h?'same':'differs')+')');
-  ok(a.bytes/a.n<16,'it costs '+(a.bytes/a.n).toFixed(1)+' bytes an entry, '+(a.bytes/1048576).toFixed(2)+' MB over the whole classic map ('+WA.cols*WA.rows+' chunks)');
-  info('index: '+a.n+' entries, '+(a.bytes/1024).toFixed(0)+' KB')}
- // ---- an enemy band behind the wood's edge: the crowns before it fade as over yours (WDEPTH.fade)
- {park();const [x,y]=edge;P.x=x*TILE+8+30;P.y=(y+1)*TILE+12;P.dir=-1;const b=t.bandits[0];b.n=12;b.fight=null;b.x=x*TILE+8;b.y=y*TILE+7;const by=b.y;
-  const L=look(b,by,()=>{b.x=-999},()=>{b.x=x*TILE+8});
-  if(!L)ok(false,'the band behind the trees is drawn');else{const m=front(L.box,by);let inM=0,cov=0,bad=0,free=0;for(const p of L.px){const i=p*4;if(m.has(p)){inM++;if(near(L.on,L.off,L.z,i))cov++;else bad++}else if(!same(L.on,L.off,i))free++}
+  ok(mine===128&&theirs===255,'a house faded over your men: over yours it shows at '+(mine/255).toFixed(2)+', over another\'s whole ('+(theirs/255).toFixed(2)+'): he stays hidden behind it')
+  // ---- a picture's feet where it is drawn, to a part of a px: a tree at a half px with a half-px foot (the map finer than a game px)
+  // stood a px lower than drawn, its crown over a man level with its trunk; a tree or a bush fades over anyone's (the owner, 2026-12-05)
+  {const tree=pic(15,14,[[0,0,15,9],[6,9,3,5]]),held=[...D.pics],on0=D.on;D.on=true;D.pics.length=0;t.depthPic(tree,40.5,40.5,13.5,true);const e=D.pics[0];
+   const hid=fy=>t.overdrawBox(40,40,59,59,cam.x,cam.y,cam.y+fy,false,cam,true)||0,level=hid(54),half=hid(54.4),behind=hid(53.5);
+   ok(e&&e[5]===40.5&&e[3]===13.5&&level===0&&half===0&&behind>100,'a tree drawn at 40.5 with its foot 13.5 px down stands at 54: a man level with it, or before it, has nothing over him ('+level+', '+half+' px), one half a px behind is under its crown ('+behind+' px)');
+   const al=soft=>{D.pics.length=0;t.depthPic(tree,40,40,13,soft);AL.set(tree,.5);t.overdrawBox(40,40,59,59,cam.x,cam.y,cam.y+50,false,cam,true);const st=D.img.width;return D.img.data[((5*st)+5)*4+3]};
+   const soft=al(true),hard=al(false);AL.delete(tree);D.pics.length=0;D.pics.push(...held);D.on=on0;
+   ok(soft===128&&hard===255,'a tree faded: over another\'s man behind it too it shows at '+(soft/255).toFixed(2)+' (a building\'s like whole, '+(hard/255).toFixed(2)+')')}}
+ // ---- an enemy band in the deep wood: the crowns before it fade as over yours (WDEPTH.fade)
+ // (a spot of the wood where crowns stand before its men: looked for among a few, its men's places their own)
+ {park();const b=t.bandits[0];b.n=12;b.fight=null;P.dir=-1;let L=null,R=null;
+  for(const [x,y] of deep.filter((q,i)=>i%Math.max(1,Math.floor(deep.length/10))===0)){P.x=x*TILE+8+30;P.y=(y+1)*TILE+12;b.x=x*TILE+8;b.y=y*TILE+7;const by=b.y;
+   L=look(b,by,()=>{b.x=-999},()=>{b.x=x*TILE+8});if(!L)continue;const m=front(L.box,by);let inM=0,cov=0,bad=0,free=0;for(const p of L.px){const i=p*4;if(m.has(p)){inM++;if(near(L.on,L.off,L.z,i))cov++;else bad++}else if(!same(L.on,L.off,i))free++}
+   R={inM,cov,bad,free};if(inM>15)break}
+  if(!L)ok(false,'the band behind the trees is drawn');else{const {inM,cov,bad,free}=R;
    /* (a band is its marchers now (world/march.js), each faded by its own feet: a few of its pixels stand before a crown, not behind it) */
    ok(inM>15&&cov>=inM*.6&&!free,'an enemy band behind trees: the crowns in front of it ('+inM+' of its '+L.px.length+' px) fade to '+F+' over it ('+cov+'; '+bad+' not), the rest of it untouched ('+free+' changed)');
    const V=t.vis(),px0=P.x-G.cam.x,py0=P.y-G.cam.y;let inS=0,outS=0;for(let i=0;i<VW*VH;i++){if(same(L.on,L.off,i*4))continue;if(Math.hypot(i%VW-px0,(i/VW|0)-py0)<=V)inS++;else outS++}
    ok(inS>0&&!outS,'outside your sight nothing changes: the depth changed '+inS+' px within your sight, '+outS+' beyond it')}}
  // ---- hidden by the fog: a band in the wood out of your sight is not drawn, so nothing of it shows
- {park();const [x,y]=deep[0];P.x=x*TILE+8;P.y=y*TILE+8;const b=t.bandits[0];b.x=P.x+t.vis();b.y=P.y-2;settle();const on=grab(true),off=grab(false);let d=0;for(let i=0;i<VW*VH*4;i+=4)if(!same(on,off,i)&&Math.hypot((i/4)%VW-(P.x-G.cam.x),(i/4/VW|0)-(P.y-G.cam.y))>t.vis())d++;
+ {park();const [x,y]=deep[deep.length-1];P.x=x*TILE+8;P.y=y*TILE+8;const b=t.bandits[0];b.x=P.x+t.vis()+120;/* (its men's places round it, a line some 70 px to each side: all of them beyond your sight) */b.y=P.y-2;settle();const on=grab(true),off=grab(false);let d=0;for(let i=0;i<VW*VH*4;i+=4)if(!same(on,off,i)&&Math.hypot((i/4)%VW-(P.x-G.cam.x),(i/4/VW|0)-(P.y-G.cam.y))>t.vis())d++;
   ok(!D.boxes.some(q=>q[4]===b.y)&&!d,'a band hidden in the wood beyond your sight is not drawn, and the depth reveals nothing there ('+d+' px)')}
  // ---- your band in a deep wood: the crowns before it fade to WDEPTH.fade, smoothly, and it shows through
- {park();const [x,y]=deep[Math.floor(deep.length/2)];P.x=x*TILE+8;P.y=y*TILE+8;const fy=P.y;
+ {park();P.troops={};const [x,y]=deep[Math.floor(deep.length/2)];P.x=x*TILE+8;P.y=y*TILE+8;const fy=P.y;// (you alone: each of a band's men fades by his own feet)
   const L=look(P,fy,()=>{P.stay={}},()=>{P.stay=null});
   if(!L)ok(false,'your band is drawn');else{const m=front(L.box,fy);let inM=0,good=0,free=0;for(const p of L.px){const i=p*4;if(m.has(p)){inM++;if(near(L.on,L.off,L.z,i))good++}else if(!same(L.on,L.off,i))free++}
    grab(true);const al=[...D.cov].map(k=>D.al.get(k));
@@ -98,5 +113,5 @@ try{
   const d2=run('a wood with '+ps.length+' parties about you');
   ok(d1<2&&d2<2,'the depth adds '+d1.toFixed(2)+' ms a frame at Ashford and '+d2.toFixed(2)+' ms in a crowded wood (under 2)')}
 }catch(e){o.push('EXC '+e.message+' '+e.stack)}
-finally{performance.now=pn;Math.random=r0;try{T.WDEPTH.on=true}catch(e){}}
+finally{performance.now=pn;Math.random=r0;try{T.WDEPTH.on=true;T.WDEPTH.ghost.on=true;T.SEEN_FADE.on=true}catch(e){}}
 const d=document.createElement('pre');d.id='OUT';d.textContent=o.concat(ERR.map(e=>'ERR '+e)).join('\n');document.body.appendChild(d)};

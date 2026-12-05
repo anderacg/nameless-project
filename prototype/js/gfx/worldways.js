@@ -70,8 +70,21 @@ function waysOf(P){if(P.ways)return P.ways;
      and out further back), as long as the water plus over each side; the road joined to its two ends by a short piece each. BRG: {c, mx, my (its middle), ux, uy (along it), L (long), hw (half wide), dk (its
      deck's level), stone}, game px) */
   const BRG=[],FO=[],BW=WORLD_WAYS.bridge;
+  // (the water as drawn along a line from (x, y) the way (ux, uy), h game px each way: the rivers' bands (SA: nearer a river's line
+  //  than its half-width, as the painter has it) and the still water as its corners have it (a lake's, the sea's, a river's mouth:
+  //  a tile's corner is water where most of its four tiles are, and those not mostly a wide river's, whose water is its band:
+  //  tileground.js tgCorners; the shore half way between a wet corner and a dry one, so a strait one tile wide may be drawn all
+  //  sand): from where to where along it [s0, s1]; null: none. A guess: the painter's shore is ragged; bridgePic fits the picture)
+  const watT=(tx,ty)=>{const i=Math.max(0,Math.min(MH-1,ty))*MW+Math.max(0,Math.min(MW-1,tx));return tiles[i]!==T_WATER?0:!(Rv[i]&3)||mouth[i]?1:(Rv[i]&3)>=2?2:0},
+    cornerWet=(cx,cy)=>{let n=0,nr=0;for(let q=-1;q<=0;q++)for(let p=-1;p<=0;p++){const w=watT(cx+p,cy+q);if(w)n++;if(w===2)nr++}return (n>2||n===2&&hs(cx,cy,611)<.5)&&nr*2<n?1:0},
+    stillAt=(px,py)=>{const cx=Math.floor(px/TILE),cy=Math.floor(py/TILE),u=px/TILE-cx,v=py/TILE-cy;return (cornerWet(cx,cy)*(1-u)+cornerWet(cx+1,cy)*u)*(1-v)+(cornerWet(cx,cy+1)*(1-u)+cornerWet(cx+1,cy+1)*u)*v>=.5};
+  const wetSpan=(x,y,ux,uy,h)=>{const near=[];for(let q=0;q<SA.length;q+=6){const m=Math.max(SA[q+4],SA[q+5])+h+1;if(Math.min(SA[q],SA[q+2])>x+m||Math.max(SA[q],SA[q+2])<x-m||Math.min(SA[q+1],SA[q+3])>y+m||Math.max(SA[q+1],SA[q+3])<y-m)continue;near.push(q)}
+    let s0=1e9,s1=-1e9;for(let s=-h;s<=h;s+=.5){const px=x+ux*s,py=y+uy*s;let w=stillAt(px,py);
+      for(let j=0;j<near.length&&!w;j++){const q=near[j],x1=SA[q],y1=SA[q+1],dx=SA[q+2]-x1,dy=SA[q+3]-y1,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((px-x1)*dx+(py-y1)*dy)/l2));w=Math.hypot(px-x1-dx*t,py-y1-dy*t)<SA[q+4]+(SA[q+5]-SA[q+4])*t}
+      if(w){if(s<s0)s0=s;if(s>s1)s1=s}}
+    return s1>=s0?[s0,s1]:null};
   for(const c of WM.crossings){if(c.kind!=='bridge')continue;const ex=((c.i%MW)+.5)*TILE,ey=(((c.i/MW)|0)+.5)*TILE,fx=((c.j%MW)+.5)*TILE,fy=(((c.j/MW)|0)+.5)*TILE,al=Math.hypot(fx-ex,fy-ey)||1,ax=(fx-ex)/al,ay=(fy-ey)/al;
-    let ux=ax,uy=ay,L=al-TILE+BW.over*2,diag=false;const mx=(ex+fx)/2,my=(ey+fy)/2,hw=(WORLD_WAYS.road.hw[1]-1)*WAY_LP;
+    let ux=ax,uy=ay,L=al-TILE+BW.over*2,diag=false,mx=(ex+fx)/2,my=(ey+fy)/2;const hw=(WORLD_WAYS.road.hw[1]-1)*WAY_LP;
     /* (where its river runs on a slant (its river's square across within BW.diag radians of the diagonal to its tiles' way), it crosses it square instead, on the
        slant (the owner, 2026-11-16: "Where is diagonal bridge variation"): its axis the river's own across, turned to the nearest
        eighth of a turn, the road joined to its ends; those crossing walk its tiles straight, drawn along its deck: bridgeShift. Only one
@@ -80,8 +93,15 @@ function waysOf(P){if(P.ways)return P.ways;
     if(c.tiles.every(t=>Rv[t]&3)){let bd=1e9,rx=0,ry=0;for(let q=0;q<SA.length;q+=6){const x1=SA[q],y1=SA[q+1],dx=SA[q+2]-x1,dy=SA[q+3]-y1,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((mx-x1)*dx+(my-y1)*dy)/l2)),d=Math.hypot(mx-x1-dx*t,my-y1-dy*t);if(d<bd){bd=d;rx=dx;ry=dy}}
       const rl=Math.hypot(rx,ry);if(bd<TILE*1.5&&rl>0){let nx=-ry/rl,ny=rx/rl;if(nx*ax+ny*ay<0){nx=-nx;ny=-ny}const sn=Math.round(Math.atan2(ny,nx)/(Math.PI/4))*(Math.PI/4),qx=Math.round(Math.cos(sn)*1e6)/1e6,qy=Math.round(Math.sin(sn)*1e6)/1e6,dot=qx*ax+qy*ay;
         if(dot>.5&&dot<.99&&Math.abs(Math.acos(Math.min(1,nx*ax+ny*ay))-Math.PI/4)<BW.diag){ux=qx;uy=qy;L=(al-TILE)*dot+BW.over*2;diag=true}}}
+    /* (as long as its water as drawn, no longer (the owner, 2026-12-05, a stone bridge four times its river's width: "fix the bridge
+       length not to over engineer"): its length was its water's tiles' and over px more each end, but a river is drawn a band
+       narrower than its tiles, wandering in them, so a bridge ran 10 to 20 px over each bank, some 44 px over 23 px of water.
+       Now the water under its line (wetSpan) and over px onto each bank, its middle the water's, least px at least, never longer
+       than it was; the road runs on to its ends; drawn, its ends still run on to dry ground: bridgePic) */
+    {const W=wetSpan(mx,my,ux,uy,al/2);if(W){const l=Math.max(BW.least,W[1]-W[0]+BW.over*2);if(l<L){const m=(W[0]+W[1])/2;mx+=ux*m;my+=uy*m;L=l}}}
     BRG.push({c,mx,my,ux,uy,L,hw,dk:bridgeDeck(c),stone:!!c.stone,diag,ex,ey,fx,fy,al,ax,ay});
-    SX.push(ex,ey,mx-ux*L/2,my-uy*L/2,1,mx+ux*L/2,my+uy*L/2,fx,fy,1)}
+    // (its road to its ends and on under it, cut away where water is drawn (bridgeOpen): never a gap in it where its picture is shorter)
+    {const x1=mx-ux*L/2,y1=my-uy*L/2,x2=mx+ux*L/2,y2=my+uy*L/2;SX.push(ex,ey,x1,y1,1,x1,y1,x2,y2,1,x2,y2,fx,fy,1)}}
   const S=SX,nR=S.length/5,RA=new Float32Array(nR*6),RK=new Uint8Array(nR),RL=new Float32Array(nR);
   for(let k=0;k<nR;k++){const o=k*5,kd=S[o+4],road=kd<2?kd:(kd-2)&1,hw=RW[road]*WAY_LP;RK[k]=road;RA.set([S[o],S[o+1],S[o+2],S[o+3],hw,hw],k*6);
     RL[k]=k&&S[o]===S[o-3]&&S[o+1]===S[o-2]?RL[k-1]+Math.hypot(S[o-3]-S[o-5],S[o-2]-S[o-4]):0}
@@ -206,10 +226,17 @@ function bridgeSlope(d){const S=WORLD_WAYS.bridge.stair;return d>0?d*S.rise/S.tr
 //  picture's measures (b.pr; cw: the cart way's half-width))
 function bridgeH(p,t,v=0){const k=p.r/2,d=t<p.sA?p.sA-t:t>p.sB?t-p.sB:0;return p.DL-(Math.abs(v)<=p.cw?bridgeSlope(d):bridgeFall(d,k))}
 function bridgePic(b,r){const BG=WORLD_WAYS.bridge,C=WAY_COL,lh=WORLD_TERRAIN.lh,k=r/2;
-  {const mx=b.mx*r,my=b.my*r,ux=b.ux,uy=b.uy,nx=-uy,ny=ux,hl=b.L*r/2,hw=Math.round(b.hw*r),R=Math.round(BG.rail*k),SH=Math.ceil(BG.shade*k);
+  {let mx=b.mx*r,my=b.my*r,hl=b.L*r/2,off=0;const ux=b.ux,uy=b.uy,nx=-uy,ny=ux,hw=Math.round(b.hw*r),R=Math.round(BG.rail*k),SH=Math.ceil(BG.shade*k);
     // (what lies under it: the land's lift there (fine px) and whether it is water: the water as drawn where its chunk is painted, else the tiles')
     const liftF=(fx,fy)=>Math.round(liftAt(fx/r,fy/r)*r),wetT=(fx,fy)=>{const tx=Math.floor(fx/r/TILE),ty=Math.floor(fy/r/TILE);if(tx<0||ty<0||tx>=MW||ty>=MH)return 0;const i=ty*MW+tx;return tiles[i]===T_WATER||WM.river[i]&3?1:0},
-      wetF=(fx,fy)=>typeof drawnWet==='function'&&drawnWet(fx/r,fy/r)?1:wetT(fx,fy);
+      wetF=(fx,fy)=>typeof drawnWet==='function'?(drawnWet(fx/r,fy/r)?1:0):wetT(fx,fy);
+    /* (fitted to its water as it is drawn (the owner, 2026-12-05: "fix the bridge length not to over engineer"): the plan's length is
+       its guess at the water (waysOf: wetSpan); here the water painted under its line within that, over px onto each bank, least px at
+       least, its middle the water's. Less than dry px of water there (a strait the painter drew as sand, its crossing's tiles land to
+       it): no bridge, the road runs on over the sand (null; b.pr none)) */
+    {let s0=1e9,s1=-1e9;for(let s=-Math.round(hl);s<=hl;s++)if(wetF(mx+ux*s,my+uy*s)){if(s<s0)s0=s;if(s>s1)s1=s}
+      if(s1-s0+1<BG.dry*r){b.pr=null;return null}
+      off=Math.round((s0+s1)/2);mx+=ux*off;my+=uy*off;hl=Math.max(BG.least*r,s1-s0+1+BG.over*2*r)/2}
     /* (its ends on the land (the owner, 2026-11-16: "Make sure bridge fully connect to the land"): each runs on past the water as it is
        drawn under its middle to dry ground, and up a bank's face to its top (on to the first dry ground at its deck's level within reach),
        reach game px at most; its deck at its level or the higher bank's; to a lower
@@ -233,7 +260,7 @@ function bridgePic(b,r){const BG=WORLD_WAYS.bridge,C=WAY_COL,lh=WORLD_TERRAIN.lh
     //  none where its bank lies less than a step under it: its banks level, the owner's "same level land to be no stair")
     const ramp=(sg,e0)=>{const n=Math.ceil(DL*BG.stair.tread/BG.stair.rise);for(let e=0;e<=n;e++)if(upAt(sg*(hl+e0+e))>=DL-bridgeFall(e,k)-(e?k:BG.stair.rise*k))return e;return n};
     const rA=ramp(-1,eA),rB=ramp(1,eB),lo=-(hl+eA+rA),hi=hl+eB+rB,LEN=hi-lo,sA=-(hl+eA)-lo,sB=hl+eB-lo,
-      HL=Math.max(-lo,hi),cw=Math.round(hw*BG.stair.cart),pr=b.pr={lo,hi,sA,sB,DL,r,lA,lB,cw},H=(t,v=0)=>bridgeH(pr,t,v);
+      HL=Math.max(-lo,hi),cw=Math.round(hw*BG.stair.cart),pr=b.pr={lo:lo+off,hi:hi+off,sA,sB,DL,r,lA,lB,cw},H=(t,v=0)=>bridgeH(pr,t,v);
     const CS=BG.cast,CX=Math.ceil(CS[0]*DL),CY=Math.ceil(CS[1]*DL);// (its shadow's reach from its deck at its highest: cast)
     const ext=Math.abs(ux)*HL+Math.abs(nx)*hw+2,eyt=Math.abs(uy)*HL+Math.abs(ny)*hw+2,bx0=Math.floor(mx-ext),bx1=Math.ceil(mx+ext)+SH+CX,by0=Math.floor(my-eyt),by1=Math.ceil(my+eyt);
     const py0=by0-DL-R-3,PW=bx1-bx0+1,PH=by1+SH+CY+2-py0+1,img=new ImageData(PW,PH),O=img.data;
@@ -321,11 +348,11 @@ function bridgeEnts(ents,cam){const r=sceneRes(),P0=WorldArt.plan;if(!P0)return;
   for(const b of BRS){const ex=b.L/2+b.hw+8+WORLD_WAYS.bridge.reach*2;if(b.mx+ex<cam.x||b.mx-ex>cam.x+VW||b.my+ex<cam.y||b.my-ex-40>cam.y+VH||!seenAny(b.mx-b.L/2,b.my-b.L/2,b.mx+b.L/2+1,b.my+b.L/2+1))continue;// (none of it known: fog.js VIEW_SEEN)
     const ends=()=>[-1,1].every(sg=>{const x=b.mx+sg*b.ux*(b.L/2+12),y=b.my+sg*b.uy*(b.L/2+12),c=WorldArt.chunks.get(Math.floor(y/CHUNK)*WorldArt.cols+Math.floor(x/CHUNK));return c&&c.lift&&(c.fr||1)>=r});
     // (made again once the land at both its ends is painted, so its ends meet the land as it is drawn)
-    if(!b.pic||b.picR!==r||(!b.picEnds&&ends())){const c=WorldArt.chunks.get(Math.floor(b.my/CHUNK)*WorldArt.cols+Math.floor(b.mx/CHUNK));if(!c||!c.lift)continue;b.picEnds=ends();b.pic=bridgePic(b,r);b.picR=r}
-    const q=b.pic;ents.push({st:true,y:q.y1,f:()=>ctx.drawImage(q.cv,q.x-cam.x,q.y-cam.y,q.cv.width/r,q.cv.height/r)})}}
+    if(!b.pic||b.picR!==r||(!b.picEnds&&ends())){const c=WorldArt.chunks.get(Math.floor(b.my/CHUNK)*WorldArt.cols+Math.floor(b.mx/CHUNK));if(!c||!c.lift)continue;b.picEnds=ends();b.pic=bridgePic(b,r)||{none:true};b.picR=r;if(b.c)WorldArt.decks.delete(b.c)}
+    const q=b.pic;if(q.none)continue;ents.push({st:true,y:q.y1,f:()=>ctx.drawImage(q.cv,q.x-cam.x,q.y-cam.y,q.cv.width/r,q.cv.height/r)})}}
 function bridgeOver(x,y,L){const P0=WorldArt.plan;if(!P0||!P0.ways||ON_DECK)return;const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);if(tx<0||ty<0||tx>=MW||ty>=MH||!waterBand(ty*MW+tx))return;
   const r=sceneRes(),cam={x:Math.floor(G.cam.x),y:Math.floor(G.cam.y)};
-  for(const b of P0.ways.bridges||[]){const q=b.pic;if(!q||b.picR!==r||x<q.x||x>q.x+q.cv.width/r||y<q.y||y>q.y1+4)continue;
+  for(const b of P0.ways.bridges||[]){const q=b.pic;if(!q||q.none||b.picR!==r||x<q.x||x>q.x+q.cv.width/r||y<q.y||y>q.y1+4)continue;
     // (on whole px of the map, as everything drawn: his place is not, 2026-11-17)
     const bx0=Math.max(q.x,Math.floor(x-10)),bx1=Math.min(q.x+q.cv.width/r,Math.ceil(x+10)),by0=Math.max(q.y,Math.floor(y-L-30)),by1=Math.min(q.y+q.cv.height/r,Math.ceil(y-L+3));if(bx1<=bx0||by1<=by0)continue;
     ctx.drawImage(q.cv,(bx0-q.x)*r,(by0-q.y)*r,(bx1-bx0)*r,(by1-by0)*r,bx0-cam.x,by0-cam.y,bx1-bx0,by1-by0)}}
@@ -414,17 +441,21 @@ function bridgeShift(x,y){const P0=WorldArt.plan;if(!P0||!P0.ways||!P0.ways.brid
     return [vx-x,vy-y-(want-liftAt(x,y)),on]}
   return null}
 // (a bridge's open span cut out of a road's band (S, at sc px a game px over x0,y0 w x h): nearer its line than its half-width and
-//  reach, and more than abut game px in from its ends; the lab's OPEN: worldlab.js)
-function bridgeOpen(BRS,B,x0,y0,w,h,sc,reach){if(!BRS)return;const ab=WORLD_WAYS.bridge.abut;
-  for(const b of BRS){const hl=b.L/2-ab,hv=b.hw+reach;if(hl<=0)continue;const ex=(Math.abs(b.ux)*hl+Math.abs(b.uy)*hv)*sc,ey=(Math.abs(b.uy)*hl+Math.abs(b.ux)*hv)*sc,cx=b.mx*sc-x0,cy=b.my*sc-y0;
+//  reach, and more than abut game px in from its ends; the lab's OPEN: worldlab.js. With wet (px j drawn water): a road's bridge's
+//  where water is drawn, as far as its ends may run on (reach), and only there: its road runs under it to the water's edge, whole
+//  where no water is drawn and no bridge stands (bridgePic))
+function bridgeOpen(BRS,B,x0,y0,w,h,sc,reach,wet){if(!BRS)return;const BG=WORLD_WAYS.bridge,ab=BG.abut;
+  for(const b of BRS){const fit=wet&&!b.small,hl=fit?b.L/2+BG.reach:b.L/2-ab,hv=b.hw+reach;if(hl<=0)continue;const ex=(Math.abs(b.ux)*hl+Math.abs(b.uy)*hv)*sc,ey=(Math.abs(b.uy)*hl+Math.abs(b.ux)*hv)*sc,cx=b.mx*sc-x0,cy=b.my*sc-y0;
     const xa=Math.max(0,Math.floor(cx-ex)),xb=Math.min(w-1,Math.ceil(cx+ex)),ya=Math.max(0,Math.floor(cy-ey)),yb=Math.min(h-1,Math.ceil(cy+ey));
-    for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){const dx=(x+.5-cx)/sc,dy=(y+.5-cy)/sc;if(Math.abs(dx*b.ux+dy*b.uy)<hl&&Math.abs(dy*b.ux-dx*b.uy)<hv){const j=y*w+x;B.S[j]=1e9;B.Q[j]=-1}}}}
+    for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){const dx=(x+.5-cx)/sc,dy=(y+.5-cy)/sc;if(Math.abs(dx*b.ux+dy*b.uy)<hl&&Math.abs(dy*b.ux-dx*b.uy)<hv){const j=y*w+x;if(fit&&!wet(j))continue;B.S[j]=1e9;B.Q[j]=-1}}}}
 // (a bridge's deck's level: its higher bank's (worldplace.js placeLevel), level from it to the lower, which its stairs come down to
 //  (the owner, 2026-12-01: "the bridge require same level land to be no stair, or going to higher one will require stair"); it stood
 //  clear levels over its water, higher than both its banks, with stairs down to each)
 function bridgeDeck(c){return Math.max(placeLevel(WM,c.i),placeLevel(WM,c.j))}
 // (a bridge's deck at game px, for what sails under it (worldart.js WorldArt.deck, world/ships.js): its deck and rails, one colour:
-// only its shape is read)
-function wayDeck(c){const b=(waysOf(WorldArt.ensure()).bridges||[]).find(q=>q.c===c);if(!b)return {cv:mkc(1,1,()=>{}),x:0,y:0,foot:0};
-  const R=Math.ceil(WORLD_WAYS.bridge.rail*WAY_LP),ex=Math.abs(b.ux)*b.L/2+Math.abs(b.uy)*b.hw+1,ey=Math.abs(b.uy)*b.L/2+Math.abs(b.ux)*b.hw+1,x=Math.floor(b.mx-ex),y=Math.floor(b.my-ey)-R,w=Math.ceil(2*ex)+1,h=Math.ceil(2*ey)+R+2;
-  return {cv:mkc(w,h,g=>{g.fillStyle='#000';g.translate(b.mx-x,b.my-y-R/2);g.rotate(Math.atan2(b.uy,b.ux));g.fillRect(-b.L/2,-b.hw-R/2,b.L,2*b.hw+R)}),x,y,foot:y+h-1}}
+// only its shape is read. As long as its picture and where it lies once that is made (b.pr: fitted to the water drawn, bridgePic;
+// kept anew then: bridgeEnts), the plan's till then; none where no bridge is drawn)
+function wayDeck(c){const b=(waysOf(WorldArt.ensure()).bridges||[]).find(q=>q.c===c);if(!b||b.pic&&b.pic.none)return {cv:mkc(1,1,()=>{}),x:0,y:0,foot:0};
+  const p=b.pr,a=p?p.lo/p.r:-b.L/2,z=p?p.hi/p.r:b.L/2,L=z-a,mx=b.mx+b.ux*(a+z)/2,my=b.my+b.uy*(a+z)/2;
+  const R=Math.ceil(WORLD_WAYS.bridge.rail*WAY_LP),ex=Math.abs(b.ux)*L/2+Math.abs(b.uy)*b.hw+1,ey=Math.abs(b.uy)*L/2+Math.abs(b.ux)*b.hw+1,x=Math.floor(mx-ex),y=Math.floor(my-ey)-R,w=Math.ceil(2*ex)+1,h=Math.ceil(2*ey)+R+2;
+  return {cv:mkc(w,h,g=>{g.fillStyle='#000';g.translate(mx-x,my-y-R/2);g.rotate(Math.atan2(b.uy,b.ux));g.fillRect(-L/2,-b.hw-R/2,L,2*b.hw+R)}),x,y,foot:y+h-1}}

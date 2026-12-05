@@ -79,7 +79,7 @@ For each: what it draws, where that comes from, what belongs there, and what doe
 **figures**
 - Draws every list entry that does not stand. In a fight drawn as its ring alone, only those inside it.
 - Order: what lies on the ground first (`lay` 0 blood, 1 the fallen), then each by its feet (`y`), then those in flight (`top`).
-- Each is drawn (`drawMover`: on a bridge's deck, up by its ground's lift), then what stands in front of it is put back over it (`depth.js` `worldOverdraw`). A tree in front of a man covers him. Over one of yours it fades, and he shows through as a ghost.
+- Each is drawn (`drawMover`: on a bridge's deck, up by its ground's lift), then what stands in front of it is put back over it (`depth.js` `worldOverdraw`). A tree or a bush in front of anyone fades over him, so he shows through it; a building, a tent or a site hides another's man whole. Over one of yours each fades, and he shows through as a ghost. A thing's feet are where it is drawn, to a part of a px: level with a trunk, a man is in front of it.
 - Does not belong: anything that should be remembered under the fog.
 
 **flyers**
