@@ -348,7 +348,7 @@ function bridgeEnts(ents,cam){const r=sceneRes(),P0=WorldArt.plan;if(!P0)return;
   for(const b of BRS){const ex=b.L/2+b.hw+8+WORLD_WAYS.bridge.reach*2;if(b.mx+ex<cam.x||b.mx-ex>cam.x+VW||b.my+ex<cam.y||b.my-ex-40>cam.y+VH||!seenAny(b.mx-b.L/2,b.my-b.L/2,b.mx+b.L/2+1,b.my+b.L/2+1))continue;// (none of it known: fog.js VIEW_SEEN)
     const ends=()=>[-1,1].every(sg=>{const x=b.mx+sg*b.ux*(b.L/2+12),y=b.my+sg*b.uy*(b.L/2+12),c=WorldArt.chunks.get(Math.floor(y/CHUNK)*WorldArt.cols+Math.floor(x/CHUNK));return c&&c.lift&&(c.fr||1)>=r});
     // (made again once the land at both its ends is painted, so its ends meet the land as it is drawn)
-    if(!b.pic||b.picR!==r||(!b.picEnds&&ends())){const c=WorldArt.chunks.get(Math.floor(b.my/CHUNK)*WorldArt.cols+Math.floor(b.mx/CHUNK));if(!c||!c.lift)continue;b.picEnds=ends();b.pic=bridgePic(b,r)||{none:true};b.picR=r}
+    if(!b.pic||b.picR!==r||(!b.picEnds&&ends())){const c=WorldArt.chunks.get(Math.floor(b.my/CHUNK)*WorldArt.cols+Math.floor(b.mx/CHUNK));if(!c||!c.lift)continue;b.picEnds=ends();b.pic=bridgePic(b,r)||{none:true};b.picR=r;if(b.c)WorldArt.decks.delete(b.c)}
     const q=b.pic;if(q.none)continue;ents.push({st:true,y:q.y1,f:()=>ctx.drawImage(q.cv,q.x-cam.x,q.y-cam.y,q.cv.width/r,q.cv.height/r)})}}
 function bridgeOver(x,y,L){const P0=WorldArt.plan;if(!P0||!P0.ways||ON_DECK)return;const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);if(tx<0||ty<0||tx>=MW||ty>=MH||!waterBand(ty*MW+tx))return;
   const r=sceneRes(),cam={x:Math.floor(G.cam.x),y:Math.floor(G.cam.y)};
@@ -453,7 +453,9 @@ function bridgeOpen(BRS,B,x0,y0,w,h,sc,reach,wet){if(!BRS)return;const BG=WORLD_
 //  clear levels over its water, higher than both its banks, with stairs down to each)
 function bridgeDeck(c){return Math.max(placeLevel(WM,c.i),placeLevel(WM,c.j))}
 // (a bridge's deck at game px, for what sails under it (worldart.js WorldArt.deck, world/ships.js): its deck and rails, one colour:
-// only its shape is read)
-function wayDeck(c){const b=(waysOf(WorldArt.ensure()).bridges||[]).find(q=>q.c===c);if(!b)return {cv:mkc(1,1,()=>{}),x:0,y:0,foot:0};
-  const R=Math.ceil(WORLD_WAYS.bridge.rail*WAY_LP),ex=Math.abs(b.ux)*b.L/2+Math.abs(b.uy)*b.hw+1,ey=Math.abs(b.uy)*b.L/2+Math.abs(b.ux)*b.hw+1,x=Math.floor(b.mx-ex),y=Math.floor(b.my-ey)-R,w=Math.ceil(2*ex)+1,h=Math.ceil(2*ey)+R+2;
-  return {cv:mkc(w,h,g=>{g.fillStyle='#000';g.translate(b.mx-x,b.my-y-R/2);g.rotate(Math.atan2(b.uy,b.ux));g.fillRect(-b.L/2,-b.hw-R/2,b.L,2*b.hw+R)}),x,y,foot:y+h-1}}
+// only its shape is read. As long as its picture and where it lies once that is made (b.pr: fitted to the water drawn, bridgePic;
+// kept anew then: bridgeEnts), the plan's till then; none where no bridge is drawn)
+function wayDeck(c){const b=(waysOf(WorldArt.ensure()).bridges||[]).find(q=>q.c===c);if(!b||b.pic&&b.pic.none)return {cv:mkc(1,1,()=>{}),x:0,y:0,foot:0};
+  const p=b.pr,a=p?p.lo/p.r:-b.L/2,z=p?p.hi/p.r:b.L/2,L=z-a,mx=b.mx+b.ux*(a+z)/2,my=b.my+b.uy*(a+z)/2;
+  const R=Math.ceil(WORLD_WAYS.bridge.rail*WAY_LP),ex=Math.abs(b.ux)*L/2+Math.abs(b.uy)*b.hw+1,ey=Math.abs(b.uy)*L/2+Math.abs(b.ux)*b.hw+1,x=Math.floor(mx-ex),y=Math.floor(my-ey)-R,w=Math.ceil(2*ex)+1,h=Math.ceil(2*ey)+R+2;
+  return {cv:mkc(w,h,g=>{g.fillStyle='#000';g.translate(mx-x,my-y-R/2);g.rotate(Math.atan2(b.uy,b.ux));g.fillRect(-L/2,-b.hw-R/2,L,2*b.hw+R)}),x,y,foot:y+h-1}}
