@@ -130,3 +130,15 @@ class SiegePlan{
   // (a deco of a kind on the field: [{x, y, w, h}], px)
   decos(k,cs){return this.lay.deco.filter(d=>d.k===k).map(d=>this.box({x:d.x,y:d.y,w:d.w||1,h:d.h||1},cs))}
 }
+/* ---------- what an assault leaves (the owner, 2026-12-05: damage stays; data/scenes.js SETTLEMENT.scar) ----------
+   t.scar = {side, gate, holes, day}: the side stormed, its gate broken, the stretches of its wall brought down (at most
+   SETTLEMENT.scar.holes), the day of it; noted as they fall (battle/siegeworks.js breach, collapse), saved with the holding
+   (world/holding.js), mended scar.days days on (of: gone by then). Seen in its streets (gfx/scenedraw.js: the gate's doors gone,
+   rubble where the wall was breached), told on its page (line), and felt by whoever storms that side again before it is mended:
+   the gate at scar.gate of its strength, as many stretches by it at scar.wall of theirs (SiegeWorks#scarred) ---------- */
+const Scars={
+  of(t){const s=t&&t.scar;if(!s)return null;if(G.day-s.day>=SETTLEMENT.scar.days){delete t.scar;return null}return s},
+  note(t,side,what){const old=Scars.of(t),s=old&&old.side===side?old:(t.scar={side,gate:false,holes:0,day:G.day});s.day=G.day;if(what==='gate')s.gate=true;else s.holes=Math.min(SETTLEMENT.scar.holes,s.holes+1)},
+  line(t){const s=Scars.of(t);if(!s||!s.gate&&!s.holes)return '';const n=SIDE_N[s.side];
+    return cap1([s.gate&&'its '+n+' gate lies broken',s.holes&&'its '+n+' wall is breached'+(s.holes>1?' in '+s.holes+' places':'')].filter(Boolean).join(' and '))+': mended by day '+(s.day+SETTLEMENT.scar.days)+'.'}
+};

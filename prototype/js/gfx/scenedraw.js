@@ -23,6 +23,11 @@ function sceneCv(S){
     for(const q of S.lay.towers){const px=q.x*TILE-2,py=q.y*TILE-8;r('rgba(10,12,18,.3)',px+2,py+22,20,3);r(wc,px,py+4,20,20);r(wd,px,py+21,20,3);r(wd,px+19,py+4,1,20);
       if(wl>=2){for(let i=0;i<20;i+=8)r('#a8acb6',px+i,py,5,5);r('#2a2e38',px+9,py+10,2,6)}else{r('#9a7a4a',px-1,py+2,22,3);for(let i=1;i<20;i+=4)r(wd,px+i,py+5,1,16)}
       if(q.gate)S.lights.push({x:px+10,y:py+10,r:12})}
+    // (what an assault left, not yet mended (scene/settlement.js Scars): the gate stormed without its doors, splinters in its mouth;
+    // rubble where its wall was brought down, either hand of it)
+    {const sc=Scars.of(townBy(S.ref)),gq=sc&&S.gates.find(q=>q.side===sc.side),L=S.lay,rub=(x,y)=>{const px=x*TILE,py=y*TILE;r(G0[0],px,py,TILE,TILE);for(let k=0;k<7;k++)r(k%2?wc:wd,px+Math.floor(n(x,y,40+k)*12),py+3+Math.floor(n(x,y,50+k)*10),3+(k%3),2+(k%2))};
+      if(gq){if(sc.gate)for(let k=0;k<9;k++)r(k%2?'#6a4a2a':'#3a2614',gq.x*TILE+Math.floor(n(gq.x,k,61)*(gq.w*TILE-6)),gq.y*TILE+Math.floor(n(gq.y,k,62)*(gq.h*TILE-3)),5+(k%3),2);
+        for(let k=0;k<sc.holes;k++){const a=gq.a+(k%2?-1:1)*(4+3*(k>>1)),[x,y]=L.edge(gq.side,a,1);if(L.ring[y*W+x]&&!L.towers.some(q=>q.x===x&&q.y===y)){rub(x,y);const [x2,y2]=L.edge(gq.side,a+1,1);if(L.ring[y2*W+x2])rub(x2,y2)}}}}
     // decorations under the buildings' line
     for(const d of S.deco){const px=d.x*TILE,py=d.y*TILE;
       if(d.k==='well'){r('#6a6e78',px+1,py+6,14,9);r('#8a8e98',px+1,py+6,14,2);r('#2a4a6a',px+3,py+8,10,3);r('#5a3a20',px+2,py-2,1,8);r('#5a3a20',px+13,py-2,1,8);r('#8a3d2d',px,py-4,16,3)}

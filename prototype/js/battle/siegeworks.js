@@ -203,7 +203,7 @@ class SiegeWorks{
   hurt(u,amt){Actor.of(u).wound(amt,1,'blunt',null,true)}
   /* (a section's fall: its cells a rubble slope of SIEGE_ENGINE.rubble levels (none for a palisade's one), its faces and the tower's
      rock gone, sheer to the walk still standing beside it; its men falling; the ways and sight made again; every defender roused) */
-  collapse(s){if(s.down)return;s.down=true;s.hp=0;const T=B.terrain,C=T.C,R=T.R,E=SIEGE_ENGINE,rub=Math.min(E.rubble,Math.max(0,this.L-1)),cs=this.cs,at=(c,r)=>r*C+c,bit=(i,q)=>{T.wall[i]|=1<<q};
+  collapse(s){if(s.down)return;s.down=true;s.hp=0;if(this.map&&!s.tower)Scars.note(this.t,this.map.side,'hole');const T=B.terrain,C=T.C,R=T.R,E=SIEGE_ENGINE,rub=Math.min(E.rubble,Math.max(0,this.L-1)),cs=this.cs,at=(c,r)=>r*C+c,bit=(i,q)=>{T.wall[i]|=1<<q};
     for(let r=s.r0;r<=s.r1;r++)for(let c=this.c0-1;c<=this.c1+1;c++){const i=at(c,r);T.kind[i]=TKIND.open;T.lvl[i]=c>=this.c0&&c<=this.c1?rub:0;if(T.rockH)T.rockH[i]=0;if(T.wall)T.wall[i]=0}
     if(T.wall)for(let c=this.c0;c<=this.c1;c++){if(s.r0>0&&T.lvl[at(c,s.r0-1)]>rub){bit(at(c,s.r0),3);bit(at(c,s.r0-1),1)}if(s.r1<R-1&&T.lvl[at(c,s.r1+1)]>rub){bit(at(c,s.r1),1);bit(at(c,s.r1+1),3)}}
     const y0=s.r0*cs,y1=(s.r1+1)*cs;for(const u of B.units)if(u.hp>0&&!u.left&&u.y>=y0&&u.y<y1&&u.x>=this.x0-cs&&u.x<this.x1+cs)this.hurt(u,sRand(E.fall));
@@ -211,8 +211,12 @@ class SiegeWorks{
     T.routes.build(T.rows[0],T.rows[1]);T.index();if(B.sight&&B.sight.fogCast)B.sight.fogCast.clear();if(this.art)this.art.rubble(s);
     this.holdGap((y0+y1)/2);
     const what=s.tower?'A tower':'The wall';toast(what+' comes down!','good');log(what+' of '+this.t.name+' comes down under your engines.','good','war');battleEvent('breach',{text:what+' is down',team:0})}
+  /* (what the last assault on this side left, not yet mended (scene/settlement.js Scars): its gate at SETTLEMENT.scar.gate of its
+     strength, as many stretches of wall nearest it as were brought down at scar.wall of theirs, cracked) */
+  scarred(){const s=this.map&&Scars.of(this.t),X=SETTLEMENT.scar;if(!s||s.side!==this.map.side)return;if(s.gate)this.hp=Math.round(this.hp0*X.gate);
+    const up=this.secs.filter(q=>!q.tower&&!q.down).sort((a,b)=>Math.abs((a.r0+a.r1)/2-this.g0)-Math.abs((b.r0+b.r1)/2-this.g0));for(let i=0;i<s.holes&&i<up.length;i++)up[i].hp=Math.round(up[i].hp0*X.wall)}
   // the gate gives way: its cells open ground, the ways and sight made again; every defender roused
-  breach(){if(this.open)return;this.open=true;this.hp=0;const T=B.terrain,C=T.C;
+  breach(){if(this.open)return;this.open=true;this.hp=0;if(this.map)Scars.note(this.t,this.map.side,'gate');const T=B.terrain,C=T.C;
     for(let r=this.g0;r<=this.g1;r++)for(let c=this.c0;c<=this.c1;c++){const i=r*C+c;T.kind[i]=TKIND.open;T.lvl[i]=0;if(T.rockH)T.rockH[i]=0}
     T.routes.build(T.rows[0],T.rows[1]);T.index();if(B.sight&&B.sight.fogCast)B.sight.fogCast.clear();
     this.holdGap((this.gy0+this.gy1)/2);
@@ -458,7 +462,7 @@ class SiegeField{
   terrain(S){const FI=S.field;this.works=new SiegeWorks(this.t,BW,FI.top,FI.bot,{ram:this.ram,seed:this.seed,engines:this.engines,plan:this.plan});return S.TR=buildTerrain({...S.ground,W:BW,top:FI.top,bot:FI.bot,siege:this.works})}
   *paint(S){this.works.clim=S.env.c;const base=yield* arenaSteps(S.env.c);S.painted=yield* new SiegeArt(this.works,base).paintSteps()}
   // (B made: the works its, everyone on foot holding his post, the defenders posted, your engines and mantlets out)
-  muster(){B.works=this.works;B.holds=true;for(const u of B.units)if(isRider(u))Dismount.down(u,'none');else Dismount.hero(u);this.post();this.works.placeEngines();this.works.placeMantlets()}
+  muster(){B.works=this.works;B.holds=true;for(const u of B.units)if(isRider(u))Dismount.down(u,'none');else Dismount.hero(u);this.post();this.works.placeEngines();this.works.placeMantlets();this.works.scarred()}
   /* (the defenders at their posts: shooters along the wall-walk, clear of the gate and towers, in a file facing out; foot behind
      the gate; the rest (lords, characters) by the lord's standard in the court) */
   post(){const w=this.works,cs=w.cs,gs=Object.values(B.groups).filter(g=>g.team!==0&&grpUnits(g.id).length),arc=gs.filter(g=>g.role==='arc'||g.role==='mag'),foot=gs.filter(g=>g.role==='inf'||g.role==='cav'),rest=gs.filter(g=>!arc.includes(g)&&!foot.includes(g));

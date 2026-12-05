@@ -233,7 +233,7 @@ function garrisonBody(t){
       (fd!=null?' Its stores feed the garrison'+(def.lords.length?' and the lords\' soldiers':'')+' for about '+fd+' days under siege.':'')+'</p>';
   // its state
   const notes=[besieged(t)&&'<span class="bad">Under siege'+(siegeLordsAt(t).length?' by '+siegeLordsAt(t).map(l=>lordName(l)).join(' and '):mySiege(t)?' by you':'')+'.</span>',
-    Timed.of(t).has('sacked')&&'<span class="bad">Sacked: the garrison is held at half until day '+Timed.of(t).end('sacked')+'.</span>',Timed.of(t).has('turmoil')&&'<span class="gold">In turmoil after changing hands, until day '+Timed.of(t).end('turmoil')+'.</span>',
+    Timed.of(t).has('sacked')&&'<span class="bad">Sacked: the garrison is held at half until day '+Timed.of(t).end('sacked')+'.</span>',Timed.of(t).has('turmoil')&&'<span class="gold">In turmoil after changing hands, until day '+Timed.of(t).end('turmoil')+'.</span>',Scars.line(t)&&'<span class="bad">'+Scars.line(t)+'</span>',
     !mine&&crimeAt(t)&&'<span class="bad">The guards want you for a crime here: '+crimeAt(t).fine+' gold, until day '+crimeAt(t).until+'.</span>'].filter(Boolean);
   if(notes.length)html+='<p style="font-size:14px">'+notes.join(' ')+'</p>';
   // the soldiers on the walls

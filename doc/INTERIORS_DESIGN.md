@@ -33,6 +33,8 @@ Inside a lair: a cave's shape (in ruins, cellars), with the camp in it: bandits 
 
 ## 4. Siege walls (built)
 
+**2026-12-05:** the holding behind the wall is now its own plan, the one you walk in peace, turned so the gate you camped at faces the field (`doc/SETTLEMENT_DESIGN.md` §4). The table below is the wall's rules, which that keeps.
+
 The assault on a walled holding (palisade, stone or great walls) is fought against its wall, not across an open field. Villages and raids keep the open field (they have no walls).
 
 | Part | As built |
