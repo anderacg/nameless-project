@@ -84,13 +84,16 @@ function updateRefugees(d){
 /* refugees */
 function refugeeMeet(r){
   G.rf=r;G.mode='dialog';P.tx=null;G.chase=null;r.cool=4;const mine=playerFiefs().filter(t=>!besieged(t)),k=Math.min(3,Math.floor(r.n/4),partyRoom(),partyRoster(P).groupRoom(peasantLevy(r.race)));
-  showPanel('<div class="top"><h2>Refugees from '+r.from+'</h2><span class="muted">Bound for '+r.to+'</span></div>'+
-    '<p>'+r.n+' '+RACES[r.race].n.toLowerCase()+' folk on the road, because '+REFUGEE_WHY[r.why]+'. They carry '+(Object.keys(r.goods).length?Object.keys(r.goods).map(g=>r.goods[g]+' '+GOODS[g].n.toLowerCase()).join(', ')+' and ':'')+(r.purse?'a few coins':'almost nothing')+'.</p><div class="btns">'+
-    dlgBtn('rf-feed',null,'Share '+CONDUCT.feedRefugees.food+' food',r.fed?'Already fed':foodN()<CONDUCT.feedRefugees.food?'Not enough food':'')+
-    (mine.length&&townBy(r.to).owner!=='player'?dlgBtn('rf-settle',null,'Offer them a home in '+Spatial.nearest(mine,r.x,r.y).name):'')+
-    dlgBtn('rf-recruit',null,'Ask for volunteers ('+k+')',k<1?(partyRoom()<1?'Your band is full':'Too few of them'):r.asked?'Already asked':'')+
-    dlgBtn('rf-rob',null,'Rob them',r.robbed?'Nothing left to take':'')+'</div>'+
-    '<p class="muted">Kindness is remembered in '+r.from+' and '+r.to+'; robbing refugees shames you with both, and with their lords.</p>'+nav(null,['dlg-close',null,'Leave']));
+  // (a talk with them (the owner, 2026-12-04: "all living like town folks should interact the same as NPC, bring dialogue system"):
+  // what drove them out, said; what they carry, over it; your deeds its replies, those you cannot do with why)
+  const replies=[{act:'rf-feed',label:'Share '+CONDUCT.feedRefugees.food+' food',why:r.fed?'Already fed':foodN()<CONDUCT.feedRefugees.food?'Not enough food':'',primary:true},
+    mine.length&&townBy(r.to)?.owner!=='player'&&{act:'rf-settle',label:'Offer them a home in '+Spatial.nearest(mine,r.x,r.y).name},
+    {act:'rf-recruit',label:'Ask for volunteers ('+k+')',why:k<1?(partyRoom()<1?'Your band is full':'Too few of them'):r.asked?'Already asked':''},
+    {act:'rf-rob',label:'Rob them',why:r.robbed?'Nothing left to take':''}];
+  new Conversation(new PieceSpeaker({role:'refugee',o:r,key:'refugee:'+r.from+'>'+r.to,name:'Refugees from '+r.from,sub:'Bound for '+r.to,replies,
+    facts:'<p>'+r.n+' '+RACES[r.race].n.toLowerCase()+' folk on the road. They carry '+(Object.keys(r.goods).length?Object.keys(r.goods).map(g=>r.goods[g]+' '+GOODS[g].n.toLowerCase()).join(', ')+' and ':'')+(r.purse?'a few coins':'almost nothing')+'.</p>'+
+      '<p class="muted">Kindness is remembered in '+r.from+' and '+r.to+'; robbing refugees shames you with both, and with their lords.</p>'}))
+    .say('We left '+r.from+' because '+REFUGEE_WHY[r.why]+'. Spare what you can, for pity\'s sake.').show({close:['dlg-close',null,'Leave']});
 }
 function refugeeAct(a){
   const r=G.rf;if(!r){closeDialog();return}const from=townBy(r.from),to=townBy(r.to);

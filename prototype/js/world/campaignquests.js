@@ -319,3 +319,5 @@ Systems.add({name:'campaign guidance',order:{frame:149.5},frame:(d,dt)=>{
   if(G.mode!=='world'||G.modal||G.dead||!P.quests.length||(campaignPollIn-=dt)>0)return;
   campaignPollIn=1;Campaign.ambition()?.poll();
 }});
+// a realm's crown taken by the Journal's Crown (world/crown.js: a claim yielded or won, or a realm proclaimed) is a ruler's too
+worldOn('crown:taken',()=>{const q=Campaign.ambition();if(q?.stage==='recognition'&&q.ambition==='ruler')q.complete()});

@@ -94,19 +94,25 @@ class CaravanParty extends Party{
     const btn=(act,arg,label,why)=>'<button class="btn sm" type="button" data-act="'+act+'"'+(arg!=null?' data-arg="'+arg+'"':'')+(why?' disabled title="'+why+'"':'')+'>'+label+'</button>';
     const rum=hostile?'':rumourSay(rumourSource('caravan',c.from+'>'+c.to,[c,townBy(c.from),townBy(c.to)],{from:'a caravan master'}));// (news along its road: news.js)
     const wants=mine||hostile?[]:Object.keys(GOODS).filter(g=>goodN(g)>0&&!GOODS[g].ammo&&townBy(c.to)&&marketState(townBy(c.to),g)==='shortage').slice(0,4);
-    showPanel('<div class="top"><h2>'+(mine?'Your caravan':'Caravan of '+c.from)+'</h2><span class="muted">'+(mine&&c.leg==='back'?'Heading home to '+c.home:'Bound for '+c.to)+'</span></div>'+
-      '<p class="muted">Flying the colors of the <span style="color:'+f.col+'">'+f.n+'</span>. '+c.guards+' guards walk beside the carts.</p><p>Carrying '+cargoText(c)+(c.purse?', and '+c.purse+' gold from its sales':'')+'.</p>'+(rum?'<p>The caravan master: &ldquo;'+rum+'&rdquo;</p>':'')+
+    /* a talk with its master (the owner, 2026-12-04: "all living like town folks should interact the same as NPC, bring dialogue
+       system"): its colours and cargo over his words, the news along its road said; its trade and your deeds under them. Drawn again
+       after each deed (meet again), the same talk while it is open */
+    const sp=new PieceSpeaker({role:'merchant',o:c,key:'caravan:'+c.from+'>'+c.to,name:mine?'Your caravan':'Caravan of '+c.from,sub:mine&&c.leg==='back'?'Heading home to '+c.home:'Bound for '+c.to,
+      facts:'<p class="muted">Flying the colors of the <span style="color:'+f.col+'">'+f.n+'</span>. '+c.guards+' guards walk beside the carts.</p><p>Carrying '+cargoText(c)+(c.purse?', and '+c.purse+' gold from its sales':'')+'.</p>'}),
+      old=Conversation.now,cv=old&&!ov.hidden&&old.sp.o===c?Object.assign(old,{sp}):new Conversation(sp);sp.cv=cv;
+    if(cv!==old)cv.say(rum||(mine?'The carts are yours, and so is the road.':hostile?'Keep your distance. We know your colours.':'Well met. Have a look at what we carry.'));
+    cv.show({close:['cv-leave',null,'Leave'],body:
       (mine?'<p class="good">'+(c.repeat?'A standing route: '+c.home+' → '+(c.dest||c.to)+' and back, again and again.':'One run: '+c.home+' → '+(c.dest||c.to)+', then home.')+'</p>':hostile?'':
         Object.keys(c.goods).map(g=>{const p=c.price(g),n=Math.min(5,c.goods[g]);return '<div class="row"><div class="info"><strong>Buy '+GOODS[g].n.toLowerCase()+'</strong><small>'+p+'g each, '+c.goods[g]+' aboard, you have '+goodN(g)+'</small></div><div class="acts">'+
           btn('cv-buy',g,'Buy '+n+' for '+p*n+'g',P.gold<p*n?'Not enough gold':goodRoom(g)<n?'No room in your bag':'')+'</div></div>'}).join('')+
         wants.map(g=>{const p=c.pays(g),n=Math.min(5,goodN(g));return '<div class="row"><div class="info"><strong>Sell '+GOODS[g].n.toLowerCase()+'</strong><small>'+c.to+' is short of it, '+p+'g each</small></div><div class="acts">'+btn('cv-sell',g,'Sell '+n+' for '+p*n+'g')+'</div></div>'}).join(''))+
       '<div class="btns">'+c.demands(hostile)+(mine?btn('cv-repeat',null,c.repeat?'End the standing route':'Make it a standing route')+btn('cv-disband',null,'Disband here'):'<button class="btn" type="button" data-act="cv-attack"'+(P.fac===c.fac?' disabled title="Your employer"':'')+'>Attack'+(hostile?'':' (the '+f.n+' turns hostile)')+'</button>')+'</div>'+
-      (mine||hostile?'':'<p class="muted">Attacking a caravan makes its owner hostile for 20 days and costs 10 honor with them.</p>')+nav(null,['cv-leave',null,'Leave']));
+      (mine||hostile?'':'<p class="muted">Attacking a caravan makes its owner hostile for 20 days and costs 10 honor with them.</p>')});
   }
   // a button in its window (cv-…: onAct below)
   act(a,arg){
     const c=this;if(c.demandAct(a))return true;
-    if(a==='cv-leave'){G.cv=null;G.mode='world';hidePanel();return true}
+    if(a==='cv-leave'){G.cv=null;G.mode='world';Conversation.now=null;hidePanel();return true}
     if(a==='cv-buy'){const g=arg,p=c.price(g),n=Math.min(5,c.goods[g]||0);if(n&&P.gold>=p*n&&goodRoom(g)>=n){P.gold-=p*n;c.goods[g]-=n;if(!c.goods[g])delete c.goods[g];invAdd('good',g,n);train('trade',n*p/40);log('You buy '+n+' '+GOODS[g].n.toLowerCase()+' from the caravan.')}
       if(!Object.keys(c.goods).length){c.gone=true;W.caravans=W.caravans.filter(x=>x!==c);G.cv=null;G.mode='world';hidePanel();log('The caravan sold out and turns home.');return true}
       c.meet();updateHUD(true);return true}

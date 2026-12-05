@@ -16,6 +16,20 @@ Kit.suite(({ok})=>{const t=T,P=t.P,G=t.G,Q=t.Questbook;Kit.begin('soldier',23);K
  const lm=t.W.sites.find(s=>(s instanceof t.Lair||s instanceof t.Cave)&&!s.cleared);if(lm){const q=t.Quest.make('lair',town,null,{site:lm.i,strict:true});ok(q&&q.strict,'progression expeditions can bind an exact site');if(q){q.accept();const gold=P.gold;lm.cleared=true;q.lapse();ok(P.gold===gold&&!P.quests.includes(q),'a vanished strict target closes without a payout or unrelated retarget');lm.cleared=false}}
  t.Saves.part('threads').load(JSON.parse(JSON.stringify(rec.threads)));ok(t.QuestProgression.completed('local_rounds',town.name)&&!Q.ready('local_rounds'),'loading the existing quest-chain save restores success milestones');
  const run=Q.take('local_rounds',C,'fields',true),inspect=run&&P.quests.find(q=>q.id===run.wait?.id);ok(inspect&&inspect.to.x===field.x&&inspect.to.y===field.y,'the actual introductory goal binds the accessible estate point');
- if(inspect){P.x=inspect.to.x;P.y=inspect.to.y;ok(inspect.near(),'the estate objective can be reached on the world map');inspect.reached();const report=P.quests.find(q=>q.id===run.wait?.id),gold=P.gold;ok(report?.to.town===town.name,'inspection advances to the original holding for the report');report?.arrive(town);ok(!t.QuestChain.store().on.includes(run)&&P.gold===gold+35,'the actual report completes the chain and pays its promised gold once')}
+ // (the owner, 2026-12-04: "have delay timer show when inspect in certain area, then when report back it should talk to the person who
+ // give it, not just walk back and auto complete")
+ if(inspect){P.x=inspect.to.x;P.y=inspect.to.y;ok(inspect.near(),'the estate objective can be reached on the world map');const S=t.Steps,st=inspect.stay;G.mode='world';G.modal=false;
+  ok(st>0&&!S.frame(1)&&P.quests.includes(inspect)&&S.timer()?.share>0&&/Inspecting/.test(S.timer().text),'there, a stay begins: its timer over you ('+(S.timer()&&S.timer().text)+', '+st+' s)');
+  P.x+=400;S.frame(1);ok(!S.timer()&&P.quests.includes(inspect),'leaving the area stops it, and it starts over');P.x=inspect.to.x;
+  {const h=()=>S.held.get(inspect.id)||0,a=h(),q=G.quietEvents,sp=G.speed;G.quietEvents=true;G.speed=3;
+   try{t.updateRoad(t.WORLD_PACE*3,1);ok(Math.abs(h()-a-3)<1e-9,'its timer counts real seconds by the speed set: x1 a second a second ('+(h()-a).toFixed(2)+' s for 1 s at x3)')}
+   finally{G.quietEvents=q;G.speed=sp}}
+  S.frame(st/2);ok(P.quests.includes(inspect),'half the stay: still inspecting');
+  {let bad='';try{t.ctx.save();t.Speech.draw({x:Math.floor(P.x-t.VW/2),y:Math.floor(P.y-t.VH/2)})}catch(x){bad=x.message}finally{t.ctx.restore()}ok(!bad,'its timer drawn over you, no error'+(bad?': '+bad:''))}
+  S.frame(st/2+.01);const report=P.quests.find(q=>q.id===run.wait?.id),gold=P.gold;ok(!P.quests.includes(inspect)&&report?.to.town===town.name,'the stay done, inspection advances to the original holding for the report');
+  report?.arrive(town);ok(t.QuestChain.store().on.includes(run)&&P.quests.includes(report)&&P.gold===gold,'arriving there does not complete it: it is told in a talk');
+  const g=t.QuestTalk.to(report,town),cv=g&&new t.Conversation(new t.GiverSpeaker(g,town)),row=cv&&t.QuestTalk.rows(cv.sp).find(r=>r.act==='qtalk-hand');
+  ok(g&&g.role==='reeve'===(t.Givers.of(town).some(x=>x.role==='reeve'))&&row&&/Report/.test(row.label),'the one who gave it hears it: '+(g&&g.name+', the '+g.n)+', "'+(row&&row.label)+'" in their talk');
+  if(cv){t.QuestTalk.hand(report,cv,town);ok(!t.QuestChain.store().on.includes(run)&&P.gold===gold+35&&cv.lines.some(l=>l.you&&/fields/.test(l.html)),'reported in the talk: the chain completes and pays its promised gold once')}}
  ok(!ERR.length,'progression checks produce no runtime errors');
 });

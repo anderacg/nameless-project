@@ -61,7 +61,7 @@ class LordSpeaker extends Speaker{
   temper(){return lordTemper(this.o)}
   tag(){const [,n,c]=relLevel(relWith(this.o));return [n,c]}
   knowsTemper(){return insightLv()>=2||!!TalkMemory.all[this.key]?.temper}
-  sub(){const l=this.o,f=FACS[l.fac];return cap1(lordWord(l))+' of the <span style="color:'+f.col+'">'+f.n+'</span>, leading '+l.troops.length+' soldiers (power '+l.power()+' vs your '+partyPower()+')'+(this.knowsTemper()?', '+this.temper():'')}
+  sub(){const l=this.o,f=FACS[l.fac];return (Crown.roleOf(l)||cap1(lordWord(l)))+' of the <span style="color:'+f.col+'">'+f.n+'</span>, leading '+l.troops.length+' soldiers (power '+l.power()+' vs your '+partyPower()+')'+(this.knowsTemper()?', '+this.temper():'')}
   // (his first words: what he holds against you first (a threat a month, a slight a week), else by his temper)
   greet(again){const m=TalkMemory.mine(this.key)?TalkMemory.all[this.key]:{},G0=DIALOGUE.greet.lord,g=G0[this.temper()]||G0;
     return this.fill(m.threat!=null&&G.day-m.threat<=30?G0.threatened:m.slight!=null&&G.day-m.slight<=7?G0.slighted:again?g.again:g.first)}
@@ -118,7 +118,7 @@ class LordSpeaker extends Speaker{
       // (his house, the rule on: told only to a close friend, world/lineage.js LordHouse#tell)
       ...(DEATH.on?[{act:'lr-house',arg:l.id,label:'Tell me of your house',short:pr(l).his+' house',topic:'talk',why:LordHouse.of(l).tellWhy(l)}]:[]),
       ...this.aims(),
-      ...(this.cv?.aim?[]:relReplies(l)),...Questbook.replies(l).map(r=>({...r,topic:'work'})),...(this.cv?.aim||hostileTo(l.fac)?[]:QuestTalk.rows(this))]}
+      ...(this.cv?.aim?[]:relReplies(l)),...(this.cv?.aim?[]:Crown.replies(l)),...Questbook.replies(l).map(r=>({...r,topic:'work'})),...(this.cv?.aim||hostileTo(l.fac)?[]:QuestTalk.rows(this))]}
   aimLabel(id){return this.fill(DIALOGUE.checks[id].label)}
   // (what you can try to win of him (an aim: praise him, his soldiers, his company, tribute); an aim open (cv.aim), its ways instead)
   aims(){const l=this.o,C=DIALOGUE.checks,cv=this.cv,topicOf=id=>id==='flatter'||id==='threaten'?'sway':'ask';
@@ -160,13 +160,19 @@ class FolkSpeaker extends Speaker{
   topics(){return this.asked?.work?[{id:'work',label:'Local jobs',has:true}]:[]}
   workOpen(){return this.t&&!this.t.gone&&!this.t.ruined()&&!foeAt(this.t)}
   workOffers(){return this.workOpen()?jobsAt(this.t).slice():[]}
-  replies(){if(!this.t)return [];const a=this.asked||{},D=DIALOGUE.folk;
-    return [!a.news&&{act:'talk-news',arg:'folk',label:D.news},!a.work&&{act:'talk-work',arg:'folk',label:D.work},
-      ...(this.selected!=null?[{act:'talk-job-take',arg:this.selected,label:'Accept '+htmlText(this.offers[this.selected].title),primary:true,topic:'work'}]:[]),
-      ...(this.offers||[]).map((raw,i)=>{const q=Quest.as(raw);return {act:'talk-job-info',arg:i,label:htmlText(q.title),
-        note:q.rewardLine(),topic:'work',why:q.state==='locked'?htmlText(q.needs().filter(n=>!n.met).map(n=>n.what).join('; ')):''}})];
+  // (what he can tell, as the talk began: a townsperson's own (world/townfolk.js TownDweller#knows), anyone else news and work)
+  knows(){return this.kn??=this.o?.knows?.()||{news:true,work:true}}
+  replies(){if(!this.t)return [];const a=this.asked||{},D=DIALOGUE.folk,k=this.knows();
+    return [!a.news&&k.news&&{act:'talk-news',arg:'folk',label:D.news},!a.work&&k.work&&{act:'talk-work',arg:'folk',label:D.work},
+      // (a job picked: take it, or back to the others; not the list again under it: the owner, 2026-12-05, "If selected quest, then
+      // the choice still have quest to select")
+      ...(this.selected!=null?[{act:'talk-job-take',arg:this.selected,label:'Accept '+htmlText(this.offers[this.selected].title),primary:true,topic:'work'},
+        this.offers.length>1&&{act:'talk-job-back',arg:'work',label:D.others,topic:'work'}]:(this.offers||[]).map((raw,i)=>{const q=Quest.as(raw);return {act:'talk-job-info',arg:i,label:htmlText(q.title),
+        note:q.rewardLine(),topic:'work',why:q.state==='locked'?htmlText(q.needs().filter(n=>!n.met).map(n=>n.what).join('; ')):''}}))];
   }
-  jobAct(a,arg,cv){if(cv.topic!=='work'||!this.workOpen()||!/^\d+$/.test(String(arg)))return;
+  jobAct(a,arg,cv){if(cv.topic!=='work'||!this.workOpen())return;
+    if(a==='talk-job-back'){if(this.selected==null)return;this.selected=null;cv.say(DIALOGUE.folk.others,false,heroName()||'You');cv.say(DIALOGUE.folk.which);return cv.reshow()}
+    if(!/^\d+$/.test(String(arg)))return;
     const i=+arg,raw=this.offers?.[i];if(!raw)return;
     if(!jobsAt(this.t).includes(raw)){
       this.offers=this.workOffers();this.selected=null;cv.say('That job is no longer available.');return cv.reshow();
@@ -257,6 +263,21 @@ class WorkerSpeaker extends Speaker{
   get key(){return 'worker:'+this.o.id}
   name(){return cap1(an(this.o.job))+' of '+this.t.name}
   sub(){return this.t.owner?'Subject of the '+FACS[this.t.owner].n:''}
+}
+/* a band of a holding's hunters met on the map (world/hunters.js HunterBand): their first man speaks, what they are about; where the
+   game is (the nearest wild herd to you and which way), and news and the holding's work as any townsperson's */
+class HunterSpeaker extends FolkSpeaker{
+  get role(){return 'hunter'}
+  get key(){return 'hunter:'+this.o.id}
+  name(){return this.o.men[0].name}
+  sub(){return (this.o.men.length>1?'Hunters':'A hunter')+' of '+this.o.home}
+  who(){return this.o.men[0]}
+  greet(){return this.fill(DIALOGUE.hunter.greet.replace('{doing}',this.o.doing()))}
+  replies(){return [!this.asked?.game&&{act:'talk-game',arg:'folk',label:DIALOGUE.hunter.ask},...super.replies()]}
+  act(k,cv){if(k!=='game')return super.act(k,cv);const a=this.asked||(this.asked={}),D=DIALOGUE.hunter,h=this.herd();if(a.game)return;a.game=true;
+    cv.say(D.ask,false,heroName()||'You').say(h?D.game.replace('{herd}',cap1(CRITTERS[h.id].n.toLowerCase())).replace('{dir}',compass(h.x-P.x,h.y-P.y)):D.none);cv.reshow()}
+  // (the nearest wild herd within HUNTERS.range of you; null: none)
+  herd(){let b=null,bd=HUNTERS.range;for(const c of W.critters){if(!(c.n>0)||c.gone||!CRITTERS[c.id]||CRITTERS[c.id].live)continue;const d=Math.hypot(c.x-P.x,c.y-P.y);if(d<bd){bd=d;b=c}}return b}
 }
 class CompanionSpeaker extends Speaker{
   get role(){return 'companion'}
@@ -359,11 +380,11 @@ onAct('talk-',(a,arg)=>{
   const cv=Conversation.now,sp=cv?.sp;
   // (a keeper's: their wares back to the page; their question, news and work as anyone's)
   if(sp instanceof KeeperSpeaker){if(!G.town||G.mode!=='dialog')return;if(a==='talk-keeper-wares'){Conversation.now=null;renderTown();return}
-    if(a==='talk-job-info'||a==='talk-job-take')return sp.jobAct(a,arg,cv);if(arg==='folk')sp.act(a.slice(5),cv);return}
+    if(/^talk-job-(info|take|back)$/.test(a))return sp.jobAct(a,arg,cv);if(arg==='folk')sp.act(a.slice(5),cv);return}
   if(sp instanceof CompanionSpeaker){if(sp.o===arg&&P.comps[arg])sp.act(a.slice(5),cv);return}
   if(sp instanceof FolkSpeaker){if(ov.hidden||!G.modal||!['world','scene'].includes(G.mode))return;
     if(a==='talk-folk-leave'&&G.mode==='world'){Conversation.now=null;hidePanel();return}
-    if(a==='talk-job-info'||a==='talk-job-take')return sp.jobAct(a,arg,cv);
+    if(/^talk-job-(info|take|back)$/.test(a))return sp.jobAct(a,arg,cv);
     if(arg==='folk')sp.act(a.slice(5),cv);return}
   if(!(sp instanceof LordSpeaker)||String(sp.o.id)!==String(arg)||G.enc?.kind!=='lord'||G.enc.ref!==sp.o||sp.o.dead)return;sp.act(a.slice(5),cv)});
 // banter: an hour on the road (not in a holding, nor held), once a day at most, two companions of yours speak (DIALOGUE.banter)

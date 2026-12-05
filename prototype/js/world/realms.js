@@ -55,6 +55,8 @@ class Realm{
   // (economy.js); two at war with the same realm may ally, and allies with no foe in common part
   dayWith(g){
     const a=this.id,b=g,r=this.relWith(b),age=Clock.daysSince(r.since);
+    // (with the realm you rule: their war on you as any; peace, alliances and your wars yours to make, world/crown.js)
+    if(Crown.rules===a||Crown.rules===b){if(r.s==='peace'&&age>=6&&Math.random()<WAR_RATE)this.setRel(b,'war');return}
     if(r.s==='peace'&&age>=6&&Math.random()<WAR_RATE)this.setRel(b,'war');
     else if(r.s==='war'&&age>=8&&Math.random()<Math.min(.35,.04+(age-8)*.01+(Math.abs(fiefsOf(a).length-fiefsOf(b).length)>=2?.08:0)+(Math.min(fiefsOf(a).length,fiefsOf(b).length)<=1?.25:0)+(econWeary(a)||econWeary(b)?.12:0)))this.setRel(b,'peace');
     else if(r.s==='peace'&&FIDS.some(c=>c!==a&&c!==b&&atWar(a,c)&&atWar(b,c))&&Math.random()<.3)this.setRel(b,'ally');
@@ -63,10 +65,10 @@ class Realm{
   // its last holding lost (at: that holding; involved: you took it): its lords gone for good, its standings dropped, your
   // contract with it ended (your employer's fall you learn at once)
   fall(at,involved){
-    const f=this.id;
+    const f=this.id,back=Crown.fell(f);// (yours: your rule over; a broken-off realm's lords back to the one it left: world/crown.js)
     W.dead[f]=true;
     // (its lords' houses keep them, gone with it: world/lineage.js Houses.away)
-    for(const l of W.lords)if(l.fac===f&&!l.gone)Houses.away(l,'lost with the fall of the '+this.name);
+    for(const l of W.lords)if(l.fac===f&&!l.gone){if(back){Crown.moveLord(l,back);continue}Houses.away(l,'lost with the fall of the '+this.name)}
     W.lords.forEach(l=>{if(l.fac===f){l.dead=true;l.gone=true}});
     FIDS.forEach(g=>{if(g!==f)delete W.rel[rk(f,g)]});
     worldEvent({text:'The '+this.name+' has fallen. Its last holding is lost.',cls:'bad',fac:[f],involved:involved||P.fac===f,x:at&&at.x,y:at&&at.y,
@@ -108,7 +110,9 @@ class Realm{
     }
   }
   // ---- its holdings and lords; its peoples (those of its holdings, else its own) and an army of n raised from them
-  fiefs(){return TOWNS.filter(t=>t.owner===this.id)}
+  fiefs(){return TOWNS.filter(t=>this.holds(t))}
+  // (a holding of it: its own; the realm you rule, your own holdings too (world/crown.js))
+  holds(t){return t.owner===this.id||t.owner==='player'&&!!this.id&&Crown.rules===this.id}
   lords(){return W.lords.filter(l=>l.fac===this.id)}
   // (its armies' peoples: those of its holdings who are its own (FACS races; the owner, 2026-11-07: "check battle map vs the
   // actual faction sprites align": a dwarf town under the Salt League keeps its own guards, but the League's hosts are its elves,
@@ -308,7 +312,7 @@ function worldDay(){
         {const who=sal.map(o=>o.name).join(' and ');worldEvent({text:who+' ride'+(sal.length>1?'':'s')+' out of '+t.name+' to break the siege.',x:t.x,y:t.y,fac:[t.owner,...sal.map(o=>o.fac)],towns:[t],
           was:Math.hypot(t.x-P.x,t.y-P.y)<vis()*1.5||t.owner===P.fac||t.owner==='player',past:who+' rode out of '+t.name+' to break the siege'})}continue}
       if(++l.sd>=2+wallOf(t))resolveSiege(l,t);continue}
-    if(l.state==='rest'&&t&&t.owner===l.fac)lordRecruit(l,t);
+    if(l.state==='rest'&&t&&realmOf(l.fac).holds(t))lordRecruit(l,t);
     if(l.state==='rest'||Math.random()<.35)lordThink(l);
   }
 }

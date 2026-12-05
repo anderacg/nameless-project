@@ -6,7 +6,7 @@ window.PHONE=true;// (run in a phone's window, 844 x 390 with touch: tests/run-t
 // QuickBar#place), measured again when it changes size: a card measured while hidden stood 0 px tall, and the tracker rose under it.
 Kit.suite(({ok,info})=>{
  const t=T,G=t.G,ash=t.townBy('Ashford');Kit.begin('soldier',1);Kit.clear();Kit.world({encCool:1e9});Kit.goTo(ash.x+120,ash.y+90);G.mode='world';G.modal=false;
- const scr=document.getElementById('screen'),was=t.quickBar.open;scr.dataset.mode='world';
+ const scr=document.getElementById('screen'),was=t.trackFold.all;scr.dataset.mode='world';
  window.requestAnimationFrame=()=>0;t.frame();const hud=()=>{t.updateHUD(true);t.questTrackHUD();t.inkHud?.place();t.quickBar.place()},R=e=>e.getBoundingClientRect();
  const SEL='.ink-hero,.ink-day,.ink-dial,.campaign-mobile-survey,#qtrack .qt-list,#qtrack .qt-pop,#qtrack .qt-survival,#quickbar .qb-btn,.mwh-dock>div,#worldSpeedChoices,#worldMapChoices,#stats,.lgroup';
  // (the dial is laid over the minimap's rim on purpose)
@@ -14,7 +14,7 @@ Kit.suite(({ok,info})=>{
  const check=what=>{const c=Kit.overlaps(SEL,MEANT);ok(c.n>=5&&!c.out.length,what+': '+c.n+' panels, none on another'+(c.out.length?' ('+c.out.join('; ')+')':''))};
  const click=id=>{document.getElementById(id).click();hud()};
  try{
-  if(!t.quickBar.open)t.quickBar.toggle();
+  if(!t.trackFold.all)t.trackFold.toggle();
   const q=Kit.seeded(5,()=>t.makeQuest('bounty',ash));Kit.seeded(6,()=>q.accept());t.QuestTrack.set('q'+q.id);hud();hud();
   check('on the map, a quest tracked and its note up');
   // ---- measured while hidden: 0 px tall; placed again, the tracker under the card again
@@ -27,6 +27,6 @@ Kit.suite(({ok,info})=>{
   click('mapToggle');check('the map drawer open');window.mobileWorldHud.close();hud();
   document.querySelector('.ink-hero').click();hud();ok(scr.classList.contains('party-open'),'the card opens the party\'s details');check('the party\'s details open');
   document.querySelector('.ink-hero').click();hud();check('closed again');
- }finally{if(t.quickBar.open!==was)t.quickBar.toggle()}
+ }finally{if(t.trackFold.all!==was)t.trackFold.toggle()}
  ok(!ERR.length,'no runtime errors'+(ERR.length?': '+ERR[0]:''));
 });

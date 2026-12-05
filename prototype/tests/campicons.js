@@ -35,7 +35,9 @@ Kit.suite(({ok,info})=>{
  // ---- its people: the traders by their wares, the sellswords about the camp
  {const C=t.CampFolk.of.get(s),ring=C?C.ring+40:0,at=k=>C?C.ppl.filter(p=>p.R.at===k&&Math.hypot(p.x-s.x,p.y-s.y)<ring):[];
   ok(at('trade').length>0&&at('hire').length>0,'its traders ('+at('trade').length+') and its sellswords ('+at('hire').length+') stand in the camp');
-  const p=at('hire')[0];if(p){G.mode='world';G.modal=false;t.CampFolk.meet(p);ok(G.mode==='site'&&G.siteSolo==='hire','a sellsword met: the hiring alone');t.act('site-leave')}}
+  // (met, a talk first, his place there his reply: ui/speech.js, the owner, 2026-12-04: "all living like town folks should interact the same as NPC")
+  const p=at('hire')[0];if(p){const ch=p.chore;p.chore=null;G.mode='world';G.modal=false;t.Speech.list.clear();t.CampFolk.meet(p);ok(t.Conversation.now?.sp.role==='camper'&&Kit.q('[data-act="cf-go"]'),'a sellsword met: a talk with him, his place there his reply');
+   t.act('cf-go');ok(G.mode==='site'&&G.siteSolo==='hire','his reply: the hiring alone');t.act('site-leave');p.chore=ch}}
  // ---- far: none shown, none picked
  {Kit.goTo(s.x,s.y+I.near+80);G.mode='world';G.modal=false;t.drawWorld();ok(!shown().length,'farther than '+I.near+' px: no icon shown or picked')}
  // ---- the stepper: 1 of many, Max as many as you can pay, kept within 1 and its most

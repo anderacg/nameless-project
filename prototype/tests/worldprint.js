@@ -994,7 +994,14 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  days W7 6cd43b22 to e00db0d6, the save after begin B2 66148628 to bb75ad8f. Their first stores come from a hash, not a draw
 //  (world/economy.js Economy init), so W1, W2, W4-W6, W8, the battle suites and rts held; the generator's Normal and Large sums
 //  already differed here, left as they are)
-const EXPECT={W1:'fdc52781',W2:'99e50804',W3:'d2d559be',W4:'444dcdf5',W5:'3817d751',W6:'0a0114a8',W7:'e00db0d6',W8:'65bac41f',B2:'bb75ad8f'};
+// (W7 and B2 re-recorded 2026-12-05, on purpose, with the owner's leave ("Ok"), on Linux Chromium; two saves' moves, nothing drawn:
+//  - the backgrounds' starting bonuses (the codex merge cba7e7a): a past's gold, grain, gear and free levels at the start, so the save
+//    after begin and after 3 days, W7 e00db0d6 to 268f4f87, B2 bb75ad8f to b883baf4 (found by trying the commits one by one);
+//  - the crown (cd54711; the owner, "Add ambition, become a ruler ..."; doc/AMBITION_DESIGN.md): two new save keys, crown and invasion,
+//    in every save, W7 268f4f87 to 57a3345c, B2 b883baf4 to e503a6ec. Checked: with Crown's save taken out, both as they were.
+//  W1-W6, W8, the battle suites and rts held; the folk's talk and the inspection's stay (02dfad1) held them all; the generator's
+//  Normal and Large sums already differed here, left as they are)
+const EXPECT={W1:'fdc52781',W2:'99e50804',W3:'d2d559be',W4:'444dcdf5',W5:'3817d751',W6:'0a0114a8',W7:'57a3345c',W8:'65bac41f',B2:'e503a6ec'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold

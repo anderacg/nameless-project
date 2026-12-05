@@ -201,9 +201,9 @@ const econWeary=f=>ECON.mode!=='off'&&(treas(f)<0||fiefsOf(f).filter(t=>t.stock&
 function realmDay(){
   for(const f of FIDS){if(W.dead[f])continue;treas(f);
     const own=fiefsOf(f),lords=W.lords.filter(l=>l.fac===f&&!l.dead);
-    W.treas[f]+=own.reduce((a,t)=>a+taxOf(t,1),0)+(W.tolls&&W.tolls[f]||0);
+    W.treas[f]+=own.reduce((a,t)=>a+(t.owner===f?taxOf(t,1):0),0)+(W.tolls&&W.tolls[f]||0);
     if(ECON.mode==='off')continue;
-    const light=ECON.mode==='light',upkeep=(lords.reduce((a,l)=>a+l.troops.length*.6,0)+own.reduce((a,t)=>a+t.gar*.4,0))*(light?.5:1);W.treas[f]-=Math.round(upkeep);
+    const light=ECON.mode==='light',upkeep=(lords.reduce((a,l)=>a+l.troops.length*.6,0)+own.reduce((a,t)=>a+(t.owner===f?t.gar*.4:0),0))*(light?.5:1);W.treas[f]-=Math.round(upkeep);
     // armies eat from the realm's best-stocked holdings
     let hungry=0;for(const l of lords){const need=Math.ceil(l.troops.length/6),src=own.slice().sort((a,b)=>foodStock(b)-foodStock(a))[0];const got=src?takeFood(src.stock,need):0;if(got<need)hungry++}
     if(!light&&(W.treas[f]<0||hungry))for(const l of lords){if(l.troops.length>4&&(W.treas[f]<0||hungry&&Math.random()<.5)){const n=Math.max(1,Math.round(l.troops.length*.06));l.removeAny(n)}}

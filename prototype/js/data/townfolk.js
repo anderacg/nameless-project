@@ -20,8 +20,10 @@
    the smithy's anvil, facing it: off px aside; his blow (a pose of sprites.js ATK_BASE), its tool, beat blows a second, sparks off
    the anvil each blow) and forge (before its fire, off px aside, working it: its fire flares, gfx/hearths.js). greet: what one says when you click him, by what he is about (TownFolk mode; the
    owner, 2026-11-15: "clicking at town folks should not open the city dialogue"); where: where one is, by the same, as his
-   house's page tells it (ui/house.js) */
-const TOWNFOLK={on:true,near:520,forget:120,per:8,least:3,most:28,child:.15,folk:.3,gait:'stroll',haste:'hurry',kid:1.25,pad:3,square:{w:2,d:3},danger:110,searches:12,
+   house's page tells it (ui/house.js). knows: the shares of grown folk, not busy, who have something for you a day (work, the
+   holding's jobs: there are some; news), the rest a word over their heads (world/townfolk.js TownDweller#knows; the owner,
+   2026-12-05: "the box callout above town folks will happen only when that person dont have much things to interact") */
+const TOWNFOLK={on:true,knows:{work:.25,news:.3},near:520,forget:120,per:8,least:3,most:28,child:.15,folk:.3,gait:'stroll',haste:'hurry',kid:1.25,pad:3,square:{w:2,d:3},danger:110,searches:12,
   day:{wake:[.004,.04],work:[.05,.09],noon:[.19,.23],back:[.28,.32],eve:[.39,.44],home:[.47,.53],late:.6},noon:.55,tavern:.6,
   idle:{wait:[1.5,5],shift:.35,turn:.4,chat:16},cost:{road:1,open:1.3,hill:1.8,forest:2.4,other:1.6},
   work:{smithy:{role:'smith',n:2,look:'smith',at:['anvil','forge']},market:{role:'trader',n:3,look:'merchant'},workshop:{role:'artisan',n:2,look:'folk'},

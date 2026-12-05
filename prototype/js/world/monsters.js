@@ -122,6 +122,7 @@ function monsterDay(){const D=density(WM),beasts=()=>W.monsters.filter(m=>m.id!=
 const BEAST_MIND={think(m,d,hide){
     if(inFight(m))return false;// (fighting on the map: fights.js)
     if(m.campaignStage==='apex'){m.cool=Math.max(0,m.cool-d);if(!m.cool&&qTiles(m,P)<=3&&G.encCool<=0&&TravelAwareness.sees(m)){startMonster(m);return true}return false}
+    if(m.inv)return Invasion.step(m,d);// (a band of an invasion: on to its holding, world/invasion.js)
     if(MONSTERS[m.id].mythic)return roamMythic(m,d);
     const x0=m.x,y0=m.y,wild0=!landHold(x0,y0);try{return BEAST_MIND.move(m,d,hide)}finally{beastKeepsOut(m,x0,y0,wild0)}},
   move(m,d,hide){
@@ -141,7 +142,7 @@ const BEAST_MIND={think(m,d,hide){
     return false},
   // far from you (the far tier, worldobject.js): a beast holds by its lair (doc/WORLD_DESIGN.md §3.5: it wanders only near you); a
   // mythic one roams on, as a mid one thinks
-  farStep(m,d,x,k){return !m.campaignStage&&MONSTERS[m.id].mythic?lodMid(this,m,k,d,x):false}};
+  farStep(m,d,x,k){return !m.campaignStage&&(MONSTERS[m.id].mythic||m.inv)?lodMid(this,m,k,d,x):false}};
 // a beast keeps off the holdings' land (the owner, 2026-11-05: "they tend to avoid holding territories"): a step from the wilds onto a
 // holding's land taken back, and it turns for its lair; one on such land already walks off it as it will (a lair at a land's rim)
 function beastKeepsOut(m,x0,y0,wild0){if(!wild0||(m.x===x0&&m.y===y0)||!landHold(m.x,m.y))return;m.x=x0;m.y=y0;m.a=Math.atan2(m.hy-m.y,m.hx-m.x);m.t=2}

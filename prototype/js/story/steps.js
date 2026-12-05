@@ -140,7 +140,9 @@ class StepQuest extends Quest{
     return {k:house?'house':'estate',town:t.name,lot:to.lot,x:Math.round(m.x),y:Math.round(m.y),name:to.name?to.name+' of '+t.name:house?'a house in '+t.name:ESTATES[to.lot].n+' of '+t.name,...(to.name?{label:to.name}:{})};
   }
 }
-/* go there (spec: {to, title, text, prize, say, days}): arrived */
+/* go there (spec: {to, title, text, prize, say, days, stay, doing}): arrived. With stay, you stay within its reach that many seconds
+   (doing: what you do there, over you with its timer: ui/speech.js; the owner, 2026-12-04: "The inspect quest should at least have
+   delay timer show when inspect in certain area"); leaving it starts it over (Steps.frame) */
 class VisitQuest extends StepQuest{
   setup(t,lord,s){
     const to=s&&StepQuest.place(s.to);
@@ -149,6 +151,7 @@ class VisitQuest extends StepQuest{
     this.giver=t.name;
     this.title=s.title||'Go to '+to.name;
     this.text=s.text||'Go to '+to.name+'.';
+    if(s.stay){this.stay=s.stay;this.doing=s.doing||'Looking about'}
     this.takes(s);
   }
   begin(){
@@ -159,7 +162,7 @@ class VisitQuest extends StepQuest{
     return true;
   }
   todo(){
-    return 'Go to '+this.to.name+'.';
+    return this.stay?'Go to '+this.to.name+' and stay a while: '+this.doing.toLowerCase()+'.':'Go to '+this.to.name+'.';
   }
 }
 /* bring goods there (spec: as a visit's, and give: {good: n}): ready once you carry them; there with them, they are handed over
@@ -430,8 +433,27 @@ class FoeQuest extends StepQuest{
   todo(){const l=this.foe();return 'Beat '+(l?l.name:pr(l).him)+' in battle.'}
   lapse(){const l=this.foe();if(!l||l.gone)return this.over('gone','gone');super.lapse()}
 }
+/* report to whoever gave it (spec: {to: its holding, role: who there hears it (a giver's, data/quests.js GIVERS; none there: the
+   steward, the reeve or the captain), words: {you, they}, title, text, prize, say}): never done by arriving (the owner, 2026-12-04:
+   "when report back it should talk to the person who give it, not just walk back and auto complete"); told in their talk, opened
+   from the holding's notice board (Report: story/questtalk.js): reported */
+class ReportQuest extends StepQuest{
+  setup(t,lord,s){const to=s&&StepQuest.place(s.to);if(!to)return false;this.to=to;this.role=s.role||null;this.giver=t.name;if(s.words)this.lines2=s.words;
+    this.title=s.title||'Report in '+to.name;this.text=s.text||'Return to '+to.name+' and report.';this.takes(s)}
+  begin(){this.x=this.to.x;this.y=this.to.y}
+  // (who hears it: the giver of its role at its holding, else whom a job there is reported to)
+  get person(){const gs=Givers.of(townBy(this.to.town));return gs.find(g=>g.role===this.role)||['steward','reeve','captain'].map(r=>gs.find(g=>g.role===r)).find(Boolean)||gs[0]||null}
+  ready(){return true}
+  reportableAt(t){return !!t&&t.name===this.to.town}
+  turnIn(t){if(!this.reportableAt(t))return false;this.pay('reported','reported');return true}
+  // (your words and theirs in the talk: its own; none, the talk's own for a report: QuestTalk.words)
+  talkWords(){return this.lines2||null}
+  arrive(t){const g=this.reportableAt(t)&&this.person;if(g)log(g.name+', the '+g.n+' of '+t.name+', waits for your report at the notice board.','gold','story',this.journalKey)}
+  todo(){const g=this.person;return 'Report to '+(g?g.name+', the '+g.n+' of '+this.to.name:'them in '+this.to.name)+': talk with them at its notice board.'}
+}
 defineKinds('step',{},{
   visit:{cls:VisitQuest},
+  report:{cls:ReportQuest},
   deliver:{cls:DeliverQuest},
   lair:{cls:LairQuest},
   held:{cls:HeldQuest},
@@ -442,16 +464,24 @@ defineKinds('step',{},{
 /* each moment on the map: a quest chain's page that waits shown once you are free; else the first step at its place reached (one a
    moment); true: something opened (the moment ends there) */
 const Steps={
-  frame(){
+  // (a stay under way: its quest's id, the seconds you have been there; runtime only, a load starts it over. Real seconds at the speed
+  // set, not the map's (it ran 0.4 of a real second a second at speed 1: core/core.js WORLD_PACE): at x1 a second a second, at x3
+  // three; the owner, 2026-12-05: "the game count down second is not exactly 1 second", "make the x1 game speed scale to 1 sec")
+  held:new Map(),
+  frame(d=0){
     if(G.mode!=='world')return false;
     if(QuestChain.showWaiting())return true;
     for(const q of P.quests){
       const Q=Quest.as(q);
-      if(Q.reaches&&Q.near()){
-        Q.reached();
-        return true;
-      }
+      if(!Q.reaches)continue;
+      if(!Q.near()){this.held.delete(Q.id);continue}
+      if(Q.stay>0){const s=(this.held.get(Q.id)||0)+d;if(s<Q.stay){this.held.set(Q.id,s);continue}this.held.delete(Q.id)}
+      Q.reached();
+      return true;
     }
     return false;
   },
+  // (the stay under way, for its timer over you (ui/speech.js): {text, share, left}; null: none)
+  timer(){for(const [id,s] of this.held){const Q=P.quests.find(q=>q.id===id);if(Q?.stay)return {text:Q.doing,share:clamp(s/Q.stay,0,1),left:Math.max(0,Q.stay-s)}}return null},
 };
+onWorld(()=>Steps.held.clear());

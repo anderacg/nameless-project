@@ -8,7 +8,7 @@ Kit.suite(({ok})=>{
  const l=W.lords.find(x=>!x.dead&&!t.hostileTo(x.fac));Object.assign(l,{inside:null,x:P.x+3,y:P.y});M.all={};
  // ---- a lord
  t.lordMeet(l);
- ok(q('.talk-head img.talk-pic')&&q('.talk-head h2').textContent===l.name&&/(Lord|Lady) of the/.test(q('.talk-head').textContent),'a lord: his face, his name and his standing at the head');
+ ok(q('.talk-head img.talk-pic')&&q('.talk-head h2').textContent===l.name&&/(Lord|Lady|King|Queen) of the/.test(q('.talk-head').textContent),'a lord: his face, his name and his standing (or his title, his realm\'s ruler: world/crown.js) at the head');
  const sp=new t.LordSpeaker(l),g=t.DIALOGUE.greet.lord[l.temper];ok(t.TEMPERS.includes(l.temper)&&qa('.talk-line').length>=1&&qa('.talk-line').length<=1+t.DIALOGUE.remember.most&&qa('.talk-line')[0].innerHTML.includes(sp.fill(g.first).split(' ')[0]),'his first words, by his temper ('+l.temper+'), as you have never met (then what he remembers: '+(qa('.talk-line').length-1)+')');
  ok(qa('.talk-replies [data-key]').map(b=>b.dataset.key+':'+b.dataset.act+'='+b.dataset.arg).slice(0,3).join()==='1:talk-topic=talk,2:talk-topic=ask,3:talk-topic=sway'&&!q('[data-act="lr-rumours"]')&&q('.nav [data-act="lord-leave"]'),'his topics first, numbered: 1 talk, 2 ask, 3 sway; Leave in the bottom bar');
  t.act('talk-topic','sway');const thr=new t.LordSpeaker(l).checkWhy('threaten'),nt=()=>q('.talk-not')?.textContent||'';ok((q('[data-act="lr-gift"]')||/gift/.test(nt()))&&/in part/.test(q('[data-act="talk-flatter"]').textContent)&&!q('.talk-replies button[disabled]')&&(!thr||/tribute/.test(nt()))&&q('.nav [data-act="talk-topic"]'),

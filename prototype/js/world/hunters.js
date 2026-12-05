@@ -20,11 +20,15 @@ class HunterBand extends WorldObject{
   get inside(){return this.st==='in'}
   inView(V){return this.st!=='in'&&spotted(this,V)}
   pick(at){if(this.inView(at.V))at.add(this,7,4)}
-  meet(){toast(this.names()+': '+this.doing()+'.')}
+  /* near and not stalking, a talk (story/conversation.js HunterSpeaker); stalking, or far, their words over their heads (ui/speech.js:
+     the owner, 2026-12-04: "If some busy and not bring the dialogue, just add a text callout above their head"), nothing more a while */
+  meet(){if(Speech.busy(this))return;const near=Math.hypot(this.x-P.x,this.y-P.y)<=worldBattleReach(this),H=DIALOGUE.hunter.hush;
+    if(this.st==='stalk'||!near||G.mode!=='world'||G.modal)return Speech.say(this,this.st==='stalk'?H[(this.said=(this.said||0)+1)%H.length]:cap1(this.doing())+'.');
+    new Conversation(new HunterSpeaker(this,townBy(this.home))).show({close:['talk-folk-leave',null,'Leave']})}
   names(){const n=this.men.length;return n>1?this.men[0].name+' and '+(n-1)+' more':this.men[0].name}
   doing(){const D=c=>CRITTERS[c]||{n:'game',one:'beast'},c=this.herd&&D(this.herd.id);
     return this.st==='fetch'?'dressing the '+D(this.fell.id).one+' they brought down':this.st==='home'?(this.load.length?'carrying home '+an(D(this.load[0]).one):'on the way home'):(this.st==='stalk'?'stalking ':'out after ')+(c?c.n.toLowerCase():'game')}
-  tip(){return '<b>'+this.names()+'</b><small>'+(this.men.length>1?'Hunters':'A hunter')+' of '+this.home+'</small><small>'+cap1(this.doing())+'</small>'}
+  tip(){return '<b>'+this.names()+'</b><small>'+(this.men.length>1?'Hunters':'A hunter')+' of '+this.home+'</small><small>'+cap1(this.doing())+'</small><span class="act">Click: '+(this.st==='stalk'?'busy':'talk')+'</span>'}
   // (today's draws, a stream of their own by band and day: whether it is their day out, the hour they set out)
   plan(){const X=HUNTERS;this.R=seeded(folkHash(this.id+'|'+G.day));this.day=G.day;this.out=this.R()<X.share;this.sets=X.leave[0]+this.R()*(X.leave[1]-X.leave[0]);this.done=false;this.tries=0}
   // the nearest wild herd within range of their holding, on land they can walk to, that no other band is after (none in a fight on the map)

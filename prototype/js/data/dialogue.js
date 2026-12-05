@@ -57,7 +57,14 @@ const DIALOGUE={
   // (what another lord tells you of a lord's manner, asked about other lords)
   tells:'Of their manner: {list}.',
   // (a townsperson's answers (story/conversation.js FolkSpeaker; doc/DIALOGUE_DESIGN.md §11.6): what you ask, then the work on the board, by how much is posted)
-  folk:{news:'What news?',work:'Is there work here?',none:'I don’t know of any work for you here right now.',one:'Someone here wants a hand. I can tell you about the job.',many:'I know of {n} jobs around here. Which one interests you?',nothing:'That is all I know.'},
+  // (a hunter's (story/conversation.js HunterSpeaker): his greeting, by what they are about; asked where the game is, the herd
+  // nearest you and which way, or none; stalking, hushing you over his head (ui/speech.js))
+  hunter:{greet:'We are {doing}.',ask:'Any game about?',game:'{herd}, off to the {dir}. Go quietly, or they bolt.',none:'Nothing worth the arrows near here, not today.',
+    hush:['Hush! You will spook them.','Down, down. They are close.','Quiet, friend. We are on them.']},
+  // (one of a camp's people at a chore, over his head; asked about his place there: its page opened, by ENCAMP_ROLES at)
+  busy:['Can\'t stop now.','Busy, friend. Later.','Not now, there is work to do.'],
+  camp:{trade:'Show me your goods.',hire:'I am looking for swords.',fire:'Can I sit by your fire?'},
+  folk:{news:'What news?',work:'Is there work here?',none:'I don’t know of any work for you here right now.',one:'Someone here wants a hand. I can tell you about the job.',many:'I know of {n} jobs around here. Which one interests you?',nothing:'That is all I know.',others:'What other jobs are there?',which:'Which one, then?'},
   /* your words as you choose on a story's page (story/choice.js ChoicePage: the exchange kept on the page as a talk's lines), by the
      choice's label, only those that mean the same wherever they are; a choice's own words first (the toll's); none: what you did */
   says:{'Ask for news':'Any news from the road?','Ask why they fled':'What drove you from your homes?','Call them out':'Come out. We know you are there.',
@@ -147,7 +154,11 @@ const TALK_PIC={
   worker:(f,t)=>personPic('folk',t?.races?.[0]||'human',(f?.id||'').length%4),
   giver:(g,t)=>personPic(GIVER_LOOK[g.role]?.look||'folk',g.race||'human',0),
   keeper:(k,t)=>personPic(KEEPERS[k.keeper].look,k.race,k.v),
-  priest:(n,t)=>personPic('priest',t?.races?.[0]||'human',0)
+  priest:(n,t)=>personPic('priest',t?.races?.[0]||'human',0),
+  hunter:h=>personPic('folk',h.race||'human',h.men?.[0]?.v||0),
+  refugee:r=>personPic('folk',r.race||'human',2),
+  merchant:c=>personPic('merchant',townBy(c.from)?.races?.[0]||'human',1),
+  camper:p=>personPic(p.R?.look||'folk',p.site?.folkRace||'human',p.v%4)
 };
 /* each role's painting in the dialogue box (ui/dialoguebox.js; the owner, 2026-12-04: "Portraits (if no portrait use sprite)"):
    a founding lord's or a companion's own (ui/characterportraits.js NamedPortraits), a townsperson's or a worker's by their trade, a
@@ -159,6 +170,10 @@ const TALK_ART={
   worker:(f,t)=>NamedPortraits.town(tradeOf(f),t,f?.race,f),
   guard:(n,t)=>NamedPortraits.unit(RACES[t?.races?.[0]||'human']?.melee||'hum_foot'),
   captor:c=>c.k==='band'?NamedPortraits.unit('militia'):c.k==='broker'?'':NamedPortraits.unit(RACES[fiefsOf(c.fac)[0]?.races?.[0]||'human']?.melee||'hum_foot'),
+  hunter:h=>NamedPortraits.unit(peasantKind(h.race||'human','herder')),
+  refugee:r=>NamedPortraits.town('folk',townBy(r.from),r.race||'human',r),
+  merchant:c=>NamedPortraits.town('merchant',townBy(c.from)),
+  camper:p=>{const race=p.site?.folkRace||'human';return p.R?.unit==='melee'?NamedPortraits.unit(RACES[race]?.melee||'hum_foot'):NamedPortraits.town(p.role,null,race,p)},
   keeper:(k,t)=>KEEPERS[k.keeper].art==='melee'?NamedPortraits.unit(RACES[k.race]?.melee||'hum_foot'):NamedPortraits.town(k.role,t,k.race,k),
   giver:(g,t)=>GIVER_LOOK[g.role]?.art==='melee'?NamedPortraits.unit(RACES[g.race]?.melee||'hum_foot'):NamedPortraits.town(g.role,t,g.race,g)
 };
@@ -180,3 +195,8 @@ const QUEST_TALK={ask:'You are back. Well?',
    words come at (Settings → Interface → Typing dialogue); lift, the most of the screen's height the map's camera is lowered by to keep
    you and the one you talk with above the box; ring, px past their figure the ring round them stands */
 const DIALOGUE_BOX={on:true,cps:60,lift:.3,ring:4};
+/* a word over someone's head on the map (ui/speech.js Speech): shown hold seconds and per more a letter, max at most; then none
+   from them for cool; faded over fade; its rows broken at w css px, size px Arial, line px a row; pad, its margins; its tail; up,
+   px over their head; its colours; a timer's bar (bar px high) */
+const SPEECH={hold:2.2,per:.04,max:5,cool:1,fade:.2,w:120,size:11,line:13,pad:[6,3],tail:4,up:2,bar:3,
+  fill:'#fbf3dd',edge:'#3a2a1c',ink:'#2a1d12',track:'#5a4a38',fillBar:'#e8b94a'};

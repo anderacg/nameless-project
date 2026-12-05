@@ -30,7 +30,7 @@ const QuestTalk={
     return out;
   },
   row(q,act){
-    return {act,arg:q.id,label:(q.handsOver?'Hand over: ':'Report: ')+htmlText(q.title),note:q.earned()+' gold',primary:true,first:true};
+    return {act,arg:q.id,label:(q.handsOver?'Hand over: ':'Report: ')+htmlText(q.title),note:q.earned()?q.earned()+' gold':'',primary:true,first:true};
   },
   // from the notice board at t: a talk with whom q is for (a message) or reported to; they ask what you bring
   open(q,t){
@@ -44,6 +44,7 @@ const QuestTalk={
   },
   // (your line and theirs for q: an answer brought home, a letter, goods handed over, a deed reported)
   words(q){
+    const own=q.talkWords?.();if(own)return own;
     const Q=QUEST_TALK,L=q.type==='courier'&&q.carried(),k=q.answer?'back':L?'letter':q.handsOver?'hand':'report';
     const f=s=>s.replace(/\{title\}/g,htmlText(q.title)).replace(/\{from\}/g,htmlText(q.from?q.from().split(',')[0]:q.giver)).replace(/\{to\}/g,htmlText((q.toName||'').split(',')[0])).replace(/\{answer\}/g,q.answer||'');
     return {you:f(Q[k].you),they:k==='letter'?Q.letter[L.seal?'sealed':'broken']:f(Q[k].they[q.id%Q[k].they.length])};

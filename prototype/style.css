@@ -439,6 +439,12 @@ select.sel{background:var(--shade);color:var(--fg);border:1px solid var(--line);
 .screen:not([data-mode="world"]) .quickbar{display:none}
 .qt-list,.qt-pop{background:var(--hud-face);border:1px solid var(--trim);border-radius:var(--r-md);box-shadow:var(--float),inset 0 0 0 1px var(--shade);padding:6px 8px}
 .qt-head,.qt-new{display:block;font-size:var(--fs-2xs);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--trim-hi);margin-bottom:3px}
+/* the tracker's head: how many you track; with more than it folds to, all of them or fewer (ui/questtrack.js TrackFold) */
+.qt-fold{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:24px;padding:0;font-family:inherit;text-align:left;background:none;border:0;cursor:pointer}
+.qt-fold:disabled{cursor:default;opacity:1}.qt-more{color:var(--accent);letter-spacing:.04em}
+@media (hover:hover){.qt-fold:not(:disabled):hover .qt-more{color:var(--trim-hi)}}
+.qt-fold:focus-visible{outline:1px solid var(--trim-hi);outline-offset:1px}
+.qt-quests.qt-all{overflow-y:auto;overscroll-behavior:contain}
 .qt-row{display:block;width:100%;min-height:var(--tap);padding:4px 4px 5px;font:inherit;text-align:left;color:var(--fg);background:none;border:0;border-left:2px solid transparent;cursor:pointer}
 .qt-row+.qt-row{border-top:1px solid var(--line)}
 .qt-road .qt-row{min-height:0}.qt-road .qt-row>b{display:inline}.screen.mobile-world .qtrack:has(.qt-road){width:var(--qt-phone-width,210px);flex-direction:column}.screen.mobile-world .qtrack:has(.qt-road) .qt-list,.screen.mobile-world .qtrack:has(.qt-road) .qt-pops,.screen.mobile-world .qtrack:has(.qt-road) .qt-pop{box-sizing:border-box;width:100%}
@@ -464,7 +470,6 @@ select.sel{background:var(--shade);color:var(--fg);border:1px solid var(--line);
    them it would cover the messages) */
 .screen.mobile-world .qtrack{top:var(--e-t);width:auto;flex-direction:row;align-items:flex-start;gap:6px}
 .screen.mobile-world .qt-list{width:230px}.screen.mobile-world .qt-pop{width:270px}
-.screen.mobile-world .qt-list .qt-row:nth-child(n+4){display:none}
 /* under way (ui/underway.js): what your band is doing that lasts, under the minimap at the right edge, each a line and its way out */
 .underway{position:absolute;right:var(--e-r);top:calc(var(--e-t) + 130px);box-sizing:border-box;max-width:46%;display:flex;flex-direction:column;background:var(--hud-face);border:1px solid var(--trim);border-radius:var(--r-md);box-shadow:var(--float),inset 0 0 0 1px var(--shade);padding:2px 4px;pointer-events:auto}
 .underway[hidden]{display:none}
@@ -1611,7 +1616,7 @@ img[src^="art/portrait/game/"]{image-rendering:auto;object-fit:cover;box-sizing:
   .recwrap .reccard{display:none}.rec-row{padding:2px var(--sp-1)}.rec-txt small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rec-step{flex-wrap:nowrap}.rec-pic{width:32px;height:32px}.rec-tabs{margin:0}.rec-top{flex-wrap:nowrap}.rec-top .lab{font-size:var(--fs-2xs);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.rec-bar{padding:var(--sp-1) var(--sp-2);display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-2)}.rec-bar .rec-sum{flex:1 1 220px;font-size:var(--fs-sm)}.rec-bar .btns{margin:0}.rec-bar .rec-groups,.rec-bar .recruit-confirm,.rec-bar [role=status]{flex-basis:100%}/* (a unit's card: the window over the list, town.js Barracks info) */
   :root{--edge:6px;--fs-hero:38px}
   .pcard{width:226px;padding:6px 8px 7px}
-  .qtrack{width:226px}.qt-row small{font-size:var(--fs-xs)}.qt-list .qt-row:nth-child(n+5){display:none}
+  .qtrack{width:226px}.qt-row small{font-size:var(--fs-xs)}
   .pc-head{margin-bottom:5px}.pc-pic{width:30px;height:30px}
   .pc-band{font-size:var(--fs-base)}
   .pcard .bars{gap:2px;margin-bottom:5px}.pcard .bar{height:11px}.pcard .bar em{font-size:9px;line-height:9px}

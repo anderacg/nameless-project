@@ -586,6 +586,7 @@ class WorldFrame{
     drawQuestMarks(cam);drawRumourMarks(cam);// (the quests' marks, then the rumours' faint "?": news.js)
     drawSafe(()=>EnemyDifficulty.world(cam));
     drawSafe(()=>AlertMarks.draw(cam));// (a "!" over whoever just noticed you, over its stars)
+    drawSafe(()=>Speech.draw(cam));// (what someone says over their head, your inspection's timer over you: ui/speech.js)
     if(cut)drawSafe(()=>RingCut.draw(cam));// (a fight drawn as its ring alone: the dark past it)
     drawSafe(()=>DialogueBox.mark(cam));// (the ring round whoever you talk with: ui/dialoguebox.js)
     wuiOver(cam);// (your goal's arrow, the arrow over what you chase, the brackets round what the pointer is on: worldui.js)

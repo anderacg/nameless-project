@@ -23,7 +23,7 @@
    Two registries, a new kind one call: defineGoal(id, {start(step, th), remember?}), defineCond(id, test(v, ctx), why(v)).
    Nothing here draws Math.random: a check rolls the road's stream (Choice.roll), a band's numbers the quests' (questRng) ---------- */
 // (the fates a goal's quest ends with: done, on to next; failed, to failed or the story failed)
-const STORY_OK=['arrived','cleared','beaten','slain','gone','freed'],STORY_BAD=['late','left','captured','scattered','dead'];// (dead: a passenger the beasts killed, world/death.js: 'slain' is a beast hunt's done)
+const STORY_OK=['arrived','cleared','beaten','slain','gone','freed','reported'],STORY_BAD=['late','left','captured','scattered','dead'];// (dead: a passenger the beasts killed, world/death.js: 'slain' is a beast hunt's done)
 class Stories{
   // ---- a field: plain, or a function of the quest chain
   static val(x,th){return typeof x==='function'?x(th):x}
@@ -117,7 +117,9 @@ defineGoal('end',{start(st,th){const E=st.end,o=Stories.outcome(E.reward,th),r=O
   if(s)log(s,E.failed?'bad':'good','story',th.journalKey);log((E.failed?'Quest failed: ':'Quest complete: ')+th.title+'.'+(r.say&&r.say!==s?' '+r.say:''),E.failed?'bad':'good','story',th.journalKey);
   if(!E.failed&&typeof QuestReward!=='undefined')QuestReward.outcome(th.title,o,r);// (what it gave, in the window in the middle: ui/questreward.js)
   updateHUD(true);return {how:E.failed?'failed':'done'}}});
-defineGoal('visit',{start:(st,th)=>{const to=Stories.place(st.spec?.to||st.to,th);return to&&Stories.quest('visit',st,th,{to})}});
+defineGoal('visit',{start:(st,th)=>{const to=Stories.place(st.spec?.to||st.to,th);return to&&Stories.quest('visit',st,th,{to,...(st.stay?{stay:st.stay,doing:Stories.fill(st.doing||'',th)}:{})})}});
+// (report: told to whoever gave it, in their talk (story/steps.js ReportQuest): role, their trade; words, yours and theirs)
+defineGoal('report',{start:(st,th)=>{const to=Stories.place(st.spec?.to||st.to,th),w=st.words;return to&&Stories.quest('report',st,th,{to,role:st.role,...(w?{words:{you:Stories.fill(w.you,th),they:Stories.fill(w.they,th)}}:{})})}});
 defineGoal('deliver',{start:(st,th)=>{const to=Stories.place(st.spec?.to||st.to,th);return to&&Stories.quest('deliver',st,th,{to,give:st.give})}});
 defineGoal('escort',{start:(st,th)=>{const to=Stories.place(st.spec?.to||st.to,th);return to&&Stories.quest('escort',st,th,{to,who:st.who||'traveller',n:st.n?Stories.fill(st.n,th):undefined})},
   remember:(d,th,st)=>fateOf(d)==='captured'?{held:d?.e?.by||null}:{}});

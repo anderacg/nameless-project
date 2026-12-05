@@ -57,15 +57,20 @@ Kit.suite(({ok,info})=>{
   const n=C.ppl.filter(p=>!p.hid&&S.sees(p.x,p.y,1.3)&&Math.abs(p.x-cam.x-t.VW/2)<t.VW/2&&Math.abs(p.y-cam.y-t.VH/2)<t.VH/2).length;ok(n>0&&e.length>=n,'drawn about the town within your sight ('+e.length+')');
   const sv=S.sees;try{S.sees=()=>false;const e2=[];TF.draw(e2,cam,V);ok(!e2.length,'out of your sight, none')}finally{S.sees=sv}
   const p=C.ppl.find(q=>!q.hid);ok(p&&t.TownFolk.all().includes(p)&&p.tip().includes(p.name)&&p.tip().includes(city.name)&&t.worldObjects().includes(p),'one hovered: '+p.tip().replace(/<[^>]+>/g,' ').trim())
-  // A nearby townsperson opens a personal conversation and leaves the town window closed.
-  {const x=t.P.x,y=t.P.y;t.P.x=p.x;t.P.y=p.y;
-   const hit=t.pickAt(p.x,p.y-3);ok(hit===p,'clicked on, it is him that is picked, not '+(hit&&hit!==p?(hit.name||hit.mapKind):'his holding'));
-   t.approach(p);ok(G.mode==='world'&&G.modal&&!G.town&&Kit.text().includes(p.name)&&Kit.q('[data-act="talk-work"]'),'clicked nearby, the resident offers a conversation with a Work option');
-   t.act('talk-folk-leave');ok(!G.modal&&G.mode==='world','leaving a resident conversation returns to the map');t.P.x=x;t.P.y=y}
-  // (clicked from afar: he greets you where he is, and you stay put: no walk to him into his holding (the owner, 2026-11-15))
-  {const P=t.P,x0=P.x,y0=P.y,tx=P.tx,tt=window.toast,said=[];P.x=p.x+200;P.y=p.y;G.chase=null;P.tx=null;
-   try{window.toast=x=>said.push(String(x));t.approach(p);ok(!G.chase&&P.tx==null&&said.length===1&&G.mode==='world','clicked from afar: greeted where he is, no walk ('+said.length+' said)')}
-   finally{window.toast=tt;P.x=x0;P.y=y0;P.tx=tx;G.chase=null}}
+  // A nearby townsperson who knows of work opens a personal conversation and leaves the town window closed.
+  {const x=t.P.x,y=t.P.y;t.P.x=p.x;t.P.y=p.y;p.knows=()=>({work:true,news:true});
+   try{const hit=t.pickAt(p.x,p.y-3);ok(hit===p,'clicked on, it is him that is picked, not '+(hit&&hit!==p?(hit.name||hit.mapKind):'his holding'));
+    t.approach(p);ok(G.mode==='world'&&G.modal&&!G.town&&Kit.text().includes(p.name)&&Kit.q('[data-act="talk-work"]'),'clicked nearby, the resident offers a conversation with a Work option');
+    t.act('talk-folk-leave');ok(!G.modal&&G.mode==='world','leaving a resident conversation returns to the map')}finally{delete p.knows;t.P.x=x;t.P.y=y;t.Speech.list.clear()}}
+  // (clicked from afar: you walk up to him, nothing said from afar (the owner, 2026-12-05: "you cannot interact with person if you
+  // are far away"), and met where he stands, never his holding's window (2026-11-15); clicked again once he has spoken, nothing more:
+  // 2026-12-04, "ensure player cannot spam clicking with them")
+  {const P=t.P,x0=P.x,y0=P.y,tx=P.tx,q0=G.quietEvents;P.x=p.x+120;P.y=p.y;G.chase=null;P.tx=null;t.Speech.list.clear();p.knows=()=>null;G.quietEvents=true;
+   try{t.approach(p);ok(G.chase===p&&P.tx!=null&&!t.Speech.said(p)&&!G.modal,'clicked from afar: nothing said from there, you walk up to him');
+    let i=0;for(;i<900&&G.chase===p&&!t.Speech.said(p)&&!G.modal;i++)t.updateWorld(.05);const s=t.Speech.said(p);
+    ok(!!s&&!G.modal&&G.mode==='world'&&!G.town&&Math.hypot(p.x-P.x,p.y-P.y)<=t.worldBattleReach(p)+2,'reached ('+i+' frames): nothing for you, a word over his head, no window ("'+s+'")');
+    const e=t.Speech.list.get(p).t;t.approach(p);ok(t.Speech.list.get(p).t===e&&!G.modal,'clicked again at once: nothing more from him')}
+   finally{delete p.knows;P.x=x0;P.y=y0;P.tx=tx;G.chase=null;G.quietEvents=q0;t.Speech.list.clear()}}
   // (drawn as the workers and the armies are: their figures, to the screen's own pixel)
   {let bad='';for(const q of e)try{t.ctx.save();q.f()}catch(x){bad=x.message}finally{t.ctx.restore()}ok(!bad,'each drawn as a figure, no error'+(bad?': '+bad:''))}}
  // ---- where they live (the owner, 2026-11-15: "Are townfolks also live in houses?", then link them): a house's page lists who lives

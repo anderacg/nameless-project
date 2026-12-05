@@ -58,8 +58,11 @@ Object.assign(QUESTBOOK,{
     text:'An introduction to {town}: inspect its working fields and return with your report. No fighting or supplies required.',
     steps:{start:{title:'Your first local contract',text:'Learn the approaches to {town} and inspect a nearby working estate. The reeve will pay for a reliable report.',choose:[
       {label:'Inspect the fields',icon:'map',next:'fields'},{label:'Another time',icon:'exit',how:'left'}]},
-      fields:{goal:'visit',to:th=>QuestProgression.field(townBy(th.memory.town)),title:'Inspect the local fields',note:'Reach the marked, accessible edge of the estate near {town}.',say:'You inspect the estate and its approach.',fail:[],next:'report'},
-      report:{goal:'visit',to:{town:'{town}'},title:'Report to the reeve',note:'Return to {town} with your report.',fail:[],next:'thanks'},
+      // (the owner, 2026-12-04: "have delay timer show when inspect in certain area, then when report back it should talk to the person
+      // who give it": a stay there, then a report in the reeve's talk)
+      fields:{goal:'visit',to:th=>QuestProgression.field(townBy(th.memory.town)),stay:8,doing:'Inspecting the fields',title:'Inspect the local fields',note:'Reach the marked, accessible edge of the estate near {town} and stay there while you look it over.',say:'You inspect the estate and its approach.',fail:[],next:'report'},
+      report:{goal:'report',to:{town:'{town}'},role:'reeve',title:'Report to the reeve',note:'Return to {town} and tell the reeve what you found: talk with them at its notice board.',
+        words:{you:'The fields are sown and the approaches are clear. Here is what I saw.',they:'Good. A clear report, and quick. You have earned your pay.'},fail:[],next:'thanks'},
       thanks:{end:{reward:{gold:35,xp:40,rep:4,renown:2,goods:{grain:2}},say:'You are known in {town}. The notice board will carry regional work once your company is more experienced.'}}}},
   valley_watch:{title:'Keep the valley working',ico:'banner',main:true,progression:true,priority:90,once:true,giver:{by:'board',name:'The local watch'},when:{localCompleted:'local_rounds',level:3},
     text:'Help {town} secure its roads or provision its watch. Choose the work that suits your company.',
