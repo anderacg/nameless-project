@@ -344,8 +344,8 @@ class Ruins extends Site{
           tip:'Read the carvings on its walls (Intellect): they tell what guards the treasure, how many and how strong.'}]}}
   // guardians you met and left: Attack or Leave, as you found them
   guardPage(r){const g=this.guard;
-    return{body:this.about(r)+'<div class="lab">Guardians</div>'+this.guardCards(g,'Awake, guarding the treasure')+pageFacts(['Guardians: '+monSay(this.guardList(g))+', level '+g.lv]),
-      acts:[{icon:'attack',label:'Attack',act:'site-ask',facts:['power '+this.guardPower(g)+' vs '+partyPower(),'the treasure beyond'],tip:'Fight the guardians you found here: they come out at you, a fight on the map; beaten, their treasure is yours. It asks you first.'}]}}
+    return{body:this.about(r)+'<div class="lab">Guardians</div>'+this.guardCards(g,'Awake inside, guarding the treasure, not alert to you')+pageFacts(['Guardians: '+monSay(this.guardList(g))+', level '+g.lv]),
+      acts:[{icon:'attack',label:'Attack',act:'site-ask',facts:['power '+this.guardPower(g)+' vs '+partyPower(),'the treasure beyond'],tip:'Go in and fight the guardians: awake, but not alert to you. Beaten, their treasure is yours. It asks you first.'}]}}
   // (its guardians {id, n, lv, lead}: who they are, monList)
   guardList(g){return monList(MONSTERS[g.id],g.n,g.lead)}
   guardPower(g){return rating(this.guardList(g),g.lv)}
@@ -363,9 +363,12 @@ class Ruins extends Site{
   rouse(g){G.site=null;delete this.guard;const d=this.door(),m=asMonster({id:g.id,x:d.x,y:d.y,hx:this.x,hy:this.y,lv:g.lv,n:this.guardList(g).length,t:0,a:0,cool:0,ruin:this.name,...(g.lead?{lead:true}:{})});
     W.monsters.push(m);this.woke=true;delete this.stirs;startEncounter({kind:'monster',ref:m,lv:m.lv,list:monsterTroops(m),door:d})}
   awake(){return W.monsters.find(m=>m.ruin===this.name&&m.n>0)||null}
+  // (its guardians inside, awake but not alert to you (the owner, 2026-12-05: "you can go in if not alert and fight in there"): you
+  // go in and fight them there; beaten, the treasure (lairWon); left, they are as many as are left (lairLost)
+  guardFight(g){G.site=null;this.id=g.id;this.lv=g.lv;startEncounter({kind:'cave',ref:this,lv:g.lv,list:this.guardList(g),inside:Interior.pick(Interior.menOf(this))})}
   static of(m){return m?.ruin?W.sites.find(s=>s instanceof Ruins&&s.name===m.ruin)||null:null}
   /* (its guardians out with nothing to fight (BEAST_MIND): back to its door and in (the owner, 2026-12-05: "for monsters outside it
-     should walk back inside"), far from you at once (farStep); inside, awake (guard: Attack, and out they come again, rouse). True once in */
+     should walk back inside"), far from you at once (farStep); inside, awake but not alert (guard: Attack, guardFight). True once in */
   walkHome(m,d){const o=this.door(),dx=o.x-m.x,dy=o.y-m.y,r=Math.hypot(dx,dy);m.a=Math.atan2(dy,dx);
     return r<=RUIN.home||!walk(m,dx/r,dy/r,Math.min(r,moveStep(Speed.pace('beastWander'),d)))?this.goIn(m):false}
   goIn(m){W.monsters=W.monsters.filter(x=>x!==m);delete this.woke;if(!this.looted&&m.n>0)this.guard={id:m.id,n:m.n,lv:m.lv,...(m.lead?{lead:true}:{})};return true}
@@ -390,7 +393,7 @@ class Ruins extends Site{
   act(a,arg,done){
     if(this.guard){if(a==='site-ask'){const g=this.guard;railConfirm({title:'Attack the guardians?',sub:this.name,text:monSay(this.guardList(g))+' (level '+g.lv+') stand between you and the treasure.',
         facts:['Power '+this.guardPower(g)+' vs your '+partyPower()],confirm:['site-fight',null,'Attack'],back:['site-tab','home','Back']});return true}
-      if(a==='site-fight'){this.rouse(this.guard);return true}return false}
+      if(a==='site-fight'){this.guardFight(this.guard);return true}return false}
     if(!this.looted){if(this.woke&&this.awake())return false;
       if(a==='site-search'){this.search(done);return true}
       if(a==='site-lore'&&!this.loreTried()){const ok=Math.random()<loreChance(),g=ok&&(this.lore()||this.guardRoll());G.siteSpy={s:this,lore:true,ok,...(g||{})};
