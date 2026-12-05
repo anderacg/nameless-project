@@ -40,7 +40,7 @@ function genTown(t,side){
   // lords staying here, by the hall
   {const hall=S.blds.find(b=>b.k==='hall');if(hall)lordsInside(t).slice(0,3).forEach((l,i)=>S.npcs.push({lord:l.id,x:(hall.door[0]+.5)*TILE-14*(i+1),y:(hall.door[1]+1)*TILE-3,dir:1,ph:R()*6,race:t.races[0]}))}
   // two guards inside every gate (a holding with no walls and no watch of its own: none)
-  if(L.wall>0||(t.T.guards||0)>0)for(const g of L.gates)for(const [q,dir] of [[g.a-1,1],[g.a+X.gateW,-1]]){const [x,y]=L.edge(g.side,q,2);if(sceneOpen(S,x,y))S.npcs.push({guard:true,...foot(x,y),dir,ph:R()*6,race:race[0]})}
+  if(L.wall>0||(t.T.guards||0)>0)for(const g of L.gates)for(const [q,dir] of [[g.a-1,1],[g.a+X.gateW,-1]]){const [x,y]=L.edge(g.side,q,L.clear(g.side));if(sceneOpen(S,x,y))S.npcs.push({guard:true,...foot(x,y),dir,ph:R()*6,race:race[0]})}
   S.in=L.gateOn(side||L.gate.side);S.start=L.inAt(S.in);
   return S;
 }

@@ -18,8 +18,8 @@ Kit.suite(({ok,info})=>{
   // ---- the field and the wall
   const s1=lay.gates[0].side,b=assault(s1),w=b.works,M=w.map;
   ok(!!M&&M.side===s1&&M.lay===lay,'camped '+t.SIDE_N[s1]+' of '+h.name+', its '+t.SIDE_N[s1]+' gate is stormed, on its own plan ('+(M&&M.side)+')');
-  ok(t.BW===(X.approach+SW.thick+lay.S-2)*cs&&w.R1-w.R0+1===lay.S&&w.c0===X.approach,'the field: the approach, the wall and the plan wide ('+t.BW+' px), the wall as long as the plan ('+(w.R1-w.R0+1)+' rows of '+lay.S+')');
-  const gr=M.r.rect(lay.gates[0]);ok(w.g0===M.off+gr.y-1&&w.g1===w.g0+SW.gate-1,'its gate where the plan has it (rows '+w.g0+'–'+w.g1+', the plan\'s '+(M.off+gr.y)+'–'+(M.off+gr.y+1)+')');
+  ok(t.BW===(X.approach+SW.thick+lay.core-2)*cs&&w.R1-w.R0+1===lay.core&&w.c0===X.approach,'the field: the approach, the wall and the plan wide ('+t.BW+' px), the wall as long as the plan ('+(w.R1-w.R0+1)+' rows of '+lay.core+')');
+  const gr={y:M.gate};ok(w.g0===M.off+gr.y-1&&w.g1===w.g0+SW.gate-1,'its gate where the plan has it (rows '+w.g0+'–'+w.g1+', the plan\'s '+(M.off+gr.y)+'–'+(M.off+gr.y+1)+')');
   ok(/at its \w+ gate/.test(b.env.text),'told which gate: '+b.env.text.slice(0,48)+'…');
   // ---- the town behind it
   ok(w.houses.length===lay.blds.length&&!w.houses.some(q=>q.out)&&w.houses.filter(q=>q.big).length===1,'each building of the plan stands on the field ('+w.houses.length+'), its keep big, none left out');

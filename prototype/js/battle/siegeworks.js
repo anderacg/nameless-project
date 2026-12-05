@@ -56,7 +56,7 @@ class SiegeWorks{
     const C=Math.ceil(W/cs),P=this.map=o.plan||null,c0=P?SETTLEMENT.approach:Math.round(W*S.x/cs);let R0=Math.max(0,Math.floor(top/cs)),R1=Math.min(Math.ceil(bot/cs)-1,Math.ceil(BH/cs)-1);
     // (on its holding's plan (scene/settlement.js SiegePlan): the wall as long as the plan, the plan's rows amid the field's, its gate the plan's)
     if(P){const off=R0+Math.max(0,(R1-R0+1-P.S)>>1);P.place(c0+S.thick,off);R0=Math.max(R0,off);R1=Math.min(R1,off+P.S-1)}
-    Object.assign(this,{C,R0,R1,c0,c1:c0+S.thick-1});const mid=P?P.off+P.r.gate+(SETTLEMENT.gateW>>1):Math.round((R0+R1)/2),R=seeded(this.seed||1),g=S.gate;
+    Object.assign(this,{C,R0,R1,c0,c1:c0+S.thick-1});const mid=P?P.off+P.gate+(SETTLEMENT.gateW>>1):Math.round((R0+R1)/2),R=seeded(this.seed||1),g=S.gate;
     this.g0=mid-(g>>1);this.g1=this.g0+g-1;
     // (towers flank the gate and stand every S.towers rows; stairs inside between them; ladders on stretches clear of both)
     const T=[this.g0-S.tower-1,this.g1+2],every=w>=3?S.towers>>1:S.towers;for(let r=this.g0-S.tower-1-every;r>R0+1;r-=every)T.push(r);for(let r=this.g1+2+every;r<R1-S.tower;r+=every)T.push(r);

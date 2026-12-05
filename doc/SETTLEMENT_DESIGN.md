@@ -1,6 +1,6 @@
 # Settlement maps: design
 
-Status: **built, first version** (2026-12-05; the owner, on the three scales of a world (the map, the country round you, the place you stand in): "can you show me with example like picture or draft drawings?", then "Can you do it"). Tests: `tests/scenes.js` (41), `tests/settlementsiege.js` (22).
+Status: **built, first version** (2026-12-05; the owner, on the three scales of a world (the map, the country round you, the place you stand in): "can you show me with example like picture or draft drawings?", then "Can you do it"). Tests: `tests/scenes.js` (50), `tests/settlementsiege.js` (22). The look (§3a) is the same day's second pass, after the owner sent a painted castle town: "Why cant you make something like this".
 
 **Readers:** the owner, and the agents who build on it.
 
@@ -16,7 +16,7 @@ Every holding has one plan, made once from its seed. You walk that plan in peace
 | Scale | What it is | Where |
 |---|---|---|
 | The world | Holdings, roads, armies, days | The map, as before |
-| The plan | One holding's streets, 26 to 52 tiles a side | `scene/settlement.js` |
+| The plan | One holding's streets, 26 to 52 tiles a side, and 6 tiles of country round it | `scene/settlement.js` |
 | The fight | The plan turned so the stormed gate faces west, the field in front of it | `battle/siegeworks.js` |
 
 ## 2. The plan (`SettlementLayout`)
@@ -29,14 +29,32 @@ Every holding has one plan, made once from its seed. You walk that plan in peace
 | Streets | From each gate to the square in the middle |
 | The keep | The hall of its kind (longhouse, village hall, keep, citadel) against a side with no gate |
 | Buildings | The holding's own: barracks, stable, tavern, smithy, temple, stores, each only where the holding has that service; then houses by its people. Each is the engine's model in the holding's culture, its door on a street |
-| Round it | Market stalls and a well in the square, fields outside the wall, a pier and sea at a port |
+| Round it | Market stalls and a well in the square, a rural holding's fields, a pier and sea at a port |
+| The country | `SETTLEMENT.land` (6) tiles on every side of the core: open ground you can walk, a road on from each gate to the edge, trees in groves (`wood`), kept off the ring and the roads |
+| Behind a south wall | Nothing is built within `deep` (3) rows north of a south wall: the wall's picture stands over them |
 | Kept | One plan a holding (`SettlementLayout.of`), made again only if its kind, wall, houses or roads change |
 
 ## 3. Walking it
 
 - The town panel's **Walk the streets** takes you in at the gate on the side of the holding you stand on (`sceneSide`); standing on its tile, at its main gate.
-- Walk out through any gate: you are back on the world map on that gate's side, 3 to 8 tiles off (`sceneOutAt`). The bottom bar's Back returns to the panel as before.
+- Walk out through a gate and down its road to the edge: you are back on the world map on that side, 3 to 8 tiles off (`sceneOutAt`). You may also walk round the walls outside. The bottom bar's Back returns to the panel as before.
+- In by a south gate you stand `deep` rows in, clear of its gatehouse; the gate's guards too.
 - Keepers stand at their doors, a merchant at the first stall, lords by the hall, two guards inside every gate, folk on the streets. Talk, trade and saving are the scene's own, unchanged.
+
+## 3a. How it is drawn (`gfx/scenedraw.js`, `SETTLE_ART`)
+
+| Part | As built |
+|---|---|
+| Walls | The engine's models (`PX.model`, the buildings' own renderer): a wall-walk 22 px up (great walls 26, a palisade 13), merlons on its outer edge, its face seen from the south. A palisade: stakes with their points and a plank walk |
+| Towers | One on each of the plan's, standing 4 px out of the wall and 9 to 11 px over it; a palisade's are log towers under roofs |
+| Gates | North and south: a gatehouse, its arch and raised portcullis, the holder's banners on the two towers beside it. East and west: a gap in the wall beside one tower (the tower south of it is left out: it would hide the way) |
+| Depth | Every wall tile, tower and gatehouse is a piece drawn with the people by the ground line it stands on (`RingArt`, `S.props`): a wall south of you hides you, one north of you stands behind you. Trees and the well stand the same way |
+| Cost | A model's cost is its picture's area: the whole ring as one model took a second for a city. So a wall tile's model is built with its eight neighbours and only its own pixels kept, one for each kind of tile, shared by every holding of that stone (`RingArt.kept`: about 36 kinds). Measured here: a city paints in 0.35 to 0.45 s once the kinds exist, the first walled holding of a session in about 0.9 s, coming back in 0.1 s; a frame 0.2 ms |
+| Ground | Painted a pixel at a time (`sceneGround`): grass in soft patches; inside the ring packed earth by the streets and buildings; streets cobbled in a walled place or a town, dirt in a village and on the roads outside |
+| Buildings | The same models, now drawn finer (`detail`) instead of pixel-doubled, so their pixels match the walls' and the trees'; their shadows shaded, not solid |
+| Trees | The battlefield's 32 px trees of the climate, standing |
+| Watch | Sentries on the wall-walk (`SETTLE_ART.sentry`) |
+| No walls | A fence of posts and rails |
 
 ## 4. The assault on it (`SiegePlan`)
 
@@ -65,6 +83,8 @@ The straight wall's rules stay (ladders, the ram, engines, sections, towers, sta
 
 ## 6. Left
 
+- **The look, against the owner's picture:** no river or moat beside it; the keep is the engine's keep at 3 times its size, not a great hall across the back; no garden plots, crates or ladders against the walls; the siege's field still paints the three other sides' walls flat (`SiegeArt#planArt`), not with these models.
+- **First entry of a session** paints the wall kinds (0.9 s here, more on a phone): not yet warmed while the panel is open.
 - **One side at a time.** The other gates are shut rock in the fight; storming two gates at once, or a sally from another gate, is not built.
 - **The stormed wall is straight.** The ring's cut corners show on the other sides only.
 - **Lords' sieges write no scars**; only a fight you are in does.
