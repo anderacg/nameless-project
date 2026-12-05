@@ -5,6 +5,7 @@ The game’s exploration view is the artwork reference. The illustrations show b
 - **Holding layouts** · Hamlet, Village, Town, Fort, Castle, City. [Open sheet](../holding-layouts/02-holding-layouts.png)
 - **Culture and terrain styles** · Vale Crown, Karn Clans, Sylvan Court, Ashgor Horde, Salt League, Port, Bridge Crossing, Marsh. [Open sheet](../holding-layouts/03-building-styles.png)
 - **Outposts and wall towers** · Claim Post, Timber Outpost, Stone Outpost, Corner Tower, Gate Tower, Wall Tower. [Open sheet](../holding-layouts/04-towers-and-outposts.png)
+- **Tower materials** · Oak Timber, Rubble Stone, Dressed Limestone, Rammed Earth, Karn Granite, Sylvan Birch, Ashgor Hide, Limewashed Brick. [Open sheet](tower-materials.png)
 - **Housing and civic buildings** · Cottage, Townhouse, Fisher Hut, Longhouse, Tavern, Chapel, Church, Village Hall, Stone Tower, Sylvan Treehouse, Sylvan Hall, Sylvan Spire. [Open sheet](01-civic-and-housing.png)
 - **Production buildings** · Smithy, Barn, Granary, Windmill, Watermill, Warehouse, Lumber Shed, Minehead, Yard Crane. [Open sheet](02-production-buildings.png)
 - **Fortifications and cultural buildings** · Gatehouse, Castle Keep, Citadel, Karn Stonehall, Karn Forge, Ashgor Yurt, Ashgor Hidehall, Chief's Yurt, Timber Watchtower, Ashgor War Camp, Horse Lines, Roadside Outpost. [Open sheet](03-forts-and-cultural-buildings.png)
