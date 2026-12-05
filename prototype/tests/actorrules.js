@@ -110,7 +110,22 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
  //  range_fallback 47e47d13, shot_cycle 0e17098b, held_draw be58345e, moving_draw e194975c, rout 90644b36, firm_hold 3fb5cc8e,
  //  relocation 33864c16, tired_movement d4ae3854, crowding 36c0f08d, melee_mode 6f61b02f, cease_fire ee7bc5da, regeneration
  //  6c7109c3, pounce ca3565b5, pounce_range 7df03c84, manual_movement b5f42bc0, frame_dispatch ead45111, frame_gates 49c6924a)
- const expected={"nearest":"d6cdc50e","shooter_target":"4ecf3190","range_fallback":"0096eb2d","firing_arcs":"993d394d","shot_cycle":"3120b0ca","held_draw":"d31377ac","moving_draw":"5780b914","stunned":"35a7571d","rout":"bf64e164","withdraw":"51273fc2","ordered_target":"759241b4","firm_hold":"e924f014","relocation":"d17571a5","tired_movement":"07bd9781","crowding":"1d56ec57","melee_mode":"c92dc7f9","cease_fire":"c134e858","regeneration":"69dc2e13","pounce":"b001f4d3","pounce_range":"e33a247e","manual_movement":"4984728f","frame_dispatch":"97dddc89","frame_gates":"53086eaf"};
+ // (re-recorded 2026-12-05, on purpose, with the owner's leave ("Ok"), on Linux Chromium, none for a battle rule: the 23 of 23 cases
+ //  that stood off their records, each move traced to its commit by measuring every case at the commits between (nothing moved between
+ //  them; measured twice at the head, the same). They were off already by the moves written down at the head of this file and left
+ //  unrecorded then (2026-11-30 the gear rebalance and your hero's speed, 2026-12-01 the skill trees; measured at 99e306e). Two since.
+ //  The backgrounds' smaller starting bonuses (48a2daa "Reduce Ashmark background starting bonuses", in the codex merge cba7e7a,
+ //  2026-12-04; data/progression.js, core/session.js): a veteran soldier's damage bonus 0 for 1, free levels One-Handed 6 for 15 and
+ //  Leadership 3 for 8, 30 gold for 60, no standing at home; your hero's numbers, in each snapshot that holds them (every case begins a
+ //  soldier's game): every case. Crossings kept apart (babc4ed, 2026-12-05; world/worldplace.js placeApart): the world these fights
+ //  begin on moved, 74 crossings for 94 and the roads with them: nearest, shooter_target, range_fallback, firing_arcs, shot_cycle,
+ //  held_draw, moving_draw, stunned, rout, ordered_target, firm_hold, relocation, tired_movement, crowding, melee_mode, cease_fire,
+ //  regeneration, pounce, pounce_range, frame_gates. Were nearest d6cdc50e, shooter_target 4ecf3190, range_fallback 0096eb2d,
+ //  firing_arcs 993d394d, shot_cycle 3120b0ca, held_draw d31377ac, moving_draw 5780b914, stunned 35a7571d, rout bf64e164, withdraw
+ //  51273fc2, ordered_target 759241b4, firm_hold e924f014, relocation d17571a5, tired_movement 07bd9781, crowding 1d56ec57, melee_mode
+ //  c92dc7f9, cease_fire c134e858, regeneration 69dc2e13, pounce b001f4d3, pounce_range e33a247e, manual_movement 4984728f,
+ //  frame_dispatch 97dddc89, frame_gates 53086eaf)
+ const expected={"nearest":"6da42162","shooter_target":"ad528bd0","range_fallback":"cd49830b","firing_arcs":"85c88ca3","shot_cycle":"36571afe","held_draw":"ed17dd1a","moving_draw":"f63abee2","stunned":"92589f81","rout":"952de036","withdraw":"bdf246fc","ordered_target":"6df27f48","firm_hold":"569f5d66","relocation":"a30c2def","tired_movement":"df31bb23","crowding":"2ed22e13","melee_mode":"e96c05c9","cease_fire":"86d7dec2","regeneration":"520810df","pounce":"b630592d","pounce_range":"ccab137c","manual_movement":"96a8ce83","frame_dispatch":"355a50f4","frame_gates":"b54a32a4"};
  const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
  const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
  const cases=['nearest','shooter_target','range_fallback','firing_arcs','shot_cycle','held_draw','moving_draw','stunned','rout','withdraw','ordered_target','firm_hold','relocation','tired_movement','crowding','melee_mode','cease_fire','regeneration','pounce','pounce_range','manual_movement','frame_dispatch','frame_gates'];

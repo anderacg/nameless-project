@@ -167,7 +167,19 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   //  snapshot hashed apart before and after: only the lords' trees (world.lords: the lord's three points on Strength and two bonus nodes,
   //  was Third Blow and one) and a captive chieftain's (P.captives) moved; the battle (B), your band and every other part as before.
   //  Not re-recorded: to be measured on the owner's machine
-  const REC={field_win:'29808af7',field_loss:'55be19f1',retreat_away:'b153f3e5',retreat_caught:'124c7884',carried_retreat:'59f4f9b6',tournament_win:'aed93b18',tournament_loss:'a8c55aa8',siege_win:'67a22594',siege_loss:'02195ec0',lord_win:'83efe0ae'/* (re-recorded 2026-11-01, on purpose: a lord you do not know changes his mind quietly (relations.js Relations.change; the owner: "I randomly get to know lords that I'm not even met yet"), so the beaten lord's “thinks less of you” is no longer in the log. Proof: that guard taken out gives fd9d15a9 again. Was fd9d15a9) */,lord_loss:'82859d4b',monster_win:'8b112ce7',auto_win:'703c81f7',auto_loss:'5f44103d',auto_resolve:'d7b0ced7'};
+  // (re-recorded 2026-12-05, on purpose, with the owner's leave ("Ok"), on Linux Chromium, none for a battle rule: the 15 of 15 cases
+  //  that stood off their records, each move traced to its commit by measuring every case at the commits between (nothing moved between
+  //  them; measured twice at the head, the same). They were off already by the moves written down at the head of this file and left
+  //  unrecorded then (2026-11-30 the gear rebalance and your hero's speed, 2026-12-01 the skill trees; measured at 99e306e). Two since.
+  //  The backgrounds' smaller starting bonuses (48a2daa "Reduce Ashmark background starting bonuses", in the codex merge cba7e7a,
+  //  2026-12-04; data/progression.js, core/session.js): a veteran soldier's damage bonus 0 for 1, free levels One-Handed 6 for 15 and
+  //  Leadership 3 for 8, 30 gold for 60, no standing at home; your hero's numbers, in each snapshot that holds them (every case begins a
+  //  soldier's game): every case. Crossings kept apart (babc4ed, 2026-12-05; world/worldplace.js placeApart): the world these fights
+  //  begin on moved, 74 crossings for 94 and the roads with them: retreat_caught, lord_win, auto_win, auto_loss, auto_resolve. Were
+  //  field_win 29808af7, field_loss 55be19f1, retreat_away b153f3e5, retreat_caught 124c7884, carried_retreat 59f4f9b6, tournament_win
+  //  aed93b18, tournament_loss a8c55aa8, siege_win 67a22594, siege_loss 02195ec0, lord_win 83efe0ae, lord_loss 82859d4b, monster_win
+  //  8b112ce7, auto_win 703c81f7, auto_loss 5f44103d, auto_resolve d7b0ced7)
+  const REC={field_win:'98c9efc2',field_loss:'3c087e14',retreat_away:'1acdd199',retreat_caught:'24cdfedb',carried_retreat:'5cc87e10',tournament_win:'3549e6a5',tournament_loss:'a23ae9a3',siege_win:'f2ace5ba',siege_loss:'d6934e07',lord_win:'a3fb8d89'/* (re-recorded 2026-11-01, on purpose: a lord you do not know changes his mind quietly (relations.js Relations.change; the owner: "I randomly get to know lords that I'm not even met yet"), so the beaten lord's “thinks less of you” is no longer in the log. Proof: that guard taken out gives fd9d15a9 again. Was fd9d15a9) */,lord_loss:'d92a33dd',monster_win:'477444a1',auto_win:'b8ae0ea8',auto_loss:'79c3b1d6',auto_resolve:'0a6c08bd'};
   // (field_loss and auto_loss re-recorded 2026-11-11, on purpose: a band strips you as it takes you (world/captivity.js CAPTIVITY.band.strip,
   //  ca9d60c; the owner: "when you captured by bandits normally you'll lose all your golds or inventories"): your gold in these two is the
   //  quarter you hid, 50 of 200, the rest and your spare gear taken (took). Were field_loss e6c2d381, auto_loss 918cfb3d; checked: with
