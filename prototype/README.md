@@ -2722,6 +2722,8 @@ Campaign quests add First Steps and a selectable Hero’s Ambition to New World 
 
 New Game ends with the flag controls before navigation. Its past cards and the legacy background chooser share the eight painted background illustrations. Named portraits appear in character cards and dialogue, with painted boss art in encounters and the boss bar. Compatible hero profiles use the four painted hero portraits. Equipment comparisons, the tactical HUD and other characters use unit sprites. The game keeps saved face recipes for character appearance. See `art/portrait/README.md` for the image sets.
 
+Civilian portraits appear in town conversations, shopkeeper cards, and estate staff cards. `ui/characterportraits.js` matches the painted art to race, gender, and trade. Children use the civilian sprites.
+
 Town residents offer local jobs through **Is there work here?** in conversation. Ask in the streets or talk to a nearby resident on the world map. `story/conversation.js` lists the holding's offers, and `world/quests.js` handles the same acceptance rules used by the notice board. Accepting a job removes it from both places.
 
 Hero background cards use dark text for their gold pressed and selected states. The title, starting weapon and description share the same ink.

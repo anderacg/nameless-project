@@ -7,7 +7,14 @@ const PAINTED_CHARACTERS={
   apexdragon:'ashmaw',wolfmother:'wolf-mother',banditking:'bandit-king',trollchief:'troll-chieftain',necromancer:'necromancer'
 };
 const PAINTED_HEROES={human:['m','soldier','road-captain'],elf:['f','exile','elf-pathfinder'],dwarf:['m','guard','dwarf-vanguard'],orc:['f','hedge','orc-hedge-mage']};
-const PAINTED_TRADES={smith:'ashford-blacksmith',herder:'pasture-herder',merchant:'salt-league-merchant',trader:'salt-league-merchant'};
+const CIVILIAN_PORTRAITS={
+  human:{f:{folk:'town-human-villager',innkeeper:'town-human-innkeeper',smith:'ashford-blacksmith'},
+    m:{folk:'town-human-field-worker',merchant:'town-human-merchant',herder:'pasture-herder'}},
+  dwarf:{f:{folk:'town-dwarf-craftswoman'},m:{folk:'town-dwarf-worker'}},
+  elf:{f:{folk:'town-elf-herbalist',artisan:'town-elf-dyer'},m:{folk:'town-elf-orchard-worker'}},
+  orc:{f:{folk:'town-orc-baker',innkeeper:'town-orc-innkeeper'},m:{folk:'town-orc-potter'}}
+};
+const CIVILIAN_TRADES={trader:'merchant',stallholder:'merchant',alewife:'innkeeper',tapster:'innkeeper',dyer:'artisan',weaver:'artisan'};
 const NAMED_PORTRAITS={
   "brann": "brann.webp?v=eb6e933d",
   "elske": "elske.webp?v=eec0d775",
@@ -50,8 +57,14 @@ class NamedPortraits{
   static of(key){const name=lordListed(key);return this.painted(name)||(Object.hasOwn(NAMED_PORTRAITS,name)?'art/portrait/game/'+NAMED_PORTRAITS[name]:'')}
   static hero(p){if(!Object.hasOwn(PAINTED_HEROES,p.race))return '';const [gender,past,file]=PAINTED_HEROES[p.race];
     return (p.gender||'m')===gender&&p.bg===past?this.path(file):''}
-  static town(role,t,race=t?.races?.[0]){if(race!=='human'||!Object.hasOwn(PAINTED_TRADES,role))return '';
-    if((role==='merchant'||role==='trader')&&t?.owner!=='salt')return '';return this.path(PAINTED_TRADES[role])}
+  static town(role,t,race=t?.races?.[0],person){
+    if(person?.child||role==='child'||!Object.hasOwn(CIVILIAN_PORTRAITS,race))return '';
+    const trade=CIVILIAN_TRADES[role]||role;
+    const gender=genderOf(person?.gender)||genderOf(person?.name)||genderHash((t?.name||race)+'|'+(person?.id||trade||'folk'));
+    const art=CIVILIAN_PORTRAITS[race][gender];
+    if(race==='human'&&gender==='f'&&trade==='merchant'&&t?.owner==='salt')return this.path('salt-league-merchant');
+    return this.path(Object.hasOwn(art,trade)?art[trade]:art.folk);
+  }
   // (a troop's: its kind's painted portrait, data/unitportraits.js, after a named one)
   // (a kind with no painting of its own yet: its neighbour's, PORTRAIT_LIKE)
   static unit(type){const k=Object.hasOwn(UNIT_PORTRAITS,type)?type:PORTRAIT_LIKE[type];return this.of(type)||(k&&Object.hasOwn(UNIT_PORTRAITS,k)?'art/portrait/game/'+UNIT_PORTRAITS[k]:k?this.of(k):'')}

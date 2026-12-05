@@ -216,6 +216,7 @@ class KeeperSpeaker extends FolkSpeaker{
   // (their name: the holding's own turn through its race's names, each keeper the next by a step, so no two of one holding share one)
   constructor(place,t){const K=KEEPERS[place],race=t.races?.[0]||'human',N=FOLK_NAMES[race]||FOLK_NAMES.human,h=folkHash(t.name),i=Object.keys(KEEPERS).indexOf(place),st=N.length%7?7:5;
     super({id:'keep:'+t.name+':'+place,name:N[((h>>>16)+i*st)%N.length],v:(folkHash(t.name+'|'+place)>>>8)%4,race,role:K.role,keeper:place},t);this.place=place;this.K=K}
+  static portrait(place,t){const keeper=new this(place,t);return keeper.art()||keeper.pic()}
   get role(){return 'keeper'}
   get key(){return 'keeper:'+this.t.name+':'+this.place}
   sub(){return cap1(this.K.n)+' of '+this.t.name}

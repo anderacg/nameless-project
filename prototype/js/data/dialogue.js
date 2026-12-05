@@ -149,7 +149,7 @@ const TALK_PIC={
   lord:l=>lordPic(l),
   companion:id=>portrait(id),
   captor:c=>c.k==='broker'?personPic('merchant',townBy(c.town)?.races?.[0]||'human',1):c.k==='band'?portrait('militia'):portrait(RACES[fiefsOf(c.fac)[0]?.races?.[0]||'human']?.melee||'hum_foot'),
-  folk:(n,t)=>personPic('folk',t?.races?.[0]||'human',n?.v||0),
+  folk:(n,t)=>personPic('folk',n?.race||t?.races?.[0]||'human',n?.v||0),
   guard:(n,t)=>portrait(RACES[t?.races?.[0]||'human']?.melee||'hum_foot'),
   worker:(f,t)=>personPic('folk',t?.races?.[0]||'human',(f?.id||'').length%4),
   giver:(g,t)=>personPic(GIVER_LOOK[g.role]?.look||'folk',g.race||'human',0),
@@ -166,21 +166,20 @@ const TALK_PIC={
 const TALK_ART={
   lord:l=>NamedPortraits.of(l.heir?.cid||l.name),
   companion:id=>NamedPortraits.of(id),
-  folk:(n,t)=>n?.child?'':NamedPortraits.town(n?.trade||n?.role,t,n?.race)||NamedPortraits.unit(peasantKind(n?.race||t?.races?.[0]||'human',DIALOGUE_BOX.trades[(n?.v||0)%DIALOGUE_BOX.trades.length])),
-  worker:(f,t)=>NamedPortraits.town(tradeOf(f),t,f?.race)||NamedPortraits.unit(peasantKind(t?.races?.[0]||'human',tradeOf(f))),
+  folk:(n,t)=>NamedPortraits.town(n?.trade||n?.role,t,n?.race,n),
+  worker:(f,t)=>NamedPortraits.town(tradeOf(f),t,f?.race,f),
   guard:(n,t)=>NamedPortraits.unit(RACES[t?.races?.[0]||'human']?.melee||'hum_foot'),
   captor:c=>c.k==='band'?NamedPortraits.unit('militia'):c.k==='broker'?'':NamedPortraits.unit(RACES[fiefsOf(c.fac)[0]?.races?.[0]||'human']?.melee||'hum_foot'),
   hunter:h=>NamedPortraits.unit(peasantKind(h.race||'human','herder')),
-  refugee:r=>NamedPortraits.unit(peasantKind(r.race||'human','farmer')),
+  refugee:r=>NamedPortraits.town('folk',townBy(r.from),r.race||'human',r),
   merchant:c=>NamedPortraits.town('merchant',townBy(c.from)),
-  camper:p=>NamedPortraits.town(p.role,null,p.site?.folkRace||'human')||(p.R?.unit==='melee'?NamedPortraits.unit(RACES[p.site?.folkRace||'human']?.melee||'hum_foot'):''),
-  keeper:(k,t)=>NamedPortraits.town(k.role,t,k.race)||(KEEPERS[k.keeper].art==='melee'?NamedPortraits.unit(RACES[k.race]?.melee||'hum_foot'):''),
-  giver:(g,t)=>{const a=GIVER_LOOK[g.role]?.art;return NamedPortraits.town(g.role,t,g.race)||(!a?'':NamedPortraits.unit(a==='melee'?RACES[g.race||'human']?.melee||'hum_foot':peasantKind(g.race||'human',a)))}
+  camper:p=>{const race=p.site?.folkRace||'human';return p.R?.unit==='melee'?NamedPortraits.unit(RACES[race]?.melee||'hum_foot'):NamedPortraits.town(p.role,null,race,p)},
+  keeper:(k,t)=>KEEPERS[k.keeper].art==='melee'?NamedPortraits.unit(RACES[k.race]?.melee||'hum_foot'):NamedPortraits.town(k.role,t,k.race,k),
+  giver:(g,t)=>GIVER_LOOK[g.role]?.art==='melee'?NamedPortraits.unit(RACES[g.race]?.melee||'hum_foot'):NamedPortraits.town(g.role,t,g.race,g)
 };
-// a giver's look (data/quests.js GIVERS, by their trade): look, their sprite's (scene/ SCENE_ROLES' looks); art, their painting's (a
-// trade's, TRADES, or melee: their race's soldier); none, their sprite
-const GIVER_LOOK={reeve:{look:'steward',art:'farmer'},herder:{look:'folk',art:'herder'},captain:{look:'guard',art:'melee'},steward:{look:'steward'},
-  merchant:{look:'merchant'},tanner:{look:'smith',art:'woodcutter'},innkeeper:{look:'innkeeper'},priest:{look:'priest'}};
+// Givers use civilian portraits by trade, with troop art for the captain.
+const GIVER_LOOK={reeve:{look:'steward'},herder:{look:'folk'},captain:{look:'guard',art:'melee'},steward:{look:'steward'},
+  merchant:{look:'merchant'},tanner:{look:'smith'},innkeeper:{look:'innkeeper'},priest:{look:'priest'}};
 /* quests told in a talk (story/questtalk.js; the owner, 2026-12-04: "some quest has to deliver a message to someone, or have to talk
    to submit quest"): ask, a giver's words when you come with something for them; then your line and theirs by
    what you came for: report (a deed done), hand (goods or troops handed over), letter (a courier's, its seal whole or broken),
@@ -194,11 +193,10 @@ const QUEST_TALK={ask:'You are back. Well?',
   back:{you:'{to} sends answer: ‘{answer}’',they:['So that is how it stands. Thank you.','Good. That is what I needed to hear.']}};
 /* the dialogue box (ui/dialoguebox.js; doc/DIALOGUE_DESIGN.md §11): on (false: the talk's old window); cps, the letters a second its
    words come at (Settings → Interface → Typing dialogue); lift, the most of the screen's height the map's camera is lowered by to keep
-   you and the one you talk with above the box; ring, px past their figure the ring round them stands; trades, a townsperson's by
-   their look (their painting's) */
+   you and the one you talk with above the box; ring, px past their figure the ring round them stands */
+const DIALOGUE_BOX={on:true,cps:60,lift:.3,ring:4};
 /* a word over someone's head on the map (ui/speech.js Speech): shown hold seconds and per more a letter, max at most; then none
    from them for cool; faded over fade; its rows broken at w css px, size px Arial, line px a row; pad, its margins; its tail; up,
    px over their head; its colours; a timer's bar (bar px high) */
 const SPEECH={hold:2.2,per:.04,max:5,cool:1,fade:.2,w:120,size:11,line:13,pad:[6,3],tail:4,up:2,bar:3,
   fill:'#fbf3dd',edge:'#3a2a1c',ink:'#2a1d12',track:'#5a4a38',fillBar:'#e8b94a'};
-const DIALOGUE_BOX={on:true,cps:60,lift:.3,ring:4,trades:['farmer','herder','fisher','woodcutter','miner','quarryman']};

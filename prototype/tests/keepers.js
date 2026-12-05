@@ -16,9 +16,12 @@ Kit.suite(({ok,info})=>{
  t.act('tab','home');ok(!q('.keeper'),'none over the holding\'s overview');
  {const a=new t.KeeperSpeaker('smith',ash).name(),b=new t.KeeperSpeaker('smith',ash).name();ok(a===b,'a keeper\'s name is the holding\'s own, the same each time ('+a+')')}
  // ---- Talk: the box
- t.act('tab','smith');t.act('talk-keeper','smith');
+ t.act('tab','smith');const smithPic=q('.keeper img')?.getAttribute('src');
+ ok(smithPic&&q('.rcard img.rc-pic')?.getAttribute('src')===smithPic,'the smith shares one portrait between the shop header and card');
+ t.act('talk-keeper','smith');
  const rows=()=>[...pn().querySelectorAll('.talk-replies button')].map(b=>b.dataset.act);
  ok(box()&&G.mode==='dialog'&&rows()[0]==='talk-keeper-wares'&&rows().includes('talk-ask')&&rows().includes('talk-news')&&rows().includes('talk-work'),'Talk: the smith in the dialogue box, their wares first, then your question, news and work ('+rows().join(', ')+')');
+ ok(smithPic&&q('.talk-pic.art')?.getAttribute('src')===smithPic,'the smith keeps the same portrait in dialogue');
  ok(q('.nav [data-act="talk-keeper-wares"]')&&/Back to the smithy/.test(q('.nav').textContent),'its bar\'s way out back to the smithy');
  {t.ensureEcon(ash);const s0=ash.stock.steel;ash.stock.steel=0;t.act('talk-ask','folk');const L=[...pn().querySelectorAll('.talk-line')].map(x=>x.textContent);ash.stock.steel=s0;
   ok(/How is your metal/.test(L.join(' '))&&/Steel is short/.test(L[L.length-1]),'asked of their metal, with no steel in the stores: "'+L[L.length-1]+'"');
