@@ -216,10 +216,11 @@ The battle lab's siege keeps its open yard and one straight wall (one face). The
 - **The straight wall and `SiegePlan` stay** as the fallback (`RING_FIGHT.on` false, the tests' harness, the battle lab), where this section said they would be removed.
 - **Ground on the ring's line where no wall stands is shut in the fight**, so the ways in are the gates, the ladders and what falls.
 
+**Found on the way and mended:** a ring's pieces on raised ground were lifted twice on the map (`TownWall.art` and `liftDraw` both), so a wall stood twice as high as its land: 44 px too high at Karn Hold's north, with gaps at its corner tower. They are lifted once now.
+
 **Left:**
 - A man charging on his own makes for the wall's foot under the defender he wants unless a way in is near; a unit under orders goes by the ways in.
 - Stones in flight are drawn under the men; the defenders' mangonel and a battered stretch's cracks are not drawn; the passage's dark does not darken men in it.
-- Wall pieces on raised ground: their lift on the map to be checked by a picture.
 - An assault begun with your band inside the ring is not handled (it cannot happen in play).
 
 ## 7. The engines
