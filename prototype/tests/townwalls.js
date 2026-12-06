@@ -16,7 +16,8 @@ Kit.suite(({ok,info})=>{
    ok(!out.length,'each holds its centre, its houses and its inner works, every tile of them ('+walled.reduce((n,z)=>n+inner(z).length,0)+' buildings'+(out.length?'; not: '+names(out):'')+')');
    const by={};for(const z of walled){const p=plan(z);by[p.trace]=(by[p.trace]||0)+1}
    ok(walled.every(z=>plan(z).trace===t.Trace.of(z,t.holdingCulture(z)))&&Object.keys(by).length>1,'in its culture’s own shape, as its plan’s: '+Object.keys(by).map(k=>by[k]+' '+k).join(', '));
-   ok(walled.every(z=>{const p=plan(z),w=p.box.x1-p.box.x0-1,h=p.box.y1-p.box.y0-1;return w>=p.need&&h>=p.need}),'never smaller than its kind’s own plan');
+   {const n=p=>Math.ceil(p.need*X.dry.least),less=walled.filter(z=>{const p=plan(z),w=p.box.x1-p.box.x0-1,h=p.box.y1-p.box.y0-1;return w<p.need||h<p.need});
+   ok(walled.every(z=>{const p=plan(z),w=p.box.x1-p.box.x0-1,h=p.box.y1-p.box.y0-1;return w>=n(p)&&h>=n(p)}),'never smaller than its kind’s own plan, but set off the water (TOWN_WALL.dry.least of it'+(less.length?': '+names(less):'')+')')}
    const pcs=walled.flatMap(z=>plan(z).pieces.map(q=>[plan(z),q]));
    ok(pcs.length&&pcs.every(([p,q])=>q.name&&p.def.row(q)&&p.def.at(q.tiles[0]%p.S,(q.tiles[0]/p.S)|0)===q),'cut into the same pieces, each named and of its wall’s type ('+pcs.length+': '+['tower','gate','wall'].map(k=>pcs.filter(x=>x[1].k===k).length+' '+k+'s').join(', ')+')');
    ok(walled.every(z=>plan(z).towers.filter(q=>q.great).length===1),'one great tower each');
@@ -26,6 +27,12 @@ Kit.suite(({ok,info})=>{
    const wet=walled.filter(z=>stands(plan(z),isW)),rock=walled.filter(z=>stands(plan(z),isR)),on=walled.filter(z=>plan(z).shut.some(w=>t.MapPlan.built(w))),road=walled.filter(z=>plan(z).shut.some(w=>rd[w]&1));
    ok(wet.length>0&&rock.length>0&&!on.length,'a wall stands in water (at '+wet.length+': '+names(wet.slice(0,4))+'…) and on rock (at '+rock.length+': '+names(rock.slice(0,4))+'), none on a building'+(on.length?' (not: '+names(on)+')':''));
    ok(!road.length,'none on a road: every tile of every road’s path clear of them'+(road.length?' (not: '+names(road)+')':''));
+   // (off the water (the owner, 2026-12-06: no water "through walls", a moat outside): a side moved never has more on its line than its box had)
+   {const moved=walled.filter(z=>plan(z).dry),worse=moved.filter(z=>plan(z).dry.now>plan(z).dry.was);
+    ok(moved.some(z=>plan(z).dry.now<plan(z).dry.was)&&!worse.length,'set off the water: '+moved.length+' rings moved, '+moved.filter(z=>plan(z).dry.now<plan(z).dry.was).map(z=>z.name+' '+Math.round(plan(z).dry.was/X.dry.water)+' → '+Math.round(plan(z).dry.now/X.dry.water)).join(', ')+' tiles of water on its line'+(worse.length?'; more at '+names(worse):''))}
+   // (no tower in another (the owner, 2026-12-06: "make sure tower, walls battlements are correctly places and not overlap"): no gate's tower within TOWN_WALL.byGate half tiles of its shape's)
+   {const crowd=walled.filter(z=>{const T=plan(z).towers;return T.some(q=>q.gate&&T.some(c=>!c.gate&&!c.end&&c!==q&&Math.max(Math.abs(c.x-q.x),Math.abs(c.y-q.y))<X.byGate))});
+    ok(!crowd.length,'no gate’s tower crowds its shape’s ('+walled.reduce((n,z)=>n+plan(z).towers.length,0)+' towers)'+(crowd.length?'; not: '+names(crowd):''))}
    // (whole: every half tile of every line a wall's or a gate's; with the wall kept off water and rock, as it was, rings end there)
    const holes=p=>{let n=0;for(let i=0;i<p.S*p.S;i++)if(p.full[i]&&!p.ring[i]&&p.pieceAt[i]<0)n++;return n},lines=walled.reduce((a,z)=>a+plan(z).full.reduce((n,v)=>n+(v?1:0),0),0),open=walled.filter(z=>holes(plan(z))||plan(z).gaps.length);
    const ST=X.stand;let was=0;X.stand={water:false,rock:false};try{was=wet.concat(rock).filter(z=>holes(new t.MapPlan(z))>0).length}finally{X.stand=ST}

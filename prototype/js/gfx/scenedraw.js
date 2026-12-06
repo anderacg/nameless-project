@@ -221,9 +221,11 @@ class DefenceArt{
     const part=(img,px,py,feet,part)=>this.pieces.push({prop:true,img,px,py,y:feet,part});
     for(const g of L.gates){const p=D.at(g.x,g.y),row=D.row(p),w=D.wallRow(p);if(!row.look)continue;const broken=Scars.down(L,sc,g),gk=[row.key,w.key,face(w),env].join();
       // (a north or south one as deep as its wall: a wide plan's both its rows (dp deep from row gy), else its line's)
-      if(g.side==='N'||g.side==='S'){const gy=wide?g.y:g.side==='N'?g.y+1:g.y,dp=wide?2*T:T,gw=g.w*T,A=row.arch,ax=A?Math.round(gw/2-A[0]/2):0,c={T:dp,row,wall:w,look,gw,z:w.z+row.rise,deck:wide?w.z:0,crown:(...a)=>crown(w,...a,true)},PS=SETTLE_ART.pass;
-        if(A){part(DefenceArt.dark(A[0],dp+5,PS.floor[0],PS.floor[1]),g.x*T+ax,gy*T-3,gy*T-3,'floor');part(DefenceArt.dark(A[0],dp+5,PS.veil,PS.veil),g.x*T+ax,gy*T-3,gy*T+dp-9,'veil')}
-        put(DefenceArt.mod(gk+'|g'+[g.w,broken,dp].join()+(S.shut?'s':''),128,env,face(w),walk(w),box=>DefenceArt.gates[row.look](c,box),null,A?(q,ox,oy)=>DefenceArt.arch(q,Math.round(ox)+ax,Math.round(oy+dp+2)-A[1],A,broken?0:S.shut?A[1]-3:5):null),g.x*T,gy*T,gy*T+dp+2.2,null,'over');continue}
+      if(g.side==='N'||g.side==='S'){const gy=wide?g.y:g.side==='N'?g.y+1:g.y,dp=wide?2*T:T,gw=g.w*T,A=row.arch,xs=!A?[]:g.w%2?[gw/2]:Array.from({length:g.w>>1},(_,i)=>(2*i+1)*T),c={T:dp,row,wall:w,look,gw,z:w.z+row.rise,deck:wide?w.z:0,crown:(...a)=>crown(w,...a,true)},PS=SETTLE_ART.pass;
+        // (an arch to each tile of the map it spans, on its middle, where a party walks through: the owner, 2026-12-06: "gate vs
+        // sprite, ensure they are align and gates should be bigger"; a gate two tiles wide had one, on the seam between them)
+        for(const m of xs){const ax=g.x*T+Math.round(m-A[0]/2);part(DefenceArt.dark(A[0],dp+5,PS.floor[0],PS.floor[1]),ax,gy*T-3,gy*T-3,'floor');part(DefenceArt.dark(A[0],dp+5,PS.veil,PS.veil),ax,gy*T-3,gy*T+dp-9,'veil')}
+        put(DefenceArt.mod(gk+'|g'+[g.w,broken,dp].join()+(S.shut?'s':''),128,env,face(w),walk(w),box=>DefenceArt.gates[row.look](c,box),null,A?(q,ox,oy)=>{for(const m of xs)DefenceArt.arch(q,Math.round(ox+m-A[0]/2),Math.round(oy+dp+2)-A[1],A,broken?0:S.shut?A[1]-3:5)}:null),g.x*T,gy*T,gy*T+dp+2.2,null,'over');continue}
       // (an east or west one across its wall's whole width: from X0 to X1 of its line's column, a wide plan's outer half with it)
       const rx=sideCol(g),X0=wide&&g.side==='W'?-T:0,X1=wide&&g.side==='E'?2*T:T,gh=g.h*T,far=g.y*T,near=far+gh,nt=tw.find(c=>c.q.x===rx&&c.q.y===g.y-1),no=nt?nt.out:0,e=g.side==='W'?-1:1,[lw,lh]=row.leaf,[s0,st,cr]=row.span,sw=s0+X1-X0-T,pl={wall:'plank',topMat:'plank'},wm={wall:walk(w),topMat:walk(w)};
       part(DefenceArt.dark(X1-X0,gh-no,SETTLE_ART.pass.side,SETTLE_ART.pass.side),rx*T+X0,far+no,far,'floor');

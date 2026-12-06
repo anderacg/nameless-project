@@ -12,7 +12,7 @@
 /* TOWN_WALL, the one table. on; fences: a fence round a holding with no walls (FENCE; off: its picture is not made yet in the new
    walls). The ring (MapPlan): pad: the ground kept between its outermost building and the wall, tiles north, east, south and west
    (a south wall's picture stands over the rows behind it); land: the tiles of country round it its grid keeps; grow: the tiles its
-   shape may grow by to hold its buildings; apart: the least half tiles between a tower where a wall ends and any other; shift: the tiles a side may move off a road that runs along it, tried in turn (out; in: negative; three out since 2026-12-06: Karn Hold's north wall, close behind its citadel once its houses stood round its heart, lay on a track for ten tiles, a row of gates, its works a tile and two out); merge: gates with this
+   shape may grow by to hold its buildings; apart: the least half tiles between a tower where a wall ends and any other; byGate: a gate's tower nearer one of its shape's (a corner's, a side's) than this many half tiles is not built, that one its own; shift: the tiles a side may move off a road that runs along it, tried in turn (out; in: negative; three out since 2026-12-06: Karn Hold's north wall, close behind its citadel once its houses stood round its heart, lay on a track for ten tiles, a row of gates, its works a tile and two out); merge: gates with this
    many tiles between them at most are one; wide: a gate's most tiles. clear: the tiles either side of its line kept clear of the
    woods. alarm: an army at war with it marching on it this near its walls (tiles), or you its foe outside them, shuts its gates; camp:
    its besiegers' camp this far out of a gate (tiles); deck: its wall its whole tile of the map, a deck two half tiles deep
@@ -23,8 +23,12 @@
    found in its line is taken inside and the ring laid again; clip: a square corner a road runs round on the line is cut this
    deep, so the road passes outside (half tiles); wet: a side with this many tiles of water along it moves off it as off a road;
    rise: how far a wall's picture stands over its half tile, px of the map (wall, a tower or gate, at its sides, at its foot):
-   nothing the land grows stands with its picture's box in it (picOf) */
-const TOWN_WALL={on:true,fences:false,pad:[1,1,2,1],land:2,grow:6,apart:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3,deck:true,diag:true,oct:.29,stand:{water:true,rock:true},hold:3,clip:7,wet:3,rise:{wall:20,tower:52,side:3,foot:4}};
+   nothing the land grows stands with its picture's box in it (picOf). dry (the owner, 2026-12-06: no water "into their manor area
+   or through walls"): its sides set where its line crosses least water (MapPlan#dryOff): in, out: the tiles a side may move in
+   and out; the cost on its line of a tile of water, of a bridge more (no gate stands on one), of one within it (pond), of a house or inner work left out, of a tile built on, of one a road runs
+   along (near a tile of water's: no wall stands on a road, so a hole in it) (more than water's: no wall stands on a road, a hole in it), of each tile its sides move; least: its plan's size it may shrink to, off the water (a share), small: the cost of each
+   tile a side is under its plan's size; grow: the tiles a side it moves may grow by to hold its buildings again, else it stays */
+const TOWN_WALL={on:true,fences:false,pad:[1,1,2,1],land:2,grow:6,apart:4,byGate:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3,deck:true,diag:true,oct:.29,stand:{water:true,rock:true},hold:3,clip:7,wet:3,rise:{wall:20,tower:52,side:3,foot:4},dry:{in:16,out:3,water:100,bridge:600,pond:1,lot:6,built:1000,road:90,size:.05,least:.7,small:8,grow:2}};
 /* (the owner, 2026-11-06: "the wall may be based on the holdings as well, if very poor they may start from none; think it like an
    upgrade") a fence: a wattle fence round a holding with no walls (fenceOf: t.fence once set), the first step before a palisade,
    drawn and blocking as a wall is but no wall in a fight (no siege, no defender's level). At the start (fenceStart), by what it

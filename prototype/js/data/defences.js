@@ -7,7 +7,8 @@
    base: the type each kind of piece has by its holding's wall level (WALL_N: none, palisade, stone, great) till it has its own
      (a holding's def, world/defences.js Defences#type); great: its one great tower's (the tall one by its keep); at: a tower's by
      its place on the ring (the owner, 2026-12-06: "plan and design to use variants"): corner, where the wall turns; mid, along a
-     stretch; road, beside the gate of a great road (none: tower's, as a gate's own and a wall's end's are); road: the gate's
+     stretch; road, beside the gate of a great road; gate, beside any other (2026-12-06: a gate between two towers that stand over it, as on
+     the owner's boards; none: tower's, as a wall's end's is); road: the gate's
      of a great road.
    wall: n its name; lv the wall level it stands for; z its walk's height (px); over: a tower's rise over it (px); para: its
      parapet's height over the walk (px; none: 2. With its merlons a battlement to a man's waist, his knees between them: the
@@ -24,13 +25,14 @@
      own material (none: its wall's); roof: a roofed one's [form, rise, material (none: its culture's roof)]; banner: the holder's
      banner on one beside a north or south gate; flag: the holder's standard on its top; lamp: a light in it by night (its colour).
    gate: look its recipe (none: an open way); rise: its height over the wall (px); mat: as a tower's; arch: its opening [wide,
-     high]; horns: its posts' horns (their material). An east or west gate, seen from its side: leaf: each of its doors [wide,
+     high], one to each tile of the map it spans (the owner, 2026-12-06: "gates should be bigger": a rider's height and more, as
+     wide as its towers leave it, they standing over it as on the boards); horns: its posts' horns (their material). An east or west gate, seen from its side: leaf: each of its doors [wide,
      high] (px); span: the walk across it [wide, thick (px), crowned: a parapet on both its edges].
    A culture's own look of a type is the engine's (engine/defmodels.js PX.registerDefenceStyle, PX.DEFENCE.styles): what it says
    of a type is laid over the type's row (Defences.styled) ---------- */
 const DEFENCES={
   base:{wall:['fence','palisade','stone','great'],tower:[null,'log','square','square'],gate:['gap','posts','gatehouse','gatehouse'],great:[null,'lookout','great','great'],
-    at:{corner:[null,'hoard','corner','corner'],mid:[null,'stake','mid','mid'],road:[null,'log','gatetower','gatetower']},road:['gap','posts','gatehouse','greatgate']},
+    at:{corner:[null,'hoard','corner','corner'],mid:[null,'stake','mid','mid'],road:[null,'log','gatetower','gatetower'],gate:[null,'log','gatetower','gatetower']},road:['gap','posts','gatehouse','greatgate']},
   wall:{
     fence:{n:'Fence',lv:0,z:0},
     palisade:{n:'Palisade',lv:1,z:13,over:6,para:4,crown:[2,3,2],mat:'stakes',top:'plank',crownMat:'log'},
@@ -45,12 +47,12 @@ const DEFENCES={
     hoard:{n:'Hoarded tower',look:'hoard',out:4,up:3,mat:'log',roof:['pyramid',9]},
     corner:{n:'Corner tower',look:'round',out:5,up:3},
     mid:{n:'Wall tower',look:'square',out:2,up:-3},
-    gatetower:{n:'Gate tower',look:'square',out:5,up:5,banner:true}},
+    gatetower:{n:'Gate tower',look:'square',out:4,up:10,banner:true}},
   gate:{
     gap:{n:'Open way'},
     posts:{n:'Timber gate',look:'posts',rise:9,mat:'log',leaf:[10,11],span:[6,2]},
-    gatehouse:{n:'Gatehouse',look:'house',rise:9,arch:[20,19],leaf:[10,16],span:[8,3,1]},
-    greatgate:{n:'Great gate',look:'house',rise:14,arch:[22,22],leaf:[10,18],span:[10,3,1]}}
+    gatehouse:{n:'Gatehouse',look:'house',rise:13,arch:[22,28],leaf:[10,16],span:[8,3,1]},
+    greatgate:{n:'Great gate',look:'house',rise:18,arch:[24,32],leaf:[10,18],span:[10,3,1]}}
 };
 for(const k of ['wall','tower','gate'])for(const id in DEFENCES[k])DEFENCES[k][id].id=id;
 // (a culture's own look of a type: the engine's, engine/defmodels.js PX.registerDefenceStyle; its old name)
