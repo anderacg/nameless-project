@@ -88,7 +88,7 @@ function sceneGround(g,S){const W=S.W,H=S.H,T=TILE,PW=W*T,PH=H*T,L=S.lay,s=S.see
    the country), kept for every holding of that stone (DefenceArt.kept). Each piece is drawn with the people by the ground line it
    stands on (drawScene), so a wall south of you hides you and one north of you stands behind you. Kept on the plan while its look
    holds (its culture, climate, walls, holder's colour and device, and scars). pieces: [{prop, img, px, py, y, piece: a tower's
-   name, flag: a standard, part: a gate's part (floor, veil, over, leaf, flag), fade: a box (px): thinned while you stand in it}]; shadow: its mask, laid once (S.flat: none);
+   name, flag: a standard, part: a gate's part (floor, veil, over, leaf, flag) or a wall's (crest: its south parapet, before whoever is on its walk), fade: a box (px): thinned while you stand in it}]; shadow: its mask, laid once (S.flat: none);
    sentries: its watch on the walk, [{x, y, z}]; skip: the ring's tiles an assault brought down (Scars: on a plan read off the
    map, those on the map's own tiles noted).
    The map draws the same pieces at half their size for a holding's walls there (world/townwalls.js TownWall.art: S its plan on the
@@ -99,15 +99,20 @@ class DefenceArt{
     for(let k=0;k<sc.holes;k++){const a=gq.a+(k%2?-1:1)*(4+3*(k>>1));for(const b of [a,a+1]){const [x,y]=L.edge(gq.side,b,1);if(L.ring[y*L.S+x]&&!L.towers.some(q=>q.x===x&&q.y===y))out.add(y*L.S+x)}}return out}
   /* (a module: a model on a cell, its parts in the plan's px about its tile's corner (fill(box, parts, decals): box(name, x0, x1,
      y0, y1, z0, z1, more)); own(x, y, face): is a pixel standing at that ground point its own (none: all are); paint(g, ox, oy):
-     drawn on before it is cut. {img, dx, dy}: its picture and where it lies from its tile's corner; null: nothing of its own shows) */
-  static mod(key,cell,env,wall,top,fill,own,paint){const K=DefenceArt.kept;if(K.has(key))return K.get(key);const parts=[],decals=[],N=cell;
+     drawn on before it is cut; crest(x, y, z): is a pixel of its own, standing at that ground point that high, its crest's (a
+     south parapet's: none). {img, dx, dy, crest: its crest's pixels alone, a picture of the same size}: its picture and where it
+     lies from its tile's corner; null: nothing of its own shows) */
+  static mod(key,cell,env,wall,top,fill,own,paint,crest){const K=DefenceArt.kept;if(K.has(key))return K.get(key);const parts=[],decals=[],N=cell;
     fill((name,x0,x1,y0,y1,z0,z1,x)=>parts.push(Object.assign({k:'box',name,u:[x0,x1],v:[2*y0,2*y1],z:[z0,z1],wall,top:true,topMat:top},x)),parts,decals);
     const m=PX.model({cell:N,yaw:0,seed:7,env,parts,decals,dwellings:[],marks:{o:[0,0,0]}}),[ox,oy]=m.marks.o,q=m.img.getContext('2d',{willReadFrequently:true});if(paint)paint(q,ox,oy);
     const I=m.px,F=I.F,D=q.getImageData(0,0,N,N).data,mine=new Uint8Array(N*N);let x0=N,x1=-1,y0=N,y1=-1;
     for(let i=0;i<N*N;i++){if(!D[i*4+3]||I.fi[i]<0)continue;const f=F[I.fi[i]];if(!own||own(i%N-ox,Math.round(((i/N)|0)-oy+I.z[i]),!!f&&f.cls==='wall'))mine[i]=1}
     for(let i=0;i<N*N;i++){if(!D[i*4+3]||I.fi[i]>=0)continue;for(const j of [i+N,i-1,i+1,i-N])if(j>=0&&j<N*N&&mine[j]===1){mine[i]=2;break}}
     for(let i=0;i<N*N;i++)if(mine[i]){const x=i%N,y=(i/N)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
-    const w=x1-x0+1,h=y1-y0+1,out=x1<0?null:{dx:x0-ox,dy:y0-oy,img:mkc(w,h,g=>{const o=g.createImageData(w,h);for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*N+x;if(!mine[i])continue;const j=((y-y0)*w+x-x0)*4;o.data[j]=D[i*4];o.data[j+1]=D[i*4+1];o.data[j+2]=D[i*4+2];o.data[j+3]=255}g.putImageData(o,0,0)})};
+    const w=x1-x0+1,h=y1-y0+1,cut=M=>mkc(w,h,g=>{const o=g.createImageData(w,h);for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*N+x;if(!M[i])continue;const j=((y-y0)*w+x-x0)*4;o.data[j]=D[i*4];o.data[j+1]=D[i*4+1];o.data[j+2]=D[i*4+2];o.data[j+3]=255}g.putImageData(o,0,0)}),out=x1<0?null:{dx:x0-ox,dy:y0-oy,img:cut(mine)};
+    // (its crest: those of its own pixels, and the outline's about them)
+    if(out&&crest){const C=new Uint8Array(N*N);let any=false;for(let i=0;i<N*N;i++)if(mine[i]===1&&crest(i%N-ox,Math.round(((i/N)|0)-oy+I.z[i]),I.z[i])){C[i]=1;any=true}
+      if(any){for(let i=0;i<N*N;i++)if(mine[i]===2)for(const j of [i+N,i-1,i+1,i-N])if(C[j]===1){C[i]=2;break}out.crest=cut(C)}}
     K.set(key,out);return out}
   constructor(S,sc,key){this.key=key;this.pieces=[];this.sentries=[];this.shadow=null;
     const L=S.lay,D=L.def,W=S.W,T=TILE,env=S.clim||'grass',skip=this.skip=DefenceArt.holes(L,sc),hurt=Scars.hurt(L,sc),look=PX.MODEL_LOOK&&PX.MODEL_LOOK[S.cul]||{},stone=look.fort||'stone';
@@ -115,7 +120,7 @@ class DefenceArt{
     // (a ring tile's wall: its stretch's row, under a tower the wall it stands in; a wall's face, its walk and its crown's materials)
     const rowAt=(x,y)=>D.wallRow(D.at(x,y)),face=r=>r.mat||stone,walk=r=>r.top||face(r),cmat=r=>r.crownMat?{wall:r.crownMat,topMat:r.crownMat}:null;
     // (a parapet along a strip and its merlons; a palisade's: its stakes' points)
-    const crown=(r,box,name,x0,x1,y0,y1,z)=>{const [ml,mh,gap]=r.crown,cm=cmat(r);box(name,x0,x1,y0,y1,z,z+2,cm);const al=x1-x0>=y1-y0;for(let a=(al?x0:y0)+1;a+ml<=(al?x1:y1);a+=ml+gap)al?box(name,a,a+ml,y0,y1,z+2,z+2+mh,cm):box(name,x0,x1,a,a+ml,z+2,z+2+mh,cm)};
+    const crown=(r,box,name,x0,x1,y0,y1,z)=>{const [ml,mh,gap]=r.crown,ph=r.para||2,cm=cmat(r);box(name,x0,x1,y0,y1,z,z+ph,cm);const al=x1-x0>=y1-y0;for(let a=(al?x0:y0)+1;a+ml<=(al?x1:y1);a+=ml+gap)al?box(name,a,a+ml,y0,y1,z+ph,z+ph+mh,cm):box(name,x0,x1,a,a+ml,z+ph,z+ph+mh,cm)};
     const put=(m,x,y,feet,piece,part)=>{if(m)this.pieces.push({prop:true,img:m.img,px:x+m.dx,py:y+m.dy,y:feet,piece,part,fade:fade.get(Math.floor(y/T)*W+Math.floor(x/T))})};
     // (an east or west gate: its wall's column; the wall's end south of it stands over its way, so those tiles' pictures thin while
     // you stand in it (fade: the way's box, px; drawScene))
@@ -129,12 +134,18 @@ class DefenceArt{
     // (the walls, a tile at a time: its kind is its wall's type, the tiles about it that are wall (drawn as its own type: stretches
     // meet at a tower or a gate) and its sides open to the country)
     // (a tile battered and standing (Scars hurt): its merlons gone and half its parapet with them (v: which half), cracked)
-    const stub=(r,box,name,x0,x1,y0,y1,z,v)=>{const al=x1-x0>=y1-y0,m=(al?x0+x1:y0+y1)>>1,cm=cmat(r);al?box(name,v?m:x0,v?x1:m,y0,y1,z,z+1,cm):box(name,x0,x1,v?m:y0,v?y1:m,z,z+1,cm)};
+    const stub=(r,box,name,x0,x1,y0,y1,z,v)=>{const al=x1-x0>=y1-y0,m=(al?x0+x1:y0+y1)>>1,cm=cmat(r),h=(r.para||2)>>1;al?box(name,v?m:x0,v?x1:m,y0,y1,z,z+h,cm):box(name,x0,x1,v?m:y0,v?y1:m,z,z+h,cm)};
     for(let y=0;y<W;y++)for(let x=0;x<W;x++){if(!ring(x,y))continue;const r=rowAt(x,y),wz=r.z,dm=hurt.has(y*W+x)&&!L.towers.some(q=>q.x===x&&q.y===y),dv=dm?Math.floor(hs(x,y,S.seed+31)*2):0,top=dm?(...a)=>stub(...a,dv):crown;let bits='';for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)bits+=ring(x+i,y+j)?1:0;const o=[out(x,y-1),out(x,y+1),out(x-1,y),out(x+1,y)],kb=r.kerb?[[0,-1],[0,1],[-1,0],[1,0]].map(([i,j])=>!ring(x+i,y+j)&&L.inside(x+i,y+j)):[],km=cmat(r);
-      put(DefenceArt.mod([r.key,face(r),env].join()+'|t'+bits+o.map(Number).join('')+kb.map(Number).join('')+(dm?'h'+dv:''),96,env,face(r),walk(r),box=>{for(const j of [-1,1])for(let i=-1;i<=1;i++)if(bits[(j+1)*3+i+1]==='1')box('rw',i*T,(i+1)*T,j*T,(j+1)*T,0,wz);box('rw',bits[3]==='1'?-T:0,bits[5]==='1'?2*T:T,0,T,0,wz);/* (its own row one stretch: a face with no pier at every tile) */
+      const m=DefenceArt.mod([r.key,face(r),env].join()+'|t'+bits+o.map(Number).join('')+kb.map(Number).join('')+(dm?'h'+dv:''),96,env,face(r),walk(r),box=>{for(const j of [-1,1])for(let i=-1;i<=1;i++)if(bits[(j+1)*3+i+1]==='1')box('rw',i*T,(i+1)*T,j*T,(j+1)*T,0,wz);box('rw',bits[3]==='1'?-T:0,bits[5]==='1'?2*T:T,0,T,0,wz);/* (its own row one stretch: a face with no pier at every tile) */
         if(o[0])top(r,box,'mer',0,T,0,2,wz);if(o[1])top(r,box,'mer',0,T,T-2,T,wz);if(o[2])top(r,box,'mer',0,2,0,T,wz);if(o[3])top(r,box,'mer',T-2,T,0,T,wz);
         if(kb[0])box('mer',0,T,0,2,wz,wz+r.kerb,km);if(kb[1])box('mer',0,T,T-2,T,wz,wz+r.kerb,km);if(kb[2])box('mer',0,2,0,T,wz,wz+r.kerb,km);if(kb[3])box('mer',T-2,T,0,T,wz,wz+r.kerb,km)},
-        (px,ys,face)=>px>=0&&px<T&&(face?ys>0&&ys<=T:ys>=0&&ys<T),dm?(g,ox,oy)=>DefenceArt.cracks(g,Math.round(ox),Math.round(oy),wz,dv):null),x*T,y*T,(y+1)*T)}
+        (px,ys,face)=>px>=0&&px<T&&(face?ys>0&&ys<=T:ys>=0&&ys<T),dm?(g,ox,oy)=>DefenceArt.cracks(g,Math.round(ox),Math.round(oy),wz,dv):null,o[1]?(px,ys,z)=>z>wz-SETTLE_ART.back&&ys>=T-2:null);put(m,x*T,y*T,(y+1)*T);
+      /* (a battlement, not a bare wall; the owner, 2026-12-06: "make sure that the walls is allowed the units to be stacked or
+         place on top like archer shooting from above. Or is it a battlement": the parapet along its south edge, the one between
+         whoever is on its walk and you, is a piece of its own, crest, standing SETTLE_ART.crest px before its wall: drawn over
+         the legs of the man behind it, who was drawn whole over its merlons as if he stood on them. With it the face's top
+         SETTLE_ART.back px under the walk: at half its size on the map its last row is half clear, and his feet showed under it) */
+      if(m&&m.crest)put({img:m.crest,dx:m.dx,dy:m.dy},x*T,y*T,(y+1)*T+SETTLE_ART.crest,null,'crest')}
     // (a tile brought down: a heap of its wall's own stones or stakes on it, under whoever stands there (engine/defmodels.js debris))
     for(const i of skip){const x=i%W,y=(i/W)|0,r=rowAt(x,y),v=Math.floor(hs(x,y,S.seed+33)*3);put(DefenceArt.mod([r.key,face(r),env].join()+'|d'+v,96,env,face(r),walk(r),box=>PX.DEFENCE.debris({T,z:r.z,v},box)),x*T,y*T,y*T+1,null,'rubble')}
     // (its towers, each whole, by its row's recipe; none south of an east or west gate; the holder's banner, his realm's device on
@@ -162,7 +173,7 @@ class DefenceArt{
         else for(const y0 of [no,gh-2])put(DefenceArt.mod(gk+'|l'+[g.side,lw,lh].join(),96,env,'plank','plank',box=>box('gl',e<0?-lw:T,e<0?0:T+lw,0,2,0,lh,pl)),rx*T,far+y0,far+y0+1.9,null,'leaf')}
       put(DefenceArt.mod(gk+'|x'+[g.h,no,sw,st,cr?1:0].join(),128,env,face(w),walk(w),box=>{const x0=(T-sw)/2;box('gx',x0,x0+sw,no,gh,w.z-st,w.z,wm);if(cr){crown(w,box,'gm',x0,x0+2,no,gh,w.z);crown(w,box,'gm',x0+sw-2,x0+sw,no,gh,w.z)}}),rx*T,far,near-.05,null,'over');
       if(nt&&nt.row.banner)part(mkc(9,15,q=>DefenceArt.banner(q,1,1,S.col,S.dev)),e<0?rx*T-no-9:(rx+1)*T+no,far-T/2-nt.z+3,far-T/2,'flag')}
-    for(let y=0;y<W;y++)for(let x=0;x<W;x++)if(ring(x,y)&&rowAt(x,y).watch&&!L.towers.some(t=>t.x===x&&t.y===y)&&hs(x,y,S.seed+77)<SETTLE_ART.sentry)this.sentries.push({sentry:true,x:x*T+T/2,y:(y+1)*T+.5,z:rowAt(x,y).z+5,dir:hs(x,y,S.seed+78)<.5?1:-1,ph:hs(x,y,S.seed+79)*6})}
+    for(let y=0;y<W;y++)for(let x=0;x<W;x++)if(ring(x,y)&&rowAt(x,y).watch&&!L.towers.some(t=>t.x===x&&t.y===y)&&hs(x,y,S.seed+77)<SETTLE_ART.sentry)this.sentries.push({sentry:true,x:x*T+T/2,y:(y+1)*T+.5,z:rowAt(x,y).z+SETTLE_ART.back,dir:hs(x,y,S.seed+78)<.5?1:-1,ph:hs(x,y,S.seed+79)*6})}
 }
 DefenceArt.kept=new Map();
 /* (a battered wall's cracks, from its walk down its face to its foot, on what is drawn of it. ox, oy: its tile's corner in the

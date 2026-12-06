@@ -71,9 +71,10 @@ class TownWall{
      on raised ground a wall stood twice as high as its land, 88 px at Karn Hold's north) */
   static ents(t,ents,cam){const r=TownWall.of(t);if(!r)return;const u=1/sceneRes();
     for(const q of TownWall.art(t,r)){const X=q.x-cam.x,Y=q.y-cam.y;if(X>VW||X+q.w<0||Y-q.up>VH||Y+q.h<0||!seenTile(q.tx,q.ty))continue;
-      ents.push({x:q.x+q.w/2,ly:q.foot-1,y:q.foot-1,f:()=>{const x=Math.round(X/u)*u,y=Math.round(Y/u)*u;ctx.drawImage(q.img,x,y,q.w,q.h);if(q.solid)depthPic(scaledPic(q.img,.5),x,y,q.fr)}})}}
+      ents.push({x:q.x+q.w/2,ly:q.foot-1,y:q.foot-1,f:()=>{const x=Math.round(X/u)*u,y=Math.round(Y/u)*u;if(!q.crest)ctx.drawImage(q.img,x,y,q.w,q.h);if(q.solid)depthPic(scaledPic(q.img,.5),x,y,q.fr)}})}}
   // (its picture's pieces on the map: [{img, x, y, w, h (px), up (its ground's lift), foot (its ground line), tx, ty (its foot's tile), solid: it stands (not a
-  // passage's dark, a banner, rubble), fr: its ground line's row in its picture}]; in its holder's colours as you last saw them, its
+  // passage's dark, a banner, rubble), crest: a wall's south parapet, its wall's own pixels, not drawn again: only a picture of the
+  // depth's before the men on its walk (battle/ringworks.js footOf), fr: its ground line's row in its picture}]; in its holder's colours as you last saw them, its
   // gates shut while they are (holdShut) and while it is stormed, a breach an assault left open in it, and what has fallen in the
   // fight being fought at it (battle/ringworks.js RingWorks pic); kept on its picture. Each standing piece is a picture of the
   // depth's (gfx/depth.js depthPic): a man behind a wall is covered by it, one of yours showing through, in a fight on the map too)
@@ -81,6 +82,6 @@ class TownWall{
     const A=DefenceArt.of({lay:p,W:p.S,clim:t.clim||climAt(t.x,t.y),cul:p.cul,wall:p.wall,seed:t.seed,col,dev:t.owner?facDev(t.owner):null,shut:!!HOLD_SHUT.ring.get(t)?.closed||!!fight,flat:true},fight?fight.pic:Scars.of(t));
     if(!A.map){const [ox,oy]=p.px(0,0),lift=typeof liftAt==='function'?liftAt:()=>0;
       // (what an assault left (scene/settlement.js Scars) is its drawing's own: a heap where a tile was brought down, a battered one cracked)
-      A.map=A.pieces.map(q=>{const w=q.img.width/2,h=q.img.height/2,x=ox+q.px/2,foot=oy+q.y/2;return{img:q.img,x,y:oy+q.py/2,up:lift(x+w/2,foot-1),w,h,foot,solid:!!q.prop&&!q.flag&&(!q.part||q.part==='over'||q.part==='leaf'),fr:Math.round(foot-oy-q.py/2)-1,tx:Math.floor((x+w/2)/TILE),ty:Math.floor((foot-1)/TILE)}})}
+      A.map=A.pieces.map(q=>{const w=q.img.width/2,h=q.img.height/2,x=ox+q.px/2,foot=oy+q.y/2;return{img:q.img,x,y:oy+q.py/2,up:lift(x+w/2,foot-1),w,h,foot,solid:!!q.prop&&!q.flag&&(!q.part||q.part==='over'||q.part==='leaf'||q.part==='crest'),crest:q.part==='crest',fr:Math.round(foot-oy-q.py/2)-1,tx:Math.floor((x+w/2)/TILE),ty:Math.floor((foot-1)/TILE)}})}
     return A.map}
 }

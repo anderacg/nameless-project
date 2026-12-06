@@ -9,7 +9,9 @@
      its place on the ring (the owner, 2026-12-06: "plan and design to use variants"): corner, where the wall turns; mid, along a
      stretch; road, beside the gate of a great road (none: tower's, as a gate's own and a wall's end's are); road: the gate's
      of a great road.
-   wall: n its name; lv the wall level it stands for; z its walk's height (px); over: a tower's rise over it (px); crown: its
+   wall: n its name; lv the wall level it stands for; z its walk's height (px); over: a tower's rise over it (px); para: its
+     parapet's height over the walk (px; none: 2. With its merlons a battlement to a man's waist, his knees between them: the
+     owner, 2026-12-06, "is it a battlement and there should be a battlement instead of just a wall?"); crown: its
      parapet's merlons, or a palisade's stake points [long, high, the gap between] (px); mat, top, crownMat: its face's, its
      walk's and its crown's material (none: its culture's stone, PX.MODEL_LOOK fort); kerb: a low one along its walk's inner
      edge, this high (px; the owner, 2026-12-06: a wall seen from its side read as a plain strip); watch: sentries walk it.
@@ -26,9 +28,9 @@ const DEFENCES={
     at:{corner:[null,'hoard','corner','corner'],mid:[null,'stake','mid','mid'],road:[null,'log','gatetower','gatetower']},road:['gap','posts','gatehouse','greatgate']},
   wall:{
     fence:{n:'Fence',lv:0,z:0},
-    palisade:{n:'Palisade',lv:1,z:13,over:6,crown:[2,3,2],mat:'stakes',top:'plank',crownMat:'log'},
-    stone:{n:'Stone wall',lv:2,z:22,over:9,crown:[5,3,3],kerb:2,watch:true},
-    great:{n:'Great wall',lv:3,z:26,over:11,crown:[5,3,3],kerb:2,watch:true}},
+    palisade:{n:'Palisade',lv:1,z:13,over:6,para:4,crown:[2,3,2],mat:'stakes',top:'plank',crownMat:'log'},
+    stone:{n:'Stone wall',lv:2,z:22,over:9,para:4,crown:[5,4,3],kerb:2,watch:true},
+    great:{n:'Great wall',lv:3,z:26,over:11,para:4,crown:[5,4,3],kerb:2,watch:true}},
   tower:{
     log:{n:'Log tower',look:'log',out:4,mat:'log',roof:['pyramid',10]},
     square:{n:'Square tower',look:'square',out:4,banner:true},

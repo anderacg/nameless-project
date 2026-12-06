@@ -29,6 +29,19 @@ Kit.suite(({ok,info})=>{
    ok(on.length>0&&on.length+ins.length===them.length&&mine.every(u=>!w.within(u)&&!w.high(u.x,u.y)),'the defenders posted: '+on.length+' on the walk, '+ins.length+' inside the ring ('+(them.length-on.length-ins.length)+' elsewhere); your '+mine.length+' outside it');
    ok(on.every(u=>!u.s.mounted)&&mine.every(u=>!u.s.mounted)&&b.holds===true,'everyone on foot; the defenders hold their posts till roused');
    const u=on[0],fy=w.footOf(u),wy=a.world(u).y;ok(fy>wy&&fy<=wy+t.TILE/2+X.foot+1e-6&&!w.footOf(mine[0]),'a man on the walk stands in front of his wall\'s picture (his depth '+fy.toFixed(1)+', his ground '+wy.toFixed(1)+'); one on the ground by his own feet')}
+  // ---- a battlement (the owner, 2026-12-06: "make sure that the walls is allowed the units to be stacked or place on top like
+  // archer shooting from above. Or is it a battlement"): its shooters behind the parapet, shooting from above; a tower's top
+  {const on=b.units.filter(u=>u.team!==0&&u.hp>0&&w.K[w.half(u.x,u.y)]===1),k=w.n*cs,row=p.def.wallRow({k:'wall'}),A=t.TownWall.art(h,ring),cr=A.filter(q=>q.crest),HL=t.HILL;
+   const sec=u=>w.secs[w.secOf[w.half(u.x,u.y)]],off=u=>{const i=w.half(u.x,u.y),s=sec(u),m=w.mid(i%S,(i/S)|0);return k/2-((u.x-m.x)*s.nx+(u.y-m.y)*s.ny)};
+   ok(on.length>0&&on.every(u=>Math.abs(off(u)-X.edge*a.scale)<1e-6&&w.high(u.x,u.y)),'its shooters stand at the walk\'s outer edge, '+X.edge+' px of the map inside its face ('+on.length+')');
+   const south=on.filter(u=>sec(u).side==='S'),behind=u=>{const q=a.world(u),f=w.footOf(u);return cr.some(c=>c.solid&&q.x>=c.x&&q.x<c.x+c.w&&c.foot-1>f&&c.foot-1<f+4)};
+   ok(row.para>=4&&cr.length>0&&south.length>0&&south.every(behind),'a battlement: a parapet '+row.para+' px over the walk and merlons '+row.crown[1]+' more; the south one a picture of its own before the men on its walk ('+cr.length+' pieces), each of the '+south.length+' on the south walk behind it');
+   const u=on[0],i=t.tIx(T2,u.x,u.y),rm=T2.rangeMul(i),two=on.length>1?w.cover(u,on[1]):1;
+   ok(T2.lvl[i]===w.g0[i]+w.L&&rm>=1+HL.range*w.L-1e-9&&w.cover(u,{x:w.you.x,y:w.you.y,team:0})===SW.cover&&two===1&&w.cover({x:w.you.x,y:w.you.y,team:1},u)===1,
+    'shooting from above: '+w.L+' levels up, his range times '+rm.toFixed(2)+'; a shot loosed below does him '+SW.cover+' of its harm, one from the walk all of it, and his the man below all of it');
+   const tws=[];for(let j=0;j<S*S;j++)if(w.K[j]===2)tws.push(j);const [,oy]=p.px(0,0),TT=t.TILE,pic=j=>{const hx=j%S,hy=(j-hx)/S;return p.art.pieces.find(q=>q.piece&&q.px<=hx*TT+TT/2&&q.px+q.img.width>hx*TT+TT/2&&q.y>(hy+1)*TT&&q.y<(hy+1)*TT+12)};
+   const open=tws.filter(j=>!w.towerAt(j).roof),good=j=>{const tw=w.towerAt(j),m=w.mid(j%S,(j/S)|0),f=w.footOf(m),q=pic(j);let lz=0;w.cells(j%S,(j/S)|0,c=>{lz=T2.lift[c]});return lz===tw.z&&(tw.roof?lz===w.z&&(!q||f<oy+q.y/2-1):lz>=w.z&&!!q&&f>oy+q.y/2-1)};
+   ok(tws.length>0&&tws.every(good),'a tower\'s top: a man on an open one drawn up by its own height, before its picture ('+open.length+' of '+tws.length+'; '+[...new Set(open.map(j=>w.towerAt(j).z))].join(', ')+' px); in a roofed one behind it, at the walk\'s height')}
   // ---- the ways in: the ladders and the stairs, till a gate is broken or a stretch falls
   const flagIn=w.within(w.flag),by=()=>t.wayLen(w.you,w.flag);
   {const l0=by();for(const l of w.lad)w.throwDown(l);const l1=by();for(const l of w.lad)w.raiseUp(l);const l2=by();

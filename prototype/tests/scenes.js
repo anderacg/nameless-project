@@ -130,6 +130,10 @@ try{
   const n0=t.DefenceArt.kept.size,S3=t.genTown(all.find(x=>x!==c&&t.wallOf(x)===t.wallOf(c)&&t.holdingCulture(x)===S2.cul&&(x.clim||t.climAt(x.x,x.y))===S2.clim)||c);t.sceneCv(S3);
   ok(t.DefenceArt.kept.size<n0+12,'its wall tiles are shared models, not one picture a holding ('+n0+' kinds, '+t.DefenceArt.kept.size+' after another holding of that stone)');
   ok(A.sentries.length>0&&A.sentries.every(q=>lay.ring[Math.floor((q.y-1)/T2)*lay.S+Math.floor(q.x/T2)]),'its watch walks the wall ('+A.sentries.length+')');
+  // (a battlement; the owner, 2026-12-06: "is it a battlement and there should be a battlement instead of just a wall?")
+  {const cr=A.pieces.filter(q=>q.part==='crest'),SA=t.SETTLE_ART,wall=q=>A.pieces.find(o=>!o.part&&!o.piece&&o.px===q.px&&o.py===q.py&&o.y===q.y-SA.crest),row=lay.def.wallRow({k:'wall'});
+   const part=q=>{const W=wall(q);if(!W||W.img.width!==q.img.width||W.img.height!==q.img.height)return false;const d=q.img.getContext('2d').getImageData(0,0,q.img.width,q.img.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i])n++;return n>0&&n<q.img.width*q.img.height/2};
+   ok(cr.length>0&&cr.every(part)&&A.sentries.every(s=>s.z===row.z+SA.back&&s.y<(Math.floor((s.y-1)/T2)+1)*T2+SA.crest),'a battlement: each south parapet a piece of its own, '+SA.crest+' px before its wall ('+cr.length+'), so the watch on the walk stands behind it, '+SA.back+' px inside its face')}
   ok(t.DefenceArt.of(S2)===A,'kept while its look holds');
   // (a gate in parts, each by its own ground line (the owner, 2026-12-06: "the gate beam etc can be above player"): a gatehouse's
   // arch a hole, its passage's dark under you and a veil of it over you deep in it; a side gate's doors, its walk across, the wall's end over its way thinned)

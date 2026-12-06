@@ -1,6 +1,6 @@
 # Holdings: variants, gates, entry and the siege on the map
 
-Status: **steps 1 to 4 built, step 5 built in part** (2026-12-06: the ring's faults, gates in parts, §3 "As built"; the five who come in with you, §5 "As built"; the assault as a fight on the map, §6 "As built"; towers by their place and a piece's three states, §4 "As built"; a holding's heart and three forms, §2 "As built": its sites, its other variants and each culture's own hall are left). The owner: "Now to improve the layout and variants. Can you check the design from codex and plan, design on your end about what you will do? Also you can suggest what to do with world building engines etc. i want the siege battle have the same world map detail not a bland look and squared. But the design is just a design, dont follow every steps if there's any looks weird or not realistic". Then: "the gate sprite into several layers so the gate beam etc can be above player", "check the blocking whether walls are block correctly", "when player have big army, they wont let you go in, you need to select only up to 5 companions". The owner answered §9's four questions the same day (all yes) and asked why the siege was to have a map of its own at all: §6 is rewritten for it, the assault a fight on the world map.
+Status: **steps 1 to 4 built, step 5 built in part** (2026-12-06: the ring's faults, gates in parts, §3 "As built"; the five who come in with you, §5 "As built"; the assault as a fight on the map, §6 "As built"; towers by their place and a piece's three states, §4 "As built"; a holding's heart and three forms, §2 "As built": its sites, its other variants and each culture's own hall are left; the battlement and the men on it, §6 "The battlement"). The owner: "Now to improve the layout and variants. Can you check the design from codex and plan, design on your end about what you will do? Also you can suggest what to do with world building engines etc. i want the siege battle have the same world map detail not a bland look and squared. But the design is just a design, dont follow every steps if there's any looks weird or not realistic". Then: "the gate sprite into several layers so the gate beam etc can be above player", "check the blocking whether walls are block correctly", "when player have big army, they wont let you go in, you need to select only up to 5 companions". The owner answered §9's four questions the same day (all yes) and asked why the siege was to have a map of its own at all: §6 is rewritten for it, the assault a fight on the world map.
 
 **Readers:** the owner, and the agents who build on it.
 
@@ -279,6 +279,26 @@ The battle lab's siege keeps its open yard and one straight wall (one face). The
 - **Ground on the ring's line where no wall stands is shut in the fight**, so the ways in are the gates, the ladders and what falls.
 
 **Found on the way and mended:** a ring's pieces on raised ground were lifted twice on the map (`TownWall.art` and `liftDraw` both), so a wall stood twice as high as its land: 44 px too high at Karn Hold's north, with gaps at its corner tower. They are lifted once now.
+
+### The battlement (2026-12-06)
+
+The owner: "make sure that the walls is allowed the units to be stacked or place on top like archer shooting from above. Or is it a battlement and there should be a battlement instead of just a wall?"
+
+**What was there:** a wall was a walk with a parapet and merlons already, and the holding's shooters stood on it in an assault. But the parapet was 5 px of a 22 to 26 px wall, and a man on the walk was drawn whole in front of his wall's picture, his feet level with the merlons' tops: he read as standing on the wall, not behind a battlement.
+
+| What | How |
+|---|---|
+| The battlement | `data/defences.js` `para`: the parapet's height over the walk (4 px; it was 2), merlons 4 more (`crown`; 3). On the map, half that. Every type and culture that has a walk: stone, great, a palisade's stakes. |
+| Behind it | A wall tile's south parapet is a piece of its own (`DefenceArt`, `part:'crest'`: its wall's own pixels, the face's top with them), standing `SETTLE_ART.crest` (6 px) before its wall. In the streets it is drawn after the watch on the walk. On the map it is a picture of the depth's only (`TownWall.art` `crest`): the men on the walk are covered by it, yours showing through as behind any building. |
+| Where they stand | `RING_FIGHT.edge`: a shooter's post is 1.5 px of the map inside the walk's outer face (it was the walk's middle). The streets' watch: `SETTLE_ART.back`, 3 px. |
+| Shooting from above | The rules that were there, now tested: a walk is `SIEGE_WALL.lv` levels up (a stone wall 2), each level `HILL.range` (7.5%) more range; a shot loosed from the ground at a man on the walk does `SIEGE_WALL.cover` (half) of its harm. Yours on the walk have the same. |
+| A tower's top | `RingWorks#towerAt`: an open top is stood on at its own height (its type's `up` with it: 34 to 51 px at Highmoor; all were 37) and before its picture (a tower stands out of its wall, so a man on it was behind it). A roofed tower is passed through at the walk's height, unseen. |
+| The ring under a selected man | At his feet on the walk (`drawSelection`); it lay at the wall's foot. |
+
+**Not built:**
+- **No one stands over a gate.** A gate's tiles are one level, shut or open: the walk is cut at each gate, and a man cannot be on the gatehouse while another passes under it. Two levels on one tile is a change to the fight's grid itself.
+- **Your men cannot be ordered onto a wall before the fight.** They go up by the ladders. A defence of your own holding from its walls is not a fight yet: besieged in one, you sally out against the besieger in the open (`world/stay.js`).
+- **An east or west wall's parapet** is beside the man, not before him: he is drawn over it.
 
 **Left:**
 - A man charging on his own makes for the wall's foot under the defender he wants unless a way in is near; a unit under orders goes by the ways in.

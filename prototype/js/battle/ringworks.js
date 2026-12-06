@@ -21,8 +21,10 @@
    bar: an open way's barricade, its strength a share of a gate's; section: a stretch falls this many of the map's tiles
    together; engines: your trebuchets stand this far behind your army (px of the map); foot: a man on the walk stands in front
    of his wall's picture (px of the map past its ground line); run: a ladder's and a stair's climb, half tiles out from the face;
-   dent: a stretch at this share of its strength or less stands battered (its merlons gone, cracked: the three states of a piece) */
-const RING_FIGHT={on:true,apron:36,room:30,stairs:5,ladders:3,apart:3,over:1,hold:40,perTile:2,bar:.5,section:2,engines:26,foot:1,run:1,dent:.5};
+   dent: a stretch at this share of its strength or less stands battered (its merlons gone, cracked: the three states of a piece);
+   edge: a shooter's post on the walk, this far inside its outer face (px of the map: behind the parapet, his legs covered by it,
+   world/townwalls.js TownWall.art crest; the owner, 2026-12-06: "archer shooting from above") */
+const RING_FIGHT={on:true,apron:36,room:30,stairs:5,ladders:3,apart:3,over:1,hold:40,perTile:2,bar:.5,section:2,engines:26,foot:1,run:1,dent:.5,edge:1.5};
 class RingWorks extends WallRules{
   // (the holding a fight on the map is fought at the ring of: a siege's; null: none, or its walls not on the map)
   static of(e){return RING_FIGHT.on&&WORLD_BATTLE.on&&e&&e.kind==='siege'&&e.ref&&typeof e.ref.walled==='function'&&e.ref.walled()&&TownWall.of(e.ref)?e.ref:null}
@@ -36,7 +38,7 @@ class RingWorks extends WallRules{
   // t: the holding; a: the fight's area; T: its grid (worldbattle.js worldGrid), the ring laid on it
   constructor(t,a,T){super();const p=TownWall.of(t).plan,cs=T.cs,[ox,oy]=p.px(0,0),w=p.wall,row=p.def.wallRow({k:'wall'}),sg=mySiege(t),sc=Scars.of(t);
     Object.assign(this,{t,a,T,plan:p,cs,w,kind:w>=3?'great':w>=2?'stone':'stake',n:Math.round(TILE/2*a.scale/cs),c0:Math.round((ox-a.x0)*a.scale/cs),r0:Math.round((oy-a.y0)*a.scale/cs),ram:!!G.capWith||!!sg&&sg.days>=RAM_DAYS,nEngines:siegeEngines(t),seed:(t.seed||1)>>>0});
-    this.L=SIEGE_WALL.lv[w]||1;this.z=row.z;this.zt=Math.round(row.z+(row.over||0)*RING_FIGHT.over);this.you=a.field(a.starts[0]);this.way=new Set();
+    this.L=SIEGE_WALL.lv[w]||1;this.z=row.z;this.zt=Math.round(row.z+(row.over||0)*RING_FIGHT.over);this.tw=new Map();this.you=a.field(a.starts[0]);this.way=new Set();
     // (pic: what has fallen in this fight, as the map's picture reads a scar: every stretch and gate of it, on whatever side)
     this.pic={side:sc?sc.side:'S',gate:false,holes:0,at:[],gws:[],hurt:[],day:G.day};
     this.gates=p.gates.map(g=>this.gate(g)).concat(p.gaps.map(w=>this.bar(w)));this.lay();this.sections();this.scarred(sc);this.setStairs();this.setLadders();this.faces();
@@ -59,11 +61,15 @@ class RingWorks extends WallRules{
   /* laid on the cells: K, each half tile's part (1 a stretch's walk, 2 a tower's top, 3 a gate or a barred way, shut; 4 its line
      where no wall stands, water, rock or a building in it (world/mapplan.js lay): no way on the map, so none here; 0 none, or
      fallen); up, the cells raised; no, those of 4; g0, the ground's own levels under it. A walk L levels over the ground it
-     stands on, open, its men drawn up by the wall's height (z; a tower's zt) */
+     stands on, open, its men drawn up by the wall's height (z; a tower's own, towerAt) */
   lay(){const T=this.T,p=this.plan,S=p.S,N=T.C*T.R,K=this.K=new Uint8Array(S*S),U=this.up=new Uint8Array(N),Z=this.no=new Uint8Array(N);T.lift=T.lift||new Uint8Array(N);this.g0=T.lvl.slice();
     for(let i=0;i<S*S;i++)if(p.ring[i])K[i]=1;else if(p.full[i])K[i]=4;for(const q of p.towers)if(K[q.y*S+q.x])K[q.y*S+q.x]=2;for(const g of this.gates)for(const i of g.tiles)K[i]=3;
     for(let i=0;i<S*S;i++){const k=K[i],hx=i%S,hy=(i-hx)/S;if(!k)continue;if(k===3){this.cells(hx,hy,c=>{T.built[c]=1});continue}if(k===4){this.cells(hx,hy,c=>{Z[c]=1});continue}
-      let g=0;this.cells(hx,hy,c=>{g=Math.max(g,T.lvl[c])});this.cells(hx,hy,c=>{U[c]=1;T.built[c]=0;T.kind[c]=TKIND.open;T.road[c]=0;T.lvl[c]=g+this.L;T.lift[c]=k===2?this.zt:this.z})}}
+      let g=0;this.cells(hx,hy,c=>{g=Math.max(g,T.lvl[c])});this.cells(hx,hy,c=>{U[c]=1;T.built[c]=0;T.kind[c]=TKIND.open;T.road[c]=0;T.lvl[c]=g+this.L;T.lift[c]=k===2?this.towerAt(i).z:this.z})}}
+  /* (the tower at half tile i: z, how high a man on it is drawn up: its own top's, its type's rise with it (data/defences.js up);
+     out: how far its picture stands before its tile (px of the map); roof: a roofed one, which he passes through at the walk's
+     height, unseen. He stood at one height on every tower, and behind the picture of any that stands out of its wall) */
+  towerAt(i){let v=this.tw.get(i);if(!v){const S=this.plan.S,D=this.plan.def,r=D.row(D.at(i%S,(i-i%S)/S))||{};v={roof:!!r.roof,out:(r.out||0)/2,z:r.roof?this.z:Math.round(this.zt+(r.up||0)*RING_FIGHT.over)};this.tw.set(i,v)}return v}
   /* (its stretches, each falling whole to your engines: the map's tiles its walk stands on (a tile of the map two half tiles a
      side: what falls is noted and drawn by them, scene/settlement.js Scars), round the ring in turn, RING_FIGHT.section of them
      together at most, none across a tower or a gate. Each {w: its map tiles, tiles: its half tiles, hp, hp0, down, x, y: its
@@ -140,8 +146,11 @@ class RingWorks extends WallRules{
   liftStep(){const run=RING_FIGHT.run*this.n*this.cs,ways=this.lad.filter(l=>l.up).concat(this.stairs).filter(l=>this.K[l.i]);
     for(const u of B.units){if(u.hp<=0||u.left||u.lifted)continue;let z=0;for(const l of ways){const d=WallRules.out(l,u);if(d>=0&&d<run&&WallRules.along(l,u)<this.cs){z=this.z*(1-d/run);break}}
       if(!u.z||Math.abs(u.z-(u.wz||0))<.01)u.z=z;u.wz=z}}
-  // (a man on the walk stands in front of the picture of the wall under him: his depth among the map's pictures, the map's y; 0: on the ground. The walk's height at a field point, field px: the fallen's lying up on it)
-  footOf(u){const i=this.half(u.x,u.y),S=this.plan.S;return i<0||this.K[i]!==1&&this.K[i]!==2?0:this.plan.px(0,(i-i%S)/S+1)[1]+RING_FIGHT.foot}
+  /* (a man on the walk stands in front of the picture of the wall under him, and behind its south parapet's (TownWall.art crest): his
+     depth among the map's pictures, the map's y; 0: on the ground. On a tower's open top before its picture, which stands out of
+     its tile; in a roofed one behind it. The walk's height at a field point, field px: the fallen's lying up on it) */
+  footOf(u){const i=this.half(u.x,u.y),S=this.plan.S,k=i<0?0:this.K[i];if(k!==1&&k!==2)return 0;const hy=(i-i%S)/S,tw=k===2?this.towerAt(i):null;
+    return tw&&tw.roof?this.plan.px(0,hy)[1]:this.plan.px(0,hy+1)[1]+RING_FIGHT.foot+(tw?tw.out:0)}
   liftAt(x,y){return this.T.lift[tIx(this.T,x,y)]*this.k}
   /* (B made: the works its, everyone on foot, the defenders at their posts till roused, the banner in the hall's court, your
      engines and mantlets out) */
@@ -154,8 +163,8 @@ class RingWorks extends WallRules{
   post(){const p=this.plan,S=p.S,X=RING_FIGHT,you=this.you,gs=Object.values(B.groups).filter(g=>g.team!==0&&grpUnits(g.id).length),arc=gs.filter(g=>g.role==='arc'||g.role==='mag'),foot=gs.filter(g=>g.role==='inf'||g.role==='cav'),rest=gs.filter(g=>!arc.includes(g)&&!foot.includes(g));
     const set=(g,pts,face)=>{const m=grpUnits(g.id),ax=pts.reduce((a,q)=>a+q.x,0)/pts.length,ay=pts.reduce((a,q)=>a+q.y,0)/pts.length;Object.assign(g,{placed:true,order:'hold',ax,ay,tgt:null,queue:[]});g.face=g.currentFacing=face;
       m.forEach((u,i)=>{const q=pts[i%pts.length];u.x=q.x;u.y=q.y;u.sx=q.x-ax;u.sy=q.y-ay;u.dir=face;u.face=Math.cos(face)>=0?1:-1})};
-    // (the walk's places, nearest your army first: perTile across each half tile, along the wall)
-    const walk=[];for(let i=0;i<S*S;i++)if(this.K[i]===1){const hx=i%S,hy=(i-hx)/S,m=this.mid(hx,hy),ew=this.K[i-1]||this.K[i+1];for(let k=0;k<X.perTile;k++){const o=((k+.5)/X.perTile-.5)*this.n*this.cs;walk.push({x:m.x+(ew?o:0),y:m.y+(ew?0:o)})}}
+    // (the walk's places, nearest your army first: perTile across each half tile, along the wall, at its outer edge behind the parapet)
+    const walk=[],out=this.n*this.cs/2-X.edge*this.a.scale;for(let i=0;i<S*S;i++)if(this.K[i]===1){const hx=i%S,hy=(i-hx)/S,m=this.mid(hx,hy),ew=this.K[i-1]||this.K[i+1],s=this.secs[this.secOf[i]],ox=s?s.nx*out:0,oy=s?s.ny*out:0;for(let k=0;k<X.perTile;k++){const o=((k+.5)/X.perTile-.5)*this.n*this.cs;walk.push({x:m.x+ox+(ew?o:0),y:m.y+oy+(ew?0:o)})}}
     walk.sort((a,b)=>Math.hypot(a.x-you.x,a.y-you.y)-Math.hypot(b.x-you.x,b.y-you.y));let at=0;
     for(const g of arc){const m=grpUnits(g.id),pts=walk.slice(at,at+m.length);at+=m.length;if(!pts.length)break;set(g,pts,Math.atan2(you.y-pts[0].y,you.x-pts[0].x));g.post=true}
     const near=this.gates.slice().sort((a,b)=>Math.hypot(a.x-you.x,a.y-you.y)-Math.hypot(b.x-you.x,b.y-you.y)),hall=this.a.field({x:this.t.x,y:this.t.y+TILE});
