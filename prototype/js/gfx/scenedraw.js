@@ -78,7 +78,7 @@ function sceneGround(g,S){const W=S.W,H=S.H,T=TILE,PW=W*T,PH=H*T,L=S.lay,s=S.see
    this") ----------
    Its walls, towers and gatehouses are models of the engine's (engine/model.js PX.model: the buildings' own renderer, so their
    stone, light and outline), on the plan's tiles, each drawn as its piece's type says (data/defences.js DEFENCES, world/defences.js
-   Defences: a stretch's, a tower's and a gate's rows; a tower's and a gate's shapes by their recipes, DefenceArt.towers, .gates): a
+   Defences: a stretch's, a tower's and a gate's rows; a tower's and a gate's shapes by their recipes, engine/defmodels.js PX.DEFENCE): a
    wall-walk its row's z up, merlons on its outer edge, its faces seen from
    the south; a tower on each of the plan's, standing out of the wall; a gatehouse over a north or south gate, its arch a hole you
    walk through under its raised portcullis, the holder's banners on the towers beside it; an east or west gate seen from its side:
@@ -171,31 +171,8 @@ DefenceArt.arch=(q,x,y,[aw,ah],bars)=>{const R=aw/2,e=j=>j<R?Math.round(R-Math.s
   for(let j=1;j<ah;j++){const d=e(j-1)+1;q.clearRect(x+d,y+j,aw-2*d,1)}
   if(bars){for(let i=3;i<aw-2;i+=4)rect(q,'#4a4a56',x+i,y+3,1,bars);for(let j=7;j<3+bars;j+=5)rect(q,'#5a5a66',x+3,y+j,aw-6,1)}};
 DefenceArt.dark=(w,h,a0,a1)=>mkc(w,h,g=>{for(let j=0;j<h;j++)rect(g,'rgba(14,12,20,'+(a0+(a1-a0)*j/h).toFixed(2)+')',0,j,w,1)});
-// (a roofed tower's roof: its row's form and rise, in its own material, else its culture's)
-DefenceArt.roof=c=>({form:c.row.roof[0],rise:c.row.roof[1],mat:c.row.roof[2]||c.look.roof||'thatch'});
-/* (a tower's and a gate's recipes, by their rows' look (data/defences.js): each fills its model's parts. c: {T, row, wall: the row
-   of the wall it stands in, z: its height (px), out: a tower's reach out of the wall, mat, walk: its own material and its wall's
-   walk's, gw: a gate's width (px), ban: a tower with the holder's banner, look: its culture's materials, crown(box, name, x0, x1,
-   y0, y1, z): a parapet of its wall's}. The cultures' own (DEFENCE_STYLE, the owner's sheet, 2026-12-05): roofed, a square tower
-   under a pointed roof (the League's, teal); round, a drum with its merlons round its rim (Karn's); spire, a slender round one
-   under a tall leaf cone (the elves'); legs, a deck on four posts under a hide roof (the Horde's lookout)) */
-DefenceArt.towers={
-  log(c,box,parts){parts.push({k:'tower',name:'t',c:[c.T/2,c.T],w:c.T+2*c.out,z:[0,c.z],wall:c.mat,roof:DefenceArt.roof(c)})},
-  roofed(c,box,parts,decals){parts.push({k:'tower',name:'t',c:[c.T/2,c.T],w:c.T+2*c.out,z:[0,c.z],wall:c.mat,roof:DefenceArt.roof(c)});if(!c.ban)decals.push({wall:'t.S',kind:'Slit',at:.5,z:Math.round(c.z*.6)})},
-  round(c,box,parts){const T=c.T,r=T/2+c.out,z=c.z,at=[T/2,T];parts.push({k:'tower',round:true,name:'t',c:at,r,z:[0,z],wall:c.mat},{k:'tower',round:true,name:'tc',c:at,r:r+1,z:[z,z+2],wall:c.mat,roof:{form:'lid',mat:c.walk}});
-    for(let i=0;i<8;i++){const a=i*Math.PI/4+Math.PI/8,x=T/2+Math.cos(a)*r,y=T/2+Math.sin(a)*r/2;box('tm',x-1.5,x+1.5,y-1,y+1,z+2,z+5,{wall:c.mat,topMat:c.mat})}},
-  spire(c,box,parts){const T=c.T,r=T/2+c.out,at=[T/2,T];parts.push({k:'tower',round:true,name:'t',c:at,r,z:[0,c.z],wall:c.mat,roof:Object.assign(DefenceArt.roof(c),{leaf:c.row.roof[2]==='leaf',o:2})});
-    if(c.row.lamp)parts.push({k:'tower',round:true,name:'tl',c:at,r:r+.6,z:[c.z-5,c.z-2],wall:'glow'})},
-  legs(c,box,parts){const T=c.T,g=c.out,z=c.z,m={wall:c.mat,topMat:c.mat};for(const [x,y] of [[-g,-g/2],[T+g-3,-g/2],[-g,T/2+g/2],[T+g-3,T/2+g/2]])box('tp',x,x+3,T/4+y/2,T/4+y/2+1.5,0,z-7,m);
-    box('td',-g-1,T+g+1,T/4-g/2,T*3/4+g/2,z-8,z-6,{wall:'plank',topMat:'plank'});parts.push({k:'tower',name:'t',c:[T/2,T],w:T+g,z:[z-6,z],wall:c.look.felt||'hide',roof:DefenceArt.roof(c)})},
-  square(c,box,parts,decals){const T=c.T,g=c.out,z=c.z;box('t',-g,T+g,-g,T+g,0,z);c.crown(box,'tm',-g,T+g,-g,2-g,z);c.crown(box,'tm',-g,T+g,T+g-2,T+g,z);c.crown(box,'tm',-g,2-g,2-g,T+g-2,z);c.crown(box,'tm',T+g-2,T+g,2-g,T+g-2,z);
-    if(!c.ban)decals.push({wall:'t.S',kind:'Slit',at:.5,z:Math.round(z*.5)})}
-};
-DefenceArt.gates={
-  posts(c,box){const T=c.T,m={wall:c.row.mat,topMat:c.row.mat},h=c.row.horns&&{wall:c.row.horns,topMat:c.row.horns};for(const x of [-3,c.gw-1])box('g',x,x+4,T-4,T+2,0,c.z,m);box('g',-3,c.gw+3,T-3,T+1,c.z-4,c.z,m);
-    if(h){const mx=c.gw/2;box('gh',mx-2,mx+2,T-2,T+1,c.z,c.z+3,h);for(const s of [-1,1]){box('gh',mx+s*4-1,mx+s*4+1,T-2,T,c.z,c.z+2,h);box('gh',mx+s*6-1,mx+s*6+1,T-2,T,c.z+1,c.z+5,h)}}},
-  house(c,box){const T=c.T;box('g',-3,c.gw+3,-3,T+2,0,c.z);c.crown(box,'gm',-3,c.gw+3,-3,-1,c.z);c.crown(box,'gm',-3,c.gw+3,T,T+2,c.z)}
-};
+// (a tower's and a gate's recipes and a roofed tower's roof are the engine's (engine/defmodels.js PX.DEFENCE); their old names)
+DefenceArt.roof=PX.DEFENCE.roof;DefenceArt.towers=PX.DEFENCE.towers;DefenceArt.gates=PX.DEFENCE.gates;
 const RingArt=DefenceArt;// (its old name)
 /* one building: its holding's builders' model (engine/buildmodels.js PX.buildingModel, as the map's and the siege's are), b.n px
    across, drawn that much finer (its detail: true pixels, as the walls' and the trees' are, never doubled ones), its feet on its

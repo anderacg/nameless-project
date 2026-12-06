@@ -411,7 +411,7 @@
     centres:{},
     // its own materials, decal letters and decals (model.js, through PX.MODEL_EXTRA): silver birch (the frost's wood), ice lanterns
     textures:{sylvanBirch:'elfwood',sylvanStone:'stone'},
-    materials:{sylvanBirch:['#e2e6e2','#bcc2bf','#868d8e','#45484e'],sylvanStone:['#eef0e6','#ccd4c6','#98a498','#5e6a64']},// (the Court's pale walls: prototype data/defences.js DEFENCE_STYLE)
+    materials:{sylvanBirch:['#e2e6e2','#bcc2bf','#868d8e','#45484e'],sylvanStone:['#eef0e6','#ccd4c6','#98a498','#5e6a64']},// (the Court's pale walls: defmodels.js)
     letters:{'λ':['ice',0],'ι':['ice',2]},
     decals:{LampSylvanIce:['uu.','.u.','ιλι','.λ.','.ι.'],DoorSylvanPod:['.uuu.','umjmu','uuuuu','udadu','udadu','udkdu','udadu','udadu'],
       DoorSylvanWide:['..uuuuu..','.ummjmmu.','uuuuuuuuu','udedudedu','udedudedu','udedudedu','udekukedu','udedudedu','udedudedu','udedudedu']}});

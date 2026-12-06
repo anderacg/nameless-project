@@ -119,6 +119,10 @@ Types are rows of `DEFENCES` with a recipe each (built: fence, palisade, stone, 
 - **Damage, three states a piece** (Codex's sheet): intact; damaged (caps and merlons gone, still shut); breached (open to the ground, its own debris). A building: whole, damaged (a new state: roof holes, a scorched wall), ruined. This replaces `Scars`' scattered rubble and is what the assault of §6 leaves.
 - **The recipes move to the engine**, as the buildings' did: a core (`engine/defmodels.js`) and a style a culture (`PX.registerDefenceStyle`), each recipe giving parts (§3). `gfx/scenedraw.js` keeps only the drawing. One model a kind, kept, as today.
 
+### As built (step 4, 2026-12-06)
+
+- **The recipes are the engine's** (`engine/defmodels.js`): `PX.DEFENCE.towers` and `.gates` by their look, and a culture's own rows by `PX.registerDefenceStyle`. One file for all five cultures, loaded after their style files, so no other page of the engine needs it. The types' table stays the game's (`data/defences.js` `DEFENCES`). Pixel-identical: the pictures of all 19 rings of seed 1 hash the same before and after.
+
 ## 5. Entry: an army waits outside, you go in with five
 
 **Today:** `Gates.admits` (`world/gates.js`) lets you in by standing; no rule counts your men. `roomFor` (`world/gatefile.js`) already makes an army too big for a holding's quarters pitch camp by the gate when you stay the night (`world/stay.js`). The streets show the hero alone. `Interior.pick` (`battle/interior.js`) already asks "up to N go in with you; the rest wait outside" for caves and hideouts.
