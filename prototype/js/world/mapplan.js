@@ -25,7 +25,7 @@ class MapPlan{
     for(const rd of R){const P=rd.path||[];for(let i=0;i<P.length;i++){at[P[i]]|=1;for(const j of [i-1,i+1])if(j>=0&&j<P.length){const d=Math.abs(P[j]-P[i]);at[P[i]]|=d===1?2:d===MW?4:0}}}
     MapPlan.rd={of:R,n:R.length,at};return at}
   constructor(t){const X=TOWN_WALL,cul=holdingCulture(t),trace=Trace.of(t,cul),wall=wallOf(t),TR=TRACES[trace];
-    Object.assign(this,{t,cul,trace,wall,kind:t.kind,seed:t.seed,need:(Trace.core(t,trace)-4)>>1,towers:[],gates:[],gaps:[]});
+    Object.assign(this,{t,cul,trace,wall,kind:t.kind,seed:t.seed,need:(Trace.core(t,trace)-4)>>1,towers:[],gates:[],gaps:[],pass:[]});
     // (its box, grown a tile a side till its shape holds its buildings (a round wall's turns, a cut corner); past TOWN_WALL.grow: square)
     const deep=b=>TR.corners?Math.min(SETTLEMENT.cut[t.kind]||0,Math.min(b.x1-b.x0+1,b.y1-b.y0+1)>>1):0;
     let b=this.box(),g=0;for(;g<=X.grow&&!this.has(this.form(b,deep(b)));g++)b={x0:b.x0-1,y0:b.y0-1,x1:b.x1+1,y1:b.y1+1};
@@ -36,8 +36,8 @@ class MapPlan{
     // (on the map: the tiles its walls shut (a building in its line shuts its own), each gate's and open way's own, and its rim's
     // box, tiles. Every other tile of its line a walker could cross (a run of wall not built, a stream or a shore shallow enough to
     // wade: map.js walkTile) is a way in too: shut with its gates)
-    const R=this.rim,S=this.S,shut=new Set(),open=new Set(this.gaps),line=new Set();
-    for(let i=0;i<S*S;i++)if(this.full[i]){const w=this.tile(i%S,(i/S)|0);if(w<0||!walkTile(w))continue;line.add(w);if(this.ring[i]||MapPlan.built(w))shut.add(w)}
+    const R=this.rim,S=this.S,shut=new Set(),open=new Set(this.gaps),line=new Set(),pass=new Set(this.pass);
+    for(let i=0;i<S*S;i++)if(this.full[i]){const w=this.tile(i%S,(i/S)|0);if(w<0||!walkTile(w))continue;line.add(w);if(this.ring[i]&&!pass.has(w)||MapPlan.built(w))shut.add(w)}
     for(const q of this.gates){const ns=q.side==='N'||q.side==='S';for(let i=0;i<(ns?q.w:q.h);i++)open.add(this.tile(...this.row(q.side,q.a+i,0)))}
     for(const w of open)shut.delete(w);for(const w of line)if(!shut.has(w))open.add(w);this.shut=[...shut];this.open=[...open];this.box={x0:this.ox+(R.x0>>1),y0:this.oy+(R.y0>>1),x1:this.ox+(R.x1>>1),y1:this.oy+(R.y1>>1)}}
   // (the tiles it holds: its inner lots, its own tile and the one before its centre's gate; then any other lot of its own that
@@ -106,19 +106,28 @@ class MapPlan{
       for(let i=0;i<g.w;i++){const [rx,ry]=this.row(g.side,g.a+i,0);ring[ry*S+rx]=0}
       this.gates.push({side:g.side,a:g.a,x,y,w:ns?g.w:2,h:ns?2:g.w});if(this.wall>0)for(const q of [g.a-1,g.a+g.w]){const [tx,ty]=this.row(g.side,q,0);this.towers.push({x:tx,y:ty,gate:true})}}
     // (no wall on a road: every other tile of a road's path under its line an open way too)
-    const rd=MapPlan.roads(),gaps=new Set(this.gaps);for(let i=0;i<S*S;i++)if(ring[i]){const w=this.tile(i%S,(i/S)|0);if(rd[w]&1)gaps.add(w)}this.gaps=[...gaps];
+    // (but one that is no way through (a road passing a corner's outer tile): its wall stays, and the road's tile is not shut: pass)
+    const rd=MapPlan.roads(),gaps=new Set(this.gaps);for(let i=0;i<S*S;i++)if(ring[i]){const w=this.tile(i%S,(i/S)|0);if(rd[w]&1)gaps.add(w)}{const all=[...gaps];this.gaps=this.through(all);this.pass=all.filter(w=>!this.gaps.includes(w))}
     // (an open way: its tile's wall out)
     for(const w of this.gaps){const lx=2*(w%MW-this.ox),ly=2*(Math.floor(w/MW)-this.oy);for(const [i,j] of [[0,0],[1,0],[0,1],[1,1]])if(lx+i<S&&ly+j<S)ring[(ly+j)*S+lx+i]=0}}
-  // (what stands: no run of wall too short, between two gaps or waters (a gate's own wall beside it stays); its towers: its gates', its shape's, then one where a wall
-  // ends, at water, rock or an open way; its one great tower the one nearest a northern corner of its rim, as its own plan's)
-  stand(){const X=TOWN_WALL,S=this.S,ring=this.ring,R=this.rim,mark=new Uint8Array(S*S);
-    for(let s=0;s<S*S;s++){if(!ring[s]||mark[s])continue;const run=[s];mark[s]=1;
-      for(let h=0;h<run.length;h++){const i=run[h],x=i%S,y=(i/S)|0;for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++){const q=(y+j)*S+x+k;if(this.at(x+k,y+j)&&!mark[q]){mark[q]=1;run.push(q)}}}
-      if(run.length<X.stub&&!run.some(i=>this.gates.some(g=>i%S>=g.x-1&&i%S<=g.x+g.w&&((i/S)|0)>=g.y-1&&((i/S)|0)<=g.y+g.h)))for(const i of run)ring[i]=0}
+  // (the tiles of the map in its line that are a way through it: those that touch each other by a side taken together, their half
+  // tiles touch the inside by a side, and the country by one)
+  through(ws){const S=this.S,at=new Map(),k=(a,b)=>this.was(a,b)?0:this.inside(a,b)?-1:1,D=[[1,0],[-1,0],[0,1],[0,-1]],keep=new Set();
+    for(const w of ws){const [x,y]=this.spot(w);for(const [i,j] of [[0,0],[1,0],[0,1],[1,1]])at.set((y+j)*S+x+i,w)}
+    const seen=new Set();for(const s of at.keys()){if(seen.has(s))continue;const q=[s],tl=new Set();let inn=false,out=false;seen.add(s);
+      for(let h=0;h<q.length;h++){const i=q[h],x=i%S,y=(i-x)/S;tl.add(at.get(i));const v=k(x,y);if(v<0)inn=true;else if(v>0)out=true;
+        for(const [a,b] of D){const j=(y+b)*S+x+a;if(at.has(j)){if(!seen.has(j)){seen.add(j);q.push(j)}}else{const u=k(x+a,y+b);if(u<0)inn=true;else if(u>0)out=true}}}
+      if(inn&&out)for(const w of tl)keep.add(w)}
+    return ws.filter(w=>keep.has(w))}
+  // (its towers: its gates', its shape's, then one where a wall ends, at water, rock or an open way (TOWN_WALL.apart half tiles from
+  // any other at least); its one great tower the one nearest a northern corner of its rim, as its own plan's. Every run of wall
+  // stands, however short: till 2026-12-06 one under 8 half tiles was not built, and the ground it left was a way in no gate shut
+  // in its streets (the owner: "check the blocking whether walls are block correctly"; Karn Hold, Silverbough))
+  stand(){const X=TOWN_WALL,S=this.S,ring=this.ring,R=this.rim;
     this.towers=this.towers.filter(q=>ring[q.y*S+q.x]);if(this.wall<=0)return;
     const free=(x,y,gap)=>this.at(x,y)&&!this.towers.some(q=>Math.abs(q.x-x)<gap&&Math.abs(q.y-y)<gap);
     for(const [x,y,gap=2] of this.shape.towers)if(free(x,y,gap))this.towers.push({x,y});
-    for(let y=0;y<S;y++)for(let x=0;x<S;x++){if(!this.at(x,y))continue;let n=0;for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]])if(this.at(x+i,y+j)||this.gates.some(g=>x+i>=g.x&&x+i<g.x+g.w&&y+j>=g.y&&y+j<g.y+g.h))n++;if(n<2&&free(x,y,2))this.towers.push({x,y,end:true})}
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){if(!this.at(x,y))continue;let n=0;for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]])if(this.at(x+i,y+j)||this.gates.some(g=>x+i>=g.x&&x+i<g.x+g.w&&y+j>=g.y&&y+j<g.y+g.h))n++;if(n<2&&free(x,y,X.apart))this.towers.push({x,y,end:true})}
     const gx=hs(this.seed,3,7)<.5?R.x0:R.x1,q=this.towers.filter(q=>!q.gate).sort((a,d)=>Math.abs(a.x-gx)+2*Math.abs(a.y-R.y0)-Math.abs(d.x-gx)-2*Math.abs(d.y-R.y0))[0];if(q)q.great=true}
   // (a tile of the map on its grid: its first half tile [x, y]; its ring's half tiles on it: [index])
   spot(w){return[2*(w%MW-this.ox),2*(Math.floor(w/MW)-this.oy)]}

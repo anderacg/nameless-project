@@ -46,6 +46,13 @@ Kit.suite(({ok,info})=>{
     if(!got.includes('steward')&&!got.includes('reeve'))bad.push(h.name+' no steward');const miss=want.filter(r=>!got.includes(r));if(miss.length)bad.push(h.name+' lacks '+miss.join(','));
     for(const q of S0.npcs)if(q.role&&!t.sceneFree(S0,q.x,q.y)&&!t.sceneOpen(S0,Math.floor(q.x/TILE),Math.floor((q.y-1)/TILE)))bad.push(h.name+' '+q.role+' in a wall')}
    ok(!bad.length&&n>60,'whoever works there stands at a door: the smith at the smithy, the merchant at the market, the rest lodged in its houses or in the hall\'s court, none missing ('+n+' of them over '+walled.length+' holdings)'+(bad.length?' — '+bad.slice(0,4).join('; '):''))}
+  // ---- its ring shut in its streets: no way in but its ways in
+  {const bad=[];let n=0;for(const h of walled){const L=lay(h),S=L.S,shut=new Uint8Array(S*S);for(const g of L.doors)for(let j=g.y;j<g.y+g.h;j++)for(let i=g.x;i<g.x+g.w;i++)shut[j*S+i]=1;
+    const can=(x,y)=>x>=0&&y>=0&&x<S&&y<S&&!shut[y*S+x]&&[t.S_GROUND,t.S_PATH,t.S_PIER].includes(L.tiles[y*S+x]),seen=new Uint8Array(S*S),q=[];
+    for(let a=0;a<S;a++)for(const i of [a,(S-1)*S+a,a*S,a*S+S-1])if(can(i%S,(i/S)|0)&&!seen[i]){seen[i]=1;q.push(i)}
+    for(let k=0;k<q.length;k++){const i=q[k],x=i%S,y=(i/S)|0;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const j=(y+b)*S+x+a;if((a||b)&&can(x+a,y+b)&&!seen[j]){seen[j]=1;q.push(j)}}}
+    const hit=q.find(i=>L.inside(i%S,(i/S)|0));if(hit!=null)bad.push(h.name+' at '+(hit%S)+','+((hit/S)|0));n+=q.length;for(let i=0;i<S*S;i++)if(L.ring[i]&&!shut[i]&&L.tiles[i]!==t.S_SOLID)bad.push(h.name+' wall walked')}
+   ok(!bad.length&&n>1000,'its ring shut in its streets: with every way in barred, nothing within its walls is reached from the country, not by a step aslant between two wall tiles either; no wall tile walked ('+walled.length+' rings)'+(bad.length?' — '+bad.slice(0,4).join('; '):''))}
   // ---- every way in leads to the hall
   const flood=(L,from,can)=>{const S=L.S,seen=new Uint8Array(S*S),q=[];for(const i of from)if(can(i%S,(i/S)|0)){seen[i]=1;q.push(i)}for(let k=0;k<q.length;k++){const i=q[k],x=i%S,y=(i/S)|0;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const j=(y+b)*S+x+a;if(x+a>=0&&y+b>=0&&x+a<S&&y+b<S&&!seen[j]&&can(x+a,y+b)){seen[j]=1;q.push(j)}}}return seen};
   {const bad=[];let n=0,cut=[];for(const h of walled){const L=lay(h),S=L.S,kd=L.keep.door;if(!L.doors.length)bad.push(h.name+' no way in');

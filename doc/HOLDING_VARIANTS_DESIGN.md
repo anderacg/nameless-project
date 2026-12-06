@@ -54,9 +54,9 @@ Every gate on the boards faces the camera (a south gate). 29 of this world's 54 
 - **A gate is one picture today**, sorted with the people by one ground line (`DefenceArt`). Its arch is dark paint, not a hole. A walker in the passage is hidden whole, then drawn over the whole gatehouse the moment his feet pass the line: he never stands under the lintel.
 - **An east or west gate has no picture.** It is a gap two tiles high in a wall whose own height is drawn over the gap, so it reads as solid wall and the walker crosses the wall's picture (Karn Hold's east gate). A wall seen from its side is a plain grey strip.
 - **The ring blocks tile for tile:** no wall tile can be walked, in any of the 19.
-- **Two rings have a hole that is not a way in:** Karn Hold (the wall stops at rock, and ground between the rocks is open) and Silverbough (three open ways side by side: ten tiles of no wall between two lone towers).
-- **Six ways in are blocked or too narrow** for a walker (16 px wanted): Gullhaven's north gate (a building stands in it, 0 px), Dustfang's north way (0), Silverbough's north way (8), and one each at Brinewatch, Skullrock and Tidewatch (12).
-- **Ashford's ring has tiles that touch only by their corners.** A walker's box cannot pass; the picture may show a slit.
+- **Two rings had a hole that is not a way in:** Karn Hold (the wall stopped at rock, and ground between the rocks was open) and Silverbough (ten tiles of no wall between two lone towers). Both came from one rule, short runs of wall not built. **Fixed 2026-12-06:** every run is built.
+- **Six ways in are blocked or too narrow** for a walker (16 px wanted): Gullhaven's north gate (it opens straight onto its port building's door: passable, cramped; step 5's "a lot is not placed in a gate's way"), Dustfang's north way (0), Silverbough's north way (8), and one each at Brinewatch, Skullrock and Tidewatch (12).
+- **Ashford's ring had tiles that touch only by their corners,** where a road tile clipped the line's corner. **Fixed 2026-12-06:** a road tile that leads nowhere through the line is no gap (`MapPlan#through`). `maplayout` now floods every ring from the country with its ways in barred, steps aslant too: nothing inside is reached, in all 19.
 - **On the world map** a wall is half a tile thick and the whole tile under it is shut, so a party stops up to half a tile short of the stone on one side.
 - **In the assault** the plan's trees, wells and stalls do not block, and every gate but the stormed one is rock.
 
