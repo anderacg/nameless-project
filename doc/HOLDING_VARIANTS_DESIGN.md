@@ -1,6 +1,6 @@
-# Holdings: variants, gates, entry and the siege on the real plan
+# Holdings: variants, gates, entry and the siege on the map
 
-Status: **design, not built** (2026-12-06). The owner: "Now to improve the layout and variants. Can you check the design from codex and plan, design on your end about what you will do? Also you can suggest what to do with world building engines etc. i want the siege battle have the same world map detail not a bland look and squared. But the design is just a design, dont follow every steps if there's any looks weird or not realistic". Then: "the gate sprite into several layers so the gate beam etc can be above player", "check the blocking whether walls are block correctly", "when player have big army, they wont let you go in, you need to select only up to 5 companions". Four questions for the owner are in §9; nothing here is built until they are answered.
+Status: **design, not built** (2026-12-06). The owner: "Now to improve the layout and variants. Can you check the design from codex and plan, design on your end about what you will do? Also you can suggest what to do with world building engines etc. i want the siege battle have the same world map detail not a bland look and squared. But the design is just a design, dont follow every steps if there's any looks weird or not realistic". Then: "the gate sprite into several layers so the gate beam etc can be above player", "check the blocking whether walls are block correctly", "when player have big army, they wont let you go in, you need to select only up to 5 companions". The owner answered §9's four questions the same day (all yes) and asked why the siege was to have a map of its own at all: §6 is rewritten for it, the assault a fight on the world map.
 
 **Readers:** the owner, and the agents who build on it.
 
@@ -45,7 +45,7 @@ Every gate on the boards faces the camera (a south gate). 29 of this world's 54 
 - **The land first, then kind and culture, then the seed** (the order `FORTIFICATIONS_DESIGN.md` §5 set for traces). A holding gets a site at placement, kept on it (`t.site`: plain, riverside, harbour, spur, crossing), read by its layout, its ring and its gates.
 - **The ring's shapes** (`TRACES`): cut, yard and round are built. Add `long` (a town along one road), `wards` (an inner ring round the keep) and `spur`. `MapPlan` already fits any of them to the land.
 - **Each culture's own hall as its centre on the map.** Every culture registers `centres:{}` empty today (`engine/build-*.js`), so the map's centres are the generic ones; the longhouse, stone hall, elf hall and chief's yurt exist only on the old plans.
-- **Cost:** lots are in the world's fingerprints. One re-record of `worldprint` W1 and W3 to W8 and B2, for all of §2 at once (§9 question 3).
+- **Cost:** lots are in the world's fingerprints. One re-record of `worldprint` W1 and W3 to W8 and B2, for all of §2 at once.
 
 ## 3. Gates drawn in layers, and what blocks
 
@@ -70,7 +70,7 @@ Every gate on the boards faces the camera (a south gate). 29 of this world's 54 
 | `over` | The lintel or arch, the beam, the raised portcullis' teeth, the walk across, the near jamb | By the passage's near line: over anyone in the passage, under anyone in front of it |
 
 - **A north or south gate:** the arch is a real hole. You see the walker through it, the lintel and the portcullis' teeth over his head. An Ashgor or palisade gate: two posts, and the beam over him.
-- **An east or west gate:** a gate tower stands over the passage (a real medieval form), wider than the wall, its banners on the face you see, door leaves swung open on the outside, the road running in at its foot. The walker goes under it and out the other side. To be shown as a picture before it is built (§9 question 4).
+- **An east or west gate:** Codex's board (`doc/concepts/structure-atlas/side-gates.png` on `origin/codex`, 4ca3b6e; the owner: "also pushed the side gate design as well"): a gate tower north and south of the road, a narrow walkway over it between them (the `over` part), door leaves open on the outer side, banners on the outer faces, stairs up inside. The walker stays in sight and passes under the walkway. This design's first answer, one tower over the passage, hid him and is dropped. Our walls are drawn taller than the board's, so the south tower's top hides part of a passage two tiles wide: shown to the owner as built.
 - **The same parts at half size on the world map** (`TownWall.art` already draws the plan's pictures), and in the assault (§6): the ram strikes the `leaf` part, and a broken gate is that part swapped.
 - **A side wall** gets merlons on both edges and its face shaded, so it reads as a wall.
 - **Any building may have an `over` part later:** an inn's arch, a market's awning, a covered bridge.
@@ -103,7 +103,8 @@ Types are rows of `DEFENCES` with a recipe each (built: fence, palisade, stone, 
 **Today:** `Gates.admits` (`world/gates.js`) lets you in by standing; no rule counts your men. `roomFor` (`world/gatefile.js`) already makes an army too big for a holding's quarters pitch camp by the gate when you stay the night (`world/stay.js`). The streets show the hero alone. `Interior.pick` (`battle/interior.js`) already asks "up to N go in with you; the rest wait outside" for caves and hideouts.
 
 **Design** (numbers in one table, `GATES.escort`):
-- **More than 5 with you:** the guard stops you at the gate. Your army pitches camp outside it (the stay's camp, as built). You choose up to 5 to come in: your companions first, then soldiers, with the chooser caves use.
+- **More than 5 with you:** the guard stops you at the gate. Your army pitches camp outside it (the stay's camp, as built). You choose up to 5 to come in, companions or soldiers, five in all (the owner: "Yes or with your unit up to five (mount not allowed)"), with the chooser caves use.
+- **On foot:** nobody rides inside. A mounted soldier cannot be chosen; you and your companions leave your horses at the gate.
 - **5 or fewer:** you ride in as now.
 - **Your escort walks behind you in the streets**, and is who fights beside you in anything that happens inside (a brawl, an ambush in an alley, a duel's seconds): hooks for later, the fight itself not part of this.
 - **The holding's page says so:** "Your army camps at the south gate (62). With you: Brann, Elske, 3 spearmen. Change".
@@ -113,25 +114,36 @@ Types are rows of `DEFENCES` with a recipe each (built: fence, palisade, stone, 
 - **On the world map** an army does not ride inside a ring: the gate's page opens at the gate. With the gates shut to you, nothing changes.
 - **A postern** (§4) is a way in for you and your escort only: by night, with a pass, or as a quest's way.
 
-## 6. The assault on the real plan
+## 6. The assault: a fight on the map
 
-**Today** (`battle/siegeworks.js`): one straight wall along a column, the attackers always from the west; the plan is turned a quarter turn at a time to face it. The field's ground is the plain arena, the other three sides are flat rectangles, and there are no trees, wells or roads. Every rule (the ram, ladders, sections, engines, the AI's "inside") and every painter is written in columns from that one wall.
+**Today** (`battle/siegeworks.js`): a field of its own, one straight wall along a column, the attackers always from the west, the plan turned a quarter turn at a time to face it. Its ground is the plain arena, the other three sides are flat rectangles, and there are no trees, wells or roads. Every rule (the ram, ladders, sections, engines, the AI's "inside") and every painter is written in columns from that one wall.
 
-**Design: the field is the plan itself, not turned.**
-- **The same picture as the streets:** one painter for both (`sceneGround`, the pieces' models, the buildings, trees, rocks, water, roads), with more country on the besiegers' side read off the map. What you walked is what you storm.
-- **The ring as it stands:** round turns, cut corners, every gate and open way real. Each piece is its own part of the works: a stretch has its strength and may be scaled or brought down, a gate has its own doors, a tower is solid.
-- **From where you stand:** the besiegers form up outside the way in they camped at, on whatever side it is. The engine places men in any direction already for fights on the map (`battle/worldbattle.js`) and for ambushes; the two sides' zones stop being "left and right".
-- **The land is in the fight:** water is water, a bridge gate is a narrow way, trees and rocks block, a harbour side has no approach.
-- **The outcome is by piece:** which gate, which stretch, in which state (§4), kept on the holding and shown on the map, in the streets and in the next assault.
+**The owner, 2026-12-06:** "why separate world map and siege map? Why not create a separated siegemap like the world battle concept?" This design's first answer was the holding's own plan as the field. The owner's is better and replaces it: **an assault is a fight on the map** (`battle/worldbattle.js`), at the holding.
+
+- **Why it was apart:** when every other fight moved onto the map (`SEAMLESS`), sieges were left out (`!SiegeWorks.on(e)`) because the wall's rules were written for the straight wall's field. Nothing else kept them apart.
+- **What a fight on the map gives for nothing:** its grid is the map's own window (`worldGrid`: tiles, water by its depth, roads, height edges as sheer faces whichever way they look, buildings' footprints), with no picture of its own; armies form up where they stand, on any side; the world runs on, so a relief army or a sally rides in while it is fought.
+- **It exists in small:** an outpost's tower is fought on the map as a raised top, sheer all round but its ladder, its men posted on it and drawn lifted (`OutpostTower.lay`, `world/outposts.js`). A walled holding is that with a ring and gates.
+
+**Design:**
+- **The ring in the fight's grid** (`MapPlan`'s pieces, a half tile of the map 3 cells): a stretch is a walk raised by its wall's height, sheer on both faces but at ladders outside and stairs inside; a tower is solid; a gate is shut until its doors are broken, every gate of the ring its own.
+- **The rules by piece:** each stretch has its strength and may be scaled or brought down; each gate has its doors and may be rammed; engines stand off from whichever stretch they batter. The straight wall's rules are kept and asked of a face (where it starts, which way it runs, which way is out) instead of a column.
+- **The land is in the fight** as the map has it: a river is a river, a bridge gate a narrow way, woods and rock as in any fight on the map.
+- **The outcome is by piece:** which gate, which stretch, in which state (§4), kept on the holding; the map shows it at once, because the fight was on the map.
+- **The streets you walk in peace keep their own finer map** (`MapLayout`): the map's buildings are too small to walk up to a door and talk at. It shows the same damage.
+
+**What to expect, to be said plainly:**
+- **Men are map-sized.** A fighter on the map is drawn half a tile tall and a wall is half a tile thick, so a walk is one man wide and a one-tile gate two men wide. The ladder, ram and engine numbers are set again for that.
+- **A city's fight is large:** its ring and the approach are some 50 tiles across, 300 cells a side, against 100 by 80 for today's city field. Measured on a phone-speed CPU with 400 men before it is switched on; if too slow, the grid is coarser away from the walls or the scale of a siege's field is less.
+- **The assault read off the plan** (`SiegePlan` on `MapLayout`, built 2026-12-05) is then used by no walled holding and is removed with its tests; `Scars` by the map's tiles, the pieces and the streets' map stay.
 
 **Order of building, each step leaving the game working:**
-1. **Refactor first.** The wall's geometry behind one class (a face: where it starts, which way it runs, which way is out). Today's one wall is one face. Nothing changes: `siegewalls`, `labsiege`, `settlementsiege`, `interiorai` and the battle fingerprints hold.
-2. **The ring as faces:** every piece of the plan in the field's grid, walls a walk with sheer faces whichever way they look (the map fights' grid does this already), ladders on any stretch, stairs inside.
-3. **Not turned:** zones and facing by the side stormed; the AI's "inside" asked of the plan.
-4. **One painter** with the streets; damage states drawn.
-5. **Measure** a city's field with 400 men on a phone-speed CPU before it is switched on.
+1. **Refactor first.** The wall's geometry behind one class (a face). Today's one wall is one face. Nothing changes: `siegewalls`, `labsiege`, `settlementsiege`, `interiorai` and the battle fingerprints hold.
+2. **The ring laid in a fight on the map** (as `OutpostTower.lay` lays a tower): walks, sheer faces, gates shut, ladders and stairs; men posted on the walk and drawn lifted.
+3. **The rules on it:** the ram at any gate, ladders on any stretch, sections brought down, engines, the standard in the hall's court; the captains' AI asking the plan what is inside.
+4. **A siege's assault begins as a fight on the map** (`SEAMLESS` takes it); damage states drawn on the map's pieces.
+5. **Measure** a city with 400 men before it is switched on.
 
-The battle lab's siege keeps its open yard and one straight wall (one face). The tests' harness keeps the plan's siege off, so no battle fingerprint moves; `settlementsiege` and `interiorai` are rewritten for the ring.
+The battle lab's siege keeps its open yard and one straight wall (one face). The tests' harness keeps the map's walls off, so no battle fingerprint moves.
 
 ## 7. The engines
 
@@ -146,15 +158,15 @@ The battle lab's siege keeps its open yard and one straight wall (one face). The
 |---|---|---|
 | 1 | The ring's rules and the blocking faults of §3; gates in parts; the side gate tower; the side wall's look | None (the harness keeps the map's walls off); `townwalls`, `maplayout` counts move |
 | 2 | Entry with an escort of five (§5) | None |
-| 3 | The assault on the real plan (§6) | None; siege suites rewritten |
+| 3 | The assault as a fight on the map (§6) | None; siege suites rewritten |
 | 4 | Piece variants and damage states (§4), with `FORTIFICATIONS_DESIGN.md` step 4 | A new saved field, default empty |
 | 5 | Layout variants and sites in the generator; cultures' centres (§2) | `worldprint` re-recorded once, with the owner's yes |
 
 A picture goes to the owner before each of 1, 3 and 5 is built.
 
-## 9. Questions for the owner
+## 9. The owner's answers (2026-12-06)
 
-1. **The assault:** the real ring, not turned (§6: the large piece of work, and the one that ends "bland and squared"), or first only repaint today's straight-wall field with the streets' art? Proposed: the real ring.
-2. **The five:** your named companions and soldiers together, five in all? And is every band over five stopped, or only one too big for the holding's quarters? Proposed: five in all, every band over five, your own holdings free.
-3. **Layout variants** change where buildings stand in every holding, so the world's fingerprints are re-recorded once. Yes?
-4. **Side gates** as a gate tower you walk under (§3): a picture first, then your yes.
+1. **The assault on the real ring, not a repaint of the straight wall:** "Go with your suggestion". Then, the same message: fought as a fight on the map, not on a map of its own (§6).
+2. **The five:** "Yes or with your unit up to five (mount not allowed)": companions or soldiers, five in all, on foot (§5).
+3. **Layout variants and one re-record of the world's fingerprints:** "Ok".
+4. **Side gates:** "Ok, also pushed the side gate design as well": Codex's twin towers and walkway (§3).
