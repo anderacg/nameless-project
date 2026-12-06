@@ -69,14 +69,17 @@ class TownWall{
      half its size, by its feet, where you have seen its ground; at its land's lift, as its buildings are */
   static ents(t,ents,cam){const r=TownWall.of(t);if(!r)return;const u=1/sceneRes();
     for(const q of TownWall.art(t,r)){const X=q.x-cam.x,Y=q.y-cam.y;if(X>VW||X+q.w<0||Y>VH||Y+q.h<0||!seenTile(q.tx,q.ty))continue;
-      ents.push({x:q.x+q.w/2,ly:q.foot-1,y:q.foot-1,f:()=>ctx.drawImage(q.img,Math.round(X/u)*u,Math.round(Y/u)*u,q.w,q.h)})}}
-  // (its picture's pieces on the map: [{img, x, y, w, h (px), foot (its ground line), tx, ty (its foot's tile)}]; in its holder's
-  // colours as you last saw them, its gates shut while they are (holdShut), a breach an assault left open in it; kept on its picture)
-  static art(t,r){const p=r.plan,col=inSight(t.x,t.y)?facCol(t):t._memCol||facCol(t);
-    const A=DefenceArt.of({lay:p,W:p.S,clim:t.clim||climAt(t.x,t.y),cul:p.cul,wall:p.wall,seed:t.seed,col,dev:t.owner?facDev(t.owner):null,shut:!!HOLD_SHUT.ring.get(t)?.closed,flat:true},Scars.of(t));
+      ents.push({x:q.x+q.w/2,ly:q.foot-1,y:q.foot-1,f:()=>{const x=Math.round(X/u)*u,y=Math.round(Y/u)*u;ctx.drawImage(q.img,x,y,q.w,q.h);if(q.solid)depthPic(scaledPic(q.img,.5),x,y,q.fr)}})}}
+  // (its picture's pieces on the map: [{img, x, y, w, h (px), foot (its ground line), tx, ty (its foot's tile), solid: it stands (not a
+  // passage's dark, a banner, rubble), fr: its ground line's row in its picture}]; in its holder's colours as you last saw them, its
+  // gates shut while they are (holdShut) and while it is stormed, a breach an assault left open in it, and what has fallen in the
+  // fight being fought at it (battle/ringworks.js RingWorks pic); kept on its picture. Each standing piece is a picture of the
+  // depth's (gfx/depth.js depthPic): a man behind a wall is covered by it, one of yours showing through, in a fight on the map too)
+  static art(t,r){const p=r.plan,fight=typeof RingWorks!=='undefined'?RingWorks.live(t):null,col=inSight(t.x,t.y)?facCol(t):t._memCol||facCol(t);
+    const A=DefenceArt.of({lay:p,W:p.S,clim:t.clim||climAt(t.x,t.y),cul:p.cul,wall:p.wall,seed:t.seed,col,dev:t.owner?facDev(t.owner):null,shut:!!HOLD_SHUT.ring.get(t)?.closed||!!fight,flat:true},fight?fight.pic:Scars.of(t));
     if(!A.map){const [ox,oy]=p.px(0,0),lift=typeof liftAt==='function'?liftAt:()=>0;
       // (what an assault left (scene/settlement.js Scars): no wall on the tiles brought down, rubble there)
       const rub=A.skip.size?mkc(TILE,TILE,g=>{const wl=p.wall,wc=wl>=2?'#8a8e98':'#7a5a32',wd=wl>=2?'#5a5e68':'#4a3420';for(let k=0;k<9;k++)rect(g,k%3?wc:wd,Math.floor(hs(k,3,t.seed)*12),2+Math.floor(hs(k,5,t.seed)*11),3+(k%3),2+(k%2))}):null;
-      A.map=[...A.pieces,...[...A.skip].map(i=>({img:rub,px:(i%p.S)*TILE,py:((i/p.S)|0)*TILE,y:((i/p.S)|0)*TILE+TILE}))].map(q=>{const w=q.img.width/2,h=q.img.height/2,x=ox+q.px/2,foot=oy+q.y/2;return{img:q.img,x,y:oy+q.py/2-lift(x+w/2,foot-1),w,h,foot,tx:Math.floor((x+w/2)/TILE),ty:Math.floor((foot-1)/TILE)}})}
+      A.map=[...A.pieces,...[...A.skip].map(i=>({img:rub,px:(i%p.S)*TILE,py:((i/p.S)|0)*TILE,y:((i/p.S)|0)*TILE+TILE}))].map(q=>{const w=q.img.width/2,h=q.img.height/2,x=ox+q.px/2,foot=oy+q.y/2;return{img:q.img,x,y:oy+q.py/2-lift(x+w/2,foot-1),w,h,foot,solid:!!q.prop&&!q.flag&&(!q.part||q.part==='over'||q.part==='leaf'),fr:Math.round(foot-oy-q.py/2)-1,tx:Math.floor((x+w/2)/TILE),ty:Math.floor((foot-1)/TILE)}})}
     return A.map}
 }

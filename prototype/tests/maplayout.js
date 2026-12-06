@@ -9,7 +9,7 @@
 // the next assault show the same breach; the AI's foot break the gate, go in by it and take the standard. The map's walls off, or
 // a holding with none: its plan laid out afresh, as before.
 Kit.suite(({ok,info})=>{
- const t=T,G=t.G,P=t.P,X=t.SETTLEMENT,SW=t.SIEGE_WALL,TW=t.TOWN_WALL,keep={tw:TW.on,sw:SW.on,fs:t.FIELD_SIZES.on,sg:X.siege,te:t.TERRAIN.on},cs=t.TERRAIN.cs,TILE=t.TILE,MW=t.MW;
+ const t=T,G=t.G,P=t.P,X=t.SETTLEMENT,SW=t.SIEGE_WALL,TW=t.TOWN_WALL,keep={tw:TW.on,sw:SW.on,fs:t.FIELD_SIZES.on,sg:X.siege,te:t.TERRAIN.on,rf:t.RING_FIGHT.on},cs=t.TERRAIN.cs,TILE=t.TILE,MW=t.MW;
  try{
   TW.on=true;SW.on=true;t.FIELD_SIZES.on=true;X.siege=true;Kit.begin('soldier',1);Kit.clear();Kit.world();t.Router.holdings();{const r=t.partyRoster(P);r.add('archer',8);r.add('hum_levy',24)}
   const walled=t.TOWNS.filter(h=>t.TownWall.of(h)),bare=t.TOWNS.filter(h=>!t.TownWall.of(h)),lay=h=>t.SettlementLayout.of(h),open=(L,x,y)=>{const v=x<0||y<0||x>=L.S||y>=L.S?t.S_SOLID:L.tiles[y*L.S+x];return v===t.S_GROUND||v===t.S_PATH||v===t.S_PIER};
@@ -68,7 +68,9 @@ Kit.suite(({ok,info})=>{
    // (out: an edge's tile whose own tile of the map is free)
    let e=null;for(let a=1;a<L.S-1&&!e;a++)for(const [x,y,sd] of [[a,0,'N'],[a,L.S-1,'S'],[0,a,'W'],[L.S-1,a,'E']]){const w=L.world(x,y);if(w>=0&&open(L,x,y)&&t.passable(t.tiles[w])&&t.occAt(w%MW,Math.floor(w/MW))===0&&!t.TownWall.at(w%MW,Math.floor(w/MW))){e=[x,y,sd,w];break}}
    t.enterScene(h);t.exitScene(e[2],[e[0],e[1]]);ok(!G.scene&&Math.floor(P.x/TILE)===e[3]%MW&&Math.floor(P.y/TILE)===Math.floor(e[3]/MW),'you walk out onto the map\'s own tile under the one you left by (tile '+(e[3]%MW)+', '+Math.floor(e[3]/MW)+')');Kit.world()}
-  // ---- its assault: the same place
+  // ---- its assault: the same place (the wall read off the map's plan, across a field of its own: what a walled holding's assault is
+  //      with the fight on the map off, RING_FIGHT.on false; the fight on the map itself: tests/ringfight.js)
+  t.RING_FIGHT.on=false;
   const B=()=>t.B,done=()=>{if(t.B){t.B.over=true;t.B=null;try{t.fieldDone()}catch(e){}}G.enc=null;G.bes=null;P.siege=null;G.mode='world';G.modal=false;Kit.world()};
   const assault=(h,g,days=7)=>{const L=lay(h),o=L.out(g.x+g.w/2-.5,g.y+g.h/2-.5),D=t.SIDE_D[g.side];t.Timed.of(P,'hostile').extend(h.owner,60);Kit.world();P.x=o.x+D[0]*40;P.y=o.y+D[1]*40;P.tx=null;P.siege={town:h.name,days};G.bes=h;G.mode='besiege';t.startAssault(h,'siege');if(B()&&B().ready)t.beginFight();return B()};
   const city=walled.find(z=>z.kind==='city'&&z.owner&&lay(z).gates.length>1&&lay(z).gates.every(g=>g.keep)),CL=lay(city),g1=CL.gates[1];
@@ -104,5 +106,5 @@ Kit.suite(({ok,info})=>{
     ok(inside>=4&&rock<=6,'they go in by it: '+inside+' of yours within the walls, next to no group told to stand in rock ('+rock+')');
     ok(w.flag.taken||w.flag.prog>0||b.over,'and reach the standard in its court ('+(w.flag.taken?'taken at '+b.t.toFixed(0)+' s':'held '+w.flag.prog.toFixed(1)+' s')+')')}
    finally{Math.random=rnd;done()}}
- }finally{TW.on=keep.tw;SW.on=keep.sw;t.FIELD_SIZES.on=keep.fs;X.siege=keep.sg;t.TERRAIN.on=keep.te;t.B=null;for(const h of t.TOWNS)delete h.scar}
+ }finally{TW.on=keep.tw;SW.on=keep.sw;t.FIELD_SIZES.on=keep.fs;X.siege=keep.sg;t.TERRAIN.on=keep.te;t.RING_FIGHT.on=keep.rf;t.B=null;for(const h of t.TOWNS)delete h.scar}
 });

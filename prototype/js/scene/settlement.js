@@ -213,6 +213,8 @@ const Scars={
     if(what==='gate'){s.gate=true;if(W)s.gw=W[0]}else if(s.holes<SETTLEMENT.scar.holes){s.holes++;if(W)s.at=[...new Set([...(s.at||[]),...W])]}},
   // (the gate an assault broke, on a plan: the one on the map's tile it was, s.gw (a plan read off the map), else its side's; null: none)
   gate(L,s){if(!s)return null;if(s.gw!=null&&L.spot){const [x,y]=L.spot(s.gw);return L.gates.find(g=>x+1>=g.x&&x<g.x+g.w&&y+1>=g.y&&y<g.y+g.h)||null}return L.gates.find(q=>q.side===s.side)||null},
+  // (is gate g of plan L one an assault broke: the one noted, and any more broken in the fight being fought (s.gws: battle/ringworks.js RingWorks pic))
+  down(L,s,g){return !!s&&!!s.gate&&(Scars.gate(L,s)===g||(s.gws||[]).some(w=>Scars.gate(L,{gw:w})===g))},
   // (its ring's tiles brought down, on a plan read off the map: those on the map's tiles noted, s.at; null: by its count, near its gate)
   holes(L,s){if(!s||!s.at||!L.under)return null;const o=new Set();for(const w of s.at)for(const i of L.under(w))if(!L.towers.some(q=>q.y*L.S+q.x===i))o.add(i);return o},
   line(t){const s=Scars.of(t);if(!s||!s.gate&&!s.holes)return '';const n=SIDE_N[s.side];

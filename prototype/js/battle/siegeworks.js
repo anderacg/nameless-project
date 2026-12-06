@@ -48,16 +48,121 @@ const SIEGE_TOWN={on:true,k:2,kc:3,towers:2,road:[24,18],earth:{grass:['#8d7c5a'
 const SIEGE_FIGHT={flag:{on:true,x:130,court:62,r:44,hold:8,decay:.5,k:2},ladder:{on:true,look:1.2,reach:26,odds:.3,foot:34,raise:5,fall:[10,20]},pitch:{on:true,every:[8,11],first:[4,6],hurt:[6,12],r:28},
   mantlet:{on:true,n:[3,5],out:60,gap:70,gate:40,back:20,half:12,cover:.5}};
 const sRand=([a,b])=>a+Math.random()*(b-a);// (a draw between a and b: the battle's, Math.random)
-class SiegeWorks{
+/* ---------- the rules of a wall under assault, whatever its shape (doc/HOLDING_VARIANTS_DESIGN.md §6: the wall's rules "asked of
+   a face ... instead of a column") ----------
+   What a siege's wall does in a fight: the ram at a gate, pitch on its crew, the ladders thrown down and raised again, the
+   engines' stones, a stretch brought down, a gate broken, the standard taken, a shot's cover. Each asks a face, not a column:
+   {x, y: a point on the wall's outer side, field px; nx, ny: the way out from it; half: half its width along the wall} (a
+   gate's; a ladder's is its foot, a mantlet's its own place). The wall's shape is a class of its own: SiegeWorks below, one
+   straight wall across a field of its own (the battle lab's; a holding with no ring on the map); battle/ringworks.js RingWorks,
+   a holding's ring in a fight on the map. A shape gives: gates [{hp, hp0, open, its face}], lad [{up, look, raise, tilt, its
+   face}], secs [{hp, hp0, tower, down}], flag, engines, shots, mangonel, mantlets [{x, y, nx, ny}], and:
+     ladSec(l): the stretch a ladder leans on; ladderFace(l, shut): its cells sheer or climbable;
+     high(x, y): on the walk; secOn(x, y): the stretch standing there; secOff(s): how far it is from the gate (the engines'
+     mark between two as weak); secPoint(s): a point of it a stone is loosed at {x, y, nx, ny};
+     fall(s), unbar(g): its cells down, open; each gives where the defenders' foot stand to hold the gap {x, y, face} ---------- */
+class WallRules{
+  // (how far out of face f the point u stands; how far along it from its middle; u before it: under r out, back in, w along)
+  static out(f,u){return (u.x-f.x)*f.nx+(u.y-f.y)*f.ny}
+  static along(f,u){return Math.abs((u.x-f.x)*f.ny-(u.y-f.y)*f.nx)}
+  static before(f,u,r,back,w){const d=WallRules.out(f,u);return d<r&&d>-back&&WallRules.along(f,u)<w}
+  // (each frame: the ram at the gates; the engines and their stones; the ladders; pitch; each man's height drawn; the standard)
+  step(dt){this.ramStep(dt);this.engineStep(dt);this.ladderStep(dt);this.pitchStep(dt);this.liftStep();this.flagStep(dt)}
+  liftStep(){}
+  // (k: its rules' lengths (the tables' px) as many times longer as its men are drawn bigger: a fight on the map's, worldbattle.js WORLD_BATTLE.sprite; inset: a ladder's top this far in from the face)
+  get k(){return 1}
+  get inset(){return this.cs*.5}
+  // (where the ram's crew stands: before the first gate still shut)
+  ramPoint(g=this.gates.find(q=>!q.open)||this.gates[0]){const d=SIEGE_WALL.ramR*this.k*.5;return{x:g.x+g.nx*d,y:g.y+g.ny*d}}
+  // (a ladder's foot, d px out: where its climbers gather)
+  ladFoot(l,d){return{x:l.x+l.nx*d,y:l.y+l.ny*d}}
+  // (the ground changed: the field's ways made again)
+  reroute(){const T=B.terrain;T.routes.build(T.rows[0],T.rows[1]);T.index()}
+  /* (the lord's standard, SIEGE_FIGHT.flag: yours alone by it, its taking goes on; theirs alone, it is lost again; taken, every
+     defender breaks, your banner raised on it) */
+  flagStep(dt){const F=SIEGE_FIGHT.flag,f=this.flag;if(!F.on||!f||f.taken||B.over)return;const near=k=>B.units.some(u=>(k?u.team!==0:u.team===0)&&u.hp>0&&!u.rout&&!u.left&&Math.hypot(u.x-f.x,u.y-f.y)<F.r*this.k);
+    const me=near(0),them=near(1);if(me&&!them)f.prog+=dt;else if(them&&!me)f.prog=Math.max(0,f.prog-F.decay*dt);if(f.prog>=F.hold)this.takeFlag()}
+  // (the banner taken: every defender breaks, for good: none rallies, morale.js BattleResolve route)
+  takeFlag(){const f=this.flag;f.taken=true;f.prog=SIEGE_FIGHT.flag.hold;for(const u of B.units)if(u.team!==0&&u.hp>0&&!u.left){const r=resolveOf(u);if(r){r.rallied=true;if(r.routed)r.shattered=true}if(!u.rout)rout(u)}if(this.art)this.art.raiseFlag();
+    toast('The banner of '+this.t.name+' is taken!','good');log('Your men take the banner of '+this.t.name+' in its court: its defenders break.','good','war');battleEvent('breach',{text:'The banner is taken',team:0})}
+  // (the ram at work: each second, your foot before a shut gate (within SIEGE_WALL.ramR of its face; not shooters, not routing) take SIEGE_WALL.ram from it; broken, open)
+  ramStep(dt){if(!this.ram)return;const S=SIEGE_WALL,k=this.k;
+    for(const g of this.gates){if(g.open)continue;const n=B.units.filter(u=>u.team===0&&u.hp>0&&!u.rout&&!u.left&&!u.s.range&&!u.hero&&WallRules.before(g,u,S.ramR*k,4*k,g.half+6*k)).length;
+      if(!n)continue;g.ramT=B.t;g.hp-=n*S.ram*dt;g.hit=(g.hit||0)+dt;if(g.hit>.5){g.hit=0;sfxAt&&sfxAt('hit',g.x,g.y,{vol:.6});B.floats.push({x:g.x+g.nx*6*k,y:g.y+g.ny*6*k-Math.abs(g.nx)*g.half-8*k,t:'Ram!',life:.8,c:'#ffd08a'})}
+      if(g.hp<=0)this.breach(g)}}
+  /* ---- the ladders (SIEGE_FIGHT.ladder): each up, looked at every look s for defenders at its top to throw it down, or down till
+     your men at its foot raise it */
+  ladderStep(dt){const D=SIEGE_FIGHT.ladder;if(!D.on||!this.lad.length)return;const cs=this.cs,k=this.k,live=u=>u.hp>0&&!u.rout&&!u.left;
+    for(const l of this.lad){const s=this.ladSec(l);if(s&&s.down)continue;
+      if(l.up){if((l.look-=dt)>0)continue;l.look=D.look;const tx=l.x-l.nx*this.inset,ty=l.y-l.ny*this.inset,top=u=>live(u)&&Math.hypot(u.x-tx,u.y-ty)<D.reach*k&&this.high(u.x,u.y);
+        if(!B.units.some(u=>u.team!==0&&top(u))||B.units.some(u=>u.team===0&&top(u)))continue;
+        if(!B.units.some(u=>u.team===0&&live(u)&&WallRules.before(l,u,D.foot*k,4*k,cs*k)))continue;
+        if(Math.random()<D.odds)this.throwDown(l)}
+      else if(B.units.some(u=>u.team===0&&live(u)&&!u.s.range&&Math.hypot(u.x-(l.x+l.nx*D.foot*k*.5),u.y-(l.y+l.ny*D.foot*k*.5))<D.foot*k)&&(l.raise+=dt)>=D.raise)this.raiseUp(l)}}
+  throwDown(l){const D=SIEGE_FIGHT.ladder,k=this.k;l.up=false;l.raise=0;l.tilt=(Math.random()-.5)*.5;this.ladderFace(l,true);
+    for(const u of B.units)if(u.team===0&&u.hp>0&&!u.left&&WallRules.before(l,u,12*k,2*k,this.cs*.8*k))this.hurt(u,sRand(D.fall));
+    if(typeof sfxAt==='function')sfxAt('hit',l.x,l.y,{vol:.7});B.floats.push({x:l.x+l.nx*20*k,y:l.y+l.ny*20*k-12*k,t:'Ladder thrown down!',life:1.2,c:'#ff9a7a'})}
+  raiseUp(l){const k=this.k;l.up=true;l.look=SIEGE_FIGHT.ladder.look;this.ladderFace(l,false);B.floats.push({x:l.x+l.nx*20*k,y:l.y+l.ny*20*k-12*k,t:'Ladder up!',life:1,c:'#bfe3a0'})}
+  // (pitch on the ram's crew (SIEGE_FIGHT.pitch): a gate shut, the ram at work on it, a defender standing)
+  pitchStep(dt){const D=SIEGE_FIGHT.pitch,k=this.k;if(!D.on||!this.ram||!B)return;
+    for(const g of this.gates){if(g.open||B.t-(g.ramT??-9)>.5)continue;if(g.pitchCool==null)g.pitchCool=sRand(D.first);if((g.pitchCool-=dt)>0)continue;g.pitchCool=sRand(D.every);
+      if(!B.units.some(u=>u.team!==0&&u.hp>0&&!u.rout&&!u.left))continue;g.pitchT=B.t;
+      for(const u of B.units)if(u.team===0&&u.hp>0&&!u.left&&WallRules.before(g,u,D.r*k,4*k,g.half+6*k))this.hurt(u,sRand(D.hurt));
+      const stake=this.kind==='stake';if(typeof vfx==='function')for(let i=0;i<8;i++){const o=(6+Math.random()*14)*k,a=(Math.random()-.5)*2*g.half;vfx({k:'dust',x:g.x+g.nx*o-g.ny*a,y:g.y+g.ny*o-g.nx*a,vx:(Math.random()-.5)*20,vy:-18-Math.random()*16,r:2,grow:7,life:1.1,col:stake?'150,130,100':'200,200,196'})}
+      if(typeof sfxAt==='function')sfxAt('hit',g.x,g.y,{vol:.5});B.floats.push({x:g.x+g.nx*14*k,y:g.y+g.ny*14*k-Math.abs(g.nx)*g.half-10*k,t:stake?'Stones!':'Pitch!',life:.9,c:'#ffb070'})}}
+  // (where your engines aim: the section you set (its click, aimAt), else the weakest standing, the nearest the gate of those)
+  mark(){if(this.aim&&!this.aim.down)return this.aim;const up=this.secs.filter(s=>!s.down);if(!up.length)return null;
+    return up.reduce((a,s)=>{const ka=a.hp/a.hp0,ks=s.hp/s.hp0;return ks<ka-1e-6||Math.abs(ks-ka)<1e-6&&this.secOff(s)<this.secOff(a)?s:a})}
+  engineStep(dt){const E=SIEGE_ENGINE;if(!E.on)return;
+    for(const e of this.engines){if(e.hp<=0||(e.cool-=dt)>0)continue;const s=this.mark();if(!s){e.cool=1;continue}e.cool=sRand(E.every);e.shotT=B.t;this.loose(e,s)}
+    const m=this.mangonel,live=this.engines.filter(e=>e.hp>0);
+    if(m&&!m.lost&&live.length&&(m.cool-=dt)<=0){const D=E.def,e=live[Math.floor(Math.random()*live.length)],hit=Math.random()<D.hit;m.cool=sRand(D.every);m.shotT=B.t;
+      this.shots.push({fx:m.x,fy:m.y,tx:e.x+(hit?0:(Math.random()<.5?-1:1)*sRand(E.miss)*this.k),ty:e.y+(Math.random()-.5)*10,t:0,T:E.flight,at:hit?e:null,def:true})}
+    for(let i=this.shots.length-1;i>=0;i--){const q=this.shots[i];if((q.t+=dt)>=q.T){this.shots.splice(i,1);this.land(q)}}}
+  // (a stone loosed at section s: at a point of it, or short of it by a miss, out from the wall)
+  loose(e,s){const E=SIEGE_ENGINE,hit=Math.random()<E.hit,p=this.secPoint(s),m=hit?0:sRand(E.miss)*this.k,j=hit?0:(Math.random()-.5)*20*this.k;
+    this.shots.push({fx:e.x+10,fy:e.y-34,tx:p.x+p.nx*m-p.ny*j,ty:p.y+p.ny*m-p.nx*j,t:0,T:E.flight,sec:hit?s:null})}
+  // (a stone down: its dust, the men by it hurt; a section's or an engine's strength taken)
+  land(q){const E=SIEGE_ENGINE;if(typeof vfx==='function')for(let k=0;k<6;k++)vfx({k:'dust',x:q.tx+(Math.random()-.5)*10,y:q.ty+(Math.random()-.5)*6,vx:(Math.random()-.5)*40,vy:-10-Math.random()*20,r:2,grow:8,life:.9,col:'184,171,152'});
+    B.rings.push({x:q.tx,y:q.ty,r:E.splash*this.k,life:.3,max:.3,col:'200,180,150'});if(typeof sfxAt==='function')sfxAt('hit',q.tx,q.ty,{vol:.9});
+    for(const u of B.units)if(u.hp>0&&!u.left&&Math.hypot(u.x-q.tx,u.y-q.ty)<E.splash*this.k)this.hurt(u,sRand(E.hurt));
+    if(q.def){const e=q.at;if(e&&e.hp>0&&(e.hp-=sRand(E.def.dmg))<=0){e.hp=0;toast('A trebuchet is smashed!','bad');log('The defenders\' mangonel smashes one of your trebuchets.','bad','war')}return}
+    const s=q.sec;if(!s||s.down)return;s.hp-=sRand(E.dmg);if(s.hp<=0)this.collapse(s)}
+  // (a way in made (a gate down, a section fallen): the defenders' foot not yet fighting to hold it, standing at p inside it,
+  // facing out, at their posts still till a foe comes on them (interior.js insideRoused); their lords and the rest roused;
+  // their shooters on the walk as they were)
+  holdGap(p){for(const g of Object.values(B.groups)){if(g.team===0)continue;const m=grpUnits(g.id).filter(u=>u.hp>0);if(!m.length)continue;
+    if((g.role==='inf'||g.role==='cav')&&!g.roused){g.standAt(p.x,p.y);g.face=g.currentFacing=p.face}else if(g.role!=='arc'&&g.role!=='mag')g.roused=true}}
+  // (the harm a shot does to e: less behind one of your mantlets from the wall's side (SIEGE_FIGHT.mantlet), less on the wall-walk from one loosed below it (its merlons, SIEGE_WALL.cover))
+  cover(e,by){const T=B.terrain,M=SIEGE_FIGHT.mantlet;if(by&&e.team===0)for(const m of this.mantlets||[]){if(!((by.x-e.x)*m.nx+(by.y-e.y)*m.ny<0))continue;const d=WallRules.out(m,e);if(d>=0&&d<=M.back*this.k&&WallRules.along(m,e)<=M.half*this.k)return M.cover}
+    if(!T||!by)return 1;const s=this.secOn(e.x,e.y);
+    if(!s||s.down||s.tower)return 1;return this.high(e.x,e.y)&&!this.high(by.x,by.y)?SIEGE_WALL.cover:1}
+  // (hurt where he stands: a stone, a fall; nobody's blow)
+  hurt(u,amt){Actor.of(u).wound(amt,1,'blunt',null,true)}
+  /* (a section's fall: its cells down (fall), its men falling; the ways and sight made again; every defender roused) */
+  collapse(s){if(s.down)return;s.down=true;s.hp=0;const p=this.fall(s);if(this.aim===s)this.aim=null;
+    this.reroute();if(B.sight&&B.sight.fogCast)B.sight.fogCast.clear();if(this.art)this.art.rubble(s);
+    this.holdGap(p);
+    const what=s.tower?'A tower':'The wall';toast(what+' comes down!','good');log(what+' of '+this.t.name+' comes down under your engines.','good','war');battleEvent('breach',{text:what+' is down',team:0})}
+  // a gate gives way (an open way's barricade): its cells open ground (unbar), the ways and sight made again; every defender roused
+  breach(g=this.gates[0]){if(g.open)return;g.open=true;g.hp=0;const p=this.unbar(g),what=g.bar?'barricade':'gate';
+    this.reroute();if(B.sight&&B.sight.fogCast)B.sight.fogCast.clear();
+    this.holdGap(p);
+    toast('The '+what+' gives way!','good');log('The '+what+' of '+this.t.name+' gives way under the ram.','good','war');battleEvent('breach',{text:'The '+what+' is down',team:0})}
+}
+/* ---------- one straight wall across a field of its own: the shape (WallRules above, its rules) ---------- */
+class SiegeWorks extends WallRules{
   static on(e){return SIEGE_WALL.on&&!!e&&e.kind==='siege'&&!!e.ref&&typeof e.ref.walled==='function'&&e.ref.walled()&&wallOf(e.ref)>0}
   // t: the holding; W, top, bot: the field; o: {ram: the ram built, seed}
-  constructor(t,W,top,bot,o){const S=SIEGE_WALL,cs=TERRAIN.cs,w=wallOf(t);Object.assign(this,{t,W,top,bot,cs,w,ram:!!o.ram,seed:o.seed>>>0});
-    this.kind=w>=3?'great':w>=2?'stone':'stake';this.L=S.lv[w]||1;this.hp=this.hp0=S.hp[w]||S.hp[1];this.open=false;
+  constructor(t,W,top,bot,o){super();const S=SIEGE_WALL,cs=TERRAIN.cs,w=wallOf(t);Object.assign(this,{t,W,top,bot,cs,w,ram:!!o.ram,seed:o.seed>>>0});
+    this.kind=w>=3?'great':w>=2?'stone':'stake';this.L=S.lv[w]||1;
     const C=Math.ceil(W/cs),P=this.map=o.plan||null,c0=P?SETTLEMENT.approach:Math.round(W*S.x/cs);let R0=Math.max(0,Math.floor(top/cs)),R1=Math.min(Math.ceil(bot/cs)-1,Math.ceil(BH/cs)-1);
     // (on its holding's plan (scene/settlement.js SiegePlan): the wall as long as the plan, the plan's rows amid the field's, its gate the plan's)
     if(P){const off=R0+Math.max(0,(R1-R0+1-P.S)>>1);P.place(c0+S.thick,off);R0=Math.max(R0,off);R1=Math.min(R1,off+P.S-1)}
     Object.assign(this,{C,R0,R1,c0,c1:c0+S.thick-1});const mid=P?P.off+P.gate+(P.gw>>1):Math.round((R0+R1)/2),R=seeded(this.seed||1),g=S.gate;
     this.g0=mid-(g>>1);this.g1=this.g0+g-1;
+    // (its one gate, and its face: the middle of its outer side, the way out west)
+    {const hp=S.hp[w]||S.hp[1];this.gates=[{hp,hp0:hp,open:false,x:this.x0,y:(this.gy0+this.gy1)/2,nx:-1,ny:0,half:(this.gy1-this.gy0)/2}]}
     // (towers flank the gate and stand every S.towers rows; stairs inside between them; ladders on stretches clear of both)
     const T=[this.g0-S.tower-1,this.g1+2],every=w>=3?S.towers>>1:S.towers,own=P&&P.towerRows();
     // (a plan read off the map: its own towers on this wall, where they stand, each clear of the gate's two and of the one before it)
@@ -68,7 +173,7 @@ class SiegeWorks{
     if(P)this.stairs=this.stairs.filter(r=>P.inside(this.c1+1,r)&&P.inside(this.c1+1,r+S.stair-1));// (none down onto a cut corner's rock)
     let free=[];for(let r=R0+2;r<R1-1;r++)if(!busy(r)&&!this.stairs.some(q=>Math.abs(q-r)<=1))free.push(r);
     this.ladders=[];for(let k=0;k<S.ladders&&free.length;k++){const want=R0+(R1-R0)*(k+1)/(S.ladders+1)+(R()-.5)*3;let best=free[0];for(const r of free)if(Math.abs(r-want)<Math.abs(best-want))best=r;this.ladders.push(best);free=free.filter(r=>Math.abs(r-best)>2)}
-    this.lad=this.ladders.map(r=>({r,up:true,look:0,raise:0,tilt:0}));this.mantlets=[];this.sections();this.engines=[];this.shots=[];this.mangonel=null;this.nEngines=Math.max(0,o.engines|0);this.aim=null;const F=SIEGE_FIGHT.flag;this.flag={x:this.x1+F.x,y:Math.round((this.gy0+this.gy1)/2),court:F.court,prog:0,taken:false};this.houses=this.townPlan()}
+    this.lad=this.ladders.map(r=>({r,x:this.x0,y:(r+.5)*cs,nx:-1,ny:0,up:true,look:0,raise:0,tilt:0}));this.mantlets=[];this.sections();this.engines=[];this.shots=[];this.mangonel=null;this.nEngines=Math.max(0,o.engines|0);this.aim=null;const F=SIEGE_FIGHT.flag;this.flag={x:this.x1+F.x,y:Math.round((this.gy0+this.gy1)/2),court:F.court,prog:0,taken:false};this.houses=this.townPlan()}
   // (its sections: each stretch of the walk between the gate and its towers in SIEGE_ENGINE.section rows at most, and each tower; each
   // {r0, r1, hp, hp0, tower, down})
   sections(){const E=SIEGE_ENGINE,h=E.hp[Math.min(3,this.w)]||E.hp[1],out=[];let run=[];
@@ -115,9 +220,6 @@ class SiegeWorks{
     if(this.map){const P=this.map,rock=(c,r)=>{const i=at(c,r);kind[i]=TKIND.rock;lvl[i]=0;rockH[i]=L+1};
       for(let r=0;r<R;r++){if(r<this.R0||r>this.R1)for(let c=c0-1;c<=c1;c++)rock(c,r);for(let c=c1+1;c<C;c++)if(!P.inside(c,r)||P.kind(c,r)===S_WATER)rock(c,r)}}
     return wall}
-  // (the ram at work: each second, your foot at the gate's face (not running, not routing) take SIEGE_WALL.ram from it; broken, open)
-  // (each frame: the ram at the gate; the engines and their stones)
-  step(dt){this.ramStep(dt);this.engineStep(dt);this.ladderStep(dt);this.pitchStep(dt);this.liftStep();this.flagStep(dt)}
   // (the walk's height drawn, SIEGE_ART.wallZ; a ladder's run, px from its foot to the wall)
   get run(){return this.L*10+16}
   get z(){return SIEGE_ART.wallZ[Math.min(3,this.w)]||SIEGE_ART.wallZ[1]}
@@ -128,43 +230,23 @@ class SiegeWorks{
     if(u.x>=x1-8&&this.stairs.some(q=>r>=q&&r<q+SIEGE_WALL.stair))return Z*clamp(1-(u.x-(x1-8))/20,0,1);
     if(u.x>=x1)return 0;return Z*Math.min(1,T.levelAt(u.x,u.y)/this.L)}
   liftStep(){for(const u of B.units){if(u.hp<=0||u.left)continue;const z=this.zAt(u);if(!u.z||Math.abs(u.z-(u.wz||0))<.01){u.z=z;u.lifted=z>0}u.wz=z}}
-  /* (the lord's standard, SIEGE_FIGHT.flag: yours alone by it, its taking goes on; theirs alone, it is lost again; taken, every
-     defender breaks, your banner raised on it) */
-  flagStep(dt){const F=SIEGE_FIGHT.flag,f=this.flag;if(!F.on||!f||f.taken||B.over)return;const near=k=>B.units.some(u=>(k?u.team!==0:u.team===0)&&u.hp>0&&!u.rout&&!u.left&&Math.hypot(u.x-f.x,u.y-f.y)<F.r);
-    const me=near(0),them=near(1);if(me&&!them)f.prog+=dt;else if(them&&!me)f.prog=Math.max(0,f.prog-F.decay*dt);if(f.prog>=F.hold)this.takeFlag()}
-  // (the banner taken: every defender breaks, for good: none rallies, morale.js BattleResolve route)
-  takeFlag(){const f=this.flag;f.taken=true;f.prog=SIEGE_FIGHT.flag.hold;for(const u of B.units)if(u.team!==0&&u.hp>0&&!u.left){const r=resolveOf(u);if(r){r.rallied=true;if(r.routed)r.shattered=true}if(!u.rout)rout(u)}if(this.art)this.art.raiseFlag();
-    toast('The banner of '+this.t.name+' is taken!','good');log('Your men take the banner of '+this.t.name+' in its court: its defenders break.','good','war');battleEvent('breach',{text:'The banner is taken',team:0})}
-  ramStep(dt){if(this.open||!this.ram)return;const S=SIEGE_WALL,x=this.x0,n=B.units.filter(u=>u.team===0&&u.hp>0&&!u.rout&&!u.left&&!u.s.range&&!u.hero&&u.x>x-S.ramR&&u.x<x+4&&u.y>this.gy0-6&&u.y<this.gy1+6).length;
-    if(!n)return;this.ramT=B.t;this.hp-=n*S.ram*dt;this.hit=(this.hit||0)+dt;if(this.hit>.5){this.hit=0;sfxAt&&sfxAt('hit',x,(this.gy0+this.gy1)/2,{vol:.6});B.floats.push({x:x-6,y:this.gy0-8,t:'Ram!',life:.8,c:'#ffd08a'})}
-    if(this.hp<=0)this.breach()}
-  /* ---- the ladders (SIEGE_FIGHT.ladder): each up, looked at every look s for defenders at its top to throw it down, or down till
-     your men at its foot raise it */
-  ladderStep(dt){const D=SIEGE_FIGHT.ladder;if(!D.on||!this.lad.length)return;const cs=this.cs,T=B.terrain,L=this.L,live=u=>u.hp>0&&!u.rout&&!u.left;
-    for(const l of this.lad){const s=this.secAt(l.r);if(s&&s.down)continue;const y=(l.r+.5)*cs;
-      if(l.up){if((l.look-=dt)>0)continue;l.look=D.look;const tx=this.x0+cs*.5,top=u=>live(u)&&Math.hypot(u.x-tx,u.y-y)<D.reach&&T.levelAt(u.x,u.y)>=L;
-        if(!B.units.some(u=>u.team!==0&&top(u))||B.units.some(u=>u.team===0&&top(u)))continue;
-        if(!B.units.some(u=>u.team===0&&live(u)&&Math.abs(u.y-y)<cs&&u.x>this.x0-D.foot&&u.x<this.x0+4))continue;
-        if(Math.random()<D.odds)this.throwDown(l)}
-      else if(B.units.some(u=>u.team===0&&live(u)&&!u.s.range&&Math.hypot(u.x-(this.x0-D.foot*.5),u.y-y)<D.foot)&&(l.raise+=dt)>=D.raise)this.raiseUp(l)}}
   // (the section of row r, or null)
   secAt(r){return (this.secs||[]).find(q=>r>=q.r0&&r<=q.r1)||null}
   // (its rows' outer face sheer (true) or climbable; the field's ways made again)
   ladderFace(l,shut){const T=B.terrain,C=T.C;if(!T.wall)return;for(let r=l.r;r<l.r+SIEGE_WALL.ladder;r++){const a=r*C+this.c0-1,b=r*C+this.c0;if(shut){T.wall[a]|=1;T.wall[b]|=4}else{T.wall[a]&=~1;T.wall[b]&=~4}}
-    T.routes.build(T.rows[0],T.rows[1]);T.index()}
-  throwDown(l){const D=SIEGE_FIGHT.ladder,y=(l.r+.5)*this.cs;l.up=false;l.raise=0;l.tilt=(Math.random()-.5)*.5;this.ladderFace(l,true);
-    for(const u of B.units)if(u.team===0&&u.hp>0&&!u.left&&Math.abs(u.y-y)<this.cs*.8&&u.x>this.x0-12&&u.x<this.x0+2)this.hurt(u,sRand(D.fall));
-    if(typeof sfxAt==='function')sfxAt('hit',this.x0,y,{vol:.7});B.floats.push({x:this.x0-20,y:y-12,t:'Ladder thrown down!',life:1.2,c:'#ff9a7a'})}
-  raiseUp(l){const y=(l.r+.5)*this.cs;l.up=true;l.look=SIEGE_FIGHT.ladder.look;this.ladderFace(l,false);B.floats.push({x:this.x0-20,y:y-12,t:'Ladder up!',life:1,c:'#bfe3a0'})}
-  // (pitch on the ram's crew (SIEGE_FIGHT.pitch): the gate shut, the ram at work, a defender standing)
-  pitchStep(dt){const D=SIEGE_FIGHT.pitch;if(!D.on||this.open||!this.ram||!B||B.t-(this.ramT??-9)>.5)return;if(this.pitchCool==null)this.pitchCool=sRand(D.first);if((this.pitchCool-=dt)>0)return;this.pitchCool=sRand(D.every);
-    if(!B.units.some(u=>u.team!==0&&u.hp>0&&!u.rout&&!u.left))return;const x=this.x0,y=(this.gy0+this.gy1)/2;this.pitchT=B.t;
-    for(const u of B.units)if(u.team===0&&u.hp>0&&!u.left&&u.x>x-D.r&&u.x<x+4&&u.y>this.gy0-6&&u.y<this.gy1+6)this.hurt(u,sRand(D.hurt));
-    const stake=this.kind==='stake';if(typeof vfx==='function')for(let k=0;k<8;k++)vfx({k:'dust',x:x-6-Math.random()*14,y:y+(Math.random()-.5)*(this.gy1-this.gy0),vx:(Math.random()-.5)*20,vy:-18-Math.random()*16,r:2,grow:7,life:1.1,col:stake?'150,130,100':'200,200,196'});
-    if(typeof sfxAt==='function')sfxAt('hit',x,y,{vol:.5});B.floats.push({x:x-14,y:this.gy0-10,t:stake?'Stones!':'Pitch!',life:.9,c:'#ffb070'})}
+    this.reroute()}
+  // (what the rules ask of its shape: WallRules)
+  ladSec(l){return this.secAt(l.r)}
+  high(x,y){return B.terrain.levelAt(x,y)>=this.L}
+  secOn(x,y){if(x<this.x0||x>=this.x1)return null;const r=Math.floor(y/this.cs);return (this.secs||[]).find(q=>r>=q.r0&&r<=q.r1)||null}
+  secOff(s){return Math.abs((s.r0+s.r1)/2-(this.g0+this.g1)/2)}
+  // (what its attacker's captains ask, commander.js siege: is a point inside it; the foot of each breach, d px out)
+  within(p){return p.x>this.x1-4}
+  gapsOut(d){return (this.secs||[]).filter(q=>q.down).map(q=>({x:this.x0-d,y:(q.r0+q.r1+1)/2*this.cs}))}
+  secPoint(s){const cs=this.cs,x=s.tower?this.x0-cs*.5+Math.random()*(this.x1-this.x0+cs*.5):this.x0+Math.random()*(this.x1-this.x0),y=(s.r0+Math.random()*(s.r1-s.r0+1))*cs;return{x,y,nx:-1,ny:0}}
   // (your mantlets (SIEGE_FIGHT.mantlet) set out as the battle musters, each painted on the field's layer)
   placeMantlets(){const M=SIEGE_FIGHT.mantlet;this.mantlets=[];if(!M.on)return;const n=Math.round(sRand(M.n)),my=(this.gy0+this.gy1)/2,lo=this.R0*this.cs+40,hi=(this.R1+1)*this.cs-40;
-    for(let i=0;i<n;i++){let y=my+(i-(n-1)/2)*M.gap;if(Math.abs(y-my)<M.gate)y+=(y<my?-1:1)*M.gate;y=clamp(y+(Math.random()-.5)*10,lo,hi);for(let k=0;k<6&&this.ladders.some(r=>Math.abs((r+.5)*this.cs-y)<M.half+this.cs*1.5);k++)y+=(y<my?-1:1)*this.cs;this.mantlets.push({x:this.x0-M.out+(Math.random()-.5)*10,y})}
+    for(let i=0;i<n;i++){let y=my+(i-(n-1)/2)*M.gap;if(Math.abs(y-my)<M.gate)y+=(y<my?-1:1)*M.gate;y=clamp(y+(Math.random()-.5)*10,lo,hi);for(let k=0;k<6&&this.ladders.some(r=>Math.abs((r+.5)*this.cs-y)<M.half+this.cs*1.5);k++)y+=(y<my?-1:1)*this.cs;this.mantlets.push({x:this.x0-M.out+(Math.random()-.5)*10,y,nx:-1,ny:0})}
     if(this.art)for(const m of this.mantlets)this.art.mantlet(m)}
   /* ---- the engines (SIEGE_ENGINE): yours placed as the battle musters, in a file across the field's middle range px out from the
      wall; the defenders' mangonel on the tower nearest the gate, behind walls of SIEGE_ENGINE.def.lv or more */
@@ -172,61 +254,28 @@ class SiegeWorks{
     for(let i=0;i<n;i++){const y=clamp(my+(i-(n-1)/2)*E.gap,lo,hi);this.engines.push({x:Math.max(40,this.x0-E.range),y,hp:E.hp0,hp0:E.hp0,cool:sRand(E.first),shotT:-9})}
     const q=this.w>=E.def.lv&&E.on&&this.towers.length?this.towers.slice().sort((a,b)=>Math.abs(a-this.g0)-Math.abs(b-this.g0))[0]:null;
     this.mangonel=q!=null?{r:q,x:(this.x0+this.x1)/2,y:(q+1)*this.cs,cool:sRand(E.def.first),shotT:-9,lost:false}:null}
-  // (where your engines aim: the section you set (its click, aimAt), else the weakest standing, the nearest the gate of those)
-  mark(){if(this.aim&&!this.aim.down)return this.aim;const gm=(this.g0+this.g1)/2,up=this.secs.filter(s=>!s.down);if(!up.length)return null;
-    return up.reduce((a,s)=>{const ka=a.hp/a.hp0,ks=s.hp/s.hp0;return ks<ka-1e-6||Math.abs(ks-ka)<1e-6&&Math.abs((s.r0+s.r1)/2-gm)<Math.abs((a.r0+a.r1)/2-gm)?s:a})}
   // (a click on the wall: the section there your engines' mark; true: taken)
   aimAt(x,y){if(!this.engines.some(e=>e.hp>0)||x<this.x0-SIEGE_ART.foot-SIEGE_WALL.tower*this.cs||x>this.x1)return false;const r=Math.floor(y/this.cs),s=this.secs.find(q=>!q.down&&r>=q.r0&&r<=q.r1);
     if(!s)return false;this.aim=s;toast('Your engines aim at that '+(s.tower?'tower':'stretch of wall')+'.');return true}
-  engineStep(dt){const E=SIEGE_ENGINE;if(!E.on)return;
-    for(const e of this.engines){if(e.hp<=0||(e.cool-=dt)>0)continue;const s=this.mark();if(!s){e.cool=1;continue}e.cool=sRand(E.every);e.shotT=B.t;this.loose(e,s)}
-    const m=this.mangonel,live=this.engines.filter(e=>e.hp>0);
-    if(m&&!m.lost&&live.length&&(m.cool-=dt)<=0){const D=E.def,e=live[Math.floor(Math.random()*live.length)],hit=Math.random()<D.hit;m.cool=sRand(D.every);m.shotT=B.t;
-      this.shots.push({fx:m.x,fy:m.y,tx:e.x+(hit?0:(Math.random()<.5?-1:1)*sRand(E.miss)),ty:e.y+(Math.random()-.5)*10,t:0,T:E.flight,at:hit?e:null,def:true})}
-    for(let i=this.shots.length-1;i>=0;i--){const q=this.shots[i];if((q.t+=dt)>=q.T){this.shots.splice(i,1);this.land(q)}}}
-  // (a stone loosed at section s: at a point of it, or short of it by a miss)
-  loose(e,s){const E=SIEGE_ENGINE,cs=this.cs,hit=Math.random()<E.hit,x=s.tower?this.x0-cs*.5+Math.random()*(this.x1-this.x0+cs*.5):this.x0+Math.random()*(this.x1-this.x0),y=(s.r0+Math.random()*(s.r1-s.r0+1))*cs;
-    this.shots.push({fx:e.x+10,fy:e.y-34,tx:hit?x:x-sRand(E.miss),ty:y+(hit?0:(Math.random()-.5)*20),t:0,T:E.flight,sec:hit?s:null})}
-  // (a stone down: its dust, the men by it hurt; a section's or an engine's strength taken)
-  land(q){const E=SIEGE_ENGINE;if(typeof vfx==='function')for(let k=0;k<6;k++)vfx({k:'dust',x:q.tx+(Math.random()-.5)*10,y:q.ty+(Math.random()-.5)*6,vx:(Math.random()-.5)*40,vy:-10-Math.random()*20,r:2,grow:8,life:.9,col:'184,171,152'});
-    B.rings.push({x:q.tx,y:q.ty,r:E.splash,life:.3,max:.3,col:'200,180,150'});if(typeof sfxAt==='function')sfxAt('hit',q.tx,q.ty,{vol:.9});
-    for(const u of B.units)if(u.hp>0&&!u.left&&Math.hypot(u.x-q.tx,u.y-q.ty)<E.splash)this.hurt(u,sRand(E.hurt));
-    if(q.def){const e=q.at;if(e&&e.hp>0&&(e.hp-=sRand(E.def.dmg))<=0){e.hp=0;toast('A trebuchet is smashed!','bad');log('The defenders\' mangonel smashes one of your trebuchets.','bad','war')}return}
-    const s=q.sec;if(!s||s.down)return;s.hp-=sRand(E.dmg);if(s.hp<=0)this.collapse(s)}
-  // (a way in made (the gate down, a section fallen): the defenders' foot not yet fighting to hold it, standing SIEGE_WALL.hold px
-  // inside it, facing out, at their posts still till a foe comes on them (interior.js insideRoused); their lords and the rest roused;
-  // their shooters on the walk as they were)
-  holdGap(y){for(const g of Object.values(B.groups)){if(g.team===0)continue;const m=grpUnits(g.id).filter(u=>u.hp>0);if(!m.length)continue;
-    if((g.role==='inf'||g.role==='cav')&&!g.roused){g.standAt(this.x1+SIEGE_WALL.hold,y);g.face=g.currentFacing=Math.PI}else if(g.role!=='arc'&&g.role!=='mag')g.roused=true}}
-  // (the harm a shot does to e: less behind one of your mantlets from the wall's side (SIEGE_FIGHT.mantlet), less on the wall-walk from one loosed below it (its merlons, SIEGE_WALL.cover))
-  cover(e,by){const T=B.terrain,M=SIEGE_FIGHT.mantlet;if(by&&e.team===0&&by.x>e.x)for(const m of this.mantlets||[])if(e.x<=m.x&&e.x>=m.x-M.back&&Math.abs(e.y-m.y)<=M.half)return M.cover;
-    if(!T||!by||e.x<this.x0||e.x>=this.x1)return 1;const r=Math.floor(e.y/this.cs),s=(this.secs||[]).find(q=>r>=q.r0&&r<=q.r1);
-    if(!s||s.down||s.tower)return 1;return T.levelAt(e.x,e.y)>=this.L&&T.levelAt(by.x,by.y)<this.L?SIEGE_WALL.cover:1}
-  // (hurt where he stands: a stone, a fall; nobody's blow)
-  hurt(u,amt){Actor.of(u).wound(amt,1,'blunt',null,true)}
   /* (a section's fall: its cells a rubble slope of SIEGE_ENGINE.rubble levels (none for a palisade's one), its faces and the tower's
      rock gone, sheer to the walk still standing beside it; its men falling; the ways and sight made again; every defender roused) */
-  collapse(s){if(s.down)return;s.down=true;s.hp=0;if(this.map&&!s.tower)Scars.note(this.t,this.map.side,'hole',this.map.wallTiles(s.r0,s.r1));const T=B.terrain,C=T.C,R=T.R,E=SIEGE_ENGINE,rub=Math.min(E.rubble,Math.max(0,this.L-1)),cs=this.cs,at=(c,r)=>r*C+c,bit=(i,q)=>{T.wall[i]|=1<<q};
+  fall(s){if(this.map&&!s.tower)Scars.note(this.t,this.map.side,'hole',this.map.wallTiles(s.r0,s.r1));const T=B.terrain,C=T.C,R=T.R,E=SIEGE_ENGINE,rub=Math.min(E.rubble,Math.max(0,this.L-1)),cs=this.cs,at=(c,r)=>r*C+c,bit=(i,q)=>{T.wall[i]|=1<<q};
     for(let r=s.r0;r<=s.r1;r++)for(let c=this.c0-1;c<=this.c1+1;c++){const i=at(c,r);T.kind[i]=TKIND.open;T.lvl[i]=c>=this.c0&&c<=this.c1?rub:0;if(T.rockH)T.rockH[i]=0;if(T.wall)T.wall[i]=0}
     if(T.wall)for(let c=this.c0;c<=this.c1;c++){if(s.r0>0&&T.lvl[at(c,s.r0-1)]>rub){bit(at(c,s.r0),3);bit(at(c,s.r0-1),1)}if(s.r1<R-1&&T.lvl[at(c,s.r1+1)]>rub){bit(at(c,s.r1),1);bit(at(c,s.r1+1),3)}}
     const y0=s.r0*cs,y1=(s.r1+1)*cs;for(const u of B.units)if(u.hp>0&&!u.left&&u.y>=y0&&u.y<y1&&u.x>=this.x0-cs&&u.x<this.x1+cs)this.hurt(u,sRand(E.fall));
-    if(s.tower&&this.mangonel&&this.mangonel.r===s.r0)this.mangonel.lost=true;if(this.aim===s)this.aim=null;
-    T.routes.build(T.rows[0],T.rows[1]);T.index();if(B.sight&&B.sight.fogCast)B.sight.fogCast.clear();if(this.art)this.art.rubble(s);
-    this.holdGap((y0+y1)/2);
-    const what=s.tower?'A tower':'The wall';toast(what+' comes down!','good');log(what+' of '+this.t.name+' comes down under your engines.','good','war');battleEvent('breach',{text:what+' is down',team:0})}
+    if(s.tower&&this.mangonel&&this.mangonel.r===s.r0)this.mangonel.lost=true;return{x:this.x1+SIEGE_WALL.hold,y:(y0+y1)/2,face:Math.PI}}
   /* (what the last assault on this side left, not yet mended (scene/settlement.js Scars): its gate at SETTLEMENT.scar.gate of its
      strength, as many stretches of wall nearest it as were brought down at scar.wall of theirs, cracked) */
   scarred(){const s=this.map&&Scars.of(this.t),X=SETTLEMENT.scar;if(!s||s.side!==this.map.side)return;if(s.gate&&(s.gw==null||this.map.gateTiles().includes(s.gw)))this.hp=Math.round(this.hp0*X.gate);
     // (noted by the map's tiles: the stretches that stand on them, half their rows at least)
     if(s.at){const rows=this.map.rowsOf(s.at);for(const q of this.secs)if(!q.tower&&!q.down&&2*[...rows].filter(r=>r>=q.r0&&r<=q.r1).length>=q.r1-q.r0+1)q.hp=Math.round(q.hp0*X.wall);return}
     const up=this.secs.filter(q=>!q.tower&&!q.down).sort((a,b)=>Math.abs((a.r0+a.r1)/2-this.g0)-Math.abs((b.r0+b.r1)/2-this.g0));for(let i=0;i<s.holes&&i<up.length;i++)up[i].hp=Math.round(up[i].hp0*X.wall)}
-  // the gate gives way: its cells open ground, the ways and sight made again; every defender roused
-  breach(){if(this.open)return;this.open=true;this.hp=0;if(this.map)Scars.note(this.t,this.map.side,'gate',this.map.gateTiles());const T=B.terrain,C=T.C;
-    for(let r=this.g0;r<=this.g1;r++)for(let c=this.c0;c<=this.c1;c++){const i=r*C+c;T.kind[i]=TKIND.open;T.lvl[i]=0;if(T.rockH)T.rockH[i]=0}
-    T.routes.build(T.rows[0],T.rows[1]);T.index();if(B.sight&&B.sight.fogCast)B.sight.fogCast.clear();
-    this.holdGap((this.gy0+this.gy1)/2);
-    toast('The gate gives way!','good');log('The gate of '+this.t.name+' gives way under the ram.','good','war');battleEvent('breach',{text:'The gate is down',team:0})}
+  // (the gate's cells open ground)
+  unbar(g){if(this.map)Scars.note(this.t,this.map.side,'gate',this.map.gateTiles());const T=B.terrain,C=T.C;
+    for(let r=this.g0;r<=this.g1;r++)for(let c=this.c0;c<=this.c1;c++){const i=r*C+c;T.kind[i]=TKIND.open;T.lvl[i]=0;if(T.rockH)T.rockH[i]=0}return{x:this.x1+SIEGE_WALL.hold,y:(this.gy0+this.gy1)/2,face:Math.PI}}
 }
+// (its one gate's state read as the wall's own: its look, the tests)
+for(const k of ['hp','hp0','open','ramT','pitchT','pitchCool'])Object.defineProperty(SiegeWorks.prototype,k,{get(){return this.gates[0][k]},set(v){this.gates[0][k]=v}});
 /* ---------- its look (the owner, 2026-11-06: "improve the sprites in siege"), in the holding's culture (TOURNEY_ARENA.walls: its
    stone, its timber), over the climate's ground. Painted once into the field's layer: the wall's sloped foot outside, its walk of
    flagstones (a palisade's planks), its parapet's merlons each with its face, the inner lip, its shadow; the stairs; the gate's

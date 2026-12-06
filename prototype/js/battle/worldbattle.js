@@ -140,9 +140,12 @@ class WorldBattleArea{
     //  fight; now 120 and 190. Its edge may lie in your sight: a foe past it has got away as before)
     this.core=this.r;this.ring=Math.max(this.r,this.sightRadius*WORLD_BATTLE.sightBase+Math.sqrt(this.fighters)*WORLD_BATTLE.perFighter);
     this.fit=this.core+WORLD_BATTLE.room+Math.sqrt(this.fighters)*WORLD_BATTLE.perMan;this.r=OPEN_FIGHT.on?Math.min(this.fit,this.ring*OPEN_FIGHT.reach):this.ring;
-    this.span=Math.ceil(2*(this.r+WORLD_BATTLE.apron));this.x0=this.x-this.span/2;this.y0=this.y-this.span/2;this.cx=this.cy=this.span*this.scale/2;this.radius=this.r*this.scale;
+    this.frame();
     this.joinedFight=!!this.fight;this.made=made;this.held=other;this.starts=[a,{x:b.x,y:b.y,facing:other instanceof Party?marchFacing(other):Math.atan2(a.y-b.y,a.x-b.x)}];this.participants=new Set([...this.initial,other,this.fight,...(e.kind==='villagers'?other?.ws||[]:[])]);this.pending=[];this.turned=new Set();this.arrivals=[];this.serial=0;this.marchClamp=p=>this.world(this.constrain(this.field(p),18));this.marchInside=p=>this.inside(this.field(p),6);
+    RingWorks.fit(this,e);// (a walled holding's assault: its ring whole in the field, battle/ringworks.js)
   }
+  // (its field's box from its middle and its reach: a square of the map, span px a side, its corner (x0, y0); in field px its middle (cx, cy) and its radius)
+  frame(){this.span=Math.ceil(2*(this.r+WORLD_BATTLE.apron));this.x0=this.x-this.span/2;this.y0=this.y-this.span/2;this.cx=this.cy=this.span*this.scale/2;this.radius=this.r*this.scale}
   /* (the owner, 2026-11-01: a camp's defenders spawned in one heap among his men) a fight at a place: men made for it, with no army
      of theirs on the map (not a party's, a fight's or workers', who stand where they are), muster at the place (b), pushed out to
      its far side from your army (a) till the two stand d apart (both armies' rooms and WORLD_BATTLE.clear); on it, along your
@@ -161,8 +164,11 @@ class WorldBattleArea{
   terrain(){
     const T=worldGrid(this.x0,this.y0,BW,BH,this.scale,this.env);
     OutpostTower.lay(T,this);// (a standing outpost tower: raised, sheer but its ladder, world/outposts.js)
-    const plan={recipe:'world',hills:[],woods:[],marsh:[],rocks:[],rivers:[],lane:0,built:{houses:[],fields:[]}};T.routes.build(8,BH-8);this.escapeRoutes=T.route;T.route=Object.fromEntries(Object.entries(T.route).map(([who,g])=>{const cost=g.cost.slice();for(let i=0;i<cost.length;i++)if(!this.inside({x:(i%g.C+.5)*g.cs,y:(Math.floor(i/g.C)+.5)*g.cs},4))cost[i]=0;return[who,{...g,cost,pv:0,mv:null,off:null,memo:new Map(),dm:new Map()}]}));T.finish({seed:WM.seedNum||1},plan,BW,8,BH-8,1,false);return T;
+    this.works=this.ringOf?new RingWorks(this.ringOf,this,T):null;// (a walled holding's ring: its walks, towers and gates, battle/ringworks.js)
+    const plan={recipe:'world',hills:[],woods:[],marsh:[],rocks:[],rivers:[],lane:0,built:{houses:[],fields:[]}};this.routes(T);T.finish({seed:WM.seedNum||1},plan,BW,8,BH-8,1,false);return T;
   }
+  // (its ways on the grid T: the field's own to flee by (escapeRoutes), and those its men walk, nothing past its ring; made again when its ground changes: a gate broken, a wall down, battle/ringworks.js)
+  routes(T){T.routes.build(8,BH-8);this.escapeRoutes=T.route;this.fields=null;T.route=Object.fromEntries(Object.entries(T.route).map(([who,g])=>{const cost=g.cost.slice();for(let i=0;i<cost.length;i++)if(!this.inside({x:(i%g.C+.5)*g.cs,y:(Math.floor(i/g.C)+.5)*g.cs},4))cost[i]=0;return[who,{...g,cost,pv:0,mv:null,off:null,memo:new Map(),dm:new Map()}]}))}
   openPoint(p,T=B?.terrain){
     const a=this.constrain(p,12),ok=q=>!T||!T.solid[tIx(T,q.x,q.y)];if(ok(a))return a;
     for(let r=16;r<this.radius*2;r+=16)for(let k=0;k<16;k++){const q={x:a.x+Math.cos(k*Math.PI/8)*r,y:a.y+Math.sin(k*Math.PI/8)*r};if(this.inside(q,12)&&ok(q))return q}return a;
@@ -206,6 +212,7 @@ class WorldBattleArea{
   draw(){
     if(!OPEN_FIGHT.on||OPEN_FIGHT.ring)this.drawBoundary()// (the visible simulation edge, OPEN_FIGHT)
     OutpostTower.draw(this);// (an outpost tower's ladder: world/outposts.js)
+    if(this.works)this.works.draw();// (a holding's ring: its ladders, ram, engines and banner, battle/ringworks.js RingFightArt)
     this.drawArrivals();
     for(const a of this.arrivals){const p=this.field(a.mini);if(a.u.team&&!this.visible(p))continue;const s=marchSprite(a.mini,a.army.owner),k=WORLD_BATTLE.sprite;ctx.save();ctx.translate(p.x,p.y);ctx.scale(Math.cos(a.mini.dir??a.army.face)<0?-k:k,k);ctx.drawImage(s,-Math.floor(s.width/2),-s.height+2);ctx.restore()}
     for(const u of B.units)if(u.regroup&&(!u.team||this.visible(u))){ctx.fillStyle=sideCol(u,'ui');ctx.fillRect(u.x-2*WORLD_BATTLE.sprite,u.y-6*WORLD_BATTLE.sprite,4*WORLD_BATTLE.sprite,6*WORLD_BATTLE.sprite)}
@@ -385,7 +392,7 @@ class BattleMuster{
   constructor(b){
     this.b=b;this.area=b.world;this.active=true;this.time=0;this.done=0;this.entries=[];this.armies=[];this.reserved=new Set();
     const a=this.area,by=new Map(),centers=[0,1].map(team=>{const m=b.units.filter(u=>u.team===team&&u.hp>0&&!u.left);return{x:m.reduce((n,u)=>n+u.x,0)/Math.max(1,m.length),y:m.reduce((n,u)=>n+u.y,0)/Math.max(1,m.length)}}),angle=Math.atan2(centers[1].y-centers[0].y,centers[1].x-centers[0].x);
-    for(const g of Object.values(b.groups)){const units=b.units.filter(u=>u.grp===g.id&&u.hp>0&&!u.left),owner=g.player?P:units[0]?.sourceArmy;if(!owner||!units.length||g.post)continue;let army=by.get(owner);if(!army){army={owner,team:g.team,groups:[],rows:marchRows(owner)};by.set(owner,army);this.armies.push(army)}army.groups.push({g,units})}
+    for(const g of Object.values(b.groups)){const units=b.units.filter(u=>u.grp===g.id&&u.hp>0&&!u.left),owner=g.player?P:units[0]?.sourceArmy;if(!owner||!units.length||g.post||g.placed)continue;let army=by.get(owner);if(!army){army={owner,team:g.team,groups:[],rows:marchRows(owner)};by.set(owner,army);this.armies.push(army)}army.groups.push({g,units})}
     for(const army of this.armies){
       const face=angle+(army.team?Math.PI:0),co=Math.cos(face),si=Math.sin(face);
       const layout=army.groups.map(({g,units})=>{const row=army.rows.find(r=>r.id===marchRowOf(g,units[0]))||{x:0,y:0,face:0,form:g.form,files:g.files};if(g.form!=='pack'){g.form=row.form;g.files=row.files}g.face=g.currentFacing=face+row.face;g.order='hold';
@@ -455,7 +462,7 @@ class WorldBattleSetup extends BattleSetup{
       if(!g.player&&source&&Number.isFinite(anchor?.x)&&Number.isFinite(anchor?.y)){a.participants.add(anchor);if(source!==primary&&source!==e.ref&&!a.initial.has(anchor)&&!a.inside(a.field(anchor),6)){const team=g.team;let p=a.pending.find(p=>p.o===anchor);if(!p){p={o:anchor,team,existing:[]};a.pending.push(p)}p.existing.push(id);m.forEach(u=>{u.hpLeft=u.hp;u.hp=0;u.left=true;u.waiting=true});continue}}
       const key=marchRowOf(g,first),formation=g.player?rows:source instanceof Party?marchRows(source):[],offset=formation.find(r=>r.id===key)||{x:0,y:first?.leader?0:(Object.keys(B.groups).indexOf(id)%5-2)*7};a.place(g,m,g.player?a.starts[0]:this.area.joinedFight&&Number.isFinite(anchor?.x)?anchor:a.starts[1],offset,g.player?P:source?.src||source||e.ref,true);// (men of no army of their own, a camp's after a load: they stand for the place, e.ref)
     }
-    OutpostTower.post(B,a);SiteLife.bind(B,a);DoorOut.begin(B,a,e);// (an outpost's archers on its tower: world/outposts.js; a place's own out of its door)
+    OutpostTower.post(B,a);a.works?.muster();SiteLife.bind(B,a);DoorOut.begin(B,a,e);// (an outpost's archers on its tower: world/outposts.js; a place's own out of its door)
     if(this.surprise||a.joinedFight||seamless(e)){B.ready=false;B.paused=false}else{B.muster=new BattleMuster(B);B.ready=false;B.paused=false}B.speed=BSPEED.v;B.deploy=false;exitInit(B.units);a.clamp();B.sight=null;for(const u of B.units){delete u.ls;u.hid=0}if(BattleSides.eligible(e))this.area.sides=B.sides=new BattleSides(B,e);Surprise.begin(B,e);if(e&&e.btype&&e.btype.kind==='ambush')e.btype=false;sightStep(true);warmBattle(B.units);
   }
   present(){super.present();B.deploy=false;bbar.hidden=false;this.area.syncCamera();WorldCombat.begin(B);if(B.muster?.active)toast('Armies are moving to their starting formations. Combat begins only after Start Battle.')}
@@ -464,7 +471,7 @@ class WorldBattleSetup extends BattleSetup{
 // (the encounters fought on the map, in the world battle: engage.js inFightReach reads it too)
 const WORLD_BATTLE_KINDS=['party','lord','patrol','caravan','monster','field','villagers','estate','camp','ruin','outpost'];
 // (and one with a door, whatever its kind: its own come out of it at you, DoorOut)
-function worldBattleEligible(opts){return WORLD_BATTLE.on&&!opts.sandbox&&!opts.tournament&&G.enc&&(WORLD_BATTLE_KINDS.includes(G.enc.kind)||!!G.enc.door)}
+function worldBattleEligible(opts){return WORLD_BATTLE.on&&!opts.sandbox&&!opts.tournament&&G.enc&&(WORLD_BATTLE_KINDS.includes(G.enc.kind)||!!G.enc.door||!!RingWorks.of(G.enc))}
 // (men held out of a fight on the map (u.waiting, unseen, their health kept in hpLeft) step into it: world/campsite.js CampWake, DoorOut)
 function stepIn(out){for(const u of out){u.hp=u.hpLeft;delete u.hpLeft;delete u.waiting;delete u.left;heralded([u]);const r=B.groups[u.grp]?.resolve;if(r){r.refreshState();r.sync()}}
   if(out.length){B.cmdT=0;B.moraleNext=0;if(typeof setOrderUI==='function')setOrderUI()}}

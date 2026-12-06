@@ -1,0 +1,73 @@
+'use strict';
+// A walled holding's assault as a fight on the map (battle/ringworks.js RingWorks; doc/HOLDING_VARIANTS_DESIGN.md §6; the owner,
+// 2026-12-06: "why separate world map and siege map? Why not create a separated siegemap like the world battle concept?"): the
+// fight is fought at the holding, on the map's own picture, its field the map's window round the ring; the ring laid on the
+// field's cells (a walk raised, sheer but at its stairs and your ladders; its gates shut till broken); the defenders posted;
+// the wall's rules asked of the ring (the ram, the ladders, a stretch brought down, the banner); what falls falls on the map's
+// picture at once and is noted on the holding; a breach not yet mended is open when it is stormed again. RING_FIGHT.on false:
+// the wall across a field of its own, as before.
+Kit.suite(({ok,info})=>{
+ const t=T,G=t.G,P=t.P,X=t.RING_FIGHT,SW=t.SIEGE_WALL,keep=[t.TOWN_WALL.on,SW.on,t.FIELD_SIZES.on,t.SETTLEMENT.siege,t.TERRAIN.on,X.on],B=()=>t.B;
+ const set=([a,b,c,d,e,f])=>{t.TOWN_WALL.on=a;SW.on=b;t.FIELD_SIZES.on=c;t.SETTLEMENT.siege=d;t.TERRAIN.on=e;X.on=f};
+ try{
+  set([true,true,true,true,true,true]);Kit.begin('soldier',1);Kit.clear();Kit.world();{const r=t.partyRoster(P);r.add('hum_foot',8);r.add('archer',4)}t.Router.holdings();
+  const h=t.TOWNS.find(z=>z.owner&&z.owner!=='player'&&z.walled()&&t.wallOf(z)>=2&&t.TownWall.of(z)&&t.TownWall.of(z).plan.gates.some(g=>g.side==='S')),ring=t.TownWall.of(h),p=ring.plan,S=p.S;
+  t.Timed.of(P,'hostile').extend(h.owner,60);
+  const gs=p.gates.find(g=>g.side==='S'),[gx,gy]=p.px(gs.x+gs.w/2,gs.y+gs.h/2);
+  const assault=()=>{Kit.world();Kit.goTo(gx,gy+56);P.siege={town:h.name,days:9};G.bes=h;G.mode='besiege';t.startAssault(h,'siege');Kit.engage();return B()};
+  const done=()=>{t.B=null;t.fieldDone();P.siege=null;Kit.world()};
+  // ---- the fight is on the map, at the ring
+  let b=assault(),w=b.works,a=b.world,T2=b.terrain,cs=T2.cs;
+  ok(!!a&&w instanceof t.RingWorks&&w.t===h&&t.RingWorks.live(h)===w,'the assault on '+h.name+' is a fight on the map, at its ring (world '+!!a+', works '+(w&&w.constructor.name)+')');
+  {const [ox,oy]=p.px(0,0),f=a.field({x:ox,y:oy});let out=0;for(let i=0;i<S*S;i++)if(p.full[i]){const m=w.mid(i%S,(i/S)|0);if(!a.inside(m))out++}
+   ok(w.n*cs===t.TILE/2*a.scale&&Math.abs(f.x-w.c0*cs)<1e-6&&Math.abs(f.y-w.r0*cs)<1e-6&&!out,'its field the map\'s own window: a half tile of the map '+w.n+' cells, the plan\'s corner on a cell\'s, the whole ring inside the fight\'s edge ('+out+' out)')}
+  {let walk=0,up=0,bad=0;for(let i=0;i<S*S;i++)if(w.K[i]===1||w.K[i]===2){walk++;w.cells(i%S,(i/S)|0,c=>{up++;if(!w.up[c]||T2.lift[c]<w.z||T2.lvl[c]<w.g0[c]+w.L||T2.built[c])bad++})}
+   let shut=0;for(const g of w.gates)for(const i of g.tiles)w.cells(i%S,(i/S)|0,c=>{if(T2.built[c]===1)shut++});
+   ok(walk>20&&up===walk*w.n*w.n&&!bad&&shut===w.gates.reduce((n,g)=>n+g.tiles.length,0)*w.n*w.n,'the ring laid on its cells: '+walk+' half tiles of walk raised '+w.L+' levels, its men drawn up '+w.z+' px ('+bad+' wrong); its '+w.gates.length+' gates shut ('+shut+' cells)')}
+  // ---- the defenders at their posts, yours outside
+  {const them=b.units.filter(u=>u.team!==0&&u.hp>0),mine=b.units.filter(u=>u.team===0&&u.hp>0),on=them.filter(u=>w.high(u.x,u.y)),ins=them.filter(u=>!w.high(u.x,u.y)&&w.within(u));
+   ok(on.length>0&&on.length+ins.length===them.length&&mine.every(u=>!w.within(u)&&!w.high(u.x,u.y)),'the defenders posted: '+on.length+' on the walk, '+ins.length+' inside the ring ('+(them.length-on.length-ins.length)+' elsewhere); your '+mine.length+' outside it');
+   ok(on.every(u=>!u.s.mounted)&&mine.every(u=>!u.s.mounted)&&b.holds===true,'everyone on foot; the defenders hold their posts till roused');
+   const u=on[0],fy=w.footOf(u),wy=a.world(u).y;ok(fy>wy&&fy<=wy+t.TILE/2+X.foot+1e-6&&!w.footOf(mine[0]),'a man on the walk stands in front of his wall\'s picture (his depth '+fy.toFixed(1)+', his ground '+wy.toFixed(1)+'); one on the ground by his own feet')}
+  // ---- the ways in: the ladders and the stairs, till a gate is broken or a stretch falls
+  const flagIn=w.within(w.flag),by=()=>t.wayLen(w.you,w.flag);
+  {const l0=by();for(const l of w.lad)w.throwDown(l);const l1=by();for(const l of w.lad)w.raiseUp(l);const l2=by();
+   ok(flagIn&&w.lad.length===X.ladders&&w.stairs.length>0&&isFinite(l0)&&!isFinite(l1)&&Math.abs(l2-l0)<1,'the gates shut: a way in by your '+w.lad.length+' ladders and its stairs ('+Math.round(l0)+' px); the ladders thrown down, none ('+l1+'); raised, as before')}
+  {const g=w.gateBy(w.you,true),rp=w.ramPoint(),foot=b.units.filter(u=>u.team===0&&u.hp>0&&!u.s.range&&!u.hero).slice(0,6);for(const u of foot){u.x=rp.x;u.y=rp.y}const hp=g.hp;w.ramStep(1);
+   ok(w.ram&&g.side==='S'&&g.hp<hp&&Math.abs(hp-g.hp-foot.length*SW.ram)<1e-6,'the ram works the gate nearest your army (its '+t.SIDE_N[g.side]+' one): '+foot.length+' of your foot at it take '+(hp-g.hp)+' a second from it')}
+  {b.auto=true;const Cm=t.Commander.of(0),N=Cm.groups(),rp=w.ramPoint(),feet=w.lad.map(l=>w.ladFoot(l,t.SIEGE_AI.foot*w.k));for(const id of N.inf||[]){const g=b.groups[id];g.tgt=null}Cm.siege(N);
+   const at=(N.inf||[]).map(id=>b.groups[id]).filter(g=>t.grpUnits(g.id).some(u=>u.hp>0&&!u.s.range)),toRam=at.filter(g=>Math.hypot(g.ax-rp.x,g.ay-rp.y)<6).length,toLad=at.filter(g=>g.hasTarget||feet.some(f=>Math.hypot(g.ax-f.x,g.ay-f.y)<6)).length;
+   ok(at.length>0&&toRam>=1&&toRam+toLad===at.length,'its attacker\'s captains order by the ring\'s own ways: '+toRam+' of '+at.length+' foot groups to the ram, '+toLad+' to the ladders');b.auto=false}
+  {const u=b.units.find(q=>q.team!==0&&q.hp>0&&w.high(q.x,q.y)),me=b.units.find(q=>q.team===0&&q.hp>0);ok(w.cover(u,me)===SW.cover&&w.cover(me,u)===1,'a man on the walk takes '+w.cover(u,me)+' of a shot loosed below it; one below it all of it')}
+  // ---- a stretch brought down: on the grid, on the map's picture, noted on the holding
+  const key0=(t.TownWall.art(h,ring),p.art.key);
+  {for(const l of w.lad)w.throwDown(l);const s=w.mark(),n0=b.units.filter(u=>u.team!==0&&u.hp>0&&s.tiles.includes(w.half(u.x,u.y)));w.collapse(s);let up=0;for(const i of s.tiles)w.cells(i%S,(i/S)|0,c=>{if(w.up[c]||T2.lift[c])up++});const l=by(),sc=t.Scars.of(h);
+   ok(s.down&&!up&&isFinite(l)&&w.gapsOut(10).length===1,'a stretch of '+s.tiles.length+' half tiles brought down: its cells the ground\'s again, a way in by the breach with every ladder down ('+Math.round(l)+' px)');
+   t.TownWall.art(h,ring);ok(p.art.key!==key0&&p.art.skip.size>=s.tiles.length&&s.tiles.every(i=>p.art.skip.has(i))&&!!sc&&sc.holes===1&&s.w.every(q=>sc.at.includes(q)),'the map\'s own picture shows it down at once ('+p.art.skip.size+' half tiles of wall gone, rubble there); noted on the holding (its '+t.SIDE_N[sc.side]+' wall, '+sc.holes+' breach)');
+   ok(w.aimAt(w.secs.find(q=>!q.down).x,w.secs.find(q=>!q.down).y)===(w.engines.some(e=>e.hp>0))&&w.engines.length===t.siegeEngines(h),'your '+w.engines.length+' engines stand with your army; a click on a standing stretch is their mark')}
+  // ---- a gate broken
+  {const g=w.gateBy(w.you,true),other=w.gates.find(q=>q!==g&&!q.bar),from={x:g.x+g.nx*60,y:g.y+g.ny*60},l0=t.wayLen(from,w.flag);w.breach(g);const l1=t.wayLen(from,w.flag);let shut=0;for(const i of g.tiles)w.cells(i%S,(i/S)|0,c=>{if(T2.built[c])shut++});t.TownWall.art(h,ring);
+   ok(g.open&&w.open&&!shut&&l1<l0&&t.Scars.down(p,w.pic,g.of)&&(!other||!t.Scars.down(p,w.pic,other.of))&&t.Scars.of(h).gate,'the gate broken: its cells open, the way in by it shorter ('+Math.round(l1)+' px, '+Math.round(l0)+' before); the map shows that gate broken and no other; noted on the holding')}
+  // ---- the banner taken
+  {w.takeFlag();const them=b.units.filter(u=>u.team!==0&&u.hp>0&&!u.left);ok(w.flag.taken&&them.length>0&&them.every(u=>u.rout),'the banner in the hall\'s court taken: every defender breaks ('+them.length+')')}
+  done();
+  // ---- stormed again before it is mended: the map shows the breach, so it is one
+  {b=assault();w=b.works;const g=w.gates.find(q=>q.side==='S'&&!q.bar),dn=w.secs.filter(q=>q.down);
+   ok(w instanceof t.RingWorks&&g.open&&dn.length===1&&isFinite(t.wayLen(w.you,w.flag))&&w.lad.every(l=>!w.secs[w.secOf[l.i]].down),'stormed again before it is mended: its broken gate open and its breach down as the fight begins ('+dn.length+' stretch), no ladder set against the breach');done()}
+  // ---- RING_FIGHT.on false: the wall across a field of its own
+  {X.on=false;delete h.scar;b=assault();ok(!!b&&!b.world&&b.works instanceof t.SiegeWorks,'RING_FIGHT.on false: the wall across a field of its own, as before ('+(b.works&&b.works.constructor.name)+')');done();X.on=true}
+  // ---- the men's own searches on its large field, and the fight won: the holding's fate is yours
+  {delete h.scar;b=assault();w=b.works;T2=b.terrain;const g=T2.route.foot,far=t.routeBudget(g)>t.ROUTE.budget,RS=window.routeSearch;let n=0,over=0;
+   // (a man under the wall after one on it: a goal out of his reach)
+   const on=b.units.find(u=>u.team!==0&&u.hp>0&&w.high(u.x,u.y)),me=b.units.filter(u=>u.team===0&&u.hp>0&&!u.hero);
+   window.routeSearch=function(gr,i,j,bud,need){const L=RS(gr,i,j,bud,need);n++;if(t.ROUTE_WS.n>t.ROUTE.budget)over++;return L};
+   try{for(const u of me){u.wy=null;T2.routes.steerTo(u,on.x,on.y,g)}}finally{window.routeSearch=RS}
+   const ws=me.map(u=>u.wy).filter(Boolean);
+   ok(far&&n>0&&!over&&ws.length>0&&ws.every(W=>W.p.n<=t.ROUTE.budget&&W.w>=1),'on its field ('+T2.C+' by '+T2.R+' cells, larger than a standard one) a man\'s own search goes no farther than on a standard one ('+n+' searches, '+over+' past '+t.ROUTE.budget+' cells; kept '+Math.max(...ws.map(W=>W.w)).toFixed(1)+' times as long at most)');
+   for(const u of b.units)if(u.team!==0&&u.hp>0){u.hp=0;t.Actor.of(u).wound(999,1,'blunt',null,true)}for(let i=0;i<900&&G.mode==='battle';i++)t.updateBattle(.05);
+   const panel=()=>document.getElementById('panel').textContent;
+   ok(G.capture===h&&/Decide its fate/.test(panel()),'the fight won: Victory, and '+h.name+'\'s fate to decide (mode '+G.mode+')');
+   t.act('cont');const cap=G.mode==='capture';if(cap){t.act('cap-peace');t.act('cont');Kit.done()}
+   ok(cap&&h.owner==='player'&&!P.siege,'taken in peace: '+h.name+' is yours (owner '+h.owner+')')}
+ }finally{set(keep);t.Router.holdings();t.B=null}
+});

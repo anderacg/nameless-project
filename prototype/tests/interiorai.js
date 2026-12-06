@@ -39,7 +39,9 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,W=t.W;
  ok(camps.length===2&&cr.every((r,i)=>r.ok&&r.contact!=null&&(t.SiteLife.managed(camps[i])||!r.strayed&&r.held)),'a goblin camp and a bandit hideout\'s tents, fought outside: their men at their tents till roused, and met');
  {const r=t.partyRoster(P);r.add('hum_levy',8);r.add('hum_spear',4)}
  const h=t.TOWNS.find(z=>z.owner&&z.walled&&z.walled()&&t.wallOf(z)>=2);t.Timed.of(P,'hostile').extend(h.owner,60);
- const siege=()=>fight(()=>{Kit.world();Kit.goTo(h.x,h.y+60);P.siege={town:h.name,days:t.RAM_DAYS};G.bes=h;G.mode='besiege';t.startAssault(h,'siege')},90);/* (55 s till 2026-12-05: at the one ladder's walk the foot reach the gate at about 45 s and the ram takes it by 60) */
+ // (camped before a gate of its ring, where its walls stand on the map: the assault is a fight on the map, at the ring, battle/ringworks.js)
+ const camp=(()=>{const r=t.TownWall.of(h);if(!r)return[h.x,h.y+60];const g=r.plan.gates.find(q=>q.side==='S')||r.plan.gates[0],[x,y]=r.plan.px(g.x+g.w/2,g.y+g.h/2),d=t.SIDE_D[g.side];return[x+d[0]*56,y+d[1]*56]})();
+ const siege=()=>fight(()=>{Kit.world();Kit.goTo(camp[0],camp[1]);P.siege={town:h.name,days:t.RAM_DAYS};G.bes=h;G.mode='besiege';t.startAssault(h,'siege')},90);/* (55 s till 2026-12-05: at the one ladder's walk the foot reach the gate at about 45 s and the ram takes it by 60) */
  const s1=siege();
  info('the gate of '+h.name+': down at '+(s1.gate==null?'never':s1.gate.toFixed(0)+' s')+' (without SIEGE_AI never touched, 2026-11-08)');
  ok(s1.ok&&s1.gate!=null,'a fort\'s assault under the AI: its foot work the ram, the gate comes down ('+(s1.gate==null?'never':s1.gate.toFixed(0)+' s')+')');

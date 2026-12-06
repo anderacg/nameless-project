@@ -1,6 +1,6 @@
 # Holdings: variants, gates, entry and the siege on the map
 
-Status: **steps 1 and 2 built** (2026-12-06: the ring's faults, gates in parts, §3 "As built"; the five who come in with you, §5 "As built"); steps 3 to 5 not built. The owner: "Now to improve the layout and variants. Can you check the design from codex and plan, design on your end about what you will do? Also you can suggest what to do with world building engines etc. i want the siege battle have the same world map detail not a bland look and squared. But the design is just a design, dont follow every steps if there's any looks weird or not realistic". Then: "the gate sprite into several layers so the gate beam etc can be above player", "check the blocking whether walls are block correctly", "when player have big army, they wont let you go in, you need to select only up to 5 companions". The owner answered §9's four questions the same day (all yes) and asked why the siege was to have a map of its own at all: §6 is rewritten for it, the assault a fight on the world map.
+Status: **steps 1, 2 and 3 built** (2026-12-06: the ring's faults, gates in parts, §3 "As built"; the five who come in with you, §5 "As built"; the assault as a fight on the map, §6 "As built"); steps 4 and 5 not built. The owner: "Now to improve the layout and variants. Can you check the design from codex and plan, design on your end about what you will do? Also you can suggest what to do with world building engines etc. i want the siege battle have the same world map detail not a bland look and squared. But the design is just a design, dont follow every steps if there's any looks weird or not realistic". Then: "the gate sprite into several layers so the gate beam etc can be above player", "check the blocking whether walls are block correctly", "when player have big army, they wont let you go in, you need to select only up to 5 companions". The owner answered §9's four questions the same day (all yes) and asked why the siege was to have a map of its own at all: §6 is rewritten for it, the assault a fight on the world map.
 
 **Readers:** the owner, and the agents who build on it.
 
@@ -191,6 +191,36 @@ Types are rows of `DEFENCES` with a recipe each (built: fence, palisade, stone, 
 5. **Measure** a city with 400 men before it is switched on.
 
 The battle lab's siege keeps its open yard and one straight wall (one face). The tests' harness keeps the map's walls off, so no battle fingerprint moves.
+
+### As built (step 3, 2026-12-06)
+
+`battle/ringworks.js`: `RingWorks` (the ring's rules in the fight) and `RingFightArt` (what is drawn on the field); numbers in `RING_FIGHT`. The wall's rules are `WallRules` (`battle/siegeworks.js`): the straight wall (`SiegeWorks`) and the ring both extend it. Test: `tests/ringfight.js`.
+
+| What | How |
+|---|---|
+| When | `RingWorks.of(enc)`: a siege or a raid at a holding whose ring stands on the map. It is then a fight on the map (`worldBattleEligible`), not `SiegeSetup`. |
+| The field | The map's own window round the ring and your army (`RingWorks.fit`: 36 px of country round the ring, 30 px round your army). Your army forms up where it camps, on any side. |
+| The ring on the grid | `lay`: a half tile of the map is 3 cells. A stretch and a tower are a walk raised by the wall's level; a gate and an open way are shut till broken; the ring's line where no wall stands (water, rock, a building) is shut. `faces`: sheer on every face but at the stairs inside (one every 5 half tiles) and your 3 ladders outside. |
+| The rules | `WallRules`, asked of a face: the ram at the shut gate nearest your army, ladders thrown down and raised again, pitch, your trebuchets' stones, a stretch brought down (2 tiles of the map together), the banner in the hall's court. Lengths are times 3, the map's figure scale. |
+| The captains | `Commander#siege` asks the works: `within`, `gapsOut`, `ramPoint`, `ladFoot`. |
+| The picture | The map's own. While the fight lasts `TownWall.art` draws the ring by `RingWorks#pic`: a fallen stretch is rubble at once, a broken gate stands open. Each standing piece is a picture of the map's depth, so a man behind a wall is covered by it. Men on the walk are drawn up on it. Over the map: barricades, mantlets, ladders, the ram's shed, trebuchets, stones, the banner. |
+| What it leaves | `Scars.note`, as before: one side, one gate, up to 3 holes. |
+| The outcome | As any siege: Victory, "Decide its fate", the holding changes hands (checked at Karn Hold). |
+
+**Measured** at Karn Hold, the largest ring (a field 381 cells a side), with a full army (10 units, 131 men) and its garrison: the ground built once in 230 ms; a stretch brought down 25 ms and its picture 35 to 55 ms; a battle step 13 ms on the build machine. It was 80 ms: nine in ten of the men's own route searches gave up at the field's limit, hunting defenders on the wall. On a field larger than a standard one a man's own search now goes no farther than on a standard one, and all the men share an allowance of cells a second (`ROUTE_UNIT.cells`, `TerrainRoutes#steerTo`). This holds for every large field, not only a ring's. Not measured: 400 men (an army is 10 units at most; a relief army joining would add to it).
+
+**Choices made in building:**
+- **A breach or a broken gate not yet mended is open when the next assault begins.** The map shows it open; before, it only weakened the wall.
+- **Towers do not fall.** The ring's picture has no fallen tower yet (step 4).
+- **The fight's picture shows every fall; the scar kept after it has the old cap** (one side, one gate, 3 holes).
+- **The straight wall and `SiegePlan` stay** as the fallback (`RING_FIGHT.on` false, the tests' harness, the battle lab), where this section said they would be removed.
+- **Ground on the ring's line where no wall stands is shut in the fight**, so the ways in are the gates, the ladders and what falls.
+
+**Left:**
+- A man charging on his own makes for the wall's foot under the defender he wants unless a way in is near; a unit under orders goes by the ways in.
+- Stones in flight are drawn under the men; the defenders' mangonel and a battered stretch's cracks are not drawn; the passage's dark does not darken men in it.
+- Wall pieces on raised ground: their lift on the map to be checked by a picture.
+- An assault begun with your band inside the ring is not handled (it cannot happen in play).
 
 ## 7. The engines
 

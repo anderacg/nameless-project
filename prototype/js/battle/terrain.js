@@ -1214,8 +1214,11 @@ class FieldWays{
 // momentum builds while it is not clear); clear: a straight way reckoned again this often (s), or when he or its end changes
 // cell; half: a group's way keeps the lesser of half its front and this clear (px); n: the ways laid so far (their ids); lead,
 // wait: an advancing group's place on its way round goes on only while its men are within lead px of it, or it has waited wait s;
-// big: a big body's half (px: battle.js roomOf's 18 apart), the room it keeps off walls (PATHS.clear: routeBody)
-const ROUTE_UNIT={every:.5,min:.25,reach:10,r:3,clear:.5,half:24,n:0,lead:40,wait:3,big:9};
+// big: a big body's half (px: battle.js roomOf's 18 apart), the room it keeps off walls (PATHS.clear: routeBody);
+// cells: on a field larger than a standard one (route.js routeBudget) the cells all its men's own searches may expand a second
+// between them (steerTo: a city's ring on the map, 2026-12-06: 130 men under a wall searched 5 million cells a second, nine in
+// ten of the searches given up at the field's limit)
+const ROUTE_UNIT={every:.5,min:.25,reach:10,r:3,clear:.5,half:24,n:0,lead:40,wait:3,big:9,cells:2e5};
 // (a soldier's grid: big, mounted or foot; s: his stats)
 const routeWho=s=>s.big?'big':s.mounted?'mounted':'foot';
 // (the half-width a soldier's straight way keeps clear: PATHS.clear, his body's half (battle.js bodyOf; a big one's ROUTE_UNIT.big; on the map's
@@ -1283,12 +1286,21 @@ class TerrainRoutes{
   /* the point a soldier going to (x,y) on grid g makes for: null (straight there) while the straight way is clear; else the next
      point of his own way there (route.js routePath, kept in u.wy: taken again when the grid's version moves, every ROUTE_UNIT.every
      s (staggered by his id), or when the goal changes cell (after ROUTE_UNIT.min s); neighbours going alike share the path cache).
-     Chases, charges, routs, withdrawals (k: which clearTo reckoning) */
+     Chases, charges, routs, withdrawals (k: which clearTo reckoning).
+     On a field larger than a standard one (far) his search goes no farther than on a standard one (ROUTE.budget: the long ways
+     round are his group's, groupWay), and its cost is his share of ROUTE_UNIT.cells: W.w, the times longer he keeps the way
+     before the next (1 on a standard field, and for a cheap search). A new version of the ground then has such a man look
+     again in his turn (staggered over his wait), not every man in the one step */
   steerTo(u,x,y,g,k=0){
     if(this.clearTo(u,g,x,y,k)){if(u.wy)u.wy=null;return null}
-    const gc=routeIx(g,x,y);let W=u.wy;
-    if(!W||W.g!==g||W.v!==g.v||B.t>=W.at||W.gc!==gc&&B.t>=W.t0+ROUTE_UNIT.min)if(!(PATHS.smooth&&this.mend(u,W,g,x,y,gc)))W=u.wy={p:routePath(g,u.x,u.y,x,y,{need:routeNeedOf(u)}),i:0,g,gc,v:g.v,t0:B.t,at:B.t+ROUTE_UNIT.every*(.75+.5*((u.id||0)*.618%1))};
+    const gc=routeIx(g,x,y),E=ROUTE_UNIT.every,jit=(u.id||0)*.618%1;let W=u.wy;
+    if(W&&W.w>1&&W.g===g&&W.v!==g.v){W.v=g.v;W.at=Math.min(W.at,B.t+E*W.w*jit)}
+    if(!W||W.g!==g||W.v!==g.v||B.t>=W.at||W.gc!==gc&&B.t>=W.t0+ROUTE_UNIT.min*W.w)if(!(PATHS.smooth&&this.mend(u,W,g,x,y,gc))){
+      const far=routeBudget(g)>ROUTE.budget,p=routePath(g,u.x,u.y,x,y,far?{need:routeNeedOf(u),budget:ROUTE.budget}:{need:routeNeedOf(u)}),w=far?Math.max(1,p.n*this.men()/(ROUTE_UNIT.cells*E)):1;
+      W=u.wy={p,i:0,g,gc,v:g.v,w,t0:B.t,at:B.t+E*w*(.75+.5*jit)}}
     return this.wayNext(u,g,W.p,W,'i')}
+  // (the men on the field now, counted once a step: steerTo's shares)
+  men(){if(this.menT!==B.t){this.menT=B.t;let n=0;for(const u of B.units)if(u.hp>0)n++;this.menN=n}return this.menN}
   /* (PATHS.smooth) his way W mended for its goal moved to (x,y) (cell gc), no search: on the same grid and version, whole (not cut),
      he still walks straight to its point he makes for, and one of its points from there on reaches (x,y) straight with his room:
      the way to there kept, (x,y) after it. False: searched afresh */
