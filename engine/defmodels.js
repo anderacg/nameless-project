@@ -10,10 +10,10 @@
      a tower with the holder's banner, look: its culture's materials (PX.MODEL_LOOK), crown(box, name, x0, x1, y0, y1, z): a
      parapet of its wall's}; box(name, x0, x1, y0, y1, z0, z1, more): a box of the model, px about its tile's corner.
      The cultures' own (the owner's sheet, 2026-12-05): roofed, a square tower under a pointed roof (the League's, teal); round,
-     a drum with its merlons round its rim (Karn's); spire, a slender round one under a tall leaf cone (the elves'); legs, a
+     a drum, its top a paved floor in a ring parapet, merlons standing on it (Karn's; model.js crownRing); spire, a slender round one under a tall leaf cone (the elves'); legs, a
      deck on four posts under a hide roof (the Horde's lookout). By a tower's place (2026-12-06): hoard, a timber tower with a
      jettied gallery under its roof (a palisade's corner); tiers, a great tower in two tiers, the upper set back (the plain great
-     tower). A square top's parapet and a gatehouse's are as thick as their wall's (its row's thick; the owner, 2026-12-06:
+     tower). A square top's parapet and a gatehouse's are as thick as their wall's (its row's thick, c.gap: the parapet's top between merlons that many tones deeper; the owner, 2026-12-06:
      "Redesign the buildings and structures to be more detailed and like the reference": a battlement of blocks read from the
      map's height), a drum's merlons bigger with it; the game draws them at the fine grain (model.js PX.MODEL_GRAIN).
    - PX.DEFENCE.debris(c, box): what a stretch brought down leaves on its tile, a low heap of the wall's own stones or stakes
@@ -30,8 +30,8 @@
   const towers={
     log(c,box,parts){parts.push({k:'tower',name:'t',c:[c.T/2,c.T],w:c.T+2*c.out,z:[0,c.z],wall:c.mat,roof:roof(c)})},
     roofed(c,box,parts,decals){parts.push({k:'tower',name:'t',c:[c.T/2,c.T],w:c.T+2*c.out,z:[0,c.z],wall:c.mat,roof:roof(c)});if(!c.ban)decals.push({wall:'t.S',kind:'Slit',at:.5,z:Math.round(c.z*.6)})},
-    round(c,box,parts){const T=c.T,r=T/2+c.out,z=c.z,at=[T/2,T];parts.push({k:'tower',round:true,name:'t',c:at,r,z:[0,z],wall:c.mat},{k:'tower',round:true,name:'tc',c:at,r:r+1,z:[z,z+2],wall:c.mat,roof:{form:'lid',mat:c.walk}});
-      const k=(c.wall.thick||2)>2?1:0;for(let i=0;i<8;i++){const a=i*Math.PI/4+Math.PI/8,x=T/2+Math.cos(a)*r,y=T/2+Math.sin(a)*r/2;box('tm',x-1.5-k,x+1.5+k,y-1-k/2,y+1+k/2,z+2,z+5+2*k,{wall:c.mat,topMat:c.mat})}},
+    round(c,box,parts){const w=c.wall,cr=w.crown||[5,3,3];parts.push({k:'tower',round:true,name:'t',c:[c.T/2,c.T],r:c.T/2+c.out,z:[0,c.z],wall:c.mat,
+      roof:{form:'crown',ph:w.para||2,t:w.thick||2,ml:cr[0],mh:cr[1],gap:cr[2],ts:c.gap|0,mat:c.walk}})},
     spire(c,box,parts){const T=c.T,r=T/2+c.out,at=[T/2,T];parts.push({k:'tower',round:true,name:'t',c:at,r,z:[0,c.z],wall:c.mat,roof:Object.assign(roof(c),{leaf:c.row.roof[2]==='leaf',o:2})});
       if(c.row.lamp)parts.push({k:'tower',round:true,name:'tl',c:at,r:r+.6,z:[c.z-5,c.z-2],wall:'glow'})},
     legs(c,box,parts){const T=c.T,g=c.out,z=c.z,m={wall:c.mat,topMat:c.mat};for(const [x,y] of [[-g,-g/2],[T+g-3,-g/2],[-g,T/2+g/2],[T+g-3,T/2+g/2]])box('tp',x,x+3,T/4+y/2,T/4+y/2+1.5,0,z-7,m);

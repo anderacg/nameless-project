@@ -48,6 +48,13 @@ try{
    lum=b=>{const p=px(b.img);let s=0,n=0;for(let i=0;i<p.length;i+=4)if(p[i+3]){s+=p[i]+p[i+1]+p[i+2];n++}return s/n},soft=b=>{const p=px(b.img);for(let i=3;i<p.length;i+=4)if(p[i]&&p[i]<255)return true;return false};
   ok(GRN.on&&same(mk(1,true),mk(1,false))&&!same(mk(2,true),mk(2,false))&&!soft(mk(2,true)),'the fine grain: a town house at the map\'s fine scale drawn in its own tiles, blocks and frames (not the coarse picture\'s), every pixel opaque or empty; at the coarse scale as it was');
   ok(!same(deck(2,0),deck(1,0))&&same(deck(2,0),deck(2,0))&&lum(deck(2,2,3))<lum(deck(2,0,3)),'a stone deck by its grain: flagstones at the fine one; a strip too thin for them (a parapet between its merlons) two tones deeper by its topShade')}
+ // a round tower's crown (the owner, 2026-12-06: "But the circle tower is still not correct right?"): one drum, its top a paved floor
+ // in a ring parapet as thick as its wall's with merlons standing on it, none hung outside the drum (they were 8 loose blocks on a lid)
+ {const row={z:22,para:5,thick:4,crown:[9,5,7]},parts=[];PX.DEFENCE.towers.round({T:32,row:{},wall:row,z:34,out:5,mat:'stone',walk:'stone',look:{},gap:2},null,parts,[]);
+  const rf=parts[0]&&parts[0].roof||{},m=PX.model({cell:96,yaw:0,seed:7,env:'grass',grain:2,parts,decals:[],dwellings:[],marks:{o:[0,0,0]}}),d=px(m.img),N=96,ws=[];let y0=-1;
+  for(let y=0;y<N;y++){let a=N,b=-1;for(let x=0;x<N;x++)if(d[(y*N+x)*4+3]){if(x<a)a=x;b=x}if(b<0)continue;if(y0<0)y0=y;ws.push(b-a+1)}
+  const top=Math.max(...ws.slice(0,10)),all=ws[Math.floor(ws.length/2)];// the drum's width halfway down; its crown at most a px proud each side
+  ok(parts.length===1&&rf.form==='crown'&&rf.t===row.thick&&rf.ph===row.para&&rf.ml===row.crown[0]&&top<=all+2,'a round tower\'s crown: one drum, a ring parapet '+rf.t+' px thick and '+rf.ph+' high, merlons '+rf.ml+' long on it, its top '+top+' px across against its drum\'s '+all+' (nothing hung outside it)')}
  ok(ms/nm<15,'quick enough to make a few hundred at load: '+(ms/nm).toFixed(2)+' ms a model (its 4 facings)');
 }catch(e){o.push('EXC '+e.message+'\n'+e.stack)}
 const d=document.createElement('pre');d.id='OUT';d.textContent=o.join('\n');document.body.appendChild(d)};
