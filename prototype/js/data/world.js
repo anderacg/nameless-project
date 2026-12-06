@@ -283,6 +283,11 @@ const HUMBLE_START={on:true,off:.25,camp:25,wild:15,next:2,castle:2,town:[.5,3],
 // hamlet's or a village's always. Always open: your own, your service's, your home, a holding a quest of yours takes you to, a
 // pass for it (G2). Sealed by a quest: shut whatever you are (Gates.seal)
 const GATES={on:true,town:{renown:10,honor:10},city:{renown:30,honor:25},castle:{honor:20},fort:{honor:10}};
+// who goes in with you (world/retinue.js; the owner, 2026-12-06: "when player have big army, they wont let you go in, you need to
+// select only up to 5 companions"; "or with your unit up to five (mount not allowed)"): on, with GATES; max: your companions and
+// your soldiers on foot who may come in, in all; in its streets each walks gap px behind the one before, on your trail, marked
+// every step px. Never at a holding of your own
+const RETINUE={on:true,max:5,gap:12,step:3};
 // a lord's audience (the owner: "when you want to meet certain lords you may require some renown or other stats"): a great lord
 // (renown great or more) hears you with renown need x his, or honour honor with his realm, or his regard rel for you, or in his
 // realm's service, or on his work (a quest of his or about him)

@@ -21,7 +21,7 @@ const TALK_R=20;// (you run and its folk stroll at the one ladder's gaits, on a 
 /* in and out */
 function enterScene(t,side=sceneSide(t)){
   if(!hasScene(t))return;const S=sceneOf(t).gen(t,side);G.scene=S;
-  S.p={x:S.start.x,y:S.start.y,dir:1,path:null,goal:null,moving:false,t:0};
+  S.p={x:S.start.x,y:S.start.y,dir:1,path:null,goal:null,moving:false,t:0};S.esc=Retinue.walkers(S);// (who walks in behind you: world/retinue.js)
   if(G.town)G.town.inScene=false;G.mode='scene';hidePanel();updateHint();log('You walk into '+t.name+(S.in&&S.gates.length>1?' by its '+SIDE_N[S.in.side]+' gate':'')+'.');
 }
 /* out through a gate (the owner, 2026-12-05: a holding entered and left at its gates): you are on the map again, outside it on that
@@ -91,7 +91,7 @@ function updateScene(dt){
   if(mv||my){p.path=null;p.goal=null;const l=Math.hypot(mv,my);p.moving=sceneStep(S,p,p.x+mv/l*20,p.y+my/l*20,run*d)}
   else if(p.path&&p.path.length){const w=p.path[0];p.moving=sceneStep(S,p,w.x,w.y,run*d);if(Math.hypot(w.x-p.x,w.y-p.y)<2)p.path.shift();else if(!p.moving)p.path=null}
   if(p.goal&&Math.hypot(p.goal.x-p.x,p.goal.y-p.y)<TALK_R){const g=p.goal;p.goal=null;p.path=null;return sceneTalk(g)}
-  if(p.moving)p.t+=d;
+  if(p.moving)p.t+=d;Retinue.follow(S,d);
   // out by its road, or over its fields: the edge's tile
   {const tx=Math.floor(p.x/TILE),ty=Math.floor((p.y-1)/TILE),out=ty<1?'N':ty>S.H-2?'S':tx<1?'W':tx>S.W-2?'E':null;if(out)return exitScene(out,[tx,ty])}
   for(const f of S.folk){

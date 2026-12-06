@@ -1,6 +1,6 @@
 # Holdings: variants, gates, entry and the siege on the map
 
-Status: **step 1 built** (2026-12-06: the ring's faults, gates in parts; §3 "As built"); steps 2 to 5 not built. The owner: "Now to improve the layout and variants. Can you check the design from codex and plan, design on your end about what you will do? Also you can suggest what to do with world building engines etc. i want the siege battle have the same world map detail not a bland look and squared. But the design is just a design, dont follow every steps if there's any looks weird or not realistic". Then: "the gate sprite into several layers so the gate beam etc can be above player", "check the blocking whether walls are block correctly", "when player have big army, they wont let you go in, you need to select only up to 5 companions". The owner answered §9's four questions the same day (all yes) and asked why the siege was to have a map of its own at all: §6 is rewritten for it, the assault a fight on the world map.
+Status: **steps 1 and 2 built** (2026-12-06: the ring's faults, gates in parts, §3 "As built"; the five who come in with you, §5 "As built"); steps 3 to 5 not built. The owner: "Now to improve the layout and variants. Can you check the design from codex and plan, design on your end about what you will do? Also you can suggest what to do with world building engines etc. i want the siege battle have the same world map detail not a bland look and squared. But the design is just a design, dont follow every steps if there's any looks weird or not realistic". Then: "the gate sprite into several layers so the gate beam etc can be above player", "check the blocking whether walls are block correctly", "when player have big army, they wont let you go in, you need to select only up to 5 companions". The owner answered §9's four questions the same day (all yes) and asked why the siege was to have a map of its own at all: §6 is rewritten for it, the assault a fight on the world map.
 
 **Readers:** the owner, and the agents who build on it.
 
@@ -134,6 +134,32 @@ Types are rows of `DEFENCES` with a recipe each (built: fence, palisade, stone, 
 - **A holding with no walls** has no gate: the same five walk its streets with you, and nobody is asked.
 - **On the world map** an army does not ride inside a ring: the gate's page opens at the gate. With the gates shut to you, nothing changes.
 - **A postern** (§4) is a way in for you and your escort only: by night, with a pass, or as a quest's way.
+
+### As built (step 2, 2026-12-06)
+
+`world/retinue.js` `Retinue`; numbers in `RETINUE` (`data/world.js`: `max` 5, `gap` 12 px between two in the file, `step` 3 px between two marks of your trail), not in `GATES.escort`: the rule has a file of its own. Test: `tests/retinue.js`.
+
+| What | How |
+|---|---|
+| Who may come | Your companions and your soldiers on foot, five in all. A mounted unit's row says "riders wait outside" and has no +. |
+| The page | The cave chooser's rows (`Interior.row`, `Interior.adjust`, `Interior.pick` with a limit and a test, `battle/interior.js`). At the gate: Leave on the left, Enter on the right. |
+| When it is asked | Once: at the first gate where more than five could come. Your choice is kept in `P.retinue` from gate to gate, cut to who is still with you. |
+| Changing it | "Who comes in" on the holding's page, beside "Walk the streets". |
+| What the page says | "Your band waits at the south gate (21). With you: Brann the Wolf, Sister Elske, Footman ×3.", and a line in the log as you enter. |
+| On the map | `Retinue.halt` (first in `arriveStep`): stepping into a ring with men who must wait, your band is put back where it last stood outside and the holding opens there (its place you tapped, else all of them). A band of five or fewer rides in as before. |
+| In the streets | `Retinue.walkers`, `Retinue.follow`: the five walk behind you on your own trail, on foot, each 12 px behind the one before, so none is stuck on a corner. |
+| Exempt | Your own holdings; a holding at war with you or shut to you (its own pages); `GATES.on` off (the harness). |
+
+**Choices made while building:**
+- **Asked once, not at every gate.** A page at every gate would be a tap for nothing; the line on the holding's page tells you who is with you.
+- **A holding with no walls asks too**, the first time: its folk will not have an army in their streets. The design said nobody is asked there; without the page, who comes would be chosen for you.
+- **Fewer than five on foot:** no page. All who can come do, and the riders wait.
+
+**Left from this section:**
+- **No camp is drawn at the gate while you are inside**, only told. The stay's camp (`world/stay.js`) is drawn as before when you stay the night.
+- **The five fight beside you inside** (a brawl, an alley, a duel's seconds): nothing inside fights yet.
+- **Recruits and bought horses** join the band at once, as before; the page does not say they are sent out.
+- **The postern** comes with §4.
 
 ## 6. The assault: a fight on the map
 

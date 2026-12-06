@@ -687,4 +687,4 @@ function renderTown(){
 // them (G.town.except); none, all of them. Its entry logged once while you stay at it
 function enterTown(t,k){companyRules.cancel();const was=G.lastTown===t&&G.mode!=='town';G.lastTown=t;P.tx=null;G.town={ref:t,tab:P.quests.some(q=>canReportAt(q,t)&&(questReady(q)||Quest.as(q).talkAt?.(t)))?'jobs':null};
   if(k==='keep')G.town.except=HoldSpots.shops(t);else if(k){G.town.only=k;G.town.tab=k}
-  G.mode='town';companyRules.visit(t);if(!was)log('You enter '+t.name+'.');proclaimAt(t);questArrive(t);renderTown()}
+  G.mode='town';companyRules.visit(t);if(!was){log('You enter '+t.name+'.');Retinue.logAt(t)}proclaimAt(t);questArrive(t);renderTown()}
