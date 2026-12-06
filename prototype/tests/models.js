@@ -55,6 +55,12 @@ try{
   for(let y=0;y<N;y++){let a=N,b=-1;for(let x=0;x<N;x++)if(d[(y*N+x)*4+3]){if(x<a)a=x;b=x}if(b<0)continue;if(y0<0)y0=y;ws.push(b-a+1)}
   const top=Math.max(...ws.slice(0,10)),all=ws[Math.floor(ws.length/2)];// the drum's width halfway down; its crown at most a px proud each side
   ok(parts.length===1&&rf.form==='crown'&&rf.t===row.thick&&rf.ph===row.para&&rf.ml===row.crown[0]&&top<=all+2,'a round tower\'s crown: one drum, a ring parapet '+rf.t+' px thick and '+rf.ph+' high, merlons '+rf.ml+' long on it, its top '+top+' px across against its drum\'s '+all+' (nothing hung outside it)')}
+ // (the owner, 2026-12-06: "The circle must reach the ground as foundation as well": on the map's own models (DefenceArt.raw, a
+ // plan's boxes twice as deep) a round tower's foot as low as a square one's; it was half as deep, the wall showing under it)
+ {const foot=look=>{const c={T:32,row:{},wall:{z:22,para:5,thick:4,crown:[9,5,7]},z:34,out:5,mat:'stone',walk:'stone',look:{},gap:2,crown:()=>{}},
+    R=DefenceArt.raw(96,'grass','stone','stone',(box,parts,decals)=>PX.DEFENCE.towers[look](c,box,parts,decals));let y1=-1;
+    for(let i=0;i<R.N*R.N;i++)if(R.D[i*4+3]&&R.I.fi[i]>=0)y1=Math.max(y1,(i/R.N)|0);return y1-R.oy},sq=foot('square'),rd=foot('round');
+  ok(rd>=sq-1,'a round tower stands on the ground: its foot '+rd+' px below its plan\'s corner, a square one\'s '+sq)}
  ok(ms/nm<15,'quick enough to make a few hundred at load: '+(ms/nm).toFixed(2)+' ms a model (its 4 facings)');
 }catch(e){o.push('EXC '+e.message+'\n'+e.stack)}
 const d=document.createElement('pre');d.id='OUT';d.textContent=o.join('\n');document.body.appendChild(d)};

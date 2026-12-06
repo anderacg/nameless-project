@@ -238,9 +238,12 @@
     // (its ring in depth by the camera; a big one more facets; p.rough (0-1, W4): a crag or a crown, its ring's radius and its apex
     // knocked about by the part's name and p.rs, so a rock is lumpy and faceted, never a smooth dome)
     // (a crown: its merlons a whole number round it, each two of its facets, the gaps two, one merlon at its front)
+    // (p.dv: its ring that much deeper than wide; a plan's round tower 2, its plan drawn twice as deep as a box's v (DefenceArt.raw):
+    // a circle on the plan, its foot on the ground's front line as a square tower's is (the owner, 2026-12-06: "The circle must reach
+    // the ground as foundation as well"; it was half as deep, its foot short of the wall's))
     const sk=Math.min(G.sc.u,G.sc.v),cw=rf.form==='crown',r=p.r*sk,kq=cw?Math.max(6,Math.round(2*Math.PI*r/((rf.ml+rf.gap)*sk))):0,
       c=G.W(G.U(cu),G.V(cv),0),cx=c[0],cy=c[1],n=cw?4*kq:p.rough?(p.r>6?14:10):p.r>5?24:16,a0=cw?Math.PI/2-2*Math.PI/n:0,hn=[...p.name].reduce((a,ch)=>a*31+ch.charCodeAt(0)|0,p.rs|0),
-      jr=i=>p.rough?1+p.rough*(H(i%n,hn,7)-.5)*.9:1,ring=(rr,z)=>Array.from({length:n},(_,i)=>{const a=a0+i/n*Math.PI*2+(p.rough?(H(i,hn,8)-.5)*.5:0),k=jr(i);return[cx+Math.cos(a)*rr*k,cy+Math.sin(a)*rr*k*G.K,z]});
+      jr=i=>p.rough?1+p.rough*(H(i%n,hn,7)-.5)*.9:1,ring=(rr,z)=>Array.from({length:n},(_,i)=>{const a=a0+i/n*Math.PI*2+(p.rough?(H(i,hn,8)-.5)*.5:0),k=jr(i);return[cx+Math.cos(a)*rr*k,cy+Math.sin(a)*rr*k*G.K*(p.dv||1),z]});
     const PH=cw?G.Z(rf.ph):0,lo=ring(r,Z0),hi=ring(r,Z1),ch=2*Math.PI*r/n;
     for(let i=0;i<n;i++){const j=(i+1)%n,a=lo[i],b=lo[j],m=nrm([(a[0]+b[0])/2-cx,(a[1]+b[1])/2-cy,0]);face(F,[a,b,hi[j],hi[i]],{cls:'wall',mat:p.wall,name:p.name+'.'+i,out:m,O:a,eu:nrm(sub(b,a)),su:1,ev:[0,0,1],fw:ch,fh:Z1-Z0,uo:i*ch,hz:Z1-Z0,part:p.name,round:true})}
     if(cw)crownRing(F,G,p,rf,{cx,cy,r,ri:r-rf.t*sk,n,ring,Z1,PH,MH:G.Z(rf.mh)});
