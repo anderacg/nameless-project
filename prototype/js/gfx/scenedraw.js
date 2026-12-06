@@ -88,7 +88,7 @@ function sceneGround(g,S){const W=S.W,H=S.H,T=TILE,PW=W*T,PH=H*T,L=S.lay,s=S.see
    the country), kept for every holding of that stone (DefenceArt.kept). Each piece is drawn with the people by the ground line it
    stands on (drawScene), so a wall south of you hides you and one north of you stands behind you. Kept on the plan while its look
    holds (its culture, climate, walls, holder's colour and device, and scars). pieces: [{prop, img, px, py, y, piece: a tower's
-   name, flag: a standard, part: a gate's part (floor, veil, over, leaf, flag) or a wall's (crest: its south parapet, before whoever is on its walk), fade: a box (px): thinned while you stand in it}]; shadow: its mask, laid once (S.flat: none);
+   name, strip: a strip of a cut corner drawn aslant (its corner +1), flag: a standard, part: a gate's part (floor, veil, over, leaf, flag) or a wall's (crest: its south parapet, before whoever is on its walk), fade: a box (px): thinned while you stand in it}]; shadow: its mask, laid once (S.flat: none);
    sentries: its watch on the walk, [{x, y, z}]; skip: the ring's tiles an assault brought down (Scars: on a plan read off the
    map, those on the map's own tiles noted).
    The map draws the same pieces at half their size for a holding's walls there (world/townwalls.js TownWall.art: S its plan on the
@@ -102,10 +102,14 @@ class DefenceArt{
      drawn on before it is cut; crest(x, y, z): is a pixel of its own, standing at that ground point that high, its crest's (a
      south parapet's: none). {img, dx, dy, crest: its crest's pixels alone, a picture of the same size}: its picture and where it
      lies from its tile's corner; null: nothing of its own shows) */
-  static mod(key,cell,env,wall,top,fill,own,paint,crest){const K=DefenceArt.kept;if(K.has(key))return K.get(key);const parts=[],decals=[],N=cell;
+  static mod(key,cell,env,wall,top,fill,own,paint,crest){const K=DefenceArt.kept;if(K.has(key))return K.get(key);const out=DefenceArt.cut(DefenceArt.raw(cell,env,wall,top,fill,paint),own,crest);K.set(key,out);return out}
+  // (a module's model, painted: {N: its cell, ox, oy: its plan's corner on it, I: each pixel's face and height, D: its pixels})
+  static raw(cell,env,wall,top,fill,paint){const parts=[],decals=[],N=cell;
     fill((name,x0,x1,y0,y1,z0,z1,x)=>parts.push(Object.assign({k:'box',name,u:[x0,x1],v:[2*y0,2*y1],z:[z0,z1],wall,top:true,topMat:top},x)),parts,decals);
     const m=PX.model({cell:N,yaw:0,seed:7,env,parts,decals,dwellings:[],marks:{o:[0,0,0]}}),[ox,oy]=m.marks.o,q=m.img.getContext('2d',{willReadFrequently:true});if(paint)paint(q,ox,oy);
-    const I=m.px,F=I.F,D=q.getImageData(0,0,N,N).data,mine=new Uint8Array(N*N);let x0=N,x1=-1,y0=N,y1=-1;
+    return{N,ox,oy,I:m.px,D:q.getImageData(0,0,N,N).data,fit:m.scale}}
+  // (its own pixels cut out of it, and its crest's)
+  static cut(R,own,crest){const {N,ox,oy,I,D}=R,F=I.F,mine=new Uint8Array(N*N);let x0=N,x1=-1,y0=N,y1=-1;
     for(let i=0;i<N*N;i++){if(!D[i*4+3]||I.fi[i]<0)continue;const f=F[I.fi[i]];if(!own||own(i%N-ox,Math.round(((i/N)|0)-oy+I.z[i]),!!f&&f.cls==='wall'))mine[i]=1}
     for(let i=0;i<N*N;i++){if(!D[i*4+3]||I.fi[i]>=0)continue;for(const j of [i+N,i-1,i+1,i-N])if(j>=0&&j<N*N&&mine[j]===1){mine[i]=2;break}}
     for(let i=0;i<N*N;i++)if(mine[i]){const x=i%N,y=(i/N)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
@@ -113,48 +117,97 @@ class DefenceArt{
     // (its crest: those of its own pixels, and the outline's about them)
     if(out&&crest){const C=new Uint8Array(N*N);let any=false;for(let i=0;i<N*N;i++)if(mine[i]===1&&crest(i%N-ox,Math.round(((i/N)|0)-oy+I.z[i]),I.z[i])){C[i]=1;any=true}
       if(any){for(let i=0;i<N*N;i++)if(mine[i]===2)for(const j of [i+N,i-1,i+1,i-N])if(C[j]===1){C[i]=2;break}out.crest=cut(C)}}
-    K.set(key,out);return out}
+    return out}
+  /* (a model cut into strips w px wide, each the pixels standing on its own stretch of the plan (own(px, ys): is that ground point
+     its own; a wall's face stands a px behind its foot, as mod's): a wall aslant has no one ground line, so each strip is drawn
+     by its own, foot: its southmost ground point, +1. [{dx, dy, img, foot, crest: its crest's pixels alone (crest(px, ys, z)), a
+     picture of the same size, none: null}], west to east) */
+  static strips(R,w,own,crest){const {N,ox,oy,I,D}=R,F=I.F,at=new Int32Array(N*N),top=new Uint8Array(N*N),by=new Map();
+    const of=k=>{let q=by.get(k);if(!q)by.set(k,q={k,x0:N,x1:-1,y0:N,y1:-1,foot:-1e9,crest:false});return q},grow=(q,i)=>{const x=i%N,y=(i/N)|0;if(x<q.x0)q.x0=x;if(x>q.x1)q.x1=x;if(y<q.y0)q.y0=y;if(y>q.y1)q.y1=y};
+    for(let i=0;i<N*N;i++){if(!D[i*4+3]||I.fi[i]<0)continue;const f=F[I.fi[i]],px=i%N-ox,ys=Math.round(((i/N)|0)-oy+I.z[i])-(f&&f.cls==='wall'?1:0);if(!own(px,ys))continue;
+      const k=Math.floor(px/w),q=of(k);at[i]=k+1e6;grow(q,i);if(ys+1>q.foot)q.foot=ys+1;if(crest&&crest(px,ys,I.z[i])){top[i]=1;q.crest=true}}
+    // (the outline's pixels: the strip's they touch)
+    for(let i=0;i<N*N;i++){if(!D[i*4+3]||I.fi[i]>=0)continue;for(const j of [i+N,i-1,i+1,i-N])if(j>=0&&j<N*N&&at[j]>0){at[i]=-at[j];grow(of(at[j]-1e6),i);if(top[j])top[i]=2;break}}
+    const out=[...by.values()].sort((a,b)=>a.k-b.k);
+    for(const q of out){const W=q.x1-q.x0+1,H=q.y1-q.y0+1,key=q.k+1e6,pic=only=>mkc(W,H,g=>{const o=g.createImageData(W,H);for(let y=q.y0;y<=q.y1;y++)for(let x=q.x0;x<=q.x1;x++){const i=y*N+x;if(Math.abs(at[i])!==key||only&&!top[i])continue;const j=((y-q.y0)*W+x-q.x0)*4;o.data[j]=D[i*4];o.data[j+1]=D[i*4+1];o.data[j+2]=D[i*4+2];o.data[j+3]=255}g.putImageData(o,0,0)});
+      Object.assign(q,{dx:q.x0-ox,dy:q.y0-oy,img:pic(false),crest:q.crest?pic(true):null})}
+    return out}
+  /* (a cut corner whole, drawn aslant (world/mapplan.js MapPlan#widen diags; the owner, 2026-12-06: "the wall should also have
+     diagonal variant"): the model of its band, about its corner's point: the wall, its parapet and merlons along its outer edge,
+     its rail along its inner; the walls it joins a tile on from both its ends, for its outline's sake. Kept by its look) */
+  static aslant(r,d,env,wall,top,cm){const T=TILE,c=d.c*T,z=r.z,ph=r.para||2,[ml,mh,gap]=r.crown,key='A'+[r.key,wall,env,d.c,d.k].join(),K=DefenceArt.kept;if(K.has(key))return K.get(key);
+    const R=DefenceArt.raw(16*Math.ceil(((d.c+3)*T+z+ph+mh+10)/16),env,wall,top,(box,parts)=>{
+      const pr=(name,pts,z0,z1,x)=>parts.push(Object.assign({k:'prism',name,pts:pts.map(([u,v])=>[d.sx*u,2*d.sy*v]),z:[z0,z1],wall,top:true,topMat:top},x)),
+        bx=(name,u0,u1,v0,v1,z0,z1,x)=>box(name,Math.min(d.sx*u0,d.sx*u1),Math.max(d.sx*u0,d.sx*u1),Math.min(d.sy*v0,d.sy*v1),Math.max(d.sy*v0,d.sy*v1),z0,z1,x),s0=c-2*T;
+      pr('dw',[[c,0],[c,-2*T],[-2*T,c],[0,c]],0,z);bx('rw',c,c+T,-2*T,0,0,z);bx('rw',-2*T,0,c,c+T,0,z);bx('mer',c,c+T,-2*T,2-2*T,z,z+ph,cm);bx('mer',-2*T,2-2*T,c,c+T,z,z+ph,cm);
+      pr('dp',[[c,-2*T],[c,2-2*T],[2-2*T,c],[-2*T,c]],z,z+ph,cm);for(let u=3-2*T;u+ml<=c;u+=ml+gap)pr('dm',[[u,s0-u],[u+ml,s0-u-ml],[u+ml,s0-u-ml+2],[u,s0-u+2]],z+ph,z+ph+mh,cm);
+      if(!r.kerb)return;bx('mer',c,c+T,-2,0,z,z+r.kerb,cm);bx('mer',-2,0,c,c+T,z,z+r.kerb,cm);pr('dk',[[c,-2],[c,0],[0,c],[-2,c]],z,z+r.kerb,cm);
+      if(r.rail){const [l,h,g]=r.rail;for(let u=1;u+l<=c-2;u+=l+g)pr('dl',[[u,c-2-u],[u+l,c-2-u-l],[u+l,c-u-l],[u,c-u]],z+r.kerb,z+r.kerb+h,cm)}});
+    K.set(key,R);return R}
   constructor(S,sc,key){this.key=key;this.pieces=[];this.sentries=[];this.shadow=null;
     const L=S.lay,D=L.def,W=S.W,T=TILE,env=S.clim||'grass',skip=this.skip=DefenceArt.holes(L,sc),hurt=Scars.hurt(L,sc),look=PX.MODEL_LOOK&&PX.MODEL_LOOK[S.cul]||{},stone=look.fort||'stone';
-    const ring=(x,y)=>x>=0&&y>=0&&x<W&&y<W&&!!L.ring[y*W+x]&&!skip.has(y*W+x),gate=(x,y)=>L.gates.some(q=>x>=q.x&&x<q.x+q.w&&y>=q.y&&y<q.y+q.h),out=(x,y)=>!ring(x,y)&&!L.inside(x,y)&&!gate(x,y);
+    /* (a plan whose wall is its whole tile of the map (world/mapplan.js MapPlan#widen; wide): its line and its outer half (fore)
+       are its tiles; what fell or is battered of its line, its outer half with it. Its cut corners whole are drawn aslant
+       where their line stands (diags; aslant: a tile of one's square): join, the two tiles of each its straight walls end on, wall to the tiles beside them) */
+    const wide=!!L.fore&&L.fore.some(v=>v),fore=(x,y)=>wide&&!!L.fore[y*W+x],diags=wide?L.diags:[],aslant=(x,y)=>wide&&L.zone[y*W+x]>0,join=new Set();
+    if(wide)for(let i=0;i<W*W;i++)if(L.fore[i]){if(skip.has(L.host[i]))skip.add(i);if(hurt.has(L.host[i]))hurt.add(i)}
+    for(const d of diags)for(const [u,v] of [[d.c-1,-2],[-2,d.c-1]])join.add(MapPlan.cell(d,u,v,W));
+    const ring=(x,y)=>x>=0&&y>=0&&x<W&&y<W&&(!!L.ring[y*W+x]||fore(x,y))&&!skip.has(y*W+x),solid=(x,y)=>ring(x,y)||join.has(y*W+x),gate=(x,y)=>L.gates.some(q=>x>=q.x&&x<q.x+q.w&&y>=q.y&&y<q.y+q.h),out=(x,y)=>!solid(x,y)&&!L.inside(x,y)&&!gate(x,y);
     // (a ring tile's wall: its stretch's row, under a tower the wall it stands in; a wall's face, its walk and its crown's materials)
-    const rowAt=(x,y)=>D.wallRow(D.at(x,y)),face=r=>r.mat||stone,walk=r=>r.top||face(r),cmat=r=>r.crownMat?{wall:r.crownMat,topMat:r.crownMat}:null;
-    // (a parapet along a strip and its merlons; a palisade's: its stakes' points)
-    const crown=(r,box,name,x0,x1,y0,y1,z)=>{const [ml,mh,gap]=r.crown,ph=r.para||2,cm=cmat(r);box(name,x0,x1,y0,y1,z,z+ph,cm);const al=x1-x0>=y1-y0;for(let a=(al?x0:y0)+1;a+ml<=(al?x1:y1);a+=ml+gap)al?box(name,a,a+ml,y0,y1,z+ph,z+ph+mh,cm):box(name,x0,x1,a,a+ml,z+ph,z+ph+mh,cm)};
+    const rowAt=(x,y)=>{const h=fore(x,y)?L.host[y*W+x]:-1;return D.wallRow(h<0?D.at(x,y):D.at(h%W,(h-h%W)/W))},face=r=>r.mat||stone,walk=r=>r.top||face(r),cmat=r=>r.crownMat?{wall:r.crownMat,topMat:r.crownMat}:null;
+    // (a parapet along a strip and its merlons; a palisade's: its stakes' points. Its walk's inner rail: lower, its own merlons
+    // (data/defences.js rail; the owner's board, 2026-12-06: "Inner rail"), else a plain kerb)
+    const crenel=(box,name,x0,x1,y0,y1,z,ph,[ml,mh,gap],cm)=>{box(name,x0,x1,y0,y1,z,z+ph,cm);const al=x1-x0>=y1-y0;for(let a=(al?x0:y0)+1;a+ml<=(al?x1:y1);a+=ml+gap)al?box(name,a,a+ml,y0,y1,z+ph,z+ph+mh,cm):box(name,x0,x1,a,a+ml,z+ph,z+ph+mh,cm)};
+    const crown=(r,box,name,x0,x1,y0,y1,z)=>crenel(box,name,x0,x1,y0,y1,z,r.para||2,r.crown,cmat(r)),rail=(r,box,name,x0,x1,y0,y1,z)=>r.rail?crenel(box,name,x0,x1,y0,y1,z,r.kerb,r.rail,cmat(r)):box(name,x0,x1,y0,y1,z,z+r.kerb,cmat(r));
     const put=(m,x,y,feet,piece,part)=>{if(m)this.pieces.push({prop:true,img:m.img,px:x+m.dx,py:y+m.dy,y:feet,piece,part,fade:fade.get(Math.floor(y/T)*W+Math.floor(x/T))})};
     // (an east or west gate: its wall's column; the wall's end south of it stands over its way, so those tiles' pictures thin while
     // you stand in it (fade: the way's box, px; drawScene))
     const sideCol=g=>g.side==='W'?g.x+g.w-1:g.x,fade=new Map();
-    for(const g of L.gates){if(g.side==='N'||g.side==='S')continue;const rx=sideCol(g),z=D.wallRow(D.at(g.x,g.y)).z,box={x0:g.x*T-6,y0:g.y*T,x1:(g.x+g.w)*T+6,y1:(g.y+g.h)*T+3};for(let k=0;k*T<z;k++)fade.set((g.y+g.h+k)*W+rx,box)}
+    for(const g of L.gates){if(g.side==='N'||g.side==='S')continue;const rx=sideCol(g),z=D.wallRow(D.at(g.x,g.y)).z,box={x0:g.x*T-6,y0:g.y*T,x1:(g.x+g.w)*T+6,y1:(g.y+g.h)*T+3};for(let k=0;k*T<z;k++)for(const x of wide?[g.x,g.x+1]:[rx])fade.set((g.y+g.h+k)*W+x,box)}
     // (its towers that stand: each one's row, the wall it stands in, how far out of it and how high)
-    const tw=L.towers.filter(q=>!skip.has(q.y*W+q.x)).map(q=>{const p=D.at(q.x,q.y),row=D.row(p),wall=D.wallRow(p);return{q,T,row,wall,look,out:row.out,z:wall.z+wall.over+(row.up||0),mat:row.mat||face(wall),walk:walk(wall),crown:(...a)=>crown(wall,...a)}});
+    // (on a wide plan a tower stands on its whole tile of the map: T its side, (x, y) its first tile)
+    const tw=L.towers.filter(q=>!skip.has(q.y*W+q.x)).map(q=>{const p=D.at(q.x,q.y),row=D.row(p),wall=D.wallRow(p);return{q,T:wide?2*T:T,x:wide?q.x&~1:q.x,y:wide?q.y&~1:q.y,row,wall,look,out:row.out,z:wall.z+wall.over+(row.up||0),mat:row.mat||face(wall),walk:walk(wall),crown:(...a)=>crown(wall,...a)}});
     // (its shadow: every tile of wall, and every tower, swept along the light by its height: one mask)
     const sh=S.flat?null:mkc(W*T,W*T,g=>{g.fillStyle='#000';const [sx,sy]=SETTLE_ART.sun,sweep=(x0,y0,x1,y1,z)=>{const dx=z*sx,dy=z*sy;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y0);g.lineTo(x1+dx,y0+dy);g.lineTo(x1+dx,y1+dy);g.lineTo(x0+dx,y1+dy);g.lineTo(x0,y1);g.fill()};
-      for(let y=0;y<W;y++)for(let x=0;x<W;x++)if(ring(x,y))sweep(x*T,y*T,(x+1)*T,(y+1)*T,rowAt(x,y).z);for(const c of tw)sweep(c.q.x*T-c.out,c.q.y*T-c.out,(c.q.x+1)*T+c.out,(c.q.y+1)*T+c.out,c.z)});this.shadow=sh&&{img:sh,x:0,y:0};
+      const path=P=>{g.beginPath();P.forEach((a,i)=>i?g.lineTo(a[0],a[1]):g.moveTo(a[0],a[1]));g.fill()},cast=(P,z)=>{const dx=z*sx,dy=z*sy;path(P);path(P.map(a=>[a[0]+dx,a[1]+dy]));P.forEach((a,i)=>{const b=P[(i+1)%P.length];path([a,b,[b[0]+dx,b[1]+dy],[a[0]+dx,a[1]+dy]])})};
+      for(let y=0;y<W;y++)for(let x=0;x<W;x++)if(ring(x,y)&&!aslant(x,y))sweep(x*T,y*T,(x+1)*T,(y+1)*T,rowAt(x,y).z);for(const c of tw)sweep(c.x*T-c.out,c.y*T-c.out,c.x*T+c.T+c.out,c.y*T+c.T+c.out,c.z);
+      for(const d of diags){const c=d.c*T,at=(u,v)=>[d.x*T+d.sx*u,d.y*T+d.sy*v];cast([at(c,0),at(c,-2*T),at(-2*T,c),at(0,c)],DefenceArt.rowOf(D,d,W).z)}});this.shadow=sh&&{img:sh,x:0,y:0};
     // (the walls, a tile at a time: its kind is its wall's type, the tiles about it that are wall (drawn as its own type: stretches
     // meet at a tower or a gate) and its sides open to the country)
     // (a tile battered and standing (Scars hurt): its merlons gone and half its parapet with them (v: which half), cracked)
     const stub=(r,box,name,x0,x1,y0,y1,z,v)=>{const al=x1-x0>=y1-y0,m=(al?x0+x1:y0+y1)>>1,cm=cmat(r),h=(r.para||2)>>1;al?box(name,v?m:x0,v?x1:m,y0,y1,z,z+h,cm):box(name,x0,x1,v?m:y0,v?y1:m,z,z+h,cm)};
-    for(let y=0;y<W;y++)for(let x=0;x<W;x++){if(!ring(x,y))continue;const r=rowAt(x,y),wz=r.z,dm=hurt.has(y*W+x)&&!L.towers.some(q=>q.x===x&&q.y===y),dv=dm?Math.floor(hs(x,y,S.seed+31)*2):0,top=dm?(...a)=>stub(...a,dv):crown;let bits='';for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)bits+=ring(x+i,y+j)?1:0;const o=[out(x,y-1),out(x,y+1),out(x-1,y),out(x+1,y)],kb=r.kerb?[[0,-1],[0,1],[-1,0],[1,0]].map(([i,j])=>!ring(x+i,y+j)&&L.inside(x+i,y+j)):[],km=cmat(r);
-      const m=DefenceArt.mod([r.key,face(r),env].join()+'|t'+bits+o.map(Number).join('')+kb.map(Number).join('')+(dm?'h'+dv:''),96,env,face(r),walk(r),box=>{for(const j of [-1,1])for(let i=-1;i<=1;i++)if(bits[(j+1)*3+i+1]==='1')box('rw',i*T,(i+1)*T,j*T,(j+1)*T,0,wz);box('rw',bits[3]==='1'?-T:0,bits[5]==='1'?2*T:T,0,T,0,wz);/* (its own row one stretch: a face with no pier at every tile) */
+    /* (an arrow slit in its face toward the country, lit, every so many tiles (data/defences.js slit; the owner's boards)) */
+    for(let y=0;y<W;y++)for(let x=0;x<W;x++){if(!ring(x,y)||aslant(x,y))continue;const r=rowAt(x,y),wz=r.z,dm=hurt.has(y*W+x)&&!L.towers.some(q=>q.x===x&&q.y===y),dv=dm?Math.floor(hs(x,y,S.seed+31)*2):0,top=dm?(...a)=>stub(...a,dv):crown;let bits='';for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)bits+=solid(x+i,y+j)?1:0;const o=[out(x,y-1),out(x,y+1),out(x-1,y),out(x+1,y)],kb=r.kerb?[[0,-1],[0,1],[-1,0],[1,0]].map(([i,j])=>!solid(x+i,y+j)&&L.inside(x+i,y+j)):[],sl=!!r.slit&&o[1]&&!dm&&(x+3*y)%r.slit===0;
+      const m=DefenceArt.mod([r.key,face(r),env].join()+'|t'+bits+o.map(Number).join('')+kb.map(Number).join('')+(dm?'h'+dv:'')+(sl?'s':''),96,env,face(r),walk(r),box=>{for(const j of [-1,1])for(let i=-1;i<=1;i++)if(bits[(j+1)*3+i+1]==='1')box('rw',i*T,(i+1)*T,j*T,(j+1)*T,0,wz);box('rw',bits[3]==='1'?-T:0,bits[5]==='1'?2*T:T,0,T,0,wz);/* (its own row one stretch: a face with no pier at every tile) */
         if(o[0])top(r,box,'mer',0,T,0,2,wz);if(o[1])top(r,box,'mer',0,T,T-2,T,wz);if(o[2])top(r,box,'mer',0,2,0,T,wz);if(o[3])top(r,box,'mer',T-2,T,0,T,wz);
-        if(kb[0])box('mer',0,T,0,2,wz,wz+r.kerb,km);if(kb[1])box('mer',0,T,T-2,T,wz,wz+r.kerb,km);if(kb[2])box('mer',0,2,0,T,wz,wz+r.kerb,km);if(kb[3])box('mer',T-2,T,0,T,wz,wz+r.kerb,km)},
-        (px,ys,face)=>px>=0&&px<T&&(face?ys>0&&ys<=T:ys>=0&&ys<T),dm?(g,ox,oy)=>DefenceArt.cracks(g,Math.round(ox),Math.round(oy),wz,dv):null,o[1]?(px,ys,z)=>z>wz-SETTLE_ART.back&&ys>=T-2:null);put(m,x*T,y*T,(y+1)*T);
+        if(kb[0])rail(r,box,'mer',0,T,0,2,wz);if(kb[1])rail(r,box,'mer',0,T,T-2,T,wz);if(kb[2])rail(r,box,'mer',0,2,0,T,wz);if(kb[3])rail(r,box,'mer',T-2,T,0,T,wz)},
+        (px,ys,face)=>px>=0&&px<T&&(face?ys>0&&ys<=T:ys>=0&&ys<T),dm?(g,ox,oy)=>DefenceArt.cracks(g,Math.round(ox),Math.round(oy),wz,dv):sl?(g,ox,oy)=>DefenceArt.slit(g,Math.round(ox)+T/2-1,Math.round(oy)+T-Math.round(wz*.62)):null,o[1]||wide&&kb[1]?(px,ys,z)=>z>wz-SETTLE_ART.back&&ys>=T-2:null);put(m,x*T,y*T,(y+1)*T);
       /* (a battlement, not a bare wall; the owner, 2026-12-06: "make sure that the walls is allowed the units to be stacked or
          place on top like archer shooting from above. Or is it a battlement": the parapet along its south edge, the one between
          whoever is on its walk and you, is a piece of its own, crest, standing SETTLE_ART.crest px before its wall: drawn over
          the legs of the man behind it, who was drawn whole over its merlons as if he stood on them. With it the face's top
-         SETTLE_ART.back px under the walk: at half its size on the map its last row is half clear, and his feet showed under it) */
+         SETTLE_ART.back px under the walk: at half its size on the map its last row is half clear, and his feet showed under it.
+         A wide wall's north stretch: its inner rail the same, before whoever stands at it) */
       if(m&&m.crest)put({img:m.crest,dx:m.dx,dy:m.dy},x*T,y*T,(y+1)*T+SETTLE_ART.crest,null,'crest')}
+    /* (its cut corners aslant: each one's model (aslant) cut into strips SETTLE_ART.strip px wide, its own pixels those standing
+       in its square, but on a tile brought down; a strip's crest the parapet between a man on it and you, a southern corner's
+       outer one, a northern one's rail, a strip's width further before it: he stands before every strip he is over) */
+    for(const d of diags){const r=DefenceArt.rowOf(D,d,W),c=d.c*T,sw=SETTLE_ART.strip,R=DefenceArt.aslant(r,d,env,face(r),walk(r),cmat(r)),K=DefenceArt.kept,key='S'+[r.key,face(r),env,d.c,d.k,sw].join();
+      // (a tile of its square, counted from its corner: does its wall stand there; a tile outside its line: one beside it within. whole: all of it stands, its strips kept by its look)
+      const up=(u,v)=>{const i=MapPlan.cell(d,u,v,W);return i>=0&&!!L.ring[i]&&!skip.has(i)},stands=(u,v)=>u+v>=d.c-2?up(u,v):up(u+1,v)||up(u,v+1);let whole=true;for(let v=-1;v<d.c;v++)for(const u of [d.c-1-v,d.c-2-v])if(u>=-1&&u<d.c&&!up(u,v))whole=false;
+      const loc=(px,ys)=>[d.sx>0?px:-1-px,d.sy>0?ys:-1-ys],make=()=>DefenceArt.strips(R,sw,(px,ys)=>{const [u,v]=loc(px,ys);return u>=-2*T&&v>=-2*T&&u<c&&v<c&&stands(Math.floor(u/T),Math.floor(v/T))},
+        (px,ys,z)=>{if(z<=r.z-SETTLE_ART.back)return false;const [u,v]=loc(px,ys);return d.sy>0?!!r.kerb&&u+v>=c-3:u+v<c-2*T+3});
+      if(whole&&!K.has(key))K.set(key,make());
+      for(const q of whole?K.get(key):make()){const o={prop:true,img:q.img,px:d.x*T+q.dx,py:d.y*T+q.dy,y:d.y*T+q.foot,strip:d.k+1};this.pieces.push(o);if(q.crest)this.pieces.push({...o,img:q.crest,y:o.y+SETTLE_ART.crest+sw,part:'crest'})}}
     // (a tile brought down: a heap of its wall's own stones or stakes on it, under whoever stands there (engine/defmodels.js debris))
     for(const i of skip){const x=i%W,y=(i/W)|0,r=rowAt(x,y),v=Math.floor(hs(x,y,S.seed+33)*3);put(DefenceArt.mod([r.key,face(r),env].join()+'|d'+v,96,env,face(r),walk(r),box=>PX.DEFENCE.debris({T,z:r.z,v},box)),x*T,y*T,y*T+1,null,'rubble')}
     // (its towers, each whole, by its row's recipe; none south of an east or west gate; the holder's banner, his realm's device on
     // it, on the two beside a north or south gate; his standard on its great tower's top)
     for(const c of tw){const q=c.q,w=c.wall;if(L.gates.some(g=>(g.side==='W'||g.side==='E')&&q.gate&&q.y===g.y+g.h&&q.x>=g.x&&q.x<g.x+g.w))continue;
       const ban=c.ban=!!c.row.banner&&q.gate&&L.gates.some(g=>(g.side==='N'||g.side==='S')&&q.x>=g.x-1&&q.x<=g.x+g.w&&q.y>=g.y&&q.y<g.y+g.h);
-      const feet=(q.y+1)*T+c.out+.2;
-      put(DefenceArt.mod([c.row.key,w.key,c.mat,c.row.roof?DefenceArt.roof(c).mat:'',c.look.felt||'',env].join()+'|w'+(ban?S.col+S.dev:''),96,env,face(w),walk(w),(box,parts,decals)=>DefenceArt.towers[c.row.look](c,box,parts,decals),null,ban?(g,ox,oy)=>DefenceArt.banner(g,ox+T/2-4,oy+T+c.out-c.z+7,S.col,S.dev):null),q.x*T,q.y*T,feet,D.at(q.x,q.y).name);
-      if(c.row.flag){const b=bannerSprite({k:'banner',col:S.col,dev:S.dev},0);this.pieces.push({prop:true,flag:true,img:b,px:q.x*T+T/2-b.px,py:q.y*T+T/2-c.z-(c.row.roof?c.row.roof[1]:0)-b.py,y:feet+.1})}}
+      const feet=c.y*T+c.T+c.out+.2;
+      put(DefenceArt.mod([c.row.key,w.key,c.mat,c.row.roof?DefenceArt.roof(c).mat:'',c.look.felt||'',env].join()+'|w'+(wide?'2':'')+(ban?S.col+S.dev:''),wide?160:96,env,face(w),walk(w),(box,parts,decals)=>DefenceArt.towers[c.row.look](c,box,parts,decals),null,ban?(g,ox,oy)=>DefenceArt.banner(g,ox+c.T/2-4,oy+c.T+c.out-c.z+7,S.col,S.dev):null),c.x*T,c.y*T,feet,D.at(q.x,q.y).name);
+      if(c.row.flag){const b=bannerSprite({k:'banner',col:S.col,dev:S.dev},0);this.pieces.push({prop:true,flag:true,img:b,px:c.x*T+c.T/2-b.px,py:c.y*T+c.T/2-c.z-(c.row.roof?c.row.roof[1]:0)-b.py,y:feet+.1})}}
     /* (a gate, by its row's recipe, in parts, each drawn by its own ground line (the owner, 2026-12-06: "separated the gate sprite
        into several layers so the gate beam etc can be above player"). floor: its passage's dark, by its far line, so under whoever
        stands in it, and a veil of it over whoever stands deep in it. over: what he passes under, by its near line: a gatehouse, its arch a hole through its picture, its portcullis'
@@ -164,18 +217,24 @@ class DefenceArt{
        from it to the wall's end south of the way (no tower there: it would hide the way)) */
     const part=(img,px,py,feet,part)=>this.pieces.push({prop:true,img,px,py,y:feet,part});
     for(const g of L.gates){const p=D.at(g.x,g.y),row=D.row(p),w=D.wallRow(p);if(!row.look)continue;const broken=Scars.down(L,sc,g),gk=[row.key,w.key,face(w),env].join();
-      if(g.side==='N'||g.side==='S'){const ry=g.side==='N'?g.y+1:g.y,gw=g.w*T,A=row.arch,ax=A?Math.round(gw/2-A[0]/2):0,c={T,row,wall:w,look,gw,z:w.z+row.rise,crown:(...a)=>crown(w,...a)};
-        if(A){part(DefenceArt.dark(A[0],T+5,.55,.35),g.x*T+ax,ry*T-3,ry*T-3,'floor');part(DefenceArt.dark(A[0],T+5,.4,.4),g.x*T+ax,ry*T-3,ry*T+7,'veil')}
-        put(DefenceArt.mod(gk+'|g'+[g.w,broken].join()+(S.shut?'s':''),128,env,face(w),walk(w),box=>DefenceArt.gates[row.look](c,box),null,A?(q,ox,oy)=>DefenceArt.arch(q,Math.round(ox)+ax,Math.round(oy+T+2)-A[1],A,broken?0:S.shut?A[1]-3:5):null),g.x*T,ry*T,(ry+1)*T+2.2,null,'over');continue}
-      const rx=sideCol(g),gh=g.h*T,far=g.y*T,near=far+gh,nt=tw.find(c=>c.q.x===rx&&c.q.y===g.y-1),no=nt?nt.out:0,e=g.side==='W'?-1:1,[lw,lh]=row.leaf,[sw,st,cr]=row.span,pl={wall:'plank',topMat:'plank'},wm={wall:walk(w),topMat:walk(w)};
-      part(DefenceArt.dark(T,gh-no,.34,.34),rx*T,far+no,far,'floor');
-      if(!broken){if(S.shut)put(DefenceArt.mod(gk+'|ls'+[g.side,g.h,no,lh].join(),128,env,'plank','plank',box=>box('gl',e<0?-2:T,e<0?0:T+2,no,gh,0,lh,pl)),rx*T,far,near-.1,null,'leaf');
-        else for(const y0 of [no,gh-2])put(DefenceArt.mod(gk+'|l'+[g.side,lw,lh].join(),96,env,'plank','plank',box=>box('gl',e<0?-lw:T,e<0?0:T+lw,0,2,0,lh,pl)),rx*T,far+y0,far+y0+1.9,null,'leaf')}
-      put(DefenceArt.mod(gk+'|x'+[g.h,no,sw,st,cr?1:0].join(),128,env,face(w),walk(w),box=>{const x0=(T-sw)/2;box('gx',x0,x0+sw,no,gh,w.z-st,w.z,wm);if(cr){crown(w,box,'gm',x0,x0+2,no,gh,w.z);crown(w,box,'gm',x0+sw-2,x0+sw,no,gh,w.z)}}),rx*T,far,near-.05,null,'over');
-      if(nt&&nt.row.banner)part(mkc(9,15,q=>DefenceArt.banner(q,1,1,S.col,S.dev)),e<0?rx*T-no-9:(rx+1)*T+no,far-T/2-nt.z+3,far-T/2,'flag')}
-    for(let y=0;y<W;y++)for(let x=0;x<W;x++)if(ring(x,y)&&rowAt(x,y).watch&&!L.towers.some(t=>t.x===x&&t.y===y)&&hs(x,y,S.seed+77)<SETTLE_ART.sentry)this.sentries.push({sentry:true,x:x*T+T/2,y:(y+1)*T+.5,z:rowAt(x,y).z+SETTLE_ART.back,dir:hs(x,y,S.seed+78)<.5?1:-1,ph:hs(x,y,S.seed+79)*6})}
+      // (a north or south one as deep as its wall: a wide plan's both its rows (dp deep from row gy), else its line's)
+      if(g.side==='N'||g.side==='S'){const gy=wide?g.y:g.side==='N'?g.y+1:g.y,dp=wide?2*T:T,gw=g.w*T,A=row.arch,ax=A?Math.round(gw/2-A[0]/2):0,c={T:dp,row,wall:w,look,gw,z:w.z+row.rise,crown:(...a)=>crown(w,...a)};
+        if(A){part(DefenceArt.dark(A[0],dp+5,.55,.35),g.x*T+ax,gy*T-3,gy*T-3,'floor');part(DefenceArt.dark(A[0],dp+5,.4,.4),g.x*T+ax,gy*T-3,gy*T+dp-9,'veil')}
+        put(DefenceArt.mod(gk+'|g'+[g.w,broken,dp].join()+(S.shut?'s':''),128,env,face(w),walk(w),box=>DefenceArt.gates[row.look](c,box),null,A?(q,ox,oy)=>DefenceArt.arch(q,Math.round(ox)+ax,Math.round(oy+dp+2)-A[1],A,broken?0:S.shut?A[1]-3:5):null),g.x*T,gy*T,gy*T+dp+2.2,null,'over');continue}
+      // (an east or west one across its wall's whole width: from X0 to X1 of its line's column, a wide plan's outer half with it)
+      const rx=sideCol(g),X0=wide&&g.side==='W'?-T:0,X1=wide&&g.side==='E'?2*T:T,gh=g.h*T,far=g.y*T,near=far+gh,nt=tw.find(c=>c.q.x===rx&&c.q.y===g.y-1),no=nt?nt.out:0,e=g.side==='W'?-1:1,[lw,lh]=row.leaf,[s0,st,cr]=row.span,sw=s0+X1-X0-T,pl={wall:'plank',topMat:'plank'},wm={wall:walk(w),topMat:walk(w)};
+      part(DefenceArt.dark(X1-X0,gh-no,.34,.34),rx*T+X0,far+no,far,'floor');
+      if(!broken){if(S.shut)put(DefenceArt.mod(gk+'|ls'+[g.side,g.h,no,lh,X0,X1].join(),128,env,'plank','plank',box=>box('gl',e<0?X0-2:X1,e<0?X0:X1+2,no,gh,0,lh,pl)),rx*T,far,near-.1,null,'leaf');
+        else for(const y0 of [no,gh-2])put(DefenceArt.mod(gk+'|l'+[g.side,lw,lh,X0,X1].join(),96,env,'plank','plank',box=>box('gl',e<0?X0-lw:X1,e<0?X0:X1+lw,0,2,0,lh,pl)),rx*T,far+y0,far+y0+1.9,null,'leaf')}
+      put(DefenceArt.mod(gk+'|x'+[g.h,no,sw,st,cr?1:0,X0].join(),128,env,face(w),walk(w),box=>{const x0=(X0+X1-sw)/2;box('gx',x0,x0+sw,no,gh,w.z-st,w.z,wm);if(cr){crown(w,box,'gm',x0,x0+2,no,gh,w.z);crown(w,box,'gm',x0+sw-2,x0+sw,no,gh,w.z)}}),rx*T,far,near-.05,null,'over');
+      if(nt&&nt.row.banner)part(mkc(9,15,q=>DefenceArt.banner(q,1,1,S.col,S.dev)),e<0?rx*T+X0-no-9:rx*T+X1+no,far-T/2-nt.z+3,far-T/2,'flag')}
+    for(let y=0;y<W;y++)for(let x=0;x<W;x++)if(ring(x,y)&&!fore(x,y)&&!aslant(x,y)&&rowAt(x,y).watch&&!L.towers.some(t=>t.x===x&&t.y===y)&&hs(x,y,S.seed+77)<SETTLE_ART.sentry)this.sentries.push({sentry:true,x:x*T+T/2,y:(y+1)*T+.5,z:rowAt(x,y).z+SETTLE_ART.back,dir:hs(x,y,S.seed+78)<.5?1:-1,ph:hs(x,y,S.seed+79)*6})}
 }
 DefenceArt.kept=new Map();
+// (a cut corner's wall: its line's first tile's row)
+DefenceArt.rowOf=(D,d,W)=>{const i=MapPlan.cell(d,d.c-1,0,W),p=D.at(i%W,(i-i%W)/W);return D.wallRow(p||{k:'tower'})};
+// (an arrow slit, lit: a face's, its top left at (x, y))
+DefenceArt.slit=(g,x,y)=>{rect(g,'#2a2630',x-1,y-1,4,7);rect(g,'#f4c84e',x,y,2,5)};
 /* (a battered wall's cracks, from its walk down its face to its foot, on what is drawn of it. ox, oy: its tile's corner in the
    picture; z: its height; v: which of its two looks: one long crack, or a short one from its top and one from its foot) */
 DefenceArt.cracks=(g,ox,oy,z,v)=>{g.save();g.globalCompositeOperation='source-atop';g.fillStyle='rgba(18,14,12,.55)';const top=oy-z+2,foot=oy+TILE,h=foot-top;

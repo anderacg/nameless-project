@@ -291,7 +291,8 @@ js/world/defences.js  Defences: a holding's defences as pieces (stretches of wal
                       (its own, a holding's def, else its wall level's: a tower's by its place on the ring, a great road's gate's)
 js/world/mapplan.js   MapPlan: a walled holding's walls as they stand on the map, the pieces of its own plan fitted to the land: round its
                       real buildings in its culture's shape, on half tiles; no wall on water, rock, a building or a road; a gate
-                      where each road crosses, an open way where the line is not straight
+                      where each road crosses, an open way where the line is not straight; a wall a whole tile of the map deep
+                      (widen: fore, host, block) and a city's cut corners aslant (diags, zone, southAt)
 js/world/townwalls.js walls round holdings on the map (TOWN_WALL, TownWall; on again since 2026-12-05): MapPlan's ring shut on the
                       router's layer (SHUT bit 4), its pieces drawn among the buildings at half size (DefenceArt); its gates
                       shut to its foes (shutTo), its besiegers' camp outside a gate (camp); on both maps. Fences round
@@ -1858,6 +1859,14 @@ Not changed (left to the owner): gear's value doubles a tier while its stats gro
 - **The ring of a selected man** is at his feet on the walk, not at the wall's foot (`ui/battlehud.js` `drawSelection`).
 - **Not built:** no one stands over a gate's passage (a gate's tiles are shut or open, one level), so the walk is cut at each gate; your men cannot be ordered up before the fight.
 - **Tests:** `tests/ringfight.js`, `tests/scenes.js`.
+
+**A wide deck and slanted corners** (2026-12-06; the owner, with two pictures: "the wall with battlement should be bigger the wall should also have diagonal variant"; `world/mapplan.js` `MapPlan#widen`, `fore`, `host`, `block`, `zone`, `diags`, `MapPlan.southAt`; `world/townwalls.js` `TOWN_WALL.deck`, `diag`; `gfx/scenedraw.js` `DefenceArt.aslant`, `strips`; `data/defences.js` `rail`, `slit`; `data/scenes.js` `SETTLE_ART.strip`; `battle/ringworks.js`; `engine/model.js` `prism`; design, `doc/HOLDING_VARIANTS_DESIGN.md` §6 "A wide deck and slanted corners"):
+- **A wall is a whole tile of the map deep** (it was half): its line where it was, its outer half (`fore`) added on the tiles the line shuts already, so routes, roads and gates are unchanged. Two men stand abreast on it.
+- **An outer battlement and a lower inner rail** on stone walls (`rail`), a lit arrow slit on each south face (`slit`). Towers stand on a whole tile; gatehouses are as deep as the wall.
+- **A city's cut corners run aslant** (`diags`): one model a corner, drawn in strips 4 px wide, each with its own ground line, so depth is right all along it. A round wall stays stepped.
+- **In an assault** the deck is walked two deep; shooters are posted on the half at the parapet; ladders and stairs keep to straight stretches where they can.
+- **Not built:** a slanted stretch is thinner than a straight one (71%) and shows no damage; a round wall is not a curve; no stairs drawn.
+- **Tests:** `tests/townwalls.js` (the wide wall shuts what the thin one did; the slant meets the straight walls; strips and their ground lines), `tests/ringfight.js` (the deck two deep).
 
 ## Developer console and battle laboratory
 

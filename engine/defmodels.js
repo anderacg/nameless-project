@@ -49,7 +49,7 @@
   PX.DEFENCE={styles:{},towers,gates,roof,debris};
   PX.registerDefenceStyle=(name,rows)=>{if(PX.DEFENCE.styles[name])throw new Error('the defences of '+name+' are registered already');PX.DEFENCE.styles[name]=rows;return rows};
   // ---- the cultures (the owner's sheet of the five cultures' holdings, 2026-12-05)
-  const white={mat:'leagueStone'},pale={mat:'sylvanStone',crown:[2,4,3]},dark={crown:[7,3,2]},stakes={mat:'stakes',top:'plank',crownMat:'log',crown:[2,4,2]};
+  const white={mat:'leagueStone'},pale={mat:'sylvanStone',crown:[2,4,3]},dark={crown:[7,3,2]},stakes={mat:'stakes',top:'plank',crownMat:'log',crown:[2,4,2],rail:null,slit:0};
   PX.registerDefenceStyle('vale',{});
   PX.registerDefenceStyle('league',{wall:{stone:white,great:white},tower:{square:{look:'roofed',roof:['pyramid',9,'leagueTeal']},great:{look:'roofed',roof:['pyramid',17,'leagueTeal']},
     gatetower:{look:'roofed',roof:['pyramid',11,'leagueTeal']},corner:{look:'roofed',up:4,roof:['pyramid',13,'leagueTeal']},mid:{look:'roofed',roof:['pyramid',6,'leagueTeal']}}});

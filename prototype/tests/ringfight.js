@@ -39,9 +39,14 @@ Kit.suite(({ok,info})=>{
    const u=on[0],i=t.tIx(T2,u.x,u.y),rm=T2.rangeMul(i),two=on.length>1?w.cover(u,on[1]):1;
    ok(T2.lvl[i]===w.g0[i]+w.L&&rm>=1+HL.range*w.L-1e-9&&w.cover(u,{x:w.you.x,y:w.you.y,team:0})===SW.cover&&two===1&&w.cover({x:w.you.x,y:w.you.y,team:1},u)===1,
     'shooting from above: '+w.L+' levels up, his range times '+rm.toFixed(2)+'; a shot loosed below does him '+SW.cover+' of its harm, one from the walk all of it, and his the man below all of it');
-   const tws=[];for(let j=0;j<S*S;j++)if(w.K[j]===2)tws.push(j);const [,oy]=p.px(0,0),TT=t.TILE,pic=j=>{const hx=j%S,hy=(j-hx)/S;return p.art.pieces.find(q=>q.piece&&q.px<=hx*TT+TT/2&&q.px+q.img.width>hx*TT+TT/2&&q.y>(hy+1)*TT&&q.y<(hy+1)*TT+12)};
+   const tws=[];for(let j=0;j<S*S;j++)if(w.K[j]===2)tws.push(j);const [,oy]=p.px(0,0),pic=j=>{const q=p.block[j]?p.towers[p.block[j]-1]:{x:j%S,y:(j-j%S)/S},n=p.def.at(q.x,q.y).name;return p.art.pieces.find(o=>o.piece===n)};/* (a tower its whole tile of the map: the picture of the one whose top it is) */
    const open=tws.filter(j=>!w.towerAt(j).roof),good=j=>{const tw=w.towerAt(j),m=w.mid(j%S,(j/S)|0),f=w.footOf(m),q=pic(j);let lz=0;w.cells(j%S,(j/S)|0,c=>{lz=T2.lift[c]});return lz===tw.z&&(tw.roof?lz===w.z&&(!q||f<oy+q.y/2-1):lz>=w.z&&!!q&&f>oy+q.y/2-1)};
    ok(tws.length>0&&tws.every(good),'a tower\'s top: a man on an open one drawn up by its own height, before its picture ('+open.length+' of '+tws.length+'; '+[...new Set(open.map(j=>w.towerAt(j).z))].join(', ')+' px); in a roofed one behind it, at the walk\'s height')}
+  /* ---- a deck, not a ledge (the owner, 2026-12-06, with a board of a wall-walk: "the wall with battlement should be bigger"):
+     the walk its wall's whole width, two half tiles deep, its shooters on the half at the parapet, the way past behind them */
+  {const fore=[],line=[];for(let j=0;j<S*S;j++)if(w.K[j]===1)(p.fore[j]?fore:line).push(j);const on=b.units.filter(u=>u.team!==0&&u.hp>0&&w.K[w.half(u.x,u.y)]===1),k=w.n*cs;
+   const outer=u=>{const s=w.secs[w.secOf[w.half(u.x,u.y)]];return !w.high(u.x+s.nx*k,u.y+s.ny*k)},same=fore.every(j=>{const hj=p.host[j];return hj>=0&&p.ring[hj]&&p.tile(j%S,(j-j%S)/S)===p.tile(hj%S,(hj-hj%S)/S)&&w.secOf[j]===w.secOf[hj]});
+   ok(fore.length>20&&same&&on.length>0&&on.every(outer),'a deck two half tiles deep: '+fore.length+' half tiles of its outer half raised with the '+line.length+' of its line, each its line\'s own stretch; its '+on.length+' shooters on the half at the parapet')}
   // ---- the ways in: the ladders and the stairs, till a gate is broken or a stretch falls
   const flagIn=w.within(w.flag),by=()=>t.wayLen(w.you,w.flag);
   {const l0=by();for(const l of w.lad)w.throwDown(l);const l1=by();for(const l of w.lad)w.raiseUp(l);const l2=by();

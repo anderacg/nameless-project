@@ -38,6 +38,8 @@
 //   storeys), windows and door; dwellings: those whose role is home.
 //   parts (local px, the cell's middle at u = v = 0; a part's dw is its building, an index into spec.dwellings):
 //     {k:'box', name, u:[u0,u1], v:[v0,v1], z:[z0,z1], wall, frame, foot, rail}: walls 'name.S' (the front, +v), N, E (+u), W
+//     {k:'prism', name, pts:[[u,v],...], z:[z0,z1], wall, top, topMat}: a box on any convex plan, its walls 'name.0', 'name.1'... by
+//       its edges (a holding's wall across a cut corner, prototype gfx/scenedraw.js DefenceArt)
 //     {k:'roof', on:boxName, form:'gable'|'hip'|'shed'|'flat'|'vault'|'leaf', axis:'u'|'v' (the ridge), rise, mat, o, ov (overhang
 //       at the eaves and at the verges, steps), lip (px), finial, hi ('b1': a shed high at the front), parapet, merlons (flat), sweep,
 //       curl, vmat (leaf)}
@@ -131,6 +133,12 @@
   function box(F,G,p,B){const {U0,U1,V0,V1,Z0,Z1}=B,o=(side,out)=>({mat:p.wall,name:p.name+'.'+side,frame:p.frame,foot:p.foot,rail:p.rail,out:G.dir(...out),hz:Z1-Z0,part:p.name,flat:p.flat,cap:p.cap,fine:p.thin||p.fine||U1-U0<=1||V1-V0<=1});
     wall(F,G,U0,V1,U1,V1,Z0,Z1,o('S',[0,1]));wall(F,G,U1,V0,U0,V0,Z0,Z1,o('N',[0,-1]));wall(F,G,U1,V1,U1,V0,Z0,Z1,o('E',[1,0]));wall(F,G,U0,V0,U0,V1,Z0,Z1,o('W',[-1,0]));
     if(p.top)face(F,[G.W(U0,V0,Z1),G.W(U1,V0,Z1),G.W(U1,V1,Z1),G.W(U0,V1,Z1)],{cls:p.topCls||'top',mat:p.topMat||p.wall,out:[0,0,1],O:G.W(U0,V1,Z1),eu:G.dir(1,0),su:1/G.step,ev:G.dir(0,-1),fw:U1-U0,fh:V1-V0,part:p.name,flat:p.flat,fine:p.thin||p.fine||U1-U0<=1||V1-V0<=1})}
+  // a prism: a wall on each edge of its convex plan (named by the edge's number) and its top: a wall that runs aslant
+  function prism(F,G,p){const P=p.pts.map(([u,v])=>[G.U(u),G.V(v)]),n=P.length,Z0=G.Z(p.z[0]),Z1=Math.max(G.Z(p.z[1]),Z0+(p.thin?1:2)),cu=P.reduce((a,q)=>a+q[0],0)/n,cv=P.reduce((a,q)=>a+q[1],0)/n,fine=p.thin||p.fine;
+    P.forEach((a,i)=>{const b=P[(i+1)%n],eu=b[0]-a[0],ev=b[1]-a[1],s=ev*((a[0]+b[0])/2-cu)-eu*((a[1]+b[1])/2-cv)<0?-1:1;
+      wall(F,G,a[0],a[1],b[0],b[1],Z0,Z1,{mat:p.wall,name:p.name+'.'+i,frame:p.frame,foot:p.foot,rail:p.rail,out:G.dir(s*ev,-s*eu),hz:Z1-Z0,part:p.name,flat:p.flat,cap:p.cap,fine})});
+    if(!p.top)return;const us=P.map(q=>q[0]),vs=P.map(q=>q[1]),U0=Math.min(...us),V1=Math.max(...vs);
+    face(F,P.map(q=>G.W(q[0],q[1],Z1)),{cls:p.topCls||'top',mat:p.topMat||p.wall,out:[0,0,1],O:G.W(U0,V1,Z1),eu:G.dir(1,0),su:1/G.step,ev:G.dir(0,-1),fw:Math.max(...us)-U0,fh:V1-Math.min(...vs),part:p.name,flat:p.flat,fine})}
   // a roof over a box's plan B: the ridge along a (u or v), across b; o its overhang at the eaves and ov at the verges (steps: 0
   // where a house shares its wall with the next), e its lip (px), R its rise
   function roof(F,G,r,B,bp){
@@ -388,6 +396,7 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
     for(const p of parts){const n0=F.length;
       if(p.k==='box'){const B={U0:G.U(p.u[0]),U1:G.U(p.u[1]),V0:G.V(p.v[0]),V1:G.V(p.v[1]),Z0:G.Z(p.z[0]),Z1:G.Z(p.z[1])};if(B.U1<=B.U0)B.U1=B.U0+1;if(B.V1<=B.V0)B.V1=B.V0+1;if(B.Z1<=B.Z0+1&&!p.thin)B.Z1=B.Z0+2;boxes[p.name]=B;box(F,G,p,B);if(!B.Z0&&p.wall!=='stakes')base.push(rect(B))}
       else if(p.k==='roof')roof(F,G,p,boxes[p.on],parts.find(q=>q.name===p.on));
+      else if(p.k==='prism')prism(F,G,p);
       else if(p.k==='tower'){tower(F,G,p);if(!G.Z(p.z[0])){const c=G.W(G.U(p.c[0]),G.V(p.c[1]),0),r=(p.r||p.w/2)*Math.min(G.sc.u,G.sc.v)*(G.d&&!p.round?R2:1);base.push(Array.from({length:12},(_,i)=>[c[0]+Math.cos(i*Math.PI/6)*r,c[1]+Math.sin(i*Math.PI/6)*r*G.K,0]))}}
       // a fence: posts every few steps and a rail between them, here and there a rail missing, a gap for a gate; a bed: a low box of
       // soil, its crop in rows (or water: a mill's race); both low and flat, unoutlined

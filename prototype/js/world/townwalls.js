@@ -15,8 +15,9 @@
    shape may grow by to hold its buildings; apart: the least half tiles between a tower where a wall ends and any other; shift: the tiles a side may move off a road that runs along it, tried in turn (out; in: negative; three out since 2026-12-06: Karn Hold's north wall, close behind its citadel once its houses stood round its heart, lay on a track for ten tiles, a row of gates, its works a tile and two out); merge: gates with this
    many tiles between them at most are one; wide: a gate's most tiles. clear: the tiles either side of its line kept clear of the
    woods. alarm: an army at war with it marching on it this near its walls (tiles), or you its foe outside them, shuts its gates; camp:
-   its besiegers' camp this far out of a gate (tiles) */
-const TOWN_WALL={on:true,fences:false,pad:[1,1,2,1],land:2,grow:6,apart:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3};
+   its besiegers' camp this far out of a gate (tiles); deck: its wall its whole tile of the map, a deck two half tiles deep
+   (MapPlan#widen; off: half a tile thick, as till 2026-12-06); diag: its cut corners drawn aslant (off: a stair of half tiles) */
+const TOWN_WALL={on:true,fences:false,pad:[1,1,2,1],land:2,grow:6,apart:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3,deck:true,diag:true};
 /* (the owner, 2026-11-06: "the wall may be based on the holdings as well, if very poor they may start from none; think it like an
    upgrade") a fence: a wattle fence round a holding with no walls (fenceOf: t.fence once set), the first step before a palisade,
    drawn and blocking as a wall is but no wall in a fight (no siege, no defender's level). At the start (fenceStart), by what it
@@ -72,7 +73,7 @@ class TownWall{
   static ents(t,ents,cam){const r=TownWall.of(t);if(!r)return;const u=1/sceneRes();
     for(const q of TownWall.art(t,r)){const X=q.x-cam.x,Y=q.y-cam.y;if(X>VW||X+q.w<0||Y-q.up>VH||Y+q.h<0||!seenTile(q.tx,q.ty))continue;
       ents.push({x:q.x+q.w/2,ly:q.foot-1,y:q.foot-1,f:()=>{const x=Math.round(X/u)*u,y=Math.round(Y/u)*u;if(!q.crest)ctx.drawImage(q.img,x,y,q.w,q.h);if(q.solid)depthPic(scaledPic(q.img,.5),x,y,q.fr)}})}}
-  // (its picture's pieces on the map: [{img, x, y, w, h (px), up (its ground's lift), foot (its ground line), tx, ty (its foot's tile), solid: it stands (not a
+  // (its picture's pieces on the map: [{img, x, y, w, h (px), up (its ground's lift), foot (its ground line), tx, ty (its foot's tile), strip: a strip of a cut corner drawn aslant (its corner +1), solid: it stands (not a
   // passage's dark, a banner, rubble), crest: a wall's south parapet, its wall's own pixels, not drawn again: only a picture of the
   // depth's before the men on its walk (battle/ringworks.js footOf), fr: its ground line's row in its picture}]; in its holder's colours as you last saw them, its
   // gates shut while they are (holdShut) and while it is stormed, a breach an assault left open in it, and what has fallen in the
@@ -82,6 +83,6 @@ class TownWall{
     const A=DefenceArt.of({lay:p,W:p.S,clim:t.clim||climAt(t.x,t.y),cul:p.cul,wall:p.wall,seed:t.seed,col,dev:t.owner?facDev(t.owner):null,shut:!!HOLD_SHUT.ring.get(t)?.closed||!!fight,flat:true},fight?fight.pic:Scars.of(t));
     if(!A.map){const [ox,oy]=p.px(0,0),lift=typeof liftAt==='function'?liftAt:()=>0;
       // (what an assault left (scene/settlement.js Scars) is its drawing's own: a heap where a tile was brought down, a battered one cracked)
-      A.map=A.pieces.map(q=>{const w=q.img.width/2,h=q.img.height/2,x=ox+q.px/2,foot=oy+q.y/2;return{img:q.img,x,y:oy+q.py/2,up:lift(x+w/2,foot-1),w,h,foot,solid:!!q.prop&&!q.flag&&(!q.part||q.part==='over'||q.part==='leaf'||q.part==='crest'),crest:q.part==='crest',fr:Math.round(foot-oy-q.py/2)-1,tx:Math.floor((x+w/2)/TILE),ty:Math.floor((foot-1)/TILE)}})}
+      A.map=A.pieces.map(q=>{const w=q.img.width/2,h=q.img.height/2,x=ox+q.px/2,foot=oy+q.y/2;return{img:q.img,x,y:oy+q.py/2,up:lift(x+w/2,foot-1),w,h,foot,solid:!!q.prop&&!q.flag&&(!q.part||q.part==='over'||q.part==='leaf'||q.part==='crest'),crest:q.part==='crest',strip:q.strip||0,fr:Math.round(foot-oy-q.py/2)-1,tx:Math.floor((x+w/2)/TILE),ty:Math.floor((foot-1)/TILE)}})}
     return A.map}
 }

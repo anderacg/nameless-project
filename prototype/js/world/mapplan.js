@@ -32,7 +32,7 @@ class MapPlan{
     let cut=g>X.grow?0:deep(b);b=this.off(b,cut);
     // (a cut corner a road crosses: square, and laid again)
     const bad=this.lay(b,cut);if(bad.length){cut=[0,1,2,3].map(k=>bad.includes(k)?0:cut);this.lay(b,cut)}
-    this.gateways();this.stand();Defences.cut(this);this.def=new Defences(this,wall,cul);
+    this.gateways();this.stand();this.widen();Defences.cut(this);this.def=new Defences(this,wall,cul);
     // (on the map: the tiles its walls shut (a building in its line shuts its own), each gate's and open way's own, and its rim's
     // box, tiles. Every other tile of its line a walker could cross (a run of wall not built, a stream or a shore shallow enough to
     // wade: map.js walkTile) is a way in too: shut with its gates)
@@ -87,7 +87,7 @@ class MapPlan{
     for(const [s,a,p,line] of [['N',lx,ly,R.y0],['S',lx,ly,R.y1],['W',ly,lx,R.x0],['E',ly,lx,R.x1]])if(line>>1===p>>1&&this.span(s,a,2))return{side:s,a,w:2};return null}
   // (its line on the box b, and where the roads cross it; back: the cut corners (0 nw, 1 ne, 2 se, 3 sw) a crossing has no gate at)
   lay(b,cut){const F=this.form(b,cut),{S,ox,oy,B,shape}=F,inside=shape.inside,ring=new Uint8Array(S*S),full=new Uint8Array(S*S),R={x0:B.x0-1,y0:B.y0-1,x1:B.x1+1,y1:B.y1+1};
-    Object.assign(this,{S,ox,oy,ring,full,inside,shape,rim:R,cut:B.c});
+    Object.assign(this,{S,ox,oy,ring,full,inside,shape,rim:R,cut:B.c,B});
     for(let y=0;y<S;y++)for(let x=0;x<S;x++){if(inside(x,y))continue;let near=false;for(let j=-1;j<=1&&!near;j++)for(let i=-1;i<=1;i++)if(inside(x+i,y+j)){near=true;break}if(near)full[y*S+x]=1}
     // (the land: no wall on water or rock, off the map, or where a building stands in its line)
     for(let i=0;i<S*S;i++)if(full[i]){const w=this.tile(i%S,(i/S)|0);if(w>=0&&passable(tiles[w])&&!MapPlan.built(w))ring[i]=1}
@@ -138,6 +138,35 @@ class MapPlan{
     for(const [x,y,gap=2] of this.shape.towers)if(free(x,y,gap))this.towers.push({x,y});
     for(let y=0;y<S;y++)for(let x=0;x<S;x++){if(!this.at(x,y))continue;let n=0;for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]])if(this.at(x+i,y+j)||this.gates.some(g=>x+i>=g.x&&x+i<g.x+g.w&&y+j>=g.y&&y+j<g.y+g.h))n++;if(n<2&&free(x,y,X.apart))this.towers.push({x,y,end:true})}
     const gx=hs(this.seed,3,7)<.5?R.x0:R.x1,q=this.towers.filter(q=>!q.gate).sort((a,d)=>Math.abs(a.x-gx)+2*Math.abs(a.y-R.y0)-Math.abs(d.x-gx)-2*Math.abs(d.y-R.y0))[0];if(q)q.great=true}
+  /* (its wall's whole width; the owner, 2026-12-06, with two boards of a wall-walk and a walled town: "the wall with battlement
+     should be bigger the wall should also have diagonal variant". Its line (ring) is half a tile thick and stands on the inner
+     half of its tile of the map: the wall is that tile whole (TOWN_WALL.deck). fore: the half tiles of a tile its line stands on
+     that are not within it, nor its line's: its outer half, so it shuts the tiles it ever did (none on a tile left open under a
+     road: pass). host: a fore half tile's own of the line (its stretch, its piece). block: a tower stands on its whole tile:
+     each half tile's tower, its place in towers +1.
+     diags (TOWN_WALL.diag): its cut corners (scene/trace.js TRACES.cut): each drawn as one straight stretch aslant, not a
+     stair of half tiles, where its line stands (gfx/scenedraw.js DefenceArt: cut off where it does not, water, rock, a building,
+     an open way). Each {k: nw, ne, se, sw; c: its depth; x, y: its box's corner, a point of the grid; sx, sy: the way from it
+     into the box}: the band from c-2 to c half tiles in from the corner, counted across and down together, so as deep north to
+     south as a straight stretch and joined to one square on; it lies over the line's own half tiles. zone: each half tile's
+     corner +1, the square the band crosses; no fore in it) */
+  widen(){const S=this.S,ring=this.ring,B=this.B,X=TOWN_WALL,fore=this.fore=new Uint8Array(S*S),host=this.host=new Int32Array(S*S).fill(-1),block=this.block=new Uint8Array(S*S),zone=this.zone=new Uint8Array(S*S),pass=new Set(this.pass);this.diags=[];
+    if(this.wall<=0||!X.deck)return;
+    if(X.diag&&TRACES[this.trace].corners){const cs=B.cs||[B.c,B.c,B.c,B.c];[[B.x0,B.y0,1,1],[B.x1+1,B.y0,-1,1],[B.x1+1,B.y1+1,-1,-1],[B.x0,B.y1+1,1,-1]].forEach(([x,y,sx,sy],k)=>{const c=cs[k];if(!c)return;
+      const d={k,c,x,y,sx,sy},cells=[];let ok=true,any=false;
+      for(let v=-2;v<c&&ok;v++)for(let u=-2;u<c;u++){const i=MapPlan.cell(d,u,v,S);if(i<0){ok=false;break}cells.push(i);if(ring[i])any=true}
+      if(ok&&any){this.diags.push(d);for(const i of cells)zone[i]=this.diags.length}})}
+    // (its outer half: beside its line first, then a corner's own)
+    for(const near of [true,false])for(let i=0;i<S*S;i++){if(!ring[i]||zone[i])continue;const x=i%S,y=(i-x)/S;if(pass.has(this.tile(x,y)))continue;
+      for(const [a,b] of near?[[x^1,y],[x,y^1]]:[[x^1,y^1]]){const j=b*S+a;if(a<0||b<0||a>=S||b>=S||ring[j]||this.full[j]||fore[j]||zone[j]||this.inside(a,b))continue;fore[j]=1;host[j]=i}}
+    this.towers.forEach((q,n)=>{for(const [a,b] of [[q.x&~1,q.y&~1],[q.x|1,q.y&~1],[q.x&~1,q.y|1],[q.x|1,q.y|1]]){const j=b*S+a;if(a<S&&b<S&&(ring[j]||fore[j]))block[j]=n+1}})}
+  // (a cut corner d's half tile (u, v), counted from its corner into the box, on a grid S a side: its index, -1 off it)
+  static cell(d,u,v,S){const x=d.sx>0?d.x+u:d.x-1-u,y=d.sy>0?d.y+v:d.y-1-v;return x<0||y<0||x>=S||y>=S?-1:y*S+x}
+  // (the wall there: its line or its outer half)
+  body(x,y){const S=this.S;return x>=0&&y>=0&&x<S&&y<S&&(!!this.ring[y*S+x]||!!this.fore[y*S+x])}
+  /* (a cut corner drawn aslant, d: its band's south edge at X, px of its plan (16 a half tile), from the plan's corner: a northern
+     corner's inner edge, a southern one's outer. What stands on its walk is drawn before it, battle/ringworks.js footOf) */
+  static southAt(d,X){const T=TILE,u=d.sx*(X-d.x*T),c=d.c*T;return d.sy>0?d.y*T+Math.min(c,c-u):d.y*T-(c-2*T-u)}
   // (a tile of the map on its grid: its first half tile [x, y]; its ring's half tiles on it: [index])
   spot(w){return[2*(w%MW-this.ox),2*(Math.floor(w/MW)-this.oy)]}
   under(w){const S=this.S,[x,y]=this.spot(w),o=[];for(const [i,j] of [[0,0],[1,0],[0,1],[1,1]])if(this.at(x+i,y+j))o.push((y+j)*S+x+i);return o}

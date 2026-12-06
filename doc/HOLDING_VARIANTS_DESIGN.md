@@ -1,6 +1,6 @@
 # Holdings: variants, gates, entry and the siege on the map
 
-Status: **steps 1 to 4 built, step 5 built in part** (2026-12-06: the ring's faults, gates in parts, §3 "As built"; the five who come in with you, §5 "As built"; the assault as a fight on the map, §6 "As built"; towers by their place and a piece's three states, §4 "As built"; a holding's heart and three forms, §2 "As built": its sites, its other variants and each culture's own hall are left; the battlement and the men on it, §6 "The battlement"). The owner: "Now to improve the layout and variants. Can you check the design from codex and plan, design on your end about what you will do? Also you can suggest what to do with world building engines etc. i want the siege battle have the same world map detail not a bland look and squared. But the design is just a design, dont follow every steps if there's any looks weird or not realistic". Then: "the gate sprite into several layers so the gate beam etc can be above player", "check the blocking whether walls are block correctly", "when player have big army, they wont let you go in, you need to select only up to 5 companions". The owner answered §9's four questions the same day (all yes) and asked why the siege was to have a map of its own at all: §6 is rewritten for it, the assault a fight on the world map.
+Status: **steps 1 to 4 built, step 5 built in part** (2026-12-06: the ring's faults, gates in parts, §3 "As built"; the five who come in with you, §5 "As built"; the assault as a fight on the map, §6 "As built"; towers by their place and a piece's three states, §4 "As built"; a holding's heart and three forms, §2 "As built": its sites, its other variants and each culture's own hall are left; the battlement and the men on it, §6 "The battlement"; a wall a whole tile of the map deep and its cut corners aslant, §6 "A wide deck and slanted corners"). The owner: "Now to improve the layout and variants. Can you check the design from codex and plan, design on your end about what you will do? Also you can suggest what to do with world building engines etc. i want the siege battle have the same world map detail not a bland look and squared. But the design is just a design, dont follow every steps if there's any looks weird or not realistic". Then: "the gate sprite into several layers so the gate beam etc can be above player", "check the blocking whether walls are block correctly", "when player have big army, they wont let you go in, you need to select only up to 5 companions". The owner answered §9's four questions the same day (all yes) and asked why the siege was to have a map of its own at all: §6 is rewritten for it, the assault a fight on the world map.
 
 **Readers:** the owner, and the agents who build on it.
 
@@ -304,6 +304,30 @@ The owner: "make sure that the walls is allowed the units to be stacked or place
 - A man charging on his own makes for the wall's foot under the defender he wants unless a way in is near; a unit under orders goes by the ways in.
 - Stones in flight are drawn under the men; the defenders' mangonel and a battered stretch's cracks are not drawn; the passage's dark does not darken men in it.
 - An assault begun with your band inside the ring is not handled (it cannot happen in play).
+
+### A wide deck and slanted corners (2026-12-06)
+
+The owner, with two pictures (a board of a wall's walk, a walled town on the map): "Recheck the design and can you makenit look similar to them the wall with battlement should be bigger the wall should also have diagonal variant".
+
+**What the pictures show, against what was built:** a deck two or three men deep between an outer parapet and a lower inner rail; lit arrow slits in a tall face; towers wider than the wall; on the map, a town's wall running aslant at its corners. Ours was half a tile of the map deep (one man), with a parapet on the outside only, and a cut corner was a stair of square steps.
+
+| What | How |
+|---|---|
+| A deck two half tiles deep | `MapPlan#widen` (`TOWN_WALL.deck`): the line stays where it was, on the inner half of its tile of the map; the wall is now that whole tile. `fore`: the outer half tiles; `host`: each one's half tile of the line. Only on tiles the line shuts already: the router, the roads and the gates are as before (tested with `deck` off against on). In the streets a `fore` tile is solid. |
+| Slanted corners | `TOWN_WALL.diag`: each cut corner (`TRACES.cut`: the cities) is one band from `c-2` to `c` half tiles in from the corner (`MapPlan#diags`, `zone`), as deep north to south as a straight stretch, so it meets one square on. It lies over the line's own half tiles: nothing else moves. |
+| Its picture | One model for the corner whole (`DefenceArt.aslant`; the engine's new part, `prism`: a box on any convex plan), cut into strips `SETTLE_ART.strip` (4 px) wide, each with its own ground line (`DefenceArt.strips`), so a man before or behind it is drawn right all along it. A south corner's parapet and a north corner's rail are strips of their own, before whoever is on the walk. |
+| Outer parapet, inner rail | `DEFENCES` `rail` (stone and great: merlons `[3,2,5]` on the `kerb`): the deck's inner edge has a lower crenellated rail, its outer edge the battlement. A palisade has none. |
+| Arrow slits | `DEFENCES` `slit` (4 px, lit): one on each south face of a stone wall. |
+| Towers | A tower stands on its whole tile of the map (`MapPlan#block`), twice as wide as it was; a north or south gatehouse is as deep as the wall, an east or west one across both its columns. |
+| The fight | `RingWorks`: the deck is walked two deep (`fore` tiles are walk), a tower's four half tiles its top. A shooter is posted on the half tile at the parapet only (`post`). Ladders go to straight stretches first, stairs too. A man's depth on a slanted stretch is the band's own ground line there (`MapPlan.southAt`). |
+
+**Not built:**
+- **A slanted stretch is 71% as thick as a straight one**, by the same count of half tiles. Thicker, it would shut tiles the line does not, and the router's shut tiles are a fingerprint.
+- **A round wall stays stepped** (the elves' and the Horde's castles, `TRACES` with no `corners`): its steps are whole tiles now, not a curve.
+- **A corner partly walled** (a river or a building in its line) is cut off square where the wall ends.
+- **A slanted stretch shows no damage**: battered or fallen, it is drawn whole or not at all, by its line's tiles.
+- **No stairs drawn** on the inside; no walk over a gate (above); no banners on a wall's face (gatehouses and towers carry them).
+- **Wall heights are as they were** (stone 22 px, great 26): taller, a wall hides the street behind it on a phone.
 
 ## 7. The engines
 

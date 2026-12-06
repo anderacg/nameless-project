@@ -33,6 +33,7 @@ class MapLayout extends HoldingPlan{
     // (the ground, a tile of the map two a side: its ring; water; rock)
     for(let y=0;y<S;y++)for(let x=0;x<S;x++){const i=y*S+x,w=this.world(x,y),k=w<0?T_WATER:tiles[w];
       if(p.at(x+dx,y+dy)){this.ring[i]=1;T[i]=S_SOLID}
+      else if(p.body(x+dx,y+dy))T[i]=S_SOLID;/* (its wall's outer half, MapPlan#widen) */
       else if(k===T_WATER||k===T_FORD)T[i]=S_WATER;
       else if(k===T_MOUNT){T[i]=S_SOLID;if(!((x+dx)&1)&&!((y+dy)&1))this.deco.push({k:'rock',x,y,v:Math.floor(hsd(x,y,3)*6)})}
       else T[i]=S_GROUND}
@@ -43,6 +44,10 @@ class MapLayout extends HoldingPlan{
     // (its gates and towers, the map's own; a gate's tiles a street through the wall)
     for(const g of p.gates){const q={side:g.side,a:g.a-(g.side==='N'||g.side==='S'?dx:dy),x:g.x-dx,y:g.y-dy,w:g.w,h:g.h,road:g.road};this.gates.push(q);for(let j=q.y;j<q.y+q.h;j++)for(let i=q.x;i<q.x+q.w;i++)if(at(i,j)!==S_WATER&&at(i,j)!==S_PIER)set(i,j,S_PATH)}
     for(const q of p.towers)this.towers.push({...q,x:q.x-dx,y:q.y-dy});
+    // (its wall's whole width, the map's own: MapPlan#widen, on this grid)
+    {const N=S*S,here=j=>{const a=j%p.S-dx,b=(j-j%p.S)/p.S-dy;return a<0||b<0||a>=S||b>=S?-1:b*S+a};this.fore=new Uint8Array(N);this.host=new Int32Array(N).fill(-1);this.block=new Uint8Array(N);this.zone=new Uint8Array(N);
+      for(let j=0;j<p.S*p.S;j++){const i=here(j);if(i<0)continue;this.fore[i]=p.fore[j];this.block[i]=p.block[j];this.zone[i]=p.zone[j];if(p.host[j]>=0)this.host[i]=here(p.host[j])}
+      this.diags=p.diags.map(d=>({...d,x:d.x-dx,y:d.y-dy}))}
     this.cutPieces();this.def=new Defences(this,this.wall,this.cul);
     // (its buildings: each lot of its own on the plan, its footprint the front of its tiles (the rows behind it its picture stands
     // over); a nook's small thing its whole tile, with no door)

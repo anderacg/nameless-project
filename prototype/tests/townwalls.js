@@ -80,6 +80,26 @@ Kit.suite(({ok,info})=>{
      if(q.k==='tower'&&!q.great&&D.type(q)!==(DF.base.at[q.place]||DF.base.tower)[lv])odd.push(x.name+' '+q.name)
      if(q.k==='tower'&&(q.place==='road')!==!!(q.of.gate&&q.of.road))odd.push(x.name+' '+q.name+' place')}}
    ok(!odd.length&&roads>0&&n.road>0&&n.corner>0,'on the map: a tower\'s type by its place ('+Object.keys(n).map(k=>n[k]+' '+k).join(', ')+'), '+roads+' of '+gates+' gates a great road\'s, the greater gate and gate towers there'+(odd.length?'; not: '+odd.slice(0,5).join(', '):''))}
+  /* ---- a wall as wide as a deck, and aslant across a cut corner (the owner, 2026-12-06, with two boards: "the wall with
+     battlement should be bigger the wall should also have diagonal variant") */
+  {const TT=t.TILE,SA=t.SETTLE_ART,cities=walled.filter(z=>plan(z).diags.length),bad=[];let fores=0,ds=0;
+   for(const z of walled){const p=plan(z),S=p.S,sh=new Set(p.shut);for(let j=0;j<S*S;j++){if(!p.fore[j])continue;fores++;const x=j%S,y=(j-x)/S,hj=p.host[j];
+     if(p.inside(x,y)||p.full[j]||p.zone[j]||hj<0||!p.ring[hj]||p.tile(x,y)!==p.tile(hj%S,(hj-hj%S)/S)||!sh.has(p.tile(x,y)))bad.push(z.name+' '+x+','+y)}
+    for(let j=0;j<S*S;j++)if(p.block[j]){const q=p.towers[p.block[j]-1];if(p.tile(j%S,(j-j%S)/S)!==p.tile(q.x,q.y)||!p.body(j%S,(j-j%S)/S))bad.push(z.name+' tower '+j)}}
+   // (off: the wall half a tile thick, a cut corner a stair; the same line, towers, gates and tiles shut either way)
+   const same=walled.filter(z=>{const p=plan(z);X.deck=false;let q;try{q=new t.MapPlan(z)}finally{X.deck=true}return !q.fore.some(v=>v)&&!q.diags.length&&q.shut.join()===p.shut.join()&&q.open.join()===p.open.join()&&q.ring.join('')===p.ring.join('')&&q.towers.length===p.towers.length&&q.gates.length===p.gates.length});
+   ok(fores>500&&!bad.length&&same.length===walled.length,'a wall its tile of the map whole: '+fores+' half tiles of its outer half, each on a tile its line shuts, a tower its whole tile; with the deck off the same line, towers, gates and tiles shut, at all '+same.length+(bad.length?'; not: '+bad.slice(0,4).join(', '):''));
+   // (a cut corner: no outer half in its square; its band's south edge meets the straight wall's at both its ends)
+   const ends=[];for(const z of cities){const p=plan(z),S=p.S;for(const d of p.diags){ds++;const c=d.c*TT,xa=(d.x+d.sx*d.c)*TT,xb=d.x*TT,ya=t.MapPlan.southAt(d,xa),yb=t.MapPlan.southAt(d,xb);let f=0;for(let j=0;j<S*S;j++)if(p.zone[j]===p.diags.indexOf(d)+1&&p.fore[j])f++;
+     if(f||ya!==d.y*TT+(d.sy>0?0:2*TT)||yb!==d.y*TT+(d.sy>0?c:2*TT-c))ends.push(z.name+' '+d.k)}}
+   ok(cities.length>=3&&ds>=8&&!ends.length,'a cut corner aslant: '+ds+' corners at '+cities.length+' cities, each a band '+2+' half tiles deep north to south, square on to the wall at both its ends'+(ends.length?'; not: '+ends.join(', '):''));
+   // (its picture: the corner in strips, each by its own ground line, none of its tiles drawn as a stair; a southern corner's parapet before the man on it)
+   const z=cities.find(q=>plan(q).diags.some(d=>d.sy<0))||cities[0],p=plan(z),ring=t.TownWall.of(z),A=t.TownWall.art(z,ring),[ox,oy]=p.px(0,0),st=A.filter(q=>q.strip&&!q.crest),cr=A.filter(q=>q.strip&&q.crest),d=p.diags.find(d=>d.sy<0)||p.diags[0];
+   const mine=st.filter(q=>q.strip===d.k+1),lines=mine.map(q=>(q.foot-oy)*2-t.MapPlan.southAt(d,(q.x+q.w/2-ox)*2));
+   const big=A.filter(q=>ring.plan.pieces.some(o=>o.k==='tower'&&o.name===p.art.pieces[A.indexOf(q)].piece)),wideT=big.every(q=>q.w>=TT);
+   ok(mine.length>=d.c*TT/SA.strip&&mine.every(q=>q.w<=SA.strip/2+2)&&lines.every(v=>Math.abs(v)<=SA.strip+2)&&(d.sy>0||cr.some(q=>q.strip===d.k+1))&&big.length>0&&wideT,
+    'its picture at '+z.name+': corner '+d.k+' in '+mine.length+' strips '+SA.strip/2+' px wide, each by its band\'s south edge there (off by '+Math.max(...lines.map(Math.abs)).toFixed(1)+' at most)'+(d.sy<0?', its parapet a piece before the man on it':'')+'; '+big.length+' towers a tile wide');
+   ok(p.art&&[...t.DefenceArt.kept.entries()].filter(([k])=>k[0]==='A').every(([,R])=>R.fit&&R.fit.u===1&&R.fit.v===1&&R.fit.z===1),'a corner\'s model is drawn at its own size')}
   // ---- off
   {X.on=false;t.Router.holdings();ok(!t.TownWall.of(h)&&r.shut.every(i=>!(t.SHUT[i]&4)),'off: no walls, none shut')}
  }finally{X.on=on0;t.Router.holdings()}
