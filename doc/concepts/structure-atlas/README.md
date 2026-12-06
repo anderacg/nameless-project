@@ -8,6 +8,7 @@ The game’s exploration view is the artwork reference. The illustrations show b
 - **Tower materials** · Oak Timber, Rubble Stone, Dressed Limestone, Rammed Earth, Karn Granite, Sylvan Birch, Ashgor Hide, Limewashed Brick. [Open sheet](tower-materials.png)
 - **Tower shapes** · Round Tower, Octagonal Tower, D-Shaped Tower, L-Shaped Corner, Broad Watchtower, Tiered Beacon, Twin Gate Towers, Overhanging Lookout. [Open sheet](tower-shapes.png)
 - **Road and water walls** · Road Gate, Bridge Gate, Riverbank Wall, Harbor Gate. [Open sheet](road-and-water-walls.png)
+- **Side gates** · West and east gates with an overhead walkway and courtyard stairs. [Open sheet](side-gates.png)
 - **Highland holdings** · Stepped Curtain Walls, Terraced Highland Town, Ridge Citadel, River Bluff Holding. [Open sheet](highland-holdings.png)
 - **Housing and civic buildings** · Cottage, Townhouse, Fisher Hut, Longhouse, Tavern, Chapel, Church, Village Hall, Stone Tower, Sylvan Treehouse, Sylvan Hall, Sylvan Spire. [Open sheet](01-civic-and-housing.png)
 - **Production buildings** · Smithy, Barn, Granary, Windmill, Watermill, Warehouse, Lumber Shed, Minehead, Yard Crane. [Open sheet](02-production-buildings.png)
