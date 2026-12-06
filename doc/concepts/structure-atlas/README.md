@@ -6,6 +6,9 @@ The game’s exploration view is the artwork reference. The illustrations show b
 - **Culture and terrain styles** · Vale Crown, Karn Clans, Sylvan Court, Ashgor Horde, Salt League, Port, Bridge Crossing, Marsh. [Open sheet](../holding-layouts/03-building-styles.png)
 - **Outposts and wall towers** · Claim Post, Timber Outpost, Stone Outpost, Corner Tower, Gate Tower, Wall Tower. [Open sheet](../holding-layouts/04-towers-and-outposts.png)
 - **Tower materials** · Oak Timber, Rubble Stone, Dressed Limestone, Rammed Earth, Karn Granite, Sylvan Birch, Ashgor Hide, Limewashed Brick. [Open sheet](tower-materials.png)
+- **Tower shapes** · Round Tower, Octagonal Tower, D-Shaped Tower, L-Shaped Corner, Broad Watchtower, Tiered Beacon, Twin Gate Towers, Overhanging Lookout. [Open sheet](tower-shapes.png)
+- **Road and water walls** · Road Gate, Bridge Gate, Riverbank Wall, Harbor Gate. [Open sheet](road-and-water-walls.png)
+- **Highland holdings** · Stepped Curtain Walls, Terraced Highland Town, Ridge Citadel, River Bluff Holding. [Open sheet](highland-holdings.png)
 - **Housing and civic buildings** · Cottage, Townhouse, Fisher Hut, Longhouse, Tavern, Chapel, Church, Village Hall, Stone Tower, Sylvan Treehouse, Sylvan Hall, Sylvan Spire. [Open sheet](01-civic-and-housing.png)
 - **Production buildings** · Smithy, Barn, Granary, Windmill, Watermill, Warehouse, Lumber Shed, Minehead, Yard Crane. [Open sheet](02-production-buildings.png)
 - **Fortifications and cultural buildings** · Gatehouse, Castle Keep, Citadel, Karn Stonehall, Karn Forge, Ashgor Yurt, Ashgor Hidehall, Chief's Yurt, Timber Watchtower, Ashgor War Camp, Horse Lines, Roadside Outpost. [Open sheet](03-forts-and-cultural-buildings.png)
@@ -19,3 +22,14 @@ The game’s exploration view is the artwork reference. The illustrations show b
 - **Yard and workshop props** · Water Trough, Anvil, Headstone, Coal Heap, Clothesline, Net Rack, Stump, Cut Stone, Totem, Tusk, Ore Cart, Spoil Heap. [Open sheet](11-yard-and-work-props.png)
 - **Resource and roadside details** · Boulder, Post Lantern, Round Logs, Hay Bundle, Single Barrel, Single Crate, Loose Sacks, Fire Pit, Utility Cart, Split Firewood, Crop Plot, Wheat Patch. [Open sheet](12-small-props-and-resource-details.png)
 - **Additional structure concepts** · Covered Market, Caravan Court, Ferry Landing, Public Cistern, Signal Tower, Sally Port. [Open sheet](additional-structure-concepts.png)
+
+## Damage concepts
+
+- **Wall material states** · Intact, damaged, and breached limestone, rubble stone, oak, and rammed earth. [Open sheet](damage-wall-materials.png)
+- **Tower damage** · Parapet loss, broken decks, and collapsed sections across the eight tower shapes. [Open sheet](damage-tower-shapes.png)
+- **Settlement building damage** · Damaged and ruined cottages, halls, barns, and mills. [Open sheet](damage-settlement-buildings.png)
+- **Regional building damage** · Damaged and ruined Karn stonehalls, Sylvan halls, Ashgor yurts, and Salt League stores. [Open sheet](damage-regional-buildings.png)
+- **Road and water damage** · A road-wall breach, a broken bridge span, a damaged riverbank wall, and a damaged harbor pier. [Open sheet](damage-road-and-water-layouts.png)
+- **Highland damage** · A lower-wall breach, a terrace slip, a blocked ridge gate, and a damaged river bluff wall. [Open sheet](damage-highland-layouts.png)
+
+[Read the damage design notes](damage-states.md)
