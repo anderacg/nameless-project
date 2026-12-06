@@ -27,7 +27,7 @@
    gate: look its recipe (none: an open way); rise: its height over the wall (px); mat: as a tower's; arch: its opening [wide,
      high], one to each tile of the map it spans (the owner, 2026-12-06: "gates should be bigger": a rider's height and more, as
      wide as its towers leave it, they standing over it as on the boards); horns: its posts' horns (their material). An east or west gate, seen from its side: leaf: each of its doors [wide,
-     high] (px); span: the walk across it [wide, thick (px), crowned: a parapet on both its edges].
+     high] (px); over its way a gatehouse of the same recipe across its wall, its arch toward you (2026-12-06; was a walk across it).
    A culture's own look of a type is the engine's (engine/defmodels.js PX.registerDefenceStyle, PX.DEFENCE.styles): what it says
    of a type is laid over the type's row (Defences.styled) ---------- */
 const DEFENCES={
@@ -50,9 +50,9 @@ const DEFENCES={
     gatetower:{n:'Gate tower',look:'square',out:4,up:10,banner:true}},
   gate:{
     gap:{n:'Open way'},
-    posts:{n:'Timber gate',look:'posts',rise:9,mat:'log',leaf:[10,11],span:[6,2]},
-    gatehouse:{n:'Gatehouse',look:'house',rise:13,arch:[22,28],leaf:[10,16],span:[8,3,1]},
-    greatgate:{n:'Great gate',look:'house',rise:18,arch:[24,32],leaf:[10,18],span:[10,3,1]}}
+    posts:{n:'Timber gate',look:'posts',rise:9,mat:'log',leaf:[10,11]},
+    gatehouse:{n:'Gatehouse',look:'house',rise:13,arch:[22,28],leaf:[10,16]},
+    greatgate:{n:'Great gate',look:'house',rise:18,arch:[24,32],leaf:[10,18]}}
 };
 for(const k of ['wall','tower','gate'])for(const id in DEFENCES[k])DEFENCES[k][id].id=id;
 // (a culture's own look of a type: the engine's, engine/defmodels.js PX.registerDefenceStyle; its old name)

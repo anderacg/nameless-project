@@ -136,15 +136,18 @@ try{
    ok(cr.length>0&&cr.every(part)&&A.sentries.every(s=>s.z===row.z+SA.back&&s.y<(Math.floor((s.y-1)/T2)+1)*T2+SA.crest),'a battlement: each south parapet a piece of its own, '+SA.crest+' px before its wall ('+cr.length+'), so the watch on the walk stands behind it, '+SA.back+' px inside its face')}
   ok(t.DefenceArt.of(S2)===A,'kept while its look holds');
   // (a gate in parts, each by its own ground line (the owner, 2026-12-06: "the gate beam etc can be above player"): a gatehouse's
-  // arch a hole, its passage's dark under you and a veil of it over you deep in it; a side gate's doors, its walk across, the wall's end over its way thinned)
+  // arch a hole, its passage's dark under you and a veil of it over you deep in it; a side gate's doors, a gatehouse over its way, its doorway toward you, the wall's end over its way thinned)
   {const stone=all.filter(x=>t.wallOf(x)>=2),art=(x,f)=>{const g=L.of(x).gates.find(f);if(!g)return null;const S4=t.genTown(x);t.sceneCv(S4);return{g,S4,P:S4.lay.art.pieces}},ns=stone.map(x=>art(x,g=>g.side==='N'||g.side==='S')).find(Boolean),ew=stone.map(x=>art(x,g=>g.side==='W'||g.side==='E')).find(Boolean);
    if(ns){const {g,P}=ns,ry=g.side==='N'?g.y+1:g.y,mx=(g.x+g.w/2)*T2,inX=q=>q.px<=mx&&q.px+q.img.width>mx&&Math.abs(q.y-(ry+.5)*T2)<T2,fl=P.find(q=>q.part==='floor'&&inX(q)),ve=P.find(q=>q.part==='veil'&&inX(q)),ov=P.find(q=>q.part==='over'&&inX(q));
     const a=(x,y)=>ov.img.getContext('2d').getImageData(Math.round(x-ov.px),Math.round(y-ov.py),1,1).data[3];
     ok(!!fl&&!!ve&&!!ov&&fl.y<ve.y&&ve.y<ov.y&&fl.y===ry*T2-3&&a(mx,(ry+1)*T2-3)===0&&a(mx,(ry+1)*T2-28)===255,'a gatehouse in parts: its passage\'s dark by its far line, a veil of it mid way, the house by its near line, its arch a hole through its picture');
     const fa=fl.img.getContext('2d').getImageData(0,0,fl.img.width,fl.img.height).data;let fm=0;for(let i=3;i<fa.length;i+=4)fm=Math.max(fm,fa[i]);
     ok(fm>0&&fm<128,'a gate\'s passage is seen through (the owner, 2026-12-06: "transparent not dark"): its floor\'s dark at most '+fm+' of 255, the road and whoever stands in it showing')}
-   if(ew){const {g,P}=ew,rx=g.side==='W'?g.x+g.w-1:g.x,far=g.y*T2,near=(g.y+g.h)*T2,inY=q=>q.y>=far&&q.y<=near&&Math.abs(q.px-rx*T2)<2*T2,lf=P.filter(q=>q.part==='leaf'&&inY(q)),ov=P.find(q=>q.part==='over'&&inY(q)),fd=P.filter(q=>q.fade&&q.fade.y0===far),mid=[(g.x+g.w/2)*T2,(far+near)/2];
-    ok(lf.length===2&&lf[0].y<mid[1]&&lf[1].y>mid[1]&&!!ov&&ov.y>lf[0].y&&ov.y<=near&&ov.y>near-1,'a side gate in parts: a door by each jamb, the walk across by its near line, so over whoever stands in the way');
+   if(ew){const {g,P}=ew,rx=g.side==='W'?g.x+g.w-1:g.x,far=g.y*T2,near=(g.y+g.h)*T2,inY=q=>q.y>=far&&q.y<=near&&Math.abs(q.px-rx*T2)<2*T2,lf=P.filter(q=>q.part==='leaf'&&inY(q)),ov=P.find(q=>q.part==='over'&&q.y>=far&&q.y<=near+3&&Math.abs(q.px-rx*T2)<2*T2),fd=P.filter(q=>q.fade&&q.fade.y0===far),mid=[(g.x+g.w/2)*T2,(far+near)/2];
+    const cx=ov?ov.px+ov.img.width/2:0,a=(x,y)=>ov.img.getContext('2d').getImageData(Math.round(x-ov.px),Math.round(y-ov.py),1,1).data[3];
+    ok(lf.length===2&&lf[0].y<mid[1]&&lf[1].y>mid[1]&&!!ov&&ov.y>near&&ov.y<near+3&&a(cx,near-3)===0&&a(cx,near-34)===255,'a side gate in parts: a door by each jamb, a gatehouse over its way by its near line, so over whoever stands in it, its doorway a hole toward you (the owner, 2026-12-06: "The tower at side should have door way facing forward the camera")');
+    {const op=(q,x,y)=>{const i=Math.round(x-q.px),j=Math.round(y-q.py);return i>=0&&j>=0&&i<q.img.width&&j<q.img.height?q.img.getContext('2d').getImageData(i,j,1,1).data[3]:0},hid=fd.filter(q=>op(q,cx,near-3)||op(q,cx,near-14));
+     ok(fd.length>0&&!hid.length,'its doorway seen through the wall\'s end before it: none of its '+fd.length+' pieces over the doorway'+(hid.length?' (not: '+hid.length+')':''))}
     ok(fd.length>0&&fd.every(q=>q.y>near&&q.fade.x0<mid[0]&&q.fade.x1>mid[0]&&q.fade.y1>mid[1])&&t.SETTLE_ART.fade>0&&t.SETTLE_ART.fade<1,'the wall\'s end south of it stands over its way: '+fd.length+' pieces thinned while you stand in it')}
    ok(!!ns&&!!ew,'a gatehouse and a side gate among the stone holdings')}
   // (the country: out of every gate a road to the edge; trees, none on a road or against the wall)
