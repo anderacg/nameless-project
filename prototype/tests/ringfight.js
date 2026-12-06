@@ -47,6 +47,23 @@ Kit.suite(({ok,info})=>{
   {const fore=[],line=[];for(let j=0;j<S*S;j++)if(w.K[j]===1)(p.fore[j]?fore:line).push(j);const on=b.units.filter(u=>u.team!==0&&u.hp>0&&w.K[w.half(u.x,u.y)]===1),k=w.n*cs;
    const outer=u=>{const s=w.secs[w.secOf[w.half(u.x,u.y)]];return !w.high(u.x+s.nx*k,u.y+s.ny*k)},same=fore.every(j=>{const hj=p.host[j];return hj>=0&&p.ring[hj]&&p.tile(j%S,(j-j%S)/S)===p.tile(hj%S,(hj-hj%S)/S)&&w.secOf[j]===w.secOf[hj]});
    ok(fore.length>20&&same&&on.length>0&&on.every(outer),'a deck two half tiles deep: '+fore.length+' half tiles of its outer half raised with the '+line.length+' of its line, each its line\'s own stretch; its '+on.length+' shooters on the half at the parapet')}
+  /* ---- the battlement's posts (the owner, 2026-12-06: "The battlement should have a snap position to let player choose and place
+     unit"): places on the walk at its parapet, the defenders' shooters on them; an order onto the walk gives each man of yours
+     one, the free ones nearest where you point, each group's own; any other order takes them off it */
+  {const PS=w.posts(),on=b.units.filter(u=>u.team!==0&&u.hp>0&&w.K[w.half(u.x,u.y)]===1),at=(u,q)=>Math.hypot(u.x-q.x,u.y-q.y)<1e-6,d=(q,o)=>Math.hypot(q.x-o.x,q.y-o.y);
+   ok(PS.length>40&&PS.length%X.perTile===0&&PS.every(q=>w.K[q.i]===1&&w.half(q.x,q.y)===q.i&&w.high(q.x,q.y))&&on.length>0&&on.every(u=>PS.some(q=>at(u,q))),'the battlement\'s posts: '+PS.length+' on its walk, '+X.perTile+' a half tile at its parapet; each of its '+on.length+' shooters on one');
+   const mine=Object.keys(b.groups).filter(id=>b.groups[id].team===0&&t.grpUnits(id).length),g=mine.find(id=>b.groups[id].role==='arc')||mine[0],g2=mine.find(id=>id!==g),gr=b.groups[g],m=t.grpUnits(g);
+   const was={ax:gr.ax,ay:gr.ay,face:gr.face,cf:gr.currentFacing,order:gr.order,s:m.map(u=>[u.sx,u.sy])},held=PS.find(q=>on.some(u=>at(u,q))),q=PS.filter(o=>w.free(o,[g])).sort((o,e)=>d(o,w.you)-d(e,w.you))[0];
+   const pk=w.pick([g],q.x,q.y),pts=pk&&pk[0].pts,far=pts?Math.max(...pts.map(o=>d(o,q))):0,nearer=PS.filter(o=>w.free(o,[g])&&!pts.includes(o)&&d(o,q)<far-1e-6).length;
+   ok(!!pk&&pk.length===1&&pk[0].g===g&&pts.length===m.length&&pts[0]===q&&new Set(pts).size===pts.length&&pts.every(o=>w.free(o,[g]))&&!nearer&&!w.free(held,[g])&&!pts.includes(held),
+    'pointing at the walk: a post for each of the '+m.length+' men of a group, the free ones nearest the point ('+nearer+' nearer left out, the farthest '+(far/a.scale).toFixed(1)+' px of the map off); a post a defender stands on is not free');
+   const up=w.pick([g],q.x,q.y-w.z*w.k);ok(w.pick([g],w.you.x,w.you.y)===null&&!!up&&up[0].pts[0]===q,'pointing at the walk as drawn, up by its height, finds the same posts; pointing at the ground outside finds none');
+   const done=w.man([g],q.x,q.y),slot=u=>({x:gr.ax+u.sx,y:gr.ay+u.sy}),each=pts.every(o=>m.filter(u=>at(slot(u),o)).length===1),s=q.s;
+   ok(done&&gr.onWall.length===pts.length&&gr.onWall.every((o,i)=>o===pts[i])&&each&&gr.order==='hold'&&Math.abs(Math.cos(gr.face)-s.nx)<1e-6&&Math.abs(Math.sin(gr.face)-s.ny)<1e-6,'ordered onto the walk: each man\'s place one of its posts, one a man, the group turned out over its parapet (the '+s.side+' stretch)');
+   const two=g2?w.pick([g2],q.x,q.y):null;ok(!g2||!!two&&two[0].pts.every(o=>!pts.includes(o)),'a second group pointed at the same place takes other posts, though the first has not yet come to its own');
+   t.layForm(g);const kept=pts.every(o=>m.filter(u=>at(slot(u),o)).length===1);gr.moveTo(was.ax,was.ay,{turn:false});t.layForm(g);
+   ok(kept&&!gr.onWall&&!m.some(u=>pts.some(o=>at(slot(u),o))),'its formation laid again keeps it on its posts; a move elsewhere takes it off them, formed up as it was');
+   Object.assign(gr,{ax:was.ax,ay:was.ay,face:was.face,currentFacing:was.cf,order:was.order});m.forEach((u,i)=>{u.sx=was.s[i][0];u.sy=was.s[i][1]})}
   // ---- the ways in: the ladders and the stairs, till a gate is broken or a stretch falls
   const flagIn=w.within(w.flag),by=()=>t.wayLen(w.you,w.flag);
   {const l0=by();for(const l of w.lad)w.throwDown(l);const l1=by();for(const l of w.lad)w.raiseUp(l);const l2=by();

@@ -5,7 +5,8 @@
    culture builds it, is here, as the buildings' plans and styles are in buildmodels.js and build-*.js:
    - PX.DEFENCE.towers[look](c, box, parts, decals), PX.DEFENCE.gates[look](c, box): a tower's and a gate's recipes, by their
      rows' look: each fills its model's parts. c: {T (a tile, px), row, wall: the row of the wall it stands in, z: its height
-     (px), out: a tower's reach out of the wall, mat, walk: its own material and its wall's walk's, gw: a gate's width (px), ban:
+     (px), out: a tower's reach out of the wall, mat, walk: its own material and its wall's walk's, gw: a gate's width (px), deck: the walk's height of a wide wall its gate
+     stands in (px; a timber gate's planks across from tower to tower at it, 2026-12-06: its beam alone read as a gap), ban:
      a tower with the holder's banner, look: its culture's materials (PX.MODEL_LOOK), crown(box, name, x0, x1, y0, y1, z): a
      parapet of its wall's}; box(name, x0, x1, y0, y1, z0, z1, more): a box of the model, px about its tile's corner.
      The cultures' own (the owner's sheet, 2026-12-05): roofed, a square tower under a pointed roof (the League's, teal); round,
@@ -39,7 +40,7 @@
       if(!c.ban)decals.push({wall:'t.S',kind:'Slit',at:.5,z:Math.round(z*.5)})}
   };
   const gates={
-    posts(c,box){const T=c.T,m={wall:c.row.mat,topMat:c.row.mat},h=c.row.horns&&{wall:c.row.horns,topMat:c.row.horns};for(const x of [-3,c.gw-1])box('g',x,x+4,T-4,T+2,0,c.z,m);box('g',-3,c.gw+3,T-3,T+1,c.z-4,c.z,m);
+    posts(c,box){const T=c.T,m={wall:c.row.mat,topMat:c.row.mat},h=c.row.horns&&{wall:c.row.horns,topMat:c.row.horns};for(const x of [-3,c.gw-1])box('g',x,x+4,T-4,T+2,0,c.z,m);box('g',-3,c.gw+3,T-3,T+1,c.z-4,c.z,m);if(c.deck)box('gd',-3,c.gw+3,0,T-3,c.deck-2,c.deck,{wall:'plank',topMat:'plank'});
       if(h){const mx=c.gw/2;box('gh',mx-2,mx+2,T-2,T+1,c.z,c.z+3,h);for(const s of [-1,1]){box('gh',mx+s*4-1,mx+s*4+1,T-2,T,c.z,c.z+2,h);box('gh',mx+s*6-1,mx+s*6+1,T-2,T,c.z+1,c.z+5,h)}}},
     house(c,box){const T=c.T;box('g',-3,c.gw+3,-3,T+2,0,c.z);c.crown(box,'gm',-3,c.gw+3,-3,-1,c.z);c.crown(box,'gm',-3,c.gw+3,T,T+2,c.z)}
   };

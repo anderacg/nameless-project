@@ -23,6 +23,8 @@ class MapLayout extends HoldingPlan{
   // (what changes it but its ring: a building burnt or raised again, the places it offers)
   static key(t){return [t.lots.map(l=>(l.st||'')[0]+(l.lv|0)).join(''),(t.T.tabs||[]).join(),!!t.T.temple].join('|')}
   static of(t){const p=MapPlan.of(t),k=MapLayout.key(t);if(!p.town||p.town.key!==k){p.town=new MapLayout(t,p);p.town.key=k}return p.town}
+  // (does the tile stand in water: its plan's)
+  wet(x,y){return this.plan.wet(x+this.dx,y+this.dy)}
   constructor(t,p){super();const X=SETTLEMENT,M=MAP_PLAN,o=X.land|0,R0=p.rim,w0=R0.x1-R0.x0+1,h0=R0.y1-R0.y0+1,n0=Math.max(w0,h0),S=n0+2+2*o;
     // (its ring's box amid its square, the country o tiles round it at least; an even step from the map's grid, so two tiles a side are a tile of the map)
     const dx=R0.x0-o-1-(((n0-w0)>>1)&~1),dy=R0.y0-o-1-(((n0-h0)>>1)&~1),ST=STREETS[Trace.streets(p.trace)];

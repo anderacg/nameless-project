@@ -58,6 +58,8 @@ function worldArtPlan(){
     for(const l of t.lots||[]){const N=l.n*TILE,r=Math.round(N*.56+5);mark(l.x*TILE,l.y*TILE,N,N);blob((l.x+l.n/2)*TILE,(l.y+l.n/2)*TILE,r,r);for(const [x,y] of l.plots||[])mark(x*TILE,y*TILE,TILE,TILE)}}
   // (nor along a holding's walls or fence: their line and a tile either side, so they stand clear of the woods, world/townwalls.js)
   for(const t of TOWNS)TownWall.clearOf(t,mark);
+  // (where the walls' pictures stand: nothing of the land's nature is put with its picture over one, TownWall.picOf)
+  const wall=new PX.TileMask(MW,MH,TILE);for(const t of TOWNS)TownWall.picOf(t,(x,y,w,h)=>wall.fill(x|0,y|0,w,h));
   for(const c of CAMP_SPOTS){tramples.push([c.x+8,c.y+4,14,7,.5]);blob(c.x+8,c.y-8,34,34)}
   // (a hideout's ground (world/sites.js Hideout layout, LAIR_SPREAD): its yard round its stockade, each place's, the paths out to them
   //  worn; nothing grows on them)
@@ -66,7 +68,7 @@ function worldArtPlan(){
     for(const q of L){const qx=q.x,qy=q.y-8,n=Math.max(1,Math.round(Math.hypot(qx-cx,qy-cy)/SP.path.step));tramples.push([qx,qy,SP.place.r[0],SP.place.r[1],SP.place.amt]);blob(qx,qy,SP.place.clear[0],SP.place.clear[1]);
       for(let i=1;i<n;i++){const x=Math.round(cx+(qx-cx)*i/n),y=Math.round(cy+(qy-cy)*i/n);tramples.push([x,y,SP.path.r,SP.path.r,SP.path.amt]);blob(x,y,SP.path.r+1,SP.path.r+1)}}}
   for(const t of TOWNS){const sp=bldSpots(t);for(const k in sp){const p=sp[k];if(k==='lumber'||k==='mine')tramples.push([p.x,p.y+3,9,5,.4])}}
-  const P={clear,dep,tramples};
+  const P={clear,wall,dep,tramples};
   P.cover={desert:coverOf('desert'),swamp:coverOf('swamp'),frost:snowCover()};P.snow=P.cover.frost;
   // (the roads' bands and a margin kept clear along their lines, before the land's nature; a ford's track kept clear too, from bank
   //  to bank and up each bank: fordTrack)

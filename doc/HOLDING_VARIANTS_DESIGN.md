@@ -1,6 +1,6 @@
 # Holdings: variants, gates, entry and the siege on the map
 
-Status: **steps 1 to 4 built, step 5 built in part** (2026-12-06: the ring's faults, gates in parts, §3 "As built"; the five who come in with you, §5 "As built"; the assault as a fight on the map, §6 "As built"; towers by their place and a piece's three states, §4 "As built"; a holding's heart and three forms, §2 "As built": its sites, its other variants and each culture's own hall are left; the battlement and the men on it, §6 "The battlement"; a wall a whole tile of the map deep and its cut corners aslant, §6 "A wide deck and slanted corners"). The owner: "Now to improve the layout and variants. Can you check the design from codex and plan, design on your end about what you will do? Also you can suggest what to do with world building engines etc. i want the siege battle have the same world map detail not a bland look and squared. But the design is just a design, dont follow every steps if there's any looks weird or not realistic". Then: "the gate sprite into several layers so the gate beam etc can be above player", "check the blocking whether walls are block correctly", "when player have big army, they wont let you go in, you need to select only up to 5 companions". The owner answered §9's four questions the same day (all yes) and asked why the siege was to have a map of its own at all: §6 is rewritten for it, the assault a fight on the world map.
+Status: **steps 1 to 4 built, step 5 built in part** (2026-12-06: the ring's faults, gates in parts, §3 "As built"; the five who come in with you, §5 "As built"; the assault as a fight on the map, §6 "As built"; towers by their place and a piece's three states, §4 "As built"; a holding's heart and three forms, §2 "As built": its sites, its other variants and each culture's own hall are left; the battlement and the men on it, §6 "The battlement"; a wall a whole tile of the map deep and its cut corners aslant, §6 "A wide deck and slanted corners"; every ring whole, nothing grown against a wall, and the battlement's posts, §6 "Whole rings, clear walls and posts"). The owner: "Now to improve the layout and variants. Can you check the design from codex and plan, design on your end about what you will do? Also you can suggest what to do with world building engines etc. i want the siege battle have the same world map detail not a bland look and squared. But the design is just a design, dont follow every steps if there's any looks weird or not realistic". Then: "the gate sprite into several layers so the gate beam etc can be above player", "check the blocking whether walls are block correctly", "when player have big army, they wont let you go in, you need to select only up to 5 companions". The owner answered §9's four questions the same day (all yes) and asked why the siege was to have a map of its own at all: §6 is rewritten for it, the assault a fight on the world map.
 
 **Readers:** the owner, and the agents who build on it.
 
@@ -297,7 +297,7 @@ The owner: "make sure that the walls is allowed the units to be stacked or place
 
 **Not built:**
 - **No one stands over a gate.** A gate's tiles are one level, shut or open: the walk is cut at each gate, and a man cannot be on the gatehouse while another passes under it. Two levels on one tile is a change to the fight's grid itself.
-- **Your men cannot be ordered onto a wall before the fight.** They go up by the ladders. A defence of your own holding from its walls is not a fight yet: besieged in one, you sally out against the besieger in the open (`world/stay.js`).
+- **Your men cannot be ordered onto a wall before the fight.** They go up by the ladders; once the fight is on they take its posts by an order (below, "Whole rings, clear walls and posts"). A defence of your own holding from its walls is not a fight yet: besieged in one, you sally out against the besieger in the open (`world/stay.js`).
 - **An east or west wall's parapet** is beside the man, not before him: he is drawn over it.
 
 **Left:**
@@ -323,11 +323,35 @@ The owner, with two pictures (a board of a wall's walk, a walled town on the map
 
 **Not built:**
 - **A slanted stretch is 71% as thick as a straight one**, by the same count of half tiles. Thicker, it would shut tiles the line does not, and the router's shut tiles are a fingerprint.
-- **A round wall stays stepped** (the elves' and the Horde's castles, `TRACES` with no `corners`): its steps are whole tiles now, not a curve.
-- **A corner partly walled** (a river or a building in its line) is cut off square where the wall ends.
 - **A slanted stretch shows no damage**: battered or fallen, it is drawn whole or not at all, by its line's tiles.
 - **No stairs drawn** on the inside; no walk over a gate (above); no banners on a wall's face (gatehouses and towers carry them).
 - **Wall heights are as they were** (stone 22 px, great 26): taller, a wall hides the street behind it on a phone.
+
+### Whole rings, clear walls and posts (2026-12-06)
+
+The owner: "Can you make sure there is no gap on walls and no overlap trees and walls. Fix the world map gen engine. Make sure the walls are aligned. The battlement should have a snap position to let player choose and place unit".
+
+**Measured first** (the seed-1 world's 19 walled holdings): 30 breaks in their rings that were not gates (23 where the line met water, 7 open ways at a turn) and 3 runs across rock; trees stood on walls because the map's painter never read the walls (`TownWall.clearOf` marked a band the atlas's props did not ask). After: every half tile of every line is a wall's or a gate's (59 gates, no other break), and of 21,745 trees, bushes and rocks round three holdings none has its picture over a wall's.
+
+| What | How |
+|---|---|
+| A wall stands in water and on rock | `TOWN_WALL.stand` (`MapPlan#lay`): a river, a bay or a cliff no longer ends the ring. A road's bridge through the line gets a gate like any road. Only tiles a walker could cross are shut on the router, as before. |
+| An arch where it stands in water | `DefenceArt.culvert`: a dark arch with a grille at the foot of each south face on a water tile (`MapPlan#wet`). |
+| A round wall is eight sides | `TOWN_WALL.oct` (.29 of its shorter side): the elves' and the Horde's castles and forts are laid in the cut form (`MapPlan#laid`), their corners drawn aslant by the slanted corners' own pictures. `trace` stays round for their streets and hall. A corner a road crosses is square for its gate, as a city's. |
+| No building in a line | `TOWN_WALL.hold`: a building of the holding found standing in the line (`MapPlan#inLine`) is taken inside and the ring laid again. |
+| A road that clips a corner | `TOWN_WALL.clip` (7 half tiles): a square corner a road runs round on the line is cut, the road passing outside. `TRACES.yard` takes the corners to cut (`cs`). |
+| A river along a side | `TOWN_WALL.wet` (3 tiles): the side moves off it, as off a road (`MapPlan#off`). |
+| A timber gate's walk | `PX.DEFENCE.gates.posts` (`deck`): planks across from tower to tower at the walk's height. Its beam alone read as a gap in a wall a whole tile deep. |
+| Nothing grown against a wall | `TownWall.picOf` marks where the walls' pictures stand (`TOWN_WALL.rise`: 20 px over a wall's half tile, 52 over a tower's or a gate's, 3 at its sides, 4 at its foot) on the plan's new mask, `P.wall`. `terrainProps` puts no tree, bush, rock or log whose picture's box touches it (`PX.TileMask#any`). `ArtKeep.sig` reads the mask, so a kept chunk is painted again when a wall is built. The mask covers 99.2% of the walls' pictures (the rest: the tops of great towers and roofs). |
+| The battlement's posts | `RingWorks#posts`: two places on each half tile of the walk at its parapet, the ones the defenders' shooters stand on. With groups picked, each is a pale pip on the walk; where you point, the ones your order would take are lit; the ones your groups hold are gold (`RingFightArt.posts`). A right-click or a tap on the walk (as drawn, or on its ground) sends each picked group to the free posts nearest it, a post a man, each group's together, turned out over the parapet (`man`, `pick`). A post is free when no man stands on it and no other group is ordered to it. They keep their posts when a man falls (`layForm` → `layPosts`); any move elsewhere takes them off (`BattleControl#moveTo`). |
+
+**Not built:**
+- **A defence fought from your own walls.** The posts are there for it, but besieged you still sally out (`world/stay.js`): the besiegers have no ladders, ram or orders to storm a ring. So today you place men on a battlement you have climbed, not one you start on.
+- **No posts on a tower's top or over a gate**: a tap on a tower gives the walk's posts beside it.
+- **Posts are chosen by distance**, not along the wall: a large group pointed at a thin fort can be given posts on two walls.
+- **The mask is by rule, not by each picture**: a great tower's top stands up to 39 px over it at one holding, so a tree behind such a tower can show beside its roof.
+- **A slanted stretch in water shows no arch**, and a wall on rock no footing of its own.
+- **Other worlds are not looked at**: the counts above are the seed-1 world's. The rules are the same on any, but no other seed's rings were drawn and checked.
 
 ## 7. The engines
 

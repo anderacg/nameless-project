@@ -26,9 +26,9 @@ Kit.suite(({ok,info})=>{
    ok(!bad.length,'its ring is the map\'s: the same tiles ('+tiles+'), towers ('+tow+'), gates ('+gates+') and pieces by name, each gate on its own tile of the map, the country '+X.land+' tiles round it'+(bad.length?' — '+bad.slice(0,4).join('; '):''))}
   // ---- its ground: the map's
   {const bad=[];let wat=0,road=0;const rd=t.MapPlan.roads();for(const h of walled){const L=lay(h),S=L.S;for(let y=0;y<S;y++)for(let x=0;x<S;x++){const w=L.world(x,y),v=L.tiles[y*S+x];if(w<0)continue;const k=t.tiles[w];
-     if(k===t.T_WATER){wat++;if(v!==t.S_WATER&&v!==t.S_PIER&&!L.blds.some(q=>x>=q.x&&x<q.x+q.w&&y>=q.y&&y<q.y+q.h))bad.push(h.name+' dry water '+x+','+y)}else if(v===t.S_WATER)bad.push(h.name+' water on land');
+     if(k===t.T_WATER){wat++;const pl=L.plan,j=(y+L.dy)*pl.S+x+L.dx;if(v!==t.S_WATER&&v!==t.S_PIER&&!(pl.ring[j]||pl.fore[j]||pl.block[j]||pl.pieceAt[j]>=0)&&!L.blds.some(q=>x>=q.x&&x<q.x+q.w&&y>=q.y&&y<q.y+q.h))bad.push(h.name+' dry water '+x+','+y)}else if(v===t.S_WATER)bad.push(h.name+' water on land');
      if(rd[w]&1){road++;if(v!==t.S_PATH&&v!==t.S_PIER&&v!==t.S_SOLID)bad.push(h.name+' road not paved '+x+','+y)}}}
-   ok(!bad.length&&wat>100&&road>500,'its ground is the map\'s: water where the map has water ('+wat+' tiles; a building the map stands on its shore, on it), a street or planks along every road\'s path ('+road+')'+(bad.length?' — '+bad.slice(0,3).join('; '):''))}
+   ok(!bad.length&&wat>100&&road>500,'its ground is the map\'s: water where the map has water ('+wat+' tiles; a building the map stands on its shore, on it; its wall standing in it, on it), a street or planks along every road\'s path ('+road+')'+(bad.length?' — '+bad.slice(0,3).join('; '):''))}
   // ---- its buildings: the holding's own lots
   {const bad=[];let n=0,lost=0,doors=0;for(const h of walled){const L=lay(h),p=L.plan,S=L.S;
     for(const l of h.lots){const x=2*(l.x-p.ox)-L.dx,y=2*(l.y-p.oy)-L.dy,c=2*l.n,inGrid=x>=1&&y>=1&&x+c<=S-1&&y+c<=S-2,b=L.blds.find(q=>q.lot===l);if(inGrid!==!!b){bad.push(h.name+' '+l.k+(b?' extra':' missing'));continue}if(!b)continue;n++;

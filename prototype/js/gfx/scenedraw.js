@@ -177,11 +177,11 @@ class DefenceArt{
     // (a tile battered and standing (Scars hurt): its merlons gone and half its parapet with them (v: which half), cracked)
     const stub=(r,box,name,x0,x1,y0,y1,z,v)=>{const al=x1-x0>=y1-y0,m=(al?x0+x1:y0+y1)>>1,cm=cmat(r),h=(r.para||2)>>1;al?box(name,v?m:x0,v?x1:m,y0,y1,z,z+h,cm):box(name,x0,x1,v?m:y0,v?y1:m,z,z+h,cm)};
     /* (an arrow slit in its face toward the country, lit, every so many tiles (data/defences.js slit; the owner's boards)) */
-    for(let y=0;y<W;y++)for(let x=0;x<W;x++){if(!ring(x,y)||aslant(x,y))continue;const r=rowAt(x,y),wz=r.z,dm=hurt.has(y*W+x)&&!L.towers.some(q=>q.x===x&&q.y===y),dv=dm?Math.floor(hs(x,y,S.seed+31)*2):0,top=dm?(...a)=>stub(...a,dv):crown;let bits='';for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)bits+=solid(x+i,y+j)?1:0;const o=[out(x,y-1),out(x,y+1),out(x-1,y),out(x+1,y)],kb=r.kerb?[[0,-1],[0,1],[-1,0],[1,0]].map(([i,j])=>!solid(x+i,y+j)&&L.inside(x+i,y+j)):[],sl=!!r.slit&&o[1]&&!dm&&(x+3*y)%r.slit===0;
-      const m=DefenceArt.mod([r.key,face(r),env].join()+'|t'+bits+o.map(Number).join('')+kb.map(Number).join('')+(dm?'h'+dv:'')+(sl?'s':''),96,env,face(r),walk(r),box=>{for(const j of [-1,1])for(let i=-1;i<=1;i++)if(bits[(j+1)*3+i+1]==='1')box('rw',i*T,(i+1)*T,j*T,(j+1)*T,0,wz);box('rw',bits[3]==='1'?-T:0,bits[5]==='1'?2*T:T,0,T,0,wz);/* (its own row one stretch: a face with no pier at every tile) */
+    for(let y=0;y<W;y++)for(let x=0;x<W;x++){if(!ring(x,y)||aslant(x,y))continue;const r=rowAt(x,y),wz=r.z,dm=hurt.has(y*W+x)&&!L.towers.some(q=>q.x===x&&q.y===y),dv=dm?Math.floor(hs(x,y,S.seed+31)*2):0,top=dm?(...a)=>stub(...a,dv):crown;let bits='';for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)bits+=solid(x+i,y+j)?1:0;const o=[out(x,y-1),out(x,y+1),out(x-1,y),out(x+1,y)],kb=r.kerb?[[0,-1],[0,1],[-1,0],[1,0]].map(([i,j])=>!solid(x+i,y+j)&&L.inside(x+i,y+j)):[],ar=bits[7]==='0'&&!dm&&r.z>0&&typeof L.wet==='function'&&L.wet(x,y),sl=!ar&&!!r.slit&&o[1]&&!dm&&(x+3*y)%r.slit===0;
+      const m=DefenceArt.mod([r.key,face(r),env].join()+'|t'+bits+o.map(Number).join('')+kb.map(Number).join('')+(dm?'h'+dv:'')+(sl?'s':'')+(ar?'a':''),96,env,face(r),walk(r),box=>{for(const j of [-1,1])for(let i=-1;i<=1;i++)if(bits[(j+1)*3+i+1]==='1')box('rw',i*T,(i+1)*T,j*T,(j+1)*T,0,wz);box('rw',bits[3]==='1'?-T:0,bits[5]==='1'?2*T:T,0,T,0,wz);/* (its own row one stretch: a face with no pier at every tile) */
         if(o[0])top(r,box,'mer',0,T,0,2,wz);if(o[1])top(r,box,'mer',0,T,T-2,T,wz);if(o[2])top(r,box,'mer',0,2,0,T,wz);if(o[3])top(r,box,'mer',T-2,T,0,T,wz);
         if(kb[0])rail(r,box,'mer',0,T,0,2,wz);if(kb[1])rail(r,box,'mer',0,T,T-2,T,wz);if(kb[2])rail(r,box,'mer',0,2,0,T,wz);if(kb[3])rail(r,box,'mer',T-2,T,0,T,wz)},
-        (px,ys,face)=>px>=0&&px<T&&(face?ys>0&&ys<=T:ys>=0&&ys<T),dm?(g,ox,oy)=>DefenceArt.cracks(g,Math.round(ox),Math.round(oy),wz,dv):sl?(g,ox,oy)=>DefenceArt.slit(g,Math.round(ox)+T/2-1,Math.round(oy)+T-Math.round(wz*.62)):null,o[1]||wide&&kb[1]?(px,ys,z)=>z>wz-SETTLE_ART.back&&ys>=T-2:null);put(m,x*T,y*T,(y+1)*T);
+        (px,ys,face)=>px>=0&&px<T&&(face?ys>0&&ys<=T:ys>=0&&ys<T),dm?(g,ox,oy)=>DefenceArt.cracks(g,Math.round(ox),Math.round(oy),wz,dv):ar?(g,ox,oy)=>DefenceArt.culvert(g,Math.round(ox),Math.round(oy)+T,wz):sl?(g,ox,oy)=>DefenceArt.slit(g,Math.round(ox)+T/2-1,Math.round(oy)+T-Math.round(wz*.62)):null,o[1]||wide&&kb[1]?(px,ys,z)=>z>wz-SETTLE_ART.back&&ys>=T-2:null);put(m,x*T,y*T,(y+1)*T);
       /* (a battlement, not a bare wall; the owner, 2026-12-06: "make sure that the walls is allowed the units to be stacked or
          place on top like archer shooting from above. Or is it a battlement": the parapet along its south edge, the one between
          whoever is on its walk and you, is a piece of its own, crest, standing SETTLE_ART.crest px before its wall: drawn over
@@ -218,7 +218,7 @@ class DefenceArt{
     const part=(img,px,py,feet,part)=>this.pieces.push({prop:true,img,px,py,y:feet,part});
     for(const g of L.gates){const p=D.at(g.x,g.y),row=D.row(p),w=D.wallRow(p);if(!row.look)continue;const broken=Scars.down(L,sc,g),gk=[row.key,w.key,face(w),env].join();
       // (a north or south one as deep as its wall: a wide plan's both its rows (dp deep from row gy), else its line's)
-      if(g.side==='N'||g.side==='S'){const gy=wide?g.y:g.side==='N'?g.y+1:g.y,dp=wide?2*T:T,gw=g.w*T,A=row.arch,ax=A?Math.round(gw/2-A[0]/2):0,c={T:dp,row,wall:w,look,gw,z:w.z+row.rise,crown:(...a)=>crown(w,...a)};
+      if(g.side==='N'||g.side==='S'){const gy=wide?g.y:g.side==='N'?g.y+1:g.y,dp=wide?2*T:T,gw=g.w*T,A=row.arch,ax=A?Math.round(gw/2-A[0]/2):0,c={T:dp,row,wall:w,look,gw,z:w.z+row.rise,deck:wide?w.z:0,crown:(...a)=>crown(w,...a)};
         if(A){part(DefenceArt.dark(A[0],dp+5,.55,.35),g.x*T+ax,gy*T-3,gy*T-3,'floor');part(DefenceArt.dark(A[0],dp+5,.4,.4),g.x*T+ax,gy*T-3,gy*T+dp-9,'veil')}
         put(DefenceArt.mod(gk+'|g'+[g.w,broken,dp].join()+(S.shut?'s':''),128,env,face(w),walk(w),box=>DefenceArt.gates[row.look](c,box),null,A?(q,ox,oy)=>DefenceArt.arch(q,Math.round(ox)+ax,Math.round(oy+dp+2)-A[1],A,broken?0:S.shut?A[1]-3:5):null),g.x*T,gy*T,gy*T+dp+2.2,null,'over');continue}
       // (an east or west one across its wall's whole width: from X0 to X1 of its line's column, a wide plan's outer half with it)
@@ -233,6 +233,8 @@ class DefenceArt{
 DefenceArt.kept=new Map();
 // (a cut corner's wall: its line's first tile's row)
 DefenceArt.rowOf=(D,d,W)=>{const i=MapPlan.cell(d,d.c-1,0,W),p=D.at(i%W,(i-i%W)/W);return D.wallRow(p||{k:'tower'})};
+// (a wall that stands in water: an arch at the foot of its face, the water under it, a grille in it; its tile's left at x, its foot at y)
+DefenceArt.culvert=(g,x,y,z)=>{const h=Math.min(10,Math.max(5,Math.round(z*.42)));rect(g,'#1a2230',x+3,y-h+2,10,h-2);rect(g,'#1a2230',x+4,y-h+1,8,1);rect(g,'#1a2230',x+5,y-h,6,1);rect(g,'#4b5868',x+6,y-h+1,1,h-1);rect(g,'#4b5868',x+9,y-h+1,1,h-1)};
 // (an arrow slit, lit: a face's, its top left at (x, y))
 DefenceArt.slit=(g,x,y)=>{rect(g,'#2a2630',x-1,y-1,4,7);rect(g,'#f4c84e',x,y,2,5)};
 /* (a battered wall's cracks, from its walk down its face to its foot, on what is drawn of it. ox, oy: its tile's corner in the

@@ -20,12 +20,16 @@ Kit.suite(({ok,info})=>{
    const pcs=walled.flatMap(z=>plan(z).pieces.map(q=>[plan(z),q]));
    ok(pcs.length&&pcs.every(([p,q])=>q.name&&p.def.row(q)&&p.def.at(q.tiles[0]%p.S,(q.tiles[0]/p.S)|0)===q),'cut into the same pieces, each named and of its wall’s type ('+pcs.length+': '+['tower','gate','wall'].map(k=>pcs.filter(x=>x[1].k===k).length+' '+k+'s').join(', ')+')');
    ok(walled.every(z=>plan(z).towers.filter(q=>q.great).length===1),'one great tower each');
-   // (the land as it is: no wall on water or rock, on a building, or on a road)
-   const wet=walled.filter(z=>plan(z).shut.some(w=>!t.passable(t.tiles[w]))),on=walled.filter(z=>plan(z).shut.some(w=>t.MapPlan.built(w))),road=walled.filter(z=>plan(z).shut.some(w=>rd[w]&1));
-   ok(!wet.length&&!on.length,'no wall on water or rock, none on a building'+(wet.length+on.length?' (not: '+names(wet.concat(on))+')':''));
+   /* (the land as it is: a ring is whole (the owner, 2026-12-06: "make sure there is no gap on walls"), so its wall stands in
+      water and on rock (TOWN_WALL.stand); none on a building, none on a road) */
+   const stands=(p,f)=>{let n=0;for(let i=0;i<p.S*p.S;i++)if(p.ring[i]){const w=p.tile(i%p.S,(i/p.S)|0);if(w>=0&&f(t.tiles[w]))n++}return n},isW=k=>k===t.T_WATER,isR=k=>k!==t.T_WATER&&!t.passable(k);
+   const wet=walled.filter(z=>stands(plan(z),isW)),rock=walled.filter(z=>stands(plan(z),isR)),on=walled.filter(z=>plan(z).shut.some(w=>t.MapPlan.built(w))),road=walled.filter(z=>plan(z).shut.some(w=>rd[w]&1));
+   ok(wet.length>0&&rock.length>0&&!on.length,'a wall stands in water (at '+wet.length+': '+names(wet.slice(0,4))+'…) and on rock (at '+rock.length+': '+names(rock.slice(0,4))+'), none on a building'+(on.length?' (not: '+names(on)+')':''));
    ok(!road.length,'none on a road: every tile of every road’s path clear of them'+(road.length?' (not: '+names(road)+')':''));
-   const partial=walled.filter(z=>{const p=plan(z);let n=0;for(let i=0;i<p.S*p.S;i++)if(p.full[i]&&!p.ring[i]&&p.pieceAt[i]<0)n++;return n>4});
-   ok(partial.length>0,'open where the land is: '+partial.length+' rings end at water, rock or a road ('+names(partial.slice(0,4))+'…)');
+   // (whole: every half tile of every line a wall's or a gate's; with the wall kept off water and rock, as it was, rings end there)
+   const holes=p=>{let n=0;for(let i=0;i<p.S*p.S;i++)if(p.full[i]&&!p.ring[i]&&p.pieceAt[i]<0)n++;return n},lines=walled.reduce((a,z)=>a+plan(z).full.reduce((n,v)=>n+(v?1:0),0),0),open=walled.filter(z=>holes(plan(z))||plan(z).gaps.length);
+   const ST=X.stand;let was=0;X.stand={water:false,rock:false};try{was=wet.concat(rock).filter(z=>holes(new t.MapPlan(z))>0).length}finally{X.stand=ST}
+   ok(!open.length&&lines>2000&&was>0,'every ring whole: each of the '+lines+' half tiles of the '+walled.length+' lines a wall\'s or a gate\'s, no open way'+(open.length?' (not: '+names(open)+')':'')+'; kept off water and rock, '+was+' of them end there');
    // (the roads: each crossing a gate or an open way; a cut corner a road crosses left square for its gate)
    const cr=walled.flatMap(z=>plan(z).cross.map(q=>[z,q])),lost=cr.filter(([z,q])=>!plan(z).open.includes(q.w)),gates=walled.reduce((n,z)=>n+plan(z).gates.length,0);
    ok(cr.length&&!lost.length,'every road’s crossing open ('+cr.length+' crossings of '+walled.length+' rings: '+gates+' gates, the rest open ways)'+(lost.length?'; not at '+names([...new Set(lost.map(x=>x[0]))]):''));
@@ -84,11 +88,11 @@ Kit.suite(({ok,info})=>{
      battlement should be bigger the wall should also have diagonal variant") */
   {const TT=t.TILE,SA=t.SETTLE_ART,cities=walled.filter(z=>plan(z).diags.length),bad=[];let fores=0,ds=0;
    for(const z of walled){const p=plan(z),S=p.S,sh=new Set(p.shut);for(let j=0;j<S*S;j++){if(!p.fore[j])continue;fores++;const x=j%S,y=(j-x)/S,hj=p.host[j];
-     if(p.inside(x,y)||p.full[j]||p.zone[j]||hj<0||!p.ring[hj]||p.tile(x,y)!==p.tile(hj%S,(hj-hj%S)/S)||!sh.has(p.tile(x,y)))bad.push(z.name+' '+x+','+y)}
+     if(p.inside(x,y)||p.full[j]||p.zone[j]||hj<0||!p.ring[hj]||p.tile(x,y)!==p.tile(hj%S,(hj-hj%S)/S)||!sh.has(p.tile(x,y))&&t.walkTile(p.tile(x,y)))bad.push(z.name+' '+x+','+y)}
     for(let j=0;j<S*S;j++)if(p.block[j]){const q=p.towers[p.block[j]-1];if(p.tile(j%S,(j-j%S)/S)!==p.tile(q.x,q.y)||!p.body(j%S,(j-j%S)/S))bad.push(z.name+' tower '+j)}}
    // (off: the wall half a tile thick, a cut corner a stair; the same line, towers, gates and tiles shut either way)
    const same=walled.filter(z=>{const p=plan(z);X.deck=false;let q;try{q=new t.MapPlan(z)}finally{X.deck=true}return !q.fore.some(v=>v)&&!q.diags.length&&q.shut.join()===p.shut.join()&&q.open.join()===p.open.join()&&q.ring.join('')===p.ring.join('')&&q.towers.length===p.towers.length&&q.gates.length===p.gates.length});
-   ok(fores>500&&!bad.length&&same.length===walled.length,'a wall its tile of the map whole: '+fores+' half tiles of its outer half, each on a tile its line shuts, a tower its whole tile; with the deck off the same line, towers, gates and tiles shut, at all '+same.length+(bad.length?'; not: '+bad.slice(0,4).join(', '):''));
+   ok(fores>500&&!bad.length&&same.length===walled.length,'a wall its tile of the map whole: '+fores+' half tiles of its outer half, each on a tile its line shuts (or rock or deep water no one walks), a tower its whole tile; with the deck off the same line, towers, gates and tiles shut, at all '+same.length+(bad.length?'; not: '+bad.slice(0,4).join(', '):''));
    // (a cut corner: no outer half in its square; its band's south edge meets the straight wall's at both its ends)
    const ends=[];for(const z of cities){const p=plan(z),S=p.S;for(const d of p.diags){ds++;const c=d.c*TT,xa=(d.x+d.sx*d.c)*TT,xb=d.x*TT,ya=t.MapPlan.southAt(d,xa),yb=t.MapPlan.southAt(d,xb);let f=0;for(let j=0;j<S*S;j++)if(p.zone[j]===p.diags.indexOf(d)+1&&p.fore[j])f++;
      if(f||ya!==d.y*TT+(d.sy>0?0:2*TT)||yb!==d.y*TT+(d.sy>0?c:2*TT-c))ends.push(z.name+' '+d.k)}}
@@ -100,6 +104,38 @@ Kit.suite(({ok,info})=>{
    ok(mine.length>=d.c*TT/SA.strip&&mine.every(q=>q.w<=SA.strip/2+2)&&lines.every(v=>Math.abs(v)<=SA.strip+2)&&(d.sy>0||cr.some(q=>q.strip===d.k+1))&&big.length>0&&wideT,
     'its picture at '+z.name+': corner '+d.k+' in '+mine.length+' strips '+SA.strip/2+' px wide, each by its band\'s south edge there (off by '+Math.max(...lines.map(Math.abs)).toFixed(1)+' at most)'+(d.sy<0?', its parapet a piece before the man on it':'')+'; '+big.length+' towers a tile wide');
    ok(p.art&&[...t.DefenceArt.kept.entries()].filter(([k])=>k[0]==='A').every(([,R])=>R.fit&&R.fit.u===1&&R.fit.v===1&&R.fit.z===1),'a corner\'s model is drawn at its own size')}
+  /* ---- whole and clear (the owner, 2026-12-06: "make sure there is no gap on walls and no overlap trees and walls ... Make sure
+     the walls are aligned"): a round wall laid as eight sides, its corners aslant; no building of the holding left in a line; a
+     wall in water shows an arch at its foot; a timber gate's walk across; nothing of the land's nature against a wall's picture */
+  {const TT=t.TILE,round=walled.filter(z=>plan(z).trace==='round'),eight=round.filter(z=>{const p=plan(z);return p.laid==='cut'&&p.diags.length>=2&&p.diags.every(d=>d.c>=3&&d.c%2===1)});
+   ok(round.length>0&&eight.length===round.length&&walled.every(z=>plan(z).trace==='round'||plan(z).laid===plan(z).trace),'a round wall is eight sides on the map, its corners cut '+X.oct+' of its shorter side and drawn aslant ('+round.map(z=>z.name+' '+plan(z).diags.length+' x '+plan(z).diags[0]?.c).join(', ')+'; a corner a road crosses square for its gate)');
+   const held=walled.filter(z=>plan(z).inLine().length),more=walled.filter(z=>plan(z).more.length);
+   ok(!held.length,'no building of its holding stands in a line: one that would is taken inside it, the ring laid again ('+more.length+' rings: '+names(more.slice(0,4))+')'+(held.length?' — not: '+names(held):''));
+   // (a wall's south face in water: an arch with a grille at its foot)
+   {const z=walled.find(v=>{const p=plan(v);return p.ring.some((r,i)=>r&&p.wet(i%p.S,(i/p.S)|0))}),p=plan(z),cv=document.createElement('canvas');cv.width=cv.height=32;const g=cv.getContext('2d');let wetN=0;for(let i=0;i<p.S*p.S;i++)if(p.ring[i]&&p.wet(i%p.S,(i/p.S)|0))wetN++;
+    t.DefenceArt.culvert(g,8,24,20);const d=g.getImageData(0,0,32,32).data;let dark=0,below=0;for(let y=0;y<32;y++)for(let x=0;x<32;x++)if(d[(y*32+x)*4+3]){dark++;if(y>=24||x<8||x>=24)below++}
+    ok(wetN>0&&dark>30&&!below,'a wall standing in water ('+wetN+' half tiles of '+z.name+'\'s) shows an arch at its south face\'s foot: '+dark+' px, within its tile and over its ground line')}
+   // (a timber gate in a wide wall: its walk's planks across, from tower to tower)
+   {const bx=c=>{const n=[];PX.DEFENCE.gates.posts(c,(name,...a)=>n.push([name,...a]));return n},row={mat:'log'},c={T:32,row,gw:32,z:23},dk=bx({...c,deck:14}).filter(q=>q[0]==='gd'),no=bx(c).filter(q=>q[0]==='gd');
+    ok(dk.length===1&&dk[0][3]===0&&dk[0][4]>=c.T-4&&dk[0][6]===14&&!no.length,'a timber gate in a wide wall: planks across at its walk\'s height, as deep as its wall ('+(dk[0]?dk[0].slice(1,7).join(' '):'none')+'); in a thin one its beam alone')}
+   // (PX.TileMask#any: any pixel of a box set)
+   {const m=new PX.TileMask(4,4,16);m.fill(10,10,3,3);m.fill(32,32,16,16);
+    ok(!m.any(0,0,9,9)&&m.any(0,0,10,10)&&m.any(12,12,20,20)&&!m.any(13,13,31,31)&&m.any(13,13,32,32)&&m.any(40,40,400,400)&&!m.any(-50,-50,9,60)&&!m.any(48,0,63,31),'a mask answers whether any pixel of a box is set, across its tiles and past its edges')}
+   /* (the walls' picture mask (TownWall.picOf, TOWN_WALL.rise): it covers the walls' own pictures, and nothing the land grows
+      (gfx/worldterrain.js terrainProps) stands with its picture's box over it) */
+   {const WA=t.WorldArt;WA.plan=null;const PL=WA.ensure(),Wm=PL.wall,woods=z=>{const b=plan(z).box;let n=0;for(let y=b.y0;y<=b.y1;y++)for(let x=b.x0;x<=b.x1;x++)if(t.tiles[y*MW+x]===t.T_FOREST)n++;return n};
+    const pick=[...new Set([walled.slice().sort((a,b)=>woods(b)-woods(a))[0],round[0]])],res=[];let props=0,hit=0;
+    for(const z of walled){const A=t.TownWall.art(z,t.TownWall.of(z));let art=0,out=0;
+     for(const q of A){if(!q.solid&&!q.crest)continue;const d=q.img.getContext('2d').getImageData(0,0,q.img.width,q.img.height).data,W2=q.img.width,X0=Math.round(q.x),Y0=Math.round(q.y);
+      for(let y=0;y<q.h;y++)for(let x=0;x<q.w;x++)if(d[(2*y*W2+2*x)*4+3]){art++;if(!Wm.at(X0+x,Y0+y))out++}}
+     res.push([z.name,art,out])}
+    for(const z of pick){const b=plan(z).box,C=WA.rect(0,0)[2],m=X.rise.tower+TT;
+     for(let cy=Math.floor((b.y0*TT-m)/C);cy<=Math.floor(((b.y1+1)*TT+m)/C);cy++)for(let cx=Math.floor((b.x0*TT-m)/C);cx<=Math.floor(((b.x1+1)*TT+m)/C);cx++){if(cx<0||cy<0||cx>=WA.cols||cy>=WA.rows)continue;
+      const [x0,y0,w,hh]=WA.rect(cx,cy),cv=document.createElement('canvas');cv.width=w;cv.height=hh;const rec={fine:2};t.runGen(t.paintSteps(PL,x0,y0,w,hh,cv.getContext('2d',{willReadFrequently:true}),0,0,rec));
+      for(const q of rec.props){props++;const ax=q.x-q.ax/2,ay=q.y-q.ay/2;if(Wm.any(Math.floor(ax),Math.floor(ay),Math.floor(ax+q.s.width/2-1),Math.floor(ay+q.s.height/2-1)))hit++}}}
+    const worst=res.slice().sort((a,b)=>b[2]/b[1]-a[2]/a[1])[0],arts=res.reduce((a,q)=>a+q[1],0);
+    ok(res.length===walled.length&&arts>100000&&res.every(q=>q[1]>0&&q[2]/q[1]<.02),'the walls\' picture mask covers their pictures: '+(100-100*res.reduce((a,q)=>a+q[2],0)/arts).toFixed(1)+'% of '+arts+' px at '+res.length+' holdings ('+worst[0]+' the least, '+(100-100*worst[2]/worst[1]).toFixed(1)+'%)');
+    ok(props>1000&&!hit,'no tree, bush or rock against a wall: of '+props+' things the land grows round '+names(pick)+', '+hit+' with its picture over a wall\'s')}}
   // ---- off
   {X.on=false;t.Router.holdings();ok(!t.TownWall.of(h)&&r.shut.every(i=>!(t.SHUT[i]&4)),'off: no walls, none shut')}
  }finally{X.on=on0;t.Router.holdings()}

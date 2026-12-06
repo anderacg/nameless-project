@@ -15,8 +15,11 @@ const TRACES={
     return{inside:(x,y)=>x>=x0&&y>=y0&&x<=x1&&y<=y1&&(x-x0)+(y-y0)>=a&&(x1-x)+(y-y0)>=b&&(x-x0)+(y1-y)>=e&&(x1-x)+(y1-y)>=d,
     towers:!B.cs?[[x0+c,y0-1],[x1-c,y0-1],[x1+1,y0+c],[x1+1,y1-c],[x1-c,y1+1],[x0+c,y1+1],[x0-1,y1-c],[x0-1,y0+c]]
       :[...T(a,[x0+a,y0-1],[x0-1,y0+a],[x0-1,y0-1]),...T(b,[x1-b,y0-1],[x1+1,y0+b],[x1+1,y0-1]),...T(d,[x1+1,y1-d],[x1-d,y1+1],[x1+1,y1+1]),...T(e,[x0+e,y1+1],[x0-1,y1-e],[x0-1,y1+1])]}}},
-  // (a yard: a tight box, a tower at each corner and at the middle of each side)
-  yard:{back:true,make(B){const {x0,y0,x1,y1}=B,hx=(x0+x1)>>1,hy=(y0+y1)>>1;return{inside:(x,y)=>x>=x0&&y>=y0&&x<=x1&&y<=y1,towers:[[x0-1,y0-1],[x1+1,y0-1],[x1+1,y1+1],[x0-1,y1+1],...[[hx,y0-1],[x1+1,hy],[hx,y1+1],[x0-1,hy]].map(q=>[...q,TRACE.mid])]}}},
+  // (a yard: a tight box, a tower at each corner and at the middle of each side. B.cs: a corner cut all the same, its own depth
+  // (nw, ne, se, sw: the map's walls, where a road clips it, world/mapplan.js), a tower at each end of its cut)
+  yard:{back:true,make(B){const {x0,y0,x1,y1}=B,[a,b,d,e]=B.cs||[0,0,0,0],hx=(x0+x1)>>1,hy=(y0+y1)>>1,T=(k,p,q,r)=>k?[p,q]:[r];
+    return{inside:(x,y)=>x>=x0&&y>=y0&&x<=x1&&y<=y1&&(x-x0)+(y-y0)>=a&&(x1-x)+(y-y0)>=b&&(x-x0)+(y1-y)>=e&&(x1-x)+(y1-y)>=d,
+      towers:[...T(a,[x0+a,y0-1],[x0-1,y0+a],[x0-1,y0-1]),...T(b,[x1-b,y0-1],[x1+1,y0+b],[x1+1,y0-1]),...T(d,[x1+1,y1-d],[x1-d,y1+1],[x1+1,y1+1]),...T(e,[x0+e,y1+1],[x0-1,y1-e],[x0-1,y1+1]),...[[hx,y0-1],[x1+1,hy],[hx,y1+1],[x0-1,hy]].map(q=>[...q,TRACE.mid])]}}},
   // (round: an oval of steps (TRACE.round: how square, 2 a circle), a tower where each side's straight run ends)
   round:{back:true,make(B){const {x0,y0,x1,y1}=B,kx=(x0+x1)/2,ky=(y0+y1)/2,rx=(x1-x0+1)/2,ry=(y1-y0+1)/2,p=TRACE.round,inside=(x,y)=>x>=x0&&y>=y0&&x<=x1&&y<=y1&&Math.abs((x-kx)/rx)**p+Math.abs((y-ky)/ry)**p<=1;
     let a=x0,d=y0;while(a<kx&&!inside(a,y0))a++;while(d<ky&&!inside(x0,d))d++;const b=x0+x1-a,e=y0+y1-d;return{inside,towers:[[a,y0-1],[b,y0-1],[x1+1,d],[x1+1,e],[b,y1+1],[a,y1+1],[x0-1,e],[x0-1,d]]}}}

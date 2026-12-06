@@ -290,18 +290,21 @@ js/battle/sides.js    BattleSides: per-army relationships, reinforcement budgets
 js/world/defences.js  Defences: a holding's defences as pieces (stretches of wall, towers, gates), each with its type of DEFENCES
                       (its own, a holding's def, else its wall level's: a tower's by its place on the ring, a great road's gate's)
 js/world/mapplan.js   MapPlan: a walled holding's walls as they stand on the map, the pieces of its own plan fitted to the land: round its
-                      real buildings in its culture's shape, on half tiles; no wall on water, rock, a building or a road; a gate
-                      where each road crosses, an open way where the line is not straight; a wall a whole tile of the map deep
-                      (widen: fore, host, block) and a city's cut corners aslant (diags, zone, southAt)
+                      real buildings in its culture's shape, on half tiles; a ring whole: its wall stands in water and on rock
+                      (TOWN_WALL.stand), none on a building or a road; a gate where each road crosses; a round wall laid as
+                      eight sides (laid, TOWN_WALL.oct); a wall a whole tile of the map deep (widen: fore, host, block) and
+                      cut corners aslant (diags, zone, southAt)
 js/world/townwalls.js walls round holdings on the map (TOWN_WALL, TownWall; on again since 2026-12-05): MapPlan's ring shut on the
                       router's layer (SHUT bit 4), its pieces drawn among the buildings at half size (DefenceArt); its gates
-                      shut to its foes (shutTo), its besiegers' camp outside a gate (camp); on both maps. Fences round
+                      shut to its foes (shutTo), its besiegers' camp outside a gate (camp); on both maps; where its pictures
+                      stand (picOf, TOWN_WALL.rise: the map grows nothing against them). Fences round
                       holdings with no walls are off (TOWN_WALL.fences, FENCE, fenceOf: their new picture is not made)
 js/battle/interior.js fights inside (INTERIOR, InteriorLayout, InteriorArt, Interior, InteriorSetup): caves, ruins' cellars and hideouts
                       fought on a rock-walled ground of their own; who goes in (the page), the dark, the foes waiting in their chambers
 js/battle/siegeworks.js a siege's walls on the field (SIEGE_WALL, SiegeWorks, SiegeArt, SiegeField, SiegeSetup): the wall-walk, towers, the gate
 js/battle/ringworks.js  a holding's ring in a fight on the map (RING_FIGHT, RingWorks, RingFightArt): the assault at the holding itself, the ring laid on
-                      the map's own grid, the wall's rules (siegeworks.js WallRules) asked of it, what falls shown on the map at once
+                      the map's own grid, the wall's rules (siegeworks.js WallRules) asked of it, what falls shown on the map at once;
+                      the battlement's posts (posts, pick, man, layPosts): the places your picked groups take on the walk
 js/battle/bosses.js     the bosses (Bosses: their homes, the fight that has one, the piece; BossMind: phases, telegraphed moves, those it calls)
 js/battle/drops.js      what falls in a fight (BattleDrops; data/drops.js DROPS): XP dots to your hero, blue ones to the soldier who struck, coins, gear (whole, damaged or junk) and hides on the ground, picked up walking near
                       and the ram, the ladders, the defenders at their posts
@@ -1863,10 +1866,19 @@ Not changed (left to the owner): gear's value doubles a tier while its stats gro
 **A wide deck and slanted corners** (2026-12-06; the owner, with two pictures: "the wall with battlement should be bigger the wall should also have diagonal variant"; `world/mapplan.js` `MapPlan#widen`, `fore`, `host`, `block`, `zone`, `diags`, `MapPlan.southAt`; `world/townwalls.js` `TOWN_WALL.deck`, `diag`; `gfx/scenedraw.js` `DefenceArt.aslant`, `strips`; `data/defences.js` `rail`, `slit`; `data/scenes.js` `SETTLE_ART.strip`; `battle/ringworks.js`; `engine/model.js` `prism`; design, `doc/HOLDING_VARIANTS_DESIGN.md` §6 "A wide deck and slanted corners"):
 - **A wall is a whole tile of the map deep** (it was half): its line where it was, its outer half (`fore`) added on the tiles the line shuts already, so routes, roads and gates are unchanged. Two men stand abreast on it.
 - **An outer battlement and a lower inner rail** on stone walls (`rail`), a lit arrow slit on each south face (`slit`). Towers stand on a whole tile; gatehouses are as deep as the wall.
-- **A city's cut corners run aslant** (`diags`): one model a corner, drawn in strips 4 px wide, each with its own ground line, so depth is right all along it. A round wall stays stepped.
+- **A city's cut corners run aslant** (`diags`): one model a corner, drawn in strips 4 px wide, each with its own ground line, so depth is right all along it.
 - **In an assault** the deck is walked two deep; shooters are posted on the half at the parapet; ladders and stairs keep to straight stretches where they can.
-- **Not built:** a slanted stretch is thinner than a straight one (71%) and shows no damage; a round wall is not a curve; no stairs drawn.
+- **Not built:** a slanted stretch is thinner than a straight one (71%) and shows no damage; no stairs drawn.
 - **Tests:** `tests/townwalls.js` (the wide wall shuts what the thin one did; the slant meets the straight walls; strips and their ground lines), `tests/ringfight.js` (the deck two deep).
+
+**Whole rings, clear walls and posts** (2026-12-06; the owner: "make sure there is no gap on walls and no overlap trees and walls. Fix the world map gen engine. Make sure the walls are aligned. The battlement should have a snap position to let player choose and place unit"; `world/mapplan.js` `lay`, `off`, `inLine`, `laid`, `wet`; `world/townwalls.js` `TOWN_WALL.stand`, `oct`, `hold`, `clip`, `wet`, `rise`, `TownWall.picOf`; `gfx/worldart.js` `P.wall`; `gfx/worldterrain.js` `terrainProps`; `gfx/artkeep.js` `sig`; `engine/worldnature.js` `PX.TileMask#any`; `gfx/scenedraw.js` `DefenceArt.culvert`; `battle/ringworks.js` `RingWorks#posts`, `pick`, `man`, `layPosts`, `RingFightArt.posts`; design, `doc/HOLDING_VARIANTS_DESIGN.md` §6).
+- **Every ring is whole.** A wall stands in water (an arch with a grille at its foot) and on rock; it no longer ends at a river, a bay or a cliff. On the seed-1 world: 30 breaks that were not gates before, none after.
+- **A round wall is eight sides**, its corners aslant (the elves' and the Horde's castles and forts). A building of the holding found in the line is taken inside; a corner a road clips is cut; a side a river runs along moves off it.
+- **A timber gate has a walk across it**, from tower to tower.
+- **Nothing grows against a wall.** The map puts no tree, bush, rock or log where its picture would lie over a wall's picture.
+- **The battlement has posts.** With groups picked in an assault, the walk shows its places; a right-click or a tap on the walk sends each group to the free posts nearest, one man a post, turned outward. They hold them until moved elsewhere.
+- **Not built:** a defence fought from your own walls (you still sally out); posts on tower tops; the arch on a slanted stretch.
+- **Tests:** `tests/townwalls.js` (whole rings, eight sides, the arch, the gate's walk, the mask over the pictures, nothing grown on it), `tests/ringfight.js` (the posts, picking, the order, moving off), `tests/maplayout.js` (a wall in water).
 
 ## Developer console and battle laboratory
 

@@ -103,7 +103,7 @@ function formSlots(f,n,a,files,space=1){
 // battlecontrol.js refill); SLOTFILL off: front slots first, each to the nearest soldier still free. A Cantabrian loop's turned as
 // far as it has ridden (spin: battlecontrol.js loop)
 function layForm(g){
-  const gr=B.groups[g],m=grpUnits(g);if(!gr||!m.length)return;const S=formSlots(gr.form||'line',m.length,(gr.face||0)+(gr.spin||0),gr.files,B.world?WORLD_BATTLE.sprite:1),free=m.slice();
+  const gr=B.groups[g],m=grpUnits(g);if(!gr||!m.length)return;if(gr.onWall&&B.works.layPosts(gr,m))return;/* (on a wall's walk: its posts, battle/ringworks.js) */const S=formSlots(gr.form||'line',m.length,(gr.face||0)+(gr.spin||0),gr.files,B.world?WORLD_BATTLE.sprite:1),free=m.slice();
   if(SLOTFILL.on)return fillForm(gr,m,S);
   for(const [sx,sy] of S){let bi=0,bd=1e9;free.forEach((u,i)=>{const d=Math.hypot(u.x-(gr.ax+sx),u.y-(gr.ay+sy));if(d<bd){bd=d;bi=i}});const u=free.splice(bi,1)[0];u.sx=sx;u.sy=sy}
 }

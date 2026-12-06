@@ -64,7 +64,7 @@ class BattleControl{
   hold(){if(this.resolve?.routed)return;this.tgt=null;this.queue=[];this.run=false;this.regroup();this.order='hold';if(this.form==='cantabrian')this.still=true}
   // go to (x,y) and stand there facing the move (face: an explicit facing instead); run: at a run (never a circle); a move under way
   // (a Cantabrian loop: its middle moved there, riding on)
-  moveTo(x,y,o){if(this.resolve?.routed)return;if(B.world){const p=B.world.constrain({x,y},16);x=p.x;y=p.y}o=o||{};this.tgt=null;this.queue=[];this.order='hold';this.run=!!o.run&&this.form!=='circle';if(this.still)delete this.still;moveOrder(this.id);
+  moveTo(x,y,o){if(this.resolve?.routed)return;delete this.onWall;if(B.world){const p=B.world.constrain({x,y},16);x=p.x;y=p.y}o=o||{};this.tgt=null;this.queue=[];this.order='hold';this.run=!!o.run&&this.form!=='circle';if(this.still)delete this.still;moveOrder(this.id);
     if(o.face!=null){this.face=o.face;if(o.files!==undefined)this.files=o.files;layForm(this.id)}else if(o.turn!==false)faceToward(this.id,x,y);
     if(o.run)breakWall(this.id);this.ax=clamp(x,8,BW-8);this.ay=clamp(y,fieldTop(),fieldBot())}
   // standing (its waypoints kept): from a charge or an advance, where they are

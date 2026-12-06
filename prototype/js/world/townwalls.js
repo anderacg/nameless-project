@@ -16,8 +16,15 @@
    many tiles between them at most are one; wide: a gate's most tiles. clear: the tiles either side of its line kept clear of the
    woods. alarm: an army at war with it marching on it this near its walls (tiles), or you its foe outside them, shuts its gates; camp:
    its besiegers' camp this far out of a gate (tiles); deck: its wall its whole tile of the map, a deck two half tiles deep
-   (MapPlan#widen; off: half a tile thick, as till 2026-12-06); diag: its cut corners drawn aslant (off: a stair of half tiles) */
-const TOWN_WALL={on:true,fences:false,pad:[1,1,2,1],land:2,grow:6,apart:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3,deck:true,diag:true};
+   (MapPlan#widen; off: half a tile thick, as till 2026-12-06); diag: its cut corners drawn aslant (off: a stair of half tiles).
+   A ring whole (the owner, 2026-12-06: "make sure there is no gap on walls and no overlap trees and walls ... Make sure the walls
+   are aligned"): oct: a round wall is laid as eight sides, its corners cut this share of its shorter side (0: stepped, as it
+   was); stand: its wall stands in water and on rock (off: its line ends there); hold: how many times a building of the holding
+   found in its line is taken inside and the ring laid again; clip: a square corner a road runs round on the line is cut this
+   deep, so the road passes outside (half tiles); wet: a side with this many tiles of water along it moves off it as off a road;
+   rise: how far a wall's picture stands over its half tile, px of the map (wall, a tower or gate, at its sides, at its foot):
+   nothing the land grows stands with its picture's box in it (picOf) */
+const TOWN_WALL={on:true,fences:false,pad:[1,1,2,1],land:2,grow:6,apart:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3,deck:true,diag:true,oct:.29,stand:{water:true,rock:true},hold:3,clip:7,wet:3,rise:{wall:20,tower:52,side:3,foot:4}};
 /* (the owner, 2026-11-06: "the wall may be based on the holdings as well, if very poor they may start from none; think it like an
    upgrade") a fence: a wattle fence round a holding with no walls (fenceOf: t.fence once set), the first step before a palisade,
    drawn and blocking as a wall is but no wall in a fight (no siege, no defender's level). At the start (fenceStart), by what it
@@ -61,9 +68,17 @@ class TownWall{
   static mapCol(t){const L=wallOf(t);return L>=2?'#e4ddd0':L===1?'#b06a3c':'#c8a06a'}
   // (the ground its walls keep clear of trees and growth: their line and TOWN_WALL.clear tiles either side, its gates too; mark(x, y, w, h) in px)
   static clearOf(t,mark){const r=TownWall.of(t);if(!r)return;const c=TOWN_WALL.clear;for(const i of r.shut.concat(r.gates)){const x=i%MW,y=(i-x)/MW;mark((x-c)*TILE,(y-c)*TILE,(2*c+1)*TILE,(2*c+1)*TILE)}}
+  /* (where its picture stands on the map, for the land's nature: no tree, bush or rock is put where its own picture would lie
+     over a wall's (the owner, 2026-12-06: "no overlap trees and walls"; gfx/worldterrain.js terrainProps reads the plan's mask,
+     gfx/worldart.js worldArtPlan wall). Each half tile a wall, a tower or a gate stands on, and what rises over it
+     (TOWN_WALL.rise: a wall's px, a tower's and a gatehouse's; side: px either side; foot: px before it); mark(x, y, w, h) in px) */
+  static picOf(t,mark){const r=TownWall.of(t);if(!r)return;const p=r.plan,S=p.S,X=TOWN_WALL.rise,h=TILE/2,[ox,oy]=p.px(0,0),tall=new Uint8Array(S*S);
+    for(const g of p.gates)for(let y=g.y;y<g.y+g.h;y++)for(let x=g.x;x<g.x+g.w;x++)if(x>=0&&y>=0&&x<S&&y<S)tall[y*S+x]=1;
+    for(let i=0;i<S*S;i++){const up=p.block[i]||tall[i]?X.tower:p.ring[i]||p.fore[i]?X.wall:0;if(up)mark(ox+(i%S)*h-X.side,oy+((i/S)|0)*h-up,h+2*X.side,h+up+X.foot)}}
   // (a ring raised or changed (router.js holdShut): its band kept clear on the painter's plan, and its chunks painted again)
-  static repaint(r){if(!r||typeof WorldArt==='undefined')return;const A=WorldArt,c=TOWN_WALL.clear;if(A.plan)for(const i of r.shut.concat(r.gates)){const x=i%MW,y=(i-x)/MW;A.plan.clear.fill((x-c)*TILE,(y-c)*TILE,(2*c+1)*TILE,(2*c+1)*TILE)}
-    const a=PX.WN_APRON+TILE*(c+1);A.forget(r.x0*TILE-a,r.y0*TILE-a,(r.x1+1)*TILE+a,(r.y1+1)*TILE+a)}
+  static repaint(r){if(!r||typeof WorldArt==='undefined')return;const A=WorldArt,c=TOWN_WALL.clear;if(A.plan){for(const i of r.shut.concat(r.gates)){const x=i%MW,y=(i-x)/MW;A.plan.clear.fill((x-c)*TILE,(y-c)*TILE,(2*c+1)*TILE,(2*c+1)*TILE)}
+      if(A.plan.wall)TownWall.picOf(r.plan.t,(x,y,w,h)=>A.plan.wall.fill(x|0,y|0,w,h))}
+    const a=PX.WN_APRON+TILE*(c+1)+TOWN_WALL.rise.tower;A.forget(r.x0*TILE-a,r.y0*TILE-a,(r.x1+1)*TILE+a,(r.y1+1)*TILE+a)}
   // (is tile (tx, ty) one of a ring's walls: SHUT's bit 4, router.js)
   static at(tx,ty){return !!SHUT&&tx>=0&&ty>=0&&tx<MW&&ty<MH&&(SHUT[ty*MW+tx]&4)>0}
   /* its walls among the buildings: each piece of its picture (DefenceArt: a wall's tile, a tower, a gatehouse, its standard) at
