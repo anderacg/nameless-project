@@ -122,6 +122,19 @@ Types are rows of `DEFENCES` with a recipe each (built: fence, palisade, stone, 
 ### As built (step 4, 2026-12-06)
 
 - **The recipes are the engine's** (`engine/defmodels.js`): `PX.DEFENCE.towers` and `.gates` by their look, and a culture's own rows by `PX.registerDefenceStyle`. One file for all five cultures, loaded after their style files, so no other page of the engine needs it. The types' table stays the game's (`data/defences.js` `DEFENCES`). Pixel-identical: the pictures of all 19 rings of seed 1 hash the same before and after.
+- **A tower's type by its place on the ring** (`data/defences.js` `DEFENCES.base.at`; `Defences.cut` gives each tower its `place`):
+
+| Place | Palisade | Stone and great walls | How the cultures build it |
+|---|---|---|---|
+| `corner`: the wall turns there | Hoarded tower (timber, a jettied gallery under its roof) | Corner tower (round, 5 px out, 3 px taller) | League: roofed, teal. Karn: a wider drum. Elves: a taller spire. Horde: a legged deck |
+| `mid`: along a stretch | Stake tower (small) | Wall tower (square, 2 px out, 3 px lower) | League: a small teal roof. Karn: a small drum. Elves: a small spire. Horde: a log tower |
+| `road`: beside the gate of a great road | Log tower | Gate tower (5 px out, 5 px taller, the banner) | League: roofed. Karn: a drum. Elves: a spire. Horde: a log tower |
+| `gate`, `end`: a lesser gate's, a wall's end at an open way | Log tower | Square tower | as before |
+| the one great tower | Lookout | Great tower, now in two tiers | as before (the tiers are the Vale's) |
+
+- **A great road's gate** (`base.road`): the map's plan carries a crossing's rank onto its gate and the towers beside it (`MapPlan#gateways`, `road`); on stone it is the Great gate (taller, a wider arch; the Horde's a taller horned gate).
+- **A piece's own type** (`t.def = {name: type}`; `Defences#type` reads it first; saved with the holding as `df`, no old save needs it; the drawing's key has it). Nothing gives one yet: it is where an upgrade a piece at a time will write.
+- **Not built of the table above:** wall materials by culture beyond what stood (rampart, rubble, brick, birch), D-shaped and octagonal towers, the bar gate drawn at open ways, bridge, harbour and postern gates. The types' table and a recipe each are all they need.
 
 ## 5. Entry: an army waits outside, you go in with five
 

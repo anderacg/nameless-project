@@ -59,7 +59,7 @@ class SettlementLayout extends HoldingPlan{
   static model(type,k){const X=SETTLEMENT,MS=typeof PX!=='undefined'&&PX.MODEL_SIZES&&PX.MODEL_SIZES.types||{},m=MS[type]?type:'cottage',n=(MS[m]?MS[m].cell:32)*k,w=Math.max(2,Math.round(n*X.foot[0]/TILE)),h=Math.max(2,Math.round(n*X.foot[1]/TILE));
     return{type:m,n,w,h,up:Math.max(0,Math.ceil(n/TILE)-h)}}
   constructor(t,sides){super();const X=SETTLEMENT,o=X.land|0,cul=typeof holdingCulture==='function'?holdingCulture(t):'vale',trace=Trace.of(t,cul),TR=TRACES[trace],ST=STREETS[Trace.streets(trace)],core=Trace.core(t,trace),S=core+2*o,lo=2+o,hi=S-1-lo,R=seeded(t.seed*977+5),ri=(a,b)=>a+Math.floor(R()*(b-a+1));
-    Object.assign(this,{S,o,core,lo,hi,kind:t.kind,seed:t.seed,wall:wallOf(t),sides,port:t.style==='port',cul,trace,dirt:!!ST.dirt,tiles:new Uint8Array(S*S),ring:new Uint8Array(S*S),blds:[],deco:[],gates:[],towers:[],pier:null});
+    Object.assign(this,{t,S,o,core,lo,hi,kind:t.kind,seed:t.seed,wall:wallOf(t),sides,port:t.style==='port',cul,trace,dirt:!!ST.dirt,tiles:new Uint8Array(S*S),ring:new Uint8Array(S*S),blds:[],deco:[],gates:[],towers:[],pier:null});
     const T=this.tiles,c=this.cut=this.wall>0&&TR.corners?X.cut[t.kind]||0:0,set=(x,y,v)=>{if(x>=0&&y>=0&&x<S&&y<S)T[y*S+x]=v},at=(x,y)=>x<0||y<0||x>=S||y>=S?S_SOLID:T[y*S+x];
     const fill=(x,y,w,h,v)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)set(i,j,v)},m=hi;
     // (inside its ring: two tiles in from the core's edge, in its trace's shape (scene/trace.js TRACES: the corners cut, a yard, round);

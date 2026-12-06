@@ -72,6 +72,14 @@ Kit.suite(({ok,info})=>{
   // ---- on the full map and the minimap
   {Kit.world();t.Router.holdings();const pic=t.fullMapPic(t.WM,1,new Uint8Array(MW*t.MH).fill(1),t.LAND,t.TOWNS),g=pic.getContext('2d'),q=r.parts[0],c=g.getImageData(q.x,q.y,1,1).data,w=t.fmRgb(t.TownWall.mapCol(h));
    ok(c[0]===w[0]&&c[1]===w[1]&&c[2]===w[2],'on the full map: its walls where you have seen them');let err=null;try{t.drawWorld()}catch(e){err=e}ok(!err,'and on the minimap, its outline')}
+  // ---- its pieces' types on the map's plan (data/defences.js base.at, base.road): a great road's gate and the towers beside it
+  {const DF=t.DEFENCES,n={},odd=[];let roads=0,gates=0;
+   for(const x of t.TOWNS){const w=t.TownWall.of(x);if(!w||w.plan.wall<1)continue;const p=w.plan,D=p.def,lv=p.wall;
+    for(const q of p.pieces){if(q.k==='tower')n[q.place]=(n[q.place]||0)+1;
+     if(q.k==='gate'){gates++;if(q.of.road){roads++;if(D.type(q)!==DF.base.road[lv])odd.push(x.name+' '+q.name)}else if(D.type(q)!==DF.base.gate[lv])odd.push(x.name+' '+q.name)}
+     if(q.k==='tower'&&!q.great&&D.type(q)!==(DF.base.at[q.place]||DF.base.tower)[lv])odd.push(x.name+' '+q.name)
+     if(q.k==='tower'&&(q.place==='road')!==!!(q.of.gate&&q.of.road))odd.push(x.name+' '+q.name+' place')}}
+   ok(!odd.length&&roads>0&&n.road>0&&n.corner>0,'on the map: a tower\'s type by its place ('+Object.keys(n).map(k=>n[k]+' '+k).join(', ')+'), '+roads+' of '+gates+' gates a great road\'s, the greater gate and gate towers there'+(odd.length?'; not: '+odd.slice(0,5).join(', '):''))}
   // ---- off
   {X.on=false;t.Router.holdings();ok(!t.TownWall.of(h)&&r.shut.every(i=>!(t.SHUT[i]&4)),'off: no walls, none shut')}
  }finally{X.on=on0;t.Router.holdings()}

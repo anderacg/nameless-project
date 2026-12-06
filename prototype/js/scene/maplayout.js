@@ -41,7 +41,7 @@ class MapLayout extends HoldingPlan{
     for(const r of WM.roads||[]){const P=r.path||[];for(let i=0;i<P.length;i++){const [ax,ay]=here(P[i]%MW,Math.floor(P[i]/MW));if(ax<-2||ay<-2||ax>S||ay>S)continue;pave(ax,ay);
       if(i+1<P.length){const [bx,by]=here(P[i+1]%MW,Math.floor(P[i+1]/MW));if(ax!==bx&&ay!==by)pave((ax+bx)>>1,(ay+by)>>1)}}}
     // (its gates and towers, the map's own; a gate's tiles a street through the wall)
-    for(const g of p.gates){const q={side:g.side,a:g.a-(g.side==='N'||g.side==='S'?dx:dy),x:g.x-dx,y:g.y-dy,w:g.w,h:g.h};this.gates.push(q);for(let j=q.y;j<q.y+q.h;j++)for(let i=q.x;i<q.x+q.w;i++)if(at(i,j)!==S_WATER&&at(i,j)!==S_PIER)set(i,j,S_PATH)}
+    for(const g of p.gates){const q={side:g.side,a:g.a-(g.side==='N'||g.side==='S'?dx:dy),x:g.x-dx,y:g.y-dy,w:g.w,h:g.h,road:g.road};this.gates.push(q);for(let j=q.y;j<q.y+q.h;j++)for(let i=q.x;i<q.x+q.w;i++)if(at(i,j)!==S_WATER&&at(i,j)!==S_PIER)set(i,j,S_PATH)}
     for(const q of p.towers)this.towers.push({...q,x:q.x-dx,y:q.y-dy});
     this.cutPieces();this.def=new Defences(this,this.wall,this.cul);
     // (its buildings: each lot of its own on the plan, its footprint the front of its tiles (the rows behind it its picture stands

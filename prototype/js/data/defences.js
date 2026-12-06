@@ -4,8 +4,11 @@
    A holding's wall is cut into pieces (scene/settlement.js SettlementLayout#pieces): a stretch of wall, a tower, a gate. Each has
    a type, a row here (world/defences.js Defences); a new type is a row and, for a new shape, a recipe (engine/defmodels.js
    PX.DEFENCE.towers, .gates). Every row knows its own key (id).
-   base: the type each kind of piece has by its holding's wall level (WALL_N: none, palisade, stone, great) till it has its own;
-     great: its one great tower's (the tall one by its keep).
+   base: the type each kind of piece has by its holding's wall level (WALL_N: none, palisade, stone, great) till it has its own
+     (a holding's def, world/defences.js Defences#type); great: its one great tower's (the tall one by its keep); at: a tower's by
+     its place on the ring (the owner, 2026-12-06: "plan and design to use variants"): corner, where the wall turns; mid, along a
+     stretch; road, beside the gate of a great road (none: tower's, as a gate's own and a wall's end's are); road: the gate's
+     of a great road.
    wall: n its name; lv the wall level it stands for; z its walk's height (px); over: a tower's rise over it (px); crown: its
      parapet's merlons, or a palisade's stake points [long, high, the gap between] (px); mat, top, crownMat: its face's, its
      walk's and its crown's material (none: its culture's stone, PX.MODEL_LOOK fort); kerb: a low one along its walk's inner
@@ -19,7 +22,8 @@
    A culture's own look of a type is the engine's (engine/defmodels.js PX.registerDefenceStyle, PX.DEFENCE.styles): what it says
    of a type is laid over the type's row (Defences.styled) ---------- */
 const DEFENCES={
-  base:{wall:['fence','palisade','stone','great'],tower:[null,'log','square','square'],gate:['gap','posts','gatehouse','gatehouse'],great:[null,'lookout','great','great']},
+  base:{wall:['fence','palisade','stone','great'],tower:[null,'log','square','square'],gate:['gap','posts','gatehouse','gatehouse'],great:[null,'lookout','great','great'],
+    at:{corner:[null,'hoard','corner','corner'],mid:[null,'stake','mid','mid'],road:[null,'log','gatetower','gatetower']},road:['gap','posts','gatehouse','greatgate']},
   wall:{
     fence:{n:'Fence',lv:0,z:0},
     palisade:{n:'Palisade',lv:1,z:13,over:6,crown:[2,3,2],mat:'stakes',top:'plank',crownMat:'log'},
@@ -29,11 +33,17 @@ const DEFENCES={
     log:{n:'Log tower',look:'log',out:4,mat:'log',roof:['pyramid',10]},
     square:{n:'Square tower',look:'square',out:4,banner:true},
     lookout:{n:'Lookout',look:'log',out:6,up:10,mat:'log',roof:['pyramid',13],flag:true},
-    great:{n:'Great tower',look:'square',out:8,up:14,flag:true}},
+    great:{n:'Great tower',look:'tiers',out:8,up:14,flag:true},
+    stake:{n:'Stake tower',look:'log',out:2,up:-2,mat:'log',roof:['pyramid',7]},
+    hoard:{n:'Hoarded tower',look:'hoard',out:4,up:3,mat:'log',roof:['pyramid',9]},
+    corner:{n:'Corner tower',look:'round',out:5,up:3},
+    mid:{n:'Wall tower',look:'square',out:2,up:-3},
+    gatetower:{n:'Gate tower',look:'square',out:5,up:5,banner:true}},
   gate:{
     gap:{n:'Open way'},
     posts:{n:'Timber gate',look:'posts',rise:9,mat:'log',leaf:[10,11],span:[6,2]},
-    gatehouse:{n:'Gatehouse',look:'house',rise:9,arch:[20,19],leaf:[10,16],span:[8,3,1]}}
+    gatehouse:{n:'Gatehouse',look:'house',rise:9,arch:[20,19],leaf:[10,16],span:[8,3,1]},
+    greatgate:{n:'Great gate',look:'house',rise:14,arch:[22,22],leaf:[10,18],span:[10,3,1]}}
 };
 for(const k of ['wall','tower','gate'])for(const id in DEFENCES[k])DEFENCES[k][id].id=id;
 // (a culture's own look of a type: the engine's, engine/defmodels.js PX.registerDefenceStyle; its old name)

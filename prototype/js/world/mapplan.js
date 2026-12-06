@@ -99,12 +99,14 @@ class MapPlan{
   // (its gates and open ways, from its crossings)
   gateways(){const X=TOWN_WALL,S=this.S,ring=this.ring,gs=[];
     // (a gate beside one already there, TOWN_WALL.merge tiles between them at most: one wider gate, no wider than TOWN_WALL.wide tiles)
-    for(const q of this.cross){const g=q.g;if(!g){this.gaps.push(q.w);continue}
+    for(const q of this.cross){const g=q.g;if(!g){this.gaps.push(q.w);continue}g.pri=q.pri;
       const o=gs.find(o=>o.side===g.side&&g.a<=o.a+o.w+2*X.merge&&o.a<=g.a+g.w+2*X.merge),a=o?Math.min(o.a,g.a):g.a,w=o?Math.max(o.a+o.w,g.a+g.w)-a:g.w;
+      if(o)o.pri=Math.min(o.pri,g.pri);
       if(!o)gs.push(g);else if(w<=2*X.wide&&this.span(o.side,a,w)){o.a=a;o.w=w}else if(g.a>=o.a&&g.a+g.w<=o.a+o.w);else if(g.a+g.w+2<=o.a||o.a+o.w+2<=g.a)gs.push(g);/* (too wide together: its own, a tower each between them) */else this.gaps.push(q.w)}
     for(const g of gs){const [x0,y0]=this.row(g.side,g.a,-1),[x1,y1]=this.row(g.side,g.a+g.w-1,0),x=Math.min(x0,x1),y=Math.min(y0,y1),ns=g.side==='N'||g.side==='S';
       for(let i=0;i<g.w;i++){const [rx,ry]=this.row(g.side,g.a+i,0);ring[ry*S+rx]=0}
-      this.gates.push({side:g.side,a:g.a,x,y,w:ns?g.w:2,h:ns?2:g.w});if(this.wall>0)for(const q of [g.a-1,g.a+g.w]){const [tx,ty]=this.row(g.side,q,0);this.towers.push({x:tx,y:ty,gate:true})}}
+      const road=g.pri===0;/* (a great road's: its gate and the towers beside it are the greater types, data/defences.js base.road) */
+      this.gates.push({side:g.side,a:g.a,x,y,w:ns?g.w:2,h:ns?2:g.w,road});if(this.wall>0)for(const q of [g.a-1,g.a+g.w]){const [tx,ty]=this.row(g.side,q,0);this.towers.push({x:tx,y:ty,gate:true,road})}}
     // (no wall on a road: every other tile of a road's path under its line an open way too)
     // (but one that is no way through (a road passing a corner's outer tile): its wall stays, and the road's tile is not shut: pass)
     const rd=MapPlan.roads(),gaps=new Set(this.gaps);for(let i=0;i<S*S;i++)if(ring[i]){const w=this.tile(i%S,(i/S)|0);if(rd[w]&1)gaps.add(w)}{const all=[...gaps];this.gaps=this.through(all);this.pass=all.filter(w=>!this.gaps.includes(w))}

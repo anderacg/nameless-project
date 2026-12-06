@@ -10,7 +10,9 @@
      parapet of its wall's}; box(name, x0, x1, y0, y1, z0, z1, more): a box of the model, px about its tile's corner.
      The cultures' own (the owner's sheet, 2026-12-05): roofed, a square tower under a pointed roof (the League's, teal); round,
      a drum with its merlons round its rim (Karn's); spire, a slender round one under a tall leaf cone (the elves'); legs, a
-     deck on four posts under a hide roof (the Horde's lookout).
+     deck on four posts under a hide roof (the Horde's lookout). By a tower's place (2026-12-06): hoard, a timber tower with a
+     jettied gallery under its roof (a palisade's corner); tiers, a great tower in two tiers, the upper set back (the plain great
+     tower).
    - PX.registerDefenceStyle(culture, rows): a culture's own look, {wall, tower, gate: {a type: what it changes of the type's
      row}}; kept in PX.DEFENCE.styles. What it says of a type is laid over the type's row (Defences.styled), so a culture's style
      is the rows it changes; none: the plain one.
@@ -27,6 +29,10 @@
       if(c.row.lamp)parts.push({k:'tower',round:true,name:'tl',c:at,r:r+.6,z:[c.z-5,c.z-2],wall:'glow'})},
     legs(c,box,parts){const T=c.T,g=c.out,z=c.z,m={wall:c.mat,topMat:c.mat};for(const [x,y] of [[-g,-g/2],[T+g-3,-g/2],[-g,T/2+g/2],[T+g-3,T/2+g/2]])box('tp',x,x+3,T/4+y/2,T/4+y/2+1.5,0,z-7,m);
       box('td',-g-1,T+g+1,T/4-g/2,T*3/4+g/2,z-8,z-6,{wall:'plank',topMat:'plank'});parts.push({k:'tower',name:'t',c:[T/2,T],w:T+g,z:[z-6,z],wall:c.look.felt||'hide',roof:roof(c)})},
+    hoard(c,box,parts){const T=c.T,g=c.out,z=c.z,at=[T/2,T];parts.push({k:'tower',name:'tb',c:at,w:T+2*g-4,z:[0,z-6],wall:c.mat},{k:'tower',name:'t',c:at,w:T+2*g+2,z:[z-6,z],wall:'plank',roof:roof(c)})},
+    tiers(c,box,parts,decals){const T=c.T,g=c.out,z=c.z,z1=z-11,i=4,para=(a,b,h,n)=>{c.crown(box,n,a,b,a,a+2,h);c.crown(box,n,a,b,b-2,b,h);c.crown(box,n,a,a+2,a+2,b-2,h);c.crown(box,n,b-2,b,a+2,b-2,h)};
+      box('t',-g,T+g,-g,T+g,0,z1);para(-g,T+g,z1,'tm');box('tu',-g+i,T+g-i,-g+i,T+g-i,z1,z);para(-g+i,T+g-i,z,'tn');
+      if(!c.ban)decals.push({wall:'t.S',kind:'Slit',at:.5,z:Math.round(z1*.55)},{wall:'tu.S',kind:'Slit',at:.5,z:z1+5})},
     square(c,box,parts,decals){const T=c.T,g=c.out,z=c.z;box('t',-g,T+g,-g,T+g,0,z);c.crown(box,'tm',-g,T+g,-g,2-g,z);c.crown(box,'tm',-g,T+g,T+g-2,T+g,z);c.crown(box,'tm',-g,2-g,2-g,T+g-2,z);c.crown(box,'tm',T+g-2,T+g,2-g,T+g-2,z);
       if(!c.ban)decals.push({wall:'t.S',kind:'Slit',at:.5,z:Math.round(z*.5)})}
   };
@@ -40,9 +46,12 @@
   // ---- the cultures (the owner's sheet of the five cultures' holdings, 2026-12-05)
   const white={mat:'leagueStone'},pale={mat:'sylvanStone',crown:[2,4,3]},dark={crown:[7,3,2]},stakes={mat:'stakes',top:'plank',crownMat:'log',crown:[2,4,2]};
   PX.registerDefenceStyle('vale',{});
-  PX.registerDefenceStyle('league',{wall:{stone:white,great:white},tower:{square:{look:'roofed',roof:['pyramid',9,'leagueTeal']},great:{look:'roofed',roof:['pyramid',17,'leagueTeal']}}});
-  PX.registerDefenceStyle('karn',{wall:{stone:dark,great:dark},tower:{square:{look:'round'},great:{look:'round'}}});
-  PX.registerDefenceStyle('sylvan',{wall:{stone:pale,great:pale},tower:{square:{look:'spire',out:2,roof:['cone',12,'leaf']},great:{look:'spire',out:5,up:12,roof:['cone',22,'leaf'],lamp:'150,230,244'}}});
-  PX.registerDefenceStyle('ashgor',{wall:{stone:stakes,great:stakes},tower:{square:{look:'log',mat:'log',roof:['pyramid',10]},great:{look:'legs',mat:'log',up:10,roof:['pyramid',9]}},
-    gate:{gatehouse:{look:'posts',rise:12,mat:'log',arch:null,horns:'bone'}}});
+  PX.registerDefenceStyle('league',{wall:{stone:white,great:white},tower:{square:{look:'roofed',roof:['pyramid',9,'leagueTeal']},great:{look:'roofed',roof:['pyramid',17,'leagueTeal']},
+    gatetower:{look:'roofed',roof:['pyramid',11,'leagueTeal']},corner:{look:'roofed',up:4,roof:['pyramid',13,'leagueTeal']},mid:{look:'roofed',roof:['pyramid',6,'leagueTeal']}}});
+  PX.registerDefenceStyle('karn',{wall:{stone:dark,great:dark},tower:{square:{look:'round'},great:{look:'round'},gatetower:{look:'round'},corner:{out:7,up:1},mid:{look:'round',out:3}}});
+  PX.registerDefenceStyle('sylvan',{wall:{stone:pale,great:pale},tower:{square:{look:'spire',out:2,roof:['cone',12,'leaf']},great:{look:'spire',out:5,up:12,roof:['cone',22,'leaf'],lamp:'150,230,244'},
+    gatetower:{look:'spire',out:3,roof:['cone',15,'leaf']},corner:{look:'spire',out:4,up:4,roof:['cone',18,'leaf']},mid:{look:'spire',out:1,up:-2,roof:['cone',9,'leaf']}}});
+  PX.registerDefenceStyle('ashgor',{wall:{stone:stakes,great:stakes},tower:{square:{look:'log',mat:'log',roof:['pyramid',10]},great:{look:'legs',mat:'log',up:10,roof:['pyramid',9]},
+      gatetower:{look:'log',mat:'log',roof:['pyramid',12]},corner:{look:'legs',mat:'log',up:6,roof:['pyramid',8]},mid:{look:'log',mat:'log',roof:['pyramid',8]}},
+    gate:{gatehouse:{look:'posts',rise:12,mat:'log',arch:null,horns:'bone'},greatgate:{look:'posts',rise:16,mat:'log',arch:null,horns:'bone'}}});
 })(window.PX=window.PX||{});

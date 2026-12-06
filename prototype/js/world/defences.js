@@ -1,9 +1,10 @@
 'use strict';
 /* ---------- a holding's defences (doc/FORTIFICATIONS_DESIGN.md; data/defences.js DEFENCES) ----------
    The pieces its plan cuts its wall into (scene/settlement.js SettlementLayout#pieces: stretches, towers, gates), each with its
-   type: the one its holding's wall level gives (DEFENCES.base), built as its culture builds it (DEFENCE_STYLE, styled). A piece of its own type, its strength left and what is mounted on
-   it come with the upgrades a piece at a time (the design's step 4); every reader asks here, so they change in one place. Kept on
-   its plan (lay.def), which is made again when its walls change; never saved ---------- */
+   type: its own if it has one (its holding's def), else the one its holding's wall level gives (DEFENCES.base: a tower's by its
+   place on the ring, a great road's gate's), built as its culture builds it (engine/defmodels.js PX.DEFENCE.styles, styled). Its
+   strength left and what is mounted on it come with the upgrades; every reader asks here, so they change in one place. Kept on
+   its plan (lay.def), which is made again when its walls change ---------- */
 class Defences{
   static of(t){return SettlementLayout.of(t).def}
   // (a type's row as a culture builds it: its own say laid over the type's; key: the look's own name, the type's where it has none)
@@ -17,7 +18,9 @@ class Defences{
      of it lies on, else (a cut corner) its quarter) */
   static cut(L){const S=L.S,R=L.ring,B=L.rim,at=L.pieceAt=new Int16Array(S*S).fill(-1),P=L.pieces=[],mx=(B.x0+B.x1)/2,my=(B.y0+B.y1)/2,O=['N','NE','E','SE','S','SW','W','NW'];
     const ang=(x,y)=>(Math.atan2(x-mx,my-y)+2*Math.PI)%(2*Math.PI),add=p=>{for(const i of p.tiles)at[i]=P.length;P.push(p)};
-    [...L.towers].sort((a,b)=>ang(a.x,a.y)-ang(b.x,b.y)).forEach((q,n)=>add({name:'t'+(n+1),k:'tower',side:O[Math.round(ang(q.x,q.y)/(Math.PI/4))%8],tiles:[q.y*S+q.x],of:q,great:!!q.great}));
+    // (a tower's place: beside a great road's gate, a gate's own, a wall's end at an open way, where the wall turns, else along a stretch)
+    const on=(x,y)=>x>=0&&y>=0&&x<S&&y<S&&(!!R[y*S+x]||L.gates.some(g=>x>=g.x&&x<g.x+g.w&&y>=g.y&&y<g.y+g.h)),place=q=>q.gate?(q.road?'road':'gate'):q.end?'end':(on(q.x-1,q.y)||on(q.x+1,q.y))&&(on(q.x,q.y-1)||on(q.x,q.y+1))?'corner':'mid';
+    [...L.towers].sort((a,b)=>ang(a.x,a.y)-ang(b.x,b.y)).forEach((q,n)=>add({name:'t'+(n+1),k:'tower',side:O[Math.round(ang(q.x,q.y)/(Math.PI/4))%8],tiles:[q.y*S+q.x],of:q,great:!!q.great,place:place(q)}));
     for(const g of L.gates){const tiles=[],on=L.gates.filter(q=>q.side===g.side);for(let y=g.y;y<g.y+g.h;y++)for(let x=g.x;x<g.x+g.w;x++)tiles.push(y*S+x);add({name:'g'+g.side+(on.length>1?on.indexOf(g)+1:''),k:'gate',side:g.side,tiles,of:g})}
     const seen=new Uint8Array(S*S),runs=[];
     for(let s=0;s<S*S;s++){if(!R[s]||seen[s]||at[s]>=0)continue;const tiles=[s];seen[s]=1;
@@ -28,12 +31,18 @@ class Defences{
       runs.push({k:'wall',side,tiles,turn:(ang(cx,cy)-O.indexOf(side)*Math.PI/4+3*Math.PI)%(2*Math.PI)})}
     for(const side of O){const on=runs.filter(r=>r.side===side).sort((a,b)=>a.turn-b.turn);on.forEach((r,n)=>add({name:side+(on.length>1?n+1:''),k:'wall',side,tiles:r.tiles}))}}
   constructor(lay,wall,cul){this.lay=lay;this.wall=wall;this.cul=cul||'vale'}
+  // (its pieces of a type of their own: its holding's def, {a piece's name: its type}; saved with it (world/holding.js). ownKey:
+  // for what is kept by its look)
+  get own(){const t=this.lay.t;return t&&t.def||null}
+  get ownKey(){const d=this.own;return d?Object.keys(d).sort().map(k=>k+':'+d[k]).join():''}
   get pieces(){return this.lay.pieces}
   piece(name){return this.lay.pieces.find(p=>p.name===name)||null}
   // (the piece standing on a tile of the plan; null: none)
   at(x,y){const L=this.lay,i=x<0||y<0||x>=L.S||y>=L.S?-1:L.pieceAt[y*L.S+x];return i<0?null:L.pieces[i]}
-  // (a piece's type, and its row of the table; null: its wall level has none of that kind)
-  type(p){return DEFENCES.base[p.great?'great':p.k][this.wall]}
+  // (a piece's type, and its row of the table; null: its wall level has none of that kind. Its own first (def), then the one its
+  // wall level gives: a tower's by its place on the ring, a great road's gate's)
+  type(p){const B=DEFENCES.base,w=this.wall,d=this.own,own=d&&d[p.name];if(own&&DEFENCES[p.k][own])return own;
+    return p.k==='tower'?(p.great?B.great:B.at[p.place]||B.tower)[w]:p.k==='gate'?p.of.road&&B.road[w]||B.gate[w]:B.wall[w]}
   row(p){return Defences.styled(this.cul,p.k,this.type(p))}
   // (the wall a piece stands in: a stretch's own row; a tower's or a gate's, the stretches' it joins: all its wall level's till one differs)
   wallRow(p){return p.k==='wall'?this.row(p):Defences.styled(this.cul,'wall',DEFENCES.base.wall[this.wall])}

@@ -99,13 +99,21 @@ try{
    if(P.filter(p=>p.k==='tower').length!==lay.towers.length||P.filter(p=>p.k==='gate').map(p=>p.name).join()!==lay.gates.map(g=>'g'+g.side).join())off.push(tw.name+' towers, gates');
    const ends=p=>{const s=new Set();for(const i of p.tiles){const x=i%S2,y=(i/S2)|0;for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++){const q=D.at(x+k,y+j);if(q&&q.k!=='wall')s.add(q.name)}}return s.size};
    if(w>0&&!P.filter(p=>p.k==='wall').every(p=>ends(p)===2))off.push(tw.name+' ends');
-   if(!P.every(p=>D.type(p)===DF.base[p.great?'great':p.k][w]&&D.row(p)&&D.row(p).id===D.type(p)&&D.piece(p.name)===p))off.push(tw.name+' types');
+   const typeOf=p=>p.k==='tower'?(p.great?DF.base.great:DF.base.at[p.place]||DF.base.tower)[w]:p.k==='gate'?p.of.road&&DF.base.road[w]||DF.base.gate[w]:DF.base.wall[w];
+   if(!P.every(p=>D.type(p)===typeOf(p)&&D.row(p)&&D.row(p).id===D.type(p)&&D.piece(p.name)===p&&(p.k!=='tower'||['gate','road','end','corner','mid'].includes(p.place))))off.push(tw.name+' types');
    if(sig(new L(tw,L.sides(tw)).pieces)!==sig(P))off.push(tw.name+' laid out again')}
-  ok(!off.length,'every holding\'s defences are pieces ('+np+' in the '+all.length+'): each tile of its ring a stretch\'s or a tower\'s, its gates\' tiles their gate\'s, a walled one\'s stretches each between two towers or gates, every name its own, each of its wall level\'s type, the same laid out again'+(off.length?'; not: '+off.slice(0,4).join('; '):''));
+  ok(!off.length,'every holding\'s defences are pieces ('+np+' in the '+all.length+'): each tile of its ring a stretch\'s or a tower\'s, its gates\' tiles their gate\'s, a walled one\'s stretches each between two towers or gates, every name its own, each of its wall level\'s type (a tower\'s by its place on the ring), the same laid out again'+(off.length?'; not: '+off.slice(0,4).join('; '):''));
   const c=all.find(x=>t.wallOf(x)>=2),D=t.Defences.of(c),lay=L.of(c),g0=lay.gates[0],q0=lay.towers[0],st=D.pieces.find(p=>p.k==='wall'),W2=DF.wall;
   ok(D.at(g0.x,g0.y)===D.piece('g'+g0.side)&&D.at(q0.x,q0.y).k==='tower'&&D.at(st.tiles[0]%lay.S,(st.tiles[0]/lay.S)|0)===st&&D.at(0,0)===null&&D.at(-1,0)===null,'a tile\'s piece: '+c.name+'\'s gate '+D.at(g0.x,g0.y).name+', a tower '+D.at(q0.x,q0.y).name+', a stretch '+st.name+' ('+st.tiles.length+' tiles); none off its ring');
   ok(D.wallRow(D.at(q0.x,q0.y))===D.row(st)&&D.wallRow(st)===D.row(st)&&W2.fence.z===0&&W2.palisade.z<W2.stone.z&&W2.stone.z<W2.great.z&&[1,2,3].every(w=>W2[DF.base.wall[w]].lv===w),'a tower stands in its wall; the walls\' types rise with their level ('+['palisade','stone','great'].map(k=>W2[k].n+' '+W2[k].z).join(', ')+' px)');
-  ok(Object.values(DF.tower).every(r=>t.DefenceArt.towers[r.look])&&Object.values(DF.gate).every(r=>!r.look||t.DefenceArt.gates[r.look])&&['wall','tower','gate'].every(k=>DF.base[k].every(id=>id==null||DF[k][id])),'every type is a row, and every tower\'s and gate\'s look a recipe');
+  ok(Object.values(DF.tower).every(r=>t.DefenceArt.towers[r.look])&&Object.values(DF.gate).every(r=>!r.look||t.DefenceArt.gates[r.look])&&['wall','tower','gate'].every(k=>DF.base[k].every(id=>id==null||DF[k][id]))&&[DF.base.great,...Object.values(DF.base.at)].every(a=>a.every(id=>id==null||DF.tower[id]))&&DF.base.road.every(id=>DF.gate[id]),'every type is a row, and every tower\'s and gate\'s look a recipe');
+  // (a tower's type by its place, the owner, 2026-12-06: where the wall turns a corner tower, along a stretch a smaller one; a piece's own type before its level's)
+  {const n={},kinds=new Set();for(const tw of all)if(t.wallOf(tw)>0)for(const p of t.Defences.of(tw).pieces)if(p.k==='tower'){n[p.place]=(n[p.place]||0)+1;kinds.add(t.Defences.of(tw).type(p))}
+   ok(n.corner>0&&n.gate>0&&kinds.size>=4,'a tower\'s type follows its place on the ring: '+Object.keys(n).map(k=>n[k]+' '+k).join(', ')+'; '+kinds.size+' types standing ('+[...kinds].join(', ')+')');
+   const tw=all.find(x=>t.wallOf(x)>=2),D2=t.Defences.of(tw),p=D2.pieces.find(q=>q.k==='tower'&&!q.great),was=D2.type(p),k0=D2.ownKey,def0=tw.def;
+   try{tw.def={[p.name]:'great'};const own=D2.type(p),k1=D2.ownKey,rec=tw.saveRec();tw.def={[p.name]:'no such'};const lost=D2.type(p);tw.loadRec(rec);
+    ok(own==='great'&&k1!==k0&&lost===was&&tw.def&&tw.def[p.name]==='great','a piece of a type of its own ('+tw.name+'\'s '+p.name+': '+was+', now '+own+'): before its level\'s, kept with its holding; one that is no type: its level\'s')}
+   finally{if(def0)tw.def=def0;else delete tw.def}}
   ok(t.RingArt===t.DefenceArt,'the drawing\'s old name still answers');
   // (its one great tower: a corner tower, none of a gate's, north of its middle; the Great tower's type)
   const bad=all.filter(x=>{const l=L.of(x),g=l.pieces.filter(p=>p.great);return t.wallOf(x)>0?g.length!==1||g[0].k!=='tower'||g[0].of.gate||g[0].of.y>l.S/2||t.Defences.of(x).type(g[0])!==DF.base.great[t.wallOf(x)]:g.length>0}).map(x=>x.name);
