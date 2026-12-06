@@ -127,7 +127,9 @@ class WallRules{
     B.rings.push({x:q.tx,y:q.ty,r:E.splash*this.k,life:.3,max:.3,col:'200,180,150'});if(typeof sfxAt==='function')sfxAt('hit',q.tx,q.ty,{vol:.9});
     for(const u of B.units)if(u.hp>0&&!u.left&&Math.hypot(u.x-q.tx,u.y-q.ty)<E.splash*this.k)this.hurt(u,sRand(E.hurt));
     if(q.def){const e=q.at;if(e&&e.hp>0&&(e.hp-=sRand(E.def.dmg))<=0){e.hp=0;toast('A trebuchet is smashed!','bad');log('The defenders\' mangonel smashes one of your trebuchets.','bad','war')}return}
-    const s=q.sec;if(!s||s.down)return;s.hp-=sRand(E.dmg);if(s.hp<=0)this.collapse(s)}
+    const s=q.sec;if(!s||s.down)return;s.hp-=sRand(E.dmg);if(s.hp<=0)this.collapse(s);else this.dent(s)}
+  // (a stretch struck and standing: a ring's shows it battered, battle/ringworks.js)
+  dent(s){}
   // (a way in made (a gate down, a section fallen): the defenders' foot not yet fighting to hold it, standing at p inside it,
   // facing out, at their posts still till a foe comes on them (interior.js insideRoused); their lords and the rest roused;
   // their shooters on the walk as they were)

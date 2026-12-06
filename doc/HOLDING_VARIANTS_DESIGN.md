@@ -134,6 +134,11 @@ Types are rows of `DEFENCES` with a recipe each (built: fence, palisade, stone, 
 
 - **A great road's gate** (`base.road`): the map's plan carries a crossing's rank onto its gate and the towers beside it (`MapPlan#gateways`, `road`); on stone it is the Great gate (taller, a wider arch; the Horde's a taller horned gate).
 - **A piece's own type** (`t.def = {name: type}`; `Defences#type` reads it first; saved with the holding as `df`, no old save needs it; the drawing's key has it). Nothing gives one yet: it is where an upgrade a piece at a time will write.
+- **The three states of a stretch of wall** (whole, battered, breached):
+  - **Battered** (`RING_FIGHT.dent` .5: a stone leaves it standing at half its strength or less): its merlons gone and half its parapet with them, a crack from its walk down its face. It still shuts the way. Noted on the holding by the map's tiles (`scar.hurt`, on whatever side; saved; mended with the rest of the scar), told on its page ("its wall is battered"), and a battered stretch starts the next assault at half its strength.
+  - **Breached:** a heap of the wall's own stones or stakes on its tiles (`PX.DEFENCE.debris`, a model in the wall's material, the tallest lump a third of the wall's height), drawn under whoever stands there. The grey rubble painted on the ground before, twice (the map's and the streets'), is gone: the heap is the drawing's own piece.
+  - Both are on the map's picture at once, in the fight and after it, and in the holding's streets, since all three read the one drawing.
+  - **Not built:** a tower's and a gate's battered state (a tower does not fall; a gate is whole or broken), and a building's damaged state between whole and ruined.
 - **Not built of the table above:** wall materials by culture beyond what stood (rampart, rubble, brick, birch), D-shaped and octagonal towers, the bar gate drawn at open ways, bridge, harbour and postern gates. The types' table and a recipe each are all they need.
 
 ## 5. Entry: an army waits outside, you go in with five

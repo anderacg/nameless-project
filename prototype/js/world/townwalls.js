@@ -80,8 +80,7 @@ class TownWall{
   static art(t,r){const p=r.plan,fight=typeof RingWorks!=='undefined'?RingWorks.live(t):null,col=inSight(t.x,t.y)?facCol(t):t._memCol||facCol(t);
     const A=DefenceArt.of({lay:p,W:p.S,clim:t.clim||climAt(t.x,t.y),cul:p.cul,wall:p.wall,seed:t.seed,col,dev:t.owner?facDev(t.owner):null,shut:!!HOLD_SHUT.ring.get(t)?.closed||!!fight,flat:true},fight?fight.pic:Scars.of(t));
     if(!A.map){const [ox,oy]=p.px(0,0),lift=typeof liftAt==='function'?liftAt:()=>0;
-      // (what an assault left (scene/settlement.js Scars): no wall on the tiles brought down, rubble there)
-      const rub=A.skip.size?mkc(TILE,TILE,g=>{const wl=p.wall,wc=wl>=2?'#8a8e98':'#7a5a32',wd=wl>=2?'#5a5e68':'#4a3420';for(let k=0;k<9;k++)rect(g,k%3?wc:wd,Math.floor(hs(k,3,t.seed)*12),2+Math.floor(hs(k,5,t.seed)*11),3+(k%3),2+(k%2))}):null;
-      A.map=[...A.pieces,...[...A.skip].map(i=>({img:rub,px:(i%p.S)*TILE,py:((i/p.S)|0)*TILE,y:((i/p.S)|0)*TILE+TILE}))].map(q=>{const w=q.img.width/2,h=q.img.height/2,x=ox+q.px/2,foot=oy+q.y/2;return{img:q.img,x,y:oy+q.py/2,up:lift(x+w/2,foot-1),w,h,foot,solid:!!q.prop&&!q.flag&&(!q.part||q.part==='over'||q.part==='leaf'),fr:Math.round(foot-oy-q.py/2)-1,tx:Math.floor((x+w/2)/TILE),ty:Math.floor((foot-1)/TILE)}})}
+      // (what an assault left (scene/settlement.js Scars) is its drawing's own: a heap where a tile was brought down, a battered one cracked)
+      A.map=A.pieces.map(q=>{const w=q.img.width/2,h=q.img.height/2,x=ox+q.px/2,foot=oy+q.y/2;return{img:q.img,x,y:oy+q.py/2,up:lift(x+w/2,foot-1),w,h,foot,solid:!!q.prop&&!q.flag&&(!q.part||q.part==='over'||q.part==='leaf'),fr:Math.round(foot-oy-q.py/2)-1,tx:Math.floor((x+w/2)/TILE),ty:Math.floor((foot-1)/TILE)}})}
     return A.map}
 }

@@ -13,6 +13,8 @@
      deck on four posts under a hide roof (the Horde's lookout). By a tower's place (2026-12-06): hoard, a timber tower with a
      jettied gallery under its roof (a palisade's corner); tiers, a great tower in two tiers, the upper set back (the plain great
      tower).
+   - PX.DEFENCE.debris(c, box): what a stretch brought down leaves on its tile, a low heap of the wall's own stones or stakes
+     (c: {T, z: the wall's height, v: which of its heaps}).
    - PX.registerDefenceStyle(culture, rows): a culture's own look, {wall, tower, gate: {a type: what it changes of the type's
      row}}; kept in PX.DEFENCE.styles. What it says of a type is laid over the type's row (Defences.styled), so a culture's style
      is the rows it changes; none: the plain one.
@@ -41,7 +43,10 @@
       if(h){const mx=c.gw/2;box('gh',mx-2,mx+2,T-2,T+1,c.z,c.z+3,h);for(const s of [-1,1]){box('gh',mx+s*4-1,mx+s*4+1,T-2,T,c.z,c.z+2,h);box('gh',mx+s*6-1,mx+s*6+1,T-2,T,c.z+1,c.z+5,h)}}},
     house(c,box){const T=c.T;box('g',-3,c.gw+3,-3,T+2,0,c.z);c.crown(box,'gm',-3,c.gw+3,-3,-1,c.z);c.crown(box,'gm',-3,c.gw+3,T,T+2,c.z)}
   };
-  PX.DEFENCE={styles:{},towers,gates,roof};
+  // (a breach's heap: lumps of the wall's own material, the tallest a third of the wall; [x0, x1, y0, y1, its share of that])
+  const HEAP=[[1,6,2,7,1],[5,11,6,12,.6],[9,15,3,8,.8],[2,7,9,14,.5],[8,13,10,15,.9],[12,16,7,11,.35],[0,4,6,10,.3]];
+  const debris=(c,box)=>{const h=Math.max(2,Math.round(c.z*.3)),n=HEAP.length;HEAP.forEach((q,i)=>box('db',q[0],q[1],q[2],q[3],0,Math.max(1,Math.round(h*HEAP[(i+2*c.v)%n][4]))))};
+  PX.DEFENCE={styles:{},towers,gates,roof,debris};
   PX.registerDefenceStyle=(name,rows)=>{if(PX.DEFENCE.styles[name])throw new Error('the defences of '+name+' are registered already');PX.DEFENCE.styles[name]=rows;return rows};
   // ---- the cultures (the owner's sheet of the five cultures' holdings, 2026-12-05)
   const white={mat:'leagueStone'},pale={mat:'sylvanStone',crown:[2,4,3]},dark={crown:[7,3,2]},stakes={mat:'stakes',top:'plank',crownMat:'log',crown:[2,4,2]};

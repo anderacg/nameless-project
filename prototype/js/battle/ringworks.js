@@ -20,8 +20,9 @@
    wall's rise over it, data/defences.js over); hold: px inside a gate its foot stand; perTile: shooters a half tile of walk;
    bar: an open way's barricade, its strength a share of a gate's; section: a stretch falls this many of the map's tiles
    together; engines: your trebuchets stand this far behind your army (px of the map); foot: a man on the walk stands in front
-   of his wall's picture (px of the map past its ground line); run: a ladder's and a stair's climb, half tiles out from the face */
-const RING_FIGHT={on:true,apron:36,room:30,stairs:5,ladders:3,apart:3,over:1,hold:40,perTile:2,bar:.5,section:2,engines:26,foot:1,run:1};
+   of his wall's picture (px of the map past its ground line); run: a ladder's and a stair's climb, half tiles out from the face;
+   dent: a stretch at this share of its strength or less stands battered (its merlons gone, cracked: the three states of a piece) */
+const RING_FIGHT={on:true,apron:36,room:30,stairs:5,ladders:3,apart:3,over:1,hold:40,perTile:2,bar:.5,section:2,engines:26,foot:1,run:1,dent:.5};
 class RingWorks extends WallRules{
   // (the holding a fight on the map is fought at the ring of: a siege's; null: none, or its walls not on the map)
   static of(e){return RING_FIGHT.on&&WORLD_BATTLE.on&&e&&e.kind==='siege'&&e.ref&&typeof e.ref.walled==='function'&&e.ref.walled()&&TownWall.of(e.ref)?e.ref:null}
@@ -37,7 +38,7 @@ class RingWorks extends WallRules{
     Object.assign(this,{t,a,T,plan:p,cs,w,kind:w>=3?'great':w>=2?'stone':'stake',n:Math.round(TILE/2*a.scale/cs),c0:Math.round((ox-a.x0)*a.scale/cs),r0:Math.round((oy-a.y0)*a.scale/cs),ram:!!G.capWith||!!sg&&sg.days>=RAM_DAYS,nEngines:siegeEngines(t),seed:(t.seed||1)>>>0});
     this.L=SIEGE_WALL.lv[w]||1;this.z=row.z;this.zt=Math.round(row.z+(row.over||0)*RING_FIGHT.over);this.you=a.field(a.starts[0]);this.way=new Set();
     // (pic: what has fallen in this fight, as the map's picture reads a scar: every stretch and gate of it, on whatever side)
-    this.pic={side:sc?sc.side:'S',gate:false,holes:0,at:[],gws:[],day:G.day};
+    this.pic={side:sc?sc.side:'S',gate:false,holes:0,at:[],gws:[],hurt:[],day:G.day};
     this.gates=p.gates.map(g=>this.gate(g)).concat(p.gaps.map(w=>this.bar(w)));this.lay();this.sections();this.scarred(sc);this.setStairs();this.setLadders();this.faces();
     this.engines=[];this.shots=[];this.mangonel=null;this.mantlets=[];this.aim=null;this.flag=null}
   get k(){return WORLD_BATTLE.sprite}
@@ -126,9 +127,13 @@ class RingWorks extends WallRules{
   ungate(g){const T=this.T,S=this.plan.S;g.open=true;g.hp=0;for(const i of g.tiles){this.K[i]=0;const hx=i%S;this.cells(hx,(i-hx)/S,c=>{T.built[c]=0})}
     if(g.bar)return null;const i=g.tiles[0],w=this.plan.tile(i%S,(i-i%S)/S);this.pic.gate=true;this.pic.gws.push(w);if(this.pic.gw==null)this.pic.gw=w;return w}
   unbar(g){const w=this.ungate(g);if(w!=null)Scars.note(this.t,g.side,'gate',[w]);return this.hold(g)}
+  // (a stretch at RING_FIGHT.dent of its strength: battered, on the map's picture at once and noted with what the assault leaves)
+  dent(s){if(s.dent||s.hp>s.hp0*RING_FIGHT.dent)return;s.dent=true;this.pic.hurt.push(...s.w);Scars.note(this.t,s.side,'hurt',s.w)}
   /* (what the last assault left, not yet mended (Scars sc): the map shows its gate broken and its wall down, so they are: the
-     stretches on the tiles noted down, the gate on its tile open, as the fight begins) */
+     stretches on the tiles noted down, the gate on its tile open, those battered at RING_FIGHT.dent of their strength, as the
+     fight begins) */
   scarred(sc){if(!sc)return;const p=this.plan,S=p.S;if(sc.at)for(const s of this.secs)if(s.w.some(w=>sc.at.includes(w)))this.drop(s);
+    if(sc.hurt)for(const s of this.secs)if(!s.down&&s.w.some(w=>sc.hurt.includes(w))){s.hp=Math.min(s.hp,s.hp0*RING_FIGHT.dent);this.dent(s)}
     if(sc.gate&&sc.gw!=null){const [x,y]=p.spot(sc.gw),g=this.gates.find(g=>!g.bar&&g.tiles.some(i=>{const hx=i%S,hy=(i-hx)/S;return hx>=x&&hx<x+2&&hy>=y&&hy<y+2}));if(g)this.ungate(g)}}
   /* (each man not on the walk drawn up as he climbs: before a ladder standing or a stair, within RING_FIGHT.run half tiles of
      its face, by how near it he is; drawn only (u.z), a leap's own height left to it, as the straight wall's) */

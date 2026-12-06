@@ -45,6 +45,9 @@ Kit.suite(({ok,info})=>{
    ok(s.down&&!up&&isFinite(l)&&w.gapsOut(10).length===1,'a stretch of '+s.tiles.length+' half tiles brought down: its cells the ground\'s again, a way in by the breach with every ladder down ('+Math.round(l)+' px)');
    t.TownWall.art(h,ring);ok(p.art.key!==key0&&p.art.skip.size>=s.tiles.length&&s.tiles.every(i=>p.art.skip.has(i))&&!!sc&&sc.holes===1&&s.w.every(q=>sc.at.includes(q)),'the map\'s own picture shows it down at once ('+p.art.skip.size+' half tiles of wall gone, rubble there); noted on the holding (its '+t.SIDE_N[sc.side]+' wall, '+sc.holes+' breach)');
    ok(w.aimAt(w.secs.find(q=>!q.down).x,w.secs.find(q=>!q.down).y)===(w.engines.some(e=>e.hp>0))&&w.engines.length===t.siegeEngines(h),'your '+w.engines.length+' engines stand with your army; a click on a standing stretch is their mark')}
+  // (a stretch battered and standing: the three states of a piece, whole, battered, breached)
+  {const s=w.secs.find(q=>!q.down&&!q.dent),key1=p.art.key,n0=p.art.skip.size;s.hp=s.hp0*X.dent+1;w.land({tx:-999,ty:-999,sec:s});const sc=t.Scars.of(h),A=t.TownWall.art(h,ring);
+   ok(!s.down&&s.dent&&s.hp>0&&s.hp<=s.hp0*X.dent&&s.w.every(q=>w.pic.hurt.includes(q)&&sc.hurt.includes(q))&&p.art.key!==key1&&p.art.skip.size===n0&&A.length>0&&/breached/.test(t.Scars.line(h)),'a stone takes a stretch under '+X.dent+' of its strength: it stands battered (its merlons gone, cracked), on the map\'s picture at once and noted on the holding ('+sc.hurt.length+' tiles)')}
   // ---- a gate broken
   {const g=w.gateBy(w.you,true),other=w.gates.find(q=>q!==g&&!q.bar),from={x:g.x+g.nx*60,y:g.y+g.ny*60},l0=t.wayLen(from,w.flag);w.breach(g);const l1=t.wayLen(from,w.flag);let shut=0;for(const i of g.tiles)w.cells(i%S,(i/S)|0,c=>{if(T2.built[c])shut++});t.TownWall.art(h,ring);
    ok(g.open&&w.open&&!shut&&l1<l0&&t.Scars.down(p,w.pic,g.of)&&(!other||!t.Scars.down(p,w.pic,other.of))&&t.Scars.of(h).gate,'the gate broken: its cells open, the way in by it shorter ('+Math.round(l1)+' px, '+Math.round(l0)+' before); the map shows that gate broken and no other; noted on the holding')}
@@ -53,7 +56,8 @@ Kit.suite(({ok,info})=>{
   done();
   // ---- stormed again before it is mended: the map shows the breach, so it is one
   {b=assault();w=b.works;const g=w.gates.find(q=>q.side==='S'&&!q.bar),dn=w.secs.filter(q=>q.down);
-   ok(w instanceof t.RingWorks&&g.open&&dn.length===1&&isFinite(t.wayLen(w.you,w.flag))&&w.lad.every(l=>!w.secs[w.secOf[l.i]].down),'stormed again before it is mended: its broken gate open and its breach down as the fight begins ('+dn.length+' stretch), no ladder set against the breach');done()}
+   ok(w instanceof t.RingWorks&&g.open&&dn.length===1&&isFinite(t.wayLen(w.you,w.flag))&&w.lad.every(l=>!w.secs[w.secOf[l.i]].down),'stormed again before it is mended: its broken gate open and its breach down as the fight begins ('+dn.length+' stretch), no ladder set against the breach');
+   const bat=w.secs.filter(q=>q.dent&&!q.down);ok(bat.length>0&&bat.every(q=>q.hp<=q.hp0*X.dent)&&bat.every(q=>q.w.every(m=>w.pic.hurt.includes(m))),'and its battered stretch battered still: at '+X.dent+' of its strength as the fight begins ('+bat.length+')');done()}
   // ---- RING_FIGHT.on false: the wall across a field of its own
   {X.on=false;delete h.scar;b=assault();ok(!!b&&!b.world&&b.works instanceof t.SiegeWorks,'RING_FIGHT.on false: the wall across a field of its own, as before ('+(b.works&&b.works.constructor.name)+')');done();X.on=true}
   // ---- the men's own searches on its large field, and the fight won: the holding's fate is yours
