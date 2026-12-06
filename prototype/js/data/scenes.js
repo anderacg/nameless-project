@@ -22,11 +22,12 @@ const SCENE_ZOOM=2;
    before the wall on that field (cells); slack: the field's spare height (px: the battle's bars take some); court: the standard's court before the keep, at most (px); scar: what an assault leaves (scene/settlement.js Scars): mended after days, at most holes breaches remembered, a broken gate at
    gate of its strength and a breached stretch at wall of its own when that side is stormed again */
 /* SETTLE_ART, how a holding's map is drawn (gfx/scenedraw.js; the owner, 2026-12-05, of a painted castle town: "Why cant you make
-   something like this"). Its walls', towers' and gates' own numbers are their types' (data/defences.js DEFENCES). sentry: a guard on the walk at so many of its tiles (a share);
+   something like this"). Its walls', towers' and gates' own numbers are their types' (data/defences.js DEFENCES). fade: how
+   thin the wall's end over an east or west gate is drawn while you stand in its way; sentry: a guard on the walk at so many of its tiles (a share);
    earth: inside a ring the ground is packed earth where this much of the noise and the nearness of a street say so (town: a walled
    or town-sized place; country: a village); tree: a tree's picture (engine/ground.js PX.battleTree) and its shadow's width; sun: a wall's shadow falls this far east and
    south a px of its height (engine/model.js SUN, the buildings' own) */
-const SETTLE_ART={sentry:.07,earth:{town:.42,country:.78},tree:[32,20],sun:[.6,.15]};
+const SETTLE_ART={fade:.35,sentry:.07,earth:{town:.42,country:.78},tree:[32,20],sun:[.6,.15]};
 /* a plan's shape (scene/trace.js; doc/FORTIFICATIONS_DESIGN.md §5). TRACE.round: how square a round plan is (2 a circle); size: a
    walled shape's core, a share of its kind's (a yard is tight); mid: a tower at a side's middle stands that many tiles clear of the others.
    SETTLEMENT.trace: the shape by kind (any), and a culture's own for a kind; none: the cut square. streets: a shape's ways (none: the

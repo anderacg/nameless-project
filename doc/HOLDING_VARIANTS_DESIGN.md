@@ -1,6 +1,6 @@
 # Holdings: variants, gates, entry and the siege on the map
 
-Status: **design, not built** (2026-12-06). The owner: "Now to improve the layout and variants. Can you check the design from codex and plan, design on your end about what you will do? Also you can suggest what to do with world building engines etc. i want the siege battle have the same world map detail not a bland look and squared. But the design is just a design, dont follow every steps if there's any looks weird or not realistic". Then: "the gate sprite into several layers so the gate beam etc can be above player", "check the blocking whether walls are block correctly", "when player have big army, they wont let you go in, you need to select only up to 5 companions". The owner answered §9's four questions the same day (all yes) and asked why the siege was to have a map of its own at all: §6 is rewritten for it, the assault a fight on the world map.
+Status: **step 1 built** (2026-12-06: the ring's faults, gates in parts; §3 "As built"); steps 2 to 5 not built. The owner: "Now to improve the layout and variants. Can you check the design from codex and plan, design on your end about what you will do? Also you can suggest what to do with world building engines etc. i want the siege battle have the same world map detail not a bland look and squared. But the design is just a design, dont follow every steps if there's any looks weird or not realistic". Then: "the gate sprite into several layers so the gate beam etc can be above player", "check the blocking whether walls are block correctly", "when player have big army, they wont let you go in, you need to select only up to 5 companions". The owner answered §9's four questions the same day (all yes) and asked why the siege was to have a map of its own at all: §6 is rewritten for it, the assault a fight on the world map.
 
 **Readers:** the owner, and the agents who build on it.
 
@@ -73,6 +73,27 @@ Every gate on the boards faces the camera (a south gate). 29 of this world's 54 
 - **An east or west gate:** Codex's board (`doc/concepts/structure-atlas/side-gates.png` on `origin/codex`, 4ca3b6e; the owner: "also pushed the side gate design as well"): a gate tower north and south of the road, a narrow walkway over it between them (the `over` part), door leaves open on the outer side, banners on the outer faces, stairs up inside. The walker stays in sight and passes under the walkway. This design's first answer, one tower over the passage, hid him and is dropped. Our walls are drawn taller than the board's, so the south tower's top hides part of a passage two tiles wide: shown to the owner as built.
 - **The same parts at half size on the world map** (`TownWall.art` already draws the plan's pictures), and in the assault (§6): the ram strikes the `leaf` part, and a broken gate is that part swapped.
 - **A side wall** gets merlons on both edges and its face shaded, so it reads as a wall.
+**As built (2026-12-06, `DefenceArt` in `gfx/scenedraw.js`; numbers in `data/defences.js` and `SETTLE_ART.fade`):**
+
+| Gate | Parts | What you see |
+|---|---|---|
+| Gatehouse, north or south | `floor`, `veil`, `over` | The arch is a hole through the gatehouse's picture. The passage's dark lies on the ground under you; a second veil of it is over you while you are deep in. The portcullis' teeth hang in the arch over your head; shut, its bars are down and you see through them |
+| Timber gate, north or south | one picture | Two posts and a beam. It is thin, so its one ground line already puts the beam over whoever is under it |
+| Side gate, east or west | `floor`, two `leaf`, `over`, `flag` | A door open outward at each jamb (shut: one across the way). A narrow walk across from the tower to the wall's end, over you. The holder's banner out from the tower's outer side |
+
+- **One tower, not Codex's two.** Our walls stand 22 to 26 px and the way is 32 px high, so a tower south of the way would hide all of it. The tower north of the way stands; south of it the wall ends plain.
+- **The wall's end south of a side gate is drawn thin while you stand in the way** (`fade`, 35%), or you would cross unseen. Only you thin it; other walkers pass behind it.
+- **A side wall has a low kerb on its inner edge** (`kerb`, stone walls), not merlons on both edges: the merlons still tell you which side is the country.
+- **No `back` part was needed:** nothing of a gate stands behind the walker that is not already a tower or a wall tile.
+- **On the world map** the same pieces are drawn at half size. Nothing thins there.
+- **Tests:** `scenes` (a gatehouse in parts, its arch a hole; a side gate's doors, walk and thinned wall end). Pictures of walled plans changed, as meant: of 49 holdings' synthetic plans, no unwalled one moved, and in walled ones only the pieces' hash.
+
+**Left from this section:**
+- An open way's bar gate, and two open ways side by side made one: with step 4.
+- One real gatehouse for every walled holding (Silverbough has none), free ground before a gate, a harbour gate: with step 5, in the generator.
+- **The world map stops a party by whole tiles**, so up to half a tile short of the stone on one side. Routes, marches and captivity all read the same shut tiles; left as it is.
+- **A suggestion, not built:** draw your own figure faintly over anything you stand behind (a wall north of you, a tall house). One line in the scene's drawing; it would also let a side gate keep both towers.
+
 - **Any building may have an `over` part later:** an inn's arch, a market's awning, a covered bridge.
 
 **Design: the ring's rules, so no plan is weird** (`MapPlan`):

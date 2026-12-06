@@ -123,6 +123,16 @@ try{
   ok(t.DefenceArt.kept.size<n0+12,'its wall tiles are shared models, not one picture a holding ('+n0+' kinds, '+t.DefenceArt.kept.size+' after another holding of that stone)');
   ok(A.sentries.length>0&&A.sentries.every(q=>lay.ring[Math.floor((q.y-1)/T2)*lay.S+Math.floor(q.x/T2)]),'its watch walks the wall ('+A.sentries.length+')');
   ok(t.DefenceArt.of(S2)===A,'kept while its look holds');
+  // (a gate in parts, each by its own ground line (the owner, 2026-12-06: "the gate beam etc can be above player"): a gatehouse's
+  // arch a hole, its passage's dark under you and a veil of it over you deep in it; a side gate's doors, its walk across, the wall's end over its way thinned)
+  {const stone=all.filter(x=>t.wallOf(x)>=2),art=(x,f)=>{const g=L.of(x).gates.find(f);if(!g)return null;const S4=t.genTown(x);t.sceneCv(S4);return{g,S4,P:S4.lay.art.pieces}},ns=stone.map(x=>art(x,g=>g.side==='N'||g.side==='S')).find(Boolean),ew=stone.map(x=>art(x,g=>g.side==='W'||g.side==='E')).find(Boolean);
+   if(ns){const {g,P}=ns,ry=g.side==='N'?g.y+1:g.y,mx=(g.x+g.w/2)*T2,inX=q=>q.px<=mx&&q.px+q.img.width>mx&&Math.abs(q.y-(ry+.5)*T2)<T2,fl=P.find(q=>q.part==='floor'&&inX(q)),ve=P.find(q=>q.part==='veil'&&inX(q)),ov=P.find(q=>q.part==='over'&&inX(q));
+    const a=(x,y)=>ov.img.getContext('2d').getImageData(Math.round(x-ov.px),Math.round(y-ov.py),1,1).data[3];
+    ok(!!fl&&!!ve&&!!ov&&fl.y<ve.y&&ve.y<ov.y&&fl.y===ry*T2-3&&a(mx,(ry+1)*T2-3)===0&&a(mx,(ry+1)*T2-28)===255,'a gatehouse in parts: its passage\'s dark by its far line, a veil of it mid way, the house by its near line, its arch a hole through its picture')}
+   if(ew){const {g,P}=ew,rx=g.side==='W'?g.x+g.w-1:g.x,far=g.y*T2,near=(g.y+g.h)*T2,inY=q=>q.y>=far&&q.y<=near&&Math.abs(q.px-rx*T2)<2*T2,lf=P.filter(q=>q.part==='leaf'&&inY(q)),ov=P.find(q=>q.part==='over'&&inY(q)),fd=P.filter(q=>q.fade&&q.fade.y0===far),mid=[(g.x+g.w/2)*T2,(far+near)/2];
+    ok(lf.length===2&&lf[0].y<mid[1]&&lf[1].y>mid[1]&&!!ov&&ov.y>lf[0].y&&ov.y<=near&&ov.y>near-1,'a side gate in parts: a door by each jamb, the walk across by its near line, so over whoever stands in the way');
+    ok(fd.length>0&&fd.every(q=>q.y>near&&q.fade.x0<mid[0]&&q.fade.x1>mid[0]&&q.fade.y1>mid[1])&&t.SETTLE_ART.fade>0&&t.SETTLE_ART.fade<1,'the wall\'s end south of it stands over its way: '+fd.length+' pieces thinned while you stand in it')}
+   ok(!!ns&&!!ew,'a gatehouse and a side gate among the stone holdings')}
   // (the country: out of every gate a road to the edge; trees, none on a road or against the wall)
   const road=lay.gates.every(g=>{for(let d=-lay.o;d<0;d++){const [x,y]=lay.edge(g.side,g.a,d);if(lay.tiles[y*lay.S+x]!==t.S_PATH)return false}return true}),woods=lay.deco.filter(d=>d.k==='wood');
   ok(lay.o===X.land&&road&&woods.length>4&&woods.every(d=>!lay.inside(d.x,d.y)&&!lay.ring[d.y*lay.S+d.x]),'the country round it: '+lay.o+' tiles on every side, a road on from each gate to the edge, '+woods.length+' trees');
