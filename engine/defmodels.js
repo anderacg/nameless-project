@@ -13,7 +13,8 @@
      a drum, its top a paved floor in a ring parapet, merlons standing on it (Karn's; model.js crownRing); spire, a slender round one under a tall leaf cone (the elves'); legs, a
      deck on four posts under a hide roof (the Horde's lookout). By a tower's place (2026-12-06): hoard, a timber tower with a
      jettied gallery under its roof (a palisade's corner); tiers, a great tower in two tiers, the upper set back (the plain great
-     tower). A square top's parapet and a gatehouse's are as thick as their wall's (its row's thick, c.gap: the parapet's top between merlons that many tones deeper; the owner, 2026-12-06:
+     tower). A square one as deep as it is wide (dv 2: the plan's depth is drawn at half its px, DefenceArt.raw), its foot on its
+     wall's (the owner, 2026-12-06: "fix any tower that not reach the ground"). A square top's parapet and a gatehouse's are as thick as their wall's (its row's thick, c.gap: the parapet's top between merlons that many tones deeper; the owner, 2026-12-06:
      "Redesign the buildings and structures to be more detailed and like the reference": a battlement of blocks read from the
      map's height), a drum's merlons bigger with it; the game draws them at the fine grain (model.js PX.MODEL_GRAIN).
    - PX.DEFENCE.debris(c, box): what a stretch brought down leaves on its tile, a low heap of the wall's own stones or stakes
@@ -28,15 +29,15 @@
   // (a square top's parapet round its four edges, a to b each way at h, as thick as its wall's)
   const para=(c,box,n,a,b,h)=>{const p=c.wall.thick||2;c.crown(box,n,a,b,a,a+p,h);c.crown(box,n,a,b,b-p,b,h);c.crown(box,n,a,a+p,a+p,b-p,h);c.crown(box,n,b-p,b,a+p,b-p,h)};
   const towers={
-    log(c,box,parts){parts.push({k:'tower',name:'t',c:[c.T/2,c.T],w:c.T+2*c.out,z:[0,c.z],wall:c.mat,roof:roof(c)})},
-    roofed(c,box,parts,decals){parts.push({k:'tower',name:'t',c:[c.T/2,c.T],w:c.T+2*c.out,z:[0,c.z],wall:c.mat,roof:roof(c)});if(!c.ban)decals.push({wall:'t.S',kind:'Slit',at:.5,z:Math.round(c.z*.6)})},
+    log(c,box,parts){parts.push({k:'tower',name:'t',c:[c.T/2,c.T],w:c.T+2*c.out,dv:2,z:[0,c.z],wall:c.mat,roof:roof(c)})},
+    roofed(c,box,parts,decals){parts.push({k:'tower',name:'t',c:[c.T/2,c.T],w:c.T+2*c.out,dv:2,z:[0,c.z],wall:c.mat,roof:roof(c)});if(!c.ban)decals.push({wall:'t.S',kind:'Slit',at:.5,z:Math.round(c.z*.6)})},
     round(c,box,parts){const w=c.wall,cr=w.crown||[5,3,3];parts.push({k:'tower',round:true,name:'t',c:[c.T/2,c.T],r:c.T/2+c.out,dv:2,z:[0,c.z],wall:c.mat,
       roof:{form:'crown',ph:w.para||2,t:w.thick||2,ml:cr[0],mh:cr[1],gap:cr[2],ts:c.gap|0,mat:c.walk}})},
     spire(c,box,parts){const T=c.T,r=T/2+c.out,at=[T/2,T];parts.push({k:'tower',round:true,name:'t',c:at,r,dv:2,z:[0,c.z],wall:c.mat,roof:Object.assign(roof(c),{leaf:c.row.roof[2]==='leaf',o:2})});
       if(c.row.lamp)parts.push({k:'tower',round:true,name:'tl',c:at,r:r+.6,dv:2,z:[c.z-5,c.z-2],wall:'glow'})},
-    legs(c,box,parts){const T=c.T,g=c.out,z=c.z,m={wall:c.mat,topMat:c.mat};for(const [x,y] of [[-g,-g/2],[T+g-3,-g/2],[-g,T/2+g/2],[T+g-3,T/2+g/2]])box('tp',x,x+3,T/4+y/2,T/4+y/2+1.5,0,z-7,m);
-      box('td',-g-1,T+g+1,T/4-g/2,T*3/4+g/2,z-8,z-6,{wall:'plank',topMat:'plank'});parts.push({k:'tower',name:'t',c:[T/2,T],w:T+g,z:[z-6,z],wall:c.look.felt||'hide',roof:roof(c)})},
-    hoard(c,box,parts){const T=c.T,g=c.out,z=c.z,at=[T/2,T];parts.push({k:'tower',name:'tb',c:at,w:T+2*g-4,z:[0,z-6],wall:c.mat},{k:'tower',name:'t',c:at,w:T+2*g+2,z:[z-6,z],wall:'plank',roof:roof(c)})},
+    legs(c,box,parts){const T=c.T,g=c.out,z=c.z,m={wall:c.mat,topMat:c.mat};for(const x of [-g,T+g-3])for(const y of [-g,T+g-3])box('tp',x,x+3,y,y+3,0,z-7,m);
+      box('td',-g-1,T+g+1,-g-1,T+g+1,z-8,z-6,{wall:'plank',topMat:'plank'});parts.push({k:'tower',name:'t',c:[T/2,T],w:T+g,dv:2,z:[z-6,z],wall:c.look.felt||'hide',roof:roof(c)})},
+    hoard(c,box,parts){const T=c.T,g=c.out,z=c.z,at=[T/2,T];parts.push({k:'tower',name:'tb',c:at,w:T+2*g-4,dv:2,z:[0,z-6],wall:c.mat},{k:'tower',name:'t',c:at,w:T+2*g+2,dv:2,z:[z-6,z],wall:'plank',roof:roof(c)})},
     tiers(c,box,parts,decals){const T=c.T,g=c.out,z=c.z,z1=z-11,i=(c.wall.thick||2)+2;
       box('t',-g,T+g,-g,T+g,0,z1);para(c,box,'tm',-g,T+g,z1);box('tu',-g+i,T+g-i,-g+i,T+g-i,z1,z);para(c,box,'tn',-g+i,T+g-i,z);
       if(!c.ban)decals.push({wall:'t.S',kind:'Slit',at:.5,z:Math.round(z1*.55)},{wall:'tu.S',kind:'Slit',at:.5,z:z1+5})},

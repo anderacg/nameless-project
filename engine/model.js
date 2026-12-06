@@ -43,7 +43,7 @@
 //     {k:'roof', on:boxName, form:'gable'|'hip'|'shed'|'flat'|'vault'|'leaf', axis:'u'|'v' (the ridge), rise, mat, o, ov (overhang
 //       at the eaves and at the verges, steps), lip (px), finial, hi ('b1': a shed high at the front), parapet, merlons (flat), sweep,
 //       curl, vmat (leaf)}
-//     {k:'tower', name, c:[u,v], r (round) or w (square), z:[z0,z1], wall, roof:{form:'cone'|'pyramid'|'battlements'|'water'|'lid',
+//     {k:'tower', name, c:[u,v], r (round) or w (square), dv (its depth that many times its width), z:[z0,z1], wall, roof:{form:'cone'|'pyramid'|'battlements'|'water'|'lid',
 //       rise, mat}} (a round one with water is a well); {k:'chimney', at:[u,v], w, d, z:[z0,z1], mat}
 //     {k:'fence', pts:[[u,v],...], gates:[[from,to,segment]], h, mat}: posts and rails, unoutlined; {k:'bed', u, v, topMat ('crop'
 //       or 'water')}: on the ground layer; {k:'prop', type (PROP), at:[u,v], face (0-3)}
@@ -233,7 +233,7 @@
       if(i%4===0)wl([inH[i],oH[i],top[i],inT[i]],nrm(sub(oH[i],oH[(i+n-1)%n])).map(v=>-v),i,MH,rf.t,'.ma',0,false);else wl([oH[j],inH[j],inT[j],top[j]],nrm(sub(oH[(j+1)%n],oH[j])),i,MH,rf.t,'.mb',0,false)}}
   // a round tower (facets) or a square one, and its roof: a cone, a pyramid or battlements
   function tower(F,G,p){const [cu,cv]=p.c,Z0=G.Z(p.z[0]),Z1=G.Z(p.z[1]),rf=p.roof||{},R=G.Z(rf.rise||0);
-    if(!p.round){const h=p.w/2,B={U0:G.U(cu-h),U1:G.U(cu+h),V0:G.V(cv-h),V1:G.V(cv+h),Z0,Z1};box(F,G,Object.assign({},p,{top:rf.form==='battlements'}),B);
+    if(!p.round){const h=p.w/2,dh=h*(p.dv||1),B={U0:G.U(cu-h),U1:G.U(cu+h),V0:G.V(cv-dh),V1:G.V(cv+dh),Z0,Z1};box(F,G,Object.assign({},p,{top:rf.form==='battlements'}),B);
       if(rf.form==='battlements')roof(F,G,{form:'flat',parapet:2,merlons:true,mat:p.wall},B,p);else roof(F,G,{form:'hip',rise:rf.rise,mat:rf.mat,o:rf.o==null?1:rf.o,lip:1},B,p);return}
     // (its ring in depth by the camera; a big one more facets; p.rough (0-1, W4): a crag or a crown, its ring's radius and its apex
     // knocked about by the part's name and p.rs, so a rock is lumpy and faceted, never a smooth dome)
@@ -241,6 +241,8 @@
     // (p.dv: its ring that much deeper than wide; a plan's round tower 2, its plan drawn twice as deep as a box's v (DefenceArt.raw):
     // a circle on the plan, its foot on the ground's front line as a square tower's is (the owner, 2026-12-06: "The circle must reach
     // the ground as foundation as well"; it was half as deep, its foot short of the wall's))
+    // (a square one's p.dv the same (its box): a plan's square tower 2, its foot on the ground's front line (the owner, 2026-12-06: "fix any
+    // tower that not reach the ground"; it was half as deep as wide, its front face ending above its wall's foot))
     const sk=Math.min(G.sc.u,G.sc.v),cw=rf.form==='crown',r=p.r*sk,kq=cw?Math.max(6,Math.round(2*Math.PI*r/((rf.ml+rf.gap)*sk))):0,
       c=G.W(G.U(cu),G.V(cv),0),cx=c[0],cy=c[1],n=cw?4*kq:p.rough?(p.r>6?14:10):p.r>5?24:16,a0=cw?Math.PI/2-2*Math.PI/n:0,hn=[...p.name].reduce((a,ch)=>a*31+ch.charCodeAt(0)|0,p.rs|0),
       jr=i=>p.rough?1+p.rough*(H(i%n,hn,7)-.5)*.9:1,ring=(rr,z)=>Array.from({length:n},(_,i)=>{const a=a0+i/n*Math.PI*2+(p.rough?(H(i,hn,8)-.5)*.5:0),k=jr(i);return[cx+Math.cos(a)*rr*k,cy+Math.sin(a)*rr*k*G.K*(p.dv||1),z]});

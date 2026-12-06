@@ -1894,7 +1894,9 @@ Not changed (left to the owner): gear's value doubles a tier while its stats gro
 - **Gates:** the arch is a rider's height (gatehouse 22 × 28 px, great gate 24 × 32; were 20 × 19 and 22 × 22) in a gatehouse 13 and 18 px over its wall (were 9 and 14). A gate two tiles wide has an arch on each tile's middle, where a party walks; it had one, on the seam. Every gate stands between two gate towers that rise over it (`at.gate`: they were a plain gate's ordinary towers).
 - **No overlaps:** a gate's tower within 4 half tiles of a corner's or a side's tower is not built; that tower is the gate's (Highmoor's south-east gate tower stood half inside its corner's drum).
 - **Not built:** a moat. Saltmere, Ashford and Brinewatch have their own buildings on both banks of a river or round a lake, so it stays inside; leading the river round their walls is the generator's work and moves the world's fingerprints.
-- **Tests:** `tests/townwalls.js` (its size may be `dry.least` of its plan's, off the water).
+- **No wall across a bridge:** a bridge's span is road on the map, so the move did not see it; every span (`MapPlan.bridges`) now costs as water and a bridge. Dunrak's west wall stood across one with no road; it now stands past it.
+- **Towers on the ground:** a square tower's model (`k:'tower'`, `engine/model.js`) takes `dv`, its depth to its width, as a round one does; every culture's square tower is 2, so its front face reaches its wall's foot (a League, log, hoarded or lookout tower stopped 3 to 12 px short).
+- **Tests:** `tests/townwalls.js` (its size may be `dry.least` of its plan's, off the water; none on a bridge), `tests/models.js` (every tower's foot on its tile's).
 
 ## Developer console and battle laboratory
 

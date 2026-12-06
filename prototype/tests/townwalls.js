@@ -27,6 +27,10 @@ Kit.suite(({ok,info})=>{
    const wet=walled.filter(z=>stands(plan(z),isW)),rock=walled.filter(z=>stands(plan(z),isR)),on=walled.filter(z=>plan(z).shut.some(w=>t.MapPlan.built(w))),road=walled.filter(z=>plan(z).shut.some(w=>rd[w]&1));
    ok(wet.length>0&&rock.length>0&&!on.length,'a wall stands in water (at '+wet.length+': '+names(wet.slice(0,4))+'…) and on rock (at '+rock.length+': '+names(rock.slice(0,4))+'), none on a building'+(on.length?' (not: '+names(on)+')':''));
    ok(!road.length,'none on a road: every tile of every road’s path clear of them'+(road.length?' (not: '+names(road)+')':''));
+   // (none on a bridge (the owner, 2026-12-06: "Check whether if there any wall collapse with bridge"): a span is road on the map,
+   // and one may carry no road now (Dunrak's west wall stood across one))
+   {const bs=t.MapPlan.bridges(),n=[...bs].filter(Boolean).length,over=walled.filter(z=>(p=>{for(let i=0;i<p.S*p.S;i++)if(p.ring[i]){const w=p.tile(i%p.S,(i/p.S)|0);if(w>=0&&bs[w])return true}return false})(plan(z)));
+    ok(n>0&&!over.length,'none on a bridge: the '+n+' tiles of the map\'s bridges clear of every ring'+(over.length?' (not: '+names(over)+')':''))}
    // (off the water (the owner, 2026-12-06: no water "through walls", a moat outside): a side moved never has more on its line than its box had)
    {const moved=walled.filter(z=>plan(z).dry),worse=moved.filter(z=>plan(z).dry.now>plan(z).dry.was);
     ok(moved.some(z=>plan(z).dry.now<plan(z).dry.was)&&!worse.length,'set off the water: '+moved.length+' rings moved, '+moved.filter(z=>plan(z).dry.now<plan(z).dry.was).map(z=>z.name+' '+Math.round(plan(z).dry.was/X.dry.water)+' → '+Math.round(plan(z).dry.now/X.dry.water)).join(', ')+' tiles of water on its line'+(worse.length?'; more at '+names(worse):''))}

@@ -57,10 +57,14 @@ try{
   ok(parts.length===1&&rf.form==='crown'&&rf.t===row.thick&&rf.ph===row.para&&rf.ml===row.crown[0]&&top<=all+2,'a round tower\'s crown: one drum, a ring parapet '+rf.t+' px thick and '+rf.ph+' high, merlons '+rf.ml+' long on it, its top '+top+' px across against its drum\'s '+all+' (nothing hung outside it)')}
  // (the owner, 2026-12-06: "The circle must reach the ground as foundation as well": on the map's own models (DefenceArt.raw, a
  // plan's boxes twice as deep) a round tower's foot as low as a square one's; it was half as deep, the wall showing under it)
- {const foot=look=>{const c={T:32,row:{},wall:{z:22,para:5,thick:4,crown:[9,5,7]},z:34,out:5,mat:'stone',walk:'stone',look:{},gap:2,crown:()=>{}},
+ // (and every square one by a culture's recipe (the owner, 2026-12-06: "fix any tower that not reach the ground"): a roofed, a
+ // log, a hoarded and a lookout's foot was half its depth up, its front face ending above its wall's)
+ {const foot=look=>{const c={T:32,row:{roof:['pyramid',9]},wall:{z:22,para:5,thick:4,crown:[9,5,7]},z:34,out:5,mat:'stone',walk:'stone',look:{},gap:2,crown:()=>{}},
     R=DefenceArt.raw(96,'grass','stone','stone',(box,parts,decals)=>PX.DEFENCE.towers[look](c,box,parts,decals));let y1=-1;
     for(let i=0;i<R.N*R.N;i++)if(R.D[i*4+3]&&R.I.fi[i]>=0)y1=Math.max(y1,(i/R.N)|0);return y1-R.oy},sq=foot('square'),rd=foot('round');
-  ok(rd>=sq-1,'a round tower stands on the ground: its foot '+rd+' px below its plan\'s corner, a square one\'s '+sq)}
+  ok(rd>=sq-1,'a round tower stands on the ground: its foot '+rd+' px below its plan\'s corner, a square one\'s '+sq);
+  const looks=['roofed','log','hoard','legs','tiers','spire'],short=looks.filter(k=>foot(k)<32-1);
+  ok(!short.length,'every tower stands on the ground, its foot on its tile\'s (32 px) or out before it: '+looks.map(k=>k+' '+foot(k)).join(', ')+' px, a square one\'s '+sq+(short.length?'; short: '+short.join(', '):''))}
  ok(ms/nm<15,'quick enough to make a few hundred at load: '+(ms/nm).toFixed(2)+' ms a model (its 4 facings)');
 }catch(e){o.push('EXC '+e.message+'\n'+e.stack)}
 const d=document.createElement('pre');d.id='OUT';d.textContent=o.join('\n');document.body.appendChild(d)};

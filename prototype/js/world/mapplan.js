@@ -33,6 +33,9 @@ class MapPlan{
   static roads(){const R=WM.roads||[],k=MapPlan.rd;if(k&&k.of===R&&k.n===R.length)return k.at;const at=new Uint8Array(MW*MH);
     for(const rd of R){const P=rd.path||[];for(let i=0;i<P.length;i++){at[P[i]]|=1;for(const j of [i-1,i+1])if(j>=0&&j<P.length){const d=Math.abs(P[j]-P[i]);at[P[i]]|=d===1?2:d===MW?4:0}}}
     MapPlan.rd={of:R,n:R.length,at};return at}
+  // (the map's bridges' spans, a tile each (WM.crossings): a span is road on the map, its water under it; one may carry no road now)
+  static bridges(){const C=WM.crossings||[],k=MapPlan.br;if(k&&k.of===C&&k.n===C.length)return k.at;const at=new Uint8Array(MW*MH);
+    for(const c of C)if(c.kind==='bridge')for(const v of c.tiles)at[v]=1;MapPlan.br={of:C,n:C.length,at};return at}
   constructor(t){const X=TOWN_WALL,cul=holdingCulture(t),trace=Trace.of(t,cul),wall=wallOf(t),oct=X.diag&&X.oct>0&&trace==='round',laid=oct?'cut':trace,TR=TRACES[laid];
     Object.assign(this,{t,cul,trace,laid,wall,kind:t.kind,seed:t.seed,need:(Trace.core(t,trace)-4)>>1,towers:[],gates:[],gaps:[],pass:[]});
     // (its box, grown a tile a side till its shape holds its buildings (a round wall's turns, a cut corner); past TOWN_WALL.grow: square)
@@ -89,15 +92,16 @@ class MapPlan{
     return b}
   /* (its sides set off the water: of every box about b (each side up to TOWN_WALL.dry.in tiles in, dry.out out, its plan's size
      at least, its centre's two tiles within), the one whose line, a tile out of it all round, costs least: each tile of water or
-     a ford on it dry.water (a bridge's dry.bridge more: no gate stands on one, so its road would leave a hole in it), each within it dry.pond, each of its houses and inner works left out dry.lot, each tile built on dry.built and each a road runs along dry.road (of those more than b's own line has: its
+     a ford on it dry.water (a bridge's span dry.bridge more, MapPlan.bridges: no gate stands on one, so its road would leave a hole in it,
+     and one with no road would be walled across: the owner, 2026-12-06, "Check whether if there any wall collapse with bridge"), each within it dry.pond, each of its houses and inner works left out dry.lot, each tile built on dry.built and each a road runs along dry.road (of those more than b's own line has: its
      ring takes in what stands on it, inLine), each tile it differs from b by dry.size. A building it leaves out stays out (wetOut): its line by a river
      or a lake's shore, the water outside. None on its line: b as it is) */
-  dryOff(b,cut){const X=TOWN_WALL.dry,t=this.t,need=Math.ceil(this.need*X.least),rd=MapPlan.roads(),R=X.in+X.out+2,x0=b.x0-R,y0=b.y0-R,w=b.x1-b.x0+1+2*R,h=b.y1-b.y0+1+2*R;
+  dryOff(b,cut){const X=TOWN_WALL.dry,t=this.t,need=Math.ceil(this.need*X.least),rd=MapPlan.roads(),bs=MapPlan.bridges(),R=X.in+X.out+2,x0=b.x0-R,y0=b.y0-R,w=b.x1-b.x0+1+2*R,h=b.y1-b.y0+1+2*R;
     /* (three costs a tile on its line has, each summed along its row (east and west) and down its column: k 0 its water, 1 a
        building on it, 2 a road along it; and its water within (ar, summed both ways)) */
     const hr=[0,1,2].map(()=>new Float32Array(w*(h+1))),vr=[0,1,2].map(()=>new Float32Array((w+1)*h)),ar=new Float32Array((w+1)*(h+1));
-    for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=x0+i,y=y0+j,v=x<0||y<0||x>=MW||y>=MH?-1:y*MW+x,wt=v>=0&&(tiles[v]===T_WATER||tiles[v]===T_FORD),
-        c=[v<0?1e6:wt?X.water+(rd[v]&1?X.bridge:0):0,v>=0&&MapPlan.built(v)?1:0];
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=x0+i,y=y0+j,v=x<0||y<0||x>=MW||y>=MH?-1:y*MW+x,wt=v>=0&&(tiles[v]===T_WATER||tiles[v]===T_FORD||bs[v]===1),
+        c=[v<0?1e6:wt?X.water+(bs[v]||rd[v]&1?X.bridge:0):0,v>=0&&MapPlan.built(v)?1:0];
       for(let k=0;k<3;k++){const a=k<2?c[k]:0;hr[k][j*(w+1)+i+1]=hr[k][j*(w+1)+i]+a+(k===2&&v>=0&&rd[v]&2?1:0);vr[k][i*(h+1)+j+1]=vr[k][i*(h+1)+j]+a+(k===2&&v>=0&&rd[v]&4?1:0)}
       ar[(j+1)*(w+1)+i+1]=ar[j*(w+1)+i+1]+ar[(j+1)*(w+1)+i]-ar[j*(w+1)+i]+(wt?X.pond:0)}
     const H=(k,y,a,d)=>hr[k][(y-y0)*(w+1)+d-x0+1]-hr[k][(y-y0)*(w+1)+a-x0],V=(k,x,a,d)=>vr[k][(x-x0)*(h+1)+d-y0+1]-vr[k][(x-x0)*(h+1)+a-y0],
@@ -106,7 +110,7 @@ class MapPlan{
       // (a box's: its water on its line and within it, and the buildings and roads it puts on its line more than b's own (those
       // its ring takes in later, inLine))
       bb=on(1,b),br=on(2,b),line=q=>on(0,q)+A(q.x0,q.y0,q.x1,q.y1)+X.built*Math.max(0,on(1,q)-bb)+X.road*Math.max(0,on(2,q)-br);
-    let wet=false;for(let y=b.y0-1;y<=b.y1+1&&!wet;y++)for(let x=b.x0-1;x<=b.x1+1;x++)if(x>=0&&y>=0&&x<MW&&y<MH&&(tiles[y*MW+x]===T_WATER||tiles[y*MW+x]===T_FORD)){wet=true;break}
+    let wet=false;for(let y=b.y0-1;y<=b.y1+1&&!wet;y++)for(let x=b.x0-1;x<=b.x1+1;x++)if(x>=0&&y>=0&&x<MW&&y<MH&&(tiles[y*MW+x]===T_WATER||tiles[y*MW+x]===T_FORD||bs[y*MW+x])){wet=true;break}
     if(!wet)return b;
     const L=t.lots.filter(l=>MapPlan.inner(l)),out=q=>{let n=0;for(const l of L)if(l.x<q.x0||l.y<q.y0||l.x+l.n-1>q.x1||l.y+l.n-1>q.y1)n++;return n};
     // (what it must keep: its centre, and every building on the land its centre stands on, a step round its box without crossing
