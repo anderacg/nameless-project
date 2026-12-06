@@ -1,6 +1,6 @@
 # Holdings: variants, gates, entry and the siege on the map
 
-Status: **steps 1, 2 and 3 built** (2026-12-06: the ring's faults, gates in parts, §3 "As built"; the five who come in with you, §5 "As built"; the assault as a fight on the map, §6 "As built"); steps 4 and 5 not built. The owner: "Now to improve the layout and variants. Can you check the design from codex and plan, design on your end about what you will do? Also you can suggest what to do with world building engines etc. i want the siege battle have the same world map detail not a bland look and squared. But the design is just a design, dont follow every steps if there's any looks weird or not realistic". Then: "the gate sprite into several layers so the gate beam etc can be above player", "check the blocking whether walls are block correctly", "when player have big army, they wont let you go in, you need to select only up to 5 companions". The owner answered §9's four questions the same day (all yes) and asked why the siege was to have a map of its own at all: §6 is rewritten for it, the assault a fight on the world map.
+Status: **steps 1 to 4 built, step 5 built in part** (2026-12-06: the ring's faults, gates in parts, §3 "As built"; the five who come in with you, §5 "As built"; the assault as a fight on the map, §6 "As built"; towers by their place and a piece's three states, §4 "As built"; a holding's heart and three forms, §2 "As built": its sites, its other variants and each culture's own hall are left). The owner: "Now to improve the layout and variants. Can you check the design from codex and plan, design on your end about what you will do? Also you can suggest what to do with world building engines etc. i want the siege battle have the same world map detail not a bland look and squared. But the design is just a design, dont follow every steps if there's any looks weird or not realistic". Then: "the gate sprite into several layers so the gate beam etc can be above player", "check the blocking whether walls are block correctly", "when player have big army, they wont let you go in, you need to select only up to 5 companions". The owner answered §9's four questions the same day (all yes) and asked why the siege was to have a map of its own at all: §6 is rewritten for it, the assault a fight on the world map.
 
 **Readers:** the owner, and the agents who build on it.
 
@@ -46,6 +46,46 @@ Every gate on the boards faces the camera (a south gate). 29 of this world's 54 
 - **The ring's shapes** (`TRACES`): cut, yard and round are built. Add `long` (a town along one road), `wards` (an inner ring round the keep) and `spur`. `MapPlan` already fits any of them to the land.
 - **Each culture's own hall as its centre on the map.** Every culture registers `centres:{}` empty today (`engine/build-*.js`), so the map's centres are the generic ones; the longhouse, stone hall, elf hall and chief's yurt exist only on the old plans.
 - **Cost:** lots are in the world's fingerprints. One re-record of `worldprint` W1 and W3 to W8 and B2, for all of §2 at once.
+
+### As built (step 5, 2026-12-06)
+
+Built smaller than the table: a heart and three forms, by kind, culture and roads. The table's other rows read the land (`t.site`), which is not built.
+
+- **A heart** (`world/lots.js` `LOT_HEART`, `heartBox`): open ground kept before the centre's gate, where the roads meet. Nothing is built on it and no field tilled.
+
+  | Kind | Heart | Tiles | On it |
+  |---|---|---|---|
+  | Hamlet | yard (packed earth) | 3 x 2 | a well |
+  | Village | green (grass) | 3 x 3 | a well |
+  | Town | market | 5 x 3 | two stalls, a well |
+  | City | market | 5 x 4 | three stalls, a well |
+  | Fort | yard | 3 x 2 | nothing |
+  | Castle | yard | 5 x 2 | nothing |
+
+  - It is not a lot and nothing of it is saved: it is reckoned from the holding's kind and its gate's tile.
+  - Its small things are nooks, of the streets' own share (`LOT_STREET.nook`). They are stood after the tracks are laid, off the roads as painted, off the gate's own column, on ground the people walk to. On the game's world 58 stand; where the roads leave no room there is none.
+  - On the map a yard and a market are worn earth, a green stays grass (`gfx/worldart.js` `GENART.heart`). In the streets (the visit and the siege) a market is cobbled (`scene/maplayout.js`).
+- **Three forms** (`LOT_FORMS`, `LOT_FORM`, `lotForm`), how the houses stand:
+  - **market:** round the heart, the nearest first.
+  - **street:** only beside a road. Taken by 6 in 10 of the holdings one road runs through (two ways in).
+  - **ring:** round the heart at a distance, not drawn to the road. Every Ashgor holding.
+  - A form with no room left for all its people falls back to the old rule (round the centre).
+  - On the game's world: 24 market, 14 street, 11 ring. All of a street's 40 houses stand beside its road; a third of a ring's do, four in five of a market's.
+- **The inner works** (workshop, smithy, brewery, granary, market) stand round the heart, else round the centre as before.
+- **Three rules the new layouts needed:**
+  - No building's front is all water (`lotWet`). Wardenhall's smithy stood on a river's spit, its smith in the stream. A port is left out.
+  - A wall's side may move three tiles out off a road that runs along it (`TOWN_WALL.shift`, was two). Karn Hold's north wall lay on a track for ten tiles, a row of gates.
+  - A wall's side moves only if its true line stands on no more buildings (`MapPlan#over`). A round wall leaves its box's line: moved three out, Redspire's stood on its mine and quarry.
+- **The roads' paint is read again once the tracks are laid** (`ROAD_PAINT`): the pens grown after, and every later lot, keep off a track as painted, as a loaded game's already did.
+- **Tests:** `tests/streets.js` (16 checks: the heart, its nooks, the forms, no door on water).
+- **Fingerprints:** `worldprint` W1 and W3 to W8 and B2 re-recorded (the owner's "Ok"; the reasons over `EXPECT` in `tests/worldprint.js`); W2 and the sums held; `rts` 1, 2 and 44 held. The battle suites' values moved too, for one reason: their fights begin on this world. Checked: with the layout rules off every value, the world's and the battles', is as before. They are noted in each suite and not re-recorded: that needs the owner's leave.
+
+**Not built:**
+- A holding's site (`t.site`: riverside, harbour, spur, crossing) and the variants that read it (quay, harbour and river cities, spur fort, ridge castle).
+- A crossroads village, a castle's inner ward, a city's districts.
+- The traces `long`, `wards` and `spur`.
+- Each culture's own hall as its centre on the map (`centres:{}` is still empty in `engine/build-*.js`).
+- A harbour gate; one real gatehouse for every walled holding.
 
 ## 3. Gates drawn in layers, and what blocks
 

@@ -12,11 +12,11 @@
 /* TOWN_WALL, the one table. on; fences: a fence round a holding with no walls (FENCE; off: its picture is not made yet in the new
    walls). The ring (MapPlan): pad: the ground kept between its outermost building and the wall, tiles north, east, south and west
    (a south wall's picture stands over the rows behind it); land: the tiles of country round it its grid keeps; grow: the tiles its
-   shape may grow by to hold its buildings; apart: the least half tiles between a tower where a wall ends and any other; shift: the tiles a side may move off a road that runs along it, tried in turn (out; in: negative); merge: gates with this
+   shape may grow by to hold its buildings; apart: the least half tiles between a tower where a wall ends and any other; shift: the tiles a side may move off a road that runs along it, tried in turn (out; in: negative; three out since 2026-12-06: Karn Hold's north wall, close behind its citadel once its houses stood round its heart, lay on a track for ten tiles, a row of gates, its works a tile and two out); merge: gates with this
    many tiles between them at most are one; wide: a gate's most tiles. clear: the tiles either side of its line kept clear of the
    woods. alarm: an army at war with it marching on it this near its walls (tiles), or you its foe outside them, shuts its gates; camp:
    its besiegers' camp this far out of a gate (tiles) */
-const TOWN_WALL={on:true,fences:false,pad:[1,1,2,1],land:2,grow:6,apart:4,shift:[1,2,-1],merge:1,wide:3,clear:1,alarm:16,camp:3};
+const TOWN_WALL={on:true,fences:false,pad:[1,1,2,1],land:2,grow:6,apart:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3};
 /* (the owner, 2026-11-06: "the wall may be based on the holdings as well, if very poor they may start from none; think it like an
    upgrade") a fence: a wattle fence round a holding with no walls (fenceOf: t.fence once set), the first step before a palisade,
    drawn and blocking as a wall is but no wall in a fight (no siege, no defender's level). At the start (fenceStart), by what it

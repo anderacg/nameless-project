@@ -12,7 +12,8 @@ Kit.suite(({ok,info})=>{
  ok(houses.length>50&&by/houses.length>=.5,'houses drawn to the road: '+by+' of '+houses.length+' within a tile of it');
  // ---- the gaps along the streets: small things a tile each, by the road
  const nooks=H.flatMap(z=>z.lots.filter(l=>l.k==='nook').map(l=>({z,l})));
- ok(nooks.length&&nooks.every(({l})=>l.n===1&&t.lotRoadBy(l.x,l.y,1)===0),nooks.length+' small things along the streets, each a tile, each beside the road ('+[...new Set(nooks.map(o=>o.l.type))].join(', ')+')');
+ const onHeart=(z,l)=>{const b=t.heartBox(z);return!!b&&l.x<b.x+b.w&&l.x+l.n>b.x&&l.y<b.y+b.h&&l.y+l.n>b.y},street=nooks.filter(({z,l})=>!onHeart(z,l));
+ ok(street.length&&street.every(({l})=>l.n===1&&t.lotRoadBy(l.x,l.y,1)===0),street.length+' small things along the streets, each a tile, each beside the road ('+[...new Set(street.map(o=>o.l.type))].join(', ')+')');
  ok(H.filter(z=>z.kind==='town'||z.kind==='city').every(z=>z.lots.some(l=>l.k==='nook')),'every town and city has some');
  ok(nooks.every(({z})=>z.layout.housing()>=0)&&H.every(z=>z.lots.filter(l=>l.k==='nook').length<=(X.nook[z.kind]|0)),'no more than its kind’s share, and they house no one');
  // ---- lanes: from doors standing back, round the lots, to the road as drawn
@@ -22,5 +23,23 @@ Kit.suite(({ok,info})=>{
  ok(L.length>20&&onRoad&&clear,L.length+' lanes from doors standing back from the road, each ending on it, none across a lot or field');
  ok(L.every(({p})=>p.slice(1).reduce((a,q,j)=>a+Math.hypot(q[0]-p[j][0],q[1]-p[j][1]),0)<=(X.lane.max+2)*t.TILE*1.42),'each at most '+X.lane.max+' tiles');
  ok(L.every(({p})=>p.slice(2).every((q,j)=>{const a=p[j],b=p[j+1],u=[b[0]-a[0],b[1]-a[1]],v=[q[0]-b[0],q[1]-b[1]],n=Math.hypot(...u)*Math.hypot(...v);return Math.hypot(...u)<1||Math.hypot(...v)<1||(u[0]*v[0]+u[1]*v[1])/n>.5})),'each bends gently: no right angle along it');
- info(JSON.stringify({houses:houses.length,by,nooks:nooks.length,lanes:L.length}));
+ // ---- its heart and its form (LOT_HEART, LOT_FORMS; the owner, 2026-12-06: "improve the layout and variants")
+ const HT=t.LOT_HEART,FM=t.LOT_FORMS,cnt={},big=H.filter(z=>z.kind==='town'||z.kind==='city');
+ ok(H.every(z=>!!HT[z.kind]===!!t.heartBox(z))&&H.filter(z=>t.heartBox(z)).length>30,'a heart before the centre’s gate of every holding its kind gives one: '+[...new Set(H.filter(z=>t.heartBox(z)).map(z=>z.kind+' '+t.heartBox(z).k))].join(', '));
+ const built=H.flatMap(z=>z.lots.filter(l=>l.k!=='nook'&&(onHeart(z,l)||(l.plots||[]).some(([x,y])=>onHeart(z,{x,y,n:1})))).map(l=>z.name+' '+l.k));
+ ok(!built.length,'nothing is built on it, no field tilled: '+(built.join(', ')||'none'));
+ const hn=nooks.filter(({z,l})=>onHeart(z,l));
+ ok(hn.length>20&&hn.every(({z,l})=>HT[z.kind].nooks.includes(l.type))&&big.every(z=>z.lots.some(l=>l.k==='nook'&&l.type==='well'&&onHeart(z,l))),hn.length+' small things on the hearts, each of its kind’s own; a well on every town’s and city’s');
+ for(const z of H)cnt[z.layout.form]=(cnt[z.layout.form]||0)+1;
+ ok(H.every(z=>FM[z.layout.form]&&z.layout.form===t.lotForm(z))&&Object.keys(cnt).length>=3,'each took a form of the table’s: '+JSON.stringify(cnt));
+ ok(H.every(z=>t.holdingCulture(z)!=='ashgor'||z.layout.form==='ring')&&H.every(z=>z.layout.form!=='street'||t.lotWays(z)===2),'the Horde’s in a ring; along the street only where one road runs through');
+ const sh=H.filter(z=>z.layout.form==='street').flatMap(z=>z.lots.filter(l=>l.k==='house')),sb=sh.filter(l=>t.lotRoadBy(l.x,l.y,l.n)===0).length;
+ ok(sh.length>8&&sb/sh.length>=.75,'a street’s houses stand beside its road: '+sb+' of '+sh.length);
+ const share=f=>{const a=H.filter(z=>z.layout.form===f).flatMap(z=>z.lots.filter(l=>l.k==='house'));return a.length?a.filter(l=>t.lotRoadBy(l.x,l.y,l.n)===0).length/a.length:0};
+ ok(share('ring')<share('market')-.2,'a ring’s stand round its heart, not along the road: '+Math.round(share('ring')*100)+'% of them beside one, '+Math.round(share('market')*100)+'% of a market’s');
+ ok(H.every(z=>z.layout.housing()>=(z.pop||z.T.pop0)),'and every holding still houses its people');
+ // ---- no door on the water (lotWet: Wardenhall's smithy stood on a river's spit, its smith in the stream)
+ const wet=(x,y)=>{const k=t.tAt(x,y);return k===t.T_WATER||k===t.T_FORD},dry=H.flatMap(z=>z.lots.filter(l=>l.n>1&&l.k!=='port'&&l.k!=='centre').map(l=>({z,l}))),bog=dry.filter(({l})=>Array.from({length:l.n},(_,i)=>wet(l.x+i,l.y+l.n)).every(Boolean));
+ ok(dry.length>300&&!bog.length,'no building’s front is all water ('+dry.length+' of them; a port faces the water as it will)'+(bog.length?': '+bog.slice(0,5).map(({z,l})=>z.name+' '+l.k).join(', '):''));
+ info(JSON.stringify({houses:houses.length,by,nooks:nooks.length,heart:hn.length,lanes:L.length,forms:cnt}));
 });

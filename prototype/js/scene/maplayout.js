@@ -58,6 +58,8 @@ class MapLayout extends HoldingPlan{
     // (a court before the hall's door; a way from each door to the streets, round what stands in it)
     if(this.keep){const [cw,ch]=M.court,d=this.keep.door,sq=this.square={x:d[0]-(cw>>1),y:d[1],w:cw,h:ch};for(let j=sq.y;j<sq.y+sq.h;j++)for(let i=sq.x;i<sq.x+sq.w;i++)if(at(i,j)===S_GROUND&&inside(i,j))set(i,j,S_PATH)}
     else this.square={x:S>>1,y:S>>1,w:1,h:1};
+    // (a market's square, the holding's heart on the map (world/lots.js heartBox): cobbled, inside its walls where it has them)
+    const hb=heartBox(t);if(hb&&hb.k==='market'){const [hx,hy]=here(hb.x,hb.y);for(let j=hy;j<hy+2*hb.h;j++)for(let i=hx;i<hx+2*hb.w;i++)if(at(i,j)===S_GROUND&&(!this.wall||inside(i,j)))set(i,j,S_PATH)}
     const carve=(x,y)=>{if(at(x,y)!==S_GROUND&&at(x,y)!==S_PATH)return false;const prev=new Int32Array(S*S).fill(-1),q=[y*S+x];prev[y*S+x]=y*S+x;let hit=-1;
       for(let h=0;h<q.length&&hit<0;h++){const i=q[h],px=i%S,py=(i/S)|0;if(i!==y*S+x&&at(px,py)===S_PATH){hit=i;break}
         for(const [ax,ay] of [[0,1],[1,0],[-1,0],[0,-1]]){const nx=px+ax,ny=py+ay,j=ny*S+nx,v=at(nx,ny);if((v===S_GROUND||v===S_PATH)&&prev[j]<0){prev[j]=i;q.push(j)}}}

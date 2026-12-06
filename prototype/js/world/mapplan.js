@@ -53,15 +53,22 @@ class MapPlan{
   // (does a form hold every tile of its buildings)
   has(F){const In=F.shape.inside;return this.held.every(([x,y,n])=>[[x,y],[x+n-1,y],[x,y+n-1],[x+n-1,y+n-1]].every(([a,d])=>{const u=2*(a-F.ox),v=2*(d-F.oy);return In(u,v)&&In(u+1,v)&&In(u,v+1)&&In(u+1,v+1)}))}
   // (each side moved off a road that runs along its line, where the wall would stand on the road: a tile or two out, or one in
-  // (TOWN_WALL.shift), where fewer of the road's tiles lie along it, no more of it is built on, and it still holds its buildings and
-  // its plan's size)
+  // (TOWN_WALL.shift), where fewer of the road's tiles lie along it, no more of it is built on (of its side's straight line, and of
+  // its shape's own: over), and it still holds its buildings and its plan's size)
   off(b,cut){const rd=MapPlan.roads(),need=this.need,
       // (a side's line: [the road's tiles that run along it, the tiles of it built on]; off the map: none will do)
       line=(s,q)=>{let n=0,m=0;const ns=s==='N'||s==='S',v=s==='N'?q.y0-1:s==='S'?q.y1+1:s==='W'?q.x0-1:q.x1+1,a0=ns?q.x0-1:q.y0-1,a1=ns?q.x1+1:q.y1+1;if(v<0||v>=(ns?MH:MW))return[1e9,1e9];
         for(let a=Math.max(0,a0);a<=Math.min((ns?MW:MH)-1,a1);a++){const w=ns?v*MW+a:a*MW+v;if(rd[w]&(ns?2:4))n++;if(MapPlan.built(w))m++}return[n,m]};
-    for(const [s,k,d] of [['N','y0',-1],['S','y1',1],['W','x0',-1],['E','x1',1]]){let [bn,bm]=line(s,b);
-      for(const o of TOWN_WALL.shift){if(!bn)break;const q={...b,[k]:b[k]+d*o};if(q.x1-q.x0+1<need||q.y1-q.y0+1<need)continue;const [n,m]=line(s,q);if(n<bn&&m<=bm&&this.has(this.form(q,cut))){b=q;bn=n;bm=m}}}
+    for(const [s,k,d] of [['N','y0',-1],['S','y1',1],['W','x0',-1],['E','x1',1]]){let [bn,bm]=line(s,b),ov=-1;
+      for(const o of TOWN_WALL.shift){if(!bn)break;const q={...b,[k]:b[k]+d*o};if(q.x1-q.x0+1<need||q.y1-q.y0+1<need)continue;const [n,m]=line(s,q);if(n>=bn||m>bm)continue;
+        const F=this.form(q,cut);if(ov<0)ov=this.over(this.form(b,cut));if(this.has(F)&&this.over(F)<=ov){b=q;bn=n;bm=m;ov=-1}}}
     return b}
+  // (the tiles of a shape's own line that are built on: a round wall's line leaves its box's, and a side moved three out stood
+  // Redspire's on its mine and its quarry)
+  over(F){const {S,ox,oy}=F,In=F.shape.inside,seen=new Set();
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){if(In(x,y))continue;let near=false;for(let j=-1;j<=1&&!near;j++)for(let i=-1;i<=1;i++)if(In(x+i,y+j)){near=true;break}
+      if(!near)continue;const tx=ox+(x>>1),ty=oy+(y>>1),w=ty*MW+tx;if(tx>=0&&ty>=0&&tx<MW&&ty<MH&&MapPlan.built(w))seen.add(w)}
+    return seen.size}
   at(x,y){const S=this.S;return x>=0&&y>=0&&x<S&&y<S&&!!this.ring[y*S+x]}
   was(x,y){const S=this.S;return x>=0&&y>=0&&x<S&&y<S&&!!this.full[y*S+x]}
   // (the map's tile under a half tile of its grid, -1 off the map; is a tile built on, a field apart: the wall crosses a field)

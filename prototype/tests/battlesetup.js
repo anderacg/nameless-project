@@ -17,6 +17,12 @@ window.ARENA=true;// (the battle screen's own rules, on its own field: tests/har
 //  companions whole, their trees spent on the new trees (world/characters.js CLASS_PICK, the cheapest way: core/talents.js pathTo).
 //  Checked on battleresolution's field_win, lord_win and lord_loss (each part of their snapshot hashed apart, before and after): only
 //  a lord's tree and a captive chieftain's moved, every unit on the field and every lord's other fields as before. Not re-recorded)
+// (moved 2026-12-06, on purpose, none for a battle rule, on Linux Chromium: the owner, "Now to improve the layout and variants".
+//  Every holding's lots moved (a heart before each gate, three forms for its houses: world/lots.js LOT_HEART, LOT_FORMS;
+//  doc/HOLDING_VARIANTS_DESIGN.md §2 "As built"), and these fights begin on that world: what begin draws before the game's number.
+//  No battle file changed. Checked: with the layout rules off (the note over EXPECT in tests/worldprint.js) every case gives its
+//  recorded value. NOT re-recorded: the owner's leave was for the world's fingerprints; these wait for the owner's. As measured
+//  here, twice the same: field f57459f8, chief_reuse 644af9d9, deployment_off 7b705815, narrow 1ca4e5c1; the rest held)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t.P,W=t.W;
   // (chief_reuse re-recorded 2026-10-21 S4: story and content systems on named streams, seeded per world and per game (owner accepted once); the estates' sort keys drawn before sorting: begin draws the game's number and places the wild game and the beasts from
   // their own streams, so the shared Math.random this case's world runs on after it goes differently; with the streams switched back

@@ -14,7 +14,7 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,W=t.W;
   try{start();const b=t.B;if(!b)return r;r.ok=true;if(b.muster&&b.muster.active)Kit.engage();else if(b.ready)t.beginFight();b.auto=true;const home=new Map();for(const g of Object.values(b.groups))if(g.team!==0)home.set(g,[g.ax,g.ay])
    const R=b.terrain,solid=(x,y)=>R&&R.solid&&R.solid[t.tIx(R,x,y)]===1;
    // (to secs of the battle's own time)
-   for(let s=0;b.t<secs&&!b.over&&s<secs*3;s++){for(let k=0;k<20;k++)t.updateBattle(.05);const live=b.units.filter(u=>u.hp>0&&!u.rout&&!u.left);
+   for(let s=0;b.t<secs&&!b.over&&s<secs*3;s++){for(let k=0;k<20&&t.B===b;k++)t.updateBattle(.05);if(t.B!==b)break;const live=b.units.filter(u=>u.hp>0&&!u.rout&&!u.left);
      if(r.contact==null&&live.some(u=>u.team===0&&live.some(f=>f.team!==0&&Math.hypot(f.x-u.x,f.y-u.y)<60)))r.contact=b.t;
      for(const g of Object.values(b.groups))if(g.ax!=null&&t.grpUnits(g.id).some(u=>u.hp>0)&&solid(g.ax,g.ay))r.rock++;
      if(b.works&&r.gate==null&&b.works.open)r.gate=b.t;

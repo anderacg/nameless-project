@@ -16,6 +16,15 @@ window.ARENA=true;// (the battle screen's own rules, on its own field: tests/har
 // (moved 2026-12-01, on purpose, lord_losses alone, on Linux Chromium (its value there d1e3e058, was eeb5fd6c): the skill trees
 //  redesigned (the owner, "Redesign the skill tree to make more progression and more upgrade choices for all paths ...", doc/PROFICIENCY_DESIGN.md §11c): the allied lord's tree, which the snapshot holds, is spent on the new trees (his three points: Strength and two
 //  bonus nodes, was Third Blow and one); every other case as before. Not re-recorded: to be measured on the owner's machine)
+// (moved 2026-12-06, on purpose, none for a battle rule, on Linux Chromium: the owner, "Now to improve the layout and variants".
+//  Every holding's lots moved (a heart before each gate, three forms for its houses: world/lots.js LOT_HEART, LOT_FORMS;
+//  doc/HOLDING_VARIANTS_DESIGN.md §2 "As built"), and these fights begin on that world: what begin draws before the game's number.
+//  No battle file changed. Checked: with the layout rules off (the note over EXPECT in tests/worldprint.js) every case gives its
+//  recorded value. NOT re-recorded: the owner's leave was for the world's fingerprints; these wait for the owner's. As measured
+//  here, twice the same: dodge f84e34b4, enemy_kill 3b1f7814, own_losses 94005ddf, companion_down 45f8522d, melee 03d9cb77, spear_follow d8866010,
+//  heavy_follow 459dd40a, sidearm 68350cad, launches 2f6cf97b, ammunition a54f9d2a, accuracy 07db4d0c, arc_hit 271bdf7a, arc_high_miss
+//  375c283d, arc_trees dbf239df, flat_hit f4380613, web_hit 501475f1, expiry_bounds 2ef74291, pause_freeze 1dc56a46, guard e6f1ec90,
+//  shot_timing 2a200fb9; the rest held)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t.P,random0=Math.random,measure0=t.measureField,blood0=t.BLOOD.on,manual0=t.MANUAL_HERO,autoSkills0=t.AUTOSK.on;
   // lord_losses re-recorded: an allied lord's fallen man lies in his side's green cloth (battle.js SIDE; the corpse's look, vfx.js), nothing of the fight else
   // (re-recorded 2026-10-19: a new skill, Woodcraft (6b911d6), in every character's skill table, which these snapshots hold; with it taken out every one matches as before: the battle's behaviour unchanged)
