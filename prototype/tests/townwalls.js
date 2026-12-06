@@ -114,7 +114,12 @@ Kit.suite(({ok,info})=>{
    // (a wall's south face in water: an arch with a grille at its foot)
    {const z=walled.find(v=>{const p=plan(v);return p.ring.some((r,i)=>r&&p.wet(i%p.S,(i/p.S)|0))}),p=plan(z),cv=document.createElement('canvas');cv.width=cv.height=32;const g=cv.getContext('2d');let wetN=0;for(let i=0;i<p.S*p.S;i++)if(p.ring[i]&&p.wet(i%p.S,(i/p.S)|0))wetN++;
     t.DefenceArt.culvert(g,8,24,20);const d=g.getImageData(0,0,32,32).data;let dark=0,below=0;for(let y=0;y<32;y++)for(let x=0;x<32;x++)if(d[(y*32+x)*4+3]){dark++;if(y>=24||x<8||x>=24)below++}
-    ok(wetN>0&&dark>30&&!below,'a wall standing in water ('+wetN+' half tiles of '+z.name+'\'s) shows an arch at its south face\'s foot: '+dark+' px, within its tile and over its ground line')}
+    // (a hole through the wall's picture, the owner, 2026-12-06: "Make gate more realistic like transparent not dark": on a solid face its arch is open but for its bars)
+    g.fillStyle='#888';g.fillRect(0,0,32,32);t.DefenceArt.culvert(g,8,24,20);const e=g.getImageData(0,0,32,32).data;let hole=0,out=0;for(let y=0;y<32;y++)for(let x=0;x<32;x++)if(!e[(y*32+x)*4+3]){hole++;if(y>=24||y<14||x<11||x>=21)out++}
+    ok(wetN>0&&dark>20&&!below&&hole>20&&!out,'a wall standing in water ('+wetN+' half tiles of '+z.name+'\'s) shows an arch at its south face\'s foot: a rim and bars of '+dark+' px, within its tile and over its ground line, '+hole+' px of it a hole the water shows through')}
+   // (the battlement and the passage by the owner's boards, 2026-12-06: blocks broad enough to read from the map's height; a gate you see through)
+   {const W=t.DEFENCES.wall,PS=t.SETTLE_ART.pass,bad=['stone','great'].filter(k=>!(W[k].thick>=3&&W[k].crown[0]>W[k].crown[1]&&W[k].crown[0]>=2*W[k].thick));
+    ok(!bad.length&&PS.floor[0]<.5&&PS.floor[1]<PS.floor[0]&&PS.veil<.5&&PS.side<.5&&t.SETTLE_ART.gap>=1,'a stone wall\'s battlement: a parapet '+W.stone.thick+' px thick, its merlons '+W.stone.crown[0]+' long (longer than high), the top between them '+t.SETTLE_ART.gap+' tones under theirs; a gate\'s passage thin enough to see through ('+PS.floor.join(' to ')+')'+(bad.length?': '+bad.join():''))}
    // (a timber gate in a wide wall: its walk's planks across, from tower to tower)
    {const bx=c=>{const n=[];PX.DEFENCE.gates.posts(c,(name,...a)=>n.push([name,...a]));return n},row={mat:'log'},c={T:32,row,gw:32,z:23},dk=bx({...c,deck:14}).filter(q=>q[0]==='gd'),no=bx(c).filter(q=>q[0]==='gd');
     ok(dk.length===1&&dk[0][3]===0&&dk[0][4]>=c.T-4&&dk[0][6]===14&&!no.length,'a timber gate in a wide wall: planks across at its walk\'s height, as deep as its wall ('+(dk[0]?dk[0].slice(1,7).join(' '):'none')+'); in a thin one its beam alone')}

@@ -1,6 +1,6 @@
 # Holdings: variants, gates, entry and the siege on the map
 
-Status: **steps 1 to 4 built, step 5 built in part** (2026-12-06: the ring's faults, gates in parts, §3 "As built"; the five who come in with you, §5 "As built"; the assault as a fight on the map, §6 "As built"; towers by their place and a piece's three states, §4 "As built"; a holding's heart and three forms, §2 "As built": its sites, its other variants and each culture's own hall are left; the battlement and the men on it, §6 "The battlement"; a wall a whole tile of the map deep and its cut corners aslant, §6 "A wide deck and slanted corners"; every ring whole, nothing grown against a wall, and the battlement's posts, §6 "Whole rings, clear walls and posts"). The owner: "Now to improve the layout and variants. Can you check the design from codex and plan, design on your end about what you will do? Also you can suggest what to do with world building engines etc. i want the siege battle have the same world map detail not a bland look and squared. But the design is just a design, dont follow every steps if there's any looks weird or not realistic". Then: "the gate sprite into several layers so the gate beam etc can be above player", "check the blocking whether walls are block correctly", "when player have big army, they wont let you go in, you need to select only up to 5 companions". The owner answered §9's four questions the same day (all yes) and asked why the siege was to have a map of its own at all: §6 is rewritten for it, the assault a fight on the world map.
+Status: **steps 1 to 4 built, step 5 built in part** (2026-12-06: the ring's faults, gates in parts, §3 "As built"; the five who come in with you, §5 "As built"; the assault as a fight on the map, §6 "As built"; towers by their place and a piece's three states, §4 "As built"; a holding's heart and three forms, §2 "As built": its sites, its other variants and each culture's own hall are left; the battlement and the men on it, §6 "The battlement"; a wall a whole tile of the map deep and its cut corners aslant, §6 "A wide deck and slanted corners"; every ring whole, nothing grown against a wall, and the battlement's posts, §6 "Whole rings, clear walls and posts"; buildings and walls drawn at the map's grain and gates seen through, §6 "Art at the map's grain"). The owner: "Now to improve the layout and variants. Can you check the design from codex and plan, design on your end about what you will do? Also you can suggest what to do with world building engines etc. i want the siege battle have the same world map detail not a bland look and squared. But the design is just a design, dont follow every steps if there's any looks weird or not realistic". Then: "the gate sprite into several layers so the gate beam etc can be above player", "check the blocking whether walls are block correctly", "when player have big army, they wont let you go in, you need to select only up to 5 companions". The owner answered §9's four questions the same day (all yes) and asked why the siege was to have a map of its own at all: §6 is rewritten for it, the assault a fight on the world map.
 
 **Readers:** the owner, and the agents who build on it.
 
@@ -352,6 +352,28 @@ The owner: "Can you make sure there is no gap on walls and no overlap trees and 
 - **The mask is by rule, not by each picture**: a great tower's top stands up to 39 px over it at one holding, so a tree behind such a tower can show beside its roof.
 - **A slanted stretch in water shows no arch**, and a wall on rock no footing of its own.
 - **Other worlds are not looked at**: the counts above are the seed-1 world's. The rules are the same on any, but no other seed's rings were drawn and checked.
+
+### Art at the map's grain (2026-12-06)
+
+The owner: "Redesign the buildings and structures to be more detailed and like the reference" (their pictures of Ashford and of the walk's boards: Curtain Walk, Corner Tower, Gate Walk, Deck Layout). Before it: "Make gate more realistic like transparent not dark".
+
+**Found first:** the map draws buildings at detail 2 and a holding's defences in the same fine pixels, but every texture had one size in pixels, made for the coarse scale: tile rows 2 px, stone courses 3, frame posts every 5, decals doubled. So at the map's scale a roof was streaks, a wall was grit, and a battlement 2 px thick with merlons 5 long was an edging.
+
+| What | How |
+|---|---|
+| Textures in pieces of their own size | `engine/model.js` `PX.MODEL_GRAIN` (one table): tiles 4 by 4, slates 6 by 4, blocks 8 by 4 with quoins, flags 10 by 6, posts about every 10. Used at a model's grain 2 (`spec.grain`, else its detail). |
+| Fine doors and windows | `fineRows`: a plank door with straps and a latch, a window with panes and a sill, shutters with slats, a portcullis, a rose window. Found by a decal's shape, so the Vale's and the League's own doors get them. |
+| A battlement that reads | `DEFENCES.wall` `thick` 4 and `crown` [9, 5, 7] on stone and great walls; merlons centred on their stretch; `SETTLE_ART.gap`: the parapet's top between merlons two tones deeper. Tower tops and gatehouses take the wall's thickness (`engine/defmodels.js` `para`). |
+| The walk | Flagstones on any stone deck 6 px or more across (`flag`). |
+| A gate seen through | `SETTLE_ART.pass`: the passage's floor .24 to .08, its veil .12, a side gate's floor .14 (they were near black). `DefenceArt.culvert` clears its arch: a rim and two bars over the water. |
+
+**Unchanged:** a wall's height, a tower's rise over it (`over`, which the fight reads) and every plan; a model at detail 1.
+
+**Not built:**
+- **Stairs to the walk and banners along a face** (the boards show both).
+- **Bigger houses.** The boards' houses are larger against the wall than ours; a house's size is the map's scale (32 px), not changed here.
+- **The other cultures' own doors and windows** (Karn's rune door, the elves' and the Horde's shapes) stay doubled.
+- **A slanted stretch's walk** is flagged as a straight one's, its flags not turned to its line.
 
 ## 7. The engines
 

@@ -12,7 +12,10 @@
    wall: n its name; lv the wall level it stands for; z its walk's height (px); over: a tower's rise over it (px); para: its
      parapet's height over the walk (px; none: 2. With its merlons a battlement to a man's waist, his knees between them: the
      owner, 2026-12-06, "is it a battlement and there should be a battlement instead of just a wall?"); crown: its
-     parapet's merlons, or a palisade's stake points [long, high, the gap between] (px); mat, top, crownMat: its face's, its
+     parapet's merlons, or a palisade's stake points [long, high, the gap between] (px); thick: its parapet's thickness (px;
+     none: 2. The owner, 2026-12-06: "Redesign the buildings and structures to be more detailed and like the reference": on
+     the boards a battlement is blocks a man's hand broad, read from the map's height; ours were 5 by 2 px, a faint edging);
+     mat, top, crownMat: its face's, its
      walk's and its crown's material (none: its culture's stone, PX.MODEL_LOOK fort); kerb: a low one along its walk's inner
      edge, this high (px; the owner, 2026-12-06: a wall seen from its side read as a plain strip); rail: that kerb's own
      merlons, as crown's (the owner's board of a wall-walk, 2026-12-06: an inner rail, lower than the outer parapet; none: a
@@ -31,8 +34,8 @@ const DEFENCES={
   wall:{
     fence:{n:'Fence',lv:0,z:0},
     palisade:{n:'Palisade',lv:1,z:13,over:6,para:4,crown:[2,3,2],mat:'stakes',top:'plank',crownMat:'log'},
-    stone:{n:'Stone wall',lv:2,z:22,over:9,para:4,crown:[5,4,3],kerb:2,rail:[3,2,5],slit:4,watch:true},
-    great:{n:'Great wall',lv:3,z:26,over:11,para:4,crown:[5,4,3],kerb:2,rail:[3,2,5],slit:4,watch:true}},
+    stone:{n:'Stone wall',lv:2,z:22,over:9,para:5,thick:4,crown:[9,5,7],kerb:3,rail:[4,2,4],slit:4,watch:true},
+    great:{n:'Great wall',lv:3,z:26,over:11,para:5,thick:4,crown:[9,5,7],kerb:3,rail:[4,2,4],slit:4,watch:true}},
   tower:{
     log:{n:'Log tower',look:'log',out:4,mat:'log',roof:['pyramid',10]},
     square:{n:'Square tower',look:'square',out:4,banner:true},

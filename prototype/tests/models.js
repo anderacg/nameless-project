@@ -39,6 +39,15 @@ try{
  {const bc=[];for(const name of PX.MODEL_CLUSTERS)for(const yaw of PX.MODEL_YAWS){const b=PX.model(PX.modelSample(name,{yaw,seed:3})),B=b.buildings||[];
    if(!b.role||B.length<(name==='market'?4:2)||B.some(d=>!d.kind||!d.role||!(d.area>0)||!d.door))bc.push(name+'/'+yaw+' ('+B.length+')')}
   ok(!bc.length,PX.MODEL_CLUSTERS.length+' clusters ('+PX.MODEL_CLUSTERS.join(', ')+'): each its role, its buildings each a kind, a role, a footprint and a door'+(bc.length?': '+bc.slice(0,8).join(', '):''))}
+ // the fine grain (the owner, 2026-12-06: "Redesign the buildings and structures to be more detailed and like the reference"): at
+ // the map's fine scale (detail 2, and a holding's defences by spec.grain) a texture's pieces are tiles, blocks, flags and frames
+ // of their own size, not the coarse ones doubled; the coarse scale's pictures as they were; a top a tone or two deeper by topShade
+ {const GRN=PX.MODEL_GRAIN,same=(a,b)=>{const p=px(a.img),q=px(b.img);if(p.length!==q.length)return false;for(let i=0;i<p.length;i++)if(p[i]!==q[i])return false;return true},
+   mk=(d,on)=>{const o0=GRN.on;GRN.on=on;try{const sp=PX.buildingModelSpec({type:'townhouse',culture:'vale',seed:3});if(d>1)sp.detail=d;return PX.model(sp)}finally{GRN.on=o0}},
+   deck=(grain,ts,deep=16)=>PX.model({cell:32,yaw:0,seed:7,grain,parts:[{k:'box',name:'d',u:[4,28],v:[8,8+2*deep],z:[0,4],wall:'stone',top:true,topMat:'stone',topShade:ts}],decals:[],dwellings:[],marks:{o:[0,0,0]}}),
+   lum=b=>{const p=px(b.img);let s=0,n=0;for(let i=0;i<p.length;i+=4)if(p[i+3]){s+=p[i]+p[i+1]+p[i+2];n++}return s/n},soft=b=>{const p=px(b.img);for(let i=3;i<p.length;i+=4)if(p[i]&&p[i]<255)return true;return false};
+  ok(GRN.on&&same(mk(1,true),mk(1,false))&&!same(mk(2,true),mk(2,false))&&!soft(mk(2,true)),'the fine grain: a town house at the map\'s fine scale drawn in its own tiles, blocks and frames (not the coarse picture\'s), every pixel opaque or empty; at the coarse scale as it was');
+  ok(!same(deck(2,0),deck(1,0))&&same(deck(2,0),deck(2,0))&&lum(deck(2,2,3))<lum(deck(2,0,3)),'a stone deck by its grain: flagstones at the fine one; a strip too thin for them (a parapet between its merlons) two tones deeper by its topShade')}
  ok(ms/nm<15,'quick enough to make a few hundred at load: '+(ms/nm).toFixed(2)+' ms a model (its 4 facings)');
 }catch(e){o.push('EXC '+e.message+'\n'+e.stack)}
 const d=document.createElement('pre');d.id='OUT';d.textContent=o.join('\n');document.body.appendChild(d)};
