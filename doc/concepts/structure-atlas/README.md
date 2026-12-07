@@ -3,6 +3,7 @@
 The game’s exploration view is the artwork reference. The illustrations show broad roofs and decks, short front faces, and ground edges aligned with the map. The material and lighting references use coarse pixels, flat shades, and short shadows.
 
 - **Holding layouts** · Hamlet, Village, Town, Fort, Castle, City. [Open sheet](../holding-layouts/02-holding-layouts.png)
+- **Vale castle architecture** · Ground approach, elevated perimeter, gatehouse section and keep landings. [Open plan](castle-circulation.svg) [Connection rules](castle-circulation.md)
 - **Culture and terrain styles** · Vale Crown, Karn Clans, Sylvan Court, Ashgor Horde, Salt League, Port, Bridge Crossing, Marsh. [Open sheet](../holding-layouts/03-building-styles.png)
 - **Distinct holding layouts** · Vale Castle, Karn Ridge Fort, Sylvan Grove Hold, Ashgor Frontier Fort, Salt League Port, and Ochre Pass Fort. [Open sheet](distinct-holding-layouts.png)
 - **Additional holding layouts** · Marsh Causeway Fort, Quarry Terrace Hold, Pine Ridge Stockade, and Twin Court Keep, with clear stair landings and a separate quarry cart ramp. [Open sheet](additional-holding-layouts.png)
