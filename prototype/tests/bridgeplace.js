@@ -10,7 +10,7 @@
 // Crossings kept apart (the owner, 2026-12-05, of the generator: "bridge spawn alongside which is not realistic"; placeNigh,
 // placeApart, PLACE.near; genRoads route, twin, shun): 3 tiles between two crossings' ends was the only distance, and a road's own
 // crossings were not held to it, so one road took two bridges a tile apart, over the river and straight back (Saltmere's in the
-// game's world, Brammarch's on Normal s3), and a river had a ford 4 tiles from its bridge. Now a river's crossings stand
+// game's world, Brammarch's on Normal s3, Silverglen's on s4 since a river runs by a holding, not through it, 2026-12-07), and a river had a ford 4 tiles from its bridge. Now a river's crossings stand
 // PLACE.near tiles apart, a road's own too, in every world, the game's among them; every road still laid.
 Kit.suite(({ok,info})=>{const t=T,W0=t.PLACE.mouth;
  // ---- the rule itself, on a little map: a channel three tiles wide running north to south
@@ -46,7 +46,7 @@ Kit.suite(({ok,info})=>{const t=T,W0=t.PLACE.mouth;
  ok(open<=8&&bad===0,'over a lake\'s or the sea\'s water only a bridge, across its neck ('+open+' of '+all+'; none a ford or a ferry)');
  ok(!near.length&&!loose,'no two crossings of a river within '+t.PLACE.near+' tiles, none of any water within '+t.PLACE.apart+' ('+all+' crossings; no road laid without the rule)'+(near.length?': '+near.slice(0,6).join('; '):''));
  // ---- the two worlds a road took twin bridges in: over the river and straight back, a tile apart
- for(const [pre,sd,road,name] of [['normal','s3','Brammarch to Ashmarch','Normal s3'],['classic','CLASSIC','Saltmere to Tidewatch','the game\'s world']]){
+ for(const [pre,sd,road,name] of [['normal','s4','Silverglen to Aeldell','Normal s4'],['classic','CLASSIC','Saltmere to Tidewatch','the game\'s world']]){
   const g=t.genWorld(t.normSettings({preset:pre,seed:sd})),m=g.map,c=close(m),S=t.PLACE_STATS,f=(g.relaxed||[]).filter(r=>/^roads/.test(r)).length;
   ok(S.twins.includes(road)&&!c.length&&!S.loose.length&&f===0,name+': '+road+' sought again for its two bridges side by side, none left ('+m.crossings.length+' crossings, '+S.twins.length+' roads sought again; every road laid)'+(c.length?': '+c.slice(0,6).join('; '):''))}
 });

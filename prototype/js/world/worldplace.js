@@ -250,7 +250,7 @@ function* genHoldings(g){
     // rivals alike (the gap shrunk while none do: capMin)
     const need=placeNeed(m);
     if(!g.work.cands)for(const f of PLACE_REALMS){const p=PLACE_PEOPLE[f],L=[];for(let y=4;y<H-4;y+=5)for(let x=4;x<W-4;x+=5){const i=y*W+x;if(site(i))L.push([placeSuit(m,F,p,i),i])}
-      L.sort((a,b)=>b[0]-a[0]||a[1]-b[1]);const top=cand[f]=[];for(const c of L){if(top.length>=64)break;if(top.every(o=>d2(o[1],c[1])>=576))top.push(c)}
+      L.sort((a,b)=>b[0]-a[0]||a[1]-b[1]);const top=cand[f]=[];for(const c of L){if(top.length>=64)break;if(top.every(o=>d2(o[1],c[1])>=576)&&placeBank(m,c[1],'city'))top.push(c)}
       for(const c of top){const [x,y]=xy(c[1]);const n=placeLand(m,F,p,x,y);c[2]=Math.min(1,c[0])-(c[0]<PLACE.suit?.6:0)-(n<need?.4:0)+.3*Math.min(1,n/need)}top.sort((a,b)=>b[2]-a[2]||a[1]-b[1]);
       if(g.tick())yield .3+.1*PLACE_REALMS.indexOf(f)/PLACE_REALMS.length}
     g.work.cands=cand;
@@ -282,7 +282,7 @@ function* genHoldings(g){
           if(dd>rc*rc||dd<144)continue;const [bx,by]=xy(b);if(!m.has(bx+dx,by+dy))continue;const i=b+dx+dy*W;if(!site(i))continue;
           let near=null,nd=Infinity,rival=Infinity;
           for(const h of P){const e=d2(h.i,i),gp=h.kind==='city'&&kind==='city'?gap:placeGap(h.kind,kind);if(e<gp*gp){near=null;nd=-1;break}if(e<nd){nd=e;near=h}if(h.f!==f&&e<rival)rival=e}
-          if(!near||near.f!==f||own.length<4&&d2(cap,i)>dayR*dayR)continue;
+          if(!near||near.f!==f||own.length<4&&d2(cap,i)>dayR*dayR||!placeBank(m,i,kind))continue;
           const v=placeSuit(m,F,p,i)+placeKindScore(m,F,kind,i,Math.sqrt(rival),own.length)-PLACE.pull*Math.sqrt(d2(cap,i))/100+PLACE.room[0]*Math.min(1,(Math.sqrt(nd)-placeGap(near.kind,kind))/(PLACE.room[1]*rk))+R()*.15;if(!top||v>top.v)top={v,i}}
         if(top)P.push({f,kind,i:top.i})}
       if(g.tick())yield .5+.4*P.length/N}
@@ -325,7 +325,7 @@ function* genHamlets(g){
   C.sort((a,b)=>b[0]-a[0]||a[1]-b[1]);
   const n=Math.min(want,Math.floor(fringe/X.fringe)),P=[];
   for(const [,i] of C){if(P.length>=n)break;const x=i%W,y=(i-x)/W,kind=R()<X.village?'village':'hamlet',d2=h=>(h.tx-x)*(h.tx-x)+(h.ty-y)*(h.ty-y);
-    if(own.some(h=>d2(h)<placeGap(h.kind,kind)*placeGap(h.kind,kind))||P.some(h=>d2(h)<placeGap(h.kind,kind)*placeGap(h.kind,kind)))continue;P.push({tx:x,ty:y,kind,i})}
+    if(own.some(h=>d2(h)<placeGap(h.kind,kind)*placeGap(h.kind,kind))||P.some(h=>d2(h)<placeGap(h.kind,kind)*placeGap(h.kind,kind))||!m.classic&&!placeBank(m,i,kind))continue;P.push({tx:x,ty:y,kind,i})}
   // (a hamlet among them, if any are made: the first, should every draw have made a village; the owner, 2026-11-27, every kind of holding on the map)
   if(P.length&&!P.some(h=>h.kind==='hamlet'))P[0].kind='hamlet';
   yield .8;
@@ -344,6 +344,18 @@ function* genHamlets(g){
 function placeDry(m,i){const W=m.w;
   for(let b=-3;b<=0;b++)for(let a=-2;a<=1;a++){const j=i+a+b*W,k=m.kind[j];if(k===T_WATER||k===T_FORD||genBrook(m,j))return false}
   return true}
+/* (a holding's ground on one bank (the owner, 2026-12-07: "Make sure holding spawn is not cross the river": Ashford's river ran
+   through its walls past its castle's gate, its houses on both banks): of the land within its kind's ring and GEN_HOLD_BROOK.margin
+   more, from the middle of its centre's front (as genHoldBrooks reckons it), at most PLACE_BANK.slip cut off from its centre by
+   water (a river, a lake's or the sea's arm, a ford; 4 ways). A river may run by it, at its ring's rim. The generated worlds'
+   (the classic seed's holdings keep their anchors) */
+const PLACE_BANK={slip:.02};
+function placeBank(m,i,kind){const W=m.w,K=m.kind,r=HOLDING_TYPES[kind].ring+GEN_HOLD_BROOK.margin,cx=i%W,cy=(i-cx)/W-1,s=cy*W+cx,
+    wet=j=>K[j]===T_WATER||K[j]===T_FORD,on=(x,y)=>m.has(x,y)&&(x-cx)*(x-cx)+(y-cy)*(y-cy)<=r*r;
+  if(!on(cx,cy)||wet(s))return false;let land=0;for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++)if(on(x,y)&&!wet(y*W+x))land++;
+  const seen=new Set([s]),q=[s];
+  for(let a=0;a<q.length;a++){const j=q[a],x=j%W,y=(j-x)/W;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=j+dx+dy*W;if(on(x+dx,y+dy)&&!seen.has(k)&&!wet(k)){seen.add(k);q.push(k)}}}
+  return land-q.length<=PLACE_BANK.slip*land}
 // (the ground under holding h opened in kinds K: forest and hills within 2 tiles, and its own tile, to open ground, no high ground)
 function placeOpenUnder(m,K,h){const W=m.w;for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++){const tx=h.tx+a,ty=h.ty+b,i=ty*W+tx;if(a*a+b*b<=6&&m.has(tx,ty)&&(K[i]===T_FOREST||K[i]===T_HILL||!a&&!b)){K[i]=T_OPEN;if(K===m.kind)m.high[i]=0}}}
 // (stage 7's holdings Hd ({tx, ty, kind, realm}) as its checks will find them: N of them, each realm's land within PLACE.even of
