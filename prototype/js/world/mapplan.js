@@ -62,7 +62,18 @@ class MapPlan{
     const R=this.rim,S=this.S,shut=new Set(),open=new Set(this.gaps),line=new Set(),pass=new Set(this.pass);
     for(let i=0;i<S*S;i++)if(this.full[i]){const w=this.tile(i%S,(i/S)|0);if(w<0||!walkTile(w))continue;line.add(w);if(this.ring[i]&&!pass.has(w)||MapPlan.built(w))shut.add(w)}
     for(const q of this.gates){const ns=q.side==='N'||q.side==='S';for(let i=0;i<(ns?q.w:q.h);i++)open.add(this.tile(...this.row(q.side,q.a+i,0)))}
-    for(const w of open)shut.delete(w);for(const w of line)if(!shut.has(w))open.add(w);this.shut=[...shut];this.open=[...open];this.box={x0:this.ox+(R.x0>>1),y0:this.oy+(R.y0>>1),x1:this.ox+(R.x1>>1),y1:this.oy+(R.y1>>1)}}
+    for(const w of open)shut.delete(w);for(const w of line)if(!shut.has(w))open.add(w);this.shut=[...shut];this.open=[...open];this.box={x0:this.ox+(R.x0>>1),y0:this.oy+(R.y0>>1),x1:this.ox+(R.x1>>1),y1:this.oy+(R.y1>>1)};this.moat=this.ditch()}
+  /* (its moat, or null (the owner, 2026-12-07: "build a moat ... Dont fix to these holdings just randomly select"): a holding of
+     TOWN_WALL.moat.wall walls or better has one by a hash of its place, under moat.share. Every tile of the country beside its
+     line (eight ways) that is dry land, not built on and no road: {water: [tile]}, shut on the map with its walls (TownWall.of);
+     the tile before each of its gates' and open ways' a bridge over it, {bridge: [tile]}; any other road's tile, a stream's or a
+     rock's left as it is) */
+  ditch(){const M=TOWN_WALL.moat,t=this.t;if(!M||this.wall<M.wall||hash(t.tx,t.ty,M.salt)>=M.share)return null;
+    const rd=MapPlan.roads(),bs=MapPlan.bridges(),gate=new Set(this.open),line=new Set(this.shut.concat(this.open)),water=new Set(),bridge=new Set();
+    for(const w of line){const x=w%MW,y=(w-x)/MW;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const a=x+i,b=y+j,v=b*MW+a;
+      if(a<0||b<0||a>=MW||b>=MH||line.has(v)||this.side(v)<=0||!passable(tiles[v])||tiles[v]===T_WATER||tiles[v]===T_FORD||bs[v]||MapPlan.built(v))continue;
+      if(!i!==!j&&gate.has(w))bridge.add(v);else if(!(rd[v]&1)&&tiles[v]!==T_ROAD)water.add(v)}}
+    for(const v of bridge)water.delete(v);return{water:[...water],bridge:[...bridge]}}
   // (the tiles it holds: its inner lots, its own tile and the one before its centre's gate; then any other lot of its own that
   // stands within or in its line. Its box round them, a yard's width out, its plan's size at least)
   box(){const t=this.t,[pn,pe,ps,pw]=TOWN_WALL.pad,need=this.need,wo=this.wetOut||[],on=l=>!wo.includes(l),held=this.held=[[t.tx,t.ty,1],[t.tx,t.ty+1,1],...t.lots.filter(l=>on(l)&&(MapPlan.inner(l)||this.more.includes(l))).map(l=>[l.x,l.y,l.n])];let b=null;

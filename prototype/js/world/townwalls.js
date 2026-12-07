@@ -27,8 +27,10 @@
    or through walls"): its sides set where its line crosses least water (MapPlan#dryOff): in, out: the tiles a side may move in
    and out; the cost on its line of a tile of water, of a bridge more (no gate stands on one), of one within it (pond), of a house or inner work left out, of a tile built on, of one a road runs
    along (near a tile of water's: no wall stands on a road, so a hole in it) (more than water's: no wall stands on a road, a hole in it), of each tile its sides move; least: its plan's size it may shrink to, off the water (a share), small: the cost of each
-   tile a side is under its plan's size; grow: the tiles a side it moves may grow by to hold its buildings again, else it stays */
-const TOWN_WALL={on:true,fences:false,pad:[1,1,2,1],land:2,grow:6,apart:4,byGate:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3,deck:true,diag:true,oct:.29,stand:{water:true,rock:true},hold:3,clip:7,wet:3,rise:{wall:20,tower:52,side:3,foot:4},dry:{in:16,out:3,water:100,bridge:600,pond:1,lot:6,built:1000,road:90,size:.05,least:.7,small:8,grow:2}};
+   tile a side is under its plan's size; grow: the tiles a side it moves may grow by to hold its buildings again, else it stays.
+   moat (the owner, 2026-12-07: "build a moat ... Dont fix to these holdings just randomly select"; MapPlan#ditch): a ring of
+   these walls or better (wall: 2 stone) has one round it, a tile wide, by a hash of its place (salt) under share; off: none */
+const TOWN_WALL={on:true,fences:false,pad:[1,1,2,1],land:2,grow:6,apart:4,byGate:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3,deck:true,diag:true,oct:.29,stand:{water:true,rock:true},hold:3,clip:7,wet:3,rise:{wall:20,tower:52,side:3,foot:4},dry:{in:16,out:3,water:100,bridge:600,pond:1,lot:6,built:1000,road:90,size:.05,least:.7,small:8,grow:2},moat:{wall:2,share:.4,salt:9127}};
 /* (the owner, 2026-11-06: "the wall may be based on the holdings as well, if very poor they may start from none; think it like an
    upgrade") a fence: a wattle fence round a holding with no walls (fenceOf: t.fence once set), the first step before a palisade,
    drawn and blocking as a wall is but no wall in a fight (no siege, no defender's level). At the start (fenceStart), by what it
@@ -39,10 +41,10 @@ const FENCE={start:{town:8,village:6,hamlet:3.5},salt:4411,pros:65,daily:.05,gol
 const fenceOf=t=>!TOWN_WALL.on||!TOWN_WALL.fences?0:t.fence!=null?t.fence:TownWall.fenceStart(t);
 class TownWall{
   // its ring, or null (no walls, no lots, off): {plan (its MapPlan), x0, y0, x1, y1 (its rim's box, tiles), c (its corners' cut,
-  // tiles), parts: [{i, x, y}] (each tile a wall stands on), shut: [tile index], gates: [tile index] (its gates' and open ways')}:
+  // tiles), parts: [{i, x, y}] (each tile a wall stands on), shut: [tile index] (its walls' and its moat's), gates: [tile index] (its gates' and open ways')}:
   // the same one while its plan is (router.js holdShut reads it again only when it changes)
   static of(t){if(!TOWN_WALL.on||!t||!t.lots||t.gone||wallOf(t)<=0)return null;const p=MapPlan.of(t);
-    return p.walls||(p.walls={plan:p,...p.box,c:p.cut>>1,parts:p.shut.map(i=>({i,x:i%MW,y:(i-i%MW)/MW})),shut:p.shut,gates:p.open})}
+    return p.walls||(p.walls={plan:p,...p.box,c:p.cut>>1,parts:p.shut.map(i=>({i,x:i%MW,y:(i-i%MW)/MW})),shut:p.moat?p.shut.concat(p.moat.water):p.shut,gates:p.open})}
   // (is tile (x, y) within ring r's walls)
   static inside(r,x,y){return r.plan.holds(x,y)}
   // (its corners round it, for an outline: px, field (x, y) by its tiles' middles)

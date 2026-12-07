@@ -68,7 +68,12 @@ class RingWorks extends WallRules{
   lay(){const T=this.T,p=this.plan,S=p.S,N=T.C*T.R,K=this.K=new Uint8Array(S*S),U=this.up=new Uint8Array(N),Z=this.no=new Uint8Array(N);T.lift=T.lift||new Uint8Array(N);this.g0=T.lvl.slice();
     for(let i=0;i<S*S;i++)if(p.ring[i]||p.fore[i])K[i]=1;else if(p.full[i])K[i]=4;for(const q of p.towers)if(K[q.y*S+q.x])K[q.y*S+q.x]=2;for(let i=0;i<S*S;i++)if(K[i]===1&&p.block[i])K[i]=2;for(const g of this.gates)for(const i of g.tiles)K[i]=3;
     for(let i=0;i<S*S;i++){const k=K[i],hx=i%S,hy=(i-hx)/S;if(!k)continue;if(k===3){this.cells(hx,hy,c=>{T.built[c]=1});continue}if(k===4){this.cells(hx,hy,c=>{Z[c]=1});continue}
-      let g=0;this.cells(hx,hy,c=>{g=Math.max(g,T.lvl[c])});this.cells(hx,hy,c=>{U[c]=1;T.built[c]=0;T.kind[c]=TKIND.open;T.road[c]=0;T.lvl[c]=g+this.L;T.lift[c]=k===2?this.towerAt(i).z:this.z})}}
+      let g=0;this.cells(hx,hy,c=>{g=Math.max(g,T.lvl[c])});this.cells(hx,hy,c=>{U[c]=1;T.built[c]=0;T.kind[c]=TKIND.open;T.road[c]=0;T.lvl[c]=g+this.L;T.lift[c]=k===2?this.towerAt(i).z:this.z})}
+    // (its moat (world/mapplan.js MapPlan#ditch): water waded slowly (a ford's: the field's deep water is no way at all, and a
+    // breach behind it would be none), a ladder's foot in it only where there is no dry ground before the wall)
+    if(p.moat)for(const w of p.moat.water){const [x,y]=p.spot(w);for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]])this.cells(x+a,y+b,c=>{if(!U[c]){T.kind[c]=TKIND.ford;T.built[c]=0;T.road[c]=0}})}}
+  // (is half tile (hx, hy) in its moat's water)
+  wet(hx,hy){const m=this.plan.moat;return!!m&&m.water.includes(this.plan.tile(hx,hy))}
   /* (the tower at half tile i: z, how high a man on it is drawn up: its own top's, its type's rise with it (data/defences.js up);
      out: how far its picture stands before its tile (px of the map); roof: a roofed one, which he passes through at the walk's
      height, unseen. He stood at one height on every tower, and behind the picture of any that stands out of its wall) */
@@ -98,11 +103,12 @@ class RingWorks extends WallRules{
       const sq=can.filter(c=>!p.zone[c.i]),at=sq.length?sq:can;/* (off a corner drawn aslant, where its stretch has other places) */
       for(let k=at.length>X.stairs?X.stairs>>1:at.length>>1;k<at.length;k+=X.stairs){this.stairs.push(at[k]);this.way.add(at[k].e)}}}
   /* (your ladders, RING_FIGHT.ladders of them: against the stretches nearest your army, on a half tile with open country before it,
-     RING_FIGHT.apart half tiles between two at least. Each a way up (climb) and {up, look, raise, tilt}) */
+     RING_FIGHT.apart half tiles between two at least; a moat's water only where there is no dry ground before the wall (wet: its
+     men wade to it). Each a way up (climb) and {up, look, raise, tilt}) */
   setLadders(){const p=this.plan,S=p.S,X=RING_FIGHT,can=[];this.lad=[];
-    for(let i=0;i<S*S;i++){if(this.K[i]!==1)continue;const hx=i%S,hy=(i-hx)/S;for(let q=0;q<4;q++){const [x,y]=this.past(hx,hy,q);if(p.inside(x,y)||!this.ground(x,y))continue;can.push(this.climb(i,q));break}}
-    // (against a straight stretch first: a ladder stands square to its wall, and a corner drawn aslant has no square face)
-    can.sort((a,b)=>(p.zone[a.i]?1:0)-(p.zone[b.i]?1:0)||Math.hypot(a.x-this.you.x,a.y-this.you.y)-Math.hypot(b.x-this.you.x,b.y-this.you.y));
+    for(let i=0;i<S*S;i++){if(this.K[i]!==1)continue;const hx=i%S,hy=(i-hx)/S;for(let q=0;q<4;q++){const [x,y]=this.past(hx,hy,q);if(p.inside(x,y)||!this.ground(x,y))continue;can.push({...this.climb(i,q),wet:this.wet(x,y)});break}}
+    // (on dry ground first; against a straight stretch first: a ladder stands square to its wall, and a corner drawn aslant has no square face)
+    can.sort((a,b)=>(a.wet?1:0)-(b.wet?1:0)||(p.zone[a.i]?1:0)-(p.zone[b.i]?1:0)||Math.hypot(a.x-this.you.x,a.y-this.you.y)-Math.hypot(b.x-this.you.x,b.y-this.you.y));
     for(const c of can){if(this.lad.length>=X.ladders)break;if(this.lad.some(l=>Math.abs(l.hx-c.hx)+Math.abs(l.hy-c.hy)<X.apart))continue;this.lad.push({...c,up:true,look:0,raise:0,tilt:0});this.way.add(c.e)}}
   /* (its faces: every side of a raised cell that is not another raised cell's is sheer, both ways (the field's wall bits: 0 east,
      1 south, 2 west, 3 north), but at a way up (way: stairs, ladders standing); and every side of its line where no wall stands

@@ -24,6 +24,10 @@ Kit.suite(({ok,info})=>{
   {let walk=0,up=0,bad=0;for(let i=0;i<S*S;i++)if(w.K[i]===1||w.K[i]===2){walk++;w.cells(i%S,(i/S)|0,c=>{up++;if(!w.up[c]||T2.lift[c]<w.z||T2.lvl[c]<w.g0[c]+w.L||T2.built[c])bad++})}
    let shut=0;for(const g of w.gates)for(const i of g.tiles)w.cells(i%S,(i/S)|0,c=>{if(T2.built[c]===1)shut++});
    ok(walk>20&&up===walk*w.n*w.n&&!bad&&shut===w.gates.reduce((n,g)=>n+g.tiles.length,0)*w.n*w.n,'the ring laid on its cells: '+walk+' half tiles of walk raised '+w.L+' levels, its men drawn up '+w.z+' px ('+bad+' wrong); its '+w.gates.length+' gates shut ('+shut+' cells)')}
+  // (its moat (world/mapplan.js MapPlan#ditch; the owner, 2026-12-07: "build a moat"): water on the field, waded (a ford's); a ladder in it only where no dry ground is before the wall)
+  if(p.moat){let n=0,bad=0;for(const v of p.moat.water){const [x,y]=p.spot(v);for(const [i,j] of [[0,0],[1,0],[0,1],[1,1]])w.cells(x+i,y+j,c=>{if(!w.up[c]){n++;if(T2.kind[c]!==t.TKIND.ford)bad++}})}
+   ok(n>0&&!bad&&w.lad.every((l,k)=>!l.wet||w.lad.slice(k).every(m=>m.wet)),'its moat water waded on the field: '+n+' cells ('+bad+' not); its ladders on dry ground first ('+w.lad.filter(l=>l.wet).length+' of '+w.lad.length+' in the water)')}
+  else info(h.name+' has no moat');
   // ---- the defenders at their posts, yours outside
   {const them=b.units.filter(u=>u.team!==0&&u.hp>0),mine=b.units.filter(u=>u.team===0&&u.hp>0),on=them.filter(u=>w.high(u.x,u.y)),ins=them.filter(u=>!w.high(u.x,u.y)&&w.within(u));
    ok(on.length>0&&on.length+ins.length===them.length&&mine.every(u=>!w.within(u)&&!w.high(u.x,u.y)),'the defenders posted: '+on.length+' on the walk, '+ins.length+' inside the ring ('+(them.length-on.length-ins.length)+' elsewhere); your '+mine.length+' outside it');

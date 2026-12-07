@@ -30,8 +30,12 @@ const SCENE_ZOOM=2;
    realistic like transparent not dark"): its floor's dark [at the arch, at its far end], its veil's mid way and a side gate's
    floor's (alpha: the road and whoever stands in it show through); gap: a parapet's top between its merlons, this many tones
    under theirs (seen from above a battlement is its blocks, the gaps between them dark); lintel: an east or west gate's gatehouse
-   stands at least this far over its doorway, which is at its walk's height (px; 2026-12-07) */
-const SETTLE_ART={fade:.35,sentry:.07,crest:6,back:3,strip:4,earth:{town:.42,country:.78},tree:[32,20],sun:[.6,.15],pass:{floor:[.24,.08],veil:.12,side:.14},gap:2,lintel:6};
+   stands at least this far over its doorway, which is at its walk's height (px; 2026-12-07); moat: a moat's tile (world/mapplan.js
+   MapPlan#ditch): lip its bank's width (plan px), bank its earth and its dark edge, deck a bridge's width (plan px; a map tile
+   32), plank its boards, their seams and its rails; water by its climate [by its bank, open, in the wall's shade] (still and
+   murkier than the map's rivers) */
+const SETTLE_ART={fade:.35,sentry:.07,crest:6,back:3,strip:4,earth:{town:.42,country:.78},tree:[32,20],sun:[.6,.15],pass:{floor:[.24,.08],veil:.12,side:.14},gap:2,lintel:6,moat:{lip:3,bank:[[111,91,61],[74,59,39]],deck:20,plank:['#8f6c45','#6d5133','#523b24'],
+  water:{grass:[[104,151,158],[80,126,136],[64,106,120]],frost:[[150,182,196],[122,158,176],[104,140,160]],desert:[[110,160,170],[84,134,148],[68,114,130]],swamp:[[96,122,110],[76,102,92],[62,86,78]]}}};
 /* a plan's shape (scene/trace.js; doc/FORTIFICATIONS_DESIGN.md §5). TRACE.round: how square a round plan is (2 a circle); size: a
    walled shape's core, a share of its kind's (a yard is tight); mid: a tower at a side's middle stands that many tiles clear of the others.
    SETTLEMENT.trace: the shape by kind (any), and a culture's own for a kind; none: the cut square. streets: a shape's ways (none: the

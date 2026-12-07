@@ -31,6 +31,15 @@ Kit.suite(({ok,info})=>{
    // and one may carry no road now (Dunrak's west wall stood across one))
    {const bs=t.MapPlan.bridges(),n=[...bs].filter(Boolean).length,over=walled.filter(z=>(p=>{for(let i=0;i<p.S*p.S;i++)if(p.ring[i]){const w=p.tile(i%p.S,(i/p.S)|0);if(w>=0&&bs[w])return true}return false})(plan(z)));
     ok(n>0&&!over.length,'none on a bridge: the '+n+' tiles of the map\'s bridges clear of every ring'+(over.length?' (not: '+names(over)+')':''))}
+   // (a moat (the owner, 2026-12-07: "build a moat ... Dont fix to these holdings just randomly select"): some of the stone rings
+   // and not all, by a hash of the place; its water outside the wall beside it, on dry land, no road nor building; a bridge before
+   // each gate; its water shut on the map, its bridges open)
+   {const M=t.TOWN_WALL.moat,st=walled.filter(z=>t.wallOf(z)>=M.wall),mo=st.filter(z=>plan(z).moat),bad=[],gone=[];t.holdShut(true);
+    for(const z of mo){const p=plan(z),m=p.moat,rd=t.MapPlan.roads(),near=v=>{const x=v%t.MW,y=(v-x)/t.MW;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(p.side((y+j)*t.MW+x+i)===0)return true;return false};
+      if(m.water.some(v=>p.side(v)!==1||!near(v)||t.tiles[v]===t.T_WATER||t.tiles[v]===t.T_ROAD||rd[v]&1||t.MapPlan.built(v)||!(t.SHUT[v]&4))||m.bridge.some(v=>t.SHUT[v]&4))bad.push(z);
+      for(const w of p.open){const x=w%t.MW,y=(w-x)/t.MW;for(const [i,j] of [[0,-1],[1,0],[0,1],[-1,0]]){const v=w+j*t.MW+i;if(p.side(v)===1&&t.passable(t.tiles[v])&&t.tiles[v]!==t.T_WATER&&!t.MapPlan.built(v)&&!m.bridge.includes(v))gone.push(z.name+' '+x+','+y)}}}
+    ok(mo.length>0&&mo.length<st.length&&mo.every(z=>t.hash(z.tx,z.ty,M.salt)<M.share)&&!bad.length,'a moat round '+mo.length+' of the '+st.length+' stone rings, by a hash of the place: its water outside beside the wall, on dry land, no road nor building, shut on the map'+(bad.length?' (not: '+names(bad)+')':''));
+    ok(!gone.length,'a bridge over it before every gate and open way'+(gone.length?' (not: '+gone.slice(0,4).join('; ')+')':''))}
    // (off the water (the owner, 2026-12-06: no water "through walls", a moat outside): a side moved never has more on its line than its box had)
    {const moved=walled.filter(z=>plan(z).dry),worse=moved.filter(z=>plan(z).dry.now>plan(z).dry.was);
     ok(moved.some(z=>plan(z).dry.now<plan(z).dry.was)&&!worse.length,'set off the water: '+moved.length+' rings moved, '+moved.filter(z=>plan(z).dry.now<plan(z).dry.was).map(z=>z.name+' '+Math.round(plan(z).dry.was/X.dry.water)+' → '+Math.round(plan(z).dry.now/X.dry.water)).join(', ')+' tiles of water on its line'+(worse.length?'; more at '+names(worse):''))}

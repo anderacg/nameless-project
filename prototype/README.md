@@ -293,7 +293,7 @@ js/world/mapplan.js   MapPlan: a walled holding's walls as they stand on the map
                       real buildings in its culture's shape, on half tiles; a ring whole: its wall stands in water and on rock
                       (TOWN_WALL.stand), none on a building or a road; a gate where each road crosses; a round wall laid as
                       eight sides (laid, TOWN_WALL.oct); a wall a whole tile of the map deep (widen: fore, host, block) and
-                      cut corners aslant (diags, zone, southAt)
+                      cut corners aslant (diags, zone, southAt); a moat on some (ditch, TOWN_WALL.moat)
 js/world/townwalls.js walls round holdings on the map (TOWN_WALL, TownWall; on again since 2026-12-05): MapPlan's ring shut on the
                       router's layer (SHUT bit 4), its pieces drawn among the buildings at half size (DefenceArt); its gates
                       shut to its foes (shutTo), its besiegers' camp outside a gate (camp); on both maps; where its pictures
@@ -1893,11 +1893,12 @@ Not changed (left to the owner): gear's value doubles a tier while its stats gro
 - **Off the water:** a ring's sides move to where its line crosses the least water, so a river runs along outside the wall (Highmoor's, as on the owner's reference). It keeps every building on its centre's own land; one across a river may be left out. Seed 1: water under a wall at Tidewatch 9 tiles → 2, Karn Hold 7 → 3, Dunrak and Highmoor 4 → 0; water inside Tidewatch 41 → 0, Highmoor 12 → 0. No gap in any wall.
 - **Gates:** the arch is a rider's height (gatehouse 22 × 28 px, great gate 24 × 32; were 20 × 19 and 22 × 22) in a gatehouse 13 and 18 px over its wall (were 9 and 14). A gate two tiles wide has an arch on each tile's middle, where a party walks; it had one, on the seam. Every gate stands between two gate towers that rise over it (`at.gate`: they were a plain gate's ordinary towers).
 - **No overlaps:** a gate's tower within 4 half tiles of a corner's or a side's tower is not built; that tower is the gate's (Highmoor's south-east gate tower stood half inside its corner's drum).
-- **Not built:** a moat. Saltmere, Ashford and Brinewatch have their own buildings on both banks of a river or round a lake, so it stays inside; leading the river round their walls is the generator's work and moves the world's fingerprints.
+- **Not built:** leading a river round the walls (Saltmere, Ashford and Brinewatch have their own buildings on both banks of a river or round a lake, so it stays inside).
+- **Moats** (2026-12-07): a stone ring or better has one by a hash of its place (`TOWN_WALL.moat`: share .4; seed 1: 9 of 14), a tile wide outside the wall on dry land, no road or building; a bridge before each gate (`MapPlan#ditch`). Shut on the map with the wall, drawn among the ring's pieces (`DefenceArt.moat`, `SETTLE_ART.moat`), water on the full map; waded in an assault, ladders on dry ground first (`RingWorks#lay`, `#wet`). Part of the ring's plan, not the world's tiles: the world's fingerprints hold.
 - **No wall across a bridge:** a bridge's span is road on the map, so the move did not see it; every span (`MapPlan.bridges`) now costs as water and a bridge. Dunrak's west wall stood across one with no road; it now stands past it.
 - **Side gates:** an east or west gate has a gatehouse over its way, its doorway toward you (the north and south gates' recipe and arch) at the walk's height, onto the battlements, the way under it open (`SETTLE_ART.lintel` over it), whoever stands in it seen through the doorway; the wall's end before it has the same arch cut through it (`DefenceArt.holed`). Its walk across (`span`) is gone.
 - **Towers on the ground:** a square tower's model (`k:'tower'`, `engine/model.js`) takes `dv`, its depth to its width, as a round one does; every culture's square tower is 2, so its front face reaches its wall's foot (a League, log, hoarded or lookout tower stopped 3 to 12 px short).
-- **Tests:** `tests/townwalls.js` (its size may be `dry.least` of its plan's, off the water; none on a bridge), `tests/models.js` (every tower's foot on its tile's), `tests/scenes.js` (a side gate's gatehouse and its doorway through the wall's end).
+- **Tests:** `tests/townwalls.js` (its size may be `dry.least` of its plan's, off the water; none on a bridge), `tests/models.js` (every tower's foot on its tile's), `tests/scenes.js` (a side gate's gatehouse and its doorway through the wall's end), `tests/townwalls.js` and `tests/ringfight.js` (a moat: which rings, where, its bridges, shut on the map, waded in the fight).
 
 ## Developer console and battle laboratory
 
