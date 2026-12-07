@@ -167,6 +167,15 @@ Kit.suite(({ok,info})=>{
    // (a timber gate in a wide wall: its walk's planks across, from tower to tower)
    {const bx=c=>{const n=[];PX.DEFENCE.gates.posts(c,(name,...a)=>n.push([name,...a]));return n},row={mat:'log'},c={T:32,row,gw:32,z:23},dk=bx({...c,deck:14}).filter(q=>q[0]==='gd'),no=bx(c).filter(q=>q[0]==='gd');
     ok(dk.length===1&&dk[0][3]===0&&dk[0][4]>=c.T-4&&dk[0][6]===14&&!no.length,'a timber gate in a wide wall: planks across at its walk\'s height, as deep as its wall ('+(dk[0]?dk[0].slice(1,7).join(' '):'none')+'); in a thin one its beam alone')}
+   // (a palisade as whole as stone, the owner, 2026-12-07: "Can you fix other tower and walls, battlement to have the same quality as stone one?")
+   {const W=t.DEFENCES.wall,Tw=t.DEFENCES.tower,pa=W.palisade,dr=t.SETTLE_ART.door,st=PX.DEFENCE.styles.ashgor.wall.stone,base=t.DEFENCES.base,
+     tws=[...new Set([base.tower[1],base.great[1],...Object.values(base.at).map(a=>a[1])])].map(k=>Tw[k]),gt=t.DEFENCES.gate[base.gate[1]],
+     parts=[],boxes=[],c={T:32,out:3,z:pa.z+pa.over,row:Tw.hoard,wall:pa,mat:'log',walk:'boards',crown:(...a)=>boxes.push(['crown',...a])};
+    PX.DEFENCE.towers.hoard(c,(...a)=>boxes.push(a),parts,[]);const top=Math.max(...boxes.map(q=>q[6]||0));
+    ok(pa.kerb>0&&pa.rail&&pa.watch&&pa.crown[3]>0&&pa.thick>=3&&pa.top==='boards'&&pa.bind.length&&pa.over>=dr.size[1]+dr.frame&&st.rail&&st.top==='boards'&&PX.MODEL_MAT.includes('boards'),
+      'a palisade’s battlement: logs cut at two heights ('+pa.crown.join(' ')+'), '+pa.thick+' px thick, a railed walk of boards, ropes on its face, its watch; its towers '+pa.over+' px over the walk, room for a door; the Horde’s stakes the same');
+    ok(tws.every(r=>!r.roof)&&tws.filter(r=>r.look==='square').every(r=>r.mat==='log')&&gt.look==='house'&&gt.arch&&gt.arch[2]==='sq'&&!parts.length&&boxes.some(q=>q[0]==='crown')&&top>c.z-7,
+      'its towers open on top ('+tws.map(r=>r.id+' '+r.look).join(', ')+'), a corner’s a jutting deck in a parapet of stakes, its posts over it; its gate a gatehouse of stakes, a square opening')}
    // (PX.TileMask#any: any pixel of a box set)
    {const m=new PX.TileMask(4,4,16);m.fill(10,10,3,3);m.fill(32,32,16,16);
     ok(!m.any(0,0,9,9)&&m.any(0,0,10,10)&&m.any(12,12,20,20)&&!m.any(13,13,31,31)&&m.any(13,13,32,32)&&m.any(40,40,400,400)&&!m.any(-50,-50,9,60)&&!m.any(48,0,63,31),'a mask answers whether any pixel of a box is set, across its tiles and past its edges')}

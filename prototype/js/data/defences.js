@@ -14,20 +14,29 @@
      2026-12-07, "Fix tower door as provided picture, it should high enough to have door frame"; was 9 and 11); para: its
      parapet's height over the walk (px; none: 2. With its merlons a battlement to a man's waist, his knees between them: the
      owner, 2026-12-06, "is it a battlement and there should be a battlement instead of just a wall?"); crown: its
-     parapet's merlons, or a palisade's stake points [long, high, the gap between] (px); thick: its parapet's thickness (px;
+     parapet's merlons, or a palisade's stake points [long, high, the gap between, jag: every other one this much lower, a
+     palisade's stakes cut at two heights] (px); thick: its parapet's thickness (px;
      none: 2. The owner, 2026-12-06: "Redesign the buildings and structures to be more detailed and like the reference": on
      the boards a battlement is blocks a man's hand broad, read from the map's height; ours were 5 by 2 px, a faint edging);
      mat, top, crownMat: its face's, its
      walk's and its crown's material (none: its culture's stone, PX.MODEL_LOOK fort); kerb: a low one along its walk's inner
      edge, this high (px; the owner, 2026-12-06: a wall seen from its side read as a plain strip); rail: that kerb's own
      merlons, as crown's (the owner's board of a wall-walk, 2026-12-06: an inner rail, lower than the outer parapet; none: a
-     plain kerb); slit: a lit arrow slit in its face toward the country every so many half tiles; watch: sentries walk it.
+     plain kerb); slit: a lit arrow slit in its face toward the country every so many half tiles; watch: sentries walk it;
+     bind: a palisade's stakes bound across its face by ropes at these shares of its height. A palisade as whole as a stone wall
+     (the owner, 2026-12-07: "Can you fix other tower and walls, battlement to have the same quality as stone one?": a plank walk
+     edged by a picket, its towers flat roofs): a walk of boards (top 'boards', engine/defmodels.js) behind a parapet of logs cut
+     at two heights, a rail of posts along its inner edge, its watch on it; over high enough for a tower's door at the walk.
    tower: look its recipe; out: how far it stands out of the wall (px); up: its rise over the wall's other towers (px); mat: its
      own material (none: its wall's); roof: a roofed one's [form, rise, material (none: its culture's roof)]; banner: the holder's
      banner on one beside a north or south gate; flag: the holder's standard on its top; lamp: a light in it by night (its colour).
+     A palisade's (2026-12-07): its gate's and its stretches' log towers open on top, a deck of boards in a parapet of stakes, a
+     door at the walk; its corners' and its great one's a deck jutting over its logs (engine/defmodels.js gallery), the great one taller, the
+     holder's standard on it.
    gate: look its recipe (none: an open way); rise: its height over the wall (px); mat: as a tower's; arch: its opening [wide,
      high], one to each tile of the map it spans (the owner, 2026-12-06: "gates should be bigger": a rider's height and more, as
-     wide as its towers leave it, they standing over it as on the boards); horns: its posts' horns (their material). An east or west gate, seen from its side: leaf: each of its doors [wide,
+     wide as its towers leave it, they standing over it as on the boards; a third 'sq': a square opening under a lintel, a timber
+     gate's, its doors shut in it, no portcullis); horns: its posts' horns (their material). An east or west gate, seen from its side: leaf: each of its doors [wide,
      high] (px); over its way a gatehouse of the same recipe across its wall, its arch toward you (2026-12-06; was a walk across it).
    A culture's own look of a type is the engine's (engine/defmodels.js PX.registerDefenceStyle, PX.DEFENCE.styles): what it says
    of a type is laid over the type's row (Defences.styled) ---------- */
@@ -36,22 +45,22 @@ const DEFENCES={
     at:{corner:[null,'hoard','corner','corner'],mid:[null,'stake','mid','mid'],road:[null,'log','gatetower','gatetower'],gate:[null,'log','gatetower','gatetower']},road:['gap','posts','gatehouse','greatgate']},
   wall:{
     fence:{n:'Fence',lv:0,z:0},
-    palisade:{n:'Palisade',lv:1,z:13,over:6,para:4,crown:[2,3,2],mat:'stakes',top:'plank',crownMat:'log'},
+    palisade:{n:'Palisade',lv:1,z:13,over:18,para:4,thick:3,crown:[3,5,0,2],mat:'stakes',top:'boards',crownMat:'log',kerb:2,rail:[2,3,4],bind:[.3,.72],watch:true},
     stone:{n:'Stone wall',lv:2,z:22,over:24,para:5,thick:4,crown:[9,5,7],kerb:3,rail:[4,2,4],slit:4,watch:true},
     great:{n:'Great wall',lv:3,z:26,over:26,para:5,thick:4,crown:[9,5,7],kerb:3,rail:[4,2,4],slit:4,watch:true}},
   tower:{
-    log:{n:'Log tower',look:'log',out:4,mat:'log',roof:['pyramid',10]},
+    log:{n:'Log tower',look:'square',out:4,up:4,mat:'log',banner:true},
     square:{n:'Square tower',look:'square',out:4,banner:true},
-    lookout:{n:'Lookout',look:'log',out:6,up:10,mat:'log',roof:['pyramid',13],flag:true},
+    lookout:{n:'Lookout',look:'hoard',out:4,up:14,mat:'log',flag:true},
     great:{n:'Great tower',look:'tiers',out:8,up:14,flag:true},
-    stake:{n:'Stake tower',look:'log',out:2,up:-2,mat:'log',roof:['pyramid',7]},
-    hoard:{n:'Hoarded tower',look:'hoard',out:4,up:3,mat:'log',roof:['pyramid',9]},
+    stake:{n:'Stake tower',look:'square',out:2,up:-2,mat:'log'},
+    hoard:{n:'Hoarded tower',look:'hoard',out:3,up:4,mat:'log'},
     corner:{n:'Corner tower',look:'round',out:5,up:3},
     mid:{n:'Wall tower',look:'square',out:2,up:-3},
     gatetower:{n:'Gate tower',look:'square',out:4,up:10,banner:true}},
   gate:{
     gap:{n:'Open way'},
-    posts:{n:'Timber gate',look:'posts',rise:9,mat:'log',leaf:[10,11]},
+    posts:{n:'Timber gate',look:'house',rise:16,arch:[18,22,'sq'],leaf:[9,11]},
     gatehouse:{n:'Gatehouse',look:'house',rise:13,arch:[22,28],leaf:[10,16]},
     greatgate:{n:'Great gate',look:'house',rise:18,arch:[24,32],leaf:[10,18]}}
 };
