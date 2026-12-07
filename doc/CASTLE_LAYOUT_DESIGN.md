@@ -1,10 +1,10 @@
 # Castle layouts: design
 
-Status: **designed, not built** (2026-12-07; the owner: "Now recheck and redesign all and make it like a real castle layout. Design and plan first."). Nothing in the game has changed for this yet.
+Status: **designed, not built** (2026-12-07; the owner: "Now recheck and redesign all and make it like a real castle layout. Design and plan first."; then, of the first plans: "Can you have more layout variations? Not just fix to a perfect shapes", §4). Nothing in the game has changed for this yet.
 
 **Readers:** the owner, and the agents who build on it. It builds on `doc/FORTIFICATIONS_DESIGN.md`: the pieces, the types table, the cultures' styles, the moat and the siege on the map's own ring all stay. This design changes where things stand.
 
-**Pictures:** `doc/concepts/castle-layout/` (`today-castle.jpg`, `today-city.jpg`, `plan-fort.png`, `plan-castle.png`, `plan-city.png`, `architecture.png`).
+**Pictures:** `doc/concepts/castle-layout/`: today (`today-castle.jpg`, `today-city.jpg`), each kind's first plan in full (`plan-fort.png`, `plan-castle.png`, `plan-city.png`), the variations (`variants-castle.png`, `variants-fort.png`, `variants-city.png`, `variants-seeds.png`) and how it is built (`architecture.png`).
 
 **Words used here:**
 - The **curtain** is a holding's outer wall.
@@ -14,6 +14,7 @@ Status: **designed, not built** (2026-12-07; the owner: "Now recheck and redesig
 - The **court** is a ward's open middle.
 - A **slot** is a place in the plan where one building stands.
 - The **front** is the side the main gate is on.
+- An **arrangement** is which wards a holding has and how they are joined.
 
 ## 1. The recheck
 
@@ -53,7 +54,7 @@ Two limits come from the camera, which looks from the south:
 
 ## 3. The plans
 
-Sizes are tiles inside the curtain. Each plan is shown with its front to the south; in the world it is turned and mirrored to suit the land and the road (§5).
+These three are each kind's first arrangement, drawn in full. They are not the only shape a holding takes: §4 gives the others, and how the seed and the land change each one. Sizes are tiles inside the curtain, and are the middle of a range. Each plan is shown with its front to the south; in the world it is turned and mirrored to suit the land and the road (§6).
 
 ### A fort: one ward of timber (`plan-fort.png`)
 
@@ -100,19 +101,94 @@ A slot takes what the holding already has. Nothing is added to the economy.
 
 A holding with more houses than slots puts the rest outside the gate, along the road. A holding with fewer leaves slots empty.
 
-## 4. By culture
+## 4. Variations
 
-The same rules; the shape and the pieces differ. The pieces are today's (`DEFENCE_STYLE`).
+The owner, 2026-12-07: "Can you have more layout variations? Not just fix to a perfect shapes". No holding should be a perfect square, and no two should be alike. Three things vary, one on top of the other.
 
-| Culture | Shape | What differs |
-|---|---|---|
-| Vale Crown | Square | The plans as drawn |
-| Salt League | Square, open to its sea | The port's side has no wall; the docks are the front's other end |
-| Karn Clans | Square, its back to rock where there is rock | The inner ward against the mountain; drum towers throughout |
-| Sylvan Court | Rounded | The same wards inside a round curtain; slots follow the curve |
-| Ashgor Horde | Round stockade | One ward. The chief's yurt at the back, the others in a ring round the fire (today's `ring` form), one gate |
+### 4.1 The arrangement: which wards, and how they are joined
 
-## 5. How it is built (`architecture.png`)
+Six for each kind. The land chooses first, then the culture, then the seed (§4.4).
+
+**Castles** (`variants-castle.png`)
+
+| | Arrangement | Shape | Chosen where |
+|---|---|---|---|
+| A | Corner keep | The inner ward in a back corner of the outer | Open ground |
+| B | Wards in a row | Three wards one behind the other, each its own width, the keep at the far end | A ridge, or a neck between water or rock |
+| C | A ring within a ring | The inner ward in the middle, a lower wall all round | Flat open ground, great walls |
+| D | Shell on a mound | A round shell wall on a hill, the bailey joined below it | A hill beside level ground |
+| E | Spur | A wedge with its back to a cliff: no wall there, the keep against the rock | Rock on one side |
+| F | Water castle | One tight ward, halls on every wall, the keep its greatest corner tower | Water on two sides |
+
+**Forts** (`variants-fort.png`)
+
+| | Arrangement | Shape | Chosen where |
+|---|---|---|---|
+| A | Stockade | A square of timber, the hall across from the gate | Open ground |
+| B | Motte and bailey | A tower on a mound inside its own ring, the yard below | A hill |
+| C | Ringwork | An oval, no straight side | A low rise; the elves |
+| D | Promontory | A wall across the neck only | A river bend or a cliff edge |
+| E | Road fort | Long and narrow along the road, the gate at one end | Beside a great road |
+| F | Horde ring | A round stockade, the yurts in a ring round the fire | Ashgor |
+
+**Cities** (`variants-city.png`)
+
+| | Arrangement | Shape | Chosen where |
+|---|---|---|---|
+| A | Corner citadel | The citadel's ward in a back corner | Open ground |
+| B | Citadel thrust out | The citadel's ward stands out of the town wall, with its own way out | A hill at the edge |
+| C | River town | Wall on three sides, a quay on the fourth, a gate tower on the bridge | A river or a shore (today's open port) |
+| D | Old town and new town | An old round town, a new one built onto it, the old wall and gate between | A large city on open ground |
+| E | High street | Two gates, one street, the market its widening, the citadel on one side | One great road through |
+| F | Round town | Round, streets like spokes, the citadel in the middle | The elves, the Horde |
+
+### 4.2 The seed's hand
+
+Within one arrangement, the holding's seed sets (`variants-seeds.png`, six castles that are all arrangement A):
+- **its size:** each ward up to 2 tiles wider or deeper than the row's middle;
+- **its turn and mirror:** the front on any of the four sides, the keep's ward at either back corner;
+- **each corner's cut:** none, or 1 to 3 tiles, each corner its own;
+- **the gate's place** along the front, and the postern's side;
+- **which slots are filled**, and in what order along each wall.
+
+Its culture sets its towers (square, drum, spire) and its pieces, as today.
+
+### 4.3 The land's hand
+
+After the seed, the land bends the wall. This is what makes a shape belong to its place.
+- **A bank bites a corner:** that corner is cut along the bank, as deep as the water reaches. The river is the moat there.
+- **A rock or a pond in the wall's line:** the wall steps round it, with a tower at each step. Today a whole side is moved (`MapPlan#dryOff`); a step moves only the part that must.
+- **A cliff or a shore along a side:** no wall there. The wall ends in a tower at each end (today's rule for a port).
+
+### 4.4 How one is chosen
+
+1. **The land.** Each row has a test of the ground round the holding: rock on one side (Spur), water on two sides (Water castle), a river bend (Promontory), a hill (Shell, Motte), narrow free ground (Wards in a row, Road fort). Where a test passes, that arrangement is taken.
+2. **The culture.** Where several pass or none does, the culture's weights decide (§5).
+3. **Its neighbour.** A holding does not take the arrangement of the nearest holding of its kind, where the land allows another.
+4. **The seed** picks among what is left.
+
+### 4.5 How a shape is made
+
+Shapes are not drawn by hand, one a holding. A plan is a short list of wards.
+- **A ward is a simple shape:** a box with each corner cut to its own depth, or an eight-sided ring.
+- **A ward is joined to another:** in its corner (A), at its end (B), inside it (C), over its corner (D), or on its side (cities B and E).
+- **The curtain is the outline of all the wards together.** A wall between two wards is an inner wall, and has a gate.
+
+Walls run straight or at 45 degrees only. The pieces drawn today already cover both: straight walls, cut corners with merlons in steps, eight-sided towers at a cut's ends.
+
+## 5. By culture
+
+The same rules; each culture leans toward some arrangements (§4.1) and has its own pieces (today's `DEFENCE_STYLE`). The land still chooses first.
+
+| Culture | Castles it favours | Forts | Cities | Its pieces |
+|---|---|---|---|---|
+| Vale Crown | Corner keep, Ring within a ring, Shell on a mound | Stockade, Motte and bailey | Corner citadel, High street | Square towers |
+| Salt League | Water castle, Corner keep | Stockade, Promontory | River town, Old and new town | White stone, roofed towers; a port's side open |
+| Karn Clans | Spur, Wards in a row | Road fort, Stockade | Citadel thrust out, Corner citadel | Drum towers throughout |
+| Sylvan Court | Ring within a ring (round), Shell on a mound | Ringwork | Round town | Spires; rings in place of boxes |
+| Ashgor Horde | Shell on a mound, Ring within a ring (round) | Horde ring, Ringwork | Round town | Stakes; one ward where it can |
+
+## 6. How it is built (`architecture.png`)
 
 **Today's order:** the holding's tile, then lots scattered round the centre (`Layout.init`), then roads led to the keep's door (`roadsToGates`), then a wall fitted round the lots (`MapPlan`), then a gate at every crossing.
 
@@ -120,13 +196,15 @@ The same rules; the shape and the pieces differ. The pieces are today's (`DEFENC
 
 | Class or table | Where | What it owns |
 |---|---|---|
-| `CASTLE_PLANS` (new) | `data/castleplans.js` | One row a kind, with a culture's changes over it: its size, its wards, its slots (place, size, what each takes), its gates, its court. Plain data, in tiles from the keep |
-| `CastlePlan` (new) | `world/castleplan.js` | A holding's plan on the map. `CastlePlan.of(t)`; `fit()` turns, mirrors and shifts the row to suit the land and the main road; then `box`, `wards`, `gates`, `keep`, `slots`, `court`, `towers` in map tiles |
+| `CASTLE_PLANS` (new) | `data/castleplans.js` | One row an arrangement (§4.1): its wards (shape, size as a range, how joined), its slots (which wall, what each takes), its gates, its court, its test of the land and each culture's weight. Plain data |
+| `CastlePlan` (new) | `world/castleplan.js` | A holding's plan on the map. `CastlePlan.of(t)`; `choose()` picks the row (§4.4); `fit()` sizes, turns, mirrors and shifts it to suit the seed, the land and the main road, then lets the land cut and step it (§4.3); then `wards`, `gates`, `keep`, `slots`, `court`, `towers` in map tiles |
 | `Layout` | `world/lots.js` | `init` asks the plan first: `byPlan(plan)` puts the centre, then each inner estate and house into a slot, then the works outside the front. A holding with no plan is laid out as today |
 | `roadsToGates` | `world/lots.js` | Today it leads every road round the centre's box to the keep's door. It takes the plan's box and gates in their place: the same search, a larger box |
-| `MapPlan` | `world/mapplan.js` | `fromPlan(plan)`: the ring from the plan's box, gates only where the plan has them, an inner ward as a second ring of the same pieces (named `i…`). Its land rules stay: no wall on water, rock or a bridge. Today's fitting stays as `fitted`, the fallback |
+| `MapPlan` | `world/mapplan.js` | `fromPlan(plan)`: the ring is the outline of the plan's wards, gates only where the plan has them, a wall between two wards as inner pieces (named `i…`). Its land rules stay: no wall on water, rock or a bridge. Today's fitting stays as `fitted`, the fallback |
 | `TownWall`, `DefenceArt`, `MapLayout`, `Defences` | as today | Unchanged readers. They read pieces, and the pieces are the same objects |
 | `worldart.js` | `gfx/` | The court's ground and a city's streets, painted as the heart's paving is today |
+
+**A refactor first: sides into runs.** Today `MapPlan` reads a ring as the four sides of one box (`row`, `straight`, `span`; a gate is on N, E, S or W of `rim`). A stepped wall or two joined wards have stretches that are on no side of one box. So before any new shape, a ring becomes a list of **runs**: each a straight stretch with the way it faces. Today's rings must come out the same, piece for piece, from the new code. A corner's own cut exists already (`MapPlan#form` takes a cut a corner), and so does a ring's test (`TRACES` `inside`): a plan's is "inside any of its wards".
 
 **The keep stays on the holding's own tile.** The plan is laid round it, so the generator's sites do not move, and a party still arrives at the keep's door.
 
@@ -138,22 +216,24 @@ The same rules; the shape and the pieces differ. The pieces are today's (`DEFENC
 
 **Cost.** A plan is made once a holding and kept. An inner ward adds two short walls, a gate and three towers to a castle's picture, painted once.
 
-## 6. Build order
+## 7. Build order
 
 | Step | What | What moves |
 |---|---|---|
 | 1 | **Gates and towers on today's rings.** One gatehouse and a postern for a fort or castle, 4 gates at most for a city; other crossings closed and their roads led round to the gate; towers at even spacing. No building moves | The roads at most walled holdings (10 of the 14 forts and castles have 3 gates or more today); `townwalls` rewritten in part |
-| 2 | **The plan for forts and castles.** `CASTLE_PLANS`, `CastlePlan`, `Layout.byPlan`, `MapPlan.fromPlan`: the keep at the back, buildings against the curtain, the court, works outside | The lots of 14 holdings |
-| 3 | **The inner ward.** Its wall, gate and drums; a taller keep; the bent way painted | The castles' pictures |
-| 4 | **The city.** Citadel ward, square, streets, rows, craft row | The lots of 5 holdings |
-| 5 | **New buildings and ground.** Chapel, stable, barracks, guard house in each culture's style file; cobbled courts, the fort's mound | Looks only |
-| 6 | **The siege reads the wards.** The inner ward holds out as a second fight; the barbican; a fort's ditch | The siege's rules |
+| 2 | **Sides into runs** (refactor, §6). Then the land's hand on today's rings: a corner cut along a bank, a wall stepped round rock | The refactor: nothing. Then the rings by water or rock |
+| 3 | **The plan for forts and castles, arrangement A**, with the seed's hand. `CASTLE_PLANS`, `CastlePlan`, `Layout.byPlan`, `MapPlan.fromPlan`: the keep at the back, buildings against the curtain, the court, works outside | The lots of 14 holdings |
+| 4 | **The inner ward.** Its wall, gate and drums; a taller keep; the bent way painted | The castles' pictures |
+| 5 | **The other castle and fort arrangements** (B to F), each a row and its test of the land | The holdings whose land chooses them |
+| 6 | **The city**, arrangement A first, then B to F | The lots of 5 holdings |
+| 7 | **New buildings and ground.** Chapel, stable, barracks, guard house in each culture's style file; cobbled courts, the fort's mound | Looks only |
+| 8 | **The siege reads the wards.** The inner ward holds out as a second fight; the barbican; a fort's ditch | The siege's rules |
 
 Step 1 is small and fixes the three faults seen first: the gates, the paths and the towers.
 
-**Fingerprints.** The tests' harness keeps the map's walls off, but lots and roads are laid either way. So from step 1 the `worldprint` values that read roads will move, and from step 2 those that read lots. Each will be measured and re-recorded with its reason, where the owner allows. The battle suites and `rts` are expected to hold; that will be checked at each step.
+**Fingerprints.** The tests' harness keeps the map's walls off, but lots and roads are laid either way. So from step 1 the `worldprint` values that read roads will move, and from step 3 those that read lots. Each will be measured and re-recorded with its reason, where the owner allows. The battle suites and `rts` are expected to hold; that will be checked at each step.
 
-## 7. Tests
+## 8. Tests
 
 A new suite, `castleplan`, on seeds 1 to 3:
 - a fort or castle has one gatehouse and at most one postern; a city has 4 gates at most;
@@ -162,11 +242,14 @@ A new suite, `castleplan`, on seeds 1 to 3:
 - every building in a slot is within a tile of a wall, and the court's tiles are free;
 - no stretch of wall is longer than `TOWN_WALL.span`;
 - no water tile inside a ward; no farm, pasture, lumber camp, quarry or mine inside the curtain;
-- a walker reaches the keep's door from each gate (`maplayout` has this today).
+- a walker reaches the keep's door from each gate (`maplayout` has this today);
+- **variety:** no two walled holdings of a world have the same outline (the same runs in the same order); where a world has four or more of a kind, no arrangement has more than half of them; every wall runs straight or at 45 degrees;
+- **the refactor:** before step 2's new rules, each of today's 19 rings gives the same pieces from runs as from sides.
 
-## 8. Questions for the owner
+## 9. Questions for the owner
 
 1. **A road through a castle.** Wardenhall and others have a great road on two sides. This design leads the second road round the walls to the one gatehouse (recommended: it is what real castles did; the detour is about half the ring). The other choice is a second gatehouse.
-2. **Re-records.** Steps 1, 2 and 4 move roads and lots, so `worldprint` values must be re-recorded. W6 and the four generator sums already wait for the same answer.
+2. **Re-records.** Steps 1, 2, 3, 5 and 6 move roads and lots, so `worldprint` values must be re-recorded. W6 and the four generator sums already wait for the same answer.
 3. **The keep's size.** Recommended: a castle's keep grows from 4 to 6 tiles wide so it stands over the towers. The other choice is to keep 4 and lower the towers.
 4. **The citadel's place.** Recommended: at a back corner in its own ward. The other choice is the middle of the city, as today.
+5. **Which arrangements first.** Recommended after A: the Spur and the Water castle, the Ringwork and the Horde ring, and the River town, since most holdings stand by water or rock (water lies in the plan's square at 35 of the 49 holdings of seed 1). The rest follow a row at a time.
