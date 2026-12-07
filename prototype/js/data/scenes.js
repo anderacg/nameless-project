@@ -23,21 +23,25 @@ const SCENE_ZOOM=2;
    gate of its strength and a breached stretch at wall of its own when that side is stormed again */
 /* SETTLE_ART, how a holding's map is drawn (gfx/scenedraw.js; the owner, 2026-12-05, of a painted castle town: "Why cant you make
    something like this"). Its walls', towers' and gates' own numbers are their types' (data/defences.js DEFENCES). fade: how
-   thin the wall's end over an east or west gate is drawn while you stand in its way; sentry: a guard on the walk at so many of its tiles (a share); crest: a wall's south parapet stands this far before its wall's ground line (px), so a man on the walk is behind it; back: and he this far behind its outer face (px); strip: a wall aslant is drawn in strips this wide (px), each by its own ground line;
+   thin the wall's end over an east or west gate is drawn while you stand in its way; sentry: a guard on the walk at so many of its tiles (a share); crest: a wall's south parapet stands this far before its wall's ground line (px), so a man on the walk is behind it; back: and he this far behind its outer face (px); strip: a wall aslant is drawn in strips this wide (px), each by its own ground line; cren: its merlons, blocks this wide and deep (px, across and along the map) every so many px along the slant;
    earth: inside a ring the ground is packed earth where this much of the noise and the nearness of a street say so (town: a walled
    or town-sized place; country: a village); tree: a tree's picture (engine/ground.js PX.battleTree) and its shadow's width; sun: a wall's shadow falls this far east and
    south a px of its height (engine/model.js SUN, the buildings' own); pass: a gate's passage (the owner, 2026-12-06: "Make gate more
    realistic like transparent not dark"): its floor's dark [at the arch, at its far end], its veil's mid way and a side gate's
    floor's (alpha: the road and whoever stands in it show through); gap: a parapet's top between its merlons, this many tones
    under theirs (seen from above a battlement is its blocks, the gaps between them dark); lintel: an east or west gate's gatehouse
-   stands at least this far over its doorway, which is at its walk's height (px; 2026-12-07); moat: a moat's tile (world/mapplan.js
-   MapPlan#ditch): lip its bank's width (plan px), wob how far its edge wanders either way (px), halo how far out of its bank
+   stands at least this far over its doorway, which is at its walk's height (px; 2026-12-07); door: a tower's door at its walk's
+   height (DefenceArt.walkDoor): size its opening [wide, high], frame its stone's width round it (plan px), band its iron bands
+   (shares of its height), stone its frame's [arch, sides, edge], wood its planks' [sill, face, seams], iron; moat: a moat's tile (world/mapplan.js
+   MapPlan#ditch): lip its bank's width (plan px), wob how far its edge wanders either way (px), reach how far round its tiles the map's own water is read (px), join: its water and
+   a river's or a lake's this near each other (the two distances' sum, px), the ground between water too; fade: how far it takes a
+   river's pale toward its water and fades over it (px), halo how far out of its bank
    its pale shallows reach, shade how far out of the wall its water is in the wall's shade, glint its light streaks' share, foam
    the pale its shallows and its edge lean to; bank its wet earth [by the ground, at the water], deck a bridge's width (plan px; a map tile
    32), plank its boards, their seams and its rails; water by its climate [by its bank, open, in the wall's shade] (as the map's
    rivers' tones, a touch deeper: still water) */
-const SETTLE_ART={fade:.35,sentry:.07,crest:6,back:3,strip:4,earth:{town:.42,country:.78},tree:[32,20],sun:[.6,.15],pass:{floor:[.24,.08],veil:.12,side:.14},gap:2,lintel:6,moat:{lip:3,wob:2,halo:6,shade:5,glint:.08,foam:[232,242,238],bank:[[96,80,54],[70,56,38]],deck:20,plank:['#8f6c45','#6d5133','#523b24'],
-  water:{grass:[[108,160,172],[86,138,156],[62,108,132]],frost:[[150,182,196],[122,158,176],[104,140,160]],desert:[[110,160,170],[84,134,148],[68,114,130]],swamp:[[96,122,110],[76,102,92],[62,86,78]]}}};
+const SETTLE_ART={fade:.35,sentry:.07,crest:6,back:3,strip:4,cren:[5,2,9],earth:{town:.42,country:.78},tree:[32,20],sun:[.6,.15],pass:{floor:[.24,.08],veil:.12,side:.14},gap:2,lintel:6,door:{size:[8,14],frame:2,band:[.3,.7],stone:['#c9c2b4','#b4ad9f','#5e5850'],wood:['#3e2a1a','#6b4a2e','#57391f'],iron:'#3a3a42'},moat:{lip:3,wob:2,reach:32,join:40,fade:6,halo:6,shade:5,glint:.08,foam:[232,242,238],bank:[[96,80,54],[70,56,38]],deck:20,plank:['#8f6c45','#6d5133','#523b24'],
+  water:{grass:[[108,160,172],[86,138,156],[62,108,132]],frost:[[150,182,196],[122,158,176],[104,140,160]],desert:[[110,160,170],[84,134,148],[68,114,130]],swamp:[[110,144,150],[84,118,132],[62,94,114]]}}};
 /* a plan's shape (scene/trace.js; doc/FORTIFICATIONS_DESIGN.md §5). TRACE.round: how square a round plan is (2 a circle); size: a
    walled shape's core, a share of its kind's (a yard is tight); mid: a tower at a side's middle stands that many tiles clear of the others.
    SETTLEMENT.trace: the shape by kind (any), and a culture's own for a kind; none: the cut square. streets: a shape's ways (none: the

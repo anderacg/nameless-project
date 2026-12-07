@@ -40,6 +40,12 @@ Kit.suite(({ok,info})=>{
       for(const w of p.open){const x=w%t.MW,y=(w-x)/t.MW;for(const [i,j] of [[0,-1],[1,0],[0,1],[-1,0]]){const v=w+j*t.MW+i;if(p.side(v)===1&&t.passable(t.tiles[v])&&t.tiles[v]!==t.T_WATER&&!t.MapPlan.built(v)&&!m.bridge.includes(v))gone.push(z.name+' '+x+','+y)}}}
     ok(mo.length>0&&mo.length<st.length&&mo.every(z=>t.hash(z.tx,z.ty,M.salt)<M.share)&&!bad.length,'a moat round '+mo.length+' of the '+st.length+' stone rings, by a hash of the place: its water outside beside the wall, on dry land, no road nor building, shut on the map'+(bad.length?' (not: '+names(bad)+')':''));
     ok(!gone.length,'a bridge over it before every gate and open way'+(gone.length?' (not: '+gone.slice(0,4).join('; ')+')':''))}
+   // (where it meets a river (the owner, 2026-12-07: "check if the world has river near by so it not look weird"): a moat's fill
+   // is the strip of dry land between its water and a river or lake, each tile beside both, outside, shut on the map)
+   {const mo=walled.filter(z=>plan(z).moat),n4=v=>[v-1,v+1,v-t.MW,v+t.MW],wet=v=>t.tiles[v]===t.T_WATER||t.tiles[v]===t.T_FORD,bad=[],fl=[];
+    for(const z of mo){const p=plan(z),m=p.moat;if(m.fill.length)fl.push(z.name+' '+m.fill.length);
+      if(m.fill.some(v=>p.side(v)!==1||!n4(v).some(u=>m.water.includes(u))||!n4(v).some(wet)||!(t.SHUT[v]&4)))bad.push(z)}
+    ok(fl.length>0&&!bad.length,'joined to the river by its fill: '+fl.join(', ')+' tiles'+(bad.length?' (not: '+names(bad)+')':''))}
    // (off the water (the owner, 2026-12-06: no water "through walls", a moat outside): a side moved never has more on its line than its box had)
    {const moved=walled.filter(z=>plan(z).dry),worse=moved.filter(z=>plan(z).dry.now>plan(z).dry.was);
     ok(moved.some(z=>plan(z).dry.now<plan(z).dry.was)&&!worse.length,'set off the water: '+moved.length+' rings moved, '+moved.filter(z=>plan(z).dry.now<plan(z).dry.was).map(z=>z.name+' '+Math.round(plan(z).dry.was/X.dry.water)+' → '+Math.round(plan(z).dry.now/X.dry.water)).join(', ')+' tiles of water on its line'+(worse.length?'; more at '+names(worse):''))}

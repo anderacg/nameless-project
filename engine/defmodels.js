@@ -5,7 +5,7 @@
    culture builds it, is here, as the buildings' plans and styles are in buildmodels.js and build-*.js:
    - PX.DEFENCE.towers[look](c, box, parts, decals), PX.DEFENCE.gates[look](c, box): a tower's and a gate's recipes, by their
      rows' look: each fills its model's parts. c: {T (a tile, px), row, wall: the row of the wall it stands in, z: its height
-     (px), out: a tower's reach out of the wall, mat, walk: its own material and its wall's walk's, gw: a gate's width (px), deck: the walk's height of a wide wall its gate
+     (px), out: a tower's reach out of the wall, door: it has a door toward you at its walk's height (the game draws it; its slit goes under it), mat, walk: its own material and its wall's walk's, gw: a gate's width (px), deck: the walk's height of a wide wall its gate
      stands in (px; a timber gate's planks across from tower to tower at it, 2026-12-06: its beam alone read as a gap), ban:
      a tower with the holder's banner, look: its culture's materials (PX.MODEL_LOOK), crown(box, name, x0, x1, y0, y1, z): a
      parapet of its wall's}; box(name, x0, x1, y0, y1, z0, z1, more): a box of the model, px about its tile's corner.
@@ -27,10 +27,12 @@
   // (a roofed tower's roof: its row's form and rise, in its own material, else its culture's)
   const roof=c=>({form:c.row.roof[0],rise:c.row.roof[1],mat:c.row.roof[2]||c.look.roof||'thatch'});
   // (a square top's parapet round its four edges, a to b each way at h, as thick as its wall's)
+  // (an arrow slit's height on its face: under its walk's door where it has one)
+  const slit=(c,k)=>Math.round((c.door?c.wall.z:c.z)*k);
   const para=(c,box,n,a,b,h)=>{const p=c.wall.thick||2;c.crown(box,n,a,b,a,a+p,h);c.crown(box,n,a,b,b-p,b,h);c.crown(box,n,a,a+p,a+p,b-p,h);c.crown(box,n,b-p,b,a+p,b-p,h)};
   const towers={
     log(c,box,parts){parts.push({k:'tower',name:'t',c:[c.T/2,c.T],w:c.T+2*c.out,dv:2,z:[0,c.z],wall:c.mat,roof:roof(c)})},
-    roofed(c,box,parts,decals){parts.push({k:'tower',name:'t',c:[c.T/2,c.T],w:c.T+2*c.out,dv:2,z:[0,c.z],wall:c.mat,roof:roof(c)});if(!c.ban)decals.push({wall:'t.S',kind:'Slit',at:.5,z:Math.round(c.z*.6)})},
+    roofed(c,box,parts,decals){parts.push({k:'tower',name:'t',c:[c.T/2,c.T],w:c.T+2*c.out,dv:2,z:[0,c.z],wall:c.mat,roof:roof(c)});if(!c.ban)decals.push({wall:'t.S',kind:'Slit',at:.5,z:slit(c,.6)})},
     round(c,box,parts){const w=c.wall,cr=w.crown||[5,3,3];parts.push({k:'tower',round:true,name:'t',c:[c.T/2,c.T],r:c.T/2+c.out,dv:2,z:[0,c.z],wall:c.mat,
       roof:{form:'crown',ph:w.para||2,t:w.thick||2,ml:cr[0],mh:cr[1],gap:cr[2],ts:c.gap|0,mat:c.walk}})},
     spire(c,box,parts){const T=c.T,r=T/2+c.out,at=[T/2,T];parts.push({k:'tower',round:true,name:'t',c:at,r,dv:2,z:[0,c.z],wall:c.mat,roof:Object.assign(roof(c),{leaf:c.row.roof[2]==='leaf',o:2})});
@@ -40,9 +42,9 @@
     hoard(c,box,parts){const T=c.T,g=c.out,z=c.z,at=[T/2,T];parts.push({k:'tower',name:'tb',c:at,w:T+2*g-4,dv:2,z:[0,z-6],wall:c.mat},{k:'tower',name:'t',c:at,w:T+2*g+2,dv:2,z:[z-6,z],wall:'plank',roof:roof(c)})},
     tiers(c,box,parts,decals){const T=c.T,g=c.out,z=c.z,z1=z-11,i=(c.wall.thick||2)+2;
       box('t',-g,T+g,-g,T+g,0,z1);para(c,box,'tm',-g,T+g,z1);box('tu',-g+i,T+g-i,-g+i,T+g-i,z1,z);para(c,box,'tn',-g+i,T+g-i,z);
-      if(!c.ban)decals.push({wall:'t.S',kind:'Slit',at:.5,z:Math.round(z1*.55)},{wall:'tu.S',kind:'Slit',at:.5,z:z1+5})},
+      if(!c.ban)decals.push({wall:'t.S',kind:'Slit',at:.5,z:c.door?slit(c,.5):Math.round(z1*.55)},{wall:'tu.S',kind:'Slit',at:.5,z:z1+5})},
     square(c,box,parts,decals){const T=c.T,g=c.out,z=c.z;box('t',-g,T+g,-g,T+g,0,z);para(c,box,'tm',-g,T+g,z);
-      if(!c.ban)decals.push({wall:'t.S',kind:'Slit',at:.5,z:Math.round(z*.5)})}
+      if(!c.ban)decals.push({wall:'t.S',kind:'Slit',at:.5,z:slit(c,.5)})}
   };
   const gates={
     posts(c,box){const T=c.T,m={wall:c.row.mat,topMat:c.row.mat},h=c.row.horns&&{wall:c.row.horns,topMat:c.row.horns};for(const x of [-3,c.gw-1])box('g',x,x+4,T-4,T+2,0,c.z,m);box('g',-3,c.gw+3,T-3,T+1,c.z-4,c.z,m);if(c.deck)box('gd',-3,c.gw+3,0,T-3,c.deck-2,c.deck,{wall:'plank',topMat:'plank'});

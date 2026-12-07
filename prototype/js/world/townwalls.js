@@ -44,7 +44,7 @@ class TownWall{
   // tiles), parts: [{i, x, y}] (each tile a wall stands on), shut: [tile index] (its walls' and its moat's), gates: [tile index] (its gates' and open ways')}:
   // the same one while its plan is (router.js holdShut reads it again only when it changes)
   static of(t){if(!TOWN_WALL.on||!t||!t.lots||t.gone||wallOf(t)<=0)return null;const p=MapPlan.of(t);
-    return p.walls||(p.walls={plan:p,...p.box,c:p.cut>>1,parts:p.shut.map(i=>({i,x:i%MW,y:(i-i%MW)/MW})),shut:p.moat?p.shut.concat(p.moat.water):p.shut,gates:p.open})}
+    return p.walls||(p.walls={plan:p,...p.box,c:p.cut>>1,parts:p.shut.map(i=>({i,x:i%MW,y:(i-i%MW)/MW})),shut:p.moat?p.shut.concat(p.moat.water,p.moat.fill):p.shut,gates:p.open})}
   // (is tile (x, y) within ring r's walls)
   static inside(r,x,y){return r.plan.holds(x,y)}
   // (its corners round it, for an outline: px, field (x, y) by its tiles' middles)
@@ -82,7 +82,7 @@ class TownWall{
     for(const g of p.gates)for(let y=g.y;y<g.y+g.h;y++)for(let x=g.x;x<g.x+g.w;x++)if(x>=0&&y>=0&&x<S&&y<S)tall[y*S+x]=1;
     for(let i=0;i<S*S;i++){const up=p.block[i]||tall[i]?X.tower:p.ring[i]||p.fore[i]?X.wall:0;if(up)mark(ox+(i%S)*h-X.side,oy+((i/S)|0)*h-up,h+2*X.side,h+up+X.foot)}
     // (and its moat's tiles: no bush or reed stands in its water, MapPlan#ditch)
-    if(p.moat)for(const v of p.moat.water.concat(p.moat.bridge)){const x=v%MW,y=(v-x)/MW;mark(x*TILE,y*TILE,TILE,TILE)}}
+    if(p.moat)for(const v of p.moat.water.concat(p.moat.bridge,p.moat.fill)){const x=v%MW,y=(v-x)/MW;mark(x*TILE,y*TILE,TILE,TILE)}}
   // (a ring raised or changed (router.js holdShut): its band kept clear on the painter's plan, and its chunks painted again)
   static repaint(r){if(!r||typeof WorldArt==='undefined')return;const A=WorldArt,c=TOWN_WALL.clear;if(A.plan){for(const i of r.shut.concat(r.gates)){const x=i%MW,y=(i-x)/MW;A.plan.clear.fill((x-c)*TILE,(y-c)*TILE,(2*c+1)*TILE,(2*c+1)*TILE)}
       if(A.plan.wall)TownWall.picOf(r.plan.t,(x,y,w,h)=>A.plan.wall.fill(x|0,y|0,w,h))}

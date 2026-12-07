@@ -70,8 +70,8 @@ class RingWorks extends WallRules{
     for(let i=0;i<S*S;i++){const k=K[i],hx=i%S,hy=(i-hx)/S;if(!k)continue;if(k===3){this.cells(hx,hy,c=>{T.built[c]=1});continue}if(k===4){this.cells(hx,hy,c=>{Z[c]=1});continue}
       let g=0;this.cells(hx,hy,c=>{g=Math.max(g,T.lvl[c])});this.cells(hx,hy,c=>{U[c]=1;T.built[c]=0;T.kind[c]=TKIND.open;T.road[c]=0;T.lvl[c]=g+this.L;T.lift[c]=k===2?this.towerAt(i).z:this.z})}
     // (its moat (world/mapplan.js MapPlan#ditch): water waded slowly (a ford's: the field's deep water is no way at all, and a
-    // breach behind it would be none), a ladder's foot in it only where there is no dry ground before the wall)
-    if(p.moat)for(const w of p.moat.water){const [x,y]=p.spot(w);for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]])this.cells(x+a,y+b,c=>{if(!U[c]){T.kind[c]=TKIND.ford;T.built[c]=0;T.road[c]=0}})}}
+    // breach behind it would be none), its fill (the strip it joins a river or lake by) the same, a ladder's foot in it only where there is no dry ground before the wall)
+    if(p.moat)for(const w of p.moat.water.concat(p.moat.fill)){const [x,y]=p.spot(w);for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]])this.cells(x+a,y+b,c=>{if(!U[c]){T.kind[c]=TKIND.ford;T.built[c]=0;T.road[c]=0}})}}
   // (is half tile (hx, hy) in its moat's water)
   wet(hx,hy){const m=this.plan.moat;return!!m&&m.water.includes(this.plan.tile(hx,hy))}
   /* (the tower at half tile i: z, how high a man on it is drawn up: its own top's, its type's rise with it (data/defences.js up);

@@ -10,7 +10,8 @@
      stretch; road, beside the gate of a great road; gate, beside any other (2026-12-06: a gate between two towers that stand over it, as on
      the owner's boards; none: tower's, as a wall's end's is); road: the gate's
      of a great road.
-   wall: n its name; lv the wall level it stands for; z its walk's height (px); over: a tower's rise over it (px); para: its
+   wall: n its name; lv the wall level it stands for; z its walk's height (px); over: a tower's rise over it (px; a stone one's high enough for its door at the walk's height and stone over it: the owner,
+     2026-12-07, "Fix tower door as provided picture, it should high enough to have door frame"; was 9 and 11); para: its
      parapet's height over the walk (px; none: 2. With its merlons a battlement to a man's waist, his knees between them: the
      owner, 2026-12-06, "is it a battlement and there should be a battlement instead of just a wall?"); crown: its
      parapet's merlons, or a palisade's stake points [long, high, the gap between] (px); thick: its parapet's thickness (px;
@@ -36,8 +37,8 @@ const DEFENCES={
   wall:{
     fence:{n:'Fence',lv:0,z:0},
     palisade:{n:'Palisade',lv:1,z:13,over:6,para:4,crown:[2,3,2],mat:'stakes',top:'plank',crownMat:'log'},
-    stone:{n:'Stone wall',lv:2,z:22,over:9,para:5,thick:4,crown:[9,5,7],kerb:3,rail:[4,2,4],slit:4,watch:true},
-    great:{n:'Great wall',lv:3,z:26,over:11,para:5,thick:4,crown:[9,5,7],kerb:3,rail:[4,2,4],slit:4,watch:true}},
+    stone:{n:'Stone wall',lv:2,z:22,over:24,para:5,thick:4,crown:[9,5,7],kerb:3,rail:[4,2,4],slit:4,watch:true},
+    great:{n:'Great wall',lv:3,z:26,over:26,para:5,thick:4,crown:[9,5,7],kerb:3,rail:[4,2,4],slit:4,watch:true}},
   tower:{
     log:{n:'Log tower',look:'log',out:4,mat:'log',roof:['pyramid',10]},
     square:{n:'Square tower',look:'square',out:4,banner:true},
