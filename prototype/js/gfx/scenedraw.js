@@ -81,8 +81,8 @@ function sceneGround(g,S){const W=S.W,H=S.H,T=TILE,PW=W*T,PH=H*T,L=S.lay,s=S.see
    wall-walk its row's z up, merlons on its outer edge, its faces seen from
    the south; a tower on each of the plan's, standing out of the wall; a gatehouse over a north or south gate, its arch a hole you
    walk through under its raised portcullis, the holder's banners on the towers beside it; an east or west gate seen from its side:
-   its doors open out of it, a gatehouse over it, its doorway toward you, his banner out from its tower (the tower south of it left
-   out: it would hide the doorway). A palisade: stakes with their points, log towers under roofs, gateposts and a beam.
+   its doors open out of it, a gatehouse over it, its doorway toward you at the walk's height, his banner out from its tower (the
+   tower south of it left out: it would hide the doorway). A palisade: stakes with their points, log towers under roofs, gateposts and a beam.
    Small models, never one of the whole ring (a model's cost is its picture's area: a city's ring in one took a second): a wall
    tile's is built with its eight neighbours about it, so it joins them with no outline between, and only its own pixels are kept
    (mod: those whose ground point is in its tile); one of each kind there is (the tiles about it that are wall, the sides open to
@@ -166,11 +166,11 @@ class DefenceArt{
     const put=(m,x,y,feet,piece,part)=>{if(m)this.pieces.push({prop:true,img:m.img,px:x+m.dx,py:y+m.dy,y:feet,piece,part,fade:fade.get(Math.floor(y/T)*W+Math.floor(x/T))})};
     // (an east or west gate: its wall's column; the wall's end south of it stands over its way, so those tiles' pictures thin while
     // you stand in it (fade: the way's box, px; drawScene))
-    // (and its gatehouse's doorway, toward you, cut through those tiles' pictures as through its own: holes, a tile's the doorway's
-    // arch, plan px)
+    // (and its gatehouse's doorway, toward you at its walk's height, cut through those tiles' pictures as through its own: holes, a
+    // tile's the doorway's arch, plan px)
     const sideCol=g=>g.side==='W'?g.x+g.w-1:g.x,fade=new Map(),holes=new Map();
     for(const g of L.gates){if(g.side==='N'||g.side==='S')continue;const rx=sideCol(g),z=D.wallRow(D.at(g.x,g.y)).z,box={x0:g.x*T-6,y0:g.y*T,x1:(g.x+g.w)*T+6,y1:(g.y+g.h)*T+3},A=D.row(D.at(g.x,g.y)).arch,
-        X0=wide&&g.side==='W'?-T:0,X1=wide&&g.side==='E'?2*T:T,hole=A&&{x:rx*T+Math.round((X0+X1-A[0])/2),y:(g.y+g.h)*T+2-A[1],A};
+        X0=wide&&g.side==='W'?-T:0,X1=wide&&g.side==='E'?2*T:T,hole=A&&{x:rx*T+Math.round((X0+X1-A[0])/2),y:(g.y+g.h)*T+2-A[1]-z,A};
       for(let k=0;k*T<z;k++)for(const x of wide?[g.x,g.x+1]:[rx]){fade.set((g.y+g.h+k)*W+x,box);if(hole)holes.set((g.y+g.h+k)*W+x,hole)}}
     // (its towers that stand: each one's row, the wall it stands in, how far out of it and how high)
     // (on a wide plan a tower stands on its whole tile of the map: T its side, (x, y) its first tile)
@@ -239,10 +239,12 @@ class DefenceArt{
       /* (over its way a gatehouse of its row's recipe across the wall's width, its doorway in its face toward you, as a north or
          south one's arch: whoever stands in the way stands in it, seen through its doorway (the owner, 2026-12-06: "The tower at side
          should have door way facing forward the camera and it should cover unit sprite portion. If the sprite too short then extend
-         it": till then a walk across it at the wall's height, and he stood on it in plain sight)) */
-      const A=row.arch,PS=SETTLE_ART.pass,ax=rx*T+Math.round((X0+X1-(A?A[0]:0))/2),c={T:gh,row,wall:w,look,gw:X1-X0-6,z:w.z+row.rise,deck:wide?w.z:0,crown:(...a)=>crown(w,...a,true)};
-      if(A)part(DefenceArt.dark(A[0],gh+5,PS.veil,PS.veil),ax,far-3,near-9,'veil');
-      put(DefenceArt.mod(gk+'|x'+[g.h,X0,X1,broken].join()+(S.shut?'s':''),128,env,face(w),walk(w),box=>DefenceArt.gates[row.look](c,(n,x0,x1,...r)=>box(n,X0+3+x0,X0+3+x1,...r)),null,A?(q,ox,oy)=>DefenceArt.arch(q,Math.round(ox+(X0+X1-A[0])/2),Math.round(oy+gh+2)-A[1],A,broken?0:S.shut?A[1]-3:5):null),rx*T,far,near+2.2,null,'over');
+         it": till then a walk across it at the wall's height, and he stood on it in plain sight). Its doorway's sill at the walk's
+         height, onto the walk south of it, the way under it still open (2026-12-07: "it should connect to the battlements the ground
+         still passable"; it was at the ground), the gatehouse as high as it needs over it: SETTLE_ART.lintel) */
+      const A=row.arch,PS=SETTLE_ART.pass,ax=rx*T+Math.round((X0+X1-(A?A[0]:0))/2),c={T:gh,row,wall:w,look,gw:X1-X0-6,z:w.z+Math.max(row.rise,A?A[1]+SETTLE_ART.lintel:0),deck:wide?w.z:0,crown:(...a)=>crown(w,...a,true)};
+      if(A)part(DefenceArt.dark(A[0],A[1],PS.veil,PS.veil),ax,near+2-A[1]-w.z,near-9,'veil');
+      put(DefenceArt.mod(gk+'|x'+[g.h,X0,X1,broken].join()+(S.shut?'s':''),128,env,face(w),walk(w),box=>DefenceArt.gates[row.look](c,(n,x0,x1,...r)=>box(n,X0+3+x0,X0+3+x1,...r)),null,A?(q,ox,oy)=>DefenceArt.arch(q,Math.round(ox+(X0+X1-A[0])/2),Math.round(oy+gh+2)-A[1]-w.z,A,broken?0:S.shut?A[1]-3:5):null),rx*T,far,near+2.2,null,'over');
       if(nt&&nt.row.banner)part(mkc(9,15,q=>DefenceArt.banner(q,1,1,S.col,S.dev)),e<0?rx*T+X0-no-9:rx*T+X1+no,far-T/2-nt.z+3,far-T/2,'flag')}
     for(let y=0;y<W;y++)for(let x=0;x<W;x++)if(ring(x,y)&&!fore(x,y)&&!aslant(x,y)&&rowAt(x,y).watch&&!L.towers.some(t=>t.x===x&&t.y===y)&&hs(x,y,S.seed+77)<SETTLE_ART.sentry)this.sentries.push({sentry:true,x:x*T+T/2,y:(y+1)*T+.5,z:rowAt(x,y).z+SETTLE_ART.back,dir:hs(x,y,S.seed+78)<.5?1:-1,ph:hs(x,y,S.seed+79)*6})}
 }

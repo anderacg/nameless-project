@@ -29,8 +29,9 @@ const SCENE_ZOOM=2;
    south a px of its height (engine/model.js SUN, the buildings' own); pass: a gate's passage (the owner, 2026-12-06: "Make gate more
    realistic like transparent not dark"): its floor's dark [at the arch, at its far end], its veil's mid way and a side gate's
    floor's (alpha: the road and whoever stands in it show through); gap: a parapet's top between its merlons, this many tones
-   under theirs (seen from above a battlement is its blocks, the gaps between them dark) */
-const SETTLE_ART={fade:.35,sentry:.07,crest:6,back:3,strip:4,earth:{town:.42,country:.78},tree:[32,20],sun:[.6,.15],pass:{floor:[.24,.08],veil:.12,side:.14},gap:2};
+   under theirs (seen from above a battlement is its blocks, the gaps between them dark); lintel: an east or west gate's gatehouse
+   stands at least this far over its doorway, which is at its walk's height (px; 2026-12-07) */
+const SETTLE_ART={fade:.35,sentry:.07,crest:6,back:3,strip:4,earth:{town:.42,country:.78},tree:[32,20],sun:[.6,.15],pass:{floor:[.24,.08],veil:.12,side:.14},gap:2,lintel:6};
 /* a plan's shape (scene/trace.js; doc/FORTIFICATIONS_DESIGN.md §5). TRACE.round: how square a round plan is (2 a circle); size: a
    walled shape's core, a share of its kind's (a yard is tight); mid: a tower at a side's middle stands that many tiles clear of the others.
    SETTLEMENT.trace: the shape by kind (any), and a culture's own for a kind; none: the cut square. streets: a shape's ways (none: the
