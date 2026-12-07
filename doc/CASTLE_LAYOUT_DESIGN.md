@@ -107,7 +107,7 @@ The owner, 2026-12-07: "Can you have more layout variations? Not just fix to a p
 
 ### 4.1 The arrangement: which wards, and how they are joined
 
-Six for each kind. The land chooses first, then the culture, then the seed (§4.4).
+Six for each kind, all to be built (the owner, 2026-12-07: "All, I love them all!"). The land chooses first, then the culture, then the seed (§4.4).
 
 **Castles** (`variants-castle.png`)
 
@@ -252,4 +252,4 @@ A new suite, `castleplan`, on seeds 1 to 3:
 2. **Re-records.** Steps 1, 2, 3, 5 and 6 move roads and lots, so `worldprint` values must be re-recorded. W6 and the four generator sums already wait for the same answer.
 3. **The keep's size.** Recommended: a castle's keep grows from 4 to 6 tiles wide so it stands over the towers. The other choice is to keep 4 and lower the towers.
 4. **The citadel's place.** Recommended: at a back corner in its own ward. The other choice is the middle of the city, as today.
-5. **Which arrangements first.** Recommended after A: the Spur and the Water castle, the Ringwork and the Horde ring, and the River town, since most holdings stand by water or rock (water lies in the plan's square at 35 of the 49 holdings of seed 1). The rest follow a row at a time.
+5. **Which arrangements first.** **Answered** (the owner, 2026-12-07: "All, I love them all!"): all eighteen are built. Their order within steps 5 and 6: after A, the Spur and the Water castle, the Ringwork and the Horde ring, and the River town, since most holdings stand by water or rock (water lies in the plan's square at 35 of the 49 holdings of seed 1); then the rest, a row at a time.
