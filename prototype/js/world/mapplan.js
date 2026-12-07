@@ -195,7 +195,7 @@ class MapPlan{
     for(const g of gs){const [x0,y0]=this.row(g.side,g.a,-1),[x1,y1]=this.row(g.side,g.a+g.w-1,0),x=Math.min(x0,x1),y=Math.min(y0,y1),ns=g.side==='N'||g.side==='S';
       for(let i=0;i<g.w;i++){const [rx,ry]=this.row(g.side,g.a+i,0);ring[ry*S+rx]=0}
       const road=g.pri===0;/* (a great road's: its gate and the towers beside it are the greater types, data/defences.js base.road) */
-      this.gates.push({side:g.side,a:g.a,x,y,w:ns?g.w:2,h:ns?2:g.w,road});if(this.wall>0)for(const q of [g.a-1,g.a+g.w]){const [tx,ty]=this.row(g.side,q,0);this.towers.push({x:tx,y:ty,gate:true,road})}}
+      this.gates.push({side:g.side,a:g.a,x,y,w:ns?g.w:2,h:ns?2:g.w,road});if(this.wall>0)for(const q of [g.a-1,g.a+g.w]){const [tx,ty]=this.row(g.side,q,0);this.towers.push({x:tx,y:ty,gate:true,road,gi:this.gates.length-1})}}
     // (no wall on a road: every other tile of a road's path under its line an open way too)
     // (but one that is no way through (a road passing a corner's outer tile): its wall stays, and the road's tile is not shut: pass)
     const rd=MapPlan.roads(),gaps=new Set(this.gaps);for(let i=0;i<S*S;i++)if(ring[i]){const w=this.tile(i%S,(i/S)|0);if(rd[w]&1)gaps.add(w)}{const all=[...gaps];this.gaps=this.through(all);this.pass=all.filter(w=>!this.gaps.includes(w))}
@@ -219,8 +219,12 @@ class MapPlan{
     const free=(x,y,gap)=>this.at(x,y)&&!this.towers.some(q=>Math.abs(q.x-x)<gap&&Math.abs(q.y-y)<gap);
     // (a gate's tower within TOWN_WALL.byGate half tiles of one of its shape's (a corner's, a side's) gives way to it, that its gate's tower (the owner,
     // 2026-12-06: "make sure tower, walls battlements are correctly places and not overlap": Highmoor's south-east gate's stood
-    // half within its corner's drum))
-    for(const [x,y,gap=2] of this.shape.towers){if(!this.at(x,y))continue;const d=q=>Math.max(Math.abs(q.x-x),Math.abs(q.y-y));this.towers=this.towers.filter(q=>!q.gate||!d(q)||d(q)>=X.byGate);if(free(x,y,gap))this.towers.push({x,y})}
+    // half within its corner's drum), but not its own gate's other (gi) where it stands on one of them; a side's (one with its own
+    // gap, gap > 2) gives way to a gate's, so each gate keeps both
+    // (the owner, 2026-12-07: "Make sure all snap to grid": 24 of 62 gates stood with one tower, Frosthelm's north with a side's
+    // taken out for and then not raised either, its other gate tower within its gap)
+    for(const [x,y,gap=2] of this.shape.towers){if(!this.at(x,y))continue;const d=q=>Math.max(Math.abs(q.x-x),Math.abs(q.y-y));
+      if(gap>2){if(this.towers.some(q=>q.gate&&d(q)<X.byGate))continue}else{const own=new Set(this.towers.filter(q=>q.gate&&!d(q)).map(q=>q.gi));this.towers=this.towers.filter(q=>!q.gate||!d(q)||d(q)>=X.byGate||own.has(q.gi))}if(free(x,y,gap))this.towers.push({x,y})}
     for(let y=0;y<S;y++)for(let x=0;x<S;x++){if(!this.at(x,y))continue;let n=0;for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]])if(this.at(x+i,y+j)||this.gates.some(g=>x+i>=g.x&&x+i<g.x+g.w&&y+j>=g.y&&y+j<g.y+g.h))n++;if(n<2&&free(x,y,X.apart))this.towers.push({x,y,end:true})}
     this.crown()}
   // (its one great tower: the one nearest a northern corner of its rim, as its own plan's)

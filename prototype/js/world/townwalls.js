@@ -85,8 +85,11 @@ class TownWall{
     for(const o of DefenceArt.octas(p)){const w=o.a*1.1;mark(ox+(o.x-w)/2-X.side,oy+(o.y-o.a)/2-X.tower,w+2*X.side,o.a+X.tower+X.foot)}
     // (and its moat's tiles: no bush or reed stands in its water, MapPlan#ditch)
     if(p.moat)for(const v of p.moat.water.concat(p.moat.bridge,p.moat.fill)){const x=v%MW,y=(v-x)/MW;mark(x*TILE,y*TILE,TILE,TILE)}}
-  // (a ring raised or changed (router.js holdShut): its band kept clear on the painter's plan, and its chunks painted again)
-  static repaint(r){if(!r||typeof WorldArt==='undefined')return;const A=WorldArt,c=TOWN_WALL.clear;if(A.plan){for(const i of r.shut.concat(r.gates)){const x=i%MW,y=(i-x)/MW;A.plan.clear.fill((x-c)*TILE,(y-c)*TILE,(2*c+1)*TILE,(2*c+1)*TILE)}
+  // (a ring raised or changed (router.js holdShut): its band kept clear on the painter's plan, and its chunks painted again; with
+  // other gates, the plan made again, its roads led through them (gfx/worldart.js wallLead), and their speed (RoadBand))
+  static repaint(r){if(!r||typeof WorldArt==='undefined')return;const A=WorldArt,c=TOWN_WALL.clear;
+    if(A.plan&&A.plan.gsig!=null&&A.plan.gsig!==wallSig(wallGates())){A.plan=null;if(typeof RoadBand!=='undefined')RoadBand.touch()}
+    if(A.plan){for(const i of r.shut.concat(r.gates)){const x=i%MW,y=(i-x)/MW;A.plan.clear.fill((x-c)*TILE,(y-c)*TILE,(2*c+1)*TILE,(2*c+1)*TILE)}
       if(A.plan.wall)TownWall.picOf(r.plan.t,(x,y,w,h)=>A.plan.wall.fill(x|0,y|0,w,h))}
     const a=PX.WN_APRON+TILE*(c+1)+TOWN_WALL.rise.tower;A.forget(r.x0*TILE-a,r.y0*TILE-a,(r.x1+1)*TILE+a,(r.y1+1)*TILE+a)}
   // (is tile (tx, ty) one of a ring's walls: SHUT's bit 4, router.js)

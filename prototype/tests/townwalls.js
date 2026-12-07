@@ -84,6 +84,18 @@ Kit.suite(({ok,info})=>{
   const h=t.townBy('Ashford'),r=t.TownWall.of(h),mx=(r.x0+r.x1)/2,my=(r.y0+r.y1)/2;
   ok(r.shut.every(i=>t.SHUT[i]&4)&&r.gates.every(i=>!(t.SHUT[i]&4)),h.name+' ('+(r.x1-r.x0+1)+' × '+(r.y1-r.y0+1)+' tiles): its walls shut ('+r.shut.length+' tiles), its gates open ('+r.gates.length+')');
   {const onPath=new Set((t.WM.roads||[]).flatMap(q=>q.path));ok(r.gates.some(i=>onPath.has(i)),'a gate on a road’s own path through its wall');
+   /* (each road painted straight through its gate's middle (gfx/worldart.js wallLead; the owner, 2026-12-07: "make sure ... the
+      gates are connected to road correctly"): at a gate a tile wide, the road as painted from half a tile in to a tile out, its
+      middle within 2 px of the gate's; till then up to 10 px off it at 57 of 62, crossing the wall aslant) */
+   {const AP={tramples:[]};t.artGenPlan(AP,()=>{},true);const O={N:[0,-1],S:[0,1],W:[-1,0],E:[1,0]},bad=[];let n=0;
+    for(const z of walled){const p=plan(z);for(const g of p.gates){if((g.side==='N'||g.side==='S'?g.w:g.h)!==2)continue;n++;const [cx,cy]=p.px(g.x+g.w/2,g.y+g.h/2),[ux,uy]=O[g.side];
+      for(const s of [-8,0,8,16]){const [qx,qy,d]=t.artRoadNear(AP,cx+ux*s,cy+uy*s),a=Math.abs((qy-cy)*ux-(qx-cx)*uy);if(d>12||a>2){bad.push(z.name+' '+g.side+' '+s+': '+(d>12?'none':a.toFixed(1)+' px'));break}}}}
+    ok(n>20&&!bad.length,'each road painted straight through its gate’s middle ('+n+' gates a tile wide'+(bad.length?'; not: '+bad.slice(0,4).join(', '):'')+')')}
+   // (each gate between both its towers, but where a corner's stands a tile off one side, its tower there (MapPlan#stand; till
+   // 2026-12-07 a side's tower took a gate's place and was then not raised either: 24 of 62 with one)
+   {let n=0;const one=[];for(const z of walled){const p=plan(z);p.gates.forEach(g=>{n++;const W=g.side==='N'||g.side==='S'?g.w:g.h;
+      for(const q of [g.a-1,g.a+W]){const [x,y]=p.row(g.side,q,0);if(p.towers.some(o=>o.x===x&&o.y===y))continue;if(!p.shape.towers.some(([a,b,gap=2])=>gap<=2&&Math.max(Math.abs(a-x),Math.abs(b-y))<X.byGate))one.push(z.name+' '+g.side)}})}
+    ok(n&&!one.length,'each of '+n+' gates between its two towers, or a corner’s'+(one.length?'; not: '+one.slice(0,4).join(', '):''))}
    // (closed all round: from outside, its middle reached only through a gate or an open way, even stepping corner to corner)
    const leak=walled.filter(z=>{const q=t.TownWall.of(z),wall=new Set(q.shut.concat(q.gates)),seen=new Set(),st=[[q.x0-1,q.y0-1]];
      while(st.length){const [x,y]=st.pop(),i=y*MW+x;if(x<q.x0-1||y<q.y0-1||x>q.x1+1||y>q.y1+1||x<0||y<0||x>=MW||y>=t.MH||seen.has(i)||wall.has(i)||!t.walkTile(i)||t.SHUT[i]&2)continue;seen.add(i);if(x===z.tx&&y===z.ty+1)return true;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(dx||dy)st.push([x+dx,y+dy])}return false});
