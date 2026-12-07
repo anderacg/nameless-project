@@ -1080,7 +1080,26 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  bank, its wall stepped round water or rock: MapPlan#bank, step) and moves none of these: with TOWN_WALL.bank and step null
 //  all sixteen are as now (this harness keeps the walls off, and no road is led otherwise for them). The battle suites' fights
 //  begin on this world: see their own notes)
-const EXPECT={W1:'31d126ee',W2:'67030e2c',W3:'2ec843c1',W4:'ff72307b',W5:'c680a116',W6:'532434b8',W7:'54fe9ce2',W8:'e82e9035',B2:'bc61e3f0'};
+// (W1, W3-W8 and B2 re-recorded 2026-12-07 once more, on purpose, with the owner's leave ("Please complete 3 as well": step 3 of
+//  doc/CASTLE_LAYOUT_DESIGN.md, whose section 9 Q2 the owner answered "Yes, go with your recommendations": steps 1, 2, 3, 5 and
+//  6 may re-record this suite), on Linux Chromium: a fort's and a castle's plan. Each is laid out by a plan fitted to its land
+//  before any lot stands (data/castleplans.js CASTLE_PLANS, world/castleplan.js CastlePlan): the keep at the back, its houses
+//  and inner works in slots against the curtain, a court kept clear, its works outside before the gate, one road in by the
+//  gatehouse and the others led round or stopped (world/lots.js Layout.byPlan, keepWay; world/streets.js; world/mapplan.js).
+//  Each value for those reasons:
+//  - W1 31d126ee to 5b797ddd: the tiles (a planned holding's street to its gatehouse, the roads led round its curtain, its
+//    works' tracks);
+//  - W3 2ec843c1 to 6b888ecc: the holdings (a fort's and a castle's lots in their plan's slots: 49 holdings, 575 lots);
+//  - W4 ff72307b to 6e1603db: the land claimed (reckoned along those roads, streets and tracks: 30539 tiles);
+//  - W5 c680a116 to 79bb0343: the painted world (those lots' ground, the roads and tracks as they now run);
+//  - W6 532434b8 to 1802222b: the three views (fee3aad0 4f4a1992 bfbc2cee cab25a87 bbd45bc9 ecaad1c6 to 52f8e0bf c79d98e2
+//    27673497 20b9947e 37703085 0a6fcad4);
+//  - W7 54fe9ce2 to 167563d9 and B2 bc61e3f0 to 1a241d7b: the saves (those lots and each centre's plan are in them);
+//  - W8 e82e9035 to 7fffcee5: the movers' places (their ways run by the roads and lots as they now stand).
+//  W2 and the generator's sums held (the land and its deposits are as they were), rts 1, 2 and 44 too. Checked: with
+//  CASTLE_PLANS.on false all sixteen are as recorded before. Measured twice, the same. The battle suites' fights begin on this
+//  world: see their own notes)
+const EXPECT={W1:'5b797ddd',W2:'67030e2c',W3:'6b888ecc',W4:'6e1603db',W5:'79bb0343',W6:'1802222b',W7:'167563d9',W8:'7fffcee5',B2:'1a241d7b'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold

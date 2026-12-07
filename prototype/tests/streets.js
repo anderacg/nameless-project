@@ -29,13 +29,13 @@ Kit.suite(({ok,info})=>{
  const built=H.flatMap(z=>z.lots.filter(l=>l.k!=='nook'&&(onHeart(z,l)||(l.plots||[]).some(([x,y])=>onHeart(z,{x,y,n:1})))).map(l=>z.name+' '+l.k));
  ok(!built.length,'nothing is built on it, no field tilled: '+(built.join(', ')||'none'));
  const hn=nooks.filter(({z,l})=>onHeart(z,l));
- ok(hn.length>20&&hn.every(({z,l})=>HT[z.kind].nooks.includes(l.type))&&big.every(z=>z.lots.some(l=>l.k==='nook'&&l.type==='well'&&onHeart(z,l))),hn.length+' small things on the hearts, each of its kind’s own; a well on every town’s and city’s');
+ ok(hn.length>20&&hn.every(({z,l})=>(t.CastlePlan.of(z)||{row:HT[z.kind]}).row.nooks.includes(l.type))&&big.every(z=>z.lots.some(l=>l.k==='nook'&&l.type==='well'&&onHeart(z,l))),hn.length+' small things on the hearts, each of its kind’s own (a planned fort’s or castle’s: its plan’s); a well on every town’s and city’s');
  for(const z of H)cnt[z.layout.form]=(cnt[z.layout.form]||0)+1;
  ok(H.every(z=>FM[z.layout.form]&&z.layout.form===t.lotForm(z))&&Object.keys(cnt).length>=3,'each took a form of the table’s: '+JSON.stringify(cnt));
  ok(H.every(z=>t.holdingCulture(z)!=='ashgor'||z.layout.form==='ring')&&H.every(z=>z.layout.form!=='street'||t.lotWays(z)===2),'the Horde’s in a ring; along the street only where one road runs through');
- const sh=H.filter(z=>z.layout.form==='street').flatMap(z=>z.lots.filter(l=>l.k==='house')),sb=sh.filter(l=>t.lotRoadBy(l.x,l.y,l.n)===0).length;
- ok(sh.length>8&&sb/sh.length>=.5,'a street’s houses stand beside its road, the rest in the row behind (the slot grid): '+sb+' of '+sh.length);
- const share=f=>{const a=H.filter(z=>z.layout.form===f).flatMap(z=>z.lots.filter(l=>l.k==='house'));return a.length?a.filter(l=>t.lotRoadBy(l.x,l.y,l.n)===0).length/a.length:0};
+ const sh=H.filter(z=>z.layout.form==='street'&&!t.CastlePlan.of(z)).flatMap(z=>z.lots.filter(l=>l.k==='house')),sb=sh.filter(l=>t.lotRoadBy(l.x,l.y,l.n)===0).length;
+ ok(sh.length>8&&sb/sh.length>=.5,'a street’s houses stand beside its road, the rest in the row behind (the slot grid; a planned fort’s or castle’s stand against its curtain): '+sb+' of '+sh.length);
+ const share=f=>{const a=H.filter(z=>z.layout.form===f&&!t.CastlePlan.of(z)).flatMap(z=>z.lots.filter(l=>l.k==='house'));return a.length?a.filter(l=>t.lotRoadBy(l.x,l.y,l.n)===0).length/a.length:0};
  ok(share('ring')<share('market')-.15,'a ring’s stand round its heart, not along the road: '+Math.round(share('ring')*100)+'% of them beside one, '+Math.round(share('market')*100)+'% of a market’s');
  ok(H.every(z=>z.layout.housing()>=(z.pop||z.T.pop0)),'and every holding still houses its people');
  // ---- no door on the water (lotWet: Wardenhall's smithy stood on a river's spit, its smith in the stream)

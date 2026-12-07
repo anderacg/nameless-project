@@ -28,7 +28,9 @@ const lotDrop=(t,l)=>Layout.of(t).drop(l);
 function occReserve(fresh){if(!fresh&&typeof Outposts!=='undefined')Outposts.reserve();for(const c of CAMP_SPOTS)for(let j=-2;j<=1;j++)for(let i=-1;i<=2;i++)if(!OCC[(c.ty+j)*MW+c.tx+i])OCC[(c.ty+j)*MW+c.tx+i]=-2;
   for(const t of TOWNS){const b=centreBox(t);for(let y=b.y;y<b.y+b.n+2;y++)for(let x=y<b.y+b.n?b.x:t.tx-1;x<(y<b.y+b.n?b.x+b.n:t.tx+2);x++)if(x>=0&&y>=0&&x<MW&&y<MH&&!OCC[y*MW+x])OCC[y*MW+x]=-2;
     // (and its heart, the open ground before its gate: LOT_HEART)
-    const h=heartBox(t);if(h)for(let y=h.y;y<h.y+h.h;y++)for(let x=h.x;x<h.x+h.w;x++)if(x>=0&&y>=0&&x<MW&&y<MH&&!OCC[y*MW+x])OCC[y*MW+x]=-2}}
+    const h=heartBox(t);if(h)for(let y=h.y;y<h.y+h.h;y++)for(let x=h.x;x<h.x+h.w;x++)if(x>=0&&y>=0&&x<MW&&y<MH&&!OCC[y*MW+x])OCC[y*MW+x]=-2;
+    // (a planned castle's ways too, from its gate to its court and on to its keep's door: world/castleplan.js)
+    const P=CastlePlan.of(t);if(P)for(const v of P.free)if(!OCC[v])OCC[v]=-2}}
 // bandits keep their distance from the estates: no estate's building or field within BANDIT_GAP tiles of a bandit camp or hideout
 // (estates avoid the camps and hideouts there are; hideouts are placed after the estates and avoid them, sites.js)
 const BANDIT_GAP=8;
@@ -331,7 +333,8 @@ const LOT_FORM={own:{ashgor:'ring'},street:.6};
 // (its heart's box, tiles, and what it is; its middle, as a lot's middle is reckoned)
 // (on the slot grid, LOT_GRID: cw cells wide at least and its centre's width, a cell more where that leaves it off the slots'
 // columns; a lane, a row and a lane deep. w, h: tiles, before the grid)
-const heartBox=t=>{const H=LOT_HEART[t.kind];if(!H)return null;if(!LOT_GRID.on)return{k:H.k,x:t.tx-(H.w>>1),y:t.ty+1,w:H.w,h:H.h};
+// (a planned fort's or castle's: its plan's court, world/castleplan.js)
+const heartBox=t=>{const H=LOT_HEART[t.kind];if(!H)return null;const P=CastlePlan.of(t);if(P)return{k:H.k,x:P.court.x,y:P.court.y,w:P.court.w,h:P.court.h};if(!LOT_GRID.on)return{k:H.k,x:t.tx-(H.w>>1),y:t.ty+1,w:H.w,h:H.h};
   const b=centreBox(t),c=LOT_GRID.cell;let w=Math.max(b.n,H.cw*c);if((w-b.n)%(2*c))w+=c;return{k:H.k,x:b.x-((w-b.n)>>1),y:t.ty+1,w,h:LOT_GRID.rows+1}};
 const heartMid=t=>{const b=heartBox(t);return b?[b.x+b.w/2-.5,b.y+b.h/2-.5]:centreMid(t)};
 // (the roads that end at it: its ways in; the form its houses take)
@@ -404,11 +407,12 @@ class Layout{
   /* laying it out */
   init(){
     const t=this.t;
-    if(t.lots)t.lots.slice().forEach(l=>this.drop(l));t.lots=[];landFresh();occReserve();this.laying=true;
-    const R=seeded(t.seed*977+13),n0=centreN(t),cx=t.tx-(n0>>1),cy=t.ty-n0+1;
+    if(t.lots)t.lots.slice().forEach(l=>this.drop(l));t.lots=[];landFresh();occReserve();this.laying=true;this.ways=[];
+    // (a fort or a castle by its plan, world/castleplan.js: P, kept with its centre's lot (p); null: none)
+    const R=seeded(t.seed*977+13),n0=centreN(t),cx=t.tx-(n0>>1),cy=t.ty-n0+1,P=CastlePlan.fit(t);
     // the centre stands on the holding's own tile, its gate on its front row where the roads end: parties arrive there and set out
     // (g: laid out on the slot grid, LOT_GRID: its roads' streets may be laid under a saved game's lots, roadsToGates)
-    this.add(Object.assign({k:'centre',type:typeFor(t,'centre',R),x:cx,y:cy,n:n0,lv:1,seed:t.seed*31+7,st:'built'},LOT_GRID.on?{g:1}:{}));
+    this.add(Object.assign({k:'centre',type:typeFor(t,'centre',R),x:cx,y:cy,n:n0,lv:1,seed:t.seed*31+7,st:'built'},LOT_GRID.on?{g:1}:{},P?{p:P.rec}:{}));
     // a port town's harbour before its houses (they would take the shore its people walk to: a League port's docks on its own sea)
     if(t.style==='port'&&bldLv(t,'port')&&!this.estateLot('port'))t.bld.port=0;
     // the buildings of its inner estates by the centre (a market or a brewery's yard a 64 px cell: before the houses take the room)
@@ -418,13 +422,16 @@ class Layout{
     // (2 tiles past its ring: a road through its ring, as a hamlet's track may lay one)
     // (as its form has them stand, LOT_FORMS: round its heart, along its roads or in a ring; a form with no room left for all its
     // people: the rest round its centre. Its heart's own small things first, of its streets' count)
-    const pop=t.pop||t.T.pop0,form=LOT_FORMS[this.form=lotForm(t)],hn=((LOT_HEART[t.kind]||{}).nooks||[]).length;let room=this.housing(),tries=0;
-    const stand=F=>{for(const [g,want,ring] of [['open',pop*1.1,t.T.ring],['forest',pop,t.T.ring],['open',pop,t.T.ring+2]])for(tries=0;room<want&&tries++<t.T.tries;){const type=typeFor(t,'house',R),n=lotSize(type),p=lotSpot(t,n,g,1,ring,R,{gap:'row',jit:.8,front:true,form:F,mid:F.heart?heartMid(t):null});if(!p)continue;this.add({k:'house',type,x:p[0],y:p[1],n,lv:1,seed:Math.floor(R()*1e6),st:'built'});room=this.housing()}};
+    const pop=t.pop||t.T.pop0,form=LOT_FORMS[this.form=lotForm(t)],hn=(P?P.row.nooks:(LOT_HEART[t.kind]||{}).nooks||[]).length;let room=this.housing(),tries=0;
+    const stand=F=>{for(const [g,want,ring] of [['open',pop*1.1,t.T.ring],['forest',pop,t.T.ring],['open',pop,t.T.ring+2]])for(tries=0;room<want&&tries++<t.T.tries;){const type=typeFor(t,'house',R),n=lotSize(type),p=P?P.slot('house',n,R)||lotSpot(t,n,g,1,ring,R,{gap:'row',jit:.8,front:true,mid:P.fore,outside:P.out}):lotSpot(t,n,g,1,ring,R,{gap:'row',jit:.8,front:true,form:F,mid:F.heart?heartMid(t):null});if(!p)continue;this.add({k:'house',type,x:p[0],y:p[1],n,lv:1,seed:Math.floor(R()*1e6),st:'built'});room=this.housing()}};
+    // (a plan's houses: into its slots; more than it has slots: outside its gate, along the road)
     stand(form);if(room<pop)stand(LOT_FORMS.round);
     // the gaps along its streets: a small thing a tile each by the road (LOT_STREET.nook)
-    for(let i=hn,N=LOT_STREET.nook[t.kind]|0;i<N;i++){const p=LOT_GRID.on&&this.nookSpot(R)||lotSpot(t,1,'open',1,t.T.ring,R,{gap:'row',jit:.8,front:true,street:true});if(!p)break;this.add({k:'nook',type:typeFor(t,'nook',R),x:p[0],y:p[1],n:1,lv:1,seed:Math.floor(R()*1e6),st:'built'})}
-    // then the works outside
-    for(const k of Object.keys(ESTATES))if(!INNER.includes(k)&&bldLv(t,k)&&!this.estateLot(k,R))t.bld[k]=0;
+    for(let i=hn,N=LOT_STREET.nook[t.kind]|0;i<N;i++){const p=LOT_GRID.on&&this.nookSpot(R)||!P&&lotSpot(t,1,'open',1,t.T.ring,R,{gap:'row',jit:.8,front:true,street:true});if(!p)break;this.add({k:'nook',type:typeFor(t,'nook',R),x:p[0],y:p[1],n:1,lv:1,seed:Math.floor(R()*1e6),st:'built'})}
+    // then the works outside (a planned one's that till no fields first, each keeping its way to the road, keepWay: they stand
+    // before its one gate, and its farm and fields, from its wall to the river, shut its port off from the gate's road: Dunrak's)
+    const works=Object.keys(ESTATES).filter(k=>!INNER.includes(k));if(P)works.sort((a,b)=>(PLOTS[a]?1:0)-(PLOTS[b]?1:0));
+    for(const k of works){if(!bldLv(t,k))continue;const l=this.estateLot(k,R);if(!l)t.bld[k]=0;else if(P)this.keepWay(l,P)}
     // and the tracks to them
     // (a new world's, laid out in TOWNS' order: every holding's once the last stands, as a load lays them (occRebuild), so a
     // track keeps off a neighbour's lots laid after it: a hamlet just past a holding's estates, worldplace.js genHamlets)
@@ -438,8 +445,8 @@ class Layout{
     if(all)RingRoads.sync()}
   // (a small thing's tile on the slot grid: beside a building of its own, on its front row, the nearest its heart, a road by it
   // nearer (LOT_GRID.nook); never before a door or on the gate's column. Null: none free)
-  nookSpot(R){const t=this.t,[mx,my]=heartMid(t),N=LOT_GRID.nook;let best=null,bs=1e9;
-    for(const l of this.list){if(!lotBuilt(l)||l.k==='centre')continue;for(const x of [l.x-1,l.x+l.n]){const y=l.y+l.n-1,up=occAt(x,y-1);if(x===t.tx||up>0&&lotBuilt(LOT[up])||!lotFits(t,x,y,1,'open','row')||!lotWalks(t,x,y,1))continue;
+  nookSpot(R){const t=this.t,[mx,my]=heartMid(t),N=LOT_GRID.nook,P=CastlePlan.of(t);let best=null,bs=1e9;
+    for(const l of this.list){if(!lotBuilt(l)||l.k==='centre')continue;for(const x of [l.x-1,l.x+l.n]){const y=l.y+l.n-1,up=occAt(x,y-1);if(x===t.tx||P&&!P.stands(x,y)||up>0&&lotBuilt(LOT[up])||!lotFits(t,x,y,1,'open','row')||!lotWalks(t,x,y,1))continue;
       const s=Math.hypot(x-mx,y-my)-(lotRoadBy(x,y,1)<=1?N.road:0)+R()*LOT_GRID.jit;if(s<bs){bs=s;best=[x,y]}}}
     return best}
   // (its heart's small things (LOT_HEART nooks), stood once its tracks are laid (its roads meet on its heart: a well stood before
@@ -449,15 +456,26 @@ class Layout{
   heartNooks(){const t=this.t,H=LOT_HEART[t.kind],b=heartBox(t);if(!H||!b)return;const [mx,my]=heartMid(t),C=[],R=seeded(t.seed*617+11);
     for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)C.push({x,y,d:Math.hypot(x-mx,y-my)});
     const fits=c=>{const i=c.y*MW+c.x,was=OCC[i];if(c.used||was>0||c.x===t.tx)return false;OCC[i]=0;const ok=lotFits(t,c.x,c.y,1,'open',false)&&lotWalks(t,c.x,c.y,1);OCC[i]=was;return ok};
-    for(const type of H.nooks){const c=C.slice().sort((p,q)=>type==='well'?p.d-q.d:q.d-p.d).find(fits);if(!c)continue;
+    for(const type of (CastlePlan.of(t)||{row:H}).row.nooks){const c=C.slice().sort((p,q)=>type==='well'?p.d-q.d:q.d-p.d).find(fits);if(!c)continue;
       c.used=true;this.add({k:'nook',type,x:c.x,y:c.y,n:1,lv:1,seed:Math.floor(R()*1e6),st:'built'})}}
   // the tracks to its outer estates no way comes near, the nearest its gate first (estTrack); the last
   // holding's done (a new world's holdings are laid out in TOWNS' order), the graph and the land reckoned with them (tracksDone).
   // more: others are to come (a save's lots put back: occRebuild)
   tracks(more){
     const t=this.t,d=l=>Math.abs(l.x-t.tx)+Math.abs(l.y-t.ty);
+    for(const v of this.ways||[])if(OCC[v]===-2)OCC[v]=0;this.ways=[];
     for(const l of this.list.filter(l=>ESTATES[l.k]&&!INNER.includes(l.k)).sort((a,b)=>d(a)-d(b)||a.id-b.id))estTrack(t,l);
     if(!more&&t===TOWNS[TOWNS.length-1])tracksDone()}
+  // (a planned one's work keeps a way to a road: the tiles of the shortest one from before its door, clear of its curtain and its
+  // ditch, are kept free as its court's are (OCC -2) till the tracks are laid (tracks), so no work or field placed after it
+  // shuts it in. LOT_TRACK.keep: the tiles searched at most)
+  keepWay(l,P){const t=this.t,o=P.out,s=(l.y+l.n)*MW+l.x+(l.n>>1),fr=new Map([[s,-1]]),Q=[s],
+      ok=i=>{const x=i%MW,y=(i-x)/MW;return x>0&&y>0&&x<MW-1&&y<MH-1&&(x<o.x0||x>o.x1||y<o.y0||y>o.y1)&&!OCC[i]&&passable(tiles[i])&&tiles[i]!==T_FORD&&DEP_AT[i]<0&&walkTo(t,x,y)};
+    if(!ok(s))return;
+    for(let h=0;h<Q.length&&h<LOT_TRACK.keep;h++){const i=Q[h];if(tiles[i]===T_ROAD){for(let v=fr.get(i);v>=0;v=fr.get(v)){OCC[v]=-2;this.ways.push(v)}return}
+      for(const d of [MW,-1,1,-MW]){const j=i+d;if(!fr.has(j)&&ok(j)){fr.set(j,i);Q.push(j)}}}}
+  // (a new house's place: a planned one's in a free slot, else outside its gate; else by its centre)
+  houseSpot(n,R){const t=this.t,P=CastlePlan.of(t);return P?P.slot('house',n,R)||lotSpot(t,n,'open',1,9,R,{gap:'row',jit:.8,mid:P.fore,outside:P.out}):lotSpot(t,n,'open',1,9,R,{gap:'row',jit:.8})}
   // the box round its inner lots: the town, which fields and outer works keep clear of
   innerBox(){
     let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
@@ -470,18 +488,25 @@ class Layout{
   // line a tile out. Its buildings stand close now, and its works stood where its ring would: Brinewatch's lumber camp three
   // tiles north of its keep, its wall across its ferry's lane, 2026-12-07)
   wallBox(){
-    const b=this.innerBox(),t=this.t;if(!b)return b;
+    const b=this.innerBox(),t=this.t,P=b&&CastlePlan.of(t);if(!b)return b;
+    // (a planned one's: its plan's own curtain)
+    if(P)return{x0:P.box.x0-1,y0:P.box.y0-1,x1:P.box.x1+1,y1:P.box.y1+1};
     if(LOT_GRID.on&&wallOf(t)>0&&typeof MapPlan!=='undefined'){const q=MapPlan.pad({x0:Math.min(b.x0,t.tx),y0:b.y0,x1:Math.max(b.x1,t.tx),y1:Math.max(b.y1,t.ty+1)},MapPlan.size(t));return{x0:q.x0-1,y0:q.y0-1,x1:q.x1+1,y1:q.y1+1}}
     return{x0:b.x0-2,y0:b.y0-2,x1:b.x1+2,y1:b.y1+2}}
   // the best free spot for an estate's building of n x n tiles (lotSpot): an inner one by the centre (near: within 6 tiles first),
   // an outer one beyond the walls on land that suits it (lotFits by its key: landFits), not far round, where its fields have room,
   // a port town's harbour on its own sea
   estateSpot(k,n,R,near){
-    const t=this.t,wb=this.wallBox();
+    const t=this.t,wb=this.wallBox(),P=CastlePlan.of(t);
+    // (a planned fort's or castle's inner work: into a slot of its plan, by the wall it likes; none left: outside its gate)
+    if(P&&INNER.includes(k))return P.slot(k,n,R)||lotSpot(t,n,'open',1,Math.max(9,t.T.ring),R,{estate:true,gap:'row',mid:P.fore,outside:P.out});
     // (an inner work round its heart; no room there: round its centre, as before the heart)
     if(INNER.includes(k)){const by=mid=>near&&lotSpot(t,n,'open',1,6,R,{estate:true,gap:'row',mid})||lotSpot(t,n,'open',1,Math.max(9,t.T.ring),R,{estate:true,gap:'row',mid});return by(heartMid(t))||by(null)}
-    const O={estate:true,gate:true,outside:wb&&{x0:wb.x0-1,y0:wb.y0-1,x1:wb.x1+1,y1:wb.y1+1},fields:PLOTS[k]?k:null,sea:k==='port'&&t.style==='port'},far=k==='port'&&t.style==='port'?20:12;
-    return LOT_GRID.on&&LOT_GRID.out&&!O.sea&&lotSpot(t,n,k,3,far,R,{...O,lat:true})||lotSpot(t,n,k,3,far,R,O)}
+    // (a planned one's works: counted from before its gate, so they stand along the road there where their land allows)
+    const O={estate:true,gate:!P,mid:P?P.fore:null,outside:wb&&{x0:wb.x0-1,y0:wb.y0-1,x1:wb.x1+1,y1:wb.y1+1},fields:PLOTS[k]?k:null,sea:k==='port'&&t.style==='port'},far=k==='port'&&t.style==='port'?20:12;
+    const spot=O=>LOT_GRID.on&&LOT_GRID.out&&!O.sea&&lotSpot(t,n,k,3,far,R,{...O,lat:true})||lotSpot(t,n,k,3,far,R,O);
+    // (none before its gate: round its centre, as before the plans: Tidewatch's harbour, its sea behind it)
+    return spot(O)||P&&spot({...O,mid:null})||null}
   // place an estate's building (and keep its fields): inner ones near the centre, outer ones on their ground beyond the walls;
   // at: the tile chosen for it (when you place it yourself); st: 'built' or 'building'
   estateLot(k,R,at,st){
@@ -536,7 +561,7 @@ function fieldsFor(t,l,k,most=PLOTS[k],have=[],no=null){
    pasture's pens round its barn)}); the painted roads (roadPaint) marked along it. Laid at the end of a holding's layout
    (Layout init) and for an estate built later (estateLot); taken up when the world goes in again (onWorld: every new game lays
    them out alike) and laid again from a save's lots (occRebuild). Kept by map: EST_TRACKS, the tiles each laid and what they were */
-const LOT_TRACK={near:2,hill:2.2,wood:1.8,side:1.5,pull:12,road:.77,cut:1000,front:6};
+const LOT_TRACK={near:2,hill:2.2,wood:1.8,side:1.5,pull:12,road:.77,cut:1000,front:6,keep:900};
 function tracksUp(m){const L=EST_TRACKS.get(m);if(!L)return;
   for(let k=L.length-1;k>=0;k--){const r=L[k];r.laid.forEach((i,j)=>{m.kind[i]=r.was[j];m.feat[i]=r.fe[j]})}m.roads=m.roads.filter(r=>!r.est);EST_TRACKS.delete(m);if(m===WM)wayRechart()}
 // (the tracks laid: the way graph charted again with them (router.js wayRechart) and the land reckoned again over them (territory.js
@@ -579,7 +604,8 @@ function estTrack(t,l){
   // (clear of its walls (world/ringroads.js; the owner, 2026-12-07: "make it like a real castle layout": a gate stood wherever a
   // track crossed them): no track through their line nor along it, it joins a road outside; a work within them keeps within.
   // But by a postern (MapPlan#foots, plan.foot): a work's track comes in there, and on to a way within)
-  const pl=RingRoads.planOf(t),inn=!!pl&&pl.side(l.y*MW+l.x)<0,off=i=>!!pl&&(inn?pl.side(i)>=0:pl.side(i)<0?!pl.foot.size:!pl.clear(i)&&!pl.foot.has(i));
+  // (and out of every other holding's planned curtain, world/castleplan.js: a work of Brinewatch's had its track through Tidewatch's corner)
+  const pl=RingRoads.planOf(t),oth=CastlePlan.others(t),inn=!!pl&&pl.side(l.y*MW+l.x)<0,off=i=>oth.some(p=>p.near(i,1))||!!pl&&(inn?pl.side(i)>=0:pl.side(i)<0?!pl.foot.size:!pl.clear(i)&&!pl.foot.has(i));
   const road=i=>{const [x,y]=xy(i);return K[i]===T_ROAD&&!(Fe[i]&32)&&walkTo(t,x,y)},way=i=>road(i)&&!off(i),free=i=>{const [x,y]=xy(i),k=K[i];return x>0&&y>0&&x<MW-1&&y<MH-1&&passable(k)&&k!==T_ROAD&&k!==T_FORD&&!OCC[i]&&DEP_AT[i]<0&&walkTo(t,x,y)&&!off(i)};// (never over a vein or a fishing ground: resources.js)
   const side=i=>passable(K[i])&&OCC[i]<=0,step=(a,b)=>{const [ax,ay]=xy(a),[bx,by]=xy(b),dx=bx-ax,dy=by-ay;return Math.abs(dx)<=1&&Math.abs(dy)<=1&&(!dx||!dy||side(a+dx)&&side(a+dy*MW))};
   for(let y=fy-C.near;y<=fy+C.near;y++)for(let x=fx-C.near;x<=fx+C.near;x++)if(x>=0&&y>=0&&x<MW&&y<MH&&way(y*MW+x))return null;
@@ -641,16 +667,19 @@ const housingFull=t=>Layout.of(t).full();
 /* placing a building by hand: a ghost follows the pointer, snapped to the grid, green where it may stand, red where not */
 function placeRule(k){return k==='house'||INNER.includes(k)?{g:'open',inner:true,gap:'row'}:{g:k,inner:false,gap:true}}
 function placeOk(t,k,x,y,n){
-  const r=placeRule(k),ti=TOWNS.indexOf(t);for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(LAND[(y+j)*MW+x+i]!==ti)return false;
+  const r=placeRule(k),ti=TOWNS.indexOf(t),P=r.inner&&CastlePlan.of(t),o=P&&P.out,slot=P&&P.takes(x,y,n);for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(LAND[(y+j)*MW+x+i]!==ti)return false;
   if(r.inner&&LOT_GRID.on&&n>1&&!gridOn(t,x,y,n))return false;// (in a slot: LOT_GRID)
+  if(P&&!slot&&x<=o.x1&&x+n-1>=o.x0&&y<=o.y1&&y+n-1>=o.y0)return false;// (within a plan's curtain: in a slot of its plan, world/castleplan.js)
   if(!lotFits(t,x,y,n,r.g,r.gap)||!lotWalks(t,x,y,n))return false;if(PLOTS[k]&&fieldsFor(t,{x,y,n},k).length<PLOTS_AT[k](1))return false;// room for its fields
   if(ESTATES[k]&&nearBandits(x+n/2-.5,y+n/2-.5,BANDIT_GAP+n/2+(PLOTS[k]?3:0)))return false;// too near a bandit camp or hideout
-  const [cx,cy]=r.inner?centreMid(t):[t.tx,t.ty-1],d=Math.hypot(x+n/2-.5-cx,y+n/2-.5-cy);if(d>(r.inner?handReach(n):k==='port'&&t.style==='port'?20:13))return false;
+  const [cx,cy]=r.inner?centreMid(t):[t.tx,t.ty-1],d=Math.hypot(x+n/2-.5-cx,y+n/2-.5-cy);if(!slot&&d>(r.inner?handReach(n):k==='port'&&t.style==='port'?20:13))return false;
   if(!r.inner){const wb=wallBox(t);if(wb&&x+n>wb.x0-1&&x<=wb.x1+1&&y+n>wb.y0-1&&y<=wb.y1+1)return false}return true;
 }
 // (how far from its centre a building of the holding's own may be placed by hand; its free slots on the grid, [x, y] each)
 const handReach=n=>LOT_GRID.on&&n>1?LOT_GRID.hand:10;
-function placeSlots(t,k,n){const o=[];if(!LOT_GRID.on||n<2||!placeRule(k).inner)return o;const b=centreBox(t),c=LOT_GRID.cell,w=LOT_GRID.rows,h=LOT_GRID.hand+n;
+function placeSlots(t,k,n){const o=[];if(!LOT_GRID.on||n<2||!placeRule(k).inner)return o;const b=centreBox(t),c=LOT_GRID.cell,w=LOT_GRID.rows,h=LOT_GRID.hand+n,P=CastlePlan.of(t);
+  // (a planned one's: its plan's free slots first)
+  if(P){for(const [x,y] of P.slots(n))if(placeOk(t,k,x,y,n))o.push([x,y]);if(o.length)return o}
   for(let y=t.ty-n+1-Math.ceil(h/w)*w;y<=t.ty+h;y+=w)for(let x=b.x-Math.ceil(h/c)*c;x<=b.x+h;x+=c)if(placeOk(t,k,x,y,n))o.push([x,y]);return o}
 // the lot's top-left tile for a pointer at world pixel (wx, wy): the pointer at its middle
 // (t, k: a building of the holding's own goes into the slot nearest it, LOT_GRID)

@@ -6,8 +6,8 @@
    - each road's path (WM.roads' path) runs by its new way; as the generator laid it: gen {path, line}, which the plans read
      (MapPlan.pathOf), so a plan never changes with what is led;
    - its line (the painted road) is cut where it ran on to the wall and under it, and the new stretch joined to it; what ran
-     on within the walls stays, a lane to the wall;
-   - the tiles: the new stretch road, the old one outside open ground where no other road runs on it.
+     on within the walls stays, a lane to the wall (but within a planned curtain, world/castleplan.js: gone too);
+   - the tiles: the new stretch road, the old one outside (and within a planned curtain) open ground where no other road runs on it.
    Laid before the estates' tracks (lots.js Layout init, occRebuild), which keep clear of the walls (estTrack); again when a
    ring's line or ways change (sync, mark: in play, router.js holdShut; and at a new world's end, once its hearts' wells and
    stalls stand, so nothing is led again in play for those). Kept by map (RING_ROADS: what it laid and what for), never saved: a loaded
@@ -36,8 +36,13 @@ const RingRoads={busy:false,
     by.forEach((L,ri)=>{const rd=m.roads[ri],P=rd.path,n=P.length,
         C=L.map(({l,p})=>l.fwd?{lo:l.lo,hi:l.hi,tiles:l.tiles,l,p}:{lo:n-1-l.hi,hi:n-1-l.lo,tiles:l.tiles.slice().reverse(),l,p}).sort((a,b)=>a.lo-b.lo).filter((c,k,A)=>!k||c.lo>A[k-1].hi),out=[];
       let at=0;for(const c of C){for(let k=at;k<c.lo;k++)out.push(P[k]);out.push(...c.tiles);at=c.hi+1}for(let k=at;k<n;k++)out.push(P[k]);
-      const path=out.filter((v,k)=>!k||v!==out[k-1]),on=new Set(path),gone=new Set();for(const c of C)for(let k=c.lo;k<=c.hi;k++)if(!on.has(P[k])&&c.p.side(P[k])>=0)gone.add(P[k]);
-      let line=rd.line.flatMap(l=>RingRoads.cut(l,gone));for(const c of C)if(c.l.link.length)line=RingRoads.join(line,RingRoads.bends([c.l.at,...c.l.link]));
+      // (a planned curtain's (world/castleplan.js): what ran on within goes too, no lane across its yard to a wall; its line cut
+      // a tile wide there, as a line aslant runs beside its tiles)
+      const path=out.filter((v,k)=>!k||v!==out[k-1]),on=new Set(path),gone=new Set(),wide=new Set();
+      for(const c of C)for(let k=c.lo;k<=c.hi;k++){const v=P[k],inn=c.p.side(v)<0;if(on.has(v)||inn&&!c.p.plan)continue;gone.add(v);
+        if(inn)for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const w=v+j*MW+i;if(w>=0&&w<MW*MH&&!on.has(w)&&c.p.side(w)<0)wide.add(w)}}
+      for(const v of gone)wide.add(v);
+      let line=rd.line.flatMap(l=>RingRoads.cut(l,wide));for(const c of C)if(c.l.link.length)line=RingRoads.join(line,RingRoads.bends([c.l.at,...c.l.link]));
       rd.gen={path:P,line:rd.line};rd.path=path;rd.line=line;cuts.push([rd,gone,C])});
     // (a road's tile no road runs on now: open ground; but a crossing's own, a bridge that carries no road now: WM.crossings)
     const used=new Set();for(const rd of m.roads)for(const v of rd.path)used.add(v);for(const c of m.crossings||[])for(const v of [c.i,c.j,...c.tiles])used.add(v);

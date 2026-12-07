@@ -120,7 +120,10 @@ js/data/              tables only, no game logic: races (and WILD_RACES: those n
                       questbook/ (the hand-written quests, doc/QUESTBOOK_DESIGN.md: book.js QUESTBOOK (the entries' shape), QUEST_CHECKS,
                       QUESTBOOK_OFFER; samples.js (including the local progression chain) and every themed file after it: Object.assign(QUESTBOOK, {...})),
                       dismount (DISMOUNT: a rider on foot's pace, the stun, mounting, a horse's health and its share of the hits, the throw; a thrown rider's mount bolting or fighting),
-                      bosses (BOSSES: the three bosses, their homes, numbers, phases, moves and pieces; doc/BOSSES_DESIGN.md)
+                      bosses (BOSSES: the three bosses, their homes, numbers, phases, moves and pieces; doc/BOSSES_DESIGN.md),
+                      castleplans (CASTLE_PLANS: the plans a fort or a castle is laid out by, a row an arrangement by kind: its
+                      size, its keep's place, each building's wall; the bands, what a place costs, a slot's score, the gate,
+                      the streets; doc/CASTLE_LAYOUT_DESIGN.md step 3)
 js/story/             the story system's shared parts (doc/STORY_DESIGN.md, S0–S3, S5, ST2): context.js (storyCtx: where, when, who, the
                       weather, once a frame), outcome.js (Outcome: what a choice does, declared, and its words), choice.js (Choice,
                       and ChoicePage: the one page for any happening's, thing's or place's choices), kinds.js (the kinds registry:
@@ -289,13 +292,18 @@ js/ui/march.js         the Army window's March formation tab: Field (drag your g
 js/battle/sides.js    BattleSides: per-army relationships, reinforcement budgets, participation rewards and continued NPC fights
 js/world/defences.js  Defences: a holding's defences as pieces (stretches of wall, towers, gates), each with its type of DEFENCES
                       (its own, a holding's def, else its wall level's: a tower's by its place on the ring, a great road's gate's)
+js/world/castleplan.js CastlePlan: a fort's or a castle's plan on the map, set before anything is built: its curtain's box round its
+                      keep, the keep at the back, one gatehouse and a postern, its court and ways, its slots along its walls
+                      (of, fit, make, cost, walls, slots, slot, gate, postern, bars); fitted to the land once a world, saved
+                      with its centre's lot (rec)
 js/world/mapplan.js   MapPlan: a walled holding's walls as they stand on the map, the pieces of its own plan fitted to the land: round its
                       real buildings in its culture's shape, on half tiles; a ring whole: its wall stands in water and on rock
                       (TOWN_WALL.stand), none on a building or a road; a gate where each road crosses; a round wall laid as
                       eight sides (laid, TOWN_WALL.oct); a wall a whole tile of the map deep (widen: fore, host, block) and
                       cut corners aslant (diags, zone, southAt); a moat on some (ditch, TOWN_WALL.moat); its sides as runs
                       (runsOf, run, row); the land's hand: a corner cut along a bank (bank, TOWN_WALL.bank), the wall stepped
-                      round water or rock (step, stepped, TOWN_WALL.step)
+                      round water or rock (step, stepped, TOWN_WALL.step); a planned fort's or castle's ring is its plan's
+                      box and cuts (plan)
 js/world/ringroads.js RingRoads: the roads led round a holding's walls to the gates it keeps (MapPlan's led laid on the map: each
                       road's path and painted line, the tiles; taken up and led again when a ring changes); RING_ROADS
 js/world/streets.js   TownStreets: each road's last stretch to a holding laid again as a street along its slot grid (north-south
@@ -1962,6 +1970,17 @@ Not changed (left to the owner): gear's value doubles a tier while its stats gro
 - **Measured:** the walls' tiles in water 90 to 81, on rock 13 to 6. Off (`TOWN_WALL.bank`, `step` null): the rings as before.
 - **Also:** a gate's tower south of an east or west gate is no tower's top in a fight (`Defences.gateEnd`): none is drawn there.
 - **Tests:** `townwalls` (runs, cut, step, less wall in water), `ringfight`.
+
+**A fort's and a castle's plan** (2026-12-07; castle step 3, doc/CASTLE_LAYOUT_DESIGN.md §3, §4.2 and §7; the owner: "make it like a real castle layout", "Please complete 3 as well"; `data/castleplans.js` `CASTLE_PLANS`, `world/castleplan.js` `CastlePlan`).
+- **The plan first.** Fitted to the land once a world, before any lot stands (`CastlePlan.fit`): the curtain's box on the slot grid round the keep, the gatehouse, the court, the ways, the slots. The keep stays on the holding's tile, at the back of its plan: a fort's hall across from its gate, a castle's keep in a ward of its own at a back corner.
+- **Inside.** Along each wall a band (`band`): a yard and a slot's depth. The court is what the bands leave before the keep; nothing is built on it but its well, nor on its ways (gate to court, court to the keep's door). Each building takes the best free slot by the wall it likes (`walls`, `CastlePlan#slot`, `CASTLE_PLANS.slot`); what finds none stands before the gate.
+- **The seed and the land** (`make`, `cost`, `CASTLE_PLANS.fit`): every front, size and mirror is tried and the cheapest taken (water, rock, a brook, other holdings' land, a bridge, a front turned from its greater road); the seed picks among equals, and each corner's cut, the gate's and the postern's place. Too wet, or no dry gate: no plan, the fitted ring as before (Brinewatch). Clear of every other walled holding's wall by `fit.ring` (`CastlePlan.walls`).
+- **Roads** (`world/streets.js`): each road's last stretch round the curtain to the gatehouse and in by the ways only (`CASTLE_PLANS.street`); other holdings' streets, led roads and tracks keep out.
+- **The wall** (`world/mapplan.js`): the plan's box and cuts, nothing grown or moved; step 2's bank and step still apply; a cut corner on a bridge is made square.
+- **Works outside** (`world/lots.js` `estateSpot`, `keepWay`, `LOT_TRACK.keep`): counted from before the gate; works with no fields first, each keeping a way to a road; a harbour with no place there, round the centre.
+- **Saved** with the centre's lot (`p`); a save from before the plans keeps its fitted ring. `CASTLE_PLANS.on` false: as before the plans.
+- **Measured (the test world):** 13 of 14 forts and castles planned; every house and inner work in a slot within the curtain, no work within.
+- **Tests:** `tests/castleplan.js` (the test world and two generated worlds), `tests/streets.js`, `tests/estates.js`, `tests/lots.js`, `tests/townwalls.js`, `tests/lotgrid.js`.
 
 **No walls inside the walls** (2026-12-07; the owner: "remove the wall that embeded in the holding buildings sprites"). A walled holding's centre (its keep, citadel or a culture's own) drew its own curtain and towers, so they stood inside the map's real ring. Now `lotSpec` (`world/lots.js`) marks a centre `ring` when the map draws its walls (`TOWN_WALL.on`, `wallOf(h)>0`); a model given `ring` takes no `fort` and draws no capital's curtain (`engine/buildmodels.js` `opts` and the citadel; `build-ashgor.js`, `build-karn.js`, `build-sylvan.js`). Without the map's walls, or at an unwalled holding, the centres keep their own as before. Tested in `townwalls`: a ringed keep has a bare keep's parts in every culture, and a ringed capital fewer than its walled self.
 - **Measured after:** every gate a tile wide has its painted road within 2 px of its middle from half a tile in to a tile out (`townwalls`). What is left: a road that turns off along the wall right after its gate, an estate's track that ends just outside, and several roads through one wide gate, each through its own tile of it.

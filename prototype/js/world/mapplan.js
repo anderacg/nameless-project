@@ -51,8 +51,11 @@ class MapPlan{
     // (a round wall: eight sides, its corners cut TOWN_WALL.oct of its shorter side deep, an odd count of half tiles as a city's)
     const deep=b=>{const n=Math.min(b.x1-b.x0+1,b.y1-b.y0+1);return oct?Math.max(3,Math.round(n*2*X.oct)|1):TR.corners?Math.min(SETTLEMENT.cut[t.kind]||0,n>>1):0};
     // (a building of its own left in its line once it is grown, moved and cut: held too, and laid again, TOWN_WALL.hold times at most)
-    this.more=[];for(let n=0;;n++){this.steps=[];let b=this.box(),g=0;for(;g<=X.grow&&!this.has(this.form(b,deep(b)));g++)b={x0:b.x0-1,y0:b.y0-1,x1:b.x1+1,y1:b.y1+1};
-      let cut=g>X.grow?0:deep(b);b=this.off(b,cut);const h0=this.held,w0=this.wetOut,d=this.dryOff(b,cut);
+    // (a planned fort's or castle's, world/castleplan.js: its plan's own box and corners, its buildings put into it before; its
+    // land's rules after, as any ring's: bank, step, a corner a road crosses or clips. Nothing is grown, moved or held)
+    const P=this.plan=CastlePlan.of(t);
+    this.more=[];for(let n=0;;n++){this.steps=[];let b=P?Object.assign({},P.box):this.box(),g=0;if(P)this.held=P.held();for(;!P&&g<=X.grow&&!this.has(this.form(b,deep(b)));g++)b={x0:b.x0-1,y0:b.y0-1,x1:b.x1+1,y1:b.y1+1};
+      let cut=P?P.cuts.slice():g>X.grow?0:deep(b);if(!P)b=this.off(b,cut);const h0=this.held,w0=this.wetOut,d=P?b:this.dryOff(b,cut);
       // (set off the water: its corners cut again by its new size, grown again a tile or two till that shape holds its
       // buildings; else where it was (2026-12-06: Elderglen's grew six tiles a side, its cut corners on its neighbours' fields))
       if(d!==b){let e=d;const ok=q=>!cut||this.has(this.form(q,deep(q)));for(let k=0;k<TOWN_WALL.dry.grow&&!ok(e);k++)e={x0:e.x0-1,y0:e.y0-1,x1:e.x1+1,y1:e.y1+1};
@@ -67,7 +70,7 @@ class MapPlan{
       cut=this.bank(b,cut);this.step(b,cut);
       let r=this.lay(b,cut);if(r.bad.length||r.clip.length){let c2=cs(r,cut);if(!this.has(this.form(b,c2)))c2=cs({bad:r.bad,clip:[]},cut);
         r=this.lay(b,c2);if(r.bad.length)this.lay(b,cs({bad:r.bad,clip:[]},c2))}
-      const hit=n<X.hold?this.inLine():[];if(!hit.length)break;this.more.push(...hit)}
+      const hit=!P&&n<X.hold?this.inLine():[];if(!hit.length)break;this.more.push(...hit)}
     this.gateways();this.stand();this.widen();Defences.cut(this);this.def=new Defences(this,wall,cul);
     // (on the map: the tiles its walls shut (a building in its line shuts its own), each gate's and open way's own, and its rim's
     // box, tiles. Every other tile of its line a walker could cross (a run of wall not built, a stream or a shore shallow enough to
@@ -257,6 +260,8 @@ class MapPlan{
     // (the corner a tile of the map is by, c half tiles of it: 0 nw, 1 ne, 2 se, 3 sw; -1 none)
     const by=(w,c)=>{const lx=2*(w%MW-ox),ly=2*(Math.floor(w/MW)-oy),W=lx-R.x0<=c+1,E=R.x1-lx-1<=c+1,N=ly-R.y0<=c+1,So=R.y1-ly-1<=c+1;return N&&W?0:N&&E?1:So&&E?2:So&&W?3:-1};
     const c=B.c,bad=[],clip=[],own=k=>B.cs?B.cs[k]:c;for(const q of cross){q.g=this.gateAt(q.w);if(q.g||!c)continue;const k=B.cs?[0,1,2,3].find(k=>own(k)&&by(q.w,own(k))===k):by(q.w,c);if(k>=0&&own(k)&&!bad.includes(k))bad.push(k)}
+    // (nor a cut corner's wall on a bridge, which may carry no road now: square too (Silverbough's and Wardenhall's, 2026-12-07))
+    if(c){const bs=MapPlan.bridges();for(let i=0;i<S*S;i++)if(ring[i]){const w=this.tile(i%S,(i/S)|0);if(w<0||!bs[w])continue;const k=B.cs?[0,1,2,3].find(k=>own(k)&&by(w,own(k))===k):by(w,c);if(k>=0&&own(k)&&!bad.includes(k))bad.push(k)}}
     if(TOWN_WALL.diag)for(const w of clips){const k=by(w,1);if(k>=0&&!own(k)&&!clip.includes(k))clip.push(k)}
     return{bad,clip}}
   // (its gates and open ways, from its crossings)
@@ -330,7 +335,9 @@ class MapPlan{
       w.shut=true;if(w.g)w.g.shut=true;for(const v of w.ws)shut.add(v);todo.forEach((a,k)=>{const l=L[k];a.led=true;this.led.push(l.rec);way(l.way);for(const v of l.gone)this.drop.add(v)})}
     for(const v of [...this.drop])if(W.has(v))this.drop.delete(v);
     // (its works' posterns first (foots); then its own where one is left it)
-    if(G.postern>this.foots(gs,ways,G)){const open=ways.filter(w=>!w.shut),far=w=>Math.min(...open.map(o=>dist(o.ws[0],w.ws[0]))),c=ways.filter(w=>w.shut&&w.g).sort((a,b)=>far(b)-far(a)||a.ws[0]-b.ws[0])[0];if(c){c.g.postern=true;c.postern=true}}
+    if(G.postern>this.foots(gs,ways,G)){const open=ways.filter(w=>!w.shut),far=w=>Math.min(...open.map(o=>dist(o.ws[0],w.ws[0]))),c=ways.filter(w=>w.shut&&w.g).sort((a,b)=>far(b)-far(a)||a.ws[0]-b.ws[0])[0];if(c){c.g.postern=true;c.postern=true}
+      // (none left it: its plan's own, in its back wall, world/castleplan.js)
+      else{const w=this.plan?this.plan.post:-1,g=w>=0&&passable(tiles[w])&&!MapPlan.built(w)&&this.gateAt(w);if(g){gs.push(Object.assign(g,{pri:2,ws:[w],postern:true}));ways.push({g,ws:[w],pri:2,postern:true})}}}
     // (ways: each as it ends, for the tests: {ws, pri, as: 'main', 'kept' (no way round), 'postern' or 'shut'})
     this.ways=ways.map(w=>({ws:w.ws,pri:w.pri,as:main.includes(w)?'main':w.postern?'postern':w.shut?'shut':'kept'}));
     return shut}
@@ -382,11 +389,12 @@ class MapPlan{
     for(let j=-o;j<=o&&c;j++)for(let i=-o;i<=o;i++){const a=x+i,b=y+j;if(a>=0&&b>=0&&a<MW&&b<MH&&this.side(b*MW+a)<=0){c=false;break}}C.set(v,c);return c}
   /* (a shut way's road led round (rule): from its own way outside, one of the first TOWN_WALL.round.from tiles of it clear of
      the wall (out a tile dearer each), to the nearest tile of a way kept (W), over ground clear of the wall, open to walk, no
-     water, ford or bridge, nothing built or sown, no vein, within round.reach tiles of its rim; four ways, a turn round.turn
+     water, ford or bridge, nothing built or sown, no vein, within round.reach tiles of its rim, out of every other
+     holding's planned curtain (world/castleplan.js: Ashford's led track ran through Wardenhall's); four ways, a turn round.turn
      dearer, a tile of an old road round.road. A tile of its way that is a kept way already (round.seek tiles out at most): it
      joins there and no more is laid. In: a way kept within its walls instead (rule: a loop outside), over its inside. Null: no
      way round) */
-  around(A,W,In){const R=TOWN_WALL.round,ok=In?v=>this.side(v)<0:v=>this.clear(v),rd=MapPlan.roads(),bs=MapPlan.bridges(),B=this.rim,x0=this.ox+(B.x0>>1)-R.reach,y0=this.oy+(B.y0>>1)-R.reach,w=((B.x1-B.x0)>>1)+2+2*R.reach,h=((B.y1-B.y0)>>1)+2+2*R.reach;
+  around(A,W,In){const R=TOWN_WALL.round,oth=this.oth||(this.oth=CastlePlan.others(this.t)),ok=In?v=>this.side(v)<0:v=>this.clear(v)&&!oth.some(p=>p.bars(v,1)),rd=MapPlan.roads(),bs=MapPlan.bridges(),B=this.rim,x0=this.ox+(B.x0>>1)-R.reach,y0=this.oy+(B.y0>>1)-R.reach,w=((B.x1-B.x0)>>1)+2+2*R.reach,h=((B.y1-B.y0)>>1)+2+2*R.reach;
     const out=A.out,end=A.O.slice(A.k,A.e+1),done=(j,link)=>{const [c,i,hi=A.hi]=W.get(link.length?link[link.length-1]:out[j]),on=c.slice(i+1);
       return{rec:{ri:A.a.ri,fwd:A.a.fwd,lo:A.k-j,hi,at:out[j],link,tiles:link.concat(on)},way:out.slice(j).reverse().concat(link,on),gone:out.slice(0,j).concat(end)}};
     let s=0;while(s<out.length&&!ok(out[s]))s++;if(s>=out.length)return null;
