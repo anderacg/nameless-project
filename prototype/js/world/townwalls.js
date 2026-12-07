@@ -81,7 +81,7 @@ class TownWall{
   static picOf(t,mark){const r=TownWall.of(t);if(!r)return;const p=r.plan,S=p.S,X=TOWN_WALL.rise,h=TILE/2,[ox,oy]=p.px(0,0),tall=new Uint8Array(S*S);
     for(const g of p.gates)for(let y=g.y;y<g.y+g.h;y++)for(let x=g.x;x<g.x+g.w;x++)if(x>=0&&y>=0&&x<S&&y<S)tall[y*S+x]=1;
     for(let i=0;i<S*S;i++){const up=p.block[i]||tall[i]?X.tower:p.ring[i]||p.fore[i]?X.wall:0;if(up)mark(ox+(i%S)*h-X.side,oy+((i/S)|0)*h-up,h+2*X.side,h+up+X.foot)}
-    // (and its towers astride its cut corners, as high as a tower (gfx/scenedraw.js DefenceArt.octas: plan px, twice the map's))
+    // (and its towers of eight sides, at its cut corners and its walls' ends, as high as a tower (gfx/scenedraw.js DefenceArt.octas: plan px, twice the map's))
     for(const o of DefenceArt.octas(p)){const w=o.a*1.1;mark(ox+(o.x-w)/2-X.side,oy+(o.y-o.a)/2-X.tower,w+2*X.side,o.a+X.tower+X.foot)}
     // (and its moat's tiles: no bush or reed stands in its water, MapPlan#ditch)
     if(p.moat)for(const v of p.moat.water.concat(p.moat.bridge,p.moat.fill)){const x=v%MW,y=(v-x)/MW;mark(x*TILE,y*TILE,TILE,TILE)}}
@@ -95,7 +95,7 @@ class TownWall{
      half its size, by its feet, where you have seen its ground; at its land's lift, as its buildings are: drawn where it
      stands and lifted with what stands (worldterrain.js liftDraw), once (2026-12-06: its place was up by the lift already, so
      on raised ground a wall stood twice as high as its land, 88 px at Karn Hold's north) */
-  // (the towers astride its cut corners (gfx/scenedraw.js DefenceArt.octa) drawn cut away at their walk's height: those one of yours stands in, in a fight at it (their corners' places))
+  // (its towers of eight sides (gfx/scenedraw.js DefenceArt.octa) drawn cut away at their walk's height: those one of yours stands in, in a fight at it (their names))
   static cutAway(t){const f=typeof RingWorks!=='undefined'?RingWorks.live(t):null,cut=new Set();if(f)for(const m of B.units)if(m.team===0&&m.hp>0&&f.high(m.x,m.y)){const o=f.octIn(m);if(o)cut.add(o.i)}return cut}
   static ents(t,ents,cam){const r=TownWall.of(t);if(!r)return;const u=1/sceneRes(),cut=TownWall.cutAway(t);
     for(const q of TownWall.art(t,r)){const X=q.x-cam.x,Y=q.y-cam.y;if(X>VW||X+q.w<0||Y-q.up>VH||Y+q.h<0||!seenTile(q.tx,q.ty))continue;if(q.oct!=null&&(q.room>0)!==cut.has(q.oct))continue;

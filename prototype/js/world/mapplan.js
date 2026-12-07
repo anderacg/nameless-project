@@ -237,22 +237,30 @@ class MapPlan{
      into the box}: the band from c-2 to c half tiles in from the corner, counted across and down together, so as deep north to
      south as a straight stretch and joined to one square on; it lies over the line's own half tiles. zone: each half tile's
      corner +1, the square the band crosses; no fore in it) */
-  widen(){const S=this.S,ring=this.ring,B=this.B,X=TOWN_WALL,fore=this.fore=new Uint8Array(S*S),host=this.host=new Int32Array(S*S).fill(-1),block=this.block=new Uint8Array(S*S),zone=this.zone=new Uint8Array(S*S),pass=new Set(this.pass);this.diags=[];this.ends=0;
+  widen(){const S=this.S,ring=this.ring,B=this.B,X=TOWN_WALL,fore=this.fore=new Uint8Array(S*S),host=this.host=new Int32Array(S*S).fill(-1),block=this.block=new Uint8Array(S*S),zone=this.zone=new Uint8Array(S*S),pass=new Set(this.pass);this.diags=[];this.ends=0;this.caps=[];
     if(this.wall<=0||!X.deck)return;
     if(X.diag&&(TRACES[this.laid].corners||B.cs)){const cs=B.cs||[B.c,B.c,B.c,B.c];[[B.x0,B.y0,1,1],[B.x1+1,B.y0,-1,1],[B.x1+1,B.y1+1,-1,-1],[B.x0,B.y1+1,1,-1]].forEach(([x,y,sx,sy],k)=>{const c=cs[k];if(!c)return;
       const d={k,c,x,y,sx,sy},cells=[];let ok=true,any=false;
       for(let v=-2;v<c&&ok;v++)for(let u=-2;u<c;u++){const i=MapPlan.cell(d,u,v,S);if(i<0){ok=false;break}cells.push(i);if(ring[i])any=true}
       if(ok&&any){this.diags.push(d);for(const i of cells)zone[i]=this.diags.length}})
-      // (a cut corner long enough for a tower astride it, a stone wall's (SETTLE_ART.octa; gfx/scenedraw.js DefenceArt.octas): that
-      // its corner's tower, the shape's two at its ends left out, so its walk runs on from the straight walls into it unbroken (the
-      // owner, 2026-12-07, of a corner's square towers at its ends: "still incorrect and look weird not connected"). A gate's stays,
-      // and its great tower where no other is left to be it. ends: how many were left out)
-      const O=SETTLE_ART.octa,row=Defences.styled(this.cul,'wall',DEFENCES.base.wall[this.wall])||{},lost=new Set();
-      for(const d of this.diags){const m=(d.c-1)>>1;d.oct=!!O&&d.c>=O.min&&(row.lv||0)>=2&&row.mat!=='stakes'&&[d.c-1-m,d.c-2-m].every(v=>{const j=MapPlan.cell(d,m,v,S);return j>=0&&ring[j]});if(!d.oct)continue;
-        const uv=q=>[d.sx>0?q.x-d.x:d.x-1-q.x,d.sy>0?q.y-d.y:d.y-1-q.y],end=([u,v])=>Math.abs(u-d.c)<=1&&v>=-2&&v<0||Math.abs(v-d.c)<=1&&u>=-2&&u<0;
-        for(const q of this.towers)if(!q.gate&&end(uv(q)))lost.add(q)}
-      const g=this.towers.find(q=>q.great),moved=!!g&&lost.has(g)&&this.towers.some(q=>!q.gate&&!lost.has(q));if(g&&!moved)lost.delete(g);
-      this.towers=this.towers.filter(q=>!lost.has(q));this.ends=lost.size;if(moved)this.crown()}
+    }
+    /* (its towers of eight sides, a stone wall's (SETTLE_ART.octa; gfx/scenedraw.js DefenceArt.octas: drawn there, walked through at
+       its walk's height; the owner's boards, 2026-12-07, "Diagonal curtain", "Corner tower" and "End tower", Codex's sheet
+       doc/concepts/structure-atlas/wall-edge-towers.png: "A diagonal wall turns east through a two-door tower. At a bluff, a
+       single-door tower closes the walk"). A cut corner SETTLE_ART.octa.min half tiles deep or more (oct): at each of its ends,
+       where it turns into a straight wall, one with a door onto each walk, in place of the shape's square tower there (the
+       owner, of the walk ending against their sides: "still incorrect and look weird not connected"); ends: [its end along the
+       wall across the top or bottom, its end along the side], each true if one stands there. A wall's end at water, rock or an
+       open way (stand: end): one with a single door onto it, in place of that tower; caps: [{x, y: its half tile, dir: the
+       walk's way from it}]. A gate's tower stays, and its great tower where no other is left to be it. ends: how many were
+       left out in all) */
+    {const O=SETTLE_ART.octa,row=Defences.styled(this.cul,'wall',DEFENCES.base.wall[this.wall])||{},stone=!!O&&(row.lv||0)>=2&&row.mat!=='stakes',lost=new Set();
+      const uv=(d,q)=>[d.sx>0?q.x-d.x:d.x-1-q.x,d.sy>0?q.y-d.y:d.y-1-q.y],at=(d,q,e)=>{const [u,v]=uv(d,q);return e?Math.abs(v-d.c)<=1&&u>=-2&&u<0:Math.abs(u-d.c)<=1&&v>=-2&&v<0};
+      for(const d of this.diags){d.oct=stone&&d.c>=O.min;if(d.oct)for(const q of this.towers)if(!q.gate&&(at(d,q,0)||at(d,q,1)))lost.add(q)}
+      if(stone)for(const q of this.towers){if(!q.end||q.gate||lost.has(q))continue;const w=[[1,0],[-1,0],[0,1],[0,-1]].filter(([i,j])=>this.at(q.x+i,q.y+j));if(w.length===1){lost.add(q);this.caps.push({x:q.x,y:q.y,dir:w[0],q})}}
+      const g=this.towers.find(q=>q.great),moved=!!g&&lost.has(g)&&this.towers.some(q=>!q.gate&&!lost.has(q));if(g&&!moved){lost.delete(g);this.caps=this.caps.filter(c=>c.q!==g)}
+      this.towers=this.towers.filter(q=>!lost.has(q));this.ends=lost.size;if(moved)this.crown();for(const c of this.caps)delete c.q;
+      for(const d of this.diags)d.ends=[0,1].map(e=>d.oct&&!this.towers.some(q=>at(d,q,e)))}
     // (its outer half: beside its line first, then a corner's own)
     for(const near of [true,false])for(let i=0;i<S*S;i++){if(!ring[i]||zone[i])continue;const x=i%S,y=(i-x)/S;if(pass.has(this.tile(x,y)))continue;
       for(const [a,b] of near?[[x^1,y],[x,y^1]]:[[x^1,y^1]]){const j=b*S+a;if(a<0||b<0||a>=S||b>=S||ring[j]||this.full[j]||fore[j]||zone[j]||this.inside(a,b))continue;fore[j]=1;host[j]=i}}

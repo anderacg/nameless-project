@@ -49,7 +49,7 @@ class MapLayout extends HoldingPlan{
     // (its wall's whole width, the map's own: MapPlan#widen, on this grid)
     {const N=S*S,here=j=>{const a=j%p.S-dx,b=(j-j%p.S)/p.S-dy;return a<0||b<0||a>=S||b>=S?-1:b*S+a};this.fore=new Uint8Array(N);this.host=new Int32Array(N).fill(-1);this.block=new Uint8Array(N);this.zone=new Uint8Array(N);
       for(let j=0;j<p.S*p.S;j++){const i=here(j);if(i<0)continue;this.fore[i]=p.fore[j];this.block[i]=p.block[j];this.zone[i]=p.zone[j];if(p.host[j]>=0)this.host[i]=here(p.host[j])}
-      this.diags=p.diags.map(d=>({...d,x:d.x-dx,y:d.y-dy}))}
+      this.diags=p.diags.map(d=>({...d,x:d.x-dx,y:d.y-dy}));this.caps=(p.caps||[]).map(c=>({...c,x:c.x-dx,y:c.y-dy}))}
     this.cutPieces();this.def=new Defences(this,this.wall,this.cul);
     // (its buildings: each lot of its own on the plan, its footprint the front of its tiles (the rows behind it its picture stands
     // over); a nook's small thing its whole tile, with no door)

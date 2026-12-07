@@ -40,17 +40,24 @@ Kit.suite(({ok,info})=>{
       for(const w of p.open){const x=w%t.MW,y=(w-x)/t.MW;for(const [i,j] of [[0,-1],[1,0],[0,1],[-1,0]]){const v=w+j*t.MW+i;if(p.side(v)===1&&t.passable(t.tiles[v])&&t.tiles[v]!==t.T_WATER&&!t.MapPlan.built(v)&&!m.bridge.includes(v))gone.push(z.name+' '+x+','+y)}}}
     ok(mo.length>0&&mo.length<st.length&&mo.every(z=>t.hash(z.tx,z.ty,M.salt)<M.share)&&!bad.length,'a moat round '+mo.length+' of the '+st.length+' stone rings, by a hash of the place: its water outside beside the wall, on dry land, no road nor building, shut on the map'+(bad.length?' (not: '+names(bad)+')':''));
     ok(!gone.length,'a bridge over it before every gate and open way'+(gone.length?' (not: '+gone.slice(0,4).join('; ')+')':''))}
-   // (a tower astride each long cut corner of stone (the owner's board "Diagonal curtain", 2026-12-07; DefenceArt.octas): at its
-   // middle, on its walk, none on a wall of stakes; drawn among the ring's pieces whole, and cut away for a fight)
-   {const X=t.SETTLE_ART.octa,all=walled.map(z=>({z,p:plan(z)})).filter(q=>q.p.diags&&q.p.diags.length),n=all.reduce((k,q)=>k+t.DefenceArt.octas(q.p).length,0),bad=[],stake=[];
-    for(const {z,p} of all)for(const o of t.DefenceArt.octas(p)){const m=(o.d.c-1)>>1,j=t.MapPlan.cell(o.d,m,o.d.c-1-m,p.S);if(o.d.c<X.min||!p.ring[j]||Math.abs(Math.abs(o.x-o.d.x*16)-Math.abs(o.y-o.d.y*16))>1e-6)bad.push(z.name);if(o.row.mat==='stakes')stake.push(z.name)}
-    const long=all.reduce((k,q)=>k+q.p.diags.filter(d=>d.c>=X.min).length,0);
-    ok(n>0&&n<=long&&!bad.length&&!stake.length,'a tower astride '+n+' of the '+long+' cut corners '+X.min+' half tiles deep or more, at its middle on its walk; none on stakes'+(bad.length||stake.length?' (not: '+bad.concat(stake).join(', ')+')':''))}
-   // (its walk runs on from the straight walls into it unbroken: no tower at its ends but a gate's, or its holding's one great
-   // tower where no other could be it (the owner, 2026-12-07: "still incorrect and look weird not connected"))
-   {const near=[],left=[];let ends=0;for(const z of walled){const p=plan(z);ends+=p.ends;for(const o of t.DefenceArt.octas(p)){const d=o.d;for(const q of p.towers){const u=d.sx>0?q.x-d.x:d.x-1-q.x,v=d.sy>0?q.y-d.y:d.y-1-q.y;
+   // (its towers of eight sides, walked through (the owner's boards, 2026-12-07, "Diagonal curtain", "Corner tower", "End tower";
+   // DefenceArt.octas): at each end of a long cut corner of stone where it turns into a straight wall, a door onto each walk, its
+   // middle on both walks; at its middle too on one SETTLE_ART.octa.mid deep or more; none on a wall of stakes)
+   {const X=t.SETTLE_ART.octa,all=walled.map(z=>({z,p:plan(z)})).filter(q=>q.p.diags&&q.p.diags.length),bad=[],stake=[],n={turn:0,mid:0};let long=0;
+    const side=(x,y)=>(Math.round(Math.atan2(y,x)/(Math.PI/4))+15)%8;
+    for(const {z,p} of all){long+=p.diags.filter(d=>d.c>=X.min).length;for(const o of t.DefenceArt.octas(p)){n[o.kind]++;const d=o.d,hx=Math.floor(o.x/16),hy=Math.floor(o.y/16),at=(a,b)=>!!p.ring[(hy+b)*p.S+hx+a];if(o.row.mat==='stakes')stake.push(z.name);
+      if(o.kind==='mid'){const m=(d.c-1)>>1,j=t.MapPlan.cell(d,m,d.c-1-m,p.S);if(d.c<X.mid||!p.ring[j]||Math.abs(Math.abs(o.x-d.x*16)-Math.abs(o.y-d.y*16))>1e-6||o.doors.join()!==[side(d.sx,-d.sy),side(-d.sx,d.sy)].join())bad.push(z.name+' mid '+d.k)}
+      else if(o.doors.length!==2||o.doors.filter(k=>k%2).length!==1||!(at(0,0)||at(-1,0)||at(0,-1)||at(-1,-1))||d.c<X.min)bad.push(z.name+' '+o.i)}}
+    ok(n.turn>=long&&!bad.length&&!stake.length,'a tower of eight sides at '+n.turn+' turns of the '+long+' cut corners '+X.min+' half tiles deep or more, a door onto each walk; at the middle of '+n.mid+' (those '+X.mid+' deep or more); none on stakes'+(bad.length||stake.length?' (not: '+bad.concat(stake).join(', ')+')':''))}
+   // (its walk runs on from the straight walls into the corner unbroken: no square tower at a long corner's turns but a gate's,
+   // or its holding's one great tower where no other could be it (the owner, 2026-12-07: "still incorrect and look weird not connected"))
+   {const near=[],left=[];let ends=0;for(const z of walled){const p=plan(z);ends+=p.ends;for(const d of p.diags.filter(d=>d.oct)){for(const q of p.towers){const u=d.sx>0?q.x-d.x:d.x-1-q.x,v=d.sy>0?q.y-d.y:d.y-1-q.y;
       if(!q.gate&&(Math.abs(u-d.c)<=1&&v>=-2&&v<0||Math.abs(v-d.c)<=1&&u>=-2&&u<0))(q.great&&!p.towers.some(r=>!r.gate&&r!==q)?left:near).push(z.name+' '+d.k)}}}
-    ok(ends>0&&!near.length,'a tower astride a cut corner its only one: its two at its ends left out ('+ends+' at all'+(left.length?'; a great tower kept, no other to be it: '+left.join(', '):'')+')'+(near.length?'; not: '+near.join(', '):''))}
+    ok(ends>0&&!near.length,'no square tower at a long corner’s turns: '+ends+' left out at all'+(left.length?'; a great tower kept, no other to be it: '+left.join(', '):'')+(near.length?'; not: '+near.join(', '):''))}
+   // (a wall's end (none on seed 1's maps: every ring closes): its tower of eight sides, one door onto its walk)
+   {const z=walled.find(z=>plan(z).diags.some(d=>d.oct)),p=plan(z),S=p.S;let c=null;for(let i=0;i<S*S&&!c;i++){if(!p.ring[i]||p.zone[i])continue;const x=i%S,y=(i-x)/S;if(p.ring[i+1]&&!p.ring[i-1]&&!p.ring[i-S]&&!p.ring[i+S])c={x,y,dir:[1,0]}}
+    const os=c?t.DefenceArt.octas({...p,diags:[],caps:[c]}):[],o=os[0],m=o&&t.DefenceArt.octa(o,'grass','stone','stone',null,'whole'),b=o&&t.DefenceArt.octa(o,'grass','stone','stone',null,'back');
+    ok(os.length===1&&o.kind==='end'&&o.doors.join()==='7'&&o.x===((c.x&~1)+1)*16&&!!m&&!!b,'a wall’s end: a tower of eight sides on its tile, its one door onto its walk (side '+(o&&o.doors)+'), drawn whole and cut away')}
    // (where it meets a river (the owner, 2026-12-07: "check if the world has river near by so it not look weird"): a moat's fill
    // is the strip of dry land between its water and a river or lake, each tile beside both, outside, shut on the map)
    {const mo=walled.filter(z=>plan(z).moat),n4=v=>[v-1,v+1,v-t.MW,v+t.MW],wet=v=>t.tiles[v]===t.T_WATER||t.tiles[v]===t.T_FORD,bad=[],fl=[];
