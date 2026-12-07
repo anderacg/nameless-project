@@ -18,6 +18,8 @@ The first playable design pairs the Knight and Captain on the same ford. Compani
 
 ## Design references
 
+![Mill Ford encounter and the approved Hedge Knight, Banner Captain, and Wayfinder artwork at two scales.](design/mill-ford-hero-sheet.jpg)
+
 - [Phone and desktop interface](design/interface.png)
 - [Expedition flow and persistent progress](design/expedition.png)
 - [Ford encounter and hero mechanics](design/ford.png)
