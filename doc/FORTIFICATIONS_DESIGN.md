@@ -4,6 +4,8 @@ Status: **steps 1 to 3 of 5 built, steps 2 and 3 in part** (2026-12-05, §7 and 
 
 **Readers:** the owner, and the agents who build on it. It builds on `doc/SETTLEMENT_DESIGN.md` (the plan, its look, its siege).
 
+**Where things stand inside the walls** (one gatehouse, the keep at the back in its own ward, buildings against the curtain) is redesigned in `doc/CASTLE_LAYOUT_DESIGN.md` (2026-12-07: designed, not built).
+
 **Words used here:**
 - A **trace** is the line a holding's wall follows on its plan.
 - A **piece** is one part of its defences that stands on the trace: a stretch, a tower or a gate.
