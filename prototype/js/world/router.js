@@ -243,7 +243,7 @@ const crossingOpen=(x,y)=>{const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);ret
    shut, as before */
 const HOLD_SHUT={n:-1,at:new Map(),ring:new Map(),held:null};
 onWorld(()=>{HOLD_SHUT.n=-1;HOLD_SHUT.at.clear();HOLD_SHUT.ring.clear();HOLD_SHUT.held=null});
-function holdShut(now){const H=HOLD_SHUT;if(!now&&H.n===WORLD_LOD.n)return;H.n=WORLD_LOD.n;const G=WM.graph;if(!G||!TOWNS.length)return;let moved=false;
+function holdShut(now){const H=HOLD_SHUT;if(!now&&H.n===WORLD_LOD.n)return;H.n=WORLD_LOD.n;RingRoads.sync();/* (a ring changed: its roads led round it again, world/ringroads.js) */const G=WM.graph;if(!G||!TOWNS.length)return;let moved=false;
   for(const t of TOWNS){const c=PATHS.holding&&t.lots?t.lots.find(l=>l.k==='centre'&&l.st!=='ruined')||null:null,s=c?lotSprite(t,c):null,k=H.at.get(t);
     if(k?k.c===c&&k.s===s&&(!c||k.x===c.x&&k.y===c.y&&k.n===c.n):!c)continue;
     if(k)for(const i of k.tiles){SHUT[i]&=~2;G.chunk.delete(wayChunkOf(G,i))}

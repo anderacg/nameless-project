@@ -1,6 +1,6 @@
 # Castle layouts: design
 
-Status: **designed, not built** (2026-12-07; the owner: "Now recheck and redesign all and make it like a real castle layout. Design and plan first."; then, of the first plans: "Can you have more layout variations? Not just fix to a perfect shapes", §4). Nothing in the game has changed for this yet.
+Status: **designed, not built** (2026-12-07; the owner: "Now recheck and redesign all and make it like a real castle layout. Design and plan first."; then, of the first plans: "Can you have more layout variations? Not just fix to a perfect shapes", §4). **Step 1 is built** (2026-12-07; the owner: "Yes, go with your recommendations and build step 1"): few gates, the other roads led round, towers at even spacing (§7). Steps 2 to 8 are not built.
 
 **Readers:** the owner, and the agents who build on it. It builds on `doc/FORTIFICATIONS_DESIGN.md`: the pieces, the types table, the cultures' styles, the moat and the siege on the map's own ring all stay. This design changes where things stand.
 
@@ -231,6 +231,17 @@ The same rules; each culture leans toward some arrangements (§4.1) and has its 
 
 Step 1 is small and fixes the three faults seen first: the gates, the paths and the towers.
 
+**Step 1 as built** (2026-12-07; `world/mapplan.js` `MapPlan#rule`, `around`, `stand`; `world/ringroads.js` `RingRoads`; `TOWN_WALL.gates`, `round`, `span`).
+- Seed 1: 62 gates became 42 on the 19 rings. 20 roads are led round; 12 rings have a postern.
+- A gate stays where the land gives no way round (water, rock, the holding's own fields). So a castle can still have more than one gatehouse (Granitegate two, Tidewatch three), and Ashford has five gates because one road leaves the city to ford a stream and comes back in.
+- A postern is a gate a tile wide with no towers; a second gatehouse was not built anywhere by choice (question 1).
+- A road that only passed through a ring is led round whole. A work's track keeps clear of the walls and joins a road outside, or comes in by a postern.
+- **The postern goes to the works first** (`MapPlan#foots`, `TOWN_WALL.foot`). No building moves in step 1, so the works still stand all round the ring. With one gate, 55 of the 106 works outside a ring on five worlds walked over twice the straight way in (1 before), one of them 83 tiles for 13. So a work with a far walk gets the postern, where its walk is shortest. A city may use its spare gates as posterns for its works, four gates in all. After: 12 of 106 walk far, the worst 30 tiles, all at forts and castles with works on three sides. Step 3 ends this by standing the works before the gate; a second postern for a castle would end it sooner, if the owner wants one.
+- What a shut road left inside the walls stays as a lane that ends at the wall. Step 3 lays the inside out anew.
+- Towers: corners, a pair at each gate, then each run of a side longer than 9 tiles cut evenly.
+- The roads are led whether the map draws its walls or not, so the tests' world is the game's.
+- Fingerprints: `worldprint` W1, W3-W8 and B2 re-recorded, each with its reason (`tests/worldprint.js`), with W6 and the four generated sums that were waiting. The battle suites' values moved with the world and are noted, not re-recorded. `rts` held.
+
 **Fingerprints.** The tests' harness keeps the map's walls off, but lots and roads are laid either way. So from step 1 the `worldprint` values that read roads will move, and from step 3 those that read lots. Each will be measured and re-recorded with its reason, where the owner allows. The battle suites and `rts` are expected to hold; that will be checked at each step.
 
 ## 8. Tests
@@ -247,6 +258,8 @@ A new suite, `castleplan`, on seeds 1 to 3:
 - **the refactor:** before step 2's new rules, each of today's 19 rings gives the same pieces from runs as from sides.
 
 ## 9. Questions for the owner
+
+All five are answered (the owner, 2026-12-07: "Yes, go with your recommendations"): the recommended choice in each.
 
 1. **A road through a castle.** Wardenhall and others have a great road on two sides. This design leads the second road round the walls to the one gatehouse (recommended: it is what real castles did; the detour is about half the ring). The other choice is a second gatehouse.
 2. **Re-records.** Steps 1, 2, 3, 5 and 6 move roads and lots, so `worldprint` values must be re-recorded. W6 and the four generator sums already wait for the same answer.

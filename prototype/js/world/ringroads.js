@@ -1,0 +1,71 @@
+'use strict';
+/* ---------- the roads led round a holding's walls (doc/CASTLE_LAYOUT_DESIGN.md §2 rule 3, step 1; the owner, 2026-12-07:
+   "make it like a real castle layout") ----------
+   A ring keeps few gates (world/mapplan.js MapPlan#rule): a road that crossed its line elsewhere is led round outside to a way
+   that is kept, as its plan says (its led). Here that is laid on the map, and taken up again:
+   - each road's path (WM.roads' path) runs by its new way; as the generator laid it: gen {path, line}, which the plans read
+     (MapPlan.pathOf), so a plan never changes with what is led;
+   - its line (the painted road) is cut where it ran on to the wall and under it, and the new stretch joined to it; what ran
+     on within the walls stays, a lane to the wall;
+   - the tiles: the new stretch road, the old one outside open ground where no other road runs on it.
+   Laid before the estates' tracks (lots.js Layout init, occRebuild), which keep clear of the walls (estTrack); again when a
+   ring's line or ways change (sync, mark: in play, router.js holdShut; and at a new world's end, once its hearts' wells and
+   stalls stand, so nothing is led again in play for those). Kept by map (RING_ROADS: what it laid and what for), never saved: a loaded
+   game leads them again from its lots. Led whether the map draws its walls or not (TOWN_WALL.on: the tests' harness lays its
+   world with them on and then keeps them off), so the roads, the tracks and all that is laid by them are the same either way ---------- */
+const RING_ROADS=new WeakMap();
+const RingRoads={busy:false,
+  // (a holding's plan if it has walls, drawn or not; null: none)
+  planOf(t){return t&&t.lots&&!t.gone&&wallOf(t)>0?MapPlan.of(t):null},
+  // (what they are led for: each walled holding's plan's key)
+  want(){return TOWNS.filter(t=>t.lots&&!t.gone&&wallOf(t)>0).map(t=>t.name+':'+MapPlan.key(t)).join(';')},
+  sig(m=WM){const s=RING_ROADS.get(m);return s?s.sig:''},
+  // (what is laid by the plans as they stand: each ring's line, its ways and its led. A lot more within a ring (a heart's well,
+  // stood once the tracks are laid: lots.js heartNooks) makes its plan anew but seldom another: then nothing is led again)
+  mark(){return TOWNS.map(t=>{const p=this.planOf(t);return p?t.name+':'+p.shut.join()+'|'+p.open.join()+'|'+p.led.map(l=>[l.ri,l.lo,l.hi,+l.fwd,l.tiles.join('.')].join(':')).join(';'):''}).join('/')},
+  // (taken up: the tiles as they were, each road as the generator laid it)
+  up(m=WM){const s=RING_ROADS.get(m);if(!s)return;for(let k=s.laid.length-1;k>=0;k--){const i=s.laid[k];m.kind[i]=s.was[k];m.feat[i]=s.fe[k]}
+    for(const rd of m.roads)if(rd.gen){rd.path=rd.gen.path;rd.line=rd.gen.line;delete rd.gen}RING_ROADS.delete(m)},
+  // (led: every walled holding's plan made afresh and its led laid. The estates' tracks must be up. A map with no walled
+  // holding is noted too: its holdings are laid out on it)
+  lead(){const m=WM;this.up(m);const sig=this.want(),s={sig,laid:[],was:[],fe:[],mark:''},by=new Map(),cuts=[];RING_ROADS.set(m,s);if(!sig){s.mark=this.mark();return}
+    MapPlan.kept=new WeakMap();
+    for(const t of TOWNS){const p=this.planOf(t);if(p)for(const l of p.led){if(!by.has(l.ri))by.set(l.ri,[]);by.get(l.ri).push({l,p})}}
+    // (each road: its stretches that give way, in its path's own order (one that would run into the one before it: left), and
+    // its line cut on the tiles it leaves outside the walls)
+    by.forEach((L,ri)=>{const rd=m.roads[ri],P=rd.path,n=P.length,
+        C=L.map(({l,p})=>l.fwd?{lo:l.lo,hi:l.hi,tiles:l.tiles,l,p}:{lo:n-1-l.hi,hi:n-1-l.lo,tiles:l.tiles.slice().reverse(),l,p}).sort((a,b)=>a.lo-b.lo).filter((c,k,A)=>!k||c.lo>A[k-1].hi),out=[];
+      let at=0;for(const c of C){for(let k=at;k<c.lo;k++)out.push(P[k]);out.push(...c.tiles);at=c.hi+1}for(let k=at;k<n;k++)out.push(P[k]);
+      const path=out.filter((v,k)=>!k||v!==out[k-1]),on=new Set(path),gone=new Set();for(const c of C)for(let k=c.lo;k<=c.hi;k++)if(!on.has(P[k])&&c.p.side(P[k])>=0)gone.add(P[k]);
+      let line=rd.line.flatMap(l=>RingRoads.cut(l,gone));for(const c of C)if(c.l.link.length)line=RingRoads.join(line,RingRoads.bends([c.l.at,...c.l.link]));
+      rd.gen={path:P,line:rd.line};rd.path=path;rd.line=line;cuts.push([rd,gone,C])});
+    // (a road's tile no road runs on now: open ground; but a crossing's own, a bridge that carries no road now: WM.crossings)
+    const used=new Set();for(const rd of m.roads)for(const v of rd.path)used.add(v);for(const c of m.crossings||[])for(const v of [c.i,c.j,...c.tiles])used.add(v);
+    const set=(i,k,f)=>{s.laid.push(i);s.was.push(m.kind[i]);s.fe.push(m.feat[i]);m.kind[i]=k;m.feat[i]=f};
+    for(const [rd,gone,C] of cuts){const great=rd.kind==='road';for(const v of gone)if(!used.has(v)&&m.kind[v]===T_ROAD)set(v,T_OPEN,m.feat[v]&~192);
+      for(const c of C)for(const v of c.l.link){const f=m.feat[v];if(m.kind[v]!==T_ROAD)set(v,T_ROAD,great?f&~128|64:f|128);else if(great&&!(f&64))set(v,T_ROAD,f&~128|64)}}
+    s.mark=this.mark();ROAD_PAINT=null;if(typeof RoadBand!=='undefined')RoadBand.touch();if(typeof WorldArt!=='undefined'&&WorldArt.plan)WorldArt.plan=null},
+  // (led again where what they were led for has changed: a ring raised or razed, a building more within one that moves its
+  // line or its ways (mark; one that does not: only noted); the estates' tracks with them, as a loaded game lays them (lots.js
+  // occRebuild). True: they were)
+  sync(){if(this.busy||typeof WM==='undefined'||!WM||!TOWNS.length||TOWNS.some(t=>!t.lots))return false;const m=WM,w=this.want(),s=RING_ROADS.get(m);
+    // (never on a map its holdings were not laid out on: a test's, another map put under them)
+    if(!s||w===s.sig)return false;if(this.mark()===s.mark){s.sig=w;return false}
+    this.busy=true;try{tracksUp(m);this.lead();for(const t of TOWNS)Layout.of(t).tracks(true);tracksDone();if(typeof WorldArt!=='undefined'&&WorldArt.forget)WorldArt.forget(0,0,MW*TILE,MH*TILE)}finally{this.busy=false}return true},
+  // (a line [x, y, ...] (tiles) cut where it runs over the tiles of gone: the pieces left, two points each or more)
+  cut(l,gone){const o=[],at=(x,y)=>gone.has(Math.floor(y)*MW+Math.floor(x));let c=[],was=at(l[0],l[1]);const end=()=>{if(c.length>=4)o.push(c);c=[]};if(!was)c.push(l[0],l[1]);
+    for(let j=2;j<l.length;j+=2){const ax=l[j-2],ay=l[j-1],x=l[j],y=l[j+1],n=Math.max(1,Math.ceil(Math.hypot(x-ax,y-ay)*5));
+      for(let q=1;q<=n;q++){const px=q===n?x:ax+(x-ax)*q/n,py=q===n?y:ay+(y-ay)*q/n,g=at(px,py);
+        if(g&&!was){if(q>1)c.push(ax+(x-ax)*(q-1)/n,ay+(y-ay)*(q-1)/n);end()}else if(!g&&was)c=[px,py];else if(!g&&q===n)c.push(x,y);
+        was=g}}
+    end();return o},
+  // (a run of tiles as a line: its ends' middles and each where it turns)
+  bends(T){const c=v=>[v%MW+.5,(v-v%MW)/MW+.5],o=[...c(T[0])];for(let k=1;k<T.length-1;k++)if(T[k]-T[k-1]!==T[k+1]-T[k])o.push(...c(T[k]));if(T.length>1)o.push(...c(T[T.length-1]));return o},
+  // (a new stretch joined to the piece of the line that ends by its start, RING_JOIN tiles at most; none: a line of its own)
+  join(line,pts){let best=RING_JOIN,bi=-1,be=0;line.forEach((l,i)=>{for(const e of [0,1]){const d=Math.hypot((e?l[l.length-2]:l[0])-pts[0],(e?l[l.length-1]:l[1])-pts[1]);if(d<best){best=d;bi=i;be=e}}});
+    if(bi<0)return line.concat([pts]);const l=line[bi],a=[];if(be)a.push(...l);else for(let j=l.length-2;j>=0;j-=2)a.push(l[j],l[j+1]);
+    line[bi]=a.concat(best<.3?pts.slice(2):pts);return line}
+};
+const RING_JOIN=1.5;
+// (a world goes in: what was led on it taken up, after the estates' tracks laid over it (lots.js, loaded before this))
+onWorld(m=>RingRoads.up(m));

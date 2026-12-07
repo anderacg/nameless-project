@@ -14,6 +14,14 @@ window.ARENA=true;// (the battle screen's own rules, on its own field: tests/har
 //  No battle file changed. Checked: with the layout rules off (the note over EXPECT in tests/worldprint.js) every case gives its
 //  recorded value. NOT re-recorded: the owner's leave was for the world's fingerprints; these wait for the owner's. As measured
 //  here, twice the same: attack 4f21e781, orders 4bb3799b; the rest held)
+// (moved again 2026-12-07, on purpose, none for a battle rule, on Linux Chromium: the owner, "Yes, go with your recommendations and
+//  build step 1". A walled holding keeps few gates, its other roads are led round the walls and its works' tracks keep clear of
+//  them or come in by a postern (step 1 of doc/CASTLE_LAYOUT_DESIGN.md; world/ringroads.js, world/mapplan.js MapPlan#rule, foots),
+//  and these fights begin on that world: what begin draws before the game's number. No battle rule changed: battle/worldbattle.js
+//  nearestOf only readies a grid no search had readied, where it threw before (tests/nofreeze.js met it); these values are the same
+//  with and without it. Checked: with the roads not led (the note over EXPECT in tests/worldprint.js) every case gives the value
+//  measured on 2026-12-06, above. NOT re-recorded: the owner's leave was for the world's fingerprints; these wait for the owner's.
+//  As measured here, twice the same: attack 1a6d033f, orders 6cb894b3; every other case gives its recorded value)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t.P,random0=Math.random,measure0=t.measureField;
   // line_drag reviewed after the ranged-facing fix: hero moveTo receives the ghost's face, not turn:false.
   // Attack/orders messages now identify the enemy formation by its safe group name.

@@ -60,7 +60,7 @@ function roadsToGates(){
 }
 function occRebuild(){roadsToGates();tracksUp(WM);ROAD_PAINT=null;OCC.fill(0);for(const k in LOT)delete LOT[k];for(const t of TOWNS)if(t.lots){t.lots=t.lots.filter(l=>l.k!=='wall');const c=t.lots.find(l=>l.k==='centre');if(!c||t.tx<c.x||t.tx>=c.x+c.n||t.ty<c.y||t.ty>=c.y+c.n||c.type!==typeFor(t,'centre',Math.random))t.lots=null}// (older layouts are laid out again)
   for(const t of TOWNS)for(const l of t.lots||[]){if(l.st==='ruin')l.st='ruined';// (older saves)
-    LOT[l.id]=l;l.town=t.name;occMark(l,l.id,true);lotN=Math.max(lotN,l.id+1)}occReserve(true);for(const t of TOWNS)if(t.lots)Layout.of(t).tracks(true);tracksDone()}
+    LOT[l.id]=l;l.town=t.name;occMark(l,l.id,true);lotN=Math.max(lotN,l.id+1)}occReserve(true);RingRoads.lead();for(const t of TOWNS)if(t.lots)Layout.of(t).tracks(true);tracksDone()}
 const lotOf=(x,y)=>{const id=occAt(x,y);return id>0?LOT[id]:null};
 /* the roads as painted (the owner's play-test 2: "some buildings still on the road"): the tiles within LOT_ROAD px of a road's
    middle as the art draws it, a byte a tile. A road follows its smoothed line, not its tiles (worldart.js artGenPlan: the points
@@ -389,10 +389,14 @@ class Layout{
     // and the tracks to them
     // (a new world's, laid out in TOWNS' order: every holding's once the last stands, as a load lays them (occRebuild), so a
     // track keeps off a neighbour's lots laid after it: a hamlet just past a holding's estates, worldplace.js genHamlets)
-    this.laying=false;t._spots=null;if(TOWNS.some(o=>!o.lots))return;const last=t===TOWNS[TOWNS.length-1],L=last&&!WM.roads.some(r=>r.est)?TOWNS.map(o=>Layout.of(o)):[this];
+    this.laying=false;t._spots=null;if(TOWNS.some(o=>!o.lots))return;const last=t===TOWNS[TOWNS.length-1],all=last&&!WM.roads.some(r=>r.est),L=all?TOWNS.map(o=>Layout.of(o)):[this];
+    // (first the roads led round its walls to the gates they keep, every holding's at once: world/ringroads.js)
+    if(all)RingRoads.lead();
     // (the roads' paint read again once the tracks are laid: a heart's small things, the pens grown after and every later lot keep
     // off a track as painted too, as a loaded game's do: occRebuild)
-    for(const l of L)l.tracks(true);ROAD_PAINT=null;for(const l of L)l.heartNooks();if(last)tracksDone()}
+    for(const l of L)l.tracks(true);ROAD_PAINT=null;for(const l of L)l.heartNooks();if(last)tracksDone();
+    // (the hearts' small things stand within the walls now: the roads led for the rings as they are, here and not in play)
+    if(all)RingRoads.sync()}
   // (its heart's small things (LOT_HEART nooks), stood once its tracks are laid (its roads meet on its heart: a well stood before
   // them was painted over by a track's last bend, Thornhollow's): each on a free tile of it off the roads as painted, on ground
   // its people walk to, and off its gate's own column (the way to the gate stays clear): its well the nearest its middle, the
@@ -522,15 +526,20 @@ function tight(pts,door){if(softClear([...pts,...door].flat()))return pts;const 
   for(let k=1;k<pts.length;k++){const [ax,ay]=pts[k-1],[bx,by]=pts[k];o.push([ax+(bx-ax)*.15,ay+(by-ay)*.15],[ax+(bx-ax)*.85,ay+(by-ay)*.85],pts[k])}return o}
 function estTrack(t,l){
   const K=tiles,Fe=WM.feat,C=LOT_TRACK,n=l.n,fx=l.x+(n>>1),fy=l.y+n,xy=i=>[i%MW,(i-i%MW)/MW],cen=i=>[i%MW+.5,(i-i%MW)/MW+.5];
-  const way=i=>{const [x,y]=xy(i);return K[i]===T_ROAD&&!(Fe[i]&32)&&walkTo(t,x,y)},free=i=>{const [x,y]=xy(i),k=K[i];return x>0&&y>0&&x<MW-1&&y<MH-1&&passable(k)&&k!==T_ROAD&&k!==T_FORD&&!OCC[i]&&DEP_AT[i]<0&&walkTo(t,x,y)};// (never over a vein or a fishing ground: resources.js)
+  // (clear of its walls (world/ringroads.js; the owner, 2026-12-07: "make it like a real castle layout": a gate stood wherever a
+  // track crossed them): no track through their line nor along it, it joins a road outside; a work within them keeps within.
+  // But by a postern (MapPlan#foots, plan.foot): a work's track comes in there, and on to a way within)
+  const pl=RingRoads.planOf(t),inn=!!pl&&pl.side(l.y*MW+l.x)<0,off=i=>!!pl&&(inn?pl.side(i)>=0:pl.side(i)<0?!pl.foot.size:!pl.clear(i)&&!pl.foot.has(i));
+  const road=i=>{const [x,y]=xy(i);return K[i]===T_ROAD&&!(Fe[i]&32)&&walkTo(t,x,y)},way=i=>road(i)&&!off(i),free=i=>{const [x,y]=xy(i),k=K[i];return x>0&&y>0&&x<MW-1&&y<MH-1&&passable(k)&&k!==T_ROAD&&k!==T_FORD&&!OCC[i]&&DEP_AT[i]<0&&walkTo(t,x,y)&&!off(i)};// (never over a vein or a fishing ground: resources.js)
   const side=i=>passable(K[i])&&OCC[i]<=0,step=(a,b)=>{const [ax,ay]=xy(a),[bx,by]=xy(b),dx=bx-ax,dy=by-ay;return Math.abs(dx)<=1&&Math.abs(dy)<=1&&(!dx||!dy||side(a+dx)&&side(a+dy*MW))};
   for(let y=fy-C.near;y<=fy+C.near;y++)for(let x=fx-C.near;x<=fx+C.near;x++)if(x>=0&&y>=0&&x<MW&&y<MH&&way(y*MW+x))return null;
   // the least-cost way from before the door (or beside the building or its fields, own) to a way, within the holding's walk
   const w=lotWalk(t).all,x0=w.x0,y0=w.y0,N=w.n,L=i=>{const [x,y]=xy(i);return x<x0||y<y0||x>=x0+N||y>=y0+N?-1:(y-y0)*N+x-x0},D=new Float64Array(N*N).fill(Infinity),fr=new Int32Array(N*N).fill(-1),H=new WayHeap();
   // (each way's cost on to the gate over the roads, LOT_TRACK.road a tile, 8 ways, within the walk: the track ends on the way that
   // brings its workers home soonest, not merely the nearest (one not joined to the gate there: LOT_TRACK.cut more))
-  const G=new Float64Array(N*N).fill(Infinity),g0=(t.ty+1)*MW+t.tx;if(L(g0)>=0&&way(g0)){G[L(g0)]=0;H.push(0,g0)}
-  while(H.n){const d=H.top,i=H.pop();if(d>G[L(i)])continue;for(const [dx,dy] of DIR8){const j=i+dx+dy*MW,r=L(j);if(r<0||!way(j))continue;const c=d+C.road*(dx&&dy?1.4142:1);if(c<G[r]){G[r]=c;H.push(c,j)}}}
+  // (over the roads as they run, through its gates: a way outside its walls is joined to the gate by them)
+  const G=new Float64Array(N*N).fill(Infinity),g0=(t.ty+1)*MW+t.tx;if(L(g0)>=0&&road(g0)){G[L(g0)]=0;H.push(0,g0)}
+  while(H.n){const d=H.top,i=H.pop();if(d>G[L(i)])continue;for(const [dx,dy] of DIR8){const j=i+dx+dy*MW,r=L(j);if(r<0||!road(j))continue;const c=d+C.road*(dx&&dy?1.4142:1);if(c<G[r]){G[r]=c;H.push(c,j)}}}
   const own=[];lotTiles(l,(x,y)=>own.push(y*MW+x));for(const [x,y] of keptPlots(l))own.push(y*MW+x);const mine=new Set(own);
   for(const o of own)for(const s of [MW,-1,1,-MW]){const i=o+s,q=L(i),[x,y]=xy(i);if(q<0||!free(i))continue;const c=C.side*(Math.abs(x-fx)+Math.abs(y-fy));if(c<D[q]){D[q]=c;H.push(c,i)}}
   let to=-1,best=Infinity;

@@ -260,7 +260,9 @@ class WorldBattleArea{
     const seeds=[],top=fieldTop(),bot=fieldBot();for(let i=0;i<g.cost.length;i++){if(!g.cost[i])continue;const x=(i%g.C+.5)*g.cs,y=(Math.floor(i/g.C)+.5)*g.cs;
       if(kind==='in'?this.inside({x,y},18):!(this.distance({x,y})<this.radius+2||x<8||x>BW-8||y<top||y>bot))seeds.push(i)}
     const F=routeNearest(g,seeds);F.r=this.radius;E[kind]=F;return F}
-  nearestOf(g,kind,u){let s=routeIx(g,u.x,u.y);if(!g.cost[s]&&!g.mv[s])s=routeNear(g,s);return s<0?-1:this.nearestField(g,kind).S[s]}
+  // (a grid no search has readied yet, its man on a shut cell: readied here (2026-12-07: it threw, g.mv null; tests/nofreeze.js
+  //  met it once the world's roads moved a lord's fight). One readied before is read as it was)
+  nearestOf(g,kind,u){let s=routeIx(g,u.x,u.y);if(!g.cost[s]&&!(g.mv||routePrep(g).mv)[s])s=routeNear(g,s);return s<0?-1:this.nearestField(g,kind).S[s]}
   escapePlan(u){
     const g=this.escapeRoutes?.[routeWho(u.s)];if(!g)return null;const old=u.worldEscape;if(old&&old.g===g&&old.v===g.v)return old;
     const at=this.nearestOf(g,'out',u);

@@ -29,6 +29,15 @@ window.ARENA=true;// (the battle screen's own rules, on its own field: tests/har
 //  No battle file changed. Checked: with the layout rules off (the note over EXPECT in tests/worldprint.js) every case gives its
 //  recorded value. NOT re-recorded: the owner's leave was for the world's fingerprints; these wait for the owner's. As measured
 //  here, twice the same: the whole-army AI's battle (seed 4242) 96b335b7, recorded d621fd13; the rest held)
+// (moved again 2026-12-07, on purpose, none for a battle rule, on Linux Chromium: the owner, "Yes, go with your recommendations and
+//  build step 1". A walled holding keeps few gates, its other roads are led round the walls and its works' tracks keep clear of
+//  them or come in by a postern (step 1 of doc/CASTLE_LAYOUT_DESIGN.md; world/ringroads.js, world/mapplan.js MapPlan#rule, foots),
+//  and these fights begin on that world: what begin draws before the game's number. No battle rule changed: battle/worldbattle.js
+//  nearestOf only readies a grid no search had readied, where it threw before (tests/nofreeze.js met it); these values are the same
+//  with and without it. Checked: with the roads not led (the note over EXPECT in tests/worldprint.js) every case gives the value
+//  measured on 2026-12-06, above. NOT re-recorded: the owner's leave was for the world's fingerprints; these wait for the owner's.
+//  As measured here, twice the same: the whole-army AI's battle (seed 4242) 8529dc1e, recorded d621fd13; every other case gives its
+//  recorded value)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),info=m=>o.push('INFO '+m),t=T,G=t.G,P=t.P,W=t.W,cmd0=t.command,hp0=t.HPBARS.on;
  const hash=x=>{let h=2166136261;for(const c of JSON.stringify(x))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
  // (a fixed battle: your spearmen, archers, knights and hero; an allied lord's spearmen and archers; the enemy's militia, archers, riders)

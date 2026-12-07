@@ -25,7 +25,7 @@ Kit.suite(({ok,info})=>{
     if((L.dx&1)||(L.dy&1)||L.rim.x0<X.land+1||L.rim.y0<X.land+1||L.rim.x1>S-2-X.land||L.rim.y1>S-2-X.land)bad.push(h.name+' grid');tiles+=n;gates+=L.gates.length;tow+=L.towers.length}
    ok(!bad.length,'its ring is the map\'s: the same tiles ('+tiles+'), towers ('+tow+'), gates ('+gates+') and pieces by name, each gate on its own tile of the map, the country '+X.land+' tiles round it'+(bad.length?' — '+bad.slice(0,4).join('; '):''))}
   // ---- its ground: the map's
-  {const bad=[];let wat=0,road=0;const rd=t.MapPlan.roads();for(const h of walled){const L=lay(h),S=L.S;for(let y=0;y<S;y++)for(let x=0;x<S;x++){const w=L.world(x,y),v=L.tiles[y*S+x];if(w<0)continue;const k=t.tiles[w];
+  {const bad=[];let wat=0,road=0;const rd=new Uint8Array(t.MW*t.MH);for(const r of t.WM.roads)for(const v of r.gen?r.path.concat(r.gen.path.filter(v=>t.tiles[v]===t.T_ROAD)):r.path)rd[v]|=1;/* (the roads as they run now, and the lanes those led round its walls left within: world/ringroads.js) */for(const h of walled){const L=lay(h),S=L.S;for(let y=0;y<S;y++)for(let x=0;x<S;x++){const w=L.world(x,y),v=L.tiles[y*S+x];if(w<0)continue;const k=t.tiles[w];
      if(k===t.T_WATER){wat++;const pl=L.plan,j=(y+L.dy)*pl.S+x+L.dx;if(v!==t.S_WATER&&v!==t.S_PIER&&!(pl.ring[j]||pl.fore[j]||pl.block[j]||pl.pieceAt[j]>=0)&&!L.blds.some(q=>x>=q.x&&x<q.x+q.w&&y>=q.y&&y<q.y+q.h))bad.push(h.name+' dry water '+x+','+y)}else if(v===t.S_WATER)bad.push(h.name+' water on land');
      if(rd[w]&1){road++;if(v!==t.S_PATH&&v!==t.S_PIER&&v!==t.S_SOLID)bad.push(h.name+' road not paved '+x+','+y)}}}
    ok(!bad.length&&wat>100&&road>500,'its ground is the map\'s: water where the map has water ('+wat+' tiles; a building the map stands on its shore, on it; its wall standing in it, on it), a street or planks along every road\'s path ('+road+')'+(bad.length?' — '+bad.slice(0,3).join('; '):''))}
@@ -59,7 +59,7 @@ Kit.suite(({ok,info})=>{
     for(const g of L.doors){n++;const p=L.inAt(g),sx=Math.floor(p.x/TILE),sy=Math.floor((p.y-1)/TILE);if(!open(L,sx,sy)||!L.inside(sx,sy)){bad.push(h.name+' '+g.side+g.a+' starts shut');continue}
      if(!flood(L,[sy*S+sx],(x,y)=>open(L,x,y))[kd[1]*S+kd[0]])bad.push(h.name+' '+g.side+g.a+' walk');if(g.keep===false)cut.push(h.name+' '+g.side)}
     if(!L.doors.some(g=>g.keep))bad.push(h.name+' no way to its hall')}
-   ok(!bad.length&&n>50,'gates and pathfinding, in its streets: from every one of its '+n+' ways in you stand on open ground inside and can walk to its hall\'s door'+(bad.length?' — '+bad.slice(0,4).join('; '):''));
+   ok(!bad.length&&n>30,'gates and pathfinding, in its streets: from every one of its '+n+' ways in you stand on open ground inside and can walk to its hall\'s door'+(bad.length?' — '+bad.slice(0,4).join('; '):''));
    ok(cut.length<=3,'within its walls nearly every way in leads to its hall; a quarter cut off by water is not stormed by its own gates ('+(cut.join(', ')||'none')+')')}
   // ---- in by the way nearest you, out onto the map's own tile
   {const h=walled.find(z=>lay(z).gates.length>1),L=lay(h),g=L.gates[1],o=L.out(g.x+g.w/2-.5,g.y+g.h/2-.5),D=t.SIDE_D[g.side];Kit.world();P.x=o.x+D[0]*30;P.y=o.y+D[1]*30;P.tx=null;const S1=t.genTown(h);

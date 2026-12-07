@@ -29,8 +29,19 @@
    along (near a tile of water's: no wall stands on a road, so a hole in it) (more than water's: no wall stands on a road, a hole in it), of each tile its sides move; least: its plan's size it may shrink to, off the water (a share), small: the cost of each
    tile a side is under its plan's size; grow: the tiles a side it moves may grow by to hold its buildings again, else it stays.
    moat (the owner, 2026-12-07: "build a moat ... Dont fix to these holdings just randomly select"; MapPlan#ditch): a ring of
-   these walls or better (wall: 2 stone) has one round it, a tile wide, by a hash of its place (salt) under share; off: none */
-const TOWN_WALL={on:true,fences:false,pad:[1,1,2,1],land:2,grow:6,apart:4,byGate:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3,deck:true,diag:true,oct:.29,stand:{water:true,rock:true},hold:3,clip:7,wet:3,rise:{wall:20,tower:52,side:3,foot:4},dry:{in:16,out:3,water:100,bridge:600,pond:1,lot:6,built:1000,road:90,size:.05,least:.7,small:8,grow:2},moat:{wall:2,share:.4,salt:9127}};
+   these walls or better (wall: 2 stone) has one round it, a tile wide, by a hash of its place (salt) under share; off: none.
+   Few gates (doc/CASTLE_LAYOUT_DESIGN.md step 1; the owner, 2026-12-07: "make it like a real castle layout"; MapPlan#rule):
+   gates, by its kind (other: any not named): main: the gates it keeps, the greatest way first; pri: a gate after its first
+   only for a road this great or greater (0 a great road, 1 any road); postern: small gates more, a tile wide, at a way it
+   shut (none: off, a gate at every crossing as till then). round: a shut way's road led round (MapPlan#around): off: the
+   tiles kept clear between it and the wall (its ditch's); from: how many tiles of its own way, from the first clear of the
+   wall, it may leave by, each out dearer; reach: how far from the rim it may run (tiles); seek: how far along its own way a
+   kept way is looked for; turn, road: a turn's cost, an old road's tile's (ground: 1). span: no run of wall between two
+   towers longer than this (tiles; 0: its shape's own side towers, as till then). foot (MapPlan#foots): a work outside
+   whose walk in is over round times the straight way and more tiles gets a postern, gap tiles from any other way, where it
+   leaves at most save of that walk; reach: how far from the rim the walks are measured (tiles); off: none */
+const TOWN_WALL={on:true,fences:false,span:9,gates:{fort:{main:1,pri:0,postern:1},castle:{main:1,pri:0,postern:1},city:{main:4,pri:1,postern:0},other:{main:2,pri:1,postern:0}},
+  round:{off:1,from:5,out:.2,reach:12,seek:40,turn:.4,road:.6},foot:{round:2,more:3,save:.7,gap:6,reach:24},pad:[1,1,2,1],land:2,grow:6,apart:4,byGate:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3,deck:true,diag:true,oct:.29,stand:{water:true,rock:true},hold:3,clip:7,wet:3,rise:{wall:20,tower:52,side:3,foot:4},dry:{in:16,out:3,water:100,bridge:600,pond:1,lot:6,built:1000,road:90,size:.05,least:.7,small:8,grow:2},moat:{wall:2,share:.4,salt:9127}};
 /* (the owner, 2026-11-06: "the wall may be based on the holdings as well, if very poor they may start from none; think it like an
    upgrade") a fence: a wattle fence round a holding with no walls (fenceOf: t.fence once set), the first step before a palisade,
    drawn and blocking as a wall is but no wall in a fight (no siege, no defender's level). At the start (fenceStart), by what it

@@ -42,7 +42,7 @@ class Defences{
   // (a piece's type, and its row of the table; null: its wall level has none of that kind. Its own first (def), then the one its
   // wall level gives: a tower's by its place on the ring, a great road's gate's)
   type(p){const B=DEFENCES.base,w=this.wall,d=this.own,own=d&&d[p.name];if(own&&DEFENCES[p.k][own])return own;
-    return p.k==='tower'?(p.great?B.great:B.at[p.place]||B.tower)[w]:p.k==='gate'?p.of.road&&B.road[w]||B.gate[w]:B.wall[w]}
+    return p.k==='tower'?(p.great?B.great:B.at[p.place]||B.tower)[w]:p.k==='gate'?p.of.postern&&B.postern[w]||p.of.road&&B.road[w]||B.gate[w]:B.wall[w]}
   row(p){return Defences.styled(this.cul,p.k,this.type(p))}
   // (the wall a piece stands in: a stretch's own row; a tower's or a gate's, the stretches' it joins: all its wall level's till one differs)
   wallRow(p){return p.k==='wall'?this.row(p):Defences.styled(this.cul,'wall',DEFENCES.base.wall[this.wall])}

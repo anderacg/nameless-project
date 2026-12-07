@@ -22,6 +22,17 @@ window.ARENA=true;// (the battle screen's own rules, on its own field: tests/har
 //  here, twice the same: nearest 72caedb6, shooter_target 12003bfa, range_fallback 0af2ffc9, firing_arcs b6c26813, held_draw 1d1fd140, rout 66e5fd2e,
 //  withdraw bfc4405c, firm_hold 3a10d978, relocation b1cda155, crowding c82228fd, cease_fire 985ff4d8, pounce 31037b15, pounce_range
 //  f5f8e5f4, manual_movement 2226a3f9, frame_gates d262ebfc; the other eight held)
+// (moved again 2026-12-07, on purpose, none for a battle rule, on Linux Chromium: the owner, "Yes, go with your recommendations and
+//  build step 1". A walled holding keeps few gates, its other roads are led round the walls and its works' tracks keep clear of
+//  them or come in by a postern (step 1 of doc/CASTLE_LAYOUT_DESIGN.md; world/ringroads.js, world/mapplan.js MapPlan#rule, foots),
+//  and these fights begin on that world: what begin draws before the game's number. No battle rule changed: battle/worldbattle.js
+//  nearestOf only readies a grid no search had readied, where it threw before (tests/nofreeze.js met it); these values are the same
+//  with and without it. Checked: with the roads not led (the note over EXPECT in tests/worldprint.js) every case gives the value
+//  measured on 2026-12-06, above. NOT re-recorded: the owner's leave was for the world's fingerprints; these wait for the owner's.
+//  As measured here, twice the same: nearest 72caedb6, shooter_target 12003bfa, firing_arcs b6c26813, shot_cycle 2164409e,
+//  held_draw 9134a480, moving_draw 2f7ba598, stunned 5b843c1b, rout 7bafb204, withdraw bfc4405c, firm_hold 5c865280, relocation
+//  b1cda155, crowding 2fb7986b, melee_mode 5ad6fdb9, cease_fire 985ff4d8, pounce_range f5f8e5f4, frame_dispatch 3f00a518; every
+//  other case gives its recorded value)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t.P,random0=Math.random,measure0=t.measureField,manual0=t.MANUAL_HERO,skills0=t.AUTOSK.on,blood0=t.BLOOD.on;
  // Group targeting owns near-opponent refresh; immediate defence bypasses crowd diversion. Assertions retain hit/target behavior.
  // (re-recorded 2026-10-19: a new skill, Woodcraft (6b911d6), in every character's skill table, which these snapshots hold; with it taken out every one matches as before: the battle's behaviour unchanged)

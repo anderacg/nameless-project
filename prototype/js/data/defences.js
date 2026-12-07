@@ -38,11 +38,13 @@
      wide as its towers leave it, they standing over it as on the boards; a third 'sq': a square opening under a lintel, a timber
      gate's, its doors shut in it, no portcullis); horns: its posts' horns (their material). An east or west gate, seen from its side: leaf: each of its doors [wide,
      high] (px); over its way a gatehouse of the same recipe across its wall, its arch toward you (2026-12-06; was a walk across it).
+     base.postern: a postern's type by its wall (2026-12-07; world/mapplan.js MapPlan#rule: a small gate a tile wide, no towers
+     of its own): a palisade's wicket, a stone wall's postern.
    A culture's own look of a type is the engine's (engine/defmodels.js PX.registerDefenceStyle, PX.DEFENCE.styles): what it says
    of a type is laid over the type's row (Defences.styled) ---------- */
 const DEFENCES={
   base:{wall:['fence','palisade','stone','great'],tower:[null,'log','square','square'],gate:['gap','posts','gatehouse','gatehouse'],great:[null,'lookout','great','great'],
-    at:{corner:[null,'hoard','corner','corner'],mid:[null,'stake','mid','mid'],road:[null,'log','gatetower','gatetower'],gate:[null,'log','gatetower','gatetower']},road:['gap','posts','gatehouse','greatgate']},
+    at:{corner:[null,'hoard','corner','corner'],mid:[null,'stake','mid','mid'],road:[null,'log','gatetower','gatetower'],gate:[null,'log','gatetower','gatetower']},road:['gap','posts','gatehouse','greatgate'],postern:['gap','wicket','postern','postern']},
   wall:{
     fence:{n:'Fence',lv:0,z:0},
     palisade:{n:'Palisade',lv:1,z:13,over:18,para:4,thick:3,crown:[3,5,0,2],mat:'stakes',top:'boards',crownMat:'log',kerb:2,rail:[2,3,4],bind:[.3,.72],watch:true},
@@ -62,7 +64,9 @@ const DEFENCES={
     gap:{n:'Open way'},
     posts:{n:'Timber gate',look:'house',rise:16,arch:[18,22,'sq'],leaf:[9,11]},
     gatehouse:{n:'Gatehouse',look:'house',rise:13,arch:[22,28],leaf:[10,16]},
-    greatgate:{n:'Great gate',look:'house',rise:18,arch:[24,32],leaf:[10,18]}}
+    greatgate:{n:'Great gate',look:'house',rise:18,arch:[24,32],leaf:[10,18]},
+    wicket:{n:'Wicket',look:'house',rise:6,arch:[11,17,'sq'],leaf:[6,9]},
+    postern:{n:'Postern',look:'house',rise:4,arch:[11,18],leaf:[6,10]}}
 };
 for(const k of ['wall','tower','gate'])for(const id in DEFENCES[k])DEFENCES[k][id].id=id;
 // (a culture's own look of a type: the engine's, engine/defmodels.js PX.registerDefenceStyle; its old name)

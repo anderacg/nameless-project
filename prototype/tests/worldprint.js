@@ -1033,7 +1033,31 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  empty, one form, lotWet off, the inner works round the centre, the roads' paint not read again, shift and off as before) all
 //  sixteen are as before, and the battle suites with them. Measured twice, the same. The battle suites' values moved too (their
 //  fights begin on this world): noted in each, not re-recorded)
-const EXPECT={W1:'512454f5',W2:'67030e2c',W3:'25b30815',W4:'afb6fd7a',W5:'6feadfec',W6:'fa361d56',W7:'f97f65d7',W8:'6e4f8b23',B2:'ba0c379a'};
+// (W1, W3-W8 and B2 re-recorded 2026-12-07, on purpose, with the owner's leave ("Yes, go with your recommendations", to "Fingerprints
+//  may be re-recorded, each with its reason"), on Linux Chromium: few gates, the other roads led round the walls (step 1 of
+//  doc/CASTLE_LAYOUT_DESIGN.md; world/mapplan.js MapPlan#rule, around; world/ringroads.js RingRoads; world/lots.js estTrack). A
+//  walled holding keeps its kind's gates (TOWN_WALL.gates); the roads of the ways shut are led round outside to a gate kept, and the
+//  estates' tracks keep clear of the walls or come in by a postern (MapPlan#foots: a work whose workers would walk far round gets
+//  one), each ending on the way that brings its workers home soonest over the roads. They are led whether the map draws its walls
+//  or not (this harness keeps them off), so this world's roads and tracks move, and what is laid by them with them, each value
+//  for that one reason:
+//  - W1 512454f5 to 0ef3fe6f: the tiles (the roads led round; the tracks clear of the walls or in by a postern);
+//  - W3 25b30815 to e2155c55: the holdings (their lots, stood by the roads and tracks as they now run);
+//  - W4 afb6fd7a to ef91ae2c: the land claimed (reckoned along the roads and tracks);
+//  - W5 6feadfec to 4713ef87: the painted world (the roads and tracks where they now run);
+//  - W6 fa361d56 to c3842386: the three views, for two reasons. It stood at 1000c1ff since 2e67d46 (2026-12-06, the buildings drawn
+//    at the map's grain: the art alone, left unrecorded then; parts 0590738b 0c95edfc 104fb65d 818d3c3d 60d574ad f0d96696), and
+//    from there the roads and tracks in view (to 733a0c23 b64e0290 cfd4992c 0ae72785 42a409f8 8887a5d7);
+//  - W7 f97f65d7 to 5e1e927f and B2 ba0c379a to 16077013: the saves (every holding's lots are in them);
+//  - W8 6e4f8b23 to a83ed0f8: the movers' places (their ways run by the roads and tracks as they now run).
+//  W2 and the classic world's sum held (the land and its deposits are as they were). Checked: with the roads not led and the
+//  tracks free of the walls' rule (RingRoads.lead and sync doing nothing, estTrack's off always false) W1-W5, W7, W8 and B2 are
+//  the old values and W6 1000c1ff. Measured twice, the same. The roads are settled at the layout's end (RingRoads.sync from
+//  lots.js Layout#init, once the hearts' wells stand). Values this step passed through, never recorded in a commit: with the
+//  tracks only clear of the walls (no works' posterns: workers walked right round the rings, so it was changed the same day)
+//  W1 0f7174db, W3 b98c1b5c, W4 89b40290, W5 1c2684c4, W6 e4f37b3c, W7 9e098bf1, W8 b558b982, B2 52686da3. The battle suites'
+//  fights begin on this world: see their own notes)
+const EXPECT={W1:'0ef3fe6f',W2:'67030e2c',W3:'e2155c55',W4:'ef91ae2c',W5:'4713ef87',W6:'c3842386',W7:'5e1e927f',W8:'a83ed0f8',B2:'16077013'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold
@@ -1207,7 +1231,12 @@ const EXPECT={W1:'512454f5',W2:'67030e2c',W3:'25b30815',W4:'afb6fd7a',W5:'6feadf
 //  the note over EXPECT): the classic world's ae8faef9 to 5c49c20d. The four generated ones had moved before and were left (the
 //  2026-12-02 note above: the short, level crossings; Normal s1 d13b56ff to 3eed5d9b, and on since), so their records were three
 //  changes old; recorded now as they stand: Normal s1 3e95db87, s2 9d43a663, s3 31b7aab0, Large s1 7dda4922)
-const SUMS={classic:'5c49c20d','Normal s1':'3e95db87','Normal s2':'9d43a663','Normal s3':'31b7aab0','Large s1':'7dda4922'};
+// (the four generated sums re-recorded 2026-12-07, on purpose, with the same leave, on Linux Chromium: a generated world's holdings
+//  stand on one bank (4ba5d98, 2026-12-06: worldplace.js placeBank; the classic seed keeps its anchors, so its sum held), left
+//  unrecorded since: Normal s1 3e95db87 to 44a7d238, s2 9d43a663 to ad32eed8, s3 31b7aab0 to cc38dbe3, Large s1 7dda4922 to
+//  faee4814. The walls' roads (the note over EXPECT) move none of them: the same four with the roads led and not led, a sum being
+//  taken before a holding is laid out)
+const SUMS={classic:'5c49c20d','Normal s1':'44a7d238','Normal s2':'ad32eed8','Normal s3':'cc38dbe3','Large s1':'faee4814'};
 const r0=Math.random,pn=performance.now,t0=pn.call(performance),restorePaint=Kit.paintProgress();
 Kit.progress('worldprint start');
 try{

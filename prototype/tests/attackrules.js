@@ -25,6 +25,17 @@ window.ARENA=true;// (the battle screen's own rules, on its own field: tests/har
 //  heavy_follow 459dd40a, sidearm 68350cad, launches 2f6cf97b, ammunition a54f9d2a, accuracy 07db4d0c, arc_hit 271bdf7a, arc_high_miss
 //  375c283d, arc_trees dbf239df, flat_hit f4380613, web_hit 501475f1, expiry_bounds 2ef74291, pause_freeze 1dc56a46, guard e6f1ec90,
 //  shot_timing 2a200fb9; the rest held)
+// (moved again 2026-12-07, on purpose, none for a battle rule, on Linux Chromium: the owner, "Yes, go with your recommendations and
+//  build step 1". A walled holding keeps few gates, its other roads are led round the walls and its works' tracks keep clear of
+//  them or come in by a postern (step 1 of doc/CASTLE_LAYOUT_DESIGN.md; world/ringroads.js, world/mapplan.js MapPlan#rule, foots),
+//  and these fights begin on that world: what begin draws before the game's number. No battle rule changed: battle/worldbattle.js
+//  nearestOf only readies a grid no search had readied, where it threw before (tests/nofreeze.js met it); these values are the same
+//  with and without it. Checked: with the roads not led (the note over EXPECT in tests/worldprint.js) every case gives the value
+//  measured on 2026-12-06, above. NOT re-recorded: the owner's leave was for the world's fingerprints; these wait for the owner's.
+//  As measured here, twice the same: dodge f84e34b4, enemy_kill a0067449, own_losses 94005ddf, hero_down b6e4fef6, companion_down
+//  45f8522d, melee 03d9cb77, spear_follow 31bc8e40, sidearm d193655d, ammunition a54f9d2a, accuracy 240f55e9, arc_hit 271bdf7a,
+//  arc_high_miss d8e4ca7e, flat_hit 1b3b85a6, web_hit 4b81a8d8, flat_trees 18f0191c, expiry_bounds 2ef74291, guard 77e8e885,
+//  shot_timing 9eb1ce1a, moving_draw 31891d88; every other case gives its recorded value)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t.P,random0=Math.random,measure0=t.measureField,blood0=t.BLOOD.on,manual0=t.MANUAL_HERO,autoSkills0=t.AUTOSK.on;
   // lord_losses re-recorded: an allied lord's fallen man lies in his side's green cloth (battle.js SIDE; the corpse's look, vfx.js), nothing of the fight else
   // (re-recorded 2026-10-19: a new skill, Woodcraft (6b911d6), in every character's skill table, which these snapshots hold; with it taken out every one matches as before: the battle's behaviour unchanged)

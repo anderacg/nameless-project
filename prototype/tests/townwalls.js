@@ -9,7 +9,9 @@ Kit.suite(({ok,info})=>{
  const t=T,G=t.G,P=t.P,X=t.TOWN_WALL,on0=X.on,TL=t.TILE,MW=t.MW,names=a=>a.map(z=>z.name).join(', ');
  try{
   X.on=true;Kit.begin('soldier',3);Kit.world();t.Router.holdings();
-  const walled=t.TOWNS.filter(z=>t.wallOf(z)>0),open=t.TOWNS.filter(z=>t.wallOf(z)===0),plan=z=>t.TownWall.of(z).plan,rd=t.MapPlan.roads();
+  const walled=t.TOWNS.filter(z=>t.wallOf(z)>0),open=t.TOWNS.filter(z=>t.wallOf(z)===0),plan=z=>t.TownWall.of(z).plan,rd=new Uint8Array(MW*t.MH);
+  // (rd: the roads as they run now, every road's and track's path: one led round a ring (world/ringroads.js) by its new way)
+  for(const r of t.WM.roads)for(const v of r.path)rd[v]|=1;
   ok(walled.length&&walled.every(z=>t.TownWall.of(z))&&open.every(z=>!t.TownWall.of(z)),'a ring round every holding with walls ('+walled.length+'); none round the '+open.length+' without (no fences for now)');
   // ---- fitted to the map: round its real buildings, in its culture's shape, of its plan's pieces
   {const inner=z=>z.lots.filter(l=>t.MapPlan.inner(l)),out=walled.filter(z=>!inner(z).every(l=>{const r=t.TownWall.of(z);for(let y=l.y;y<l.y+l.n;y++)for(let x=l.x;x<l.x+l.n;x++)if(!t.TownWall.inside(r,x,y))return false;return true}));
@@ -35,11 +37,11 @@ Kit.suite(({ok,info})=>{
    // and not all, by a hash of the place; its water outside the wall beside it, on dry land, no road nor building; a bridge before
    // each gate; its water shut on the map, its bridges open)
    {const M=t.TOWN_WALL.moat,st=walled.filter(z=>t.wallOf(z)>=M.wall),mo=st.filter(z=>plan(z).moat),bad=[],gone=[];t.holdShut(true);
-    for(const z of mo){const p=plan(z),m=p.moat,rd=t.MapPlan.roads(),near=v=>{const x=v%t.MW,y=(v-x)/t.MW;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(p.side((y+j)*t.MW+x+i)===0)return true;return false};
+    for(const z of mo){const p=plan(z),m=p.moat,near=v=>{const x=v%t.MW,y=(v-x)/t.MW;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(p.side((y+j)*t.MW+x+i)===0)return true;return false};
       if(m.water.some(v=>p.side(v)!==1||!near(v)||t.tiles[v]===t.T_WATER||t.tiles[v]===t.T_ROAD||rd[v]&1||t.MapPlan.built(v)||!(t.SHUT[v]&4))||m.bridge.some(v=>t.SHUT[v]&4))bad.push(z);
-      for(const w of p.open){const x=w%t.MW,y=(w-x)/t.MW;for(const [i,j] of [[0,-1],[1,0],[0,1],[-1,0]]){const v=w+j*t.MW+i;if(p.side(v)===1&&t.passable(t.tiles[v])&&t.tiles[v]!==t.T_WATER&&!t.MapPlan.built(v)&&!m.bridge.includes(v))gone.push(z.name+' '+x+','+y)}}}
+      for(const w of p.open){const x=w%t.MW,y=(w-x)/t.MW;for(const [i,j] of [[0,-1],[1,0],[0,1],[-1,0]]){const v=w+j*t.MW+i;if(p.side(v)===1&&t.passable(t.tiles[v])&&t.tiles[v]!==t.T_WATER&&!t.MapPlan.built(v)&&!m.bridge.includes(v)&&!t.MapPlan.bridges()[v])gone.push(z.name+' '+x+','+y)}}}
     ok(mo.length>0&&mo.length<st.length&&mo.every(z=>t.hash(z.tx,z.ty,M.salt)<M.share)&&!bad.length,'a moat round '+mo.length+' of the '+st.length+' stone rings, by a hash of the place: its water outside beside the wall, on dry land, no road nor building, shut on the map'+(bad.length?' (not: '+names(bad)+')':''));
-    ok(!gone.length,'a bridge over it before every gate and open way'+(gone.length?' (not: '+gone.slice(0,4).join('; ')+')':''))}
+    ok(!gone.length,'a bridge over it before every gate and open way (its own, or a river’s there)'+(gone.length?' (not: '+gone.slice(0,4).join('; ')+')':''))}
    // (its towers of eight sides, walked through (the owner's boards, 2026-12-07, "Diagonal curtain", "Corner tower", "End tower";
    // DefenceArt.octas): at each end of a long cut corner of stone where it turns into a straight wall, a door onto each walk, its
    // middle on both walks; at its middle too on one SETTLE_ART.octa.mid deep or more; none on a wall of stakes)
@@ -74,9 +76,54 @@ Kit.suite(({ok,info})=>{
    const holes=p=>{let n=0;for(let i=0;i<p.S*p.S;i++)if(p.full[i]&&!p.ring[i]&&p.pieceAt[i]<0)n++;return n},lines=walled.reduce((a,z)=>a+plan(z).full.reduce((n,v)=>n+(v?1:0),0),0),open=walled.filter(z=>holes(plan(z))||plan(z).gaps.length);
    const ST=X.stand;let was=0;X.stand={water:false,rock:false};try{was=wet.concat(rock).filter(z=>holes(new t.MapPlan(z))>0).length}finally{X.stand=ST}
    ok(!open.length&&lines>2000&&was>0,'every ring whole: each of the '+lines+' half tiles of the '+walled.length+' lines a wall\'s or a gate\'s, no open way'+(open.length?' (not: '+names(open)+')':'')+'; kept off water and rock, '+was+' of them end there');
-   // (the roads: each crossing a gate or an open way; a cut corner a road crosses left square for its gate)
-   const cr=walled.flatMap(z=>plan(z).cross.map(q=>[z,q])),lost=cr.filter(([z,q])=>!plan(z).open.includes(q.w)),gates=walled.reduce((n,z)=>n+plan(z).gates.length,0);
-   ok(cr.length&&!lost.length,'every road’s crossing open ('+cr.length+' crossings of '+walled.length+' rings: '+gates+' gates, the rest open ways)'+(lost.length?'; not at '+names([...new Set(lost.map(x=>x[0]))]):''));
+   // (the roads: each crossing a gate or an open way, or shut and its roads led round (MapPlan#rule); a cut corner a road crosses left square for its gate)
+   const cr=walled.flatMap(z=>plan(z).cross.map(q=>[z,q])),shutAt=(z,w)=>plan(z).ways.some(y=>(y.as==='shut'||y.as==='postern')&&y.ws.includes(w)),lost=cr.filter(([z,q])=>!plan(z).open.includes(q.w)&&!shutAt(z,q.w)),gates=walled.reduce((n,z)=>n+plan(z).gates.length,0);
+   ok(cr.length&&!lost.length,'every road’s crossing open, or shut and its road led round ('+cr.length+' crossings of '+walled.length+' rings: '+gates+' gates, '+cr.filter(([z,q])=>shutAt(z,q.w)).length+' shut)'+(lost.length?'; not at '+names([...new Set(lost.map(x=>x[0]))]):''));
+   /* (few gates (doc/CASTLE_LAYOUT_DESIGN.md §2 rules 2 and 3, step 1; the owner, 2026-12-07: "make it like a real castle
+      layout": a gate stood wherever a road or a track crossed, 62 on the 19 rings of seed 1). TOWN_WALL.gates by its kind: a
+      fort or a castle one gatehouse and a postern, a city four gates; one more only where the land gives no way round (as
+      'kept'). A road of a shut way runs round outside to a gate kept: no road's path over a wall, every one still from its one
+      end to its other step by step, and a led road's new stretch clear of the wall, its ditch between. No estate's track
+      through a wall either, but in by a postern.
+      Its works' posterns (MapPlan#foots; 2026-12-07: with one gate a ring half the works outside walked over twice the
+      straight way in, by the router with the walls drawn): a work whose walk in is far gets one, within its kind's count (its
+      postern and the main gates it has not used), TOWN_WALL.foot.gap tiles from any other way, its walk with it at most
+      foot.save of the walk before. Then, by the router, at most one work in five outside a ring walks over twice the straight
+      way and 3 tiles in (tests/workerways.js WAYS_ROUND: a fort's or a castle's one postern serves one side) */
+   {const G=X.gates,over=[],most=[],post=[],broke=[],close=[],tracks=[];let led=0,kept=0,shutN=0;
+    for(const z of walled){const p=plan(z),g=G[z.kind]||G.other,W=p.ways,n=k=>W.filter(y=>y.as===k).length;kept+=n('kept');shutN+=n('shut')+n('postern');led+=p.led.length;
+      const pn=p.gates.filter(q=>q.postern).length;
+      if(n('main')>g.main||n('postern')>g.postern||pn>g.postern+Math.max(0,g.main-n('main')-n('kept'))||n('main')<Math.min(1,W.length))most.push(z);
+      if(pn!==n('postern')+p.posts.length||p.gates.filter(q=>q.est).length!==p.posts.length||p.gates.some(q=>q.postern&&(q.w!==2||q.h!==2||q.road||p.towers.some(o=>o.gate&&o.gi===p.gates.indexOf(q)))))post.push(z);
+      const S=new Set(p.shut),O=new Set(p.open);for(const r of t.WM.roads)if(r.path.some(v=>S.has(v)&&!O.has(v)||r.est&&p.side(v)===0&&!p.foot.has(v))){(r.est?tracks:over).push(z.name);break}
+      for(const l of p.led)if(l.link.some(v=>p.side(v)===0))close.push(z.name)}
+    for(const r of t.WM.roads){const Q=r.path;for(let k=1;k<Q.length;k++){const a=Q[k-1],b=Q[k];if(Math.abs(a%MW-b%MW)>1||Math.abs(Math.floor(a/MW)-Math.floor(b/MW))>1){broke.push((r.a||'')+'-'+(r.b||r.est||''));break}}
+      if(r.gen&&(r.path[0]!==r.gen.path[0]&&r.path[r.path.length-1]!==r.gen.path[r.gen.path.length-1]))broke.push('ends '+r.a+'-'+r.b)}
+    ok(!most.length,'no ring with more main gates or posterns than its kind’s (TOWN_WALL.gates): '+walled.reduce((a,z)=>a+plan(z).gates.length,0)+' gates on '+walled.length+' rings, '+kept+' of them kept for want of a way round'+(most.length?'; not: '+names(most):''));
+    ok(led>0&&shutN>0&&!over.length,led+' roads led round, '+shutN+' ways shut: no road’s path over a wall'+(over.length?' (not: '+over.join(', ')+')':''));
+    ok(!tracks.length,'no estate’s track through a wall, but in by a postern'+(tracks.length?' (not: '+tracks.join(', ')+')':''));
+    {const F=X.foot,by=(a,b)=>Math.max(Math.abs(a%MW-b%MW),Math.abs(Math.floor(a/MW)-Math.floor(b/MW))),bad=[],far=[];let n=0,all=0;
+     for(const z of walled){const p=plan(z),sp=t.bldSpots(z);n+=p.posts.length;
+      for(const q of p.posts)if(!p.open.includes(q.w)||p.open.some(o=>o!==q.w&&by(o,q.w)<F.gap)||!(q.walk<=F.save*q.was))bad.push(z.name+' '+q.k);
+      for(const l of z.lots){if(!t.ESTATES[l.k]||t.MapPlan.inner(l)||!sp[l.k]||p.side(l.y*MW+l.x)<=0)continue;const a=sp[l.k],h={x:z.x,y:z.y+10},st=Math.hypot(a.x-h.x,a.y-h.y)/TL,w=t.wayFind(a.x,a.y,h.x,h.y);
+       let d=0;if(w){let v=Math.floor(a.y/TL)*MW+Math.floor(a.x/TL);for(const c of w){d+=Math.hypot(c%MW-v%MW,Math.floor(c/MW)-Math.floor(v/MW));v=c}}all++;if(!w||d>2*st+3)far.push(z.name+' '+l.k+' '+(w?d.toFixed(0):'no way')+' for '+st.toFixed(0))}}
+     ok(n>0&&!bad.length,n+' works’ posterns: each open, '+F.gap+' tiles from any other way, its work’s walk at most '+F.save+' of the walk before'+(bad.length?' (not: '+bad.join(', ')+')':''));
+     ok(all>0&&far.length*5<=all,'by the router, at most one work in five outside a ring walks over twice the straight way and 3 tiles in: '+far.length+' of '+all+(far.length?' ('+far.join(', ')+')':''))}
+    ok(!broke.length,'every road whole, step by step from end to end, a led one still to the end it had'+(broke.length?' (not: '+broke.slice(0,4).join(', ')+')':''));
+    ok(!close.length,'no new stretch on a wall’s line'+(close.length?' (not: '+close.join(', ')+')':''));
+    ok(!post.length&&walled.some(z=>plan(z).gates.some(q=>q.postern)),'a postern a tile wide, no towers of its own, no great road’s'+(post.length?' (not: '+names(post)+')':''));
+    // (towers at even spacing: no straight run of wall between two towers of a side longer than TOWN_WALL.span tiles, but where no wall stands to take one)
+    const long=[];for(const z of walled){const p=plan(z);for(const s of ['N','E','S','W']){const ns=s==='N'||s==='S',on=[...new Set(p.towers.map(q=>{const a=ns?q.x:q.y,[x,y]=p.row(s,a,0);return x===q.x&&y===q.y?a:-1}).filter(a=>a>=0))].sort((a,d)=>a-d);
+      for(let k=1;k<on.length;k++){let run=true;for(let a=on[k-1]+1;a<on[k];a++)if(!p.straight(s,a)){run=false;break}if(run&&on[k]-on[k-1]>2*X.span+4)long.push(z.name+' '+s+' '+(on[k]-on[k-1])/2)}}}
+    ok(!long.length,'towers at even spacing: no run of wall between two towers of a side longer than '+X.span+' tiles (and the two a tower may stand off its place)'+(long.length?'; not: '+long.slice(0,5).join(', '):''));
+    // (settled once the world is laid out: a heart's well and stalls are stood after the roads are led and make each plan anew,
+    // but no ring's line or ways move, so nothing is led again in play: RingRoads.sync, mark)
+    {const R=t.RingRoads,h=()=>t.WM.roads.map(r=>r.path.length+':'+r.path[r.path.length>>1]).join(','),was=R.want()===R.sig(),h0=h(),again=R.sync();
+     ok(was&&!again&&h()===h0,'the roads are settled once the world is laid out: nothing is led again in play')}
+    // (taken up and led again alike; off: none led, every road as the generator laid it)
+    const sig=()=>t.WM.roads.filter(r=>!r.est).map(r=>r.path.length+':'+r.path[r.path.length>>1]).join(','),s0=sig(),n0=t.WM.roads.filter(r=>r.gen).length;t.tracksUp(t.WM);t.RingRoads.up();const bare=t.WM.roads.every(r=>!r.gen),s1=sig();
+    t.RingRoads.lead();for(const z of t.TOWNS)t.Layout.of(z).tracks(true);t.tracksDone();t.Router.holdings();
+    ok(bare&&s1!==s0&&sig()===s0&&t.WM.roads.filter(r=>r.gen).length===n0&&n0>0,'taken up, every road as the generator laid it; led again, the same '+n0+' roads by the same ways')}
    ok(walled.every(z=>plan(z).open.length>0),'every ring has a way in');
    const city=walled.filter(z=>z.kind==='city'),cg=city.map(z=>plan(z).cross.filter(q=>q.g).length),cc=city.map(z=>plan(z).cross.length);
    ok(cg.reduce((a,b)=>a+b,0)*2>cc.reduce((a,b)=>a+b,0),'the cities’ roads mostly through gatehouses ('+cg.reduce((a,b)=>a+b,0)+' of '+cc.reduce((a,b)=>a+b,0)+' crossings)')}
@@ -88,7 +135,7 @@ Kit.suite(({ok,info})=>{
       gates are connected to road correctly"): at a gate a tile wide, the road as painted from half a tile in to a tile out, its
       middle within 2 px of the gate's; till then up to 10 px off it at 57 of 62, crossing the wall aslant) */
    {const AP={tramples:[]};t.artGenPlan(AP,()=>{},true);const O={N:[0,-1],S:[0,1],W:[-1,0],E:[1,0]},bad=[];let n=0;
-    for(const z of walled){const p=plan(z);for(const g of p.gates){if((g.side==='N'||g.side==='S'?g.w:g.h)!==2)continue;n++;const [cx,cy]=p.px(g.x+g.w/2,g.y+g.h/2),[ux,uy]=O[g.side];
+    for(const z of walled){const p=plan(z);for(const g of p.gates){if((g.side==='N'||g.side==='S'?g.w:g.h)!==2||g.postern||!p.arms.some(a=>a.kept&&a.ws.includes(p.tile(...p.row(g.side,g.a,0)))))continue;/* (a gate a road runs through: no postern) */n++;const [cx,cy]=p.px(g.x+g.w/2,g.y+g.h/2),[ux,uy]=O[g.side];
       for(const s of [-8,0,8,16]){const [qx,qy,d]=t.artRoadNear(AP,cx+ux*s,cy+uy*s),a=Math.abs((qy-cy)*ux-(qx-cx)*uy);if(d>12||a>2){bad.push(z.name+' '+g.side+' '+s+': '+(d>12?'none':a.toFixed(1)+' px'));break}}}}
     ok(n>20&&!bad.length,'each road painted straight through its gate’s middle ('+n+' gates a tile wide'+(bad.length?'; not: '+bad.slice(0,4).join(', '):'')+')')}
    /* (a walled holding's centre without walls of its own (lots.js lotSpec ring; the owner, 2026-12-07: "remove the wall that
@@ -102,7 +149,7 @@ Kit.suite(({ok,info})=>{
     ok(!bad.length,'its model as an unwalled one’s (every culture’s keep), a capital’s with its curtain left out'+(bad.length?'; not: '+bad.join(', '):''))}
    // (each gate between both its towers, but where a corner's stands a tile off one side, its tower there (MapPlan#stand; till
    // 2026-12-07 a side's tower took a gate's place and was then not raised either: 24 of 62 with one)
-   {let n=0;const one=[];for(const z of walled){const p=plan(z);p.gates.forEach(g=>{n++;const W=g.side==='N'||g.side==='S'?g.w:g.h;
+   {let n=0;const one=[];for(const z of walled){const p=plan(z);p.gates.forEach(g=>{if(g.postern)return;n++;const W=g.side==='N'||g.side==='S'?g.w:g.h;
       for(const q of [g.a-1,g.a+W]){const [x,y]=p.row(g.side,q,0);if(p.towers.some(o=>o.x===x&&o.y===y))continue;if(!p.shape.towers.some(([a,b,gap=2])=>gap<=2&&Math.max(Math.abs(a-x),Math.abs(b-y))<X.byGate))one.push(z.name+' '+g.side)}})}
     ok(n&&!one.length,'each of '+n+' gates between its two towers, or a corner’s'+(one.length?'; not: '+one.slice(0,4).join(', '):''))}
    // (closed all round: from outside, its middle reached only through a gate or an open way, even stepping corner to corner)
@@ -145,7 +192,7 @@ Kit.suite(({ok,info})=>{
   {const DF=t.DEFENCES,n={},odd=[];let roads=0,gates=0;
    for(const x of t.TOWNS){const w=t.TownWall.of(x);if(!w||w.plan.wall<1)continue;const p=w.plan,D=p.def,lv=p.wall;
     for(const q of p.pieces){if(q.k==='tower')n[q.place]=(n[q.place]||0)+1;
-     if(q.k==='gate'){gates++;if(q.of.road){roads++;if(D.type(q)!==DF.base.road[lv])odd.push(x.name+' '+q.name)}else if(D.type(q)!==DF.base.gate[lv])odd.push(x.name+' '+q.name)}
+     if(q.k==='gate'){gates++;if(q.of.road){roads++;if(D.type(q)!==DF.base.road[lv])odd.push(x.name+' '+q.name)}else if(D.type(q)!==(q.of.postern?DF.base.postern:DF.base.gate)[lv])odd.push(x.name+' '+q.name)}
      if(q.k==='tower'&&!q.great&&D.type(q)!==(DF.base.at[q.place]||DF.base.tower)[lv])odd.push(x.name+' '+q.name)
      if(q.k==='tower'&&(q.place==='road')!==!!(q.of.gate&&q.of.road))odd.push(x.name+' '+q.name+' place')}}
    ok(!odd.length&&roads>0&&n.road>0&&n.corner>0,'on the map: a tower\'s type by its place ('+Object.keys(n).map(k=>n[k]+' '+k).join(', ')+'), '+roads+' of '+gates+' gates a great road\'s, the greater gate and gate towers there'+(odd.length?'; not: '+odd.slice(0,5).join(', '):''))}
