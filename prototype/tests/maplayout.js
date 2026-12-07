@@ -87,7 +87,7 @@ Kit.suite(({ok,info})=>{
    done();
    const hm=t.DefenceArt.holes(p,sc),hl=t.DefenceArt.holes(CL,sc),gm=t.Scars.gate(p,sc),gl=t.Scars.gate(CL,sc);
    ok(hm.size>=2&&hm.size===hl.size&&[...hm].every(i=>sc.at.includes(p.tile(i%p.S,(i/p.S)|0)))&&[...hl].every(i=>sc.at.includes(CL.world(i%CL.S,(i/CL.S)|0)))&&!!gm&&gl===g1&&p.tile(gm.x,gm.y)===CL.world(g1.x,g1.y),'the same breach on the map and in its streets: '+hm.size+' tiles of its ring down on those tiles, the same gate broken');
-   const r=t.TownWall.of(city),A1=t.TownWall.art(city,r),n1=A1.length;ok(p.art.skip.size===hm.size&&n1>0,'the map draws it: no wall on the tiles brought down, rubble there, its gate with no portcullis ('+p.art.skip.size+' tiles)');
+   const r=t.TownWall.of(city),A1=t.TownWall.art(city,r),n1=A1.length,hf=new Set(hm);if(p.fore)for(let i=0;i<p.S*p.S;i++)if(p.fore[i]&&hm.has(p.host[i]))hf.add(i);ok(p.art.skip.size===hf.size&&n1>0,'the map draws it: no wall on the tiles brought down, rubble there, its gate with no portcullis ('+p.art.skip.size+' tiles'+(p.art.skip.size!==hf.size?', not '+hf.size:'')+')');
    ok(/gate lies broken/.test(t.Scars.line(city))&&/breached/.test(t.Scars.line(city)),'told on its page: '+t.Scars.line(city));
    // ---- stormed again: the same stretches
    {const b2=assault(city,g1),w2=b2.works;w2.scarred();const weak=w2.secs.filter(q=>!q.tower&&q.hp<q.hp0);ok(w2.hp===Math.round(w2.hp0*X.scar.gate)&&weak.length>=1&&weak.some(q=>q.r0===sec.r0&&q.r1===sec.r1),'stormed again before it is mended: that gate at '+w2.hp+' of '+w2.hp0+', the same stretch cracked (rows '+weak.map(q=>q.r0+'–'+q.r1).join(', ')+')');done()}

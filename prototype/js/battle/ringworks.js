@@ -163,9 +163,13 @@ class RingWorks extends WallRules{
   footOf(u){const i=this.half(u.x,u.y),p=this.plan,S=p.S,k=i<0?0:this.K[i];if(k!==1&&k!==2)return 0;const hy=(i-i%S)/S,tw=k===2?this.towerAt(i):null,X=RING_FIGHT;
     // (a tower's top its whole tile of the map; on a corner drawn aslant before the strip of it he is over: its band's south edge there, a strip's width on)
     if(tw)return tw.roof?p.px(0,p.block[i]?hy&~1:hy)[1]:p.px(0,(p.block[i]?hy|1:hy)+1)[1]+X.foot+tw.out;
-    if(p.zone[i]){const [ox,oy]=p.px(0,0);return oy+(MapPlan.southAt(p.diags[p.zone[i]-1],(this.a.world(u).x-ox)*2)+SETTLE_ART.strip)/2+X.foot}
+    // (within a tower astride it (DefenceArt.octa): by where he stands, behind its south side, before its far one)
+    if(p.zone[i]){const [ox,oy]=p.px(0,0),o=this.octIn(u);if(o)return oy+Math.max(o.y-o.a+2,Math.min(o.y+o.a-6,(this.a.world(u).y-oy)*2))/2+X.foot;
+      return oy+(MapPlan.southAt(p.diags[p.zone[i]-1],(this.a.world(u).x-ox)*2)+SETTLE_ART.strip)/2+X.foot}
     return p.px(0,hy+1)[1]+X.foot}
   liftAt(x,y){return this.T.lift[tIx(this.T,x,y)]*this.k}
+  // (the tower astride a cut corner whose sides man u stands within (gfx/scenedraw.js DefenceArt.octas, kept on the plan), or null)
+  octIn(u){const p=this.plan,os=p.octs||(p.octs=DefenceArt.octas(p));if(!os.length)return null;const [ox,oy]=p.px(0,0),w=this.a.world(u),x=(w.x-ox)*2,y=(w.y-oy)*2;return os.find(o=>DefenceArt.inOcta(o,x,y))||null}
   /* (B made: the works its, everyone on foot, the defenders at their posts till roused, the banner in the hall's court, your
      engines and mantlets out) */
   muster(){B.works=this;B.holds=true;for(const u of B.units)if(isRider(u))Dismount.down(u,'none');else Dismount.hero(u);this.post();

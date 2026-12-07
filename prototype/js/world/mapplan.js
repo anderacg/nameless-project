@@ -222,7 +222,9 @@ class MapPlan{
     // half within its corner's drum))
     for(const [x,y,gap=2] of this.shape.towers){if(!this.at(x,y))continue;const d=q=>Math.max(Math.abs(q.x-x),Math.abs(q.y-y));this.towers=this.towers.filter(q=>!q.gate||!d(q)||d(q)>=X.byGate);if(free(x,y,gap))this.towers.push({x,y})}
     for(let y=0;y<S;y++)for(let x=0;x<S;x++){if(!this.at(x,y))continue;let n=0;for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]])if(this.at(x+i,y+j)||this.gates.some(g=>x+i>=g.x&&x+i<g.x+g.w&&y+j>=g.y&&y+j<g.y+g.h))n++;if(n<2&&free(x,y,X.apart))this.towers.push({x,y,end:true})}
-    const gx=hs(this.seed,3,7)<.5?R.x0:R.x1,q=this.towers.filter(q=>!q.gate).sort((a,d)=>Math.abs(a.x-gx)+2*Math.abs(a.y-R.y0)-Math.abs(d.x-gx)-2*Math.abs(d.y-R.y0))[0];if(q)q.great=true}
+    this.crown()}
+  // (its one great tower: the one nearest a northern corner of its rim, as its own plan's)
+  crown(){const R=this.rim,gx=hs(this.seed,3,7)<.5?R.x0:R.x1,q=this.towers.filter(q=>!q.gate).sort((a,d)=>Math.abs(a.x-gx)+2*Math.abs(a.y-R.y0)-Math.abs(d.x-gx)-2*Math.abs(d.y-R.y0))[0];if(q)q.great=true}
   /* (its wall's whole width; the owner, 2026-12-06, with two boards of a wall-walk and a walled town: "the wall with battlement
      should be bigger the wall should also have diagonal variant". Its line (ring) is half a tile thick and stands on the inner
      half of its tile of the map: the wall is that tile whole (TOWN_WALL.deck). fore: the half tiles of a tile its line stands on
@@ -235,12 +237,22 @@ class MapPlan{
      into the box}: the band from c-2 to c half tiles in from the corner, counted across and down together, so as deep north to
      south as a straight stretch and joined to one square on; it lies over the line's own half tiles. zone: each half tile's
      corner +1, the square the band crosses; no fore in it) */
-  widen(){const S=this.S,ring=this.ring,B=this.B,X=TOWN_WALL,fore=this.fore=new Uint8Array(S*S),host=this.host=new Int32Array(S*S).fill(-1),block=this.block=new Uint8Array(S*S),zone=this.zone=new Uint8Array(S*S),pass=new Set(this.pass);this.diags=[];
+  widen(){const S=this.S,ring=this.ring,B=this.B,X=TOWN_WALL,fore=this.fore=new Uint8Array(S*S),host=this.host=new Int32Array(S*S).fill(-1),block=this.block=new Uint8Array(S*S),zone=this.zone=new Uint8Array(S*S),pass=new Set(this.pass);this.diags=[];this.ends=0;
     if(this.wall<=0||!X.deck)return;
     if(X.diag&&(TRACES[this.laid].corners||B.cs)){const cs=B.cs||[B.c,B.c,B.c,B.c];[[B.x0,B.y0,1,1],[B.x1+1,B.y0,-1,1],[B.x1+1,B.y1+1,-1,-1],[B.x0,B.y1+1,1,-1]].forEach(([x,y,sx,sy],k)=>{const c=cs[k];if(!c)return;
       const d={k,c,x,y,sx,sy},cells=[];let ok=true,any=false;
       for(let v=-2;v<c&&ok;v++)for(let u=-2;u<c;u++){const i=MapPlan.cell(d,u,v,S);if(i<0){ok=false;break}cells.push(i);if(ring[i])any=true}
-      if(ok&&any){this.diags.push(d);for(const i of cells)zone[i]=this.diags.length}})}
+      if(ok&&any){this.diags.push(d);for(const i of cells)zone[i]=this.diags.length}})
+      // (a cut corner long enough for a tower astride it, a stone wall's (SETTLE_ART.octa; gfx/scenedraw.js DefenceArt.octas): that
+      // its corner's tower, the shape's two at its ends left out, so its walk runs on from the straight walls into it unbroken (the
+      // owner, 2026-12-07, of a corner's square towers at its ends: "still incorrect and look weird not connected"). A gate's stays,
+      // and its great tower where no other is left to be it. ends: how many were left out)
+      const O=SETTLE_ART.octa,row=Defences.styled(this.cul,'wall',DEFENCES.base.wall[this.wall])||{},lost=new Set();
+      for(const d of this.diags){const m=(d.c-1)>>1;d.oct=!!O&&d.c>=O.min&&(row.lv||0)>=2&&row.mat!=='stakes'&&[d.c-1-m,d.c-2-m].every(v=>{const j=MapPlan.cell(d,m,v,S);return j>=0&&ring[j]});if(!d.oct)continue;
+        const uv=q=>[d.sx>0?q.x-d.x:d.x-1-q.x,d.sy>0?q.y-d.y:d.y-1-q.y],end=([u,v])=>Math.abs(u-d.c)<=1&&v>=-2&&v<0||Math.abs(v-d.c)<=1&&u>=-2&&u<0;
+        for(const q of this.towers)if(!q.gate&&end(uv(q)))lost.add(q)}
+      const g=this.towers.find(q=>q.great),moved=!!g&&lost.has(g)&&this.towers.some(q=>!q.gate&&!lost.has(q));if(g&&!moved)lost.delete(g);
+      this.towers=this.towers.filter(q=>!lost.has(q));this.ends=lost.size;if(moved)this.crown()}
     // (its outer half: beside its line first, then a corner's own)
     for(const near of [true,false])for(let i=0;i<S*S;i++){if(!ring[i]||zone[i])continue;const x=i%S,y=(i-x)/S;if(pass.has(this.tile(x,y)))continue;
       for(const [a,b] of near?[[x^1,y],[x,y^1]]:[[x^1,y^1]]){const j=b*S+a;if(a<0||b<0||a>=S||b>=S||ring[j]||this.full[j]||fore[j]||zone[j]||this.inside(a,b))continue;fore[j]=1;host[j]=i}}

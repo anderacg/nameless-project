@@ -68,6 +68,11 @@ Kit.suite(({ok,info})=>{
    t.layForm(g);const kept=pts.every(o=>m.filter(u=>at(slot(u),o)).length===1);gr.moveTo(was.ax,was.ay,{turn:false});t.layForm(g);
    ok(kept&&!gr.onWall&&!m.some(u=>pts.some(o=>at(slot(u),o))),'its formation laid again keeps it on its posts; a move elsewhere takes it off them, formed up as it was');
    Object.assign(gr,{ax:was.ax,ay:was.ay,face:was.face,currentFacing:was.cf,order:was.order});m.forEach((u,i)=>{u.sx=was.s[i][0];u.sy=was.s[i][1]})}
+  // ---- a tower astride a cut corner (the owner's board "Diagonal curtain", 2026-12-07; gfx/scenedraw.js DefenceArt.octa): its
+  // walk through it; a man of yours in it drawn behind its south side and before its far one, and it cut away while he is in it
+  {const os=t.DefenceArt.octas(p);if(!os.length)info(h.name+' has no tower astride a cut corner');else{const o=os[0],[ox,oy]=p.px(0,0),m=b.units.find(u=>u.team===0&&u.hp>0&&!u.hero),was={x:m.x,y:m.y},f=a.field({x:ox+o.x/2,y:oy+o.y/2});m.x=f.x;m.y=f.y;
+    const hi=w.high(f.x,f.y),ft=w.footOf(m),inn=w.octIn(m),cut=t.TownWall.cutAway(h),y0=oy+(o.y-o.a)/2,y1=oy+(o.y+o.a)/2,pc=t.TownWall.art(h,ring).filter(q=>q.oct===o.i);m.x=was.x;m.y=was.y;const none=t.TownWall.cutAway(h);
+    ok(hi&&!!inn&&inn.i===o.i&&ft>y0&&ft<y1&&cut.has(o.i)&&!none.has(o.i)&&[0,1,2].every(k=>pc.some(q=>q.room===k)),'a tower astride its '+['NW','NE','SE','SW'][o.d.k]+' corner: a man of yours at its middle is on the walk ('+hi+'), drawn behind its south side and before its far one (foot '+ft.toFixed(1)+' within '+y0.toFixed(1)+'..'+y1.toFixed(1)+'); it is cut away while he is in it and whole when he is not; its pictures whole, back and front (rooms '+pc.map(q=>q.room).join(',')+')')}}
   // ---- the ways in: the ladders and the stairs, till a gate is broken or a stretch falls
   const flagIn=w.within(w.flag),by=()=>t.wayLen(w.you,w.flag);
   {const l0=by();for(const l of w.lad)w.throwDown(l);const l1=by();for(const l of w.lad)w.raiseUp(l);const l2=by();

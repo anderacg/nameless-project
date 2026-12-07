@@ -20,7 +20,7 @@ Kit.suite(({ok,info})=>{
    ok(walled.every(z=>{const p=plan(z),w=p.box.x1-p.box.x0-1,h=p.box.y1-p.box.y0-1;return w>=n(p)&&h>=n(p)}),'never smaller than its kind’s own plan, but set off the water (TOWN_WALL.dry.least of it'+(less.length?': '+names(less):'')+')')}
    const pcs=walled.flatMap(z=>plan(z).pieces.map(q=>[plan(z),q]));
    ok(pcs.length&&pcs.every(([p,q])=>q.name&&p.def.row(q)&&p.def.at(q.tiles[0]%p.S,(q.tiles[0]/p.S)|0)===q),'cut into the same pieces, each named and of its wall’s type ('+pcs.length+': '+['tower','gate','wall'].map(k=>pcs.filter(x=>x[1].k===k).length+' '+k+'s').join(', ')+')');
-   ok(walled.every(z=>plan(z).towers.filter(q=>q.great).length===1),'one great tower each');
+   {const odd=walled.filter(z=>plan(z).towers.filter(q=>q.great).length!==1);ok(!odd.length,'one great tower each'+(odd.length?'; not: '+odd.map(z=>z.name+' '+plan(z).towers.filter(q=>q.great).length+' of '+plan(z).towers.length).join(', '):''))}
    /* (the land as it is: a ring is whole (the owner, 2026-12-06: "make sure there is no gap on walls"), so its wall stands in
       water and on rock (TOWN_WALL.stand); none on a building, none on a road) */
    const stands=(p,f)=>{let n=0;for(let i=0;i<p.S*p.S;i++)if(p.ring[i]){const w=p.tile(i%p.S,(i/p.S)|0);if(w>=0&&f(t.tiles[w]))n++}return n},isW=k=>k===t.T_WATER,isR=k=>k!==t.T_WATER&&!t.passable(k);
@@ -40,6 +40,17 @@ Kit.suite(({ok,info})=>{
       for(const w of p.open){const x=w%t.MW,y=(w-x)/t.MW;for(const [i,j] of [[0,-1],[1,0],[0,1],[-1,0]]){const v=w+j*t.MW+i;if(p.side(v)===1&&t.passable(t.tiles[v])&&t.tiles[v]!==t.T_WATER&&!t.MapPlan.built(v)&&!m.bridge.includes(v))gone.push(z.name+' '+x+','+y)}}}
     ok(mo.length>0&&mo.length<st.length&&mo.every(z=>t.hash(z.tx,z.ty,M.salt)<M.share)&&!bad.length,'a moat round '+mo.length+' of the '+st.length+' stone rings, by a hash of the place: its water outside beside the wall, on dry land, no road nor building, shut on the map'+(bad.length?' (not: '+names(bad)+')':''));
     ok(!gone.length,'a bridge over it before every gate and open way'+(gone.length?' (not: '+gone.slice(0,4).join('; ')+')':''))}
+   // (a tower astride each long cut corner of stone (the owner's board "Diagonal curtain", 2026-12-07; DefenceArt.octas): at its
+   // middle, on its walk, none on a wall of stakes; drawn among the ring's pieces whole, and cut away for a fight)
+   {const X=t.SETTLE_ART.octa,all=walled.map(z=>({z,p:plan(z)})).filter(q=>q.p.diags&&q.p.diags.length),n=all.reduce((k,q)=>k+t.DefenceArt.octas(q.p).length,0),bad=[],stake=[];
+    for(const {z,p} of all)for(const o of t.DefenceArt.octas(p)){const m=(o.d.c-1)>>1,j=t.MapPlan.cell(o.d,m,o.d.c-1-m,p.S);if(o.d.c<X.min||!p.ring[j]||Math.abs(Math.abs(o.x-o.d.x*16)-Math.abs(o.y-o.d.y*16))>1e-6)bad.push(z.name);if(o.row.mat==='stakes')stake.push(z.name)}
+    const long=all.reduce((k,q)=>k+q.p.diags.filter(d=>d.c>=X.min).length,0);
+    ok(n>0&&n<=long&&!bad.length&&!stake.length,'a tower astride '+n+' of the '+long+' cut corners '+X.min+' half tiles deep or more, at its middle on its walk; none on stakes'+(bad.length||stake.length?' (not: '+bad.concat(stake).join(', ')+')':''))}
+   // (its walk runs on from the straight walls into it unbroken: no tower at its ends but a gate's, or its holding's one great
+   // tower where no other could be it (the owner, 2026-12-07: "still incorrect and look weird not connected"))
+   {const near=[],left=[];let ends=0;for(const z of walled){const p=plan(z);ends+=p.ends;for(const o of t.DefenceArt.octas(p)){const d=o.d;for(const q of p.towers){const u=d.sx>0?q.x-d.x:d.x-1-q.x,v=d.sy>0?q.y-d.y:d.y-1-q.y;
+      if(!q.gate&&(Math.abs(u-d.c)<=1&&v>=-2&&v<0||Math.abs(v-d.c)<=1&&u>=-2&&u<0))(q.great&&!p.towers.some(r=>!r.gate&&r!==q)?left:near).push(z.name+' '+d.k)}}}
+    ok(ends>0&&!near.length,'a tower astride a cut corner its only one: its two at its ends left out ('+ends+' at all'+(left.length?'; a great tower kept, no other to be it: '+left.join(', '):'')+')'+(near.length?'; not: '+near.join(', '):''))}
    // (where it meets a river (the owner, 2026-12-07: "check if the world has river near by so it not look weird"): a moat's fill
    // is the strip of dry land between its water and a river or lake, each tile beside both, outside, shut on the map)
    {const mo=walled.filter(z=>plan(z).moat),n4=v=>[v-1,v+1,v-t.MW,v+t.MW],wet=v=>t.tiles[v]===t.T_WATER||t.tiles[v]===t.T_FORD,bad=[],fl=[];
@@ -117,15 +128,15 @@ Kit.suite(({ok,info})=>{
      if(p.inside(x,y)||p.full[j]||p.zone[j]||hj<0||!p.ring[hj]||p.tile(x,y)!==p.tile(hj%S,(hj-hj%S)/S)||!sh.has(p.tile(x,y))&&t.walkTile(p.tile(x,y)))bad.push(z.name+' '+x+','+y)}
     for(let j=0;j<S*S;j++)if(p.block[j]){const q=p.towers[p.block[j]-1];if(p.tile(j%S,(j-j%S)/S)!==p.tile(q.x,q.y)||!p.body(j%S,(j-j%S)/S))bad.push(z.name+' tower '+j)}}
    // (off: the wall half a tile thick, a cut corner a stair; the same line, towers, gates and tiles shut either way)
-   const same=walled.filter(z=>{const p=plan(z);X.deck=false;let q;try{q=new t.MapPlan(z)}finally{X.deck=true}return !q.fore.some(v=>v)&&!q.diags.length&&q.shut.join()===p.shut.join()&&q.open.join()===p.open.join()&&q.ring.join('')===p.ring.join('')&&q.towers.length===p.towers.length&&q.gates.length===p.gates.length});
-   ok(fores>500&&!bad.length&&same.length===walled.length,'a wall its tile of the map whole: '+fores+' half tiles of its outer half, each on a tile its line shuts (or rock or deep water no one walks), a tower its whole tile; with the deck off the same line, towers, gates and tiles shut, at all '+same.length+(bad.length?'; not: '+bad.slice(0,4).join(', '):''));
+   const same=walled.filter(z=>{const p=plan(z);X.deck=false;let q;try{q=new t.MapPlan(z)}finally{X.deck=true}return !q.fore.some(v=>v)&&!q.diags.length&&q.shut.join()===p.shut.join()&&q.open.join()===p.open.join()&&q.ring.join('')===p.ring.join('')&&q.towers.length===p.towers.length+p.ends&&q.gates.length===p.gates.length});
+   ok(fores>500&&!bad.length&&same.length===walled.length,'a wall its tile of the map whole: '+fores+' half tiles of its outer half, each on a tile its line shuts (or rock or deep water no one walks), a tower its whole tile; with the deck off the same line, towers (and a cut corner’s two at its ends, its tower astride it then), gates and tiles shut, at all '+same.length+(bad.length?'; not: '+bad.slice(0,4).join(', '):''));
    // (a cut corner: no outer half in its square; its band's south edge meets the straight wall's at both its ends)
    const ends=[];for(const z of cities){const p=plan(z),S=p.S;for(const d of p.diags){ds++;const c=d.c*TT,xa=(d.x+d.sx*d.c)*TT,xb=d.x*TT,ya=t.MapPlan.southAt(d,xa),yb=t.MapPlan.southAt(d,xb);let f=0;for(let j=0;j<S*S;j++)if(p.zone[j]===p.diags.indexOf(d)+1&&p.fore[j])f++;
      if(f||ya!==d.y*TT+(d.sy>0?0:2*TT)||yb!==d.y*TT+(d.sy>0?c:2*TT-c))ends.push(z.name+' '+d.k)}}
    ok(cities.length>=3&&ds>=8&&!ends.length,'a cut corner aslant: '+ds+' corners at '+cities.length+' cities, each a band '+2+' half tiles deep north to south, square on to the wall at both its ends'+(ends.length?'; not: '+ends.join(', '):''));
-   // (its picture: the corner in strips, each by its own ground line, none of its tiles drawn as a stair; a southern corner's parapet before the man on it)
+   // (its picture: the corner in strips, each by its own ground line, none of its tiles drawn as a stair; a southern corner's parapet before the man on it; but where a tower astride it stands on its band's south edge)
    const z=cities.find(q=>plan(q).diags.some(d=>d.sy<0))||cities[0],p=plan(z),ring=t.TownWall.of(z),A=t.TownWall.art(z,ring),[ox,oy]=p.px(0,0),st=A.filter(q=>q.strip&&!q.crest),cr=A.filter(q=>q.strip&&q.crest),d=p.diags.find(d=>d.sy<0)||p.diags[0];
-   const mine=st.filter(q=>q.strip===d.k+1),lines=mine.map(q=>(q.foot-oy)*2-t.MapPlan.southAt(d,(q.x+q.w/2-ox)*2));
+   const oc=t.DefenceArt.octas(p).filter(o=>o.d===d),mine=st.filter(q=>q.strip===d.k+1),lines=mine.filter(q=>{const X=(q.x+q.w/2-ox)*2;return!oc.some(o=>t.DefenceArt.inOcta(o,X,t.MapPlan.southAt(d,X)-2))}).map(q=>(q.foot-oy)*2-t.MapPlan.southAt(d,(q.x+q.w/2-ox)*2));
    const big=A.filter(q=>ring.plan.pieces.some(o=>o.k==='tower'&&o.name===p.art.pieces[A.indexOf(q)].piece)),wideT=big.every(q=>q.w>=TT);
    ok(mine.length>=d.c*TT/SA.strip&&mine.every(q=>q.w<=SA.strip/2+2)&&lines.every(v=>Math.abs(v)<=SA.strip+2)&&(d.sy>0||cr.some(q=>q.strip===d.k+1))&&big.length>0&&wideT,
     'its picture at '+z.name+': corner '+d.k+' in '+mine.length+' strips '+SA.strip/2+' px wide, each by its band\'s south edge there (off by '+Math.max(...lines.map(Math.abs)).toFixed(1)+' at most)'+(d.sy<0?', its parapet a piece before the man on it':'')+'; '+big.length+' towers a tile wide');

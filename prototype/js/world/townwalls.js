@@ -81,6 +81,8 @@ class TownWall{
   static picOf(t,mark){const r=TownWall.of(t);if(!r)return;const p=r.plan,S=p.S,X=TOWN_WALL.rise,h=TILE/2,[ox,oy]=p.px(0,0),tall=new Uint8Array(S*S);
     for(const g of p.gates)for(let y=g.y;y<g.y+g.h;y++)for(let x=g.x;x<g.x+g.w;x++)if(x>=0&&y>=0&&x<S&&y<S)tall[y*S+x]=1;
     for(let i=0;i<S*S;i++){const up=p.block[i]||tall[i]?X.tower:p.ring[i]||p.fore[i]?X.wall:0;if(up)mark(ox+(i%S)*h-X.side,oy+((i/S)|0)*h-up,h+2*X.side,h+up+X.foot)}
+    // (and its towers astride its cut corners, as high as a tower (gfx/scenedraw.js DefenceArt.octas: plan px, twice the map's))
+    for(const o of DefenceArt.octas(p)){const w=o.a*1.1;mark(ox+(o.x-w)/2-X.side,oy+(o.y-o.a)/2-X.tower,w+2*X.side,o.a+X.tower+X.foot)}
     // (and its moat's tiles: no bush or reed stands in its water, MapPlan#ditch)
     if(p.moat)for(const v of p.moat.water.concat(p.moat.bridge,p.moat.fill)){const x=v%MW,y=(v-x)/MW;mark(x*TILE,y*TILE,TILE,TILE)}}
   // (a ring raised or changed (router.js holdShut): its band kept clear on the painter's plan, and its chunks painted again)
@@ -93,10 +95,12 @@ class TownWall{
      half its size, by its feet, where you have seen its ground; at its land's lift, as its buildings are: drawn where it
      stands and lifted with what stands (worldterrain.js liftDraw), once (2026-12-06: its place was up by the lift already, so
      on raised ground a wall stood twice as high as its land, 88 px at Karn Hold's north) */
-  static ents(t,ents,cam){const r=TownWall.of(t);if(!r)return;const u=1/sceneRes();
-    for(const q of TownWall.art(t,r)){const X=q.x-cam.x,Y=q.y-cam.y;if(X>VW||X+q.w<0||Y-q.up>VH||Y+q.h<0||!seenTile(q.tx,q.ty))continue;
+  // (the towers astride its cut corners (gfx/scenedraw.js DefenceArt.octa) drawn cut away at their walk's height: those one of yours stands in, in a fight at it (their corners' places))
+  static cutAway(t){const f=typeof RingWorks!=='undefined'?RingWorks.live(t):null,cut=new Set();if(f)for(const m of B.units)if(m.team===0&&m.hp>0&&f.high(m.x,m.y)){const o=f.octIn(m);if(o)cut.add(o.i)}return cut}
+  static ents(t,ents,cam){const r=TownWall.of(t);if(!r)return;const u=1/sceneRes(),cut=TownWall.cutAway(t);
+    for(const q of TownWall.art(t,r)){const X=q.x-cam.x,Y=q.y-cam.y;if(X>VW||X+q.w<0||Y-q.up>VH||Y+q.h<0||!seenTile(q.tx,q.ty))continue;if(q.oct!=null&&(q.room>0)!==cut.has(q.oct))continue;
       ents.push({x:q.x+q.w/2,ly:q.foot-1,y:q.foot-1,f:()=>{const x=Math.round(X/u)*u,y=Math.round(Y/u)*u;if(!q.crest)ctx.drawImage(q.img,x,y,q.w,q.h);if(q.solid)depthPic(scaledPic(q.img,.5),x,y,q.fr)}})}}
-  // (its picture's pieces on the map: [{img, x, y, w, h (px), up (its ground's lift), foot (its ground line), tx, ty (its foot's tile), strip: a strip of a cut corner drawn aslant (its corner +1), solid: it stands (not a
+  // (its picture's pieces on the map: [{img, x, y, w, h (px), up (its ground's lift), foot (its ground line), tx, ty (its foot's tile), strip: a strip of a cut corner drawn aslant (its corner +1), oct, room: a tower astride one's and which of its pictures (DefenceArt.octa: 0 whole, 1 and 2 cut away), solid: it stands (not a
   // passage's dark, a banner, rubble), crest: a wall's south parapet, its wall's own pixels, not drawn again: only a picture of the
   // depth's before the men on its walk (battle/ringworks.js footOf), fr: its ground line's row in its picture}]; in its holder's colours as you last saw them, its
   // gates shut while they are (holdShut) and while it is stormed, a breach an assault left open in it, and what has fallen in the
@@ -106,6 +110,6 @@ class TownWall{
     const A=DefenceArt.of({lay:p,W:p.S,clim:t.clim||climAt(t.x,t.y),cul:p.cul,wall:p.wall,seed:t.seed,col,dev:t.owner?facDev(t.owner):null,shut:!!HOLD_SHUT.ring.get(t)?.closed||!!fight,flat:true},fight?fight.pic:Scars.of(t));
     if(!A.map){const [ox,oy]=p.px(0,0),lift=typeof liftAt==='function'?liftAt:()=>0;
       // (what an assault left (scene/settlement.js Scars) is its drawing's own: a heap where a tile was brought down, a battered one cracked)
-      A.map=A.pieces.map(q=>{const w=q.img.width/2,h=q.img.height/2,x=ox+q.px/2,foot=oy+q.y/2;return{img:q.img,x,y:oy+q.py/2,up:lift(x+w/2,foot-1),w,h,foot,solid:!!q.prop&&!q.flag&&(!q.part||q.part==='over'||q.part==='leaf'||q.part==='crest'),crest:q.part==='crest',strip:q.strip||0,fr:Math.round(foot-oy-q.py/2)-1,tx:Math.floor((x+w/2)/TILE),ty:Math.floor((foot-1)/TILE)}})}
+      A.map=A.pieces.map(q=>{const w=q.img.width/2,h=q.img.height/2,x=ox+q.px/2,foot=oy+q.y/2;return{img:q.img,x,y:oy+q.py/2,up:lift(x+w/2,foot-1),w,h,foot,solid:!!q.prop&&!q.flag&&(!q.part||q.part==='over'||q.part==='leaf'||q.part==='crest'),crest:q.part==='crest',strip:q.strip||0,oct:q.oct,room:q.room||0,fr:Math.round(foot-oy-q.py/2)-1,tx:Math.floor((x+w/2)/TILE),ty:Math.floor((foot-1)/TILE)}})}
     return A.map}
 }
