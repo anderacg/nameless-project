@@ -14,6 +14,7 @@ The game’s exploration view is the artwork reference. The illustrations show b
 - **Side gates** · West and east gates with an overhead walkway and courtyard stairs. [Open sheet](side-gates.png)
 - **Battlement wall walks** · Defender positions behind the outer parapet and a clear passing lane through curtain walls, corners, and gate walks. [Open sheet](battlement-wall-walks.png)
 - **Diagonal curtain and tower entrance** · Exterior and cutaway views of a level wall walk through opposite tower doors, with a separate stair to the upper terrace. [Open sheet](diagonal-wall-tower.png)
+- **Wall corners and ends** · A diagonal wall turns east through a two-door tower. At a bluff, a single-door tower closes the walk. [Open sheet](wall-edge-towers.png)
 - **Riverside holding perimeter** · A dry bridge landing leads through the west gate into the market, with the creek outside the continuous curtain wall and a separate southeast gate. [Open sheet](riverside-holding-perimeter.png)
 - **Highland holdings** · Stepped Curtain Walls, Terraced Highland Town, Ridge Citadel, River Bluff Holding. [Open sheet](highland-holdings.png)
 - **Housing and civic buildings** · Cottage, Townhouse, Fisher Hut, Longhouse, Tavern, Chapel, Church, Village Hall, Stone Tower, Sylvan Treehouse, Sylvan Hall, Sylvan Spire. [Open sheet](01-civic-and-housing.png)
