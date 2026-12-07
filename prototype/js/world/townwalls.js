@@ -23,7 +23,7 @@
    found in its line is taken inside and the ring laid again; clip: a square corner a road runs round on the line is cut this
    deep, so the road passes outside (half tiles); wet: a side with this many tiles of water along it moves off it as off a road;
    rise: how far a wall's picture stands over its half tile, px of the map (wall, a tower or gate, at its sides, at its foot):
-   nothing the land grows stands with its picture's box in it (picOf). dry (the owner, 2026-12-06: no water "into their manor area
+   nothing the land grows stands with its picture's box in it, nor in its moat (picOf). dry (the owner, 2026-12-06: no water "into their manor area
    or through walls"): its sides set where its line crosses least water (MapPlan#dryOff): in, out: the tiles a side may move in
    and out; the cost on its line of a tile of water, of a bridge more (no gate stands on one), of one within it (pond), of a house or inner work left out, of a tile built on, of one a road runs
    along (near a tile of water's: no wall stands on a road, so a hole in it) (more than water's: no wall stands on a road, a hole in it), of each tile its sides move; least: its plan's size it may shrink to, off the water (a share), small: the cost of each
@@ -80,7 +80,9 @@ class TownWall{
      (TOWN_WALL.rise: a wall's px, a tower's and a gatehouse's; side: px either side; foot: px before it); mark(x, y, w, h) in px) */
   static picOf(t,mark){const r=TownWall.of(t);if(!r)return;const p=r.plan,S=p.S,X=TOWN_WALL.rise,h=TILE/2,[ox,oy]=p.px(0,0),tall=new Uint8Array(S*S);
     for(const g of p.gates)for(let y=g.y;y<g.y+g.h;y++)for(let x=g.x;x<g.x+g.w;x++)if(x>=0&&y>=0&&x<S&&y<S)tall[y*S+x]=1;
-    for(let i=0;i<S*S;i++){const up=p.block[i]||tall[i]?X.tower:p.ring[i]||p.fore[i]?X.wall:0;if(up)mark(ox+(i%S)*h-X.side,oy+((i/S)|0)*h-up,h+2*X.side,h+up+X.foot)}}
+    for(let i=0;i<S*S;i++){const up=p.block[i]||tall[i]?X.tower:p.ring[i]||p.fore[i]?X.wall:0;if(up)mark(ox+(i%S)*h-X.side,oy+((i/S)|0)*h-up,h+2*X.side,h+up+X.foot)}
+    // (and its moat's tiles: no bush or reed stands in its water, MapPlan#ditch)
+    if(p.moat)for(const v of p.moat.water.concat(p.moat.bridge)){const x=v%MW,y=(v-x)/MW;mark(x*TILE,y*TILE,TILE,TILE)}}
   // (a ring raised or changed (router.js holdShut): its band kept clear on the painter's plan, and its chunks painted again)
   static repaint(r){if(!r||typeof WorldArt==='undefined')return;const A=WorldArt,c=TOWN_WALL.clear;if(A.plan){for(const i of r.shut.concat(r.gates)){const x=i%MW,y=(i-x)/MW;A.plan.clear.fill((x-c)*TILE,(y-c)*TILE,(2*c+1)*TILE,(2*c+1)*TILE)}
       if(A.plan.wall)TownWall.picOf(r.plan.t,(x,y,w,h)=>A.plan.wall.fill(x|0,y|0,w,h))}
