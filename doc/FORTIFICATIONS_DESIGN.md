@@ -1,0 +1,264 @@
+# Fortifications: design
+
+Status: **steps 1 to 3 of 5 built, steps 2 and 3 in part** (2026-12-05, §7 and §8: the pieces under today's game; each culture's own walls, towers and gates, a great tower in every walled holding; then the layouts: tight yards, round plans, a port open to its water, the hall across the back, dressed yards; then the walls on the world map, fitted round each holding's real buildings. Not built of step 2: the traces Long, Two wards and Spur, the streets other than Cross and Path, each culture's own ground. Step 3's second piece, the same day: a walled holding is walked and stormed on the map's own ring, ground and buildings (`MapLayout`; "One place" in §7). Not built of step 3: a holding with no walls is still walked on a plan of its own; §7 lists the rest. The design was revised the same day after the owner's reference sheet, §6). The owner, before the walled plans go onto the world map: "can you design it to have more style, layout, and each wall or door may have upgrades in the future? I plan to add more wall type, upgrades, also towers, defensive weapons, structures, etc."
+
+**Readers:** the owner, and the agents who build on it. It builds on `doc/SETTLEMENT_DESIGN.md` (the plan, its look, its siege).
+
+**Words used here:**
+- A **trace** is the line a holding's wall follows on its plan.
+- A **piece** is one part of its defences that stands on the trace: a stretch, a tower or a gate.
+- A **stretch** is the wall between two towers (or a tower and a gate).
+- A **slot** is a place on a piece where a defence can be mounted (a ballista on a tower, a cauldron over a gate).
+- A **work** is a defence outside the wall, along a stretch: a ditch, a moat, stakes.
+- A **type** is a row of the one table: what a piece is, what it costs, what it does, how it is drawn.
+
+## 1. The idea
+
+A holding's defences are a list of pieces on a trace. Each piece has a type from one table. The layout, the picture, the siege's rules and the upgrades all read the pieces.
+
+Today the whole holding has one number, `t.wall` (0 none, 1 palisade, 2 stone, 3 great). Its ring is a grid of wall tiles with a list of towers and gates, the picture was written into `RingArt`, and the siege reads the one number. Nothing can differ from side to side, and a new kind of wall meant changes in five files. (Step 1 changed the picture's half of this: the ring is cut into pieces and the drawing reads each piece's type from the one table, §7.)
+
+With pieces, a new wall type, tower, gate or defence is one row of the table and one drawing recipe.
+
+## 2. The pieces
+
+| Piece | What it is | Its own state |
+|---|---|---|
+| Stretch | The wall between two towers, 4 to 12 tiles long. A castle has about 10, a city about 14 | type, strength left, 0 to 1 slot, 0 to 1 work |
+| Tower | At a corner, or beside a gate | type, strength left, 0 to 2 slots |
+| Gate | Where a road of the world enters | type (its door and its gatehouse), strength left, 0 to 1 slot |
+
+Each piece has a name that stays the same while the trace does: its side and its place along it (`N1`, `gS`, `tNE`). Saves and the Fortification page use it.
+
+## 3. The types (one table, `data/defences.js` `DEFENCES`)
+
+A type is plain data: its name, what it upgrades to, its cost (gold, materials, days), what the holding must be to build it, its height and whether men stand on it, its strength against the ram and the trebuchet, whether ladders can go up it, and the name of its drawing recipe.
+
+The numbers below are first numbers. Today's four wall levels keep today's numbers (`WALL_COST`, `WALL_MAT`, `SIEGE_WALL.hp`).
+
+**Walls** (a stretch's type)
+
+| Type | Status | In a siege |
+|---|---|---|
+| Fence | exists (`FENCE`) | No wall: keeps strays out, makes all who come use the gates |
+| Palisade | exists (level 1) | A walk 1 level up; ladders; can burn (later) |
+| Rampart | new | Earth and timber, between palisade and stone: cheap where stone is scarce, cannot burn, slow for ladders |
+| Stone wall | exists (level 2) | A walk 2 levels up |
+| Great wall | exists (level 3) | Thicker: trebuchets take twice as long |
+| Later | sea wall, living wall (Sylvan), rock-cut wall (Karn) | A row each |
+
+**Gates**
+
+| Type | Status | In a siege |
+|---|---|---|
+| Gap | exists (east and west gates today) | Open: only men hold it |
+| Bar gate | new | Timber leaves: the ram's first target |
+| Oak gate | exists (the door of today's gatehouse) | Today's gate strength |
+| Gatehouse | exists (north and south gates today) | A portcullis behind the door: the ram must break both |
+| Barbican | new | An outer gate and a court before the inner one: attackers in the court are shot from three sides |
+
+**Towers**
+
+| Type | Status | In a siege |
+|---|---|---|
+| Watch platform | new (a palisade's log tower today) | Sees farther; no slot |
+| Square tower | exists | 1 slot; its shooters reach farther |
+| Round tower | new | 1 slot; the ram and trebuchets do less to it |
+| Great tower | new | 2 slots; holds out after the wall beside it falls |
+
+**Defences** (mounted in a slot)
+
+| Defence | Where | What it does |
+|---|---|---|
+| Brazier | tower, gate | Lights the ground before it at night: no surprise |
+| Alarm bell | tower | The garrison is roused sooner |
+| Hoarding | stretch | A timber gallery: its defenders are in cover |
+| Ballista | tower | A battle unit that shoots bolts at siege engines and captains |
+| Mangonel | great tower | Throws stones at a mass of men |
+| Cauldron | gate | Burns the men working the ram |
+
+**Works** (outside, along a stretch)
+
+| Work | What it does |
+|---|---|
+| Stakes | Mounted men cannot charge that stretch |
+| Ditch | Ladders take longer there; a ram cannot reach until it is filled |
+| Moat | Built (2026-12-07; below, "A moat"): no water near needed; on the map the gate is reached by its bridge only; in an assault it is waded, a ladder in it only where there is no dry ground |
+| Drawbridge | With a moat: raised, the gate cannot be rammed at all |
+
+**Structures inside** (barracks, armoury, a granary for sieges) are the estates' buildings of today (`ESTATES`, `world/buildings.js`). They stay there; this design only gives them their places on the plan.
+
+## 4. The wall level stays, as the base
+
+- `t.wall` stays. It is the type every piece has until that piece gets its own. `wallOf(t)` is unchanged, so every rule, text and test that reads it keeps working.
+- A piece that differs is kept in `t.def`, by its name: `{N1:{type:'great'}, gS:{type:'barbican', hp:310}, tNE:{slots:['ballista']}}`. Only pieces that differ are kept. A new field with a default (`{}`), no migration.
+- "Fortify" on the estate's page stays as today: it raises the base, and every piece below it with it.
+- **Strength where one number is needed** (a lord's siege days, the defenders' level): the weakest stretch or gate, since that is where an attacker goes. `Defences#level()` replaces `wallOf` in those few places when upgrades are built.
+- **Damage** is a piece's strength left. At 0 a stretch is a breach and a gate is broken, and it stays so until repaired. This replaces `Scars` (a side, a gate, a count of holes) with the same idea a piece at a time.
+
+## 5. Layouts
+
+Today every plan is a square with cut corners, a cross of streets and the keep against the far wall. Two tables give the variety: the trace, and the streets.
+
+**Traces** (`TRACES`: one function each, giving the ring's tiles and where its towers go)
+
+| Trace | Shape | For |
+|---|---|---|
+| Yard | A tight square: the hall across the back, one great tower at a corner, a tower at the middle of each long side, a bent path from the gate to the hall (the owner's reference sheet). Today's cut corners are its variant for a great castle or a city | Forts, castles, walled villages |
+| Round | An oval | Palisades, hill forts, Ashgor |
+| Long | Twice as long as wide, a gate at each end | A town along one road |
+| Riverside | Wall on three sides, the water its fourth, the ends in towers at the shore | Ports, holdings on a river or lake |
+| Two wards | An inner ward round the keep, with its own gate, inside the outer wall | Castles, cities (their citadel) |
+| Spur | Its back against rock, wall on the open sides | Holdings by mountains, Karn |
+
+Chosen by the land first (water beside it: riverside; rock: spur), then its kind and culture, then its seed. This is also what lets a plan fit the world map: 37 of the 49 holdings of seed 1 have water where a square plan would stand.
+
+**Streets** (`STREETS`)
+
+| Pattern | Shape |
+|---|---|
+| Cross | A street from each gate to the square (today's) |
+| High street | One wide street gate to gate, the square a widening of it |
+| Ring lane | A lane inside the wall all the way round, short streets inward |
+| Grid | Blocks, for a city |
+| Lanes | Bent ways from the gates to the square |
+| Path | One bent dirt path from the gate to the hall, for a yard (the reference sheet) |
+
+**The keep's place:** against the far wall (today), in its inner ward, or in the middle on a mound.
+
+## 6. Style by culture
+
+Today only the stone's colour changes with the culture: one tower shape, one gatehouse, one crown (measured 2026-12-05 on a sheet of every culture's gate; Sylvan's great walls are Vale's picture).
+
+**The owner's reference sheet** (2026-12-05, "Also see this reference"; a painted sheet, kept by the owner, not in the repo): a small walled holding for each of Vale Crown, Karn Clans, Sylvan Court, Ashgor Horde and Salt League, and three site variants (a pier, a bridge, a village on stilts). It is the target for a small holding. What the design takes from it:
+
+| In the sheet | In the design |
+|---|---|
+| One tall tower at a corner, different for each culture | Every holding has one **great tower**: a piece like any other (§2), so it upgrades and takes slots. Its recipe is the culture's |
+| The hall across the back wall | The culture's own hall against the far wall, filling most of it (the cultures' building styles exist: `engine/build-*.js`) |
+| The emblem on the gate's banners | The realm's emblem on the gate's two towers, not only its colour |
+| A dressed yard | `SETTLE_YARD` (`data/scenes.js`): what stands in each culture's yard (below) |
+| A bent dirt path | The `Path` street pattern for a yard; cobbled straight streets stay for towns and cities |
+| Towers along the walls | A tower at the middle of each long side: also where the wall is cut into stretches |
+| Its own ground and trees | The ground's mix by culture (gravel, dry grass, a shore) beside the climate's |
+| Site variants | The pier and the bridge are sites outside holdings: not this design. A village on stilts is a later trace for a holding in a swamp |
+
+A recipe is looked up by type and culture, falling back to the type's plain one, so a culture's style is the recipes it overrides.
+
+| Culture | Wall | Great tower | Gate | Hall | Its yard | Layouts it likes |
+|---|---|---|---|---|---|---|
+| Vale Crown | Grey stone, square merlons | Square, crenellated, the crown's flag | Two small towers, blue banners, an oak door | Timber-framed, red roof | Hay, a cart, a shed, fenced plots | Yard, two wards; cross |
+| Karn Clans | Dark stone | Round, crenellated | The same in dark stone, orange banners | Stone, slate roof | A forge and anvil, bare rock, pines, gravel | Spur, yard; grid |
+| Sylvan Court | Pale stone under old trees | Slender, a teal pointed roof, a lantern | Pale, green banners with a crescent | Teal roof with gold trim | A tree house, flower plots | Yard, round; lanes |
+| Ashgor Horde | A palisade of pointed stakes | A timber watchtower on legs | Two great posts, red banners, horns | A great hide tent | Round hide tents, a fire, drying racks | Round, yard; ring lane |
+| Salt League | White stone | Square, a teal pyramid roof | White, teal banners with an anchor | White walls, red tiles | Market stalls, nets, crates; a dock outside the wall | Riverside; high street |
+
+## 7. How it is built in code
+
+| Class or table | Where | What it owns |
+|---|---|---|
+| `DEFENCES` | `data/defences.js` | Every type: walls, gates, towers, defences, works. Plain data. **Built** with today's types: each row its name, heights, materials and its look's recipe; `DEFENCES.base` says which type each wall level gives |
+| `Defences` | `world/defences.js` | A holding's pieces: `Defences.of(t)`, `piece(name)`, `at(x,y)`, `type(piece)`, `row(piece)`, `wallRow(piece)` (**built**); `level()`, `upgrade(name, type)`, `hit(name, dmg)`, `repair(name)` with step 4, saved through the saves registry (`t.def`) |
+| `Trace`, `TRACES`, `STREETS` | `scene/trace.js` | The ring from a shape; the streets from a pattern. **Built** with the traces `cut`, `yard`, `round` and the streets `cross`, `path` |
+| `SettlementLayout` | `scene/settlement.js` | Uses a trace and a street pattern; gives pieces. Its `ring`, `towers` and `gates` stay as views of them. **Built:** `cutPieces` cuts today's ring into `pieces` (`{name, k, side, tiles}`) and `pieceAt` (a tile's piece) |
+| `DefenceArt` (was `RingArt`) | `gfx/scenedraw.js` | A module for each (type, culture, neighbours). **Built:** it reads each tile's type from its piece, so two stretches of one ring may differ; a tower's and a gate's look is a recipe by name (`DefenceArt.towers`, `DefenceArt.gates`). Defences are props on their slots |
+| `MapPlan` | `world/mapplan.js` | A holding's walls as they stand on the world map: the same pieces, fitted to the land. **Built** (step 3); read by `TownWall` (`world/townwalls.js`: what is shut, the gates, the drawing) |
+| `HoldingPlan`, `MapLayout` | `scene/settlement.js`, `scene/maplayout.js` | `HoldingPlan`: what a holding's map and its siege read off a plan, whichever made it (its pieces, the gate on a side or nearest a point, the plan turned for an assault). `MapLayout`: a walled holding's plan read off the world map, `MapPlan`'s ring with the map's ground and the holding's own buildings. **Built** (step 3, "One place" below) |
+| `SETTLE_YARD` (designed as `DEFENCE_YARD`) | `data/scenes.js` | What stands in each culture's yard: plain data, placed by the layout. **Built**; a culture's own ground is not |
+| `SiegePlan`, `SiegeField` | `scene/settlement.js`, `battle/siegeworks.js` | Read each piece: its height, strength, ladders, and its defences as battle units |
+| Fortification page | `ui/estate.js` | The pieces by side, each with its next types and their costs. One project at a time, as today (`t.work`) |
+| Realms' holdings | `world/buildings.js` | Upgrade the weakest piece on the side that faces their enemy |
+
+The names are `Defences`, not `Fort`: `Fort` is already the fort holding's class (`world/holding.js`).
+
+**Step 1 as built** (2026-12-05). A walled holding's ring is cut at its towers and gates into stretches, named by side and place clockwise (`N`, or `N1`, `N2`; a cut corner is `NE`); towers are `t1`… clockwise from the north, gates `gN`, `gE`, `gS`, `gW`. The 49 holdings give 566 pieces; Ashford's great walls are 10 stretches, 12 towers and its gates. A holding with no wall has one or two fence stretches and open ways. Every piece's type is still its holding's wall level's (`DEFENCES.base`); nothing is saved. The wall's numbers moved out of `SETTLE_ART.wall` into the types' rows. Checked: every holding's picture at every wall level the same pixel for pixel as before; the battle, `rts` and world fingerprints unchanged.
+
+**The cultures' styles as built** (2026-12-05, the first half of step 2). `DEFENCE_STYLE` (`data/defences.js`) is a culture's say over a type's row; `Defences.styled(culture, kind, type)` lays it over the type, so a culture's style is the rows it changes. A holding's culture is `holdingCulture(t)`.
+
+| Culture | Walls | Towers | Great tower | Gate |
+|---|---|---|---|---|
+| Vale Crown | Grey stone, square merlons | Square, crenellated | Square, taller, the holder's standard | Gatehouse |
+| Salt League | White stone (`leagueStone`) | Square under a teal pyramid roof | The same, taller | Gatehouse in white |
+| Karn Clans | Dark granite, broad merlons | Round drums, merlons round the rim | A round drum, taller | Gatehouse between two drums |
+| Sylvan Court | Pale stone (`sylvanStone`), fine merlons | Slender, under a leaf cone | A spire with a light in it by night | Gatehouse between two spires |
+| Ashgor Horde | Pointed stakes at every wall level | Log towers under hide roofs | A deck on four posts under a hide roof | Two posts and a beam with horns and a skull |
+
+- **The great tower** is the corner tower by the keep, always in the plan's northern half so it hides no street (`SettlementLayout`: `tower.great`, the piece's `great`). Its type is `DEFENCES.base.great` by wall level: a Lookout with a palisade, a Great tower with stone. The holder's standard stands on its top.
+- **Gate banners** carry the holder's realm's device (`BANNER_DEV`), in the banners' own cloth colours.
+- **New recipes:** `DefenceArt.towers.roofed`, `round`, `spire`, `legs`; horns on `DefenceArt.gates.posts`.
+- **A fault found and fixed:** a roofed tower's picture was kept by its type and climate only, so the first culture painted in a session gave its roof to the others (a Vale palisade showed the elves' teal roofs). The kept picture now names its roof.
+- **Cost:** the first holding of a culture paints in 0.7 to 1.1 s (measured on the five cities at great walls), another of that culture in 0.1 to 0.2 s: as before.
+- Not built then of §6: the hall across the back, the dressed yards, each culture's ground. The first two came with the layouts, below.
+
+**The layouts as built** (2026-12-05, the second half of step 2). A trace is a row of `TRACES` (`scene/trace.js`): `make(box)` gives the ring's test (`inside(x,y)`) and where its towers stand; `corners` says it cuts its corners, `back` that its hall stands across from the main gate. A street pattern is a row of `STREETS`: `run(...)` lays one street, `dirt` says it is a path on grass, not cobbles in earth. Which holding gets which is a table, `SETTLEMENT.trace` (by culture, then kind) and `SETTLEMENT.streets` (by trace); `Trace.of(t, culture)`, `Trace.streets(trace)`, `Trace.core(t, trace)`.
+
+| Trace | Shape | Who has it today | Streets |
+|---|---|---|---|
+| `cut` | Today's square with cut corners | Cities, towns, and villages and hamlets of the Vale, Karn and the League (22 holdings, 5 of them walled) | `cross` |
+| `yard` | A tight square to its corners: a tower at each corner and at the middle of each side | Forts and castles of the Vale, Karn, the League and the elves' forts (10) | `path` |
+| `round` | A rounded square (a superellipse, `TRACE.round` 3) | Every Ashgor holding but its towns and city; the elves' castles, villages and hamlets (17, 4 of them walled) | `path` |
+
+- **A tight yard:** a walled yard or round plan is smaller than its kind's old square (`TRACE.size`: a yard .86, round .92 of it: a fort 24 or 26 tiles, a castle 32 or 34), so its hall fills the back. Places with no wall keep their size.
+- **The hall across the back:** in a yard or round plan the keep is its culture's own hall (`PX.MODEL_LOOK[culture].hall`: a longhouse, a stone hall, an elf hall, a chief's yurt), about a third of the yard wide (`SETTLEMENT.yard.hall`), against the side across from the main gate where that side has no gate and is not the sea.
+- **The bent path:** `path` goes from each gate to the square with one bend, at .35 to .65 of the way by the holding's seed (`SETTLEMENT.bend`), drawn as a dirt path on grass.
+- **A dressed yard** (`SETTLE_YARD`, by culture): the Vale hay, a cart, a woodpile and two fenced plots; the League crates, barrels and a stall; Karn a forge, woodpiles, crates and barrels; the elves a tree house and two flower plots; Ashgor two yurts, woodpiles and hay. Buildings where there is room (a fort's yard may have none); things only on free ground, none in a way.
+- **A port is open to its water** (the design's Riverside, built as a rule of every trace and not a trace of its own): no wall on the water's side, the sea on to the plan's edge, the wall ending in a tower at each shore; a gate on a side that meets the shore keeps clear of it; the keep never on the water's side.
+- **The great tower** is the tower nearest the keep's northern corner that is not a gate's. It is larger than in the first half (a Great tower stands 8 out and 14 up; a Lookout 6 and 10).
+- **Fields** that found no place in 120 tries are now placed on the outermost free ground, down to 3 by 2 tiles: every holding with fields has them.
+- **Counts:** the 49 holdings give 511 pieces (566 before: the yards and round plans are smaller, and a port has no wall on its water).
+- **Checked:** the refactor into `TRACES` and `STREETS` gave every holding's picture the same pixel for pixel before any new shape was switched on. With them on (all 49 holdings measured again): the five towns are unchanged at every wall level; four cities are unchanged without their walls and differ with them by the larger great tower; Saltmere, the League's port city, is now open to its sea; every fort and castle and all but two of the villages and hamlets changed (a new shape, or fields placed where none were). The battle, `rts` and world fingerprints are unchanged.
+- **Not built of §5 and §6:** the traces Long, Two wards and Spur; the streets High street, Ring lane, Grid and Lanes; the keep in an inner ward or on a mound; each culture's own ground; a trace chosen by the land (the map's ring now knows the water and rock beside it, but still takes its shape from the culture's table).
+
+**On the world map as built** (2026-12-05, step 3; the owner: "can we then make this concept and plug into the real world map?", then "Go"). The walls are back on the map (`TOWN_WALL.on`; they were off since 2026-11-06, "remove the walls for now"), made of the new pieces.
+
+- **Fitted to the map, not pasted from the holding's own plan.** Measured first, on seed 1: water lies inside the plan's square at 35 of the 49 holdings, and the world's roads leave a holding by other places than its plan's gates. So a holding's walls on the map are a ring of their own (`MapPlan`, `world/mapplan.js`), drawn round the buildings the map already shows: its centre, houses, nooks and inner works, with a yard's width of ground between them and the wall (`TOWN_WALL.pad`). A building of its own that stands in the wall's line is held too. The ring is never smaller than its kind's own plan, and it has its culture's shape (`TRACES`: 5 cut, 10 yard, 4 round).
+- **Half tiles.** A plan's tile is half a tile of the map, so the ring is laid on a grid of half tiles and its pieces are the plan's own pictures at half size (`DefenceArt`, drawn among the buildings by their feet). A wall is half a map tile thick; a whole map tile is shut under it.
+- **The land decides where a wall stands.** No wall on water, rock, a building or a road: the wall ends there in a tower. Every run of wall is built, however short (2026-12-06: runs under eight half tiles used to be dropped, which left bare ground between rocks at Karn Hold and ten open tiles at Silverbough, neither a listed way in). A road tile that only clips the line's corner, and leads nowhere through it, is no way in: the wall's half tile stands and the road's tile stays walkable (`MapPlan#through`, `pass`). A tower where a wall ends keeps `TOWN_WALL.apart` half tiles from any other. A side whose line a road runs along is moved off the road, a tile or two out or one in (`TOWN_WALL.shift`), and only where that puts no more of it on a building.
+- **Off the water** (2026-12-06; the owner: "most castles should not have water tiles flow into their manor area or through walls and mostly is a moat around the outside of the wall"; `MapPlan#dryOff`, `TOWN_WALL.dry`). Once a ring's box holds its buildings, each side may move up to 16 tiles in or 3 out to where its line crosses the least water, so a river or a lake shore runs along outside the wall. A tile of water on the line costs 100, a bridge 600 more (no gate stands on a bridge, so its road would be a hole), a tile of water inside 1, a road run along 90; a building or road the move puts on the line costs 1000 or 90, a house left out 6. The ring keeps its centre and every building on the land its centre stands on; only one across a river or a lake may be left out. It may shrink to 0.7 of its plan's size for it. Moved, its cut corners are laid again by its new size and it grows up to 2 tiles to hold its buildings; if it still cannot, it stays where it was. Seed 1, against before: water under a wall at Tidewatch 9 tiles → 2, Karn Hold 7 → 3, Dunrak 4 → 0, Highmoor 4 → 0; water inside Tidewatch 41 → 0, Karn Hold 158 → 132, Gullhaven 34 → 24, Highmoor 12 → 0. No new gap in any wall. **Not done:** Saltmere, Ashford and Brinewatch keep a river or a lake inside, since their own buildings stand on both banks or round it; Elderglen and Gullhaven still have 10 tiles of water under a wall. A real moat (the river led round the wall) is the generator's work and would move the world's fingerprints: the owner's call.
+- **No wall across a bridge** (2026-12-06; the owner: "Check whether if there any wall collapse with bridge"). A bridge's span is road on the map, its water under it, so the move above never saw it, and a bridge that carries no road now got no gate either: Dunrak's west wall stood across the middle of one. Each span of the map's bridges (`MapPlan.bridges`, from `WM.crossings`) costs as water and a bridge on the line; Dunrak's wall now stands west of it, the bridge and its stream inside. Seed 1: no wall tile on any bridge.
+- **A side gate's doorway toward you** (2026-12-06; the owner: "The tower at side should have door way facing forward the camera and it should cover unit sprite portion. If the sprite too short then extend it"). An east or west gate had only a walk across it at the wall's height, so whoever stood in its way stood on it in plain sight before its tower. Over its way now stands a gatehouse of its row's recipe (`gatehouse`, `greatgate`; a palisade's posts and beam) across the wall's width, as high as a north or south one, its arch in its face toward you: whoever stands in the way is seen through the doorway, its top over his head, the gatehouse's face and roof over the rest of him. The wall's end south of it stood over the doorway's foot, so the same arch is cut through that end's pictures (`DefenceArt.holed`). `data/defences.js` `span` (the walk across) is gone.
+- **Merlons on a cut corner in steps** (2026-12-07; the owner, of the walled town's reference: "Check the reference for diagonal tower and battlements"). A wall aslant had its merlons as slivers laid along the slant, which read from the camera as thin white posts. In the reference each is a block square to the map, set in steps along the slant. Now so: blocks 5 px across and 2 deep every 9 px along it, from the walk up to the merlon's top (`SETTLE_ART.cren`, `DefenceArt.aslant`); the inner rail's merlons the same, low.
+- **Towers of eight sides on the walk** (2026-12-07; the owner's boards: "Diagonal curtain" and "Wall-walk level", an eight-sided tower on a wall aslant, its walk through it by an arched doorway, and the same at the walk's height with its roof off; then "Corner tower" and "End tower", Codex's sheet `doc/concepts/structure-atlas/wall-edge-towers.png`: "A diagonal wall turns east through a two-door tower. At a bluff, a single-door tower closes the walk"). Where they stand (`MapPlan#widen`, drawn by `DefenceArt.octas`): on a wall of stone or better, at each end of a cut corner 7 half tiles deep or more (`SETTLE_ART.octa.min`; `d.oct`), where it turns into a straight wall, with a door onto each walk (`d.ends`); at the corner's middle too where it is 11 deep or more (`octa.mid`), the walk straight through; and at a wall's end at water, rock or an open way, one door onto its walk (`caps`). Each stands in place of the shape's square tower there, left out of the plan (the owner, of the walk ending against their sides: "still incorrect and look weird not connected"), so the walks run on through it unbroken. A gate's tower stays, and so does the holding's great tower where no other but a gate's is left to be it (seed 1: Karn Hold's and Saltmere's, at one end of a corner each, so no corner tower there); where there is another, that one is crowned instead (`MapPlan#crown`). Seed 1: 31 corner towers at Ashford, Karn Hold, Saltmere, Elderglen and Silverbough, in place of 31 square ones; no stone corner there is 11 deep, so none at a middle; no wall ends (every ring closes), so no end tower yet. Dustfang's palisade and Ashgor's walls of stakes have none. Its look (`DefenceArt.octa`): its sides 24 plan px from its middle (`octa.r`), as high as the wall's towers (its `z` and `over`), a parapet round its top, a merlon over each corner, the holder's flag on it and his banner on its south side (beside it where a door is there). Each door in a side toward you (south-east, south, south-west) is a doorway 10 by 18 px (`octa.door`) in a stone frame, its two leaves open within, a hole through the picture with the dark of the way behind it, so whoever stands in it is seen there. The wall's strips and tiles are cut where it stands (each tile's picture by its own pixels, a tile wholly within it not drawn). In a fight on the map its whole floor is the walk, at the height of the walk through it (`RingWorks#lay`, `oct`), with no posts and no ladders in it; a man in it is drawn behind its south side and before its far one (`RingWorks#footOf`, `#octIn`); while one of yours stands in it, it is drawn cut away at the walk's height (`TownWall.cutAway`): its floor, its walls 9 px high (`octa.cut`) open at its doors, crates, a barrel, a table and its lamp in the pocket farthest from the walks, a rack of spears and the stair down in another (`DefenceArt.pockets`). The walls' mask on the map takes it in (`TownWall.picOf`). Not in a holding's streets: there it is always whole. **Not done:** a door in a side away from you (east, west, the back) is seen only cut away; each culture's own roof on it (the League's teal, the elves' cones).
+- **A tower's door at the walk** (2026-12-07; the owner, with a picture of a tall stone tower in a wall, its doors at the walk: "Fix tower door as provided picture, it should high enough to have door frame or entract that connected with battlement"). A stone or great tower stands higher over its wall (`data/defences.js` `over`: 24 and 26 px, were 9 and 11), so a door fits under its top; on a tower of a wall of stone or better whose face looks into the ring or along it (`DefenceArt.door`: square, tiers, roofed, round, spire), a door stands in its face toward you, its sill on the walk's height: an arched stone frame, a plank door with iron bands and a latch, a sill (`DefenceArt.walkDoor`, `SETTLE_ART.door`). Its arrow slits stand over the door (`engine/defmodels.js` `slit`). In a fight its top is higher by as much (`RingWorks` `zt`).
+  - **Its sill at the walk's height** (2026-12-07; the owner: "it should connect to the battlements the ground still passable"). The doorway stood on the ground, below the walk south of it; now its sill is at the wall's walk height (`wall.z`), so it opens onto the battlements, and the way under it stays open. The gatehouse stands at least `SETTLE_ART.lintel` (6 px) over the doorway.
+- **A moat** (2026-12-07; the owner: "build a moat ... Dont fix to these holdings just randomly select"; `MapPlan#ditch`, `TOWN_WALL.moat`). A ring of stone walls or better (`moat.wall` 2) has a moat by a hash of its place under `moat.share` (.4), not by name; seed 1: 9 of the 14 stone rings (Ashford, Karn Hold, Saltmere, Highmoor, Brinewatch, Sunreach, Silverbough, Wardenhall, Redspire). It is a tile wide: every tile beside the wall's line (eight ways) outside it that is dry land, not built on and no road. Before each gate and open way its tile is a bridge (planks across, toward the gate); any other road's tile is left a causeway, a stream or a lake as it is. It is not the generator's: the world's tiles stay as they are (the world's fingerprints hold), and it is part of the ring's plan, made again with it. On the map its water is shut with the wall (`TownWall.of` `shut`: SHUT bit 4), so every walker, march and way keeps to its bridges; it is drawn among the ring's pieces (`DefenceArt.moat`, part `moat`, laid before all that stands by its tile's north edge), its water shaped by how far each point is out of the wall's outer face, so it follows a cut corner aslant, a bank toward the country, in still water's colours by climate (`SETTLE_ART.moat`). It is painted as the map's rivers are (2026-12-07; the owner: "The moat should have a better water tiles"): its tones by smooth noise in the plan's own pixels, so its tiles meet without a seam; pale shallows by its bank, deeper out in it, darker in the wall's shade; a foam line at its edge, its bank's wet earth fading into the grass, its edge wandering a pixel or two; light streaks on its open water. No bush, tree or reed of the land's stands in it (`TownWall.picOf`). The full map shows it in water's colour. In an assault (`RingWorks#lay`) its cells are a ford's: waded slowly (the field's deep water is no way at all, and a breach behind it would be none); a ladder's foot goes in it only where there is no dry ground before the wall (`setLadders`, `wet`).
+  - **Where it meets a river or lake** (2026-12-07; the owner: "fix all holding that has moat and check if the world has river near by so it not look weird"). Seed 1: at Ashford, Karn Hold and Highmoor a strip of grass a tile or two wide was left between the moat and the river beside it; at Ashford's south gates the river's own bank showed where a stream met the moat; at Saltmere and Brinewatch the moat ran in strips along a lake or the sea; Brinewatch's swamp moat was bluer than its swamp water. Now a moat's **fill** is each dry tile beside both its water and a river, ford or lake (`MapPlan#ditch` `fill`): shut on the map with its water, no plant in it, water on the full map, a ford's cells in an assault. It is drawn by the pixel, not the tile (`MoatArt`, `gfx/scenedraw.js`): a river's tile is mostly grass in the map's art, since rivers are drawn as curves, so the drawn water is read again (`waysBand` for rivers, `wpx` for lakes and ponds) and the moat runs to it. Moat water is a tile wide by the wall (`lip`); a point of the fill is water where its way to the moat and to the drawn water together is at most `join` (40 plan px); no bank is drawn between the two, the moat's tones fade over the river's own within `fade`, and a moat beside a lake or the sea runs into it. Swamp water is greener (`water.swamp`). **Not done:** a drawbridge; the river led round the wall (the world's own water).
+- **Towers on the ground** (2026-12-06; the owner: "fix any tower that not reach the ground"). A square tower's model (`k:'tower'`, `engine/model.js`) was as deep in plan units as it was wide, and the plan's depth is drawn at half its px (`DefenceArt.raw`), so a roofed, log, hoarded or lookout tower was half as deep as wide: its front face ended 3 to 12 px above its wall's foot, the wall's face showing under it (every League and palisade ring). Its `dv` (as a round one's) is now 2 in each recipe (`engine/defmodels.js`), and a lookout's legs stand at its corners. Seed 1: every tower of the 19 rings reaches its tile's foot.
+- **Gates where the roads really cross.** A gate stands where each road's own path crosses the line (great roads first, then roads, then tracks to estates); roads beside each other share one wider gate (`TOWN_WALL.merge`, `wide`), and so does a road that runs along the line before it turns in. A cut corner that a road crosses is left square, so the road gets a gatehouse. Where the line is still not straight (a round wall's turn), the road passes by an open way between two towers.
+- **Every gap is a way in, and every way in can shut.** A stretch with no wall on it (too short to build, or shallow water a walker can wade) is a way in like a gate. **Shut to its foes** as before (a siege, a hostile army near, you as its foe outside): the gates and those gaps shut too, so a besieged ring has no way in at all, and a north or south gatehouse shows its portcullis down. "Near" is measured from the walls, not the centre (`TOWN_WALL.alarm`), since a city's ring is up to 33 tiles wide.
+- **Counts, seed 1:** 19 rings, 516 pieces (272 towers, 190 stretches of wall, 54 gates); 81 tiles where a road's path crosses a line, 54 gates over them (a wide gate takes several) and open ways for the rest; 14 of the cities' 18 crossings go through a gatehouse. No tile of any road's path lies under a wall.
+- **The pieces are the same objects** as a plan's (`Defences.cut` cuts any ring that has `ring`, `towers`, `gates` and `rim`), so step 4's upgrades and damage a piece at a time can be drawn on the map with no new code for it.
+- **What differs from the mock-up** the owner said "Go" to: the mock-up pasted the holding's whole plan on the map, its own houses and streets with it. As built, the map keeps its own buildings and only the walls are new; the holding's own map and its siege are then read off the map ("One place" below), not the other way round.
+- **Not built:** a gatehouse seen from its side (an east or west gate is an open way between two towers); the walls' shadows on the map; sentries on the map's walls; fences round holdings with no walls (`TOWN_WALL.fences` false: their picture in the new look is not made, and "Build a fence" is off the estate's page); a trace chosen by the land.
+- **Fingerprints:** none re-recorded. The tests' harness keeps the map's walls off, as it did before this step, so the world, battle and `rts` fingerprints are of the map without them. The refactor under this step (a trace takes a box, not a square; `Defences.cut`) left every holding's own picture the same pixel for pixel.
+
+**One place** (2026-12-05, the second piece of step 3; the owner: "the siege should work using the same location (separated map is fine but all detail should be the same, as well as outcome) make sure that the gates are working correctly, recheck unit pathfinding"). A walled holding's own map and its assault are now read off the world map (`MapLayout`, `scene/maplayout.js`, numbers in `MAP_PLAN`). They are still separate maps, at twice the map's size (a tile of the plan is half a tile of the map).
+
+- **The same ring.** The plan's ring is `MapPlan`'s: the same tiles, towers, gates and open ways, so the same pieces by the same names. An open way (a road through a turn of the wall) is a way in with no gatehouse.
+- **The same ground.** Water where the map has water, planks where a road crosses it, rock where it has mountain, woods where it has forest, a cobbled street two tiles wide along every road's path.
+- **The same buildings.** Each of the holding's lots stands on its own tiles and is drawn as the map draws it (`lotModel`, twice as fine): its centre is the hall, its smithy the smith's, its granary the stores, its brewery the tavern, its market the merchant's. Whoever has no building of their own is lodged in the house nearest where they like to be (`MAP_PLAN.lodge`), or waits in the hall's court when no house is left. An estate's fields lie where the map has them.
+- **In and out where you stand.** You come in by the way in nearest your place on the map, or where you stand if you are already within the walls. Walking off the plan's edge puts you on the map's own tile under it.
+- **The assault.** The side stormed is that of the way in nearest the besieger that leads to the hall. The field is the ring's own box (no longer a square of its kind's size); the gate has its real width and place; the wall's towers stand where the ring's do; the buildings behind it are the holding's lots, with their pictures.
+- **The same outcome.** A breach is noted by the map's tiles (`Scars.note(t, side, what, where)`): the broken gate by its own tile, a fallen stretch by the tiles under it. The same tiles are then rubble on the world map (`TownWall.art`), in the holding's streets, and weak if that place is stormed again within the scar's days. Another gate of the same side stays whole.
+- **Gates and paths, measured on seed 1.** From every gate and open way of all 19 holdings a walker reaches the hall's door (`tests/maplayout.js`). Inside the walls, only Saltmere's north-west quarter is cut off from its hall by water; its two gates are ways in for a visitor (the road goes round) and are never stormed (`g.keep`). The AI's assault on a fort: the gate comes down at 45 to 70 s (the foot walk at the one speed ladder), its men go in by it and take the flag at about 87 s; `tests/interiorai.js` waited 55 s and failed before this work too, and now waits 90.
+- **What the assault does not copy from the map:** the stormed side is one straight wall (a round wall's turns and a cut corner are straightened); its other gates, open ways and water gaps are wall; the plan's trees, rocks and brooks are not on the field; the besiegers' camp on the map may stand at another gate than the one stormed.
+- **Holdings with no walls** (30 of 49) are walked on a plan of their own as before (`SettlementLayout`).
+- **Refactor first:** what a map and a siege read off a plan moved to a base class (`HoldingPlan`), with `SettlementLayout` and `MapLayout` under it. The old plans are the same pixel for pixel (50 pictures hashed before and after), and no fingerprint moved: the tests' harness keeps the map's walls off, so its suites run on `SettlementLayout`. Tests: `tests/maplayout.js` (31).
+
+## 8. Build order
+
+| Step | What | What moves |
+|---|---|---|
+| 1 | **Built.** Refactor: pieces, `Defences` and `DEFENCES` with today's types only. The same pictures and rules | Nothing: every fingerprint and picture the same |
+| 2 | Traces, streets, the cultures' recipes and their yards, in the holding's own map: the step that should look like the reference sheet. **Built in part:** the cultures' recipes, the great tower, the traces `cut`, `yard`, `round` and the open port, the streets `cross` and `path`, the hall across the back, dressed yards. Not built: Long, Two wards, Spur; High street, Ring lane, Grid, Lanes; each culture's ground | The look, and `scenes`, `settlementsiege` |
+| 3 | The plan onto the world map (the owner's go-ahead of 2026-12-05). **Built in part:** each walled holding's walls on the map, of the same pieces, fitted round its real buildings, gates where the roads cross (`MapPlan`). Then a walled holding's own map and its siege read off that ring, the map's ground and its buildings (`MapLayout`). Not built: holdings with no walls on the map's plan; side gatehouses, shadows, sentries, fences | Nothing re-recorded: the tests' harness keeps the map's walls off. `townwalls` rewritten, `maplayout` new |
+| 4 | Upgrades a piece at a time, damage a piece at a time, the Fortification page | A new saved field (`t.def`, default empty) |
+| 5 | Defences and works in sieges; new wall, gate and tower types as content | The siege's rules; no fingerprint of today's battles |
+
+Step 2 before step 3, so the world map gets the varied plans once, not the square ones and then a second re-record.
+
+## 9. Open questions for the owner
+
+1. **What is the unit of an upgrade:** a stretch between two towers (this design), or a whole side? A stretch gives a castle about 10 wall pieces; a side gives 4.
+2. **Which new types first** after today's: the rampart, the barbican and the round tower are this design's first three.
+3. **May realms' holdings differ at the start** (a rich city with a barbican, a poor fort with one stone side), or do all start even at their base level?

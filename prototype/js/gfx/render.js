@@ -895,11 +895,13 @@ function drawBattle(){
     //  left every pixel of the cover's mask off its grid: no tree drawn over anyone): under that transform, each drawn under the field's own)
     if(B.world){const T=ctx.getTransform(),w=B.world,k=T.a*w.scale,cam={x:Math.floor(G.cam.x),y:Math.floor(G.cam.y)};ctx.save();ctx.setTransform(k,0,0,k,T.e+k*(cam.x-w.x0),T.f+k*(cam.y-w.y0));
       // (the fallen among them on the ground, under everyone standing (byLay): vfx.js corpseEnts)
-      const L=E.map(o=>({y:w.world(o).y,own:!o.kind&&!o.dk&&o.team===0,id:o,f:()=>{ctx.setTransform(T);draw(o)}}));
+      // (a man up on a holding's wall-walk stands in front of the wall's picture under him, and the fallen lie up on it: battle/ringworks.js footOf, liftAt)
+      const R=B.works&&B.works.footOf?B.works:null,dy=o=>R&&R.footOf(o)||w.world(o).y;
+      const L=E.map(o=>({y:o.lifted?dy(o):w.world(o).y,own:!o.kind&&!o.dk&&o.team===0,id:o,f:()=>{ctx.setTransform(T);draw(o)}}));
       // (each lying where he fell, up by its ground's lift as he stood; his blood apart, by its far edge, so the living standing in it are
       //  drawn over it, the owner, 2026-11-18: "The blood is draw above characters")
-      for(const c of corpseEnts(camView())){const up=(c.corpse.pool*CORPSE_POOL.top+CORPSE_POOL.pad)*WORLD_BATTLE.sprite,at=f=>()=>{ctx.setTransform(T);ctx.translate(0,-fieldLift(c.x,c.y));drawBody(ctx,c.corpse,c.q,c.k,f)};
-        L.push({y:w.world({x:c.x,y:c.y-up}).y,lay:0,nf:true,f:at(1)},{y:w.world(c).y,lay:1,nf:true,f:at(2)})}
+      for(const c of corpseEnts(camView())){const up=(c.corpse.pool*CORPSE_POOL.top+CORPSE_POOL.pad)*WORLD_BATTLE.sprite,on=R?R.liftAt(c.x,c.y):0,at=f=>()=>{ctx.setTransform(T);ctx.translate(0,-fieldLift(c.x,c.y)-on);drawBody(ctx,c.corpse,c.q,c.k,f)};
+        L.push({y:on?dy(c):w.world({x:c.x,y:c.y-up}).y,lay:0,nf:true,f:at(1)},{y:on?dy(c):w.world(c).y,lay:1,nf:true,f:at(2)})}
       L.sort(byLay);
       try{worldOverdraw(L,cam)}finally{ctx.restore()}}else E.forEach(draw)}
   // (each missile and its shadow up by the lift of the ground under it, as the men it flies between: vfx.js fieldLift)

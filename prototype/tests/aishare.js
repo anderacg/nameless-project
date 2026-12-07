@@ -23,6 +23,12 @@ window.ARENA=true;// (the battle screen's own rules, on its own field: tests/har
 //  people's charged skill (data/abilities.js LORD_CHANT, battle/weaponarts.js lordChant) and casts it, its charge first. Checked: with
 //  LORD_CHANT.on false it gives be9435f0 as before, now 0b702774; every other case here and in the five battle suites as before
 //  either way. Not re-recorded)
+// (moved 2026-12-06, on purpose, none for a battle rule, on Linux Chromium: the owner, "Now to improve the layout and variants".
+//  Every holding's lots moved (a heart before each gate, three forms for its houses: world/lots.js LOT_HEART, LOT_FORMS;
+//  doc/HOLDING_VARIANTS_DESIGN.md §2 "As built"), and these fights begin on that world: what begin draws before the game's number.
+//  No battle file changed. Checked: with the layout rules off (the note over EXPECT in tests/worldprint.js) every case gives its
+//  recorded value. NOT re-recorded: the owner's leave was for the world's fingerprints; these wait for the owner's. As measured
+//  here, twice the same: the whole-army AI's battle (seed 4242) 96b335b7, recorded d621fd13; the rest held)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),info=m=>o.push('INFO '+m),t=T,G=t.G,P=t.P,W=t.W,cmd0=t.command,hp0=t.HPBARS.on;
  const hash=x=>{let h=2166136261;for(const c of JSON.stringify(x))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
  // (a fixed battle: your spearmen, archers, knights and hero; an allied lord's spearmen and archers; the enemy's militia, archers, riders)

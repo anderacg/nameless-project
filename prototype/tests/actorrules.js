@@ -14,6 +14,14 @@ window.ARENA=true;// (the battle screen's own rules, on its own field: tests/har
 //  stat, which each snapshot holds, and his pace (data/speed.js HERO_SPEED: on foot 39.6, was 50; his quicker clock no longer on his
 //  steps, battle.js HERO_STRIDE). Checked: with HERO_SPEED {foot:50, ride:50, clock:true} every case gives its value as before. Not
 //  re-recorded: to be measured on the owner's machine)
+// (moved 2026-12-06, on purpose, none for a battle rule, on Linux Chromium: the owner, "Now to improve the layout and variants".
+//  Every holding's lots moved (a heart before each gate, three forms for its houses: world/lots.js LOT_HEART, LOT_FORMS;
+//  doc/HOLDING_VARIANTS_DESIGN.md §2 "As built"), and these fights begin on that world: what begin draws before the game's number.
+//  No battle file changed. Checked: with the layout rules off (the note over EXPECT in tests/worldprint.js) every case gives its
+//  recorded value. NOT re-recorded: the owner's leave was for the world's fingerprints; these wait for the owner's. As measured
+//  here, twice the same: nearest 72caedb6, shooter_target 12003bfa, range_fallback 0af2ffc9, firing_arcs b6c26813, held_draw 1d1fd140, rout 66e5fd2e,
+//  withdraw bfc4405c, firm_hold 3a10d978, relocation b1cda155, crowding c82228fd, cease_fire 985ff4d8, pounce 31037b15, pounce_range
+//  f5f8e5f4, manual_movement 2226a3f9, frame_gates d262ebfc; the other eight held)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t.P,random0=Math.random,measure0=t.measureField,manual0=t.MANUAL_HERO,skills0=t.AUTOSK.on,blood0=t.BLOOD.on;
  // Group targeting owns near-opponent refresh; immediate defence bypasses crowd diversion. Assertions retain hit/target behavior.
  // (re-recorded 2026-10-19: a new skill, Woodcraft (6b911d6), in every character's skill table, which these snapshots hold; with it taken out every one matches as before: the battle's behaviour unchanged)

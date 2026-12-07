@@ -169,8 +169,9 @@ class Interior{
   static seedOf(e){const r=e&&e.ref||{};return Math.floor(hash(Math.floor(r.x||0),Math.floor(r.y||0),911+(r.cyc||0))*4294967296)>>>0}
   // (your troop groups by who should go first: foot before riders and shooters, the better tier first)
   static order(){return partyRoster(P).groups.filter(g=>g.count>0).map(g=>({g,u:ST[g.type]})).filter(x=>x.u).sort((a,b)=>(!!a.u.range-!!b.u.range)||(!!a.u.mounted-!!b.u.mounted)||(b.u.tier-a.u.tier)).map(x=>x.g)}
-  static pick(max=INTERIOR.men){const k={g:{},comps:[]};let n=0;for(const id of compsInBand()){if(n>=max)break;k.comps.push(id);n++}
-    for(const g of Interior.order()){if(n>=max)break;const c=Math.min(g.count,max-n);k.g[g.id]=c;n+=c}return k}
+  // (ok(g): a group that may be chosen (none: all; a gate's retinue, world/retinue.js: those on foot))
+  static pick(max=INTERIOR.men,ok=()=>true){const k={g:{},comps:[]};let n=0;for(const id of compsInBand()){if(n>=max)break;k.comps.push(id);n++}
+    for(const g of Interior.order().filter(ok)){if(n>=max)break;const c=Math.min(g.count,max-n);k.g[g.id]=c;n+=c}return k}
   static count(k){return (k.comps||[]).length+Object.values(k.g||{}).reduce((a,v)=>a+v,0)}
   // (its fighters as a list: you, its companions, its men by type)
   static list(k){const r=partyRoster(P),out=['hero',...(k.comps||[])];for(const [id,n] of Object.entries(k.g||{})){const g=r.groups.find(x=>String(x.id)===String(id));if(g)for(let i=0;i<Math.min(n,g.count);i++)out.push(g.type)}return out}
@@ -178,11 +179,18 @@ class Interior{
   static losses(k,frac){const lost={};for(const t of Interior.list(k))if(ST[t]&&t!=='hero'&&!COMPS[t]&&Math.random()<frac)lost[t]=(lost[t]||0)+1;return lost}
   // the page: who goes in with you
   // (what waits inside as your scouts saw it: its power; none known, null)
+  // (a chooser's row: one companion or one of your groups, fewer and more (act-, act+); its answer: a, one of c+, c-, g+, g- on
+  // the choice k, at most max in all, of the groups ok; false: not one of them. A gate's retinue asks with them too)
+  static row(label,sub,have,act,arg,can){return '<div class="in-row"><span class="in-n">'+label+(sub?' <span class="muted">'+sub+'</span>':'')+'</span><span class="in-q">'+
+      '<button class="btn sm" type="button" data-act="'+act+'-" data-arg="'+arg+'"'+(have>0?'':' disabled')+' aria-label="Fewer">−</button><b>'+have+'</b>'+
+      '<button class="btn sm" type="button" data-act="'+act+'+" data-arg="'+arg+'"'+(can?'':' disabled')+' aria-label="More">+</button></span></div>'}
+  static adjust(k,a,arg,max,ok=()=>true){const r=partyRoster(P),n=Interior.count(k),g=a[0]==='g'?r.groups.find(x=>String(x.id)===String(arg)):null;
+    if(a==='c+'){if(n<max&&!k.comps.includes(arg))k.comps.push(arg)}else if(a==='c-')k.comps=k.comps.filter(x=>x!==arg);
+    else if(a==='g+'){if(g&&ok(g)&&n<max&&(k.g[g.id]||0)<g.count)k.g[g.id]=(k.g[g.id]||0)+1}
+    else if(a==='g-'){if(g&&k.g[g.id]>0){k.g[g.id]--;if(!k.g[g.id])delete k.g[g.id]}}else return false;return true}
   static theirs(site,lv){if(site instanceof Hideout){const y=site.spied();return y?site.power(site.all(y.list)):null}return site.spied&&site.spied()?site.power(lv||site.spied().lv):null}
   static show(site,lv){const max=Interior.menOf(site),I=G.inside&&G.inside.site===site?G.inside:(G.inside={site,lv,k:Interior.pick(max)}),k=I.k,n=Interior.count(k),r=partyRoster(P);
-    const row=(label,sub,have,act,arg,can)=>'<div class="in-row"><span class="in-n">'+label+(sub?' <span class="muted">'+sub+'</span>':'')+'</span><span class="in-q">'+
-      '<button class="btn sm" type="button" data-act="'+act+'-" data-arg="'+arg+'"'+(have>0?'':' disabled')+' aria-label="Fewer">−</button><b>'+have+'</b>'+
-      '<button class="btn sm" type="button" data-act="'+act+'+" data-arg="'+arg+'"'+(can?'':' disabled')+' aria-label="More">+</button></span></div>';
+    const row=Interior.row;
     const comps=compsInBand().map(id=>row(COMPS[id].n,'companion',k.comps.includes(id)?1:0,'in-c',id,!k.comps.includes(id)&&n<max)).join('');
     const men=r.groups.filter(g=>g.count>0&&ST[g.type]).map(g=>{const have=k.g[g.id]||0;return row(htmlText(r.nameOf(g.id)||ST[g.type].n),ST[g.type].n+', '+g.count+' in your band'+(ST[g.type].mounted?', on foot inside':''),have,'in-g',g.id,have<g.count&&n<max)}).join('');
     showPanel('<div class="top"><h2>Into the '+site.name+'</h2><span class="muted">'+(site instanceof Hideout?'':INTERIOR.sizes[Interior.sizeOf(site)].n+': ')+'up to '+max+' go in with you; the rest wait outside</span></div>'+
@@ -193,11 +201,9 @@ class Interior{
 }
 // (the camera close on you: the camera's step nearest under INTERIOR.zoom × the whole field's (BCAM.zooms): the dark is near)
 Interior.look=()=>{camInit();const c=B.cam,V=bview(),h=B.hero;c.fit=false;const f=camFar();c.z=Math.max(f,BCAM.zooms.filter(z=>z<=f*INTERIOR.zoom).pop()||f);if(h){c.x=h.x-V.w/c.z*.3;c.y=h.y-V.h/c.z/2}camClamp()};
-onAct('in-',(a,arg)=>{const I=G.inside;if(!I)return false;const k=I.k,r=partyRoster(P),n=Interior.count(k),max=Interior.menOf(I.site);
-  if(a==='in-c+'&&n<max&&!k.comps.includes(arg))k.comps.push(arg);else if(a==='in-c-')k.comps=k.comps.filter(x=>x!==arg);
-  else if(a==='in-g+'){const g=r.groups.find(x=>String(x.id)===String(arg));if(g&&n<max&&(k.g[g.id]||0)<g.count)k.g[g.id]=(k.g[g.id]||0)+1}
-  else if(a==='in-g-'){const g=r.groups.find(x=>String(x.id)===String(arg));if(g&&k.g[g.id]>0){k.g[g.id]--;if(!k.g[g.id])delete k.g[g.id]}}
-  else if(a==='in-go'){G.inside=null;G.site=null;if(I.site instanceof Hideout){const y=I.site.spied();I.site.fight(true,y&&y.list,k)}else caveFight(I.site,I.lv,k);return true}else return false;
+onAct('in-',(a,arg)=>{const I=G.inside;if(!I)return false;const k=I.k;
+  if(a==='in-go'){G.inside=null;G.site=null;if(I.site instanceof Hideout){const y=I.site.spied();I.site.fight(true,y&&y.list,k)}else caveFight(I.site,I.lv,k);return true}
+  if(!Interior.adjust(k,a.slice(3),arg,Interior.menOf(I.site)))return false;
   Interior.show(I.site,I.lv);return true});
 /* ---------- the battle inside (startBattle: the encounter Interior.on): BattleSetup's steps on its own ground ---------- */
 class InteriorSetup extends BattleSetup{

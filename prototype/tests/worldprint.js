@@ -1015,7 +1015,25 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  - W7 57a3345c to e1164013 and B2 e503a6ec to 47a25915: the saves (the world's seed-made parts, sites and parties with them);
 //  - W8 65bac41f to c1f3fb9d: the movers' places (their ways run by the new roads).
 //  The sums below with them. Measured twice, the same; the quest tracker's note and the stay's seconds (f2f316f) moved none)
-const EXPECT={W1:'65b5279c',W2:'67030e2c',W3:'e66d5c52',W4:'8f60c4e0',W5:'1d8e7d25',W6:'1a5ddffc',W7:'e1164013',W8:'c1f3fb9d',B2:'47a25915'};
+// (W1, W3-W8 and B2 re-recorded 2026-12-06, on purpose, with the owner's leave ("3. Ok", to "Layouts: they move buildings in every
+//  holding, so the world fingerprints need one re-record"), on Linux Chromium: a holding's heart and its forms (the owner, "Now to
+//  improve the layout and variants"; world/lots.js LOT_HEART, LOT_FORMS, heartNooks, lotWet; doc/HOLDING_VARIANTS_DESIGN.md §2 "As
+//  built"). Open ground is kept before every centre's gate; the inner works and the houses stand round it, along the road or in a
+//  ring off it; its well and stalls are stood once the tracks are laid, the roads' paint read again then; no building's front is
+//  all water. Every holding's lots move, and what is laid by them with them, each value for that one reason:
+//  - W1 65b5279c to 512454f5: the tiles (the estates' tracks run to works that stand elsewhere);
+//  - W3 e66d5c52 to 25b30815: the holdings (their lots, and the estates and fields placed after them);
+//  - W4 8f60c4e0 to afb6fd7a: the land claimed (reckoned along the roads and tracks);
+//  - W5 1d8e7d25 to 6feadfec: the painted world (the tracks and lanes, a heart's worn earth: worldart.js GENART.heart);
+//  - W6 1a5ddffc to fa361d56: the three views (the holdings in them, laid out anew);
+//  - W7 e1164013 to f97f65d7 and B2 47a25915 to ba0c379a: the saves (every holding's lots are in them);
+//  - W8 c1f3fb9d to 6e4f8b23: the movers' places (their ways run by the new lots and tracks).
+//  W2 and the sums held (the land and its deposits are as they were), rts 1, 2 and 44 too. The walls' two rules with it
+//  (townwalls.js TOWN_WALL.shift three out, mapplan.js MapPlan#over) are in the same check. Checked: with the rules off (LOT_HEART
+//  empty, one form, lotWet off, the inner works round the centre, the roads' paint not read again, shift and off as before) all
+//  sixteen are as before, and the battle suites with them. Measured twice, the same. The battle suites' values moved too (their
+//  fights begin on this world): noted in each, not re-recorded)
+const EXPECT={W1:'512454f5',W2:'67030e2c',W3:'25b30815',W4:'afb6fd7a',W5:'6feadfec',W6:'fa361d56',W7:'f97f65d7',W8:'6e4f8b23',B2:'ba0c379a'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold

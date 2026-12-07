@@ -38,9 +38,9 @@ const ArtKeep={
   broke(why){this.ok=false;this.why=why;if(this.w)this.w.terminate();this.w=null;this.reset();for(const c of this.calls.splice(0))c.res()},
   // what the painter reads round a chunk, as it stands (see the header): a hash
   sig(cx,cy){const A=WorldArt,M=A.REACH,[X,Y,w,h]=A.rect(cx,cy),tx0=Math.max(0,Math.floor(X/TILE)-M),ty0=Math.max(0,Math.floor(Y/TILE)-M),tx1=Math.min(MW-1,Math.floor((X+w-1)/TILE)+M),ty1=Math.min(MH-1,Math.floor((Y+h-1)/TILE)+M);
-    const P=A.ensure(),C=P.clear,K=WM.kind,F=WM.feat,px0=tx0*TILE,py0=ty0*TILE,px1=(tx1+1)*TILE,py1=(ty1+1)*TILE,at=(x,y)=>x>=px0&&x<px1&&y>=py0&&y<py1;
+    const P=A.ensure(),C=P.clear,Wm=P.wall,K=WM.kind,F=WM.feat,px0=tx0*TILE,py0=ty0*TILE,px1=(tx1+1)*TILE,py1=(ty1+1)*TILE,at=(x,y)=>x>=px0&&x<px1&&y>=py0&&y<py1;
     let hh=2166136261;const mix=v=>{hh=Math.imul(hh^(v|0),16777619)},str=s=>{for(let i=0;i<s.length;i++)mix(s.charCodeAt(i));mix(-1)};
-    for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const i=ty*MW+tx,f=C.f[i];mix(K[i]);mix(F[i]);mix(f);if(f===2)for(let r=0,o=C.o[i];r<C.ts;r++)mix(C.m[o+r])}
+    for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const i=ty*MW+tx,f=C.f[i];mix(K[i]);mix(F[i]);mix(f);if(f===2)for(let r=0,o=C.o[i];r<C.ts;r++)mix(C.m[o+r]);const wf=Wm?Wm.f[i]:0;if(wf){mix(wf+7);if(wf===2)for(let r=0,o=Wm.o[i];r<Wm.ts;r++)mix(Wm.m[o+r])}}
     for(const t of TOWNS){if(t.tx>=tx0&&t.tx<=tx1&&t.ty>=ty0&&t.ty<=ty1)str(t.name+' '+t.tx+','+t.ty+' '+t.kind);
       for(const l of t.lots||[])if(l.x<=tx1&&l.x+l.n>tx0&&l.y<=ty1&&l.y+l.n>ty0)str(JSON.stringify([l.id,l.x,l.y,l.n,l.k,l.type,l.st,l.plots||0,l.type?lotSpec(t,l):0]))}
     for(const c of CAMP_SPOTS)if(c.tx>=tx0&&c.tx<=tx1&&c.ty>=ty0&&c.ty<=ty1){mix(c.tx);mix(c.ty)}

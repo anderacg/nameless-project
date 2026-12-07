@@ -14,7 +14,7 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,W=t.W;
   try{start();const b=t.B;if(!b)return r;r.ok=true;if(b.muster&&b.muster.active)Kit.engage();else if(b.ready)t.beginFight();b.auto=true;const home=new Map();for(const g of Object.values(b.groups))if(g.team!==0)home.set(g,[g.ax,g.ay])
    const R=b.terrain,solid=(x,y)=>R&&R.solid&&R.solid[t.tIx(R,x,y)]===1;
    // (to secs of the battle's own time)
-   for(let s=0;b.t<secs&&!b.over&&s<secs*3;s++){for(let k=0;k<20;k++)t.updateBattle(.05);const live=b.units.filter(u=>u.hp>0&&!u.rout&&!u.left);
+   for(let s=0;b.t<secs&&!b.over&&s<secs*3;s++){for(let k=0;k<20&&t.B===b;k++)t.updateBattle(.05);if(t.B!==b)break;const live=b.units.filter(u=>u.hp>0&&!u.rout&&!u.left);
      if(r.contact==null&&live.some(u=>u.team===0&&live.some(f=>f.team!==0&&Math.hypot(f.x-u.x,f.y-u.y)<60)))r.contact=b.t;
      for(const g of Object.values(b.groups))if(g.ax!=null&&t.grpUnits(g.id).some(u=>u.hp>0)&&solid(g.ax,g.ay))r.rock++;
      if(b.works&&r.gate==null&&b.works.open)r.gate=b.t;
@@ -39,7 +39,9 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,W=t.W;
  ok(camps.length===2&&cr.every((r,i)=>r.ok&&r.contact!=null&&(t.SiteLife.managed(camps[i])||!r.strayed&&r.held)),'a goblin camp and a bandit hideout\'s tents, fought outside: their men at their tents till roused, and met');
  {const r=t.partyRoster(P);r.add('hum_levy',8);r.add('hum_spear',4)}
  const h=t.TOWNS.find(z=>z.owner&&z.walled&&z.walled()&&t.wallOf(z)>=2);t.Timed.of(P,'hostile').extend(h.owner,60);
- const siege=()=>fight(()=>{Kit.world();Kit.goTo(h.x,h.y+60);P.siege={town:h.name,days:t.RAM_DAYS};G.bes=h;G.mode='besiege';t.startAssault(h,'siege')},55);
+ // (camped before a gate of its ring, where its walls stand on the map: the assault is a fight on the map, at the ring, battle/ringworks.js)
+ const camp=(()=>{const r=t.TownWall.of(h);if(!r)return[h.x,h.y+60];const g=r.plan.gates.find(q=>q.side==='S')||r.plan.gates[0],[x,y]=r.plan.px(g.x+g.w/2,g.y+g.h/2),d=t.SIDE_D[g.side];return[x+d[0]*56,y+d[1]*56]})();
+ const siege=()=>fight(()=>{Kit.world();Kit.goTo(camp[0],camp[1]);P.siege={town:h.name,days:t.RAM_DAYS};G.bes=h;G.mode='besiege';t.startAssault(h,'siege')},90);/* (55 s till 2026-12-05: at the one ladder's walk the foot reach the gate at about 45 s and the ram takes it by 60) */
  const s1=siege();
  info('the gate of '+h.name+': down at '+(s1.gate==null?'never':s1.gate.toFixed(0)+' s')+' (without SIEGE_AI never touched, 2026-11-08)');
  ok(s1.ok&&s1.gate!=null,'a fort\'s assault under the AI: its foot work the ram, the gate comes down ('+(s1.gate==null?'never':s1.gate.toFixed(0)+' s')+')');

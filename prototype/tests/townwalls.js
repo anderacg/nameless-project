@@ -1,70 +1,190 @@
 'use strict';
-// A holding's walls on the map (world/townwalls.js; the owner, 2026-11-06: walls for holdings, drawn and blocking, the estates
-// inside the town wall): every holding with walls is ringed a tile out round its centre, houses, estates and their fields; gates
-// where roads cross it; its walls shut to every way and walker (router.js SHUT bit 4, world.js walk), so the way in is by a gate;
-// raised and razed with the walls; drawn where you have seen them; the world runs on with no one standing in a wall. Off: none.
+// A holding's walls on the map (world/mapplan.js MapPlan, world/townwalls.js TownWall; doc/FORTIFICATIONS_DESIGN.md step 3; the
+// owner, 2026-12-05: its walls' own plan plugged "into the real world map"): every holding with walls is ringed in its culture's
+// shape round its real buildings, of the pieces its own plan is made of; no wall on water, a building or a road; a gate or an
+// open way where each road crosses it; its walls shut to every way and walker (router.js SHUT bit 4, world.js walk), so the way in
+// is by a gate; raised and razed with the walls; drawn at half size where you have seen them; shut to its foes; the world runs on
+// with no one standing in a wall. Off: none.
 Kit.suite(({ok,info})=>{
- const t=T,G=t.G,P=t.P,X=t.TOWN_WALL,on0=X.on,TL=t.TILE;
+ const t=T,G=t.G,P=t.P,X=t.TOWN_WALL,on0=X.on,TL=t.TILE,MW=t.MW,names=a=>a.map(z=>z.name).join(', ');
  try{
   X.on=true;Kit.begin('soldier',3);Kit.world();t.Router.holdings();
-  const walled=t.TOWNS.filter(z=>t.wallOf(z)>0),open=t.TOWNS.filter(z=>t.wallOf(z)===0);
-  ok(walled.length&&walled.every(z=>t.TownWall.of(z))&&open.every(z=>!!t.TownWall.of(z)===!!t.fenceOf(z)),'a ring round every holding with walls ('+walled.length+'); of the '+open.length+' without, round those with a fence');
-  const h=t.townBy('Ashford'),r=t.TownWall.of(h),inside=(x,y)=>x>r.x0&&x<r.x1&&y>r.y0&&y<r.y1;
-  const near=h.lots.filter(l=>l.st!=='ruined'&&Math.abs(l.x+l.n/2-h.tx)<=X.reach&&Math.abs(l.y+l.n/2-h.ty)<=X.reach);
-  ok(near.every(l=>inside(l.x,l.y)&&inside(l.x+l.n-1,l.y+l.n-1)),h.name+'’s ring ('+(r.x1-r.x0)+' × '+(r.y1-r.y0)+' tiles) holds its centre, houses and estates ('+near.length+' buildings)');
-  ok(near.filter(l=>t.ESTATES[l.k]).length>0,'its estates among them, inside the town wall');
-  ok(r.shut.every(i=>t.SHUT[i]&4)&&r.gates.every(i=>!(t.SHUT[i]&4)),'its walls shut ('+r.shut.length+' tiles), its gates open ('+r.gates.length+')');
-  const roadsIn=r.gates.filter(i=>t.tiles[i]===t.T_ROAD||t.tiles[i]===t.T_FORD);ok(roadsIn.length>0,'a gate where a road crosses it');
-  {const T2=t.TOWNS.filter(z=>t.wallOf(z)>0&&t.TownWall.of(z)),onPath=new Set((t.WM.roads||[]).flatMap(rd=>rd.path));
-   const bad=T2.filter(z=>{const q=t.TownWall.of(z);return q.gates.length&&!q.gates.some(i=>onPath.has(i))});ok(!bad.length,'every walled holding’s gates on a road’s own path through its wall ('+T2.length+' holdings'+(bad.length?'; not: '+bad.map(z=>z.name).join(', '):'')+')');
-   ok(T2.every(z=>{const q=t.TownWall.of(z);return q.arches.length===q.gates.length}),'each gate tile under its gateway’s arch or bridge');
-   // (diagonal walls, the owner 2026-11-06: its corners cut, an octagon; closed all round, even to a step corner to corner)
-   const oct=T2.filter(z=>t.TownWall.of(z).c>0),leak=T2.filter(z=>{const q=t.TownWall.of(z),M=t.MW,wall=new Set(q.shut.concat(q.gates)),seen=new Set(),st=[[q.x0-1,q.y0-1]];
-     while(st.length){const [x,y]=st.pop(),i=y*M+x;if(x<q.x0-1||y<q.y0-1||x>q.x1+1||y>q.y1+1||seen.has(i)||wall.has(i)||!t.passable(t.tiles[i]))continue;seen.add(i);if(x===z.tx&&y===z.ty+1)return true;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(dx||dy)st.push([x+dx,y+dy])}return false});
-   ok(oct.length&&oct.every(z=>{const q=t.TownWall.of(z);return !t.TownWall.inside(q,q.x0,q.y0)&&!t.TownWall.inside(q,q.x1,q.y1)&&t.TownWall.inside(q,z.tx,z.ty+1)&&q.diags.length<=4*q.c}),'its corners cut by diagonal walls: '+oct.length+' of '+T2.length+' rings octagons ('+oct.map(z=>t.TownWall.of(z).c).join(', ')+' tiles deep)');
-   ok(!leak.length,'every ring closed, even corner to corner: from outside, its middle reached only through a gate'+(leak.length?'; not: '+leak.map(z=>z.name).join(', '):''))}
-  // (the way in: by a gate, never over a wall; a straight walk into the wall stops at it)
-  {const out={x:(r.x0-6)*TL,y:(r.y0+r.y1)/2*TL},p=t.findPath(out.x,out.y,h.x,h.y+12,30);ok(p&&p.some(i=>r.gates.includes(i))&&!p.some(i=>r.shut.includes(i)),'the way in from outside ('+(p&&p.length)+' tiles): by a gate, over no wall');
-   const w=r.parts.filter(q=>q.k==='h'&&q.y===r.y1).sort((a,b)=>Math.min(...r.gates.map(i=>Math.abs(i%t.MW-b.x)))-Math.min(...r.gates.map(i=>Math.abs(i%t.MW-a.x))))[0],o={x:(w.x+.5)*TL,y:(w.y+2.5)*TL};for(let k=0;k<80;k++)t.walk(o,0,-1,1);ok(Math.floor(o.y/TL)>w.y,'walking straight at the wall: stopped before it ('+Math.floor(o.y/TL)+' vs the wall’s row '+w.y+')')}
+  const walled=t.TOWNS.filter(z=>t.wallOf(z)>0),open=t.TOWNS.filter(z=>t.wallOf(z)===0),plan=z=>t.TownWall.of(z).plan,rd=t.MapPlan.roads();
+  ok(walled.length&&walled.every(z=>t.TownWall.of(z))&&open.every(z=>!t.TownWall.of(z)),'a ring round every holding with walls ('+walled.length+'); none round the '+open.length+' without (no fences for now)');
+  // ---- fitted to the map: round its real buildings, in its culture's shape, of its plan's pieces
+  {const inner=z=>z.lots.filter(l=>t.MapPlan.inner(l)),out=walled.filter(z=>!inner(z).every(l=>{const r=t.TownWall.of(z);for(let y=l.y;y<l.y+l.n;y++)for(let x=l.x;x<l.x+l.n;x++)if(!t.TownWall.inside(r,x,y))return false;return true}));
+   ok(!out.length,'each holds its centre, its houses and its inner works, every tile of them ('+walled.reduce((n,z)=>n+inner(z).length,0)+' buildings'+(out.length?'; not: '+names(out):'')+')');
+   const by={};for(const z of walled){const p=plan(z);by[p.trace]=(by[p.trace]||0)+1}
+   ok(walled.every(z=>plan(z).trace===t.Trace.of(z,t.holdingCulture(z)))&&Object.keys(by).length>1,'in its culture’s own shape, as its plan’s: '+Object.keys(by).map(k=>by[k]+' '+k).join(', '));
+   {const n=p=>Math.ceil(p.need*X.dry.least),less=walled.filter(z=>{const p=plan(z),w=p.box.x1-p.box.x0-1,h=p.box.y1-p.box.y0-1;return w<p.need||h<p.need});
+   ok(walled.every(z=>{const p=plan(z),w=p.box.x1-p.box.x0-1,h=p.box.y1-p.box.y0-1;return w>=n(p)&&h>=n(p)}),'never smaller than its kind’s own plan, but set off the water (TOWN_WALL.dry.least of it'+(less.length?': '+names(less):'')+')')}
+   const pcs=walled.flatMap(z=>plan(z).pieces.map(q=>[plan(z),q]));
+   ok(pcs.length&&pcs.every(([p,q])=>q.name&&p.def.row(q)&&p.def.at(q.tiles[0]%p.S,(q.tiles[0]/p.S)|0)===q),'cut into the same pieces, each named and of its wall’s type ('+pcs.length+': '+['tower','gate','wall'].map(k=>pcs.filter(x=>x[1].k===k).length+' '+k+'s').join(', ')+')');
+   {const odd=walled.filter(z=>plan(z).towers.filter(q=>q.great).length!==1);ok(!odd.length,'one great tower each'+(odd.length?'; not: '+odd.map(z=>z.name+' '+plan(z).towers.filter(q=>q.great).length+' of '+plan(z).towers.length).join(', '):''))}
+   /* (the land as it is: a ring is whole (the owner, 2026-12-06: "make sure there is no gap on walls"), so its wall stands in
+      water and on rock (TOWN_WALL.stand); none on a building, none on a road) */
+   const stands=(p,f)=>{let n=0;for(let i=0;i<p.S*p.S;i++)if(p.ring[i]){const w=p.tile(i%p.S,(i/p.S)|0);if(w>=0&&f(t.tiles[w]))n++}return n},isW=k=>k===t.T_WATER,isR=k=>k!==t.T_WATER&&!t.passable(k);
+   const wet=walled.filter(z=>stands(plan(z),isW)),rock=walled.filter(z=>stands(plan(z),isR)),on=walled.filter(z=>plan(z).shut.some(w=>t.MapPlan.built(w))),road=walled.filter(z=>plan(z).shut.some(w=>rd[w]&1));
+   ok(wet.length>0&&rock.length>0&&!on.length,'a wall stands in water (at '+wet.length+': '+names(wet.slice(0,4))+'…) and on rock (at '+rock.length+': '+names(rock.slice(0,4))+'), none on a building'+(on.length?' (not: '+names(on)+')':''));
+   ok(!road.length,'none on a road: every tile of every road’s path clear of them'+(road.length?' (not: '+names(road)+')':''));
+   // (none on a bridge (the owner, 2026-12-06: "Check whether if there any wall collapse with bridge"): a span is road on the map,
+   // and one may carry no road now (Dunrak's west wall stood across one))
+   {const bs=t.MapPlan.bridges(),n=[...bs].filter(Boolean).length,over=walled.filter(z=>(p=>{for(let i=0;i<p.S*p.S;i++)if(p.ring[i]){const w=p.tile(i%p.S,(i/p.S)|0);if(w>=0&&bs[w])return true}return false})(plan(z)));
+    ok(n>0&&!over.length,'none on a bridge: the '+n+' tiles of the map\'s bridges clear of every ring'+(over.length?' (not: '+names(over)+')':''))}
+   // (a moat (the owner, 2026-12-07: "build a moat ... Dont fix to these holdings just randomly select"): some of the stone rings
+   // and not all, by a hash of the place; its water outside the wall beside it, on dry land, no road nor building; a bridge before
+   // each gate; its water shut on the map, its bridges open)
+   {const M=t.TOWN_WALL.moat,st=walled.filter(z=>t.wallOf(z)>=M.wall),mo=st.filter(z=>plan(z).moat),bad=[],gone=[];t.holdShut(true);
+    for(const z of mo){const p=plan(z),m=p.moat,rd=t.MapPlan.roads(),near=v=>{const x=v%t.MW,y=(v-x)/t.MW;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(p.side((y+j)*t.MW+x+i)===0)return true;return false};
+      if(m.water.some(v=>p.side(v)!==1||!near(v)||t.tiles[v]===t.T_WATER||t.tiles[v]===t.T_ROAD||rd[v]&1||t.MapPlan.built(v)||!(t.SHUT[v]&4))||m.bridge.some(v=>t.SHUT[v]&4))bad.push(z);
+      for(const w of p.open){const x=w%t.MW,y=(w-x)/t.MW;for(const [i,j] of [[0,-1],[1,0],[0,1],[-1,0]]){const v=w+j*t.MW+i;if(p.side(v)===1&&t.passable(t.tiles[v])&&t.tiles[v]!==t.T_WATER&&!t.MapPlan.built(v)&&!m.bridge.includes(v))gone.push(z.name+' '+x+','+y)}}}
+    ok(mo.length>0&&mo.length<st.length&&mo.every(z=>t.hash(z.tx,z.ty,M.salt)<M.share)&&!bad.length,'a moat round '+mo.length+' of the '+st.length+' stone rings, by a hash of the place: its water outside beside the wall, on dry land, no road nor building, shut on the map'+(bad.length?' (not: '+names(bad)+')':''));
+    ok(!gone.length,'a bridge over it before every gate and open way'+(gone.length?' (not: '+gone.slice(0,4).join('; ')+')':''))}
+   // (its towers of eight sides, walked through (the owner's boards, 2026-12-07, "Diagonal curtain", "Corner tower", "End tower";
+   // DefenceArt.octas): at each end of a long cut corner of stone where it turns into a straight wall, a door onto each walk, its
+   // middle on both walks; at its middle too on one SETTLE_ART.octa.mid deep or more; none on a wall of stakes)
+   {const X=t.SETTLE_ART.octa,all=walled.map(z=>({z,p:plan(z)})).filter(q=>q.p.diags&&q.p.diags.length),bad=[],stake=[],n={turn:0,mid:0};let long=0;
+    const side=(x,y)=>(Math.round(Math.atan2(y,x)/(Math.PI/4))+15)%8;
+    for(const {z,p} of all){long+=p.diags.filter(d=>d.c>=X.min).length;for(const o of t.DefenceArt.octas(p)){n[o.kind]++;const d=o.d,hx=Math.floor(o.x/16),hy=Math.floor(o.y/16),at=(a,b)=>!!p.ring[(hy+b)*p.S+hx+a];if(o.row.mat==='stakes')stake.push(z.name);
+      if(o.kind==='mid'){const m=(d.c-1)>>1,j=t.MapPlan.cell(d,m,d.c-1-m,p.S);if(d.c<X.mid||!p.ring[j]||Math.abs(Math.abs(o.x-d.x*16)-Math.abs(o.y-d.y*16))>1e-6||o.doors.join()!==[side(d.sx,-d.sy),side(-d.sx,d.sy)].join())bad.push(z.name+' mid '+d.k)}
+      else if(o.doors.length!==2||o.doors.filter(k=>k%2).length!==1||!(at(0,0)||at(-1,0)||at(0,-1)||at(-1,-1))||d.c<X.min)bad.push(z.name+' '+o.i)}}
+    ok(n.turn>=long&&!bad.length&&!stake.length,'a tower of eight sides at '+n.turn+' turns of the '+long+' cut corners '+X.min+' half tiles deep or more, a door onto each walk; at the middle of '+n.mid+' (those '+X.mid+' deep or more); none on stakes'+(bad.length||stake.length?' (not: '+bad.concat(stake).join(', ')+')':''))}
+   // (its walk runs on from the straight walls into the corner unbroken: no square tower at a long corner's turns but a gate's,
+   // or its holding's one great tower where no other could be it (the owner, 2026-12-07: "still incorrect and look weird not connected"))
+   {const near=[],left=[];let ends=0;for(const z of walled){const p=plan(z);ends+=p.ends;for(const d of p.diags.filter(d=>d.oct)){for(const q of p.towers){const u=d.sx>0?q.x-d.x:d.x-1-q.x,v=d.sy>0?q.y-d.y:d.y-1-q.y;
+      if(!q.gate&&(Math.abs(u-d.c)<=1&&v>=-2&&v<0||Math.abs(v-d.c)<=1&&u>=-2&&u<0))(q.great&&!p.towers.some(r=>!r.gate&&r!==q)?left:near).push(z.name+' '+d.k)}}}
+    ok(ends>0&&!near.length,'no square tower at a long corner’s turns: '+ends+' left out at all'+(left.length?'; a great tower kept, no other to be it: '+left.join(', '):'')+(near.length?'; not: '+near.join(', '):''))}
+   // (a wall's end (none on seed 1's maps: every ring closes): its tower of eight sides, one door onto its walk)
+   {const z=walled.find(z=>plan(z).diags.some(d=>d.oct)),p=plan(z),S=p.S;let c=null;for(let i=0;i<S*S&&!c;i++){if(!p.ring[i]||p.zone[i])continue;const x=i%S,y=(i-x)/S;if(p.ring[i+1]&&!p.ring[i-1]&&!p.ring[i-S]&&!p.ring[i+S])c={x,y,dir:[1,0]}}
+    const os=c?t.DefenceArt.octas({...p,diags:[],caps:[c]}):[],o=os[0],m=o&&t.DefenceArt.octa(o,'grass','stone','stone',null,'whole'),b=o&&t.DefenceArt.octa(o,'grass','stone','stone',null,'back');
+    ok(os.length===1&&o.kind==='end'&&o.doors.join()==='7'&&o.x===((c.x&~1)+1)*16&&!!m&&!!b,'a wall’s end: a tower of eight sides on its tile, its one door onto its walk (side '+(o&&o.doors)+'), drawn whole and cut away')}
+   // (where it meets a river (the owner, 2026-12-07: "check if the world has river near by so it not look weird"): a moat's fill
+   // is the strip of dry land between its water and a river or lake, each tile beside both, outside, shut on the map)
+   {const mo=walled.filter(z=>plan(z).moat),n4=v=>[v-1,v+1,v-t.MW,v+t.MW],wet=v=>t.tiles[v]===t.T_WATER||t.tiles[v]===t.T_FORD,bad=[],fl=[];
+    for(const z of mo){const p=plan(z),m=p.moat;if(m.fill.length)fl.push(z.name+' '+m.fill.length);
+      if(m.fill.some(v=>p.side(v)!==1||!n4(v).some(u=>m.water.includes(u))||!n4(v).some(wet)||!(t.SHUT[v]&4)))bad.push(z)}
+    ok(fl.length>0&&!bad.length,'joined to the river by its fill: '+fl.join(', ')+' tiles'+(bad.length?' (not: '+names(bad)+')':''))}
+   // (off the water (the owner, 2026-12-06: no water "through walls", a moat outside): a side moved never has more on its line than its box had)
+   {const moved=walled.filter(z=>plan(z).dry),worse=moved.filter(z=>plan(z).dry.now>plan(z).dry.was);
+    ok(moved.some(z=>plan(z).dry.now<plan(z).dry.was)&&!worse.length,'set off the water: '+moved.length+' rings moved, '+moved.filter(z=>plan(z).dry.now<plan(z).dry.was).map(z=>z.name+' '+Math.round(plan(z).dry.was/X.dry.water)+' → '+Math.round(plan(z).dry.now/X.dry.water)).join(', ')+' tiles of water on its line'+(worse.length?'; more at '+names(worse):''))}
+   // (no tower in another (the owner, 2026-12-06: "make sure tower, walls battlements are correctly places and not overlap"): no gate's tower within TOWN_WALL.byGate half tiles of its shape's)
+   {const crowd=walled.filter(z=>{const T=plan(z).towers;return T.some(q=>q.gate&&T.some(c=>!c.gate&&!c.end&&c!==q&&Math.max(Math.abs(c.x-q.x),Math.abs(c.y-q.y))<X.byGate))});
+    ok(!crowd.length,'no gate’s tower crowds its shape’s ('+walled.reduce((n,z)=>n+plan(z).towers.length,0)+' towers)'+(crowd.length?'; not: '+names(crowd):''))}
+   // (whole: every half tile of every line a wall's or a gate's; with the wall kept off water and rock, as it was, rings end there)
+   const holes=p=>{let n=0;for(let i=0;i<p.S*p.S;i++)if(p.full[i]&&!p.ring[i]&&p.pieceAt[i]<0)n++;return n},lines=walled.reduce((a,z)=>a+plan(z).full.reduce((n,v)=>n+(v?1:0),0),0),open=walled.filter(z=>holes(plan(z))||plan(z).gaps.length);
+   const ST=X.stand;let was=0;X.stand={water:false,rock:false};try{was=wet.concat(rock).filter(z=>holes(new t.MapPlan(z))>0).length}finally{X.stand=ST}
+   ok(!open.length&&lines>2000&&was>0,'every ring whole: each of the '+lines+' half tiles of the '+walled.length+' lines a wall\'s or a gate\'s, no open way'+(open.length?' (not: '+names(open)+')':'')+'; kept off water and rock, '+was+' of them end there');
+   // (the roads: each crossing a gate or an open way; a cut corner a road crosses left square for its gate)
+   const cr=walled.flatMap(z=>plan(z).cross.map(q=>[z,q])),lost=cr.filter(([z,q])=>!plan(z).open.includes(q.w)),gates=walled.reduce((n,z)=>n+plan(z).gates.length,0);
+   ok(cr.length&&!lost.length,'every road’s crossing open ('+cr.length+' crossings of '+walled.length+' rings: '+gates+' gates, the rest open ways)'+(lost.length?'; not at '+names([...new Set(lost.map(x=>x[0]))]):''));
+   ok(walled.every(z=>plan(z).open.length>0),'every ring has a way in');
+   const city=walled.filter(z=>z.kind==='city'),cg=city.map(z=>plan(z).cross.filter(q=>q.g).length),cc=city.map(z=>plan(z).cross.length);
+   ok(cg.reduce((a,b)=>a+b,0)*2>cc.reduce((a,b)=>a+b,0),'the cities’ roads mostly through gatehouses ('+cg.reduce((a,b)=>a+b,0)+' of '+cc.reduce((a,b)=>a+b,0)+' crossings)')}
+  // ---- shut on the router's layer; the way in by a gate
+  const h=t.townBy('Ashford'),r=t.TownWall.of(h),mx=(r.x0+r.x1)/2,my=(r.y0+r.y1)/2;
+  ok(r.shut.every(i=>t.SHUT[i]&4)&&r.gates.every(i=>!(t.SHUT[i]&4)),h.name+' ('+(r.x1-r.x0+1)+' × '+(r.y1-r.y0+1)+' tiles): its walls shut ('+r.shut.length+' tiles), its gates open ('+r.gates.length+')');
+  {const onPath=new Set((t.WM.roads||[]).flatMap(q=>q.path));ok(r.gates.some(i=>onPath.has(i)),'a gate on a road’s own path through its wall');
+   // (closed all round: from outside, its middle reached only through a gate or an open way, even stepping corner to corner)
+   const leak=walled.filter(z=>{const q=t.TownWall.of(z),wall=new Set(q.shut.concat(q.gates)),seen=new Set(),st=[[q.x0-1,q.y0-1]];
+     while(st.length){const [x,y]=st.pop(),i=y*MW+x;if(x<q.x0-1||y<q.y0-1||x>q.x1+1||y>q.y1+1||x<0||y<0||x>=MW||y>=t.MH||seen.has(i)||wall.has(i)||!t.walkTile(i)||t.SHUT[i]&2)continue;seen.add(i);if(x===z.tx&&y===z.ty+1)return true;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(dx||dy)st.push([x+dx,y+dy])}return false});
+   ok(!leak.length,'every ring closed, wading too: from outside, its middle reached only by a gate or an open way'+(leak.length?'; not: '+names(leak):''))}
+  {const out={x:(r.x0-6)*TL,y:my*TL},p=t.findPath(out.x,out.y,h.x,h.y+12,30);ok(p&&p.some(i=>r.gates.includes(i))&&!p.some(i=>r.shut.includes(i)),'the way in from outside ('+(p&&p.length)+' tiles): by a gate, over no wall');
+   const gx=i=>Math.min(...r.gates.map(g=>Math.abs(g%MW-i))),w=r.parts.filter(q=>q.y===r.y1&&t.passable(t.tiles[q.i+MW])&&t.passable(t.tiles[q.i+2*MW])).sort((a,b)=>gx(b.x)-gx(a.x))[0],o={x:(w.x+.5)*TL,y:(w.y+2.5)*TL};for(let k=0;k<80;k++)t.walk(o,0,-1,1);
+   ok(Math.floor(o.y/TL)>w.y,'walking straight at the wall: stopped before it ('+Math.floor(o.y/TL)+' vs the wall’s row '+w.y+')')}
   // (you ride in from outside: round to a gate and up to the holding)
-  {Kit.world();Kit.goTo((r.x0-5)*TL,(r.y0+r.y1)/2*TL);t.Router.holdings();const n=Kit.travel(h.x,h.y+10,6000),d=Math.hypot(P.x-h.x,P.y-h.y-10);
+  {Kit.world();Kit.goTo((r.x0-5)*TL,my*TL);t.Router.holdings();const n=Kit.travel(h.x,h.y+10,6000),d=Math.hypot(P.x-h.x,P.y-h.y-10);
    ok(d<40||G.mode!=='world','riding to '+h.name+' from outside its walls: there in '+n+' steps ('+Math.round(d)+' px off, '+G.mode+')');Kit.world()}
   // (raised and razed with the walls)
-  {const v=open.find(z=>z.kind==='village'&&z.lots);v.wall=1;t.Router.holdings();const rv=t.TownWall.of(v);ok(rv&&rv.shut.every(i=>t.SHUT[i]&4),'a village fortified (palisade): its ring raised and shut');
+  {const v=open.find(z=>z.kind==='village'&&z.lots);v.wall=1;t.Router.holdings();const rv=t.TownWall.of(v);ok(rv&&rv.shut.length&&rv.shut.every(i=>t.SHUT[i]&4)&&rv.gates.length,'a village fortified (palisade): its ring raised and shut ('+rv.shut.length+' tiles, '+rv.plan.pieces.length+' pieces)');
    v.wall=0;t.Router.holdings();ok(!t.TownWall.of(v)&&rv.shut.every(i=>!(t.SHUT[i]&4)||t.TOWNS.some(z=>z!==v&&t.TownWall.of(z)&&t.TownWall.of(z).shut.includes(i))),'its walls razed: the ring gone, its tiles open')}
-  // (drawn: its pieces among the buildings, only where you have seen their ground)
-  {Kit.goTo((r.x0+r.x1)/2*TL,(r.y1+3)*TL);t.reveal();const ents=[];t.TownWall.ents(h,ents,{x:P.x-t.VW/2,y:P.y-t.VH/2});let err=null;try{t.drawWorld()}catch(e){err=e}
-   ok(ents.length>0&&!err,'drawn among the buildings ('+ents.length+' pieces in view)');const far=t.TOWNS.find(z=>t.TownWall.of(z)&&!t.TownWall.of(z).parts.some(q=>t.seenTile(q.x,q.y)));if(far){const e2=[];t.TownWall.ents(far,e2,{x:far.x-t.VW/2,y:far.y-t.VH/2});ok(!e2.length,'not where you have never seen ('+far.name+')')}}
+  // (drawn: its pieces among the buildings at half their plan's size, only where you have seen their ground)
+  {Kit.goTo(mx*TL,(r.y1+3)*TL);t.reveal();const ents=[];t.TownWall.ents(h,ents,{x:P.x-t.VW/2,y:P.y-t.VH/2});let err=null;try{t.drawWorld()}catch(e){err=e}const A=t.TownWall.art(h,r);
+   ok(ents.length>0&&!err,'drawn among the buildings ('+ents.length+' pieces in view of '+A.length+')');ok(A.every(q=>q.w===q.img.width/2&&q.h===q.img.height/2),'each its plan’s own picture at half size');
+   const far=t.TOWNS.find(z=>t.TownWall.of(z)&&!t.TownWall.of(z).parts.some(q=>t.seenTile(q.x,q.y)));if(far){const e2=[];t.TownWall.ents(far,e2,{x:far.x-t.VW/2,y:far.y-t.VH/2});ok(!e2.length,'not where you have never seen ('+far.name+')')}}
   // (the world runs on: after two days no one stands in a wall)
   {Kit.world();const n=Kit.frames(900,.2),movers=[...t.W.lords.filter(l=>!l.dead&&!l.inside),...t.W.caravans||[],...t.bandits,...(t.W.refugees||[])];
    const stuck=movers.filter(o=>t.TownWall.at(Math.floor(o.x/TL),Math.floor(o.y/TL)));ok(!stuck.length,'after '+n+' frames of the world, none of '+movers.length+' parties stands in a wall'+(stuck.length?': '+stuck.slice(0,3).map(o=>o.name||o.kind).join(', '):''))}
   // ---- shut to its foes (the owner, 2026-11-06): besieged, its gates shut too, no way in; its besiegers camp outside a gate;
   // you, its foe, met at that gate; lifted, open again
-  {Kit.world();const L=t.W.lords.find(l=>!l.dead&&l.fac!==h.owner),s0={st:L.state,tgt:L.tgt,x:L.x,y:L.y};t.Router.holdings();ok(!t.TownWall.shutTo(h),'at peace: its gates open');
-   L.state='siege';L.tgt=h.name;t.Router.holdings();const cp=t.TownWall.camp(h,{x:(r.x0-8)*TL,y:h.y}),cx=Math.floor(cp.x/TL),cy=Math.floor(cp.y/TL);
+  {Kit.world();const L=t.W.lords.find(l=>!l.dead&&l.fac!==h.owner),s0={st:L.state,tgt:L.tgt,x:L.x,y:L.y},In=(x,y)=>t.TownWall.inside(r,Math.floor(x/TL),Math.floor(y/TL));t.Router.holdings();ok(!t.TownWall.shutTo(h),'at peace: its gates open');
+   const pics=()=>t.TownWall.art(h,r).map(q=>q.img.toDataURL()).join(),p0=pics();
+   L.state='siege';L.tgt=h.name;t.Router.holdings();const cp=t.TownWall.camp(h,{x:(r.x0-8)*TL,y:h.y});
    ok(t.TownWall.shutTo(h)&&r.gates.every(i=>t.SHUT[i]&4),'besieged: every gate shut ('+r.gates.length+' tiles)');
-   ok(!t.findPath((r.x0-6)*TL,(r.y0+r.y1)/2*TL,h.x,h.y+12,40),'no way in while it is shut');
-   ok(!(cx>=r.x0&&cx<=r.x1&&cy>=r.y0&&cy<=r.y1)&&t.findPath((r.x0-6)*TL,(r.y0+r.y1)/2*TL,cp.x,cp.y,40),'its besiegers’ camp outside a gate, reached from outside');
-   const e=[];Kit.goTo(cp.x,cp.y);t.reveal();t.TownWall.ents(h,e,{x:P.x-t.VW/2,y:P.y-t.VH/2});const e0=e.length;t.HOLD_SHUT.ring.get(h).closed=false;const e1=[];t.TownWall.ents(h,e1,{x:P.x-t.VW/2,y:P.y-t.VH/2});t.HOLD_SHUT.ring.get(h).closed=true;
-   ok(e0>e1.length,'its gates drawn shut, their doors across them ('+(e0-e1.length)+' in view)');
-   const mp=h.meetPoint();ok(mp&&!(Math.floor(mp.x/TL)>r.x0&&Math.floor(mp.x/TL)<r.x1&&Math.floor(mp.y/TL)>r.y0&&Math.floor(mp.y/TL)<r.y1),'riding at it now: you are met before a gate, outside its walls');
-   Object.assign(L,{state:s0.st,tgt:s0.tgt});t.Router.holdings();ok(!t.TownWall.shutTo(h)&&r.gates.every(i=>!(t.SHUT[i]&4)),'the siege lifted: its gates open again');
-   t.Timed.of(P,'hostile').extend(h.owner,60);Kit.goTo((r.x0-4)*TL,(r.y0+r.y1)/2*TL);t.Router.holdings();ok(t.TownWall.shutTo(h),'you its foe at its walls: shut to you');
+   ok(!t.findPath((r.x0-6)*TL,my*TL,h.x,h.y+12,40),'no way in while it is shut');
+   ok(cp&&!In(cp.x,cp.y)&&t.findPath((r.x0-6)*TL,my*TL,cp.x,cp.y,40),'its besiegers’ camp outside a gate, reached from outside');
+   ok(pics()!==p0,'its gates drawn shut, their portcullises down');
+   const mp=h.meetPoint();ok(mp&&!In(mp.x,mp.y),'riding at it now: you are met before a gate, outside its walls');
+   Object.assign(L,{state:s0.st,tgt:s0.tgt});t.Router.holdings();ok(!t.TownWall.shutTo(h)&&r.gates.every(i=>!(t.SHUT[i]&4))&&pics()===p0,'the siege lifted: its gates open again');
+   t.Timed.of(P,'hostile').extend(h.owner,60);Kit.goTo((r.x0-4)*TL,my*TL);t.Router.holdings();ok(t.TownWall.shutTo(h),'you its foe at its walls: shut to you');
    Kit.goTo(h.x,h.y+20);t.Router.holdings();ok(!t.TownWall.shutTo(h),'but not on one already inside them (you may still get out)');t.Timed.of(P,'hostile').clear?.(h.owner);Kit.world()}
-  // ---- fences (the owner, 2026-11-06: by the holding, the very poor none, an upgrade): at the start a fence round the better-off
-  // hamlets and villages, none round the poorest; grown as one prospers; yours built in its Fortification; saved; on the full map and minimap
-  {Kit.world();const small=t.TOWNS.filter(z=>t.wallOf(z)===0),fenced=small.filter(z=>t.fenceOf(z)),bare=small.filter(z=>!t.fenceOf(z));
-   ok(fenced.length&&bare.length&&fenced.every(z=>t.TownWall.of(z))&&bare.every(z=>!t.TownWall.of(z))&&t.TOWNS.filter(z=>t.wallOf(z)>0).every(z=>!t.fenceOf(z)),'at the start: '+fenced.length+' hamlets, villages and towns fenced, '+bare.length+' too poor for one; none where there are walls');
-   const rich=s=>s.reduce((a,z)=>a+Object.values(z.bld||{}).reduce((b,v)=>b+(v||0),0),0)/Math.max(1,s.length);ok(rich(fenced)>rich(bare),'the fenced the better off (their estates '+rich(fenced).toFixed(1)+' a holding against '+rich(bare).toFixed(1)+')');
-   const f=t.TownWall.of(fenced[0]);ok(f&&f.shut.every(i=>t.SHUT[i]&4)&&f.gates.length,'a fence blocks as a wall does, gates at its roads');
-   const z=bare.find(o=>o.owner&&o.owner!=='player')||bare[0],R0=t.rngOf('fences');z.pros=95;z.econ.ensure&&z.econ.ensure();z.stock.timber=50;let d=0;for(;d<400&&!z.fence;d++)t.TownWall.fenceDay(z);
-   ok(z.fence===1,'a bare one that prospers raises a fence ('+d+' days)');
-   const v=bare.find(o=>o!==z&&o.kind==='village')||bare.find(o=>o!==z),o0=v.owner;v.owner='player';v.fence=0;v.work=null;P.gold=500;v.stock.timber=50;
-   ok(/Build a fence/.test(t.estateRow(v,'wall')),'yours: its Fortification offers a fence first');t.buildAct(v,'fence');ok(v.work&&v.work.k==='fence','paid for, its builders at work ('+(v.work&&v.work.done-G.day)+' days)');
-   G.day=v.work.done;t.Buildings.of(v).day();ok(v.fence===1&&t.TownWall.of(v)&&/Palisade|best/.test(t.estateRow(v,'wall')),'built: a fence round it, the palisade next');v.owner=o0;
-   t.saveGame(true);v.fence=0;t.loadGame();const v2=t.townBy(v.name);ok(v2.fence===1,'saved and loaded: its fence kept');t.Router.holdings();
-   const pic=t.fullMapPic(t.WM,1,new Uint8Array(t.MW*t.MH).fill(1),t.LAND,t.TOWNS),g=pic.getContext('2d'),q=t.TownWall.of(h).parts[0],c=g.getImageData(q.x,q.y,1,1).data,w=t.fmRgb(t.TownWall.mapCol(h));
+  // ---- on the full map and the minimap
+  {Kit.world();t.Router.holdings();const pic=t.fullMapPic(t.WM,1,new Uint8Array(MW*t.MH).fill(1),t.LAND,t.TOWNS),g=pic.getContext('2d'),q=r.parts[0],c=g.getImageData(q.x,q.y,1,1).data,w=t.fmRgb(t.TownWall.mapCol(h));
    ok(c[0]===w[0]&&c[1]===w[1]&&c[2]===w[2],'on the full map: its walls where you have seen them');let err=null;try{t.drawWorld()}catch(e){err=e}ok(!err,'and on the minimap, its outline')}
+  // ---- its pieces' types on the map's plan (data/defences.js base.at, base.road): a great road's gate and the towers beside it
+  {const DF=t.DEFENCES,n={},odd=[];let roads=0,gates=0;
+   for(const x of t.TOWNS){const w=t.TownWall.of(x);if(!w||w.plan.wall<1)continue;const p=w.plan,D=p.def,lv=p.wall;
+    for(const q of p.pieces){if(q.k==='tower')n[q.place]=(n[q.place]||0)+1;
+     if(q.k==='gate'){gates++;if(q.of.road){roads++;if(D.type(q)!==DF.base.road[lv])odd.push(x.name+' '+q.name)}else if(D.type(q)!==DF.base.gate[lv])odd.push(x.name+' '+q.name)}
+     if(q.k==='tower'&&!q.great&&D.type(q)!==(DF.base.at[q.place]||DF.base.tower)[lv])odd.push(x.name+' '+q.name)
+     if(q.k==='tower'&&(q.place==='road')!==!!(q.of.gate&&q.of.road))odd.push(x.name+' '+q.name+' place')}}
+   ok(!odd.length&&roads>0&&n.road>0&&n.corner>0,'on the map: a tower\'s type by its place ('+Object.keys(n).map(k=>n[k]+' '+k).join(', ')+'), '+roads+' of '+gates+' gates a great road\'s, the greater gate and gate towers there'+(odd.length?'; not: '+odd.slice(0,5).join(', '):''))}
+  /* ---- a wall as wide as a deck, and aslant across a cut corner (the owner, 2026-12-06, with two boards: "the wall with
+     battlement should be bigger the wall should also have diagonal variant") */
+  {const TT=t.TILE,SA=t.SETTLE_ART,cities=walled.filter(z=>plan(z).diags.length),bad=[];let fores=0,ds=0;
+   for(const z of walled){const p=plan(z),S=p.S,sh=new Set(p.shut);for(let j=0;j<S*S;j++){if(!p.fore[j])continue;fores++;const x=j%S,y=(j-x)/S,hj=p.host[j];
+     if(p.inside(x,y)||p.full[j]||p.zone[j]||hj<0||!p.ring[hj]||p.tile(x,y)!==p.tile(hj%S,(hj-hj%S)/S)||!sh.has(p.tile(x,y))&&t.walkTile(p.tile(x,y)))bad.push(z.name+' '+x+','+y)}
+    for(let j=0;j<S*S;j++)if(p.block[j]){const q=p.towers[p.block[j]-1];if(p.tile(j%S,(j-j%S)/S)!==p.tile(q.x,q.y)||!p.body(j%S,(j-j%S)/S))bad.push(z.name+' tower '+j)}}
+   // (off: the wall half a tile thick, a cut corner a stair; the same line, towers, gates and tiles shut either way)
+   const same=walled.filter(z=>{const p=plan(z);X.deck=false;let q;try{q=new t.MapPlan(z)}finally{X.deck=true}return !q.fore.some(v=>v)&&!q.diags.length&&q.shut.join()===p.shut.join()&&q.open.join()===p.open.join()&&q.ring.join('')===p.ring.join('')&&q.towers.length===p.towers.length+p.ends&&q.gates.length===p.gates.length});
+   ok(fores>500&&!bad.length&&same.length===walled.length,'a wall its tile of the map whole: '+fores+' half tiles of its outer half, each on a tile its line shuts (or rock or deep water no one walks), a tower its whole tile; with the deck off the same line, towers (and a cut corner’s two at its ends, its tower astride it then), gates and tiles shut, at all '+same.length+(bad.length?'; not: '+bad.slice(0,4).join(', '):''));
+   // (a cut corner: no outer half in its square; its band's south edge meets the straight wall's at both its ends)
+   const ends=[];for(const z of cities){const p=plan(z),S=p.S;for(const d of p.diags){ds++;const c=d.c*TT,xa=(d.x+d.sx*d.c)*TT,xb=d.x*TT,ya=t.MapPlan.southAt(d,xa),yb=t.MapPlan.southAt(d,xb);let f=0;for(let j=0;j<S*S;j++)if(p.zone[j]===p.diags.indexOf(d)+1&&p.fore[j])f++;
+     if(f||ya!==d.y*TT+(d.sy>0?0:2*TT)||yb!==d.y*TT+(d.sy>0?c:2*TT-c))ends.push(z.name+' '+d.k)}}
+   ok(cities.length>=3&&ds>=8&&!ends.length,'a cut corner aslant: '+ds+' corners at '+cities.length+' cities, each a band '+2+' half tiles deep north to south, square on to the wall at both its ends'+(ends.length?'; not: '+ends.join(', '):''));
+   // (its picture: the corner in strips, each by its own ground line, none of its tiles drawn as a stair; a southern corner's parapet before the man on it; but where a tower astride it stands on its band's south edge)
+   const z=cities.find(q=>plan(q).diags.some(d=>d.sy<0))||cities[0],p=plan(z),ring=t.TownWall.of(z),A=t.TownWall.art(z,ring),[ox,oy]=p.px(0,0),st=A.filter(q=>q.strip&&!q.crest),cr=A.filter(q=>q.strip&&q.crest),d=p.diags.find(d=>d.sy<0)||p.diags[0];
+   const oc=t.DefenceArt.octas(p).filter(o=>o.d===d),mine=st.filter(q=>q.strip===d.k+1),lines=mine.filter(q=>{const X=(q.x+q.w/2-ox)*2;return!oc.some(o=>t.DefenceArt.inOcta(o,X,t.MapPlan.southAt(d,X)-2))}).map(q=>(q.foot-oy)*2-t.MapPlan.southAt(d,(q.x+q.w/2-ox)*2));
+   const big=A.filter(q=>ring.plan.pieces.some(o=>o.k==='tower'&&o.name===p.art.pieces[A.indexOf(q)].piece)),wideT=big.every(q=>q.w>=TT);
+   ok(mine.length>=d.c*TT/SA.strip&&mine.every(q=>q.w<=SA.strip/2+2)&&lines.every(v=>Math.abs(v)<=SA.strip+2)&&(d.sy>0||cr.some(q=>q.strip===d.k+1))&&big.length>0&&wideT,
+    'its picture at '+z.name+': corner '+d.k+' in '+mine.length+' strips '+SA.strip/2+' px wide, each by its band\'s south edge there (off by '+Math.max(...lines.map(Math.abs)).toFixed(1)+' at most)'+(d.sy<0?', its parapet a piece before the man on it':'')+'; '+big.length+' towers a tile wide');
+   ok(p.art&&[...t.DefenceArt.kept.entries()].filter(([k])=>k[0]==='A').every(([,R])=>R.fit&&R.fit.u===1&&R.fit.v===1&&R.fit.z===1),'a corner\'s model is drawn at its own size')}
+  /* ---- whole and clear (the owner, 2026-12-06: "make sure there is no gap on walls and no overlap trees and walls ... Make sure
+     the walls are aligned"): a round wall laid as eight sides, its corners aslant; no building of the holding left in a line; a
+     wall in water shows an arch at its foot; a timber gate's walk across; nothing of the land's nature against a wall's picture */
+  {const TT=t.TILE,round=walled.filter(z=>plan(z).trace==='round'),eight=round.filter(z=>{const p=plan(z);return p.laid==='cut'&&p.diags.length>=2&&p.diags.every(d=>d.c>=3&&d.c%2===1)});
+   ok(round.length>0&&eight.length===round.length&&walled.every(z=>plan(z).trace==='round'||plan(z).laid===plan(z).trace),'a round wall is eight sides on the map, its corners cut '+X.oct+' of its shorter side and drawn aslant ('+round.map(z=>z.name+' '+plan(z).diags.length+' x '+plan(z).diags[0]?.c).join(', ')+'; a corner a road crosses square for its gate)');
+   const held=walled.filter(z=>plan(z).inLine().length),more=walled.filter(z=>plan(z).more.length);
+   ok(!held.length,'no building of its holding stands in a line: one that would is taken inside it, the ring laid again ('+more.length+' rings: '+names(more.slice(0,4))+')'+(held.length?' — not: '+names(held):''));
+   // (a wall's south face in water: an arch with a grille at its foot)
+   {const z=walled.find(v=>{const p=plan(v);return p.ring.some((r,i)=>r&&p.wet(i%p.S,(i/p.S)|0))}),p=plan(z),cv=document.createElement('canvas');cv.width=cv.height=32;const g=cv.getContext('2d');let wetN=0;for(let i=0;i<p.S*p.S;i++)if(p.ring[i]&&p.wet(i%p.S,(i/p.S)|0))wetN++;
+    t.DefenceArt.culvert(g,8,24,20);const d=g.getImageData(0,0,32,32).data;let dark=0,below=0;for(let y=0;y<32;y++)for(let x=0;x<32;x++)if(d[(y*32+x)*4+3]){dark++;if(y>=24||x<8||x>=24)below++}
+    // (a hole through the wall's picture, the owner, 2026-12-06: "Make gate more realistic like transparent not dark": on a solid face its arch is open but for its bars)
+    g.fillStyle='#888';g.fillRect(0,0,32,32);t.DefenceArt.culvert(g,8,24,20);const e=g.getImageData(0,0,32,32).data;let hole=0,out=0;for(let y=0;y<32;y++)for(let x=0;x<32;x++)if(!e[(y*32+x)*4+3]){hole++;if(y>=24||y<14||x<11||x>=21)out++}
+    ok(wetN>0&&dark>20&&!below&&hole>20&&!out,'a wall standing in water ('+wetN+' half tiles of '+z.name+'\'s) shows an arch at its south face\'s foot: a rim and bars of '+dark+' px, within its tile and over its ground line, '+hole+' px of it a hole the water shows through')}
+   // (the battlement and the passage by the owner's boards, 2026-12-06: blocks broad enough to read from the map's height; a gate you see through)
+   {const W=t.DEFENCES.wall,PS=t.SETTLE_ART.pass,bad=['stone','great'].filter(k=>!(W[k].thick>=3&&W[k].crown[0]>W[k].crown[1]&&W[k].crown[0]>=2*W[k].thick));
+    ok(!bad.length&&PS.floor[0]<.5&&PS.floor[1]<PS.floor[0]&&PS.veil<.5&&PS.side<.5&&t.SETTLE_ART.gap>=1,'a stone wall\'s battlement: a parapet '+W.stone.thick+' px thick, its merlons '+W.stone.crown[0]+' long (longer than high), the top between them '+t.SETTLE_ART.gap+' tones under theirs; a gate\'s passage thin enough to see through ('+PS.floor.join(' to ')+')'+(bad.length?': '+bad.join():''))}
+   // (a timber gate in a wide wall: its walk's planks across, from tower to tower)
+   {const bx=c=>{const n=[];PX.DEFENCE.gates.posts(c,(name,...a)=>n.push([name,...a]));return n},row={mat:'log'},c={T:32,row,gw:32,z:23},dk=bx({...c,deck:14}).filter(q=>q[0]==='gd'),no=bx(c).filter(q=>q[0]==='gd');
+    ok(dk.length===1&&dk[0][3]===0&&dk[0][4]>=c.T-4&&dk[0][6]===14&&!no.length,'a timber gate in a wide wall: planks across at its walk\'s height, as deep as its wall ('+(dk[0]?dk[0].slice(1,7).join(' '):'none')+'); in a thin one its beam alone')}
+   // (PX.TileMask#any: any pixel of a box set)
+   {const m=new PX.TileMask(4,4,16);m.fill(10,10,3,3);m.fill(32,32,16,16);
+    ok(!m.any(0,0,9,9)&&m.any(0,0,10,10)&&m.any(12,12,20,20)&&!m.any(13,13,31,31)&&m.any(13,13,32,32)&&m.any(40,40,400,400)&&!m.any(-50,-50,9,60)&&!m.any(48,0,63,31),'a mask answers whether any pixel of a box is set, across its tiles and past its edges')}
+   /* (the walls' picture mask (TownWall.picOf, TOWN_WALL.rise): it covers the walls' own pictures, and nothing the land grows
+      (gfx/worldterrain.js terrainProps) stands with its picture's box over it) */
+   {const WA=t.WorldArt;WA.plan=null;const PL=WA.ensure(),Wm=PL.wall,woods=z=>{const b=plan(z).box;let n=0;for(let y=b.y0;y<=b.y1;y++)for(let x=b.x0;x<=b.x1;x++)if(t.tiles[y*MW+x]===t.T_FOREST)n++;return n};
+    const pick=[...new Set([walled.slice().sort((a,b)=>woods(b)-woods(a))[0],round[0]])],res=[];let props=0,hit=0;
+    for(const z of walled){const A=t.TownWall.art(z,t.TownWall.of(z));let art=0,out=0;
+     for(const q of A){if(!q.solid&&!q.crest)continue;const d=q.img.getContext('2d').getImageData(0,0,q.img.width,q.img.height).data,W2=q.img.width,X0=Math.round(q.x),Y0=Math.round(q.y);
+      for(let y=0;y<q.h;y++)for(let x=0;x<q.w;x++)if(d[(2*y*W2+2*x)*4+3]){art++;if(!Wm.at(X0+x,Y0+y))out++}}
+     res.push([z.name,art,out])}
+    for(const z of pick){const b=plan(z).box,C=WA.rect(0,0)[2],m=X.rise.tower+TT;
+     for(let cy=Math.floor((b.y0*TT-m)/C);cy<=Math.floor(((b.y1+1)*TT+m)/C);cy++)for(let cx=Math.floor((b.x0*TT-m)/C);cx<=Math.floor(((b.x1+1)*TT+m)/C);cx++){if(cx<0||cy<0||cx>=WA.cols||cy>=WA.rows)continue;
+      const [x0,y0,w,hh]=WA.rect(cx,cy),cv=document.createElement('canvas');cv.width=w;cv.height=hh;const rec={fine:2};t.runGen(t.paintSteps(PL,x0,y0,w,hh,cv.getContext('2d',{willReadFrequently:true}),0,0,rec));
+      for(const q of rec.props){props++;const ax=q.x-q.ax/2,ay=q.y-q.ay/2;if(Wm.any(Math.floor(ax),Math.floor(ay),Math.floor(ax+q.s.width/2-1),Math.floor(ay+q.s.height/2-1)))hit++}}}
+    const worst=res.slice().sort((a,b)=>b[2]/b[1]-a[2]/a[1])[0],arts=res.reduce((a,q)=>a+q[1],0);
+    ok(res.length===walled.length&&arts>100000&&res.every(q=>q[1]>0&&q[2]/q[1]<.02),'the walls\' picture mask covers their pictures: '+(100-100*res.reduce((a,q)=>a+q[2],0)/arts).toFixed(1)+'% of '+arts+' px at '+res.length+' holdings ('+worst[0]+' the least, '+(100-100*worst[2]/worst[1]).toFixed(1)+'%)');
+    ok(props>1000&&!hit,'no tree, bush or rock against a wall: of '+props+' things the land grows round '+names(pick)+', '+hit+' with its picture over a wall\'s')}}
   // ---- off
   {X.on=false;t.Router.holdings();ok(!t.TownWall.of(h)&&r.shut.every(i=>!(t.SHUT[i]&4)),'off: no walls, none shut')}
  }finally{X.on=on0;t.Router.holdings()}

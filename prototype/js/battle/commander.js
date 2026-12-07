@@ -380,19 +380,19 @@ class Commander{
      the rest spread over the breaches (twice) and the ladders, each to the foot of its own (SIEGE_AI.foot px out from the wall), then
      at the nearest foe up or through it; its shooters as ever (their places along the way, pathPlace). The gate down and no breach:
      every group as ever, through it */
-  siege(N){const w=B.works;if(!SIEGE_AI.on||!w||this.team!==0||!N||!N.inf)return;const cs0=w.cs,gaps=(w.secs||[]).filter(q=>q.down).map(q=>({x:w.x0-SIEGE_AI.foot,y:(q.r0+q.r1+1)/2*cs0}));
+  siege(N){const w=B.works;if(!SIEGE_AI.on||!w||this.team!==0||!N||!N.inf)return;const K=w.k,gaps=w.gapsOut(SIEGE_AI.foot*K);
     // (a group inside the wall with no one to fight: at the lord's standard in the court, to take it (SIEGE_FIGHT.flag); never back out to a ladder)
-    const f=w.flag,inside=id=>{const m=grpUnits(id).filter(u=>u.hp>0&&!u.rout&&!u.left);return m.length&&centroid(m).x>w.x1-4};
+    const f=w.flag,inside=id=>{const m=grpUnits(id).filter(u=>u.hp>0&&!u.rout&&!u.left);return m.length&&w.within(centroid(m))};
     for(const id of N.inf){if(!inside(id))continue;const g=B.groups[id];if(f&&!f.taken&&!g.hasTarget&&(g.order!=='hold'||Math.hypot(g.ax-f.x,g.ay-f.y)>4))g.standAt(f.x,f.y)}
     if(w.open&&!gaps.length)return;// (the gate down and the wall whole: as ever; breaches: SiegeWorks collapse)
     // (d2: how far apart, px; it was called here and defined nowhere, so the siege's orders threw and none were given)
     const d2=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),live=id=>grpUnits(id).filter(u=>u.hp>0&&!u.rout&&!u.left),foot=N.inf.filter(id=>{const m=live(id);return m.length&&m.some(u=>!u.s.range)&&B.groups[id].order!=='withdraw'&&!inside(id)});if(!foot.length)return;
-    const cs=w.cs,ram={x:w.x0-SIEGE_WALL.ramR*.5,y:(w.gy0+w.gy1)/2},by=foot.map(id=>({id,C:centroid(live(id))})).sort((a,b)=>d2(a.C,ram)-d2(b.C,ram)),
+    const ram=w.ramPoint(),by=foot.map(id=>({id,C:centroid(live(id))})).sort((a,b)=>d2(a.C,ram)-d2(b.C,ram)),
       nRam=w.ram&&!w.open&&!gaps.length?Math.max(1,Math.round(by.length*SIEGE_AI.ram)):0,foes=B.units.filter(u=>battleEnemy(0,u)&&u.hp>0&&!u.rout&&!u.left);
     by.forEach((o,i)=>{const g=B.groups[o.id];
       if(i<nRam){if(g.order!=='hold'||Math.hypot(g.ax-ram.x,g.ay-ram.y)>4)g.standAt(ram.x,ram.y);if((g.files||0)!==SIEGE_AI.files)g.setForm(g.form,{files:SIEGE_AI.files});return}
       // (the rest at the breaches first, each worth two of the ladders, then the ladders)
-      const ways=[...gaps,...gaps,...w.ladders.map(r=>({x:w.x0-SIEGE_AI.foot,y:(r+.5)*cs}))];if(!ways.length)return;const at=ways[(i-nRam)%ways.length];
+      const ways=[...gaps,...gaps,...w.lad.map(l=>w.ladFoot(l,SIEGE_AI.foot*K))];if(!ways.length)return;const at=ways[(i-nRam)%ways.length];
       if(d2(o.C,at)>SIEGE_AI.near){if(!g.hasTarget&&(g.order!=='hold'||Math.hypot(g.ax-at.x,g.ay-at.y)>4))g.standAt(at.x,at.y)}
       else if(!g.hasTarget&&foes.length){const e=foes.reduce((a,u)=>d2(u,at)<d2(a,at)?u:a);g.attack(e)}})}
   // (of points P, the one nearest p: the army's middle on ground it stands on, not between two groups in the rock)

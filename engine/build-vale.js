@@ -378,9 +378,9 @@
       coast:{walls:['whitewash'],rise:.8,yard:'nets'}},
     own:{types:{}},
     types:table(V,TYPES,wrapT),clusters:table(VC,KINDS,wrapC),centres:{},
-    textures:{valeBrick:'stone'},
+    textures:{valeBrick:'stone',leagueStone:'stone'},
     materials:{valeBlue:['#86a8f0','#4068c8','#2c4a98','#1e2e62'],valeBrick:['#d88068','#b04e3c','#803630','#52262a'],valeClay:['#f0b07a','#cc7c4c','#9a5638','#643a2c'],
-      leagueTeal:['#86e6d6','#36b4a6','#22827c','#18504e']},
+      leagueTeal:['#86e6d6','#36b4a6','#22827c','#18504e'],leagueStone:['#fcf9f0','#e6e0d2','#bcb4a6','#827a70']},// (the League's white walls: defmodels.js)
     letters,decals});
   // the Salt League: the Vale's plans where it has none of its own, its look over the Vale's
   PX.registerBuildStyle('league',{from:'vale',

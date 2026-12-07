@@ -31,6 +31,7 @@ function townOverview(t){
     ls.length&&['', 'Lords inside: '+ls.map(l=>lordName(l)+' and '+l.troops.length+' soldiers').join(', ')+'.'],
     outsideWalls(t)&&['gold','Outside the walls: only the market is open to you.'],
     P.stay&&P.stay.town===t.name&&['good','Your band is staying here.'],
+    !outsideWalls(t)&&Retinue.note(t)&&['',Retinue.note(t)],
     questHere(t)&&['gold','A quest of yours is ready to report at the Notice board.'],
     compsHere(t).length&&['gold','In the Tavern: '+compsHere(t).map(id=>COMPS[id].n).join(' and ')+' for hire.'],
     Wanderer.here(t)&&['gold','In the Tavern: a scarred sellsword in a dark cloak drinks alone.'],
@@ -41,7 +42,7 @@ function townOverview(t){
       ['Garrison',t.gar+(ls.length?' + '+ls.length+' lord'+(ls.length>1?'s':''):'')],['Walls',wallOf(t)||!fenceOf(t)?WALL_N[wallOf(t)]:'A fence'],['Food',fd==null?'—':fd+' days',fd!=null&&fd<3?'bad':''],['Your standing',st,st>=REP_NEED[1]?'gold':'']].map(x=>cell(...x)).join('')+'</div>'+
     (notes.length?'<div class="lab">Today</div><ul class="tnotes">'+notes.map(([c,s])=>'<li'+(c?' class="'+c+'"':'')+'>'+s+'</li>').join('')+'</ul>':'')+letterTownHtml(t)+
     '<p class="muted" style="font-size:13px">'+(resText(t)?'Its land yields '+resText(t)+'. ':'')+'Estates: '+estateLine(t)+'.</p>'+
-    (G.town.inScene?'':'<div class="btns">'+(hasScene(t)&&!outsideWalls(t)?'<button class="btn" type="button" data-act="scene-enter">'+SCENES[t.T.scene].hint+'</button>':'')+(P.stay&&P.stay.town===t.name?'<button class="btn" type="button" data-act="sy-leave">Leave '+t.label+'</button>':stayBtn(t))+'</div>')+
+    (G.town.inScene?'':'<div class="btns">'+(hasScene(t)&&!outsideWalls(t)?'<button class="btn" type="button" data-act="scene-enter">'+sceneOf(t).hint+'</button>':'')+(Retinue.asks(t)&&!outsideWalls(t)?'<button class="btn" type="button" data-act="rt-change">Who comes in</button>':'')+(P.stay&&P.stay.town===t.name?'<button class="btn" type="button" data-act="sy-leave">Leave '+t.label+'</button>':stayBtn(t))+'</div>')+
     (PLACES.siege.at(t)&&!G.town.inScene?PLACES.siege.body(t):'')+
     '<p class="muted" style="font-size:13px">Choose a place on the left'+(G.mouse&&G.mouse.type==='touch'?'':' (or its number key)')+'.</p>';
 }

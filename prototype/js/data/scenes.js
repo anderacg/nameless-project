@@ -5,6 +5,65 @@
 // (a role whose tab this holding lacks stays home; null just talks), icon marks them, say is how they greet you, look is
 // how they dress (guard: armed, as a soldier of the town's people; the rest wear their work clothes).
 const SCENE_ZOOM=2;
+/* SETTLEMENT, a holding's own map (the owner, 2026-12-05: "Windvale looks like a small farming village"; a city "should feel large
+   enough to walk through and defend"; doc/SETTLEMENT_DESIGN.md; scene/settlement.js SettlementLayout): one plan for a holding, walked
+   in peace (scene/town.js) and fought over in its siege (battle/siegeworks.js). size: its tiles a side by kind (its core); land: the
+   country round that, tiles more on every side (open ground, the roads on from its gates, woods: wood, a tile's chance of a tree
+   and how many tiles it keeps off the ring); deep: a south wall stands so many rows over the ground behind it (who comes in by a
+   south gate, and its guards, stand that much further in); cut: its ring's
+   corners cut (tiles) by kind; gates: at most so many, each gateW tiles wide, off: how far a gate may stand off its side's middle
+   (a share of the side); reach: a road within reach[0] tiles of the holding's tile is its road, the side it leaves by where it is
+   reach[1] tiles on; sides: the order gates are kept in (after the great roads'); keep: the sides its keep likes, the first with no
+   gate; square: the market square's tiles by kind; k / kc: its buildings' and its keep's pictures, times their model (kc: the kinds
+   in big); foot: a picture's footprint at its feet (its share of the width and height); hall: its centre's model by kind; model:
+   each place's; has: the tab that gives a holding that place (temple: its kind's); houses: one a per people, [least, most] by
+   kind, their models by draw; fields: a rural holding's crop fields, [n, w, h]; port: the sea's tiles along its east side and its
+   pier's; out: leaving by a gate, you stand that many tiles off its tile on the map, [nearest, farthest]; siege: its assault fought on this plan (off in the harness: the older suites keep their field); approach: the land
+   before the wall on that field (cells); slack: the field's spare height (px: the battle's bars take some); court: the standard's court before the keep, at most (px); scar: what an assault leaves (scene/settlement.js Scars): mended after days, at most holes breaches remembered, a broken gate at
+   gate of its strength and a breached stretch at wall of its own when that side is stormed again */
+/* SETTLE_ART, how a holding's map is drawn (gfx/scenedraw.js; the owner, 2026-12-05, of a painted castle town: "Why cant you make
+   something like this"). Its walls', towers' and gates' own numbers are their types' (data/defences.js DEFENCES). fade: how
+   thin the wall's end over an east or west gate is drawn while you stand in its way; sentry: a guard on the walk at so many of its tiles (a share); crest: a wall's south parapet stands this far before its wall's ground line (px), so a man on the walk is behind it; back: and he this far behind its outer face (px); strip: a wall aslant is drawn in strips this wide (px), each by its own ground line; cren: its merlons, blocks this wide and deep (px, across and along the map) every so many px along the slant; octa: a wall's tower of eight sides, walked through (DefenceArt.octas): at each end of a cut corner min half tiles deep or more, at its middle too on one mid deep or more, at a wall's end; r its eight sides' distance from its middle (plan px), door the doorway the walk goes through [wide, high] and frame its stone round it, cut its walls' height over the walk drawn cut away while one of yours stands in it, pocket where its stores stand either side of the walk (of r);
+   earth: inside a ring the ground is packed earth where this much of the noise and the nearness of a street say so (town: a walled
+   or town-sized place; country: a village); tree: a tree's picture (engine/ground.js PX.battleTree) and its shadow's width; sun: a wall's shadow falls this far east and
+   south a px of its height (engine/model.js SUN, the buildings' own); pass: a gate's passage (the owner, 2026-12-06: "Make gate more
+   realistic like transparent not dark"): its floor's dark [at the arch, at its far end], its veil's mid way and a side gate's
+   floor's (alpha: the road and whoever stands in it show through); gap: a parapet's top between its merlons, this many tones
+   under theirs (seen from above a battlement is its blocks, the gaps between them dark); lintel: an east or west gate's gatehouse
+   stands at least this far over its doorway, which is at its walk's height (px; 2026-12-07); door: a tower's door at its walk's
+   height (DefenceArt.walkDoor): size its opening [wide, high], frame its stone's width round it (plan px), band its iron bands
+   (shares of its height), stone its frame's [arch, sides, edge], wood its planks' [sill, face, seams], iron; moat: a moat's tile (world/mapplan.js
+   MapPlan#ditch): lip its bank's width (plan px), wob how far its edge wanders either way (px), reach how far round its tiles the map's own water is read (px), join: its water and
+   a river's or a lake's this near each other (the two distances' sum, px), the ground between water too; fade: how far it takes a
+   river's pale toward its water and fades over it (px), halo how far out of its bank
+   its pale shallows reach, shade how far out of the wall its water is in the wall's shade, glint its light streaks' share, foam
+   the pale its shallows and its edge lean to; bank its wet earth [by the ground, at the water], deck a bridge's width (plan px; a map tile
+   32), plank its boards, their seams and its rails; water by its climate [by its bank, open, in the wall's shade] (as the map's
+   rivers' tones, a touch deeper: still water) */
+const SETTLE_ART={fade:.35,sentry:.07,crest:6,back:3,strip:4,cren:[5,2,9],octa:{r:24,min:7,mid:11,door:[10,18],frame:2,cut:9,pocket:.55},earth:{town:.42,country:.78},tree:[32,20],sun:[.6,.15],pass:{floor:[.24,.08],veil:.12,side:.14},gap:2,lintel:6,door:{size:[8,14],frame:2,band:[.3,.7],stone:['#c9c2b4','#b4ad9f','#5e5850'],wood:['#3e2a1a','#6b4a2e','#57391f'],iron:'#3a3a42'},moat:{lip:3,wob:2,reach:32,join:40,fade:6,halo:6,shade:5,glint:.08,foam:[232,242,238],bank:[[96,80,54],[70,56,38]],deck:20,plank:['#8f6c45','#6d5133','#523b24'],
+  water:{grass:[[108,160,172],[86,138,156],[62,108,132]],frost:[[150,182,196],[122,158,176],[104,140,160]],desert:[[110,160,170],[84,134,148],[68,114,130]],swamp:[[110,144,150],[84,118,132],[62,94,114]]}}};
+/* a plan's shape (scene/trace.js; doc/FORTIFICATIONS_DESIGN.md §5). TRACE.round: how square a round plan is (2 a circle); size: a
+   walled shape's core, a share of its kind's (a yard is tight); mid: a tower at a side's middle stands that many tiles clear of the others.
+   SETTLEMENT.trace: the shape by kind (any), and a culture's own for a kind; none: the cut square. streets: a shape's ways (none: the
+   cross); bend: where a bent path turns, a share of its way [least, most]. yard: a walled yard's or round's hall, its culture's own
+   (PX.MODEL_LOOK hall), so much of the width inside (hall).
+   SETTLE_YARD: what stands in such a yard, by its culture (the owner's sheet, 2026-12-05): blds, more of its own buildings; objs,
+   small things [the builders' object, how many]; plots, fenced plots (flowers: of flowers) */
+const TRACE={round:3,size:{yard:.86,round:.92},mid:5};
+const SETTLE_YARD={
+  vale:{objs:[['haystack',2],['cart',1],['woodpile',1]],plots:2},
+  league:{objs:[['crates',2],['barrels',2],['stall',1]]},
+  karn:{blds:['forge'],objs:[['woodpile',2],['crates',1],['barrels',1]]},
+  sylvan:{blds:['treehouse'],objs:[['barrels',1]],plots:2,flowers:true},
+  ashgor:{blds:['yurt','yurt'],objs:[['woodpile',2],['haystack',1]]}};
+const SETTLEMENT={on:true,land:6,trace:{any:{fort:'yard',castle:'yard'},ashgor:{fort:'round',castle:'round',village:'round',hamlet:'round'},sylvan:{castle:'round',village:'round',hamlet:'round'}},
+  streets:{yard:'path',round:'path'},bend:[.35,.65],yard:{hall:.34,plot:[3,2]},size:{hamlet:26,village:30,town:42,fort:28,castle:38,city:52},cut:{fort:3,castle:5,city:7},gates:3,gateW:2,off:.12,reach:[3,9],
+  sides:['S','W','E','N'],keep:['N','E','W'],square:{hamlet:[6,4],village:[8,4],town:[12,6],fort:[8,5],castle:[10,6],city:[14,8]},
+  k:2,kc:3,big:['fort','castle','city'],foot:[.72,.42],hall:{hamlet:'longhouse',village:'village',town:'longhouse',fort:'keep',castle:'keep',city:'citadel'},
+  model:{tavern:'tavern',smithy:'smithy',temple:'church',stable:'barn',barracks:'longhouse',stores:'granary'},order:['barracks','stable','tavern','smithy','temple','stores'],
+  has:{barracks:'recruit',stable:'stable',tavern:'tavern',smithy:'smith',stores:'stores'},
+  houses:{per:28,n:{hamlet:[3,5],village:[5,8],town:[12,18],fort:[4,6],castle:[7,11],city:[26,38]},models:['cottage','cottage','townhouse']},
+  fields:[3,6,4],port:{sea:8,pier:[6,2]},out:[3,8],wood:[.2,2],deep:3,siege:true,approach:32,slack:200,court:40,scar:{days:14,holes:3,gate:.35,wall:.4}};
 const SCENE_ROLES={
   steward:{look:'steward',n:'Steward',bld:'hall',tab:'jobs',icon:'scroll',say:'The lord has work for those who can do it.'},
   reeve:{look:'steward',n:'Reeve',bld:'hall',tab:'fief',icon:'crown',say:'Welcome home, my {you.lord}. The ledgers are ready.'},

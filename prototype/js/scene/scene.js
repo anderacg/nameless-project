@@ -6,8 +6,12 @@
 // walk in; inside, talking to someone opens the panel tab they keep, and walking out through the gate goes back to the panel.
 // World time stands still inside, as it does in the panels.
 const S_GROUND=0,S_PATH=1,S_SOLID=2,S_WATER=3,S_PIER=4;
-const SCENES={town:{gen:t=>genTown(t),hint:'Walk the streets'}};// by name: a holding's kind says which it has (holdings.js scene)
-const hasScene=t=>!!(t&&SCENES[t.T.scene]);
+const SCENES={town:{gen:(t,side)=>genTown(t,side),hint:'Walk the streets'}};// by name: a holding's kind says which it has (holdings.js scene)
+// (every holding has its own map: data/scenes.js SETTLEMENT; off: only the kinds with a scene, as before)
+const sceneOf=t=>t&&t.T?SCENES[t.T.scene]||(SETTLEMENT.on?SCENES.town:null):null,hasScene=t=>!!sceneOf(t);
+// (the side of a holding you stand on, on the map: the gate you come in by; at its heart: none, its main gate)
+const SIDE_N={N:'north',E:'east',S:'south',W:'west'},SIDE_D={N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]};
+const sceneSide=t=>{const dx=P.x-t.x,dy=P.y-t.y;return Math.hypot(dx,dy)<TILE?null:Math.abs(dx)>=Math.abs(dy)?(dx>0?'E':'W'):(dy>0?'S':'N')};
 const sceneAt=(S,tx,ty)=>tx<0||ty<0||tx>=S.W||ty>=S.H?S_SOLID:S.tiles[ty*S.W+tx];
 const sceneOpen=(S,tx,ty)=>{const v=sceneAt(S,tx,ty);return v===S_GROUND||v===S_PATH||v===S_PIER};
 // can something stand at pixel (x, y)? its feet are a small box
@@ -15,13 +19,23 @@ const sceneFree=(S,x,y)=>[[-4,0],[4,0],[-4,-3],[4,-3]].every(([dx,dy])=>sceneOpe
 const TALK_R=20;// (you run and its folk stroll at the one ladder's gaits, on a scene's scale: core/speed.js Speed.scene; Shift: a sprint)
 
 /* in and out */
-function enterScene(t){
-  if(!hasScene(t))return;const S=SCENES[t.T.scene].gen(t);G.scene=S;
-  S.p={x:S.start.x,y:S.start.y,dir:1,path:null,goal:null,moving:false,t:0};
-  if(G.town)G.town.inScene=false;G.mode='scene';hidePanel();updateHint();log('You walk into '+t.name+'.');
+function enterScene(t,side=sceneSide(t)){
+  if(!hasScene(t))return;const S=sceneOf(t).gen(t,side);G.scene=S;
+  S.p={x:S.start.x,y:S.start.y,dir:1,path:null,goal:null,moving:false,t:0};S.esc=Retinue.walkers(S);// (who walks in behind you: world/retinue.js)
+  if(G.town)G.town.inScene=false;G.mode='scene';hidePanel();updateHint();log('You walk into '+t.name+(S.in&&S.gates.length>1?' by its '+SIDE_N[S.in.side]+' gate':'')+'.');
 }
-// out through the gate: back to the place's panel
-function exitScene(){G.scene=null;G.mode='town';if(G.town){G.town.inScene=false;renderTown()}else toWorld();updateHint()}
+/* out through a gate (the owner, 2026-12-05: a holding entered and left at its gates): you are on the map again, outside it on that
+   gate's side (sceneOutAt: the first open tile SETTLEMENT.out tiles off its own, a little to either hand; none: where you were;
+   a plan read off the map, scene/maplayout.js: on the map's own tile under the one you walked out by).
+   No side (the action): back to the place's panel, as before */
+function exitScene(side,at){const t=G.scene&&townBy(G.scene.ref),L=G.scene&&G.scene.lay,w=at&&L&&L.world?L.world(at[0],at[1]):-1;
+  if(!side||!t){G.scene=null;G.mode='town';if(G.town){G.town.inScene=false;renderTown()}else toWorld();return updateHint()}
+  G.scene=null;G.town=null;sceneOutAt(t,side,w);log('You leave '+t.name+' to the '+SIDE_N[side]+'.');toWorld();updateHint()}
+function sceneOutAt(t,side,w=-1){if(typeof tiles==='undefined'||!tiles||t.tx==null)return false;const [dx,dy]=SIDE_D[side],[d0,d1]=SETTLEMENT.out;
+  // (a plan read off the map: the map's own tile under the one you left by)
+  if(w>=0&&passable(tiles[w])&&occAt(w%MW,Math.floor(w/MW))===0&&!TownWall.at(w%MW,Math.floor(w/MW))){P.x=(w%MW+.5)*TILE;P.y=(Math.floor(w/MW)+.5)*TILE;P.tx=null;return true}
+  for(let d=d0;d<=d1;d++)for(const o of [0,1,-1,2,-2]){const x=t.tx+dx*d+dy*o,y=t.ty+dy*d+dx*o;if(passable(tAt(x,y))&&occAt(x,y)===0){P.x=(x+.5)*TILE;P.y=(y+.5)*TILE;P.tx=null;return true}}
+  return false}
 // back from a panel or a talk to the street
 function backToScene(){if(!G.scene)return;if(G.town)G.town.inScene=false;G.mode='scene';hidePanel();updateHint()}
 
@@ -77,9 +91,9 @@ function updateScene(dt){
   if(mv||my){p.path=null;p.goal=null;const l=Math.hypot(mv,my);p.moving=sceneStep(S,p,p.x+mv/l*20,p.y+my/l*20,run*d)}
   else if(p.path&&p.path.length){const w=p.path[0];p.moving=sceneStep(S,p,w.x,w.y,run*d);if(Math.hypot(w.x-p.x,w.y-p.y)<2)p.path.shift();else if(!p.moving)p.path=null}
   if(p.goal&&Math.hypot(p.goal.x-p.x,p.goal.y-p.y)<TALK_R){const g=p.goal;p.goal=null;p.path=null;return sceneTalk(g)}
-  if(p.moving)p.t+=d;
-  // out of the gate
-  if(p.y>S.H*TILE-6)return exitScene();
+  if(p.moving)p.t+=d;Retinue.follow(S,d);
+  // out by its road, or over its fields: the edge's tile
+  {const tx=Math.floor(p.x/TILE),ty=Math.floor((p.y-1)/TILE),out=ty<1?'N':ty>S.H-2?'S':tx<1?'W':tx>S.W-2?'E':null;if(out)return exitScene(out,[tx,ty])}
   for(const f of S.folk){
     if(f.wait>0){f.wait-=d;f.moving=false;continue}
     if(!f.path||!f.path.length){const tgt=S.walk[rint(0,S.walk.length-1)];f.path=scenePath(S,Math.floor(f.x/TILE),Math.floor(f.y/TILE),tgt[0],tgt[1])||[];if(!f.path.length)f.wait=1+Math.random()*2;continue}

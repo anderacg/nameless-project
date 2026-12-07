@@ -412,8 +412,9 @@ function drawGroupHealth(){
 // rings: under every soldier of the groups you have selected (bright; with All, light), under the group you point at (soft); an enemy you point
 // at, red (a right-click sets them on it)
 function drawSelection(){
-  // (at each man's feet as he is drawn: up by his ground's lift in a battle on the map, vfx.js fieldLift)
-  const fy=u=>Math.round(u.y-fieldLift(u.x,u.y)),ring=(u,col,a,w)=>{const k=u.s.big?2:1;ctx.globalAlpha=a;ctx.strokeStyle=col;ctx.lineWidth=w||1;ctx.beginPath();ctx.ellipse(Math.round(u.x)+.5,fy(u)+.5,7*k,3.5*k,0,0,7);ctx.stroke();ctx.globalAlpha=1};
+  // (at each man's feet as he is drawn: up by his ground's lift in a battle on the map, vfx.js fieldLift; and by the height he
+  //  stands up on, a wall's walk or a tower's top (u.lifted, render.js drawUnitAt): his ring lay at the wall's foot under him)
+  const fy=u=>Math.round(u.y-fieldLift(u.x,u.y)-(u.lifted?Math.round(u.z||0)*(B.world?WORLD_BATTLE.sprite:1):0)),ring=(u,col,a,w)=>{const k=u.s.big?2:1;ctx.globalAlpha=a;ctx.strokeStyle=col;ctx.lineWidth=w||1;ctx.beginPath();ctx.ellipse(Math.round(u.x)+.5,fy(u)+.5,7*k,3.5*k,0,0,7);ctx.stroke();ctx.globalAlpha=1};
   // (All selected: every soldier of yours, a lighter ring, so the field does not turn gold)
   const sel=selGroups(),all=B.sel==='all';
   for(const g of sel)for(const u of grpUnits(g)){const k=u.s.big?2:1;ctx.fillStyle='rgba(255,210,90,.35)';ctx.beginPath();ctx.ellipse(Math.round(u.x),fy(u),7*k,3.5*k,0,0,7);ctx.fill();ring(u,'#ffe08a',1,2)}

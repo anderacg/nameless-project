@@ -7,7 +7,7 @@
 // crossings (bridges over 3 tiles of water at most, no ford on a great river, ferries only on great rivers by towns and ports,
 // at most 60 tiles apart along a river wherever one can be made, else a bare stretch as INFO), the camps (density()'s, in the fringe), realm land within 30% of the mean, D10's lords, the same world twice; a made-up
 // map for the crossings' kinds; each holding's rivers crossed near it (on the five worlds, and a made-up map: two bridges and a
-// ferry); deposits and first stocks by the economy setting; lords from WM.lords. It makes its own worlds. INFO lines: time per stage and per road, the checks' tries and relaxations.
+// ferry); every holding's ring on one bank (placeBank); deposits and first stocks by the economy setting; lords from WM.lords. It makes its own worlds. INFO lines: time per stage and per road, the checks' tries and relaxations.
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),info=m=>o.push('INFO '+m),t=T,J=JSON.stringify;
 try{
  const pn=()=>performance.now(),gen=s=>{const S=t.genWorldSteps(s),ms={};let r;for(const st of S){const a=pn(),it=st.run();let v;while(!(v=it.next()).done);r=v.value;ms[st.id]=pn()-a}r.ms=ms;r.stats={...t.PLACE_STATS};return r};
@@ -23,6 +23,8 @@ try{
   if(cl){const A=t.classicAnchors(),far=Hr.filter((h,k)=>Math.max(Math.abs(h.tx-A[k].tx),Math.abs(h.ty-A[k].ty))>4);info(name+': '+(37-far.length)+' of 37 within 4 tiles of their anchors'+(far.length?' (not: '+far.map(h=>h.name).join(', ')+')':''))}
   else{const near=[];for(let a=0;a<Hd.length;a++)for(let b=a+1;b<Hd.length;b++){const A=Hd[a],B=Hd[b],g=A.kind==='city'&&B.kind==='city'?.3*Math.sqrt(W*W+H*H):t.placeGap(A.kind,B.kind,m.wide||1);if(d2(A,B)<g*g)near.push(A.name+'-'+B.name)}
    (sw?m=>info(m+' (its generator gave up on the capitals: kept, the play-test’s world as it was)'):m=>ok(!near.length,m))(name+': the spacing table, '+(m.wide||1)+' times as wide (PLACE_WIDE: as far apart as its land took), holds between every two holdings, capitals '+(.3*Math.sqrt(W*W+H*H)).toFixed(0)+' tiles apart (0.3 x the diagonal)'+(near.length?': '+near.slice(0,4).join(', '):''))}
+  // (no river through a holding: the owner, 2026-12-07, "Make sure holding spawn is not cross the river"; the classic seed's anchors as they were)
+  if(!cl){const split=Hd.filter(h=>!t.placeBank(m,h.ty*W+h.tx,h.kind));(sw?info:c=>ok(!split.length,c))(name+': every holding’s ring on one bank, a river by its rim at most (placeBank: '+t.PLACE_BANK.slip*100+'% of its land cut off by water at most)'+(split.length?': '+split.map(h=>h.name+' ('+h.kind+')').join(', '):''))}
   // (as far apart as its land takes: worldplace.js PLACE_WIDE; the owner, 2026-11-28: "each holding should not too close to each other,
   //  make holding like town, city more spread")
   if(cl)ok(m.wide===1,name+': the classic holdings where they are, its spacing as it was (wide 1)');

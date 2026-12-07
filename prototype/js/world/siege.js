@@ -63,7 +63,7 @@ function showRaid(t){
 }
 // arriving at a holding: its gates, a siege or a blockade; k: at which of its places (world/holdspots.js: a shop's building, or 'keep'
 // its centre, as arriving there is while its places stand on the map, HOLD_SPOTS.on)
-function approachHolding(t,k=HOLD_SPOTS.on?'keep':null){Discovery.meet(t);if(foeAt(t))openSiege(t);else if(closedNow(t))showBlockade(t);else{const g=Gates.admits(t);if(!g.ok)return Gates.showGate(t,g);enterTown(t,k)}}// (a gate that will not have you yet: world/gates.js)
+function approachHolding(t,k=HOLD_SPOTS.on?'keep':null){Discovery.meet(t);if(foeAt(t))openSiege(t);else if(closedNow(t))showBlockade(t);else{const g=Gates.admits(t);if(!g.ok)return Gates.showGate(t,g);if(Retinue.asks(t)&&!P.retinue)return Retinue.show(t,k,'gate');enterTown(t,k)}}// (a gate that will not have you yet: world/gates.js)
 function showSiege(msg){
   const t=G.bes;if(myRaid(t))return showRaid(t);const f=FACS[t.owner],s=mySiege(t),village=!walled(t),def=siegeDefenders(t),lv=siegeLv(t),ep=rating(def.list,lv),pp=partyPower(),r=ep/Math.max(1,pp);
   const threat=r<.6?'<span class="good">Easy</span>':r<1?'<span class="gold">Even</span>':r<1.5?'<span class="bad">Risky</span>':'<span class="bad">Deadly</span>';
@@ -233,7 +233,7 @@ function garrisonBody(t){
       (fd!=null?' Its stores feed the garrison'+(def.lords.length?' and the lords\' soldiers':'')+' for about '+fd+' days under siege.':'')+'</p>';
   // its state
   const notes=[besieged(t)&&'<span class="bad">Under siege'+(siegeLordsAt(t).length?' by '+siegeLordsAt(t).map(l=>lordName(l)).join(' and '):mySiege(t)?' by you':'')+'.</span>',
-    Timed.of(t).has('sacked')&&'<span class="bad">Sacked: the garrison is held at half until day '+Timed.of(t).end('sacked')+'.</span>',Timed.of(t).has('turmoil')&&'<span class="gold">In turmoil after changing hands, until day '+Timed.of(t).end('turmoil')+'.</span>',
+    Timed.of(t).has('sacked')&&'<span class="bad">Sacked: the garrison is held at half until day '+Timed.of(t).end('sacked')+'.</span>',Timed.of(t).has('turmoil')&&'<span class="gold">In turmoil after changing hands, until day '+Timed.of(t).end('turmoil')+'.</span>',Scars.line(t)&&'<span class="bad">'+Scars.line(t)+'</span>',
     !mine&&crimeAt(t)&&'<span class="bad">The guards want you for a crime here: '+crimeAt(t).fine+' gold, until day '+crimeAt(t).until+'.</span>'].filter(Boolean);
   if(notes.length)html+='<p style="font-size:14px">'+notes.join(' ')+'</p>';
   // the soldiers on the walls

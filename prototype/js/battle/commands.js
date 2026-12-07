@@ -53,6 +53,7 @@ function rtsOrder(x,y,opt){
       for(const p of K.placeAt(x,y,K.faceTo(x,y))){const gr=B.groups[p.g],n=gr.queue.length;gr.queueTo(p.ax,p.ay,am);if(gr.queue.length>n)gr.queue[n].face=p.face}}
     else gs.forEach(g=>{const l=last(g),gr=B.groups[g];if(am)gr.queueTo(x+l.x-cx,y+l.y-cy,true);else gr.queueTo(x+l.x-cx,y+l.y-cy)});B.mark={x,y,t:.7,foe:false};if(am){B.mark.am=true;amSay()}return}
   gs.forEach(g=>B.groups[g].amEnd());
+  if(!e&&!B.deploy&&RingWorks.live()?.man(gs,x,y)){B.mark={x,y,t:.7,foe:false};toast(htmlText(selLabel())+': man the wall.');return}// (onto a ring's walk: its battlement's posts, ringworks.js)
   if(e){gs.forEach(g=>B.groups[g].attack(e,WorldCombat.live()?{run:!!opt.run,individual:true}:{run:!!opt.run}));toast(htmlText(selLabel())+': attack the '+htmlText(e.grp&&B.groups[e.grp]?groupName(e.grp):e.leader?e.leader.name:ST[e.type]?ST[e.type].n.toLowerCase():'enemy')+'.')}
   else if(keep){const K=GroupBlock.of(gs);for(const p of K.placeAt(x,y,K.faceTo(x,y)))B.groups[p.g][am?'attackMove':'moveTo'](p.ax,p.ay,{run:!!opt.run,face:p.face});if(am)amSay()}
   else{gs.forEach(regroup);const cx=gs.reduce((a,g)=>a+B.groups[g].ax,0)/gs.length,cy=gs.reduce((a,g)=>a+B.groups[g].ay,0)/gs.length;

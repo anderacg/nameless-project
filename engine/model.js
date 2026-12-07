@@ -38,10 +38,12 @@
 //   storeys), windows and door; dwellings: those whose role is home.
 //   parts (local px, the cell's middle at u = v = 0; a part's dw is its building, an index into spec.dwellings):
 //     {k:'box', name, u:[u0,u1], v:[v0,v1], z:[z0,z1], wall, frame, foot, rail}: walls 'name.S' (the front, +v), N, E (+u), W
+//     {k:'prism', name, pts:[[u,v],...], z:[z0,z1], wall, top, topMat}: a box on any convex plan, its walls 'name.0', 'name.1'... by
+//       its edges (a holding's wall across a cut corner, prototype gfx/scenedraw.js DefenceArt)
 //     {k:'roof', on:boxName, form:'gable'|'hip'|'shed'|'flat'|'vault'|'leaf', axis:'u'|'v' (the ridge), rise, mat, o, ov (overhang
 //       at the eaves and at the verges, steps), lip (px), finial, hi ('b1': a shed high at the front), parapet, merlons (flat), sweep,
 //       curl, vmat (leaf)}
-//     {k:'tower', name, c:[u,v], r (round) or w (square), z:[z0,z1], wall, roof:{form:'cone'|'pyramid'|'battlements'|'water'|'lid',
+//     {k:'tower', name, c:[u,v], r (round) or w (square), dv (its depth that many times its width), z:[z0,z1], wall, roof:{form:'cone'|'pyramid'|'battlements'|'water'|'lid',
 //       rise, mat}} (a round one with water is a well); {k:'chimney', at:[u,v], w, d, z:[z0,z1], mat}
 //     {k:'fence', pts:[[u,v],...], gates:[[from,to,segment]], h, mat}: posts and rails, unoutlined; {k:'bed', u, v, topMat ('crop'
 //       or 'water')}: on the ground layer; {k:'prop', type (PROP), at:[u,v], face (0-3)}
@@ -130,7 +132,13 @@
   // a box: its four walls (named S, N, E, W) and, unless roofed, its top
   function box(F,G,p,B){const {U0,U1,V0,V1,Z0,Z1}=B,o=(side,out)=>({mat:p.wall,name:p.name+'.'+side,frame:p.frame,foot:p.foot,rail:p.rail,out:G.dir(...out),hz:Z1-Z0,part:p.name,flat:p.flat,cap:p.cap,fine:p.thin||p.fine||U1-U0<=1||V1-V0<=1});
     wall(F,G,U0,V1,U1,V1,Z0,Z1,o('S',[0,1]));wall(F,G,U1,V0,U0,V0,Z0,Z1,o('N',[0,-1]));wall(F,G,U1,V1,U1,V0,Z0,Z1,o('E',[1,0]));wall(F,G,U0,V0,U0,V1,Z0,Z1,o('W',[-1,0]));
-    if(p.top)face(F,[G.W(U0,V0,Z1),G.W(U1,V0,Z1),G.W(U1,V1,Z1),G.W(U0,V1,Z1)],{cls:p.topCls||'top',mat:p.topMat||p.wall,out:[0,0,1],O:G.W(U0,V1,Z1),eu:G.dir(1,0),su:1/G.step,ev:G.dir(0,-1),fw:U1-U0,fh:V1-V0,part:p.name,flat:p.flat,fine:p.thin||p.fine||U1-U0<=1||V1-V0<=1})}
+    if(p.top)face(F,[G.W(U0,V0,Z1),G.W(U1,V0,Z1),G.W(U1,V1,Z1),G.W(U0,V1,Z1)],{cls:p.topCls||'top',mat:p.topMat||p.wall,out:[0,0,1],O:G.W(U0,V1,Z1),eu:G.dir(1,0),su:1/G.step,ev:G.dir(0,-1),fw:U1-U0,fh:V1-V0,part:p.name,flat:p.flat,ts:p.topShade|0,fine:p.thin||p.fine||U1-U0<=1||V1-V0<=1})}
+  // a prism: a wall on each edge of its convex plan (named by the edge's number) and its top: a wall that runs aslant
+  function prism(F,G,p){const P=p.pts.map(([u,v])=>[G.U(u),G.V(v)]),n=P.length,Z0=G.Z(p.z[0]),Z1=Math.max(G.Z(p.z[1]),Z0+(p.thin?1:2)),cu=P.reduce((a,q)=>a+q[0],0)/n,cv=P.reduce((a,q)=>a+q[1],0)/n,fine=p.thin||p.fine;
+    P.forEach((a,i)=>{const b=P[(i+1)%n],eu=b[0]-a[0],ev=b[1]-a[1],s=ev*((a[0]+b[0])/2-cu)-eu*((a[1]+b[1])/2-cv)<0?-1:1;
+      wall(F,G,a[0],a[1],b[0],b[1],Z0,Z1,{mat:p.wall,name:p.name+'.'+i,frame:p.frame,foot:p.foot,rail:p.rail,out:G.dir(s*ev,-s*eu),hz:Z1-Z0,part:p.name,flat:p.flat,cap:p.cap,fine})});
+    if(!p.top)return;const us=P.map(q=>q[0]),vs=P.map(q=>q[1]),U0=Math.min(...us),V1=Math.max(...vs);
+    face(F,P.map(q=>G.W(q[0],q[1],Z1)),{cls:p.topCls||'top',mat:p.topMat||p.wall,out:[0,0,1],O:G.W(U0,V1,Z1),eu:G.dir(1,0),su:1/G.step,ev:G.dir(0,-1),fw:Math.max(...us)-U0,fh:V1-Math.min(...vs),part:p.name,flat:p.flat,ts:p.topShade|0,fine})}
   // a roof over a box's plan B: the ridge along a (u or v), across b; o its overhang at the eaves and ov at the verges (steps: 0
   // where a house shares its wall with the next), e its lip (px), R its rise
   function roof(F,G,r,B,bp){
@@ -206,16 +214,41 @@
   // facets over the walls
   const LEAF_N=3,leafArch=(R,hw,W,cu)=>{const h1=W>hw+.01?Math.min(R*.25,(W-hw)*.7):0,out=[];
     for(let i=0;i<=LEAF_N;i++){const t=i/LEAF_N;out.push([hw*t,h1+(R-h1)*(.85*(1-t)+.15*(1-t*t))])}if(h1)out.push([W,0]);out.push([W+cu,cu]);return out};
+  /* a round tower's crown (the owner, 2026-12-06: "But the circle tower is still not correct right?"; the Corner Tower on the
+     owner's boards, the round towers of their Ashford): a paved floor at the drum's top in a ring parapet as thick as its wall's
+     (rf.t), standing a px proud of the drum (rf.o), merlons on it, each two facets of the ring, one at its front (rf: ph, t, ml,
+     mh, gap, ts, o, mat: the floor's). Read by its layers: the battlement's face pale and plain (plain: one tone, its foot a tone
+     deeper) over the drum's coursed stone, the overhang's shade a line between; the merlons' tops lit, the gaps' tops rf.ts deeper;
+     the parapet's inner face two tones deeper (a face's sh), in the ring's shade; the floor paved as the walk, a tone deeper,
+     so the front merlons' pale faces stand against it. Its faces take no
+     cast shade (ncs: the shadow map of so many slivers speckles) */
+  function crownRing(F,G,p,rf,o){const {cx,cy,r,n,ring,Z1,PH,MH}=o,ro=r+(rf.o==null?1:rf.o)*G.sc.o,ri=o.ri+ro-r,Z2=Z1+PH,oL=ring(ro,Z1),oH=ring(ro,Z2),top=ring(ro,Z2+MH),
+      inn=ring(ri,Z1),inH=ring(ri,Z2),inT=ring(ri,Z2+MH),ci=2*Math.PI*ri/n,ch=2*Math.PI*ro/n,m=(a,b)=>nrm([(a[0]+b[0])/2-cx,(a[1]+b[1])/2-cy,0]),
+      wl=(q,out,i,h,w,nm,sh,plain)=>face(F,q,{cls:'wall',mat:p.wall,name:p.name+nm+i,out,O:q[0],eu:nrm(sub(q[1],q[0])),su:1,ev:[0,0,1],fw:w,fh:h,uo:i*w,hz:h,part:p.name,round:true,sh,plain,ncs:true}),
+      tp=(q,ts)=>face(F,q,{cls:'top',mat:p.wall,out:[0,0,1],O:q[0],eu:[1,0,0],su:1,ev:[0,-1,0],fw:ch,fh:2*rf.t,ts,part:p.name,ncs:true});
+    face(F,inn.slice().reverse(),{cls:'top',mat:rf.mat||p.wall,out:[0,0,1],O:inn[0],eu:[1,0,0],su:1,ev:[0,-1,0],part:p.name,ncs:true,sh:1});
+    for(let i=0;i<n;i++){const j=(i+1)%n,mer=i%4<2,mo=m(oL[i],oL[j]);wl([oL[i],oL[j],oH[j],oH[i]],mo,i,PH,ch,'.po',0,true);wl([inn[j],inn[i],inH[i],inH[j]],mo.map(v=>-v),i,PH,ci,'.in',2,true);
+      if(!mer){tp([oH[i],oH[j],inH[j],inH[i]],rf.ts|0);continue}
+      wl([oH[i],oH[j],top[j],top[i]],mo,i,MH,ch,'.mo',0,true);wl([inH[j],inH[i],inT[i],inT[j]],mo.map(v=>-v),i,MH,ci,'.mi',2,true);tp([top[i],top[j],inT[j],inT[i]],0);
+      if(i%4===0)wl([inH[i],oH[i],top[i],inT[i]],nrm(sub(oH[i],oH[(i+n-1)%n])).map(v=>-v),i,MH,rf.t,'.ma',0,false);else wl([oH[j],inH[j],inT[j],top[j]],nrm(sub(oH[(j+1)%n],oH[j])),i,MH,rf.t,'.mb',0,false)}}
   // a round tower (facets) or a square one, and its roof: a cone, a pyramid or battlements
   function tower(F,G,p){const [cu,cv]=p.c,Z0=G.Z(p.z[0]),Z1=G.Z(p.z[1]),rf=p.roof||{},R=G.Z(rf.rise||0);
-    if(!p.round){const h=p.w/2,B={U0:G.U(cu-h),U1:G.U(cu+h),V0:G.V(cv-h),V1:G.V(cv+h),Z0,Z1};box(F,G,Object.assign({},p,{top:rf.form==='battlements'}),B);
+    if(!p.round){const h=p.w/2,dh=h*(p.dv||1),B={U0:G.U(cu-h),U1:G.U(cu+h),V0:G.V(cv-dh),V1:G.V(cv+dh),Z0,Z1};box(F,G,Object.assign({},p,{top:rf.form==='battlements'}),B);
       if(rf.form==='battlements')roof(F,G,{form:'flat',parapet:2,merlons:true,mat:p.wall},B,p);else roof(F,G,{form:'hip',rise:rf.rise,mat:rf.mat,o:rf.o==null?1:rf.o,lip:1},B,p);return}
     // (its ring in depth by the camera; a big one more facets; p.rough (0-1, W4): a crag or a crown, its ring's radius and its apex
     // knocked about by the part's name and p.rs, so a rock is lumpy and faceted, never a smooth dome)
-    const c=G.W(G.U(cu),G.V(cv),0),cx=c[0],cy=c[1],r=p.r*Math.min(G.sc.u,G.sc.v),n=p.rough?(p.r>6?14:10):p.r>5?24:16,hn=[...p.name].reduce((a,ch)=>a*31+ch.charCodeAt(0)|0,p.rs|0),
-      jr=i=>p.rough?1+p.rough*(H(i%n,hn,7)-.5)*.9:1,ring=(rr,z)=>Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2+(p.rough?(H(i,hn,8)-.5)*.5:0),k=jr(i);return[cx+Math.cos(a)*rr*k,cy+Math.sin(a)*rr*k*G.K,z]});
-    const lo=ring(r,Z0),hi=ring(r,Z1),ch=2*Math.PI*r/n;
+    // (a crown: its merlons a whole number round it, each two of its facets, the gaps two, one merlon at its front)
+    // (p.dv: its ring that much deeper than wide; a plan's round tower 2, its plan drawn twice as deep as a box's v (DefenceArt.raw):
+    // a circle on the plan, its foot on the ground's front line as a square tower's is (the owner, 2026-12-06: "The circle must reach
+    // the ground as foundation as well"; it was half as deep, its foot short of the wall's))
+    // (a square one's p.dv the same (its box): a plan's square tower 2, its foot on the ground's front line (the owner, 2026-12-06: "fix any
+    // tower that not reach the ground"; it was half as deep as wide, its front face ending above its wall's foot))
+    const sk=Math.min(G.sc.u,G.sc.v),cw=rf.form==='crown',r=p.r*sk,kq=cw?Math.max(6,Math.round(2*Math.PI*r/((rf.ml+rf.gap)*sk))):0,
+      c=G.W(G.U(cu),G.V(cv),0),cx=c[0],cy=c[1],n=cw?4*kq:p.rough?(p.r>6?14:10):p.r>5?24:16,a0=cw?Math.PI/2-2*Math.PI/n:0,hn=[...p.name].reduce((a,ch)=>a*31+ch.charCodeAt(0)|0,p.rs|0),
+      jr=i=>p.rough?1+p.rough*(H(i%n,hn,7)-.5)*.9:1,ring=(rr,z)=>Array.from({length:n},(_,i)=>{const a=a0+i/n*Math.PI*2+(p.rough?(H(i,hn,8)-.5)*.5:0),k=jr(i);return[cx+Math.cos(a)*rr*k,cy+Math.sin(a)*rr*k*G.K*(p.dv||1),z]});
+    const PH=cw?G.Z(rf.ph):0,lo=ring(r,Z0),hi=ring(r,Z1),ch=2*Math.PI*r/n;
     for(let i=0;i<n;i++){const j=(i+1)%n,a=lo[i],b=lo[j],m=nrm([(a[0]+b[0])/2-cx,(a[1]+b[1])/2-cy,0]);face(F,[a,b,hi[j],hi[i]],{cls:'wall',mat:p.wall,name:p.name+'.'+i,out:m,O:a,eu:nrm(sub(b,a)),su:1,ev:[0,0,1],fw:ch,fh:Z1-Z0,uo:i*ch,hz:Z1-Z0,part:p.name,round:true})}
+    if(cw)crownRing(F,G,p,rf,{cx,cy,r,ri:r-rf.t*sk,n,ring,Z1,PH,MH:G.Z(rf.mh)});
     if(rf.form==='water'||rf.form==='lid')face(F,hi.slice().reverse(),{cls:'top',mat:rf.form==='water'?'water':rf.mat,out:[0,0,1],O:hi[0],eu:[1,0,0],su:1,ev:[0,-1,0],part:p.name});// (a well: dark water in its ring; a barrel's lid)
     if(rf.form==='cone'&&rf.leaf){// (W5: an elves' leaf cone) rings up the leaf roof's arch to its tip, the eave's tips curled out and up
       // (a lip), its shingles in step from ring to ring (uo, vo, arc as the leaf roof's)
@@ -252,10 +285,45 @@
   const hidePatch=(iu,iv,ds)=>{const pr=Math.floor(iv/4),off=Math.floor(H(pr,0,ds+61)*5),pc=Math.floor((iu+off)/5),e=(iu+off)%5===0||iv%4===0&&H(pc,pr,ds+73)<.35;
     return (H(pc,pr,ds+67)<.3?1:0)+(e&&(iu+iv)%2===0?1:0)};
 
+  /* grain (the owner, 2026-12-06: "Redesign the buildings and structures to be more detailed and like the reference"): a model
+     drawn finer (spec.detail 2: the game's map) or laid out in the map's fine px already (spec.grain 2: a holding's defences)
+     kept its courses a px high, half as big on the building as on its coarse picture: a roof read as streaks, a wall as grit,
+     a frame as a row of studs, a window as four doubled squares. At grain 2 each is drawn for that scale (GRAIN, px): a roof's
+     tiles, slates and shingles in courses [long, high], each piece its own shade, a joint between, the course above's shade on
+     it; thatch in layers (thatch px deep); a stone wall's blocks (stone) each lit along its top, long and short quoins; a
+     frame's posts post px apart, its beams 2 px, a brace in each end bay; logs log px, boards plank px; a deck's flagstones
+     (flag: a stone top or flat roof 6 px or more each way, a shade or two under a merlon's top, so a battlement reads
+     against its walk; a part's topShade: its top that many tones deeper, a parapet's between its merlons); and a decal its own fine picture (fineRows), never doubled pixels. PX.MODEL_GRAIN.on false: as before */
+  const GRAIN={on:true,tile:[4,4],slate:[6,4],shingle:[3,4],thatch:6,stone:[8,4],flag:[10,6],post:10,log:4,plank:4};PX.MODEL_GRAIN=GRAIN;
   /* textures: the material and tone (0 lit .. 3 deep) a face shows at (u, v), from its tone by the light b. Every surface has its
      courses and a little 2-tone speckle inside them (never a flat fill), within its 4-tone ramp */
   const H=PX.hash,cl=t=>t<0?0:t>3?3:t;
-  function texel(f,u,v,b,sd){const m=f.mat,iu=Math.floor(u),iv=Math.floor(v),h=H(iu,iv,sd+f.sd),sp=h<.07?1:h>.96?-1:0;
+  // (a course's piece at (iu, iv), pieces w by h, each course half a piece on from the one under it: [x along the piece, r up
+  // it from its lower edge, the piece's own hash])
+  const pieceAt=(iu,iv,w,h,sd)=>{const c=Math.floor(iv/h),o=(c&1)*(w>>1),x=((iu+o)%w+w)%w;return[x,iv-c*h,H(Math.floor((iu+o)/w),c,sd)]};
+  // (a roof's texture at grain 2, from its eave up; null: the coarse one's)
+  function roofFine(tx,m,iu,iv,b,sd,h){const T=GRAIN;
+    switch(tx){
+      case 'tile':{const [x,r,k]=pieceAt(iu,iv,T.tile[0],T.tile[1],sd+3);if(r===T.tile[1]-1)return[m,cl(b+1+(x?0:1))];if(!x)return[m,cl(b+1)];return[m,cl(b+(k<.12?1:0)-(k>.86?1:0))]}
+      case 'slate':{const [x,r,k]=pieceAt(iu,iv,T.slate[0],T.slate[1],sd+3);if(r===T.slate[1]-1)return[m,cl(b+1+(x?0:1))];if(!x)return[m,cl(b+1)];return[m,cl(b+(k<.24?1:0)-(k>.86?1:0))]}
+      case 'shingle':{const [x,r,k]=pieceAt(iu,iv,T.shingle[0],T.shingle[1],sd+3);if(r===T.shingle[1]-1)return[m,cl(b+1+(k<.3?1:0))];if(!x&&k<.75)return[m,cl(b+1)];return[m,cl(b+(k<.25?1:0)-(h>.95?1:0))]}
+      case 'thatch':{const c=Math.floor(iv/T.thatch),r=iv-c*T.thatch;if(r===T.thatch-1&&H(iu,c,sd+2)<.75)return[m,cl(b+1)];if(r===0&&H(iu>>1,c,sd+5)<.5)return[m,cl(b-1)];return[m,cl(b+(H(iu,c,sd)<.22?1:0)-(h>.93?1:0))]}
+      default:return null}}
+  // (a wall's at grain 2; wx: its foot's weathering; null: the coarse one's)
+  function wallFine(tx,m,f,u,iu,iv,b,sd,wx,h){const T=GRAIN;
+    switch(tx){
+      case 'stone':{const [bw,bh]=T.stone,[x,r,k]=pieceAt(iu,iv,bw,bh,sd+7),q=(Math.floor(iv/bh)&1)?5:3;
+        if(!f.round&&(u<q||u>=f.fw-q))return[m,r===0?cl(b+1):cl(b-1)];if(r===0||x===0||!f.round&&(iu===q||iu===Math.ceil(f.fw)-q-1))return[m,cl(b+1)];
+        return[m,cl(b+(k<.22?1:0)-(r===bh-1&&k>.75?1:0)+wx)]}
+      case 'plank':return[m,cl(b+(iu%T.plank===T.plank-1?1:0)+(h<.05?1:0)+wx)];
+      case 'log':{const r=iv%T.log;if((u<1||u>=f.fw-1)&&r>0&&r<T.log-1)return[m,cl(b-1)];return[m,cl(b+(r===0?1:0)-(r===T.log-1?1:0))]}
+      case 'stakes':{const x=iu%3;return['log',cl(b+(x===2?1:0)-(x===0||iv>=f.hz-2?1:0))]}
+      default:return null}}
+  // (a deck's flagstones: a stone top big enough to stand on, a shade under its merlons' tops)
+  const STONY={stone:1,darkstone:1,sandstone:1},deck=f=>f.fw==null||f.fw>=6&&f.fh>=12;
+  const flag=(m,iu,iv,b,sd)=>{const [x,r,k]=pieceAt(iu,iv,GRAIN.flag[0],GRAIN.flag[1],sd+11);return[m,cl(r===0||x===0?b+2:b+1+(k<.3?1:0))]};
+  function texel(f,u,v,b,sd,g){const m=f.mat,iu=Math.floor(u),iv=Math.floor(v),h=H(iu,iv,sd+f.sd),sp=h<.07?1:h>.96?-1:0;
+    if(f.plain)return[m,iv===0&&f.cls==='wall'?cl(b+1):b];// (a face in one tone, its foot a tone deeper: a parapet's inner face, too small for courses)
     {const tx=TEX[m]||m;if(CLOTH[tx])return clothTexel(f,u,v,b,sd,m,tx,iu,iv,h)}// (a tent's cloth: folds and sags, no courses or speckle)
     if(f.cls==='lip'){const lit=f.n[0]<-.3?-1:0;// (the sun side's edge caught by the light)
       return m==='thatch'?[m,cl(b+1+lit+(iu%3===0&&iv<1?1:0))]:m==='shingle'?['timber',cl(b+1+lit)]:[m,cl(3+lit)]}
@@ -266,10 +334,12 @@
       if(f.vo!=null&&m==='leaf'){if(v<f.arc*.45&&H(iu>>1,iv>>1,sd+29+f.sd)<.05)return['moss',cl(b+(h<.5?0:1))];
         if(f.ul){const du=Math.abs(u-f.ul/2);return[m,du<.5||Math.floor(v+du*.6)%4===0?Math.max(0,b-1):cl(b+(b?0:1)+(h<.08?1:0))]}
         const r=Math.floor(v/3),x=((iu+(r%2)*2)%4+4)%4,y=iv-r*3;return[m,cl(b+(y===0&&(x===0||x===3)?1:0)-(y===1&&(x===1||x===2)&&b>0?1:0))]}
+      if(g>1&&top<2&&m!=='thatch'&&f.rf.form!=='shed'&&f.rf.form!=='cone'&&f.rf.form!=='vault'&&f.rf.form!=='leaf')return top<1?[m,b?((iu>>1)%2?0:1):2]:[m,cl(b+1)];// (its cap two px: the cap, its shade)
       if(top<1&&f.rf.form!=='shed'&&f.rf.form!=='cone'&&f.rf.form!=='vault'&&f.rf.form!=='leaf')return m==='thatch'?[m,cl(b+1-(iu%4===0?1:0))]:[m,b?(iu%2?0:1):2];// the ridge's cap (a bound ridge on thatch)
       if(m==='thatch'&&top<2&&f.rf.form!=='cone'&&f.rf.form!=='vault'&&f.rf.form!=='leaf')return[m,cl(b+(iu%4===0?0:1))];
       if(f.rf.moss&&top+(H(iu,0,sd+17)-.5)*2.5<f.fh*f.rf.moss)return['moss',cl(b+(h<.3?1:0)-(h>.9&&b>0?1:0))];// (a crag's grassy crown, its edge ragged)
       if(H(iu>>1,iv>>1,sd+31+f.sd)<(m==='thatch'||m==='shingle'?.03:.012)&&v<f.fh*.6&&m!=='awning'&&m!=='sandrock')return['moss',cl(b+(h<.5?0:1))];// moss and worn patches, low on the slope
+      if(g>1){const t=roofFine(TEX[m]||m,m,iu,iv,b,sd,h);if(t)return t}
       if(H(iu,iv,sd+41+f.sd)<.012)return[m,3];// a tile slipped (each face its own: a cone's facets never all at once)
       switch(TEX[m]||m){
         case 'tile':{const c=Math.floor(v/2);return iv%2===0?[m,cl(b+1+(((iu>>1)+c)%2&&iu%2?1:0))]:[m,cl(b+sp)]}// courses: their lower edges scalloped
@@ -283,20 +353,26 @@
         case 'rock':case 'sandrock':case 'darkrock':{const c=H(iu>>1,iv>>1,sd),k=H(iu>>2,(iv+1)>>2,sd+1);return[m,cl(b+(c<.2?1:0)+(k>.84?1:0)-(c>.93&&b>0?1:0))]}// a rock's blocks and cracks
         case 'canvas':case 'canvasR':case 'canvasB':return[m,cl(b+(iu%5===0?1:0)+sp)];// a tent's seams
         default:return[m,cl(b+sp)]}}
+    if(g>1&&(f.cls==='floor'||f.cls==='top')&&STONY[TEX[m]||m]&&deck(f))return flag(m,iu,iv,f.cls==='top'?b:b-1,sd);
     if(f.cls==='floor')return[m,cl(b+sp+(H(iu>>1,iv>>1,sd+4)<.1?1:0))];
     if(f.cls==='top'){if(m==='iron')return[m,3];if(m==='steel')return['iron',h<.15?1:0];// (an anvil's worn bright face)
       if(m==='ember')return h<.25?['flame',2]:['iron',h<.6?3:2];// (a fire's ash and embers: the game's flame stands over it)
       if(m==='crop')return iv%2?['soil',cl(b+1)]:[m,cl(b+(h<.2?1:0))];if(m==='logend')return['log',iu%3===2?2:H(iu,iv>>1,sd+7)<.25?1:0];
-      if(m==='water')return[m,h<.08?0:1];return[m,cl(b-1+sp)]}
+      if(m==='water')return[m,h<.08?0:1];return[m,cl(b-1+sp+(f.ts|0))]}
     // walls: the chimney's cap, the band of shade under the eaves, the footing, weathering at the foot, the frame, the wall's courses
     if(f.cap&&v>=f.hz-1)return[m,0];
     if(f.ae!=null&&v>=f.ae&&!f.gable)return[f.frame&&(u<1||u>=f.fw-1)?f.frame:m,cl(b+1)];
+    if(f.foot&&g>1&&v<2)return[f.foot,cl(b+(iv?0:1)+((iu+iv*3)%6===0?1:0))];// (its footing two courses)
     if(f.foot&&v<1)return[f.foot,cl(b+1+(iu%3===0?1:0))];
     const wx=v<2&&H(iu,iv,sd+6)<.22?1:0;// (weathering at the foot)
-    if(f.frame&&!f.gable){const w=f.fw,P=w>=9&&f.hz>=7?Math.max(4,Math.round(w/Math.round(w/5))):99,rail=f.hz>=8?Math.floor(f.hz/2):-1,pu=u-Math.floor(u/P)*P;
+    if(f.frame&&!f.gable&&g>1){const w=f.fw,P=w>=16&&f.hz>=10?Math.max(8,Math.round(w/Math.round(w/GRAIN.post))):99,rail=f.hz>=14?Math.floor(f.hz/2):-1,pu=u-Math.floor(u/P)*P,bh=rail-1;
+      if(u<2||u>=w-2||(P<99&&pu<2&&u<w-4)||iv===rail||iv===rail-1)return[f.frame,iv===rail-1?cl(b+1):b];// posts and the cross-beam, 2 px
+      if(P<99&&bh>=6&&iv<bh){const d=(P-2)*iv/bh;if(u<P&&Math.abs(u-2.5-d)<1||u>=w-P&&Math.abs(w-2.5-u-d)<1)return[f.frame,b]}}// a brace in each end bay, under the beam
+    else if(f.frame&&!f.gable){const w=f.fw,P=w>=9&&f.hz>=7?Math.max(4,Math.round(w/Math.round(w/5))):99,rail=f.hz>=8?Math.floor(f.hz/2):-1,pu=u-Math.floor(u/P)*P;
       if(u<1||u>=w-1||(P<99&&pu<1&&u<w-2)||iv===rail)return[f.frame,b];// posts and the cross-beam
       if(rail>0&&f.hz>=14&&iv<rail&&P<99&&(u<P&&Math.floor(u)===iv+1||u>w-P&&Math.floor(w-1-u)===iv+1))return[f.frame,cl(b+1)]}// braces
-    if(f.frame&&f.gable&&Math.abs(u-f.fw/2)<.5)return[f.frame,b];
+    if(f.frame&&f.gable&&Math.abs(u-f.fw/2)<(g>1?1:.5))return[f.frame,b];
+    if(g>1){const t=wallFine(TEX[m]||m,m,f,u,iu,iv,b,sd,wx,h);if(t)return t}
     switch(TEX[m]||m){
       case 'stone':{const row=Math.floor(v/3),mort=iv%3===2,j=(iu+(row%2)*2)%5===4,q=u<2||u>=f.fw-2;
         if(q&&!f.round)return[m,mort?cl(b+1):row%2?0:cl(b-1)];return[m,cl(b+(mort||j?1:0)+(!mort&&H((iu+(row%2)*2)/5|0,row,sd+7)<.25?1:0)+wx)]}// courses, quoins
@@ -334,7 +410,7 @@
      goods, a crate's brace, a barrel's hoop, a tent's flap, a cave's mouth, a mine's adit, a forge's open front and glow */
   const gen=(w,h,f)=>Array.from({length:h},(_,r)=>Array.from({length:w},(_,c)=>f(c,r)).join(''));
   const barnDoors=(w,h)=>gen(w,h,(c,r)=>{const m=w>>1,y=h-2-r;if(r===h-1)return'p';if(r===0||c===0||c===w-1||c===m||r===h>>1)return't';const lc=c<m?c-1:w-2-c;return lc===Math.round(y*(m-2)/(h-3))?'t':lc%2?'e':'d'});
-  const archOf=(w,h,bars)=>{const cx=(w-1)/2,R=w/2-.5;return gen(w,h,(c,r)=>{const d=Math.hypot(c-cx,r<R?R-r:0);if(d>R+.01)return'.';if(d>R-1.01||c===0||c===w-1)return'l';return bars&&(c%3===1||r%3===1)?'i':'#'})};
+  const archOf=(w,h,bars,rim=1,pitch=3)=>{const cx=(w-1)/2,R=w/2-.5;return gen(w,h,(c,r)=>{const d=Math.hypot(c-cx,r<R?R-r:0);if(d>R+.01)return'.';if(d>R-rim-.01||c<rim||c>=w-rim)return'l';return bars&&(c%pitch===1||r%pitch===1)?'i':'#'})};
   // (the owner, 2026-12-04: "The blacksmith building need more detail, especially that anvil looking and fire in the building": the
 // forge's hearth: its iron hood narrowing to the flue, the fire on a stone hearth, its coals glowing along it, tongs hung by it)
 const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foOof##it','t#foOOOof#it','t#FfFfFfF#it','tllpllpll##t','pppppppppppp'];
@@ -356,6 +432,29 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
   extra('letters',DCOL);extra('decals',DECAL);
   // (what counts as a door: a way in, for the game's doors and paths)
   const DOORISH=/^(door|barn|stall|forge|goods|rune|gate|adit|arch|hatch|flap)|^wheel$/i;
+  /* a decal's own fine picture at grain 2 (GRAIN): twice its rows each way, so it lies where its doubled one did, drawn in true
+     px. Told by its shape, so a culture's own door or window of that shape has one in its own letters (the Vale's blue
+     DoorVale and WinVale): a plank door under a rounded head (5 x 9: planks, two iron straps, its latch, a lit step), a double
+     door (7 x 10), a window of two lights and a mullion under a lintel, on a sill (4 x 5), one with slatted shutters (6 x 5),
+     one over a flower box (6 x 6), lancets, a rose's tracery, a barn's braced doors, a gate's and an open arch's rim two px.
+     null: none of its own, its rows doubled */
+  const FINE=new Map(),rowsOf=(n,f)=>Array.from({length:n},(_,r)=>f(r)),rp=(ch,n)=>ch.repeat(n);
+  function fineRows(kind){if(FINE.has(kind))return FINE.get(kind);const R=DECAL[kind],w=R[0].length,h=R.length;let out=null;
+    const lights=r=>'t'+(r===2?'Gg':'gg')+'ww'+(r===2?'Gg':'gg')+'t';
+    if(kind==='Barn'){const W=2*w,Hh=2*h,m=W>>1;out=gen(W,Hh,(c,r)=>{if(r>=Hh-2)return'p';if(r<2||c<2||c>=W-2||c===m-1||c===m||r===m-1||r===m)return't';const lc=c<m?c-2:W-3-c,y=Hh-3-r;return Math.abs(lc-y*(m-4)/(Hh-5))<1?'t':(lc>>1)%2?'e':'d'})}
+    else if(kind==='Gate')out=archOf(2*w,2*h,true,2,4);else if(kind==='Arch')out=archOf(2*w,2*h,false,2);
+    else if(kind==='Rose')out=gen(10,10,(c,r)=>{const dx=c-4.5,dy=r-4.5,d=Math.hypot(dx,dy);return d>5.1?'.':d>3.9?'l':d<1.2?'y':Math.abs(Math.abs(dx)-Math.abs(dy))<.8?'l':dx<0&&dy<0?'G':'g'});
+    else if(w===5&&h===9&&R[0]==='.ttt.'&&R[8]==='ppppp'){const A=R[1][1],B=R[1][2];
+      out=rowsOf(18,r=>r===0?'...tttt...':r===1?'.tttttttt.':r===16?rp('l',10):r===17?rp('p',10):'tt'+(r===5||r===12?rp('i',6):[0,1,2,3,4,5].map(i=>r===9&&i===4?'k':i%3===2?B:A).join(''))+'tt')}
+    else if(w===7&&h===10&&R[0]==='.ttttt.'&&R[9]==='ppppppp'){const A=R[1][1],B=R[1][2],P='ABAABBAABA';
+      out=rowsOf(20,r=>r===0?'...tttttttt...':r===1?'.'+rp('t',12)+'.':r===18?rp('l',14):r===19?rp('p',14):'tt'+(r===6||r===14?rp('i',10):[...P].map((ch,i)=>r===10&&(i===3||i===6)?'k':ch==='A'?A:B).join(''))+'tt')}
+    else if(w===4&&h===5&&R[0]==='llll'&&R[4]==='tttt')out=rowsOf(10,r=>r===0||r===9?rp('l',8):r===1?rp('p',8):r===8?rp('t',8):lights(r));
+    else if(w===6&&h===5&&R[0]==='.llll.'&&R[4]==='.tttt.'){const A=R[1][0],B=R[2][0]===A?'e':R[2][0];
+      out=rowsOf(10,r=>r===0||r===9?'..'+rp('l',8)+'..':r===1?'..'+rp('p',8)+'..':r===8?'..'+rp('t',8)+'..':rp(r%2?B:A,2)+lights(r)+rp(r%2?B:A,2))}
+    else if(w===6&&h===6&&R[0]==='.llll.'&&R[5]==='.bbbb.')out=rowsOf(12,r=>r===0?'..'+rp('l',8)+'..':r===1?'..'+rp('p',8)+'..':r<8?'..'+lights(r)+'..':r===8?'.rcrrcrcrrc.':r===9?'crcrcrrcrcrc':r===10?'.'+rp('b',10)+'.':'..'+rp('b',8)+'..');
+    else if(w===3&&h===6&&R[0]==='.l.'&&R[5]==='lll')out=rowsOf(12,r=>r===0?'..ll..':r===1||r===10?'.llll.':r===11?'llllll':r===2?'.lGgl.':'.lggl.');
+    else if(w===5&&h===6&&R[0]==='.lll.'&&R[5]==='lllll')out=rowsOf(12,r=>r===0?'..llllll..':r===1||r===10?'.llllllll.':r===11?rp('l',10):r===2?'.lGgllGgl.':'.lggllggl.');
+    FINE.set(kind,out);return out}
 
   /* props: small things in a yard or at a wall, each a few parts round its foot (at), turned by face (0-3) */
   const PROP={barrel:[{k:'tower',round:true,r:1.3,z:[0,3],wall:'plank',roof:{form:'lid',mat:'plank'}}],sacks:[{k:'tower',round:true,r:1.2,z:[0,2],wall:'linen',roof:{form:'lid',mat:'linen'}},{k:'tower',round:true,r:1.1,c:[2,0],z:[0,2],wall:'linen',roof:{form:'lid',mat:'linen'}}],
@@ -388,6 +487,7 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
     for(const p of parts){const n0=F.length;
       if(p.k==='box'){const B={U0:G.U(p.u[0]),U1:G.U(p.u[1]),V0:G.V(p.v[0]),V1:G.V(p.v[1]),Z0:G.Z(p.z[0]),Z1:G.Z(p.z[1])};if(B.U1<=B.U0)B.U1=B.U0+1;if(B.V1<=B.V0)B.V1=B.V0+1;if(B.Z1<=B.Z0+1&&!p.thin)B.Z1=B.Z0+2;boxes[p.name]=B;box(F,G,p,B);if(!B.Z0&&p.wall!=='stakes')base.push(rect(B))}
       else if(p.k==='roof')roof(F,G,p,boxes[p.on],parts.find(q=>q.name===p.on));
+      else if(p.k==='prism')prism(F,G,p);
       else if(p.k==='tower'){tower(F,G,p);if(!G.Z(p.z[0])){const c=G.W(G.U(p.c[0]),G.V(p.c[1]),0),r=(p.r||p.w/2)*Math.min(G.sc.u,G.sc.v)*(G.d&&!p.round?R2:1);base.push(Array.from({length:12},(_,i)=>[c[0]+Math.cos(i*Math.PI/6)*r,c[1]+Math.sin(i*Math.PI/6)*r*G.K,0]))}}
       // a fence: posts every few steps and a rail between them, here and there a rail missing, a gap for a gate; a bed: a low box of
       // soil, its crop in rows (or water: a mill's race); both low and flat, unoutlined
@@ -447,15 +547,15 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
     return out}
   /* the model to pixels: each face's pixels (their centres inside it) on its plane, the nearest kept, then shaded */
   function render(spec,sc){
-    const {F,G,yaw,base,beds}=build(spec,sc),N=spec.cell||16,sd=spec.seed|0,DK=spec.detail>1?spec.detail|0:1;
+    const {F,G,yaw,base,beds}=build(spec,sc),N=spec.cell||16,sd=spec.seed|0,DK=spec.detail>1?spec.detail|0:1,GR=GRAIN.on?spec.grain||DK:1;
     for(const f of F){if(f.cls==='roof'){const tp=f.P.reduce((a,q)=>q[2]>a[2]?q:a),d=sub(tp,f.O),pe=dot(d,f.eu);
         f.ev=nrm(sub(d,f.eu.map(x=>x*pe)));f.fh=dot(d,f.ev);f.fw=f.P.reduce((a,q)=>Math.max(a,dot(sub(q,f.O),f.eu)),0)*f.su}}
-    let di=0;for(const d of spec.decals||[]){di++;const f=F.find(q=>q.name===d.wall&&!q.gable===!d.gable),rows=bigRows(DECAL[d.kind],spec.detail),w=rows[0].length,h=rows.length;
-      if(f){f.dec.push({id:di,kind:d.kind,rows,src:DECAL[d.kind],k:DK,w,h,u0:Math.round((d.at==null?.5:d.at)*f.fw-w/2),v0:Math.max(f.foot&&!DOORISH.test(d.kind)?1:0,G.Z(d.z||0)),onGable:!!d.gable});continue}
+    let di=0;for(const d of spec.decals||[]){di++;const f=F.find(q=>q.name===d.wall&&!q.gable===!d.gable),fr=GR>1&&DK===2?fineRows(d.kind):null,rows=fr||bigRows(DECAL[d.kind],spec.detail),src=fr||DECAL[d.kind],dk=fr?1:DK,w=rows[0].length,h=rows.length;
+      if(f){f.dec.push({id:di,kind:d.kind,rows,src,k:dk,w,h,u0:Math.round((d.at==null?.5:d.at)*f.fw-w/2),v0:Math.max(f.foot&&!DOORISH.test(d.kind)?1:0,G.Z(d.z||0)),onGable:!!d.gable});continue}
       // (a round tower's side by its letter, 'name.S': the decal on its facets round the curve there, turned with the building)
       const dot=d.wall.lastIndexOf('.'),pn=d.wall.slice(0,dot),s=d.wall.slice(dot+1),fs=F.filter(q=>q.part===pn&&q.round);if(!fs.length||!SIDES[s])continue;
       const C=fs.reduce((a,q)=>a+q.fw,0),dv=G.dir(...SIDES[s]),c=((Math.atan2(dv[1],dv[0])/(2*Math.PI))%1+1)%1*C,u0=Math.round(c+((d.at==null?.5:d.at)-.5)*C/4-w/2),v0=G.Z(d.z||0);
-      for(const q of fs)if(u0<q.uo+q.fw&&u0+w>q.uo)q.dec.push({id:di,kind:d.kind,rows,src:DECAL[d.kind],k:DK,w,h,u0,v0,main:u0+w/2>=q.uo&&u0+w/2<q.uo+q.fw})}
+      for(const q of fs)if(u0<q.uo+q.fw&&u0+w>q.uo)q.dec.push({id:di,kind:d.kind,rows,src,k:dk,w,h,u0,v0,main:u0+w/2>=q.uo&&u0+w/2<q.uo+q.fw})}
     // the screen: x, g - z, on a buffer with room round the cell
     const M=N*2,B=M*M,ox=M>>1,oy=Math.round(M*.7),depth=new Float32Array(B).fill(-1e9),fid=new Int16Array(B).fill(-1),PT=new Float32Array(B*3);
     for(let fi=0;fi<F.length;fi++){const f=F[fi];if(f.vis<=1e-4||f.ghost)continue;const S=f.P.map(p=>[p[0]+ox,p[1]-p[2]+oy]);
@@ -470,12 +570,12 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
     // (and what each pixel is, for the season's overlays: its face, its (u, v) on it, its height, its tone by the light, its decal's letter)
     const RP=ramps(),col=new Uint8Array(B*3),A=new Uint8Array(B),DEC=new Int16Array(B),FL=new Uint8Array(B),GZ=new Uint8Array(B),SU=new Float32Array(B),SV=new Float32Array(B),SZ=new Float32Array(B),SB=new Uint8Array(B),SC=new Uint8Array(B),SM=new Uint8Array(B);
     for(let q=0;q<B;q++){const fi=fid[q];if(fi<0)continue;const f=F[fi],d=sub([PT[q*3],PT[q*3+1],PT[q*3+2]],f.O),u=dot(d,f.eu)*f.su+(f.uo||0),v=dot(d,f.ev),s=dot(f.ln||(f.ln=litN(f)),L);
-      const b=Math.min(3,toneOf(f.cls==='lip'?'roof':f.cls,s)+CS[q]);let mat,t,dk=0,step=false;
+      const b=Math.min(3,toneOf(f.cls==='lip'?'roof':f.cls,s)+(f.ncs?0:CS[q])+(f.sh|0));let mat,t,dk=0,step=false;
       for(const dc of f.dec){const du=Math.floor(u)-dc.u0,dv=Math.floor(v)-dc.v0;if(du>=0&&du<dc.w&&dv>=0&&dv<dc.h){const ch=dc.rows[dc.h-1-dv][du];if(ch!=='.'){[mat,t]=DCOL[ch];if('gGde'.includes(ch))t=Math.min(3,t+(b>1?1:0));
         const rc=recess(dc,du,dv,Math.sign(f.eu[0]));if(rc===2)t=DCOL.G[1];else if(rc>0){if(ch==='g'||ch==='G')[mat,t]=['dark',3];else t=Math.min(3,t+1)}else if(rc<0&&RECESS.sill.includes(ch))t=Math.max(0,t-1);
         dk=dc.id;step=ch==='p'&&dv===0;SC[q]=ch.charCodeAt(0);break}}}
       SU[q]=u;SV[q]=v;SZ[q]=PT[q*3+2];SB[q]=b;
-      if(!dk)[mat,t]=texel(f,u,f.vo?v+f.vo:v,b,sd);
+      if(!dk)[mat,t]=texel(f,u,f.vo?v+f.vo:v,b,sd,GR);
       SM[q]=MATI[mat];const c=RP[mat][Math.max(0,Math.min(3,t))];col[q*3]=c[0];col[q*3+1]=c[1];col[q*3+2]=c[2];A[q]=1;DEC[q]=dk;FL[q]=f.flat?1:f.fine?2:0;
       if(f.cls==='wall'&&!f.flat&&PT[q*3+2]<1)GZ[q]=step?2:1}
     return{F,G,M,ox,oy,col,A,DEC,FL,GZ,yaw,N,base,beds,fid,SU,SV,SZ,SB,SC,SM,DP:depth}

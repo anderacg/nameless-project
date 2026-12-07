@@ -99,7 +99,10 @@ Kit.suite(({ok,info})=>{
   }finally{Math.random=R0}}
  // ---- sight round yours and your employer's; no band raised by a held one
  {const s=all().find(x=>t.FACS[x.realm]&&x.realm!=='player'),f=s.realm;P.fac=f;const S0=t.W.seen;t.W.seen=new Uint8Array(t.MW*t.MH);try{s.watch();ok(t.seenAt(s.x,s.y)&&t.seenAt(s.x+(S.sight-1)*t.TILE,s.y),'your employer\'s: the fog lifted '+S.sight+' tiles round it')}finally{t.W.seen=S0;P.fac=null}
-  ok(t.Outposts.guarded(s.x+t.TILE,s.y)&&!t.Outposts.guarded(s.x+(S.safe+2)*t.TILE*2,s.y+(S.safe+2)*t.TILE*2),'no band is raised within '+S.safe+' tiles of a held one')}
+  // (past its reach: a point (S.safe+2)*2 tiles off it that no other held one stands near. It was the one to its south-east, whatever
+  //  stood there: since 2026-12-06's layouts moved the estates, Karn Hold's iron diggings' outpost, 5 tiles from it)
+  const far=[[1,1],[-1,1],[1,-1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]].map(([i,j])=>[s.x+i*(S.safe+2)*t.TILE*2,s.y+j*(S.safe+2)*t.TILE*2]).find(([x,y])=>all().every(o=>o===s||Math.hypot(o.x-x,o.y-y)>=S.safe*t.TILE));
+  ok(t.Outposts.guarded(s.x+t.TILE,s.y)&&!!far&&!t.Outposts.guarded(far[0],far[1]),'no band is raised within '+S.safe+' tiles of a held one')}
  // ---- phase 4: the outposts' quests
  {Kit.world({encCool:0});P.troops={hum_knight:40};P.hp=null;t.vitals();P.fac=null;P.quests=[];
   // (the outpost nearest another realm's holding, and that realm)

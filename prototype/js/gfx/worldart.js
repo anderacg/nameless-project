@@ -58,6 +58,8 @@ function worldArtPlan(){
     for(const l of t.lots||[]){const N=l.n*TILE,r=Math.round(N*.56+5);mark(l.x*TILE,l.y*TILE,N,N);blob((l.x+l.n/2)*TILE,(l.y+l.n/2)*TILE,r,r);for(const [x,y] of l.plots||[])mark(x*TILE,y*TILE,TILE,TILE)}}
   // (nor along a holding's walls or fence: their line and a tile either side, so they stand clear of the woods, world/townwalls.js)
   for(const t of TOWNS)TownWall.clearOf(t,mark);
+  // (where the walls' pictures stand: nothing of the land's nature is put with its picture over one, TownWall.picOf)
+  const wall=new PX.TileMask(MW,MH,TILE);for(const t of TOWNS)TownWall.picOf(t,(x,y,w,h)=>wall.fill(x|0,y|0,w,h));
   for(const c of CAMP_SPOTS){tramples.push([c.x+8,c.y+4,14,7,.5]);blob(c.x+8,c.y-8,34,34)}
   // (a hideout's ground (world/sites.js Hideout layout, LAIR_SPREAD): its yard round its stockade, each place's, the paths out to them
   //  worn; nothing grows on them)
@@ -66,7 +68,7 @@ function worldArtPlan(){
     for(const q of L){const qx=q.x,qy=q.y-8,n=Math.max(1,Math.round(Math.hypot(qx-cx,qy-cy)/SP.path.step));tramples.push([qx,qy,SP.place.r[0],SP.place.r[1],SP.place.amt]);blob(qx,qy,SP.place.clear[0],SP.place.clear[1]);
       for(let i=1;i<n;i++){const x=Math.round(cx+(qx-cx)*i/n),y=Math.round(cy+(qy-cy)*i/n);tramples.push([x,y,SP.path.r,SP.path.r,SP.path.amt]);blob(x,y,SP.path.r+1,SP.path.r+1)}}}
   for(const t of TOWNS){const sp=bldSpots(t);for(const k in sp){const p=sp[k];if(k==='lumber'||k==='mine')tramples.push([p.x,p.y+3,9,5,.4])}}
-  const P={clear,dep,tramples};
+  const P={clear,wall,dep,tramples};
   P.cover={desert:coverOf('desert'),swamp:coverOf('swamp'),frost:snowCover()};P.snow=P.cover.frost;
   // (the roads' bands and a margin kept clear along their lines, before the land's nature; a ford's track kept clear too, from bank
   //  to bank and up each bank: fordTrack)
@@ -75,6 +77,9 @@ function worldArtPlan(){
   // (each lot on its yard of worn earth, the land's dirt, a little wider than it (LOT_STREET.yard), under its model's own yard)
   {const Y=LOT_STREET.yard,F=[[0,1],[-1,0],[0,-1],[1,0]];for(const t of TOWNS)for(const l of t.lots||[]){const N=l.n*TILE,r=N/2+Y.pad,f=F[((l.yaw|0)>>1)&3];
     tramples.push([Math.round((l.x+l.n/2)*TILE+f[0]*Y.lean),Math.round((l.y+l.n/2)*TILE+f[1]*Y.lean),Math.round(r),Math.round(r*.9),Y.amt])}}
+  // (its heart, the open ground before its gate (lots.js LOT_HEART): kept clear; a yard's and a market's worn to earth, a green's left grass)
+  for(const t of TOWNS){const h=heartBox(t);if(!h)continue;const [wr,amt]=GENART.heart[h.k]||GENART.heart.yard;mark(h.x*TILE,h.y*TILE,h.w*TILE,h.h*TILE);
+    if(amt)tramples.push([Math.round((h.x+h.w/2)*TILE),Math.round((h.y+h.h/2)*TILE),Math.round(h.w*TILE/2*wr),Math.round(h.h*TILE/2*wr),amt])}
   // (the lanes from its doors to the road as drawn, worn into the ground and kept clear, lots.js lotLanes)
   {const L=LOT_STREET.lane,near=(x,y)=>artRoadNear(P,x,y);for(const t of TOWNS)for(const p of lotLanes(t,near))for(let j=1;j<p.length;j++){const [ax,ay]=p[j-1],[bx,by]=p[j],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/L.step));
     for(let s=0;s<n;s++){const x=Math.round(ax+(bx-ax)*s/n),y=Math.round(ay+(by-ay)*s/n);tramples.push([x,y,L.r,L.r,L.amt]);blob(x,y,5,5)}}}
@@ -297,8 +302,10 @@ const CropWind={
    the land's nature makes it a wood's, PX.WN_LANE): its path narrower (narrow, a share), wandering wander px either way over sc px.
    farm: an oasis by a holding (tiles from its water to the holding's centre) has gardens. pond: a pond's shore wobbles pond[0] px
    (WM.ponds; a lake's wob) over a noise of pond[1] px. pgrain: a pond's and an oasis's bank (its mud, gravel, sand) lit with the
-   ground's light and grain (times pgrain[0]) and dappled a pixel at a time (pgrain[1] either way): no flat run of one colour */
-const GENART={wob:1.6,halo:11,sand:2.6,bank:2.4,road:[2.3,3.6],verge:2.8,rblend:[.2,.8],margin:14,yard:.5,gate:.4,notch:[5,8],join:2,worn:[10,4,.32],lead:.9,back:1.6,ramp:9,deck:[5,6],
+   ground's light and grain (times pgrain[0]) and dappled a pixel at a time (pgrain[1] either way): no flat run of one colour.
+   heart: a holding's heart (lots.js LOT_HEART) by what it is: how far past its box its worn ground reaches (a share) and how worn
+   (0: left grass) */
+const GENART={heart:{yard:[1.15,.7],market:[1.2,.9],green:[1,0]},wob:1.6,halo:11,sand:2.6,bank:2.4,road:[2.3,3.6],verge:2.8,rblend:[.2,.8],margin:14,yard:.5,gate:.4,notch:[5,8],join:2,worn:[10,4,.32],lead:.9,back:1.6,ramp:9,deck:[5,6],
   wood:{n:4,narrow:.15,wander:1.3,sc:13},farm:4,pond:[3.5,9],pgrain:[.2,.06],
   ford:{w:7,width:.4,soft:7,bend:3,bend2:3,rag:[5,2.5,4,2],tint:.7,bed:[.3,.62],peb:.12,ripple:.18,ice:[.7,.6],tw:2.4,run:14,
     bed0:{grass:[188,178,142],frost:[204,214,226],desert:[236,216,164],swamp:[126,116,80]},bed1:{grass:[140,130,104],frost:[158,172,190],desert:[204,178,122],swamp:[90,82,56]},

@@ -39,6 +39,32 @@ try{
  {const bc=[];for(const name of PX.MODEL_CLUSTERS)for(const yaw of PX.MODEL_YAWS){const b=PX.model(PX.modelSample(name,{yaw,seed:3})),B=b.buildings||[];
    if(!b.role||B.length<(name==='market'?4:2)||B.some(d=>!d.kind||!d.role||!(d.area>0)||!d.door))bc.push(name+'/'+yaw+' ('+B.length+')')}
   ok(!bc.length,PX.MODEL_CLUSTERS.length+' clusters ('+PX.MODEL_CLUSTERS.join(', ')+'): each its role, its buildings each a kind, a role, a footprint and a door'+(bc.length?': '+bc.slice(0,8).join(', '):''))}
+ // the fine grain (the owner, 2026-12-06: "Redesign the buildings and structures to be more detailed and like the reference"): at
+ // the map's fine scale (detail 2, and a holding's defences by spec.grain) a texture's pieces are tiles, blocks, flags and frames
+ // of their own size, not the coarse ones doubled; the coarse scale's pictures as they were; a top a tone or two deeper by topShade
+ {const GRN=PX.MODEL_GRAIN,same=(a,b)=>{const p=px(a.img),q=px(b.img);if(p.length!==q.length)return false;for(let i=0;i<p.length;i++)if(p[i]!==q[i])return false;return true},
+   mk=(d,on)=>{const o0=GRN.on;GRN.on=on;try{const sp=PX.buildingModelSpec({type:'townhouse',culture:'vale',seed:3});if(d>1)sp.detail=d;return PX.model(sp)}finally{GRN.on=o0}},
+   deck=(grain,ts,deep=16)=>PX.model({cell:32,yaw:0,seed:7,grain,parts:[{k:'box',name:'d',u:[4,28],v:[8,8+2*deep],z:[0,4],wall:'stone',top:true,topMat:'stone',topShade:ts}],decals:[],dwellings:[],marks:{o:[0,0,0]}}),
+   lum=b=>{const p=px(b.img);let s=0,n=0;for(let i=0;i<p.length;i+=4)if(p[i+3]){s+=p[i]+p[i+1]+p[i+2];n++}return s/n},soft=b=>{const p=px(b.img);for(let i=3;i<p.length;i+=4)if(p[i]&&p[i]<255)return true;return false};
+  ok(GRN.on&&same(mk(1,true),mk(1,false))&&!same(mk(2,true),mk(2,false))&&!soft(mk(2,true)),'the fine grain: a town house at the map\'s fine scale drawn in its own tiles, blocks and frames (not the coarse picture\'s), every pixel opaque or empty; at the coarse scale as it was');
+  ok(!same(deck(2,0),deck(1,0))&&same(deck(2,0),deck(2,0))&&lum(deck(2,2,3))<lum(deck(2,0,3)),'a stone deck by its grain: flagstones at the fine one; a strip too thin for them (a parapet between its merlons) two tones deeper by its topShade')}
+ // a round tower's crown (the owner, 2026-12-06: "But the circle tower is still not correct right?"): one drum, its top a paved floor
+ // in a ring parapet as thick as its wall's with merlons standing on it, none hung outside the drum (they were 8 loose blocks on a lid)
+ {const row={z:22,para:5,thick:4,crown:[9,5,7]},parts=[];PX.DEFENCE.towers.round({T:32,row:{},wall:row,z:34,out:5,mat:'stone',walk:'stone',look:{},gap:2},null,parts,[]);
+  const rf=parts[0]&&parts[0].roof||{},m=PX.model({cell:96,yaw:0,seed:7,env:'grass',grain:2,parts,decals:[],dwellings:[],marks:{o:[0,0,0]}}),d=px(m.img),N=96,ws=[];let y0=-1;
+  for(let y=0;y<N;y++){let a=N,b=-1;for(let x=0;x<N;x++)if(d[(y*N+x)*4+3]){if(x<a)a=x;b=x}if(b<0)continue;if(y0<0)y0=y;ws.push(b-a+1)}
+  const top=Math.max(...ws.slice(0,10)),all=ws[Math.floor(ws.length/2)];// the drum's width halfway down; its crown at most a px proud each side
+  ok(parts.length===1&&rf.form==='crown'&&rf.t===row.thick&&rf.ph===row.para&&rf.ml===row.crown[0]&&top<=all+2,'a round tower\'s crown: one drum, a ring parapet '+rf.t+' px thick and '+rf.ph+' high, merlons '+rf.ml+' long on it, its top '+top+' px across against its drum\'s '+all+' (nothing hung outside it)')}
+ // (the owner, 2026-12-06: "The circle must reach the ground as foundation as well": on the map's own models (DefenceArt.raw, a
+ // plan's boxes twice as deep) a round tower's foot as low as a square one's; it was half as deep, the wall showing under it)
+ // (and every square one by a culture's recipe (the owner, 2026-12-06: "fix any tower that not reach the ground"): a roofed, a
+ // log, a hoarded and a lookout's foot was half its depth up, its front face ending above its wall's)
+ {const foot=look=>{const c={T:32,row:{roof:['pyramid',9]},wall:{z:22,para:5,thick:4,crown:[9,5,7]},z:34,out:5,mat:'stone',walk:'stone',look:{},gap:2,crown:()=>{}},
+    R=DefenceArt.raw(96,'grass','stone','stone',(box,parts,decals)=>PX.DEFENCE.towers[look](c,box,parts,decals));let y1=-1;
+    for(let i=0;i<R.N*R.N;i++)if(R.D[i*4+3]&&R.I.fi[i]>=0)y1=Math.max(y1,(i/R.N)|0);return y1-R.oy},sq=foot('square'),rd=foot('round');
+  ok(rd>=sq-1,'a round tower stands on the ground: its foot '+rd+' px below its plan\'s corner, a square one\'s '+sq);
+  const looks=['roofed','log','hoard','legs','tiers','spire'],short=looks.filter(k=>foot(k)<32-1);
+  ok(!short.length,'every tower stands on the ground, its foot on its tile\'s (32 px) or out before it: '+looks.map(k=>k+' '+foot(k)).join(', ')+' px, a square one\'s '+sq+(short.length?'; short: '+short.join(', '):''))}
  ok(ms/nm<15,'quick enough to make a few hundred at load: '+(ms/nm).toFixed(2)+' ms a model (its 4 facings)');
 }catch(e){o.push('EXC '+e.message+'\n'+e.stack)}
 const d=document.createElement('pre');d.id='OUT';d.textContent=o.join('\n');document.body.appendChild(d)};

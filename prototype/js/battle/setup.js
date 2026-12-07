@@ -305,6 +305,8 @@ class BattleSetup{
     let heads=1+o.enemies.length;if(!o.tournament)heads+=compsInBand().length+P.list.length;if(e)for(const l of [...(e.allies||[]),...(e.foes||[])])heads+=n(l.troops)+1;
     const kind=bt&&TERRAIN.on&&!['siege','raid','tourney'].includes(e.kind)&&(bt.kind==='bridge'||bt.kind==='ambush')?bt.kind:null;
     return fieldSizeFor(heads,this.battleSite(),kind)}
+  // (the measured field as this battle needs it: as measured; a siege on its holding's plan makes room for the plan: siegeworks.js)
+  fitField(f){return f}
   // (the field, its look and its armies: their randoms drawn here, in this order)
   survey(){
     this.tarena=TourneyArena.forBattle(this.opts);// (a tournament's arena, or none: gfx/tourney.js)
@@ -314,7 +316,7 @@ class BattleSetup{
     this.ground=this.groundSpec();groundEnv(this.env,this.ground);// (the ground's recipe and seed before anyone spawns: D2, terrain.js)
     this.createUnits();
     this.btype=this.battleType();if(this.btype)this.typeGround();// (its type, if any: BTYPE)
-    this.field=measureField(!this.opts.sandbox);if(this.tarena)this.field=this.tarena.ring(this.field);// (an arena's fighters inside its wall)
+    this.field=this.fitField(measureField(!this.opts.sandbox));if(this.tarena)this.field=this.tarena.ring(this.field);// (an arena's fighters inside its wall)
     this.createGroups();
   }
   // (the battle's state (B), its type's lay-out, morale, the camera, deployment and the sprites queued (initialize))
@@ -366,4 +368,4 @@ function typeSay(){const bt=B.btype;if(!bt)return;const mine=bt.kind==='bridge'?
   toast(txt,k==='caught'?'bad':k==='wait'?'good':'');battleEvent('btype',{text:t,team:k==='caught'?1:0})}
 // Compatibility entry point used by encounters, tournaments, sieges, tests and other callers: the start in steps (a failure shows
 // itself: its error view)
-function startBattle(opts){if(!opts.tournament&&G.enc)alignReinforcements(G.enc);new (!opts.tournament&&!opts.sandbox&&Interior.on(G.enc)?InteriorSetup:!opts.tournament&&!opts.sandbox&&SiegeWorks.on(G.enc)?SiegeSetup:worldBattleEligible(opts)?WorldBattleSetup:BattleSetup)(opts).start().catch(()=>{})}// (inside a cave, a ruin's cellars or a hideout: battle/interior.js; against a holding's walls: battle/siegeworks.js)
+function startBattle(opts){if(!opts.tournament&&G.enc)alignReinforcements(G.enc);new (!opts.tournament&&!opts.sandbox&&Interior.on(G.enc)?InteriorSetup:!opts.tournament&&!opts.sandbox&&SiegeWorks.on(G.enc)&&!RingWorks.of(G.enc)?SiegeSetup:worldBattleEligible(opts)?WorldBattleSetup:BattleSetup)(opts).start().catch(()=>{})}// (inside a cave, a ruin's cellars or a hideout: battle/interior.js; against a holding's walls: battle/siegeworks.js)

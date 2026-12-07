@@ -396,6 +396,7 @@ function roadGo(wx,wy){if(P.byRoad)return setByRoad(false);setByRoad(true);world
 // (the day bar's mark while it is on: render.js updateHUD)
 // a holding you reach opens (true), unless you only pass it
 function arriveStep(){
+  if(Retinue.halt())return true;// (an army stopped at a ring's gate: world/retinue.js)
   for(const t of TOWNS){
     const dd=Math.hypot(P.x-t.x,P.y-t.y);
     // (it opens when you stop at it or ride to it (a click on it: the chase); passing by or through on your way, it does not)

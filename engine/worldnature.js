@@ -708,6 +708,11 @@
         const a=Math.max(x0,tx*ts)-tx*ts,b=Math.min(x1,(tx+1)*ts)-tx*ts,c=Math.max(y0,ty*ts)-ty*ts,d=Math.min(y1,(ty+1)*ts)-ty*ts;if(!a&&b===ts&&!c&&d===ts){this.f[t]=1;continue}
         if(!this.f[t]){if((this.n+1)*ts>this.m.length){const m=new Uint16Array(this.m.length*2);m.set(this.m);this.m=m}this.o[t]=this.n*ts;this.n++;this.f[t]=2}
         const o=this.o[t],bits=((1<<(b-a))-1)<<a;for(let r=c;r<d;r++)this.m[o+r]|=bits;let full=true;for(let r=0;r<ts;r++)if(this.m[o+r]!==this.all){full=false;break}if(full)this.f[t]=1}}
+    // (is any pixel of the box from (x0, y0) to (x1, y1), both within it, set)
+    any(x0,y0,x1,y1){const ts=this.ts;x0=Math.max(0,x0|0);y0=Math.max(0,y0|0);x1=Math.min(this.W-1,x1|0);y1=Math.min(this.H-1,y1|0);
+      for(let ty=(y0/ts)|0;ty<=((y1/ts)|0);ty++)for(let tx=(x0/ts)|0;tx<=((x1/ts)|0);tx++){const t=ty*this.C+tx,f=this.f[t];if(!f)continue;if(f===1)return true;
+        const a=Math.max(x0,tx*ts)-tx*ts,b=Math.min(x1,(tx+1)*ts-1)-tx*ts,bits=((1<<(b-a+1))-1)<<a,o=this.o[t]-ty*ts;for(let y=Math.max(y0,ty*ts);y<=Math.min(y1,(ty+1)*ts-1);y++)if(this.m[o+y]&bits)return true}
+      return false}
     // v into S (a byte a pixel of the window x0, y0, w×h, inside the map) wherever the mask is set
     paint(S,x0,y0,w,h,v){const ts=this.ts,x1=x0+w,y1=y0+h;for(let ty=(y0/ts)|0;ty<=((y1-1)/ts|0);ty++)for(let tx=(x0/ts)|0;tx<=((x1-1)/ts|0);tx++){const t=ty*this.C+tx,f=this.f[t];if(!f)continue;
       const X0=Math.max(x0,tx*ts),X1=Math.min(x1,(tx+1)*ts),Y1=Math.min(y1,(ty+1)*ts);
