@@ -360,7 +360,7 @@
         // (a capital's lower town: clan houses either side of the great stair)
         if(cap)[[-36,0],[36,0],[-24,26],[24,26]].forEach(([u,v],i)=>khouse(Q,{n:'ch'+i,c:[u,v],w:18,d:14,z:11,up:5,rise:7,form:i<2?'front':'gable',dw:Q.home('house','home',2,2),door:.5,wins:2,vents:[[u+4,v-2]]}));
         for(const s of [-1,1])brazier(Q,'by'+s,[s*7*k,tv[1]+6*k],M);Q.round('ft',[0,(tv[1]+20*k)],3.5*k,[0,2],M.stone,{form:'water'});
-        if(f||cap)kcurtain(Q,-27*k,27*k,vb-(cap?0:1),27*k,f||3,k,M,kz);else{Q.prop('cart',[-16,16],1);Q.prop('crate',[16,14])}},
+        if(f||cap&&!o.ring)kcurtain(Q,-27*k,27*k,vb-(cap?0:1),27*k,f||3,k,M,kz);else{Q.prop('cart',[-16,16],1);Q.prop('crate',[16,14])}},
     },
     clusters:CLUSTERS,centres:{}});
 })(window.PX=window.PX||{});

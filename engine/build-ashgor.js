@@ -329,7 +329,7 @@
           for(const [a,b] of [[-14,8],[14,8],[0,-50],[-26,-46],[26,-46]])wagon(Q,'wg'+a+b,a,b,Y.felt||'canvas');Q.prop('firepit',[0,16],0,2.5);for(const s of [-1,1])rug(Q,'rg'+s,[s*7-3,s*7+3],[12,20])}
         else{chief(Q,o,[0,-10],11,dw,true);for(const s of [-1,1])yurt(Q,o,{n:'y'+s,c:[s*19,-6],r:6,z:11,rise:4,dw});
           for(const [a,b] of [[-15,13],[15,13]])wagon(Q,'wg'+a,a,b,Y.felt||'canvas');Q.prop('firepit',[0,14],0,1.8);Q.prop('barrel',[-22,8],0,1.6);Q.prop('sacks',[22,8],0,1.6)}
-        if(f||o.capital)walls(Q,o,-29*k,29*k,o.capital?-60:-30,27*k,f||3,k);else Q.marks.gate=[0,27*k,0]},
+        if(f||o.capital&&!o.ring)walls(Q,o,-29*k,29*k,o.capital?-60:-30,27*k,f||3,k);else Q.marks.gate=[0,27*k,0]},
     },
     clusters:{
       // a town's row: family yurts along the street, a fence of logs behind them, a wagon, a cooking fire, a woodpile

@@ -112,7 +112,9 @@ const estateTypes=(t,k)=>{const L=PX.MODEL_LOOK[holdingCulture(t)];return ESTATE
    (PX.buildingModel) or a cluster's (PX.clusterModel); its culture, people, seed, facing (l.yaw), land (lotEnv) and level (an
    estate's). Without snow: the drawing adds it (structures.js lotModel) */
 function lotSpec(t,l){const o={culture:holdingCulture(t),people:lotPeople(t,l),seed:l.seed,yaw:l.k==='centre'?0:l.yaw!=null?l.yaw:(l.yaw=lotYaw(t,l)),env:lotEnv(t,l)};
-  if(l.k==='centre')return Object.assign(o,{tier:LOT_TIER[t.kind],fort:wallOf(t)});
+  // (its own walls drawn round it on the map (world/townwalls.js TownWall): none of its centre's own (ring; the owner, 2026-12-07:
+  // "remove the wall that embeded in the holding buildings sprites": a keep's or a citadel's curtain stood within the ring)
+  if(l.k==='centre')return Object.assign(o,{tier:LOT_TIER[t.kind],fort:wallOf(t)},typeof TOWN_WALL!=='undefined'&&TOWN_WALL.on&&wallOf(t)>0?{ring:true}:null);
   if(ESTATES[l.k])o.lv=l.lv;return Object.assign(o,PX.MODEL_SIZES.types[l.type]?{type:l.type}:{kind:l.type})}
 // the households a house holds: its model's homes (PX.MODEL_SIZES dwellings: a cottage 2, a townhouse 3, a stone hall 4), kept on it
 function lotHouseholds(t,l){if(l._hh!=null)return l._hh;const s=lotSpec(t,l),q=s.kind?PX.clusterModelSpec(s):PX.buildingModelSpec(s);

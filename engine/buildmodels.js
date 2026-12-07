@@ -381,7 +381,7 @@
       if(o.capital){Q.square('dj',[0,-36],24,[0,Z(34)],st,{form:'battlements'},{dw});if(cone)Q.square('djr',[0,-36],16,[Z(34)-2,Z(34)+2],st,{form:'pyramid',rise:13,mat:o.roofMat},{dw});
         for(const s of [-1,1])Q.round('dt'+s,[s*12,-36],4,[0,Z(cone?42:40)],st,cone?{form:'cone',rise:12,mat:o.roofMat}:{form:'lid',mat:st},{dw});Q.dec('dj.S','Lancet2',.5,Z(22))}
       Q.round('ft',[0,6*k],3.5*k,[0,2],'stone',{form:'water'});Q.round('fp',[0,6*k],1.2,[0,6],'stone',{form:'lid',mat:'stone'});
-      if(f||o.capital)curtain(Q,-27*k,27*k,(o.capital?-56:-30),27*k,f||3,cone,k);else{Q.prop('cart',[-16,16],1);Q.prop('crate',[16,14])}},
+      if(f||o.capital&&!o.ring)curtain(Q,-27*k,27*k,(o.capital?-56:-30),27*k,f||3,cone,k);else{Q.prop('cart',[-16,16],1);Q.prop('crate',[16,14])}},
 
     // --- 32 px: work places ---
     // a mine head: a tall timber headframe (two A-frames of 2 px legs, braced) with its winch wheel on top over the shaft's collar and
@@ -491,7 +491,7 @@
   function opts(spec,type,salt){const people=peopleOf(spec),culture=STYLES[spec.culture]?spec.culture:CULTURE_OF[people],seed=spec.seed|0,yaw=FRONT.includes(type)?0:((spec.yaw|0)%8+8)%8&6,
       d=PX.dice(PX.rng(seed*7919+salt*131+3)),env=spec.env||(spec.snow===true?'frost':'grass');
     const look=lookOf(culture,env),wall=look.wall||look.walls[seed%look.walls.length],roofMat=RURAL.includes(type)&&look.rural?look.rural:look.roof,glow=/e8c0|d8a0|gold/.test(spec.glow||'')?'gold':'glow';
-    return{type,people,culture,look,seed,yaw,d,env,wall,roofMat,lv:spec.lv|0||1,fort:spec.fort,stilts:!!spec.stilts,glow,capital:!!spec.capital}}
+    return{type,people,culture,look,seed,yaw,d,env,wall,roofMat,lv:spec.lv|0||1,fort:spec.ring?0:spec.fort,stilts:!!spec.stilts,glow,capital:!!spec.capital,ring:!!spec.ring}}
   const SNOW=spec=>spec.snow===true?1:spec.snow!=null?+spec.snow:spec.env==='frost'?1:0;
   let TYPES=[];const cellOf=(type,o)=>type==='citadel'&&o.capital?128:SIZE.types[type][0];
   // a type's plan (its culture's, else the generic): its building's households from the table
@@ -501,7 +501,7 @@
     const s=Q.spec();s.yaw=o.yaw;s.fitYaws=FRONT.includes(type)?[0]:[0,2,4,6];s.snow=SNOW(spec);s.role=s.role||(Q.dwellings[0]&&Q.dwellings[0].role)||null;return s};
   // the cache: a model a spec (its snow overlay a third of an amount at a time inside it)
   // (detail: drawn that many times finer, the same building (model.js PX.model); a model of its own in the cache)
-  const CACHE=new Map(),key=(k,s)=>k+JSON.stringify([s.type||s.kind,s.people||s.style,s.culture||'',s.seed|0,s.yaw|0,s.env||'',s.lv|0,s.fort==null?-1:s.fort,!!s.stilts,s.glow||'',!!s.capital,s.detail>1?s.detail|0:1,s.tents|0]);
+  const CACHE=new Map(),key=(k,s)=>k+JSON.stringify([s.type||s.kind,s.people||s.style,s.culture||'',s.seed|0,s.yaw|0,s.env||'',s.lv|0,s.fort==null?-1:s.fort,!!s.stilts,s.glow||'',!!s.capital,s.detail>1?s.detail|0:1,s.tents|0].concat(s.ring?['ring']:[]));
   const fine=(s,spec)=>{if(spec.detail>1)s.detail=spec.detail|0;return s};
   function cached(k,spec,make){const id=key(k,spec);let m=CACHE.get(id);if(!m){m=make();CACHE.set(id,m)}const a=SNOW(spec);
     return a?Object.assign({},m,{snow:PX.modelSeason(m,'snow',a)}):Object.assign({},m,{snow:null})}

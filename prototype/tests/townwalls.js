@@ -91,6 +91,15 @@ Kit.suite(({ok,info})=>{
     for(const z of walled){const p=plan(z);for(const g of p.gates){if((g.side==='N'||g.side==='S'?g.w:g.h)!==2)continue;n++;const [cx,cy]=p.px(g.x+g.w/2,g.y+g.h/2),[ux,uy]=O[g.side];
       for(const s of [-8,0,8,16]){const [qx,qy,d]=t.artRoadNear(AP,cx+ux*s,cy+uy*s),a=Math.abs((qy-cy)*ux-(qx-cx)*uy);if(d>12||a>2){bad.push(z.name+' '+g.side+' '+s+': '+(d>12?'none':a.toFixed(1)+' px'));break}}}}
     ok(n>20&&!bad.length,'each road painted straight through its gate’s middle ('+n+' gates a tile wide'+(bad.length?'; not: '+bad.slice(0,4).join(', '):'')+')')}
+   /* (a walled holding's centre without walls of its own (lots.js lotSpec ring; the owner, 2026-12-07: "remove the wall that
+      embeded in the holding buildings sprites": a keep's or a citadel's curtain and towers stood within the ring): its model as
+      an unwalled one's, every culture's keep, walled or a capital's citadel: its curtain left out, a cart and a crate in its yard
+      instead) */
+   {const sp=walled.map(z=>t.lotSpec(z,z.lots.find(l=>l.k==='centre')));ok(sp.every(q=>q.ring),'every walled holding’s centre drawn without walls of its own ('+sp.length+')');
+    const sig=q=>JSON.stringify(q.parts.map(p=>p.name).sort()),bad=[];
+    for(const culture of ['vale','karn','sylvan','ashgor'])for(const [type,x] of [['keep',{fort:2}],['citadel',{capital:true}]]){const b0={type,culture,seed:3},a=t.PX.buildingModelSpec(Object.assign({},b0,x,{ring:true}));
+      if(type==='keep'){if(sig(a)!==sig(t.PX.buildingModelSpec(Object.assign({},b0,{fort:0}))))bad.push(culture+' '+type)}else{const c=t.PX.buildingModelSpec(Object.assign({},b0,x)),N=new Set(c.parts.map(p=>p.name));if(!(a.parts.length<c.parts.length&&a.parts.every(p=>N.has(p.name)||/^[pb]\d+$/.test(p.name))))bad.push(culture+' capital')}}
+    ok(!bad.length,'its model as an unwalled one’s (every culture’s keep), a capital’s with its curtain left out'+(bad.length?'; not: '+bad.join(', '):''))}
    // (each gate between both its towers, but where a corner's stands a tile off one side, its tower there (MapPlan#stand; till
    // 2026-12-07 a side's tower took a gate's place and was then not raised either: 24 of 62 with one)
    {let n=0;const one=[];for(const z of walled){const p=plan(z);p.gates.forEach(g=>{n++;const W=g.side==='N'||g.side==='S'?g.w:g.h;

@@ -317,7 +317,7 @@
           Q.box('sp'+s,[s*(tr+5*k)-1.5,s*(tr+5*k)+1.5],[tv+3*k+tr+5*k,tv+3*k+tr+5*k+1],[0,Z(14)],'water',{thin:true});Q.round('po'+s,[s*(tr+5*k),tv+tr+11*k],4*k,[0,1],'stone',{form:'water'})}
         const bz=cz+3+Math.round(46*k*.12);Q.round('bc',[0,tv-5],2*k,[bz,bz+3*k],K.glow,{form:'cone',rise:2*k,mat:'gold',o:0,lip:0});
         for(const s of [-1,1])lantern(Q,o,'ln'+s,[s*8*k,8*k],Z(7));if(o.capital)for(const s of [-1,1])pod(Q,o,{n:'cq'+s,w:14,d:12,c:[s*36,10],z:12,ax:'u',R:7,dw,door:.5,lamp:false});
-        if(f||o.capital)walls(Q,-27*k,27*k,(o.capital?-56:-30),27*k,f||3,true,k)},
+        if(f||o.capital&&!o.ring)walls(Q,-27*k,27*k,(o.capital?-56:-30),27*k,f||3,true,k)},
 
       // --- 32 px: work places ---
       // a mine: a careful mouth into the hillside (rough rock, its crown mossed), framed by a portal of curved bark posts under a little
