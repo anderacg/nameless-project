@@ -33,6 +33,25 @@ window.ARENA=true;// (the battle screen's own rules, on its own field: tests/har
 //  held_draw 9134a480, moving_draw 2f7ba598, stunned 5b843c1b, rout 7bafb204, withdraw bfc4405c, firm_hold 5c865280, relocation
 //  b1cda155, crowding 2fb7986b, melee_mode 5ad6fdb9, cease_fire 985ff4d8, pounce_range f5f8e5f4, frame_dispatch 3f00a518; every
 //  other case gives its recorded value)
+// (re-recorded 2026-12-07, on purpose, on Linux Chromium, none for a battle rule. Leave: the owner's "Yes go with 2 but also fix
+//  the building slot to attach to the grid", their answer when step 2 was offered together with re-recording these six suites'
+//  values; read as leave for both, and told to them so. Re-recorded: its 20 cases that no longer gave the recorded value, each to
+//  the value it gives on this world. Two reasons. The moves noted above and not recorded then (the notes since its last record):
+//  moving_draw, relocation, frame_dispatch stand where those left them. And this batch's, which moved nearest, shooter_target,
+//  range_fallback, firing_arcs, shot_cycle, held_draw, stunned, withdraw, firm_hold, tired_movement, crowding, melee_mode,
+//  cease_fire, regeneration, pounce, pounce_range, manual_movement: every holding's own buildings stand in slots and its roads come
+//  in as streets along the grid (world/lots.js LOT_GRID, world/streets.js TownStreets), and these fights begin on that world: what
+//  begin draws before the game's number. Step 2 of the castle plans is in the same batch (world/mapplan.js MapPlan#bank, step) and
+//  moves none of the world's own fingerprints. No battle rule changed: battle/ringworks.js only keeps men off a gate's tower that
+//  is not drawn, at a siege on the map (the check below keeps it, and gives the old values). Checked: with this batch's rules off
+//  (the note over EXPECT in tests/worldprint.js) every case gives the value measured on 2026-12-07, above. Measured twice, the
+//  same. Each, old to new: nearest 6da42162 to 9728ef06; shooter_target ad528bd0 to ae6e1552; range_fallback cd49830b to 04d14e09;
+//  firing_arcs 85c88ca3 to 30233c61; shot_cycle 36571afe to 84df2e06; held_draw ed17dd1a to aaeabf42; moving_draw f63abee2 to
+//  2f7ba598; stunned 92589f81 to ac01a9fb; withdraw bdf246fc to 16da25aa; firm_hold 569f5d66 to cb8afce6; relocation a30c2def to
+//  b1cda155; tired_movement df31bb23 to 5ab1d363; crowding 2ed22e13 to c82228fd; melee_mode e96c05c9 to dd527113; cease_fire
+//  86d7dec2 to 35a22008; regeneration 520810df to abf0935f; pounce b630592d to 46f92003; pounce_range ccab137c to dea1ae06;
+//  manual_movement 96a8ce83 to a07a73e9; frame_dispatch 355a50f4 to 3f00a518. rout gives the recorded value again (moved in the
+//  notes above, and back with this world's).)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t.P,random0=Math.random,measure0=t.measureField,manual0=t.MANUAL_HERO,skills0=t.AUTOSK.on,blood0=t.BLOOD.on;
  // Group targeting owns near-opponent refresh; immediate defence bypasses crowd diversion. Assertions retain hit/target behavior.
  // (re-recorded 2026-10-19: a new skill, Woodcraft (6b911d6), in every character's skill table, which these snapshots hold; with it taken out every one matches as before: the battle's behaviour unchanged)
@@ -144,7 +163,7 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
  //  51273fc2, ordered_target 759241b4, firm_hold e924f014, relocation d17571a5, tired_movement 07bd9781, crowding 1d56ec57, melee_mode
  //  c92dc7f9, cease_fire c134e858, regeneration 69dc2e13, pounce b001f4d3, pounce_range e33a247e, manual_movement 4984728f,
  //  frame_dispatch 97dddc89, frame_gates 53086eaf)
- const expected={"nearest":"6da42162","shooter_target":"ad528bd0","range_fallback":"cd49830b","firing_arcs":"85c88ca3","shot_cycle":"36571afe","held_draw":"ed17dd1a","moving_draw":"f63abee2","stunned":"92589f81","rout":"952de036","withdraw":"bdf246fc","ordered_target":"6df27f48","firm_hold":"569f5d66","relocation":"a30c2def","tired_movement":"df31bb23","crowding":"2ed22e13","melee_mode":"e96c05c9","cease_fire":"86d7dec2","regeneration":"520810df","pounce":"b630592d","pounce_range":"ccab137c","manual_movement":"96a8ce83","frame_dispatch":"355a50f4","frame_gates":"b54a32a4"};
+ const expected={"nearest":"9728ef06","shooter_target":"ae6e1552","range_fallback":"04d14e09","firing_arcs":"30233c61","shot_cycle":"84df2e06","held_draw":"aaeabf42","moving_draw":"2f7ba598","stunned":"ac01a9fb","rout":"952de036","withdraw":"16da25aa","ordered_target":"6df27f48","firm_hold":"cb8afce6","relocation":"b1cda155","tired_movement":"5ab1d363","crowding":"c82228fd","melee_mode":"dd527113","cease_fire":"35a22008","regeneration":"abf0935f","pounce":"46f92003","pounce_range":"dea1ae06","manual_movement":"a07a73e9","frame_dispatch":"3f00a518","frame_gates":"b54a32a4"};
  const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
  const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
  const cases=['nearest','shooter_target','range_fallback','firing_arcs','shot_cycle','held_draw','moving_draw','stunned','rout','withdraw','ordered_target','firm_hold','relocation','tired_movement','crowding','melee_mode','cease_fire','regeneration','pounce','pounce_range','manual_movement','frame_dispatch','frame_gates'];

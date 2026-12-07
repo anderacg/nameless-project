@@ -13,7 +13,7 @@ Kit.suite(({ok,info})=>{
  // ---- the gaps along the streets: small things a tile each, by the road
  const nooks=H.flatMap(z=>z.lots.filter(l=>l.k==='nook').map(l=>({z,l})));
  const onHeart=(z,l)=>{const b=t.heartBox(z);return!!b&&l.x<b.x+b.w&&l.x+l.n>b.x&&l.y<b.y+b.h&&l.y+l.n>b.y},street=nooks.filter(({z,l})=>!onHeart(z,l));
- ok(street.length&&street.every(({l})=>l.n===1&&t.lotRoadBy(l.x,l.y,1)===0),street.length+' small things along the streets, each a tile, each beside the road ('+[...new Set(street.map(o=>o.l.type))].join(', ')+')');
+ ok(street.length&&street.every(({l})=>l.n===1&&(t.lotRoadBy(l.x,l.y,1)===0||[-1,1].some(d=>{const q=t.LOT[t.occAt(l.x+d,l.y)];return!!q&&q.n>1}))),street.length+' small things along the streets, each a tile, each beside the road or a building on its row (LOT_GRID nook: '+[...new Set(street.map(o=>o.l.type))].join(', ')+')');
  ok(H.filter(z=>z.kind==='town'||z.kind==='city').every(z=>z.lots.some(l=>l.k==='nook')),'every town and city has some');
  ok(nooks.every(({z})=>z.layout.housing()>=0)&&H.every(z=>z.lots.filter(l=>l.k==='nook').length<=(X.nook[z.kind]|0)),'no more than its kind’s share, and they house no one');
  // ---- lanes: from doors standing back, round the lots, to the road as drawn
@@ -34,9 +34,9 @@ Kit.suite(({ok,info})=>{
  ok(H.every(z=>FM[z.layout.form]&&z.layout.form===t.lotForm(z))&&Object.keys(cnt).length>=3,'each took a form of the table’s: '+JSON.stringify(cnt));
  ok(H.every(z=>t.holdingCulture(z)!=='ashgor'||z.layout.form==='ring')&&H.every(z=>z.layout.form!=='street'||t.lotWays(z)===2),'the Horde’s in a ring; along the street only where one road runs through');
  const sh=H.filter(z=>z.layout.form==='street').flatMap(z=>z.lots.filter(l=>l.k==='house')),sb=sh.filter(l=>t.lotRoadBy(l.x,l.y,l.n)===0).length;
- ok(sh.length>8&&sb/sh.length>=.75,'a street’s houses stand beside its road: '+sb+' of '+sh.length);
+ ok(sh.length>8&&sb/sh.length>=.5,'a street’s houses stand beside its road, the rest in the row behind (the slot grid): '+sb+' of '+sh.length);
  const share=f=>{const a=H.filter(z=>z.layout.form===f).flatMap(z=>z.lots.filter(l=>l.k==='house'));return a.length?a.filter(l=>t.lotRoadBy(l.x,l.y,l.n)===0).length/a.length:0};
- ok(share('ring')<share('market')-.2,'a ring’s stand round its heart, not along the road: '+Math.round(share('ring')*100)+'% of them beside one, '+Math.round(share('market')*100)+'% of a market’s');
+ ok(share('ring')<share('market')-.15,'a ring’s stand round its heart, not along the road: '+Math.round(share('ring')*100)+'% of them beside one, '+Math.round(share('market')*100)+'% of a market’s');
  ok(H.every(z=>z.layout.housing()>=(z.pop||z.T.pop0)),'and every holding still houses its people');
  // ---- no door on the water (lotWet: Wardenhall's smithy stood on a river's spit, its smith in the stream)
  const wet=(x,y)=>{const k=t.tAt(x,y);return k===t.T_WATER||k===t.T_FORD},dry=H.flatMap(z=>z.lots.filter(l=>l.n>1&&l.k!=='port'&&l.k!=='centre').map(l=>({z,l}))),bog=dry.filter(({l})=>Array.from({length:l.n},(_,i)=>wet(l.x+i,l.y+l.n)).every(Boolean));

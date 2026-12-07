@@ -347,7 +347,10 @@ function artGenPlan(P,mark,walls){const N=MW*MH,K=P.wk=new Uint8Array(N),Rv=WM.r
   const LS=[];for(const r of WM.roads){const k=r.kind==='road'?1:0;for(const l1 of r.line)for(const l0 of cutThrough(l1,boxes)){const l=wallLead(gateLead(l0,boxes),GW);if(l.length>=4)LS.push([soft(straightOn(offDeck(l,XE),XE,k,ramped,seg)),k,r.est?1:0])}}
   // (an end at a gate or at a bridge's end (a track from a bridge end, worldplace.js: met by the ramp) stays where it is)
   const mt=v=>Math.abs(v-Math.floor(v)-.5)<.02,brEnd=(x,y)=>{const e=mt(x)&&mt(y)&&XE.get(Math.floor(y)*MW+Math.floor(x));return!!e&&e[1]>=0&&e[0].kind==='bridge'};
-  joinEnds(LS,(x,y)=>brEnd(x,y)||boxes.some(b=>x>=b.x-G.yard&&x<=b.x+b.n+G.yard&&y>=b.y-G.yard&&y<=b.y+b.n+G.yard));for(const [l,k,e] of LS)for(let j=2;j<l.length;j+=2){seg(l[j-2]*TILE,l[j-1]*TILE,l[j]*TILE,l[j+1]*TILE,k);E[E.length-1]=e}
+  // (nor a track's end at its work's door, the corner under its lot: it stops there, another's track passing by is not its way.
+  // Bonepit's pasture, its track carried on across its own field)
+  const door=(x,y)=>Math.abs(x-Math.round(x))<.02&&Math.abs(y-Math.round(y))<.02&&typeof occAt==='function'&&occAt(Math.round(x),Math.round(y)-1)>0;
+  joinEnds(LS,(x,y)=>brEnd(x,y)||door(x,y)||boxes.some(b=>x>=b.x-G.yard&&x<=b.x+b.n+G.yard&&y>=b.y-G.yard&&y<=b.y+b.n+G.yard));for(const [l,k,e] of LS)for(let j=2;j<l.length;j+=2){seg(l[j-2]*TILE,l[j-1]*TILE,l[j]*TILE,l[j+1]*TILE,k);E[E.length-1]=e}
   for(let k=0;k<S.length;k+=5){const a=S[k],b=S[k+1],c=S[k+2],d=S[k+3],hw=Math.ceil(segW(S[k+4],0)*1.15)+2,n=Math.max(1,Math.ceil(Math.max(Math.abs(c-a),Math.abs(d-b))/3));
     for(let s=0;s<=n;s++)mark(Math.round(a+(c-a)*s/n)-hw,Math.round(b+(d-b)*s/n)-hw,2*hw+1,2*hw+1)}
   P.segs=Float32Array.from(S);P.segEst=Uint8Array.from(E);const B=P.box=new Uint8Array(N);

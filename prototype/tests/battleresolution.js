@@ -24,6 +24,20 @@
 //  measured on 2026-12-06, above. NOT re-recorded: the owner's leave was for the world's fingerprints; these wait for the owner's.
 //  As measured here, twice the same: field_loss cfebfb87, retreat_caught e3f63805, lord_win ddc5a384, monster_win c8e4cb0d,
 //  auto_win 19416223, auto_loss 6e0bdecd, auto_resolve b815c99d; every other case gives its recorded value)
+// (re-recorded 2026-12-07, on purpose, on Linux Chromium, none for a battle rule. Leave: the owner's "Yes go with 2 but also fix
+//  the building slot to attach to the grid", their answer when step 2 was offered together with re-recording these six suites'
+//  values; read as leave for both, and told to them so. Re-recorded: its 6 cases that no longer gave the recorded value, each to
+//  the value it gives on this world. Two reasons. The moves noted above and not recorded then (the notes since its last record):
+//  auto_loss stands where those left it. And this batch's, which moved field_win, retreat_caught, lord_win, auto_win, auto_resolve:
+//  every holding's own buildings stand in slots and its roads come in as streets along the grid (world/lots.js LOT_GRID,
+//  world/streets.js TownStreets), and these fights begin on that world: what begin draws before the game's number. Step 2 of the
+//  castle plans is in the same batch (world/mapplan.js MapPlan#bank, step) and moves none of the world's own fingerprints. No
+//  battle rule changed: battle/ringworks.js only keeps men off a gate's tower that is not drawn, at a siege on the map (the check
+//  below keeps it, and gives the old values). Checked: with this batch's rules off (the note over EXPECT in tests/worldprint.js)
+//  every case gives the value measured on 2026-12-07, above. Measured twice, the same. Each, old to new: field_win 98c9efc2 to
+//  9c47c874; retreat_caught 24cdfedb to c1315589; lord_win a3fb8d89 to 0ae62c6e; auto_win b8ae0ea8 to a16dde07; auto_loss 79c3b1d6
+//  to 6e0bdecd; auto_resolve 0a6c08bd to acb3e1a3. field_loss, monster_win give the recorded value again (moved in the notes above,
+//  and back with this world's).)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t.P,W=t.W,originalRandom=Math.random,live0=t.WorldCombat.live,measure0=t.measureField,view0=[t.BVW,t.BVH];
   // (monster_win re-recorded 2026-10-21 S4: story and content systems on named streams, seeded per world and per game (owner accepted once); the estates' sort keys drawn before sorting: a beast's loot is rolled on the 'monsters' stream (world/monsters.js
   // monsterLoot), not Math.random; with the streams switched back to Math.random it is c95d35c7 as before, and every other case is
@@ -194,7 +208,7 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   //  field_win 29808af7, field_loss 55be19f1, retreat_away b153f3e5, retreat_caught 124c7884, carried_retreat 59f4f9b6, tournament_win
   //  aed93b18, tournament_loss a8c55aa8, siege_win 67a22594, siege_loss 02195ec0, lord_win 83efe0ae, lord_loss 82859d4b, monster_win
   //  8b112ce7, auto_win 703c81f7, auto_loss 5f44103d, auto_resolve d7b0ced7)
-  const REC={field_win:'98c9efc2',field_loss:'3c087e14',retreat_away:'1acdd199',retreat_caught:'24cdfedb',carried_retreat:'5cc87e10',tournament_win:'3549e6a5',tournament_loss:'a23ae9a3',siege_win:'f2ace5ba',siege_loss:'d6934e07',lord_win:'a3fb8d89'/* (re-recorded 2026-11-01, on purpose: a lord you do not know changes his mind quietly (relations.js Relations.change; the owner: "I randomly get to know lords that I'm not even met yet"), so the beaten lord's “thinks less of you” is no longer in the log. Proof: that guard taken out gives fd9d15a9 again. Was fd9d15a9) */,lord_loss:'d92a33dd',monster_win:'477444a1',auto_win:'b8ae0ea8',auto_loss:'79c3b1d6',auto_resolve:'0a6c08bd'};
+  const REC={field_win:'9c47c874',field_loss:'3c087e14',retreat_away:'1acdd199',retreat_caught:'c1315589',carried_retreat:'5cc87e10',tournament_win:'3549e6a5',tournament_loss:'a23ae9a3',siege_win:'f2ace5ba',siege_loss:'d6934e07',lord_win:'0ae62c6e'/* (re-recorded 2026-11-01, on purpose: a lord you do not know changes his mind quietly (relations.js Relations.change; the owner: "I randomly get to know lords that I'm not even met yet"), so the beaten lord's “thinks less of you” is no longer in the log. Proof: that guard taken out gives fd9d15a9 again. Was fd9d15a9) */,lord_loss:'d92a33dd',monster_win:'477444a1',auto_win:'a16dde07',auto_loss:'6e0bdecd',auto_resolve:'acb3e1a3'};
   // (field_loss and auto_loss re-recorded 2026-11-11, on purpose: a band strips you as it takes you (world/captivity.js CAPTIVITY.band.strip,
   //  ca9d60c; the owner: "when you captured by bandits normally you'll lose all your golds or inventories"): your gold in these two is the
   //  quarter you hid, 50 of 200, the rest and your spare gear taken (took). Were field_loss e6c2d381, auto_loss 918cfb3d; checked: with

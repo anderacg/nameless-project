@@ -53,7 +53,7 @@ class RingWorks extends WallRules{
   /* (a gate: its half tiles on the ring's line, its strength, and its face: the middle of its outer side (x, y), the way out (nx,
      ny), half its width along the wall. An open way: its tile's, barred) */
   gate(g){const p=this.plan,S=p.S,ns=g.side==='N'||g.side==='S',len=ns?g.w:g.h,tiles=[],k=this.n*this.cs,[nx,ny]={N:[0,-1],S:[0,1],W:[-1,0],E:[1,0]}[g.side];let mx=0,my=0;
-    for(let i=0;i<len;i++){const [x,y]=p.row(g.side,g.a+i,0);tiles.push(y*S+x);const m=this.mid(x,y);mx+=m.x/len;my+=m.y/len}
+    for(let i=0;i<len;i++){const [x,y]=p.row(g,g.a+i,0);tiles.push(y*S+x);const m=this.mid(x,y);mx+=m.x/len;my+=m.y/len}
     const hp=SIEGE_WALL.hp[this.w]||SIEGE_WALL.hp[1];return{of:g,side:g.side,tiles,hp,hp0:hp,open:false,x:mx+nx*k/2,y:my+ny*k/2,nx,ny,half:len*k/2}}
   bar(w){const p=this.plan,S=p.S,[x,y]=p.spot(w),tiles=[],k=this.n*this.cs,m=this.mid(x+.5,y+.5),t=this.a.field(this.t),dx=m.x-t.x,dy=m.y-t.y,ns=Math.abs(dy)>=Math.abs(dx),nx=ns?0:Math.sign(dx)||1,ny=ns?Math.sign(dy)||1:0;
     for(const [i,j] of [[0,0],[1,0],[0,1],[1,1]])if(x+i<S&&y+j<S&&p.full[(y+j)*S+x+i])tiles.push((y+j)*S+x+i);
@@ -72,7 +72,9 @@ class RingWorks extends WallRules{
     const oc=this.oct=new Uint8Array(S*S),on=new Map();for(const o of p.octs||(p.octs=DefenceArt.octas(p))){const own=[];
       for(let hy=Math.floor((o.y-o.a)/16);hy*16<o.y+o.a;hy++)for(let hx=Math.floor((o.x-o.a)/16);hx*16<o.x+o.a;hx++){const i=hy*S+hx;if(hx>=0&&hy>=0&&hx<S&&hy<S&&DefenceArt.inOcta(o,hx*16+8,hy*16+8)){oc[i]=1;own.push(i)}}
       const w=own.filter(i=>K[i]===1);if(w.length)for(const i of own)if(!K[i]){K[i]=1;on.set(i,w)}}
-    for(const q of p.towers)if(K[q.y*S+q.x])K[q.y*S+q.x]=2;for(let i=0;i<S*S;i++)if(K[i]===1&&p.block[i])K[i]=2;for(const g of this.gates)for(const i of g.tiles)K[i]=3;
+    // (a tower's top: but south of an east or west gate, where none is drawn: the walk's own height there (the owner's west gate
+    // at Ashford, 2026-12-07: its men stood a tower's height over a bare wall))
+    const top=q=>!Defences.gateEnd(p,q);for(const q of p.towers)if(K[q.y*S+q.x]&&top(q))K[q.y*S+q.x]=2;for(let i=0;i<S*S;i++)if(K[i]===1&&p.block[i]&&top(p.towers[p.block[i]-1]))K[i]=2;for(const g of this.gates)for(const i of g.tiles)K[i]=3;
     for(let i=0;i<S*S;i++){const k=K[i],hx=i%S,hy=(i-hx)/S;if(!k)continue;if(k===3){this.cells(hx,hy,c=>{T.built[c]=1});continue}if(k===4){this.cells(hx,hy,c=>{Z[c]=1});continue}
       let g=0;if(on.has(i))for(const j of on.get(i))this.cells(j%S,(j-j%S)/S,c=>{g=Math.max(g,this.g0[c])});else this.cells(hx,hy,c=>{g=Math.max(g,T.lvl[c])});this.cells(hx,hy,c=>{U[c]=1;T.built[c]=0;T.kind[c]=TKIND.open;T.road[c]=0;T.lvl[c]=g+this.L;T.lift[c]=k===2?this.towerAt(i).z:this.z})}
     // (its moat (world/mapplan.js MapPlan#ditch): water waded slowly (a ford's: the field's deep water is no way at all, and a

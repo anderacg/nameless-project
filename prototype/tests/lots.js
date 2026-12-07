@@ -38,7 +38,7 @@ try{
    if(!hit&&!E.some(r=>{const e=r.path[r.path.length-1],ex=e%MW,ey=(e-ex)/MW;return r.est===z.name&&[[l.x,l.y],...(l.plots||[])].some(([px,py],k)=>{const n=k?1:l.n;return ex>=px-1&&ex<=px+n&&ey>=py-1&&ey<=py+n})}))miss.push(z.name+' '+l.k)}
   // (a miss whose fields and building no free ground its people walk to joins to a road: hemmed in by its holding's buildings, the
   // water and the peaks, no track can be laid: INFO)
-  const hemmed=s=>{const [zn,k]=s.split(' '),z=t.townBy(zn),l=t.lotAt(z,k),own=[];t.lotTiles(l,(x,y)=>own.push(y*MW+x));for(const [x,y] of l.plots||[])own.push(y*MW+x);
+  const hemmed=s=>{const c=s.lastIndexOf(' '),zn=s.slice(0,c),k=s.slice(c+1),z=t.townBy(zn),l=t.lotAt(z,k),own=[];t.lotTiles(l,(x,y)=>own.push(y*MW+x));for(const [x,y] of l.plots||[])own.push(y*MW+x);
    const free=i=>{const x=i%MW,y=(i-x)/MW;return t.passable(K[i])&&!way(i)&&!t.occAt(x,y)&&t.walkTo(z,x,y)},seen2=new Set(),q2=[];for(const o of own)for(const s2 of [1,-1,MW,-MW])if(free(o+s2)&&!seen2.has(o+s2)){seen2.add(o+s2);q2.push(o+s2)}
    for(let a=0;a<q2.length;a++){const i=q2[a];for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){const j=i+c+b*MW;if((b||c)&&!seen2.has(j)&&(!b||!c||t.passable(K[i+c])&&t.occAt((i+c)%MW,(i+c-(i+c)%MW)/MW)<=0&&t.passable(K[i+b*MW])&&t.occAt((i+b*MW)%MW,(i+b*MW-(i+b*MW)%MW)/MW)<=0)){if(way(j)&&K[j]===t.T_ROAD)return false;if(free(j)){seen2.add(j);q2.push(j)}}}}return true};
   const left=miss.filter(hemmed);miss.splice(0,miss.length,...miss.filter(s=>!left.includes(s)));if(left.length)info('estates no track can reach, hemmed in by their holding’s buildings and the water: '+left.join(', '));

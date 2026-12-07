@@ -66,7 +66,12 @@ try{
    ok(soft===128&&hard===255,'a tree faded: over another\'s man behind it too it shows at '+(soft/255).toFixed(2)+' (a building\'s like whole, '+(hard/255).toFixed(2)+')')}}
  // ---- an enemy band in the deep wood: the crowns before it fade as over yours (WDEPTH.fade)
  // (a spot of the wood where crowns stand before its men: looked for among a few, its men's places their own)
- {park();const b=t.bandits[0];b.n=12;b.fight=null;P.dir=-1;let L=null,R=null;
+ // (a band whose march puts one man on its own line, where its box is looked for, no other man's box over his (each is faded by
+ //  his own feet): which of the world's bands that is, is their make; the first's four kinds of men march either side of its
+ //  line, 2026-12-07)
+ {P.dir=-1;const [x0,y0]=deep[0],alone=b=>{const m=D.boxes.filter(q=>q[4]===b.y);return m.length===1&&!D.boxes.some(q=>q!==m[0]&&q[0]<=m[0][2]&&q[2]>=m[0][0]&&q[1]<=m[0][3]&&q[3]>=m[0][1])};
+  const b=t.bandits.slice(0,12).find(b=>{const n0=b.n;park();b.n=12;b.fight=null;P.x=x0*TILE+8+30;P.y=(y0+1)*TILE+12;b.x=x0*TILE+8;b.y=y0*TILE+7;settle();const on=alone(b);if(!on)b.n=n0;return on})||t.bandits[0];
+  park();b.n=12;b.fight=null;let L=null,R=null;
   for(const [x,y] of deep.filter((q,i)=>i%Math.max(1,Math.floor(deep.length/10))===0)){P.x=x*TILE+8+30;P.y=(y+1)*TILE+12;b.x=x*TILE+8;b.y=y*TILE+7;const by=b.y;
    L=look(b,by,()=>{b.x=-999},()=>{b.x=x*TILE+8});if(!L)continue;const m=front(L.box,by);let inM=0,cov=0,bad=0,free=0;for(const p of L.px){const i=p*4;if(m.has(p)){inM++;if(near(L.on,L.off,L.z,i))cov++;else bad++}else if(!same(L.on,L.off,i))free++}
    R={inM,cov,bad,free};if(inM>15)break}

@@ -179,7 +179,9 @@ class DefenceArt{
        a gate a bridge across it, toward the gate. Laid on the ground, before all that stands by its tile's north edge) */
     const M=L.moat;if(M){
       // (how far a point is out of its wall's outer face, plan px: its box's, a wide plan's two half tiles out of its shape's; a cut corner's aslant, MapPlan#widen diags)
-      const B=L.B,X0=(B.x0-2)*T,X1=(B.x1+3)*T,Y0=(B.y0-2)*T,Y1=(B.y1+3)*T,dg=L.diags||[],out=(px,py)=>{let d=Math.max(X0-px,px-X1,Y0-py,py-Y1);for(const q of dg)d=Math.max(d,(q.c*T-2*T-q.sx*(px-q.x*T)-q.sy*(py-q.y*T))/Math.SQRT2);return d};
+      const B=L.B,X0=(B.x0-2)*T,X1=(B.x1+3)*T,Y0=(B.y0-2)*T,Y1=(B.y1+3)*T,dg=L.diags||[],out=(px,py)=>{let d=Math.max(X0-px,px-X1,Y0-py,py-Y1);for(const q of dg)d=Math.max(d,(q.c*T-2*T-q.sx*(px-q.x*T)-q.sy*(py-q.y*T))/Math.SQRT2);
+        // (a step's (MapPlan#stepped bites): out of its three walls' faces, each a tile within its box, open to its side)
+        for(const q of L.bites||[]){const a=px-(q.x0+2)*T,e=(q.x1-1)*T-px,n=py-(q.y0+2)*T,s=(q.y1-1)*T-py;d=Math.max(d,q.side==='N'?Math.min(a,e,s):q.side==='S'?Math.min(a,e,n):q.side==='W'?Math.min(n,s,e):Math.min(n,s,a))}return d};
       for(const q of new MoatArt(L,env,out).pieces())this.pieces.push(q)}
     // (its towers that stand: each one's row, the wall it stands in, how far out of it and how high)
     // (on a wide plan a tower stands on its whole tile of the map: T its side, (x, y) its first tile)
@@ -230,7 +232,7 @@ class DefenceArt{
     for(const i of skip){const x=i%W,y=(i/W)|0,r=rowAt(x,y),v=Math.floor(hs(x,y,S.seed+33)*3);put(DefenceArt.mod([r.key,face(r),env].join()+'|d'+v,96,env,face(r),walk(r),box=>PX.DEFENCE.debris({T,z:r.z,v},box)),x*T,y*T,y*T+1,null,'rubble')}
     // (its towers, each whole, by its row's recipe; none south of an east or west gate; the holder's banner, his realm's device on
     // it, on the two beside a north or south gate; his standard on its great tower's top)
-    for(const c of tw){const q=c.q,w=c.wall;if(L.gates.some(g=>(g.side==='W'||g.side==='E')&&q.gate&&q.y===g.y+g.h&&q.x>=g.x&&q.x<g.x+g.w))continue;
+    for(const c of tw){const q=c.q,w=c.wall;if(Defences.gateEnd(L,q))continue;
       const ban=c.ban=!!c.row.banner&&q.gate&&L.gates.some(g=>(g.side==='N'||g.side==='S')&&q.x>=g.x-1&&q.x<=g.x+g.w&&q.y>=g.y&&q.y<g.y+g.h);
       const feet=c.y*T+c.T+c.out+.2;
       // (its door toward you at its walk's height, a frame of stone round it (the owner, 2026-12-07, a picture of a tower in its wall:

@@ -22,6 +22,17 @@ window.ARENA=true;// (the battle screen's own rules, on its own field: tests/har
 //  with and without it. Checked: with the roads not led (the note over EXPECT in tests/worldprint.js) every case gives the value
 //  measured on 2026-12-06, above. NOT re-recorded: the owner's leave was for the world's fingerprints; these wait for the owner's.
 //  As measured here, twice the same: attack 1a6d033f, orders 6cb894b3; every other case gives its recorded value)
+// (re-recorded 2026-12-07, on purpose, on Linux Chromium, none for a battle rule. Leave: the owner's "Yes go with 2 but also fix
+//  the building slot to attach to the grid", their answer when step 2 was offered together with re-recording these six suites'
+//  values; read as leave for both, and told to them so. Re-recorded: its 2 cases that no longer gave the recorded value, each to
+//  the value it gives on this world. Two reasons. The moves noted above and not recorded then (the notes since its last record):
+//  orders stands where those left it. And this batch's, which moved attack: every holding's own buildings stand in slots and its
+//  roads come in as streets along the grid (world/lots.js LOT_GRID, world/streets.js TownStreets), and these fights begin on that
+//  world: what begin draws before the game's number. Step 2 of the castle plans is in the same batch (world/mapplan.js
+//  MapPlan#bank, step) and moves none of the world's own fingerprints. No battle rule changed: battle/ringworks.js only keeps men
+//  off a gate's tower that is not drawn, at a siege on the map (the check below keeps it, and gives the old values). Checked: with
+//  this batch's rules off (the note over EXPECT in tests/worldprint.js) every case gives the value measured on 2026-12-07, above.
+//  Measured twice, the same. Each, old to new: attack 21ff1d99 to 325e955e; orders 5a73151e to 6cb894b3.)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t.P,random0=Math.random,measure0=t.measureField;
   // line_drag reviewed after the ranged-facing fix: hero moveTo receives the ghost's face, not turn:false.
   // Attack/orders messages now identify the enemy formation by its safe group name.
@@ -51,7 +62,7 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   //  that holds them (every case begins a soldier's game): none. Crossings kept apart (babc4ed, 2026-12-05; world/worldplace.js
   //  placeApart): the world these fights begin on moved, 74 crossings for 94 and the roads with them: attack, orders. Were move d888f4e9,
   //  attack f3d329d3, own_icon 5db3fe6e, orders 1d6414ea, touch 1e22ee24)
-  const expected={"pick":"723f5db6","select":"2b845867","boxes":"ee514f7a","control_groups":"e621bf86","move":"6f0f21e3","queue":"bfed0aaf","attack":"21ff1d99","own_icon":"10e06120","orders":"5a73151e","flags":"9037748f","formations":"598705cc","line_drag":"10a5c3fc","deployment":"6d667ed5","empty":"b7f1987a","pointer_select":"9699bae8","pointer_orders":"2d1c35c9","pointer_line":"05c3e722","touch":"afb8f28e","keyboard":"b5056072"};
+  const expected={"pick":"723f5db6","select":"2b845867","boxes":"ee514f7a","control_groups":"e621bf86","move":"6f0f21e3","queue":"bfed0aaf","attack":"325e955e","own_icon":"10e06120","orders":"6cb894b3","flags":"9037748f","formations":"598705cc","line_drag":"10a5c3fc","deployment":"6d667ed5","empty":"b7f1987a","pointer_select":"9699bae8","pointer_orders":"2d1c35c9","pointer_line":"05c3e722","touch":"afb8f28e","keyboard":"b5056072"};
   const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
   const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
   const methods=['moveTo','attack','queueTo','hold','withdraw','setWalk','setFlag','setForm','setRun'],original={},calls=[];

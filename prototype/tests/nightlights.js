@@ -32,7 +32,9 @@ Kit.suite(({ok,info})=>{
   ok(mine().every(L=>L.x>-60&&L.x<t.VW+60&&L.y>-60&&L.y<t.VH+90),'every one on the screen');
   const lit=dark1=>{dark(dark1);frame();return kind('b').reduce((a,L)=>a+L.s,0)};
   const fade=[0,.3,.5,.8,1].map(lit);
-  ok(fade[0]===0&&fade.every((v,i)=>!i||v>=fade[i-1])&&fade[1]<fade[4]&&fade[2]<fade[4],'at dusk they come on one by one ('+fade.map(v=>v.toFixed(1)).join(', ')+')');
+  // (which of them come on late is a hash of their lots' ids: some on and not all at a step between is the check. With the lots on
+  //  the grid (2026-12-07) the six in view are all on by half dark, where it asked that some were still off then)
+  ok(fade[0]===0&&fade.every((v,i)=>!i||v>=fade[i-1])&&fade.some(v=>v>0&&v<fade[4]),'at dusk they come on one by one ('+fade.map(v=>v.toFixed(1)).join(', ')+')');
   // ---- the cap: no more than most, and room left for the fires
   {N.most=3;dark(1);frame();const n=mine().length;N.most=most0;F.lights=N.keep+2;frame();const m=mine().length;F.lights=cap0;
    ok(n===3&&m<=2,'the cap holds: '+n+' at most 3; '+m+' with the queue\'s room for fires kept')}

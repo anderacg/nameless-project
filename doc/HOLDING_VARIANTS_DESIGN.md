@@ -87,6 +87,16 @@ Built smaller than the table: a heart and three forms, by kind, culture and road
 - Each culture's own hall as its centre on the map (`centres:{}` is still empty in `engine/build-*.js`).
 - A harbour gate; one real gatehouse for every walled holding.
 
+### The slot grid (2026-12-07)
+
+The owner: "fix the building slot to attach to the grid and all components or objects should be in grid and make sure it looks compact  in grid". Status: built.
+- Every house and work within a holding stands in a slot: cells 2 tiles wide from the centre, rows 3 apart, a lane between rows (`world/lots.js` `LOT_GRID`).
+- Slots fill from the heart out and side by side; small things stand beside a building on its front row; works outside stand on the cells where their land gives one.
+- Each road comes in as a street along the grid (`world/streets.js`).
+- By hand a building snaps into the nearest slot, and the free slots are shown.
+- The forms of §2 still choose the heart and how far a holding stretches along its road (`far`), but they tell less apart than before: the grid decides most of where a building stands. The castle plans (doc/CASTLE_LAYOUT_DESIGN.md step 3) put their slots on this grid.
+- Details and numbers: `prototype/README.md` "Slots on a grid".
+
 ## 3. Gates drawn in layers, and what blocks
 
 **Measured, 2026-12-06** (the 19 walled holdings of seed 1, 76 ways in: 25 gates north or south, 29 east or west, 22 open ways; probe `tests/zzgate.js`, not committed):

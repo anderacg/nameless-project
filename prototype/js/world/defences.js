@@ -30,6 +30,9 @@ class Defences{
       // (its place along its side: its middle's turn from the side's own way, clockwise)
       runs.push({k:'wall',side,tiles,turn:(ang(cx,cy)-O.indexOf(side)*Math.PI/4+3*Math.PI)%(2*Math.PI)})}
     for(const side of O){const on=runs.filter(r=>r.side===side).sort((a,b)=>a.turn-b.turn);on.forEach((r,n)=>add({name:side+(on.length>1?n+1:''),k:'wall',side,tiles:r.tiles}))}}
+  // (a gate's tower south of an east or west gate: no tower is drawn there, the wall's end stands over the gate's way
+  // (gfx/scenedraw.js DefenceArt), so no one stands on a tower's top there (battle/ringworks.js))
+  static gateEnd(L,q){return !!q.gate&&L.gates.some(g=>(g.side==='W'||g.side==='E')&&q.y===g.y+g.h&&q.x>=g.x&&q.x<g.x+g.w)}
   constructor(lay,wall,cul){this.lay=lay;this.wall=wall;this.cul=cul||'vale'}
   // (its pieces of a type of their own: its holding's def, {a piece's name: its type}; saved with it (world/holding.js). ownKey:
   // for what is kept by its look)

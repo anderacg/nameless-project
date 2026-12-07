@@ -198,9 +198,12 @@ function scaffold(poles,x0,x1,Y,top,seed){const u=1/sceneRes(),S=SCAFFOLD;
 function smokePuffs(x,y){const now=performance.now()/1000,u=1/sceneRes();
   for(let i=0;i<8;i++){const ph=(now*.35+i/8)%1,q=v=>Math.round(v/u)*u,px=q(x-1+Math.sin(ph*6+i)*3+ph*5),py=q(y-ph*20),s=(ph<.3?2:3)*u,dk=ph<.3;ctx.globalAlpha=(1-ph)*.6;
     rect(ctx,dk?'#4a4440':'#7a7470',px,py+u,s+2*u,s);rect(ctx,dk?'#5e5854':'#948e88',px+u,py,s,u)}ctx.globalAlpha=1}
-// placing a building by hand: its ghost under the pointer, its tiles green where it may stand and red where not
+// placing a building by hand: its ghost under the pointer, its tiles green where it may stand and red where not; a holding's own
+// building's free slots outlined (LOT_GRID, lots.js placeSlots), the pointer there or not: a phone has none till you touch
 function drawPlace(cam){
-  const pl=G.place,t=townBy(pl.town);if(!t||!G.mouse.in)return;const n=pl.n,N=n*TILE,{x,y}=placeAt(G.cam.x+G.mouse.x,liftGround(G.cam.x+G.mouse.x,G.cam.y+G.mouse.y).y,n),ok=placeOk(t,pl.k,x,y,n),X=x*TILE-cam.x,Y=y*TILE-cam.y;
+  const pl=G.place,t=townBy(pl.town);if(!t)return;
+  if(pl.slots){const M=pl.n*TILE;ctx.fillStyle='rgba(120,220,110,.12)';ctx.strokeStyle='rgba(120,220,110,.6)';ctx.lineWidth=1;for(const [sx,sy] of pl.slots){const X=sx*TILE-cam.x,Y=sy*TILE-cam.y;if(X>VW||Y>VH||X+M<0||Y+M<0)continue;ctx.fillRect(X,Y,M,M);ctx.strokeRect(X+.5,Y+.5,M-1,M-1)}}
+  if(!G.mouse.in)return;const n=pl.n,N=n*TILE,{x,y}=placeAt(G.cam.x+G.mouse.x,liftGround(G.cam.x+G.mouse.x,G.cam.y+G.mouse.y).y,n,t,pl.k),ok=placeOk(t,pl.k,x,y,n),X=x*TILE-cam.x,Y=y*TILE-cam.y;
   if(!pl._s){const s={culture:holdingCulture(t),people:t.races[0],seed:pl.seed,env:climAt(t.x,t.y)},b=PX.MODEL_SIZES.types[pl.type]?PX.buildingModel({...s,type:pl.type}):PX.clusterModel({...s,kind:pl.type});pl._s=b.img}
   ctx.fillStyle=ok?'rgba(120,220,110,.28)':'rgba(230,90,80,.32)';ctx.fillRect(X,Y,N,N);ctx.globalAlpha=.75;const [bx,by,bn]=lotDrawBox({k:pl.k},X,Y+N,N);ctx.drawImage(pl._s,bx,by,bn,bn);ctx.globalAlpha=1;// (as it will stand: drawLot's box)
   ctx.strokeStyle=ok?'#78dc6e':'#e65a50';ctx.lineWidth=1;ctx.strokeRect(X+.5,Y+.5,N-1,N-1);

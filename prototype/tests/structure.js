@@ -86,7 +86,9 @@ try{
  // ---- monsters are data; the dragon is a mythic one
  t.act('begin','soldier');G.quietEvents=true;
  ok((0,eval)('typeof W.dragon')==='undefined'&&(0,eval)('typeof updateDragon')==='undefined'&&t.MONSTERS.dragon.mythic,'no dragon special case: it is MONSTERS.dragon, with mythic rules');
- W.monsters=[];W.mythic={dragon:{back:G.day}};t.mythicDay();const D=t.mythicOf('dragon')||(t.mythicDay(),t.mythicOf('dragon'));
+ // (its lair is drawn at random, 160 draws a day: about one day in twenty finds none (measured, 280 of 300), and the game tries
+ // again two days on. Here: six days)
+ W.monsters=[];let D=null;for(let k=0;k<6&&!D;k++){W.mythic={dragon:{back:G.day}};t.mythicDay();D=t.mythicOf('dragon')}
  ok(D&&D.id==='dragon','it appears on its day ('+(D?'near '+t.nearestOf(D,t.TOWNS).name:'not yet')+')');
  const g0=P.gold,r0=P.renown;G.mode='world';G.modal=false;t.startMonster(D);t.concludeEncounter(true,{},1,true,['dragon']);
  ok(!W.monsters.includes(D)&&P.gold>=g0+t.MONSTERS.dragon.mythic.hoard.gold&&P.renown>=r0+t.MONSTERS.dragon.mythic.hoard.renown,'slaying it pays its hoard ('+(P.gold-g0)+' gold)');

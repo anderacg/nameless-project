@@ -51,16 +51,20 @@ class MapPlan{
     // (a round wall: eight sides, its corners cut TOWN_WALL.oct of its shorter side deep, an odd count of half tiles as a city's)
     const deep=b=>{const n=Math.min(b.x1-b.x0+1,b.y1-b.y0+1);return oct?Math.max(3,Math.round(n*2*X.oct)|1):TR.corners?Math.min(SETTLEMENT.cut[t.kind]||0,n>>1):0};
     // (a building of its own left in its line once it is grown, moved and cut: held too, and laid again, TOWN_WALL.hold times at most)
-    this.more=[];for(let n=0;;n++){let b=this.box(),g=0;for(;g<=X.grow&&!this.has(this.form(b,deep(b)));g++)b={x0:b.x0-1,y0:b.y0-1,x1:b.x1+1,y1:b.y1+1};
+    this.more=[];for(let n=0;;n++){this.steps=[];let b=this.box(),g=0;for(;g<=X.grow&&!this.has(this.form(b,deep(b)));g++)b={x0:b.x0-1,y0:b.y0-1,x1:b.x1+1,y1:b.y1+1};
       let cut=g>X.grow?0:deep(b);b=this.off(b,cut);const h0=this.held,w0=this.wetOut,d=this.dryOff(b,cut);
       // (set off the water: its corners cut again by its new size, grown again a tile or two till that shape holds its
       // buildings; else where it was (2026-12-06: Elderglen's grew six tiles a side, its cut corners on its neighbours' fields))
       if(d!==b){let e=d;const ok=q=>!cut||this.has(this.form(q,deep(q)));for(let k=0;k<TOWN_WALL.dry.grow&&!ok(e);k++)e={x0:e.x0-1,y0:e.y0-1,x1:e.x1+1,y1:e.y1+1};
-        if(ok(e)){b=e;if(cut)cut=deep(b)}else{this.held=h0;this.wetOut=w0;this.dry=null}}
+        if(ok(e)){b=e;if(cut)cut=deep(b)}else{this.held=h0;this.wetOut=w0;this.dry=null}
+        // (grown so, a side may lie on a road it was moved off before: moved off it again, as its water allows
+        // (2026-12-07: Elderglen's west side, two hamlets' track along it for eight tiles, each an open way))
+        if(b===e)b=this.off(b,cut,true)}
       // (a cut corner a road crosses: square; a square one a road clips, running round it on its line and never in: cut
       // TOWN_WALL.clip deep, the road left outside it, where it still holds its buildings. Laid again; then once more square
       // where a road crosses a corner so cut)
       const cs=(r,was)=>[0,1,2,3].map(k=>{const c0=Array.isArray(was)?was[k]:was;return r.bad.includes(k)?0:r.clip.includes(k)&&!c0?X.clip:c0});
+      cut=this.bank(b,cut);this.step(b,cut);
       let r=this.lay(b,cut);if(r.bad.length||r.clip.length){let c2=cs(r,cut);if(!this.has(this.form(b,c2)))c2=cs({bad:r.bad,clip:[]},cut);
         r=this.lay(b,c2);if(r.bad.length)this.lay(b,cs({bad:r.bad,clip:[]},c2))}
       const hit=n<X.hold?this.inLine():[];if(!hit.length)break;this.more.push(...hit)}
@@ -70,7 +74,7 @@ class MapPlan{
     // wade: map.js walkTile) is a way in too: shut with its gates)
     const R=this.rim,S=this.S,shut=new Set(),open=new Set(this.gaps),line=new Set(),pass=new Set(this.pass);
     for(let i=0;i<S*S;i++)if(this.full[i]){const w=this.tile(i%S,(i/S)|0);if(w<0||!walkTile(w))continue;line.add(w);if(this.ring[i]&&!pass.has(w)||MapPlan.built(w))shut.add(w)}
-    for(const q of this.gates){const ns=q.side==='N'||q.side==='S';for(let i=0;i<(ns?q.w:q.h);i++)open.add(this.tile(...this.row(q.side,q.a+i,0)))}
+    for(const q of this.gates){const ns=q.side==='N'||q.side==='S';for(let i=0;i<(ns?q.w:q.h);i++)open.add(this.tile(...this.row(q,q.a+i,0)))}
     for(const w of open)shut.delete(w);for(const w of line)if(!shut.has(w))open.add(w);this.shut=[...shut];this.open=[...open];this.box={x0:this.ox+(R.x0>>1),y0:this.oy+(R.y0>>1),x1:this.ox+(R.x1>>1),y1:this.oy+(R.y1>>1)};this.moat=this.ditch()}
   /* (its moat, or null (the owner, 2026-12-07: "build a moat ... Dont fix to these holdings just randomly select"): a holding of
      TOWN_WALL.moat.wall walls or better has one by a hash of its place, under moat.share. Every tile of the country beside its
@@ -89,18 +93,66 @@ class MapPlan{
     const wet=v=>tiles[v]===T_WATER||tiles[v]===T_FORD,n4=v=>{const x=v%MW,y=(v-x)/MW;return[x>0?v-1:-1,x<MW-1?v+1:-1,y>0?v-MW:-1,y<MH-1?v+MW:-1].filter(u=>u>=0)};
     const fill=new Set();for(const v of water)for(const u of n4(v))if(!water.has(u)&&!bridge.has(u)&&!line.has(u)&&this.side(u)===1&&passable(tiles[u])&&!wet(u)&&!bs[u]&&!MapPlan.built(u)&&!road(u)&&n4(u).some(w=>wet(w)))fill.add(u);
     return{water:[...water],bridge:[...bridge],fill:[...fill]}}
+  // (a box of tiles a yard's width out (TOWN_WALL.pad), need tiles a side at least; a holding's plan's size, as its ring will be:
+  // lots.js Layout#wallBox, its works outside keep clear of it)
+  static pad(b,need){const [pn,pe,ps,pw]=TOWN_WALL.pad;let x0=b.x0-pw,x1=b.x1+pe,y0=b.y0-pn,y1=b.y1+ps;const dx=need-(x1-x0+1),dy=need-(y1-y0+1);if(dx>0){x0-=dx>>1;x1=x0+need-1}if(dy>0){y0-=dy>>1;y1=y0+need-1}return{x0,y0,x1,y1}}
+  static size(t){return(Trace.core(t,Trace.of(t,holdingCulture(t)))-4)>>1}
   // (the tiles it holds: its inner lots, its own tile and the one before its centre's gate; then any other lot of its own that
   // stands within or in its line. Its box round them, a yard's width out, its plan's size at least)
-  box(){const t=this.t,[pn,pe,ps,pw]=TOWN_WALL.pad,need=this.need,wo=this.wetOut||[],on=l=>!wo.includes(l),held=this.held=[[t.tx,t.ty,1],[t.tx,t.ty+1,1],...t.lots.filter(l=>on(l)&&(MapPlan.inner(l)||this.more.includes(l))).map(l=>[l.x,l.y,l.n])];let b=null;
+  box(){const t=this.t,need=this.need,wo=this.wetOut||[],on=l=>!wo.includes(l),held=this.held=[[t.tx,t.ty,1],[t.tx,t.ty+1,1],...t.lots.filter(l=>on(l)&&(MapPlan.inner(l)||this.more.includes(l))).map(l=>[l.x,l.y,l.n])];let b=null;
     const box=()=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [x,y,n] of held){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+n-1);y1=Math.max(y1,y+n-1)}
-      x0-=pw;x1+=pe;y0-=pn;y1+=ps;const dx=need-(x1-x0+1),dy=need-(y1-y0+1);if(dx>0){x0-=dx>>1;x1=x0+need-1}if(dy>0){y0-=dy>>1;y1=y0+need-1}return{x0,y0,x1,y1}};
+      return MapPlan.pad({x0,y0,x1,y1},need)};
     for(let n=0;n<3;n++){b=box();const more=t.lots.filter(l=>on(l)&&!MapPlan.inner(l)&&!held.some(h=>h[0]===l.x&&h[1]===l.y)&&l.x<=b.x1+1&&l.x+l.n-1>=b.x0-1&&l.y<=b.y1+1&&l.y+l.n-1>=b.y0-1);if(!more.length)break;for(const l of more)held.push([l.x,l.y,l.n])}
     return b}
   // (its own buildings that stand in its line as laid)
   inLine(){const S=this.S,L=this.t.lots,out=new Set();for(let i=0;i<S*S;i++)if(this.full[i]){const w=this.tile(i%S,(i/S)|0),l=w>=0&&MapPlan.built(w)?LOT[OCC[w]]:null;if(l&&L.includes(l)&&!this.more.includes(l)&&!(this.wetOut||[]).includes(l))out.add(l)}return[...out]}
   // (its shape over a box of tiles, on the half tiles; cut: its corners' depth, or each corner's own (nw, ne, se, sw))
   form(b,cut){const lw=TOWN_WALL.land,M=2*lw,w=b.x1-b.x0+1,h=b.y1-b.y0+1,cs=Array.isArray(cut)?cut:null,B={x0:M,y0:M,x1:M+2*w-1,y1:M+2*h-1,c:cs?Math.max(...cs):cut,cs};
-    return{S:2*Math.max(w,h)+2*M,ox:b.x0-lw,oy:b.y0-lw,B,shape:TRACES[this.laid].make(B)}}
+    const F={S:2*Math.max(w,h)+2*M,ox:b.x0-lw,oy:b.y0-lw,B,shape:TRACES[this.laid].make(B)};return this.steps&&this.steps.length?this.stepped(F):F}
+  /* (a form with its steps taken out of it (step): each {side, a0, a1: its first and last tile along the side, d: its depth,
+     tiles} a box of tiles that is no longer within (bites: each's on its half tiles, {side, x0, y0, x1, y1}); its wall stands on
+     that box's own rim, on the tiles the country left it.
+     A tower where it leaves its side's line and where it comes back to it. runs: each step's own stretch along the back of it) */
+  stepped(F){const B=F.B,base=F.shape,rects=[],tw=[],runs=[],bites=[];
+    for(const s of this.steps){const ns=s.side==='N'||s.side==='S',o=ns?F.ox:F.oy,p0=2*(s.a0-o),p1=2*(s.a1-o)+1,d=2*s.d,l=s.side==='N'?B.y0-1:s.side==='S'?B.y1+1:s.side==='W'?B.x0-1:B.x1+1,k=s.side==='N'||s.side==='W'?l+d:l-d;
+      rects.push(s.side==='N'?[p0,B.y0,p1,B.y0+d-1]:s.side==='S'?[p0,B.y1-d+1,p1,B.y1]:s.side==='W'?[B.x0,p0,B.x0+d-1,p1]:[B.x1-d+1,p0,B.x1,p1]);
+      tw.push(ns?[p0,l]:[l,p0],ns?[p1,l]:[l,p1]);runs.push({side:s.side,line:k,from:p0+2,to:p1-2,step:true});const r=rects[rects.length-1];bites.push({side:s.side,x0:r[0],y0:r[1],x1:r[2],y1:r[3]})}
+    return{...F,runs,bites,shape:{inside:(x,y)=>base.inside(x,y)&&!rects.some(r=>x>=r[0]&&y>=r[1]&&x<=r[2]&&y<=r[3]),towers:[...base.towers,...tw]}}}
+  /* (the land's hand, water or rock in its line (doc/CASTLE_LAYOUT_DESIGN.md §4.3, step 2; the owner, 2026-12-07: "Yes go with
+     2"): the wall steps round it, a tower at each step, where a whole side was moved before or the wall stood in the water.
+     Along each side, clear of its corners, a stretch of its line on water or rock TOWN_WALL.step.long tiles long at most: the
+     wall leaves its line a tile before it, runs in till the ground is dry (step.deep tiles at most, and step.share of its box's
+     shorter side), along the back of it and out again. Only on ground a wall may stand on, no road or building in its way, and
+     where it still holds its buildings; else as it was. Not a round wall laid in steps) */
+  step(b,cut){const K=TOWN_WALL.step;this.steps=[];if(!K||this.laid==='round'||this.wall<=0)return;
+    const rd=MapPlan.roads(),bs=MapPlan.bridges(),w=b.x1-b.x0+1,h=b.y1-b.y0+1,cs=Array.isArray(cut)?cut:[cut,cut,cut,cut],most=Math.min(K.deep,Math.floor(Math.min(w,h)*K.share)),
+      wet=(x,y)=>x<0||y<0||x>=MW||y>=MH||!passable(tiles[y*MW+x]),ok=(x,y)=>{const v=y*MW+x;return!wet(x,y)&&tiles[v]!==T_FORD&&!bs[v]&&!(rd[v]&1)&&!MapPlan.built(v)},m=c=>Math.ceil(c/2)+3;
+    // (a side: its line's tiles from lo to hi; at(a, d): the tile a along it, d rows in from its line; its two corners' cuts)
+    for(const [side,lo,hi,at,c0,c1] of [['N',b.x0,b.x1,(a,d)=>[a,b.y0-1+d],cs[0],cs[1]],['S',b.x0,b.x1,(a,d)=>[a,b.y1+1-d],cs[3],cs[2]],['W',b.y0,b.y1,(a,d)=>[b.x0-1+d,a],cs[0],cs[3]],['E',b.y0,b.y1,(a,d)=>[b.x1+1-d,a],cs[1],cs[2]]]){
+      for(let a=lo+m(c0);a<=hi-m(c1);a++){if(!wet(...at(a,0)))continue;let e=a;while(e+1<=hi&&wet(...at(e+1,0)))e++;const a0=a-1,a1=e+1;a=e;if(a0<lo+m(c0)-1||a1>hi-m(c1)+1||e-a0>K.long)continue;
+        for(let d=1;d<=most;d++){let good=true;for(let q=a0;q<=a1&&good;q++)if(!ok(...at(q,d)))good=false;for(let j=0;j<d&&good;j++)if(!ok(...at(a0,j))||!ok(...at(a1,j)))good=false;
+          // (no road through what it leaves out)
+          for(let q=a0+1;q<a1&&good;q++)for(let j=0;j<d;j++){const [x,y]=at(q,j);if(x>=0&&y>=0&&x<MW&&y<MH&&rd[y*MW+x]&1)good=false}
+          if(!good)continue;const s={side,a0,a1,d};this.steps.push(s);if(!this.has(this.form(b,cut)))this.steps.pop();break}}}}
+  /* (the land's hand, a bank that bites a corner (doc/CASTLE_LAYOUT_DESIGN.md §4.3, step 2; the owner, 2026-12-07: "Yes go with
+     2"): the corner is cut along the bank, where that takes its wall out of the water or water out of its walls; a crag in a
+     corner the same. Each corner in turn (nw, ne, se, sw): of the cuts deeper than its own, two half tiles at a time as far as
+     TOWN_WALL.bank.reach of its box's shorter side, the one that costs least: line a tile of its wall in water, rock one on
+     rock, pond a tile of water within it. Taken where it saves bank.gain or more, over bank.size a half tile of its depth, it
+     still holds its buildings, two cuts leave a side between them and it lays no wall across a road. Not a round wall laid in
+     steps (oct off). Back: the cut, or each corner's; banks: the corners so cut) */
+  bank(b,cut){const K=TOWN_WALL.bank;this.banks=[];if(!K||!TOWN_WALL.diag||this.laid==='round')return cut;
+    const w=b.x1-b.x0+1,h=b.y1-b.y0+1,L=Math.floor(Math.min(w,h)*K.reach),W=w+2,H=h+2,rd=MapPlan.roads(),room=c=>c[0]+c[1]<=2*w-4&&c[2]+c[3]<=2*w-4&&c[1]+c[2]<=2*h-4&&c[3]+c[0]<=2*h-4,
+      // (a shape's tiles, its box's and a tile round it: -1 within, 0 its line's, 1 without)
+      cls=q=>{const F=this.form(b,q),In=F.shape.inside,o=new Int8Array(W*H);for(let j=0;j<H;j++)for(let i=0;i<W;i++){const u=2*(b.x0-1+i-F.ox),v=2*(b.y0-1+j-F.oy);let n=0,near=false;
+        for(let dv=-1;dv<=2;dv++)for(let du=-1;du<=2;du++)if(In(u+du,v+dv)){near=true;if(du>=0&&du<2&&dv>=0&&dv<2)n++}o[j*W+i]=n===4?-1:near?0:1}return o},
+      // (what it costs; null: its line on a road's tile that was not its line's before (C0))
+      sum=(C,C0)=>{let n=0;for(let j=0;j<H;j++)for(let i=0;i<W;i++){const s=C[j*W+i],x=b.x0-1+i,y=b.y0-1+j;if(s>0||x<0||y<0||x>=MW||y>=MH)continue;const v=y*MW+x,g=tiles[v];if(!s&&C0&&C0[j*W+i]&&rd[v]&1)return null;n+=g===T_WATER?(s?K.pond:K.line):g===T_MOUNT&&!s?K.rock:0}return n};
+    let cs=[0,1,2,3].map(k=>Array.isArray(cut)?cut[k]:cut),C0=cls(cut),now=sum(C0);if(!now)return cut;
+    for(let k=0;k<4;k++){let best=null,bc=now-K.gain;
+      for(let c=Math.max(cs[k],3)+2;c<=2*L+5;c+=2){const q=cs.slice();q[k]=c;if(!room(q)||!this.has(this.form(b,q)))break;const n=sum(cls(q),C0);if(n!==null&&n+K.size*(c-cs[k])<bc){bc=n+K.size*(c-cs[k]);best=q}}
+      if(best){cs=best;C0=cls(cs);now=sum(C0);this.banks.push(k)}}
+    return this.banks.length?cs:cut}
   // (does a form hold every tile of its buildings)
   has(F){const In=F.shape.inside;return this.held.every(([x,y,n])=>[[x,y],[x+n-1,y],[x,y+n-1],[x+n-1,y+n-1]].every(([a,d])=>{const u=2*(a-F.ox),v=2*(d-F.oy);return In(u,v)&&In(u+1,v)&&In(u,v+1)&&In(u+1,v+1)}))}
   // (each side moved off a road that runs along its line, where the wall would stand on the road: a tile or two out, or one in
@@ -108,12 +160,14 @@ class MapPlan{
   // its shape's own: over), and it still holds its buildings and its plan's size. A side with no road along it but water
   // (TOWN_WALL.wet tiles of it or more: a river running along its line) is moved the same way, where that many fewer of its
   // tiles are water and no road runs along it: the wall stands on the bank, not in the river all its length)
-  off(b,cut){const rd=MapPlan.roads(),need=this.need,
+  // (dry: off a road only, and on to more water only where that costs less than the road it leaves (TOWN_WALL.dry water, road):
+  // after its sides are set off the water, dryOff, and no smaller than that leaves it)
+  off(b,cut,dry){const rd=MapPlan.roads(),need=dry?Math.ceil(this.need*TOWN_WALL.dry.least):this.need,
       // (a side's line: [the road's tiles that run along it, the tiles of it built on]; off the map: none will do)
       line=(s,q)=>{let n=0,m=0,wt=0;const ns=s==='N'||s==='S',v=s==='N'?q.y0-1:s==='S'?q.y1+1:s==='W'?q.x0-1:q.x1+1,a0=ns?q.x0-1:q.y0-1,a1=ns?q.x1+1:q.y1+1;if(v<0||v>=(ns?MH:MW))return[1e9,1e9,1e9];
         for(let a=Math.max(0,a0);a<=Math.min((ns?MW:MH)-1,a1);a++){const w=ns?v*MW+a:a*MW+v;if(rd[w]&(ns?2:4))n++;if(MapPlan.built(w))m++;if(tiles[w]===T_WATER)wt++}return[n,m,wt]};
     for(const [s,k,d] of [['N','y0',-1],['S','y1',1],['W','x0',-1],['E','x1',1]]){let [bn,bm,bw]=line(s,b),ov=-1;const wet=TOWN_WALL.wet;
-      for(const o of TOWN_WALL.shift){if(!bn&&bw<wet)break;const q={...b,[k]:b[k]+d*o};if(q.x1-q.x0+1<need||q.y1-q.y0+1<need)continue;const [n,m,wt]=line(s,q);if(m>bm||(bn?n>=bn:n>0||wt>bw-wet))continue;
+      for(const o of TOWN_WALL.shift){if(!bn&&(dry||bw<wet))break;const q={...b,[k]:b[k]+d*o};if(q.x1-q.x0+1<need||q.y1-q.y0+1<need)continue;const [n,m,wt]=line(s,q);if(m>bm||(bn?n>=bn||dry&&(wt-bw)*TOWN_WALL.dry.water>=(bn-n)*TOWN_WALL.dry.road:n>0||wt>bw-wet))continue;
         const F=this.form(q,cut);if(ov<0)ov=this.over(this.form(b,cut));if(this.has(F)&&this.over(F)<=ov){b=q;bn=n;bm=m;bw=wt;ov=-1}}}
     return b}
   /* (its sides set off the water: of every box about b (each side up to TOWN_WALL.dry.in tiles in, dry.out out, its plan's size
@@ -166,34 +220,43 @@ class MapPlan{
   static built(i){const id=OCC[i],l=id>0&&LOT[id],x=i%MW,y=(i-x)/MW;return !!l&&x>=l.x&&x<l.x+l.n&&y>=l.y&&y<l.y+l.n}
   // (a tile of the map by its whole line: 0 on it, -1 within, 1 without)
   side(w){const S=this.S,lx=2*(w%MW-this.ox),ly=2*(Math.floor(w/MW)-this.oy);if(lx<0||ly<0||lx>=S||ly>=S)return 1;return this.was(lx,ly)||this.was(lx+1,ly)||this.was(lx,ly+1)||this.was(lx+1,ly+1)?0:this.inside(lx,ly)?-1:1}
-  // (half tile a along side s of its rim, d steps in)
-  row(s,a,d){const R=this.rim;return s==='N'?[a,R.y0+d]:s==='S'?[a,R.y1-d]:s==='W'?[R.x0+d,a]:[R.x1-d,a]}
+  /* (its runs (doc/CASTLE_LAYOUT_DESIGN.md §6, step 2: "sides into runs"): each straight stretch of its line, {side: the way it
+     faces, out (N, E, S, W); line: the row or column of half tiles it lies on; from, to: along it}. A box has one a side, in
+     its rim's order; a wall stepped round a rock has more (notch). A run is named by itself, by a gate on it ({side, line}) or
+     by a side's letter: the first that faces that way) */
+  static runsOf(R){return [['N',R.y0,R.x0,R.x1],['E',R.x1,R.y0,R.y1],['S',R.y1,R.x0,R.x1],['W',R.x0,R.y0,R.y1]].map(([side,line,from,to])=>({side,line,from,to}))}
+  run(s){return typeof s==='string'?this.runs.find(r=>r.side===s):s}
+  // (half tile a along run s, d steps in)
+  row(s,a,d){const r=this.run(s),v=r.side==='N'||r.side==='W'?r.line+d:r.line-d;return r.side==='N'||r.side==='S'?[a,v]:[v,a]}
   // (its line straight at a: the wall there, the inside a step in, none of the line a step out; room for a gate w wide from a:
   // straight all along it, wall either side for its towers (a corner's tower will do))
   straight(s,a){const [x,y]=this.row(s,a,0),[xi,yi]=this.row(s,a,1),[xo,yo]=this.row(s,a,-1);return this.at(x,y)&&this.inside(xi,yi)&&!this.was(xo,yo)}
   span(s,a,w){for(let q=a;q<a+w;q++)if(!this.straight(s,q))return false;return this.at(...this.row(s,a-1,0))&&this.at(...this.row(s,a+w,0))}
-  // (a crossing's gate, at the map's tile w: {side, a: its first half tile along the side, w: its width}; null: no room for one)
-  gateAt(w){const R=this.rim,lx=2*(w%MW-this.ox),ly=2*(Math.floor(w/MW)-this.oy);
-    for(const [s,a,p,line] of [['N',lx,ly,R.y0],['S',lx,ly,R.y1],['W',ly,lx,R.x0],['E',ly,lx,R.x1]])if(line>>1===p>>1&&this.span(s,a,2))return{side:s,a,w:2};return null}
+  // (a crossing's gate, at the map's tile w: {side, line: its run's, a: its first half tile along it, w: its width}; null: no
+  // room for one. North and south before west and east)
+  gateAt(w){const lx=2*(w%MW-this.ox),ly=2*(Math.floor(w/MW)-this.oy);
+    for(const s of 'NSWE')for(const r of this.runs){if(r.side!==s)continue;const ns=s==='N'||s==='S',a=ns?lx:ly,p=ns?ly:lx;if(r.line>>1===p>>1&&a>=r.from&&a<=r.to&&this.span(r,a,2))return{side:s,line:r.line,a,w:2}}
+    return null}
   // (its line on the box b, and where the roads cross it; back: the cut corners (0 nw, 1 ne, 2 se, 3 sw) a crossing has no gate at)
   lay(b,cut){const F=this.form(b,cut),{S,ox,oy,B,shape}=F,inside=shape.inside,ring=new Uint8Array(S*S),full=new Uint8Array(S*S),R={x0:B.x0-1,y0:B.y0-1,x1:B.x1+1,y1:B.y1+1};
-    Object.assign(this,{S,ox,oy,ring,full,inside,shape,rim:R,cut:B.c,B});
+    Object.assign(this,{S,ox,oy,ring,full,inside,shape,rim:R,runs:[...MapPlan.runsOf(R),...(F.runs||[])],bites:F.bites||[],cut:B.c,B});
     for(let y=0;y<S;y++)for(let x=0;x<S;x++){if(inside(x,y))continue;let near=false;for(let j=-1;j<=1&&!near;j++)for(let i=-1;i<=1;i++)if(inside(x+i,y+j)){near=true;break}if(near)full[y*S+x]=1}
     // (the land: no wall off the map, or where a building stands in its line; in water and on rock it stands: TOWN_WALL.stand)
     const ST=TOWN_WALL.stand;for(let i=0;i<S*S;i++)if(full[i]){const w=this.tile(i%S,(i/S)|0);if(w>=0&&(passable(tiles[w])||(tiles[w]===T_WATER?ST.water:ST.rock))&&!MapPlan.built(w))ring[i]=1}
     // (where the roads cross it: along each road's own path, a stretch of it on the line with the inside at one end and the country
     // at the other (or the road's own end): each tile of it, the one it steps in by first (tiles side by side make one wider gate:
     // gateways); a road only running along the wall: none. The great roads first)
-    // (arms: each road's stretch through it, {ri: the road, k, e: the stretch in its path, fwd: it comes in as its path runs, ws})
-    const cross=this.cross=[],arms=this.arms=[],clips=[],seen=new Set(),hit=(w,pri)=>{if(w>=0&&!seen.has(w)&&passable(tiles[w])){seen.add(w);cross.push({w,pri})}};
+    // (arms: each road's stretch through it, {ri: the road, k, e: the stretch in its path, fwd: it comes in as its path runs, ws};
+    // along: each stretch that runs along it with the country at both ends, {ri, k, e})
+    const cross=this.cross=[],arms=this.arms=[],along=this.along=[],clips=[],seen=new Set(),hit=(w,pri)=>{if(w>=0&&!seen.has(w)&&passable(tiles[w])){seen.add(w);cross.push({w,pri})}};
     for(const [rd,ri] of (WM.roads||[]).map((rd,ri)=>[rd,ri]).filter(q=>!q[0].est).sort((a,d)=>(a[0].kind==='road'?0:1)-(d[0].kind==='road'?0:1))){const P=MapPlan.pathOf(rd),pri=rd.kind==='road'?0:1;
-      for(let k=0;k<P.length;){if(this.side(P[k])!==0){k++;continue}let e=k;while(e+1<P.length&&this.side(P[e+1])===0)e++;const a=k>0?this.side(P[k-1]):0,d=e+1<P.length?this.side(P[e+1]):0;if(a!==d){const st=P.slice(k,e+1),fwd=d<0||!d&&a>0;if(fwd)st.reverse();for(const w of st)hit(w,pri);arms.push({ri,k,e,fwd,ws:st})}else if(a>0)clips.push(...P.slice(k,e+1));else if(a<0)for(const w of P.slice(k,e+1))hit(w,pri);/* (a road within that runs along its line: no wall on it, a way as a track's was there till 2026-12-07: Tidewatch's south) */k=e+1}}
+      for(let k=0;k<P.length;){if(this.side(P[k])!==0){k++;continue}let e=k;while(e+1<P.length&&this.side(P[e+1])===0)e++;const a=k>0?this.side(P[k-1]):0,d=e+1<P.length?this.side(P[e+1]):0;if(a!==d){const st=P.slice(k,e+1),fwd=d<0||!d&&a>0;if(fwd)st.reverse();for(const w of st)hit(w,pri);arms.push({ri,k,e,fwd,ws:st})}else if(a>0){clips.push(...P.slice(k,e+1));along.push({ri,k,e})}else if(a<0)for(const w of P.slice(k,e+1))hit(w,pri);/* (a road within that runs along its line: no wall on it, a way as a track's was there till 2026-12-07: Tidewatch's south) */k=e+1}}
     // (no road's path through it: where a road's tiles cross it; none at all: before its centre's gate, on its south side)
     if(!cross.length)for(let w=0,rd=i=>tiles[i]===T_ROAD||tiles[i]===T_FORD;w<MW*MH;w++){if(!rd(w)||this.side(w)!==0)continue;const x=w%MW;if([[w-MW,w+MW],[x>0?w-1:w,x<MW-1?w+1:w]].some(([p,q])=>p>=0&&q<MW*MH&&rd(p)&&rd(q)&&this.side(p)*this.side(q)<0))hit(w,1)}
     if(!cross.length){const t=this.t,ly=(R.y1>>1)+oy;for(const dx of [0,1,-1,2,-2,3,-3]){const w=ly*MW+t.tx+dx;if(t.tx+dx>=0&&t.tx+dx<MW&&ly<MH&&this.side(w)===0&&passable(tiles[w])&&!MapPlan.built(w)){hit(w,1);break}}}
     // (the corner a tile of the map is by, c half tiles of it: 0 nw, 1 ne, 2 se, 3 sw; -1 none)
     const by=(w,c)=>{const lx=2*(w%MW-ox),ly=2*(Math.floor(w/MW)-oy),W=lx-R.x0<=c+1,E=R.x1-lx-1<=c+1,N=ly-R.y0<=c+1,So=R.y1-ly-1<=c+1;return N&&W?0:N&&E?1:So&&E?2:So&&W?3:-1};
-    const c=B.c,bad=[],clip=[],own=k=>B.cs?B.cs[k]:c;for(const q of cross){q.g=this.gateAt(q.w);if(q.g||!c)continue;const k=by(q.w,c);if(k>=0&&own(k)&&!bad.includes(k))bad.push(k)}
+    const c=B.c,bad=[],clip=[],own=k=>B.cs?B.cs[k]:c;for(const q of cross){q.g=this.gateAt(q.w);if(q.g||!c)continue;const k=B.cs?[0,1,2,3].find(k=>own(k)&&by(q.w,own(k))===k):by(q.w,c);if(k>=0&&own(k)&&!bad.includes(k))bad.push(k)}
     if(TOWN_WALL.diag)for(const w of clips){const k=by(w,1);if(k>=0&&!own(k)&&!clip.includes(k))clip.push(k)}
     return{bad,clip}}
   // (its gates and open ways, from its crossings)
@@ -201,18 +264,18 @@ class MapPlan{
     // (a gate beside one already there, TOWN_WALL.merge tiles between them at most: one wider gate, no wider than TOWN_WALL.wide tiles)
     // (ws: the crossings a gate is for; lone: a crossing with no room for a gate, an open way)
     for(const q of this.cross){const g=q.g;if(!g){lone.push(q.w);continue}g.pri=q.pri;g.ws=[q.w];
-      const o=gs.find(o=>o.side===g.side&&g.a<=o.a+o.w+2*X.merge&&o.a<=g.a+g.w+2*X.merge),a=o?Math.min(o.a,g.a):g.a,w=o?Math.max(o.a+o.w,g.a+g.w)-a:g.w;
+      const o=gs.find(o=>o.side===g.side&&o.line===g.line&&g.a<=o.a+o.w+2*X.merge&&o.a<=g.a+g.w+2*X.merge),a=o?Math.min(o.a,g.a):g.a,w=o?Math.max(o.a+o.w,g.a+g.w)-a:g.w;
       if(o)o.pri=Math.min(o.pri,g.pri);
-      if(!o)gs.push(g);else if(w<=2*X.wide&&this.span(o.side,a,w)){o.a=a;o.w=w;o.ws.push(q.w)}else if(g.a>=o.a&&g.a+g.w<=o.a+o.w)o.ws.push(q.w);else if(g.a+g.w+2<=o.a||o.a+o.w+2<=g.a)gs.push(g);/* (too wide together: its own, a tower each between them) */else lone.push(q.w)}
+      if(!o)gs.push(g);else if(w<=2*X.wide&&this.span(o,a,w)){o.a=a;o.w=w;o.ws.push(q.w)}else if(g.a>=o.a&&g.a+g.w<=o.a+o.w)o.ws.push(q.w);else if(g.a+g.w+2<=o.a||o.a+o.w+2<=g.a)gs.push(g);/* (too wide together: its own, a tower each between them) */else lone.push(q.w)}
     // (the ways it keeps: rule. One it shuts has no gate and no open way, its wall whole across it; its postern a gate a tile wide)
     const shut=this.rule(gs,lone);for(const w of lone)if(!shut.has(w))this.gaps.push(w);
-    for(const g of gs){if(g.postern)Object.assign(g,this.gateAt(g.ws[0]));else if(g.shut)continue;const [x0,y0]=this.row(g.side,g.a,-1),[x1,y1]=this.row(g.side,g.a+g.w-1,0),x=Math.min(x0,x1),y=Math.min(y0,y1),ns=g.side==='N'||g.side==='S';
-      for(let i=0;i<g.w;i++){const [rx,ry]=this.row(g.side,g.a+i,0);ring[ry*S+rx]=0}
+    for(const g of gs){if(g.postern)Object.assign(g,this.gateAt(g.ws[0]));else if(g.shut)continue;const [x0,y0]=this.row(g,g.a,-1),[x1,y1]=this.row(g,g.a+g.w-1,0),x=Math.min(x0,x1),y=Math.min(y0,y1),ns=g.side==='N'||g.side==='S';
+      for(let i=0;i<g.w;i++){const [rx,ry]=this.row(g,g.a+i,0);ring[ry*S+rx]=0}
       const road=g.pri===0;/* (a great road's: its gate and the towers beside it are the greater types, data/defences.js base.road) */
-      this.gates.push({side:g.side,a:g.a,x,y,w:ns?g.w:2,h:ns?2:g.w,road:road&&!g.postern,postern:!!g.postern,est:!!g.est});
+      this.gates.push({side:g.side,line:g.line,a:g.a,x,y,w:ns?g.w:2,h:ns?2:g.w,road:road&&!g.postern,postern:!!g.postern,est:!!g.est});
       // (foot: a postern's own tiles and the one before each outside: a work's track may come in by them, world/lots.js estTrack)
-      if(g.postern)for(let i=0;i<g.w;i++){const v=this.tile(...this.row(g.side,g.a+i,0));if(v>=0){this.foot.add(v);this.foot.add(v+{N:-MW,S:MW,W:-1,E:1}[g.side])}}
-      if(this.wall>0&&!g.postern)for(const q of [g.a-1,g.a+g.w]){const [tx,ty]=this.row(g.side,q,0);this.towers.push({x:tx,y:ty,gate:true,road,gi:this.gates.length-1})}}
+      if(g.postern)for(let i=0;i<g.w;i++){const v=this.tile(...this.row(g,g.a+i,0));if(v>=0){this.foot.add(v);this.foot.add(v+{N:-MW,S:MW,W:-1,E:1}[g.side])}}
+      if(this.wall>0&&!g.postern)for(const q of [g.a-1,g.a+g.w]){const [tx,ty]=this.row(g,q,0);this.towers.push({x:tx,y:ty,gate:true,road,gi:this.gates.length-1})}}
     // (no wall on a road: every other tile of a road's path under its line an open way too)
     // (but one that is no way through (a road passing a corner's outer tile): its wall stays, and the road's tile is not shut: pass)
     const rd=MapPlan.roads(),gaps=new Set(this.gaps);for(let i=0;i<S*S;i++)if(ring[i]){const w=this.tile(i%S,(i/S)|0);if(rd[w]&1&&!shut.has(w))gaps.add(w)}{const all=[...gaps];this.gaps=this.through(all);this.pass=all.filter(w=>!this.gaps.includes(w))}
@@ -239,7 +302,12 @@ class MapPlan{
         const P=MapPlan.pathOf(WM.roads[a.ri]),r=P.indexOf(root,a.e),In=!a.fwd,ok=v=>In?this.side(v)<0:this.side(v)>0;if(!In&&r>=0&&r<b.k)continue;
         const T=new Map();run(P.slice(b.e+1,b.e+1+X.round.seek),ok).forEach((v,j)=>{if(!T.has(v))T.set(v,[[v],0,b.e+1+j])});
         const l=this.around({a:{ri:a.ri,fwd:true},O:P,k:a.k,e:a.e,out:run(P.slice(0,a.k).reverse(),ok),hi:-1},T,In);if(!l)continue;
-        a.by=b.by=true;this.led.push(l.rec);for(const v of l.gone.concat(P.slice(a.e+1,l.rec.hi)))if(this.side(v)>=0)this.drop.add(v)}}
+        a.by=b.by=true;this.led.push(l.rec);for(const v of l.gone.concat(P.slice(a.e+1,l.rec.hi)))if(this.side(v)>=0)this.drop.add(v)}
+      // (and one that runs along its line and never in (lay's along: a hamlet's track by its wall, a road round its corner;
+      // 2026-12-07: each tile of it was an open way): led a step out the same way, its wall whole there)
+      for(const a of this.along){const P=MapPlan.pathOf(WM.roads[a.ri]),ok=v=>this.side(v)>0,T=new Map();run(P.slice(a.e+1,a.e+1+X.round.seek),ok).forEach((v,j)=>{if(!T.has(v))T.set(v,[[v],0,a.e+1+j])});
+        const l=this.around({a:{ri:a.ri,fwd:true},O:P,k:a.k,e:a.e,out:run(P.slice(0,a.k).reverse(),ok),hi:-1},T,false);if(!l)continue;
+        this.led.push(l.rec);for(const v of P.slice(a.k,a.e+1))shut.add(v);for(const v of l.gone.concat(P.slice(a.e+1,l.rec.hi)))if(this.side(v)>=0)this.drop.add(v)}}
     for(const w of ways){w.arms=[];w.all=0;w.d=dist(w.ws[0],root+MW)}
     // (a road's stretch along the line may lie on two ways: it is an arm of each, and kept open at one it keeps the other open)
     for(const a of this.arms)for(const w of ways)if(a.ws.some(v=>w.ws.includes(v))){w.all++;if(!a.by)w.arms.push(a)}
@@ -357,10 +425,10 @@ class MapPlan{
       if(gap>2){if(this.towers.some(q=>q.gate&&d(q)<X.byGate))continue}else{const own=new Set(this.towers.filter(q=>q.gate&&!d(q)).map(q=>q.gi));this.towers=this.towers.filter(q=>!q.gate||!d(q)||d(q)>=X.byGate||own.has(q.gi))}if(free(x,y,gap))this.towers.push({x,y})}
     for(let y=0;y<S;y++)for(let x=0;x<S;x++){if(!this.at(x,y))continue;let n=0;for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]])if(this.at(x+i,y+j)||this.gates.some(g=>x+i>=g.x&&x+i<g.x+g.w&&y+j>=g.y&&y+j<g.y+g.h))n++;if(n<2&&free(x,y,X.apart))this.towers.push({x,y,end:true})}
     /* (at even spacing (doc/CASTLE_LAYOUT_DESIGN.md §2 rule 7; the owner, 2026-12-07: "make it like a real castle layout"):
-       along each side, a run between two of its towers longer than TOWN_WALL.span tiles is cut evenly by more, each where its
+       along each run, a stretch between two of its towers longer than TOWN_WALL.span tiles is cut evenly by more, each where its
        wall runs straight, a half tile or two off its place if need be. In place of its shape's own side towers (TRACE.mid),
        which stood at the middle of a side whatever stood beside them) */
-    if(X.span)for(const s of ['N','E','S','W']){const ns=s==='N'||s==='S',on=[...new Set(this.towers.map(q=>{const a=ns?q.x:q.y,[x,y]=this.row(s,a,0);return x===q.x&&y===q.y?a:-1}).filter(a=>a>=0))].sort((a,d)=>a-d);
+    if(X.span)for(const s of this.runs){const ns=s.side==='N'||s.side==='S',on=[...new Set(this.towers.map(q=>{const a=ns?q.x:q.y,[x,y]=this.row(s,a,0);return x===q.x&&y===q.y&&a>=s.from&&a<=s.to?a:-1}).filter(a=>a>=0))].sort((a,d)=>a-d);
       for(let k=1;k<on.length;k++){const a0=on[k-1],a1=on[k],n=Math.ceil((a1-a0)/(2*X.span));
         for(let i=1;i<n;i++){const m=Math.round(a0+(a1-a0)*i/n),a=[0,1,-1,2,-2].map(o=>m+o).find(a=>this.straight(s,a)&&free(...this.row(s,a,0),X.apart));if(a!==undefined){const [x,y]=this.row(s,a,0);this.towers.push({x,y,mid:true})}}}}
     this.crown()}

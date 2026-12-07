@@ -30,6 +30,12 @@
    tile a side is under its plan's size; grow: the tiles a side it moves may grow by to hold its buildings again, else it stays.
    moat (the owner, 2026-12-07: "build a moat ... Dont fix to these holdings just randomly select"; MapPlan#ditch): a ring of
    these walls or better (wall: 2 stone) has one round it, a tile wide, by a hash of its place (salt) under share; off: none.
+   bank (doc/CASTLE_LAYOUT_DESIGN.md step 2, the land's hand; MapPlan#bank): a corner water or rock bites is cut along the
+   bank. reach: how deep a cut may be, a share of its box's shorter side; what a shape costs: line a tile of its wall in water,
+   rock one on rock, pond a tile of water within it; gain: what a cut must save, size: over this a half tile of its depth;
+   off: none.
+   step (the same; MapPlan#step): water or rock in a side's line: the wall steps round it, a tower at each step. long: the
+   longest stretch of it stepped round, deep: how far in at most, tiles; share: and of its box's shorter side; off: none.
    Few gates (doc/CASTLE_LAYOUT_DESIGN.md step 1; the owner, 2026-12-07: "make it like a real castle layout"; MapPlan#rule):
    gates, by its kind (other: any not named): main: the gates it keeps, the greatest way first; pri: a gate after its first
    only for a road this great or greater (0 a great road, 1 any road); postern: small gates more, a tile wide, at a way it
@@ -41,7 +47,7 @@
    whose walk in is over round times the straight way and more tiles gets a postern, gap tiles from any other way, where it
    leaves at most save of that walk; reach: how far from the rim the walks are measured (tiles); off: none */
 const TOWN_WALL={on:true,fences:false,span:9,gates:{fort:{main:1,pri:0,postern:1},castle:{main:1,pri:0,postern:1},city:{main:4,pri:1,postern:0},other:{main:2,pri:1,postern:0}},
-  round:{off:1,from:5,out:.2,reach:12,seek:40,turn:.4,road:.6},foot:{round:2,more:3,save:.7,gap:6,reach:24},pad:[1,1,2,1],land:2,grow:6,apart:4,byGate:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3,deck:true,diag:true,oct:.29,stand:{water:true,rock:true},hold:3,clip:7,wet:3,rise:{wall:20,tower:52,side:3,foot:4},dry:{in:16,out:3,water:100,bridge:600,pond:1,lot:6,built:1000,road:90,size:.05,least:.7,small:8,grow:2},moat:{wall:2,share:.4,salt:9127}};
+  round:{off:1,from:5,out:.2,reach:12,seek:40,turn:.4,road:.6},foot:{round:2,more:3,save:.7,gap:6,reach:24},pad:[1,1,2,1],land:2,grow:6,apart:4,byGate:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3,deck:true,diag:true,oct:.29,stand:{water:true,rock:true},hold:3,clip:7,wet:3,rise:{wall:20,tower:52,side:3,foot:4},dry:{in:16,out:3,water:100,bridge:600,pond:1,lot:6,built:1000,road:90,size:.05,least:.7,small:8,grow:2},moat:{wall:2,share:.4,salt:9127},bank:{reach:.4,line:3,rock:1,pond:1,gain:3,size:.2},step:{long:8,deep:3,share:.25}};
 /* (the owner, 2026-11-06: "the wall may be based on the holdings as well, if very poor they may start from none; think it like an
    upgrade") a fence: a wattle fence round a holding with no walls (fenceOf: t.fence once set), the first step before a palisade,
    drawn and blocking as a wall is but no wall in a fight (no siege, no defender's level). At the start (fenceStart), by what it

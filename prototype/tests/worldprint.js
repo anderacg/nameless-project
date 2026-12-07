@@ -1057,7 +1057,30 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  tracks only clear of the walls (no works' posterns: workers walked right round the rings, so it was changed the same day)
 //  W1 0f7174db, W3 b98c1b5c, W4 89b40290, W5 1c2684c4, W6 e4f37b3c, W7 9e098bf1, W8 b558b982, B2 52686da3. The battle suites'
 //  fights begin on this world: see their own notes)
-const EXPECT={W1:'0ef3fe6f',W2:'67030e2c',W3:'e2155c55',W4:'ef91ae2c',W5:'4713ef87',W6:'c3842386',W7:'5e1e927f',W8:'a83ed0f8',B2:'16077013'};
+// (W1, W3-W8 and B2 re-recorded 2026-12-07 again, on purpose, with the owner's leave ("Yes go with 2 but also fix the building slot
+//  to attach to the grid and all components or objects should be in grid and make sure it looks compact  in grid"), on Linux
+//  Chromium: the slot grid. A holding's own buildings stand in slots, side by side in rows (world/lots.js LOT_GRID), and its
+//  roads come in as streets along the grid (world/streets.js TownStreets). Three faults the grid showed are mended with it: a
+//  ring grown is moved off a road again (world/mapplan.js MapPlan#off dry; a ring is planned whether the map draws its walls or
+//  not, and its roads are led by it), a road that runs along a ring's line and never in is led round it too (MapPlan#rule,
+//  along: none does with the grid off), and a work's track ends at its door (gfx/worldart.js joinEnds). Each value for those
+//  reasons:
+//  - W1 0ef3fe6f to 31d126ee: the tiles (the streets; the roads and tracks as they now run to the lots and round the rings);
+//  - W3 e2155c55 to 2ec843c1: the holdings (their lots, in slots);
+//  - W4 ef91ae2c to ff72307b: the land claimed (reckoned along the roads, streets and tracks);
+//  - W5 4713ef87 to c680a116: the painted world (the streets, the lots' ground, the tracks' ends);
+//  - W6 c3842386 to 532434b8: the three views (733a0c23 b64e0290 cfd4992c 0ae72785 42a409f8 8887a5d7 to fee3aad0 4f4a1992
+//    bfbc2cee cab25a87 bbd45bc9 ecaad1c6);
+//  - W7 5e1e927f to 54fe9ce2 and B2 16077013 to bc61e3f0: the saves (every holding's lots are in them, and a centre's g: laid on
+//    the grid);
+//  - W8 a83ed0f8 to e82e9035: the movers' places (their ways run by the streets and lots as they now stand).
+//  W2 and the generator's sums held (the land and its deposits are as they were), rts 1, 2 and 44 too. Checked: with LOT_GRID.on
+//  and TOWN_STREETS.on false, a ring grown not moved off a road again and joinEnds without its door, all sixteen are as recorded
+//  before. Measured twice, the same. Step 2 of doc/CASTLE_LAYOUT_DESIGN.md is in the same batch (a ring's corner cut along a
+//  bank, its wall stepped round water or rock: MapPlan#bank, step) and moves none of these: with TOWN_WALL.bank and step null
+//  all sixteen are as now (this harness keeps the walls off, and no road is led otherwise for them). The battle suites' fights
+//  begin on this world: see their own notes)
+const EXPECT={W1:'31d126ee',W2:'67030e2c',W3:'2ec843c1',W4:'ff72307b',W5:'c680a116',W6:'532434b8',W7:'54fe9ce2',W8:'e82e9035',B2:'bc61e3f0'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold

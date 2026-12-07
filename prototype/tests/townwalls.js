@@ -69,6 +69,22 @@ Kit.suite(({ok,info})=>{
    // (off the water (the owner, 2026-12-06: no water "through walls", a moat outside): a side moved never has more on its line than its box had)
    {const moved=walled.filter(z=>plan(z).dry),worse=moved.filter(z=>plan(z).dry.now>plan(z).dry.was);
     ok(moved.some(z=>plan(z).dry.now<plan(z).dry.was)&&!worse.length,'set off the water: '+moved.length+' rings moved, '+moved.filter(z=>plan(z).dry.now<plan(z).dry.was).map(z=>z.name+' '+Math.round(plan(z).dry.was/X.dry.water)+' → '+Math.round(plan(z).dry.now/X.dry.water)).join(', ')+' tiles of water on its line'+(worse.length?'; more at '+names(worse):''))}
+   /* (the land's hand (doc/CASTLE_LAYOUT_DESIGN.md §4.3, step 2; the owner, 2026-12-07: "Yes go with 2"). Its sides are runs
+      (MapPlan.runsOf): four of its box, and a step's own; each gate on one. A corner is cut along a bank (MapPlan#bank) and
+      a wall steps round water or rock in its line (MapPlan#step), a tower at each step, its own wall on dry ground: less of
+      its wall in water and on rock than with both off, no more water within */
+   {const odd=walled.filter(z=>{const p=plan(z);return p.runs.length!==4+p.steps.length||!['N','E','S','W'].every((s,i)=>p.runs[i].side===s&&p.run(s)===p.runs[i])||!p.gates.every(g=>p.runs.some(r=>r.side===g.side&&r.line===g.line&&g.a>=r.from&&g.a+g.w-1<=r.to))});
+    ok(!odd.length,'its sides are runs: four of its box in its rim’s order, one more a step, each gate on a run of its own side'+(odd.length?'; not: '+names(odd):''));
+    const wetOf=()=>{let w=0,k=0,n=0;for(const z of walled){const p=plan(z),seen=new Set();for(let i=0;i<p.S*p.S;i++)if(p.ring[i]){const v=p.tile(i%p.S,(i/p.S)|0);if(v<0||seen.has(v))continue;seen.add(v);if(t.tiles[v]===t.T_WATER)w++;else if(!t.passable(t.tiles[v]))k++}
+      for(let y=p.box.y0;y<=p.box.y1;y++)for(let x=p.box.x0;x<=p.box.x1;x++)if(p.side(y*MW+x)<0&&t.tiles[y*MW+x]===t.T_WATER)n++}return[w,k,n]};
+    const banked=walled.filter(z=>plan(z).banks.length),stepped=walled.filter(z=>plan(z).steps.length),now=wetOf(),bad=[];let tw=0,st=0;
+    for(const z of stepped){const p=plan(z);for(const b of p.bites){st++;const ends=b.side==='N'?[[b.x0,b.y0-1],[b.x1,b.y0-1]]:b.side==='S'?[[b.x0,b.y1+1],[b.x1,b.y1+1]]:b.side==='W'?[[b.x0-1,b.y0],[b.x0-1,b.y1]]:[[b.x1+1,b.y0],[b.x1+1,b.y1]];
+      for(const [x,y] of ends)if(p.towers.some(q=>(q.x>>1)===(x>>1)&&(q.y>>1)===(y>>1)))tw++;
+      // (its own wall: the line's half tiles in the box it left out)
+      for(let y=b.y0;y<=b.y1;y++)for(let x=b.x0;x<=b.x1;x++)if(p.at(x,y)&&!t.passable(t.tiles[p.tile(x,y)]))bad.push(z.name)}}
+    const B0=X.bank,S0=X.step;let off;try{X.bank=null;X.step=null;t.MapPlan.kept=new WeakMap();off=wetOf()}finally{X.bank=B0;X.step=S0;t.MapPlan.kept=new WeakMap()}
+    ok(banked.length>0&&stepped.length>0&&tw===2*st&&!bad.length,'the land’s hand: a corner cut along its bank at '+banked.length+' ('+names(banked)+'), a wall stepped round at '+stepped.length+' ('+names(stepped)+'): '+st+' steps, a tower at each end ('+tw+'), its own wall on dry ground'+(bad.length?' (not: '+bad.join(', ')+')':''));
+    ok(now[0]+now[1]<off[0]+off[1]&&now[0]<=off[0]&&now[1]<=off[1]&&now[2]<=off[2],'less of the walls in water and on rock for it: '+off[0]+' → '+now[0]+' tiles in water, '+off[1]+' → '+now[1]+' on rock; '+off[2]+' → '+now[2]+' tiles of water within the walls')}
    // (no tower in another (the owner, 2026-12-06: "make sure tower, walls battlements are correctly places and not overlap"): no gate's tower within TOWN_WALL.byGate half tiles of its shape's)
    {const crowd=walled.filter(z=>{const T=plan(z).towers;return T.some(q=>q.gate&&T.some(c=>!c.gate&&!c.end&&c!==q&&Math.max(Math.abs(c.x-q.x),Math.abs(c.y-q.y))<X.byGate))});
     ok(!crowd.length,'no gate’s tower crowds its shape’s ('+walled.reduce((n,z)=>n+plan(z).towers.length,0)+' towers)'+(crowd.length?'; not: '+names(crowd):''))}
@@ -120,9 +136,10 @@ Kit.suite(({ok,info})=>{
     // but no ring's line or ways move, so nothing is led again in play: RingRoads.sync, mark)
     {const R=t.RingRoads,h=()=>t.WM.roads.map(r=>r.path.length+':'+r.path[r.path.length>>1]).join(','),was=R.want()===R.sig(),h0=h(),again=R.sync();
      ok(was&&!again&&h()===h0,'the roads are settled once the world is laid out: nothing is led again in play')}
-    // (taken up and led again alike; off: none led, every road as the generator laid it)
+    // (taken up and led again alike, as a loaded game leads them: on the ground as it was first, before the pens grew and the
+    // outposts held theirs (lots.js occRebuild); off: none led, every road as the generator laid it)
     const sig=()=>t.WM.roads.filter(r=>!r.est).map(r=>r.path.length+':'+r.path[r.path.length>>1]).join(','),s0=sig(),n0=t.WM.roads.filter(r=>r.gen).length;t.tracksUp(t.WM);t.RingRoads.up();const bare=t.WM.roads.every(r=>!r.gen),s1=sig();
-    t.RingRoads.lead();for(const z of t.TOWNS)t.Layout.of(z).tracks(true);t.tracksDone();t.Router.holdings();
+    t.occRebuild();t.Router.holdings();
     ok(bare&&s1!==s0&&sig()===s0&&t.WM.roads.filter(r=>r.gen).length===n0&&n0>0,'taken up, every road as the generator laid it; led again, the same '+n0+' roads by the same ways')}
    ok(walled.every(z=>plan(z).open.length>0),'every ring has a way in');
    const city=walled.filter(z=>z.kind==='city'),cg=city.map(z=>plan(z).cross.filter(q=>q.g).length),cc=city.map(z=>plan(z).cross.length);
