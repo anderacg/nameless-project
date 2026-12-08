@@ -4,8 +4,8 @@
 // none within GEN_MOUNT.clear of a holding or hamlet); every holding and camp reachable from every capital; a pass at least every 60
 // tiles of each range (the generator's own check), and passes stand open through it; no walkable pocket it cut off; Rugged has more
 // of it than Normal. With GEN_MOUNT.on false, no massif: the rock what cliffs alone make. It makes its own worlds.
-// The rules (§2.3, §3 steps 2 and 4), on the world you play, the mark set on it here as the generator will (bit 128 of m.high: the
-// massif's rock; walkable range ground the 3 levels under its line, the highland): the hills walked at x0.8 of open ground and the
+// The rules (§2.3, §3 steps 2 and 4), on the world you play, by the generator's mark (worldgen.js genMountMark, bit 128 of m.high: the
+// massif's rock; walkable range ground GEN_MOUNT.band levels under its line, the highland): the hills walked at x0.8 of open ground and the
 // highland at x0.65 (map.js SLOPE: speedAt's ground, the router's, your band's), each ±0.05; a climber climbs a lone cliff, never the
 // massif; a flyer (your winged mount, a winged beast on the wing) crosses it; no lair on it, each one reachable; a fight beside it has
 // its rock solid to all but a flyer on the wing, and no one stands on it.
@@ -17,8 +17,7 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),info=m=>o.pus
 const ev=s=>(0,eval)(s),wthr=t.Weather.speed,hc=window.heroClimbs;
 try{
  // ======== the rules, on the world you play
- {Kit.begin('soldier',1);Kit.clear();Kit.world();const P=t.P,G=t.G,m=t.WM,W=m.w,H=m.h,N=W*H,K=m.kind,MS=m.lab.MS,RM=m.lab.RM,LV=m.lv,TL=t.TILE,mid=i=>[(i%W+.5)*TL,((i/W|0)+.5)*TL];
-  for(let i=0;i<N;i++){if(K[i]===t.T_MOUNT){if(MS[i]===1)m.high[i]|=128}else if(K[i]!==t.T_WATER&&RM[i]>GM.rm&&LV[i]>=GM.line-3&&LV[i]<GM.line)m.high[i]|=128}
+ {Kit.begin('soldier',1);Kit.clear();Kit.world();const P=t.P,G=t.G,m=t.WM,W=m.w,H=m.h,N=W*H,K=m.kind,TL=t.TILE,mid=i=>[(i%W+.5)*TL,((i/W|0)+.5)*TL];
   const mas=i=>t.massifAt(i),hl=i=>t.highlandAt(i),walk4=i=>{const x=i%W,y=i/W|0;return [[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>x+a>=0&&y+b>=0&&x+a<W&&y+b<H&&t.walkTile((y+b)*W+x+a))};
   let nm=0,nh=0;for(let i=0;i<N;i++){if(mas(i))nm++;else if(hl(i))nh++}info('marked: the massif '+nm+' tiles, the highland '+nh);
   // ---- speeds: each tile's against open ground of its climate, the harmonic mean (the time a tile takes) over the hills (not the

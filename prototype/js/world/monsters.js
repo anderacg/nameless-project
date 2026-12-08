@@ -201,6 +201,11 @@ const LAIR_FOOT={r:2};
 function mountFootAt(tx,ty){const t=tAt(tx,ty),r=LAIR_FOOT.r;if(!passable(t)||t===T_ROAD||t===T_FORD)return false;if(highlandAt(ty*MW+tx))return true;
   for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const x=tx+i,y=ty+j;if(x>=0&&y>=0&&x<MW&&y<MH&&massifAt(y*MW+x))return true}return false}
 const LAIR_TILES={mountains:mountFootAt,hills:(tx,ty)=>tAt(tx,ty)===T_HILL};
+// (a lair word's tiles on the map in use, listed once a map: its favorite ground's tries drawn from them, not from the whole map. The
+// mountains' foot is 3.6% of seed 1's map and a tenth of it far enough from the holdings: 100 tries over the map found it 4 times in 10)
+const LAIR_SPOTS=new WeakMap();
+function lairSpots(f){let c=LAIR_SPOTS.get(WM);if(!c)LAIR_SPOTS.set(WM,c=new Map());let s=c.get(f);
+  if(!s){s=[];for(let ty=3;ty<=MH-4;ty++)for(let tx=3;tx<=MW-4;tx++)if(f(tx,ty))s.push(ty*MW+tx);c.set(f,s)}return s}
 const mythicIds=()=>Object.keys(MONSTERS).filter(id=>MONSTERS[id].mythic);
 const mythicOf=id=>W.monsters.find(m=>m.id===id&&!m.campaignStage);
 // a line of news about the mythic monsters abroad, for the realms page and tavern talk
@@ -209,7 +214,8 @@ function spawnMythic(id){
   const M=MONSTERS[id],Y=M.mythic,lairs=Y.lair.map(l=>LAIR_TILES[l]);
   // its favorite ground first; the others only if that keeps failing; in the wilds, or late at a land's far edge (lairLand)
   const R=monRng();
-  for(let k=0;k<160;k++){const tx=R.int(3,MW-4),ty=R.int(3,MH-4),ok=k<100?lairs[0](tx,ty):lairs.some(f=>f(tx,ty));if(!ok)continue;
+  const own=lairSpots(lairs[0]);
+  for(let k=0;k<160;k++){const i=k<100&&own.length?own[R.int(0,own.length-1)]:-1,tx=i>=0?i%MW:R.int(3,MW-4),ty=i>=0?i/MW|0:R.int(3,MH-4),ok=k<100?lairs[0](tx,ty):lairs.some(f=>f(tx,ty));if(!ok)continue;
     // (far from you, and as a rare beast's far from every holding while its ground allows: WORLD_SCALE.spawn rareK)
     const S=WORLD_SCALE.spawn,x=(tx+.5)*TILE,y=(ty+.5)*TILE;if(Math.hypot(x-P.x,y-P.y)<S.mythic||k<130&&TOWNS.some(t=>Math.hypot(t.x-x,t.y-y)<S.monsterHold*S.rareK)||!lairLand(x,y,k>=130))continue;
     const m=asMonster({id,x,y,hx:x,hy:y,tx:x,ty:y,lv:1,n:1,t:0,a:0,cool:5,dir:1});W.monsters.push(m);
