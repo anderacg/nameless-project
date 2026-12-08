@@ -13,9 +13,12 @@ const CLIMS=['grass','frost','desert','swamp'],CLIM=Object.fromEntries(CLIMS.map
 // climate (CLIMMUL) the lab's climates' grounds: frost's tundra and snow, the desert's sand, the swamp's marsh)
 const SPEEDMUL=[1,.85,1,0,1.1,0,.6];
 // (the land by its slope (worldgen.js landClasses, the map's slope: flat, a slope, steep; a cliff is rock no one walks), how fast it
-// is walked, times its kind's; from snow levels up (the map's lv) the cold heights slower still; how much farther one sees a level up)
-const SLOPE={mul:[1,.8,.55,.4],snow:14,cold:.6,sight:.03,sightMax:.5,blend:true,wood:.45};// (blend, wood: sight by the ground eased from tile to tile, a wood's cover: visMulAt, sightCover)
-const slopeMulAt=i=>{const S=WM&&WM.slope;if(!S)return 1;const v=SLOPE.mul[S[i]];return WM.lv&&WM.lv[i]>=SLOPE.snow?v*SLOPE.cold:v};
+// is walked, times its kind's; from snow levels up (the map's lv) the cold heights slower still; high: the highland (highlandAt)
+// slower again; how much farther one sees a level up. The owner, 2026-12-08 ("Go with your recommendations": the hills x0.8 of open
+// ground, the highland x0.65): mul was [1,.8,.55,.4], the hills x0.68 (seed 1, the time a tile takes); now x0.80, the highland x0.65
+// (tests/mountains.js). Everyone's alike: speedAt, the router's ways and its graph (router.js), your band's (world.js heroGround))
+const SLOPE={mul:[1,.88,.7,.58],high:.76,snow:14,cold:.6,sight:.03,sightMax:.5,blend:true,wood:.45};// (blend, wood: sight by the ground eased from tile to tile, a wood's cover: visMulAt, sightCover)
+const slopeMulAt=(i,m=WM)=>{const S=m&&m.slope;if(!S)return 1;let v=SLOPE.mul[S[i]];if(m.lv&&m.lv[i]>=SLOPE.snow)v*=SLOPE.cold;return m.high&&highlandAt(i,m)?v*SLOPE.high:v};
 /* the way's price of a climb (the owner, 2026-11-15: "feel free to change the path finding"): a step from tile a to tile b costs, over
    its ground's, up tiles of open ground for each level climbed and down for each level gone down (the map's lv); a road's grade,
    road of it. So a way goes round a hill, along a valley and over a range by its lowest pass rather than straight over the top
@@ -119,16 +122,23 @@ let WAY_NOSWIM=false;
 /* the lab's walk (engine/worldlab.js speedAt, LAB.speed, LAB.run): on a slope a man goes up at up of his pace and down at down; steep
    ground steep up and steepDown down, a cliff cliff up and cliffDown down (the owner, 2026-11-17: "descending and ascending to the
    highground character speed should be different"; in place of the map's even SLOPE there: your band's, world.js heroGround, by where
-   it is heading); Shift
+   it is heading; up and down set 2026-12-08 so their mean is SLOPE.mul's, your band as quick across a hill as any: were .5, 1.15, .3, .55); Shift
    held, run times faster, its stamina going staRun times as fast; slopes and steep ground tire a band staSlope, staSteep times the
    march (supply.js staminaRate) */
-const LAB_WALK={up:.5,down:1.15,steep:.3,steepDown:.55,run:1.6,staRun:1.8,staSlope:1.25,staSteep:1.7,cliff:.16,cliffDown:.24,staCliff:3.5,climbBand:6,climbCost:7};
-/* the lab's climbers: a cliff is rock no band walks, but a small one (climbBand men or fewer, its hero with the Climber node: data/tree.js athl_climb, perk 'climb') climbs it
+const LAB_WALK={up:.55,down:1.21,steep:.4,steepDown:1,run:1.6,staRun:1.8,staSlope:1.25,staSteep:1.7,cliff:.16,cliffDown:.24,staCliff:3.5,climbBand:6,climbCost:7};
+/* the lab's climbers: a cliff is rock no band walks, but a small one (climbBand men or fewer, its hero with the Climber node: data/tree.js athl_climb, perk 'climb') climbs a lone one, never the massif (rockOk)
    while it has stamina, at cliff of its pace (world.js heroGround), tiring climbing staCliff times the march (supply.js), a cliff's
    tile climbCost tiles of open ground to its way (router.js findPath, while WAY_CLIMB: world.js heroWay); its men climb with it (march.js
    MarchGround climb) */
-let WAY_CLIMB=false;
+let WAY_CLIMB=false,WAY_FLY=false;
 function heroClimbs(){if(typeof P==='undefined'||!P||P.bsta!=null&&P.bsta<=0)return false;return partySize()<=LAB_WALK.climbBand&&P.hasPerk('climb')}
+/* flyers over the mountains (doc/MOUNTAINS_DESIGN.md §2.3; the owner, 2026-12-08: "Go with your recommendations": flyers cross): your
+   band while you ride a winged mount (data/gear.js MOUNTS fly: heroFlies, as world.js heroGround's fly) crosses any rock, the massif
+   and the cliffs, at the open's pace (heroGround), its way found over it (router.js findPath, the whole map's, while WAY_FLY: world.js
+   heroWay) and its men with it (march.js MarchGround); a winged beast on the wing too (monsters.js beastFlies). No one else */
+function heroFlies(){return typeof P!=='undefined'&&!!P&&!!mountDef()?.fly}
+// (may one cross rock tile i: a flyer any, a climber a lone cliff, never the massif; fly, climb: WAY_FLY, WAY_CLIMB unless given)
+const rockOk=(i,fly=WAY_FLY,climb=WAY_CLIMB)=>tiles[i]===T_MOUNT&&(fly||climb&&!massifAt(i));
 // (whether heading from (x, y) toward (tx, ty) goes uphill: true, false, or null (no heading, no land's height))
 function headingUp(x,y,tx,ty){if(tx==null||ty==null)return null;const dx=tx-x,dy=ty-y,l=Math.hypot(dx,dy);if(l<1)return null;const hf=typeof landHeight==='function'?landHeight(WM):null;if(!hf)return null;
   return hf((x+dx/l*6)*2,(y+dy/l*6)*2)>hf(x*2,y*2)}
@@ -142,6 +152,8 @@ const tAt=(tx,ty)=>(tx<0||ty<0||tx>=MW||ty>=MH)?T_WATER:tiles[ty*MW+tx];
 const terrAt=(x,y)=>tAt(Math.floor(x/TILE),Math.floor(y/TILE));
 const climAt=(x,y)=>{const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);return(tx<0||ty<0||tx>=MW||ty>=MH)?'grass':CLIMS[climate[ty*MW+tx]]};
 const passable=t=>t!==T_WATER&&t!==T_MOUNT;
+const massifAt=(i,m=WM)=>m.kind[i]===T_MOUNT&&(m.high[i]&128)>0;
+const highlandAt=(i,m=WM)=>m.kind[i]!==T_MOUNT&&(m.high[i]&128)>0;
 /* regions: what a place is called and how it treats travelers */
 const REGION_NAMES={grass:['Grassland','Forest','Hills','Lake','Road','Mountains','Ford'],frost:['Tundra','Frost forest','Frozen hills','Ice lake','Frozen road','Frost peaks','Frozen ford'],
   desert:['Desert','Desert','Rocky badlands','Oasis','Desert road','Red peaks','Wadi ford'],swamp:['Swamp','Mangrove','Mire hills','Bog water','Causeway','Peaks','Bog ford']};

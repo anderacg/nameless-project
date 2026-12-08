@@ -4,8 +4,73 @@
 // none within GEN_MOUNT.clear of a holding or hamlet); every holding and camp reachable from every capital; a pass at least every 60
 // tiles of each range (the generator's own check), and passes stand open through it; no walkable pocket it cut off; Rugged has more
 // of it than Normal. With GEN_MOUNT.on false, no massif: the rock what cliffs alone make. It makes its own worlds.
+// The rules (§2.3, §3 steps 2 and 4), on the world you play, the mark set on it here as the generator will (bit 128 of m.high: the
+// massif's rock; walkable range ground the 3 levels under its line, the highland): the hills walked at x0.8 of open ground and the
+// highland at x0.65 (map.js SLOPE: speedAt's ground, the router's, your band's), each ±0.05; a climber climbs a lone cliff, never the
+// massif; a flyer (your winged mount, a winged beast on the wing) crosses it; no lair on it, each one reachable; a fight beside it has
+// its rock solid to all but a flyer on the wing, and no one stands on it.
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),info=m=>o.push('INFO '+m),t=T,GM=t.GEN_MOUNT,was=GM.on;
+const ev=s=>(0,eval)(s),wthr=t.Weather.speed,hc=window.heroClimbs;
 try{
+ // ======== the rules, on the world you play
+ {Kit.begin('soldier',1);Kit.clear();Kit.world();const P=t.P,G=t.G,m=t.WM,W=m.w,H=m.h,N=W*H,K=m.kind,MS=m.lab.MS,RM=m.lab.RM,LV=m.lv,TL=t.TILE,mid=i=>[(i%W+.5)*TL,((i/W|0)+.5)*TL];
+  for(let i=0;i<N;i++){if(K[i]===t.T_MOUNT){if(MS[i]===1)m.high[i]|=128}else if(K[i]!==t.T_WATER&&RM[i]>GM.rm&&LV[i]>=GM.line-3&&LV[i]<GM.line)m.high[i]|=128}
+  const mas=i=>t.massifAt(i),hl=i=>t.highlandAt(i),walk4=i=>{const x=i%W,y=i/W|0;return [[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>x+a>=0&&y+b>=0&&x+a<W&&y+b<H&&t.walkTile((y+b)*W+x+a))};
+  let nm=0,nh=0;for(let i=0;i<N;i++){if(mas(i))nm++;else if(hl(i))nh++}info('marked: the massif '+nm+' tiles, the highland '+nh);
+  // ---- speeds: each tile's against open ground of its climate, the harmonic mean (the time a tile takes) over the hills (not the
+  // highland's) and over the highland (but its roads and fords); your band's each tile's going up and down (east and west) alike
+  {t.Weather.speed=()=>1;const race=P.race;P.race=null;const SM=t.SPEEDMUL,CM=t.CLIMMUL,CL=t.CLIMS,ref=i=>Math.max(.35,CM[CL[m.clim[i]]]);
+   try{const hill=i=>K[i]===t.T_HILL&&!hl(i),high=i=>hl(i)&&K[i]!==t.T_ROAD&&K[i]!==t.T_FORD,
+     map=i=>Math.max(.25,Math.max(.35,SM[K[i]]*CM[CL[m.clim[i]]])*t.slopeMulAt(i))/ref(i),way=i=>t.wayStep(t.T_OPEN,m.clim[i])/(t.wayStepAt(i)/t.slopeMulAt(i)),
+     hero=i=>{const [x,y]=mid(i);if(t.RoadBand.at(x,y))return null;P.tx=x+40;P.ty=y;const a=t.heroGround(x,y);P.tx=x-40;const b=t.heroGround(x,y);P.tx=P.ty=null;return (a+b)/2/ref(i)},
+     hm=(f,g)=>{let n=0,s=0;for(let i=0;i<N;i++){if(!f(i))continue;const v=g(i);if(v==null)continue;n++;s+=1/v}return n?n/s:NaN};
+    t.travelMul();
+    for(const [nm2,g] of [['the map’s ground (speedAt, the router’s steps)',map],['the ways’ (wayStep, the graph)',way],['your band’s (heroGround)',hero]]){const a=hm(hill,g),b=hm(high,g);
+     ok(Math.abs(a-.8)<=.05&&Math.abs(b-.65)<=.05,nm2+': the hills x'+a.toFixed(3)+' of open ground (0.8 ±0.05), the highland x'+b.toFixed(3)+' (0.65 ±0.05)')}}
+   finally{t.Weather.speed=wthr;P.race=race}}
+  // ---- a massif tile, a lone cliff, each beside walkable land; a row across the massif: walkable at both ends, 3-10 massif tiles between
+  const M0=[...K.keys()].find(i=>mas(i)&&walk4(i)),C0=[...K.keys()].find(i=>K[i]===t.T_MOUNT&&!mas(i)&&walk4(i));
+  let A=-1,B=-1;for(let y=4;y<H-4&&A<0;y+=3)for(let x=4;x<W-14&&A<0;x++){const i=y*W+x;if(!t.walkTile(i)||!mas(i+1))continue;let k=1;while(k<12&&mas(i+k))k++;if(k>=4&&k<=11&&t.walkTile(i+k)&&t.Router.reach({x:mid(i)[0],y:mid(i)[1]},{x:mid(i+k)[0],y:mid(i+k)[1]})){A=i;B=i+k}}
+  info('a massif tile at '+(M0%W)+','+(M0/W|0)+', a lone cliff at '+(C0%W)+','+(C0/W|0)+'; across the massif from '+(A%W)+','+(A/W|0)+' to '+(B%W)+','+(B/W|0));
+  ok(M0>=0&&C0>=0&&!t.rockOk(M0,false,true)&&t.rockOk(C0,false,true)&&t.rockOk(M0,true,false)&&!t.rockOk(M0,false,false),'a climber may cross a lone cliff, never the massif; a flyer any rock; no one else');
+  // (the way from A to B: none on the massif but the flyer's, over it and shorter)
+  const path=(climb,fly)=>{ev('WAY_CLIMB='+climb+';WAY_FLY='+fly);try{const [x0,y0]=mid(A),[x1,y1]=mid(B);return t.findPath(x0,y0,x1,y1,40)}finally{ev('WAY_CLIMB=false;WAY_FLY=false')}};
+  {const p0=path(false,false),pc=path(true,false),pf=path(false,true),on=p=>p?p.filter(mas).length:-1;
+   ok(A>=0&&p0&&pc&&pf&&on(p0)===0&&on(pc)===0&&on(pf)>0&&pf.length<p0.length,'the router: no way over the massif on foot ('+(p0&&p0.length)+' tiles) nor climbing ('+(pc&&pc.length)+'); flying, over it ('+(pf&&pf.length)+' tiles, '+on(pf)+' on it)');
+   {const [x,y]=mid(M0),w=[M0-1,M0+1,M0-W,M0+W].find(j=>t.walkTile(j)),[wx,wy]=mid(w);ev('WAY_CLIMB=true');let p;try{p=t.findPath(wx,wy,x,y,8)}finally{ev('WAY_CLIMB=false')}
+    ev('WAY_FLY=true');let q;try{q=t.findPath(wx,wy,x,y,8)}finally{ev('WAY_FLY=false')}ok(p===null&&q&&q.length>0,'a climber’s way never goes onto the massif; a flyer’s does')}}
+  // (your band walking from A toward B: climbing, never on it; on a griffin, over it; the march's ground alike)
+  const trip=n=>{const [x0,y0]=mid(A),[x1,y1]=mid(B);P.x=x0;P.y=y0;P.troops={};let on=0,best=1e9;for(let k=0;k<n;k++){t.heroWay(P,x1,y1,2);const i=Math.floor(P.y/TL)*W+Math.floor(P.x/TL);if(mas(i))on++;best=Math.min(best,Math.hypot(P.x-x1,P.y-y1))}return{on,best}};
+  try{window.heroClimbs=()=>true;const c=trip(400),g0=t.MarchGround.over(P);window.heroClimbs=hc;P.gear.mount='m_griffin';const f=trip(400),g1=t.MarchGround.over(P);P.gear.mount=null;
+   ok(c.on===0&&f.on>0&&f.best<4&&g0===1&&g1===2,'your band climbing never stands on the massif ('+c.on+' steps on it); on a griffin it flies over it ('+f.on+' steps on it, '+f.best.toFixed(1)+' px from the far side; the march’s ground '+g0+', '+g1+')')}
+  finally{window.heroClimbs=hc;P.gear.mount=null}
+  {const [x,y]=mid(M0),box=[{x:x-40,y:y-40},{x:x+40,y:y+40}],g=()=>new t.MarchGround(P,box).stand({x,y}),a=g();let s,f;
+   window.heroClimbs=()=>true;try{s=g()}finally{window.heroClimbs=hc}P.gear.mount='m_griffin';try{f=g()}finally{P.gear.mount=null}
+   ok(!a&&!s&&f,'the march’s ground: no man of yours stands on the massif, climbing or not; flying, he may')}
+  // (a winged beast: on the wing it walks over the massif, wandering it keeps off)
+  {const [x0,y0]=mid(A),[x1,y1]=mid(B),b=t.asMonster({id:'griffin',x:x0,y:y0,hx:x0,hy:y0,tx:x0,ty:y0,lv:1,n:1,t:9,a:0,cool:0,dir:1});
+   const go=w=>{b.x=x0;b.y=y0;t.MapFlight.wing(b,w);let on=0;for(let k=0;k<200;k++){t.walk(b,x1-b.x,y1-b.y,2);if(mas(Math.floor(b.y/TL)*W+Math.floor(b.x/TL)))on++}return on};
+   const fl=go(true),wd=go(false);ok(fl>0&&wd===0,'a griffin on the wing crosses the massif ('+fl+' steps on it); wandering it does not ('+wd+')')}
+  // ---- lairs: the dragon's at the mountains' foot or on the highland (else a hill), never on rock, each reachable; a cave never in the massif
+  {const home=t.TOWNS[0],L=[];for(let k=0;k<12;k++){t.W.monsters=t.W.monsters.filter(z=>z.id!=='dragon');const d=t.spawnMythic('dragon');if(d)L.push(d)}
+   const tile=d=>Math.floor(d.y/TL)*W+Math.floor(d.x/TL),foot=L.filter(d=>t.mountFootAt(tile(d)%W,tile(d)/W|0)).length,bad=L.filter(d=>K[tile(d)]===t.T_MOUNT||!t.Router.reach(home,d));
+   ok(L.length>=8&&!bad.length&&foot>=L.length/2,'the dragon’s lair: '+L.length+' made, '+foot+' at the mountains’ foot or on the highland, none on rock and each reachable from '+home.name+(bad.length?': not '+bad.map(d=>tile(d)%W+','+(tile(d)/W|0)).join(' '):''));
+   t.W.monsters=t.W.monsters.filter(z=>z.id!=='dragon');
+   ok(!t.Cave.ground(M0%W,M0/W|0)&&t.Cave.ground(C0%W,C0/W|0)&&!t.habitatAt(...mid(M0)).length&&!t.ENCAMP_GROUND.hills(M0%W,M0/W|0),'no cave in the massif (a lone cliff’s may), no beast’s habitat on it, no camp')}
+  // ---- a fight beside the massif, on the map: its rock solid; a flyer on the wing passes over it, one come down on it steps off it
+  {let at=-1;for(let i=0;i<N&&at<0;i++){if(!t.walkTile(i)||K[i]===t.T_ROAD)continue;const x=i%W,y=i/W|0;if(x<12||y<12||x>W-12||y>H-12)continue;let n=0,w=0;for(let b=-3;b<=3;b++)for(let a=-3;a<=3;a++){const j=(y+b)*W+x+a;if(mas(j))n++;if(K[j]===t.T_WATER)w++}if(n>=8&&n<=20&&!w&&t.Router.reach(t.TOWNS[0],{x:mid(i)[0],y:mid(i)[1]}))at=i}
+   const [x,y]=mid(at);t.WORLD_BATTLE.on=true;Kit.goTo(x,y);P.troops={hum_foot:6,hum_bow:4};t.frame();
+   const e=t.asParty({kind:'bandits',troops:['militia','militia','militia','archer'],x:P.x+50,y:P.y+10,cool:0,n:4});t.bandits.push(e);G.enc={kind:'party',ref:e,list:e.troops.slice(),allies:[],foes:[],mine:true};t.startBattle({enemies:G.enc.list,tournament:false});const b=t.B;
+   for(let i=0;i<4000&&b.muster?.active;i++)t.updateBattle(.05);t.beginFight();t.setAuto(true,true);
+   const T0=b.terrain,rock=T0?[...T0.kind.keys()].filter(c=>T0.kind[c]===t.TKIND.rock):[],onRock=()=>b.units.filter(u=>u.hp>0&&!u.aloft&&!u.left&&T0.kind[t.tIx(T0,u.x,u.y)]===t.TKIND.rock).length;let worst=T0?onRock():-1;
+   for(let f=0;f<900&&t.B===b&&T0;f++){t.updateBattle(1/30);if(t.B===b)worst=Math.max(worst,onRock())}
+   info('a fight at '+(at%W)+','+(at/W|0)+': '+rock.length+' rock cells of '+(T0?T0.kind.length:0));
+   ok(b.world&&rock.length>20&&T0.solid[rock[0]]===1&&worst===0,'a fight on the map beside the massif: its rock solid ('+rock.length+' cells), no one ever on it ('+worst+')');
+   // (the hold, man by man: a flyer on the wing moved onto the rock stays; one on foot is held off; a flyer come down on it steps off)
+   if(t.B===b&&rock.length){const u=b.units.find(z=>z.hp>0),c=rock[Math.floor(rock.length/2)],cx=(c%T0.C+.5)*T0.cs,cy=((c/T0.C|0)+.5)*T0.cs,o=T0.routes.openNear(cx,cy),FL=ev('FLIGHTS');
+    const hold=(air,fl)=>{const was=new Map([[u,[o[0],o[1]]]]);u.x=cx;u.y=cy;u.aloft=air;if(fl)FL.set(u,{ph:'ground',t:1});else FL.delete(u);t.terrainHold(was);const r=T0.kind[t.tIx(T0,u.x,u.y)]===t.TKIND.rock;u.aloft=false;FL.delete(u);u.x=o[0];u.y=o[1];return r};
+    ok(o&&hold(true,true)&&!hold(false,false)&&!hold(false,true),'the hold: a flyer on the wing over the rock stays there; one on foot is held off it; a flyer come down on it steps off')}
+   if(t.B===b){b.over=true;ev('B=null')}G.enc=null;t.WORLD_BATTLE.on=false;Kit.world()}}
  const gen=s=>{const S=t.genWorldSteps(s);let r;for(const st of S){const it=st.run();let v;while(!(v=it.next()).done);r=v.value}return r};
  // (a world's measures: its land, its rock, the massif (the generator's mask, m.lab.MS: 1 the massif), its tiles)
  const measure=r=>{const m=r.map,W=m.w,H=m.h,N=W*H,K=m.kind,MS=m.lab.MS;let land=0,rock=0,mass=0;const M=new Uint8Array(N);
@@ -37,4 +102,4 @@ try{
  GM.on=false;{const r=gen({preset:'normal',seed:'7'}),q=measure(r),a=measure(R['Normal 7']);
   ok(q.rock<q.land*.015&&q.rock<a.rock/2,'GEN_MOUNT.on false: no massif ('+q.rock+' rock tiles, '+(q.rock/q.land*100).toFixed(1)+'% of the land; on: '+a.rock+')')}
 }catch(e){o.push('EXC '+e.message+' '+(e.stack||'').split('\n').slice(1,4).join(' | '))}
-GM.on=was;const d=document.createElement('pre');d.id='OUT';d.textContent=o.join('\n');document.body.appendChild(d)};
+t.Weather.speed=wthr;window.heroClimbs=hc;GM.on=was;const d=document.createElement('pre');d.id='OUT';d.textContent=o.join('\n');document.body.appendChild(d)};

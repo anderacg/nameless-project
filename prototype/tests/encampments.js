@@ -92,7 +92,8 @@ Kit.suite(({ok,info})=>{
    const hd=D.ppl.find(z=>z.role==='trader');hd.hid=true;ok(!t.CampFolk.all().includes(hd)&&!hd.inView(t.vis()),'one in his tent cannot be clicked');hd.hid=false}
   // ---- out to work by the router's ways: round water and rock, on ground one may walk
   {const hu=of(3)[1]||of(3)[0];hu.seen=true;W.monsters=W.monsters.filter(z=>Math.hypot(z.x-hu.x,z.y-hu.y)>F.danger*3);const H=near(hu,.1),p=H.ppl.find(z=>z.R.work==='out');
-   p.x=p.door.x;p.y=p.door.y;p.leg='back';t.CampFolk.aim(H,p,'work');const d0=Math.hypot(p.x-p.spot.x,p.y-p.spot.y);let wet=0,steps=0;for(let i=0;i<600&&Math.hypot(p.x-p.tx,p.y-p.ty)>1.5;i++){t.CampFolk.step(.1);steps++;if(!t.passable(t.tAt(Math.floor(p.x/t.TILE),Math.floor(p.y/t.TILE))))wet++}
+   // (out to work, no chore between: his share of them (ENCAMP.chores share) none while he is sent, so he goes whatever his stream rolls)
+   p.x=p.door.x;p.y=p.door.y;p.leg='back';{const sh=t.ENCAMP.chores.share,was=sh.out;sh.out=0;try{t.CampFolk.aim(H,p,'work')}finally{sh.out=was}}const d0=Math.hypot(p.x-p.spot.x,p.y-p.spot.y);let wet=0,steps=0;for(let i=0;i<600&&Math.hypot(p.x-p.tx,p.y-p.ty)>1.5;i++){t.CampFolk.step(.1);steps++;if(!t.passable(t.tAt(Math.floor(p.x/t.TILE),Math.floor(p.y/t.TILE))))wet++}
    ok(d0>t.ENCAMP.folk.route*t.TILE&&Math.hypot(p.x-p.spot.x,p.y-p.spot.y)<=1.5&&!wet&&t.Router.reach({x:hu.x,y:hu.y},p.spot),'a hunter walks out to his spot by the router’s ways, never over water or rock ('+(d0/t.TILE).toFixed(1)+' tiles, '+steps+' steps)')}
   // ---- round the tents, not through them (the owner, 2026-12-03: "When unit walking over roofs of the buildings or structure, the
   // sprite get cut-off"): a tent stands whole at its foot, so one whose feet were in its picture was drawn under it; walking by day,

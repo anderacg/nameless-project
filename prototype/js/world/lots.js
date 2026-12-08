@@ -512,11 +512,12 @@ class Layout{
   // a port town's harbour on its own sea
   estateSpot(k,n,R,near){
     const t=this.t,wb=this.wallBox(),P=CastlePlan.of(t);
-    // (a planned fort's or castle's inner work: into a slot of its plan, by the wall it likes; none left: outside its gate; none
-    // there: round its centre as far again as its curtain's half (h: a road led round its curtain after its plan was fitted took
-    // Bonepit's brewery's place before its gate))
+    // (a planned fort's or castle's inner work: into a slot of its plan, by the wall it likes; none left, or that one too near a bandit
+    // camp or hideout (lotSpot's own gap, BANDIT_GAP: Sunreach's market stood 6 tiles from one): outside its gate; none there: round
+    // its centre as far again as its curtain's half (h: a road led round its curtain after its plan was fitted took Bonepit's
+    // brewery's place before its gate))
     const h=P&&Math.max(P.box.x1-P.box.x0,P.box.y1-P.box.y0)>>1,ring=Math.max(9,t.T.ring);
-    if(P&&INNER.includes(k))return P.slot(k,n,R)||lotSpot(t,n,'open',1,ring,R,{estate:true,gap:'row',mid:P.fore,outside:P.out})||lotSpot(t,n,'open',1,ring+h,R,{estate:true,gap:'row',outside:P.out});
+    if(P&&INNER.includes(k)){const s=P.slot(k,n,R);return s&&!nearBandits(s[0]+n/2-.5,s[1]+n/2-.5,BANDIT_GAP+n/2)?s:lotSpot(t,n,'open',1,ring,R,{estate:true,gap:'row',mid:P.fore,outside:P.out})||lotSpot(t,n,'open',1,ring+h,R,{estate:true,gap:'row',outside:P.out})}
     // (an inner work round its heart; no room there: round its centre, as before the heart)
     if(INNER.includes(k)){const by=mid=>near&&lotSpot(t,n,'open',1,6,R,{estate:true,gap:'row',mid})||lotSpot(t,n,'open',1,Math.max(9,t.T.ring),R,{estate:true,gap:'row',mid});return by(heartMid(t))||by(null)}
     // (a planned one's works: counted from before its gate, so they stand along the road there where their land allows)

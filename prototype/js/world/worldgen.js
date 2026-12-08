@@ -792,7 +792,9 @@ function* genRivers(g){
 function genRiverCheck(m,src){for(const r of m.rivers){const p=r.path;if(!p.length)return r.name+' is empty';if(m.kind[r.mouth]!==T_WATER)return r.name+' ends on land';
   for(let k=0;k<p.length;k++){if(m.kind[p[k]]!==T_WATER||!(m.river[p[k]]&3))return r.name+' has a dry tile';if(k&&m.elev[p[k]]>m.elev[p[k-1]])return r.name+' runs uphill'}
   if(m.elev[r.mouth]>m.elev[p[p.length-1]])return r.name+' runs uphill into its mouth'}
-  const W=m.w,H=m.h,K=m.kind,F=m.flow,bk=i=>K[i]!==T_WATER&&K[i]!==T_MOUNT&&!(m.river[i]&3)&&(F[i]&31)>=GEN_RIVER.brook;
+  // (with the massif (GEN_MOUNT: m.lab.MS) a brook may run over a cliff of the land as stage 2 left it, which the valleys clear
+  // under it (genValleys brk), the massif's own never: counted a brook's; with none, as before)
+  const W=m.w,H=m.h,K=m.kind,F=m.flow,MS=m.lab&&m.lab.MS,bk=i=>K[i]!==T_WATER&&(K[i]!==T_MOUNT||MS&&MS[i]!==1)&&!(m.river[i]&3)&&(F[i]&31)>=GEN_RIVER.brook;
   for(let i=0;i<W*H;i++){if(!bk(i))continue;const x=i%W,y=(i-x)/W,[dx,dy]=DIR8[F[i]>>5],u=x+dx,v=y+dy;
     if(u<0||v<0||u>=W||v>=H||K[v*W+u]!==T_WATER&&!bk(v*W+u))return 'a brook ends dry at ('+x+', '+y+')'}
   if(src)for(let i=0;i<W*H;i++)if(bk(i)&&!genFed(m,i)&&!genSourced(m,i))return 'a brook rises on open land at ('+i%W+', '+(i-i%W)/W+')';

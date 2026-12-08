@@ -31,8 +31,10 @@ const bridgeAt=(tx,ty)=>tAt(tx,ty)!==T_ROAD?0:tAt(tx-1,ty)===T_WATER&&tAt(tx+1,t
 function walk(o,dx,dy,step,ok){
   const a0=Math.atan2(dy,dx);
   const inWall=TownWall.at(Math.floor(o.x/TILE),Math.floor(o.y/TILE));// (a town's ring of walls kept off, but by one standing in it: world/townwalls.js)
-  for(const off of [0,.6,-.6,1.2,-1.2,1.9,-1.9]){const a=a0+off;let nx=o.x+Math.cos(a)*step,ny=o.y+Math.sin(a)*step;if(!(o===P&&WAY_CLIMB)&&!ledgePass(o.x,o.y,nx,ny))continue;// (no step over a ledge: map.js ledgeOk)
-    if((walkAt(nx,ny)||o===P&&WAY_CLIMB&&terrAt(nx,ny)===T_MOUNT)&&!((o===P||WAY_NOSWIM)&&waterBand(Math.floor(ny/TILE)*MW+Math.floor(nx/TILE))>=4&&waterBand(Math.floor(o.y/TILE)*MW+Math.floor(o.x/TILE))<4&&(WAY_NOSWIM||!heroSwims()))&&(inWall||!TownWall.at(Math.floor(nx/TILE),Math.floor(ny/TILE)))&&(!ok||ok(nx,ny))){
+  // (rock: yours while you climb or fly (map.js rockOk), a winged beast's on the wing (monsters.js beastFlies); over the ledges too)
+  const fly=o!==P&&o.mapKind==='monster'&&beastFlies(o),up=fly||o===P&&(WAY_CLIMB||WAY_FLY),rock=(x,y)=>terrAt(x,y)===T_MOUNT&&(fly||o===P&&rockOk(Math.floor(y/TILE)*MW+Math.floor(x/TILE)));
+  for(const off of [0,.6,-.6,1.2,-1.2,1.9,-1.9]){const a=a0+off;let nx=o.x+Math.cos(a)*step,ny=o.y+Math.sin(a)*step;if(!up&&!ledgePass(o.x,o.y,nx,ny))continue;// (no step over a ledge: map.js ledgeOk)
+    if((walkAt(nx,ny)||up&&rock(nx,ny))&&!((o===P||WAY_NOSWIM)&&waterBand(Math.floor(ny/TILE)*MW+Math.floor(nx/TILE))>=4&&waterBand(Math.floor(o.y/TILE)*MW+Math.floor(o.x/TILE))<4&&(WAY_NOSWIM||!heroSwims()))&&(inWall||!TownWall.at(Math.floor(nx/TILE),Math.floor(ny/TILE)))&&(!ok||ok(nx,ny))){
     const tx=Math.floor(nx/TILE),ty=Math.floor(ny/TILE),b=bridgeAt(tx,ty),m=Math.max(1,step);if(b===1)nx+=clamp((tx+.5)*TILE-nx,-m,m);else if(b===2)ny+=clamp((ty+.5)*TILE-ny,-m,m);
     {const d=deckKeep(nx,ny);if(d){nx=d[0];ny=d[1]}}// (never on a deck's rails: router.js deckLane)
     WALKED.set(o,(WALKED.get(o)||0)+Math.hypot(nx-o.x,ny-o.y));o.x=nx;o.y=ny;return true}}
@@ -214,9 +216,10 @@ const caravanGround=(x,y)=>Math.max(.5,speedAt(x,y)||1);
 // (your band's: the land for your race and mounts, a Pathfinder's and Woodcraft's ease, rough ground for riders; HERO_GROUND: what
 // travelMul knows of your band for it)
 const HERO_GROUND={ign:null,ride:false,fly:false};
-function heroGround(x,y){const H=HERO_GROUND;let t=(terrAt(x,y)===T_MOUNT?(headingUp(x,y,P.tx,P.ty)===false?LAB_WALK.cliffDown:LAB_WALK.cliff):speedAt(x,y,P.race,H.ign)||1)*headingMul(x,y,P.tx,P.ty)*(G.keys&&G.keys.shift?LAB_WALK.run:1);if(t<1&&has('path'))t=1-(1-t)/2;if(t<1&&terrAt(x,y)===T_FOREST)t=1-(1-t)*(1-Math.min(WOODCRAFT.cap,WOODCRAFT.per*skill('wood')));
+function heroGround(x,y){const H=HERO_GROUND;let t=(terrAt(x,y)===T_MOUNT&&!H.fly?(headingUp(x,y,P.tx,P.ty)===false?LAB_WALK.cliffDown:LAB_WALK.cliff):speedAt(x,y,P.race,H.ign)||1)*headingMul(x,y,P.tx,P.ty)*(G.keys&&G.keys.shift?LAB_WALK.run:1);if(t<1&&has('path'))t=1-(1-t)/2;if(t<1&&terrAt(x,y)===T_FOREST)t=1-(1-t)*(1-Math.min(WOODCRAFT.cap,WOODCRAFT.per*skill('wood')));
   // (a winged mount flies over the land's slopes too, which no home ground levels (map.js slopeMulAt): any land at the open's pace,
-  // the weather's still; the owner, 2026-11-28: "make sure mount system work": a griffin went 0.8 its pace over a hill's slope)
+  // the weather's still; the owner, 2026-11-28: "make sure mount system work": a griffin went 0.8 its pace over a hill's slope; over
+  // the rock, the mountains' too, as over open land: map.js heroFlies)
   if(H.fly&&t<1){const k=terrAt(x,y);if(k!==T_MOUNT&&k!==T_WATER)t=Math.max(t,Math.min(1,Weather.speed(x,y,climAt(x,y),ALL_GROUND)))}
   return t*(H.ride&&roughFor(x,y,H.ign)?.8:1)}
 // your hero's own pace: on foot a fit 40; mounted, by the mount
@@ -362,9 +365,9 @@ const HERO_WAY={x:NaN,y:NaN,d:Infinity};
 // straight, the next, a hair off it, went back by the router, and the walk swayed on the spot for ever (the owner, 2026-11-10:
 // "sometime stuck"); the router straightens its own way where the land is open)
 // (on foot round the buildings: WAY_FOOT, router.js)
-function heroWay(o,tx,ty,step){const f0=WAY_FOOT,s0=WAY_NOSWIM,c0=WAY_CLIMB;WAY_FOOT=true;WAY_NOSWIM=o===P&&!heroSwims();WAY_CLIMB=o===P&&heroClimbs();try{const rd=byRoadTo(tx,ty);
-  if(!rd&&!wayRouted(o,tx,ty)&&passable(terrAt(o.x,o.y))&&clearLine(o.x,o.y,tx,ty))return walk(o,tx-o.x,ty-o.y,step)?1:0;// (not while on a ferry's water: its leg goes on by the router)
-  const x0=o.x,y0=o.y;if(!Router.travel(o,rd?{x:tx,y:ty,road:ROAD_GO.keep}:{x:tx,y:ty},step))return -1;return o.x!==x0||o.y!==y0?2:0}finally{WAY_FOOT=f0;WAY_NOSWIM=s0;WAY_CLIMB=c0}}
+function heroWay(o,tx,ty,step){const f0=WAY_FOOT,s0=WAY_NOSWIM,c0=WAY_CLIMB,y0=WAY_FLY;WAY_FOOT=true;WAY_NOSWIM=o===P&&!heroSwims();WAY_CLIMB=o===P&&heroClimbs();WAY_FLY=o===P&&heroFlies();try{const rd=byRoadTo(tx,ty);
+  if(!rd&&!wayRouted(o,tx,ty)&&(passable(terrAt(o.x,o.y))||WAY_FLY)&&clearLine(o.x,o.y,tx,ty))return walk(o,tx-o.x,ty-o.y,step)?1:0;// (not while on a ferry's water: its leg goes on by the router)
+  const x0=o.x,y0=o.y;if(!Router.travel(o,rd?{x:tx,y:ty,road:ROAD_GO.keep}:{x:tx,y:ty},step))return -1;return o.x!==x0||o.y!==y0?2:0}finally{WAY_FOOT=f0;WAY_NOSWIM=s0;WAY_CLIMB=c0;WAY_FLY=y0}}
 // (toward dx, dy from you: your goal, or short of it so your army's head stands on it: march.js marchAim)
 function heroStep(dx,dy,dist,step){
   const x0=P.x,gx=P.x+dx,gy=P.y+dy,r=heroWay(P,gx,gy,step);if(r===2&&P.x!==x0)P.dir=P.x>x0?1:-1;if(r>=0)return r>0;

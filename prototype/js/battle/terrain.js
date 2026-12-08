@@ -1257,16 +1257,24 @@ class TerrainRoutes{
      knocks, jostling and the field's clamp): each soldier's move since the frame began (was: where each stood) is refused, or slid
      along (his x move alone, else his y move alone), if it would. Down a one-way cliff only by his own step (ownStep: where his own
      feet took him this frame, over it), running, withdrawing, or your hero under your hands: one jostled over a one-way top's edge is not let fall, to walk
-     all the way round to its ramp again */
+     all the way round to its ramp again. A flyer on the wing (world/flight.js BattleFlight: aloft) passes over all of it, the rock
+     of a mountain beside the field too; come down on a cell no one may stand in, he steps off it to the nearest open cell (openNear;
+     the owner, 2026-12-08: flyers cross the mountains, no one stands on them) */
   ownStep(u){u.oX=u.x;u.oY=u.y;u.oT=B.t}
   holdOk(u,ax,ay,x,y){
     const T=this.T;
     return this.stepOk(ax,ay,x,y)&&(T.solid[tIx(T,ax,ay)]===1||this.stepOk(x,y,ax,ay)||u.rout||withdrawing(u)||u.hero&&MANUAL_HERO||u.oT===B.t&&!this.stepOk(u.oX,u.oY,ax,ay))}
   hold(was){
     const room=PATHS.slide&&PATHS.clear;
-    for(const u of B.units){if(u.hp<=0)continue;const p=was.get(u);if(!p)continue;const ax=p[0],ay=p[1],bx=u.x,by=u.y;
+    for(const u of B.units){if(u.hp<=0||u.aloft)continue;const p=was.get(u);if(!p)continue;const ax=p[0],ay=p[1],bx=u.x,by=u.y;
+      if(this.T.solid[tIx(this.T,bx,by)]===1&&BattleFlight.phase(u)){const q=this.openNear(bx,by);if(q){u.x=q[0];u.y=q[1]}continue}
       if(!(ax===bx&&ay===by||this.holdOk(u,ax,ay,bx,by))){if(this.holdOk(u,ax,ay,bx,ay))u.y=ay;else if(this.holdOk(u,ax,ay,ax,by))u.x=ax;else{u.x=ax;u.y=ay}}
       if(room&&(u.x!==ax||u.y!==ay))this.room(u)}}
+  // (the middle of the nearest cell one may stand in from (x, y), within r cells; null if none)
+  openNear(x,y,r=8){const T=this.T,cs=T.cs,c0=clamp(Math.floor(x/cs),0,T.C-1),r0=clamp(Math.floor(y/cs),0,T.R-1);let best=null,bd=Infinity;
+    for(let d=1;d<=r&&!best;d++)for(let rr=r0-d;rr<=r0+d;rr++)for(let cc=c0-d;cc<=c0+d;cc++){if(Math.max(Math.abs(rr-r0),Math.abs(cc-c0))!==d||rr<0||cc<0||rr>=T.R||cc>=T.C||T.solid[rr*T.C+cc])continue;
+      const px=(cc+.5)*cs,py=(rr+.5)*cs,e=Math.hypot(px-x,py-y);if(e<bd){bd=e;best=[px,py]}}
+    return best}
   /* (PATHS.slide with PATHS.clear, hold: each soldier moved this frame) one nearer a wall than his room (route.js routeNeed: rock,
      water, a building, a cliff both ways) pushed out of it along the wall's way out, as the rocks' push does round them (battle.js
      obstaclePush), where that step is one. Read off the foot grid: every grid shuts the same cells (route.js routeGridOf), so they

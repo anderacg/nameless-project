@@ -447,7 +447,7 @@ function marchStrays(pts,u,p){let ax=u.x,ay=u.y;for(const q of p){const l=Math.h
 class MarchGround{
   constructor(o,units,pad=MARCH_MOVE.pad,wet=4){
     this.wet=wet;this.cap=wet<4?ROUTE.unit*MARCH_MOVE.wet.dear-1:255;// (cap: the dearest cell a straight way crosses: none through water too deep)
-    const r=marchOuter(o),chunk=MARCH_MOVE.chunk,cs=MARCH_MOVE.cell,fly=o.mapKind==='monster'&&MONSTERS[o.id]?.mythic?.fly;this.fly=!!fly;this.owner=o;const climb=this.climb=o===P&&heroClimbs();// (your small band climbs: map.js heroClimbs)
+    const r=marchOuter(o),chunk=MARCH_MOVE.chunk,cs=MARCH_MOVE.cell,fly=o.mapKind==='monster'&&MONSTERS[o.id]?.mythic?.fly;this.fly=!!fly;this.owner=o;const over=this.over=MarchGround.over(o);// (your band climbs a cliff, or flies over the rock: map.js rockOk)
     this.x=Math.max(0,Math.floor((Math.min(o.x-r,...units.map(u=>u.x))-pad)/chunk)*chunk);this.y=Math.max(0,Math.floor((Math.min(o.y-r,...units.map(u=>u.y))-pad)/chunk)*chunk);
     const x1=Math.min(MW*TILE,Math.ceil((Math.max(o.x+r,...units.map(u=>u.x))+pad)/chunk)*chunk),y1=Math.min(MH*TILE,Math.ceil((Math.max(o.y+r,...units.map(u=>u.y))+pad)/chunk)*chunk);
     const g=this.grid=routeGrid(Math.max(1,Math.ceil((x1-this.x)/cs)),Math.max(1,Math.ceil((y1-this.y)/cs)),cs);this.version=WAYV;this.x1=x1;this.y1=y1;this.sig=marchBlocksSig(this.x,this.y,x1,y1);this.blocks=(PATHS.footing?marchFootings:marchFootprints)(this.x,this.y,x1,y1).filter(b=>b.x<x1&&b.y<y1&&b.x+b.w>this.x&&b.y+b.h>this.y);
@@ -461,11 +461,11 @@ class MarchGround{
     // way found went round the deck, through the river: route.js routeRoom's soft)
     const soft=g.soft=new Uint8Array(g.cost.length);
     for(let i=0;i<g.cost.length;i++){const x=this.x+(i%g.C+.5)*cs,y=this.y+(Math.floor(i/g.C)+.5)*cs,tx=Math.floor(x/TILE),ty=Math.floor(y/TILE),k=ty*MW+tx;
-      let open=WM.has(tx,ty)&&(fly||wayLand(k)||climb&&tiles[k]===T_MOUNT&&!(SHUT&&SHUT[k]))&&(fly||!bridgeSide(k)&&!deckOut(x,y));if(!open&&!fly&&WM.has(tx,ty)&&wayLand(k)&&!bridgeSide(k))soft[i]=1;if(!open&&tAt(tx,ty)===T_WATER)open=ferries.some(f=>{const dx=f.tx-f.x,dy=f.ty-f.y,d=dx*dx+dy*dy,t=clamp(((x-f.x)*dx+(y-f.y)*dy)/d,0,1);return Math.hypot(x-f.x-t*dx,y-f.y-t*dy)<fw});
+      let open=WM.has(tx,ty)&&(fly||wayLand(k)||over&&rockOk(k,over>1,true)&&!(SHUT&&SHUT[k]))&&(fly||!bridgeSide(k)&&!deckOut(x,y));if(!open&&!fly&&WM.has(tx,ty)&&wayLand(k)&&!bridgeSide(k))soft[i]=1;if(!open&&tAt(tx,ty)===T_WATER)open=ferries.some(f=>{const dx=f.tx-f.x,dy=f.ty-f.y,d=dx*dx+dy*dy,t=clamp(((x-f.x)*dx+(y-f.y)*dy)/d,0,1);return Math.hypot(x-f.x-t*dx,y-f.y-t*dy)<fw});
       // (a bridge's deck: only its cells inside its rails, router.js deckLane; water by its depth, WATER.cost: waded, swum; map.js;
       // deeper than its army's way goes, MARCH_MOVE.wet: dear)
       const wb=open&&!fly&&tiles[k]===T_WATER?waterBand(k):0;g.cost[i]=open&&!shut[i]?Math.min(255,Math.round(ROUTE.unit*(wb?wb>wet&&wb<5?MARCH_MOVE.wet.dear:WATER.cost[wb]:1))):0;
-      if(!fly&&WM.has(tx,ty)){const edge=WM.edge[k]|(climb?0:ledgeBits()[k]);if(x%TILE<cs&&edge&4)g.wall[i]|=4;if(x%TILE>TILE-cs&&edge&1)g.wall[i]|=1;if(y%TILE<cs&&edge&8)g.wall[i]|=8;if(y%TILE>TILE-cs&&edge&2)g.wall[i]|=2}
+      if(!fly&&WM.has(tx,ty)){const edge=WM.edge[k]|(over?0:ledgeBits()[k]);if(x%TILE<cs&&edge&4)g.wall[i]|=4;if(x%TILE>TILE-cs&&edge&1)g.wall[i]|=1;if(y%TILE<cs&&edge&8)g.wall[i]|=8;if(y%TILE>TILE-cs&&edge&2)g.wall[i]|=2}
     }
     if(!fly&&MARCH_MOVE.slit)this.shutSlits(Math.floor(MARCH_MOVE.slit/cs));
   }
@@ -477,13 +477,15 @@ class MarchGround{
     for(let r=0;r<g.R;r++)run(c=>r*g.C+c,g.C);for(let c=0;c<g.C;c++)run(r=>r*g.C+c,g.R)}
   // (still true to the land: no world version since (terrain, a crossing shut, a holding's walls: router.js WAYV) and its buildings and
   // sites as they were (marchBlocksSig))
-  fresh(){if(this.version!==WAYV||this.climb!==(this.owner===P&&heroClimbs()))return false;const a=this.sig,b=marchBlocksSig(this.x,this.y,this.x1,this.y1);if(a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true}
+  // (your band over the rock: 2 flying (map.js heroFlies), 1 climbing (heroClimbs), else 0; anyone else 0)
+  static over(o){return o!==P?0:heroFlies()?2:heroClimbs()?1:0}
+  fresh(){if(this.version!==WAYV||this.over!==MarchGround.over(this.owner))return false;const a=this.sig,b=marchBlocksSig(this.x,this.y,this.x1,this.y1);if(a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true}
   local(p){return{x:p.x-this.x,y:p.y-this.y}}
   world(p){return{x:p.x+this.x,y:p.y+this.y}}
   contains(p,pad=0){const g=this.grid;return p.x>=this.x+pad&&p.y>=this.y+pad&&p.x<this.x+g.C*g.cs-pad&&p.y<this.y+g.R*g.cs-pad}
   covers(p,pad){const g=this.grid,x1=this.x+g.C*g.cs,y1=this.y+g.R*g.cs;return p.x>=this.x+(this.x>0?pad:0)&&p.y>=this.y+(this.y>0?pad:0)&&p.x<x1-(x1<MW*TILE?pad:0)&&p.y<y1-(y1<MH*TILE?pad:0)}
   open(p){return this.contains(p)&&!!this.grid.cost[routeIx(this.grid,p.x-this.x,p.y-this.y)]}
-  stand(p){return this.open(p)&&(this.fly||walkAt(p.x,p.y)||this.climb&&terrAt(p.x,p.y)===T_MOUNT)}
+  stand(p){return this.open(p)&&(this.fly||walkAt(p.x,p.y)||this.over&&rockOk(Math.floor(p.y/TILE)*MW+Math.floor(p.x/TILE),this.over>1,true))}
   // (a step from a into water too deep, from ground that is not: none of his own making, a side step, a slide, a push: MARCH_MOVE.wet)
   dip(a,b){if(this.cap>=255||!this.contains(a)||!this.contains(b))return false;const g=this.grid;return g.cost[routeIx(g,b.x-this.x,b.y-this.y)]>this.cap&&!(g.cost[routeIx(g,a.x-this.x,a.y-this.y)]>this.cap)}
   // (a place of his: ground he stands on, its water no deeper than his army's way goes: MARCH_MOVE.wet)

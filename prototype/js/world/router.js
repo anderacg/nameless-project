@@ -23,7 +23,7 @@ onWorld(()=>{ROUTES=new WeakMap()});
 // is the straight line from (x0,y0) to (x1,y1) open ground all the way (a holding's walls shut: holdShut; a crossing shut, Router.close:
 // as the tile searches keep off both, a code review, 2026-11-03, found a closed bridge crossed by the straight line)
 function clearLine(x0,y0,x1,y1){holdShut();const d=Math.hypot(x1-x0,y1-y0),n=Math.ceil(d/4),F=WAY_FOOT&&footMask(),s0=Math.floor(y0/TILE)*MW+Math.floor(x0/TILE),g0=Math.floor(y1/TILE)*MW+Math.floor(x1/TILE);
-  let p=s0;for(let i=1;i<=n;i++){const k=i/n,x=x0+(x1-x0)*k,y=y0+(y1-y0)*k,j=Math.floor(y/TILE)*MW+Math.floor(x/TILE);if(!passable(terrAt(x,y))||SHUT&&SHUT[j]&7||F&&F[j]&&j!==s0&&j!==g0)return false;if(j!==p){if(!WAY_CLIMB&&!ledgeOk(p,j))return false;p=j}}return true}
+  let p=s0;for(let i=1;i<=n;i++){const k=i/n,x=x0+(x1-x0)*k,y=y0+(y1-y0)*k,j=Math.floor(y/TILE)*MW+Math.floor(x/TILE);if(!passable(terrAt(x,y))&&!(WAY_FLY&&rockOk(j))||SHUT&&SHUT[j]&7||F&&F[j]&&j!==s0&&j!==g0)return false;if(j!==p){if(!WAY_CLIMB&&!WAY_FLY&&!ledgeOk(p,j))return false;p=j}}return true}
 /* on foot round the buildings (the owner, 2026-11-10: "fix pathfinder and the guide path to use a walkable path otherwise my character
    would walk into obstacle"): your band's way (WAY_FOOT, set while world.js heroWay looks for it, and so for the way drawn ahead of
    you) goes round a holding's buildings (its houses, halls, workshops, wells, carts: footMask; its fields and pastures, WAY_FOOT_LOT.open,
@@ -51,7 +51,7 @@ onWorld(()=>{FOOTM={m:null,key:'',t:-1e9}});
 // rm: off the roads x rm (a road keeper's)
 function findPath(x0,y0,x1,y1,pad,rm){
   holdShut();pad=pad||16;const sx=Math.floor(x0/TILE),sy=Math.floor(y0/TILE),gx=Math.floor(x1/TILE),gy=Math.floor(y1/TILE);if(sx===gx&&sy===gy)return[];
-  const climb=(i,t)=>WAY_CLIMB&&t===T_MOUNT,canAt=i=>(walkTile(i)||climb(i,tiles[i]))&&!bridgeSide(i);// (a climber's cliffs: map.js heroClimbs)
+  const canAt=i=>(walkTile(i)||rockOk(i))&&!bridgeSide(i);// (a climber's cliffs, a flyer's rock: map.js rockOk)
   if(gx<0||gy<0||gx>=MW||gy>=MH||!canAt(gy*MW+gx))return null;
   const bx=Math.max(0,Math.min(sx,gx)-pad),by=Math.max(0,Math.min(sy,gy)-pad),bw=Math.min(MW,Math.max(sx,gx)+pad+1)-bx,bh=Math.min(MH,Math.max(sy,gy)+pad+1)-by;
   const N=bw*bh,g=new Float64Array(N).fill(Infinity),from=new Int32Array(N).fill(-1),heap=[],L=(x,y)=>(y-by)*bw+(x-bx);
@@ -60,8 +60,8 @@ function findPath(x0,y0,x1,y1,pad,rm){
   const h=(x,y)=>Math.hypot(x-gx,y-gy)/ROAD_BAND.speed,s0=L(sx,sy),goal=L(gx,gy),F=WAY_FOOT&&footMask(),fc=WAY_FOOT_LOT.cost,LVW=WM&&WM.lv;g[s0]=0;push(s0,h(sx,sy));
   while(heap.length){const [,i]=pop();if(i===goal)break;const x=bx+i%bw,y=by+((i/bw)|0);
     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=x+dx,ny=y+dy;if(nx<bx||ny<by||nx>=bx+bw||ny>=by+bh)continue;
-      const t=tiles[ny*MW+nx];if(!canAt(ny*MW+nx)||SHUT&&SHUT[ny*MW+nx]||!WAY_CLIMB&&!ledgeOk(y*MW+x,ny*MW+nx))continue;if(dx&&dy&&(!canAt(y*MW+nx)||!canAt(ny*MW+x)||SHUT&&(SHUT[y*MW+nx]&6||SHUT[ny*MW+x]&6)))continue;// (no corner of a holding's walls cut, its centre's or its ring's: holdShut)
-      const sp=t===T_ROAD?ROAD_BAND.speed:Math.max(.25,Math.max(.35,SPEEDMUL[t]*CLIMMUL[CLIMS[climate[ny*MW+nx]]])*slopeMulAt(ny*MW+nx)),j=L(nx,ny),wb=t===T_WATER?waterBand(ny*MW+nx):0,nd=g[i]+((dx&&dy?1.414:1)*(wb?(wb>=4&&WAY_NOSWIM?Infinity:WATER.cost[wb]):t===T_MOUNT?LAB_WALK.climbCost:1/sp)+climbCost(LVW,y*MW+x,ny*MW+nx,t===T_ROAD))*(rm>1&&t!==T_ROAD&&t!==T_FORD?rm:1)*(F&&F[ny*MW+nx]?fc:1);
+      const t=tiles[ny*MW+nx];if(!canAt(ny*MW+nx)||SHUT&&SHUT[ny*MW+nx]||!WAY_CLIMB&&!WAY_FLY&&!ledgeOk(y*MW+x,ny*MW+nx))continue;if(dx&&dy&&(!canAt(y*MW+nx)||!canAt(ny*MW+x)||SHUT&&(SHUT[y*MW+nx]&6||SHUT[ny*MW+x]&6)))continue;// (no corner of a holding's walls cut, its centre's or its ring's: holdShut)
+      const sp=t===T_ROAD?ROAD_BAND.speed:Math.max(.25,Math.max(.35,SPEEDMUL[t]*CLIMMUL[CLIMS[climate[ny*MW+nx]]])*slopeMulAt(ny*MW+nx)),j=L(nx,ny),wb=t===T_WATER?waterBand(ny*MW+nx):0,nd=g[i]+((dx&&dy?1.414:1)*(wb?(wb>=4&&WAY_NOSWIM?Infinity:WATER.cost[wb]):t===T_MOUNT?(WAY_FLY?1:LAB_WALK.climbCost):1/sp)+climbCost(LVW,y*MW+x,ny*MW+nx,t===T_ROAD))*(rm>1&&t!==T_ROAD&&t!==T_FORD?rm:1)*(F&&F[ny*MW+nx]?fc:1);
       if(nd<g[j]){g[j]=nd;from[j]=i;push(j,nd+h(nx,ny))}}}
   if(!isFinite(g[goal]))return null;
   const out=[];for(let i=goal;i!==s0;i=from[i])out.push((by+((i/bw)|0))*MW+bx+i%bw);return out.reverse();
@@ -140,7 +140,7 @@ const wayStep=(t,c)=>t===T_ROAD?1/ROAD_BAND.speed:1/Math.max(.35,SPEEDMUL[t]*CLI
 const wayStepAt=(i,m=WM)=>{if(m.kind[i]!==T_WATER)return wayStep(m.kind[i],m.clim[i]);const b=waterBand(i,m);return b>=4&&WAY_NOSWIM?Infinity:WATER.cost[b]||Infinity};
 const wayDay=()=>TILE/moveStep(WAY.pace,DAY_SECONDS*WORLD_PACE);
 function buildWayGraph(g){
-  const m=g.map,W=m.w,H=m.h,N=W*H,K=m.kind,Cl=m.clim,CS=WAY.cs,cols=Math.ceil(W/CS),rows=Math.ceil(H/CS),DPT=wayDay(),cost=i=>wayStepAt(i,m)/(m.slope&&K[i]!==T_ROAD&&K[i]!==T_WATER?SLOPE.mul[m.slope[i]]:1),LV=m.lv||null;
+  const m=g.map,W=m.w,H=m.h,N=W*H,K=m.kind,Cl=m.clim,CS=WAY.cs,cols=Math.ceil(W/CS),rows=Math.ceil(H/CS),DPT=wayDay(),cost=i=>wayStepAt(i,m)/(K[i]!==T_ROAD&&K[i]!==T_WATER?slopeMulAt(i,m):1),LV=m.lv||null;
   const X=new Int32Array(N).fill(-1);m.crossings.forEach((c,k)=>{for(const i of c.tiles)X[i]=k});ledgeBits(m,g.holdings);// (map.js: no step over a ledge)
   const tile=[],nk=[],at=new Map(),node=(i,k)=>{let v=at.get(i);if(v===undefined){v=tile.length;at.set(i,v);tile.push(i);nk.push(k)}return v};
   // (an edge a to b: [a, b, days, ek, xing, road, from, to]; the cheapest kept between two nodes)
@@ -372,8 +372,9 @@ const wayGo=(x0,y0,x1,y1)=>WAY_SMOOTH.on?wayClear(x0,y0,x1,y1):wayLine(x0,y0,x1,
 // (a road keeper's (goal.road) the same, its ways off the roads x WAY.keep (a worker's x WAY.folk: wayKeep), never straight over open ground)
 function wayTrip(o,goal){const G=WM.graph,s=Math.floor(o.y/TILE)*MW+Math.floor(o.x/TILE),g=Math.floor(goal.y/TILE)*MW+Math.floor(goal.x/TILE),sx=s%MW,gx=g%MW,rm=wayKeep(goal);
   if(Math.max(Math.abs(sx-gx),Math.abs((s-sx)/MW-(g-gx)/MW))<=WAY.near){const t0=performance.now(),p=rm===1&&wayGo(o.x,o.y,goal.x,goal.y)?[]:findPath(o.x,o.y,goal.x,goal.y,0,rm);WAYS.localMs+=performance.now()-t0;if(p)return{legs:[{k:'path',p}]}}
-  const gn=goal.tw?wayNodes().get(goal.tw.ty*MW+goal.tw.tx):null,r=s>=0&&g>=0&&s<MW*MH&&g<MW*MH?wayRoute(G,s,g,gn,rm):null;
-  if(!r){if(!WAY_CLIMB&&!Router.reach(o,goal))return{legs:null};const t0=performance.now(),p=findPath(o.x,o.y,goal.x,goal.y,Math.max(MW,MH),rm);WAYS.localMs+=performance.now()-t0;return{legs:p?[{k:'path',p}]:null}}
+  // (a flyer's (map.js WAY_FLY) over the whole map's tiles, the rock among them: the graph's ways go round it)
+  const gn=goal.tw?wayNodes().get(goal.tw.ty*MW+goal.tw.tx):null,r=!WAY_FLY&&s>=0&&g>=0&&s<MW*MH&&g<MW*MH?wayRoute(G,s,g,gn,rm):null;
+  if(!r){if(!WAY_CLIMB&&!WAY_FLY&&!Router.reach(o,goal))return{legs:null};const t0=performance.now(),p=findPath(o.x,o.y,goal.x,goal.y,Math.max(MW,MH),rm);WAYS.localMs+=performance.now()-t0;return{legs:p?[{k:'path',p}]:null}}
   const L=[{k:'tiles',b:G.tile[r.nodes[0]]}];
   for(let i=1;i<r.nodes.length;i++){const e=r.via[i],b=G.tile[r.nodes[i]];L.push(e<0?{k:'tiles',b}:G.ek[e]===2?{k:'xing',e,b}:G.ek[e]===5?{k:'step',b}:{k:'road',e})}
   L.push({k:'end'});return{legs:L}}
@@ -443,15 +444,15 @@ function wayRouted(o,x,y){const r=ROUTES.get(o);return !!r&&!!r.legs&&!r.done&&r
 function wayTravel(o,goal,step){holdShut();
   const dd=Math.hypot(goal.x-o.x,goal.y-o.y),straight=()=>{const r=ROUTES.get(o);if(r)r.done=true;walk(o,goal.x-o.x,goal.y-o.y,Math.min(dd,step));return true};if(dd<=1)return true;
   if(goal.tw&&dd<TILE*1.6)return straight();
-  // (fl: found for a swimmer or not, a climber or not (map.js WAY_NOSWIM, WAY_CLIMB): a band that can swim no longer, its stamina
+  // (fl: found for a swimmer or not, a climber or not, a flyer or not (map.js WAY_NOSWIM, WAY_CLIMB, WAY_FLY): a band that can swim no longer, its stamina
   // gone or its men changed, finds its way again, not on into the water of the way it had)
-  const gt=Math.floor(goal.y/TILE)*MW+Math.floor(goal.x/TILE),rm=wayKeep(goal),fl=(WAY_NOSWIM?1:0)|(WAY_CLIMB?2:0);let r=ROUTES.get(o);
+  const gt=Math.floor(goal.y/TILE)*MW+Math.floor(goal.x/TILE),rm=wayKeep(goal),fl=(WAY_NOSWIM?1:0)|(WAY_CLIMB?2:0)|(WAY_FLY?4:0);let r=ROUTES.get(o);
   if(!r||r.goal!==gt||r.rm!==rm||r.v!==WAYV||r.fl!==fl){r=wayTrip(o,goal);r.goal=gt;r.rm=rm;r.v=WAYV;r.fl=fl;r.li=0;r.path=null;ROUTES.set(o,r)}
   if(!r.legs)return goal.tw?straight():false;
   for(let n=0;n<64;n++){
     if(!r.path){if(r.li>=r.legs.length)return straight();r.path=wayLeg(r.legs[r.li++],o,goal);r.pi=0;r.pc=-1;if(!r.path){r.legs=null;return goal.tw?straight():false}if(WAY_SMOOTH.on)r.path=wayStraight(r,o,goal)}
     if(r.path.ferry!=null){const [x,y]=wayCentre(r.path.ferry),d=Math.hypot(x-o.x,y-o.y);if(d<3){r.path=null;continue}const s=Math.min(d,step);o.x+=(x-o.x)/d*s;o.y+=(y-o.y)/d*s;return true}
-    while(r.pi<r.path.length){const k=r.path[r.pi],[x,y]=wayCentre(k),d=Math.hypot(x-o.x,y-o.y);if(d<(WAY_SMOOTH.on?WAY_SMOOTH.at:3)||d<TILE*1.5&&!wayOpen(k)){r.pi++;continue}
+    while(r.pi<r.path.length){const k=r.path[r.pi],[x,y]=wayCentre(k),d=Math.hypot(x-o.x,y-o.y);if(d<(WAY_SMOOTH.on?WAY_SMOOTH.at:3)||d<TILE*1.5&&!wayOpen(k)&&!rockOk(k)){r.pi++;continue}
       if(WAY_SMOOTH.on&&(r.pc!==r.pi||o.x!==r.lx||o.y!==r.ly)){r.pc=r.pi;if(WAYRE!==o&&d>TILE*1.5&&wayOpen(Math.floor(o.y/TILE)*MW+Math.floor(o.x/TILE))&&!wayClear(o.x,o.y,x,y)){WAYRE=o;ROUTES.delete(o);try{return wayTravel(o,goal,step)}finally{WAYRE=null}}}
       walk(o,x-o.x,y-o.y,Math.min(d,step));r.lx=o.x;r.ly=o.y;return true}
     r.path=null}

@@ -161,7 +161,8 @@ class Site extends WorldObject{
   get clearJob(){return false}
 }
 
-// a cave: a monster lair in a hill or mountain; its beasts fight harder than in the open, and guard a chest. From outside only
+// a cave: a monster lair in a hill or a lone cliff, never in the massif (map.js massifAt: its foot's hills, doc/MOUNTAINS_DESIGN.md
+// §2.3); its beasts fight harder than in the open, and guard a chest. From outside only
 // tracks and bones: how big, how many, roughly; your scouts can find out what lairs there (Scout)
 const beastSize=u=>ST[u].hp<40?'small':ST[u].hp<120?'big':'huge',fewSay=n=>n<=2?'one or two':n<=4?'a few':n<=7?'several':'many';
 // a lair's band as cards, one a kind (its leader first): the first with facts, the last with a note
@@ -169,7 +170,7 @@ const lairCards=(list,role,facts,note)=>{const ks=Object.entries(countsOf(list))
   return railCards(ks.map(([k,n],i)=>({pic:portrait(k),name:ST[k].n,role,n,facts:i?[]:facts,note:i===ks.length-1?note:''})))};
 class Cave extends Site{
   get screen(){return PAGE_SCREEN}
-  static ground(tx,ty){return tAt(tx,ty)===T_HILL||tAt(tx,ty)===T_MOUNT}
+  static ground(tx,ty){const t=tAt(tx,ty);return t===T_HILL||t===T_MOUNT&&!massifAt(ty*MW+tx)}
   // (its picture covers its tile, the one beside it and the two over them: none a road)
   static clear(tx,ty){const m=tAt(tx,ty+1);if(occAt(tx,ty)||!passable(m)||m===T_ROAD||occAt(tx,ty+1))return false;
     for(let j=-1;j<=0;j++)for(let i=0;i<=1;i++)if(tAt(tx+i,ty+j)===T_ROAD)return false;return true}
