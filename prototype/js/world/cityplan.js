@@ -96,8 +96,10 @@ class CityPlan{
         const far=RD.filter(rd=>(mine(rd)||P.near(rd.path[0],0)||P.near(rd.path[rd.path.length-1],0))&&P.round(rd)>C.round&&!P.spurUp(rd));
         if(P.bad||far.length||RD.some(rd=>!mine(rd)&&rd.path.some(v=>P.near(v,1))&&!P.near(rd.path[0],0)&&!P.near(rd.path[rd.path.length-1],0)))continue;
         P.trim(RD.filter(rd=>mine(rd)||P.near(rd.path[0],0)||P.near(rd.path[rd.path.length-1],0)),pick);P.craftWall();
-        if(P.room()<need)continue;if(held<0)held=i;
-        const c=P.cost(W)+side+F.size*Math.abs(i-held-pick.grow)+C.corner*(wd!==pick.wd)+C.tall*(tall!==pick.tall)+C.area*(P.box.x1-P.box.x0+1)*(P.box.y1-P.box.y0+1);
+        // (a high street's gates at both its ends still (none on one: the land gave its end no way in, Moondown's east); its size
+        // the least that holds what it needs at a cost (one on a mountain's rock is none: the next size on, Ironvein's))
+        if(row.street&&!ends.every(s=>P.gates.some(g=>P.side(...g)===s)))continue;const k=P.cost(W);if(P.room()<need||k===Infinity)continue;if(held<0)held=i;
+        const c=k+side+F.size*Math.abs(i-held-pick.grow)+C.corner*(wd!==pick.wd)+C.tall*(tall!==pick.tall)+C.area*(P.box.x1-P.box.x0+1)*(P.box.y1-P.box.y0+1);
         if(c<bc){bc=c;best=P}break}}
     return best}
 
@@ -126,19 +128,22 @@ class CityPlan{
   // (the side of its curtain a tile of its line is on)
   side(x,y){const b=this.box;return y<b.y0?0:x>b.x1?1:y>b.y1?2:3}
   /* (its market hall's slot: on the square's north side, its door on the square, a cell off the square's end by the ward; that
-     one on rock, water, by a brook (Karn Hold's) or on another holding's land (Elderglen's): the nearest along the side on land
-     a house of its own may stand on. A high street's: at its middle, a slot a building may take (off its ward); a street
+     one on rock, water, by a brook (Karn Hold's), on another holding's land (Elderglen's) or where no building may stand (takes):
+     the nearest along the side on land a house of its own may stand on. A high street's: at its middle, a slot a building may take (off its ward); a street
      north-south (vert): beside it, on the side away from its ward) */
   hall(){if(this.H)return this.H;const C=this.court,n=this.row.hall,c=LOT_GRID.cell,V=this.vert,west=this.wd===0||this.wd===3,B=LOT_BROOK,
       ti=TOWNS.indexOf(this.t),own=typeof LAND!=='undefined'&&LAND,hx=west?C.x+C.w:C.x-n,
       m=V?[hx,C.y+(C.h>>1)-(n>>1)]:[this.row.street?C.x+(C.w>>1)-(n>>1):west?C.x+c:C.x+C.w-c-n,C.y-n],
-      ok=(x,y)=>{if(this.row.street&&!this.takes(x,y,n))return false;for(let j=-B;j<n+B;j++)for(let i=-B;i<n+B;i++){const X=x+i,Y=y+j;if(brookAt(X,Y)||i>=0&&i<n&&j>=0&&j<n&&(!lotGround.town(X,Y)||own&&own[Y*MW+X]>=0&&own[Y*MW+X]!==ti))return false}
+      ok=(x,y)=>{if(!this.takes(x,y,n))return false;for(let j=-B;j<n+B;j++)for(let i=-B;i<n+B;i++){const X=x+i,Y=y+j;if(brookAt(X,Y)||i>=0&&i<n&&j>=0&&j<n&&(!lotGround.town(X,Y)||own&&own[Y*MW+X]>=0&&own[Y*MW+X]!==ti))return false}
         return CastlePlan.dry(V?(y+(n>>1))*MW+(west?C.x+C.w-1:C.x):C.y*MW+x+(n>>1))},
       ps=[];if(V){for(let y=C.y;y+n<=C.y+C.h;y++)if(gridOn(this.t,hx,y,n))ps.push([hx,y])}else for(let x=C.x;x+n<=C.x+C.w;x+=c)ps.push([x,C.y-n]);
     ps.sort((a,b)=>Math.abs(a[0]-m[0])+Math.abs(a[1]-m[1])-Math.abs(b[0]-m[0])-Math.abs(b[1]-m[1]));const p=ps.find(q=>ok(q[0],q[1]))||m;
     return this.H={x:p[0],y:p[1],n}}
   // (a high street that runs north-south)
   get vert(){return !!this.row.street&&this.court.h>this.court.w}
+  // (a market hall's door's tiles from the square: its south side's middle; beside a high street north-south (vert), its side's
+  // nearer the street (the hall stands beside it))
+  hallDoor(x,y,n){return this.vert?Math.min(this.toSquare(x-1,y+n-1),this.toSquare(x+n,y+n-1)):this.toSquare(x+(n>>1),y+n)}
   // (a tile's tiles from the square)
   toSquare(x,y){const C=this.court;return Math.max(0,C.x-x,x-C.x-C.w+1)+Math.max(0,C.y-y,y-C.y-C.h+1)}
   // (a tile within its curtain, clear of its ward and the ward's wall)
@@ -167,7 +172,7 @@ class CityPlan{
   // curtain, more than CITY_PLANS.fit wet, land and rock of its tiles (Karn Hold's river and rock, Elderglen's stream and its
   // neighbours' fields))
   // A river town's: its quay side must front water (row shore), and the water within its quay tiles of a quay side is its own
-  cost(W){const c=CastlePlan.prototype.cost.call(this,W),F=CITY_PLANS.fit,{x0,y0,x1,y1}=this.box,ti=TOWNS.indexOf(this.t),own=typeof LAND!=='undefined'&&LAND,q=this.row.quay||0,s=this.open;
+  cost(W){const c=CastlePlan.prototype.cost.call(this,W),F=CITY_PLANS.fit,{x0,y0,x1,y1}=this.box,ti=TOWNS.indexOf(this.t),own=typeof LAND!=='undefined'&&LAND,q=this.row.quay||0,s=this.qside;
     if(c===Infinity||q&&(s<0||this.quay<this.row.shore))return Infinity;let wet=0,land=0,rock=0,n=0;
     for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){if(!this.holds(x,y))continue;const i=y*MW+x,k=tiles[i];n++;if(own&&own[i]>=0&&own[i]!==ti)land++;if(k!==T_WATER&&k!==T_FORD&&!passable(k)||DEP_AT[i]>=0)rock++;
       if((k===T_WATER||k===T_FORD)&&!(q&&this.quays.some(e=>[y-y0,x1-x,y1-y,x-x0][e]<q)))wet++}
@@ -296,7 +301,7 @@ class CityPlan{
       kept=k!=='market'&&!(t.lots||[]).some(l=>l.k==='market'),mid=(x,y,m)=>[x+m/2,y+m/2],side=(x,y)=>this.takes(x,y,2)&&ok(x,y,2),
       lone=(x,y,m)=>lotJoins(x,y,m)||side(x-2,y+m-2)||side(x+m,y+m-2)?0:S.lone;let best=null,bs=1e9;
     for(const [x,y] of this.slots(n)){if(!ok(x,y,n))continue;const g=this.gap(x,y,n),[mx,my]=mid(x,y,n);if(k==='house'&&g>S.far||kept&&x<H.x+H.n&&x+n>H.x&&y<H.y+H.n&&y+n>H.y)continue;
-      const s=(k==='market'?S.hall*this.toSquare(x+(n>>1),y+n)+.01*(Math.abs(x-H.x)+Math.abs(y-H.y))
+      const s=(k==='market'?S.hall*this.hallDoor(x,y,n)+.01*(Math.abs(x-H.x)+Math.abs(y-H.y))
           :craft?S.off*this.off(x,y,n)+S.deep*g+lone(x,y,n)+(mates.length?S.near*Math.min(...mates.map(l=>{const [lx,ly]=mid(l.x,l.y,l.n);return Math.abs(lx-mx)+Math.abs(ly-my)})):0)
           :k==='granary'?S.keep*(Math.max(0,w.x0-mx,mx-w.x1-1)+Math.max(0,w.y0-my,my-w.y1-1))+S.deep*g
           :S.deep*g+S.mid*this.toSquare(mx,my)+(k==='house'&&this.off(x,y,n)<4?S.craft:0)-(this.free.has((y+n)*MW+x+(n>>1))?S.front:0)+lone(x,y,n))

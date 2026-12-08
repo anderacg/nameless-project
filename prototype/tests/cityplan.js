@@ -68,7 +68,7 @@ Kit.suite(({ok:OK,info})=>{
      small=P.flatMap(({z,p})=>z.lots.filter(l=>l.k==='nook'&&p.streets.has(l.y*MW+l.x)).map(l=>z.name));
    ok(!big.some(on)&&!small.length,'nothing built on the square nor on a street, no small thing on a street');
    let cw=0;for(const {p} of P)for(const v of p.streets)if(t.tiles[v]===t.T_WATER)cw++;ok(!cw,'no water on a street');
-   const mk=P.flatMap(({z,p})=>z.lots.filter(l=>l.k==='market'&&l.n>1).map(l=>({z,p,l}))),onSq=mk.filter(({p,l})=>p.toSquare(l.x+(l.n>>1),l.y+l.n)===0),
+   const mk=P.flatMap(({z,p})=>z.lots.filter(l=>l.k==='market'&&l.n>1).map(l=>({z,p,l}))),onSq=mk.filter(({p,l})=>p.hallDoor(l.x,l.y,l.n)===0),
      well=P.filter(({z,p})=>z.lots.some(l=>l.k==='nook'&&l.type==='well'&&sq(p,l.x,l.y)));
    // (where the land lets it: the square's north side on another holding's land (Elderglen's), a road's painted bend over it (Sunreach's): off it)
    hall[0]+=onSq.length;hall[1]+=mk.length;info(tag+onSq.length+' of '+mk.length+' market halls with the door on the square'+(onSq.length<mk.length?' (not: '+nm(mk.filter(o=>!onSq.includes(o)))+')':''));
@@ -89,8 +89,9 @@ Kit.suite(({ok:OK,info})=>{
      same=P.filter(({z})=>z.layout.housing()===z.lots.reduce((a,l)=>a+(l.st!=='built'?0:l.k==='house'?t.lotHouseholds(z,l)*t.HOUSING.household:l.k==='centre'?t.HOUSING.centre[l.type]||0:0),0));
    ok(dw.length>=P.length&&inn.length===dw.length,dw.length+' dwellings ('+P.map(({z})=>z.name+' '+z.lots.filter(l=>l.k==='dwelling').length).join(', ')+'), each in a slot of the grid within its curtain');
    ok(!t.ESTATES.dwelling&&same.length===P.length&&P.every(({z})=>!z.bld||!z.bld.dwelling),'none has an estate, a level or a household: its housing the same without them')}
-  // ---- a high street (row street): a gate at each end, west and east; a river town's quay side open to its water (world/mapplan.js lay)
-  {const hs=P.filter(({p})=>p.row.street),ends=hs.filter(({p})=>[1,3].every(s=>p.gates.some(g=>p.side(g[0],g[1])===s)));
+  // ---- a high street (row street): a gate at each end, west and east (north and south where it runs north-south, vert:
+  // Scorchreach's on the mountain world); a river town's quay side open to its water (world/mapplan.js lay)
+  {const hs=P.filter(({p})=>p.row.street),ends=hs.filter(({p})=>(p.vert?[0,2]:[1,3]).every(s=>p.gates.some(g=>p.side(g[0],g[1])===s)));
    ok(ends.length===hs.length,hs.length+' high streets, a gate at each end: '+nm(hs.filter(o=>!ends.includes(o)))+' not');
    const Q=P.filter(({p})=>p.quays.length),open=Q.filter(({m,p})=>{for(let i=0;i<m.S*m.S;i++)if(m.ring[i]&&p.onQuay(m.tile(i%m.S,(i/m.S)|0)))return false;return true});
    ok(open.length===Q.length,Q.length+' river towns, no wall on a quay side by its water ('+Q.map(({z,p})=>z.name+' '+p.quays.map(s=>'NESW'[s]).join('')).join(', ')+'): '+nm(Q.filter(o=>!open.includes(o)))+' walled')}
@@ -100,9 +101,10 @@ Kit.suite(({ok:OK,info})=>{
    ok(!rock.length,'no more rock within its curtain than CITY_PLANS.fit rock: '+nm(rock));
    ok(!lost.length,'every tile of land within its curtain and on its line its own: '+(lost.map(o=>o.z.name+' '+o.n+' tiles not').join(', ')||'all'))}
   // ---- its curtain round its town: of its land within (its citadel's ward and the ward's wall aside), EMPTY at most bare: no
-  // lot, street or painted road on it nor a tile from one (Sunpit's south-west quarter, Grimhold's west half were)
-  {const EMPTY=.25,RB=t.roadPaint(),busy=(p,v)=>t.occAt(v%MW,Math.floor(v/MW))>0||p.free.has(v)||RB[v],
-     share=P.map(({z,p})=>{const w=p.ward;let n=0,e=0;for(const v of p.within()){const [x,y]=xy(v);if(x>=w.x0-1&&x<=w.x1+1&&y>=w.y0-1&&y<=w.y1+1||!t.passable(t.tiles[v]))continue;n++;
+  // lot, street or painted road on it nor a tile from one (Sunpit's south-west quarter, Grimhold's west half were). A brook's
+  // tiles and the yard a building keeps off one (LOT_BROOK) are not land a house may take: not counted (Moondown's, the mountain world's)
+  {const EMPTY=.25,RB=t.roadPaint(),busy=(p,v)=>t.occAt(v%MW,Math.floor(v/MW))>0||p.free.has(v)||RB[v],B=t.LOT_BROOK,brook=(x,y)=>{for(let j=-B;j<=B;j++)for(let i=-B;i<=B;i++)if(t.brookAt(x+i,y+j))return true;return false},
+     share=P.map(({z,p})=>{const w=p.ward;let n=0,e=0;for(const v of p.within()){const [x,y]=xy(v);if(x>=w.x0-1&&x<=w.x1+1&&y>=w.y0-1&&y<=w.y1+1||!t.passable(t.tiles[v])||brook(x,y))continue;n++;
        let near=false;for(let j=-1;j<=1&&!near;j++)for(let i=-1;i<=1&&!near;i++)near=!!busy(p,v+j*MW+i);if(!near)e++}return{z,s:n?e/n:0}});
    ok(share.every(o=>o.s<=EMPTY),'its town built up: at most '+EMPTY*100+'% of its land within bare ('+share.map(o=>o.z.name+' '+Math.round(o.s*100)+'%').join(', ')+')');
    const wood=P.filter(({p})=>p.within().some(v=>t.tiles[v]===t.T_FOREST&&CY.bare(v)));

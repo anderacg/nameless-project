@@ -54,4 +54,4 @@ const CITY_PLANS={on:true,port:false,
   ward:{n:3,e:2,s:2,w:2,gate:3,turn:1.5,yard:.25},
   fit:{corner:1,tall:.5,round:45,wet:.02,land:.03,rock:.02,grow:0,area:.05},
   dwell:{on:true,fill:.9},
-  slot:{deep:1.5,far:3,front:1,mid:.15,craft:4,off:3,wall:3,lone:5,near:1,hall:3,keep:.5}};
+  slot:{deep:1.5,far:3,front:1,mid:.15,craft:4,off:3,wall:3,lone:5,near:2,hall:3,keep:.5}};
