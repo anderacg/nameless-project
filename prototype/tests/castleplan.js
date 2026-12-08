@@ -17,7 +17,7 @@ Kit.suite(({ok:OK,info})=>{
   const F=t.TOWNS.filter(z=>z.lots&&!z.gone&&K[z.kind]),all=F.map(z=>({z,p:CP.of(z),m:t.MapPlan.of(z),r:t.TownWall.of(z),c:z.lots.find(l=>l.k==='centre')})),P=all.filter(o=>o.p),
     nm=a=>a.map(o=>o.z?o.z.name:o).join(', ')||'none',xy=v=>[v%MW,Math.floor(v/MW)],inBox=(b,l,m=0)=>l.x>=b.x0-m&&l.y>=b.y0-m&&l.x+l.n-1<=b.x1+m&&l.y+l.n-1<=b.y1+m;
   // ---- the plan first
-  ok(F.length>=6&&P.length>=F.length*.8,P.length+' of '+F.length+' forts and castles are laid out by a plan (none where no front gives a dry way from its keep’s door to a court: '+nm(all.filter(o=>!o.p))+')');
+  ok(F.length>=6&&P.length>=F.length*.7,P.length+' of '+F.length+' forts and castles are laid out by a plan (none where no front gives a dry way from its keep’s door to a court, or its roads none to its gate: '+nm(all.filter(o=>!o.p))+')');
   ok(P.every(o=>o.c&&o.c.p===o.p.rec&&o.m.plan===o.p),'each kept with its centre’s lot, and its wall laid on it');
   {const bad=P.filter(({z,p})=>{const L=CP.least(z),b=p.box;return(L.x0-b.x0)%2||(b.x1-L.x1)%2||(L.y0-b.y0)%3||(b.y1-L.y1)%3||b.x0>L.x0||b.x1<L.x1||b.y0>L.y0||b.y1<L.y1});
    ok(!bad.length,'its sides on the slot grid, counted from its keep: '+nm(bad)+' off it')}
@@ -128,8 +128,9 @@ Kit.suite(({ok:OK,info})=>{
    try{K.on=false;const R=t.genWorld(t.classicSettings());Math.random=t.seeded(3);window.requestAnimationFrame=()=>0;t.forgeInstall(R);t.startGame('soldier',t.BGS.soldier);t.G.quietEvents=true}finally{K.on=kon}
    const off=works(),bad=[...on].filter(([n,ks])=>(off.get(n)||[]).some(k=>!ks.includes(k))).map(([n,ks])=>n+' ('+off.get(n).filter(k=>!ks.includes(k)).join(', ')+')');
    ok(on.size>=6&&!bad.length,'no fort or castle has fewer works with its plan than with none ('+on.size+'): '+(bad.join(', ')||'none'))}
-  // ---- other worlds: the same rules (the tests' own world is one seed; -Seed only seeds a suite's dice)
-  for(const seed of ['CASTLEPLAN','SECOND KEEP']){const R=t.genWorld(t.normSettings({preset:'normal',seed}));Math.random=t.seeded(3);window.requestAnimationFrame=()=>0;t.forgeInstall(R);t.startGame('soldier',t.BGS.soldier);t.G.quietEvents=true;
+  // ---- other worlds: the same rules (the tests' own world is one seed; -Seed only seeds a suite's dice; &ws=: one more world's seed)
+  const ws=new URLSearchParams(location.search).get('ws');
+  for(const seed of ['CASTLEPLAN','SECOND KEEP',...(ws?[ws]:[])]){const R=t.genWorld(t.normSettings({preset:'normal',seed}));Math.random=t.seeded(3);window.requestAnimationFrame=()=>0;t.forgeInstall(R);t.startGame('soldier',t.BGS.soldier);t.G.quietEvents=true;
    rules('world '+seed+': ');ok(t.WM===R.map,'(that world in use: '+t.TOWNS.length+' holdings)')}
  }finally{Math.random=r0;window.requestAnimationFrame=raf;X.on=on0;K.on=kon;t.Router.holdings()}
 });
