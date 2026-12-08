@@ -19,6 +19,12 @@ Kit.suite(({ok:OK,info})=>{
   // ---- the plan first
   ok(F.length>=6&&P.length>=F.length*.7,P.length+' of '+F.length+' forts and castles are laid out by a plan (none where no front gives a dry way from its keep’s door to a court, or its roads none to its gate: '+nm(all.filter(o=>!o.p))+')');
   ok(P.every(o=>o.c&&o.c.p===o.p.rec&&o.m.plan===o.p),'each kept with its centre’s lot, and its wall laid on it');
+  // (on any world (2026-12-08, round 6; CastlePlan#dry, onLine): its ways on ground a man walks, a castle's keep's ward a gate of
+  // its own (the last resort set one generated world's Deeprak on a mountain's foot, no way from its keep's door round the rock
+  // to its ward's gate). INFO: those with another road or a track along their line, a place no sound one was found for (onLine))
+  {const rock=P.filter(({p})=>(p.ways||[]).some(v=>!t.passable(t.tiles[v])||t.tiles[v]===t.T_WATER)),ward=P.filter(({p})=>p.ward&&!p.joined&&K.inner.on&&!p.wgate);
+   ok(P.length&&!rock.length&&!ward.length,'its ways on walkable ground ('+nm(rock)+' not), a keep’s ward a gate of its own ('+nm(ward)+' not)');
+   info((tag||'')+'another road along its line, no sound place found: '+nm(P.filter(({p})=>p.onLine())))}
   {const bad=P.filter(({z,p})=>{const L=CP.least(z),b=p.box;return(L.x0-b.x0)%2||(b.x1-L.x1)%2||(L.y0-b.y0)%3||(b.y1-L.y1)%3||b.x0>L.x0||b.x1<L.x1||b.y0>L.y0||b.y1<L.y1});
    ok(!bad.length,'its sides on the slot grid, counted from its keep: '+nm(bad)+' off it')}
   {const bad=P.filter(({m,p})=>{const b=m.box;return!b||b.x0!==p.box.x0-1||b.y0!==p.box.y0-1||b.x1!==p.box.x1+1||b.y1!==p.box.y1+1});ok(!bad.length,'its curtain a tile outside its box all round: '+nm(bad)+' not')}

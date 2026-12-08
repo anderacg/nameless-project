@@ -39,9 +39,11 @@ Kit.suite(({ok,info})=>{
    {const M=t.TOWN_WALL.moat,st=walled.filter(z=>t.wallOf(z)>=M.wall),mo=st.filter(z=>plan(z).moat),bad=[],gone=[];t.holdShut(true);
     for(const z of mo){const p=plan(z),m=p.moat,near=v=>{const x=v%t.MW,y=(v-x)/t.MW;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(p.side((y+j)*t.MW+x+i)===0)return true;return false};
       if(m.water.some(v=>p.side(v)!==1||!near(v)||t.tiles[v]===t.T_WATER||t.tiles[v]===t.T_ROAD||rd[v]&1||t.MapPlan.built(v)||!(t.SHUT[v]&4))||m.bridge.some(v=>t.SHUT[v]&4))bad.push(z);
-      for(const w of p.open){const x=w%t.MW,y=(w-x)/t.MW;for(const [i,j] of [[0,-1],[1,0],[0,1],[-1,0]]){const v=w+j*t.MW+i;if(p.side(v)===1&&t.passable(t.tiles[v])&&t.tiles[v]!==t.T_WATER&&!t.MapPlan.built(v)&&!m.bridge.includes(v)&&!t.MapPlan.bridges()[v])gone.push(z.name+' '+x+','+y)}}}
+      for(const w of p.open){const x=w%t.MW,y=(w-x)/t.MW;for(const [i,j] of [[0,-1],[1,0],[0,1],[-1,0]]){const v=w+j*t.MW+i;if(p.side(v)===1&&t.passable(t.tiles[v])&&t.tiles[v]!==t.T_WATER&&t.tiles[v]!==t.T_FORD&&!t.MapPlan.built(v)&&!m.bridge.includes(v)&&!t.MapPlan.bridges()[v])gone.push(z.name+' '+x+','+y)}}}
     ok(mo.length>0&&mo.length<st.length&&mo.every(z=>t.hash(z.tx,z.ty,M.salt)<M.share)&&!bad.length,'a moat round '+mo.length+' of the '+st.length+' stone rings, by a hash of the place: its water outside beside the wall, on dry land, no road nor building, shut on the map'+(bad.length?' (not: '+names(bad)+')':''));
-    ok(!gone.length,'a bridge over it before every gate and open way (its own, or a river’s there)'+(gone.length?' (not: '+gone.slice(0,4).join('; ')+')':''))}
+    // (a river's ford before a gate is its crossing there: no moat is dug on it, MapPlan#ditch. Ashford's east gate on the
+    // mountains' world opens onto one)
+    ok(!gone.length,'a bridge over it before every gate and open way (its own, or a river’s there, a bridge or a ford)'+(gone.length?' (not: '+gone.slice(0,4).join('; ')+')':''))}
    // (its towers of eight sides, walked through (the owner's boards, 2026-12-07, "Diagonal curtain", "Corner tower", "End tower";
    // DefenceArt.octas): at each end of a long cut corner of stone where it turns into a straight wall, a door onto each walk, its
    // middle on both walks; at its middle too on one SETTLE_ART.octa.mid deep or more; none on a wall of stakes)
@@ -84,7 +86,11 @@ Kit.suite(({ok,info})=>{
       // (its own wall: the line's half tiles in the box it left out)
       for(let y=b.y0;y<=b.y1;y++)for(let x=b.x0;x<=b.x1;x++)if(p.at(x,y)&&!t.passable(t.tiles[p.tile(x,y)]))bad.push(z.name)}}
     const B0=X.bank,S0=X.step;let off;try{X.bank=null;X.step=null;t.MapPlan.kept=new WeakMap();off=wetOf()}finally{X.bank=B0;X.step=S0;t.MapPlan.kept=new WeakMap()}
-    ok(banked.length>0&&stepped.length>0&&tw===2*st&&!bad.length,'the land’s hand: a corner cut along its bank at '+banked.length+' ('+names(banked)+'), a wall stepped round at '+stepped.length+' ('+names(stepped)+'): '+st+' steps, a tower at each end ('+tw+'), its own wall on dry ground'+(bad.length?' (not: '+bad.join(', ')+')':''));
+    // (a step only on a world that has the case: a stretch of a ring's line on water or rock, clear of its corners and short, with
+    // dry ground behind it within its depth. The mountains' world has none: each such stretch left by the rule (MapPlan#step
+    // stepsLeft), water or a building behind it, by a corner or too long; a world with none would fail it for want of the land)
+    const lft=walled.flatMap(z=>(plan(z).stepsLeft||[]).map(s=>z.name+' '+s.side+' '+s.why)),can=lft.filter(s=>s.endsWith('holds'));
+    ok(banked.length>0&&(stepped.length>0||!can.length)&&tw===2*st&&!bad.length,'the land’s hand: a corner cut along its bank at '+banked.length+' ('+names(banked)+'), a wall stepped round at '+stepped.length+' ('+names(stepped)+'): '+st+' steps, a tower at each end ('+tw+'), its own wall on dry ground'+(bad.length?' (not: '+bad.join(', ')+')':'')+(stepped.length?'':'; none on this world, every stretch left by the rule ('+lft.slice(0,8).join(', ')+')'));
     ok(now[0]+now[1]<off[0]+off[1]&&now[0]<=off[0]&&now[1]<=off[1]&&now[2]<=off[2],'less of the walls in water and on rock for it: '+off[0]+' → '+now[0]+' tiles in water, '+off[1]+' → '+now[1]+' on rock; '+off[2]+' → '+now[2]+' tiles of water within the walls')}
    // (no tower in another (the owner, 2026-12-06: "make sure tower, walls battlements are correctly places and not overlap"): no gate's tower within TOWN_WALL.byGate half tiles of its shape's)
    {const crowd=walled.filter(z=>{const T=plan(z).towers;return T.some(q=>q.gate&&T.some(c=>!c.gate&&!c.end&&c!==q&&Math.max(Math.abs(c.x-q.x),Math.abs(c.y-q.y))<X.byGate))});
@@ -229,7 +235,10 @@ Kit.suite(({ok,info})=>{
      if(f||ya!==d.y*TT+(d.sy>0?0:2*TT)||yb!==d.y*TT+(d.sy>0?c:2*TT-c))ends.push(z.name+' '+d.k)}}
    ok(cities.length>=3&&ds>=8&&!ends.length,'a cut corner aslant: '+ds+' corners at '+cities.length+' cities, each a band '+2+' half tiles deep north to south, square on to the wall at both its ends'+(ends.length?'; not: '+ends.join(', '):''));
    // (its picture: the corner in strips, each by its own ground line, none of its tiles drawn as a stair; a southern corner's parapet before the man on it; but where a tower astride it stands on its band's south edge)
-   const z=cities.find(q=>plan(q).diags.some(d=>d.sy<0))||cities[0],p=plan(z),ring=t.TownWall.of(z),A=t.TownWall.art(z,ring),[ox,oy]=p.px(0,0),st=A.filter(q=>q.strip&&!q.crest),cr=A.filter(q=>q.strip&&q.crest),d=p.diags.find(d=>d.sy<0)||p.diags[0];
+   // (a southern corner with no tower of eight sides at its middle: one 11 half tiles deep or more has its middle's strips cut
+   // away by it (DefenceArt.octas, counted above); the mountains' world made Ashford's first southern corner one such)
+   const solo=q=>plan(q).diags.find(d=>d.sy<0&&!t.DefenceArt.octas(plan(q)).some(o=>o.d===d&&o.kind==='mid')),
+     z=cities.find(solo)||cities.find(q=>plan(q).diags.some(d=>d.sy<0))||cities[0],p=plan(z),ring=t.TownWall.of(z),A=t.TownWall.art(z,ring),[ox,oy]=p.px(0,0),st=A.filter(q=>q.strip&&!q.crest),cr=A.filter(q=>q.strip&&q.crest),d=solo(z)||p.diags.find(d=>d.sy<0)||p.diags[0];
    const oc=t.DefenceArt.octas(p).filter(o=>o.d===d),mine=st.filter(q=>q.strip===d.k+1),lines=mine.filter(q=>{const X=(q.x+q.w/2-ox)*2;return!oc.some(o=>t.DefenceArt.inOcta(o,X,t.MapPlan.southAt(d,X)-2))}).map(q=>(q.foot-oy)*2-t.MapPlan.southAt(d,(q.x+q.w/2-ox)*2));
    const big=A.filter(q=>ring.plan.pieces.some(o=>o.k==='tower'&&o.name===p.art.pieces[A.indexOf(q)].piece)),wideT=big.every(q=>q.w>=TT);
    ok(mine.length>=d.c*TT/SA.strip&&mine.every(q=>q.w<=SA.strip/2+2)&&lines.every(v=>Math.abs(v)<=SA.strip+2)&&(d.sy>0||cr.some(q=>q.strip===d.k+1))&&big.length>0&&wideT,

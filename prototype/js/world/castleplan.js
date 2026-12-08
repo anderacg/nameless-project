@@ -265,11 +265,15 @@ class CastlePlan{
     for(let y=y0-1;y<=y1+1;y++)for(let x=x0-1;x<=x1+1;x++)if(br[y*MW+x]&&Math.max(Math.abs(x-gx),Math.abs(y-gy))>2&&!this.holds(x,y)&&(this.holds(x+1,y)||this.holds(x-1,y)||this.holds(x,y+1)||this.holds(x,y-1)))return true;
     return false}
   // (dry: no water on its court nor on its ways, nor in a joined ward, and no bridge on its line (spans): what even a place
-  // that is not sound must be (make's last); the mountains' world set Highmoor where none is, its court flooded: it keeps its ring)
-  dry(){for(const v of this.free)if(tiles[v]===T_WATER)return false;
+  // that is not sound must be (make's last); the mountains' world set Highmoor where none is, its court flooded: it keeps its ring.
+  // No rock on its ways either (a crag within its court may stand), and its keep's ward a gate of its own where it has one (lay):
+  // the last resort set Deeprak (innerward's world SECOND KEEP) on a mountain's foot, its keep's door with no way round the rock
+  // to a gate in its ward's wall)
+  dry(){for(const v of this.free)if(tiles[v]===T_WATER)return false;for(const v of this.ways||[])if(!passable(tiles[v]))return false;
+    if(this.ward&&!this.joined&&CASTLE_PLANS.inner&&CASTLE_PLANS.inner.on&&!this.wgate)return false;
     for(const w of this.joined?this.wards:[])for(let y=w.y0;y<=w.y1;y++)for(let x=w.x0;x<=w.x1;x++)if(tiles[y*MW+x]===T_WATER)return false;
     return !this.spans()}
-  sound(roads){if(!this.dry())return false;
+  sound(roads){if(!this.dry()||this.onLine())return false;
     // (an open side's line: its row's cliff share of it water or rock at least)
     if(this.open.length){const {x0,y0,x1,y1}=this.box;let n=0,k=0;for(const s of this.open){const ns=!(s&1);
       for(let a=ns?x0:y0;a<=(ns?x1:y1);a++){const x=ns?a:s===1?x1+1:x0-1,y=ns?(s===0?y0-1:y1+1):a,i=y*MW+x,q=tiles[i];n++;if(q===T_WATER||q===T_FORD||!passable(q)||DEP_AT[i]>=0)k++}}
@@ -306,6 +310,15 @@ class CastlePlan{
       by=(c,x,y)=>2*(x-x0+y-y0)<c[0]+1||2*(x1-x+y-y0)<c[1]+1||2*(x1-x+y1-y)<c[2]+1||2*(x-x0+y1-y)<c[3]+1,C=this.cuts.map(k=>k?k:-1),Q=this.cuts.map(k=>Math.max(k,CASTLE_PLANS.fit.clear));
     for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*MW+x;if(br[i]&&by(C,x,y))return false;if(RD[i]&&by(Q,x,y))on.add(i)}
     return !on.size||!(WM.roads||[]).some(rd=>!rd.est&&rd.a!==t.name&&rd.b!==t.name&&MapPlan.pathOf(rd).some(v=>on.has(v)))}
+  // (another holding's road or a track running along its line: two tiles of it in a row there, in from neither end. MapPlan leads
+  // round a road that crosses its line, not one that runs on it, and leaves its wall off there: world 14's Eldermere, a bridge's
+  // track along its west wall, an end of it by its corner excused by sound's roads. Not sound; the last resort may (the test
+  // world's Redspire: every other place left its mine no rock)
+  onLine(){const {x0,y0,x1,y1}=this.box,t=this.t,RD=MapPlan.roads(),ln=new Set(),inn=v=>{const x=v%MW,y=(v-x)/MW;return x>=x0&&x<=x1&&y>=y0&&y<=y1};
+    for(let y=y0-1;y<=y1+1;y++)for(let x=x0-1;x<=x1+1;x+=y===y0-1||y===y1+1?1:x1-x0+2)if(x>=0&&y>=0&&x<MW&&y<MH&&RD[y*MW+x])ln.add(y*MW+x);
+    if(ln.size<2)return false;
+    return (WM.roads||[]).some(rd=>{if(rd.est||rd.a===t.name||rd.b===t.name)return false;const P=MapPlan.pathOf(rd);
+      for(let k=0;k<P.length;k++){if(!ln.has(P[k]))continue;let j=k;while(j+1<P.length&&ln.has(P[j+1]))j++;if(j>k&&!(k&&inn(P[k-1]))&&!(j+1<P.length&&inn(P[j+1])))return true;k=j}return false})}
   // (a row laid along its road (along): long, its depth CASTLE_PLANS.fit.long times its front at least, and its gate at its
   // front's end, past its box there (the mountains' world gave Gorpit's a holding too wide for one); any other row: true)
   ends(){if(!this.row.along)return true;const [gx,gy]=this.at,b=this.box,w=b.x1-b.x0+1,h=b.y1-b.y0+1;

@@ -359,10 +359,15 @@ function lotSpot(t,n,rule,rmin,rmax,R,o){
     let s=(rr?2*Math.abs(d-rr):grid?(F.by?Math.hypot((mx-cx)*LOT_GRID.far,my-cy):d):d*(F.far||1))+R()*(grid?LOT_GRID.jit:o.jit||1.6);if(grid&&n>1)s+=LOT_GRID.round*Math.max(0,placeWalkSteps(lotWalk(t).all,x+(n>>1),y+n-1)-Math.abs(x+(n>>1)-t.tx)-Math.abs(y+n-2-t.ty))-LOT_GRID.join*lotJoins(x,y,n);if(o.front&&!F.free){const f=lotRoadBy(x,y,n);if((o.street||F.by&&!grid)&&f>0)continue;if(f<=1)s-=(grid?LOT_GRID.road:LOT_STREET.front)*(f?.5:1)}if(!lotWalks(t,x,y,n)||n>1&&!o.sea&&lotWet(x,y,n)||o.steps&&placeWalkSteps(lotWalk(t).all,x+(n>>1),y+n-1)>o.steps)continue;if(!ownBank(t,x+(n>>1),y+(n>>1))){if(t.T.tier===1)continue;s+=LOT_BANK}/* (a hamlet's on its own bank: Elderbough's farm stood over a lake's ford, its folk round by the roads) */if(o.sea&&!seaShore(x,y,n))s+=LOT_SEA;if(edgeNear(x*TILE,y*TILE,(x+n)*TILE,(y+n)*TILE))s+=EDGE_PLACE.cost.lot;// (off a hill's edge wherever one fits: data/world.js EDGE_PLACE)
     // o.fields: an estate that works fields: only where its first level's fields fit, and the more room the better
     if(o.fields){const m=fieldsFor(t,{x,y,n},o.fields).length;if(m<PLOTS_AT[o.fields](1))continue;s+=(PLOTS[o.fields]-m)*1.2}
+    if(o.reach&&!lotReached(o.reach,x,y,n))continue;// (o.reach: only where its track can be laid, trackReach)
     if(s<bs){bs=s;best=[x,y]}}
   if(!best&&o.estate&&rmin>=3&&rmax<LOT_FAR[0])return lotSpot(t,n,rule,rmin,LOT_FAR[0],R,{...o,steps:LOT_FAR[1]});
   return best;
 }
+// (a lot at x,y, n across, touches what a track reaches (trackReach): a tile beside it, or one by its door as far as LOT_TRACK.near)
+function lotReached(at,x,y,n){const fx=x+(n>>1),fy=y+n,on=(X,Y)=>X>=0&&Y>=0&&X<MW&&Y<MH&&at[Y*MW+X]===1,c=LOT_TRACK.near;
+  for(let i=0;i<n;i++)if(on(x+i,y-1)||on(x+i,y+n)||on(x-1,y+i)||on(x+n,y+i))return true;
+  for(let Y=fy-c;Y<=fy+c;Y++)for(let X=fx-c;X<=fx+c;X++)if(on(X,Y))return true;return false}
 const lotAt=(t,k)=>Layout.of(t).at(k);
 // (lot l's box in world px: where an army's ring reaches an estate or a house, march.js boxReach)
 const lotBox=l=>({x0:l.x*TILE,y0:l.y*TILE,x1:(l.x+l.n)*TILE,y1:(l.y+l.n)*TILE});
@@ -526,7 +531,9 @@ class Layout{
     // (none before its gate: round its centre, as before the plans: Tidewatch's harbour, its sea behind it. None there either:
     // round its centre as far again as its curtain's half, its walk as much longer (a ring within a ring 24 tiles across stood over
     // Skullrock's rock and left its mine and its lumber camp no room within reach). A plan that leaves it none: CastlePlan#keeps)
-    return spot(O)||P&&(spot({...O,mid:null})||spot({...O,mid:null,steps:LOT_FAR[1]+h},LOT_FAR[0]+h))||null}
+    // (and only where a track can be laid from it to a road (trackReach): none such anywhere, as before)
+    const by=O=>spot(O)||P&&(spot({...O,mid:null})||spot({...O,mid:null,steps:LOT_FAR[1]+h},LOT_FAR[0]+h))||null;
+    return by({...O,reach:trackReach(t)})||by(O)}
   // place an estate's building (and keep its fields): inner ones near the centre, outer ones on their ground beyond the walls;
   // at: the tile chosen for it (when you place it yourself); st: 'built' or 'building'
   estateLot(k,R,at,st){
@@ -656,16 +663,35 @@ function softClear(l){for(let t=0;t<2;t++){const o=[l[0],l[1]];for(let j=2;j<l.l
 // in, so its corners are rounded only that much: the Sunreach house a city's track's corner cut across)
 function tight(pts,door){if(softClear([...pts,...door].flat()))return pts;const o=[pts[0]];
   for(let k=1;k<pts.length;k++){const [ax,ay]=pts[k-1],[bx,by]=pts[k];o.push([ax+(bx-ax)*.15,ay+(by-ay)*.15],[ax+(bx-ax)*.85,ay+(by-ay)*.85],pts[k])}return o}
+/* (the ground a holding's estate tracks are laid over (estTrack): road, a road tile its people walk to; way, one a track may end on;
+   free, one it may cross (lots: false, the lots as they stand may; never over a vein or a fishing ground: resources.js). inn: for
+   a work within its walls. Clear of its walls (world/ringroads.js; the owner, 2026-12-07: "make it like a real castle layout": a
+   gate stood wherever a track crossed them): no track through their line nor along it, it joins a road outside; a work within
+   them keeps within. But by a postern (MapPlan#foots, plan.foot): a work's track comes in there, and on to a way within.
+   And out of every other holding's planned curtain, world/castleplan.js: a work of Brinewatch's had its track through Tidewatch's
+   corner; and off the wall of one walled with no plan, a city's, and out of what it rings: Coldmarch's track joined a road on
+   Ashford's wall) */
+function estGround(t,inn,lots=true){
+  const K=tiles,Fe=WM.feat,xy=i=>[i%MW,(i-i%MW)/MW],pl=RingRoads.planOf(t),oth=CastlePlan.others(t),ow=TOWNS.filter(o=>o!==t&&!CastlePlan.of(o)).map(o=>RingRoads.planOf(o)).filter(Boolean),
+    off=i=>oth.some(p=>p.near(i,1))||ow.some(p=>p.side(i)<=0)||!!pl&&(inn?pl.side(i)>=0:pl.side(i)<0?!pl.foot.size:!pl.clear(i)&&!pl.foot.has(i)),
+    road=i=>{const [x,y]=xy(i);return K[i]===T_ROAD&&!(Fe[i]&32)&&walkTo(t,x,y)},way=i=>road(i)&&!off(i),
+    free=i=>{const [x,y]=xy(i),k=K[i];return x>0&&y>0&&x<MW-1&&y<MH-1&&passable(k)&&k!==T_ROAD&&k!==T_FORD&&!(lots&&OCC[i])&&DEP_AT[i]<0&&walkTo(t,x,y)&&!off(i)};
+  return{road,way,free}}
+/* (the tiles outside its walls a track can go from to a way (estGround, its lots as they stand aside), within its walk; Uint8Array
+   over the map, kept a moment per holding: what an outer work's place must touch (estateSpot). Coldmarch's farm stood across a
+   brook from its roads, Ashford's wall between them and the rest: no track could be laid to it. From the ways the roads join to its
+   gate within its walk only, as estTrack would end it there: Saltmere's farm stood by a stretch of road cut off from the rest) */
+const TRACK_REACH=new WeakMap();
+function trackReach(t){const k=TRACK_REACH.get(t);if(k&&k.of===WM.roads&&k.n===WM.roads.length)return k.at;
+  const {road,way,free}=estGround(t,false,false),w=lotWalk(t).all,at=new Uint8Array(MW*MH),q=[],g=new Uint8Array(MW*MH),G=[(t.ty+1)*MW+t.tx],inW=(X,Y)=>X>=w.x0&&Y>=w.y0&&X<w.x0+w.n&&Y<w.y0+w.n&&X>=0&&Y>=0&&X<MW&&Y<MH;
+  // (no road at its gate: from every way within its walk, as before)
+  if(road(G[0]))g[G[0]]=1;else{G.pop();for(let y=w.y0;y<w.y0+w.n;y++)for(let x=w.x0;x<w.x0+w.n;x++)if(inW(x,y)&&road(y*MW+x)){g[y*MW+x]=1;G.push(y*MW+x)}}
+  for(let h=0;h<G.length;h++){const i=G[h],x=i%MW,y=(i-x)/MW;if(way(i)){at[i]=1;q.push(i)}for(const [dx,dy] of DIR8){const X=x+dx,Y=y+dy,j=Y*MW+X;if(inW(X,Y)&&!g[j]&&road(j)){g[j]=1;G.push(j)}}}
+  for(let h=0;h<q.length;h++){const i=q[h],x=i%MW,y=(i-x)/MW;for(const [dx,dy] of DIR8){const X=x+dx,Y=y+dy,j=Y*MW+X;if(!inW(X,Y)||at[j]||!free(j))continue;at[j]=1;q.push(j)}}
+  TRACK_REACH.set(t,{of:WM.roads,n:WM.roads.length,at});return at}
 function estTrack(t,l){
   const K=tiles,Fe=WM.feat,C=LOT_TRACK,n=l.n,fx=l.x+(n>>1),fy=l.y+n,xy=i=>[i%MW,(i-i%MW)/MW],cen=i=>[i%MW+.5,(i-i%MW)/MW+.5];
-  // (clear of its walls (world/ringroads.js; the owner, 2026-12-07: "make it like a real castle layout": a gate stood wherever a
-  // track crossed them): no track through their line nor along it, it joins a road outside; a work within them keeps within.
-  // But by a postern (MapPlan#foots, plan.foot): a work's track comes in there, and on to a way within)
-  // (and out of every other holding's planned curtain, world/castleplan.js: a work of Brinewatch's had its track through Tidewatch's corner;
-  // and off the wall of one walled with no plan, a city's, and out of what it rings: Coldmarch's track joined a road on Ashford's wall)
-  const pl=RingRoads.planOf(t),oth=CastlePlan.others(t),ow=TOWNS.filter(o=>o!==t&&!CastlePlan.of(o)).map(o=>RingRoads.planOf(o)).filter(Boolean),
-    inn=!!pl&&pl.side(l.y*MW+l.x)<0,off=i=>oth.some(p=>p.near(i,1))||ow.some(p=>p.side(i)<=0)||!!pl&&(inn?pl.side(i)>=0:pl.side(i)<0?!pl.foot.size:!pl.clear(i)&&!pl.foot.has(i));
-  const road=i=>{const [x,y]=xy(i);return K[i]===T_ROAD&&!(Fe[i]&32)&&walkTo(t,x,y)},way=i=>road(i)&&!off(i),free=i=>{const [x,y]=xy(i),k=K[i];return x>0&&y>0&&x<MW-1&&y<MH-1&&passable(k)&&k!==T_ROAD&&k!==T_FORD&&!OCC[i]&&DEP_AT[i]<0&&walkTo(t,x,y)&&!off(i)};// (never over a vein or a fishing ground: resources.js)
+  const pl=RingRoads.planOf(t),{road,way,free}=estGround(t,!!pl&&pl.side(l.y*MW+l.x)<0);
   const side=i=>passable(K[i])&&OCC[i]<=0,step=(a,b)=>{const [ax,ay]=xy(a),[bx,by]=xy(b),dx=bx-ax,dy=by-ay;return Math.abs(dx)<=1&&Math.abs(dy)<=1&&(!dx||!dy||side(a+dx)&&side(a+dy*MW))};
   for(let y=fy-C.near;y<=fy+C.near;y++)for(let x=fx-C.near;x<=fx+C.near;x++)if(x>=0&&y>=0&&x<MW&&y<MH&&way(y*MW+x))return null;
   // the least-cost way from before the door (or beside the building or its fields, own) to a way, within the holding's walk
@@ -688,13 +714,15 @@ function estTrack(t,l){
   if(to<0)return null;const P=[];for(let i=to;i>=0;i=fr[L(i)])P.push(i);
   // (its door: on the building where its end is by it; by its field only: at the corner of the field's edge above it, which the
   // art reads as a door (worldart.js artGenPlan door), else none, its end on its own tile. A door on a field's edge was joined
-  // to the track by it over the field: Bramley's farm, Dunrak's quarry)
+  // to the track by it over the field: Bramley's farm, Dunrak's quarry. Below the building but off the middle of its face: at the
+  // corner of that tile's edge nearer it, read as a door too: from the edge's middle Aeldown's lumber camp's was joined across its
+  // corner to a track passing by)
   // straightened: each leg as far on as a straight line keeps to free ground (the way's own tile at its start), and its painted
   // line off every lot and field (lotClear: a corner the thin line steps past; and the line as the art rounds its corners, softClear)
   const ok=(T,a)=>T.every((i,k)=>(k||!a?free(i):i===P[0])&&(!k||step(T[k-1],i))),V=[0];
   for(let a=0;a<P.length-1;){let b=a+1;for(let e=a+2;e<P.length&&e<=a+C.pull;e++)if(ok(lineTiles([cen(P[a]),cen(P[e])]),!a)&&lotClear(cen(P[a]),cen(P[e])))b=e;V.push(b);a=b}
   const S=lineTiles(V.map(k=>cen(P[k]))),e=P[P.length-1],[ex,ey]=xy(e),nb=[MW,-1,1,-MW].map(s=>e+s),ob=nb.find(i=>mine.has(i)&&own.indexOf(i)<n*n),o=ob??nb.find(i=>mine.has(i)),
-    door=ex===fx&&ey===fy?[[l.x+n/2,l.y+n]]:ob!=null?[[ex+.5+(o%MW-ex)/2,ey+.5+((o-o%MW)/MW-ey)/2]]:o===e-MW?[[ex,ey]]:[],
+    door=ex===fx&&ey===fy?[[l.x+n/2,l.y+n]]:ob===e-MW?[[Math.abs(ex-l.x-n/2)<=Math.abs(ex+1-l.x-n/2)?ex:ex+1,ey]]:ob!=null?[[ex+.5+(o%MW-ex)/2,ey+.5+((o-o%MW)/MW-ey)/2]]:o===e-MW?[[ex,ey]]:[],
     T=S[0]===P[0]&&S[S.length-1]===e&&ok(S,true)&&softClear([...V.map(k=>cen(P[k])),...door].flat())?S:P,
     line=[...(T===S?V.map(k=>cen(P[k])):tight(P.map(cen),door)),...door].flat();
   // laid, kept, marked on the painted roads

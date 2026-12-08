@@ -143,17 +143,20 @@ class MapPlan{
      Along each side, clear of its corners, a stretch of its line on water or rock TOWN_WALL.step.long tiles long at most: the
      wall leaves its line a tile before it, runs in till the ground is dry (step.deep tiles at most, and step.share of its box's
      shorter side), along the back of it and out again. Only on ground a wall may stand on, no road or building in its way, and
-     where it still holds its buildings; else as it was. Not a round wall laid in steps) */
-  step(b,cut){const K=TOWN_WALL.step;this.steps=[];if(!K||this.laid==='round'||this.wall<=0)return;
+     where it still holds its buildings; else as it was. Not a round wall laid in steps. stepsLeft: each stretch it looked at and left,
+     {side, a0, a1, why: 'corner', 'long', 'behind' (no dry ground there within its depth) or 'holds'}, for the tests) */
+  step(b,cut){const K=TOWN_WALL.step;this.steps=[];this.stepsLeft=[];if(!K||this.laid==='round'||this.wall<=0)return;
     const rd=MapPlan.roads(),bs=MapPlan.bridges(),w=b.x1-b.x0+1,h=b.y1-b.y0+1,cs=Array.isArray(cut)?cut:[cut,cut,cut,cut],most=Math.min(K.deep,Math.floor(Math.min(w,h)*K.share)),
       wet=(x,y)=>x<0||y<0||x>=MW||y>=MH||!passable(tiles[y*MW+x]),ok=(x,y)=>{const v=y*MW+x;return!wet(x,y)&&tiles[v]!==T_FORD&&!bs[v]&&!(rd[v]&1)&&!MapPlan.built(v)},m=c=>Math.ceil(c/2)+3;
     // (a side: its line's tiles from lo to hi; at(a, d): the tile a along it, d rows in from its line; its two corners' cuts)
     for(const [side,lo,hi,at,c0,c1] of [['N',b.x0,b.x1,(a,d)=>[a,b.y0-1+d],cs[0],cs[1]],['S',b.x0,b.x1,(a,d)=>[a,b.y1+1-d],cs[3],cs[2]],['W',b.y0,b.y1,(a,d)=>[b.x0-1+d,a],cs[0],cs[3]],['E',b.y0,b.y1,(a,d)=>[b.x1+1-d,a],cs[1],cs[2]]]){
-      for(let a=lo+m(c0);a<=hi-m(c1);a++){if(!wet(...at(a,0)))continue;let e=a;while(e+1<=hi&&wet(...at(e+1,0)))e++;const a0=a-1,a1=e+1;a=e;if(a0<lo+m(c0)-1||a1>hi-m(c1)+1||e-a0>K.long)continue;
+      for(let a=lo+m(c0);a<=hi-m(c1);a++){if(!wet(...at(a,0)))continue;let e=a;while(e+1<=hi&&wet(...at(e+1,0)))e++;const a0=a-1,a1=e+1;a=e;const no=why=>this.stepsLeft.push({side,a0,a1,why});
+        if(a0<lo+m(c0)-1||a1>hi-m(c1)+1){no('corner');continue}if(e-a0>K.long){no('long');continue}let why='behind';
         for(let d=1;d<=most;d++){let good=true;for(let q=a0;q<=a1&&good;q++)if(!ok(...at(q,d)))good=false;for(let j=0;j<d&&good;j++)if(!ok(...at(a0,j))||!ok(...at(a1,j)))good=false;
           // (no road through what it leaves out)
           for(let q=a0+1;q<a1&&good;q++)for(let j=0;j<d;j++){const [x,y]=at(q,j);if(x>=0&&y>=0&&x<MW&&y<MH&&rd[y*MW+x]&1)good=false}
-          if(!good)continue;const s={side,a0,a1,d};this.steps.push(s);if(!this.has(this.form(b,cut)))this.steps.pop();break}}}}
+          if(!good)continue;const s={side,a0,a1,d};this.steps.push(s);if(!this.has(this.form(b,cut))){this.steps.pop();why='holds'}else why='';break}
+        if(why)no(why)}}}
   /* (the land's hand, a bank that bites a corner (doc/CASTLE_LAYOUT_DESIGN.md §4.3, step 2; the owner, 2026-12-07: "Yes go with
      2"): the corner is cut along the bank, where that takes its wall out of the water or water out of its walls; a crag in a
      corner the same. Each corner in turn (nw, ne, se, sw): of the cuts deeper than its own, two half tiles at a time as far as
@@ -381,7 +384,10 @@ class MapPlan{
      shortest, the wall straight there (gateAt), foot.gap tiles from any other way, and only if it leaves at most foot.save
      of the walk. As many as its kind's gates leave: its postern, and the main gates it has not used (a city's four). Walks
      are 8 ways over dry ground (a yard is open to walk; its centre's own is not), within foot.reach tiles of its rim, its
-     moat crossed before a way only.
+     moat crossed before a way only, its keep's ward's own wall by its gate only (its plan's wardWall); from the work's middle, as
+     its workers set out (Layout#spots) and the router reckons it (Coldmarch's farm: 26 from the tiles round it, 30 so). The walk
+     in from a postern: from the tile inside it on to its centre's door by that walk too (the mountains' world: Dunrak's and
+     Skullrock's posterns reckoned straight to the door, through their keep's ward's wall; the walk round to its gate was 39)
      posts: [{w: its tile, k: the work, was, walk: the walk before and with it}], for the tests. Back: how many) */
   foots(gs,ways,G){const F=TOWN_WALL.foot,t=this.t;this.posts=[];if(!F)return 0;
     let left=G.postern+Math.max(0,G.main-ways.filter(w=>!w.shut).length),n=0;if(left<=0)return 0;
@@ -394,25 +400,26 @@ class MapPlan{
       // (a tile of the country under its moat: beside its line, no road and none before a way)
       band=v=>{const x=v%MW,y=(v-x)/MW;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(x+i>=0&&x+i<MW&&y+j>=0&&y+j<MH&&side(v+i+j*MW)===0)return true;return false},
       moat=v=>wet&&band(v)&&!(rd[v]&1&&!this.drop.has(v))&&!N4.some(d=>open.has(v+d)),
-      out=v=>land(v)&&side(v)>0&&!moat(v),thru=v=>land(v)&&(side(v)<0||(side(v)>0?!moat(v):open.has(v))),
-      flood=(src,ok)=>{const D=new Float64Array(W*H).fill(Infinity),Q=new WayHeap();for(const v of src)if(ok(v)){D[L(v)]=0;Q.push(0,v)}
+      WW=this.plan&&this.plan.wardWall(),ww=new Set(WW?WW.tiles:[]),
+      out=v=>land(v)&&side(v)>0&&!moat(v),thru=v=>land(v)&&!ww.has(v)&&(side(v)<0||(side(v)>0?!moat(v):open.has(v))),
+      flood=(src,ok,c0)=>{const D=new Float64Array(W*H).fill(Infinity),Q=new WayHeap();src.forEach((v,j)=>{const c=c0?c0[j]:0;if(L(v)>=0&&ok(v)&&c<D[L(v)]){D[L(v)]=c;Q.push(c,v)}})
         while(Q.n){const d=Q.top,v=Q.pop();if(d>D[L(v)])continue;
           for(const [dx,dy] of DIR8){const x=v%MW+dx,u=v+dx+dy*MW;if(x<0||x>=MW||L(u)<0||!ok(u)||dx&&dy&&!(ok(v+dx)&&ok(v+dy*MW)))continue;const c=d+(dx&&dy?1.4142:1);if(c<D[L(u)]){D[L(u)]=c;Q.push(c,u)}}}
         return D},
-      g0=(t.ty+1)*MW+t.tx,gx=t.tx+.5,gy=t.ty+1.5,near=(D,src)=>src.reduce((m,v)=>Math.min(m,D[L(v)]),1e6);
-    for(const w of ways)if(!w.shut)for(const v of w.ws)open.add(v);
+      g0=(t.ty+1)*MW+t.tx,gx=t.tx+.5,gy=t.ty+1.5,near=(D,e)=>e.src.reduce((m,v,j)=>L(v)<0?m:Math.min(m,D[L(v)]+e.off[j]),1e6);
+    for(const w of ways)if(!w.shut)for(const v of w.ws)open.add(v);for(const [x,y] of WW?WW.gates||[WW.gate]:[])ww.delete(y*MW+x);
     // (its works outside, each from the tiles round it)
     const E=(t.lots||[]).filter(l=>ESTATES[l.k]&&!MapPlan.inner(l)&&this.side(l.y*MW+l.x)>0).map(l=>{const src=[];
       for(let i=-1;i<=l.n;i++)for(const [x,y] of [[l.x+i,l.y-1],[l.x+i,l.y+l.n],[l.x-1,l.y+i],[l.x+l.n,l.y+i]])if(x>=0&&y>=0&&x<MW&&y<MH)src.push(y*MW+x);
-      return{l,src:[...new Set(src)],st:Math.hypot(l.x+l.n/2-gx,l.y+l.n/2-gy),at:l.y*MW+l.x}});
+      const S=[...new Set(src)];return{l,src:S,off:S.map(v=>Math.hypot(v%MW+.5-l.x-l.n/2,Math.floor(v/MW)+.5-l.y-l.n/2)),st:Math.hypot(l.x+l.n/2-gx,l.y+l.n/2-gy),at:l.y*MW+l.x}});
     const line=[];{const seen=new Set(),S=this.S;for(let i=0;i<S*S;i++)if(this.ring[i]){const w=this.tile(i%S,(i/S)|0);if(w>=0&&!seen.has(w)){seen.add(w);line.push(w)}}}
     const OUT={N:-MW,S:MW,W:-1,E:1},by=(a,b)=>Math.max(Math.abs(a%MW-b%MW),Math.abs(Math.floor(a/MW)-Math.floor(b/MW)));
-    while(left>0&&E.length){const Dw=flood([g0],thru);for(const e of E)e.walk=near(Dw,e.src.filter(v=>L(v)>=0));
+    while(left>0&&E.length){const Dw=flood([g0],thru);for(const e of E)e.walk=near(Dw,e);
       const c=E.filter(e=>!e.no&&e.walk>F.round*e.st+F.more).sort((a,b)=>(b.walk-b.st)-(a.walk-a.st)||a.at-b.at)[0];if(!c)break;
-      const De=flood(c.src,out);let best=null;
+      const De=flood(c.src,out,c.off);let best=null;
       for(const w of line){const g=land(w)&&this.gateAt(w);if(!g||this.byWard(w,g.side)||this.plan&&this.plan.row.along&&g.side!=='NESW'[(this.plan.f+2)%4]||[...open].some(o=>by(o,w)<F.gap))continue;const o=w+OUT[g.side],i=w-OUT[g.side];
         if(!land(o)||!land(i)||side(o)<=0||side(i)>=0||MapPlan.built(o)||MapPlan.built(i))continue;const far=L(2*o-w)>=0?De[L(2*o-w)]+1:Infinity,
-          k=Math.min(De[L(o)],far)+2+Math.hypot(i%MW+.5-gx,Math.floor(i/MW)+.5-gy);if(!best||k<best.k)best={w,g,k}}
+          k=Math.min(De[L(o)],far)+2+Dw[L(i)];if(!best||k<best.k)best={w,g,k}}
       if(!best||!(best.k<=F.save*c.walk)){c.no=true;continue}
       open.add(best.w);gs.push(Object.assign(best.g,{pri:2,ws:[best.w],postern:true,est:true}));this.posts.push({w:best.w,k:c.l.k,was:c.walk,walk:best.k});left--;n++}
     return n}
