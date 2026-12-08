@@ -33,8 +33,7 @@ Kit.suite(({ok,info})=>{
  for(const z of H)cnt[z.layout.form]=(cnt[z.layout.form]||0)+1;
  ok(H.every(z=>FM[z.layout.form]&&z.layout.form===t.lotForm(z))&&Object.keys(cnt).length>=3,'each took a form of the table’s: '+JSON.stringify(cnt));
  ok(H.every(z=>t.holdingCulture(z)!=='ashgor'||z.layout.form==='ring')&&H.every(z=>z.layout.form!=='street'||t.lotWays(z)===2),'the Horde’s in a ring; along the street only where one road runs through');
- const sh=H.filter(z=>z.layout.form==='street'&&!t.CastlePlan.of(z)).flatMap(z=>z.lots.filter(l=>l.k==='house')),sb=sh.filter(l=>t.lotRoadBy(l.x,l.y,l.n)===0).length;
- ok(sh.length>8&&sb/sh.length>=.5,'a street’s houses stand beside its road, the rest in the row behind (the slot grid; a planned fort’s or castle’s stand against its curtain): '+sb+' of '+sh.length);
+ const streetH=()=>t.TOWNS.filter(z=>z.lots&&!z.gone&&z.layout.form==='street'&&!t.CastlePlan.of(z)).flatMap(z=>z.lots.filter(l=>l.k==='house').map(l=>t.lotRoadBy(l.x,l.y,l.n)===0)),sh=streetH();
  const share=f=>{const a=H.filter(z=>z.layout.form===f&&!t.CastlePlan.of(z)&&z.lots.filter(l=>l.k==='house').length>=3).flatMap(z=>z.lots.filter(l=>l.k==='house'));return a.length?a.filter(l=>t.lotRoadBy(l.x,l.y,l.n)===0).length/a.length:0};
  // (a holding of 3 houses or more: a hamlet's one or two stand by its road whatever its form. A planned city's are its plan's (world/cityplan.js):
  // Sunreach, the one Horde city, was the ring's sample till step 6 laid it out)
@@ -45,4 +44,12 @@ Kit.suite(({ok,info})=>{
  const wet=(x,y)=>{const k=t.tAt(x,y);return k===t.T_WATER||k===t.T_FORD},dry=H.flatMap(z=>z.lots.filter(l=>l.n>1&&l.k!=='port'&&l.k!=='centre').map(l=>({z,l}))),bog=dry.filter(({l})=>Array.from({length:l.n},(_,i)=>wet(l.x+i,l.y+l.n)).every(Boolean));
  ok(dry.length>300&&!bog.length,'no building’s front is all water ('+dry.length+' of them; a port faces the water as it will)'+(bog.length?': '+bog.slice(0,5).map(({z,l})=>z.name+' '+l.k).join(', '):''));
  info(JSON.stringify({houses:houses.length,by,nooks:nooks.length,heart:hn.length,lanes:L.length,forms:cnt}));
+ // ---- a street's houses, over this world and three more: a street wants two roads in from opposite sides (lotThrough), none
+ // to two holdings a world have one; the tests' own has one since the mountains moved its roads (Moonwell), its six houses too
+ // few to tell. Worlds 1 to 3: Silverdown, Mosswell, Fernwell, Aelwell (CITYPLAN's and SECOND TOWN's have none); -Seed only
+ // seeds a suite's dice
+ const r0=Math.random,raf=window.requestAnimationFrame,forge=seed=>{const R=t.genWorld(t.normSettings({preset:'normal',seed}));Math.random=t.seeded(3);window.requestAnimationFrame=()=>0;t.forgeInstall(R);t.startGame('soldier',t.BGS.soldier);t.G.quietEvents=true;Kit.world();t.Router.holdings()};
+ try{for(const seed of ['1','2','3']){forge(seed);sh.push(...streetH())}}finally{Math.random=r0;window.requestAnimationFrame=raf}
+ const sb=sh.filter(Boolean).length;
+ ok(sh.length>8&&sb/sh.length>=.5,'a street’s houses stand beside its road, the rest in the row behind (the slot grid; a planned fort’s or castle’s stand against its curtain), over four worlds: '+sb+' of '+sh.length);
 });

@@ -32,9 +32,10 @@ function occReserve(fresh){if(!fresh&&typeof Outposts!=='undefined')Outposts.res
     // (a planned castle's ways too, from its gate to its court and on to its keep's door: world/castleplan.js)
     const P=CastlePlan.of(t);if(P)for(const v of P.free)if(!OCC[v])OCC[v]=-2}}
 // bandits keep their distance from the estates: no estate's building or field within BANDIT_GAP tiles of a bandit camp or hideout
-// (estates avoid the camps and hideouts there are; hideouts are placed after the estates and avoid them, sites.js)
+// (estates avoid the camps and hideouts there are; hideouts are placed after the estates and avoid them, sites.js;
+// a camp spot inside a planned city's walls gets no camp, genSites, so it keeps nothing off: 2026-12-08)
 const BANDIT_GAP=8;
-const banditSpots=()=>[...CAMP_SPOTS,...W.sites.filter(s=>s instanceof Hideout)];
+const banditSpots=()=>[...CAMP_SPOTS.filter(c=>!CityPlan.walls(c.ty*MW+c.tx)),...W.sites.filter(s=>s instanceof Hideout)];
 const nearBandits=(x,y,r)=>banditSpots().some(s=>Math.hypot(s.tx-x,s.ty-y)<r);
 // is any estate's building or field within r tiles of (tx, ty)
 function estateNear(tx,ty,r){for(let y=ty-r;y<=ty+r;y++)for(let x=tx-r;x<=tx+r;x++){const id=occAt(x,y),l=id>0&&LOT[id];if(l&&ESTATES[l.k]&&Math.hypot(x-tx,y-ty)<r)return true}return false}

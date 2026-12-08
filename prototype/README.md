@@ -123,7 +123,9 @@ js/data/              tables only, no game logic: races (and WILD_RACES: those n
                       bosses (BOSSES: the three bosses, their homes, numbers, phases, moves and pieces; doc/BOSSES_DESIGN.md),
                       castleplans (CASTLE_PLANS: the plans a fort or a castle is laid out by, a row an arrangement by kind: its
                       size, its keep's place, each building's wall; the bands, what a place costs, a slot's score, the gate,
-                      the streets; doc/CASTLE_LAYOUT_DESIGN.md step 3)
+                      the streets; doc/CASTLE_LAYOUT_DESIGN.md step 3),
+                      cityplans (CITY_PLANS: a city's plans, rows A, C, E (F not in use): its size, cuts, square, hall, crafts,
+                      ward, what a place costs (fit), a slot's score; doc/CASTLE_LAYOUT_DESIGN.md step 6)
 js/story/             the story system's shared parts (doc/STORY_DESIGN.md, S0–S3, S5, ST2): context.js (storyCtx: where, when, who, the
                       weather, once a frame), outcome.js (Outcome: what a choice does, declared, and its words), choice.js (Choice,
                       and ChoicePage: the one page for any happening's, thing's or place's choices), kinds.js (the kinds registry:
@@ -300,6 +302,9 @@ js/world/castleplan.js CastlePlan: a fort's or a castle's plan on the map, set b
                       (of, fit, make, cost, walls, slots, slot, gate, postern, bars); fitted to the land once a world, saved
                       with its centre's lot (rec); its arrangement chosen by its land, culture, neighbour and seed (choose,
                       land, LAND, tryRow, sound); a castle's bent way through its keep ward's gate (lay, wardGates, wardWall)
+js/world/cityplan.js  CityPlan: a city's plan, its citadel's ward at a corner, its square and hall, a street from each gate, its
+                      crafts by one wall (make, tryRow, rec, banks, gateUp, spurUp, trim, craftWall, lay, slot, cost); borrows
+                      CastlePlan's other methods
 js/world/mapplan.js   MapPlan: a walled holding's walls as they stand on the map, the pieces of its own plan fitted to the land: round its
                       real buildings in its culture's shape, on half tiles; a ring whole: its wall stands in water and on rock
                       (TOWN_WALL.stand), none on a building or a road; a gate where each road crosses; a round wall laid as
@@ -1992,6 +1997,10 @@ Not changed (left to the owner): gear's value doubles a tier while its stats gro
 - **The keep's ward** (`world/mapplan.js` `WardWall`; `world/castleplan.js` `lay`, `wardGates`): a planned castle's keep ward has its own wall on its two inner sides, a drum where it meets the curtain and one at its corner, and one gate facing the court. The way in bends: gatehouse, court, inner gate, keep's door, painted worn (`gfx/worldart.js`). The keep is drawn half as large again (`CASTLE_PLANS.inner.keep`, `gfx/structures.js` `lotFine`). `inner.on` false: as before.
 - **Arrangements** (`CastlePlan.choose`, `land`, `LAND`; `CASTLE_PLANS.use`, `like`, `land`): the land's test first, then the culture's weights, not the nearest same-kind holding's row, then the seed; A last. New rows: castle F (Water castle), forts C (Ringwork), E (Road fort), F (Horde ring). `use` A alone: as before.
 - **Tests:** `tests/innerward.js`, `tests/castleplan.js`.
+
+**A city's plan** (2026-12-08; castle step 6, doc/CASTLE_LAYOUT_DESIGN.md §3, §7; `data/cityplans.js` `CITY_PLANS`, `world/cityplan.js` `CityPlan`). Its citadel in a walled ward at a corner, the market square before it, a street from each gate straight in, its crafts by one wall; rows A, C (a river town) and E (a high street). Where none fits (water, rock, a road with no gate), the fitted ring.
+- **On any world** (round 3): a track the streets take up asks no gate (`gone`); the land's corner cuts are tried too (`CityPlan.banks`, `fit.bank`); the main gate always straight in to the square (`trim`); the crafts' wall on buildable ground and off the market hall's wall (`craftWall`). Generated worlds 1 to 20: 39 of 81 cities by land planned before, 50 after.
+- **Tests:** `tests/cityplan.js` (the test world and three generated worlds), `tests/streets.js`.
 
 **No walls inside the walls** (2026-12-07; the owner: "remove the wall that embeded in the holding buildings sprites"). A walled holding's centre (its keep, citadel or a culture's own) drew its own curtain and towers, so they stood inside the map's real ring. Now `lotSpec` (`world/lots.js`) marks a centre `ring` when the map draws its walls (`TOWN_WALL.on`, `wallOf(h)>0`); a model given `ring` takes no `fort` and draws no capital's curtain (`engine/buildmodels.js` `opts` and the citadel; `build-ashgor.js`, `build-karn.js`, `build-sylvan.js`). Without the map's walls, or at an unwalled holding, the centres keep their own as before. Tested in `townwalls`: a ringed keep has a bare keep's parts in every culture, and a ringed capital fewer than its walled self.
 - **Measured after:** every gate a tile wide has its painted road within 2 px of its middle from half a tile in to a tile out (`townwalls`). What is left: a road that turns off along the wall right after its gate, an estate's track that ends just outside, and several roads through one wide gate, each through its own tile of it.

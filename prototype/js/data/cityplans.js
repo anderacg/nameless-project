@@ -35,14 +35,15 @@
      (farther: its own gate where it meets the curtain, CityPlan#spurUp). A road with none, or another holding's road over
      its curtain: no such plan. grow: the share of seeds a size more than the least that holds what it needs (0: the least
      always, its curtain round its town); area: a tile within its box, whatever its corner (a smaller box at another corner
-     before a bigger one at the seed's: Grimhold's).
+     before a bigger one at the seed's: Grimhold's); bank: its corners cut where the land cuts them too, as TOWN_WALL.bank
+     would (CityPlan.banks: water, rock or another's land in a corner; tried after the seed's cuts and none; false: never).
    dwell: its dwellings (CityPlan#dwell): on false, none; fill: the share of its house slots still free once all else stands
      that they take, from its square out (the rest left as yards).
    slot: a slot's score. deep: a tile between it and a street or the square; far: the most a house may have (two rows deep);
      front: its door on a street (off its score); mid: a house's tile from the square (it grows out from there); craft: a
      house's within a big craft's width (4 tiles) of the crafts' wall (theirs first); off: a
-     craft's tile off its wall; lone: a house's or a craft's slot with none beside it on its row, nor a house's slot free (it stands alone); wall: the most tiles a big craft (its row's widest) stands off it, where a gate's side has room
-     for one (CityPlan#craftWall); near: a tile from the crafts already standing; hall: a tile between the market hall's door and the square; keep: a granary's tile from the citadel's ward.
+     craft's tile off its wall; lone: a house's or a craft's slot with none beside it on its row, nor a house's slot free (it stands alone); wall: the most tiles a big craft (its row's widest) stands off it, where a wall has room
+     for one, a gate's first, not the market hall's (CityPlan#craftWall); near: a tile from the crafts already standing; hall: a tile between the market hall's door and the square; keep: a granary's tile from the citadel's ward.
    on: false, and every city is laid out as before the plans (the fitted ring, its houses round its heart). ---------- */
 const CITY_PLANS={on:true,port:false,
   use:{city:['A','C','E']},pick:{base:1},
@@ -52,6 +53,6 @@ const CITY_PLANS={on:true,port:false,
   E:{street:true,front:[28,38],deep:[14,26],house:24,room:1.25,cuts:[0,0,1,2],square:{w:14,h:3},hall:4,craft:['smithy','workshop','brewery'],nooks:['stall','stall','stall','well'],land:'road'},
   F:{front:[18,30],deep:[16,26],house:24,room:1.25,cuts:[0],round:true,square:{w:8,h:4},hall:4,craft:['smithy','workshop','brewery'],nooks:['stall','stall','stall','well'],land:'open',folk:['sylvan']},
   ward:{n:3,e:2,s:2,w:2,gate:3,turn:1.5,yard:.25},
-  fit:{corner:1,tall:.5,round:45,wet:.02,land:.03,rock:.02,grow:0,area:.05},
+  fit:{corner:1,tall:.5,round:45,wet:.02,land:.03,rock:.02,grow:0,area:.05,bank:true},
   dwell:{on:true,fill:.9},
   slot:{deep:1.5,far:3,front:1,mid:.15,craft:4,off:3,wall:3,lone:5,near:2,hall:3,keep:.5}};
