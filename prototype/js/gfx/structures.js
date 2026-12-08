@@ -29,10 +29,13 @@ function lotSprite(t,l){
 // model made r times finer, kept on its game-px picture, made ahead (LOT_AHEAD: a model takes tens of ms); every other building at
 // WORLD_VIEW.house (lotDrawBox): at its own size the same, else its own picture, a model's px a fine px)
 function lotFine(t,l,r){const s=lotSprite(t,l);if(r<=1||lotK(l)<1)return s;if(s._f&&s._fr===r)return s._f;
-  const m=lotModel(t,l,r),N=m.cell;let cv=mkc(N,N,g=>{g.drawImage(m.img,0,0);if(m.snow)g.drawImage(m.snow.img,0,0)});if(l.st==='ruined')cv=charred(cv,l.seed);s._f=cv;s._fr=r;return cv}
+  const m=lotModel(t,l,r),N=m.cell;let cv=mkc(N,N,g=>{g.drawImage(m.img,0,0);if(m.snow)g.drawImage(m.snow.img,0,0)});if(l.st==='ruined')cv=charred(cv,l.seed);
+  // (a picture drawn larger than its lot, a castle's keep: its fine picture taken up to that size, whole px kept (a model is made 2 times finer at most: engine/model.js))
+  const k=lotK(l);if(k>1){const c0=cv,n=Math.round(N*k);cv=mkc(n,n,g=>{g.imageSmoothingEnabled=false;g.drawImage(c0,0,0,n,n)})}s._f=cv;s._fr=r;return cv}
 // (a lot's scale, and where its picture stands: [x, y (its corner), n (its size), k], X the lot's left, Y its front edge, N its picture's
 // size: on the lot's front middle)
-const lotK=l=>l.k==='centre'?1:WORLD_VIEW.house;
+// (a castle's keep in its own ward stands over its towers: world/castleplan.js CastlePlan.keepK, CASTLE_PLANS.inner keep)
+const lotK=l=>l.k==='centre'?CastlePlan.keepK(l):WORLD_VIEW.house;
 function lotDrawBox(l,X,Y,N){const k=lotK(l),n=N*k;return [X+(N-n)/2,Y-n,n,k]}
 // (whether map point (wx, wy) falls on lot l's building as drawn: an opaque px of its picture there, or within LOT_PICK.slack game px of one;
 // its opaque box on the map, [x0, y0, x1, y1], for the pointer's brackets (worldui.js))
@@ -42,7 +45,7 @@ function lotPicBox(t,l){const N=l.n*TILE,[bx,by,bn]=lotDrawBox(l,l.x*TILE,(l.y+l
 function lotPicHit(t,l,wx,wy){const N=l.n*TILE,[bx,by,bn]=lotDrawBox(l,l.x*TILE,(l.y+l.n)*TILE,N),sl=LOT_PICK.slack;if(wx<bx-sl||wy<by-sl||wx>=bx+bn+sl||wy>=by+bn+sl)return false;
   const s=lotSprite(t,l),w=s.width,h=s.height,q=w/bn,A=lotAlpha(s),r=Math.ceil(sl*q),cx=Math.floor((wx-bx)*q),cy=Math.floor((wy-by)*q);
   for(let y=Math.max(0,cy-r);y<=Math.min(h-1,cy+r);y++)for(let x=Math.max(0,cx-r);x<=Math.min(w-1,cx+r);x++)if(A[y*w+x])return true;return false}
-function drawLot(t,l,s,X,Y,n){const r=sceneRes(),N=s.width;n=n||N;if(n===N&&r>1&&s._f&&s._fr===r)ctx.drawImage(s._f,X,Y,N,N);else ctx.drawImage(s,X,Y,n,n)}
+function drawLot(t,l,s,X,Y,n){const r=sceneRes(),N=s.width;n=n||N;if(r>1&&s._f&&s._fr===r&&(n===N||s._f.width===n*r))ctx.drawImage(s._f,X,Y,n,n);else ctx.drawImage(s,X,Y,n,n)}
 // (a picture taken down to k of its size, for what reads game px (the depth overdraw, the shadows): kept on it)
 const scaledPic=(s,k)=>k===1||!s?s:(s._k&&s._kk===k?s._k:(s._kk=k,s._k=mkc(Math.max(1,Math.round(s.width*k)),Math.max(1,Math.round(s.height*k)),g=>{g.imageSmoothingEnabled=false;g.drawImage(s,0,0,s.width*k,s.height*k)})));
 /* a building's rotors over its picture at (X, Y), its corner (the owner, 2026-11-08: "draw mills separately from the building to

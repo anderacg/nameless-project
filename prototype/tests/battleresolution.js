@@ -48,6 +48,17 @@
 //  before the game's number. No battle rule changed. Checked: with CASTLE_PLANS.on false every case gives the value recorded
 //  before. Measured twice, the same. Each, old to new: field_win 9c47c874 to 6717ba4c; retreat_caught c1315589 to 98228cb3;
 //  lord_win 0ae62c6e to e6c76928; auto_win a16dde07 to eb9953f4; auto_resolve acb3e1a3 to adce5644.)
+// (re-recorded 2026-12-08, on purpose, on Linux Chromium, none for a battle rule: steps 4 and 5 (its first half) of
+//  doc/CASTLE_LAYOUT_DESIGN.md. Leave: the owner's "Ok go step 4, 5 and 6" (and section 9's question 2, answered "Yes, go with your
+//  recommendations": the steps that move lots re-record the world's fingerprints), read as leave for these too, as for steps 2 and
+//  3, and told to them so. Re-recorded: its 7 cases that no longer gave the recorded value, each to the value it gives on this
+//  world. The reason: a castle's keep stands in its own walled ward, its way in bent through that ward's gate (world/mapplan.js
+//  WardWall), and a fort or a castle takes an arrangement chosen by its land, culture, neighbour and seed (world/castleplan.js
+//  CastlePlan.choose: Frosthelm a road fort, Dustfang a horde ring, Tidewatch a water castle); and these fights begin on that
+//  world: what begin draws before the game's number. No battle rule changed. Checked: with CASTLE_PLANS.use A alone and inner.on
+//  false every case gives the value recorded before. Measured twice, the same. Each, old to new: field_win 6717ba4c to df97fabc;
+//  field_loss 3c087e14 to cfebfb87; retreat_caught 98228cb3 to e3f63805; lord_win e6c76928 to 9a3d1128; auto_win eb9953f4 to
+//  19416223; auto_loss 6e0bdecd to 79c3b1d6; auto_resolve adce5644 to 0a6c08bd.)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t.P,W=t.W,originalRandom=Math.random,live0=t.WorldCombat.live,measure0=t.measureField,view0=[t.BVW,t.BVH];
   // (monster_win re-recorded 2026-10-21 S4: story and content systems on named streams, seeded per world and per game (owner accepted once); the estates' sort keys drawn before sorting: a beast's loot is rolled on the 'monsters' stream (world/monsters.js
   // monsterLoot), not Math.random; with the streams switched back to Math.random it is c95d35c7 as before, and every other case is
@@ -218,7 +229,7 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   //  field_win 29808af7, field_loss 55be19f1, retreat_away b153f3e5, retreat_caught 124c7884, carried_retreat 59f4f9b6, tournament_win
   //  aed93b18, tournament_loss a8c55aa8, siege_win 67a22594, siege_loss 02195ec0, lord_win 83efe0ae, lord_loss 82859d4b, monster_win
   //  8b112ce7, auto_win 703c81f7, auto_loss 5f44103d, auto_resolve d7b0ced7)
-  const REC={field_win:'6717ba4c',field_loss:'3c087e14',retreat_away:'1acdd199',retreat_caught:'98228cb3',carried_retreat:'5cc87e10',tournament_win:'3549e6a5',tournament_loss:'a23ae9a3',siege_win:'f2ace5ba',siege_loss:'d6934e07',lord_win:'e6c76928'/* (re-recorded 2026-11-01, on purpose: a lord you do not know changes his mind quietly (relations.js Relations.change; the owner: "I randomly get to know lords that I'm not even met yet"), so the beaten lord's “thinks less of you” is no longer in the log. Proof: that guard taken out gives fd9d15a9 again. Was fd9d15a9) */,lord_loss:'d92a33dd',monster_win:'477444a1',auto_win:'eb9953f4',auto_loss:'6e0bdecd',auto_resolve:'adce5644'};
+  const REC={field_win:'df97fabc',field_loss:'cfebfb87',retreat_away:'1acdd199',retreat_caught:'e3f63805',carried_retreat:'5cc87e10',tournament_win:'3549e6a5',tournament_loss:'a23ae9a3',siege_win:'f2ace5ba',siege_loss:'d6934e07',lord_win:'9a3d1128'/* (re-recorded 2026-11-01, on purpose: a lord you do not know changes his mind quietly (relations.js Relations.change; the owner: "I randomly get to know lords that I'm not even met yet"), so the beaten lord's “thinks less of you” is no longer in the log. Proof: that guard taken out gives fd9d15a9 again. Was fd9d15a9) */,lord_loss:'d92a33dd',monster_win:'477444a1',auto_win:'19416223',auto_loss:'79c3b1d6',auto_resolve:'0a6c08bd'};
   // (field_loss and auto_loss re-recorded 2026-11-11, on purpose: a band strips you as it takes you (world/captivity.js CAPTIVITY.band.strip,
   //  ca9d60c; the owner: "when you captured by bandits normally you'll lose all your golds or inventories"): your gold in these two is the
   //  quarter you hid, 50 of 200, the rest and your spare gear taken (took). Were field_loss e6c2d381, auto_loss 918cfb3d; checked: with

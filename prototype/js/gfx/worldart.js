@@ -79,7 +79,12 @@ function worldArtPlan(){
     tramples.push([Math.round((l.x+l.n/2)*TILE+f[0]*Y.lean),Math.round((l.y+l.n/2)*TILE+f[1]*Y.lean),Math.round(r),Math.round(r*.9),Y.amt])}}
   // (its heart, the open ground before its gate (lots.js LOT_HEART): kept clear; a yard's and a market's worn to earth, a green's left grass)
   for(const t of TOWNS){const h=heartBox(t);if(!h)continue;const [wr,amt]=GENART.heart[h.k]||GENART.heart.yard;mark(h.x*TILE,h.y*TILE,h.w*TILE,h.h*TILE);
-    if(amt)tramples.push([Math.round((h.x+h.w/2)*TILE),Math.round((h.y+h.h/2)*TILE),Math.round(h.w*TILE/2*wr),Math.round(h.h*TILE/2*wr),amt])}
+    if(amt)tramples.push([Math.round((h.x+h.w/2)*TILE),Math.round((h.y+h.h/2)*TILE),Math.round(h.w*TILE/2*wr),Math.round(h.h*TILE/2*wr),amt]);
+    /* (a planned castle's ways (world/castleplan.js CastlePlan#lay ways; doc/CASTLE_LAYOUT_DESIGN.md step 4, "the bent way painted"): from its
+       gatehouse in to its court, from its court through its ward's gate to its keep's door, a tile at a time, kept clear and worn
+       as its court is (CASTLE_PLANS.inner way: its reach, px, and how much)) */
+    const cp=CASTLE_PLANS.inner&&CASTLE_PLANS.inner.on?CastlePlan.of(t):null;
+    if(cp&&cp.wgate)for(const v of cp.ways){const x=v%MW,y=(v-x)/MW,[r,a]=CASTLE_PLANS.inner.way;mark(x*TILE,y*TILE,TILE,TILE);tramples.push([Math.round((x+.5)*TILE),Math.round((y+.5)*TILE),r,r,a])}}
   // (the lanes from its doors to the road as drawn, worn into the ground and kept clear, lots.js lotLanes)
   {const L=LOT_STREET.lane,near=(x,y)=>artRoadNear(P,x,y);for(const t of TOWNS)for(const p of lotLanes(t,near))for(let j=1;j<p.length;j++){const [ax,ay]=p[j-1],[bx,by]=p[j],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/L.step));
     for(let s=0;s<n;s++){const x=Math.round(ax+(bx-ax)*s/n),y=Math.round(ay+(by-ay)*s/n);tramples.push([x,y,L.r,L.r,L.amt]);blob(x,y,5,5)}}}

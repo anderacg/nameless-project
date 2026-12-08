@@ -16,12 +16,14 @@ class Defences{
      Names, the same while its shape is: a tower t and its number clockwise from the north (t1), a gate g and its side (gS; a side's second on the map: gS1, gS2), a
      stretch its side and its place along it clockwise (N1, N2; a side's only one: N). A stretch's side: the row or column of its rim most
      of it lies on, else (a cut corner) its quarter) */
-  static cut(L){const S=L.S,R=L.ring,B=L.rim,at=L.pieceAt=new Int16Array(S*S).fill(-1),P=L.pieces=[],mx=(B.x0+B.x1)/2,my=(B.y0+B.y1)/2,O=['N','NE','E','SE','S','SW','W','NW'];
+  static cut(L){const S=L.S,R=L.ring,B=L.rim,at=L.pieceAt=new Int16Array(S*S).fill(-1),P=L.pieces=[],pre=L.pre||'',mx=(B.x0+B.x1)/2,my=(B.y0+B.y1)/2,O=['N','NE','E','SE','S','SW','W','NW'];
     const ang=(x,y)=>(Math.atan2(x-mx,my-y)+2*Math.PI)%(2*Math.PI),add=p=>{for(const i of p.tiles)at[i]=P.length;P.push(p)};
-    // (a tower's place: beside a great road's gate, a gate's own, a wall's end at an open way, where the wall turns, else along a stretch)
-    const on=(x,y)=>x>=0&&y>=0&&x<S&&y<S&&(!!R[y*S+x]||L.gates.some(g=>x>=g.x&&x<g.x+g.w&&y>=g.y&&y<g.y+g.h)),place=q=>q.gate?(q.road?'road':'gate'):q.end?'end':(on(q.x-1,q.y)||on(q.x+1,q.y))&&(on(q.x,q.y-1)||on(q.x,q.y+1))?'corner':'mid';
-    [...L.towers].sort((a,b)=>ang(a.x,a.y)-ang(b.x,b.y)).forEach((q,n)=>add({name:'t'+(n+1),k:'tower',side:O[Math.round(ang(q.x,q.y)/(Math.PI/4))%8],tiles:[q.y*S+q.x],of:q,great:!!q.great,place:place(q)}));
-    for(const g of L.gates){const tiles=[],on=L.gates.filter(q=>q.side===g.side);for(let y=g.y;y<g.y+g.h;y++)for(let x=g.x;x<g.x+g.w;x++)tiles.push(y*S+x);add({name:'g'+g.side+(on.length>1?on.indexOf(g)+1:''),k:'gate',side:g.side,tiles,of:g})}
+    // (a tower's place: beside a great road's gate, a gate's own, a wall's end at an open way, where the wall turns, else along a stretch;
+    // a drum, where an inner ward's own wall turns or meets its curtain (world/mapplan.js WardWall): a corner's. pre: an inner
+    // ward's pieces are named after i (it1, igS, iE))
+    const on=(x,y)=>x>=0&&y>=0&&x<S&&y<S&&(!!R[y*S+x]||L.gates.some(g=>x>=g.x&&x<g.x+g.w&&y>=g.y&&y<g.y+g.h)),place=q=>q.gate?(q.road?'road':'gate'):q.end?'end':q.drum?'corner':(on(q.x-1,q.y)||on(q.x+1,q.y))&&(on(q.x,q.y-1)||on(q.x,q.y+1))?'corner':'mid';
+    [...L.towers].sort((a,b)=>ang(a.x,a.y)-ang(b.x,b.y)).forEach((q,n)=>add({name:pre+'t'+(n+1),k:'tower',side:O[Math.round(ang(q.x,q.y)/(Math.PI/4))%8],tiles:[q.y*S+q.x],of:q,great:!!q.great,place:place(q)}));
+    for(const g of L.gates){const tiles=[],on=L.gates.filter(q=>q.side===g.side);for(let y=g.y;y<g.y+g.h;y++)for(let x=g.x;x<g.x+g.w;x++)tiles.push(y*S+x);add({name:pre+'g'+g.side+(on.length>1?on.indexOf(g)+1:''),k:'gate',side:g.side,tiles,of:g})}
     const seen=new Uint8Array(S*S),runs=[];
     for(let s=0;s<S*S;s++){if(!R[s]||seen[s]||at[s]>=0)continue;const tiles=[s];seen[s]=1;
       for(let h=0;h<tiles.length;h++){const i=tiles[h],x=i%S;for(const j of [i-S,i+S,x>0?i-1:-1,x<S-1?i+1:-1])if(j>=0&&j<S*S&&R[j]&&!seen[j]&&at[j]<0){seen[j]=1;tiles.push(j)}}
@@ -29,7 +31,7 @@ class Defences{
       const best=Math.max(n,e,so,w),side=best*2>=tiles.length?(best===n?'N':best===e?'E':best===so?'S':'W'):(cy<my?'N':'S')+(cx<mx?'W':'E');
       // (its place along its side: its middle's turn from the side's own way, clockwise)
       runs.push({k:'wall',side,tiles,turn:(ang(cx,cy)-O.indexOf(side)*Math.PI/4+3*Math.PI)%(2*Math.PI)})}
-    for(const side of O){const on=runs.filter(r=>r.side===side).sort((a,b)=>a.turn-b.turn);on.forEach((r,n)=>add({name:side+(on.length>1?n+1:''),k:'wall',side,tiles:r.tiles}))}}
+    for(const side of O){const on=runs.filter(r=>r.side===side).sort((a,b)=>a.turn-b.turn);on.forEach((r,n)=>add({name:pre+side+(on.length>1?n+1:''),k:'wall',side,tiles:r.tiles}))}}
   // (a gate's tower south of an east or west gate: no tower is drawn there, the wall's end stands over the gate's way
   // (gfx/scenedraw.js DefenceArt), so no one stands on a tower's top there (battle/ringworks.js))
   static gateEnd(L,q){return !!q.gate&&L.gates.some(g=>(g.side==='W'||g.side==='E')&&q.y===g.y+g.h&&q.x>=g.x&&q.x<g.x+g.w)}

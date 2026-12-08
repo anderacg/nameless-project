@@ -155,6 +155,8 @@ class DefenceArt{
     const wide=!!L.fore&&L.fore.some(v=>v),fore=(x,y)=>wide&&!!L.fore[y*W+x],diags=wide?L.diags:[],aslant=(x,y)=>wide&&L.zone[y*W+x]>0,join=new Set();
     if(wide)for(let i=0;i<W*W;i++)if(L.fore[i]){if(skip.has(L.host[i]))skip.add(i);if(hurt.has(L.host[i]))hurt.add(i)}
     for(const d of diags)for(const [u,v] of [[d.c-1,-2],[-2,d.c-1]])join.add(MapPlan.cell(d,u,v,W));
+    // (and the half tiles of another wall it meets (joins: an inner ward's own wall's, of its curtain's; world/mapplan.js WardWall): wall to its tiles' pictures, not drawn)
+    for(const i of L.joins||[])join.add(i);
     const ring=(x,y)=>x>=0&&y>=0&&x<W&&y<W&&(!!L.ring[y*W+x]||fore(x,y))&&!skip.has(y*W+x),solid=(x,y)=>ring(x,y)||join.has(y*W+x),gate=(x,y)=>L.gates.some(q=>x>=q.x&&x<q.x+q.w&&y>=q.y&&y<q.y+q.h),out=(x,y)=>!solid(x,y)&&!L.inside(x,y)&&!gate(x,y);
     // (a ring tile's wall: its stretch's row, under a tower the wall it stands in; a wall's face, its walk and its crown's materials)
     const rowAt=(x,y)=>{const h=fore(x,y)?L.host[y*W+x]:-1;return D.wallRow(h<0?D.at(x,y):D.at(h%W,(h-h%W)/W))},face=r=>r.mat||stone,walk=r=>r.top||face(r),cmat=r=>r.crownMat?{wall:r.crownMat,topMat:r.crownMat}:null;

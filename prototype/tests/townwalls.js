@@ -88,8 +88,8 @@ Kit.suite(({ok,info})=>{
    // (no tower in another (the owner, 2026-12-06: "make sure tower, walls battlements are correctly places and not overlap"): no gate's tower within TOWN_WALL.byGate half tiles of its shape's)
    {const crowd=walled.filter(z=>{const T=plan(z).towers;return T.some(q=>q.gate&&T.some(c=>!c.gate&&!c.end&&c!==q&&Math.max(Math.abs(c.x-q.x),Math.abs(c.y-q.y))<X.byGate))});
     ok(!crowd.length,'no gate’s tower crowds its shape’s ('+walled.reduce((n,z)=>n+plan(z).towers.length,0)+' towers)'+(crowd.length?'; not: '+names(crowd):''))}
-   // (whole: every half tile of every line a wall's or a gate's; with the wall kept off water and rock, as it was, rings end there)
-   const holes=p=>{let n=0;for(let i=0;i<p.S*p.S;i++)if(p.full[i]&&!p.ring[i]&&p.pieceAt[i]<0)n++;return n},lines=walled.reduce((a,z)=>a+plan(z).full.reduce((n,v)=>n+(v?1:0),0),0),open=walled.filter(z=>holes(plan(z))||plan(z).gaps.length);
+   // (whole: every half tile of every line a wall's or a gate's (a castle's keep's ward's own wall's too: its line its curtain's, MapPlan inner); with the wall kept off water and rock, as it was, rings end there)
+   const holes=p=>{const I=p.inner;let n=0;for(let i=0;i<p.S*p.S;i++)if(p.full[i]&&!p.ring[i]&&p.pieceAt[i]<0&&!(I&&(I.ring[i]||I.pieceAt[i]>=0)))n++;return n},lines=walled.reduce((a,z)=>a+plan(z).full.reduce((n,v)=>n+(v?1:0),0),0),open=walled.filter(z=>holes(plan(z))||plan(z).gaps.length);
    const ST=X.stand;let was=0;X.stand={water:false,rock:false};try{was=wet.concat(rock).filter(z=>holes(new t.MapPlan(z))>0).length}finally{X.stand=ST}
    ok(!open.length&&lines>2000&&was>0,'every ring whole: each of the '+lines+' half tiles of the '+walled.length+' lines a wall\'s or a gate\'s, no open way'+(open.length?' (not: '+names(open)+')':'')+'; kept off water and rock, '+was+' of them end there');
    // (the roads: each crossing a gate or an open way, or shut and its roads led round (MapPlan#rule); a cut corner a road crosses left square for its gate)

@@ -1099,7 +1099,25 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  W2 and the generator's sums held (the land and its deposits are as they were), rts 1, 2 and 44 too. Checked: with
 //  CASTLE_PLANS.on false all sixteen are as recorded before. Measured twice, the same. The battle suites' fights begin on this
 //  world: see their own notes)
-const EXPECT={W1:'5b797ddd',W2:'67030e2c',W3:'6b888ecc',W4:'6e1603db',W5:'79bb0343',W6:'1802222b',W7:'167563d9',W8:'7fffcee5',B2:'1a241d7b'};
+// (W1, W3-W8 and B2 re-recorded 2026-12-08, on purpose, with the owner's leave ("Ok go step 4, 5 and 6": steps 4 and 5's
+//  first half of doc/CASTLE_LAYOUT_DESIGN.md, whose section 9 Q2 the owner answered "Yes, go with your recommendations": the
+//  steps that move roads and lots re-record this suite), on Linux Chromium. A castle's keep stands in its own walled ward, its
+//  way in bent through that ward's gate (world/mapplan.js WardWall; world/castleplan.js lay), its keep drawn half as large
+//  again; and a fort or a castle takes an arrangement chosen by its land, culture, neighbour and seed (CastlePlan.choose):
+//  Frosthelm a road fort, Dustfang a horde ring, Tidewatch a water castle. Each value for those reasons:
+//  - W1 5b797ddd to e239f9ef: the tiles (the roads to those three's new gates; a castle's way to its keep through its ward's
+//    gate, the ward's wall shut);
+//  - W3 6b888ecc to c2aaa081: the holdings (those three's lots in their new plans, nothing on a ward's wall: 49 holdings, 573
+//    lots);
+//  - W4 6e1603db to d27bcd47: the land claimed (reckoned along those roads: 30581 tiles);
+//  - W5 79bb0343 to 6165ed2f: the painted world (the ways worn, those three's lots and roads);
+//  - W6 1802222b to 7cc8ade4: the three views (52f8e0bf c79d98e2 27673497 20b9947e 37703085 0a6fcad4 to 52f8e0bf b77a328f
+//    561ecd05 38529310 923cadeb 78cd1e40: the ward's walls and the larger keep where a view shows a castle);
+//  - W7 167563d9 to cab61b9f and B2 1a241d7b to 41a8ed77: the saves (those lots and plans are in them);
+//  - W8 7fffcee5 to 34c18ebf: the movers' places (their ways run by the roads and walls as they now stand).
+//  W2 and the generator's sums held. Checked: with CASTLE_PLANS.use A alone and inner.on false all sixteen are as recorded
+//  before. Measured twice, the same. The battle suites' fights begin on this world: see their own notes)
+const EXPECT={W1:'e239f9ef',W2:'67030e2c',W3:'c2aaa081',W4:'d27bcd47',W5:'6165ed2f',W6:'7cc8ade4',W7:'cab61b9f',W8:'34c18ebf',B2:'41a8ed77'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold
