@@ -1,6 +1,6 @@
 # Castle layouts: design
 
-Status: **designed, not built** (2026-12-07; the owner: "Now recheck and redesign all and make it like a real castle layout. Design and plan first."; then, of the first plans: "Can you have more layout variations? Not just fix to a perfect shapes", §4). **Step 1 is built** (2026-12-07; the owner: "Yes, go with your recommendations and build step 1"): few gates, the other roads led round, towers at even spacing (§7). **Step 2 is built** (2026-12-07; the owner: "Yes go with 2"): sides into runs, a corner cut along a bank, a wall stepped round water or rock (§7). **Step 3 is built** (2026-12-07; the owner: "Please complete 3 as well"): a fort's and a castle's plan, arrangement A, with the seed's hand (§7). **Step 4 is built**, and **step 5's first half** (2026-12-08; the owner: "Ok go step 4, 5 and 6"): a castle's keep in its own walled ward; how an arrangement is chosen, and four of them (§7). Step 5's joined wards, step 6 (the city) and steps 7 and 8 are not built.
+Status: **designed, not built** (2026-12-07; the owner: "Now recheck and redesign all and make it like a real castle layout. Design and plan first."; then, of the first plans: "Can you have more layout variations? Not just fix to a perfect shapes", §4). **Step 1 is built** (2026-12-07; the owner: "Yes, go with your recommendations and build step 1"): few gates, the other roads led round, towers at even spacing (§7). **Step 2 is built** (2026-12-07; the owner: "Yes go with 2"): sides into runs, a corner cut along a bank, a wall stepped round water or rock (§7). **Step 3 is built** (2026-12-07; the owner: "Please complete 3 as well"): a fort's and a castle's plan, arrangement A, with the seed's hand (§7). **Step 4 is built**, and **step 5's first half** (2026-12-08; the owner: "Ok go step 4, 5 and 6"): a castle's keep in its own walled ward; how an arrangement is chosen, and four of them (§7). Step 5's joined wards, step 6 (the city) and steps 7 and 8 are not built. **Added: a keep at the edge only with its back covered** (2026-12-08; the owner: "for the layout that has a castle at the edge, normally they have mountains cover their back, other wise it is useless the place the strategic building at the edge right?"; §4.4 rule 0, step 5c in §7). Not built.
 
 **Readers:** the owner, and the agents who build on it. It builds on `doc/FORTIFICATIONS_DESIGN.md`: the pieces, the types table, the cultures' styles, the moat and the siege on the map's own ring all stay. This design changes where things stand.
 
@@ -162,6 +162,11 @@ After the seed, the land bends the wall. This is what makes a shape belong to it
 
 ### 4.4 How one is chosen
 
+0. **Its back to cover** (the owner, 2026-12-08, above). A keep, a citadel or a fort's hall stands at the edge only where the land guards that edge. Cover is a mountain, a cliff, deep water or a steep fall within a few tiles of the back.
+   - **Today:** measured with `tests/zzcover.js` (not committed). On seed 1, 2 of the 13 planned forts and castles have their back covered, and only 3 have cover on any side. On seed 7 it is 3 of 7. Most stand on open ground with their keep in a back corner, guarding nothing.
+   - **The generator** places castles and forts on strong ground first: a mountain's foot (`doc/MOUNTAINS_DESIGN.md`), a cliff, a river bend, a shore or a spur. A tunable weight decides how strongly it prefers this, and a holding still goes on open ground where no strong place is near.
+   - **The plan** turns its back to the best-covered side, and puts the keep's ward in the corner with the most cover.
+   - **No cover anywhere:** the keep goes to the middle. A castle takes C (a ring within a ring), and a city's citadel moves to the middle in its own walled ward. A fort's hall is not a stronghold, so a fort keeps A.
 1. **The land.** Each row has a test of the ground round the holding: rock on one side (Spur), water on two sides (Water castle), a river bend (Promontory), a hill (Shell, Motte), narrow free ground (Wards in a row, Road fort). Where a test passes, that arrangement is taken.
 2. **The culture.** Where several pass or none does, the culture's weights decide (§5).
 3. **Its neighbour.** A holding does not take the arrangement of the nearest holding of its kind, where the land allows another.
@@ -225,6 +230,7 @@ The same rules; each culture leans toward some arrangements (§4.1) and has its 
 | 3 | **The plan for forts and castles, arrangement A**, with the seed's hand. `CASTLE_PLANS`, `CastlePlan`, `Layout.byPlan`, `MapPlan.fromPlan`: the keep at the back, buildings against the curtain, the court, works outside | The lots of 14 holdings |
 | 4 | **The inner ward.** Its wall, gate and drums; a taller keep; the bent way painted | The castles' pictures |
 | 5 | **The other castle and fort arrangements** (B to F), each a row and its test of the land | The holdings whose land chooses them |
+| 5c | **Backs to cover** (§4.4 rule 0): castles and forts sited on strong ground first; the plan turns its back to the cover; with no cover, the keep in the middle. After the mountains' step 1 | Where castles stand; their arrangements |
 | 6 | **The city**, arrangement A first, then B to F | The lots of 5 holdings |
 | 7 | **New buildings and ground.** Chapel, stable, barracks, guard house in each culture's style file; cobbled courts, the fort's mound | Looks only |
 | 8 | **The siege reads the wards.** The inner ward holds out as a second fight; the barbican; a fort's ditch | The siege's rules |

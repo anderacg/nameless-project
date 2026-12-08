@@ -1,6 +1,6 @@
 # Mountains: design
 
-Status: **designed, not built** (2026-12-08; the owner: "Can we have a mountain in the map (unwalkable) but this should be seamlessly transition with hills and highlands").
+Status: **designed, not built** (2026-12-08; the owner: "Can we have a mountain in the map (unwalkable) but this should be seamlessly transition with hills and highlands"). **The questions are answered** (the owner, 2026-12-08: "Go with your recommendations"): the line at lv 9, the highland slower than the hills, flyers cross, no sight blocking yet (§4). Step 1 is under way.
 
 **Readers:** the owner, and the agents who build on it. It builds on the generator (`world/worldgen.js`, the lab's land: `LAB_GEN`) and the map's painter (`gfx/worldterrain.js`).
 
@@ -74,6 +74,7 @@ The highland gets today's scree and rock patches more often, thinner grass and f
 
 - **Flying:** flyers (a dragon, griffin mounts) cross it. Everyone else goes round or through a pass.
 - **Lairs:** at the mountain's foot and on the highland: trolls, griffins, goblin warrens, the dragon's lair. They already look for `hills` and `mountains`; their places are rechecked.
+- **Castles' backs** (the owner, 2026-12-08: "for the layout that has a castle at the edge, normally they have mountains cover their back"): castles and forts are sited at a mountain's foot first, their backs to the rock (`doc/CASTLE_LAYOUT_DESIGN.md` §4.4 rule 0, step 5c).
 - **Fights beside a mountain:** the battle field's edge on that side is a rock wall, as a cliff is today.
 - **Fingerprints:** worldprint moves (W1–W8 and B2: the land, roads, sites and climates all change), with a written reason per value. The battle and rts suites move only where their fields stand beside a mountain.
 
@@ -87,6 +88,8 @@ The highland gets today's scree and rock patches more often, thinner grass and f
 Steps 1 and 3 touch the generator and the painter. Wave 2 of the castle work (castles and cities) touches neither, but both re-record worldprint, so this starts after wave 2 is merged.
 
 ## 4. Questions for the owner
+
+All four are answered (the owner, 2026-12-08: "Go with your recommendations"): the recommended choice in each.
 
 1. **How much mountain:** the line at lv 9 (broad massifs, about 4% of land) or lv 10 (thinner ridges, about 2.5%)? Recommended: lv 9.
 2. **Highland speed:** slower than the hills (for example hills ×0.8, highland ×0.65 of open ground)? Recommended: yes.
