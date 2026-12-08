@@ -80,6 +80,21 @@ window.ARENA=true;// (the battle screen's own rules, on its own field: tests/har
 //  bf13ff49 to 0825b171; crowding 5e2d00bd to 2fb7986b; melee_mode e96c05c9 to e34bffbb; cease_fire 6eacd0ca to 35a22008;
 //  regeneration abf0935f to c45a368f; pounce 9ab13c33 to b630592d; manual_movement 2226a3f9 to 96a8ce83; frame_gates 50e71774 to
 //  d262ebfc.)
+// (re-recorded 2026-12-08 again, on purpose, on Linux Chromium, none for a battle rule: the mountains (doc/MOUNTAINS_DESIGN.md
+//  steps 1 to 4) and steps 5 (its second half) and 6 of doc/CASTLE_LAYOUT_DESIGN.md, with their rounds for any world. Leave: the
+//  owner's "Go with your recommendations" (the mountains) and "Ok go step 4, 5 and 6", as before, and "Go to the next steps skip
+//  full testing for each and test only relevant": one re-record for the batch. Re-recorded: its 19 cases that no longer gave the
+//  recorded value, each to the value it gives on this world. The reason: the generator lays a mountain massif with highland about
+//  it (world/worldgen.js genMassif, GEN_MOUNT), so the land, its roads and holdings move; a castle's wards may join and a city
+//  takes a plan (world/castleplan.js, world/cityplan.js); and these fights begin on that world: what begin draws before the game's
+//  number. No battle rule changed. Checked: with battle/terrain.js and battle/worldbattle.js as at the last re-record (2801460: the
+//  flyers' skip, openNear and the step off rock taken out) every case gives these same values. Measured twice, the same. rts on
+//  seeds 1, 2 and 44 held. Each, old to new: nearest ee6c127a to 9728ef06; shooter_target 12bb1210 to ad528bd0; range_fallback
+//  0af2ffc9 to 3dc09a43; firing_arcs 85c88ca3 to 30233c61; held_draw ed17dd1a to 1d1fd140; stunned ac01a9fb to 92589f81; withdraw
+//  bdf246fc to 61befe22; ordered_target e91418b2 to bd886522; relocation 8f8e3b87 to a30c2def; tired_movement 0825b171 to 5ab1d363;
+//  crowding 2fb7986b to c82228fd; melee_mode e34bffbb to 5ad6fdb9; cease_fire 35a22008 to 86d7dec2; regeneration c45a368f to
+//  520810df; pounce b630592d to 9ab13c33; pounce_range dea1ae06 to d1f66c16; manual_movement 96a8ce83 to c954a62b; frame_dispatch
+//  8733bb24 to 82059a60; frame_gates d262ebfc to b54a32a4.)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t.P,random0=Math.random,measure0=t.measureField,manual0=t.MANUAL_HERO,skills0=t.AUTOSK.on,blood0=t.BLOOD.on;
  // Group targeting owns near-opponent refresh; immediate defence bypasses crowd diversion. Assertions retain hit/target behavior.
  // (re-recorded 2026-10-19: a new skill, Woodcraft (6b911d6), in every character's skill table, which these snapshots hold; with it taken out every one matches as before: the battle's behaviour unchanged)
@@ -191,7 +206,7 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
  //  51273fc2, ordered_target 759241b4, firm_hold e924f014, relocation d17571a5, tired_movement 07bd9781, crowding 1d56ec57, melee_mode
  //  c92dc7f9, cease_fire c134e858, regeneration 69dc2e13, pounce b001f4d3, pounce_range e33a247e, manual_movement 4984728f,
  //  frame_dispatch 97dddc89, frame_gates 53086eaf)
- const expected={"nearest":"ee6c127a","shooter_target":"12bb1210","range_fallback":"0af2ffc9","firing_arcs":"85c88ca3","shot_cycle":"36571afe","held_draw":"ed17dd1a","moving_draw":"cfe77712","stunned":"ac01a9fb","rout":"952de036","withdraw":"bdf246fc","ordered_target":"e91418b2","firm_hold":"569f5d66","relocation":"8f8e3b87","tired_movement":"0825b171","crowding":"2fb7986b","melee_mode":"e34bffbb","cease_fire":"35a22008","regeneration":"c45a368f","pounce":"b630592d","pounce_range":"dea1ae06","manual_movement":"96a8ce83","frame_dispatch":"8733bb24","frame_gates":"d262ebfc"};
+ const expected={"nearest":"9728ef06","shooter_target":"ad528bd0","range_fallback":"3dc09a43","firing_arcs":"30233c61","shot_cycle":"36571afe","held_draw":"1d1fd140","moving_draw":"cfe77712","stunned":"92589f81","rout":"952de036","withdraw":"61befe22","ordered_target":"bd886522","firm_hold":"569f5d66","relocation":"a30c2def","tired_movement":"5ab1d363","crowding":"c82228fd","melee_mode":"5ad6fdb9","cease_fire":"86d7dec2","regeneration":"520810df","pounce":"9ab13c33","pounce_range":"d1f66c16","manual_movement":"c954a62b","frame_dispatch":"82059a60","frame_gates":"b54a32a4"};
  const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
  const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
  const cases=['nearest','shooter_target','range_fallback','firing_arcs','shot_cycle','held_draw','moving_draw','stunned','rout','withdraw','ordered_target','firm_hold','relocation','tired_movement','crowding','melee_mode','cease_fire','regeneration','pounce','pounce_range','manual_movement','frame_dispatch','frame_gates'];

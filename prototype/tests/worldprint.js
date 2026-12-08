@@ -1117,7 +1117,25 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  - W8 7fffcee5 to 34c18ebf: the movers' places (their ways run by the roads and walls as they now stand).
 //  W2 and the generator's sums held. Checked: with CASTLE_PLANS.use A alone and inner.on false all sixteen are as recorded
 //  before. Measured twice, the same. The battle suites' fights begin on this world: see their own notes)
-const EXPECT={W1:'e239f9ef',W2:'67030e2c',W3:'c2aaa081',W4:'d27bcd47',W5:'6165ed2f',W6:'7cc8ade4',W7:'cab61b9f',W8:'34c18ebf',B2:'41a8ed77'};
+// (all nine re-recorded 2026-12-08 again, on purpose, on Linux Chromium, with the owner's leave: "Go with your recommendations"
+//  (the mountains, doc/MOUNTAINS_DESIGN.md steps 1 to 4) and "Ok go step 4, 5 and 6" (doc/CASTLE_LAYOUT_DESIGN.md step 5's second
+//  half, step 6 and their rounds for any world), and "Go to the next steps skip full testing for each and test only relevant": one
+//  re-record for the batch. The generator lays a mountain massif, its rock marked, highland about it and passes through it
+//  (world/worldgen.js genMassif, genMassifTidy, genMountMark; GEN_MOUNT), so the land itself moves and all that stands on it; a
+//  castle's wards may join, a city takes a plan (world/castleplan.js, world/cityplan.js); outer works go where their track reaches
+//  a road to the gate (world/lots.js trackReach). Each value for those reasons:
+//  - W1 e239f9ef to 47fbe883: the tiles (the massif's rock and highland, the roads round it and to the new gates);
+//  - W2 67030e2c to 889355e5: the deposits (laid on the new land: 1243);
+//  - W3 c2aaa081 to eff1df29: the holdings (their places on the new land, the plans' lots: 49 holdings, 601 lots);
+//  - W4 d27bcd47 to e9406c0f: the land claimed (31603 tiles);
+//  - W5 6165ed2f to 200efa95: the painted world (the rock and highland drawn, the ways worn);
+//  - W6 7cc8ade4 to 26a7e862: the three views (52f8e0bf b77a328f 561ecd05 38529310 923cadeb 78cd1e40 to 8dc34cb9 14ecd155
+//    469c103b cffad43b 857f3255 c4a8353f: the land under each spot);
+//  - W7 cab61b9f to 642702b3 and B2 41a8ed77 to e3a1e2c4: the saves (the world, its holdings and plans are in them);
+//  - W8 34c18ebf to 1d4906f8: the movers' places (their ways run round the rock, slower over the highland).
+//  Checked: with battle/terrain.js and battle/worldbattle.js as at the last re-record (2801460) all fourteen are these same
+//  values, so none comes from a battle rule. Measured twice, the same)
+const EXPECT={W1:'47fbe883',W2:'889355e5',W3:'eff1df29',W4:'e9406c0f',W5:'200efa95',W6:'26a7e862',W7:'642702b3',W8:'1d4906f8',B2:'e3a1e2c4'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold
@@ -1296,7 +1314,11 @@ const EXPECT={W1:'e239f9ef',W2:'67030e2c',W3:'c2aaa081',W4:'d27bcd47',W5:'6165ed
 //  unrecorded since: Normal s1 3e95db87 to 44a7d238, s2 9d43a663 to ad32eed8, s3 31b7aab0 to cc38dbe3, Large s1 7dda4922 to
 //  faee4814. The walls' roads (the note over EXPECT) move none of them: the same four with the roads led and not led, a sum being
 //  taken before a holding is laid out)
-const SUMS={classic:'5c49c20d','Normal s1':'44a7d238','Normal s2':'ad32eed8','Normal s3':'cc38dbe3','Large s1':'faee4814'};
+// (the five sums re-recorded 2026-12-08, on purpose, with the leave in the note over EXPECT, on Linux Chromium: the mountains
+//  (world/worldgen.js genMassif, GEN_MOUNT on) lay a massif on every world the generator makes, the classic seed's too: classic
+//  5c49c20d to e87696de, Normal s1 44a7d238 to 48874c93, s2 ad32eed8 to 518cbd1b, s3 cc38dbe3 to 6290ccbd, Large s1 faee4814 to
+//  6f9063af. Measured twice, the same, and the same with the battle files as at the last re-record)
+const SUMS={classic:'e87696de','Normal s1':'48874c93','Normal s2':'518cbd1b','Normal s3':'6290ccbd','Large s1':'6f9063af'};
 const r0=Math.random,pn=performance.now,t0=pn.call(performance),restorePaint=Kit.paintProgress();
 Kit.progress('worldprint start');
 try{
