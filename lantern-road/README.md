@@ -20,9 +20,11 @@ The first playable design pairs the Knight and Captain on the same ford. The com
 
 ![Mill Ford encounter and the approved Hedge Knight, Banner Captain, and Wayfinder artwork at two scales.](design/mill-ford-hero-sheet.jpg)
 
+- [How auto-battles play, with PC and phone controls](design/auto-battle.md)
 - [Watermill route gameplay artwork](design/watermill-route-gameplay.png)
 - [Company and enemy art sheets with encounter roles](design/roster.md)
 - [Route generation, travel, and roadside encounters](design/routes.md)
+- [Interactive PC and mobile menu design](design/menu/index.html) — play through one illustrated expedition, from hero selection to the beacon.
 - [PC and mobile screen wireframes](design/wireframes/lantern-road-wireframes.pdf) · [Phone-only edition](design/wireframes/lantern-road-phone.pdf)
 
 ### Earlier concept diagrams
