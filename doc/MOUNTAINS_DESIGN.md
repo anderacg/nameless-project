@@ -1,6 +1,6 @@
 # Mountains: design
 
-Status: **designed, not built** (2026-12-08; the owner: "Can we have a mountain in the map (unwalkable) but this should be seamlessly transition with hills and highlands"). **The questions are answered** (the owner, 2026-12-08: "Go with your recommendations"): the line at lv 9, the highland slower than the hills, flyers cross, no sight blocking yet (§4). Step 1 is under way.
+Status: **steps 1 to 4 built** (2026-12-08; the owner: "Can we have a mountain in the map (unwalkable) but this should be seamlessly transition with hills and highlands"; "Go with your recommendations": the line at lv 9, the highland slower than the hills, flyers cross, no sight blocking yet, §4). What was built is in §5. Left: castles' backs to the rock (doc/CASTLE_LAYOUT_DESIGN.md step 5c), sight behind a mountain (not asked for yet), the art's small leftovers (§5).
 
 **Readers:** the owner, and the agents who build on it. It builds on the generator (`world/worldgen.js`, the lab's land: `LAB_GEN`) and the map's painter (`gfx/worldterrain.js`).
 
@@ -95,3 +95,33 @@ All four are answered (the owner, 2026-12-08: "Go with your recommendations"): t
 2. **Highland speed:** slower than the hills (for example hills ×0.8, highland ×0.65 of open ground)? Recommended: yes.
 3. **Flyers over mountains:** do flyers cross? Recommended: yes.
 4. **Sight:** should a mountain hide what is behind it? Recommended: not now; maybe later.
+
+## 5. As built
+
+**Step 1, the massif** (`world/worldgen.js` `GEN_MOUNT`, `genMassif`, `genMassifTidy`, `genPassCheck`; `tests/mountains.js`):
+- A range's own ground (the lab's range field `RM` over `rm` 2) at or over `line` 9 is rock (`T_MOUNT`). The mountains setting moves the line (`shift`: flat +1, rugged -0.7).
+- Pieces under `min` 12 tiles are not rock. Each range's passes are cut through as a notch (`pass` 2 tiles along the spine, `reach` 1.3 times its half width across).
+- Land the massif cuts off: a pocket under `hole` 60 tiles is filled; a bigger one gets a way cut to the land round it (`way` 1).
+- No massif within `clear` 3 tiles of a holding's or hamlet's place. `on: false` gives the world as before.
+
+**Step 2, the highland** (`genMountMark`, the last step of the graph; `world/map.js` `massifAt`, `highlandAt`, `SLOPE`):
+- Bit 128 of the map's `high` marks the massif on rock and the highland on other land: range ground within `band` 3 levels of the line, a pass's notch with it. A lone cliff is not the massif.
+- Speeds (§4 Q2): the hills ×0.8 of open ground (`SLOPE.mul` was `[1,.8,.55,.4]`, now `[1,.88,.7,.58]`), the highland ×0.65 (`SLOPE.high` .76 on top). The lab's walk up and down (`LAB_WALK`) set so their mean is the slope's.
+
+**Step 3, the mountain drawn** (`data/world.js` `TILE_ATLAS.highland`, `TILE_ATLAS.mount`; `gfx/tileatlas.js` `taMount`, `taTh`; `gfx/tileground.js`; `gfx/worldterrain.js`):
+- The massif is lifted from the land's height on top of the terraces, eased into the lift's room. Its bare rock is lit by the one light, with strata faces on the steep, crags along its ridges and snow above the climate's line.
+- The highland's ground has scree and rock in patches, more of them up to the line, and thinner trees, bushes and grass. The massif has no props.
+
+**Step 4, what lives there:**
+- **Flyers** (§4 Q3): riding a winged mount (`map.js` `heroFlies`, `WAY_FLY`, `rockOk`) your band crosses any rock at the open's pace, its way found over it (`router.js`); a winged beast on the wing too (`monsters.js` `beastFlies`). Climbers cross a lone cliff, never the massif.
+- **Lairs:** a mountain lair (`LAIR_TILES.mountains`, `mountFootAt`) is on the highland or within `LAIR_FOOT.r` 2 tiles of the massif. The first tries draw from a list of those tiles (`lairSpots`). Seed 1: 12 of 12 dragon lairs at the foot.
+- **Caves** stand on walkable ground at the foot (`world/sites.js` `Cave.ground`).
+- **Fights:** a fight on the map beside the massif has it as rock (`battle/terrain.js`). A flyer on the wing passes over it; one coming down on rock steps to the nearest open cell (`openNear`). `battle/worldbattle.js` `place()` steps men off rock.
+- **Stamina:** climbing costs `LAB_WALK.staCliff` (`world/supply.js`).
+
+**Tests:** `tests/mountains.js`: the massif's share, its passes, no holding or road on it, no land cut off, the mark, the speeds, the flyers, the lairs.
+
+**Left:**
+- The art: smudges at the massif's edge in places, no cast shadow, figures drawn over the massif's lift.
+- Sight is not blocked by a mountain (§4 Q4: not now).
+- Castles' backs to the rock: step 5c of doc/CASTLE_LAYOUT_DESIGN.md.
