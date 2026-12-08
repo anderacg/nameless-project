@@ -97,10 +97,10 @@ try{
   for(const p of prop){const s=SPC.get(p.s);if(!s||s[0]!=='grass'||!['willow','alder'].includes(s[1]))continue;n++;if(wet(Math.floor(p.x)>>4,Math.floor(p.y)>>4))by++}
   ok(n>20&&by>=n*.8,'the grass’s willows and alders stand by the water: '+by+' of '+n+' within 2 tiles of it')}
  // ---- the hills rise and the mountains stand higher (the land's lift, fine px); the hills more wooded than open ground, the
- //      mountains rocky (boulders and stones a tile more than on open ground or a hill)
- {const g=k=>tiles.filter(q=>q.k===k&&q.c==='grass'&&!q.lot),O=g(t.T_OPEN),H=g(t.T_HILL),M=g(t.T_MOUNT),lf=L=>per(L,o=>o.lift||0),rk=o=>(o.rock||0)+(o.stone||0);
+ //      highland rocky (boulders and stones a tile more than on open ground; the massif itself bare, doc/MOUNTAINS_DESIGN.md §2.2)
+ {const g=k=>tiles.filter(q=>q.k===k&&q.c==='grass'&&!q.lot),O=g(t.T_OPEN),H=g(t.T_HILL),M=g(t.T_MOUNT),HL=tiles.filter(q=>q.c==='grass'&&!q.lot&&t.highlandAt(q.i)),lf=L=>per(L,o=>o.lift||0),rk=o=>(o.rock||0)+(o.stone||0);
   ok(O.length>100&&H.length>50&&M.length>20&&lf(H)>lf(O)&&lf(M)>lf(H),'the hills rise ('+H.length+' tiles, lifted '+lf(H).toFixed(1)+' fine px), the mountains higher ('+M.length+': '+lf(M).toFixed(1)+'), over open ground ('+lf(O).toFixed(1)+')');
-  ok(per(H,tr)>per(O,tr)*1.5&&per(M,rk)>per(O,rk)*3&&per(M,rk)>per(H,rk),'the hills more wooded ('+per(H,tr).toFixed(2)+' trees a tile, open ground '+per(O,tr).toFixed(2)+'), the mountains rocky ('+per(M,rk).toFixed(2)+' boulders and stones a tile, a hill '+per(H,rk).toFixed(2)+', open ground '+per(O,rk).toFixed(2)+')')}
+  ok(per(H,tr)>per(O,tr)*1.5&&per(HL,rk)>per(O,rk)*3,'the hills more wooded ('+per(H,tr).toFixed(2)+' trees a tile, open ground '+per(O,tr).toFixed(2)+'), the highland rocky ('+per(HL,rk).toFixed(2)+' boulders and stones a tile on '+HL.length+' tiles, a hill '+per(H,rk).toFixed(2)+', open ground '+per(O,rk).toFixed(2)+')')}
  // ---- small things on the open ground (bushes, stones, flowers, ferns, logs, stumps, agaves, bones) and the grass's clumps
  {const O=tiles.filter(q=>q.k===t.T_OPEN&&!q.lot),cl=recs.reduce((a,R)=>a+R.rec.grass.n,0),kinds={};for(const p of prop)if(LOW.includes(p.kind))kinds[p.kind]=(kinds[p.kind]||0)+1;
   ok(O.length>500&&per(O,low)>.2&&cl>O.length*5,'small things on the open ground: '+per(O,low).toFixed(2)+' a tile ('+Object.entries(kinds).map(([k,v])=>k+' '+v).join(', ')+'), '+cl+' clumps of grass over the sample')}

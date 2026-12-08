@@ -190,9 +190,27 @@ const TILE_GROUND={period:128,cross:16,noise:256,rag:.55,hs:4,bufs:2,water:{band
    today's painter's (slope: its slope's, lo and hi its darkest and lightest; cast: the high ground's shade); terrace: from (levels a step's height starts over), step (levels a step), face (fine px at 2x a
    step's face), hill (tiles each way round a corner whose hills and mountains are counted, the share under which it has no steps,
    the share from which its whole height: the plains and gentle woods flat, terraces on the hills), rag (its edge's), rock (levels: a
-   face of rock from), foot (its foot's darkening), shadow (on the ground below it), lip (its lip's light), side (its sides' shade) */
+   face of rock from), foot (its foot's darkening), shadow (on the ground below it), lip (its lip's light), side (its sides' shade).
+   The mountains (doc/MOUNTAINS_DESIGN.md §2.2, steps 2 and 3; the owner, 2026-12-08: "Can we have a mountain in the map (unwalkable)
+   but this should be seamlessly transition with hills and highlands"; world/map.js massifAt, highlandAt):
+   highland: its corners' ground (gfx/tileground.js tgCorners) scree in patches (noise over sc game px), from scree[0] of it at the
+     band's foot to scree[1] at the mountain's line, rock the patches' rock share of that, snow of it in the frost; its nature
+     (worldterrain.js terrainProps) tree times the trees and bushes (the small ones, the mountain's kinds), boulder times the
+     boulders and stones, grass times the grass's clumps;
+   mount: the massif drawn from the land's height (tileatlas.js atlasChunk, taMount): the land lifted lift game px a level over the
+     line, on top of the terraces' rise (no steps on it), eased into the lift's room (liftMax) over its last quarter; its bare rock
+     from the foot's ground over rock levels from the line (rock[0] over it, taking rock[1] to cover), ragged (rag); lit by one
+     light (the cast's, from the upper left, z its height) k of its slope's, lo to hi; the rock's ground on its gentle tops, the
+     rock's faces (TileSet.faceOf: strata, blocks, joints) from its steep (steep: from, all; strata: a face's rows a screen fine px
+     (at 2x), how much of the face's look), its long faces face of their light, laid over the step's face as bare; its crags
+     (crag: h levels on the height at its middle, ridged noise over sc game px (two scales), from rise levels over the line, mid
+     the noise's middle); snow over line levels by climate (grass, frost, desert, swamp; wob its wander, soft its edge), less on
+     the steep (steep); dark along its ridges (ridge: a node over both its neighbours by at levels, its crest) and in its gullies
+     (gully: its neighbours' mean over it by at) */
 const TILE_ATLAS={piece:32,variants:3,edge:5,rag:.35,grounds:['deep','mid','shallow','wet','sand','dune','bank','oasis','grass','meadow','wood','scree','rock','snow'],
-  water:{band:[.25,.8],reach:24,smooth:4,rag:.5,mouth:30},light:{slope:2,lo:-.3,hi:.22,cast:1.4},terrace:{from:4,step:4,face:14,hill:[3,.3,.6],rag:.3,rock:5,foot:.3,shadow:.3,lip:.18,side:.22}};
+  water:{band:[.25,.8],reach:24,smooth:4,rag:.5,mouth:30},light:{slope:2,lo:-.3,hi:.22,cast:1.4},terrace:{from:4,step:4,face:14,hill:[3,.3,.6],rag:.3,rock:5,foot:.3,shadow:.3,lip:.18,side:.22},
+  highland:{sc:40,scree:[.3,.62],rock:.4,snow:.55,tree:.35,boulder:1.6,grass:.5},
+  mount:{lift:8,rock:[.2,1.6],rag:.35,light:{z:1.2,k:.8,lo:.7,hi:1.18},steep:[.2,.7],strata:[.5,.75],face:.93,crag:{h:3.2,sc:[56,22],rise:2,mid:.55},snow:{line:[14,9.8,16,14.5],wob:1.2,soft:.7,steep:.7},at:.06,ridge:.42,gully:.16}};
 const WORLD_SCALE={
   // every step on the map is moveStep(pace, d): pace (px per world second, unscaled) x d x move. Flee odds and chase choices
   // read the unscaled paces, so this changes how fast things look, never who outruns whom. .68 (D9): a band on foot some 9 px a

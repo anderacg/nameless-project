@@ -9,6 +9,10 @@
 // highland at x0.65 (map.js SLOPE: speedAt's ground, the router's, your band's), each ±0.05; a climber climbs a lone cliff, never the
 // massif; a flyer (your winged mount, a winged beast on the wing) crosses it; no lair on it, each one reachable; a fight beside it has
 // its rock solid to all but a flyer on the wing, and no one stands on it.
+// The mark (§2.1 point 3, step 2; genMountMark, bit 128 of the map's high): on every massif tile and no lone cliff, the highland on
+// the ranges' walkable land under the line, world/map.js massifAt and highlandAt reading it; none with the switch off. The painter
+// (step 3; gfx/tileatlas.js taMount, worldterrain.js terrainProps): Normal 7 installed, its chunks with the most massif painted,
+// nothing (tree, bush, stone, grass) stands on the massif.
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),info=m=>o.push('INFO '+m),t=T,GM=t.GEN_MOUNT,was=GM.on;
 const ev=s=>(0,eval)(s),wthr=t.Weather.speed,hc=window.heroClimbs;
 try{
@@ -96,10 +100,31 @@ try{
   {const Rv=m.river,walk=i=>K[i]!==t.T_MOUNT&&(K[i]!==t.T_WATER||(Rv[i]&3)>0),A=t.genLabel(W,H,i=>walk(i)||M[i]===1),B=t.genLabel(W,H,walk),best=new Map(),cut=new Map();
    for(let i=0;i<q.N;i++){const b=B.L[i];if(b<0)continue;const a=A.L[i],c=best.get(a);if(c===undefined||B.size[b]>B.size[c])best.set(a,b)}
    for(let i=0;i<q.N;i++){const b=B.L[i];if(b<0||best.get(A.L[i])===b)continue;cut.set(b,B.size[b])}
-   ok(!cut.size,name+': no walkable pocket cut off by the massif'+(cut.size?': '+[...cut.values()].slice(0,6).join(', ')+' tiles':''))}}
+   ok(!cut.size,name+': no walkable pocket cut off by the massif'+(cut.size?': '+[...cut.values()].slice(0,6).join(', ')+' tiles':''))}
+  // (the mark: bit 128 on the massif (the mask's 1 on rock), on no lone cliff; the highland on walkable land of the ranges' ground
+  //  (the lab's RM over GEN_MOUNT.rm); the helpers as the bit)
+  {const Hi=m.high,RM=m.lab.RM;let mb=0,lone=0,hl=0,off=0,odd=0;for(let i=0;i<q.N;i++){const b=(Hi[i]&128)>0;if(M[i]){if(b)mb++}else if(K[i]===t.T_MOUNT){if(b)lone++}
+    else if(b){hl++;if(K[i]===t.T_WATER||!(RM[i]>GM.rm))off++}if(t.massifAt(i,m)!==(M[i]===1)||t.highlandAt(i,m)!==(b&&K[i]!==t.T_MOUNT))odd++}
+   info(name+': the highland '+hl+' tiles ('+(hl/q.land*100).toFixed(1)+'% of the land)');
+   ok(mb===q.mass&&!lone,name+': the mark on every massif tile ('+mb+' of '+q.mass+') and on no lone cliff ('+lone+')');
+   ok(hl>0&&!off,name+': the highland marked on the ranges’ walkable land only ('+hl+' tiles, '+off+' off it)');
+   ok(!odd,name+': massifAt and highlandAt read the mark ('+odd+' tiles otherwise)')}}
  {const n=measure(R['Normal 7']).mass,g=measure(R['Rugged 7']).mass;ok(g>n,'Rugged makes more massif than Normal ('+g+' to '+n+' tiles)')}
  // ---- the switch: off, no massif (the rock cliffs alone make, under 1.5% of the land) and the generator as it was
  GM.on=false;{const r=gen({preset:'normal',seed:'7'}),q=measure(r),a=measure(R['Normal 7']);
-  ok(q.rock<q.land*.015&&q.rock<a.rock/2,'GEN_MOUNT.on false: no massif ('+q.rock+' rock tiles, '+(q.rock/q.land*100).toFixed(1)+'% of the land; on: '+a.rock+')')}
+  ok(q.rock<q.land*.015&&q.rock<a.rock/2,'GEN_MOUNT.on false: no massif ('+q.rock+' rock tiles, '+(q.rock/q.land*100).toFixed(1)+'% of the land; on: '+a.rock+')')
+  {let n=0;for(let i=0;i<q.N;i++)if(r.map.high[i]&128)n++;ok(!n,'GEN_MOUNT.on false: no tile marked massif or highland ('+n+')')}}
+ // ---- the painter: Normal 7 installed, its two chunks with the most massif painted; nothing stands on the massif, the highland's
+ //  nature thinner but there
+ GM.on=true;{const raf=window.requestAnimationFrame;window.requestAnimationFrame=()=>0;
+  try{t.forgeInstall(t.genWorld({preset:'normal',seed:'7'}));t.startGame('soldier',t.BGS.soldier);t.G.quietEvents=true;
+   const WA=t.WorldArt,MW=t.MW,cs=[];for(let cy=0;cy<WA.rows;cy++)for(let cx=0;cx<WA.cols;cx++){const [X,Y,w,h]=WA.rect(cx,cy);let n=0;
+    for(let ty=Y>>4;ty<(Y+h)>>4;ty++)for(let tx=X>>4;tx<(X+w)>>4;tx++)if(t.massifAt(ty*MW+tx))n++;if(n)cs.push([n,X,Y,w,h])}
+   cs.sort((a,b)=>b[0]-a[0]);let all=0,on=0,hl=0;const kinds={};
+   for(const [n,X,Y,w,h] of cs.slice(0,2)){const cv=document.createElement('canvas');cv.width=w;cv.height=h;const rec={fine:2};t.runGen(t.paintSteps(WA.ensure(),X,Y,w,h,cv.getContext('2d'),0,0,rec));
+    for(const p of rec.props){const i=(Math.floor(p.y)>>4)*MW+(Math.floor(p.x)>>4);all++;if(t.massifAt(i)){on++;kinds[p.kind]=(kinds[p.kind]||0)+1}else if(t.highlandAt(i))hl++}}
+   ok(cs.length>=2&&all>0&&!on,'painted, the '+Math.min(2,cs.length)+' chunks with the most massif ('+cs.slice(0,2).map(c=>c[0]).join(', ')+' tiles) have nothing on it ('+on+' of '+all+' things'+(on?': '+JSON.stringify(kinds):'')+')');
+   ok(hl>0,'the highland in them keeps its nature ('+hl+' things)')}
+  finally{window.requestAnimationFrame=raf}}
 }catch(e){o.push('EXC '+e.message+' '+(e.stack||'').split('\n').slice(1,4).join(' | '))}
 t.Weather.speed=wthr;window.heroClimbs=hc;GM.on=was;const d=document.createElement('pre');d.id='OUT';d.textContent=o.join('\n');document.body.appendChild(d)};

@@ -496,8 +496,8 @@ function genPassCheck(g){const m=g.map;for(const q of g.work.spines){const p=q.p
    across, no cliff in it either). The valleys keep both (g.work.massif, its mask: 1 the massif, 2 a pass's notch; m.lab.MS too,
    unsaved, for the tests), and what it cuts off from the land round it (genMassifTidy: rivers count as crossed, as the holdings'
    land does) is a pocket under hole tiles filled, else a way cut (way tiles each side) to that land through the fewest of its tiles. clear: no massif within that many tiles of a holding's or a hamlet's place.
-   on: false, and no massif: the world as before ---------- */
-const GEN_MOUNT={on:true,line:9,rm:2,shift:{flat:1,normal:0,rugged:-.7},min:12,pass:2,reach:1.3,hole:60,way:1,clear:3};
+   on: false, and no massif: the world as before. band: the highland's levels under the line (genMountMark) ---------- */
+const GEN_MOUNT={on:true,line:9,rm:2,shift:{flat:1,normal:0,rugged:-.7},min:12,pass:2,reach:1.3,hole:60,way:1,clear:3,band:3};
 function genMassif(g,L,lv){const m=g.map,W=m.w,H=m.h,N=W*H,K=m.kind,T=GEN_MOUNT;g.work.massif=null;if(!T.on)return;
   const line=T.line+(T.shift[g.s.mountains]||0),MS=new Uint8Array(N);
   for(let i=0;i<N;i++)if(K[i]!==T_WATER&&L.RM[i]>T.rm&&lv[i]>=line)MS[i]=1;
@@ -526,6 +526,12 @@ function genMassifTidy(m,MS){const W=m.w,H=m.h,N=W*H,K=m.kind,Rv=m.river,T=GEN_M
         if(B.L[j]===goal){D[j]=i;end=j;break}if(MS[j]===1&&K[j]===T_MOUNT){D[j]=i;q.push(j)}}}
       for(let i=end>=0?D[end]:-1;i>=0&&B.L[i]!==b;i=D[i]){const x=i%W,y=(i-x)/W;for(let c=-T.way;c<=T.way;c++)for(let a=-T.way;a<=T.way;a++){const u=x+a,v=y+c;if(u<0||v<0||u>=W||v>=H)continue;const j=v*W+u;if(MS[j]===1&&K[j]===T_MOUNT){MS[j]=2;K[j]=T_HILL;moved++}}}}
     if(!moved)break}}
+/* (the mountains' mark (doc/MOUNTAINS_DESIGN.md §2.1 point 3, step 2), bit 128 of the map's high (saved with it), set last (genGraph),
+   after all that rewrites high: on rock (T_MOUNT) the massif (g.work.massif's 1), not a lone cliff; on any other land the highland,
+   range ground (the lab's RM over rm) from band levels under the line up (a pass's notch with it). None with no massif (on: false).
+   world/map.js massifAt, highlandAt read it) */
+function genMountMark(g){const m=g.map,MS=g.work.massif,L=m.lab,T=GEN_MOUNT;if(!MS||!L||!L.RM)return;const N=m.w*m.h,K=m.kind,Hi=m.high,lv=levelsOf(m),line=T.line+(T.shift[g.s.mountains]||0)-T.band;
+  for(let i=0;i<N;i++){const k=K[i];if(k===T_MOUNT?MS[i]===1:k!==T_WATER&&L.RM[i]>T.rm&&lv[i]>=line)Hi[i]|=128}}
 // (a massif tile within r tiles of (x, y); none with no massif)
 function genMassifNear(MS,W,H,x,y,r){if(!MS)return false;for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++){const u=x+a,v=y+b;if(u>=0&&v>=0&&u<W&&v<H&&MS[v*W+u]===1)return true}return false}
 
@@ -982,11 +988,11 @@ function* genPonds(g){
 // 6. wild regions: Phase 4's; none yet
 function* genRegions(g){g.map.region.fill(0);g.map.regions=[];yield 1}
 // 10. the land stages 7-9 cut small (a clearing's ragged edge, a road, a camp) tidied again (genPatchTidy: open ground by a road
-// stays, its verge); the brooks through the holdings cut back (genHoldBrooks); a brook whose head lost its
+// stays, its verge); the brooks through the holdings cut back (genHoldBrooks); the mountains' mark (genMountMark); a brook whose head lost its
 // source to stages 7-9 (a road or a holding's ground over its wood) cut back (genCutBrook); the way graph (router.js buildWayGraph:
 // Phase 2 wave 2's), then the checksum; the result (tidied: the tiles each tidying moved, the brooks' tiles cut by the holdings)
 function* genGraph(g){const m=g.map;g.tidied=g.tidied||{ponds:0,graph:0,brooks:0};g.tidied.graph=yield* genPatchTidy(g,[T_OPEN,T_FOREST,T_HILL,T_MOUNT],[T_OPEN,T_FOREST,T_HILL]);
-  g.tidied.brooks=genHoldBrooks(m,g.holdings);
+  g.tidied.brooks=genHoldBrooks(m,g.holdings);genMountMark(g);
   for(let i=0;i<m.w*m.h;i++)if(genBrook(m,i)&&!genFed(m,i)&&!genSourced(m,i))genCutBrook(m,i);g.tidied.dead=genDeadBrooks(m);m.graph=buildWayGraph(g);yield .5;m.sum=m.checksum(g.holdings);g.work=null;
   return{map:m,holdings:g.holdings,camps:g.camps,lords:g.lords,hamlets:g.holdings.filter(h=>!h.realm).map(h=>h.name),sacred:[],lair:null,regions:m.regions,rivers:m.rivers,crossings:m.crossings,graph:m.graph,tries:g.tries,relaxed:g.relaxed,tidied:g.tidied}}
 /* (the brooks through the holdings (the owner's play-test, 2026-10-22: "small streams should not cross a holding or an estate"):
