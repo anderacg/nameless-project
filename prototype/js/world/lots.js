@@ -329,7 +329,7 @@ const centreMid=t=>{const b=centreBox(t);return[b.x+b.n/2-.5,b.y+b.n/2-.5]};
 const LOT_HEART={hamlet:{k:'yard',w:3,h:2,cw:1,nooks:['well']},village:{k:'green',w:3,h:3,cw:2,nooks:['well']},town:{k:'market',w:5,h:3,cw:3,nooks:['stall','stall','well']},
   city:{k:'market',w:5,h:4,cw:4,nooks:['stall','stall','stall','well']},fort:{k:'yard',w:3,h:2,cw:2,nooks:[]},castle:{k:'yard',w:5,h:2,cw:3,nooks:[]}};
 const LOT_FORMS={market:{heart:true},street:{heart:true,by:true,far:.35},ring:{heart:true,r:.45,free:true},round:{}};
-const LOT_FORM={own:{ashgor:'ring'},street:.6};
+const LOT_FORM={own:{ashgor:'ring'},street:.6,through:6,opp:-.5};
 // (its heart's box, tiles, and what it is; its middle, as a lot's middle is reckoned)
 // (on the slot grid, LOT_GRID: cw cells wide at least and its centre's width, a cell more where that leaves it off the slots'
 // columns; a lane, a row and a lane deep. w, h: tiles, before the grid)
@@ -339,7 +339,12 @@ const heartBox=t=>{const H=LOT_HEART[t.kind];if(!H)return null;const P=CastlePla
 const heartMid=t=>{const b=heartBox(t);return b?[b.x+b.w/2-.5,b.y+b.h/2-.5]:centreMid(t)};
 // (the roads that end at it: its ways in; the form its houses take)
 const lotWays=t=>(WM.roads||[]).filter(r=>!r.est&&(r.a===t.name||r.b===t.name)).length;
-const lotForm=t=>LOT_FORM.own[holdingCulture(t)]||(lotWays(t)===2&&seeded(t.seed*613+7)()<LOT_FORM.street?'street':'market');
+// (a street through it: its two roads from opposite sides, as each runs LOT_FORM.through tiles out, their angle's cosine opp or
+// less (the mountains' world brought Oakhurst's and Crossmere's both from one side: a street of houses along neither))
+const lotThrough=t=>{const R=(WM.roads||[]).filter(r=>!r.est&&(r.a===t.name||r.b===t.name)),far=v=>Math.max(Math.abs(v%MW-t.tx),Math.abs(Math.floor(v/MW)-t.ty));if(R.length!==2)return false;
+  const d=R.map(r=>{const P=far(r.path[0])<=far(r.path[r.path.length-1])?r.path:r.path.slice().reverse(),v=P.find(v=>far(v)>=LOT_FORM.through)??P[P.length-1];return[v%MW-t.tx,Math.floor(v/MW)-t.ty]});
+  return d[0][0]*d[1][0]+d[0][1]*d[1][1]<=LOT_FORM.opp*Math.hypot(...d[0])*Math.hypot(...d[1])};
+const lotForm=t=>LOT_FORM.own[holdingCulture(t)]||(lotThrough(t)&&seeded(t.seed*613+7)()<LOT_FORM.street?'street':'market');
 // (a building's door opens on land: the row before its front is not all water. Wardenhall's smithy stood on a river's spit by its
 // heart, its smith in the stream; a port faces the water as it will)
 const lotWet=(x,y,n)=>{for(let i=0;i<n;i++){const k=tAt(x+i,y+n);if(k!==T_WATER&&k!==T_FORD)return false}return true};
@@ -580,6 +585,8 @@ function worksLost(t,P){
       for(const k of [...port,...INNER,'house',...out]){if(k==='house'){if(P&&!homes())lost.push(k);continue}if(!has(k))continue;let p=null,n=0;
         for(const ty of estateTypes(t,k)){n=lotSize(ty);p=L.estateSpot(k,n,R,true);if(p)break}
         if(!p){lost.push(k);continue}
+        // (an inner work outside its curtain: 'house' among them, as its houses would be (Wardenhall's brewery past its wall))
+        if(P&&INNER.includes(k)&&!P.holds(p[0],p[1])&&!lost.includes('house'))lost.push('house');
         for(let j=0;j<n;j++)for(let i=0;i<n;i++)hold((p[1]+j)*MW+p[0]+i);
         if(PLOTS[k])for(const q of fieldsFor(t,{x:p[0],y:p[1],n},k))hold(q[1]*MW+q[0])}}
     finally{for(let i=held.length-2;i>=0;i-=2)OCC[held[i]]=held[i+1]}
@@ -678,11 +685,15 @@ function estTrack(t,l){
   while(H.n&&H.top<best){const d=H.top,i=H.pop(),q=L(i);if(d>D[q])continue;if(way(i)){if(besideCentre(i))continue;const v=d+Math.min(G[q],C.cut)+(before(i)?C.front:0);if(v<best){best=v;to=i}continue}
     for(const [dx,dy] of DIR8){const j=i+dx+dy*MW,r=L(j);if(r<0||!(free(j)||way(j))||!step(i,j))continue;const k=K[j],c=d+(k===T_FOREST?C.wood:k===T_HILL?C.hill:1)*(dx&&dy?1.4142:1);if(c<D[r]){D[r]=c;fr[r]=i;H.push(c,j)}}}
   if(to<0)return null;const P=[];for(let i=to;i>=0;i=fr[L(i)])P.push(i);
+  // (its door: on the building where its end is by it; by its field only: at the corner of the field's edge above it, which the
+  // art reads as a door (worldart.js artGenPlan door), else none, its end on its own tile. A door on a field's edge was joined
+  // to the track by it over the field: Bramley's farm, Dunrak's quarry)
   // straightened: each leg as far on as a straight line keeps to free ground (the way's own tile at its start), and its painted
   // line off every lot and field (lotClear: a corner the thin line steps past; and the line as the art rounds its corners, softClear)
   const ok=(T,a)=>T.every((i,k)=>(k||!a?free(i):i===P[0])&&(!k||step(T[k-1],i))),V=[0];
   for(let a=0;a<P.length-1;){let b=a+1;for(let e=a+2;e<P.length&&e<=a+C.pull;e++)if(ok(lineTiles([cen(P[a]),cen(P[e])]),!a)&&lotClear(cen(P[a]),cen(P[e])))b=e;V.push(b);a=b}
-  const S=lineTiles(V.map(k=>cen(P[k]))),e=P[P.length-1],[ex,ey]=xy(e),o=[MW,-1,1,-MW].map(s=>e+s).find(i=>mine.has(i)),door=[ex===fx&&ey===fy?[l.x+n/2,l.y+n]:[ex+.5+(o%MW-ex)/2,ey+.5+((o-o%MW)/MW-ey)/2]],
+  const S=lineTiles(V.map(k=>cen(P[k]))),e=P[P.length-1],[ex,ey]=xy(e),nb=[MW,-1,1,-MW].map(s=>e+s),ob=nb.find(i=>mine.has(i)&&own.indexOf(i)<n*n),o=ob??nb.find(i=>mine.has(i)),
+    door=ex===fx&&ey===fy?[[l.x+n/2,l.y+n]]:ob!=null?[[ex+.5+(o%MW-ex)/2,ey+.5+((o-o%MW)/MW-ey)/2]]:o===e-MW?[[ex,ey]]:[],
     T=S[0]===P[0]&&S[S.length-1]===e&&ok(S,true)&&softClear([...V.map(k=>cen(P[k])),...door].flat())?S:P,
     line=[...(T===S?V.map(k=>cen(P[k])):tight(P.map(cen),door)),...door].flat();
   // laid, kept, marked on the painted roads

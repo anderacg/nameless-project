@@ -61,7 +61,8 @@
      walls, and the room a wall takes past its houses' reach where it has no plan to go by (CastlePlan.walls); look: how far
      back along a road its side is read; round: a round wall's box that much wider and deeper (across, down), a fort's and a
      castle's: its eight sides take its corners' slots. open: a tile of an open side's line on dry land. keep: how many of a
-     row's places, the cheapest first, are tried for one that leaves the holding every work it has (CastlePlan#keeps).
+     row's places, the cheapest first, are tried for one that leaves the holding every work it has (CastlePlan#keeps); long:
+     a row laid along its road (along) is so many times as deep as its front at least (CastlePlan#ends).
    slot: a slot's score: off, a tile off its wall; wall, a step down its building's liking; wide: on its widest building's
      slot (kept for one while another slot is free); ring: a radian round its court from the nearest building (a ring's).
    gate: corner, its tiles from a corner (and its cut); out: the tiles before it that must be dry land; fore: how far before it
@@ -99,7 +100,7 @@ const CASTLE_PLANS={on:true,use:{fort:['A','B','C','E','F'],castle:['A','B','C',
     sylvan:{castle:{C:3,D:2},fort:{C:3}},ashgor:{castle:{D:3,C:2},fort:{F:3,C:2}}},
   pick:{base:1},land:{r:12,wet:.15,rock:.2,neck:.25,rise:[11,22],roads:2,narrow:9,cliff:.6,line:15,from:6},
   band:{w:3,e:3,n:3,s:4},
-  fit:{wet:6,rock:3,court:3,brook:2,line:[1.5,.5],land:2,bridge:50,side:10,size:1,mirror:.3,shift:1.5,turn:.5,most:.15,apart:3,ring:[5,2],look:12,round:{fort:[1,3],castle:[1,1]},open:2,keep:24},
+  fit:{wet:6,rock:3,court:3,brook:2,line:[1.5,.5],land:2,bridge:50,side:10,size:1,mirror:.3,shift:1.5,turn:.5,most:.15,apart:3,ring:[5,2],look:12,round:{fort:[1,3],castle:[1,1]},open:2,keep:24,long:1.4},
   slot:{off:3,wall:1,wide:4,ring:3},
   /* (step 4, a castle's keep in its own walled ward: on false, no wall of its own, its ways as before; keep: its keep's
      picture, times its lot's size, 1 as before; way: its ways worn, a tile's reach (px) and how much) */

@@ -145,19 +145,19 @@ class CastlePlan{
   // (the seed's pick r of the counts lo to hi)
   static pickIn([lo,hi],r){return lo+Math.min(hi-lo,Math.floor(r*(hi-lo+1)))}
   // (its plan: by the row chosen for it (choose), else by the next that finds a sound place (sure, sound); none of them: by
-  // its last (A) as it can be fitted, as before step 5; null: none. First the place that leaves it every work it has and holds
+  // its last (A) at a dry place (dry), as before step 5; null: none (its ring fitted as before the plans). First the place that leaves it every work it has and holds
   // its houses (keeps: Skullrock's castle stood over its mine's rock, the mine lost), at any row and size; none does: one that
   // leaves it its works; neither sound: its last's so, else as it is fitted)
   static make(t){if(!CASTLE_PLANS.on||!LOT_GRID.on||!CASTLE_PLANS[t.kind])return null;if(typeof landFresh==='function')landFresh();
     const L=CastlePlan.choose(t);if(!L.length)return null;CastlePlan.spared.set(t,[]);
-    for(const keep of [2,1])if(L.length>1)for(const key of L){const P=CastlePlan.tryRow(t,key,true,keep);if(P)return P}
+    for(const sure of [2,1])for(const keep of [2,1])for(const key of L){const P=CastlePlan.tryRow(t,key,sure,keep);if(P)return P}
     for(const keep of [2,1,0]){const P=CastlePlan.tryRow(t,L[L.length-1],false,keep);if(P)return P}
     return null}
   // (a row's plan that suits its land best: every front, size, mirror and step, the seed's own costing the least (a row that
   // holds (holds): by its own sizes, the least, each step past it costing as a size not the seed's); null: none.
-  // A row laid along its road (along): its front at one end of that road's line, no other. sure: a sound one only; keep: one
+  // A row laid along its road (along): its front at one end of that road's line, no other. sure: a sound one only (2: and no other holding's road by it, sound's roads), else a dry one; keep: one
   // that keeps every work of the holding's (2: and holds its houses too), the cheapest first, CASTLE_PLANS.fit.keep of them at most,
-  // none barred (cost) nor on a bridge (spans), sound or not; none does: the row's
+  // none barred (cost); none does: the row's
   // key noted (CastlePlan.spared, the holding's: the rows it was spared for its works))
   static tryRow(t,key,sure,keep){const r0=CASTLE_PLANS[t.kind][key],row=r0.holds?{...r0,...r0.holds}:r0,ax=row.along?CastlePlan.land(t).road:null,
       F=CASTLE_PLANS.fit,R=seeded(t.seed*733+29),L=CastlePlan.least(t),lw=L.x1-L.x0+1,lh=L.y1-L.y0+1,
@@ -167,10 +167,10 @@ class CastlePlan{
     for(let f=0;f<4;f++){const ns=!(f&1),NX=opts(more(ns?row.front:row.deep,rd[0]),lw,LOT_GRID.cell),NY=opts(more(ns?row.deep:row.front,rd[1]),lh,LOT_GRID.rows),px=of(NX,pick.fx),py=of(NY,pick.fy),[ox,oy]=CastlePlan.OUT[f],
         side=dir?F.side*(1-ox*dir[0]-oy*dir[1])/2:0;if(row.along&&!(ax&&Math.abs(ox*ax[0]+oy*ax[1])>=Math.SQRT1_2))continue;
       for(const nx of NX)for(const ny of NY)for(let m=0;m<2;m++)for(const sh of [0,1,-1]){const rec=CastlePlan.rec(t,row,key,f,nx,ny,m,sh,pick);if(!rec)continue;
-        const P=new CastlePlan(t,rec);if(P.bad||!P.gate(pick.gf)||P.bad)continue;
+        const P=new CastlePlan(t,rec);if(P.bad||!P.gate(pick.gf)||P.bad||!P.rings()||!P.ends())continue;
         const c=P.cost(W)+side+F.size*(row.holds?nx-NX[0]+ny-NY[0]:(nx!==px)+(ny!==py))+F.mirror*(m!==pick.m)+F.shift*Math.abs(sh)+F.turn*pick.turn[f];all.push([c,all.length,P])}}
     all.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);let best=null,n=0;
-    for(const [c,,P] of all){if(sure&&!P.sound())continue;if(keep&&(c===Infinity||!sure&&P.spans()||!(n++<F.keep&&P.keeps(keep>1))))continue;best=P;break}
+    for(const [c,,P] of all){if(sure?!P.sound(sure>1):!P.dry())continue;if(keep&&(c===Infinity||!(n++<F.keep&&P.keeps(keep>1))))continue;best=P;break}
     if(!best&&n)(CastlePlan.spared.get(t)||[]).push(key);
     if(best)best.postern(pick.pf);return best}
   // (does it leave the holding every work it has, or would have with no plan: its works laid out by it a moment (lots.js worksLost);
@@ -264,10 +264,12 @@ class CastlePlan{
   spans(){const br=MapPlan.bridges(),{x0,y0,x1,y1}=this.box,[gx,gy]=this.at;
     for(let y=y0-1;y<=y1+1;y++)for(let x=x0-1;x<=x1+1;x++)if(br[y*MW+x]&&Math.max(Math.abs(x-gx),Math.abs(y-gy))>2&&!this.holds(x,y)&&(this.holds(x+1,y)||this.holds(x-1,y)||this.holds(x,y+1)||this.holds(x,y-1)))return true;
     return false}
-  sound(){for(const v of this.free)if(tiles[v]===T_WATER)return false;
-    // (a joined ward's tiles: no water either)
+  // (dry: no water on its court nor on its ways, nor in a joined ward, and no bridge on its line (spans): what even a place
+  // that is not sound must be (make's last); the mountains' world set Highmoor where none is, its court flooded: it keeps its ring)
+  dry(){for(const v of this.free)if(tiles[v]===T_WATER)return false;
     for(const w of this.joined?this.wards:[])for(let y=w.y0;y<=w.y1;y++)for(let x=w.x0;x<=w.x1;x++)if(tiles[y*MW+x]===T_WATER)return false;
-    if(this.spans())return false;
+    return !this.spans()}
+  sound(roads){if(!this.dry())return false;
     // (an open side's line: its row's cliff share of it water or rock at least)
     if(this.open.length){const {x0,y0,x1,y1}=this.box;let n=0,k=0;for(const s of this.open){const ns=!(s&1);
       for(let a=ns?x0:y0;a<=(ns?x1:y1);a++){const x=ns?a:s===1?x1+1:x0-1,y=ns?(s===0?y0-1:y1+1):a,i=y*MW+x,q=tiles[i];n++;if(q===T_WATER||q===T_FORD||!passable(q)||DEP_AT[i]>=0)k++}}
@@ -285,7 +287,21 @@ class CastlePlan{
     // (and each of them the streets will lead finds its way round to its gate as they lead it (roadWays), off another holding's walls
     // and centre: Silverbough's road from the west, a city by it, stayed as it ran and came in by a gate cut in its west wall)
     if(this.roadWays().some(([rd,w])=>!w&&(G.length?G:own).includes(rd)))return false;
+    // (roads: no other holdings' road by it, where a place without one is: streets lead round only one that ends by it, and its
+    // ring leads round a road that passes by but not every one (the mountains' passes brought Deepdelve's to Graniterak over
+    // Dunrak; Redspire's every place has one by it, led round))
+    if(roads&&(WM.roads||[]).some(rd=>{const P=MapPlan.pathOf(rd);return !rd.est&&!own.includes(rd)&&P.length&&!this.near(P[0])&&!this.near(P[P.length-1])&&P.some(v=>{const x=v%MW,y=(v-x)/MW;return x>=b.x0-1&&x<=b.x1+1&&y>=b.y0-1&&y<=b.y1+1})}))return false;
     return (G.length?G:own).every(rd=>{const P=MapPlan.pathOf(rd).filter(v=>{const x=v%MW,y=(v-x)/MW;return inW(x,y)&&!inO(x,y)});return !P.length||P.some(v=>seen.has(v))})}
+  // (a row laid along its road (along): long, its depth CASTLE_PLANS.fit.long times its front at least, and its gate at its
+  // front's end, past its box there (the mountains' world gave Gorpit's a holding too wide for one); any other row: true)
+  ends(){if(!this.row.along)return true;const [gx,gy]=this.at,b=this.box,w=b.x1-b.x0+1,h=b.y1-b.y0+1;
+    return (this.f&1?w:h)>=CASTLE_PLANS.fit.long*(this.f&1?h:w)&&[gy<b.y0,gx>b.x1,gy>b.y1,gx<b.x0][this.f]}
+  // (a ring's slots round its court, on every quarter of it its hall is not on: dry, and off its ways as their road is painted,
+  // a tile wide each side (the mountains' world turned Gorpit's to the east, its round corners leaving no slot before its court's
+  // middle but one by its gate's road and one its brewery took); any other row: true)
+  rings(){if(!this.row.ring)return true;const c=this.court,k=this.keep,n=LOT_GRID.cell,W=new Set(this.ways||[]),q=(x,y,m)=>(x+m/2>c.x+c.w/2?1:0)+(y+m/2>c.y+c.h/2?2:0),s=new Set([q(k.x,k.y,k.n)]),
+      by=(x,y)=>{for(let j=-1;j<=n;j++)for(let i=-1;i<=n;i++)if(W.has((y+j)*MW+x+i))return true;return false};
+    for(const [x,y] of this.slots(n))if(!lotWet(x,y,n)&&!by(x,y))s.add(q(x,y,n));return s.size>=4}
   // (a ring's: how far round its court a place stands from the nearest building within its curtain, radians: its dwellings
   // spread round its fire, its hall one of them)
   spread(x,y,n){const c=this.court,mx=c.x+c.w/2,my=c.y+c.h/2,a=Math.atan2(y+n/2-my,x+n/2-mx),b=this.box;let m=Math.PI;

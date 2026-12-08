@@ -167,11 +167,14 @@ class MapPlan{
       cls=q=>{const F=this.form(b,q),In=F.shape.inside,o=new Int8Array(W*H);for(let j=0;j<H;j++)for(let i=0;i<W;i++){const u=2*(b.x0-1+i-F.ox),v=2*(b.y0-1+j-F.oy);let n=0,near=false;
         for(let dv=-1;dv<=2;dv++)for(let du=-1;du<=2;du++)if(In(u+du,v+dv)){near=true;if(du>=0&&du<2&&dv>=0&&dv<2)n++}o[j*W+i]=n===4?-1:near?0:1}return o},
       // (what it costs; null: its line on a road's tile that was not its line's before (C0))
-      sum=(C,C0)=>{let n=0;for(let j=0;j<H;j++)for(let i=0;i<W;i++){const s=C[j*W+i],x=b.x0-1+i,y=b.y0-1+j;if(s>0||x<0||y<0||x>=MW||y>=MH)continue;const v=y*MW+x,g=tiles[v];if(!s&&C0&&C0[j*W+i]&&rd[v]&1)return null;n+=g===T_WATER?(s?K.pond:K.line):g===T_MOUNT&&!s?K.rock:0}return n};
-    let cs=[0,1,2,3].map(k=>Array.isArray(cut)?cut[k]:cut),C0=cls(cut),now=sum(C0);if(!now)return cut;
+      sum=(C,C0)=>{let n=0;for(let j=0;j<H;j++)for(let i=0;i<W;i++){const s=C[j*W+i],x=b.x0-1+i,y=b.y0-1+j;if(s>0||x<0||y<0||x>=MW||y>=MH)continue;const v=y*MW+x,g=tiles[v];if(!s&&C0&&C0[j*W+i]&&rd[v]&1)return null;n+=g===T_WATER?(s?K.pond:K.line):g===T_MOUNT&&!s?K.rock:0}return n},
+      // (wet: its line's tiles in water; a cut never lays more of it there, though it leaves less water within (the mountains'
+      // world: Karn Hold's cut its crag off for the river, 5 to 17 of its wall in it))
+      wet=C=>{let n=0;for(let j=0;j<H;j++)for(let i=0;i<W;i++){const x=b.x0-1+i,y=b.y0-1+j;if(!C[j*W+i]&&x>=0&&y>=0&&x<MW&&y<MH&&tiles[y*MW+x]===T_WATER)n++}return n};
+    let cs=[0,1,2,3].map(k=>Array.isArray(cut)?cut[k]:cut),C0=cls(cut),now=sum(C0),w0=wet(C0);if(!now)return cut;
     for(let k=0;k<4;k++){let best=null,bc=now-K.gain;
-      for(let c=Math.max(cs[k],3)+2;c<=2*L+5;c+=2){const q=cs.slice();q[k]=c;if(!room(q)||!this.has(this.form(b,q)))break;const n=sum(cls(q),C0);if(n!==null&&n+K.size*(c-cs[k])<bc){bc=n+K.size*(c-cs[k]);best=q}}
-      if(best){cs=best;C0=cls(cs);now=sum(C0);this.banks.push(k)}}
+      for(let c=Math.max(cs[k],3)+2;c<=2*L+5;c+=2){const q=cs.slice();q[k]=c;if(!room(q)||!this.has(this.form(b,q)))break;const Cq=cls(q),n=sum(Cq,C0);if(n!==null&&wet(Cq)<=w0&&n+K.size*(c-cs[k])<bc){bc=n+K.size*(c-cs[k]);best=q}}
+      if(best){cs=best;C0=cls(cs);now=sum(C0);w0=wet(C0);this.banks.push(k)}}
     return this.banks.length?cs:cut}
   // (does a form hold every tile of its buildings)
   has(F){const In=F.shape.inside;return this.held.every(([x,y,n])=>[[x,y],[x+n-1,y],[x,y+n-1],[x+n-1,y+n-1]].every(([a,d])=>{const u=2*(a-F.ox),v=2*(d-F.oy);return In(u,v)&&In(u+1,v)&&In(u,v+1)&&In(u+1,v+1)}))}
