@@ -67,21 +67,23 @@ class MapPlan{
       // TOWN_WALL.clip deep, the road left outside it, where it still holds its buildings. Laid again; then once more square
       // where a road crosses a corner so cut)
       const cs=(r,was)=>[0,1,2,3].map(k=>{const c0=Array.isArray(was)?was[k]:was;return r.bad.includes(k)?0:r.clip.includes(k)&&!c0?X.clip:c0});
-      cut=this.bank(b,cut);this.step(b,cut);
+      // (a plan of wards, or with an open side: its own shape, no bank or step)
+      if(P&&(P.joined||P.open.length))this.banks=[];else{cut=this.bank(b,cut);this.step(b,cut)}
       let r=this.lay(b,cut);if(r.bad.length||r.clip.length){let c2=cs(r,cut);if(!this.has(this.form(b,c2)))c2=cs({bad:r.bad,clip:[]},cut);
         r=this.lay(b,c2);if(r.bad.length)this.lay(b,cs({bad:r.bad,clip:[]},c2))}
       const hit=!P&&n<X.hold?this.inLine():[];if(!hit.length)break;this.more.push(...hit)}
-    // (inner: its keep's ward's own wall, a planned castle's (WardWall, below): laid before its towers stand, which are spaced by its ends)
-    this.gateways();this.inner=WardWall.of(this);this.stand();this.widen();if(this.inner)this.inner.widen();Defences.cut(this);this.def=new Defences(this,wall,cul);
+    // (inners: its wards' own walls, a planned castle's (WardWall, below), the innermost first: laid before its towers stand, which
+    // are spaced by their ends; inner: the first, null none)
+    this.gateways();this.inners=WardWall.all(this);this.inner=this.inners[0]||null;this.stand();this.widen();for(const I of this.inners)I.widen();Defences.cut(this);this.def=new Defences(this,wall,cul);
     // (on the map: the tiles its walls shut (a building in its line shuts its own), each gate's and open way's own, and its rim's
     // box, tiles. Every other tile of its line a walker could cross (a run of wall not built, a stream or a shore shallow enough to
     // wade: map.js walkTile) is a way in too: shut with its gates)
     const R=this.rim,S=this.S,shut=new Set(),open=new Set(this.gaps),line=new Set(),pass=new Set(this.pass);
-    for(let i=0;i<S*S;i++)if(this.full[i]){const w=this.tile(i%S,(i/S)|0);if(w<0||!walkTile(w))continue;line.add(w);if(this.ring[i]&&!pass.has(w)||MapPlan.built(w))shut.add(w)}
+    for(let i=0;i<S*S;i++)if(this.full[i]){const w=this.tile(i%S,(i/S)|0);if(w<0||!walkTile(w))continue;line.add(w);if(this.ring[i]&&!pass.has(w)||MapPlan.built(w)||this.cliff.has(w))shut.add(w)}
     for(const q of this.gates){const ns=q.side==='N'||q.side==='S';for(let i=0;i<(ns?q.w:q.h);i++)open.add(this.tile(...this.row(q,q.a+i,0)))}
     for(const w of open)shut.delete(w);for(const w of line)if(!shut.has(w))open.add(w);this.shut=[...shut];this.open=[...open];this.box={x0:this.ox+(R.x0>>1),y0:this.oy+(R.y0>>1),x1:this.ox+(R.x1>>1),y1:this.oy+(R.y1>>1)};this.moat=this.ditch();
     // (its inner ward's own wall: its tiles shut with its own; its line its own now, WardWall#seal)
-    if(this.inner){this.shut=[...new Set([...this.shut,...this.inner.shut])];this.inner.seal()}}
+    if(this.inner){this.shut=[...new Set([...this.shut,...this.inners.flatMap(I=>I.shut)])];for(const I of this.inners)I.seal()}}
   /* (its moat, or null (the owner, 2026-12-07: "build a moat ... Dont fix to these holdings just randomly select"): a holding of
      TOWN_WALL.moat.wall walls or better has one by a hash of its place, under moat.share. Every tile of the country beside its
      line (eight ways) that is dry land, not built on and no road: {water: [tile]}, shut on the map with its walls (TownWall.of);
@@ -114,7 +116,19 @@ class MapPlan{
   inLine(){const S=this.S,L=this.t.lots,out=new Set();for(let i=0;i<S*S;i++)if(this.full[i]){const w=this.tile(i%S,(i/S)|0),l=w>=0&&MapPlan.built(w)?LOT[OCC[w]]:null;if(l&&L.includes(l)&&!this.more.includes(l)&&!(this.wetOut||[]).includes(l))out.add(l)}return[...out]}
   // (its shape over a box of tiles, on the half tiles; cut: its corners' depth, or each corner's own (nw, ne, se, sw))
   form(b,cut){const lw=TOWN_WALL.land,M=2*lw,w=b.x1-b.x0+1,h=b.y1-b.y0+1,cs=Array.isArray(cut)?cut:null,B={x0:M,y0:M,x1:M+2*w-1,y1:M+2*h-1,c:cs?Math.max(...cs):cut,cs};
-    const F={S:2*Math.max(w,h)+2*M,ox:b.x0-lw,oy:b.y0-lw,B,shape:TRACES[this.laid].make(B)};return this.steps&&this.steps.length?this.stepped(F):F}
+    const F={S:2*Math.max(w,h)+2*M,ox:b.x0-lw,oy:b.y0-lw,B,shape:TRACES[this.laid].make(B)};return this.steps&&this.steps.length?this.stepped(F):this.plan&&this.plan.bites.length?this.notched(F):F}
+  /* (a form with its plan's bites taken out of it (world/castleplan.js CastlePlan bites: a castle's wards in a row, its curtain
+     their outline, §4.5): each a box of tiles at a corner of its box, no longer within. runs: each stretch of its wall along a
+     bite's side that faces within, a half tile past each end (where it turns); a tower at each turn, but one where two turns are
+     near (turn: TOWN_WALL.bend; the drum where its ward's wall meets it first) (bites: each's on its half tiles, {side: the
+     sides of its box it lies on, x0, y0, x1, y1}) */
+  notched(F){const B=F.B,base=F.shape,rects=this.plan.bites.map(r=>[2*(r.x0-F.ox),2*(r.y0-F.oy),2*(r.x1-F.ox)+1,2*(r.y1-F.oy)+1]),runs=[],tw=[],
+      inside=(x,y)=>base.inside(x,y)&&!rects.some(r=>x>=r[0]&&y>=r[1]&&x<=r[2]&&y<=r[3]);
+    for(const r of rects)for(const [side,line,o,lo,hi] of [['N',r[3],1,r[0],r[2]],['S',r[1],-1,r[0],r[2]],['W',r[2],1,r[1],r[3]],['E',r[0],-1,r[1],r[3]]]){const ns=side==='N'||side==='S',
+        at=a=>ns?[a,line]:[line,a],face=a=>{const [x,y]=at(a);return !inside(x,y)&&(ns?inside(x,y+o):inside(x+o,y))};
+      for(let a=lo;a<=hi;a++){if(!face(a))continue;let e=a;while(e<hi&&face(e+1))e++;runs.push({side,line,from:a-1,to:e+1,notch:true});tw.push(...[at(a-1),at(e+1),at(a),at(e)].map(q=>[...q,2,true]));a=e}}
+    const bites=rects.map(r=>({side:(r[1]<=B.y0?'N':'')+(r[3]>=B.y1?'S':'')+(r[0]<=B.x0?'W':'')+(r[2]>=B.x1?'E':''),x0:r[0],y0:r[1],x1:r[2],y1:r[3]}));
+    return{...F,runs,bites,shape:{inside,towers:[...base.towers,...tw]}}}
   /* (a form with its steps taken out of it (step): each {side, a0, a1: its first and last tile along the side, d: its depth,
      tiles} a box of tiles that is no longer within (bites: each's on its half tiles, {side, x0, y0, x1, y1}); its wall stands on
      that box's own rim, on the tiles the country left it.
@@ -240,8 +254,8 @@ class MapPlan{
   span(s,a,w){for(let q=a;q<a+w;q++)if(!this.straight(s,q))return false;return this.at(...this.row(s,a-1,0))&&this.at(...this.row(s,a+w,0))}
   // (does a way at tile w on its side open into its keep's ward, or onto where the ward's own wall meets it (world/castleplan.js
   // wardWall): no postern there, the keep's ward kept to its one gate)
-  byWard(w,side){const W=this.plan&&this.plan.wardWall(),d=this.plan&&this.plan.ward;if(!W)return false;const o={N:-MW,S:MW,W:-1,E:1}[side]||0,i=w-o,x=i%MW,y=(i-x)/MW;
-    return x>=d.x0-1&&x<=d.x1+1&&y>=d.y0-1&&y<=d.y1+1}
+  byWard(w,side){const W=this.plan&&this.plan.wardWall();if(!W)return false;const o={N:-MW,S:MW,W:-1,E:1}[side]||0,i=w-o,x=i%MW,y=(i-x)/MW;
+    return this.plan.wards.some(d=>x>=d.x0-1&&x<=d.x1+1&&y>=d.y0-1&&y<=d.y1+1)}
   // (a crossing's gate, at the map's tile w: {side, line: its run's, a: its first half tile along it, w: its width}; null: no
   // room for one. North and south before west and east)
   gateAt(w){const lx=2*(w%MW-this.ox),ly=2*(Math.floor(w/MW)-this.oy);
@@ -255,6 +269,11 @@ class MapPlan{
     // (a river town's quay side (world/cityplan.js CityPlan#onQuay): no wall stands there, open to its water)
     const ST=TOWN_WALL.stand,Q=this.plan&&this.plan.onQuay&&this.plan.quays.length?this.plan:null;
     for(let i=0;i<S*S;i++)if(full[i]){const w=this.tile(i%S,(i/S)|0);if(w>=0&&!(Q&&Q.onQuay(w))&&(passable(tiles[w])||(tiles[w]===T_WATER?ST.water:ST.rock))&&!MapPlan.built(w))ring[i]=1}
+    // (a plan's open sides (world/castleplan.js CastlePlan open, §4.3): no wall on its line where it is water or rock, no road or
+    // bridge on it; its wall ends there, a tower at each end (stand). cliff: those tiles, shut where a walker could wade them)
+    this.cliff=new Set();const P=this.plan;if(P&&P.open&&P.open.length){const rd=MapPlan.roads(),bs=MapPlan.bridges();
+      for(const s of P.open)for(let a=s&1?R.y0:R.x0;a<=(s&1?R.y1:R.x1);a++){const x=s&1?(s===1?R.x1:R.x0):a,y=s&1?a:s===0?R.y0:R.y1,i=y*S+x,w=this.tile(x,y);if(!full[i]||w<0)continue;
+        const k=tiles[w];if((k===T_WATER||k===T_FORD||!passable(k)||DEP_AT[w]>=0)&&!(rd[w]&1)&&!bs[w]){ring[i]=0;this.cliff.add(w)}}}
     // (where the roads cross it: along each road's own path, a stretch of it on the line with the inside at one end and the country
     // at the other (or the road's own end): each tile of it, the one it steps in by first (tiles side by side make one wider gate:
     // gateways); a road only running along the wall: none. The great roads first)
@@ -327,8 +346,10 @@ class MapPlan{
     for(const a of this.arms)for(const w of ways)if(a.ws.some(v=>w.ws.includes(v))){w.all++;if(!a.by)w.arms.push(a)}
     // (a way every road of which passes round now: shut)
     for(const w of ways)if(w.all&&!w.arms.length){w.shut=true;if(w.g)w.g.shut=true;for(const v of w.ws)shut.add(v)}
-    const ord=ways.filter(w=>!w.shut).sort((a,b)=>(a.g?0:1)-(b.g?0:1)||a.pri-b.pri||b.arms.length-a.arms.length||a.d-b.d||a.ws[0]-b.ws[0]),main=[];
-    for(const w of ord)if(main.length<G.main&&(!main.length||w.g&&w.pri<=G.pri))main.push(w);
+    // (inW: a way into one of its joined wards (a row's, a ring's): never a gate of it, shut though no road of it is led round)
+    const ord=ways.filter(w=>!w.shut).sort((a,b)=>(a.g?0:1)-(b.g?0:1)||a.pri-b.pri||b.arms.length-a.arms.length||a.d-b.d||a.ws[0]-b.ws[0]),main=[],
+      inW=w=>!!(this.plan&&this.plan.joined&&w.g&&this.byWard(w.ws[0],w.g.side));
+    for(const w of ord)if(!inW(w)&&main.length<G.main&&(!main.length||w.g&&w.pri<=G.pri))main.push(w);
     // (a road's arm as it runs toward the holding (O): out, its tiles outside from the wall outward, as far as it keeps outside;
     // inn, from its stretch on the line in to the holding's own tile, null where it does not come to it (a road passing through
     // on its way elsewhere); hi: the last of its path that gives way if it is led round, the holding's tile, or its own end at
@@ -340,8 +361,8 @@ class MapPlan{
       keep=w=>{if(w.kept)return;w.kept=true;for(const a of w.arms){if(a.led)continue;if(!a.kept){a.kept=true;const A=arm(a);if(A.inn)way(A.out.slice().reverse().concat(A.inn))}for(const o of ways)if(o.arms.includes(a))keep(o)}};
     main.forEach(keep);
     for(const w of ord){if(w.kept)continue;const todo=w.arms.filter(a=>!a.led),L=[];for(const a of todo){const A=arm(a),l=A.hi>=0&&this.around(A,W);if(!l)break;L.push(l)}
-      if(!w.arms.length||L.length<todo.length){keep(w);continue}
-      w.shut=true;if(w.g)w.g.shut=true;for(const v of w.ws)shut.add(v);todo.forEach((a,k)=>{const l=L[k];a.led=true;this.led.push(l.rec);way(l.way);for(const v of l.gone)this.drop.add(v)})}
+      if((!w.arms.length||L.length<todo.length)&&!inW(w)){keep(w);continue}
+      w.shut=true;if(w.g)w.g.shut=true;for(const v of w.ws)shut.add(v);todo.forEach((a,k)=>{const l=L[k];if(!l)return;a.led=true;this.led.push(l.rec);way(l.way);for(const v of l.gone)this.drop.add(v)})}
     for(const v of [...this.drop])if(W.has(v))this.drop.delete(v);
     // (its works' posterns first (foots); then its own where one is left it)
     if(G.postern>this.foots(gs,ways,G)){const open=ways.filter(w=>!w.shut),far=w=>Math.min(...open.map(o=>dist(o.ws[0],w.ws[0]))),c=ways.filter(w=>w.shut&&w.g&&!this.byWard(w.ws[0],w.g.side)).sort((a,b)=>far(b)-far(a)||a.ws[0]-b.ws[0])[0];if(c){c.g.postern=true;c.postern=true}
@@ -386,7 +407,7 @@ class MapPlan{
     while(left>0&&E.length){const Dw=flood([g0],thru);for(const e of E)e.walk=near(Dw,e.src.filter(v=>L(v)>=0));
       const c=E.filter(e=>!e.no&&e.walk>F.round*e.st+F.more).sort((a,b)=>(b.walk-b.st)-(a.walk-a.st)||a.at-b.at)[0];if(!c)break;
       const De=flood(c.src,out);let best=null;
-      for(const w of line){const g=land(w)&&this.gateAt(w);if(!g||this.byWard(w,g.side)||[...open].some(o=>by(o,w)<F.gap))continue;const o=w+OUT[g.side],i=w-OUT[g.side];
+      for(const w of line){const g=land(w)&&this.gateAt(w);if(!g||this.byWard(w,g.side)||this.plan&&this.plan.row.along&&g.side!=='NESW'[(this.plan.f+2)%4]||[...open].some(o=>by(o,w)<F.gap))continue;const o=w+OUT[g.side],i=w-OUT[g.side];
         if(!land(o)||!land(i)||side(o)<=0||side(i)>=0||MapPlan.built(o)||MapPlan.built(i))continue;const far=L(2*o-w)>=0?De[L(2*o-w)]+1:Infinity,
           k=Math.min(De[L(o)],far)+2+Math.hypot(i%MW+.5-gx,Math.floor(i/MW)+.5-gy);if(!best||k<best.k)best={w,g,k}}
       if(!best||!(best.k<=F.save*c.walk)){c.no=true;continue}
@@ -432,7 +453,7 @@ class MapPlan{
   stand(){const X=TOWN_WALL,S=this.S,ring=this.ring,R=this.rim;
     this.towers=this.towers.filter(q=>ring[q.y*S+q.x]);if(this.wall<=0)return;
     // (where its inner ward's own wall meets it, a drum each (WardWall ends; doc/CASTLE_LAYOUT_DESIGN.md §3: "drum towers where the walls meet"))
-    if(this.inner)for(const q of this.inner.ends)if(this.at(q.x,q.y)&&!this.towers.some(o=>Math.abs(o.x-q.x)<2&&Math.abs(o.y-q.y)<2))this.towers.push({x:q.x,y:q.y,drum:true});
+    for(const I of this.inners||[])for(const q of I.ends)if(this.at(q.x,q.y)&&!this.towers.some(o=>Math.abs(o.x-q.x)<2&&Math.abs(o.y-q.y)<2))this.towers.push({x:q.x,y:q.y,drum:true});
     const free=(x,y,gap)=>this.at(x,y)&&!this.towers.some(q=>Math.abs(q.x-x)<gap&&Math.abs(q.y-y)<gap);
     // (a gate's tower within TOWN_WALL.byGate half tiles of one of its shape's (a corner's, a side's) gives way to it, that its gate's tower (the owner,
     // 2026-12-06: "make sure tower, walls battlements are correctly places and not overlap": Highmoor's south-east gate's stood
@@ -440,8 +461,8 @@ class MapPlan{
     // gap, gap > 2) gives way to a gate's, so each gate keeps both
     // (the owner, 2026-12-07: "Make sure all snap to grid": 24 of 62 gates stood with one tower, Frosthelm's north with a side's
     // taken out for and then not raised either, its other gate tower within its gap)
-    for(const [x,y,gap=2] of this.shape.towers){if(!this.at(x,y)||gap>2&&X.span)continue;const d=q=>Math.max(Math.abs(q.x-x),Math.abs(q.y-y));
-      if(gap>2){if(this.towers.some(q=>q.gate&&d(q)<X.byGate))continue}else{const own=new Set(this.towers.filter(q=>q.gate&&!d(q)).map(q=>q.gi));this.towers=this.towers.filter(q=>!q.gate||!d(q)||d(q)>=X.byGate||own.has(q.gi))}if(free(x,y,gap))this.towers.push({x,y})}
+    for(const [x,y,gap=2,turn] of this.shape.towers){if(!this.at(x,y)||gap>2&&X.span)continue;const d=q=>Math.max(Math.abs(q.x-x),Math.abs(q.y-y));
+      if(gap>2){if(this.towers.some(q=>q.gate&&d(q)<X.byGate))continue}else{const own=new Set(this.towers.filter(q=>q.gate&&!d(q)).map(q=>q.gi));this.towers=this.towers.filter(q=>!q.gate||!d(q)||d(q)>=X.byGate||own.has(q.gi))}if(free(x,y,turn?X.bend:gap))this.towers.push({x,y})}
     for(let y=0;y<S;y++)for(let x=0;x<S;x++){if(!this.at(x,y))continue;let n=0;for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]])if(this.at(x+i,y+j)||this.gates.some(g=>x+i>=g.x&&x+i<g.x+g.w&&y+j>=g.y&&y+j<g.y+g.h))n++;if(n<2&&free(x,y,X.apart))this.towers.push({x,y,end:true})}
     /* (at even spacing (doc/CASTLE_LAYOUT_DESIGN.md §2 rule 7; the owner, 2026-12-07: "make it like a real castle layout"):
        along each run, a stretch between two of its towers longer than TOWN_WALL.span tiles is cut evenly by more, each where its
@@ -530,28 +551,39 @@ MapPlan.kept=new WeakMap();
    seal: its line into the curtain's own (full), once the curtain's ways are set: no ground in a fight on the ring
    (battle/ringworks.js), so its gate is the one way to its keep there too. Made with its curtain's plan, never saved ---------- */
 class WardWall{
-  // (plan p's: its castle's ward's own wall, where its plan has one and any of it stands; null: none)
-  // (none where a gate of its curtain stands on the tile it would meet it on: a road's gate kept there)
-  static of(p){const W=p.plan&&p.wall>0?p.plan.wardWall():null,w=W&&new WardWall(p,W);
-    return w&&w.ring.some(v=>v)&&!w.ends.some(e=>p.gates.some(g=>e.x>>1>=g.x>>1&&e.x>>1<=g.x+g.w-1>>1&&e.y>>1>=g.y>>1&&e.y>>1<=g.y+g.h-1>>1))?w:null}
-  constructor(p,W){const S=p.S,N=S*S,w=p.plan.ward,hx=x=>2*(x-p.ox),hy=y=>2*(y-p.oy),B={x0:hx(w.x0),y0:hy(w.y0),x1:hx(w.x1)+1,y1:hy(w.y1)+1},
-      lx=W.left?B.x1+1:B.x0-1,ly=W.top?B.y1+1:B.y0-1,sx=W.left?-1:1,sy=W.top?-1:1,ST=TOWN_WALL.stand,[gx,gy,gs]=W.gate,ns=!(gs&1),g0=ns?hx(gx):hy(gy);
-    Object.assign(this,{of:p,t:p.t,S,ox:p.ox,oy:p.oy,cul:p.cul,wall:p.wall,seed:p.seed,pre:'i',B,rim:{x0:B.x0-1,y0:B.y0-1,x1:B.x1+1,y1:B.y1+1},
+  /* (plan p's: its wards' own walls, where its plan has them and any of each stands, the innermost first; []: none. A ward
+     whose wall would meet its curtain on a tile a gate of the curtain stands on has none: a road's gate kept there. A wall a
+     ward shares with one inside it is that one's: taken, the tiles of the walls before it) */
+  static all(p){const P=p.plan,W=P&&p.wall>0?P.wardWall():null,o=[],taken=new Set();if(!W)return o;
+    (W.wards||[{box:P.ward,gate:W.gate}]).forEach((d,i)=>{const w=new WardWall(p,d.box,d.gate,taken,i?'i'+(i+1):'i');
+      if(!w.ring.some(v=>v)||w.ends.some(e=>p.gates.some(g=>e.x>>1>=g.x>>1&&e.x>>1<=g.x+g.w-1>>1&&e.y>>1>=g.y>>1&&e.y>>1<=g.y+g.h-1>>1)))return;o.push(w);
+      for(let j=0;j<w.full.length;j++)if(w.full[j]){const v=p.tile(j%p.S,(j/p.S)|0);if(v>=0)taken.add(v)}
+      for(const g of w.gates)for(let y=g.y;y<g.y+g.h;y++)for(let x=g.x;x<g.x+g.w;x++){const v=p.tile(x,y);if(v>=0)taken.add(v)}});
+    return o}
+  /* (ward w's (tiles {x0, y0, x1, y1}) own wall: the rim of half tiles round it, within its curtain and off its curtain's line
+     (where it meets that line, an end), on no tile taken by a wall before it; its gate, [x, y, the way out of it], a tile wide
+     in it; a drum at each of its corners that stands. pre: its pieces' names' first letters) */
+  constructor(p,w,gate,taken,pre){const S=p.S,N=S*S,hx=x=>2*(x-p.ox),hy=y=>2*(y-p.oy),B={x0:hx(w.x0),y0:hy(w.y0),x1:hx(w.x1)+1,y1:hy(w.y1)+1},
+      ST=TOWN_WALL.stand,[gx,gy,gs]=gate,ns=!(gs&1),g0=ns?hx(gx):hy(gy),[dx,dy]=CastlePlan.OUT[gs],gl=[B.y0-1,B.x1+1,B.y1+1,B.x0-1][gs];
+    Object.assign(this,{of:p,t:p.t,S,ox:p.ox,oy:p.oy,cul:p.cul,wall:p.wall,seed:p.seed,pre,B,rim:{x0:B.x0-1,y0:B.y0-1,x1:B.x1+1,y1:B.y1+1},
       ring:new Uint8Array(N),full:new Uint8Array(N),fore:new Uint8Array(N),host:new Int32Array(N).fill(-1),block:new Uint8Array(N),zone:new Uint8Array(N),
       diags:[],caps:[],bites:[],gaps:[],pass:[],towers:[],gates:[],ends:[],joins:[],shut:[],moat:null,inside:(x,y)=>x>=B.x0&&x<=B.x1&&y>=B.y0&&y<=B.y1});
-    if(lx<0||ly<0||lx>=S||ly>=S||!p.inside(lx,ly))return;
-    // (each of its two walls, from where they meet till it meets the curtain's line: no wall on its gate, nor on a building)
-    for(const [dx,dy] of [[0,sy],[sx,0]])for(let x=lx,y=ly;x>=0&&y>=0&&x<S&&y<S;x+=dx,y+=dy){if(p.was(x,y)){this.ends.push({x,y});break}
-      const v=p.tile(x,y),a=dx?x:y;if(!!dx===ns&&a>=g0&&a<g0+2)continue;this.full[y*S+x]=1;
+    const on=(x,y)=>x>=0&&y>=0&&x<S&&y<S,R=this.rim,rim=[],was=[],F=(x,y)=>on(x,y)&&!!this.full[y*S+x];
+    for(let x=R.x0;x<=R.x1;x++)rim.push([x,R.y0],[x,R.y1]);for(let y=B.y0;y<=B.y1;y++)rim.push([R.x0,y],[R.x1,y]);
+    // (no wall on its gate, nor on a building; in water and on rock it stands, as the curtain)
+    for(const [x,y] of rim){if(!on(x,y))continue;if(p.was(x,y)){was.push([x,y]);continue}const v=p.tile(x,y);if(!p.inside(x,y)||v>=0&&taken.has(v))continue;
+      if(ns?y===gl&&x>=g0&&x<g0+2:x===gl&&y>=g0&&y<g0+2)continue;this.full[y*S+x]=1;
       if(v>=0&&(passable(tiles[v])||(tiles[v]===T_WATER?ST.water:ST.rock))&&!MapPlan.built(v))this.ring[y*S+x]=1}
-    this.gates.push({side:'NESW'[gs],line:ns?ly:lx,a:g0,x:ns?g0:Math.min(lx,lx-sx),y:ns?Math.min(ly,ly-sy):g0,w:2,h:2,road:false,postern:false,est:false,inner:true});
-    if(this.ring[ly*S+lx])this.towers.push({x:lx,y:ly,drum:true})}
+    // (its ends: where a wall of it runs on to its curtain's line, those it meets north or south first)
+    const up=([x,y])=>F(x,y-1)||F(x,y+1);this.ends=[...was.filter(up),...was.filter(q=>!up(q)&&(F(q[0]-1,q[1])||F(q[0]+1,q[1])))].map(([x,y])=>({x,y}));
+    this.gates.push({side:'NESW'[gs],line:gl,a:g0,x:ns?g0:Math.min(gl,gl+dx),y:ns?Math.min(gl,gl+dy):g0,w:2,h:2,road:false,postern:false,est:false,inner:true});
+    for(const [x,y] of [[R.x0,R.y0],[R.x1,R.y0],[R.x1,R.y1],[R.x0,R.y1]])if(on(x,y)&&this.ring[y*S+x])this.towers.push({x,y,drum:true})}
   /* (its whole width, as the curtain's (MapPlan#widen): fore, each tile's half toward the court; host; block, its drum's whole
      tile; joins. Then its pieces (Defences.cut) and its tiles on the map (shut). After its curtain's own widen: none of it on
      the curtain's wall) */
   widen(){const p=this.of,S=this.S,ring=this.ring,fore=this.fore,shut=new Set();
     if(TOWN_WALL.deck)for(const near of [true,false])for(let i=0;i<S*S;i++){if(!ring[i])continue;const x=i%S,y=(i-x)/S;
-      for(const [a,b] of near?[[x^1,y],[x,y^1]]:[[x^1,y^1]]){const j=b*S+a;if(a<0||b<0||a>=S||b>=S||ring[j]||this.full[j]||fore[j]||this.inside(a,b)||p.was(a,b)||p.body(a,b)||this.gates.some(g=>a>=g.x&&a<g.x+g.w&&b>=g.y&&b<g.y+g.h))continue;fore[j]=1;this.host[j]=i}}
+      for(const [a,b] of near?[[x^1,y],[x,y^1]]:[[x^1,y^1]]){const j=b*S+a;if(a<0||b<0||a>=S||b>=S||ring[j]||this.full[j]||fore[j]||this.inside(a,b)||p.was(a,b)||p.body(a,b)||p.inners.some(o=>o!==this&&o.body(a,b))||this.gates.some(g=>a>=g.x&&a<g.x+g.w&&b>=g.y&&b<g.y+g.h))continue;fore[j]=1;this.host[j]=i}}
     if(TOWN_WALL.deck)this.towers.forEach((q,n)=>{for(const [a,b] of [[q.x&~1,q.y&~1],[q.x|1,q.y&~1],[q.x&~1,q.y|1],[q.x|1,q.y|1]]){const j=b*S+a;if(ring[j]||fore[j])this.block[j]=n+1}});
     const J=new Set();for(let i=0;i<S*S;i++){if(!ring[i]&&!fore[i])continue;const x=i%S,y=(i-x)/S,v=p.tile(x,y);if(ring[i]&&v>=0&&walkTile(v))shut.add(v);
       for(let b=y-1;b<=y+1;b++)for(let a=x-1;a<=x+1;a++)if(p.body(a,b))J.add(b*S+a)}

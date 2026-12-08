@@ -47,7 +47,8 @@ Kit.suite(({ok,info})=>{
    // middle on both walks; at its middle too on one SETTLE_ART.octa.mid deep or more; none on a wall of stakes)
    {const X=t.SETTLE_ART.octa,all=walled.map(z=>({z,p:plan(z)})).filter(q=>q.p.diags&&q.p.diags.length),bad=[],stake=[],n={turn:0,mid:0};let long=0;
     const side=(x,y)=>(Math.round(Math.atan2(y,x)/(Math.PI/4))+15)%8;
-    for(const {z,p} of all){long+=p.diags.filter(d=>d.c>=X.min).length;for(const o of t.DefenceArt.octas(p)){n[o.kind]++;const d=o.d,hx=Math.floor(o.x/16),hy=Math.floor(o.y/16),at=(a,b)=>!!p.ring[(hy+b)*p.S+hx+a];if(o.row.mat==='stakes')stake.push(z.name);
+    // (long: a stone wall's long cut corners (oct), each with its turns; a timber or a stake wall's have none)
+    for(const {z,p} of all){long+=p.diags.filter(d=>d.oct).length;for(const o of t.DefenceArt.octas(p)){n[o.kind]++;const d=o.d,hx=Math.floor(o.x/16),hy=Math.floor(o.y/16),at=(a,b)=>!!p.ring[(hy+b)*p.S+hx+a];if(o.row.mat==='stakes')stake.push(z.name);
       if(o.kind==='mid'){const m=(d.c-1)>>1,j=t.MapPlan.cell(d,m,d.c-1-m,p.S);if(d.c<X.mid||!p.ring[j]||Math.abs(Math.abs(o.x-d.x*16)-Math.abs(o.y-d.y*16))>1e-6||o.doors.join()!==[side(d.sx,-d.sy),side(-d.sx,d.sy)].join())bad.push(z.name+' mid '+d.k)}
       else if(o.doors.length!==2||o.doors.filter(k=>k%2).length!==1||!(at(0,0)||at(-1,0)||at(0,-1)||at(-1,-1))||d.c<X.min)bad.push(z.name+' '+o.i)}}
     ok(n.turn>=long&&!bad.length&&!stake.length,'a tower of eight sides at '+n.turn+' turns of the '+long+' cut corners '+X.min+' half tiles deep or more, a door onto each walk; at the middle of '+n.mid+' (those '+X.mid+' deep or more); none on stakes'+(bad.length||stake.length?' (not: '+bad.concat(stake).join(', ')+')':''))}
@@ -73,7 +74,7 @@ Kit.suite(({ok,info})=>{
       (MapPlan.runsOf): four of its box, and a step's own; each gate on one. A corner is cut along a bank (MapPlan#bank) and
       a wall steps round water or rock in its line (MapPlan#step), a tower at each step, its own wall on dry ground: less of
       its wall in water and on rock than with both off, no more water within */
-   {const odd=walled.filter(z=>{const p=plan(z);return p.runs.length!==4+p.steps.length||!['N','E','S','W'].every((s,i)=>p.runs[i].side===s&&p.run(s)===p.runs[i])||!p.gates.every(g=>p.runs.some(r=>r.side===g.side&&r.line===g.line&&g.a>=r.from&&g.a+g.w-1<=r.to))});
+   {const odd=walled.filter(z=>{const p=plan(z);return p.runs.filter(r=>!r.notch).length!==4+p.steps.length||!['N','E','S','W'].every((s,i)=>p.runs[i].side===s&&p.run(s)===p.runs[i])||!p.gates.every(g=>p.runs.some(r=>r.side===g.side&&r.line===g.line&&g.a>=r.from&&g.a+g.w-1<=r.to))});
     ok(!odd.length,'its sides are runs: four of its box in its rim’s order, one more a step, each gate on a run of its own side'+(odd.length?'; not: '+names(odd):''));
     const wetOf=()=>{let w=0,k=0,n=0;for(const z of walled){const p=plan(z),seen=new Set();for(let i=0;i<p.S*p.S;i++)if(p.ring[i]){const v=p.tile(i%p.S,(i/p.S)|0);if(v<0||seen.has(v))continue;seen.add(v);if(t.tiles[v]===t.T_WATER)w++;else if(!t.passable(t.tiles[v]))k++}
       for(let y=p.box.y0;y<=p.box.y1;y++)for(let x=p.box.x0;x<=p.box.x1;x++)if(p.side(y*MW+x)<0&&t.tiles[y*MW+x]===t.T_WATER)n++}return[w,k,n]};
@@ -89,7 +90,8 @@ Kit.suite(({ok,info})=>{
    {const crowd=walled.filter(z=>{const T=plan(z).towers;return T.some(q=>q.gate&&T.some(c=>!c.gate&&!c.end&&c!==q&&Math.max(Math.abs(c.x-q.x),Math.abs(c.y-q.y))<X.byGate))});
     ok(!crowd.length,'no gate’s tower crowds its shape’s ('+walled.reduce((n,z)=>n+plan(z).towers.length,0)+' towers)'+(crowd.length?'; not: '+names(crowd):''))}
    // (whole: every half tile of every line a wall's or a gate's (a castle's keep's ward's own wall's too: its line its curtain's, MapPlan inner); with the wall kept off water and rock, as it was, rings end there)
-   const holes=p=>{const I=p.inner;let n=0;for(let i=0;i<p.S*p.S;i++)if(p.full[i]&&!p.ring[i]&&p.pieceAt[i]<0&&!(I&&(I.ring[i]||I.pieceAt[i]>=0)))n++;return n},lines=walled.reduce((a,z)=>a+plan(z).full.reduce((n,v)=>n+(v?1:0),0),0),open=walled.filter(z=>holes(plan(z))||plan(z).gaps.length);
+   // (an open side's cliff or shore no hole: its line left open on purpose, MapPlan cliff)
+   const holes=p=>{const I=p.inners||[];let n=0;for(let i=0;i<p.S*p.S;i++)if(p.full[i]&&!p.ring[i]&&p.pieceAt[i]<0&&!I.some(L=>L.ring[i]||L.pieceAt[i]>=0)&&!(p.cliff&&p.cliff.has(p.tile(i%p.S,(i/p.S)|0))))n++;return n},lines=walled.reduce((a,z)=>a+plan(z).full.reduce((n,v)=>n+(v?1:0),0),0),open=walled.filter(z=>holes(plan(z))||plan(z).gaps.length);
    const ST=X.stand;let was=0;X.stand={water:false,rock:false};try{was=wet.concat(rock).filter(z=>holes(new t.MapPlan(z))>0).length}finally{X.stand=ST}
    ok(!open.length&&lines>2000&&was>0,'every ring whole: each of the '+lines+' half tiles of the '+walled.length+' lines a wall\'s or a gate\'s, no open way'+(open.length?' (not: '+names(open)+')':'')+'; kept off water and rock, '+was+' of them end there');
    // (the roads: each crossing a gate or an open way, or shut and its roads led round (MapPlan#rule); a cut corner a road crosses left square for its gate)

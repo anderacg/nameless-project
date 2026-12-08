@@ -6,6 +6,8 @@
 // slots along its walls; its works outside. Saved with its centre's lot. Off, or no dry place for one: the fitted ring.
 // Its arrangement (§4.1, §4.4, step 5; the owner, 2026-12-07: "All, I love them all!"): a row of its kind's, by its land, its
 // culture, its neighbour and its seed; the rows that are one ward: the Water castle, the Ringwork, the Road fort, the Horde ring.
+// Its joined wards and open sides (§4.3, §4.5; the owner, 2026-12-08: "Ok go step 4, 5 and 6"): Wards in a row, a Ring within a
+// ring, a Shell on a mound, a Spur, a Motte and bailey, a Promontory, each by its own rules.
 Kit.suite(({ok:OK,info})=>{
  const ok=OK,t=T,r0=Math.random,raf=window.requestAnimationFrame,X=t.TOWN_WALL,on0=X.on,MW=t.MW,MH=t.MH,CP=t.CastlePlan,K=t.CASTLE_PLANS,kon=K.on;
  try{
@@ -23,7 +25,7 @@ Kit.suite(({ok:OK,info})=>{
   // ---- the keep at the back
   {const back=({z,p})=>{const k=p.keep,b=p.box,d=[k.y-b.y0,b.x1-k.x-k.n+1,b.y1-k.y-k.n+1,k.x-b.x0];return d[(p.f+2)%4]<=d[p.f]},forts=P.filter(o=>o.z.kind==='fort'),cas=P.filter(o=>o.z.kind==='castle');
    ok(P.every(back),'its keep no nearer its front than its back');
-   const own=cas.filter(({p})=>p.row.keep!=='tower');
+   const own=cas.filter(({p})=>p.row.keep==='corner');
    ok(own.every(({p})=>p.ward&&(p.ward.x0===p.box.x0||p.ward.x1===p.box.x1)&&p.keep.x>p.ward.x0&&p.keep.x+p.keep.n-1<p.ward.x1),own.length+' castles: the keep in its own ward at a back corner; '+forts.length+' forts: the hall across from the gate ('+forts.filter(({p})=>!p.ward).length+' with no ward)')}
   // ---- one gatehouse, a postern, the roads to them
   {const main=P.filter(({m,p})=>(m.ways||[]).some(w=>w.as==='main'&&w.ws.includes(p.at[1]*MW+p.at[0]))),more=P.filter(({m})=>m.ways.filter(w=>w.as==='main'||w.as==='kept').length>1),post=P.filter(({m})=>m.gates.filter(g=>g.postern&&!g.est).length>1);
@@ -62,17 +64,23 @@ Kit.suite(({ok:OK,info})=>{
   // ---- its arrangement: by its land, its culture, its neighbour, its seed (§4.4, §8)
   {const cul=z=>t.holdingCulture(z),like=z=>(K.like[cul(z)]||{})[z.kind]||{},C=P.map(o=>Object.assign({ch:CP.choose(o.z),L:CP.land(o.z),k:o.p.key},o)),
      says=({z,p,ch,k})=>ch.includes(k)&&K.use[z.kind].includes(k)&&(k==='A'||ch.pass.includes(k)||like(z)[k]>0&&!p.row.need),
-     led=C.filter(o=>o.ch.pass.length),off=led.filter(o=>!o.ch.pass.includes(o.ch[0])),next=C.filter(o=>o.k!==o.ch[0]),free=C.filter(o=>o.ch.among>1),
+     led=C.filter(o=>o.ch.pass.length),off=led.filter(o=>!o.ch.pass.includes(o.ch[0])),next=C.filter(o=>o.k!==o.ch[0]&&!(CP.spared.get(o.z)||[]).includes(o.ch[0])),spared=C.filter(o=>o.k!==o.ch[0]&&!next.includes(o)),free=C.filter(o=>o.ch.among>1),
      tally=kind=>{const n={};for(const o of C)if(o.z.kind===kind)n[o.k]=(n[o.k]||0)+1;return kind+'s '+(Object.keys(n).sort().map(k=>k+' '+n[k]).join(', ')||'none')};
    ok(C.every(says),'each by a row in use that its land, its people or its culture names, else by A ('+tally('fort')+'; '+tally('castle')+'): '+nm(C.filter(o=>!says(o)))+' not');
    ok(!off.length,'where a row’s test of the land or the people passes, such a row is chosen: '+led.length+' ('+(led.map(o=>o.z.name+' '+o.ch.pass.join('')).join(', ')||'none')+')');
-   ok(next.length<=P.length/4,(P.length-next.length)+' of '+P.length+' laid out by the row chosen, the rest by the next that found a place: '+(next.map(o=>o.z.name+' '+o.ch[0]+' then '+o.k).join(', ')||'none'));
+   // (two fifths at most: the joined rows' boxes, 18 to 22 tiles a side and no water in a ward, find no dry place by this
+   // world's rivers more often than a single ward's. Not counted: one whose row chosen had sound places, but each would cost
+   // it a work it has (CastlePlan.spared): its works first)
+   ok(next.length<=P.length*.4,(P.length-next.length-spared.length)+' of '+P.length+' laid out by the row chosen, the rest by the next that found a place: '+(next.map(o=>o.z.name+' '+o.ch[0]+' then '+o.k).join(', ')||'none')+'; '+spared.length+' spared a row for its works ('+(spared.map(o=>o.z.name+' '+o.ch[0]+' then '+o.k).join(', ')||'none')+')');
    ok(free.every(o=>o.ch[0]!==CP.nearRow(o.z)),'none takes the row of the nearest of its kind before it, where the land allows another: '+free.length+' with a choice ('+(free.map(o=>o.z.name+' '+o.ch[0]).join(', ')||'none')+')');
+   // (a row only where its land is (need): first where its test passes, its land rarer than the others')
+   {const nd=C.filter(o=>o.ch.pass.some(k=>K[o.z.kind][k].need&&k!==CP.nearRow(o.z)));ok(nd.every(o=>K[o.z.kind][o.ch[0]].need),nd.length+' where a row that needs its land may be: that row first ('+(nd.map(o=>o.z.name+' '+o.ch[0]+' then '+o.k).join(', ')||'none')+')')}
    {const bad=[];for(const kind of ['fort','castle']){const S=C.filter(o=>o.z.kind===kind);if(S.length<4)continue;for(const k of K.use[kind]){const n=S.filter(o=>o.k===k&&o.ch.among>1).length;if(n>S.length/2)bad.push(kind+' '+k+' '+n+' of '+S.length)}}
     ok(!bad.length,'four or more of a kind: no row has more than half of them where the land allows another: '+(bad.join(', ')||'none'))}
-   // (no two alike: its box's size, its corners, its front, its gate's place)
-   {const line=({p})=>[p.box.x1-p.box.x0,p.box.y1-p.box.y0,p.cuts,p.f,p.at[0]-p.box.x0,p.at[1]-p.box.y0].join(),seen={},same=[];for(const o of P){const l=line(o);if(seen[l])same.push(seen[l]+' and '+o.z.name);else seen[l]=o.z.name}
-    ok(!same.length,'no two of a world have the same outline (box, corners, front, gate): '+(same.join(', ')||'none'))}
+   // (no two alike: its box's size, its corners, its front, its gate's place, of the same kind and row: a castle's A and a fort's
+   // B in the same box are not alike within, its wards)
+   {const line=({z,p})=>[z.kind,p.key,p.box.x1-p.box.x0,p.box.y1-p.box.y0,p.cuts,p.f,p.at[0]-p.box.x0,p.at[1]-p.box.y0].join(),seen={},same=[];for(const o of P){const l=line(o);if(seen[l])same.push(seen[l]+' and '+o.z.name);else seen[l]=o.z.name}
+    ok(!same.length,'no two of a world have the same outline (kind, row, box, corners, front, gate): '+(same.join(', ')||'none'))}
    // (each row's own rules)
    {const tw=C.filter(o=>o.p.row.keep==='tower'),al=C.filter(o=>o.p.row.along),rd=C.filter(o=>o.p.row.round),rg=C.filter(o=>o.p.row.ring),
       corner=({z,p})=>{const L=CP.least(z),b=p.box,h=[b.y0===L.y0,b.x1===L.x1,b.y1===L.y1,b.x0===L.x0];return !p.ward&&h[(p.f+2)%4]&&(h[(p.f+1)%4]||h[(p.f+3)%4])},
@@ -84,6 +92,25 @@ Kit.suite(({ok:OK,info})=>{
     ok(al.every(o=>long(o)&&end(o)),al.length+' road forts: long along its great road, its gate at one end ('+nm(al)+')');
     ok(rd.every(eight),rd.length+' ringworks and horde rings: eight sides, every corner cut, in its plan and as its wall is laid ('+nm(rd)+'): '+(rd.filter(o=>!eight(o)).map(({z,p,m})=>z.name+' '+p.cuts+' laid '+(m.B.cs||[m.B.c])).join(', ')||'none')+' not');
     ok(rg.every(spread),rg.length+' horde rings: its buildings round its court, on three quarters of it or more ('+nm(rg)+')')}
+   // (the rows of joined wards and open sides (§4.3, §4.5), each by its own rules)
+   {const of=k=>C.filter(o=>o.p.row.keep===k),inB=(w,x,y)=>x>=w.x0&&x<=w.x1&&y>=w.y0&&y<=w.y1,back=(p,w)=>[w.y0,w.x1,w.y1,w.x0][(p.f+2)%4]===[p.box.y0,p.box.x1,p.box.y1,p.box.x0][(p.f+2)%4],
+      // (a row's: its wards one behind the other from its back, a wall's row between, the keep's the first, each as wide as the one behind it at least)
+      line=({p})=>{const W=p.wards,ns=!(p.f&1),next=(a,b)=>[a.y0-2===b.y1,a.x1+2===b.x0,a.y1+2===b.y0,a.x0-2===b.x1][p.f];
+        return W.length===p.row.wards.length&&back(p,W[0])&&inB(W[0],p.keep.x,p.keep.y)&&W.every((w,i)=>!i||next(W[i-1],w)&&(ns?w.x0<=W[i-1].x0&&w.x1>=W[i-1].x1:w.y0<=W[i-1].y0&&w.y1>=W[i-1].y1))},
+      // (a ring's: its keep's ward clear of the curtain all round, its wall and a yard within it)
+      clear=({p})=>{const w=p.wards[0];if(p.wards.length!==1||!inB(w,p.keep.x,p.keep.y))return false;for(let y=w.y0-2;y<=w.y1+2;y++)for(let x=w.x0-2;x<=w.x1+2;x++)if(!p.holds(x,y))return false;return true},
+      // (an open side's: wall on no rock or water there, some of its line left open, a tower at each end of its wall)
+      cliff=({p,m})=>{const R=m.rim,S=m.S;let n=0,k=0,bad=0;for(const s of p.open)for(let a=s&1?R.y0:R.x0;a<=(s&1?R.y1:R.x1);a++){const x=s&1?(s===1?R.x1:R.x0):a,y=s&1?a:s===0?R.y0:R.y1,i=y*S+x,w=m.tile(x,y);
+          if(!m.full[i]||w<0)continue;n++;if(!m.ring[i]&&m.cliff.has(w))k++;else if(m.ring[i]&&(!t.passable(t.tiles[w])||t.tiles[w]===t.T_WATER))bad++}return n>0&&k>0&&!bad},
+      ends=({m})=>{const S=m.S,at=(x,y)=>x>=0&&y>=0&&x<S&&y<S&&!!m.ring[y*S+x],gate=(x,y)=>m.gates.some(g=>x>=g.x&&x<g.x+g.w&&y>=g.y&&y<g.y+g.h),E=[];
+        for(let y=0;y<S;y++)for(let x=0;x<S;x++)if(at(x,y)&&[[1,0],[-1,0],[0,1],[0,-1]].filter(([i,j])=>at(x+i,y+j)||gate(x+i,y+j)).length<2)E.push([x,y]);
+        return E.length>=2&&E.every(([x,y])=>m.towers.some(q=>Math.max(Math.abs(q.x-x),Math.abs(q.y-y))<X.apart))},
+      rows=of('row'),rings=of('ring'),shell=rows.filter(o=>o.p.row.shell),bite=rows.filter(o=>o.p.row.bite),opens=C.filter(o=>o.p.open.length);
+    ok(rows.every(line),rows.length+' wards in a row (castle B, D; fort B): its wards one behind the other from its back, its keep in the last of them ('+nm(rows)+'): '+nm(rows.filter(o=>!line(o)))+' not');
+    ok(bite.every(({p,m})=>p.bites.length>0&&m.bites.length===p.bites.length&&p.wards.every(w=>[[w.x0-1,w.y0],[w.x1+1,w.y1],[w.x0,w.y0-1],[w.x1,w.y1+1]].every(([x,y])=>!p.holds(x,y)||p.rims.has(y*MW+x)))),bite.length+' in steps: its curtain the outline of its wards, each ward’s sides its own wall or its curtain ('+nm(bite)+')');
+    ok(shell.every(({p})=>{const w=p.wards[0],ns=!(p.f&1);return(ns?w.x0===p.box.x0&&w.x1===p.box.x1:w.y0===p.box.y0&&w.y1===p.box.y1)&&p.cuts[(p.f+2)%4]>=3&&p.cuts[(p.f+3)%4]>=3}),shell.length+' shells: its keep’s ward across its back, its back corners cut round ('+nm(shell)+')');
+    ok(rings.every(clear),rings.length+' rings within a ring: its keep’s ward clear of the curtain all round ('+nm(rings)+'): '+nm(rings.filter(o=>!clear(o)))+' not');
+    ok(opens.every(o=>cliff(o)&&ends(o)),opens.length+' open sides (fort D): no wall on its cliff or shore, its wall on dry ground, a tower at each of its ends ('+nm(opens)+'): '+nm(opens.filter(o=>!cliff(o)||!ends(o)))+' not')}
    info(tag+'rows: '+C.map(o=>o.z.name+' '+o.k).join(', '))}
   info(tag+P.map(({z,p})=>z.name+' '+z.kind+' '+p.front+' '+(p.box.x1-p.box.x0+1)+'x'+(p.box.y1-p.box.y0+1)+' court '+p.court.w+'x'+p.court.h).join('; '));
   return P};
@@ -95,6 +122,12 @@ Kit.suite(({ok:OK,info})=>{
    const p0=c.p;try{delete c.p;ok(CP.of(z)===null,'a saved game from before the plans (its centre has none): no plan, its ring fitted as before')}finally{c.p=p0}
    try{K.on=false;ok(CP.of(z)===null&&CP.make(z)===null,'off: none')}finally{K.on=kon}
    ok(CP.of(z)===o.p,'on again: its own')}
+  // ---- a plan never costs a holding a work it has with none (CastlePlan#keeps: Skullrock's castle stood over its mine's rock):
+  // its own world made again with the plans off, each fort's and castle's works by name
+  {const works=()=>new Map(t.TOWNS.filter(z=>K[z.kind]).map(z=>[z.name,(z.lots||[]).filter(l=>t.ESTATES[l.k]).map(l=>l.k)])),on=works();
+   try{K.on=false;const R=t.genWorld(t.classicSettings());Math.random=t.seeded(3);window.requestAnimationFrame=()=>0;t.forgeInstall(R);t.startGame('soldier',t.BGS.soldier);t.G.quietEvents=true}finally{K.on=kon}
+   const off=works(),bad=[...on].filter(([n,ks])=>(off.get(n)||[]).some(k=>!ks.includes(k))).map(([n,ks])=>n+' ('+off.get(n).filter(k=>!ks.includes(k)).join(', ')+')');
+   ok(on.size>=6&&!bad.length,'no fort or castle has fewer works with its plan than with none ('+on.size+'): '+(bad.join(', ')||'none'))}
   // ---- other worlds: the same rules (the tests' own world is one seed; -Seed only seeds a suite's dice)
   for(const seed of ['CASTLEPLAN','SECOND KEEP']){const R=t.genWorld(t.normSettings({preset:'normal',seed}));Math.random=t.seeded(3);window.requestAnimationFrame=()=>0;t.forgeInstall(R);t.startGame('soldier',t.BGS.soldier);t.G.quietEvents=true;
    rules('world '+seed+': ');ok(t.WM===R.map,'(that world in use: '+t.TOWNS.length+' holdings)')}

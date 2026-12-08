@@ -12,7 +12,7 @@
 /* TOWN_WALL, the one table. on; fences: a fence round a holding with no walls (FENCE; off: its picture is not made yet in the new
    walls). The ring (MapPlan): pad: the ground kept between its outermost building and the wall, tiles north, east, south and west
    (a south wall's picture stands over the rows behind it); land: the tiles of country round it its grid keeps; grow: the tiles its
-   shape may grow by to hold its buildings; apart: the least half tiles between a tower where a wall ends and any other; byGate: a gate's tower nearer one of its shape's (a corner's, a side's) than this many half tiles is not built, that one its own; shift: the tiles a side may move off a road that runs along it, tried in turn (out; in: negative; three out since 2026-12-06: Karn Hold's north wall, close behind its citadel once its houses stood round its heart, lay on a track for ten tiles, a row of gates, its works a tile and two out); merge: gates with this
+   shape may grow by to hold its buildings; apart: the least half tiles between a tower where a wall ends and any other; bend: the same for one where a castle's wall turns round a ward narrower than the one before it, so a step of two tiles takes one (MapPlan notched); byGate: a gate's tower nearer one of its shape's (a corner's, a side's) than this many half tiles is not built, that one its own; shift: the tiles a side may move off a road that runs along it, tried in turn (out; in: negative; three out since 2026-12-06: Karn Hold's north wall, close behind its citadel once its houses stood round its heart, lay on a track for ten tiles, a row of gates, its works a tile and two out); merge: gates with this
    many tiles between them at most are one; wide: a gate's most tiles. clear: the tiles either side of its line kept clear of the
    woods. alarm: an army at war with it marching on it this near its walls (tiles), or you its foe outside them, shuts its gates; camp:
    its besiegers' camp this far out of a gate (tiles); deck: its wall its whole tile of the map, a deck two half tiles deep
@@ -47,7 +47,7 @@
    whose walk in is over round times the straight way and more tiles gets a postern, gap tiles from any other way, where it
    leaves at most save of that walk; reach: how far from the rim the walks are measured (tiles); off: none */
 const TOWN_WALL={on:true,fences:false,span:9,gates:{fort:{main:1,pri:0,postern:1},castle:{main:1,pri:0,postern:1},city:{main:4,pri:1,postern:0},other:{main:2,pri:1,postern:0}},
-  round:{off:1,from:5,out:.2,reach:12,seek:40,turn:.4,road:.6},foot:{round:2,more:3,save:.7,gap:6,reach:24},pad:[1,1,2,1],land:2,grow:6,apart:4,byGate:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3,deck:true,diag:true,oct:.29,stand:{water:true,rock:true},hold:3,clip:7,wet:3,rise:{wall:20,tower:52,side:3,foot:4},dry:{in:16,out:3,water:100,bridge:600,pond:1,lot:6,built:1000,road:90,size:.05,least:.7,small:8,grow:2},moat:{wall:2,share:.4,salt:9127},bank:{reach:.4,line:3,rock:1,pond:1,gain:3,size:.2},step:{long:8,deep:3,share:.25}};
+  round:{off:1,from:5,out:.2,reach:12,seek:40,turn:.4,road:.6},foot:{round:2,more:3,save:.7,gap:6,reach:24},pad:[1,1,2,1],land:2,grow:6,apart:4,bend:5,byGate:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3,deck:true,diag:true,oct:.29,stand:{water:true,rock:true},hold:3,clip:7,wet:3,rise:{wall:20,tower:52,side:3,foot:4},dry:{in:16,out:3,water:100,bridge:600,pond:1,lot:6,built:1000,road:90,size:.05,least:.7,small:8,grow:2},moat:{wall:2,share:.4,salt:9127},bank:{reach:.4,line:3,rock:1,pond:1,gain:3,size:.2},step:{long:8,deep:3,share:.25}};
 /* (the owner, 2026-11-06: "the wall may be based on the holdings as well, if very poor they may start from none; think it like an
    upgrade") a fence: a wattle fence round a holding with no walls (fenceOf: t.fence once set), the first step before a palisade,
    drawn and blocking as a wall is but no wall in a fight (no siege, no defender's level). At the start (fenceStart), by what it
@@ -96,8 +96,8 @@ class TownWall{
      gfx/worldart.js worldArtPlan wall). Each half tile a wall, a tower or a gate stands on, and what rises over it
      (TOWN_WALL.rise: a wall's px, a tower's and a gatehouse's; side: px either side; foot: px before it); mark(x, y, w, h) in px) */
   static picOf(t,mark){const r=TownWall.of(t);if(!r)return;const p=r.plan,S=p.S,X=TOWN_WALL.rise,h=TILE/2,[ox,oy]=p.px(0,0);
-    // (its inner ward's own wall with it: world/mapplan.js WardWall)
-    for(const L of p.inner?[p,p.inner]:[p]){const tall=new Uint8Array(S*S);for(const g of L.gates)for(let y=g.y;y<g.y+g.h;y++)for(let x=g.x;x<g.x+g.w;x++)if(x>=0&&y>=0&&x<S&&y<S)tall[y*S+x]=1;
+    // (its wards' own walls with it: world/mapplan.js WardWall)
+    for(const L of [p,...(p.inners||[])]){const tall=new Uint8Array(S*S);for(const g of L.gates)for(let y=g.y;y<g.y+g.h;y++)for(let x=g.x;x<g.x+g.w;x++)if(x>=0&&y>=0&&x<S&&y<S)tall[y*S+x]=1;
       for(let i=0;i<S*S;i++){const up=L.block[i]||tall[i]?X.tower:L.ring[i]||L.fore[i]?X.wall:0;if(up)mark(ox+(i%S)*h-X.side,oy+((i/S)|0)*h-up,h+2*X.side,h+up+X.foot)}}
     // (and its towers of eight sides, at its cut corners and its walls' ends, as high as a tower (gfx/scenedraw.js DefenceArt.octas: plan px, twice the map's))
     for(const o of DefenceArt.octas(p)){const w=o.a*1.1;mark(ox+(o.x-w)/2-X.side,oy+(o.y-o.a)/2-X.tower,w+2*X.side,o.a+X.tower+X.foot)}
@@ -129,10 +129,10 @@ class TownWall{
   // depth's (gfx/depth.js depthPic): a man behind a wall is covered by it, one of yours showing through, in a fight on the map too)
   static art(t,r){const p=r.plan,fight=typeof RingWorks!=='undefined'?RingWorks.live(t):null,col=inSight(t.x,t.y)?facCol(t):t._memCol||facCol(t);
     const S0={W:p.S,clim:t.clim||climAt(t.x,t.y),cul:p.cul,wall:p.wall,seed:t.seed,col,dev:t.owner?facDev(t.owner):null,flat:true},A=DefenceArt.of({...S0,lay:p,shut:!!HOLD_SHUT.ring.get(t)?.closed||!!fight},fight?fight.pic:Scars.of(t)),
-      // (its inner ward's own wall, world/mapplan.js WardWall: its pieces after the ring's; its gate open, no scar its own)
-      I=p.inner?DefenceArt.of({...S0,lay:p.inner,shut:false},null):null;
-    for(const D of I?[A,I]:[A])if(!D.map){const [ox,oy]=p.px(0,0),lift=typeof liftAt==='function'?liftAt:()=>0;
+      // (its wards' own walls, world/mapplan.js WardWall: their pieces after the ring's; their gates open, no scar their own)
+      I=(p.inners||[]).map(L=>DefenceArt.of({...S0,lay:L,shut:false},null));
+    for(const D of [A,...I])if(!D.map){const [ox,oy]=p.px(0,0),lift=typeof liftAt==='function'?liftAt:()=>0;
       // (what an assault left (scene/settlement.js Scars) is its drawing's own: a heap where a tile was brought down, a battered one cracked)
       D.map=D.pieces.map(q=>{const w=q.img.width/2,h=q.img.height/2,x=ox+q.px/2,foot=oy+q.y/2;return{img:q.img,x,y:oy+q.py/2,up:lift(x+w/2,foot-1),w,h,foot,solid:!!q.prop&&!q.flag&&(!q.part||q.part==='over'||q.part==='leaf'||q.part==='crest'),crest:q.part==='crest',strip:q.strip||0,oct:q.oct,room:q.room||0,fr:Math.round(foot-oy-q.py/2)-1,tx:Math.floor((x+w/2)/TILE),ty:Math.floor((foot-1)/TILE)}})}
-    if(!I)return A.map;if(A.all&&A.allOf===I.map)return A.all;A.allOf=I.map;return A.all=A.map.concat(I.map)}
+    if(!I.length)return A.map;if(A.all&&A.allOf===I[0].map)return A.all;A.allOf=I[0].map;return A.all=A.map.concat(...I.map(D=>D.map))}
 }

@@ -5,12 +5,15 @@
 // a drum where its walls meet and where each meets the curtain, one gate on the side that faces the court. The way to the keep's
 // door is bent: the gatehouse, the court, the inner gate, the door, and no other way within the curtain. Nothing built and no
 // road under it. Its keep drawn over its towers. Made again from its plan's record the same. Off: as before.
+// A plan of wards (§4.5, step 5: Wards in a row, a Ring within a ring, a Shell on a mound, a Motte and bailey): each ward its own
+// wall and one gate, open, between it and the ward or the court before it; the way from the gatehouse to the keep's door
+// through every one of them, and none with one of them shut.
 Kit.suite(({ok:OK,info})=>{
  const ok=OK,t=T,r0=Math.random,raf=window.requestAnimationFrame,X=t.TOWN_WALL,on0=X.on,MW=t.MW,CP=t.CastlePlan,MP=t.MapPlan,K=t.CASTLE_PLANS,I=K.inner,ion=I.on;
  try{
   X.on=true;
   const nm=a=>a.map(o=>o.z?o.z.name:o).join(', ')||'none',xy=v=>[v%MW,Math.floor(v/MW)],OUT=[[0,-1],[1,0],[0,1],[-1,0]];
-  const made=()=>t.TOWNS.filter(z=>z.lots&&!z.gone&&z.kind==='castle').map(z=>({z,p:CP.of(z),m:MP.of(z),r:t.TownWall.of(z),c:z.lots.find(l=>l.k==='centre')})).filter(o=>o.p&&o.p.ward);
+  const made=()=>t.TOWNS.filter(z=>z.lots&&!z.gone&&z.kind==='castle').map(z=>({z,p:CP.of(z),m:MP.of(z),r:t.TownWall.of(z),c:z.lots.find(l=>l.k==='centre')})).filter(o=>o.p&&o.p.ward&&!o.p.joined);
   // (a walker's reach from the keep's door within the curtain, over what the map's routes may cross; no: a tile shut to it)
   const reach=({z,p},no)=>{const D=(z.ty+1)*MW+z.tx,b=p.box,seen=new Set([D]),q=[D];
     for(let h=0;h<q.length;h++)for(const d of [1,-1,MW,-MW]){const w=q[h]+d,[x,y]=xy(w);if(seen.has(w)||w===no||x<b.x0-1||x>b.x1+1||y<b.y0-1||y>b.y1+1||!t.wayOpen(w))continue;seen.add(w);q.push(w)}return seen};
@@ -20,7 +23,8 @@ Kit.suite(({ok:OK,info})=>{
    // (none where its curtain keeps a gate where the ward's wall would meet it: a road's gate, laid there by the map)
    const at=({p,m})=>{const Wl=p.wardWall(),w=p.ward,b=p.box,E=[[Wl.x,Wl.top?b.y0-1:b.y1+1],[Wl.left?b.x0-1:b.x1+1,Wl.y]];
      return m.gates.some(g=>E.some(([x,y])=>x>=m.ox+(g.x>>1)&&x<=m.ox+(g.x+g.w-1>>1)&&y>=m.oy+(g.y>>1)&&y<=m.oy+(g.y+g.h-1>>1)))},Gt=C.filter(o=>o.p.wgate&&!o.m.inner);
-   ok(C.length>=2&&W.length>=C.length*.6&&C.every(o=>o.p.wgate||!o.m.inner)&&Gt.every(at),W.length+' of '+C.length+' castles’ keeps stand in a ward walled of its own (no gate of its own: '+nm(C.filter(o=>!o.p.wgate))+'; its curtain’s gate where its wall would meet it: '+nm(Gt)+')');
+   // (one at least in the other worlds: the joined rows take some of their castles)
+   ok(C.length>=(tag?1:2)&&W.length>=C.length*.6&&C.every(o=>o.p.wgate||!o.m.inner)&&Gt.every(at),W.length+' of '+C.length+' castles’ keeps stand in a ward walled of its own (no gate of its own: '+nm(C.filter(o=>!o.p.wgate))+'; its curtain’s gate where its wall would meet it: '+nm(Gt)+')');
    // ---- its wall: two sides, whole, on the grid
    {const bad=[],gap=[];for(const o of W){const {p,m,r}=o,Wl=p.wardWall(),w=p.ward,g=p.wgate,L=m.inner,shut=new Set(r.shut);
      if(Wl.tiles.length!==(w.x1-w.x0+1)+(w.y1-w.y0+1)+1||Wl.x!==(Wl.left?w.x1+1:w.x0-1)||Wl.y!==(Wl.top?w.y1+1:w.y0-1)||L.S!==m.S||L.ox!==m.ox||L.oy!==m.oy)bad.push(o);
@@ -58,6 +62,16 @@ Kit.suite(({ok:OK,info})=>{
    {const k=W.filter(({c})=>CP.keepK(c)!==I.keep),f=t.TOWNS.filter(z=>z.lots&&z.kind==='fort').map(z=>z.lots.find(l=>l.k==='centre')).filter(c=>c&&CP.keepK(c)!==1);
     ok(!k.length&&!f.length&&I.keep>1,'its keep’s picture '+I.keep+' times its lot’s size, a fort’s hall as it was');
     const o=W[0];if(o){const N=o.c.n*t.TILE,b=t.lotDrawBox(o.c,100,200,N);ok(b[2]===N*I.keep&&b[1]===200-N*I.keep&&b[0]===100-(N*I.keep-N)/2,'drawn on its lot’s front middle ('+o.z.name+')')}}
+   // ---- a plan of wards: each ward walled, its gate between it and the one before it, the way through every gate
+   {const J=t.TOWNS.filter(z=>z.lots&&!z.gone&&K[z.kind]).map(z=>({z,p:CP.of(z),m:MP.of(z),r:t.TownWall.of(z),c:z.lots.find(l=>l.k==='centre')})).filter(o=>o.p&&o.p.joined),bad=[],no=[],by=[],
+      before=(p,i)=>i+1<p.wards.length?p.wards[i+1]:{x0:p.court.x,y0:p.court.y,x1:p.court.x+p.court.w-1,y1:p.court.y+p.court.h-1},inB=(b,x,y)=>x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1;
+    for(const o of J){const {p,m,r}=o,G=p.wgates||[],at=p.at[1]*MW+p.at[0];
+     if(G.length!==p.wards.length||m.inners.length!==p.wards.length||m.inners.some(L=>L.gates.length!==1||!L.gates[0].inner||L.S!==m.S)||G.some((g,i)=>{const [dx,dy]=OUT[g[2]];
+       return r.shut.includes(g[1]*MW+g[0])||!inB(before(p,i),g[0]+dx,g[1]+dy)||!inB(p.wards[i],g[0]-dx,g[1]-dy)||!p.ways.includes(g[1]*MW+g[0])}))bad.push(o);
+     if(!reach(o,-1).has(at))no.push(o);if(G.some(g=>reach(o,g[1]*MW+g[0]).has(at)))by.push(o)}
+    ok(!bad.length,J.length+' plans of wards ('+nm(J)+'): each ward its own wall, one gate in it, open, its ward behind it and the ward or the court before it: '+nm(bad)+' not');
+    ok(!no.length&&!by.length,'a walker comes from the gatehouse to the keep’s door through each ward’s gate, and with any one of them shut, none: '+nm(no.concat(by))+' not');
+    ok(J.every(({p,c})=>CP.keepK(c)===(p.row.tall?I.keep:1)),'a tall row’s keep over its towers, a motte’s hall as a fort’s')}
    info(tag+W.map(({z,p})=>z.name+' '+p.front+' gate '+'NESW'[p.wgate[2]]+' at '+p.wgate[0]+','+p.wgate[1]).join('; '));
    return W};
   const W=rules('');

@@ -182,8 +182,9 @@ class DefenceArt{
     const M=L.moat;if(M){
       // (how far a point is out of its wall's outer face, plan px: its box's, a wide plan's two half tiles out of its shape's; a cut corner's aslant, MapPlan#widen diags)
       const B=L.B,X0=(B.x0-2)*T,X1=(B.x1+3)*T,Y0=(B.y0-2)*T,Y1=(B.y1+3)*T,dg=L.diags||[],out=(px,py)=>{let d=Math.max(X0-px,px-X1,Y0-py,py-Y1);for(const q of dg)d=Math.max(d,(q.c*T-2*T-q.sx*(px-q.x*T)-q.sy*(py-q.y*T))/Math.SQRT2);
-        // (a step's (MapPlan#stepped bites): out of its three walls' faces, each a tile within its box, open to its side)
-        for(const q of L.bites||[]){const a=px-(q.x0+2)*T,e=(q.x1-1)*T-px,n=py-(q.y0+2)*T,s=(q.y1-1)*T-py;d=Math.max(d,q.side==='N'?Math.min(a,e,s):q.side==='S'?Math.min(a,e,n):q.side==='W'?Math.min(n,s,e):Math.min(n,s,a))}return d};
+        // (a step's (MapPlan#stepped bites): out of its three walls' faces, each a tile within its box, open to its side; a corner's
+        // (MapPlan#notched): out of its two, open to its two sides)
+        for(const q of L.bites||[]){const f={W:px-(q.x0+2)*T,E:(q.x1-1)*T-px,N:py-(q.y0+2)*T,S:(q.y1-1)*T-py};d=Math.max(d,Math.min(...['W','E','N','S'].filter(k=>!q.side.includes(k)).map(k=>f[k])))}return d};
       for(const q of new MoatArt(L,env,out).pieces())this.pieces.push(q)}
     // (its towers that stand: each one's row, the wall it stands in, how far out of it and how high)
     // (on a wide plan a tower stands on its whole tile of the map: T its side, (x, y) its first tile)

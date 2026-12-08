@@ -24,7 +24,7 @@ Kit.suite(({ok:OK,info})=>{
   {const small=P.filter(({z,p})=>p.room()<CY.need(z,p.row));
    ok(!small.length,'its size what it holds: room for its houses and its works ('+P.map(({z,p})=>z.name+' '+p.key+' '+p.room()+'/'+CY.need(z,p.row)).join(', ')+')')}
   {const wet=P.filter(({p})=>{const b=p.box,q=p.row.quay||0;let n=0,w=0;for(let y=b.y0;y<=b.y1;y++)for(let x=b.x0;x<=b.x1;x++){if(!p.holds(x,y))continue;n++;const k=t.tiles[y*MW+x];if((k===t.T_WATER||k===t.T_FORD)&&!(q&&p.quays.some(e=>[y-b.y0,b.x1-x,b.y1-y,x-b.x0][e]<q)))w++}return w>(p.row.wet??K.fit.wet)*n}),
-     quay=P.filter(({p})=>p.row.quay&&(p.open<0||p.quay<p.row.shore));
+     quay=P.filter(({p})=>p.row.quay&&(p.qside<0||p.quay<p.row.shore));
    ok(!wet.length&&!quay.length,'no more water within than its row lets in, a river town’s quay side along water: '+nm(wet.concat(quay))+' not')}
   // ---- the citadel in its own ward at a corner
   {const corner=P.filter(({z,p})=>{const L=CP.least(z),w=p.ward,b=p.box;return w.x0===L.x0&&w.x1===L.x1&&w.y0===L.y0&&w.y1===L.y1&&(w.x0===b.x0||w.x1===b.x1)&&(w.y0===b.y0||w.y1===b.y1)}),

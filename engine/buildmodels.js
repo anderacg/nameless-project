@@ -75,7 +75,7 @@
      towns. 128: a city's citadel or a capital (citadel with spec.capital), a town quarter. A building may rise above its plan into
      its cell (roof, chimney, spire); its picture never leaves its cell. A culture's own types bring theirs (registerBuildStyle) */
   const SIZE={types:{
-      well:[16,0],signpost:[16,0],shrine:[16,0],tent:[16,1],wagon:[16,0],cart:[16,0],stall:[16,0],haystack:[16,0],woodpile:[16,0],fence:[16,0],crates:[16,0],barrels:[16,0],
+      well:[16,0],firepit:[16,0],signpost:[16,0],shrine:[16,0],tent:[16,1],wagon:[16,0],cart:[16,0],stall:[16,0],haystack:[16,0],woodpile:[16,0],fence:[16,0],crates:[16,0],barrels:[16,0],
       cottage:[32,2],townhouse:[32,3],fisherhut:[32,2],chapel:[32,0],tower:[32,0],
       smithy:[32,0],barn:[32,0],granary:[32,0],windmill:[32,0],watermill:[32,0],warehouse:[32,0],lumbershed:[32,0],minehead:[32,0],
       crane:[32,0],ruins:[32,0],cave:[32,0],crypt:[32,0],
@@ -204,6 +204,9 @@
     well(Q,o){Q.round('w',[0,1],4.5,[0,4],o.look.fieldstone,{form:'water'});
       for(const s of [-1,1])Q.box('wp'+s,[s*4.5-1,s*4.5+1],[0,2],[0,7],'timber',{top:true});
       Q.box('wr',[-5.5,5.5],[-1.5,3.5],[7,8],'timber',{thin:true});Q.roof('wr','gable','u',2,o.roofMat,{o:0,ov:0});Q.box('wx',[-3.5,3.5],[.5,1.5],[5,6],'log',{top:true});Q.box('bk',[2,4],[3.5,5.5],[3,5],'iron',{top:true,topMat:'water'})},
+    // a firepit (a horde ring's court: prototype/js/data/castleplans.js nooks): a ring of stones round its embers, split logs laid
+    // by it, a stone to sit on
+    firepit(Q,o){Q.prop('firepit',[0,0],0,2.2);Q.prop('logs',[-4.5,4],0,.9);Q.prop('logs',[4.5,4],0,.9);Q.prop('boulder',[0,-5],0,1)},
     // a signpost: its post, two boards pointing ways, stones at its foot
     signpost(Q,o){Q.box('p',[-1,1],[-1,1],[0,11],'timber',{top:true});Q.cut('a',-5.5,1,5,['.bbbbbb....','bbbbbbb....','...........','....bbbbbb.','....bbbbbbb'],{b:'plank'},{dv:2});Q.prop('boulder',[2,2],0,1)},
     // a shrine (a site's marker), one of four by its seed: a ring of rough standing stones round a glowing altar; an obelisk on a stepped plinth; a gate

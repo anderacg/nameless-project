@@ -104,7 +104,7 @@ class CityPlan{
   constructor(t,rec){const [key,x0,y0,x1,y1,f,gx,gy,c0,c1,c2,c3,wd,post,svc,sx,sy,sw,sh,...more]=rec,L=CastlePlan.least(t);
     Object.assign(this,{t,rec,key,row:CITY_PLANS[key],f,front:'NESW'[f],box:{x0,y0,x1,y1},keep:centreBox(t),cuts:[c0,c1,c2,c3],wd,post,svc,out:{x0:x0-2,y0:y0-2,x1:x1+2,y1:y1+2},
       ward:{x0:L.x0,y0:L.y0,x1:L.x1,y1:L.y1},court:{x:sx,y:sy,w:sw,h:sh},gates:gx<0?[]:[[gx,gy],...more.filter(v=>v>=0).map(v=>[v%MW,(v-v%MW)/MW])]});
-    this.quays=[];this.open=this.row.quay?this.shore():-1;CastlePlan.made.set(rec,this);this.lay()}
+    this.quays=[];this.bites=[];this.open=[];this.wards=[this.ward];this.rims=new Set();this.joined=false;this.qside=this.row.quay?this.shore():-1;CastlePlan.made.set(rec,this);this.lay()}
   /* (a river town's quay side (row quay): the side with the most water within quay tiles of its curtain, in or out past its
      ditch (-1: none);
      quay: its share of those tiles; quays: every side with row shore of them at least (a lake on one, a river on another:
