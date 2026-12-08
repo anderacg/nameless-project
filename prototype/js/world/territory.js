@@ -39,12 +39,18 @@ function landRun(i,lim,at=TOWNS[i]){
     for(const [dx,dy,m] of NB8){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=MW||ny>=MH)continue;const n=ny*MW+nx,lc=landCost(n);if(!lc)continue;
       const nc=c+lc*m;if(nc<=lim&&nc<landDist[n]&&nc/lim<landBest[n]){if(landDist[n]===1e9)used.push(n);landDist[n]=nc;heapPush(h,[nc,n])}}}
   for(const k of used)landDist[k]=1e9;
-  return{lim,at:s0,box:landBox(t,lim),k:Int32Array.from(tk),v:Float64Array.from(tv)};
+  // (a city's every tile within its curtain, and its curtain's own, its own as its tile is (world/cityplan.js CityPlan.held):
+  // no border through its streets or along its wall's inner face. Its reach past them as before, from its tile)
+  const P=at===TOWNS[i]&&landHeldPlan(t),pb=P&&P.box;if(P)for(const v of P.within(true))if(landCost(v)&&landBest[v]>0){landBest[v]=0;LAND[v]=i;tk.push(v);tv.push(0)}
+  return{lim,at:s0,box:pb?landBoxP(t,lim):landBox(t,lim),k:Int32Array.from(tk),v:Float64Array.from(tv)};
 }
+// (a city's plan, CityPlan.held; its claim's box: its reach's and its curtain's, its line's tile round it)
+const landHeldPlan=t=>typeof CityPlan!=='undefined'&&CityPlan.held(t);
+const landBoxP=(t,lim)=>{const b=landBox(t,lim),P=landHeldPlan(t);if(P){const p=P.box;b[0]=Math.min(b[0],p.x0-1);b[1]=Math.min(b[1],p.y0-1);b[2]=Math.max(b[2],p.x1+1);b[3]=Math.max(b[3],p.y1+1)}return b};
 // reckon the land: every holding's run (S null), or those in S (indices) and those their changes reach; returns the boxes changed
 function landCompute(S){
   landBest.fill(2);LAND.fill(-1);const runs=landRuns||[],D=[];
-  TOWNS.forEach((t,i)=>{const was=runs[i],lim=landLim(t),box=lim>0?landBox(t,lim):null;
+  TOWNS.forEach((t,i)=>{const was=runs[i],lim=landLim(t),box=lim>0?landBoxP(t,lim):null;
     if(S&&!S.has(i)&&!(box&&D.some(b=>boxMeets(b,box)))){if(was)for(let j=0;j<was.k.length;j++){landBest[was.k[j]]=was.v[j];LAND[was.k[j]]=i}return}
     if(was)D.push(was.box);if(box)D.push(box);runs[i]=lim>0?landRun(i,lim):null});
   runs.length=TOWNS.length;landRuns=runs;
@@ -76,15 +82,18 @@ function landHeldFor(f){if(!WORLD_FAST.land||landHeld)return f();landFresh();lan
 function landFresh(){
   if(landHeld&&landSig)return;
   const s=landSigOf(),k=typeof Outposts!=='undefined'?Outposts.landKey():0;if(s===landSig&&k===landKey&&landWas)return;
-  const now=TOWNS.map(t=>({own:t.owner,lim:landLim(t),at:t.ty*MW+t.tx}));landVer++;
+  const now=TOWNS.map(t=>({own:t.owner,lim:landLim(t),at:t.ty*MW+t.tx,cp:landPlan(t)}));landVer++;
   // (a world put back as it first stood: its land as kept, reckoned afresh at the next change)
   if(s===landSig&&k===landKey){landWas=now;landEdges([0,0,MW-1,MH-1]);return}
   const kc=k!==landKey;landSig=s;landKey=k;const was=landWas;landWas=now;
   if(!was||!landRuns||was.length>now.length){computeLand();return}
-  const S=new Set(),O=[];now.forEach((n,i)=>{const w=was[i];if(!w||w.lim!==n.lim||w.at!==n.at)S.add(i);else if(w.own!==n.own&&n.lim>0)O.push(landRuns[i].box)});
+  const S=new Set(),O=[];now.forEach((n,i)=>{const w=was[i];if(!w||w.lim!==n.lim||w.at!==n.at||w.cp!==n.cp)S.add(i);else if(w.own!==n.own&&n.lim>0)O.push(landRuns[i].box)});
   const D=S.size||kc?landCompute(S):[];
   for(const b of [...D,...O])landEdges([Math.max(0,b[0]-1),Math.max(0,b[1]-1),Math.min(MW-1,b[2]+1),Math.min(MH-1,b[3]+1)]);
 }
+// (a city's plan its claim hangs on too (landRun): its record, '' none; a plan laid looked at again at the next look, landAgain)
+const landPlan=t=>{const P=landHeldPlan(t);return P?P.rec.join():''};
+function landAgain(){landSig=0}
 // a holding added or lost: looked at again at the next look
 onHolding(()=>{landSig=0});
 const landIdx=(x,y)=>{landFresh();const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);return tx<0||ty<0||tx>=MW||ty>=MH?-1:LAND[ty*MW+tx]};

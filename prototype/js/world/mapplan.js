@@ -252,7 +252,9 @@ class MapPlan{
     Object.assign(this,{S,ox,oy,ring,full,inside,shape,rim:R,runs:[...MapPlan.runsOf(R),...(F.runs||[])],bites:F.bites||[],cut:B.c,B});
     for(let y=0;y<S;y++)for(let x=0;x<S;x++){if(inside(x,y))continue;let near=false;for(let j=-1;j<=1&&!near;j++)for(let i=-1;i<=1;i++)if(inside(x+i,y+j)){near=true;break}if(near)full[y*S+x]=1}
     // (the land: no wall off the map, or where a building stands in its line; in water and on rock it stands: TOWN_WALL.stand)
-    const ST=TOWN_WALL.stand;for(let i=0;i<S*S;i++)if(full[i]){const w=this.tile(i%S,(i/S)|0);if(w>=0&&(passable(tiles[w])||(tiles[w]===T_WATER?ST.water:ST.rock))&&!MapPlan.built(w))ring[i]=1}
+    // (a river town's quay side (world/cityplan.js CityPlan#onQuay): no wall stands there, open to its water)
+    const ST=TOWN_WALL.stand,Q=this.plan&&this.plan.onQuay&&this.plan.quays.length?this.plan:null;
+    for(let i=0;i<S*S;i++)if(full[i]){const w=this.tile(i%S,(i/S)|0);if(w>=0&&!(Q&&Q.onQuay(w))&&(passable(tiles[w])||(tiles[w]===T_WATER?ST.water:ST.rock))&&!MapPlan.built(w))ring[i]=1}
     // (where the roads cross it: along each road's own path, a stretch of it on the line with the inside at one end and the country
     // at the other (or the road's own end): each tile of it, the one it steps in by first (tiles side by side make one wider gate:
     // gateways); a road only running along the wall: none. The great roads first)

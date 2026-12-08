@@ -124,7 +124,7 @@ function labPow(f,p){const n=Math.floor(p),t=p-n;let a=1;for(let k=0;k<n;k++)a*=
    roll's calm (0 on the water to 1 calm tiles in), M the ranges and uplands (levels, before the shelves), HL the hills (levels);
    spines, the ranges' lines (tiles: pts, arc, w; genPassCheck) */
 function labTerrain(s,R,cw,ch,k,K,D){const T=LAB_GEN,N=cw*ch,W=cw*k,H=ch*k,A=W*H/143360,ap=Math.sqrt(A)*Math.sqrt(Math.sqrt(Math.sqrt(A))),mul={flat:.6,normal:1,rugged:1.5}[s.mountains];
-  const CB=new Float32Array(N),CL=new Float32Array(N),M=new Float32Array(N),HL=new Float32Array(N),X=i=>(i%cw+.5)*k,Y=i=>((i-i%cw)/cw+.5)*k;
+  const CB=new Float32Array(N),CL=new Float32Array(N),M=new Float32Array(N),RM=new Float32Array(N),HL=new Float32Array(N),X=i=>(i%cw+.5)*k,Y=i=>((i-i%cw)/cw+.5)*k;
   const at=(x,y)=>Math.min(ch-1,Math.max(0,Math.floor(y/k)))*cw+Math.min(cw-1,Math.max(0,Math.floor(x/k))),span=a=>Math.max(1,Math.round((a[0]+R()*(a[1]-a[0]))*ap*mul));
   let land=0;for(let i=0;i<N;i++){if(K[i]===T_WATER){CB[i]=-1.5;continue}land++;const d=D[i];CB[i]=T.rise.lv*sstep(d/T.rise.over);CL[i]=sstep(d/T.roll.calm)}
   // (over cells within r of (px, py): f(i, d), d its distance over r)
@@ -143,9 +143,9 @@ function labTerrain(s,R,cw,ch,k,K,D){const T=LAB_GEN,N=cw*ch,W=cw*k,H=ch*k,A=W*H
     const arc=[0];for(let j=1;j<pts.length;j++){const dx=pts[j][0]-pts[j-1][0],dy=pts[j][1]-pts[j-1][1];arc.push(arc[j-1]+Math.sqrt(dx*dx+dy*dy))}
     const L=arc[arc.length-1],w=RG.w[0]+R()*(RG.w[1]-RG.w[0]),h=(RG.h[0]+R()*(RG.h[1]-RG.h[0]))*(mul<1?.8:mul>1?1.15:1),kk=sp.length*7.3;sp.push({pts,arc,w,passes:[]});
     pts.forEach(([px,py],j)=>{const a=arc[j],st=Math.min(1,a/22,(L-a)/22);if(st<=0)return;const ww=w*(.75+.5*noise(a/22,kk,sn));
-      each(px,py,ww,(i,d)=>{const c=1-d,v=h*c*Math.sqrt(Math.sqrt(c))*st;if(v>M[i])M[i]=v})});
+      each(px,py,ww,(i,d)=>{const c=1-d,v=h*c*Math.sqrt(Math.sqrt(c))*st;if(v>M[i])M[i]=v;if(v>RM[i])RM[i]=v})});
     for(let a=RG.passEvery[0]*.5+R()*16;a<L-10;a+=RG.passEvery[0]+R()*(RG.passEvery[1]-RG.passEvery[0])){let j=0;while(j<arc.length-1&&arc[j]<a)j++;const p=pts[j];sp[sp.length-1].passes.push(p);
-      each(p[0],p[1],RG.passR*w,(i,d)=>{M[i]*=1-RG.passDip*sstep(1-d)})}}
+      each(p[0],p[1],RG.passR*w,(i,d)=>{const f=1-RG.passDip*sstep(1-d);M[i]*=f;RM[i]*=f})}}
   // the uplands: broad ragged high ground inland, apart from each other (the lab's shelf, stepped as the ranges are)
   const UP=T.uplands,ul=[];for(let t=0,nu=span(UP.n);ul.length<nu&&t<300;t++){const x=12+R()*(W-24),y=12+R()*(H-24),i=at(x,y);
     if(K[i]===T_WATER||D[i]<18||ul.some(u=>(u.x-x)*(u.x-x)+(u.y-y)*(u.y-y)<(u.r+50)*(u.r+50)))continue;let ux=R()-.5,uy=R()-.5;const l=Math.sqrt(ux*ux+uy*uy)||1;
@@ -154,8 +154,8 @@ function labTerrain(s,R,cw,ch,k,K,D){const T=LAB_GEN,N=cw*ch,W=cw*k,H=ch*k,A=W*H
   // the hills: round, the lab's (h x smooth(1 - d)), on the land away from the coast
   const HI=T.hills;for(let t=0,nh=Math.round(land*k*k/HI.every*mul),n=0;n<nh&&t<nh*20;t++){const x=4+R()*(W-8),y=4+R()*(H-8),i=at(x,y);if(K[i]===T_WATER||D[i]<4)continue;
     const r=HI.r[0]+R()*(HI.r[1]-HI.r[0]),h=HI.h[0]+R()*(HI.h[1]-HI.h[0]);n++;each(x,y,r,(j,d)=>{if(K[j]!==T_WATER)HL[j]+=h*sstep(1-d)})}
-  for(let i=0;i<N;i++)if(K[i]===T_WATER){M[i]=0;HL[i]=0}
-  return {CB,CL,M,HL,spines:sp}}
+  for(let i=0;i<N;i++)if(K[i]===T_WATER){M[i]=0;RM[i]=0;HL[i]=0}
+  return {CB,CL,M,RM,HL,spines:sp}}
 /* the lab's land at lab px (x, y) from those grids (each B-spline smooth between their cells' middles): the coast's rise, the roll
    (the lab's noise, amp levels at sc lab px, calm by CL), the hills, and the ranges and uplands roughed by the lab's peak noise and
    stepped in its shelves (engine/worldlab.js elev); levels, the sea under 0 */
@@ -217,10 +217,11 @@ function* genValleys(g){const m=g.map,W=m.w,H=m.h,N=W*H,K=m.kind,E=m.elev,Rv=m.r
   yield;
   // (the lab's land over the land as it now lies: each tile's level at its middle, its slope class from the steepest of it)
   const hf=landHeight(m,true),S=landClasses(m),lv=new Float32Array(N);for(let i=0;i<N;i++){const x=i%W,y=(i-x)/W;lv[i]=K[i]===T_WATER?0:hf(x*32+16,y*32+16)}
-  const Hi=m.high,brk=i=>(F[i]&31)>=B&&!(Rv[i]&3);
+  const Hi=m.high,brk=i=>(F[i]&31)>=B&&!(Rv[i]&3),MS=g.work.massif;
   for(let i=0;i<N;i++){const k=K[i];if(k===T_WATER||k===T_FORD||k===T_ROAD)continue;const c=S[i],l=lv[i];
-    if(c===3&&!brk(i)){K[i]=T_MOUNT;continue}if(k===T_FOREST)continue;
+    if(MS&&MS[i]===1||c===3&&!brk(i)&&!(MS&&MS[i])){K[i]=T_MOUNT;continue}if(k===T_FOREST)continue;
     K[i]=c>=2||c===1&&l>=R.hill[0]||l>=R.hill[1]?T_HILL:T_OPEN}
+  if(MS)genMassifTidy(m,MS);
   for(let i=0;i<N;i++)if(K[i]===T_MOUNT&&S[i]<3)S[i]=3;
   m.slope=S;
   const at=(x,y)=>E[Math.max(0,Math.min(H-1,y))*W+Math.max(0,Math.min(W-1,x))];Hi.fill(0);
@@ -413,10 +414,10 @@ function genElevHints(g,L,R){
     const arc=[0];for(let j=1;j<pts.length;j++)arc.push(arc[j-1]+genLen(pts[j],pts[j-1]));
     const Lr=arc[arc.length-1],w=RG.w[0]+R()*(RG.w[1]-RG.w[0]),hh=(RG.h[0]+R()*(RG.h[1]-RG.h[0]))*T.h,kk=L.spines.length*7.3,q={pts,arc,w,passes:[]};L.spines.push(q);
     pts.forEach(([px,py],j)=>{const a=arc[j],st=Math.min(1,a/22,(Lr-a)/22);if(st<=0)return;const ww=w*(.75+.5*noise(a/22,kk,sn));
-      each(px,py,ww,(i,d)=>{if(K[i]===T_WATER)return;const c=1-d,v=hh*c*Math.sqrt(Math.sqrt(c))*st;if(v>M[i])M[i]=v})});
+      each(px,py,ww,(i,d)=>{if(K[i]===T_WATER)return;const c=1-d,v=hh*c*Math.sqrt(Math.sqrt(c))*st;if(v>M[i])M[i]=v;if(v>L.RM[i])L.RM[i]=v})});
     for(let a=Lr/3+(R()-.5)*8;a<Lr-10;a+=Lr/3+(R()-.5)*8){let j=0;while(j<arc.length-1&&arc[j]<a)j++;const p=pts[j];q.passes.push(p);
-      each(p[0],p[1],RG.passR*w,(i,d)=>{M[i]*=1-RG.passDip*sstep(1-d)})}}
-  for(let i=0;i<N;i++){if(!M[i])continue;const x=i%W,y=(i-x)/W;let d=1e9;for(const a of A){const ex=a.tx-x,ey=a.ty-y,e=ex*ex+ey*ey;if(e<d)d=e}M[i]*=sstep((Math.sqrt(d)-T.held[0])/T.held[1])}
+      each(p[0],p[1],RG.passR*w,(i,d)=>{const f=1-RG.passDip*sstep(1-d);M[i]*=f;L.RM[i]*=f})}}
+  for(let i=0;i<N;i++){if(!M[i])continue;const x=i%W,y=(i-x)/W;let d=1e9;for(const a of A){const ex=a.tx-x,ey=a.ty-y,e=ex*ex+ey*ey;if(e<d)d=e}const f=sstep((Math.sqrt(d)-T.held[0])/T.held[1]);M[i]*=f;L.RM[i]*=f}
   for(const h of genHints(g,'river'))if(h.great&&h.pts.length)genValleyHint(g,h,L,R)}
 /* (the classic great river's line (stonebridge, GEN_VALLEY), made with the heights (genElevHints) and cut into the drainage surface
    as the rivers are found (genValleyCut): from the highest ground of the north (within head tiles of the anchor's line, in the band
@@ -473,7 +474,7 @@ function* genElev(g){
   // kinds by the land's slope classes
   const S=landClasses(m,true),lv=levelsOf(m);
   for(let i=0;i<N;i++){if(K[i]===T_WATER)continue;const c=S[i],l=lv[i];K[i]=c===3?T_MOUNT:c>=2||c===1&&l>=P.hill[0]||l>=P.hill[1]?T_HILL:T_OPEN}
-  m.slope=S;yield .9;
+  m.slope=S;genMassif(g,L,lv);yield .9;
   // rough: the largest step to the 8 neighbours x4, smoothed once
   const U=m.rough,Tm=new Uint8Array(N),at=(x,y)=>E[Math.max(0,Math.min(H-1,y))*W+Math.max(0,Math.min(W-1,x))];
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const e=E[y*W+x];let s=0;for(const [a,b] of DIR8){const v=Math.abs(at(x+a,y+b)-e);if(v>s)s=v}Tm[y*W+x]=Math.min(255,s*4)}
@@ -486,6 +487,47 @@ function genPassCheck(g){const m=g.map;for(const q of g.work.spines){const p=q.p
     let shut=false;for(let t=-q.w*.7;t<=q.w*.7&&!shut;t+=1)shut=m.kindAt(Math.round(p[j][0]+ux*t),Math.round(p[j][1]+uy*t))===T_MOUNT;
     run=shut?run+q.arc[j]-last:0;last=q.arc[j];if(run>60)return'a range '+Math.round(q.arc[q.arc.length-1])+' tiles long without a pass for 60'}}
   return null}
+
+/* ---------- the mountains (doc/MOUNTAINS_DESIGN.md §2.1; the owner, 2026-12-08: "Can we have a mountain in the map (unwalkable)
+   but this should be seamlessly transition with hills and highlands"; "Go with your recommendations"): a range's own ground (the
+   lab's ranges alone, RM, over rm levels: not the uplands, the highlands) at or over line levels (shift: the mountains setting's)
+   is rock (T_MOUNT), the massif, one piece with the land's height so the hills and highlands rise into it. Pieces (8 ways) under
+   min tiles are not; each range's passes are cut through it (a notch pass tiles each way along its spine, reach x its half width
+   across, no cliff in it either). The valleys keep both (g.work.massif, its mask: 1 the massif, 2 a pass's notch; m.lab.MS too,
+   unsaved, for the tests), and what it cuts off from the land round it (genMassifTidy: rivers count as crossed, as the holdings'
+   land does) is a pocket under hole tiles filled, else a way cut (way tiles each side) to that land through the fewest of its tiles. clear: no massif within that many tiles of a holding's or a hamlet's place.
+   on: false, and no massif: the world as before ---------- */
+const GEN_MOUNT={on:true,line:9,rm:2,shift:{flat:1,normal:0,rugged:-.7},min:12,pass:2,reach:1.3,hole:60,way:1,clear:3};
+function genMassif(g,L,lv){const m=g.map,W=m.w,H=m.h,N=W*H,K=m.kind,T=GEN_MOUNT;g.work.massif=null;if(!T.on)return;
+  const line=T.line+(T.shift[g.s.mountains]||0),MS=new Uint8Array(N);
+  for(let i=0;i<N;i++)if(K[i]!==T_WATER&&L.RM[i]>T.rm&&lv[i]>=line)MS[i]=1;
+  // (each range's passes cut through)
+  for(const q of L.spines)for(const p of q.passes){const P=q.pts,j=P.indexOf(p),a=P[Math.max(0,j-2)],b=P[Math.min(P.length-1,j+2)],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.sqrt(dx*dx+dy*dy)||1,ux=dx/l,uy=dy/l,R=q.w*T.reach;
+    for(let t=-R;t<=R;t+=.5)for(let s=-T.pass;s<=T.pass;s+=.5){const x=Math.floor(p[0]+ux*s-uy*t),y=Math.floor(p[1]+uy*s+ux*t);if(x>=0&&y>=0&&x<W&&y<H&&K[y*W+x]!==T_WATER)MS[y*W+x]=2}}
+  // (pieces under min tiles are not)
+  const Lb=genLabel(W,H,i=>MS[i]===1,true);for(let i=0;i<N;i++)if(MS[i]&&Lb.size[Lb.L[i]]<T.min)MS[i]=0;
+  for(let i=0;i<N;i++)if(MS[i]===1)K[i]=T_MOUNT;else if(MS[i]===2&&K[i]===T_MOUNT)K[i]=T_HILL;g.work.massif=L.MS=MS}
+// (the pieces of the tiles ok(i) passes, 4 ways (8 with diag): L each tile's piece (-1 none), size each piece's tiles)
+function genLabel(W,H,ok,diag){const N=W*H,L=new Int32Array(N).fill(-1),size=[],st=[];
+  for(let i=0;i<N;i++){if(L[i]>=0||!ok(i))continue;const p=size.length;let n=0;L[i]=p;st.push(i);
+    while(st.length){const j=st.pop(),x=j%W,y=(j-x)/W;n++;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){if(!a&&!b||!diag&&a&&b)continue;const u=x+a,v=y+b;if(u<0||v<0||u>=W||v>=H)continue;const k=v*W+u;if(L[k]<0&&ok(k)){L[k]=p;st.push(k)}}}
+    size.push(n)}
+  return {L,size}}
+// (the massif's pockets: of the land it parts (the massif crossed), all but its greatest part filled, or a way cut, until none is left)
+function genMassifTidy(m,MS){const W=m.w,H=m.h,N=W*H,K=m.kind,Rv=m.river,T=GEN_MOUNT,walk=i=>K[i]!==T_MOUNT&&(K[i]!==T_WATER||(Rv[i]&3)>0);
+  for(let r=0;r<8;r++){const A=genLabel(W,H,i=>walk(i)||MS[i]===1&&K[i]===T_MOUNT),B=genLabel(W,H,walk),main=new Map();let moved=0;
+    for(let i=0;i<N;i++){const b=B.L[i];if(b<0)continue;const a=A.L[i],c=main.get(a);if(c===undefined||B.size[b]>B.size[c]||B.size[b]===B.size[c]&&b<c)main.set(a,b)}
+    const cut=new Set();
+    for(let i=0;i<N;i++){const b=B.L[i];if(b<0||main.get(A.L[i])===b)continue;
+      if(B.size[b]<=T.hole){if(K[i]!==T_WATER){K[i]=T_MOUNT;MS[i]=1;if((m.flow[i]&31)>=GEN_RIVER.brook)m.flow[i]=m.flow[i]&~31|(GEN_RIVER.brook-1);moved++}}else cut.add(b)}
+    // (a way from each greater pocket to its land: the fewest massif tiles between, cut way tiles each side)
+    for(const b of cut){const goal=main.get(A.L[B.L.indexOf(b)]),D=new Int32Array(N).fill(-1),q=[];for(let i=0;i<N;i++)if(B.L[i]===b){D[i]=i;q.push(i)}
+      let end=-1;for(let h=0;h<q.length&&end<0;h++){const i=q[h],x=i%W,y=(i-x)/W;for(const [a,c] of [[1,0],[-1,0],[0,1],[0,-1]]){const u=x+a,v=y+c;if(u<0||v<0||u>=W||v>=H)continue;const j=v*W+u;if(D[j]>=0)continue;
+        if(B.L[j]===goal){D[j]=i;end=j;break}if(MS[j]===1&&K[j]===T_MOUNT){D[j]=i;q.push(j)}}}
+      for(let i=end>=0?D[end]:-1;i>=0&&B.L[i]!==b;i=D[i]){const x=i%W,y=(i-x)/W;for(let c=-T.way;c<=T.way;c++)for(let a=-T.way;a<=T.way;a++){const u=x+a,v=y+c;if(u<0||v<0||u>=W||v>=H)continue;const j=v*W+u;if(MS[j]===1&&K[j]===T_MOUNT){MS[j]=2;K[j]=T_HILL;moved++}}}}
+    if(!moved)break}}
+// (a massif tile within r tiles of (x, y); none with no massif)
+function genMassifNear(MS,W,H,x,y,r){if(!MS)return false;for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++){const u=x+a,v=y+b;if(u>=0&&v>=0&&u<W&&v<H&&MS[v*W+u]===1)return true}return false}
 
 /* 3. climate (§8.4): temperature by latitude (the north cold), less with height (x0.35), warped noise ±0.12 and the climate
    setting; moisture blown from the west (gained over water, lost over land and faster up slopes: rain shadows east of the
@@ -987,7 +1029,7 @@ function genSketch(settings){
   for(let i=0;i<N;i++){if(K[i]===T_WATER){E[i]=60;continue}const x=i%cw,y=(i-x)/cw,e=Ef[i];let hi=e,lo=e;
     for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const nx=x+a,ny=y+b;if(nx<0||ny<0||nx>=cw||ny>=ch)continue;const v=Ef[ny*cw+nx];if(v>hi)hi=v;if(v<lo)lo=v}
     const l=(e-64)/GEN_RELIEF.per,gr=(hi-lo)/GEN_RELIEF.per/(k*32);E[i]=Math.max(65,Math.min(255,Math.round(e)));
-    K[i]=Rg[i]>4&&l>=9||gr>=CS.cliff?T_MOUNT:l>=GEN_RELIEF.hill[1]||gr>=CS.steep||gr>=CS.slope&&l>=GEN_RELIEF.hill[0]?T_HILL:T_OPEN}
+    K[i]=(GEN_MOUNT.on?LG.RM[i]>GEN_MOUNT.rm&&l>=GEN_MOUNT.line+(GEN_MOUNT.shift[s.mountains]||0):Rg[i]>4&&l>=9)||gr>=CS.cliff?T_MOUNT:l>=GEN_RELIEF.hill[1]||gr>=CS.steep||gr>=CS.slope&&l>=GEN_RELIEF.hill[0]?T_HILL:T_OPEN}
   // the climates: stage 3's wind, noise and cuts, on the cells (a wind's gain and loss over k tiles a cell, its blur 6 tiles)
   const C=GEN_CLIMATE,RC=genRng(n,'climate',0),st=genSalt(RC),sm=genSalt(RC),sw=genSalt(RC),sx=genSalt(RC),Tf=new Float32Array(N),Mf=new Float32Array(N);
   const dt={cold:-.08,temperate:0,warm:.08}[s.climate],dm={dry:-.08,normal:0,wet:.08}[s.rivers],S=W*.15,AW=W*.04,br=Math.max(1,Math.round(6/k));

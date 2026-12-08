@@ -759,19 +759,21 @@ const SITE_GAP={travelers:{travelers:ENCAMP.gap,camp:16,hideout:16},hideout:{tra
 const siteGap=(a,b)=>Math.max(SITE_GAP[a]&&SITE_GAP[a][b]||0,SITE_GAP[b]&&SITE_GAP[b][a]||0);
 // a free tile for a site of this kind: reachable from the roads, on its ground, its kind's tiles from every holding (C.away, else
 // data/world.js SITE_AWAY) and SITE_SPACE.lots from any holding's lots, clear of other sites by gap (the camps among
-// them; SITE_GAP's kinds farther; past half its tries SITE_SPACE.relax of gap); each try a tile its kind picks (Site pick)
+// them; SITE_GAP's kinds farther; past half its tries SITE_SPACE.relax of gap); each try a tile its kind picks (Site pick).
+// Never within a planned city's curtain nor CASTLE_PLANS.fit ring tiles of it (world/cityplan.js: its curtain reaches far
+// from its holding's tile; a bandit lair stood within Sunreach's walls)
 let ROAD_TILES=null;onWorld(()=>{ROAD_TILES=null});
 // (a holding's lot within r tiles of a tile: occAt above 0, its estates, fields and walls)
 function nearLot(tx,ty,r){for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)if(i*i+j*j<=r*r&&occAt(tx+i,ty+j)>0)return true;return false}
 function siteSpot(type,sites,gap,C=SITE_CLASS[type]){
-  const from=startHolding();
+  const from=startHolding(),walled=TOWNS.filter(t=>CityPlan.on(t)).map(t=>CityPlan.of(t)).filter(Boolean),R=CASTLE_PLANS.fit.ring[0];
   for(let k=0;k<5000;k++){
     const g=k<2500?gap:gap*SITE_SPACE.relax,[tx,ty]=C.pick(),fy=C.reachRow(ty);// where parties reach it
     if(tx<3||ty<3||tx>MW-4||ty>MH-4)continue;
     if(!passable(tAt(tx,fy))||!Router.reach(from,{x:(tx+.5)*TILE,y:(fy+.5)*TILE})||!C.ground(tx,ty)||!C.clear(tx,ty)||!C.fits(tx,ty))continue;
     if(k<2500&&Object.hasOwn(C,'wildFirst')&&!wildGround(tx,ty))continue;// (a hideout on wild ground while one is to be had: Hideout.wildFirst)
     if(k<2500&&!EDGE_PLACE.free.includes(type)){const [px,py]=C.point(tx,ty),[rx,ry]=C.edgeR||EDGE_PLACE.r;if(edgeNear(px-rx,py-ry,px+rx,py+4))continue}// (off a hill's edge while a spot is to be had: data/world.js EDGE_PLACE)
-    if(TOWNS.some(t=>Math.hypot(t.tx-tx,t.ty-ty)<(C.away||SITE_AWAY[type]||SITE_AWAY.any))||nearLot(tx,ty,SITE_SPACE.lots)||sites.some(s=>Math.hypot(s.tx-tx,s.ty-ty)<Math.max(g,siteGap(type,s.type))))continue;
+    if(TOWNS.some(t=>Math.hypot(t.tx-tx,t.ty-ty)<(C.away||SITE_AWAY[type]||SITE_AWAY.any))||nearLot(tx,ty,SITE_SPACE.lots)||walled.some(p=>p.near(ty*MW+tx,R))||sites.some(s=>Math.hypot(s.tx-tx,s.ty-ty)<Math.max(g,siteGap(type,s.type))))continue;
     return[tx,ty];
   }
   return null;
@@ -787,7 +789,7 @@ function makeSite(type,tx,ty,sites,more){
 }
 // a world's sites: a camp on each of its camp spots, then of each other kind as many as the world holds (density(WM), data/world.js)
 function genSites(){
-  const sites=[],N=density(WM).sites;for(const c of CAMP_SPOTS)sites.push(makeSite('camp',c.tx,c.ty,sites));
+  const sites=[],N=density(WM).sites;for(const c of CAMP_SPOTS)if(!CityPlan.walls(c.ty*MW+c.tx))sites.push(makeSite('camp',c.tx,c.ty,sites));
   // (SITE_SPACE.first's kinds first; a kind with a switch (on) only while it is on; one with its own stream (stream: core/rng.js) placed from it)
   const F=SITE_SPACE.first.filter(k=>k in SITE_TYPES);
   for(const type of F.concat(Object.keys(SITE_TYPES).filter(k=>!F.includes(k)))){const T=SITE_TYPES[type];if(T.spots||T.on&&!T.on())continue;if(T.place){T.place(sites);continue}

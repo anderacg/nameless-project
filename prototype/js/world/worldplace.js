@@ -232,7 +232,7 @@ function* genHoldings(g){
   if(g.work.high7)m.high.set(g.work.high7);else g.work.high7=m.high.slice();
   const F=g.work.place||(g.work.place=yield* placeFields(g));yield .3;
   const xy=i=>[i%W,(i-i%W)/W],d2=(i,j)=>{const [a,b]=xy(i),[c,d]=xy(j);return(a-c)*(a-c)+(b-d)*(b-d)};
-  const site=i=>{const [x,y]=xy(i);if(x<4||y<4||x>=W-5||y>=H-5||F.conn[i]!==F.main)return false;
+  const MS=g.work.massif,site=i=>{const [x,y]=xy(i);if(x<4||y<4||x>=W-5||y>=H-5||F.conn[i]!==F.main||genMassifNear(MS,W,H,x,y,GEN_MOUNT.clear))return false;
     for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const k=K[i+a+b*W];if(k===T_WATER||k===T_MOUNT||k===T_FORD)return false}return m.classic||placeDry(m,i)};
   const P=[];
   if(m.classic){
@@ -316,7 +316,7 @@ function* genHamlets(g){
   const m=g.map,W=m.w,H=m.h,K=m.kind,F=g.work.place,R=g.rng('hamlets',g.attempt),X=PLACE_HAMLET,own=g.holdings=g.holdings.filter(h=>h.realm);PLACE_K=m.wide||1;
   m.freeHoldings=[];const want=Math.round(areaTable(X.base,W*H)*(X.mult[g.s.hamlets]??1));if(!want||!F){yield 1;return}
   const free=(x,y)=>own.every(h=>{const r=HOLDING_TYPES[h.kind].reach+X.margin;return(h.tx-x)*(h.tx-x)+(h.ty-y)*(h.ty-y)>r*r});
-  const site=i=>{const x=i%W,y=(i-x)/W;if(x<4||y<4||x>=W-5||y>=H-5||F.conn[i]!==F.main)return false;
+  const MS=g.work.massif,site=i=>{const x=i%W,y=(i-x)/W;if(x<4||y<4||x>=W-5||y>=H-5||F.conn[i]!==F.main||genMassifNear(MS,W,H,x,y,GEN_MOUNT.clear))return false;
     if(F.dR[i]<=X.bank)return false;for(let b=-1;b<=2;b++)for(let a=-1;a<=1;a++){const k=K[i+a+b*W];if(k===T_WATER||k===T_MOUNT||k===T_FORD)return false}return placeDry(m,i)};
   const C=[];let fringe=0;
   for(let y=4;y<H-4;y+=X.step){for(let x=4;x<W-4;x+=X.step){const i=y*W+x;if(K[i]===T_WATER||K[i]===T_MOUNT||!free(x,y))continue;fringe+=X.step*X.step;if(!site(i))continue;

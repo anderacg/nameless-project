@@ -26,7 +26,8 @@
    saved game from before the plans has none and keeps its fitted ring. ---------- */
 class CastlePlan{
   // (a holding's: its centre's own as it was laid out; none laid out yet: fitted to its land; null: none, the fitted ring)
-  static of(t){const K=CASTLE_PLANS.on&&CASTLE_PLANS[t.kind];if(!K)return null;const c=(t.lots||[]).find(l=>l.k==='centre');
+  // (a city's: its own class, world/cityplan.js)
+  static of(t){if(CityPlan.on(t))return CityPlan.of(t);const K=CASTLE_PLANS.on&&CASTLE_PLANS[t.kind];if(!K)return null;const c=(t.lots||[]).find(l=>l.k==='centre');
     if(!c)return CastlePlan.fit(t);if(!c.p||!K[c.p[0]])return null;
     return CastlePlan.made.get(c.p)||new CastlePlan(t,c.p)}
   // (the other holdings' plans: what a holding's own streets, led roads and works' tracks keep out of)
@@ -35,10 +36,13 @@ class CastlePlan{
   // order): its plan's curtain; one with no plan: what its houses may fill, its ring's reach and a wall's room round its
   // centre (est: no lot stands yet when a plan is fitted). One planned after it keeps clear of it in its turn)
   static walls(t){const F=CASTLE_PLANS.fit,ti=TOWNS.indexOf(t),o=[];
-    TOWNS.forEach((z,i)=>{if(z===t||wallOf(z)<=0)return;const K=CASTLE_PLANS.on&&CASTLE_PLANS[z.kind];if(K&&i>ti)return;const P=K?CastlePlan.fit(z):null,r=z.T.ring+F.ring[1];
+    TOWNS.forEach((z,i)=>{if(z===t||wallOf(z)<=0)return;const K=CASTLE_PLANS.on&&CASTLE_PLANS[z.kind]||CityPlan.on(z);if(K&&i>ti)return;const P=K?CastlePlan.fit(z):null,r=z.T.ring+F.ring[1];
       o.push(P?{x0:P.box.x0-1,y0:P.box.y0-1,x1:P.box.x1+1,y1:P.box.y1+1}:{x0:z.tx-r,y0:z.ty-r,x1:z.tx+r,y1:z.ty+r,est:true})});return o}
-  // (fitted to its land, once a world: the roads as the generator laid them, so it is the same whenever it is asked)
-  static fit(t){const k=CastlePlan.kept.get(t);if(k&&k.of===WM)return k.plan;const plan=CastlePlan.make(t);CastlePlan.kept.set(t,{of:WM,plan});return plan}
+  // (fitted to its land, once a world: the roads as the generator laid them, so it is the same whenever it is asked. A city's
+  // asked for while its works are still chosen (no bld: world/buildings.js Buildings#init asks for their spots), made again
+  // once they are: its room for the works it was given (Sunreach's brewery))
+  static fit(t){const k=CastlePlan.kept.get(t);if(k&&k.of===WM&&!(k.early&&t.bld))return k.plan;const city=CityPlan.on(t),plan=(city?CityPlan:CastlePlan).make(t);
+    CastlePlan.kept.set(t,{of:WM,plan,early:city&&!t.bld});return plan}
   // (the least box its keep may stand in, its sides on the slot grid: a tile of yard west and east of it, a slot's row north of it)
   static least(t){const k=centreBox(t),r=LOT_GRID.rows;return{x0:k.x-1,x1:k.x+k.n+(k.n&1),y0:t.ty+1-r*Math.ceil((k.n+1)/r),y1:t.ty+2}}
   // (a gate's tiles from a corner at least: CASTLE_PLANS.gate corner; a cut one's (c half tiles): past its cut's end and a tower)
@@ -79,8 +83,8 @@ class CastlePlan{
      (CASTLE_PLANS.like); where none does, the rows it favours, but one that needs its ground (need) only where its test
      passes; none favoured: A. 3, its neighbour: not the row of the nearest holding of its kind fitted before it, where
      another is left. 4, its seed picks among what is left, by their weights. among: how many it was picked among, before
-     its neighbour's was left out; pass: the rows whose tests passed) */
-  static choose(t){const K=CASTLE_PLANS,rows=K[t.kind]||{},use=(K.use[t.kind]||['A']).filter(k=>rows[k]);if(use.length<2)return Object.assign(use,{among:use.length,pass:[]});
+     its neighbour's was left out; pass: the rows whose tests passed. K, rows: a city's own, CITY_PLANS) */
+  static choose(t,K=CASTLE_PLANS,rows=K[t.kind]||{}){const use=(K.use[t.kind]||['A']).filter(k=>rows[k]);if(use.length<2)return Object.assign(use,{among:use.length,pass:[]});
     const L=CastlePlan.land(t),cu=holdingCulture(t),W=(K.like[cu]||{})[t.kind]||{},wt=k=>W[k]||K.pick.base,
       pass=k=>{const g=rows[k].land;return !!g&&g!=='open'&&CastlePlan.LAND[g](L)||(rows[k].folk||[]).includes(cu)},
       land=use.filter(pass),may=use.filter(k=>pass(k)||k==='A'||W[k]>0&&!rows[k].need),fav=may.filter(k=>W[k]>0),
@@ -245,8 +249,8 @@ class CastlePlan{
   // (is tile (x, y) one of its ward's own wall's, its gate's too)
   onWall(x,y){const W=this.wardWall();return !!W&&W.tiles.includes(y*MW+x)}
   // (its keep's picture, times its lot's size (gfx/structures.js lotK): CASTLE_PLANS.inner keep where its centre's lot l was laid
-  // out with a ward of its own (its record's, rec): it stands over its towers, §9 Q3)
-  static keepK(l){const I=CASTLE_PLANS.inner;return CASTLE_PLANS.on&&I&&I.on&&l.p&&l.p[12]>=0&&(CASTLE_PLANS.castle[l.p[0]]||{}).ward?I.keep:1}
+  // out with a ward of its own (its record's, rec): it stands over its towers, §9 Q3. A city's citadel: its own size)
+  static keepK(l){const I=CASTLE_PLANS.inner;return CASTLE_PLANS.on&&I&&I.on&&l.p&&l.p[12]>=0&&l.type!=='citadel'&&(CASTLE_PLANS.castle[l.p[0]]||{}).ward?I.keep:1}
   // (its postern, the seed's place (frac) along its back wall: off its corners and its keep's ward, dry land either side; -1: none)
   postern(frac){this.rec[13]=this.post=-1;if(!this.row.postern)return;const G=CASTLE_PLANS.gate,{x0,y0,x1,y1}=this.box,w=this.ward,f=(this.f+2)%4,ns=!(f&1),[ox,oy]=CastlePlan.OUT[f],c=this.cuts,h=CastlePlan.clear,cand=[],
       lo=ns?x0+h(f?c[3]:c[0]):y0+h(f===1?c[1]:c[0]),hi=ns?x1-h(f?c[2]:c[1]):y1-h(f===1?c[2]:c[3]);
