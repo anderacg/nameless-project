@@ -1152,7 +1152,19 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  - W7 642702b3 to 4577cae2 and B2 e3a1e2c4 to e2085774: the saves (the world, its holdings and plans are in them);
 //  - W8 1d4906f8 to cc90a715: the movers (their ways from the new places; bands 95 to 93, folk 12 to 11).
 //  Checked: with PLACE_FORT.cover 0 and CASTLE_PLANS.cover off all sixteen are as recorded before. Measured twice, the same)
-const EXPECT={W1:'eaaac575',W2:'67ff5efc',W3:'98937fcd',W4:'5345f7d6',W5:'2df10dd1',W6:'4dcf8cbb',W7:'4577cae2',W8:'cc90a715',B2:'e2085774'};
+// (W5 and W6 re-recorded 2026-12-09, on purpose (agent B1): the owner, "Can you improve the holding building styles and details?"
+//  (doc/BUILDINGS_DESIGN.md: the detail kit, engine/buildmodels.js PX.detailKit; the Vale and the League dressed with it, each lot
+//  its look number, world/lots.js lotVary; round 2: the culture's shutters kept, jetties, chimneys, cross-gables, wall tints,
+//  dark framing, each model's garden or goods, the map's lot dressing (gfx/structures.js lotDress), smoke from the chimneys).
+//  Art only, each value for that reason:
+//  - W5 2df10dd1 to 083fe248: the painted world (the Vale's and the League's holdings' buildings in their new looks, their lots
+//    dressed, the smoke at each sprite's own chimney);
+//  - W6 4dcf8cbb to e2d0efdd: the three views (e47cf1d8 3f6541a8 7249d1cd 3783cc8a f1e59e03 d15cce36 to 9ce1ca96 5e64b074 6b460571
+//    fcce7751 f1e59e03 d15cce36: the first two spots' holdings by day and night; the third, with none in view, unchanged).
+//  W1-W4, W7, W8, B2 and the sums unchanged (a lot's look number is a cache, l._vary, never saved; the dressing is never stored on
+//  a lot; the dressing's faces are free, with no footing points, so the march's footing is as before). Checked: with
+//  PX.BUILD_DETAIL.on false and the old smoke all as recorded before. Measured twice, the same)
+const EXPECT={W1:'eaaac575',W2:'67ff5efc',W3:'98937fcd',W4:'5345f7d6',W5:'083fe248',W6:'e2d0efdd',W7:'4577cae2',W8:'cc90a715',B2:'e2085774'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold

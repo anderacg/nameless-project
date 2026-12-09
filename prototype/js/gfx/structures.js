@@ -23,7 +23,7 @@ function lotSprite(t,l){
   const m=lotModel(t,l),N=m.cell;let cv=mkc(N,N,g=>{g.drawImage(m.img,0,0);if(m.snow)g.drawImage(m.snow.img,0,0)});
   if(l.st==='ruined')cv=charred(cv,l.seed);
   if(l._gimg&&l._gimg!==m.img)relot(l);
-  cv.flag=m.flag;cv.rot=l.st==='ruined'?null:m.rotors;cv.sh=l._sh=m.shadow;l._st=l.st;l._lv=l.lv;l._fort=F;l._yw=l.yaw;return l._s=cv;
+  cv.flag=m.flag;cv.ch=m.chimneys;cv.rot=l.st==='ruined'?null:m.rotors;cv.sh=l._sh=m.shadow;l._st=l.st;l._lv=l.lv;l._fort=F;l._yw=l.yaw;return l._s=cv;
 }
 // (its picture at the scene's finer resolution (render.js sceneRes, r px a game px): a holding's centre, at its own size, the same
 // model made r times finer, kept on its game-px picture, made ahead (LOT_AHEAD: a model takes tens of ms); every other building at
@@ -143,8 +143,64 @@ function drawLotGround(cam,V){
     // (each at its land's lift, as the land, its buildings and its herd are drawn: worldterrain.js liftAt; flat, the pen's animals stood
     //  above their fence on raised ground (the owner, 2026-11-16: "Why pasture animals are outside of fence"))
     for(const k in bldSpots(t)){const lv=bldLv(t,k);if(!lv)continue;const s=estateGround(t,k,lv);if(!s)continue;const p=bldSpots(t)[k],sx=Math.round(s.x-cam.x),sy=Math.round(s.y-cam.y-(typeof liftAt==='function'?liftAt(p.x,p.y):0));
-      const w=s.width/s.z,h=s.height/s.z;if(sx>VW||sy>VH||sx+w<0||sy+h<0)continue;ctx.drawImage(s,sx,sy,w,h);if(k==='farm')CropWind.draw(s,sx,sy)}}
+      const w=s.width/s.z,h=s.height/s.z;if(sx>VW||sy>VH||sx+w<0||sy+h<0)continue;ctx.drawImage(s,sx,sy,w,h);if(k==='farm')CropWind.draw(s,sx,sy)}
+    for(const d of lotDress(t)){const sx=Math.round(d.x-cam.x),sy=Math.round(d.y-cam.y-(typeof liftAt==='function'?liftAt(d.x+d.w/2,d.y+d.h):0));
+      if(sx>VW||sy>VH||sx+d.w<0||sy+d.h<0)continue;ctx.drawImage(d.cv,sx,sy,d.w,d.h)}}
 }
+/* the dressing round a holding's houses and shops on the map (the detail kit's, doc/BUILDINGS_DESIGN.md; the owner, 2026-12-09, to
+   their reference: no house on bare grass), in free tiles by it (no lot, no road nor its band, open land, not the frost): a house's
+   garden plot, its rows of crops or flowers in a rail fence or a clipped hedge, by its side (two tiles), behind it (its width) or
+   before it clear of its door, else a bench and a tub of flowers by its front; a shop's (INNER) barrels, crates and sacks by its side or before it. Only where its
+   culture's look has the kit (look.detail, with PX.BUILD_DETAIL on); a tile once given never given again. Drawn with the land under the
+   buildings (drawLotGround), from its lot's seed (no Math.random); kept for the holding until its built lots change, never on the
+   lots (W3). LOT_DRESS: its numbers (flower: a plot's chance of flower rows by rank; hedge: of a hedge round it; tub: a bench's tub)
+   and colours */
+const LOT_DRESS={on:true,z:2,flower:[.25,.5,.6],hedge:.35,tub:.6,
+  soil:['#7a5836','#5e4228'],crop:['#4e7a2e','#76a444'],bloom:['#d8584a','#f0d050','#e898b8','#f4f0e4','#9a7ad8'],hedge:['#2c5224','#447a30','#68a044'],
+  wood:['#c49a5e','#8e5c32','#5a3c22','#3a2a1a'],sack:['#dccaa0','#a8946a'],tub:'#8e5c32',shade:'rgba(20,16,10,.3)'};
+const DRESSED=new WeakMap();
+function lotDress(t){
+  const L=LOT_DRESS,lots=t.lots||[],key=lots.map(l=>l.st==='built'?l.id:'').join();const was=DRESSED.get(t);if(was&&was.key===key)return was.list;
+  const list=[],look=PX.MODEL_LOOK[holdingCulture(t)];DRESSED.set(t,{key,list});if(!L.on||!PX.BUILD_DETAIL.on||!look||!look.detail)return list;
+  const taken=new Set(),rank=LOT_RANK[t.kind]|0;
+  const free=(x,y)=>{if(taken.has(y*MW+x)||occAt(x,y)!==0)return false;const g=tAt(x,y);if(g!==T_OPEN&&g!==T_HILL)return false;const X=x*TILE,Y=y*TILE;
+    if(climAt(X+8,Y+8)==='frost')return false;for(const [a,b] of [[1,1],[14,1],[1,14],[14,14],[8,8]])if(RoadBand.at(X+a,Y+b))return false;return true};
+  for(const l of lots){if(l.st!=='built'||!l.type||(l.k!=='house'&&!INNER.includes(l.k)))continue;const h=(i,k)=>hash(l.seed%100003,i,k),fy=l.y+l.n-1,
+      sides=h(1,1)<.5?[l.x-1,l.x+l.n]:[l.x+l.n,l.x-1],at=(kind,x,y,w,hh,s)=>({kind,x,y,w,h:hh,s});let P=null;
+    if(l.k!=='house'){for(const x of sides)if(!P&&free(x,fy))P=at('goods',x,fy,1,1,x>l.x?1:-1);
+      for(const x of h(8,1)<.5?[l.x,l.x+l.n-1]:[l.x+l.n-1,l.x])if(!P&&free(x,fy+1))P=at('goods',x,fy+1,1,1,0)}
+    else{for(const x of sides)if(!P&&free(x,fy)&&free(x,fy-1))P=at('garden',x,fy-1,1,2);
+      if(!P&&Array.from({length:l.n},(_,i)=>l.x+i).every(x=>free(x,l.y-1)))P=at('garden',l.x,l.y-1,l.n,1);
+      if(!P&&l.n>1){const m=lotQuiet(t,l),dt=m.door?l.x+Math.floor(m.door.x*l.n/m.cell):-1;for(let x=l.x;x<l.x+l.n;x++)if(!P&&m.door&&x!==dt&&free(x,fy+1))P=at('garden',x,fy+1,1,1)}// (before it, clear of its door)
+      for(const x of sides)if(!P&&free(x,fy))P=at('bench',x,fy,1,1,x>l.x?1:-1)}
+    if(!P)continue;for(let y=P.y;y<P.y+P.h;y++)for(let x=P.x;x<P.x+P.w;x++)taken.add(y*MW+x);
+    list.push(Object.assign(P,{x:P.x*TILE,y:P.y*TILE,w:P.w*TILE,h:P.h*TILE,cv:dressPic(P,h,rank),lot:l.id}))}
+  return list}
+// (a lot's model, its yaw as it was: lotSpec settles a lot's yaw (saved) when first drawn, never for the dressing's sake)
+function lotQuiet(t,l){const had=Object.prototype.hasOwnProperty.call(l,'yaw'),y=l.yaw;try{return lotModel(t,l)}finally{if(had)l.yaw=y;else delete l.yaw}}
+// (its picture, LOT_DRESS.z fine px a game px; s: the side its building stands on, -1 its left, 1 its right, 0 above it)
+function dressPic(P,h,rank){const L=LOT_DRESS,z=L.z,W=P.w*TILE*z,H=P.h*TILE*z;return mkc(W,H,g=>{const f=(c,a,b,w,hh)=>rect(g,c,a,b,w||1,hh||1),sh=(a,b,w,hh)=>{g.fillStyle=L.shade;g.fillRect(a,b,w,hh)};
+  if(P.kind==='goods'){// barrels, crates and sacks by its wall (or before it), each its shadow under it
+    const kinds=['barrel','crate','barrel','sack','crate'],n=3+Math.floor(h(2,1)*2),x0=P.s>0?3:P.s<0?W-11:W/2-7;
+    for(let i=0;i<n;i++){const k=kinds[(i+Math.floor(h(3,i)*5))%5],bx=x0+(i%2?(P.s<0?-7:7):0),by=(P.s?H-12:12)-Math.floor(i/2)*7+(i%2?(P.s?-3:3):0);sh(bx-1,by+7,9,2);
+      if(k==='barrel'){f(L.wood[1],bx,by+1,7,6);f(L.wood[0],bx+1,by,5,2);f(L.wood[3],bx,by+2,7,1);f(L.wood[3],bx,by+5,7,1);f(L.wood[2],bx+5,by+1,1,6)}
+      else if(k==='crate'){f(L.wood[2],bx,by,7,7);f(L.wood[0],bx+1,by+1,5,5);f(L.wood[1],bx+1,by+3,5,1);f(L.wood[1],bx+3,by+1,1,5)}
+      else{f(L.sack[1],bx+1,by+1,6,6);f(L.sack[0],bx+1,by+1,5,5);f(L.sack[1],bx+3,by,2,1)}}
+    return}
+  if(P.kind==='bench'){// a bench by the house's front, now and then a tub of flowers
+    const bx=P.s>0?2:W-16;sh(bx,H-8,14,2);f(L.wood[2],bx+1,H-10,2,3);f(L.wood[2],bx+11,H-10,2,3);f(L.wood[0],bx,H-12,14,2);f(L.wood[1],bx,H-10,14,1);
+    if(h(4,1)<L.tub){const tx=P.s>0?W-10:3;f(L.tub,tx,H-12,7,5);f(L.crop[0],tx,H-15,7,3);for(let i=0;i<4;i++)f(L.bloom[Math.floor(h(5,i)*5)],tx+1+i*2-(i>1?1:0),H-16+(i%2),1,1)}return}
+  // a garden plot: soil in rows of crops or flowers, round it a rail fence with a gate, or a clipped hedge
+  const x0=3,x1=W-4,y0=6,y1=H-4,fl=h(6,1)<L.flower[rank],hg=h(7,1)<L.hedge;f(L.soil[1],x0,y0,x1-x0+1,y1-y0+1);
+  for(let y=y0+2,r=0;y<y1-1;y+=4,r++){const bloom=fl&&r%2===0;f(L.soil[0],x0+1,y+2,x1-x0-1,1);for(let x=x0+2;x<x1-1;x++){const q=h(x,y);if(q<.15)continue;f(L.crop[q<.5?0:1],x,y,1,2);
+    if(bloom&&q>.55)f(L.bloom[Math.floor(h(r,8)*5+(q>.85?1:0))%5],x,y,1,1);else if(!bloom&&q>.8)f(L.crop[1],x,y-1,1,1)}}
+  if(hg){const c=L.hedge;for(const [a,b,w,hh] of [[x0-2,y0-3,x1-x0+5,4],[x0-2,y0,3,y1-y0+3],[x1,y0,3,y1-y0+3]]){f(c[0],a,b,w,hh);f(c[1],a,b,w,hh-1);for(let i=0;i<w;i++)if(h(a+i,b+9)<.5)f(c[2],a+i,b,1,1);sh(a,b+hh,w,1)}
+    for(const a of [x0-2,x1])for(let b=y0;b<y1;b++)if(h(a,b+3)<.3)f(c[2],a+1,b,1,1);f(c[0],x0-2,y1+1,3,2);f(c[0],x1,y1+1,3,2);return}
+  const F=PEN_FENCE,mid=(x0+x1)>>1;
+  for(const [a,b,w] of [[x0-1,y0-1,x1-x0+3],[x0-1,y1+1,mid-3-x0+1],[mid+3,y1+1,x1-mid-1]]){f(F.rail[0],a,b,w,1);f(F.rail[1],a,b+1,w,1);sh(a,b+2,w,1)}
+  for(const a of [x0-1,x1+1]){f(F.rail[0],a,y0-1,1,y1-y0+3);f(F.rail[1],a+1,y0,1,y1-y0+2)}
+  for(let a=x0-1;a<=x1+1;a+=F.post)for(const b of [y0-1,y1+1])if(b===y0-1||a<mid-3||a>mid+3){f(F.posts[0],a,b-2,1,4);f(F.posts[1],a+1,b-2,1,4);f(F.cap,a,b-2,2,1)}
+  for(const a of [x0-1,x1+1])for(let b=y0-1;b<=y1+1;b+=F.post){f(F.posts[0],a,b-2,1,4);f(F.cap,a,b-2,2,1)}})}
 // the buildings themselves among the parties, each by its front edge: every holding's (HoldingObject draw, estates.js)
 function lotEnts(ents,cam,V){for(const t of TOWNS)t.draw(ents,cam,V)}
 // one holding's buildings; the centre flies the owner's flag and carries the name

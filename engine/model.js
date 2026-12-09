@@ -101,6 +101,9 @@
   // (a culture's material that takes a built-in one's texture, its own colours kept: its walls coursed as stone, its roof tiled)
   const TEX=Object.assign({},(PX.MODEL_EXTRA||{}).textures);
   let RAMP=null;const ramps=()=>RAMP||(RAMP=Object.assign({},...Object.keys(BASE).map(k=>({[k]:PX.ramp(BASE[k]).map(hx)})),...Object.keys(FIXED).map(k=>({[k]:FIXED[k].map(hx)}))));
+  /* a roof's or a wall's other colours (the detail kit, buildmodels.js PX.BUILD_DETAIL: a roof's or a box's alt): its material and texture kept, its
+     ramp this one (PX.MODEL_EXTRA.alts {material: {alt: [4 colours]}}) */
+  const ALTS=(PX.MODEL_EXTRA||{}).alts||{},ALTRP={},ALTR=(m,a)=>{const k=m+'/'+a;if(k in ALTRP)return ALTRP[k];return ALTRP[k]=ALTS[m]&&ALTS[m][a]?ALTS[m][a].map(hx):null};
   PX.MODEL_MAT=Object.keys(BASE).concat(Object.keys(FIXED));const MATI=Object.fromEntries(PX.MODEL_MAT.map((k,i)=>[k,i]));
   // the light: from the upper left of the screen (west, a little north, high). Walls and roofs read it on their own scales: a wall
   // lit (west), in the half light (south), in shade (east); a roof slope lit (north, west), mid (south), shade (east)
@@ -130,7 +133,7 @@
   function wall(F,G,U0,V0,U1,V1,z0,z1,o){const a=G.W(U0,V0,z0),b=G.W(U1,V1,z0),e=nrm(sub(b,a));
     face(F,[a,b,G.W(U1,V1,z1),G.W(U0,V0,z1)],Object.assign({cls:'wall',O:a,eu:e,su:1/G.step,ev:[0,0,1],fw:Math.hypot(b[0]-a[0],b[1]-a[1])/G.step,fh:z1-z0},o))}// (its length as drawn: a wall running in depth is shortened by the camera)
   // a box: its four walls (named S, N, E, W) and, unless roofed, its top
-  function box(F,G,p,B){const {U0,U1,V0,V1,Z0,Z1}=B,o=(side,out)=>({mat:p.wall,name:p.name+'.'+side,frame:p.frame,foot:p.foot,rail:p.rail,out:G.dir(...out),hz:Z1-Z0,part:p.name,flat:p.flat,cap:p.cap,fine:p.thin||p.fine||U1-U0<=1||V1-V0<=1});
+  function box(F,G,p,B){const {U0,U1,V0,V1,Z0,Z1}=B,o=(side,out)=>({mat:p.wall,name:p.name+'.'+side,frame:p.frame,fpat:p.fpat,alt:p.alt,foot:p.foot,rail:p.rail,out:G.dir(...out),hz:Z1-Z0,part:p.name,flat:p.flat,cap:p.cap,fine:p.thin||p.fine||U1-U0<=1||V1-V0<=1});
     wall(F,G,U0,V1,U1,V1,Z0,Z1,o('S',[0,1]));wall(F,G,U1,V0,U0,V0,Z0,Z1,o('N',[0,-1]));wall(F,G,U1,V1,U1,V0,Z0,Z1,o('E',[1,0]));wall(F,G,U0,V0,U0,V1,Z0,Z1,o('W',[-1,0]));
     if(p.top)face(F,[G.W(U0,V0,Z1),G.W(U1,V0,Z1),G.W(U1,V1,Z1),G.W(U0,V1,Z1)],{cls:p.topCls||'top',mat:p.topMat||p.wall,out:[0,0,1],O:G.W(U0,V1,Z1),eu:G.dir(1,0),su:1/G.step,ev:G.dir(0,-1),fw:U1-U0,fh:V1-V0,part:p.name,flat:p.flat,ts:p.topShade|0,fine:p.thin||p.fine||U1-U0<=1||V1-V0<=1})}
   // a prism: a wall on each edge of its convex plan (named by the edge's number) and its top: a wall that runs aslant
@@ -143,14 +146,14 @@
   // where a house shares its wall with the next), e its lip (px), R its rise
   function roof(F,G,r,B,bp){
     const au=(r.axis||'u')==='u',[A0,A1,B0,B1]=au?[B.U0,B.U1,B.V0,B.V1]:[B.V0,B.V1,B.U0,B.U1],P=au?(a,b,z)=>G.W(a,b,z):(a,b,z)=>G.W(b,a,z);
-    const D=(da,db)=>au?G.dir(da,db):G.dir(db,da),o=Math.round((r.o==null?1:r.o)*G.sc.o),ov=r.ov==null?o:Math.round(r.ov*G.sc.o),e=r.lip==null?1:r.lip,zt=B.Z1,R=G.Z(r.rise||4),m=r.mat,Bm=(B0+B1)/2,sd={mat:m,part:bp.name,rf:r};
+    const D=(da,db)=>au?G.dir(da,db):G.dir(db,da),o=Math.round((r.o==null?1:r.o)*G.sc.o),ov=r.ov==null?o:Math.round(r.ov*G.sc.o),e=r.lip==null?1:r.lip,zt=B.Z1,R=G.Z(r.rise||4),m=r.mat,Bm=(B0+B1)/2,sd=Object.assign({mat:m,part:bp.name,rf:r},r.alt?{alt:r.alt}:null);
     const name=side=>bp.name+'.'+(au?{a0:'W',a1:'E',b0:'N',b1:'S'}:{a0:'N',a1:'S',b0:'W',b1:'E'})[side],wallOf=side=>F.find(f=>f.name===name(side)&&!f.gable)||{mat:bp.wall,cls:'wall',name:name(side)};
     const slope=(pts,out,O,eu)=>face(F,pts,Object.assign({cls:'roof',out,O,eu:nrm(sub(eu,O)),su:1/G.step,ev:null,prio:2},sd));
     const lip=(a,b,out)=>e&&face(F,[sub(a,[0,0,e]),sub(b,[0,0,e]),b,a],Object.assign({cls:'lip',out,O:a,eu:nrm(sub(b,a)),su:1/G.step,ev:[0,0,1],prio:3},sd));
     const gableEnd=(a,side)=>face(F,[P(a,B0,zt),P(a,B1,zt),P(a,Bm,zt+R)],Object.assign({},wallOf(side),{out:D(side==='a0'?-1:1,0),gable:true}));
     const up=(da,db)=>{const h=D(da,db);return[h[0],h[1],1]};
     // (its walls darker in a band under the eaves, where the lip shades them)
-    if(r.form!=='flat')for(const f of F)if(f.part===bp.name&&f.cls==='wall'&&!f.gable&&!(r.form==='leaf'&&(f.name===name('a0')||f.name===name('a1'))))f.ae=f.hz-Math.max(1,Math.min(3,o+e));
+    if(r.form!=='flat')for(const f of F)if(f.part===bp.name&&f.cls==='wall'&&!f.gable&&!(r.form==='leaf'&&(f.name===name('a0')||f.name===name('a1')))){f.ae=f.hz-Math.max(1,Math.min(3,o+e));if(r.es){f.ae=Math.min(f.ae,f.hz-G.Z(r.es));f.aed=f.hz-Math.max(1,G.Z(r.es)/2)}}
     if(r.form==='flat'){const t=Math.min(A1-A0,B1-B0)<6?0:r.parapet||0;// (too small for a parapet to leave a roof inside it: none)
       face(F,[P(A0,B0,zt),P(A1,B0,zt),P(A1,B1,zt),P(A0,B1,zt)],Object.assign({},sd,{cls:'floor',out:[0,0,1],O:P(A0,B1,zt),eu:D(1,0),su:1/G.step,ev:D(0,-1),fw:A1-A0,fh:B1-B0,mat:r.mat||bp.wall}));
       if(t){const pz=G.Z(t)||1,pm=r.pmat||bp.wall,q=(a0,a1,b0,b1)=>au?{U0:a0,U1:a1,V0:b0,V1:b1}:{U0:b0,U1:b1,V0:a0,V1:a1};
@@ -322,6 +325,16 @@
   // (a deck's flagstones: a stone top big enough to stand on, a shade under its merlons' tops)
   const STONY={stone:1,darkstone:1,sandstone:1},deck=f=>f.fw==null||f.fw>=6&&f.fh>=12;
   const flag=(m,iu,iv,b,sd)=>{const [x,r,k]=pieceAt(iu,iv,GRAIN.flag[0],GRAIN.flag[1],sd+11);return[m,cl(r===0||x===0?b+2:b+1+(k<.3?1:0))]};
+  /* timber framing patterns (the detail kit, buildmodels.js PX.detailKit; the owner, 2026-12-09: "improve the holding building styles
+     and details", half-timbered with dark beams on pale plaster): a framed wall's part.fpat, in each bay between its posts (x across
+     the bay from its post, iv up from the foot, P the bay's width, rail the cross-beam's row): cross, a St Andrew's cross under the
+     rail and over it; chevron, braces rising to the middle of each bay over the rail; close, studs every 3 px; square, a mid post in
+     each panel; post, the end bays' braces as before. Each a tone deeper than the plain frame. Grain 2 only; a wall without fpat as
+     before */
+  const FRAME_PAT={cross:(x,y,P,r,hz)=>{const lo=y<r-1,h=lo?r-1:hz-r-1,yy=lo?y:y-r-1,d=P*yy/Math.max(1,h);return yy>=0&&(Math.abs(x-d)<.9||Math.abs(P-1-x-d)<.9)},
+    chevron:(x,y,P,r,hz)=>{if(y<=r)return false;const yy=y-r-1,h=Math.max(1,hz-r-3),d=P/2*yy/h;return Math.abs(x-d)<.9||Math.abs(P-1-x-d)<.9},
+    close:(x,y,P,r)=>y!==r&&x%3===1,square:(x,y,P,r,hz)=>Math.abs(x-(P-1)/2)<.6||y===Math.floor(r/2)||y===Math.floor((hz+r)/2)};
+  const null_frame=(f,m,u,iu,iv,b,sd,wx,h,g)=>{const t=wallFine(TEX[m]||m,m,f,u,iu,iv,b,sd,wx,h);return t||[m,cl(b+(h<.07?1:h>.96?-1:0)+wx)]};
   function texel(f,u,v,b,sd,g){const m=f.mat,iu=Math.floor(u),iv=Math.floor(v),h=H(iu,iv,sd+f.sd),sp=h<.07?1:h>.96?-1:0;
     if(f.plain)return[m,iv===0&&f.cls==='wall'?cl(b+1):b];// (a face in one tone, its foot a tone deeper: a parapet's inner face, too small for courses)
     {const tx=TEX[m]||m;if(CLOTH[tx])return clothTexel(f,u,v,b,sd,m,tx,iu,iv,h)}// (a tent's cloth: folds and sags, no courses or speckle)
@@ -363,16 +376,19 @@
       return[m,cl(b-1+sp+(f.ts|0))]}
     // walls: the chimney's cap, the band of shade under the eaves, the footing, weathering at the foot, the frame, the wall's courses
     if(f.cap&&v>=f.hz-1)return[m,0];
-    if(f.ae!=null&&v>=f.ae&&!f.gable)return[f.frame&&(u<1||u>=f.fw-1)?f.frame:m,cl(b+1)];
+    if(f.ae!=null&&v>=f.ae&&!f.gable)return[f.frame&&(u<1||u>=f.fw-1)?f.frame:m,cl(b+1+(f.aed!=null&&v>=f.aed?1:0))];
     if(f.foot&&g>1&&v<2)return[f.foot,cl(b+(iv?0:1)+((iu+iv*3)%6===0?1:0))];// (its footing two courses)
     if(f.foot&&v<1)return[f.foot,cl(b+1+(iu%3===0?1:0))];
     const wx=v<2&&H(iu,iv,sd+6)<.22?1:0;// (weathering at the foot)
     if(f.frame&&!f.gable&&g>1){const w=f.fw,P=w>=16&&f.hz>=10?Math.max(8,Math.round(w/Math.round(w/GRAIN.post))):99,rail=f.hz>=14?Math.floor(f.hz/2):-1,pu=u-Math.floor(u/P)*P,bh=rail-1;
-      if(u<2||u>=w-2||(P<99&&pu<2&&u<w-4)||iv===rail||iv===rail-1)return[f.frame,iv===rail-1?cl(b+1):b];// posts and the cross-beam, 2 px
-      if(P<99&&bh>=6&&iv<bh){const d=(P-2)*iv/bh;if(u<P&&Math.abs(u-2.5-d)<1||u>=w-P&&Math.abs(w-2.5-u-d)<1)return[f.frame,b]}}// a brace in each end bay, under the beam
+      const fb=f.fpat?cl(b+1):b;// (the kit's framing a tone deeper: dark beams on pale plaster)
+      if(u<2||u>=w-2||(P<99&&pu<2&&u<w-4)||iv===rail||iv===rail-1)return[f.frame,iv===rail-1?cl(fb+1):fb];// posts and the cross-beam, 2 px
+      if(f.fpat&&P<99){const k=FRAME_PAT[f.fpat],x=pu-2,in_=u>=2&&u<w-2;if(k&&in_&&k(x,iv,P-2,rail,f.hz))return[f.frame,fb];if(k)return null_frame(f,m,u,iu,iv,b,sd,wx,h,g)}
+      if(P<99&&bh>=6&&iv<bh){const d=(P-2)*iv/bh;if(u<P&&Math.abs(u-2.5-d)<1||u>=w-P&&Math.abs(w-2.5-u-d)<1)return[f.frame,fb]}}// a brace in each end bay, under the beam
     else if(f.frame&&!f.gable){const w=f.fw,P=w>=9&&f.hz>=7?Math.max(4,Math.round(w/Math.round(w/5))):99,rail=f.hz>=8?Math.floor(f.hz/2):-1,pu=u-Math.floor(u/P)*P;
       if(u<1||u>=w-1||(P<99&&pu<1&&u<w-2)||iv===rail)return[f.frame,b];// posts and the cross-beam
       if(rail>0&&f.hz>=14&&iv<rail&&P<99&&(u<P&&Math.floor(u)===iv+1||u>w-P&&Math.floor(w-1-u)===iv+1))return[f.frame,cl(b+1)]}// braces
+    if(f.frame&&f.gable&&f.fpat&&g>1){const x=Math.abs(u-f.fw/2);if(iv<2||x<1||x>1&&Math.abs(x-(f.fw*.28-iv*.8))<.8)return[f.frame,iv<1?cl(b+2):cl(b+1)]}// (a framed gable (FRAME_PAT): its tie beam, king post and struts)
     if(f.frame&&f.gable&&Math.abs(u-f.fw/2)<(g>1?1:.5))return[f.frame,b];
     if(g>1){const t=wallFine(TEX[m]||m,m,f,u,iu,iv,b,sd,wx,h);if(t)return t}
     switch(TEX[m]||m){
@@ -441,7 +457,8 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
      one over a flower box (6 x 6), lancets, a rose's tracery, a barn's braced doors, a gate's and an open arch's rim two px.
      null: none of its own, its rows doubled */
   const FINE=new Map(),rowsOf=(n,f)=>Array.from({length:n},(_,r)=>f(r)),rp=(ch,n)=>ch.repeat(n);
-  function fineRows(kind){if(FINE.has(kind))return FINE.get(kind);const R=DECAL[kind],w=R[0].length,h=R.length;let out=null;
+  const FINEX=Object.assign({},(PX.MODEL_EXTRA||{}).fine);
+  function fineRows(kind){if(FINE.has(kind))return FINE.get(kind);if(FINEX[kind]){FINE.set(kind,FINEX[kind]);return FINEX[kind]}const R=DECAL[kind],w=R[0].length,h=R.length;let out=null;
     const lights=r=>'t'+(r===2?'Gg':'gg')+'ww'+(r===2?'Gg':'gg')+'t';
     if(kind==='Barn'){const W=2*w,Hh=2*h,m=W>>1;out=gen(W,Hh,(c,r)=>{if(r>=Hh-2)return'p';if(r<2||c<2||c>=W-2||c===m-1||c===m||r===m-1||r===m)return't';const lc=c<m?c-2:W-3-c,y=Hh-3-r;return Math.abs(lc-y*(m-4)/(Hh-5))<1?'t':(lc>>1)%2?'e':'d'})}
     else if(kind==='Gate')out=archOf(2*w,2*h,true,2,4);else if(kind==='Arch')out=archOf(2*w,2*h,false,2);
@@ -480,9 +497,12 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
     // (a rotor (a mill's sails, its wheel): drawn apart by the game, turning (m.rotors); here only its ghost, a disc in its plane the
     // fit counts and nothing draws, so the building is the same size with or without it)
     if(p.k==='rotor'){const [u,v]=p.at,r=p.r,f=(p.face|0)%2,w=p.dv||1;out.push({k:'box',name:p.name+'g',u:f?[u,u+w]:[u-r,u+r],v:f?[v-r,v+r]:[v,v+w],z:[p.z-r,p.z+r],wall:'timber',thin:true,ghost:true});continue}
-    if(p.k!=='prop'){out.push(p);continue}const f=p.face|0,[au,av]=p.at;
+    if(p.k!=='prop'){out.push(p);continue}const f=p.face|0,[au,av]=p.at,k0=out.length;
     PROP[p.type].forEach((q0,i)=>{const q=sized(q0,p.s||1,p.lift||0);const [cu,cv]=rotP(f,q.c||[0,0]),c=[au+cu,av+cv],n=(p.name||'prop')+'.'+i;
-      if(q.k==='tower')out.push(Object.assign({},q,{name:n,c}));else{const [w,d]=f%2?[q.d,q.w]:[q.w,q.d];out.push(Object.assign({},q,{name:n,u:[c[0]-w/2,c[0]+w/2],v:[c[1]-d/2,c[1]+d/2]}))}})}return out}
+      if(q.k==='tower')out.push(Object.assign({},q,{name:n,c}));else{const [w,d]=f%2?[q.d,q.w]:[q.w,q.d];out.push(Object.assign({},q,{name:n,u:[c[0]-w/2,c[0]+w/2],v:[c[1]-d/2,c[1]+d/2]}))}});if(p.free)for(let i=k0;i<out.length;i++)out[i].free=p.free}return out}
+  // (a part's free group: dressing beside a building (p.free, the detail kit's garden, hedge, goods), drawn but never in the fit, so
+  // the building the size it is without it; a group running out of the cell dropped whole. Its key with a cluster's building prefix)
+  const freeKey=p=>{const m=/^([qm]\d+)\./.exec(p.name||'');return(m?m[1]:'')+'|'+p.free};
 
   /* the model's faces at a scale of the fit */
   function build(spec,sc){const yaw=((spec.yaw|0)%8+8)%8,G=grid(yaw,sc),F=[],boxes={},parts=expand(spec.parts),base=[],beds=[],rect=(B)=>[G.W(B.U0,B.V0,0),G.W(B.U1,B.V0,0),G.W(B.U1,B.V1,0),G.W(B.U0,B.V1,0)];
@@ -503,7 +523,7 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
         box(F,G,{name:p.name||'chimney',wall:p.mat||'stone',top:true,topMat:'iron',cap:true},{U0,U1:Math.max(U0+1,G.U(cu+h)),V0,V1:Math.max(V0+1,G.V(cv+hd)),Z0:G.Z(p.z[0]),Z1:G.Z(p.z[1])})}
       // (each face its building, the part's dw or its roof's box's: for the tests and the game to tell its buildings' pixels)
       const dw=p.dw!=null?p.dw:p.on?(parts.find(q=>q.name===p.on)||{}).dw:undefined;
-      for(let i=n0;i<F.length;i++){if(F[i].sd==null)F[i].sd=(i*7)%97;if(F[i].dw==null)F[i].dw=dw;if(p.ghost)F[i].ghost=true}}
+      for(let i=n0;i<F.length;i++){if(F[i].sd==null)F[i].sd=(i*7)%97;if(F[i].dw==null)F[i].dw=dw;if(p.ghost)F[i].ghost=true;if(p.free)F[i].free=freeKey(p)}}
     return{F,G,yaw,parts,base,beds}}
   // how much room it takes on screen (its points' extent)
   function extent(F){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const f of F)for(const p of f.P){const y=p[1]-p[2];if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(y<y0)y0=y;if(y>y1)y1=y}return[x1-x0,y1-y0]}
@@ -578,7 +598,7 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
         dk=dc.id;step=ch==='p'&&dv===0;SC[q]=ch.charCodeAt(0);break}}}
       SU[q]=u;SV[q]=v;SZ[q]=PT[q*3+2];SB[q]=b;
       if(!dk)[mat,t]=texel(f,u,f.vo?v+f.vo:v,b,sd,GR);
-      SM[q]=MATI[mat];const c=RP[mat][Math.max(0,Math.min(3,t))];col[q*3]=c[0];col[q*3+1]=c[1];col[q*3+2]=c[2];A[q]=1;DEC[q]=dk;FL[q]=f.flat?1:f.fine?2:0;
+      SM[q]=MATI[mat];const c=(f.alt&&mat===f.mat&&ALTR(mat,f.alt)||RP[mat])[Math.max(0,Math.min(3,t))];col[q*3]=c[0];col[q*3+1]=c[1];col[q*3+2]=c[2];A[q]=1;DEC[q]=dk;FL[q]=f.flat?1:f.fine?2:0;
       if(f.cls==='wall'&&!f.flat&&PT[q*3+2]<1)GZ[q]=step?2:1}
     return{F,G,M,ox,oy,col,A,DEC,FL,GZ,yaw,N,base,beds,fid,SU,SV,SZ,SB,SC,SM,DP:depth}
   }
@@ -619,13 +639,13 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
       for(let h=0;h<q.length;h++){const i=q[h],x=i%N,y=(i/N)|0;if(d[i]>=lim)continue;for(const [ax,ay] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+ax,Y=y+ay,j=Y*N+X;if(X<0||Y<0||X>=N||Y>=N||d[j]<=d[i]+1)continue;d[j]=d[i]+1;q.push(j)}}return d};
     const db=bfs(i=>B[i],Dc+1),out=bfs(i=>db[i]>Dc||i%N===0||i%N===N-1||i<N||i>=N*N-N,Dc+3),dist=new Int16Array(N*N);for(let i=0;i<N*N;i++)dist[i]=db[i]>Dc?99:Math.max(0,Dc+1-out[i]);
     const P=new Uint8Array(N*N);for(const d of doors){for(let y=d.y;y<Math.min(N,d.y+(N>=32?9:5));y++)for(let x=d.x-1;x<=d.x+(N>=32?1:0);x++)if(x>=0&&x<N&&y>=0&&(Math.abs(x-d.x)<1||H(x,y,sd+3)<.7))P[y*N+x]=1}
-    const C=new Uint8Array(N*N);for(const b of R.beds)fillPoly(C,N,b.pts.map(sh),b.mat==='water'?2:1);
+    const C=new Uint8Array(N*N);for(const b of R.beds)fillPoly(C,N,b.pts.map(sh),b.mat==='water'?2:b.mat==='flower'?3:1);
     const RP=ramps(),E=(cob?COBBLE:EARTH)[env].map(hx),Ea=EARTH[env].map(hx);
     // (it thins out over the cell's last two pixels: never a straight edge along the cell)
     const rim=(x,y)=>{const e=Math.min(x,y,N-1-x,N-1-y);return e>1||H(x,y,sd+9)<(e?.6:.3)};
     const c=PX.canvas(N,N,g=>{const im=g.createImageData(N,N),o=im.data,put=(i,c)=>{o[i*4]=c[0];o[i*4+1]=c[1];o[i*4+2]=c[2];o[i*4+3]=255};
       for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x,d=dist[i],h=H(x,y,sd);if(!rim(x,y)&&!body[i])continue;
-        if(C[i]){put(i,C[i]===2?RP.water[(x+y)%5?1:0]:y%2?RP.soil[1]:RP.crop[h<.3?2:1]);continue}// beds in rows, a race of water
+        if(C[i]){put(i,C[i]===2?RP.water[(x+y)%5?1:0]:C[i]===3?(h<.42?RP.flower[h<.14?0:h<.28?1:2]:h<.5?RP.gold[1]:RP.crop[h<.8?1:2]):y%2?RP.soil[1]:RP.crop[h<.3?2:1]);continue}// beds in rows, a race of water, flowers among greens
         const yard=d<=D||(d<=D+2&&h<(D+2.6-d)/3.2);if(!yard&&!P[i])continue;
         if(!P[i]&&d>D-1&&env!=='desert'&&env!=='frost'&&H(x,y,sd+1)<.28){put(i,T[h<.5?1:2]);continue}// grass poking in at its edge
         if(P[i]&&!yard){put(i,Ea[h<.5?0:1]);continue}// the path from the door
@@ -656,7 +676,11 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
     // over never draws the building smaller than its other facings)
     // (the scale kept by the spec as it is fitted, at detail 0, so its finer picture takes the scale its coarse one found, never searched
     //  again; a spec of one facing kept by that facing)
-    const yaws=spec.fitYaws||[spec.yaw|0],at=y=>y===(spec.yaw|0)?spec:Object.assign({},spec,{yaw:y}),fits=R=>{clean(R);const b=bnd(R);return b.x1-b.x0+1<=fit0&&b.y1-b.y0+1<=fit0},key=JSON.stringify(Object.assign({},spec,{yaw:yaws.length>1?0:spec.yaw|0,snow:0,detail:0}));
+    // (fitted and placed without its free groups (freeKey), then drawn with them; a part p.stand only stands in for the fit (what
+    // the dressing took the place of), never drawn)
+    const free=spec.parts&&spec.parts.some(p=>p.free||p.stand),bare=free?Object.assign({},spec,{parts:spec.parts.filter(p=>!p.free)}):spec,
+      drawn=free?Object.assign({},spec,{parts:spec.parts.filter(p=>!p.stand)}):spec;
+    const yaws=spec.fitYaws||[spec.yaw|0],at=y=>y===(spec.yaw|0)?bare:Object.assign({},bare,{yaw:y}),fits=R=>{clean(R);const b=bnd(R);return b.x1-b.x0+1<=fit0&&b.y1-b.y0+1<=fit0},key=JSON.stringify(Object.assign({},spec,{yaw:yaws.length>1?0:spec.yaw|0,snow:0,detail:0}));
     let sc=key&&FITS.get(key),R,bx,last=null;
     // (the fit's next choice when the pixels run over its points, up to three; then smaller all over. Its own facing's pixels at the
     // scale it ends on, already drawn and cleaned for the test, kept (last): never drawn again, the same pixels)
@@ -667,11 +691,18 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
         test=y=>{const r=render(at0(y),sc),ok=fits(r);if(y===(spec.yaw|0)&&DK===1)last={sc,r};return ok};
       sc=next()||SCALES[SCALES.length-1];
       for(let k=0;k<12;k++){if(yaws.every(test)||sc.u<.2)break;sc=(k<3&&next())||{u:sc.u*.92,v:sc.v*.92,z:sc.z*.92,o:0}}if(key){if(FITS.size>2000)FITS.clear();FITS.set(key,sc)}}
-    if(last&&last.sc===sc)R=last.r;else{R=render(spec,DK>1?{u:sc.u*DK,v:sc.v*DK,z:sc.z*DK,o:(sc.o||0)*DK}:sc);clean(R)}bx=bnd(R);
+    const SK=DK>1?{u:sc.u*DK,v:sc.v*DK,z:sc.z*DK,o:(sc.o||0)*DK}:sc;
+    if(last&&last.sc===sc)R=last.r;else{R=render(bare,SK);clean(R)}bx=bnd(R);
+    // (its free groups (the dressing) drawn now; one with a pixel out of the cell, its outline's px kept, dropped whole)
+    if(free){const cw=bx.x1-bx.x0+1,dx=bx.x0-1-Math.floor((fit-cw)/2),dy=bx.y1-(N-2),out=new Set();R=render(drawn,SK);clean(R);
+      for(let q=0;q<R.M*R.M;q++){const f=R.A[q]&&R.F[R.fid[q]];if(!f||!f.free||out.has(f.free))continue;const x=q%R.M-dx,y=(q/R.M|0)-dy;if(x<1||y<1||x>N-2||y>N-2)out.add(f.free)}
+      if(out.size){R=render(Object.assign({},spec,{parts:drawn.parts.filter(p=>!p.free||!out.has(freeKey(p)))}),SK);clean(R)}}
     const {M,A,col,DEC,FL,GZ,F}=R,cw=bx.x1-bx.x0+1,dx=bx.x0-1-Math.floor((fit-cw)/2),dy=bx.y1-(N-2);
     // the picture: the body and its navy outline round it (not round what lies low and flat: fences, beds), cropped to the cell
     const img=PX.canvas(N,N),g=img.getContext('2d', { willReadFrequently: true }),im=g.createImageData(N,N),D=im.data,body=new Uint8Array(N*N),fine=new Uint8Array(N*N),gap=new Uint8Array(N*N),gz=new Uint8Array(N*N),nv=hx(NAVY);
-    const I={F,fi:new Int16Array(N*N).fill(-1),u:new Float32Array(N*N),v:new Float32Array(N*N),z:new Float32Array(N*N),b:new Uint8Array(N*N),ch:new Uint8Array(N*N),m:new Uint8Array(N*N),dp:new Float32Array(N*N)},
+    // (the faces for the game (px.F): the dressing's (free) without their points, so never a building's footing nor its offset
+    // (march.js modelFooting, modelOffset))
+    const I={F:free?F.map(f=>f.free?Object.assign({},f,{P:[]}):f):F,fi:new Int16Array(N*N).fill(-1),u:new Float32Array(N*N),v:new Float32Array(N*N),z:new Float32Array(N*N),b:new Uint8Array(N*N),ch:new Uint8Array(N*N),m:new Uint8Array(N*N),dp:new Float32Array(N*N)},
       take=(c,q)=>{I.dp[c]=R.DP?R.DP[q]:0;I.fi[c]=R.fid[q];I.u[c]=R.SU[q];I.v[c]=R.SV[q];I.z[c]=R.SZ[q];I.b[c]=R.SB[q];I.ch[c]=R.SC[q];I.m[c]=R.SM[q]};
     for(let y=0;y<N;y++)for(let x=0;x<N;x++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=M||Y>=M)continue;const q=Y*M+X;if(A[q]){body[y*N+x]=FL[q]===1?2:1;fine[y*N+x]=FL[q]===2;gz[y*N+x]=GZ[q];const i=(y*N+x)*4;D[i]=col[q*3];D[i+1]=col[q*3+1];D[i+2]=col[q*3+2];D[i+3]=255;take(y*N+x,q)}}
     for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(body[y*N+x])continue;if((x>0&&body[y*N+x-1]===1)||(x<N-1&&body[y*N+x+1]===1)||(y>0&&body[(y-1)*N+x]===1)||(y<N-1&&body[(y+1)*N+x]===1)){const i=(y*N+x)*4,L=[];for(const [u,v] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]])if(u>=0&&v>=0&&u<N&&v<N&&body[v*N+u]===1){const k=(v*N+u)*4;L.push([D[k],D[k+1],D[k+2]])}const c=PX.buildRim(L);D[i]=c[0];D[i+1]=c[1];D[i+2]=c[2];D[i+3]=255}}
@@ -725,9 +756,11 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
     // (ex) and up it (ez), so the game draws it turning in its plane, foreshortened as the building is turned: PX.rotorFrame)
     const rotors=spec.parts.filter(p=>p.k==='rotor').map(p=>{const G=R.G,[u,v]=p.at,r=p.r,f=(p.face|0)%2,at=(a,b,z)=>{const q=G.W(G.U(a),G.V(b),G.Z(z));return[q[0]+R.ox-dx,q[1]-q[2]+R.oy-dy]},vm=v+(p.dv||1)/2,um=u+(p.dv||1)/2,
       c=f?at(um,v,p.z):at(u,vm,p.z),a=f?at(um,v+r,p.z):at(u+r,vm,p.z),b=f?at(um,v,p.z+r):at(u,vm,p.z+r);return{kind:p.kind,mats:p.mats||{},c,ex:[a[0]-c[0],a[1]-c[1]],ez:[b[0]-c[0],b[1]-c[1]],r}});
+    // (each chimney's top on the picture, its middle: the game's smoke rises from there)
+    const chimneys=spec.parts.filter(p=>p.k==='chimney').map(p=>{const G=R.G,q=G.W(G.U(p.at[0]),G.V(p.at[1]),G.Z(p.z[1]));return[Math.round(q[0]+R.ox-dx),Math.round(q[1]-q[2]+R.oy-dy)]}).filter(([x,y])=>x>=0&&y>=0&&x<N&&y<N);
     const ground=groundOf(spec,R,dx,dy,N,body,gz,bs.map(b=>b.door).concat(door?[door]:[]).filter(Boolean));
     const out={img,ground,groundKey:groundKey(spec),shadow,shade:SHADE,w:N,h:N,ax:0,ay:N,cell:N,tiles:[N/16,N/16],flag,yaw:R.yaw,role:spec.role||null,windows,door,buildings:bs,dwellings:bs.filter(b=>b.role==='home'),households:bs.reduce((a,b)=>a+b.dwellings,0),mask,clipped:cw>fit||bx.y1-bx.y0+1>fit,scale:sc,view:'model',
-      seed:sd,marks,rotors,px:I,season:{}};
+      seed:sd,marks,rotors,chimneys,fit:sc,px:I,season:{}};
     // (spec.snow, 0-1 or true: the snow overlay made with it, out.snow; the game may ask for another amount later, PX.modelSeason)
     if(spec.snow)out.snow=PX.modelSeason(out,'snow',spec.snow===true?1:+spec.snow);
     out.ms=performance.now()-t0;return out};

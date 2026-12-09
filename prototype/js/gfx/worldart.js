@@ -992,9 +992,11 @@ function drawEnv(cam,V,layer){
   // cloud shadows by day
   if(dark<.8){ctx.globalAlpha=.1*(1-dark);for(let i=0;i<14;i++){const span=MW*TILE+300,x=((hs(i,1,21)*span+now*6*(1+hs(i,2,21)))%span)-150,y=hs(i,3,21)*MH*TILE;
     if(x+192<cam.x||x>cam.x+VW||y+96<cam.y||y>cam.y+VH)continue;ctx.drawImage(CLOUD,Math.round((x-cam.x)/q)*q,Math.round((y-cam.y)/q)*q,192,96)}}
-  // smoke from the hearths of a few houses of each holding in view: puffs rounded at their corners, lit on top, greying as they rise
+  // smoke from the hearths of a few houses of each holding in view: puffs rounded at their corners, lit on top, greying as they rise;
+  // from its chimney's top where its picture has one (the model's chimneys, lotSprite's ch), else over its roof
+  const chimAt=l=>{const s=l._s,c=s&&s.ch&&s.ch[0];if(!c)return[(l.x+l.n*.7)*TILE,l.y*TILE+2];const [bx,by,bn]=lotDrawBox(l,l.x*TILE,(l.y+l.n)*TILE,l.n*TILE),k=bn/s.width;return[bx+c[0]*k,by+c[1]*k]};
   for(const t of TOWNS){if(Math.hypot(t.x-P.x,t.y-P.y)>VW)continue;const hs0=(t.lots||[]).filter(l=>l.k==='house'&&l.st==='built').slice(0,t.T.smoke);
-    for(let j=0;j<hs0.length;j++){const l=hs0[j],sx=(l.x+l.n*.7)*TILE-cam.x,sy=l.y*TILE+2-cam.y;if(sx<-20||sy<-40||sx>VW+20||sy>VH+20||!live(sx+cam.x,sy+cam.y))continue;
+    for(let j=0;j<hs0.length;j++){const l=hs0[j],[cx,cy]=chimAt(l),sx=cx-cam.x,sy=cy-cam.y;if(sx<-20||sy<-40||sx>VW+20||sy>VH+20||!live(sx+cam.x,sy+cam.y))continue;
       for(let k=0;k<5;k++){const ph=(now*.3+k/5+j*.37)%1,w=1+ph*3,n=Math.max(1,Math.round(w/q)),x=sx+Math.sin(ph*5+k)*2+ph*6-w/2,y=sy-ph*18,c=n>2?1:0;
         ctx.globalAlpha=(1-ph)*.45;ctx.fillStyle=ph<.3?'#8a8a8a':'#b4b4b4';f(x+c*q,y,n-2*c,n);if(c)f(x,y+q,n,n-2);
         if(q<1&&n>2){ctx.fillStyle=ph<.3?'#a2a2a2':'#cacaca';f(x+q,y,n-3,1);f(x,y+q,1,n-3)}}}}

@@ -117,12 +117,24 @@ const typeFor=(t,k,R)=>{const cu=holdingCulture(t);if(k==='centre'){const c=cent
 const estateTypes=(t,k)=>{const L=PX.MODEL_LOOK[holdingCulture(t)];return ESTATE_LOT[k].map(e=>L&&L.swap[e]||e)};
 /* the model a lot is drawn from (engine/buildmodels.js): its centre's by its holding's tier (with its walls, wallOf), a type's
    (PX.buildingModel) or a cluster's (PX.clusterModel); its culture, people, seed, facing (l.yaw), land (lotEnv) and level (an
-   estate's). Without snow: the drawing adds it (structures.js lotModel) */
+   estate's); and the detail kit's (buildmodels.js PX.detailKit) rank (LOT_RANK) and look number (lotVary). Without snow: the
+   drawing adds it (structures.js lotModel) */
 function lotSpec(t,l){const o={culture:holdingCulture(t),people:lotPeople(t,l),seed:l.seed,yaw:l.k==='centre'?0:l.yaw!=null?l.yaw:(l.yaw=lotYaw(t,l)),env:lotEnv(t,l)};
   // (its own walls drawn round it on the map (world/townwalls.js TownWall): none of its centre's own (ring; the owner, 2026-12-07:
   // "remove the wall that embeded in the holding buildings sprites": a keep's or a citadel's curtain stood within the ring)
   if(l.k==='centre')return Object.assign(o,{tier:LOT_TIER[t.kind],fort:wallOf(t)},typeof TOWN_WALL!=='undefined'&&TOWN_WALL.on&&wallOf(t)>0?{ring:true}:null);
-  if(ESTATES[l.k])o.lv=l.lv;return Object.assign(o,PX.MODEL_SIZES.types[l.type]?{type:l.type}:{kind:l.type})}
+  if(ESTATES[l.k])o.lv=l.lv;o.rank=LOT_RANK[t.kind]|0;o.vary=lotVary(t,l);return Object.assign(o,PX.MODEL_SIZES.types[l.type]?{type:l.type}:{kind:l.type})}
+// the detail kit's rank of a holding's buildings (the owner, 2026-12-09: "improve the holding building styles and details"): 0 the
+// country, 1 a town, 2 a city or a castle (more cross-gables, dormers and porches, a city's slate roofs)
+const LOT_RANK={hamlet:0,village:0,fort:0,town:1,city:2,castle:2};
+/* a lot's look number (its roof's colour, its framing and its windows): from its seed, the next free one while a lot before it in
+   its holding's list, LOT_VARY.near tiles or less away, has it, so neighbours are never alike; the same however late it is asked.
+   Kept on the lot (l._vary, never saved) */
+const LOT_VARY={near:1};
+function lotVary(t,l){if(l._vary!=null)return l._vary;const L=t.lots||[],n=PX.BUILD_DETAIL?PX.BUILD_DETAIL.vary:6,i=L.indexOf(l),r=LOT_VARY.near,
+    near=q=>q.k!=='centre'&&q.x<=l.x+l.n+r&&q.x+q.n>=l.x-r&&q.y<=l.y+l.n+r&&q.y+q.n>=l.y-r,used=new Set();
+  for(const q of i<0?L:L.slice(0,i))if(q!==l&&near(q))used.add(lotVary(t,q));
+  let v=(l.seed>>>0)%n;for(let k=0;k<n&&used.has(v);k++)v=(v+1)%n;return l._vary=v}
 // the households a house holds: its model's homes (PX.MODEL_SIZES dwellings: a cottage 2, a townhouse 3, a stone hall 4), kept on it
 function lotHouseholds(t,l){if(l._hh!=null)return l._hh;const s=lotSpec(t,l),q=s.kind?PX.clusterModelSpec(s):PX.buildingModelSpec(s);
   return l._hh=q.dwellings.filter(d=>d.role==='home').reduce((a,d)=>a+d.dwellings,0)}
