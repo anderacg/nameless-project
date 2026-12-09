@@ -4,13 +4,18 @@
    Their number follows the real garrison; fewer at night, with torches"; world/wallwatch.js WallWatch) ---------- */
 /* WALL_WATCH, the one table. on; share: the garrison's share on its walls (day, night, siege: W1, W9); perTile: one man at most for
    so many of the map's tiles its walls stand on; most: the most by the holding's kind (other: any other), siegeMost: times that
-   under siege; mix: the order its posts are filled in, by day, by night and under siege (gate, beat, top: W2); beat: a second
+   under siege; mix: the order its posts are filled in, by day, by night and under siege (gate, beat, top, door: W2, W12); beat: a second
    sentry on a beat this many tiles long or more; gait: their walk (data/speed.js SPEED.gait); stand, rest: world seconds stood at
    a beat's end with no door, rested in a tower at one with a door [least, most]; look: seconds between an archer's turns [least,
    most]; edge: the lane, plan px in from the deck's south edge (W4); back: plan px in a south gate's guards stand, the first that is open ground (out from behind its gatehouse's picture: W5); door: plan px before a walk door's sill he goes in from; foot:
    map px past his ground line (W10, ringworks.js RING_FIGHT.foot); near, forget: px from you a ring is watched, and forgotten;
-   torch (W7): light, glow, band, fade as gfx/marchgear.js MARCH_GEAR's; most: the torches lit a frame */
-const WALL_WATCH={on:true,share:{day:.5,night:.25,siege:.9},perTile:4,most:{fort:4,castle:6,city:9,other:4},siegeMost:1.5,
-  mix:{day:['gate','beat','top','beat'],night:['gate','beat','beat','top'],siege:['beat','top','beat','gate']},beat:14,
+   torch (W7): light, glow, band, fade as gfx/marchgear.js MARCH_GEAR's; most: the torches lit a frame. slit (W12): a roofed
+   tower's, at a share of its height up its front face (at), its size in map px (w, h), its light at night (light, glow); face:
+   by day a face at it now and then, seconds shown and seconds between [least, most]; doorWard: plan px out along the walk from a
+   roofed tower's walk door its ward stands (W12). ward (W13): the share of those shown on an inner ward's wall (most.ward its
+   cap). busy (W15): times the share and every cap, the one number for busier walls */
+const WALL_WATCH={on:true,share:{day:.5,night:.25,siege:.9},perTile:4,most:{fort:4,castle:6,city:9,other:4,ward:3},siegeMost:1.5,
+  mix:{day:['gate','beat','top','beat','door'],night:['gate','beat','beat','top','door'],siege:['beat','top','beat','gate','door']},beat:14,
   gait:'stroll',stand:[3,7],rest:[6,14],look:[4,9],edge:4,back:[80,96,64],door:3,foot:1,near:720,forget:1100,
-  torch:{light:14,glow:.4,band:.9,fade:.25,most:16}};
+  torch:{light:14,glow:.4,band:.9,fade:.25,most:16},slit:{at:.55,w:2,h:3,light:7,glow:.3},face:{show:[2,4],gap:[6,16]},doorWard:14,
+  ward:{share:.25},busy:1};

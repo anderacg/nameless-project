@@ -4,7 +4,9 @@
 // archers in the towers, guards at the gates. Their number follows the real garrison; fewer at night, with torches"): as many as
 // its garrison gives, its caps; fewer at night, the sentries and guards with torches; every man on the walk, a tower's open top
 // or open ground inside a gate, never off them, on a breach or in a gate's way; every door a beat goes by a walk door; all at
-// their posts under siege, the besiegers' side first; near you only; never drawing on the world's Math.random.
+// their posts under siege, the besiegers' side first; near you only; never drawing on the world's Math.random. Round 2 (W12-W15):
+// a roofed tower's man inside, its slit lit at night and a face at it by day, a ward at its walk door; an inner ward's own watch;
+// laid out again only on a change; busy the one number for more.
 Kit.suite(({ok,info})=>{
  const t=T,G=t.G,P=t.P,X=t.WALL_WATCH,TW=t.TOWN_WALL,on0=TW.on,WW=t.WallWatch,TILE=t.TILE,MW=t.MW;
  const r0=Math.random;let draws=0;const counted=fn=>{Math.random=()=>{draws++;return r0()};try{return fn()}finally{Math.random=r0}};
@@ -13,20 +15,23 @@ Kit.suite(({ok,info})=>{
   const walled=t.TOWNS.filter(z=>t.wallOf(z)>0&&t.TownWall.of(z)),day=()=>{G.clock=t.DAY*.4},night=()=>{G.clock=t.DAY*.95};
   // (holding z's watch made afresh at this hour (its picture drawn first, as the map does), stepped n moments of d)
   const watch=(z,n=0,d=.25)=>counted(()=>{const r=t.TownWall.of(z),w=new WW(z);w.step(0,r);for(let i=0;i<n;i++)w.step(d,r);return w});
-  // (where a man stands, on holding z's plan: {i, X, Y}; is it the walk, a tower's floor, a cut corner's band)
-  const at=(z,m)=>{const p=t.TownWall.of(z).plan,[ox,oy]=p.px(0,0),X=(m.x-ox)*2,Y=(m.y-oy)*2,hx=Math.floor(X/16),hy=Math.floor(Y/16);return{p,X,Y,hx,hy,i:hy*p.S+hx}};
+  // (where a man stands, on his ground's plan (the curtain's or a ward's): {i, X, Y}; is it the walk, a tower's floor, a cut corner's band)
+  const at=(z,m)=>{const p=m.g.p,[ox,oy]=p.px(0,0),X=(m.x-ox)*2,Y=(m.y-oy)*2,hx=Math.floor(X/16),hy=Math.floor(Y/16);return{p,X,Y,hx,hy,i:hy*p.S+hx}};
   const band=(p,X,Y)=>{const i=Math.floor(Y/16)*p.S+Math.floor(X/16),z=p.zone[i];if(!z)return false;const d=p.diags[z-1],c=d.c*16,u=d.sx*(X-d.x*16),v=d.sy*(Y-d.y*16);return u+v>=c-32-.5&&u+v<=c+.5};
   const gateCell=(p,hx,hy)=>p.gates.some(g=>hx>=g.x&&hx<g.x+g.w&&hy>=g.y&&hy<g.y+g.h);
   // (what is wrong with where man m of holding z stands, '' nothing)
   const wrong=(z,m,w)=>{const {p,X,Y,hx,hy,i}=at(z,m),r=t.TownWall.of(z),tile=Math.floor(m.y/TILE)*MW+Math.floor(m.x/TILE),skip=p.art.skip;
    if(m.kind==='guard'&&!m.z)return !t.walkTile(tile)||t.WM.kind[tile]===t.T_WATER||t.isWater(tile%MW,Math.floor(tile/MW))||t.MapPlan.built(tile)||t.TownWall.at(tile%MW,Math.floor(tile/MW))||r.gates.includes(tile)?'guard off open dry ground':'';
    if(hx<0||hy<0||hx>=p.S||hy>=p.S)return 'off the plan';if(skip.has(i)||p.fore[i]&&skip.has(p.host[i]))return 'on a breach';if(gateCell(p,hx,hy)||r.gates.includes(tile)&&!p.block[i]&&m.kind!=='guard')return 'in a gate\'s way';
-   if(m.kind==='archer'){const c=p.art.towers.find(c=>c.q===p.towers[p.block[i]-1]);return !c?'archer off a tower':c.row.roof?'archer on a roofed tower':''}
+   if(m.kind==='archer'){const q=m.g.tops.find(q=>q.x===m.x&&q.y===m.y),c=q&&p.art.towers.includes(q.c)&&X>=q.c.x*16&&X<=q.c.x*16+q.c.T&&Y>=q.c.y*16&&Y<=q.c.y*16+q.c.T+q.c.out?q.c:null;return !c?'archer off a tower':c.row.roof?'archer on a roofed tower':''}
    if(m.kind==='guard')return gateCell(p,hx,hy-1)||gateCell(p,hx,hy+1)||p.gates.some(g=>hx>=g.x-1&&hx<=g.x+g.w&&hy>=g.y-1&&hy<=g.y+g.h)?'':'gatehouse guard off its gate';
    return p.ring[i]||p.fore[i]||p.block[i]||band(p,X,Y)?'':'sentry off the walk'};
   // ---- how many: a share of the garrison, by its caps; none with none
   day();const D=new Map(walled.map(z=>[z,watch(z)]));
-  {const bad=walled.filter(z=>{const w=D.get(z),r=t.TownWall.of(z),k=Math.min(Math.max(1,Math.round(z.gar*X.share.day)),Math.ceil(r.parts.length/X.perTile),X.most[z.kind]||X.most.other);return w.men.length!==k});
+  // (as many as W1 and W13 give: a ward's share to its caps, the curtain the rest to its own)
+  const expect=(z,w,sh)=>{const n=Math.max(1,Math.round(z.gar*sh*X.busy)),r=t.TownWall.of(z),cap=(k,m)=>Math.min(Math.ceil(k/X.perTile*X.busy),Math.round(m*X.busy)),
+    ws=w.wards.map(G=>G?Math.min(cap(G.p.shut.length,X.most.ward),Math.round(n*X.ward.share)):0),left=n-ws.reduce((a,b)=>a+b,0);return ws.reduce((a,b)=>a+b,0)+Math.min(left,cap(r.parts.length,X.most[z.kind]||X.most.other))};
+  {const bad=walled.filter(z=>{const w=D.get(z);return w.men.length!==expect(z,w,X.share.day)});
    ok(walled.length&&!bad.length,'by day a share of each garrison stands its walls ('+X.share.day+', one for '+X.perTile+' tiles of wall, '+Object.keys(X.most).map(k=>k+' '+X.most[k]).join(', ')+' at most): '+walled.slice(0,6).map(z=>z.name+' '+z.gar+' → '+D.get(z).men.length).join(', ')+(bad.length?' (not: '+bad.map(z=>z.name).join(', ')+')':''))}
   {const z=walled.find(z=>z.kind==='castle')||walled[0],g0=z.gar,ns=[];try{for(const g of [0,1,4,8,16,40]){z.gar=g;ns.push(watch(z).men.length)}}finally{z.gar=g0}
    ok(ns[0]===0&&ns[1]===1&&ns.every((n,i)=>!i||n>=ns[i-1])&&ns[5]>ns[2],'the count follows the garrison at '+z.name+': '+[0,1,4,8,16,40].map((g,i)=>g+' → '+ns[i]).join(', '))}
@@ -59,10 +64,30 @@ Kit.suite(({ok,info})=>{
     z.scar={side:'S',gate:false,holes:0,day:G.day,hurt:[w0]};t.TownWall.art(z,r);const h=watch(z),hu=t.Scars.hurt(p,z.scar),on2=h.geo.beats.some(b=>b.pts.some(q=>hu.has(Math.floor(q[1]/16)*S+Math.floor(q[0]/16))));
     ok(hu.size&&!on2,'a battered stretch has no beat ('+hu.size+' half tiles)')}finally{z.scar=sc0;t.TownWall.art(z,r)}}
   // ---- under siege: everyone at his post, more of them, the besiegers' side first, none resting inside
-  {const z=walled.find(z=>z.kind==='castle'&&D.get(z).geo.beats.length>2)||walled[0],r=t.TownWall.of(z),w=new WW(z),camp=t.TownWall.camp(z,{x:(r.x1+12)*TILE,y:(r.y0+r.y1)/2*TILE});w.siege=()=>camp;counted(()=>{w.step(0,r);for(let i=0;i<40;i++)w.step(.25,r)});
+  {const z=walled.find(z=>z.kind==='castle'&&D.get(z).geo.beats.length>2)||walled[0],r=t.TownWall.of(z),w=new WW(z),camp=t.TownWall.camp(z,{x:(r.x1+12)*TILE,y:(r.y0+r.y1)/2*TILE});w.sieger=()=>({x:(r.x1+12)*TILE,y:(r.y0+r.y1)/2*TILE});counted(()=>{w.step(0,r);for(let i=0;i<40;i++)w.step(.25,r)});
    const s=w.men.filter(m=>m.kind==='sentry'),d=q=>Math.hypot(q.mid.x-camp.x,q.mid.y-camp.y),bs=w.geo.beats.slice().sort((a,b)=>d(a)-d(b)),first=w.men.find(m=>m.kind==='sentry');
-   ok(w.men.length>D.get(z).men.length&&w.men.every(m=>m.still&&!m.walking&&!m.hid),'under siege at '+z.name+' all '+w.men.length+' at their posts (in peace '+D.get(z).men.length+'), none walking or inside');
+   ok(w.men.length>D.get(z).men.length&&w.men.every(m=>m.still&&!m.walking&&(!m.hid||m.inside)),'under siege at '+z.name+' all '+w.men.length+' at their posts (in peace '+D.get(z).men.length+'), none walking or inside');
    ok(first&&first.b===bs[0]&&s.every(m=>Math.cos(m.dir)*(camp.x-m.x)>=0),'the beat nearest the besiegers’ camp manned first, the sentries facing it')}
+  // ---- round 2 (W12-W15), each with a big garrison: a roofed tower's man inside, his slit; door wards; an inner ward's watch; busy
+  {const g0=new Map(walled.map(z=>[z,z.gar])),b0=X.busy;try{for(const z of walled)z.gar=60;day();const B=new Map(walled.map(z=>[z,watch(z)])),all=[...B].flatMap(([z,w])=>w.men.map(m=>[z,w,m]));
+    const box=(G,c)=>({x0:G.ox+c.x*8,x1:G.ox+(c.x*16+c.T)/2,y0:G.oy+c.y*8,y1:G.oy+(c.y*16+c.T)/2,fr:G.oy+(c.y*16+c.T+c.out)/2});
+    const ins=all.filter(q=>q[2].inside),badI=ins.filter(([z,w,m])=>{const q=m.g.tops.find(q=>q.roof&&q.x===m.x&&q.y===m.y),b=q&&box(m.g,q.c);return !q||m.kind!=='archer'||!m.hid||!q.c.row.roof||m.x<b.x0||m.x>b.x1||Math.abs(m.y-b.fr)>.01||m.z<=0});
+    ok(ins.length&&!badI.length,'a roofed tower’s man inside it, never drawn as a man, his slit in its front face ('+ins.length+' at '+new Set(ins.map(q=>q[0].name)).size+' holdings)'+(badI.length?' (not: '+badI.slice(0,3).map(q=>q[0].name).join(', ')+')':''));
+    const [,wi,mi]=ins[0]||[];let pk=0,dk=0;if(wi){counted(()=>{for(let i=0;i<240;i++){wi.step(.25,t.TownWall.of(wi.t));mi.peek?pk++:dk++}})}
+    WW.cam={x:(mi?.x||0)-100,y:(mi?.y||0)-100};WW.q=null;const n0=t.LIGHTQ.length;if(mi)WW.draw(mi);const lday=t.LIGHTQ.length-n0;night();WW.q=null;const n1=t.LIGHTQ.length;if(mi)WW.draw(mi);const lnight=t.LIGHTQ.length-n1;day();
+    ok(mi&&pk>0&&dk>0&&!lday&&lnight===1,'his slit: by day dark, his face at it now and then ('+pk+' of '+(pk+dk)+' moments), at night lit, its light into the frame’s ('+lnight+')');
+    const wd=all.filter(q=>q[2].kind==='warden'),badW=wd.filter(([z,w,m])=>{if(wrong(z,m,w))return true;return !m.g.art.towers.some(c=>{if(!c.row.roof||!c.doors.some(d=>d.to==='walk'))return false;const b=box(m.g,c);return Math.hypot(Math.max(b.x0-m.x,0,m.x-b.x1),Math.max(b.y0-m.y,0,m.y-b.y1))<=(X.doorWard+24)/2})});
+    ok(wd.length&&!badW.length&&wd.every(q=>q[2].torch===false),'a ward at a roofed tower’s walk door, on the walk ('+wd.length+')'+(badW.length?' (not: '+badW.slice(0,3).map(([z,w,m])=>z.name+' '+(wrong(z,m,w)||'off its door')).join('; ')+')':''));
+    const wz=[...B].filter(([z,w])=>w.wards.some(Boolean)),wm=all.filter(([z,w,m])=>m.g!==w.geo),badR=wm.filter(([z,w,m])=>!m.hid&&wrong(z,m,w)),
+      gd=wz.filter(([z,w])=>w.wards.some(G=>G&&G.gates.length&&w.men.some(m=>m.g===G&&m.kind==='guard'))),most=Math.round(X.most.ward*X.busy),over=wz.filter(([z,w])=>w.wards.some(G=>w.men.filter(m=>m.g===G).length>most));
+    ok(wz.length&&wm.length&&!badR.length&&gd.length&&!over.length&&wm.some(q=>q[2].kind==='sentry'),'an inner ward’s own watch: '+wz.map(([z,w])=>z.name+' '+w.men.filter(m=>m.g!==w.geo).length).join(', ')+' (sentries and a guard at its gate, at most '+most+')'+(badR.length?' (not: '+badR.slice(0,3).map(([z,w,m])=>z.name+' '+m.kind+' '+wrong(z,m,w)).join('; ')+')':''));
+    const z=walled.find(z=>z.kind==='castle')||walled[0],n1b=watch(z).men.length;X.busy=2;const n2=watch(z).men.length;X.busy=b0;
+    ok(n2>n1b,'busy the one number for busier walls: '+z.name+' '+n1b+' → '+n2+' at busy 2')}
+   finally{X.busy=b0;for(const [z,g] of g0)z.gar=g}}
+  // ---- laid out once: no new layout while nothing changes, again at nightfall (W14)
+  {const z=walled.find(z=>z.kind==='castle')||walled[0],r=t.TownWall.of(z);day();const w=watch(z),geo=w.geo;let n=0;const r0=w.roster.bind(w),sg0=w.sieger.bind(w);let sq=0;w.roster=(...a)=>{n++;return r0(...a)};w.sieger=()=>{sq++;return sg0()};
+   counted(()=>{for(let i=0;i<100;i++)w.step(.25,r)});const n100=n;night();counted(()=>w.step(.25,r));day();
+   ok(!n100&&n===1&&w.geo===geo&&sq===101,'laid out once: 100 moments with nothing changed, none again ('+n100+'); at nightfall again ('+(n-n100)+'), its ground kept')}
   // ---- near you only, on the screen, by the world's frames; forgotten far off; none with the walls off; the world's Math.random untouched
   {const z=walled[0],r=t.TownWall.of(z);WW.of.clear();Kit.goTo((r.x0+r.x1)/2*TILE,(r.y0+r.y1)/2*TILE);G.cam={x:P.x-t.VW/2,y:P.y-t.VH/2};counted(()=>{for(let i=0;i<5;i++)WW.step(.1)});
    const keys=[...WW.of.keys()],far=walled.find(q=>Math.hypot(q.x-z.x,q.y-z.y)>X.forget+2000);
