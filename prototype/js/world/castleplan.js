@@ -22,6 +22,10 @@
      far: a castle's F, the Water castle (its keep a corner tower of its curtain, tower); a fort's C, the Ringwork (round,
      whatever its culture's trace), E, the Road fort (long and narrow along its great road, its gate at one end, along), F,
      the Horde ring (round, its dwellings spread round its court, ring).
+   - its back to cover (§4.4 rule 0, step 5c; the owner, 2026-12-08: "normally they have mountains cover their back, other
+     wise it is useless"): a side is covered where water, rock or a fall of two levels holds a third of the land past it
+     (shield, cover); where one is, its back is turned to it and its keep's ward put in its best covered corner (covered,
+     backs); a castle with none anywhere keeps in its middle (bare: its ring row first). Its rows: CASTLE_PLANS.cover.
    Saved with its centre's lot (rec, the lot's p: holding.js saveRec), so a loaded game has the plan it was laid out by; a
    saved game from before the plans has none and keeps its fitted ring. ---------- */
 class CastlePlan{
@@ -80,6 +84,19 @@ class CastlePlan{
       m=Math.max(m,k/(2*hw+1))}return m});
     const land={wet:wet.map((v,i)=>v/(n[i]||1)),rock:rock.map((v,i)=>v/(n[i]||1)),rise:E&&rn?E[own]-rim/rn:0,roads:D.length,road:h?[x/h,y/h]:null,free:[run(-1)+run(1)+1,run(-MW)+run(MW)+1],cliff};
     CastlePlan.lands.set(t,{of:WM,land});return land}
+  /* (how well side s (0 north .. 3 west) of box b is guarded, 0 to 1 (§4.4 rule 0, step 5c; the owner, 2026-12-08: "normally
+     they have mountains cover their back"): the share of the land 1 to CASTLE_PLANS.cover reach tiles out past it, along it and
+     wide more each way, that is water (no ford), rock (a mountain, a cliff) or fall levels or more under its keep's tile (a steep
+     fall; GEN_RELIEF.per a level), over share, 1 at most: 1, that side covered) */
+  static shield(t,b,s){const C=CASTLE_PLANS.cover,E=WM.elev,e=E?E[t.ty*MW+t.tx]-C.fall*GEN_RELIEF.per:-1,ns=!(s&1);let n=0,k=0;
+    for(let a=(ns?b.x0:b.y0)-C.wide;a<=(ns?b.x1:b.y1)+C.wide;a++)for(let d=1;d<=C.reach;d++){const x=ns?a:s===1?b.x1+d:b.x0-d,y=ns?(s===0?b.y0-d:b.y1+d):a;
+      if(x<0||y<0||x>=MW||y>=MH)continue;const i=y*MW+x,q=tiles[i];n++;if(q===T_WATER||q!==T_FORD&&!passable(q)||E&&E[i]<=e)k++}
+    return n?Math.min(1,k/n/C.share):0}
+  // (each side's cover round its keep's least box (shield), once a world: what its plan turns its back to)
+  static cover(t){const k=CastlePlan.covers.get(t);if(k&&k.of===WM)return k.c;const L=CastlePlan.least(t),c=[0,1,2,3].map(s=>CastlePlan.shield(t,L,s));
+    CastlePlan.covers.set(t,{of:WM,c});return c}
+  // (no side of it covered, where cover counts (CASTLE_PLANS.cover on): a castle's keep goes to the middle, choose)
+  static bare(t){const C=CASTLE_PLANS.cover;return !!C&&C.on&&CastlePlan.cover(t).every(v=>v<1)}
   // (the row of the nearest holding of its kind fitted before it (TOWNS' order, as walls); null: none, or it has no plan)
   static nearRow(t){const ti=TOWNS.indexOf(t);let z=null,bd=Infinity;
     TOWNS.forEach((o,i)=>{const d=Math.hypot(o.tx-t.tx,o.ty-t.ty);if(i<ti&&o.kind===t.kind&&d<bd){bd=d;z=o}});const P=z&&CastlePlan.fit(z);return P?P.key:null}
@@ -89,8 +106,11 @@ class CastlePlan{
      (CASTLE_PLANS.like); where none does, the rows it favours, but one that needs its ground (need) only where its test
      passes; none favoured: A. 3, its neighbour: not the row of the nearest holding of its kind fitted before it, where
      another is left. 4, its seed picks among what is left, by their weights. among: how many it was picked among, before
-     its neighbour's was left out; pass: the rows whose tests passed. K, rows: a city's own, CITY_PLANS) */
-  static choose(t,K=CASTLE_PLANS,rows=K[t.kind]||{}){const use=(K.use[t.kind]||['A']).filter(k=>rows[k]);if(use.length<2)return Object.assign(use,{among:use.length,pass:[]});
+     its neighbour's was left out; pass: the rows whose tests passed. K, rows: a city's own, CITY_PLANS. 0, before all: its back
+     to cover (step 5c): with no side covered (bare), a castle's row with its keep in the middle (keep ring: C) first; bare: so) */
+  static choose(t,K=CASTLE_PLANS,rows=K[t.kind]||{}){const use=(K.use[t.kind]||['A']).filter(k=>rows[k]),mid=K===CASTLE_PLANS&&t.kind==='castle'?use.find(k=>rows[k].keep==='ring'):null,
+      bare=!!mid&&CastlePlan.bare(t),lead=o=>bare?Object.assign([mid,...o.filter(k=>k!==mid)],{among:o.among,pass:o.pass,bare}):o;
+    if(use.length<2)return lead(Object.assign(use,{among:use.length,pass:[]}));
     const L=CastlePlan.land(t),cu=holdingCulture(t),W=(K.like[cu]||{})[t.kind]||{},wt=k=>W[k]||K.pick.base,
       pass=k=>{const g=rows[k].land;return !!g&&g!=='open'&&CastlePlan.LAND[g](L)||(rows[k].folk||[]).includes(cu)},
       land=use.filter(pass),may=use.filter(k=>pass(k)||k==='A'||W[k]>0&&!rows[k].need),fav=may.filter(k=>W[k]>0),
@@ -101,7 +121,7 @@ class CastlePlan{
     let pick=pool[0],r=(R(),R())*pool.reduce((a,k)=>a+wt(k),0);for(const k of pool){pick=k;r-=wt(k);if(r<0)break}
     const by=(a,b)=>wt(b)-wt(a),o=[pick,...first.filter(k=>k!==pick).sort(by),...may.filter(k=>!first.includes(k)&&k!=='A').sort(by)];
     if(!o.includes('A')&&use.includes('A'))o.push('A');
-    return Object.assign(o,{among:first.length,pass:land})}
+    return lead(Object.assign(o,{among:first.length,pass:land}))}
   /* (a plan's record: [its row, x0, y0, x1, y1: the tiles within its curtain, its front (0 north, 1 east, 2 south, 3 west),
      its gate's tile x, y (on its line; -1: not set yet), its corners' cuts (nw, ne, se, sw: half tiles, as a wall's are), its
      ward's side (0 west, 1 east; -1 none), its postern's tile (-1 none), its wide band's side (as its front; -1 none)].
@@ -149,17 +169,26 @@ class CastlePlan{
   // its houses (keeps: Skullrock's castle stood over its mine's rock, the mine lost), at any row and size; none does: one that
   // leaves it its works; neither sound: its last's so, else as it is fitted)
   static make(t){if(!CASTLE_PLANS.on||!LOT_GRID.on||!CASTLE_PLANS[t.kind])return null;if(typeof landFresh==='function')landFresh();
-    const L=CastlePlan.choose(t);if(!L.length)return null;CastlePlan.spared.set(t,[]);
+    const L=CastlePlan.choose(t),C=CASTLE_PLANS.cover;if(!L.length)return null;CastlePlan.spared.set(t,[]);CastlePlan.backed.delete(t);
+    // (its back to cover first (§4.4 rule 0, step 5c): where a side of it is covered, by the rows in their order, a sound place
+    // with no other holding's road by it whose back is (backs; a row with its keep in the middle as it is); backed: the row so taken)
+    if(C&&C.on&&CastlePlan.cover(t).some(v=>v>=1))for(const keep of [2,1])for(const key of L){const P=CastlePlan.tryRow(t,key,2,keep,true);if(P){CastlePlan.backed.set(t,key);return P}}
     for(const sure of [2,1])for(const keep of [2,1])for(const key of L){const P=CastlePlan.tryRow(t,key,sure,keep);if(P)return P}
-    for(const keep of [2,1,0]){const P=CastlePlan.tryRow(t,L[L.length-1],0,keep);if(P)return P}
+    // (A where it is one of them, though the seed picked it first: Brammarch, world 10, its last B had no such place. Step 5c on
+    // (CASTLE_PLANS.cover last): more of its places tried for one that keeps its works, before one that may cost it a work
+    // (the test world's Redspire and Highmoor, their cheapest places over their mines' veins))
+    const last=L.includes('A')?'A':L[L.length-1];
+    if(C&&C.on&&C.last)for(const keep of [2,1]){const P=CastlePlan.tryRow(t,last,0,keep,false,C.last);if(P)return P}
+    for(const keep of [2,1,0]){const P=CastlePlan.tryRow(t,last,0,keep);if(P)return P}
     return null}
   // (a row's plan that suits its land best: every front, size, mirror and step, the seed's own costing the least (a row that
   // holds (holds): by its own sizes, the least, each step past it costing as a size not the seed's); null: none.
   // A row laid along its road (along): its front at one end of that road's line, no other. sure: a sound one only (2: and no other holding's road by it, sound's roads), else a dry one its roads are led to; keep: one
   // that keeps every work of the holding's (2: and holds its houses too), the cheapest first, CASTLE_PLANS.fit.keep of them at most,
   // none barred (cost); none does: the row's
-  // key noted (CastlePlan.spared, the holding's: the rows it was spared for its works))
-  static tryRow(t,key,sure,keep){const r0=CASTLE_PLANS[t.kind][key],row=r0.holds?{...r0,...r0.holds}:r0,ax=row.along?CastlePlan.land(t).road:null,
+  // key noted (CastlePlan.spared, the holding's: the rows it was spared for its works). back: one whose back is covered only (backs);
+  // most: how many places are tried for its works, F.keep where none is given)
+  static tryRow(t,key,sure,keep,back,most){const r0=CASTLE_PLANS[t.kind][key],row=r0.holds?{...r0,...r0.holds}:r0,ax=row.along?CastlePlan.land(t).road:null,
       F=CASTLE_PLANS.fit,R=seeded(t.seed*733+29),L=CastlePlan.least(t),lw=L.x1-L.x0+1,lh=L.y1-L.y0+1,
       pick={m:R()<.5?0:1,wa:R()<.5?0:1,fx:R(),fy:R(),gf:R(),pf:R(),turn:[R(),R(),R(),R()],cut:[0,1,2,3].map(()=>row.cuts[Math.floor(R()*row.cuts.length)]),x:[R(),R(),R(),R()]},
       opts=([lo,hi],base,unit)=>{const o=[];for(let q=0;base+unit*q<=hi;q++)if(base+unit*q>=lo)o.push(q);return o.length?o:[Math.max(0,Math.ceil((lo-base)/unit))]},
@@ -168,11 +197,23 @@ class CastlePlan{
         side=dir?F.side*(1-ox*dir[0]-oy*dir[1])/2:0;if(row.along&&!(ax&&Math.abs(ox*ax[0]+oy*ax[1])>=Math.SQRT1_2))continue;
       for(const nx of NX)for(const ny of NY)for(let m=0;m<2;m++)for(const sh of [0,1,-1]){const rec=CastlePlan.rec(t,row,key,f,nx,ny,m,sh,pick);if(!rec)continue;
         const P=new CastlePlan(t,rec);if(P.bad||!P.gate(pick.gf)||P.bad||!P.rings()||!P.ends()||!P.clear())continue;
-        const c=P.cost(W)+side+F.size*(row.holds?nx-NX[0]+ny-NY[0]:(nx!==px)+(ny!==py))+F.mirror*(m!==pick.m)+F.shift*Math.abs(sh)+F.turn*pick.turn[f];all.push([c,all.length,P])}}
+        const c=P.cost(W)+side-P.covered()+F.size*(row.holds?nx-NX[0]+ny-NY[0]:(nx!==px)+(ny!==py))+F.mirror*(m!==pick.m)+F.shift*Math.abs(sh)+F.turn*pick.turn[f];all.push([c,all.length,P])}}
     all.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);let best=null,n=0;
-    for(const [c,,P] of all){if(sure?!P.sound(sure>1):!P.dry()||!P.led())continue;if(keep&&(c===Infinity||!(n++<F.keep&&P.keeps(keep>1))))continue;best=P;break}
-    if(!best&&n)(CastlePlan.spared.get(t)||[]).push(key);
+    for(const [c,,P] of all){if(back&&!P.backs()||(sure?!P.sound(sure>1):!P.dry()||!P.led()))continue;if(keep&&(c===Infinity||!(n++<(most||F.keep)&&P.keeps(keep>1))))continue;best=P;break}
+    if(!best&&n&&!back)(CastlePlan.spared.get(t)||[]).push(key);
     if(best)best.postern(pick.pf);return best}
+  // (what its cover takes off its cost (§4.4 rule 0, step 5c; CASTLE_PLANS.fit cover): its back's (shield), and the side its keep
+  // stands nearest across its back (keepSide); 0 where cover is off, or its keep is in the middle)
+  covered(){const C=CASTLE_PLANS.cover,F=CASTLE_PLANS.fit.cover,t=this.t,k=this.keepSide();if(!C||!C.on||this.row.keep==='ring')return 0;
+    return F[0]*CastlePlan.shield(t,this.box,(this.f+2)%4)+(k<0?0:F[1]*CastlePlan.shield(t,this.box,k))}
+  // (its back covered (shield), or its keep in the middle (a ring's): where its keep is guarded. A corner ward's wall meets its
+  // curtain on dry land each way: on a shore, its curtain cut along the bank, it would end in the water)
+  backs(){if(this.row.keep==='ring')return true;if(CastlePlan.shield(this.t,this.box,(this.f+2)%4)<1)return false;const w=!this.joined&&this.ward,b=this.box;if(!w)return true;
+    const l=w.x0===b.x0,u=w.y0===b.y0,dry=(x,y)=>{const q=tiles[y*MW+x];return q!==T_WATER&&q!==T_FORD&&passable(q)};
+    return dry(l?w.x1+1:w.x0-1,u?b.y0-1:b.y1+1)&&dry(l?b.x0-1:b.x1+1,u?w.y1+1:w.y0-1)}
+  // (the side its keep stands nearest across its back: a corner keep's (its ward's) or a tower's; -1, a keep at the middle)
+  keepSide(){if(this.row.keep!=='corner'&&this.row.keep!=='tower')return -1;const k=this.keep,b=this.box,s=[(this.f+1)%4,(this.f+3)%4],
+      d=q=>[k.y-b.y0,b.x1-k.x-k.n+1,b.y1-k.y-k.n+1,k.x-b.x0][q];return d(s[0])<=d(s[1])?s[0]:s[1]}
   // (does it leave the holding every work it has, or would have with no plan: its works laid out by it a moment (lots.js worksLost);
   // homes: and its houses within its curtain)
   keeps(homes){return !worksLost(this.t,this).some(k=>homes||k!=='house')}
@@ -438,7 +479,7 @@ class CastlePlan{
   // (the tiles its wall holds: its keep's own, its door's, and each of the holding's buildings within its curtain)
   held(){const t=this.t,b=this.box;return[[t.tx,t.ty,1],[t.tx,t.ty+1,1],...(t.lots||[]).filter(l=>l.x>=b.x0&&l.y>=b.y0&&l.x+l.n-1<=b.x1&&l.y+l.n-1<=b.y1).map(l=>[l.x,l.y,l.n])]}
 }
-CastlePlan.kept=new WeakMap();CastlePlan.spared=new WeakMap();CastlePlan.made=new WeakMap();CastlePlan.lands=new WeakMap();CastlePlan.OUT=[[0,-1],[1,0],[0,1],[-1,0]];
+CastlePlan.kept=new WeakMap();CastlePlan.spared=new WeakMap();CastlePlan.made=new WeakMap();CastlePlan.lands=new WeakMap();CastlePlan.covers=new WeakMap();CastlePlan.backed=new WeakMap();CastlePlan.OUT=[[0,-1],[1,0],[0,1],[-1,0]];
 /* (a row's test of the ground round a holding (its land), by what CastlePlan.land read there (L) and CASTLE_PLANS.land: open, any
    ground; wet2, water on two sides or more; rock1, rock on one side only; rise, a low rise, and hill, a hill, under it; road,
    a great road through it (two of its own or more); narrow, its free ground narrow one way and twice as long the other; neck,

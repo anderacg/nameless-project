@@ -13,6 +13,7 @@ Kit.suite(({ok:OK,info})=>{
  try{
   X.on=true;
   // (the rules, on the world in use: tag, what each line begins with)
+  const cov={has:0,guard:0,H:0,strong:0,not:[],at:[]};
   const rules=(tag,ok=(c,m)=>OK(c,tag+m))=>{if(!tag)Kit.begin('soldier',3);Kit.world();t.Router.holdings();
   const F=t.TOWNS.filter(z=>z.lots&&!z.gone&&K[z.kind]),all=F.map(z=>({z,p:CP.of(z),m:t.MapPlan.of(z),r:t.TownWall.of(z),c:z.lots.find(l=>l.k==='centre')})),P=all.filter(o=>o.p),
     nm=a=>a.map(o=>o.z?o.z.name:o).join(', ')||'none',xy=v=>[v%MW,Math.floor(v/MW)],inBox=(b,l,m=0)=>l.x>=b.x0-m&&l.y>=b.y0-m&&l.x+l.n-1<=b.x1+m&&l.y+l.n-1<=b.y1+m;
@@ -69,18 +70,21 @@ Kit.suite(({ok:OK,info})=>{
    ok(kinds.size>=Math.min(4,P.length)&&cuts.size>=3&&fronts.size>=2,kinds.size+' shapes among '+P.length+' ('+[...kinds].join(' ')+'), '+cuts.size+' sets of corners, fronts '+[...fronts].join(''))}
   // ---- its arrangement: by its land, its culture, its neighbour, its seed (§4.4, §8)
   {const cul=z=>t.holdingCulture(z),like=z=>(K.like[cul(z)]||{})[z.kind]||{},C=P.map(o=>Object.assign({ch:CP.choose(o.z),L:CP.land(o.z),k:o.p.key},o)),
-     says=({z,p,ch,k})=>ch.includes(k)&&K.use[z.kind].includes(k)&&(k==='A'||ch.pass.includes(k)||like(z)[k]>0&&!p.row.need),
-     led=C.filter(o=>o.ch.pass.length),off=led.filter(o=>!o.ch.pass.includes(o.ch[0])),next=C.filter(o=>o.k!==o.ch[0]&&!(CP.spared.get(o.z)||[]).includes(o.ch[0])),spared=C.filter(o=>o.k!==o.ch[0]&&!next.includes(o)),free=C.filter(o=>o.ch.among>1),
+     says=({z,p,ch,k})=>ch.includes(k)&&K.use[z.kind].includes(k)&&(k==='A'||ch.pass.includes(k)||like(z)[k]>0&&!p.row.need||ch.bare&&p.row.keep==='ring'),
+     // (step 5c: a castle with no side covered (bare) takes its middle keep's row first, else the next with a place (mid); one with a
+     // side covered, the first row of its order with a place whose back is (backed))
+     backed=C.filter(o=>o.k!==o.ch[0]&&CP.backed.get(o.z)===o.k),mid=C.filter(o=>o.ch.bare&&o.k!==o.ch[0]),free=C.filter(o=>o.ch.among>1&&!o.ch.bare),
+     led=C.filter(o=>o.ch.pass.length&&!o.ch.bare),off=led.filter(o=>!o.ch.pass.includes(o.ch[0])),next=C.filter(o=>o.k!==o.ch[0]&&!backed.includes(o)&&!mid.includes(o)&&!(CP.spared.get(o.z)||[]).includes(o.ch[0])),spared=C.filter(o=>o.k!==o.ch[0]&&!next.includes(o)&&!backed.includes(o)&&!mid.includes(o)),
      tally=kind=>{const n={};for(const o of C)if(o.z.kind===kind)n[o.k]=(n[o.k]||0)+1;return kind+'s '+(Object.keys(n).sort().map(k=>k+' '+n[k]).join(', ')||'none')};
    ok(C.every(says),'each by a row in use that its land, its people or its culture names, else by A ('+tally('fort')+'; '+tally('castle')+'): '+nm(C.filter(o=>!says(o)))+' not');
    ok(!off.length,'where a row’s test of the land or the people passes, such a row is chosen: '+led.length+' ('+(led.map(o=>o.z.name+' '+o.ch.pass.join('')).join(', ')||'none')+')');
    // (two fifths at most: the joined rows' boxes, 18 to 22 tiles a side and no water in a ward, find no dry place by this
    // world's rivers more often than a single ward's. Not counted: one whose row chosen had sound places, but each would cost
    // it a work it has (CastlePlan.spared): its works first)
-   ok(next.length<=P.length*.4,(P.length-next.length-spared.length)+' of '+P.length+' laid out by the row chosen, the rest by the next that found a place: '+(next.map(o=>o.z.name+' '+o.ch[0]+' then '+o.k).join(', ')||'none')+'; '+spared.length+' spared a row for its works ('+(spared.map(o=>o.z.name+' '+o.ch[0]+' then '+o.k).join(', ')||'none')+')');
+   ok(next.length<=P.length*.4,(P.length-next.length-spared.length-backed.length-mid.length)+' of '+P.length+' laid out by the row chosen, the rest by the next that found a place: '+(next.map(o=>o.z.name+' '+o.ch[0]+' then '+o.k).join(', ')||'none')+'; '+spared.length+' spared a row for its works ('+(spared.map(o=>o.z.name+' '+o.ch[0]+' then '+o.k).join(', ')||'none')+'); '+backed.length+' by the first with its back to cover ('+(backed.map(o=>o.z.name+' '+o.ch[0]+' then '+o.k).join(', ')||'none')+'); '+mid.length+' with no cover, its middle with no place ('+(mid.map(o=>o.z.name+' '+o.ch[0]+' then '+o.k).join(', ')||'none')+')');
    ok(free.every(o=>o.ch[0]!==CP.nearRow(o.z)),'none takes the row of the nearest of its kind before it, where the land allows another: '+free.length+' with a choice ('+(free.map(o=>o.z.name+' '+o.ch[0]).join(', ')||'none')+')');
    // (a row only where its land is (need): first where its test passes, its land rarer than the others')
-   {const nd=C.filter(o=>o.ch.pass.some(k=>K[o.z.kind][k].need&&k!==CP.nearRow(o.z)));ok(nd.every(o=>K[o.z.kind][o.ch[0]].need),nd.length+' where a row that needs its land may be: that row first ('+(nd.map(o=>o.z.name+' '+o.ch[0]+' then '+o.k).join(', ')||'none')+')')}
+   {const nd=C.filter(o=>!o.ch.bare&&o.ch.pass.some(k=>K[o.z.kind][k].need&&k!==CP.nearRow(o.z)));ok(nd.every(o=>K[o.z.kind][o.ch[0]].need),nd.length+' where a row that needs its land may be: that row first ('+(nd.map(o=>o.z.name+' '+o.ch[0]+' then '+o.k).join(', ')||'none')+')')}
    {const bad=[];for(const kind of ['fort','castle']){const S=C.filter(o=>o.z.kind===kind);if(S.length<4)continue;for(const k of K.use[kind]){const n=S.filter(o=>o.k===k&&o.ch.among>1).length;if(n>S.length/2)bad.push(kind+' '+k+' '+n+' of '+S.length)}}
     ok(!bad.length,'four or more of a kind: no row has more than half of them where the land allows another: '+(bad.join(', ')||'none'))}
    // (no two alike: its box's size, its corners, its front, its gate's place, of the same kind and row: a castle's A and a fort's
@@ -118,6 +122,19 @@ Kit.suite(({ok:OK,info})=>{
     ok(rings.every(clear),rings.length+' rings within a ring: its keep’s ward clear of the curtain all round ('+nm(rings)+'): '+nm(rings.filter(o=>!clear(o)))+' not');
     ok(opens.every(o=>cliff(o)&&ends(o)),opens.length+' open sides (fort D): no wall on its cliff or shore, its wall on dry ground, a tower at each of its ends ('+nm(opens)+'): '+nm(opens.filter(o=>!cliff(o)||!ends(o)))+' not')}
    info(tag+'rows: '+C.map(o=>o.z.name+' '+o.k).join(', '))}
+  // ---- its back to cover (§4.4 rule 0, step 5c; the owner, 2026-12-08: "for the layout that has a castle at the edge, normally
+  // they have mountains cover their back"): where a side of it is covered, its back is (shield), or its keep is in the middle; a
+  // castle with none, a ring within a ring first; the generator's forts and castles on strong ground (worldplace.js placeStrong).
+  // The two shares over the suite's worlds together (cov, checked after the last): a world has 1 to 5 with a side covered and 7
+  // forts and castles, too few for a share of its own (worlds 1 to 20 and the suite's, 2026-12-09: 52 of 67 backed, 58 of 164 strong)
+  if(K.cover&&K.cover.on){const S='NESW',cv=o=>CP.cover(o.z),has=P.filter(o=>cv(o).some(v=>v>=1)),guard=has.filter(o=>o.p.row.keep==='ring'||CP.shield(o.z,o.p.box,(o.p.f+2)%4)>=1),
+     bare=P.filter(o=>o.z.kind==='castle'&&CP.bare(o.z)),mid=bare.filter(o=>o.p.row.keep==='ring'),first=bare.filter(o=>{const c=CP.choose(o.z);return c.bare&&K.castle[c[0]].keep==='ring'}),
+     H=t.TOWNS.filter(z=>z.kind==='castle'||z.kind==='fort'),strong=H.filter(z=>t.placeCover(t.WM,z.ty*MW+z.tx)>=1),
+     line=o=>o.z.name+' '+o.p.key+' back '+S[(o.p.f+2)%4]+' (cover '+cv(o).map(v=>v.toFixed(1)).join(' ')+')';
+   cov.has+=has.length;cov.guard+=guard.length;cov.H+=H.length;cov.strong+=strong.length;
+   cov.not.push(...has.filter(o=>!guard.includes(o)).map(line));cov.at.push((tag||'the test world: ')+guard.length+'/'+has.length+' backed, '+strong.length+'/'+H.length+' strong');
+   ok(first.length===bare.length,bare.length+' castles with no side covered: each a ring within a ring first ('+mid.length+' laid out so; '+(bare.filter(o=>!mid.includes(o)).map(line).join(', ')||'none')+' found no place for one)');
+   info(tag+'cover: '+P.map(line).join('; '))}
   info(tag+P.map(({z,p})=>z.name+' '+z.kind+' '+p.front+' '+(p.box.x1-p.box.x0+1)+'x'+(p.box.y1-p.box.y0+1)+' court '+p.court.w+'x'+p.court.h).join('; '));
   return P};
   const P=rules('');
@@ -134,9 +151,17 @@ Kit.suite(({ok:OK,info})=>{
    try{K.on=false;const R=t.genWorld(t.classicSettings());Math.random=t.seeded(3);window.requestAnimationFrame=()=>0;t.forgeInstall(R);t.startGame('soldier',t.BGS.soldier);t.G.quietEvents=true}finally{K.on=kon}
    const off=works(),bad=[...on].filter(([n,ks])=>(off.get(n)||[]).some(k=>!ks.includes(k))).map(([n,ks])=>n+' ('+off.get(n).filter(k=>!ks.includes(k)).join(', ')+')');
    ok(on.size>=6&&!bad.length,'no fort or castle has fewer works with its plan than with none ('+on.size+'): '+(bad.join(', ')||'none'))}
+  // ---- strong ground (step 5c): the test world's forts and castles on it, against its generator with PLACE_FORT cover 0 (none moved)
+  {const F=t.PLACE_FORT,c0=F.cover,n=(R,m)=>R.filter(h=>h.kind==='castle'||h.kind==='fort').filter(h=>t.placeCover(m,h.ty*m.w+h.tx)>=1).length;let off=null;
+   try{F.cover=0;off=t.genWorld(t.classicSettings())}finally{F.cover=c0}
+   const a=n(t.TOWNS,t.WM),b=n(off.holdings,off.map);
+   ok(a>b&&a>=t.TOWNS.filter(h=>h.kind==='castle'||h.kind==='fort').length*.4,'the test world: '+a+' forts and castles on strong ground, '+b+' with none moved (PLACE_FORT cover 0)')}
   // ---- other worlds: the same rules (the tests' own world is one seed; -Seed only seeds a suite's dice; &ws=: one more world's seed)
   const ws=new URLSearchParams(location.search).get('ws');
   for(const seed of ['CASTLEPLAN','SECOND KEEP',...(ws?[ws]:[])]){const R=t.genWorld(t.normSettings({preset:'normal',seed}));Math.random=t.seeded(3);window.requestAnimationFrame=()=>0;t.forgeInstall(R);t.startGame('soldier',t.BGS.soldier);t.G.quietEvents=true;
    rules('world '+seed+': ');ok(t.WM===R.map,'(that world in use: '+t.TOWNS.length+' holdings)')}
+  // ---- its back to cover, over the suite's worlds together (cov: the test world's and each other's)
+  if(K.cover&&K.cover.on){ok(cov.has&&cov.guard>=cov.has*.75,cov.guard+' of '+cov.has+' with a side covered: its back to it, or its keep in the middle ('+cov.at.join('; ')+'; '+(cov.not.join(', ')||'none')+' not)');
+   ok(cov.strong>=cov.H*.3,cov.strong+' of '+cov.H+' forts and castles on strong ground (placeCover; '+cov.at.join('; ')+')')}
  }finally{Math.random=r0;window.requestAnimationFrame=raf;X.on=on0;K.on=kon;t.Router.holdings()}
 });

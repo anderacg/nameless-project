@@ -95,6 +95,8 @@ class CityPlan{
     for(let wd=0;wd<4;wd++)for(let tall=0;tall<2;tall++){const NX=opts(tall?row.deep:row.front,lw,LOT_GRID.cell),NY=opts(tall?row.front:row.deep,lh,LOT_GRID.rows),
         // (its citadel at the back: the corner away from where its greater roads come from)
         [ax,ay]=CityPlan.AWAY[wd],side=dir?F.side*(1-(ax*dir[0]+ay*dir[1])/Math.SQRT2)/2:0,
+        // (its citadel's corner to its cover (§4.4 rule 0, step 5c): its two sides' (CastlePlan.cover), CASTLE_PLANS.fit cover's back's worth)
+        cv=CASTLE_PLANS.cover&&CASTLE_PLANS.cover.on?F.cover[0]*(CastlePlan.cover(t)[wd<2?0:2]+CastlePlan.cover(t)[wd===0||wd===3?3:1])/2:0,
         // (its sizes, the least first: the first that holds what it needs (room), or the seed's one size more (CITY_PLANS.fit.grow))
         Z=NX.flatMap(nx=>NY.map(ny=>[nx,ny])).sort((p,q)=>(lw+LOT_GRID.cell*p[0])*(lh+LOT_GRID.rows*p[1])-(lw+LOT_GRID.cell*q[0])*(lh+LOT_GRID.rows*q[1]));let held=-1;
       // (its corners: the seed's cuts, none, then the land's where it cuts any (CityPlan.banks: Elderglen's stream in a corner))
@@ -116,7 +118,7 @@ class CityPlan{
         // (a high street's gates at both its ends still (none on one: the land gave its end no way in, Moondown's east); its size
         // the least that holds what it needs at a cost (one on a mountain's rock is none: the next size on, Ironvein's))
         if(row.street&&!ends.every(s=>P.gates.some(g=>P.side(...g)===s)))continue;const k=P.cost(W);if(P.room()<need||k===Infinity)continue;if(held<0)held=i;
-        const c=k+side+F.size*Math.abs(i-held-pick.grow)+C.corner*(wd!==pick.wd)+C.tall*(tall!==pick.tall)+C.area*(P.box.x1-P.box.x0+1)*(P.box.y1-P.box.y0+1);
+        const c=k+side-cv+F.size*Math.abs(i-held-pick.grow)+C.corner*(wd!==pick.wd)+C.tall*(tall!==pick.tall)+C.area*(P.box.x1-P.box.x0+1)*(P.box.y1-P.box.y0+1);
         if(c<bc){bc=c;best=P}break}}
     return best}
 

@@ -23,8 +23,10 @@ Kit.suite(({ok:OK,info})=>{
    // (none where its curtain keeps a gate where the ward's wall would meet it: a road's gate, laid there by the map)
    const at=({p,m})=>{const Wl=p.wardWall(),w=p.ward,b=p.box,E=[[Wl.x,Wl.top?b.y0-1:b.y1+1],[Wl.left?b.x0-1:b.x1+1,Wl.y]];
      return m.gates.some(g=>E.some(([x,y])=>x>=m.ox+(g.x>>1)&&x<=m.ox+(g.x+g.w-1>>1)&&y>=m.oy+(g.y>>1)&&y<=m.oy+(g.y+g.h-1>>1)))},Gt=C.filter(o=>o.p.wgate&&!o.m.inner);
-   // (one at least in the other worlds: the joined rows take some of their castles)
-   ok(C.length>=(tag?1:2)&&W.length>=C.length*.6&&C.every(o=>o.p.wgate||!o.m.inner)&&Gt.every(at),W.length+' of '+C.length+' castles’ keeps stand in a ward walled of its own (no gate of its own: '+nm(C.filter(o=>!o.p.wgate))+'; its curtain’s gate where its wall would meet it: '+nm(Gt)+')');
+   // (one at least in the other worlds: the joined rows take some of their castles; none where its castles with no cover keep in
+   // their middle, step 5c: CastlePlan.bare)
+   const mid=t.TOWNS.filter(z=>z.kind==='castle'&&CP.bare(z)).length;
+   ok(C.length>=(tag?(mid?0:1):2)&&W.length>=C.length*.6&&C.every(o=>o.p.wgate||!o.m.inner)&&Gt.every(at),W.length+' of '+C.length+' castles’ keeps stand in a ward walled of its own ('+mid+' with no cover; no gate of its own: '+nm(C.filter(o=>!o.p.wgate))+'; its curtain’s gate where its wall would meet it: '+nm(Gt)+')');
    // ---- its wall: two sides, whole, on the grid
    {const bad=[],gap=[];for(const o of W){const {p,m,r}=o,Wl=p.wardWall(),w=p.ward,g=p.wgate,L=m.inner,shut=new Set(r.shut);
      if(Wl.tiles.length!==(w.x1-w.x0+1)+(w.y1-w.y0+1)+1||Wl.x!==(Wl.left?w.x1+1:w.x0-1)||Wl.y!==(Wl.top?w.y1+1:w.y0-1)||L.S!==m.S||L.ox!==m.ox||L.oy!==m.oy)bad.push(o);

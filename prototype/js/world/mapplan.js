@@ -430,11 +430,14 @@ class MapPlan{
   /* (a shut way's road led round (rule): from its own way outside, one of the first TOWN_WALL.round.from tiles of it clear of
      the wall (out a tile dearer each), to the nearest tile of a way kept (W), over ground clear of the wall, open to walk, no
      water, ford or bridge, nothing built or sown, no vein, within round.reach tiles of its rim, out of every other
-     holding's planned curtain (world/castleplan.js: Ashford's led track ran through Wardenhall's); four ways, a turn round.turn
+     holding's planned curtain (world/castleplan.js: Ashford's led track ran through Wardenhall's), and, step 5c on (CASTLE_PLANS
+     cover roads), off its own plan's line past a cut corner too (CastlePlan#bars: the moved test world's Redspire, a passing road
+     led round its north-east cut along its box's line); four ways, a turn round.turn
      dearer, a tile of an old road round.road. A tile of its way that is a kept way already (round.seek tiles out at most): it
      joins there and no more is laid. In: a way kept within its walls instead (rule: a loop outside), over its inside. Null: no
      way round) */
-  around(A,W,In){const R=TOWN_WALL.round,oth=this.oth||(this.oth=CastlePlan.others(this.t)),ok=In?v=>this.side(v)<0:v=>this.clear(v)&&!oth.some(p=>p.bars(v,1)),rd=MapPlan.roads(),bs=MapPlan.bridges(),B=this.rim,x0=this.ox+(B.x0>>1)-R.reach,y0=this.oy+(B.y0>>1)-R.reach,w=((B.x1-B.x0)>>1)+2+2*R.reach,h=((B.y1-B.y0)>>1)+2+2*R.reach;
+  around(A,W,In){const R=TOWN_WALL.round,oth=this.oth||(this.oth=CastlePlan.others(this.t)),CV=CASTLE_PLANS.cover,own=CV&&CV.on&&CV.roads&&this.plan&&!CityPlan.on(this.t)?this.plan:null,
+      ok=In?v=>this.side(v)<0:v=>this.clear(v)&&!oth.some(p=>p.bars(v,1))&&!(own&&own.bars(v,1)),rd=MapPlan.roads(),bs=MapPlan.bridges(),B=this.rim,x0=this.ox+(B.x0>>1)-R.reach,y0=this.oy+(B.y0>>1)-R.reach,w=((B.x1-B.x0)>>1)+2+2*R.reach,h=((B.y1-B.y0)>>1)+2+2*R.reach;
     const out=A.out,end=A.O.slice(A.k,A.e+1),done=(j,link)=>{const [c,i,hi=A.hi]=W.get(link.length?link[link.length-1]:out[j]),on=c.slice(i+1);
       return{rec:{ri:A.a.ri,fwd:A.a.fwd,lo:A.k-j,hi,at:out[j],link,tiles:link.concat(on)},way:out.slice(j).reverse().concat(link,on),gone:out.slice(0,j).concat(end)}};
     let s=0;while(s<out.length&&!ok(out[s]))s++;if(s>=out.length)return null;

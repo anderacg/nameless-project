@@ -242,7 +242,9 @@ function* genHoldings(g){
     const A=classicAnchors(),sx=W/448,sy=H/320,free=(tx,ty)=>site(ty*W+tx)&&out.every(h=>(h.tx-tx)*(h.tx-tx)+(h.ty-ty)*(h.ty-ty)>=16),hint=yield* placeHint(g,F);
     CLASSIC_PLACES.forEach((p,k)=>{const x=Math.round(A[k].tx*sx),y=Math.round(A[k].ty*sy),want=hint[p.name],top=want?3:1,d=JSON.parse(JSON.stringify(p));let at=null,v=-1;
       genNear(m,x,y,4,(tx,ty)=>{if(!free(tx,ty))return false;const i=ty*W+tx,s=(want&&want(i)?2:0)+(CLIMS[m.clim[i]]===p.clim?1:0);if(s>v){v=s;at=[tx,ty]}return s===top});
-      at=at||genNear(m,x,y,40,free)||[x,y];d.tx=at[0];d.ty=at[1];out.push(d)})}
+      at=at||genNear(m,x,y,40,free)||[x,y];d.tx=at[0];d.ty=at[1];out.push(d)});
+    // (those that keep a hint stay where they are when the castles and forts go to strong ground: placeStrongAll)
+    g.work.hinted=new Set(Object.keys(hint).filter(k=>hint[k]))}
   else{
     const diag=Math.sqrt(W*W+H*H),cand=g.work.cands||{},N=g.s.holdings-(g.work.fewer|0)*PLACE_REALMS.length,quota=placeQuota(N);
     // the capitals: each people's best sites (every 5th tile, 24 apart), valued by their liking (less short of PLACE.suit) and the
@@ -314,7 +316,7 @@ function* genHoldings(g){
 const PLACE_HAMLET={base:[[143360,12],[286720,22],[786432,50]],mult:{none:0,few:.5,normal:1,many:1.6},fringe:900,village:.25,margin:6,river:12,bank:6,step:2};
 function* genHamlets(g){
   const m=g.map,W=m.w,H=m.h,K=m.kind,F=g.work.place,R=g.rng('hamlets',g.attempt),X=PLACE_HAMLET,own=g.holdings=g.holdings.filter(h=>h.realm);PLACE_K=m.wide||1;
-  m.freeHoldings=[];const want=Math.round(areaTable(X.base,W*H)*(X.mult[g.s.hamlets]??1));if(!want||!F){yield 1;return}
+  m.freeHoldings=[];const want=Math.round(areaTable(X.base,W*H)*(X.mult[g.s.hamlets]??1));if(!want||!F){placeStrongAll(g);yield 1;return}
   const free=(x,y)=>own.every(h=>{const r=HOLDING_TYPES[h.kind].reach+X.margin;return(h.tx-x)*(h.tx-x)+(h.ty-y)*(h.ty-y)>r*r});
   const MS=g.work.massif,site=i=>{const x=i%W,y=(i-x)/W;if(x<4||y<4||x>=W-5||y>=H-5||F.conn[i]!==F.main||genMassifNear(MS,W,H,x,y,GEN_MOUNT.clear))return false;
     if(F.dR[i]<=X.bank)return false;for(let b=-1;b<=2;b++)for(let a=-1;a<=1;a++){const k=K[i+a+b*W];if(k===T_WATER||k===T_MOUNT||k===T_FORD)return false}return placeDry(m,i)};
@@ -336,7 +338,7 @@ function* genHamlets(g){
     d.mod=placeMod(m,F,d,h.i,R);d.note=placeNote(m,F,d,h.i).replace(/^An? /,'A free ').replace(' village ',h.kind==='hamlet'?' hamlet ':' village ');
     g.holdings.push(d);placeOpenUnder(m,K,d)}
   m.freeHoldings=P.length?g.holdings.filter(h=>!h.realm).map(h=>h.name):[];// (the free folk's, by name: data/world.js worldRoads)
-  yield 1}
+  placeStrongAll(g);yield 1}
 /* (a holding's centre on dry ground (the owner's play-test, 2026-10-22: a brook ran through a town past its castle and between its
    houses): no water (a river of any width, a stream) and no brook (worldgen.js genBrook) in its centre's box (placeBox: a town's
    4 x 4, its bottom row on tile i); a river may pass by it, and a brook by it is cut back at stage 10 (genHoldBrooks). The classic
@@ -391,8 +393,10 @@ function placeKinds(f,n){
 /* (its frontier forts, the owner 2026-11-06: "a new fort kind", a small walled fort on its realm's border): each realm's villages
    nearest a rival realm's holding made forts, PLACE_FORT.per a realm, one more past PLACE_FORT.big holdings, each PLACE_FORT.gap
    tiles from another of its forts (never a stilt village; the classic world's are in its own data, places.js); by distance alone (no draw: the stream as it was). H: the
-   holdings, fOf: one's realm, d2: two's distance squared, in tiles; the forts made */
-const PLACE_FORT={per:1,big:8,gap:30};
+   holdings, fOf: one's realm, d2: two's distance squared, in tiles; the forts made. Then each castle and fort on strong ground
+   (placeStrong, step 5c): cover, how much its cover is worth (0: none moves, every holding as before step 5c); reach, the tiles
+   it may move; step, what a tile moved costs */
+const PLACE_FORT={per:1,big:8,gap:30,cover:1,reach:6,step:.02};
 /* (every kind of a realm's holding on the map, at least one of each (the owner, 2026-11-27: "make sure all type of holding is
    spawned": the holdings halved, a realm's few could leave a kind out): each kind missing made of a holding of the commonest kind
    past a city (two of it at least), the first of them clear of every other holding by the spacing table for its new kind, else the
@@ -408,6 +412,59 @@ function placeForts(H,fOf,d2){const X=PLACE_FORT,out=[];
     const vs=own.filter(h=>h.kind==='village'&&h.style!=='stilt').map(h=>[Math.min(...H.filter(o=>fOf(o)!==f).map(o=>d2(o,h))),H.indexOf(h),h]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
     for(const [,,h] of vs){if(made.length>=n)break;if(made.some(o=>d2(o,h)<X.gap*X.gap))continue;h.kind='fort';made.push(h)}out.push(...made)}
   return out}
+/* (strong ground for a castle or a fort (doc/CASTLE_LAYOUT_DESIGN.md §4.4 rule 0, step 5c; the owner, 2026-12-08: "for the
+   layout that has a castle at the edge, normally they have mountains cover their back, other wise it is useless the place the
+   strategic building at the edge right?", "Go with your recommendations"): how well a keep on tile i can have its back guarded,
+   0 to 1, its best side's, read as its plan will read it (world/castleplan.js CastlePlan.shield, CASTLE_PLANS.cover). box: its
+   keep's least box round tile i (CastlePlan.least, a keep 4 tiles a side); a side's band, 1 to reach tiles out past it, along
+   it and wide more each way: its share of rock (a mountain, a cliff), water (a river, a lake, the sea) or land fall levels or
+   more under i (a steep fall; GEN_RELIEF.per a level), over share, 1 at most. A side counts only where its box and the land
+   across from it, front tiles out and room across (one way, the other), is open of it dry and walkable (room for its walls; a
+   corner keep's curtain runs on past it), and it is no
+   pocket: the side across from it under half share, a side beside it under share (a way in for its roads)) */
+const PLACE_COVER={box:[-5,2,2,-3],reach:4,wide:3,share:.3,fall:2,front:14,room:[12,3],open:.97};
+function placeCover(m,i){const C=PLACE_COVER,W=m.w,K=m.kind,E=m.elev,x=i%W,y=(i-x)/W,e=E[i]-C.fall*GEN_RELIEF.per,[n0,e0,s0,w0]=C.box,
+    band=s=>{const ns=!(s&1),lo=ns?x+w0:y+n0,hi=ns?x+e0:y+s0,edge=[y+n0,x+e0,y+s0,x+w0][s],o=s===0||s===3?-1:1;let n=0,k=0;
+      for(let a=lo-C.wide;a<=hi+C.wide;a++)for(let d=1;d<=C.reach;d++){const u=ns?a:edge+o*d,v=ns?edge+o*d:a;if(!m.has(u,v))continue;n++;if(hard(v*W+u))k++}return n?k/n:0},
+    hard=j=>K[j]===T_MOUNT||K[j]===T_WATER||E[j]<=e,
+    // (its walls' room, its back on side s: its box, front tiles out the other way, room[0] across one way and room[1] the
+    // other (a corner keep's curtain runs on past it), either way; the share dry and walkable, the more of the two)
+    room=s=>{const f=(s+2)%4,ns=!(f&1);let o=0;for(const [r0,r1] of [C.room,[C.room[1],C.room[0]]]){let X0=x+w0,X1=x+e0,Y0=y+n0,Y1=y+s0,n=0,k=0;
+        if(f===0)Y0-=C.front;else if(f===2)Y1+=C.front;else if(f===1)X1+=C.front;else X0-=C.front;
+        if(ns){X0-=r0;X1+=r1}else{Y0-=r0;Y1+=r1}
+        for(let v=Y0;v<=Y1;v++)for(let u=X0;u<=X1;u++){if(!m.has(u,v))continue;n++;const q=K[v*W+u];if(q!==T_MOUNT&&q!==T_WATER&&q!==T_FORD)k++}o=Math.max(o,n?k/n:0)}
+      return o};let best=0;
+  const B=[0,1,2,3].map(band);
+  for(let s=0;s<4;s++){const c=Math.min(1,B[s]/C.share);if(c>best&&B[(s+2)%4]<C.share/2&&(B[(s+1)%4]<C.share||B[(s+3)%4]<C.share)&&room(s)>=C.open)best=c}
+  return best}
+/* (each castle and fort on strong ground (§4.4 rule 0, step 5c): moved to the tile within PLACE_FORT.reach of its own where its
+   cover (placeCover) is whole and, times PLACE_FORT.cover, less step a tile moved, the most (a part of it gives its plan no
+   covered side, and cost Dunrak its plan): where a holding may stand (ok), no nearer
+   another holding than the spacing table (PLACE_GAP) or than it stood, nearest its own realm's (as each was grown) where it was,
+   and a fort no farther from a rival than its realm's villages (placeForts: its nearest). No strong ground near: it stays, on
+   open ground. No draw: cover 0, none moves. L: [{kind, realm, i, fixed: never moved}] (realm null: the free folk's, kept apart
+   from only); the moved) */
+function placeStrong(m,L,ok){const X=PLACE_FORT,W=m.w,out=[];if(!X.cover)return out;
+  const d2=(i,j)=>{const a=i%W,b=(i-a)/W,c=j%W,d=(j-c)/W;return(a-c)*(a-c)+(b-d)*(b-d)},
+    rival=(h,j)=>Math.min(Infinity,...L.filter(o=>o.realm&&o.realm!==h.realm).map(o=>d2(o.i,j))),
+    own=(h,j)=>{let near=null,nd=Infinity;for(const o of L)if(o!==h&&o.realm&&d2(o.i,j)<nd){nd=d2(o.i,j);near=o}return !near||near.realm===h.realm},
+    fine=(h,j,lim)=>{for(const o of L){if(o===h)continue;const g=placeGap(o.kind,h.kind);if(d2(o.i,j)<Math.min(d2(o.i,h.i),g*g))return false}
+      return (own(h,j)||!own(h,h.i))&&rival(h,j)<=lim&&ok(h,j)};
+  for(const h of L){if(h.fixed||h.kind!=='castle'&&h.kind!=='fort')continue;const i=h.i,x=i%W,y=(i-x)/W,R=X.reach,
+      lim=h.kind==='fort'?Math.max(rival(h,i),Math.min(Infinity,...L.filter(o=>o.realm===h.realm&&o.kind==='village').map(o=>rival(o,o.i)))):Infinity;let best=i,bv=X.cover*placeCover(m,i);
+    for(let b=-R;b<=R;b++)for(let a=-R;a<=R;a++){const d=Math.sqrt(a*a+b*b);if(d>R||!m.has(x+a,y+b))continue;const j=i+a+b*W,c=placeCover(m,j),v=X.cover*c-X.step*d;if(c>=1&&v>bv+1e-9&&fine(h,j,lim)){bv=v;best=j}}
+    if(best!==i){h.i=best;out.push(h)}}
+  return out}
+/* (stage 7b's end: the realms' castles and forts on strong ground (placeStrong), once the hamlets stand, so a castle moved leaves
+   every holding and hamlet where it would stand with none moved (the hamlets' draw runs over the land free of every holding: one
+   moved shifted every hamlet after it, and their roads with them, over other holdings' plans: the test world's Elderglen); a
+   moved one's ground opened as stage 7 opened it (placeOpenUnder), its climate its new tile's. One that keeps the classic seed's
+   hint stays (g.work.hinted)) */
+function placeStrongAll(g){const m=g.map,W=m.w,H=m.h,K=m.kind,F=g.work.place,MS=g.work.massif,hint=g.work.hinted||new Set();if(!PLACE_FORT.cover||!F)return;
+  const site=i=>{const x=i%W,y=(i-x)/W;if(x<4||y<4||x>=W-5||y>=H-5||F.conn[i]!==F.main||genMassifNear(MS,W,H,x,y,GEN_MOUNT.clear))return false;
+      for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const k=K[i+a+b*W];if(k===T_WATER||k===T_MOUNT||k===T_FORD)return false}return true},
+    L=g.holdings.map(d=>({kind:d.kind,realm:d.realm,i:d.ty*W+d.tx,fixed:hint.has(d.name),d}));
+  for(const h of placeStrong(m,L,(h,j)=>site(j)&&placeDry(m,j)&&placeBank(m,j,h.kind))){const d=h.d;d.tx=h.i%W;d.ty=(h.i-d.tx)/W;d.clim=CLIMS[m.clim[h.i]];placeOpenUnder(m,K,d)}}
 // (a people's suitable tiles (walkable, liked .4 or more; the League's any not frost or desert) within PLACE.landR of (x, y),
 // every 3rd tile counted for 9; how many a capital needs: PLACE.land at Normal's area, x1.5 at Large's, x2.4 at Huge's)
 function placeLand(m,F,p,x0,y0){const W=m.w,r=PLACE.landR,lo=p==='league'?-.35:.4;let n=0;

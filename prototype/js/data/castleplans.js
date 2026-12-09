@@ -65,6 +65,8 @@
      a row laid along its road (along) is so many times as deep as its front at least (CastlePlan#ends).
      clear: half tiles from each corner (or its cut, deeper) where no other holding's road nor bridge may lie on its box
      (CastlePlan#clear: MapPlan squares a cut corner one crosses, and keeps a gate either side of a square one it clips).
+     cover: what its cover takes off (CastlePlan.shield, 1 a side covered): its back's, and the side its keep stands nearest
+     across its back (a corner keep's or a tower's), where CASTLE_PLANS.cover is on.
    slot: a slot's score: off, a tile off its wall; wall, a step down its building's liking; wide: on its widest building's
      slot (kept for one while another slot is free); ring: a radian round its court from the nearest building (a ring's).
    gate: corner, its tiles from a corner (and its cut); out: the tiles before it that must be dry land; fore: how far before it
@@ -72,6 +74,19 @@
    street: its roads' last stretch (world/streets.js): reach, the tiles round its curtain a street is laid in, then twice that
      where the land gives no way so near (then along its ditch's own tiles); most, how long one may be (times the road's old
      stretch, and tiles more: a road from its back goes round to its gate).
+   cover: its back to cover (§4.4 rule 0, step 5c; the owner, 2026-12-08: "for the layout that has a castle at the edge,
+     normally they have mountains cover their back, other wise it is useless the place the strategic building at the edge
+     right?", "Go with your recommendations"). A side is covered where reach tiles out past it, along it and wide more each way,
+     share of the land is water (no ford), rock (a mountain, a cliff) or fall levels under its keep's tile (a steep fall)
+     (CastlePlan.shield). Its plan turns its back to the best covered side and its keep to the next (fit cover), over its greater
+     road's side; a castle with no side covered takes its kind's row with its keep in the middle (C) first (CastlePlan.bare), a
+     fort its own (its hall is not a stronghold). A city's citadel goes to the corner with the most cover (world/cityplan.js).
+     on: false, every plan as before step 5c (with world/worldplace.js PLACE_FORT cover 0: every holding where it stood).
+     last: where no row finds a place by the rules before, how many of its last row's places are tried for one that keeps
+     every work, before one that may cost a work (the moved test world's Redspire and Highmoor: their cheapest places stood
+     over their mines' veins). roads: other holdings' roads led round its curtain, not through it (world/streets.js, the
+     map plan's ring roads: world/mapplan.js around), and a track's end joined across a lot's side (gfx/worldart.js): a moved
+     holding's plan meets roads no plan met before.
    on: false, and every holding is laid out as before the plans. ---------- */
 const CASTLE_PLANS={on:true,use:{fort:['A','B','C','E','F'],castle:['A','B','C','D','F']},
   fort:{A:{front:[12,14],deep:[12,16],keep:'mid',big:4,cuts:[0,0,1,2],nooks:['well'],land:'open',
@@ -102,7 +117,8 @@ const CASTLE_PLANS={on:true,use:{fort:['A','B','C','E','F'],castle:['A','B','C',
     sylvan:{castle:{C:3,D:2},fort:{C:3}},ashgor:{castle:{D:3,C:2},fort:{F:3,C:2}}},
   pick:{base:1},land:{r:12,wet:.15,rock:.2,neck:.25,rise:[11,22],roads:2,narrow:9,cliff:.6,line:15,from:6},
   band:{w:3,e:3,n:3,s:4},
-  fit:{wet:6,rock:3,court:3,brook:2,line:[1.5,.5],land:2,bridge:50,side:10,size:1,mirror:.3,shift:1.5,turn:.5,most:.15,apart:3,ring:[5,2],look:12,round:{fort:[1,3],castle:[1,1]},open:2,keep:24,long:1.4,clear:5},
+  fit:{wet:6,rock:3,court:3,brook:2,line:[1.5,.5],land:2,bridge:50,side:10,size:1,mirror:.3,shift:1.5,turn:.5,most:.15,apart:3,ring:[5,2],look:12,round:{fort:[1,3],castle:[1,1]},open:2,keep:24,long:1.4,clear:5,cover:[14,4]},
+  cover:{on:true,reach:4,wide:3,share:.3,fall:2,last:300,roads:true},
   slot:{off:3,wall:1,wide:4,ring:3},
   /* (step 4, a castle's keep in its own walled ward: on false, no wall of its own, its ways as before; keep: its keep's
      picture, times its lot's size, 1 as before; way: its ways worn, a tile's reach (px) and how much) */

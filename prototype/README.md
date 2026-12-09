@@ -123,7 +123,7 @@ js/data/              tables only, no game logic: races (and WILD_RACES: those n
                       bosses (BOSSES: the three bosses, their homes, numbers, phases, moves and pieces; doc/BOSSES_DESIGN.md),
                       castleplans (CASTLE_PLANS: the plans a fort or a castle is laid out by, a row an arrangement by kind: its
                       size, its keep's place, each building's wall; the bands, what a place costs, a slot's score, the gate,
-                      the streets; doc/CASTLE_LAYOUT_DESIGN.md step 3),
+                      the streets; its back to cover (cover, fit cover); doc/CASTLE_LAYOUT_DESIGN.md steps 3, 5c),
                       cityplans (CITY_PLANS: a city's plans, rows A, C, E (F not in use): its size, cuts, square, hall, crafts,
                       ward, what a place costs (fit), a slot's score; doc/CASTLE_LAYOUT_DESIGN.md step 6)
 js/story/             the story system's shared parts (doc/STORY_DESIGN.md, S0–S3, S5, ST2): context.js (storyCtx: where, when, who, the
@@ -157,7 +157,8 @@ js/world/             the campaign map and everything on it
                         placeHoldXing; every bridge on the roads, across to the nearest land and its banks within
                         PLACE.stair levels: placeShort, placeLevel, placeRise; a clearing round a holding in the woods: placeClear;
                         big oases liked by desert peoples: PLACE_OASIS; ponds and oases never bridged; camps; the classic
-                        seed's anchors and hints: tests/classicseed.js); seeded, never Math.random; placeWalk, the ground
+                        seed's anchors and hints: tests/classicseed.js; castles and forts moved to strong ground:
+                        placeCover, placeStrong, PLACE_COVER, PLACE_FORT cover); seeded, never Math.random; placeWalk, the ground
                         walked to from a tile (a holding's gate) within a box, and how far
                         the mountains (GEN_MOUNT, genMassif, genMassifTidy, genMountMark: the massif, its passes, the
                         highland's mark; doc/MOUNTAINS_DESIGN.md; tests/mountains.js)
@@ -301,7 +302,8 @@ js/world/castleplan.js CastlePlan: a fort's or a castle's plan on the map, set b
                       keep, the keep at the back, one gatehouse and a postern, its court and ways, its slots along its walls
                       (of, fit, make, cost, walls, slots, slot, gate, postern, bars); fitted to the land once a world, saved
                       with its centre's lot (rec); its arrangement chosen by its land, culture, neighbour and seed (choose,
-                      land, LAND, tryRow, sound); a castle's bent way through its keep ward's gate (lay, wardGates, wardWall)
+                      land, LAND, tryRow, sound); a castle's bent way through its keep ward's gate (lay, wardGates, wardWall);
+                      its back to cover, a castle's keep in its middle with none (shield, cover, bare, covered, backs, backed)
 js/world/cityplan.js  CityPlan: a city's plan, its citadel's ward at a corner, its square and hall, a street from each gate, its
                       crafts by one wall (make, tryRow, rec, banks, gateUp, spurUp, trim, craftWall, lay, slot, cost); borrows
                       CastlePlan's other methods
@@ -316,7 +318,8 @@ js/world/mapplan.js   MapPlan: a walled holding's walls as they stand on the map
 js/world/ringroads.js RingRoads: the roads led round a holding's walls to the gates it keeps (MapPlan's led laid on the map: each
                       road's path and painted line, the tiles; taken up and led again when a ring changes); RING_ROADS
 js/world/streets.js   TownStreets: each road's last stretch to a holding laid again as a street along its slot grid (north-south
-                      or east-west, few turns, along the lanes between its rows); TOWN_STREETS (reach by kind, turn, old, lane, most)
+                      or east-west, few turns, along the lanes between its rows); TOWN_STREETS (reach by kind, turn, old, lane, most);
+                      another holding's road through a planned castle's curtain led round it (detour; step 5c)
 js/world/townwalls.js walls round holdings on the map (TOWN_WALL, TownWall; on again since 2026-12-05): MapPlan's ring shut on the
                       router's layer (SHUT bit 4), its pieces drawn among the buildings at half size (DefenceArt); its gates
                       shut to its foes (shutTo), its besiegers' camp outside a gate (camp); on both maps; where its pictures
@@ -2002,6 +2005,7 @@ Not changed (left to the owner): gear's value doubles a tier while its stats gro
 **The keep's ward, and arrangements** (2026-12-08; castle steps 4 and 5's first half, doc/CASTLE_LAYOUT_DESIGN.md §4.1, §4.4, §7; the owner: "Ok go step 4, 5 and 6").
 - **The keep's ward** (`world/mapplan.js` `WardWall`; `world/castleplan.js` `lay`, `wardGates`): a planned castle's keep ward has its own wall on its two inner sides, a drum where it meets the curtain and one at its corner, and one gate facing the court. The way in bends: gatehouse, court, inner gate, keep's door, painted worn (`gfx/worldart.js`). The keep is drawn half as large again (`CASTLE_PLANS.inner.keep`, `gfx/structures.js` `lotFine`). `inner.on` false: as before.
 - **Arrangements** (`CastlePlan.choose`, `land`, `LAND`; `CASTLE_PLANS.use`, `like`, `land`): the land's test first, then the culture's weights, not the nearest same-kind holding's row, then the seed; A last. New rows: castle F (Water castle), forts C (Ringwork), E (Road fort), F (Horde ring). Joined wards and open sides (step 5's second half): castle B (Wards in a row), C (Ring within a ring), D (Shell on a mound), fort B (Motte and bailey); castle E (Spur) and fort D (Promontory) built but not in `use` (no world 1 to 20 has their land). No plan costs a holding a work it had (`CastlePlan#keeps`). `use` A alone: as before.
+- **Backs to cover** (step 5c, §4.4 rule 0; the owner, 2026-12-08: "normally they have mountains cover their back, other wise it is useless"): a side is covered where water, rock or a fall of 2 levels holds 30% of the land past it. The generator moves a castle or fort up to 6 tiles to a place with a side wholly covered, its plan's ground clear and its neighbours kept, once the hamlets stand, so every other holding, hamlet and road stands as with none moved (`world/worldplace.js` `placeStrong`, `placeStrongAll`, `placeCover`, `PLACE_COVER`, `PLACE_FORT` `cover`); the plan tries each row first for a place with its back covered, and weighs its back's and its keep ward's side's cover in every cost (`CastlePlan.shield`, `cover`, `backs`, `covered`; `CASTLE_PLANS.cover`, `fit.cover`); a castle with no cover anywhere takes its middle keep's row C first (`bare`). A city's citadel corner weighs its cover too; its citadel in the middle is not built. Roads by a moved plan (`CASTLE_PLANS.cover.roads`): another holding's road through its curtain's ring is led round it (`world/streets.js` `TownStreets#detour`), the ring road keeps off its bars (`world/mapplan.js` `around`), a track's end is joined across a lot's side (`gfx/worldart.js`); its last row tries `cover.last` places for one that keeps its works. Worlds 1 to 20: backs shielded 16 of 132 before, 43 of 134 after; on strong ground about 19 before, 47 after. `PLACE_FORT.cover` 0 and `CASTLE_PLANS.cover.on` false: as before.
 - **Tests:** `tests/innerward.js`, `tests/castleplan.js`.
 
 **A city's plan** (2026-12-08; castle step 6, doc/CASTLE_LAYOUT_DESIGN.md §3, §7; `data/cityplans.js` `CITY_PLANS`, `world/cityplan.js` `CityPlan`). Its citadel in a walled ward at a corner, the market square before it, a street from each gate straight in, its crafts by one wall; rows A, C (a river town) and E (a high street). Where none fits (water, rock, a road with no gate), the fitted ring.
