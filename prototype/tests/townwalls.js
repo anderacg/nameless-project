@@ -313,8 +313,8 @@ Kit.suite(({ok,info})=>{
       // (its opening over floor joined to the walk: a landing's, the floor before each column clear of its parapet's foot and the walk
       // into it 4 px at least; its front's, over its wall's walk run on south; a lookout's, on the walk before its hut)
       const cl=[...Array(dw).keys()].map(i=>d.x0+i);
-      if(d.land){const e=d.land,y=c.ways[d.side];if(!y||cl.some(u=>P+g-e.pt-d.foot(u)<e.ph+2)||P-e.pt-Math.max(P+g-e.k,y[0])<4)bad.floor.push(w);
-        // (its parapet round it: from its wall's south one round its outer edge and along its south edge, to its cut)
+      if(d.land){const e=d.land,y=c.ways[d.side];if(!y||cl.some(u=>P+g-e.pt-d.foot(u)<e.ph+2)||P-e.pt-Math.max(P+g-e.d,y[0])<4)bad.floor.push(w);
+        // (its parapet round it: from its wall's south one round its outer edge and along its south edge, to its bay's side)
         const bx=[],rec=(...a)=>bx.push(a);rec.prism=(...a)=>bx.push(['prism',...a]);PX.DEFENCE.towers[L](c,rec,[],[]);const tl=bx.filter(q=>q[0]==='tl'),W=d.side==='W',ex=W?-g:P+g;
         if(!tl.some(q=>(W?q[1]===ex:q[2]===ex)&&q[3]<=P-e.pt&&q[4]>=P+g)||!tl.some(q=>q[4]===P+g&&q[3]===P+g-e.pt&&(W?q[1]<=-g&&q[2]>=-g+e.k:q[1]<=P+g-e.k&&q[2]>=P+g)))bad.rim.push(w)}
       else if(d.hut){if(!(ring(c.x,sy)||c.hut+3<=P-2)||![...Array(n).keys()].every(j=>ring(c.x+j,c.y+n-1)))bad.floor.push(w)}
@@ -324,7 +324,7 @@ Kit.suite(({ok,info})=>{
       else if(cl.some(u=>{const x=c.x+Math.floor(u/TL2);return !ring(x,sy)||p.gates.some(q=>x>=q.x&&x<q.x+q.w&&sy>=q.y&&sy<q.y+q.h)}))bad.floor.push(w);
       if(!ring(c.q.x,c.q.y))bad.country.push(w);
       // (in its picture: the row under its sill a top at its walk's height (its landing's or the walk's), not a parapet nor empty)
-      if(!d.hut&&d.diag==null&&I)for(const u of cl){const f=d.foot(u),X=m.o[0]+u,Y=Math.round(m.o[1]+f-d.z)+1,i=Y*m.img.width+X,fc=I.F[I.fi[i]];if(!fc||fc.cls!=='top'||Math.abs(I.z[i]-wz)>1){bad.px.push(w+' col '+u);break}}}
+      if(!d.hut&&d.diag==null&&I)for(const u of cl){const X=m.o[0]+u,Y=t.DefenceArt.sill(d,u-d.x0,d.z,c.v.arch,m.o[0],m.o[1],{fi:I.fi,F:I.F,w:m.img.width}).y+1,i=Y*m.img.width+X,fc=I.F[I.fi[i]];if(!fc||fc.cls!=='top'||Math.abs(I.z[i]-wz)>1){bad.px.push(w+' col '+u);break}}}
      if(c.ban)for(const d of c.doors)for(let i=-F;i<dw+F;i++){const x=d.x0+i;if(d.foot(x)!=null&&x>=P/2-5&&x<P/2+5)ban.push(at(z,c)+' '+d.side)}}
     // (an octa's doors (D7): each on a side it is walked through, seen from the front)
     for(const o of t.DefenceArt.octas(p)){o.doors.forEach((k,i)=>{const [dx,dy]=o.ways[i],l=Math.hypot(dx,dy),x=Math.floor((o.x+dx/l*(o.a+4))/TL2),y=Math.floor((o.y+dy/l*(o.a+4))/TL2);if(t.DefenceArt.seen(k)&&!ring(x,y))bad.oct.push(z.name+' '+o.i+' '+k)});
@@ -394,6 +394,38 @@ Kit.suite(({ok,info})=>{
    info('towers with a landing on seed 1: '+n+' ('+Object.entries(mat).map(([k,v])=>k+' '+v).join(', ')+')');
    ok(n>10&&!bad.foot.length&&!bad.face.length,'J3: under every landing its tower\'s base is one face at its front, its body\'s courses in step with it, both from the foot ('+n+' towers)'+(bad.foot.length||bad.face.length?'; not: '+[...bad.foot,...bad.face].slice(0,3).join('; '):''));
    ok(!bad.wall.length,'J3: no wall drawn over a landing\'s base at its end, the wall\'s face ending at the tower\'s ('+n+' towers)'+(bad.wall.length?'; not: '+bad.wall.slice(0,3).join('; '):''))}
+  /* ---- D9: a door square to its way (the owner, 2026-12-09: "Make sure the angle of door and path is correct"; gfx/scenedraw.js
+     DefenceArt.fit, doc/FORTIFICATIONS_DESIGN.md §7 "D9"): every door's face square to the way at its sill, across it (the way
+     runs out along its normal: a walk run on south, the ground, a cut corner's walk into its cut, an octa's walk) or along it (its
+     sill on the way's edge, the floor before it out along its normal to a parapet as straight as its sill: a landing's bay, a
+     lookout's hut), never at 45 deg; a landing's bay back to its walk's north edge; drawn on its face, each column's sill the row
+     under its face's foot there (a cut corner's walk is another piece: its slope only), nothing of the tower before its frame */
+  {const DA=t.DefenceArt,DR=t.SETTLE_ART.door,[dw]=DR.size,F=DR.frame,n={across:0,along:0,aslant:0},bad={way:[],bay:[],frame:[],cover:[],oct:[]},kinds={},raw0=DA.raw;let last=null;
+   const rel=(a,b)=>{const d=Math.abs(a[0]*b[0]+a[1]*b[1])/Math.hypot(...a)/Math.hypot(...b);return d>.99?'across':d<.01?'along':'aslant'},tell=k=>k+': '+bad[k].slice(0,3).join('; ');
+   try{DA.raw=function(...a){return last=raw0.apply(this,a)};
+    // (each ring's art made again, its towers' models with it: a block before cleared them)
+    for(const z of walled){const p=plan(z);for(const L of [p,...(p.inners||[])])L.art=null;t.TownWall.art(z,t.TownWall.of(z));
+     for(const L of [p,...(p.inners||[])]){if(!L.art)continue;
+      for(const c of L.art.towers.filter(q=>q.drawn))for(const d of c.doors){const B=PX.DEFENCE.body[c.row.look]||{},P=c.T,g=c.out,w=z.name+' '+c.x+','+c.y+' '+c.row.look+' '+d.side+' '+d.to,
+        K=B.round?'drum':B.inset?'lookout':DA.timber[c.mat]?'timber':/league/i.test(c.mat)?'League stone':'stone';kinds[K]=(kinds[K]||0)+1;
+       // (its face's normal at its middle; the way at its sill: south from the front or to the ground, a cut corner's walk, else the walk east and west)
+       const m=dw>>1,nv=[-(d.foot(d.x0+m+1)-d.foot(d.x0+m-1))/2,1],q=d.diag!=null&&L.diags.find(q=>q.k===d.diag),r=rel(d.to==='ground'||d.band?[0,1]:q?[q.sx,-q.sy]:[1,0],nv);
+       n[r]++;if(r==='aslant')bad.way.push(w);
+       if(d.land){const e=d.land,y=c.ways[d.side],b=c.bay&&c.bay[d.side==='W'?0:1],b0=d.side==='W'?-g:P+g-e.k,yb=P+g-e.d;
+        if(!b||b[0]!==e.k||b[1]!==e.d||d.x0!==b0+(e.k-dw)/2||[...Array(dw+2*F).keys()].some(i=>d.foot(d.x0-F+i)!==yb)||!(e.d===P/2+g||yb>=y[0]&&yb<=y[0]+4)||P-e.pt-yb<4)bad.bay.push(w)}
+       const M=DA.raws.get(c.base),I=M.px,W=M.img.width,J={fi:I.fi,F:I.F,w:W};let s0=null,s1=null;
+       for(let i=-F;i<dw+F;i++){const s=DA.sill(d,i,d.z,c.v.arch,M.o[0],M.o[1],J);if(!s)continue;if(i===0)s0=s;if(i===dw-1)s1=s;const f0=I.fi[(s.y-3)*W+s.x];let b=s.y-3;while(I.fi[(b+1)*W+s.x]===f0)b++;
+        if(d.diag==null&&b!==s.y-1){bad.frame.push(w+' col '+i);break}
+        let hid=0;for(let y=s.y-s.up-F-(c.v.lintel?1:0);y<s.y;y++)if(I.fi[y*W+s.x]!==f0)hid++;if(hid){bad.cover.push(w+' col '+i);break}}
+       if(d.diag!=null&&s0&&s1&&Math.abs(s1.y-s0.y)!==dw-1)bad.frame.push(w+' slope')}
+      // (an octa's: on the side its walk goes out by, its sill on that side's foot as its model draws it)
+      for(const o of DA.octas(L))o.doors.forEach((k,i)=>{if(!DA.seen(k))return;const a=Math.PI/4+k*Math.PI/4,r=rel(o.ways[i],[Math.cos(a),Math.sin(a)]);n[r]++;kinds.octa=(kinds.octa||0)+1;if(r==='aslant')bad.way.push(z.name+' '+o.i);
+       DA.kept.clear();last=null;DA.octa(o,'grass','stone','stone',null,'whole');const R=last,fi=R.I.F.findIndex(f=>f.name==='ob.'+k);
+       for(const s of DA.octaDoor(o,k)){const X=R.ox+s.x;let b=-1;for(let y=0;y<R.N;y++)if(R.I.fi[y*R.N+X]===fi)b=y;if(b-o.row.z+1!==R.oy+s.bot){bad.oct.push(z.name+' '+o.i+' '+k);break}}})}}}
+   finally{DA.raw=raw0;DA.kept.clear()}
+   info('D9 on seed 1: '+Object.entries(kinds).map(([k,v])=>v+' '+k).join(', ')+' doors; '+n.across+' across their way, '+n.along+' along it, '+n.aslant+' aslant');
+   ok(n.across>50&&n.along>10&&!bad.way.length&&!bad.bay.length,'D9: every door\'s face square to the way at its sill ('+n.across+' across it, '+n.along+' along it on a landing\'s bay or before a lookout\'s hut), none aslant; each landing\'s door on its bay\'s back, the walk\'s north edge, the parapet before it along its sill'+(bad.way.length||bad.bay.length?'; not: '+['way','bay'].filter(k=>bad[k].length).map(tell).join(' | '):''));
+   ok(!bad.frame.length&&!bad.cover.length&&!bad.oct.length,'D9: each door drawn on its face, its sill the row under its face\'s foot column by column (on a cut a px down each px across, as the cut), nothing of its tower before its frame; an octa\'s on its side\'s foot'+(bad.frame.length||bad.cover.length||bad.oct.length?'; not: '+['frame','cover','oct'].filter(k=>bad[k].length).map(tell).join(' | '):''))}
   // ---- off
   {X.on=false;t.Router.holdings();ok(!t.TownWall.of(h)&&r.shut.every(i=>!(t.SHUT[i]&4)),'off: no walls, none shut')}
  }finally{X.on=on0;t.Router.holdings()}
