@@ -11,11 +11,22 @@
 // (look.yurt by climate): the desert's sun-bleached hide roofs over earth-and-dung walls, wide shade awnings, water skins and
 // gourds; the frost's thick felt skirt and fur door flaps (the snow settles on the crowns); the swamp's raised plank floors and reed
 // mats. Its banners are its own oxblood today (stage 3: the owner's colour).
+// The detail kit (B2, 2026-12-09; doc/BUILDINGS_DESIGN.md): each yurt from its own look (Detail) a felt (cream, white, grey; the
+// desert's earth pale or red) and a hide (smoked, red, pale; the desert's canvas sun-bleached or ochre), a px taller or not and its
+// cone steeper or flatter, so a camp's yurts are never one; a hide porch on posts over a door; a family yurt now and then its store,
+// a lesser yurt joined at its back (more often in a town), meat drying or a trophy pole behind it; its wagon roofs and gables coloured with their walls. The oxblood band, its doors and windows kept.
 (function(PX){
-  const {house,piece,made,prop:P,fire}=PX.planKit;
+  const {house,piece,made,prop:P,fire,detail:DK}=PX.planKit,{Detail,BUILD_DETAIL:BD}=DK;
   /* the Horde's own colours, decal letters and decals (model.js, through PX.MODEL_EXTRA) */
   // oxblood red and black (the clan band, doors, banners, mats), fur (the frost's door flaps)
   const MATS={ashgorOx:['#cc5a4c','#9e3834','#70262a','#481b20'],ashgorBlack:['#5e5658','#403a3e','#2b262a','#1b181c'],ashgorFur:['#cfc0a4','#a08e72','#736250','#4c4036']};
+  // (the kit's other felts, hides and earths (look.detail; a box's alt, and as their own materials, ash_<material>_<alt>, on a yurt's
+  // round walls and cone, which take no alt), each its material's texture)
+  const ALTS={hide:{smoke:['#8a6446','#62442e','#463020','#2c1e16'],red:['#d48c6c','#a85c44','#7c3e32','#522a26'],pale:['#eed4a6','#ccaa78','#9c7c52','#6a5238']},
+    canvas:{white:['#fefcf6','#ece6d8','#bcb4a4','#7e786c'],grey:['#c4c0b8','#9c968c','#726e66','#4c4a46'],sun:['#fcf2d8','#e8d6aa','#bca880','#867658'],ochre:['#f2cc84','#d4a45c','#a07840','#6a5030']},
+    mud:{pale:['#e6caa0','#c8a87c','#9c7e5c','#6a5844'],red:['#d49c74','#b07450','#84563c','#5a3e30']}};
+  const ashMat=(m,a)=>a&&ALTS[m]&&ALTS[m][a]?'ash_'+m+'_'+a:m;
+  for(const [m,T] of Object.entries(ALTS))for(const [a,R] of Object.entries(T))MATS[ashMat(m,a)]=R;
   const LET={'+':['ashgorOx',1],'*':['ashgorOx',2],'=':['ashgorBlack',1],'^':['bone',0],'`':['bone',2],'~':['ashgorFur',1],':':['ashgorFur',2]};
   // (the rows are written in these ASCII letters and mapped, as registered, to the Horde's own characters, so no other culture's
   // letter can clash: the Vale's = + * ~ were the same)
@@ -38,8 +49,12 @@
   // round the smoke hole) and the ropes down its roof, the clan band (an oxblood ring under the eaves, its black zigzag, a horned skull
   // over the door), its timber door, felt flap windows; the frost's thick felt skirt and the swamp's reed mats round its foot; the
   // swamp's (or on stilts) a raised plank floor. s: {n, c, r, z, rise, felt, roof, dw, door (at), wins, band (false: none), crown,
-  // rib}; returns its walls' height, rise and top
-  function yurt(Q,o,s){const Y=yd(o),n=s.n||'y',c=s.c||[0,0],r=s.r||9,z=s.z||13,rise=s.rise||Math.round(r*.55),felt=s.felt||Y.felt||o.wall,roof=s.roof||o.roofMat,dw=s.dw,L=Q.lift;
+  // rib, k (its look's step: a cluster's C.n), still (its height as given)}; its felt and hide from its look (D, the detail kit's:
+  // the next yurt of a plan the next look), and but one set in another (ground) or still a px taller or not, its cone by the look's
+  // rise; returns its walls' height, rise, top, radius, hide and look
+  function yurt(Q,o,s){const Y=yd(o),D=new Detail(o,(s.k|0)+(Q.yk=(Q.yk|0)+1)-1),g=D.on&&!s.ground&&!s.still,n=s.n||'y',c=s.c||[0,0],r=s.r||9,z=(s.z||13)+(g?(D.v>>1)&1:0),
+      rise0=s.rise||Math.round(r*.55),rise=g?Math.max(3,Math.round(rise0*D.rise)):rise0,felt0=s.felt||Y.felt||o.wall,felt=D.on?ashMat(felt0,D.tint(felt0)):felt0,
+      roof0=s.roof||o.roofMat,roof=D.on&&roof0===o.roofMat?ashMat(roof0,D.alt(roof0)):roof0,dw=s.dw,L=Q.lift;
     if((Y.deck||o.stilts)&&!s.ground){Q.round(n+'dk',c,r+1.6,[0,2],'plank',{form:'lid',mat:'plank'});for(const a of [-1,1])Q.box(n+'dp'+a,[c[0]+a*r*.7-1,c[0]+a*r*.7+1],[c[1]+r+.6,c[1]+r+2.6],[0,1],'log',{top:true});Q.lift=L+2}
     Q.round(n,c,r,[0,z],felt,{form:'cone',rise,mat:roof,o:1},{dw});
     const dk=Y.fur?'DoorAshFur':'DoorAsh',at=s.door==null?.5:s.door;if(s.door!==false)Q.dec(n+'.S',dk,at);
@@ -49,7 +64,26 @@
     // (the smoke crown: a ring of timber round the cone's top, the smoke hole dark in it; ropes down the roof from it to the eave)
     if(s.crown!==false){const rc=Math.max(1.6,r*.24),zc=z+rise*(1-rc/(r+1));Q.round(n+'c',c,rc,[zc-1,z+rise+1],'timber',{form:'lid',mat:'dark'},{dw});
       for(let k=0;k<8;k++){const a=(k+.5)*Math.PI/4,ca=Math.cos(a),sa=Math.sin(a);Q.beam(n+'r'+k,[c[0]+ca*(rc+.6),c[1]+sa*(rc+.6),zc],[c[0]+ca*(r+.6),c[1]+sa*(r+.6),z],s.rib||'timber',1)}}
-    Q.lift=L;return{z,rise,top:z+rise+1+L,r}}
+    Q.lift=L;return{z,rise,top:z+rise+1+L,r,roof,D}}
+  // (the kit's say on a family yurt y at c, from its look: its store, a lesser yurt joined at its back to side s (wing; a
+  // cross-gable's chance); a hide porch on two posts over its door (a porch's), and (wing) meat drying on a rack or a trophy pole
+  // behind it on its other side, free)
+  function adress(Q,o,y,c,s,dw,wing){const D=y.D,[cu,cv]=c,r=y.r;if(!D.on)return;
+    if(wing){const k0=Q.parts.length;if(D.v%2)drying(Q,'kd',cu-s*(r-1),cv-r-1);else trophy(Q,'kt',cu-s*(r+1.5),cv-r*.5,13);free(Q,k0,'kd')}
+    if(wing&&D.may('gable'))yurt(Q,o,{n:'yw',c:[cu+s*(r*.75+1),cv-r*.6],r:Math.max(4,r*.5),z:y.z-2,rise:3,dw,door:false,wins:false,band:false,ground:true});
+    if(D.may('porch')){const k0=Q.parts.length;awning(Q,'kp',[cu-3.5,cu+3.5],[cv+r-1,cv+r+3],9,y.roof);free(Q,k0,'kp')}}
+  // (DK.free, its roofs named after their walls: a free group set down in a cluster (model.js freeKey, by name) dropped whole, its
+  // roof with it)
+  function free(Q,k0,n){DK.free(Q,k0,n);for(let i=k0;i<Q.parts.length;i++){const p=Q.parts[i];if(p.k==='roof'&&!p.name)p.name=p.on+'~r'}}
+  // (every plan's last word: the kit's (Detail.finish), then its wagon roofs (vaults) on walls of their own their building's colour
+  // and an eave's shade under them, as finish does its gables)
+  function done(Q,o){Detail.finish(Q,o);if(!BD.on||!o.look.detail)return Q;const boxes={},by=new Map(),grp=n=>{const i=n.indexOf('.');return i<0?'':n.slice(0,i)};
+    for(const p of Q.parts)if(p.k==='box')boxes[p.name]=p;
+    for(const p of Q.parts){if(p.k!=='roof'||p.ak||p.keep||p.form!=='vault')continue;p.ak=1;const b=boxes[p.on];if(!b||b.thin||b.keep)continue;
+      const g=grp(p.on);if(!by.has(g))by.set(g,new Detail(o,by.size));const a=by.get(g).alt(p.mat);if(a)p.alt=a;p.es=BD.eave}return Q}
+  const fin=f=>(Q,o,base)=>{f(Q,o,base);return done(Q,o)},finC=f=>(C,base)=>{f(C,base);done(C.Q,C.o)},
+    finAll=(T,cl)=>Object.fromEntries(Object.entries(T).map(([k,f])=>[k,cl?finC(f):fin(f)])),
+    finOwn=T=>Object.fromEntries(Object.entries(T).map(([k,t])=>[k,Object.assign({},t,{plan:fin(t.plan)})]));
   // the chief's raised crown on a great yurt: a drum of felt over the smoke ring, its own little cone and crown, bone horns
   function raised(Q,o,n,c,y,R){const Y=yd(o),z0=y.top-2,rc=R||3.5;Q.round(n+'d',c,rc,[z0,z0+3],Y.felt||o.wall,{form:'cone',rise:3,mat:o.roofMat,o:1});Q.round(n+'dc',c,1.6,[z0+4,z0+6],'timber',{form:'lid',mat:'dark'});
     for(const s of [-1,1])Q.cut(n+'h'+s,c[0]+s*(rc+.5)-1,c[1]-1,z0+1,s<0?['b.','bb','.b']:['.b','bb','b.'],{b:'bone'},{dv:2})}
@@ -125,7 +159,7 @@
   const crossed=(Q,n,u,v,z)=>Q.cut(n,u-3.5,v-1,z,['b.....b','bb...bb','.tt.tt.','..ttt..'],{b:'bone',t:'timber'},{dv:2});
   // in a cluster: a plan made in the cluster's own frame; a log fence; a family yurt (two households)
   const here=(C,f)=>made(C,[0,0],0,f),logFence=(C,n,pts,gates)=>C.Q.parts.push({k:'fence',name:n,pts,gates,h:5,mat:'log'});
-  const famYurt=(C,at,face,r,x)=>made(C,at,face,Q=>yurt(Q,Q.o,Object.assign({r,z:12,dw:Q.home('yurt','home',1,2)},x||{})));
+  const famYurt=(C,at,face,r,x)=>made(C,at,face,Q=>{const dw=Q.home('yurt','home',1,2),y=yurt(Q,Q.o,Object.assign({r,z:12,dw,k:C.n},x||{}));adress(Q,Q.o,y,[0,0],1,dw)});
 
   PX.registerBuildStyle('ashgor',{
     // the style table (buildmodels.js LOOK0 its shape)
@@ -141,10 +175,14 @@
       yurt:{felt:'canvas',band:'ashgorOx',skirt:null,skirtZ:0,deck:false,awning:null,skins:false,fur:false},
       desert:{roof:'canvas',wall:'mud',yurt:{felt:'mud',awning:'canvas',skins:true}},
       swamp:{yurt:{skirt:'net',skirtZ:5,deck:true}},
-      frost:{yurt:{skirt:'hide',skirtZ:5,fur:true}}},
-    materials:MATS,letters:ownLetters(LET),decals:Object.fromEntries(Object.entries(DECALS).map(([k,rows])=>[k,rows.map(ownRow)])),
+      frost:{yurt:{skirt:'hide',skirtZ:5,fur:true}},
+      // the detail kit's say (buildmodels.js Detail): hides and felts by look (ALTS), no jetty, no chimneys (the smoke crown is its
+      // vent), no painted signs (its own: the tavern's drinking horn)
+      detail:{roofs:[{hide:['','smoke','pale'],canvas:['','sun','ochre']},{hide:['','smoke','red'],canvas:['','sun','ochre']},{hide:['','smoke','red','pale'],canvas:['','sun','ochre']}],
+        walls:{canvas:['','white','grey'],mud:['','pale','red']},jetty:false,chimneys:false,signs:null,hedges:false}},
+    materials:MATS,textures:Object.fromEntries(Object.keys(MATS).filter(k=>k.startsWith('ash_')).map(k=>[k,k.split('_')[1]])),alts:ALTS,letters:ownLetters(LET),decals:Object.fromEntries(Object.entries(DECALS).map(([k,rows])=>[k,rows.map(ownRow)])),
     // its own types (any culture can build them; their plan the generic)
-    own:{types:{
+    own:{types:finOwn({
       // a family yurt (the Horde's home): the yurt, its cooking yard to one side (a fire pit and its pot, a log to sit on, a woodpile, a
       // barrel); better levels a hide awning over the yard, then the clan's standard
       // (in three looks, by its dice: this; a wagon yurt, the yurt up on a great wagon's bed (its side painted in the clan band) on four
@@ -161,7 +199,7 @@
           if(Y.band){Q.round('ub',c,5.3,[z0+3,z0+6],Y.band,null,{dw});for(const k of ['S','E','W','N'])Q.dec('ub.'+k,'BandAshS',.5,0)}
           for(const h of [-1,1])Q.cut('uh'+h,c[0]+h*6-1,c[1]-1,z0+5,h<0?['b.','bb','.b']:['.b','bb','b.'],{b:'bone'},{dv:2});
           tanning(Q,'tf',s*11,-2);drying(Q,'dm',s*10,9);Q.prop('totem',[-s*11,10]);yardOf(Q,o,c,8.5,-s);if(o.lv>=3)standard(Q,'st',-s*13,-10,16,-s);return}
-        yurt(Q,o,{c,r:8.5,dw});hearth(Q,'ck',s*10,6);Q.prop(d.pick(['woodpile','logs']),[s*11,-6],1,1.5);Q.prop('barrel',[-s*11,7],0,1.5);
+        const y=yurt(Q,o,{c,r:8.5,dw});adress(Q,o,y,c,s,dw,true);hearth(Q,'ck',s*10,6);Q.prop(d.pick(['woodpile','logs']),[s*11,-6],1,1.5);Q.prop('barrel',[-s*11,7],0,1.5);
         if(o.lv>=2)awning(Q,'ya',[s*10-4,s*10+4],[2,9],7,'hide');if(o.lv>=3)standard(Q,'st',-s*12,-8,16,s);yardOf(Q,o,c,8.5,-s)}},
       // a hide hall (the Horde's long hall, three households): a vaulted hall of felt between two round ends under cones of hide, each
       // end's smoke crown, the clan band along it, its door and skull in the middle, bone horns at the vault's ends, a totem by it
@@ -196,9 +234,9 @@
       horselines:{cell:64,dwellings:0,rural:true,plan(Q,o){shelter(Q,o,'s',[-6,-12],36,12,10,'horselines','stable');
         tether(Q,'t1',-24,4,10);tether(Q,'t2',-24,4,18);yurt(Q,o,{c:[18,8],r:8,z:12,dw:Q.home('yurt','home',1,2)});Q.round('hs',[20,-20],5,[0,4],'thatch',{form:'cone',rise:6,mat:'thatch',o:0});Q.prop('trough',[-6,24],0,2);
         Q.fence([[-28,26],[6,26]],null,5,'log')}},
-    }},
+    })},
     // its plans for the shared types, clusters and centres: (Q, o, base), (C, base), {tier: {type} or {kind}}
-    types:{
+    types:finAll({
       // --- the 16 px objects ---
       // a tent: a round little yurt of felt under its hide cone, a flap for a door
       tent(Q,o){const dw=Q.home('tent','home'),Y=yd(o);Q.round('t',[0,0],5,[0,5],Y.felt||'canvas',{form:'cone',rise:4,mat:o.roofMat,o:1},{dw});Q.round('tb',[0,0],5.3,[3,4],'ashgorOx',null);Q.dec('t.S','Flap',.5,0);Q.prop('crate',[5,4.5],0,1)},
@@ -210,7 +248,7 @@
       // a family yurt (the yurt's own plan)
       cottage(Q,o){PX.planKit.plans.yurt(Q,o)},
       // a town's yurt for three households: a great yurt and a lesser one joined at its side, a woodpile, a barrel
-      townhouse(Q,o){const d=o.d,dw=Q.home('yurt','home',1),s=d.chance(.5)?1:-1;yurt(Q,o,{n:'y',c:[-s*3.5,1],r:9,dw});yurt(Q,o,{n:'y2',c:[s*8,-6],r:6,z:11,rise:4,dw,wins:false});
+      townhouse(Q,o){const d=o.d,dw=Q.home('yurt','home',1),s=d.chance(.5)?1:-1,y=yurt(Q,o,{n:'y',c:[-s*3.5,1],r:9,dw});adress(Q,o,y,[-s*3.5,1],s,dw);yurt(Q,o,{n:'y2',c:[s*8,-6],r:6,z:11,rise:4,dw,wins:false});
         Q.prop('woodpile',[s*11,4],1,1.5);Q.prop('barrel',[-s*12,9],0,1.5);yardOf(Q,o,[-s*3.5,1],9,s)},
       // a fisher's hut: a little yurt on a plank stage on posts, its fish drying on a rack, a round boat of hide upturned, nets
       fisherhut(Q,o){const dw=Q.home('fisherhut'),L=Q.lift;Q.box('st',[-10,4],[-10,6],[2,3],'plank',{top:true,thin:true});for(const [a,b] of [[-10,4],[2,4]])Q.box('sp'+a+b,[a,a+2],[b,b+2],[0,2],'log',{top:true});
@@ -230,7 +268,7 @@
       // --- 32 px: work places ---
       // a forge yurt (the Horde's smithy): a yurt, its smoke vent of iron through the crown, its forge to one side under a hide awning
       // with a hide windbreak: the hearth glowing, leather bellows, the anvil on its stump, charcoal crates, a quench barrel
-      smithy(Q,o){const d=o.d,dw=Q.home('smithy','work'),s=d.chance(.5)?1:-1,c=[-s*5,-4],y=yurt(Q,o,{c,r:7.5,z:12,dw});Q.chim(c,y.top-2,y.top+4,2,{mat:'iron'});
+      smithy(Q,o){const d=o.d,dw=Q.home('smithy','work'),s=d.chance(.5)?1:-1,c=[-s*5,-4],y=yurt(Q,o,{c,r:7.5,z:12,dw,still:true});Q.chim(c,y.top-2,y.top+4,2,{mat:'iron'});
         const fu=s*7;Q.box('hb',[fu-3.5,fu+3.5],[1,5],[0,5],'stone',{top:true,topMat:'ember'});Q.dec('hb.S','GlowAsh',.5,0);Q.box('bl',[fu+s*3.5-1.5,fu+s*3.5+1.5],[3,5],[0,2],'hide',{top:true,topMat:'timber'});
         awning(Q,'aw',[fu-6,fu+6],[-2,8],9,'hide');Q.box('wb',s>0?[fu+6,fu+7]:[fu-7,fu-6],[-2,7],[0,7],'hide',{top:true,topMat:'timber'});
         Q.prop('anvil',[fu-s*2,11],0,1.2);Q.prop('coal',[-s*12,8],0,1.5);Q.prop('barrel',[fu+s*4,11],0,1.4);yardOf(Q,o,c,7.5,-s)},
@@ -330,8 +368,8 @@
         else{chief(Q,o,[0,-10],11,dw,true);for(const s of [-1,1])yurt(Q,o,{n:'y'+s,c:[s*19,-6],r:6,z:11,rise:4,dw});
           for(const [a,b] of [[-15,13],[15,13]])wagon(Q,'wg'+a,a,b,Y.felt||'canvas');Q.prop('firepit',[0,14],0,1.8);Q.prop('barrel',[-22,8],0,1.6);Q.prop('sacks',[22,8],0,1.6)}
         if(f||o.capital&&!o.ring)walls(Q,o,-29*k,29*k,o.capital?-60:-30,27*k,f||3,k);else Q.marks.gate=[0,27*k,0]},
-    },
-    clusters:{
+    }),
+    clusters:finAll({
       // a town's row: family yurts along the street, a fence of logs behind them, a wagon, a cooking fire, a woodpile
       row(C){C.Q.ground=null;const d=C.d;for(const [u,k] of [[-20,0],[0,1],[20,2]])famYurt(C,[u,k===1?12:15],0,8.5);
         here(C,Q=>{wagon(Q,'wg',d.pick([-14,10]),-17,'canvas');hearth(Q,'ck',d.pick([-2,20]),-20)});logFence(C,'yf',[[-30,-6],[30,-6]]);P(C,'woodpile',[24,-26]);P(C,'barrel',[-26,-24])},
@@ -376,7 +414,7 @@
       // a town quarter (128): family yurts in rows along two lanes, fences of logs behind, wagons, cooking fires, a well
       quarter(C){C.Q.ground=null;const d=C.d;for(const v of [-42,2,46])for(const u of [-48,-24,24,48])famYurt(C,[u+d.pick([-2,0,2]),v+d.pick([-2,0,2])],0,8.5);
         here(C,Q=>{for(const v of [-22,22]){wagon(Q,'wg'+v,-8,v,'canvas');hearth(Q,'ck'+v,8,v+4)}});for(const v of [-58,-14,30]){logFence(C,'f'+v,[[-60,v],[-12,v]]);logFence(C,'g'+v,[[12,v],[60,v]])}piece(C,'well',[0,0],0)}
-    },centres:{}});
+    },true),centres:{}});
   // the chief's yurt at c (R its radius): its raised crown, standards, trophy poles, fire pits, meeting mats and steps before its door;
   // small: less round it (a village's)
   function chief(Q,o,c,R,dw,small){const y=yurt(Q,o,{c,r:R,z:R>=14?16:14,dw});raised(Q,o,'cr',c,y,R*.26);const [cu,cv]=c,f=cv+R;

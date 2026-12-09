@@ -154,17 +154,28 @@ function drawLotGround(cam,V){
    culture's look has the kit (look.detail, with PX.BUILD_DETAIL on); a tile once given never given again. Drawn with the land under the
    buildings (drawLotGround), from its lot's seed (no Math.random); kept for the holding until its built lots change, never on the
    lots (W3). LOT_DRESS: its numbers (flower: a plot's chance of flower rows by rank; hedge: of a hedge round it; tub: a bench's tub)
-   and colours */
+   and colours; by culture (B2, 2026-12-09: each in its own way, DRESS_ART): the Clans' (karn: kale in a dry-stone wall, else a log
+   stack under a slate lean-to and cut blocks; blocks, logs, barrels and crates by a shop; a stone bench and a brazier; in the frost
+   too, snow on them: karn.snow), the Horde's (ashgor: a tanning yard, hides stretched on their frames, meat drying, bones, else a pen of
+   sharpened stakes; rolled hides, sacks and barrels; a fire ring and a skull pole) and the elves' (sylvan: a flower bed in a living
+   hedge, else a young tree over herbs and a lantern; baskets, crates and jars; a moon lantern and a planter) */
 const LOT_DRESS={on:true,z:2,flower:[.25,.5,.6],hedge:.35,tub:.6,
   soil:['#7a5836','#5e4228'],crop:['#4e7a2e','#76a444'],bloom:['#d8584a','#f0d050','#e898b8','#f4f0e4','#9a7ad8'],hedge:['#2c5224','#447a30','#68a044'],
-  wood:['#c49a5e','#8e5c32','#5a3c22','#3a2a1a'],sack:['#dccaa0','#a8946a'],tub:'#8e5c32',shade:'rgba(20,16,10,.3)'};
+  wood:['#c49a5e','#8e5c32','#5a3c22','#3a2a1a'],sack:['#dccaa0','#a8946a'],tub:'#8e5c32',shade:'rgba(20,16,10,.3)',
+  karn:{frost:true,stone:['#d4d6dc','#a6a8b0','#7c7e88','#5a5c66','#3c3e48'],kale:['#2e5a4a','#4e8466','#86b890'],soil:['#5a4632','#43342a'],log:['#e0b87e','#a8784a','#6e4a2c','#46301e'],
+    slate:['#6e94d4','#4a68aa','#344c82'],ember:['#ffd070','#f08a30','#b04a22'],
+    snow:{soil:['#eef2f8','#d4dcea'],stone:['#fbfcff','#a6a8b0','#7c7e88','#5a5c66','#3c3e48'],slate:['#fbfcff','#4a68aa','#dce4f0']}},
+  ashgor:{hide:['#e4b884','#c8945e','#9c6c40','#724c32'],ox:['#d8685a','#9e3834','#70262a'],black:'#2b262a',bone:['#f4ecd8','#cfc3a4'],pole:['#8a6038','#5a3c22','#3a2616'],
+    earth:['#9a7a54','#7a5e40'],stone:['#b0a898','#7c766a'],ember:['#ffd070','#f08a30','#b04a22'],hay:['#e8c060','#b88a3a']},
+  sylvan:{leaf:['#24563a','#3a7e52','#62ac70','#9cd486'],bloom:['#c6aaf2','#f6f0ff','#f2d064','#ec9ccc','#9070d0'],soil:['#6a5236','#54402a'],bark:['#b49c7c','#7c6852','#5a4a3c'],
+    moon:['#fbf6ff','#c6aaf2','#9070d0'],gold:'#e8b840',path:['#e6e2d2','#b8b2a0'],wicker:['#e0b868','#b4843e','#7e5a2c'],fruit:['#e05a48','#f0c040','#8cc850'],jar:['#f0e6d4','#c8b89c']}};
 const DRESSED=new WeakMap();
 function lotDress(t){
   const L=LOT_DRESS,lots=t.lots||[],key=lots.map(l=>l.st==='built'?l.id:'').join();const was=DRESSED.get(t);if(was&&was.key===key)return was.list;
-  const list=[],look=PX.MODEL_LOOK[holdingCulture(t)];DRESSED.set(t,{key,list});if(!L.on||!PX.BUILD_DETAIL.on||!look||!look.detail)return list;
-  const taken=new Set(),rank=LOT_RANK[t.kind]|0;
+  const cu=holdingCulture(t),list=[],look=PX.MODEL_LOOK[cu];DRESSED.set(t,{key,list});if(!L.on||!PX.BUILD_DETAIL.on||!look||!look.detail)return list;
+  const taken=new Set(),rank=LOT_RANK[t.kind]|0,art=DRESS_ART[cu]?cu:null,frost=art&&L[art].frost;
   const free=(x,y)=>{if(taken.has(y*MW+x)||occAt(x,y)!==0)return false;const g=tAt(x,y);if(g!==T_OPEN&&g!==T_HILL)return false;const X=x*TILE,Y=y*TILE;
-    if(climAt(X+8,Y+8)==='frost')return false;for(const [a,b] of [[1,1],[14,1],[1,14],[14,14],[8,8]])if(RoadBand.at(X+a,Y+b))return false;return true};
+    if(!frost&&climAt(X+8,Y+8)==='frost')return false;for(const [a,b] of [[1,1],[14,1],[1,14],[14,14],[8,8]])if(RoadBand.at(X+a,Y+b))return false;return true};
   for(const l of lots){if(l.st!=='built'||!l.type||(l.k!=='house'&&!INNER.includes(l.k)))continue;const h=(i,k)=>hash(l.seed%100003,i,k),fy=l.y+l.n-1,
       sides=h(1,1)<.5?[l.x-1,l.x+l.n]:[l.x+l.n,l.x-1],at=(kind,x,y,w,hh,s)=>({kind,x,y,w,h:hh,s});let P=null;
     if(l.k!=='house'){for(const x of sides)if(!P&&free(x,fy))P=at('goods',x,fy,1,1,x>l.x?1:-1);
@@ -174,7 +185,8 @@ function lotDress(t){
       if(!P&&l.n>1){const m=lotQuiet(t,l),dt=m.door?l.x+Math.floor(m.door.x*l.n/m.cell):-1;for(let x=l.x;x<l.x+l.n;x++)if(!P&&m.door&&x!==dt&&free(x,fy+1))P=at('garden',x,fy+1,1,1)}// (before it, clear of its door)
       for(const x of sides)if(!P&&free(x,fy))P=at('bench',x,fy,1,1,x>l.x?1:-1)}
     if(!P)continue;for(let y=P.y;y<P.y+P.h;y++)for(let x=P.x;x<P.x+P.w;x++)taken.add(y*MW+x);
-    list.push(Object.assign(P,{x:P.x*TILE,y:P.y*TILE,w:P.w*TILE,h:P.h*TILE,cv:dressPic(P,h,rank),lot:l.id}))}
+    if(art)P.snow=climAt(P.x*TILE+8,P.y*TILE+8)==='frost';
+    list.push(Object.assign(P,{x:P.x*TILE,y:P.y*TILE,w:P.w*TILE,h:P.h*TILE,cv:art?dressArt(art,P,h,rank):dressPic(P,h,rank),lot:l.id}))}
   return list}
 // (a lot's model, its yaw as it was: lotSpec settles a lot's yaw (saved) when first drawn, never for the dressing's sake)
 function lotQuiet(t,l){const had=Object.prototype.hasOwnProperty.call(l,'yaw'),y=l.yaw;try{return lotModel(t,l)}finally{if(had)l.yaw=y;else delete l.yaw}}
@@ -201,6 +213,84 @@ function dressPic(P,h,rank){const L=LOT_DRESS,z=L.z,W=P.w*TILE*z,H=P.h*TILE*z;re
   for(const a of [x0-1,x1+1]){f(F.rail[0],a,y0-1,1,y1-y0+3);f(F.rail[1],a+1,y0,1,y1-y0+2)}
   for(let a=x0-1;a<=x1+1;a+=F.post)for(const b of [y0-1,y1+1])if(b===y0-1||a<mid-3||a>mid+3){f(F.posts[0],a,b-2,1,4);f(F.posts[1],a+1,b-2,1,4);f(F.cap,a,b-2,2,1)}
   for(const a of [x0-1,x1+1])for(let b=y0-1;b<=y1+1;b+=F.post){f(F.posts[0],a,b-2,1,4);f(F.cap,a,b-2,2,1)}})}
+// (a culture's own dressing picture, as dressPic: DRESS_ART[culture][kind](f, sh, W, H, P, h, rank, C its colours); in the frost
+// (P.snow) its colours with its snow's (C.snow: the beds' soil, the walls', blocks' and roofs' tops white))
+function dressArt(cu,P,h,rank){const L=LOT_DRESS,C=P.snow&&L[cu].snow?Object.assign({},L[cu],L[cu].snow):L[cu],z=L.z,W=P.w*TILE*z,H=P.h*TILE*z;
+  return mkc(W,H,g=>DRESS_ART[cu][P.kind]((c,a,b,w,hh)=>rect(g,c,a,b,w||1,hh||1),(a,b,w,hh)=>{g.fillStyle=L.shade;g.fillRect(a,b,w,hh)},W,H,P,h,rank,C))}
+// (the shared pieces, fine px, each its shadow under it: a barrel, a crate and a sack, LOT_DRESS.wood and sack)
+const dressBarrel=(f,sh,x,y)=>{const L=LOT_DRESS;sh(x-1,y+7,9,2);f(L.wood[1],x,y+1,7,6);f(L.wood[0],x+1,y,5,2);f(L.wood[3],x,y+2,7,1);f(L.wood[3],x,y+5,7,1);f(L.wood[2],x+5,y+1,1,6)},
+  dressCrate=(f,sh,x,y)=>{const L=LOT_DRESS;sh(x-1,y+7,9,2);f(L.wood[2],x,y,7,7);f(L.wood[0],x+1,y+1,5,5);f(L.wood[1],x+1,y+3,5,1);f(L.wood[1],x+3,y+1,1,5)},
+  dressSack=(f,sh,x,y)=>{const L=LOT_DRESS;sh(x,y+7,7,2);f(L.sack[1],x+1,y+1,6,6);f(L.sack[0],x+1,y+1,5,5);f(L.sack[1],x+3,y,2,1)},
+  // (a shop's pile: n things by its wall, or before it (P.s 0), each drawn by put(k, x, y), k its kind of kinds)
+  dressPile=(W,H,P,h,kinds,put)=>{const n=3+Math.floor(h(2,1)*2),x0=P.s>0?3:P.s<0?W-12:W/2-7;
+    for(let i=0;i<n;i++)put((i+Math.floor(h(3,i)*kinds))%kinds,x0+(i%2?(P.s<0?-8:8):0),(P.s?H-12:12)-Math.floor(i/2)*7+(i%2?(P.s?-3:3):0),i)},
+  // (a horned skull, its top left at x, y)
+  dressSkull=(f,C,x,y)=>{f(C.bone[0],x,y,6,3);f(C.bone[1],x+1,y+2,4,2);f(C.black,x+1,y+1,1,1);f(C.black,x+4,y+1,1,1);f(C.bone[0],x-1,y-2,1,2);f(C.bone[0],x+6,y-2,1,2)};
+// (a hide pegged out to dry, fine px: H its body, L its legs, P the pegs)
+const DRESS_HIDE=['P...HHH...P','.LLHHHHHLL.','..HHHHHHH..','..HHHHHHH..','..HHHHHHH..','.LLHHHHHLL.','P...HHH...P'];
+const DRESS_ART={
+  karn:{
+    // a plot of kale in a dry-stone wall (its gap to the front); else a log stack under a slate lean-to, cut blocks before it
+    garden(f,sh,W,H,P,h,rank,C){const x0=3,x1=W-4,y0=6,y1=H-5;
+      if(h(7,1)<LOT_DRESS.hedge){const n=Math.max(2,Math.floor((W-8)/5));f(C.slate[2],2,1,W-4,2);f(C.slate[0],2,3,W-4,2);f(C.slate[1],2,5,W-4,2);sh(2,7,W-4,2);
+        f(C.log[3],3,7,1,17);f(C.log[3],W-4,7,1,17);
+        for(let r=0;r<3;r++)for(let i=0;i<n-r;i++){const x=4+i*5+r*2.5|0,y=19-r*5;f(C.log[3],x,y,5,5);f(C.log[1],x+1,y+1,3,3);f(C.log[0],x+1,y+1,2,2)}sh(3,24,W-6,2);
+        for(let i=0,y=H-10;i<(H>40?3:1);i++,y-=8){const x=i%2?W-13:4;sh(x,y+7,10,2);f(C.stone[2],x,y+2,9,5);f(C.stone[0],x,y,9,2);f(C.stone[3],x+8,y+2,1,5);f(C.stone[1],x+1,y+2,7,1)}return}
+      f(C.soil[1],x0,y0,x1-x0+1,y1-y0+1);for(let y=y0+2;y<y1-2;y+=5){f(C.soil[0],x0+1,y+3,x1-x0-1,1);for(let x=x0+2;x<x1-2;x+=3+(h(x,y)<.3?1:0)){f(C.kale[0],x,y,3,3);f(C.kale[1],x,y,2,2);if(h(y,x)<.5)f(C.kale[2],x,y,1,1)}}
+      const wall=(a,b,w,hh)=>{f(C.stone[3],a,b,w,hh);for(let i=0;i<(w>hh?w:hh);i+=3){const q=h(a+i,b+i*7);f(C.stone[q<.4?1:2],w>hh?a+i:a,w>hh?b:b+i,w>hh?2:w,w>hh?hh-1:2)}f(C.stone[0],a,b,w,1);sh(a,b+hh,w,1)},mid=(x0+x1)>>1;
+      wall(x0-2,y0-4,x1-x0+5,4);wall(x0-2,y0,3,y1-y0+4);wall(x1,y0,3,y1-y0+4);wall(x0-2,y1+1,mid-x0-1,4);wall(mid+3,y1+1,x1-mid,4)},
+    // cut blocks, logs, barrels and crates by a shop's wall (or before it)
+    goods(f,sh,W,H,P,h,rank,C){dressPile(W,H,P,h,4,(k,x,y)=>{
+      if(k===0){sh(x,y+7,10,2);f(C.stone[2],x,y+2,9,5);f(C.stone[0],x,y,9,2);f(C.stone[3],x+8,y+2,1,5)}
+      else if(k===1){sh(x,y+7,10,2);for(const [a,b] of [[0,3],[4,3],[2,0]]){f(C.log[3],x+a,y+b,4,4);f(C.log[1],x+a+1,y+b+1,2,2);f(C.log[0],x+a+1,y+b+1,1,1)}}
+      else if(k===2)dressBarrel(f,sh,x,y);else dressCrate(f,sh,x,y)})},
+    // a stone bench by its front, a brazier glowing beside it
+    bench(f,sh,W,H,P,h,rank,C){const x=P.s>0?2:W-17;sh(x,H-8,15,2);f(C.stone[2],x+1,H-10,3,3);f(C.stone[2],x+11,H-10,3,3);f(C.stone[1],x,H-13,15,3);f(C.stone[0],x,H-13,15,1);
+      const bx=P.s>0?W-9:3;sh(bx,H-6,7,2);f(C.stone[3],bx+2,H-10,3,4);f(C.stone[2],bx,H-13,7,3);f(C.ember[2],bx+1,H-14,5,1);f(C.ember[1],bx+1,H-15,5,1);f(C.ember[0],bx+2,H-16,3,1)}},
+  ashgor:{
+    // a tanning yard on trampled earth: hides pegged out to dry (a dark edge, its legs out to black pegs), meat drying on a rack, bones;
+    // else a pen of sharpened stakes, hay in it, a skull post
+    garden(f,sh,W,H,P,h,rank,C){const x0=3,x1=W-4,y0=5,y1=H-4;for(let y=y0;y<y1;y++){const e=Math.max(0,4-Math.min(y-y0,y1-1-y))*2,a=e+Math.floor(h(1,y)*3),b=e+Math.floor(h(2,y)*3);f(C.earth[0],x0+a,y,x1-x0-a-b,1);if(h(3,y)<.5)f(C.earth[1],x0+a+Math.floor(h(4,y)*(x1-x0-a-b)),y,2,1)}
+      if(h(7,1)<LOT_DRESS.hedge){f(C.hay[1],x0+5,y0+5,10,7);f(C.hay[0],x0+6,y0+5,8,5);
+        const stake=(a,b)=>{f(C.pole[1],a,b+1,2,7);f(C.pole[0],a,b+1,1,6);f(C.pole[2],a,b,1,1)};for(let a=x0;a<=x1-1;a+=3){stake(a,y0-4);if(Math.abs(a-(x0+x1)/2)>4)stake(a,y1-4)}
+        for(let b=y0;b<y1-3;b+=3){stake(x0,b);stake(x1-1,b)}sh(x0,y1+4,x1-x0+1,1);
+        const sx=x1-6;f(C.pole[1],sx+2,y1-14,2,12);sh(sx+2,y1-2,4,1);dressSkull(f,C,sx,y1-17);return}
+      const hide=(a,b,c)=>{DRESS_HIDE.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch==='.')return;f(C.hide[3],a+x,b+y+1);f(ch==='H'?C.hide[c]:ch==='L'?C.hide[c+1]:C.black,a+x,b+y)}));for(let k=0;k<3;k++)f(C.hide[c+1],a+4+Math.floor(h(a+k,b)*4),b+2+Math.floor(h(b,a+k)*4),2,1)},
+        rack=(a,b)=>{sh(a,b+12,11,1);f(C.pole[1],a,b,2,12);f(C.pole[1],a+9,b,2,12);f(C.pole[2],a,b,11,1);for(let x=a+3;x<a+9;x+=2){f(C.ox[1],x,b+1,1,5+(x%4?0:1));f(C.ox[0],x,b+1,1,2)}};
+      if(H>40){hide(7,8,0);rack(10,26);hide(9,46,h(3,3)<.5?0:1)}else if(W>40){hide(7,10,0);rack(24,8);if(W>60)hide(42,12,1)}else{hide(6,10,h(3,3)<.5?0:1);rack(19,7)}
+      for(let i=0;i<4;i++)f(C.bone[h(i,9)<.5?0:1],x0+3+Math.floor(h(i,10)*(x1-x0-6)),y1-2-(i%2)*2,3,1)},
+    // rolled hides, sacks and barrels by a shop's wall (or before it), a horned skull on them now and then
+    goods(f,sh,W,H,P,h,rank,C){dressPile(W,H,P,h,3,(k,x,y)=>{
+      if(k===0){sh(x,y+6,10,2);f(C.hide[2],x,y+1,9,5);f(C.hide[1],x,y+1,9,3);f(C.hide[0],x+1,y+1,7,1);f(C.hide[3],x+8,y+1,1,5);f(C.ox[1],x+3,y+1,1,5);f(C.ox[1],x+6,y+1,1,5)}
+      else if(k===1)dressSack(f,sh,x,y);else dressBarrel(f,sh,x,y)});
+      if(h(4,1)<.5)dressSkull(f,C,P.s>0?5:P.s<0?W-11:W/2-3,P.s?H-24:3)},
+    // a fire ring of stones by its front, a log to sit on; a pole with a horned skull and an oxblood rag
+    bench(f,sh,W,H,P,h,rank,C){const x=P.s>0?3:W-15;f(C.earth[1],x+1,H-15,11,7);for(let i=0;i<8;i++){const a=i/8*Math.PI*2;f(C.stone[i%2],x+5+Math.round(Math.cos(a)*5),H-12+Math.round(Math.sin(a)*3),2,2)}
+      f(C.ember[2],x+3,H-13,6,3);f(C.ember[1],x+4,H-14,4,2);f(C.ember[0],x+5,H-15,2,2);sh(x,H-7,13,1);
+      const lx=P.s>0?2:W-14;sh(lx,H-3,12,1);f(C.pole[1],lx,H-6,12,3);f(C.pole[0],lx,H-6,12,1);f(C.hide[0],lx,H-6,2,3);
+      const sx=P.s>0?W-7:5;f(C.pole[1],sx,H-24,2,18);sh(sx,H-6,4,1);dressSkull(f,C,sx-2,H-27);
+      f(C.ox[1],sx+2,H-22,4,6);f(C.ox[0],sx+2,H-22,4,2);f(C.black,sx+2,H-19,4,1)}},
+  sylvan:{
+    // a flower bed in a living hedge of round bushes, a path of pale stones to it; else a young tree over herbs, a lantern by it
+    garden(f,sh,W,H,P,h,rank,C){const x0=4,x1=W-5,y0=7,y1=H-5;
+      const bush=(a,b,r)=>{f(C.leaf[0],a,b+1,r,r);f(C.leaf[1],a,b,r,r-1);f(C.leaf[2],a+1,b,r-2,r-2);f(C.leaf[3],a+1,b,1,1);sh(a,b+r+1,r,1)},
+        lamp=(a,b)=>{sh(a,b+12,4,1);f(C.bark[1],a+1,b+3,2,9);f(C.moon[2],a,b,4,4);f(C.moon[1],a,b,3,3);f(C.moon[0],a+1,b+1,1,1);f(C.gold,a,b-1,4,1)};
+      if(h(7,1)<LOT_DRESS.hedge){f(C.soil[1],x0,y1-10,x1-x0,9);for(let x=x0+1;x<x1-1;x+=2)if(h(x,3)>.2){f(C.leaf[2],x,y1-8+(x%3),1,2);if(h(x,4)<.3)f(C.bloom[0],x,y1-9+(x%3),1,1)}
+        const tx=(x0+x1)>>1,ty=H>40?y0+12:y0-2;sh(tx-6,ty+20,14,2);f(C.bark[2],tx,ty+9,3,11);f(C.bark[1],tx,ty+9,1,11);
+        for(const [a,b,r] of [[-7,2,9],[0,0,9],[-4,-4,9],[-2,5,8]]){f(C.leaf[1],tx+a,ty+b,r,r);f(C.leaf[2],tx+a+1,ty+b,r-3,r-3)}for(let i=0;i<6;i++)f(C.leaf[3],tx-5+Math.floor(h(i,5)*12),ty-3+Math.floor(h(i,6)*9),1,1);
+        if(rank)for(let i=0;i<3;i++)f(C.fruit[i],tx-4+i*4,ty+4+(i%2)*3,1,1);lamp(P.s>0?x1-3:x0-1,y1-14);return}
+      f(C.soil[1],x0+1,y0+1,x1-x0-1,y1-y0-1);f(C.soil[0],x0+2,y0+2,x1-x0-3,y1-y0-3);
+      for(let y=y0+3;y<y1-2;y+=2)for(let x=x0+3;x<x1-2;x+=2){const q=h(x,y);if(q<.12)continue;f(C.leaf[q<.5?1:2],x,y+1,2,1);f(C.bloom[Math.floor(h(y,x)*(rank?5:3))%5],x,y,1+(q>.7?1:0),1)}
+      for(let a=x0-3;a<=x1;a+=4)bush(a,y0-5,5);for(let b=y0;b<y1-1;b+=4){bush(x0-3,b,4);bush(x1,b,4)}
+      const mx=(x0+x1)>>1;for(let i=0;i<2;i++){f(C.path[1],mx-2+(i%2),y1+1+i*2,4,2);f(C.path[0],mx-2+(i%2),y1+1+i*2,3,1)}},
+    // baskets of fruit, jars and crates by a shop's wall (or before it)
+    goods(f,sh,W,H,P,h,rank,C){dressPile(W,H,P,h,3,(k,x,y,i)=>{
+      if(k===0){sh(x,y+7,9,2);f(C.wicker[2],x,y+2,8,5);f(C.wicker[1],x+1,y+2,6,4);for(let j=0;j<3;j++)f(C.wicker[0],x+1+j*2,y+3+(j%2),1,1);for(let j=0;j<3;j++)f(C.fruit[Math.floor(h(i,j)*3)],x+1+j*2,y+(j%2),2,2)}
+      else if(k===1){sh(x,y+7,7,2);f(C.jar[1],x+1,y+1,5,6);f(C.jar[0],x+1,y+1,3,5);f(C.jar[1],x+2,y,3,1);f(C.bloom[4],x+1,y+3,5,1)}
+      else dressCrate(f,sh,x,y)})},
+    // a moon lantern on its post by its front, a planter of flowers beside it
+    bench(f,sh,W,H,P,h,rank,C){const lx=P.s>0?4:W-8;sh(lx,H-5,5,2);f(C.bark[1],lx+1,H-20,2,15);f(C.bark[0],lx+1,H-20,1,15);f(C.moon[2],lx-1,H-25,5,5);f(C.moon[1],lx-1,H-25,4,4);f(C.moon[0],lx,H-24,2,2);f(C.gold,lx-1,H-26,5,1);
+      const px=P.s>0?W-15:4;sh(px,H-6,12,2);f(C.bark[2],px,H-11,12,5);f(C.bark[1],px,H-11,12,1);f(C.leaf[1],px,H-14,12,3);f(C.leaf[2],px+1,H-14,10,1);for(let i=0;i<6;i++)f(C.bloom[Math.floor(h(5,i)*5)],px+1+i*2,H-15+(i%2),1,1)}}};
 // the buildings themselves among the parties, each by its front edge: every holding's (HoldingObject draw, estates.js)
 function lotEnts(ents,cam,V){for(const t of TOWNS)t.draw(ents,cam,V)}
 // one holding's buildings; the centre flies the owner's flag and carries the name

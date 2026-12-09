@@ -1164,7 +1164,15 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  W1-W4, W7, W8, B2 and the sums unchanged (a lot's look number is a cache, l._vary, never saved; the dressing is never stored on
 //  a lot; the dressing's faces are free, with no footing points, so the march's footing is as before). Checked: with
 //  PX.BUILD_DETAIL.on false and the old smoke all as recorded before. Measured twice, the same)
-const EXPECT={W1:'eaaac575',W2:'67ff5efc',W3:'98937fcd',W4:'5345f7d6',W5:'083fe248',W6:'e2d0efdd',W7:'4577cae2',W8:'cc90a715',B2:'e2085774'};
+// (W5 re-recorded 2026-12-09, on purpose (agent B2): the same ask, the Clans', the Horde's and the elves' holdings dressed in their own
+//  way (doc/BUILDINGS_DESIGN.md §2.5; engine/build-karn.js, build-ashgor.js, build-sylvan.js look.detail; gfx/structures.js
+//  DRESS_ART). Art only:
+//  - W5 083fe248 to 6cc7d19b: the painted world (the Karn, Ashgor and Sylvan holdings' buildings in their new looks, their lots
+//    dressed by culture: kale walls and log stacks, tanning yards and stake pens, flower beds in living hedges).
+//  W6 holds (its three spots show the Vale's and the League's holdings only); W1-W4, W7, W8, B2 and the sums unchanged (the free
+//  parts carry P:[], so no footing, households or lots move). Checked: with PX.BUILD_DETAIL.on false W5 85cade8f and W6 4507e43a,
+//  the same as eb4cefb with it off. Measured twice, the same)
+const EXPECT={W1:'eaaac575',W2:'67ff5efc',W3:'98937fcd',W4:'5345f7d6',W5:'6cc7d19b',W6:'e2d0efdd',W7:'4577cae2',W8:'cc90a715',B2:'e2085774'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold

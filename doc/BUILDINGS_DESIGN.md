@@ -1,8 +1,8 @@
 # The holdings' buildings: styles and details
 
 Status: **B1 built** (2026-12-09, round 2 the same day): the detail kit in the core, the Vale and the Salt League dressed with
-it, the lots' look numbers, the lots' dressing on the map. **B2 to do:** the Clans (Karn), the Horde (Ashgor) and the elves
-(Sylvan), each in its own style file.
+it, the lots' look numbers, the lots' dressing on the map. **B2 built** (2026-12-09): the Clans (Karn), the Horde (Ashgor) and
+the elves (Sylvan), each in its own style file and its own way (§2.5), and the map's dressing by culture (§3).
 
 The owner's ask (2026-12-09): "Can you improve the holding building styles and details?", to the reference picture in
 `doc/references/world_design_ref/` (half-timbered houses, steep and varied roofs, framed windows with shutters, doors on a step,
@@ -21,8 +21,10 @@ round each building, dark timber on pale plaster.
   never in the fit) and stand-ins (`part.stand`: in the fit, never drawn), the chimneys' tops (`m.chimneys`), the scale a model was
   fitted at (`m.fit`).
 - `engine/build-vale.js`: the Vale's and the League's say (`look.detail`), and the plans that use the kit's pieces.
+- `engine/build-karn.js`, `build-ashgor.js`, `build-sylvan.js`: each culture's say and its own pieces (B2, §2.5).
 - `prototype/js/world/lots.js`: each lot's rank and look number (`LOT_RANK`, `lotVary`, `LOT_VARY`), passed in `lotSpec`.
-- `prototype/js/gfx/structures.js`: the lots' dressing on the map (`lotDress`, `dressPic`, `LOT_DRESS`), the chimneys' tops kept
+- `prototype/js/gfx/structures.js`: the lots' dressing on the map (`lotDress`, `dressPic`, `LOT_DRESS`; by culture `DRESS_ART`,
+  `dressArt`), the chimneys' tops kept
   on a lot's picture (`cv.ch`); `gfx/worldart.js`: hearth smoke from them.
 - Tests: `prototype/tests/buildings.js`.
 
@@ -35,9 +37,9 @@ Karn village, town, city; Ashgor village, city; Sylvan hamlet, town, city; by da
 |---|---|---|
 | Vale | white plaster on posts, rails and end braces; one gable each; orange tile, thatch in the country; blue doors and shutters; brick chimneys; a fenced front garden on cottages | every roof the same orange; no cross-gables; few dormers; no shade under the eaves; one framing pattern; windows without sills or open shutters at the fine scale; plain doors; no signs but the tavern's; lots bare (crop beds only, no flowers, no hedges) |
 | Salt League | whitewash boxes, red hips, teal shutters, balconies with planters, arcades, awnings | one roof colour everywhere; plain windows and doors; no flowers by the houses |
-| Karn | blue slate stone halls, jettied townhouses | (B2) |
-| Ashgor | yurts and hide halls, felt and bone | (B2) |
-| Sylvan | teal leaf roofs, pale living wood | (B2) |
+| Karn | blue slate stone halls, jettied townhouses | (B2) every slate roof one blue; box houses with no second roof; no woodpile or yard; lots bare snow or grass |
+| Ashgor | yurts and hide halls, felt and bone | (B2) every felt and hide one colour; one yurt like the next; no racks, hides or store yurts; lots bare |
+| Sylvan | teal leaf roofs, pale living wood | (B2) every leaf roof one teal; round pods alone; no hedges, beds or planters; lots bare |
 
 By building kind (Vale and League):
 
@@ -134,6 +136,24 @@ for `registerBuildStyle` (A its lit letter, B its shade: the Vale's blue, the Le
 | `free(Q, k0, n)` | the parts from k0 on a free group |
 | `decals(name, A, B)` | a culture's kit windows and door |
 
+### 2.5 B2: the Clans, the Horde and the elves
+
+Each keeps its own windows, doors, shutters and bands (no kit windows or door: `win` and `door` left out); the kit gives it the
+roofs' and walls' colours by look, the eaves' shade, the rise by look, and its own pieces from its own file. Free parts keep
+`P:[]` (out of the fit and the households).
+
+- **Karn** (`build-karn.js`): slate by look (`grey`, `deep`, `verd` beside the blue) and tarred logs; a cross-gable over the door
+  on the bigger houses and halls (`kdress`), its own granite chimneys and vents (the kit's off: `chimney:'karnGranite'`), a
+  woodpile under a slate lean-to and a stack of blocks by the side (`kside`). The granary's roof a px lower with the kit, so its
+  walls stay a third of it.
+- **Ashgor** (`build-ashgor.js`): the felt white, grey or sun-bleached, the hide smoked, red or pale, the earth walls pale or red
+  (`ash_<mat>_<alt>` materials, since a yurt's drum is a tower and takes no alt); yurts of different rise; an awning porch over the
+  door, a store yurt beside the bigger ones, a drying rack or a trophy pole behind (`adress`). No signs, jetty or chimneys.
+- **Sylvan** (`build-sylvan.js`): leaf roofs jade, teal or amber by look, thatch brown, elfwood moonlit or honey; pods of
+  different rise (`grow`), a smaller pod as a wing on cottages and the hall, a living hedge with a lantern or a young tree in a moss
+  ring at the side, planters with flowers by the door (`sdress`). Hedges on; no signs, jetty or chimneys. A townhouse has the
+  planters only (its cell has no room for more).
+
 ## 3. The lots' dressing
 
 Two layers: the model's own (inside its cell) and the map's (beside its lot).
@@ -146,13 +166,20 @@ Two layers: the model's own (inside its cell) and the map's (beside its lot).
   flowers by its front. Beside each shop (`INNER`) its barrels, crates and sacks, by its side or before it. A tile once given is
   never given again. Only for a culture whose look has `detail`. Its pictures are kept for the holding until its built lots change;
   nothing is stored on the lots (W3 holds).
+- **By culture** (B2, `DRESS_ART`, its colours in `LOT_DRESS[culture]`): the Clans' kale in a dry-stone wall, else a log stack
+  under a slate lean-to with cut blocks; crates and barrels by the shops; a stone bench and a brazier. In the frost too (the Clans
+  only, `frost:true`), snow on them (`LOT_DRESS.karn.snow`). The Horde's tanning yard (hides stretched on frames, a rack of red
+  strips, bones) on a patch of bare earth, else a stake pen with hay and a skull post; rolled hides, sacks and a skull by the
+  shops; a fire ring, a log and a skull pole. The elves' flower bed in a living hedge with a pale path, else a young tree, herbs and
+  a lantern; baskets and jars by the shops; a moon lantern and a planter.
 - **Hearth smoke** rises from a house's real chimney top (`m.chimneys`, kept as the lot picture's `ch`), else over its roof as before.
 
 ## 4. Status
 
 - Built (B1): the kit, `BUILD_DETAIL`, the renderer's opt-ins, the Vale and the League, the lots' rank and look number, the map's
   lot dressing, hearth smoke from chimneys, the suite `buildings`.
-- B2: Karn, Ashgor and Sylvan: a `detail` in each look (their roof and wall alts in `BUILD_DETAIL.alts` or their own materials,
-  `jetty`, `chimneys`), the kit's windows and door in their letters (`DK.decals`), and the pieces their plans want. With a
-  `detail` their lots get the map's dressing too. Test them in `tests/buildings.js` beside the Vale and the League, and take them out
-  of its "untouched" check.
+- Built (B2, 2026-12-09): Karn, Ashgor and Sylvan (§2.5), their map dressing (§3), tested in `tests/buildings.js` beside the
+  Vale and the League (the "untouched" check now a switch-off check: with `BUILD_DETAIL.on` false no culture's plans carry any of
+  it). First paint of each culture's biggest holding within 1.1x of without the kit. Picture: the scratchpad's `b2-cmp.png`.
+- Left: a free roof is named by hand in Karn and Ashgor (`DK.free` leaves a roof without a name, and `freeKey` would not drop it
+  with its box); better in the core.

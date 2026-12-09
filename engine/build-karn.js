@@ -9,7 +9,7 @@
 // snow on the broad roofs. Every house, working place, cluster and holding centre is the Clans' own; the camps and the small objects
 // (tents, wagons, carts, crates, barrels) are the shared ones.
 (function(PX){
-  const {crag,sails,piece,made,prop:P}=PX.planKit;
+  const {crag,sails,piece,made,prop:P,detail:DK}=PX.planKit,{Detail,BUILD_DETAIL:BD}=DK;
   // the Clans' tunables: a roof's rise by its span (steep, to shed the snow), the plinth round every building, the swamp's raised
   // footing (px)
   const KT={rise:.6,plinth:1,footing:4};
@@ -42,6 +42,24 @@
   const runestone=(Q,n,c,h,M)=>{Q.box(n,[c[0]-1.5,c[0]+1.5],[c[1]-1,c[1]+1],[0,h],M.stone,{top:true});Q.dec(n+'.S','RuneKarn'+M.dec,.5,h-6)};
   // a brazier: a stone bowl of embers
   const brazier=(Q,n,c,M)=>Q.round(n,c,1.6,[0,3],M.stone,{form:'lid',mat:'ember'});
+
+  /* the detail kit's (buildmodels.js PX.detailKit; doc/BUILDINGS_DESIGN.md, 2026-12-09) on a Clans' house (h: khouse's result, at its
+     door, k its number in a cluster): a granite wing to the street under its own steep slate gable where its eaves face the street
+     (x.gable); a copper vent pipe through its roof (a town's or a city's); beside it, away from its door, a woodpile stacked under a
+     slate lean-to, or in a town cut blocks and a cask (free: drawn, never in the fit) */
+  function kdress(Q,o,h,at,x,k){const D=new Detail(o,k);if(!D.on||h.flat)return;const M=km(o),w=h.u[1]-h.u[0],s=at<.5?1:-1,cu=(h.u[0]+h.u[1])/2,cv=(h.v[0]+h.v[1])/2;
+    if(x.gable&&w>=16&&D.may('gable'))DK.crossGable(Q,'xg',h,cu+s*(w/2-5),8,{wall:M.stone,frame:null,win:'WinKarn',jut:x.jetty?2:1});
+    if(D.rank&&D.may('dormer'))vent(Q,'kv',[cu-s*(w/2-4),cv-1],h.z-1,h.z+h.rise+1);
+    if(x.beside!==false)kside(Q,D,M,cu+s*w/2,s,h.v[0]+2,h.v[1]-1)}
+  // (beside a house: its wall at u0 on its side s, v0..v1 as deep as its walls; dropped where its cell has no room)
+  function kside(Q,D,M,u0,s,v0,v1){const a=Math.abs(u0)+1,b=Math.min(Q.cell/2-2,a+6);if(b-a<4)return;const [x0,x1]=s>0?[a,b]:[-b,-a],k0=Q.parts.length;
+    if(D.rank&&D.d.chance(BD.dress.goods)){Q.prop('block',[(x0+x1)/2,v1-2],0,1.3);Q.prop('block',[(x0+x1)/2,v1-5],1,1.1);Q.prop('barrel',[(x0+x1)/2,v0+2],0,1.3)}
+    else{Q.box('ws',[x0,x1],[v0,v1],[0,5],'log',{top:true,topMat:'logend'});Q.box('wr',[x0,x1],[v0-.5,v1+.5],[6,7],'timber',{thin:true});Q.roof('wr','shed','v',2,Q.o.roofMat,{o:1,ov:1,hi:s>0?'b0':'b1'});
+      for(const u of [x0,x1-1.5])Q.box('wp'+u,[u,u+1.5],[v1-1,v1+.5],[0,6],'timber',{top:true})}
+    free(Q,k0,'ks')}
+  // (DK.free, its roofs named after their walls: a free group set down in a cluster (model.js freeKey, by name) dropped whole, its
+  // roof with it)
+  function free(Q,k0,n){DK.free(Q,k0,n);for(let i=k0;i<Q.parts.length;i++){const p=Q.parts[i];if(p.k==='roof'&&!p.name)p.name=p.on+'~r'}}
 
   /* a Clans' house: a battered plinth, walls of the stone (z), an upper storey of dark timber framed (up px; jetty: out over the
      street and the back alike, so it stands true side on), a steep slate roof ('gable' along its front, 'front' its gable to the front, 'hip'), buttresses at its corners, small
@@ -105,7 +123,7 @@
     if(v===2){const h=khouse(Q,{w:14,d:16,c:[0,-3],z:12,form:'front',rise:9,dw,door:.5,doorKind:'DoorKarn2'+M.dec,wins:0});band(Q,'hb',h.u,h.v,10);Q.dec('h.S','RuneKarn'+M.dec,.5,14,true);
       for(const s of [-1,1]){const n='a'+(s<0?'W':'E');Q.box(n,s<0?[-14,-7]:[7,14],[-9,3],[0,7],M.stone,{dw});kroof(Q,n,'shed','v',3,s<0?{hi:'b1',ov:0}:{ov:0});
         Q.dec(n+'.S','BannerKarn',.5,1);Q.dec(n+'.'+(s<0?'W':'E'),'WinKarn'+M.dec,.5,2);Q.chim([s*11,-6],6,12,3,{mat:M.stone,name:'ac'+s});runestone(Q,'rs'+s,[s*6.5,9],7,M);brazier(Q,'br'+s,[s*13,6],M)}return}
-    khouse(Q,{w:22,d:16,z:12,form:'hip',rise:8,dw,door:.5,doorKind:'Rune',wins:2,vents:[[5,-3],[-5,-3]]});Q.prop('barrel',[-8,11])}
+    kdress(Q,o,khouse(Q,{w:22,d:16,z:12,form:'hip',rise:8,dw,door:.5,doorKind:'Rune',wins:2,vents:[[5,-3],[-5,-3]]}),.5,{gable:true,beside:false});Q.prop('barrel',[-8,11])}
   // the Clans' stable: granite under a slate lean-to, three arched stalls, a trough
   const kstable=(C,at,face)=>made(C,at,face,Q=>{const M=km(Q.o),dw=Q.home('stable','stable');Q.box('spl',[-14,14],[-6,6],[0,2],M.stone,{dw,top:true});Q.box('s',[-13,13],[-5,5],[0,10],M.stone,{dw});
     kroof(Q,'s','shed','u',5);for(const a of [.2,.5,.8])Q.dec('s.S','ArchKarn'+M.dec,a,0);Q.prop('trough',[0,8]);Q.prop('hay',[10,8],0,1)});
@@ -114,7 +132,8 @@
     Q.box('r',[-8,8],[-6,6],[10,11],'log',{thin:true,dw});kroof(Q,'r','gable','u',7);Q.box('hy',[-6,6],[-4,4],[0,8],'thatch',{top:true,dw});Q.dec('hy.S','Hatch',.5,1)});
   // a Clans' street: houses wall to wall from u0 to u1, their fronts at v1, granite below and timber above, steep roofs
   function krow(C,u0,u1,v1,face){const R=C.d;let u=u0;while(u1-u>=14){const w=u1-u<34?u1-u:R.pick([16,18,20]),d=R.pick([14,16]),front=R.chance(.6),up=R.pick([0,6,7]),end=u===u0||u+w>=u1;
-      made(C,[u+w/2,v1-d/2],face,Q=>{const dw=Q.home(up?'townhouse':'house','home',up?2:1,up?3:2);khouse(Q,{w,d,z:11,up,jetty:true,form:front?'front':'gable',dw,door:R.pick([.3,.5,.7]),wins:w>=18?2:1,vents:[[w/2-4,-2]],butt:end})});u+=w}}
+      made(C,[u+w/2,v1-d/2],face,Q=>{const dw=Q.home(up?'townhouse':'house','home',up?2:1,up?3:2),door=R.pick([.3,.5,.7]),h=khouse(Q,{w,d,z:11,up,jetty:true,form:front?'front':'gable',dw,door,wins:w>=18?2:1,vents:[[w/2-4,-2]],butt:end});
+        kdress(Q,Q.o,h,door,{gable:!front,jetty:!!up,beside:false},C.n)});u+=w}}
   // a low wall of the stone round a yard or a pen (pts its corners; gaps [from, to, segment] as a fence's)
   const dry=(C,n,pts,gaps,h)=>{const M=km(C.o);pts.forEach((a,i)=>{const b=pts[i+1];if(!b)return;const al=a[1]===b[1],lo=Math.min(al?a[0]:a[1],al?b[0]:b[1]),hi=Math.max(al?a[0]:a[1],al?b[0]:b[1]);
     let runs=[[lo,hi]];for(const [g0,g1,s] of gaps||[])if(s===i)runs=runs.flatMap(([r0,r1])=>[[r0,Math.min(r1,g0)],[Math.max(r0,g1),r1]]).filter(([r0,r1])=>r1>r0);
@@ -137,7 +156,7 @@
     smithy(C){piece(C,'smithy',[-12,14],0);piece(C,'cottage',[16,-16],0,{lv:2,cut:['prop']});made(C,[16,16],0,Q=>{Q.rails('r',-8,8,0,true);Q.prop('minecart',[0,0],1,1.5)});piece(C,'barrels',[-22,-18],0);P(C,'coal',[-2,-6]);piece(C,'woodpile',[24,4],0)},
     // an inn: its alehouse of two storeys on the street (granite and timber, its sign and lantern), the stable across the yard, a
     // well, a cart
-    inn(C){made(C,[-14,18],0,Q=>{const dw=Q.home('inn','inn',2);khouse(Q,{w:30,d:14,z:11,up:7,form:'gable',rise:9,dw,door:.5,doorKind:'DoorKarn2'+km(Q.o).dec,wins:3,vents:[[10,-3],[-10,-3]]});Q.dec('h.S','Sign',.75,7);Q.dec('h.S','Lamp',.3,6)});
+    inn(C){made(C,[-14,18],0,Q=>{const dw=Q.home('inn','inn',2),h=khouse(Q,{w:30,d:14,z:11,up:7,form:'gable',rise:9,dw,door:.5,doorKind:'DoorKarn2'+km(Q.o).dec,wins:3,vents:[[10,-3],[-10,-3]]});kdress(Q,Q.o,h,.3,{gable:true,beside:false},C.n);Q.dec('h.S','Sign',.75,7);Q.dec('h.S','Lamp',.3,6)});
       kstable(C,[16,-20],0);piece(C,'well',[-22,-14],0);piece(C,'cart',[24,6],0);P(C,'barrel',[-20,4]);P(C,'barrel',[-17,6])},
     // a rune shrine, its close walled in stone with rune stones, the keeper's house
     chapel(C){piece(C,'chapel',[-15,6],0,{cut:['prop']});piece(C,'cottage',[16,-18],0,{lv:1,cut:['prop']});dry(C,'gw',[[2,28],[28,28],[28,4],[2,4],[2,28]],[[12,18,0]],3);
@@ -177,6 +196,10 @@
       piece(C,'well',[0,14],0);piece(C,'cart',[-18,24],0);piece(C,'barrels',[20,24],0);P(C,'bench',[-6,30],1);made(C,[0,0],0,Q=>{const M=km(Q.o);brazier(Q,'b0',[-6,6],M);brazier(Q,'b1',[6,6],M)});
       C.Q.parts.push({k:'bed',name:'g1',u:[-60,-40],v:[-28,-18]},{k:'bed',name:'g2',u:[30,58],v:[-28,-18]})}};
 
+  // every plan of the Clans' finished by the detail kit last (Detail.finish: its slate's colour and rise by its look, the eaves'
+  // shade, chimneys, the shops' signs)
+  const fin=f=>(Q,o,base)=>{f(Q,o,base);return Detail.finish(Q,o)},finC=f=>(C,base)=>{f(C,base);Detail.finish(C.Q,C.o)},
+    finAll=(T,cl)=>Object.fromEntries(Object.entries(T).map(([k,f])=>[k,cl?finC(f):fin(f)]));
   PX.registerBuildStyle('karn',{
     // the style table (buildmodels.js LOOK0 its shape)
     look:{people:'dwarf',
@@ -185,13 +208,21 @@
       forms:['gable','gable','front','hip'],cones:false,hall:'stonehall',door:'DoorKarn',win:'WinKarn',finial:'timber',
       townhouse:{lower:'karnGranite',upper:'log'},
       village:{form:'hip',rise:10,door:'Rune',wall:'karnGranite',goods:['barrels','crates']},
-      swap:{smithy:'forge'},
+      swap:{smithy:'forge'},chimney:'karnGranite',
+      // the detail kit's say (buildmodels.js PX.detailKit; doc/BUILDINGS_DESIGN.md): its slate by rank (its own navy; a grey-blue and a
+      // deep slate among them; a city's copper roofs gone green now and then), its timber storeys now and then tarred; a granite chimney
+      // where a house has no vent; the shops' signs. Its own small warm windows and iron-banded doors kept (the Clans' read)
+      detail:{roofs:[{slate:['','grey']},{slate:['','grey','deep']},{slate:['deep','','grey','verd']}],walls:{log:['','tar']},jetty:false,chimneys:true,
+        signs:{tavern:'KitSignMug',forge:'KitSignAnvil',warehouse:'KitSignCrate',granary:'KitSignSheaf',stall:'KitSignBread'},hedges:false},
       karn:{stone:'karnGranite',upper:'log',flat:false,footing:0,dec:''},
       desert:{wall:'karnSand',walls:['karnSand'],stone:'karnSand',fort:'karnSand',fieldstone:'karnSand',silo:'karnSand',door:'DoorKarnD',win:'WinKarnD',
         townhouse:{lower:'karnSand',upper:'karnSand'},village:{wall:'karnSand'},karn:{stone:'karnSand',base:'karnGranite',cap:'karnGranite',upper:'karnSand',flat:true,dec:'D'}},
       swamp:{karn:{footing:KT.footing}},frost:{}},
     // its materials: dark granite, the desert's red sandstone, copper (its vent pipes)
     textures:{karnGranite:'stone',karnSand:'stone'},
+    // (the detail kit's other colours of its slate (grey-blue, deep, a copper roof's green) and of its timber (tarred))
+    alts:{slate:{grey:['#a2b2c8','#74849e','#56637c','#3a4256'],deep:['#6672a8','#424c80','#2e3560','#1e2240'],verd:['#94d6b8','#5aa892','#3e7a6c','#284e48']},
+      log:{tar:['#8e7660','#624e3e','#44362c','#2c221e']}},
     materials:{karnGranite:['#a6a8b0','#7c7e88','#5a5c66','#3c3e48'],karnSand:['#eeae80','#c97e56','#9c583e','#683a30'],karnCopper:['#f6be86','#d8844a','#a05a32','#643826']},
     // its decal letters (runes, so another culture's letters never clash; its rows below write them = _ % & + *): the granite's lit
     // and deep tones, the sandstone's, hay, a banner's red cloth
@@ -213,15 +244,15 @@
       // (= _ % & + * to their runes)
       const RUNE={'=':'\u16b7','_':'\u16be','%':'\u16ca','&':'\u16cf','+':'\u16ba','*':'\u16c3','!':'\u16b1','^':'\u16b2'};for(const k in D)D[k]=D[k].map(r=>r.replace(/[=_%&+*!^]/g,c=>RUNE[c]));return D})(),
     // its own types (any culture can build them; their plan the generic)
-    own:{types:{stonehall:{cell:32,dwellings:4,plan:stoneHall},forge:{cell:32,dwellings:0,plan:forgeHall}}},
+    own:{types:{stonehall:{cell:32,dwellings:4,plan:fin(stoneHall)},forge:{cell:32,dwellings:0,plan:fin(forgeHall)}}},
     // its plans for the shared types, clusters and centres: (Q, o, base), (C, base), {tier: {type} or {kind}}
-    types:{
+    types:finAll({
       // --- the objects ---
       // a market stall: its counter of granite, its posts of iron, its awning the market's colour
       stall(Q,o,base){base(Q,o);const M=km(o);for(const p of Q.parts){if(p.name==='ct')p.wall=M.stone;if(/^po/.test(p.name))p.wall='iron'}},
       // --- 32 px ---
       // a cottage: a granite ground floor, a dark timber storey over it, a steep slate roof, chimney vents (2 households)
-      cottage(Q,o){const d=o.d,dw=Q.home('cottage','home',2),form=d.pick(['gable','gable','front']),door=d.pick([.3,.5,.7]),h=khouse(Q,{w:16,d:14,z:11,up:4,form,rise:7,dw,door,vents:form==='front'?[[4,-4]]:[[-4,-1],[4,-1]]});
+      cottage(Q,o){const d=o.d,dw=Q.home('cottage','home',2),form=d.pick(['gable','gable','front']),door=d.pick([.3,.5,.7]),h=khouse(Q,{w:16,d:14,z:11,up:4,form,rise:7,dw,door,vents:form==='front'?[[4,-4]]:[[-4,-1],[4,-1]]});kdress(Q,o,h,door,{gable:form==='gable'});
         const p=d.pick(['barrel','woodpile','crate','']);if(p)Q.prop(p,[(door>.5?-1:1)*5,9+h.ft],p==='woodpile'?0:1)},
       // a town house: granite below, a jettied timber storey over the street, its gable to it (3 households); in three looks, by its
       // dice: this; a tall granite tower-house on a raised cellar, its door up a stair of stone, an iron band between its storeys, a
@@ -237,7 +268,7 @@
           Q.box('cs',[7,12],[-8,2],[0,6],M.stone,{dw});kroof(Q,'cs','shed','v',2,{ov:0});Q.dec('cs.S','Hatch',.5,0);Q.prop('coal',[10,4.5]);
           Q.box('bi',[-11,-6],[6,8],[0,2],'iron',{top:true});Q.box('bi2',[-10,-7],[6,7.5],[2,3],'iron',{top:true});Q.prop('anvil',[4,7]);
           Q.prop('minecart',[10,7],1,1.5);return}
-        khouse(Q,{w:14,d:14,z:11,up:6,rise:6,jetty:true,form:'front',dw,door:d.pick([.3,.7]),wins:1,vents:[[3,-3]]})},
+        const da=d.pick([.3,.7]);kdress(Q,o,khouse(Q,{w:14,d:14,z:11,up:6,rise:6,jetty:true,form:'front',dw,door:da,wins:1,vents:[[3,-3]]}),da,{})},
       // a fisher's hut (the port's): granite on its quay over the water, a mooring post, the net rack, a barrel
       fisherhut(Q,o){const M=km(o),dw=Q.home('fisherhut');khouse(Q,{w:16,d:14,c:[-2,-5],z:11,rise:7,form:'front',dw,door:.4,wins:1,vents:[[-6,-8]]});
         Q.bed([-16,16],[8,15],'water');Q.box('qy',[-14,12],[4,9],[0,2],M.stone,{top:true});Q.box('mp',[9,11],[6,8],[0,5],'timber',{top:true});
@@ -257,9 +288,10 @@
       barn(Q,o){const M=km(o),dw=Q.home('barn','store'),h=khouse(Q,{n:'b',w:18,d:14,c:[-4,-3],z:12,form:'front',rise:8,dw,door:.5,doorKind:'Barn',wins:0});
         if(!h.flat)Q.dec('b.S','HayKarn',.5,h.z+1,true);else Q.prop('hay',[-4,-6],0,1.5,h.z+h.ft);
         for(const [n,u,v] of [['pN',[7,15],[-10,-8]],['pE',[13,15],[-10,9]],['pS0',[7,9],[7,9]],['pS1',[12,15],[7,9]]])Q.box(n,u,v,[0,5],M.stone,{top:true});Q.prop('trough',[10,-1],1);Q.prop('hay',[-12,8],0,1)},
-      // a granary: a low granite storehouse on a podium, its iron-banded door up on a raised, snow-safe loading bridge on piers
+      // a granary: a low granite storehouse on a podium, its iron-banded door up on a raised, snow-safe loading bridge on piers (with
+      // the kit its roof a px lower before the look's rise: never steeper than it was, its walls a third of it)
       granary(Q,o){const M=km(o),dw=Q.home('granary','store');Q.box('gp',[-12,12],[-12,5],[0,5],M.stone,{dw,top:true});
-        Q.lift=5;khouse(Q,{n:'g',w:20,d:14,c:[0,-4],z:10,form:'hip',rise:6,dw,door:.5,wins:0,footing:false,butt:false});Q.lift=0;
+        Q.lift=5;khouse(Q,{n:'g',w:20,d:14,c:[0,-4],z:10,form:'hip',rise:new Detail(o).on?5:6,dw,door:.5,wins:0,footing:false,butt:false});Q.lift=0;
         for(const a of [-12,12])for(const b of [-12,5])butt(Q,'gb'+a+b,[a,b],7,M,dw);
         Q.box('lb',[-3,3],[5,14],[4,5],'plank',{top:true,thin:true});for(const s of [-1,1]){Q.box('lp'+s,[s*3-1,s*3+1],[11,13],[0,4],M.stone,{top:true});Q.box('lr'+s,[s*3-.5,s*3+.5],[5,14],[5,7],'iron',{top:true,thin:true})}
         Q.prop('sacks',[8,9],0,1.5);Q.prop('sacks',[-9,8],0,1.5)},
@@ -299,7 +331,7 @@
       // --- 64 px ---
       // an alehouse half sunk in the ground: a broad granite hall low under a great slate roof, earth banked and turfed up its back
       // and ends, a sunken forecourt walled either side of its door, its sign and lantern; casks, benches, a stable of granite
-      tavern(Q,o){const M=km(o),rk=rkOf(o),dw=Q.home('tavern','inn',1);khouse(Q,{w:34,d:18,c:[-10,-6],z:11,rise:9,dw,door:.5,doorKind:'DoorKarn2'+M.dec,wins:3,vents:[[-20,-8],[0,-8]],butt:false});
+      tavern(Q,o){const M=km(o),rk=rkOf(o),dw=Q.home('tavern','inn',1);kdress(Q,o,khouse(Q,{w:34,d:18,c:[-10,-6],z:11,rise:9,dw,door:.5,doorKind:'DoorKarn2'+M.dec,wins:3,vents:[[-20,-8],[0,-8]],butt:false}),.7,{gable:true,beside:false});
         for(const [n,u,v,h] of [['e1',[-32,-25],[-16,2],5],['e2',[5,12],[-16,2],5],['e3',[-28,8],[-22,-13],6]])berm(Q,n,u,v,h,o);
         for(const s of [-1,1])Q.box('fw'+s,[-10+s*7-1,-10+s*7+1],[3,10],[0,4],M.stone,{top:true});Q.dec('h.S','Sign',.7,6);Q.dec('h.S','Lamp',.3,6);
         Q.box('sb',[11,27],[-26,-16],[0,8],M.stone,{dw});kroof(Q,'sb','shed','u',4,{ov:0});for(const a of [.3,.7])Q.dec('sb.S','ArchKarn'+M.dec,a,0);
@@ -314,7 +346,7 @@
         for(const k of ['S','N'])for(const a of [.2,.45,.7,.9])Q.dec('n.'+k,'SlitKarn'+M.dec,a,5);Q.dec('n.E','RuneKarn'+M.dec,.5,6);
         for(const s of [-1,1])brazier(Q,'br'+s,[-16+s*6,11],M);for(const [u,v] of [[4,14],[20,12]])runestone(Q,'rs'+u,[u,v],8,M)},
       // a clans' longhouse: long and low, granite under a steep slate roof, banked into the hill behind, a granite annex, vents
-      longhouse(Q,o){const M=km(o),rk=rkOf(o),dw=Q.home('longhouse','home');khouse(Q,{w:44,d:18,c:[-2,6],z:11,rise:10,dw,door:.5,doorKind:'DoorKarn2'+M.dec,wins:4,vents:[[-14,4],[10,4]],back:'door'});
+      longhouse(Q,o){const M=km(o),rk=rkOf(o),dw=Q.home('longhouse','home');kdress(Q,o,khouse(Q,{w:44,d:18,c:[-2,6],z:11,rise:10,dw,door:.5,doorKind:'DoorKarn2'+M.dec,wins:4,vents:[[-14,4],[10,4]],back:'door'}),.3,{gable:true,beside:false});
         berm(Q,'e1',[-26,22],[-8,-1],6,o);
         Q.box('an',[20,28],[1,13],[0,8],M.stone,{dw});kroof(Q,'an','shed','v',3,{ov:0});Q.dec('an.S','DoorKarn'+M.dec,.5,0);Q.prop('woodpile',[-6,-10],0);Q.prop('cart',[-24,22],1)},
       // a mountain keep (straight on): the mountain's flanks behind, a terrace held on arches with steps up its middle, the donjon
@@ -361,6 +393,6 @@
         if(cap)[[-36,0],[36,0],[-24,26],[24,26]].forEach(([u,v],i)=>khouse(Q,{n:'ch'+i,c:[u,v],w:18,d:14,z:11,up:5,rise:7,form:i<2?'front':'gable',dw:Q.home('house','home',2,2),door:.5,wins:2,vents:[[u+4,v-2]]}));
         for(const s of [-1,1])brazier(Q,'by'+s,[s*7*k,tv[1]+6*k],M);Q.round('ft',[0,(tv[1]+20*k)],3.5*k,[0,2],M.stone,{form:'water'});
         if(f||cap&&!o.ring)kcurtain(Q,-27*k,27*k,vb-(cap?0:1),27*k,f||3,k,M,kz);else{Q.prop('cart',[-16,16],1);Q.prop('crate',[16,14])}},
-    },
-    clusters:CLUSTERS,centres:{}});
+    }),
+    clusters:finAll(CLUSTERS,true),centres:{}});
 })(window.PX=window.PX||{});
