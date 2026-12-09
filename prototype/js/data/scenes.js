@@ -23,7 +23,7 @@ const SCENE_ZOOM=2;
    gate of its strength and a breached stretch at wall of its own when that side is stormed again */
 /* SETTLE_ART, how a holding's map is drawn (gfx/scenedraw.js; the owner, 2026-12-05, of a painted castle town: "Why cant you make
    something like this"). Its walls', towers' and gates' own numbers are their types' (data/defences.js DEFENCES). fade: how
-   thin the wall's end over an east or west gate is drawn while you stand in its way; sentry: a guard on the walk at so many of its tiles (a share); crest: a wall's south parapet stands this far before its wall's ground line (px), so a man on the walk is behind it; back: and he this far behind its outer face (px); strip: a wall aslant is drawn in strips this wide (px), each by its own ground line; cren: its merlons, blocks this wide and deep (px, across and along the map) every so many px along the slant; octa: a wall's tower of eight sides, walked through (DefenceArt.octas): at each end of a cut corner min half tiles deep or more, at its middle too on one mid deep or more, at a wall's end; r its eight sides' distance from its middle (plan px), door the doorway the walk goes through [wide, high] and frame its stone round it, cut its walls' height over the walk drawn cut away while one of yours stands in it, pocket where its stores stand either side of the walk (of r);
+   thin the wall's end over an east or west gate is drawn while you stand in its way; sentry: a guard on the walk at so many of its tiles (a share); crest: a wall's south parapet stands this far before its wall's ground line (px), so a man on the walk is behind it; back: and he this far behind its outer face (px); strip: a wall aslant is drawn in strips this wide (px), each by its own ground line; cren: its merlons, blocks this wide and deep (px, across and along the map) every so many px along the slant; octa: a wall's tower of eight sides, walked through (DefenceArt.octas): at each end of a cut corner min half tiles deep or more, at its middle too on one mid deep or more, at a wall's end; r its eight sides' distance from its middle (plan px), its doorways the towers' (door), cut its walls' height over the walk drawn cut away while one of yours stands in it, pocket where its stores stand either side of the walk (of r);
    earth: inside a ring the ground is packed earth where this much of the noise and the nearness of a street say so (town: a walled
    or town-sized place; country: a village); tree: a tree's picture (engine/ground.js PX.battleTree) and its shadow's width; sun: a wall's shadow falls this far east and
    south a px of its height (engine/model.js SUN, the buildings' own); pass: a gate's passage (the owner, 2026-12-06: "Make gate more
@@ -31,8 +31,15 @@ const SCENE_ZOOM=2;
    floor's (alpha: the road and whoever stands in it show through); gap: a parapet's top between its merlons, this many tones
    under theirs (seen from above a battlement is its blocks, the gaps between them dark); lintel: an east or west gate's gatehouse
    stands at least this far over its doorway, which is at its walk's height (px; 2026-12-07); door: a tower's door at its walk's
-   height (DefenceArt.walkDoor): size its opening [wide, high], frame its stone's width round it (plan px), band its iron bands
-   (shares of its height), stone its frame's [arch, sides, edge], timber a timber tower's frame of logs [lintel, posts, edge] (and a timber gate's lintel), wood its planks' [sill, face, seams], iron; moat: a moat's tile (world/mapplan.js
+   height (DefenceArt.walkDoor) and the octa's doorways: size its opening [wide, high] (one for both: the owner, 2026-12-08, "the
+   door should have the same size as well"; was 8 by 14 on a square tower), frame its stone's width round it (plan px), cut a
+   square tower's front corners cut this far into its wall's walk past its out (px, DefenceArt.fit: on a map tile's tower its
+   front a door and its frame wide), band its iron bands (shares of its height), stone the octa's frame's [arch, sides, edge],
+   timber a timber gate's lintel [lintel, posts, edge], wood its planks' [sill, face, seams], iron; its look by a hash of its
+   tower's tile (DefenceArt.doorLook): frames each culture's (one of them), looks each frame's arch (round, segment, pointed,
+   flat), stone [lit, face, edge], lintel (a px wider and deeper), rune its cuts' glow, keyst its keystone, timber (logs: a
+   timber tower's, whatever its culture); state its leaves' shares (shut, one open, both open), touch each touch's share
+   (studs on its bands, a grille, a lamp beside it, a step under its sill); moat: a moat's tile (world/mapplan.js
    MapPlan#ditch): lip its bank's width (plan px), wob how far its edge wanders either way (px), reach how far round its tiles the map's own water is read (px), join: its water and
    a river's or a lake's this near each other (the two distances' sum, px), the ground between water too; fade: how far it takes a
    river's pale toward its water and fades over it (px), halo how far out of its bank
@@ -40,7 +47,12 @@ const SCENE_ZOOM=2;
    the pale its shallows and its edge lean to; bank its wet earth [by the ground, at the water], deck a bridge's width (plan px; a map tile
    32), plank its boards, their seams and its rails; water by its climate [by its bank, open, in the wall's shade] (as the map's
    rivers' tones, a touch deeper: still water) */
-const SETTLE_ART={fade:.35,sentry:.07,crest:6,back:3,strip:4,cren:[5,2,9],octa:{r:24,min:7,mid:11,door:[10,18],frame:2,cut:9,pocket:.55},earth:{town:.42,country:.78},tree:[32,20],sun:[.6,.15],pass:{floor:[.24,.08],veil:.12,side:.14},gap:2,lintel:6,door:{size:[8,14],frame:2,band:[.3,.7],stone:['#c9c2b4','#b4ad9f','#5e5850'],timber:['#8a6640','#6e5034','#3a2818'],wood:['#3e2a1a','#6b4a2e','#57391f'],iron:'#3a3a42'},moat:{lip:3,wob:2,reach:32,join:40,fade:6,halo:6,shade:5,glint:.08,foam:[232,242,238],bank:[[96,80,54],[70,56,38]],deck:20,plank:['#8f6c45','#6d5133','#523b24'],
+const SETTLE_ART={fade:.35,sentry:.07,crest:6,back:3,strip:4,cren:[5,2,9],octa:{r:24,min:7,mid:11,cut:9,pocket:.55},earth:{town:.42,country:.78},tree:[32,20],sun:[.6,.15],pass:{floor:[.24,.08],veil:.12,side:.14},gap:2,lintel:6,door:{size:[10,18],frame:2,cut:9,band:[.3,.7],stone:['#c9c2b4','#b4ad9f','#5e5850'],timber:['#8a6640','#6e5034','#3a2818'],wood:['#3e2a1a','#6b4a2e','#57391f'],iron:'#3a3a42',
+    frames:{vale:['round'],league:['segment'],sylvan:['pointed'],karn:['lintel','rune'],ashgor:['timber']},
+    looks:{round:{arch:'round',stone:['#c9c2b4','#b4ad9f','#5e5850'],keyst:'#e2dccf'},segment:{arch:'segment',stone:['#f4f0e8','#dcd6ca','#7c776c'],keyst:'#4f9c94'},
+      pointed:{arch:'pointed',stone:['#e6eee2','#c9d6c5','#64735e']},lintel:{arch:'flat',stone:['#a2a4ac','#80828c','#3c3e46'],lintel:true},
+      rune:{arch:'flat',stone:['#a2a4ac','#80828c','#3c3e46'],lintel:true,rune:'#7fe0d6'},timber:{arch:'flat',stone:['#8a6640','#6e5034','#3a2818'],lintel:true,timber:true}},
+    state:{shut:.45,leaf:.3,open:.25},touch:{studs:.4,grille:.3,lamp:.25,step:.35}},moat:{lip:3,wob:2,reach:32,join:40,fade:6,halo:6,shade:5,glint:.08,foam:[232,242,238],bank:[[96,80,54],[70,56,38]],deck:20,plank:['#8f6c45','#6d5133','#523b24'],
   water:{grass:[[108,160,172],[86,138,156],[62,108,132]],frost:[[150,182,196],[122,158,176],[104,140,160]],desert:[[110,160,170],[84,134,148],[68,114,130]],swamp:[[110,144,150],[84,118,132],[62,94,114]]}}};
 /* a plan's shape (scene/trace.js; doc/FORTIFICATIONS_DESIGN.md §5). TRACE.round: how square a round plan is (2 a circle); size: a
    walled shape's core, a share of its kind's (a yard is tight); mid: a tower at a side's middle stands that many tiles clear of the others.

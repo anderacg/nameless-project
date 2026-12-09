@@ -268,8 +268,8 @@ Kit.suite(({ok,info})=>{
      tws=[...new Set([base.tower[1],base.great[1],...Object.values(base.at).map(a=>a[1])])].map(k=>Tw[k]),gt=t.DEFENCES.gate[base.gate[1]],
      parts=[],boxes=[],c={T:32,out:3,z:pa.z+pa.over,row:Tw.hoard,wall:pa,mat:'log',walk:'boards',crown:(...a)=>boxes.push(['crown',...a])};
     PX.DEFENCE.towers.hoard(c,(...a)=>boxes.push(a),parts,[]);const top=Math.max(...boxes.map(q=>q[6]||0));
-    ok(pa.kerb>0&&pa.rail&&pa.watch&&pa.crown[3]>0&&pa.thick>=3&&pa.top==='boards'&&pa.bind.length&&pa.over>=dr.size[1]+dr.frame&&st.rail&&st.top==='boards'&&PX.MODEL_MAT.includes('boards'),
-      'a palisade’s battlement: logs cut at two heights ('+pa.crown.join(' ')+'), '+pa.thick+' px thick, a railed walk of boards, ropes on its face, its watch; its towers '+pa.over+' px over the walk, room for a door; the Horde’s stakes the same');
+    ok(pa.kerb>0&&pa.rail&&pa.watch&&pa.crown[3]>0&&pa.thick>=3&&pa.top==='boards'&&pa.bind.length&&st.rail&&st.top==='boards'&&PX.MODEL_MAT.includes('boards'),
+      'a palisade’s battlement: logs cut at two heights ('+pa.crown.join(' ')+'), '+pa.thick+' px thick, a railed walk of boards, ropes on its face, its watch; its towers '+pa.over+' px over the walk (raised where a door needs more, DefenceArt.fit: '+dr.size[1]+' high); the Horde’s stakes the same');
     ok(tws.every(r=>!r.roof)&&tws.filter(r=>r.look==='square').every(r=>r.mat==='log')&&gt.look==='house'&&gt.arch&&gt.arch[2]==='sq'&&!parts.length&&boxes.some(q=>q[0]==='crown')&&top>c.z-7,
       'its towers open on top ('+tws.map(r=>r.id+' '+r.look).join(', ')+'), a corner’s a jutting deck in a parapet of stakes, its posts over it; its gate a gatehouse of stakes, a square opening')}
    // (PX.TileMask#any: any pixel of a box set)
@@ -290,6 +290,27 @@ Kit.suite(({ok,info})=>{
     const worst=res.slice().sort((a,b)=>b[2]/b[1]-a[2]/a[1])[0],arts=res.reduce((a,q)=>a+q[1],0);
     ok(res.length===walled.length&&arts>100000&&res.every(q=>q[1]>0&&q[2]/q[1]<.02),'the walls\' picture mask covers their pictures: '+(100-100*res.reduce((a,q)=>a+q[2],0)/arts).toFixed(1)+'% of '+arts+' px at '+res.length+' holdings ('+worst[0]+' the least, '+(100-100*worst[2]/worst[1]).toFixed(1)+'%)');
     ok(props>1000&&!hit,'no tree, bush or rock against a wall: of '+props+' things the land grows round '+names(pick)+', '+hit+' with its picture over a wall\'s')}}
+  /* ---- the towers' doors (the owner, 2026-12-08: "all tower should have door in many variants. And the door should have the same
+     size as well"; "Cut front corners"; gfx/scenedraw.js DefenceArt.fit, doorsOf, walkDoor): a tower's front corners cut; a door
+     on the cut a walk comes in at, east or west, and on its front as before; each the octa's size, its frame under its top; its
+     look by its tile, the same drawn again; none under a banner */
+  {const DR=t.SETTLE_ART.door,[dw,dh]=DR.size,F=DR.frame,BD=PX.DEFENCE.body,all=[],miss=[],tall=[],ban=[],size=[],cut=[],looks={};let ways=0;
+   const at=(z,c)=>z.name+' '+c.q.x+','+c.q.y+' '+c.row.look,hi=(D,wz,arch)=>{const q=[...Array(dw).keys()].map(i=>t.DefenceArt.doorAt(D,i,wz,arch)).filter(Boolean);return q.length===dw?Math.max(...q.map(v=>v.up)):-1};
+   for(const z of walled){const p=plan(z);t.TownWall.art(z,t.TownWall.of(z));for(const c of p.art.towers.filter(c=>c.drawn)){all.push(c);const L=c.row.look;looks[L]=looks[L]||0;
+     if(c.T===2*t.TILE&&c.cut!==c.out+DR.cut)cut.push(at(z,c));
+     for(const k of Object.keys(c.ways)){ways++;if(!c.doors.some(d=>d.side===k))miss.push(at(z,c)+' '+k)}if(c.door&&!c.doors.some(d=>d.side==='S'))miss.push(at(z,c)+' S');
+     if(!c.doors.length)continue;looks[L]++;if(c.wall.z+dh+F+(BD[L].head||0)+1>c.z)tall.push(at(z,c));for(const d of c.doors)if(hi(d,c.wall.z,c.v.arch)!==dh)size.push(at(z,c)+' '+d.side);
+     if(c.ban)for(const d of c.doors)for(let i=-F;i<dw+F;i++){const x=d.x0+i;if(d.foot(x)!=null&&x>=c.T/2-5&&x<c.T/2+5)ban.push(at(z,c)+' '+d.side)}}
+    for(const o of t.DefenceArt.octas(p))for(const k of o.doors.filter(t.DefenceArt.seen)){const q=t.DefenceArt.octaDoor(o,k);if(q.length!==dw||Math.max(...q.map(v=>v.bot-v.top))!==dh)size.push(z.name+' '+o.i+' '+k)}}
+   const lk=Object.keys(looks),ds=all.flatMap(c=>c.doors);
+   ok(all.length>50&&!cut.length&&ways>20&&!miss.length,'every tower\'s front corners cut (on a map tile\'s, '+DR.cut+' px into its walk past its out); a door where each of the '+ways+' walks comes in at its east or west, and on its front as before ('+['S','E','W'].map(k=>ds.filter(d=>d.side===k).length+' '+k).join(', ')+' of '+all.length+' towers)'+(cut.length||miss.length?'; not: '+cut.concat(miss).slice(0,5).join('; '):''));
+   ok(!size.length&&!tall.length&&lk.length>=6&&lk.every(k=>looks[k]>0),'every door the octa\'s size, '+dw+' by '+dh+', its frame under its tower\'s top (raised where it must be: '+all.filter(c=>c.z>c.z0).length+' towers), on every look ('+lk.map(k=>k+' '+looks[k]).join(', ')+')'+(size.length||tall.length?'; not: '+size.concat(tall).slice(0,5).join('; '):''));
+   const fr=new Set(all.filter(c=>c.v).map(c=>c.v.frame)),st=new Set(all.filter(c=>c.v).map(c=>c.v.state)),vk=new Set(all.filter(c=>c.v).map(c=>c.v.key)),bt=all.filter(c=>c.ban&&c.doors.length);
+   ok(fr.size>=5&&st.size===3&&vk.size>=10&&!ban.length,'their looks: '+vk.size+' of frame, state and touches, frames '+[...fr].join(', ')+', '+[...st].join(', ')+'; on '+bt.length+' towers under a banner, none of their doors on it'+(ban.length?' (not: '+ban.slice(0,4).join('; ')+')':''));
+   // (fixed by its tile: drawn again from nothing, the same looks and the same pixels)
+   const z=walled.find(z=>plan(z).art.towers.some(c=>c.doors.length>1)),p=plan(z),ring=t.TownWall.of(z),key=a=>a.towers.map(c=>c.v?c.v.key:'').join(),px=a=>a.pieces.filter(q=>q.piece&&a.towers.some(c=>c.doors.length&&p.def.at(c.q.x,c.q.y).name===q.piece)).map(q=>{const d=q.img.getContext('2d').getImageData(0,0,q.img.width,q.img.height).data;let h=0;for(let i=0;i<d.length;i++)h=(h*31+d[i])|0;return h}).join();
+   const k0=key(p.art),p0=px(p.art);p.art=null;t.DefenceArt.kept.clear();t.DefenceArt.raws.clear();t.TownWall.art(z,ring);
+   ok(p0.length>0&&key(p.art)===k0&&px(p.art)===p0,'a tower\'s doors the same drawn again from nothing at '+z.name+' ('+p.art.towers.filter(c=>c.v).length+' towers with doors): their looks by a hash of its tile')}
   // ---- off
   {X.on=false;t.Router.holdings();ok(!t.TownWall.of(h)&&r.shut.every(i=>!(t.SHUT[i]&4)),'off: no walls, none shut')}
  }finally{X.on=on0;t.Router.holdings()}
