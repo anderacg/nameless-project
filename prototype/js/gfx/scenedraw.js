@@ -403,7 +403,11 @@ DefenceArt.octa=(o,env,wall,top,cm,mode,col,dev)=>{const X=SETTLE_ART.octa,r=o.r
       outer and inner faces; a walk east or west is a straight wall's only, not the corner's (zone): no landing or band for it;
       a door on that cut if seen and it fits over the corner's floor.
    J2 the corner's strips leave out what stands within a tower's body (the constructor's tws). J3 no stepped base: J1's cut as
-      deep under the walk as over it. J4, J5 the plan's (MapPlan#widen): its towers centred on its joints, its walks as high.
+      deep under the walk as over it; under every landing (2026-12-09: "Below a cut or landing, a tower's lower body is one
+      flat face in each direction, its logs or courses running unbroken. Nothing reads as stairs") its base one face at its
+      front, its body's courses in step with it (engine/defmodels.js body2), and its wall's picture ends at its face, its own
+      outer column (solid), not drawn over the base's end. J4, J5 the plan's (MapPlan#widen): its towers centred on its
+      joints, its walks as high.
    ---- */
 /* (a tower as drawn: c a tower of DefenceArt's (tw); ring, gate its plan's; X: {out, rowAt, reach} the constructor's (a tile
    toward the country; a wall tile's row; a tile of open ground joined to a gate's way in). drawn: none south of an east or west
@@ -418,7 +422,8 @@ DefenceArt.octa=(o,env,wall,top,cm,mode,col,dev)=>{const X=SETTLE_ART.octa,r=o.r
    picture ([x0, x1, y0]), tile: the ground before it ([x, y])}]; miss: the walks with no door, and why ('N', 'drum', 'room',
    'edge'); z: raised where it must be so its doors' frames stand under its top (its look's head, PX.DEFENCE.body), z0 its
    own (its shadow's); v: its doors' look (DefenceArt.doorLook), by a hash of its tile, never Math.random; solid(x, y): is plan
-   point (x, y) within it (its footprint under its walk: the walls' tiles leave it out of their pictures)) */
+   point (x, y) within it (its footprint under its walk: the walls' tiles leave it out of their pictures; a px in from its
+   faces, but to its outer column on a landing's side, J3)) */
 DefenceArt.fit=(c,L,ring,gate,S,X)=>{const q=c.q,T=TILE,DR=SETTLE_ART.door,[dw,dh]=DR.size,F=DR.frame,n=c.T/T,P=c.T,w=c.wall,wz=w.z,g=c.out,B=PX.DEFENCE.body[c.row.look]||{},walk=(w.lv||0)>=1,
     sy=c.y+n,cols=[...Array(n).keys()],x0=-g,x1=P+g,y1=P+g,dz=(x,y)=>!!L.zone&&L.zone[y*L.S+x]>0,way=(x,y)=>ring(x,y)&&!gate(x,y)&&!dz(x,y);
   c.drawn=!Defences.gateEnd(L,q);c.ban=!!c.row.banner&&!!q.gate&&L.gates.some(e=>(e.side==='N'||e.side==='S')&&q.x>=e.x-1&&q.x<=e.x+e.w&&q.y>=e.y&&q.y<e.y+e.h);
@@ -472,7 +477,7 @@ DefenceArt.fit=(c,L,ring,gate,S,X)=>{const q=c.q,T=TILE,DR=SETTLE_ART.door,[dw,d
   const h=k=>hs(q.x,q.y,(S.seed|0)+91+k);c.v=c.doors.length?DefenceArt.doorLook(S.cul,!!DefenceArt.timber[c.mat],h):null;
   const lo=c.low,r=P/2+g-1,d=B.inset||0,nw=lo[2]||0,ne=lo[3]||0;
   c.solid=B.round?(x,y)=>{const u=x-c.x*T-P/2,v=y-c.y*T-P/2;return u*u+v*v<r*r}:d?(x,y,z)=>{const u=x-c.x*T,v=y-c.y*T;return !!c.hut&&z>=wz&&u>x0+d&&u<x1-d&&v>x0+d&&v<c.hut}
-    :(x,y)=>{const u=x-c.x*T,v=y-c.y*T;return u>x0+1&&u<x1-1&&v>x0+1&&v<y1-1&&(!lo[0]||u-x0-(v-y1+lo[0])>.75)&&(!lo[1]||x1-u-(v-y1+lo[1])>.75)&&(!nw||u-x0+v-x0-nw>.75)&&(!ne||x1-u+v-x0-ne>.75)};
+    :(x,y)=>{const u=x-c.x*T,v=y-c.y*T;return (c.land.W?u>=x0:u>x0+1)&&(c.land.E?u<x1:u<x1-1)&&v>x0+1&&v<y1-1&&(!lo[0]||u-x0-(v-y1+lo[0])>.75)&&(!lo[1]||x1-u-(v-y1+lo[1])>.75)&&(!nw||u-x0+v-x0-nw>.75)&&(!ne||x1-u+v-x0-ne>.75)};
   return c};
 /* (a tower's doors' look, by its culture and its hash h(k) (SETTLE_ART.door): its frame (timber: a timber tower's, of logs), its
    leaves' state, its touches. {key, arch, stone, lintel, rune, keyst, timber, state, studs, grille, lamp, step}) */

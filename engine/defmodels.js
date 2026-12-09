@@ -87,10 +87,13 @@
      walk runs up to it, as on the octa's) */
   const wallBand=(c,box)=>{const T=c.T,g=c.out;for(const [s,y] of Object.entries(c.ways||{}))if(!(c.land&&c.land[s]))box('tw',s==='E'?T/2:-g,s==='E'?T+g:T/2,Math.max(y[0],T/2),y[1],0,c.wall.z)};
   /* (a square body, 0 to z1: its corners cut c.cut over its walk's height and c.low under it, a landing's corner whole there, its
-     top the walk's floor; one part where the two are the same) */
+     top the walk's floor; one part where the two are the same. J3 under a landing (the owner, 2026-12-09: "Below a cut or
+     landing, a tower's lower body is one flat face in each direction, its logs or courses running unbroken. Nothing reads as
+     stairs"): the base first, the body cut from its foot too, so where the two meet the base's face wins and over the walk the
+     body's courses run on in step with the base's, both counted from the foot) */
   const split=c=>{const a=ks(c.cut),b=ks(c.low!=null?c.low:c.cut);return a.some((k,i)=>k!==b[i])};
   const body2=(c,box,n,z1,more)=>{const T=c.T,g=c.out,wz=c.wall.z;if(!split(c)||wz>=z1){box(n,-g,T+g,-g,T+g,0,z1,{...more,cut:c.cut});return}
-    box(n+'0',-g,T+g,-g,T+g,0,wz,{...more,cut:c.low,topMat:c.walk});box(n,-g,T+g,-g,T+g,wz,z1,{...more,cut:c.cut})};
+    box(n+'0',-g,T+g,-g,T+g,0,wz,{...more,cut:c.low,topMat:c.walk});box(n,-g,T+g,-g,T+g,0,z1,{...more,cut:c.cut})};
   /* (a landing's parapet (c.land[side]: its wall's south one's kind, pt thick): from where the wall's ends at the tower's face
      round its outer edges, west or east and then south, to its cut's south end; no merlon before its door (clear), nor on its
      short side, whose would stand before the door's first columns) */

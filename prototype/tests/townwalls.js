@@ -375,6 +375,25 @@ Kit.suite(({ok,info})=>{
    ok(n.towers>20&&!bad.j1.length&&!bad.cut.length&&!bad.door.length,'J1: every square tower at a cut corner\'s end has its corner toward it cut a tile each way from foot to top, the cut\'s ends on the wall\'s outer and inner faces ('+n.cut+'), no walk or landing of its for the corner\'s, a door on the cut where it is seen and one fits ('+n.doors+')'+(nb.length?'; not: '+['j1','cut','door'].filter(k=>bad[k].length).map(tell).join(' | '):''));
    ok(!bad.j2.length,'J2: no pixel of a cut corner\'s wall stands within a tower\'s body at its end ('+n.towers+' towers)'+(bad.j2.length?'; not: '+tell('j2'):''));
    ok(!bad.j4.length&&!bad.j5.length,'J4, J5: each tower at a cut corner\'s end centred on its joint or clear of it, on the wall\'s line; the walks at each join as high'+(bad.j4.length||bad.j5.length?'; not: '+['j4','j5'].filter(k=>bad[k].length).map(tell).join(' | '):''))}
+  /* ---- J3 under every landing (the owner, 2026-12-09: "Below a cut or landing, a tower's lower body is one flat face in each
+     direction, its logs or courses running unbroken. Nothing reads as stairs"): its base and its body both from its foot (their
+     courses in step), its base's face at its tower's own front, and no wall's picture within its outer column there (the wall
+     ends at its face, never drawn over the base's end) */
+  {const TL3=t.TILE,bad={foot:[],face:[],wall:[]};let n=0;const mat={};
+   for(const z of walled){const p=plan(z);t.TownWall.art(z,t.TownWall.of(z));
+    for(const L of [p,...(p.inners||[])])for(const c of (L.art?L.art.towers:[]).filter(q=>q.drawn&&Object.keys(q.land||{}).length)){n++;mat[c.mat]=(mat[c.mat]||0)+1;const P=c.T,g=c.out,wz=c.wall.z,w=z.name+' '+c.x+','+c.y,parts=[],
+       box=(nm,x0,x1,y0,y1,z0,z1)=>parts.push({nm,x0,x1,y0,y1,z0,z1});box.prism=(nm,pts,z0,z1)=>parts.push({nm,x0:Math.min(...pts.map(q=>q[0])),x1:Math.max(...pts.map(q=>q[0])),y0:Math.min(...pts.map(q=>q[1])),y1:Math.max(...pts.map(q=>q[1])),z0,z1});
+     t.DefenceArt.towers[c.row.look](c,box,[],[]);
+     // (its base (a part to the walk's height, its body's name and '0') and its body: both from the foot, the base to its front)
+     const base=parts.filter(q=>/0$/.test(q.nm)&&q.z0===0&&q.z1===wz),body=parts.filter(q=>base.some(b=>b.nm===q.nm+'0'));
+     if(!base.length||body.some(q=>q.z0!==0))bad.foot.push(w+' '+c.row.look+' '+parts.filter(q=>/^t/.test(q.nm)&&q.z0<wz).map(q=>q.nm+' z'+q.z0+'-'+q.z1).join(' '));
+     if(base.some(q=>q.y1!==P+g||q.x0!==-g||q.x1!==P+g))bad.face.push(w);
+     // (its outer column on a landing's side, from its wall's walk's north edge (or its back corner's cut) to its front: within it, so no wall drawn there)
+     for(const s of Object.keys(c.land)){const x=c.x*TL3+(s==='W'?-g:P+g-1),y0=c.y*TL3+Math.max(c.ways[s][0],c.low[s==='W'?2:3]||0);
+      for(let y=y0;y<c.y*TL3+P+g-1;y++)if(!c.solid(x,y,1)||!c.solid(x,y,wz-1)){bad.wall.push(w+' '+s+' at '+(y-c.y*TL3));break}}}}
+   info('towers with a landing on seed 1: '+n+' ('+Object.entries(mat).map(([k,v])=>k+' '+v).join(', ')+')');
+   ok(n>10&&!bad.foot.length&&!bad.face.length,'J3: under every landing its tower\'s base is one face at its front, its body\'s courses in step with it, both from the foot ('+n+' towers)'+(bad.foot.length||bad.face.length?'; not: '+[...bad.foot,...bad.face].slice(0,3).join('; '):''));
+   ok(!bad.wall.length,'J3: no wall drawn over a landing\'s base at its end, the wall\'s face ending at the tower\'s ('+n+' towers)'+(bad.wall.length?'; not: '+bad.wall.slice(0,3).join('; '):''))}
   // ---- off
   {X.on=false;t.Router.holdings();ok(!t.TownWall.of(h)&&r.shut.every(i=>!(t.SHUT[i]&4)),'off: no walls, none shut')}
  }finally{X.on=on0;t.Router.holdings()}
