@@ -9,12 +9,13 @@
      x0}; its slit goes under a walk door on its front, none over one on the ground), mat, walk: its own material and its wall's walk's, gw: a gate's width (px), deck: the walk's height of a wide wall its gate
      stands in (px; a timber gate's planks across from tower to tower at it, 2026-12-06: its beam alone read as a gap), ban:
      a tower with the holder's banner, look: its culture's materials (PX.MODEL_LOOK), crown(box, name, x0, x1, y0, y1, z): a
-     parapet of its wall's, cut: [west, east] its front corners cut at 45 deg this many px along each side over its walk's height
-     (0: square), low: the same under it (0 at a landing), land: {W, E: {k, kind, pt, ph, clear}} its landings, ways: {E, W:
-     [y0, y1]} the band of its wall's walk that comes into it from that side (with no landing: the wall under its cut corner, as
-     high as the walk: wallBand), hut: a lookout's hut's front (y, px), edge(L, box, name, x0, x1, y0, y1, z, skip): its wall's
-     south parapet or rail along a strip (skip(a, b): no merlon there)}; box(name, x0, x1, y0, y1, z0, z1, more): a box of the
-     model, px about its tile's corner (more.cut: its front corners cut so, [west, east] or one for both (cutPts), a prism);
+     parapet of its wall's, cut: [west, east, north-west, north-east] its corners cut at 45 deg this many px along each side over
+     its walk's height (0: square; a back one only where a cut corner's wall meets it, J1), low: the same under it (0 at a
+     landing), land: {W, E: {k, kind, pt, ph, clear}} its landings, ways: {E, W: [y0, y1]} the band of its wall's walk that
+     comes into it from that side (with no landing: the wall under its cut corner, as high as the walk: wallBand), hut: a
+     lookout's hut's front (y, px), edge(L, box, name, x0, x1, y0, y1, z, skip): its wall's south parapet or rail along a strip
+     (skip(a, b): no merlon there)}; box(name, x0, x1, y0, y1, z0, z1, more): a box of the model, px about its tile's corner
+     (more.cut: its corners cut so, [west, east, north-west, north-east] or one for both front ones (cutPts), a prism);
      box.prism(name, pts, z0, z1, more): a prism on that plan ([[x, y], ...]).
      Cut front corners (the owner, 2026-12-08: "Can you improve the door frame of wooden or other types of tower to have a door at
      east and south like the octa one? I mean all tower should have door in many variants. And the door should have the same size
@@ -27,6 +28,10 @@
      it; the walk before a door on its front (sBand). PX.DEFENCE.body: where a look's doors go, its head (px over the door's frame
      to its top: a gallery's floor, a lower tier, a roof's eaves) and inset (px in from its sides: the Horde's lookout, a log
      hut on its walk under its deck, its front back from the wall's south parapet, its door in it, 2026-12-09).
+     Joins (the owner, 2026-12-09: "recheck the wall and battlement placement whether they are correctly place and align with
+     tower especially the diagonal ones"; the rules J1-J5, prototype gfx/scenedraw.js DefenceArt.fit): where a cut corner's wall
+     meets a square tower, the tower's corner toward it is cut at 45 deg from its foot to its top, a tile along each side, so the
+     wall aslant runs flush into that face, as into an octa's (a back corner too: cut's third and fourth).
      The cultures' own (the owner's sheet, 2026-12-05): roofed, a square tower under a pointed roof (the League's, teal); round,
      a drum, its top a paved floor in a ring parapet, merlons standing on it (Karn's; model.js crownRing); spire, a slender round one under a tall leaf cone (the elves'); legs, a
      deck on four posts under a hide roof (the Horde's lookout). By a tower's place (2026-12-06): hoard, a timber tower with a
@@ -51,37 +56,39 @@
   /* (a timber tower's gallery: its body of logs, over it a floor of boards jutting jut px each way, a post at each corner. Roofed
      (its row's roof): a rail round it, a post at the middle of its front too, the dark of its inside between them, its roof on top;
      else open, as the owner's board of an oak tower: a deck of boards in its wall's parapet (of stakes), its posts over it) */
-  const gallery=(c,box,parts,decals,jut)=>{const T=c.T,g=c.out,z=c.z,at=[T/2,T],w=T+2*g,G=w+2*jut,a=(T-G)/2,b=a+G,kf=grow(ks(c.cut),jut),[fw,fe]=kf,pl={wall:'plank',topMat:c.walk},lg={wall:c.mat,topMat:'logend'},rf=!!c.row.roof;
+  const gallery=(c,box,parts,decals,jut)=>{const T=c.T,g=c.out,z=c.z,at=[T/2,T],w=T+2*g,G=w+2*jut,a=(T-G)/2,b=a+G,kf=grow(ks(c.cut),jut),[fw,fe,fnw,fne]=kf,pl={wall:'plank',topMat:c.walk},lg={wall:c.mat,topMat:'logend'},rf=!!c.row.roof;
     body2(c,box,'tb',z-9,{wall:c.mat,topMat:c.mat});box('tf',a,b,a,b,z-9,z-7,{...pl,cut:kf});wallBand(c,box);lands(c,box);sBand(c,box);slitOn(c,decals,'tb',Math.round((z-9)*.5));
-    // (its posts: at its back corners, and at its front's two corners or, cut, at each end of each cut)
-    const posts=[[a,a],[b-2,a],...(fw?[[a+fw,b-2],[a,b-fw-2]]:[[a,b-2]]),...(fe?[[b-fe-2,b-2],[b-2,b-fe-2]]:[[b-2,b-2]])];
+    // (its posts: at its four corners or, cut, at each end of each cut)
+    const posts=[...(fnw?[[a+fnw,a],[a,a+fnw]]:[[a,a]]),...(fne?[[b-fne-2,a],[b-2,a+fne]]:[[b-2,a]]),...(fw?[[a+fw,b-2],[a,b-fw-2]]:[[a,b-2]]),...(fe?[[b-fe-2,b-2],[b-2,b-fe-2]]:[[b-2,b-2]])];
     if(!rf){cpara(c,box,'tm',a,b,z-7,kf);const cr=c.wall.crown||[2,3,2],h=z-7+(c.wall.para||2)+cr[1]+2;for(const [x,y] of posts)box('tp',x,x+2,y,y+2,z-7,h,lg);return}
     box('tc',2-g,T+g-2,2-g,T+g-2,z-8,z-2,{wall:'dark',topMat:'dark',cut:grow(ks(c.cut),-2)});
-    box('tr',a+fw,b-fe,b-1,b,z-7,z-5,pl);box('tr',a,b,a,a+1,z-7,z-5,pl);box('tr',a,a+1,a+1,b-1-fw,z-7,z-5,pl);box('tr',b-1,b,a+1,b-1-fe,z-7,z-5,pl);if(fw||fe)chamfer(box,'tr',a,b,kf,1,z-7,z-5,pl);
+    box('tr',a+fw,b-fe,b-1,b,z-7,z-5,pl);box('tr',a+fnw,b-fne,a,a+1,z-7,z-5,pl);box('tr',a,a+1,a+Math.max(1,fnw),b-1-fw,z-7,z-5,pl);box('tr',b-1,b,a+Math.max(1,fne),b-1-fe,z-7,z-5,pl);if(fw||fe||fnw||fne)chamfer(box,'tr',a,b,kf,1,z-7,z-5,pl);
     for(const [x,y] of posts)box('tp',x,x+2,y,y+2,z-7,z-2,lg);box('tp',T/2-1,T/2+1,b-2,b,z-7,z-2,lg);
     parts.push({k:'tower',name:'t',c:at,w:G+2,dv:2,z:[z-2,z],wall:'plank',roof:roof(c)})};
-  /* (a cut square's outline (x0..x1 by y0..y1, its south-west corner cut k px, its south-east ke; 0: square there): its faces
-     from its north one round by the east, N, E, the south-east cut, S, the south-west cut, W, each it has) */
-  const cutPts=(x0,x1,y0,y1,k,ke=k)=>{const P=[[x0,y0],[x1,y0]];if(ke>0)P.push([x1,y1-ke],[x1-ke,y1]);else P.push([x1,y1]);if(k>0)P.push([x0+k,y1],[x0,y1-k]);else P.push([x0,y1]);return P};
-  // (its cuts, [west, east] (or one for both), grown d px out each way (in: d < 0), its faces moved out along their own normals)
+  /* (a cut square's outline (x0..x1 by y0..y1, its south-west corner cut k px, its south-east ke, its north-west nw, its
+     north-east ne; 0: square there): its faces from its north one round by the east, N, the north-east cut, E, the south-east
+     cut, S, the south-west cut, W, the north-west cut, each it has) */
+  const cutPts=(x0,x1,y0,y1,k,ke=k,nw=0,ne=0)=>{const P=[[x0+Math.max(0,nw),y0]];if(ne>0)P.push([x1-ne,y0],[x1,y0+ne]);else P.push([x1,y0]);if(ke>0)P.push([x1,y1-ke],[x1-ke,y1]);else P.push([x1,y1]);
+    if(k>0)P.push([x0+k,y1],[x0,y1-k]);else P.push([x0,y1]);if(nw>0)P.push([x0,y0+nw]);return P};
+  // (its cuts, [west, east, north-west, north-east] (or one for both front ones), grown d px out each way (in: d < 0), its faces moved out along their own normals)
   const grow=(k,d)=>Array.isArray(k)?k.map(q=>grow(q,d)):k>0?Math.max(1,Math.round(k+d*(2-Math.SQRT2))):0;
-  const ks=k=>Array.isArray(k)?k:[k|0,k|0];
-  /* (a band p px thick along both cut corners of a..b, in from its outer edge, z0 to z1; t0..t1 its share along the cut (a
+  const ks=k=>Array.isArray(k)?[k[0]|0,k[1]|0,k[2]|0,k[3]|0]:[k|0,k|0,0,0];
+  /* (a band p px thick along each cut corner of a..b, in from its outer edge, z0 to z1; t0..t1 its share along the cut (a
      merlon's)) */
-  const chamfer=(box,n,a,b,k,p,z0,z1,more,t0=0,t1=1)=>{const q=p*(Math.SQRT2-1),L=(A,B,t)=>[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t],[kw,ke]=ks(k);
-    for(const s of [1,-1]){const k=s>0?ke:kw;if(!k)continue;const P=[[b-k,b],[b,b-k],[b-p,b-k-q],[b-k-q,b-p]].map(([x,y])=>[s>0?x:a+b-x,y]);box.prism(n,[L(P[0],P[1],t0),L(P[0],P[1],t1),L(P[3],P[2],t1),L(P[3],P[2],t0)],z0,z1,more)}};
+  const chamfer=(box,n,a,b,k,p,z0,z1,more,t0=0,t1=1)=>{const q=p*(Math.SQRT2-1),L=(A,B,t)=>[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t],[kw,ke,nw,ne]=ks(k);
+    for(const [k,fx,fy] of [[ke,0,0],[kw,1,0],[ne,0,1],[nw,1,1]]){if(!k)continue;const P=[[b-k,b],[b,b-k],[b-p,b-k-q],[b-k-q,b-p]].map(([x,y])=>[fx?a+b-x:x,fy?a+b-y:y]);box.prism(n,[L(P[0],P[1],t0),L(P[0],P[1],t1),L(P[3],P[2],t1),L(P[3],P[2],t0)],z0,z1,more)}};
   /* (a cut square top's parapet: its straight edges as para's, along each cut a parapet as thick, a merlon on its middle a block
      square to the map (as a wall's aslant, prototype gfx/scenedraw.js DefenceArt.aslant: one along it read as a slab)) */
-  const cpara=(c,box,n,a,b,h,k)=>{const [kw,ke]=ks(k);if(!kw&&!ke)return para(c,box,n,a,b,h);const w=c.wall,p=w.thick||2,ph=w.para||2,mh=(w.crown||[2,3,2])[1],cm=w.crownMat?{wall:w.crownMat,topMat:w.crownMat}:{};
-    c.crown(box,n,a,b,a,a+p,h);c.crown(box,n,a+kw,b-ke,b-p,b,h);c.crown(box,n,a,a+p,a+p,b-kw,h);c.crown(box,n,b-p,b,a+p,b-ke,h);
-    chamfer(box,n,a,b,k,p,h,h+ph,{topShade:c.gap|0,...cm});for(const [q,s] of [[kw,-1],[ke,1]])if(q){const m=b-q/2-p*.35,x=s>0?m:a+b-m;box(n,x-p/2-.5,x+p/2+.5,m-1,m+1,h+ph,h+ph+mh,cm)}};
+  const cpara=(c,box,n,a,b,h,k)=>{const [kw,ke,nw,ne]=ks(k);if(!kw&&!ke&&!nw&&!ne)return para(c,box,n,a,b,h);const w=c.wall,p=w.thick||2,ph=w.para||2,mh=(w.crown||[2,3,2])[1],cm=w.crownMat?{wall:w.crownMat,topMat:w.crownMat}:{};
+    c.crown(box,n,a+nw,b-ne,a,a+p,h);c.crown(box,n,a+kw,b-ke,b-p,b,h);c.crown(box,n,a,a+p,a+Math.max(p,nw),b-kw,h);c.crown(box,n,b-p,b,a+Math.max(p,ne),b-ke,h);
+    chamfer(box,n,a,b,k,p,h,h+ph,{topShade:c.gap|0,...cm});for(const [q,s,t] of [[kw,-1,1],[ke,1,1],[nw,-1,-1],[ne,1,-1]])if(q){const m=b-q/2-p*.35,x=s>0?m:a+b-m,y=t>0?m:a+b-m;box(n,x-p/2-.5,x+p/2+.5,y-1,y+1,h+ph,h+ph+mh,cm)}};
   /* (the walk that comes into a cut tower from its east or west (c.ways): its wall's band under the cut corner, as high as its
      walk, from the tower's middle out (inside it but where the cut is): the wall stands before the cut face's foot there, its
      walk runs up to it, as on the octa's) */
   const wallBand=(c,box)=>{const T=c.T,g=c.out;for(const [s,y] of Object.entries(c.ways||{}))if(!(c.land&&c.land[s]))box('tw',s==='E'?T/2:-g,s==='E'?T+g:T/2,Math.max(y[0],T/2),y[1],0,c.wall.z)};
   /* (a square body, 0 to z1: its corners cut c.cut over its walk's height and c.low under it, a landing's corner whole there, its
      top the walk's floor; one part where the two are the same) */
-  const split=c=>{const a=ks(c.cut),b=ks(c.low!=null?c.low:c.cut);return a[0]!==b[0]||a[1]!==b[1]};
+  const split=c=>{const a=ks(c.cut),b=ks(c.low!=null?c.low:c.cut);return a.some((k,i)=>k!==b[i])};
   const body2=(c,box,n,z1,more)=>{const T=c.T,g=c.out,wz=c.wall.z;if(!split(c)||wz>=z1){box(n,-g,T+g,-g,T+g,0,z1,{...more,cut:c.cut});return}
     box(n+'0',-g,T+g,-g,T+g,0,wz,{...more,cut:c.low,topMat:c.walk});box(n,-g,T+g,-g,T+g,wz,z1,{...more,cut:c.cut})};
   /* (a landing's parapet (c.land[side]: its wall's south one's kind, pt thick): from where the wall's ends at the tower's face
@@ -92,7 +99,7 @@
   // (the walk before a walk door on its front, from its face's foot (band [x0, x1, y0]) a few px out, its wall's own drawn over it beyond)
   const sBand=(c,box)=>{for(const d of c.doors||[])if(d.band)box('tw',d.band[0],d.band[1],d.band[2],c.T+c.out+3,0,c.wall.z)};
   // (the front's face of a part cut k: its slit's)
-  const front=(n,k)=>{const [w,e]=ks(k);return n+'.'+(w>0||e>0?2+(e>0?1:0):'S')};
+  const front=(n,k)=>{const [w,e,nw,ne]=ks(k);return n+'.'+(w>0||e>0||nw>0||ne>0?2+(e>0?1:0)+(ne>0?1:0):'S')};
   // (an arrow slit on its front at z: under a walk door there, at half the walk's height; none over a door on the ground, nor a banner)
   const slitOn=(c,decals,n,z)=>{const d=(c.doors||[]).find(d=>d.side==='S');if(c.ban||d&&d.to==='ground')return;if(d)z=Math.round(c.wall.z*.5);
     const lo=split(c)&&z<c.wall.z;decals.push({wall:front(lo?n+'0':n,lo?c.low:c.cut),kind:'Slit',at:.5,z})};
@@ -102,7 +109,7 @@
   const towers={
     log(c,box,parts,decals){gallery(c,box,parts,decals,0)},
     // (cut: its body a prism to its eaves, the roof on a px of the square over it)
-    roofed(c,box,parts,decals){const [kw,ke]=ks(c.cut),k=kw||ke;if(k)body2(c,box,'t',c.z-1,{wall:c.mat});wallBand(c,box);lands(c,box);sBand(c,box);
+    roofed(c,box,parts,decals){const k=ks(c.cut).some(q=>q>0);if(k)body2(c,box,'t',c.z-1,{wall:c.mat});wallBand(c,box);lands(c,box);sBand(c,box);
       parts.push({k:'tower',name:k?'tq':'t',c:[c.T/2,c.T],w:c.T+2*c.out,dv:2,z:[k?c.z-1:0,c.z],wall:c.mat,roof:roof(c)});slitOn(c,decals,'t',Math.round(c.z*.6))},
     round(c,box,parts){const w=c.wall,cr=w.crown||[5,3,3];parts.push({k:'tower',round:true,name:'t',c:[c.T/2,c.T],r:c.T/2+c.out,dv:2,z:[0,c.z],wall:c.mat,
       roof:{form:'crown',ph:w.para||2,t:w.thick||2,ml:cr[0],mh:cr[1],gap:cr[2],ts:c.gap|0,mat:c.walk}});wallBand(c,box);sBand(c,box)},
