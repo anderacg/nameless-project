@@ -290,21 +290,45 @@ Kit.suite(({ok,info})=>{
     const worst=res.slice().sort((a,b)=>b[2]/b[1]-a[2]/a[1])[0],arts=res.reduce((a,q)=>a+q[1],0);
     ok(res.length===walled.length&&arts>100000&&res.every(q=>q[1]>0&&q[2]/q[1]<.02),'the walls\' picture mask covers their pictures: '+(100-100*res.reduce((a,q)=>a+q[2],0)/arts).toFixed(1)+'% of '+arts+' px at '+res.length+' holdings ('+worst[0]+' the least, '+(100-100*worst[2]/worst[1]).toFixed(1)+'%)');
     ok(props>1000&&!hit,'no tree, bush or rock against a wall: of '+props+' things the land grows round '+names(pick)+', '+hit+' with its picture over a wall\'s')}}
-  /* ---- the towers' doors (the owner, 2026-12-08: "all tower should have door in many variants. And the door should have the same
-     size as well"; "Cut front corners"; gfx/scenedraw.js DefenceArt.fit, doorsOf, walkDoor): a tower's front corners cut; a door
-     on the cut a walk comes in at, east or west, and on its front as before; each the octa's size, its frame under its top; its
-     look by its tile, the same drawn again; none under a banner */
-  {const DR=t.SETTLE_ART.door,[dw,dh]=DR.size,F=DR.frame,BD=PX.DEFENCE.body,all=[],miss=[],tall=[],ban=[],size=[],cut=[],looks={};let ways=0;
-   const at=(z,c)=>z.name+' '+c.q.x+','+c.q.y+' '+c.row.look,hi=(D,wz,arch)=>{const q=[...Array(dw).keys()].map(i=>t.DefenceArt.doorAt(D,i,wz,arch)).filter(Boolean);return q.length===dw?Math.max(...q.map(v=>v.up)):-1};
-   for(const z of walled){const p=plan(z);t.TownWall.art(z,t.TownWall.of(z));for(const c of p.art.towers.filter(c=>c.drawn)){all.push(c);const L=c.row.look;looks[L]=looks[L]||0;
-     if(c.T===2*t.TILE&&c.cut!==c.out+DR.cut)cut.push(at(z,c));
-     for(const k of Object.keys(c.ways)){ways++;if(!c.doors.some(d=>d.side===k))miss.push(at(z,c)+' '+k)}if(c.door&&!c.doors.some(d=>d.side==='S'))miss.push(at(z,c)+' S');
-     if(!c.doors.length)continue;looks[L]++;if(c.wall.z+dh+F+(BD[L].head||0)+1>c.z)tall.push(at(z,c));for(const d of c.doors)if(hi(d,c.wall.z,c.v.arch)!==dh)size.push(at(z,c)+' '+d.side);
-     if(c.ban)for(const d of c.doors)for(let i=-F;i<dw+F;i++){const x=d.x0+i;if(d.foot(x)!=null&&x>=c.T/2-5&&x<c.T/2+5)ban.push(at(z,c)+' '+d.side)}}
-    for(const o of t.DefenceArt.octas(p))for(const k of o.doors.filter(t.DefenceArt.seen)){const q=t.DefenceArt.octaDoor(o,k);if(q.length!==dw||Math.max(...q.map(v=>v.bot-v.top))!==dh)size.push(z.name+' '+o.i+' '+k)}}
-   const lk=Object.keys(looks),ds=all.flatMap(c=>c.doors);
-   ok(all.length>50&&!cut.length&&ways>20&&!miss.length,'every tower\'s front corners cut (on a map tile\'s, '+DR.cut+' px into its walk past its out); a door where each of the '+ways+' walks comes in at its east or west, and on its front as before ('+['S','E','W'].map(k=>ds.filter(d=>d.side===k).length+' '+k).join(', ')+' of '+all.length+' towers)'+(cut.length||miss.length?'; not: '+cut.concat(miss).slice(0,5).join('; '):''));
-   ok(!size.length&&!tall.length&&lk.length>=6&&lk.every(k=>looks[k]>0),'every door the octa\'s size, '+dw+' by '+dh+', its frame under its tower\'s top (raised where it must be: '+all.filter(c=>c.z>c.z0).length+' towers), on every look ('+lk.map(k=>k+' '+looks[k]).join(', ')+')'+(size.length||tall.length?'; not: '+size.concat(tall).slice(0,5).join('; '):''));
+  /* ---- the towers' doors, by their rules (the owner, 2026-12-08: "all tower should have door in many variants. And the door should
+     have the same size as well"; 2026-12-09: "the door should connected to the path or battlements. Design and make rules so that
+     the generation always follow this rule"; gfx/scenedraw.js DefenceArt.fit, doc/FORTIFICATIONS_DESIGN.md §7 "Tower doors: the
+     rules"): each to its wall's walk or the holding's ground; a walk door's sill on walk floor joined to the walk (in plan, and
+     in its picture: the row under it floor); a landing's parapet round it; a ground door's tile open and joined to a gate; none
+     toward the country; each the octa's size, its frame under its top; its look by its tile, the same drawn again */
+  {const DR=t.SETTLE_ART.door,[dw,dh]=DR.size,F=DR.frame,BD=PX.DEFENCE.body,TL2=t.TILE,all=[],bad={to:[],sill:[],floor:[],px:[],rim:[],ground:[],country:[],oct:[]},tall=[],ban=[],size=[],looks={},miss={};
+   const at=(z,c)=>z.name+' '+c.q.x+','+c.q.y+' '+c.row.look,hi=D=>{const q=[...Array(dw).keys()].map(i=>t.DefenceArt.doorAt(D,i,D.z,'round')).filter(Boolean);return q.length===dw?Math.max(...q.map(v=>v.up)):-1};
+   // (a plan cell of open ground inside joined to a gate's way in, found again here: the map's tile walkable, not shut, not built on)
+   const opened=(p,x,y)=>{const i=p.tile(x,y);return i>=0&&t.walkTile(i)&&!(t.SHUT&&t.SHUT[i]&7)&&!t.MapPlan.built(i)},joined=(p,x,y)=>{const S=p.S,seen=new Uint8Array(S*S),q=[[x,y]],gin=new Set();
+     for(const g of p.gates)for(let j=0;j<(g.side==='N'||g.side==='S'?g.w:g.h);j++){const [u,v]=g.side==='N'?[g.x+j,g.y+g.h]:g.side==='S'?[g.x+j,g.y-1]:g.side==='W'?[g.x+g.w,g.y+j]:[g.x-1,g.y+j];gin.add(v*S+u)}
+     while(q.length){const [u,v]=q.pop(),i=v*S+u;if(u<0||v<0||u>=S||v>=S||seen[i]||p.ring[i]||!p.inside(u,v)||!opened(p,u,v))continue;seen[i]=1;if(gin.has(i))return true;q.push([u+1,v],[u-1,v],[u,v+1],[u,v-1])}return false};
+   for(const z of walled){const p=plan(z),A=t.TownWall.art(z,t.TownWall.of(z)),ring=(x,y)=>x>=0&&y>=0&&x<p.S&&y<p.S&&(!!p.ring[y*p.S+x]||!!(p.fore&&p.fore[y*p.S+x]));
+    for(const c of p.art.towers.filter(c=>c.drawn)){all.push(c);const L=c.row.look,P=c.T,g=c.out,wz=c.wall.z,n=P/TL2,sy=c.y+n;looks[L]=looks[L]||0;for(const k of c.miss)miss[k]=(miss[k]||0)+1;
+     if(!c.doors.length)continue;looks[L]++;const m=t.DefenceArt.raws.get(c.base),I=m&&m.px;
+     for(const d of c.doors){const w=at(z,c)+' '+d.side+' '+d.to;if(d.to!=='walk'&&d.to!=='ground'){bad.to.push(w);continue}if(hi(d)!==dh)size.push(w);
+      if(d.to==='ground'){const [x,y]=d.tile;if(d.z!==0)bad.sill.push(w);if(!p.inside(x,y)||ring(x,y))bad.country.push(w);if(!opened(p,x,y)||!joined(p,x,y))bad.ground.push(w);continue}
+      if(d.z!==wz)bad.sill.push(w);if(wz+dh+F+(BD[L].head||0)+1>c.z)tall.push(w);
+      // (its opening over floor joined to the walk: a landing's, the floor before each column clear of its parapet's foot and the walk
+      // into it 4 px at least; its front's, over its wall's walk run on south; a lookout's, on the walk before its hut)
+      const cl=[...Array(dw).keys()].map(i=>d.x0+i);
+      if(d.land){const e=d.land,y=c.ways[d.side];if(!y||cl.some(u=>P+g-e.pt-d.foot(u)<e.ph+2)||P-e.pt-Math.max(P+g-e.k,y[0])<4)bad.floor.push(w);
+        // (its parapet round it: from its wall's south one round its outer edge and along its south edge, to its cut)
+        const bx=[],rec=(...a)=>bx.push(a);rec.prism=(...a)=>bx.push(['prism',...a]);PX.DEFENCE.towers[L](c,rec,[],[]);const tl=bx.filter(q=>q[0]==='tl'),W=d.side==='W',ex=W?-g:P+g;
+        if(!tl.some(q=>(W?q[1]===ex:q[2]===ex)&&q[3]<=P-e.pt&&q[4]>=P+g)||!tl.some(q=>q[4]===P+g&&q[3]===P+g-e.pt&&(W?q[1]<=-g&&q[2]>=-g+e.k:q[1]<=P+g-e.k&&q[2]>=P+g)))bad.rim.push(w)}
+      else if(d.hut){if(!(ring(c.x,sy)||c.hut+3<=P-2)||![...Array(n).keys()].every(j=>ring(c.x+j,c.y+n-1)))bad.floor.push(w)}
+      else if(cl.some(u=>{const x=c.x+Math.floor(u/TL2);return !ring(x,sy)||p.gates.some(q=>x>=q.x&&x<q.x+q.w&&sy>=q.y&&sy<q.y+q.h)}))bad.floor.push(w);
+      if(!ring(c.q.x,c.q.y))bad.country.push(w);
+      // (in its picture: the row under its sill a top at its walk's height (its landing's or the walk's), not a parapet nor empty)
+      if(!d.hut&&I)for(const u of cl){const f=d.foot(u),X=m.o[0]+u,Y=Math.round(m.o[1]+f-d.z)+1,i=Y*m.img.width+X,fc=I.F[I.fi[i]];if(!fc||fc.cls!=='top'||Math.abs(I.z[i]-wz)>1){bad.px.push(w+' col '+u);break}}}
+     if(c.ban)for(const d of c.doors)for(let i=-F;i<dw+F;i++){const x=d.x0+i;if(d.foot(x)!=null&&x>=P/2-5&&x<P/2+5)ban.push(at(z,c)+' '+d.side)}}
+    // (an octa's doors (D7): each on a side it is walked through, seen from the front)
+    for(const o of t.DefenceArt.octas(p)){o.doors.forEach((k,i)=>{const [dx,dy]=o.ways[i],l=Math.hypot(dx,dy),x=Math.floor((o.x+dx/l*(o.a+4))/TL2),y=Math.floor((o.y+dy/l*(o.a+4))/TL2);if(t.DefenceArt.seen(k)&&!ring(x,y))bad.oct.push(z.name+' '+o.i+' '+k)});
+     for(const k of o.doors.filter(t.DefenceArt.seen)){const q=t.DefenceArt.octaDoor(o,k);if(q.length!==dw||Math.max(...q.map(v=>v.bot-v.top))!==dh)size.push(z.name+' '+o.i+' '+k)}}}
+   const lk=Object.keys(looks),ds=all.flatMap(c=>c.doors),nb=Object.keys(bad).filter(k=>bad[k].length),tell=k=>k+': '+bad[k].slice(0,3).join('; ');
+   info('tower doors on seed 1: '+ds.filter(d=>d.to==='walk').length+' to the walk ('+['S','E','W'].map(k=>ds.filter(d=>d.to==='walk'&&d.side===k).length+' '+k).join(', ')+'), '+ds.filter(d=>d.to==='ground').length+' to the ground, on '+all.filter(c=>c.doors.length).length+' of '+all.length+' towers; walks with none: '+Object.keys(miss).map(k=>miss[k]+' '+k).join(', '));
+   ok(all.length>50&&ds.length>all.length/2&&!bad.to.length&&!bad.sill.length&&!bad.floor.length&&!bad.country.length&&!bad.ground.length&&!bad.oct.length,'every door reached (D1-D7): '+ds.filter(d=>d.to==='walk').length+' to its wall\'s walk, its sill at the walk\'s height over walk floor joined to it ('+ds.filter(d=>d.land).length+' on a landing, '+ds.filter(d=>d.band).length+' on its walk run on south, '+ds.filter(d=>d.hut).length+' a lookout\'s); '+ds.filter(d=>d.to==='ground').length+' to the ground, its tile open and joined to a gate; none toward the country; an octa\'s where it is walked through'+(nb.length?'; not: '+nb.filter(k=>k!=='px'&&k!=='rim').map(tell).join(' | '):''));
+   ok(!bad.px.length&&!bad.rim.length&&ds.filter(d=>d.land).length>10,'in its picture the row under each walk door\'s opening is floor at the walk\'s height (its landing\'s top or the walk\'s), never a parapet or empty; each landing\'s parapet runs round it from the wall\'s'+(bad.px.length||bad.rim.length?'; not: '+['px','rim'].filter(k=>bad[k].length).map(tell).join(' | '):''));
+   ok(!size.length&&!tall.length&&lk.length>=6&&lk.every(k=>looks[k]>0),'every door the octa\'s size, '+dw+' by '+dh+', a walk door\'s frame under its tower\'s top (raised where it must be: '+all.filter(c=>c.z>c.z0).length+' towers), on every look ('+lk.map(k=>k+' '+looks[k]).join(', ')+')'+(size.length||tall.length?'; not: '+size.concat(tall).slice(0,5).join('; '):''));
    const fr=new Set(all.filter(c=>c.v).map(c=>c.v.frame)),st=new Set(all.filter(c=>c.v).map(c=>c.v.state)),vk=new Set(all.filter(c=>c.v).map(c=>c.v.key)),bt=all.filter(c=>c.ban&&c.doors.length);
    ok(fr.size>=5&&st.size===3&&vk.size>=10&&!ban.length,'their looks: '+vk.size+' of frame, state and touches, frames '+[...fr].join(', ')+', '+[...st].join(', ')+'; on '+bt.length+' towers under a banner, none of their doors on it'+(ban.length?' (not: '+ban.slice(0,4).join('; ')+')':''));
    // (fixed by its tile: drawn again from nothing, the same looks and the same pixels)
