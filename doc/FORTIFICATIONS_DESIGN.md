@@ -310,3 +310,100 @@ The rules:
 - **W9, under siege on the map.** While the holding is besieged (a lord's siege, yours), everyone is at his post: the share is `share.siege`, its caps `siegeMost` times more; no one rests inside; the sentries stand spread along their beats, facing out, the beats and towers nearest the besiegers' camp (`TownWall.camp`) filled first. In a fight on the map at its ring the watch is not drawn: the fight has its own defenders.
 - **W10, depth.** A man on the walk is drawn up by its height, sorted by the line `battle/ringworks.js` `footOf` gives (his half tile's south edge and a px; on a cut corner its band's south edge and a strip; on a tower's top its front and a px): the wall under him is behind him, its south parapet's picture in front (the depth pass puts it back over his legs). On a tower's or a gatehouse's top he is drawn behind its front merlons (cut there). Inside a tower he is not drawn.
 - **W11, near you only.** Made only for the walled holdings within `near` px of you and on the screen, forgotten past `forget`; never saved. Their stream is their own (a seeded stream by the holding's seed, `seeded`): the world's `Math.random` and the generator's streams untouched. None while `TOWN_WALL.on` is false (the tests' harness), and none in a fight.
+
+## 11. The garrison's defence in an assault
+
+Status: **built** (2026-12-09; `battle/wallgarrison.js` `WallGarrison`, `WALL_GARRISON`; `battle/ringworks.js` `RingWorks#tops`, `allPosts`, `setDoors`, `RING_FIGHT.stairW`). The owner: "Now can you make garrisons defense in the fortified walls and structures?": towers manned in an assault, defenders who reinforce and fall back, a gatehouse that fights. Only the assault on the map's ring (`RingWorks`); the straight wall's field (`SiegeWorks`) keeps its own posting.
+
+**Words:** a **squad** is a group of the garrison's own (a `BattleControl` split from a company, as a camp's inside is in `battle/interior.js`): its captain gives it no orders (`g.post`), it holds where it is put, and its morale is its company's (a squad of two is shaken by a loss as its company of twelve would be: `initialCount` and `initialHP` are the company's). A **post** is a place a man stands on the wall: the walk's battlement places (`RingWorks#posts`, two a half tile) and now four on each open tower top (`RingWorks#tops`, a quarter of a half tile in from its middle each way). A **length of walk** is the walk and tower tops joined side by side; a gate's leaves or a fallen stretch cut it (`WallGarrison#parts`).
+
+### 11.1 At the start: who goes where
+
+The holding's shooters (archers and mages), in this order, each place taking what is left:
+
+1. **Over each gate you storm** (the shut gates on your side, the nearest two): `gate` shooters on its towers' tops or the walk beside it, facing out over it.
+2. **A watch on every other side:** one post a side in turn, a tower top first, nearest the side's middle; `side` a side at most, and `away` of all its shooters at most.
+3. **The tower tops on your side,** nearest you first: `tower` each, on the places farthest from the ring's middle, facing the ladder nearest them, so they shoot along the wall at your ladders. A roofed tower is not stood on (a man under its roof is unseen: `towerAt`).
+4. **The walk on your side,** nearest you first, a squad a stretch.
+5. Any left: the other tower tops, then the walk anywhere.
+
+"Your side" is each side whose way out is within `front` (a cosine) of the way from the ring's middle to your army; at least the side you stand at.
+
+Its foot: `line` of them in each stormed gate's passage, behind its leaves (`RingWorks#hold`), facing out; a side the shooters left bare gets one man of the foot; the rest, with any shooters left over, are the **reserve**, a block by the stair nearest the first gate. Its lords and the rest stand by the hall as before and are their captain's when roused. A place whose posts lie on two lengths of walk is two squads, so no squad's men stand either side of a gate.
+
+### 11.2 Refilling
+
+Every `every` s the garrison looks.
+
+- **A post emptied:** a squad on the wall with fewer men than its standing posts takes the reserve's man nearest it who is not fighting. Gate squads are refilled first, then tower tops, the walk, the ladders' heads, the watch. He walks there: up a stair (now `RING_FIGHT.stairW` cells wide, so a body's room fits) or a tower's door from the court, then along the walk.
+- **A ladder climbed:** one of yours at a raised ladder's foot or on it draws `ladder` of the reserve to its head, a squad of their own across its half tile of walk. When they are gone, more are sent while the reserve lasts.
+- **Shooters turn:** each squad of shooters on the wall faces the foe nearest them in their reach, so its arc covers him.
+- A squad on the wall forms on the top of the way up nearest its posts (a tower's squad on its top's middle), so its group's way comes up the stair from the court, not along the wall from under it.
+
+### 11.3 Falling back
+
+- **From the walk:** a squad whose posts have fallen (its stretch brought down) or whose walk is taken (`over` of yours to one of its men within `taken` px of the map, on the wall) goes to the nearest tower top on its own length of walk that is not taken and has room. None: to the court.
+- **From a tower top:** taken or fallen, to the court.
+- **The gate's line:** its gate broken, and its men under `gateBreak` of their start or outnumbered so: to the court. So does a squad holding a breach.
+- **The court** is inside the inner ward's gate where the castle has one (a half tile and a half in from its leaves, facing out), else by the banner in the hall's court. Squads that fall back there stand side by side across it, 36 px apart.
+- **A way in made** (a gate broken, a stretch fallen: `WallRules` `holdGap`): the lords and the rest are roused as before, every squad left without posts falls back at once, and, unless a line or a breach squad already stands within two half tiles of it, `gap` of the reserve go to hold it.
+
+**The inner ward's wall is not a fighting wall.** In the fight it is sealed into the ring's solid ground (`MapPlan` `full`, K 4 in `RingWorks#lay`): no walk, no posts, no stairs. Its gate is the one way to the keep. So the garrison falls back into the inner ward's gate, not onto its wall. Making it a second ring to man is a later step.
+
+### 11.4 The gatehouse
+
+- **Stones:** while your men are at a shut gate (within `stones.r` px of the map of its face) or your ram works it, and one of the garrison stands on the wall over it, a stone is dropped every `stones.every` s (the first after `stones.first`). Each of yours at the gate's face is hurt by `stones.hurt`; the ram's shed is struck by `stones.ram` of its `stones.hp`. At none the ram is smashed: the gate is to be won by the ladders. Dust, a sound and "Stones on the ram!" show it.
+- **Shooting down:** the gate's shooters (§11.1, 1) face out over it and shoot at whoever is nearest.
+- **Pitch** stays as it was (`SIEGE_FIGHT.pitch`).
+- **The second line:** the foot in the gate's passage, inside the leaves. When the gate breaks they meet whoever comes through; §11.3 says when they give way.
+
+### 11.5 Your own orders
+
+- `man` still works: pointing at a tower's open top gives your group places there, as the walk's; its posts show as pips too.
+- A post the garrison holds but on which none of its men stands is yours to take (a post's other-team order no longer keeps it, `RingWorks#free`).
+- A group's men each keep the post they stand on when it re-forms (`RingWorks#layPosts`), so a refill fills the empty post, not a shuffle.
+- Your groups may take towers; the garrison's squads are never yours to order.
+
+### 11.6 The numbers (`WALL_GARRISON`, `battle/wallgarrison.js`)
+
+| Key | Value | What it is |
+|---|---|---|
+| `on` | true | The garrison's own order. Off: the ring's posting as before (shooters on the walk on your side, foot at the gate, the rest by the hall) |
+| `tower` | 2 | Shooters on each open tower top on your side |
+| `gate` | 2 | Shooters over each gate you storm |
+| `gates` | 2 | The gates you storm: those shut on your side, so many nearest you |
+| `side` | 2 | A watch on each other side, so many at most |
+| `away` | .3 | Of all its shooters, at most this share on the watch |
+| `front` | .35 | A side is yours when its way out is this near the way to you (a cosine) |
+| `line` | .5 | Of its foot, in the gates' passages |
+| `gap` | .6 | Of the reserve, sent to hold a way in made |
+| `every` | .4 s | Between its looks (refill, fall back, ladders, aim) |
+| `ladder` | 3 | Reserve men sent to a ladder's head |
+| `taken` | 16 | Px of the map round a squad its walk is reckoned in |
+| `over` | 2 | So many of yours to one of its there take it |
+| `gateBreak` | .5 | A gate's line falls back under this share of its men |
+| `stones.every` | 3–5 s | Between stones over a gate |
+| `stones.first` | 2–4 s | Before the first |
+| `stones.hurt` | 8–14 | To each of yours at the gate's face |
+| `stones.r` | 28 | Px of the map out from the gate's face |
+| `stones.ram` | 18–30 | To the ram's shed |
+| `stones.hp` | 240 | The ram's shed (about ten stones) |
+
+With it: `RING_FIGHT.stairW` 3 (a stair's width in cells of its half tile's side; it was one cell, narrower than a soldier's body room, so no group's way went up it).
+
+### 11.7 Cost
+
+The look is about 0.1 ms each .4 s, the stones a few µs a frame (43 men, `tests/walldefence.js`). Nothing is made each frame; squads are made only at the start, at a ladder's head and at a breach.
+
+### 11.8 Measured
+
+On seed 1 (`tests/walldefence.js`, Ashford with a garrison of 30): 12 squads; every side manned (your side 9 on the wall, a watch of 1 or 2 on each other); 2 on the open tower top on your side; the gate's line of 9 at least 62 px inside the leaves; a reserve of 8 by the stairs. A tower top's shooter slain: the reserve's nearest man on his post in 7.5 s. A ladder's head manned in 1.2 s. The walk taken round a squad: it is on the nearest tower top in 2.2 s. A stretch brought down under a squad: it falls back to the next tower top (5.8 s) and 3 of the reserve hold the breach.
+
+### 11.9 Not built
+
+- The inner ward's wall as a second ring to man (above).
+- Men in a tower's rooms shooting from its slits; a roofed tower's top.
+- Stones from a side gate's walk (an east or west gate has no walk over it: §7 "Not built").
+- The straight wall's field (`SiegeWorks`) keeps its old posting.
+
+**Tests:** `tests/walldefence.js` (archers on tower tops at the start, every side manned, the gate's shooters and line, the reserve, morale, a post refilled from the reserve, a ladder's head, falling back to a tower when the walk is taken and when a stretch falls, the breach held, stones on the ram and the men at the gate, your `man` order onto a tower top and the walk, the switch off).

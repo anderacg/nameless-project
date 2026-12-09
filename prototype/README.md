@@ -335,6 +335,9 @@ js/battle/siegeworks.js a siege's walls on the field (SIEGE_WALL, SiegeWorks, Si
 js/battle/ringworks.js  a holding's ring in a fight on the map (RING_FIGHT, RingWorks, RingFightArt): the assault at the holding itself, the ring laid on
                       the map's own grid, the wall's rules (siegeworks.js WallRules) asked of it, what falls shown on the map at once;
                       the battlement's posts (posts, pick, man, layPosts): the places your picked groups take on the walk
+js/battle/wallgarrison.js the garrison's defence in an assault on the ring (WALL_GARRISON, WallGarrison): its squads on the tower
+                      tops, over the gates, on every side, in the gate's passage and a reserve by the stairs; refilled, falling back
+                      to the towers and the court, stones on the ram
 js/battle/bosses.js     the bosses (Bosses: their homes, the fight that has one, the piece; BossMind: phases, telegraphed moves, those it calls)
 js/battle/drops.js      what falls in a fight (BattleDrops; data/drops.js DROPS): XP dots to your hero, blue ones to the soldier who struck, coins, gear (whole, damaged or junk) and hides on the ground, picked up walking near
                       and the ram, the ladders, the defenders at their posts
@@ -1893,6 +1896,16 @@ Not changed (left to the owner): gear's value doubles a tier while its stats gro
 - **The ring of a selected man** is at his feet on the walk, not at the wall's foot (`ui/battlehud.js` `drawSelection`).
 - **Not built:** no one stands over a gate's passage (a gate's tiles are shut or open, one level), so the walk is cut at each gate; your men cannot be ordered up before the fight.
 - **Tests:** `tests/ringfight.js`, `tests/scenes.js`.
+
+**The garrison's defence** (2026-12-09; the owner: "Now can you make garrisons defense in the fortified walls and structures?"; `battle/wallgarrison.js` `WallGarrison`, `WALL_GARRISON`; `battle/ringworks.js` `RingWorks#tops`, `allPosts`, `setDoors`, `RING_FIGHT.stairW`; design, `doc/FORTIFICATIONS_DESIGN.md` §11). In an assault on the map the holding's defenders stand in squads: each a group of its own that its captain leaves alone (`g.post`), its morale its company's.
+- **At the start:** shooters over each gate you storm (its towers' tops or the walk beside it); a watch of one or two on every other side; two on each open tower top on your side, facing the nearest ladder; then the walk on your side, nearest you first. Half the foot in the gate's passage behind its leaves, the rest a reserve by the stair nearest that gate. Lords and the rest by the hall as before. A place on two lengths of walk (a gate's leaves between) is two squads.
+- **Refilled:** every .4 s the garrison looks. A squad on the wall short of men takes the reserve's nearest man; your men at a ladder's foot draw three of the reserve to its head. They come up the stairs (3 cells wide now, `RING_FIGHT.stairW`, so a body's room fits) or a tower's door from the court.
+- **Falling back:** a squad whose stretch falls, or whose walk is taken (two of yours to one of its), goes to the nearest tower top on its own length of walk; from a tower, to the court. The gate's line, its gate broken and down to half or outnumbered, goes to the court too: inside the inner ward's gate where there is one, else by the banner. A way in made sends .6 of the reserve to hold it. The inner ward's wall is not a fighting wall (sealed into the ring's solid ground), so no one stands on it.
+- **The gatehouse:** while your men are at a shut gate or the ram works it, and one of theirs stands over it, a stone falls every 3 to 5 s: 8 to 14 to each of yours at its face, 18 to 30 to the ram's shed (240); at none the ram is smashed. Pitch as before.
+- **Your orders:** pointing at a tower's open top gives your group places there, as on the walk. A post the garrison holds but no man of it stands on is yours to take.
+- **Cost:** its look about 0.1 ms each .4 s, its stones a few µs a frame; squads are made only at the start, at a ladder's head and at a breach.
+- **Off** with `WALL_GARRISON.on`: the ring's own posting as before. The straight wall's field (`SiegeWorks`) keeps its own.
+- **Tests:** `tests/walldefence.js`.
 
 **A wide deck and slanted corners** (2026-12-06; the owner, with two pictures: "the wall with battlement should be bigger the wall should also have diagonal variant"; `world/mapplan.js` `MapPlan#widen`, `fore`, `host`, `block`, `zone`, `diags`, `MapPlan.southAt`; `world/townwalls.js` `TOWN_WALL.deck`, `diag`; `gfx/scenedraw.js` `DefenceArt.aslant`, `strips`; `data/defences.js` `rail`, `slit`; `data/scenes.js` `SETTLE_ART.strip`; `battle/ringworks.js`; `engine/model.js` `prism`; design, `doc/HOLDING_VARIANTS_DESIGN.md` §6 "A wide deck and slanted corners"):
 - **A wall is a whole tile of the map deep** (it was half): its line where it was, its outer half (`fore`) added on the tiles the line shuts already, so routes, roads and gates are unchanged. Two men stand abreast on it.
