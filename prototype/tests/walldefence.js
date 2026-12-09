@@ -13,7 +13,10 @@ Kit.suite(({ok,info})=>{
   const h=t.TOWNS.find(z=>z.owner&&z.owner!=='player'&&z.walled()&&t.wallOf(z)>=2&&t.TownWall.of(z)&&t.TownWall.of(z).plan.gates.some(g=>g.side==='S')),ring=t.TownWall.of(h),p=ring.plan;
   t.Timed.of(P,'hostile').extend(h.owner,60);
   const gs=p.gates.find(g=>g.side==='S'),[gx,gy]=p.px(gs.x+gs.w/2,gs.y+gs.h/2);
-  const assault=()=>{delete h.scar;h.gar=30;Kit.world();Kit.goTo(gx,gy+56);P.siege={town:h.name,days:9};G.bes=h;G.mode='besiege';t.startAssault(h,'siege');Kit.engage();const b=B();b.auto=false;b.paused=false;b.works.engines.length=0;return b};// (no engines: no stretch brought down but by the test)
+  // (an assault on z's gate on side sd (its plan's), from before it; no engines: no stretch brought down but by the test)
+  const assault=(z=h,sd='S')=>{const q=t.TownWall.of(z).plan,g=q.gates.find(o=>o.side===sd),[ax,ay]=q.px(g.x+g.w/2,g.y+g.h/2),[ox,oy]=t.WG_OUT[sd];delete z.scar;z.gar=30;t.Timed.of(P,'hostile').extend(z.owner,60);Kit.world();Kit.goTo(ax+ox*56,ay+oy*56);
+    P.siege={town:z.name,days:9};G.bes=z;G.mode='besiege';t.startAssault(z,'siege');Kit.engage();const b=B();b.auto=false;b.paused=false;b.works.engines.length=0;return b};
+  const ringBy=f=>t.TOWNS.find(z=>z.owner&&z.owner!=='player'&&z.walled()&&t.wallOf(z)>=2&&t.TownWall.of(z)&&f(t.TownWall.of(z).plan)),ang=(a,c)=>Math.abs(Math.atan2(Math.sin(a-c),Math.cos(a-c)));
   const done=()=>{t.B=null;t.fieldDone();P.siege=null;Kit.world()};
   const run=(b,s,f)=>{for(let i=0;i<s*20&&!b.over;i++){t.battleStep(.05);if(f&&f())return true}return false};
   let b=assault(),w=b.works,W=w.gar,k=w.n*w.cs;
@@ -71,6 +74,63 @@ Kit.suite(({ok,info})=>{
   {let n=0,ms=0;for(let i=0;i<30;i++){const t0=performance.now();W.fallen();W.refill();W.ladders();W.aim();ms+=performance.now()-t0;n++}let ss=0;for(let i=0;i<200;i++){const t0=performance.now();W.stones(.001);ss+=performance.now()-t0}
    info('its look '+(ms/n).toFixed(2)+' ms each '+X.every+' s; its stones '+(ss/200*1000).toFixed(1)+' µs a frame ('+b.units.length+' men)')}
   done();
+  // ---- round 2 (§11.10): the rooms behind the towers' slits, unseen, each shooting out of its own
+  {b=assault();w=b.works;W=w.gar;const R=W.sq.filter(q=>q.kind==='room'),m=R.flatMap(q=>W.live(q));
+   ok(R.length>0&&m.length>0&&m.every(u=>u.residentHidden&&!t.seenBy(0,u)&&w.K[w.half(u.x,u.y)]===2&&u.s.range)&&R.every(q=>q.slit&&W.front.has(q.slit.T.side)&&m.length<=R.length*X.slit.men),
+    'the rooms behind the slits of the towers on your side: '+m.length+' bowmen in '+R.length+' ('+R.map(q=>'SWNE'[[1,2,3,0].indexOf(q.slit.q)]||q.slit.q).join('')+' faces), unseen by you');
+   const q=R[0],sl=q.slit,u=W.live(q)[0],f=Math.atan2(sl.ny,sl.nx),bk={x:u.x-sl.nx*120,y:u.y-sl.ny*120},sd={x:u.x+sl.ny*120,y:u.y-sl.nx*120};
+   const me=b.units.filter(v=>v.team===0&&live(v)&&!v.hero).slice(0,3),was=me.map(v=>({x:v.x,y:v.y}));me.forEach((v,i)=>{const o=b.terrain?w.openAt({x:u.x+sl.nx*(90+i*14)-sl.ny*(i-1)*14,y:u.y+sl.ny*(90+i*14)+sl.nx*(i-1)*14}):v;v.x=o.x;v.y=o.y});
+   let n=0,glint=false;run(b,10,()=>{n++;W.aim();glint=glint||W.slitState(sl)===2;return glint});
+   ok(ang(q.g.currentFacing,f)<1e-6&&ang(q.g.face,f)<1e-6&&!t.inArc(u,bk)&&!t.inArc(u,sd)&&glint,'its man faces straight out of its slit and never turns (none behind it or to its side in his arc); a shot leaves it: the slit glints (in '+(n/20).toFixed(1)+' s)');
+   let hit=0;for(let i=0;i<4000;i++)if(w.cover(u,me[0])>0)hit++;const k0=hit/4000;
+   me[0].x=sl.T.x;me[0].y=sl.T.y;W.rooms();const seen=W.live(q).every(v=>!v.residentHidden);let h1=0;for(let i=0;i<400;i++)if(w.cover(u,me[0])>0)h1++;
+   ok(Math.abs(k0-X.slit.hit)<.04&&q.found&&seen&&h1===400,'unseen, a shot strikes him only by the slit\'s odds ('+k0.toFixed(2)+' of '+X.slit.hit+'); one of yours up on the tower: its room\'s men seen ('+seen+') and struck as any');
+   me.forEach((v,i)=>{v.x=was[i].x;v.y=was[i].y});done()}
+  // ---- a roofed tower manned: its rooms, not its top
+  {const z=ringBy(p=>p.gates.some(g=>g.side==='S')&&p.towers.some(q=>(p.def.row(p.def.at(q.x,q.y))||{}).roof));
+   if(!z)info('no ring of a roofed tower on this world');else{b=assault(z,'S');w=b.works;W=w.gar;const rt=w.tops().filter(T=>T.roof),R=W.sq.filter(q=>q.kind==='room'&&q.slit.T.roof&&W.live(q).length);
+    ok(rt.length>0&&R.length>0&&!W.sq.some(q=>q.pts&&q.pts.some(p=>p.top&&p.top.roof&&!p.slit)),z.name+'\'s roofed towers ('+rt.length+'): '+R.length+' of their slits manned, none of its men on a roofed top');done()}}
+  // ---- stones at an east or west gate (§11.11): from its flanking tower's top or the walk beside it
+  {const z=ringBy(p=>p.gates.some(g=>g.side==='E'||g.side==='W'));if(!z)info('no ring with a side gate');else{const sd=t.TownWall.of(z).plan.gates.find(g=>g.side==='E'||g.side==='W').side;b=assault(z,sd);w=b.works;W=w.gar;
+    const g=W.gates[0],ov=b.units.filter(u=>u.team!==0&&live(u)&&w.high(u.x,u.y)&&t.WallRules.before(g,u,k,2*k,g.half+1.5*k)),tp=ov.filter(u=>w.K[w.half(u.x,u.y)]===2).length;
+    const rp=w.ramPoint(g),foot=b.units.filter(u=>u.team===0&&live(u)&&!u.s.range&&!u.hero).slice(0,4),hp0=foot.map(u=>u.hp);w.ram=true;for(const u of foot){u.x=rp.x;u.y=rp.y}const r0=w.ramHp;w.ramStep(.1);g.stone=0;W.stones(.01);
+    ok(g.side===sd&&ov.length>0&&w.ramHp<r0&&foot.every((u,i)=>u.hp<hp0[i]),z.name+'\'s '+t.SIDE_N[sd]+' gate: stones from the '+ov.length+' over it ('+tp+' on its flanking tower\'s top, '+(ov.length-tp)+' on the walk beside it) on the ram and the '+foot.length+' at it');done()}}
+  // ---- the inner ward a second ring (§11.12)
+  {const z=ringBy(p=>(p.inners||[]).length&&p.gates.some(g=>g.side==='S'));if(!z)info('no ring with an inner ward');else{b=assault(z,'S');w=b.works;W=w.gar;const S=w.plan.S,Wd=w.wards[0],g=Wd&&Wd.g;
+    const ws=Wd?Wd.walk.filter(i=>w.K[i]===1):[],st=w.stairs.filter(l=>l.ward),onW=W.sq.filter(q=>q.pts&&q.pts.some(p=>p.ward||p.top&&p.top.ward)&&W.live(q).length);
+    ok(!!g&&ws.length>0&&ws.every(i=>{const m=w.mid(i%S,(i-i%S)/S);return w.high(m.x,m.y)})&&Wd.drums.every(d=>d.every(i=>w.K[i]===2))&&g.open&&g.tiles.every(i=>!w.K[i])&&st.length>0&&!onW.length&&w.secs.some(s=>s.ward),
+     z.name+'\'s inner ward laid as a second ring: its walk ('+ws.length+' half tiles) raised, its '+Wd.drums.length+' drums\' tops, '+st.length+' stairs up from its court, its gate open; none of its men on it at the start');
+    const q=W.sq.find(o=>o.kind==='tower'&&W.live(o).length),m=q&&W.live(q),mine=b.units.filter(u=>u.team===0&&live(u)&&!u.hero).slice(0,m?X.over*m.length+1:0),was=mine.map(u=>({x:u.x,y:u.y}));
+    if(q){mine.forEach((u,i)=>{const o=q.pts[i%q.pts.length];u.x=o.x+(i%3-1)*4;u.y=o.y});W.fallen();mine.forEach((u,i)=>{u.x=was[i].x;u.y=was[i].y})}
+    ok(!!q&&q.kind==='toWard','a tower\'s top on the curtain taken: its squad falls back toward the ward ('+(q&&q.kind)+')');
+    let n=0;const up=!!q&&run(b,50,()=>{n++;return q.kind==='ward'&&W.live(q).some(u=>w.high(u.x,u.y)&&w.wardOf(w.half(u.x,u.y)))});ok(up&&q.pts.every(p=>p.ward||p.top&&p.top.ward),'by its court and up its stairs: its men on the ward\'s wall in '+(n/20).toFixed(1)+' s');
+    const s=w.secs.filter(o=>!o.ward&&!o.down&&W.front.has(o.side)).sort((a,c)=>d(a,w.you)-d(c,w.you))[0],nl=w.lad.length;w.collapse(s);const lw=w.lad.filter(l=>l.ward);
+    ok(lw.length>0&&lw.length<=X.ward.ladders*w.wards.length&&W.shutT!=null&&g.open,'the curtain broken: '+lw.length+' of your ladders against the ward\'s wall, its gate to shut in '+X.ward.shut+' s');
+    let n2=0;const sh=run(b,30,()=>{n2++;return!g.open});ok(sh&&g.tiles.every(i=>w.K[i]===3)&&w.ramGate()===g&&!w.secs.some(o=>o.ward&&o===w.mark()),'its gate shut in '+(n2/20).toFixed(1)+' s; then the gate your ram works, never your engines\' mark');
+    const rp=w.ramPoint(g),foot=b.units.filter(u=>u.team===0&&live(u)&&!u.s.range&&!u.hero).slice(0,4);w.ram=true;for(const u of foot){u.x=rp.x;u.y=rp.y}const h0=g.hp;w.ramStep(.5);
+    ok(g.hp<h0,'your ram at the ward\'s gate breaks at it ('+Math.round(h0)+' → '+Math.round(g.hp)+')');
+    const fl=w.flag,fh=w.half(fl.x,fl.y),inW=Wd.I.inside(fh%S,(fh-fh%S)/S),wi=w.wayIn(0);if(inW)ok(!!wi,'the banner behind it: your captain\'s groups inside the curtain to its ram or ladders ('+Math.round(wi.x)+','+Math.round(wi.y)+')');else info('the banner of '+z.name+' stands outside its ward');
+    {let r=0,f=0;for(let i=0;i<5;i++){const t0=performance.now();w.reroute();r+=performance.now()-t0}for(let i=0;i<40;i++){const t0=performance.now();w.step(.05);f+=performance.now()-t0}
+     info('the ward\'s cost: its gate shutting (the ways made again) '+(r/5).toFixed(1)+' ms once; the wall\'s rules and garrison '+(f/40).toFixed(2)+' ms a frame ('+b.units.length+' men)')}
+    done()}}
+  // ---- the straight wall's field (§11.13): the same garrison
+  {t.TOWN_WALL.on=false;const z=t.TOWNS.find(z=>z.owner&&z.owner!=='player'&&z.walled()&&t.wallOf(z)>=2),fs=()=>{delete z.scar;z.gar=60;t.Timed.of(P,'hostile').extend(z.owner,60);Kit.world();Kit.goTo(z.x,z.y+60);P.siege={town:z.name,days:9};G.bes=z;G.mode='besiege';t.startAssault(z,'siege');const b=B();if(b&&b.ready)t.beginFight();b.works.engines.length=0;return b};
+   const st=(b,s,f)=>{for(let i=0;i<s*20&&!b.over;i++){t.updateBattle(.05);if(f&&f())return true}return false};
+   b=fs();w=b.works;W=w.gar;const cs=w.cs,H=t.SIEGE_ART.rise+w.L*t.SIEGE_ART.riseL,tw=W&&W.sq.filter(q=>q.kind==='tower').flatMap(q=>W.live(q));
+   ok(w instanceof t.SiegeWorks&&W instanceof t.WallGarrison&&tw.length>0&&tw.every(u=>w.isTower(Math.floor(u.y/cs))&&w.high(u.x,u.y)&&w.zAt(u)===H),'the straight wall of '+z.name+': the same garrison ('+(W?W.sq.length:0)+' squads, '+(W?[...new Set(W.sq.map(q=>q.kind))].join(', '):'')+'), '+tw.length+' on its towers\' tops, drawn up on them');
+   const wk=W.sq.filter(q=>q.kind==='walk'),men=wk.flatMap(q=>W.live(q)),secs=w.secs.filter(s=>!s.tower),by=new Set(men.map(u=>w.secAt(Math.floor(u.y/cs))));
+   ok(men.length>0&&by.size===Math.min(secs.length,men.length),'every section of its walk manned before any has two: '+by.size+' of its '+secs.length+' by '+men.length+' men');
+   const rm=W.sq.filter(q=>q.kind==='room').flatMap(q=>W.live(q)),rs=W.sq.filter(q=>q.kind==='reserve').flatMap(q=>W.live(q)),ln=W.sq.filter(q=>q.kind==='line').flatMap(q=>W.live(q)),ga=W.sq.filter(q=>q.kind==='gate').flatMap(q=>W.live(q));
+   ok(rm.every(u=>u.residentHidden)&&w.slits().length===2*w.tops().length&&ga.length>0&&ln.length>0&&ln.every(u=>u.x>w.x1)&&rs.length>0&&rs.every(u=>u.x>w.x1),'its towers\' rooms ('+rm.length+' men, unseen, its '+w.slits().length+' slits manned after its walk and tops), over the gate '+ga.length+', the gate\'s line '+ln.length+' and a reserve of '+rs.length+' behind the wall');
+   {const q=W.sq.find(o=>o.kind==='tower'&&W.live(o).length),u=W.live(q)[0],o=q.pts.find(p=>d(p,u)<1);kill(u);W.refill();const nu=W.live(q).find(v=>v.id!==u.id&&Math.abs(q.g.ax+v.sx-o.x)<.5&&Math.abs(q.g.ay+v.sy-o.y)<.5);let n=0;
+    const got=!!nu&&st(b,60,()=>{n++;return d(nu,o)<6&&w.high(nu.x,nu.y)});ok(got,'a tower top\'s man slain: the reserve\'s nearest to his post, up the stairs and on it in '+(n/20).toFixed(1)+' s')}
+   {const g=w.gates[0],rp=w.ramPoint(g),foot=b.units.filter(u=>u.team===0&&live(u)&&!u.s.range&&!u.hero).slice(0,4),hp0=foot.map(u=>u.hp);w.ram=true;for(const u of foot){u.x=rp.x;u.y=rp.y}const r0=w.ramHp;w.ramStep(.1);g.stone=0;W.stones(.01);
+    ok(w.ramHp<r0&&foot.every((u,i)=>u.hp<hp0[i]),'stones from over its gate on the ram ('+Math.round(r0)+' → '+Math.round(w.ramHp)+') and the '+foot.length+' at it')}
+   {const q=W.sq.find(o=>o.kind==='tower'&&W.live(o).length),s=q&&w.secs.find(o=>o.tower&&o.r0===q.home.tiles[0]),np=w.art?w.art.props.length:0;if(s){w.collapse(s);
+    ok(s.down&&(!w.art||w.art.props.length===np-3)&&q.kind!=='tower','a tower brought down: its picture and its two slits\' gone, its men falling back ('+q.kind+')')}}
+   done();X.field=false;b=fs();w=b.works;const T2=b.terrain;
+   const ar=b.units.filter(u=>u.team!==0&&u.s.range);ok(!w.gar&&!w.manned&&w.towers.every(r=>T2.kind[r*T2.C+w.c0]===t.TKIND.rock)&&ar.length>0&&ar.every(u=>u.x>=w.x0&&u.x<w.x1),'WALL_GARRISON.field false: its own posting as before (its '+ar.length+' shooters along the walk), its towers rock');
+   done();X.field=true;t.TOWN_WALL.on=true}
   // ---- WALL_GARRISON.on false: the ring's own posting, as before
   {X.on=false;b=assault();w=b.works;const on=b.units.filter(u=>u.team!==0&&live(u)&&w.high(u.x,u.y));
    ok(!w.gar&&on.length>0&&on.every(u=>w.K[w.half(u.x,u.y)]===1&&u.s.range)&&!w.doors&&w.allPosts().length===w.posts().length,'WALL_GARRISON.on false: no garrison of its own; its '+on.length+' shooters on the walk on your side as before, none on a tower\'s top');done();X.on=true}

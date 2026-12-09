@@ -5,8 +5,9 @@
 // behind the gate, holding their posts till roused; everyone on foot. A village's assault, a raid, and the switch off: the open
 // field as before.
 Kit.suite(({ok,info})=>{
- const t=T,G=t.G,P=t.P,W=t.W,X=t.SIEGE_WALL,on0=X.on,fs0=t.FIELD_SIZES.on,B=()=>t.B;
- try{
+ const t=T,G=t.G,P=t.P,W=t.W,X=t.SIEGE_WALL,on0=X.on,fs0=t.FIELD_SIZES.on,gf0=t.WALL_GARRISON.field,B=()=>t.B;
+ // (the wall's own rules and posting: the garrison's own order on this field is tests/walldefence.js's)
+ try{t.WALL_GARRISON.field=false;
   X.on=true;t.FIELD_SIZES.on=true;Kit.begin('soldier',4);Kit.clear();Kit.world();{const r=t.partyRoster(P);r.add('archer',6);r.add('hum_levy',12)}
   const h=t.TOWNS.find(z=>z.owner&&z.walled()&&t.wallOf(z)>=2);t.Timed.of(P,'hostile').extend(h.owner,60);
   const assault=days=>{Kit.world();Kit.goTo(h.x,h.y+60);P.siege={town:h.name,days};G.bes=h;G.mode='besiege';t.startAssault(h,'siege');const b=B();if(b&&b.ready)t.beginFight();return b};
@@ -99,5 +100,5 @@ Kit.suite(({ok,info})=>{
   // ---- a village (no walls), and the switch off: the open field
   {const v=t.TOWNS.find(z=>z.owner===h.owner&&!z.walled());if(v){Kit.world();Kit.goTo(v.x,v.y+60);G.bes=v;G.mode='besiege';t.startAssault(v,'raid');ok(B()&&!B().works,'a raid on '+v.name+' (no walls): the open field');done()}
    X.on=false;const b=assault(t.RAM_DAYS);ok(b&&!b.works,'off: the open field as before');done()}
- }finally{X.on=on0;t.FIELD_SIZES.on=fs0}
+ }finally{X.on=on0;t.FIELD_SIZES.on=fs0;t.WALL_GARRISON.field=gf0}
 });

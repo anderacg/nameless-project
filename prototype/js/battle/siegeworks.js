@@ -67,7 +67,7 @@ class WallRules{
   static along(f,u){return Math.abs((u.x-f.x)*f.ny-(u.y-f.y)*f.nx)}
   static before(f,u,r,back,w){const d=WallRules.out(f,u);return d<r&&d>-back&&WallRules.along(f,u)<w}
   // (each frame: the ram at the gates; the engines and their stones; the ladders; pitch; each man's height drawn; the standard)
-  step(dt){this.ramStep(dt);this.engineStep(dt);this.ladderStep(dt);this.pitchStep(dt);this.liftStep();this.flagStep(dt)}
+  step(dt){this.ramStep(dt);this.engineStep(dt);this.ladderStep(dt);this.pitchStep(dt);this.liftStep();this.flagStep(dt);if(this.gar)this.gar.step(dt)}// (the garrison's own: battle/wallgarrison.js)
   liftStep(){}
   // (k: its rules' lengths (the tables' px) as many times longer as its men are drawn bigger: a fight on the map's, worldbattle.js WORLD_BATTLE.sprite; inset: a ladder's top this far in from the face)
   get k(){return 1}
@@ -111,7 +111,7 @@ class WallRules{
       const stake=this.kind==='stake';if(typeof vfx==='function')for(let i=0;i<8;i++){const o=(6+Math.random()*14)*k,a=(Math.random()-.5)*2*g.half;vfx({k:'dust',x:g.x+g.nx*o-g.ny*a,y:g.y+g.ny*o-g.nx*a,vx:(Math.random()-.5)*20,vy:-18-Math.random()*16,r:2,grow:7,life:1.1,col:stake?'150,130,100':'200,200,196'})}
       if(typeof sfxAt==='function')sfxAt('hit',g.x,g.y,{vol:.5});B.floats.push({x:g.x+g.nx*14*k,y:g.y+g.ny*14*k-Math.abs(g.nx)*g.half-10*k,t:stake?'Stones!':'Pitch!',life:.9,c:'#ffb070'})}}
   // (where your engines aim: the section you set (its click, aimAt), else the weakest standing, the nearest the gate of those)
-  mark(){if(this.aim&&!this.aim.down)return this.aim;const up=this.secs.filter(s=>!s.down);if(!up.length)return null;
+  mark(){if(this.aim&&!this.aim.down)return this.aim;const up=this.secs.filter(s=>!s.down&&!s.ward);if(!up.length)return null;
     return up.reduce((a,s)=>{const ka=a.hp/a.hp0,ks=s.hp/s.hp0;return ks<ka-1e-6||Math.abs(ks-ka)<1e-6&&this.secOff(s)<this.secOff(a)?s:a})}
   engineStep(dt){const E=SIEGE_ENGINE;if(!E.on)return;
     for(const e of this.engines){if(e.hp<=0||(e.cool-=dt)>0)continue;const s=this.mark();if(!s){e.cool=1;continue}e.cool=sRand(E.every);e.shotT=B.t;this.loose(e,s)}
@@ -133,12 +133,18 @@ class WallRules{
   // (a way in made (a gate down, a section fallen): the defenders' foot not yet fighting to hold it, standing at p inside it,
   // facing out, at their posts still till a foe comes on them (interior.js insideRoused); their lords and the rest roused;
   // their shooters on the walk as they were)
-  holdGap(p){for(const g of Object.values(B.groups)){if(g.team===0)continue;const m=grpUnits(g.id).filter(u=>u.hp>0);if(!m.length)continue;
+  holdGap(p){if(this.gar)return this.gar.gap(p);for(const g of Object.values(B.groups)){if(g.team===0)continue;const m=grpUnits(g.id).filter(u=>u.hp>0);if(!m.length)continue;
     if((g.role==='inf'||g.role==='cav')&&!g.roused){g.standAt(p.x,p.y);g.face=g.currentFacing=p.face}else if(g.role!=='arc'&&g.role!=='mag')g.roused=true}}
-  // (the harm a shot does to e: less behind one of your mantlets from the wall's side (SIEGE_FIGHT.mantlet), less on the wall-walk from one loosed below it (its merlons, SIEGE_WALL.cover))
-  cover(e,by){const T=B.terrain,M=SIEGE_FIGHT.mantlet;if(by&&e.team===0)for(const m of this.mantlets||[]){if(!((by.x-e.x)*m.nx+(by.y-e.y)*m.ny<0))continue;const d=WallRules.out(m,e);if(d>=0&&d<=M.back*this.k&&WallRules.along(m,e)<=M.half*this.k)return M.cover}
+  // (the harm a shot does to e: less behind one of your mantlets from the wall's side (SIEGE_FIGHT.mantlet), less on the wall-walk from one loosed below it (its merlons, SIEGE_WALL.cover); a man unseen in a tower's room, only by a shot through its slit, WALL_GARRISON.slit.hit)
+  cover(e,by){if(e.slit&&e.residentHidden)return Math.random()<WALL_GARRISON.slit.hit?1:0;const T=B.terrain,M=SIEGE_FIGHT.mantlet;if(by&&e.team===0)for(const m of this.mantlets||[]){if(!((by.x-e.x)*m.nx+(by.y-e.y)*m.ny<0))continue;const d=WallRules.out(m,e);if(d>=0&&d<=M.back*this.k&&WallRules.along(m,e)<=M.half*this.k)return M.cover}
     if(!T||!by)return 1;const s=this.secOn(e.x,e.y);
     if(!s||s.down||s.tower)return 1;return this.high(e.x,e.y)&&!this.high(by.x,by.y)?SIEGE_WALL.cover:1}
+  /* (a group on the walk (any wall's: RingWorks, SiegeWorks), its men m to its posts still standing: each man whose place is one of them keeps it, then each post
+     left to the man nearest it, in turn again past the last; none standing: false, it forms up as any) */
+  layPosts(gr,m){const pts=gr.onWall.filter(p=>this.stand(p)),free=[],left=pts.slice();if(!pts.length){delete gr.onWall;return false}
+    for(const u of m){const j=u.sx==null?-1:left.findIndex(p=>Math.abs(gr.ax+u.sx-p.x)<.5&&Math.abs(gr.ay+u.sy-p.y)<.5);if(j>=0)left.splice(j,1);else free.push(u)}
+    for(let i=0;free.length;i++){const p=left.length?left.shift():pts[i%pts.length];let b=0;free.forEach((u,j)=>{if(Math.hypot(u.x-p.x,u.y-p.y)<Math.hypot(free[b].x-p.x,free[b].y-p.y))b=j});const u=free.splice(b,1)[0];u.sx=p.x-gr.ax;u.sy=p.y-gr.ay}
+    return true}
   // (hurt where he stands: a stone, a fall; nobody's blow)
   hurt(u,amt){Actor.of(u).wound(amt,1,'blunt',null,true)}
   /* (a section's fall: its cells down (fall), its men falling; the ways and sight made again; every defender roused) */
@@ -157,14 +163,14 @@ class SiegeWorks extends WallRules{
   static on(e){return SIEGE_WALL.on&&!!e&&e.kind==='siege'&&!!e.ref&&typeof e.ref.walled==='function'&&e.ref.walled()&&wallOf(e.ref)>0}
   // t: the holding; W, top, bot: the field; o: {ram: the ram built, seed}
   constructor(t,W,top,bot,o){super();const S=SIEGE_WALL,cs=TERRAIN.cs,w=wallOf(t);Object.assign(this,{t,W,top,bot,cs,w,ram:!!o.ram,seed:o.seed>>>0});
-    this.kind=w>=3?'great':w>=2?'stone':'stake';this.L=S.lv[w]||1;
+    this.kind=w>=3?'great':w>=2?'stone':'stake';this.L=S.lv[w]||1;this.manned=WALL_GARRISON.on&&WALL_GARRISON.field;// (its towers' tops stood on: the garrison's own order, battle/wallgarrison.js)
     const C=Math.ceil(W/cs),P=this.map=o.plan||null,c0=P?SETTLEMENT.approach:Math.round(W*S.x/cs);let R0=Math.max(0,Math.floor(top/cs)),R1=Math.min(Math.ceil(bot/cs)-1,Math.ceil(BH/cs)-1);
     // (on its holding's plan (scene/settlement.js SiegePlan): the wall as long as the plan, the plan's rows amid the field's, its gate the plan's)
     if(P){const off=R0+Math.max(0,(R1-R0+1-P.S)>>1);P.place(c0+S.thick,off);R0=Math.max(R0,off);R1=Math.min(R1,off+P.S-1)}
     Object.assign(this,{C,R0,R1,c0,c1:c0+S.thick-1});const mid=P?P.off+P.gate+(P.gw>>1):Math.round((R0+R1)/2),R=seeded(this.seed||1),g=S.gate;
     this.g0=mid-(g>>1);this.g1=this.g0+g-1;
     // (its one gate, and its face: the middle of its outer side, the way out west)
-    {const hp=S.hp[w]||S.hp[1];this.gates=[{hp,hp0:hp,open:false,x:this.x0,y:(this.gy0+this.gy1)/2,nx:-1,ny:0,half:(this.gy1-this.gy0)/2}]}
+    {const hp=S.hp[w]||S.hp[1];this.gates=[{side:'W',hp,hp0:hp,open:false,x:this.x0,y:(this.gy0+this.gy1)/2,nx:-1,ny:0,half:(this.gy1-this.gy0)/2}]}
     // (towers flank the gate and stand every S.towers rows; stairs inside between them; ladders on stretches clear of both)
     const T=[this.g0-S.tower-1,this.g1+2],every=w>=3?S.towers>>1:S.towers,own=P&&P.towerRows();
     // (a plan read off the map: its own towers on this wall, where they stand, each clear of the gate's two and of the one before it)
@@ -175,13 +181,13 @@ class SiegeWorks extends WallRules{
     if(P)this.stairs=this.stairs.filter(r=>P.inside(this.c1+1,r)&&P.inside(this.c1+1,r+S.stair-1));// (none down onto a cut corner's rock)
     let free=[];for(let r=R0+2;r<R1-1;r++)if(!busy(r)&&!this.stairs.some(q=>Math.abs(q-r)<=1))free.push(r);
     this.ladders=[];for(let k=0;k<S.ladders&&free.length;k++){const want=R0+(R1-R0)*(k+1)/(S.ladders+1)+(R()-.5)*3;let best=free[0];for(const r of free)if(Math.abs(r-want)<Math.abs(best-want))best=r;this.ladders.push(best);free=free.filter(r=>Math.abs(r-best)>2)}
-    this.lad=this.ladders.map(r=>({r,x:this.x0,y:(r+.5)*cs,nx:-1,ny:0,up:true,look:0,raise:0,tilt:0}));this.mantlets=[];this.sections();this.engines=[];this.shots=[];this.mangonel=null;this.nEngines=Math.max(0,o.engines|0);this.aim=null;const F=SIEGE_FIGHT.flag;this.flag={x:this.x1+F.x,y:Math.round((this.gy0+this.gy1)/2),court:F.court,prog:0,taken:false};this.houses=this.townPlan()}
+    this.lad=this.ladders.map(r=>({r,i:r,x:this.x0,y:(r+.5)*cs,nx:-1,ny:0,up:true,look:0,raise:0,tilt:0}));this.mantlets=[];this.sections();this.engines=[];this.shots=[];this.mangonel=null;this.nEngines=Math.max(0,o.engines|0);this.aim=null;const F=SIEGE_FIGHT.flag;this.flag={x:this.x1+F.x,y:Math.round((this.gy0+this.gy1)/2),court:F.court,prog:0,taken:false};this.houses=this.townPlan()}
   // (its sections: each stretch of the walk between the gate and its towers in SIEGE_ENGINE.section rows at most, and each tower; each
   // {r0, r1, hp, hp0, tower, down})
   sections(){const E=SIEGE_ENGINE,h=E.hp[Math.min(3,this.w)]||E.hp[1],out=[];let run=[];
-    const flush=()=>{for(let i=0;i<run.length;i+=E.section){const r0=run[i],r1=run[Math.min(run.length,i+E.section)-1];out.push({r0,r1,hp:h,hp0:h,tower:false,down:false})}run=[]};
+    const flush=()=>{for(let i=0;i<run.length;i+=E.section){const r0=run[i],r1=run[Math.min(run.length,i+E.section)-1];out.push({r0,r1,hp:h,hp0:h,tower:false,down:false,nx:-1,ny:0,side:'W'})}run=[]};
     for(let r=this.R0;r<=this.R1;r++){if(r>=this.g0&&r<=this.g1||this.isTower(r)){flush();continue}if(run.length&&run[run.length-1]!==r-1)flush();run.push(r)}flush();
-    for(const q of this.towers)out.push({r0:q,r1:q+SIEGE_WALL.tower-1,hp:h*E.tower,hp0:h*E.tower,tower:true,down:false});this.secs=out}
+    for(const q of this.towers)out.push({r0:q,r1:q+SIEGE_WALL.tower-1,hp:h*E.tower,hp0:h*E.tower,tower:true,down:false,nx:-1,ny:0,side:'W'});this.secs=out}
   get x0(){return this.c0*this.cs}
   get x1(){return (this.c1+1)*this.cs}
   get gy0(){return this.g0*this.cs}
@@ -208,11 +214,12 @@ class SiegeWorks extends WallRules{
   // (its plan for the battle's terrain: open ground, the wall laid by raster, the town's buildings standing behind it)
   plan(W,H,top,bot){return{recipe:'siege',layout:this.kind,W,H,top,bot,hills:[],woods:[],marsh:[],rocks:[],rivers:[],lane:null,siege:this,...(this.houses.length?{built:{houses:this.houses,fields:[]}}:{})}}
   /* laid on the cells (raster): the wall-walk L levels up, its outer face a cliff both ways but at the ladders, its inner one
-     but at the stairs; towers rock (a cell wider, outside); the gate's cells rock till it breaks (its sides cliffs) */
+     but at the stairs; towers rock (a cell wider, outside), but manned (WALL_GARRISON.field) their tops a walk at the walk's
+     height, sheer inside; the gate's cells rock till it breaks (its sides cliffs) */
   lay(kind,lvl,C,R,wall,rockH){const S=SIEGE_WALL,bit=(i,q)=>{wall[i]|=1<<q},at=(c,r)=>r*C+c,{c0,c1,L}=this;
     for(let r=this.R0;r<=this.R1;r++){const gate=r>=this.g0&&r<=this.g1,tw=this.isTower(r);
-      for(let c=c0;c<=c1;c++){const i=at(c,r);if(gate||tw){kind[i]=TKIND.rock;lvl[i]=0;rockH[i]=L+1}else lvl[i]=L}
-      if(tw){const i=at(c0-1,r);kind[i]=TKIND.rock;rockH[i]=L+1;continue}if(gate)continue;
+      for(let c=c0;c<=c1;c++){const i=at(c,r);if(gate||tw&&!this.manned){kind[i]=TKIND.rock;lvl[i]=0;rockH[i]=L+1}else lvl[i]=L}
+      if(tw){const i=at(c0-1,r);kind[i]=TKIND.rock;rockH[i]=L+1;if(this.manned){bit(at(c1+1,r),2);bit(at(c1,r),0)}continue}if(gate)continue;
       if(!this.ladders.some(q=>r>=q&&r<q+S.ladder)){bit(at(c0-1,r),0);bit(at(c0,r),2)}
       if(!this.stairs.some(q=>r>=q&&r<q+S.stair)){bit(at(c1+1,r),2);bit(at(c1,r),0)}}
     // (the gate's passage walled from the wall-walk over it, and the field's ends closed)
@@ -229,6 +236,7 @@ class SiegeWorks extends WallRules{
      down the stairs by how far down; drawn only (u.z): a leap's own height left to it) */
   zAt(u){const cs=this.cs,x0=this.x0,x1=this.x1,Z=this.z,T=B.terrain;if(u.x<x0-this.run||u.x>x1+16)return 0;const r=Math.floor(u.y/cs);
     if(u.x<x0){const l=this.lad.find(q=>q.up&&r>=q.r&&r<q.r+SIEGE_WALL.ladder);return l?Z*clamp((u.x-(x0-this.run))/this.run,0,1):0}
+    if(this.manned&&u.x<x1&&this.isTower(r)&&!this.secAt(r)?.down)return SIEGE_ART.rise+this.L*SIEGE_ART.riseL;// (on a tower's top: drawn up on its picture)
     if(u.x>=x1-8&&this.stairs.some(q=>r>=q&&r<q+SIEGE_WALL.stair))return Z*clamp(1-(u.x-(x1-8))/20,0,1);
     if(u.x>=x1)return 0;return Z*Math.min(1,T.levelAt(u.x,u.y)/this.L)}
   liftStep(){for(const u of B.units){if(u.hp<=0||u.left)continue;const z=this.zAt(u);if(!u.z||Math.abs(u.z-(u.wz||0))<.01){u.z=z;u.lifted=z>0}u.wz=z}}
@@ -275,6 +283,37 @@ class SiegeWorks extends WallRules{
   // (the gate's cells open ground)
   unbar(g){if(this.map)Scars.note(this.t,this.map.side,'gate',this.map.gateTiles());const T=B.terrain,C=T.C;
     for(let r=this.g0;r<=this.g1;r++)for(let c=this.c0;c<=this.c1;c++){const i=r*C+c;T.kind[i]=TKIND.open;T.lvl[i]=0;if(T.rockH)T.rockH[i]=0}return{x:this.x1+SIEGE_WALL.hold,y:(this.gy0+this.gy1)/2,face:Math.PI}}
+  /* ---- what the garrison asks of it (battle/wallgarrison.js WallGarrison, §11.13; WALL_GARRISON.field): its unit two rows, a
+     px of the map a quarter of it as the ring's; you, the field's west; its middle east of it, every post on its west side;
+     its posts a row each behind the parapet, round the gate's two rows none; each tower's top's four places and the two slits
+     its picture draws (SiegeArt#tower: both looking out west); its stairs the ways up; the court before the banner */
+  get unit(){return 2*this.cs}
+  get scale(){return this.unit/8}
+  get grid(){return B.terrain.route.foot}
+  get spread(){return true}
+  get you(){return{x:Math.max(40,this.x0-SIEGE_ENGINE.range),y:(this.gy0+this.gy1)/2}}
+  openAt(p){return{x:p.x,y:p.y}}
+  midOf(r){return{x:(this.x0+this.x1)/2,y:(r+.5)*this.cs}}
+  keyAt(x,y){return x>=this.x0&&x<this.x1?Math.floor(y/this.cs):-1}
+  centre(){return{x:this.x1+100,y:(this.gy0+this.gy1)/2}}
+  sideAt(){return 'W'}
+  stand(p){const s=this.secAt(p.i);return!!s&&!s.down}
+  gateBy(p,shut){return this.gates.find(g=>!shut||!g.open)||null}
+  hold(f){return{x:this.x1+SIEGE_WALL.hold,y:f.y,face:Math.PI}}
+  hallAt(){const f=this.flag;return{x:f.x,y:f.y}}
+  courtAt(){const f=this.flag;return{x:f.x-24,y:f.y,face:Math.PI}}
+  posts(){if(this._posts)return this._posts;const out=this._posts=[];for(const s of this.secs)if(!s.tower)for(let r=s.r0;r<=s.r1;r++)out.push({x:this.x0+10,y:(r+.5)*this.cs,i:r,s});return out}
+  tops(){if(this._tops)return this._tops;const cs=this.cs;return this._tops=this.manned?this.towers.map(q=>{const T={tiles:[q,q+1],x:(this.x0+this.x1)/2,y:(q+1)*cs,roof:false,side:'W',slots:[]};
+    for(const x of [this.x0+8,this.x1-8])for(const r of [q,q+1])T.slots.push({x,y:(r+.5)*cs,i:r,s:null,top:T});return T}):[]}
+  slits(){if(this._slits)return this._slits;const cs=this.cs,X=this.x0-cs,W2=this.x1-X+2,H=SIEGE_ART.rise+this.L*SIEGE_ART.riseL,out=this._slits=[];
+    for(const T of this.tops()){const q=T.tiles[0];[.3,.65].forEach((f,j)=>out.push({T,x:(this.x0+this.x1)/2,y:(q+j+.5)*cs,i:q+j,nx:-1,ny:0,q:2,top:T,slit:true,gx:X+Math.round(W2*f)+1,gy:q*cs-H+2*cs+6+(Math.min(9,H-10)>>1)}))}
+    return out}
+  allPosts(){return this._all||(this._all=this.posts().concat(...this.tops().map(T=>T.slots)))}
+  lengths(){const P=new Int32Array(this.R1+2);let n=0,on0=false;for(let r=this.R0;r<=this.R1;r++){const on=this.stand({i:r});if(on){if(!on0)n++;P[r]=n}on0=on}return P}
+  climbs(){const cs=this.cs,h=SIEGE_WALL.stair/2;return this.stairs.filter(r=>this.stand({i:r})).map(r=>({i:r,x:this.x1,y:(r+h)*cs,nx:1,ny:0,top:{x:this.x1-12,y:(r+h)*cs}}))}
+  headPts(l){const s=this.secAt(l.r);return[10,24,38].map(o=>({x:this.x0+o,y:(l.r+.5)*this.cs,i:l.r,s}))}
+  // (each frame the rules', the garrison's among them; the slits' glints on its towers' pictures)
+  step(dt){super.step(dt);if(this.gar&&this.art)this.art.glints()}
 }
 // (its one gate's state read as the wall's own: its look, the tests)
 for(const k of ['hp','hp0','open','ramT','pitchT','pitchCool'])Object.defineProperty(SiegeWorks.prototype,k,{get(){return this.gates[0][k]},set(v){this.gates[0][k]=v}});
@@ -308,7 +347,7 @@ class SiegeArt{
       for(let i=0;i<n;i++){const x=X+i*4;rect(g,shade(C[1],1-.09*i),x,y+2,4,h-4);rect(g,shade(C[0],1-.08*i),x,y+2,1,h-4);rect(g,shade(C[2],1-.06*i),x+3,y+2,1,h-4)}
       rect(g,C[2],X,y,n*4,2);rect(g,C[3],X,y+h-2,n*4,2);rect(g,C[0],X,y,n*4,1);rect(g,'rgba(10,12,18,.35)',X,y+h,n*4,2)}
     this.passage(g);this.clutter(g);this.spent(g);if(w.kind!=='stake')this.face(g);this.court(g);
-    for(const r of w.towers)this.props.push(this.tower(r));yield;for(const h of w.houses||[])if(!h.out){const p=this.house(g,h);if(p)this.props.push(p)}const fl=this.flagProp();if(fl)this.props.push(fl);this.props.sort((a,b)=>a.y-b.y);
+    for(const r of w.towers)this.props.push(this.tower(r));for(const sl of w.slits())this.props.push(sl.prop={dk:6,x:sl.gx,y:sl.T.tiles[0]*w.cs+.5,s:SiegeArt.slitPic(0),dx:sl.gx-3,dy:sl.gy-5,box:[sl.gx-3,sl.gy-5,sl.gx+3,sl.gy+4],r:sl.T.tiles[0]});yield;for(const h of w.houses||[])if(!h.out){const p=this.house(g,h);if(p)this.props.push(p)}const fl=this.flagProp();if(fl)this.props.push(fl);this.props.sort((a,b)=>a.y-b.y);
     this.cv=cv;return this}
   gateRow(y){const w=this.w;return y>=w.gy0&&y<w.gy1}
   // (a building of the town (SIEGE_TOWN): the holding's builders' model, SIEGE_TOWN.k times it, crisp; its ground and shadow painted
@@ -448,7 +487,11 @@ class SiegeArt{
     // (the defenders' mangonel on it: its frame and its arm, cocked)
     if(w.w>=SIEGE_ENGINE.def.lv&&SIEGE_ENGINE.on&&w.towers.slice().sort((a,b)=>Math.abs(a-w.g0)-Math.abs(b-w.g0))[0]===r){const mx=W2/2-6,my=ty+h/2-4,Wd=this.wood;
       rect(g,Wd[3],mx,my+6,14,4);rect(g,Wd[1],mx+1,my+6,12,2);rect(g,Wd[2],mx+2,my,2,7);rect(g,Wd[2],mx+10,my,2,7);rect(g,Wd[0],mx+2,my,10,2);rect(g,Wd[1],mx+5,my-6,2,9);rect(g,'#5a5a60',mx+4,my-8,4,3)}
-    return{dk:6,x:X+W2/2,y:Y+h,s:cv,dx:X,dy:Y-H-FL,box:[X,Y-H-FL+8,X+W2,Y+h],r}}
+    return{dk:6,x:X+W2/2,y:w.manned?Y:Y+h,s:cv,dx:X,dy:Y-H-FL,box:[X,Y-H-FL+8,X+W2,Y+h],r}}// (manned: sorted from its top's north edge, so its men stand on it)
+  /* (a slit as drawn on a tower's face (battle/wallgarrison.js WallGarrison#slitState): 0 bare, 1 a dark figure in it, 2 a shot just
+     left it, a glint; each a picture of 6 by 9 px, made once) */
+  static slitPic(n){const P=SiegeArt.slits||(SiegeArt.slits=[0,1,2].map(s=>{const cv=mkcv(6,9),g=cv.getContext('2d');if(s){rect(g,'#0c0a08',2,2,2,5);rect(g,'#3a3028',2,2,2,1)}if(s===2){rect(g,'rgba(255,236,170,.35)',1,1,4,7);rect(g,'#fff6d0',3,3,1,2)}return cv}));return P[n]}
+  glints(){for(const sl of this.w.slits())if(sl.prop)sl.prop.s=SiegeArt.slitPic(this.w.gar.slitState(sl))}
   // (a section down (SiegeWorks collapse): its stretch of the layer a slope of rubble, its blocks tumbled out on both sides, its dust;
   // a tower's standing prop gone)
   rubble(sec){const w=this.w,cs=w.cs,C=this.C,g=this.cv&&this.cv.getContext('2d'),F=SIEGE_ART.foot;if(!g)return;const X0=w.x0-F-(sec.tower?cs:0),X1=w.x1+4,Y0=sec.r0*cs,Y1=(sec.r1+1)*cs,s=w.seed+sec.r0*31;
@@ -521,7 +564,8 @@ class SiegeField{
   muster(){B.works=this.works;B.holds=true;for(const u of B.units)if(isRider(u))Dismount.down(u,'none');else Dismount.hero(u);this.post();this.works.placeEngines();this.works.placeMantlets();this.works.scarred()}
   /* (the defenders at their posts: shooters along the wall-walk, clear of the gate and towers, in a file facing out; foot behind
      the gate; the rest (lords, characters) by the lord's standard in the court) */
-  post(){const w=this.works,cs=w.cs,gs=Object.values(B.groups).filter(g=>g.team!==0&&grpUnits(g.id).length),arc=gs.filter(g=>g.role==='arc'||g.role==='mag'),foot=gs.filter(g=>g.role==='inf'||g.role==='cav'),rest=gs.filter(g=>!arc.includes(g)&&!foot.includes(g));
+  post(){if(this.works.manned){this.works.gar=new WallGarrison(this.works);return}// (the garrison's own order: battle/wallgarrison.js)
+    const w=this.works,cs=w.cs,gs=Object.values(B.groups).filter(g=>g.team!==0&&grpUnits(g.id).length),arc=gs.filter(g=>g.role==='arc'||g.role==='mag'),foot=gs.filter(g=>g.role==='inf'||g.role==='cav'),rest=gs.filter(g=>!arc.includes(g)&&!foot.includes(g));
     const walk=[];for(let r=w.R0+1;r<w.R1;r++)if(!(r>=w.g0-1&&r<=w.g1+1)&&!w.isTower(r))walk.push(r);
     const put=(g,x,y,files)=>{const m=grpUnits(g.id);g.form='line';g.files=Math.max(1,Math.min(files,m.length));g.face=g.currentFacing=Math.PI;g.ax=x;g.ay=y;g.tgt=null;g.queue=[];
       const S=formSlots(g.form,m.length,g.face,g.files);m.forEach((u,i)=>{u.sx=S[i][0];u.sy=S[i][1];u.x=x+u.sx;u.y=y+u.sy;u.dir=g.face;u.face=-1})};
