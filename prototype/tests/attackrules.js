@@ -100,6 +100,22 @@ window.ARENA=true;// (the battle screen's own rules, on its own field: tests/har
 //  9b42723e to 1b3b85a6; magic_splash 191eb483 to c5e36353; flat_trees 2fb29d81 to 5827c851; expiry_bounds 89babc19 to aca92402;
 //  pause_freeze 3c6938ae to bbab0fff; guard 8e1a85e8 to 5aff9f85; shot_timing 781127d2 to 7405da19; moving_draw 31891d88 to
 //  3b7b81c0.)
+// (re-recorded 2026-12-09, on purpose, on Linux Chromium, none for a battle rule: step 5c of doc/CASTLE_LAYOUT_DESIGN.md, castles
+//  and forts on strong ground with their backs to the cover. Leave: the owner's "Go with your recommendations, and for the layout
+//  that has a castle at the edge, normally they have mountains cover their back" and "Go to the next steps skip full testing for
+//  each and test only relevant": one re-record for the batch. Re-recorded: its 21 cases that no longer gave the recorded value,
+//  each to the value it gives on this world. The reason: the generator moves a castle or fort up to 6 tiles to ground with one side
+//  covered by water, rock or a drop (world/worldplace.js placeStrongAll, PLACE_FORT.cover), after the hamlets stand; its plan turns
+//  its back to the cover (world/castleplan.js; data/castleplans.js CASTLE_PLANS.cover); roads through a ring are led round it
+//  (world/streets.js detour). So holdings, their roads and the land claimed move, and these fights begin on that world. No battle
+//  rule changed. Checked: with PLACE_FORT.cover 0 and CASTLE_PLANS.cover off every case gives its value as recorded before.
+//  Measured twice, the same. rts on seeds 1, 2 and 44 held. Each, old to new: reductions f28e0ac6 to b3a6a44b; enemy_kill 15a28364
+//  to 66920931; own_losses ace3a4dc to 16bc9834; hero_down 0d7d16a7 to eca8fb2f; companion_down 45f8522d to 4e5a05ed; lord_losses
+//  a1e718fd to fe8334b0; melee 21e5aa68 to 4cc16798; spear_follow 31bc8e40 to 85b9c37d; launches 98d3d7e3 to 2f6cf97b; ammunition
+//  738aa962 to a54f9d2a; arc_hit 5c8df0da to b8c7a8ad; arc_high_miss e7b4d8ed to d8e4ca7e; arc_trees dbf239df to 26d4c797; flat_hit
+//  1b3b85a6 to aecfa013; magic_splash c5e36353 to 2507d986; web_hit 2c8a55f9 to 501475f1; flat_trees 5827c851 to f0355394;
+//  pause_freeze bbab0fff to 456e166f; guard 5aff9f85 to e6f1ec90; shot_timing 7405da19 to 9eb1ce1a; moving_draw 3b7b81c0 to
+//  b9f75e23.)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t.P,random0=Math.random,measure0=t.measureField,blood0=t.BLOOD.on,manual0=t.MANUAL_HERO,autoSkills0=t.AUTOSK.on;
   // lord_losses re-recorded: an allied lord's fallen man lies in his side's green cloth (battle.js SIDE; the corpse's look, vfx.js), nothing of the fight else
   // (re-recorded 2026-10-19: a new skill, Woodcraft (6b911d6), in every character's skill table, which these snapshots hold; with it taken out every one matches as before: the battle's behaviour unchanged)
@@ -213,7 +229,7 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   //  85b47adb, accuracy 41741ee0, arc_hit 0a624feb, arc_high_miss f753adca, arc_trees 8b794f78, flat_hit bd696920, magic_splash bd9dce59,
   //  web_hit 32a9017e, flat_trees 963a72c3, expiry_bounds 2d75100e, pause_freeze e6469910, guard 1b8178ef, shot_timing 4969e9b6,
   //  moving_draw 9560f12a)
-  const expected={"reductions":"f28e0ac6","dodge":"5cd9286f","enemy_kill":"15a28364","own_losses":"ace3a4dc","hero_down":"0d7d16a7","companion_down":"45f8522d","lord_losses":"a1e718fd","melee":"21e5aa68","spear_follow":"31bc8e40","heavy_follow":"6c33ad52","sidearm":"d193655d","launches":"98d3d7e3","ammunition":"738aa962","accuracy":"07db4d0c","arc_hit":"5c8df0da","arc_high_miss":"e7b4d8ed","arc_trees":"dbf239df","flat_hit":"1b3b85a6","magic_splash":"c5e36353","web_hit":"2c8a55f9","flat_trees":"5827c851","expiry_bounds":"aca92402","pause_freeze":"bbab0fff","guard":"5aff9f85","shot_timing":"7405da19","moving_draw":"3b7b81c0"};
+  const expected={"reductions":"b3a6a44b","dodge":"5cd9286f","enemy_kill":"66920931","own_losses":"16bc9834","hero_down":"eca8fb2f","companion_down":"4e5a05ed","lord_losses":"fe8334b0","melee":"4cc16798","spear_follow":"85b9c37d","heavy_follow":"6c33ad52","sidearm":"d193655d","launches":"2f6cf97b","ammunition":"a54f9d2a","accuracy":"07db4d0c","arc_hit":"b8c7a8ad","arc_high_miss":"d8e4ca7e","arc_trees":"26d4c797","flat_hit":"aecfa013","magic_splash":"2507d986","web_hit":"501475f1","flat_trees":"f0355394","expiry_bounds":"aca92402","pause_freeze":"456e166f","guard":"e6f1ec90","shot_timing":"9eb1ce1a","moving_draw":"b9f75e23"};
   const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
   const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
   const cases=['reductions','dodge','enemy_kill','own_losses','hero_down','companion_down','lord_losses','melee','spear_follow','heavy_follow','sidearm','launches','ammunition','accuracy','arc_hit','arc_high_miss','arc_trees','flat_hit','magic_splash','web_hit','flat_trees','expiry_bounds','pause_freeze','guard','shot_timing','moving_draw'];

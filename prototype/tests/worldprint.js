@@ -1135,7 +1135,24 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  - W8 34c18ebf to 1d4906f8: the movers' places (their ways run round the rock, slower over the highland).
 //  Checked: with battle/terrain.js and battle/worldbattle.js as at the last re-record (2801460) all fourteen are these same
 //  values, so none comes from a battle rule. Measured twice, the same)
-const EXPECT={W1:'47fbe883',W2:'889355e5',W3:'eff1df29',W4:'e9406c0f',W5:'200efa95',W6:'26a7e862',W7:'642702b3',W8:'1d4906f8',B2:'e3a1e2c4'};
+// (all nine re-recorded 2026-12-09, on purpose, on Linux Chromium, with the owner's leave: "Go with your recommendations, and for
+//  the layout that has a castle at the edge, normally they have mountains cover their back" (doc/CASTLE_LAYOUT_DESIGN.md step 5c)
+//  and "Go to the next steps skip full testing for each and test only relevant": one re-record for the batch. A castle or fort
+//  moves up to 6 tiles to ground with one side covered by water, rock or a drop, after the hamlets stand (world/worldplace.js
+//  placeStrongAll, PLACE_FORT.cover); its plan turns its back to the cover (world/castleplan.js, CASTLE_PLANS.cover); roads
+//  through a ring are led round it (world/streets.js detour). The tower doors and joins of the same batch are art only and move
+//  none. Each value for those reasons:
+//  - W1 47fbe883 to eaaac575: the tiles (the forts' new places, their roads led round them);
+//  - W2 889355e5 to 67ff5efc: the deposits (laid round the new places: 1243 to 1245);
+//  - W3 eff1df29 to 98937fcd: the holdings (their places, the plans turned to the cover: 49 holdings, 601 to 602 lots);
+//  - W4 e9406c0f to 5345f7d6: the land claimed (31603 to 31509 tiles);
+//  - W5 200efa95 to 2df10dd1: the painted world (the moved forts and roads drawn);
+//  - W6 26a7e862 to 4dcf8cbb: the three views (8dc34cb9 14ecd155 469c103b cffad43b 857f3255 c4a8353f to e47cf1d8 3f6541a8
+//    7249d1cd 3783cc8a f1e59e03 d15cce36: the land under each spot);
+//  - W7 642702b3 to 4577cae2 and B2 e3a1e2c4 to e2085774: the saves (the world, its holdings and plans are in them);
+//  - W8 1d4906f8 to cc90a715: the movers (their ways from the new places; bands 95 to 93, folk 12 to 11).
+//  Checked: with PLACE_FORT.cover 0 and CASTLE_PLANS.cover off all sixteen are as recorded before. Measured twice, the same)
+const EXPECT={W1:'eaaac575',W2:'67ff5efc',W3:'98937fcd',W4:'5345f7d6',W5:'2df10dd1',W6:'4dcf8cbb',W7:'4577cae2',W8:'cc90a715',B2:'e2085774'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold
@@ -1318,7 +1335,11 @@ const EXPECT={W1:'47fbe883',W2:'889355e5',W3:'eff1df29',W4:'e9406c0f',W5:'200efa
 //  (world/worldgen.js genMassif, GEN_MOUNT on) lay a massif on every world the generator makes, the classic seed's too: classic
 //  5c49c20d to e87696de, Normal s1 44a7d238 to 48874c93, s2 ad32eed8 to 518cbd1b, s3 cc38dbe3 to 6290ccbd, Large s1 faee4814 to
 //  6f9063af. Measured twice, the same, and the same with the battle files as at the last re-record)
-const SUMS={classic:'e87696de','Normal s1':'48874c93','Normal s2':'518cbd1b','Normal s3':'6290ccbd','Large s1':'6f9063af'};
+// (the five sums re-recorded 2026-12-09, on purpose, with the leave in the note over EXPECT, on Linux Chromium: castles and forts
+//  move to ground with their backs to the cover (world/worldplace.js placeStrongAll) on every world the generator makes: classic
+//  e87696de to fc4adabc, Normal s1 48874c93 to e4081e8d, s2 518cbd1b to 36d9bdb3, s3 6290ccbd to e74a73d3, Large s1 6f9063af to
+//  fa2945f6. Measured twice, the same, and as before with the cover off)
+const SUMS={classic:'fc4adabc','Normal s1':'e4081e8d','Normal s2':'36d9bdb3','Normal s3':'e74a73d3','Large s1':'fa2945f6'};
 const r0=Math.random,pn=performance.now,t0=pn.call(performance),restorePaint=Kit.paintProgress();
 Kit.progress('worldprint start');
 try{
