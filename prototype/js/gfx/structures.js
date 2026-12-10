@@ -86,7 +86,9 @@ function lotWarm(ms){const W=LOT_WARM;if(!W.on||typeof TOWNS==='undefined')retur
   {const mx=P.x-w.x,my=P.y-w.y,m=Math.hypot(mx,my);if(m>2){w.dx=mx/m;w.dy=my/m;w.x=P.x;w.y=P.y}}
   let best=null,bs=Infinity;for(const t of TOWNS){if(!t.lots)continue;const dx=t.x-P.x,dy=t.y-P.y,d=Math.hypot(dx,dy);if(d>V+W.r)continue;const sc=d-W.ahead*(dx*w.dx+dy*w.dy);
     if(sc<bs&&t.lots.some(l=>!lotReady(l,rs))){bs=sc;best=t}}
-  if(!best)return false;const l=best.lots.find(l=>!lotReady(l,rs));lotSprite(best,l);lotYard(best,l);lotFine(best,l,rs);W.n++;return true}
+  return !!best&&lotWarmOne(best,rs)}
+// (one of holding t's buildings not made yet at fine px rs made: false, none left; gfx/farview.js FarChunk too)
+function lotWarmOne(t,rs){const l=t.lots&&t.lots.find(l=>!lotReady(l,rs));if(!l)return false;lotSprite(t,l);lotYard(t,l);lotFine(t,l,rs);LOT_WARM.n++;return true}
 const FINE_Q=new Set();
 function fineOf(cv,r){if(r<=1||!cv.mk)return null;if(cv._f&&cv._fr===r)return cv._f;cv._want=r;FINE_Q.add(cv);return null}
 function buildFine(cv,r){const m=cv.mk(r),N=m.cell;cv._f=mkc(N,N,g=>{g.drawImage(m.img,0,0);if(m.snow)g.drawImage(m.snow.img,0,0);if(cv.deco){g.scale(r,r);cv.deco(g,cv.width)}});if(cv.gr)cv._fg=siteYard(m,r);cv._fr=r}

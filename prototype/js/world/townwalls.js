@@ -166,8 +166,11 @@ class TownWall{
   static warm(ms){const W=WALL_WARM;if(!W.on||!TOWN_WALL.on||typeof TOWNS==='undefined'||!(ms>=W.min)||G.mode==='battle')return false;
     const V=vis(),w=LOT_WARM.way||{dx:0,dy:0};let best=null,bs=Infinity;
     for(const t of TOWNS){if(!t.lots||t.gone||wallOf(t)<=0)continue;const dx=t.x-P.x,dy=t.y-P.y,d=Math.hypot(dx,dy);if(d>V+W.r)continue;const sc=d-W.ahead*(dx*w.dx+dy*w.dy);if(sc>=bs)continue;
-      const r=TownWall.of(t),sp=r&&TownWall.specs(t,r,null);if(sp&&sp.some(([S,c])=>!S.lay.art||S.lay.art.key!==DefenceArt.keyOf(S,c))){bs=sc;best=sp}}
-    if(!best)return false;const t0=performance.now();for(const [S,sc] of best)if(!DefenceArt.ahead(S,sc,ms-(performance.now()-t0)))return true;W.n++;return true}
+      const sp=TownWall.unready(t);if(sp){bs=sc;best=sp}}
+    return !!best&&TownWall.ahead(best,ms)}
+  // (holding t's ring's pieces whose pictures are not made yet, or null; made for ms: gfx/farview.js FarChunk too)
+  static unready(t){const r=TownWall.of(t),sp=r&&TownWall.specs(t,r,null);return sp&&sp.some(([S,c])=>!S.lay.art||S.lay.art.key!==DefenceArt.keyOf(S,c))?sp:null}
+  static ahead(sp,ms){const t0=performance.now();for(const [S,sc] of sp)if(!DefenceArt.ahead(S,sc,ms-(performance.now()-t0)))return true;WALL_WARM.n++;return true}
 }
 // (made ahead: on, how far past the view (px), how much the way you go counts, the least spare time it starts in (ms); rings made, how many)
 const WALL_WARM={on:true,r:1400,ahead:.6,min:4,n:0};

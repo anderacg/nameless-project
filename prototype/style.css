@@ -379,6 +379,7 @@ select.sel{background:var(--shade);color:var(--fg);border:1px solid var(--line);
 .screen:not([data-mode="world"]) .cambar{display:none}
 /* (the map seen from afar, WorldCamera#afar: its minimap would show less than the screen does) */
 .screen.afar .campaign-mobile-survey,.screen.afar .campaign-mini-slot{visibility:hidden}
+.screen.afar .campaign-survey{border-image:none}.screen.afar .campaign-survey>span{visibility:hidden}
 /* (the map's legend as a window of its own: ui/map.js mapLegendOpen) */
 .panel.fmleg .fm{margin:0}.panel.fmleg .fm-leg{flex:1;width:auto;border-left:0;background:none;padding:4px 0}
 .panel.fmleg .fm-leg ul{flex-direction:row;flex-wrap:wrap;gap:4px 16px}

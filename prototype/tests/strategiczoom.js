@@ -7,7 +7,7 @@
 // already zoom out to. The screen a 3x one drawn at Full, as tests/mapzoom.js.
 // Then the map from afar (gfx/farview.js FarView; STRATEGIC_ZOOM.realm, off for the march's checks): past the painter's last stop
 // the paper map on the same canvas at the camera's own scale, the painted land fading into it, a tap that travels, M's glide out
-// and home, Show on map, the Legend, and the picture kept up as you learn more land.
+// and home, Show on map, the Legend, the country's kept pictures of the painted land, and the paper kept up as you learn more land.
 Kit.suite(({ok})=>{
  const t=T,G=t.G,P=t.P,Z=t.MAPZOOM,C=t.MapCam,SZ=t.STRATEGIC_ZOOM,F=t.CAM_FOLLOW,cv=document.querySelector('canvas'),pn=performance.now,cap0=t.RENDER.cap,home=document.getElementById('camHome');
  const dprD=Object.getOwnPropertyDescriptor(window,'devicePixelRatio');window.requestAnimationFrame=()=>0;
@@ -121,6 +121,18 @@ Kit.suite(({ok})=>{
    legend.click();ok(G.mode==='maplegend'&&G.modal&&t.panel.classList.contains('fmleg')&&!!t.panel.querySelector('.fm-leg')&&!!t.panel.querySelector('.nav [data-nav="close"]')&&!t.panel.querySelector('.nav [data-nav="back"]'),'the Legend: a window in the frame rule, its header, the legend, Close');
    t.frame();const kept=C.afar;t.onEscape();t.frame();ok(kept&&G.mode==='world'&&!G.modal&&C.afar,'Esc closes it; the view stayed where it was');
    back.click();t.frame();ok(G.mode==='quests'&&C.back===null&&C.afar,'the way back opens the window that asked (Quests); the view stays under it');t.closeOver();t.frame();ok(back.hidden&&!home.hidden,'and is offered no more')}
+  // ---- the country: the painted land kept between the painter and the paper
+  {const KC=SZ.country,WA=t.WorldArt,s2=far.filter(s=>s>=1&&s<Z.far).pop(),k=Math.floor(P.y/t.CHUNK)*WA.cols+Math.floor(P.x/t.CHUNK),w={x:P.x+3*TILE,y:P.y+2*TILE};
+   C.glideOn(s2,()=>P,60);const n0=C.moving()&&FV.idle(500)===0&&FV.chunks.size===0;pass(200);
+   const work=n=>{for(let i=0;i<n;i++){WA.idle(40);t.lotWarm(20);t.TownWall.warm(20);FV.idle(500);pass(20);const c=FV.chunks.get(k);if(c&&c.cv&&!c.nc&&!c.stale(performance.now()))return true}return false};
+   ok(n0&&C.s===s2&&C.band()==='country'&&work(600),'resting in the country ('+s2+' device px a game px) the land round you is made into a kept picture, a window at a time ('+FV.wms.toFixed(1)+' ms the last), none while the view glides');
+   const c=FV.chunks.get(k),[X0,Y0,w0,h0]=WA.rect(c.cx,c.cy);pass(40);const on=pix(w);KC.on=false;pass(40);const off=pix(w);KC.on=true;pass(40);
+   ok(c.cv.width===w0&&c.cv.height===h0&&!like(on,off,6)&&c.shown,'it is laid on the paper where you know the land, 1 px a game px ('+on+' over the paper\'s '+off+')');
+   const un={x:3.5*TILE,y:3.5*TILE};ok(like(pix(un),rgb(t.FULLMAP.unknown),70)||!t.seenAt(un.x,un.y)&&!FV.chunks.has(Math.floor(un.y/t.CHUNK)*WA.cols+Math.floor(un.x/t.CHUNK)),'land you never saw: nothing made, still bare paper');
+   ok(FV.landA(2)===1&&FV.landA(1)===1&&near(FV.landA((1+KC.fade)/2),.5,1e-9)&&FV.landA(KC.fade)===0,'drawn whole down to 1 device px a game px, fading out to '+KC.fade+' of it');
+   const at0=c.at,cv0=c.cv;WA.invalidate({x:Math.floor(P.x/TILE),y:Math.floor(P.y/TILE),w:1,h:1});const st=c.stale(performance.now())&&c.cv===cv0;
+   ok(st&&work(600)&&c.at!==at0&&c.cv!==cv0,'the painted land let go there (a building raised, a lair cleared): the picture made again, the old one shown meanwhile');
+   KC.on=false;ok(FV.idle(500)===0&&FV.landA(2)===0,'STRATEGIC_ZOOM.country off: nothing made, the paper alone');KC.on=true}
   // ---- the picture kept up as you learn more land
   {const p=FV.pics[1],S0=t.seenArr(),u=1/p.cv.tpp,tx=Math.floor(P.x/TILE)+40,ty=Math.floor(P.y/TILE),g=p.cv.getContext('2d'),a=[...g.getImageData((tx+.5)*u,(ty+.5)*u,1,1).data].slice(0,3),tick=(0,eval)('seenTick');pass(K.remake+60);
    for(let y=ty-3;y<=ty+3;y++)for(let x=tx-3;x<=tx+3;x++)S0[y*t.MW+x]=1;(0,eval)('seenTick+=49');pass(20);

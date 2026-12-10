@@ -11,7 +11,7 @@ Kit.suite(({ok,info})=>{
  ok(passes.join()==='scene,movers,sky,light,over,mini'&&runs.join()===passes.join(),'the passes, bottom to top, each its layers together: '+passes.join(', '));
  ok(names.every(n=>typeof F[n]==='function')&&new Set(names).size===names.length&&L.every(l=>Object.keys(l).every(k=>['name','pass','when'].includes(k))&&(!l.when||typeof l.when==='function')),
   'every layer of the table is a method of the frame, none twice, each a name, a pass and at most a when ('+names.length+': '+names.join(', ')+')');
- {const own=Object.getOwnPropertyNames(F).filter(n=>!['constructor','draw','pass'].includes(n)),stray=own.filter(n=>!names.includes(n));
+ {const own=Object.getOwnPropertyNames(F).filter(n=>!['constructor','draw','scene','pass'].includes(n)),stray=own.filter(n=>!names.includes(n));
   ok(!stray.length,'the frame has no layer the table does not order'+(stray.length?': '+stray.join(', '):''))}
  // ---- a frame: every layer once, in the table's order; the scene's into the kept scene, the rest not
  const wrap=(fn)=>{const keep={};for(const n of names){keep[n]=F[n];F[n]=function(){return fn(n,()=>keep[n].call(this),this)}}return()=>{for(const n of names)F[n]=keep[n]}};

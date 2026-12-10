@@ -1,6 +1,6 @@
 # Strategic zoom: one map, from the street to the realm
 
-Status: **being built** (2026-12-10). The owner: "Can you design the strategic map zoom out and zoom in seamlessly?", then "Go with your recommendations": §9's five answers are the recommended ones. Built so far: step 0 (measured, below), step 1 (`world/worldcamera.js` `WorldCamera`: the camera behind one class) , step 2 (the march: §11) and step 3 (the realm: §11). Still to build: step 4 (the country's kept pictures).
+Status: **built** (2026-12-10). The owner: "Can you design the strategic map zoom out and zoom in seamlessly?", then "Go with your recommendations": §9's five answers are the recommended ones. Built: step 0 (measured, below), step 1 (`world/worldcamera.js` `WorldCamera`: the camera behind one class), step 2 (the march: §11), step 3 (the realm: §11), step 4 (the country: §11) and step 5 (`tests/strategiczoom.js`, `prototype/README.md`). Every fingerprint held (worldprint seed 1, the battle suites and aishare, rts seeds 1, 2 and 44).
 
 ## 1. Today
 
@@ -142,3 +142,15 @@ Each step can ship alone.
 - **Not as designed:** no ring and no hover card afar (a tap travels); M again goes home, not back to where the view was; a patch has square realm edges until the next whole making; the full-map window stays for the tests' fixed view (`MapCam.live()` false).
 - **The switch:** `STRATEGIC_ZOOM.realm` off ends the zoom with the march.
 - **Tests:** `tests/strategiczoom.js`, "the map from afar".
+
+### Step 4: the country (2026-12-10)
+
+- **Measured first** (a probe in the real view, this server, not slowed): the frame's scene pass run for a window of the map (`render.js` `WorldFrame#scene`, split from `draw` for it) costs 16 to 40 ms for 512 game px once the buildings' and walls' pictures exist; the first time near a town 344 ms and 2.6 s, nearly all of it the walls and buildings made on the spot. A window of 256 costs 11 ms, of 128 6 ms. Made at the march's fine px (2) and shrunk to 1 px a game px it keeps the trees; made at 1 px the trees are missing (the painter keeps them apart from the ground only at fine px).
+- **As built** (`gfx/farview.js`): `ChunkFrame` is the frame's scene pass for a window, its ground the painted chunks as they are, nobody on it (`everyone` empty). `FarChunk` is one chunk's picture: made a window at a time (`STRATEGIC_ZOOM.country.win`, 256; `phoneWin` 128) into a canvas of its own and shown once whole; first the holdings within `reach` px have their buildings and walls made (`gfx/structures.js` `lotWarmOne`, `world/townwalls.js` `TownWall.unready`, `ahead`: split from `lotWarm` and `TownWall.warm`), one a call, and the painted chunks under and round it asked of the painter (`WorldArt` queue). One chunk at a time: the painter keeps 16 chunks (10 on a phone), and several pictures asking at once pushed each other's out.
+- **When:** `FarView.idle` in the frame's spare time (`main.js` `paintIdle`), only while the view rests in the country (not moving, 1 device px a game px or nearer), the chunks in view first, nearest the middle, then a ring. At most `cap` kept (64; 24 on a phone, 1 MB each), the farthest let go.
+- **Shown** (`FarChunk#view`) only where you know the land: masked by what you know, a tile's edge soft, brought up to date when you learn more. Drawn whole down to 1 device px a game px, fading out to `country.fade` of it; a whole device px each so the pictures meet with no seam.
+- **Kept fresh:** made again when the painter lets that land go (`WorldArt.forget`, `invalidate`: a building raised, a lair cleared), when a realm's land changes (`landVer`), or after `stale` ms (two minutes: fields, damage, the season).
+- **On it:** holdings whose buildings show are named only; a party in sight is a banner in its colours with its men's count (`FarView.banner`, `country.flag`); crossings drawn in need no mark.
+- **Cost** (the probe): 8 pictures made in about 30 s in a test page, where the painter has no workers (in play its workers paint); the longest window 13 to 20 ms; a frame 0.1 to 2 ms.
+- **Not as designed:** the weather and the night are not on the pictures (a map's daylight). The painter's chunks the pictures ask for can push out those round you; they are painted again when you come back. A picture is softer than the march (made fine and shrunk).
+- **Tests:** `tests/strategiczoom.js`, "the country".

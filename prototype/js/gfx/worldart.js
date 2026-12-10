@@ -840,14 +840,14 @@ const WorldArt={
   // (a chunk painted at the scene's resolution: its work (ms) eased into what one costs (est))
   learn(j){if((j.rec.fine||1)>=(typeof paintRes==='function'?paintRes():1))this.est=this.est?this.est+(j.spent-this.est)*ART_PACE.learn:j.spent},
   invalidate(r){ArtWorkers.stale(!r);this.plan=null;CLEAR=null;this.minis={};this.decks.clear();this.queue=[];for(const j of [...this.jobs.values(),...this.quick.values()])this.recycle(j.rec.cv);this.jobs.clear();this.quick.clear();
-    if(!r){ArtKeep.reset();for(const c of this.chunks.values())this.recycle(c.cv);this.chunks.clear();this.full=null;this.dirty.clear();this.cnt.clear();return}
+    if(!r){if(typeof FarView!=='undefined')FarView.forget();ArtKeep.reset();for(const c of this.chunks.values())this.recycle(c.cv);this.chunks.clear();this.full=null;this.dirty.clear();this.cnt.clear();return}
     this.forget(r.x*TILE-this.REACH*TILE,r.y*TILE-this.REACH*TILE,(r.x+r.w+this.REACH)*TILE,(r.y+r.h+this.REACH)*TILE)},
   // a lot placed, taken away or its model changed (lots.js relot): the plan kept (its ground kept clear of the land's nature) and only
   // the chunks its yard reaches painted again (a chunk's window reaches PX.WN_APRON past it)
   relot(l){ArtKeep.relot(l);if(ArtWorkers.list.length&&this.live()){const s=lotSig();if(s!==this.lsig){this.lsig=s;this.plan=null}}if(this.plan)this.plan.clear.fill(l.x*TILE-2,l.y*TILE-2,l.n*TILE+4,l.n*TILE+4);if(!this.chunks.size&&!this.jobs.size&&!this.full)return;
     const a=PX.WN_APRON+1;this.forget(l.x*TILE-a,l.y*TILE-a,(l.x+l.n)*TILE+a,(l.y+l.n)*TILE+a)},
   // (the chunks meeting the rect x0..x1, y0..y1 (px) let go, any being painted too, and marked to paint again in the whole picture)
-  forget(x0,y0,x1,y1){
+  forget(x0,y0,x1,y1){if(typeof FarView!=='undefined')FarView.forget(x0,y0,x1,y1);// (the country's pictures of it made again too: gfx/farview.js)
     for(let cy=Math.max(0,Math.floor(y0/CHUNK));cy<=Math.min(this.rows-1,Math.floor((y1-1)/CHUNK));cy++)for(let cx=Math.max(0,Math.floor(x0/CHUNK));cx<=Math.min(this.cols-1,Math.floor((x1-1)/CHUNK));cx++){
       const k=cy*this.cols+cx,c=this.chunks.get(k),j=this.jobs.get(k),q=this.quick.get(k);if(c){this.chunks.delete(k);this.recycle(c.cv)}if(j){this.jobs.delete(k);this.recycle(j.rec.cv)}if(q){this.quick.delete(k);this.recycle(q.rec.cv)}if(this.full)this.dirty.add(k);ArtWorkers.forgot(k);ArtKeep.forgot(k)}},
   whole(){const W=MW*TILE,H=MH*TILE;if(this.full&&(this.full.width!==W||this.full.height!==H))this.full=null;

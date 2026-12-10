@@ -407,9 +407,10 @@ const WORLD_ENT={
   loot:'something to take: its outline shown where it is hidden',
   id:'who it is (the thing itself): for a test or a pick to find its entry'};
 class WorldFrame{
-  constructor(){
+  // (at: a window of the map whose scene alone is made, its corner in game px (gfx/farview.js FarChunk): nothing of the frame's own done)
+  constructor(at){
     // (the camera to 1/VS px: G.cam, set by the map's camera (world/worldcamera.js); cam its whole pixels, the rest (fx, fy) the shift of everything drawn on the screen)
-    reveal();FIGURES.frame();const V=vis(),C=G.cam;if(!B?.world)MapCam.place();
+    if(!at){reveal();FIGURES.frame()}const V=vis();if(!at&&!B?.world)MapCam.place();const C=at||G.cam;
     const cam={x:Math.floor(C.x),y:Math.floor(C.y)},fx=C.x-cam.x,fy=C.y-cam.y,scr=ctx,low=memCv(),hi=VS>1,ents=[];let nPlace=0;
     // (in a fight on the map: what stands kept from a frame before while it still holds, FightSnap)
     const now=performance.now(),sk=FightSnap.keyOf(cam,low),snap=FightSnap.fresh(sk,now),fight=FightSnap.live(),cut=RingCut.on();
@@ -417,7 +418,14 @@ class WorldFrame{
   }
   // (a pass's layers in the table's order, each while it holds and on its own: drawSafe)
   pass(k){for(const l of WORLD_LAYERS)if(l.pass===k&&(!l.when||l.when(this)))drawSafe(()=>this[l.name]())}
-  draw(){const {cam,low,scr,hi,snap,fx,fy}=this;
+  draw(){const {low,fx,fy}=this;this.scene();
+    // onto the screen, shifted by the camera's fraction, as is everything over it up to the minimap
+    ctx.drawImage(low,-fx,-fy,low.width/low.r,low.height/low.r);ctx.save();ctx.translate(-fx,-fy);
+    this.pass('movers');this.pass('sky');this.pass('light');this.pass('over');
+    ctx.restore();this.pass('mini')
+  }
+  // (the scene: all that the pass scene draws, into the frame's kept canvas (memCv) in game px)
+  scene(){const {cam,low,scr,hi,snap}=this;
     // what stands, into the scene in game pixels (memCv: its extra pixel each way counted in VW, VH while it is drawn)
     ctx=low.getContext('2d', { willReadFrequently: true });ctx.setTransform(1,0,0,1,0,0);if(!snap)ctx.clearRect(0,0,low.width,low.height);if(low.r>1){ctx.setTransform(low.r,0,0,low.r,0,0);ctx.imageSmoothingEnabled=false}if(hi){VW++;VH++}// (its transform reset each frame: nothing drawn into it can leave a shift that piles up)
     WorldFlags.begin(cam);EnemyDifficulty.anchors.clear();IndividualHealth.anchors.clear();
@@ -425,10 +433,6 @@ class WorldFrame{
     viewSeen(cam);// (what of the view you see, remember or never saw: fog.js VIEW_SEEN)
     this.pass('scene');
     this.nPlace=TXTQ.length}finally{WorldFlags.collect=false;ctx=scr;if(hi){VW--;VH--}}
-    // onto the screen, shifted by the camera's fraction, as is everything over it up to the minimap
-    ctx.drawImage(low,-fx,-fy,low.width/low.r,low.height/low.r);ctx.save();ctx.translate(-fx,-fy);
-    this.pass('movers');this.pass('sky');this.pass('light');this.pass('over');
-    ctx.restore();this.pass('mini')
   }
   // ---- scene
   /* ground. The painted land: the chunks in view (worldart.js WorldArt.draw: the land, its water, roads and all that is painted once and

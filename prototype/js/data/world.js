@@ -44,6 +44,11 @@ const WORLD_VIEW={fine:2,build:.5,house:1,sites:{shrine:2},zoom:2,phoneZoom:1.5,
      seat (its plate, its ink by level, the lock where its gate refuses you); dot: a party's (CSS px a unit of its map dot, the
      least, its ink; glyph: a boss's or an encounter's, CSS px);
      goal: where you are going (its ring CSS px, ink); you: your mark (CSS px across, its fill, ring and ink, a pulse's s).
+   country: the painted land kept between the painter and the paper (gfx/farview.js FarChunk): made a window of win game px square
+     at a time (phoneWin on a phone), cap pictures kept (phoneCap), the holdings within reach px of a window made ready first,
+     only from min ms of the frame's spare time; a picture made again after stale ms; drawn whole down to 1 device px a game px,
+     fading out to fade of that; flag: a party's banner (its cloth's w and h, its pole's height, CSS px, the ink; n: its men's
+     count, CSS px, fill, halo).
    force: a test's: in the tests' fixed view too */
 const STRATEGIC_ZOOM={on:true,force:false,area:{phone:100e3,desk:600e3},glide:220,settle:160,home:.12,leap:3,redraw:140,wheel:.01,rest:180,
   bands:['street','march','country','realm'],draws:{tracks:'street',folk:'street',watch:'street',life:'street'},
@@ -52,6 +57,7 @@ const STRATEGIC_ZOOM={on:true,force:false,area:{phone:100e3,desk:600e3},glide:22
     name:{px:11,big:12,ink:'#3b2612',halo:'#ead8ae',unk:'#6e5a40'},cross:[2,5,{bridge:'#e6d4a8',ford:'#c9b27c',ferry:'#7a4e2a'}],prov:{bg:'rgba(58,38,18,.78)',col:['#ecdcb4','#e8d27a','#f0a050','#ff7a6a'],lock:'#e8b94a'},
     dot:{u:1.6,min:2.2,ink:'#3b2612',glyph:14},goal:{r:5,ink:'#3b2612'},
     you:{d:12,fill:'#a3241a',ring:'#f3e2b8',ink:'#3b1a0e',pulse:1.2}},
+  country:{on:true,win:256,phoneWin:128,cap:64,phoneCap:24,reach:400,min:3,stale:120000,fade:.8,flag:{w:9,h:6,pole:13,ink:'#2a1a0c',n:[9,'#f3e2b8','#2a1a0c']}},
   keep:['world','esc','char','skills','inv','petpage','perk','journal','quests','help','fullmap','maplegend']};
 /* the map painted round you as you play (gfx/worldart.js WorldArt; the owner, 2026-11-18: "after i walk my character to new areas it
    seems to have long load time"): a chunk takes a second or more to paint (several on a phone), so in play none is painted whole in
