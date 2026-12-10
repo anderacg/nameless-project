@@ -279,11 +279,37 @@ function lotFits(t,x,y,n,rule,gap){
   // be walked to: Brinewatch's smithy, its door on the bay)
   if(gap==='row'&&n>1&&LOT_GRID.on&&LOT_GRID.lane){for(let i=0;i<n;i++)for(const Y of [y-1,y+n]){const id=occAt(x+i,Y);if(id>0&&lotBuilt(LOT[id]))return false}
     const g=tAt(x+(n>>1),y+n);if(g===T_WATER||g===T_FORD||g===T_MOUNT)return false}
+  // (a walled holding's own: on its centre's bank, room for its wall between it and the water, lotDry)
+  if(gap==='row'&&lotDry(t)&&!lotBank(t,x,y,n))return false;
   // a house cleared in the woods: two wooded tiles in and round it; a place of work: what its land holds (landFits)
   if(rule==='forest'&&woods(x,y,n)<2||E&&!landFits(t,x,y,n,rule))return false;
   for(let j=-LOT_BROOK;j<n+LOT_BROOK;j++)for(let i=-LOT_BROOK;i<n+LOT_BROOK;i++)if(brookAt(x+i,y+j))return false;
   return true;
 }
+/* (a walled holding's buildings by the water (the owner, 2026-12-10, of Brinewatch's wall across its inlet: "wall should never
+   cross the rivers"; world/townwalls.js TOWN_WALL.dryOnly): each of its own (its houses, its inner works, their small things)
+   on its centre's bank (ownBank: walked to with no crossing taken), within its dry box (lotDryBox), so its wall stands on dry
+   land round them all; the water outside it. A planned one's: its plan's slots as they are, its curtain's line dry already
+   (world/castleplan.js CastlePlan#cost). Its works outside as before) */
+const lotDry=t=>typeof TOWN_WALL!=='undefined'&&TOWN_WALL.dryOnly&&wallOf(t)>0;
+function lotBank(t,x,y,n){if(CastlePlan.of(t))return true;const b=lotDryBox(t);if(x<b.x0||y<b.y0||x+n-1>b.x1||y+n-1>b.y1)return false;
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(!ownBank(t,x+i,y+j))return false;
+  return true}
+/* (a walled holding's dry box: grown from its centre's a tile a side at a time, each side while the room past it for a yard and
+   its wall (TOWN_WALL.pad and a tile) holds no water nor a ford (but a pond's, TOWN_WALL.dry.pool tiles at most: lotPool),
+   SETTLEMENT.size tiles a side at most; the tiles its own buildings may stand on, its ring round them on dry land. The water
+   never moves: kept a holding (lotBoxes)) */
+const lotBoxes=new WeakMap();
+function lotDryBox(t){const k=t.tx+','+t.ty,o=lotBoxes.get(t);if(o&&o.k===k)return o.b;const c=centreBox(t),[pn,pe,ps,pw]=TOWN_WALL.pad,P=[pn,pe,ps,pw],most=SETTLEMENT.size[t.kind]||30,
+    wet=(x0,y0,x1,y1)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){if(x<1||y<1||x>=MW-1||y>=MH-1)return true;const q=tiles[y*MW+x];if((q===T_WATER||q===T_FORD)&&!lotPool(y*MW+x))return true}return false};
+  const b={x0:c.x,y0:c.y,x1:c.x+c.n-1,y1:c.y+c.n-1},go=[1,1,1,1];
+  for(let more=true;more;){more=false;for(let s=0;s<4;s++){if(!go[s])continue;const d=P[s]+2,q=s===0?[b.x0-P[3]-1,b.y0-d,b.x1+P[1]+1,b.y0-d]:s===1?[b.x1+d,b.y0-P[0]-1,b.x1+d,b.y1+P[2]+1]:s===2?[b.x0-P[3]-1,b.y1+d,b.x1+P[1]+1,b.y1+d]:[b.x0-d,b.y0-P[0]-1,b.x0-d,b.y1+P[2]+1];
+      if((s&1?b.x1-b.x0:b.y1-b.y0)+1>=most||wet(...q)){go[s]=0;continue}if(s===0)b.y0--;else if(s===1)b.x1++;else if(s===2)b.y1++;else b.x0--;more=true}}
+  lotBoxes.set(t,{k,b});return b}
+// (water tile v one of a pond's: its body TOWN_WALL.dry.pool tiles at most, side by side)
+function lotPool(v){const N=TOWN_WALL.dry.pool,seen=new Set([v]),q=[v],wet=i=>tiles[i]===T_WATER||tiles[i]===T_FORD;
+  for(let a=0;a<q.length;a++){const i=q[a],x=i%MW;for(const j of [x>0?i-1:-1,x<MW-1?i+1:-1,i-MW,i+MW])if(j>=0&&j<MW*MH&&!seen.has(j)&&wet(j)){if(q.length>=N)return false;seen.add(j);q.push(j)}}
+  return true}
 // the best free place for an n x n lot between rmin and rmax tiles of the middle of the holding's centre (a 64 or 128 px
 // centre's: the town rings it, centreMid), or of its own tile (o.gate: an outer work, its workers' way from the gate): near, by a
 // little chance, and

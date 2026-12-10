@@ -267,7 +267,21 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   //  field_win 29808af7, field_loss 55be19f1, retreat_away b153f3e5, retreat_caught 124c7884, carried_retreat 59f4f9b6, tournament_win
   //  aed93b18, tournament_loss a8c55aa8, siege_win 67a22594, siege_loss 02195ec0, lord_win 83efe0ae, lord_loss 82859d4b, monster_win
   //  8b112ce7, auto_win 703c81f7, auto_loss 5f44103d, auto_resolve d7b0ced7)
-  const REC={field_win:'9d585dfe',field_loss:'0ba470a7',retreat_away:'3a5220b8',retreat_caught:'207c2059',carried_retreat:'046dae5f',tournament_win:'f9640ec5',tournament_loss:'8defa227',siege_win:'04fe1d96',siege_loss:'5bb2c36f',lord_win:'ff2aed4f'/* (re-recorded 2026-11-01, on purpose: a lord you do not know changes his mind quietly (relations.js Relations.change; the owner: "I randomly get to know lords that I'm not even met yet"), so the beaten lord's “thinks less of you” is no longer in the log. Proof: that guard taken out gives fd9d15a9 again. Was fd9d15a9) */,lord_loss:'7cc72e5a',monster_win:'a9ce52f9',auto_win:'d518ff4b',auto_loss:'5f13f406',auto_resolve:'3655ab31'};
+  // (re-recorded 2026-12-10 again, on purpose, on Linux Chromium,
+  //  none for a battle rule: walls never on water. Leave: the owner's brief of 2026-12-10, "First, dont spawn holding like this,
+  //  wall should never cross the rivers", with these re-records allowed where the rule moves them. Re-recorded: its 15 cases that
+  //  no longer gave the recorded value, each to the value it gives on this world. The reason: a walled holding stands where its
+  //  ring's room is dry (world/worldplace.js PLACE_DRY: on the classic world Ashford, Saltmere, Brinewatch, Karn Hold, Highmoor and
+  //  others move a few tiles), its buildings on its centre's bank (world/lots.js lotBank) and its ring's sides where the line holds
+  //  no water (world/mapplan.js dryOff, TOWN_WALL.dryOnly), a band's camp further off a walled one; so the holdings, their roads,
+  //  works and the land claimed move, and these fights begin on that world. No battle rule changed. Checked: with TOWN_WALL.dryOnly
+  //  and PLACE_DRY.on false every case gives its value as recorded before. Measured twice, the same. rts on seeds 1, 2 and 44 held.
+  //  Each, old to new: field_win 9d585dfe to c7cc91a5; field_loss 0ba470a7 to b51dd865; retreat_away 3a5220b8 to c30d7ce1;
+  //  retreat_caught 207c2059 to bb68d04a; carried_retreat 046dae5f to 7bd55cb0; tournament_win f9640ec5 to 3bb86ae8;
+  //  tournament_loss 8defa227 to 35f50cbc; siege_win 04fe1d96 to 62be73bb; siege_loss 5bb2c36f to f87f9ab6; lord_win ff2aed4f to
+  //  3589f603; lord_loss 7cc72e5a to b2e447b5; monster_win a9ce52f9 to 3ab41420; auto_win d518ff4b to 9cc1ab05; auto_loss 5f13f406
+  //  to 1eff687e; auto_resolve 3655ab31 to 1e3cc82a.)
+  const REC={field_win:'c7cc91a5',field_loss:'b51dd865',retreat_away:'c30d7ce1',retreat_caught:'bb68d04a',carried_retreat:'7bd55cb0',tournament_win:'3bb86ae8',tournament_loss:'35f50cbc',siege_win:'62be73bb',siege_loss:'f87f9ab6',lord_win:'3589f603'/* (re-recorded 2026-11-01, on purpose: a lord you do not know changes his mind quietly (relations.js Relations.change; the owner: "I randomly get to know lords that I'm not even met yet"), so the beaten lord's “thinks less of you” is no longer in the log. Proof: that guard taken out gives fd9d15a9 again. Was fd9d15a9) */,lord_loss:'b2e447b5',monster_win:'3ab41420',auto_win:'9cc1ab05',auto_loss:'1eff687e',auto_resolve:'1e3cc82a'};
   // (field_loss and auto_loss re-recorded 2026-11-11, on purpose: a band strips you as it takes you (world/captivity.js CAPTIVITY.band.strip,
   //  ca9d60c; the owner: "when you captured by bandits normally you'll lose all your golds or inventories"): your gold in these two is the
   //  quarter you hid, 50 of 200, the rest and your spare gear taken (took). Were field_loss e6c2d381, auto_loss 918cfb3d; checked: with

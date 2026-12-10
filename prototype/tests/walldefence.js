@@ -10,15 +10,19 @@ Kit.suite(({ok,info})=>{
  const live=u=>u.hp>0&&!u.rout&&!u.left,d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),kill=u=>{u.hp=0;t.Actor.of(u).wound(999,1,'blunt',null,true)};
  try{
   set([true,true,true,true,true]);Kit.begin('soldier',1);Kit.clear();Kit.world();{const r=t.partyRoster(P);r.add('hum_foot',8);r.add('archer',4)}t.Router.holdings();
-  const h=t.TOWNS.find(z=>z.owner&&z.owner!=='player'&&z.walled()&&t.wallOf(z)>=2&&t.TownWall.of(z)&&t.TownWall.of(z).plan.gates.some(g=>g.side==='S')),ring=t.TownWall.of(h),p=ring.plan;
-  t.Timed.of(P,'hostile').extend(h.owner,60);
-  const gs=p.gates.find(g=>g.side==='S'),[gx,gy]=p.px(gs.x+gs.w/2,gs.y+gs.h/2);
+  // (the ring and the side stormed, SD: below, the first whose garrison stands at every kind of post these checks ask of it)
+  const hs=t.TOWNS.filter(z=>z.owner&&z.owner!=='player'&&z.walled()&&t.wallOf(z)>=2&&t.TownWall.of(z)).sort((a,c)=>!!t.TownWall.of(a).plan.plan-!!t.TownWall.of(c).plan.plan);
+  let h=hs[0],SD='S';
   // (an assault on z's gate on side sd (its plan's), from before it; no engines: no stretch brought down but by the test)
-  const assault=(z=h,sd='S')=>{const q=t.TownWall.of(z).plan,g=q.gates.find(o=>o.side===sd),[ax,ay]=q.px(g.x+g.w/2,g.y+g.h/2),[ox,oy]=t.WG_OUT[sd];delete z.scar;z.gar=30;t.Timed.of(P,'hostile').extend(z.owner,60);Kit.world();Kit.goTo(ax+ox*56,ay+oy*56);
+  const assault=(z=h,sd=SD)=>{const q=t.TownWall.of(z).plan,g=q.gates.find(o=>o.side===sd),[ax,ay]=q.px(g.x+g.w/2,g.y+g.h/2),[ox,oy]=t.WG_OUT[sd];delete z.scar;z.gar=30;t.Timed.of(P,'hostile').extend(z.owner,60);Kit.world();Kit.goTo(ax+ox*56,ay+oy*56);
     P.siege={town:z.name,days:9};G.bes=z;G.mode='besiege';t.startAssault(z,'siege');Kit.engage();const b=B();b.auto=false;b.paused=false;b.works.engines.length=0;return b};
   const ringBy=f=>t.TOWNS.find(z=>z.owner&&z.owner!=='player'&&z.walled()&&t.wallOf(z)>=2&&t.TownWall.of(z)&&f(t.TownWall.of(z).plan)),ang=(a,c)=>Math.abs(Math.atan2(Math.sin(a-c),Math.cos(a-c)));
   const done=()=>{t.B=null;t.fieldDone();P.siege=null;Kit.world()};
   const run=(b,s,f)=>{for(let i=0;i<s*20&&!b.over;i++){t.battleStep(.05);if(f&&f())return true}return false};
+  // (its tower tops, its walk and a room's slits manned: a ring of no plan's and its south side first. Walls never on water (the
+  // owner, 2026-12-10: "wall should never cross the rivers") moved Ashford, whose south side this was, to dry ground and a plan)
+  pick:for(const z of hs)for(const sd of 'SEWN'){if(!t.TownWall.of(z).plan.gates.some(g=>g.side===sd))continue;const ks=new Set(assault(z,sd).works.gar.sq.map(q=>q.kind));done();if(['tower','walk','room'].every(k=>ks.has(k))){h=z;SD=sd;break pick}}
+  const ring=t.TownWall.of(h),p=ring.plan;
   let b=assault(),w=b.works,W=w.gar,k=w.n*w.cs;
   ok(w instanceof t.RingWorks&&W instanceof t.WallGarrison&&W.sq.length>4,'the assault on '+h.name+': its garrison in '+W.sq.length+' squads ('+[...new Set(W.sq.map(q=>q.kind))].join(', ')+'), each a group of its own its captain leaves to it ('+W.sq.every(q=>q.g.post&&q.g.order==='hold')+')');
   const them=b.units.filter(u=>u.team!==0&&live(u)),sq=k=>W.sq.filter(q=>q.kind===k),men=q=>W.live(q),posted=W.sq.filter(q=>q.pts);

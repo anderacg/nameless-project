@@ -299,8 +299,9 @@ class CityPlan{
   within(line){const {x0,y0,x1,y1}=this.box,e=line?1:0,o=[],h=(x,y)=>this.holds(x,y);
     for(let y=y0-e;y<=y1+e;y++)for(let x=x0-e;x<=x1+e;x++)if(h(x,y)||line&&[-1,0,1].some(j=>[-1,0,1].some(i=>h(x+i,y+j))))o.push(y*MW+x);return o}
   // (a tile of its line on a quay side, its cut corners' too, in the water or within row open tiles of it: open to the water,
-  // no wall stands there (world/mapplan.js lay); its wall on dry land on that side stays)
-  onQuay(v){if(!this.quays.length)return false;const b=this.box,x=v%MW,y=(v-x)/MW,d=[b.y0-y,x-b.x1,y-b.y1,b.x0-x],m=Math.max(...d),q=this.row.open||0;
+  // no wall stands there (world/mapplan.js lay); its wall on dry land on that side stays. TOWN_WALL.dryOnly: none, its wall
+  // stands along its quay side on the bank, the water outside it (the owner, 2026-12-10: "wall should never cross the rivers"))
+  onQuay(v){if(!this.quays.length||TOWN_WALL.dryOnly)return false;const b=this.box,x=v%MW,y=(v-x)/MW,d=[b.y0-y,x-b.x1,y-b.y1,b.x0-x],m=Math.max(...d),q=this.row.open||0;
     if(!this.quays.some(s=>d[s]>=m-1))return false;
     for(let j=-q;j<=q;j++)for(let i=-q;i<=q;i++){const k=tAt(x+i,y+j);if(k===T_WATER||k===T_FORD)return true}
     return false}

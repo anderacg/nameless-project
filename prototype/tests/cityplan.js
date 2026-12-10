@@ -134,7 +134,8 @@ Kit.suite(({ok:OK,info})=>{
    ok(seen.length>=land/2,seen.length+' of the '+land+' cities by land over the four worlds have a plan (the rest: wet, a mountain’s rock, or a road the plan gives no gate)');
    // (the land's cuts, CityPlan.banks: a corner cut deeper than the seed's cuts go, along a stream or rock in it)
    const deep=seen.filter(({p})=>p.cuts.some(c=>c>2*Math.max(...K[p.key].cuts)+1));
-   ok(deep.length>=1,deep.length+' with a corner cut along the land, past the seed’s cuts: '+deep.map(({z,p})=>z.name+' '+p.cuts.join('/')).join(', '));
+   // (none needed where no city's ring stands by the water: TOWN_WALL.dryOnly, the owner, 2026-12-10: "wall should never cross the rivers")
+   ok(deep.length>=1||X.dryOnly,deep.length+' with a corner cut along the land, past the seed’s cuts: '+deep.map(({z,p})=>z.name+' '+p.cuts.join('/')).join(', '));
    const rows=new Set(seen.map(o=>o.p.key));info('rows over the four worlds: '+seen.map(o=>o.z.name+' '+o.p.key).join(', '));
    ok(rows.size>=2,'laid out by '+rows.size+' rows ('+[...rows].join('')+'): the land’s and its culture’s (CastlePlan.choose)');
    ok(kinds.size>=2&&wd.size>=2&&cuts.size>=3,seen.length+' plans: '+kinds.size+' sizes ('+[...kinds].join(' ')+'), the citadel at '+wd.size+' corners, '+cuts.size+' sets of cut corners')}

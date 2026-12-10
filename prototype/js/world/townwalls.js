@@ -28,6 +28,16 @@
    and out; the cost on its line of a tile of water, of a bridge more (no gate stands on one), of one within it (pond), of a house or inner work left out, of a tile built on, of one a road runs
    along (near a tile of water's: no wall stands on a road, so a hole in it) (more than water's: no wall stands on a road, a hole in it), of each tile its sides move; least: its plan's size it may shrink to, off the water (a share), small: the cost of each
    tile a side is under its plan's size; grow: the tiles a side it moves may grow by to hold its buildings again, else it stays.
+   dryOnly (the owner, 2026-12-10, of Brinewatch's curtain straight across its inlet: "First, dont spawn holding like this, wall
+   should never cross the rivers"): no wall stands on water, a river's, a ford's, a lake's or the sea's: its curtain, its
+   towers, its gates and its wards' walls. Its sides are set where its line holds none (dry never: a tile of water on it, so any
+   dry box before a wet one); tight: the share of its plan's size it may shrink to for that; none such with its centre's bank's
+   buildings in it: its centre's own box, hug tiles round it at the least, as dry as it lies, those across the water left
+   outside. A water tile still on its line stands no wall (an open side to the water, the last resort). pool: a pond of so
+   many tiles at most is no bank to its buildings (world/lots.js lotDryBox: Saltmere's houses kept to a third of its people by
+   a one-tile pond), its line led round it. A castle's or a city's plan as dry (world/castleplan.js
+   CastlePlan#cost), a river town's quay side walled on its bank (world/cityplan.js onQuay), a walled holding's buildings on
+   its centre's bank and off the water (world/lots.js lotFits), and its place dry (world/worldplace.js PLACE_DRY). Off: as before
    moat (the owner, 2026-12-07: "build a moat ... Dont fix to these holdings just randomly select"; MapPlan#ditch): a ring of
    these walls or better (wall: 2 stone) has one round it by a hash of its place (salt) under share; off: none. width: its water,
    tiles out of its wall (the owner, 2026-12-10: "Moat should be wider"; 0: none); join: the most tiles of dry country between it
@@ -52,7 +62,7 @@
    whose walk in is over round times the straight way and more tiles gets a postern, gap tiles from any other way, where it
    leaves at most save of that walk; reach: how far from the rim the walks are measured (tiles); off: none */
 const TOWN_WALL={on:true,fences:false,span:9,gates:{fort:{main:1,pri:0,postern:1},castle:{main:1,pri:0,postern:1},city:{main:4,pri:1,postern:0},other:{main:2,pri:1,postern:0}},
-  round:{off:1,from:5,out:.2,reach:12,seek:40,turn:.4,road:.6},foot:{round:2,more:3,save:.7,gap:6,reach:24},pad:[1,1,2,1],land:2,grow:6,apart:4,bend:5,byGate:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3,deck:true,diag:true,oct:.29,stand:{water:true,rock:true},hold:3,clip:7,wet:3,rise:{wall:20,tower:52,side:3,foot:4},dry:{in:16,out:3,water:100,bridge:600,pond:1,lot:6,built:1000,road:90,size:.05,least:.7,small:8,grow:2},moat:{wall:2,share:.4,salt:9127,width:2,join:2,under:10,span:12,bank:3},bank:{reach:.4,line:3,rock:1,pond:1,gain:3,size:.2},step:{long:8,deep:3,share:.25}};
+  round:{off:1,from:5,out:.2,reach:12,seek:40,turn:.4,road:.6},foot:{round:2,more:3,save:.7,gap:6,reach:24},pad:[1,1,2,1],land:2,grow:6,apart:4,bend:5,byGate:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3,deck:true,diag:true,oct:.29,stand:{water:true,rock:true},hold:3,clip:7,wet:3,rise:{wall:20,tower:52,side:3,foot:4},dryOnly:true,dry:{in:16,out:3,water:100,bridge:600,pond:1,lot:6,built:1000,road:90,size:.05,least:.7,small:8,grow:2,never:1e5,tight:.4,hug:1,pool:4},moat:{wall:2,share:.4,salt:9127,width:2,join:2,under:10,span:12,bank:3},bank:{reach:.4,line:3,rock:1,pond:1,gain:3,size:.2},step:{long:8,deep:3,share:.25}};
 /* (the owner, 2026-11-06: "the wall may be based on the holdings as well, if very poor they may start from none; think it like an
    upgrade") a fence: a wattle fence round a holding with no walls (fenceOf: t.fence once set), the first step before a palisade,
    drawn and blocking as a wall is but no wall in a fight (no siege, no defender's level). At the start (fenceStart), by what it

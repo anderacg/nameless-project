@@ -151,11 +151,13 @@ Kit.suite(({ok:OK,info})=>{
    try{K.on=false;const R=t.genWorld(t.classicSettings());Math.random=t.seeded(3);window.requestAnimationFrame=()=>0;t.forgeInstall(R);t.startGame('soldier',t.BGS.soldier);t.G.quietEvents=true}finally{K.on=kon}
    const off=works(),bad=[...on].filter(([n,ks])=>(off.get(n)||[]).some(k=>!ks.includes(k))).map(([n,ks])=>n+' ('+off.get(n).filter(k=>!ks.includes(k)).join(', ')+')');
    ok(on.size>=6&&!bad.length,'no fort or castle has fewer works with its plan than with none ('+on.size+'): '+(bad.join(', ')||'none'))}
-  // ---- strong ground (step 5c): the test world's forts and castles on it, against its generator with PLACE_FORT cover 0 (none moved)
+  // ---- strong ground (step 5c): the test world's forts and castles on it, against its generator with PLACE_FORT cover 0 (none moved);
+  // with its ring's room dry first (PLACE_DRY; the owner, 2026-12-10: "wall should never cross the rivers") a third of them at least:
+  // a river's bend, strong ground, is wet ground for a ring (6 of 14 before, 5 with it)
   {const F=t.PLACE_FORT,c0=F.cover,n=(R,m)=>R.filter(h=>h.kind==='castle'||h.kind==='fort').filter(h=>t.placeCover(m,h.ty*m.w+h.tx)>=1).length;let off=null;
    try{F.cover=0;off=t.genWorld(t.classicSettings())}finally{F.cover=c0}
    const a=n(t.TOWNS,t.WM),b=n(off.holdings,off.map);
-   ok(a>b&&a>=t.TOWNS.filter(h=>h.kind==='castle'||h.kind==='fort').length*.4,'the test world: '+a+' forts and castles on strong ground, '+b+' with none moved (PLACE_FORT cover 0)')}
+   ok(a>b&&a>=t.TOWNS.filter(h=>h.kind==='castle'||h.kind==='fort').length*(t.PLACE_DRY.on?1/3:.4),'the test world: '+a+' forts and castles on strong ground, '+b+' with none moved (PLACE_FORT cover 0)')}
   // ---- other worlds: the same rules (the tests' own world is one seed; -Seed only seeds a suite's dice; &ws=: one more world's seed)
   const ws=new URLSearchParams(location.search).get('ws');
   for(const seed of ['CASTLEPLAN','SECOND KEEP',...(ws?[ws]:[])]){const R=t.genWorld(t.normSettings({preset:'normal',seed}));Math.random=t.seeded(3);window.requestAnimationFrame=()=>0;t.forgeInstall(R);t.startGame('soldier',t.BGS.soldier);t.G.quietEvents=true;

@@ -245,7 +245,21 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   //  85b47adb, accuracy 41741ee0, arc_hit 0a624feb, arc_high_miss f753adca, arc_trees 8b794f78, flat_hit bd696920, magic_splash bd9dce59,
   //  web_hit 32a9017e, flat_trees 963a72c3, expiry_bounds 2d75100e, pause_freeze e6469910, guard 1b8178ef, shot_timing 4969e9b6,
   //  moving_draw 9560f12a)
-  const expected={"reductions":"b3a6a44b","dodge":"39773674","enemy_kill":"66920931","own_losses":"66c8693f","hero_down":"b6e4fef6","companion_down":"45f8522d","lord_losses":"e4596a90","melee":"03d9cb77","spear_follow":"d8866010","heavy_follow":"f13ca28f","sidearm":"5a3a9d9a","launches":"ed538b10","ammunition":"739ffdb1","accuracy":"15f66cbc","arc_hit":"271bdf7a","arc_high_miss":"d8e4ca7e","arc_trees":"dbf239df","flat_hit":"f4380613","magic_splash":"191eb483","web_hit":"92dcbd68","flat_trees":"2fb29d81","expiry_bounds":"89babc19","pause_freeze":"bbab0fff","guard":"e6f1ec90","shot_timing":"9eb1ce1a","moving_draw":"d7c34533"};
+  // (re-recorded 2026-12-10 again, on purpose, on Linux Chromium,
+  //  none for a battle rule: walls never on water. Leave: the owner's brief of 2026-12-10, "First, dont spawn holding like this,
+  //  wall should never cross the rivers", with these re-records allowed where the rule moves them. Re-recorded: its 17 cases that
+  //  no longer gave the recorded value, each to the value it gives on this world. The reason: a walled holding stands where its
+  //  ring's room is dry (world/worldplace.js PLACE_DRY: on the classic world Ashford, Saltmere, Brinewatch, Karn Hold, Highmoor and
+  //  others move a few tiles), its buildings on its centre's bank (world/lots.js lotBank) and its ring's sides where the line holds
+  //  no water (world/mapplan.js dryOff, TOWN_WALL.dryOnly), a band's camp further off a walled one; so the holdings, their roads,
+  //  works and the land claimed move, and these fights begin on that world. No battle rule changed. Checked: with TOWN_WALL.dryOnly
+  //  and PLACE_DRY.on false every case gives its value as recorded before. Measured twice, the same. rts on seeds 1, 2 and 44 held.
+  //  Each, old to new: reductions b3a6a44b to 1cc2dbd6; dodge 39773674 to f84e34b4; own_losses 66c8693f to 94005ddf; hero_down
+  //  b6e4fef6 to 0d7d16a7; lord_losses e4596a90 to 8fb95755; spear_follow d8866010 to e61e37d5; heavy_follow f13ca28f to af1717df;
+  //  arc_hit 271bdf7a to b8c7a8ad; arc_high_miss d8e4ca7e to 375c283d; flat_hit f4380613 to 1b3b85a6; magic_splash 191eb483 to
+  //  2507d986; web_hit 92dcbd68 to 2c8a55f9; flat_trees 2fb29d81 to f0355394; pause_freeze bbab0fff to 3c6938ae; guard e6f1ec90 to
+  //  8e1a85e8; shot_timing 9eb1ce1a to 781127d2; moving_draw d7c34533 to 31891d88.)
+  const expected={"reductions":"1cc2dbd6","dodge":"f84e34b4","enemy_kill":"66920931","own_losses":"94005ddf","hero_down":"0d7d16a7","companion_down":"45f8522d","lord_losses":"8fb95755","melee":"03d9cb77","spear_follow":"e61e37d5","heavy_follow":"af1717df","sidearm":"5a3a9d9a","launches":"ed538b10","ammunition":"739ffdb1","accuracy":"15f66cbc","arc_hit":"b8c7a8ad","arc_high_miss":"375c283d","arc_trees":"dbf239df","flat_hit":"1b3b85a6","magic_splash":"2507d986","web_hit":"2c8a55f9","flat_trees":"f0355394","expiry_bounds":"89babc19","pause_freeze":"3c6938ae","guard":"8e1a85e8","shot_timing":"781127d2","moving_draw":"31891d88"};
   const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
   const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
   const cases=['reductions','dodge','enemy_kill','own_losses','hero_down','companion_down','lord_losses','melee','spear_follow','heavy_follow','sidearm','launches','ammunition','accuracy','arc_hit','arc_high_miss','arc_trees','flat_hit','magic_splash','web_hit','flat_trees','expiry_bounds','pause_freeze','guard','shot_timing','moving_draw'];

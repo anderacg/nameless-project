@@ -8,7 +8,8 @@
    - on a grid of half tiles (S a side, its corner the map's tile (ox, oy)): a wall is half a tile thick, as the buildings are drawn
      at half their plan's size on the map;
    - a ring whole (the owner, 2026-12-06: "make sure there is no gap on walls"): its wall stands in water and on rock
-     (TOWN_WALL.stand; a road's bridge through its line a gate like any), none on a building or a road. A building of the
+     (TOWN_WALL.stand; a road's bridge through its line a gate like any), none on a building or a road. Never on water since
+     2026-12-10 (TOWN_WALL.dryOnly; the owner: "wall should never cross the rivers"): its line set where it holds none. A building of the
      holding in its line is taken inside and the ring laid again (hold, inLine). A side whose line a road runs along is moved
      off it (TOWN_WALL.shift), and one a river runs along too (wet); a square corner a road runs round on the line is cut
      (clip), the road passing outside;
@@ -58,8 +59,10 @@ class MapPlan{
       let cut=P?P.cuts.slice():g>X.grow?0:deep(b);if(!P)b=this.off(b,cut);const h0=this.held,w0=this.wetOut,d=P?b:this.dryOff(b,cut);
       // (set off the water: its corners cut again by its new size, grown again a tile or two till that shape holds its
       // buildings; else where it was (2026-12-06: Elderglen's grew six tiles a side, its cut corners on its neighbours' fields))
-      if(d!==b){let e=d;const ok=q=>!cut||this.has(this.form(q,deep(q)));for(let k=0;k<TOWN_WALL.dry.grow&&!ok(e);k++)e={x0:e.x0-1,y0:e.y0-1,x1:e.x1+1,y1:e.y1+1};
-        if(ok(e)){b=e;if(cut)cut=deep(b)}else{this.held=h0;this.wetOut=w0;this.dry=null}
+      // (dryOnly: grown no wetter than it was set, else its corners square where they hold its buildings so, never back on the water)
+      if(d!==b){let e=d;const D=X.dryOnly,ok=q=>!cut||this.has(this.form(q,deep(q))),up=q=>({x0:q.x0-1,y0:q.y0-1,x1:q.x1+1,y1:q.y1+1});
+        for(let k=0;k<TOWN_WALL.dry.grow&&!ok(e)&&!(D&&MapPlan.wetLine(up(e))>MapPlan.wetLine(d));k++)e=up(e);
+        if(ok(e)){b=e;if(cut)cut=deep(b)}else if(D&&this.has(this.form(d,0))){b=e=d;cut=0}else{this.held=h0;this.wetOut=w0;this.dry=null}
         // (grown so, a side may lie on a road it was moved off before: moved off it again, as its water allows
         // (2026-12-07: Elderglen's west side, two hamlets' track along it for eight tiles, each an open way))
         if(b===e)b=this.off(b,cut,true)}
@@ -224,12 +227,13 @@ class MapPlan{
   // tiles are water and no road runs along it: the wall stands on the bank, not in the river all its length)
   // (dry: off a road only, and on to more water only where that costs less than the road it leaves (TOWN_WALL.dry water, road):
   // after its sides are set off the water, dryOff, and no smaller than that leaves it)
-  off(b,cut,dry){const rd=MapPlan.roads(),need=dry?Math.ceil(this.need*TOWN_WALL.dry.least):this.need,
+  // (dryOnly: never on to more water than its line has)
+  off(b,cut,dry){const rd=MapPlan.roads(),D=TOWN_WALL.dryOnly,need=dry?Math.ceil(this.need*TOWN_WALL.dry[D?'tight':'least']):this.need,
       // (a side's line: [the road's tiles that run along it, the tiles of it built on]; off the map: none will do)
       line=(s,q)=>{let n=0,m=0,wt=0;const ns=s==='N'||s==='S',v=s==='N'?q.y0-1:s==='S'?q.y1+1:s==='W'?q.x0-1:q.x1+1,a0=ns?q.x0-1:q.y0-1,a1=ns?q.x1+1:q.y1+1;if(v<0||v>=(ns?MH:MW))return[1e9,1e9,1e9];
-        for(let a=Math.max(0,a0);a<=Math.min((ns?MW:MH)-1,a1);a++){const w=ns?v*MW+a:a*MW+v;if(rd[w]&(ns?2:4))n++;if(MapPlan.built(w))m++;if(tiles[w]===T_WATER)wt++}return[n,m,wt]};
+        for(let a=Math.max(0,a0);a<=Math.min((ns?MW:MH)-1,a1);a++){const w=ns?v*MW+a:a*MW+v;if(rd[w]&(ns?2:4))n++;if(MapPlan.built(w))m++;if(D?MapPlan.water(w):tiles[w]===T_WATER)wt++}return[n,m,wt]};
     for(const [s,k,d] of [['N','y0',-1],['S','y1',1],['W','x0',-1],['E','x1',1]]){let [bn,bm,bw]=line(s,b),ov=-1;const wet=TOWN_WALL.wet;
-      for(const o of TOWN_WALL.shift){if(!bn&&(dry||bw<wet))break;const q={...b,[k]:b[k]+d*o};if(q.x1-q.x0+1<need||q.y1-q.y0+1<need)continue;const [n,m,wt]=line(s,q);if(m>bm||(bn?n>=bn||dry&&(wt-bw)*TOWN_WALL.dry.water>=(bn-n)*TOWN_WALL.dry.road:n>0||wt>bw-wet))continue;
+      for(const o of TOWN_WALL.shift){if(!bn&&(dry||bw<wet))break;const q={...b,[k]:b[k]+d*o};if(q.x1-q.x0+1<need||q.y1-q.y0+1<need)continue;const [n,m,wt]=line(s,q);if(m>bm||D&&wt>bw||(bn?n>=bn||dry&&(wt-bw)*TOWN_WALL.dry.water>=(bn-n)*TOWN_WALL.dry.road:n>0||wt>bw-wet))continue;
         const F=this.form(q,cut);if(ov<0)ov=this.over(this.form(b,cut));if(this.has(F)&&this.over(F)<=ov){b=q;bn=n;bm=m;bw=wt;ov=-1}}}
     return b}
   /* (its sides set off the water: of every box about b (each side up to TOWN_WALL.dry.in tiles in, dry.out out, its plan's size
@@ -238,12 +242,12 @@ class MapPlan{
      and one with no road would be walled across: the owner, 2026-12-06, "Check whether if there any wall collapse with bridge"), each within it dry.pond, each of its houses and inner works left out dry.lot, each tile built on dry.built and each a road runs along dry.road (of those more than b's own line has: its
      ring takes in what stands on it, inLine), each tile it differs from b by dry.size. A building it leaves out stays out (wetOut): its line by a river
      or a lake's shore, the water outside. None on its line: b as it is) */
-  dryOff(b,cut){const X=TOWN_WALL.dry,t=this.t,need=Math.ceil(this.need*X.least),rd=MapPlan.roads(),bs=MapPlan.bridges(),R=X.in+X.out+2,x0=b.x0-R,y0=b.y0-R,w=b.x1-b.x0+1+2*R,h=b.y1-b.y0+1+2*R;
+  dryOff(b,cut){const X=TOWN_WALL.dry,D=TOWN_WALL.dryOnly,t=this.t,need=Math.ceil(this.need*(D?X.tight:X.least)),rd=MapPlan.roads(),bs=MapPlan.bridges(),R=X.in+X.out+2,x0=b.x0-R,y0=b.y0-R,w=b.x1-b.x0+1+2*R,h=b.y1-b.y0+1+2*R;
     /* (three costs a tile on its line has, each summed along its row (east and west) and down its column: k 0 its water, 1 a
        building on it, 2 a road along it; and its water within (ar, summed both ways)) */
     const hr=[0,1,2].map(()=>new Float32Array(w*(h+1))),vr=[0,1,2].map(()=>new Float32Array((w+1)*h)),ar=new Float32Array((w+1)*(h+1));
     for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=x0+i,y=y0+j,v=x<0||y<0||x>=MW||y>=MH?-1:y*MW+x,wt=v>=0&&(tiles[v]===T_WATER||tiles[v]===T_FORD||bs[v]===1),
-        c=[v<0?1e6:wt?X.water+(bs[v]||rd[v]&1?X.bridge:0):0,v>=0&&MapPlan.built(v)?1:0];
+        c=[v<0?1e6:wt?(D?X.never:X.water)+(bs[v]||rd[v]&1?X.bridge:0):0,v>=0&&MapPlan.built(v)?1:0];
       for(let k=0;k<3;k++){const a=k<2?c[k]:0;hr[k][j*(w+1)+i+1]=hr[k][j*(w+1)+i]+a+(k===2&&v>=0&&rd[v]&2?1:0);vr[k][i*(h+1)+j+1]=vr[k][i*(h+1)+j]+a+(k===2&&v>=0&&rd[v]&4?1:0)}
       ar[(j+1)*(w+1)+i+1]=ar[j*(w+1)+i+1]+ar[(j+1)*(w+1)+i]-ar[j*(w+1)+i]+(wt?X.pond:0)}
     const H=(k,y,a,d)=>hr[k][(y-y0)*(w+1)+d-x0+1]-hr[k][(y-y0)*(w+1)+a-x0],V=(k,x,a,d)=>vr[k][(x-x0)*(h+1)+d-y0+1]-vr[k][(x-x0)*(h+1)+a-y0],
@@ -262,13 +266,23 @@ class MapPlan{
       if(u<0||v<0||u>=bw||v>=bh||land[v*bw+u]||X2<0||Y2<0||X2>=MW||Y2>=MH||!dry(Y2*MW+X2))continue;land[v*bw+u]=1;q0.push([u,v])}}}
     const ashore=l=>{for(let j=l.y;j<l.y+l.n;j++)for(let i=l.x;i<l.x+l.n;i++){const u=i-bx0,v=j-by0;if(u>=0&&v>=0&&u<bw&&v<bh&&land[v*bw+u])return true}return false},
       must=L.filter(l=>l.k==='centre'||ashore(l)),M=must.length?{x0:Math.min(...must.map(l=>l.x)),y0:Math.min(...must.map(l=>l.y)),x1:Math.max(...must.map(l=>l.x+l.n-1)),y1:Math.max(...must.map(l=>l.y+l.n-1))}:{x0:t.tx,y0:t.ty,x1:t.tx,y1:t.ty+1};
-    let best=null,bc=Infinity;
-    const N=this.need,small=(u,v)=>X.small*(Math.max(0,N-u)+Math.max(0,N-v));
-    for(let a=b.x0-X.out;a<=b.x0+X.in;a++)for(let c=b.x1-X.in;c<=b.x1+X.out;c++){if(c-a+1<need||a>Math.min(t.tx,M.x0)||c<Math.max(t.tx,M.x1))continue;
-      for(let d=b.y0-X.out;d<=b.y0+X.in;d++)for(let e=b.y1-X.in;e<=b.y1+X.out;e++){if(e-d+1<need||d>Math.min(t.ty,M.y0)||e<Math.max(t.ty+1,M.y1))continue;const q={x0:a,y0:d,x1:c,y1:e};
-        const k=line(q)+small(c-a+1,e-d+1);if(k>=bc)continue;const all=k+out(q)*X.lot+X.size*(Math.abs(a-b.x0)+Math.abs(c-b.x1)+Math.abs(d-b.y0)+Math.abs(e-b.y1));if(all<bc){bc=all;best=q}}}
-    if(!best)return b;this.dry={was:on(0,b),now:on(0,best)};/* (its line's water's cost, the box's and its own: the tests') */const left=L.filter(l=>l.x+l.n<best.x0-1||l.y+l.n<best.y0-1||l.x>best.x1+1||l.y>best.y1+1);/* (wholly out of its line: one on it its ring takes in, inLine) */
-    this.wetOut=[...new Set([...(this.wetOut||[]),...left])];this.held=this.held.filter(([x,y,n])=>!left.some(l=>l.x===x&&l.y===y&&l.n===n));return best}
+    const N=this.need,small=(u,v)=>X.small*(Math.max(0,N-u)+Math.max(0,N-v)),find=(M,nd=need)=>{let best=null,bc=Infinity;
+      for(let a=b.x0-X.out;a<=b.x0+X.in;a++)for(let c=b.x1-X.in;c<=b.x1+X.out;c++){if(c-a+1<nd||a>Math.min(t.tx,M.x0)||c<Math.max(t.tx,M.x1))continue;
+        for(let d=b.y0-X.out;d<=b.y0+X.in;d++)for(let e=b.y1-X.in;e<=b.y1+X.out;e++){if(e-d+1<nd||d>Math.min(t.ty,M.y0)||e<Math.max(t.ty+1,M.y1))continue;const q={x0:a,y0:d,x1:c,y1:e};
+          const k=line(q)+small(c-a+1,e-d+1);if(k>=bc)continue;const all=k+out(q)*X.lot+X.size*(Math.abs(a-b.x0)+Math.abs(c-b.x1)+Math.abs(d-b.y0)+Math.abs(e-b.y1));if(all<bc){bc=all;best=q}}}
+      return best};
+    let best=find(M);
+    // (dryOnly: none dry that holds its centre's bank's buildings: its centre's own box at least, a tile round it at the least
+    // (X.hug), the rest left outside)
+    if(D&&(!best||on(0,best)>=X.never)){const c=L.find(l=>l.k==='centre'),q=find(c?{x0:c.x,y0:c.y,x1:c.x+c.n-1,y1:c.y+c.n-1}:{x0:t.tx,y0:t.ty,x1:t.tx,y1:t.ty+1},(c?c.n:2)+2*X.hug);if(q&&(!best||on(0,q)<on(0,best)))best=q}
+    if(!best)return b;this.dry={was:on(0,b),now:on(0,best)};/* (its line's water's cost, the box's and its own: the tests') */
+    // (wholly out of its line: one on it its ring takes in, inLine. dryOnly: any not wholly within, its own and those it held, so
+    // its line stays where it was set)
+    const inB=(x,y,n)=>x>=best.x0&&y>=best.y0&&x+n-1<=best.x1&&y+n-1<=best.y1,left=D?t.lots.filter(l=>(MapPlan.inner(l)||this.more.includes(l))&&!inB(l.x,l.y,l.n)):L.filter(l=>l.x+l.n<best.x0-1||l.y+l.n<best.y0-1||l.x>best.x1+1||l.y>best.y1+1);
+    this.wetOut=[...new Set([...(this.wetOut||[]),...left])];this.held=this.held.filter(([x,y,n])=>D?inB(x,y,n):!left.some(l=>l.x===x&&l.y===y&&l.n===n));return best}
+  // (the tiles of water on a box's line, a tile out of it all round (dryOnly))
+  static wetLine(q){let n=0;const at=(x,y)=>{if(x>=0&&y>=0&&x<MW&&y<MH&&MapPlan.water(y*MW+x))n++};
+    for(let x=q.x0-1;x<=q.x1+1;x++){at(x,q.y0-1);at(x,q.y1+1)}for(let y=q.y0;y<=q.y1;y++){at(q.x0-1,y);at(q.x1+1,y)}return n}
   // (the tiles of a shape's own line that are built on: a round wall's line leaves its box's, and a side moved three out stood
   // Redspire's on its mine and its quarry)
   over(F){const {S,ox,oy}=F,In=F.shape.inside,seen=new Set();
@@ -280,6 +294,8 @@ class MapPlan{
   // (the map's tile under a half tile of its grid, -1 off the map; is a tile built on, a field apart: the wall crosses a field)
   tile(x,y){const tx=this.ox+(x>>1),ty=this.oy+(y>>1);return tx<0||ty<0||tx>=MW||ty>=MH?-1:ty*MW+tx}
   static built(i){const id=OCC[i],l=id>0&&LOT[id],x=i%MW,y=(i-x)/MW;return !!l&&x>=l.x&&x<l.x+l.n&&y>=l.y&&y<l.y+l.n}
+  // (is a tile of the map water: a river's, a lake's, the sea's, a ford's)
+  static water(i){const k=tiles[i];return k===T_WATER||k===T_FORD}
   // (a tile of the map by its whole line: 0 on it, -1 within, 1 without)
   side(w){const S=this.S,lx=2*(w%MW-this.ox),ly=2*(Math.floor(w/MW)-this.oy);if(lx<0||ly<0||lx>=S||ly>=S)return 1;return this.was(lx,ly)||this.was(lx+1,ly)||this.was(lx,ly+1)||this.was(lx+1,ly+1)?0:this.inside(lx,ly)?-1:1}
   /* (its runs (doc/CASTLE_LAYOUT_DESIGN.md §6, step 2: "sides into runs"): each straight stretch of its line, {side: the way it
@@ -309,8 +325,9 @@ class MapPlan{
     for(let y=0;y<S;y++)for(let x=0;x<S;x++){if(inside(x,y))continue;let near=false;for(let j=-1;j<=1&&!near;j++)for(let i=-1;i<=1;i++)if(inside(x+i,y+j)){near=true;break}if(near)full[y*S+x]=1}
     // (the land: no wall off the map, or where a building stands in its line; in water and on rock it stands: TOWN_WALL.stand)
     // (a river town's quay side (world/cityplan.js CityPlan#onQuay): no wall stands there, open to its water)
-    const ST=TOWN_WALL.stand,Q=this.plan&&this.plan.onQuay&&this.plan.quays.length?this.plan:null;
-    for(let i=0;i<S*S;i++)if(full[i]){const w=this.tile(i%S,(i/S)|0);if(w>=0&&!(Q&&Q.onQuay(w))&&(passable(tiles[w])||(tiles[w]===T_WATER?ST.water:ST.rock))&&!MapPlan.built(w))ring[i]=1}
+    // (dryOnly: none on water at all, a ford's too; where its line still lies on it, it is open to the water there)
+    const ST=TOWN_WALL.stand,D=TOWN_WALL.dryOnly,Q=this.plan&&this.plan.onQuay&&this.plan.quays.length?this.plan:null;
+    for(let i=0;i<S*S;i++)if(full[i]){const w=this.tile(i%S,(i/S)|0);if(w>=0&&!(Q&&Q.onQuay(w))&&!(D&&MapPlan.water(w))&&(passable(tiles[w])||(tiles[w]===T_WATER?ST.water:ST.rock))&&!MapPlan.built(w))ring[i]=1}
     // (a plan's open sides (world/castleplan.js CastlePlan open, §4.3): no wall on its line where it is water or rock, no road or
     // bridge on it; its wall ends there, a tower at each end (stand). cliff: those tiles, shut where a walker could wade them)
     this.cliff=new Set();const P=this.plan;if(P&&P.open&&P.open.length){const rd=MapPlan.roads(),bs=MapPlan.bridges();
@@ -614,7 +631,7 @@ MapPlan.kept=new WeakMap();
      too). ends: the curtain's half tiles there, where a drum of the curtain's stands (MapPlan#stand: one of its towers,
      {drum}, so its towers are spaced by them); a third drum where the two walls meet, its own: three;
    - one gate, a tile wide, in the side that faces the court (CastlePlan#wardGates), with no towers of its own;
-   - no wall where a building stands in its line; in water and on rock it stands, as the curtain;
+   - no wall where a building stands in its line; in water and on rock it stands, as the curtain (never in water: dryOnly);
    - joins: the curtain's half tiles beside it, wall to its pieces' pictures.
    shut: its tiles on the map, shut with the curtain's (MapPlan shut, TownWall.of); its gate's tile is open and is no gate of
    the holding's: never shut, no road led to it, no camp before it (the siege's rules for a second ward are step 8).
@@ -643,7 +660,7 @@ class WardWall{
     // (no wall on its gate, nor on a building; in water and on rock it stands, as the curtain)
     for(const [x,y] of rim){if(!on(x,y))continue;if(p.was(x,y)){was.push([x,y]);continue}const v=p.tile(x,y);if(!p.inside(x,y)||v>=0&&taken.has(v))continue;
       if(ns?y===gl&&x>=g0&&x<g0+2:x===gl&&y>=g0&&y<g0+2)continue;this.full[y*S+x]=1;
-      if(v>=0&&(passable(tiles[v])||(tiles[v]===T_WATER?ST.water:ST.rock))&&!MapPlan.built(v))this.ring[y*S+x]=1}
+      if(v>=0&&!(TOWN_WALL.dryOnly&&MapPlan.water(v))&&(passable(tiles[v])||(tiles[v]===T_WATER?ST.water:ST.rock))&&!MapPlan.built(v))this.ring[y*S+x]=1}
     // (its ends: where a wall of it runs on to its curtain's line, those it meets north or south first)
     const up=([x,y])=>F(x,y-1)||F(x,y+1);this.ends=[...was.filter(up),...was.filter(q=>!up(q)&&(F(q[0]-1,q[1])||F(q[0]+1,q[1])))].map(([x,y])=>({x,y}));
     this.gates.push({side:'NESW'[gs],line:gl,a:g0,x:ns?g0:Math.min(gl,gl+dx),y:ns?Math.min(gl,gl+dy):g0,w:2,h:2,road:false,postern:false,est:false,inner:true});

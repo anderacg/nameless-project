@@ -15,7 +15,13 @@ Kit.suite(({ok,info})=>{
  const set=([a,c,e,f])=>{t.TOWN_WALL.on=a;t.FIELD_SIZES.on=c;t.TERRAIN.on=e;X.on=f};
  try{
   set([true,true,true,true]);Kit.begin('soldier',1);Kit.clear();Kit.world();{const r=t.partyRoster(P);r.add('hum_foot',8);r.add('archer',4)}t.Router.holdings();
-  const h=t.TOWNS.find(z=>z.owner&&z.owner!=='player'&&z.walled()&&t.wallOf(z)>=2&&t.TownWall.of(z)&&t.TownWall.of(z).plan.gates.some(g=>g.side==='S')),ring=t.TownWall.of(h),p=ring.plan,S=p.S;
+  // (the first ring, of no plan's first, whose garrison stands on its south walk as well as its towers' tops when stormed from the
+  // south: walls never on water (the owner, 2026-12-10: "wall should never cross the rivers") moved Ashford, the one these checks
+  // were written on, to dry ground and a plan)
+  const hs=t.TOWNS.filter(z=>z.owner&&z.owner!=='player'&&z.walled()&&t.wallOf(z)>=2&&t.TownWall.of(z)&&t.TownWall.of(z).plan.gates.some(g=>g.side==='S')).sort((a,c)=>!!t.TownWall.of(a).plan.plan-!!t.TownWall.of(c).plan.plan);
+  const south=z=>{const q=t.TownWall.of(z).plan,g=q.gates.find(o=>o.side==='S'),[x,y]=q.px(g.x+g.w/2,g.y+g.h/2);t.Timed.of(P,'hostile').extend(z.owner,60);Kit.world();Kit.goTo(x,y+56);P.siege={town:z.name,days:9};G.bes=z;G.mode='besiege';t.startAssault(z,'siege');Kit.engage();
+    const w=B().works,n=B().units.filter(u=>u.team!==0&&u.hp>0&&w.K[w.half(u.x,u.y)]===1&&w.secs[w.secOf[w.half(u.x,u.y)]].side==='S').length;t.B=null;t.fieldDone();P.siege=null;Kit.world();return n>0};
+  const h=hs.find(south)||hs[0],ring=t.TownWall.of(h),p=ring.plan,S=p.S;
   t.Timed.of(P,'hostile').extend(h.owner,60);
   const gs=p.gates.find(g=>g.side==='S'),[gx,gy]=p.px(gs.x+gs.w/2,gs.y+gs.h/2);
   const assault=(days=9)=>{Kit.world();Kit.goTo(gx,gy+56);P.siege={town:h.name,days};G.bes=h;G.mode='besiege';t.startAssault(h,'siege');Kit.engage();return B()};

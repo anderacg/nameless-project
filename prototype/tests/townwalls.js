@@ -24,10 +24,11 @@ Kit.suite(({ok,info})=>{
    ok(pcs.length&&pcs.every(([p,q])=>q.name&&p.def.row(q)&&p.def.at(q.tiles[0]%p.S,(q.tiles[0]/p.S)|0)===q),'cut into the same pieces, each named and of its wall’s type ('+pcs.length+': '+['tower','gate','wall'].map(k=>pcs.filter(x=>x[1].k===k).length+' '+k+'s').join(', ')+')');
    {const odd=walled.filter(z=>plan(z).towers.filter(q=>q.great).length!==1);ok(!odd.length,'one great tower each'+(odd.length?'; not: '+odd.map(z=>z.name+' '+plan(z).towers.filter(q=>q.great).length+' of '+plan(z).towers.length).join(', '):''))}
    /* (the land as it is: a ring is whole (the owner, 2026-12-06: "make sure there is no gap on walls"), so its wall stands in
-      water and on rock (TOWN_WALL.stand); none on a building, none on a road) */
+      water and on rock (TOWN_WALL.stand); none on a building, none on a road. TOWN_WALL.dryOnly (the owner, 2026-12-10: "wall
+      should never cross the rivers"): none in water, tests/dryrings.js) */
    const stands=(p,f)=>{let n=0;for(let i=0;i<p.S*p.S;i++)if(p.ring[i]){const w=p.tile(i%p.S,(i/p.S)|0);if(w>=0&&f(t.tiles[w]))n++}return n},isW=k=>k===t.T_WATER,isR=k=>k!==t.T_WATER&&!t.passable(k);
    const wet=walled.filter(z=>stands(plan(z),isW)),rock=walled.filter(z=>stands(plan(z),isR)),on=walled.filter(z=>plan(z).shut.some(w=>t.MapPlan.built(w))),road=walled.filter(z=>plan(z).shut.some(w=>rd[w]&1));
-   ok(wet.length>0&&rock.length>0&&!on.length,'a wall stands in water (at '+wet.length+': '+names(wet.slice(0,4))+'…) and on rock (at '+rock.length+': '+names(rock.slice(0,4))+'), none on a building'+(on.length?' (not: '+names(on)+')':''));
+   ok((X.dryOnly?!wet.length:wet.length>0)&&rock.length>0&&!on.length,'a wall stands in water (at '+wet.length+': '+names(wet.slice(0,4))+'…'+(X.dryOnly?'; none, TOWN_WALL.dryOnly':'')+') and on rock (at '+rock.length+': '+names(rock.slice(0,4))+'), none on a building'+(on.length?' (not: '+names(on)+')':''));
    ok(!road.length,'none on a road: every tile of every road’s path clear of them'+(road.length?' (not: '+names(road)+')':''));
    // (none on a bridge (the owner, 2026-12-06: "Check whether if there any wall collapse with bridge"): a span is road on the map,
    // and one may carry no road now (Dunrak's west wall stood across one))
@@ -90,10 +91,12 @@ Kit.suite(({ok,info})=>{
     const B0=X.bank,S0=X.step;let off;try{X.bank=null;X.step=null;t.MapPlan.kept=new WeakMap();off=wetOf()}finally{X.bank=B0;X.step=S0;t.MapPlan.kept=new WeakMap()}
     // (a step only on a world that has the case: a stretch of a ring's line on water or rock, clear of its corners and short, with
     // dry ground behind it within its depth. The mountains' world has none: each such stretch left by the rule (MapPlan#step
-    // stepsLeft), water or a building behind it, by a corner or too long; a world with none would fail it for want of the land)
+    // stepsLeft), water or a building behind it, by a corner or too long; a world with none would fail it for want of the land.
+    // TOWN_WALL.dryOnly (the owner, 2026-12-10: "wall should never cross the rivers"): no ring by the water, so no bank to cut
+    // along, none of it in water to take out: none needed)
     const lft=walled.flatMap(z=>(plan(z).stepsLeft||[]).map(s=>z.name+' '+s.side+' '+s.why)),can=lft.filter(s=>s.endsWith('holds'));
-    ok(banked.length>0&&(stepped.length>0||!can.length)&&tw===2*st&&!bad.length,'the land’s hand: a corner cut along its bank at '+banked.length+' ('+names(banked)+'), a wall stepped round at '+stepped.length+' ('+names(stepped)+'): '+st+' steps, a tower at each end ('+tw+'), its own wall on dry ground'+(bad.length?' (not: '+bad.join(', ')+')':'')+(stepped.length?'':'; none on this world, every stretch left by the rule ('+lft.slice(0,8).join(', ')+')'));
-    ok(now[0]+now[1]<off[0]+off[1]&&now[0]<=off[0]&&now[1]<=off[1]&&now[2]<=off[2],'less of the walls in water and on rock for it: '+off[0]+' → '+now[0]+' tiles in water, '+off[1]+' → '+now[1]+' on rock; '+off[2]+' → '+now[2]+' tiles of water within the walls')}
+    ok((banked.length>0||X.dryOnly&&!now[0])&&(stepped.length>0||!can.length)&&tw===2*st&&!bad.length,'the land’s hand: a corner cut along its bank at '+banked.length+' ('+names(banked)+'), a wall stepped round at '+stepped.length+' ('+names(stepped)+'): '+st+' steps, a tower at each end ('+tw+'), its own wall on dry ground'+(bad.length?' (not: '+bad.join(', ')+')':'')+(stepped.length?'':'; none on this world, every stretch left by the rule ('+lft.slice(0,8).join(', ')+')'));
+    ok((now[0]+now[1]<off[0]+off[1]||X.dryOnly&&!now[0])&&now[0]<=off[0]&&now[1]<=off[1]&&now[2]<=off[2],'less of the walls in water and on rock for it: '+off[0]+' → '+now[0]+' tiles in water, '+off[1]+' → '+now[1]+' on rock; '+off[2]+' → '+now[2]+' tiles of water within the walls')}
    // (no tower in another (the owner, 2026-12-06: "make sure tower, walls battlements are correctly places and not overlap"): no gate's tower within TOWN_WALL.byGate half tiles of its shape's)
    {const crowd=walled.filter(z=>{const T=plan(z).towers;return T.some(q=>q.gate&&T.some(c=>!c.gate&&!c.end&&c!==q&&Math.max(Math.abs(c.x-q.x),Math.abs(c.y-q.y))<X.byGate))});
     ok(!crowd.length,'no gate’s tower crowds its shape’s ('+walled.reduce((n,z)=>n+plan(z).towers.length,0)+' towers)'+(crowd.length?'; not: '+names(crowd):''))}
@@ -185,7 +188,7 @@ Kit.suite(({ok,info})=>{
      while(st.length){const [x,y]=st.pop(),i=y*MW+x;if(x<q.x0-e||y<q.y0-e||x>q.x1+e||y>q.y1+e||x<0||y<0||x>=MW||y>=t.MH||seen.has(i)||wall.has(i)||!t.walkTile(i)||t.SHUT[i]&2)continue;seen.add(i);if(x===z.tx&&y===z.ty+1)return true;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(dx||dy)st.push([x+dx,y+dy])}return false});
    ok(!leak.length,'every ring closed, wading too: from outside, its middle reached only by a gate or an open way'+(leak.length?'; not: '+names(leak):''))}
   {const out={x:(r.x0-6)*TL,y:my*TL},p=t.findPath(out.x,out.y,h.x,h.y+12,30);ok(p&&p.some(i=>r.gates.includes(i))&&!p.some(i=>r.shut.includes(i)),'the way in from outside ('+(p&&p.length)+' tiles): by a gate, over no wall');
-   const gx=i=>Math.min(...r.gates.map(g=>Math.abs(g%MW-i))),mw=r.plan.moat?X.moat.width:0,w=r.parts.filter(q=>q.y===r.y1&&[1,2].every(k=>t.passable(t.tiles[q.i+(k+mw)*MW]))).sort((a,b)=>gx(b.x)-gx(a.x))[0],o={x:(w.x+.5)*TL,y:(w.y+mw+2.5)*TL};/* (from beyond its moat, 2026-12-10) */for(let k=0;k<80;k++)t.walk(o,0,-1,1);
+   const gx=i=>Math.min(...r.gates.map(g=>Math.abs(g%MW-i))),mw=r.plan.moat?X.moat.width:0,w=r.parts.filter(q=>q.y===r.y1&&r.plan.side(q.i-MW)<0&&[1,2].every(k=>t.passable(t.tiles[q.i+(k+mw)*MW])&&!(t.SHUT[q.i+(k+mw)*MW]&4))).sort((a,b)=>gx(b.x)-gx(a.x))[0],o={x:(w.x+.5)*TL,y:(w.y+mw+2.5)*TL};/* (from beyond its moat, 2026-12-10; its straight wall, the town behind it, the moat's water no wider there: not a cut corner's, Ashford's on dry ground) */for(let k=0;k<80;k++)t.walk(o,0,-1,1);
    ok(Math.floor(o.y/TL)>w.y,'walking straight at the wall: stopped before it ('+Math.floor(o.y/TL)+' vs the wall’s row '+w.y+')')}
   // (you ride in from outside: round to a gate and up to the holding)
   {Kit.world();Kit.goTo((r.x0-5)*TL,my*TL);t.Router.holdings();const n=Kit.travel(h.x,h.y+10,6000),d=Math.hypot(P.x-h.x,P.y-h.y-10);
@@ -241,7 +244,7 @@ Kit.suite(({ok,info})=>{
    // (a southern corner with no tower of eight sides at its middle: one 11 half tiles deep or more has its middle's strips cut
    // away by it (DefenceArt.octas, counted above); the mountains' world made Ashford's first southern corner one such)
    const solo=q=>plan(q).diags.find(d=>d.sy<0&&!t.DefenceArt.octas(plan(q)).some(o=>o.d===d&&o.kind==='mid')),
-     z=cities.find(solo)||cities.find(q=>plan(q).diags.some(d=>d.sy<0))||cities[0],p=plan(z),ring=t.TownWall.of(z),A=t.TownWall.art(z,ring),[ox,oy]=p.px(0,0),st=A.filter(q=>q.strip&&!q.crest),cr=A.filter(q=>q.strip&&q.crest),d=solo(z)||p.diags.find(d=>d.sy<0)||p.diags[0];
+     z=cities.find(solo)||cities.find(q=>plan(q).diags.some(d=>d.sy<0))||cities[0],p=plan(z),ring=t.TownWall.of(z),A=t.TownWall.art(z,ring).slice(0,p.art.pieces.length)/* (its own: a ward's after it, Ashford's on dry ground, 2026-12-10) */,[ox,oy]=p.px(0,0),st=A.filter(q=>q.strip&&!q.crest),cr=A.filter(q=>q.strip&&q.crest),d=solo(z)||p.diags.find(d=>d.sy<0)||p.diags[0];
    const oc=t.DefenceArt.octas(p).filter(o=>o.d===d),mine=st.filter(q=>q.strip===d.k+1),lines=mine.filter(q=>{const X=(q.x+q.w/2-ox)*2;return!oc.some(o=>t.DefenceArt.inOcta(o,X,t.MapPlan.southAt(d,X)-2))}).map(q=>(q.foot-oy)*2-t.MapPlan.southAt(d,(q.x+q.w/2-ox)*2));
    const big=A.filter(q=>ring.plan.pieces.some(o=>o.k==='tower'&&o.name===p.art.pieces[A.indexOf(q)].piece)),wideT=big.every(q=>q.w>=TT);
    ok(mine.length>=d.c*TT/SA.strip&&mine.every(q=>q.w<=SA.strip/2+2)&&lines.every(v=>Math.abs(v)<=SA.strip+2)&&(d.sy>0||cr.some(q=>q.strip===d.k+1))&&big.length>0&&wideT,
@@ -254,12 +257,13 @@ Kit.suite(({ok,info})=>{
    ok(round.length>0&&eight.length===round.length&&walled.every(z=>plan(z).trace==='round'||plan(z).laid===plan(z).trace),'a round wall is eight sides on the map, its corners cut '+X.oct+' of its shorter side and drawn aslant ('+round.map(z=>z.name+' '+plan(z).diags.length+' x '+plan(z).diags[0]?.c).join(', ')+'; a corner a road crosses square for its gate)');
    const held=walled.filter(z=>plan(z).inLine().length),more=walled.filter(z=>plan(z).more.length);
    ok(!held.length,'no building of its holding stands in a line: one that would is taken inside it, the ring laid again ('+more.length+' rings: '+names(more.slice(0,4))+')'+(held.length?' — not: '+names(held):''));
-   // (a wall's south face in water: an arch with a grille at its foot)
-   {const z=walled.find(v=>{const p=plan(v);return p.ring.some((r,i)=>r&&p.wet(i%p.S,(i/p.S)|0))}),p=plan(z),cv=document.createElement('canvas');cv.width=cv.height=32;const g=cv.getContext('2d');let wetN=0;for(let i=0;i<p.S*p.S;i++)if(p.ring[i]&&p.wet(i%p.S,(i/p.S)|0))wetN++;
+   // (a wall's south face in water: an arch with a grille at its foot; none such with TOWN_WALL.dryOnly, the owner, 2026-12-10:
+   // "wall should never cross the rivers": its arch drawn all the same)
+   {const z=walled.find(v=>{const p=plan(v);return p.ring.some((r,i)=>r&&p.wet(i%p.S,(i/p.S)|0))}),p=z&&plan(z),cv=document.createElement('canvas');cv.width=cv.height=32;const g=cv.getContext('2d');let wetN=0;if(p)for(let i=0;i<p.S*p.S;i++)if(p.ring[i]&&p.wet(i%p.S,(i/p.S)|0))wetN++;
     t.DefenceArt.culvert(g,8,24,20);const d=g.getImageData(0,0,32,32).data;let dark=0,below=0;for(let y=0;y<32;y++)for(let x=0;x<32;x++)if(d[(y*32+x)*4+3]){dark++;if(y>=24||x<8||x>=24)below++}
     // (a hole through the wall's picture, the owner, 2026-12-06: "Make gate more realistic like transparent not dark": on a solid face its arch is open but for its bars)
     g.fillStyle='#888';g.fillRect(0,0,32,32);t.DefenceArt.culvert(g,8,24,20);const e=g.getImageData(0,0,32,32).data;let hole=0,out=0;for(let y=0;y<32;y++)for(let x=0;x<32;x++)if(!e[(y*32+x)*4+3]){hole++;if(y>=24||y<14||x<11||x>=21)out++}
-    ok(wetN>0&&dark>20&&!below&&hole>20&&!out,'a wall standing in water ('+wetN+' half tiles of '+z.name+'\'s) shows an arch at its south face\'s foot: a rim and bars of '+dark+' px, within its tile and over its ground line, '+hole+' px of it a hole the water shows through')}
+    ok((X.dryOnly?!z:wetN>0)&&dark>20&&!below&&hole>20&&!out,'a wall standing in water ('+(z?wetN+' half tiles of '+z.name+'\'s':'none: TOWN_WALL.dryOnly')+') shows an arch at its south face\'s foot: a rim and bars of '+dark+' px, within its tile and over its ground line, '+hole+' px of it a hole the water shows through')}
    // (the battlement and the passage by the owner's boards, 2026-12-06: blocks broad enough to read from the map's height; a gate you see through)
    {const W=t.DEFENCES.wall,PS=t.SETTLE_ART.pass,bad=['stone','great'].filter(k=>!(W[k].thick>=3&&W[k].crown[0]>W[k].crown[1]&&W[k].crown[0]>=2*W[k].thick));
     ok(!bad.length&&PS.floor[0]<.5&&PS.floor[1]<PS.floor[0]&&PS.veil<.5&&PS.side<.5&&t.SETTLE_ART.gap>=1,'a stone wall\'s battlement: a parapet '+W.stone.thick+' px thick, its merlons '+W.stone.crown[0]+' long (longer than high), the top between them '+t.SETTLE_ART.gap+' tones under theirs; a gate\'s passage thin enough to see through ('+PS.floor.join(' to ')+')'+(bad.length?': '+bad.join():''))}

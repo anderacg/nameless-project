@@ -167,7 +167,8 @@ class CastlePlan{
   // (its plan: by the row chosen for it (choose), else by the next that finds a sound place (sure, sound); none of them: by
   // its last (A) at a dry place its roads are led to (dry, led), as before step 5; null: none (its ring fitted as before the plans). First the place that leaves it every work it has and holds
   // its houses (keeps: Skullrock's castle stood over its mine's rock, the mine lost), at any row and size; none does: one that
-  // leaves it its works; neither sound: its last's so, else as it is fitted)
+  // leaves it its works; neither sound: its last's so, else as it is fitted (TOWN_WALL.dryOnly: never one that costs it a work,
+  // its dry places fewer: Redspire's took its mine))
   static make(t){if(!CASTLE_PLANS.on||!LOT_GRID.on||!CASTLE_PLANS[t.kind])return null;if(typeof landFresh==='function')landFresh();
     const L=CastlePlan.choose(t),C=CASTLE_PLANS.cover;if(!L.length)return null;CastlePlan.spared.set(t,[]);CastlePlan.backed.delete(t);
     // (its back to cover first (§4.4 rule 0, step 5c): where a side of it is covered, by the rows in their order, a sound place
@@ -179,7 +180,7 @@ class CastlePlan{
     // (the test world's Redspire and Highmoor, their cheapest places over their mines' veins))
     const last=L.includes('A')?'A':L[L.length-1];
     if(C&&C.on&&C.last)for(const keep of [2,1]){const P=CastlePlan.tryRow(t,last,0,keep,false,C.last);if(P)return P}
-    for(const keep of [2,1,0]){const P=CastlePlan.tryRow(t,last,0,keep);if(P)return P}
+    for(const keep of TOWN_WALL.dryOnly?[2,1]:[2,1,0]){const P=CastlePlan.tryRow(t,last,0,keep);if(P)return P}
     return null}
   // (a row's plan that suits its land best: every front, size, mirror and step, the seed's own costing the least (a row that
   // holds (holds): by its own sizes, the least, each step past it costing as a size not the seed's); null: none.
@@ -199,7 +200,7 @@ class CastlePlan{
         const P=new CastlePlan(t,rec);if(P.bad||!P.gate(pick.gf)||P.bad||!P.rings()||!P.ends()||!P.clear())continue;
         const c=P.cost(W)+side-P.covered()+F.size*(row.holds?nx-NX[0]+ny-NY[0]:(nx!==px)+(ny!==py))+F.mirror*(m!==pick.m)+F.shift*Math.abs(sh)+F.turn*pick.turn[f];all.push([c,all.length,P])}}
     all.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);let best=null,n=0;
-    for(const [c,,P] of all){if(back&&!P.backs()||(sure?!P.sound(sure>1):!P.dry()||!P.led()))continue;if(keep&&(c===Infinity||!(n++<(most||F.keep)&&P.keeps(keep>1))))continue;best=P;break}
+    for(const [c,,P] of all){if(P.wet||TOWN_WALL.dryOnly&&c===Infinity||back&&!P.backs()||(sure?!P.sound(sure>1):!P.dry()||!P.led()))continue;if(keep&&(c===Infinity||!(n++<(most||F.keep)&&P.keeps(keep>1))))continue;best=P;break}
     if(!best&&n&&!back)(CastlePlan.spared.get(t)||[]).push(key);
     if(best)best.postern(pick.pf);return best}
   // (what its cover takes off its cost (§4.4 rule 0, step 5c; CASTLE_PLANS.fit cover): its back's (shield), and the side its keep
@@ -458,15 +459,22 @@ class CastlePlan{
   // (what its place costs, CASTLE_PLANS.fit: the water, rock and other holdings' land within it and under its curtain;
   // a tile of a bite's counts as its line's; of an open side's line, dry land costs fit.open, water and rock nothing.
   // Infinity: off the map, on another holding, within fit.ring tiles of another's walls (W, CastlePlan.walls: Wardenhall's north
-  // front stood on Ashford's south wall, their gates two tiles apart), or too wet)
-  cost(W=CastlePlan.walls(this.t)){const F=CASTLE_PLANS.fit,t=this.t,{x0,y0,x1,y1}=this.box,ti=TOWNS.indexOf(t),br=MapPlan.bridges(),own=typeof LAND!=='undefined'&&LAND;let c=0,bad=0;
+  // front stood on Ashford's south wall, their gates two tiles apart), or too wet. TOWN_WALL.dryOnly (the owner, 2026-12-10:
+  // "wall should never cross the rivers"): Infinity too where water lies on its curtain's line (a cut corner's too, cutAt), or
+  // within one with an open side, noted (wet): no such place taken, even as a last one, nor any place barred (Infinity: one
+  // by the map's edge laid its curtain in the sea, Gormaw's))
+  // (a tile of its box on a cut corner's line aslant, a tile either way (the water past it is outside: a bank's cut, CityPlan.banks):
+  // dryOnly's; a city's plan's too, world/cityplan.js)
+  cutAt(x,y){const {x0,y0,x1,y1}=this.box,c=this.cuts||[];return [x-x0+y-y0,x1-x+y-y0,x1-x+y1-y,x-x0+y1-y].some((d,k)=>c[k]>0&&Math.abs(d-(c[k]>>1))<=1)}
+  cost(W=CastlePlan.walls(this.t)){const F=CASTLE_PLANS.fit,D=TOWN_WALL.dryOnly,t=this.t,{x0,y0,x1,y1}=this.box,ti=TOWNS.indexOf(t),br=MapPlan.bridges(),own=typeof LAND!=='undefined'&&LAND;let c=0,bad=0;
     if(x0<4||y0<4||x1>MW-5||y1>MH-5)return Infinity;
     for(const w of W)if(w.x0<=x1+F.ring[0]&&w.x1>=x0-F.ring[0]&&w.y0<=y1+F.ring[0]&&w.y1>=y0-F.ring[0])return Infinity;
     for(const o of TOWNS)if(o!==t){const q=centreBox(o);if(q.x<=x1+F.apart&&q.x+q.n-1>=x0-F.apart&&q.y<=y1+F.apart&&q.y+q.n>=y0-F.apart)return Infinity}
     for(let y=y0-1;y<=y1+1;y++)for(let x=x0-1;x<=x1+1;x++){const i=y*MW+x,k=tiles[i],wet=k===T_WATER||k===T_FORD,rock=!wet&&(!passable(k)||DEP_AT[i]>=0);
       if(br[i])c+=F.bridge;
       const inB=x>=x0&&y>=y0&&x<=x1&&y<=y1;
-      if(!inB||this.bites.length&&this.bit(x,y)){c+=!inB&&this.open.length&&this.open.includes(y<y0?0:y>y1?2:x>x1?1:3)?(wet||rock?0:F.open):wet?F.line[0]:rock?F.line[1]:0;continue}
+      if(!inB||this.bites.length&&this.bit(x,y)){const op=!inB&&this.open.length&&this.open.includes(y<y0?0:y>y1?2:x>x1?1:3);if(D&&wet&&!op)return this.wet=Infinity;c+=op?(wet||rock?0:F.open):wet?F.line[0]:rock?F.line[1]:0;continue}
+      if(D&&wet&&(this.open.length||CastlePlan.prototype.cutAt.call(this,x,y)))return this.wet=Infinity;
       if(wet||rock){bad++;c+=(wet?F.wet:F.rock)*(this.free.has(i)?F.court:1)}else if(brookAt(x,y))c+=F.brook;
       if(own&&own[i]>=0&&own[i]!==ti)c+=F.land}
     return bad>F.most*(x1-x0+1)*(y1-y0+1)?Infinity:c}

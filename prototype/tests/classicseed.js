@@ -24,7 +24,9 @@ try{
  // ---- the 37: their data, their order, their tiles
  ok(Hd.length===37&&Hd.every((h,k)=>{const a={...P[k]},b={...h};delete a.tx;delete a.ty;delete b.tx;delete b.ty;return J(a)===J(b)}),'the 37 holdings in TOWNS order with their own data (names, races, kinds, realms, styles, prices, notes, climates): all but their tiles');
  info('each holding’s distance from its anchor (tiles, the larger of dx, dy): '+Hd.map((h,k)=>h.name+' '+far(h,A[k])).join(', '));
- {const bad=Hd.filter((h,k)=>far(h,A[k])>4);ok(!bad.length,'each within 4 tiles of its anchor'+(bad.length?': not '+bad.map(h=>h.name+' ('+far(h,A[Hd.indexOf(h)])+', anchor '+A[Hd.indexOf(h)].tx+','+A[Hd.indexOf(h)].ty+')').join(', '):''))}
+ // (a walled one: within PLACE_DRY.reach, where its ring's room is dry; the owner, 2026-12-10: "wall should never cross the rivers")
+ const near=(h,k)=>far(h,A[k])<=(t.placeWalled(h.kind)?t.PLACE_DRY.reach:4);
+ {const bad=Hd.filter((h,k)=>!near(h,k));ok(!bad.length,'each within 4 tiles of its anchor (a walled one '+t.PLACE_DRY.reach+')'+(bad.length?': not '+bad.map(h=>h.name+' ('+far(h,A[Hd.indexOf(h)])+', anchor '+A[Hd.indexOf(h)].tx+','+A[Hd.indexOf(h)].ty+')').join(', '):''))}
  {const bad=Hd.filter(h=>{for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const k=K[ti(h)+a+b*W];if(k===t.T_WATER||k===t.T_MOUNT||k===t.T_FORD)return true}return false});
   ok(!bad.length,'each on free ground (no water, ford or peak beside it)'+(bad.length?': not '+bad.map(h=>h.name).join(', '):''))}
  {const bad=Hd.filter(h=>clim(ti(h))!==h.clim);ok(!bad.length,'each in its own climate (as mapview asks)'+(bad.length?': not '+bad.map(h=>h.name+' ('+clim(ti(h))+', not '+h.clim+')').join(', '):''))}
@@ -32,9 +34,9 @@ try{
  {const L=new Int32Array(W*H).fill(-1),south=[];let n=0;
   for(let s=0;s<W*H;s++){if(L[s]>=0||K[s]!==t.T_WATER)continue;const st=[s];L[s]=n;south[n]=false;
    while(st.length){const i=st.pop(),[x,y]=xy(i);if(y===H-1)south[n]=true;for(const j of [x>0?i-1:-1,x<W-1?i+1:-1,i-W,i+W])if(j>=0&&j<W*H&&L[j]<0&&K[j]===t.T_WATER){L[j]=n;st.push(j)}}n++}
-  const ports=Hd.filter(h=>h.realm==='salt'&&h.style==='port'),by=ports.map(h=>{const s=new Set();for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++)if(m.has(h.tx+a,h.ty+b)&&K[ti(h)+a+b*W]===t.T_WATER)s.add(L[ti(h)+a+b*W]);return[...s]});
+  const ports=Hd.filter(h=>h.realm==='salt'&&h.style==='port'),by=ports.map(h=>{const s=new Set(),r=t.placePortReach(h.kind);for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++)if(m.has(h.tx+a,h.ty+b)&&K[ti(h)+a+b*W]===t.T_WATER)s.add(L[ti(h)+a+b*W]);return[...s]});
   const one=by.length?by[0].find(w=>by.every(s=>s.includes(w))):undefined;
-  ok(ports.length===5&&one!==undefined&&south[one],'a south coast: the League’s 5 ports each with water within 2 tiles, all on one sea that reaches the south edge ('+ports.map((h,k)=>h.name+' '+(by[k].map(w=>'#'+w+(south[w]?' south':'')).join('+')||'dry')).join(', ')+')')}
+  ok(ports.length===5&&one!==undefined&&south[one],'a south coast: the League’s 5 ports each with water within 2 tiles (a walled one its ring’s room more), all on one sea that reaches the south edge ('+ports.map((h,k)=>h.name+' '+(by[k].map(w=>'#'+w+(south[w]?' south':'')).join('+')||'dry')).join(', ')+')')}
  // ---- frost north, desert south-east
  {const fr=i=>m.clim[i]===t.CLIM.frost,de=i=>m.clim[i]===t.CLIM.desert,n=share(0,0,W,H*.2,fr),s=share(0,H*.5,W,H,fr),se=share(W*.7,H*.7,W,H,de),nw=share(0,0,W*.5,H*.5,de);
   ok(n>=.5&&s<.05,'frost in the north: '+pc(n)+' of the land in the northern fifth, '+pc(s)+' in the southern half');
@@ -86,9 +88,9 @@ try{
   const wm=an('Willowmere');for(let y=wm.ty-8;y<=wm.ty+8;y++)for(let x=wm.tx-8;x<=wm.tx+8;x++){const d=(x-wm.tx)*(x-wm.tx)+(y-wm.ty)*(y-wm.ty);if(d>=25&&d<49)set(x,y,t.T_WATER)}
   const g={s:t.classicSettings(),map:m,rng:(st,a)=>t.genRng(11,st,a),work:{},hints:t.CLASSIC_HINTS,attempt:0,holdings:[],camps:[],lords:null,tries:{},relaxed:[],tick:()=>false};
   for(const it of [t.genHoldings(g),t.genRoads(g)])while(!it.next().done);
-  const Hm=g.holdings,F=g.work.place,hm=n=>Hm.find(h=>h.name===n),bad=Hm.filter((h,k)=>far(h,A[k])>4);
+  const Hm=g.holdings,F=g.work.place,hm=n=>Hm.find(h=>h.name===n),bad=Hm.filter((h,k)=>!near(h,k));
   ok(Hm.length===37&&!bad.length&&Hm.every((h,k)=>{const a={...P[k]},b={...h};delete a.tx;delete a.ty;delete b.tx;delete b.ty;return J(a)===J(b)}),'made-up land: the 37 with their own data, each within 4 tiles of its anchor'+(bad.length?': not '+bad.map(h=>h.name).join(', '):'')+' (moved: '+Hm.filter((h,k)=>far(h,A[k])).map(h=>h.name+' '+far(h,A[Hm.indexOf(h)])).join(', ')+')');
-  {const ports=Hm.filter(h=>h.realm==='salt'&&h.style==='port'),dry=ports.filter(h=>t.placeShore(m,h.ty*W+h.tx,j=>F.wl[j]===F.sea)<0);ok(ports.length===5&&!dry.length,'made-up land: the League’s ports each within 2 tiles of the sea'+(dry.length?': not '+dry.map(h=>h.name).join(', '):''))}
+  {const ports=Hm.filter(h=>h.realm==='salt'&&h.style==='port'),dry=ports.filter(h=>t.placeShore(m,h.ty*W+h.tx,j=>F.wl[j]===F.sea,t.placePortReach(h.kind))<0);ok(ports.length===5&&!dry.length,'made-up land: the League’s ports each within 2 tiles of the sea'+(dry.length?': not '+dry.map(h=>h.name).join(', '):''))}
   {const s=hm('Stonebridge'),X=m.crossings.filter(c=>c.kind==='bridge'&&c.tiles.every(i=>(Rv[i]&3)===3)),rd=m.roads.find(q=>(q.a===s.name||q.b===s.name)&&X.some(c=>c.tiles.every(i=>q.path.includes(i))));
    ok(X.length&&rd&&X.some(c=>Math.min(far(s,{tx:c.i%W,ty:(c.i-c.i%W)/W}),far(s,{tx:c.j%W,ty:(c.j-c.j%W)/W}))<=4),'made-up land: Stonebridge at a bridge over the great river ('+X.map(c=>c.tiles.length+' tiles').join(', ')+'), its road over it to '+(rd?(rd.a===s.name?rd.b:rd.a):'none'))}
   {const w=hm('Willowmere'),inside=i=>{const x=i%W,y=(i-x)/W;return(x-wm.tx)*(x-wm.tx)+(y-wm.ty)*(y-wm.ty)<25},X=m.crossings.filter(c=>c.kind==='bridge'&&inside(c.i)!==inside(c.j));

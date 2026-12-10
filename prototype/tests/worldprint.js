@@ -1190,7 +1190,22 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  - W8 cc90a715 to ac6ea08c: the movers (spawned on the moved land; was bands 93, folk 11, fights 0: lords 20, bands 87, patrols 37, comps 0, caravans 0, monsters 153, critters 340, refugees 0, folk 11, ships 0, fights 1).
 //  W2 and the sums unchanged (the generator's own world). Checked: with TOWN_WALL.moat.width 0 all sixteen are as recorded before.
 //  Measured twice, the same)
-const EXPECT={W1:'b8335002',W2:'67ff5efc',W3:'d1d01c75',W4:'4a1d5769',W5:'938c6e12',W6:'cab51aac',W7:'6246f155',W8:'ac6ea08c',B2:'6972bdb0'};
+// (re-recorded 2026-12-10 again, on purpose, on Linux Chromium: walls never on water. Leave: the owner's brief of 2026-12-10,
+//  "First, dont spawn holding like this, wall should never cross the rivers", with these re-records allowed where the rule moves
+//  them. A city, a castle or a fort stands where its ring's room is dry (world/worldplace.js PLACE_DRY), on the classic world and
+//  every world the generator makes; its buildings on its centre's bank (world/lots.js lotBank), its ring's sides off the water
+//  (world/mapplan.js dryOff, TOWN_WALL.dryOnly); a band's camp further off a walled one (genCamps). Each value for those reasons:
+//  - W1 b8335002 to 32e85875: the tiles (the roads, the moved holdings' and camps' ground);
+//  - W2 67ff5efc to 109e61c2: the generator's own world (its holdings placed dry, its camps);
+//  - W3 d1d01c75 to 581114a9: the holdings (their places and lots);
+//  - W4 4a1d5769 to 39e18d6b: the land claimed;
+//  - W5 938c6e12 to d8254142: the painted world;
+//  - W6 cab51aac to 9cbfacb4: the three views;
+//  - W7 6246f155 to c0a7637c: the saves (the world, its holdings and plans are in them);
+//  - W8 ac6ea08c to 3cf422f9: the movers (spawned on the moved land);
+//  - B2 6972bdb0 to 7007c69b: the saves (as W7);
+//  Checked: with TOWN_WALL.dryOnly and PLACE_DRY.on false all sixteen are as recorded before. Measured twice, the same)
+const EXPECT={W1:'32e85875',W2:'109e61c2',W3:'581114a9',W4:'39e18d6b',W5:'d8254142',W6:'9cbfacb4',W7:'c0a7637c',W8:'3cf422f9',B2:'7007c69b'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold
@@ -1377,7 +1392,11 @@ const EXPECT={W1:'b8335002',W2:'67ff5efc',W3:'d1d01c75',W4:'4a1d5769',W5:'938c6e
 //  move to ground with their backs to the cover (world/worldplace.js placeStrongAll) on every world the generator makes: classic
 //  e87696de to fc4adabc, Normal s1 48874c93 to e4081e8d, s2 518cbd1b to 36d9bdb3, s3 6290ccbd to e74a73d3, Large s1 6f9063af to
 //  fa2945f6. Measured twice, the same, and as before with the cover off)
-const SUMS={classic:'fc4adabc','Normal s1':'e4081e8d','Normal s2':'36d9bdb3','Normal s3':'e74a73d3','Large s1':'fa2945f6'};
+// (the five sums re-recorded 2026-12-10, on purpose, with the leave in the note over EXPECT, on Linux Chromium: walled holdings
+//  stand where their rings' room is dry (world/worldplace.js PLACE_DRY) and camps keep further off them, on every world the
+//  generator makes: classic fc4adabc to 55ee02aa, Normal s1 e4081e8d to 80302d6e, Normal s2 36d9bdb3 to 9f25f7e0, Normal s3
+//  e74a73d3 to fd6c303e, Large s1 fa2945f6 to 23e50f08. Measured twice, the same, and as before with PLACE_DRY.on false)
+const SUMS={classic:'55ee02aa','Normal s1':'80302d6e','Normal s2':'9f25f7e0','Normal s3':'fd6c303e','Large s1':'23e50f08'};
 const r0=Math.random,pn=performance.now,t0=pn.call(performance),restorePaint=Kit.paintProgress();
 Kit.progress('worldprint start');
 try{
