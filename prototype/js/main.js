@@ -24,7 +24,7 @@ function paintPriority(start){if(!worldPaintActive())return;WorldArt.keepLive();
 // Refinements and other speculative warming share the deadline after the visible frame.
 function paintIdle(now){if(worldPaintActive())try{
   WorldArt.keepLive();Quality.watch(now);
-  FrameBudget.run(now,Time.fps(),[['terrain paint',ms=>WorldArt.idle(ms)],['march sprites',ms=>marchWarm(ms)],['buildings',ms=>lotWarm(ms)],['route warmup',ms=>wayWarm(ms)]]);
+  FrameBudget.run(now,Time.fps(),[['terrain paint',ms=>WorldArt.idle(ms)],['march sprites',ms=>marchWarm(ms)],['walls',ms=>TownWall.warm(ms)],['buildings',ms=>lotWarm(ms)],['route warmup',ms=>wayWarm(ms)]]);
 }catch(e){loopError(e)}}
 
 function stepSimulation(dt){

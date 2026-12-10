@@ -150,12 +150,24 @@ class TownWall{
   // gates shut while they are (holdShut) and while it is stormed, a breach an assault left open in it, and what has fallen in the
   // fight being fought at it (battle/ringworks.js RingWorks pic); kept on its picture. Each standing piece is a picture of the
   // depth's (gfx/depth.js depthPic): a man behind a wall is covered by it, one of yours showing through, in a fight on the map too)
-  static art(t,r){const p=r.plan,fight=typeof RingWorks!=='undefined'?RingWorks.live(t):null,col=inSight(t.x,t.y)?facCol(t):t._memCol||facCol(t);
-    const S0={W:p.S,clim:t.clim||climAt(t.x,t.y),cul:p.cul,wall:p.wall,seed:t.seed,col,dev:t.owner?facDev(t.owner):null,flat:true},A=DefenceArt.of({...S0,lay:p,shut:!!HOLD_SHUT.ring.get(t)?.closed||!!fight},fight?fight.pic:Scars.of(t)),
-      // (its wards' own walls, world/mapplan.js WardWall: their pieces after the ring's; their gates open, no scar their own)
-      I=(p.inners||[]).map(L=>DefenceArt.of({...S0,lay:L,shut:false},null));
+  // (what its pictures show now, [[spec, scars]]: its ring's, then its wards' own walls (world/mapplan.js WardWall), their gates open, no scar their own)
+  static specs(t,r,fight=typeof RingWorks!=='undefined'?RingWorks.live(t):null){const p=r.plan,col=inSight(t.x,t.y)?facCol(t):t._memCol||facCol(t);
+    const S0={W:p.S,clim:t.clim||climAt(t.x,t.y),cul:p.cul,wall:p.wall,seed:t.seed,col,dev:t.owner?facDev(t.owner):null,flat:true};
+    return [[{...S0,lay:p,shut:!!HOLD_SHUT.ring.get(t)?.closed||!!fight},fight?fight.pic:Scars.of(t)],...(p.inners||[]).map(L=>[{...S0,lay:L,shut:false},null])]}
+  static art(t,r){const p=r.plan,[A,...I]=TownWall.specs(t,r).map(([S,sc])=>DefenceArt.of(S,sc));
     for(const D of [A,...I])if(!D.map){const [ox,oy]=p.px(0,0),lift=typeof liftAt==='function'?liftAt:()=>0;
       // (what an assault left (scene/settlement.js Scars) is its drawing's own: a heap where a tile was brought down, a battered one cracked)
       D.map=D.pieces.map(q=>{const w=q.img.width/2,h=q.img.height/2,x=ox+q.px/2,foot=oy+q.y/2;return{img:q.img,x,y:oy+q.py/2,up:lift(x+w/2,foot-1),w,h,foot,solid:!!q.prop&&!q.flag&&(!q.part||q.part==='over'||q.part==='leaf'||q.part==='crest'),crest:q.part==='crest',strip:q.strip||0,oct:q.oct,room:q.room||0,fr:Math.round(foot-oy-q.py/2)-1,tx:Math.floor((x+w/2)/TILE),ty:Math.floor((foot-1)/TILE)}})}
     if(!I.length)return A.map;if(A.all&&A.allOf===I[0].map)return A.all;A.allOf=I[0].map;return A.all=A.map.concat(...I.map(D=>D.map))}
+  /* (the owner, 2026-12-10: "So what's cause lagging? When there are walls in the map": a ring's picture took 0.3-2 s, in one
+     frame, the first time it came near) its pictures made ahead in the frame's spare time (main.js paintIdle), a piece at a time
+     (gfx/scenedraw.js DefenceArt.ahead), the nearest ring in reach (WALL_WARM r past the view) first, the way you go counted
+     (ahead, as the buildings' are: gfx/structures.js lotWarm); not in a fight. The same pictures art() makes: there, one begun is finished */
+  static warm(ms){const W=WALL_WARM;if(!W.on||!TOWN_WALL.on||typeof TOWNS==='undefined'||!(ms>=W.min)||G.mode==='battle')return false;
+    const V=vis(),w=LOT_WARM.way||{dx:0,dy:0};let best=null,bs=Infinity;
+    for(const t of TOWNS){if(!t.lots||t.gone||wallOf(t)<=0)continue;const dx=t.x-P.x,dy=t.y-P.y,d=Math.hypot(dx,dy);if(d>V+W.r)continue;const sc=d-W.ahead*(dx*w.dx+dy*w.dy);if(sc>=bs)continue;
+      const r=TownWall.of(t),sp=r&&TownWall.specs(t,r,null);if(sp&&sp.some(([S,c])=>!S.lay.art||S.lay.art.key!==DefenceArt.keyOf(S,c))){bs=sc;best=sp}}
+    if(!best)return false;const t0=performance.now();for(const [S,sc] of best)if(!DefenceArt.ahead(S,sc,ms-(performance.now()-t0)))return true;W.n++;return true}
 }
+// (made ahead: on, how far past the view (px), how much the way you go counts, the least spare time it starts in (ms); rings made, how many)
+const WALL_WARM={on:true,r:1400,ahead:.6,min:4,n:0};
