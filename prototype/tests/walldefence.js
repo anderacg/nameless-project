@@ -5,11 +5,11 @@
 // its men falling back to the towers when their walk is taken or their stretch falls; stones on the ram from over the gate;
 // your own order onto the walk and a tower's top as before. WALL_GARRISON.on false: the ring's own posting, as before.
 Kit.suite(({ok,info})=>{
- const t=T,G=t.G,P=t.P,X=t.WALL_GARRISON,RF=t.RING_FIGHT,keep=[t.TOWN_WALL.on,t.SIEGE_WALL.on,t.FIELD_SIZES.on,t.SETTLEMENT.siege,t.TERRAIN.on,RF.on,X.on],B=()=>t.B;
- const set=([a,b,c,d,e,f,g])=>{t.TOWN_WALL.on=a;t.SIEGE_WALL.on=b;t.FIELD_SIZES.on=c;t.SETTLEMENT.siege=d;t.TERRAIN.on=e;RF.on=f;X.on=g};
+ const t=T,G=t.G,P=t.P,X=t.WALL_GARRISON,RF=t.RING_FIGHT,keep=[t.TOWN_WALL.on,t.FIELD_SIZES.on,t.TERRAIN.on,RF.on,X.on],B=()=>t.B;
+ const set=([a,c,e,f,g])=>{t.TOWN_WALL.on=a;t.FIELD_SIZES.on=c;t.TERRAIN.on=e;RF.on=f;X.on=g};
  const live=u=>u.hp>0&&!u.rout&&!u.left,d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),kill=u=>{u.hp=0;t.Actor.of(u).wound(999,1,'blunt',null,true)};
  try{
-  set([true,true,true,true,true,true,true]);Kit.begin('soldier',1);Kit.clear();Kit.world();{const r=t.partyRoster(P);r.add('hum_foot',8);r.add('archer',4)}t.Router.holdings();
+  set([true,true,true,true,true]);Kit.begin('soldier',1);Kit.clear();Kit.world();{const r=t.partyRoster(P);r.add('hum_foot',8);r.add('archer',4)}t.Router.holdings();
   const h=t.TOWNS.find(z=>z.owner&&z.owner!=='player'&&z.walled()&&t.wallOf(z)>=2&&t.TownWall.of(z)&&t.TownWall.of(z).plan.gates.some(g=>g.side==='S')),ring=t.TownWall.of(h),p=ring.plan;
   t.Timed.of(P,'hostile').extend(h.owner,60);
   const gs=p.gates.find(g=>g.side==='S'),[gx,gy]=p.px(gs.x+gs.w/2,gs.y+gs.h/2);
@@ -113,24 +113,6 @@ Kit.suite(({ok,info})=>{
     {let r=0,f=0;for(let i=0;i<5;i++){const t0=performance.now();w.reroute();r+=performance.now()-t0}for(let i=0;i<40;i++){const t0=performance.now();w.step(.05);f+=performance.now()-t0}
      info('the ward\'s cost: its gate shutting (the ways made again) '+(r/5).toFixed(1)+' ms once; the wall\'s rules and garrison '+(f/40).toFixed(2)+' ms a frame ('+b.units.length+' men)')}
     done()}}
-  // ---- the straight wall's field (§11.13): the same garrison
-  {t.TOWN_WALL.on=false;const z=t.TOWNS.find(z=>z.owner&&z.owner!=='player'&&z.walled()&&t.wallOf(z)>=2),fs=()=>{delete z.scar;z.gar=60;t.Timed.of(P,'hostile').extend(z.owner,60);Kit.world();Kit.goTo(z.x,z.y+60);P.siege={town:z.name,days:9};G.bes=z;G.mode='besiege';t.startAssault(z,'siege');const b=B();if(b&&b.ready)t.beginFight();b.works.engines.length=0;return b};
-   const st=(b,s,f)=>{for(let i=0;i<s*20&&!b.over;i++){t.updateBattle(.05);if(f&&f())return true}return false};
-   b=fs();w=b.works;W=w.gar;const cs=w.cs,H=t.SIEGE_ART.rise+w.L*t.SIEGE_ART.riseL,tw=W&&W.sq.filter(q=>q.kind==='tower').flatMap(q=>W.live(q));
-   ok(w instanceof t.SiegeWorks&&W instanceof t.WallGarrison&&tw.length>0&&tw.every(u=>w.isTower(Math.floor(u.y/cs))&&w.high(u.x,u.y)&&w.zAt(u)===H),'the straight wall of '+z.name+': the same garrison ('+(W?W.sq.length:0)+' squads, '+(W?[...new Set(W.sq.map(q=>q.kind))].join(', '):'')+'), '+tw.length+' on its towers\' tops, drawn up on them');
-   const wk=W.sq.filter(q=>q.kind==='walk'),men=wk.flatMap(q=>W.live(q)),secs=w.secs.filter(s=>!s.tower),by=new Set(men.map(u=>w.secAt(Math.floor(u.y/cs))));
-   ok(men.length>0&&by.size===Math.min(secs.length,men.length),'every section of its walk manned before any has two: '+by.size+' of its '+secs.length+' by '+men.length+' men');
-   const rm=W.sq.filter(q=>q.kind==='room').flatMap(q=>W.live(q)),rs=W.sq.filter(q=>q.kind==='reserve').flatMap(q=>W.live(q)),ln=W.sq.filter(q=>q.kind==='line').flatMap(q=>W.live(q)),ga=W.sq.filter(q=>q.kind==='gate').flatMap(q=>W.live(q));
-   ok(rm.every(u=>u.residentHidden)&&w.slits().length===2*w.tops().length&&ga.length>0&&ln.length>0&&ln.every(u=>u.x>w.x1)&&rs.length>0&&rs.every(u=>u.x>w.x1),'its towers\' rooms ('+rm.length+' men, unseen, its '+w.slits().length+' slits manned after its walk and tops), over the gate '+ga.length+', the gate\'s line '+ln.length+' and a reserve of '+rs.length+' behind the wall');
-   {const q=W.sq.find(o=>o.kind==='tower'&&W.live(o).length),u=W.live(q)[0],o=q.pts.find(p=>d(p,u)<1);kill(u);W.refill();const nu=W.live(q).find(v=>v.id!==u.id&&Math.abs(q.g.ax+v.sx-o.x)<.5&&Math.abs(q.g.ay+v.sy-o.y)<.5);let n=0;
-    const got=!!nu&&st(b,60,()=>{n++;return d(nu,o)<6&&w.high(nu.x,nu.y)});ok(got,'a tower top\'s man slain: the reserve\'s nearest to his post, up the stairs and on it in '+(n/20).toFixed(1)+' s')}
-   {const g=w.gates[0],rp=w.ramPoint(g),foot=b.units.filter(u=>u.team===0&&live(u)&&!u.s.range&&!u.hero).slice(0,4),hp0=foot.map(u=>u.hp);w.ram=true;for(const u of foot){u.x=rp.x;u.y=rp.y}const r0=w.ramHp;w.ramStep(.1);g.stone=0;W.stones(.01);
-    ok(w.ramHp<r0&&foot.every((u,i)=>u.hp<hp0[i]),'stones from over its gate on the ram ('+Math.round(r0)+' → '+Math.round(w.ramHp)+') and the '+foot.length+' at it')}
-   {const q=W.sq.find(o=>o.kind==='tower'&&W.live(o).length),s=q&&w.secs.find(o=>o.tower&&o.r0===q.home.tiles[0]),np=w.art?w.art.props.length:0;if(s){w.collapse(s);
-    ok(s.down&&(!w.art||w.art.props.length===np-3)&&q.kind!=='tower','a tower brought down: its picture and its two slits\' gone, its men falling back ('+q.kind+')')}}
-   done();X.field=false;b=fs();w=b.works;const T2=b.terrain;
-   const ar=b.units.filter(u=>u.team!==0&&u.s.range);ok(!w.gar&&!w.manned&&w.towers.every(r=>T2.kind[r*T2.C+w.c0]===t.TKIND.rock)&&ar.length>0&&ar.every(u=>u.x>=w.x0&&u.x<w.x1),'WALL_GARRISON.field false: its own posting as before (its '+ar.length+' shooters along the walk), its towers rock');
-   done();X.field=true;t.TOWN_WALL.on=true}
   // ---- WALL_GARRISON.on false: the ring's own posting, as before
   {X.on=false;b=assault();w=b.works;const on=b.units.filter(u=>u.team!==0&&live(u)&&w.high(u.x,u.y));
    ok(!w.gar&&on.length>0&&on.every(u=>w.K[w.half(u.x,u.y)]===1&&u.s.range)&&!w.doors&&w.allPosts().length===w.posts().length,'WALL_GARRISON.on false: no garrison of its own; its '+on.length+' shooters on the walk on your side as before, none on a tower\'s top');done();X.on=true}

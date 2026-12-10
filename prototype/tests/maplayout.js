@@ -4,14 +4,12 @@
 // pathfinding"): a walled holding's own map, walked and stormed, is its place on the world's map at twice the size. Its ring is
 // the map's (the same tiles, towers, gates and pieces), its ground the map's (water, roads, woods), its buildings the holding's own
 // lots where they stand, drawn as the map draws them; every way in leads to its hall; you come in by the way nearest where you
-// stand and walk out onto the map's own tile. Its assault storms the way in nearest you that leads to the hall, with the map's
-// towers on that wall and the map's buildings behind it; what falls is noted by the map's own tiles, so the map, its streets and
-// the next assault show the same breach; the AI's foot break the gate, go in by it and take the standard. The map's walls off, or
-// a holding with none: its plan laid out afresh, as before.
+// stand and walk out onto the map's own tile. Its assault is the fight on the map at its ring (tests/ringfight.js; the one siege
+// battle, 2026-12-10). The map's walls off, or a holding with none: its plan laid out afresh, as before.
 Kit.suite(({ok,info})=>{
- const t=T,G=t.G,P=t.P,X=t.SETTLEMENT,SW=t.SIEGE_WALL,TW=t.TOWN_WALL,keep={tw:TW.on,sw:SW.on,fs:t.FIELD_SIZES.on,sg:X.siege,te:t.TERRAIN.on,rf:t.RING_FIGHT.on},cs=t.TERRAIN.cs,TILE=t.TILE,MW=t.MW;
+ const t=T,G=t.G,P=t.P,X=t.SETTLEMENT,TW=t.TOWN_WALL,keep={tw:TW.on,fs:t.FIELD_SIZES.on},TILE=t.TILE,MW=t.MW;
  try{
-  TW.on=true;SW.on=true;t.FIELD_SIZES.on=true;X.siege=true;Kit.begin('soldier',1);Kit.clear();Kit.world();t.Router.holdings();{const r=t.partyRoster(P);r.add('archer',8);r.add('hum_levy',24)}
+  TW.on=true;t.FIELD_SIZES.on=true;Kit.begin('soldier',1);Kit.clear();Kit.world();t.Router.holdings();{const r=t.partyRoster(P);r.add('archer',8);r.add('hum_levy',24)}
   const walled=t.TOWNS.filter(h=>t.TownWall.of(h)),bare=t.TOWNS.filter(h=>!t.TownWall.of(h)),lay=h=>t.SettlementLayout.of(h),open=(L,x,y)=>{const v=x<0||y<0||x>=L.S||y>=L.S?t.S_SOLID:L.tiles[y*L.S+x];return v===t.S_GROUND||v===t.S_PATH||v===t.S_PIER};
   // ---- whose plan is the map's
   ok(walled.length>8&&walled.every(h=>lay(h) instanceof t.MapLayout)&&bare.every(h=>!(lay(h) instanceof t.MapLayout)),'every walled holding\'s plan is read off the map ('+walled.length+'); one with no walls is laid out afresh ('+bare.length+')');
@@ -68,43 +66,5 @@ Kit.suite(({ok,info})=>{
    // (out: an edge's tile whose own tile of the map is free)
    let e=null;for(let a=1;a<L.S-1&&!e;a++)for(const [x,y,sd] of [[a,0,'N'],[a,L.S-1,'S'],[0,a,'W'],[L.S-1,a,'E']]){const w=L.world(x,y);if(w>=0&&open(L,x,y)&&t.passable(t.tiles[w])&&t.occAt(w%MW,Math.floor(w/MW))===0&&!t.TownWall.at(w%MW,Math.floor(w/MW))){e=[x,y,sd,w];break}}
    t.enterScene(h);t.exitScene(e[2],[e[0],e[1]]);ok(!G.scene&&Math.floor(P.x/TILE)===e[3]%MW&&Math.floor(P.y/TILE)===Math.floor(e[3]/MW),'you walk out onto the map\'s own tile under the one you left by (tile '+(e[3]%MW)+', '+Math.floor(e[3]/MW)+')');Kit.world()}
-  // ---- its assault: the same place (the wall read off the map's plan, across a field of its own: what a walled holding's assault is
-  //      with the fight on the map off, RING_FIGHT.on false; the fight on the map itself: tests/ringfight.js)
-  t.RING_FIGHT.on=false;
-  const B=()=>t.B,done=()=>{if(t.B){t.B.over=true;t.B=null;try{t.fieldDone()}catch(e){}}G.enc=null;G.bes=null;P.siege=null;G.mode='world';G.modal=false;Kit.world()};
-  const assault=(h,g,days=7)=>{const L=lay(h),o=L.out(g.x+g.w/2-.5,g.y+g.h/2-.5),D=t.SIDE_D[g.side];t.Timed.of(P,'hostile').extend(h.owner,60);Kit.world();P.x=o.x+D[0]*40;P.y=o.y+D[1]*40;P.tx=null;P.siege={town:h.name,days};G.bes=h;G.mode='besiege';t.startAssault(h,'siege');if(B()&&B().ready)t.beginFight();return B()};
-  const city=walled.find(z=>z.kind==='city'&&z.owner&&lay(z).gates.length>1&&lay(z).gates.every(g=>g.keep)),CL=lay(city),g1=CL.gates[1];
-  {const b=assault(city,g1),w=b.works,M=w.map;
-   ok(!!M&&M.lay===CL&&M.r.g===g1&&M.side===g1.side,'camped before a gate of '+city.name+', that gate is the one stormed, on the map\'s own plan (its '+t.SIDE_N[g1.side]+' gate)');
-   ok(t.BW===(X.approach+SW.thick+M.D-2)*cs&&w.R1-w.R0+1===M.S&&M.S===(g1.side==='N'||g1.side==='S'?CL.rim.x1-CL.rim.x0:CL.rim.y1-CL.rim.y0)+3,'its field: the approach, the wall and the plan deep ('+t.BW+' px), the wall as long as that side of its ring ('+M.S+' rows, '+M.D+' deep)');
-   ok(w.g0<=M.off+M.gate&&w.g1>=M.off+M.gate+M.gw-1-1&&Math.abs((w.g0+w.g1)/2-(M.off+M.gate+(M.gw-1)/2))<=1,'its gate where the map has it (rows '+w.g0+'–'+w.g1+', the plan\'s '+(M.off+M.gate)+'–'+(M.off+M.gate+M.gw-1)+')');
-   const own=M.towerRows(),rest=w.towers.filter(r=>r!==w.g0-SW.tower-1&&r!==w.g1+2);ok(own.length>=2&&rest.every(r=>own.some(q=>Math.abs(q-(SW.tower>>1)-r)<=0))&&rest.length<=own.length,'its towers on that wall stand where the map has them ('+rest.join(', ')+' of the plan\'s '+own.join(', ')+'; the gate\'s two beside it)');
-   ok(w.houses.length===CL.blds.length&&w.houses.every(q=>q.lot)&&w.houses.filter(q=>!q.out).length>CL.blds.length*.8&&w.houses.some(q=>q.big&&q.lot.k==='centre'),'the town behind it: the map\'s own buildings, each where it stands ('+w.houses.filter(q=>!q.out).length+' of '+CL.blds.length+', its citadel the keep)');
-   const fl=M.at(Math.floor(w.flag.x/cs),Math.floor(w.flag.y/cs)),kd=CL.keep.door;ok(!!fl&&Math.abs(fl[0]-kd[0])+Math.abs(fl[1]-kd[1])<=3,'the lord\'s standard before the hall\'s door ('+fl+' by '+kd+')');
-   // ---- what falls is noted by the map's tiles
-   const sec=w.secs.filter(q=>!q.tower).sort((a,d)=>M.wallTiles(d.r0,d.r1).length-M.wallTiles(a.r0,a.r1).length)[0],wt=M.wallTiles(sec.r0,sec.r1);w.breach();w.collapse(sec);const sc=city.scar,p=CL.plan;
-   ok(!!sc&&sc.gate&&sc.holes===1&&sc.gw===M.gateTiles()[0]&&wt.length>=2&&sc.at.join()===wt.join()&&wt.every(i=>p.side(i)===0),'the gate broken and a stretch brought down are noted by the map\'s own tiles ('+wt.length+' tiles of wall, the gate\'s '+sc.gw+')');
-   done();
-   const hm=t.DefenceArt.holes(p,sc),hl=t.DefenceArt.holes(CL,sc),gm=t.Scars.gate(p,sc),gl=t.Scars.gate(CL,sc);
-   ok(hm.size>=2&&hm.size===hl.size&&[...hm].every(i=>sc.at.includes(p.tile(i%p.S,(i/p.S)|0)))&&[...hl].every(i=>sc.at.includes(CL.world(i%CL.S,(i/CL.S)|0)))&&!!gm&&gl===g1&&p.tile(gm.x,gm.y)===CL.world(g1.x,g1.y),'the same breach on the map and in its streets: '+hm.size+' tiles of its ring down on those tiles, the same gate broken');
-   const r=t.TownWall.of(city),A1=t.TownWall.art(city,r),n1=A1.length,hf=new Set(hm);if(p.fore)for(let i=0;i<p.S*p.S;i++)if(p.fore[i]&&hm.has(p.host[i]))hf.add(i);ok(p.art.skip.size===hf.size&&n1>0,'the map draws it: no wall on the tiles brought down, rubble there, its gate with no portcullis ('+p.art.skip.size+' tiles'+(p.art.skip.size!==hf.size?', not '+hf.size:'')+')');
-   ok(/gate lies broken/.test(t.Scars.line(city))&&/breached/.test(t.Scars.line(city)),'told on its page: '+t.Scars.line(city));
-   // ---- stormed again: the same stretches
-   {const b2=assault(city,g1),w2=b2.works;w2.scarred();const weak=w2.secs.filter(q=>!q.tower&&q.hp<q.hp0);ok(w2.hp===Math.round(w2.hp0*X.scar.gate)&&weak.length>=1&&weak.some(q=>q.r0===sec.r0&&q.r1===sec.r1),'stormed again before it is mended: that gate at '+w2.hp+' of '+w2.hp0+', the same stretch cracked (rows '+weak.map(q=>q.r0+'–'+q.r1).join(', ')+')');done()}
-   {const g0=CL.gates[0],b3=assault(city,g0),w3=b3.works;w3.scarred();ok(w3.map.r.g===g0&&w3.hp===w3.hp0&&w3.secs.every(q=>q.hp===q.hp0),'stormed by another gate: that one whole');done()}
-   const d0=G.day;G.day+=X.scar.days;ok(!t.Scars.of(city)&&!t.DefenceArt.holes(p,t.Scars.of(city)).size,'mended '+X.scar.days+' days on: its wall whole again on the map');G.day=d0}
-  // ---- a quarter cut off: not stormed by its own gate
-  {const h=walled.find(z=>z.owner&&lay(z).doors.some(g=>g.keep===false)&&lay(z).doors.some(g=>g.keep));if(h){const L=lay(h),g=L.doors.find(q=>q.keep===false),b=assault(h,g);ok(!!b.works.map&&b.works.map.r.g.keep===true,'camped before a gate that does not lead to its hall ('+h.name+', '+t.SIDE_N[g.side]+'), the assault storms the nearest that does (its '+t.SIDE_N[b.works.map.side]+')');done()}else info('no holding has a way in cut off from its hall')}
-  // ---- a ring with no gatehouse: its open way stormed
-  {const h=walled.find(z=>z.owner&&!lay(z).gates.length&&lay(z).ways.length);if(h){const L=lay(h),b=assault(h,L.ways[0]);ok(!!b.works.map&&b.works.map.r.g.open&&b.works.houses.length===L.blds.length,'a ring with only open ways ('+h.name+'): one of them is stormed as its gate');done()}else info('every ring has a gatehouse')}
-  // ---- gates and pathfinding, in the assault: the AI's foot break the gate, go in by it, take the standard
-  {const h=walled.find(z=>z.kind==='fort'&&z.owner&&lay(z).gates.length),L=lay(h),g=L.gates[0],rnd=Math.random;t.TERRAIN.on=true;Math.random=t.seeded(11);
-   try{{const r=t.partyRoster(P);r.add('hum_spear',12)}const b=assault(h,g,t.RAM_DAYS);if(b.muster&&b.muster.active)Kit.engage();b.auto=true;const w=b.works;let gate=null,inside=0,rock=0;const R=b.terrain,solid=(x,y)=>R&&R.solid&&R.solid[t.tIx(R,x,y)]===1;
-    for(let s=0;b.t<150&&!b.over&&s<450;s++){for(let k=0;k<20;k++)t.updateBattle(.05);if(gate==null&&w.open)gate=b.t;inside=Math.max(inside,b.units.filter(u=>u.team===0&&u.hp>0&&u.x>w.x1).length);
-     for(const q of Object.values(b.groups))if(q.team===0&&q.ax!=null&&t.grpUnits(q.id).some(u=>u.hp>0)&&solid(q.ax,q.ay))rock++}
-    ok(gate!=null&&gate<90,'the AI\'s assault on '+h.name+'\'s own plan: its foot work the ram and the gate comes down ('+(gate==null?'never':gate.toFixed(0)+' s')+')');
-    ok(inside>=4&&rock<=6,'they go in by it: '+inside+' of yours within the walls, next to no group told to stand in rock ('+rock+')');
-    ok(w.flag.taken||w.flag.prog>0||b.over,'and reach the standard in its court ('+(w.flag.taken?'taken at '+b.t.toFixed(0)+' s':'held '+w.flag.prog.toFixed(1)+' s')+')')}
-   finally{Math.random=rnd;done()}}
- }finally{TW.on=keep.tw;SW.on=keep.sw;t.FIELD_SIZES.on=keep.fs;X.siege=keep.sg;t.TERRAIN.on=keep.te;t.RING_FIGHT.on=keep.rf;t.B=null;for(const h of t.TOWNS)delete h.scar}
+ }finally{TW.on=keep.tw;t.FIELD_SIZES.on=keep.fs;t.B=null;for(const h of t.TOWNS)delete h.scar}
 });

@@ -56,8 +56,7 @@ try{
  {const kinds=[...new Set(all.map(x=>x.kind))],multi=all.filter(x=>L.of(x).gates.length>1).length,rural=all.filter(x=>x.T.rural),fields=rural.filter(x=>L.of(x).deco.some(d=>d.k==='field')).length;
   ok(kinds.length>=5&&multi>0,'every kind of holding has one ('+kinds.join(', ')+'); '+multi+' of '+all.length+' have more than one gate');
   ok(fields>=rural.length*.8,'villages and hamlets have their fields ('+fields+' of '+rural.length+')');
-  const c=all.find(x=>t.wallOf(x)>0),lay=L.of(c),r=lay.rot(lay.gates[lay.gates.length-1].side),g=lay.gates[lay.gates.length-1],gr=r.rect(g);
-  ok(gr.x===lay.o&&gr.w===2&&gr.h===X.gateW&&r.gate===gr.y,'turned for a siege, the gate stormed faces west ('+g.side+' gate at rows '+gr.y+'–'+(gr.y+gr.h-1)+')');
+  const c=all.find(x=>t.wallOf(x)>0),lay=L.of(c);
   ok(L.of(c)===lay,'a plan is kept while its holding stays as it is')}
  const sizes=towns.map(x=>t.genTown(x).blds.length);ok(Math.min(...sizes)>=8,'each town has a hall, its trades and houses ('+Math.min(...sizes)+'–'+Math.max(...sizes)+' buildings)');
  // ---- in from the panel

@@ -19,8 +19,8 @@ const specialNum=s=>[...String(s)].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,7);
 class Specials{
   // (the fight's own stream: by whom it is against and the day, so the same fight brings the same specials)
   static stream(e){const r=e&&e.ref,id=r?r.id??r.uid??r.name??r.i??0:0;return seeded(Math.floor(hash(specialNum(id),G.day|0,SPECIALS.enemy.salt)*4294967296)>>>0)}
-  // (no specials there: a tournament, a cave's or a ruin's cellars, a siege's walls)
-  static closed(S){return !!S.opts.tournament||typeof InteriorSetup!=='undefined'&&S instanceof InteriorSetup||typeof SiegeSetup!=='undefined'&&S instanceof SiegeSetup}
+  // (no specials there: a tournament, a cave's or a ruin's cellars)
+  static closed(S){return !!S.opts.tournament||typeof InteriorSetup!=='undefined'&&S instanceof InteriorSetup}
   /* who brings one (e: the encounter; S: the setup, its armies' men already spawned; R: the stream): the main foe and each army
      riding in on its side, by its prefix: a lord of a special's people from his level and army, a band of the outlaws or goblins
      from its size. [{type, n, prefix, owner}] */

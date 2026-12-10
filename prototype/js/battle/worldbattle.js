@@ -40,11 +40,11 @@ const inMapFight=o=>!!B?.world&&!!o&&(o===P||B.world.participants?.has(o));
 // (held by it: in it, or one it has stepped aside out of its way (BattleBystanders), waiting there till it is over)
 const fightHolds=o=>inMapFight(o)||!!B?.world?.bystanders?.entries.has(o);
 // (the world's moment in a fight on the map (main.js, after the fight's): its clock and the systems but OPEN_FIGHT.still, your
-// band's days and hours held; nothing while the fight is paused, forming up or over)
+// band's days and hours held; nothing while the fight is paused, forming up or over, nor round a sealed one: the battle lab's, lab.js)
 // (every OPEN_FIGHT.every frames, the time since run at once: the world's systems each frame of a fight cost it some 4 ms a frame;
 //  the owner, 2026-11-15: "fix the battle performance")
 let OPEN_FIGHT_RT=0,OPEN_FIGHT_N=0;
-function openFightWorld(rt){const O=OPEN_FIGHT;if(!O.on||!O.world||!B?.world||B.paused||B.deploy||B.muster?.active||B.over||G.dead||G.modal){OPEN_FIGHT_RT=0;OPEN_FIGHT_N=0;return}
+function openFightWorld(rt){const O=OPEN_FIGHT;if(!O.on||!O.world||!B?.world||B.world.sealed||B.paused||B.deploy||B.muster?.active||B.over||G.dead||G.modal){OPEN_FIGHT_RT=0;OPEN_FIGHT_N=0;return}
   Time.pass(rt/Speed.mapRate()*G.speed);OPEN_FIGHT_RT+=rt;if(++OPEN_FIGHT_N<(O.every|0||1))return;rt=OPEN_FIGHT_RT;OPEN_FIGHT_RT=0;OPEN_FIGHT_N=0;
   Systems.hold=Systems.hold||new Set(O.held);lodTick(rt);Clock.advance(rt*G.speed*DAY/DAY_SECONDS);if(G.dead||!B)return;Systems.frame(rt*G.speed*WORLD_PACE,rt,O.still,true)}
 // (the fight over, B gone: your band's days and hours held through it run now; never while its Esc menu is up over it)
@@ -56,7 +56,7 @@ const SEAMLESS={on:true,kinds:['party','lord','patrol','caravan','monster','fiel
 // (a party or beast you held on and chose Talk (Choose, a beast) in its ring: its meeting opens its window, its talk and its choices, once;
 // the owner, 2026-11-12: "can we use hold to talk or take action instead of remove them completely")
 const Talk={o:null,set(o){this.o=o},of(o){return!!o&&!!this.o&&(this.o===o||this.o===o.src)},clear(){this.o=null}};
-const seamless=e=>!!(SEAMLESS.on&&WORLD_BATTLE.on&&e&&(SEAMLESS.kinds.includes(e.kind)||!!e.door)&&!Interior.on(e)&&!SiegeWorks.on(e)&&!Talk.of(e.ref));
+const seamless=e=>!!(SEAMLESS.on&&WORLD_BATTLE.on&&e&&(SEAMLESS.kinds.includes(e.kind)||!!e.door)&&!Interior.on(e)&&!Talk.of(e.ref));
 // Those near a fight on the map step aside out of its way and wait there till it is over (their own moments held: fightHolds), the
 // world running on or not. Existing work/travel orders stay on their owners.
 class BattleBystanders{
@@ -320,8 +320,8 @@ class WorldBattleArea{
       if(u.worldFled){const key=u.team?'fledFoes':'fledMine';B[key]=Math.max(0,(B[key]||0)-1);delete u.worldFled}u.hp=u.hpLeft;delete u.left;delete u.fled;delete u.regroup;delete u.worldEscape;u.rout=false;u.shattered=false;u.rallied=false;u.tgt=null;
       const g=B.groups[u.grp],r=g?.resolve;if(r){if((r.worldReturns||0)<=a.cycle){r.worldReturns=a.cycle+1;r.routed=false;r.shattered=false;r.rallied=true;r.breakT=0;r.mor=MORALE.rally;r.confidence=0}r.refreshState();r.sync()}if(g&&!r?.routed){g.hold();g.aiReset()}battleEvent('rejoin',{u});
     }
-    // (who rides in looked for every WORLD_BATTLE.scan s of the fight, not every frame)
-    const look=(this.scanT=(this.scanT||0)-dt)<=0;if(look)this.scanT=WORLD_BATTLE.scan;this.reinforce(dt,look);(this.bystanders||(this.bystanders=new BattleBystanders(this))).step(dt);this.watchBlocked();
+    // (who rides in looked for every WORLD_BATTLE.scan s of the fight, not every frame; none, and no one stepping aside, round a sealed one)
+    if(this.sealed)return this.watchBlocked();const look=(this.scanT=(this.scanT||0)-dt)<=0;if(look)this.scanT=WORLD_BATTLE.scan;this.reinforce(dt,look);(this.bystanders||(this.bystanders=new BattleBystanders(this))).step(dt);this.watchBlocked();
   }
   enterMarchers(dt){
     if(!this.arrivals.length)return;for(const army of new Set(this.arrivals.map(a=>a.army))){const o=army.owner,d=Math.hypot(o.x-this.x,o.y-this.y);if(o!==P&&d>Math.max(0,this.r-marchOuter(o)-3))walk(o,this.x-o.x,this.y-o.y,Math.min(d,partySpeed(o,o.troops)*dt/this.scale));army.step(dt/(this.scale*WORLD_SCALE.move*WORLD_SCALE.travel),false,this.marchClamp,this.marchInside)}let entered=false;

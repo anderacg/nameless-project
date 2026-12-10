@@ -165,9 +165,9 @@ A recipe is looked up by type and culture, falling back to the type's plain one,
 | `SettlementLayout` | `scene/settlement.js` | Uses a trace and a street pattern; gives pieces. Its `ring`, `towers` and `gates` stay as views of them. **Built:** `cutPieces` cuts today's ring into `pieces` (`{name, k, side, tiles}`) and `pieceAt` (a tile's piece) |
 | `DefenceArt` (was `RingArt`) | `gfx/scenedraw.js` | A module for each (type, culture, neighbours). **Built:** it reads each tile's type from its piece, so two stretches of one ring may differ; a tower's and a gate's look is a recipe by name (`DefenceArt.towers`, `DefenceArt.gates`). Defences are props on their slots |
 | `MapPlan` | `world/mapplan.js` | A holding's walls as they stand on the world map: the same pieces, fitted to the land. **Built** (step 3); read by `TownWall` (`world/townwalls.js`: what is shut, the gates, the drawing) |
-| `HoldingPlan`, `MapLayout` | `scene/settlement.js`, `scene/maplayout.js` | `HoldingPlan`: what a holding's map and its siege read off a plan, whichever made it (its pieces, the gate on a side or nearest a point, the plan turned for an assault). `MapLayout`: a walled holding's plan read off the world map, `MapPlan`'s ring with the map's ground and the holding's own buildings. **Built** (step 3, "One place" below) |
+| `HoldingPlan`, `MapLayout` | `scene/settlement.js`, `scene/maplayout.js` | `HoldingPlan`: what a holding's map and its siege read off a plan, whichever made it (its pieces, the gate on a side or nearest a point; the plan turned for an assault went with `SiegePlan`, 2026-12-10). `MapLayout`: a walled holding's plan read off the world map, `MapPlan`'s ring with the map's ground and the holding's own buildings. **Built** (step 3, "One place" below) |
 | `SETTLE_YARD` (designed as `DEFENCE_YARD`) | `data/scenes.js` | What stands in each culture's yard: plain data, placed by the layout. **Built**; a culture's own ground is not |
-| `SiegePlan`, `SiegeField` | `scene/settlement.js`, `battle/siegeworks.js` | Read each piece: its height, strength, ladders, and its defences as battle units |
+| `RingWorks` (was `SiegePlan`, `SiegeField`: gone 2026-12-10, one siege battle) | `battle/ringworks.js` | Read each piece: its height, strength, ladders, and its defences as battle units |
 | Fortification page | `ui/estate.js` | The pieces by side, each with its next types and their costs. One project at a time, as today (`t.work`) |
 | Realms' holdings | `world/buildings.js` | Upgrade the weakest piece on the side that faces their enemy |
 
@@ -330,7 +330,7 @@ The holding's shooters (archers and mages), in this order, each place taking wha
 2. **A watch on every other side:** one post a side in turn, a tower top first, nearest the side's middle; `side` a side at most, and `away` of all its shooters at most.
 3. **The tower tops on your side,** nearest you first: `tower` each, on the places farthest from the ring's middle, facing the ladder nearest them, so they shoot along the wall at your ladders. A roofed tower is not stood on (a man under its roof is unseen: `towerAt`).
 3b. **The rooms behind the slits** of the towers on your side, open or roofed (§11.10): `slit.men` bowmen each, nearest you first.
-4. **The walk on your side,** nearest you first, a squad a stretch. Along a straight wall (§11.13) a man on each stretch comes first, before the tower tops.
+4. **The walk on your side,** nearest you first, a squad a stretch.
 5. Any left: the other tower tops, then the walk anywhere.
 
 "Your side" is each side whose way out is within `front` (a cosine) of the way from the ring's middle to your army; at least the side you stand at.
@@ -400,7 +400,6 @@ Every `every` s the garrison looks.
 | `ward.on` | true | An inner ward's wall a second ring to man (§11.12) |
 | `ward.shut` | 4 s | Its gate shuts so long after the curtain is broken, once no man stands in it |
 | `ward.ladders` | 2 | Your ladders against each ward's wall then |
-| `field` | true | The straight wall's field under the same garrison (§11.13) |
 
 With it: `RING_FIGHT.stairW` 3 (a stair's width in cells of its half tile's side; it was one cell, narrower than a soldier's body room, so no group's way went up it).
 
@@ -416,9 +415,9 @@ Round 2 (seed 1): Ashford's south front, one room manned behind the gatehouse to
 
 ### 11.10 Tower rooms and roofed towers
 
-Status: **built** (2026-12-09, round 2; the owner: "Do remaining"; `RingWorks#slits`, `SiegeWorks#slits`, `WallGarrison#rooms`, `slitState`, `WallRules#cover`, `RingFightArt.slits`, `SiegeArt.slitPic`).
+Status: **built** (2026-12-09, round 2; the owner: "Do remaining"; `RingWorks#slits`, `WallGarrison#rooms`, `slitState`, `WallRules#cover`, `RingFightArt.slits`; the straight wall's `SiegeWorks#slits` and `SiegeArt.slitPic` gone with it, 2026-12-10).
 
-- **Slits.** A tower's slits are where its model draws them (`engine/defmodels.js` `slitOn`: on its front, halfway up its body), and one on each other face of it that looks out of the ring. The map is seen from the south, so only a south face's slit is drawn; an east or west one shows at that edge of the tower, a north one at its top's far edge. A slit that looks into the ring is not manned. A straight wall's tower (`SiegeWorks`) has the two slits its picture draws on its face, both shooting out over the field.
+- **Slits.** A tower's slits are where its model draws them (`engine/defmodels.js` `slitOn`: on its front, halfway up its body), and one on each other face of it that looks out of the ring. The map is seen from the south, so only a south face's slit is drawn; an east or west one shows at that edge of the tower, a north one at its top's far edge. A slit that looks into the ring is not manned. (A straight wall's tower, `SiegeWorks`, had the two slits its picture drew on its face; gone 2026-12-10.)
 - **Room men.** `slit.men` shooters each (archers and crossbowmen only: a mage's spell needs no slit) stand in the tower's room behind each slit on your side, after the tower tops and before the walk. Each slit is a squad of its own, facing straight out of its face: its men shoot only within its arc (`SHOOT.arc`, a quarter turn in all: an eighth each way of square), and never turn.
 - **A roofed tower is manned** the same: its top is not stood on (a man under the roof is unseen, §11.1), its rooms are.
 - **Unseen but counted.** Room men are hidden from you (`residentHidden`): not drawn, not picked as a mark by your men. Their shots leave from the slit. A dark figure stands in a manned slit, and a glint shows in it for `slit.glint` s each time a shot leaves.
@@ -444,7 +443,7 @@ Status: **built** (`WardWalk.of`; `RingWorks#wardOf`, `wardLadders`, `shut`, `ra
 
 ### 11.13 The straight wall's field
 
-Status: **built** (`SiegeWorks#manned` and the interface below; `SiegeField#post`; `WallRules#layPosts`, moved from `RingWorks`).
+Status: **removed** (2026-12-10, with the straight wall itself; the owner: "make sure that the seige is only have one battle version so we dont have to make changes to all"). Every siege is the ring fight on the map; the garrison holds rings only. `WALL_GARRISON.field`, `spread` and `WallGarrison.spread` are gone; `WallRules#layPosts` stays. As it was:
 
 The assault fought on a field of its own (`SiegeWorks`: a holding with no ring on the map) gets the same garrison, through the same small set of questions a wall answers (`WallGarrison`'s interface, below). Its towers' tops are stood on: their cells a walk at the walk's height, the men on them drawn at the tower's top (`SIEGE_ART.rise`), the tower's picture sorted from its top's north edge so they stand on it. Every section of the walk has a shooter before any has two. The reserve stands at the foot of the stair nearest the gate; refill, falling back, ladders' heads and the gate's stones are the ring's. Off with `WALL_GARRISON.field`.
 

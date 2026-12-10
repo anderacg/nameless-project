@@ -1,8 +1,9 @@
 'use strict';
 /* ---------- a walled holding's own map, read off the world's (the owner, 2026-12-05: "the siege should work using the same location
    (separated map is fine but all detail should be the same, as well as outcome)") ----------
-   The plan a walled holding is walked on and stormed on (scene/settlement.js HoldingPlan: what scene/town.js genTown and SiegePlan
-   read) is its place on the world's map at twice the size, a tile of the plan half a tile of the map. Its ring is the map's own
+   The plan a walled holding is walked on (scene/settlement.js HoldingPlan: what scene/town.js genTown reads; its siege is fought on
+   the map itself, battle/ringworks.js) is its place on the world's map at twice the size, a tile of the plan half a tile of the
+   map. Its ring is the map's own
    (world/mapplan.js MapPlan: the same stretches, towers, gates and open ways, so the same pieces by the same names); then:
    - its ground the map's: water where the map has water (planks where a road crosses it: a bridge, a ford), rock where it has
      mountain, woods where it has forest, a street along every road's path;

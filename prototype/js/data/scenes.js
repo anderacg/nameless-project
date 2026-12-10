@@ -7,7 +7,7 @@
 const SCENE_ZOOM=2;
 /* SETTLEMENT, a holding's own map (the owner, 2026-12-05: "Windvale looks like a small farming village"; a city "should feel large
    enough to walk through and defend"; doc/SETTLEMENT_DESIGN.md; scene/settlement.js SettlementLayout): one plan for a holding, walked
-   in peace (scene/town.js) and fought over in its siege (battle/siegeworks.js). size: its tiles a side by kind (its core); land: the
+   in peace (scene/town.js; its siege is fought on the map, battle/ringworks.js). size: its tiles a side by kind (its core); land: the
    country round that, tiles more on every side (open ground, the roads on from its gates, woods: wood, a tile's chance of a tree
    and how many tiles it keeps off the ring); deep: a south wall stands so many rows over the ground behind it (who comes in by a
    south gate, and its guards, stand that much further in); cut: its ring's
@@ -18,9 +18,8 @@ const SCENE_ZOOM=2;
    in big); foot: a picture's footprint at its feet (its share of the width and height); hall: its centre's model by kind; model:
    each place's; has: the tab that gives a holding that place (temple: its kind's); houses: one a per people, [least, most] by
    kind, their models by draw; fields: a rural holding's crop fields, [n, w, h]; port: the sea's tiles along its east side and its
-   pier's; out: leaving by a gate, you stand that many tiles off its tile on the map, [nearest, farthest]; siege: its assault fought on this plan (off in the harness: the older suites keep their field); approach: the land
-   before the wall on that field (cells); slack: the field's spare height (px: the battle's bars take some); court: the standard's court before the keep, at most (px); scar: what an assault leaves (scene/settlement.js Scars): mended after days, at most holes breaches remembered, a broken gate at
-   gate of its strength and a breached stretch at wall of its own when that side is stormed again */
+   pier's; out: leaving by a gate, you stand that many tiles off its tile on the map, [nearest, farthest]; scar: what an assault leaves (scene/settlement.js Scars): mended after days, at most holes breaches
+   remembered */
 /* SETTLE_ART, how a holding's map is drawn (gfx/scenedraw.js; the owner, 2026-12-05, of a painted castle town: "Why cant you make
    something like this"). Its walls', towers' and gates' own numbers are their types' (data/defences.js DEFENCES). fade: how
    thin the wall's end over an east or west gate is drawn while you stand in its way; sentry: a guard on the walk at so many of its tiles (a share); crest: a wall's south parapet stands this far before its wall's ground line (px), so a man on the walk is behind it; back: and he this far behind its outer face (px); strip: a wall aslant is drawn in strips this wide (px), each by its own ground line; cren: its merlons, blocks this wide and deep (px, across and along the map) every so many px along the slant; octa: a wall's tower of eight sides, walked through (DefenceArt.octas): at each end of a cut corner min half tiles deep or more, at its middle too on one mid deep or more, at a wall's end; r its eight sides' distance from its middle (plan px), its doorways the towers' (door), cut its walls' height over the walk drawn cut away while one of yours stands in it, pocket where its stores stand either side of the walk (of r);
@@ -70,7 +69,7 @@ const SETTLEMENT={on:true,land:6,trace:{any:{fort:'yard',castle:'yard'},ashgor:{
   model:{tavern:'tavern',smithy:'smithy',temple:'church',stable:'barn',barracks:'longhouse',stores:'granary'},order:['barracks','stable','tavern','smithy','temple','stores'],
   has:{barracks:'recruit',stable:'stable',tavern:'tavern',smithy:'smith',stores:'stores'},
   houses:{per:28,n:{hamlet:[3,5],village:[5,8],town:[12,18],fort:[4,6],castle:[7,11],city:[26,38]},models:['cottage','cottage','townhouse']},
-  fields:[3,6,4],port:{sea:8,pier:[6,2]},out:[3,8],wood:[.2,2],deep:3,siege:true,approach:32,slack:200,court:40,scar:{days:14,holes:3,gate:.35,wall:.4}};
+  fields:[3,6,4],port:{sea:8,pier:[6,2]},out:[3,8],wood:[.2,2],deep:3,scar:{days:14,holes:3}};
 const SCENE_ROLES={
   steward:{look:'steward',n:'Steward',bld:'hall',tab:'jobs',icon:'scroll',say:'The lord has work for those who can do it.'},
   reeve:{look:'steward',n:'Reeve',bld:'hall',tab:'fief',icon:'crown',say:'Welcome home, my {you.lord}. The ledgers are ready.'},

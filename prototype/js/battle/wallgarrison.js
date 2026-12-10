@@ -1,7 +1,7 @@
 'use strict';
 /* ---------- the garrison's defence in an assault on its walls (doc/FORTIFICATIONS_DESIGN.md §11; the owner, 2026-12-09: "make
    garrisons defense in the fortified walls and structures": towers manned, reinforce and fall back, the gatehouse; round 2,
-   the same day, "Do remaining": the towers' rooms, the inner ward a second ring, the straight wall's field) ----------
+   the same day, "Do remaining": the towers' rooms, the inner ward a second ring, the straight wall's field (gone with it, 2026-12-10)) ----------
    The defenders of a holding stormed in squads, each a group of its own (as a camp's inside, interior.js squads) at the posts
    it holds or a place it stands at, its morale its company's (a squad of two shaken by a loss as its company of twelve would
    be). Its shooters over each gate you storm, a watch on every other side, on the tower tops on your side (the best posts,
@@ -14,10 +14,10 @@
    has come into is seen. Each frame the men over a gate drop stones on your men at it and on the ram's shed; the curtain broken,
    its inner wards' gates shut behind it. Its squads are its own to order (g.post: no captain's, commander.js groups); a way in
    made, its lords roused.
-   The wall it holds answers a few questions (§11.13; battle/ringworks.js RingWorks, the map's ring, and battle/siegeworks.js
-   SiegeWorks, a straight wall across a field of its own, alike): posts, tops, slits, allPosts, stand, lengths, keyAt, climbs,
+   The wall it holds answers a few questions (§11.13; battle/ringworks.js RingWorks, the map's ring: the one siege battle, the
+   owner, 2026-12-10): posts, tops, slits, allPosts, stand, lengths, keyAt, climbs,
    headPts, courtAt, hallAt, sideAt, centre, openAt, midOf, unit, scale, grid, k; and the rules' own: gates, lad, hold, high,
-   hurt, ram, you. WALL_GARRISON.on false: each wall's own posting, as before (RingWorks#post, SiegeField#post) ---------- */
+   hurt, ram, you. WALL_GARRISON.on false: the ring's own posting, as before (RingWorks#post) ---------- */
 /* WALL_GARRISON, the one table. on; tower: shooters on each open tower top on your side; gate: over each gate you storm; gates:
    the gates you storm, those shut on your side, so many nearest you at most; side: a watch on each other side, so many at most,
    away: of all its shooters at most (a side its shooters leave bare: one of its foot); front: a side is yours whose way out is
@@ -28,12 +28,12 @@
    yours within r px of its face hurt by hurt, the ram's shed by ram of its hp (smashed at none); slit: men in the room behind
    each slit of a tower on your side (bowmen: a mage's spell needs none), hit: the odds a shot that strikes one unseen harms him,
    glint: s a slit glints after a shot leaves it; ward: an inner ward's wall a second ring to man (on), its gate shut so many s
-   after the curtain is broken (shut), ladders: yours against it then; field: the straight wall's field (SiegeWorks) too */
+   after the curtain is broken (shut), ladders: yours against it then */
 const WALL_GARRISON={on:true,tower:2,gate:2,gates:2,side:2,away:.3,front:.35,line:.5,gap:.6,every:.4,ladder:3,taken:16,over:2,gateBreak:.5,
-  stones:{every:[3,5],first:[2,4],hurt:[8,14],r:28,ram:[18,30],hp:240},slit:{men:1,hit:.25,glint:.35},ward:{on:true,shut:4,ladders:2},field:true};
+  stones:{every:[3,5],first:[2,4],hurt:[8,14],r:28,ram:[18,30],hp:240},slit:{men:1,hit:.25,glint:.35},ward:{on:true,shut:4,ladders:2}};
 const WG_OUT={N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]};
 class WallGarrison{
-  // w: the wall's works (RingWorks, SiegeWorks); its squads at their places
+  // w: the wall's works (RingWorks); its squads at their places
   constructor(w){this.w=w;this.sq=[];this.of=new Map();this.heads=new Map();this.n=0;this.t=WALL_GARRISON.every;this.nCourt=0;this.shutT=null;w.ramHp=w.ramHp0=WALL_GARRISON.stones.hp;this.place()}
   get team(){return this.sq[0]?.g.team??1}
   // (a squad's men standing and fighting)
@@ -63,16 +63,15 @@ class WallGarrison{
     for(const s of sides){const f=s==='N'||s==='S'?p=>Math.abs(p.x-c.x):p=>Math.abs(p.y-c.y);cand[s]=tops.filter(T=>T.side===s).sort((a,b)=>f(a)-f(b)).map(T=>T.slots[0]).concat(walk.filter(p=>p.s.side===s).sort((a,b)=>f(a)-f(b)))}
     const cap=Math.min(left,Math.ceil(shots.length*X.away));let nw=0;for(let r=0;r<X.side;r++)for(const s of sides)if(nw<cap){const q=take(cand[s],1);if(q.length){(watch[s]=watch[s]||[]).push(q[0]);nw++}}
     for(const s of sides)if(watch[s])put('watch',watch[s],Math.atan2(WG_OUT[s][1],WG_OUT[s][0]),s,shots);
-    // (2b: along a straight wall (spread), a man on each stretch of its walk on your side first, nearest you first)
-    const wk=walk.filter(p=>front.has(p.s.side)).sort((a,b)=>d(a,you)-d(b,you)),one=new Set();if(w.spread)for(const pts of bySec(take(wk.filter(p=>!one.has(p.s)&&one.add(p.s)),left)))put('walk',pts,Math.atan2(pts[0].s.ny,pts[0].s.nx),pts[0].s,shots);
+    const wk=walk.filter(p=>front.has(p.s.side)).sort((a,b)=>d(a,you)-d(b,you));
     // (3: the open tower tops on your side, nearest you first, their outermost places, facing your ladders)
     const ft=tops.filter(T=>front.has(T.side)).sort((a,b)=>d(a,you)-d(b,you));for(const T of ft){if(left<=0)break;put('tower',take(T.slots,Math.min(left,X.tower)),this.aimOf(T),T,shots)}
     // (3b, §11.10: the rooms behind the slits of the towers on your side, open or roofed, nearest you first: X.slit.men of its bowmen each, facing out of it)
     const bows=shots.filter(u=>B.groups[u.grp].role==='arc');
     for(const sl of w.slits().filter(o=>!o.T.ward&&front.has(o.T.side)&&w.stand(o)).sort((a,b)=>d(a,you)-d(b,you))){if(left<=0||!bows.length)break;const m=bows.splice(0,X.slit.men);for(const u of m)shots.splice(shots.indexOf(u),1);left-=m.length;
       places.push({kind:'room',pts:m.map(()=>sl),face:Math.atan2(sl.ny,sl.nx),home:sl,men:m})}
-    // (4: the walk on your side, nearest you first, a place a stretch (along a straight wall, a second on each before any has three); 5: any left, the other tower tops, then the walk anywhere)
-    for(const pts of bySec(take(w.spread?WallGarrison.spread(wk):wk,left)))put('walk',pts,Math.atan2(pts[0].s.ny,pts[0].s.nx),pts[0].s,shots);
+    // (4: the walk on your side, nearest you first, a place a stretch; 5: any left, the other tower tops, then the walk anywhere)
+    for(const pts of bySec(take(wk,left)))put('walk',pts,Math.atan2(pts[0].s.ny,pts[0].s.nx),pts[0].s,shots);
     for(const T of tops.filter(T=>!ft.includes(T)).sort((a,b)=>d(a,you)-d(b,you))){if(left<=0)break;put('tower',take(T.slots,Math.min(left,X.tower)),this.aimOf(T),T,shots)}
     for(const pts of bySec(take(walk.slice().sort((a,b)=>d(a,you)-d(b,you)),left)))put('walk',pts,Math.atan2(pts[0].s.ny,pts[0].s.nx),pts[0].s,shots);
     // (foot: X.line of it in the gates' passages behind their leaves, a watch on a side its shooters left bare, the rest the reserve, with any shooters left)
@@ -90,8 +89,6 @@ class WallGarrison{
     for(const q of this.sq)this.morale(q,q.co);
     // (its lords and the rest by the hall, as ever: their captain's when roused)
     rest.forEach((g,i)=>this.block({g},grpUnits(g.id),hall.x+(i%2?28:-28),hall.y+Math.floor(i/2)*28,Math.atan2(you.y-hall.y,you.x-hall.x)))}
-  // (posts pts, nearest first, in turn by their stretch: the first of each stretch, then the second of each, and on)
-  static spread(pts){const by=new Map();for(const p of pts){if(!by.has(p.s))by.set(p.s,[]);by.get(p.s).push(p)}const L=[...by.values()],out=[];for(let r=0;out.length<pts.length;r++)for(const l of L)if(l[r])out.push(l[r]);return out}
   // (a squad kept: its group the garrison's to order (post), holding)
   add(q){Object.assign(q.g,{placed:true,post:true,order:'hold',tgt:null,queue:[],mvId:Math.max(1,q.g.mvId||0)});this.sq.push(q);this.of.set(q.g.id,q)}
   // (men m of group g a group of their own (as interior.js squads a camp's))
@@ -190,7 +187,7 @@ class WallGarrison{
   rooms(){const w=this.w,r=w.unit/4;for(const q of this.sq){if(!q.slit)continue;const T=q.slit.T,m=this.live(q);
     if(!q.found&&B.units.some(u=>u.team===0&&u.hp>0&&!u.left&&T.tiles.includes(w.keyAt(u.x,u.y))&&w.high(u.x,u.y)))q.found=true;
     for(const u of m)u.residentHidden=!q.found&&q.kind==='room'&&Math.hypot(u.x-q.slit.x,u.y-q.slit.y)<r}}
-  // (a slit as drawn (battle/ringworks.js RingFightArt slits, SiegeArt): 0 none of its in it unseen, 1 manned, 2 a shot just left it)
+  // (a slit as drawn (battle/ringworks.js RingFightArt slits): 0 none of its in it unseen, 1 manned, 2 a shot just left it)
   slitState(sl){let s=0;for(const q of this.sq){if(q.slit!==sl||q.kind!=='room')continue;for(const u of this.live(q))if(u.residentHidden){s=Math.max(s,B.t-(u.atkAt??-9)<WALL_GARRISON.slit.glint?2:1)}}return s}
   /* ---- an inner ward (§11.12): the curtain broken, its gate shut WALL_GARRISON.ward.shut s on, once no man stands in it (a
      squad of its own left outside it on the ground stands before it, facing out) */

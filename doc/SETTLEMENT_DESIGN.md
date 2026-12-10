@@ -1,6 +1,6 @@
 # Settlement maps: design
 
-Status: **built, first version** (2026-12-05; the owner, on the three scales of a world (the map, the country round you, the place you stand in): "can you show me with example like picture or draft drawings?", then "Can you do it"). Tests: `tests/scenes.js` (64), `tests/settlementsiege.js` (22), `tests/maplayout.js` (31). A walled holding's plan is now read off the world map (§5a). The look (§3a) is the same day's second pass, after the owner sent a painted castle town: "Why cant you make something like this".
+Status: **built, first version** (2026-12-05; the owner, on the three scales of a world (the map, the country round you, the place you stand in): "can you show me with example like picture or draft drawings?", then "Can you do it"). Tests: `tests/scenes.js`, `tests/maplayout.js`; what an assault leaves, `tests/ringfight.js`. 2026-12-10: the assault on the plan (§4) is gone; every siege is the fight on the map at the holding's ring (one siege battle, the owner: "make sure that the seige is only have one battle version so we dont have to make changes to all"). A walled holding's plan is now read off the world map (§5a). The look (§3a) is the same day's second pass, after the owner sent a painted castle town: "Why cant you make something like this".
 
 **Readers:** the owner, and the agents who build on it.
 
@@ -17,7 +17,7 @@ Every holding has one plan, made once from its seed. You walk that plan in peace
 |---|---|---|
 | The world | Holdings, roads, armies, days | The map, as before |
 | The plan | One holding's streets, 26 to 52 tiles a side, and 6 tiles of country round it | `scene/settlement.js` |
-| The fight | The plan turned so the stormed gate faces west, the field in front of it | `battle/siegeworks.js` |
+| The fight | On the map itself, at the holding's ring (since 2026-12-10; was the plan turned so the stormed gate faces west) | `battle/ringworks.js` |
 
 ## 2. The plan (`SettlementLayout`)
 
@@ -56,7 +56,9 @@ Every holding has one plan, made once from its seed. You walk that plan in peace
 | Watch | Sentries on the wall-walk (`SETTLE_ART.sentry`) |
 | No walls | A fence of posts and rails |
 
-## 4. The assault on it (`SiegePlan`)
+## 4. The assault on it (`SiegePlan`; gone 2026-12-10)
+
+**2026-12-10:** gone, with `SETTLEMENT.siege`, `approach`, `slack`, `court` and `tests/settlementsiege.js` (one siege battle, the owner: "make sure that the seige is only have one battle version so we dont have to make changes to all"). A siege is the fight on the map at the ring (`doc/HOLDING_VARIANTS_DESIGN.md` §6). As it was:
 
 The straight wall's rules stay (ladders, the ram, engines, sections, towers, stairs, the standard, the defenders' posts, the AI): the plan is turned so the gate you storm faces west, and the wall you fight at is that side of the ring.
 
@@ -74,11 +76,11 @@ The straight wall's rules stay (ladders, the ram, engines, sections, towers, sta
 
 | Part | As built |
 |---|---|
-| Written | When the gate breaks (`SiegeWorks#breach`) and when a stretch of wall comes down (`collapse`): `t.scar={side,gate,holes,day}`. One side is remembered, the newest stormed; `holes` 3 at most |
+| Written | When the gate breaks and when a stretch of wall comes down or is battered (`battle/ringworks.js` `unbar`, `fall`, `dent`): `t.scar={side,gate,holes,day}`. One side is remembered, the newest stormed; `holes` 3 at most |
 | Mended | After `SETTLEMENT.scar.days` (14) days |
 | Told | On the holding's page: "Its west gate lies broken and its west wall is breached in 2 places: mended by day 15." |
 | Drawn | In its streets: splinters in the broken gate, rubble on the breached wall |
-| Felt | Stormed again on that side: the gate starts at .35 of its strength, each breached stretch at .4 (`SiegeWorks#scarred`) |
+| Felt | Stormed again before it is mended: the broken gate open and the breach down as the fight begins, a battered stretch battered still (`RingWorks#scarred`; the straight wall's .35 and .4 went with it, 2026-12-10) |
 | Saved | With the holding (`Holding.saveRec` `sc`); no migration, an old save has none |
 
 ## 5a. A walled holding: the map's own plan (`MapLayout`)
@@ -87,7 +89,7 @@ The owner, 2026-12-05: "the siege should work using the same location (separated
 
 - **The plan** is the holding's place on the map at twice the size: the map's ring (`MapPlan`), its water, rock, woods and roads, and the holding's own lots as buildings, drawn as the map draws them.
 - **Walking it:** in by the way nearest where you stand on the map, out onto the map's own tile.
-- **The assault:** the side of the nearest way in that leads to the hall; the ring's own box, gate, towers and buildings.
+- **The assault:** was the side of the nearest way in that leads to the hall, on this plan; since 2026-12-06 a fight on the map at the ring, and only that since 2026-12-10.
 - **Scars** are noted by the map's tiles, so one breach shows on the map, in the streets and in the next assault.
 
 `doc/FORTIFICATIONS_DESIGN.md` §7 "One place" has the detail, what was measured of gates and paths, and what the assault does not copy. The tests' harness keeps the map's walls off, so §2 to §5 and their suites are of `SettlementLayout`, which every holding with no walls still uses.
@@ -95,9 +97,8 @@ The owner, 2026-12-05: "the siege should work using the same location (separated
 ## 6. Left
 
 - **More style, layouts and upgrades a piece at a time:** `doc/FORTIFICATIONS_DESIGN.md` (the owner, 2026-12-05: "each wall or door may have upgrades in the future"). Built: the ring is cut into pieces (stretches, towers, gates), each with a type of one table (`SettlementLayout#pieces`, `Defences`, `DEFENCES`); each culture builds its walls, towers and gates its own way (`DEFENCE_STYLE`), and every walled holding has one great tower with the holder's standard. Layouts (`scene/trace.js` `TRACES`, `STREETS`; `SETTLEMENT.trace`): forts and castles are tight square yards with a tower at each corner and mid-side, their culture's hall across from the main gate, a bent dirt path and a dressed yard (`SETTLE_YARD`); Ashgor's and most of the elves' places are round; a port has no wall on its water. The walls stand on the world map too, fitted round each holding's real buildings, with gates where the roads cross (`world/mapplan.js` `MapPlan`), and a walled holding's own map and siege are read off that ring (§5a); a holding with no walls keeps a plan of its own. Upgrades are not built.
-- **The look, against the owner's picture:** no river or moat beside it; the keep is the engine's keep at 3 times its size, not a great hall across the back; no garden plots, crates or ladders against the walls; the siege's field still paints the three other sides' walls flat (`SiegeArt#planArt`), not with these models.
+- **The look, against the owner's picture:** no river or moat beside it; the keep is the engine's keep at 3 times its size, not a great hall across the back; no garden plots, crates or ladders against the walls; (the siege's own field, which painted the other sides' walls flat, is gone: 2026-12-10).
 - **First entry of a session** paints the wall kinds (0.9 s here, more on a phone): not yet warmed while the panel is open.
-- **One side at a time.** The other gates are shut rock in the fight; storming two gates at once, or a sally from another gate, is not built.
 - **The stormed wall is straight.** The ring's cut corners show on the other sides only.
 - **Lords' sieges write no scars**; only a fight you are in does.
 - **No burnt houses**, and the defenders do not fall back street by street: they hold their posts and the square as before.

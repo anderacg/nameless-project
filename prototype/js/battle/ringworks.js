@@ -14,8 +14,9 @@
    gate, the gate's passage, a reserve by the stairs; refilled, falling back).
    What falls falls on the map's own picture, at once (pic: world/townwalls.js TownWall.art draws the ring by it while the fight
    lasts), and what an assault leaves is noted as ever (scene/settlement.js Scars). A breach not yet mended is open as the fight
-   begins: the map shows it open. RING_FIGHT.on false, or a holding with no ring on the map (the tests' harness: TOWN_WALL.on
-   false): the wall across a field of its own, as before (SiegeWorks) ---------- */
+   begins: the map shows it open. The one siege battle (the owner, 2026-12-10): the battle test bench storms a real holding the
+   same way (battle/lab.js LabSiegeSetup; its ram and engines its own: a.arms). RING_FIGHT.on false, or a holding with no ring on
+   the map (the tests' harness: TOWN_WALL.on false): the open field (battle/setup.js BattleSetup) ---------- */
 /* RING_FIGHT, the one table. on; apron: the country kept round the ring in the fight's field (px of the map); room: and round
    your army; stairs: one stair up the inside of a stretch every so many half tiles (one a stretch at least); ladders: yours, how
    many; apart: half tiles between two of them at least; over: a tower's top drawn this much over the walk (a share of the
@@ -52,9 +53,9 @@ class RingWorks extends WallRules{
   static fit(a,e){const t=RingWorks.of(e);if(!t)return;const p=TownWall.of(t).plan,X=RING_FIGHT,k=TERRAIN.cs/a.scale,[x0,y0]=p.px(p.rim.x0,p.rim.y0),[x1,y1]=p.px(p.rim.x1+1,p.rim.y1+1),cx=(x0+x1)/2,cy=(y0+y1)/2;
     a.x=cx;a.y=cy;a.r=a.core=a.ring=a.fit=Math.max(Math.hypot(x1-x0,y1-y0)/2+X.apron,Math.hypot(P.x-cx,P.y-cy)+Math.max(marchOuter(P),MarchArmy.spread(P))+X.room);a.frame();
     const [ox,oy]=p.px(0,0);a.x0=ox-Math.round((ox-a.x0)/k)*k;a.y0=oy-Math.round((oy-a.y0)/k)*k;a.x=a.x0+a.span/2;a.y=a.y0+a.span/2;a.starts[1]={x:t.x,y:t.y,facing:Math.atan2(P.y-t.y,P.x-t.x)};a.made=true;a.ringOf=t}
-  // t: the holding; a: the fight's area; T: its grid (worldbattle.js worldGrid), the ring laid on it
-  constructor(t,a,T){super();const p=TownWall.of(t).plan,cs=T.cs,[ox,oy]=p.px(0,0),w=p.wall,row=p.def.wallRow({k:'wall'}),sg=mySiege(t),sc=Scars.of(t);
-    Object.assign(this,{t,a,T,plan:p,cs,w,kind:w>=3?'great':w>=2?'stone':'stake',n:Math.round(TILE/2*a.scale/cs),c0:Math.round((ox-a.x0)*a.scale/cs),r0:Math.round((oy-a.y0)*a.scale/cs),ram:!!G.capWith||!!sg&&sg.days>=RAM_DAYS,nEngines:siegeEngines(t),seed:(t.seed||1)>>>0});
+  // t: the holding; a: the fight's area (a.arms: {ram, engines} set, the battle lab's, else your camp's); T: its grid (worldbattle.js worldGrid), the ring laid on it
+  constructor(t,a,T){super();const p=TownWall.of(t).plan,cs=T.cs,[ox,oy]=p.px(0,0),w=p.wall,row=p.def.wallRow({k:'wall'}),sg=mySiege(t),sc=Scars.of(t),arm=a.arms;
+    Object.assign(this,{t,a,T,plan:p,cs,w,kind:w>=3?'great':w>=2?'stone':'stake',n:Math.round(TILE/2*a.scale/cs),c0:Math.round((ox-a.x0)*a.scale/cs),r0:Math.round((oy-a.y0)*a.scale/cs),ram:arm?!!arm.ram:!!G.capWith||!!sg&&sg.days>=RAM_DAYS,nEngines:arm?arm.engines|0:siegeEngines(t),seed:(t.seed||1)>>>0});
     this.L=SIEGE_WALL.lv[w]||1;this.z=row.z;this.zt=Math.round(row.z+(row.over||0)*RING_FIGHT.over);this.tw=new Map();this.you=a.field(a.starts[0]);this.way=new Set();
     // (pic: what has fallen in this fight, as the map's picture reads a scar: every stretch and gate of it, on whatever side)
     this.pic={side:sc?sc.side:'S',gate:false,holes:0,at:[],gws:[],hurt:[],day:G.day};
@@ -66,7 +67,7 @@ class RingWorks extends WallRules{
   get k(){return WORLD_BATTLE.sprite}
   get inset(){return this.n*this.cs*.5}
   get open(){return this.gates.some(g=>g.open&&!g.ward)}
-  /* ---- what the garrison asks of a wall (battle/wallgarrison.js WallGarrison; SiegeWorks answers the same): unit, a half tile
+  /* ---- what the garrison asks of a wall (battle/wallgarrison.js WallGarrison): unit, a half tile
      (field px); scale, a px of the map; grid, its foot routes; openAt, a point on open ground near p; midOf, half tile i's middle */
   get unit(){return this.n*this.cs}
   get scale(){return this.a.scale}
@@ -340,7 +341,7 @@ class RingWorks extends WallRules{
 }
 /* ---------- what the map's picture has not: drawn on the field over it, under the men (worldbattle.js draw), field px. Your
    ladders against the walk (world/outposts.js ladderSprite, as an outpost's tower's; one thrown down lying before the wall);
-   the ram's shed before the gate it works, its head swinging; your trebuchets (SiegeArt's) and the stones in flight; your
+   the ram's shed before the gate it works, its head swinging; your trebuchets and the stones in flight; your
    mantlets; an open way's barricade while it stands; the lord's banner in the court, its ring, its taking an arc round it; the
    battlement's posts while you have groups picked ---------- */
 const RingFightArt={
@@ -348,7 +349,7 @@ const RingFightArt={
   at(x,y,k,nx,ny,f){ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(k,k);if(nx||ny)ctx.rotate(Math.atan2(ny,nx));try{f(ctx)}finally{ctx.restore()}},
   draw(w){const k=w.k,now=performance.now()/1000,wood=TOURNEY_ARENA.walls.timber.c;ctx.save();ctx.imageSmoothingEnabled=false;
     try{this.bars(w,k,wood);this.posts(w,k);this.slits(w,k);this.flag(w,k);for(const m of w.mantlets)this.at(m.x,m.y,k,m.nx,m.ny,c=>this.mantlet(c,wood));this.ladders(w,k);this.ram(w,k,now);
-      for(const e of w.engines)this.at(e.x,e.y,k,0,0,c=>SiegeArt.prototype.trebuchet.call({wood},c,{...e,x:0,y:0},now));this.stones(w,k)}finally{ctx.restore()}},
+      for(const e of w.engines)this.at(e.x,e.y,k,0,0,c=>this.trebuchet(c,{...e,x:0,y:0},now,wood));this.stones(w,k)}finally{ctx.restore()}},
   /* (the battlement's posts while you have groups picked: each standing one a pale pip on its walk or a tower's open top; those your order would take
      where you point (RingWorks#pick) lit; those your picked groups hold gold; none on a wall you have not seen) */
   posts(w,k){if(B.over||B.deploy||Casual.on())return;const gs=selGroups().filter(g=>grpUnits(g).length);if(!gs.length)return;
@@ -373,6 +374,17 @@ const RingFightArt={
   ram(w,k,now){if(!w.ram)return;const work=q=>!q.open&&B.t-(q.ramT??-9)<.4,g=w.gates.find(work)||w.gateBy(w.you,true);if(!g)return;const sw=work(g)?Math.round(3*Math.sin(now*6)):0;
     this.at(g.x+g.nx*30*k,g.y+g.ny*30*k,k,-g.nx,-g.ny,c=>{rect(c,'rgba(10,12,18,.3)',-15,10,34,4);for(const x of [-13,9])for(const y of [-11,8]){rect(c,'#2a1a0c',x,y,6,4);rect(c,'#6a4a2a',x+1,y+1,4,2)}
       rect(c,'#3a2614',sw-1,-2,26,4);rect(c,'#6a6a72',sw+23,-3,6,6);rect(c,'#9a9aa2',sw+24,-3,4,1);rect(c,'#2a1a0c',-17,-10,34,20);for(let i=0;i<34;i+=4)rect(c,i%8?'#8a6a44':'#a07a4c',-17+i,-9,3,18);rect(c,'#c8a87a',-17,-10,34,1);rect(c,'#4a3020',-17,9,34,1)})},
+  // (a trebuchet, Wd its wood: at rest, loosing, wound back again; smashed, its timbers)
+  trebuchet(g,e,now,Wd){const x=Math.round(e.x),y=Math.round(e.y);rect(g,'rgba(10,12,18,.3)',x-16,y+2,36,5);
+    if(e.hp<=0){for(let k=0;k<6;k++)rect(g,Wd[k%3],x-14+k*5,y-4+((k*7)%5),12,3);rect(g,'#3a2a1a',x-4,y-10,3,10);return}
+    const since=B?B.t-e.shotT:9,R0=3.5,R1=1,a=since<.35?R0+(R1-R0)*(since/.35):since<3?R1+(R0-R1)*Math.min(1,(since-.35)/2.6):R0;// (its long arm back and down at rest (west, from the wall), up over the top to the east as it looses, then wound back)
+    rect(g,Wd[3],x-17,y-3,34,5);rect(g,Wd[1],x-16,y-3,32,2);rect(g,Wd[0],x-16,y-3,32,1);for(const wx of [x-15,x+9]){rect(g,'#2a1a0c',wx,y,6,5);rect(g,'#6a4a2a',wx+1,y+1,4,3);rect(g,'#9a7a4a',wx+2,y+2,2,1)}// (its base of squared timbers and its wheels)
+    for(const s of [-1,1])for(let k=0;k<31;k++){const lx=x+s*Math.round(10-k*.3);rect(g,s<0?Wd[0]:Wd[2],lx,y-3-k,2,1);rect(g,Wd[3],lx+(s<0?2:-1),y-3-k,1,1)}// (its A-frame, two timbers a side, lit on the west)
+    rect(g,Wd[2],x-7,y-16,14,2);rect(g,Wd[1],x-6,y-16,12,1);rect(g,Wd[3],x-3,y-35,6,4);rect(g,'#5a5a62',x-1,y-34,2,2);// (its brace across the frame, the axle block and its iron pin)
+    const ax=x,ay=y-33,L1=32,L2=11,ca=Math.cos(a),sa=Math.sin(a);for(let k=-L2;k<=L1;k++){const px=Math.round(ax+ca*k),py=Math.round(ay-sa*k);rect(g,k<0?Wd[2]:Wd[1],px,py,2,2);rect(g,Wd[0],px,py,1,1)}// (its arm: long to the sling, short to the weight)
+    {const tx=Math.round(ax+ca*L1),ty=Math.round(ay-sa*L1),hang=since<.35?0:8;rect(g,'#d8c8a0',tx,ty,1,hang+2);if(hang)rect(g,'#6e665e',tx-1,ty+hang+2,3,3)}// (its sling, and the next stone in it once wound back)
+    const wx=Math.round(ax-ca*L2),wy=Math.round(ay+sa*L2);rect(g,'#2e2e34',wx-5,wy,10,9);rect(g,'#4e4e56',wx-4,wy+1,8,3);rect(g,'#7a6a50',wx-5,wy+3,10,1);rect(g,'#7a6a50',wx-5,wy+7,10,1);// (the counterweight box, iron-banded)
+    if(e.hp<e.hp0)rect(g,'#120e0a',x-6,y-12,1,6)},
   // (stones in flight: high in their arc, their shadow on the ground under them)
   stones(w,k){for(const q of w.shots){const t=q.t/q.T,x=q.fx+(q.tx-q.fx)*t,y=q.fy+(q.ty-q.fy)*t,h=Math.sin(Math.PI*t)*Math.min(160*k,Math.hypot(q.tx-q.fx,q.ty-q.fy)*.35);
     rect(ctx,'rgba(10,12,18,.25)',Math.round(x-2*k),Math.round(y),4*k,2*k);rect(ctx,'#6e665e',Math.round(x-2*k),Math.round(y-h-3*k),5*k,5*k);rect(ctx,'#9a9286',Math.round(x-2*k),Math.round(y-h-3*k),3*k,2*k)}},

@@ -2,6 +2,8 @@
 
 **Status:** 2026-11-06: caves, ruins' cellars and hideouts built (`prototype/js/battle/interior.js`, `tests/interiors.js`); siege walls built (§4: `prototype/js/battle/siegeworks.js`, `tests/siegewalls.js`); walls round holdings on the map built (§5: `prototype/js/world/townwalls.js`, `tests/townwalls.js`). 2026-12-03: a siege on the battle test bench (`battle/lab.js` `LabSiegeSetup`, the field `SiegeField`; `tests/labsiege.js`). 2026-12-04: the mouth is always the way out, however narrow (`InteriorSetup#mouth`; a mouth under `EXITS.min` was none). A fight that catches you at its mouth (your scouts seen, guardians woken as you search) is no longer fought inside: on the map, they come out of it (`Interior.on`: no `e.door`; doc/OPEN_FIGHTS_DESIGN.md). The way out is barred (no Leave, no Retreat) only in a hollow's fight or a boss's (`battle/engage.js` `WAY_BARRED`).
 
+**2026-12-10:** one siege battle (the owner: "make sure that the seige is only have one battle version so we dont have to make changes to all"). §4's straight wall on a field of its own is gone, the test bench's siege with it: every siege is the fight on the map at the holding's ring (`doc/HOLDING_VARIANTS_DESIGN.md` §6), the bench's at a real holding (`battle/lab.js` `LabSiegeSetup`). The wall's rules stay (`battle/siegeworks.js` `WallRules`); a siege with no ring is fought on the open field.
+
 **The owner's asks and decisions (2026-11-06):**
 1. "Please do the small in caves fighting."
 2. Up to 8 of your band go in with you, "yes for now".
@@ -31,7 +33,9 @@ The owner (2026-11-06): two kinds. A **bandit hideout** is a camp of tents in a 
 
 Inside a lair: a cave's shape (in ruins, cellars), with the camp in it: bandits in squads of 3 through the chambers, a palisade across the way in with a gap, tents, bedrolls, a fire in each chamber whose light shows whoever stands in it to both sides, and the chieftain's tent with the plunder in the deepest.
 
-## 4. Siege walls (built)
+## 4. Siege walls (built; gone 2026-12-10)
+
+**2026-12-10:** this field is gone (one siege battle, the owner: "make sure that the seige is only have one battle version so we dont have to make changes to all"). Its rules (the ram, pitch, ladders, engines, the standard, the cover of merlons and mantlets) are `WallRules`, asked of the ring in the fight on the map (`battle/ringworks.js` `RingWorks`; tests in `tests/ringfight.js`). What follows is how it was.
 
 **2026-12-05:** the holding behind the wall is now its own plan, the one you walk in peace, turned so the gate you camped at faces the field (`doc/SETTLEMENT_DESIGN.md` §4). The table below is the wall's rules, which that keeps.
 

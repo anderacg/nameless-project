@@ -235,7 +235,7 @@ Types are rows of `DEFENCES` with a recipe each (built: fence, palisade, stone, 
 
 ## 6. The assault: a fight on the map
 
-**Today** (`battle/siegeworks.js`): a field of its own, one straight wall along a column, the attackers always from the west, the plan turned a quarter turn at a time to face it. Its ground is the plain arena, the other three sides are flat rectangles, and there are no trees, wells or roads. Every rule (the ram, ladders, sections, engines, the AI's "inside") and every painter is written in columns from that one wall.
+**Before** (`battle/siegeworks.js`, gone 2026-12-10): a field of its own, one straight wall along a column, the attackers always from the west, the plan turned a quarter turn at a time to face it. Its ground is the plain arena, the other three sides are flat rectangles, and there are no trees, wells or roads. Every rule (the ram, ladders, sections, engines, the AI's "inside") and every painter is written in columns from that one wall.
 
 **The owner, 2026-12-06:** "why separate world map and siege map? Why not create a separated siegemap like the world battle concept?" This design's first answer was the holding's own plan as the field. The owner's is better and replaces it: **an assault is a fight on the map** (`battle/worldbattle.js`), at the holding.
 
@@ -262,15 +262,15 @@ Types are rows of `DEFENCES` with a recipe each (built: fence, palisade, stone, 
 4. **A siege's assault begins as a fight on the map** (`SEAMLESS` takes it); damage states drawn on the map's pieces.
 5. **Measure** a city with 400 men before it is switched on.
 
-The battle lab's siege keeps its open yard and one straight wall (one face). The tests' harness keeps the map's walls off, so no battle fingerprint moves.
+The tests' harness keeps the map's walls off, so no battle fingerprint moves. (The battle lab's siege kept its open yard and one straight wall until 2026-12-10: see "One siege battle" below.)
 
 ### As built (step 3, 2026-12-06)
 
-`battle/ringworks.js`: `RingWorks` (the ring's rules in the fight) and `RingFightArt` (what is drawn on the field); numbers in `RING_FIGHT`. The wall's rules are `WallRules` (`battle/siegeworks.js`): the straight wall (`SiegeWorks`) and the ring both extend it. Test: `tests/ringfight.js`.
+`battle/ringworks.js`: `RingWorks` (the ring's rules in the fight) and `RingFightArt` (what is drawn on the field); numbers in `RING_FIGHT`. The wall's rules are `WallRules` (`battle/siegeworks.js`), which the ring extends (the straight wall did too, till 2026-12-10). Test: `tests/ringfight.js`.
 
 | What | How |
 |---|---|
-| When | `RingWorks.of(enc)`: a siege or a raid at a holding whose ring stands on the map. It is then a fight on the map (`worldBattleEligible`), not `SiegeSetup`. |
+| When | `RingWorks.of(enc)`: a siege or a raid at a holding whose ring stands on the map. It is then a fight on the map (`worldBattleEligible`). |
 | The field | The map's own window round the ring and your army (`RingWorks.fit`: 36 px of country round the ring, 30 px round your army). Your army forms up where it camps, on any side. |
 | The ring on the grid | `lay`: a half tile of the map is 3 cells. A stretch and a tower are a walk raised by the wall's level; a gate and an open way are shut till broken; the ring's line where no wall stands (water, rock, a building) is shut. `faces`: sheer on every face but at the stairs inside (one every 5 half tiles) and your 3 ladders outside. |
 | The rules | `WallRules`, asked of a face: the ram at the shut gate nearest your army, ladders thrown down and raised again, pitch, your trebuchets' stones, a stretch brought down (2 tiles of the map together), the banner in the hall's court. Lengths are times 3, the map's figure scale. |
@@ -285,8 +285,17 @@ The battle lab's siege keeps its open yard and one straight wall (one face). The
 - **A breach or a broken gate not yet mended is open when the next assault begins.** The map shows it open; before, it only weakened the wall.
 - **Towers do not fall.** The ring's picture has no fallen tower yet (step 4).
 - **The fight's picture shows every fall; the scar kept after it has the old cap** (one side, one gate, 3 holes).
-- **The straight wall and `SiegePlan` stay** as the fallback (`RING_FIGHT.on` false, the tests' harness, the battle lab), where this section said they would be removed.
+- **The straight wall and `SiegePlan` stayed** as the fallback (`RING_FIGHT.on` false, the tests' harness, the battle lab), where this section said they would be removed. Removed 2026-12-10 (below).
 - **Ground on the ring's line where no wall stands is shut in the fight**, so the ways in are the gates, the ladders and what falls.
+
+### One siege battle (2026-12-10)
+
+The owner: "make sure that the seige is only have one battle version so we dont have to make changes to all". Status: **built**.
+
+- **One siege battle:** the ring fight on the map. `SiegeWorks`, `SiegeArt`, `SiegeField`, `SiegeSetup`, `SiegePlan` and `HoldingPlan#rot` are gone, with `WALL_GARRISON.field`, `SETTLEMENT.siege`/`approach`/`slack`/`court` and the straight wall's tunables. `WallRules` stays in `battle/siegeworks.js`; the trebuchet's picture moved to `RingFightArt.trebuchet`.
+- **No ring, no wall:** a siege at a holding with no ring on the map (`RING_FIGHT.on` false, `TOWN_WALL.on` false: the tests' harness) is fought on the open field, as before 2026-11-06. The harness had the straight wall off already, so no fingerprint moves.
+- **The battle lab's siege** (`battle/lab.js` `LabSiegeSetup`, on `WorldBattleSetup`): a real holding of the world, the first by name of the kind chosen with the walls chosen, else the first of that kind with its walls set for the test; you stand 56 px of the map out from its south gate (else its first). The ram and the trebuchets are the config's (`area.arms`, read by `RingWorks`). The fight is sealed (`area.sealed`): no world time, no one riding in, no one stepping aside. Its field is known, as to a camp before the walls (a copy of what you have seen). Exit puts back the holding's walls and scars, your march army, what you have seen and the view. The lab's rows, groups, morale, telemetry, seed and pause are shared with the open-field lab (`labSetup`). Deploy has no meaning there.
+- **Tests:** `tests/siegewalls.js` and `tests/settlementsiege.js` removed; their rules that still hold checked on the ring in `tests/ringfight.js`; `tests/labsiege.js` rewritten; the straight wall's part of `tests/walldefence.js` and the old assault in `tests/maplayout.js` removed.
 
 **Found on the way and mended:** a ring's pieces on raised ground were lifted twice on the map (`TownWall.art` and `liftDraw` both), so a wall stood twice as high as its land: 44 px too high at Karn Hold's north, with gaps at its corner tower. They are lifted once now.
 
