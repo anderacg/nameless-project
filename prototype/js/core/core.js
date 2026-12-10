@@ -5,7 +5,7 @@ const htmlText=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 const TILE=16,DAY=12,SAVE='ashmark.save.v2';
 // (the build's stamp, shown small at the title's foot (ui/mainmenu.js): its day and a count, moved on by whoever commits, so the
 //  owner can tell which version a site is serving (2026-11-29: fixes were looked for on a site still serving the day before's))
-const BUILD='2026-12-10.4';
+const BUILD='2026-12-10.5';
 // the world's size in tiles: the map that is in's (useWorld, world/worldmap.js); the classic map's till then
 let MW=224,MH=160;
 // the view: the game's pixels across and down (VW x VH). The game fills the window: each game pixel a whole number of device
@@ -71,13 +71,11 @@ function fitScreen(){
   if(typeof B!=='undefined'&&B&&B.cam&&typeof camResize==='function')camResize();
   if(typeof zoomUI==='function')zoomUI();
 }
-// a step of the map's zoom (d: 1 in, -1 out) within its range, remembered (ui.js PREFS mapzoom); back at auto it is auto again.
-// False at the end of the range
 // (a phone's zoom on the scales the world's finer art fits, whole: even ones while WORLD_VIEW.fine is 2 (render.js sceneRes), a step
 // two at a time; never below lo)
 function fineZ(s,lo){const f=typeof WORLD_VIEW!=='undefined'?WORLD_VIEW.fine:1;return f>1&&s>=2*f&&s%f&&s-s%f>=lo?s-s%f:s}
-function mapZoom(d){const Z=MAPZOOM,cur=Z.map?VS:Z.auto,f=typeof WORLD_VIEW!=='undefined'&&!FIXED_VIEW?WORLD_VIEW.fine:1,
-    n=f>1?(d>0?cur+f-cur%f:cur%f?cur-cur%f:cur-f):cur+d,s=Math.max(Z.lo,Math.min(Z.hi,n));if(s===cur)return false;prefSet('mapzoom',s===Z.auto?0:s);return true}
+// a step of the map's zoom (d: 1 in, -1 out): the map's camera's (world/worldcamera.js WorldCamera#step), under its older name
+function mapZoom(d){return MapCam.step(d)}
 addEventListener('resize',fitScreen);fitScreen();
 const ov=$('#ov'),panel=$('#panel'),bbar=$('#bbar');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));

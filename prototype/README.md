@@ -184,6 +184,7 @@ js/world/             the campaign map and everything on it
                         crown (the ruler yields, or civil war), your own realm proclaimed, lords swearing to it; ruling's powers
                         (war and peace, your lords called, taxes, grants) and risks (regard, plots, defection, rebellion)
   invasion.js           the beasts' invasions once you rule (Invasion): tides of beast bands marching on your holdings
+  worldcamera.js        the map's camera (WorldCamera, MapCam): the view's corner each frame, the map's point under a point of the screen, the zoom's steps (doc/STRATEGIC_ZOOM_DESIGN.md)
   worldobject.js        what every thing on the map shares: WorldObject (pick, tip, meet, view), asClass, level of detail by chunk (WORLD_LOD), walk cycles
   holding.js            a holding: Holding and its kinds (Village, Town, City, Castle), on the map HoldingObject, and the factory
                         (makeHolding, setHoldings, TOWNS); what each kind has is data (data/holdings.js HOLDING_TYPES)

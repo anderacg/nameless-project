@@ -167,7 +167,7 @@ function wuiBox(o,px,py){let b=null,f=null,inb=null,gate=null;const u=(x0,y0,x1,
 // window up, land you have never seen))
 function wuiHover(now,dt){const H=WUI.hp,M=G.mouse;
   if(!(G.mode==='world'&&!G.modal&&M.in&&M.type==='mouse'&&!G.place&&!P.stay)){WUI.hov=null;return}
-  const wx=G.cam.x+M.x,wy=typeof liftGround==='function'?liftGround(G.cam.x+M.x,G.cam.y+M.y).y:G.cam.y+M.y;// (the map point whose ground shows under it, as a click: input.js)
+  const {x:wx,y:wy}=MapCam.at(M);// (the map point whose ground shows under it, as a click: input.js)
   if(H.x!==wx||H.y!==wy||now-H.t>WUI_K.repick){H.x=wx;H.y=wy;H.t=now;H.o=pickAt(wx,wy)}
   const o=H.o&&objKind(H.o)?H.o:null,box=o&&wuiBox(o,wx,wy);let to,kind;
   if(box){const L=wuiL(o.x,o.y);to=[box[0],box[1]-L,box[2],box[3]-L];kind=wuiKind(o)}else{if(!seenAt(wx,wy)||wx<0||wy<0||wx>=MW*TILE||wy>=MH*TILE){WUI.hov=null;return}const tx=Math.floor(wx/TILE)*TILE,ty=Math.floor(wy/TILE)*TILE,L=wuiL(wx,wy);to=[tx,ty-L,tx+TILE,ty+TILE-L];kind='ground'}

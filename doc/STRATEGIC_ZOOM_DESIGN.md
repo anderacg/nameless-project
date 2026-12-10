@@ -1,6 +1,6 @@
 # Strategic zoom: one map, from the street to the realm
 
-Status: **design, not built** (2026-12-10). The owner: "Can you design the strategic map zoom out and zoom in seamlessly?" Nothing here is decided until the owner answers §9.
+Status: **being built** (2026-12-10). The owner: "Can you design the strategic map zoom out and zoom in seamlessly?", then "Go with your recommendations": §9's five answers are the recommended ones. Built so far: step 0 (measured, below) and step 1 (`world/worldcamera.js` `WorldCamera`: the camera behind one class, nothing new on the screen).
 
 ## 1. Today
 
@@ -21,6 +21,18 @@ One frame of the map at Ashford, all land seen, on this server (software drawing
 | 2024 | ×9.6 out | 176 ms |
 
 To ×2.4 the cost doubles. Past it the cost follows the area: every tree, building and wall piece in view is drawn one by one, sorted by depth. So the live painter can carry the first step out, and no more. Farther out the land must be a kept picture.
+
+### Measured: a phone-sized view on a slowed CPU (step 0)
+
+The real view at 844 × 390 CSS px, the CPU slowed four times, standing in Ashford (`tests/zzperf.js`, a probe, not committed). The server draws in software, so read the ratios. A phone's map is 8 device px a game px (its picture is capped at 2 device px a CSS px: `ui/ui.js` `RES_CAP`), not the 12 that §3 says.
+
+| Device px a game px | View, game px | Against today | Drawing a frame (median) |
+|---|---|---|---|
+| 8 | 211 × 98 | ×1 | 39 ms |
+| 4 | 422 × 195 | ×2 out | 80 ms |
+| 2 | 844 × 390 | ×4 out | 110 to 124 ms |
+
+So on a phone today's painter carries one step out, at twice a frame's cost, and no more. March ends there at half today's scale; what lies farther is Country's kept pictures.
 
 ## 2. The idea
 
@@ -87,15 +99,15 @@ Each step can ship alone.
 4. **Country:** the kept chunks, banners for parties, names and borders. Until this step the fade runs from March straight to the paper map.
 5. **Tests and docs:** a suite of its own (the stops, the bands' draws, what is known and unknown at each band, a tap's place at every scale, the glide home when called); `prototype/README.md`.
 
-## 9. Questions for the owner
+## 9. Questions for the owner (answered 2026-12-10: all as recommended)
 
 | | Question | Recommended |
 |---|---|---|
-| Q1 | The far look: the paper map, or the painted land all the way out? | **The paper map.** It is built, you liked it (2026-11-08), it reads at a glance, and it is cheap on a Huge world. The painted land carries the first ×12. |
-| Q2 | Does the world run while you are zoomed out? | **Yes**, with the speed buttons there. It is one map now, not a window. (Today the full map stops the world.) |
-| Q3 | Orders from afar: travel by a tap at any band, or look only? | **Travel by a tap.** It is the reason to have a strategic view. |
-| Q4 | How far in? | **As today**, ×2. |
-| Q5 | Parties on the Country band: a banner with a size mark, or their small figures? | **A banner.** A figure 3 px tall says nothing; a banner says whose and how many. |
+| Q1 | The far look: the paper map, or the painted land all the way out? | **The paper map** (chosen). It is built, you liked it (2026-11-08), it reads at a glance, and it is cheap on a Huge world. The painted land carries the first ×12. |
+| Q2 | Does the world run while you are zoomed out? | **Yes** (chosen), with the speed buttons there. It is one map now, not a window. (Today the full map stops the world.) |
+| Q3 | Orders from afar: travel by a tap at any band, or look only? | **Travel by a tap** (chosen). It is the reason to have a strategic view. |
+| Q4 | How far in? | **As today**, ×2 (chosen). |
+| Q5 | Parties on the Country band: a banner with a size mark, or their small figures? | **A banner** (chosen). A figure 3 px tall says nothing; a banner says whose and how many. |
 
 ## 10. Risks
 
