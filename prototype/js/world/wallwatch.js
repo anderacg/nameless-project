@@ -118,9 +118,11 @@ class WatchGround{
     for(const c of art.towers){if(!c.drawn)continue;for(const d of c.doors){if(d.to!=='walk')continue;const xm=d.x0+(dw>>1),f=d.foot(xm);if(f==null)continue;const X=c.x*16+xm,Y=c.y*16+f,s=d.side==='E'?1:-1;
       doors.push(d.diag!=null?{at:c,d,X:X+s*D*.7,Y:Y+D*.7,ax:-s*.7,ay:-.7}:d.side==='S'?{at:c,d,X,Y:Y+D,ax:0,ay:-1}:{at:c,d,X,Y:Y+D,ax:-s,ay:0})}}
     for(const o of octs)for(const w of o.ways){const n=Math.hypot(w[0],w[1]),u=w[0]/n,v=w[1]/n;doors.push({at:o,way:w,X:o.x+u*(o.a+D),Y:o.y+v*(o.a+D),ax:-u,ay:-v})}
+    // (does the step from a stretch's end a to door q cross a gate's or a postern's way: a postern by a tower (the moat's, 2026-12-10), the beat turns there)
+    const thru=(a,q)=>{const n=Math.max(1,Math.ceil(Math.hypot(q.X-a[0],q.Y-a[1])/4));for(let k=0;k<=n;k++){const X=a[0]+(q.X-a[0])*k/n,Y=a[1]+(q.Y-a[1])*k/n,x=Math.floor(X/16),y=Math.floor(Y/16);if(x>=0&&y>=0&&x<S&&y<S&&gate[y*S+x])return true}return false};
     const used=new Set(),ends=[],st=runs.map(w=>lane(w)).filter(L=>L.length>=1).map((pts,n)=>{const s={pts,n,ends:[null,null]};
       for(const e of [0,1]){const a=e?pts[pts.length-1]:pts[0],b=pts.length>1?(e?pts[pts.length-2]:pts[1]):null,dx=b?a[0]-b[0]:0,dy=b?a[1]-b[1]:0,l=Math.hypot(dx,dy)||1;let best=null,bd=40;
-        for(const q of doors){if(used.has(q))continue;const dd=Math.hypot(q.X-a[0],q.Y-a[1]);if(dd>=bd||b&&(dx*q.ax+dy*q.ay)/l<.7)continue;best=q;bd=dd}
+        for(const q of doors){if(used.has(q))continue;const dd=Math.hypot(q.X-a[0],q.Y-a[1]);if(dd>=bd||b&&(dx*q.ax+dy*q.ay)/l<.7||thru(a,q))continue;best=q;bd=dd}
         if(best){used.add(best);const P=[best.X,best.Y,a[2]];if(e)pts.push(P);else pts.unshift(P);s.ends[e]={door:best,at:best.at,s,e};ends.push(s.ends[e])}}return s});
     // (through a tower: two walks' doors on it, the two most opposite, joined (W4))
     const by=new Map();for(const q of ends){if(!by.has(q.at))by.set(q.at,[]);by.get(q.at).push(q)}

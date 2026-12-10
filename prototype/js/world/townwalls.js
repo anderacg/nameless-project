@@ -29,7 +29,12 @@
    along (near a tile of water's: no wall stands on a road, so a hole in it) (more than water's: no wall stands on a road, a hole in it), of each tile its sides move; least: its plan's size it may shrink to, off the water (a share), small: the cost of each
    tile a side is under its plan's size; grow: the tiles a side it moves may grow by to hold its buildings again, else it stays.
    moat (the owner, 2026-12-07: "build a moat ... Dont fix to these holdings just randomly select"; MapPlan#ditch): a ring of
-   these walls or better (wall: 2 stone) has one round it, a tile wide, by a hash of its place (salt) under share; off: none.
+   these walls or better (wall: 2 stone) has one round it by a hash of its place (salt) under share; off: none. width: its water,
+   tiles out of its wall (the owner, 2026-12-10: "Moat should be wider"; 0: none); join: the most tiles of dry country between it
+   and the world's water made water, so the two are one; under: how far its water runs in under its wall's outer face (px of the
+   map; under a gate none), so it meets the wall with no strip of ground showing; span, bank: what a tile of a road costs led
+   within its water (a bridge there) and on its band's outer tiles (its water a tile narrower there), where no road round it is
+   dry (MapPlan#moatWays: Highmoor's, a lake at its corner).
    bank (doc/CASTLE_LAYOUT_DESIGN.md step 2, the land's hand; MapPlan#bank): a corner water or rock bites is cut along the
    bank. reach: how deep a cut may be, a share of its box's shorter side; what a shape costs: line a tile of its wall in water,
    rock one on rock, pond a tile of water within it; gain: what a cut must save, size: over this a half tile of its depth;
@@ -47,7 +52,7 @@
    whose walk in is over round times the straight way and more tiles gets a postern, gap tiles from any other way, where it
    leaves at most save of that walk; reach: how far from the rim the walks are measured (tiles); off: none */
 const TOWN_WALL={on:true,fences:false,span:9,gates:{fort:{main:1,pri:0,postern:1},castle:{main:1,pri:0,postern:1},city:{main:4,pri:1,postern:0},other:{main:2,pri:1,postern:0}},
-  round:{off:1,from:5,out:.2,reach:12,seek:40,turn:.4,road:.6},foot:{round:2,more:3,save:.7,gap:6,reach:24},pad:[1,1,2,1],land:2,grow:6,apart:4,bend:5,byGate:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3,deck:true,diag:true,oct:.29,stand:{water:true,rock:true},hold:3,clip:7,wet:3,rise:{wall:20,tower:52,side:3,foot:4},dry:{in:16,out:3,water:100,bridge:600,pond:1,lot:6,built:1000,road:90,size:.05,least:.7,small:8,grow:2},moat:{wall:2,share:.4,salt:9127},bank:{reach:.4,line:3,rock:1,pond:1,gain:3,size:.2},step:{long:8,deep:3,share:.25}};
+  round:{off:1,from:5,out:.2,reach:12,seek:40,turn:.4,road:.6},foot:{round:2,more:3,save:.7,gap:6,reach:24},pad:[1,1,2,1],land:2,grow:6,apart:4,bend:5,byGate:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3,deck:true,diag:true,oct:.29,stand:{water:true,rock:true},hold:3,clip:7,wet:3,rise:{wall:20,tower:52,side:3,foot:4},dry:{in:16,out:3,water:100,bridge:600,pond:1,lot:6,built:1000,road:90,size:.05,least:.7,small:8,grow:2},moat:{wall:2,share:.4,salt:9127,width:2,join:2,under:10,span:12,bank:3},bank:{reach:.4,line:3,rock:1,pond:1,gain:3,size:.2},step:{long:8,deep:3,share:.25}};
 /* (the owner, 2026-11-06: "the wall may be based on the holdings as well, if very poor they may start from none; think it like an
    upgrade") a fence: a wattle fence round a holding with no walls (fenceOf: t.fence once set), the first step before a palisade,
    drawn and blocking as a wall is but no wall in a fight (no siege, no defender's level). At the start (fenceStart), by what it
@@ -102,14 +107,32 @@ class TownWall{
     // (and its towers of eight sides, at its cut corners and its walls' ends, as high as a tower (gfx/scenedraw.js DefenceArt.octas: plan px, twice the map's))
     for(const o of DefenceArt.octas(p)){const w=o.a*1.1;mark(ox+(o.x-w)/2-X.side,oy+(o.y-o.a)/2-X.tower,w+2*X.side,o.a+X.tower+X.foot)}
     // (and its moat's tiles: no bush or reed stands in its water, MapPlan#ditch)
-    if(p.moat)for(const v of p.moat.water.concat(p.moat.bridge,p.moat.fill)){const x=v%MW,y=(v-x)/MW;mark(x*TILE,y*TILE,TILE,TILE)}}
+    if(p.moat)for(const v of p.moat.water.concat(p.moat.bridge,p.moat.fill,p.moat.span)){const x=v%MW,y=(v-x)/MW;mark(x*TILE,y*TILE,TILE,TILE)}}
+  /* (the moats as the map's painter reads them: still water as a pond's, its shore curved, its colours by depth and climate the
+     map's own (gfx/tileground.js tgCorners, gfx/tileatlas.js atlasChunk, gfx/worldart.js worldArtPlan; the owner, 2026-12-10:
+     "consider them as water and make sure they blend well with water and other tiles"), its banks earthen as a river's, no beach.
+     at: each tile 1 a moat's water (under its bridges too), 2 a tile of a moated ring's line beside it, 3 a tile within it beside
+     that, 4 a road left on its band (MapPlan#ditch road); lip: each such line tile's 16 x 16 game px, 1 where the water runs: out of its wall's outer face (MapPlan#faceOut: a cut
+     corner's aslant) and TOWN_WALL.moat.under px in under it, a gate's or an open way's to its face only; so it meets the wall's
+     foot whatever its line's shape. lv: each of its water's tiles its level (its relief's, world/worldgen.js reliefOf): its moat's
+     lowest and that of the world's water by it, so it lies level, no fall within it (Sunreach's, over a rise). The same while its
+     rings' plans are) */
+  static moats(){const ps=[];for(const t of TOWNS){const r=TownWall.of(t);if(r&&r.plan.moat)ps.push(r.plan)}const C=TownWall.mo;if(C&&C.ps.length===ps.length&&C.ps.every((p,i)=>p===ps[i]))return C;
+    const at=new Uint8Array(MW*MH),lip=new Map(),U=2*TOWN_WALL.moat.under,by=(v,k)=>{const x=v%MW,y=(v-x)/MW;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const a=x+i,b=y+j;if(a>=0&&b>=0&&a<MW&&b<MH&&at[b*MW+a]===k)return true}return false};
+    const LV=WM.lv||(WM.lv=reliefOf(WM)),lv=new Map();
+    for(const p of ps){const m=p.moat,W=m.water.concat(m.fill,m.bridge,m.span);let l=1e9;for(const v of W){at[v]=1;const x=v%MW,y=(v-x)/MW;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const u=(y+j)*MW+x+i;if(!i&&!j||x+i>=0&&y+j>=0&&x+i<MW&&y+j<MH&&tiles[u]===T_WATER)l=Math.min(l,LV[!i&&!j?v:u])}}
+      for(const v of W)lv.set(v,l);for(const v of m.road)if(!at[v])at[v]=4}
+    for(const p of ps){const open=new Set(p.open),x0=p.ox*TILE,y0=p.oy*TILE;for(const v of p.shut.concat(p.open)){if(at[v]||!by(v,1))continue;const L=new Uint8Array(256),u=open.has(v)?0:-U,gx=(v%MW)*TILE,gy=Math.floor(v/MW)*TILE;let n=0;
+        for(let b=0;b<16;b++)for(let a=0;a<16;a++)if(p.faceOut(2*(gx+a-x0)+1,2*(gy+b-y0)+1)>u){L[b*16+a]=1;n++}if(n){at[v]=2;lip.set(v,L)}}}
+    for(const p of ps){const x0=p.box.x0-1,y0=p.box.y0-1;for(let y=y0;y<=p.box.y1+1;y++)for(let x=x0;x<=p.box.x1+1;x++){const v=y*MW+x;if(x>=0&&y>=0&&x<MW&&y<MH&&!at[v]&&p.side(v)<0&&by(v,2))at[v]=3}}
+    return TownWall.mo={ps,at,lip,lv}}
   // (a ring raised or changed (router.js holdShut): its band kept clear on the painter's plan, and its chunks painted again; with
   // other gates, the plan made again, its roads led through them (gfx/worldart.js wallLead), and their speed (RoadBand))
   static repaint(r){if(!r||typeof WorldArt==='undefined')return;const A=WorldArt,c=TOWN_WALL.clear;
-    if(A.plan&&A.plan.gsig!=null&&A.plan.gsig!==wallSig(wallGates())){A.plan=null;if(typeof RoadBand!=='undefined')RoadBand.touch()}
+    if(A.plan&&(A.plan.gsig!=null&&A.plan.gsig!==wallSig(wallGates())||A.plan.mo&&A.plan.mo!==TownWall.moats())){A.plan=null;if(typeof RoadBand!=='undefined')RoadBand.touch()}
     if(A.plan){for(const i of r.shut.concat(r.gates)){const x=i%MW,y=(i-x)/MW;A.plan.clear.fill((x-c)*TILE,(y-c)*TILE,(2*c+1)*TILE,(2*c+1)*TILE)}
       if(A.plan.wall)TownWall.picOf(r.plan.t,(x,y,w,h)=>A.plan.wall.fill(x|0,y|0,w,h))}
-    const a=PX.WN_APRON+TILE*(c+1)+TOWN_WALL.rise.tower;A.forget(r.x0*TILE-a,r.y0*TILE-a,(r.x1+1)*TILE+a,(r.y1+1)*TILE+a)}
+    const M=TOWN_WALL.moat,a=PX.WN_APRON+TILE*(c+1+(r.plan.moat?M.width+M.join+1:0))+TOWN_WALL.rise.tower;A.forget(r.x0*TILE-a,r.y0*TILE-a,(r.x1+1)*TILE+a,(r.y1+1)*TILE+a)}
   // (is tile (tx, ty) one of a ring's walls: SHUT's bit 4, router.js)
   static at(tx,ty){return !!SHUT&&tx>=0&&ty>=0&&tx<MW&&ty<MH&&(SHUT[ty*MW+tx]&4)>0}
   /* its walls among the buildings: each piece of its picture (DefenceArt: a wall's tile, a tower, a gatehouse, its standard) at

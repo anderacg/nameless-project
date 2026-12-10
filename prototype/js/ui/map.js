@@ -63,8 +63,8 @@ function fullMapPic(m,k,seen,land,towns,box,smooth){
     const l=x>0?own[o-1]:-1,r=x<w-1?own[o+1]:-1,u=y>0?own[o-w]:-1,b=y<h-1?own[o+w]:-1,e=l>=0&&l!==f||r>=0&&r!==f||u>=0&&u!==f||b>=0&&b!==f,a=e?F.edge:F.tint,c=facs[f],k=e?F.ink:1;
     d[p]+=(c[0]*k-d[p])*a;d[p+1]+=(c[1]*k-d[p+1])*a;d[p+2]+=(c[2]*k-d[p+2])*a}
   // (the holdings' walls and fences where you have seen them, a pixel each piece, its colour by its kind: world/townwalls.js)
-  // (its moat's water (and its fill to a river or lake) first, the map's water's colour: world/mapplan.js MapPlan#ditch)
-  for(const t of towns){const r=TownWall.of(t);if(!r)continue;const c=fmRgb(TownWall.mapCol(t)),m=r.plan.moat,wc=WATER_RGB.grass[1];for(const q of (m?m.water.concat(m.fill).map(i=>({i,x:i%MW,y:(i-i%MW)/MW,c:wc})):[]).concat(r.parts)){const qx=Math.floor((q.x-bx)/k),qy=Math.floor((q.y-by)/k);if(!seen[q.i]||qx<0||qy<0||qx>=w||qy>=h)continue;const p=(qy*w+qx)*4,u=q.c||c;d[p]=u[0];d[p+1]=u[1];d[p+2]=u[2]}}
+  // (its moat's water (its fill to a river or lake, under its bridges) first, a lake's colour by its climate: world/mapplan.js MapPlan#ditch)
+  for(const t of towns){const r=TownWall.of(t);if(!r)continue;const c=fmRgb(TownWall.mapCol(t)),mo=r.plan.moat;for(const q of (mo?mo.water.concat(mo.fill,mo.bridge,mo.span).map(i=>({i,x:i%MW,y:(i-i%MW)/MW,c:lut[m.clim[i]*8+T_WATER]})):[]).concat(r.parts)){const qx=Math.floor((q.x-bx)/k),qy=Math.floor((q.y-by)/k);if(!seen[q.i]||qx<0||qy<0||qx>=w||qy>=h)continue;const p=(qy*w+qx)*4,u=q.c||c;d[p]=u[0];d[p+1]=u[1];d[p+2]=u[2]}}
   const cv=S?fmSmooth(img,S,own,sn,facs,w,h):mkc(w,h,g=>g.putImageData(img,0,0));cv.tpp=k/(S||1);F.ms=performance.now()-t0;return cv}
 // (its px a tile when smooth: FULLMAP.smooth, fewer on a wide map; 0 off)
 const F_SMOOTH=m=>FULLMAP.smooth?Math.max(1,Math.min(FULLMAP.smooth,Math.floor(FULLMAP.smoothPx/Math.max(m.w,m.h)))):0;

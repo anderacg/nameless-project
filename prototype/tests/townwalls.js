@@ -34,11 +34,11 @@ Kit.suite(({ok,info})=>{
    {const bs=t.MapPlan.bridges(),n=[...bs].filter(Boolean).length,over=walled.filter(z=>(p=>{for(let i=0;i<p.S*p.S;i++)if(p.ring[i]){const w=p.tile(i%p.S,(i/p.S)|0);if(w>=0&&bs[w])return true}return false})(plan(z)));
     ok(n>0&&!over.length,'none on a bridge: the '+n+' tiles of the map\'s bridges clear of every ring'+(over.length?' (not: '+names(over)+')':''))}
    // (a moat (the owner, 2026-12-07: "build a moat ... Dont fix to these holdings just randomly select"): some of the stone rings
-   // and not all, by a hash of the place; its water outside the wall beside it, on dry land, no road nor building; a bridge before
-   // each gate; its water shut on the map, its bridges open)
+   // and not all, by a hash of the place; its water outside the wall within its width of it (2026-12-10: "Moat should be wider";
+   // tests/moat.js), on dry land, no road nor building; a bridge before each gate; its water shut on the map, its bridges open)
    {const M=t.TOWN_WALL.moat,st=walled.filter(z=>t.wallOf(z)>=M.wall),mo=st.filter(z=>plan(z).moat),bad=[],gone=[];t.holdShut(true);
-    for(const z of mo){const p=plan(z),m=p.moat,near=v=>{const x=v%t.MW,y=(v-x)/t.MW;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(p.side((y+j)*t.MW+x+i)===0)return true;return false};
-      if(m.water.some(v=>p.side(v)!==1||!near(v)||t.tiles[v]===t.T_WATER||t.tiles[v]===t.T_ROAD||rd[v]&1||t.MapPlan.built(v)||!(t.SHUT[v]&4))||m.bridge.some(v=>t.SHUT[v]&4))bad.push(z);
+    for(const z of mo){const p=plan(z),m=p.moat,near=v=>{const x=v%t.MW,y=(v-x)/t.MW,k=M.width;for(let j=-k;j<=k;j++)for(let i=-k;i<=k;i++)if(p.side((y+j)*t.MW+x+i)===0)return true;return false};
+      if(m.water.some(v=>p.side(v)!==1||!near(v)||t.tiles[v]===t.T_WATER||rd[v]&1||t.MapPlan.built(v)||!(t.SHUT[v]&4))||m.bridge.some(v=>t.SHUT[v]&4))bad.push(z);
       for(const w of p.open){const x=w%t.MW,y=(w-x)/t.MW;for(const [i,j] of [[0,-1],[1,0],[0,1],[-1,0]]){const v=w+j*t.MW+i;if(p.side(v)===1&&t.passable(t.tiles[v])&&t.tiles[v]!==t.T_WATER&&t.tiles[v]!==t.T_FORD&&!t.MapPlan.built(v)&&!m.bridge.includes(v)&&!t.MapPlan.bridges()[v])gone.push(z.name+' '+x+','+y)}}}
     ok(mo.length>0&&mo.length<st.length&&mo.every(z=>t.hash(z.tx,z.ty,M.salt)<M.share)&&!bad.length,'a moat round '+mo.length+' of the '+st.length+' stone rings, by a hash of the place: its water outside beside the wall, on dry land, no road nor building, shut on the map'+(bad.length?' (not: '+names(bad)+')':''));
     // (a river's ford before a gate is its crossing there: no moat is dug on it, MapPlan#ditch. Ashford's east gate on the
@@ -64,10 +64,12 @@ Kit.suite(({ok,info})=>{
     const os=c?t.DefenceArt.octas({...p,diags:[],caps:[c]}):[],o=os[0],m=o&&t.DefenceArt.octa(o,'grass','stone','stone',null,'whole'),b=o&&t.DefenceArt.octa(o,'grass','stone','stone',null,'back');
     ok(os.length===1&&o.kind==='end'&&o.doors.join()==='7'&&o.x===((c.x&~1)+1)*16&&!!m&&!!b,'a wall’s end: a tower of eight sides on its tile, its one door onto its walk (side '+(o&&o.doors)+'), drawn whole and cut away')}
    // (where it meets a river (the owner, 2026-12-07: "check if the world has river near by so it not look weird"): a moat's fill
-   // is the strip of dry land between its water and a river or lake, each tile beside both, outside, shut on the map)
-   {const mo=walled.filter(z=>plan(z).moat),n4=v=>[v-1,v+1,v-t.MW,v+t.MW],wet=v=>t.tiles[v]===t.T_WATER||t.tiles[v]===t.T_FORD,bad=[],fl=[];
+   // is the dry land between its water and a river or lake, moat.join tiles at most: each tile beside its water or fill, the
+   // world's water within join+1 tiles of it, outside, shut on the map)
+   {const mo=walled.filter(z=>plan(z).moat),wet=v=>t.tiles[v]===t.T_WATER||t.tiles[v]===t.T_FORD,bad=[],fl=[];
     for(const z of mo){const p=plan(z),m=p.moat;if(m.fill.length)fl.push(z.name+' '+m.fill.length);
-      if(m.fill.some(v=>p.side(v)!==1||!n4(v).some(u=>m.water.includes(u))||!n4(v).some(wet)||!(t.SHUT[v]&4)))bad.push(z)}
+      const J=t.TOWN_WALL.moat.join+1,by=(v,f,k)=>{const x=v%t.MW,y=(v-x)/t.MW;for(let j=-k;j<=k;j++)for(let i=-k;i<=k;i++)if((i||j)&&f((y+j)*t.MW+x+i))return true;return false};
+      if(m.fill.some(v=>p.side(v)!==1||!by(v,u=>m.water.includes(u)||m.fill.includes(u),1)||!by(v,wet,J)||!(t.SHUT[v]&4)))bad.push(z)}
     ok(fl.length>0&&!bad.length,'joined to the river by its fill: '+fl.join(', ')+' tiles'+(bad.length?' (not: '+names(bad)+')':''))}
    // (off the water (the owner, 2026-12-06: no water "through walls", a moat outside): a side moved never has more on its line than its box had)
    {const moved=walled.filter(z=>plan(z).dry),worse=moved.filter(z=>plan(z).dry.now>plan(z).dry.was);
@@ -177,12 +179,13 @@ Kit.suite(({ok,info})=>{
    {let n=0;const one=[];for(const z of walled){const p=plan(z);p.gates.forEach(g=>{if(g.postern)return;n++;const W=g.side==='N'||g.side==='S'?g.w:g.h;
       for(const q of [g.a-1,g.a+W]){const [x,y]=p.row(g.side,q,0);if(p.towers.some(o=>o.x===x&&o.y===y))continue;if(!p.shape.towers.some(([a,b,gap=2])=>gap<=2&&Math.max(Math.abs(a-x),Math.abs(b-y))<X.byGate))one.push(z.name+' '+g.side)}})}
     ok(n&&!one.length,'each of '+n+' gates between its two towers, or a corner’s'+(one.length?'; not: '+one.slice(0,4).join(', '):''))}
-   // (closed all round: from outside, its middle reached only through a gate or an open way, even stepping corner to corner)
-   const leak=walled.filter(z=>{const q=t.TownWall.of(z),wall=new Set(q.shut.concat(q.gates)),seen=new Set(),st=[[q.x0-1,q.y0-1]];
-     while(st.length){const [x,y]=st.pop(),i=y*MW+x;if(x<q.x0-1||y<q.y0-1||x>q.x1+1||y>q.y1+1||x<0||y<0||x>=MW||y>=t.MH||seen.has(i)||wall.has(i)||!t.walkTile(i)||t.SHUT[i]&2)continue;seen.add(i);if(x===z.tx&&y===z.ty+1)return true;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(dx||dy)st.push([x+dx,y+dy])}return false});
+   // (closed all round: from outside, its middle reached only through a gate or an open way, even stepping corner to corner; from
+   // beyond a moat's water, its bridges to its gates)
+   const leak=walled.filter(z=>{const q=t.TownWall.of(z),e=1+(q.plan.moat?X.moat.width+X.moat.join+1:0),wall=new Set(q.shut.concat(q.gates)),seen=new Set(),st=[[q.x0-e,q.y0-e]];
+     while(st.length){const [x,y]=st.pop(),i=y*MW+x;if(x<q.x0-e||y<q.y0-e||x>q.x1+e||y>q.y1+e||x<0||y<0||x>=MW||y>=t.MH||seen.has(i)||wall.has(i)||!t.walkTile(i)||t.SHUT[i]&2)continue;seen.add(i);if(x===z.tx&&y===z.ty+1)return true;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(dx||dy)st.push([x+dx,y+dy])}return false});
    ok(!leak.length,'every ring closed, wading too: from outside, its middle reached only by a gate or an open way'+(leak.length?'; not: '+names(leak):''))}
   {const out={x:(r.x0-6)*TL,y:my*TL},p=t.findPath(out.x,out.y,h.x,h.y+12,30);ok(p&&p.some(i=>r.gates.includes(i))&&!p.some(i=>r.shut.includes(i)),'the way in from outside ('+(p&&p.length)+' tiles): by a gate, over no wall');
-   const gx=i=>Math.min(...r.gates.map(g=>Math.abs(g%MW-i))),w=r.parts.filter(q=>q.y===r.y1&&t.passable(t.tiles[q.i+MW])&&t.passable(t.tiles[q.i+2*MW])).sort((a,b)=>gx(b.x)-gx(a.x))[0],o={x:(w.x+.5)*TL,y:(w.y+2.5)*TL};for(let k=0;k<80;k++)t.walk(o,0,-1,1);
+   const gx=i=>Math.min(...r.gates.map(g=>Math.abs(g%MW-i))),mw=r.plan.moat?X.moat.width:0,w=r.parts.filter(q=>q.y===r.y1&&[1,2].every(k=>t.passable(t.tiles[q.i+(k+mw)*MW]))).sort((a,b)=>gx(b.x)-gx(a.x))[0],o={x:(w.x+.5)*TL,y:(w.y+mw+2.5)*TL};/* (from beyond its moat, 2026-12-10) */for(let k=0;k<80;k++)t.walk(o,0,-1,1);
    ok(Math.floor(o.y/TL)>w.y,'walking straight at the wall: stopped before it ('+Math.floor(o.y/TL)+' vs the wall’s row '+w.y+')')}
   // (you ride in from outside: round to a gate and up to the holding)
   {Kit.world();Kit.goTo((r.x0-5)*TL,my*TL);t.Router.holdings();const n=Kit.travel(h.x,h.y+10,6000),d=Math.hypot(P.x-h.x,P.y-h.y-10);

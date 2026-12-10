@@ -84,23 +84,55 @@ class MapPlan{
     for(const w of open)shut.delete(w);for(const w of line)if(!shut.has(w))open.add(w);this.shut=[...shut];this.open=[...open];this.box={x0:this.ox+(R.x0>>1),y0:this.oy+(R.y0>>1),x1:this.ox+(R.x1>>1),y1:this.oy+(R.y1>>1)};this.moat=this.ditch();
     // (its inner ward's own wall: its tiles shut with its own; its line its own now, WardWall#seal)
     if(this.inner){this.shut=[...new Set([...this.shut,...this.inners.flatMap(I=>I.shut)])];for(const I of this.inners)I.seal()}}
-  /* (its moat, or null (the owner, 2026-12-07: "build a moat ... Dont fix to these holdings just randomly select"): a holding of
-     TOWN_WALL.moat.wall walls or better has one by a hash of its place, under moat.share. Every tile of the country beside its
-     line (eight ways) that is dry land, not built on and no road: {water: [tile]}, shut on the map with its walls (TownWall.of);
-     the tile before each of its gates' and open ways' a bridge over it, {bridge: [tile]}; any other road's tile, a stream's or a
-     rock's left as it is. Where a river or a lake runs a tile from it (the owner, 2026-12-07: "check if the world has river near
-     by so it not look weird"), the tile of the country between, {fill: [tile]}: shut with it, its water drawn where the two meet
-     (gfx/scenedraw.js MoatArt), so no one walks on it) */
-  moated(){const M=TOWN_WALL.moat,t=this.t;return !!M&&this.wall>=M.wall&&hash(t.tx,t.ty,M.salt)<M.share}
-  ditch(){const t=this.t;if(!this.moated())return null;
-    const rd=MapPlan.roads(),bs=MapPlan.bridges(),gate=new Set(this.open),line=new Set(this.shut.concat(this.open)),water=new Set(),bridge=new Set(),road=v=>(rd[v]&1||tiles[v]===T_ROAD)&&!this.drop.has(v);
-    for(const w of line){const x=w%MW,y=(w-x)/MW;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const a=x+i,b=y+j,v=b*MW+a;
-      if(a<0||b<0||a>=MW||b>=MH||line.has(v)||this.side(v)<=0||!passable(tiles[v])||tiles[v]===T_WATER||tiles[v]===T_FORD||bs[v]||MapPlan.built(v))continue;
-      if(!i!==!j&&gate.has(w))bridge.add(v);else if(!road(v))water.add(v)}}
-    for(const v of bridge)water.delete(v);
-    const wet=v=>tiles[v]===T_WATER||tiles[v]===T_FORD,n4=v=>{const x=v%MW,y=(v-x)/MW;return[x>0?v-1:-1,x<MW-1?v+1:-1,y>0?v-MW:-1,y<MH-1?v+MW:-1].filter(u=>u>=0)};
-    const fill=new Set();for(const v of water)for(const u of n4(v))if(!water.has(u)&&!bridge.has(u)&&!line.has(u)&&this.side(u)===1&&passable(tiles[u])&&!wet(u)&&!bs[u]&&!MapPlan.built(u)&&!road(u)&&n4(u).some(w=>wet(w)))fill.add(u);
-    return{water:[...water],bridge:[...bridge],fill:[...fill]}}
+  /* (its moat, or null (the owner, 2026-12-07: "build a moat ... Dont fix to these holdings just randomly select"; 2026-12-10:
+     "consider them as water and make sure they blend well with water and other tiles. Moat should be wider as well and should
+     completely place around walls"): a holding of TOWN_WALL.moat.wall walls or better has one by a hash of its place, under
+     moat.share (moatOf). A closed loop round its line: every tile of the country within moat.width tiles of it (eight ways) that
+     is dry land, {water: [tile]}, shut on the map with its walls (TownWall.of). The world's own water in that band (a river, a
+     lake, the sea, a ford, a bridge's span) is its moat there and joins it; rock is left dry (a castle's back to its cover).
+     Before each run of its gates' and open ways' tiles a bridge across it toward the gate, {bridge: [tile]}: water under it,
+     open to walk (ways: [{w: the run's first tile, n: its tiles, dx, dy: its way out, k: the tiles it spans}], drawn by
+     gfx/scenedraw.js MoatArt). Its band is the ring's own: roads led round and the estates' tracks keep out of it (clear), its
+     works and fields too (lots.js Layout#wallBox); a road or a building still in it is left dry ({road, lots: [tile]}). Where
+     the world's water lies within moat.join tiles past its band, the dry country between, {fill: [tile]}: water too, so the two
+     are one body (the owner, 2026-12-07: "check if the world has river near by so it not look weird"). All of it is still water
+     to the map's painter (TownWall.moats: its colours by climate and depth, its bank, no plant in it); width: its band's) */
+  static moatOf(t){const M=TOWN_WALL.moat;return !!M&&M.width>0&&wallOf(t)>=M.wall&&hash(t.tx,t.ty,M.salt)<M.share?M.width:0}
+  moated(){const M=TOWN_WALL.moat,t=this.t;return !!M&&M.width>0&&this.wall>=M.wall&&hash(t.tx,t.ty,M.salt)<M.share}
+  ditch(){if(!this.moated())return null;const M=TOWN_WALL.moat,W=M.width,J=M.join||0,rd=MapPlan.roads(),bs=MapPlan.bridges(),line=new Set(this.shut.concat(this.open)),open=new Set(this.open),
+      wet=v=>tiles[v]===T_WATER||tiles[v]===T_FORD||!!bs[v],fin=this.paths(),road=v=>fin.has(v),dry=v=>passable(tiles[v])&&!wet(v),
+      water=new Set(),bridge=new Set(),fill=new Set(),span=[],left=[],lots=[],ways=[],D=new Map(),at=(x,y)=>x>=0&&y>=0&&x<MW&&y<MH;
+    // (each tile of the country by how many tiles it lies from the line, eight ways, out to its band and moat.join past it)
+    let fr=[...line];for(const v of fr)D.set(v,0);
+    for(let d=1;d<=W+J;d++){const nx=[];for(const w of fr){const x=w%MW,y=(w-x)/MW;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const v=(y+j)*MW+x+i;if(!at(x+i,y+j)||D.has(v)||this.side(v)<=0)continue;D.set(v,d);nx.push(v)}}fr=nx}
+    // (its ways out: each run of open tiles along its line that leads out the same way; a bridge from it across the band, as far as
+    // the band runs dry or a stream's ford (Ashford's east gate))
+    // (a gate's tile may lie a tile within its line, the line two tiles thick there: out over that one too (m), its own side only)
+    const gside=new Map();for(const g of this.gates){const ns=g.side==='N'||g.side==='S';for(let i=0;i<(ns?g.w:g.h);i++)gside.set(this.tile(...this.row(g,g.a+i,0)),{N:[0,-1],S:[0,1],W:[-1,0],E:[1,0]}[g.side])}
+    const outs=w=>[[0,-1],[1,0],[0,1],[-1,0]].map(([i,j])=>{const x=w%MW,y=(w-x)/MW;for(let m=0;m<2;m++){const a=x+i*(m+1),b=y+j*(m+1);if(!at(a,b))return null;const sd=this.side(b*MW+a);if(sd>0)return[i,j,m];if(sd<0||!gside.has(w)||gside.get(w)[0]!==i||gside.get(w)[1]!==j)return null}return null}).filter(q=>q),done=new Set();
+    for(const w of this.open)for(const [dx,dy,m] of outs(w)){if(done.has(w+':'+dx+':'+dy))continue;const s=dy?1:MW,o=dx+dy*MW,on=v=>open.has(v)&&outs(v).some(q=>q[0]===dx&&q[1]===dy&&q[2]===m);
+      let a=w,n=0,k=0;while(on(a-s))a-=s;for(let v=a;on(v);v+=s){done.add(v+':'+dx+':'+dy);n++}
+      for(;k<W;k++){let ok=true;for(let q=0;q<n&&ok;q++){const v=a+q*s+(m+k+1)*o;if(!(dry(v)||tiles[v]===T_FORD)||MapPlan.built(v))ok=false}if(!ok)break;for(let q=0;q<n;q++)bridge.add(a+q*s+(m+k+1)*o)}
+      if(k)ways.push({w:a+m*o,n,dx,dy,k})}
+    for(const [v,d] of D){if(!d||d>W||bridge.has(v)||!dry(v))continue;if(MapPlan.built(v))lots.push(v);else if(road(v))(d<W?span:left).push(v);else water.add(v)}
+    // (the dry country between its band and the world's water, moat.join tiles at most, from its band out)
+    for(let d=W+1;d<=W+J;d++)for(const [v,e] of D){if(e!==d||!dry(v)||MapPlan.built(v)||road(v))continue;const x=v%MW,y=(v-x)/MW;let near=false,dw=99;
+      for(let j=-J-1;j<=J+1;j++)for(let i=-J-1;i<=J+1;i++){if(!at(x+i,y+j))continue;const u=(y+j)*MW+x+i,c=Math.max(Math.abs(i),Math.abs(j));if(c===1&&(water.has(u)||fill.has(u)))near=true;if(wet(u)&&this.side(u)>0)dw=Math.min(dw,c)}
+      if(near&&d-W+dw<=J+1)fill.add(v)}
+    return{water:[...water],bridge:[...bridge],fill:[...fill],span,ways,road:left,lots,width:W}}
+  // (the tiles its roads run on as it leads them: each road's path as the generator laid it, its led stretches laid in (as
+  // world/ringroads.js lays them))
+  paths(){const o=new Set();(WM.roads||[]).forEach((rd,ri)=>{if(rd.est)return;const P=MapPlan.pathOf(rd),n=P.length;let at=0;
+    const C=this.led.filter(l=>l.ri===ri).map(l=>l.fwd?{lo:l.lo,hi:l.hi,T:l.tiles}:{lo:n-1-l.hi,hi:n-1-l.lo,T:l.tiles}).sort((a,b)=>a.lo-b.lo);
+    for(const c of C){if(c.lo<at)continue;for(let k=at;k<c.lo;k++)o.add(P[k]);c.T.forEach(v=>o.add(v));at=c.hi+1}for(let k=at;k<n;k++)o.add(P[k])});return o}
+  /* (how far a point is out of its wall's outer face, px of its plan (16 a half tile, from its grid's corner; less than 0 within):
+     its box's, its wall its whole tile (widen); a cut corner's aslant (diags); a step's (stepped bites) out of its three walls'
+     faces, each a tile within its box, open to its side; a corner's (notched) out of its two. Its moat's water is laid to it,
+     TownWall.moats) */
+  faceOut(px,py){const T=TILE,B=this.B,X0=(B.x0-2)*T,X1=(B.x1+3)*T,Y0=(B.y0-2)*T,Y1=(B.y1+3)*T;let d=Math.max(X0-px,px-X1,Y0-py,py-Y1);
+    for(const q of this.diags||[])d=Math.max(d,(q.c*T-2*T-q.sx*(px-q.x*T)-q.sy*(py-q.y*T))/Math.SQRT2);
+    for(const q of this.bites||[]){const f={W:px-(q.x0+2)*T,E:(q.x1-1)*T-px,N:py-(q.y0+2)*T,S:(q.y1-1)*T-py};d=Math.max(d,Math.min(...['W','E','N','S'].filter(k=>!q.side.includes(k)).map(k=>f[k])))}
+    return d}
   // (a box of tiles a yard's width out (TOWN_WALL.pad), need tiles a side at least; a holding's plan's size, as its ring will be:
   // lots.js Layout#wallBox, its works outside keep clear of it)
   static pad(b,need){const [pn,pe,ps,pw]=TOWN_WALL.pad;let x0=b.x0-pw,x1=b.x1+pe,y0=b.y0-pn,y1=b.y1+ps;const dx=need-(x1-x0+1),dy=need-(y1-y0+1);if(dx>0){x0-=dx>>1;x1=x0+need-1}if(dy>0){y0-=dy>>1;y1=y0+need-1}return{x0,y0,x1,y1}}
@@ -113,7 +145,11 @@ class MapPlan{
     for(let n=0;n<3;n++){b=box();const more=t.lots.filter(l=>on(l)&&!MapPlan.inner(l)&&!held.some(h=>h[0]===l.x&&h[1]===l.y)&&l.x<=b.x1+1&&l.x+l.n-1>=b.x0-1&&l.y<=b.y1+1&&l.y+l.n-1>=b.y0-1);if(!more.length)break;for(const l of more)held.push([l.x,l.y,l.n])}
     return b}
   // (its own buildings that stand in its line as laid)
-  inLine(){const S=this.S,L=this.t.lots,out=new Set();for(let i=0;i<S*S;i++)if(this.full[i]){const w=this.tile(i%S,(i/S)|0),l=w>=0&&MapPlan.built(w)?LOT[OCC[w]]:null;if(l&&L.includes(l)&&!this.more.includes(l)&&!(this.wetOut||[]).includes(l))out.add(l)}return[...out]}
+  inLine(){const S=this.S,L=this.t.lots,out=new Set();for(let i=0;i<S*S;i++)if(this.full[i]){const w=this.tile(i%S,(i/S)|0),l=w>=0&&MapPlan.built(w)?LOT[OCC[w]]:null;if(l&&L.includes(l)&&!this.more.includes(l)&&!(this.wetOut||[]).includes(l))out.add(l)}
+    // (a moated one's: a work in its moat's band too (Ashford's lumber camp, Fernwell's): within its walls, its water round it)
+    if(this.moated()){const W=TOWN_WALL.moat.width,near=(x,y)=>{for(let j=-W;j<=W;j++)for(let i=-W;i<=W;i++)if(this.side((y+j)*MW+x+i)<=0)return true;return false};
+      for(const l of L)if(!out.has(l)&&!this.more.includes(l)&&!(this.wetOut||[]).includes(l)&&!MapPlan.inner(l)){let hit=false;for(let j=0;j<l.n&&!hit;j++)for(let i=0;i<l.n&&!hit;i++)hit=this.side((l.y+j)*MW+l.x+i)>0&&near(l.x+i,l.y+j);if(hit)out.add(l)}}
+    return[...out]}
   // (its shape over a box of tiles, on the half tiles; cut: its corners' depth, or each corner's own (nw, ne, se, sw))
   form(b,cut){const lw=TOWN_WALL.land,M=2*lw,w=b.x1-b.x0+1,h=b.y1-b.y0+1,cs=Array.isArray(cut)?cut:null,B={x0:M,y0:M,x1:M+2*w-1,y1:M+2*h-1,c:cs?Math.max(...cs):cut,cs};
     const F={S:2*Math.max(w,h)+2*M,ox:b.x0-lw,oy:b.y0-lw,B,shape:TRACES[this.laid].make(B)};return this.steps&&this.steps.length?this.stepped(F):this.plan&&this.plan.bites.length?this.notched(F):F}
@@ -370,6 +406,7 @@ class MapPlan{
       if((!w.arms.length||L.length<todo.length)&&!inW(w)){keep(w);continue}
       w.shut=true;if(w.g)w.g.shut=true;for(const v of w.ws)shut.add(v);todo.forEach((a,k)=>{const l=L[k];if(!l)return;a.led=true;this.led.push(l.rec);way(l.way);for(const v of l.gone)this.drop.add(v)})}
     for(const v of [...this.drop])if(W.has(v))this.drop.delete(v);
+    if(this.moated())this.moatWays(arm);
     // (its works' posterns first (foots); then its own where one is left it)
     if(G.postern>this.foots(gs,ways,G)){const open=ways.filter(w=>!w.shut),far=w=>Math.min(...open.map(o=>dist(o.ws[0],w.ws[0]))),c=ways.filter(w=>w.shut&&w.g&&!this.byWard(w.ws[0],w.g.side)).sort((a,b)=>far(b)-far(a)||a.ws[0]-b.ws[0])[0];if(c){c.g.postern=true;c.postern=true}
       // (none left it: its plan's own, in its back wall, world/castleplan.js)
@@ -377,6 +414,25 @@ class MapPlan{
     // (ways: each as it ends, for the tests: {ws, pri, as: 'main', 'kept' (no way round), 'postern' or 'shut'})
     this.ways=ways.map(w=>({ws:w.ws,pri:w.pri,as:main.includes(w)?'main':w.postern?'postern':w.shut?'shut':'kept'}));
     return shut}
+  /* (a moated one's roads kept out of its moat's band (ditch; the owner, 2026-12-10: the moat "should completely place around
+     walls"), so its water is whole round it: a kept way's road that runs along its wall within the band before it comes in (a
+     road the generator laid to its gate along the wall) is led straight out of its gate across the band, over its bridge, and
+     from there round to its old way (around); a road that only passes by within the band is led round it, as one along its
+     line is (rule). Their old tiles in the band are no road now (drop): its moat runs over them. arm: rule's) */
+  moatWays(arm){const M=TOWN_WALL.moat,B=M.width,R=TOWN_WALL.round,D4=[-MW,1,MW,-1],run=(T,ok)=>{let n=0;while(n<T.length&&ok(T[n]))n++;return T.slice(0,n)},band=v=>this.side(v)>0&&!this.clear(v),
+      gs=[],way=A=>{const g=A.O[A.k],o=D4.find(d=>this.side(g+d)>0&&A.out[0]===g+d)??D4.find(d=>this.side(g+d)>0);if(o==null)return null;const st=[];for(let i=1;i<=B+1;i++)st.push(g+i*o);return st},
+      ok=a=>a.kept&&!a.led&&!a.by,pay=v=>!this.clear(v,B-1)?M.span:!this.clear(v)?M.bank:0;
+    // (its gates' straight ways out across the band, each on to the holding's tile: any of them takes a road led out of the band)
+    for(const a of this.arms){if(!ok(a))continue;const A=arm(a),st=A.hi>=0&&A.inn&&way(A);if(st&&!gs.some(c=>c[0]===st[B]))gs.push(st.slice().reverse().concat(A.inn))}
+    for(const a of this.arms){if(!ok(a))continue;const A=arm(a);if(A.hi<0||!A.inn)continue;const st=way(A);if(!st)continue;let s=0;while(s<A.out.length&&band(A.out[s]))s++;if(A.out.slice(0,s).every(v=>st.includes(v)))continue;
+      const Wg=new Map(gs.map(c=>[c[0],[c,0,A.hi]])),A2=Object.assign({},A,{out:A.out.slice(s),k:A.k-s}),l=this.around(A2,Wg)||this.around(A2,Wg,false,0,pay);if(!l)continue;
+      this.led.push(l.rec);for(const v of l.gone.concat(A.out.slice(0,s)))if(!gs.some(c=>c.includes(v))&&!l.rec.tiles.includes(v)&&this.side(v)>0)this.drop.add(v)}
+    for(const [ri,rd] of (WM.roads||[]).entries()){if(rd.est)continue;const P=MapPlan.pathOf(rd);
+      for(let k=1;k<P.length-1;){if(!band(P[k])){k++;continue}let e=k;while(e+1<P.length&&band(P[e+1]))e++;
+        if(e<P.length-1&&this.clear(P[k-1])&&this.clear(P[e+1])){const ok=v=>this.side(v)>0,T=new Map();run(P.slice(e+1,e+1+R.seek),ok).forEach((v,j)=>{if(!T.has(v))T.set(v,[[v],0,e+1+j])});
+          const l=this.around({a:{ri,fwd:true},O:P,k,e,out:run(P.slice(0,k).reverse(),ok),hi:-1},T,false);
+          if(l){this.led.push(l.rec);for(const v of l.gone.concat(P.slice(e+1,l.rec.hi)))if(this.side(v)>0)this.drop.add(v)}}
+        k=e+1}}}
   /* (its works' posterns (2026-12-07: with one gate a ring and the works where they stood, half of those outside had a walk
      in of over twice the straight way, Silverdown's lumber camp 83 tiles for 13; the owner's measure, tests/workerways.js: a
      worker's way at most twice the straight way and 3 tiles). A work outside whose walk in by the ways kept is over
@@ -396,10 +452,11 @@ class MapPlan{
       side=v=>{const l=L(v);return l<0?1:sd[l]===2?(sd[l]=this.side(v)):sd[l]},ce=(t.lots||[]).find(l=>l.k==='centre'),
       // (dry ground, a ford or a bridge; a yard is open to walk, as the router has it, its centre's own is not)
       land=v=>{if(L(v)<0||!passable(tiles[v]))return false;const x=v%MW,y=(v-x)/MW;return !(ce&&x>=ce.x&&x<ce.x+ce.n&&y>=ce.y&&y<ce.y+ce.n)},
-      open=new Set(),rd=MapPlan.roads(),wet=this.moated(),N4=[1,-1,MW,-MW],
-      // (a tile of the country under its moat: beside its line, no road and none before a way)
-      band=v=>{const x=v%MW,y=(v-x)/MW;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(x+i>=0&&x+i<MW&&y+j>=0&&y+j<MH&&side(v+i+j*MW)===0)return true;return false},
-      moat=v=>wet&&band(v)&&!(rd[v]&1&&!this.drop.has(v))&&!N4.some(d=>open.has(v+d)),
+      open=new Set(),rd=MapPlan.roads(),wet=this.moated(),N4=[1,-1,MW,-MW],mw=wet?TOWN_WALL.moat.width:1,
+      // (a tile of the country under its moat: within its band of its line (TOWN_WALL.moat.width), no road and none on a way's
+      // bridge, straight out of it across the band)
+      band=v=>{const x=v%MW,y=(v-x)/MW;for(let j=-mw;j<=mw;j++)for(let i=-mw;i<=mw;i++)if(x+i>=0&&x+i<MW&&y+j>=0&&y+j<MH&&side(v+i+j*MW)===0)return true;return false},
+      moat=v=>wet&&band(v)&&!(rd[v]&1&&!this.drop.has(v))&&!N4.some(d=>{for(let k=1;k<=mw;k++)if(open.has(v+k*d))return true;return false}),
       WW=this.plan&&this.plan.wardWall(),ww=new Set(WW?WW.tiles:[]),
       out=v=>land(v)&&side(v)>0&&!moat(v),thru=v=>land(v)&&!ww.has(v)&&(side(v)<0||(side(v)>0?!moat(v):open.has(v))),
       flood=(src,ok,c0)=>{const D=new Float64Array(W*H).fill(Infinity),Q=new WayHeap();src.forEach((v,j)=>{const c=c0?c0[j]:0;if(L(v)>=0&&ok(v)&&c<D[L(v)]){D[L(v)]=c;Q.push(c,v)}})
@@ -418,14 +475,14 @@ class MapPlan{
       const c=E.filter(e=>!e.no&&e.walk>F.round*e.st+F.more).sort((a,b)=>(b.walk-b.st)-(a.walk-a.st)||a.at-b.at)[0];if(!c)break;
       const De=flood(c.src,out,c.off);let best=null;
       for(const w of line){const g=land(w)&&this.gateAt(w);if(!g||this.byWard(w,g.side)||this.plan&&this.plan.row.along&&g.side!=='NESW'[(this.plan.f+2)%4]||[...open].some(o=>by(o,w)<F.gap))continue;const o=w+OUT[g.side],i=w-OUT[g.side];
-        if(!land(o)||!land(i)||side(o)<=0||side(i)>=0||MapPlan.built(o)||MapPlan.built(i))continue;const far=L(2*o-w)>=0?De[L(2*o-w)]+1:Infinity,
+        if(!land(o)||!land(i)||side(o)<=0||side(i)>=0||MapPlan.built(o)||MapPlan.built(i))continue;const f=w+(mw+1)*OUT[g.side],far=L(f)>=0?De[L(f)]+mw:Infinity,
           k=Math.min(De[L(o)],far)+2+Dw[L(i)];if(!best||k<best.k)best={w,g,k}}
       if(!best||!(best.k<=F.save*c.walk)){c.no=true;continue}
       open.add(best.w);gs.push(Object.assign(best.g,{pri:2,ws:[best.w],postern:true,est:true}));this.posts.push({w:best.w,k:c.l.k,was:c.walk,walk:best.k});left--;n++}
     return n}
   // (is a tile of the country clear of its wall: none of its line nor of its inside within TOWN_WALL.round.off tiles of it, so
-  // its ditch has room between; kept)
-  clear(v){const C=this.clr||(this.clr=new Map());let c=C.get(v);if(c!==undefined)return c;const o=TOWN_WALL.round.off,x=v%MW,y=(v-x)/MW;c=true;
+  // its ditch has room between; a moated one's, none within its moat's band (TOWN_WALL.moat.width); kept)
+  clear(v,n){const C=n==null?this.clr||(this.clr=new Map()):new Map();let c=C.get(v);if(c!==undefined)return c;const o=n??Math.max(TOWN_WALL.round.off,this.moated()?TOWN_WALL.moat.width:0),x=v%MW,y=(v-x)/MW;c=true;
     for(let j=-o;j<=o&&c;j++)for(let i=-o;i<=o;i++){const a=x+i,b=y+j;if(a>=0&&b>=0&&a<MW&&b<MH&&this.side(b*MW+a)<=0){c=false;break}}C.set(v,c);return c}
   /* (a shut way's road led round (rule): from its own way outside, one of the first TOWN_WALL.round.from tiles of it clear of
      the wall (out a tile dearer each), to the nearest tile of a way kept (W), over ground clear of the wall, open to walk, no
@@ -436,8 +493,8 @@ class MapPlan{
      dearer, a tile of an old road round.road. A tile of its way that is a kept way already (round.seek tiles out at most): it
      joins there and no more is laid. In: a way kept within its walls instead (rule: a loop outside), over its inside. Null: no
      way round) */
-  around(A,W,In){const R=TOWN_WALL.round,oth=this.oth||(this.oth=CastlePlan.others(this.t)),CV=CASTLE_PLANS.cover,own=CV&&CV.on&&CV.roads&&this.plan&&!CityPlan.on(this.t)?this.plan:null,
-      ok=In?v=>this.side(v)<0:v=>this.clear(v)&&!oth.some(p=>p.bars(v,1))&&!(own&&own.bars(v,1)),rd=MapPlan.roads(),bs=MapPlan.bridges(),B=this.rim,x0=this.ox+(B.x0>>1)-R.reach,y0=this.oy+(B.y0>>1)-R.reach,w=((B.x1-B.x0)>>1)+2+2*R.reach,h=((B.y1-B.y0)>>1)+2+2*R.reach;
+  around(A,W,In,n,pay){const R=TOWN_WALL.round,oth=this.oth||(this.oth=CastlePlan.others(this.t)),CV=CASTLE_PLANS.cover,own=CV&&CV.on&&CV.roads&&this.plan&&!CityPlan.on(this.t)?this.plan:null,
+      ok=In?v=>this.side(v)<0:v=>this.clear(v,n)&&!oth.some(p=>p.bars(v,1))&&!(own&&own.bars(v,1)),rd=MapPlan.roads(),bs=MapPlan.bridges(),B=this.rim,x0=this.ox+(B.x0>>1)-R.reach,y0=this.oy+(B.y0>>1)-R.reach,w=((B.x1-B.x0)>>1)+2+2*R.reach,h=((B.y1-B.y0)>>1)+2+2*R.reach;
     const out=A.out,end=A.O.slice(A.k,A.e+1),done=(j,link)=>{const [c,i,hi=A.hi]=W.get(link.length?link[link.length-1]:out[j]),on=c.slice(i+1);
       return{rec:{ri:A.a.ri,fwd:A.a.fwd,lo:A.k-j,hi,at:out[j],link,tiles:link.concat(on)},way:out.slice(j).reverse().concat(link,on),gone:out.slice(0,j).concat(end)}};
     let s=0;while(s<out.length&&!ok(out[s]))s++;if(s>=out.length)return null;
@@ -448,7 +505,7 @@ class MapPlan{
     while(H.n){const c=H.top,u=H.pop();if(c>D[u])continue;const l=u>>2,d=u&3,v=at.get(l);
       if(W.has(v)&&!src.has(v)){const link=[];let q=u;for(;F[q]>=0;q=F[q])link.push(at.get(q>>2));return done(src.get(at.get(q>>2)),link.reverse())}
       for(let e=0;e<4;e++){const nv=v+DR[e],nl=nv>=0&&nv<MW*MH&&Math.abs(nv%MW-v%MW)<=1?L(nv):-1;if(nl<0||src.has(nv)||!(W.has(nv)?ok(nv):free(nv)))continue;
-        const k=c+(rd[nv]&1?R.road:1)+(e!==d?R.turn:0);if(k<D[nl*4+e]){D[nl*4+e]=k;F[nl*4+e]=u;at.set(nl,nv);H.push(k,nl*4+e)}}}
+        const k=c+(rd[nv]&1?R.road:1)+(e!==d?R.turn:0)+(pay?pay(nv):0);if(k<D[nl*4+e]){D[nl*4+e]=k;F[nl*4+e]=u;at.set(nl,nv);H.push(k,nl*4+e)}}}
     return null}
   // (the tiles of the map in its line that are a way through it: those that touch each other by a side taken together, their half
   // tiles touch the inside by a side, and the country by one)

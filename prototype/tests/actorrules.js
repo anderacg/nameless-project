@@ -110,6 +110,22 @@ window.ARENA=true;// (the battle screen's own rules, on its own field: tests/har
 //  61befe22 to bfc4405c; ordered_target bd886522 to 6df27f48; firm_hold 569f5d66 to cb8afce6; relocation a30c2def to 8f8e3b87;
 //  crowding c82228fd to 2ed22e13; cease_fire 86d7dec2 to 985ff4d8; regeneration 520810df to d4904057; pounce 9ab13c33 to b630592d;
 //  pounce_range d1f66c16 to f5f8e5f4; manual_movement c954a62b to 96a8ce83.)
+// (re-recorded 2026-12-10, on purpose, on Linux Chromium, none for a battle rule: the moat as water, wider and all the way round.
+//  Leave: the owner's brief of 2026-12-10, "Please check moat, consider them as water and make sure they blend well with water
+//  and other tiles. Moat should be wider as well and should completely place around walls (if any)", with these re-records
+//  allowed where the moat moves them. Re-recorded: its 20 cases that no longer gave the recorded value, each to the value it
+//  gives on this world. The reason: a moated ring's band is 2 tiles now (TOWN_WALL.moat.width) and closed round it
+//  (world/mapplan.js MapPlan#ditch, moatWays), so the roads led round it, its posterns (foots) and its works outside
+//  (world/lots.js wallBox, estateSpot: a work the band leaves no room for is looked for farther out) move; the tiles, the
+//  holdings' lots and the land claimed move (worldprint W1, W3, W4), and these fights begin on that world (you start at Ashford,
+//  a moated city). No battle rule changed. Checked: with TOWN_WALL.moat.width 0 every case gives its value as recorded before.
+//  Measured twice, the same. rts on seeds 1, 2 and 44 held.
+//  Each, old to new: nearest ee6c127a to 72caedb6; shooter_target 12003bfa to 12bb1210;
+//  range_fallback 0af2ffc9 to cd49830b; shot_cycle 84df2e06 to 36571afe; held_draw 9134a480 to ed17dd1a; moving_draw f63abee2 to
+//  71b0f990; stunned ac01a9fb to e1075ce9; rout 7bafb204 to 66e5fd2e; withdraw bfc4405c to 61befe22; ordered_target 6df27f48 to
+//  e91418b2; firm_hold cb8afce6 to 569f5d66; tired_movement 5ab1d363 to df31bb23; crowding 2ed22e13 to 2fb7986b; cease_fire
+//  985ff4d8 to 86d7dec2; regeneration d4904057 to 520810df; pounce b630592d to 31037b15; pounce_range f5f8e5f4 to d1f66c16;
+//  manual_movement 96a8ce83 to 2226a3f9; frame_dispatch 82059a60 to 3f00a518; frame_gates b54a32a4 to 834111e4.)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t.P,random0=Math.random,measure0=t.measureField,manual0=t.MANUAL_HERO,skills0=t.AUTOSK.on,blood0=t.BLOOD.on;
  // Group targeting owns near-opponent refresh; immediate defence bypasses crowd diversion. Assertions retain hit/target behavior.
  // (re-recorded 2026-10-19: a new skill, Woodcraft (6b911d6), in every character's skill table, which these snapshots hold; with it taken out every one matches as before: the battle's behaviour unchanged)
@@ -221,7 +237,7 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
  //  51273fc2, ordered_target 759241b4, firm_hold e924f014, relocation d17571a5, tired_movement 07bd9781, crowding 1d56ec57, melee_mode
  //  c92dc7f9, cease_fire c134e858, regeneration 69dc2e13, pounce b001f4d3, pounce_range e33a247e, manual_movement 4984728f,
  //  frame_dispatch 97dddc89, frame_gates 53086eaf)
- const expected={"nearest":"ee6c127a","shooter_target":"12003bfa","range_fallback":"0af2ffc9","firing_arcs":"85c88ca3","shot_cycle":"84df2e06","held_draw":"9134a480","moving_draw":"f63abee2","stunned":"ac01a9fb","rout":"7bafb204","withdraw":"bfc4405c","ordered_target":"6df27f48","firm_hold":"cb8afce6","relocation":"8f8e3b87","tired_movement":"5ab1d363","crowding":"2ed22e13","melee_mode":"5ad6fdb9","cease_fire":"985ff4d8","regeneration":"d4904057","pounce":"b630592d","pounce_range":"f5f8e5f4","manual_movement":"96a8ce83","frame_dispatch":"82059a60","frame_gates":"b54a32a4"};
+ const expected={"nearest":"72caedb6","shooter_target":"12bb1210","range_fallback":"cd49830b","firing_arcs":"85c88ca3","shot_cycle":"36571afe","held_draw":"ed17dd1a","moving_draw":"71b0f990","stunned":"e1075ce9","rout":"66e5fd2e","withdraw":"61befe22","ordered_target":"e91418b2","firm_hold":"569f5d66","relocation":"8f8e3b87","tired_movement":"df31bb23","crowding":"2fb7986b","melee_mode":"5ad6fdb9","cease_fire":"86d7dec2","regeneration":"520810df","pounce":"31037b15","pounce_range":"d1f66c16","manual_movement":"2226a3f9","frame_dispatch":"3f00a518","frame_gates":"834111e4"};
  const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
  const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
  const cases=['nearest','shooter_target','range_fallback','firing_arcs','shot_cycle','held_draw','moving_draw','stunned','rout','withdraw','ordered_target','firm_hold','relocation','tired_movement','crowding','melee_mode','cease_fire','regeneration','pounce','pounce_range','manual_movement','frame_dispatch','frame_gates'];

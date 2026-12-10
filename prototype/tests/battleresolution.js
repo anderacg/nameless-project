@@ -85,6 +85,18 @@
 //  Measured twice, the same. rts on seeds 1, 2 and 44 held. Each, old to new: field_win efea827c to d98932a6; field_loss 0ba470a7
 //  to 33c9d3a0; retreat_caught 250cd989 to 8bb10a19; lord_win f369161a to 474610d6; auto_win 05112b4f to d518ff4b; auto_loss
 //  e19c9641 to 5f13f406.)
+// (re-recorded 2026-12-10, on purpose, on Linux Chromium, none for a battle rule: the moat as water, wider and all the way round.
+//  Leave: the owner's brief of 2026-12-10, "Please check moat, consider them as water and make sure they blend well with water
+//  and other tiles. Moat should be wider as well and should completely place around walls (if any)", with these re-records
+//  allowed where the moat moves them. Re-recorded: its 4 cases that no longer gave the recorded value, each to the value it gives
+//  on this world. The reason: a moated ring's band is 2 tiles now (TOWN_WALL.moat.width) and closed round it (world/mapplan.js
+//  MapPlan#ditch, moatWays), so the roads led round it, its posterns (foots) and its works outside (world/lots.js wallBox,
+//  estateSpot: a work the band leaves no room for is looked for farther out) move; the tiles, the holdings' lots and the land
+//  claimed move (worldprint W1, W3, W4), and these fights begin on that world (you start at Ashford, a moated city). No battle
+//  rule changed. Checked: with TOWN_WALL.moat.width 0 every case gives its value as recorded before. Measured twice, the same.
+//  rts on seeds 1, 2 and 44 held.
+//  Each, old to new: field_win d98932a6 to 9d585dfe; field_loss 33c9d3a0 to 0ba470a7; retreat_caught 8bb10a19 to
+//  207c2059; lord_win 474610d6 to ff2aed4f.)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t.P,W=t.W,originalRandom=Math.random,live0=t.WorldCombat.live,measure0=t.measureField,view0=[t.BVW,t.BVH];
   // (monster_win re-recorded 2026-10-21 S4: story and content systems on named streams, seeded per world and per game (owner accepted once); the estates' sort keys drawn before sorting: a beast's loot is rolled on the 'monsters' stream (world/monsters.js
   // monsterLoot), not Math.random; with the streams switched back to Math.random it is c95d35c7 as before, and every other case is
@@ -255,7 +267,7 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   //  field_win 29808af7, field_loss 55be19f1, retreat_away b153f3e5, retreat_caught 124c7884, carried_retreat 59f4f9b6, tournament_win
   //  aed93b18, tournament_loss a8c55aa8, siege_win 67a22594, siege_loss 02195ec0, lord_win 83efe0ae, lord_loss 82859d4b, monster_win
   //  8b112ce7, auto_win 703c81f7, auto_loss 5f44103d, auto_resolve d7b0ced7)
-  const REC={field_win:'d98932a6',field_loss:'33c9d3a0',retreat_away:'3a5220b8',retreat_caught:'8bb10a19',carried_retreat:'046dae5f',tournament_win:'f9640ec5',tournament_loss:'8defa227',siege_win:'04fe1d96',siege_loss:'5bb2c36f',lord_win:'474610d6'/* (re-recorded 2026-11-01, on purpose: a lord you do not know changes his mind quietly (relations.js Relations.change; the owner: "I randomly get to know lords that I'm not even met yet"), so the beaten lord's “thinks less of you” is no longer in the log. Proof: that guard taken out gives fd9d15a9 again. Was fd9d15a9) */,lord_loss:'7cc72e5a',monster_win:'a9ce52f9',auto_win:'d518ff4b',auto_loss:'5f13f406',auto_resolve:'3655ab31'};
+  const REC={field_win:'9d585dfe',field_loss:'0ba470a7',retreat_away:'3a5220b8',retreat_caught:'207c2059',carried_retreat:'046dae5f',tournament_win:'f9640ec5',tournament_loss:'8defa227',siege_win:'04fe1d96',siege_loss:'5bb2c36f',lord_win:'ff2aed4f'/* (re-recorded 2026-11-01, on purpose: a lord you do not know changes his mind quietly (relations.js Relations.change; the owner: "I randomly get to know lords that I'm not even met yet"), so the beaten lord's “thinks less of you” is no longer in the log. Proof: that guard taken out gives fd9d15a9 again. Was fd9d15a9) */,lord_loss:'7cc72e5a',monster_win:'a9ce52f9',auto_win:'d518ff4b',auto_loss:'5f13f406',auto_resolve:'3655ab31'};
   // (field_loss and auto_loss re-recorded 2026-11-11, on purpose: a band strips you as it takes you (world/captivity.js CAPTIVITY.band.strip,
   //  ca9d60c; the owner: "when you captured by bandits normally you'll lose all your golds or inventories"): your gold in these two is the
   //  quarter you hid, 50 of 200, the rest and your spare gear taken (took). Were field_loss e6c2d381, auto_loss 918cfb3d; checked: with

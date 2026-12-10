@@ -116,6 +116,22 @@ window.ARENA=true;// (the battle screen's own rules, on its own field: tests/har
 //  1b3b85a6 to aecfa013; magic_splash c5e36353 to 2507d986; web_hit 2c8a55f9 to 501475f1; flat_trees 5827c851 to f0355394;
 //  pause_freeze bbab0fff to 456e166f; guard 5aff9f85 to e6f1ec90; shot_timing 7405da19 to 9eb1ce1a; moving_draw 3b7b81c0 to
 //  b9f75e23.)
+// (re-recorded 2026-12-10, on purpose, on Linux Chromium, none for a battle rule: the moat as water, wider and all the way round.
+//  Leave: the owner's brief of 2026-12-10, "Please check moat, consider them as water and make sure they blend well with water
+//  and other tiles. Moat should be wider as well and should completely place around walls (if any)", with these re-records
+//  allowed where the moat moves them. Re-recorded: its 21 cases that no longer gave the recorded value, each to the value it
+//  gives on this world. The reason: a moated ring's band is 2 tiles now (TOWN_WALL.moat.width) and closed round it
+//  (world/mapplan.js MapPlan#ditch, moatWays), so the roads led round it, its posterns (foots) and its works outside
+//  (world/lots.js wallBox, estateSpot: a work the band leaves no room for is looked for farther out) move; the tiles, the
+//  holdings' lots and the land claimed move (worldprint W1, W3, W4), and these fights begin on that world (you start at Ashford,
+//  a moated city). No battle rule changed. Checked: with TOWN_WALL.moat.width 0 every case gives its value as recorded before.
+//  Measured twice, the same. rts on seeds 1, 2 and 44 held.
+//  Each, old to new: dodge 5cd9286f to 39773674; own_losses 16bc9834 to 66c8693f; hero_down
+//  eca8fb2f to b6e4fef6; companion_down 4e5a05ed to 45f8522d; lord_losses fe8334b0 to e4596a90; melee 4cc16798 to 03d9cb77;
+//  spear_follow 85b9c37d to d8866010; heavy_follow 6c33ad52 to f13ca28f; sidearm d193655d to 5a3a9d9a; launches 2f6cf97b to
+//  ed538b10; ammunition a54f9d2a to 739ffdb1; accuracy 07db4d0c to 15f66cbc; arc_hit b8c7a8ad to 271bdf7a; arc_trees 26d4c797 to
+//  dbf239df; flat_hit aecfa013 to f4380613; magic_splash 2507d986 to 191eb483; web_hit 501475f1 to 92dcbd68; flat_trees f0355394
+//  to 2fb29d81; expiry_bounds aca92402 to 89babc19; pause_freeze 456e166f to bbab0fff; moving_draw b9f75e23 to d7c34533.)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t.P,random0=Math.random,measure0=t.measureField,blood0=t.BLOOD.on,manual0=t.MANUAL_HERO,autoSkills0=t.AUTOSK.on;
   // lord_losses re-recorded: an allied lord's fallen man lies in his side's green cloth (battle.js SIDE; the corpse's look, vfx.js), nothing of the fight else
   // (re-recorded 2026-10-19: a new skill, Woodcraft (6b911d6), in every character's skill table, which these snapshots hold; with it taken out every one matches as before: the battle's behaviour unchanged)
@@ -229,7 +245,7 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   //  85b47adb, accuracy 41741ee0, arc_hit 0a624feb, arc_high_miss f753adca, arc_trees 8b794f78, flat_hit bd696920, magic_splash bd9dce59,
   //  web_hit 32a9017e, flat_trees 963a72c3, expiry_bounds 2d75100e, pause_freeze e6469910, guard 1b8178ef, shot_timing 4969e9b6,
   //  moving_draw 9560f12a)
-  const expected={"reductions":"b3a6a44b","dodge":"5cd9286f","enemy_kill":"66920931","own_losses":"16bc9834","hero_down":"eca8fb2f","companion_down":"4e5a05ed","lord_losses":"fe8334b0","melee":"4cc16798","spear_follow":"85b9c37d","heavy_follow":"6c33ad52","sidearm":"d193655d","launches":"2f6cf97b","ammunition":"a54f9d2a","accuracy":"07db4d0c","arc_hit":"b8c7a8ad","arc_high_miss":"d8e4ca7e","arc_trees":"26d4c797","flat_hit":"aecfa013","magic_splash":"2507d986","web_hit":"501475f1","flat_trees":"f0355394","expiry_bounds":"aca92402","pause_freeze":"456e166f","guard":"e6f1ec90","shot_timing":"9eb1ce1a","moving_draw":"b9f75e23"};
+  const expected={"reductions":"b3a6a44b","dodge":"39773674","enemy_kill":"66920931","own_losses":"66c8693f","hero_down":"b6e4fef6","companion_down":"45f8522d","lord_losses":"e4596a90","melee":"03d9cb77","spear_follow":"d8866010","heavy_follow":"f13ca28f","sidearm":"5a3a9d9a","launches":"ed538b10","ammunition":"739ffdb1","accuracy":"15f66cbc","arc_hit":"271bdf7a","arc_high_miss":"d8e4ca7e","arc_trees":"dbf239df","flat_hit":"f4380613","magic_splash":"191eb483","web_hit":"92dcbd68","flat_trees":"2fb29d81","expiry_bounds":"89babc19","pause_freeze":"bbab0fff","guard":"e6f1ec90","shot_timing":"9eb1ce1a","moving_draw":"d7c34533"};
   const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
   const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
   const cases=['reductions','dodge','enemy_kill','own_losses','hero_down','companion_down','lord_losses','melee','spear_follow','heavy_follow','sidearm','launches','ammunition','accuracy','arc_hit','arc_high_miss','arc_trees','flat_hit','magic_splash','web_hit','flat_trees','expiry_bounds','pause_freeze','guard','shot_timing','moving_draw'];

@@ -129,8 +129,9 @@ class RingWorks extends WallRules{
     // (its moat (world/mapplan.js MapPlan#ditch): water waded slowly (a ford's: the field's deep water is no way at all, and a
     // breach behind it would be none), its fill (the strip it joins a river or lake by) the same, a ladder's foot in it only where there is no dry ground before the wall)
     if(p.moat)for(const w of p.moat.water.concat(p.moat.fill)){const [x,y]=p.spot(w);for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]])this.cells(x+a,y+b,c=>{if(!U[c]){T.kind[c]=TKIND.ford;T.built[c]=0;T.road[c]=0}})}}
-  // (is half tile (hx, hy) in its moat's water)
-  wet(hx,hy){const m=this.plan.moat;return!!m&&m.water.includes(this.plan.tile(hx,hy))}
+  // (is half tile (hx, hy) in its moat's water or fill, or a moated one's in the world's water by it, a river's ford (all of it
+  // water since 2026-12-10, TownWall.moats: Ashford's ladders went to its river before its moat))
+  wet(hx,hy){const m=this.plan.moat,v=this.plan.tile(hx,hy);return!!m&&(m.water.includes(v)||m.fill.includes(v)||tiles[v]===T_WATER||tiles[v]===T_FORD)}
   /* (the tower at half tile i: z, how high a man on it is drawn up: its own top's, its type's rise with it (data/defences.js up);
      out: how far its picture stands before its tile (px of the map); roof: a roofed one, which he passes through at the walk's
      height, unseen. He stood at one height on every tower, and behind the picture of any that stands out of its wall) */

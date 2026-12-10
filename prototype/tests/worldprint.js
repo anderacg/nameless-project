@@ -1172,7 +1172,25 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  W6 holds (its three spots show the Vale's and the League's holdings only); W1-W4, W7, W8, B2 and the sums unchanged (the free
 //  parts carry P:[], so no footing, households or lots move). Checked: with PX.BUILD_DETAIL.on false W5 85cade8f and W6 4507e43a,
 //  the same as eb4cefb with it off. Measured twice, the same)
-const EXPECT={W1:'eaaac575',W2:'67ff5efc',W3:'98937fcd',W4:'5345f7d6',W5:'6cc7d19b',W6:'e2d0efdd',W7:'4577cae2',W8:'cc90a715',B2:'e2085774'};
+// (W1, W3-W8 and B2 re-recorded 2026-12-10, on purpose, on Linux Chromium (agent M): the owner, "Please check moat, consider them
+//  as water and make sure they blend well with water and other tiles. Moat should be wider as well and should completely place
+//  around walls (if any)", with these re-records allowed where the moat moves them. A moated ring's band is 2 tiles now
+//  (TOWN_WALL.moat.width) and closed round it (world/mapplan.js MapPlan#ditch, moatWays): roads that ran in it are led round it
+//  or out across it, its posterns are found past it (foots), its works stand beyond it (world/lots.js wallBox), farther out where
+//  none has room nearer (estateSpot: Ashford's pasture, Karnvein's farm and quarry). Rings are planned with the walls off too, so
+//  these move. The moat's water itself is not in these (the harness keeps the walls off: TownWall.moats is empty). Each value
+//  for those reasons:
+//  - W1 eaaac575 to b8335002: the tiles (the roads led round the moats and out over them);
+//  - W3 98937fcd to d1d01c75: the holdings (their works' places: 49 holdings, 602 to 604 lots);
+//  - W4 5345f7d6 to 4a1d5769: the land claimed (31509 to 31589 tiles);
+//  - W5 6cc7d19b to 938c6e12: the painted world (the moved roads and works drawn);
+//  - W6 e2d0efdd to cab51aac: the three views (9ce1ca96 5e64b074 6b460571 fcce7751 f1e59e03 d15cce36 to
+//    4c18c920 fe805d49 6b460571 aeff53a3 3c1f19a1 07627336: the moved roads, works and movers in view);
+//  - W7 4577cae2 to 6246f155 and B2 e2085774 to 6972bdb0: the saves (the world, its holdings and plans are in them);
+//  - W8 cc90a715 to ac6ea08c: the movers (spawned on the moved land; was bands 93, folk 11, fights 0: lords 20, bands 87, patrols 37, comps 0, caravans 0, monsters 153, critters 340, refugees 0, folk 11, ships 0, fights 1).
+//  W2 and the sums unchanged (the generator's own world). Checked: with TOWN_WALL.moat.width 0 all sixteen are as recorded before.
+//  Measured twice, the same)
+const EXPECT={W1:'b8335002',W2:'67ff5efc',W3:'d1d01c75',W4:'4a1d5769',W5:'938c6e12',W6:'cab51aac',W7:'6246f155',W8:'ac6ea08c',B2:'6972bdb0'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold

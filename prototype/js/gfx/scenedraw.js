@@ -187,16 +187,8 @@ class DefenceArt{
     for(const g of L.gates){if(g.side==='N'||g.side==='S')continue;const rx=sideCol(g),z=D.wallRow(D.at(g.x,g.y)).z,box={x0:g.x*T-6,y0:g.y*T,x1:(g.x+g.w)*T+6,y1:(g.y+g.h)*T+3},A=D.row(D.at(g.x,g.y)).arch,
         X0=wide&&g.side==='W'?-T:0,X1=wide&&g.side==='E'?2*T:T,hole=A&&{x:rx*T+Math.round((X0+X1-A[0])/2),y:(g.y+g.h)*T+2-A[1]-z,A};
       for(let k=0;k*T<z;k++)for(const x of wide?[g.x,g.x+1]:[rx]){fade.set((g.y+g.h+k)*W+x,box);if(hole)holes.set((g.y+g.h+k)*W+x,hole)}}
-    /* (its moat on the map (world/mapplan.js MapPlan#ditch; the owner, 2026-12-07: "build a moat"): a tile of water at a time, a
-       tile's width out of the wall's face, a bank toward the country, open toward its other tiles and any water; the tile before
-       a gate a bridge across it, toward the gate. Laid on the ground, before all that stands by its tile's north edge) */
-    const M=L.moat;if(M){
-      // (how far a point is out of its wall's outer face, plan px: its box's, a wide plan's two half tiles out of its shape's; a cut corner's aslant, MapPlan#widen diags)
-      const B=L.B,X0=(B.x0-2)*T,X1=(B.x1+3)*T,Y0=(B.y0-2)*T,Y1=(B.y1+3)*T,dg=L.diags||[],out=(px,py)=>{let d=Math.max(X0-px,px-X1,Y0-py,py-Y1);for(const q of dg)d=Math.max(d,(q.c*T-2*T-q.sx*(px-q.x*T)-q.sy*(py-q.y*T))/Math.SQRT2);
-        // (a step's (MapPlan#stepped bites): out of its three walls' faces, each a tile within its box, open to its side; a corner's
-        // (MapPlan#notched): out of its two, open to its two sides)
-        for(const q of L.bites||[]){const f={W:px-(q.x0+2)*T,E:(q.x1-1)*T-px,N:py-(q.y0+2)*T,S:(q.y1-1)*T-py};d=Math.max(d,Math.min(...['W','E','N','S'].filter(k=>!q.side.includes(k)).map(k=>f[k])))}return d};
-      for(const q of new MoatArt(L,env,out).pieces())this.pieces.push(q)}
+    // (its moat's bridges: MoatArt. Its water is the map's own (world/townwalls.js TownWall.moats), laid to its wall's face)
+    if(L.moat)for(const q of MoatArt.bridges(L))this.pieces.push(q);
     // (its towers that stand: each one's row, the wall it stands in, how far out of it and how high)
     // (on a wide plan a tower stands on its whole tile of the map: T its side, (x, y) its first tile)
     // (its towers astride its cut corners' walks: DefenceArt.octas)
@@ -541,63 +533,29 @@ DefenceArt.arch=(q,x,y,[aw,ah,sq],bars)=>{const e=DefenceArt.arched(aw,sq),X=SET
   for(let j=1;j<ah;j++){const d=e(j-1)+1;q.clearRect(x+d,y+j,aw-2*d,1)}
   if(sq){rect(q,X.timber[1],x-2,y-3,aw+4,3);rect(q,X.timber[2],x-2,y-1,aw+4,1);if(bars>5){const [d0,d1,d2]=X.wood;rect(q,d1,x+1,y+1,aw-2,ah-1);for(let i=x+3;i<x+aw-2;i+=3)rect(q,d2,i,y+1,1,ah-1);rect(q,d0,x+(aw>>1),y+1,1,ah-1);for(const k of X.band)rect(q,X.iron,x+1,y+1+Math.round((ah-1)*k),aw-2,1)}return}
   if(bars){for(let i=3;i<aw-2;i+=4)rect(q,'#4a4a56',x+i,y+3,1,bars);for(let j=7;j<3+bars;j+=5)rect(q,'#5a5a66',x+3,y+j,aw-6,1)}};
-/* (a holding's moat as drawn (the owner, 2026-12-07: "The moat should have a better water tiles"; "check if the world has river near
-   by so it not look weird"): read once over the country round its ring, plan px (SETTLE_ART.moat). MO its own water: its tiles
-   (MapPlan#ditch), a tile's width out of the wall's outer face (out(x, y), plan px: so it follows a cut corner aslant); NW a river's,
-   a brook's or a lake's water as the map draws it (worldways.js waysBand, worldart.js wpx); where the two lie within join px of each
-   other the ground between them water too, so they meet (FILL), no strip of grass between. Its banks by how far each point is from
-   the land (the wall's face none); its tones the rivers' way, by smooth noise in the plan's own px, so its tiles meet without a seam:
-   shallow and pale by its bank, deeper out in it, darker in the wall's shade, a foam line where it meets its bank, the bank's wet
-   earth soft into the ground, light streaks; toward a river's water it takes the river's pale and fades into it. Each of its tiles a
-   picture: the water nearest it, and its bridge) */
-class MoatArt{
-  constructor(L,env,out){const M=L.moat,X=SETTLE_ART.moat,T=TILE,N=2*T,G=X.reach;this.L=L;this.env=env;this.out=out;
-    this.tiles=M.water.concat(M.bridge);this.br=new Map(M.bridge.map(v=>[v,[v-MW,v+1,v+MW,v-1].findIndex(u=>L.open.includes(u))]));
-    const v0=this.tiles[0],[h0,k0]=L.spot(v0);this.o=[v0%MW,(v0/MW)|0,h0,k0];
-    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const v of this.tiles){const [hx,hy]=L.spot(v);x0=Math.min(x0,hx*T);y0=Math.min(y0,hy*T);x1=Math.max(x1,hx*T+N);y1=Math.max(y1,hy*T+N)}
-    this.x0=x0-G;this.y0=y0-G;this.W=x1-x0+2*G;this.H=y1-y0+2*G}
-  // (a plan px's map tile, and its place in game px)
-  tile(X,Y){const [a,b,h,k]=this.o,tx=a+Math.floor((X-h*TILE)/(2*TILE)),ty=b+Math.floor((Y-k*TILE)/(2*TILE));return tx<0||ty<0||tx>=MW||ty>=MH?-1:ty*MW+tx}
-  game(X,Y){const [a,b,h,k]=this.o;return[a*TILE+(X-h*TILE)/2,b*TILE+(Y-k*TILE)/2]}
-  // (each px's distance to the nearest px of src (1 straight, 1.41 aslant), and that one's lab; a px off act lies far)
-  static dist(src,lab,W,H){const D=new Float32Array(W*H),Lb=lab?Int32Array.from(lab):null,S2=Math.SQRT2;for(let i=0;i<W*H;i++)D[i]=src[i]?0:1e6;
-    const st=(i,j,c)=>{if(D[j]+c<D[i]){D[i]=D[j]+c;if(Lb)Lb[i]=Lb[j]}};
-    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(x>0)st(i,i-1,1);if(y>0){st(i,i-W,1);if(x>0)st(i,i-W-1,S2);if(x<W-1)st(i,i-W+1,S2)}}
-    for(let y=H-1;y>=0;y--)for(let x=W-1;x>=0;x--){const i=y*W+x;if(x<W-1)st(i,i+1,1);if(y<H-1){st(i,i+W,1);if(x<W-1)st(i,i+W+1,S2);if(x>0)st(i,i+W-1,S2)}}
-    return{D,L:Lb}}
-  // (the map's own water over its country: a river's or a brook's by its curve, a lake's or a pond's by its tiles' shape)
-  natural(){const {W,H}=this,NW=new Uint8Array(W*H);if(typeof WorldArt==='undefined')return NW;const P=WorldArt.ensure(),[a,b,h,k]=this.o;
-    const K=P.lakeK||(P.lakeK=P.wk.map(q=>q===1||q===5?q:0)),wy=waysOf(P),g=waysBand(wy.SA,2*a*TILE-h*TILE+this.x0,2*b*TILE-k*TILE+this.y0,W,H,2,0);let r;while(!(r=g.next()).done);
-    const S=r.value.S;for(let j=0;j<H;j++)for(let i=0;i<W;i++){const q=j*W+i;if(S[q]<0){NW[q]=1;continue}const [gx,gy]=this.game(this.x0+i,this.y0+j);NW[q]=wpx(K,Math.floor(gx),Math.floor(gy))?1:0}
-    return NW}
-  pieces(){const {W,H,L}=this,X=SETTLE_ART.moat,T=TILE,N=2*T,n=W*H,own=new Map(this.tiles.map((v,i)=>[v,i+1])),U=new Float32Array(n),MO=new Uint8Array(n),LB=new Int32Array(n),IN=new Uint8Array(n),NW=this.natural();
-    for(let j=0;j<H;j++)for(let i=0;i<W;i++){const q=j*W+i,x=this.x0+i+.5,y=this.y0+j+.5,u=this.out(x,y);U[q]=u;if(u<=0){IN[q]=1;NW[q]=0;continue}
-      const k=own.get(this.tile(x,y));if(k&&u<=N){MO[q]=1;LB[q]=k}}
-    const dm=MoatArt.dist(MO,LB,W,H),dn=MoatArt.dist(NW,null,W,H).D,FILL=new Uint8Array(n),LAND=new Uint8Array(n),PT=new Uint8Array(n);
-    for(let q=0;q<n;q++){if(!MO[q]&&!NW[q]&&!IN[q]&&dm.D[q]+dn[q]<=X.join)FILL[q]=1;PT[q]=MO[q]|FILL[q];LAND[q]=MO[q]|NW[q]|FILL[q]|IN[q]?0:1}
-    const dl=MoatArt.dist(LAND,null,W,H).D,de=MoatArt.dist(PT.map(v=>v?0:1),null,W,H).D;
-    // (each tile's picture: its box round the px it owns)
-    const box=new Map();for(let q=0;q<n;q++)if(PT[q]){const k=dm.L[q],i=q%W,j=(q-i)/W;let b=box.get(k);if(!b)box.set(k,b=[i,j,i,j]);if(i<b[0])b[0]=i;if(j<b[1])b[1]=j;if(i>b[2])b[2]=i;if(j>b[3])b[3]=j}
-    const [sh,md,dp]=X.water[this.env]||X.water.grass,[b0,b1]=X.bank,lip=X.lip,Hh=X.halo,F=X.foam,FD=X.fade,out=[];
-    for(const [k,b] of box){const v=this.tiles[k-1],[hx,hy]=L.spot(v),bw=b[2]-b[0]+1,bh=b[3]-b[1]+1,br=this.br.has(v)?this.br.get(v):-1;
-      out.push({prop:true,px:this.x0+b[0],py:this.y0+b[1],y:hy*T-.5,part:'moat',img:mkc(bw,bh,g=>{const im=g.createImageData(bw,bh),d=im.data,set=(o,c,a)=>{d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=a};
-        for(let j=b[1];j<=b[3];j++)for(let i=b[0];i<=b[2];i++){const q=j*W+i;if(!PT[q]||dm.L[q]!==k)continue;const o=((j-b[1])*bw+i-b[0])*4,x=this.x0+i,y=this.y0+j,u=U[q],r=dl[q]-.5+(wnoise2(x/5,y/5,41)-.5)*X.wob;
-          // (its bank: wet earth, darkest at the water, soft into the ground by the country)
-          if(r<lip){const a=Math.max(0,r)/lip;set(o,mixc(b0,b1,a),Math.round(255*Math.min(1,.15+a*.9)*(hs(x,y,63)<.15+a?1:.6)));continue}
-          const w=r-lip,nz=wnoise2(x/11,y/11,37);let c=mixc(md,dp,Math.min(1,Math.max(0,w-2)/10)*.5+(nz-.5)*.6);
-          if(w<Hh)c=mixc(c,mixc(sh,F,.35),Math.min(1,(1-w/Hh)*(.4+.9*wnoise2(x/7,y/7,23)))*.8);
-          if(u<X.shade)c=mixc(c,dp,(1-u/X.shade)*.7);
-          if(w<1.2&&hs(x,y,64)>.3)c=mixc(sh,F,.7);
-          else if(w>2.5&&u>X.shade){const sy=y>>2,sx=x+(sy&1)*4;if(hs(sx>>3,sy,29)<X.glint&&(sx&7)<4&&(y&3)===1)c=mixc(c,[255,255,255],.4)}
-          // (toward a river's water its pale, and over that water fading into it)
-          if(dn[q]<FD)c=mixc(c,sh,(1-dn[q]/FD)*.5);set(o,c,NW[q]?Math.round(255*Math.min(1,de[q]/FD)):255)}
-        g.putImageData(im,0,0);g.translate(hx*T-this.x0-b[0],hy*T-this.y0-b[1]);const N=2*T;
-        // (a bridge: its deck across the tile toward its gate, planks across its way, a rail each side)
-        if(br>=0){const ns=br===0||br===2,w=X.deck,a=(N-w)>>1,P=X.plank;g.fillStyle='rgba(0,0,0,.25)';ns?g.fillRect(a+2,0,w,N):g.fillRect(0,a+2,N,w);
-      g.fillStyle=P[0];ns?g.fillRect(a,0,w,N):g.fillRect(0,a,N,w);g.fillStyle=P[1];for(let q=3;q<N;q+=4)ns?g.fillRect(a,q,w,1):g.fillRect(q,a,1,w);
-      g.fillStyle=P[2];ns?(g.fillRect(a,0,2,N),g.fillRect(a+w-2,0,2,N)):(g.fillRect(0,a,N,2),g.fillRect(0,a+w-2,N,2))}})})}
+/* (a holding's moat's bridges as drawn (world/mapplan.js MapPlan#ditch; the owner, 2026-12-10: "consider them as water"; its water
+   is the map's own, world/townwalls.js TownWall.moats): each way's from its wall's outer face (MapPlan#faceOut), SETTLE_ART.moat
+   over in under it, across its moat and bank px onto the land past it, as wide as its way (deck, a tile more each tile more of it);
+   its planks across its way, a rail each side, a post at each corner on the bank. A road's crossing within its water (span): a
+   tile of deck along its road. Plan px; each a piece laid before what stands on it) */
+const MoatArt={
+  bridges(L){const M=L.moat,X=SETTLE_ART.moat,T=TILE,N=2*T,out=[],P=X.plank,sp=new Set(M.span),wet=new Set(M.water.concat(M.fill));
+    const deck=(x0,y0,x1,y1,ns)=>{const w=x1-x0,h=y1-y0;out.push({prop:true,px:x0,py:y0,y:y0-.5,part:'bridge',img:mkc(w+2,h+2,g=>{
+      g.fillStyle='rgba(0,0,0,.25)';g.fillRect(2,2,w,h);g.fillStyle=P[0];g.fillRect(0,0,w,h);g.fillStyle=P[1];for(let q=3;q<(ns?h:w);q+=4)ns?g.fillRect(0,q,w,1):g.fillRect(q,0,1,h);
+      g.fillStyle=P[2];ns?(g.fillRect(0,0,2,h),g.fillRect(w-2,0,2,h)):(g.fillRect(0,0,w,2),g.fillRect(0,h-2,w,2))})})};
+    for(const q of M.ways){const ns=!q.dx,s=ns?1:MW,o=q.dx+q.dy*MW,[hx,hy]=L.spot(q.w),cx=hx*T+(ns?q.n*N/2:T),cy=hy*T+(ns?T:q.n*N/2),dw=X.deck+(q.n-1)*N;
+      // (its wall's face: from its way's middle outward till it is out of the wall)
+      let f=0;while(f<3*N&&L.faceOut(cx+q.dx*f,cy+q.dy*f)<=0)f++;
+      const end=(ns?q.dy>0?hy*T+N:hy*T:q.dx>0?hx*T+N:hx*T)+(q.k*N+X.bank)*(q.dx+q.dy),a=(ns?cy:cx)+(f-X.over)*(q.dx+q.dy),lo=Math.min(a,end),hi=Math.max(a,end);
+      if(ns)deck(Math.round(cx-dw/2),lo,Math.round(cx+dw/2),hi,true);else deck(lo,Math.round(cy-dw/2),hi,Math.round(cy+dw/2),false);
+      const e=q.dx+q.dy>0?hi-3:lo,pp=ns?[[Math.round(cx-dw/2)-1,e],[Math.round(cx+dw/2)-2,e]]:[[e,Math.round(cy-dw/2)-1],[e,Math.round(cy+dw/2)-2]];
+      for(const [x,y] of pp)out.push({prop:true,px:x,py:y,y:y+2.5,part:'bridge',img:mkc(3,3,g=>{g.fillStyle=X.post;g.fillRect(0,0,3,3)})})}
+    // (a span: its deck from its middle to each side its road goes on, to another span or to the dry ground)
+    const dry=u=>sp.has(u)||!wet.has(u)&&passable(tiles[u])&&L.side(u)>0,a=(N-X.deck)>>1,b=a+X.deck;
+    for(const v of sp){const [hx,hy]=L.spot(v),x=hx*T,y=hy*T,on=[dry(v-MW),dry(v+1),dry(v+MW),dry(v-1)];
+      if(on[0]||on[2])deck(x+a,on[0]?y-2:y+a,x+b,on[2]?y+N+2:y+b,true);if(on[1]||on[3])deck(on[3]?x-2:x+a,y+a,on[1]?x+N+2:x+b,y+b,false)}
     return out}
-}
+};
 // (a module with an arch's hole through it, (hx, hy) its corner about the module's tile, plan px: a wall's end before a side gate's doorway)
 DefenceArt.holed=(m,hx,hy,[aw,ah,sq])=>{const e=DefenceArt.arched(aw,sq),cut=im=>im&&mkc(im.width,im.height,g=>{g.drawImage(im,0,0);for(let j=0;j<ah;j++)g.clearRect(hx-m.dx+e(j),hy-m.dy+j,aw-2*e(j),1)});
   return{...m,img:cut(m.img),crest:cut(m.crest)}};

@@ -76,7 +76,10 @@ function* tgCorners(P,X,Y,w,HE,r){
   // (a wide river's tiles (two tiles or more: its water the tiles', its banks smooth, as terrainChunk's), kept with the ways)
   if(!WY.WR){const A=WY.WR=new Uint8Array(MW*MH),B=WY.WRN=new Uint8Array(MW*MH);for(let i=0;i<MW*MH;i++)A[i]=tiles[i]===T_WATER&&(Rv[i]&3)>=2&&!WY.mouth[i]?1:0;
     for(let i=0;i<MW*MH;i++){if(!A[i])continue;const x=i%MW,y=(i-x)/MW;for(let b=-3;b<=3;b++)for(let a=-3;a<=3;a++){const u=x+a,v=y+b;if(u>=0&&v>=0&&u<MW&&v<MH)B[v*MW+u]=1}}}
-  const WR=WY.WR,wat=ti=>ow(ti)||WR[ti]===1;
+  // (a moat's water too (world/townwalls.js TownWall.moats, MA 1), no beach its own: its banks earthen as a wide river's; at a corner
+  //  with its water and none within its walls, its line's tiles (MA 2) water too, so it comes to its wall's foot (atlasChunk: lip);
+  //  by a road on its band (MA 4) its shore by its tiles, so the road keeps dry)
+  const MA=P.mo?P.mo.at:null,WR=WY.WR,wat=MA?ti=>ow(ti)||WR[ti]===1||MA[ti]===1:ti=>ow(ti)||WR[ti]===1;
   // (the corners: their tiles from two west and north of the chunk to three past it, as far south as its lift reaches)
   const A0=Math.floor(X/TS)-2,B0=Math.floor(Y/TS)-2,CA=Math.ceil(w/TS)+6,CB=Math.ceil(HE/TS)+6,NC=CA*CB;
   // (each tile's distance to open water (the beach's: a river's banks are its own) and any water's to the land, tiles (chamfers over a
@@ -91,11 +94,11 @@ function* tgCorners(P,X,Y,w,HE,r){
      and the land's distance to the water (game px); CM, CH: the share of its four tiles the massif's and the highland's) */
   const CE=new Float32Array(NC),CW=new Float32Array(NC),CK=new Uint8Array(NC),CR=new Uint8Array(NC),CD=new Float32Array(NC),CP=new Float32Array(NC),CM=new Float32Array(NC),CH=new Float32Array(NC);
   for(let b=0;b<CB;b++){for(let a=0;a<CA;a++){const tx=A0+a,ty=B0+b,gx=tx*TS,gy=ty*TS,c=b*CA+a;let n=0,nr=0,wl=1e9;
-      for(let q=-1;q<=0;q++)for(let p=-1;p<=0;p++){const i=tAt(tx+p,ty+q);if(WR[i])nr++;if(wat(i)){n++;wl=Math.min(wl,LV[i])}if(massifAt(i))CM[c]+=.25;else if(highlandAt(i))CH[c]+=.25}
-      const wet=n>2||n===2&&hs(tx,ty,611)<.5,ci=terClimate(gx,gy);CE[c]=Math.max(0,LH(gx*2,gy*2));CW[c]=wet?wl:-1;
+      let mo=0,li=0,inn=0,rd=0;for(let q=-1;q<=0;q++)for(let p=-1;p<=0;p++){const i=tAt(tx+p,ty+q);if(WR[i])nr++;if(wat(i)){n++;wl=Math.min(wl,MA&&MA[i]===1?P.mo.lv.get(i):LV[i])}if(massifAt(i))CM[c]+=.25;else if(highlandAt(i))CH[c]+=.25;if(MA){const m=MA[i];if(m===1)mo++;else if(m===2)li++;else if(m===3)inn++;else if(m===4)rd++}}
+      if(mo&&!inn)n+=li;const wet=n>2||n===2&&!rd&&hs(tx,ty,611)<.5,ci=terClimate(gx,gy);CE[c]=Math.max(0,LH(gx*2,gy*2));CW[c]=wet?wl:-1;
       CD[c]=wet?0:Math.max(0,tdm(TD,tx,ty)-.5)*TS;
       let k;if(wet){const dl=Math.max(0,tdm(TL,tx,ty)-.5)*TS;k=nr*2>=n?TG_RIVER:TG_WATER;CP[c]=k===TG_RIVER?Math.min(1.4,dl*.14):Math.min(terDepth(P,gx,gy)*T.depth*2,dl*.09)}
-      else k=nr?-2:-1;CK[c]=ci*32+(k<0?0:k);CR[c]=k===-2?255:k<0?0:TG_RANK[k]*4}
+      else k=nr||mo?-2:-1;CK[c]=ci*32+(k<0?0:k);CR[c]=k===-2?255:k<0?0:TG_RANK[k]*4}
     yield}
   /* (the land's heights on a grid finer than the tiles (TG.hs game px), so its relief keeps its small rises; each node's step share by
      its slope, as terrainChunk's) */

@@ -521,9 +521,12 @@ class Layout{
   wallBox(){
     // (one whose plan is tried before any lot of it stands, trial: worksLost, its plan's curtain all the same)
     const b=this.innerBox(),t=this.t,P=(b||this.trial)&&CastlePlan.of(t);if(!b&&!P)return b;
+    // (a moated one's (mapplan.js MapPlan.moatOf; the owner, 2026-12-10: "Moat should be wider"): its moat's band too, its works
+    // and fields beyond its water and a tile of bank)
+    const m=typeof MapPlan!=='undefined'?MapPlan.moatOf(t):0;
     // (a planned one's: its plan's own curtain)
-    if(P)return{x0:P.box.x0-1,y0:P.box.y0-1,x1:P.box.x1+1,y1:P.box.y1+1};
-    if(LOT_GRID.on&&wallOf(t)>0&&typeof MapPlan!=='undefined'){const q=MapPlan.pad({x0:Math.min(b.x0,t.tx),y0:b.y0,x1:Math.max(b.x1,t.tx),y1:Math.max(b.y1,t.ty+1)},MapPlan.size(t));return{x0:q.x0-1,y0:q.y0-1,x1:q.x1+1,y1:q.y1+1}}
+    if(P)return{x0:P.box.x0-1-m,y0:P.box.y0-1-m,x1:P.box.x1+1+m,y1:P.box.y1+1+m};
+    if(LOT_GRID.on&&wallOf(t)>0&&typeof MapPlan!=='undefined'){const q=MapPlan.pad({x0:Math.min(b.x0,t.tx),y0:b.y0,x1:Math.max(b.x1,t.tx),y1:Math.max(b.y1,t.ty+1)},MapPlan.size(t));return{x0:q.x0-1-m,y0:q.y0-1-m,x1:q.x1+1+m,y1:q.y1+1+m}}
     return{x0:b.x0-2,y0:b.y0-2,x1:b.x1+2,y1:b.y1+2}}
   // the best free spot for an estate's building of n x n tiles (lotSpot): an inner one by the centre (near: within 6 tiles first),
   // an outer one beyond the walls on land that suits it (lotFits by its key: landFits), not far round, where its fields have room,
@@ -545,7 +548,10 @@ class Layout{
     // round its centre as far again as its curtain's half, its walk as much longer (a ring within a ring 24 tiles across stood over
     // Skullrock's rock and left its mine and its lumber camp no room within reach). A plan that leaves it none: CastlePlan#keeps)
     // (and only where a track can be laid from it to a road (trackReach): none such anywhere, as before)
-    const by=O=>spot(O)||P&&(spot({...O,mid:null})||spot({...O,mid:null,steps:LOT_FAR[1]+h},LOT_FAR[0]+h))||null;
+    // (a moated one's, none there: as far again, its works pushed out by its band (Ashford's pasture), two tiles more clear of
+    // its box, so its ring is not drawn round them (MapPlan#box holds a lot by it: Karnvein's ring grew 11 tiles to its pasture))
+    const mo=typeof MapPlan!=='undefined'?MapPlan.moatOf(t):0;
+    const by=O=>spot(O)||P&&(spot({...O,mid:null})||spot({...O,mid:null,steps:LOT_FAR[1]+h},LOT_FAR[0]+h))||!P&&mo&&spot({...O,outside:wb&&{x0:wb.x0-3,y0:wb.y0-3,x1:wb.x1+3,y1:wb.y1+3}},2*far)||null;
     return by({...O,reach:trackReach(t)})||by(O)}
   // place an estate's building (and keep its fields): inner ones near the centre, outer ones on their ground beyond the walls;
   // at: the tile chosen for it (when you place it yourself); st: 'built' or 'building'
@@ -683,10 +689,12 @@ function tight(pts,door){if(softClear([...pts,...door].flat()))return pts;const 
    them keeps within. But by a postern (MapPlan#foots, plan.foot): a work's track comes in there, and on to a way within.
    And out of every other holding's planned curtain, world/castleplan.js: a work of Brinewatch's had its track through Tidewatch's
    corner; and off the wall of one walled with no plan, a city's, and out of what it rings: Coldmarch's track joined a road on
-   Ashford's wall) */
+   Ashford's wall. Nor across a moat's water (MapPlan#ditch; the owner, 2026-12-10: "completely place around walls"): Coldmarch's
+   lumber camp's track over Ashford's) */
 function estGround(t,inn,lots=true){
   const K=tiles,Fe=WM.feat,xy=i=>[i%MW,(i-i%MW)/MW],pl=RingRoads.planOf(t),oth=CastlePlan.others(t),ow=TOWNS.filter(o=>o!==t&&!CastlePlan.of(o)).map(o=>RingRoads.planOf(o)).filter(Boolean),
-    off=i=>oth.some(p=>p.near(i,1))||ow.some(p=>p.side(i)<=0)||!!pl&&(inn?pl.side(i)>=0:pl.side(i)<0?!pl.foot.size:!pl.clear(i)&&!pl.foot.has(i)),
+    mo=new Set(TOWNS.flatMap(o=>{const p=wallOf(o)>0&&RingRoads.planOf(o);return p&&p.moat?p.moat.water.concat(p.moat.fill):[]})),
+    off=i=>oth.some(p=>p.near(i,1))||ow.some(p=>p.side(i)<=0)||mo.has(i)||!!pl&&(inn?pl.side(i)>=0:pl.side(i)<0?!pl.foot.size:!pl.clear(i)&&!pl.foot.has(i)),
     road=i=>{const [x,y]=xy(i);return K[i]===T_ROAD&&!(Fe[i]&32)&&walkTo(t,x,y)},way=i=>road(i)&&!off(i),
     free=i=>{const [x,y]=xy(i),k=K[i];return x>0&&y>0&&x<MW-1&&y<MH-1&&passable(k)&&k!==T_ROAD&&k!==T_FORD&&!(lots&&OCC[i])&&DEP_AT[i]<0&&walkTo(t,x,y)&&!off(i)};
   return{road,way,free}}

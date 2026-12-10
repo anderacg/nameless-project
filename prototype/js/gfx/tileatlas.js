@@ -161,12 +161,15 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
      cut again at a ragged threshold (water.rag), each fine px by the blur read between the game px, so a shore is a curve as today's
      painter's, never the tiles' staircase. FLP: a px the cut made water (1: a river's where its tile's water corners mostly are) or
      land (2: its tile's lowest land ground)) */
-  const M=TW.reach,DWW=w+2*M,DWH=HE+2*M,EV=new Float32Array(DWW*DWH),DD=new Float32Array(DWW*DWH),DSW=new Float32Array(DWW*DWH),FLP=(BF.FLP||(BF.FLP=new Uint8Array(BF.n))).fill(0),thr=(ax,ay)=>.5+(NT[((ay>>1)&NM)*NN+((ax>>1)&NM)]-.5)*TW.rag;
+  const LP=P.mo&&P.mo.lip.size?P.mo.lip:null,M=TW.reach,DWW=w+2*M,DWH=HE+2*M,EV=new Float32Array(DWW*DWH),DD=new Float32Array(DWW*DWH),DSW=new Float32Array(DWW*DWH),FLP=(BF.FLP||(BF.FLP=new Uint8Array(BF.n))).fill(0),thr=(ax,ay)=>.5+(NT[((ay>>1)&NM)*NN+((ax>>1)&NM)]-.5)*TW.rag;
   {const ia=Math.floor((X-M)/TS),ib=Math.floor((X+w+M-1)/TS),ja=Math.floor((Y-M)/TS),jb=Math.floor((Y+HE+M-1)/TS),PG=new Uint8Array(TS);for(let u=0;u<TS;u++)PG[u]=Math.min(S-1,Math.floor((u+.5)*S/TS));
     for(let tb=ja;tb<=jb;tb++)for(let ta=ia;ta<=ib;ta++){const c=(tb-B0)*CA+ta-A0,dx=ta*TS-X+M,dy=tb*TS-Y+M,xs=Math.max(0,dx),xe=Math.min(DWW,dx+TS),ys=Math.max(0,dy),ye=Math.min(DWH,dy+TS);
       const m=(CW[c]<0?1:0)|(CW[c+1]<0?2:0)|(CW[c+CA]<0?4:0)|(CW[c+CA+1]<0?8:0);
       if(m===0||m===15){const q=m?0:1;for(let y=ys;y<ye;y++)EV.fill(q,y*DWW+xs,y*DWW+xe)}
-      else{const sh=A.shape(m,Math.floor(hs(ta,tb,977)*V),false);for(let y=ys;y<ye;y++)for(let x=xs;x<xe;x++)EV[y*DWW+x]=sh[PG[y-dy]*S+PG[x-dx]]?0:1}}
+      else{const sh=A.shape(m,Math.floor(hs(ta,tb,977)*V),false);for(let y=ys;y<ye;y++)for(let x=xs;x<xe;x++)EV[y*DWW+x]=sh[PG[y-dy]*S+PG[x-dx]]?0:1}
+      // (a moated ring's line by its water: its water to its wall's outer face and in under it, none within, px by px (world/townwalls.js
+      // TownWall.moats lip: a gate's passage dry))
+      const L=LP&&ta>=0&&tb>=0&&ta<MW&&tb<MH&&LP.get(tb*MW+ta);if(L)for(let y=ys;y<ye;y++)for(let x=xs;x<xe;x++)EV[y*DWW+x]=L[(y-dy)*16+x-dx]}
     yield* taBlur(EV,DWW,DWH,TW.smooth);
     for(let y=0;y<DWH;y++)for(let x=0;x<DWW;x++){const q=y*DWW+x;DD[q]=EV[q]>thr((X+x-M)*r,(Y+y-M)*r)?1e6:0}
     yield;

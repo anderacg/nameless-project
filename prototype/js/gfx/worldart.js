@@ -49,9 +49,13 @@ function worldArtPlan(){
   const clear=new PX.TileMask(MW,MH,TILE),mark=(x,y,w,h)=>clear.fill(x|0,y|0,w,h);
   // (a round patch kept clear, never a square: rows of a rounded box rx x ry round (cx, cy), its rim ragged by a pixel or two)
   const blob=(cx,cy,rx,ry)=>{for(let dy=-ry;dy<=ry;dy++){const a=Math.abs(dy)/ry,w=Math.round(rx*Math.pow(Math.max(0,1-a*a*a*a),1/4)-hs(cx+dy*7,cy+dy,23)*2);if(w>0)clear.fill(Math.round(cx-w),Math.round(cy+dy),2*w+1,1)}};
-  const dep=new Uint8Array(MW*MH);for(let i=0;i<MW*MH;i++)dep[i]=tiles[i]===T_WATER?9:0;
+  // (the moats' water as still water, its depth as a pond's: world/townwalls.js TownWall.moats)
+  const mo=typeof TownWall!=='undefined'&&TOWNS.length?TownWall.moats():null,MA=mo&&mo.at,wet=i=>tiles[i]===T_WATER||!!MA&&MA[i]===1;
+  const dep=new Uint8Array(MW*MH);for(let i=0;i<MW*MH;i++)dep[i]=wet(i)?9:0;
   for(let pass=1;pass<=4;pass++)for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const i=y*MW+x;if(dep[i]!==9)continue;
-    for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+a,ny=y+b;if(nx<0||ny<0||nx>=MW||ny>=MH)continue;const n=dep[ny*MW+nx];if(n===pass-1&&(pass>1||tiles[ny*MW+nx]!==T_WATER)){dep[i]=pass;break}}}
+    for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+a,ny=y+b;if(nx<0||ny<0||nx>=MW||ny>=MH)continue;const n=dep[ny*MW+nx];if(n===pass-1&&(pass>1||!wet(ny*MW+nx))){dep[i]=pass;break}}}
+  // (a moat no deeper than a pond's shallows by its bank: none of a lake's deep middle)
+  if(MA)for(let i=0;i<MW*MH;i++)if(MA[i]===1&&tiles[i]!==T_WATER)dep[i]=Math.min(dep[i],2);
   // nothing grows under a holding's buildings and fields (lots.js), at its gate, in a camp or on an estate's plots
   const tramples=[];
   for(const t of TOWNS){mark(t.tx*TILE,t.ty*TILE,TILE,TILE);blob(t.x,t.y-2,14,14);// its gate, where you arrive
@@ -68,7 +72,7 @@ function worldArtPlan(){
     for(const q of L){const qx=q.x,qy=q.y-8,n=Math.max(1,Math.round(Math.hypot(qx-cx,qy-cy)/SP.path.step));tramples.push([qx,qy,SP.place.r[0],SP.place.r[1],SP.place.amt]);blob(qx,qy,SP.place.clear[0],SP.place.clear[1]);
       for(let i=1;i<n;i++){const x=Math.round(cx+(qx-cx)*i/n),y=Math.round(cy+(qy-cy)*i/n);tramples.push([x,y,SP.path.r,SP.path.r,SP.path.amt]);blob(x,y,SP.path.r+1,SP.path.r+1)}}}
   for(const t of TOWNS){const sp=bldSpots(t);for(const k in sp){const p=sp[k];if(k==='lumber'||k==='mine')tramples.push([p.x,p.y+3,9,5,.4])}}
-  const P={clear,wall,dep,tramples};
+  const P={clear,wall,dep,tramples,mo};
   P.cover={desert:coverOf('desert'),swamp:coverOf('swamp'),frost:snowCover()};P.snow=P.cover.frost;
   // (the roads' bands and a margin kept clear along their lines, before the land's nature; a ford's track kept clear too, from bank
   //  to bank and up each bank: fordTrack)
@@ -341,6 +345,8 @@ const wnoise2=(x,y,s)=>{const a=wnoise1(x,y,s),b=wnoise1(x*WN_C-y*WN_S+WNOISE.sh
 // runs across (horizontal); fd: 1 + its index on the tiles round it; fordOf: each ford crossing's 1 + index)
 function artGenPlan(P,mark,walls){const N=MW*MH,K=P.wk=new Uint8Array(N),Rv=WM.river,Fe=WM.feat,G=GENART;
   for(let i=0;i<N;i++){const t=tiles[i];K[i]=t===T_WATER?(Rv[i]&3?2:1):t===T_FORD||t===T_ROAD&&Rv[i]&3&&!(Fe[i]&32)?3:t===T_ROAD&&Fe[i]&32?4:0}
+  // (a moat's water still water, as a lake's: TownWall.moats)
+  if(P.mo)for(let i=0;i<N;i++)if(P.mo.at[i]===1&&!K[i])K[i]=1;
   const S=[],E=[],seg=(...a)=>{S.push(...a);E.push(0)};
   // (each line cut at its corners twice, Chaikin's way, its ends kept: a stretch the generator left in steps reads as a gentle bend)
   const soft=l=>{for(let t=0;t<2;t++){const o=[l[0],l[1]];for(let j=2;j<l.length;j+=2){const a=l[j-2],b=l[j-1],c=l[j],d=l[j+1];o.push(a*.75+c*.25,b*.75+d*.25,a*.25+c*.75,b*.25+d*.75)}o.push(l[l.length-2],l[l.length-1]);l=o}return l};
