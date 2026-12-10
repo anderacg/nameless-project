@@ -44,7 +44,8 @@ function ringDrop(){const p=RING.press;if(p){clearTimeout(p.timer);if(p.pan)MapC
 // (held: the ring opens and the press is spent; nothing to do there, or the map not yours now, the press waits to be let go)
 function ringHeld(){const p=RING.press;if(!p||p.off)return false;p.off=true;if(G.mode!=='world'||G.modal||!ringOpen(p.cx,p.cy,p.wx,p.wy))return false;RING.press=null;return true}
 // the ring at a point (client px) over the map point (wx, wy), with what applies there (on whatever is there, or the ground)
-function ringOpen(cx,cy,wx,wy){{const o=pickAt(wx,wy);if(SEAMLESS.on&&o&&(wuiKind(o)==='foe'||objKind(o)==='monster')&&partyRing(o,wx,wy))return true}// (seamless: a foe or a beast held, its own ring: Attack, Talk or Choose, Follow, Look)
+function ringOpen(cx,cy,wx,wy){if(MapCam.afar)return false;// (the map from afar: no ring; a press is a tap, gfx/farview.js)
+  {const o=pickAt(wx,wy);if(SEAMLESS.on&&o&&(wuiKind(o)==='foe'||objKind(o)==='monster')&&partyRing(o,wx,wy))return true}// (seamless: a foe or a beast held, its own ring: Attack, Talk or Choose, Follow, Look)
   const items=mapRingItems(wx,wy,pickAt(wx,wy),cx,cy);if(!items.length)return false;new ActionRing(cx,cy,items).open();return true}
 // (moved beyond RING.slop: no ring; a drag from there, the map's view goes with the pointer (world/worldcamera.js) and letting go
 //  travels nowhere; the tests' fixed view: letting go still travels)

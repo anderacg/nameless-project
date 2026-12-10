@@ -186,7 +186,7 @@ function qwShowOnMap(k){
 }
 onAct('qw-',(a,arg)=>{
   const S=qwState();fbRemember();
-  if(a==='qw-back'){if(G.mode==='fullmap'){closeOver();openQuests()}return}
+  if(a==='qw-back'){if(G.mode==='fullmap'){closeOver();openQuests()}else if(G.mode==='world'&&!G.modal)openQuests();return}// (from the map itself: the camera's Back, world/worldcamera.js show)
   if(G.mode!=='quests')return;
   if(a==='qw-tab'){S.tab=arg;S.sel=null;S.open=false;S.ask=null;S.from=null}
   else if(a==='qw-sel'){S.sel=arg;S.open=true;S.ask=null;if(S.from!==arg)S.from=null}

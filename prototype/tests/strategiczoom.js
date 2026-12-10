@@ -5,6 +5,9 @@
 // when something needs you. In the tests' fixed view the camera keeps the zoom's old steps (tests/mapzoom.js) unless a test asks
 // (STRATEGIC_ZOOM.force), as here: the street is the window's own scale and closer, the march the scales the fixed view could
 // already zoom out to. The screen a 3x one drawn at Full, as tests/mapzoom.js.
+// Then the map from afar (gfx/farview.js FarView; STRATEGIC_ZOOM.realm, off for the march's checks): past the painter's last stop
+// the paper map on the same canvas at the camera's own scale, the painted land fading into it, a tap that travels, M's glide out
+// and home, Show on map, the Legend, and the picture kept up as you learn more land.
 Kit.suite(({ok})=>{
  const t=T,G=t.G,P=t.P,Z=t.MAPZOOM,C=t.MapCam,SZ=t.STRATEGIC_ZOOM,F=t.CAM_FOLLOW,cv=document.querySelector('canvas'),pn=performance.now,cap0=t.RENDER.cap,home=document.getElementById('camHome');
  const dprD=Object.getOwnPropertyDescriptor(window,'devicePixelRatio');window.requestAnimationFrame=()=>0;
@@ -22,7 +25,7 @@ Kit.suite(({ok})=>{
  // ---- off: the fixed view as it was
  ok(!C.live()&&Z.near===s0&&Z.far===Z.lo&&Z.lo<s0,'in the tests\' fixed view the camera keeps the old steps; the street ends at the window\'s scale ('+s0+'), the farthest is '+Z.lo);
  {const a=t.mapZoom(-1),v=t.VS,st=localStorage.getItem('ashmark.mapzoom');t.mapZoom(1);ok(a&&v===s0-1&&st===String(s0-1)&&t.VS===s0&&!C.free&&cv.style.transform==='','unforced, a step out is the old step: at once, stored, nothing stretched, the view still yours')}
- SZ.force=true;t.frame();
+ SZ.force=true;SZ.realm=false;t.frame();
  // ---- the stops and the bands
  {const S=C.stops();ok(C.live()&&S[0]===Z.hi&&S[S.length-1]===Z.far&&S.every((s,i)=>!i||S[i-1]-s===C.unit)&&C.band(Z.near)==='street'&&C.band(Z.near-1)==='march'&&C.band(Z.hi)==='street',
    'forced: the stops run from '+Z.hi+' to '+Z.far+' a step of '+C.unit+'; the street to '+Z.near+', the march farther')}
@@ -74,6 +77,59 @@ Kit.suite(({ok})=>{
  // ---- the street's zoom is still stored
  {t.mapZoom(1);pass(SZ.glide+60);const st=localStorage.getItem('ashmark.mapzoom');ok(t.VS===s0+1&&st===String(s0+1)&&!C.free,'a step in from the street is stored as the map\'s zoom ('+st+'), the view still yours');
   t.mapZoom(-1);pass(SZ.glide+60);ok(t.VS===s0&&localStorage.getItem('ashmark.mapzoom')==='0','back at the window\'s scale it is Auto again')}
+ // ================= the map from afar =================
+ SZ.realm=true;world();pass(60);
+ {const FV=t.FarView,K=SZ.paper,TILE=t.TILE,W=t.MW*TILE,H=t.MH*TILE,d=t.dprOf(),S=C.stops(),i0=S.indexOf(Z.far),far=S.slice(i0+1),ppt=s=>s*TILE/d,fits=s=>t.MW*ppt(s)<=cv.width/d+1e-6&&t.MH*ppt(s)<=cv.height/d+1e-6;
+  const legend=document.getElementById('camLegend'),back=document.getElementById('camBack'),scr=w=>({x:(w.x-C.cx)*C.px,y:(w.y-C.cy)*C.px}),tapAt=w=>{const c=at(scr(w));fire('pointerdown',c,1);fire('pointerup',c,1)};
+  const dev=w=>({x:Math.round(cv.width/2+(w.x-C.cx)*C.s),y:Math.round(cv.height/2+(w.y-C.cy)*C.s)}),pix=w=>{const q=dev(w);return [...cv.getContext('2d').getImageData(q.x,q.y,1,1).data].slice(0,3)},rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),like=(a,b,e)=>a.every((v,i)=>Math.abs(v-b[i])<=e);
+  // ---- the stops go on past the painter
+  ok(far.length>=3&&far.every((s,i)=>s<(i?far[i-1]:Z.far))&&far.filter(s=>s>=1).every(s=>s===Math.round(s))&&fits(C.end)&&!fits(far[far.length-2])&&C.band(far[0])==='country'&&C.band(C.end)==='realm',
+   'past the painter\'s last stop ('+Z.far+') the stops go on: whole device px to 1 (the country), then the paper map\'s own ('+far.filter(s=>s<1).map(s=>ppt(s)+' px a tile').join(', ')+') to the first that shows the whole world');
+  // ---- a step out past the painter: the paper on the same canvas
+  {while(t.VS>Z.far){t.mapZoom(-1);pass(SZ.glide+40)}const m0=mid();t.mapZoom(-1);pass(SZ.glide/3);const a=C.land,snap=FV.snap,tr=cv.style.transform;pass(SZ.glide+60);
+   ok(a>0&&a<1&&snap&&snap.width===cv.width&&tr==='','leaving the painter the land is still drawn, shrunk on the paper and fading (its share '+a.toFixed(2)+'), the canvas not stretched');
+   ok(C.afar&&C.s===far[0]&&t.VS===Z.far&&Z.out===Z.far&&cv.style.transform===''&&C.land===0&&near(C.cx,m0.x,1)&&near(C.cy,m0.y,1),'at the stop past it ('+far[0]+') the map is the paper map, drawn at the camera\'s scale on the canvas as the painter left it ('+t.VS+'), its middle where it was');
+   ok(like(pix(P),rgb(K.you.fill),40),'you are marked on it where you stand ('+pix(P)+')');
+   ok(!legend.hidden&&!home.hidden&&cv.parentElement.classList.contains('afar'),'the Legend and Back to me are offered, and the screen knows the map is seen from afar (its minimap put away)')}
+  // ---- to the end: the whole world on the screen
+  {const bo=document.getElementById('zoomOut');while(t.mapZoom(-1))pass(SZ.glide+40);pass(SZ.glide+40);
+   ok(C.s===C.end&&bo.disabled&&near(C.cx,W/2,1)&&near(C.cy,H/2,1)&&t.VS===Z.far,'steps end with the whole world on the screen, in its middle; − is dimmed there');
+   const tl=pix({x:2*TILE,y:2*TILE}),out={x:-(cv.width/2/C.s-W/2)/2,y:H/2};ok(like(tl,rgb(t.FULLMAP.unknown),70)&&like(pix(out),rgb(K.table),12),'land you never saw is bare paper ('+tl+'), and round the sheet the table')}
+  // ---- a click's place, and a tap that travels
+  {const w={x:P.x+5*TILE,y:P.y-3*TILE},c=at(scr(w)),m=C.at(t.toCanvas(c));ok(near(m.x,w.x,1.5)&&near(m.y,w.y,1.5),'a point of the screen reads as its place on the flat map ('+(m.x-w.x).toFixed(2)+', '+(m.y-w.y).toFixed(2)+' game px off)');
+   const g0=P.tx,un={x:3.5*TILE,y:3.5*TILE};tapAt(un);ok(P.tx===g0&&!G.chase&&!t.seenAt(un.x,un.y),'a tap on land you never saw sends you nowhere');
+   tapAt({x:-40/C.px+0,y:H/2});ok(P.tx===g0,'nor one off the sheet');
+   const land={x:P.x+2*TILE,y:P.y};tapAt(land);ok(P.tx!=null&&Math.hypot(P.tx-land.x,P.ty-land.y)<=2*TILE,'a tap on land you have seen sets you out for it');world();
+   const tw=t.TOWNS.slice().sort((a,b)=>Math.hypot(b.x-P.x,b.y-P.y)-Math.hypot(a.x-P.x,a.y-P.y))[0];t.seenArr()[tw.ty*t.MW+tw.tx]=1;
+   tapAt({x:(tw.tx+.5)*TILE+6/C.px,y:(tw.ty+.5)*TILE-5/C.px});ok(G.chase===tw&&P.tx!=null,'a tap by a far holding\'s mark ('+tw.name+') sets you out for the holding itself');
+   const p0={x:P.x,y:P.y},c0=G.clock;for(let i=0;i<20;i++){now+=50;t.stepSimulation(.05);t.frame()}ok(G.clock>c0&&Math.hypot(P.x-p0.x,P.y-p0.y)>1&&C.afar&&C.free,'the world runs while you look from afar: you march ('+Math.hypot(P.x-p0.x,P.y-p0.y).toFixed(1)+' px), and the view stays');world();
+   ok(t.ringOpen(100,100,P.x,P.y)===false&&!t.ActionRing.now,'held, no ring opens from afar')}
+  // ---- a drag and a pinch afar
+  {t.mapZoom(1);t.mapZoom(1);pass(SZ.glide+60);const c0={x:C.cx,y:C.cy},px=C.px;fire('pointerdown',at({x:0,y:0}),1);fire('pointermove',at({x:0,y:-20}),1);fire('pointermove',at({x:0,y:-60}),1);pass(40);fire('pointerup',at({x:0,y:-60}),1);pass(40);
+   ok(near(C.cy-c0.y,40/px,2)&&P.tx==null,'a drag afar moves the view ('+(C.cy-c0.y).toFixed(0)+' game px) and travels nowhere');
+   const o={x:20,y:30},a=at({x:o.x-50,y:o.y}),b=at({x:o.x+50,y:o.y});fire('pointerdown',a,1);fire('pointerdown',b,2);const w0=C.mapAt(o),s1=C.s;fire('pointermove',at({x:o.x-60,y:o.y}),1);fire('pointermove',at({x:o.x+60,y:o.y}),2);pass(40);const w1=C.mapAt(o);
+   ok(near(C.s,s1*1.2,.001)&&near(w1.y,w0.y,.5/C.px)&&cv.style.transform==='','a pinch afar is drawn at its own scale each frame ('+C.s.toFixed(3)+'), nothing stretched, the point under the fingers kept');
+   fire('pointerup',b,2);fire('pointerup',a,1);pass(SZ.settle+60);ok(S.includes(C.s)&&!C.glide,'let go, it settles on a stop ('+C.s+')')}
+  // ---- M: out to the realm, and home
+  {home.click();pass(SZ.survey+1500);const was=!C.free&&t.VS===s0&&!C.afar;ok(was&&t.fullMapKey()&&C.glide&&C.glide.s1===C.end&&G.mode==='world','M from the street: no window, the view sets out for the whole realm');pass(SZ.survey+60);
+   ok(C.s===C.end&&C.afar&&!C.glide,'and arrives there');ok(t.fullMapKey()&&C.glide&&C.glide.to,'M again: home');pass(SZ.survey+1500);
+   ok(!C.free&&!C.afar&&t.VS===s0&&cv.style.transform===''&&near(mid().x,P.x,F.snap/2+1)&&near(mid().y,P.y,F.snap/2+1)&&legend.hidden&&!cv.parentElement.classList.contains('afar'),'you slide to the middle as it nears: the street, the view yours ('+(mid().x-P.x).toFixed(1)+', '+(mid().y-P.y).toFixed(1)+' from you)')}
+  // ---- Show on map, its way back, the Legend
+  {const tw=t.TOWNS.slice().sort((a,b)=>Math.hypot(b.x-P.x,b.y-P.y)-Math.hypot(a.x-P.x,a.y-P.y))[0],w={x:(tw.tx+.5)*TILE,y:(tw.ty+.5)*TILE};
+   ok(t.fullMapOpen({x:tw.tx+.5,y:tw.ty+.5},['qw-back',null,'Back to Quests'])&&G.mode==='world','Show on map opens no window');pass(SZ.survey+60);const q=dev(w);
+   ok(C.afar&&ppt(C.s)<=t.FULLMAP.open&&q.x>=0&&q.y>=0&&q.x<cv.width&&q.y<cv.height&&!back.hidden&&back.textContent==='Back to Quests','the view glides to the place on the paper ('+ppt(C.s)+' px a tile), the way back beside Back to me');
+   legend.click();ok(G.mode==='maplegend'&&G.modal&&t.panel.classList.contains('fmleg')&&!!t.panel.querySelector('.fm-leg')&&!!t.panel.querySelector('.nav [data-nav="close"]')&&!t.panel.querySelector('.nav [data-nav="back"]'),'the Legend: a window in the frame rule, its header, the legend, Close');
+   t.frame();const kept=C.afar;t.onEscape();t.frame();ok(kept&&G.mode==='world'&&!G.modal&&C.afar,'Esc closes it; the view stayed where it was');
+   back.click();t.frame();ok(G.mode==='quests'&&C.back===null&&C.afar,'the way back opens the window that asked (Quests); the view stays under it');t.closeOver();t.frame();ok(back.hidden&&!home.hidden,'and is offered no more')}
+  // ---- the picture kept up as you learn more land
+  {const p=FV.pics[1],S0=t.seenArr(),u=1/p.cv.tpp,tx=Math.floor(P.x/TILE)+40,ty=Math.floor(P.y/TILE),g=p.cv.getContext('2d'),a=[...g.getImageData((tx+.5)*u,(ty+.5)*u,1,1).data].slice(0,3),tick=(0,eval)('seenTick');pass(K.remake+60);
+   for(let y=ty-3;y<=ty+3;y++)for(let x=tx-3;x<=tx+3;x++)S0[y*t.MW+x]=1;(0,eval)('seenTick+=49');pass(20);
+   const b=[...g.getImageData((tx+.5)*u,(ty+.5)*u,1,1).data].slice(0,3),r1=p.rough;S0[(ty+8)*t.MW+tx]=1;(0,eval)('seenTick++');pass(40);const early=FV.pics[1]===p&&p.rough===r1;pass(K.remake+60);
+   ok(like(a,rgb(t.FULLMAP.unknown),2)&&early&&FV.pics[1]===p&&r1>0&&r1<=121&&p.rough>r1&&!like(b,rgb(t.FULLMAP.unknown),2)&&p.seen[ty*t.MW+tx]===1&&p.seen[(ty+8)*t.MW+tx]===1,'land learned while you look is laid into the kept picture at once, only its box made again ('+r1+' tiles); more learned right after waits '+K.remake+' ms (then '+(p.rough-r1)+' tiles), '+a+' to '+b+(FV.pics[1]===p&&p.rough&&early?'':' [early '+early+' r1 '+r1+']'+' [same '+(FV.pics[1]===p)+' key '+FV.pics[1].key+' land '+p.land+'/'+(0,eval)('landVer')+' tick '+tick+'>'+(0,eval)('seenTick')+' afar '+C.afar+' s '+C.s+']'))}
+  // ---- something needs you: home at once
+  {t.showPanel('<div class="top"><h2>x</h2></div>');t.frame();ok(!C.afar&&!C.free&&t.VS===s0&&Z.out===0&&legend.hidden&&!cv.parentElement.classList.contains('afar'),'a window over the map: the view home at once from afar too');t.hidePanel();world();pass(60)}
+  // ---- the switch
+  {SZ.realm=false;const S1=C.stops();ok(S1[S1.length-1]===Z.far&&C.end===Z.far,'STRATEGIC_ZOOM.realm off: the zoom ends with the march');SZ.realm=true}}
  ok(!ERR.length,'no runtime errors'+(ERR.length?': '+ERR[0]:''));
- }finally{SZ.force=false;C.rest();performance.now=pn;t.RENDER.cap=cap0;if(dprD)Object.defineProperty(window,'devicePixelRatio',dprD);else delete window.devicePixelRatio;t.prefSet('mapzoom',0);t.fitScreen()}
+ }finally{SZ.force=false;SZ.realm=true;C.rest();performance.now=pn;t.RENDER.cap=cap0;if(dprD)Object.defineProperty(window,'devicePixelRatio',dprD);else delete window.devicePixelRatio;t.prefSet('mapzoom',0);t.fitScreen()}
 });

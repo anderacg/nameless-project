@@ -59,8 +59,13 @@
       </span>
     </div>
     <p class="hint" id="hint"></p>
-    <!-- Back to me: shown while the map's view is not on your band (world/worldcamera.js WorldCamera#button) -->
-    <button class="btn sm camhome" id="camHome" type="button" title="Back to your band (Esc)" hidden>Back to me</button>
+    <!-- over the map (world/worldcamera.js WorldCamera#button): the way back to the window that asked to be shown a place, Back to me
+         while the map's view is not on your band, and the Legend while the map is seen from afar -->
+    <div class="cambar" id="camBar" hidden>
+      <button class="btn sm" id="camBack" type="button" hidden></button>
+      <button class="btn sm" id="camHome" type="button" title="Back to your band (Esc)" hidden>Back to me</button>
+      <button class="btn sm" id="camLegend" type="button" title="What the map's marks mean" hidden>Legend</button>
+    </div>
     <!-- your windows (bottom right): icon tiles, their keys in the corner; and the game's own (the map's zoom, quick save, full screen, and the Game Menu: ui/hub.js) -->
     <nav class="dock" aria-label="Windows">
       <div class="dockrow">
@@ -465,6 +470,7 @@
 <script src="js/scene/town.js"></script>
 <script src="js/gfx/scenedraw.js"></script>
 <script src="js/gfx/render.js"></script>
+<script src="js/gfx/farview.js"></script>
 <script src="js/ui/hud.js"></script>
 <script src="js/gfx/stagger.js"></script>
 <script src="js/gfx/depth.js"></script>

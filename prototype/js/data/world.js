@@ -18,7 +18,8 @@ const WORLD_VIEW={fine:2,build:.5,house:1,sites:{shrine:2},zoom:2,phoneZoom:1.5,
 /* the strategic zoom (doc/STRATEGIC_ZOOM_DESIGN.md; the owner, 2026-12-10: "Can you design the strategic map zoom out and zoom in
    seamlessly?", "Go with your recommendations"): the map drawn farther out than the lab's scale after all, by the map's camera
    (world/worldcamera.js WorldCamera). Bands, nearest first: street (the lab's scale and closer: today's map), march (farther, still
-   the land's own painter).
+   the land's own painter), then afar, past where the painter goes: country (to 1 device px a game px) and realm (under it), both
+   the paper map drawn on the map's canvas (gfx/farview.js FarView; realm: false leaves the zoom ending with the march).
    area: the most game px a view may hold with the land's own painter, by the kind of screen (a phone: core.js MAPZOOM.phone): where
      march ends (core.js MAPZOOM.far). Measured 2026-12-10 on a phone's view, the CPU slowed four times: 211 x 98 game px 39 ms a
      frame, 422 x 195 80 ms, 844 x 390 110 to 124 ms.
@@ -30,10 +31,28 @@ const WORLD_VIEW={fine:2,build:.5,house:1,sites:{shrine:2},zoom:2,phoneZoom:1.5,
      afar (tracks: footprints; folk: a holding's people; watch: the men on the walls; life: birds, fish, critters).
    keep: the modes that leave the camera where you put it (the map, and your own windows over it); any other (a town, a fight, a
      talk) needs you, and it is home at once.
+   fade: the painted land is still drawn, shrunk on the paper and fading, from far down to far x fade; gap: a realm stop is at
+     least that many times farther than the stop before it.
+   survey: ms M's glide out to the whole realm takes, and the glide home from afar, and to a place shown on the map.
+   tap: afar, a tap within that many CSS px of a holding's or a place's mark is a tap on it.
+   paper: the paper map on the canvas (FarView). table: what lies round the sheet, shade: the sheet's shadow (its offset CSS px),
+     edge: its inked edge (CSS px); remake: ms at least between two times the picture is brought up to date while you walk and
+     learn more land (only what changed is made again); rough: once that share of the world has been patched so, the whole of it again;
+     soft: stretched more than that many times its own px the picture is smoothed (a wash), less it keeps its px; name: a holding's
+     name (CSS px, its ink, its halo, the unknown's ink), shown from FULLMAP.names CSS px a tile, a great holding's always;
+     cross: a crossing's mark (from that many CSS px a tile, CSS px across, its fill by kind); prov: a province's danger over its
+     seat (its plate, its ink by level, the lock where its gate refuses you); dot: a party's (CSS px a unit of its map dot, the
+     least, its ink; glyph: a boss's or an encounter's, CSS px);
+     goal: where you are going (its ring CSS px, ink); you: your mark (CSS px across, its fill, ring and ink, a pulse's s).
    force: a test's: in the tests' fixed view too */
 const STRATEGIC_ZOOM={on:true,force:false,area:{phone:100e3,desk:600e3},glide:220,settle:160,home:.12,leap:3,redraw:140,wheel:.01,rest:180,
-  bands:['street','march'],draws:{tracks:'street',folk:'street',watch:'street',life:'street'},
-  keep:['world','esc','char','skills','inv','petpage','perk','journal','quests','help','fullmap']};
+  bands:['street','march','country','realm'],draws:{tracks:'street',folk:'street',watch:'street',life:'street'},
+  realm:true,fade:.8,gap:1.2,survey:350,tap:18,
+  paper:{table:'#17110b',shade:['rgba(0,0,0,.5)',3,5],edge:['#3b2612',2],remake:1500,rough:.15,soft:2.5,
+    name:{px:11,big:12,ink:'#3b2612',halo:'#ead8ae',unk:'#6e5a40'},cross:[2,5,{bridge:'#e6d4a8',ford:'#c9b27c',ferry:'#7a4e2a'}],prov:{bg:'rgba(58,38,18,.78)',col:['#ecdcb4','#e8d27a','#f0a050','#ff7a6a'],lock:'#e8b94a'},
+    dot:{u:1.6,min:2.2,ink:'#3b2612',glyph:14},goal:{r:5,ink:'#3b2612'},
+    you:{d:12,fill:'#a3241a',ring:'#f3e2b8',ink:'#3b1a0e',pulse:1.2}},
+  keep:['world','esc','char','skills','inv','petpage','perk','journal','quests','help','fullmap','maplegend']};
 /* the map painted round you as you play (gfx/worldart.js WorldArt; the owner, 2026-11-18: "after i walk my character to new areas it
    seems to have long load time"): a chunk takes a second or more to paint (several on a phone), so in play none is painted whole in
    one frame. One in view not painted yet shows the minimap's colours while it is painted, view ms a frame; those queued ahead get

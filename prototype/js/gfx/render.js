@@ -970,7 +970,7 @@ function frameDraw(){FRAME_CSS.w=cv.clientWidth;
   if(bat){drawBattle();if(B.hudWait){B.hudWait=false;bbar.hidden=false}}// (its HUD shown with its first frame: setup.js present)
   else if(scn)drawScene();
   else if(G.mode==='title'){ctx.fillStyle='#0b0d14';ctx.fillRect(0,0,VW,VH);drawWorld()}
-  else drawWorld();
+  else if(!FarView.frame())drawWorld();// (the camera afar: the paper map in the painter's place, gfx/farview.js)
   ctx.restore();if(bat)heroFlashDraw();
   if(map)WorldCombat.drawAfterglow();
   if(bat){ctx.save();if(CVS!==1)ctx.scale(CVS,CVS);if(B.world)drawWorldMini(vis());else{const V=bview();ctx.scale(V.w/VW,V.h/VH);drawMiniField()}ctx.restore()}

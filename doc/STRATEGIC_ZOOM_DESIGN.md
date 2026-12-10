@@ -1,6 +1,6 @@
 # Strategic zoom: one map, from the street to the realm
 
-Status: **being built** (2026-12-10). The owner: "Can you design the strategic map zoom out and zoom in seamlessly?", then "Go with your recommendations": §9's five answers are the recommended ones. Built so far: step 0 (measured, below), step 1 (`world/worldcamera.js` `WorldCamera`: the camera behind one class) and step 2 (the march: §11).
+Status: **being built** (2026-12-10). The owner: "Can you design the strategic map zoom out and zoom in seamlessly?", then "Go with your recommendations": §9's five answers are the recommended ones. Built so far: step 0 (measured, below), step 1 (`world/worldcamera.js` `WorldCamera`: the camera behind one class) , step 2 (the march: §11) and step 3 (the realm: §11). Still to build: step 4 (the country's kept pictures).
 
 ## 1. Today
 
@@ -129,3 +129,16 @@ Each step can ship alone.
 - **Not as designed:** the grass still sways in the march (it is one buffer with the grass itself). The minimap stays (the realm step hides it).
 - **Cost** on this server, a phone-sized view, not slowed: 5.1 ms a frame in the street, 12.8 ms at the march's far stop.
 - **Tests:** `tests/strategiczoom.js` (the fixed view forced: `STRATEGIC_ZOOM.force`).
+
+### Step 3: the realm (2026-12-10)
+
+- **The stops go on** past `MAPZOOM.far` (`WorldCamera#stops`): whole device px a game px down to 1 (the country band, the paper standing in until step 4), then `FULLMAP.zooms` as px a tile, each at least `STRATEGIC_ZOOM.gap` times farther than the last, ending at the first that shows the whole world (`end`). A phone, a Normal world: 3, 2, 1, 0.75, 0.5, 0.375, 0.25, 0.125.
+- **Afar** (`WorldCamera#afar`: `s < far`) the canvas stays fitted at `far` and is not stretched. `gfx/farview.js` `FarView.frame` draws the paper on it in device px at the camera's exact scale every frame (0.4 ms), so nothing waits for a stop. `at` is flat there; `keepIn` holds the sheet on the screen and centres a world smaller than it.
+- **The fade** (§4): from `far` to `far × STRATEGIC_ZOOM.fade` the painted world is drawn first, copied (`FarView.keep`), the paper drawn, and the copy laid back shrunk with `WorldCamera#land` as its alpha. 25 ms a frame in that stretch.
+- **The paper** (`FarView.draw`, its look in `STRATEGIC_ZOOM.paper`): the full map's picture (`fullMapPic`, smooth), grain, the inked edge, the table; crossings, holdings (marks, names from `FULLMAP.names` px a tile or tier 3), sites, provinces' danger plates, quest pins, rumours, parties in sight as dots, the goal, you.
+- **The picture's upkeep** (`FarView.pic`, `changed`, `patch`): one picture a scale (a tile a px, coarser for the farthest), keyed by what you have seen and the realms' land. Land learned is patched in by its box at most every `paper.remake` ms; past `paper.rough` of the map patched, or on a change of land, the whole is made again (182 ms, a Normal world).
+- **Travel** (§5): `FarView.tap`: the nearest seen holding or site within `STRATEGIC_ZOOM.tap` px, else the place; unseen land and the table refused.
+- **The buttons** (`#camBar`): Back to me, the way back of Show on map (`WorldCamera#show`, `back`), Legend (`ui/map.js` `mapLegendOpen`, a window in the frame rule). M, the Map button and the minimap: `survey` (out to `end`, again home).
+- **Not as designed:** no ring and no hover card afar (a tap travels); M again goes home, not back to where the view was; a patch has square realm edges until the next whole making; the full-map window stays for the tests' fixed view (`MapCam.live()` false).
+- **The switch:** `STRATEGIC_ZOOM.realm` off ends the zoom with the march.
+- **Tests:** `tests/strategiczoom.js`, "the map from afar".

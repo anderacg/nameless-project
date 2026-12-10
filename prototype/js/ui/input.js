@@ -81,8 +81,11 @@ $('#fsBtn').addEventListener('click',toggleFull);
 // the map's zoom buttons (shown on the map only: style.css), each dimmed at its end of the range (core.js mapZoom)
 $('#zoomIn').addEventListener('click',()=>{if(G.mode==='world'&&!G.modal)mapZoom(1)});$('#zoomOut').addEventListener('click',()=>{if(G.mode==='world'&&!G.modal)mapZoom(-1)});
 $('#camHome').addEventListener('click',()=>{if(G.mode==='world'&&!G.modal)MapCam.home()});// (Back to me: the view home to your band, world/worldcamera.js)
+// (beside it: the way back to the window that asked to be shown a place on the map (WorldCamera#show), and afar the map's Legend: ui/map.js)
+$('#camBack').addEventListener('click',()=>{const b=MapCam.back;if(b&&G.mode==='world'&&!G.modal){MapCam.back=null;act(b[0],b[1])}});
+$('#camLegend').addEventListener('click',()=>mapLegendOpen());
 // (the zoom's buttons dimmed at its ends: the farthest the map's camera goes, core.js MAPZOOM.far)
-function zoomUI(){const i=$('#zoomIn'),o=$('#zoomOut'),Z=MAPZOOM,s=Z.map?VS:Z.auto;if(i)i.disabled=s>=Z.hi;if(o)o.disabled=s<=(MapCam.live()?Z.far:Z.lo)}
+function zoomUI(){const i=$('#zoomIn'),o=$('#zoomOut'),Z=MAPZOOM,s=Z.map?VS:Z.auto,C=MapCam;if(i)i.disabled=s>=Z.hi;if(o)o.disabled=C.live()?(C.afar?C.s:s)<=C.end+1e-6:s<=Z.lo}
 zoomUI();
 document.addEventListener('fullscreenchange',fitScreen);
 $('#skillBtn').addEventListener('click',()=>{if(G.mode==='skills')act('sk-map');else openSkills()});// (your hero's Skills, in the Army window)
@@ -109,7 +112,7 @@ function toCanvas(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.le
 cv.addEventListener('pointermove',e=>{const p=toCanvas(e);G.mouse.x=p.x;G.mouse.y=p.y;G.mouse.in=true;G.mouse.type=e.pointerType;ringMove(e);
   // the tooltip: what is under the pointer on the map
   const tip=$('#tip');if(holdCardUp()&&e.pointerType==='touch')return;// (a long press's card stays until the next tap: below)
-  if(G.mode!=='world'||G.modal||e.pointerType==='touch'){tip.hidden=true;if(G.mode!=='battle')cv.style.cursor='';return}
+  if(G.mode!=='world'||G.modal||e.pointerType==='touch'||MapCam.afar){tip.hidden=true;if(G.mode!=='battle')cv.style.cursor='';return}
   const mini=!G.place&&fullMapHit(p);cv.style.cursor=mini?'pointer':'';// (over the minimap: it opens the full map, not what lies under it)
   const w=MapCam.at(p),o=!mini&&pickAt(w.x,w.y),h=mini?MINI_TIP:o&&tipFor(o)||rumourTip(w.x,w.y)||trackTip(w.x,w.y);if(!h){tip.hidden=true;return}// (nothing there: a rumour's "?", news.js; else tracks you see, world/tracks.js)
   tip.innerHTML=h;tip.classList.remove('hold');tip.hidden=false;const r=cv.getBoundingClientRect(),x=e.clientX-r.left+16,y=e.clientY-r.top+14,[ox,oy]=tipOver(tip);
@@ -124,7 +127,7 @@ cv.addEventListener('pointerdown',e=>{
   if(G.mode==='world'&&!G.place&&e.button===0&&fullMapHit(p)){if(fullMapOpen())eatClick();return}// (a click or a tap on the minimap: the full map, map.js; the click its letting go still sends goes nowhere)
   if(e.pointerType==='touch'&&touchDown(e,p))return;// (a finger in battle or on the map: below; it acts when it lifts)
   if(G.mode==='world'){const {x:wx,y:wy}=MapCam.at(p);if(G.place){if(e.button===2){G.place=null;toast('You stop placing.')}else placeClick(wx,wy);return}if(P.stay)return stayClick(wx,wy);
-    if(e.button===0)ringPress(e,wx,wy);else worldMove(wx,wy)}// (the left button: nothing yet; let go, you travel (on a party, its ring: worldGo); held still, the action ring: ring.js. The right one travels, or chases, at once)
+    if(e.button===0)ringPress(e,wx,wy);else if(MapCam.afar)FarView.tap(wx,wy);else worldMove(wx,wy)}// (the left button: nothing yet; let go, you travel (on a party, its ring: worldGo); held still, the action ring: ring.js. The right one travels, or chases, at once)
   else if(G.mode==='scene')sceneClick(p.x,p.y);
   // battle: RTS command (commands.js): left-click or drag to select, right-click to move or attack (a touch: select, then a
   // second touch sends them)
@@ -165,6 +168,7 @@ function battleTap(x,y){if(!B||G.mode!=='battle'||G.modal||B.over)return false;
 // the map's click or tap (ring.js ringUp, touchUp): on another party, its ring (partyRing); else worldMove
 function worldGo(wx,wy){
   if(G.mode!=='world'||G.modal)return;
+  if(MapCam.afar)return FarView.tap(wx,wy);// (the map from afar: a holding's mark or land you have seen, gfx/farview.js)
   // (seamless: a foe clicked or tapped is attacked at once; held, its ring: Attack, Talk, Follow, Look: ring.js ringOpen)
   {const o=pickAt(wx,wy);if(SEAMLESS.on&&o&&wuiKind(o)==='foe'&&!o.fight){Talk.clear();return worldApproach(o)}}
   if(!partyRing(pickAt(wx,wy),wx,wy))worldMove(wx,wy);

@@ -374,9 +374,14 @@ select.sel{background:var(--shade);color:var(--fg);border:1px solid var(--line);
   color:var(--fg-2);text-shadow:0 1px 2px #000,0 0 6px #000;opacity:.85}
 .hint[hidden]{display:none}
 /* Back to me (world/worldcamera.js): shown while the map's view is not on your band, under the hint */
-.camhome{position:absolute;top:calc(var(--e-t) + 70px);left:50%;transform:translateX(-50%);z-index:3}
-.camhome[hidden]{display:none}
-.screen:not([data-mode="world"]) .camhome{display:none}
+.cambar{position:absolute;top:calc(var(--e-t) + 70px);left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:6px}
+.cambar[hidden],.cambar>[hidden]{display:none}
+.screen:not([data-mode="world"]) .cambar{display:none}
+/* (the map seen from afar, WorldCamera#afar: its minimap would show less than the screen does) */
+.screen.afar .campaign-mobile-survey,.screen.afar .campaign-mini-slot{visibility:hidden}
+/* (the map's legend as a window of its own: ui/map.js mapLegendOpen) */
+.panel.fmleg .fm{margin:0}.panel.fmleg .fm-leg{flex:1;width:auto;border-left:0;background:none;padding:4px 0}
+.panel.fmleg .fm-leg ul{flex-direction:row;flex-wrap:wrap;gap:4px 16px}
 /* a group's rank badge (ui/rankbadge.js): pixel art, kept sharp */
 .rbadge{image-rendering:pixelated;vertical-align:-2px;flex:none}
 
