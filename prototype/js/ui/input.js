@@ -188,12 +188,15 @@ function worldApproach(o){companyRules.cancel();followStop();G.pitch=null;G.byRo
 /* ---------- touch (a phone on its side): Pointer Events with pointerType 'touch' only; the mouse, pen and keys above are as they were.
    Battle: a tap selects and a tap again sends, as before (now when the finger lifts); a long press (TOUCH.hold ms, the finger
    within TOUCH.slop CSS px) sends the selection there, or onto the enemy under it; a long press then a drag lays the line, as a
-   right-drag does (where, how wide, facing); a drag before it boxes groups. Two fingers: pinch to zoom about their middle, move
-   both to pan; a second finger calls off whatever the first was doing, and a pinch never selects or orders.
+   right-drag does (where, how wide, facing); a drag before it pans the view, and a press again at once (a double press, within
+   TOUCH.dbl ms and TOUCH.near CSS px of a tap) then a drag boxes groups (the owner, 2026-12-10: "to enable drag selection, you
+   have to double press the screen. So, normal dragging will move the camera"). Two fingers: pinch to zoom about their middle,
+   move both to pan; a second finger calls off whatever the first was doing, and a pinch never selects or orders.
    Map: a tap travels when the finger lifts (as a click does when the button is let go: ring.js); a long press opens the action ring
    (its Look shows the card of what is there, which the next tap puts away, travelling nowhere) ---------- */
-// hold: ms to a long press; slop: CSS px a finger may wander in it; ring: the filling ring's radius (CSS px, round the finger)
-const TOUCH={hold:450,slop:10,ring:34,pts:new Map(),lp:null,pinch:null,spent:new Set()};
+// hold: ms to a long press; slop: CSS px a finger may wander in it; ring: the filling ring's radius (CSS px, round the finger);
+// dbl, near: a battle's double press (ms from a tap's lift, CSS px from it); last: that tap
+const TOUCH={hold:450,slop:10,ring:34,dbl:350,near:40,last:null,pts:new Map(),lp:null,pinch:null,spent:new Set()};
 const touchSpan=()=>{const [a,b]=[...TOUCH.pts.values()];return Math.max(1,Math.hypot(a.cx-b.cx,a.cy-b.cy))};// (two fingers apart, CSS px: the map's pinch)
 const touchMid=()=>{const [a,b]=[...TOUCH.pts.values()];return{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}};
 const holdCardUp=()=>{const t=$('#tip');return!!t&&!t.hidden&&t.classList.contains('hold')};
@@ -208,14 +211,15 @@ function touchDown(e,p){const T=TOUCH,id=e.pointerId;
   if(T.pts.size===2){touchDrop();for(const k of T.pts.keys())T.spent.add(k);const m=touchMid();T.pinch={d0:m.d,z0:B.cam?B.cam.z:1,w:toField(m)};return true}
   if(T.pts.size>2){T.spent.add(id);return true}
   {const mh=miniHit(p);if(mh){camCentre(mh.x,mh.y);T.spent.add(id);return true}}// (the small map: look there)
-  T.lp={id,mode:'battle',B,cx:e.clientX,cy:e.clientY,q:toField(p),t0:performance.now()};touchTimer();return true}
+  const now=performance.now(),L=T.last,dbl=!!L&&L.B===B&&now-L.t<=T.dbl&&Math.hypot(e.clientX-L.cx,e.clientY-L.cy)<=T.near;T.last=null;
+  T.lp={id,mode:'battle',B,cx:e.clientX,cy:e.clientY,q:toField(p),px:p.x,py:p.y,dbl,t0:now};touchTimer();return true}
 function touchTimer(){const l=TOUCH.lp;l.timer=setTimeout(()=>touchTick(performance.now()),touchHold(l)+5)}
 // (a press's time: the map's ring, RING.hold, ring.js; the battle's order, TOUCH.hold)
 const touchHold=l=>l.mode==='world'?RING.hold:TOUCH.hold;
 // the press comes due at time now (its timer; a move or the lift if the timer is late): in battle the order is armed (a line
 // to drag from there), on the map the action ring opens there (ring.js; its Look shows the card of what is under it; nothing
 // to do there: the lift still travels)
-function touchTick(now){const l=TOUCH.lp;if(!l||l.armed||l.box||l.off||now-l.t0<touchHold(l))return false;
+function touchTick(now){const l=TOUCH.lp;if(!l||l.armed||l.box||l.pan||l.off||now-l.t0<touchHold(l))return false;
   if(l.mode==='battle'){if(B!==l.B||G.mode!=='battle'){touchDrop();return false}l.armed=true;B.box=null;B.rdrag={x0:l.q.x,y0:l.q.y,x1:l.q.x,y1:l.q.y,shift:false}}
   else{if(!(G.mode==='world'&&!G.modal&&ringOpen(l.cx,l.cy,l.wx,l.wy))){l.off=true;return false}l.armed=true}
   try{if(navigator.vibrate)navigator.vibrate(12)}catch(err){}return true}
@@ -223,10 +227,14 @@ function touchMove(e,p){const T=TOUCH,pt=T.pts.get(e.pointerId);if(!pt)return;pt
   // (the map: a step in or out each time the fingers are MAPZOOM.PINCH times as far apart, or as near, as at the last step)
   if(T.pinch&&T.pinch.map){if(T.pts.size>=2&&G.mode==='world'&&!G.modal){const d=touchSpan(),r=d/T.pinch.d0;if(r>=MAPZOOM.PINCH||r<=1/MAPZOOM.PINCH){mapZoom(r>1?1:-1);T.pinch.d0=d}}return}
   if(T.pinch){if(T.pts.size>=2&&B&&G.mode==='battle'){const m=touchMid();if(B.world){const r=m.d/T.pinch.d0;if(r>=MAPZOOM.PINCH||r<=1/MAPZOOM.PINCH){camZoom(r>1?1:-1);T.pinch.d0=m.d;T.pinch.z0=B.cam.z;T.pinch.w=toField(m)}else camPinch(T.pinch.w,T.pinch.z0,m.x,m.y)}else camPinch(T.pinch.w,T.pinch.z0*m.d/T.pinch.d0,m.x,m.y)}return}
-  const l=T.lp;if(!l||l.id!==e.pointerId)return;touchTick(performance.now());
+  const l=T.lp;if(!l||l.id!==e.pointerId)return;
+  if(l.pan){if(B===l.B){camPan(l.px-p.x,l.py-p.y);l.px=p.x;l.py=p.y}return}// (the view follows the finger)
+  touchTick(performance.now());
   if(l.armed||l.box||Math.hypot(e.clientX-l.cx,e.clientY-l.cy)<=T.slop)return;
   if(l.mode==='world'){l.off=true;return}// (wandered: no card; the lift still travels to where it went down)
-  if(B===l.B){l.box=true;const q=toField(p);B.box={x0:l.q.x,y0:l.q.y,x1:q.x,y1:q.y,add:false}}}
+  if(B!==l.B)return;
+  if(l.dbl){l.box=true;const q=toField(p);B.box={x0:l.q.x,y0:l.q.y,x1:q.x,y1:q.y,add:false};return}// (a double press: the box)
+  l.pan=true;camPan(l.px-p.x,l.py-p.y);l.px=p.x;l.py=p.y}// (a plain drag: the view)
 // a finger lifts (cancel: the browser took it): what the press was comes about; true when it was a touch of ours
 function touchUp(e,cancel){const T=TOUCH,id=e.pointerId;if(!T.pts.has(id))return false;const m=T.pinch&&!T.pinch.map&&T.pts.size===2?touchMid():null;T.pts.delete(id);
   if(T.pinch&&T.pts.size<2){T.pinch=null;if(m&&B&&G.mode==='battle')camSettle(m.x,m.y)}// (a battle's pinch let go: drawn sharp, onto a zoom's stop, camera.js)
@@ -236,7 +244,8 @@ function touchUp(e,cancel){const T=TOUCH,id=e.pointerId;if(!T.pts.has(id))return
   if(B!==l.B||G.mode!=='battle')return true;const q=l.q;
   if(l.armed){const d=B.rdrag;B.rdrag=null;if(d&&Math.hypot(d.x1-d.x0,d.y1-d.y0)>=FORM_DRAG)formDragTo(d.x0,d.y0,d.x1,d.y1);else rtsOrder(q.x,q.y);return true}
   if(l.box){const b=B.box;B.box=null;if(b)rtsSelect(b.x0,b.y0,b.x1,b.y1,false);return true}
-  battleTap(q.x,q.y);return true}// (a tap: as it always was)
+  if(l.pan)return true;
+  T.last={t:performance.now(),cx:l.cx,cy:l.cy,B};battleTap(q.x,q.y);return true}// (a tap: as it always was; a press again soon after it is a double press)
 cv.addEventListener('pointermove',e=>{if(e.pointerType==='touch')touchMove(e,toCanvas(e))});
 window.addEventListener('pointercancel',e=>{if(e.pointerType==='touch')touchUp(e,true);else if(RING.press?.id===e.pointerId)ringDrop()});
 // anything else pressed puts the card away

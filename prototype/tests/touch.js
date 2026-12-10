@@ -1,7 +1,8 @@
 'use strict';
 window.ARENA=true;// (the battle screen's own rules, on its own field: tests/harness.js)
 // Touch: a phone on its side. Real PointerEvents (pointerType 'touch', each finger its own pointerId) on the game canvas:
-// a pinch zooms about its middle and a two-finger drag pans, never ordering; a tap selects and a tap again sends, as before;
+// a pinch zooms about its middle and a two-finger drag pans, never ordering; a one-finger drag pans too, a double press then a
+// drag boxes groups; a tap selects and a tap again sends, as before;
 // a long press sends the selection to the ground or onto an enemy, and dragged on lays the line; a second finger calls a press
 // off; on the map a long press opens the action ring (ui/ring.js), whose Look shows what is there in a card, travelling nowhere;
 // a tap on a band opens its own ring (ui/input.js partyRing), a double tap approaches it.
@@ -51,9 +52,16 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
     // ... and an armed press with its line half-dragged too
     fire('pointerdown',fromF(400,150),1);t.touchTick(later());fire('pointermove',fromF(400,300),1);fire('pointerdown',fromF(600,300),2);ok(!B.rdrag&&!TO.lp,'a second finger after the press is armed drops its line');
     fire('pointerup',fromF(400,300),1);fire('pointerup',fromF(600,300),2);ok(!calls.length,'and nothing is sent');
-    // a one-finger drag before the press boxes groups
-    B=fresh();B.sel='all';fire('pointerdown',fromF(150,140));fire('pointermove',fromF(200,300));fire('pointermove',fromF(250,410));ok(B.box&&!t.touchTick(later()),'a drag before the press is a box, never a long press');
+    // a one-finger drag before the press pans the view (the owner, 2026-12-10: "normal dragging will move the camera")
+    {B=fresh();t.camReset();t.camZoom(1);t.camZoom(1);t.camZoom(1);t.camCentre(t.BW/2,t.BH/2);const W=cv.width,H=cv.height,x0=B.cam.x,y0=B.cam.y,z=B.cam.z,sel0=B.sel;
+     fire('pointerdown',fromC(W/2,H/2));fire('pointermove',fromC(W/2-30,H/2-10));fire('pointermove',fromC(W/2-60,H/2-20));
+     ok(!B.box&&!B.rdrag&&!t.touchTick(later())&&near(B.cam.x,x0+60/z,.01)&&near(B.cam.y,y0+20/z,.01),'a one-finger drag pans the view with the finger, never a box or a long press ('+(B.cam.x-x0).toFixed(1)+','+(B.cam.y-y0).toFixed(1)+')');
+     fire('pointerup',fromC(W/2-60,H/2-20));ok(!calls.length&&B.sel===sel0&&!B.box&&!TO.lp,'and letting go selects and orders nothing')}
+    // a double press, then a drag: the box (the owner: "to enable drag selection, you have to double press the screen")
+    B=fresh();B.sel=null;tap(fromF(150,140));ok(!B.sel&&!calls.length,'a tap on empty ground with none selected selects none');
+    fire('pointerdown',fromF(150,140));fire('pointermove',fromF(200,300));fire('pointermove',fromF(250,410));ok(B.box&&!t.touchTick(later()),'pressed again at once and dragged: a box, never a long press');
     fire('pointerup',fromF(250,410));ok(Array.isArray(B.sel)&&B.sel.includes(testGroup('inf'))&&B.sel.includes(testGroup('arc'))&&!calls.length,'the box selects the groups in it');
+    B=fresh();B.sel=null;tap(fromF(150,140));TO.last.t-=TO.dbl+50;const cx0=B.cam.x;fire('pointerdown',fromF(150,140));fire('pointermove',fromF(250,410));ok(!B.box,'pressed again too late: a drag, not a box');fire('pointerup',fromF(250,410));
     // pinch: zoom in and out about the fingers' middle
     B=fresh();t.camReset();const W=cv.width,H=cv.height,mx=W/2,my=H/2,w0=t.toField({x:mx,y:my}),z0=B.cam.z;calls.length=0;randoms=0;const sel0=B.sel;
     fire('pointerdown',fromC(mx-20,my),1);fire('pointerdown',fromC(mx+20,my),2);fire('pointermove',fromC(mx-40,my),1);fire('pointermove',fromC(mx+40,my),2);
