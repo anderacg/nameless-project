@@ -1,6 +1,6 @@
 # Strategic zoom: one map, from the street to the realm
 
-Status: **being built** (2026-12-10). The owner: "Can you design the strategic map zoom out and zoom in seamlessly?", then "Go with your recommendations": §9's five answers are the recommended ones. Built so far: step 0 (measured, below) and step 1 (`world/worldcamera.js` `WorldCamera`: the camera behind one class, nothing new on the screen).
+Status: **being built** (2026-12-10). The owner: "Can you design the strategic map zoom out and zoom in seamlessly?", then "Go with your recommendations": §9's five answers are the recommended ones. Built so far: step 0 (measured, below), step 1 (`world/worldcamera.js` `WorldCamera`: the camera behind one class) and step 2 (the march: §11).
 
 ## 1. Today
 
@@ -42,13 +42,13 @@ What is drawn changes with the distance, in four **bands**. Each band fades into
 
 ## 3. The bands
 
-Scales are for a phone at 3 device px a CSS px, where today's view is 12 device px a game px. Other screens get the same bands by the same rule: device px a game px.
+Scales are for a phone on its side, where today's view is 8 device px a game px (its picture is drawn at 2 device px a CSS px at most). Other screens get the same bands by the same rule: how many game px the view holds (`STRATEGIC_ZOOM.area`).
 
 | Band | Device px a game px | Against today | The land | What stands and moves | Words |
 |---|---|---|---|---|---|
-| **Street** | 24 to 12 | ×2 in to ×1 | Today's painter | Everything, as today | As today |
-| **March** | under 12 to 4 | to ×3 out | Today's painter | Parties, buildings, walls and trees as today. Fading out: grass sway, falling leaves, birds, a holding's folk, the wall watch, footprints | As today |
-| **Country** | under 4 to 1 | to ×12 out | A kept flat picture of each chunk, its trees, buildings and walls drawn into it (§6) | A party is a banner in its colours with a size mark. You are your own banner, always drawn. Camps, lairs and sites are their map glyphs | Holdings' names, biggest first; realms' borders fade in |
+| **Street** | 16 to 8 | ×2 in to ×1 | Today's painter | Everything, as today | As today |
+| **March** | under 8 to 4 | to ×2 out | Today's painter | Parties, buildings, walls and trees as today. Fading out: grass sway, falling leaves, birds, a holding's folk, the wall watch, footprints | As today |
+| **Country** | under 4 to 1 | to ×8 out | A kept flat picture of each chunk, its trees, buildings and walls drawn into it (§6) | A party is a banner in its colours with a size mark. You are your own banner, always drawn. Camps, lairs and sites are their map glyphs | Holdings' names, biggest first; realms' borders fade in |
 | **Realm** | under 1 | to the whole world | The paper map (`ui/map.js` `fullMapPic`: today's) | Holdings as the paper map's glyphs; you; parties in your sight as dots in their colours; your quests' goals and the rumours' "?" | The paper map's names, realm tints and borders |
 
 - **Weather, night and the light map** belong to the painted land. They fade out through Country: the paper map is a map, in daylight ink.
@@ -58,8 +58,8 @@ Scales are for a phone at 3 device px a CSS px, where today's view is 12 device 
 ## 4. Seamless: how it moves
 
 - **While two fingers are down** the zoom follows them exactly, about the point between them (the wheel on a desktop, about the cursor). The frame last drawn sharp is stretched by the browser, and drawn again sharp a few times a second: a pinch never waits for the painter.
-- **Let go** and the camera glides to the nearest **stop**, where the art is sharp (as the battle's camera does: `battle/camera.js` `camSettle`). The stops are whole device px a game px in Street and March (12, 6, 4), then 3, 2 and 1 in Country, then the paper map's own steps (`FULLMAP.zooms`) down to the whole world.
-- **Drag** pans, as today. In Street the camera still follows you when you walk; from March out it stays where you put it.
+- **Let go** and the camera glides to the nearest **stop**, where the art is sharp (as the battle's camera does: `battle/camera.js` `camSettle`). The stops are whole device px a game px in Street and March (16 down to 4, two at a time: the finer art's step), then 3, 2 and 1 in Country, then the paper map's own steps (`FULLMAP.zooms`) down to the whole world.
+- **Drag** pans (new: until now a drag still travelled to where the press began). In Street the camera follows you again as soon as you walk; from March out it stays where you put it.
 - **Back to me:** a button on the map (and Esc) glides the camera home to your band at the Street stop you last used.
 - **M, the Map button, a tap on the minimap:** glide out to the Realm stop and, pressed again, back. About 350 ms. The minimap is hidden from Country out (it would show less than the screen).
 - **− and +** step from stop to stop.
@@ -115,3 +115,17 @@ Each step can ship alone.
 - **Soft art during a pinch.** Between stops the picture is stretched. It is sharp again within a moment of letting go; the battle's camera already works so.
 - **Every click's place** passes through the camera. Step 1 is a refactor of its own for that reason, checked by the fingerprints and the click tests.
 - **A chunk's picture going stale** (a wall raised, a season turning). Each change that repaints a chunk today marks its far picture too.
+
+## 11. As built
+
+### Step 2: the march (2026-12-10)
+
+- **The range:** `core/core.js` `MAPZOOM.near` (the street's far end: the lab's scale), `far` (the farthest the land's painter is asked for: a step of the finer art at a time while the view holds no more than `STRATEGIC_ZOOM.area` game px: a phone 100,000, a desktop 600,000) and `out` (the scale drawn past `near`: the camera's, never stored). A phone on its side: stops 16, 14, 12, 10, 8, then 6 and 4.
+- **The pinch:** `WorldCamera#pinchStart`, `pinchMove`, `pinchEnd`. The scale follows the fingers; the map is drawn at the stop just farther and the canvas stretched (`css`: a CSS `scale`), so the screen is always covered. Zooming out, the farther stop is drawn at once; zooming in, every `redraw` ms. In the probe the map's point under the fingers stays within 0.1 game px.
+- **The glide:** `glideTo`, `settle`: 220 ms a step, 160 ms from where a pinch is let go.
+- **Where it looks:** `place`. Following (`render.js` `camFollow`) until a drag (`pan`) or a zoom past the street lets it loose (`free`, its middle `cx`, `cy`). In the street it goes home as soon as you walk; `home` (Back to me, Esc) from anywhere; `rest` at once when the mode is not one of `STRATEGIC_ZOOM.keep`.
+- **A click's place:** `at` reads through the stretched canvas (`input.js` `toCanvas` already measures the canvas as it is shown), so every click, tip and ring needs no change.
+- **Left out in the march** (`STRATEGIC_ZOOM.draws`): footprints, folk, the wall watch, birds, fish and critters. They are left out at the stop, not faded: between two stops the picture is a stretched one anyway.
+- **Not as designed:** the grass still sways in the march (it is one buffer with the grass itself). The minimap stays (the realm step hides it).
+- **Cost** on this server, a phone-sized view, not slowed: 5.1 ms a frame in the street, 12.8 ms at the march's far stop.
+- **Tests:** `tests/strategiczoom.js` (the fixed view forced: `STRATEGIC_ZOOM.force`).

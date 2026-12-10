@@ -311,7 +311,7 @@ function holdingEnts(t,ents,cam,V){
       if(l.k==='port'&&l.st==='built')for(const o of estateBoats(t,bldLv(t,'port')))ents.push({x:o.x,y:o.y,f:()=>drawMoored(o,cam)});
       if(l.k==='pasture'&&l.st==='built'&&live)penEnts(t,PEN_ENTS,cam)}// (its herd, inside its fence: critters.js; with those who move, PEN_ENTS)
   TownWall.ents(t,ents,cam);// (its ring of walls: world/townwalls.js)
-  WallWatch.ents(t,PEN_ENTS,cam);// (its garrison on them, with those who move: world/wallwatch.js)
+  if(MapCam.shows('watch'))WallWatch.ents(t,PEN_ENTS,cam);// (its garrison on them, with those who move: world/wallwatch.js)
 }
 /* a building site: what is built so far (from the ground up, as the work goes on) behind scaffolding; for an upgrade (full) the
    building stands whole with scaffolding against its side. Its crew, of the holding's people (race), by the site's size

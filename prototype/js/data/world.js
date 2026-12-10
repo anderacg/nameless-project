@@ -15,6 +15,25 @@
    (its phoneZoom, phone); the map never shows the world smaller than this (the owner, 2026-11-15: "Remove all old concepts that
    reduce the map scale"), and closer at most in times it */
 const WORLD_VIEW={fine:2,build:.5,house:1,sites:{shrine:2},zoom:2,phoneZoom:1.5,phone:700,in:2};
+/* the strategic zoom (doc/STRATEGIC_ZOOM_DESIGN.md; the owner, 2026-12-10: "Can you design the strategic map zoom out and zoom in
+   seamlessly?", "Go with your recommendations"): the map drawn farther out than the lab's scale after all, by the map's camera
+   (world/worldcamera.js WorldCamera). Bands, nearest first: street (the lab's scale and closer: today's map), march (farther, still
+   the land's own painter).
+   area: the most game px a view may hold with the land's own painter, by the kind of screen (a phone: core.js MAPZOOM.phone): where
+     march ends (core.js MAPZOOM.far). Measured 2026-12-10 on a phone's view, the CPU slowed four times: 211 x 98 game px 39 ms a
+     frame, 422 x 195 80 ms, 844 x 390 110 to 124 ms.
+   glide: ms a step from stop to stop takes; settle: ms from where a pinch is let go to its stop; home: s the view takes most of its
+     way back to you (Back to me), leap: farther than that many views it is there at once.
+   redraw: ms between two sharp drawings while the zoom moves in (the picture between them stretched; out, it is drawn at once).
+   wheel: a trackpad's pinch, the scale's doubling a unit of the wheel; rest: ms after its last move it settles.
+   draws: what a band leaves out, a name the last band it is drawn in (WorldCamera#shows): the small life that says nothing from
+     afar (tracks: footprints; folk: a holding's people; watch: the men on the walls; life: birds, fish, critters).
+   keep: the modes that leave the camera where you put it (the map, and your own windows over it); any other (a town, a fight, a
+     talk) needs you, and it is home at once.
+   force: a test's: in the tests' fixed view too */
+const STRATEGIC_ZOOM={on:true,force:false,area:{phone:100e3,desk:600e3},glide:220,settle:160,home:.12,leap:3,redraw:140,wheel:.01,rest:180,
+  bands:['street','march'],draws:{tracks:'street',folk:'street',watch:'street',life:'street'},
+  keep:['world','esc','char','skills','inv','petpage','perk','journal','quests','help','fullmap']};
 /* the map painted round you as you play (gfx/worldart.js WorldArt; the owner, 2026-11-18: "after i walk my character to new areas it
    seems to have long load time"): a chunk takes a second or more to paint (several on a phone), so in play none is painted whole in
    one frame. One in view not painted yet shows the minimap's colours while it is painted, view ms a frame; those queued ahead get

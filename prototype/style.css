@@ -373,6 +373,10 @@ select.sel{background:var(--shade);color:var(--fg);border:1px solid var(--line);
 .hint{position:absolute;top:calc(var(--e-t) + 44px);left:50%;transform:translateX(-50%);max-width:56%;text-align:center;pointer-events:none;
   color:var(--fg-2);text-shadow:0 1px 2px #000,0 0 6px #000;opacity:.85}
 .hint[hidden]{display:none}
+/* Back to me (world/worldcamera.js): shown while the map's view is not on your band, under the hint */
+.camhome{position:absolute;top:calc(var(--e-t) + 70px);left:50%;transform:translateX(-50%);z-index:3}
+.camhome[hidden]{display:none}
+.screen:not([data-mode="world"]) .camhome{display:none}
 /* a group's rank badge (ui/rankbadge.js): pixel art, kept sharp */
 .rbadge{image-rendering:pixelated;vertical-align:-2px;flex:none}
 

@@ -5,7 +5,7 @@ const htmlText=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 const TILE=16,DAY=12,SAVE='ashmark.save.v2';
 // (the build's stamp, shown small at the title's foot (ui/mainmenu.js): its day and a count, moved on by whoever commits, so the
 //  owner can tell which version a site is serving (2026-11-29: fixes were looked for on a site still serving the day before's))
-const BUILD='2026-12-10.5';
+const BUILD='2026-12-10.6';
 // the world's size in tiles: the map that is in's (useWorld, world/worldmap.js); the classic map's till then
 let MW=224,MH=160;
 // the view: the game's pixels across and down (VW x VH). The game fills the window: each game pixel a whole number of device
@@ -48,8 +48,12 @@ function bview(){const Z=MAPZOOM;if(!RENDER.sharpBattle||FIXED_VIEW||typeof B!==
   const cw=Z.vw*Z.s0,ch=Z.vh*Z.s0,k=ch/BVH;return{w:cw/k,h:BVH,k,cw,ch,sharp:true}}
 /* Map art stays on whole device pixels. z: saved scale (0 Auto); lo/hi: zoom limits. A window's map is at the world lab's scale
    (labScale: closer on a phone-narrow one), never farther, closer at most WORLD_VIEW.in times (2026-11-15, 7c4f44e); the tests'
-   fixed view keeps the window's scale, its range by the window (PHONE_IN/PHONE_IN_H on a phone). HUD scale stays s0. */
-const MAPZOOM={z:0,map:false,on:false,s0:1,auto:1,lo:1,hi:1,vw:576,vh:360,IN:320,IN_H:180,OUT:1.7e6,PINCH:1.25,WHEEL:140,SMALL:540,PHONE_IN:240,PHONE_IN_H:120,wt:0,k(){return this.on?this.s0/VS:1},phone(w,h){return !FIXED_VIEW&&Math.min(w,h)<=this.SMALL}};
+   fixed view keeps the window's scale, its range by the window (PHONE_IN/PHONE_IN_H on a phone). HUD scale stays s0.
+   Farther out (the owner, 2026-12-10: the strategic zoom, doc/STRATEGIC_ZOOM_DESIGN.md): near is the street's far end (where the map
+   opens: the lab's scale; the fixed view's, the window's), far the farthest the land's own painter is asked for (the view's game px
+   within STRATEGIC_ZOOM.area; the fixed view's, lo); out the scale drawn past near, the map's camera's (world/worldcamera.js), never
+   stored. */
+const MAPZOOM={z:0,out:0,map:false,on:false,s0:1,auto:1,lo:1,hi:1,near:1,far:1,vw:576,vh:360,IN:320,IN_H:180,OUT:1.7e6,PINCH:1.25,WHEEL:140,SMALL:540,PHONE_IN:240,PHONE_IN_H:120,wt:0,k(){return this.on?this.s0/VS:1},phone(w,h){return !FIXED_VIEW&&Math.min(w,h)<=this.SMALL}};
 // the map's scale a window aw CSS px wide at dpr: CSS px a fine px (data/world.js WORLD_VIEW zoom, phoneZoom below phone px), a whole
 // number of fine px a game px
 const labScale=(aw,dpr)=>{const V=WORLD_VIEW;return V.fine*Math.max(1,Math.round((aw<V.phone?V.phoneZoom:V.zoom)*dpr))};
@@ -63,7 +67,12 @@ function fitScreen(){
   // (the map at the world lab's scale (data/world.js WORLD_VIEW: CSS px a fine px, a whole number of fine px a game px, so the scale is
   //  even): where it starts and the farthest it goes; closer at most WORLD_VIEW.in times. The tests' fixed view as it was)
   if(!FIXED_VIEW&&typeof WORLD_VIEW!=='undefined'){const lab=labScale(aw,dpr);Z.lo=lab;Z.auto=lab;Z.hi=lab*WORLD_VIEW.in}else Z.auto=s0;
-  const s=Z.map?Math.max(Z.lo,Math.min(Z.hi,Z.z||Z.auto)):s0;Z.on=s!==s0;
+  // (the street's far end, and the farthest the land's own painter goes: a step of the finer art at a time while the view holds no
+  //  more game px than STRATEGIC_ZOOM.area allows this kind of screen)
+  Z.near=FIXED_VIEW?Z.auto:Z.lo;Z.far=Z.lo;
+  if(!FIXED_VIEW&&typeof STRATEGIC_ZOOM!=='undefined'&&STRATEGIC_ZOOM.on){const f=WORLD_VIEW.fine,cap=STRATEGIC_ZOOM.area[phone?'phone':'desk'];while(Z.far-f>=f&&Math.ceil(dw/(Z.far-f))*Math.ceil(dh/(Z.far-f))<=cap&&fit(Z.far-f))Z.far-=f}
+  if(Z.out&&!(Z.out>=Z.far&&Z.out<Z.near))Z.out=0;
+  const s=Z.map?Z.out||Math.max(Z.lo,Math.min(Z.hi,Z.z||Z.auto)):s0;Z.on=s!==s0;
   VW=Math.ceil(dw/s);VH=Math.ceil(dh/s);BVH=FIELD_H;BVW=Math.round(FIELD_H*Z.vw/Z.vh);
   const w=VW*s/dpr,h=VH*s/dpr;HUD_PX=dpr/s0;VS=s;cv.style.width=w+'px';cv.style.height=h+'px';
   if(FIXED_VIEW){scr.style.width=w+'px';scr.style.height=h+'px'}else{scr.style.width=aw+'px';scr.style.height=ah+'px'}

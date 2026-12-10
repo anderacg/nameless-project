@@ -80,7 +80,9 @@ $('#journalBtn').addEventListener('click',()=>journalKey());// (the Journal open
 $('#fsBtn').addEventListener('click',toggleFull);
 // the map's zoom buttons (shown on the map only: style.css), each dimmed at its end of the range (core.js mapZoom)
 $('#zoomIn').addEventListener('click',()=>{if(G.mode==='world'&&!G.modal)mapZoom(1)});$('#zoomOut').addEventListener('click',()=>{if(G.mode==='world'&&!G.modal)mapZoom(-1)});
-function zoomUI(){const i=$('#zoomIn'),o=$('#zoomOut'),Z=MAPZOOM,s=Z.map?VS:Z.auto;if(i)i.disabled=s>=Z.hi;if(o)o.disabled=s<=Z.lo}
+$('#camHome').addEventListener('click',()=>{if(G.mode==='world'&&!G.modal)MapCam.home()});// (Back to me: the view home to your band, world/worldcamera.js)
+// (the zoom's buttons dimmed at its ends: the farthest the map's camera goes, core.js MAPZOOM.far)
+function zoomUI(){const i=$('#zoomIn'),o=$('#zoomOut'),Z=MAPZOOM,s=Z.map?VS:Z.auto;if(i)i.disabled=s>=Z.hi;if(o)o.disabled=s<=(MapCam.live()?Z.far:Z.lo)}
 zoomUI();
 document.addEventListener('fullscreenchange',fitScreen);
 $('#skillBtn').addEventListener('click',()=>{if(G.mode==='skills')act('sk-map');else openSkills()});// (your hero's Skills, in the Army window)
@@ -198,14 +200,16 @@ function worldApproach(o){companyRules.cancel();followStop();G.pitch=null;G.byRo
 // dbl, near: a battle's double press (ms from a tap's lift, CSS px from it); last: that tap
 const TOUCH={hold:450,slop:10,ring:34,dbl:350,near:40,last:null,pts:new Map(),lp:null,pinch:null,spent:new Set()};
 const touchSpan=()=>{const [a,b]=[...TOUCH.pts.values()];return Math.max(1,Math.hypot(a.cx-b.cx,a.cy-b.cy))};// (two fingers apart, CSS px: the map's pinch)
+// (the two fingers' middle, CSS px from the screen's middle: what the map's pinch turns about, world/worldcamera.js)
+const touchOff=()=>{const [a,b]=[...TOUCH.pts.values()],r=cv.parentElement.getBoundingClientRect();return{x:(a.cx+b.cx)/2-r.left-r.width/2,y:(a.cy+b.cy)/2-r.top-r.height/2}};
 const touchMid=()=>{const [a,b]=[...TOUCH.pts.values()];return{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}};
 const holdCardUp=()=>{const t=$('#tip');return!!t&&!t.hidden&&t.classList.contains('hold')};
 // the press under way (TOUCH.lp) dropped: its box or line gone, nothing sent
-function touchDrop(){const l=TOUCH.lp;if(!l)return;clearTimeout(l.timer);TOUCH.lp=null;if(l.mode==='battle'&&B&&B===l.B){if(l.box)B.box=null;if(l.armed)B.rdrag=null}}
+function touchDrop(){const l=TOUCH.lp;if(!l)return;clearTimeout(l.timer);TOUCH.lp=null;if(l.pan&&l.mode==='world')MapCam.release();if(l.mode==='battle'&&B&&B===l.B){if(l.box)B.box=null;if(l.armed)B.rdrag=null}}
 function touchDown(e,p){const T=TOUCH,id=e.pointerId;
   if(e.isPrimary&&T.pts.size){touchDrop();T.pts.clear();T.spent.clear();T.pinch=null}// (the first finger of a new touch: anything a lost lift left behind goes)
   if(G.mode==='world'){if(holdCardUp()){hideTip();touchDrop();T.pts.set(id,p);T.spent.add(id);return true}if(G.place||P.stay)return false;// (the card up: this tap only puts it away)
-    p.cx=e.clientX;p.cy=e.clientY;T.pts.set(id,p);if(T.pts.size>1){touchDrop();T.spent.add(id);if(T.pts.size===2){for(const k of T.pts.keys())T.spent.add(k);T.pinch={map:true,d0:touchSpan()}}return true}// (two fingers: a pinch, never a tap: zooms the map by steps, touchMove)
+    p.cx=e.clientX;p.cy=e.clientY;T.pts.set(id,p);if(T.pts.size>1){touchDrop();T.spent.add(id);if(T.pts.size===2){for(const k of T.pts.keys())T.spent.add(k);T.pinch={map:true,d0:touchSpan()};MapCam.pinchStart(touchOff(),T.pinch.d0)}return true}// (two fingers: a pinch, never a tap: zooms the map, touchMove)
     {const w=MapCam.at(p);T.lp={id,mode:'world',cx:e.clientX,cy:e.clientY,wx:w.x,wy:w.y,t0:performance.now()}}touchTimer();return true}
   if(G.mode!=='battle'||!B)return false;T.pts.set(id,p);
   if(T.pts.size===2){touchDrop();for(const k of T.pts.keys())T.spent.add(k);const m=touchMid();T.pinch={d0:m.d,z0:B.cam?B.cam.z:1,w:toField(m)};return true}
@@ -224,23 +228,25 @@ function touchTick(now){const l=TOUCH.lp;if(!l||l.armed||l.box||l.pan||l.off||no
   else{if(!(G.mode==='world'&&!G.modal&&ringOpen(l.cx,l.cy,l.wx,l.wy))){l.off=true;return false}l.armed=true}
   try{if(navigator.vibrate)navigator.vibrate(12)}catch(err){}return true}
 function touchMove(e,p){const T=TOUCH,pt=T.pts.get(e.pointerId);if(!pt)return;pt.x=p.x;pt.y=p.y;pt.cx=e.clientX;pt.cy=e.clientY;
-  // (the map: a step in or out each time the fingers are MAPZOOM.PINCH times as far apart, or as near, as at the last step)
-  if(T.pinch&&T.pinch.map){if(T.pts.size>=2&&G.mode==='world'&&!G.modal){const d=touchSpan(),r=d/T.pinch.d0;if(r>=MAPZOOM.PINCH||r<=1/MAPZOOM.PINCH){mapZoom(r>1?1:-1);T.pinch.d0=d}}return}
+  // (the map: its zoom follows the fingers, about their middle (world/worldcamera.js WorldCamera#pinchMove); the tests' fixed view: a
+  //  step in or out each time the fingers are MAPZOOM.PINCH times as far apart, or as near, as at the last step)
+  if(T.pinch&&T.pinch.map){if(T.pts.size>=2&&G.mode==='world'&&!G.modal){const d=touchSpan(),r=d/T.pinch.d0;if(MapCam.live())MapCam.pinchMove(touchOff(),d);else if(r>=MAPZOOM.PINCH||r<=1/MAPZOOM.PINCH){mapZoom(r>1?1:-1);T.pinch.d0=d}}return}
   if(T.pinch){if(T.pts.size>=2&&B&&G.mode==='battle'){const m=touchMid();if(B.world){const r=m.d/T.pinch.d0;if(r>=MAPZOOM.PINCH||r<=1/MAPZOOM.PINCH){camZoom(r>1?1:-1);T.pinch.d0=m.d;T.pinch.z0=B.cam.z;T.pinch.w=toField(m)}else camPinch(T.pinch.w,T.pinch.z0,m.x,m.y)}else camPinch(T.pinch.w,T.pinch.z0*m.d/T.pinch.d0,m.x,m.y)}return}
   const l=T.lp;if(!l||l.id!==e.pointerId)return;
+  if(l.pan&&l.mode==='world'){MapCam.pan(e.clientX-l.px,e.clientY-l.py);l.px=e.clientX;l.py=e.clientY;return}// (the map's view follows the finger)
   if(l.pan){if(B===l.B){camPan(l.px-p.x,l.py-p.y);l.px=p.x;l.py=p.y}return}// (the view follows the finger)
   touchTick(performance.now());
   if(l.armed||l.box||Math.hypot(e.clientX-l.cx,e.clientY-l.cy)<=T.slop)return;
-  if(l.mode==='world'){l.off=true;return}// (wandered: no card; the lift still travels to where it went down)
+  if(l.mode==='world'){l.off=true;if(MapCam.live()&&G.mode==='world'&&!G.modal){l.pan=true;l.px=e.clientX;l.py=e.clientY;MapCam.grab()}return}// (wandered: no card; a drag, the view goes with the finger and you travel nowhere; the tests' fixed view: the lift still travels to where it went down)
   if(B!==l.B)return;
   if(l.dbl){l.box=true;const q=toField(p);B.box={x0:l.q.x,y0:l.q.y,x1:q.x,y1:q.y,add:false};return}// (a double press: the box)
   l.pan=true;camPan(l.px-p.x,l.py-p.y);l.px=p.x;l.py=p.y}// (a plain drag: the view)
 // a finger lifts (cancel: the browser took it): what the press was comes about; true when it was a touch of ours
 function touchUp(e,cancel){const T=TOUCH,id=e.pointerId;if(!T.pts.has(id))return false;const m=T.pinch&&!T.pinch.map&&T.pts.size===2?touchMid():null;T.pts.delete(id);
-  if(T.pinch&&T.pts.size<2){T.pinch=null;if(m&&B&&G.mode==='battle')camSettle(m.x,m.y)}// (a battle's pinch let go: drawn sharp, onto a zoom's stop, camera.js)
+  if(T.pinch&&T.pts.size<2){if(T.pinch.map)MapCam.pinchEnd();T.pinch=null;if(m&&B&&G.mode==='battle')camSettle(m.x,m.y)}// (a battle's pinch let go: drawn sharp, onto a zoom's stop, camera.js)
   if(T.spent.delete(id))return true;const l=T.lp;if(!l||l.id!==id)return true;
   if(cancel){touchDrop();return true}touchTick(performance.now());clearTimeout(l.timer);T.lp=null;
-  if(l.mode==='world'){if(l.armed)ringUp(e);else if(G.mode==='world'&&!G.modal)worldGo(l.wx,l.wy);return true}// (let go over a ring's button: picked)
+  if(l.mode==='world'){if(l.pan)MapCam.release();else if(l.armed)ringUp(e);else if(G.mode==='world'&&!G.modal)worldGo(l.wx,l.wy);return true}// (let go over a ring's button: picked)
   if(B!==l.B||G.mode!=='battle')return true;const q=l.q;
   if(l.armed){const d=B.rdrag;B.rdrag=null;if(d&&Math.hypot(d.x1-d.x0,d.y1-d.y0)>=FORM_DRAG)formDragTo(d.x0,d.y0,d.x1,d.y1);else rtsOrder(q.x,q.y);return true}
   if(l.box){const b=B.box;B.box=null;if(b)rtsSelect(b.x0,b.y0,b.x1,b.y1,false);return true}
@@ -288,7 +294,9 @@ function drawTouchHold(now=performance.now()){const l=TOUCH.lp;if(!l||G.mode!=='
 }
 // the wheel zooms the battle toward the cursor (camera.js); on the map a step a notch, one each MAPZOOM.WHEEL ms at most (core.js)
 cv.addEventListener('wheel',e=>{if(G.mode==='battle'&&B&&!G.modal){e.preventDefault();const p=toCanvas(e);camZoom(e.deltaY<0?1:-1,p.x,p.y)}
-  else if(G.mode==='world'&&!G.modal&&e.deltaY){e.preventDefault();const now=performance.now();if(now-MAPZOOM.wt>=MAPZOOM.WHEEL){MAPZOOM.wt=now;mapZoom(e.deltaY<0?1:-1)}}},{passive:false});
+  else if(G.mode==='world'&&!G.modal&&e.deltaY){e.preventDefault();const now=performance.now(),r=cv.parentElement.getBoundingClientRect(),o={x:e.clientX-r.left-r.width/2,y:e.clientY-r.top-r.height/2};
+    if(e.ctrlKey&&MapCam.live())MapCam.wheel(o,e.deltaY);// (a trackpad's pinch: the zoom follows it, about the pointer)
+    else if(now-MAPZOOM.wt>=MAPZOOM.WHEEL){MAPZOOM.wt=now;MapCam.step(e.deltaY<0?1:-1,o)}}},{passive:false});
 // the arrow keys pan while held
 window.addEventListener('keyup',e=>{if(B&&B.cam){const k=keyOf(e);if(k.startsWith('arrow'))B.cam.keys[k]=false}});
 window.addEventListener('blur',()=>{ringDrop();touchDrop();TOUCH.pts.clear();TOUCH.spent.clear();TOUCH.pinch=null;if(B&&B.cam)B.cam.keys={}});
@@ -303,7 +311,7 @@ window.addEventListener('keydown',e=>{
   if(typeof Dice!=='undefined'&&Dice.key(k)){e.preventDefault();e.stopPropagation();return}// (the dice up (ui/dice.js): the key is theirs, till you close them)
   if(e.key==='F6'){e.preventDefault();saveGame(false,'quick');return}
   if(k==='tab'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!G.modal&&['world','scene','battle'].includes(G.mode)){e.preventDefault();if(!e.repeat)menuKey();return}// Tab: the Game Menu (hub.js; in a window, the menu too, Tab moves between its buttons)
-  if(k==='escape'){e.preventDefault();if(window.battleArmyHud?.close()||window.mobileBattleHud?.close()||window.mobileWorldHud?.close()||ActionRing.close()||dragCancel())uiSfx('back');else if(G.mode==='battle'&&B&&B.amArm){armAttackMove(false);uiSfx('back')}else onEscape();return}// (a drag first, then an armed attack-move: Esc calls it off and nothing else)
+  if(k==='escape'){e.preventDefault();if(window.battleArmyHud?.close()||window.mobileBattleHud?.close()||window.mobileWorldHud?.close()||ActionRing.close()||dragCancel()||G.mode==='world'&&!G.modal&&MapCam.away()&&MapCam.home())uiSfx('back');else if(G.mode==='battle'&&B&&B.amArm){armAttackMove(false);uiSfx('back')}else onEscape();return}// (a drag first, then an armed attack-move: Esc calls it off and nothing else)
   if(k==='m'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){if(!e.repeat){if(e.shiftKey)toggleMute();else if(G.mode==='battle'&&B){if(!KITS.keys2)shootingCycle()}else fullMapKey()}return}// M: the full map (map.js), in battle free (step 1's keys: the Shooting stance's next choice, commands.js); Shift+M: the sound off or on, anywhere (ui.js)
   if(/^[0-9]$/.test(k)&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&G.mode!=='battle'&&(railKey(k)||railActKey(k)||Conversation.key(k))){e.preventDefault();return}// a number: a place on the window's rail (window.js), a choice on a story's page (story/choice.js), or a reply in a talk (story/conversation.js)
   if(/^[qwer]$/.test(k)&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&G.mode!=='battle'&&railActKey(k)){e.preventDefault();return}// Q, W, E, R: the window's key actions (window.js)
