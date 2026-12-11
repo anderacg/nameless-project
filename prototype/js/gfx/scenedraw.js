@@ -588,6 +588,18 @@ DefenceArt.arch=(q,x,y,[aw,ah,sq],bars)=>{const e=DefenceArt.arched(aw,sq),X=SET
    its planks across its way, a rail each side, a post at each corner on the bank. A road's crossing within its water (span): a
    tile of deck along its road. Plan px; each a piece laid before what stands on it) */
 const MoatArt={
+  /* (its water's life on the map, as a lake's and more (gfx/worldart.js drawEnv: its glints are the sea's and the lakes' only; the
+     owner, 2026-12-11: "Can you make moat have a effect like water? Right it looks like a blue things"): on each tile of a moat's
+     water and its line's lip (world/townwalls.js TownWall.moats) not a lake's or a river's, glints sliding as a lake's and slow
+     ripples, a lit crest over a darker trough, drifting and fading in and out; only on open water as drawn (drawnOpen: none on its
+     ice, its bank or its wall's foot). Game px at cam, on drawEnv's layer 0; SETTLE_ART.moat.surf) */
+  surf(cam,x0,y0,x1,y1,now,live){const M=TownWall.mo;if(!M)return;const A=M.at,S=SETTLE_ART.moat.surf,G=S.glint,R=S.rip,r=typeof sceneRes==='function'?sceneRes():1,k=1/r;
+    for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){const i=ty*MW+tx,m=A[i];if(m!==1&&m!==2||tiles[i]===T_WATER||!live(tx*TILE+8,ty*TILE+8))continue;const C=S.col[CLIMS[climate[i]]]||S.col.grass;
+      for(let n=0;n<R.n;n++){const ph=(now*R.sp+hs(tx,ty,n+41))%1,a=Math.sin(ph*Math.PI);if(a<.2)continue;const L=(R.len[0]+Math.floor(hs(tx,ty,n+44)*(R.len[1]-R.len[0]+1)))*k,
+        gx=tx*TILE+Math.floor(hs(tx,ty,n+47)*10)+Math.floor(ph*R.drift*r)*k,gy=ty*TILE+2+Math.floor(hs(tx,ty,n+50)*12);
+        if(!drawnOpen(gx,gy)||!drawnOpen(gx+L,gy+k))continue;ctx.globalAlpha=a*R.a;ctx.fillStyle=C[0];ctx.fillRect(gx+k-cam.x,gy-cam.y,L-2*k,k);ctx.fillStyle=C[1];ctx.fillRect(gx-cam.x,gy+k-cam.y,L,k)}
+      for(let n=0;n<G[0];n++){const ph=(now*G[3]+hs(tx,ty,n+31))%1,a=Math.sin(ph*Math.PI);if(a<.15)continue;const gx=tx*TILE+1+Math.floor(hs(tx,ty,n+34)*11)+Math.floor(ph*G[4]*r)*k,gy=ty*TILE+1+Math.floor(hs(tx,ty,n+37)*14);
+        if(!drawnOpen(gx,gy)||!drawnOpen(gx+G[2]*k,gy))continue;ctx.globalAlpha=a*G[1];ctx.fillStyle=C[2];ctx.fillRect(gx-cam.x,gy-cam.y,G[2]*k,k)}}},
   bridges(L){const M=L.moat,X=SETTLE_ART.moat,T=TILE,N=2*T,out=[],P=X.plank,sp=new Set(M.span),wet=new Set(M.water.concat(M.fill));
     const deck=(x0,y0,x1,y1,ns)=>{const w=x1-x0,h=y1-y0;out.push({prop:true,px:x0,py:y0,y:y0-.5,part:'bridge',img:mkc(w+2,h+2,g=>{
       g.fillStyle='rgba(0,0,0,.25)';g.fillRect(2,2,w,h);g.fillStyle=P[0];g.fillRect(0,0,w,h);g.fillStyle=P[1];for(let q=3;q<(ns?h:w);q+=4)ns?g.fillRect(0,q,w,1):g.fillRect(q,0,1,h);
