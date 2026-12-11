@@ -594,7 +594,9 @@ const MoatArt={
      own water and its lip under the face, TownWall.moats; no bridge's, no gate's way) a few rows of its water over the face,
      fading up to its waterline, glints along it (SETTLE_ART.moat.lap); a face its wall's outer one (MapPlan#faceOut, a cut
      corner's aslant), a tower's front (its south corners cut as low, DefenceArt.fit) or an octa's. A piece per run of columns,
-     after the faces it laps (its foot a px past theirs). Plan px; on the map only, where its moat is */
+     after the faces it laps (its foot a px past theirs), with its frames (the owner, 2026-12-11: "Make the foundation cover by
+     water moat a bit effect like the water tiles": its waterline a wave along the wall, glints sliding on it). Plan px; on the map
+     only, where its moat is */
   laps(L,tw,octs,clim){const X=SETTLE_ART.moat.lap,T=TILE,M=L.moat;if(!X||typeof TownWall==='undefined')return[];const {at,lip}=TownWall.moats(),x0=L.ox*T,y0=L.oy*T,no=new Set(M.bridge.concat(M.span)),
       [r,g,b]=rgbOf(X.col[clim]||X.col.grass),[fr,fg,fb]=rgbOf(X.glint[0]),h=X.a.length;
     const wet=(x,y)=>{const gx=x0+x/2,gy=y0+y/2,tx=Math.floor(gx/T),ty=Math.floor(gy/T);if(tx<0||ty<0||tx>=MW||ty>=MH)return false;const v=ty*MW+tx,k=at[v];if(no.has(v)||L.gates.some(q=>x>=q.x*T&&x<(q.x+q.w)*T))return false;
@@ -605,11 +607,20 @@ const MoatArt={
     // (each column's foot: the first px south of a face, the moat's)
     for(const v of M.water.concat(M.fill,L.shut||[],L.open||[])){const [px,py]=L.spot(v);for(let x=px*T;x<px*T+2*T;x++)for(let y=py*T;y<py*T+2*T;y++)if(!foot.has(x)&&wet(x,y)&&!solid(x,y)&&solid(x,y-1))foot.set(x,y)}
     const xs=[...foot.keys()].sort((a,b)=>a-b),out=[];
-    /* (a run's picture: each column from its foot's row (the face's outline there, so no hard line is left) up its rows, its
-       waterline a px lower by a hash of its column now and then, a glint on it by another) */
-    for(let i=0;i<xs.length;){let j=i;while(j+1<xs.length&&xs[j+1]===xs[j]+1&&j-i<2*T)j++;const run=xs.slice(i,j+1),fs=run.map(x=>foot.get(x)),lo=Math.min(...fs)-h,hi=Math.max(...fs)+1,w=run.length;
-      out.push({img:mkc(w,hi-lo,q=>{const im=q.createImageData(w,hi-lo),d=im.data,px=(y,c,[R,G,B],a)=>{const n=(y*w+c)*4;d[n]=R;d[n+1]=G;d[n+2]=B;d[n+3]=Math.round(a*255)};
-          run.forEach((x,c)=>{const f=fs[c]-lo,n=h-(hs(x,3,11)<X.dip?1:0);for(let k=0;k<n;k++)px(f-k,c,[r,g,b],X.a[k]);if(hs(x,f,7)<X.glint[1])px(f-n+1,c,[fr,fg,fb],X.glint[2])});q.putImageData(im,0,0)}),px:run[0],py:lo,y:hi+.5,part:'lap'});i=j+1}
+    /* (a run's pictures, one a frame of its loop (frames, t its phase 0-1; the map shows the one for now: world/townwalls.js): each
+       column from its foot's row (the face's outline there, so no hard line is left) up its rows, a tone deeper by a slow noise
+       along it, its waterline a wave running along the wall (wave: [px a crest, px high]), its top row paler; glints on the
+       waterline sliding along it and fading in and out as the water tiles' do (worldart.js drawEnv), one every so many px) */
+    const [dr,dg,db]=rgbOf(X.deep),[ge,gs,ga]=X.glint.slice(1),[wl,wa]=X.wave,mix=(a,b,k)=>a+(b-a)*k,
+      nz=x=>{const u=x/6,a=Math.floor(u),e=u-a;return hs(a,5,13)*(1-e)+hs(a+1,5,13)*e};
+    for(let i=0;i<xs.length;){let j=i;while(j+1<xs.length&&xs[j+1]===xs[j]+1&&j-i<2*T)j++;const run=xs.slice(i,j+1),fs=run.map(x=>foot.get(x)),lo=Math.min(...fs)-h-1,hi=Math.max(...fs)+1,w=run.length;
+      const frame=t=>mkc(w,hi-lo,q=>{const im=q.createImageData(w,hi-lo),d=im.data,px=(y,c,R,G,B,a)=>{if(y<0||y>=hi-lo)return;const n=(y*w+c)*4;d[n]=R;d[n+1]=G;d[n+2]=B;d[n+3]=Math.round(Math.min(1,a)*255)},top=[];
+          run.forEach((x,c)=>{const f=fs[c]-lo,n=h+Math.round(wa*Math.sin(2*Math.PI*(x/wl-t))),k0=.45*nz(x);top.push(f-n+1);
+            for(let k=0;k<n;k++){const m=k===n-1?-.35:k0*(1-k/n),a=X.a[Math.min(k,h-1)];px(f-k,c,mix(r,m<0?fr:dr,Math.abs(m)),mix(g,m<0?fg:dg,Math.abs(m)),mix(b,m<0?fb:db,Math.abs(m)),a)}});
+          for(let k=0;k*ge<w;k++){const ph=(t+hs(run[0]+k*ge,k,51))%1,a=Math.sin(ph*Math.PI);if(a<.2)continue;const c0=k*ge+Math.floor(hs(run[0],k,53)*ge)+Math.floor(ph*gs)-(gs>>1);
+            for(let c=c0;c<c0+2;c++)if(c>=0&&c<w)px(top[c],c,...rgbOf(X.glint[0]),a*ga)}
+          q.putImageData(im,0,0)}),frames=[...Array(X.frames).keys()].map(k=>frame(k/X.frames));
+      out.push({img:frames[0],frames,px:run[0],py:lo,y:hi+.5,part:'lap'});i=j+1}
     return out}
 };
 // (a module with an arch's hole through it, (hx, hy) its corner about the module's tile, plan px: a wall's end before a side gate's doorway)
