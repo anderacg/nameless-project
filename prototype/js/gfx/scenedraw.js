@@ -436,8 +436,10 @@ DefenceArt.octa=(o,env,wall,top,cm,mode,col,dev)=>{const X=SETTLE_ART.octa,r=o.r
       foot, if the ground before it is open and joined to the gates' ways in; toward the country none.
    D10 (the owner, 2026-12-11: "south tower should not have door frame facing outside or to camera it's ok to have no door frame
       sprite there. Imagine that it can be access by the side and the back which is completely out of camera sight") blind: a
-      tower whose front looks on the country (its wall not run on south) has no door on any face you see: no landing, no door on
-      a cut toward a cut corner's wall, none on a lookout's hut (SETTLE_ART.door.blind); its doors stand on its sides and back.
+      tower whose front looks on the country (its wall not run on south) has no door on its front: no landing, none on a
+      lookout's hut (SETTLE_ART.door.blind); its doors stand on its sides and back. But a cut toward a cut corner's wall keeps
+      its door (J1; the owner, 2026-12-11: "if it's south tower but the tower facing south east and south west with this angle
+      upward it should have a door frame right?"): that wall's walk comes up to it on that face, in sight.
    D6 a drum: the same landing, if a whole door fits over its floor (none does at today's sizes: the floor between a drum and
       its corner is at most 0.41 of its radius deep); D7 an octa's doors where its walks go through (DefenceArt.octas).
    D8 every door the octa's size, its frame's look by culture (doorLook), none under a banner.
@@ -522,7 +524,7 @@ DefenceArt.fit=(c,L,ring,gate,S,X)=>{const q=c.q,T=TILE,DR=SETTLE_ART.door,[dw,d
     /* (J1: on its cut toward a cut corner's wall, seen (south-west, south-east), a door over that wall's walk if its whole opening
        stands over its floor, clear of its parapet (across: a north corner's on the cut's end on the tower's side, a south one's
        on its end on the front) and of its rail; its frame within the cut) */
-    for(const j of jn){if(!walk)continue;if(c.blind){c.miss.push('out');continue}if(j.ci>1){c.miss.push('N');continue}const r=DefenceArt.rowOf(L.def,j.d,L.S),q=DefenceArt.across(r)/2,ki=r.kerb?(r.rail?1.5:1):0,m=(q+T-ki)/2,
+    for(const j of jn){if(!walk)continue;if(j.ci>1){c.miss.push('N');continue}const r=DefenceArt.rowOf(L.def,j.d,L.S),q=DefenceArt.across(r)/2,ki=r.kerb?(r.rail?1.5:1):0,m=(q+T-ki)/2,
         t=j.d.k<2?m:T-m,a=Math.max(F,Math.min(T-F-dw,Math.round(t-dw/2))),lo=j.d.k<2?a:T-a-dw;
       if(c.ban||lo<q||lo+dw>T-ki){c.miss.push('room');continue}c.doors.push({side:j.ci?'E':'W',to:'walk',z:wz,x0:j.ci?x1-a-dw:x0+a,foot:outline(c.cut),diag:j.d.k})}
     // (D5: its front, on its walk; else at its foot, its face whole there and high enough under its walk or over it)
