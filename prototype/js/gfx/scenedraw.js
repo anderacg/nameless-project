@@ -628,8 +628,14 @@ const MoatArt={
      only, where its moat is */
   laps(L,tw,octs,clim){const X=SETTLE_ART.moat.lap,T=TILE,M=L.moat;if(!X||typeof TownWall==='undefined')return[];const {at,lip}=TownWall.moats(),x0=L.ox*T,y0=L.oy*T,no=new Set(M.bridge.concat(M.span)),
       [r,g,b]=rgbOf(X.col[clim]||X.col.grass),[fr,fg,fb]=rgbOf(X.glint[0]),h=X.a.length;
+    /* (a moat tile's px wet where the map paints it so: its nearest corner wet, as the painter's (gfx/tileground.js tgCorners:
+       more than two of its four tiles water, a line's lip one where its moat is and none within; two by a coin, none on a road's
+       band). Its whole tile was, so where its moat ends on the land the lap lay on grass (the owner, 2026-12-11: "no clipping")) */
+    const cw=new Map(),corner=(cx,cy)=>{const key=cy*(MW+1)+cx;let w=cw.get(key);if(w!=null)return w;let n=0,mo=0,li=0,inn=0,rd=0;
+        for(let q=-1;q<=0;q++)for(let p=-1;p<=0;p++){const i=Math.max(0,Math.min(MH-1,cy+q))*MW+Math.max(0,Math.min(MW-1,cx+p)),m=at[i];if(tiles[i]===T_WATER||m===1)n++;if(m===1)mo++;else if(m===2)li++;else if(m===3)inn++;else if(m===4)rd++}
+        if(mo&&!inn)n+=li;w=n>2||n===2&&!rd&&hs(cx,cy,611)<.5;cw.set(key,w);return w};
     const wet=(x,y)=>{const gx=x0+x/2,gy=y0+y/2,tx=Math.floor(gx/T),ty=Math.floor(gy/T);if(tx<0||ty<0||tx>=MW||ty>=MH)return false;const v=ty*MW+tx,k=at[v];if(no.has(v)||L.gates.some(q=>x>=q.x*T&&x<(q.x+q.w)*T))return false;
-        if(k===1)return true;const l=k===2&&lip.get(v);return !!l&&l[(Math.floor(gy)-ty*T)*16+Math.floor(gx)-tx*T]===1},
+        if(k===1)return corner(Math.round(gx/T),Math.round(gy/T));const l=k===2&&lip.get(v);return !!l&&l[(Math.floor(gy)-ty*T)*16+Math.floor(gx)-tx*T]===1},
       front=tw.filter(c=>c.drawn).map(c=>{const P=c.T,o=c.out,X0=c.x*T,Y0=c.y*T,R=P/2+o,k=c.low||[0,0];return(x,y)=>{const u=x-X0+.5,v=y-Y0;if(u<-o||u>P+o||v<-o)return false;
         if(PX.DEFENCE.body[c.row.look]&&PX.DEFENCE.body[c.row.look].round)return (u-P/2)**2+(v+.5-P/2)**2<R*R;return v<P+o-Math.max(0,k[0]-o-u,u-(P+o-k[1]))}}),
       solid=(x,y)=>L.faceOut(x+.5,y+.5)<=0||front.some(f=>f(x,y))||octs.some(o=>DefenceArt.inOcta(o,x+.5,y+.5)),foot=new Map();

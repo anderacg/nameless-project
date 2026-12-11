@@ -60,9 +60,12 @@
    kept way is looked for; turn, road: a turn's cost, an old road's tile's (ground: 1). span: no run of wall between two
    towers longer than this (tiles; 0: its shape's own side towers, as till then). foot (MapPlan#foots): a work outside
    whose walk in is over round times the straight way and more tiles gets a postern, gap tiles from any other way, where it
-   leaves at most save of that walk; reach: how far from the rim the walks are measured (tiles); off: none */
+   leaves at most save of that walk; reach: how far from the rim the walks are measured (tiles); off: none. lift (TownWall.lifts):
+   a wall's lift on the map along its line (the lowest of its own and the ground front px south of it, where its face's foot
+   stands), smoothed pass times with its neighbours; look: half tiles up its column (and down one) a piece looks for its line;
+   again: ms between its lifts made again till the ground under it is painted */
 const TOWN_WALL={on:true,fences:false,span:9,gates:{fort:{main:1,pri:0,postern:1},castle:{main:1,pri:0,postern:1},city:{main:4,pri:1,postern:0},other:{main:2,pri:1,postern:0}},
-  round:{off:1,from:5,out:.2,reach:12,seek:40,turn:.4,road:.6},foot:{round:2,more:3,save:.7,gap:6,reach:24},pad:[1,1,2,1],land:2,grow:6,apart:4,bend:5,byGate:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3,deck:true,diag:true,oct:.29,stand:{water:true,rock:true},hold:3,clip:7,wet:3,rise:{wall:20,tower:52,side:3,foot:4},dryOnly:true,dry:{in:16,out:3,water:100,bridge:600,pond:1,lot:6,built:1000,road:90,size:.05,least:.7,small:8,grow:2,never:1e5,tight:.4,hug:1,pool:4},moat:{wall:2,share:.4,salt:9127,width:2,join:2,under:10,span:12,bank:3},bank:{reach:.4,line:3,rock:1,pond:1,gain:3,size:.2},step:{long:8,deep:3,share:.25}};
+  round:{off:1,from:5,out:.2,reach:12,seek:40,turn:.4,road:.6},foot:{round:2,more:3,save:.7,gap:6,reach:24},pad:[1,1,2,1],land:2,grow:6,apart:4,bend:5,byGate:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3,deck:true,diag:true,oct:.29,stand:{water:true,rock:true},hold:3,clip:7,wet:3,rise:{wall:20,tower:52,side:3,foot:4},dryOnly:true,dry:{in:16,out:3,water:100,bridge:600,pond:1,lot:6,built:1000,road:90,size:.05,least:.7,small:8,grow:2,never:1e5,tight:.4,hug:1,pool:4},moat:{wall:2,share:.4,salt:9127,width:2,join:2,under:10,span:12,bank:3},bank:{reach:.4,line:3,rock:1,pond:1,gain:3,size:.2},step:{long:8,deep:3,share:.25},lift:{pass:24,look:4,front:[8,15],again:400}};
 /* (the owner, 2026-11-06: "the wall may be based on the holdings as well, if very poor they may start from none; think it like an
    upgrade") a fence: a wattle fence round a holding with no walls (fenceOf: t.fence once set), the first step before a palisade,
    drawn and blocking as a wall is but no wall in a fight (no siege, no defender's level). At the start (fenceStart), by what it
@@ -153,7 +156,7 @@ class TownWall{
   static cutAway(t){const f=typeof RingWorks!=='undefined'?RingWorks.live(t):null,cut=new Set();if(f)for(const m of B.units)if(m.team===0&&m.hp>0&&f.high(m.x,m.y)){const o=f.octIn(m);if(o)cut.add(o.i)}return cut}
   static ents(t,ents,cam){const r=TownWall.of(t);if(!r)return;const u=1/sceneRes(),cut=TownWall.cutAway(t);
     for(const q of TownWall.art(t,r)){const X=q.x-cam.x,Y=q.y-cam.y;if(X>VW||X+q.w<0||Y-q.up>VH||Y+q.h<0||!seenTile(q.tx,q.ty))continue;if(q.oct!=null&&(q.room>0)!==cut.has(q.oct))continue;
-      ents.push({x:q.x+q.w/2,ly:q.foot-1,y:q.foot-1,f:()=>{const x=Math.round(X/u)*u,y=Math.round(Y/u)*u;if(!q.crest)ctx.drawImage(q.frames?q.frames[Math.floor(performance.now()/1000*SETTLE_ART.moat.lap.fps)%q.frames.length]:q.img,x,y,q.w,q.h);if(q.solid)depthPic(scaledPic(q.img,.5),x,y,q.fr)}})}}
+      ents.push({x:q.x+q.w/2,ly:q.foot-1,y:q.foot-1,lift:q.up,f:()=>{const x=Math.round(X/u)*u,y=Math.round(Y/u)*u;if(!q.crest)ctx.drawImage(q.frames?q.frames[Math.floor(performance.now()/1000*SETTLE_ART.moat.lap.fps)%q.frames.length]:q.img,x,y,q.w,q.h);if(q.solid)depthPic(scaledPic(q.img,.5),x,y,q.fr)}})}}
   // (its picture's pieces on the map: [{img, x, y, w, h (px), up (its ground's lift), foot (its ground line), tx, ty (its foot's tile), strip: a strip of a cut corner drawn aslant (its corner +1), oct, room: a tower astride one's and which of its pictures (DefenceArt.octa: 0 whole, 1 and 2 cut away), solid: it stands (not a
   // passage's dark, a banner, rubble), crest: a wall's south parapet, its wall's own pixels, not drawn again: only a picture of the
   // depth's before the men on its walk (battle/ringworks.js footOf), fr: its ground line's row in its picture, frames: a moat's lap's loop, the one for now drawn}]; in its holder's colours as you last saw them, its
@@ -164,11 +167,30 @@ class TownWall{
   static specs(t,r,fight=typeof RingWorks!=='undefined'?RingWorks.live(t):null){const p=r.plan,col=inSight(t.x,t.y)?facCol(t):t._memCol||facCol(t);
     const S0={W:p.S,clim:t.clim||climAt(t.x,t.y),cul:p.cul,wall:p.wall,seed:t.seed,col,dev:t.owner?facDev(t.owner):null,flat:true};
     return [[{...S0,lay:p,shut:!!HOLD_SHUT.ring.get(t)?.closed||!!fight},fight?fight.pic:Scars.of(t)],...(p.inners||[]).map(L=>[{...S0,lay:L,shut:false},null])]}
-  static art(t,r){const p=r.plan,[A,...I]=TownWall.specs(t,r).map(([S,sc])=>DefenceArt.of(S,sc));
-    for(const D of [A,...I])if(!D.map){const [ox,oy]=p.px(0,0),lift=typeof liftAt==='function'?liftAt:()=>0;
+  static art(t,r){const p=r.plan,sp=TownWall.specs(t,r),[A,...I]=sp.map(([S,sc])=>DefenceArt.of(S,sc));
+    [A,...I].forEach((D,k)=>{if(D.map){if(!D.liftOk&&performance.now()-D.liftT>TOWN_WALL.lift.again)TownWall.relift(D);return}const [ox,oy]=p.px(0,0);
       // (what an assault left (scene/settlement.js Scars) is its drawing's own: a heap where a tile was brought down, a battered one cracked)
-      D.map=D.pieces.map(q=>{const w=q.img.width/2,h=q.img.height/2,x=ox+q.px/2,foot=oy+q.y/2;return{img:q.img,x,y:oy+q.py/2,up:lift(x+w/2,foot-1),w,h,foot,solid:!!q.prop&&!q.flag&&(!q.part||q.part==='over'||q.part==='leaf'||q.part==='crest'),crest:q.part==='crest',frames:q.frames,strip:q.strip||0,oct:q.oct,room:q.room||0,fr:Math.round(foot-oy-q.py/2)-1,tx:Math.floor((x+w/2)/TILE),ty:Math.floor((foot-1)/TILE)}})}
+      D.map=D.pieces.map(q=>{const w=q.img.width/2,h=q.img.height/2,x=ox+q.px/2,foot=oy+q.y/2;return{img:q.img,x,y:oy+q.py/2,up:0,wall:true,w,h,foot,solid:!!q.prop&&!q.flag&&(!q.part||q.part==='over'||q.part==='leaf'||q.part==='crest'),crest:q.part==='crest',frames:q.frames,strip:q.strip||0,oct:q.oct,room:q.room||0,fr:Math.round(foot-oy-q.py/2)-1,tx:Math.floor((x+w/2)/TILE),ty:Math.floor((foot-1)/TILE)}});D.lay=sp[k][0].lay;D.o=[ox,oy];TownWall.relift(D)});
     if(!I.length)return A.map;if(A.all&&A.allOf===I[0].map)return A.all;A.allOf=I[0].map;return A.all=A.map.concat(...I.map(D=>D.map))}
+  /* (a ring's lift on the map, half tile by half tile of its line (the owner, 2026-12-11, of Wardenhall's south wall on the
+     mountain's edge: "Make sure the wall align with mountain edge and no clipping or weird non connected joint"): each piece had
+     its own ground's lift at its foot, so on a slope its deck, its face and its foot stood apart, and two columns side by side up
+     to 15 px apart. Now each half tile of its line (its wall's and its towers') the land's lift there, or the ground's in front of it
+     where that is lower (a moat's water: its wall stands in it, as it did; a rock's edge higher: drawn over its foot), smoothed along the line
+     (TOWN_WALL.lift.pass times with its neighbours), whole px; kept in TownWall.ups (a half tile of the map each, -1 none) for
+     liftOn. The land in front higher than its wall is drawn over its foot (worldterrain.js liftFront): it stands on the rock's
+     edge, not over it) */
+  // (its pieces' lifts (lifts, liftOn), made again every TOWN_WALL.lift.again ms till the ground under its line is painted (liftOk:
+  // the painted ground's lift there, else the land's own, world/ground.js WorldGround.height; caught once, a wall stood 40 px off its moat))
+  static relift(D){D.liftT=performance.now();D.liftOk=TownWall.lifts(D.lay,D,D.o[0],D.o[1]);for(const q of D.map)q.up=TownWall.liftOn(q.x+q.w/2,q.foot-1)}
+  static lifts(L,D,ox,oy){const S=L.S,X=TOWN_WALL.lift,W2=MW*2,line=new Uint8Array(S*S);if(!TownWall.ups||TownWall.ups.length!==W2*MH*2)TownWall.ups=new Int16Array(W2*MH*2).fill(-1);
+    for(let i=0;i<S*S;i++)if(L.ring[i])line[i]=1;for(const c of D.towers||[]){const n=Math.round(c.T/TILE);for(let b=0;b<n;b++)for(let a=0;a<n;a++){const x=c.x+a,y=c.y+b;if(x>=0&&y>=0&&x<S&&y<S)line[y*S+x]=1}}
+    const la=typeof liftAt==='function'?liftAt:()=>0,WA=typeof WorldArt!=='undefined'?WorldArt:null,painted=(x,y)=>{if(!WA)return true;const c=WA.chunks.get(Math.floor(y/CHUNK)*WA.cols+Math.floor(x/CHUNK));return !!(c&&c.lift)};let ok=true;const cs=[],v=new Float32Array(S*S);for(let i=0;i<S*S;i++)if(line[i]){const x=i%S,y=(i-x)/S;const X0=ox+x*8+4,Y0=oy+y*8+4;cs.push(i);v[i]=Math.min(la(X0,Y0),...X.front.map(d=>la(X0,Y0+d)));if(ok&&!painted(X0,Y0+X.front[X.front.length-1]))ok=false}
+    for(let k=0;k<X.pass;k++){const n=v.slice();for(const i of cs){const x=i%S;let s=v[i],m=1;for(const j of [x>0?i-1:-1,x<S-1?i+1:-1,i-S,i+S])if(j>=0&&j<S*S&&line[j]){s+=v[j];m++}n[i]=s/m}v.set(n)}
+    const hx=Math.round(ox/8),hy=Math.round(oy/8);for(const i of cs){const x=hx+i%S,y=hy+((i/S)|0);if(x>=0&&y>=0&&x<W2&&y<MH*2)TownWall.ups[y*W2+x]=Math.round(v[i])}return ok}
+  /* (the lift a thing on a wall is drawn at, at map px (x, y): its line's (lifts) up its column, TOWN_WALL.lift.look half tiles
+     at most (and one down); else its ground's. Its pieces' and the men on its walks' and towers' (wallwatch.js, a fight's: render.js drawUnit)) */
+  static liftOn(x,y){const U=TownWall.ups,W2=MW*2,cx=Math.floor(x/8),cy=Math.floor(y/8);if(U&&cx>=0&&cx<W2)for(let d=0;d<=TOWN_WALL.lift.look+1;d++){const yy=d>TOWN_WALL.lift.look?cy+1:cy-d;if(yy<0||yy>=MH*2)continue;const u=U[yy*W2+cx];if(u>=0)return u}return typeof liftAt==='function'?liftAt(x,y):0}
   /* (the owner, 2026-12-10: "So what's cause lagging? When there are walls in the map": a ring's picture took 0.3-2 s, in one
      frame, the first time it came near) its pictures made ahead in the frame's spare time (main.js paintIdle), a piece at a time
      (gfx/scenedraw.js DefenceArt.ahead), the nearest ring in reach (WALL_WARM r past the view) first, the way you go counted

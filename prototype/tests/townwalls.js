@@ -441,6 +441,13 @@ Kit.suite(({ok,info})=>{
    info('D9 on seed 1: '+Object.entries(kinds).map(([k,v])=>v+' '+k).join(', ')+' doors; '+n.across+' across their way, '+n.along+' along it, '+n.aslant+' aslant');
    ok(n.across>50&&n.along>10&&!bad.way.length&&!bad.bay.length,'D9: every door\'s face square to the way at its sill ('+n.across+' across it, '+n.along+' along it on a landing\'s bay or before a lookout\'s hut), none aslant; each landing\'s door on its bay\'s back, the walk\'s north edge, the parapet before it along its sill'+(bad.way.length||bad.bay.length?'; not: '+['way','bay'].filter(k=>bad[k].length).map(tell).join(' | '):''));
    ok(!bad.frame.length&&!bad.cover.length&&!bad.oct.length,'D9: each door drawn on its face, its sill the row under its face\'s foot column by column (on a cut a px down each px across, as the cut), nothing of its tower before its frame; an octa\'s on its side\'s foot'+(bad.frame.length||bad.cover.length||bad.oct.length?'; not: '+['frame','cover','oct'].filter(k=>bad[k].length).map(tell).join(' | '):''))}
+  // ---- one lift along a ring's line (the owner, 2026-12-11: "Make sure the wall align with mountain edge and no clipping or weird
+  //      non connected joint"; TownWall.lifts): every piece drawn at its column's line's lift, two half tiles of a line side by side
+  //      a few px apart at most (each piece its own foot's: up to 22 at Karn Hold, 15 in one column at Wardenhall)
+  {let jump=0,at='',off=0,n=0;const W2=MW*2;for(const z of walled){const r=t.TownWall.of(z),A=t.TownWall.art(z,r),p=r.plan,U=t.TownWall.ups,[ox,oy]=p.px(0,0),hx=Math.round(ox/8),hy=Math.round(oy/8);
+     for(const q of A){n++;if(q.up!==t.TownWall.liftOn(q.x+q.w/2,q.foot-1))off++}
+     for(let y=0;y<p.S;y++)for(let x=0;x<p.S;x++){const u=U[(hy+y)*W2+hx+x];if(u<0)continue;for(const [a,b] of [[1,0],[0,1]]){const v=U[(hy+y+b)*W2+hx+x+a];if(v>=0&&Math.abs(u-v)>jump){jump=Math.abs(u-v);at=z.name+' '+x+','+y}}}}
+   ok(n>1000&&!off&&jump<=6,'one lift along the line: '+n+' pieces at their column\'s line\'s lift ('+off+' not), two half tiles of a line side by side '+jump+' px apart at most ('+at+'; 6 allowed)')}
   // ---- off
   {X.on=false;t.Router.holdings();ok(!t.TownWall.of(h)&&r.shut.every(i=>!(t.SHUT[i]&4)),'off: no walls, none shut')}
  }finally{X.on=on0;t.Router.holdings()}

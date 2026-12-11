@@ -354,7 +354,7 @@ function liftGround(x,y){return WorldGround.unproject(x,y)}
 // over it, where a ridge nearer hides it (liftFront); not while it is drawn again alone for its outline (depth.js ghostOver: the
 // ground's strips were outlined too, a box round a carcass by a slope, the owner, 2026-11-30: "when i hunt and carcass laying on the
 // floor but the floor got highlighted")
-function liftDraw(e,front){const x=e.lx??e.x;if(x==null){e.f();return}if(typeof WDEPTH!=='undefined'&&WDEPTH.ghosting)front=false;const y=e.ly??e.y,L=liftAt(x,y),deck=typeof ON_DECK!=='undefined'&&ON_DECK,plan=front&&!deck?liftPlan(x,y,L):null;
+function liftDraw(e,front){const x=e.lx??e.x;if(x==null){e.f();return}if(typeof WDEPTH!=='undefined'&&WDEPTH.ghosting)front=false;const y=e.ly??e.y,L=e.lift??(e.wall?TownWall.liftOn(x,y):liftAt(x,y)),deck=typeof ON_DECK!=='undefined'&&ON_DECK,plan=front&&!deck?liftPlan(x,y,L):null;
   if(plan)liftSave(plan);
   if(!L){e.f();if(front){if(!deck)liftFront(x,y,0,plan);bridgeOver(x,y,0)}return}
   if(e.fl&&!front){const was=LIFT_NOW;LIFT_NOW=L;try{e.fl(L)}finally{LIFT_NOW=was}return}// (what draws itself at its lift (a prop): no context saved round it)
