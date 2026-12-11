@@ -587,13 +587,14 @@ const PLACE_ROAD={hm:1,grade:2.5,brook:5,pull:40,slack:1.04,round:[6,3,1.5,.75],
 const placeBox=h=>{const n=h.kind==='village'?2:4;return{x:h.tx-(n>>1),y:h.ty-n+1,n}};
 // (the last roads stage's numbers, for the tests: roads searched, ms in all and the most for one, tiles searched, searches that
 // left their box for the whole map, the stretches of river where no crossing can be made: bare, and the holdings' own crossings:
-// holdXing laid, holdBare the rivers by a holding none could be made over, 'holding river'; the bridges' ends no road reaches:
+// holdXing laid (holdOf: each one's 'holding river'), holdBare the rivers by a holding none could be made over, or its own taken up
+// for want of a road to it (dropped, below), 'holding river'; the bridges' ends no road reaches:
 // stubs, 'x,y', and the bridges taken up for it: dropped, and droppedAt {river, at: its place along it}; the roads sought again for
 // two crossings of their own too near: twins, 'a to b', and those laid with crossings nearer than PLACE.near, no other way: loose)
-const PLACE_STATS={roads:0,ms:0,max:0,search:0,whole:0,bare:[],holdXing:0,holdBare:[],stubs:[],dropped:[],droppedAt:[],clear:[],twins:[],loose:[]};
+const PLACE_STATS={roads:0,ms:0,max:0,search:0,whole:0,bare:[],holdXing:0,holdOf:new Map(),holdBare:[],stubs:[],dropped:[],droppedAt:[],clear:[],twins:[],loose:[]};
 function* genRoads(g){
   const m=g.map,W=m.w,H=m.h,N=W*H,K=m.kind,Fe=m.feat,Rv=m.river,E=m.edge,Hd=g.holdings,n=Hd.length,F=g.work.place,R=g.rng('roads',g.attempt),salt=genSalt(R);
-  m.roads=[];m.crossings=[];g.work.roadFail=[];PLACE_STATS.roads=PLACE_STATS.ms=PLACE_STATS.max=PLACE_STATS.search=PLACE_STATS.whole=PLACE_STATS.holdXing=0;PLACE_STATS.bare=[];PLACE_STATS.holdBare=[];PLACE_STATS.stubs=[];PLACE_STATS.dropped=[];PLACE_STATS.droppedAt=[];PLACE_STATS.clear=[];PLACE_STATS.twins=[];PLACE_STATS.loose=[];
+  m.roads=[];m.crossings=[];g.work.roadFail=[];PLACE_STATS.roads=PLACE_STATS.ms=PLACE_STATS.max=PLACE_STATS.search=PLACE_STATS.whole=PLACE_STATS.holdXing=0;PLACE_STATS.holdOf=new Map();PLACE_STATS.bare=[];PLACE_STATS.holdBare=[];PLACE_STATS.stubs=[];PLACE_STATS.dropped=[];PLACE_STATS.droppedAt=[];PLACE_STATS.clear=[];PLACE_STATS.twins=[];PLACE_STATS.loose=[];
   // the holdings in the woods their clearings first (placeClear)
   {const salt=genSalt(g.rng('roads',0));for(const h of Hd)placeClear(m,h,salt)}
   const X=new Int32Array(N).fill(-1),LI=new Int32Array(N).fill(-1),lines=[],jit=new Float32Array(N),ter=new Uint8Array(N),ferry=new Uint8Array(N),nearH=new Uint8Array(N);
@@ -796,7 +797,9 @@ function* genRoads(g){
    for(const c of m.crossings)if(c.kind==='bridge')for(const e of [c.i,c.j])if(!on[e])spur(e,c);
    for(let k=0;k<m.crossings.length;k++){const c=m.crossings[k];if(c.kind!=='bridge'||on[c.i]&&on[c.j])continue;
      if(!on[c.i]&&!on[c.j]){for(const i of c.tiles){K[i]=T_WATER;Fe[i]&=~(32|64|128);price(i)}m.crossings.splice(k,1);X.fill(-1);m.crossings.forEach((o,ci)=>{for(const i of o.tiles)X[i]=ci});
-       const rv=m.rivers[c.river],at=rv?placeAlong(m,new Map(rv.path.map((i,a)=>[i,a])),c.tiles):-1;PLACE_STATS.dropped.push(c.i%W+','+Math.floor(c.i/W));PLACE_STATS.droppedAt.push({river:c.river,at});k--;continue}
+       const rv=m.rivers[c.river],at=rv?placeAlong(m,new Map(rv.path.map((i,a)=>[i,a])),c.tiles):-1;PLACE_STATS.dropped.push(c.i%W+','+Math.floor(c.i/W));PLACE_STATS.droppedAt.push({river:c.river,at});
+       // (a holding's own taken up: that river left bare by it, as one none could be made over (Large redwater's Redmaw, 2026-12-11))
+       const ho=PLACE_STATS.holdOf.get(c);if(ho)PLACE_STATS.holdBare.push(ho);k--;continue}
      for(const e of [c.i,c.j])if(!on[e]){K[e]=T_ROAD;Fe[e]=Fe[e]&~64|128;price(e);PLACE_STATS.stubs.push(e%W+','+Math.floor(e/W))}}}
   // the bridge town: a town by a bridge (within 3 tiles), one a realm (none where a realm has one; none in the classic world, whose
   // holdings keep their own styles)
@@ -926,7 +929,7 @@ function placeHoldXing(m,F,X,h,gate,boxed,Hd,shut){
         const rise=F.strict?placeRise(m,i,j):0,kind=k<=PLACE.bridge&&rise<=PLACE.stair?2:r>=0&&boat&&k<=PLACE.ferry?3:0,v=(kind===3?100:0)+far(i)+far(j)+k*.5+(kind===2?rise*PLACE_ROAD.xing.stair:0);
         if(kind&&(!best||v<best.v))best=ok(i)?{v,i,j,tiles,kind}:{v,i:j,j:i,tiles:tiles.reverse(),kind}}}
     if(!best){left.add(r);PLACE_STATS.holdBare.push(h.name+' '+(r>=0?m.rivers[r].name:'water'));continue}
-    placeCross(m,F,X,best.i,best.j,best.tiles,best.kind,false,Hd,r>=0?r:null);PLACE_STATS.holdXing++;left.add(r)}}
+    placeCross(m,F,X,best.i,best.j,best.tiles,best.kind,false,Hd,r>=0?r:null);PLACE_STATS.holdXing++;PLACE_STATS.holdOf.set(m.crossings[m.crossings.length-1],h.name+' '+(r>=0?m.rivers[r].name:'water'));left.add(r)}}
 // (the tiles walked to from tile s within r of it (the larger of dx, dy): 4 ways over walkable ground, and over ferries (its tiles
 // steps); bank: its own bank, none of a crossing's tiles nor a ferry; shut: tiles not entered (the holdings' centres and the ring
 // round them: the ground a track can take, stage 8); foot: no ferry, as folk on foot go. {x0, y0, n, R}: R the steps to each tile of the box n x n

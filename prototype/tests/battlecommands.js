@@ -123,7 +123,17 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   //  works and the land claimed move, and these fights begin on that world. No battle rule changed. Checked: with TOWN_WALL.dryOnly
   //  and PLACE_DRY.on false every case gives its value as recorded before. Measured twice, the same. rts on seeds 1, 2 and 44 held.
   //  Each, old to new: attack 4f21e781 to 6f8a8943; orders b3858d0d to 618f46d8.)
-  const expected={"pick":"723f5db6","select":"2b845867","boxes":"ee514f7a","control_groups":"e621bf86","move":"6f0f21e3","queue":"bfed0aaf","attack":"6f8a8943","own_icon":"10e06120","orders":"618f46d8","flags":"9037748f","formations":"598705cc","line_drag":"10a5c3fc","deployment":"6d667ed5","empty":"b7f1987a","pointer_select":"9699bae8","pointer_orders":"2d1c35c9","pointer_line":"05c3e722","touch":"afb8f28e","keyboard":"b5056072"};
+  // (re-recorded 2026-12-11, on purpose, on Linux Chromium, none for a battle rule: the dry rings' follow-ups. Leave: the owner's
+  //  "Push and fix" of 2026-12-11, of the note above's brief. Re-recorded: its 2 cases that no longer gave the recorded value, each
+  //  to the value it gives on this world. The reason: on the classic world a dry-walled port's harbour stands clear of the wall box
+  //  its dry box would have (world/lots.js estateSpot: Brinewatch's and Saltmere's, stranded under their walls before); a work no
+  //  track reaches from its gate's roads goes where one reaches a way within its walk (trackReach all: Saltmere's lumber camp,
+  //  Oakhurst's lumber camp and quarry, and its fishing port, which found no room before); and a new world's tracks are laid again
+  //  once its small things and pens stand, as a load lays them (world/ringroads.js RingRoads.relay: Highmoor's). So the works, the
+  //  tracks and the land claimed move, and these fights begin on that world. No battle rule changed. Checked: with world/lots.js
+  //  and world/ringroads.js as at 5796f35 every case gives its value as recorded there. Measured twice, the same. rts on seeds 1, 2
+  //  and 44 held. Each, old to new: attack 6f8a8943 to 745436ae; orders 618f46d8 to 6dc42f85.)
+  const expected={"pick":"723f5db6","select":"2b845867","boxes":"ee514f7a","control_groups":"e621bf86","move":"6f0f21e3","queue":"bfed0aaf","attack":"745436ae","own_icon":"10e06120","orders":"6dc42f85","flags":"9037748f","formations":"598705cc","line_drag":"10a5c3fc","deployment":"6d667ed5","empty":"b7f1987a","pointer_select":"9699bae8","pointer_orders":"2d1c35c9","pointer_line":"05c3e722","touch":"afb8f28e","keyboard":"b5056072"};
   const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
   const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
   const methods=['moveTo','attack','queueTo','hold','withdraw','setWalk','setFlag','setForm','setRun'],original={},calls=[];

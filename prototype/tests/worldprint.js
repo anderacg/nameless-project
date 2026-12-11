@@ -1205,7 +1205,25 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  - W8 ac6ea08c to 3cf422f9: the movers (spawned on the moved land);
 //  - B2 6972bdb0 to 7007c69b: the saves (as W7);
 //  Checked: with TOWN_WALL.dryOnly and PLACE_DRY.on false all sixteen are as recorded before. Measured twice, the same)
-const EXPECT={W1:'32e85875',W2:'109e61c2',W3:'581114a9',W4:'39e18d6b',W5:'d8254142',W6:'9cbfacb4',W7:'c0a7637c',W8:'3cf422f9',B2:'7007c69b'};
+// (re-recorded 2026-12-11, on purpose, on Linux Chromium: the dry rings' follow-ups. Leave: the owner's "Push and fix" of
+//  2026-12-11, of the note above's brief. The reason: on the classic world a dry-walled port's harbour stands clear of the wall box
+//  its dry box would have (world/lots.js estateSpot: Brinewatch's and Saltmere's, stranded under their walls before); a work no
+//  track reaches from its gate's roads goes where one reaches a way within its walk (trackReach all: Saltmere's lumber camp,
+//  Oakhurst's lumber camp and quarry, and its fishing port, which found no room before); and a new world's tracks are laid again
+//  once its small things and pens stand, as a load lays them (world/ringroads.js RingRoads.relay: Highmoor's, which a save and load
+//  laid a tile on). Each value for those reasons:
+//  - W1 32e85875 to 13b6df1c: the tiles (the moved works' tracks, Highmoor's laid again: 4375 road tiles to 4382);
+//  - W3 581114a9 to 45a784a2: the holdings (their works' lots: Brinewatch's and Saltmere's harbours, Saltmere's and
+//    Oakhurst's lumber camps, Oakhurst's quarry and its new fishing port);
+//  - W4 39e18d6b to 4d2437f5: the land claimed (round the moved works);
+//  - W5 d8254142 to 755c2a35: the painted world (the works and tracks drawn);
+//  - W6 9cbfacb4 to c2f215bc: the three views;
+//  - W7 c0a7637c to 9b3e3b31: the saves (the works and tracks are in them);
+//  - W8 3cf422f9 to f5754f03: the movers (their ways by the new tracks);
+//  - B2 7007c69b to 2e75cfcd: the saves (as W7);
+//  W2 and the five sums held (the generator's own world). Checked: with world/lots.js and world/ringroads.js as at 5796f35 all
+//  sixteen are as recorded there. Measured twice, the same)
+const EXPECT={W1:'13b6df1c',W2:'109e61c2',W3:'45a784a2',W4:'4d2437f5',W5:'755c2a35',W6:'c2f215bc',W7:'9b3e3b31',W8:'f5754f03',B2:'2e75cfcd'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold

@@ -281,7 +281,18 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   //  tournament_loss 8defa227 to 35f50cbc; siege_win 04fe1d96 to 62be73bb; siege_loss 5bb2c36f to f87f9ab6; lord_win ff2aed4f to
   //  3589f603; lord_loss 7cc72e5a to b2e447b5; monster_win a9ce52f9 to 3ab41420; auto_win d518ff4b to 9cc1ab05; auto_loss 5f13f406
   //  to 1eff687e; auto_resolve 3655ab31 to 1e3cc82a.)
-  const REC={field_win:'c7cc91a5',field_loss:'b51dd865',retreat_away:'c30d7ce1',retreat_caught:'bb68d04a',carried_retreat:'7bd55cb0',tournament_win:'3bb86ae8',tournament_loss:'35f50cbc',siege_win:'62be73bb',siege_loss:'f87f9ab6',lord_win:'3589f603'/* (re-recorded 2026-11-01, on purpose: a lord you do not know changes his mind quietly (relations.js Relations.change; the owner: "I randomly get to know lords that I'm not even met yet"), so the beaten lord's “thinks less of you” is no longer in the log. Proof: that guard taken out gives fd9d15a9 again. Was fd9d15a9) */,lord_loss:'b2e447b5',monster_win:'3ab41420',auto_win:'9cc1ab05',auto_loss:'1eff687e',auto_resolve:'1e3cc82a'};
+  // (re-recorded 2026-12-11, on purpose, on Linux Chromium, none for a battle rule: the dry rings' follow-ups. Leave: the owner's
+  //  "Push and fix" of 2026-12-11, of the note above's brief. Re-recorded: its 4 cases that no longer gave the recorded value, each
+  //  to the value it gives on this world. The reason: on the classic world a dry-walled port's harbour stands clear of the wall box
+  //  its dry box would have (world/lots.js estateSpot: Brinewatch's and Saltmere's, stranded under their walls before); a work no
+  //  track reaches from its gate's roads goes where one reaches a way within its walk (trackReach all: Saltmere's lumber camp,
+  //  Oakhurst's lumber camp and quarry, and its fishing port, which found no room before); and a new world's tracks are laid again
+  //  once its small things and pens stand, as a load lays them (world/ringroads.js RingRoads.relay: Highmoor's). So the works, the
+  //  tracks and the land claimed move, and these fights begin on that world. No battle rule changed. Checked: with world/lots.js
+  //  and world/ringroads.js as at 5796f35 every case gives its value as recorded there. Measured twice, the same. rts on seeds 1, 2
+  //  and 44 held. Each, old to new: retreat_caught bb68d04a to 3f4d2dac; lord_win 3589f603 to 4a872fe4; monster_win 3ab41420 to
+  //  8e958746; auto_win 9cc1ab05 to 411308f8.)
+  const REC={field_win:'c7cc91a5',field_loss:'b51dd865',retreat_away:'c30d7ce1',retreat_caught:'3f4d2dac',carried_retreat:'7bd55cb0',tournament_win:'3bb86ae8',tournament_loss:'35f50cbc',siege_win:'62be73bb',siege_loss:'f87f9ab6',lord_win:'4a872fe4'/* (re-recorded 2026-11-01, on purpose: a lord you do not know changes his mind quietly (relations.js Relations.change; the owner: "I randomly get to know lords that I'm not even met yet"), so the beaten lord's “thinks less of you” is no longer in the log. Proof: that guard taken out gives fd9d15a9 again. Was fd9d15a9) */,lord_loss:'b2e447b5',monster_win:'8e958746',auto_win:'411308f8',auto_loss:'1eff687e',auto_resolve:'1e3cc82a'};
   // (field_loss and auto_loss re-recorded 2026-11-11, on purpose: a band strips you as it takes you (world/captivity.js CAPTIVITY.band.strip,
   //  ca9d60c; the owner: "when you captured by bandits normally you'll lose all your golds or inventories"): your gold in these two is the
   //  quarter you hid, 50 of 200, the rest and your spare gear taken (took). Were field_loss e6c2d381, auto_loss 918cfb3d; checked: with

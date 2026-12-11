@@ -251,7 +251,22 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
  //  relocation 8f8e3b87 to a30c2def; tired_movement df31bb23 to bf13ff49; crowding 2fb7986b to c82228fd; melee_mode 5ad6fdb9 to
  //  dd527113; regeneration 520810df to c45a368f; pounce 31037b15 to b630592d; pounce_range d1f66c16 to ccab137c; manual_movement
  //  2226a3f9 to c954a62b; frame_dispatch 3f00a518 to 8733bb24; frame_gates 834111e4 to b54a32a4.)
- const expected={"nearest":"72caedb6","shooter_target":"ae6e1552","range_fallback":"cd49830b","firing_arcs":"30233c61","shot_cycle":"36571afe","held_draw":"ed17dd1a","moving_draw":"f63abee2","stunned":"ac01a9fb","rout":"7bafb204","withdraw":"bdf246fc","ordered_target":"6df27f48","firm_hold":"569f5d66","relocation":"a30c2def","tired_movement":"bf13ff49","crowding":"c82228fd","melee_mode":"dd527113","cease_fire":"86d7dec2","regeneration":"c45a368f","pounce":"b630592d","pounce_range":"ccab137c","manual_movement":"c954a62b","frame_dispatch":"8733bb24","frame_gates":"b54a32a4"};
+ // (re-recorded 2026-12-11, on purpose, on Linux Chromium, none for a battle rule: the dry rings' follow-ups. Leave: the owner's
+ //  "Push and fix" of 2026-12-11, of the note above's brief. Re-recorded: its 19 cases that no longer gave the recorded value,
+ //  each to the value it gives on this world. The reason: on the classic world a dry-walled port's harbour stands clear of the
+ //  wall box its dry box would have (world/lots.js estateSpot: Brinewatch's and Saltmere's, stranded under their walls before); a
+ //  work no track reaches from its gate's roads goes where one reaches a way within its walk (trackReach all: Saltmere's lumber
+ //  camp, Oakhurst's lumber camp and quarry, and its fishing port, which found no room before); and a new world's tracks are laid
+ //  again once its small things and pens stand, as a load lays them (world/ringroads.js RingRoads.relay: Highmoor's). So the
+ //  works, the tracks and the land claimed move, and these fights begin on that world. No battle rule changed. Checked: with
+ //  world/lots.js and world/ringroads.js as at 5796f35 every case gives its value as recorded there. Measured twice, the same. rts
+ //  on seeds 1, 2 and 44 held. Each, old to new: nearest 72caedb6 to 9728ef06; shooter_target ae6e1552 to 12003bfa; shot_cycle
+ //  36571afe to 84df2e06; held_draw ed17dd1a to 9134a480; moving_draw f63abee2 to 71b0f990; stunned ac01a9fb to e1075ce9; rout
+ //  7bafb204 to 94ffa414; withdraw bdf246fc to 16da25aa; ordered_target 6df27f48 to e91418b2; firm_hold 569f5d66 to 5c865280;
+ //  relocation a30c2def to b1cda155; tired_movement bf13ff49 to 0825b171; crowding c82228fd to 5e2d00bd; melee_mode dd527113 to
+ //  e34bffbb; cease_fire 86d7dec2 to 6eacd0ca; regeneration c45a368f to d4904057; pounce_range ccab137c to d1f66c16;
+ //  manual_movement c954a62b to a07a73e9; frame_dispatch 8733bb24 to 355a50f4.)
+ const expected={"nearest":"9728ef06","shooter_target":"12003bfa","range_fallback":"cd49830b","firing_arcs":"30233c61","shot_cycle":"84df2e06","held_draw":"9134a480","moving_draw":"71b0f990","stunned":"e1075ce9","rout":"94ffa414","withdraw":"16da25aa","ordered_target":"e91418b2","firm_hold":"5c865280","relocation":"b1cda155","tired_movement":"0825b171","crowding":"5e2d00bd","melee_mode":"e34bffbb","cease_fire":"6eacd0ca","regeneration":"d4904057","pounce":"b630592d","pounce_range":"d1f66c16","manual_movement":"a07a73e9","frame_dispatch":"355a50f4","frame_gates":"b54a32a4"};
  const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
  const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
  const cases=['nearest','shooter_target','range_fallback','firing_arcs','shot_cycle','held_draw','moving_draw','stunned','rout','withdraw','ordered_target','firm_hold','relocation','tired_movement','crowding','melee_mode','cease_fire','regeneration','pounce','pounce_range','manual_movement','frame_dispatch','frame_gates'];

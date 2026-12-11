@@ -245,8 +245,10 @@ Kit.suite(({ok,info})=>{
    // away by it (DefenceArt.octas, counted above); the mountains' world made Ashford's first southern corner one such)
    const solo=q=>plan(q).diags.find(d=>d.sy<0&&!t.DefenceArt.octas(plan(q)).some(o=>o.d===d&&o.kind==='mid')),
      z=cities.find(solo)||cities.find(q=>plan(q).diags.some(d=>d.sy<0))||cities[0],p=plan(z),ring=t.TownWall.of(z),A=t.TownWall.art(z,ring).slice(0,p.art.pieces.length)/* (its own: a ward's after it, Ashford's on dry ground, 2026-12-10) */,[ox,oy]=p.px(0,0),st=A.filter(q=>q.strip&&!q.crest),cr=A.filter(q=>q.strip&&q.crest),d=solo(z)||p.diags.find(d=>d.sy<0)||p.diags[0];
-   const oc=t.DefenceArt.octas(p).filter(o=>o.d===d),mine=st.filter(q=>q.strip===d.k+1),lines=mine.filter(q=>{const X=(q.x+q.w/2-ox)*2;return!oc.some(o=>t.DefenceArt.inOcta(o,X,t.MapPlan.southAt(d,X)-2))}).map(q=>(q.foot-oy)*2-t.MapPlan.southAt(d,(q.x+q.w/2-ox)*2));
    const big=A.filter(q=>ring.plan.pieces.some(o=>o.k==='tower'&&o.name===p.art.pieces[A.indexOf(q)].piece)),wideT=big.every(q=>q.w>=TT);
+   // (a strip a tower stands before (a short corner's end, under its tower's overhang: Ashford's on dry ground, 2026-12-11): its foot the tower's, not counted)
+   const hid=q=>big.some(b=>q.x+q.w/2>=b.x&&q.x+q.w/2<=b.x+b.w&&b.foot>=q.foot),
+     oc=t.DefenceArt.octas(p).filter(o=>o.d===d),mine=st.filter(q=>q.strip===d.k+1),lines=mine.filter(q=>{const X=(q.x+q.w/2-ox)*2;return!hid(q)&&!oc.some(o=>t.DefenceArt.inOcta(o,X,t.MapPlan.southAt(d,X)-2))}).map(q=>(q.foot-oy)*2-t.MapPlan.southAt(d,(q.x+q.w/2-ox)*2));
    ok(mine.length>=d.c*TT/SA.strip&&mine.every(q=>q.w<=SA.strip/2+2)&&lines.every(v=>Math.abs(v)<=SA.strip+2)&&(d.sy>0||cr.some(q=>q.strip===d.k+1))&&big.length>0&&wideT,
     'its picture at '+z.name+': corner '+d.k+' in '+mine.length+' strips '+SA.strip/2+' px wide, each by its band\'s south edge there (off by '+Math.max(...lines.map(Math.abs)).toFixed(1)+' at most)'+(d.sy<0?', its parapet a piece before the man on it':'')+'; '+big.length+' towers a tile wide');
    ok(p.art&&[...t.DefenceArt.kept.entries()].filter(([k])=>k[0]==='A').every(([,R])=>R.fit&&R.fit.u===1&&R.fit.v===1&&R.fit.z===1),'a corner\'s model is drawn at its own size')}

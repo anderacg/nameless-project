@@ -6,7 +6,7 @@
 // street or the square, two rows deep at most; its crafts together by one wall; its works outside. Saved with its centre's
 // lot. Off, a port city, or no dry place for one: the fitted ring, as before.
 Kit.suite(({ok:OK,info})=>{
- const ok=OK,t=T,r0=Math.random,raf=window.requestAnimationFrame,X=t.TOWN_WALL,on0=X.on,MW=t.MW,CY=t.CityPlan,CP=t.CastlePlan,K=t.CITY_PLANS,kon=K.on,seen=[],hall=[0,0];let land=0;
+ const ok=OK,t=T,r0=Math.random,raf=window.requestAnimationFrame,X=t.TOWN_WALL,on0=X.on,dry0=X.dryOnly,MW=t.MW,CY=t.CityPlan,CP=t.CastlePlan,K=t.CITY_PLANS,kon=K.on,seen=[],hall=[0,0];let land=0,wetN=0;
  try{
   X.on=true;
   // (the rules, on the world in use: tag, what each line begins with)
@@ -14,8 +14,10 @@ Kit.suite(({ok:OK,info})=>{
   const F=t.TOWNS.filter(z=>z.lots&&!z.gone&&z.kind==='city'),all=F.map(z=>({z,p:CP.of(z),m:t.MapPlan.of(z),r:t.TownWall.of(z),c:z.lots.find(l=>l.k==='centre')})),P=all.filter(o=>o.p),
     nm=a=>a.map(o=>o.z?o.z.name:o).join(', ')||'none',xy=v=>[v%MW,Math.floor(v/MW)],inBox=(b,l,m=0)=>l.x>=b.x0-m&&l.y>=b.y0-m&&l.x+l.n-1<=b.x1+m&&l.y+l.n-1<=b.y1+m,
     hit=(b,l,m=0)=>l.x<=b.x1+m&&l.x+l.n-1>=b.x0-m&&l.y<=b.y1+m&&l.y+l.n-1>=b.y0-m,roads=z=>t.WM.roads.filter(rd=>!rd.est&&(rd.a===z.name||rd.b===z.name)),tile=g=>g[1]*MW+g[0];
-  // ---- the plan first
-  ok(F.length>=2&&P.length>=2&&P.every(o=>o.p instanceof CY),P.length+' of '+F.length+' cities are laid out by a plan (none: '+(all.filter(o=>!o.p).map(o=>o.z.name+(o.z.style==='port'?' (a port)':'')).join(', ')||'none')+')');
+  // ---- the plan first; (a city by land with none but whose plans' walls would stand over water (TOWN_WALL.dryOnly; the owner,
+  // 2026-12-10: "wall should never cross the rivers"): the fitted ring by design, counted with them: wet)
+  const wet=all.filter(o=>!o.p&&o.z.style!=='port'&&dry0&&(()=>{X.dryOnly=false;try{return!!CY.make(o.z)}finally{X.dryOnly=dry0}})());wetN+=wet.length;
+  ok(F.length>=2&&P.length+wet.length>=2&&P.every(o=>o.p instanceof CY),P.length+' of '+F.length+' cities are laid out by a plan (none: '+(all.filter(o=>!o.p).map(o=>o.z.name+(o.z.style==='port'?' (a port)':wet.includes(o)?' (by the water)':'')).join(', ')||'none')+')');
   ok(all.every(o=>!o.p||o.z.style!=='port'),'a port city has none: open to its water as before');
   ok(P.every(o=>o.c&&o.c.p===o.p.rec&&o.m.plan===o.p),'each kept with its centre’s lot, and its wall laid on it');
   {const bad=P.filter(({m,p})=>{const b=m.box;return!b||b.x0!==p.box.x0-1||b.y0!==p.box.y0-1||b.x1!==p.box.x1+1||b.y1!==p.box.y1+1});ok(!bad.length,'its curtain a tile outside its box all round: '+nm(bad)+' not')}
@@ -68,10 +70,12 @@ Kit.suite(({ok:OK,info})=>{
      small=P.flatMap(({z,p})=>z.lots.filter(l=>l.k==='nook'&&p.streets.has(l.y*MW+l.x)).map(l=>z.name));
    ok(!big.some(on)&&!small.length,'nothing built on the square nor on a street, no small thing on a street');
    let cw=0;for(const {p} of P)for(const v of p.streets)if(t.tiles[v]===t.T_WATER)cw++;ok(!cw,'no water on a street');
-   const mk=P.flatMap(({z,p})=>z.lots.filter(l=>l.k==='market'&&l.n>1).map(l=>({z,p,l}))),onSq=mk.filter(({p,l})=>p.hallDoor(l.x,l.y,l.n)===0),
+   // (a hall off the square where the land takes its own slot: a road's painted bend over it, another holding's land, a brook by it)
+   const RP=t.roadPaint(),taken=({z,p})=>{const H=p.hall(),B=t.LOT_BROOK;for(let j=-B;j<H.n+B;j++)for(let i=-B;i<H.n+B;i++){const x=H.x+i,y=H.y+j,v=y*MW+x,on=i>=0&&j>=0&&i<H.n&&j<H.n;if(t.brookAt(x,y)||on&&(RP[v]||t.LAND[v]!==t.TOWNS.indexOf(z)))return true}return false};
+   const mk=P.flatMap(({z,p})=>z.lots.filter(l=>l.k==='market'&&l.n>1).map(l=>({z,p,l}))),onSq=mk.filter(o=>o.p.hallDoor(o.l.x,o.l.y,o.l.n)===0||taken(o)),
      well=P.filter(({z,p})=>z.lots.some(l=>l.k==='nook'&&l.type==='well'&&sq(p,l.x,l.y)));
    // (where the land lets it: the square's north side on another holding's land (Elderglen's), a road's painted bend over it (Sunreach's): off it)
-   hall[0]+=onSq.length;hall[1]+=mk.length;info(tag+onSq.length+' of '+mk.length+' market halls with the door on the square'+(onSq.length<mk.length?' (not: '+nm(mk.filter(o=>!onSq.includes(o)))+')':''));
+   hall[0]+=onSq.length;hall[1]+=mk.length;info(tag+onSq.length+' of '+mk.length+' market halls with the door on the square or the land on their slot'+(onSq.length<mk.length?' (not: '+nm(mk.filter(o=>!onSq.includes(o)))+')':''));
    ok(well.length===P.length,'its well on the square')}
   // ---- the houses, the crafts, the works outside
   {const hs=P.flatMap(({z,p})=>z.lots.filter(l=>l.k==='house').map(l=>({z,p,l}))),inn=hs.filter(({p,l})=>inBox(p.box,l)),gap=inn.map(({p,l})=>p.gap(l.x,l.y,l.n)),by=gap.filter(g=>g<=0).length;
@@ -130,8 +134,8 @@ Kit.suite(({ok:OK,info})=>{
   for(const seed of ['CITYPLAN','SECOND TOWN','7']){const R=forge(seed);rules('world '+seed+': ');ok(t.WM===R.map,'(that world in use: '+t.TOWNS.length+' holdings)')}
   // ---- the seed's hand, over the four worlds
   {const kinds=new Set(seen.map(({p})=>(p.box.x1-p.box.x0+1)+'x'+(p.box.y1-p.box.y0+1))),wd=new Set(seen.map(o=>o.p.wd)),cuts=new Set(seen.map(({p})=>p.cuts.join()));
-   ok(hall[0]>=hall[1]*2/3,hall[0]+' of '+hall[1]+' market halls over the four worlds with the door on the square, on the hall’s own slot');
-   ok(seen.length>=land/2,seen.length+' of the '+land+' cities by land over the four worlds have a plan (the rest: wet, a mountain’s rock, or a road the plan gives no gate)');
+   ok(hall[0]>=hall[1]*2/3,hall[0]+' of '+hall[1]+' market halls over the four worlds with the door on the square, on the hall’s own slot (or the land on it)');
+   ok(seen.length+wetN>=land/2,seen.length+' of the '+land+' cities by land over the four worlds have a plan, '+wetN+' more none but over water (the rest: a mountain’s rock, or a road the plan gives no gate)');
    // (the land's cuts, CityPlan.banks: a corner cut deeper than the seed's cuts go, along a stream or rock in it)
    const deep=seen.filter(({p})=>p.cuts.some(c=>c>2*Math.max(...K[p.key].cuts)+1));
    // (none needed where no city's ring stands by the water: TOWN_WALL.dryOnly, the owner, 2026-12-10: "wall should never cross the rivers")
@@ -143,5 +147,5 @@ Kit.suite(({ok:OK,info})=>{
   {K.on=false;forge('SECOND TOWN');t.Router.holdings();const C=t.TOWNS.filter(z=>z.lots&&z.kind==='city'),cas=t.TOWNS.filter(z=>z.lots&&z.kind==='castle');
    ok(C.length>=2&&C.every(z=>!CP.of(z)&&!z.lots.find(l=>l.k==='centre').p&&!t.MapPlan.of(z).plan),'off, a world laid out anew: none of its '+C.length+' cities has a plan (the fitted ring)');
    ok(cas.some(z=>CP.of(z)),'its castles keep theirs')}
- }finally{Math.random=r0;window.requestAnimationFrame=raf;X.on=on0;K.on=kon;t.Router.holdings()}
+ }finally{Math.random=r0;window.requestAnimationFrame=raf;X.on=on0;X.dryOnly=dry0;K.on=kon;t.Router.holdings()}
 });

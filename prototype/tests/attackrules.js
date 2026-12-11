@@ -259,7 +259,22 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   //  arc_hit 271bdf7a to b8c7a8ad; arc_high_miss d8e4ca7e to 375c283d; flat_hit f4380613 to 1b3b85a6; magic_splash 191eb483 to
   //  2507d986; web_hit 92dcbd68 to 2c8a55f9; flat_trees 2fb29d81 to f0355394; pause_freeze bbab0fff to 3c6938ae; guard e6f1ec90 to
   //  8e1a85e8; shot_timing 9eb1ce1a to 781127d2; moving_draw d7c34533 to 31891d88.)
-  const expected={"reductions":"1cc2dbd6","dodge":"f84e34b4","enemy_kill":"66920931","own_losses":"94005ddf","hero_down":"0d7d16a7","companion_down":"45f8522d","lord_losses":"8fb95755","melee":"03d9cb77","spear_follow":"e61e37d5","heavy_follow":"af1717df","sidearm":"5a3a9d9a","launches":"ed538b10","ammunition":"739ffdb1","accuracy":"15f66cbc","arc_hit":"b8c7a8ad","arc_high_miss":"375c283d","arc_trees":"dbf239df","flat_hit":"1b3b85a6","magic_splash":"2507d986","web_hit":"2c8a55f9","flat_trees":"f0355394","expiry_bounds":"89babc19","pause_freeze":"3c6938ae","guard":"8e1a85e8","shot_timing":"781127d2","moving_draw":"31891d88"};
+  // (re-recorded 2026-12-11, on purpose, on Linux Chromium, none for a battle rule: the dry rings' follow-ups. Leave: the owner's
+  //  "Push and fix" of 2026-12-11, of the note above's brief. Re-recorded: its 20 cases that no longer gave the recorded value,
+  //  each to the value it gives on this world. The reason: on the classic world a dry-walled port's harbour stands clear of the
+  //  wall box its dry box would have (world/lots.js estateSpot: Brinewatch's and Saltmere's, stranded under their walls before); a
+  //  work no track reaches from its gate's roads goes where one reaches a way within its walk (trackReach all: Saltmere's lumber
+  //  camp, Oakhurst's lumber camp and quarry, and its fishing port, which found no room before); and a new world's tracks are laid
+  //  again once its small things and pens stand, as a load lays them (world/ringroads.js RingRoads.relay: Highmoor's). So the
+  //  works, the tracks and the land claimed move, and these fights begin on that world. No battle rule changed. Checked: with
+  //  world/lots.js and world/ringroads.js as at 5796f35 every case gives its value as recorded there. Measured twice, the same. rts
+  //  on seeds 1, 2 and 44 held. Each, old to new: reductions 1cc2dbd6 to f28e0ac6; dodge f84e34b4 to 1de330c7; enemy_kill 66920931
+  //  to 15a28364; companion_down 45f8522d to 4e5a05ed; lord_losses 8fb95755 to a1e718fd; melee 03d9cb77 to d93f5eff; heavy_follow
+  //  af1717df to 459dd40a; sidearm 5a3a9d9a to 1f7ac322; launches ed538b10 to 2f6cf97b; ammunition 739ffdb1 to a54f9d2a; accuracy
+  //  15f66cbc to 240f55e9; arc_hit b8c7a8ad to fe8b15e5; arc_high_miss 375c283d to e7b4d8ed; arc_trees dbf239df to 1705d804;
+  //  flat_hit 1b3b85a6 to 9b42723e; magic_splash 2507d986 to 191eb483; flat_trees f0355394 to 5827c851; expiry_bounds 89babc19 to
+  //  2ef74291; pause_freeze 3c6938ae to 456e166f; moving_draw 31891d88 to b9f75e23.)
+  const expected={"reductions":"f28e0ac6","dodge":"1de330c7","enemy_kill":"15a28364","own_losses":"94005ddf","hero_down":"0d7d16a7","companion_down":"4e5a05ed","lord_losses":"a1e718fd","melee":"d93f5eff","spear_follow":"e61e37d5","heavy_follow":"459dd40a","sidearm":"1f7ac322","launches":"2f6cf97b","ammunition":"a54f9d2a","accuracy":"240f55e9","arc_hit":"fe8b15e5","arc_high_miss":"e7b4d8ed","arc_trees":"1705d804","flat_hit":"9b42723e","magic_splash":"191eb483","web_hit":"2c8a55f9","flat_trees":"5827c851","expiry_bounds":"2ef74291","pause_freeze":"456e166f","guard":"8e1a85e8","shot_timing":"781127d2","moving_draw":"b9f75e23"};
   const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
   const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
   const cases=['reductions','dodge','enemy_kill','own_losses','hero_down','companion_down','lord_losses','melee','spear_follow','heavy_follow','sidearm','launches','ammunition','accuracy','arc_hit','arc_high_miss','arc_trees','flat_hit','magic_splash','web_hit','flat_trees','expiry_bounds','pause_freeze','guard','shot_timing','moving_draw'];

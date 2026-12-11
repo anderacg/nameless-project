@@ -494,8 +494,10 @@ class Layout{
     // (the roads' paint read again once the tracks are laid: a heart's small things, the pens grown after and every later lot keep
     // off a track as painted too, as a loaded game's do: occRebuild)
     for(const l of L)l.tracks(true);ROAD_PAINT=null;for(const l of L)l.heartNooks();if(last)tracksDone();
-    // (the hearts' small things stand within the walls now: the roads led for the rings as they are, here and not in play)
-    if(all)RingRoads.sync()}
+    // (the hearts' small things stand within the walls now: the roads led for the rings as they are, here and not in play; led
+    // as before: the tracks laid again all the same, on the small things and the pens grown (tracksDone) as a load lays them
+    // (occRebuild): Highmoor's laid before its stall and barrels stood ended a tile on from a loaded game's, 2026-12-11)
+    if(all&&!RingRoads.sync())RingRoads.relay()}
   // (a small thing's tile on the slot grid: beside a building of its own, on its front row, the nearest its heart, a road by it
   // nearer (LOT_GRID.nook); never before a door or on the gate's column. Null: none free)
   nookSpot(R){const t=this.t,[mx,my]=heartMid(t),N=LOT_GRID.nook,P=CastlePlan.of(t);let best=null,bs=1e9;
@@ -543,10 +545,10 @@ class Layout{
   // the town and a lane round it: fields and outer works keep clear of it
   // (a walled holding's, on the slot grid: its ring's own room, its plan's size at least (mapplan.js MapPlan.pad, size) and its
   // line a tile out. Its buildings stand close now, and its works stood where its ring would: Brinewatch's lumber camp three
-  // tiles north of its keep, its wall across its ferry's lane, 2026-12-07)
-  wallBox(){
+  // tiles north of its keep, its wall across its ferry's lane, 2026-12-07). b: the town's box, innerBox's if not given
+  wallBox(b=this.innerBox()){
     // (one whose plan is tried before any lot of it stands, trial: worksLost, its plan's curtain all the same)
-    const b=this.innerBox(),t=this.t,P=(b||this.trial)&&CastlePlan.of(t);if(!b&&!P)return b;
+    const t=this.t,P=(b||this.trial)&&CastlePlan.of(t);if(!b&&!P)return b;
     // (a moated one's (mapplan.js MapPlan.moatOf; the owner, 2026-12-10: "Moat should be wider"): its moat's band too, its works
     // and fields beyond its water and a tile of bank)
     const m=typeof MapPlan!=='undefined'?MapPlan.moatOf(t):0;
@@ -568,17 +570,23 @@ class Layout{
     // (an inner work round its heart; no room there: round its centre, as before the heart)
     if(INNER.includes(k)){const by=mid=>near&&lotSpot(t,n,'open',1,6,R,{estate:true,gap:'row',mid})||lotSpot(t,n,'open',1,Math.max(9,t.T.ring),R,{estate:true,gap:'row',mid});return by(heartMid(t))||by(null)}
     // (a planned one's works: counted from before its gate, so they stand along the road there where their land allows)
-    const O={estate:true,gate:!P,mid:P?P.fore:null,outside:wb&&{x0:wb.x0-1,y0:wb.y0-1,x1:wb.x1+1,y1:wb.y1+1},fields:PLOTS[k]?k:null,sea:k==='port'&&t.style==='port'},far=k==='port'&&t.style==='port'?20:12;
+    // (a dry-walled one's harbour, laid before its houses, its box the centre's yet: clear of the wall box its dry box would have
+    // (lotDryBox: all its houses may take), so its ring, on dry land, is not drawn past it: Saltmere's stood on the lake's edge
+    // under its wall, cut off, 2026-12-11)
+    const db=k==='port'&&!P&&lotDry(t)&&this.wallBox(lotDryBox(t)),ob=db&&wb?{x0:Math.min(wb.x0,db.x0),y0:Math.min(wb.y0,db.y0),x1:Math.max(wb.x1,db.x1),y1:Math.max(wb.y1,db.y1)}:db||wb;
+    const O={estate:true,gate:!P,mid:P?P.fore:null,outside:ob&&{x0:ob.x0-1,y0:ob.y0-1,x1:ob.x1+1,y1:ob.y1+1},fields:PLOTS[k]?k:null,sea:k==='port'&&t.style==='port'},far=k==='port'&&t.style==='port'?20:12;
     const spot=(O,f=far)=>LOT_GRID.on&&LOT_GRID.out&&!O.sea&&lotSpot(t,n,k,3,f,R,{...O,lat:true})||lotSpot(t,n,k,3,f,R,O);
     // (none before its gate: round its centre, as before the plans: Tidewatch's harbour, its sea behind it. None there either:
     // round its centre as far again as its curtain's half, its walk as much longer (a ring within a ring 24 tiles across stood over
     // Skullrock's rock and left its mine and its lumber camp no room within reach). A plan that leaves it none: CastlePlan#keeps)
-    // (and only where a track can be laid from it to a road (trackReach): none such anywhere, as before)
+    // (and only where a track can be laid from it to a road (trackReach); none such: to any way within its walk, as estTrack lays
+    // one (a dry wall on a port's bank cut the shore past it off from the gate, a road from the north ending at it: Saltmere's
+    // harbour and lumber camp, 2026-12-11); none such anywhere, as before)
     // (a moated one's, none there: as far again, its works pushed out by its band (Ashford's pasture), two tiles more clear of
     // its box, so its ring is not drawn round them (MapPlan#box holds a lot by it: Karnvein's ring grew 11 tiles to its pasture))
     const mo=typeof MapPlan!=='undefined'?MapPlan.moatOf(t):0;
     const by=O=>spot(O)||P&&(spot({...O,mid:null})||spot({...O,mid:null,steps:LOT_FAR[1]+h},LOT_FAR[0]+h))||!P&&mo&&spot({...O,outside:wb&&{x0:wb.x0-3,y0:wb.y0-3,x1:wb.x1+3,y1:wb.y1+3}},2*far)||null;
-    return by({...O,reach:trackReach(t)})||by(O)}
+    return by({...O,reach:trackReach(t)})||by({...O,reach:trackReach(t,true)})||by(O)}
   // place an estate's building (and keep its fields): inner ones near the centre, outer ones on their ground beyond the walls;
   // at: the tile chosen for it (when you place it yourself); st: 'built' or 'building'
   estateLot(k,R,at,st){
@@ -727,15 +735,16 @@ function estGround(t,inn,lots=true){
 /* (the tiles outside its walls a track can go from to a way (estGround, its lots as they stand aside), within its walk; Uint8Array
    over the map, kept a moment per holding: what an outer work's place must touch (estateSpot). Coldmarch's farm stood across a
    brook from its roads, Ashford's wall between them and the rest: no track could be laid to it. From the ways the roads join to its
-   gate within its walk only, as estTrack would end it there: Saltmere's farm stood by a stretch of road cut off from the rest) */
-const TRACK_REACH=new WeakMap();
-function trackReach(t){const k=TRACK_REACH.get(t);if(k&&k.of===WM.roads&&k.n===WM.roads.length)return k.at;
+   gate within its walk only, as estTrack would end it there: Saltmere's farm stood by a stretch of road cut off from the rest.
+   all: from every way within its walk, the place's second try (estateSpot): its track may end on one, LOT_TRACK.cut dearer) */
+const TRACK_REACH=[new WeakMap(),new WeakMap()];
+function trackReach(t,all){const M=TRACK_REACH[all?1:0],k=M.get(t);if(k&&k.of===WM.roads&&k.n===WM.roads.length)return k.at;
   const {road,way,free}=estGround(t,false,false),w=lotWalk(t).all,at=new Uint8Array(MW*MH),q=[],g=new Uint8Array(MW*MH),G=[(t.ty+1)*MW+t.tx],inW=(X,Y)=>X>=w.x0&&Y>=w.y0&&X<w.x0+w.n&&Y<w.y0+w.n&&X>=0&&Y>=0&&X<MW&&Y<MH;
-  // (no road at its gate: from every way within its walk, as before)
-  if(road(G[0]))g[G[0]]=1;else{G.pop();for(let y=w.y0;y<w.y0+w.n;y++)for(let x=w.x0;x<w.x0+w.n;x++)if(inW(x,y)&&road(y*MW+x)){g[y*MW+x]=1;G.push(y*MW+x)}}
+  // (no road at its gate, or all: from every way within its walk, as before)
+  if(!all&&road(G[0]))g[G[0]]=1;else{G.pop();for(let y=w.y0;y<w.y0+w.n;y++)for(let x=w.x0;x<w.x0+w.n;x++)if(inW(x,y)&&road(y*MW+x)){g[y*MW+x]=1;G.push(y*MW+x)}}
   for(let h=0;h<G.length;h++){const i=G[h],x=i%MW,y=(i-x)/MW;if(way(i)){at[i]=1;q.push(i)}for(const [dx,dy] of DIR8){const X=x+dx,Y=y+dy,j=Y*MW+X;if(inW(X,Y)&&!g[j]&&road(j)){g[j]=1;G.push(j)}}}
   for(let h=0;h<q.length;h++){const i=q[h],x=i%MW,y=(i-x)/MW;for(const [dx,dy] of DIR8){const X=x+dx,Y=y+dy,j=Y*MW+X;if(!inW(X,Y)||at[j]||!free(j))continue;at[j]=1;q.push(j)}}
-  TRACK_REACH.set(t,{of:WM.roads,n:WM.roads.length,at});return at}
+  M.set(t,{of:WM.roads,n:WM.roads.length,at});return at}
 function estTrack(t,l){
   const K=tiles,Fe=WM.feat,C=LOT_TRACK,n=l.n,fx=l.x+(n>>1),fy=l.y+n,xy=i=>[i%MW,(i-i%MW)/MW],cen=i=>[i%MW+.5,(i-i%MW)/MW+.5];
   const pl=RingRoads.planOf(t),{road,way,free}=estGround(t,!!pl&&pl.side(l.y*MW+l.x)<0);
