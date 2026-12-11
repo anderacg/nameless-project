@@ -63,8 +63,8 @@ function fullMapPic(m,k,seen,land,towns,box,smooth){
     const l=x>0?own[o-1]:-1,r=x<w-1?own[o+1]:-1,u=y>0?own[o-w]:-1,b=y<h-1?own[o+w]:-1,e=l>=0&&l!==f||r>=0&&r!==f||u>=0&&u!==f||b>=0&&b!==f,a=e?F.edge:F.tint,c=facs[f],k=e?F.ink:1;
     d[p]+=(c[0]*k-d[p])*a;d[p+1]+=(c[1]*k-d[p+1])*a;d[p+2]+=(c[2]*k-d[p+2])*a}
   // (the holdings' walls and fences where you have seen them, a pixel each piece, its colour by its kind: world/townwalls.js)
-  // (its moat's water (and its fill to a river or lake) first, the map's water's colour: world/mapplan.js MapPlan#ditch)
-  for(const t of towns){const r=TownWall.of(t);if(!r)continue;const c=fmRgb(TownWall.mapCol(t)),m=r.plan.moat,wc=WATER_RGB.grass[1];for(const q of (m?m.water.concat(m.fill).map(i=>({i,x:i%MW,y:(i-i%MW)/MW,c:wc})):[]).concat(r.parts)){const qx=Math.floor((q.x-bx)/k),qy=Math.floor((q.y-by)/k);if(!seen[q.i]||qx<0||qy<0||qx>=w||qy>=h)continue;const p=(qy*w+qx)*4,u=q.c||c;d[p]=u[0];d[p+1]=u[1];d[p+2]=u[2]}}
+  // (its moat's water (its fill to a river or lake, under its bridges) first, a lake's colour by its climate: world/mapplan.js MapPlan#ditch)
+  for(const t of towns){const r=TownWall.of(t);if(!r)continue;const c=fmRgb(TownWall.mapCol(t)),mo=r.plan.moat;for(const q of (mo?mo.water.concat(mo.fill,mo.bridge,mo.span).map(i=>({i,x:i%MW,y:(i-i%MW)/MW,c:lut[m.clim[i]*8+T_WATER]})):[]).concat(r.parts)){const qx=Math.floor((q.x-bx)/k),qy=Math.floor((q.y-by)/k);if(!seen[q.i]||qx<0||qy<0||qx>=w||qy>=h)continue;const p=(qy*w+qx)*4,u=q.c||c;d[p]=u[0];d[p+1]=u[1];d[p+2]=u[2]}}
   const cv=S?fmSmooth(img,S,own,sn,facs,w,h):mkc(w,h,g=>g.putImageData(img,0,0));cv.tpp=k/(S||1);F.ms=performance.now()-t0;return cv}
 // (its px a tile when smooth: FULLMAP.smooth, fewer on a wide map; 0 off)
 const F_SMOOTH=m=>FULLMAP.smooth?Math.max(1,Math.min(FULLMAP.smooth,Math.floor(FULLMAP.smoothPx/Math.max(m.w,m.h)))):0;
@@ -159,19 +159,30 @@ function fullMapPan(v){const F=FULLMAP,pts=new Map(),mid=()=>{const a=[...pts.va
     const r=v.querySelector('.fm-pic').getBoundingClientRect();fullMapZoom(1,{x:(e.clientX-r.left)/F.ppt,y:(e.clientY-r.top)/F.ppt})};
   v.addEventListener('pointerup',end);v.addEventListener('pointercancel',end);
   v.addEventListener('wheel',e=>{e.preventDefault();fullMapScale(F.ppt*Math.pow(2,-e.deltaY*(e.ctrlKey?.01:.0025)),{x:e.clientX,y:e.clientY})},{passive:false})}
+// (a map window's heading: the world's name, its size, how much of it you have explored)
+function fullMapHead(){const S=seenArr();let n=0;for(let i=0;i<S.length;i++)n+=S[i];const pc=n*100/S.length;
+  return '<div class="fm-head"><h2>Map of '+htmlText(worldName(WM))+'</h2><span class="muted">'+MW+' × '+MH+' tiles, '+(!n?0:pc<10?pc.toFixed(1):Math.floor(pc))+'% explored</span></div>'}
 // the window, from the map only (false when it cannot open: somewhere else, or another window open); at: the tile point in its
 // middle, a step closer than it opens (none: you), back: its bar's Back ([act, arg, label]: opened from another window)
-function fullMapOpen(at,back){if(G.mode!=='world'||G.modal)return false;const S=seenArr();let n=0;for(let i=0;i<S.length;i++)n+=S[i];const pc=n*100/S.length;FULLMAP.pics={};
-  if(!openOver('fullmap','<div class="top"><div class="fm-head"><h2>Map of '+htmlText(worldName(WM))+'</h2><span class="muted">'+MW+' × '+MH+' tiles, '+(!n?0:pc<10?pc.toFixed(1):Math.floor(pc))+'% explored</span></div>'+
+// (the strategic zoom (world/worldcamera.js, where the map's camera is live: all but the tests' fixed view): the map itself is the
+// full map; this glides its view out to the whole realm, or to the point asked with the way back beside Back to me)
+function fullMapOpen(at,back){if(MapCam.live())return at?MapCam.show({x:at.x*TILE,y:at.y*TILE},back):MapCam.survey();
+  if(G.mode!=='world'||G.modal)return false;FULLMAP.pics={};
+  if(!openOver('fullmap','<div class="top">'+fullMapHead()+
     '<div class="fm-zoom" role="group" aria-label="Zoom"><button class="btn sm" type="button" data-act="map-zoom" data-arg="out" title="Zoom out (−)">−</button><button class="btn sm" type="button" data-act="map-zoom" data-arg="in" title="Zoom in (+, or click the map)">+</button></div></div>'+
     '<div class="fm"><div class="fm-view" tabindex="0" aria-label="The map"><div class="fm-pic"></div></div>'+fullMapLegend()+'</div>'+nav(fbMenu(back),['map-close',null,'Close'])))return false;
   panel.classList.add('fmap');const v=panel.querySelector('.fm-view');const z=fullMapFit(v),Z=FULLMAP.zooms;fullMapShow(at?Z[Math.min(Z.length-1,Z.indexOf(z)+1)]:z,at||{x:P.x/TILE,y:P.y/TILE});fullMapPan(v);v.focus({preventScroll:true});return true}
-// M: the map opened, or closed if open; true if it did either
-function fullMapKey(){if(G.mode==='fullmap'){closeOver();return true}return fullMapOpen()}
-onAct('map-',(a,arg)=>{if(a==='map-close'&&G.mode==='fullmap')closeOver();else if(a==='map-zoom')fullMapZoom(arg==='in'?1:-1)});
+// M: the map opened, or closed if open; true if it did either (the strategic zoom: the view out to the realm, or home from afar)
+function fullMapKey(){if(MapCam.live())return MapCam.survey();if(G.mode==='fullmap'){closeOver();return true}return fullMapOpen()}
+/* the map's legend as a window of its own, in the frame rule (the strategic zoom: the map is the screen itself, so its legend is
+   behind the Legend button shown afar, Ashmark.html #camLegend): the world's name and how much you know of it, the legend, Close */
+function mapLegendOpen(){if(G.mode!=='world'||G.modal)return false;
+  if(!openOver('maplegend','<div class="top">'+fullMapHead()+'</div><div class="fm">'+fullMapLegend()+'</div>'+nav(null,['map-close',null,'Close'])))return false;
+  panel.classList.add('fmleg');return true}
+onAct('map-',(a,arg)=>{if(a==='map-close'&&(G.mode==='fullmap'||G.mode==='maplegend'))closeOver();else if(a==='map-zoom')fullMapZoom(arg==='in'?1:-1)});
 // the minimap's place on the screen, in game px, as render.js drawWorld draws it (the same size at any map zoom), and whether
 // point p (input.js toCanvas) is on it
 function fullMapMiniRect(){return worldMiniRect()}// (the minimap's own rectangle: gfx/render.js)
-function fullMapHit(p){const r=fullMapMiniRect();return p.x>=r.x-1&&p.y>=r.y-1&&p.x<r.x+r.w+1&&p.y<r.y+r.h+1}
+function fullMapHit(p){if(MapCam.afar)return false;const r=fullMapMiniRect();return p.x>=r.x-1&&p.y>=r.y-1&&p.x<r.x+r.w+1&&p.y<r.y+r.h+1}
 // + and − zoom while it is open
 window.addEventListener('keydown',e=>{if(G.mode!=='fullmap'||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;const k=keyOf(e);if(k==='='||k==='+'||k==='-'){e.preventDefault();fullMapZoom(k==='-'?-1:1)}});

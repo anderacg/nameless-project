@@ -21,7 +21,7 @@ try{
  // registers in them, and the world's day and frame run in the order the loop called them by hand (the shared Math.random: the
  // world fingerprints, tests/worldprint.js, hold it)
  {const w0=order.findIndex(s=>s.startsWith('world/')),day='estate guards,band,realms,patrols,relations,crown,monsters,invasion,sites,goblins,outposts,herds,sieges,lands,economy,estates,caravans,ships,companions,wounded,chieftains,prisons,hosts,refugees,caravan upkeep,fiefs,quests,trainers,army ranks,deadlines,questbook,autosave,incidents,carcasses,gatherings',
-   frame='escape stamina,tracks,travel awareness,stay,capture,raids,lands,march guides,company rules,hunt leads,march,supply,sites,road,fights,ships,parties,patrols,land defence,patrol moves,monsters,herds,refugees,folk,camp folk,carcasses,town folk,hunters,march formations,gate file,outpost watch,site residents,auto reinforce,survival guidance,campaign guidance,arrival';
+   frame='escape stamina,tracks,travel awareness,stay,capture,raids,lands,march guides,company rules,hunt leads,march,supply,sites,road,fights,ships,parties,patrols,land defence,patrol moves,monsters,herds,refugees,folk,camp folk,carcasses,town folk,wall watch,hunters,march formations,gate file,outpost watch,site residents,auto reinforce,survival guidance,campaign guidance,arrival';
   ok(order.indexOf('core/systems.js')>=dataFirst&&order.indexOf('core/saves.js')>=dataFirst&&order.indexOf('core/systems.js')<w0&&order.indexOf('core/saves.js')<order.indexOf('core/save.js'),'the registries load after the data, before the systems');
   ok(t.Systems.names('day').join()===day,'the day, in its order: '+t.Systems.names('day').join(', '));
   ok(t.Systems.names('frame').join()===frame,'the frame, in its order: '+t.Systems.names('frame').join(', '))}
@@ -86,7 +86,9 @@ try{
  // ---- monsters are data; the dragon is a mythic one
  t.act('begin','soldier');G.quietEvents=true;
  ok((0,eval)('typeof W.dragon')==='undefined'&&(0,eval)('typeof updateDragon')==='undefined'&&t.MONSTERS.dragon.mythic,'no dragon special case: it is MONSTERS.dragon, with mythic rules');
- W.monsters=[];W.mythic={dragon:{back:G.day}};t.mythicDay();const D=t.mythicOf('dragon')||(t.mythicDay(),t.mythicOf('dragon'));
+ // (its lair is drawn at random, 160 draws a day: about one day in twenty finds none (measured, 280 of 300), and the game tries
+ // again two days on. Here: six days)
+ W.monsters=[];let D=null;for(let k=0;k<6&&!D;k++){W.mythic={dragon:{back:G.day}};t.mythicDay();D=t.mythicOf('dragon')}
  ok(D&&D.id==='dragon','it appears on its day ('+(D?'near '+t.nearestOf(D,t.TOWNS).name:'not yet')+')');
  const g0=P.gold,r0=P.renown;G.mode='world';G.modal=false;t.startMonster(D);t.concludeEncounter(true,{},1,true,['dragon']);
  ok(!W.monsters.includes(D)&&P.gold>=g0+t.MONSTERS.dragon.mythic.hoard.gold&&P.renown>=r0+t.MONSTERS.dragon.mythic.hoard.renown,'slaying it pays its hoard ('+(P.gold-g0)+' gold)');

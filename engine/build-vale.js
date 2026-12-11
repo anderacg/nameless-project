@@ -24,11 +24,11 @@
 // its castles a lighthouse on the walls. The desert: whitewash under flat white roofs and awnings.
 // Banners and civic accents are the culture's today; the owner's colour (a captured fort's new banners) waits for stage 3's spec.
 (function(PX){
-  const {house,dormer,shed,stilts,piece,made,prop:P,stable}=PX.planKit;
+  const {house,dormer,shed,stilts,piece,made,prop:P,stable,detail:DK}=PX.planKit,{Detail,BUILD_DETAIL:BD}=DK;
 
   /* the dressing every Vale and League plan gets last (types and clusters, idempotent): its decals by its look (blue doors, its
      sign), its pitched roofs by its look (rise: lower or steeper; eave: deeper), flat behind a parapet where its look is flat (the
-     desert), chimneys cut down there */
+     desert), chimneys cut down there; then the detail kit's finish (look.detail: roof colours, framing, windows, doors, signs) */
   function dress(Q,o){const L=o.look,map=L.decals||{},boxes={};
     for(const dc of Q.decals)if(map[dc.kind])dc.kind=map[dc.kind];
     for(const p of Q.parts)if(p.k==='box')boxes[p.name]=p;
@@ -36,7 +36,7 @@
       if(L.flat){Object.assign(p,{form:'flat',parapet:1,merlons:false,mat:L.flatMat||'mud'});continue}
       if(p.form!=='vault'){p.rise=Math.max(3,Math.round(p.rise*(L.rise||1)));if(L.eave){p.o=(p.o==null?1:p.o)+L.eave;if(p.ov!=null)p.ov+=L.eave}}}
     for(const p of Q.parts)if(p.k==='chimney'&&!p.dr){p.dr=1;if(L.flat)p.z=[p.z[0],Math.min(p.z[1],p.z[0]+5)];else if(L.eave||(L.rise||1)>1)p.z=[p.z[0],p.z[1]+3]}
-    return Q}
+    return Detail.finish(Q,o)}
 
   /* the small pieces (plan px; n names the parts) */
   // a chimney of the culture's (the Vale's brick)
@@ -73,38 +73,57 @@
   /* a house's yard by its look (look.yard): before its front (at v, across w round c, the door at du): a fenced garden, its beds
      either side of the path and a gate at the door (the Vale's neat fences); shade (the desert: an awning over the door, water
      jars); woodstore (the frost: a covered wood store); porch (the forest: a raised porch, a woodpile); terrace (the hills: a low
-     stone wall, the beds behind it); nets (the coast) */
-  function yard(Q,o,c,du,v,w){const L=o.look,k=L.yard||'garden',f=v+6,a=w/2,d=o.d;
+     stone wall, the beds behind it); nets (the coast). D (the detail kit's Detail): its beds now and then flowers, its fence a
+     clipped hedge where the look has hedges */
+  function yard(Q,o,c,du,v,w,D){const L=o.look,k=L.yard||'garden',f=v+6,a=w/2,d=o.d,on=D&&D.on,bm=on&&D.d.chance(BD.dress.bed)?'flower':'crop';
     if(k==='shade'){awning(Q,'aw',c+du-4.5,c+du+4.5,v,10,d.pick(L.awnings));const s=du>0?-1:1;jar(Q,'j0',c+du+s*8,v+2.5);if(d.chance(.6))jar(Q,'j1',c+du+s*10.5,v+1.5);return}
     if(k==='woodstore'){const s=du>0?-1:1,u=c+s*(a-5);Q.box('ws',[u-4.5,u+4.5],[v,v+4],[6,7],'plank',{thin:true});Q.roof('ws','shed','u',2,o.roofMat,{o:1,ov:0});Q.prop('woodpile',[u,v+1.8],0,1.5);
       for(const x of [u-4.5,u+3])Q.box('wp'+x,[x,x+1.5],[v+2.5,v+4],[0,6],'timber',{top:true});return}
     if(k==='porch'){Q.box('pc',[c+du-5,c+du+5],[v,v+3.5],[0,1.5],'plank',{top:true});Q.prop('woodpile',[c+(du>0?-a+4:a-4),v+2.5],0,1.4);return}
     if(k==='nets'){Q.prop('nets',[c+(du>0?-a+4:a-4),v+3],0,1.6);Q.prop('barrel',[c+(du>0?-a+9:a-9),v+2.5],0,1.4);return}
     if(k==='terrace')for(const [n,u0,u1] of [['t0',-a-1,du-3],['t1',du+3,a+1]]){if(u1-u0>2)Q.box(n,[c+u0,c+u1],[f-1,f+.5],[0,2],'stone',{top:true,topMat:'moss'})}
+    else if(on&&D.L.hedges&&D.d.chance(BD.dress.hedge)){const k0=Q.parts.length;if(du-3>-a)DK.hedge(Q,'hg',[[c-a,f],[c+du-3,f]],o.seed);if(du+3<a)DK.hedge(Q,'hh',[[c+du+3,f],[c+a,f]],o.seed+5);
+      DK.free(Q,k0,'hg');Q.fence([[c-a,f],[c+a,f]],[[c+du-3,c+du+3,0]],4,'plank');Q.parts[Q.parts.length-1].stand=true}// (the fence it took the place of, for the fit)
     else Q.fence([[c-a,f],[c+a,f]],[[c+du-3,c+du+3,0]],4,'plank');
-    for(const [u0,u1] of [[-a+1,du-4],[du+4,a-1]])if(u1-u0>=3)Q.bed([c+u0,c+u1],[v+1.5,f-1],'crop')}
+    for(const [u0,u1] of [[-a+1,du-4],[du+4,a-1]])if(u1-u0>=3)Q.bed([c+u0,c+u1],[v+1.5,f-1],bm)}
+
+  /* beside a house (the detail kit; the owner's reference: no house on bare grass), on its side s (1 its right, -1 its left) from its
+     wall at u0 out toward its cell's edge, v0..v1 as deep as its walls: in a town now and then a shop's barrels and crates, else a
+     garden plot, its rows of crops or flowers in a fence or a hedge. sideOf: the side away from its front door */
+  function beside(Q,D,s,u0,v0,v1){const a=u0+1,b=Math.min(Q.cell/2-2,u0+8);if(!D.on||b-a<4)return;const [x0,x1]=s>0?[a,b]:[-b,-a];
+    if(D.rank&&D.d.chance(BD.dress.goods))DK.goods(Q,D,[(x0+x1)/2-1,v0+3],3);else DK.garden(Q,D,'gd',x0,x1,v0,v1)}
+  const sideOf=Q=>{const dc=Q.decals.find(d=>/^Door/.test(d.kind)&&/\.S$/.test(d.wall));return dc&&dc.at>.5?-1:1};
 
   /* the Vale's plans (the League builds on them where it has none of its own): each reads its look, so the League's teal doors,
      low roofs and white walls come through them */
   const V={
     // a cottage: plaster under timber framing, a tile roof (now and then thatch, as the country's), a brick chimney, the blue door
     // and blue shutters, the Crown's shield in a front gable or an end one; its fenced front garden (its climate's yard); a dormer, a
-    // window in the gable at better levels; on stilts in the swamp
+    // window in the gable at better levels; on stilts in the swamp. The detail kit's (2026-12-09): a cross-gable to the street on
+    // the side away from its door (else a dormer), a hood over its door, flowers or a hedge in its garden, a plot beside it
     cottage(Q,o){const d=o.d,lv=o.lv,L=o.look,w=d.pick([18,20]),dd=16,form=d.pick(L.forms),dw=Q.home('cottage','home',lv>=3?2:1),roof=d.chance(.3)?o.roofMat:L.roof;
       Q.lift=o.stilts?4:0;const door=d.pick([.3,.5,.7]),h=house(Q,{w,d:dd,form,dw,door,roof,chim:false,pick:lv>=2?['WinF',L.win]:[L.win,'Win']});
       chimney(Q,form==='front'?[w/2-3,-dd/2+3]:[w/2-4,-1],h.z-1,h.z+h.rise+2);
       if(form==='front')Q.dec('h.S',L.plaque,.5,h.z+1,true);else if(form==='gable')Q.dec('h.E',L.plaque,.5,h.z+1,true);
-      if(lv>=3&&form==='gable')dormer(Q,'dm',h.u,h.v,h.z,d.pick([-4,4]));stilts(Q,h.u,h.v);Q.lift=0;if(!o.bare)yard(Q,o,0,(door-.5)*w,dd/2,w)},
+      if(lv>=3&&form==='gable')dormer(Q,'dm',h.u,h.v,h.z,d.pick([-4,4]));const D=new Detail(o),s=door<.5?1:-1;
+      if(D.on&&!o.stilts){if(form==='gable'&&door!==.5&&D.may('gable'))DK.crossGable(Q,'xg',h,s*(w/2-5),8,{roof});else if(form==='gable'&&lv<3&&D.may('dormer'))DK.dormer(Q,'dk',h,s*4);
+        if(D.may('porch'))DK.porch(Q,'pr',(door-.5)*w,dd/2,9);if(!o.bare&&!L.flat)beside(Q,D,s,w/2,-dd/2,dd/2)}
+      stilts(Q,h.u,h.v);Q.lift=0;if(!o.bare)yard(Q,o,0,(door-.5)*w,dd/2,w,D)},
     // a townhouse: a pale stone ground floor, the upper of framed plaster jettied over it, its gable to the street or along it; the
     // blue door, a royal banner beside it or the shield in the street gable; a brick chimney
     // (its roof steep, look.townRise px over its 8 px half span either way it lies (the owner, 2026-11-21, a townhouse end on in a hamlet:
     //  "check why one of the house roof seem flat": a roof along its front rose 6, 37 degrees, and end on its far gable was a low
     //  flat-topped hump))
+    // (the detail kit's: the joists' ends under its jetty, a roof along the street a gabled wing on the jetty (else a dormer), a hood
+    // over its door, beside it a garden plot or a shop's goods)
     townhouse(Q,o){const d=o.d,L=o.look,K=L.townhouse,w=16,dd=14,dw=Q.home('townhouse','home',2),front=d.chance(.6),wall=K.upper||o.wall,lo=K.lower||'stone';
       Q.box('lo',[-w/2,w/2],[-dd/2,dd/2],[0,11],lo,{dw});Q.box('h',[-w/2,w/2],[-dd/2-1,dd/2+1],[11,18],wall,{dw,frame:L.frame});
       Q.roof('h','gable',front?'v':'u',L.townRise,o.roofMat,{lip:1,ov:1});chimney(Q,[w/2-3,-dd/2+3],16,18+L.townRise);
       const da=d.pick([.28,.72]);Q.dec('lo.S',L.door,da);Q.dec('lo.S',front?L.win:L.banner,1-da,front?3:2);Q.dec('h.S',L.win,.25,1);Q.dec('h.S',L.win,.75,1);if(front)Q.dec('h.S',L.plaque,.5,8,true);
-      Q.dec('lo.N',L.door,.5);Q.dec('h.N',L.win,.5,1);for(const k of ['E','W'])for(const a of [.3,.7]){Q.dec('h.'+k,'Win',a,1);Q.dec('lo.'+k,'Win',a,3)}},
+      Q.dec('lo.N',L.door,.5);Q.dec('h.N',L.win,.5,1);for(const k of ['E','W'])for(const a of [.3,.7]){Q.dec('h.'+k,'Win',a,1);Q.dec('lo.'+k,'Win',a,3)}
+      const D=new Detail(o);if(!D.on)return;const du=(da-.5)*w,s=da<.5?1:-1,h={u:[-w/2,w/2],v:[-dd/2-1,dd/2+1],z:18,rise:L.townRise};DK.joists(Q,'lo.S',11);
+      if(!front&&D.may('gable'))DK.crossGable(Q,'xg',h,s*4,7,{z0:11});else if(!front&&D.may('dormer'))DK.dormer(Q,'dk',h,s*3);
+      if(D.may('porch'))DK.porch(Q,'pr',du,dd/2,9);if(!L.flat)beside(Q,D,s,w/2,-dd/2,dd/2)},
     // a fisher's hut (the coast): limewashed under a low roof, storm shutters, its net on a rack, a boat drawn up before it
     fisherhut(Q,o){const L=o.look,w=16,dd=14,dw=Q.home('fisherhut');Q.lift=o.stilts?4:0;
       const h=house(Q,{w,d:dd,z:11,wall:L.flat?o.wall:'whitewash',frame:null,rise:5,roof:L.roof,dw,door:.3,chim:false,wins:1});stilts(Q,h.u,h.v);Q.lift=0;
@@ -184,7 +203,8 @@
     // (benches, a trough, barrels) with a stable shed at its back
     tavern(Q,o){const d=o.d,L=o.look,dw=Q.home('tavern','inn',2),hip=d.chance(.5);
       const h=house(Q,{w:32,d:18,c:[-12,9],st:2,form:hip?'hip':'gable',rise:9,dw,door:.5,doorKind:L.door2,wins:4,chim:false,pick:['WinF',L.win]});chimney(Q,[-24,8],18,31);chimney(Q,[0,8],18,30);
-      Q.dec('h.S',L.sign,.64,11);Q.dec('h.S','Lamp',.38,8);if(!hip){dormer(Q,'d1',h.u,h.v,h.z,-19);dormer(Q,'d2',h.u,h.v,h.z,-5)}
+      // (the detail kit's: a gabled wing to the street at its west end, in place of the dormer there)
+      const D=new Detail(o),xg=D.on&&D.may('gable');if(xg)DK.crossGable(Q,'xg',h,-23,8);Q.dec('h.S',L.sign,.64,11);Q.dec('h.S','Lamp',.38,8);if(!hip){if(!xg)dormer(Q,'d1',h.u,h.v,h.z,-19);dormer(Q,'d2',h.u,h.v,h.z,-5)}
       awning(Q,'aw',-28,-17,18,9,d.pick(L.awnings),3);
       house(Q,{n:'bw',w:16,d:14,c:[-20,-8],z:12,dw,door:.5,wins:1,chim:false});
       Q.fence([[8,18],[28,18],[28,-14]],[[14,20,0]],3);shed(Q,'sh',[18,-19],16,10,9,o.roofMat);
@@ -227,7 +247,8 @@
       if(L.flat)made(C,[27,22],0,Q=>palm(Q,'pm',0,0,10,C.spec.seed|0))},
     // an inn: its house of two storeys on the street (the sign on its bracket, a lantern, a striped awning), the stable across the
     // yard, a well, a cart, a trough
-    inn(C){const L=C.o.look;made(C,[-14,18],0,Q=>{const dw=Q.home('inn','inn',2);house(Q,{w:30,d:14,st:2,form:'hip',rise:8,dw,door:.5,doorKind:L.door2,wins:3,chim:false,pick:['WinF',L.win]});
+    inn(C){const L=C.o.look;made(C,[-14,18],0,Q=>{const dw=Q.home('inn','inn',2),h=house(Q,{w:30,d:14,st:2,form:'hip',rise:8,dw,door:.5,doorKind:L.door2,wins:3,chim:false,pick:['WinF',L.win]});
+        const D=new Detail(Q.o);if(D.on&&D.may('gable'))DK.crossGable(Q,'xg',h,-10,8);// (the detail kit's: a gabled wing to the yard)
         chimney(Q,[10,-2],18,29);Q.dec('h.S',L.sign,.68,10);Q.dec('h.S','Lamp',.34,7);awning(Q,'aw',-14,-6,7,9,C.d.pick(L.awnings),3)});
       stable(C,[16,-20],0);piece(C,'well',[-22,-14],0);piece(C,'cart',[22,4],0);P(C,'trough',[-4,-6])},
     // a market: stalls under the culture's awnings round a square, its fountain and the civic marker; carts, crates and casks
@@ -249,7 +270,9 @@
     cottage(Q,o){const d=o.d,L=o.look,w=16,dd=14,dw=Q.home('cottage','home',2),form=d.pick(['hip','hip','gable']),door=d.pick([.3,.7]);Q.lift=o.stilts?4:0;
       const h=house(Q,{w,d:dd,st:2,form,rise:7,dw,door,chim:false,wins:2,roof:L.roof,pick:[L.win]});chimney(Q,[door<.5?w/2-3:-w/2+3,-dd/2+3],18,26);
       if(d.chance(.6))balcony(Q,'bc',-w/2+1,w/2-1,dd/2,12,L.trim);else Q.prop('washing',[(door<.5?1:-1)*(w/2+1),dd/2+3],1,1.4);stilts(Q,h.u,h.v);Q.lift=0;
-      if(!o.bare&&L.flat)yard(Q,o,0,(door-.5)*w,dd/2,w);else if(!o.bare)Q.prop(d.pick(['barrel','crate']),[(door<.5?-1:1)*-(w/2-2),dd/2+2.5],0,1.4)},
+      if(!o.bare&&L.flat)yard(Q,o,0,(door-.5)*w,dd/2,w);else if(!o.bare)Q.prop(d.pick(['barrel','crate']),[(door<.5?-1:1)*-(w/2-2),dd/2+2.5],0,1.4);
+      // (the detail kit's: a hood over its door, beside it a garden plot or a shop's goods)
+      const D=new Detail(o);if(D.on&&!o.stilts){if(D.may('porch'))DK.porch(Q,'pr',(door-.5)*w,dd/2,9);if(!o.bare&&!L.flat)beside(Q,D,door<.5?1:-1,w/2,-dd/2,dd/2)}},
     // a townhouse: three storeys narrow and tall, a low hip, a balcony on the middle floor, a shop's arch beside the door
     // (2026-11-08, as the Vale's: in three looks, by its dice) or two storeys with its gable to the street, a shop's arch and its
     // striped awning, shutters and a planter; or three under a hip with a little belvedere on the roof, a balcony and its lantern
@@ -303,6 +326,8 @@
   const lighthouse=(Q,n,c,z)=>{Q.round(n,c,4.5,[0,z],'whitewash',null);Q.round(n+'b',c,4.8,[Math.round(z*.55),Math.round(z*.55)+2],'leagueTeal',null);
     Q.round(n+'g',c,6,[z,z+1],'stone',{form:'lid',mat:'plank'});Q.round(n+'l',c,3,[z+1,z+5],'glass',{form:'cone',rise:4,mat:'leagueTeal',o:1})};
   const swapTower=(Q,name,c,z)=>{if(!Q.parts.some(p=>p.name===name))return;Q.parts=Q.parts.filter(p=>p.name!==name);Q.decals=Q.decals.filter(d=>!d.wall.startsWith(name+'.'));lighthouse(Q,'lh',c,z)};
+  // (the League's townhouse with the detail kit's plot or goods beside it, away from its door)
+  const lth=LG.townhouse;LG.townhouse=(Q,o)=>{lth(Q,o);const D=new Detail(o);if(D.on&&!o.stilts&&!o.look.flat)beside(Q,D,sideOf(Q),7,-7,7)};
   LG.keep=(Q,o,base)=>{V.keep(Q,o,base);swapTower(Q,'tSW',[-25,24],22)};
   LG.citadel=(Q,o,base)=>{V.citadel(Q,o,base);const k=o.capital?2:1;swapTower(Q,'pt1',[17*k,-17*k],Math.round(30*(o.capital?1.6:1)))};
 
@@ -355,6 +380,8 @@
     DoorCargoLeague:['ttttttttt','t~@~t~@~t','t~@~t~@~t','t~@~t~@~t','ttttttttt','t~@~t~@~t','t~@~t~@~t','t~@~t~@~t','t~@~t~@~t','ppppppppp'],
     WinLeague:['.llll.','~tGgt~','@tggt@','~tggt~','.tttt.'],BannerLeague:['ttttt','~~~~~','~***~','~~~~~','~***~','~~~~~','@~@~@','@.@.@'],
     PlaqueLeague:['~~*~~','~***~','~~*~~','*~*~*','~***~','~~~~~'],SignFish:['tttttt.','.....t.','.~~~..~','~*~~~~~','.~~~..~'],VentLeague:['lllll','l###l','lllll','l#o#l','lllll']};
+  // (the detail kit's windows and door in the Crown's blue and the League's teal: WinValeS (shutters), WinValeB (and a flower box), DoorValeK, ...League...)
+  const kv=DK.decals('Vale','=','+'),kl=DK.decals('League','~','@');Object.assign(decals,kv.decals,kl.decals);const fine=Object.assign({},kv.fine,kl.fine);
 
   PX.registerBuildStyle('vale',{
     // the style table (buildmodels.js LOOK0 its shape), and the Vale's own say for its plans: its decals swapped in for the
@@ -368,6 +395,13 @@
       village:{form:'gable',rise:10,door:'DoorVale2',chim:[8,-16],goods:['hay','barrel']},
       decals:{Door:'DoorVale',Door2:'DoorVale2',WinS:'WinVale',Sign:'SignVale'},door2:'DoorVale2',banner:'BannerVale',plaque:'ShieldVale',sign:'SignVale',chimney:'valeBrick',
       awnings:['awningB','awningB','awning'],tents:['canvas','canvasB','canvas'],yard:'garden',green:'wheat',barnWall:'daub',shed:'plank',rise:1,eave:0,flat:false,flatMat:'mud',
+      // the detail kit's say (buildmodels.js PX.detailKit; doc/BUILDINGS_DESIGN.md): the roofs' colours by rank (the country's tile
+      // and red tile, thatch and brown thatch; a town's slate among them; a city's slate first), the plaster white or cream, the daub
+      // or ochre; framed houses of two storeys jettied, a chimney on most; the kit's windows and door in the Crown's blue, the shops'
+      // signs, hedges for some gardens' fences
+      detail:{roofs:[{tile:['','red'],thatch:['','brown']},{tile:['','red','slate'],thatch:['','brown']},{tile:['slate','','red'],thatch:['brown','']}],
+        walls:{whitewash:['','cream'],daub:['','ochre']},jetty:true,chimneys:true,
+        win:{from:['WinVale'],prefix:'WinVale'},door:['DoorVale','DoorValeK'],signs:{tavern:'KitSignMug',smithy:'KitSignAnvil',warehouse:'KitSignCrate',granary:'KitSignSheaf',stall:'KitSignBread'},hedges:true},
       // the climates: the desert (adobe and sun-bleached plaster, flat roofs behind parapets, shade awnings, jars and palms; castle
       // towers flat), the swamp (daub and plank, stilts by the spec), the frost frontier (stone, steeper roofs, deeper eaves, a covered
       // wood store); and, when the game passes them as env, the forest march, the highland and the coast
@@ -381,7 +415,7 @@
     textures:{valeBrick:'stone',leagueStone:'stone'},
     materials:{valeBlue:['#86a8f0','#4068c8','#2c4a98','#1e2e62'],valeBrick:['#d88068','#b04e3c','#803630','#52262a'],valeClay:['#f0b07a','#cc7c4c','#9a5638','#643a2c'],
       leagueTeal:['#86e6d6','#36b4a6','#22827c','#18504e'],leagueStone:['#fcf9f0','#e6e0d2','#bcb4a6','#827a70']},// (the League's white walls: defmodels.js)
-    letters,decals});
+    letters,decals,fine});
   // the Salt League: the Vale's plans where it has none of its own, its look over the Vale's
   PX.registerBuildStyle('league',{from:'vale',
     look:{people:'human',roof:'tile',rural:null,walls:['whitewash','whitewash','daub'],frame:null,trim:'leagueTeal',accent:'awningB',
@@ -389,6 +423,10 @@
       village:{form:'hip',rise:8,wall:'whitewash',door:'DoorLeague2',chim:false,goods:['nets','barrel']},
       decals:{Door:'DoorLeague',Door2:'DoorLeague2',WinS:'WinLeague',Sign:'SignFish',DoorVale:'DoorLeague',DoorVale2:'DoorLeague2',WinVale:'WinLeague'},door2:'DoorLeague2',
       banner:'BannerLeague',plaque:'PlaqueLeague',sign:'SignFish',chimney:'stone',awnings:['awningB','awning','awningB'],tents:['canvasB','canvas','linen'],yard:'nets',green:'harbour',barnWall:'plank',rise:.6,eave:0,
+      // (the kit's: red and pale clay tiles, its whitewash white, rose, ochre or cream, a chimney on most, no jetties; its windows and
+      // door in teal; its own fish sign kept on its taverns)
+      detail:{roofs:[{tile:['','clay']},{tile:['','clay','red']},{tile:['clay','','red']}],walls:{whitewash:['','rose','ochre','cream']},jetty:false,chimneys:true,
+        win:{from:['WinLeague'],prefix:'WinLeague'},door:['DoorLeague','DoorLeagueK'],signs:{smithy:'KitSignAnvil',warehouse:'KitSignCrate',granary:'KitSignBarrel',stall:'KitSignBread'},hedges:false},
       desert:{wall:null,walls:['whitewash'],flat:true,flatMat:'adobe',cones:false,yard:'shade'},swamp:{},frost:{rise:1,eave:1,yard:'woodstore'},
       forest:{},highland:{},coast:{}},
     own:{types:{}},

@@ -4,17 +4,27 @@
 // fight is fought at the holding, on the map's own picture, its field the map's window round the ring; the ring laid on the
 // field's cells (a walk raised, sheer but at its stairs and your ladders; its gates shut till broken); the defenders posted;
 // the wall's rules asked of the ring (the ram, the ladders, a stretch brought down, the banner); what falls falls on the map's
-// picture at once and is noted on the holding; a breach not yet mended is open when it is stormed again. RING_FIGHT.on false:
-// the wall across a field of its own, as before.
+// picture at once and is noted on the holding; a breach not yet mended is open when it is stormed again. The one siege battle (the
+// owner, 2026-12-10: "make sure that the seige is only have one battle version"): the wall's own rules once checked on a straight
+// wall's field (tests/siegewalls.js, tests/settlementsiege.js) checked here: the engines by the siege's day and their stones, the
+// mangonel, a ladder thrown down and raised, pitch on the ram's crew, a mantlet's cover, the standard taken by holding it, your
+// captain at the breach and inside the wall, no ram before it is built; what an assault leaves told, saved and mended. A raid on a
+// village and RING_FIGHT.on false: the open field.
 Kit.suite(({ok,info})=>{
- const t=T,G=t.G,P=t.P,X=t.RING_FIGHT,SW=t.SIEGE_WALL,keep=[t.TOWN_WALL.on,SW.on,t.FIELD_SIZES.on,t.SETTLEMENT.siege,t.TERRAIN.on,X.on],B=()=>t.B;
- const set=([a,b,c,d,e,f])=>{t.TOWN_WALL.on=a;SW.on=b;t.FIELD_SIZES.on=c;t.SETTLEMENT.siege=d;t.TERRAIN.on=e;X.on=f};
+ const t=T,G=t.G,P=t.P,X=t.RING_FIGHT,SW=t.SIEGE_WALL,keep=[t.TOWN_WALL.on,t.FIELD_SIZES.on,t.TERRAIN.on,X.on],B=()=>t.B;
+ const set=([a,c,e,f])=>{t.TOWN_WALL.on=a;t.FIELD_SIZES.on=c;t.TERRAIN.on=e;X.on=f};
  try{
-  set([true,true,true,true,true,true]);Kit.begin('soldier',1);Kit.clear();Kit.world();{const r=t.partyRoster(P);r.add('hum_foot',8);r.add('archer',4)}t.Router.holdings();
-  const h=t.TOWNS.find(z=>z.owner&&z.owner!=='player'&&z.walled()&&t.wallOf(z)>=2&&t.TownWall.of(z)&&t.TownWall.of(z).plan.gates.some(g=>g.side==='S')),ring=t.TownWall.of(h),p=ring.plan,S=p.S;
+  set([true,true,true,true]);Kit.begin('soldier',1);Kit.clear();Kit.world();{const r=t.partyRoster(P);r.add('hum_foot',8);r.add('archer',4)}t.Router.holdings();
+  // (the first ring, of no plan's first, whose garrison stands on its south walk as well as its towers' tops when stormed from the
+  // south: walls never on water (the owner, 2026-12-10: "wall should never cross the rivers") moved Ashford, the one these checks
+  // were written on, to dry ground and a plan)
+  const hs=t.TOWNS.filter(z=>z.owner&&z.owner!=='player'&&z.walled()&&t.wallOf(z)>=2&&t.TownWall.of(z)&&t.TownWall.of(z).plan.gates.some(g=>g.side==='S')).sort((a,c)=>!!t.TownWall.of(a).plan.plan-!!t.TownWall.of(c).plan.plan);
+  const south=z=>{const q=t.TownWall.of(z).plan,g=q.gates.find(o=>o.side==='S'),[x,y]=q.px(g.x+g.w/2,g.y+g.h/2);t.Timed.of(P,'hostile').extend(z.owner,60);Kit.world();Kit.goTo(x,y+56);P.siege={town:z.name,days:9};G.bes=z;G.mode='besiege';t.startAssault(z,'siege');Kit.engage();
+    const w=B().works,n=B().units.filter(u=>u.team!==0&&u.hp>0&&w.K[w.half(u.x,u.y)]===1&&w.secs[w.secOf[w.half(u.x,u.y)]].side==='S').length;t.B=null;t.fieldDone();P.siege=null;Kit.world();return n>0};
+  const h=hs.find(south)||hs[0],ring=t.TownWall.of(h),p=ring.plan,S=p.S;
   t.Timed.of(P,'hostile').extend(h.owner,60);
   const gs=p.gates.find(g=>g.side==='S'),[gx,gy]=p.px(gs.x+gs.w/2,gs.y+gs.h/2);
-  const assault=()=>{Kit.world();Kit.goTo(gx,gy+56);P.siege={town:h.name,days:9};G.bes=h;G.mode='besiege';t.startAssault(h,'siege');Kit.engage();return B()};
+  const assault=(days=9)=>{Kit.world();Kit.goTo(gx,gy+56);P.siege={town:h.name,days};G.bes=h;G.mode='besiege';t.startAssault(h,'siege');Kit.engage();return B()};
   const done=()=>{t.B=null;t.fieldDone();P.siege=null;Kit.world()};
   // ---- the fight is on the map, at the ring
   let b=assault(),w=b.works,a=b.world,T2=b.terrain,cs=T2.cs;
@@ -82,28 +92,65 @@ Kit.suite(({ok,info})=>{
   {b.auto=true;const Cm=t.Commander.of(0),N=Cm.groups(),rp=w.ramPoint(),feet=w.lad.map(l=>w.ladFoot(l,t.SIEGE_AI.foot*w.k));for(const id of N.inf||[]){const g=b.groups[id];g.tgt=null}Cm.siege(N);
    const at=(N.inf||[]).map(id=>b.groups[id]).filter(g=>t.grpUnits(g.id).some(u=>u.hp>0&&!u.s.range)),toRam=at.filter(g=>Math.hypot(g.ax-rp.x,g.ay-rp.y)<6).length,toLad=at.filter(g=>g.hasTarget||feet.some(f=>Math.hypot(g.ax-f.x,g.ay-f.y)<6)).length;
    ok(at.length>0&&toRam>=1&&toRam+toLad===at.length,'its attacker\'s captains order by the ring\'s own ways: '+toRam+' of '+at.length+' foot groups to the ram, '+toLad+' to the ladders');b.auto=false}
+  // ---- the fight at the wall (SIEGE_FIGHT): a ladder thrown down and raised again, pitch on the ram's crew, a mantlet's cover
+  {const F=t.SIEGE_FIGHT,D=F.ladder,odds0=D.odds,k=w.k,l=w.lad.find(q=>q.up),tx=l.x-l.nx*w.inset,ty=l.y-l.ny*w.inset,def=b.units.find(u=>u.team!==0&&u.hp>0&&w.high(u.x,u.y)),me=b.units.find(u=>u.team===0&&u.hp>0&&!u.hero&&!u.s.range),keep=new Map(b.units.map(u=>[u,[u.x,u.y]]));
+   try{D.odds=1;for(const u of b.units)if(u!==def&&u!==me&&(Math.hypot(u.x-tx,u.y-ty)<D.reach*k+8||Math.hypot(u.x-l.x,u.y-l.y)<D.foot*k+8)){u.x=w.you.x;u.y=w.you.y}
+    def.x=tx;def.y=ty;const f=w.ladFoot(l,6*k);me.x=f.x;me.y=f.y;const hp0=me.hp;l.look=0;w.ladderStep(.01);
+    ok(w.high(tx,ty)&&!l.up&&me.hp<hp0,'a defender at a ladder\'s top, none of yours up there and one at its foot: he throws it down, your man by it hurt ('+Math.round(hp0)+' → '+Math.round(me.hp)+')');
+    def.x=w.you.x;def.y=w.you.y;const f2=w.ladFoot(l,D.foot*k*.5);me.x=f2.x;me.y=f2.y;w.ladderStep(D.raise*.5);const half=l.up;w.ladderStep(D.raise*.5+.01);
+    ok(!half&&l.up,'your foot at its foot raise it again after '+D.raise+' s, not at once')}finally{D.odds=odds0;for(const [u,[x,y]] of keep){u.x=x;u.y=y}}
+   const P2=F.pitch,g=w.gateBy(w.you,true),rp=w.ramPoint(g),crew=b.units.filter(u=>u.team===0&&u.hp>0&&!u.hero&&!u.s.range).slice(0,3),h0=crew.map(u=>u.hp);for(const u of crew){u.x=rp.x;u.y=rp.y}
+   g.ramT=b.t;g.pitchCool=.001;w.pitchStep(.01);const h1=crew.map(u=>u.hp);w.pitchStep(.01);
+   ok(w.ram&&!g.open&&crew.every((u,i)=>h1[i]<h0[i]&&u.hp===h1[i])&&g.pitchCool>=P2.every[0]-.02,'the ram at work: '+(w.kind==='stake'?'stones':'pitch')+' poured on its crew, every man of it hurt; then not for '+P2.every[0]+'-'+P2.every[1]+' s');
+   for(const [u,[x,y]] of keep){u.x=x;u.y=y}
+   const M=F.mantlet,clear=q=>![-6,M.back*k/2].some(d=>w.high(q.x+q.nx*d,q.y+q.ny*d)),m=w.mantlets.find(clear)||w.mantlets[0],u=me,ux=u.x,uy=u.y,wall={x:m.x-m.nx*100,y:m.y-m.ny*100,team:1},put=d=>{u.x=m.x+m.nx*d;u.y=m.y+m.ny*d};
+   put(M.back*k/2);const cv=w.cover(u,wall),bk=w.cover(u,{x:u.x+m.nx*60,y:u.y+m.ny*60,team:1});put(-6);const fr=w.cover(u,wall);u.x=ux;u.y=uy;info(w.mantlets.filter(q=>!clear(q)).length+' of '+w.mantlets.length+' mantlets stand against the wall-walk\'s cells');
+   ok(w.mantlets.length>=M.n[0]&&w.mantlets.length<=M.n[1]&&cv===M.cover&&bk===1&&fr===1,'your '+w.mantlets.length+' mantlets: behind one, a shot from the wall does '+M.cover+' of its harm; from behind, or before it, all of it ('+[cv,bk,fr].join(', ')+')')}
   {const u=b.units.find(q=>q.team!==0&&q.hp>0&&w.high(q.x,q.y)),me=b.units.find(q=>q.team===0&&q.hp>0);ok(w.cover(u,me)===SW.cover&&w.cover(me,u)===1,'a man on the walk takes '+w.cover(u,me)+' of a shot loosed below it; one below it all of it')}
   // ---- a stretch brought down: on the grid, on the map's picture, noted on the holding
   const key0=(t.TownWall.art(h,ring),p.art.key);
-  {for(const l of w.lad)w.throwDown(l);const s=w.mark(),n0=b.units.filter(u=>u.team!==0&&u.hp>0&&s.tiles.includes(w.half(u.x,u.y)));w.collapse(s);let up=0;for(const i of s.tiles)w.cells(i%S,(i/S)|0,c=>{if(w.up[c]||T2.lift[c])up++});const l=by(),sc=t.Scars.of(h);
-   ok(s.down&&!up&&isFinite(l)&&w.gapsOut(10).length===1,'a stretch of '+s.tiles.length+' half tiles brought down: its cells the ground\'s again, a way in by the breach with every ladder down ('+Math.round(l)+' px)');
+  {for(const l of w.lad)w.throwDown(l);const s=w.mark(),n0=b.units.filter(u=>u.team!==0&&u.hp>0&&s.tiles.includes(w.half(u.x,u.y))),i0=s.tiles[0],m0=w.mid(i0%S,(i0/S)|0),vic=n0[0]||b.units.find(u=>u.team!==0&&u.hp>0);if(!n0.length){vic.x=m0.x;vic.y=m0.y}const v0=vic.hp;w.collapse(s);let up=0;for(const i of s.tiles)w.cells(i%S,(i/S)|0,c=>{if(w.up[c]||T2.lift[c])up++});const l=by(),sc=t.Scars.of(h);
+   ok(s.down&&!up&&isFinite(l)&&w.gapsOut(10).length===1&&vic.hp<v0,'a stretch of '+s.tiles.length+' half tiles brought down: its cells the ground\'s again, a way in by the breach with every ladder down ('+Math.round(l)+' px); its men fall with it, hurt');
    t.TownWall.art(h,ring);ok(p.art.key!==key0&&p.art.skip.size>=s.tiles.length&&s.tiles.every(i=>p.art.skip.has(i))&&!!sc&&sc.holes===1&&s.w.every(q=>sc.at.includes(q)),'the map\'s own picture shows it down at once ('+p.art.skip.size+' half tiles of wall gone, rubble there); noted on the holding (its '+t.SIDE_N[sc.side]+' wall, '+sc.holes+' breach)');
-   ok(w.aimAt(w.secs.find(q=>!q.down).x,w.secs.find(q=>!q.down).y)===(w.engines.some(e=>e.hp>0))&&w.engines.length===t.siegeEngines(h),'your '+w.engines.length+' engines stand with your army; a click on a standing stretch is their mark')}
+   ok(w.aimAt(w.secs.find(q=>!q.down).x,w.secs.find(q=>!q.down).y)===(w.engines.some(e=>e.hp>0))&&w.engines.length===t.siegeEngines(h),'your '+w.engines.length+' engines stand with your army; a click on a standing stretch is their mark');
+   b.auto=true;const Cm=t.Commander.of(0),N=Cm.groups(),gaps=w.gapsOut(t.SIEGE_AI.foot*w.k);for(const id of N.inf||[])b.groups[id].tgt=null;Cm.siege(N);const sent=(N.inf||[]).filter(id=>{const g=b.groups[id];return g.hasTarget||gaps.some(q=>Math.hypot(g.ax-q.x,g.ay-q.y)<6)});b.auto=false;
+   ok(gaps.length===1&&sent.length>0,'your captain sends his foot at the breach ('+sent.length+' of '+(N.inf||[]).length+' groups)')}
+  // ---- the engines (SIEGE_ENGINE): yours by the siege's day, loosing at their mark; the defenders' mangonel on a tower
+  {const E=t.SIEGE_ENGINE,s0=P.siege,n=d=>{P.siege={town:h.name,days:d};return t.siegeEngines(h)};
+   ok(n(E.days-1)===0&&n(E.days)===1&&n(E.days+E.more)===2&&n(E.days+E.more*9)===E.most,'trebuchets by the siege\'s day: none before day '+E.days+', one more every '+E.more+', '+E.most+' at most');P.siege=s0;
+   ok(t.wallOf(h)>=E.def.lv?!!w.mangonel:!w.mangonel,'the defenders\' mangonel on a tower behind walls of stone or better ('+!!w.mangonel+')');
+   if(w.mangonel){const e=w.engines[0],e0=e.hp;w.land({def:true,at:e,tx:e.x,ty:e.y});ok(e.hp<e0,'the mangonel\'s stone on a trebuchet: its strength taken ('+e0+' → '+Math.round(e.hp)+')')}
+   const sh=w.shots.length;let landed=0;w.land=q=>{if(!q.def)landed++};try{for(let i=0;i<40;i++)w.engineStep(.25)}finally{delete w.land;w.shots.length=0}ok(w.engines.length>0&&landed>sh,'in the fight, your trebuchets loose their stones ('+landed+' landed in 10 s; none let fall here)')}
   // (a stretch battered and standing: the three states of a piece, whole, battered, breached)
   {const s=w.secs.find(q=>!q.down&&!q.dent),key1=p.art.key,n0=p.art.skip.size;s.hp=s.hp0*X.dent+1;w.land({tx:-999,ty:-999,sec:s});const sc=t.Scars.of(h),A=t.TownWall.art(h,ring);
    ok(!s.down&&s.dent&&s.hp>0&&s.hp<=s.hp0*X.dent&&s.w.every(q=>w.pic.hurt.includes(q)&&sc.hurt.includes(q))&&p.art.key!==key1&&p.art.skip.size===n0&&A.length>0&&/breached/.test(t.Scars.line(h)),'a stone takes a stretch under '+X.dent+' of its strength: it stands battered (its merlons gone, cracked), on the map\'s picture at once and noted on the holding ('+sc.hurt.length+' tiles)')}
   // ---- a gate broken
   {const g=w.gateBy(w.you,true),other=w.gates.find(q=>q!==g&&!q.bar),from={x:g.x+g.nx*60,y:g.y+g.ny*60},l0=t.wayLen(from,w.flag);w.breach(g);const l1=t.wayLen(from,w.flag);let shut=0;for(const i of g.tiles)w.cells(i%S,(i/S)|0,c=>{if(T2.built[c])shut++});t.TownWall.art(h,ring);
    ok(g.open&&w.open&&!shut&&l1<l0&&t.Scars.down(p,w.pic,g.of)&&(!other||!t.Scars.down(p,w.pic,other.of))&&t.Scars.of(h).gate,'the gate broken: its cells open, the way in by it shorter ('+Math.round(l1)+' px, '+Math.round(l0)+' before); the map shows that gate broken and no other; noted on the holding')}
-  // ---- the banner taken
-  {w.takeFlag();const them=b.units.filter(u=>u.team!==0&&u.hp>0&&!u.left);ok(w.flag.taken&&them.length>0&&them.every(u=>u.rout),'the banner in the hall\'s court taken: every defender breaks ('+them.length+')')}
+  // ---- your captain inside the wall: to the standard (or, an inner ward's gate shut before it, its way in)
+  {const f=w.flag,to=w.wayIn&&w.wayIn(0)||f;b.auto=true;const Cm=t.Commander.of(0),N=Cm.groups(),id=(N.inf||[])[0],g=id&&b.groups[id];
+   if(g){for(const u of t.grpUnits(id))if(u.hp>0){u.x=f.x;u.y=f.y}g.tgt=null;Cm.siege(N);ok(Math.hypot(g.ax-to.x,g.ay-to.y)<6||g.hasTarget,'your captain sends a group inside the wall to the standard ('+(to===f?'in the court':'the inner ward\'s way in')+')')}b.auto=false}
+  // ---- the standard (SIEGE_FIGHT.flag): held by yours alone it is taken, lost again slowly while theirs alone stand by it
+  {const F=t.SIEGE_FIGHT.flag,f=w.flag,k=w.k,them=b.units.filter(u=>u.team!==0&&u.hp>0&&!u.left),mine=b.units.filter(u=>u.team===0&&u.hp>0&&!u.hero).slice(0,3),away=u=>{u.x=w.you.x;u.y=w.you.y},by=(u,i)=>{u.x=f.x+i*3;u.y=f.y};
+   b.units.filter(u=>u.team===0&&u.hp>0).forEach(away);them.forEach(away);mine.forEach(by);w.flagStep(F.hold/2);const p1=f.prog;mine.forEach(away);by(them[0],0);w.flagStep(1);const p2=f.prog;away(them[0]);mine.forEach(by);w.flagStep(F.hold);
+   ok(Math.abs(p1-F.hold/2)<.01&&p2<p1&&p2>0&&f.taken,'yours alone by it: its taking goes on ('+p1.toFixed(1)+' s); theirs alone: lost again, slowly ('+p2.toFixed(1)+'); held '+F.hold+' s: taken');
+   ok(them.length>0&&them.every(u=>u.rout||u.left||u.hp<=0)&&them.filter(u=>u.hp>0).every(u=>{const r=t.resolveOf(u);return !r||r.shattered}),'the banner in the hall\'s court taken: every defender breaks for good, none rallies ('+them.length+')')}
   done();
+  // ---- what it left (scene/settlement.js Scars): told on its page, saved with the holding, its streets drawn so, mended in time
+  {const SC=t.Scars,XS=t.SETTLEMENT,rec=h.saveRec(),kp=h.scar;ok(/wall is breached/.test(SC.line(h))&&new RegExp('day '+(kp.day+XS.scar.days)).test(SC.line(h)),'told on its page: '+SC.line(h));
+   delete h.scar;h.loadRec(rec);ok(JSON.stringify(h.scar)===JSON.stringify(kp),'saved with the holding and read back');
+   {const S2=t.genTown(h);let err='';try{t.sceneCv(S2)}catch(e){err=e.message}ok(!err,'its streets draw with the breach'+(err?': '+err:''))}
+   const d0=G.day;G.day=kp.day+XS.scar.days;const gone=!SC.of(h)&&!h.scar&&SC.line(h)==='';G.day=d0;h.scar=kp;ok(gone,'mended after '+XS.scar.days+' days')}
   // ---- stormed again before it is mended: the map shows the breach, so it is one
   {b=assault();w=b.works;const g=w.gates.find(q=>q.side==='S'&&!q.bar),dn=w.secs.filter(q=>q.down);
    ok(w instanceof t.RingWorks&&g.open&&dn.length===1&&isFinite(t.wayLen(w.you,w.flag))&&w.lad.every(l=>!w.secs[w.secOf[l.i]].down),'stormed again before it is mended: its broken gate open and its breach down as the fight begins ('+dn.length+' stretch), no ladder set against the breach');
    const bat=w.secs.filter(q=>q.dent&&!q.down);ok(bat.length>0&&bat.every(q=>q.hp<=q.hp0*X.dent)&&bat.every(q=>q.w.every(m=>w.pic.hurt.includes(m))),'and its battered stretch battered still: at '+X.dent+' of its strength as the fight begins ('+bat.length+')');done()}
-  // ---- RING_FIGHT.on false: the wall across a field of its own
-  {X.on=false;delete h.scar;b=assault();ok(!!b&&!b.world&&b.works instanceof t.SiegeWorks,'RING_FIGHT.on false: the wall across a field of its own, as before ('+(b.works&&b.works.constructor.name)+')');done();X.on=true}
+  // ---- before the ram is built: ladders only, the gate holds; no engines yet
+  {delete h.scar;b=assault(t.LADDER_DAYS);w=b.works;const g=w.gateBy(w.you,true),rp=w.ramPoint(g),foot=b.units.filter(u=>u.team===0&&u.hp>0&&!u.s.range&&!u.hero).slice(0,4);for(const u of foot){u.x=rp.x;u.y=rp.y}const hp=g.hp;w.ramStep(2);
+   ok(!w.ram&&g.hp===hp&&!w.engines.length,'before the ram is built ('+t.LADDER_DAYS+' days): ladders only, the gate holds, no trebuchet yet');done()}
+  // ---- a raid on a village with no walls, and RING_FIGHT.on false: the open field
+  {const v=t.TOWNS.find(z=>z.owner===h.owner&&!z.walled());if(v){Kit.world();Kit.goTo(v.x,v.y+60);G.bes=v;G.mode='besiege';t.startAssault(v,'raid');ok(!!B()&&!B().works,'a raid on '+v.name+' (no walls): the open field');done()}else info('no village of '+h.owner+' to raid')}
+  {X.on=false;delete h.scar;b=assault();ok(!!b&&!b.world&&!b.works,'RING_FIGHT.on false: the open field, no walls in it (on the map: '+!!(b&&b.world)+')');done();X.on=true}
   // ---- the men's own searches on its large field, and the fight won: the holding's fate is yours
   {delete h.scar;b=assault();w=b.works;T2=b.terrain;const g=T2.route.foot,far=t.routeBudget(g)>t.ROUTE.budget,RS=window.routeSearch;let n=0,over=0;
    // (a man under the wall after one on it: a goal out of his reach)

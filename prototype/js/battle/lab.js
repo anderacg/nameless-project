@@ -4,17 +4,20 @@
    bridge. World Phase 2 (config.site, as a generated world's tile would have them): river {w: 1-3, delta, flood}, crossing {kind:
    'bridge'|'ford'|'ferry', stone} and high {kind: 'rise'|'steep'|'cliffed', scree, mixed, shoulder: 0-7 (E, SE, S ... NE)} */
 // (a lab siege's defaults, and the kinds of holding it may stand for: LabSiegeSetup)
-const LAB_SIEGE={walls:2,ram:true,engines:0,place:'castle',places:['castle','city','fort','village']};
+// (out: you stand this far out from the gate (px of the map): LabSiegeSetup)
+const LAB_SIEGE={walls:2,ram:true,engines:0,place:'castle',places:['castle','city','fort','village'],out:56};
 const labSite=c=>{const s=c.site||{};return battleSiteOf({t:{open:T_OPEN,forest:T_FOREST,hill:T_HILL}[c.terrain],c:c.climate,name:'Battle laboratory',
   ...(s.river?{river:{w:1,dir:2,nav:false,delta:false,flood:false,name:'',seasonal:null,...s.river}}:{}),...(s.crossing?{crossing:{d:0,stone:false,toll:null,...s.crossing}}:{}),
   ...(s.high?{high:{up:0,scree:false,mixed:false,shoulder:null,...s.high}}:{})})};
-class LabBattleSetup extends BattleSetup{
-  constructor(config){super({enemies:[],lv:1,tournament:false,deploy:config.deploy,pauseAfterDeploy:config.paused,sandbox:true});this.config=config;this.rows=[]}
+/* ---------- the lab's own, whatever it is fought on (a setup class it extends: the lab's field, BattleSetup; its siege, the fight on
+   the map, WorldBattleSetup): each soldier's stats his own copy; config's rows spawned (spawnRows), their groups on their sides and
+   named; each soldier's morale his own and his rank's (labMorale); morale on or off, the AI, paused, commander powers (labState) */
+const labSetup=Base=>class extends Base{
+  constructor(config,opts){super({enemies:[],lv:1,tournament:false,deploy:config.deploy,pauseAfterDeploy:config.paused,sandbox:true,...opts});this.config=config;this.rows=[]}
   spawn(...args){const u=super.spawn(...args);u.s=structuredClone(u.s);return u}
-  createUnits(){
-    const c=this.config,S=this.site;this.env={c:S.c,t:S.t,name:S.name,text:'Test battle: no campaign rewards or losses.'};
-    this.ground=this.groundSpec();groundEnv(this.env,this.ground);// (its ground, before anyone spawns: terrain.js)
-    const hero=this.hero=this.spawn(charOf(P),0,72,BH/2);hero.hp=0;
+  // (the hero hidden (none of the config's but a 'hero' row), then each row's men about their side's start)
+  spawnRows(){
+    const c=this.config,hero=this.hero=this.spawn(charOf(P),0,72,BH/2);hero.hp=0;
     for(const [team,rows] of [[0,c.leftGroups],[1,c.rightGroups]])rows.forEach((row,index)=>{
       const id=row.type==='hero'?'hero':'lab_'+(team?'r_':'l_')+index,character=Object.hasOwn(COMPS,row.type),
         unit=character?charOf(BattleLab.companion(row.type),row.type):row.type==='hero'?charOf(P):troopOf(row.type),
@@ -26,6 +29,28 @@ class LabBattleSetup extends BattleSetup{
         u.grp=id;this.units.push(u);
       });
     });
+  }
+  // (each row's group: its side, form, files and name; yours in the config's order)
+  createGroups(){super.createGroups();
+    for(const row of this.rows){const gr=this.groups[row.id];gr.player=row.team===0;gr.ally=false;gr.foe=row.team===1;gr.form=row.form;gr.files=row.files;if(row.name){gr.name=row.name;gr.customName=true}}
+    this.playerOrder=this.rows.filter(r=>!r.team).map(r=>r.id)}
+  // (fog of war: the config's fog key, else as the game has it (FOG.on): battlefog.js)
+  fogOn(){const f=this.config.fog;return f==null?FOG.on:!!f}
+  // (each soldier from his own Morale and his rank's, as a real battle's (morale.js moraleInit), unscaled by a band's morale)
+  labMorale(){for(const u of this.units){u.mor0=Math.round(clamp(unitMoraleOf(u.s)+rankMor(u),20,100));u.mor=u.mor0}}
+  labState(){const c=this.config;B.noMorale=!c.morale;B.auto=c.ai;B.paused=c.paused;heroState();this.powers()}
+  /* commander powers (commandpowers.js): the config's powers key (true/false; left out, COMMAND_POWERS.on); commander {left, right}:
+     a side's null (none), or {group (its row index: that group's first soldier commands; left out, the game's rule: your hero,
+     their first leader), lead (his Leadership, 0-10)} */
+  powers(){const c=this.config;if(c.powers!=null)B.cmdOn=c.powers;const C=c.commander;if(!C)return;B.cmdForce={};B.cmdLead={};
+    for(const [side,team] of [['left',0],['right',1]]){if(!Object.hasOwn(C,side))continue;const v=C[side];if(v===null){B.cmdForce[team]=null;continue}
+      if(v.group!=null){const row=this.rows.find(r=>r.team===team&&r.index===v.group),u=row&&B.units.find(x=>x.grp===row.id&&x.hp>0);B.cmdForce[team]=u?u.id:null}if(v.lead!=null)B.cmdLead[team]=v.lead}}
+};
+class LabBattleSetup extends labSetup(BattleSetup){
+  createUnits(){
+    const S=this.site;this.env={c:S.c,t:S.t,name:S.name,text:'Test battle: no campaign rewards or losses.'};
+    this.ground=this.groundSpec();groundEnv(this.env,this.ground);// (its ground, before anyone spawns: terrain.js)
+    this.spawnRows();
   }
   /* the lab's ground (config.ground): 'none' (no terrain, the old whole-field hill rule), 'auto' (the recipe of its terrain and
      climate, seeded by its seed), {recipe, seed, oasis, river} (a recipe by name, fairness-checked; oasis: a desert's by water;
@@ -57,11 +82,10 @@ class LabBattleSetup extends BattleSetup{
   fieldSize(){const c=this.config;if(c.size)return c.size;if(!FIELD_SIZES.on)return null;const k=typeof c.type==='string'?c.type:c.type&&c.type.kind;
     return fieldSizeFor([...c.leftGroups,...c.rightGroups].reduce((n,g)=>n+g.count,0),this.battleSite(),k==='bridge'||k==='ambush'?k:null)}
   battleSite(){return labSite(this.config)}
+  // (each group placed in its side's lanes: two columns for a big army)
   createGroups(){
     super.createGroups();const c=this.config,top=this.field.top,bottom=this.field.bot,Z=[fieldZone(0),fieldZone(1)];
     for(const row of this.rows){const gr=this.groups[row.id],m=this.units.filter(u=>u.grp===row.id),rows=row.team?c.rightGroups:c.leftGroups;
-      gr.player=row.team===0;gr.ally=false;gr.foe=row.team===1;gr.form=row.form;gr.files=row.files;
-      if(row.name){gr.name=row.name;gr.customName=true}
       if(c.mode==='duel')continue;
       // Two columns for large armies keep ten formations from sharing one narrow vertical lane.
       const columns=Math.ceil(rows.length/5),perColumn=Math.ceil(rows.length/columns),column=Math.floor(row.index/perColumn),lane=row.index%perColumn,
@@ -77,33 +101,34 @@ class LabBattleSetup extends BattleSetup{
       gr.ax=clamp(x,left-xmin,right-xmax);gr.ay=clamp(y,top-ymin,bottom-ymax);
       m.forEach((u,i)=>{u.sx=S[i][0];u.sy=S[i][1];u.x=gr.ax+u.sx;u.y=gr.ay+u.sy;u.dir=gr.face;u.face=row.team?-1:1});
     }
-    this.playerOrder=this.rows.filter(r=>!r.team).map(r=>r.id);
   }
-  // (fog of war: the config's fog key, else as the game has it (FOG.on): battlefog.js)
-  fogOn(){const f=this.config.fog;return f==null?FOG.on:!!f}
-  // (each soldier from his own Morale and his rank's, as a real battle's (morale.js moraleInit), unscaled by a band's morale)
-  initialize(){super.initialize();const c=this.config;for(const u of this.units){u.mor0=Math.round(clamp(unitMoraleOf(u.s)+rankMor(u),20,100));u.mor=u.mor0}groupMoraleInit(this.units);B.noMorale=!c.morale;B.auto=c.ai;B.paused=c.paused;heroState();this.powers()}
-  /* commander powers (commandpowers.js): the config's powers key (true/false; left out, COMMAND_POWERS.on); commander {left, right}:
-     a side's null (none), or {group (its row index: that group's first soldier commands; left out, the game's rule: your hero,
-     their first leader), lead (his Leadership, 0-10)} */
-  powers(){const c=this.config;if(c.powers!=null)B.cmdOn=c.powers;const C=c.commander;if(!C)return;B.cmdForce={};B.cmdLead={};
-    for(const [side,team] of [['left',0],['right',1]]){if(!Object.hasOwn(C,side))continue;const v=C[side];if(v===null){B.cmdForce[team]=null;continue}
-      if(v.group!=null){const row=this.rows.find(r=>r.team===team&&r.index===v.group),u=row&&B.units.find(x=>x.grp===row.id&&x.hp>0);B.cmdForce[team]=u?u.id:null}if(v.lead!=null)B.cmdLead[team]=v.lead}}
+  initialize(){super.initialize();this.labMorale();groupMoraleInit(this.units);this.labState()}
 }
 /* the lab's siege (config.type {kind: 'siege', walls, ram, engines, place}; the owner, 2026-12-03: "can we have a test map for the
-   seige"): the assault on a holding's wall (siegeworks.js SiegeField), the left side storming it, the right side its defenders at
-   their posts. Its holding the first of the world's of kind place (its culture, its houses in the yard), its walls walls (1 a
-   palisade, 2 stone, 3 great); ram: the ram built; engines: your trebuchets (0-3). Its field the lab's, its ground the wall's */
-const labHolding=k=>{const t=TOWNS.filter(h=>h.kind===k.place).sort((a,b)=>a.name.localeCompare(b.name))[0]||TOWNS.find(h=>h.walled())||TOWNS[0];return Object.assign(Object.create(t),{wall:k.walls})};
-class LabSiegeSetup extends LabBattleSetup{
-  constructor(config){super(config);const k=config.type;this.siege=new SiegeField(labHolding(k),{ram:k.ram,engines:k.engines,seed:config.seed})}
-  get works(){return this.siege.works}
-  groundSpec(){if(!this.env)return null;const g=this.siege.ground(this.env);this.env.text+=' Test battle: no campaign rewards or losses.';return g}
-  battleType(){return null}
-  fogOn(){return this.config.fog===true}
-  terrain(){return this.siege.terrain(this)}
-  *paint(){yield* this.siege.paint(this)}
-  muster(){super.muster();this.siege.muster()}
+   seige"; 2026-12-10: one siege battle, "so we dont have to make changes to all"): the siege's own fight, on the map at a real
+   holding's ring (worldbattle.js WorldBattleSetup, battle/ringworks.js RingWorks), the left side storming it from before its south
+   gate (else its first), the right side its defenders at their posts. Its holding the first by name of kind place whose walls are
+   walls (1 a palisade, 2 stone, 3 great), else the first of that kind, its walls walls for the test (BattleLab.exit puts them back,
+   and what the fight left on it); ram: the ram built; engines: your trebuchets (0-3) (a.arms). Sealed (a.sealed): the world stands
+   still round it, no one rides in, no one steps aside. Its field, ground and look the map's, all of it known as to a camp before
+   its walls (a copy of what you have seen: exit puts yours back); deploy has no meaning here */
+const labHolding=k=>{const all=TOWNS.filter(h=>h.kind===k.place&&!h.gone&&h.lots).sort((a,b)=>a.name.localeCompare(b.name));return all.find(h=>wallOf(h)===k.walls)||all[0]||null};
+class LabSiegeSetup extends labSetup(WorldBattleSetup){
+  constructor(config){super(config,{deploy:false});const a=this.area,k=config.type;a.arms={ram:k.ram,engines:k.engines};a.sealed=true}
+  createUnits(){this.env.text='The walls of '+G.enc.ref.name+'. Test battle: no campaign rewards or losses.';this.spawnRows()}
+  // (no march army of yours: your men stand where the lab lays them, not where a column of the map walks)
+  muster(){MARCH_ARMIES.delete(P);super.muster()}
+  initialize(){super.initialize();delete B.muster;B.ready=false;const a=this.area;W.seen=seenArr().slice();revealDisk(a.x,a.y,a.span*.75);this.lay();this.labMorale();this.resolves();this.labState()}
+  /* (your side before the ring, facing it: five groups abreast at most, each line behind the one before, about where you stand; a
+     row's files, else its men's root and a half (8 at most)) */
+  lay(){const a=this.area,t=G.enc.ref,at={x:P.x,y:P.y,facing:Math.atan2(t.y-P.y,t.x-P.x)},k=WORLD_BATTLE.sprite,gap=12*k;
+    const L=this.rows.filter(r=>!r.team).map(r=>{const g=B.groups[r.id],m=B.units.filter(u=>u.grp===r.id&&u.hp>0);if(!g||!m.length)return null;
+      if(!r.files&&!FORMS[g.form].wedge)g.files=Math.max(1,Math.min(8,Math.ceil(Math.sqrt(m.length*2.5))));const S=formSlots(g.form,m.length,0,g.files,k),xs=S.map(q=>q[0]),ys=S.map(q=>q[1]);
+      return{g,m,w:Math.max(...ys)-Math.min(...ys)+gap,d:Math.max(...xs)-Math.min(...xs)+gap}}).filter(Boolean);
+    let back=0;for(let i=0;i<L.length;i+=5){const line=L.slice(i,i+5);let y=-line.reduce((n,q)=>n+q.w,0)/2;
+      for(const q of line){a.place(q.g,q.m,at,{x:-back/a.scale,y:(y+q.w/2)/a.scale},P);y+=q.w}back+=Math.max(...line.map(q=>q.d))}}
+  // (each group's resolve from its men's morale (labMorale), the garrison's squads as it made them: battle/wallgarrison.js)
+  resolves(){for(const g of Object.values(B.groups)){const r=g.resolve,m=r?B.units.filter(u=>u.grp===g.id&&!steady(u)):[];if(m.length)r.base=r.mor=m.reduce((n,u)=>n+u.mor0,0)/m.length}}
 }
 const BattleLab={
   session:null,last:null,
@@ -222,19 +247,29 @@ const BattleLab={
   start(raw){
     const c=this.validate(raw);if(this.active)throw Error('Exit or restart the current test first.');
     if(B||!['title','world'].includes(G.mode)||G.mode==='world'&&G.modal)throw Error('Start a test from the title screen or the unobstructed world map.');
-    const player=JSON.parse(JSON.stringify(P));
-    this.session={player:Object.getOwnPropertyDescriptors(P),game:Object.getOwnPropertyDescriptors(G),html:panel.innerHTML,wide:panel.classList.contains('wide'),overlay:ov.hidden,bar:bbar.hidden,width:BW,random:Math.random,mood:BATTLE_MOOD};
+    const player=JSON.parse(JSON.stringify(P)),siege=c.type.kind==='siege'?this.siegeAt(c.type):null;
+    this.session={player:Object.getOwnPropertyDescriptors(P),game:Object.getOwnPropertyDescriptors(G),html:panel.innerHTML,wide:panel.classList.contains('wide'),overlay:ov.hidden,bar:bbar.hidden,width:BW,view:[BVW,BVH],random:Math.random,mood:BATTLE_MOOD};
+    if(siege){const t=siege.t;this.session.siege={t,march:MARCH_ARMIES.get(P),wall:Object.getOwnPropertyDescriptor(t,'wall'),scar:Object.getOwnPropertyDescriptor(t,'scar'),was:t.scar?structuredClone(t.scar):null,seen:seenArr()}}
     try{
       const hasHero=c.leftGroups.some(g=>g.type==='hero'),troops={};for(const g of c.leftGroups)if(g.type!=='hero'&&!Object.hasOwn(COMPS,g.type))troops[g.type]=(troops[g.type]||0)+g.count;
-      this.restoreRecord(P,Object.getOwnPropertyDescriptors({...player,...(hasHero?{}:{tree:['start'],perks:[]}),morale:100,comps:{},army:{nextId:1,groups:[]},troops,wounded:{},woundedGroups:[],captives:[],prisoners:{},stay:null,siege:null,raid:null,hp:null,sp:null,mp:null}));
+      this.restoreRecord(P,Object.getOwnPropertyDescriptors({...player,...(hasHero?{}:{tree:['start'],perks:[]}),morale:100,comps:{},army:{nextId:1,groups:[]},troops,wounded:{},woundedGroups:[],captives:[],prisoners:{},stay:null,siege:null,raid:null,hp:null,sp:null,mp:null,...(siege?{x:siege.x,y:siege.y,tx:null,ty:null,camp:null,inside:null}:{})}));
       if(typeof P.changed==='function')P.changed();
       this.restoreRecord(G,Object.getOwnPropertyDescriptors({...makeRuntimeState(),mode:'world',modal:false,day:G.day,quietEvents:true}));
+      if(siege){const t=siege.t;if(wallOf(t)!==c.type.walls)t.wall=c.type.walls;G.enc={kind:'siege',ref:t,list:[],lv:1,lords:[],allies:[],foes:[]};Object.assign(G.cam,{x:(P.x+t.x)/2-VW/2,y:(P.y+t.y)/2-VH/2});
+        if(!RingWorks.of(G.enc))throw Error('The walls of '+t.name+' do not stand on the map; choose another holding.')}
       // (its start in steps (setup.js BattleSetup.start), the test's own work its last; a failure's way back exits the test)
       Math.random=seeded(c.seed);new (c.type.kind==='siege'?LabSiegeSetup:LabBattleSetup)(c).start(()=>{this.last=structuredClone(c);this.session.result=null;this.beginTelemetry();
         if(typeof DevConsole!=='undefined'){DevConsole.close();DevConsole.labStatus()}},['Exit the test',()=>this.exit()]).catch(()=>{});
       return 'Battle test started. Use the normal orders, or the test toolbar to pause, step, restart and exit.';
     }catch(e){this.exit();throw e}
   },
+  /* (a siege's holding (labHolding) and where you stand: before its south gate, else its first, LAB_SIEGE.out px of the map out;
+     its walls on the map needed (TOWN_WALL, RING_FIGHT and WORLD_BATTLE on), and a world to find it in) */
+  siegeAt(k){if(!TOWN_WALL.on||!RING_FIGHT.on||!WORLD_BATTLE.on)throw Error('A siege test is fought at a holding\'s walls on the map: TOWN_WALL, RING_FIGHT and WORLD_BATTLE must be on.');
+    const t=labHolding(k);if(!t)throw Error('No '+k.place+' in this world to storm: start a siege test from the world map.');
+    const own=Object.getOwnPropertyDescriptor(t,'wall');if(wallOf(t)!==k.walls)t.wall=k.walls;
+    try{const r=TownWall.of(t);if(!r)throw Error('The walls of '+t.name+' do not stand on the map; choose another holding.');const p=r.plan,g=p.gates.find(q=>q.side==='S')||p.gates[0],[x,y]=p.px(g.x+g.w/2,g.y+g.h/2),[ox,oy]=WG_OUT[g.side];
+      return{t,x:x+ox*LAB_SIEGE.out,y:y+oy*LAB_SIEGE.out}}finally{if(own)Object.defineProperty(t,'wall',own);else delete t.wall}},
   finish(){if(!this.active||!B||this.session.completedReport)return;B.paused=true;this.sampleMorale(true);this.session.result=B.win?'Left side wins':'Right side wins';this.session.telemetry.final={time:Math.round(B.t*1000)/1000,result:this.session.result,units:B.units.filter(u=>u.grp&&this.session.telemetry.groups[u.grp]).map(u=>({id:u.id,groupId:u.grp,side:u.team?'right':'left',type:u.type,hpLeft:u.left?Math.max(0,u.hpLeft??u.hp):Math.max(0,u.hp),alive:!u.left&&u.hp>0,dead:!u.left&&u.hp<=0,routing:!!u.rout,exited:!!u.left,exitCause:u.left?(u.rout?'routed':'withdrawn'):null}))};this.session.completedReport=this.report();battleSpeedUI();if(typeof DevConsole!=='undefined')DevConsole.labStatus()},
   step(n=1){
     if(!this.active||!B)throw Error('Start a battle test first.');if(!Number.isInteger(n)||n<1||n>600)throw Error('Step accepts 1–600 frames.');
@@ -245,7 +280,8 @@ const BattleLab={
   },
   restart(){if(!this.active)throw Error('No active battle test.');const c=structuredClone(this.last);this.exit();return this.start(c)},
   exit(){
-    const s=this.session;if(!s)return 'No active battle test.';B=null;Math.random=s.random;fieldDone();BW=s.width;BATTLE_MOOD=s.mood;
+    const s=this.session;if(!s)return 'No active battle test.';B=null;Math.random=s.random;fieldDone();BW=s.width;[BVW,BVH]=s.view;BATTLE_MOOD=s.mood;
+    if(s.siege){const q=s.siege,t=q.t;if(q.march)MARCH_ARMIES.set(P,q.march);else MARCH_ARMIES.delete(P);for(const k of ['wall','scar'])if(q[k])Object.defineProperty(t,k,q[k]);else delete t[k];if(q.was)t.scar=q.was;W.seen=q.seen;fogDirty=true;lastReveal=-1;seenTick++}
     this.restoreRecord(P,s.player);this.restoreRecord(G,s.game);this.session=null;
     panel.innerHTML=s.html;panel.classList.toggle('wide',s.wide);ov.hidden=s.overlay;bbar.hidden=s.bar;updateHUD(true);updateHint();
     if(typeof DevConsole!=='undefined')DevConsole.labStatus();return 'Exited test; campaign restored. No rewards or losses applied.';

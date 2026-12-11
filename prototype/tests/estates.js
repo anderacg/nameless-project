@@ -10,8 +10,8 @@ try{
  const done=()=>{while(G.mode==='perk')t.act('perk',G.perkOffer[0])};
  // estates where the land suits them
  ok(TW.every(x=>x.bld&&x.wall!=null),'every holding has estates and a wall level');
- const spotsOk=TW.every(x=>(x.lots||[]).filter(l=>t.ESTATES[l.k]).every(l=>{let ok=true;for(let j=0;j<l.n;j++)for(let i=0;i<l.n;i++)ok=ok&&t.lotGround[t.groundOf(l.k)](l.x+i,l.y+j);return ok}));
- ok(spotsOk,'every estate stands on land that suits it (fields on open ground, woodcutters in forest, mines by rock, ports on the shore)');
+ const spotsOk=TW.every(x=>(x.lots||[]).filter(l=>t.ESTATES[l.k]).every(l=>{let ok=true;for(let j=0;j<l.n;j++)for(let i=0;i<l.n;i++)ok=ok&&t.lotGround[t.LOT_GRID.on&&t.INNER.includes(l.k)?'town':t.groundOf(l.k)](l.x+i,l.y+j);return ok}));// (a work within the holding: on its own slots, its woods cleared, LOT_GRID)
+ ok(spotsOk,'every estate stands on land that suits it (fields on open ground, woodcutters in forest, mines by rock, ports on the shore, the works within on its own slots)');
  // every house, estate and field on ground its holding's people walk to from its gate (the owner's play-test 3: estates across a
  // river from their holding, no way over): 4 ways over walkable ground, fords, bridges and ferries within LOT_WALK tiles of the gate
  // (worldplace.js placeWalk), and on the gate's piece of land (Router.reach); INFO: how many stand across a crossing from it

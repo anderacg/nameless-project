@@ -15,6 +15,50 @@
    (its phoneZoom, phone); the map never shows the world smaller than this (the owner, 2026-11-15: "Remove all old concepts that
    reduce the map scale"), and closer at most in times it */
 const WORLD_VIEW={fine:2,build:.5,house:1,sites:{shrine:2},zoom:2,phoneZoom:1.5,phone:700,in:2};
+/* the strategic zoom (doc/STRATEGIC_ZOOM_DESIGN.md; the owner, 2026-12-10: "Can you design the strategic map zoom out and zoom in
+   seamlessly?", "Go with your recommendations"): the map drawn farther out than the lab's scale after all, by the map's camera
+   (world/worldcamera.js WorldCamera). Bands, nearest first: street (the lab's scale and closer: today's map), march (farther, still
+   the land's own painter), then afar, past where the painter goes: country (to 1 device px a game px) and realm (under it), both
+   the paper map drawn on the map's canvas (gfx/farview.js FarView; realm: false leaves the zoom ending with the march).
+   area: the most game px a view may hold with the land's own painter, by the kind of screen (a phone: core.js MAPZOOM.phone): where
+     march ends (core.js MAPZOOM.far). Measured 2026-12-10 on a phone's view, the CPU slowed four times: 211 x 98 game px 39 ms a
+     frame, 422 x 195 80 ms, 844 x 390 110 to 124 ms.
+   glide: ms a step from stop to stop takes; settle: ms from where a pinch is let go to its stop; home: s the view takes most of its
+     way back to you (Back to me), leap: farther than that many views it is there at once.
+   redraw: ms between two sharp drawings while the zoom moves in (the picture between them stretched; out, it is drawn at once).
+   wheel: a trackpad's pinch, the scale's doubling a unit of the wheel; rest: ms after its last move it settles.
+   draws: what a band leaves out, a name the last band it is drawn in (WorldCamera#shows): the small life that says nothing from
+     afar (tracks: footprints; folk: a holding's people; watch: the men on the walls; life: birds, fish, critters).
+   keep: the modes that leave the camera where you put it (the map, and your own windows over it); any other (a town, a fight, a
+     talk) needs you, and it is home at once.
+   fade: the painted land is still drawn, shrunk on the paper and fading, from far down to far x fade; gap: a realm stop is at
+     least that many times farther than the stop before it.
+   survey: ms M's glide out to the whole realm takes, and the glide home from afar, and to a place shown on the map.
+   tap: afar, a tap within that many CSS px of a holding's or a place's mark is a tap on it.
+   paper: the paper map on the canvas (FarView). table: what lies round the sheet, shade: the sheet's shadow (its offset CSS px),
+     edge: its inked edge (CSS px); remake: ms at least between two times the picture is brought up to date while you walk and
+     learn more land (only what changed is made again); rough: once that share of the world has been patched so, the whole of it again;
+     soft: stretched more than that many times its own px the picture is smoothed (a wash), less it keeps its px; name: a holding's
+     name (CSS px, its ink, its halo, the unknown's ink), shown from FULLMAP.names CSS px a tile, a great holding's always;
+     cross: a crossing's mark (from that many CSS px a tile, CSS px across, its fill by kind); prov: a province's danger over its
+     seat (its plate, its ink by level, the lock where its gate refuses you); dot: a party's (CSS px a unit of its map dot, the
+     least, its ink; glyph: a boss's or an encounter's, CSS px);
+     goal: where you are going (its ring CSS px, ink); you: your mark (CSS px across, its fill, ring and ink, a pulse's s).
+   country: the painted land kept between the painter and the paper (gfx/farview.js FarChunk): made a window of win game px square
+     at a time (phoneWin on a phone), cap pictures kept (phoneCap), the holdings within reach px of a window made ready first,
+     only from min ms of the frame's spare time; a picture made again after stale ms; drawn whole down to 1 device px a game px,
+     fading out to fade of that; flag: a party's banner (its cloth's w and h, its pole's height, CSS px, the ink; n: its men's
+     count, CSS px, fill, halo).
+   force: a test's: in the tests' fixed view too */
+const STRATEGIC_ZOOM={on:true,force:false,area:{phone:100e3,desk:600e3},glide:220,settle:160,home:.12,leap:3,redraw:140,wheel:.01,rest:180,
+  bands:['street','march','country','realm'],draws:{tracks:'street',folk:'street',watch:'street',life:'street'},
+  realm:true,fade:.8,gap:1.2,survey:350,tap:18,
+  paper:{table:'#17110b',shade:['rgba(0,0,0,.5)',3,5],edge:['#3b2612',2],remake:1500,rough:.15,soft:2.5,
+    name:{px:11,big:12,ink:'#3b2612',halo:'#ead8ae',unk:'#6e5a40'},cross:[2,5,{bridge:'#e6d4a8',ford:'#c9b27c',ferry:'#7a4e2a'}],prov:{bg:'rgba(58,38,18,.78)',col:['#ecdcb4','#e8d27a','#f0a050','#ff7a6a'],lock:'#e8b94a'},
+    dot:{u:1.6,min:2.2,ink:'#3b2612',glyph:14},goal:{r:5,ink:'#3b2612'},
+    you:{d:12,fill:'#a3241a',ring:'#f3e2b8',ink:'#3b1a0e',pulse:1.2}},
+  country:{on:true,win:256,phoneWin:128,cap:64,phoneCap:24,reach:400,min:3,stale:120000,fade:.8,flag:{w:9,h:6,pole:13,ink:'#2a1a0c',n:[9,'#f3e2b8','#2a1a0c']}},
+  keep:['world','esc','char','skills','inv','petpage','perk','journal','quests','help','fullmap','maplegend']};
 /* the map painted round you as you play (gfx/worldart.js WorldArt; the owner, 2026-11-18: "after i walk my character to new areas it
    seems to have long load time"): a chunk takes a second or more to paint (several on a phone), so in play none is painted whole in
    one frame. One in view not painted yet shows the minimap's colours while it is painted, view ms a frame; those queued ahead get
@@ -190,9 +234,27 @@ const TILE_GROUND={period:128,cross:16,noise:256,rag:.55,hs:4,bufs:2,water:{band
    today's painter's (slope: its slope's, lo and hi its darkest and lightest; cast: the high ground's shade); terrace: from (levels a step's height starts over), step (levels a step), face (fine px at 2x a
    step's face), hill (tiles each way round a corner whose hills and mountains are counted, the share under which it has no steps,
    the share from which its whole height: the plains and gentle woods flat, terraces on the hills), rag (its edge's), rock (levels: a
-   face of rock from), foot (its foot's darkening), shadow (on the ground below it), lip (its lip's light), side (its sides' shade) */
+   face of rock from), foot (its foot's darkening), shadow (on the ground below it), lip (its lip's light), side (its sides' shade).
+   The mountains (doc/MOUNTAINS_DESIGN.md §2.2, steps 2 and 3; the owner, 2026-12-08: "Can we have a mountain in the map (unwalkable)
+   but this should be seamlessly transition with hills and highlands"; world/map.js massifAt, highlandAt):
+   highland: its corners' ground (gfx/tileground.js tgCorners) scree in patches (noise over sc game px), from scree[0] of it at the
+     band's foot to scree[1] at the mountain's line, rock the patches' rock share of that, snow of it in the frost; its nature
+     (worldterrain.js terrainProps) tree times the trees and bushes (the small ones, the mountain's kinds), boulder times the
+     boulders and stones, grass times the grass's clumps;
+   mount: the massif drawn from the land's height (tileatlas.js atlasChunk, taMount): the land lifted lift game px a level over the
+     line, on top of the terraces' rise (no steps on it), eased into the lift's room (liftMax) over its last quarter; its bare rock
+     from the foot's ground over rock levels from the line (rock[0] over it, taking rock[1] to cover), ragged (rag); lit by one
+     light (the cast's, from the upper left, z its height) k of its slope's, lo to hi; the rock's ground on its gentle tops, the
+     rock's faces (TileSet.faceOf: strata, blocks, joints) from its steep (steep: from, all; strata: a face's rows a screen fine px
+     (at 2x), how much of the face's look), its long faces face of their light, laid over the step's face as bare; its crags
+     (crag: h levels on the height at its middle, ridged noise over sc game px (two scales), from rise levels over the line, mid
+     the noise's middle); snow over line levels by climate (grass, frost, desert, swamp; wob its wander, soft its edge), less on
+     the steep (steep); dark along its ridges (ridge: a node over both its neighbours by at levels, its crest) and in its gullies
+     (gully: its neighbours' mean over it by at) */
 const TILE_ATLAS={piece:32,variants:3,edge:5,rag:.35,grounds:['deep','mid','shallow','wet','sand','dune','bank','oasis','grass','meadow','wood','scree','rock','snow'],
-  water:{band:[.25,.8],reach:24,smooth:4,rag:.5,mouth:30},light:{slope:2,lo:-.3,hi:.22,cast:1.4},terrace:{from:4,step:4,face:14,hill:[3,.3,.6],rag:.3,rock:5,foot:.3,shadow:.3,lip:.18,side:.22}};
+  water:{band:[.25,.8],reach:24,smooth:4,rag:.5,mouth:30},light:{slope:2,lo:-.3,hi:.22,cast:1.4},terrace:{from:4,step:4,face:14,hill:[3,.3,.6],rag:.3,rock:5,foot:.3,shadow:.3,lip:.18,side:.22},
+  highland:{sc:40,scree:[.3,.62],rock:.4,snow:.55,tree:.35,boulder:1.6,grass:.5},
+  mount:{lift:8,rock:[.2,1.6],rag:.35,light:{z:1.2,k:.8,lo:.7,hi:1.18},steep:[.2,.7],strata:[.5,.75],face:.93,crag:{h:3.2,sc:[56,22],rise:2,mid:.55},snow:{line:[14,9.8,16,14.5],wob:1.2,soft:.7,steep:.7},at:.06,ridge:.42,gully:.16}};
 const WORLD_SCALE={
   // every step on the map is moveStep(pace, d): pace (px per world second, unscaled) x d x move. Flee odds and chase choices
   // read the unscaled paces, so this changes how fast things look, never who outruns whom. .68 (D9): a band on foot some 9 px a

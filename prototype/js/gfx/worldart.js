@@ -49,9 +49,13 @@ function worldArtPlan(){
   const clear=new PX.TileMask(MW,MH,TILE),mark=(x,y,w,h)=>clear.fill(x|0,y|0,w,h);
   // (a round patch kept clear, never a square: rows of a rounded box rx x ry round (cx, cy), its rim ragged by a pixel or two)
   const blob=(cx,cy,rx,ry)=>{for(let dy=-ry;dy<=ry;dy++){const a=Math.abs(dy)/ry,w=Math.round(rx*Math.pow(Math.max(0,1-a*a*a*a),1/4)-hs(cx+dy*7,cy+dy,23)*2);if(w>0)clear.fill(Math.round(cx-w),Math.round(cy+dy),2*w+1,1)}};
-  const dep=new Uint8Array(MW*MH);for(let i=0;i<MW*MH;i++)dep[i]=tiles[i]===T_WATER?9:0;
+  // (the moats' water as still water, its depth as a pond's: world/townwalls.js TownWall.moats)
+  const mo=typeof TownWall!=='undefined'&&TOWNS.length?TownWall.moats():null,MA=mo&&mo.at,wet=i=>tiles[i]===T_WATER||!!MA&&MA[i]===1;
+  const dep=new Uint8Array(MW*MH);for(let i=0;i<MW*MH;i++)dep[i]=wet(i)?9:0;
   for(let pass=1;pass<=4;pass++)for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const i=y*MW+x;if(dep[i]!==9)continue;
-    for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+a,ny=y+b;if(nx<0||ny<0||nx>=MW||ny>=MH)continue;const n=dep[ny*MW+nx];if(n===pass-1&&(pass>1||tiles[ny*MW+nx]!==T_WATER)){dep[i]=pass;break}}}
+    for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+a,ny=y+b;if(nx<0||ny<0||nx>=MW||ny>=MH)continue;const n=dep[ny*MW+nx];if(n===pass-1&&(pass>1||!wet(ny*MW+nx))){dep[i]=pass;break}}}
+  // (a moat no deeper than a pond's shallows by its bank: none of a lake's deep middle)
+  if(MA)for(let i=0;i<MW*MH;i++)if(MA[i]===1&&tiles[i]!==T_WATER)dep[i]=Math.min(dep[i],2);
   // nothing grows under a holding's buildings and fields (lots.js), at its gate, in a camp or on an estate's plots
   const tramples=[];
   for(const t of TOWNS){mark(t.tx*TILE,t.ty*TILE,TILE,TILE);blob(t.x,t.y-2,14,14);// its gate, where you arrive
@@ -68,18 +72,23 @@ function worldArtPlan(){
     for(const q of L){const qx=q.x,qy=q.y-8,n=Math.max(1,Math.round(Math.hypot(qx-cx,qy-cy)/SP.path.step));tramples.push([qx,qy,SP.place.r[0],SP.place.r[1],SP.place.amt]);blob(qx,qy,SP.place.clear[0],SP.place.clear[1]);
       for(let i=1;i<n;i++){const x=Math.round(cx+(qx-cx)*i/n),y=Math.round(cy+(qy-cy)*i/n);tramples.push([x,y,SP.path.r,SP.path.r,SP.path.amt]);blob(x,y,SP.path.r+1,SP.path.r+1)}}}
   for(const t of TOWNS){const sp=bldSpots(t);for(const k in sp){const p=sp[k];if(k==='lumber'||k==='mine')tramples.push([p.x,p.y+3,9,5,.4])}}
-  const P={clear,wall,dep,tramples};
+  const P={clear,wall,dep,tramples,mo};
   P.cover={desert:coverOf('desert'),swamp:coverOf('swamp'),frost:snowCover()};P.snow=P.cover.frost;
   // (the roads' bands and a margin kept clear along their lines, before the land's nature; a ford's track kept clear too, from bank
   //  to bank and up each bank: fordTrack)
-  artGenPlan(P,mark);{const F=GENART.ford,hw=Math.ceil(F.tw)+2;for(const [ax,ay,bx,by] of P.fords){const L=Math.hypot(bx-ax,by-ay),ux=(bx-ax)/L,uy=(by-ay)/L;
+  artGenPlan(P,mark,true);{const F=GENART.ford,hw=Math.ceil(F.tw)+2;for(const [ax,ay,bx,by] of P.fords){const L=Math.hypot(bx-ax,by-ay),ux=(bx-ax)/L,uy=(by-ay)/L;
     for(let s=-F.run;s<=L+F.run;s+=2)mark(Math.round(ax+ux*s)-hw,Math.round(ay+uy*s)-hw,2*hw+1,2*hw+1)}}
   // (each lot on its yard of worn earth, the land's dirt, a little wider than it (LOT_STREET.yard), under its model's own yard)
   {const Y=LOT_STREET.yard,F=[[0,1],[-1,0],[0,-1],[1,0]];for(const t of TOWNS)for(const l of t.lots||[]){const N=l.n*TILE,r=N/2+Y.pad,f=F[((l.yaw|0)>>1)&3];
     tramples.push([Math.round((l.x+l.n/2)*TILE+f[0]*Y.lean),Math.round((l.y+l.n/2)*TILE+f[1]*Y.lean),Math.round(r),Math.round(r*.9),Y.amt])}}
   // (its heart, the open ground before its gate (lots.js LOT_HEART): kept clear; a yard's and a market's worn to earth, a green's left grass)
   for(const t of TOWNS){const h=heartBox(t);if(!h)continue;const [wr,amt]=GENART.heart[h.k]||GENART.heart.yard;mark(h.x*TILE,h.y*TILE,h.w*TILE,h.h*TILE);
-    if(amt)tramples.push([Math.round((h.x+h.w/2)*TILE),Math.round((h.y+h.h/2)*TILE),Math.round(h.w*TILE/2*wr),Math.round(h.h*TILE/2*wr),amt])}
+    if(amt)tramples.push([Math.round((h.x+h.w/2)*TILE),Math.round((h.y+h.h/2)*TILE),Math.round(h.w*TILE/2*wr),Math.round(h.h*TILE/2*wr),amt]);
+    /* (a planned castle's ways (world/castleplan.js CastlePlan#lay ways; doc/CASTLE_LAYOUT_DESIGN.md step 4, "the bent way painted"): from its
+       gatehouse in to its court, from its court through its ward's gate to its keep's door, a tile at a time, kept clear and worn
+       as its court is (CASTLE_PLANS.inner way: its reach, px, and how much)) */
+    const cp=CASTLE_PLANS.inner&&CASTLE_PLANS.inner.on?CastlePlan.of(t):null;
+    if(cp&&cp.wgate)for(const v of cp.ways){const x=v%MW,y=(v-x)/MW,[r,a]=CASTLE_PLANS.inner.way;mark(x*TILE,y*TILE,TILE,TILE);tramples.push([Math.round((x+.5)*TILE),Math.round((y+.5)*TILE),r,r,a])}}
   // (the lanes from its doors to the road as drawn, worn into the ground and kept clear, lots.js lotLanes)
   {const L=LOT_STREET.lane,near=(x,y)=>artRoadNear(P,x,y);for(const t of TOWNS)for(const p of lotLanes(t,near))for(let j=1;j<p.length;j++){const [ax,ay]=p[j-1],[bx,by]=p[j],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/L.step));
     for(let s=0;s<n;s++){const x=Math.round(ax+(bx-ax)*s/n),y=Math.round(ay+(by-ay)*s/n);tramples.push([x,y,L.r,L.r,L.amt]);blob(x,y,5,5)}}}
@@ -304,8 +313,9 @@ const CropWind={
    (WM.ponds; a lake's wob) over a noise of pond[1] px. pgrain: a pond's and an oasis's bank (its mud, gravel, sand) lit with the
    ground's light and grain (times pgrain[0]) and dappled a pixel at a time (pgrain[1] either way): no flat run of one colour.
    heart: a holding's heart (lots.js LOT_HEART) by what it is: how far past its box its worn ground reaches (a share) and how worn
-   (0: left grass) */
-const GENART={heart:{yard:[1.15,.7],market:[1.2,.9],green:[1,0]},wob:1.6,halo:11,sand:2.6,bank:2.4,road:[2.3,3.6],verge:2.8,rblend:[.2,.8],margin:14,yard:.5,gate:.4,notch:[5,8],join:2,worn:[10,4,.32],lead:.9,back:1.6,ramp:9,deck:[5,6],
+   (0: left grass). wall: a road through a gate of a ring of walls on the map runs straight on the gate's axis, through its
+   middle, this far either side of its wall [in, out] (tiles; wallLead) */
+const GENART={heart:{yard:[1.15,.7],market:[1.2,.9],green:[1,0]},wall:[1.5,2.5],wob:1.6,halo:11,sand:2.6,bank:2.4,road:[2.3,3.6],verge:2.8,rblend:[.2,.8],margin:14,yard:.5,gate:.4,notch:[5,8],join:2,worn:[10,4,.32],lead:.9,back:1.6,ramp:9,deck:[5,6],
   wood:{n:4,narrow:.15,wander:1.3,sc:13},farm:4,pond:[3.5,9],pgrain:[.2,.06],
   ford:{w:7,width:.4,soft:7,bend:3,bend2:3,rag:[5,2.5,4,2],tint:.7,bed:[.3,.62],peb:.12,ripple:.18,ice:[.7,.6],tw:2.4,run:14,
     bed0:{grass:[188,178,142],frost:[204,214,226],desert:[236,216,164],swamp:[126,116,80]},bed1:{grass:[140,130,104],frost:[158,172,190],desert:[204,178,122],swamp:[90,82,56]},
@@ -333,18 +343,28 @@ const wnoise2=(x,y,s)=>{const a=wnoise1(x,y,s),b=wnoise1(x*WN_C-y*WN_S+WNOISE.sh
 // their bands kept clear, the holdings' centres (box: 1 no road painted there; 2 and 3 the tiles left and right of the gate, a
 // road only in its notch) and the worn ground before their gates, the fords (fords: each its line bank to bank, px, and whether it
 // runs across (horizontal); fd: 1 + its index on the tiles round it; fordOf: each ford crossing's 1 + index)
-function artGenPlan(P,mark){const N=MW*MH,K=P.wk=new Uint8Array(N),Rv=WM.river,Fe=WM.feat,G=GENART;
+function artGenPlan(P,mark,walls){const N=MW*MH,K=P.wk=new Uint8Array(N),Rv=WM.river,Fe=WM.feat,G=GENART;
   for(let i=0;i<N;i++){const t=tiles[i];K[i]=t===T_WATER?(Rv[i]&3?2:1):t===T_FORD||t===T_ROAD&&Rv[i]&3&&!(Fe[i]&32)?3:t===T_ROAD&&Fe[i]&32?4:0}
+  // (a moat's water still water, as a lake's: TownWall.moats)
+  if(P.mo)for(let i=0;i<N;i++)if(P.mo.at[i]===1&&!K[i])K[i]=1;
   const S=[],E=[],seg=(...a)=>{S.push(...a);E.push(0)};
   // (each line cut at its corners twice, Chaikin's way, its ends kept: a stretch the generator left in steps reads as a gentle bend)
   const soft=l=>{for(let t=0;t<2;t++){const o=[l[0],l[1]];for(let j=2;j<l.length;j+=2){const a=l[j-2],b=l[j-1],c=l[j],d=l[j+1];o.push(a*.75+c*.25,b*.75+d*.25,a*.25+c*.75,b*.25+d*.75)}o.push(l[l.length-2],l[l.length-1]);l=o}return l};
   // (the holdings' centres, each with its gate's x; the crossings by their two ends)
   const boxes=typeof centreBox==='function'?TOWNS.map(t=>Object.assign(centreBox(t),{gx:t.tx})):[],XE=new Map(),ramped=new Set();
   for(const c of WM.crossings){XE.set(c.i,[c,c.j]);XE.set(c.j,[c,c.i]);for(const q of c.tiles)XE.set(q,[c,-1])}
-  const LS=[];for(const r of WM.roads){const k=r.kind==='road'?1:0;for(const l1 of r.line)for(const l0 of cutThrough(l1,boxes)){const l=gateLead(l0,boxes);if(l.length>=4)LS.push([soft(straightOn(offDeck(l,XE),XE,k,ramped,seg)),k,r.est?1:0])}}
+  // (the rings of walls' gates the roads are led straight through, when the map's own (walls): wallGates)
+  const GW=walls?wallGates():[];P.gsig=wallSig(GW);
+  const LS=[];for(const r of WM.roads){const k=r.kind==='road'?1:0;for(const l1 of r.line)for(const l0 of cutThrough(l1,boxes)){const l=wallLead(gateLead(l0,boxes),GW);if(l.length>=4)LS.push([soft(straightOn(offDeck(l,XE),XE,k,ramped,seg)),k,r.est?1:0])}}
   // (an end at a gate or at a bridge's end (a track from a bridge end, worldplace.js: met by the ramp) stays where it is)
   const mt=v=>Math.abs(v-Math.floor(v)-.5)<.02,brEnd=(x,y)=>{const e=mt(x)&&mt(y)&&XE.get(Math.floor(y)*MW+Math.floor(x));return!!e&&e[1]>=0&&e[0].kind==='bridge'};
-  joinEnds(LS,(x,y)=>brEnd(x,y)||boxes.some(b=>x>=b.x-G.yard&&x<=b.x+b.n+G.yard&&y>=b.y-G.yard&&y<=b.y+b.n+G.yard));for(const [l,k,e] of LS)for(let j=2;j<l.length;j+=2){seg(l[j-2]*TILE,l[j-1]*TILE,l[j]*TILE,l[j+1]*TILE,k);E[E.length-1]=e}
+  // (nor a track's end at its work's door, the corner under its lot: it stops there, another's track passing by is not its way.
+  // Bonepit's pasture, its track carried on across its own field)
+  // (or, step 5c on (CASTLE_PLANS.cover roads), on its lot's side: the moved test world's Dustfang port, its track's end joined
+  // across its lot to the road a tile above it)
+  const on=v=>Math.abs(v-Math.round(v))<.02,CV=CASTLE_PLANS.cover,side=CV&&CV.on&&CV.roads,door=(x,y)=>typeof occAt==='function'&&(on(x)&&on(y)?occAt(Math.round(x),Math.round(y)-1)>0:
+    side&&(on(x)?occAt(Math.round(x),Math.floor(y))>0||occAt(Math.round(x)-1,Math.floor(y))>0:on(y)&&(occAt(Math.floor(x),Math.round(y))>0||occAt(Math.floor(x),Math.round(y)-1)>0)));
+  joinEnds(LS,(x,y)=>brEnd(x,y)||door(x,y)||boxes.some(b=>x>=b.x-G.yard&&x<=b.x+b.n+G.yard&&y>=b.y-G.yard&&y<=b.y+b.n+G.yard));for(const [l,k,e] of LS)for(let j=2;j<l.length;j+=2){seg(l[j-2]*TILE,l[j-1]*TILE,l[j]*TILE,l[j+1]*TILE,k);E[E.length-1]=e}
   for(let k=0;k<S.length;k+=5){const a=S[k],b=S[k+1],c=S[k+2],d=S[k+3],hw=Math.ceil(segW(S[k+4],0)*1.15)+2,n=Math.max(1,Math.ceil(Math.max(Math.abs(c-a),Math.abs(d-b))/3));
     for(let s=0;s<=n;s++)mark(Math.round(a+(c-a)*s/n)-hw,Math.round(b+(d-b)*s/n)-hw,2*hw+1,2*hw+1)}
   P.segs=Float32Array.from(S);P.segEst=Uint8Array.from(E);const B=P.box=new Uint8Array(N);
@@ -372,7 +392,7 @@ function artRoadNear(P,x,y){const S=P.segs,tx=Math.floor(x/TILE),ty=Math.floor(y
 function artRoadMarks(mark){artGenPlan({tramples:[]},mark)}
 // the generated world's roads as drawn, for their speed (world/roadband.js): {segs: artGenPlan's segments, est: 1 for each of an
 // estate's track (WM.roads' est), else 0}
-function artRoadSegs(){const P={tramples:[]};artGenPlan(P,()=>{});return{segs:P.segs,est:P.segEst}}
+function artRoadSegs(){const P={tramples:[]};artGenPlan(P,()=>{},true);return{segs:P.segs,est:P.segEst}}
 // (a segment's half width (px) at t (0-1) along it, by its kind k: a track's or a great road's; a ramp's (k 2 + great + 2 if the
 //  bridge is stone) from as wide as the deck is inside at its start to its road's at its end)
 const segW=(k,t)=>{const G=GENART;if(k<2)return G.road[k];const w0=G.deck[(k-2)>>1]-1,w1=G.road[(k-2)&1];return w0+(w1-w0)*t};
@@ -394,6 +414,29 @@ function gateLead(l,boxes){const m=GENART.yard,rev=revLine;
       add(gx,y1);add(gx,b.y+b.n-GENART.gate);return o}
     return l};
   const a=lead(l);return a.length?rev(lead(rev(a))):a}
+/* (the gates of the rings of walls on the map (world/mapplan.js MapPlan gates; the owner, 2026-12-07: "make sure ... the gates are
+   connected to road correctly": the painted road crossed the wall aslant or off the gate's middle, up to 10 px, at 57 of 62): each
+   {x, y: its middle, ux, uy: its way out, hw: half its opening (tiles)}; none with the map's walls off. wallSig: their
+   signature, kept on the plan (P.gsig): a ring raised or changed with other gates paints its roads again (world/townwalls.js
+   TownWall.repaint)) */
+const WALL_OUT={N:[0,-1],S:[0,1],W:[-1,0],E:[1,0]};
+function wallGates(){const o=[];if(typeof TownWall==='undefined'||typeof TOWN_WALL==='undefined'||!TOWN_WALL.on)return o;
+  for(const t of TOWNS){const r=TownWall.of(t);if(!r)continue;const p=r.plan;
+    for(const g of p.gates){const [x,y]=p.px(g.x+g.w/2,g.y+g.h/2),[ux,uy]=WALL_OUT[g.side];o.push({x:x/TILE,y:y/TILE,ux,uy,hw:(ux?g.h:g.w)/4})}}
+  return o}
+const wallSig=GW=>GW.map(g=>g.x+','+g.y+','+g.ux+','+g.uy+','+g.hw).join(';');
+// (a line through a gate of GW (wallGates) run straight on its axis through its middle (a wider gate's: the middle of the tile it
+//  crosses), GENART.wall [in, out] tiles either side of the wall: the points it had there put on the axis, half a tile apart, so
+//  the softening bends it only beyond; an end there stays as far along)
+function wallLead(l,GW){const [Li,Lo]=GENART.wall;
+  for(const g of GW){const n=l.length>>1,s=j=>(l[2*j]-g.x)*g.ux+(l[2*j+1]-g.y)*g.uy,c=j=>(l[2*j+1]-g.y)*g.ux-(l[2*j]-g.x)*g.uy;let k=-1,c0=0;
+    for(let j=0;j+1<n;j++){const a=s(j),b=s(j+1);if(a*b>0||a===b)continue;const q=c(j)+(c(j+1)-c(j))*a/(a-b);if(Math.abs(q)<=g.hw+1){k=j;c0=q;break}}
+    if(k<0)continue;const a0=g.hw<=.5?0:Math.max(-g.hw+.5,Math.min(g.hw-.5,Math.round(c0+g.hw-.5)-g.hw+.5)),d=s(k+1)>s(k)?1:-1;
+    const zone=j=>s(j)>-Li&&s(j)<Lo&&Math.abs(c(j)-a0)<Li+Lo;let A=k,B=k+1;while(A>=0&&zone(A))A--;while(B<n&&zone(B))B++;
+    const s0=A>=0?(d>0?-Li:Lo):s(0),s1=B<n?(d>0?Lo:-Li):s(n-1),m=Math.max(1,Math.round(Math.abs(s1-s0)*2)),o=l.slice(0,2*(A+1));
+    for(let i=0;i<=m;i++){const v=s0+(s1-s0)*i/m;o.push(g.x+g.ux*v-g.uy*a0,g.y+g.uy*v+g.ux*a0)}
+    l=o.concat(l.slice(2*B))}
+  return l}
 // (a line passing through a holding's centre and its yard, both its ends outside it (a road laid past a centre of 64 or 128 px,
 //  larger than the tile it was laid to), cut there: each side then ends in the yard and is led to the gate as an end is (gateLead),
 //  as lots.js roadsToGates leads its tiles; never a road through a centre)
@@ -797,14 +840,14 @@ const WorldArt={
   // (a chunk painted at the scene's resolution: its work (ms) eased into what one costs (est))
   learn(j){if((j.rec.fine||1)>=(typeof paintRes==='function'?paintRes():1))this.est=this.est?this.est+(j.spent-this.est)*ART_PACE.learn:j.spent},
   invalidate(r){ArtWorkers.stale(!r);this.plan=null;CLEAR=null;this.minis={};this.decks.clear();this.queue=[];for(const j of [...this.jobs.values(),...this.quick.values()])this.recycle(j.rec.cv);this.jobs.clear();this.quick.clear();
-    if(!r){ArtKeep.reset();for(const c of this.chunks.values())this.recycle(c.cv);this.chunks.clear();this.full=null;this.dirty.clear();this.cnt.clear();return}
+    if(!r){if(typeof FarView!=='undefined')FarView.forget();ArtKeep.reset();for(const c of this.chunks.values())this.recycle(c.cv);this.chunks.clear();this.full=null;this.dirty.clear();this.cnt.clear();return}
     this.forget(r.x*TILE-this.REACH*TILE,r.y*TILE-this.REACH*TILE,(r.x+r.w+this.REACH)*TILE,(r.y+r.h+this.REACH)*TILE)},
   // a lot placed, taken away or its model changed (lots.js relot): the plan kept (its ground kept clear of the land's nature) and only
   // the chunks its yard reaches painted again (a chunk's window reaches PX.WN_APRON past it)
   relot(l){ArtKeep.relot(l);if(ArtWorkers.list.length&&this.live()){const s=lotSig();if(s!==this.lsig){this.lsig=s;this.plan=null}}if(this.plan)this.plan.clear.fill(l.x*TILE-2,l.y*TILE-2,l.n*TILE+4,l.n*TILE+4);if(!this.chunks.size&&!this.jobs.size&&!this.full)return;
     const a=PX.WN_APRON+1;this.forget(l.x*TILE-a,l.y*TILE-a,(l.x+l.n)*TILE+a,(l.y+l.n)*TILE+a)},
   // (the chunks meeting the rect x0..x1, y0..y1 (px) let go, any being painted too, and marked to paint again in the whole picture)
-  forget(x0,y0,x1,y1){
+  forget(x0,y0,x1,y1){if(typeof FarView!=='undefined')FarView.forget(x0,y0,x1,y1);// (the country's pictures of it made again too: gfx/farview.js)
     for(let cy=Math.max(0,Math.floor(y0/CHUNK));cy<=Math.min(this.rows-1,Math.floor((y1-1)/CHUNK));cy++)for(let cx=Math.max(0,Math.floor(x0/CHUNK));cx<=Math.min(this.cols-1,Math.floor((x1-1)/CHUNK));cx++){
       const k=cy*this.cols+cx,c=this.chunks.get(k),j=this.jobs.get(k),q=this.quick.get(k);if(c){this.chunks.delete(k);this.recycle(c.cv)}if(j){this.jobs.delete(k);this.recycle(j.rec.cv)}if(q){this.quick.delete(k);this.recycle(q.rec.cv)}if(this.full)this.dirty.add(k);ArtWorkers.forgot(k);ArtKeep.forgot(k)}},
   whole(){const W=MW*TILE,H=MH*TILE;if(this.full&&(this.full.width!==W||this.full.height!==H))this.full=null;
@@ -955,9 +998,11 @@ function drawEnv(cam,V,layer){
   // cloud shadows by day
   if(dark<.8){ctx.globalAlpha=.1*(1-dark);for(let i=0;i<14;i++){const span=MW*TILE+300,x=((hs(i,1,21)*span+now*6*(1+hs(i,2,21)))%span)-150,y=hs(i,3,21)*MH*TILE;
     if(x+192<cam.x||x>cam.x+VW||y+96<cam.y||y>cam.y+VH)continue;ctx.drawImage(CLOUD,Math.round((x-cam.x)/q)*q,Math.round((y-cam.y)/q)*q,192,96)}}
-  // smoke from the hearths of a few houses of each holding in view: puffs rounded at their corners, lit on top, greying as they rise
+  // smoke from the hearths of a few houses of each holding in view: puffs rounded at their corners, lit on top, greying as they rise;
+  // from its chimney's top where its picture has one (the model's chimneys, lotSprite's ch), else over its roof
+  const chimAt=l=>{const s=l._s,c=s&&s.ch&&s.ch[0];if(!c)return[(l.x+l.n*.7)*TILE,l.y*TILE+2];const [bx,by,bn]=lotDrawBox(l,l.x*TILE,(l.y+l.n)*TILE,l.n*TILE),k=bn/s.width;return[bx+c[0]*k,by+c[1]*k]};
   for(const t of TOWNS){if(Math.hypot(t.x-P.x,t.y-P.y)>VW)continue;const hs0=(t.lots||[]).filter(l=>l.k==='house'&&l.st==='built').slice(0,t.T.smoke);
-    for(let j=0;j<hs0.length;j++){const l=hs0[j],sx=(l.x+l.n*.7)*TILE-cam.x,sy=l.y*TILE+2-cam.y;if(sx<-20||sy<-40||sx>VW+20||sy>VH+20||!live(sx+cam.x,sy+cam.y))continue;
+    for(let j=0;j<hs0.length;j++){const l=hs0[j],[cx,cy]=chimAt(l),sx=cx-cam.x,sy=cy-cam.y;if(sx<-20||sy<-40||sx>VW+20||sy>VH+20||!live(sx+cam.x,sy+cam.y))continue;
       for(let k=0;k<5;k++){const ph=(now*.3+k/5+j*.37)%1,w=1+ph*3,n=Math.max(1,Math.round(w/q)),x=sx+Math.sin(ph*5+k)*2+ph*6-w/2,y=sy-ph*18,c=n>2?1:0;
         ctx.globalAlpha=(1-ph)*.45;ctx.fillStyle=ph<.3?'#8a8a8a':'#b4b4b4';f(x+c*q,y,n-2*c,n);if(c)f(x,y+q,n,n-2);
         if(q<1&&n>2){ctx.fillStyle=ph<.3?'#a2a2a2':'#cacaca';f(x+q,y,n-3,1);f(x,y+q,1,n-3)}}}}

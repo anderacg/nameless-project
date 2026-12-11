@@ -1,0 +1,185 @@
+# The holdings' buildings: styles and details
+
+Status: **B1 built** (2026-12-09, round 2 the same day): the detail kit in the core, the Vale and the Salt League dressed with
+it, the lots' look numbers, the lots' dressing on the map. **B2 built** (2026-12-09): the Clans (Karn), the Horde (Ashgor) and
+the elves (Sylvan), each in its own style file and its own way (§2.5), and the map's dressing by culture (§3).
+
+The owner's ask (2026-12-09): "Can you improve the holding building styles and details?", to the reference picture in
+`doc/references/world_design_ref/` (half-timbered houses, steep and varied roofs, framed windows with shutters, doors on a step,
+jettied upper floors, dressed lots).
+
+Round 2 (the coordinator, at the map's real zoom, the phone's): each culture's shutter and door colours the main read again (a
+flower box only an accent); hedges of round bushes, not flat bars; what reads at that zoom: the silhouette (cross-gables and wings
+on the bigger buildings, a jetty step on two storeys, roofs of different rise, chimneys on most), the roof's colour, a dressed lot
+round each building, dark timber on pale plaster.
+
+**Where it lives:**
+- `engine/buildmodels.js`: the kit (`PX.detailKit`, also `PX.planKit.detail`), its numbers (`PX.BUILD_DETAIL`), its decals.
+- `engine/model.js`: what the renderer draws for it, each only when a part asks: framing patterns (`FRAME_PAT`, `part.fpat`,
+  its timber a tone darker), the eaves' shade (`roof.es`), a roof's or a wall's other colours (`part.alt`, the alts ramps), a
+  decal's own fine picture (`PX.MODEL_EXTRA.fine`), flower beds (`bed` with `topMat:'flower'`), free parts (`part.free`: drawn,
+  never in the fit) and stand-ins (`part.stand`: in the fit, never drawn), the chimneys' tops (`m.chimneys`), the scale a model was
+  fitted at (`m.fit`).
+- `engine/build-vale.js`: the Vale's and the League's say (`look.detail`), and the plans that use the kit's pieces.
+- `engine/build-karn.js`, `build-ashgor.js`, `build-sylvan.js`: each culture's say and its own pieces (B2, §2.5).
+- `prototype/js/world/lots.js`: each lot's rank and look number (`LOT_RANK`, `lotVary`, `LOT_VARY`), passed in `lotSpec`.
+- `prototype/js/gfx/structures.js`: the lots' dressing on the map (`lotDress`, `dressPic`, `LOT_DRESS`; by culture `DRESS_ART`,
+  `dressArt`), the chimneys' tops kept
+  on a lot's picture (`cv.ch`); `gfx/worldart.js`: hearth smoke from them.
+- Tests: `prototype/tests/buildings.js`.
+
+## 1. The survey (before)
+
+Picture: the scratchpad's `bld-before.png` (16 cells: Vale hamlet, village, town, city, castle; League village, town, city;
+Karn village, town, city; Ashgor village, city; Sylvan hamlet, town, city; by day, 1:1).
+
+| Culture | Has | Lacks |
+|---|---|---|
+| Vale | white plaster on posts, rails and end braces; one gable each; orange tile, thatch in the country; blue doors and shutters; brick chimneys; a fenced front garden on cottages | every roof the same orange; no cross-gables; few dormers; no shade under the eaves; one framing pattern; windows without sills or open shutters at the fine scale; plain doors; no signs but the tavern's; lots bare (crop beds only, no flowers, no hedges) |
+| Salt League | whitewash boxes, red hips, teal shutters, balconies with planters, arcades, awnings | one roof colour everywhere; plain windows and doors; no flowers by the houses |
+| Karn | blue slate stone halls, jettied townhouses | (B2) every slate roof one blue; box houses with no second roof; no woodpile or yard; lots bare snow or grass |
+| Ashgor | yurts and hide halls, felt and bone | (B2) every felt and hide one colour; one yurt like the next; no racks, hides or store yurts; lots bare |
+| Sylvan | teal leaf roofs, pale living wood | (B2) every leaf roof one teal; round pods alone; no hedges, beds or planters; lots bare |
+
+By building kind (Vale and League):
+
+| Kind | Lacked | Now |
+|---|---|---|
+| cottage | one gable, the same roof as its neighbour | its roof's colour and rise, its plaster's tint, a cross-gable to the street (or a dormer), a hood over the door, a chimney, its upper floor jettied (Vale), a garden plot or hedge of bushes beside it, the kit's windows and door, a framing pattern |
+| townhouse | a jetty with nothing under it | joists' ends under the jetty, a gabled wing on the jetty (or a dormer) when its roof runs along the street, a hood over the door, a garden plot or a shop's goods beside it |
+| tavern, inn | one long roof | a cross-gable wing (the tavern's in place of a dormer; the inn's to its yard), its sign |
+| tavern, smithy, warehouse, granary, stall | no sign (the tavern's a plain board) | a hanging sign by its kind (a mug, an anvil, a crate, a sheaf, a barrel, bread) where its front has room |
+| longhouse, barn, rows, quarters, clusters | one look per holding | each building its own roof colour and rise, walls and framing, its windows and door the kit's |
+| keep, citadel, gatehouse, towers | (walls and towers are not this work: `DefenceArt`, `defmodels.js`) | the eaves' shade and roof colours on their pitched roofs only |
+
+The lots' dressing lacked: gardens, flower beds, hedges, goods by the shops, variety from one lot to the next; most houses stood on
+bare grass.
+
+## 2. The kit
+
+`PX.detailKit` is what a culture's style file dresses its buildings with, without touching the core. It does nothing for a look
+without `detail` (`LOOK0.detail` is null), so Karn, Ashgor and Sylvan draw exactly as before until B2 gives them one.
+
+### 2.1 The numbers: `PX.BUILD_DETAIL`
+
+| Key | Value | What |
+|---|---|---|
+| `on` | true | false: every model as before (the control for the fingerprints) |
+| `vary` | 8 | the looks a culture's houses go through (a lot's look number, 0 to 7) |
+| `jetty` | 1 | px a framed upper floor juts over its ground floor, front and back (`look.detail.jetty`) |
+| `eave` | 2 | px of shade under a pitched roof's eaves |
+| `gable`, `dormer`, `porch` | by rank [country, town, city] | the chance of a cross-gable, a dormer, a door hood |
+| `box` | .3 | a ground-floor window's chance of a flower box under its shutters (the shutters keep the culture's colour) |
+| `rises` | 1, 1.15, .85 | a house's roofs' rise by its look: neighbours of different heights |
+| `chimney` | .85 | a house's chance of a chimney where its plan gave none (`look.detail.chimneys`) |
+| `dress` | bed .5, goods .5, hedge .5 | a plot's rows flowers (else crops); a town shop's goods beside it (else a plot); a hedge round a plot (else a fence) |
+| `pats` | post, cross, chevron, close, square | timber framing patterns (post: as before) |
+| `alts` | tile: red, slate, clay; thatch: brown; whitewash: cream, ochre, rose; daub: ochre, white | a roof's or a wall's other colour ramps, the material (its texture) kept |
+
+### 2.2 A culture's say: `look.detail`
+
+```
+detail:{roofs:[{tile:['','red'],thatch:['','brown']}, {…town…}, {…city…}],   // by rank: each material's alts ('' its own)
+  walls:{whitewash:['','cream'],daub:['','ochre']},   // its walls' tints by material ('' its own)
+  win:{from:['WinVale'],prefix:'WinVale'},   // the windows it swaps for the kit's (WinValeS shutters, WinValeB with a box)
+  door:['DoorVale','DoorValeK'],             // the door it swaps
+  signs:{tavern:'KitSignMug', …},            // a sign by type
+  hedges:true, jetty:true, chimneys:true}    // hedges of bushes; jettied upper floors; chimneys added
+```
+
+A culture's own windows and door come from the kit's patterns in its colours: `DK.decals(name, A, B)` returns `{decals, fine}`
+for `registerBuildStyle` (A its lit letter, B its shade: the Vale's blue, the League's teal).
+
+### 2.3 Rules
+
+- **Every choice from a building's own dice** (`Detail`: its seed, its look number `spec.vary` and its rank `spec.rank`), never
+  `o.d` (the plans' dice: drawing from it would move every later die, so sizes, dwellings and households) and never `Math.random`.
+- **A building's look:** its roof colour is `roofs[rank][material][v % n]`; with `s = floor(v / n)` its walls' tint
+  `walls[material][s]`, its framing `pats[floor(s / walls' count)]`; its roofs' rise `rises[v % 3]`. Two look numbers give different
+  roofs, or different walls or framing (`sig`).
+- **Neighbours never alike:** `lotVary` gives a lot the next look number free of every lot before it in its holding's list within
+  `LOT_VARY.near` (1) tiles. Only earlier lots count, so the answer is the same however late it is asked; kept as `l._vary`
+  (transient, never saved, outside W3).
+- **In a cluster** each building (its part names' prefix, `q3.`, `m5.`) is its own `Detail`, the look number one on from the
+  last; `piece()` passes `vary + n + 1` to its pieces. A cluster's plan is a plain object: `finish` pushes its parts and decals
+  itself.
+- **`Detail.finish(Q, o)`**, the style's last word (Vale's `dress`), once per part and decal (`p.kd`), in order: the jetty (a framed
+  wall of two storeys split at the first floor, the upper box a px out front and back, its decals moved with it, the joists' ends
+  under it); a chimney on a house or inn without one; pitched roofs (gable, hip, not on thin or `keep` boxes) their alt, rise and
+  the eaves' shade; walls their tint, framed walls their pattern; the culture's windows (shutters, a box on some of the ground
+  floor's) and door the kit's; a shop its sign (its own `Sign…` swapped, else one beside its front door where the wall is 9 px or
+  more and nothing else is there).
+- **The scale holds:** what the kit adds never changes a model's fit (`m.fit`), but the roofs' rise by look (a steeper roof is
+  drawn in a lower fit: its walls a little shorter, the building the same height): the dressing beside a house is free (fitted and
+  placed without it, then drawn; a free group with a pixel out of the cell is dropped whole); a yard's hedge stands in for the fence
+  it replaced (`stand`); the dressing's faces reach the game (`px.F`) without their points, so they are never a building's footing
+  (march.js `modelFooting`: walkers' and routes' ground, so W7 and W8 hold); beds lie on the ground layer; cross-gables jut 1 px; porches are hoods on the wall; dormers stand on the
+  roof.
+- **Households hold:** the kit never adds a `Q.home` nor changes a dwelling.
+- **Snow:** beds and sills are under the snow overlay as before; the map's dressing is not laid in the frost.
+- **Night:** the kit's windows have glass letters (g, G), so the night lights find and light them (`nightGlass`); by day the glass
+  is dark.
+- **Contrast:** framing in a pattern is drawn a tone darker than the generic posts (dark timber on pale plaster).
+
+### 2.4 The pieces (`PX.detailKit`)
+
+| Piece | What |
+|---|---|
+| `Detail` | a building's choices (above); `may(k)` a chance by rank |
+| `crossGable(Q, n, h, c, w, x)` | a wing w wide at c, its gable to the street, the front's windows behind it moved onto it, a window in its gable (`x.z0`: an upper floor's wing on a jetty) |
+| `dormer(Q, n, h, c)` | the generic dormer on a front slope |
+| `porch(Q, n, u, v, z)` | a hood on the wall over a door |
+| `joists(Q, wall, z)` | joists' ends under a jetty |
+| `garden(Q, D, n, u0, u1, v0, v1)` | a plot's rows of crops or flowers in a fence or a hedge (free) |
+| `hedge(Q, n, pts, rs)` | a hedge of round clipped bushes, its top lit, its foot in shade, ragged |
+| `goods(Q, D, at, k)` | a shop's barrels, crates and sacks (free) |
+| `free(Q, k0, n)` | the parts from k0 on a free group |
+| `decals(name, A, B)` | a culture's kit windows and door |
+
+### 2.5 B2: the Clans, the Horde and the elves
+
+Each keeps its own windows, doors, shutters and bands (no kit windows or door: `win` and `door` left out); the kit gives it the
+roofs' and walls' colours by look, the eaves' shade, the rise by look, and its own pieces from its own file. Free parts keep
+`P:[]` (out of the fit and the households).
+
+- **Karn** (`build-karn.js`): slate by look (`grey`, `deep`, `verd` beside the blue) and tarred logs; a cross-gable over the door
+  on the bigger houses and halls (`kdress`), its own granite chimneys and vents (the kit's off: `chimney:'karnGranite'`), a
+  woodpile under a slate lean-to and a stack of blocks by the side (`kside`). The granary's roof a px lower with the kit, so its
+  walls stay a third of it.
+- **Ashgor** (`build-ashgor.js`): the felt white, grey or sun-bleached, the hide smoked, red or pale, the earth walls pale or red
+  (`ash_<mat>_<alt>` materials, since a yurt's drum is a tower and takes no alt); yurts of different rise; an awning porch over the
+  door, a store yurt beside the bigger ones, a drying rack or a trophy pole behind (`adress`). No signs, jetty or chimneys.
+- **Sylvan** (`build-sylvan.js`): leaf roofs jade, teal or amber by look, thatch brown, elfwood moonlit or honey; pods of
+  different rise (`grow`), a smaller pod as a wing on cottages and the hall, a living hedge with a lantern or a young tree in a moss
+  ring at the side, planters with flowers by the door (`sdress`). Hedges on; no signs, jetty or chimneys. A townhouse has the
+  planters only (its cell has no room for more).
+
+## 3. The lots' dressing
+
+Two layers: the model's own (inside its cell) and the map's (beside its lot).
+
+- **In the model:** a cottage's or townhouse's side away from its door a garden plot (`garden`) or, in a town, a shop's goods; a
+  yard's fence now and then a hedge of bushes. Free, so dropped where the cell has no room (most 32 px houses fill theirs).
+- **On the map** (`structures.js` `lotDress`, drawn with the land under the buildings by `drawLotGround`): beside each built house
+  in free tiles (no lot, no road nor its band, open land, not the frost): a garden plot in a rail fence (the pastures' colours) or a
+  clipped hedge, by its side (two tiles), behind it (its width) or before it clear of its door (`m.door`); else a bench and a tub of
+  flowers by its front. Beside each shop (`INNER`) its barrels, crates and sacks, by its side or before it. A tile once given is
+  never given again. Only for a culture whose look has `detail`. Its pictures are kept for the holding until its built lots change;
+  nothing is stored on the lots (W3 holds).
+- **By culture** (B2, `DRESS_ART`, its colours in `LOT_DRESS[culture]`): the Clans' kale in a dry-stone wall, else a log stack
+  under a slate lean-to with cut blocks; crates and barrels by the shops; a stone bench and a brazier. In the frost too (the Clans
+  only, `frost:true`), snow on them (`LOT_DRESS.karn.snow`). The Horde's tanning yard (hides stretched on frames, a rack of red
+  strips, bones) on a patch of bare earth, else a stake pen with hay and a skull post; rolled hides, sacks and a skull by the
+  shops; a fire ring, a log and a skull pole. The elves' flower bed in a living hedge with a pale path, else a young tree, herbs and
+  a lantern; baskets and jars by the shops; a moon lantern and a planter.
+- **Hearth smoke** rises from a house's real chimney top (`m.chimneys`, kept as the lot picture's `ch`), else over its roof as before.
+
+## 4. Status
+
+- Built (B1): the kit, `BUILD_DETAIL`, the renderer's opt-ins, the Vale and the League, the lots' rank and look number, the map's
+  lot dressing, hearth smoke from chimneys, the suite `buildings`.
+- Built (B2, 2026-12-09): Karn, Ashgor and Sylvan (§2.5), their map dressing (§3), tested in `tests/buildings.js` beside the
+  Vale and the League (the "untouched" check now a switch-off check: with `BUILD_DETAIL.on` false no culture's plans carry any of
+  it). First paint of each culture's biggest holding within 1.1x of without the kit. Picture: the scratchpad's `b2-cmp.png`.
+- Left: a free roof is named by hand in Karn and Ashgor (`DK.free` leaves a roof without a name, and `freeKey` would not drop it
+  with its box); better in the core.

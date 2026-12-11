@@ -49,7 +49,7 @@ function journalMap(x,y){
   if(!fullMapOpen({x,y},['jn-back',null,'Back to '+JOURNAL_SECTIONS[journalSection()].label]))openJournal();
 }
 onAct('jn-',(a,arg)=>{
-  if(a==='jn-back'){if(G.mode==='fullmap'){closeOver();openJournal()}return}
+  if(a==='jn-back'){if(G.mode==='fullmap'){closeOver();openJournal()}else if(G.mode==='world'&&!G.modal)openJournal();return}// (from the map itself: the camera's Back, world/worldcamera.js show)
   if(a!=='jn-sec'||G.mode!=='journal'||!JOURNAL_SECTIONS[arg])return;
   fbRemember();G.jsec=arg;
   renderJournal();

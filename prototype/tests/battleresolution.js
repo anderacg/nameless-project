@@ -15,6 +15,88 @@
 //  No battle file changed. Checked: with the layout rules off (the note over EXPECT in tests/worldprint.js) every case gives its
 //  recorded value. NOT re-recorded: the owner's leave was for the world's fingerprints; these wait for the owner's. As measured
 //  here, twice the same: field_win 8303824e, retreat_caught e3f63805, lord_win f7b87748, auto_win baf80eae, auto_loss 6e0bdecd; the rest held)
+// (moved again 2026-12-07, on purpose, none for a battle rule, on Linux Chromium: the owner, "Yes, go with your recommendations and
+//  build step 1". A walled holding keeps few gates, its other roads are led round the walls and its works' tracks keep clear of
+//  them or come in by a postern (step 1 of doc/CASTLE_LAYOUT_DESIGN.md; world/ringroads.js, world/mapplan.js MapPlan#rule, foots),
+//  and these fights begin on that world: what begin draws before the game's number. No battle rule changed: battle/worldbattle.js
+//  nearestOf only readies a grid no search had readied, where it threw before (tests/nofreeze.js met it); these values are the same
+//  with and without it. Checked: with the roads not led (the note over EXPECT in tests/worldprint.js) every case gives the value
+//  measured on 2026-12-06, above. NOT re-recorded: the owner's leave was for the world's fingerprints; these wait for the owner's.
+//  As measured here, twice the same: field_loss cfebfb87, retreat_caught e3f63805, lord_win ddc5a384, monster_win c8e4cb0d,
+//  auto_win 19416223, auto_loss 6e0bdecd, auto_resolve b815c99d; every other case gives its recorded value)
+// (re-recorded 2026-12-07, on purpose, on Linux Chromium, none for a battle rule. Leave: the owner's "Yes go with 2 but also fix
+//  the building slot to attach to the grid", their answer when step 2 was offered together with re-recording these six suites'
+//  values; read as leave for both, and told to them so. Re-recorded: its 6 cases that no longer gave the recorded value, each to
+//  the value it gives on this world. Two reasons. The moves noted above and not recorded then (the notes since its last record):
+//  auto_loss stands where those left it. And this batch's, which moved field_win, retreat_caught, lord_win, auto_win, auto_resolve:
+//  every holding's own buildings stand in slots and its roads come in as streets along the grid (world/lots.js LOT_GRID,
+//  world/streets.js TownStreets), and these fights begin on that world: what begin draws before the game's number. Step 2 of the
+//  castle plans is in the same batch (world/mapplan.js MapPlan#bank, step) and moves none of the world's own fingerprints. No
+//  battle rule changed: battle/ringworks.js only keeps men off a gate's tower that is not drawn, at a siege on the map (the check
+//  below keeps it, and gives the old values). Checked: with this batch's rules off (the note over EXPECT in tests/worldprint.js)
+//  every case gives the value measured on 2026-12-07, above. Measured twice, the same. Each, old to new: field_win 98c9efc2 to
+//  9c47c874; retreat_caught 24cdfedb to c1315589; lord_win a3fb8d89 to 0ae62c6e; auto_win b8ae0ea8 to a16dde07; auto_loss 79c3b1d6
+//  to 6e0bdecd; auto_resolve 0a6c08bd to acb3e1a3. field_loss, monster_win give the recorded value again (moved in the notes above,
+//  and back with this world's).)
+// (re-recorded 2026-12-07 again, on purpose, on Linux Chromium, none for a battle rule: step 3 of doc/CASTLE_LAYOUT_DESIGN.md.
+//  Leave: the owner's "Please complete 3 as well", after the last batch's report told them these six suites' values move with the
+//  world (and §9's question 2, answered "Yes, go with your recommendations": the steps that move lots re-record the world's
+//  fingerprints); read as leave for these too, and told to them so. Re-recorded: its 5 cases that no longer gave the recorded
+//  value, each to the value it gives on this world. The reason: a fort or a castle is laid out by a plan now (world/castleplan.js
+//  CastlePlan, data/castleplans.js CASTLE_PLANS): its curtain's box round its keep, its buildings in slots along its walls, its
+//  works before its gate, its roads brought round to its one gatehouse; and these fights begin on that world: what begin draws
+//  before the game's number. No battle rule changed. Checked: with CASTLE_PLANS.on false every case gives the value recorded
+//  before. Measured twice, the same. Each, old to new: field_win 9c47c874 to 6717ba4c; retreat_caught c1315589 to 98228cb3;
+//  lord_win 0ae62c6e to e6c76928; auto_win a16dde07 to eb9953f4; auto_resolve acb3e1a3 to adce5644.)
+// (re-recorded 2026-12-08, on purpose, on Linux Chromium, none for a battle rule: steps 4 and 5 (its first half) of
+//  doc/CASTLE_LAYOUT_DESIGN.md. Leave: the owner's "Ok go step 4, 5 and 6" (and section 9's question 2, answered "Yes, go with your
+//  recommendations": the steps that move lots re-record the world's fingerprints), read as leave for these too, as for steps 2 and
+//  3, and told to them so. Re-recorded: its 7 cases that no longer gave the recorded value, each to the value it gives on this
+//  world. The reason: a castle's keep stands in its own walled ward, its way in bent through that ward's gate (world/mapplan.js
+//  WardWall), and a fort or a castle takes an arrangement chosen by its land, culture, neighbour and seed (world/castleplan.js
+//  CastlePlan.choose: Frosthelm a road fort, Dustfang a horde ring, Tidewatch a water castle); and these fights begin on that
+//  world: what begin draws before the game's number. No battle rule changed. Checked: with CASTLE_PLANS.use A alone and inner.on
+//  false every case gives the value recorded before. Measured twice, the same. Each, old to new: field_win 6717ba4c to df97fabc;
+//  field_loss 3c087e14 to cfebfb87; retreat_caught 98228cb3 to e3f63805; lord_win e6c76928 to 9a3d1128; auto_win eb9953f4 to
+//  19416223; auto_loss 6e0bdecd to 79c3b1d6; auto_resolve adce5644 to 0a6c08bd.)
+// (re-recorded 2026-12-08 again, on purpose, on Linux Chromium, none for a battle rule: the mountains (doc/MOUNTAINS_DESIGN.md
+//  steps 1 to 4) and steps 5 (its second half) and 6 of doc/CASTLE_LAYOUT_DESIGN.md, with their rounds for any world. Leave: the
+//  owner's "Go with your recommendations" (the mountains) and "Ok go step 4, 5 and 6", as before, and "Go to the next steps skip
+//  full testing for each and test only relevant": one re-record for the batch. Re-recorded: its 15 cases that no longer gave the
+//  recorded value, each to the value it gives on this world. The reason: the generator lays a mountain massif with highland about
+//  it (world/worldgen.js genMassif, GEN_MOUNT), so the land, its roads and holdings move; a castle's wards may join and a city
+//  takes a plan (world/castleplan.js, world/cityplan.js); and these fights begin on that world: what begin draws before the game's
+//  number. No battle rule changed. Checked: with battle/terrain.js and battle/worldbattle.js as at the last re-record (2801460: the
+//  flyers' skip, openNear and the step off rock taken out) every case gives these same values. Measured twice, the same. rts on
+//  seeds 1, 2 and 44 held. Each, old to new: field_win df97fabc to efea827c; field_loss cfebfb87 to 0ba470a7; retreat_away 1acdd199
+//  to 3a5220b8; retreat_caught e3f63805 to 250cd989; carried_retreat 5cc87e10 to 046dae5f; tournament_win 3549e6a5 to f9640ec5;
+//  tournament_loss a23ae9a3 to 8defa227; siege_win f2ace5ba to 04fe1d96; siege_loss d6934e07 to 5bb2c36f; lord_win 9a3d1128 to
+//  f369161a; lord_loss d92a33dd to 7cc72e5a; monster_win 477444a1 to a9ce52f9; auto_win 19416223 to 05112b4f; auto_loss 79c3b1d6 to
+//  e19c9641; auto_resolve 0a6c08bd to 3655ab31.)
+// (re-recorded 2026-12-09, on purpose, on Linux Chromium, none for a battle rule: step 5c of doc/CASTLE_LAYOUT_DESIGN.md, castles
+//  and forts on strong ground with their backs to the cover. Leave: the owner's "Go with your recommendations, and for the layout
+//  that has a castle at the edge, normally they have mountains cover their back" and "Go to the next steps skip full testing for
+//  each and test only relevant": one re-record for the batch. Re-recorded: its 6 cases that no longer gave the recorded value, each
+//  to the value it gives on this world. The reason: the generator moves a castle or fort up to 6 tiles to ground with one side
+//  covered by water, rock or a drop (world/worldplace.js placeStrongAll, PLACE_FORT.cover), after the hamlets stand; its plan turns
+//  its back to the cover (world/castleplan.js; data/castleplans.js CASTLE_PLANS.cover); roads through a ring are led round it
+//  (world/streets.js detour). So holdings, their roads and the land claimed move, and these fights begin on that world. No battle
+//  rule changed. Checked: with PLACE_FORT.cover 0 and CASTLE_PLANS.cover off every case gives its value as recorded before.
+//  Measured twice, the same. rts on seeds 1, 2 and 44 held. Each, old to new: field_win efea827c to d98932a6; field_loss 0ba470a7
+//  to 33c9d3a0; retreat_caught 250cd989 to 8bb10a19; lord_win f369161a to 474610d6; auto_win 05112b4f to d518ff4b; auto_loss
+//  e19c9641 to 5f13f406.)
+// (re-recorded 2026-12-10, on purpose, on Linux Chromium, none for a battle rule: the moat as water, wider and all the way round.
+//  Leave: the owner's brief of 2026-12-10, "Please check moat, consider them as water and make sure they blend well with water
+//  and other tiles. Moat should be wider as well and should completely place around walls (if any)", with these re-records
+//  allowed where the moat moves them. Re-recorded: its 4 cases that no longer gave the recorded value, each to the value it gives
+//  on this world. The reason: a moated ring's band is 2 tiles now (TOWN_WALL.moat.width) and closed round it (world/mapplan.js
+//  MapPlan#ditch, moatWays), so the roads led round it, its posterns (foots) and its works outside (world/lots.js wallBox,
+//  estateSpot: a work the band leaves no room for is looked for farther out) move; the tiles, the holdings' lots and the land
+//  claimed move (worldprint W1, W3, W4), and these fights begin on that world (you start at Ashford, a moated city). No battle
+//  rule changed. Checked: with TOWN_WALL.moat.width 0 every case gives its value as recorded before. Measured twice, the same.
+//  rts on seeds 1, 2 and 44 held.
+//  Each, old to new: field_win d98932a6 to 9d585dfe; field_loss 33c9d3a0 to 0ba470a7; retreat_caught 8bb10a19 to
+//  207c2059; lord_win 474610d6 to ff2aed4f.)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t.P,W=t.W,originalRandom=Math.random,live0=t.WorldCombat.live,measure0=t.measureField,view0=[t.BVW,t.BVH];
   // (monster_win re-recorded 2026-10-21 S4: story and content systems on named streams, seeded per world and per game (owner accepted once); the estates' sort keys drawn before sorting: a beast's loot is rolled on the 'monsters' stream (world/monsters.js
   // monsterLoot), not Math.random; with the streams switched back to Math.random it is c95d35c7 as before, and every other case is
@@ -185,7 +267,32 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   //  field_win 29808af7, field_loss 55be19f1, retreat_away b153f3e5, retreat_caught 124c7884, carried_retreat 59f4f9b6, tournament_win
   //  aed93b18, tournament_loss a8c55aa8, siege_win 67a22594, siege_loss 02195ec0, lord_win 83efe0ae, lord_loss 82859d4b, monster_win
   //  8b112ce7, auto_win 703c81f7, auto_loss 5f44103d, auto_resolve d7b0ced7)
-  const REC={field_win:'98c9efc2',field_loss:'3c087e14',retreat_away:'1acdd199',retreat_caught:'24cdfedb',carried_retreat:'5cc87e10',tournament_win:'3549e6a5',tournament_loss:'a23ae9a3',siege_win:'f2ace5ba',siege_loss:'d6934e07',lord_win:'a3fb8d89'/* (re-recorded 2026-11-01, on purpose: a lord you do not know changes his mind quietly (relations.js Relations.change; the owner: "I randomly get to know lords that I'm not even met yet"), so the beaten lord's “thinks less of you” is no longer in the log. Proof: that guard taken out gives fd9d15a9 again. Was fd9d15a9) */,lord_loss:'d92a33dd',monster_win:'477444a1',auto_win:'b8ae0ea8',auto_loss:'79c3b1d6',auto_resolve:'0a6c08bd'};
+  // (re-recorded 2026-12-10 again, on purpose, on Linux Chromium,
+  //  none for a battle rule: walls never on water. Leave: the owner's brief of 2026-12-10, "First, dont spawn holding like this,
+  //  wall should never cross the rivers", with these re-records allowed where the rule moves them. Re-recorded: its 15 cases that
+  //  no longer gave the recorded value, each to the value it gives on this world. The reason: a walled holding stands where its
+  //  ring's room is dry (world/worldplace.js PLACE_DRY: on the classic world Ashford, Saltmere, Brinewatch, Karn Hold, Highmoor and
+  //  others move a few tiles), its buildings on its centre's bank (world/lots.js lotBank) and its ring's sides where the line holds
+  //  no water (world/mapplan.js dryOff, TOWN_WALL.dryOnly), a band's camp further off a walled one; so the holdings, their roads,
+  //  works and the land claimed move, and these fights begin on that world. No battle rule changed. Checked: with TOWN_WALL.dryOnly
+  //  and PLACE_DRY.on false every case gives its value as recorded before. Measured twice, the same. rts on seeds 1, 2 and 44 held.
+  //  Each, old to new: field_win 9d585dfe to c7cc91a5; field_loss 0ba470a7 to b51dd865; retreat_away 3a5220b8 to c30d7ce1;
+  //  retreat_caught 207c2059 to bb68d04a; carried_retreat 046dae5f to 7bd55cb0; tournament_win f9640ec5 to 3bb86ae8;
+  //  tournament_loss 8defa227 to 35f50cbc; siege_win 04fe1d96 to 62be73bb; siege_loss 5bb2c36f to f87f9ab6; lord_win ff2aed4f to
+  //  3589f603; lord_loss 7cc72e5a to b2e447b5; monster_win a9ce52f9 to 3ab41420; auto_win d518ff4b to 9cc1ab05; auto_loss 5f13f406
+  //  to 1eff687e; auto_resolve 3655ab31 to 1e3cc82a.)
+  // (re-recorded 2026-12-11, on purpose, on Linux Chromium, none for a battle rule: the dry rings' follow-ups. Leave: the owner's
+  //  "Push and fix" of 2026-12-11, of the note above's brief. Re-recorded: its 4 cases that no longer gave the recorded value, each
+  //  to the value it gives on this world. The reason: on the classic world a dry-walled port's harbour stands clear of the wall box
+  //  its dry box would have (world/lots.js estateSpot: Brinewatch's and Saltmere's, stranded under their walls before); a work no
+  //  track reaches from its gate's roads goes where one reaches a way within its walk (trackReach all: Saltmere's lumber camp,
+  //  Oakhurst's lumber camp and quarry, and its fishing port, which found no room before); and a new world's tracks are laid again
+  //  once its small things and pens stand, as a load lays them (world/ringroads.js RingRoads.relay: Highmoor's). So the works, the
+  //  tracks and the land claimed move, and these fights begin on that world. No battle rule changed. Checked: with world/lots.js
+  //  and world/ringroads.js as at 5796f35 every case gives its value as recorded there. Measured twice, the same. rts on seeds 1, 2
+  //  and 44 held. Each, old to new: retreat_caught bb68d04a to 3f4d2dac; lord_win 3589f603 to 4a872fe4; monster_win 3ab41420 to
+  //  8e958746; auto_win 9cc1ab05 to 411308f8.)
+  const REC={field_win:'c7cc91a5',field_loss:'b51dd865',retreat_away:'c30d7ce1',retreat_caught:'3f4d2dac',carried_retreat:'7bd55cb0',tournament_win:'3bb86ae8',tournament_loss:'35f50cbc',siege_win:'62be73bb',siege_loss:'f87f9ab6',lord_win:'4a872fe4'/* (re-recorded 2026-11-01, on purpose: a lord you do not know changes his mind quietly (relations.js Relations.change; the owner: "I randomly get to know lords that I'm not even met yet"), so the beaten lord's “thinks less of you” is no longer in the log. Proof: that guard taken out gives fd9d15a9 again. Was fd9d15a9) */,lord_loss:'b2e447b5',monster_win:'8e958746',auto_win:'411308f8',auto_loss:'1eff687e',auto_resolve:'1e3cc82a'};
   // (field_loss and auto_loss re-recorded 2026-11-11, on purpose: a band strips you as it takes you (world/captivity.js CAPTIVITY.band.strip,
   //  ca9d60c; the owner: "when you captured by bandits normally you'll lose all your golds or inventories"): your gold in these two is the
   //  quarter you hid, 50 of 200, the rest and your spare gear taken (took). Were field_loss e6c2d381, auto_loss 918cfb3d; checked: with

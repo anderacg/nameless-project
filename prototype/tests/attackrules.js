@@ -25,6 +25,113 @@ window.ARENA=true;// (the battle screen's own rules, on its own field: tests/har
 //  heavy_follow 459dd40a, sidearm 68350cad, launches 2f6cf97b, ammunition a54f9d2a, accuracy 07db4d0c, arc_hit 271bdf7a, arc_high_miss
 //  375c283d, arc_trees dbf239df, flat_hit f4380613, web_hit 501475f1, expiry_bounds 2ef74291, pause_freeze 1dc56a46, guard e6f1ec90,
 //  shot_timing 2a200fb9; the rest held)
+// (moved again 2026-12-07, on purpose, none for a battle rule, on Linux Chromium: the owner, "Yes, go with your recommendations and
+//  build step 1". A walled holding keeps few gates, its other roads are led round the walls and its works' tracks keep clear of
+//  them or come in by a postern (step 1 of doc/CASTLE_LAYOUT_DESIGN.md; world/ringroads.js, world/mapplan.js MapPlan#rule, foots),
+//  and these fights begin on that world: what begin draws before the game's number. No battle rule changed: battle/worldbattle.js
+//  nearestOf only readies a grid no search had readied, where it threw before (tests/nofreeze.js met it); these values are the same
+//  with and without it. Checked: with the roads not led (the note over EXPECT in tests/worldprint.js) every case gives the value
+//  measured on 2026-12-06, above. NOT re-recorded: the owner's leave was for the world's fingerprints; these wait for the owner's.
+//  As measured here, twice the same: dodge f84e34b4, enemy_kill a0067449, own_losses 94005ddf, hero_down b6e4fef6, companion_down
+//  45f8522d, melee 03d9cb77, spear_follow 31bc8e40, sidearm d193655d, ammunition a54f9d2a, accuracy 240f55e9, arc_hit 271bdf7a,
+//  arc_high_miss d8e4ca7e, flat_hit 1b3b85a6, web_hit 4b81a8d8, flat_trees 18f0191c, expiry_bounds 2ef74291, guard 77e8e885,
+//  shot_timing 9eb1ce1a, moving_draw 31891d88; every other case gives its recorded value)
+// (re-recorded 2026-12-07, on purpose, on Linux Chromium, none for a battle rule. Leave: the owner's "Yes go with 2 but also fix
+//  the building slot to attach to the grid", their answer when step 2 was offered together with re-recording these six suites'
+//  values; read as leave for both, and told to them so. Re-recorded: its 19 cases that no longer gave the recorded value, each to
+//  the value it gives on this world. Two reasons. The moves noted above and not recorded then (the notes since its last record):
+//  hero_down, accuracy, web_hit stand where those left them. And this batch's, which moved reductions, dodge, enemy_kill,
+//  companion_down, lord_losses, melee, spear_follow, launches, arc_hit, arc_high_miss, arc_trees, flat_hit, magic_splash,
+//  flat_trees, pause_freeze, shot_timing: every holding's own buildings stand in slots and its roads come in as streets along the
+//  grid (world/lots.js LOT_GRID, world/streets.js TownStreets), and these fights begin on that world: what begin draws before the
+//  game's number. Step 2 of the castle plans is in the same batch (world/mapplan.js MapPlan#bank, step) and moves none of the
+//  world's own fingerprints. No battle rule changed: battle/ringworks.js only keeps men off a gate's tower that is not drawn, at a
+//  siege on the map (the check below keeps it, and gives the old values). Checked: with this batch's rules off (the note over
+//  EXPECT in tests/worldprint.js)
+//  every case gives the value measured on 2026-12-07, above. Measured twice, the same. Each, old to new: reductions 929ea143 to
+//  f28e0ac6; dodge 5cd9286f to 39773674; enemy_kill 66920931 to 3b1f7814; hero_down 0d7d16a7 to b6e4fef6; companion_down 7f22ee32
+//  to 9c9952ea; lord_losses fe8334b0 to 8fb95755; melee 21e5aa68 to d93f5eff; spear_follow 85b9c37d to d8866010; launches 98d3d7e3
+//  to ed538b10; accuracy 58a2f0c1 to 240f55e9; arc_hit 5c8df0da to fe8b15e5; arc_high_miss e7b4d8ed to 33554946; arc_trees 1705d804
+//  to 35d0ae94; flat_hit aecfa013 to 9b42723e; magic_splash 191eb483 to 2507d986; web_hit 92dcbd68 to 4b81a8d8; flat_trees 5827c851
+//  to f0355394; pause_freeze 3c6938ae to 456e166f; shot_timing 7405da19 to 2a200fb9. own_losses, sidearm, ammunition,
+//  expiry_bounds, guard, moving_draw give the recorded value again (moved in the notes above, and back with this world's).)
+// (re-recorded 2026-12-07 again, on purpose, on Linux Chromium, none for a battle rule: step 3 of doc/CASTLE_LAYOUT_DESIGN.md.
+//  Leave: the owner's "Please complete 3 as well", after the last batch's report told them these six suites' values move with the
+//  world (and §9's question 2, answered "Yes, go with your recommendations": the steps that move lots re-record the world's
+//  fingerprints); read as leave for these too, and told to them so. Re-recorded: its 21 cases that no longer gave the recorded
+//  value, each to the value it gives on this world. The reason: a fort or a castle is laid out by a plan now (world/castleplan.js
+//  CastlePlan, data/castleplans.js CASTLE_PLANS): its curtain's box round its keep, its buildings in slots along its walls, its
+//  works before its gate, its roads brought round to its one gatehouse; and these fights begin on that world: what begin draws
+//  before the game's number. No battle rule changed. Checked: with CASTLE_PLANS.on false every case gives the value recorded
+//  before. Measured twice, the same. Each, old to new: reductions f28e0ac6 to b3a6a44b; dodge 39773674 to 1de330c7; enemy_kill
+//  3b1f7814 to a0067449; own_losses ace3a4dc to 66c8693f; hero_down b6e4fef6 to 0d7d16a7; companion_down 9c9952ea to 7f22ee32;
+//  melee d93f5eff to 4cc16798; spear_follow d8866010 to 31bc8e40; sidearm 5a3a9d9a to d193655d; launches ed538b10 to 420788d0;
+//  ammunition 3d3dcd21 to 739ffdb1; accuracy 240f55e9 to 07db4d0c; arc_hit fe8b15e5 to b8c7a8ad; arc_high_miss 33554946 to
+//  e7b4d8ed; flat_hit 9b42723e to aecfa013; magic_splash 2507d986 to 191eb483; web_hit 4b81a8d8 to 92dcbd68; expiry_bounds aca92402
+//  to 36db1db2; guard 8e1a85e8 to e6f1ec90; shot_timing 2a200fb9 to 9eb1ce1a; moving_draw b9f75e23 to 3b7b81c0.)
+// (re-recorded 2026-12-08, on purpose, on Linux Chromium, none for a battle rule: steps 4 and 5 (its first half) of
+//  doc/CASTLE_LAYOUT_DESIGN.md. Leave: the owner's "Ok go step 4, 5 and 6" (and section 9's question 2, answered "Yes, go with your
+//  recommendations": the steps that move lots re-record the world's fingerprints), read as leave for these too, as for steps 2 and
+//  3, and told to them so. Re-recorded: its 22 cases that no longer gave the recorded value, each to the value it gives on this
+//  world. The reason: a castle's keep stands in its own walled ward, its way in bent through that ward's gate (world/mapplan.js
+//  WardWall), and a fort or a castle takes an arrangement chosen by its land, culture, neighbour and seed (world/castleplan.js
+//  CastlePlan.choose: Frosthelm a road fort, Dustfang a horde ring, Tidewatch a water castle); and these fights begin on that
+//  world: what begin draws before the game's number. No battle rule changed. Checked: with CASTLE_PLANS.use A alone and inner.on
+//  false every case gives the value recorded before. Measured twice, the same. Each, old to new: dodge 1de330c7 to f84e34b4;
+//  enemy_kill a0067449 to 3b1f7814; own_losses 66c8693f to 94005ddf; companion_down 7f22ee32 to 45f8522d; lord_losses 8fb95755 to
+//  e4596a90; spear_follow 31bc8e40 to e61e37d5; heavy_follow af1717df to f13ca28f; sidearm d193655d to 5a3a9d9a; launches 420788d0
+//  to ed538b10; ammunition 739ffdb1 to 3d3dcd21; accuracy 07db4d0c to 240f55e9; arc_hit b8c7a8ad to 5c8df0da; arc_high_miss
+//  e7b4d8ed to d8e4ca7e; arc_trees 35d0ae94 to 26d4c797; flat_hit aecfa013 to 9b42723e; web_hit 92dcbd68 to 2c8a55f9; flat_trees
+//  f0355394 to 2fb29d81; expiry_bounds 36db1db2 to 89babc19; pause_freeze 456e166f to 3c6938ae; guard e6f1ec90 to 8e1a85e8;
+//  shot_timing 9eb1ce1a to 781127d2; moving_draw 3b7b81c0 to 31891d88.)
+// (re-recorded 2026-12-08 again, on purpose, on Linux Chromium, none for a battle rule: the mountains (doc/MOUNTAINS_DESIGN.md
+//  steps 1 to 4) and steps 5 (its second half) and 6 of doc/CASTLE_LAYOUT_DESIGN.md, with their rounds for any world. Leave: the
+//  owner's "Go with your recommendations" (the mountains) and "Ok go step 4, 5 and 6", as before, and "Go to the next steps skip
+//  full testing for each and test only relevant": one re-record for the batch. Re-recorded: its 22 cases that no longer gave the
+//  recorded value, each to the value it gives on this world. The reason: the generator lays a mountain massif with highland about
+//  it (world/worldgen.js genMassif, GEN_MOUNT), so the land, its roads and holdings move; a castle's wards may join and a city
+//  takes a plan (world/castleplan.js, world/cityplan.js); and these fights begin on that world: what begin draws before the game's
+//  number. No battle rule changed. Checked: with battle/terrain.js and battle/worldbattle.js as at the last re-record (2801460: the
+//  flyers' skip, openNear and the step off rock taken out) every case gives these same values. Measured twice, the same. rts on
+//  seeds 1, 2 and 44 held. Each, old to new: reductions b3a6a44b to f28e0ac6; dodge f84e34b4 to 5cd9286f; enemy_kill 3b1f7814 to
+//  15a28364; own_losses 94005ddf to ace3a4dc; lord_losses e4596a90 to a1e718fd; melee 4cc16798 to 21e5aa68; spear_follow e61e37d5
+//  to 31bc8e40; heavy_follow f13ca28f to 6c33ad52; sidearm 5a3a9d9a to d193655d; launches ed538b10 to 98d3d7e3; ammunition 3d3dcd21
+//  to 738aa962; accuracy 240f55e9 to 07db4d0c; arc_high_miss d8e4ca7e to e7b4d8ed; arc_trees 26d4c797 to dbf239df; flat_hit
+//  9b42723e to 1b3b85a6; magic_splash 191eb483 to c5e36353; flat_trees 2fb29d81 to 5827c851; expiry_bounds 89babc19 to aca92402;
+//  pause_freeze 3c6938ae to bbab0fff; guard 8e1a85e8 to 5aff9f85; shot_timing 781127d2 to 7405da19; moving_draw 31891d88 to
+//  3b7b81c0.)
+// (re-recorded 2026-12-09, on purpose, on Linux Chromium, none for a battle rule: step 5c of doc/CASTLE_LAYOUT_DESIGN.md, castles
+//  and forts on strong ground with their backs to the cover. Leave: the owner's "Go with your recommendations, and for the layout
+//  that has a castle at the edge, normally they have mountains cover their back" and "Go to the next steps skip full testing for
+//  each and test only relevant": one re-record for the batch. Re-recorded: its 21 cases that no longer gave the recorded value,
+//  each to the value it gives on this world. The reason: the generator moves a castle or fort up to 6 tiles to ground with one side
+//  covered by water, rock or a drop (world/worldplace.js placeStrongAll, PLACE_FORT.cover), after the hamlets stand; its plan turns
+//  its back to the cover (world/castleplan.js; data/castleplans.js CASTLE_PLANS.cover); roads through a ring are led round it
+//  (world/streets.js detour). So holdings, their roads and the land claimed move, and these fights begin on that world. No battle
+//  rule changed. Checked: with PLACE_FORT.cover 0 and CASTLE_PLANS.cover off every case gives its value as recorded before.
+//  Measured twice, the same. rts on seeds 1, 2 and 44 held. Each, old to new: reductions f28e0ac6 to b3a6a44b; enemy_kill 15a28364
+//  to 66920931; own_losses ace3a4dc to 16bc9834; hero_down 0d7d16a7 to eca8fb2f; companion_down 45f8522d to 4e5a05ed; lord_losses
+//  a1e718fd to fe8334b0; melee 21e5aa68 to 4cc16798; spear_follow 31bc8e40 to 85b9c37d; launches 98d3d7e3 to 2f6cf97b; ammunition
+//  738aa962 to a54f9d2a; arc_hit 5c8df0da to b8c7a8ad; arc_high_miss e7b4d8ed to d8e4ca7e; arc_trees dbf239df to 26d4c797; flat_hit
+//  1b3b85a6 to aecfa013; magic_splash c5e36353 to 2507d986; web_hit 2c8a55f9 to 501475f1; flat_trees 5827c851 to f0355394;
+//  pause_freeze bbab0fff to 456e166f; guard 5aff9f85 to e6f1ec90; shot_timing 7405da19 to 9eb1ce1a; moving_draw 3b7b81c0 to
+//  b9f75e23.)
+// (re-recorded 2026-12-10, on purpose, on Linux Chromium, none for a battle rule: the moat as water, wider and all the way round.
+//  Leave: the owner's brief of 2026-12-10, "Please check moat, consider them as water and make sure they blend well with water
+//  and other tiles. Moat should be wider as well and should completely place around walls (if any)", with these re-records
+//  allowed where the moat moves them. Re-recorded: its 21 cases that no longer gave the recorded value, each to the value it
+//  gives on this world. The reason: a moated ring's band is 2 tiles now (TOWN_WALL.moat.width) and closed round it
+//  (world/mapplan.js MapPlan#ditch, moatWays), so the roads led round it, its posterns (foots) and its works outside
+//  (world/lots.js wallBox, estateSpot: a work the band leaves no room for is looked for farther out) move; the tiles, the
+//  holdings' lots and the land claimed move (worldprint W1, W3, W4), and these fights begin on that world (you start at Ashford,
+//  a moated city). No battle rule changed. Checked: with TOWN_WALL.moat.width 0 every case gives its value as recorded before.
+//  Measured twice, the same. rts on seeds 1, 2 and 44 held.
+//  Each, old to new: dodge 5cd9286f to 39773674; own_losses 16bc9834 to 66c8693f; hero_down
+//  eca8fb2f to b6e4fef6; companion_down 4e5a05ed to 45f8522d; lord_losses fe8334b0 to e4596a90; melee 4cc16798 to 03d9cb77;
+//  spear_follow 85b9c37d to d8866010; heavy_follow 6c33ad52 to f13ca28f; sidearm d193655d to 5a3a9d9a; launches 2f6cf97b to
+//  ed538b10; ammunition a54f9d2a to 739ffdb1; accuracy 07db4d0c to 15f66cbc; arc_hit b8c7a8ad to 271bdf7a; arc_trees 26d4c797 to
+//  dbf239df; flat_hit aecfa013 to f4380613; magic_splash 2507d986 to 191eb483; web_hit 501475f1 to 92dcbd68; flat_trees f0355394
+//  to 2fb29d81; expiry_bounds aca92402 to 89babc19; pause_freeze 456e166f to bbab0fff; moving_draw b9f75e23 to d7c34533.)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t.P,random0=Math.random,measure0=t.measureField,blood0=t.BLOOD.on,manual0=t.MANUAL_HERO,autoSkills0=t.AUTOSK.on;
   // lord_losses re-recorded: an allied lord's fallen man lies in his side's green cloth (battle.js SIDE; the corpse's look, vfx.js), nothing of the fight else
   // (re-recorded 2026-10-19: a new skill, Woodcraft (6b911d6), in every character's skill table, which these snapshots hold; with it taken out every one matches as before: the battle's behaviour unchanged)
@@ -138,7 +245,36 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   //  85b47adb, accuracy 41741ee0, arc_hit 0a624feb, arc_high_miss f753adca, arc_trees 8b794f78, flat_hit bd696920, magic_splash bd9dce59,
   //  web_hit 32a9017e, flat_trees 963a72c3, expiry_bounds 2d75100e, pause_freeze e6469910, guard 1b8178ef, shot_timing 4969e9b6,
   //  moving_draw 9560f12a)
-  const expected={"reductions":"929ea143","dodge":"5cd9286f","enemy_kill":"66920931","own_losses":"ace3a4dc","hero_down":"0d7d16a7","companion_down":"7f22ee32","lord_losses":"fe8334b0","melee":"21e5aa68","spear_follow":"85b9c37d","heavy_follow":"af1717df","sidearm":"5a3a9d9a","launches":"98d3d7e3","ammunition":"3d3dcd21","accuracy":"58a2f0c1","arc_hit":"5c8df0da","arc_high_miss":"e7b4d8ed","arc_trees":"1705d804","flat_hit":"aecfa013","magic_splash":"191eb483","web_hit":"92dcbd68","flat_trees":"5827c851","expiry_bounds":"aca92402","pause_freeze":"3c6938ae","guard":"8e1a85e8","shot_timing":"7405da19","moving_draw":"b9f75e23"};
+  // (re-recorded 2026-12-10 again, on purpose, on Linux Chromium,
+  //  none for a battle rule: walls never on water. Leave: the owner's brief of 2026-12-10, "First, dont spawn holding like this,
+  //  wall should never cross the rivers", with these re-records allowed where the rule moves them. Re-recorded: its 17 cases that
+  //  no longer gave the recorded value, each to the value it gives on this world. The reason: a walled holding stands where its
+  //  ring's room is dry (world/worldplace.js PLACE_DRY: on the classic world Ashford, Saltmere, Brinewatch, Karn Hold, Highmoor and
+  //  others move a few tiles), its buildings on its centre's bank (world/lots.js lotBank) and its ring's sides where the line holds
+  //  no water (world/mapplan.js dryOff, TOWN_WALL.dryOnly), a band's camp further off a walled one; so the holdings, their roads,
+  //  works and the land claimed move, and these fights begin on that world. No battle rule changed. Checked: with TOWN_WALL.dryOnly
+  //  and PLACE_DRY.on false every case gives its value as recorded before. Measured twice, the same. rts on seeds 1, 2 and 44 held.
+  //  Each, old to new: reductions b3a6a44b to 1cc2dbd6; dodge 39773674 to f84e34b4; own_losses 66c8693f to 94005ddf; hero_down
+  //  b6e4fef6 to 0d7d16a7; lord_losses e4596a90 to 8fb95755; spear_follow d8866010 to e61e37d5; heavy_follow f13ca28f to af1717df;
+  //  arc_hit 271bdf7a to b8c7a8ad; arc_high_miss d8e4ca7e to 375c283d; flat_hit f4380613 to 1b3b85a6; magic_splash 191eb483 to
+  //  2507d986; web_hit 92dcbd68 to 2c8a55f9; flat_trees 2fb29d81 to f0355394; pause_freeze bbab0fff to 3c6938ae; guard e6f1ec90 to
+  //  8e1a85e8; shot_timing 9eb1ce1a to 781127d2; moving_draw d7c34533 to 31891d88.)
+  // (re-recorded 2026-12-11, on purpose, on Linux Chromium, none for a battle rule: the dry rings' follow-ups. Leave: the owner's
+  //  "Push and fix" of 2026-12-11, of the note above's brief. Re-recorded: its 20 cases that no longer gave the recorded value,
+  //  each to the value it gives on this world. The reason: on the classic world a dry-walled port's harbour stands clear of the
+  //  wall box its dry box would have (world/lots.js estateSpot: Brinewatch's and Saltmere's, stranded under their walls before); a
+  //  work no track reaches from its gate's roads goes where one reaches a way within its walk (trackReach all: Saltmere's lumber
+  //  camp, Oakhurst's lumber camp and quarry, and its fishing port, which found no room before); and a new world's tracks are laid
+  //  again once its small things and pens stand, as a load lays them (world/ringroads.js RingRoads.relay: Highmoor's). So the
+  //  works, the tracks and the land claimed move, and these fights begin on that world. No battle rule changed. Checked: with
+  //  world/lots.js and world/ringroads.js as at 5796f35 every case gives its value as recorded there. Measured twice, the same. rts
+  //  on seeds 1, 2 and 44 held. Each, old to new: reductions 1cc2dbd6 to f28e0ac6; dodge f84e34b4 to 1de330c7; enemy_kill 66920931
+  //  to 15a28364; companion_down 45f8522d to 4e5a05ed; lord_losses 8fb95755 to a1e718fd; melee 03d9cb77 to d93f5eff; heavy_follow
+  //  af1717df to 459dd40a; sidearm 5a3a9d9a to 1f7ac322; launches ed538b10 to 2f6cf97b; ammunition 739ffdb1 to a54f9d2a; accuracy
+  //  15f66cbc to 240f55e9; arc_hit b8c7a8ad to fe8b15e5; arc_high_miss 375c283d to e7b4d8ed; arc_trees dbf239df to 1705d804;
+  //  flat_hit 1b3b85a6 to 9b42723e; magic_splash 2507d986 to 191eb483; flat_trees f0355394 to 5827c851; expiry_bounds 89babc19 to
+  //  2ef74291; pause_freeze 3c6938ae to 456e166f; moving_draw 31891d88 to b9f75e23.)
+  const expected={"reductions":"f28e0ac6","dodge":"1de330c7","enemy_kill":"15a28364","own_losses":"94005ddf","hero_down":"0d7d16a7","companion_down":"4e5a05ed","lord_losses":"a1e718fd","melee":"d93f5eff","spear_follow":"e61e37d5","heavy_follow":"459dd40a","sidearm":"1f7ac322","launches":"2f6cf97b","ammunition":"a54f9d2a","accuracy":"240f55e9","arc_hit":"fe8b15e5","arc_high_miss":"e7b4d8ed","arc_trees":"1705d804","flat_hit":"9b42723e","magic_splash":"191eb483","web_hit":"2c8a55f9","flat_trees":"5827c851","expiry_bounds":"2ef74291","pause_freeze":"456e166f","guard":"8e1a85e8","shot_timing":"781127d2","moving_draw":"b9f75e23"};
   const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
   const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
   const cases=['reductions','dodge','enemy_kill','own_losses','hero_down','companion_down','lord_losses','melee','spear_follow','heavy_follow','sidearm','launches','ammunition','accuracy','arc_hit','arc_high_miss','arc_trees','flat_hit','magic_splash','web_hit','flat_trees','expiry_bounds','pause_freeze','guard','shot_timing','moving_draw'];

@@ -407,9 +407,10 @@ const WORLD_ENT={
   loot:'something to take: its outline shown where it is hidden',
   id:'who it is (the thing itself): for a test or a pick to find its entry'};
 class WorldFrame{
-  constructor(){
-    // (the camera to 1/VS px: G.cam; cam its whole pixels, the rest (fx, fy) the shift of everything drawn on the screen)
-    reveal();FIGURES.frame();const V=vis(),C=G.cam;if(!B?.world){const T=DialogueBox.camAt(P.x,P.y),F=camFollow(T?T.x:P.x,T?T.y:P.y);C.x=snapV(clamp(F.x-VW/2,0,MW*TILE-VW));C.y=snapV(clamp(F.y-VH/2,0,MH*TILE-VH));}
+  // (at: a window of the map whose scene alone is made, its corner in game px (gfx/farview.js FarChunk): nothing of the frame's own done)
+  constructor(at){
+    // (the camera to 1/VS px: G.cam, set by the map's camera (world/worldcamera.js); cam its whole pixels, the rest (fx, fy) the shift of everything drawn on the screen)
+    if(!at){reveal();FIGURES.frame()}const V=vis();if(!at&&!B?.world)MapCam.place();const C=at||G.cam;
     const cam={x:Math.floor(C.x),y:Math.floor(C.y)},fx=C.x-cam.x,fy=C.y-cam.y,scr=ctx,low=memCv(),hi=VS>1,ents=[];let nPlace=0;
     // (in a fight on the map: what stands kept from a frame before while it still holds, FightSnap)
     const now=performance.now(),sk=FightSnap.keyOf(cam,low),snap=FightSnap.fresh(sk,now),fight=FightSnap.live(),cut=RingCut.on();
@@ -417,7 +418,14 @@ class WorldFrame{
   }
   // (a pass's layers in the table's order, each while it holds and on its own: drawSafe)
   pass(k){for(const l of WORLD_LAYERS)if(l.pass===k&&(!l.when||l.when(this)))drawSafe(()=>this[l.name]())}
-  draw(){const {cam,low,scr,hi,snap,fx,fy}=this;
+  draw(){const {low,fx,fy}=this;this.scene();
+    // onto the screen, shifted by the camera's fraction, as is everything over it up to the minimap
+    ctx.drawImage(low,-fx,-fy,low.width/low.r,low.height/low.r);ctx.save();ctx.translate(-fx,-fy);
+    this.pass('movers');this.pass('sky');this.pass('light');this.pass('over');
+    ctx.restore();this.pass('mini')
+  }
+  // (the scene: all that the pass scene draws, into the frame's kept canvas (memCv) in game px)
+  scene(){const {cam,low,scr,hi,snap}=this;
     // what stands, into the scene in game pixels (memCv: its extra pixel each way counted in VW, VH while it is drawn)
     ctx=low.getContext('2d', { willReadFrequently: true });ctx.setTransform(1,0,0,1,0,0);if(!snap)ctx.clearRect(0,0,low.width,low.height);if(low.r>1){ctx.setTransform(low.r,0,0,low.r,0,0);ctx.imageSmoothingEnabled=false}if(hi){VW++;VH++}// (its transform reset each frame: nothing drawn into it can leave a shift that piles up)
     WorldFlags.begin(cam);EnemyDifficulty.anchors.clear();IndividualHealth.anchors.clear();
@@ -425,20 +433,16 @@ class WorldFrame{
     viewSeen(cam);// (what of the view you see, remember or never saw: fog.js VIEW_SEEN)
     this.pass('scene');
     this.nPlace=TXTQ.length}finally{WorldFlags.collect=false;ctx=scr;if(hi){VW--;VH--}}
-    // onto the screen, shifted by the camera's fraction, as is everything over it up to the minimap
-    ctx.drawImage(low,-fx,-fy,low.width/low.r,low.height/low.r);ctx.save();ctx.translate(-fx,-fy);
-    this.pass('movers');this.pass('sky');this.pass('light');this.pass('over');
-    ctx.restore();this.pass('mini')
   }
   // ---- scene
   /* ground. The painted land: the chunks in view (worldart.js WorldArt.draw: the land, its water, roads and all that is painted once and
      kept), then the ground's own life under everything (drawEnv 0: the water's glints, fish; none in a fight). A thing that never
      changes belongs in the chunk's painting (worldart.js, worldterrain.js), not here a frame at a time. */
-  ground(){const {cam,V,fight}=this;WorldArt.draw(ctx,cam);if(!fight)drawEnv(cam,V,0)}
+  ground(){const {cam,V,fight}=this;WorldArt.draw(ctx,cam);if(!fight&&MapCam.shows('life'))drawEnv(cam,V,0)}
   /* flat. What lies on the ground with no height, so nothing can stand behind it: the holdings' land (territory.js drawLand tint), the
      tracks of who passed (gfx/tracks.js), the estates' fields, yards and paths (structures.js drawEstates). Drawn in this order, never
      sorted. Anything with a height goes on the list instead (everyone, st). */
-  flat(){const {cam,V}=this;drawLand(cam,'tint');drawTracks(cam);drawEstates(cam,V)}
+  flat(){const {cam,V}=this;drawLand(cam,'tint');if(MapCam.shows('tracks'))drawTracks(cam);drawEstates(cam,V)}
   /* nature. The finer land's living part (worldterrain.js terrainEnts): the grass, flat and in the wind, laid at once from one buffer
      (it stands behind nothing); the trees, rocks, bushes and logs of the chunks in view put on the list as standing entries (propEnt),
      to be drawn by their feet among the buildings. */
@@ -473,8 +477,8 @@ class WorldFrame{
       else{ents.push({x:P.x,y:P.y,own:1,id:P,f:()=>{subT(P);const sx=Math.round(P.x-cam.x),sy=Math.round(P.y-cam.y),m=mountDef(),go=mapStepping(P,atGoal()),s=marchLeaderSprite(P,go?frameOf(P,m?WALK.ride:WALK.foot,WALK.n):0);
       ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(sx-(m?6:3),sy-1,m?12:6,2);drawHost(partySize(),'#3d74d6',sx-(m?P.dir*4:0),sy+2,P.dir,go?WALKED.get(P)||0:null,5,P.race);ctx.save();ctx.translate(sx,sy-10);ctx.scale(P.dir,1);ctx.drawImage(s,-(s.width>>1),13-s.height);ctx.restore()}})} }
     GateFile.draw(ents,cam);GateFile.camps(ents,cam,V);// (armies filing in at a gate, camps by a gate with no room: world/gatefile.js)
-    drawFolk(ents,cam,V);drawTownFolk(ents,cam,V);Hunters.drawAll(ents,cam,V);drawCaravans(ents,cam,V);drawShips(ents,cam,V);drawRefugees(ents,cam,V);drawRoad(ents,cam,V);drawFights(ents,cam,V);
-    ambientWorld(ents,cam,V);// (the birds, critters and butterflies on the ground, with everyone; the rest stepped: ambient.js)
+    if(MapCam.shows('folk')){drawFolk(ents,cam,V);drawTownFolk(ents,cam,V)}Hunters.drawAll(ents,cam,V);drawCaravans(ents,cam,V);drawShips(ents,cam,V);drawRefugees(ents,cam,V);drawRoad(ents,cam,V);drawFights(ents,cam,V);
+    if(MapCam.shows('life'))ambientWorld(ents,cam,V);// (the birds, critters and butterflies on the ground, with everyone; the rest stepped: ambient.js)
     PetFlock.world(ents,cam);// (your pets come down round you: gfx/pets.js)
   }
   /* standing. The frame's queues begun (TXTQ labels, LIGHTQ lights, BANNERQ tags, PLAQUEQ bars, WDEPTH.pics: filled by entries as they
@@ -492,7 +496,7 @@ class WorldFrame{
   }
   // ---- movers
   /* splashes. Flat on the ground under everyone who moves: ripples, the flyers' shadows (ambient.js ambientFlat). */
-  splashes(){ambientFlat(this.cam)}
+  splashes(){if(MapCam.shows('life'))ambientFlat(this.cam)}
   /* figures. Everyone who moves: the list's entries that do not stand (in a fight drawn as its ring alone, those inside it), what lies
      first (lay), then each by its feet; each drawn (drawMover: on a bridge's deck, up by its ground's lift), then what stands in front
      of it put back over it (depth.js worldOverdraw: a tree before a man covers him, fading over yours); those in flight (top) last. */
@@ -504,7 +508,7 @@ class WorldFrame{
   }
   /* flyers. What is in the air over everyone: the birds (ambient.js ambientAir), a blessing's motes (blessing.js). */
   flyers(){const {cam}=this;
-    drawSafe(ambientAir,cam);drawSafe(()=>Leaves.frame(cam));drawSafe(()=>Gusts.frame(cam));drawSafe(()=>BlessFx.draw(cam));// (the splashes and the flyers' shadows under everyone, the flyers over them: ambient.js)
+    if(MapCam.shows('life')){drawSafe(ambientAir,cam);drawSafe(()=>Leaves.frame(cam))}drawSafe(()=>Gusts.frame(cam));drawSafe(()=>BlessFx.draw(cam));// (the splashes and the flyers' shadows under everyone, the flyers over them: ambient.js)
   }
   /* squares. What rides on the figures: your men's health squares (ui/individualhealth.js), the map's flags (worldflags). Not in a fight
      on the map: the battle draws its own. */
@@ -961,7 +965,8 @@ function frameDraw(){FRAME_CSS.w=cv.clientWidth;
   const bat=B&&(G.mode==='battle'||G.mode==='esc'&&G.esc&&G.esc.mode==='battle'),scn=!bat&&G.scene&&(G.mode==='scene'||G.mode==='town'&&G.town&&G.town.inScene||G.mode==='esc'&&G.esc&&(G.esc.mode==='scene'||G.esc.mode==='town'&&G.town&&G.town.inScene)),map=(!bat||!!B?.world)&&!scn;
   // (a battle: the field's height, the screen's shape, drawn sharp at the screen's own pixels, V.k a view px (core.js bview); the
   // world map: the screen's own pixels, VS a game pixel: core.js; the map's zoom only on the map: core.js MAPZOOM)
-  if(map!==MAPZOOM.map){MAPZOOM.map=map;if(MAPZOOM.z||MAPZOOM.auto!==MAPZOOM.s0)fitScreen()}
+  if(map!==MAPZOOM.map){MAPZOOM.map=map;if(MAPZOOM.z||MAPZOOM.out||MAPZOOM.auto!==MAPZOOM.s0)fitScreen()}
+  MapCam.frame(map);// (the map's zoom a step on, its canvas stretched between two stops: world/worldcamera.js)
   if(bat&&B.world){BVW=VW;BVH=VH}const V=bat&&!map?bview():null;setRes(map?VW*VS:V?V.cw:VW,map?VH*VS:V?V.ch:VH,map?VS:V?V.k:1);
   ctx.save();if(CVS!==1)ctx.scale(CVS,CVS);
   {const s=shakeView(bat);if(s)ctx.translate(Math.round(s.x*CVS)/CVS,Math.round(s.y*CVS)/CVS)}// (a blow's shake, a charge's jolt, on whole canvas px: drawn only, vfx.js)
@@ -969,7 +974,7 @@ function frameDraw(){FRAME_CSS.w=cv.clientWidth;
   if(bat){drawBattle();if(B.hudWait){B.hudWait=false;bbar.hidden=false}}// (its HUD shown with its first frame: setup.js present)
   else if(scn)drawScene();
   else if(G.mode==='title'){ctx.fillStyle='#0b0d14';ctx.fillRect(0,0,VW,VH);drawWorld()}
-  else drawWorld();
+  else if(!FarView.frame())drawWorld();// (the camera afar: the paper map in the painter's place, gfx/farview.js)
   ctx.restore();if(bat)heroFlashDraw();
   if(map)WorldCombat.drawAfterglow();
   if(bat){ctx.save();if(CVS!==1)ctx.scale(CVS,CVS);if(B.world)drawWorldMini(vis());else{const V=bview();ctx.scale(V.w/VW,V.h/VH);drawMiniField()}ctx.restore()}

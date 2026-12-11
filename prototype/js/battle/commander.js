@@ -374,7 +374,7 @@ class Commander{
     if(see)for(let i=at.i,x=at.x,y=at.y;i<pts.length;i++){const [bx,by]=pts[i],l=Math.hypot(bx-x,by-y),n=Math.max(1,Math.ceil(l/PATH_PLACE.step));
       for(let j=0;j<=n;j++){const qx=x+(bx-x)*j/n,qy=y+(by-y)*j/n;if(lineClear(gr,qx,qy,to.x,to.y,255)&&!(T.blocksView&&T.blocksView({x:qx,y:qy},to)))return{x:qx,y:qy}}x=bx;y=by}
     return{x:at.x,y:at.y}}
-  /* a siege's assault (battle/siegeworks.js; the owner, 2026-11-08: "a fort ... make sure they order the unit based on available
+  /* a siege's assault (battle/ringworks.js; the owner, 2026-11-08: "a fort ... make sure they order the unit based on available
      path"): its attacker's foot (yours under the AI) work the ram (while the wall stands whole) and climb the ladders, the only ways over a shut gate's wall: the
      nearest SIEGE_AI.ram share of its foot groups to the gate's face, in SIEGE_AI.files files so every man of them is at the ram;
      the rest spread over the breaches (twice) and the ladders, each to the foot of its own (SIEGE_AI.foot px out from the wall), then
@@ -383,8 +383,9 @@ class Commander{
   siege(N){const w=B.works;if(!SIEGE_AI.on||!w||this.team!==0||!N||!N.inf)return;const K=w.k,gaps=w.gapsOut(SIEGE_AI.foot*K);
     // (a group inside the wall with no one to fight: at the lord's standard in the court, to take it (SIEGE_FIGHT.flag); never back out to a ladder)
     const f=w.flag,inside=id=>{const m=grpUnits(id).filter(u=>u.hp>0&&!u.rout&&!u.left);return m.length&&w.within(centroid(m))};
-    for(const id of N.inf){if(!inside(id))continue;const g=B.groups[id];if(f&&!f.taken&&!g.hasTarget&&(g.order!=='hold'||Math.hypot(g.ax-f.x,g.ay-f.y)>4))g.standAt(f.x,f.y)}
-    if(w.open&&!gaps.length)return;// (the gate down and the wall whole: as ever; breaches: SiegeWorks collapse)
+    // (an inner ward's gate shut with the standard behind it: at its ram's place or one of its ladders' feet instead, by turns (battle/ringworks.js RingWorks#wayIn))
+    let nIn=0;for(const id of N.inf){if(!inside(id))continue;const g=B.groups[id],to=w.wayIn&&w.wayIn(nIn++)||f;if(f&&!f.taken&&!g.hasTarget&&(g.order!=='hold'||Math.hypot(g.ax-to.x,g.ay-to.y)>4))g.standAt(to.x,to.y)}
+    if(w.open&&!gaps.length)return;// (the gate down and the wall whole: as ever; breaches: siegeworks.js WallRules collapse)
     // (d2: how far apart, px; it was called here and defined nowhere, so the siege's orders threw and none were given)
     const d2=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),live=id=>grpUnits(id).filter(u=>u.hp>0&&!u.rout&&!u.left),foot=N.inf.filter(id=>{const m=live(id);return m.length&&m.some(u=>!u.s.range)&&B.groups[id].order!=='withdraw'&&!inside(id)});if(!foot.length)return;
     const ram=w.ramPoint(),by=foot.map(id=>({id,C:centroid(live(id))})).sort((a,b)=>d2(a.C,ram)-d2(b.C,ram)),

@@ -40,11 +40,11 @@ const inMapFight=o=>!!B?.world&&!!o&&(o===P||B.world.participants?.has(o));
 // (held by it: in it, or one it has stepped aside out of its way (BattleBystanders), waiting there till it is over)
 const fightHolds=o=>inMapFight(o)||!!B?.world?.bystanders?.entries.has(o);
 // (the world's moment in a fight on the map (main.js, after the fight's): its clock and the systems but OPEN_FIGHT.still, your
-// band's days and hours held; nothing while the fight is paused, forming up or over)
+// band's days and hours held; nothing while the fight is paused, forming up or over, nor round a sealed one: the battle lab's, lab.js)
 // (every OPEN_FIGHT.every frames, the time since run at once: the world's systems each frame of a fight cost it some 4 ms a frame;
 //  the owner, 2026-11-15: "fix the battle performance")
 let OPEN_FIGHT_RT=0,OPEN_FIGHT_N=0;
-function openFightWorld(rt){const O=OPEN_FIGHT;if(!O.on||!O.world||!B?.world||B.paused||B.deploy||B.muster?.active||B.over||G.dead||G.modal){OPEN_FIGHT_RT=0;OPEN_FIGHT_N=0;return}
+function openFightWorld(rt){const O=OPEN_FIGHT;if(!O.on||!O.world||!B?.world||B.world.sealed||B.paused||B.deploy||B.muster?.active||B.over||G.dead||G.modal){OPEN_FIGHT_RT=0;OPEN_FIGHT_N=0;return}
   Time.pass(rt/Speed.mapRate()*G.speed);OPEN_FIGHT_RT+=rt;if(++OPEN_FIGHT_N<(O.every|0||1))return;rt=OPEN_FIGHT_RT;OPEN_FIGHT_RT=0;OPEN_FIGHT_N=0;
   Systems.hold=Systems.hold||new Set(O.held);lodTick(rt);Clock.advance(rt*G.speed*DAY/DAY_SECONDS);if(G.dead||!B)return;Systems.frame(rt*G.speed*WORLD_PACE,rt,O.still,true)}
 // (the fight over, B gone: your band's days and hours held through it run now; never while its Esc menu is up over it)
@@ -56,7 +56,7 @@ const SEAMLESS={on:true,kinds:['party','lord','patrol','caravan','monster','fiel
 // (a party or beast you held on and chose Talk (Choose, a beast) in its ring: its meeting opens its window, its talk and its choices, once;
 // the owner, 2026-11-12: "can we use hold to talk or take action instead of remove them completely")
 const Talk={o:null,set(o){this.o=o},of(o){return!!o&&!!this.o&&(this.o===o||this.o===o.src)},clear(){this.o=null}};
-const seamless=e=>!!(SEAMLESS.on&&WORLD_BATTLE.on&&e&&(SEAMLESS.kinds.includes(e.kind)||!!e.door)&&!Interior.on(e)&&!SiegeWorks.on(e)&&!Talk.of(e.ref));
+const seamless=e=>!!(SEAMLESS.on&&WORLD_BATTLE.on&&e&&(SEAMLESS.kinds.includes(e.kind)||!!e.door)&&!Interior.on(e)&&!Talk.of(e.ref));
 // Those near a fight on the map step aside out of its way and wait there till it is over (their own moments held: fightHolds), the
 // world running on or not. Existing work/travel orders stay on their owners.
 class BattleBystanders{
@@ -177,7 +177,7 @@ class WorldBattleArea{
     const face=anchor.facing??(initial&&owner instanceof Party?marchFacing(owner):Math.atan2(this.y-anchor.y,this.x-anchor.x)),co=Math.cos(face),si=Math.sin(face),dir=co>=0?1:-1,p=this.openPoint(this.field({x:anchor.x+offset.x*co-offset.y*si,y:anchor.y+offset.x*si+offset.y*co}));
     g.ax=p.x;g.ay=p.y;g.face=g.currentFacing=face+(offset.face||0);g.order='hold';if(initial&&offset.id&&g.form!=='pack'){g.form=offset.form;g.files=offset.files}const slots=formSlots(g.form,units.length,g.face,g.files,WORLD_BATTLE.sprite);
     const army=MARCH_ARMIES.get(owner),march=army?.forGroup(marchRowOf(g,units[0])).filter(m=>!B.units.some(u=>!units.includes(u)&&u.marchUnit===m))||[];
-    units.forEach((u,i)=>{u.sx=slots[i][0];u.sy=slots[i][1];const mini=march[i],worker=owner.ws?.find(f=>!f.gone&&workerAppearance(f).type===u.type&&!B.units.some(v=>v.worker===f));let q=worker?this.field(worker):mini?this.field(mini):initial&&Number.isFinite(owner.x)&&!this.madeBy(owner)?this.field(owner):this.openPoint({x:p.x+u.sx,y:p.y+u.sy});if(!initial&&mini&&this.inside(q,6)&&B.terrain?.solid[tIx(B.terrain,q.x,q.y)])q=this.openPoint(q);u.x=q.x;u.y=q.y;u.dir=worker?(worker.dir<0?Math.PI:0):mini?.dir??face;u.face=Math.cos(u.dir)>=0?1:-1;
+    units.forEach((u,i)=>{u.sx=slots[i][0];u.sy=slots[i][1];const mini=march[i],worker=owner.ws?.find(f=>!f.gone&&workerAppearance(f).type===u.type&&!B.units.some(v=>v.worker===f));let q=worker?this.field(worker):mini?this.field(mini):initial&&Number.isFinite(owner.x)&&!this.madeBy(owner)?this.field(owner):this.openPoint({x:p.x+u.sx,y:p.y+u.sy});{const T=B.terrain,c=T&&this.inside(q,6)?tIx(T,q.x,q.y):-1;if(c>=0&&T.solid[c]&&(!initial&&mini||T.kind[c]===TKIND.rock))q=this.openPoint(q)}/* (none on the rock: one who climbed or flew there steps off it, map.js rockOk) */u.x=q.x;u.y=q.y;u.dir=worker?(worker.dir<0?Math.PI:0):mini?.dir??face;u.face=Math.cos(u.dir)>=0?1:-1;
       u.v=u.hero||u.leader?0:mini?mini.id%6:u.v;u.worldTint=owner!==P&&FACS[forceRealm(owner)]?.col||owner?.look?.().col;u.worldSide=owner.mapKind==='monster'?1:0;delete u.look;delete u.side;// (your band keeps its map colour, P.look; any other force wears its realm's)
       if(owner.ws)u.worldTint=FACS[owner.fac]?.col||'#bda882';if(worker){u.worker=worker;const L=workerAppearance(worker);u.v=L.v;u.worldTint=L.tint}
       if(mini){u.marchUnit=mini;if(!this.inside(q,6)){u.hpLeft=u.hp;u.hp=0;u.left=true;u.waiting=true;this.arrivals.push({u,mini,army})}}});
@@ -260,7 +260,9 @@ class WorldBattleArea{
     const seeds=[],top=fieldTop(),bot=fieldBot();for(let i=0;i<g.cost.length;i++){if(!g.cost[i])continue;const x=(i%g.C+.5)*g.cs,y=(Math.floor(i/g.C)+.5)*g.cs;
       if(kind==='in'?this.inside({x,y},18):!(this.distance({x,y})<this.radius+2||x<8||x>BW-8||y<top||y>bot))seeds.push(i)}
     const F=routeNearest(g,seeds);F.r=this.radius;E[kind]=F;return F}
-  nearestOf(g,kind,u){let s=routeIx(g,u.x,u.y);if(!g.cost[s]&&!g.mv[s])s=routeNear(g,s);return s<0?-1:this.nearestField(g,kind).S[s]}
+  // (a grid no search has readied yet, its man on a shut cell: readied here (2026-12-07: it threw, g.mv null; tests/nofreeze.js
+  //  met it once the world's roads moved a lord's fight). One readied before is read as it was)
+  nearestOf(g,kind,u){let s=routeIx(g,u.x,u.y);if(!g.cost[s]&&!(g.mv||routePrep(g).mv)[s])s=routeNear(g,s);return s<0?-1:this.nearestField(g,kind).S[s]}
   escapePlan(u){
     const g=this.escapeRoutes?.[routeWho(u.s)];if(!g)return null;const old=u.worldEscape;if(old&&old.g===g&&old.v===g.v)return old;
     const at=this.nearestOf(g,'out',u);
@@ -318,8 +320,8 @@ class WorldBattleArea{
       if(u.worldFled){const key=u.team?'fledFoes':'fledMine';B[key]=Math.max(0,(B[key]||0)-1);delete u.worldFled}u.hp=u.hpLeft;delete u.left;delete u.fled;delete u.regroup;delete u.worldEscape;u.rout=false;u.shattered=false;u.rallied=false;u.tgt=null;
       const g=B.groups[u.grp],r=g?.resolve;if(r){if((r.worldReturns||0)<=a.cycle){r.worldReturns=a.cycle+1;r.routed=false;r.shattered=false;r.rallied=true;r.breakT=0;r.mor=MORALE.rally;r.confidence=0}r.refreshState();r.sync()}if(g&&!r?.routed){g.hold();g.aiReset()}battleEvent('rejoin',{u});
     }
-    // (who rides in looked for every WORLD_BATTLE.scan s of the fight, not every frame)
-    const look=(this.scanT=(this.scanT||0)-dt)<=0;if(look)this.scanT=WORLD_BATTLE.scan;this.reinforce(dt,look);(this.bystanders||(this.bystanders=new BattleBystanders(this))).step(dt);this.watchBlocked();
+    // (who rides in looked for every WORLD_BATTLE.scan s of the fight, not every frame; none, and no one stepping aside, round a sealed one)
+    if(this.sealed)return this.watchBlocked();const look=(this.scanT=(this.scanT||0)-dt)<=0;if(look)this.scanT=WORLD_BATTLE.scan;this.reinforce(dt,look);(this.bystanders||(this.bystanders=new BattleBystanders(this))).step(dt);this.watchBlocked();
   }
   enterMarchers(dt){
     if(!this.arrivals.length)return;for(const army of new Set(this.arrivals.map(a=>a.army))){const o=army.owner,d=Math.hypot(o.x-this.x,o.y-this.y);if(o!==P&&d>Math.max(0,this.r-marchOuter(o)-3))walk(o,this.x-o.x,this.y-o.y,Math.min(d,partySpeed(o,o.troops)*dt/this.scale));army.step(dt/(this.scale*WORLD_SCALE.move*WORLD_SCALE.travel),false,this.marchClamp,this.marchInside)}let entered=false;

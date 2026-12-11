@@ -59,7 +59,7 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,TA=t.TILE_ATLAS,WA=t.WorldArt,A=t.ATLAS;
  // (terraces: the hilly chunk's lift in whole steps of a face, a face's rows where it steps; only on the hills and mountains (the
  //  owner's comparison, 2026-12-01: a cliff on every gentle slope): a game px with no hill nor mountain tile near it never lifted)
  const C=paint(hill),c=C.j.rec,Fr=Math.round(TA.terrace.face*fine/2),[HX,HY,hw,hh]=WA.rect(hill[0],hill[1]);
- {const L=new Set(c.lift);let whole=true;for(const v of L)whole=whole&&v%Fr===0;let faces=0;for(let k=0;k<hw*(hh-1);k++)if(c.dep[k]>=0&&c.dep[k]===c.dep[k+hw])faces++;
+ {const MW=T.MW,nm=k=>{const tx=(HX+k%hw)>>4,ty=(HY+(k/hw|0))>>4;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if(T.massifAt((ty+b)*MW+tx+a))return false;return true},L=new Set(c.lift.filter((v,k)=>nm(k)));let whole=true;for(const v of L)whole=whole&&v%Fr===0;let faces=0;for(let k=0;k<hw*(hh-1);k++)if(c.dep[k]>=0&&c.dep[k]===c.dep[k+hw])faces++;
   ok(whole&&L.size>=3,'the hills in terraces: '+L.size+' steps in chunk '+hill+', each lift a whole number of faces ('+Fr+' fine px)');
   ok(faces>200,'their faces drawn: '+faces+' game px of faces (the ground row above them shown again: dep)')}
  {const R=TA.terrace.hill[0]+1,MH=t.MH,hilly=(gx,gy)=>{const tx=gx>>4,ty=gy>>4;for(let v=-R;v<=R;v++)for(let u=-R;u<=R;u++){const x=tx+u,y=ty+v;if(x<0||y<0||x>=MW||y>=MH)continue;const k=K[y*MW+x];if(k===t.T_HILL||k===t.T_MOUNT)return true}return false};

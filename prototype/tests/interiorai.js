@@ -9,7 +9,7 @@
 // one of yours near, hurt, or alarmed by a roused group near: interior.js insideRoused); your party goes looking and finds them; a
 // camp on the open field (a goblin camp, a hideout's tents) held the same way (INTERIOR.holdCamp)
 Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,W=t.W;
- (0,eval)('TERRAIN.on=true;FOG.on=true;BEAST_TACTICS.on=true;PHYSICS.on=true;DEFENCE.on=true;DUEL.on=true;JOSTLE.on=true;FIELD_SIZES.on=true;EXITS.on=true;COMMAND_POWERS.on=true;INTERIOR.on=true;SIEGE_WALL.on=true;TOWN_WALL.on=true');
+ (0,eval)('TERRAIN.on=true;FOG.on=true;BEAST_TACTICS.on=true;PHYSICS.on=true;DEFENCE.on=true;DUEL.on=true;JOSTLE.on=true;FIELD_SIZES.on=true;EXITS.on=true;COMMAND_POWERS.on=true;INTERIOR.on=true;TOWN_WALL.on=true');
  const fight=(start,secs)=>{const keep=Math.random;Math.random=t.seeded(11);const r={rock:0,contact:null,gate:null,ok:false,strayed:0,held:0};
   try{start();const b=t.B;if(!b)return r;r.ok=true;if(b.muster&&b.muster.active)Kit.engage();else if(b.ready)t.beginFight();b.auto=true;const home=new Map();for(const g of Object.values(b.groups))if(g.team!==0)home.set(g,[g.ax,g.ay])
    const R=b.terrain,solid=(x,y)=>R&&R.solid&&R.solid[t.tIx(R,x,y)]===1;

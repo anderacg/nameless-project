@@ -2,6 +2,9 @@
 /* ---------- monsters ---------- */
 // habitat tags for a spot: its climate on open ground, or 'forest' / 'hills' on those tiles
 // (a wood in the frost is also 'snowwood': the reindeer's and snow hares' (data/critters.js), and the snow spiders' (MONSTER_BREEDS))
+// (a winged beast on the wing (world/flight.js MapFlight: hunting or fleeing, never while it wanders by its lair) crosses the rock,
+// the mountains' too, and the ledges (world.js walk; the owner, 2026-12-08: "Go with your recommendations": flyers cross)
+const beastFlies=m=>FLIGHT.on&&PX.flies(monOf(m).unit)&&MON_WING.get(m)!==false;
 function habitatAt(x,y){const t=terrAt(x,y),c=t===T_FOREST&&climAt(x,y);return t===T_FOREST?['forest',c==='swamp'?'swamp':c==='frost'?'snowwood':'']:t===T_HILL?['hills']:t===T_OPEN?[climAt(x,y)]:[]}
 /* a beast on the map (W.monsters: plain data, saved as it is; made a Monster in place: asMonster): a world object (parties.js) */
 const MON_COUNTS=new WeakMap();
@@ -191,16 +194,28 @@ function monsterXp(m,slain){const M=monOf(m);return Math.round(slain.reduce((a,k
 
 /* mythic monsters (MONSTERS[id].mythic): one of each at a time, anywhere on the map. W.mythic[id] = {back}: the day the next one
    may appear. It hunts you when it sees you, mauls any army it lands on, burns the fields of holdings near it, and pays a hoard. */
-const LAIR_TILES={mountains:()=>T_MOUNT,hills:()=>T_HILL};
+// (where it may: its kind's lair words, each a tile test; 'mountains' walkable land at the mountains' foot (r tiles from the massif
+// at most) or on the highland, never the rock itself (doc/MOUNTAINS_DESIGN.md §2.3; the owner, 2026-12-08: "Go with your
+// recommendations"; was any rock, the massif's too); 'hills' a hill)
+const LAIR_FOOT={r:2};
+function mountFootAt(tx,ty){const t=tAt(tx,ty),r=LAIR_FOOT.r;if(!passable(t)||t===T_ROAD||t===T_FORD)return false;if(highlandAt(ty*MW+tx))return true;
+  for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const x=tx+i,y=ty+j;if(x>=0&&y>=0&&x<MW&&y<MH&&massifAt(y*MW+x))return true}return false}
+const LAIR_TILES={mountains:mountFootAt,hills:(tx,ty)=>tAt(tx,ty)===T_HILL};
+// (a lair word's tiles on the map in use, listed once a map: its favorite ground's tries drawn from them, not from the whole map. The
+// mountains' foot is 3.6% of seed 1's map and a tenth of it far enough from the holdings: 100 tries over the map found it 4 times in 10)
+const LAIR_SPOTS=new WeakMap();
+function lairSpots(f){let c=LAIR_SPOTS.get(WM);if(!c)LAIR_SPOTS.set(WM,c=new Map());let s=c.get(f);
+  if(!s){s=[];for(let ty=3;ty<=MH-4;ty++)for(let tx=3;tx<=MW-4;tx++)if(f(tx,ty))s.push(ty*MW+tx);c.set(f,s)}return s}
 const mythicIds=()=>Object.keys(MONSTERS).filter(id=>MONSTERS[id].mythic);
 const mythicOf=id=>W.monsters.find(m=>m.id===id&&!m.campaignStage);
 // a line of news about the mythic monsters abroad, for the realms page and tavern talk
 const mythicNews=(verb)=>W.monsters.filter(m=>MONSTERS[m.id].mythic).map(m=>cap1(an(MONSTERS[m.id].n.toLowerCase()))+' '+verb+' near '+Spatial.nearestHolding(m.x,m.y).name+'.').join(' ');
 function spawnMythic(id){
-  const M=MONSTERS[id],Y=M.mythic,lairs=Y.lair.map(l=>LAIR_TILES[l]());
+  const M=MONSTERS[id],Y=M.mythic,lairs=Y.lair.map(l=>LAIR_TILES[l]);
   // its favorite ground first; the others only if that keeps failing; in the wilds, or late at a land's far edge (lairLand)
   const R=monRng();
-  for(let k=0;k<160;k++){const tx=R.int(3,MW-4),ty=R.int(3,MH-4),tt=tAt(tx,ty),ok=k<100?tt===lairs[0]:lairs.includes(tt);if(!ok)continue;
+  const own=lairSpots(lairs[0]);
+  for(let k=0;k<160;k++){const i=k<100&&own.length?own[R.int(0,own.length-1)]:-1,tx=i>=0?i%MW:R.int(3,MW-4),ty=i>=0?i/MW|0:R.int(3,MH-4),ok=k<100?lairs[0](tx,ty):lairs.some(f=>f(tx,ty));if(!ok)continue;
     // (far from you, and as a rare beast's far from every holding while its ground allows: WORLD_SCALE.spawn rareK)
     const S=WORLD_SCALE.spawn,x=(tx+.5)*TILE,y=(ty+.5)*TILE;if(Math.hypot(x-P.x,y-P.y)<S.mythic||k<130&&TOWNS.some(t=>Math.hypot(t.x-x,t.y-y)<S.monsterHold*S.rareK)||!lairLand(x,y,k>=130))continue;
     const m=asMonster({id,x,y,hx:x,hy:y,tx:x,ty:y,lv:1,n:1,t:0,a:0,cool:5,dir:1});W.monsters.push(m);

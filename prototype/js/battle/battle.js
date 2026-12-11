@@ -153,7 +153,7 @@ function stepBattle(rt,world){
     jostle(dt);
     keepOffObstacles(was);if(PHYSICS.on)physPost(was,dt);if(B.arts)ArtMarks.hold();// (one who ran into a wall stops: physics.js; the pinned stay: weaponarts.js)
     updateProjectiles(dt*fightSpace());// (a missile as many of his lengths a second: fightSpace)
-    if(B.works)B.works.step(dt);// (a siege's gate under the ram: battle/siegeworks.js)
+    if(B.works)B.works.step(dt);// (a siege's gate under the ram: battle/siegeworks.js WallRules)
     sightStep();// (who sees whom, every SIGHT.every s: hidden in woods or behind a rise, out of sight in the fog, terrain.js; nothing with neither)
     moraleTick(dt*BATTLE_RHYTHM.morale);if(B.opts.sandbox&&BattleLab.active)BattleLab.sampleMorale();// (morale.js)
     checkBattleOver();

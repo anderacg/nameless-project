@@ -1033,7 +1033,197 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  empty, one form, lotWet off, the inner works round the centre, the roads' paint not read again, shift and off as before) all
 //  sixteen are as before, and the battle suites with them. Measured twice, the same. The battle suites' values moved too (their
 //  fights begin on this world): noted in each, not re-recorded)
-const EXPECT={W1:'512454f5',W2:'67030e2c',W3:'25b30815',W4:'afb6fd7a',W5:'6feadfec',W6:'fa361d56',W7:'f97f65d7',W8:'6e4f8b23',B2:'ba0c379a'};
+// (W1, W3-W8 and B2 re-recorded 2026-12-07, on purpose, with the owner's leave ("Yes, go with your recommendations", to "Fingerprints
+//  may be re-recorded, each with its reason"), on Linux Chromium: few gates, the other roads led round the walls (step 1 of
+//  doc/CASTLE_LAYOUT_DESIGN.md; world/mapplan.js MapPlan#rule, around; world/ringroads.js RingRoads; world/lots.js estTrack). A
+//  walled holding keeps its kind's gates (TOWN_WALL.gates); the roads of the ways shut are led round outside to a gate kept, and the
+//  estates' tracks keep clear of the walls or come in by a postern (MapPlan#foots: a work whose workers would walk far round gets
+//  one), each ending on the way that brings its workers home soonest over the roads. They are led whether the map draws its walls
+//  or not (this harness keeps them off), so this world's roads and tracks move, and what is laid by them with them, each value
+//  for that one reason:
+//  - W1 512454f5 to 0ef3fe6f: the tiles (the roads led round; the tracks clear of the walls or in by a postern);
+//  - W3 25b30815 to e2155c55: the holdings (their lots, stood by the roads and tracks as they now run);
+//  - W4 afb6fd7a to ef91ae2c: the land claimed (reckoned along the roads and tracks);
+//  - W5 6feadfec to 4713ef87: the painted world (the roads and tracks where they now run);
+//  - W6 fa361d56 to c3842386: the three views, for two reasons. It stood at 1000c1ff since 2e67d46 (2026-12-06, the buildings drawn
+//    at the map's grain: the art alone, left unrecorded then; parts 0590738b 0c95edfc 104fb65d 818d3c3d 60d574ad f0d96696), and
+//    from there the roads and tracks in view (to 733a0c23 b64e0290 cfd4992c 0ae72785 42a409f8 8887a5d7);
+//  - W7 f97f65d7 to 5e1e927f and B2 ba0c379a to 16077013: the saves (every holding's lots are in them);
+//  - W8 6e4f8b23 to a83ed0f8: the movers' places (their ways run by the roads and tracks as they now run).
+//  W2 and the classic world's sum held (the land and its deposits are as they were). Checked: with the roads not led and the
+//  tracks free of the walls' rule (RingRoads.lead and sync doing nothing, estTrack's off always false) W1-W5, W7, W8 and B2 are
+//  the old values and W6 1000c1ff. Measured twice, the same. The roads are settled at the layout's end (RingRoads.sync from
+//  lots.js Layout#init, once the hearts' wells stand). Values this step passed through, never recorded in a commit: with the
+//  tracks only clear of the walls (no works' posterns: workers walked right round the rings, so it was changed the same day)
+//  W1 0f7174db, W3 b98c1b5c, W4 89b40290, W5 1c2684c4, W6 e4f37b3c, W7 9e098bf1, W8 b558b982, B2 52686da3. The battle suites'
+//  fights begin on this world: see their own notes)
+// (W1, W3-W8 and B2 re-recorded 2026-12-07 again, on purpose, with the owner's leave ("Yes go with 2 but also fix the building slot
+//  to attach to the grid and all components or objects should be in grid and make sure it looks compact  in grid"), on Linux
+//  Chromium: the slot grid. A holding's own buildings stand in slots, side by side in rows (world/lots.js LOT_GRID), and its
+//  roads come in as streets along the grid (world/streets.js TownStreets). Three faults the grid showed are mended with it: a
+//  ring grown is moved off a road again (world/mapplan.js MapPlan#off dry; a ring is planned whether the map draws its walls or
+//  not, and its roads are led by it), a road that runs along a ring's line and never in is led round it too (MapPlan#rule,
+//  along: none does with the grid off), and a work's track ends at its door (gfx/worldart.js joinEnds). Each value for those
+//  reasons:
+//  - W1 0ef3fe6f to 31d126ee: the tiles (the streets; the roads and tracks as they now run to the lots and round the rings);
+//  - W3 e2155c55 to 2ec843c1: the holdings (their lots, in slots);
+//  - W4 ef91ae2c to ff72307b: the land claimed (reckoned along the roads, streets and tracks);
+//  - W5 4713ef87 to c680a116: the painted world (the streets, the lots' ground, the tracks' ends);
+//  - W6 c3842386 to 532434b8: the three views (733a0c23 b64e0290 cfd4992c 0ae72785 42a409f8 8887a5d7 to fee3aad0 4f4a1992
+//    bfbc2cee cab25a87 bbd45bc9 ecaad1c6);
+//  - W7 5e1e927f to 54fe9ce2 and B2 16077013 to bc61e3f0: the saves (every holding's lots are in them, and a centre's g: laid on
+//    the grid);
+//  - W8 a83ed0f8 to e82e9035: the movers' places (their ways run by the streets and lots as they now stand).
+//  W2 and the generator's sums held (the land and its deposits are as they were), rts 1, 2 and 44 too. Checked: with LOT_GRID.on
+//  and TOWN_STREETS.on false, a ring grown not moved off a road again and joinEnds without its door, all sixteen are as recorded
+//  before. Measured twice, the same. Step 2 of doc/CASTLE_LAYOUT_DESIGN.md is in the same batch (a ring's corner cut along a
+//  bank, its wall stepped round water or rock: MapPlan#bank, step) and moves none of these: with TOWN_WALL.bank and step null
+//  all sixteen are as now (this harness keeps the walls off, and no road is led otherwise for them). The battle suites' fights
+//  begin on this world: see their own notes)
+// (W1, W3-W8 and B2 re-recorded 2026-12-07 once more, on purpose, with the owner's leave ("Please complete 3 as well": step 3 of
+//  doc/CASTLE_LAYOUT_DESIGN.md, whose section 9 Q2 the owner answered "Yes, go with your recommendations": steps 1, 2, 3, 5 and
+//  6 may re-record this suite), on Linux Chromium: a fort's and a castle's plan. Each is laid out by a plan fitted to its land
+//  before any lot stands (data/castleplans.js CASTLE_PLANS, world/castleplan.js CastlePlan): the keep at the back, its houses
+//  and inner works in slots against the curtain, a court kept clear, its works outside before the gate, one road in by the
+//  gatehouse and the others led round or stopped (world/lots.js Layout.byPlan, keepWay; world/streets.js; world/mapplan.js).
+//  Each value for those reasons:
+//  - W1 31d126ee to 5b797ddd: the tiles (a planned holding's street to its gatehouse, the roads led round its curtain, its
+//    works' tracks);
+//  - W3 2ec843c1 to 6b888ecc: the holdings (a fort's and a castle's lots in their plan's slots: 49 holdings, 575 lots);
+//  - W4 ff72307b to 6e1603db: the land claimed (reckoned along those roads, streets and tracks: 30539 tiles);
+//  - W5 c680a116 to 79bb0343: the painted world (those lots' ground, the roads and tracks as they now run);
+//  - W6 532434b8 to 1802222b: the three views (fee3aad0 4f4a1992 bfbc2cee cab25a87 bbd45bc9 ecaad1c6 to 52f8e0bf c79d98e2
+//    27673497 20b9947e 37703085 0a6fcad4);
+//  - W7 54fe9ce2 to 167563d9 and B2 bc61e3f0 to 1a241d7b: the saves (those lots and each centre's plan are in them);
+//  - W8 e82e9035 to 7fffcee5: the movers' places (their ways run by the roads and lots as they now stand).
+//  W2 and the generator's sums held (the land and its deposits are as they were), rts 1, 2 and 44 too. Checked: with
+//  CASTLE_PLANS.on false all sixteen are as recorded before. Measured twice, the same. The battle suites' fights begin on this
+//  world: see their own notes)
+// (W1, W3-W8 and B2 re-recorded 2026-12-08, on purpose, with the owner's leave ("Ok go step 4, 5 and 6": steps 4 and 5's
+//  first half of doc/CASTLE_LAYOUT_DESIGN.md, whose section 9 Q2 the owner answered "Yes, go with your recommendations": the
+//  steps that move roads and lots re-record this suite), on Linux Chromium. A castle's keep stands in its own walled ward, its
+//  way in bent through that ward's gate (world/mapplan.js WardWall; world/castleplan.js lay), its keep drawn half as large
+//  again; and a fort or a castle takes an arrangement chosen by its land, culture, neighbour and seed (CastlePlan.choose):
+//  Frosthelm a road fort, Dustfang a horde ring, Tidewatch a water castle. Each value for those reasons:
+//  - W1 5b797ddd to e239f9ef: the tiles (the roads to those three's new gates; a castle's way to its keep through its ward's
+//    gate, the ward's wall shut);
+//  - W3 6b888ecc to c2aaa081: the holdings (those three's lots in their new plans, nothing on a ward's wall: 49 holdings, 573
+//    lots);
+//  - W4 6e1603db to d27bcd47: the land claimed (reckoned along those roads: 30581 tiles);
+//  - W5 79bb0343 to 6165ed2f: the painted world (the ways worn, those three's lots and roads);
+//  - W6 1802222b to 7cc8ade4: the three views (52f8e0bf c79d98e2 27673497 20b9947e 37703085 0a6fcad4 to 52f8e0bf b77a328f
+//    561ecd05 38529310 923cadeb 78cd1e40: the ward's walls and the larger keep where a view shows a castle);
+//  - W7 167563d9 to cab61b9f and B2 1a241d7b to 41a8ed77: the saves (those lots and plans are in them);
+//  - W8 7fffcee5 to 34c18ebf: the movers' places (their ways run by the roads and walls as they now stand).
+//  W2 and the generator's sums held. Checked: with CASTLE_PLANS.use A alone and inner.on false all sixteen are as recorded
+//  before. Measured twice, the same. The battle suites' fights begin on this world: see their own notes)
+// (all nine re-recorded 2026-12-08 again, on purpose, on Linux Chromium, with the owner's leave: "Go with your recommendations"
+//  (the mountains, doc/MOUNTAINS_DESIGN.md steps 1 to 4) and "Ok go step 4, 5 and 6" (doc/CASTLE_LAYOUT_DESIGN.md step 5's second
+//  half, step 6 and their rounds for any world), and "Go to the next steps skip full testing for each and test only relevant": one
+//  re-record for the batch. The generator lays a mountain massif, its rock marked, highland about it and passes through it
+//  (world/worldgen.js genMassif, genMassifTidy, genMountMark; GEN_MOUNT), so the land itself moves and all that stands on it; a
+//  castle's wards may join, a city takes a plan (world/castleplan.js, world/cityplan.js); outer works go where their track reaches
+//  a road to the gate (world/lots.js trackReach). Each value for those reasons:
+//  - W1 e239f9ef to 47fbe883: the tiles (the massif's rock and highland, the roads round it and to the new gates);
+//  - W2 67030e2c to 889355e5: the deposits (laid on the new land: 1243);
+//  - W3 c2aaa081 to eff1df29: the holdings (their places on the new land, the plans' lots: 49 holdings, 601 lots);
+//  - W4 d27bcd47 to e9406c0f: the land claimed (31603 tiles);
+//  - W5 6165ed2f to 200efa95: the painted world (the rock and highland drawn, the ways worn);
+//  - W6 7cc8ade4 to 26a7e862: the three views (52f8e0bf b77a328f 561ecd05 38529310 923cadeb 78cd1e40 to 8dc34cb9 14ecd155
+//    469c103b cffad43b 857f3255 c4a8353f: the land under each spot);
+//  - W7 cab61b9f to 642702b3 and B2 41a8ed77 to e3a1e2c4: the saves (the world, its holdings and plans are in them);
+//  - W8 34c18ebf to 1d4906f8: the movers' places (their ways run round the rock, slower over the highland).
+//  Checked: with battle/terrain.js and battle/worldbattle.js as at the last re-record (2801460) all fourteen are these same
+//  values, so none comes from a battle rule. Measured twice, the same)
+// (all nine re-recorded 2026-12-09, on purpose, on Linux Chromium, with the owner's leave: "Go with your recommendations, and for
+//  the layout that has a castle at the edge, normally they have mountains cover their back" (doc/CASTLE_LAYOUT_DESIGN.md step 5c)
+//  and "Go to the next steps skip full testing for each and test only relevant": one re-record for the batch. A castle or fort
+//  moves up to 6 tiles to ground with one side covered by water, rock or a drop, after the hamlets stand (world/worldplace.js
+//  placeStrongAll, PLACE_FORT.cover); its plan turns its back to the cover (world/castleplan.js, CASTLE_PLANS.cover); roads
+//  through a ring are led round it (world/streets.js detour). The tower doors and joins of the same batch are art only and move
+//  none. Each value for those reasons:
+//  - W1 47fbe883 to eaaac575: the tiles (the forts' new places, their roads led round them);
+//  - W2 889355e5 to 67ff5efc: the deposits (laid round the new places: 1243 to 1245);
+//  - W3 eff1df29 to 98937fcd: the holdings (their places, the plans turned to the cover: 49 holdings, 601 to 602 lots);
+//  - W4 e9406c0f to 5345f7d6: the land claimed (31603 to 31509 tiles);
+//  - W5 200efa95 to 2df10dd1: the painted world (the moved forts and roads drawn);
+//  - W6 26a7e862 to 4dcf8cbb: the three views (8dc34cb9 14ecd155 469c103b cffad43b 857f3255 c4a8353f to e47cf1d8 3f6541a8
+//    7249d1cd 3783cc8a f1e59e03 d15cce36: the land under each spot);
+//  - W7 642702b3 to 4577cae2 and B2 e3a1e2c4 to e2085774: the saves (the world, its holdings and plans are in them);
+//  - W8 1d4906f8 to cc90a715: the movers (their ways from the new places; bands 95 to 93, folk 12 to 11).
+//  Checked: with PLACE_FORT.cover 0 and CASTLE_PLANS.cover off all sixteen are as recorded before. Measured twice, the same)
+// (W5 and W6 re-recorded 2026-12-09, on purpose (agent B1): the owner, "Can you improve the holding building styles and details?"
+//  (doc/BUILDINGS_DESIGN.md: the detail kit, engine/buildmodels.js PX.detailKit; the Vale and the League dressed with it, each lot
+//  its look number, world/lots.js lotVary; round 2: the culture's shutters kept, jetties, chimneys, cross-gables, wall tints,
+//  dark framing, each model's garden or goods, the map's lot dressing (gfx/structures.js lotDress), smoke from the chimneys).
+//  Art only, each value for that reason:
+//  - W5 2df10dd1 to 083fe248: the painted world (the Vale's and the League's holdings' buildings in their new looks, their lots
+//    dressed, the smoke at each sprite's own chimney);
+//  - W6 4dcf8cbb to e2d0efdd: the three views (e47cf1d8 3f6541a8 7249d1cd 3783cc8a f1e59e03 d15cce36 to 9ce1ca96 5e64b074 6b460571
+//    fcce7751 f1e59e03 d15cce36: the first two spots' holdings by day and night; the third, with none in view, unchanged).
+//  W1-W4, W7, W8, B2 and the sums unchanged (a lot's look number is a cache, l._vary, never saved; the dressing is never stored on
+//  a lot; the dressing's faces are free, with no footing points, so the march's footing is as before). Checked: with
+//  PX.BUILD_DETAIL.on false and the old smoke all as recorded before. Measured twice, the same)
+// (W5 re-recorded 2026-12-09, on purpose (agent B2): the same ask, the Clans', the Horde's and the elves' holdings dressed in their own
+//  way (doc/BUILDINGS_DESIGN.md §2.5; engine/build-karn.js, build-ashgor.js, build-sylvan.js look.detail; gfx/structures.js
+//  DRESS_ART). Art only:
+//  - W5 083fe248 to 6cc7d19b: the painted world (the Karn, Ashgor and Sylvan holdings' buildings in their new looks, their lots
+//    dressed by culture: kale walls and log stacks, tanning yards and stake pens, flower beds in living hedges).
+//  W6 holds (its three spots show the Vale's and the League's holdings only); W1-W4, W7, W8, B2 and the sums unchanged (the free
+//  parts carry P:[], so no footing, households or lots move). Checked: with PX.BUILD_DETAIL.on false W5 85cade8f and W6 4507e43a,
+//  the same as eb4cefb with it off. Measured twice, the same)
+// (W1, W3-W8 and B2 re-recorded 2026-12-10, on purpose, on Linux Chromium (agent M): the owner, "Please check moat, consider them
+//  as water and make sure they blend well with water and other tiles. Moat should be wider as well and should completely place
+//  around walls (if any)", with these re-records allowed where the moat moves them. A moated ring's band is 2 tiles now
+//  (TOWN_WALL.moat.width) and closed round it (world/mapplan.js MapPlan#ditch, moatWays): roads that ran in it are led round it
+//  or out across it, its posterns are found past it (foots), its works stand beyond it (world/lots.js wallBox), farther out where
+//  none has room nearer (estateSpot: Ashford's pasture, Karnvein's farm and quarry). Rings are planned with the walls off too, so
+//  these move. The moat's water itself is not in these (the harness keeps the walls off: TownWall.moats is empty). Each value
+//  for those reasons:
+//  - W1 eaaac575 to b8335002: the tiles (the roads led round the moats and out over them);
+//  - W3 98937fcd to d1d01c75: the holdings (their works' places: 49 holdings, 602 to 604 lots);
+//  - W4 5345f7d6 to 4a1d5769: the land claimed (31509 to 31589 tiles);
+//  - W5 6cc7d19b to 938c6e12: the painted world (the moved roads and works drawn);
+//  - W6 e2d0efdd to cab51aac: the three views (9ce1ca96 5e64b074 6b460571 fcce7751 f1e59e03 d15cce36 to
+//    4c18c920 fe805d49 6b460571 aeff53a3 3c1f19a1 07627336: the moved roads, works and movers in view);
+//  - W7 4577cae2 to 6246f155 and B2 e2085774 to 6972bdb0: the saves (the world, its holdings and plans are in them);
+//  - W8 cc90a715 to ac6ea08c: the movers (spawned on the moved land; was bands 93, folk 11, fights 0: lords 20, bands 87, patrols 37, comps 0, caravans 0, monsters 153, critters 340, refugees 0, folk 11, ships 0, fights 1).
+//  W2 and the sums unchanged (the generator's own world). Checked: with TOWN_WALL.moat.width 0 all sixteen are as recorded before.
+//  Measured twice, the same)
+// (re-recorded 2026-12-10 again, on purpose, on Linux Chromium: walls never on water. Leave: the owner's brief of 2026-12-10,
+//  "First, dont spawn holding like this, wall should never cross the rivers", with these re-records allowed where the rule moves
+//  them. A city, a castle or a fort stands where its ring's room is dry (world/worldplace.js PLACE_DRY), on the classic world and
+//  every world the generator makes; its buildings on its centre's bank (world/lots.js lotBank), its ring's sides off the water
+//  (world/mapplan.js dryOff, TOWN_WALL.dryOnly); a band's camp further off a walled one (genCamps). Each value for those reasons:
+//  - W1 b8335002 to 32e85875: the tiles (the roads, the moved holdings' and camps' ground);
+//  - W2 67ff5efc to 109e61c2: the generator's own world (its holdings placed dry, its camps);
+//  - W3 d1d01c75 to 581114a9: the holdings (their places and lots);
+//  - W4 4a1d5769 to 39e18d6b: the land claimed;
+//  - W5 938c6e12 to d8254142: the painted world;
+//  - W6 cab51aac to 9cbfacb4: the three views;
+//  - W7 6246f155 to c0a7637c: the saves (the world, its holdings and plans are in them);
+//  - W8 ac6ea08c to 3cf422f9: the movers (spawned on the moved land);
+//  - B2 6972bdb0 to 7007c69b: the saves (as W7);
+//  Checked: with TOWN_WALL.dryOnly and PLACE_DRY.on false all sixteen are as recorded before. Measured twice, the same)
+// (re-recorded 2026-12-11, on purpose, on Linux Chromium: the dry rings' follow-ups. Leave: the owner's "Push and fix" of
+//  2026-12-11, of the note above's brief. The reason: on the classic world a dry-walled port's harbour stands clear of the wall box
+//  its dry box would have (world/lots.js estateSpot: Brinewatch's and Saltmere's, stranded under their walls before); a work no
+//  track reaches from its gate's roads goes where one reaches a way within its walk (trackReach all: Saltmere's lumber camp,
+//  Oakhurst's lumber camp and quarry, and its fishing port, which found no room before); and a new world's tracks are laid again
+//  once its small things and pens stand, as a load lays them (world/ringroads.js RingRoads.relay: Highmoor's, which a save and load
+//  laid a tile on). Each value for those reasons:
+//  - W1 32e85875 to 13b6df1c: the tiles (the moved works' tracks, Highmoor's laid again: 4375 road tiles to 4382);
+//  - W3 581114a9 to 45a784a2: the holdings (their works' lots: Brinewatch's and Saltmere's harbours, Saltmere's and
+//    Oakhurst's lumber camps, Oakhurst's quarry and its new fishing port);
+//  - W4 39e18d6b to 4d2437f5: the land claimed (round the moved works);
+//  - W5 d8254142 to 755c2a35: the painted world (the works and tracks drawn);
+//  - W6 9cbfacb4 to c2f215bc: the three views;
+//  - W7 c0a7637c to 9b3e3b31: the saves (the works and tracks are in them);
+//  - W8 3cf422f9 to f5754f03: the movers (their ways by the new tracks);
+//  - B2 7007c69b to 2e75cfcd: the saves (as W7);
+//  W2 and the five sums held (the generator's own world). Checked: with world/lots.js and world/ringroads.js as at 5796f35 all
+//  sixteen are as recorded there. Measured twice, the same)
+const EXPECT={W1:'13b6df1c',W2:'109e61c2',W3:'45a784a2',W4:'4d2437f5',W5:'755c2a35',W6:'c2f215bc',W7:'9b3e3b31',W8:'f5754f03',B2:'2e75cfcd'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold
@@ -1207,7 +1397,24 @@ const EXPECT={W1:'512454f5',W2:'67030e2c',W3:'25b30815',W4:'afb6fd7a',W5:'6feadf
 //  the note over EXPECT): the classic world's ae8faef9 to 5c49c20d. The four generated ones had moved before and were left (the
 //  2026-12-02 note above: the short, level crossings; Normal s1 d13b56ff to 3eed5d9b, and on since), so their records were three
 //  changes old; recorded now as they stand: Normal s1 3e95db87, s2 9d43a663, s3 31b7aab0, Large s1 7dda4922)
-const SUMS={classic:'5c49c20d','Normal s1':'3e95db87','Normal s2':'9d43a663','Normal s3':'31b7aab0','Large s1':'7dda4922'};
+// (the four generated sums re-recorded 2026-12-07, on purpose, with the same leave, on Linux Chromium: a generated world's holdings
+//  stand on one bank (4ba5d98, 2026-12-06: worldplace.js placeBank; the classic seed keeps its anchors, so its sum held), left
+//  unrecorded since: Normal s1 3e95db87 to 44a7d238, s2 9d43a663 to ad32eed8, s3 31b7aab0 to cc38dbe3, Large s1 7dda4922 to
+//  faee4814. The walls' roads (the note over EXPECT) move none of them: the same four with the roads led and not led, a sum being
+//  taken before a holding is laid out)
+// (the five sums re-recorded 2026-12-08, on purpose, with the leave in the note over EXPECT, on Linux Chromium: the mountains
+//  (world/worldgen.js genMassif, GEN_MOUNT on) lay a massif on every world the generator makes, the classic seed's too: classic
+//  5c49c20d to e87696de, Normal s1 44a7d238 to 48874c93, s2 ad32eed8 to 518cbd1b, s3 cc38dbe3 to 6290ccbd, Large s1 faee4814 to
+//  6f9063af. Measured twice, the same, and the same with the battle files as at the last re-record)
+// (the five sums re-recorded 2026-12-09, on purpose, with the leave in the note over EXPECT, on Linux Chromium: castles and forts
+//  move to ground with their backs to the cover (world/worldplace.js placeStrongAll) on every world the generator makes: classic
+//  e87696de to fc4adabc, Normal s1 48874c93 to e4081e8d, s2 518cbd1b to 36d9bdb3, s3 6290ccbd to e74a73d3, Large s1 6f9063af to
+//  fa2945f6. Measured twice, the same, and as before with the cover off)
+// (the five sums re-recorded 2026-12-10, on purpose, with the leave in the note over EXPECT, on Linux Chromium: walled holdings
+//  stand where their rings' room is dry (world/worldplace.js PLACE_DRY) and camps keep further off them, on every world the
+//  generator makes: classic fc4adabc to 55ee02aa, Normal s1 e4081e8d to 80302d6e, Normal s2 36d9bdb3 to 9f25f7e0, Normal s3
+//  e74a73d3 to fd6c303e, Large s1 fa2945f6 to 23e50f08. Measured twice, the same, and as before with PLACE_DRY.on false)
+const SUMS={classic:'55ee02aa','Normal s1':'80302d6e','Normal s2':'9f25f7e0','Normal s3':'fd6c303e','Large s1':'23e50f08'};
 const r0=Math.random,pn=performance.now,t0=pn.call(performance),restorePaint=Kit.paintProgress();
 Kit.progress('worldprint start');
 try{

@@ -38,7 +38,7 @@ try{
    if(!hit&&!E.some(r=>{const e=r.path[r.path.length-1],ex=e%MW,ey=(e-ex)/MW;return r.est===z.name&&[[l.x,l.y],...(l.plots||[])].some(([px,py],k)=>{const n=k?1:l.n;return ex>=px-1&&ex<=px+n&&ey>=py-1&&ey<=py+n})}))miss.push(z.name+' '+l.k)}
   // (a miss whose fields and building no free ground its people walk to joins to a road: hemmed in by its holding's buildings, the
   // water and the peaks, no track can be laid: INFO)
-  const hemmed=s=>{const [zn,k]=s.split(' '),z=t.townBy(zn),l=t.lotAt(z,k),own=[];t.lotTiles(l,(x,y)=>own.push(y*MW+x));for(const [x,y] of l.plots||[])own.push(y*MW+x);
+  const hemmed=s=>{const c=s.lastIndexOf(' '),zn=s.slice(0,c),k=s.slice(c+1),z=t.townBy(zn),l=t.lotAt(z,k),own=[];t.lotTiles(l,(x,y)=>own.push(y*MW+x));for(const [x,y] of l.plots||[])own.push(y*MW+x);
    const free=i=>{const x=i%MW,y=(i-x)/MW;return t.passable(K[i])&&!way(i)&&!t.occAt(x,y)&&t.walkTo(z,x,y)},seen2=new Set(),q2=[];for(const o of own)for(const s2 of [1,-1,MW,-MW])if(free(o+s2)&&!seen2.has(o+s2)){seen2.add(o+s2);q2.push(o+s2)}
    for(let a=0;a<q2.length;a++){const i=q2[a];for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){const j=i+c+b*MW;if((b||c)&&!seen2.has(j)&&(!b||!c||t.passable(K[i+c])&&t.occAt((i+c)%MW,(i+c-(i+c)%MW)/MW)<=0&&t.passable(K[i+b*MW])&&t.occAt((i+b*MW)%MW,(i+b*MW-(i+b*MW)%MW)/MW)<=0)){if(way(j)&&K[j]===t.T_ROAD)return false;if(free(j)){seen2.add(j);q2.push(j)}}}}return true};
   const left=miss.filter(hemmed);miss.splice(0,miss.length,...miss.filter(s=>!left.includes(s)));if(left.length)info('estates no track can reach, hemmed in by their holding’s buildings and the water: '+left.join(', '));
@@ -82,10 +82,12 @@ try{
  {const q=t.TOWNS.find(x=>x.owner!=='player'&&x.lots&&x.lots.length&&!x.work),mats=t.HOUSE_COST.mats,ls=t.lotSpot,r0=Math.random;
   q.pop=t.housing(q)+5;for(const g in mats)q.stock[g]=(q.stock[g]||0)+50;W.treas[q.owner]=1e5;const st0=JSON.stringify(mats&&Object.keys(mats).map(g=>q.stock[g])),tr0=W.treas[q.owner];
   /* (the other holdings kept busy, so only this one can spend from its realm's treasury today) */const busy=t.TOWNS.filter(x=>x!==q&&!x.work);busy.forEach(x=>x.work={k:'test',lv:1,done:G.day+99,start:G.day});
+  // (a planned holding's slots none either: a city's plan, world/cityplan.js)
+  const sl0=t.CityPlan.prototype.slot;t.CityPlan.prototype.slot=()=>null;
   try{(0,eval)('lotSpot=()=>null');Math.random=()=>0;t.estateDay()}finally{Math.random=r0;(0,eval)('lotSpot=window.__ls||lotSpot');busy.forEach(x=>x.work=null)}
   ok(!(q.work&&q.work.k==='house')&&JSON.stringify(Object.keys(mats).map(g=>q.stock[g]))===st0&&W.treas[q.owner]===tr0,'a realm with no free plot for a house spends neither gold nor materials');
   q.work=null;P.gold=1e4;const pg=P.gold,st1=JSON.stringify(Object.keys(mats).map(g=>q.stock[g]));
-  try{(0,eval)('lotSpot=()=>null');ok(!t.buildHouse(q)&&P.gold===pg&&JSON.stringify(Object.keys(mats).map(g=>q.stock[g]))===st1,'your house order with no free plot costs you nothing')}finally{(0,eval)('lotSpot=window.__ls')}}
+  try{(0,eval)('lotSpot=()=>null');ok(!t.buildHouse(q)&&P.gold===pg&&JSON.stringify(Object.keys(mats).map(g=>q.stock[g]))===st1,'your house order with no free plot costs you nothing')}finally{(0,eval)('lotSpot=window.__ls');t.CityPlan.prototype.slot=sl0}}
   // (a second new game lays the same tracks: taken up as the world goes in again, onWorld)
  {t.act('begin','soldier');G.quietEvents=true;ok(trackSig()===sig0,'a new game lays the same estate tracks again ('+t.WM.roads.filter(r=>r.est).length+')')}
 }catch(e){o.push('EXC '+e.message+' '+e.stack)}

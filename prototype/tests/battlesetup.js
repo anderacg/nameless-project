@@ -23,6 +23,82 @@ window.ARENA=true;// (the battle screen's own rules, on its own field: tests/har
 //  No battle file changed. Checked: with the layout rules off (the note over EXPECT in tests/worldprint.js) every case gives its
 //  recorded value. NOT re-recorded: the owner's leave was for the world's fingerprints; these wait for the owner's. As measured
 //  here, twice the same: field f57459f8, chief_reuse 644af9d9, deployment_off 7b705815, narrow 1ca4e5c1; the rest held)
+// (moved again 2026-12-07, on purpose, none for a battle rule, on Linux Chromium: the owner, "Yes, go with your recommendations and
+//  build step 1". A walled holding keeps few gates, its other roads are led round the walls and its works' tracks keep clear of
+//  them or come in by a postern (step 1 of doc/CASTLE_LAYOUT_DESIGN.md; world/ringroads.js, world/mapplan.js MapPlan#rule, foots),
+//  and these fights begin on that world: what begin draws before the game's number. No battle rule changed: battle/worldbattle.js
+//  nearestOf only readies a grid no search had readied, where it threw before (tests/nofreeze.js met it); these values are the same
+//  with and without it. Checked: with the roads not led (the note over EXPECT in tests/worldprint.js) every case gives the value
+//  measured on 2026-12-06, above. NOT re-recorded: the owner's leave was for the world's fingerprints; these wait for the owner's.
+//  As measured here, twice the same: field 28891cfc, chief_reuse a064ef51, deployment_off f8501501, narrow 2cc79c81, wide 88ff4513;
+//  every other case gives its recorded value)
+// (re-recorded 2026-12-07, on purpose, on Linux Chromium, none for a battle rule. Leave: the owner's "Yes go with 2 but also fix
+//  the building slot to attach to the grid", their answer when step 2 was offered together with re-recording these six suites'
+//  values; read as leave for both, and told to them so. Re-recorded: its 4 cases that no longer gave the recorded value, each to
+//  the value it gives on this world. Two reasons. The moves noted above and not recorded then (the notes since its last record): no
+//  case stands where those left it. And this batch's, which moved field, chief_reuse, narrow, wide: every holding's own buildings
+//  stand in slots and its roads come in as streets along the grid (world/lots.js LOT_GRID, world/streets.js TownStreets), and these
+//  fights begin on that world: what begin draws before the game's number. Step 2 of the castle plans is in the same batch
+//  (world/mapplan.js MapPlan#bank, step) and moves none of the world's own fingerprints. No battle rule changed:
+//  battle/ringworks.js only keeps men off a gate's tower that is not drawn, at a siege on the map (the check below keeps it, and
+//  gives the old values). Checked: with this batch's rules off (the note over EXPECT in tests/worldprint.js) every case gives the
+//  value measured on 2026-12-07, above. Measured twice, the same. Each, old to new: field a65e7604 to c2311260; chief_reuse
+//  0cabf8f9 to b7626b81; narrow be225691 to a40fe499; wide 0551a8b7 to ad3dec3f. deployment_off gives the recorded value again
+//  (moved in the notes above, and back with this world's).)
+// (re-recorded 2026-12-07 again, on purpose, on Linux Chromium, none for a battle rule: step 3 of doc/CASTLE_LAYOUT_DESIGN.md.
+//  Leave: the owner's "Please complete 3 as well", after the last batch's report told them these six suites' values move with the
+//  world (and §9's question 2, answered "Yes, go with your recommendations": the steps that move lots re-record the world's
+//  fingerprints); read as leave for these too, and told to them so. Re-recorded: its 5 cases that no longer gave the recorded
+//  value, each to the value it gives on this world. The reason: a fort or a castle is laid out by a plan now (world/castleplan.js
+//  CastlePlan, data/castleplans.js CASTLE_PLANS): its curtain's box round its keep, its buildings in slots along its walls, its
+//  works before its gate, its roads brought round to its one gatehouse; and these fights begin on that world: what begin draws
+//  before the game's number. No battle rule changed. Checked: with CASTLE_PLANS.on false every case gives the value recorded
+//  before. Measured twice, the same. Each, old to new: field c2311260 to e4f60cc4; chief_reuse b7626b81 to a064ef51; deployment_off
+//  f160bded to f750288d; narrow a40fe499 to f70f9e35; wide ad3dec3f to 7827df83.)
+// (re-recorded 2026-12-08, on purpose, on Linux Chromium, none for a battle rule: steps 4 and 5 (its first half) of
+//  doc/CASTLE_LAYOUT_DESIGN.md. Leave: the owner's "Ok go step 4, 5 and 6" (and section 9's question 2, answered "Yes, go with your
+//  recommendations": the steps that move lots re-record the world's fingerprints), read as leave for these too, as for steps 2 and
+//  3, and told to them so. Re-recorded: its 4 cases that no longer gave the recorded value, each to the value it gives on this
+//  world. The reason: a castle's keep stands in its own walled ward, its way in bent through that ward's gate (world/mapplan.js
+//  WardWall), and a fort or a castle takes an arrangement chosen by its land, culture, neighbour and seed (world/castleplan.js
+//  CastlePlan.choose: Frosthelm a road fort, Dustfang a horde ring, Tidewatch a water castle); and these fights begin on that
+//  world: what begin draws before the game's number. No battle rule changed. Checked: with CASTLE_PLANS.use A alone and inner.on
+//  false every case gives the value recorded before. Measured twice, the same. Each, old to new: field e4f60cc4 to 28891cfc;
+//  chief_reuse a064ef51 to 644af9d9; narrow f70f9e35 to e9b28759; wide 7827df83 to a6099a07.)
+// (re-recorded 2026-12-08 again, on purpose, on Linux Chromium, none for a battle rule: the mountains (doc/MOUNTAINS_DESIGN.md
+//  steps 1 to 4) and steps 5 (its second half) and 6 of doc/CASTLE_LAYOUT_DESIGN.md, with their rounds for any world. Leave: the
+//  owner's "Go with your recommendations" (the mountains) and "Ok go step 4, 5 and 6", as before, and "Go to the next steps skip
+//  full testing for each and test only relevant": one re-record for the batch. Re-recorded: its 4 cases that no longer gave the
+//  recorded value, each to the value it gives on this world. The reason: the generator lays a mountain massif with highland about
+//  it (world/worldgen.js genMassif, GEN_MOUNT), so the land, its roads and holdings move; a castle's wards may join and a city
+//  takes a plan (world/castleplan.js, world/cityplan.js); and these fights begin on that world: what begin draws before the game's
+//  number. No battle rule changed. Checked: with battle/terrain.js and battle/worldbattle.js as at the last re-record (2801460: the
+//  flyers' skip, openNear and the step off rock taken out) every case gives these same values. Measured twice, the same. rts on
+//  seeds 1, 2 and 44 held. Each, old to new: field 28891cfc to a65e7604; deployment_off f750288d to f8501501; narrow e9b28759 to
+//  1ca4e5c1; wide a6099a07 to c73f4ff7.)
+// (re-recorded 2026-12-09, on purpose, on Linux Chromium, none for a battle rule: step 5c of doc/CASTLE_LAYOUT_DESIGN.md, castles
+//  and forts on strong ground with their backs to the cover. Leave: the owner's "Go with your recommendations, and for the layout
+//  that has a castle at the edge, normally they have mountains cover their back" and "Go to the next steps skip full testing for
+//  each and test only relevant": one re-record for the batch. Re-recorded: its 4 cases that no longer gave the recorded value, each
+//  to the value it gives on this world. The reason: the generator moves a castle or fort up to 6 tiles to ground with one side
+//  covered by water, rock or a drop (world/worldplace.js placeStrongAll, PLACE_FORT.cover), after the hamlets stand; its plan turns
+//  its back to the cover (world/castleplan.js; data/castleplans.js CASTLE_PLANS.cover); roads through a ring are led round it
+//  (world/streets.js detour). So holdings, their roads and the land claimed move, and these fights begin on that world. No battle
+//  rule changed. Checked: with PLACE_FORT.cover 0 and CASTLE_PLANS.cover off every case gives its value as recorded before.
+//  Measured twice, the same. rts on seeds 1, 2 and 44 held. Each, old to new: field a65e7604 to 0e8513f4; deployment_off f8501501
+//  to f750288d; narrow 1ca4e5c1 to 7fb4e9cd; wide c73f4ff7 to 0551a8b7.)
+// (re-recorded 2026-12-10, on purpose, on Linux Chromium, none for a battle rule: the moat as water, wider and all the way round.
+//  Leave: the owner's brief of 2026-12-10, "Please check moat, consider them as water and make sure they blend well with water
+//  and other tiles. Moat should be wider as well and should completely place around walls (if any)", with these re-records
+//  allowed where the moat moves them. Re-recorded: its 5 cases that no longer gave the recorded value, each to the value it gives
+//  on this world. The reason: a moated ring's band is 2 tiles now (TOWN_WALL.moat.width) and closed round it (world/mapplan.js
+//  MapPlan#ditch, moatWays), so the roads led round it, its posterns (foots) and its works outside (world/lots.js wallBox,
+//  estateSpot: a work the band leaves no room for is looked for farther out) move; the tiles, the holdings' lots and the land
+//  claimed move (worldprint W1, W3, W4), and these fights begin on that world (you start at Ashford, a moated city). No battle
+//  rule changed. Checked: with TOWN_WALL.moat.width 0 every case gives its value as recorded before. Measured twice, the same.
+//  rts on seeds 1, 2 and 44 held.
+//  Each, old to new: field 0e8513f4 to bd771278; chief_reuse 644af9d9 to 0cabf8f9; deployment_off f750288d to a90bee75;
+//  narrow 7fb4e9cd to 2cc79c81; wide 0551a8b7 to ad3dec3f.)
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t.P,W=t.W;
   // (chief_reuse re-recorded 2026-10-21 S4: story and content systems on named streams, seeded per world and per game (owner accepted once); the estates' sort keys drawn before sorting: begin draws the game's number and places the wild game and the beasts from
   // their own streams, so the shared Math.random this case's world runs on after it goes differently; with the streams switched back
@@ -112,7 +188,29 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   //  begin on moved, 74 crossings for 94 and the roads with them: field, chief_reuse, deployment_off, narrow, wide. Were field 6dba177f,
   //  reinforced 462a895a, chief_reuse 4e5a0d85, siege b8b757d7, beasts 47f98170, tournament c37fa4ec, deployment_off b52b1ad0, narrow
   //  a4d7cf8e, wide e390b084, tournament_off fca613b8)
-  const expected={field:'a65e7604',reinforced:'c11ed4c8'/* (re-recorded 2026-11-01, on purpose: the women lords' titles (data/factions.js LORD_RETITLE: the owner, "change whatever you see fits for now"), your ally's name in the snapshot. Checked: LORD_RETITLE {} gives c403a05b again; the step-2 switches move nothing here. Was c403a05b) */,chief_reuse:'0cabf8f9'/* (re-recorded 2026-11-08, on purpose: the owner, "player can freely spend based on their preferences": a chieftain spends his trees' points as he likes (world/characters.js autoTree, 32412aa), so the reused chief's tree and numbers differ. Proof: with autoTree off, abaceed and today both give f5524bb4. Was f5524bb4) */,siege:'dba12dda',beasts:'43866eaf'/* (re-recorded: spider stats changed in the balance pass) */,tournament:'028895c9'/* (re-recorded 2026-11-01, on purpose: every bout in the lists is fought in the arena (gfx/tourney.js TourneyArena; the owner: "can you have some small arena battle screen instead of open green field?"), so its field is FIELD_SIZES.tourney (448x256, not today's 960x600), its rows the ring's (92-216, not the measured 40-560), its two fighters 140 px apart in the middle of the ring, the camera closer and B.arena the arena. Proof: tournament_off below (TOURNEY_ARENA.on false, the same seeds) gives 6b3997ae again. Was 6b3997ae) */,tournament_off:'d96a8107',deployment_off:'f160bded',narrow:'be225691',wide:'0551a8b7'};
+  // (re-recorded 2026-12-10 again, on purpose, on Linux Chromium,
+  //  none for a battle rule: walls never on water. Leave: the owner's brief of 2026-12-10, "First, dont spawn holding like this,
+  //  wall should never cross the rivers", with these re-records allowed where the rule moves them. Re-recorded: its 4 cases that no
+  //  longer gave the recorded value, each to the value it gives on this world. The reason: a walled holding stands where its ring's
+  //  room is dry (world/worldplace.js PLACE_DRY: on the classic world Ashford, Saltmere, Brinewatch, Karn Hold, Highmoor and others
+  //  move a few tiles), its buildings on its centre's bank (world/lots.js lotBank) and its ring's sides where the line holds no
+  //  water (world/mapplan.js dryOff, TOWN_WALL.dryOnly), a band's camp further off a walled one; so the holdings, their roads,
+  //  works and the land claimed move, and these fights begin on that world. No battle rule changed. Checked: with TOWN_WALL.dryOnly
+  //  and PLACE_DRY.on false every case gives its value as recorded before. Measured twice, the same. rts on seeds 1, 2 and 44 held.
+  //  Each, old to new: chief_reuse 0cabf8f9 to 644af9d9; deployment_off a90bee75 to 74eb5189; narrow 2cc79c81 to 4b61c4cd; wide
+  //  ad3dec3f to c73f4ff7.)
+  // (re-recorded 2026-12-11, on purpose, on Linux Chromium, none for a battle rule: the dry rings' follow-ups. Leave: the owner's
+  //  "Push and fix" of 2026-12-11, of the note above's brief. Re-recorded: its 5 cases that no longer gave the recorded value, each
+  //  to the value it gives on this world. The reason: on the classic world a dry-walled port's harbour stands clear of the wall box
+  //  its dry box would have (world/lots.js estateSpot: Brinewatch's and Saltmere's, stranded under their walls before); a work no
+  //  track reaches from its gate's roads goes where one reaches a way within its walk (trackReach all: Saltmere's lumber camp,
+  //  Oakhurst's lumber camp and quarry, and its fishing port, which found no room before); and a new world's tracks are laid again
+  //  once its small things and pens stand, as a load lays them (world/ringroads.js RingRoads.relay: Highmoor's). So the works, the
+  //  tracks and the land claimed move, and these fights begin on that world. No battle rule changed. Checked: with world/lots.js
+  //  and world/ringroads.js as at 5796f35 every case gives its value as recorded there. Measured twice, the same. rts on seeds 1, 2
+  //  and 44 held. Each, old to new: field bd771278 to c35a81b0; chief_reuse 644af9d9 to a064ef51; deployment_off 74eb5189 to
+  //  c127a905; narrow 4b61c4cd to e9b28759; wide c73f4ff7 to 2607fe2b.)
+  const expected={field:'c35a81b0',reinforced:'c11ed4c8'/* (re-recorded 2026-11-01, on purpose: the women lords' titles (data/factions.js LORD_RETITLE: the owner, "change whatever you see fits for now"), your ally's name in the snapshot. Checked: LORD_RETITLE {} gives c403a05b again; the step-2 switches move nothing here. Was c403a05b) */,chief_reuse:'a064ef51'/* (re-recorded 2026-11-08, on purpose: the owner, "player can freely spend based on their preferences": a chieftain spends his trees' points as he likes (world/characters.js autoTree, 32412aa), so the reused chief's tree and numbers differ. Proof: with autoTree off, abaceed and today both give f5524bb4. Was f5524bb4) */,siege:'dba12dda',beasts:'43866eaf'/* (re-recorded: spider stats changed in the balance pass) */,tournament:'028895c9'/* (re-recorded 2026-11-01, on purpose: every bout in the lists is fought in the arena (gfx/tourney.js TourneyArena; the owner: "can you have some small arena battle screen instead of open green field?"), so its field is FIELD_SIZES.tourney (448x256, not today's 960x600), its rows the ring's (92-216, not the measured 40-560), its two fighters 140 px apart in the middle of the ring, the camera closer and B.arena the arena. Proof: tournament_off below (TOURNEY_ARENA.on false, the same seeds) gives 6b3997ae again. Was 6b3997ae) */,tournament_off:'d96a8107',deployment_off:'c127a905',narrow:'e9b28759',wide:'2607fe2b'};
   const original={random:Math.random,measure:t.measureField,width:t.BVW,height:t.BVH,deploy:t.BDEPLOY.on,auto:t.BAUTO.on,speed:t.BSPEED.v,guide:t.GUIDE.on,arena:t.TOURNEY_ARENA.on};
   const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
   const fingerprint=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};

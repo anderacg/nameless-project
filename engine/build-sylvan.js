@@ -7,8 +7,12 @@
 // the eaves flared and curled, the ridge swept up, a moon-lavender verge), a curled leaf on the peak, arched doors and windows of
 // moon glass, moon lanterns; root plinths and root stairs, decks with thin railings on curved branch braces, living trees only where
 // a building is about one (the treehouse, the great tree hall, a warden's keep).
+// The detail kit (B2, 2026-12-09; doc/BUILDINGS_DESIGN.md): each building's leaf roofs from its look jade, teal or (a city's) amber
+// beside the Court's own green, an eave's shade under them, its living wood moonlit or honeyed; a house's roof steeper or flatter;
+// a house a lesser pod at its side (its L; more often in a town); beside it a young living tree or a living hedge and a lantern, flower planters at
+// its stair. Its moon lavender, arched doors and windows of moon glass kept.
 (function(PX){
-  const {curtain,crag,piece,made,prop:P}=PX.planKit;
+  const {curtain,crag,piece,made,prop:P,detail:DK}=PX.planKit,{Detail,BUILD_DETAIL:BD}=DK;
   // the Court's say (look.sylvan, by climate): its wood, its verge, its curled leaf, its lantern (a decal) and lanterns' light, its
   // shades (the desert's canvas); a living tree's crown by the climate's species (the map's: grass oak, frost pine, desert palm, swamp
   // willow)
@@ -19,8 +23,10 @@
   // a pod, the Court's house: pale living wood under a leaf roof (its verge moon lavender), its gable (ax 'v') or its eaves (ax 'u')
   // to the front, a curled leaf on its peak; an arched door, a lantern by it, arched windows of moon glass on every side and a round
   // one in a front gable. s: {n, c, w, d, z, R, ax, sweep, o, wall, roof, dw, door (at, or false), wins (the front's), back (a door),
-  // lamp, curl}. Returns its plan {u, v, z, R}
-  function pod(Q,o,s){const K=SY(o),n=s.n||'h',[cu,cv]=s.c||[0,0],w=s.w,d=s.d,z=s.z||11,ax=s.ax||'v',R=s.R||Math.round((ax==='v'?w:d)*.7),S=s.sweep!=null?s.sweep:2,
+  // lamp, curl, grow (its roof by its look's rise: a house's), k (its look's step: a cluster's C.n)}. Returns its plan {u, v, z, R}
+  // and its look D (the detail kit's: the next pod of a plan the next look)
+  function pod(Q,o,s){const K=SY(o),D=new Detail(o,(s.k|0)+(Q.pk=(Q.pk|0)+1)-1),n=s.n||'h',[cu,cv]=s.c||[0,0],w=s.w,d=s.d,z=s.z||11,ax=s.ax||'v',S=s.sweep!=null?s.sweep:2,
+      R0=s.R||Math.round((ax==='v'?w:d)*.7),R=s.grow&&D.on?Math.max(4,Math.round(R0*D.rise)):R0,
       u=[cu-w/2,cu+w/2],v=[cv-d/2,cv+d/2],at=s.door==null?.5:s.door;
     Q.box(n,u,v,[0,z],s.wall||K.wood,{dw:s.dw});Q.roof(n,'leaf',ax,R,s.roof||o.roofMat,{o:s.o!=null?s.o:2,ov:1,lip:1,sweep:S,curl:1,vmat:K.vmat});
     if(s.curl!==false){if(ax==='v')curl(Q,n+'fn',cu,v[1]+1,z+R+S-1,1,K.leaf);else curl(Q,n+'fn',u[1],cv,z+R+S-1,1,K.leaf)}
@@ -29,7 +35,7 @@
     if(ax==='v'&&R>=7)Q.dec(n+'.S','WinRound',.5,z+2,true);
     if(s.back)Q.dec(n+'.N','DoorLeaf',.5);else Q.dec(n+'.N','WinLeaf',.5,3);
     for(const k of ['E','W'])for(const x of d>=14?[.3,.7]:[.5])Q.dec(n+'.'+k,'WinLeaf',x,3);
-    return{u,v,z,R}}
+    return{u,v,z,R,D}}
   // a root plinth H high under a plan (u, v), bark, its top mossed at the front; a root stair down from it to the front at du, a
   // root curling down either side of it
   function plinth(Q,n,u,v,H,du){Q.box(n,[u[0]-1,u[1]+1],[v[0]-1,v[1]+1],[0,H],'bark',{top:true});
@@ -72,12 +78,32 @@
   // banners of moon lavender on the front towers
   const walls=(Q,...a)=>{curtain(Q,...a);for(const p of Q.parts){if(p.k==='tower'&&p.roof&&p.roof.form==='cone'&&!p.rough)p.roof=Object.assign({},p.roof,{leaf:true});if(/^cw/.test(p.name))p.topMat='moss'}
     for(const n of ['tSW','tSE'])Q.dec(n+'.S','Banner',.5,3)};
+  // (the kit's say on a house (h: its plan {u, v, D}, its stair to the front), from its look: its wing, a lesser pod on the ground at
+  // its side s (wing; a cross-gable's chance); on its side t (none where the wing is) a young living tree on a mossed ring, or a living
+  // hedge along it and a lantern (a hedge's chance, and where the tree would leave the cell); flower planters either side of its
+  // stair (a porch's); free but the wing; all within 14 px of its middle, so a cluster's piece keeps to its cluster)
+  function sdress(Q,o,h,s,dw,wing,t){const D=h.D,w=h.u[1]-h.u[0],cu=(h.u[0]+h.u[1])/2;if(!D.on)return;let side=t;
+    if(wing&&!o.stilts&&D.may('gable')){pod(Q,o,{n:'xw',c:[cu+s*(w/2+1),(h.v[0]+h.v[1])/2-1],w:7,d:9,z:10,ax:'u',R:4,sweep:1,dw,door:false,wins:[.5],lamp:false,curl:false});if(side===s)side=0}
+    const k0=Q.parts.length,e=cu+side*(w/2+4);
+    if(side&&Math.abs(e)<=12.5){if(Math.abs(e)>11.5||D.d.chance(BD.dress.hedge)){DK.hedge(Q,'kh',[[e,h.v[0]+1],[e,h.v[1]-1]],(o.seed|0)+7);lantern(Q,o,'kl',[e,h.v[1]+2],6)}
+      else{Q.round('kr',[e,h.v[1]-3],1.8,[0,1],'bark',{form:'lid',mat:'moss'});tree(Q,o,'kt',[e,h.v[1]-3],.9,9,11,8)}}
+    if(D.may('porch'))for(const a of [-1,1])Q.box('kp'+a,[cu+a*6.5-1.5,cu+a*6.5+1.5],[h.v[1]+1.5,h.v[1]+3.5],[0,2],'bark',{top:true,topMat:'flower'});
+    DK.free(Q,k0,'ks')}
+  // (every plan's last word: the kit's (Detail.finish), then its leaf roofs on walls of their own their building's colour and an
+  // eave's shade under them, as finish does a gable)
+  function done(Q,o){Detail.finish(Q,o);if(!BD.on||!o.look.detail)return Q;const boxes={},by=new Map(),grp=n=>{const i=n.indexOf('.');return i<0?'':n.slice(0,i)};
+    for(const p of Q.parts)if(p.k==='box')boxes[p.name]=p;
+    for(const p of Q.parts){if(p.k!=='roof'||p.ak||p.keep||p.form!=='leaf')continue;p.ak=1;const b=boxes[p.on];if(!b||b.thin||b.keep)continue;
+      const g=grp(p.on);if(!by.has(g))by.set(g,new Detail(o,by.size));const a=by.get(g).alt(p.mat);if(a)p.alt=a;p.es=BD.eave}return Q}
+  const fin=f=>(Q,o,base)=>{f(Q,o,base);return done(Q,o)},finC=f=>(C,base)=>{f(C,base);done(C.Q,C.o)},
+    finAll=(T,cl)=>Object.fromEntries(Object.entries(T).map(([k,f])=>[k,cl?finC(f):fin(f)])),
+    finOwn=T=>Object.fromEntries(Object.entries(T).map(([k,t])=>[k,Object.assign({},t,{plan:fin(t.plan)})]));
   // a little pod (a shed, a store): pale wood under a leaf roof along it, a small arched door
   const hut=(Q,o,n,c,w,d,dw)=>pod(Q,o,{n,c,w,d,z:8,ax:'u',R:4,sweep:1,dw,doorKind:'DoorSylvanPod',lamp:false,wins:[],curl:false});
   // a row of the Court's town houses about (u0, v0) (a cluster's): two of two storeys either side of a narrower pod, their upper
   // floors linked by plank bridges with rope rails
   function rowOf(C,u0,v0){piece(C,'townhouse',[u0-20,v0+13],0);piece(C,'townhouse',[u0+20,v0+13],0);
-    made(C,[u0,v0+13],0,Q=>{const dw=Q.home('house','home',1,2);plinth(Q,'pl',[-6,6],[-6,6],2,0);Q.lift=2;pod(Q,Q.o,{w:12,d:12,z:11,ax:'v',R:8,dw,lamp:false});Q.lift=0});
+    made(C,[u0,v0+13],0,Q=>{const dw=Q.home('house','home',1,2);plinth(Q,'pl',[-6,6],[-6,6],2,0);Q.lift=2;pod(Q,Q.o,{w:12,d:12,z:11,ax:'v',R:8,dw,lamp:false,k:C.n});Q.lift=0});
     for(const s of [-1,1])made(C,[u0+s*10,v0+13],0,Q=>{Q.box('bd',[-3,3],[-2,2],[12,13],'plank',{top:true,thin:true});for(const b of [-2,1])Q.cut('br'+b,-3,b,13,['rrrrrr'],{r:'rope'})})}
   // the Court's stable (a cluster's): stalls of planks under a leaf roof, a trough, hay
   const stableOf=(C,at)=>made(C,at,0,Q=>{const K=SY(Q.o),dw=Q.home('stable','stable');Q.box('s',[-12,12],[-5,5],[0,10],'plank',{dw,foot:'bark',keep:1});
@@ -95,9 +121,13 @@
       sylvan:SY0,
       // the desert: pale wood, its roofs of palm fronds (thatch on the leaf's arch), canvas shades, lanterns of moon lavender; the
       // frost: silver birch, ice lanterns, the snow on the leaf roofs; the swamp: pods on stilts, boardwalks
-      desert:{wall:'elfwood',roof:'thatch',sylvan:{shade:'canvas'}},swamp:{},frost:{wall:'sylvanBirch',sylvan:{wood:'sylvanBirch',lamp:'LampSylvanIce',glow:'ice'}}},
+      desert:{wall:'elfwood',roof:'thatch',sylvan:{shade:'canvas'}},swamp:{},frost:{wall:'sylvanBirch',sylvan:{wood:'sylvanBirch',lamp:'LampSylvanIce',glow:'ice'}},
+      // the detail kit's say (buildmodels.js Detail): leaf roofs by look (jade, teal; a city's amber too; the desert's fronds brown),
+      // living wood moonlit or honeyed; no jetty, no chimneys, its own signs
+      detail:{roofs:[{leaf:['','jade','teal'],thatch:['','brown']},{leaf:['','jade','teal'],thatch:['','brown']},{leaf:['','jade','teal','amber'],thatch:['','brown']}],
+        walls:{elfwood:['','moon','honey']},jetty:false,chimneys:false,signs:null,hedges:true}},
     // its own types (any culture can build them; their plan the generic)
-    own:{types:{
+    own:{types:finOwn({
       // a treehouse (the owner's plan, 2026-10-22): the tree its spine, a thick, slightly twisted trunk from the middle of the cell,
       // big roots spread at its foot, a broad crown on top by the climate's species; a pod wrapping the trunk at mid-height (its own
       // look: the Court's pale living wood under a leaf roof tucked under the crown, an arched window, a warm door; another culture's
@@ -138,7 +168,7 @@
       // taller gabled wing crossing it to the front, its door, round window and planters, lanterns on posts at its stair; or a round
       // hall under a leaf cone (its gold curled leaf) on a mossed root flare, a slim turret behind it, a leaf hood over its door,
       // banners, flower planters at its stair, lanterns)
-      elfhall:{cell:32,dwellings:3,look:{wall:null,vmat:null,leaf:'timber'},plan(Q,o){const dw=Q.home('elfhall','home'),K=o.look.elfhall,wall=K.wall||o.wall,w=12,dd=14,z=11,H=2,R=11,S=2,v1=dd/2,lk=o.d.int(0,2),
+      elfhall:{cell:32,dwellings:3,look:{wall:null,vmat:null,leaf:'timber'},plan(Q,o){const dw=Q.home('elfhall','home'),K=o.look.elfhall,wall=K.wall||o.wall,w=12,dd=14,z=11,H=2,R0=11,S=2,v1=dd/2,lk=o.d.int(0,2),
           leafRoof=(n,ax,r,s,x)=>Q.roof(n,'leaf',ax,r,o.roofMat,Object.assign({o:2,ov:1,lip:1,sweep:s,curl:1,vmat:K.vmat},x)),
           stair=(v0,mat)=>{Q.box('s0',[-3,3],[v0,v0+2],[0,1],'bark',{top:true,topMat:'moss'});Q.box('s1',[-3,3],[v0,v0+1],[1,2],'bark',{top:true});
             for(const s of [-1,1])Q.box('pt'+s,[s*5-1.5,s*5+1.5],[v0,v0+2],[0,2],'bark',{top:true,topMat:mat})};
@@ -154,6 +184,7 @@
           Q.box('hd',[-3.5,3.5],[5,7],[10,11],'bark',{thin:true});leafRoof('hd','u',3,1,{o:1,ov:0});Q.lift=0;Q.dec('t.S','WinLeaf',.5,12);
           Q.dec('h.S','DoorLeaf',.5);for(const k of ['E','W','N'])Q.dec('h.'+k,'WinLeaf',.5,3);for(const k of ['E','W'])Q.dec('h.'+k,'Banner',.5,7);Q.dec('h.N','WinRound',.5,9);
           stair(8,'flower');for(const s of [-1,1])lantern(Q,o,'ln'+s,[s*10,3],6);return}
+        const D=new Detail(o,0),R=D.on&&o.look.sylvan?Math.round(R0*D.rise):R0;
         Q.box('pl',[-w/2-1,w/2+1],[-v1-1,v1+1],[0,H],'bark',{top:true});Q.lift=H;
         Q.box('h',[-w/2,w/2],[-v1,v1],[0,z],wall,{dw});Q.roof('h','leaf','v',R,o.roofMat,{o:2,ov:1,lip:1,sweep:S,curl:1,vmat:K.vmat});
         for(const a of [-1,1])for(const b of [-1,1])Q.round('cp'+a+b,[a*w/2,b*v1],1.4,[0,z],'bark',null);
@@ -162,15 +193,16 @@
         for(const k of ['E','W']){Q.dec('h.'+k,'WinLeaf',.22,2);Q.dec('h.'+k,'WinLeaf',.78,2);Q.dec('h.'+k,'Banner',.5,1)}
         // (the root stair: two steps up to the plinth, a root curling down either side)
         Q.box('s0',[-3,3],[v1+1,v1+3],[0,1],'bark',{top:true,topMat:'moss'});Q.box('s1',[-3,3],[v1+1,v1+2],[1,2],'bark',{top:true});
-        for(const s of [-1,1])Q.round('rt'+s,[s*4,v1+2],1.2,[0,2],'bark',{form:'cone',rise:1,mat:'moss',o:0,lip:0})}},
+        for(const s of [-1,1])Q.round('rt'+s,[s*4,v1+2],1.2,[0,2],'bark',{form:'cone',rise:1,mat:'moss',o:0,lip:0});
+        if(o.look.sylvan)sdress(Q,o,{u:[-w/2,w/2],v:[-v1,v1],D},D.v%2?1:-1,dw,true,D.v%2?-1:1)}},
       // a spire (the elves', W5): a tall round tower of pale living wood on a mossed root flare, a balcony ring, a leaf cone (a pointed
       // arch, its eave's tips curled) with a gold curled leaf on top, its arched door, windows of moon glass round it
       spire:{cell:32,dwellings:0,plan(Q,o){const dw=Q.home('spire','worship'),z=17,R=9;Q.round('rf',[0,0],5.8,[0,2],'bark',{form:'cone',rise:1,mat:'moss',o:0,lip:0});
         Q.round('s',[0,0],4.5,[0,z],'elfwood',{form:'cone',leaf:true,rise:R,mat:o.roofMat},{dw});curl(Q,'fn',0,0,z+R-1,1,'gold');
         Q.round('bal',[0,0],6,[10,11],'bark',{form:'lid',mat:'bark'});Q.dec('s.S','DoorLeaf',.5);Q.dec('s.S','WinLeaf',.5,12);for(const k of ['E','W','N'])Q.dec('s.'+k,'WinLeaf',.5,3)}},
-    }},
+    })},
     // its plans for the shared types, clusters and centres: (Q, o, base), (C, base), {tier: {type} or {kind}}
-    types:{
+    types:finAll({
       // --- the 16 px objects: the Court's posts of bark; a stall under a leaf-shaped awning, a tent under a leaf arch of canvas ---
       well(Q,o,base){base(Q,o);tint(Q,{timber:'bark'})},
       signpost(Q,o,base){base(Q,o);tint(Q,{timber:'bark',plank:SY(o).wood})},
@@ -191,19 +223,22 @@
       // a residence (2 households): a raised cottage of pale living wood on a root plinth under a leaf roof, its gable or its eaves to
       // the front, a root stair to its arched door; or a pod raised on a deck on curved braces, a stair up to it. Better levels a
       // lantern post and herb beds; the desert's a canvas shade and a pool; the swamp's on stilts
-      cottage(Q,o){const d=o.d,lv=o.lv,dw=Q.home('cottage','home',lv>=3?2:1),k=d.int(0,2),K=SY(o);
+      cottage(Q,o){const d=o.d,lv=o.lv,dw=Q.home('cottage','home',lv>=3?2:1),k=d.int(0,2),K=SY(o);let h;
         if(k<2||o.stilts){const ax=k===1?'u':'v',w=ax==='v'?14:18,dd=ax==='v'?16:14;footing(Q,o,'pl',[-w/2,w/2],[-dd/2,dd/2],0);
-          pod(Q,o,{w,d:dd,z:11,ax,R:ax==='v'?10:8,dw});Q.lift=0}
+          h=pod(Q,o,{w,d:dd,z:11,ax,R:ax==='v'?10:8,dw,grow:true});Q.lift=0}
         else{const H=4;for(const [a,b] of [[-6,-5],[6,-5],[-6,5],[6,5]])brace(Q,'b'+a+b,[a*.6,b*.6,0],[a,b,H-1]);deck(Q,o,'dk',[-9,9],[-7,9],H,['S','E','W'],[-3,3]);
-          Q.lift=H;pod(Q,o,{w:14,d:12,c:[0,-1],z:11,ax:'v',R:9,dw});Q.lift=0;for(let i=0;i<H-1;i++)Q.box('st'+i,[-2.5,2.5],[9+(H-1-i)*1.5,10.5+(H-1-i)*1.5],[0,i+1],'bark',{top:true,topMat:i?null:'moss'})}
+          Q.lift=H;h=pod(Q,o,{w:14,d:12,c:[0,-1],z:11,ax:'v',R:9,dw,grow:true});Q.lift=0;for(let i=0;i<H-1;i++)Q.box('st'+i,[-2.5,2.5],[9+(H-1-i)*1.5,10.5+(H-1-i)*1.5],[0,i+1],'bark',{top:true,topMat:i?null:'moss'})}
         if(K.shade)shade(Q,o,'sh',[7,13],[2,12],7);
-        if(lv>=2){lantern(Q,o,'ln',[-10,10],7);Q.bed([-14,-10],[-6,4],'crop')}},
+        if(lv>=2){lantern(Q,o,'ln',[-10,10],7);Q.bed([-14,-10],[-6,4],'crop')}
+        // (its wing to the east but beside a shade, the tree or hedge on its free side)
+        sdress(Q,o,h,1,dw,k<2&&!K.shade,K.shade?(lv>=2?0:-1):lv>=2?1:-1)},
       // a house of two storeys (3 households): pale living wood on a root plinth, its upper storey jettied under a leaf roof's gable,
       // an arched door below, a balcony with its railing on curved braces before the upper door
       townhouse(Q,o){const K=SY(o),d=o.d,dw=Q.home('townhouse','home',2),w=16,dd=13,da=d.pick([.3,.7]);footing(Q,o,'pl',[-w/2,w/2],[-dd/2,dd/2],(da-.5)*w);const L=Q.lift;
         Q.box('lo',[-w/2,w/2],[-dd/2,dd/2],[0,11],K.wood,{dw});Q.dec('lo.S','DoorLeaf',da);Q.dec('lo.S','WinLeaf',1-da,3);Q.dec('lo.N','WinLeaf',.5,3);for(const k of ['E','W'])for(const x of [.3,.7])Q.dec('lo.'+k,'WinLeaf',x,3);
         for(const s of [-1,1])brace(Q,'bc'+s,[s*4,dd/2,6],[s*4,dd/2+3,10.5]);deck(Q,o,'bc',[-5.5,5.5],[dd/2,dd/2+3.5],11,['S','E','W']);
-        Q.lift=L+11;pod(Q,o,{w:w+1,d:dd+1,c:[0,.5],z:8,ax:'v',R:7,dw,doorKind:'DoorSylvanPod',lamp:false,wins:[.12,.88]});Q.lift=0},
+        Q.lift=L+11;const up=pod(Q,o,{w:w+1,d:dd+1,c:[0,.5],z:8,ax:'v',R:7,dw,doorKind:'DoorSylvanPod',lamp:false,wins:[.12,.88],grow:true});Q.lift=0;
+        sdress(Q,o,{u:[-w/2,w/2],v:[-dd/2,dd/2],D:up.D},1,dw,false,0)},
       // a fisher's hut: a pod on bark stilts, its deck round the front with a railing and a boardwalk down; its net on a rack beside
       fisherhut(Q,o){const K=SY(o),dw=Q.home('fisherhut'),H=4;for(const [a,b] of [[-7,-6],[5,-6],[-7,6],[5,6]])Q.box('p'+a+b,[a,a+2],[b,b+2],[0,H],'bark',{top:true});
         deck(Q,o,'dk',[-8,8],[-7,10],H,['S','E','W'],[-2.5,2.5]);Q.lift=H;pod(Q,o,{w:12,d:9,c:[0,-2.5],z:10,ax:'u',R:6,dw,wins:[]});Q.lift=0;
@@ -317,7 +352,7 @@
           Q.box('sp'+s,[s*(tr+5*k)-1.5,s*(tr+5*k)+1.5],[tv+3*k+tr+5*k,tv+3*k+tr+5*k+1],[0,Z(14)],'water',{thin:true});Q.round('po'+s,[s*(tr+5*k),tv+tr+11*k],4*k,[0,1],'stone',{form:'water'})}
         const bz=cz+3+Math.round(46*k*.12);Q.round('bc',[0,tv-5],2*k,[bz,bz+3*k],K.glow,{form:'cone',rise:2*k,mat:'gold',o:0,lip:0});
         for(const s of [-1,1])lantern(Q,o,'ln'+s,[s*8*k,8*k],Z(7));if(o.capital)for(const s of [-1,1])pod(Q,o,{n:'cq'+s,w:14,d:12,c:[s*36,10],z:12,ax:'u',R:7,dw,door:.5,lamp:false});
-        if(f||o.capital)walls(Q,-27*k,27*k,(o.capital?-56:-30),27*k,f||3,true,k)},
+        if(f||o.capital&&!o.ring)walls(Q,-27*k,27*k,(o.capital?-56:-30),27*k,f||3,true,k)},
 
       // --- 32 px: work places ---
       // a mine: a careful mouth into the hillside (rough rock, its crown mossed), framed by a portal of curved bark posts under a little
@@ -349,10 +384,10 @@
         pod(Q,o,{n:'h',w:8,d:8,c:[10,-4],z:9,ax:'v',R:6,dw,doorKind:'DoorSylvanPod',lamp:false});
         Q.bed([7,14],[4,13],'crop');for(let i=0;i<4;i++){const u=8.5+(i%2)*4,v=6+(i>>1)*4;Q.box('sk'+i,[u-.5,u+.5],[v-.5,v+.5],[0,1],'bark',{top:true});Q.round('sa'+i,[u,v],1.5,[1,2],'canopy',{form:'cone',rise:2,mat:'canopy',o:0,lip:0})}},
       // a quarry's crane in the Court's woods: the crane's mast and jib of bark and pale wood, its hut under a leaf roof
-      crane(Q,o,base){base(Q,o);tint(Q,{timber:'bark',plank:SY(o).wood})}},
+      crane(Q,o,base){base(Q,o);tint(Q,{timber:'bark',plank:SY(o).wood})}}),
 
     // its layouts (laid out for a south street, turned whole): the Court's grounds earth and moss, never cobbles
-    clusters:{
+    clusters:finAll({
       // a town row: houses of two storeys either side of a narrower pod, their upper floors linked by plank bridges with rope rails;
       // gardens, a shed and a washing line behind
       row(C){rowOf(C,0,0);C.Q.ground=null;const R=C.d;made(C,[R.pick([-16,14]),-20],0,Q=>hut(Q,Q.o,'s',[0,0],12,8,Q.home('shed','store')));
@@ -405,13 +440,16 @@
       fishery(C,base){base(C);C.Q.parts.push({k:'bed',name:'wt',u:[-30,30],v:[22,30],topMat:'water'});
         made(C,[16,20],0,Q=>{Q.box('pr',[-2,2],[-6,9],[1,2],'plank',{top:true,thin:true});for(const v of [-4,2,8])for(const s of [-1,1])Q.box('pp'+v+s,[s*2-.5,s*2+.5],[v-.5,v+.5],[0,1],'bark',{top:true});lantern(Q,Q.o,'l',[3,8],6)})},
       // a camp: tents under leaf arches of cloth round the fire, a moon lantern on its post
-      camp(C,base){base(C);made(C,[-10,10],0,Q=>lantern(Q,Q.o,'l',[0,0],6))}},
+      camp(C,base){base(C);made(C,[-10,10],0,Q=>lantern(Q,Q.o,'l',[0,0],6))}},true),
     // the holdings' centres by tier: the generic table (a camp, a hamlet's yard, the village, the town's citadel, the city's at 128,
     // the castle's keep), each the Court's own plan: the great tree hall for a town and a city, the warden's keep for a castle
     centres:{},
     // its own materials, decal letters and decals (model.js, through PX.MODEL_EXTRA): silver birch (the frost's wood), ice lanterns
     textures:{sylvanBirch:'elfwood',sylvanStone:'stone'},
     materials:{sylvanBirch:['#e2e6e2','#bcc2bf','#868d8e','#45484e'],sylvanStone:['#eef0e6','#ccd4c6','#98a498','#5e6a64']},// (the Court's pale walls: defmodels.js)
+    // (the kit's leaf roofs and living wood by look: look.detail)
+    alts:{leaf:{jade:['#a8dc78','#68b04c','#40843c','#285a2e'],teal:['#86c6ec','#4c8ec4','#34649c','#22406c'],amber:['#f6d67a','#dca048','#a8702e','#6e4a26']},
+      elfwood:{moon:['#f6f2fc','#dcd6ea','#b0a8c4','#7c7690'],honey:['#fbf1d8','#e8d6aa','#bca880','#837658']}},
     letters:{'λ':['ice',0],'ι':['ice',2]},
     decals:{LampSylvanIce:['uu.','.u.','ιλι','.λ.','.ι.'],DoorSylvanPod:['.uuu.','umjmu','uuuuu','udadu','udadu','udkdu','udadu','udadu'],
       DoorSylvanWide:['..uuuuu..','.ummjmmu.','uuuuuuuuu','udedudedu','udedudedu','udedudedu','udekukedu','udedudedu','udedudedu','udedudedu']}});

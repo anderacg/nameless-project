@@ -42,12 +42,13 @@ try{
     if(n<C[h.kind])bad.push(h.name+' '+n+' of '+C[h.kind]+' ('+f+' wood)')}
    ok(!bad.length,name+': every holding has open ground round it for its houses and fields, a clearing in the woods ('+r.stats.clear.length+' cleared'+(r.stats.clear.length?': '+r.stats.clear.slice(0,8).join(', '):'')+')'+(bad.length?': not '+bad.slice(0,4).join(', '):''))}
   // ports (the owner's play-test, 2026-10-22: "port should spawn only at a huge river; cannot spawn by a small pond, small lake or
-  // oasis"): harbour water within 2 tiles: standing water in a body (4 ways, a river's tiles not counted) of PLACE_PORT.min tiles or
+  // oasis"): harbour water within 2 tiles (a walled one's, its ring's room more: placePortReach, the owner, 2026-12-10: "wall
+  // should never cross the rivers"): standing water in a body (4 ways, a river's tiles not counted) of PLACE_PORT.min tiles or
   // more, or a navigable or great river; never a pond's or an oasis's water, a small lake or a stream
   {const N=W*H,L=new Int32Array(N).fill(-1),sz=[],pond=new Set(),sea=i=>K[i]===t.T_WATER&&!(m.river[i]&3);for(const o of [...m.ponds,...m.oases])for(const i of o.tiles)pond.add(i);
    for(let s=0;s<N;s++){if(L[s]>=0||!sea(s))continue;const st=[s];L[s]=sz.length;let n=0;while(st.length){const i=st.pop(),x=i%W;n++;for(const j of [x>0?i-1:-1,x<W-1?i+1:-1,i-W,i+W])if(j>=0&&j<N&&L[j]<0&&sea(j)){L[j]=sz.length;st.push(j)}}sz.push(n)}
    const harbour=i=>K[i]===t.T_WATER&&!pond.has(i)&&(sea(i)?sz[L[i]]>=t.PLACE_PORT.min:!!(m.river[i]&4)||(m.river[i]&3)===3);
-   const P=Hd.filter(h=>h.style==='port'),bad=P.filter(h=>{for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++){const x=h.tx+a,y=h.ty+b;if(m.has(x,y)&&harbour(y*W+x))return false}return true});
+   const P=Hd.filter(h=>h.style==='port'),bad=P.filter(h=>{const r=t.placePortReach(h.kind);for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++){const x=h.tx+a,y=h.ty+b;if(m.has(x,y)&&harbour(y*W+x))return false}return true});
    ok(P.length&&!bad.length,name+': '+P.length+' ports, each on harbour water (the sea, an inland sea or a lake of '+t.PLACE_PORT.min+' tiles or more, a navigable or great river; never a pond, an oasis, a small lake or a stream); styles '+['port','bridge','stilt'].map(s=>Hd.filter(h=>h.style===s).length+' '+s).join(', ')+(bad.length?': not '+bad.map(h=>h.name).join(', '):''))}
   // ---- brooks (the owner's play-test, 2026-10-22: "small streams should not cross a holding or an estate"): none within a holding's
   // ring and GEN_HOLD_BROOK.margin more (worldgen.js genHoldBrooks), every brook still running on into a brook or water; a generated

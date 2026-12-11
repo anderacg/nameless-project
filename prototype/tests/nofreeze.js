@@ -4,7 +4,7 @@
 // in a fight on the map threw, and the game stood still); and an error in a step or a frame never stops the loop (main.js loopError).
 window.RUN=()=>{const R=Kit.report(),{ok,info}=R,t=T,G=t.G,P=t.P,W=t.W;
  try{
-  const ON='BDEPLOY,BAUTO,TERRAIN,FOG,BEAST_TACTICS,PHYSICS,DISMOUNT,DEFENCE,DUEL,JOSTLE,FIELD_SIZES,EXITS,COMMAND_POWERS,AMBIENT,INTERIOR,TOWN_WALL,SIEGE_WALL,GATES,LORD_AUDIENCE,PROVINCE,WEATHER,DISCOVER,SEAMLESS,DROPS,DEATH'.split(',');
+  const ON='BDEPLOY,BAUTO,TERRAIN,FOG,BEAST_TACTICS,PHYSICS,DISMOUNT,DEFENCE,DUEL,JOSTLE,FIELD_SIZES,EXITS,COMMAND_POWERS,AMBIENT,INTERIOR,TOWN_WALL,GATES,LORD_AUDIENCE,PROVINCE,WEATHER,DISCOVER,SEAMLESS,DROPS,DEATH'.split(',');
   const was=ON.map(k=>t[k].on);ON.forEach(k=>t[k].on=true);
   const bad=[];let runs=0;
   const run=(seed,name,start)=>{Kit.begin('soldier',seed);Kit.world();t.GUIDE.on=false;P.troops={hum_foot:8,hum_bow:4};const e0=ERR.length;let msg='';

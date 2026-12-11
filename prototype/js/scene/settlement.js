@@ -1,16 +1,15 @@
 'use strict';
 /* ---------- a holding's own map (data/scenes.js SETTLEMENT; doc/SETTLEMENT_DESIGN.md; the owner, 2026-12-05) ----------
-   One plan for a holding, the same each visit (its seed), walked in peace (scene/town.js genTown) and fought over in its siege
-   (battle/siegeworks.js): a square of S tiles a side: its core (SETTLEMENT.size, the ring a tile in from the core's edge) and the
+   One plan for a holding, the same each visit (its seed), walked in peace (scene/town.js genTown; its siege is fought on the map,
+   battle/ringworks.js): a square of S tiles a side: its core (SETTLEMENT.size, the ring a tile in from the core's edge) and the
    country round it (o tiles more on every side, SETTLEMENT.land: open ground, woods, the roads on from its gates). Its ring: walls
    with their corners cut (a palisade, stone, great walls: wallOf), else a fence. A gate on each side a road of the world leaves it by (SettlementLayout.sides: at most
    SETTLEMENT.gates, none: one to the south), a street from each to the market square at its middle. Its keep or hall against a side
    with no gate, a court before it and a street on to the square. Its places (the barracks and stable by the main gate, the tavern,
    smithy and temple by the square: those its kind has), then its houses, each with a way from its door to the streets; a rural
    holding's fields; a port's sea along the east and its pier. Each building {k, type (its model), x, y, w, h (its footprint, tiles),
-   n (its picture, px), up (the rows its picture stands over its footprint), door}. Never saved: made again from the holding.
-   rot(side): the same plan turned so that side faces west, as the siege's field has the wall it storms ---------- */
-/* ---------- what a holding's map and its siege read off its plan, whichever made it: SettlementLayout (laid out afresh from its
+   n (its picture, px), up (the rows its picture stands over its footprint), door}. Never saved: made again from the holding ---------- */
+/* ---------- what a holding's map reads off its plan, whichever made it: SettlementLayout (laid out afresh from its
    seed) or scene/maplayout.js MapLayout (its walls and buildings as the world's map has them) ----------
    A square of S tiles a side: tiles (scene.js S_GROUND...), ring, inside(x, y), rim (its ring's box), gates [{side, a, x, y, w, h}],
    towers, blds, deco, def (its pieces: world/defences.js) ---------- */
@@ -31,13 +30,6 @@ class HoldingPlan{
   clear(side){return 2+(side==='S'&&this.wall>0?SETTLEMENT.deep:0)}
   // (where one stands just inside a gate, px; an open way: at its own tile inside, g.at)
   inAt(g){if(g.at)return{x:(g.at[0]+.5)*TILE,y:(g.at[1]+1)*TILE-3};const [x,y]=this.edge(g.side,g.a+HoldingPlan.wide(g)/2,this.clear(g.side));return{x:(g.side==='N'||g.side==='S'?x:x+.5)*TILE,y:(g.side==='N'||g.side==='S'?y+1:y+.5)*TILE-(g.side==='S'?3:0)}}
-  /* (the plan turned so that side faces west: {S, gate: its gate's first row, g: the gate, rect(b): a footprint's tiles turned, pt(x, y),
-     inv}; W as it stands, S a quarter turn, E a half, N three quarters. side: a side (its gate, else the main one), or a gate) */
-  rot(side){const S=this.S,g=typeof side==='string'?this.gates.find(q=>q.side===side)||this.gate:side;if(typeof side!=='string')side=g.side;
-    const f=side==='S'?(x,y)=>[S-1-y,x]:side==='E'?(x,y)=>[S-1-x,S-1-y]:side==='N'?(x,y)=>[y,S-1-x]:(x,y)=>[x,y];
-    const inv=side==='S'?(x,y)=>[y,S-1-x]:side==='E'?(x,y)=>[S-1-x,S-1-y]:side==='N'?(x,y)=>[S-1-y,x]:(x,y)=>[x,y];// (a turned tile's own place)
-    const rect=b=>{const [ax,ay]=f(b.x,b.y),[bx,by]=f(b.x+b.w-1,b.y+b.h-1);return{x:Math.min(ax,bx),y:Math.min(ay,by),w:Math.abs(bx-ax)+1,h:Math.abs(by-ay)+1}};
-    return{S,side:g.side,g,pt:f,inv,rect,gate:rect(g).y}}
 }
 class SettlementLayout extends HoldingPlan{
   /* (the sides its roads leave by, the great roads' first: each road of the world within reach[0] tiles of its tile, followed out
@@ -156,58 +148,14 @@ class SettlementLayout extends HoldingPlan{
   }
 }
 SettlementLayout.kept=new WeakMap();
-/* ---------- the plan on its siege's field (battle/siegeworks.js SiegeWorks, o.plan; the owner, 2026-12-05: the assault fought on the
-   holding's own walls and streets) ----------
-   The plan's core (without the country round it: lay.core tiles, o in) turned so the gate stormed faces west (rot): the wall the
-   works raise stands for its ring's two outer columns on that side, its column 2 the first cell behind the wall (field column c), its row 0 the field's row off (place). Behind the wall the
-   field is the town: its streets, square and court, each building where it stands, the lord's standard in the keep's court; what
-   is not inside its ring is rock (its other three sides' walls, the land beyond them, a port's sea). Its field's size its own
-   (fieldKey: a FIELD_SIZES entry by kind, the approach before the wall and the plan behind it, slack px taller for the battle's
-   bars). Its ring's box any rectangle, turned: S its rows along the wall, D its tiles deep behind it, (ax, ay) the turned plan's
-   tile under its corner. from: where the attackers stand on the map, px (a plan read off the map, scene/maplayout.js): its way in
-   nearest them is the one stormed; its towers on that wall stand where the map has them (towerRows), its buildings are the map's
-   (houses: each one's lot), and what falls is noted by the map's own tiles (wallTiles, gateTiles: Scars). SETTLEMENT.siege false, or a holding with no walls: the wall across an open yard, as before ---------- */
-class SiegePlan{
-  static on(t){return SETTLEMENT.on&&SETTLEMENT.siege&&!!t&&t.seed!=null&&!!t.T&&!!SETTLEMENT.size[t.kind]&&wallOf(t)>0}
-  /* (its field: the approach, the wall and the plan deep; as tall as its rows and the battle's bars) */
-  fieldKey(){const X=SETTLEMENT,S=this.S,D=this.D,cs=TERRAIN.cs,key='town_'+this.t.kind+(S===X.size[this.t.kind]&&D===S?'':'_'+S+(D===S?'':'x'+D));if(!FIELD_SIZES[key])FIELD_SIZES[key]={n:'Its walls',w:(X.approach+SIEGE_WALL.thick+D-2)*cs,h:S*cs+X.slack,back:32,depth:320,band:0};return key}
-  constructor(t,side,from){const lay=SettlementLayout.of(t),at=from&&lay.from?lay.from(from[0],from[1]):null,r=lay.rot(lay.gateOn(side||lay.gate.side,at,g=>g.keep!==false)),R=lay.rim,q=r.rect({x:R.x0,y:R.y0,w:R.x1-R.x0+1,h:R.y1-R.y0+1});
-    Object.assign(this,{t,lay,r,S:q.h+2,D:q.w+2,ax:q.x-1,ay:q.y-1,gate:r.gate-q.y+1,gw:HoldingPlan.wide(r.g),side:r.side,c:0,off:0})}
-  place(c,off){this.c=c;this.off=off;return this}
-  // (the plan's tile under a field cell, [x, y]; null off the plan)
-  at(col,row){const rx=col-this.c+2,ry=row-this.off;return rx<0||ry<0||rx>=this.D||ry>=this.S?null:this.r.inv(rx+this.ax,ry+this.ay)}
-  inside(col,row){const p=this.at(col,row);return !!p&&this.lay.inside(p[0],p[1])}
-  kind(col,row){const p=this.at(col,row);return p?this.lay.tiles[p[1]*this.lay.S+p[0]]:S_SOLID}
-  ring(col,row){const p=this.at(col,row);return !!p&&!!this.lay.ring[p[1]*this.lay.S+p[0]]}
-  // (a footprint of the plan on the field, px)
-  box(b,cs){const q=this.r.rect(b);return{x:(q.x-this.ax-2+this.c)*cs,y:(q.y-this.ay+this.off)*cs,w:q.w*cs,h:q.h*cs}}
-  // (its buildings as the siege's town has them: each one's footprint, model, picture and scale; the keep big)
-  houses(cs){const MS=PX.MODEL_SIZES.types;return this.lay.blds.map(b=>({...this.box(b,cs),type:b.type,n:b.n,big:!!b.hall,k:b.lot?1:b.n/MS[b.type].cell,lot:b.lot||null}))}
-  // (the first tile of its ring on a row of the field, from the wall stormed in: the wall itself, or a cut corner's or a turn's some
-  // tiles behind it, which the works' straight wall stands for; -1: none there (water, an open way))
-  first(row){const L=this.lay;for(let c=this.c-1;c<this.c-1+(this.D>>1);c++){const q=this.at(c,row);if(q&&L.ring[q[1]*L.S+q[0]])return q[1]*L.S+q[0]}return -1}
-  // (the map's tiles of its wall along rows r0 to r1 of the field, and of the gate stormed: what an assault leaves there; a plan laid out afresh: none)
-  wallTiles(r0,r1){const L=this.lay,o=[];if(!L.world)return o;for(let r=r0;r<=r1;r++){const i=this.first(r),w=i<0?-1:L.world(i%L.S,(i/L.S)|0);if(w>=0&&!o.includes(w))o.push(w)}return o}
-  gateTiles(){const L=this.lay,g=this.r.g,o=[];if(!L.world)return o;for(let j=g.y;j<g.y+g.h;j++)for(let i=g.x;i<g.x+g.w;i++){const w=L.world(i,j);if(w>=0&&!o.includes(w))o.push(w)}return o}
-  // (the field's row of a tile of its ring, if the works' wall stands for it there; -1: not)
-  rowOf(i){const L=this.lay,row=this.r.pt(i%L.S,(i/L.S)|0)[1]-this.ay+this.off;return this.first(row)===i?row:-1}
-  // (the field's rows of the map's tiles ws on the wall stormed)
-  rowsOf(ws){const L=this.lay,o=new Set();if(!L.under)return o;for(const w of ws)for(const i of L.under(w)){const r=this.rowOf(i);if(r>=0)o.add(r)}return o}
-  // (its towers on the wall stormed: the field's rows they stand on; null: a plan laid out afresh (the works space their own))
-  towerRows(){const L=this.lay;if(!L.world)return null;return L.towers.map(q=>this.rowOf(q.y*L.S+q.x)).filter(r=>r>=0).sort((a,b)=>a-b)}
-  // (the lord's standard: in the court before the keep's door, px)
-  flagAt(cs){const b=this.lay.keep||this.lay.blds[0],q=this.box({x:b.door[0],y:b.door[1]+1,w:1,h:1},cs);return{x:q.x+cs/2,y:q.y+cs/2}}
-  // (a deco of a kind on the field: [{x, y, w, h}], px)
-  decos(k,cs){return this.lay.deco.filter(d=>d.k===k).map(d=>this.box({x:d.x,y:d.y,w:d.w||1,h:d.h||1},cs))}
-}
 /* ---------- what an assault leaves (the owner, 2026-12-05: damage stays; data/scenes.js SETTLEMENT.scar) ----------
    t.scar = {side, gate, holes, day, at, gw, hurt}: the side stormed, its gate broken, the stretches of its wall brought down (at most
    SETTLEMENT.scar.holes), the day of it; hurt: the map's tiles of the stretches battered and still standing (the three states
    of a piece, 2026-12-06: whole, battered, breached), on whatever side; on a plan read off the map (scene/maplayout.js) the map's own tiles of them too (at: the
-   wall's, gw: the gate's), so the map, its streets and the next assault all show the same breach; noted as they fall (battle/siegeworks.js breach, collapse), saved with the holding
+   wall's, gw: the gate's), so the map, its streets and the next assault all show the same breach; noted as they fall (battle/ringworks.js fall, unbar, dent), saved with the holding
    (world/holding.js), mended scar.days days on (of: gone by then). Seen in its streets (gfx/scenedraw.js: the gate's doors gone,
-   rubble where the wall was breached), told on its page (line), and felt by whoever storms that side again before it is mended:
-   the gate at scar.gate of its strength, as many stretches by it at scar.wall of theirs (SiegeWorks#scarred) ---------- */
+   rubble where the wall was breached), told on its page (line), and open still to whoever storms it again before it is mended
+   (battle/ringworks.js RingWorks#scarred) ---------- */
 const Scars={
   of(t){const s=t&&t.scar;if(!s)return null;if(G.day-s.day>=SETTLEMENT.scar.days){delete t.scar;return null}return s},
   note(t,side,what,where){const old=Scars.of(t),s=old&&(old.side===side||what==='hurt')?old:(t.scar={side,gate:false,holes:0,day:G.day}),W=where&&where.length?where:null;s.day=G.day;

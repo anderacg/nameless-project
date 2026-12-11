@@ -40,15 +40,20 @@ document.addEventListener('pointerdown',e=>{const R=ActionRing.now;if(R&&e.targe
    finger's press goes the same way (input.js touchDown, touchTick, touchUp) */
 function ringPress(e,wx,wy){ringDrop();if(G.mode!=='world'||G.modal)return;
   RING.press={id:e.pointerId,cx:e.clientX,cy:e.clientY,wx,wy,t0:performance.now(),off:false,timer:setTimeout(ringHeld,RING.hold)}}
-function ringDrop(){const p=RING.press;if(p)clearTimeout(p.timer);RING.press=null}
+function ringDrop(){const p=RING.press;if(p){clearTimeout(p.timer);if(p.pan)MapCam.release()}RING.press=null}
 // (held: the ring opens and the press is spent; nothing to do there, or the map not yours now, the press waits to be let go)
 function ringHeld(){const p=RING.press;if(!p||p.off)return false;p.off=true;if(G.mode!=='world'||G.modal||!ringOpen(p.cx,p.cy,p.wx,p.wy))return false;RING.press=null;return true}
 // the ring at a point (client px) over the map point (wx, wy), with what applies there (on whatever is there, or the ground)
-function ringOpen(cx,cy,wx,wy){{const o=pickAt(wx,wy);if(SEAMLESS.on&&o&&(wuiKind(o)==='foe'||objKind(o)==='monster')&&partyRing(o,wx,wy))return true}// (seamless: a foe or a beast held, its own ring: Attack, Talk or Choose, Follow, Look)
+function ringOpen(cx,cy,wx,wy){if(MapCam.afar)return false;// (the map from afar: no ring; a press is a tap, gfx/farview.js)
+  {const o=pickAt(wx,wy);if(SEAMLESS.on&&o&&(wuiKind(o)==='foe'||objKind(o)==='monster')&&partyRing(o,wx,wy))return true}// (seamless: a foe or a beast held, its own ring: Attack, Talk or Choose, Follow, Look)
   const items=mapRingItems(wx,wy,pickAt(wx,wy),cx,cy);if(!items.length)return false;new ActionRing(cx,cy,items).open();return true}
-function ringMove(e){const p=RING.press;if(p&&!p.off&&e.pointerId===p.id&&Math.hypot(e.clientX-p.cx,e.clientY-p.cy)>RING.slop){p.off=true;clearTimeout(p.timer)}}
+// (moved beyond RING.slop: no ring; a drag from there, the map's view goes with the pointer (world/worldcamera.js) and letting go
+//  travels nowhere; the tests' fixed view: letting go still travels)
+function ringMove(e){const p=RING.press;if(!p||e.pointerId!==p.id)return;
+  if(!p.off&&Math.hypot(e.clientX-p.cx,e.clientY-p.cy)>RING.slop){p.off=true;clearTimeout(p.timer);if(MapCam.live()&&G.mode==='world'&&!G.modal){p.pan=true;p.px=e.clientX;p.py=e.clientY;MapCam.grab()}}
+  if(p.pan){MapCam.pan(e.clientX-p.px,e.clientY-p.py);p.px=e.clientX;p.py=e.clientY}}
 // let go: a press still waiting was a click, and you travel (true); else over a button of the open ring, it is picked (true)
-function ringUp(e){const p=RING.press;ringDrop();if(p){if(G.mode==='world'&&!G.modal)worldGo(p.wx,p.wy);return true}const R=ActionRing.now;if(!R)return false;const i=R.at(e.clientX,e.clientY);if(i<0)return false;R.pick(i);return true}
+function ringUp(e){const p=RING.press;ringDrop();if(p){if(!p.pan&&G.mode==='world'&&!G.modal)worldGo(p.wx,p.wy);return true}const R=ActionRing.now;if(!R)return false;const i=R.at(e.clientX,e.clientY);if(i<0)return false;R.pick(i);return true}
 // a press on the canvas with the ring open (a tap outside it, a right-click) closes it, and does nothing else (true)
 function ringTapOut(){return ActionRing.close()}
 

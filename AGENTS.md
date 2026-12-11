@@ -89,6 +89,7 @@ Project: Ashmark, a medieval Mount & Blade-like game in plain JS/canvas (no bund
 - Run from `prototype/`: `powershell -NoProfile -Command "& .\tests\run-tests.ps1 -Suites a,b -Parallel 2 -TimeoutSeconds 240"`.
   - **Always `-Parallel 2`** (the owner, 2026-10-22; was 1). There is one world now (the generated one; today's hand-made map was deleted 2026-10-22, D49): no `-Gen` or `-Classic` needed. Use `-Seed n` / `-Repeat n` as needed.
 - **Targeted suites only. Never the full sweep** (the owner: one full sweep per batch, run by the coordinator after merging).
+- **No repeated testing** (the owner, 2026-12-08: don't waste time on the same testing): when an agent's patch applies cleanly on the commit it started from, the coordinator does not re-run the agent's suites; only `structure` and the batch's one fingerprint re-record. Re-run a suite only if the merge needed a 3-way fix or main moved since.
 - **The runner closes its own browsers.** Never kill Chrome processes yourself.
 - **Fingerprints must hold unless your brief says otherwise:**
   - `worldprint -Seed 1` (W1–W8);

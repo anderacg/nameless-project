@@ -8,9 +8,11 @@
       from its capital by Poisson-disc candidates within 40 tiles of its own (more where the holdings are sparser), liking room,
       kinds by rules (castles high and facing rivals, towns on rivers and coasts, villages on fertile land),
       the spacing table (PLACE_GAP); ports on harbour water (portWater: the sea, an inland sea or a big lake, a navigable or great
-      river), stilt villages in the swamp, each centre on dry ground (placeDry); names from syllables, prices
+      river), stilt villages in the swamp, each centre on dry ground (placeDry), a walled one's ring too (placeRing, PLACE_DRY);
+      names from syllables, prices
       and notes from the land; lords past each realm's four (D10: WM.lords). Classic: the 37 holdings whole, at their anchors
-      snapped to a suitable tile within 4, one that keeps its hint (CLASSIC_HINTS: placeHint) and its own climate first.
+      snapped to a suitable tile within 4, one that keeps its hint (CLASSIC_HINTS: placeHint) and its own climate first; a walled
+      one's ring dry before both (PLACE_DRY: none so within 4, the nearest within its reach).
    8. roads: a spanning tree and each holding's two nearest, great roads (between cities, towns and castles) before tracks, each
       from gate to gate (the holdings' centres and the ring beside and behind each shut: placeBox, so it comes in from in front)
       by a least-cost search in 8 ways (diagonals x1.4142, no corner cut past water or a peak) over the ground's costs, crossing
@@ -137,7 +139,7 @@ const PLACE_WORD={human:'human',dwarf:'dwarven',elf:'elven',orc:'orc',league:'Le
 /* the fields stages 7-9 read (once a world; g.work.place): distances (tiles, 4 ways, to 255) to sea or lake water (dW), rivers
    (dR), navigable rivers (dN), peaks (dM) and forest (dF); each river tile's river (rv, -1 elsewhere) and its place along that
    river's path (rp); bodies of water (wl, 4 ways; sea: the largest at the map's rim); harbour water (pw: portWater) and the distance
-   to its standing water (dH: the sea, an inland sea, a big lake); the land a road can join (conn: walkable land,
+   to its standing water (dH: the sea, an inland sea, a big lake); the water's sums (wa: placeWaterSums, PLACE_DRY on); the land a road can join (conn: walkable land,
    rivers, and water a bridge spans, never a pond's or an oasis's; main its largest piece); the big oases' shores (oa: within
    PLACE_OASIS.near of one's pool); the ponds' and oases' water (pond: worldgen.js m.ponds, m.oases [{i, r, tiles}...]: never
    bridged nor crossed, the roads go round) */
@@ -153,7 +155,7 @@ function* placeFields(g){
   const run=F.run=placeRuns(m),pond=F.pond=new Uint8Array(N);F.conn=new Int32Array(N);
   for(const o of [...m.ponds||[],...m.oases||[]])for(const i of o.tiles||[o.i])pond[i]=1;
   const cs=yield* genPieces(g,F.conn,i=>K[i]!==T_MOUNT&&(K[i]!==T_WATER||(Rv[i]&3)>0||run[i]<=PLACE.bridge&&!pond[i]));
-  F.main=cs.indexOf(Math.max(...cs));F.oa=placeOases(m);F.pw=portWater(m);F.dH=yield* genFar(g,i=>F.pw[i]===2&&!(Rv[i]&3));return F}
+  F.main=cs.indexOf(Math.max(...cs));F.oa=placeOases(m);F.pw=portWater(m);F.dH=yield* genFar(g,i=>F.pw[i]===2&&!(Rv[i]&3));if(PLACE_DRY.on)F.wa=placeWaterSums(m);return F}
 /* the big oases (the desert's spring pools, worldgen.js: m.oases [{i, its centre tile, r, its radius in tiles, big}]): a desert
    people likes the land round one (the owner's: "desert and swamp near water"), the orcs most (placeSuit: PLACE_OASIS by people),
    so a big oasis may draw a holding beside it; near: tiles past its radius. A byte a tile (1 near one) */
@@ -168,19 +170,25 @@ function placeRuns(m){const W=m.w,H=m.h,K=m.kind,S=new Uint8Array(W*H).fill(255)
   for(let x=0;x<W;x++)for(let y=0;y<H;){if(K[y*W+x]!==T_WATER){y++;continue}let e=y;while(e<H&&K[e*W+x]===T_WATER)e++;for(let k=y;k<e;k++)S[k*W+x]=Math.min(S[k*W+x],e-y);y=e}
   return S}
 // how much a people likes tile i (about 0-1; §8.8's likes and avoids); the League by harbour water (dH: the sea, an inland sea or
-// a big lake, never a pond or a small lake since 2026-10-22) and navigable rivers; and by a big oasis (PLACE_OASIS)
-function placeSuit(m,F,p,i){return placeLike(m,F,p,i)+(F.oa&&F.oa[i]?PLACE_OASIS[p]||0:0)}
-function placeLike(m,F,p,i){
-  const c=m.clim[i],k=m.kind[i],f=m.feat[i],GR=CLIM.grass,FR=CLIM.frost,DE=CLIM.desert,SW=CLIM.swamp,dR=F.dR[i],dW=F.dW[i],dM=F.dM[i],dF=F.dF[i];
+// a big lake, never a pond or a small lake since 2026-10-22) and navigable rivers; and by a big oasis (PLACE_OASIS). For a kind
+// walled at the start (placeWalled), its water outside its ring as near as another's by its gate (from its dry box's edge: placeRingR)
+function placeSuit(m,F,p,i,kind){return placeLike(m,F,p,i,kind)+(F.oa&&F.oa[i]?PLACE_OASIS[p]||0:0)}
+function placeLike(m,F,p,i,kind){
+  const o=placeRingR(kind),far=v=>Math.max(0,v-o),
+    c=m.clim[i],k=m.kind[i],f=m.feat[i],GR=CLIM.grass,FR=CLIM.frost,DE=CLIM.desert,SW=CLIM.swamp,dR=far(F.dR[i]),dW=far(F.dW[i]),dM=F.dM[i],dF=F.dF[i];
   if(p==='human')return(c===GR?.45:c===FR?.1:c===SW?.05:0)+(k===T_OPEN?.2:k===T_HILL?.05:0)+(dR<=3?.25:dR<=8?.1:0)+(f&1?.1:0)-(f&8?.3:0)-(dM<6?.3:0);
   if(p==='dwarf')return(dM<=4?.4:dM<=10?.2:0)+(k===T_HILL?.2:0)+(c===FR?.25:c===GR?(m.temp[i]<110?.2:.05):-.4)+(dR<=3&&dM<=10?.1:0);
   if(p==='elf')return(dF<=2&&!(f&8)?.35:dF<=5?.15:0)+(c===GR?.3:c===SW?.05:-.5)+(dR<=3&&dF<=4?.15:0)+(k===T_OPEN?.1:0);
   if(p==='orc')return(c===DE?.45:c===SW?.3:c===GR&&m.temp[i]>150?.15:c===FR?-.6:0)+(dW<=6||dR<=4?.3:0)+(k===T_OPEN?.1:0);
-  const dH=F.dH[i];return(dH<=2?.5:0)+(F.dN[i]<=2?.4:0)+(dR<=3&&dH<=4?.2:0)-(dH>6&&F.dN[i]>4?.4:0)+(c===GR||c===SW?.1:0)}
-// (the body of water a port at tile i sails from: water within 2 that is harbour water (portWater: the owner's play-test of
-// 2026-10-22; it was the open sea's or a navigable river's, which let a small lake on a river in); else -1)
-function placePort(m,F,i){const W=m.w,x=i%W,y=(i-x)/W;let r=-1;
-  for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++){const j=(y+b)*W+x+a;if(m.has(x+a,y+b)&&F.pw[j]===2&&r<0)r=F.wl[j]}return r}
+  const dH=far(F.dH[i]),dN=far(F.dN[i]);return(dH<=2?.5:0)+(dN<=2?.4:0)+(dR<=3&&dH<=4?.2:0)-(dH>6&&dN>4?.4:0)+(c===GR||c===SW?.1:0)}
+// (the body of water a port at tile i sails from: water within 2 (n) that is harbour water (portWater: the owner's play-test of
+// 2026-10-22; it was the open sea's or a navigable river's, which let a small lake on a river in); else -1. A walled one's
+// within PLACE_DRY shore, outside its ring: placePortOf)
+function placePort(m,F,i,n=2){const W=m.w,x=i%W,y=(i-x)/W;let r=-1;
+  for(let b=-n;b<=n;b++)for(let a=-n;a<=n;a++){const j=(y+b)*W+x+a;if(m.has(x+a,y+b)&&F.pw[j]===2&&r<0)r=F.wl[j]}return r}
+// (how far a port of this kind may stand from its harbour water: 2, a walled one's ring's room and PLACE_DRY.shore more)
+const placePortReach=kind=>placeWalled(kind)?placeRingR(kind)+PLACE_DRY.shore:2;
+const placePortOf=(m,F,i,kind)=>placePort(m,F,i,placePortReach(kind));
 /* (the water a port may sail from (the owner's play-test, 2026-10-22: "port should spawn only at a huge river; cannot spawn by a
    small pond, small lake or oasis"), a byte a tile: 2 harbour water, a port town's (its style, its harbour, ships and docks):
    standing water (no river's) in a body (4 ways) of PLACE_PORT.min tiles or more (the sea, an inland sea, a big lake), or a
@@ -204,11 +212,11 @@ function placeReach(m,s,shut){
   while(a<b){const i=q[a++],x=i%W;if(x>0)go(i-1);if(x<W-1)go(i+1);if(i>=W)go(i-W);if(i+W<N)go(i+W);if(fx.has(i))go(fx.get(i))}
   return Rd}
 /* (the classic hints (CLASSIC_HINTS) a holding's tile keeps, by its name: tile i => true where it does. A League port (sea): water
-   of the sea within 2. The river's town (river, bridge): a bridge's span of the great river within 3 (placeNarrows). The island's
+   of the sea within 2 (a walled one's within PLACE_DRY shore, outside its ring). The river's town (river, bridge): a bridge's span of the great river within 3 (placeNarrows). The island's
    village (island): land ringed by water, off the main land (rivers count as land, the sea and lakes not)) */
 function* placeHint(g,F){const m=g.map,W=m.w,o={};
   for(const h of g.hints||[]){
-    if(h.kind==='sea')for(const p of h.ports)o[p]=i=>placeShore(m,i,j=>F.wl[j]===F.sea)>=0;
+    if(h.kind==='sea')for(const p of h.ports){const n=placePortReach((CLASSIC_PLACES.find(q=>q.name===p)||{}).kind);o[p]=i=>placeShore(m,i,j=>F.wl[j]===F.sea,n)>=0}
     if(h.kind==='river'&&h.bridge)o[h.at]=i=>!!placeNarrows(m,F,i%W,(i-i%W)/W,3);
     if(h.kind==='island'){const L=new Int32Array(W*m.h),s=yield* genPieces(g,L,i=>m.kind[i]!==T_WATER||(m.river[i]&3)>0),main=s.indexOf(Math.max(...s));o[h.at]=i=>L[i]!==main}}
   return o}
@@ -232,7 +240,7 @@ function* genHoldings(g){
   if(g.work.high7)m.high.set(g.work.high7);else g.work.high7=m.high.slice();
   const F=g.work.place||(g.work.place=yield* placeFields(g));yield .3;
   const xy=i=>[i%W,(i-i%W)/W],d2=(i,j)=>{const [a,b]=xy(i),[c,d]=xy(j);return(a-c)*(a-c)+(b-d)*(b-d)};
-  const site=i=>{const [x,y]=xy(i);if(x<4||y<4||x>=W-5||y>=H-5||F.conn[i]!==F.main)return false;
+  const MS=g.work.massif,site=i=>{const [x,y]=xy(i);if(x<4||y<4||x>=W-5||y>=H-5||F.conn[i]!==F.main||genMassifNear(MS,W,H,x,y,GEN_MOUNT.clear))return false;
     for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const k=K[i+a+b*W];if(k===T_WATER||k===T_MOUNT||k===T_FORD)return false}return m.classic||placeDry(m,i)};
   const P=[];
   if(m.classic){
@@ -240,18 +248,25 @@ function* genHoldings(g){
     // those within 4, one that keeps its hint (placeHint) first, then one in its own climate, then the nearest (never placeDry's
     // dry ground: the anchors and hints as they were; the brooks through its ring are cut at stage 10, genHoldBrooks)
     const A=classicAnchors(),sx=W/448,sy=H/320,free=(tx,ty)=>site(ty*W+tx)&&out.every(h=>(h.tx-tx)*(h.tx-tx)+(h.ty-ty)*(h.ty-ty)>=16),hint=yield* placeHint(g,F);
-    CLASSIC_PLACES.forEach((p,k)=>{const x=Math.round(A[k].tx*sx),y=Math.round(A[k].ty*sy),want=hint[p.name],top=want?3:1,d=JSON.parse(JSON.stringify(p));let at=null,v=-1;
-      genNear(m,x,y,4,(tx,ty)=>{if(!free(tx,ty))return false;const i=ty*W+tx,s=(want&&want(i)?2:0)+(CLIMS[m.clim[i]]===p.clim?1:0);if(s>v){v=s;at=[tx,ty]}return s===top});
-      at=at||genNear(m,x,y,40,free)||[x,y];d.tx=at[0];d.ty=at[1];out.push(d)})}
+    // (a walled one's ring dry first (PLACE_DRY, placeDryness); none so within 4: the nearest whose ring is within its reach, else
+    // whose core is, its hint kept first)
+    CLASSIC_PLACES.forEach((p,k)=>{const x=Math.round(A[k].tx*sx),y=Math.round(A[k].ty*sy),want=hint[p.name],wl=placeWalled(p.kind),top=(want?3:1)+(wl?4:0),d=JSON.parse(JSON.stringify(p)),
+        dry=(tx,ty)=>placeDryness(m,F,ty*W+tx,p.kind),apart=(tx,ty)=>CLASSIC_PLACES.every((q,j)=>{if(j===k)return true;const h=out[j]||{tx:Math.round(A[j].tx*sx),ty:Math.round(A[j].ty*sy)},a=(h.tx-x)**2+(h.ty-y)**2,G=PLACE_DRY.gap,g=wl&&placeWalled(q.kind)&&a>=G*G?G:placeGap(q.kind,p.kind);return(h.tx-tx)**2+(h.ty-ty)**2>=Math.min(a,g*g)}),
+        near=(g,ap)=>genNear(m,x,y,PLACE_DRY.reach,(tx,ty)=>free(tx,ty)&&(!ap||apart(tx,ty))&&dry(tx,ty)>=g&&(!want||want(ty*W+tx)))||genNear(m,x,y,PLACE_DRY.reach,(tx,ty)=>free(tx,ty)&&(!ap||apart(tx,ty))&&dry(tx,ty)>=g);let at=null,v=-1;
+      genNear(m,x,y,4,(tx,ty)=>{if(!free(tx,ty))return false;const i=ty*W+tx,s=(want&&want(i)?2:0)+(CLIMS[m.clim[i]]===p.clim?1:0)+(wl?4*dry(tx,ty):0);if(s>v){v=s;at=[tx,ty]}return s===top});
+      const g0=wl&&at?dry(...at):1;if(g0<1)at=near(1,1)||(g0<.5&&near(.5,1))||near(1)||(g0<.5&&near(.5))||at;
+      at=at||genNear(m,x,y,40,free)||[x,y];d.tx=at[0];d.ty=at[1];out.push(d)});
+    // (those that keep a hint stay where they are when the castles and forts go to strong ground: placeStrongAll)
+    g.work.hinted=new Set(Object.keys(hint).filter(k=>hint[k]))}
   else{
     const diag=Math.sqrt(W*W+H*H),cand=g.work.cands||{},N=g.s.holdings-(g.work.fewer|0)*PLACE_REALMS.length,quota=placeQuota(N);
     // the capitals: each people's best sites (every 5th tile, 24 apart), valued by their liking (less short of PLACE.suit) and the
     // suitable land round them (once a world: g.work.cands); then the best of 400 draws that keep them apart and their nearest
     // rivals alike (the gap shrunk while none do: capMin)
     const need=placeNeed(m);
-    if(!g.work.cands)for(const f of PLACE_REALMS){const p=PLACE_PEOPLE[f],L=[];for(let y=4;y<H-4;y+=5)for(let x=4;x<W-4;x+=5){const i=y*W+x;if(site(i))L.push([placeSuit(m,F,p,i),i])}
+    if(!g.work.cands)for(const f of PLACE_REALMS){const p=PLACE_PEOPLE[f],L=[];for(let y=4;y<H-4;y+=5)for(let x=4;x<W-4;x+=5){const i=y*W+x;if(site(i))L.push([placeSuit(m,F,p,i,'city'),i])}
       L.sort((a,b)=>b[0]-a[0]||a[1]-b[1]);const top=cand[f]=[];for(const c of L){if(top.length>=64)break;if(top.every(o=>d2(o[1],c[1])>=576)&&placeBank(m,c[1],'city'))top.push(c)}
-      for(const c of top){const [x,y]=xy(c[1]);const n=placeLand(m,F,p,x,y);c[2]=Math.min(1,c[0])-(c[0]<PLACE.suit?.6:0)-(n<need?.4:0)+.3*Math.min(1,n/need)}top.sort((a,b)=>b[2]-a[2]||a[1]-b[1]);
+      for(const c of top){const [x,y]=xy(c[1]);const n=placeLand(m,F,p,x,y);c[2]=Math.min(1,c[0])-(c[0]<PLACE.suit?.6:0)-(n<need?.4:0)+.3*Math.min(1,n/need)-PLACE_DRY.cap*(1-placeDryness(m,F,c[1],'city'))}top.sort((a,b)=>b[2]-a[2]||a[1]-b[1]);
       if(g.tick())yield .3+.1*PLACE_REALMS.indexOf(f)/PLACE_REALMS.length}
     g.work.cands=cand;
     const worth=ch=>{for(const f of PLACE_REALMS)for(const e of PLACE_REALMS)if(f<e&&d2(ch[f][1],ch[e][1])<gap*gap)return -Infinity;
@@ -283,24 +298,24 @@ function* genHoldings(g){
           let near=null,nd=Infinity,rival=Infinity;
           for(const h of P){const e=d2(h.i,i),gp=h.kind==='city'&&kind==='city'?gap:placeGap(h.kind,kind);if(e<gp*gp){near=null;nd=-1;break}if(e<nd){nd=e;near=h}if(h.f!==f&&e<rival)rival=e}
           if(!near||near.f!==f||own.length<4&&d2(cap,i)>dayR*dayR||!placeBank(m,i,kind))continue;
-          const v=placeSuit(m,F,p,i)+placeKindScore(m,F,kind,i,Math.sqrt(rival),own.length)-PLACE.pull*Math.sqrt(d2(cap,i))/100+PLACE.room[0]*Math.min(1,(Math.sqrt(nd)-placeGap(near.kind,kind))/(PLACE.room[1]*rk))+R()*.15;if(!top||v>top.v)top={v,i}}
+          const v=-PLACE_DRY.wet*(1-placeDryness(m,F,i,kind))+placeSuit(m,F,p,i,kind)+placeKindScore(m,F,kind,i,Math.sqrt(rival),own.length)-PLACE.pull*Math.sqrt(d2(cap,i))/100+PLACE.room[0]*Math.min(1,(Math.sqrt(nd)-placeGap(near.kind,kind))/(PLACE.room[1]*rk))+R()*.15;if(!top||v>top.v)top={v,i}}
         if(top)P.push({f,kind,i:top.i})}
       if(g.tick())yield .5+.4*P.length/N}
     if(pass>=PLACE.regrow-1||placeEven(m,F,P.map(h=>({tx:h.i%W,ty:(h.i-h.i%W)/W,kind:h.kind,realm:h.f})),N))break}
-    placeForts(P,h=>h.f,(a,b)=>d2(a.i,b.i));placeAllKinds(P,(a,b)=>d2(a.i,b.i));
+    placeForts(P,h=>h.f,(a,b)=>d2(a.i,b.i),h=>placeRing(m,F,h.i,'fort'));placeAllKinds(P,(a,b)=>d2(a.i,b.i),(h,k)=>placeRing(m,F,h.i,k));
     // their data: realm, races, style, name, prices and note
     const used=new Set(),ports={},names=g.s.names?new WorldNames(g.s,g.attempt):null;if(names){g.work.names=names;g.work.legacyNames=used}
-    for(const h of P){const [tx,ty]=xy(h.i),pp=PLACE_PEOPLE[h.f],c=CLIMS[m.clim[h.i]],water=placePort(m,F,h.i)>=0;
+    for(const h of P){const [tx,ty]=xy(h.i),pp=PLACE_PEOPLE[h.f],c=CLIMS[m.clim[h.i]],water=placePortOf(m,F,h.i,h.kind)>=0;
       const races=pp!=='league'?[pp]:F.dF[h.i]<=3?['elf','human']:c==='swamp'||c==='desert'?['human','orc']:F.dM[h.i]<=8?['human','dwarf']:R()<.5?['human','elf']:['elf','orc'];
       const d={name:(()=>{const name=placeName(R,races[0],used);return names?names.place(pp,name):name})(),realm:h.f,races,kind:h.kind,clim:c,tx,ty,seed:out.length+1};
-      if(water&&(pp==='league'||h.kind!=='castle'&&h.kind!=='city'&&!ports[h.f]&&F.dH[h.i]<=2)){d.style='port';ports[h.f]=1}
+      if(water&&(pp==='league'||h.kind!=='castle'&&h.kind!=='city'&&!ports[h.f]&&F.dH[h.i]<=(placeWalled(h.kind)?placeRingR(h.kind)+PLACE_DRY.shore:2))){d.style='port';ports[h.f]=1}
       else if(h.kind==='village'&&c==='swamp')d.style='stilt';
       if(h.kind!=='castle')d.mod=placeMod(m,F,d,h.i,R);d.note=placeNote(m,F,d,h.i);
       out.push(Object.assign({name:d.name,realm:d.realm},d.style?{style:d.style}:{},d))}
     const lordCount=Math.round(areaTable(PLACE.lords,N));g.lords=placeLords(R,lordCount);if(names)g.lords=names.lords(Math.max(4,lordCount),g.lords)}
   // each capital's liking as it was chosen (its own tile a hill, say: the checks', placeCheck), then the ground under each holding
   // opened (forest and hills within 2 tiles: placeOpenUnder)
-  g.work.like={};for(const h of out)if(h.kind==='city')g.work.like[h.name]=placeSuit(m,F,PLACE_PEOPLE[h.realm],h.ty*W+h.tx);
+  g.work.like={};for(const h of out)if(h.kind==='city')g.work.like[h.name]=placeSuit(m,F,PLACE_PEOPLE[h.realm],h.ty*W+h.tx,'city');
   for(const h of out)placeOpenUnder(m,K,h);
   yield 1}
 /* ---------- the free folk's hamlets (doc/WORLD_DESIGN.md §6.3, §8.9; the owner, 2026-11-04: "implement the hamlet and small
@@ -314,9 +329,9 @@ function* genHoldings(g){
 const PLACE_HAMLET={base:[[143360,12],[286720,22],[786432,50]],mult:{none:0,few:.5,normal:1,many:1.6},fringe:900,village:.25,margin:6,river:12,bank:6,step:2};
 function* genHamlets(g){
   const m=g.map,W=m.w,H=m.h,K=m.kind,F=g.work.place,R=g.rng('hamlets',g.attempt),X=PLACE_HAMLET,own=g.holdings=g.holdings.filter(h=>h.realm);PLACE_K=m.wide||1;
-  m.freeHoldings=[];const want=Math.round(areaTable(X.base,W*H)*(X.mult[g.s.hamlets]??1));if(!want||!F){yield 1;return}
+  m.freeHoldings=[];const want=Math.round(areaTable(X.base,W*H)*(X.mult[g.s.hamlets]??1));if(!want||!F){placeStrongAll(g);yield 1;return}
   const free=(x,y)=>own.every(h=>{const r=HOLDING_TYPES[h.kind].reach+X.margin;return(h.tx-x)*(h.tx-x)+(h.ty-y)*(h.ty-y)>r*r});
-  const site=i=>{const x=i%W,y=(i-x)/W;if(x<4||y<4||x>=W-5||y>=H-5||F.conn[i]!==F.main)return false;
+  const MS=g.work.massif,site=i=>{const x=i%W,y=(i-x)/W;if(x<4||y<4||x>=W-5||y>=H-5||F.conn[i]!==F.main||genMassifNear(MS,W,H,x,y,GEN_MOUNT.clear))return false;
     if(F.dR[i]<=X.bank)return false;for(let b=-1;b<=2;b++)for(let a=-1;a<=1;a++){const k=K[i+a+b*W];if(k===T_WATER||k===T_MOUNT||k===T_FORD)return false}return placeDry(m,i)};
   const C=[];let fringe=0;
   for(let y=4;y<H-4;y+=X.step){for(let x=4;x<W-4;x+=X.step){const i=y*W+x;if(K[i]===T_WATER||K[i]===T_MOUNT||!free(x,y))continue;fringe+=X.step*X.step;if(!site(i))continue;
@@ -336,7 +351,7 @@ function* genHamlets(g){
     d.mod=placeMod(m,F,d,h.i,R);d.note=placeNote(m,F,d,h.i).replace(/^An? /,'A free ').replace(' village ',h.kind==='hamlet'?' hamlet ':' village ');
     g.holdings.push(d);placeOpenUnder(m,K,d)}
   m.freeHoldings=P.length?g.holdings.filter(h=>!h.realm).map(h=>h.name):[];// (the free folk's, by name: data/world.js worldRoads)
-  yield 1}
+  placeStrongAll(g);yield 1}
 /* (a holding's centre on dry ground (the owner's play-test, 2026-10-22: a brook ran through a town past its castle and between its
    houses): no water (a river of any width, a stream) and no brook (worldgen.js genBrook) in its centre's box (placeBox: a town's
    4 x 4, its bottom row on tile i); a river may pass by it, and a brook by it is cut back at stage 10 (genHoldBrooks). The classic
@@ -356,6 +371,35 @@ function placeBank(m,i,kind){const W=m.w,K=m.kind,r=HOLDING_TYPES[kind].ring+GEN
   const seen=new Set([s]),q=[s];
   for(let a=0;a<q.length;a++){const j=q[a],x=j%W,y=(j-x)/W;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=j+dx+dy*W;if(on(x+dx,y+dy)&&!seen.has(k)&&!wet(k)){seen.add(k);q.push(k)}}}
   return land-q.length<=PLACE_BANK.slip*land}
+/* (a walled holding's ring on dry ground (the owner, 2026-12-10, of Brinewatch's curtain straight across its inlet: "First, dont
+   spawn holding like this, wall should never cross the rivers"; world/townwalls.js TOWN_WALL.dryOnly): a kind walled at the
+   start (box: a city, a castle, a fort) stands where the box of box[kind] tiles a side about its centre (up tiles north of its
+   tile: its centre stands north of it, world/lots.js centreBox), margin more all round,
+   holds no water (a river, a lake, the sea; its ring's room: its rings run about that far round it), read off the water's sums
+   (F.wa: placeWaterSums), never tile by tile. Water beside it is as good as ever, outside its wall: its people's liking of a
+   river, a lake or the sea reckoned from that box's edge (placeLike), a port's harbour within shore tiles of it (placePortOf),
+   a classic hint's sea too (placeHint). The classic world's: a walled one with no such box within 4 of its anchor moved to the
+   nearest tile that has one, reach tiles at most, else the nearest whose core (a box core of its box a side) is (its hint kept
+   where it can be; no nearer another, placed or still at its anchor, than its own anchor is, or the spacing table, PLACE_GAP,
+   where it can be; than gap, another walled one at least that far: Granitegate's ring by Karn Hold's, a led road along it;
+   Saltmere's none so).
+   A generated world's grown one: where none is, its liking wet less (half where its core is dry: a dry site first; none, it
+   stands as before), a fort of a village with one first, a capital's site worth cap less so (half where its core is dry: less
+   than a capital's land is worth). camp: a band's camp so many tiles further from a walled one (genCamps). on: false, every
+   holding where it stood */
+const PLACE_DRY={on:true,box:{city:20,castle:16,fort:12},up:{city:4,castle:3,fort:2},core:.5,margin:1,shore:2,reach:24,wet:2,cap:.3,gap:48,camp:6};
+const placeWalled=kind=>PLACE_DRY.on&&!!PLACE_DRY.box[kind];
+// (how far its dry box runs from its tile, each way; 0 for a kind not walled at the start)
+const placeRingR=kind=>placeWalled(kind)?(PLACE_DRY.box[kind]>>1)+PLACE_DRY.margin:0;
+// (how dry its ring's room at tile i: 1 all of it (placeRing), .5 its core only (core of its box a side: its ring shrinks to its
+// centre's bank there, world/mapplan.js MapPlan#dryOff), 0 neither)
+const placeDryness=(m,F,i,kind)=>placeRing(m,F,i,kind)?1:placeRing(m,F,i,kind,true)?.5:0;
+// (a map's water's sums: each corner of the grid's count of the water tiles above and left of it, (w + 1) x (h + 1))
+function placeWaterSums(m){const W=m.w,H=m.h,K=m.kind,S=new Int32Array((W+1)*(H+1));
+  for(let y=0;y<H;y++)for(let x=0,r=0;x<W;x++){if(K[y*W+x]===T_WATER)r++;S[(y+1)*(W+1)+x+1]=S[y*(W+1)+x+1]+r}return S}
+function placeRing(m,F,i,kind,core){if(!placeWalled(kind)||!F||!F.wa)return true;const W=m.w,S=F.wa,u=PLACE_DRY.up[kind],r=core?Math.round(PLACE_DRY.box[kind]*PLACE_DRY.core/2)+PLACE_DRY.margin:placeRingR(kind),x=i%W,y=(i-x)/W-u,n=2*r+1,
+    dry=(cx,cy)=>{const x0=cx-r,y0=cy-r;return x0>=0&&y0>=0&&x0+n<=W&&y0+n<=m.h&&!(S[(y0+n)*(W+1)+x0+n]-S[y0*(W+1)+x0+n]-S[(y0+n)*(W+1)+x0]+S[y0*(W+1)+x0])};
+  return dry(x,y)}
 // (the ground under holding h opened in kinds K: forest and hills within 2 tiles, and its own tile, to open ground, no high ground)
 function placeOpenUnder(m,K,h){const W=m.w;for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++){const tx=h.tx+a,ty=h.ty+b,i=ty*W+tx;if(a*a+b*b<=6&&m.has(tx,ty)&&(K[i]===T_FOREST||K[i]===T_HILL||!a&&!b)){K[i]=T_OPEN;if(K===m.kind)m.high[i]=0}}}
 // (stage 7's holdings Hd ({tx, ty, kind, realm}) as its checks will find them: N of them, each realm's land within PLACE.even of
@@ -391,23 +435,80 @@ function placeKinds(f,n){
 /* (its frontier forts, the owner 2026-11-06: "a new fort kind", a small walled fort on its realm's border): each realm's villages
    nearest a rival realm's holding made forts, PLACE_FORT.per a realm, one more past PLACE_FORT.big holdings, each PLACE_FORT.gap
    tiles from another of its forts (never a stilt village; the classic world's are in its own data, places.js); by distance alone (no draw: the stream as it was). H: the
-   holdings, fOf: one's realm, d2: two's distance squared, in tiles; the forts made */
-const PLACE_FORT={per:1,big:8,gap:30};
+   holdings, fOf: one's realm, d2: two's distance squared, in tiles; ok: a village whose ring is dry for a fort (placeRing), those
+   first; the forts made. Then each castle and fort on strong ground
+   (placeStrong, step 5c): cover, how much its cover is worth (0: none moves, every holding as before step 5c); reach, the tiles
+   it may move; step, what a tile moved costs */
+const PLACE_FORT={per:1,big:8,gap:30,cover:1,reach:6,step:.02};
 /* (every kind of a realm's holding on the map, at least one of each (the owner, 2026-11-27: "make sure all type of holding is
    spawned": the holdings halved, a realm's few could leave a kind out): each kind missing made of a holding of the commonest kind
    past a city (two of it at least), the first of them clear of every other holding by the spacing table for its new kind, else the
-   first of them; by its order alone (no draw). H: the holdings ({kind, i}), d2: two's distance squared, in tiles; the changed */
+   first of them; by its order alone (no draw); of those whose ring is dry for its new kind where any is (ok: placeRing). H: the
+   holdings ({kind, i}), d2: two's distance squared, in tiles; the changed */
 const PLACE_KINDS=['town','castle','village','fort'];
-function placeAllKinds(H,d2){const out=[];
+function placeAllKinds(H,d2,ok=()=>true){const out=[];
   for(const k of PLACE_KINDS){if(H.some(h=>h.kind===k))continue;const n={};for(const h of H)if(h.kind!=='city')n[h.kind]=(n[h.kind]||0)+1;
     const from=Object.keys(n).filter(q=>n[q]>1).sort((a,b)=>n[b]-n[a]||PLACE_KINDS.indexOf(a)-PLACE_KINDS.indexOf(b))[0];if(!from)continue;
-    const L=H.filter(h=>h.kind===from),h=L.find(h=>H.every(o=>o===h||d2(o,h)>=placeGap(o.kind,k)**2))||L[0];h.kind=k;out.push(h)}
+    const L0=H.filter(h=>h.kind===from),L1=L0.filter(h=>ok(h,k)),L=L1.length?L1:L0,h=L.find(h=>H.every(o=>o===h||d2(o,h)>=placeGap(o.kind,k)**2))||L[0];h.kind=k;out.push(h)}
   return out}
-function placeForts(H,fOf,d2){const X=PLACE_FORT,out=[];
+function placeForts(H,fOf,d2,ok=()=>true){const X=PLACE_FORT,out=[];
   for(const f of PLACE_REALMS){const own=H.filter(h=>fOf(h)===f),n=X.per+(own.length>X.big?1:0),made=[];
     const vs=own.filter(h=>h.kind==='village'&&h.style!=='stilt').map(h=>[Math.min(...H.filter(o=>fOf(o)!==f).map(o=>d2(o,h))),H.indexOf(h),h]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
-    for(const [,,h] of vs){if(made.length>=n)break;if(made.some(o=>d2(o,h)<X.gap*X.gap))continue;h.kind='fort';made.push(h)}out.push(...made)}
+    for(const dry of [1,0])for(const [,,h] of vs){if(made.length>=n)break;if(made.includes(h)||made.some(o=>d2(o,h)<X.gap*X.gap)||dry&&!ok(h))continue;h.kind='fort';made.push(h)}out.push(...made)}
   return out}
+/* (strong ground for a castle or a fort (doc/CASTLE_LAYOUT_DESIGN.md §4.4 rule 0, step 5c; the owner, 2026-12-08: "for the
+   layout that has a castle at the edge, normally they have mountains cover their back, other wise it is useless the place the
+   strategic building at the edge right?", "Go with your recommendations"): how well a keep on tile i can have its back guarded,
+   0 to 1, its best side's, read as its plan will read it (world/castleplan.js CastlePlan.shield, CASTLE_PLANS.cover). box: its
+   keep's least box round tile i (CastlePlan.least, a keep 4 tiles a side); a side's band, 1 to reach tiles out past it, along
+   it and wide more each way: its share of rock (a mountain, a cliff), water (a river, a lake, the sea) or land fall levels or
+   more under i (a steep fall; GEN_RELIEF.per a level), over share, 1 at most. A side counts only where its box and the land
+   across from it, front tiles out and room across (one way, the other), is open of it dry and walkable (room for its walls; a
+   corner keep's curtain runs on past it), and it is no
+   pocket: the side across from it under half share, a side beside it under share (a way in for its roads)) */
+const PLACE_COVER={box:[-5,2,2,-3],reach:4,wide:3,share:.3,fall:2,front:14,room:[12,3],open:.97};
+function placeCover(m,i){const C=PLACE_COVER,W=m.w,K=m.kind,E=m.elev,x=i%W,y=(i-x)/W,e=E[i]-C.fall*GEN_RELIEF.per,[n0,e0,s0,w0]=C.box,
+    band=s=>{const ns=!(s&1),lo=ns?x+w0:y+n0,hi=ns?x+e0:y+s0,edge=[y+n0,x+e0,y+s0,x+w0][s],o=s===0||s===3?-1:1;let n=0,k=0;
+      for(let a=lo-C.wide;a<=hi+C.wide;a++)for(let d=1;d<=C.reach;d++){const u=ns?a:edge+o*d,v=ns?edge+o*d:a;if(!m.has(u,v))continue;n++;if(hard(v*W+u))k++}return n?k/n:0},
+    hard=j=>K[j]===T_MOUNT||K[j]===T_WATER||E[j]<=e,
+    // (its walls' room, its back on side s: its box, front tiles out the other way, room[0] across one way and room[1] the
+    // other (a corner keep's curtain runs on past it), either way; the share dry and walkable, the more of the two)
+    room=s=>{const f=(s+2)%4,ns=!(f&1);let o=0;for(const [r0,r1] of [C.room,[C.room[1],C.room[0]]]){let X0=x+w0,X1=x+e0,Y0=y+n0,Y1=y+s0,n=0,k=0;
+        if(f===0)Y0-=C.front;else if(f===2)Y1+=C.front;else if(f===1)X1+=C.front;else X0-=C.front;
+        if(ns){X0-=r0;X1+=r1}else{Y0-=r0;Y1+=r1}
+        for(let v=Y0;v<=Y1;v++)for(let u=X0;u<=X1;u++){if(!m.has(u,v))continue;n++;const q=K[v*W+u];if(q!==T_MOUNT&&q!==T_WATER&&q!==T_FORD)k++}o=Math.max(o,n?k/n:0)}
+      return o};let best=0;
+  const B=[0,1,2,3].map(band);
+  for(let s=0;s<4;s++){const c=Math.min(1,B[s]/C.share);if(c>best&&B[(s+2)%4]<C.share/2&&(B[(s+1)%4]<C.share||B[(s+3)%4]<C.share)&&room(s)>=C.open)best=c}
+  return best}
+/* (each castle and fort on strong ground (§4.4 rule 0, step 5c): moved to the tile within PLACE_FORT.reach of its own where its
+   cover (placeCover) is whole and, times PLACE_FORT.cover, less step a tile moved, the most (a part of it gives its plan no
+   covered side, and cost Dunrak its plan): where a holding may stand (ok), no nearer
+   another holding than the spacing table (PLACE_GAP) or than it stood, nearest its own realm's (as each was grown) where it was,
+   and a fort no farther from a rival than its realm's villages (placeForts: its nearest). No strong ground near: it stays, on
+   open ground. No draw: cover 0, none moves. L: [{kind, realm, i, fixed: never moved}] (realm null: the free folk's, kept apart
+   from only); the moved) */
+function placeStrong(m,L,ok){const X=PLACE_FORT,W=m.w,out=[];if(!X.cover)return out;
+  const d2=(i,j)=>{const a=i%W,b=(i-a)/W,c=j%W,d=(j-c)/W;return(a-c)*(a-c)+(b-d)*(b-d)},
+    rival=(h,j)=>Math.min(Infinity,...L.filter(o=>o.realm&&o.realm!==h.realm).map(o=>d2(o.i,j))),
+    own=(h,j)=>{let near=null,nd=Infinity;for(const o of L)if(o!==h&&o.realm&&d2(o.i,j)<nd){nd=d2(o.i,j);near=o}return !near||near.realm===h.realm},
+    fine=(h,j,lim)=>{for(const o of L){if(o===h)continue;const g=placeGap(o.kind,h.kind);if(d2(o.i,j)<Math.min(d2(o.i,h.i),g*g))return false}
+      return (own(h,j)||!own(h,h.i))&&rival(h,j)<=lim&&ok(h,j)};
+  for(const h of L){if(h.fixed||h.kind!=='castle'&&h.kind!=='fort')continue;const i=h.i,x=i%W,y=(i-x)/W,R=X.reach,
+      lim=h.kind==='fort'?Math.max(rival(h,i),Math.min(Infinity,...L.filter(o=>o.realm===h.realm&&o.kind==='village').map(o=>rival(o,o.i)))):Infinity;let best=i,bv=X.cover*placeCover(m,i);
+    for(let b=-R;b<=R;b++)for(let a=-R;a<=R;a++){const d=Math.sqrt(a*a+b*b);if(d>R||!m.has(x+a,y+b))continue;const j=i+a+b*W,c=placeCover(m,j),v=X.cover*c-X.step*d;if(c>=1&&v>bv+1e-9&&fine(h,j,lim)){bv=v;best=j}}
+    if(best!==i){h.i=best;out.push(h)}}
+  return out}
+/* (stage 7b's end: the realms' castles and forts on strong ground (placeStrong), once the hamlets stand, so a castle moved leaves
+   every holding and hamlet where it would stand with none moved (the hamlets' draw runs over the land free of every holding: one
+   moved shifted every hamlet after it, and their roads with them, over other holdings' plans: the test world's Elderglen); a
+   moved one's ground opened as stage 7 opened it (placeOpenUnder), its climate its new tile's. One that keeps the classic seed's
+   hint stays (g.work.hinted)) */
+function placeStrongAll(g){const m=g.map,W=m.w,H=m.h,K=m.kind,F=g.work.place,MS=g.work.massif,hint=g.work.hinted||new Set();if(!PLACE_FORT.cover||!F)return;
+  const site=i=>{const x=i%W,y=(i-x)/W;if(x<4||y<4||x>=W-5||y>=H-5||F.conn[i]!==F.main||genMassifNear(MS,W,H,x,y,GEN_MOUNT.clear))return false;
+      for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const k=K[i+a+b*W];if(k===T_WATER||k===T_MOUNT||k===T_FORD)return false}return true},
+    L=g.holdings.map(d=>({kind:d.kind,realm:d.realm,i:d.ty*W+d.tx,fixed:hint.has(d.name),d}));
+  for(const h of placeStrong(m,L,(h,j)=>site(j)&&placeDry(m,j)&&placeBank(m,j,h.kind)&&(!placeWalled(h.kind)||placeDryness(m,F,j,h.kind)>=placeDryness(m,F,h.i,h.kind)&&placeDryness(m,F,j,h.kind)>0&&(h.d.style!=='port'||placePortOf(m,F,j,h.kind)>=0)))){const d=h.d;d.tx=h.i%W;d.ty=(h.i-d.tx)/W;d.clim=CLIMS[m.clim[h.i]];placeOpenUnder(m,K,d)}}
 // (a people's suitable tiles (walkable, liked .4 or more; the League's any not frost or desert) within PLACE.landR of (x, y),
 // every 3rd tile counted for 9; how many a capital needs: PLACE.land at Normal's area, x1.5 at Large's, x2.4 at Huge's)
 function placeLand(m,F,p,x0,y0){const W=m.w,r=PLACE.landR,lo=p==='league'?-.35:.4;let n=0;
@@ -434,7 +535,7 @@ function placeSkew(cs,d2){const ds=cs.map(a=>Math.sqrt(Math.min(...cs.filter(b=>
 // (a kind's liking of tile i: castles high and facing rivals (rival: tiles to the nearest), towns on rivers and coasts and among
 // their realm's, villages on fertile land and rivers)
 function placeKindScore(m,F,kind,i,rival,own){
-  const border=clamp(1-(rival-30)/60,0,1),dR=F.dR[i];
+  const border=clamp(1-(rival-30)/60,0,1),dR=Math.max(0,F.dR[i]-placeRingR(kind));
   if(kind==='castle')return .35*clamp((m.elev[i]-90)/80,0,1)+.3*border+(dR<=2&&border>.5?.15:0);
   if(kind==='town')return(dR<=2?.3:0)+(F.dW[i]<=2?.2:0)+.05*Math.min(3,own);
   return(m.kind[i]===T_OPEN&&m.moist[i]>70&&m.clim[i]!==CLIM.desert?.2:0)+(dR<=3?.2:0)}
@@ -465,7 +566,7 @@ function placeNote(m,F,d,i){
   return 'A'+(/^[aeiou]/i.test(w)?'n ':' ')+w+' '+trade+' village '+where+'. '+(cheap.length?cheap.join(', ')+' and recruits.':'Recruits and fair prices.')}
 // (the river nearest tile i within 2, by its tiles; the water tile nearest i within 2)
 function placeRiver(m,F,i){const j=placeShore(m,i,j=>F.rv[j]>=0);return j<0?0:F.rv[j]}
-function placeShore(m,i,ok){const W=m.w,x=i%W,y=(i-x)/W;for(let d=1;d<=2;d++)for(let b=-d;b<=d;b++)for(let a=-d;a<=d;a++){const j=(y+b)*W+x+a;if(m.has(x+a,y+b)&&m.kind[j]===T_WATER&&(!ok||ok(j)))return j}return -1}
+function placeShore(m,i,ok,n=2){const W=m.w,x=i%W,y=(i-x)/W;for(let d=1;d<=n;d++)for(let b=-d;b<=d;b++)for(let a=-d;a<=d;a++){const j=(y+b)*W+x+a;if(m.has(x+a,y+b)&&m.kind[j]===T_WATER&&(!ok||ok(j)))return j}return -1}
 // (lords per realm: past FACS' four, names from their people's syllables, unique as drawn; a woman's title swapped in after,
 // LORD_SHE; null when four will do)
 function placeLords(R,n){if(n<=4)return null;const used=new Set(PLACE_REALMS.flatMap(f=>FACS[f].lords)),o={};
@@ -486,13 +587,14 @@ const PLACE_ROAD={hm:1,grade:2.5,brook:5,pull:40,slack:1.04,round:[6,3,1.5,.75],
 const placeBox=h=>{const n=h.kind==='village'?2:4;return{x:h.tx-(n>>1),y:h.ty-n+1,n}};
 // (the last roads stage's numbers, for the tests: roads searched, ms in all and the most for one, tiles searched, searches that
 // left their box for the whole map, the stretches of river where no crossing can be made: bare, and the holdings' own crossings:
-// holdXing laid, holdBare the rivers by a holding none could be made over, 'holding river'; the bridges' ends no road reaches:
+// holdXing laid (holdOf: each one's 'holding river'), holdBare the rivers by a holding none could be made over, or its own taken up
+// for want of a road to it (dropped, below), 'holding river'; the bridges' ends no road reaches:
 // stubs, 'x,y', and the bridges taken up for it: dropped, and droppedAt {river, at: its place along it}; the roads sought again for
 // two crossings of their own too near: twins, 'a to b', and those laid with crossings nearer than PLACE.near, no other way: loose)
-const PLACE_STATS={roads:0,ms:0,max:0,search:0,whole:0,bare:[],holdXing:0,holdBare:[],stubs:[],dropped:[],droppedAt:[],clear:[],twins:[],loose:[]};
+const PLACE_STATS={roads:0,ms:0,max:0,search:0,whole:0,bare:[],holdXing:0,holdOf:new Map(),holdBare:[],stubs:[],dropped:[],droppedAt:[],clear:[],twins:[],loose:[]};
 function* genRoads(g){
   const m=g.map,W=m.w,H=m.h,N=W*H,K=m.kind,Fe=m.feat,Rv=m.river,E=m.edge,Hd=g.holdings,n=Hd.length,F=g.work.place,R=g.rng('roads',g.attempt),salt=genSalt(R);
-  m.roads=[];m.crossings=[];g.work.roadFail=[];PLACE_STATS.roads=PLACE_STATS.ms=PLACE_STATS.max=PLACE_STATS.search=PLACE_STATS.whole=PLACE_STATS.holdXing=0;PLACE_STATS.bare=[];PLACE_STATS.holdBare=[];PLACE_STATS.stubs=[];PLACE_STATS.dropped=[];PLACE_STATS.droppedAt=[];PLACE_STATS.clear=[];PLACE_STATS.twins=[];PLACE_STATS.loose=[];
+  m.roads=[];m.crossings=[];g.work.roadFail=[];PLACE_STATS.roads=PLACE_STATS.ms=PLACE_STATS.max=PLACE_STATS.search=PLACE_STATS.whole=PLACE_STATS.holdXing=0;PLACE_STATS.holdOf=new Map();PLACE_STATS.bare=[];PLACE_STATS.holdBare=[];PLACE_STATS.stubs=[];PLACE_STATS.dropped=[];PLACE_STATS.droppedAt=[];PLACE_STATS.clear=[];PLACE_STATS.twins=[];PLACE_STATS.loose=[];
   // the holdings in the woods their clearings first (placeClear)
   {const salt=genSalt(g.rng('roads',0));for(const h of Hd)placeClear(m,h,salt)}
   const X=new Int32Array(N).fill(-1),LI=new Int32Array(N).fill(-1),lines=[],jit=new Float32Array(N),ter=new Uint8Array(N),ferry=new Uint8Array(N),nearH=new Uint8Array(N);
@@ -695,7 +797,9 @@ function* genRoads(g){
    for(const c of m.crossings)if(c.kind==='bridge')for(const e of [c.i,c.j])if(!on[e])spur(e,c);
    for(let k=0;k<m.crossings.length;k++){const c=m.crossings[k];if(c.kind!=='bridge'||on[c.i]&&on[c.j])continue;
      if(!on[c.i]&&!on[c.j]){for(const i of c.tiles){K[i]=T_WATER;Fe[i]&=~(32|64|128);price(i)}m.crossings.splice(k,1);X.fill(-1);m.crossings.forEach((o,ci)=>{for(const i of o.tiles)X[i]=ci});
-       const rv=m.rivers[c.river],at=rv?placeAlong(m,new Map(rv.path.map((i,a)=>[i,a])),c.tiles):-1;PLACE_STATS.dropped.push(c.i%W+','+Math.floor(c.i/W));PLACE_STATS.droppedAt.push({river:c.river,at});k--;continue}
+       const rv=m.rivers[c.river],at=rv?placeAlong(m,new Map(rv.path.map((i,a)=>[i,a])),c.tiles):-1;PLACE_STATS.dropped.push(c.i%W+','+Math.floor(c.i/W));PLACE_STATS.droppedAt.push({river:c.river,at});
+       // (a holding's own taken up: that river left bare by it, as one none could be made over (Large redwater's Redmaw, 2026-12-11))
+       const ho=PLACE_STATS.holdOf.get(c);if(ho)PLACE_STATS.holdBare.push(ho);k--;continue}
      for(const e of [c.i,c.j])if(!on[e]){K[e]=T_ROAD;Fe[e]=Fe[e]&~64|128;price(e);PLACE_STATS.stubs.push(e%W+','+Math.floor(e/W))}}}
   // the bridge town: a town by a bridge (within 3 tiles), one a realm (none where a realm has one; none in the classic world, whose
   // holdings keep their own styles)
@@ -825,7 +929,7 @@ function placeHoldXing(m,F,X,h,gate,boxed,Hd,shut){
         const rise=F.strict?placeRise(m,i,j):0,kind=k<=PLACE.bridge&&rise<=PLACE.stair?2:r>=0&&boat&&k<=PLACE.ferry?3:0,v=(kind===3?100:0)+far(i)+far(j)+k*.5+(kind===2?rise*PLACE_ROAD.xing.stair:0);
         if(kind&&(!best||v<best.v))best=ok(i)?{v,i,j,tiles,kind}:{v,i:j,j:i,tiles:tiles.reverse(),kind}}}
     if(!best){left.add(r);PLACE_STATS.holdBare.push(h.name+' '+(r>=0?m.rivers[r].name:'water'));continue}
-    placeCross(m,F,X,best.i,best.j,best.tiles,best.kind,false,Hd,r>=0?r:null);PLACE_STATS.holdXing++;left.add(r)}}
+    placeCross(m,F,X,best.i,best.j,best.tiles,best.kind,false,Hd,r>=0?r:null);PLACE_STATS.holdXing++;PLACE_STATS.holdOf.set(m.crossings[m.crossings.length-1],h.name+' '+(r>=0?m.rivers[r].name:'water'));left.add(r)}}
 // (the tiles walked to from tile s within r of it (the larger of dx, dy): 4 ways over walkable ground, and over ferries (its tiles
 // steps); bank: its own bank, none of a crossing's tiles nor a ferry; shut: tiles not entered (the holdings' centres and the ring
 // round them: the ground a track can take, stage 8); foot: no ferry, as folk on foot go. {x0, y0, n, R}: R the steps to each tile of the box n x n
@@ -844,13 +948,14 @@ const placeWalkAt=(w,x,y)=>placeWalkSteps(w,x,y)>=0;
 
 /* 9. camps: density(map)'s (grown with the land), in the fringe (6-16 tiles from a road, 14 from a holding, outside wild regions), reachable from the
    first capital with the flooding fords shut; in a random order, the farthest apart first (28 tiles, down to 8 when short); each
-   on its 2 x 2 tiles and a ring round them clear of roads, water, fords and peaks, its tiles opened */
+   on its 2 x 2 tiles and a ring round them clear of roads, water, fords and peaks, its tiles opened. A walled one's PLACE_DRY.camp
+   more (its ring on dry ground, its square further out: Ashford's market kept off by a camp 17 tiles from its centre) */
 function* genCamps(g){
   const m=g.map,W=m.w,H=m.h,K=m.kind,Hd=g.holdings,R=g.rng('sites',g.attempt),C=g.camps=[],want=density(m).camps;
   if(g.work.high9)m.high.set(g.work.high9);else g.work.high9=m.high.slice();
   const dRd=yield* genFar(g,i=>K[i]===T_ROAD||K[i]===T_FORD,64),reach=placeReach(m,Hd[0].ty*W+Hd[0].tx,true);yield .5;
   const ok=(cx,cy)=>{for(let y=cy-2;y<=cy+1;y++)for(let x=cx-1;x<=cx+2;x++){if(x<1||y<1||x>=W-1||y>=H-1)return false;const t=K[y*W+x];if(t===T_ROAD||t===T_WATER||t===T_MOUNT||t===T_FORD)return false}return true};
-  const L=[];for(let y=3;y<H-3;y+=2)for(let x=2;x<W-3;x+=2){const i=y*W+x;if(reach[i]&&dRd[i]>=6&&dRd[i]<=16&&!m.region[i]&&ok(x,y)&&Hd.every(h=>(h.tx-x)*(h.tx-x)+(h.ty-y)*(h.ty-y)>=196))L.push(i)}
+  const L=[];for(let y=3;y<H-3;y+=2)for(let x=2;x<W-3;x+=2){const i=y*W+x;if(reach[i]&&dRd[i]>=6&&dRd[i]<=16&&!m.region[i]&&ok(x,y)&&Hd.every(h=>{const r=14+(placeWalled(h.kind)?PLACE_DRY.camp:0);return(h.tx-x)*(h.tx-x)+(h.ty-y)*(h.ty-y)>=r*r}))L.push(i)}
   for(let k=L.length-1;k>0;k--){const j=Math.floor(R()*(k+1));[L[k],L[j]]=[L[j],L[k]]}
   for(let sep=28;C.length<want&&sep>=8;sep-=4)for(const i of L){if(C.length>=want)break;const x=i%W,y=(i-x)/W;if(C.every(c=>(c.tx-x)*(c.tx-x)+(c.ty-y)*(c.ty-y)>=sep*sep))C.push({tx:x,ty:y})}
   for(const c of C)for(let y=c.ty-1;y<=c.ty;y++)for(let x=c.tx;x<=c.tx+1;x++){K[y*W+x]=T_OPEN;m.high[y*W+x]=0}
@@ -874,13 +979,13 @@ function placeCheck(id){return g=>{
     for(const a of caps)for(const b of caps)if(a!==b&&d2(ti(a),ti(b))<gap*gap)return 'capitals '+a.name+' and '+b.name+' too near';
     const sk=placeSkew(caps.map(ti),d2);if(sk>PLACE.skew)return 'capitals unbalanced ('+(sk*100).toFixed(0)+'%)';
     const need=placeNeed(m);
-    for(const c of caps){const p=PLACE_PEOPLE[c.realm],v=g.work.like&&c.name in g.work.like?g.work.like[c.name]:placeSuit(m,F,p,ti(c)),n=placeLand(m,F,p,c.tx,c.ty);if(v<PLACE.suit)return c.name+' liked '+v.toFixed(2);
+    for(const c of caps){const p=PLACE_PEOPLE[c.realm],v=g.work.like&&c.name in g.work.like?g.work.like[c.name]:placeSuit(m,F,p,ti(c),'city'),n=placeLand(m,F,p,c.tx,c.ty);if(v<PLACE.suit)return c.name+' liked '+v.toFixed(2);
       if(n<need)return c.name+' has '+n+' suitable tiles';
       if(Hd.filter(h=>h!==c&&(h.tx-c.tx)*(h.tx-c.tx)+(h.ty-c.ty)*(h.ty-c.ty)<=(PLACE.day*(m.wide||1))**2).length<Math.min(3,q[c.realm]-1))return c.name+' has no fair start'}// (three within a day, or as many as its realm has past its capital: the owner's halved holdings, 2026-11-27)
     const L=placeRealmLand(m,Hd,placeHoldBridged(m,F,Hd)),mean=L.reduce((a,b)=>a+b,0)/L.length,far=Math.max(...L.map(v=>Math.abs(v-mean)/mean));
     if(far>PLACE.even)return 'realm land unbalanced ('+L.join('/')+')';
     if(!Hd.some(h=>h.style==='port'))return 'no port';
-    const bad=Hd.find(h=>h.style==='port'&&placePort(m,F,ti(h))<0);return bad?bad.name+' a port on no sea':null}
+    const bad=Hd.find(h=>h.style==='port'&&placePortOf(m,F,ti(h),h.kind)<0);return bad?bad.name+' a port on no sea':null}
   if(id==='roads'){if(g.work.roadFail.length)return 'no road '+g.work.roadFail[0];
     for(const shut of [false,true]){const Rd=placeReach(m,Hd[0].ty*W+Hd[0].tx,shut),h=Hd.find(h=>!Rd[h.ty*W+h.tx]);if(h)return h.name+' unreachable'+(shut?' with the flooding fords shut':'')}
     return null}

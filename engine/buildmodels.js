@@ -66,6 +66,9 @@
     // the types it builds in place of others in its clusters ({smithy:'forge'})
     swap:{},
     // the climates: laid over the rest there (the desert: flat roofs, awnings, palms to come, the cultures' own)
+    // the detail kit's say (PX.detailKit; null: none of it): roofs [by rank] {material: its alts}, win {from, prefix}, door [from, to],
+    // signs {type: decal}, fence ('hedge' or the fence's material)
+    detail:null,
     desert:{wall:'adobe'},swamp:{},frost:{}};
   // the types whose roof is the country's (humans thatch there), and those that stand on cobbles
   const RURAL=['cottage','fisherhut','longhouse','barn','granary','windmill','watermill','lumbershed','well','haystack'],TOWN=['townhouse','tavern','stall','warehouse','citadel'];
@@ -75,7 +78,7 @@
      towns. 128: a city's citadel or a capital (citadel with spec.capital), a town quarter. A building may rise above its plan into
      its cell (roof, chimney, spire); its picture never leaves its cell. A culture's own types bring theirs (registerBuildStyle) */
   const SIZE={types:{
-      well:[16,0],signpost:[16,0],shrine:[16,0],tent:[16,1],wagon:[16,0],cart:[16,0],stall:[16,0],haystack:[16,0],woodpile:[16,0],fence:[16,0],crates:[16,0],barrels:[16,0],
+      well:[16,0],firepit:[16,0],signpost:[16,0],shrine:[16,0],tent:[16,1],wagon:[16,0],cart:[16,0],stall:[16,0],haystack:[16,0],woodpile:[16,0],fence:[16,0],crates:[16,0],barrels:[16,0],
       cottage:[32,2],townhouse:[32,3],fisherhut:[32,2],chapel:[32,0],tower:[32,0],
       smithy:[32,0],barn:[32,0],granary:[32,0],windmill:[32,0],watermill:[32,0],warehouse:[32,0],lumbershed:[32,0],minehead:[32,0],
       crane:[32,0],ruins:[32,0],cave:[32,0],crypt:[32,0],
@@ -204,6 +207,9 @@
     well(Q,o){Q.round('w',[0,1],4.5,[0,4],o.look.fieldstone,{form:'water'});
       for(const s of [-1,1])Q.box('wp'+s,[s*4.5-1,s*4.5+1],[0,2],[0,7],'timber',{top:true});
       Q.box('wr',[-5.5,5.5],[-1.5,3.5],[7,8],'timber',{thin:true});Q.roof('wr','gable','u',2,o.roofMat,{o:0,ov:0});Q.box('wx',[-3.5,3.5],[.5,1.5],[5,6],'log',{top:true});Q.box('bk',[2,4],[3.5,5.5],[3,5],'iron',{top:true,topMat:'water'})},
+    // a firepit (a horde ring's court: prototype/js/data/castleplans.js nooks): a ring of stones round its embers, split logs laid
+    // by it, a stone to sit on
+    firepit(Q,o){Q.prop('firepit',[0,0],0,2.2);Q.prop('logs',[-4.5,4],0,.9);Q.prop('logs',[4.5,4],0,.9);Q.prop('boulder',[0,-5],0,1)},
     // a signpost: its post, two boards pointing ways, stones at its foot
     signpost(Q,o){Q.box('p',[-1,1],[-1,1],[0,11],'timber',{top:true});Q.cut('a',-5.5,1,5,['.bbbbbb....','bbbbbbb....','...........','....bbbbbb.','....bbbbbbb'],{b:'plank'},{dv:2});Q.prop('boulder',[2,2],0,1)},
     // a shrine (a site's marker), one of four by its seed: a ring of rough standing stones round a glowing altar; an obelisk on a stepped plinth; a gate
@@ -381,7 +387,7 @@
       if(o.capital){Q.square('dj',[0,-36],24,[0,Z(34)],st,{form:'battlements'},{dw});if(cone)Q.square('djr',[0,-36],16,[Z(34)-2,Z(34)+2],st,{form:'pyramid',rise:13,mat:o.roofMat},{dw});
         for(const s of [-1,1])Q.round('dt'+s,[s*12,-36],4,[0,Z(cone?42:40)],st,cone?{form:'cone',rise:12,mat:o.roofMat}:{form:'lid',mat:st},{dw});Q.dec('dj.S','Lancet2',.5,Z(22))}
       Q.round('ft',[0,6*k],3.5*k,[0,2],'stone',{form:'water'});Q.round('fp',[0,6*k],1.2,[0,6],'stone',{form:'lid',mat:'stone'});
-      if(f||o.capital)curtain(Q,-27*k,27*k,(o.capital?-56:-30),27*k,f||3,cone,k);else{Q.prop('cart',[-16,16],1);Q.prop('crate',[16,14])}},
+      if(f||o.capital&&!o.ring)curtain(Q,-27*k,27*k,(o.capital?-56:-30),27*k,f||3,cone,k);else{Q.prop('cart',[-16,16],1);Q.prop('crate',[16,14])}},
 
     // --- 32 px: work places ---
     // a mine head: a tall timber headframe (two A-frames of 2 px legs, braced) with its winch wheel on top over the shaft's collar and
@@ -491,7 +497,7 @@
   function opts(spec,type,salt){const people=peopleOf(spec),culture=STYLES[spec.culture]?spec.culture:CULTURE_OF[people],seed=spec.seed|0,yaw=FRONT.includes(type)?0:((spec.yaw|0)%8+8)%8&6,
       d=PX.dice(PX.rng(seed*7919+salt*131+3)),env=spec.env||(spec.snow===true?'frost':'grass');
     const look=lookOf(culture,env),wall=look.wall||look.walls[seed%look.walls.length],roofMat=RURAL.includes(type)&&look.rural?look.rural:look.roof,glow=/e8c0|d8a0|gold/.test(spec.glow||'')?'gold':'glow';
-    return{type,people,culture,look,seed,yaw,d,env,wall,roofMat,lv:spec.lv|0||1,fort:spec.fort,stilts:!!spec.stilts,glow,capital:!!spec.capital}}
+    return{type,people,culture,look,seed,yaw,d,env,wall,roofMat,vary:spec.vary,rank:spec.rank,lv:spec.lv|0||1,fort:spec.ring?0:spec.fort,stilts:!!spec.stilts,glow,capital:!!spec.capital,ring:!!spec.ring}}
   const SNOW=spec=>spec.snow===true?1:spec.snow!=null?+spec.snow:spec.env==='frost'?1:0;
   let TYPES=[];const cellOf=(type,o)=>type==='citadel'&&o.capital?128:SIZE.types[type][0];
   // a type's plan (its culture's, else the generic): its building's households from the table
@@ -501,7 +507,7 @@
     const s=Q.spec();s.yaw=o.yaw;s.fitYaws=FRONT.includes(type)?[0]:[0,2,4,6];s.snow=SNOW(spec);s.role=s.role||(Q.dwellings[0]&&Q.dwellings[0].role)||null;return s};
   // the cache: a model a spec (its snow overlay a third of an amount at a time inside it)
   // (detail: drawn that many times finer, the same building (model.js PX.model); a model of its own in the cache)
-  const CACHE=new Map(),key=(k,s)=>k+JSON.stringify([s.type||s.kind,s.people||s.style,s.culture||'',s.seed|0,s.yaw|0,s.env||'',s.lv|0,s.fort==null?-1:s.fort,!!s.stilts,s.glow||'',!!s.capital,s.detail>1?s.detail|0:1,s.tents|0]);
+  const CACHE=new Map(),key=(k,s)=>k+JSON.stringify([s.type||s.kind,s.people||s.style,s.culture||'',s.seed|0,s.yaw|0,s.env||'',s.lv|0,s.fort==null?-1:s.fort,!!s.stilts,s.glow||'',!!s.capital,s.detail>1?s.detail|0:1,s.tents|0].concat(s.ring?['ring']:[],s.vary!=null||s.rank!=null?['v'+s.vary+'r'+s.rank]:[]));
   const fine=(s,spec)=>{if(spec.detail>1)s.detail=spec.detail|0;return s};
   function cached(k,spec,make){const id=key(k,spec);let m=CACHE.get(id);if(!m){m=make();CACHE.set(id,m)}const a=SNOW(spec);
     return a?Object.assign({},m,{snow:PX.modelSeason(m,'snow',a)}):Object.assign({},m,{snow:null})}
@@ -514,7 +520,7 @@
      facing (face 0 its front to the layout's south, 1 west, 2 north, 3 east), with props, fences, beds and paths about them; laid
      out for a south street and turned whole to the cluster's yaw (one layout, simply turned). A piece is of the cluster's culture,
      its plan that culture's; the culture may build another type in its place (look.swap) */
-  function piece(C,t,at,face,x){const type=C.o.look.swap[t]||t,salt=saltOf(SALT,type),o=Object.assign(opts(Object.assign({},C.spec,{type,seed:(C.spec.seed|0)*31+C.n*17+salt},x||{}),type,salt),{yaw:0},
+  function piece(C,t,at,face,x){const type=C.o.look.swap[t]||t,salt=saltOf(SALT,type),o=Object.assign(opts(Object.assign({},C.spec,{type,seed:(C.spec.seed|0)*31+C.n*17+salt},C.spec.vary!=null?{vary:(C.spec.vary|0)+C.n+1}:null,x||{}),type,salt),{yaw:0},
       SIZE.types[type][0]>16?{roofMat:C.o.roofMat}:{},x||{});
     const Q=planOf(type,o);if(x&&x.cut)for(const k of x.cut)Q.parts=Q.parts.filter(p=>p.k!==k);kit().place(C.Q,{parts:Q.parts,decals:Q.decals,dwellings:Q.dwellings},at,face|0,'q'+(C.n++)+'.')}
   // a plan made in place (a house of a row, a stable, an inn): built by f into a Plan of the cluster's look, then set down
@@ -634,7 +640,7 @@
        materials: {name: [4 colours, lightest first]}, letters: {ch: [material, tone 0-3]}, decals: {Name: rows}, textures: {material: a built-in
          material whose texture it takes (its own colours kept), e.g. karnGranite: 'stone'}: its own, for model.js
          (PX.MODEL_EXTRA: given before model.js loads; a door's decal named Door...; a name or letter another has taken is an error)}) */
-  const EXTRA={materials:{},letters:{},decals:{},textures:{}};PX.MODEL_EXTRA=EXTRA;
+  const EXTRA={materials:{},letters:{},decals:{},textures:{},fine:{},alts:{}};PX.MODEL_EXTRA=EXTRA;
   PX.registerBuildStyle=(name,def)=>{const own=def.own||{};
     for(const k in EXTRA)for(const [n,v] of Object.entries(def[k]||{})){if(PX.model)throw new Error(name+': its '+k+' must be registered before model.js loads');if(EXTRA[k][n])throw new Error('the '+k+' '+n+' is taken');EXTRA[k][n]=v}
     STYLES[name]=Object.assign({name},def);
@@ -678,5 +684,130 @@
         d[q*4]=d[nb*4]*.5;d[q*4+1]=d[nb*4+1]*.5;d[q*4+2]=d[nb*4+2]*.5;d[q*4+3]=255}g.putImageData(im,0,0)});
     const out={img,ox:Math.round(rot.c[0])-rx,oy:Math.round(rot.c[1])-ry};if(ROT_FR.size>600)ROT_FR.clear();ROT_FR.set(key,out);return out};
   PX.withRotors=(m,a)=>{if(!m.rotors||!m.rotors.length)return m.img;return PX.canvas(m.img.width,m.img.height,g=>{g.drawImage(m.img,0,0);for(const r of m.rotors){const f=PX.rotorFrame(r,a||0);g.drawImage(f.img,f.ox,f.oy)}})};
-  PX.planKit={Plan,RULE,house,dormer,lean,stilts,cross,sails,crag,curtain,shed,plans:T,piece,made,prop:P,row,stable,fire,clusters:CL};
+
+  /* ---- the detail kit (the owner, 2026-12-09: "Can you improve the holding building styles and details?", to their reference
+     picture; doc/BUILDINGS_DESIGN.md): what a culture's style file dresses its buildings with, without touching this core. Its numbers
+     in one table, PX.BUILD_DETAIL; a culture's own say in its look's detail (null: none of it, as before). Every choice from a
+     building's own dice (Detail: its seed, its look number spec.vary and its rank), never o.d nor Math.random, so the plans' dice,
+     sizes and households stay as they were. BUILD_DETAIL.on false: every model as before ---- */
+  const BUILD_DETAIL={on:true,
+    vary:8,                       // the looks a culture's houses go through (spec.vary; the game gives neighbours different ones)
+    jetty:1,                      // px a framed house's upper floor juts over its ground floor, front and back (look.detail.jetty)
+    eave:2,                       // px of shade under the eaves, its upper half a tone deeper still
+    gable:[.35,.6,.8],            // a cross-gable's chance, by rank (0 the country, 1 a town, 2 a city or a castle)
+    dormer:[.25,.4,.6],           // a dormer's
+    porch:[.3,.4,.5],             // a hood over the door's
+    box:.3,                       // a ground-floor window's chance of a flower box under its shutters (an accent; the shutters the culture's colour)
+    rises:[1,1.15,.85],           // a house's roofs' rise by its look: neighbours of different heights
+    chimney:.85,                  // a house's chance of a chimney where its plan gave none (look.detail.chimneys)
+    dress:{bed:.5,goods:.5,hedge:.5},// beside a house: a plot's rows flowers (else crops); a shop's barrels and crates (else a plot); a hedge round the plot (else a fence)
+    pats:['post','cross','chevron','close','square'],// timber framing, after the roof's colour and the walls' (model.js FRAME_PAT)
+    // a roof's and a wall's other colours (model.js: its material's texture, this ramp; part.alt): red tile, the reference's slate
+    // blue (grey, so the Clans' navy slate still tells them apart), the League's pale clay, brown thatch; plaster cream, ochre, rose
+    alts:{tile:{red:['#e8806a','#c24c3c','#8e3230','#5c2228'],slate:['#a4b0c2','#76869e','#56627a','#3a4256'],clay:['#f8c286','#e09a5c','#b07040','#74482e']},
+      thatch:{brown:['#d2ac72','#a88050','#7e5c3a','#553e28']},
+      whitewash:{cream:['#fdf4d8','#efe0b8','#cbb890','#928264'],ochre:['#fbe6b4','#efce8c','#c8a46a','#8c704c'],rose:['#fde8de','#f0cdbe','#c9a496','#8e6e66']},
+      daub:{ochre:['#f6dca4','#e6c07e','#be9a62','#86684a'],white:['#fbf6ea','#ebe3cf','#c4b9a2','#8a8072']}}};
+  PX.BUILD_DETAIL=BUILD_DETAIL;
+  /* its decals, from patterns in a culture's colours (A its lit letter, B its shade), each with its own fine picture (model.js
+     fineRows, PX.MODEL_EXTRA.fine): a window with open slatted shutters in the culture's colour, the same over a flower box (6 x 5,
+     fine 12 x 10: a mullion and transom, four lights of glass the game lights at night, its lintel and sill); a plank door with iron
+     straps and a little light in a stone surround on its step (5 x 9, fine 10 x 18); a shop's hanging sign, its picture by its kind
+     (KitSign...: 6 x 5, fine 12 x 10); joists' ends under a jetty (KitJoists, 15 x 1) */
+  const sub=(rows,A,B)=>rows.map(r=>r.replace(/A/g,A).replace(/B/g,B));
+  const KIT_ROWS={
+    winS:[['.llll.','AtGgtB','BtggtA','AtggtB','.llll.'],['.llllllllll.','ABttttttttAB','BAtGgttGgtBA','ABtggttggtAB','BAttttttttBA','ABtggttggtAB','BAtggttggtBA','ABttttttttAB','.llllllllll.','..l......l..']],
+    winB:[['.llll.','AtGgtB','BtggtA','rcrrcr','.bbbb.'],['.llllllllll.','ABttttttttAB','BAtGgttGgtBA','ABtggttggtAB','BAttttttttBA','ABtggttggtAB','.rcrrcrcrrc.','crcrcrrcrcrc','.bbbbbbbbbb.','..b......b..']],
+    door:[['.lll.','ltttl','lAgAl','lABAl','liiil','lABkl','lABAl','liiil','ppppp'],
+      ['..llllll..','.llttttll.','lltttttttl','ltABggBAtl','ltABggBAtl','ltABAABAtl','ltiiiiiitl','ltABAABAtl','ltABAABAtl','ltABAAkAtl','ltABAABAtl','ltABAABAtl','ltiiiiiitl','ltABAABAtl','ltABAABAtl','llllllllll','pppppppppp','pppppppppp']]};
+  const SIGN_ICON={Mug:['.yyy..','.yyyy.','.yyy..'],Anvil:['hhhhh.','.hhh..','hhhhh.'],Sheaf:['y.y.y.','.yyy..','.y.y..'],Crate:['tttt..','t..t..','tttt..'],
+    Barrel:['.ddd..','iiiii.','.ddd..'],Bread:['.yyy..','yyyyy.','......']};
+  const KIT={decals:{KitJoists:['t.t.t.t.t.t.t.t']},fine:{KitJoists:['tt..'.repeat(7)+'tt','tt..'.repeat(7)+'tt']},alts:BUILD_DETAIL.alts};
+  for(const [k,ic] of Object.entries(SIGN_ICON)){KIT.decals['KitSign'+k]=['tttt..','..t.t.','.tttt.','.tyyt.','.tttt.'];
+    KIT.fine['KitSign'+k]=['tttttttt....','tttttttt....','.....t..t...','.....t..t...','..tttttttttt',...ic.map(r=>'..tb'+r.replace(/\./g,'b')+'t.'),'..tbbbbbbbbt','..tttttttttt']}
+  // (a culture's own windows and door from the patterns, for its registerBuildStyle's decals and fine: Win<name>S, Win<name>B,
+  // Door<name>K; A, B its letters, lit and shade)
+  const kitDecals=(name,A,B)=>{const out={decals:{},fine:{}},put=(n,[c,f])=>{out.decals[n]=sub(c,A,B);out.fine[n]=sub(f,A,B)};
+    put('Win'+name+'S',KIT_ROWS.winS);put('Win'+name+'B',KIT_ROWS.winB);put('Door'+name+'K',KIT_ROWS.door);return out};
+  for(const k in KIT)for(const [n,v] of Object.entries(KIT[k]))EXTRA[k][n]=v;
+
+  /* a building's details (in a cluster each building's: its part names' prefix), from its own dice: its look number v (spec.vary,
+     else from its seed), its rank (spec.rank, else a town type's 1, else 0). From v: its roof's colour by its material (look.detail.
+     roofs[rank][material]: the alts it goes through, '' its own), then (s, v over the roofs' count) its walls' colour (look.detail.
+     walls[material]), its framing (BUILD_DETAIL.pats) and its roofs' rise (rises): two of different v differ in their roof or in their
+     walls or framing (sig). on false (BUILD_DETAIL.on off, or a look without detail): nothing */
+  class Detail{
+    constructor(o,k){const D=BUILD_DETAIL,L=o.look.detail;this.o=o;this.L=L||{};this.on=!!(D.on&&L);
+      const v0=o.vary!=null?o.vary|0:Math.floor(PX.hash(o.seed|0,7,57)*D.vary);this.v=(v0+(k|0))%D.vary;
+      this.rank=Math.max(0,Math.min(2,o.rank!=null?o.rank|0:TOWN.includes(o.type)?1:0));this.d=PX.dice(PX.rng((o.seed|0)*7907+this.v*613+(k|0)*97+4051));
+      this.R=(this.L.roofs||[])[this.rank]||{};const n=Math.max(1,(this.R.tile||this.R.thatch||[]).length),s=Math.floor(this.v/n),
+        tl=Math.max(1,...Object.values(this.L.walls||{}).map(a=>a.length));this.s=s;
+      this.pat=D.pats[Math.floor(s/tl)%D.pats.length];this.rise=D.rises[this.v%D.rises.length];this.sig=this.v%n+'/'+s}
+    // (its roof's alt on a material, its walls' on theirs: '' none)
+    alt(mat){const a=this.R[mat];return a&&a.length?a[this.v%a.length]:''}
+    tint(mat){const a=(this.L.walls||{})[mat];return a&&a.length?a[this.s%a.length]:''}
+    // (a chance by rank: BUILD_DETAIL[k][rank])
+    may(k){return this.on&&this.d.chance(BUILD_DETAIL[k][this.rank])}
+    /* finish a plan (the style's last word on each type and cluster; each part and decal once, p.kd): its framed houses of two
+       storeys jettied (look.detail.jetty: the upper floor out over the ground floor front and back, the joists' ends under it); a
+       chimney on a house without one (look.detail.chimneys); its pitched roofs the building's colour and rise (its wings' and dormers' with
+       it), an eave's shade under each; its walls their colour; its framed walls in its pattern; its windows and door the culture's kit ones (look.detail.win:
+       {from: the kinds it swaps, prefix}, a flower box under some of the ground floor's; door: [from, to]); a shop's sign by its type
+       (look.detail.signs) */
+    static finish(Q,o){if(!BUILD_DETAIL.on||!o.look.detail)return Q;const L=o.look.detail,boxes={},by=new Map(),S1=RULE.storey[1],
+        grp=n=>{const i=n.indexOf('.');return i<0?'':n.slice(0,i)},wg=w=>grp(w.slice(0,w.lastIndexOf('.'))),of=g=>{if(!by.has(g))by.set(g,new Detail(o,by.size));return by.get(g)},
+        dec=(wall,kind,at,z)=>Q.decals.push({wall,kind,at,z});// (a cluster's Q is its plain plan, not a Plan: pushed as Plan#dec and #chim do, its parts' z already lifted)
+      if(L.jetty)for(let i=0;i<Q.parts.length;i++){const p=Q.parts[i];if(p.kd||p.jt||p.k!=='box'||!p.rail||!p.frame||p.thin||p.keep||p.z[1]-p.z[0]<RULE.storey[2])continue;
+        const J=BUILD_DETAIL.jetty,z1=p.z[0]+S1,lo=Object.assign({},p,{name:p.name+'j',z:[p.z[0],z1],rail:false,jt:1});Object.assign(p,{z:[z1,p.z[1]],v:[p.v[0]-J,p.v[1]+J],foot:null,jt:1});Q.parts.splice(i+1,0,lo);
+        for(const dc of Q.decals){const m=!dc.gable&&dc.wall.slice(0,dc.wall.lastIndexOf('.'))===p.name;if(!m)continue;if(dc.z<S1)dc.wall=lo.name+dc.wall.slice(p.name.length);else dc.z-=S1}
+        if(p.u[1]-p.u[0]>=16)dec(lo.name+'.S','KitJoists',.5,S1-1)}
+      for(const p of Q.parts)if(p.k==='box')boxes[p.name]=p;
+      if(L.chimneys){const has=new Set(Q.parts.filter(p=>p.k==='chimney').map(p=>grp(p.name))),main={};
+        for(const p of Q.parts){if(p.kd||p.k!=='roof'||p.keep||!/^(gable|hip)$/.test(p.form))continue;const b=boxes[p.on],g=grp(p.on),w=b&&Q.dwellings[b.dw];if(!w||!/^(home|inn)$/.test(w.role)||b.thin||b.keep||has.has(g))continue;
+          const a=(b.u[1]-b.u[0])*(b.v[1]-b.v[0]);if(!main[g]||a>main[g].a)main[g]={a,b,r:p}}
+        for(const [g,{b,r}] of Object.entries(main)){if(!of(g).d.chance(BUILD_DETAIL.chimney))continue;const au=(r.axis||'u')==='u',at=au?[b.u[1]-4,(b.v[0]+b.v[1])/2-1]:[b.u[1]-3,b.v[0]+3];
+          Q.parts.push({k:'chimney',name:(g?g+'.':'')+'kc'+Q.parts.length,at,w:3,z:[b.z[1]-1,b.z[1]+Math.round(r.rise*of(g).rise)+2],mat:o.look.chimney||'stone'})}}
+      for(const p of Q.parts){if(p.kd)continue;p.kd=1;const D=of(grp(p.name||p.on||''));
+        if(p.k==='roof'&&!p.keep&&/^(gable|hip)$/.test(p.form)){const b=boxes[p.on];if(!b||b.thin||b.keep)continue;const a=D.alt(p.mat);if(a)p.alt=a;p.es=BUILD_DETAIL.eave;
+          p.rise=Math.max(3,Math.round(p.rise*D.rise))}
+        else if(p.k==='box'&&!p.thin&&!p.keep){const t=D.tint(p.wall);if(t)p.alt=t;if(p.frame)p.fpat=D.pat}}
+      const W=L.win||{},dr=L.door||[];
+      Q.decals.forEach((dc,i)=>{if(dc.kd)return;dc.kd=1;if(W.from&&W.from.includes(dc.kind))dc.kind=W.prefix+(dc.z<=3&&PX.hash(o.seed|0,i,13)<BUILD_DETAIL.box?'B':'S');else if(dc.kind===dr[0])dc.kind=dr[1]});
+      // (no sign of its own: one beside its front door, where the wall is tall enough and nothing else is there)
+      const sg=L.signs&&L.signs[o.type];if(sg&&!Q.decals.some(d=>/^KitSign/.test(d.kind))){const s=Q.decals.find(d=>/^Sign/.test(d.kind)&&!d.gable);if(s)s.kind=sg;
+        else{const dc=Q.decals.find(d=>/^Door/.test(d.kind)&&/\.S$/.test(d.wall)&&!wg(d.wall)),b=dc&&boxes[dc.wall.slice(0,-2)];
+          if(b){const H=b.z[1]-b.z[0],W=b.u[1]-b.u[0],at=dc.at>.5?dc.at-.25:dc.at+.25,z=H-7;
+            if(H>=9&&!Q.decals.some(d=>d.wall===dc.wall&&d!==dc&&Math.abs(d.at-at)*W<8&&d.z<z+5&&d.z+5>z))dec(dc.wall,sg,at,z)}}}
+      return Q}}
+  /* the kit's pieces for a style's plans (h: house()'s result {u, v, z, rise}; n names the parts) */
+  const DK={Detail,BUILD_DETAIL,decals:kitDecals,
+    // a cross-gable: a wing w wide at c along the front, its gable to the street, jutting a px (x.jut, 1 unless said), its ridge under
+    // the house's; the front's windows behind it moved onto it, a window in its gable (x: on the house's name, wall, frame, z0 its
+    // foot: an upper floor's wing on a jetty)
+    crossGable(Q,n,h,c,w,x){x=x||{};const o=Q.o,j=x.jut==null?1:x.jut,v1=h.v[1]+j,d=Math.min(h.v[1]-h.v[0],w+2),rise=Math.min(h.rise-1,Math.round(w*.6)),base=x.on||'h',W=h.u[1]-h.u[0],z0=x.z0|0;
+      Q.box(n,[c-w/2,c+w/2],[v1-d,v1],[z0,h.z],x.wall||o.wall,{frame:x.frame!==undefined?x.frame:o.look.frame,foot:z0?null:'stone',rail:x.rail});
+      Q.roof(n,'gable','v',rise,x.roof||o.roofMat,{lip:1,ov:1});
+      const bz=((Q.parts.find(p=>p.name===base)||{}).z||[0])[0]-(Q.lift|0);
+      for(const dc of Q.decals)if(dc.wall===base+'.S'&&!dc.gable&&dc.z+bz>=z0&&!/^Door/.test(dc.kind)){const u=h.u[0]+dc.at*W;if(Math.abs(u-c)<w/2+1){dc.wall=n+'.S';dc.at=Math.max(.2,Math.min(.8,(u-c)/w+.5));dc.z+=bz-z0}}
+      Q.dec(n+'.S',x.win||o.look.win,.5,Math.max(1,rise-6),true);return{u:[c-w/2,c+w/2],v:[v1-d,v1],z:h.z,rise}},
+    // a dormer on the front slope (the generic's, at c along it)
+    dormer:(Q,n,h,c)=>dormer(Q,n,h.u,h.v,h.z,c),
+    // a hood over a door at u (its wall's front at v, z the door's head), on the wall
+    porch(Q,n,u,v,z){Q.box(n,[u-3.5,u+3.5],[v,v+2],[z,z+1],'timber',{thin:true});Q.roof(n,'gable','u',1,Q.o.roofMat,{o:0,ov:0})},
+    // (the dressing below free (model.js): drawn, never in the fit, so the building its size without it; dropped where out of the cell)
+    // a garden plot beside a house (u0..u1, v0..v1): its rows of crops or flowers on the ground (the ground layer), round it a low
+    // fence of the culture's or a hedge of round clipped bushes, open toward the street
+    garden(Q,D,n,u0,u1,v0,v1){const k0=Q.parts.length,fl=D.d.chance(BUILD_DETAIL.dress.bed);for(let v=v0+1,k=0;v+2<=v1;v+=3,k++)Q.bed([u0+1,u1-1],[v,v+2],fl&&k%2===0?'flower':'crop');
+      const pts=[[u0,v1],[u0,v0],[u1,v0],[u1,v1]];if(D.L.hedges&&D.d.chance(BUILD_DETAIL.dress.hedge))DK.hedge(Q,n,pts,(Q.o.seed|0)+u0);else Q.fence(pts,null,3,D.L.fence||'plank');DK.free(Q,k0,n)},
+    // a hedge of round clipped bushes along points (each run straight along u or v), its top lit, its foot in shade, ragged
+    hedge(Q,n,pts,rs){for(let i=0;i+1<pts.length;i++){const a=pts[i],b=pts[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),k=Math.max(1,Math.round(L/2.6));
+      for(let j=0;j<=k;j++){const t=j/k;Q.round(n+i+'_'+j,[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],1.5,[0,1.5],'canopy',{form:'cone',rise:1.5,mat:'canopy',o:0,lip:0},{rough:.6,rs:(rs|0)+i*7+j})}}},
+    // a shop's goods beside it: barrels, crates and sacks (k of them, from at along v), a bench now and then
+    goods(Q,D,at,k){const k0=Q.parts.length,T=['barrel','crate','sacks','barrel'];for(let i=0;i<(k||2);i++)Q.prop(T[(D.v+i)%T.length],[at[0]+(i%2)*2,at[1]+i*2.4],i%2,1.4);DK.free(Q,k0,'gs')},
+    // (the parts from k0 on a free group, n)
+    free(Q,k0,n){for(let i=k0;i<Q.parts.length;i++)Q.parts[i].free=Q.parts[i].free||n},
+    // joists' ends along a jettied floor's foot (wall: the lower wall's name, z its top)
+    joists:(Q,wall,z)=>Q.dec(wall,'KitJoists',.5,z-1)};
+  PX.detailKit=DK;
+  PX.planKit={Plan,RULE,house,dormer,lean,stilts,cross,sails,crag,curtain,shed,plans:T,piece,made,prop:P,row,stable,fire,clusters:CL,detail:DK};
 })(window.PX=window.PX||{});

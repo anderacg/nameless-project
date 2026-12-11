@@ -52,14 +52,14 @@ Kit.suite(({ok,info})=>{
      for(let y=c.ty-25;y<=c.ty+25;y++)for(let x=c.tx-25;x<=c.tx+25;x++)if(m.has(x,y)&&(x-c.tx)*(x-c.tx)+(y-c.ty)*(y-c.ty)<=625&&m.region[y*Wd+x])wild++;
      if(n<3||wild)bad.push(r);return r+' '+c.name+' '+n+(wild?' (wild '+wild+')':'')});
    pass('A fair start',!bad.length,name+': a fair start: holdings within a day\'s travel of each race\'s start city: '+L.join(', ')+(bad.length?' (short: '+bad.join(', ')+')':''))}
-  // ---- ports: harbour water within 2 tiles (worldplace.js portWater), a port at least; each port estate's pier on a fishing pier's
+  // ---- ports: harbour water within 2 tiles (worldplace.js portWater; a walled one's, its ring's room more: placePortReach, 2026-12-10), a port at least; each port estate's pier on a fishing pier's
   // water, a port town's on harbour water (lots.js pierWater, as structures.js pierOf lays it); INFO: a port whose water (4 ways,
   // rivers under their fords and bridges too) reaches neither the map's rim nor another port's
   {const L=new Int32Array(NN).fill(-1),rim=[],wet=i=>K[i]===t.T_WATER||(m.river[i]&3)>0;let n=0;
    for(let s=0;s<NN;s++){if(L[s]>=0||!wet(s))continue;const st=[s];L[s]=n;let open=false;
     while(st.length){const i=st.pop(),x=i%Wd,y=(i-x)/Wd;if(!x||!y||x===Wd-1||y===H-1)open=true;for(const j of [x>0?i-1:-1,x<Wd-1?i+1:-1,y>0?i-Wd:-1,y<H-1?i+Wd:-1])if(j>=0&&L[j]<0&&wet(j)){L[j]=n;st.push(j)}}rim.push(open);n++}
-   const P=TW.filter(h=>h.style==='port'||h.style==='riverport'),body=h=>{const B=new Set();for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++)if(m.has(h.tx+a,h.ty+b)&&L[(h.ty+b)*Wd+h.tx+a]>=0)B.add(L[(h.ty+b)*Wd+h.tx+a]);return B};
-   const lone=P.filter(h=>![...body(h)].some(k=>rim[k]||P.some(o=>o!==h&&body(o).has(k)))),PW=t.portWater(m),hb=h=>{for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++)if(m.has(h.tx+a,h.ty+b)&&PW[(h.ty+b)*Wd+h.tx+a]===2)return true;return false};
+   const P=TW.filter(h=>h.style==='port'||h.style==='riverport'),body=h=>{const B=new Set(),r=t.placePortReach(h.kind);for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++)if(m.has(h.tx+a,h.ty+b)&&L[(h.ty+b)*Wd+h.tx+a]>=0)B.add(L[(h.ty+b)*Wd+h.tx+a]);return B};
+   const lone=P.filter(h=>![...body(h)].some(k=>rim[k]||P.some(o=>o!==h&&body(o).has(k)))),PW=t.portWater(m),hb=h=>{const r=t.placePortReach(h.kind);for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++)if(m.has(h.tx+a,h.ty+b)&&PW[(h.ty+b)*Wd+h.tx+a]===2)return true;return false};
    const bad=P.filter(h=>!hb(h)),piers=TW.filter(h=>t.bldLv(h,'port')&&t.pierOf(h)),pb=piers.filter(h=>{const l=t.lotAt(h,'port'),w=t.pierWater(l.x,l.y,l.n);return w<0||PW[w]<(h.style==='port'?2:1)});
    pass('Ports',P.length&&!bad.length&&!pb.length,name+': ports: '+P.length+', each on harbour water'+(bad.length?': not '+bad.map(h=>h.name).join(', '):'')+'; '+piers.length+' port estates, each pier on a lake or a river 2 wide or more (a port town’s on harbour water)'+(pb.length?': not '+pb.map(h=>h.name).join(', '):''));
    if(lone.length)info(name+': a port on water joined to neither the sea nor another port (an inland sea, a big lake or a river’s): '+lone.map(h=>h.name).join(', '))}

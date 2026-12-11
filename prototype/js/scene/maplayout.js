@@ -1,8 +1,9 @@
 'use strict';
 /* ---------- a walled holding's own map, read off the world's (the owner, 2026-12-05: "the siege should work using the same location
    (separated map is fine but all detail should be the same, as well as outcome)") ----------
-   The plan a walled holding is walked on and stormed on (scene/settlement.js HoldingPlan: what scene/town.js genTown and SiegePlan
-   read) is its place on the world's map at twice the size, a tile of the plan half a tile of the map. Its ring is the map's own
+   The plan a walled holding is walked on (scene/settlement.js HoldingPlan: what scene/town.js genTown reads; its siege is fought on
+   the map itself, battle/ringworks.js) is its place on the world's map at twice the size, a tile of the plan half a tile of the
+   map. Its ring is the map's own
    (world/mapplan.js MapPlan: the same stretches, towers, gates and open ways, so the same pieces by the same names); then:
    - its ground the map's: water where the map has water (planks where a road crosses it: a bridge, a ford), rock where it has
      mountain, woods where it has forest, a street along every road's path;
@@ -41,8 +42,9 @@ class MapLayout extends HoldingPlan{
       else T[i]=S_GROUND}
     // (a street two tiles wide along every road's path, a step aslant filled between its two tiles; planks where it crosses water)
     const here=(x,y)=>[2*(x-p.ox)-dx,2*(y-p.oy)-dy],pave=(x,y)=>{for(const [i,j] of [[0,0],[1,0],[0,1],[1,1]]){const v=at(x+i,y+j);if(v===S_GROUND)set(x+i,y+j,S_PATH);else if(v===S_WATER)set(x+i,y+j,S_PIER)}};
-    for(const r of WM.roads||[]){const P=r.path||[];for(let i=0;i<P.length;i++){const [ax,ay]=here(P[i]%MW,Math.floor(P[i]/MW));if(ax<-2||ay<-2||ax>S||ay>S)continue;pave(ax,ay);
-      if(i+1<P.length){const [bx,by]=here(P[i+1]%MW,Math.floor(P[i+1]/MW));if(ax!==bx&&ay!==by)pave((ax+bx)>>1,(ay+by)>>1)}}}
+    // (and along the lane a road led round its walls left within them, its old way while it is still road on the map: world/ringroads.js)
+    for(const r of WM.roads||[])for(const P of r.gen?[r.path,r.gen.path.map(v=>tiles[v]===T_ROAD?v:-1)]:[r.path||[]])for(let i=0;i<P.length;i++){if(P[i]<0)continue;const [ax,ay]=here(P[i]%MW,Math.floor(P[i]/MW));if(ax<-2||ay<-2||ax>S||ay>S)continue;pave(ax,ay);
+      if(i+1<P.length&&P[i+1]>=0){const [bx,by]=here(P[i+1]%MW,Math.floor(P[i+1]/MW));if(ax!==bx&&ay!==by)pave((ax+bx)>>1,(ay+by)>>1)}}
     // (its gates and towers, the map's own; a gate's tiles a street through the wall)
     for(const g of p.gates){const q={side:g.side,a:g.a-(g.side==='N'||g.side==='S'?dx:dy),x:g.x-dx,y:g.y-dy,w:g.w,h:g.h,road:g.road};this.gates.push(q);for(let j=q.y;j<q.y+q.h;j++)for(let i=q.x;i<q.x+q.w;i++)if(at(i,j)!==S_WATER&&at(i,j)!==S_PIER)set(i,j,S_PATH)}
     for(const q of p.towers)this.towers.push({...q,x:q.x-dx,y:q.y-dy});

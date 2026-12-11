@@ -56,8 +56,7 @@ try{
  {const kinds=[...new Set(all.map(x=>x.kind))],multi=all.filter(x=>L.of(x).gates.length>1).length,rural=all.filter(x=>x.T.rural),fields=rural.filter(x=>L.of(x).deco.some(d=>d.k==='field')).length;
   ok(kinds.length>=5&&multi>0,'every kind of holding has one ('+kinds.join(', ')+'); '+multi+' of '+all.length+' have more than one gate');
   ok(fields>=rural.length*.8,'villages and hamlets have their fields ('+fields+' of '+rural.length+')');
-  const c=all.find(x=>t.wallOf(x)>0),lay=L.of(c),r=lay.rot(lay.gates[lay.gates.length-1].side),g=lay.gates[lay.gates.length-1],gr=r.rect(g);
-  ok(gr.x===lay.o&&gr.w===2&&gr.h===X.gateW&&r.gate===gr.y,'turned for a siege, the gate stormed faces west ('+g.side+' gate at rows '+gr.y+'–'+(gr.y+gr.h-1)+')');
+  const c=all.find(x=>t.wallOf(x)>0),lay=L.of(c);
   ok(L.of(c)===lay,'a plan is kept while its holding stays as it is')}
  const sizes=towns.map(x=>t.genTown(x).blds.length);ok(Math.min(...sizes)>=8,'each town has a hall, its trades and houses ('+Math.min(...sizes)+'–'+Math.max(...sizes)+' buildings)');
  // ---- in from the panel
@@ -158,14 +157,14 @@ try{
   ok(!hid.length,'no building stands hidden behind a south wall'+(hid.length?': '+hid.slice(0,4).join(', '):''));
   const sg=all.map(x=>L.of(x)).find(l=>l.wall>0&&l.gates.some(g=>g.side==='S'));if(sg){const g=sg.gates.find(q=>q.side==='S'),at=sg.inAt(g);ok(at.y<(g.y-X.deep+1)*T2,'in by a south gate, you stand '+X.deep+' rows in, clear of its gatehouse')}
   // (each culture's own walls: the great tower of a holding of each, at stone walls, no two the same picture; its standard on its top;
-  // a roofed tower's roof its own culture's, never another's kept for it)
+  // a palisade's lookout an open deck, nothing of another culture's kept for it)
   {const by={};for(const x of all){const cu=t.holdingCulture(x);if(!by[cu]||t.wallOf(x)>t.wallOf(by[cu]))by[cu]=x}
    const sig=im=>{const d=im.getContext('2d').getImageData(0,0,im.width,im.height).data;let h=im.width*131+im.height;for(let i=0;i<d.length;i+=4)h=(h*31+d[i]*7+d[i+1]*3+d[i+2])|0;return h};
    const look=(x,w)=>{const was=x.wall,kept=L.kept.get(x);x.wall=w;try{const s5=t.genTown(x);t.sceneCv(s5);const l=s5.lay,g=l.pieces.find(p=>p.great),a=l.art;return{g:sig(a.pieces.find(q=>q.piece===g.name).img),flag:a.pieces.filter(q=>q.flag).length,lamp:s5.lights.some(q=>q.col===l.def.row(g).lamp&&!!q.col)}}finally{x.wall=was;if(kept)L.kept.set(x,kept)}};// (its own plan back: the walk below holds its gates)
    const cus=Object.keys(by).sort(),at2=cus.map(cu=>look(by[cu],2)),at1=cus.map(cu=>look(by[cu],1));
    ok(cus.length>=5&&new Set(at2.map(q=>q.g)).size===cus.length&&at2.every(q=>q.flag===1),'each culture\'s great tower is its own ('+cus.join(', ')+': '+cus.length+' pictures), the holder\'s standard on its top');
    ok(at2[cus.indexOf('sylvan')].lamp&&!at2[cus.indexOf('vale')].lamp,'the elves\' spire has a light in it by night');
-   const va=cus.indexOf('vale'),sy=cus.indexOf('sylvan');ok(at1[va].g!==at1[sy].g,'a lookout\'s roof is its own culture\'s (the Vale\'s is not the elves\')')}
+   const va=cus.indexOf('vale'),sy=cus.indexOf('sylvan');ok(at1[va].flag===1&&at1[sy].flag===1&&!t.DEFENCES.tower.lookout.roof,'a palisade\'s lookout is an open deck (the owner, 2026-12-07: no flat roof), no roof kept for another culture, the holder\'s standard on it')}
   let err='';for(const tw2 of all)try{const s4=t.genTown(tw2);t.sceneCv(s4);if(!s4.cv||!s4.props)err+=tw2.name+' '}catch(e){err+=tw2.name+': '+e.message+' '}ok(!err,'all '+all.length+' holdings paint'+(err?': '+err.slice(0,200):''))}
  t.act('scene-back');
  const fx=S.folk.map(q=>q.x+','+q.y).join();for(let k=0;k<60;k++)t.updateScene(.1);ok(S.folk.map(q=>q.x+','+q.y).join()!==fx,'townsfolk walk the streets');

@@ -243,7 +243,7 @@ class InteriorSetup extends BattleSetup{
     foes.sort((x,y)=>w(y)-w(x)).forEach((g,i)=>{const m=R[order[i%order.length]],same=Math.floor(i/order.length),far=one?m.rx*.45:m.rx*.1;put(g,m.x+(same?far-m.rx*.45:far),m.y+(same?m.ry*.3*(same%2?1:-1):0),Math.PI)})}
 }
 // (inside, the foes wait in their chambers until they see you: Commander#typeHolds, PackMind.think)
-const insideHolds=team=>!!B&&(!!B.inside||!!B.holds)&&team!==0;// (B.holds: a siege's defenders at their posts, battle/siegeworks.js)
+const insideHolds=team=>!!B&&(!!B.inside||!!B.holds)&&team!==0;// (B.holds: a siege's defenders at their posts, battle/ringworks.js)
 // (a group roused, and roused it stays: one of its own hurt, or a foe it sees within INTERIOR.notice px of one of its own; then its
 // captain orders it as anywhere)
 // (the owner, 2026-11-08: "the player party may be the one who will search while those goblins, bandits or monsters may stay at
