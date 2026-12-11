@@ -116,7 +116,9 @@ const ART_KEEP={on:true,v:1,db:'ashmark-ground',most:[32,160],touch:21600000,pat
    water: one look for the rivers, lakes, pools and the sea (the owner, 2026-11-18: "make river and lake, ponds colors and
    characteristics blend"): a river's colours the open water's by depth with murk of its own kept, its bed showing to clear levels;
    where it runs into still water it eases into it over mouth game px (its depth to the still water's, a lake's measured to the land
-   that is no river's water either, its colours and bed, its current's streaks); at every shore and bank a broken foam within rim game px
+   that is no river's water either, its colours and bed, its current's streaks; a stream's band, off the tiles' water, its depth
+   eased into a wide river's and its colour into still water's shallows over the same, the band itself water to the shallows: gfx/
+   tileatlas.js, 2026-12-11); at every shore and bank a broken foam within rim game px
    (a river's by its half-width: rim of it at hw game px and over), at most foam white; the foam riding a river's banks on bankFoam
    of its edge px (a lake's on all) */
 /* the world's nature drawn finer (gfx/worldterrain.js terrainProps; the world lab's, engine/worldflora.js): per climate its look (the

@@ -15,6 +15,11 @@ const wsm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
    px), its surface's level lv and its depth dp (levels, down the middle); the segments SA (ax, ay, bx, by, ha, hb: game px) and
    each one's first point SP; the roads' segments RA (as SA, from P.segs) with their kind and how far along their line each starts
    (RL); mouth: the river tiles beside the sea or a lake (their water as the shore has it) */
+/* (whether river tile i is drawn as a wide river's water: two tiles wide or more, or one tile wide beside one that is: a stream run
+   along a wide river was drawn as a band of its own beside it, a sliver of land between, as if two rivers (the owner, 2026-12-11:
+   "Recheck weird rivers draw on the map"); now one channel) */
+function riverWide(i){const Rv=WM.river,w=Rv[i]&3;if(w>=2)return true;if(!w||tiles[i]!==T_WATER)return false;const x=i%MW,y=(i-x)/MW;
+  for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const u=x+a,v=y+b;if(u>=0&&v>=0&&u<MW&&v<MH&&(Rv[v*MW+u]&3)>=2&&tiles[v*MW+u]===T_WATER)return true}return false}
 function waysOf(P){if(P.ways)return P.ways;
   const V=WORLD_WAYS.river,Rv=WM.river,LV=WM.lv||(WM.lv=reliefOf(WM)),N=MW*MH,X=[],Y=[],HW=[],LL=[],DP=[],SP=[],SA=[];
   // (a curve through pts ([x, y, hw, lv, dp, slack]): its corners cut three times (Chaikin's way, the ends kept; each new point
@@ -75,7 +80,7 @@ function waysOf(P){if(P.ways)return P.ways;
   //  a tile's corner is water where most of its four tiles are, and those not mostly a wide river's, whose water is its band:
   //  tileground.js tgCorners; the shore half way between a wet corner and a dry one, so a strait one tile wide may be drawn all
   //  sand): from where to where along it [s0, s1]; null: none. A guess: the painter's shore is ragged; bridgePic fits the picture)
-  const watT=(tx,ty)=>{const i=Math.max(0,Math.min(MH-1,ty))*MW+Math.max(0,Math.min(MW-1,tx));return tiles[i]!==T_WATER?0:!(Rv[i]&3)||mouth[i]?1:(Rv[i]&3)>=2?2:0},
+  const watT=(tx,ty)=>{const i=Math.max(0,Math.min(MH-1,ty))*MW+Math.max(0,Math.min(MW-1,tx));return tiles[i]!==T_WATER?0:!(Rv[i]&3)||mouth[i]?1:riverWide(i)?2:0},
     cornerWet=(cx,cy)=>{let n=0,nr=0;for(let q=-1;q<=0;q++)for(let p=-1;p<=0;p++){const w=watT(cx+p,cy+q);if(w)n++;if(w===2)nr++}return (n>2||n===2&&hs(cx,cy,611)<.5)&&nr*2<n?1:0},
     stillAt=(px,py)=>{const cx=Math.floor(px/TILE),cy=Math.floor(py/TILE),u=px/TILE-cx,v=py/TILE-cy;return (cornerWet(cx,cy)*(1-u)+cornerWet(cx+1,cy)*u)*(1-v)+(cornerWet(cx,cy+1)*(1-u)+cornerWet(cx+1,cy+1)*u)*v>=.5};
   const wetSpan=(x,y,ux,uy,h)=>{const near=[];for(let q=0;q<SA.length;q+=6){const m=Math.max(SA[q+4],SA[q+5])+h+1;if(Math.min(SA[q],SA[q+2])>x+m||Math.max(SA[q],SA[q+2])<x-m||Math.min(SA[q+1],SA[q+3])>y+m||Math.max(SA[q+1],SA[q+3])<y-m)continue;near.push(q)}
