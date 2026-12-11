@@ -21,7 +21,7 @@
    part shows through it as a ghost (ghost: its colour, alpha; one hidden min px or more, most a frame; on false: none), his figure drawn again flat in that colour through
    what covers him, so he reads as behind it, never on its roof; rim: drawn as his rim only, a fine px round his hidden part (the
    owner, 2026-11-30: "When climbing at this ankle the tile is bugged": a flat pale patch half over him read as a broken tile; null: flat) */
-const WDEPTH={on:true,eave:3,eps:.01,ghosting:false,rcv:null,fade:.5,ghost:{on:true,col:'#fff1c4',a:.62,min:8,most:30,rim:{col:'#fff1c4',a:.85}},gcv:null,trk:false,di:null,fr:null,pics:[],al:new Map(),cov:new Set(),t:0,cv:null,img:null,C:[],box:[0,0,0,0],boxes:[]};
+const WDEPTH={on:true,eave:3,eps:.01,capBy:48,cam:{x:0,y:0},ghosting:false,rcv:null,fade:.5,ghost:{on:true,col:'#fff1c4',a:.62,min:8,most:30,rim:{col:'#fff1c4',a:.85}},gcv:null,trk:false,di:null,fr:null,pics:[],al:new Map(),cov:new Set(),t:0,cv:null,img:null,C:[],box:[0,0,0,0],boxes:[]};
 // a structure's picture as drawn this frame at (x, y) on the screen (before the shake): its opaque pixels stand by their feet; foot
 // (its row in the picture), one foot for all of it: a tree, a tent or a grave stands whole where it stands (a crown in front of a man
 // behind its trunk, though the crown's own columns end above his feet; the owner, 2026-11-16: "When character walk behind buildings,
@@ -41,6 +41,18 @@ function picFeet(img){if(img._df)return img._df;const w=img.width,h=img.height,d
     for(const s of [-1,1])for(let k=1;k<=R;k++){const g=F[y*w+x+s*k];if(x+s*k<0||x+s*k>=w||g<0)break;if(g>to)to=g}
     if(to>f)for(let k=y;k>=0&&F[k*w+x]===f;k--)E[k*w+x]=to}
   return img._df={w,h,F:E,top,foot:mx}}
+// (a picture's lowest opaque row in each column, -1 where it has none; kept on its feet)
+function picBottoms(D){if(D.cb)return D.cb;const {w,h,F}=D,b=new Int16Array(w).fill(-1);for(let x=0;x<w;x++)for(let y=h-1;y>=0;y--)if(F[y*w+x]>=0){b[x]=y;break}return D.cb=b}
+/* (the lift a figure standing at map px (x, y) is drawn at, L at most: never so high that his feet stand above the foot of a
+   structure behind him (its foot line, wherever in its width he stands) as it is drawn (a building, a wall, a gate, a tent: not a tree). Where the ground just
+   before a wall or a house lies a terrace higher than its own (TownWall.lifts takes the lower; a lot stands on its own), that
+   strip of land is painted behind its face, and a man on it, up by its lift, stood on the face: on a gatehouse over its arch, on a
+   wall's parapet (the owner, 2026-12-11: "Review and fix drawing orders for people sprites vs structures and buildings"). Now he
+   walks along its foot till the land before it shows again; within WDEPTH.capBy px of its feet. On the frame's whole px, as its pictures) */
+function standCap(x,y,L){if(!WDEPTH.on||!(L>0)||!WDEPTH.pics.length)return L;const cam=WDEPTH.cam;cam.x=Math.floor(G.cam.x);cam.y=Math.floor(G.cam.y);const cx=Math.floor(x);let m=L;
+  for(const p of WDEPTH.pics){if(p[6])continue;const D=picFeet(p[0]),c=cx-(p[1]+cam.x);if(c<0||c>=D.w||picBottoms(D)[c]<0)continue;const ft=p[3]??D.foot,G0=picGround(p,cam)+ft;if(G0>y+WDEPTH.eps||y-G0>WDEPTH.capBy)continue;
+    const top=y-(p[2]+cam.y+ft);if(top>=0&&top<m)m=top}
+  return m}
 // (the box a figure draws in, on the canvas's own pixels: every picture's drawn pixels and rect while it is drawn; the context's
 // own drawImage and fillRect wrapped over the pass, whatever they are, and put back after it)
 function dbAdd(x,y,w,h){if(!WDEPTH.trk)return;const m=ctx.getTransform(),a=m.a*x+m.c*y+m.e,b=m.b*x+m.d*y+m.f,c=m.a*(x+w)+m.c*(y+h)+m.e,d=m.b*(x+w)+m.d*(y+h)+m.f,B=WDEPTH.box;
