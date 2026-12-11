@@ -1238,7 +1238,12 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  W5 755c2a35 to 1dfeaba7: the painted world (its water where streams meet still water or a wide river); W6 98d357d4 to d17efa43:
 //  the three views (867d7a2b 51181a28 205b60e8 147daede cfbc6dde 7a0cf6e3 to 67fdaebe 88ccfaa1 5b8f21a7 2dd3e069 cfbc6dde 7a0cf6e3:
 //  the first two spots, each by a stream or a river's bank; the third has none in view). W1-W4, W7, W8 and B2 held: the drawing only)
-const EXPECT={W1:'13b6df1c',W2:'109e61c2',W3:'45a784a2',W4:'4d2437f5',W5:'1dfeaba7',W6:'d17efa43',W7:'9b3e3b31',W8:'f5754f03',B2:'2e75cfcd'};
+// (W5 re-recorded 2026-12-11 again, on purpose: the owner, "Trees should not float above water". The ground's props (trees, bushes,
+//  stones, tufts) were kept off still water and off a river's band, not off a wide river's water beyond its band: where a stream's
+//  tile beside a wide river's became its water (just above), the trees on what had been a sliver of land stood in the river (515 of
+//  44514 props in the 41 chunks by a stream's join on seed 1). Now none on any water drawn (gfx/tileground.js WET, wetAt). W5
+//  1dfeaba7 to 027d791f: the painted world (its props baked in). W1-W4, W6 (no such prop in its three views), W7, W8 and B2 held)
+const EXPECT={W1:'13b6df1c',W2:'109e61c2',W3:'45a784a2',W4:'4d2437f5',W5:'027d791f',W6:'d17efa43',W7:'9b3e3b31',W8:'f5754f03',B2:'2e75cfcd'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold
