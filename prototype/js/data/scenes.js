@@ -43,9 +43,9 @@ const SCENE_ZOOM=2;
    MapPlan#ditch; its water is the map's own, world/townwalls.js TownWall.moats): deck a bridge's width for a way a tile wide (plan
    px; a map tile 32, each tile more of its way a tile wider), over how far it runs in under its wall's face, bank how far onto
    the bank past its water, plank its boards, their seams and its rails, post its posts' colour (a post each side at its bank); lap its water up the foot of
-   the faces it meets (MoatArt.laps; the owner, 2026-12-11): a its rows' alphas from the foot's row up, dip the share of its columns
-   whose waterline is a px lower, col its water's colour by climate (its shallows on the map, measured off it), glint [colour, the
-   share of its waterline's px a glint, their alpha] */
+   the faces it meets (MoatArt.laps; the owner, 2026-12-11): a its rows' alphas from the foot's row up, deep the tone its water
+   darkens to along it, wave its waterline's [px a crest, px high], frames and fps its loop (frames a second), col its water's colour
+   by climate (its shallows on the map, measured off it), glint [colour, one every px along it, px it slides, alpha] */
 /* SETTLE_ART.dress: a wall's dressing by its holding's climate (DefenceArt.dress; the owner, 2026-12-11: "can we add snow or some
    kind of effect to those wall to fit with its biome"): ramp its colours, light to deep (the frost's the buildings' snow,
    engine/model.js); top, floor: its tops' and its walk's share dressed in blocks of block px, deep tones deeper (a trodden walk);
@@ -60,7 +60,7 @@ const SETTLE_ART={dress:WALL_DRESS,fade:.35,sentry:.07,crest:6,back:3,strip:4,cr
     looks:{round:{arch:'round',stone:['#c9c2b4','#b4ad9f','#5e5850'],keyst:'#e2dccf'},segment:{arch:'segment',stone:['#f4f0e8','#dcd6ca','#7c776c'],keyst:'#4f9c94'},
       pointed:{arch:'pointed',stone:['#e6eee2','#c9d6c5','#64735e']},lintel:{arch:'flat',stone:['#a2a4ac','#80828c','#3c3e46'],lintel:true},
       rune:{arch:'flat',stone:['#a2a4ac','#80828c','#3c3e46'],lintel:true,rune:'#7fe0d6'},timber:{arch:'flat',stone:['#8a6640','#6e5034','#3a2818'],lintel:true,timber:true}},
-    state:{shut:.45,leaf:.3,open:.25},touch:{studs:.4,grille:.3,lamp:.25,step:.35}},moat:{lap:{a:[.9,.8,.6,.4,.2],dip:.3,col:{grass:'#5888a2',swamp:'#5888a2',desert:'#5888a2',frost:'#c8dcec'},glint:['#e8f2f6',.4,.55]},deck:20,over:14,bank:8,plank:['#8f6c45','#6d5133','#523b24'],post:'#3e2c1a'}};
+    state:{shut:.45,leaf:.3,open:.25},touch:{studs:.4,grille:.3,lamp:.25,step:.35}},moat:{lap:{a:[.9,.8,.6,.4,.2],deep:'#3e6c92',wave:[11,.8],frames:8,fps:5,col:{grass:'#5888a2',swamp:'#5888a2',desert:'#5888a2',frost:'#c8dcec'},glint:['#e8f2f6',10,4,.85]},deck:20,over:14,bank:8,plank:['#8f6c45','#6d5133','#523b24'],post:'#3e2c1a'}};
 /* a plan's shape (scene/trace.js; doc/FORTIFICATIONS_DESIGN.md §5). TRACE.round: how square a round plan is (2 a circle); size: a
    walled shape's core, a share of its kind's (a yard is tight); mid: a tower at a side's middle stands that many tiles clear of the others.
    SETTLEMENT.trace: the shape by kind (any), and a culture's own for a kind; none: the cut square. streets: a shape's ways (none: the
