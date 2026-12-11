@@ -113,7 +113,7 @@ class WorldCamera{
   button(){const w=G.mode==='world'&&!G.modal,far=this.afar,on=[w&&this.away(),w&&this.away()&&!!this.back,w&&far],key=on.join()+far+(this.back?this.back[2]:'');if(key===this.shown)return;this.shown=key;
     ['camHome','camBack','camLegend'].forEach((id,i)=>{const b=document.getElementById(id);if(b)b.hidden=!on[i]});
     {const b=document.getElementById('camBack');if(b&&this.back)b.textContent=this.back[2]}
-    {const b=document.getElementById('camBar');if(b)b.hidden=!on.some(Boolean);cv.parentElement.classList.toggle('afar',far)}}
+    {const b=document.getElementById('camBar');if(b)b.hidden=!on.some(Boolean);cv.parentElement.classList.toggle('afar',far)}window.inkHud?.place()}
   // ---- the zoom
   /* the scale set to s. From the march out the view stays where it is put, so it is let loose there; loose, map point w stays o CSS
      px from the screen's middle (a pinch's fingers, the wheel's pointer; none: its middle stays). While it follows you its middle
