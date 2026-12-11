@@ -127,14 +127,17 @@ function* tgRecords(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r,C,WK,LFF,DEPF,TOP,RF,DF,b
     for(let k=0;k<w*h;k++)SD[k]=Math.min(255,Math.round(D[k]/3))}
   yield;
   {const LI=rec.lift=new Int16Array(w*h),DE=rec.dep=new Int16Array(w*h).fill(-1);for(let y=0;y<h;y++)for(let x=0;x<w;x++){LI[y*w+x]=LFF[(y*r+(r>>1))*W2+x*r+(r>>1)];const d=DEPF[(y*r)*W2+x*r];DE[y*w+x]=d<0?-1:Y+((d/r)|0)}}
-  const gx0=X-2,gy0=Y-2,GW=w+4,GH=HE+4,Lv=new Float32Array(GW*GH),St=new Float32Array(GW*GH),LF=new Int16Array(GW*GH),SEA=new Uint8Array(GW*GH),DW=new Float32Array(GW*GH);
+  const gx0=X-2,gy0=Y-2,GW=w+4,GH=HE+4,Lv=new Float32Array(GW*GH),St=new Float32Array(GW*GH),LF=new Int16Array(GW*GH),WET=new Uint8Array(GW*GH),DW=new Float32Array(GW*GH);
+  // (WET: a game px drawn as water, still or a river's (a tree, bush, stone or tuft never put on it: a stream's tile beside a wide
+  //  river's drawn as its water (riverWide) left trees standing out in it, the owner, 2026-12-11: "Trees should not float above
+  //  water"; was the still water's alone, a river's kept off by its band only))
   for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const gx=gx0+i,gy=gy0+j,tx=Math.floor(gx/TS),ty=Math.floor(gy/TS),c=(ty-B0)*CA+tx-A0,fu=(gx-tx*TS+.5)/TS,fv=(gy-ty*TS+.5)/TS,k=j*GW+i;
     const e=(CE[c]*(1-fu)+CE[c+1]*fu)*(1-fv)+(CE[c+CA]*(1-fu)+CE[c+CA+1]*fu)*fv;Lv[k]=e;St[k]=e;DW[k]=(CD[c]*(1-fu)+CD[c+1]*fu)*(1-fv)+(CD[c+CA]*(1-fu)+CD[c+CA+1]*fu)*fv;
-    const fx=(gx-X)*r+(r>>1),fy=(gy-Y)*r+(r>>1);if(fx>=0&&fy>=0&&fx<W2&&fy<HE2){const q=fy*W2+fx;SEA[k]=WK[q]===1?1:0;LF[k]=LFF[q]}else LF[k]=Math.round(e*lh)}
+    const fx=(gx-X)*r+(r>>1),fy=(gy-Y)*r+(r>>1);if(fx>=0&&fy>=0&&fx<W2&&fy<HE2){const q=fy*W2+fx;WET[k]=WK[q]>0?1:0;LF[k]=LFF[q]}else LF[k]=Math.round(e*lh)}
   const at=(gx,gy)=>(gy-gy0)*GW+gx-gx0,lfAt=(jx,jy)=>{const fx=jx-X*r,fy=jy-Y*r;return fx>=0&&fy>=0&&fx<W2&&fy<HE2?LFF[fy*W2+fx]:LF[at(Math.floor(jx/r),Math.floor(jy/r))]};
   const vis=(jx,jy)=>{const L=lfAt(jx,jy),sy=jy-Y*r-L,sx=jx-X*r;return sy<0?-2:sy>=H2||sx<0||sx>=W2?-3:DEPF[sy*W2+sx]===jy-Y*r&&TOP[sy*W2+sx]?sy:-1};
   const inW=(gx,gy)=>gx>=gx0&&gy>=gy0&&gx<gx0+GW&&gy<gy0+GH;
-  yield* terrainProps(rec,P,F,G,KP,X,Y,w,h,x0,y0,ww,r,vis,Lv,St,at,{RF,DF,seaT:ow,seaAt:(gx,gy)=>inW(gx,gy)&&SEA[at(gx,gy)]===1,dw:(gx,gy)=>inW(gx,gy)?DW[at(gx,gy)]:99,bankF,LF,lfAt,DEPF,W2,H2,PL:new Uint8Array(W2*HE2)});}
+  yield* terrainProps(rec,P,F,G,KP,X,Y,w,h,x0,y0,ww,r,vis,Lv,St,at,{RF,DF,seaT:ow,wetAt:(gx,gy)=>inW(gx,gy)&&WET[at(gx,gy)]===1,dw:(gx,gy)=>inW(gx,gy)?DW[at(gx,gy)]:99,bankF,LF,lfAt,DEPF,W2,H2,PL:new Uint8Array(W2*HE2)});}
 // (the stored strips: a face's look by its kind (0 earth, 1 rock, 2 sand, 3 a fall's white water) in a climate, P wide (along the
 //  face, seamless), 64 rows (its depth under the lip's level, by the level it stands at: strata run level))
 TileSet.prototype.faceOf=function(ci,kind){const key=ci*4+kind;let t=this.face.get(key);if(t)return t;const P=this.P,Q=terrainPal()[ci],FC=WORLD_TERRAIN.face,O=new Uint8ClampedArray(64*P*3);

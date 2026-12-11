@@ -45,6 +45,14 @@ Kit.suite(({ok,info})=>{const t=T,WA=t.WorldArt,WT=t.WORLD_TERRAIN.water,FW=t.WO
   J.sort((a,b)=>a-b);const over=J.filter(m=>m>MOUTH).length;
   if(!J.length)info('no stream runs into still water here: not checked');
   else ok(over<=Math.floor(J.length/5),'a stream run into the sea or a lake eases into it: the light along its line steps more than '+MOUTH+' over 3 px at '+over+' of '+J.length+' mouths (median '+J[J.length>>1].toFixed(1)+', most '+J[J.length-1].toFixed(1)+'; seed 1 was 10 of 14, median 47.8)')}
+ // ---- nothing standing on the water (2026-12-11, the owner: "Trees should not float above water"): in every chunk by a stream's tile
+ //      beside a wide river's or a stream's mouth on still water, no tree, bush or stone with its foot on water drawn there
+ {const ch=new Set(),kinds={};for(let i=0;i<MW*MH;i++){if(tiles[i]!==t.T_WATER||(Rv[i]&3)!==1)continue;const x=i%MW,y=(i-x)/MW;let by=false;
+   for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const u=x+a,v=y+b;if(u>=0&&v>=0&&u<MW&&v<MH&&tiles[v*MW+u]===t.T_WATER&&(wideT(v*MW+u)||!(Rv[v*MW+u]&3)))by=true}
+   if(by)ch.add(Math.floor(y*TS/t.CHUNK)*WA.cols+Math.floor(x*TS/t.CHUNK))}
+  let n=0,wet=0;const bad=[];for(const k of ch){const cx=k%WA.cols,cy=(k-cx)/WA.cols;WA.chunks.delete(k);const j=WA.start(cx,cy);while(!j.gen.next().done);WA.done(j);const rec=j.rec;
+   for(const p of rec&&rec.props||[]){if(p.kind==='reeds')continue;n++;kinds[p.kind]=(kinds[p.kind]||0)+1;if(t.drawnWet(Math.floor(p.x),Math.floor(p.y))){wet++;if(bad.length<4)bad.push(p.kind+' '+Math.floor(p.x)+','+Math.floor(p.y))}}}
+  ok(ch.size>0&&n>0&&!wet,'no tree, bush or stone on the water: '+wet+' of '+n+' in '+ch.size+' chunks by a stream\'s join ('+Object.entries(kinds).map(e=>e.join(' ')).join(', ')+')'+(bad.length?'; '+bad.join('; '):''))}
  // ---- the fords: each one's tiles a ford's to the painter, a bridge's never
  if('fordTile' in window){const F=t.WM.crossings.filter(c=>c.kind==='ford'),B=t.WM.crossings.filter(c=>c.kind==='bridge'),road=F.filter(c=>c.tiles.some(i=>tiles[i]===t.T_ROAD)).length;
   ok(F.length>0&&F.every(c=>c.tiles.every(i=>t.fordTile(i)))&&!B.some(c=>c.tiles.some(i=>t.fordTile(i))),'every ford\'s tiles painted a ford ('+F.length+' fords, '+road+' with a track laid over its tiles), no bridge\'s ('+B.length+')')}
