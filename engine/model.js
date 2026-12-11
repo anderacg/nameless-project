@@ -569,7 +569,7 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
     return out}
   /* the model to pixels: each face's pixels (their centres inside it) on its plane, the nearest kept, then shaded */
   function render(spec,sc){
-    const {F,G,yaw,base,beds}=build(spec,sc),N=spec.cell||16,sd=spec.seed|0,DK=spec.detail>1?spec.detail|0:1,GR=GRAIN.on?spec.grain||DK:1;
+    const {F,G,yaw,base,beds}=build(spec,sc),DK=spec.detail>1?spec.detail|0:1,N=(spec.cell||16)*DK,sd=spec.seed|0,GR=GRAIN.on?spec.grain||DK:1;
     for(const f of F){if(f.cls==='roof'){const tp=f.P.reduce((a,q)=>q[2]>a[2]?q:a),d=sub(tp,f.O),pe=dot(d,f.eu);
         f.ev=nrm(sub(d,f.eu.map(x=>x*pe)));f.fh=dot(d,f.ev);f.fw=f.P.reduce((a,q)=>Math.max(a,dot(sub(q,f.O),f.eu)),0)*f.su}}
     let di=0;for(const d of spec.decals||[]){di++;const f=F.find(q=>q.name===d.wall&&!q.gable===!d.gable),fr=GR>1&&DK===2?fineRows(d.kind):null,rows=fr||bigRows(DECAL[d.kind],spec.detail),src=fr||DECAL[d.kind],dk=fr?1:DK,w=rows[0].length,h=rows.length;
@@ -578,7 +578,8 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
       const dot=d.wall.lastIndexOf('.'),pn=d.wall.slice(0,dot),s=d.wall.slice(dot+1),fs=F.filter(q=>q.part===pn&&q.round);if(!fs.length||!SIDES[s])continue;
       const C=fs.reduce((a,q)=>a+q.fw,0),dv=G.dir(...SIDES[s]),c=((Math.atan2(dv[1],dv[0])/(2*Math.PI))%1+1)%1*C,u0=Math.round(c+((d.at==null?.5:d.at)-.5)*C/4-w/2),v0=G.Z(d.z||0);
       for(const q of fs)if(u0<q.uo+q.fw&&u0+w>q.uo)q.dec.push({id:di,kind:d.kind,rows,src,k:dk,w,h,u0,v0,main:u0+w/2>=q.uo&&u0+w/2<q.uo+q.fw})}
-    // the screen: x, g - z, on a buffer with room round the cell
+    // the screen: x, g - z, on a buffer with room round the cell (the cell at its detail: sized by the coarse cell, a finer picture's
+    // top ran off it and a tall roof's peak was cut flat, the owner, 2026-12-11: "Why house roof look like this? Shouldnt it shape like ^")
     const M=N*2,B=M*M,ox=M>>1,oy=Math.round(M*.7),depth=new Float32Array(B).fill(-1e9),fid=new Int16Array(B).fill(-1),PT=new Float32Array(B*3);
     for(let fi=0;fi<F.length;fi++){const f=F[fi];if(f.vis<=1e-4||f.ghost)continue;const S=f.P.map(p=>[p[0]+ox,p[1]-p[2]+oy]);
       let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,area=0;for(const [x,y] of S){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
