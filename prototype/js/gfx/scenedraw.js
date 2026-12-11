@@ -135,6 +135,19 @@ class DefenceArt{
      own light, deeper for a walk's: trodden); lip the row of a face under a dressed top, at that share (the snow's edge over it); foot
      its faces from the ground up, h px high at most (lo to hi by a column's hash, smooth over blk px), its ramp, or a tint of tint's
      colour (alpha a at the ground to none at the top). No Math.random: its hashes by pixel */
+  /* (the owner, 2026-12-11, of the swamp's moss in blocks: "This looks too distorted and looks like the game has drawing issue instead
+     of the wines") vines down a placed piece's faces of wall from their tops (its vd), by its px's place on the plan, so no two
+     tiles of wall alike: in clumps (one a cell of cell px at share, w px wide), each strand of a clump as long as len, longest at
+     its middle, a leaf beside it now and then; its ramp light to deep, a node a tone lighter every few px. A copy of its picture */
+  static vines(m,X0,Y0,V){const im=m.img,w=im.width,h=im.height,R=V.ramp.map(rgbOf);return mkc(w,h,g=>{g.drawImage(im,0,0);const o=g.getImageData(0,0,w,h),d=o.data,vd=m.vd,
+      set=(c,y,k)=>{if(c<0||c>=w||y<0||y>=h||vd[y*w+c]===255)return;const n=(y*w+c)*4,[r,gg,b]=R[k];d[n]=r;d[n+1]=gg;d[n+2]=b};
+    for(let c=0;c<w;c++){const ax=X0+c,cell=Math.floor(ax/V.cell);let L=0;for(const k of [cell-1,cell,cell+1]){if(hs(k,0,61)>=V.share)continue;
+        const cx=k*V.cell+hs(k,1,61)*V.cell,hw=(V.w[0]+hs(k,2,61)*(V.w[1]-V.w[0]))/2,u=Math.abs(ax+.5-cx)/hw;if(u>1)continue;
+        L=Math.max(L,Math.round((V.len[0]+(V.len[1]-V.len[0])*hs(k,3,61))*(1-.6*u)*(.55+.45*hs(ax,4,61))))}
+      if(!L)continue;
+      for(let y=0;y<h;y++){const v=vd[y*w+c];if(v===255||v>=L)continue;const node=(v+(ax&3))%4===0,tip=v>=L-2;set(c,y,tip?2:node?0:1+(hs(ax,v,63)<.3?1:0));
+        if(node&&hs(ax,v,65)<V.leaf)set(c+(hs(ax,v,67)<.5?-1:1),y,hs(ax,v,69)<.5?1:2)}}
+    g.putImageData(o,0,0)})}
   static dress(D,I,N,env){const X=SETTLE_ART.dress[env];if(!X)return;const F=I.F,fc=i=>I.fi[i]>=0&&D[i*4+3]?F[I.fi[i]]:null,set=(i,c)=>{D[i*4]=c[0];D[i*4+1]=c[1];D[i*4+2]=c[2]},
       R=X.ramp.map(rgbOf),tone=(i,k)=>R[Math.min(R.length-1,Math.min(1,I.b[i])+k)],on=new Uint8Array(N*N),skip=f=>X.skip.includes(f.mat);
     for(let i=0;i<N*N;i++){const f=fc(i);if(!f||skip(f))continue;const x=i%N,y=(i/N)|0,c=f.cls==='top'||f.cls==='roof'?X.top:f.cls==='floor'?X.floor:null;
@@ -149,6 +162,8 @@ class DefenceArt{
     for(let i=0;i<N*N;i++){if(!D[i*4+3]||I.fi[i]>=0)continue;for(const j of [i+N,i-1,i+1,i-N])if(j>=0&&j<N*N&&mine[j]===1){mine[i]=2;break}}
     for(let i=0;i<N*N;i++)if(mine[i]){const x=i%N,y=(i/N)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
     const w=x1-x0+1,h=y1-y0+1,cut=M=>mkc(w,h,g=>{const o=g.createImageData(w,h);for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*N+x;if(!M[i])continue;const j=((y-y0)*w+x-x0)*4;o.data[j]=D[i*4];o.data[j+1]=D[i*4+1];o.data[j+2]=D[i*4+2];o.data[j+3]=255}g.putImageData(o,0,0)}),out=x1<0?null:{dx:x0-ox,dy:y0-oy,img:cut(mine)};
+    // (vd: each of its px's depth under the top of the face of wall it is on (255: none), for what hangs from it: DefenceArt.vines)
+    if(out){const vd=out.vd=new Uint8Array(w*h).fill(255);for(let x=x0;x<=x1;x++){let d=-1;for(let y=y0;y<=y1;y++){const i=y*N+x,f=mine[i]===1&&I.fi[i]>=0?F[I.fi[i]]:null;if(f&&f.cls==='wall'){d=Math.min(254,d+1);vd[(y-y0)*w+x-x0]=d}else d=-1}}}
     // (its crest: those of its own pixels, and the outline's about them)
     if(out&&crest){const C=new Uint8Array(N*N);let any=false;for(let i=0;i<N*N;i++)if(mine[i]===1&&crest(i%N-ox,Math.round(((i/N)|0)-oy+I.z[i]),I.z[i])){C[i]=1;any=true}
       if(any){for(let i=0;i<N*N;i++)if(mine[i]===2)for(const j of [i+N,i-1,i+1,i-N])if(C[j]===1){C[i]=2;break}out.crest=cut(C)}}
@@ -206,7 +221,7 @@ class DefenceArt{
     const crenel=(box,name,x0,x1,y0,y1,z,ph,[ml,mh,gap,jag=0],cm,ends,skip)=>{box(name,x0,x1,y0,y1,z,z+ph,{topShade:SETTLE_ART.gap,...cm});const al=x1-x0>=y1-y0,a0=al?x0:y0,L=(al?x1:y1)-a0,n=Math.max(1,Math.floor((L+(ends?gap:0))/(ml+gap))),s=a0+Math.round((L-n*ml-(n-1)*gap)/2);
       for(let i=0;i<n;i++){const a=Math.max(a0,s+i*(ml+gap)),b=Math.min(a0+L,s+i*(ml+gap)+ml),h=mh-(i%2?jag:0);if(skip&&skip(a,b))continue;al?box(name,a,b,y0,y1,z+ph,z+ph+h,cm):box(name,x0,x1,a,b,z+ph,z+ph+h,cm)}};
     const crown=(r,box,name,x0,x1,y0,y1,z,ends)=>crenel(box,name,x0,x1,y0,y1,z,r.para||2,r.crown,cmat(r),ends),rail=(r,box,name,x0,x1,y0,y1,z)=>r.rail?crenel(box,name,x0,x1,y0,y1,z,r.kerb,r.rail,cmat(r)):box(name,x0,x1,y0,y1,z,z+r.kerb,cmat(r));
-    const put=(m,x,y,feet,piece,part)=>{if(m)this.pieces.push({prop:true,img:m.img,px:x+m.dx,py:y+m.dy,y:feet,piece,part,fade:fade.get(Math.floor(y/T)*W+Math.floor(x/T))})};
+    const vine=(SETTLE_ART.dress[env]||{}).vine,put=(m,x,y,feet,piece,part)=>{if(m)this.pieces.push({prop:true,img:vine&&m.vd?DefenceArt.vines(m,x+m.dx,y+m.dy,vine):m.img,px:x+m.dx,py:y+m.dy,y:feet,piece,part,fade:fade.get(Math.floor(y/T)*W+Math.floor(x/T))})};
     // (an east or west gate: its wall's column; the wall's end south of it stands over its way, so those tiles' pictures thin while
     // you stand in it (fade: the way's box, px; drawScene))
     // (and its gatehouse's doorway, toward you at its walk's height, cut through those tiles' pictures as through its own: holes, a
