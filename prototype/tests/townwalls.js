@@ -307,7 +307,7 @@ Kit.suite(({ok,info})=>{
      toward the country; each the octa's size, its frame under its top; its look by its tile, the same drawn again */
   // (a plan point's u + v about cut corner q's corner: its outer face at (c - 2) tiles, its inner at c)
   const jsum=(q,x,y)=>(q.sx>0?x-q.x*t.TILE:q.x*t.TILE-x)+(q.sy>0?y-q.y*t.TILE:q.y*t.TILE-y);
-  {const DR=t.SETTLE_ART.door,[dw,dh]=DR.size,F=DR.frame,BD=PX.DEFENCE.body,TL2=t.TILE,all=[],bad={to:[],sill:[],floor:[],px:[],rim:[],ground:[],country:[],oct:[]},tall=[],ban=[],size=[],looks={},miss={};
+  {const DR=t.SETTLE_ART.door,[dw,dh]=DR.size,F=DR.frame,BD=PX.DEFENCE.body,TL2=t.TILE,all=[],bad={to:[],sill:[],floor:[],px:[],rim:[],ground:[],country:[],oct:[],blind:[]},bl=[],tall=[],ban=[],size=[],looks={},miss={};
    const at=(z,c)=>z.name+' '+c.q.x+','+c.q.y+' '+c.row.look,hi=D=>{const q=[...Array(dw).keys()].map(i=>t.DefenceArt.doorAt(D,i,D.z,'round')).filter(Boolean);return q.length===dw?Math.max(...q.map(v=>v.up)):-1};
    // (a plan cell of open ground inside joined to a gate's way in, found again here: the map's tile walkable, not shut, not built on)
    const opened=(p,x,y)=>{const i=p.tile(x,y);return i>=0&&t.walkTile(i)&&!(t.SHUT&&t.SHUT[i]&7)&&!t.MapPlan.built(i)},joined=(p,x,y)=>{const S=p.S,seen=new Uint8Array(S*S),q=[[x,y]],gin=new Set();
@@ -315,6 +315,8 @@ Kit.suite(({ok,info})=>{
      while(q.length){const [u,v]=q.pop(),i=v*S+u;if(u<0||v<0||u>=S||v>=S||seen[i]||p.ring[i]||!p.inside(u,v)||!opened(p,u,v))continue;seen[i]=1;if(gin.has(i))return true;q.push([u+1,v],[u-1,v],[u,v+1],[u,v-1])}return false};
    for(const z of walled){const p=plan(z),A=t.TownWall.art(z,t.TownWall.of(z)),ring=(x,y)=>x>=0&&y>=0&&x<p.S&&y<p.S&&(!!p.ring[y*p.S+x]||!!(p.fore&&p.fore[y*p.S+x]));
     for(const c of p.art.towers.filter(c=>c.drawn)){all.push(c);const L=c.row.look,P=c.T,g=c.out,wz=c.wall.z,n=P/TL2,sy=c.y+n;looks[L]=looks[L]||0;for(const k of c.miss)miss[k]=(miss[k]||0)+1;
+     {const js=[...Array(n).keys()],gt=x=>p.gates.some(q=>x>=q.x&&x<q.x+q.w&&sy>=q.y&&sy<q.y+q.h),out=js.some(j=>!ring(c.x+j,sy)&&!p.inside(c.x+j,sy)&&!gt(c.x+j))&&!js.some(j=>ring(c.x+j,sy)&&!gt(c.x+j));
+      if(c.blind)bl.push(c);if(!!c.blind!==out||c.blind&&c.doors.length)bad.blind.push(at(z,c)+(c.blind?' blind, '+c.doors.length+' doors':' not blind'))}
      if(!c.doors.length)continue;looks[L]++;const m=t.DefenceArt.raws.get(c.base),I=m&&m.px;
      for(const d of c.doors){const w=at(z,c)+' '+d.side+' '+d.to;if(d.to!=='walk'&&d.to!=='ground'){bad.to.push(w);continue}if(hi(d)!==dh)size.push(w);
       if(d.to==='ground'){const [x,y]=d.tile;if(d.z!==0)bad.sill.push(w);if(!p.inside(x,y)||ring(x,y))bad.country.push(w);if(!opened(p,x,y)||!joined(p,x,y))bad.ground.push(w);continue}
@@ -343,6 +345,9 @@ Kit.suite(({ok,info})=>{
    ok(all.length>50&&ds.length>all.length/2&&!bad.to.length&&!bad.sill.length&&!bad.floor.length&&!bad.country.length&&!bad.ground.length&&!bad.oct.length,'every door reached (D1-D7): '+ds.filter(d=>d.to==='walk').length+' to its wall\'s walk, its sill at the walk\'s height over walk floor joined to it ('+ds.filter(d=>d.land).length+' on a landing, '+ds.filter(d=>d.band).length+' on its walk run on south, '+ds.filter(d=>d.hut).length+' a lookout\'s); '+ds.filter(d=>d.to==='ground').length+' to the ground, its tile open and joined to a gate; none toward the country; an octa\'s where it is walked through'+(nb.length?'; not: '+nb.filter(k=>k!=='px'&&k!=='rim').map(tell).join(' | '):''));
    ok(!bad.px.length&&!bad.rim.length&&ds.filter(d=>d.land).length>10,'in its picture the row under each walk door\'s opening is floor at the walk\'s height (its landing\'s top or the walk\'s), never a parapet or empty; each landing\'s parapet runs round it from the wall\'s'+(bad.px.length||bad.rim.length?'; not: '+['px','rim'].filter(k=>bad[k].length).map(tell).join(' | '):''));
    ok(!size.length&&!tall.length&&lk.length>=6&&lk.every(k=>looks[k]>0),'every door the octa\'s size, '+dw+' by '+dh+', a walk door\'s frame under its tower\'s top (raised where it must be: '+all.filter(c=>c.z>c.z0).length+' towers), on every look ('+lk.map(k=>k+' '+looks[k]).join(', ')+')'+(size.length||tall.length?'; not: '+size.concat(tall).slice(0,5).join('; '):''));
+   /* (D10, the owner, 2026-12-11: "south tower should not have door frame facing outside or to camera"): a tower whose front looks
+      on the country (a tile of its front row out of the holding, none of it its wall run on south) is blind: no door; the others keep theirs) */
+   ok(bl.length>20&&!bad.blind.length&&all.filter(c=>!c.blind).some(c=>c.doors.some(d=>d.side==='S')),'D10: no door on the '+bl.length+' towers whose front looks on the country (their walks with none: '+bl.reduce((n,c)=>n+c.miss.filter(k=>k==='out').length,0)+'), the front doors of the others kept ('+all.filter(c=>!c.blind).reduce((n,c)=>n+c.doors.filter(d=>d.side==='S').length,0)+')'+(bad.blind.length?'; not: '+bad.blind.slice(0,3).join('; '):''));
    const fr=new Set(all.filter(c=>c.v).map(c=>c.v.frame)),st=new Set(all.filter(c=>c.v).map(c=>c.v.state)),vk=new Set(all.filter(c=>c.v).map(c=>c.v.key)),bt=all.filter(c=>c.ban&&c.doors.length);
    ok(fr.size>=5&&st.size===3&&vk.size>=10&&!ban.length,'their looks: '+vk.size+' of frame, state and touches, frames '+[...fr].join(', ')+', '+[...st].join(', ')+'; on '+bt.length+' towers under a banner, none of their doors on it'+(ban.length?' (not: '+ban.slice(0,4).join('; ')+')':''));
    // (fixed by its tile: drawn again from nothing, the same looks and the same pixels)
@@ -378,7 +383,7 @@ Kit.suite(({ok,info})=>{
        if(k[0]!==TL3||k[1]!==TL3||ss[0]!==c*TL3-2*TL3||ss[1]!==c*TL3)bad.cut.push(w+' cut '+k+' ends '+ss);else n.cut++;
        for(const s of Object.keys(o.ways))if([...Array(P/TL3).keys()].some(i=>{const x=s==='E'?o.x+P/TL3:o.x-1,y=o.y+i;return L.zone[y*W+x]>0}))bad.j1.push(w+' a walk '+s+' of its'+(o.land[s]?' (a landing)':''));
        // (a door on it if it is seen and one fits: D1-D3 as every door's)
-       const dr=o.doors.find(q=>q.diag===d.k);if(dr)n.doors++;if(j.ci>1&&dr||j.ci<2&&(o.wall.lv||0)>=1&&!o.ban&&!dr&&!o.miss.includes('room'))bad.door.push(w+' ci '+j.ci)}}}}
+       const dr=o.doors.find(q=>q.diag===d.k);if(dr)n.doors++;if(j.ci>1&&dr||j.ci<2&&(o.wall.lv||0)>=1&&!o.ban&&!o.blind&&!dr&&!o.miss.includes('room'))bad.door.push(w+' ci '+j.ci)}}}}
    const nb=Object.keys(bad).filter(k=>bad[k].length),tell=k=>k+': '+bad[k].slice(0,3).join('; ');
    info('cut corners\' ends on seed 1: '+n.ends+', '+n.octa+' at an octa, '+n.towers+' at a tower on the joint ('+n.cut+' cut along the corner\'s line, '+n.doors+' doors on it, '+n.round+' drums and lookouts)');
    ok(n.towers>20&&!bad.j1.length&&!bad.cut.length&&!bad.door.length,'J1: every square tower at a cut corner\'s end has its corner toward it cut a tile each way from foot to top, the cut\'s ends on the wall\'s outer and inner faces ('+n.cut+'), no walk or landing of its for the corner\'s, a door on the cut where it is seen and one fits ('+n.doors+')'+(nb.length?'; not: '+['j1','cut','door'].filter(k=>bad[k].length).map(tell).join(' | '):''));

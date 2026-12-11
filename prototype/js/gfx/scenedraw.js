@@ -128,7 +128,21 @@ class DefenceArt{
       box.prism=(name,pts,z0,z1,x)=>parts.push(Object.assign({k:'prism',name,pts:pts.map(([u,v])=>[u,2*v]),z:[z0,z1],wall,top:true,topMat:top},x));fill(box,parts,decals);
       const M=PX.model({cell:N,yaw:0,seed:7,env,grain:2,parts,decals,dwellings:[],marks:{o:[0,0,0]}});m={img:M.img,o:M.marks.o,px:M.px,fit:M.scale};if(base)KR.set(base,m)}
     const [ox,oy]=m.o,q=(base&&paint?mkc(N,N,g=>g.drawImage(m.img,0,0)):m.img).getContext('2d',{willReadFrequently:true});if(paint)paint(q,ox,oy,{fi:m.px.fi,F:m.px.F,w:N});
-    return{N,ox,oy,I:m.px,D:q.getImageData(0,0,N,N).data,fit:m.fit}}
+    const D=q.getImageData(0,0,N,N).data;DefenceArt.dress(D,m.px,N,env);return{N,ox,oy,I:m.px,D,fit:m.fit}}
+  /* (the owner, 2026-12-11: "can we add snow or some kind of effect to those wall to fit with its biome") a module's pixels dressed
+     for its climate (SETTLE_ART.dress[env]), every picture of a wall's, a tower's, a gate's: top its tops (a parapet's, a merlon's,
+     a tower's, a roof's) and floor its walk's, each px in blocks of block px by a hash under share, in its tone of the ramp (by its
+     own light, deeper for a walk's: trodden); lip the row of a face under a dressed top, at that share (the snow's edge over it); foot
+     its faces from the ground up, h px high at most (lo to hi by a column's hash, smooth over blk px), its ramp, or a tint of tint's
+     colour (alpha a at the ground to none at the top). No Math.random: its hashes by pixel */
+  static dress(D,I,N,env){const X=SETTLE_ART.dress[env];if(!X)return;const F=I.F,fc=i=>I.fi[i]>=0&&D[i*4+3]?F[I.fi[i]]:null,set=(i,c)=>{D[i*4]=c[0];D[i*4+1]=c[1];D[i*4+2]=c[2]},
+      R=X.ramp.map(rgbOf),tone=(i,k)=>R[Math.min(R.length-1,Math.min(1,I.b[i])+k)],on=new Uint8Array(N*N),skip=f=>X.skip.includes(f.mat);
+    for(let i=0;i<N*N;i++){const f=fc(i);if(!f||skip(f))continue;const x=i%N,y=(i/N)|0,c=f.cls==='top'||f.cls==='roof'?X.top:f.cls==='floor'?X.floor:null;
+      if(c&&hs(Math.floor(x/c.block),Math.floor(y/c.block),31)<c.share){set(i,tone(i,c.deep||0));on[i]=1}}
+    for(let i=N;i<N*N;i++){const f=fc(i);if(!f||f.cls!=='wall'||skip(f))continue;const x=i%N,z=I.z[i];
+      if(X.lip&&on[i-N]&&!on[i]&&hs(x,1,37)<X.lip){set(i,tone(i,1));continue}
+      const P=X.foot;if(!P)continue;const t=x/P.blk,a=Math.floor(t),e=t-a,s=e*e*(3-2*e),h=P.lo+(P.hi-P.lo)*(hs(a,2,41)*(1-s)+hs(a+1,2,41)*s);if(z>=h)continue;
+      if(P.tint){const [r,g,b]=rgbOf(P.tint),w=P.a*(1-z/h);D[i*4]+=(r-D[i*4])*w;D[i*4+1]+=(g-D[i*4+1])*w;D[i*4+2]+=(b-D[i*4+2])*w}else set(i,tone(i,z<h-1?0:1))}}
   // (its own pixels cut out of it, and its crest's)
   static cut(R,own,crest){const {N,ox,oy,I,D}=R,F=I.F,mine=new Uint8Array(N*N);let x0=N,x1=-1,y0=N,y1=-1;
     for(let i=0;i<N*N;i++){if(!D[i*4+3]||I.fi[i]<0)continue;const f=F[I.fi[i]];if(!own||own(i%N-ox,Math.round(((i/N)|0)-oy+I.z[i]),!!f&&f.cls==='wall',I.z[i]))mine[i]=1}
@@ -217,6 +231,8 @@ class DefenceArt{
     const fx={out,rowAt,reach:(x,y)=>x>=0&&y>=0&&x<W&&y<W&&!!reach[y*W+x]},edge=(e,box,name,x0,x1,y0,y1,z,sk)=>{const r=e.r;if(e.kind==='para')return crenel(box,name,x0,x1,y0,y1,z,r.para||2,r.crown||[2,3,2],cmat(r),true,sk);
       return r.rail?crenel(box,name,x0,x1,y0,y1,z,r.kerb,r.rail,cmat(r),true,sk):box(name,x0,x1,y0,y1,z,z+r.kerb,cmat(r))};
     const tw=this.towers=L.towers.filter(q=>!skip.has(q.y*W+q.x)).map(q=>{const p=D.at(q.x,q.y),row=D.row(p),wall=D.wallRow(p);return DefenceArt.fit({q,T:wide?2*T:T,x:wide?q.x&~1:q.x,y:wide?q.y&~1:q.y,row,wall,look,out:row.out,z:wall.z+wall.over+(row.up||0),mat:row.mat||face(wall),walk:walk(wall),gap:SETTLE_ART.gap,crown:(...a)=>crown(wall,...a,true),edge},L,ring,gate,S,fx)});
+    // (its moat's water lapping at the feet of its wall and towers standing in it: MoatArt.laps)
+    if(S.flat&&L.moat){yield;for(const q of MoatArt.laps(L,tw,octs,env))this.pieces.push(q)}
     // (its shadow: every tile of wall, and every tower, swept along the light by its height: one mask)
     const sh=S.flat?null:mkc(W*T,W*T,g=>{g.fillStyle='#000';const [sx,sy]=SETTLE_ART.sun,sweep=(x0,y0,x1,y1,z)=>{const dx=z*sx,dy=z*sy;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y0);g.lineTo(x1+dx,y0+dy);g.lineTo(x1+dx,y1+dy);g.lineTo(x0+dx,y1+dy);g.lineTo(x0,y1);g.fill()};
       const path=P=>{g.beginPath();P.forEach((a,i)=>i?g.lineTo(a[0],a[1]):g.moveTo(a[0],a[1]));g.fill()},cast=(P,z)=>{const dx=z*sx,dy=z*sy;path(P);path(P.map(a=>[a[0]+dx,a[1]+dy]));P.forEach((a,i)=>{const b=P[(i+1)%P.length];path([a,b,[b[0]+dx,b[1]+dy],[a[0]+dx,a[1]+dy]])})};
@@ -403,6 +419,10 @@ DefenceArt.octa=(o,env,wall,top,cm,mode,col,dev)=>{const X=SETTLE_ART.octa,r=o.r
       before its whole opening clear of the parapet's foot.
    D5 its front: where its wall runs on south, a walk door centred on that walk (none under a banner); where it looks into the holding, a door at its
       foot, if the ground before it is open and joined to the gates' ways in; toward the country none.
+   D10 (the owner, 2026-12-11: "south tower should not have door frame facing outside or to camera it's ok to have no door frame
+      sprite there. Imagine that it can be access by the side and the back which is completely out of camera sight") blind: a
+      tower whose front looks on the country (its wall not run on south) has no door on any face you see: no landing, no door on
+      a cut toward a cut corner's wall, none on a lookout's hut (SETTLE_ART.door.blind); its doors stand on its sides and back.
    D6 a drum: the same landing, if a whole door fits over its floor (none does at today's sizes: the floor between a drum and
       its corner is at most 0.41 of its radius deep); D7 an octa's doors where its walks go through (DefenceArt.octas).
    D8 every door the octa's size, its frame's look by culture (doorLook), none under a banner.
@@ -436,13 +456,13 @@ DefenceArt.octa=(o,env,wall,top,cm,mode,col,dev)=>{const X=SETTLE_ART.octa,r=o.r
    hut's front; doors: [{side, to, z: its sill's height, x0: its opening's first column, foot(x): its face's ground row at
    column x (tower px; null: none there), land, diag: a cut corner's (J1), band: the walk before it in its
    picture ([x0, x1, y0]), tile: the ground before it ([x, y])}]; miss: the walks with no door, and why ('N', 'drum', 'room',
-   'edge'); z: raised where it must be so its doors' frames stand under its top (its look's head, PX.DEFENCE.body), z0 its
+   'edge', 'hut', 'out': D10); blind: its front on the country (D10); z: raised where it must be so its doors' frames stand under its top (its look's head, PX.DEFENCE.body), z0 its
    own (its shadow's); v: its doors' look (DefenceArt.doorLook), by a hash of its tile, never Math.random; solid(x, y): is plan
    point (x, y) within it (its footprint under its walk: the walls' tiles leave it out of their pictures; a px in from its
    faces, but to its outer column on a landing's side, J3)) */
 DefenceArt.fit=(c,L,ring,gate,S,X)=>{const q=c.q,T=TILE,DR=SETTLE_ART.door,[dw,dh]=DR.size,F=DR.frame,n=c.T/T,P=c.T,w=c.wall,wz=w.z,g=c.out,B=PX.DEFENCE.body[c.row.look]||{},walk=(w.lv||0)>=1,
     sy=c.y+n,cols=[...Array(n).keys()],x0=-g,x1=P+g,y1=P+g,dz=(x,y)=>!!L.zone&&L.zone[y*L.S+x]>0,way=(x,y)=>ring(x,y)&&!gate(x,y)&&!dz(x,y);
-  c.drawn=!Defences.gateEnd(L,q);c.ban=!!c.row.banner&&!!q.gate&&L.gates.some(e=>(e.side==='N'||e.side==='S')&&q.x>=e.x-1&&q.x<=e.x+e.w&&q.y>=e.y&&q.y<e.y+e.h);
+  c.blind=DR.blind!==false&&cols.some(j=>X.out(c.x+j,sy))&&!cols.some(j=>way(c.x+j,sy));c.drawn=!Defences.gateEnd(L,q);c.ban=!!c.row.banner&&!!q.gate&&L.gates.some(e=>(e.side==='N'||e.side==='S')&&q.x>=e.x-1&&q.x<=e.x+e.w&&q.y>=e.y&&q.y<e.y+e.h);
   const k0=g+Math.max(0,Math.min(DR.cut,Math.floor((P-dw-2*F)/2)));c.ways={};c.land={};c.doors=[];c.miss=[];
   if(walk)for(const [k,x] of [['E',c.x+n],['W',c.x-1]]){const js=cols.filter(j=>way(x,c.y+j));if(js.length)c.ways[k]=[js[0]*T,(js[js.length-1]+1)*T]}
   if(walk&&cols.some(j=>way(c.x+j,c.y-1)))c.miss.push('N');
@@ -466,14 +486,14 @@ DefenceArt.fit=(c,L,ring,gate,S,X)=>{const q=c.q,T=TILE,DR=SETTLE_ART.door,[dw,d
   else if(B.inset){c.cut=c.low=[0,0];for(const s of Object.keys(c.ways))c.miss.push(s==='W'||s==='E'?'hut':s);
     // (a lookout: its hut on its walk, its front back from its wall's south parapet (or over its wall run on south), its door there)
     const e=rim(c.x),hy=e&&Object.keys(c.ways).length?P-e.pt-e.ph-2:sw!=null?y1-B.inset:null,a=sw!=null?sw:gx;
-    if(walk&&hy!=null){c.hut=hy;c.miss=c.miss.filter(k=>k!=='hut');c.doors.push({side:'S',to:'walk',z:wz,x0:a,foot:x=>x>=x0+B.inset&&x<x1-B.inset?hy:null,hut:true})}}
+    if(walk&&hy!=null){c.hut=hy;c.miss=c.miss.filter(k=>k!=='hut');if(c.blind)c.miss.push('out');else c.doors.push({side:'S',to:'walk',z:wz,x0:a,foot:x=>x>=x0+B.inset&&x<x1-B.inset?hy:null,hut:true})}}
   else{const want={};
     /* (D4, D9: a landing where a walk comes in from the east or west: its corner a bay cut square over the walk's height, bw wide
        (a door's frame and 2 px each side) and d deep, back to the walk's north edge (its parapet's or rail's inner face; half the
        tower at most), so the walk runs on into it, its north edge the bay's back, its door there; the walk into it at least 4 px
        wide, the floor before the door's opening clear of its parapet's foot (ph + 2 px); none on a cut toward a cut corner's wall) */
     const bw=dw+2*F+2,nrim=(x,y)=>ring(x,y)?0:X.out(x,y)?X.rowAt(x,y+1).thick||2:L.inside(x,y)&&X.rowAt(x,y+1).kerb?2:0;
-    for(const s of Object.keys(c.ways)){const xs=s==='W'?c.x-1:c.x+n,e=rim(xs),y=c.ways[s];if(!e||y[1]<P||fix[s==='W'?0:1]!=null){c.miss.push('edge');continue}
+    for(const s of Object.keys(c.ways)){const xs=s==='W'?c.x-1:c.x+n,e=rim(xs),y=c.ways[s];if(c.blind){c.miss.push('out');continue}if(!e||y[1]<P||fix[s==='W'?0:1]!=null){c.miss.push('edge');continue}
       const d=Math.min(P/2+g,y1-y[0]-nrim(xs,c.y+y[0]/T-1));if(d-e.pt<e.ph+2||d-g-e.pt<4){c.miss.push('edge');continue}want[s]={...e,k:bw,d}}
     // (room on its front over the walk: 2 px at least, a banner's width under a banner, the opening of a door on its walk there)
     const s0=sAt([fix[0]??k0,fix[1]??k0]),fits=(a,b)=>{const lo=x0+a,hi=x1-b;return hi-lo>=2&&(!c.ban||lo<=P/2-5&&hi>=P/2+5)&&(s0==null||sAt([a,b])!=null)},kk=(s,on)=>fix[s==='W'?0:1]??(on&&want[s]?want[s].k:k0),ws=Object.keys(want);
@@ -487,7 +507,7 @@ DefenceArt.fit=(c,L,ring,gate,S,X)=>{const q=c.q,T=TILE,DR=SETTLE_ART.door,[dw,d
     /* (J1: on its cut toward a cut corner's wall, seen (south-west, south-east), a door over that wall's walk if its whole opening
        stands over its floor, clear of its parapet (across: a north corner's on the cut's end on the tower's side, a south one's
        on its end on the front) and of its rail; its frame within the cut) */
-    for(const j of jn){if(!walk)continue;if(j.ci>1){c.miss.push('N');continue}const r=DefenceArt.rowOf(L.def,j.d,L.S),q=DefenceArt.across(r)/2,ki=r.kerb?(r.rail?1.5:1):0,m=(q+T-ki)/2,
+    for(const j of jn){if(!walk)continue;if(c.blind){c.miss.push('out');continue}if(j.ci>1){c.miss.push('N');continue}const r=DefenceArt.rowOf(L.def,j.d,L.S),q=DefenceArt.across(r)/2,ki=r.kerb?(r.rail?1.5:1):0,m=(q+T-ki)/2,
         t=j.d.k<2?m:T-m,a=Math.max(F,Math.min(T-F-dw,Math.round(t-dw/2))),lo=j.d.k<2?a:T-a-dw;
       if(c.ban||lo<q||lo+dw>T-ki){c.miss.push('room');continue}c.doors.push({side:j.ci?'E':'W',to:'walk',z:wz,x0:j.ci?x1-a-dw:x0+a,foot:outline(c.cut),diag:j.d.k})}
     // (D5: its front, on its walk; else at its foot, its face whole there and high enough under its walk or over it)
@@ -568,6 +588,28 @@ const MoatArt={
     const dry=u=>sp.has(u)||!wet.has(u)&&passable(tiles[u])&&L.side(u)>0,a=(N-X.deck)>>1,b=a+X.deck;
     for(const v of sp){const [hx,hy]=L.spot(v),x=hx*T,y=hy*T,on=[dry(v-MW),dry(v+1),dry(v+MW),dry(v-1)];
       if(on[0]||on[2])deck(x+a,on[0]?y-2:y+a,x+b,on[2]?y+N+2:y+b,true);if(on[1]||on[3])deck(on[3]?x-2:x+a,y+a,on[1]?x+N+2:x+b,y+b,false)}
+    return out},
+  /* (the owner, 2026-12-11: "Can we make moat water a bit blend and cover a bit of wall and tower foundation?") its water up the
+     foot of every face it meets, seen from the front: each column whose ground point at a face's foot is the moat's (the map's
+     own water and its lip under the face, TownWall.moats; no bridge's, no gate's way) a few rows of its water over the face,
+     fading up to its waterline, glints along it (SETTLE_ART.moat.lap); a face its wall's outer one (MapPlan#faceOut, a cut
+     corner's aslant), a tower's front (its south corners cut as low, DefenceArt.fit) or an octa's. A piece per run of columns,
+     after the faces it laps (its foot a px past theirs). Plan px; on the map only, where its moat is */
+  laps(L,tw,octs,clim){const X=SETTLE_ART.moat.lap,T=TILE,M=L.moat;if(!X||typeof TownWall==='undefined')return[];const {at,lip}=TownWall.moats(),x0=L.ox*T,y0=L.oy*T,no=new Set(M.bridge.concat(M.span)),
+      [r,g,b]=rgbOf(X.col[clim]||X.col.grass),[fr,fg,fb]=rgbOf(X.glint[0]),h=X.a.length;
+    const wet=(x,y)=>{const gx=x0+x/2,gy=y0+y/2,tx=Math.floor(gx/T),ty=Math.floor(gy/T);if(tx<0||ty<0||tx>=MW||ty>=MH)return false;const v=ty*MW+tx,k=at[v];if(no.has(v)||L.gates.some(q=>x>=q.x*T&&x<(q.x+q.w)*T))return false;
+        if(k===1)return true;const l=k===2&&lip.get(v);return !!l&&l[(Math.floor(gy)-ty*T)*16+Math.floor(gx)-tx*T]===1},
+      front=tw.filter(c=>c.drawn).map(c=>{const P=c.T,o=c.out,X0=c.x*T,Y0=c.y*T,R=P/2+o,k=c.low||[0,0];return(x,y)=>{const u=x-X0+.5,v=y-Y0;if(u<-o||u>P+o||v<-o)return false;
+        if(PX.DEFENCE.body[c.row.look]&&PX.DEFENCE.body[c.row.look].round)return (u-P/2)**2+(v+.5-P/2)**2<R*R;return v<P+o-Math.max(0,k[0]-o-u,u-(P+o-k[1]))}}),
+      solid=(x,y)=>L.faceOut(x+.5,y+.5)<=0||front.some(f=>f(x,y))||octs.some(o=>DefenceArt.inOcta(o,x+.5,y+.5)),foot=new Map();
+    // (each column's foot: the first px south of a face, the moat's)
+    for(const v of M.water.concat(M.fill,L.shut||[],L.open||[])){const [px,py]=L.spot(v);for(let x=px*T;x<px*T+2*T;x++)for(let y=py*T;y<py*T+2*T;y++)if(!foot.has(x)&&wet(x,y)&&!solid(x,y)&&solid(x,y-1))foot.set(x,y)}
+    const xs=[...foot.keys()].sort((a,b)=>a-b),out=[];
+    /* (a run's picture: each column from its foot's row (the face's outline there, so no hard line is left) up its rows, its
+       waterline a px lower by a hash of its column now and then, a glint on it by another) */
+    for(let i=0;i<xs.length;){let j=i;while(j+1<xs.length&&xs[j+1]===xs[j]+1&&j-i<2*T)j++;const run=xs.slice(i,j+1),fs=run.map(x=>foot.get(x)),lo=Math.min(...fs)-h,hi=Math.max(...fs)+1,w=run.length;
+      out.push({img:mkc(w,hi-lo,q=>{const im=q.createImageData(w,hi-lo),d=im.data,px=(y,c,[R,G,B],a)=>{const n=(y*w+c)*4;d[n]=R;d[n+1]=G;d[n+2]=B;d[n+3]=Math.round(a*255)};
+          run.forEach((x,c)=>{const f=fs[c]-lo,n=h-(hs(x,3,11)<X.dip?1:0);for(let k=0;k<n;k++)px(f-k,c,[r,g,b],X.a[k]);if(hs(x,f,7)<X.glint[1])px(f-n+1,c,[fr,fg,fb],X.glint[2])});q.putImageData(im,0,0)}),px:run[0],py:lo,y:hi+.5,part:'lap'});i=j+1}
     return out}
 };
 // (a module with an arch's hole through it, (hx, hy) its corner about the module's tile, plan px: a wall's end before a side gate's doorway)

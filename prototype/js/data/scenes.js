@@ -33,7 +33,8 @@ const SCENE_ZOOM=2;
    height (DefenceArt.walkDoor) and the octa's doorways: size its opening [wide, high] (one for both: the owner, 2026-12-08, "the
    door should have the same size as well"; was 8 by 14 on a square tower), frame its stone's width round it (plan px), cut a
    square tower's front corners cut this far into its wall's walk past its out (px, DefenceArt.fit: on a map tile's tower its
-   front a door and its frame wide), band its iron bands (shares of its height), stone the octa's frame's [arch, sides, edge],
+   front a door and its frame wide), blind none on a tower whose front looks on the country (D10, the owner,
+   2026-12-11: its doors on its sides and back, out of sight), band its iron bands (shares of its height), stone the octa's frame's [arch, sides, edge],
    timber a timber gate's lintel [lintel, posts, edge], wood its planks' [sill, face, seams], iron; its look by a hash of its
    tower's tile (DefenceArt.doorLook): frames each culture's (one of them), looks each frame's arch (round, segment, pointed,
    flat), stone [lit, face, edge], lintel (a px wider and deeper), rune its cuts' glow, keyst its keystone, timber (logs: a
@@ -41,13 +42,25 @@ const SCENE_ZOOM=2;
    (studs on its bands, a grille, a lamp beside it, a step under its sill); moat: a moat's bridges (world/mapplan.js
    MapPlan#ditch; its water is the map's own, world/townwalls.js TownWall.moats): deck a bridge's width for a way a tile wide (plan
    px; a map tile 32, each tile more of its way a tile wider), over how far it runs in under its wall's face, bank how far onto
-   the bank past its water, plank its boards, their seams and its rails, post its posts' colour (a post each side at its bank) */
-const SETTLE_ART={fade:.35,sentry:.07,crest:6,back:3,strip:4,cren:[5,2,9],octa:{r:24,min:7,mid:11,cut:9,pocket:.55},earth:{town:.42,country:.78},tree:[32,20],sun:[.6,.15],pass:{floor:[.24,.08],veil:.12,side:.14},gap:2,lintel:6,door:{size:[10,18],frame:2,cut:9,band:[.3,.7],stone:['#c9c2b4','#b4ad9f','#5e5850'],timber:['#8a6640','#6e5034','#3a2818'],wood:['#3e2a1a','#6b4a2e','#57391f'],iron:'#3a3a42',
+   the bank past its water, plank its boards, their seams and its rails, post its posts' colour (a post each side at its bank); lap its water up the foot of
+   the faces it meets (MoatArt.laps; the owner, 2026-12-11): a its rows' alphas from the foot's row up, dip the share of its columns
+   whose waterline is a px lower, col its water's colour by climate (its shallows on the map, measured off it), glint [colour, the
+   share of its waterline's px a glint, their alpha] */
+/* SETTLE_ART.dress: a wall's dressing by its holding's climate (DefenceArt.dress; the owner, 2026-12-11: "can we add snow or some
+   kind of effect to those wall to fit with its biome"): ramp its colours, light to deep (the frost's the buildings' snow,
+   engine/model.js); top, floor: its tops' and its walk's share dressed in blocks of block px, deep tones deeper (a trodden walk);
+   lip the share of a face's row under a dressed top (its edge hanging over); foot: its faces' foot, lo to hi px high, a column's
+   height eased over blk px, its ramp or tint's colour to a alpha at the ground; skip the materials it leaves bare */
+const WALL_DRESS={
+  frost:{ramp:['#fbfcff','#e0e8f2','#b4c2d8','#8494b6'],top:{share:1,block:1},floor:{share:1,block:1,deep:1},lip:.55,foot:{lo:1,hi:6,blk:9},skip:['iron','ember','water']},
+  swamp:{ramp:['#7e8c4a','#5e6e36','#46562a','#33401f'],top:{share:.3,block:3},lip:.35,foot:{lo:4,hi:12,blk:7,tint:'#34401f',a:.75},skip:['iron','ember','water']},
+  desert:{ramp:['#ecd29a','#d6b678','#b8955c','#8e7048'],floor:{share:.45,block:3},foot:{lo:0,hi:4,blk:8},skip:['iron','ember','water']}};
+const SETTLE_ART={dress:WALL_DRESS,fade:.35,sentry:.07,crest:6,back:3,strip:4,cren:[5,2,9],octa:{r:24,min:7,mid:11,cut:9,pocket:.55},earth:{town:.42,country:.78},tree:[32,20],sun:[.6,.15],pass:{floor:[.24,.08],veil:.12,side:.14},gap:2,lintel:6,door:{size:[10,18],frame:2,cut:9,blind:true,band:[.3,.7],stone:['#c9c2b4','#b4ad9f','#5e5850'],timber:['#8a6640','#6e5034','#3a2818'],wood:['#3e2a1a','#6b4a2e','#57391f'],iron:'#3a3a42',
     frames:{vale:['round'],league:['segment'],sylvan:['pointed'],karn:['lintel','rune'],ashgor:['timber']},
     looks:{round:{arch:'round',stone:['#c9c2b4','#b4ad9f','#5e5850'],keyst:'#e2dccf'},segment:{arch:'segment',stone:['#f4f0e8','#dcd6ca','#7c776c'],keyst:'#4f9c94'},
       pointed:{arch:'pointed',stone:['#e6eee2','#c9d6c5','#64735e']},lintel:{arch:'flat',stone:['#a2a4ac','#80828c','#3c3e46'],lintel:true},
       rune:{arch:'flat',stone:['#a2a4ac','#80828c','#3c3e46'],lintel:true,rune:'#7fe0d6'},timber:{arch:'flat',stone:['#8a6640','#6e5034','#3a2818'],lintel:true,timber:true}},
-    state:{shut:.45,leaf:.3,open:.25},touch:{studs:.4,grille:.3,lamp:.25,step:.35}},moat:{deck:20,over:14,bank:8,plank:['#8f6c45','#6d5133','#523b24'],post:'#3e2c1a'}};
+    state:{shut:.45,leaf:.3,open:.25},touch:{studs:.4,grille:.3,lamp:.25,step:.35}},moat:{lap:{a:[.9,.8,.6,.4,.2],dip:.3,col:{grass:'#5888a2',swamp:'#5888a2',desert:'#5888a2',frost:'#c8dcec'},glint:['#e8f2f6',.4,.55]},deck:20,over:14,bank:8,plank:['#8f6c45','#6d5133','#523b24'],post:'#3e2c1a'}};
 /* a plan's shape (scene/trace.js; doc/FORTIFICATIONS_DESIGN.md §5). TRACE.round: how square a round plan is (2 a circle); size: a
    walled shape's core, a share of its kind's (a yard is tight); mid: a tower at a side's middle stands that many tiles clear of the others.
    SETTLEMENT.trace: the shape by kind (any), and a culture's own for a kind; none: the cut square. streets: a shape's ways (none: the
