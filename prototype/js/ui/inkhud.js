@@ -16,6 +16,8 @@
 const INK={on:true,seed:7,
   frame:{px:512,slice:176,band:40,gilt:['#f4da94','#d6a84e','#a87a30'],edge:'#7d5824',rust:['rgba(146,74,26,.68)','rgba(98,50,18,.6)','rgba(112,128,80,.34)'],spots:0,pits:500,pit:['rgba(120,80,28,.22)','rgba(255,242,196,.3)']},
   ring:{px:96,band:5},rim:{share:.075},gap:6,dayLap:-6,
+  // (what Back to me and the Legend keep off, over the map's top half: InkHud#placeCam)
+  cam:{near:'.ink-hero,#qtrack,.ink-dial,.ink-day,#underway,.campaign-mobile-survey,.campaign-survey,#stats,.hint'},
   dial:{rim:.0375,band:.078,stars:14,line:'#e2bd68',star:'#f4ecd0',
     sky:[[0,'#e48a52'],[.08,'#eeb86a'],[.25,'#f5dc8e'],[.42,'#eeb86a'],[.5,'#d9774a'],[.56,'#4a3e66'],[.63,'#25305a'],[.87,'#1d2748'],[.95,'#3d3a63'],[1,'#e48a52']]}};
 // (a small seeded stream for the art, so the gold's grain lies the same way each time: never the game's dice)
@@ -123,7 +125,8 @@ class InkHud{
   }
   // where its parts stand, by what they hang from: the tracker and the party's details under the card, however tall it stands; the dial
   // and the day on and under the minimap. Each only once what it is measured by is laid out (a part hidden measures 0: kept as it was)
-  place(){if(this.hero.hidden)return;const m=window.campaignHud?.mobileMini;
+  place(){this.placeIn();this.placeCam()}
+  placeIn(){if(this.hero.hidden)return;const m=window.campaignHud?.mobileMini;
     const hh=this.hero.offsetHeight;if(hh)this.screen.style.setProperty('--ink-hero-h',hh+'px');
     if(!m||m.hidden)return;this.lay.watch(m);
     const host=m.parentNode,r=boxIn(m,host);if(!r.width)return;
@@ -139,5 +142,15 @@ class InkHud{
     const uw=document.getElementById('underway'),below=boxIn(uw&&!uw.hidden?uw:this.day,host).bottom;
     this.screen.style.setProperty('--ink-side-top',below+INK.gap+'px');
   }
+  /* Back to me and the Legend (world/worldcamera.js WorldCamera#button, Ashmark.html #camBar): over the map's top middle (style.css
+     .cambar) where that is clear; where it lies on a panel (a phone held upright, the owner, 2026-12-11: "Ui seems bug here": on the
+     tracker and the dial), under the left column's panels, else under all those over its middle. Kept off INK.cam.near's, as shown */
+  placeCam(){const b=document.getElementById('camBar');if(!b)return;this.lay.watch(b);const s=b.style;s.left=s.top=s.transform='';if(b.hidden||!shownBox(b)||!b.offsetParent)return;
+    const host=b.offsetParent,g=INK.gap,H=host.clientHeight,W=host.clientWidth,r0=boxIn(b,host),w=r0.width,h=r0.height,
+      ps=[...host.querySelectorAll(INK.cam.near)].filter(e=>shownBox(e)&&getComputedStyle(e).visibility!=='hidden').map(e=>boxIn(e,host)).filter(p=>p.top<H/2),
+      hit=(x,y)=>ps.some(p=>x<p.right&&x+w>p.left&&y<p.bottom&&y+h>p.top),under=x=>Math.max(0,...ps.filter(p=>x<p.right&&x+w>p.left).map(p=>p.bottom))+g;
+    if(!hit(r0.left,r0.top))return;
+    const x0=Math.min(...ps.map(p=>p.left),r0.left),xc=Math.round((W-w)/2),[x,y]=!hit(x0,under(x0))?[x0,under(x0)]:[xc,under(xc)];
+    s.left=x+'px';s.top=y+'px';s.transform='none'}
 }
 window.inkHud=document.getElementById('screen')?new InkHud(document.getElementById('screen')):null;

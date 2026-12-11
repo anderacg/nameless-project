@@ -8,7 +8,7 @@ Kit.suite(({ok,info})=>{
  const t=T,G=t.G,ash=t.townBy('Ashford');Kit.begin('soldier',1);Kit.clear();Kit.world({encCool:1e9});Kit.goTo(ash.x+120,ash.y+90);G.mode='world';G.modal=false;
  const scr=document.getElementById('screen'),was=t.trackFold.all;scr.dataset.mode='world';
  window.requestAnimationFrame=()=>0;t.frame();const hud=()=>{t.updateHUD(true);t.questTrackHUD();t.inkHud?.place();t.quickBar.place()},R=e=>e.getBoundingClientRect();
- const SEL='.ink-hero,.ink-day,.ink-dial,.campaign-mobile-survey,#qtrack .qt-list,#qtrack .qt-pop,#qtrack .qt-survival,#quickbar .qb-btn,.mwh-dock>div,#worldSpeedChoices,#worldMapChoices,#stats,.lgroup';
+ const SEL='.ink-hero,.ink-day,.ink-dial,.campaign-mobile-survey,#qtrack .qt-list,#qtrack .qt-pop,#qtrack .qt-survival,#quickbar .qb-btn,.mwh-dock>div,#worldSpeedChoices,#worldMapChoices,#stats,.lgroup,#camBar';
  // (the dial is laid over the minimap's rim on purpose)
  const MEANT=[['ink-dial','campaign-mobile-survey']];
  const check=what=>{const c=Kit.overlaps(SEL,MEANT);ok(c.n>=5&&!c.out.length,what+': '+c.n+' panels, none on another'+(c.out.length?' ('+c.out.join('; ')+')':''))};
@@ -27,6 +27,15 @@ Kit.suite(({ok,info})=>{
   click('mapToggle');check('the map drawer open');window.mobileWorldHud.close();hud();
   document.querySelector('.ink-hero').click();hud();ok(scr.classList.contains('party-open'),'the card opens the party\'s details');check('the party\'s details open');
   document.querySelector('.ink-hero').click();hud();check('closed again');
+  // ---- Back to me over the map (the owner, 2026-12-11, a phone held upright: "Ui seems bug here", over the tracker and the dial;
+  //      ui/inkhud.js InkHud#placeCam): clear of every panel; with a panel in its way it goes under the panels at the top
+  {const M=t.MapCam,SZ=t.STRATEGIC_ZOOM,b=document.getElementById('camBar'),x=document.createElement('div'),near=t.INK.cam.near;try{SZ.force=true;M.loose();M.button();hud();
+    ok(!b.hidden&&t.shownBox(b),'Back to me shown while the view is off your band');check('Back to me up');
+    const host=b.offsetParent,r=t.boxIn(b,host);t.INK.cam.near+=',.hl-block';x.className='hl-block';Object.assign(x.style,{position:'absolute',display:'block',left:(r.left-10)+'px',top:(r.top-4)+'px',width:(r.width+20)+'px',height:(r.height+8)+'px'});host.appendChild(x);
+    t.inkHud.place();const r2=t.boxIn(b,host),rx=t.boxIn(x,host);
+    ok(rx.bottom>0&&r2.top>=rx.bottom,'a panel in its way: Back to me put under it (top '+Math.round(r2.top)+', the panel\'s foot '+Math.round(rx.bottom)+')');
+  }finally{x.remove();t.INK.cam.near=near;SZ.force=false;M.free=false;M.homing=false;M.button();hud()}
+   ok(b.hidden&&!b.style.top,'home again: Back to me put away, in its own place')}
   // ---- the survival card (the owner, 2026-12-05, its two buttons hung out past it on a phone: "Fix this button"): all of it in the card,
   // its buttons under its words, the close at its corner (ink-hud.css .qt-survival; it was laid on a new quest's one-line grid)
   {const S=t.survivalGuide,was=S.offer;try{for(const need of ['water','food']){S.offer={need,goal:{name:'Westbury well',x:t.P.x+64,y:t.P.y-64},until:performance.now()/1000+600};hud();
