@@ -74,7 +74,7 @@ function* tgCorners(P,X,Y,w,HE,r){
   const T=WORLD_TERRAIN,TG=TILE_GROUND,LV=WM.lv||(WM.lv=reliefOf(WM)),LH=landHeight(WM),WY=waysOf(P),Rv=WM.river,TS=16;
   const ow=ti=>tiles[ti]===T_WATER&&(!(Rv[ti]&3)||WY.mouth[ti]),tAt=(tx,ty)=>Math.max(0,Math.min(MH-1,ty))*MW+Math.max(0,Math.min(MW-1,tx));
   // (a wide river's tiles (two tiles or more: its water the tiles', its banks smooth, as terrainChunk's), kept with the ways)
-  if(!WY.WR){const A=WY.WR=new Uint8Array(MW*MH),B=WY.WRN=new Uint8Array(MW*MH);for(let i=0;i<MW*MH;i++)A[i]=tiles[i]===T_WATER&&(Rv[i]&3)>=2&&!WY.mouth[i]?1:0;
+  if(!WY.WR){const A=WY.WR=new Uint8Array(MW*MH),B=WY.WRN=new Uint8Array(MW*MH);for(let i=0;i<MW*MH;i++)A[i]=tiles[i]===T_WATER&&riverWide(i)&&!WY.mouth[i]?1:0;
     for(let i=0;i<MW*MH;i++){if(!A[i])continue;const x=i%MW,y=(i-x)/MW;for(let b=-3;b<=3;b++)for(let a=-3;a<=3;a++){const u=x+a,v=y+b;if(u>=0&&v>=0&&u<MW&&v<MH)B[v*MW+u]=1}}}
   // (a moat's water too (world/townwalls.js TownWall.moats, MA 1), no beach its own: its banks earthen as a wide river's; at a corner
   //  with its water and none within its walls, its line's tiles (MA 2) water too, so it comes to its wall's foot (atlasChunk: lip);

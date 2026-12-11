@@ -1229,7 +1229,16 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  coarse pictures are the same, pixel for pixel; 904 of the 3168 finer ones (each type, culture, facing, seeds 0-5) changed, each by
 //  its top. W6 c2f215bc to 98d357d4: the three views, by day and night (45329291 584b758c d1a53a11 2433e65e cfbc6dde 7a0cf6e3 to
 //  867d7a2b 51181a28 205b60e8 147daede cfbc6dde 7a0cf6e3: the third spot shows no house that stood tall). W1-W5, W7, W8 and B2 held)
-const EXPECT={W1:'13b6df1c',W2:'109e61c2',W3:'45a784a2',W4:'4d2437f5',W5:'755c2a35',W6:'98d357d4',W7:'9b3e3b31',W8:'f5754f03',B2:'2e75cfcd'};
+// (W5 and W6 re-recorded 2026-12-11, on purpose: the owner, "Recheck weird rivers draw on the map". A stream (a one-tile river) was
+//  drawn as a pale band and still water and wide rivers as deep tiles: where a stream ran into the sea or a lake its band was cut
+//  square against the still water and the sea's beach drawn across its mouth (10 of seed 1's 14 such mouths stepped more than 32
+//  of 255 in 3 px, now 1), and a stream run along a wide river a tile from it was a band of its own beside it, a sliver of land
+//  between (77 such tiles). Now such a tile is the wide river's water (gfx/worldways.js riverWide, gfx/tileground.js), a stream's band
+//  is water to the shallows and its colour eases into still water's and a wide river's (gfx/tileatlas.js BD, DRW). Each value:
+//  W5 755c2a35 to 1dfeaba7: the painted world (its water where streams meet still water or a wide river); W6 98d357d4 to d17efa43:
+//  the three views (867d7a2b 51181a28 205b60e8 147daede cfbc6dde 7a0cf6e3 to 67fdaebe 88ccfaa1 5b8f21a7 2dd3e069 cfbc6dde 7a0cf6e3:
+//  the first two spots, each by a stream or a river's bank; the third has none in view). W1-W4, W7, W8 and B2 held: the drawing only)
+const EXPECT={W1:'13b6df1c',W2:'109e61c2',W3:'45a784a2',W4:'4d2437f5',W5:'1dfeaba7',W6:'d17efa43',W7:'9b3e3b31',W8:'f5754f03',B2:'2e75cfcd'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold
