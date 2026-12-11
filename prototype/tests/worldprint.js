@@ -1223,7 +1223,13 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  - B2 7007c69b to 2e75cfcd: the saves (as W7);
 //  W2 and the five sums held (the generator's own world). Checked: with world/lots.js and world/ringroads.js as at 5796f35 all
 //  sixteen are as recorded there. Measured twice, the same)
-const EXPECT={W1:'13b6df1c',W2:'109e61c2',W3:'45a784a2',W4:'4d2437f5',W5:'755c2a35',W6:'c2f215bc',W7:'9b3e3b31',W8:'f5754f03',B2:'2e75cfcd'};
+// (W6 re-recorded 2026-12-11, on purpose: the owner, "Why house roof look like this? Shouldnt it shape like ^": a model drawn finer
+//  (detail 2, the map's) was laid out on a buffer sized by its coarse cell, and what stood above that ran off it: a gable to the front
+//  cut flat at its back eaves, a spire's finial, a chimney's cap (engine/model.js render, now sized by the cell at its detail). The
+//  coarse pictures are the same, pixel for pixel; 904 of the 3168 finer ones (each type, culture, facing, seeds 0-5) changed, each by
+//  its top. W6 c2f215bc to 98d357d4: the three views, by day and night (45329291 584b758c d1a53a11 2433e65e cfbc6dde 7a0cf6e3 to
+//  867d7a2b 51181a28 205b60e8 147daede cfbc6dde 7a0cf6e3: the third spot shows no house that stood tall). W1-W5, W7, W8 and B2 held)
+const EXPECT={W1:'13b6df1c',W2:'109e61c2',W3:'45a784a2',W4:'4d2437f5',W5:'755c2a35',W6:'98d357d4',W7:'9b3e3b31',W8:'f5754f03',B2:'2e75cfcd'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold

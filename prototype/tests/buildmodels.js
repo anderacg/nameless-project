@@ -414,5 +414,14 @@ try{
    ok(on[0]>0&&on[1]>0&&off[0]===0,'a window set into its wall: '+on[0]+' px of its glass in the shade of its lintel and jamb, '+on[1]+' its glint (off: '+off[0]+' in the shade)');
    const a=rgb(mk('smithy',3,false,true)),b=rgb(mk('smithy',3,false,false));let dk=0,lt=0;for(let i=0;i<a.length;i+=4){const s=a[i]+a[i+1]+a[i+2]-b[i]-b[i+1]-b[i+2];if(s<0)dk++;else if(s>0)lt++}
    ok(dk>8&&!lt,'a smithy shades itself: '+dk+' px a tone deeper where its chimney stands in the light\'s way, none lighter')}
+  // (the owner, 2026-12-11, a townhouse's front gable cut flat on the map: "Why house roof look like this? Shouldnt it shape like ^".
+  // A model drawn finer (detail 2, the map's) was laid out on a buffer sized by its coarse cell, and what stood above it ran off:
+  // engine/model.js render, now sized by the cell at its detail.) A gable to the front comes to its peak: the top three rows of the
+  // finer picture no wider than a quarter of its widest (cut flat, 26 px of 38 to 48)
+  {const top=c=>{const x=c.getContext('2d').getImageData(0,0,c.width,c.height).data,run=y=>{let m=0,k=0;for(let i=0;i<c.width;i++){k=x[(y*c.width+i)*4+3]?k+1:0;m=Math.max(m,k)}return m};
+     let y0=0;while(y0<c.height&&!run(y0))y0++;let W=0;for(let y=y0;y<c.height;y++)W=Math.max(W,run(y));return[Math.max(run(y0),run(y0+1),run(y0+2)),W]},bad=[];let n=0,t0=0;
+   for(let seed=0;seed<12;seed++){const sp={type:'townhouse',culture:'vale',seed,yaw:0,env:'grass'},f=PX.buildingModelSpec(sp).parts.find(q=>q.k==='roof'&&q.on==='h');if(f.axis!=='v')continue;
+     const [t,W]=top(PX.buildingModel(Object.assign({detail:2},sp)).img);n++;t0=Math.max(t0,t);if(t>W/4)bad.push(seed+': '+t+' of '+W)}
+   ok(n>=4&&!bad.length,n+' townhouses, their gable to the front, drawn finer come to a peak (their top at most '+t0+' px wide)'+(bad.length?' (cut flat: '+bad.join('; ')+')':''))}
 }catch(e){o.push('EXC '+e.message+'\n'+e.stack)}
 const d=document.createElement('pre');d.id='OUT';d.textContent=o.join('\n');document.body.appendChild(d)};
