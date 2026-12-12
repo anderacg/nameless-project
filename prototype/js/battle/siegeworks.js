@@ -22,11 +22,12 @@ const SIEGE_TOWN={earth:{grass:['#8d7c5a','#7d6c4c','#9c8a66'],swamp:['#6e6248',
    on the walk within reach px of a ladder's top, none of yours up there and one of yours on it or at its foot, they throw it down by
    odds each look s, those of yours on it falling (hurt by fall); its row's face sheer till your foot stand within foot px of its foot
    for raise s. pitch: while the ram works the gate's defenders pour pitch (a palisade's, stones) on its crew within r px of the gate,
-   every every s (the first after first), each man hurt by hurt. mantlet: your camp's n wooden mantlets stand out px from the wall, gap
+   every every s (the first after first), each man hurt by hurt; mach: over a gate with machicolations (its row's mach,
+   data/defences.js; doc/CASTLE_PARTS_DESIGN.md §3.2) it reaches r px and hurts hurt times as much. mantlet: your camp's n wooden mantlets stand out px from the wall, gap
    px apart (gate: the ram's gate's); a man of yours behind one (within back px of it, half px of its middle) takes cover of the harm of
    a shot from the wall's side. flag: the lord's standard in the holding's court, its court px about it kept clear; held by yours alone
    within r px of it for hold s (lost again at decay a second while theirs alone stand there), it is taken and every defender breaks */
-const SIEGE_FIGHT={flag:{on:true,court:62,r:44,hold:8,decay:.5,k:2},ladder:{on:true,look:1.2,reach:26,odds:.3,foot:34,raise:5,fall:[10,20]},pitch:{on:true,every:[8,11],first:[4,6],hurt:[6,12],r:28},
+const SIEGE_FIGHT={flag:{on:true,court:62,r:44,hold:8,decay:.5,k:2},ladder:{on:true,look:1.2,reach:26,odds:.3,foot:34,raise:5,fall:[10,20]},pitch:{on:true,every:[8,11],first:[4,6],hurt:[6,12],r:28,mach:{r:36,hurt:1.5}},
   mantlet:{on:true,n:[3,5],out:60,gap:70,gate:40,back:20,half:12,cover:.5}};
 const sRand=([a,b])=>a+Math.random()*(b-a);// (a draw between a and b: the battle's, Math.random)
 /* ---------- the rules of a wall under assault, whatever its shape (doc/HOLDING_VARIANTS_DESIGN.md §6: the wall's rules "asked of
@@ -86,8 +87,8 @@ class WallRules{
   // (pitch on the ram's crew (SIEGE_FIGHT.pitch): a gate shut, the ram at work on it, a defender standing)
   pitchStep(dt){const D=SIEGE_FIGHT.pitch,k=this.k;if(!D.on||!this.ram||!B)return;
     for(const g of this.gates){if(g.open||B.t-(g.ramT??-9)>.5)continue;if(g.pitchCool==null)g.pitchCool=sRand(D.first);if((g.pitchCool-=dt)>0)continue;g.pitchCool=sRand(D.every);
-      if(!B.units.some(u=>u.team!==0&&u.hp>0&&!u.rout&&!u.left))continue;g.pitchT=B.t;
-      for(const u of B.units)if(u.team===0&&u.hp>0&&!u.left&&WallRules.before(g,u,D.r*k,4*k,g.half+6*k))this.hurt(u,sRand(D.hurt));
+      if(!B.units.some(u=>u.team!==0&&u.hp>0&&!u.rout&&!u.left))continue;g.pitchT=B.t;const M=g.mach&&D.mach,r=M?M.r:D.r,x=M?M.hurt:1;
+      for(const u of B.units)if(u.team===0&&u.hp>0&&!u.left&&WallRules.before(g,u,r*k,4*k,g.half+6*k))this.hurt(u,sRand(D.hurt)*x);
       const stake=this.kind==='stake';if(typeof vfx==='function')for(let i=0;i<8;i++){const o=(6+Math.random()*14)*k,a=(Math.random()-.5)*2*g.half;vfx({k:'dust',x:g.x+g.nx*o-g.ny*a,y:g.y+g.ny*o-g.nx*a,vx:(Math.random()-.5)*20,vy:-18-Math.random()*16,r:2,grow:7,life:1.1,col:stake?'150,130,100':'200,200,196'})}
       if(typeof sfxAt==='function')sfxAt('hit',g.x,g.y,{vol:.5});B.floats.push({x:g.x+g.nx*14*k,y:g.y+g.ny*14*k-Math.abs(g.nx)*g.half-10*k,t:stake?'Stones!':'Pitch!',life:.9,c:'#ffb070'})}}
   // (where your engines aim: the section you set (its click, aimAt), else the weakest standing, the nearest the gate of those)

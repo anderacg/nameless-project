@@ -121,7 +121,8 @@ const CASTLE_PLANS={on:true,use:{fort:['A','B','C','E','F'],castle:['A','B','C',
   cover:{on:true,reach:4,wide:3,share:.3,fall:2,last:300,roads:true},
   slot:{off:3,wall:1,wide:4,ring:3},
   /* (step 4, a castle's keep in its own walled ward: on false, no wall of its own, its ways as before; keep: its keep's
-     picture, times its lot's size, 1 as before; way: its ways worn, a tile's reach (px) and how much) */
-  inner:{on:true,keep:1.5,way:[7,.8]},
+     picture, times its lot's size, 1 as before; way: its ways worn, a tile's reach (px) and how much; rise: its wall drawn this
+     much higher than its curtain, its towers with it (px; doc/CASTLE_PARTS_DESIGN.md §3.2, the references' inner curtain a level up) */
+  inner:{on:true,keep:1.5,way:[7,.8],rise:4},
   gate:{corner:3,out:2,fore:3},
   street:{reach:5,most:[4,40]}};

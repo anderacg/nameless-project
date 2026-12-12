@@ -35,7 +35,9 @@ class Defences{
   // (a gate's tower south of an east or west gate: no tower is drawn there, the wall's end stands over the gate's way
   // (gfx/scenedraw.js DefenceArt), so no one stands on a tower's top there (battle/ringworks.js))
   static gateEnd(L,q){return !!q.gate&&L.gates.some(g=>(g.side==='W'||g.side==='E')&&q.y===g.y+g.h&&q.x>=g.x&&q.x<g.x+g.w)}
-  constructor(lay,wall,cul){this.lay=lay;this.wall=wall;this.cul=cul||'vale'}
+  // (rise: its wall drawn this much higher than its rows say, an inner ward's over its curtain (CASTLE_PLANS.inner.rise), its towers
+  // and gates with it as they stand on its walk)
+  constructor(lay,wall,cul,rise){this.lay=lay;this.wall=wall;this.cul=cul||'vale';this.rise=rise|0}
   // (its pieces of a type of their own: its holding's def, {a piece's name: its type}; saved with it (world/holding.js). ownKey:
   // for what is kept by its look)
   get own(){const t=this.lay.t;return t&&t.def||null}
@@ -48,8 +50,10 @@ class Defences{
   // wall level gives: a tower's by its place on the ring, a great road's gate's)
   type(p){const B=DEFENCES.base,w=this.wall,d=this.own,own=d&&d[p.name];if(own&&DEFENCES[p.k][own])return own;
     return p.k==='tower'?(p.great?B.great:B.at[p.place]||B.tower)[w]:p.k==='gate'?p.of.postern&&B.postern[w]||p.of.road&&B.road[w]||B.gate[w]:B.wall[w]}
-  row(p){return Defences.styled(this.cul,p.k,this.type(p))}
+  row(p){const r=Defences.styled(this.cul,p.k,this.type(p));return p.k==='wall'?this.up(r):r}
   // (the wall a piece stands in: a stretch's own row; a tower's or a gate's, the stretches' it joins: all its wall level's till one differs)
-  wallRow(p){return p.k==='wall'?this.row(p):Defences.styled(this.cul,'wall',DEFENCES.base.wall[this.wall])}
+  wallRow(p){return p.k==='wall'?this.row(p):this.up(Defences.styled(this.cul,'wall',DEFENCES.base.wall[this.wall]))}
+  // (a wall's row risen by its rise, kept with the rest)
+  up(r){const d=this.rise,K=Defences.rows;if(!d||!r||!r.z)return r;const key=r.key+'^'+d;if(!K.has('wall'+key))K.set('wall'+key,Object.assign({},r,{z:r.z+d,key}));return K.get('wall'+key)}
 }
 Defences.rows=new Map();

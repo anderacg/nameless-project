@@ -131,6 +131,6 @@ class WardLayout{
       rim:{x0:I.rim.x0-dx,y0:I.rim.y0-dy,x1:I.rim.x1-dx,y1:I.rim.y1-dy},towers:I.towers.map(q=>({...q,x:q.x-dx,y:q.y-dy})),gates:I.gates.map(sh),
       diags:I.diags.map(d=>({...d,x:d.x-dx,y:d.y-dy})),caps:I.caps.map(c=>({...c,x:c.x-dx,y:c.y-dy})),joins:I.joins.map(here).filter(i=>i>=0),inside:(x,y)=>I.inside(x+dx,y+dy)});
     for(let j=0;j<P*P;j++){const i=here(j);if(i<0)continue;this.ring[i]=I.ring[j];this.fore[i]=I.fore[j];this.block[i]=I.block[j];this.zone[i]=I.zone[j];if(I.host[j]>=0)this.host[i]=here(I.host[j])}
-    Defences.cut(this);this.def=new Defences(this,this.wall,this.cul)}
+    Defences.cut(this);this.def=new Defences(this,this.wall,this.cul,I.def.rise)}
   wet(x,y){return this.of.wet(x,y)}
 }
