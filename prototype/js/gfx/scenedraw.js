@@ -57,12 +57,13 @@ function sceneLand(c,S){const L=S.lay;if(!L||(L.liftAt(0,0),!L.lifts))return{cv:
   let top=0;for(const v of L.lifts.v)top=Math.max(top,Math.ceil(v));const N=H+top,out=new ImageData(W,N),d=out.data,
     rgb=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)],E=rgb((SIEGE_TOWN.earth[S.clim]||SIEGE_TOWN.earth.grass)[1]),St=F.stone.map((v,k)=>v*(1-F.mix)+E[k]*F.mix),
     stone=S.wall>=2,RG=L.ring,SW=L.S,revet=(x,y)=>{if(!stone)return false;const tx=x>>4,ty=y>>4;for(let j=ty-1;j<=ty+1;j++)for(let i=tx-1;i<=tx+1;i++)if(i>=0&&j>=0&&i<SW&&j<SW&&RG[j*SW+i])return true;return false},
-    put=(r,q,k)=>{const o=(r*W+x0)*4;d[o]=s[q]*k;d[o+1]=s[q+1]*k;d[o+2]=s[q+2]*k;d[o+3]=s[q+3]};let x0=0;
+    s32=new Uint32Array(s.buffer,s.byteOffset,W*H),d32=new Uint32Array(d.buffer,d.byteOffset,W*N),
+    put=(r,q,k)=>{if(k>=1){d32[r*W+x0]=s32[q>>2];return}const o=(r*W+x0)*4;d[o]=s[q]*k;d[o+1]=s[q+1]*k;d[o+2]=s[q+2]*k;d[o+3]=s[q+3]};let x0=0;
   for(let x=0;x<W;x++){x0=x;for(let y=0;y<=H;y++)lz[y]=L.liftAt(x+.5,y+.5);let prev=-1,first=-1,py=0;
     for(let y=0;y<H;y++){const t=y+top-Math.round(lz[y]),q=(y*W+x)*4,k=1-F.slope*clamp(lz[y]-lz[y+1],0,1.5);if(t>=N){prev=t;continue}
       if(prev>=0&&t-prev>2){const n=t-prev-1,rv=revet(x,py);// (a drop: its face, n px; a step of a px or two only stretched)
-        for(let j=1;j<=n;j++){const r=prev+j;if(r<0||r>=N)continue;const u=(j-1)/Math.max(1,n-1),sh=j===1?F.lip:1-(1-F.foot)*u,o=(r*W+x)*4;let c=E;
-          if(rv){const row=Math.floor((j-1)/F.course),o2=row&1?F.block>>1:0,joint=(j-1)%F.course===0||(x+o2)%F.block===0,tone=.92+hs(Math.floor((x+o2)/F.block),row+py,S.seed|0)*.16;c=joint?St.map(v=>v*.62):St.map(v=>v*tone)}
+        for(let j=1;j<=n;j++){const r=prev+j;if(r<0||r>=N)continue;const u=(j-1)/Math.max(1,n-1),o=(r*W+x)*4;let c=E,sh=j===1?F.lip:1-(1-F.foot)*u;
+          if(rv){const row=Math.floor((j-1)/F.course),o2=row&1?F.block>>1:0,joint=(j-1)%F.course===0||(x+o2)%F.block===0;c=St;sh*=joint?.62:.92+hs(Math.floor((x+o2)/F.block),row+py,S.seed|0)*.16}
           d[o]=c[0]*sh;d[o+1]=c[1]*sh;d[o+2]=c[2]*sh;d[o+3]=255}}
       else if(prev>=0)for(let r=Math.max(0,prev+1);r<t&&r<N;r++)put(r,q,k);
       if(t>=0){put(t,q,k);if(first<0)first=t}prev=t;py=y}

@@ -13,11 +13,11 @@ Kit.suite(({ok})=>{
  a.inside=home.name;b.inside=home.name;G.town={ref:home,tab:'hall'};G.mode='town';t.renderTown();
  ok(Kit.text().includes('???')&&!Kit.text().includes(name)&&!Kit.text().includes(b.name)&&!K.knowsLord(a),'hall cards mask their names without granting knowledge');
  const overview=t.townOverview(home);ok(overview.includes('???')&&!overview.includes(name)&&!overview.includes(b.name),'the holding overview masks lords inside');
- // Actual map drawing must mask court labels as well as HTML surfaces.
+ // Actual map drawing must not show a court's names: the holding's bar shows a crown for each lord inside (gfx/structures.js holdingPlaque), no name.
  a.inside=home.name;a.x=home.x;a.y=home.y;P.x=home.x;P.y=home.y;const oldTxt=window.txt,labels=[];
  window.txt=(s,...args)=>{labels.push(String(s));return oldTxt(s,...args)};
  try{t.drawWorld()}finally{window.txt=oldTxt}
- ok(labels.some(s=>s.includes('???'))&&labels.every(s=>!s.includes(name)&&!s.includes(b.name))&&!K.knowsLord(a),'world-map court labels display ??? and drawing does not discover names');
+ ok(t.lordsInside(home).includes(a)&&labels.every(s=>!s.includes(name)&&!s.includes(b.name))&&!K.knowsLord(a),'the world map shows a court as crowns, never its names, and drawing does not discover them');
  // Town streets use the same placeholder for NPC labels and Talk prompts.
  t.enterScene(home);const street=G.scene;Kit.key('KeyP','p');ok(G.mode==='scene'&&G.scene===street&&!document.getElementById('people'),'P has no People menu in the streets');
  const npc=G.scene.npcs.find(n=>n.lord===a.id);labels.length=0;
