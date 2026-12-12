@@ -22,7 +22,7 @@
    longer side (east-west or north-south), a gate at each end where a road comes in at each (none such: not E), its market
    hall at its middle, its houses fronting it both sides; F, a round town: its corners cut as a round
    wall's (row round). Not in use: a round town's citadel stands in its middle, its streets spokes to its gates, and a ward
-   walled all round is not laid yet (world/mapplan.js WardWall: a corner's two walls).
+   walled all round is not laid yet (world/mapplan.js WallLine: a corner's two walls).
    ward: what a building keeps off its citadel's ward (the ward's own wall a tile out of it, then a wall's yard: north, east,
      south, west of the ward); gate: a town gate's tiles from where the ward's wall meets the curtain, at least; turn: what
      the ward's own gate off the citadel's column costs its way, tiles; yard: a tile of its way within the ward, against one

@@ -32,14 +32,14 @@ class WallWatch{
       w=this.wards.map(G=>G?Math.min(cap(G.p.shut.length,X.most.ward),Math.round(n*X.ward.share)):0),left=n-w.reduce((a,b)=>a+b,0);
     return{c:Math.min(left,cap(r.parts.length,X.most[t.kind]||X.most.other)),w}}
   // (its grounds, the curtain's and its wards', as its pictures stand now: changed since they were read)
-  stale(p){if(!this.geo||this.geo.art!==p.art)return true;const I=p.inners||[];if(I.length!==this.wards.length)return true;
+  stale(p){if(!this.geo||this.geo.art!==p.art)return true;const I=p.lines||[];if(I.length!==this.wards.length)return true;
     for(let i=0;i<I.length;i++)if((this.wards[i]&&this.wards[i].art)!==(I[i].art||null))return true;return false}
   /* (a moment: laid out again only when what it shows changed (W14): its pictures, day or night, its garrison, its holder, its
      siege (its camp found then); then each man's step) */
   step(d,r){const p=r.plan,t=this.t;if(!p.art)TownWall.art(t,r);if(!p.art)return;
     const night=Clock.isNight,gar=t.gar|0,own=t.owner||null,sg=this.sieger();let re=false;
     if(sg!==this.sg){this.sg=sg;this.camp=sg?TownWall.camp(t,sg===P.siege?P:sg)||{x:t.x,y:t.y}:null;re=true}
-    if(this.stale(p)){this.geo=new WatchGround(t,r,p,p.art,Scars.of(t));this.wards=(p.inners||[]).map(L=>L.art?new WatchGround(t,r,L,L.art,null):null);re=true}
+    if(this.stale(p)){this.geo=new WatchGround(t,r,p,p.art,Scars.of(t));this.wards=(p.lines||[]).map(L=>L.art?new WatchGround(t,r,L,L.art,null):null);re=true}
     if(re||!this.set||night!==this.kn||gar!==this.kg||own!==this.ko){this.set=true;this.kn=night;this.kg=gar;this.ko=own;this.roster(r,night,this.camp)}
     for(const m of this.men)m.step(d,this)}
   /* (who stands where (W2, W12, W13): on each ground, its posts filled in turn by WALL_WATCH.mix, each kind's own list in its order
@@ -82,7 +82,7 @@ class WallWatch{
     rect(ctx,'#f4c84e',x,y,X.w,X.h);if(WallWatch.q!==LIGHTQ){WallWatch.q=LIGHTQ;WallWatch.lit=0}
     if(WallWatch.lit<WALL_WATCH.torch.most&&LIGHTQ.length<FLAMES.lights-NIGHT_LIGHTS.keep){const Q=m.light;Q.x=x+X.w/2;Q.y=y+X.h/2;Q.r=X.light;Q.s=tl*X.glow;Q.id=m.id;Q.g=Math.round(m.z);LIGHTQ.push(Q);WallWatch.lit++}}
 }
-/* ---------- where a ring's watch may stand, read off its plan (the curtain's, MapPlan, or a ward's, WardWall: W13) and its picture
+/* ---------- where a ring's watch may stand, read off its plan (the curtain's, MapPlan, or a ward's, WallLine: W13) and its picture
    once (kept while its picture is): its beats (W4), its tower tops, open (W3) or roofed with a slit (W12), its door wards (W12),
    its gates' insides and its gatehouses' tops (W5). sc: its scars (none on a ward). Plan px (16 a half tile), the map's half ---------- */
 class WatchGround{

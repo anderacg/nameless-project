@@ -180,7 +180,7 @@ class CityPlan{
   /* (its citadel's way: from the citadel's door to the ward's gate within the ward, out by it, and on to the square, clear of
      the ward's wall. wardAt: the ward's gate, the tile of its wall's line the way crosses, in either of its two walls toward
      the town, off their ends: the one that gives the shortest dry way, one off the citadel's own column CITY_PLANS.ward turn
-     tiles more, a tile within the ward yard of one in the town. wgate: that gate as a castle's ward's is (CastlePlan#wardWall: the ward's own wall, world/mapplan.js WardWall),
+     tiles more, a tile within the ward yard of one in the town. wgate: that gate as a castle's ward's is (CastlePlan#wardWall: the ward's own wall, world/mapplan.js WallLine),
      [x, y, the way out of it]. Its tiles; null: none dry) */
   way(){const t=this.t,w=this.ward,k=this.keep,north=this.wd<2,west=this.wd===0||this.wd===3,gy=north?w.y1+1:w.y0-1,gx=west?w.x1+1:w.x0-1,oy=north?1:-1,ox=west?1:-1,cand=[],
       inW=(x,y)=>x>=w.x0&&x<=w.x1&&y>=w.y0&&y<=w.y1&&!(x>=k.x&&x<k.x+k.n&&y>=k.y&&y<k.y+k.n),

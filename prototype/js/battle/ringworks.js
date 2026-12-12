@@ -31,13 +31,13 @@
    group's way went up a stair one cell wide; 1 before the garrison's defence, battle/wallgarrison.js) */
 const RING_FIGHT={on:true,apron:36,room:30,stairs:5,ladders:3,apart:3,over:1,hold:40,perTile:2,bar:.5,section:2,engines:26,foot:1,run:1,dent:.5,edge:1.5,stairW:3};
 /* ---------- a castle's inner wards' walls as walks (doc/FORTIFICATIONS_DESIGN.md §11.12): pure plan geometry, read by the
-   fight on the ring (RingWorks) and the map's watch alike. WardWalk.of(p): for each of plan p's wards (world/mapplan.js WardWall,
-   p.inners, the innermost first) {I: the ward, walk: its walk's half tiles (its line and its fore, but its drums'), drums: each
+   fight on the ring (RingWorks) and the map's watch alike. WardWalk.of(p): for each of plan p's wards (world/mapplan.js WallLine,
+   p.lines, the innermost first) {I: the ward, walk: its walk's half tiles (its line and its fore, but its drums'), drums: each
    drum's half tiles, stairs: [{i, q}] a way up side q of walk half tile i from the ground inside the ward, one every
    RING_FIGHT.stairs half tiles of a piece of its wall (one at least), gate: its gate (the plan's, {side, line, a, x, y, w, h}),
    z: its walk's height drawn (px of the map), zt: a drum's top's}; kept on the plan ---------- */
 const WardWalk={
-  of(p){if(p._wardWalk)return p._wardWalk;const S=p.S,X=RING_FIGHT;return p._wardWalk=(p.inners||[]).map(I=>{const walk=[],dr=new Map(),stairs=[],on=i=>I.ring[i]||I.fore[i];
+  of(p){if(p._wardWalk)return p._wardWalk;const S=p.S,X=RING_FIGHT;return p._wardWalk=(p.lines||[]).map(I=>{const walk=[],dr=new Map(),stairs=[],on=i=>I.ring[i]||I.fore[i];
     const drum=i=>I.block[i]||I.towers.findIndex(q=>q.y*S+q.x===i)+1;for(let i=0;i<S*S;i++)if(on(i)){const d=drum(i);if(d){if(!dr.has(d))dr.set(d,[]);dr.get(d).push(i)}else walk.push(i)}
     const free=(x,y)=>x>=0&&y>=0&&x<S&&y<S&&I.inside(x,y)&&!p.full[y*S+x]&&!p.fore[y*S+x]&&!on(y*S+x)&&!p.was(x,y);
     for(const pc of I.pieces||[]){if(pc.k!=='wall')continue;const can=[];for(const i of pc.tiles){if(!on(i)||drum(i))continue;const hx=i%S,hy=(i-hx)/S;for(let q=0;q<4;q++)if(free(hx+[1,0,-1,0][q],hy+[0,1,0,-1][q])){can.push({i,q});break}}
@@ -84,7 +84,7 @@ class RingWorks extends WallRules{
   headPts(l){const m=this.mid(l.hx,l.hy),h=this.unit;return[-1,0,1].map(j=>({x:m.x-l.ny*j*h/3,y:m.y+l.nx*j*h/3,i:l.i,s:this.secs[this.secOf[l.i]]||null}))}
   // (the hall's ground, by the banner's court)
   hallAt(){return this.a.field({x:this.t.x,y:this.t.y+TILE})}
-  /* (the court the garrison falls back to at last: inside its inner ward's gate where it has one (world/mapplan.js WardWall), else
+  /* (the court the garrison falls back to at last: inside its inner ward's gate where it has one (world/mapplan.js WallLine), else
      by the banner in the hall's court) */
   courtAt(){if(this._court)return this._court;const I=this.plan.inner,g=I&&I.gates[0],k=this.unit;let p;
     if(g){const [ox,oy]=WG_OUT[g.side],m=this.mid(g.x+.5,g.y+.5);p={x:m.x-ox*k*1.5,y:m.y-oy*k*1.5,face:Math.atan2(oy,ox)}}else{const f=this.flag||this.hallAt();p={x:f.x,y:f.y,face:Math.atan2(this.you.y-f.y,this.you.x-f.x)}}

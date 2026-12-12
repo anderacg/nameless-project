@@ -19,7 +19,7 @@ class Defences{
   static cut(L){const S=L.S,R=L.ring,B=L.rim,at=L.pieceAt=new Int16Array(S*S).fill(-1),P=L.pieces=[],pre=L.pre||'',mx=(B.x0+B.x1)/2,my=(B.y0+B.y1)/2,O=['N','NE','E','SE','S','SW','W','NW'];
     const ang=(x,y)=>(Math.atan2(x-mx,my-y)+2*Math.PI)%(2*Math.PI),add=p=>{for(const i of p.tiles)at[i]=P.length;P.push(p)};
     // (a tower's place: beside a great road's gate, a gate's own, a wall's end at an open way, where the wall turns, else along a stretch;
-    // a drum, where an inner ward's own wall turns or meets its curtain (world/mapplan.js WardWall): a corner's. pre: an inner
+    // a drum, where an inner ward's own wall turns or meets its curtain (world/mapplan.js WallLine): a corner's. pre: an inner
     // ward's pieces are named after i (it1, igS, iE))
     const on=(x,y)=>x>=0&&y>=0&&x<S&&y<S&&(!!R[y*S+x]||L.gates.some(g=>x>=g.x&&x<g.x+g.w&&y>=g.y&&y<g.y+g.h)),place=q=>q.gate?(q.road?'road':'gate'):q.end?'end':q.drum?'corner':(on(q.x-1,q.y)||on(q.x+1,q.y))&&(on(q.x,q.y-1)||on(q.x,q.y+1))?'corner':'mid';
     [...L.towers].sort((a,b)=>ang(a.x,a.y)-ang(b.x,b.y)).forEach((q,n)=>add({name:pre+'t'+(n+1),k:'tower',side:O[Math.round(ang(q.x,q.y)/(Math.PI/4))%8],tiles:[q.y*S+q.x],of:q,great:!!q.great,place:place(q)}));

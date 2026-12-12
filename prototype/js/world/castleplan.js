@@ -452,7 +452,7 @@ class CastlePlan{
   /* (its ward's own wall (step 4): the curtain is two of its ward's sides, this the other two, a tile wide just outside it (its
      court keeps a tile off its ward: yard), with its gate (lay). {x, y: the tile its two walls meet on; left, top: the corner
      of the curtain its ward is in; gate: [x, y, the way out]; tiles: its tiles, its gate's with them}; null: none.
-     Laid on the map by world/mapplan.js WardWall. One of wards': {gates, gate: the keep's ward's, wards: [{box, gate}] the
+     Laid on the map by world/mapplan.js WallLine. One of wards': {gates, gate: the keep's ward's, wards: [{box, gate}] the
      keep's first, tiles: rims}) */
   wardWall(){if(this.joined){const G=this.wgates;if(!G)return null;if(!this.ww||this.ww.gates!==G)this.ww={gates:G,gate:G[0],wards:this.wards.map((box,i)=>({box,gate:G[i]})),tiles:[...this.rims]};return this.ww}
     const w=this.ward,g=this.wgate;if(!w||!g)return null;if(this.ww&&this.ww.gate===g)return this.ww;const left=w.x0===this.box.x0,top=w.y0===this.box.y0,x=left?w.x1+1:w.x0-1,y=top?w.y1+1:w.y0-1,tiles=[y*MW+x];
