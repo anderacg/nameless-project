@@ -57,7 +57,8 @@ The numbers below are first numbers. Today's four wall levels keep today's numbe
 | Bar gate | new | Timber leaves: the ram's first target |
 | Oak gate | exists (the door of today's gatehouse) | Today's gate strength |
 | Gatehouse | exists (north and south gates today) | A portcullis behind the door: the ram must break both |
-| Barbican | new | An outer gate and a court before the inner one: attackers in the court are shot from three sides |
+| Barbican | new; designed in full in `doc/CASTLE_PARTS_DESIGN.md` §3.3 (2026-12-12) | An outer gate and a court before the inner one: attackers in the court are shot from three sides |
+| Watergate | new; designed in `doc/CASTLE_PARTS_DESIGN.md` §3.3 | A low gate at the water with a quay: a besieged holding on open water is not wholly shut |
 
 **Towers**
 
@@ -66,7 +67,7 @@ The numbers below are first numbers. Today's four wall levels keep today's numbe
 | Watch platform | new (a palisade's log tower today) | Sees farther; no slot |
 | Square tower | exists | 1 slot; its shooters reach farther |
 | Round tower | new | 1 slot; the ram and trebuchets do less to it |
-| Great tower | new | 2 slots; holds out after the wall beside it falls |
+| Great tower | exists (`tower.great`, in every walled holding since step 2); its corner turrets designed in `doc/CASTLE_PARTS_DESIGN.md` §3.2 | 2 slots; holds out after the wall beside it falls |
 
 **Defences** (mounted in a slot)
 
@@ -84,9 +85,20 @@ The numbers below are first numbers. Today's four wall levels keep today's numbe
 | Work | What it does |
 |---|---|
 | Stakes | Mounted men cannot charge that stretch |
-| Ditch | Ladders take longer there; a ram cannot reach until it is filled |
+| Ditch | Ladders take longer there; a ram cannot reach until it is filled. A fort's dry ditch and bank: designed in `doc/CASTLE_PARTS_DESIGN.md` §3.6 |
 | Moat | Built (2026-12-07; water, 2 tiles wide and all the way round since 2026-12-10; below, "A moat"): no water near needed; on the map the gate is reached by its bridge only; in an assault it is waded, a ladder in it only where there is no dry ground |
-| Drawbridge | With a moat: raised, the gate cannot be rammed at all |
+| Drawbridge | With a moat: raised, the gate cannot be rammed until the gap is filled. Designed in `doc/CASTLE_PARTS_DESIGN.md` §3.3 |
+
+**Parts of a piece** (2026-12-12; the owner, with six references of real castles: "Design and check the current all castes layout and components. Kindly incorporate these design in the castle designs and document them well."). A type's row also carries the parts of its outline. Each is a field, so a culture's style can change it. All are designed in `doc/CASTLE_PARTS_DESIGN.md` §3.2, none built yet.
+
+| Part | Field | On | In a siege |
+|---|---|---|---|
+| Batter | `batter:[high, out]` px | Stone and great walls, and their towers | A look |
+| Machicolations | `mach:[high, out]` px | The gatehouse and its towers; every tower at great walls | Pitch from a machicolated gate reaches farther and hurts more (`SIEGE_FIGHT.pitch.mach`) |
+| Turrets | `turrets:[n, r, up]` | The great tower | A look |
+| The inner wall's rise | `CASTLE_PLANS.inner.rise` px | A ward's own wall | A look |
+
+The same document checks every part of the references against today's game (its §2: what is built, half built and missing), and designs the stairs' three kinds, the motte, and what stands in a ward.
 
 **Structures inside** (barracks, armoury, a granary for sieges) are the estates' buildings of today (`ESTATES`, `world/buildings.js`). They stay there; this design only gives them their places on the plan.
 
