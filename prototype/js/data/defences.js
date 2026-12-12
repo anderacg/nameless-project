@@ -56,6 +56,7 @@ const DEFENCES={
     fence:{n:'Fence',lv:0,z:0},
     palisade:{n:'Palisade',lv:1,z:13,over:18,para:4,thick:3,crown:[3,5,0,2],mat:'stakes',top:'boards',crownMat:'log',kerb:2,rail:[2,3,4],bind:[.3,.72],watch:true},
     stone:{n:'Stone wall',lv:2,z:22,over:24,para:5,thick:4,crown:[9,5,7],kerb:3,rail:[4,2,4],slit:4,watch:true,batter:[5,2]},
+    mantle:{n:'Outer wall',lv:2,z:16,over:18,para:4,thick:3,crown:[7,4,6],kerb:2,rail:[3,2,4],slit:6,watch:true},
     great:{n:'Great wall',lv:3,z:26,over:26,para:5,thick:4,crown:[9,5,7],kerb:3,rail:[4,2,4],slit:4,watch:true,batter:[7,3],mach:[4,2],gallery:[12,2]}},
   tower:{
     log:{n:'Log tower',look:'square',out:4,up:4,mat:'log',banner:true},
@@ -66,6 +67,7 @@ const DEFENCES={
     hoard:{n:'Hoarded tower',look:'hoard',out:3,up:4,mat:'log'},
     corner:{n:'Corner tower',look:'round',out:5,up:3,mach:'wall'},
     mid:{n:'Wall tower',look:'square',out:2,up:-3},
+    half:{n:'Half tower',look:'round',out:3,up:0,open:true},
     gatetower:{n:'Gate tower',look:'square',out:4,up:10,banner:true,mach:[3,2]}},
   gate:{
     gap:{n:'Open way'},
@@ -75,6 +77,11 @@ const DEFENCES={
     wicket:{n:'Wicket',look:'house',rise:6,arch:[11,17,'sq'],leaf:[6,9]},
     postern:{n:'Postern',look:'house',rise:4,arch:[11,18],leaf:[6,10]}}
 };
+/* (a line's kit (doc/CASTLE_LINES_LEVELS_DESIGN.md §2.2, T1): the types its pieces are in place of base's, where its wall is
+   stone or better (world/defences.js Defences kit). outer: a concentric castle's curtain, the line outside its main one: lower
+   and thinner (mantle, a low stone wall with a walk), its towers half towers flush with its walk (half; open: open to the court,
+   no shelter to whoever takes it, a rule of the fight's, T2), its gates a type under its main gate's) */
+DEFENCES.kits={outer:{wall:'mantle',tower:'half',gate:'posts',road:'gatehouse',postern:'postern'}};
 for(const k of ['wall','tower','gate'])for(const id in DEFENCES[k])DEFENCES[k][id].id=id;
 // (a culture's own look of a type: the engine's, engine/defmodels.js PX.registerDefenceStyle; its old name)
 const DEFENCE_STYLE=PX.DEFENCE.styles;

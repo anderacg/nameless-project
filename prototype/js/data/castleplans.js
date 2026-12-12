@@ -37,7 +37,11 @@
      holds: its box fitted to what it holds (the Ringwork): these front, deep and grow in place of its own, and the least
      box of them whose court has room for the widest of its own inner works (a brewery's 4 where it has one), not the seed's
      size (false: its own sizes, by the seed);
-   - land: its test of the ground round it (CastlePlan.LAND; open: any); folk: the cultures it is theirs by, a test passed
+   - lists: a concentric castle's (G, doc/CASTLE_LINES_LEVELS_DESIGN.md §2, T1): its main line a whole circuit round the box
+    its front and deep give, this many tiles of bare lists round that (the seed picks), its curtain round them: the outer line,
+    lower (world/defences.js Defences kit outer); its main line its holding's wall a step higher, its keep's ward at a back
+    corner of it (as A's at its curtain's) a step higher again; seat: its land test, its realm's seat (CastlePlan.seat);
+  - land: its test of the ground round it (CastlePlan.LAND; open: any); folk: the cultures it is theirs by, a test passed
      as its ground's is; need: only where its test passes, whatever its culture favours.
    use: the rows in use, by kind, in their order (the switch: A alone, and every plan is as before step 5). Not in use, as no
      holding of worlds 1 to 20 is fitted by them: a castle's E, the Spur (no castle there has a cliff by it: its land, spur, the
@@ -91,7 +95,7 @@
      map plan's ring roads: world/mapplan.js around), and a track's end joined across a lot's side (gfx/worldart.js): a moved
      holding's plan meets roads no plan met before.
    on: false, and every holding is laid out as before the plans. ---------- */
-const CASTLE_PLANS={on:true,use:{fort:['A','B','C','E','F'],castle:['A','B','C','D','F']},
+const CASTLE_PLANS={on:true,use:{fort:['A','B','C','E','F'],castle:['A','B','C','D','F','G']},
   fort:{A:{front:[12,14],deep:[12,16],keep:'mid',big:4,cuts:[0,0,1,2],nooks:['well'],land:'open',
       walls:{granary:['back','side'],brewery:['side','back'],smithy:['side','front'],workshop:['side','front'],market:['front','side'],house:['front','side','back']}},
     C:{front:[14,16],deep:[15,17],keep:'mid',round:true,grow:[3,6],holds:{front:[12,14],deep:[14,16],grow:[2,4]},big:4,cuts:[0],nooks:['well'],land:'rise',folk:['sylvan'],
@@ -114,6 +118,8 @@ const CASTLE_PLANS={on:true,use:{fort:['A','B','C','E','F'],castle:['A','B','C',
       walls:{granary:['back','side'],brewery:['side','back'],smithy:['side','front'],workshop:['side','front'],market:['front','side'],house:['side','front','back']}},
     D:{front:[16,18],deep:[18,21],keep:'row',wards:[{w:99}],shell:[4,5],tall:true,big:4,cuts:[0,0,1],nooks:['well'],land:'hill',
       walls:{granary:['side','back'],brewery:['side','back'],smithy:['side','front'],workshop:['side','front'],market:['front','side'],house:['front','side','back']}},
+    G:{front:[16,18],deep:[17,21],keep:'corner',ward:8,lists:[2,3],big:4,cuts:[0],nooks:['well'],land:'seat',need:true,
+      walls:{granary:['back','side'],brewery:['back','side'],smithy:['side','front'],workshop:['side','front'],market:['front','side'],house:['front','side','back']}},
     E:{front:[14,16],deep:[14,17],keep:'mid',open:'back',cliff:.6,wedge:[3,4],big:4,cuts:[0],nooks:['well'],land:'spur',need:true,
       walls:{granary:['back','side'],brewery:['back','side'],smithy:['side','back'],workshop:['side','back'],market:['side','front'],house:['side','back','front']}}},
   like:{vale:{castle:{A:3,C:2,D:2},fort:{A:3,B:2}},league:{castle:{F:3,A:2},fort:{A:3,D:2}},karn:{castle:{E:3,B:2},fort:{E:3,A:2}},
@@ -127,5 +133,12 @@ const CASTLE_PLANS={on:true,use:{fort:['A','B','C','E','F'],castle:['A','B','C',
      picture, times its lot's size, 1 as before; way: its ways worn, a tile's reach (px) and how much; rise: its wall drawn this
      much higher than its curtain, its towers with it (px; doc/CASTLE_PARTS_DESIGN.md §3.2, the references' inner curtain a level up) */
   inner:{on:true,keep:1.5,way:[7,.8],rise:4},
+  /* (lines of wall (doc/CASTLE_LINES_LEVELS_DESIGN.md §2, T1; the owner, 2026-12-12: "Can we also have a design for multi-layered
+     walls?", "Go with recommendations"): most, the lines a holding has at most (its curtain, a main line within it, its keep's
+     ward's); turn, the tiles along its wall a line's gate stands at least from the gate of the line before it (else on the next
+     side round: the way in turns in the lists); towers, a main line's towers every so many tiles along it, its corners' drums
+     besides; folk, the cultures whose realm's seat is a concentric castle (§5: the Vale Crown's); tries, how many of a seat's
+     places are tried for one that keeps its works (fit.keep's for any other row) */
+  lines:{most:3,turn:4,towers:6,folk:['vale'],tries:96},
   gate:{corner:3,out:2,fore:3},
   street:{reach:5,most:[4,40]}};
