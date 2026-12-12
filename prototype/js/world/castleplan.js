@@ -174,9 +174,11 @@ class CastlePlan{
      passes; none favoured: A. 3, its neighbour: not the row of the nearest holding of its kind fitted before it, where
      another is left. 4, its seed picks among what is left, by their weights. among: how many it was picked among, before
      its neighbour's was left out; pass: the rows whose tests passed. K, rows: a city's own, CITY_PLANS. 0, before all: its back
-     to cover (step 5c): with no side covered (bare), a castle's row with its keep in the middle (keep ring: C) first; bare: so) */
-  static choose(t,K=CASTLE_PLANS,rows=K[t.kind]||{}){const all=(K.use[t.kind]||['A']).filter(k=>rows[k]),seat=all.filter(k=>rows[k].land==='seat'),
-      o=CastlePlan.chooseOf(t,K,rows,all.filter(k=>!seat.includes(k))),s=seat.filter(()=>CastlePlan.LAND.seat(CastlePlan.land(t),t));
+     to cover (step 5c): with no side covered (bare), a castle's row with its keep in the middle (keep ring: C) first; bare: so.
+     A row of a land in FIRST (a castle's G, its realm's seat; a city's G, an outer town) is out of these: tried before them
+     all where its test passes) */
+  static choose(t,K=CASTLE_PLANS,rows=K[t.kind]||{}){const all=(K.use[t.kind]||['A']).filter(k=>rows[k]),seat=all.filter(k=>CastlePlan.FIRST.includes(rows[k].land)),
+      o=CastlePlan.chooseOf(t,K,rows,all.filter(k=>!seat.includes(k))),s=seat.filter(k=>CastlePlan.LAND[rows[k].land](CastlePlan.land(t),t,rows[k]));
     return s.length?Object.assign([...s,...o],{among:o.among,pass:[...s,...o.pass],bare:o.bare}):o}
   // (choose's rows but a seat's (land seat: its realm's seat's only, before the rest where its test passes), use: those in use)
   static chooseOf(t,K,rows,use){const mid=K===CASTLE_PLANS&&t.kind==='castle'?use.find(k=>rows[k].keep==='ring'):null,
@@ -564,9 +566,9 @@ class CastlePlan{
      Laid on the map by world/mapplan.js WallLine. One of wards': {gates, gate: the keep's ward's, wards: [{box, gate}] the
      keep's first, tiles: rims}) */
   wardWall(){if(this.joined){const G=this.wgates;if(!G)return null;if(!this.ww||this.ww.gates!==G)this.ww={gates:G,gate:G[0],wards:[...this.wards.map((box,i)=>({box,gate:G[i]})),...this.mains()],tiles:[...this.rims]};return this.ww}
-    const w=this.ward,g=this.wgate;if(!w||!g)return null;if(this.ww&&this.ww.gate===g)return this.ww;const left=w.x0===this.inBox().x0,top=w.y0===this.inBox().y0,x=left?w.x1+1:w.x0-1,y=top?w.y1+1:w.y0-1,tiles=[y*MW+x];
+    const w=this.ward,g=this.wgate,B=this.main||this.inBox();if(!w||!g)return null;if(this.ww&&this.ww.gate===g&&this.ww.mg===this.mgate)return this.ww;const left=w.x0===B.x0,top=w.y0===B.y0,x=left?w.x1+1:w.x0-1,y=top?w.y1+1:w.y0-1,tiles=[y*MW+x];
     for(let a=w.x0;a<=w.x1;a++)tiles.push(y*MW+a);for(let b=w.y0;b<=w.y1;b++)tiles.push(b*MW+x);const M=this.mains();
-    return this.ww=Object.assign({x,y,left,top,gate:g,tiles},M.length?{wards:[{box:w,gate:g},...M]}:{})}
+    return this.ww=Object.assign({x,y,left,top,gate:g,tiles,mg:this.mgate},M.length?{wards:[{box:w,gate:g},...M]}:{})}
   // (a concentric castle's main line as one of wards' (world/mapplan.js WallLine.all: laid first, its keep's ward's wall ends on it); []: none)
   mains(){return this.mgate?[{box:this.main,gate:this.mgate,main:true}]:[]}
   // (is tile (x, y) one of its ward's own wall's, its gate's too; a concentric castle's main line's too)
@@ -612,13 +614,15 @@ class CastlePlan{
   // (the tiles its wall holds: its keep's own, its door's, and each of the holding's buildings within its curtain)
   held(){const t=this.t,b=this.box;return[[t.tx,t.ty,1],[t.tx,t.ty+1,1],...(t.lots||[]).filter(l=>l.x>=b.x0&&l.y>=b.y0&&l.x+l.n-1<=b.x1&&l.y+l.n-1<=b.y1).map(l=>[l.x,l.y,l.n])]}
 }
-CastlePlan.kept=new WeakMap();CastlePlan.spared=new WeakMap();CastlePlan.made=new WeakMap();CastlePlan.lands=new WeakMap();CastlePlan.covers=new WeakMap();CastlePlan.raises=new WeakMap();CastlePlan.backed=new WeakMap();CastlePlan.OUT=[[0,-1],[1,0],[0,1],[-1,0]];
+CastlePlan.kept=new WeakMap();CastlePlan.spared=new WeakMap();CastlePlan.made=new WeakMap();CastlePlan.lands=new WeakMap();CastlePlan.covers=new WeakMap();CastlePlan.raises=new WeakMap();CastlePlan.backed=new WeakMap();CastlePlan.OUT=[[0,-1],[1,0],[0,1],[-1,0]];CastlePlan.FIRST=['seat','town'];
 /* (a row's test of the ground round a holding (its land), by what CastlePlan.land read there (L) and CASTLE_PLANS.land: open, any
    ground; wet2, water on two sides or more; rock1, rock on one side only; rise, a low rise, and hill, a hill, under it; road,
    a great road through it (two of its own or more); narrow, its free ground narrow one way and twice as long the other; neck,
    water or rock (the two together) on three sides or more; spur, a cliff on a side: a line across it mostly rock) */
 CastlePlan.LAND={open:()=>true,
   seat:(L,t)=>!!t&&CastlePlan.seat(t)&&L.rise<CASTLE_PLANS.land.rise[0],
+  // (a city's outer town (CITY_PLANS G): a city of its row's folk)
+  town:(L,t,r)=>!!t&&t.kind==='city'&&(r.folk||[]).includes(holdingCulture(t)),
   wet2:L=>L.wet.filter(v=>v>=CASTLE_PLANS.land.wet).length>=2,
   rock1:L=>L.rock.filter(v=>v>=CASTLE_PLANS.land.rock).length===1,
   spur:L=>L.cliff.some(v=>v>=CASTLE_PLANS.land.cliff),

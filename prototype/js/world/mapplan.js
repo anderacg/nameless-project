@@ -78,7 +78,7 @@ class MapPlan{
     // (lines: its lines of wall within its curtain, a planned castle's (WallLine, below; doc/CASTLE_LINES_LEVELS_DESIGN.md §2),
     // the innermost first: laid before its towers stand, which are spaced by their ends; inners: its old name; inner: the first,
     // null none)
-    this.gateways();this.lines=this.inners=WallLine.all(this);this.inner=this.lines[0]||null;this.stand();this.widen();for(const I of this.lines)I.widen();Defences.cut(this);this.def=new Defences(this,wall,cul,0,P&&P.main?'outer':null);
+    this.gateways();this.lines=this.inners=WallLine.all(this);this.inner=this.lines[0]||null;this.stand();this.widen();for(const I of this.lines)I.widen();Defences.cut(this);this.def=new Defences(this,wall,cul,0,P&&P.main?'outer':null,P&&P.suburb?(x,y)=>P.suburb(this.tile(x,y)):null);
     // (on the map: the tiles its walls shut (a building in its line shuts its own), each gate's and open way's own, and its rim's
     // box, tiles. Every other tile of its line a walker could cross (a run of wall not built, a stream or a shore shallow enough to
     // wade: map.js walkTile) is a way in too: shut with its gates)

@@ -54,7 +54,7 @@ const RingRoads={busy:false,
   // (a castle's roads led anew for the outer wall raised round it (world/castleplan.js CastlePlan#leadOf), before the rest are
   // led: its plan's map reads them so (MapPlan.pathOf), its gate where it is planned. Each road's own path and line kept (orig)
   // till they are taken up, so a loaded game, its roads the generator's, leads them the same)
-  raised(m,set){for(const t of TOWNS){const P=t.lots&&!t.gone&&wallOf(t)>0&&CastlePlan.of(t);if(!P||!(P instanceof CastlePlan)||P.rec[17]==null)continue;
+  raised(m,set){for(const t of TOWNS){const P=t.lots&&!t.gone&&wallOf(t)>0&&CastlePlan.of(t);if(!P||t.kind!=='castle'||P.rec[17]==null)continue;
     for(const rd of m.roads){if(rd.est||rd.a!==t.name&&rd.b!==t.name)continue;const w=P.leadOf(rd.path);if(!w)continue;
       const great=rd.kind==='road',gone=new Set(w.gone);rd.orig={path:rd.path,line:rd.line};rd.path=w.path;
       rd.line=RingRoads.join(rd.line.flatMap(l=>RingRoads.cut(l,gone)),RingRoads.bends(w.link));

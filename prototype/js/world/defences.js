@@ -37,8 +37,12 @@ class Defences{
   static gateEnd(L,q){return !!q.gate&&L.gates.some(g=>(g.side==='W'||g.side==='E')&&q.y===g.y+g.h&&q.x>=g.x&&q.x<g.x+g.w)}
   // (rise: its wall drawn this much higher than its rows say, an inner ward's over its curtain (CASTLE_PLANS.inner.rise), its towers
   // and gates with it as they stand on its walk)
-  // kit: its line's kit (DEFENCES.kits: outer, a concentric castle's curtain), where its wall is stone or better; none: base's (kitKey its name)
-  constructor(lay,wall,cul,rise,kit){this.lay=lay;this.wall=wall;this.cul=cul||'vale';this.rise=rise|0;this.kit=kit&&wall>=2&&DEFENCES.kits[kit]||null;this.kitKey=this.kit?kit:null}
+  // kit: its line's kit (DEFENCES.kits: outer, a concentric castle's curtain), where its wall is stone or better; none: base's (kitKey its name).
+  // only: the half tiles of its grid the kit is for (an outer town's curtain: its outer town's stretch, world/cityplan.js CityPlan#suburb);
+  // none: all. A piece takes it where most of its tiles are such (kitOf); a row asked with no piece (the ring's: {k:'wall'}) is
+  // its town wall's
+  constructor(lay,wall,cul,rise,kit,only){this.lay=lay;this.wall=wall;this.cul=cul||'vale';this.rise=rise|0;this.kit=kit&&wall>=2&&DEFENCES.kits[kit]||null;this.kitKey=this.kit?kit:null;this.only=this.kit&&only||null;this.kits=new WeakMap()}
+  kitOf(p){const K=this.kit;if(!K||!this.only)return K;if(!p.tiles)return null;if(this.kits.has(p))return this.kits.get(p);const S=this.lay.S;let n=0;for(const i of p.tiles)if(this.only(i%S,(i-i%S)/S))n++;const o=2*n>p.tiles.length?K:null;this.kits.set(p,o);return o}
   // (its pieces of a type of their own: its holding's def, {a piece's name: its type}; saved with it (world/holding.js). ownKey:
   // for what is kept by its look)
   get own(){const t=this.lay.t;return t&&t.def||null}
@@ -49,12 +53,12 @@ class Defences{
   at(x,y){const L=this.lay,i=x<0||y<0||x>=L.S||y>=L.S?-1:L.pieceAt[y*L.S+x];return i<0?null:L.pieces[i]}
   // (a piece's type, and its row of the table; null: its wall level has none of that kind. Its own first (def), then the one its
   // wall level gives: a tower's by its place on the ring, a great road's gate's)
-  type(p){const B=DEFENCES.base,w=this.wall,d=this.own,own=d&&d[p.name],K=this.kit;if(own&&DEFENCES[p.k][own])return own;
+  type(p){const B=DEFENCES.base,w=this.wall,d=this.own,own=d&&d[p.name],K=this.kitOf(p);if(own&&DEFENCES[p.k][own])return own;
     if(K)return p.k==='tower'?K.tower:p.k==='gate'?p.of.postern&&K.postern||p.of.road&&K.road||K.gate:K.wall;
     return p.k==='tower'?(p.great?B.great:B.at[p.place]||B.tower)[w]:p.k==='gate'?p.of.postern&&B.postern[w]||p.of.road&&B.road[w]||B.gate[w]:B.wall[w]}
   row(p){const r=Defences.styled(this.cul,p.k,this.type(p));return p.k==='wall'?this.up(r):r}
   // (the wall a piece stands in: a stretch's own row; a tower's or a gate's, the stretches' it joins: all its wall level's till one differs)
-  wallRow(p){return p.k==='wall'?this.row(p):this.up(Defences.styled(this.cul,'wall',this.kit?this.kit.wall:DEFENCES.base.wall[this.wall]))}
+  wallRow(p){const K=this.kitOf(p);return p.k==='wall'?this.row(p):this.up(Defences.styled(this.cul,'wall',K?K.wall:DEFENCES.base.wall[this.wall]))}
   // (a wall's row risen by its rise, kept with the rest)
   up(r){const d=this.rise,K=Defences.rows;if(!d||!r||!r.z)return r;const key=r.key+'^'+d;if(!K.has('wall'+key))K.set('wall'+key,Object.assign({},r,{z:r.z+d,key}));return K.get('wall'+key)}
 }

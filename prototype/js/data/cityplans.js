@@ -44,13 +44,20 @@
      house's within a big craft's width (4 tiles) of the crafts' wall (theirs first); off: a
      craft's tile off its wall; lone: a house's or a craft's slot with none beside it on its row, nor a house's slot free (it stands alone); wall: the most tiles a big craft (its row's widest) stands off it, where a wall has room
      for one, a gate's first, not the market hall's (CityPlan#craftWall); near: a tile from the crafts already standing; hall: a tile between the market hall's door and the square; keep: a granary's tile from the citadel's ward.
+   G, an outer town (doc/CASTLE_LINES_LEVELS_DESIGN.md §2.3, T5; the owner, 2026-12-12: "Before its gates"): A's town (its old
+   town, walled as A's: its holding's wall) and before its main gate an outer town, its lower wall joined to the town's at
+   both ends (CASTLE_PLANS.lines' outer line's pieces there). town: deep, its tiles out from the old town's wall (a street
+   along that wall, a row of houses, the lane inside its own); core: the share of what it needs its old town holds at least
+   (its houses grow out from its square and from its outer gate both: CityPlan#grows). land town: tried before the rest for a city of a culture in
+   folk, where its land has room (world/cityplan.js CityPlan.suburbOf).
    on: false, and every city is laid out as before the plans (the fitted ring, its houses round its heart). ---------- */
 const CITY_PLANS={on:true,port:false,
-  use:{city:['A','C','E']},pick:{base:1},
+  use:{city:['A','C','E','G']},pick:{base:1},
   like:{vale:{city:{A:3,E:2}},league:{city:{C:3,E:2}},karn:{city:{C:3,A:2}},sylvan:{city:{F:3,A:2}},ashgor:{city:{A:3,F:2}}},
   A:{front:[18,30],deep:[16,26],house:24,room:1.25,cuts:[0,0,1,1,2],square:{w:8,h:4},hall:4,craft:['smithy','workshop','brewery'],nooks:['stall','stall','stall','well'],land:'open'},
   C:{front:[18,32],deep:[16,28],house:24,room:1.25,cuts:[0,0,1,2],square:{w:8,h:4},hall:4,craft:['smithy','workshop','brewery'],nooks:['stall','stall','stall','well'],land:'shore',need:true,quay:4,shore:.3,open:2},
   E:{street:true,front:[28,38],deep:[14,26],house:24,room:1.25,cuts:[0,0,1,2],square:{w:14,h:3},hall:4,craft:['smithy','workshop','brewery'],nooks:['stall','stall','stall','well'],land:'road'},
+  G:{front:[18,30],deep:[16,26],house:24,room:1.25,cuts:[0,0,1],square:{w:8,h:4},hall:4,craft:['smithy','workshop','brewery'],nooks:['stall','stall','stall','well'],land:'town',folk:['vale','league'],town:{deep:7,core:.6}},
   F:{front:[18,30],deep:[16,26],house:24,room:1.25,cuts:[0],round:true,square:{w:8,h:4},hall:4,craft:['smithy','workshop','brewery'],nooks:['stall','stall','stall','well'],land:'open',folk:['sylvan']},
   ward:{n:3,e:2,s:2,w:2,gate:3,turn:1.5,yard:.25},
   fit:{corner:1,tall:.5,round:45,wet:.02,land:.03,rock:.02,grow:0,area:.05,bank:true},

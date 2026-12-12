@@ -21,8 +21,8 @@ Kit.suite(({ok:OK,info})=>{
   ok(all.every(o=>!o.p||o.z.style!=='port'),'a port city has none: open to its water as before');
   ok(P.every(o=>o.c&&o.c.p===o.p.rec&&o.m.plan===o.p),'each kept with its centre’s lot, and its wall laid on it');
   {const bad=P.filter(({m,p})=>{const b=m.box;return!b||b.x0!==p.box.x0-1||b.y0!==p.box.y0-1||b.x1!==p.box.x1+1||b.y1!==p.box.y1+1});ok(!bad.length,'its curtain a tile outside its box all round: '+nm(bad)+' not')}
-  {const bad=P.filter(({z,p})=>{const A=p.row,L=CP.least(z),b=p.box,w=b.x1-b.x0+1,h=b.y1-b.y0+1;return(w-(L.x1-L.x0+1))%2||(h-(L.y1-L.y0+1))%3||Math.min(w,h)<A.deep[0]||Math.max(w,h)>A.front[1]||Math.max(w,h)<A.front[0]});
-   ok(!bad.length,'its sides on the slot grid, counted from its citadel, within its row’s front and deep: '+nm(bad)+' not')}
+  {const bad=P.filter(({z,p})=>{const A=p.row,L=CP.least(z),b=p.main||p.box,w=b.x1-b.x0+1,h=b.y1-b.y0+1;return(w-(L.x1-L.x0+1))%2||(h-(L.y1-L.y0+1))%3||Math.min(w,h)<A.deep[0]||Math.max(w,h)>A.front[1]||Math.max(w,h)<A.front[0]});
+   ok(!bad.length,'its sides on the slot grid, counted from its citadel, within its row’s front and deep (an outer town’s, its old town’s): '+nm(bad)+' not')}
   {const small=P.filter(({z,p})=>p.room()<CY.need(z,p.row));
    ok(!small.length,'its size what it holds: room for its houses and its works ('+P.map(({z,p})=>z.name+' '+p.key+' '+p.room()+'/'+CY.need(z,p.row)).join(', ')+')')}
   {const wet=P.filter(({p})=>{const b=p.box,q=p.row.quay||0;let n=0,w=0;for(let y=b.y0;y<=b.y1;y++)for(let x=b.x0;x<=b.x1;x++){if(!p.holds(x,y))continue;n++;const k=t.tiles[y*MW+x];if((k===t.T_WATER||k===t.T_FORD)&&!(q&&p.quays.some(e=>[y-b.y0,b.x1-x,b.y1-y,x-b.x0][e]<q)))w++}return w>(p.row.wet??K.fit.wet)*n}),

@@ -64,7 +64,7 @@ class RingWorks extends WallRules{
     this.wards=WALL_GARRISON.on&&WALL_GARRISON.ward.on?WardWalk.of(p):[];for(const W of this.wards)if(W.gate){const g=this.gate(W.gate);g.ward=W;g.open=true;W.g=g;this.gates.push(g)}
     // (its lines within the curtain, outermost first (doc/CASTLE_LINES_LEVELS_DESIGN.md §2.4, T2): a concentric castle's main line,
     // then its keep's ward; any other's wards one line, as before)
-    {const M=this.wards.filter(W=>W.I.main);this.rows=M.length?[M,this.wards.filter(W=>!W.I.main)]:[this.wards]}
+    {const main=W=>W.I.main&&!W.I.ends.length,M=this.wards.filter(main);this.rows=M.length?[M,this.wards.filter(W=>!main(W))]:[this.wards]}
     this.lay();this.sections();this.scarred(sc);this.setStairs();this.setLadders();this.faces();
     this.engines=[];this.shots=[];this.mangonel=null;this.mantlets=[];this.aim=null;this.flag=null}
   get k(){return WORLD_BATTLE.sprite}
