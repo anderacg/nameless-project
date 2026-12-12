@@ -245,7 +245,7 @@ const trophyMarket=(id,t)=>{const I=TROPHY_INTO.into[id];if(!I||!t||!t.T)return 
   for(const g in I){a+=E.price(g)*I[g];b+=GOODS[g].base*I[g]}return clamp(a/b,TROPHY_INTO.lo,TROPHY_INTO.hi)};
 const nextBuy=(t,g)=>Economy.of(t).buyPrice(g),nextSell=(t,g)=>Economy.of(t).sellPrice(g),goodsQuote=(t,g,n,buying)=>Economy.of(t).quote(g,n,buying);
 
-const projectNeed=w=>w.k==='wall'?WALL_MAT[w.lv]:ESTATE_MAT(w.k,w.lv);
+const projectNeed=w=>w.mats||(w.k==='wall'?WALL_MAT[w.lv]:ESTATE_MAT(w.k,w.lv));
 const matsLacking=(t,mats)=>Economy.of(t).lacking(mats);
 const takeMats=(t,mats)=>Economy.of(t).take(mats);
 const matsText=m=>Object.keys(m).map(g=>m[g]+' '+GOODS[g].n.toLowerCase()).join(', ');

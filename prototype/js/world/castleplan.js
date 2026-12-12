@@ -103,7 +103,64 @@ class CastlePlan{
     const d=o=>(o.tx-c.tx)*(o.tx-c.tx)+(o.ty-c.ty)*(o.ty-c.ty);return TOWNS.filter(o=>o.kind==='castle'&&HOME[o.name]===f).reduce((a,o)=>d(o)<d(a)?o:a,t)===t}
   // (the lines of its walls beyond its main one: a concentric castle's outer line, 1 (doc/CASTLE_LINES_LEVELS_DESIGN.md §2.4, T2);
   // 0 any other, or its plan not made yet)
-  static extra(t){const k=CastlePlan.kept.get(t);return k&&k.plan&&k.plan.main?1:0}
+  static extra(t){const P=CastlePlan.of(t);return P&&P.main?1:0}
+  /* (its plan with an outer wall raised round it (doc/CASTLE_LINES_LEVELS_DESIGN.md §2.3, T5: the estate's "Raise an outer
+     wall"; CASTLE_PLANS.lines.raise): a castle of its walls or better and one line. Its curtain becomes its main line, the
+     lists (lists tiles) and a new curtain go round it, its old gate its main gate (its record's 18th: that tile), the new one
+     lines.turn tiles along its front at least (out of line), the nearest that leaves a way through. Its new curtain, its lists
+     and room tiles past it: dry land, no lot or field, no other holding's walls. {rec, plan}; {why}: none, and why. Kept till
+     its plan or its lots change) */
+  static raised(t){const R=CASTLE_PLANS.lines.raise,P=CastlePlan.of(t);
+    if(!R||t.kind!=='castle'||!P||!(P instanceof CastlePlan))return{why:'none'};if(P.main)return{why:'raised'};if(wallOf(t)<R.wall)return{why:'wall'};
+    const k=MapPlan.key(t),c=CastlePlan.raises.get(t);if(c&&c.of===WM&&c.k===k&&c.rec===P.rec)return c.v;
+    const v=CastlePlan.raiseOf(t,P,R);CastlePlan.raises.set(t,{of:WM,k,rec:P.rec,v});return v}
+  // (what stands where an outer wall raised round plan P would go (raised): {B: its new curtain's box, lots: the lots and
+  // fields' tiles there, land: the tiles of it not dry land (water, rock, ore, a bridge), walls: other holdings' walls there,
+  // edge: the map's edge there})
+  static raiseRoom(t,P,R=CASTLE_PLANS.lines.raise){const d=R.lists+1,b=P.box,B={x0:b.x0-d,y0:b.y0-d,x1:b.x1+d,y1:b.y1+d},m=R.room+MapPlan.moatOf(t),
+      Q=CastlePlan.others(t),old=(x,y)=>x>=b.x0-1&&x<=b.x1+1&&y>=b.y0-1&&y<=b.y1+1,o={B,lots:[],land:[],walls:0,edge:0};
+    for(let y=B.y0-1-m;y<=B.y1+1+m;y++)for(let x=B.x0-1-m;x<=B.x1+1+m;x++){if(old(x,y))continue;if(x<0||y<0||x>=MW||y>=MH){o.edge++;continue}
+      const i=y*MW+x;if(OCC&&OCC[i]>0)o.lots.push(i);if(x>=B.x0-1&&x<=B.x1+1&&y>=B.y0-1&&y<=B.y1+1&&!CastlePlan.dry(i))o.land.push(i);
+      if(Q.some(q=>x>=q.out.x0&&x<=q.out.x1&&y>=q.out.y0&&y<=q.out.y1))o.walls++}
+    return o}
+  static raiseOf(t,P,R){const n0=R.lists,W=CastlePlan.raiseRoom(t,P,R),B=W.B;
+    if(!P.at||P.rec[6]<0)return{why:'none'};if(W.lots.length||W.land.length||W.walls||W.edge)return{why:'room'};
+    const f=P.f,ns=!(f&1),[ox,oy]=CastlePlan.OUT[f],[gx,gy]=P.at,a0=ns?gx:gy,c=P.cuts,h=CastlePlan.clear,G=CASTLE_PLANS.gate,T=CASTLE_PLANS.lines.turn,
+      lo=ns?B.x0+h(f?c[3]:c[0]):B.y0+h(f===1?c[1]:c[0]),hi=ns?B.x1-h(f?c[2]:c[1]):B.y1-h(f===1?c[2]:c[3]),side=t.seed&1?1:-1,all=[];
+    for(let a=lo;a<=hi;a++)if(Math.abs(a-a0)>=T)all.push(a);
+    all.sort((p,q)=>Math.abs(p-a0)-Math.abs(q-a0)||side*(p-q));
+    for(const a of all){const x=ns?a:f===1?B.x1+1:B.x0-1,y=ns?(f===2?B.y1+1:B.y0-1):a;let ok=true;
+      for(let q=1;q<=G.out&&ok;q++)ok=CastlePlan.dry((y+oy*q)*MW+x+ox*q);if(!ok)continue;
+      const rec=P.rec.slice(0,16);rec[1]=B.x0;rec[2]=B.y0;rec[3]=B.x1;rec[4]=B.y1;rec[6]=x;rec[7]=y;rec[13]=-1;if(rec.length<16)rec[15]=null;rec[16]=n0;rec[17]=gy*MW+gx;
+      const N=new CastlePlan(t,rec);if(N.bad||!N.mgate)continue;N.postern(seeded(t.seed*733+47)());return{rec,plan:N}}
+    return{why:'gate'}}
+  /* (a road's path P0 (WM.roads' path, either way) led anew for an outer wall raised round it (raised; world/ringroads.js
+     raised): from where it first comes to its new curtain, round outside it to its gate (dry land, or a road; no lot), in by
+     that gate and through its lists by its way (ways) to its old gate, and on in as it ran. {path (as P0 runs), gone: the
+     tiles it ran on that it leaves, link: the tiles of its new stretch}; null: none to lead (it comes by its gate already, never
+     reaches its old gate, or finds no way round: it keeps a gate of its own where it crosses, world/mapplan.js) */
+  leadOf(P0){const t=this.t,b=this.box,g=this.at&&this.at[1]*MW+this.at[0],M=this.mgate;if(!M||g==null||this.rec[17]==null)return null;
+    const far=v=>Math.abs(v%MW-t.tx)+Math.abs(Math.floor(v/MW)-t.ty),rev=P0.length>1&&far(P0[0])<far(P0[P0.length-1]),Q=rev?P0.slice().reverse():P0,
+      on=(x,y)=>x>=b.x0-1&&x<=b.x1+1&&y>=b.y0-1&&y<=b.y1+1,mt=M[1]*MW+M[0],k=Q.findIndex(v=>on(v%MW,(v-v%MW)/MW)),e=Q.indexOf(mt);
+    if(k<1||e<k||Q[k]===g)return null;
+    const [ox,oy]=CastlePlan.OUT[this.f],bf=g+oy*MW+ox,r=CASTLE_PLANS.lines.raise.room+4,
+      ok=(x,y)=>!on(x,y)&&x>=b.x0-r&&x<=b.x1+r&&y>=b.y0-r&&y<=b.y1+r&&!(OCC&&OCC[y*MW+x]>0)&&(CastlePlan.dry(y*MW+x)||tiles[y*MW+x]===T_ROAD),
+      out=CastlePlan.bfs(Q[k-1],ok,v=>v===bf),W=this.ways,ig=W.indexOf(g),im=W.indexOf(mt);
+    if(!out||ig<0||im<ig)return null;
+    const link=[...out,...W.slice(ig,im+1)],path=[...Q.slice(0,k-1),...link,...Q.slice(e+1)],keep=new Set(path),gone=Q.slice(k-1,e+1).filter(v=>!keep.has(v));
+    return{path:rev?path.reverse():path,gone,link}}
+  // (the shortest way of tiles from s to the first that ends it, four ways, through tiles ok(x, y) (s itself need not be): its
+  // tiles, s first; null: none)
+  static bfs(s,ok,end){const from=new Map([[s,-1]]),q=[s];let e=end(s)?s:-1;
+    for(let h=0;h<q.length&&e<0;h++){const v=q[h],x=v%MW,y=(v-x)/MW;for(const [dx,dy] of CastlePlan.OUT){const X=x+dx,Y=y+dy,u=Y*MW+X;
+      if(X<0||Y<0||X>=MW||Y>=MH||from.has(u)||!ok(X,Y))continue;from.set(u,v);if(end(u)){e=u;break}q.push(u)}}
+    if(e<0)return null;const o=[];for(let v=e;v>=0;v=from.get(v))o.unshift(v);return o}
+  // (raised: its outer wall laid (raised's), its centre's lot given the new record, and the map's walls and roads laid again by
+  // it: its roads led round its new curtain to its gate (leadOf; world/ringroads.js). False: none may be)
+  static raise(t){const r=CastlePlan.raised(t),c=r.rec&&(t.lots||[]).find(l=>l.k==='centre');if(!c)return false;c.p=r.rec;CastlePlan.raises.delete(t);
+    const P=CastlePlan.of(t);if(OCC)for(const v of P.free)if(!OCC[v])OCC[v]=-2;MapPlan.kept.delete(t);t._spots=null;
+    if(typeof RingRoads!=='undefined')RingRoads.relay();if(typeof WorldArt!=='undefined'){WorldArt.plan=null;if(WorldArt.forget)WorldArt.forget(0,0,MW*TILE,MH*TILE)}
+    return true}
   // (the days a lord's siege of it takes: 2 and its wall's level, CASTLE_PLANS.lines.days times as many a line beyond its main one)
   static siegeDays(t){return Math.ceil((2+wallOf(t))*CASTLE_PLANS.lines.days**CastlePlan.extra(t))}
   static bare(t){const C=CASTLE_PLANS.cover;return !!C&&C.on&&CastlePlan.cover(t).every(v=>v<1)}
@@ -492,7 +549,9 @@ class CastlePlan{
         for(let h=0;h<q.length&&e<0;h++){const v=q[h],x=v%MW,y=(v-x)/MW;for(const [dx,dy] of CastlePlan.OUT){const X=x+dx,Y=y+dy,u=Y*MW+X;
           if(from.has(u)||!ok(X,Y)||!CastlePlan.dry(u))continue;from.set(u,v);if(end(u)){e=u;break}q.push(u)}}
         if(e<0)return null;const o=[];for(let v=e;v>=0;v=from.get(v))o.unshift(v);return o},all=[];
-    for(const sd of [f,(f+1)%4,(f+3)%4]){const n2=!(sd&1),[dx,dy]=CastlePlan.OUT[sd],c=[];
+    // (an outer wall raised round it (raised): its old gate, where its way in to its court was laid)
+    const mg=this.rec[17];if(mg!=null)all.push([mg%MW,(mg-mg%MW)/MW,f]);
+    for(const sd of mg!=null?[]:[f,(f+1)%4,(f+3)%4]){const n2=!(sd&1),[dx,dy]=CastlePlan.OUT[sd],c=[];
       for(let a=(n2?M.x0:M.y0)+1;a<=(n2?M.x1:M.y1)-1;a++){const x=n2?a:sd===1?M.x1+1:M.x0-1,y=n2?(sd===0?M.y0-1:M.y1+1):a;
         if(sd===f&&Math.abs(a-(ns?gx:gy))<T||![-1,0,1].every(q=>CastlePlan.dry((y+dy*q)*MW+x+dx*q)))continue;c.push([x,y,sd])}
       const r=Math.floor(seeded(t.seed*733+43+sd)()*c.length);all.push(...c.slice(r),...c.slice(0,r))}
@@ -553,7 +612,7 @@ class CastlePlan{
   // (the tiles its wall holds: its keep's own, its door's, and each of the holding's buildings within its curtain)
   held(){const t=this.t,b=this.box;return[[t.tx,t.ty,1],[t.tx,t.ty+1,1],...(t.lots||[]).filter(l=>l.x>=b.x0&&l.y>=b.y0&&l.x+l.n-1<=b.x1&&l.y+l.n-1<=b.y1).map(l=>[l.x,l.y,l.n])]}
 }
-CastlePlan.kept=new WeakMap();CastlePlan.spared=new WeakMap();CastlePlan.made=new WeakMap();CastlePlan.lands=new WeakMap();CastlePlan.covers=new WeakMap();CastlePlan.backed=new WeakMap();CastlePlan.OUT=[[0,-1],[1,0],[0,1],[-1,0]];
+CastlePlan.kept=new WeakMap();CastlePlan.spared=new WeakMap();CastlePlan.made=new WeakMap();CastlePlan.lands=new WeakMap();CastlePlan.covers=new WeakMap();CastlePlan.raises=new WeakMap();CastlePlan.backed=new WeakMap();CastlePlan.OUT=[[0,-1],[1,0],[0,1],[-1,0]];
 /* (a row's test of the ground round a holding (its land), by what CastlePlan.land read there (L) and CASTLE_PLANS.land: open, any
    ground; wet2, water on two sides or more; rock1, rock on one side only; rise, a low rise, and hill, a hill, under it; road,
    a great road through it (two of its own or more); narrow, its free ground narrow one way and twice as long the other; neck,

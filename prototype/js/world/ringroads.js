@@ -25,11 +25,13 @@ const RingRoads={busy:false,
   mark(){return TOWNS.map(t=>{const p=this.planOf(t);return p?t.name+':'+p.shut.join()+'|'+p.open.join()+'|'+p.led.map(l=>[l.ri,l.lo,l.hi,+l.fwd,l.tiles.join('.')].join(':')).join(';'):''}).join('/')},
   // (taken up: the tiles as they were, each road as the generator laid it)
   up(m=WM){const s=RING_ROADS.get(m);if(!s)return;for(let k=s.laid.length-1;k>=0;k--){const i=s.laid[k];m.kind[i]=s.was[k];m.feat[i]=s.fe[k]}
-    for(const rd of m.roads)if(rd.gen){rd.path=rd.gen.path;rd.line=rd.gen.line;delete rd.gen}RING_ROADS.delete(m)},
+    for(const rd of m.roads)if(rd.gen){rd.path=rd.gen.path;rd.line=rd.gen.line;delete rd.gen}
+    for(const rd of m.roads)if(rd.orig){rd.path=rd.orig.path;rd.line=rd.orig.line;delete rd.orig}MapPlan.rd=null;RING_ROADS.delete(m)},
   // (led: every walled holding's plan made afresh and its led laid. The estates' tracks must be up. A map with no walled
   // holding is noted too: its holdings are laid out on it)
   lead(){const m=WM;this.up(m);const sig=this.want(),s={sig,laid:[],was:[],fe:[],mark:''},by=new Map(),cuts=[];RING_ROADS.set(m,s);if(!sig){s.mark=this.mark();return}
-    MapPlan.kept=new WeakMap();
+    const set=(i,k,f)=>{s.laid.push(i);s.was.push(m.kind[i]);s.fe.push(m.feat[i]);m.kind[i]=k;m.feat[i]=f};
+    this.raised(m,set);MapPlan.kept=new WeakMap();
     for(const t of TOWNS){const p=this.planOf(t);if(p)for(const l of p.led){if(!by.has(l.ri))by.set(l.ri,[]);by.get(l.ri).push({l,p})}}
     // (each road: its stretches that give way, in its path's own order (one that would run into the one before it: left), and
     // its line cut on the tiles it leaves outside the walls)
@@ -46,10 +48,20 @@ const RingRoads={busy:false,
       rd.gen={path:P,line:rd.line};rd.path=path;rd.line=line;cuts.push([rd,gone,C])});
     // (a road's tile no road runs on now: open ground; but a crossing's own, a bridge that carries no road now: WM.crossings)
     const used=new Set();for(const rd of m.roads)for(const v of rd.path)used.add(v);for(const c of m.crossings||[])for(const v of [c.i,c.j,...c.tiles])used.add(v);
-    const set=(i,k,f)=>{s.laid.push(i);s.was.push(m.kind[i]);s.fe.push(m.feat[i]);m.kind[i]=k;m.feat[i]=f};
     for(const [rd,gone,C] of cuts){const great=rd.kind==='road';for(const v of gone)if(!used.has(v)&&m.kind[v]===T_ROAD)set(v,T_OPEN,m.feat[v]&~192);
       for(const c of C)for(const v of c.l.link){const f=m.feat[v];if(m.kind[v]!==T_ROAD)set(v,T_ROAD,great?f&~128|64:f|128);else if(great&&!(f&64))set(v,T_ROAD,f&~128|64)}}
     s.mark=this.mark();ROAD_PAINT=null;if(typeof RoadBand!=='undefined')RoadBand.touch();if(typeof WorldArt!=='undefined'&&WorldArt.plan)WorldArt.plan=null},
+  // (a castle's roads led anew for the outer wall raised round it (world/castleplan.js CastlePlan#leadOf), before the rest are
+  // led: its plan's map reads them so (MapPlan.pathOf), its gate where it is planned. Each road's own path and line kept (orig)
+  // till they are taken up, so a loaded game, its roads the generator's, leads them the same)
+  raised(m,set){for(const t of TOWNS){const P=t.lots&&!t.gone&&wallOf(t)>0&&CastlePlan.of(t);if(!P||!(P instanceof CastlePlan)||P.rec[17]==null)continue;
+    for(const rd of m.roads){if(rd.est||rd.a!==t.name&&rd.b!==t.name)continue;const w=P.leadOf(rd.path);if(!w)continue;
+      const great=rd.kind==='road',gone=new Set(w.gone);rd.orig={path:rd.path,line:rd.line};rd.path=w.path;
+      rd.line=RingRoads.join(rd.line.flatMap(l=>RingRoads.cut(l,gone)),RingRoads.bends(w.link));
+      const used=new Set();for(const o of m.roads)for(const v of o.path)used.add(v);
+      for(const v of gone)if(!used.has(v)&&m.kind[v]===T_ROAD)set(v,T_OPEN,m.feat[v]&~192);
+      for(const v of w.link){const f=m.feat[v];if(m.kind[v]!==T_ROAD)set(v,T_ROAD,great?f&~128|64:f|128)}}}
+    MapPlan.rd=null},
   // (led again where what they were led for has changed: a ring raised or razed, a building more within one that moves its
   // line or its ways (mark; one that does not: only noted); the estates' tracks with them, as a loaded game lays them (lots.js
   // occRebuild). True: they were)

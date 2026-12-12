@@ -10,6 +10,11 @@ const buildDays=lv=>1+2*lv;
 // (small readers of a holding's record, used on any: its walls' level, an estate's level)
 const wallOf=t=>t.wall==null?t.T.wall0:t.wall;
 const bldLv=(t,k)=>t.bld&&t.bld[k]||0;
+// (an outer wall raised round a castle (doc/CASTLE_LINES_LEVELS_DESIGN.md §2.3, T5; world/castleplan.js CastlePlan.raised): its
+// cost, CASTLE_PLANS.lines.raise cost of its main wall's gold and materials; its days, as its main wall's)
+const linesCost=t=>{const R=CASTLE_PLANS.lines.raise,l=wallOf(t),M=WALL_MAT[l]||{},mats={};for(const g in M)mats[g]=Math.ceil(M[g]*R.cost);return{gold:Math.round(WALL_COST[l]*R.cost),mats,lv:l}};
+// (the project underway, in words: 'the walls', 'an outer wall', 'a fence', 'a house', 'the farm')
+const busyWith=w=>w.k==='wall'?'the walls':w.k==='lines'?'an outer wall':w.k==='fence'?'a fence':w.k==='house'?'a house':'the '+ESTATES[w.k].n.toLowerCase();
 
 /* what a holding has built (t.buildings): its estates' levels (t.bld: {farm: lv, …}, 0 none, up to its kind's estMax), its walls
    (t.wall) and the project underway (t.work). A part of the holding, kept aside (never saved), over its own plain fields */
@@ -87,6 +92,8 @@ class Buildings{
     const t=this.t,w=t.work;t.work=null;
     if(w.k==='house'){this.houseDone(w);if(t.owner==='player')log('A new house stands in '+t.name+'.','good');return}
     if(w.k==='fence'){t.fence=1;if(t.owner==='player')log('A fence now rings '+t.name+'.','good');return}
+    // (an outer wall: raised if there is room for it still; none: its gold back)
+    if(w.k==='lines'){const up=CastlePlan.raise(t);if(!up&&t.owner==='player')P.gold+=w.gold||0;if(t.owner==='player')log(up?'An outer wall now rings '+t.name+'.':'The masons at '+t.name+' found no room for an outer wall; the gold is returned.',up?'good':'bad');return}
     if(w.k==='wall')t.wall=Math.min(t.T.wallMax,wallOf(t)+1);else t.bld[w.k]=Math.min(this.cap(w.k),bldLv(t,w.k)+1);
     t.layout.sync();
     if(t.owner==='player')log((w.k==='wall'?'The centre of '+t.name+' is fortified: '+WALL_N[t.wall].toLowerCase():'The '+ESTATES[w.k].n.toLowerCase()+' of '+t.name+' reaches level '+t.bld[w.k])+'.','good')}
@@ -94,11 +101,11 @@ class Buildings{
   burn(n){
     const t=this.t,out=[];
     for(let i=0;i<n;i++){const ks=['farm','pasture','lumber','workshop','brewery','granary','market','smithy','quarry','mine','port'].filter(k=>bldLv(t,k));if(!ks.length)break;const k=ks[Math.random()<.6?0:rint(0,ks.length-1)];t.bld[k]--;out.push(ESTATES[k].n.toLowerCase())}
-    if(t.work&&t.work.k!=='wall')t.work=null;t.layout.sync();return out}
+    if(t.work&&t.work.k!=='wall'&&t.work.k!=='lines')t.work=null;t.layout.sync();return out}
   // its walls breached on capture: a level lost
   breach(){
     const t=this.t;
-    t.wall=Math.max(0,wallOf(t)-1);if(t.work&&t.work.k==='wall')t.work=null;t.layout.sync()}
+    t.wall=Math.max(0,wallOf(t)-1);if(t.work&&(t.work.k==='wall'||t.work.k==='lines'))t.work=null;t.layout.sync()}
 
   /* projects. Building takes time: more people build faster (between 0.6 and 2 times the pace of a holding of its usual size) */
   speed(){
@@ -135,6 +142,8 @@ class Buildings{
     const t=this.t;
     if(t.work)return;
     if(k==='fence'){if(!TOWN_WALL.on||!TOWN_WALL.fences||fenceOf(t)||wallOf(t)>0||P.gold<FENCE.gold||t.econ.lacking(FENCE.mats).length)return;P.gold-=FENCE.gold;t.econ.take(FENCE.mats);t.work={k,lv:1,done:G.day+Math.max(1,Math.ceil(FENCE.days/this.speed())),start:G.day};log('Work starts on a fence round '+t.name+'.');return}
+    if(k==='lines'){const c=linesCost(t);if(!CastlePlan.raised(t).rec||P.gold<c.gold||t.econ.lacking(c.mats).length)return;P.gold-=c.gold;t.econ.take(c.mats);this.start(k,c.lv);Object.assign(t.work,{gold:c.gold,mats:c.mats});
+      log('Masons start on an outer wall round '+t.name+'.');return}
     if(k==='wall'){const n=wallOf(t)+1;if(n>t.T.wallMax||P.gold<WALL_COST[n]||t.econ.lacking(WALL_MAT[n]).length)return;P.gold-=WALL_COST[n];t.econ.take(WALL_MAT[n]);this.start(k,n);log('Masons start on '+WALL_N[n].toLowerCase()+' at '+t.name+'.');return}
     if(!ESTATES[k])return;at=at||null;const lv=bldLv(t,k);if(lv>=this.cap(k)||!lv&&!this.needsMet(k))return;
     const c=bldCost(k,lv+1),mats=ESTATE_MAT(k,lv+1);if(P.gold<c||t.econ.lacking(mats).length)return;

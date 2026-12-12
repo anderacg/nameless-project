@@ -97,7 +97,7 @@ function bldWorks(t,k,here){
 function bldBuild(t,k){
   const w=t.work;let h='';
   if(w&&w.k===k)h+='<p class="gold" style="font-size:13px">Done in '+Math.max(1,w.done-G.day)+' days'+(besieged(t)?' (stopped by the siege)':'')+'.</p>';
-  else if(w)h+='<p class="muted" style="font-size:13px">Builders are busy with '+(w.k==='wall'?'the walls':w.k==='fence'?'a fence':w.k==='house'?'a house':'the '+ESTATES[w.k].n.toLowerCase())+' for '+Math.max(1,w.done-G.day)+' more days. One project at a time.</p>';
+  else if(w)h+='<p class="muted" style="font-size:13px">Builders are busy with '+busyWith(w)+' for '+Math.max(1,w.done-G.day)+' more days. One project at a time.</p>';
   return h+'<div class="lab">'+(k==='wall'?'Fortify':k==='house'?'Build':'Build, upgrade or pull down')+'</div>'+estateRow(t,k);
 }
 
