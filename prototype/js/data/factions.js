@@ -47,9 +47,13 @@ const FIGHT={base:3,per:.25,rout:.3,join:60};
 // to none at -helpAt; and only if his strength and yours come to fair x theirs. Won: honor from each realm's force beside you
 // (beside) and, for a common enemy cleared on a realm's land with its men beside you, once more from that realm (land);
 // rep: a watch's holding thinks better of you once it fought beside you and won (battle/sides.js thanks);
-// renown: yours x renown when a lord or a watch helped (they take their share of the gold by their men: reinfCut)
+// renown: yours x renown when a lord or a watch helped (they take their share of the gold by their men: reinfCut).
+// walls (the owner, 2026-12-12: "Do guard in town or wall help player fight", yes: battle/engage.js wallForce): a fight within r px of
+// a walled holding's walls brings out part of its garrison, its archers and gate guards, out of its gate nearest the fight: share of
+// the garrison by day or night, at most most; only in a fight of these kinds (not over a siege, a raid, in a cave or a tournament)
 const BATTLE_JOIN={armies:8,fighters:300};
-const REINF={r:110,max:3,foes:2,band:30,guards:2,chance:.5,fair:.8,honor:{beside:3,land:2},rep:3,renown:.8};
+const REINF={r:110,max:3,foes:2,band:30,guards:2,chance:.5,fair:.8,honor:{beside:3,land:2},rep:3,renown:.8,
+  walls:{on:true,r:96,share:{day:.3,night:.2},most:8,kinds:['party','lord','patrol','caravan','monster','camp']}};
 // the land defended (world/defence.js; the owner, 2026-10-19). A threat: a bandit band or a beast (not a mythic one, nor one a
 // quest set out), out of any fight. A holding sends its watch at one on its land that the watch (PATROL.see) or the holding or
 // one of its estates (see, px) has in sight, if the watch is at least edge times as strong. A lord at or near home (resting,

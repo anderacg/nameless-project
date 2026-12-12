@@ -79,7 +79,7 @@ function reinforceSide(e,o){
   return null;
 }
 function alignReinforcements(e){
-  const sides=[[],[]],seen=new Set();for(const [team,list] of [[0,e.allies||[]],[1,e.foes||[]]])for(const o of list){const key=o.src||o;if(seen.has(key))continue;seen.add(key);const side=reinforceSide(e,o);if(side!==-1)sides[side??team].push(o)}
+  const sides=[[],[]],seen=new Set();for(const [team,list] of [[0,e.allies||[]],[1,e.foes||[]]])for(const o of list){const key=o.src||o;if(seen.has(key))continue;seen.add(key);const side=reinforceSide(e,o);if(side===1&&o.door)continue;if(side!==-1)sides[side??team].push(o)}// (a holding's walls never sally against you: wallForce)
   [e.allies,e.foes]=sides;
 }
 const commonFoe=e=>e.kind==='field'?(e.foes||[]).every(f=>!f.fac):e.kind!=='tourney'&&!foeRealm(e);
@@ -126,10 +126,30 @@ function watchWhy(e,p){const side=reinforceSide(e,p);if(side===1||side===-1||hos
   if(fr)return land&&fr!=='player'&&fr!==p.fac&&atWar(p.fac,fr)?'riding out against the '+FACS[fr].n+' on its land':'';
   if(land)return 'riding in to clear its '+(e.kind==='monster'||e.kind==='cave'?'land':'road');
   return friendWhy(p)||(neutralHelps(e,p,'w:'+p.home+':'+watchOf(p),0)?bountyWhy(e):'')}
+/* the walls' garrison beside you (the owner, 2026-12-12: "Do guard in town or wall help player fight", yes; REINF.walls): a fight within
+   r px of a walled holding's walls (its ring's box, from the fight's ground on the map, else from you) that is not hostile to you, not
+   under siege and has a garrison: against a common enemy (a band, a beast) or realms all at war with its own (yours: always), part of
+   its garrison, its archers and then its foot, comes out of its gate nearest the fight (door: worldbattle.js DoorOut.gate). Its
+   losses come off the garrison (fights.js syncForces: part). One of REINF.max, first. Not in a fight over a siege (its whole garrison
+   sallies then: startEncounter), a raid, a cave's or a tournament */
+function wallHold(e){const a=fightArea(e)||P;let best=null,bd=REINF.walls.r;
+  for(const t of TOWNS){if(t.gone||!(t.gar>0)||!t.owner)continue;const r=TownWall.of(t);if(!r||!r.gates.length)continue;
+    const d=Math.hypot(Math.max(r.x0*TILE-a.x,0,a.x-(r.x1+1)*TILE),Math.max(r.y0*TILE-a.y,0,a.y-(r.y1+1)*TILE));if(d<=bd){bd=d;best=t}}
+  return best}
+function wallWhy(e,t){const f=t.owner,out='its archers and gate guards out ';if(f==='player')return 'your own garrison, '+out+'of its gate';if(hostileTo(f)||t.closed())return '';
+  const rs=[foeRealm(e),...(e.foes||[]).map(forceRealm)].filter(Boolean);
+  if(rs.length)return rs.every(r=>r!=='player'&&r!==f&&atWar(f,r))?out+'against the '+FACS[rs[0]].n:'';
+  return out+'against the '+(e.kind==='monster'?'beast':'bandits')+' at its walls'}
+function wallForce(e){const X=REINF.walls;if(!X.on||!X.kinds.includes(e.kind)||siegeTown(e)||Interior.on(e)&&e.inside)return null;const t=wallHold(e),why=t&&wallWhy(e,t);if(!why)return null;
+  const n=Math.min(X.most,t.gar,Math.max(1,Math.round(t.gar*X.share[Clock.isNight?'night':'day']))),L=garList(t),rc=(t.races||[]).map(k=>RACES[k]||{}),rng=new Set(rc.map(c=>c.ranged)),mg=new Set(rc.map(c=>c.mage)),
+    bows=L.filter(k=>rng.has(k)),half=Math.ceil(n/2),troops=[...bows.slice(0,half),...L.filter(k=>!rng.has(k)&&!mg.has(k)),...bows.slice(half),...L.filter(k=>mg.has(k))].slice(0,n);
+  const a=fightArea(e)||P;let door=null,bd=Infinity;for(const i of TownWall.of(t).gates){const x=(i%MW+.5)*TILE,y=(Math.floor(i/MW)+.5)*TILE,d=Math.hypot(x-a.x,y-a.y);if(d<bd){bd=d;door={x,y}}}
+  const f={kind:'garrison',src:t,name:'the garrison of '+t.name,fac:t.owner,troops,part:troops.length,door},side=reinforceSide(e,f);if(side===1||side===-1)return null;
+  (e.help||(e.help=new Map())).set(f,{why,n:troops.length});return f}
 function nearAllies(e){if(e.kind==='tourney')return[];const st=siegeTown(e),H=e.help||(e.help=new Map()),why=new Map();
   for(const o of [...W.lords.filter(l=>lordFree(e,l,st)),...W.patrols.filter(p=>!p.gone&&!inFight(p)&&p!==e.ref&&p.troops.length&&inFightReach(e,p))]){const w=o.pt?watchWhy(e,o):lordWhy(e,o);if(w)why.set(o,w)}
-  const band=o=>Math.floor(nearYou(o)/REINF.band);
-  return [...why.keys()].sort((a,b)=>band(a)-band(b)||b.power()-a.power()).slice(0,REINF.max+(st?2:0)).map(o=>{const f=o.pt?forceOf(o):o;H.set(f,{why:why.get(o),n:f.troops.length});return f})}
+  const band=o=>Math.floor(nearYou(o)/REINF.band),wf=wallForce(e);
+  return [...(wf?[wf]:[]),...[...why.keys()].sort((a,b)=>band(a)-band(b)||b.power()-a.power()).slice(0,REINF.max+(st?2:0)-(wf?1:0)).map(o=>{const f=o.pt?forceOf(o):o;H.set(f,{why:why.get(o),n:f.troops.length});return f})]}
 function nearFoes(e){const ff=foeFac(e),st=siegeTown(e);if(!ff||ff==='player')return[];return nearLords(e,l=>(l.fac===ff||relOf(l.fac,ff).s==='ally')&&(hostileTo(l.fac)||st&&l.tgt===st&&l.state==='siege'))}
 // the caravan you ride to save on the road (world/encounters.js caravan): its own guards, of the land's people
 const guardsForce=r=>{const t=Spatial.nearestHolding(P.x,P.y),u=RACES[t.races[0]].melee;return{kind:'guards',name:'the caravan’s guards',fac:r.fac,troops:Array(REINF.guards).fill(u)}};

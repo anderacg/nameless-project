@@ -179,7 +179,7 @@ class BattleResolution{
 }
 // Existing callers (simulation, auto-resolve, encounters and tests) keep the same entry points.
 // (a place's own still at its door: back, unhurt, worldbattle.js DoorOut settle)
-function finishBattle(){if(B&&B.opts.sandbox)return BattleLab.finish();if(B&&DROPS.on)BattleDrops.of(B).end(B);B?.doorOut?.settle();const live=WorldCombat.live();G.worldSettlement=live;try{const result=new BattleResolution(B).finish();if(result&&typeof result.then==='function')return result.finally(()=>{G.worldSettlement=false});G.worldSettlement=false;return result}catch(e){G.worldSettlement=false;throw e}}// (won: the field's drops gathered, battle/drops.js)
+function finishBattle(){if(B&&B.opts.sandbox)return BattleLab.finish();if(B&&DROPS.on)BattleDrops.of(B).end(B);B?.doorOut?.settle();B?.gateOut?.settle();const live=WorldCombat.live();G.worldSettlement=live;try{const result=new BattleResolution(B).finish();if(result&&typeof result.then==='function')return result.finally(()=>{G.worldSettlement=false});G.worldSettlement=false;return result}catch(e){G.worldSettlement=false;throw e}}// (won: the field's drops gathered, battle/drops.js)
 function concludeEncounter(win,lost,kills,auto,slain,retreat){return new BattleResolution().conclude(win,lost,kills,auto,slain,retreat)}
 // each of your troop groups that fought: its men's average experience (attacks.js u.xp), and TROOP_XP.fight and, won, .win;
 // Leadership 5% more a level. Its ranks gained (core/ranks.js), for the report

@@ -311,7 +311,7 @@ class WorldBattleArea{
   clamp(){for(const u of B.units)if(u.hp>0&&!u.rout&&!withdrawing(u)){const p=this.constrain(u);u.x=p.x;u.y=p.y}
     for(const g of Object.values(B.groups))if(g.order!=='rout'&&g.order!=='withdraw'){const p=this.constrain({x:g.ax,y:g.ay},16);g.ax=p.x;g.ay=p.y;for(const q of g.queue||[]){const a=this.constrain(q,16);q.x=a.x;q.y=a.y}}}
   step(dt){
-    B.surprise?.step();B.campWake?.step();B.doorOut?.step();this.enterMarchers(dt);OutpostTower.step(B);// (an outpost tower's archers falling back from its ladder)
+    B.surprise?.step();B.campWake?.step();B.doorOut?.step();B.gateOut?.step();this.enterMarchers(dt);OutpostTower.step(B);// (an outpost tower's archers falling back from its ladder)
     for(const u of B.units){const a=u.regroup;if(!a)continue;
       if(a.phase==='rest'){a.t+=dt;if(a.t>=WORLD_BATTLE.regroup)a.phase='return';continue}
       const w=a.way||(a.way=this.returnPlan(u));if(!w)continue;const way=this.escapeWay(u,w),s=way?Math.min(way[2],u.s.spd*dt):0;
@@ -461,10 +461,10 @@ class WorldBattleSetup extends BattleSetup{
   initialize(){
     BVW=VW;BVH=VH;const deploy=this.opts.deploy;this.opts.deploy=false;try{super.initialize()}finally{this.opts.deploy=deploy}const a=this.area,e=G.enc,rows=marchRows(P),primary=e.ref?.src||e.ref;
     for(const [id,g] of Object.entries(B.groups)){const m=B.units.filter(u=>u.grp===id),first=m[0],source=first?.sourceArmy,anchor=g.player?a.starts[0]:source?.src||source;
-      if(!g.player&&source&&Number.isFinite(anchor?.x)&&Number.isFinite(anchor?.y)){a.participants.add(anchor);if(source!==primary&&source!==e.ref&&!a.initial.has(anchor)&&!a.inside(a.field(anchor),6)){const team=g.team;let p=a.pending.find(p=>p.o===anchor);if(!p){p={o:anchor,team,existing:[]};a.pending.push(p)}p.existing.push(id);m.forEach(u=>{u.hpLeft=u.hp;u.hp=0;u.left=true;u.waiting=true});continue}}
+      if(!g.player&&source&&!source.door&&Number.isFinite(anchor?.x)&&Number.isFinite(anchor?.y)){a.participants.add(anchor);if(source!==primary&&source!==e.ref&&!a.initial.has(anchor)&&!a.inside(a.field(anchor),6)){const team=g.team;let p=a.pending.find(p=>p.o===anchor);if(!p){p={o:anchor,team,existing:[]};a.pending.push(p)}p.existing.push(id);m.forEach(u=>{u.hpLeft=u.hp;u.hp=0;u.left=true;u.waiting=true});continue}}
       const key=marchRowOf(g,first),formation=g.player?rows:source instanceof Party?marchRows(source):[],offset=formation.find(r=>r.id===key)||{x:0,y:first?.leader?0:(Object.keys(B.groups).indexOf(id)%5-2)*7};a.place(g,m,g.player?a.starts[0]:this.area.joinedFight&&Number.isFinite(anchor?.x)?anchor:a.starts[1],offset,g.player?P:source?.src||source||e.ref,true);// (men of no army of their own, a camp's after a load: they stand for the place, e.ref)
     }
-    OutpostTower.post(B,a);a.works?.muster();SiteLife.bind(B,a);DoorOut.begin(B,a,e);// (an outpost's archers on its tower: world/outposts.js; a place's own out of its door)
+    OutpostTower.post(B,a);a.works?.muster();SiteLife.bind(B,a);DoorOut.begin(B,a,e);DoorOut.gate(B,a,e);// (an outpost's archers on its tower: world/outposts.js; a place's own out of its door)
     if(this.surprise||a.joinedFight||seamless(e)){B.ready=false;B.paused=false}else{B.muster=new BattleMuster(B);B.ready=false;B.paused=false}B.speed=BSPEED.v;B.deploy=false;exitInit(B.units);a.clamp();B.sight=null;for(const u of B.units){delete u.ls;u.hid=0}if(BattleSides.eligible(e))this.area.sides=B.sides=new BattleSides(B,e);Surprise.begin(B,e);if(e&&e.btype&&e.btype.kind==='ambush')e.btype=false;sightStep(true);warmBattle(B.units);
   }
   present(){super.present();B.deploy=false;bbar.hidden=false;this.area.syncCamera();WorldCombat.begin(B);if(B.muster?.active)toast('Armies are moving to their starting formations. Combat begins only after Start Battle.')}
@@ -484,16 +484,22 @@ function stepIn(out){for(const u of out){u.hp=u.hpLeft;delete u.hpLeft;delete u.
    made for the fight, and its residents who live under the ground (a tunnel lair's: SiteLife.under; not those already about it,
    where they stand) are held unseen at the door and come out of it, awake, first s in, then one every gap s; with none of them left
    fighting, the next at once, and the fight not over while any wait (ended). Those still at the door when it ends (you withdrew)
-   are back unhurt (settle: they were counted slain). on false: formed up at the start, as any fight on the map ---------- */
+   are back unhurt (settle: they were counted slain). on false: formed up at the start, as any fight on the map.
+   A walled holding's garrison sallying beside you (engage.js wallForce; the owner, 2026-12-12) comes out of its gate nearest the
+   fight the same way (gate: b.gateOut, its force's door), the fight not waiting on them ---------- */
 const DOOR_OUT={on:true,first:.4,gap:.35};
 class DoorOut{
   static begin(b,area,e){const X=DOOR_OUT;if(!X.on||!e?.door)return null;const at=area.constrain(area.field(e.door),8);
     const men=b.units.filter(u=>u.team===1&&u.hp>0&&!u.hero&&(!u.resident||SiteLife.under(u.residentSite)));if(!men.length)return null;
-    men.forEach((u,i)=>Object.assign(u,{x:at.x,y:at.y,hpLeft:u.hp,hp:0,left:true,waiting:true,doorOut:b.t+X.first+i*X.gap}));return b.doorOut=new DoorOut(men,at)}
-  constructor(men,at){this.men=men;this.at=at}
+    DoorOut.hold(b,men,at);return b.doorOut=new DoorOut(men,at,1)}
+  static gate(b,area,e){const f=(e?.allies||[]).find(f=>f.door);if(!DOOR_OUT.on||!f)return null;const at=area.constrain(area.field(f.door),8),men=b.units.filter(u=>u.team===0&&u.hp>0&&u.sourceArmy===f);if(!men.length)return null;
+    for(const id of new Set(men.map(u=>u.grp))){const g=b.groups[id];if(g){g.ax=at.x;g.ay=at.y}}DoorOut.hold(b,men,at);return b.gateOut=new DoorOut(men,at,0)}
+  // (men held unseen at the door, out of it first s in, then one every gap s)
+  static hold(b,men,at){const X=DOOR_OUT;men.forEach((u,i)=>Object.assign(u,{x:at.x,y:at.y,hpLeft:u.hp,hp:0,left:true,waiting:true,doorOut:b.t+X.first+i*X.gap}))}
+  constructor(men,at,team){this.men=men;this.at=at;this.team=team}
   get waiting(){return this.men.length}
   // (each moment: held at the door till his turn, then out of it into the fight; the next at once with none of theirs fighting)
-  step(){if(!this.men.length)return;const now=B.t,none=!B.units.some(u=>u.team===1&&fighting(u));let first=none;const out=[];
+  step(){if(!this.men.length)return;const now=B.t,none=!B.units.some(u=>u.team===this.team&&fighting(u));let first=none;const out=[];
     this.men=this.men.filter(u=>{if(u.hpLeft==null)return false;if(now>=u.doorOut||first){first=false;out.push(u);return false}u.x=this.at.x;u.y=this.at.y;return true});
     for(const u of out){delete u.doorOut;u.x=this.at.x+(Math.random()-.5)*6;u.y=this.at.y+(Math.random()-.5)*6;if(u.resident){u.residentAwake=true;u.residentHidden=false;u.residentAlarm=B.t}}stepIn(out)}
   // (the fight over: those still at the door back, unhurt, where they were)
