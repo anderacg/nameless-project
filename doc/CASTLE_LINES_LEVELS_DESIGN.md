@@ -1,6 +1,6 @@
 # Castle lines and levels: walls in layers, castles on heights
 
-Status: **designed, not built** (2026-12-12; the owner, after the parts' design: "Can we also have a design for multi-layered walls? And multi-layer height castle?"). Nothing in the game changed with this document.
+Status: **T3 built** (levels in the land, 2026-12-12; §3.6); T1, T2, T4 and T5 designed, not built (2026-12-12; the owner, after the parts' design: "Can we also have a design for multi-layered walls? And multi-layer height castle?").
 
 **The owner's answers** (2026-12-12): the reading is right (1: "Yes"); how common, as recommended (2); the land is not reshaped round a castle: "No, instead the holding or castles should find the best spots. Or world generation should have that kind of layer" (3, so §3 sites castles on land that already steps, and the generator makes such land); the wall in two storeys is wanted (4: "Yes", built with the parts' P2); the order as recommended (5: the parts' P1 and P2, then T3, then T1).
 
@@ -140,6 +140,18 @@ It applies to every arrangement with two wards or more: the corner keep (A), the
 
 A line that is also a level higher is the strongest thing this design makes: the outer wall low on the slope, the main curtain on a revetment above the lists, the keep's ward above that. Castle G on a tiered hill gets it by rules 2.1 and 3.2 with nothing added. Each line then shoots over the one before by its height, not only by its wall's `rise`.
 
+### 3.6 Built (T3, 2026-12-12)
+
+- **Tiered hills** (`world/worldgen.js` `labTiers`, `labTurn`, `GEN_TIERS`, its own stream `tiers`). Laid in the lab's land before the water, one a 900 land tiles, `shore` 6 tiles and more from water, `apart` 6 from each other, on ground under `clear` .5 of mountain. Each is `r` 5 to 8 tiles in radius (not across), `steps` 2 or 3 benches of `rise` 1 or 2 levels, its top `top` .35 of the radius flat, stretched `lean` .25 one way (its way drawn with no trig: `labTurn`, the generator's rule). A bench's face takes `face` .3 of it, at least `flat` .4 of it level; a narrow bench takes one rise less, so its face stays steep ground, never a cliff. On seed 1: 90 hills on 448 x 320 tiles, 60 cliff tiles of 21012 on them.
+- **A ramp for the ways** (`reliefOf`, `GEN_RELIEF.ramp` .6, `rampN` 12). §3.1 said the road's smoothing was enough; it was not, so a road or ford tile and its neighbour now differ by `ramp` .6 levels at most, eased over 12 passes. Water tiles are left as they lie.
+- **Siting** (`world/worldplace.js` `placeTiers`, `PLACE_TIERS`; `placeStrong`). A site's tiers: for each side as its back, three lines `front` 6 tiles toward it, `wide` 2 apart; each counts its tile-to-tile rises of `at` .6 levels or more toward the site; the middle line's count, three at most. A castle moves to a site for its cover or its tiers, scored `PLACE_FORT.cover` 1 a cover and `tier` .15 a tier, less `step` .02 a tile moved.
+- **The plan's fit** (`world/castleplan.js` `CastlePlan#levels`; `CASTLE_PLANS.fit.high` 6, `step` 2, `spread` 1, `stepAt` .6), as rules 2 to 4. The keep's ward is the first ward, or the keep's box where there is none; its levels over the ring's mean are counted whole (truncated).
+- **Revetments** (`world/townwalls.js` `TownWall.revets`; `gfx/tileground.js` face kind 4; `gfx/tileatlas.js`; `WORLD_TERRAIN.face.revet`). Under a stone ring's curtain and its wards' walls, and the tiles beside them, a face of the land is drawn as dressed stone: courses 4 px tall of blocks 9 wide, offset every other course. Its colour is the land's rock mixed toward grey (`stone`, `mix` .45), not the wall's own: the atlas paints a face by its ground. Palisades (stakes, logs) get none.
+- **On seed 1**, of 11 castles and forts with a plan, three stand on a tiered hill (Dunrak, Frosthelm, Coldmarch), each keep's ward over its ring's mean. Against the build before: Brinewatch gains a plan (castle D, on 2 tiers); Gullhaven and Silverbough lose theirs (a hill beside each turns its roads so no plan's works keep clear) and stand as a ring with no plan, as Highmoor did already. Plans elsewhere differ as the land does.
+- **The garrison** (`battle/ringworks.js` `RingWorks#lowAt`, `battle/wallgarrison.js` `block`): a block laid by a stair's foot (the reserve, a gate's line) stands on the ground, never on the walk. It stood partly on a cut corner's walk at Saltmere on this world (`openAt` takes a raised cell for open ground).
+- Not yet: the walked town's heights and ramps, and the ladder and reach rules (T4).
+- `tests/castlelevels.js`.
+
 ## 4. A wall in two storeys
 
 The third reading of "multi-layered": one wall with two rows of defenders.
@@ -166,7 +178,7 @@ After the parts' waves P1 (the walked town reads ward walls) and P2 (the inner w
 |---|---|---|
 | T1 | **Lines on the map.** The refactor (`WardWall` to `WallLine`, pieces the same on today's 19 rings), then the outer line's pieces, the lists, gates out of line, castle G | `worldprint` where castle G is chosen and lots move: re-recorded with reasons. None from the refactor |
 | T2 | **Lines in the fight.** The garrison line by line, shooting over, no shelter on a taken line, the ram in the lists; the walked town draws every line | The siege suites; battle fingerprints checked |
-| T3 | **Levels in the land.** Tiered hills in the relief, the siting's tiers, the fit's `high`, `step` and `spread`, the revetments drawn | `worldprint`: the land, the places and roads move with the tiered hills. Re-recorded, each with its reason |
+| T3 | **Levels in the land.** Tiered hills in the relief, the siting's tiers, the fit's `high`, `step` and `spread`, the revetments drawn. **Built** (§3.6) | `worldprint`: the land, the places and roads move with the tiered hills. Re-recorded, each with its reason |
 | T4 | **Levels walked and fought.** The walked town's heights and ramps; the ladder and reach rules | The siege suites; battle fingerprints checked |
 | T5 | **The rest.** City G and fort G, "Raise an outer wall" | `worldprint` where they are chosen |
 

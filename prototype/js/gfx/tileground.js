@@ -138,14 +138,17 @@ function* tgRecords(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r,C,WK,LFF,DEPF,TOP,RF,DF,b
   const vis=(jx,jy)=>{const L=lfAt(jx,jy),sy=jy-Y*r-L,sx=jx-X*r;return sy<0?-2:sy>=H2||sx<0||sx>=W2?-3:DEPF[sy*W2+sx]===jy-Y*r&&TOP[sy*W2+sx]?sy:-1};
   const inW=(gx,gy)=>gx>=gx0&&gy>=gy0&&gx<gx0+GW&&gy<gy0+GH;
   yield* terrainProps(rec,P,F,G,KP,X,Y,w,h,x0,y0,ww,r,vis,Lv,St,at,{RF,DF,seaT:ow,wetAt:(gx,gy)=>inW(gx,gy)&&WET[at(gx,gy)]===1,dw:(gx,gy)=>inW(gx,gy)?DW[at(gx,gy)]:99,bankF,LF,lfAt,DEPF,W2,H2,PL:new Uint8Array(W2*HE2)});}
-// (the stored strips: a face's look by its kind (0 earth, 1 rock, 2 sand, 3 a fall's white water) in a climate, P wide (along the
-//  face, seamless), 64 rows (its depth under the lip's level, by the level it stands at: strata run level))
-TileSet.prototype.faceOf=function(ci,kind){const key=ci*4+kind;let t=this.face.get(key);if(t)return t;const P=this.P,Q=terrainPal()[ci],FC=WORLD_TERRAIN.face,O=new Uint8ClampedArray(64*P*3);
+// (the stored strips: a face's look by its kind (0 earth, 1 rock, 2 sand, 3 a fall's white water, 4 a revetment's dressed stone:
+//  WORLD_TERRAIN.face.revet) in a climate, P wide (along the face, seamless), 64 rows (its depth under the lip's level, by the level
+//  it stands at: strata and courses run level))
+TileSet.prototype.faceOf=function(ci,kind){const key=ci*8+kind;let t=this.face.get(key);if(t)return t;const P=this.P,Q=terrainPal()[ci],FC=WORLD_TERRAIN.face,O=new Uint8ClampedArray(64*P*3);
   for(let z=0;z<64;z++)for(let x=0;x<P;x++){let c;const n1=this.noise()[(z*3&(this.N-1))*this.N+(x&(this.N-1))];
     if(kind===3){const q=hs(x,0,332);c=Q.fall[q<.35?0:q<.75?1:2];if(hs(x,z,331)<.05)c=Q.foam}
     else if(kind===1){const band=Math.floor(z/FC.band),inb=z-band*FC.band,bw=FC.block[0]+Math.floor(hs(band,7,342)*(FC.block[1]-FC.block[0]+1)),bo=Math.floor(hs(band,9,343)*bw),blk=Math.floor((x+bo)/bw);
       c=tmix(tmix(Q.rock[2],Q.rock[3],hs(band,blk,344)*.8),Q.face[2],.2);if(inb<1&&hs(x>>1,band,345)>FC.crackGap)c=tmul(c,.64);else if(inb<2)c=tmix(c,Q.rock[1],.45);if((x+bo)%bw===0&&hs(blk,band,346)<FC.joint)c=tmul(c,.74)}
     else if(kind===2)c=tmul(tmix(Q.sand[0],Q.wet[1],.3),.95+.1*n1);
+    else if(kind===4){const V=FC.revet,row=Math.floor(z/V.course),inr=z-row*V.course,o=row&1?V.block>>1:0,blk=Math.floor((x+o)/V.block);
+      c=tmix(tmix(Q.rock[2],Q.rock[3],hs(row,blk,347)*.6),V.stone,V.mix);if(inr===V.course-1||(x+o)%V.block===0)c=tmul(c,V.joint);else if(inr===0)c=tmul(c,V.lit)}
     else{c=tmix(Q.bank[0],Q.bank[2],Math.min(1,(z%12)/12*.8+.2));if(n1>.74)c=tmul(c,.86);else if(n1<.2)c=tmix(c,Q.bank[0],.4);if(hs(x,z,350)<FC.pebble)c=tmix(c,Q.scree[0],.6)}
     c=tmul(c,1-FC.shade+FC.shade*2*(n1*.8+hs(x,z,355)*.2));const o=(z*P+x)*3;O[o]=c[0];O[o+1]=c[1];O[o+2]=c[2]}
   this.face.set(key,O);return O};

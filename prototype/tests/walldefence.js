@@ -69,7 +69,8 @@ Kit.suite(({ok,info})=>{
   {const q=posted.find(o=>o.kind!=='tower'&&o.pts.every(p=>p.s)&&men(o).length&&men(o).every(u=>w.high(u.x,u.y))),m=men(q),mine=b.units.filter(u=>u.team===0&&live(u)&&!u.hero).slice(0,X.over*m.length+1);
    const was=mine.map(u=>({x:u.x,y:u.y}));mine.forEach((u,i)=>{const o=q.pts[i%q.pts.length];u.x=o.x+(i%3-1)*4;u.y=o.y});const hi=mine.every(u=>w.high(u.x,u.y));W.fallen();mine.forEach((u,i)=>{u.x=was[i].x;u.y=was[i].y});
    ok(hi&&q.kind==='back'&&q.pts.every(o=>o.top&&w.K[o.i]===2),'the walk taken round a squad ('+m.length+' of its men, '+mine.length+' of yours): it falls back to the nearest tower\'s top ('+q.kind+')');
-   let n=0;const up=run(b,30,()=>{n++;return men(q).some(u=>w.K[w.half(u.x,u.y)]===2&&q.pts.some(o=>d(o,u)<8))});ok(up,'along the walk and at his place on it in '+(n/20).toFixed(1)+' s')}
+   // (the nearest tower's top free on its length of walk may be far round the ring: 30 s, or a second for each 40 px of the way)
+   let n=0;const lim=Math.max(30,Math.ceil(d(q.pts[0],m[0])/40)),up=run(b,lim,()=>{n++;return men(q).some(u=>w.K[w.half(u.x,u.y)]===2&&q.pts.some(o=>d(o,u)<8))});ok(up,'along the walk and at his place on it in '+(n/20).toFixed(1)+' s (within '+lim+')')}
   {const q=posted.find(o=>o.kind!=='back'&&o.pts&&o.pts.every(p=>p.s&&p.s===o.pts[0].s)&&men(o).length);if(!q)info('no squad on a stretch of its own to bring down');else{const s=q.pts[0].s,n0=men(q).length;w.collapse(s);
    ok(s.down&&(q.kind==='back'&&q.pts.every(o=>o.top)||q.kind==='court'||!men(q).length),'its stretch brought down under a squad of '+n0+': '+men(q).length+' left fall back to '+(q.kind==='back'?'the next tower\'s top':q.kind));
    const br=sq('breach');ok(br.length>0&&br.some(o=>Math.hypot(o.g.ax-s.x,o.g.ay-s.y)<5*k),'and the reserve sends '+br.reduce((a,o)=>a+men(o).length,0)+' to hold the breach inside it');
@@ -100,7 +101,9 @@ Kit.suite(({ok,info})=>{
     const rp=w.ramPoint(g),foot=b.units.filter(u=>u.team===0&&live(u)&&!u.s.range&&!u.hero).slice(0,4),hp0=foot.map(u=>u.hp);w.ram=true;for(const u of foot){u.x=rp.x;u.y=rp.y}const r0=w.ramHp;w.ramStep(.1);g.stone=0;W.stones(.01);
     ok(g.side===sd&&ov.length>0&&w.ramHp<r0&&foot.every((u,i)=>u.hp<hp0[i]),z.name+'\'s '+t.SIDE_N[sd]+' gate: stones from the '+ov.length+' over it ('+tp+' on its flanking tower\'s top, '+(ov.length-tp)+' on the walk beside it) on the ram and the '+foot.length+' at it');done()}}
   // ---- the inner ward a second ring (§11.12)
-  {const z=ringBy(p=>(p.inners||[]).length&&p.gates.some(g=>g.side==='S'));if(!z)info('no ring with an inner ward');else{b=assault(z,'S');w=b.works;W=w.gar;const S=w.plan.S,Wd=w.wards[0],g=Wd&&Wd.g;
+  // (the first ring with an inner ward, and the first side of it, whose garrison holds a tower's top there)
+  {let z=null,zs='S';pk:for(const c of t.TOWNS.filter(o=>o.owner&&o.owner!=='player'&&o.walled()&&t.wallOf(o)>=2&&t.TownWall.of(o)&&(t.TownWall.of(o).plan.inners||[]).length))for(const sd of 'SEWN'){if(!t.TownWall.of(c).plan.gates.some(g=>g.side===sd))continue;const G2=assault(c,sd).works.gar,has=G2.sq.some(o=>o.kind==='tower'&&G2.live(o).length);done();if(has){z=c;zs=sd;break pk}}
+   if(!z)info('no ring with an inner ward and a tower\'s top held');else{b=assault(z,zs);w=b.works;W=w.gar;const S=w.plan.S,Wd=w.wards[0],g=Wd&&Wd.g;
     const ws=Wd?Wd.walk.filter(i=>w.K[i]===1):[],st=w.stairs.filter(l=>l.ward),onW=W.sq.filter(q=>q.pts&&q.pts.some(p=>p.ward||p.top&&p.top.ward)&&W.live(q).length);
     ok(!!g&&ws.length>0&&ws.every(i=>{const m=w.mid(i%S,(i-i%S)/S);return w.high(m.x,m.y)})&&Wd.drums.every(d=>d.every(i=>w.K[i]===2))&&g.open&&g.tiles.every(i=>!w.K[i])&&st.length>0&&!onW.length&&w.secs.some(s=>s.ward),
      z.name+'\'s inner ward laid as a second ring: its walk ('+ws.length+' half tiles) raised, its '+Wd.drums.length+' drums\' tops, '+st.length+' stairs up from its court, its gate open; none of its men on it at the start');

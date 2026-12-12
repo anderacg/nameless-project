@@ -67,6 +67,9 @@
      (CastlePlan#clear: MapPlan squares a cut corner one crosses, and keeps a gate either side of a square one it clips).
      cover: what its cover takes off (CastlePlan.shield, 1 a side covered): its back's, and the side its keep stands nearest
      across its back (a corner keep's or a tower's), where CASTLE_PLANS.cover is on.
+     high, step, spread, stepAt: what its levels take off (CastlePlan#levels; doc/CASTLE_LINES_LEVELS_DESIGN.md §3.2): high a
+     whole level its keep's ward stands over its ring's mean; step a tile of a ward's wall or its curtain on a step of the land
+     (stepAt levels at least, its higher side inside); spread, a cost, each level a ward's ground spans past one.
    slot: a slot's score: off, a tile off its wall; wall, a step down its building's liking; wide: on its widest building's
      slot (kept for one while another slot is free); ring: a radian round its court from the nearest building (a ring's).
    gate: corner, its tiles from a corner (and its cut); out: the tiles before it that must be dry land; fore: how far before it
@@ -117,7 +120,7 @@ const CASTLE_PLANS={on:true,use:{fort:['A','B','C','E','F'],castle:['A','B','C',
     sylvan:{castle:{C:3,D:2},fort:{C:3}},ashgor:{castle:{D:3,C:2},fort:{F:3,C:2}}},
   pick:{base:1},land:{r:12,wet:.15,rock:.2,neck:.25,rise:[11,22],roads:2,narrow:9,cliff:.6,line:15,from:6},
   band:{w:3,e:3,n:3,s:4},
-  fit:{wet:6,rock:3,court:3,brook:2,line:[1.5,.5],land:2,bridge:50,side:10,size:1,mirror:.3,shift:1.5,turn:.5,most:.15,apart:3,ring:[5,2],look:12,round:{fort:[1,3],castle:[1,1]},open:2,keep:24,long:1.4,clear:5,cover:[14,4]},
+  fit:{wet:6,rock:3,court:3,brook:2,line:[1.5,.5],land:2,bridge:50,side:10,size:1,mirror:.3,shift:1.5,turn:.5,most:.15,apart:3,ring:[5,2],look:12,round:{fort:[1,3],castle:[1,1]},open:2,keep:24,long:1.4,clear:5,cover:[14,4],high:6,step:2,spread:1,stepAt:.6},
   cover:{on:true,reach:4,wide:3,share:.3,fall:2,last:300,roads:true},
   slot:{off:3,wall:1,wide:4,ring:3},
   /* (step 4, a castle's keep in its own walled ward: on false, no wall of its own, its ways as before; keep: its keep's

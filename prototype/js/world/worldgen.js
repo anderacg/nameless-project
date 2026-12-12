@@ -21,7 +21,7 @@
 // (an integer hash of two 32-bit numbers: the stages' streams)
 function genHash(a,b){let h=Math.imul((a>>>0)^0x9e3779b9,0x85ebca6b)^(b>>>0);h=Math.imul(h^h>>>16,0x7feb352d);h=Math.imul(h^h>>>15,0x846ca68b);return(h^h>>>16)>>>0}
 // each stage's stream: its own, isolated (a stage's retry, attempt + 1, draws another)
-const STAGE_SALT={land:1,elev:2,climate:3,rivers:4,forest:5,regions:6,holdings:7,roads:8,sites:9,graph:10,ponds:11,hamlets:12};
+const STAGE_SALT={land:1,elev:2,climate:3,rivers:4,forest:5,regions:6,holdings:7,roads:8,sites:9,graph:10,ponds:11,hamlets:12,tiers:13};
 const genRng=(n,stage,attempt)=>seeded(genHash(n,STAGE_SALT[stage]*64+(attempt|0)));
 // (a noise salt drawn from a stream: map.js noise and fbm take it)
 const genSalt=R=>Math.floor(R()*0x3fffffff);
@@ -102,9 +102,19 @@ const GEN_GLADE={min:80,every:420,apart:14,edge:4,r:[3.6,5],rough:.3,scale:3,rin
    banks stand over their water, every brook runs downhill (its bed cut down where its way crossed higher ground), and the slopes and
    kinds are made again from the land as it lies: a cliff is rock (T_MOUNT; a brook's way never), steep ground hills, a slope hills
    from hill[0] levels up, flat ground hills from hill[1]; else open (a wood stays a wood). reliefOf (the map's lv, kept by the stage
-   'relief' before the ways are charted): the levels again, a road or a ford smoothed smooth times into the land round it, so a way
-   never meets a step. levelsOf: the levels as they are (the sea 0) */
-const GEN_RELIEF={per:11,smooth:2,hill:[3,8],bank:2};
+   'relief' before the ways are charted): the levels again, a road or a ford smoothed smooth times into the land round it, then
+   eased up its rises as a ramp, no two ways' tiles side by side more than ramp levels apart (the most times a step is eased: rampN;
+   doc/CASTLE_LINES_LEVELS_DESIGN.md §3.1: a tiered hill's face climbed), so a way never meets a step. levelsOf: the levels as they
+   are (the sea 0) */
+const GEN_RELIEF={per:11,smooth:2,hill:[3,8],bank:2,ramp:.6,rampN:12};
+/* the tiered hills (doc/CASTLE_LINES_LEVELS_DESIGN.md §3.3; the owner, 2026-12-12: "the holding or castles should find the best
+   spots. Or world generation should have that kind of layer"): knolls whose sides rise in benches, laid with the land (stage 2,
+   labTiers: their own stream, after the lab's land) so the rivers, roads and holdings find them as they are. One for every every
+   land tiles, shore tiles or more from the sea and on no range or upland (the lab's M under clear levels), apart tiles from each
+   other; radius r tiles, steps benches each rise levels high, the top's share of the radius flat (top); lean: its benches wider
+   that share toward one side and narrower across (a castle's back on the steep side). Each face rises over face tiles a level,
+   so it is steep ground, never a cliff; flat: the least share of a bench left flat (a narrow bench takes one rise less) */
+const GEN_TIERS={on:true,every:900,r:[5,8],steps:[2,3],rise:[1,2],top:.35,lean:.25,face:.3,flat:.4,shore:6,clear:.5,apart:6};
 // (a cubic B-spline's four weights at t (0-1), and A (a cw x ch grid) by them at grid point (u, v): smooth, never along the grid)
 const labBS=t=>{const t2=t*t,t3=t2*t;return [(1-t)*(1-t)*(1-t)/6,(3*t3-6*t2+4)/6,(-3*t3+3*t2+3*t+1)/6,t3/6]};
 // (labAt for several grids of one size at a place: the weights and the 4 x 4 cells' columns and rows once (labWeights, into LABW/LABB,
@@ -161,9 +171,30 @@ function labTerrain(s,R,cw,ch,k,K,D){const T=LAB_GEN,N=cw*ch,W=cw*k,H=ch*k,A=W*H
    stepped in its shelves (engine/worldlab.js elev); levels, the sea under 0 */
 function labField(L,cw,ch,k,seed){const T=LAB_GEN,S=T.steps,s=(seed|0)+911,q=32*k;
   return (x,y)=>{labWeights(cw,ch,x/q-.5,y/q-.5);const cb=labSum(L.CB,cw,ch),cl=labSum(L.CL,cw,ch),hl=labSum(L.HL,cw,ch),mm=labSum(L.M,cw,ch);// (the weights once for its four grids: labAt's numbers)
-    let e=cb+(gfbm(x/T.roll.sc,y/T.roll.sc,s,4)-.5)*T.roll.amp*cl+hl;if(mm>.05){const M=mm*(.8+.4*gfbm(x/T.ranges.detail,y/T.ranges.detail,s+23,3)),kq=M/S.band,fl=Math.floor(kq),sh=1+(S.sharp-1)*sstep((gfbm(x/S.sc,y/S.sc,s+24,2)-S.at)/.2);
+    let e=cb+(gfbm(x/T.roll.sc,y/T.roll.sc,s,4)-.5)*T.roll.amp*cl+hl;if(L.TH){const th=labSum(L.TH,cw,ch);if(th>.001)e+=labTier(th,labSum(L.TS,cw,ch))*labSum(L.TR,cw,ch)}
+    if(mm>.05){const M=mm*(.8+.4*gfbm(x/T.ranges.detail,y/T.ranges.detail,s+23,3)),kq=M/S.band,fl=Math.floor(kq),sh=1+(S.sharp-1)*sstep((gfbm(x/S.sc,y/S.sc,s+24,2)-S.at)/.2);
       e+=(fl+labPow(kq-fl,sh))*S.band}
     return e}}
+/* the tiered hills on the lab's grids (GEN_TIERS), the world's own (k 1) only: TH each cell's bench count (0 at the foot to the
+   hill's steps on its top, rising evenly between), TR its benches' rise (levels) and TS the share of a bench its face takes,
+   both the hill's own a cell past its reach; tiers: [{x, y, r, n, rise, ux, uy}] (tiles). labTier: the land a bench count c
+   gives, in benches: each face rising over its share, the rest of the bench flat */
+function labTiers(L,R,W,H,K,D){const T=GEN_TIERS,N=W*H,TH=L.TH=new Float32Array(N),TR=L.TR=new Float32Array(N),TS=L.TS=new Float32Array(N),out=L.tiers=[];
+  let land=0;for(let i=0;i<N;i++)if(K[i]!==T_WATER)land++;
+  for(let t=0,nt=Math.round(land/T.every);out.length<nt&&t<nt*20;t++){const x=8+R()*(W-16),y=8+R()*(H-16),r=T.r[0]+R()*(T.r[1]-T.r[0]),a=R()*4,
+      n=T.steps[0]+Math.floor(R()*(T.steps[1]-T.steps[0]+1)),r0=T.rise[0]+Math.floor(R()*(T.rise[1]-T.rise[0]+1)),i=Math.floor(y)*W+Math.floor(x),far=r*(1+T.lean)+1;
+    if(K[i]===T_WATER||D[i]<T.shore+far||L.M[i]>T.clear||out.some(o=>(o.x-x)*(o.x-x)+(o.y-y)*(o.y-y)<(far+o.r*(1+T.lean)+1+T.apart)**2))continue;
+    // (its narrowest bench, tiles, and the face its rise takes there: a bench left too narrow takes one rise less)
+    const bw=(1-T.top)*r*(1-T.lean)/n,rise=r0>1&&r0*T.face>bw*(1-T.flat)?r0-1:r0,sh=Math.min(1-T.flat,rise*T.face/bw),[ux,uy]=labTurn(a);
+    out.push({x,y,r,n,rise,ux,uy});
+    for(let cy=Math.max(0,Math.floor(y-far-1));cy<=Math.min(H-1,y+far+1);cy++)for(let cx=Math.max(0,Math.floor(x-far-1));cx<=Math.min(W-1,x+far+1);cx++){const j=cy*W+cx;if(K[j]===T_WATER)continue;
+      const dx=cx+.5-x,dy=cy+.5-y,l=Math.sqrt(dx*dx+dy*dy),d=l?l/(r*(1+T.lean*(dx*ux+dy*uy)/l)):0;TR[j]=rise;TS[j]=sh;
+      if(d<1)TH[j]=Math.max(TH[j],Math.min(n,n*(1-d)/(1-T.top)))}}
+  return out}
+/* a way round, a (0-4: quarter turns) as a unit vector, made with no trig (the generator's rule: its sums the same on every device):
+   the half-angle's tangent across each quarter */
+function labTurn(a){const k=Math.floor(a)&3,t=a-Math.floor(a),c=(1-t*t)/(1+t*t),s=2*t/(1+t*t);return k===0?[c,s]:k===1?[-s,c]:k===2?[-c,-s]:[s,-c]}
+function labTier(c,sh){const f=Math.floor(c);return f+sstep((c-f)/(sh||1))}
 /* the land as the map draws it (landHeight; fresh: made again, the land changed): the lab's land, and over it, smooth, what the stages
    after made of each tile (its level now less the lab's at its middle: a river's bed, a lake, banks raised, a brook's bed cut); calm
    within calm tiles of water or a brook (only the tiles' levels there, smooth: the banks keep the water's level); never under the
@@ -233,6 +264,10 @@ function* genValleys(g){const m=g.map,W=m.w,H=m.h,N=W*H,K=m.kind,E=m.elev,Rv=m.r
 function reliefOf(m){const W=m.w,H=m.h,N=W*H,K=m.kind,R=GEN_RELIEF,lv=levelsOf(m),hf=landHeight(m);for(let i=0;i<N;i++)if(K[i]!==T_WATER&&!(m.river[i]&3)){const x=i%W,y=(i-x)/W;lv[i]=hf(x*32+16,y*32+16)}
   for(let it=0;it<R.smooth;it++)for(let i=0;i<N;i++){const k=K[i];if(k!==T_ROAD&&k!==T_FORD||m.river[i]&3)continue;const x=i%W,y=(i/W)|0;let s=0,n=0;
     for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const u=x+a,v=y+b;if(u<0||v<0||u>=W||v>=H)continue;const j=v*W+u;if(K[j]===T_WATER||K[j]===T_MOUNT||m.river[j]&3)continue;s+=lv[j];n++}if(n)lv[i]=s/n}
+  // (a ramp: each pair of ways' tiles side by side more than ramp levels apart brought together, half each, the most rampN times)
+  const way=i=>(K[i]===T_ROAD||K[i]===T_FORD)&&!(m.river[i]&3);
+  for(let it=0,moved=1;it<R.rampN&&moved;it++){moved=0;for(let i=0;i<N;i++){if(!way(i))continue;const x=i%W,y=(i-x)/W;
+    for(const [a,b] of [[1,0],[0,1],[1,1],[-1,1]]){const u=x+a,v=y+b;if(u<0||u>=W||v>=H)continue;const j=v*W+u;if(!way(j))continue;const d=lv[i]-lv[j];if(Math.abs(d)<=R.ramp)continue;const e=(Math.abs(d)-R.ramp)/2*Math.sign(d);lv[i]-=e;lv[j]+=e;moved=1}}}
   // (never under the water beside it: a road along a bank stays over the river)
   for(let i=0;i<N;i++){const k=K[i];if(k!==T_ROAD&&k!==T_FORD||m.river[i]&3)continue;const x=i%W,y=(i/W)|0;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const u=x+a,v=y+b;if(u<0||v<0||u>=W||v>=H)continue;const j=v*W+u;if(K[j]===T_WATER&&lv[j]>lv[i])lv[i]=lv[j]+R.bank/R.per}}
   return lv}
@@ -460,7 +495,7 @@ function genValleyCut(g,Z,Z0,sea){const V=g.work.valley;if(!V)return;const T=GEN
 function* genElev(g){
   const m=g.map,W=m.w,H=m.h,N=W*H,K=m.kind,E=m.elev,R=g.rng('elev',g.attempt),P=GEN_RELIEF;
   const D=g.work.dist=new Uint16Array(N);yield* genDist(g,D);
-  const L=m.lab=labTerrain(g.s,R,W,H,1,K,D);if(g.hints)genElevHints(g,L,R);g.work.spines=L.spines;g.work.plateau=new Float32Array(N);yield .3;
+  const L=m.lab=labTerrain(g.s,R,W,H,1,K,D);if(g.hints)genElevHints(g,L,R);if(GEN_TIERS.on)labTiers(L,g.rng('tiers',g.attempt),W,H,K,D);g.work.spines=L.spines;g.work.plateau=new Float32Array(N);yield .3;
   const f=labField(L,W,H,1,m.seedNum),RAW=L.raw=new Float32Array(N),Ef=g.work.ef=new Float32Array(N);
   for(let y=0;y<H;y++){for(let x=0;x<W;x++)RAW[y*W+x]=f(x*32+16,y*32+16);if(g.tick())yield .3+y/H*.3}
   // water: the sea deepening off the shore; each lake just under the lowest of its shores; the land at its level

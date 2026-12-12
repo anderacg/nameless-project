@@ -274,7 +274,24 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   //  15f66cbc to 240f55e9; arc_hit b8c7a8ad to fe8b15e5; arc_high_miss 375c283d to e7b4d8ed; arc_trees dbf239df to 1705d804;
   //  flat_hit 1b3b85a6 to 9b42723e; magic_splash 2507d986 to 191eb483; flat_trees f0355394 to 5827c851; expiry_bounds 89babc19 to
   //  2ef74291; pause_freeze 3c6938ae to 456e166f; moving_draw 31891d88 to b9f75e23.)
-  const expected={"reductions":"f28e0ac6","dodge":"1de330c7","enemy_kill":"15a28364","own_losses":"94005ddf","hero_down":"0d7d16a7","companion_down":"4e5a05ed","lord_losses":"a1e718fd","melee":"d93f5eff","spear_follow":"e61e37d5","heavy_follow":"459dd40a","sidearm":"1f7ac322","launches":"2f6cf97b","ammunition":"a54f9d2a","accuracy":"240f55e9","arc_hit":"fe8b15e5","arc_high_miss":"e7b4d8ed","arc_trees":"1705d804","flat_hit":"9b42723e","magic_splash":"191eb483","web_hit":"2c8a55f9","flat_trees":"5827c851","expiry_bounds":"2ef74291","pause_freeze":"456e166f","guard":"8e1a85e8","shot_timing":"781127d2","moving_draw":"b9f75e23"};
+  // (re-recorded 2026-12-12, on purpose, on Linux Chromium, none for a battle rule: levels in the land (T3 of
+  //  doc/CASTLE_LINES_LEVELS_DESIGN.md). Leave: the owner's answer of 2026-12-12 to that design's questions, "the holding or
+  //  castles should find the best spots. Or world generation should have that kind of layer", and "Go with recommendations" for its
+  //  waves, T3 the one that moves the world; read as leave for these too, and told to them so. Re-recorded: its 20 cases that no
+  //  longer gave the recorded value, each to the value it gives on this world. The reason: the generator lays tiered hills in the
+  //  land (world/worldgen.js labTiers, GEN_TIERS) and eases roads and fords to ramps (reliefOf, GEN_RELIEF.ramp), so the land, its
+  //  rivers, roads and holdings move; castles and forts are sited and planned by the land's steps (world/worldplace.js placeTiers,
+  //  world/castleplan.js CastlePlan#levels), and these fights begin on that world. No battle rule changed: battle/ringworks.js
+  //  RingWorks#lowAt only keeps a garrison's block off a ring's walk, at a siege on the map. Checked: with GEN_TIERS.on false,
+  //  GEN_RELIEF.rampN 0, PLACE_FORT.tier 0, PLACE_TIERS.most 0 and CASTLE_PLANS.fit high, step and spread 0 every case gives its
+  //  value as recorded before. Measured twice, the same. rts on seeds 1, 2 and 44 held. Each, old to new: reductions f28e0ac6 to
+  //  929ea143; dodge 1de330c7 to 5cd9286f; enemy_kill 15a28364 to a0067449; hero_down 0d7d16a7 to b6e4fef6; companion_down 4e5a05ed
+  //  to 45f8522d; melee d93f5eff to 4cc16798; spear_follow e61e37d5 to d8866010; heavy_follow 459dd40a to af1717df; sidearm
+  //  1f7ac322 to 68350cad; ammunition a54f9d2a to 3d3dcd21; arc_hit fe8b15e5 to b8c7a8ad; arc_trees 1705d804 to 35d0ae94; flat_hit
+  //  9b42723e to aecfa013; magic_splash 191eb483 to efb07afe; web_hit 2c8a55f9 to 4b81a8d8; flat_trees 5827c851 to 18f0191c;
+  //  expiry_bounds 2ef74291 to 89babc19; guard 8e1a85e8 to 5aff9f85; shot_timing 781127d2 to 7405da19; moving_draw b9f75e23 to
+  //  3b7b81c0.)
+  const expected={"reductions":"929ea143","dodge":"5cd9286f","enemy_kill":"a0067449","own_losses":"94005ddf","hero_down":"b6e4fef6","companion_down":"45f8522d","lord_losses":"a1e718fd","melee":"4cc16798","spear_follow":"d8866010","heavy_follow":"af1717df","sidearm":"68350cad","launches":"2f6cf97b","ammunition":"3d3dcd21","accuracy":"240f55e9","arc_hit":"b8c7a8ad","arc_high_miss":"e7b4d8ed","arc_trees":"35d0ae94","flat_hit":"aecfa013","magic_splash":"efb07afe","web_hit":"4b81a8d8","flat_trees":"18f0191c","expiry_bounds":"89babc19","pause_freeze":"456e166f","guard":"5aff9f85","shot_timing":"7405da19","moving_draw":"3b7b81c0"};
   const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
   const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
   const cases=['reductions','dodge','enemy_kill','own_losses','hero_down','companion_down','lord_losses','melee','spear_follow','heavy_follow','sidearm','launches','ammunition','accuracy','arc_hit','arc_high_miss','arc_trees','flat_hit','magic_splash','web_hit','flat_trees','expiry_bounds','pause_freeze','guard','shot_timing','moving_draw'];

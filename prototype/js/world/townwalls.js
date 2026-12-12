@@ -139,6 +139,14 @@ class TownWall{
         for(let b=0;b<16;b++)for(let a=0;a<16;a++)if(p.faceOut(2*(gx+a-x0)+1,2*(gy+b-y0)+1)>u){L[b*16+a]=1;n++}if(n){at[v]=2;lip.set(v,L)}}}
     for(const p of ps){const x0=p.box.x0-1,y0=p.box.y0-1;for(let y=y0;y<=p.box.y1+1;y++)for(let x=x0;x<=p.box.x1+1;x++){const v=y*MW+x;if(x>=0&&y>=0&&x<MW&&y<MH&&!at[v]&&p.side(v)<0&&by(v,2))at[v]=3}}
     return TownWall.mo={ps,at,lip,lv}}
+  /* (the tiles where a step of the land under a stone wall shows as its revetment (doc/CASTLE_LINES_LEVELS_DESIGN.md §3.3; gfx/
+     tileatlas.js draws its face in courses, TileSet.faceOf kind 4): each stone ring's curtain and its wards' own walls, and the
+     tiles beside them (the step may lie a tile off); a timber ring has none. Kept while the rings are the same) */
+  static revets(){const ps=[];for(const t of TOWNS){const r=TownWall.of(t),w=r&&r.plan.def&&r.plan.def.wallRow({k:'tower'});if(w&&w.mat!=='stakes'&&w.mat!=='log')ps.push(r.plan)}
+    const C=TownWall.rv;if(C&&C.ps.length===ps.length&&C.ps.every((p,i)=>p===ps[i]))return C.at;
+    const at=new Uint8Array(MW*MH),mark=v=>{const x=v%MW,y=(v-x)/MW;for(const [a,b] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const u=x+a,w=y+b;if(u>=0&&w>=0&&u<MW&&w<MH)at[w*MW+u]=1}};
+    for(const p of ps){for(const v of p.shut)mark(v);for(const w of p.inners||[])for(let j=0;j<w.full.length;j++)if(w.full[j]){const v=p.tile(j%p.S,(j/p.S)|0);if(v>=0)mark(v)}}
+    TownWall.rv={ps,at};return at}
   // (a ring raised or changed (router.js holdShut): its band kept clear on the painter's plan, and its chunks painted again; with
   // other gates, the plan made again, its roads led through them (gfx/worldart.js wallLead), and their speed (RoadBand))
   static repaint(r){if(!r||typeof WorldArt==='undefined')return;const A=WorldArt,c=TOWN_WALL.clear;

@@ -437,9 +437,10 @@ function placeKinds(f,n){
    tiles from another of its forts (never a stilt village; the classic world's are in its own data, places.js); by distance alone (no draw: the stream as it was). H: the
    holdings, fOf: one's realm, d2: two's distance squared, in tiles; ok: a village whose ring is dry for a fort (placeRing), those
    first; the forts made. Then each castle and fort on strong ground
-   (placeStrong, step 5c): cover, how much its cover is worth (0: none moves, every holding as before step 5c); reach, the tiles
-   it may move; step, what a tile moved costs */
-const PLACE_FORT={per:1,big:8,gap:30,cover:1,reach:6,step:.02};
+   (placeStrong, step 5c): cover, how much its cover is worth (0: none moves, every holding as before step 5c); tier, a level
+   of its tiers (placeTiers: doc/CASTLE_LINES_LEVELS_DESIGN.md §3.2 rule 1); reach, the tiles it may move; step, what a tile
+   moved costs */
+const PLACE_FORT={per:1,big:8,gap:30,cover:1,tier:.15,reach:6,step:.02};
 /* (every kind of a realm's holding on the map, at least one of each (the owner, 2026-11-27: "make sure all type of holding is
    spawned": the holdings halved, a realm's few could leave a kind out): each kind missing made of a holding of the commonest kind
    past a city (two of it at least), the first of them clear of every other holding by the spacing table for its new kind, else the
@@ -467,6 +468,16 @@ function placeForts(H,fOf,d2,ok=()=>true){const X=PLACE_FORT,out=[];
    corner keep's curtain runs on past it), and it is no
    pocket: the side across from it under half share, a side beside it under share (a way in for its roads)) */
 const PLACE_COVER={box:[-5,2,2,-3],reach:4,wide:3,share:.3,fall:2,front:14,room:[12,3],open:.97};
+/* (the tiers at tile i (§3.2 rule 1; the owner, 2026-12-12: "the holding or castles should find the best spots"): how many
+   levels the land rises in steps from its keep's front to i, its back turned to each side in turn, the best side's: along
+   three lines front tiles long (wide tiles apart), each rise from one tile to the next of at least at levels summed, the middle
+   line's of the three, whole levels, most at most. A slope that rises evenly has no steps; a tiered hill (GEN_TIERS) or a
+   range's shelves have) */
+const PLACE_TIERS={front:6,wide:2,at:.6,most:3};
+function placeTiers(m,i){const T=PLACE_TIERS,W=m.w,E=m.elev,K=m.kind,x=i%W,y=(i-x)/W,P=GEN_RELIEF.per,lv=(u,v)=>m.has(u,v)&&K[v*W+u]!==T_WATER?E[v*W+u]/P:NaN;let best=0;
+  for(const [a,b] of [[0,-1],[1,0],[0,1],[-1,0]]){const L=[-T.wide,0,T.wide].map(k=>{let up=0;for(let d=T.front;d>0;d--){const u=x-a*d+b*k,v=y-b*d-a*k,q=lv(u,v),r=lv(u+a,v+b);if(r-q>=T.at)up+=r-q}return up}).sort((p,q)=>p-q);
+    best=Math.max(best,Math.min(T.most,Math.floor(L[1]+1e-9)))}
+  return best}
 function placeCover(m,i){const C=PLACE_COVER,W=m.w,K=m.kind,E=m.elev,x=i%W,y=(i-x)/W,e=E[i]-C.fall*GEN_RELIEF.per,[n0,e0,s0,w0]=C.box,
     band=s=>{const ns=!(s&1),lo=ns?x+w0:y+n0,hi=ns?x+e0:y+s0,edge=[y+n0,x+e0,y+s0,x+w0][s],o=s===0||s===3?-1:1;let n=0,k=0;
       for(let a=lo-C.wide;a<=hi+C.wide;a++)for(let d=1;d<=C.reach;d++){const u=ns?a:edge+o*d,v=ns?edge+o*d:a;if(!m.has(u,v))continue;n++;if(hard(v*W+u))k++}return n?k/n:0},
@@ -482,8 +493,9 @@ function placeCover(m,i){const C=PLACE_COVER,W=m.w,K=m.kind,E=m.elev,x=i%W,y=(i-
   for(let s=0;s<4;s++){const c=Math.min(1,B[s]/C.share);if(c>best&&B[(s+2)%4]<C.share/2&&(B[(s+1)%4]<C.share||B[(s+3)%4]<C.share)&&room(s)>=C.open)best=c}
   return best}
 /* (each castle and fort on strong ground (§4.4 rule 0, step 5c): moved to the tile within PLACE_FORT.reach of its own where its
-   cover (placeCover) is whole and, times PLACE_FORT.cover, less step a tile moved, the most (a part of it gives its plan no
-   covered side, and cost Dunrak its plan): where a holding may stand (ok), no nearer
+   cover (placeCover) is whole, or the land rises to it in steps (placeTiers), and its cover times PLACE_FORT.cover and its
+   tiers times tier, less step a tile moved, the most (a part of cover alone gives its plan no covered side, and cost Dunrak its
+   plan; a covered site with tiers beats both): where a holding may stand (ok), no nearer
    another holding than the spacing table (PLACE_GAP) or than it stood, nearest its own realm's (as each was grown) where it was,
    and a fort no farther from a rival than its realm's villages (placeForts: its nearest). No strong ground near: it stays, on
    open ground. No draw: cover 0, none moves. L: [{kind, realm, i, fixed: never moved}] (realm null: the free folk's, kept apart
@@ -495,8 +507,8 @@ function placeStrong(m,L,ok){const X=PLACE_FORT,W=m.w,out=[];if(!X.cover)return 
     fine=(h,j,lim)=>{for(const o of L){if(o===h)continue;const g=placeGap(o.kind,h.kind);if(d2(o.i,j)<Math.min(d2(o.i,h.i),g*g))return false}
       return (own(h,j)||!own(h,h.i))&&rival(h,j)<=lim&&ok(h,j)};
   for(const h of L){if(h.fixed||h.kind!=='castle'&&h.kind!=='fort')continue;const i=h.i,x=i%W,y=(i-x)/W,R=X.reach,
-      lim=h.kind==='fort'?Math.max(rival(h,i),Math.min(Infinity,...L.filter(o=>o.realm===h.realm&&o.kind==='village').map(o=>rival(o,o.i)))):Infinity;let best=i,bv=X.cover*placeCover(m,i);
-    for(let b=-R;b<=R;b++)for(let a=-R;a<=R;a++){const d=Math.sqrt(a*a+b*b);if(d>R||!m.has(x+a,y+b))continue;const j=i+a+b*W,c=placeCover(m,j),v=X.cover*c-X.step*d;if(c>=1&&v>bv+1e-9&&fine(h,j,lim)){bv=v;best=j}}
+      lim=h.kind==='fort'?Math.max(rival(h,i),Math.min(Infinity,...L.filter(o=>o.realm===h.realm&&o.kind==='village').map(o=>rival(o,o.i)))):Infinity;let best=i,bv=X.cover*placeCover(m,i)+X.tier*placeTiers(m,i);
+    for(let b=-R;b<=R;b++)for(let a=-R;a<=R;a++){const d=Math.sqrt(a*a+b*b);if(d>R||!m.has(x+a,y+b))continue;const j=i+a+b*W,c=placeCover(m,j),n=X.tier?placeTiers(m,j):0,v=X.cover*c+X.tier*n-X.step*d;if((c>=1||n>0)&&v>bv+1e-9&&fine(h,j,lim)){bv=v;best=j}}
     if(best!==i){h.i=best;out.push(h)}}
   return out}
 /* (stage 7b's end: the realms' castles and forts on strong ground (placeStrong), once the hamlets stand, so a castle moved leaves

@@ -16,7 +16,7 @@
    made, its lords roused.
    The wall it holds answers a few questions (§11.13; battle/ringworks.js RingWorks, the map's ring: the one siege battle, the
    owner, 2026-12-10): posts, tops, slits, allPosts, stand, lengths, keyAt, climbs,
-   headPts, courtAt, hallAt, sideAt, centre, openAt, midOf, unit, scale, grid, k; and the rules' own: gates, lad, hold, high,
+   headPts, courtAt, hallAt, sideAt, centre, openAt, lowAt, midOf, unit, scale, grid, k; and the rules' own: gates, lad, hold, high,
    hurt, ram, you. WALL_GARRISON.on false: the ring's own posting, as before (RingWorks#post) ---------- */
 /* WALL_GARRISON, the one table. on; tower: shooters on each open tower top on your side; gate: over each gate you storm; gates:
    the gates you storm, those shut on your side, so many nearest you at most; side: a watch on each other side, so many at most,
@@ -106,7 +106,7 @@ class WallGarrison{
   seat(q,m){const g=q.g,p=q.pts,{x:ax,y:ay}=this.upTo(p);Object.assign(g,{ax,ay,onWall:p});g.face=g.currentFacing=q.face;
     m.forEach((u,i)=>{const o=p[i%p.length];u.x=o.x;u.y=o.y;u.sx=o.x-ax;u.sy=o.y-ay;u.dir=q.face;u.face=Math.cos(q.face)>=0?1:-1;u.mvId=g.mvId})}
   block(q,m,x,y,face){const g=q.g,w=this.w;g.form='line';g.files=Math.max(1,Math.min(4,m.length));g.ax=x;g.ay=y;g.face=g.currentFacing=face;Object.assign(g,{placed:true,order:'hold',tgt:null,queue:[]});
-    const sl=formSlots(g.form,m.length,face,g.files,w.k);m.forEach((u,i)=>{const o=w.openAt({x:x+sl[i][0],y:y+sl[i][1]});u.x=o.x;u.y=o.y;u.sx=o.x-x;u.sy=o.y-y;u.dir=face;u.face=Math.cos(face)>=0?1:-1;u.mvId=g.mvId})}
+    const sl=formSlots(g.form,m.length,face,g.files,w.k);m.forEach((u,i)=>{const o=w.lowAt({x:x+sl[i][0],y:y+sl[i][1]});u.x=o.x;u.y=o.y;u.sx=o.x-x;u.sy=o.y-y;u.dir=face;u.face=Math.cos(face)>=0?1:-1;u.mvId=g.mvId})}
   // (a tower top's shooters face the ladder nearest it, else you)
   aimOf(T){const w=this.w,l=w.lad.reduce((a,l)=>!a||Math.hypot(l.x-T.x,l.y-T.y)<Math.hypot(a.x-T.x,a.y-T.y)?l:a,null),to=l||w.you;return Math.atan2(to.y-T.y,to.x-T.x)}
   /* ---- each frame: the stones, an inner ward's gate shutting; every WALL_GARRISON.every s, its look */
