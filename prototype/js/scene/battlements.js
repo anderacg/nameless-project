@@ -22,7 +22,11 @@ class WallWalk{
     // (its curtain's beats, then its wards' own walls' (world/mapplan.js WallLine: the map's own watch on them), as the walked town draws them)
     const Gs=[G0,...(p.lines||[]).filter(I=>I.art).map(I=>new WatchGround(t,r,I,I.art,null))];
     this.beats=Gs.flatMap(G=>G.beats.map(b=>({pts:b.pts.map(([X,Y,z])=>({x:X-ox,y:Y-oy,z,dep:(G.dep(X,Y)-G.oy-f)*2+1-oy})),hid:b.hid,L:b.L,len:b.len,closed:b.closed,ward:G!==G0})));
-    this.lay(S)}
+    this.lay(S);this.lift(S)}
+  /* (on the land's heights (scene/maplayout.js MapLayout#liftAt): its walk up by its wall's ground's, at its depth line; a stair and
+     its picture up by as much as its head's walk went up (lf; drawn so, gfx/scenedraw.js drawScene), so it meets the walk. Laid
+     first on the flat, so its stairs stand where they did) */
+  lift(S){const L=this.land=S.lay;for(const B of this.beats)for(const q of B.pts)q.z+=L.liftAt(q.x,q.dep);for(const c of this.stairs)c.lf=Math.round(this.pos(c.b,c.s).z-c.z)}
   // (beat b at s px along it: where (x, y its lane), how high (z), its depth line (dep), inside a tower (hid), its way (tx, ty))
   pos(b,s){const B=this.beats[b],P=B.pts,n=P.length,m=B.L.length-1;s=B.closed?((s%B.len)+B.len)%B.len:clamp(s,0,B.len);let k=0;while(k<m-1&&B.L[k+1]<s)k++;
     const a=P[k],c=P[(k+1)%n],l=B.L[k+1]-B.L[k]||1,u=clamp((s-B.L[k])/l,0,1);
@@ -35,22 +39,25 @@ class WallWalk{
   gap(b,a,c){const B=this.beats[b];let d=c-a;if(B.closed){d=((d%B.len)+B.len)%B.len;if(d>B.len/2)d-=B.len}return d}
   // (the ground you can walk to from the gate you came in by)
   static reach(S){const W=S.W,H=S.H,seen=new Uint8Array(W*H),q=[],x0=Math.floor(S.start.x/TILE),y0=Math.floor((S.start.y-1)/TILE);if(sceneOpen(S,x0,y0)){seen[y0*W+x0]=1;q.push(y0*W+x0)}
-    for(let h=0;h<q.length;h++){const i=q[h],x=i%W,y=(i-x)/W;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const u=x+a,v=y+b,j=v*W+u;if(u>=0&&v>=0&&u<W&&v<H&&!seen[j]&&sceneOpen(S,u,v)){seen[j]=1;q.push(j)}}}return seen}
+    for(let h=0;h<q.length;h++){const i=q[h],x=i%W,y=(i-x)/W;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const u=x+a,v=y+b,j=v*W+u;if(u>=0&&v>=0&&u<W&&v<H&&!seen[j]&&sceneOpen(S,u,v)&&sceneEdge(S,x,y,u,v)){seen[j]=1;q.push(j)}}}return seen}
   /* (its stairs: against a north stretch's inner face, under a level run of its lane, len tiles of open ground in the row below the
      face with open ground below them too (room to pass), a tile at one end its foot, all of it reached from the gate; none by a
      door, a keeper or where you came in. The ones nearest each beat's middle first, every px apart; their tiles shut, folk off them) */
   lay(S){const X=BATTLEMENTS,T=TILE,L=S.lay,W=S.W,n=X.len,seen=WallWalk.reach(S),used=new Set(),st0=Math.floor(S.start.x/T)+Math.floor((S.start.y-1)/T)*W;
     const ground=(x,y)=>{const v=sceneAt(S,x,y);return (v===S_GROUND||v===S_PATH)&&L.inside(x,y)&&!used.has(y*W+x)&&y*W+x!==st0},face=(x,y)=>sceneAt(S,x,y)===S_SOLID&&(!!L.ring[y*W+x]||sceneAt(S,x,y-1)===S_SOLID),
-      busy=(x,y)=>S.blds.some(b=>b.door&&Math.abs(b.door[0]-x)<=1&&Math.abs(b.door[1]-y)<=1)||S.npcs.some(o=>Math.abs(o.x-(x+.5)*T)<1.5*T&&Math.abs(o.y-(y+1)*T)<1.5*T);
+      busy=(x,y)=>S.blds.some(b=>b.door&&Math.abs(b.door[0]-x)<=1&&Math.abs(b.door[1]-y)<=1)||S.npcs.some(o=>Math.abs(o.x-(x+.5)*T)<1.5*T&&Math.abs(o.y-(y+1)*T)<1.5*T),
+      // (on the land's heights: its ground, foot and the row below on one level (SCENE_LIFT.climb); its ground shut cuts off no tile reached)
+      flat=(x0,fy)=>{let a=1e9,b=-1e9;for(let u=x0-1;u<=x0+n;u++)for(const y of [fy,fy+1]){const v=L.liftOf(u,y);a=Math.min(a,v);b=Math.max(b,v)}return b-a<=SCENE_LIFT.climb},
+      cuts=(span,mine)=>{if(!L.lifts)return false;const tl=S.tiles.slice();for(const c of [...this.stairs,...mine])for(const i of c.span)tl[i]=S_SOLID;const was=WallWalk.reach({...S,tiles:tl});for(const i of span)tl[i]=S_SOLID;const now=WallWalk.reach({...S,tiles:tl});return was.some((v,i)=>v&&!now[i]&&!span.includes(i))};
     this.beats.forEach((B,b)=>{const can=[],lvl=(q,r)=>!r.hid&&Math.abs(r.y-q.y)<.5&&Math.abs(r.z-q.z)<.5;
       for(let v=0;v<=B.len;v+=T/2){const q=this.pos(b,v),tx=Math.floor(q.x/T);if(q.hid||Math.abs(q.ty)>.01)continue;let fy=-1;
         for(let d=1;d<=3;d++){const yy=Math.floor(q.y/T)+d;if(ground(tx,yy)&&face(tx,yy-1)){fy=yy;break}if(!face(tx,yy))break}if(fy<0)continue;
         for(const dir of [1,-1]){const x0=dir>0?tx:tx-n+1,foot=dir>0?x0-1:x0+n,span=[];let ok=ground(foot,fy)&&seen[fy*W+foot]&&!busy(foot,fy);
-          for(let i=0;i<n&&ok;i++){const u=x0+i;if(!ground(u,fy)||!face(u,fy-1)||!ground(u,fy+1)||busy(u,fy))ok=false;else span.push(fy*W+u)}if(!ok)continue;
+          for(let i=0;i<n&&ok;i++){const u=x0+i;if(!ground(u,fy)||!face(u,fy-1)||!ground(u,fy+1)||busy(u,fy))ok=false;else span.push(fy*W+u)}if(!ok||!flat(x0,fy))continue;
           const h=this.near(dir>0?(x0+n)*T-3:x0*T+3,q.y,false,b),e=h&&this.pos(b,h.s);if(!h||h.d>4||!lvl(q,e)||!lvl(q,this.pos(b,h.s-dir*n*T)))continue;
           can.push({b,s:h.s,dir,x0,fy,foot,span,z:Math.round(e.z)})}}
       const mid=B.closed?0:B.len/2;can.sort((u,v)=>Math.abs(this.gap(b,mid,u.s))-Math.abs(this.gap(b,mid,v.s)));
-      const mine=[];for(const c of can){if(c.span.some(i=>used.has(i))||used.has(c.fy*W+c.foot)||mine.some(o=>Math.abs(this.gap(b,o.s,c.s))<X.every))continue;mine.push(c);c.span.forEach(i=>used.add(i));used.add(c.fy*W+c.foot)}
+      const mine=[];for(const c of can){if(c.span.some(i=>used.has(i))||used.has(c.fy*W+c.foot)||mine.some(o=>Math.abs(this.gap(b,o.s,c.s))<X.every)||cuts(c.span,mine))continue;mine.push(c);c.span.forEach(i=>used.add(i));used.add(c.fy*W+c.foot)}
       this.stairs.push(...mine)});
     if(!this.stairs.length)return;
     // (their ground shut; the folk who wander off it, and any standing on it, moved)
@@ -63,7 +70,7 @@ class WallWalk{
     const look=PX.MODEL_LOOK&&PX.MODEL_LOOK[S.cul]||{},fort=look.fort||'stone',mat=S.wall<2||X.wood.includes(fort)?'log':fort;
     // (the rail along its walk's inner edge, cut where it arrives (the owner, 2026-12-12: "Stairs dont look like joining with battlement"))
     const Df=S.lay.def,hx=c.dir>0?c.x0+X.len-1:c.x0,r=Df&&Df.at(hx,c.fy-1)?Df.wallRow(Df.at(hx,c.fy-1)):null,rail=r&&r.kerb?r.kerb+(r.rail?r.rail[1]:0)+X.railDeep:0;
-    this.ents.push({prop:true,img:WallWalk.art(w,z,D,c.dir,mat,S.clim||'grass',(S.seed|0)+c.x0*7+c.fy*13,rail),px:xa,py:yF-z-1-rail,y:c.key})}
+    this.ents.push(c.ent={prop:true,img:WallWalk.art(w,z,D,c.dir,mat,S.clim||'grass',(S.seed|0)+c.x0*7+c.fy*13,rail),px:xa,py:yF-z-1-rail,y:c.key})}
   /* (a stair's picture, w by its height z and depth D (and 2 rows: its foot, its shadow), rising toward dir, of mat, in env: lit from
      the west as the walls are. Stone: its treads worn, their nosings lit, the shade under them; its face in courses of blocks a shade
      deeper than its wall's, each its own tone, its top lit and its mortar dark; its risers lit or shaded by the way they face, its
@@ -118,7 +125,7 @@ class WallWalk{
   // (a stair's colours when the engine gives none: by its material, lightest first)
   static look(m){return m==='log'||m==='plank'?['#a2804e','#8a6640','#6e5034','#3a2818']:['#d6d0c2','#b4ad9f','#8f897d','#5e5850']}
   // (the climb's way: from where you stood to its foot, up it, onto the walk at its head; at u of it (0 the foot, 1 the head): where you are)
-  path(c,from){const h=this.pos(c.b,c.s),a=from||c.foot;return[{x:a.x,y:a.y,z:0,k:a.y},{x:c.lo,y:c.mid,z:0,k:c.key},{x:c.hi,y:c.mid,z:c.z,k:c.key},{x:h.x,y:h.y,z:h.z,k:h.dep}]}
+  path(c,from){const h=this.pos(c.b,c.s),a=from||c.foot,f=c.lf||0;return[{x:a.x,y:a.y,z:this.land?this.land.liftAt(a.x,a.y):0,k:a.y},{x:c.lo,y:c.mid,z:f,k:c.key},{x:c.hi,y:c.mid,z:c.z+f,k:c.key},{x:h.x,y:h.y,z:h.z,k:h.dep}]}
   at(c,u,from){const Q=this.path(c,from),L=[0];for(let i=1;i<Q.length;i++)L.push(L[i-1]+Math.hypot(Q[i].x-Q[i-1].x,Q[i].y-Q[i-1].y,Q[i].z-Q[i-1].z));
     const s=clamp(u,0,1)*L[L.length-1];let i=1;while(i<Q.length-1&&L[i]<s)i++;const a=Q[i-1],b=Q[i],v=clamp((s-L[i-1])/((L[i]-L[i-1])||1),0,1),lerp=k=>a[k]+(b[k]-a[k])*v,y=lerp('y'),z=lerp('z'),key=i<3?c.key:lerp('k');
     return{x:lerp('x'),y:key,z:key-y+z,dx:b.x-a.x}}
@@ -155,13 +162,13 @@ class WallWalk{
     new Conversation(new GuardSpeaker({guard:true,race:t.races[0],x:w.o.x,y:w.o.y},t)).say(line).show({close:['scene-back',null,'Back to the walls']})}
   /* a tap (sceneClick, (x, y) on the scene, who: someone tapped): on the walk, along it or down and on; on a stair or the walk from
      the streets, up by it. false: not ours (the streets' own tap) */
-  static click(S,x,y,who){const w=S.walls,p=S.p;if(!w)return false;const X=BATTLEMENTS,o=p.on;if(o&&o.k==='climb')return true;
-    const hit=w.stairs.find(c=>x>=c.xa-2&&x<=c.xb+2&&y>=c.yF-c.z-2&&y<=c.yF+X.depth+3),pk=who?null:w.near(x,y,true),on=pk&&pk.d<=X.pick?pk:null,
+  static click(S,x,y,who,gy=y){const w=S.walls,p=S.p;if(!w)return false;const X=BATTLEMENTS,o=p.on;if(o&&o.k==='climb')return true;
+    const hit=w.stairs.find(c=>{const v=y+(c.lf||0);return x>=c.xa-2&&x<=c.xb+2&&v>=c.yF-c.z-2&&v<=c.yF+X.depth+3}),pk=who?null:w.near(x,y,true),on=pk&&pk.d<=X.pick?pk:null,
       by=(b,s)=>w.stairs.filter(c=>c.b===b).sort((u,v)=>Math.abs(w.gap(b,s,u.s))-Math.abs(w.gap(b,s,v.s)))[0],up=(c,then)=>[{k:'path',x:c.foot.x,y:c.foot.y},{k:'up',st:c},...then];
     if(!o){if(!hit&&!on)return false;const c=hit||by(on.b,on.s);if(!c)return false;p.path=null;p.goal=null;p.go=up(c,on&&!hit?[{k:'s',s:on.s}]:[]);return true}
     if(on&&on.b===o.b){p.go=[{k:'s',s:on.s}];return true}
     const c=by(o.b,o.s);if(!c)return true;const down=[{k:'s',s:c.s},{k:'down',st:c}];
     if(hit&&hit!==c){p.go=[...down,...up(hit,[])];return true}if(hit===c){p.go=down;return true}
     if(on){const c2=by(on.b,on.s);p.go=c2?[...down,...up(c2,[{k:'s',s:on.s}])]:down;return true}
-    p.go=[...down,{k:'path',x:who?who.x:x,y:who?who.y-2:y,who:who||null}];return true}
+    p.go=[...down,{k:'path',x:who?who.x:x,y:who?who.y-2:gy,who:who||null}];return true}
 }

@@ -5,7 +5,7 @@
 // whoever is near and how to talk to them, and the night with lit windows.
 function sceneCv(S){
   const ready=Object.values(SCENE_ROLES).every(r=>uiIconReady(r.icon));if(S.cv&&S.iconArt===ready)return S.cv;S.iconArt=ready;const W=S.W,H=S.H,T=TILE,L=S.lay,AR=SETTLE_ART,G0=SCENE_GROUND[S.clim]||SCENE_GROUND.grass;S.lights=[];S.props=[];S.sentries=[];
-  return S.cv=mkc(W*T,H*T,g=>{
+  const flat=mkc(W*T,H*T,g=>{
     const r=(c,x,y,w,h)=>rect(g,c,x,y,w||1,h||1),n=(x,y,k)=>hs(x,y,S.seed*31+k),stand=(img,px,py,feet)=>S.props.push({prop:true,img,px,py,y:feet});
     sceneGround(g,S);
     // (tufts and flowers in the grass, pebbles on the earth; a pier's planks)
@@ -46,7 +46,29 @@ function sceneCv(S){
     // buildings: each one's ground and shadow here, its picture standing (drawScene: sorted with the people by its feet)
     for(const b of S.blds)sceneBld(g,S,b);
   });
+  const land=sceneLand(flat,S);S.cvTop=land.top;return S.cv=land.cv;
 }
+/* (the land's heights (doc/CASTLE_LINES_LEVELS_DESIGN.md §3.3, step T4; SCENE_LIFT): the flat painting c moved up a column at a
+   time by its land's height (scene/maplayout.js MapLayout#liftAt), what is nearer drawn over what is further, into a canvas top
+   px taller (its highest lift: drawScene draws it that much up); ground facing you darker by its slope; where the land drops
+   toward you, its face below its lip: earth, a shade under its own, or under a stone wall and the tiles by it its revetment in
+   courses (as the map's, gfx/tileground.js). Its lights moved up with it. Flat ground: c as it is, top 0) */
+function sceneLand(c,S){const L=S.lay;if(!L||(L.liftAt(0,0),!L.lifts))return{cv:c,top:0};const W=c.width,H=c.height,F=SCENE_LIFT.face,s=c.getContext('2d').getImageData(0,0,W,H).data,lz=new Float32Array(H+1);
+  let top=0;for(const v of L.lifts.v)top=Math.max(top,Math.ceil(v));const N=H+top,out=new ImageData(W,N),d=out.data,
+    rgb=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)],E=rgb((SIEGE_TOWN.earth[S.clim]||SIEGE_TOWN.earth.grass)[1]),St=F.stone.map((v,k)=>v*(1-F.mix)+E[k]*F.mix),
+    stone=S.wall>=2,RG=L.ring,SW=L.S,revet=(x,y)=>{if(!stone)return false;const tx=x>>4,ty=y>>4;for(let j=ty-1;j<=ty+1;j++)for(let i=tx-1;i<=tx+1;i++)if(i>=0&&j>=0&&i<SW&&j<SW&&RG[j*SW+i])return true;return false},
+    put=(r,q,k)=>{const o=(r*W+x0)*4;d[o]=s[q]*k;d[o+1]=s[q+1]*k;d[o+2]=s[q+2]*k;d[o+3]=s[q+3]};let x0=0;
+  for(let x=0;x<W;x++){x0=x;for(let y=0;y<=H;y++)lz[y]=L.liftAt(x+.5,y+.5);let prev=-1,first=-1,py=0;
+    for(let y=0;y<H;y++){const t=y+top-Math.round(lz[y]),q=(y*W+x)*4,k=1-F.slope*clamp(lz[y]-lz[y+1],0,1.5);if(t>=N){prev=t;continue}
+      if(prev>=0&&t-prev>2){const n=t-prev-1,rv=revet(x,py);// (a drop: its face, n px; a step of a px or two only stretched)
+        for(let j=1;j<=n;j++){const r=prev+j;if(r<0||r>=N)continue;const u=(j-1)/Math.max(1,n-1),sh=j===1?F.lip:1-(1-F.foot)*u,o=(r*W+x)*4;let c=E;
+          if(rv){const row=Math.floor((j-1)/F.course),o2=row&1?F.block>>1:0,joint=(j-1)%F.course===0||(x+o2)%F.block===0,tone=.92+hs(Math.floor((x+o2)/F.block),row+py,S.seed|0)*.16;c=joint?St.map(v=>v*.62):St.map(v=>v*tone)}
+          d[o]=c[0]*sh;d[o+1]=c[1]*sh;d[o+2]=c[2]*sh;d[o+3]=255}}
+      else if(prev>=0)for(let r=Math.max(0,prev+1);r<t&&r<N;r++)put(r,q,k);
+      if(t>=0){put(t,q,k);if(first<0)first=t}prev=t;py=y}
+    if(first>0)for(let r=0;r<first;r++)put(r,x*4,1);// (above its first row: its first row's, stretched)
+    for(let r=Math.max(0,prev+1);r<N;r++)put(r,((H-1)*W+x)*4,1)}
+  for(const l of S.lights)l.y-=L.liftAt(l.x,l.y);return{cv:mkc(W,N,g=>g.putImageData(out,0,0)),top}}
 // (one of the builders' small things (engine/buildmodels.js PX.objectModel: a well, crates); null: the builders have none)
 function sceneObj(S,type,seed){try{return PX.objectModel({type,people:'human',culture:S.cul,seed:(S.seed+seed)%4,yaw:0,env:S.clim||'grass'})}catch(e){return null}}
 /* the ground of a holding's map, a pixel at a time (SETTLE_ART.earth): grass in soft patches of its climate's three greens; inside
@@ -700,18 +722,19 @@ function personAt(look,race,v,pose,tool,load){if(!tool&&!load)return personSprit
 function drawScene(){
   const S=G.scene;if(!S)return;const Z=SCENE_ZOOM,c=sceneCv(S),cam=sceneCam(S),p=S.p,now=performance.now();
   ctx.fillStyle='#0b0d14';ctx.fillRect(0,0,VW,VH);
-  ctx.save();ctx.imageSmoothingEnabled=false;ctx.scale(Z,Z);ctx.translate(-cam.x,-cam.y);ctx.drawImage(c,0,0);
-  const T0=townBy(S.ref),race=T0.races[0],vw=VW/Z,vh=VH/Z,seen=q=>q.px<cam.x+vw&&q.px+q.img.width>cam.x&&q.py<cam.y+vh&&q.py+q.img.height>cam.y,ents=[...S.npcs,...S.folk,...(S.esc||[]),p,...S.blds.filter(b=>b.pic).map(b=>({bld:b,y:(b.y+b.h)*TILE-1})),...S.props.filter(seen),...S.sentries,...(S.walls?S.walls.ents:[])].sort((a,b)=>a.y-b.y);DRESS.clim=dressClimAt(T0.x,T0.y);// (its folk in their land's clothes: sprites.js DRESS; back to none at the end)
-  for(const o of ents){if(o.bld){ctx.drawImage(o.bld.pic,o.bld.px,o.bld.py);continue}if(o.prop){const f=o.fade,thin=f&&p.x>=f.x0&&p.x<=f.x1&&p.y>=f.y0&&p.y<=f.y1;if(thin)ctx.globalAlpha=SETTLE_ART.fade;ctx.drawImage(o.img,o.px,o.py);if(thin)ctx.globalAlpha=1;continue}
-    if(o.sentry){const s=unitSprite(RACES[race].ranged||RACES[race].melee,0,false,3,Math.floor(now/900+o.ph)%2);ctx.save();ctx.translate(Math.round(o.x),Math.round(o.y-o.z));if(o.dir<0)ctx.scale(-1,1);ctx.drawImage(s,-Math.floor(s.width/2),-s.height+2);ctx.restore();continue}
+  ctx.save();ctx.imageSmoothingEnabled=false;ctx.scale(Z,Z);ctx.translate(-cam.x,-cam.y);ctx.drawImage(c,0,-(S.cvTop||0));
+  const T0=townBy(S.ref),race=T0.races[0],vw=VW/Z,vh=VH/Z,lp=q=>Math.round(sceneLift(S,q.px+q.img.width/2,q.y)),seen=q=>{const y=q.py-lp(q);return q.px<cam.x+vw&&q.px+q.img.width>cam.x&&y<cam.y+vh&&y+q.img.height>cam.y},ents=[...S.npcs,...S.folk,...(S.esc||[]),p,...S.blds.filter(b=>b.pic).map(b=>({bld:b,y:(b.y+b.h)*TILE-1})),...S.props.filter(seen),...S.sentries,...(S.walls?S.walls.ents:[])].sort((a,b)=>a.y-b.y);DRESS.clim=dressClimAt(T0.x,T0.y);// (its folk in their land's clothes: sprites.js DRESS; back to none at the end)
+  // (each up by its land's height where it stands: scene/maplayout.js MapLayout#liftAt; you on the walls or their stairs, by your own (z))
+  for(const o of ents){if(o.bld){const b=o.bld;ctx.drawImage(b.pic,b.px,b.py-Math.round(sceneLift(S,b.px+b.pic.width/2,o.y)));continue}if(o.prop){const f=o.fade,thin=f&&p.x>=f.x0&&p.x<=f.x1&&p.y>=f.y0&&p.y<=f.y1;if(thin)ctx.globalAlpha=SETTLE_ART.fade;ctx.drawImage(o.img,o.px,o.py-lp(o));if(thin)ctx.globalAlpha=1;continue}
+    if(o.sentry){const s=unitSprite(RACES[race].ranged||RACES[race].melee,0,false,3,Math.floor(now/900+o.ph)%2);ctx.save();ctx.translate(Math.round(o.x),Math.round(o.y-o.z-sceneLift(S,o.x,o.y)));if(o.dir<0)ctx.scale(-1,1);ctx.drawImage(s,-Math.floor(s.width/2),-s.height+2);ctx.restore();continue}
     const hero=o===p,look=o.role?SCENE_ROLES[o.role].look:o.guard||o.lord?'guard':'folk',pose=o.moving?2+Math.floor((hero?p.t:o.t)*8)%4:Math.floor(now/600+(o.ph||0))%2;
     const s=hero?unitSprite('hero',0,true,0,pose):o.esc?unitSprite(o.type,0,false,0,pose,undefined,undefined,undefined,true):look==='guard'?unitSprite(RACES[o.race||race].melee,0,false,o.role?1:o.lord?0:3,pose):personSprite(look,o.race||race,o.v||(o.role||'').length,pose);
     // (you up its walls or their stairs: drawn up by your height, faint in a tower: scene/battlements.js)
-    const oy=o.y-(o.z||0);if(o.hid)ctx.globalAlpha=BATTLEMENTS.faint;
+    const oy=o.y-(o.z||0)-(o.on?0:sceneLift(S,o.x,o.y));if(o.hid)ctx.globalAlpha=BATTLEMENTS.faint;
     ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(Math.round(o.x-5),Math.round(oy-1),10,2);
     ctx.save();ctx.translate(Math.round(o.x),Math.round(oy));if((o.dir||1)<0)ctx.scale(-1,1);ctx.drawImage(s,-Math.floor(s.width/2),-s.height+2);ctx.restore();ctx.globalAlpha=1;
-    if(o.lord){const bx=Math.round(o.x)-4,by=Math.round(o.y)-26+(Math.floor(now/500+o.ph)%2);sceneServiceIcon(ctx,'crown',bx-1,by-1)}
-    if(o.role&&!o.guard){const R=SCENE_ROLES[o.role],bx=Math.round(o.x)-4,by=Math.round(o.y)-26+(Math.floor(now/500+o.ph)%2);sceneServiceIcon(ctx,R.icon,bx-1,by-1)}}
+    if(o.lord){const bx=Math.round(o.x)-4,by=Math.round(oy)-26+(Math.floor(now/500+o.ph)%2);sceneServiceIcon(ctx,'crown',bx-1,by-1)}
+    if(o.role&&!o.guard){const R=SCENE_ROLES[o.role],bx=Math.round(o.x)-4,by=Math.round(oy)-26+(Math.floor(now/500+o.ph)%2);sceneServiceIcon(ctx,R.icon,bx-1,by-1)}}
   DRESS.clim=null;
   if(GRID.on)drawGrid(cam.x,cam.y,VW/Z,VH/Z,0,0,1/Z);
   // night: the dark, and warm light from windows and lamps
@@ -723,7 +746,7 @@ function drawScene(){
   // who is near, and how to talk to them
   const n=!G.modal&&sceneNear(S);
   const nameOf=o=>o.role?SCENE_ROLES[o.role].n:o.lord?lordName(W.lords.find(x=>x.id===o.lord)):'';
-  for(const o of S.npcs)if((o.role||o.lord)&&Math.hypot(o.x-p.x,o.y-p.y)<70)txt(nameOf(o),Math.round((o.x-cam.x)*Z),Math.round((o.y-cam.y)*Z)-58,o===n?'#ffe08a':'#e4e0cf','center');
+  for(const o of S.npcs)if((o.role||o.lord)&&Math.hypot(o.x-p.x,o.y-p.y)<70)txt(nameOf(o),Math.round((o.x-cam.x)*Z),Math.round((o.y-sceneLift(S,o.x,o.y)-cam.y)*Z)-58,o===n?'#ffe08a':'#e4e0cf','center');
   txt(S.ref,6,14,'#e8b94a');
   const ww=!G.modal&&!n&&WallWalk.prompt(S);if(ww){ctx.fillStyle='rgba(11,13,20,.8)';ctx.fillRect(VW/2-130,VH-26,260,18);txt('E, '+WallWalk.label(ww),VW/2,VH-13,'#ffe08a','center')}
   else if(n){const lab=n.folk?'Talk':n.guard?'Talk to the guard':n.lord?'Talk to '+nameOf(n):'Talk to the '+SCENE_ROLES[n.role].n.toLowerCase()+(SCENE_ROLES[n.role].tab?' ('+(townTabs(townBy(S.ref)).find(x=>x[0]===SCENE_ROLES[n.role].tab)||['',''])[1]+')':'');

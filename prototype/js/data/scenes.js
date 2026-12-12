@@ -127,3 +127,10 @@ const SCENE_GOSSIP=['Taxes again. Always taxes.','My cousin went off to fight an
 const BATTLEMENTS={on:true,every:384,len:2,depth:7,rise:5,near:14,climb:1.1,pick:12,faint:.4,railDeep:2,wood:['log','plank','elfwood','bark'],
   say:['Quiet up here. Mind the edge.','You can see half the valley from this wall on a clear day.','Nothing on the road but carts. That is how I like it.',
     'The captain does not like visitors up here. Keep your hands where I can see them.','Cold wind tonight. Bring a cloak next time.']};
+/* a walled holding walked on the land's own heights (scene/maplayout.js MapLayout#liftAt; doc/CASTLE_LINES_LEVELS_DESIGN.md §3.3, step T4).
+   on; px: how far up a level of the map's land (landHeight) is drawn over its gate's; grid: px apart its heights are kept (read
+   between); climb: px of rise from one tile's middle to the next's that is no way on foot, but on a street or a pier (the road's
+   ramp); face: a drop's face, earth (its earth's darker shade) or, under a stone wall and the tiles by it, its revetment: courses
+   course px tall of blocks block px wide, its stone mixed mix toward grey (as the map's, WORLD_TERRAIN.face.revet); shade: its
+   lip's light and its foot's dark; slope: ground facing you darker by this for each px it drops a px toward you (1.5 at most) */
+const SCENE_LIFT={on:true,px:8,grid:4,climb:5,face:{course:4,block:9,stone:[150,146,136],mix:.45,lip:1.12,foot:.7,slope:.22}};

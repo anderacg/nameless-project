@@ -204,7 +204,7 @@ class Actor extends Fighter{
     // (a fighter at his foe holds there till the foe is MELEE_HOLD.slack px past his reach, as a shooter keeps his range (inRng), as far as he strikes: else
     // a body's push or a blow's knock takes him just out, he steps in, and over again, jiggling where he stands (the owner,
     // 2026-11-01: "the fighter that I fight in battle map seems to move weird, jiggering left right"))
-    const reach=s.range?s.range:s.reach+2,held=!s.range&&!!t&&(de<=reach||MELEE_HOLD.on&&!s.big&&MELEE_HELD.get(u)===t&&de<=reach+MELEE_HOLD.slack);if(MELEE_HOLD.on){if(held)MELEE_HELD.set(u,t);else MELEE_HELD.delete(u)}let mv=false,mx=0,my=0,chase=false,back=false,routed=false,arr=null;// (arr: how far to where he stops, physics.js)
+    const reach=s.range?s.range*(t&&B.works&&B.works.down?B.works.down(u,t):1):s.reach+2,held=!s.range&&!!t&&(de<=reach||MELEE_HOLD.on&&!s.big&&MELEE_HELD.get(u)===t&&de<=reach+MELEE_HOLD.slack);if(MELEE_HOLD.on){if(held)MELEE_HELD.set(u,t);else MELEE_HELD.delete(u)}let mv=false,mx=0,my=0,chase=false,back=false,routed=false,arr=null;// (arr: how far to where he stops, physics.js)
     // (on ground that blocks: round it toward (x,y) when the straight way is not clear (terrain.js steerDir); routed, a charge builds no momentum)
     const round=(x,y)=>{const w=B.terrain&&B.terrain.blocky?steerDir(u,x,y):null;if(w){mx=w[0];my=w[1];routed=true}};
     const reloc=relocating(u,g,gt);
@@ -227,7 +227,7 @@ class Actor extends Fighter{
       else{u.ranks=true;const px=wx-u.x,py=wy-u.y,pd=Math.hypot(px,py);const going=g.going;// (its place on the move: battlecontrol.js step)
         if((pd>(u.slotted&&!going?7:2)||via&&pd>.5)&&!slotGiveUp(u,g,sx,sy,dt,via)){mv=true;mx=px/pd;my=py/pd;u.slotted=false;if(!via&&!going)arr=pd}else{u.inSlot=true;u.slotted=true;if(ringed(u))u.face=Math.cos(ringFace(u))>=0?1:-1}}// (in its slot: it faces the formation's way (a circle's man outward), and stays till pushed clearly out)
     }else{
-      if(s.range){if(d>s.range||!u.inRng&&d>s.range*.97){mv=true;mx=dx/d;my=dy/d;u.inRng=false;round(t.x,t.y)}else{u.inRng=true;if(d<28){mv=true;mx=-dx/d;my=-dy/d;back=true}}}
+      if(s.range){if(d>reach||!u.inRng&&d>reach*.97){mv=true;mx=dx/d;my=dy/d;u.inRng=false;round(t.x,t.y)}else{u.inRng=true;if(d<28){mv=true;mx=-dx/d;my=-dy/d;back=true}}}
       else if(!held){mv=true;mx=dx/d;my=dy/d;if(B.terrain&&B.terrain.blocky)round(t.x,t.y);else if(B.terrain&&B.terrain.has.water){const w=crossWay(u,t.x,t.y);if(w){const qx=w[0]-u.x,qy=w[1]-u.y,ql=Math.hypot(qx,qy)||1;mx=qx/ql;my=qy/ql}}}// (a charge goes over a bridge or ford when that beats wading, terrain.js)
       chase=true;
     }

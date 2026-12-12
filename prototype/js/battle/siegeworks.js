@@ -21,13 +21,14 @@ const SIEGE_TOWN={earth:{grass:['#8d7c5a','#7d6c4c','#9c8a66'],swamp:['#6e6248',
 /* SIEGE_FIGHT, the fight at the wall (the owner, 2026-11-10: "improve the walls and ladders and siege details"). ladder: a defender
    on the walk within reach px of a ladder's top, none of yours up there and one of yours on it or at its foot, they throw it down by
    odds each look s, those of yours on it falling (hurt by fall); its row's face sheer till your foot stand within foot px of its foot
-   for raise s. pitch: while the ram works the gate's defenders pour pitch (a palisade's, stones) on its crew within r px of the gate,
+   for raise s, and level s more for each level of land its wall stands over its foot (rise: a revetment's height, doc/CASTLE_LINES_LEVELS_DESIGN.md
+   §3.4); none stands against sheer levels or more (battle/ringworks.js RingWorks#rise). pitch: while the ram works the gate's defenders pour pitch (a palisade's, stones) on its crew within r px of the gate,
    every every s (the first after first), each man hurt by hurt; mach: over a gate with machicolations (its row's mach,
    data/defences.js; doc/CASTLE_PARTS_DESIGN.md §3.2) it reaches r px and hurts hurt times as much. mantlet: your camp's n wooden mantlets stand out px from the wall, gap
    px apart (gate: the ram's gate's); a man of yours behind one (within back px of it, half px of its middle) takes cover of the harm of
    a shot from the wall's side. flag: the lord's standard in the holding's court, its court px about it kept clear; held by yours alone
    within r px of it for hold s (lost again at decay a second while theirs alone stand there), it is taken and every defender breaks */
-const SIEGE_FIGHT={flag:{on:true,court:62,r:44,hold:8,decay:.5,k:2},ladder:{on:true,look:1.2,reach:26,odds:.3,foot:34,raise:5,fall:[10,20]},pitch:{on:true,every:[8,11],first:[4,6],hurt:[6,12],r:28,mach:{r:36,hurt:1.5}},
+const SIEGE_FIGHT={flag:{on:true,court:62,r:44,hold:8,decay:.5,k:2},ladder:{on:true,look:1.2,reach:26,odds:.3,foot:34,raise:5,fall:[10,20],level:2,sheer:2},pitch:{on:true,every:[8,11],first:[4,6],hurt:[6,12],r:28,mach:{r:36,hurt:1.5}},
   mantlet:{on:true,n:[3,5],out:60,gap:70,gate:40,back:20,half:12,cover:.5}};
 const sRand=([a,b])=>a+Math.random()*(b-a);// (a draw between a and b: the battle's, Math.random)
 /* ---------- the rules of a wall under assault, whatever its shape (doc/HOLDING_VARIANTS_DESIGN.md §6: the wall's rules "asked of
@@ -79,7 +80,7 @@ class WallRules{
         if(!B.units.some(u=>u.team!==0&&top(u))||B.units.some(u=>u.team===0&&top(u)))continue;
         if(!B.units.some(u=>u.team===0&&live(u)&&WallRules.before(l,u,D.foot*k,4*k,cs*k)))continue;
         if(Math.random()<D.odds)this.throwDown(l)}
-      else if(B.units.some(u=>u.team===0&&live(u)&&!u.s.range&&Math.hypot(u.x-(l.x+l.nx*D.foot*k*.5),u.y-(l.y+l.ny*D.foot*k*.5))<D.foot*k)&&(l.raise+=dt)>=D.raise)this.raiseUp(l)}}
+      else if(B.units.some(u=>u.team===0&&live(u)&&!u.s.range&&Math.hypot(u.x-(l.x+l.nx*D.foot*k*.5),u.y-(l.y+l.ny*D.foot*k*.5))<D.foot*k)&&(l.raise+=dt)>=D.raise+D.level*(l.rise||0))this.raiseUp(l)}}
   throwDown(l){const D=SIEGE_FIGHT.ladder,k=this.k;l.up=false;l.raise=0;l.tilt=(Math.random()-.5)*.5;this.ladderFace(l,true);
     for(const u of B.units)if(u.team===0&&u.hp>0&&!u.left&&WallRules.before(l,u,12*k,2*k,this.cs*.8*k))this.hurt(u,sRand(D.fall));
     if(typeof sfxAt==='function')sfxAt('hit',l.x,l.y,{vol:.7});B.floats.push({x:l.x+l.nx*20*k,y:l.y+l.ny*20*k-12*k,t:'Ladder thrown down!',life:1.2,c:'#ff9a7a'})}

@@ -130,7 +130,7 @@ class WallGarrison{
       for(const u of B.units){if(u.hp<=0||u.left)continue;if(u.team===0){if(!at&&WallRules.before(g,u,D.r*k,4*k,g.half+6*k))at=true}else if(!over&&!u.rout&&w.high(u.x,u.y)&&WallRules.before(g,u,h,2*h,g.half+1.5*h))over=u}
       if(!at||!over){g.stone=.5;continue}g.stone=sRand(D.every);g.stoneT=B.t;
       for(const u of B.units)if(u.team===0&&u.hp>0&&!u.left&&WallRules.before(g,u,D.r*k,4*k,g.half+6*k))w.hurt(u,sRand(D.hurt));
-      if(ram&&(w.ramHp-=sRand(D.ram))<=0){w.ram=false;toast('The ram is smashed!','bad');log('Stones from the gatehouse of '+w.t.name+' smash your ram.','bad','war')}
+      if(ram&&(w.ramHp-=sRand(D.ram))<=0){w.ram=false;w.ramLost=true;toast('The ram is smashed!','bad');log('Stones from the gatehouse of '+w.t.name+' smash your ram.','bad','war')}
       if(typeof vfx==='function')for(let i=0;i<6;i++){const o=(8+Math.random()*16)*k,a=(Math.random()-.5)*2*g.half;vfx({k:'dust',x:g.x+g.nx*o-g.ny*a,y:g.y+g.ny*o-g.nx*a,vx:(Math.random()-.5)*30,vy:-14-Math.random()*14,r:2,grow:7,life:.9,col:'176,168,156'})}
       if(typeof sfxAt==='function')sfxAt('hit',g.x,g.y,{vol:.6});B.floats.push({x:g.x+g.nx*18*k,y:g.y+g.ny*18*k-Math.abs(g.nx)*g.half-12*k,t:ram?'Stones on the ram!':'Stones!',life:.9,c:'#e0c8a0'})}}
   /* ---- falling back (§11.3): a squad on the wall whose posts are down or whose walk is taken (X.over of yours to one of its
