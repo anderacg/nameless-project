@@ -18,7 +18,9 @@ function sceneCv(S){
       // (what an assault left, not yet mended (scene/settlement.js Scars): splinters in the gate stormed; its wall's are its drawing's own)
       const sc=Scars.of(townBy(S.ref)),gq=Scars.gate(L,sc);
       if(gq&&sc.gate)for(let k=0;k<9;k++)r(k%2?'#6a4a2a':'#3a2614',gq.x*T+Math.floor(n(gq.x,k,61)*(gq.w*T-6)),gq.y*T+Math.floor(n(gq.y,k,62)*(gq.h*T-3)),5+(k%3),2);
-      for(const q of L.towers){const p=L.def.at(q.x,q.y),row=L.def.row(p),w=L.def.wallRow(p);if(q.gate)S.lights.push({x:q.x*T+8,y:q.y*T-w.z,r:14});if(row.lamp)S.lights.push({x:q.x*T+8,y:q.y*T+8-w.z-w.over-(row.up||0),r:22,col:row.lamp})}}
+      for(const q of L.towers){const p=L.def.at(q.x,q.y),row=L.def.row(p),w=L.def.wallRow(p);if(q.gate)S.lights.push({x:q.x*T+8,y:q.y*T-w.z,r:14});if(row.lamp)S.lights.push({x:q.x*T+8,y:q.y*T+8-w.z-w.over-(row.up||0),r:22,col:row.lamp})}
+      // (its wards' own walls (scene/maplayout.js WardLayout), as the map draws them: their gates open, no scar their own)
+      for(const I of L.inners||[]){const B=DefenceArt.of({...S,lay:I,shut:false},null);if(B.shadow){g.save();g.globalAlpha=PX.MODEL_SHADE;g.drawImage(B.shadow.img,B.shadow.x,B.shadow.y);g.restore()}S.props.push(...B.pieces.filter(q=>!q.room));if(B.sentries)S.sentries=(S.sentries||[]).concat(B.sentries)}}
     else for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!RG[y*W+x])continue;const px=x*T,py=y*T;
       if(ring(x+1,y)){r('#8a6a3a',px+8,py+6,T,1);r('#6a4a2a',px+8,py+7,T,1);r('#8a6a3a',px+8,py+10,T,1);r('#6a4a2a',px+8,py+11,T,1)}
       if(ring(x,y+1)){r('#8a6a3a',px+7,py+8,1,T);r('#6a4a2a',px+8,py+8,1,T)}

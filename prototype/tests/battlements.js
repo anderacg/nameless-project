@@ -13,7 +13,7 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,X=t.BATTLEMENTS,on0=X.on,TL=t.TILE
   const walled=t.TOWNS.filter(z=>t.wallOf(z)>0),open=t.TOWNS.filter(z=>t.wallOf(z)===0);
   // ---- its stairs
   const most={};{const bad=[];let n=0;
-   for(const z of walled){const S=walk(z),w=S.walls;if(!w||!w.stairs.length){bad.push(z.name+' none');continue}n+=w.stairs.length;most[z.name]=w.stairs.length;
+   for(const z of walled){const S=walk(z),w=S.walls;if(!w||!w.stairs.length){bad.push(z.name+' none');continue}n+=w.stairs.length;most[z.name]=w.stairs.filter(c=>!w.beats[c.b].ward).length;
     const sx=Math.floor(S.start.x/TL),sy=Math.floor((S.start.y-1)/TL);
     for(const c of w.stairs){const fx=Math.floor(c.foot.x/TL),fy=Math.floor((c.foot.y-1)/TL);
      if(!(fx===sx&&fy===sy)&&!t.scenePath(S,sx,sy,fx,fy))bad.push(z.name+' foot out of reach');

@@ -1,6 +1,6 @@
 # Castle parts: the check against the references, and the design for what is missing
 
-Status: **checked and designed, not built** (2026-12-12; the owner, with six references: "Design and check the current all castes layout and components. Kindly incorporate these design in the castle designs and document them well."). Nothing in the game changed with this document. §2 is what stands today, §3 is the design for each part that is missing or half there, §5 is the order to build it in.
+Status: **checked and designed** (2026-12-12; the owner, with six references: "Design and check the current all castes layout and components. Kindly incorporate these design in the castle designs and document them well."). **P1 is built** (2026-12-12; the owner: "Go with recommendations"): the walked town shows the ward walls and the moat (§3.1). The other waves are not built. §2 is what stands today, §3 is the design for each part that is missing or half there, §5 is the order to build it in.
 
 This document is the one place for a castle's **parts**. The two older designs keep their own subjects and point here:
 - `doc/CASTLE_LAYOUT_DESIGN.md`: where the wards, gates, towers and buildings go (the plans and their eighteen arrangements).
@@ -147,6 +147,8 @@ The rules for all of it:
 
 ### 3.1 The walked town matches the map (L1)
 
+**Built** (P1, 2026-12-12): `scene/maplayout.js` `WardLayout` (each `WardWall` on the walked town's grid, its pieces cut and named as the map's), its tiles shut and its gate a way through; `gfx/scenedraw.js` draws it with `DefenceArt` as the map does; `scene/battlements.js` `WallWalk` takes the wards' own beats (`WatchGround` on each ward wall), so stairs come to ward walls too (17 on seed 1's 9 holdings with a ward wall). The moat: `MapPlan#ditch`'s water and fill are water in the walked town, its bridges and spans decks. Tests: `tests/castleparts.js`.
+
 The walked town's layout reads the same pieces the map and the assault read.
 - **Ward walls.** `MapLayout` takes `WardWall.all(plan)`: their tiles shut, their gates open, their drums; `DefenceArt` draws them with the pictures the map already has. The inner ward's walk is walked like the curtain's (`WatchGround` already makes its beats; `WallWalk` takes them, and a stair against its north wall).
 - **The moat.** The scene's edge grows to hold the moat's band (`TOWN_WALL.moat.width` tiles and one of bank). Its tiles are water (`S_WATER`), its bridges are decks (`S_PIER`); the way in is over the bridge.
@@ -284,7 +286,7 @@ Five waves. Each is drawn and tested on its own; an earlier one does not need a 
 
 | Wave | What | Files it touches most | Fingerprints |
 |---|---|---|---|
-| P1 | **The walked town matches the map**: ward walls, the citadel's wall, the moat and its bridge (§3.1) | `scene/maplayout.js`, `scene/battlements.js`, `gfx/scenedraw.js` | None expected: scenes are in no fingerprint |
+| P1 | **Built.** **The walked town matches the map**: ward walls, the citadel's wall, the moat and its bridge (§3.1) | `scene/maplayout.js`, `scene/battlements.js`, `gfx/scenedraw.js` | None expected: scenes are in no fingerprint |
 | P2 | **The wall's section**: batter, machicolations with the pitch rule, turrets, the inner wall's rise (§3.2) | `data/defences.js`, `engine/defmodels.js`, `gfx/scenedraw.js` `DefenceArt`, `battle/siegeworks.js` | World: none (the tests keep walls off). The pitch rule: the siege suites checked |
 | P3 | **Stairs**: the `up` flight with its landing and rail, the tower stair, stairs drawn on the map (§3.4) | `scene/battlements.js`, `data/scenes.js`, `world/townwalls.js` | None expected |
 | P4 | **The wards**: the court cleared, the slots filled, the motte, the ditch and bank; first, why five holdings have no plan (§3.5, §3.6, L4) | `world/castleplan.js`, `world/lots.js`, `data/castleplans.js`, `world/mapplan.js`, `gfx/worldterrain.js` | `worldprint` values that read lots move: re-recorded, each with its reason |

@@ -369,7 +369,7 @@ All five are answered (the owner, 2026-12-07: "Yes, go with your recommendations
 The owner, with six pictures of real castles and their parts: "Design and check the current all castes layout and components. Kindly incorporate these design in the castle designs and document them well." The check and the design that came of it are in `doc/CASTLE_PARTS_DESIGN.md`. What it found about the layouts (its §2.1), on seed 1's 19 walled holdings:
 
 - **What holds:** one gatehouse and a postern (14 of 19 have a postern), towers at even spacing, the keep's ward with its own wall on the map, a moat round 7 of the 14 stone rings, the works outside.
-- **L1. The walked town is behind the map:** it has no inner ward wall, no citadel wall and no moat. Its design: §3.1 there.
+- **L1. The walked town is behind the map:** it has no inner ward wall, no citadel wall and no moat. Its design: §3.1 there. Mended (P1, 2026-12-12).
 - **L2, L3. The wards are not courts, and they are thin:** grass and woods inside the curtain; the slots of §3 above for a stable, chapel, guard house and stores were never filled. Its design: §3.5 there.
 - **L4. Five holdings have no plan** (Highmoor, Brinewatch, Karn Hold, Saltmere, Elderglen) and keep their fitted rings. Why each was refused is to be measured first in that design's wave P4.
 - **L5. Six of the eighteen arrangements appear** on seed 1: castle A (4) and C (3), fort A (3), C and F, city A (2). No motte and bailey, shell on a mound, spur or water castle.

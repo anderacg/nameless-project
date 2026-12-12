@@ -7,7 +7,8 @@
    middle and more every BATTLEMENTS.every px of it (every walled holding has one at least: tests/battlements.js). At a stair's foot (E, or a tap on the
    stair or the walk) you climb it, and walk the wall walk: the watch's own beats (world/wallwatch.js WatchGround, read off the map's
    ring; its plan px are the scene's own, less the plan's offset), along its lane at the walk's height, in and out of its towers by
-   their walk doors (faint while inside), past its sentries (E: a word with one). At a stair's head you come down; a tap on the
+   their walk doors (faint while inside), past its sentries (E: a word with one). A ward's own wall (a castle's inner ward, a city's
+   citadel) is walked the same, by its own stairs (doc/CASTLE_PARTS_DESIGN.md §3.1). At a stair's head you come down; a tap on the
    streets takes you down by the nearest stair on your beat and on to it, a tap on another beat by its stair. Your retinue waits
    at the foot. Made when you walk in; never saved. Hero (S.p): on: null on the ground, {k:'climb', st, u, up, from} on a stair,
    {k:'walk', b, s} on beat b, s px along it; go: what a tap queued ({k:'s', s}, {k:'down', st}, {k:'path', x, y, who}, {k:'up', st});
@@ -18,7 +19,9 @@ class WallWalk{
     if(!r.plan.art)TownWall.art(t,r);if(!r.plan.art)return null;const w=new WallWalk(S,t,r);return w.stairs.length?w:null}
   constructor(S,t,r){const p=r.plan,G0=new WatchGround(t,r,p,p.art,Scars.of(t)),T=TILE,ox=S.lay.dx*T,oy=S.lay.dy*T,f=WALL_WATCH.foot;
     this.t=t;this.stairs=[];this.ents=[];
-    this.beats=G0.beats.map(b=>({pts:b.pts.map(([X,Y,z])=>({x:X-ox,y:Y-oy,z,dep:(G0.dep(X,Y)-G0.oy-f)*2+1-oy})),hid:b.hid,L:b.L,len:b.len,closed:b.closed}));
+    // (its curtain's beats, then its wards' own walls' (world/mapplan.js WardWall: the map's own watch on them), as the walked town draws them)
+    const Gs=[G0,...(p.inners||[]).filter(I=>I.art).map(I=>new WatchGround(t,r,I,I.art,null))];
+    this.beats=Gs.flatMap(G=>G.beats.map(b=>({pts:b.pts.map(([X,Y,z])=>({x:X-ox,y:Y-oy,z,dep:(G.dep(X,Y)-G.oy-f)*2+1-oy})),hid:b.hid,L:b.L,len:b.len,closed:b.closed,ward:G!==G0})));
     this.lay(S)}
   // (beat b at s px along it: where (x, y its lane), how high (z), its depth line (dep), inside a tower (hid), its way (tx, ty))
   pos(b,s){const B=this.beats[b],P=B.pts,n=P.length,m=B.L.length-1;s=B.closed?((s%B.len)+B.len)%B.len:clamp(s,0,B.len);let k=0;while(k<m-1&&B.L[k+1]<s)k++;
