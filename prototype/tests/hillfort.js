@@ -31,6 +31,9 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,K=t.CASTLE_PLANS,B=()=>t.B,keep=[t.TOWN_
    {const ways=mo?mo.ways:[];ok(ways.length>=1&&ways.every(q=>q.k===mo.width)&&p.gates.every(g=>ways.some(q=>{const v=q.w;return v%MW>=p.ox+(g.x>>1)-1&&v%MW<=p.ox+(g.x+g.w>>1)+1&&(v-v%MW)/MW>=p.oy+(g.y>>1)-1&&(v-v%MW)/MW<=p.oy+(g.y+g.h>>1)+1})),'a bridge across it before each of its gates ('+ways.length+' of '+p.gates.length+')')}
    {const sh=new Set(t.TownWall.of(z).shut),at=t.TownWall.moats().at;ok(D.every(v=>sh.has(v))&&mo.bridge.every(v=>!sh.has(v))&&D.every(v=>at[v]!==1),'on the map its ditch is shut but at its bridges, and no water to the painter')}
    {const q=t.MoatArt.ditch(p),n=D.length+mo.bridge.length+mo.span.length;ok(q.length===n&&q.every(o=>o.part==='ditch'),'its earth drawn a piece a tile ('+q.length+' of '+n+')')}
+   // ---- its court's light: within its walls the land's light damped (a hillfort's court on its rise smeared with dark bands)
+   {const C=t.TownWall.courts();let n=0,a=0;for(let y=M.y0+1;y<M.y1;y++)for(let x=M.x0+1;x<M.x1;x++){a++;n+=C[y*MW+x]}
+    ok(a>0&&n===a&&D.every(v=>!C[v])&&t.TILE_ATLAS.light.court<1,'its court within its walls, the land\'s light a '+t.TILE_ATLAS.light.court+' share there ('+n+' of '+a+' tiles within its palisade; none of its ditch)')}
    // ---- the walked town: its ditch no way, its bridges one; its keep reached from its gate
    {const TL=t.TILE,walk=o=>{G.mode='world';G.modal=false;t.hidePanel();G.lastTown=null;t.P.x=o.x;t.P.y=o.y;t.enterTown(o);t.enterScene(o);t.sceneCv(G.scene);return G.scene};
     const Sc=walk(z),Ly=Sc.lay,W=Sc.W,ds=new Set(D),bs=new Set(mo.bridge),bad=[];let nd=0,nb=0;

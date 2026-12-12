@@ -286,14 +286,17 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
   yield;
   /* the land's light, as today's painter's: each node of the heights' grid (tgCorners' HE_, HS game px apart) lit or shaded by its
      slope (WORLD_TERRAIN.shade) and darkened in the shade of the high ground toward the light (WORLD_TERRAIN.cast, by the heights),
-     both stronger (TILE_ATLAS.light: the land is not lifted between the steps, so its light alone shows its rise);
+     both stronger (TILE_ATLAS.light: the land is not lifted between the steps, so its light alone shows its rise); within a ring's
+     walls its court share of it (TownWall.courts);
      a px a node, laid over the ground stretched and smoothed; none on the water */
-  {const {HA,HB,HE_,HS,HX0,HY0}=CS,LC=T.cast,LT=TA.light,lh=T.lh,SI=new ImageData(HA,HB),D=SI.data,CN=Math.hypot(LC.dir[0],LC.dir[1])||1,ux=LC.dir[0]/CN,uy=LC.dir[1]/CN;
+  {const {HA,HB,HE_,HS,HX0,HY0}=CS,LC=T.cast,LT=TA.light,lh=T.lh,SI=new ImageData(HA,HB),D=SI.data,CN=Math.hypot(LC.dir[0],LC.dir[1])||1,ux=LC.dir[0]/CN,uy=LC.dir[1]/CN,
+      CT=typeof TownWall!=='undefined'&&LT.court<1?TownWall.courts():null,inCourt=(gx,gy)=>{const x=Math.floor(gx/TILE),y=Math.floor(gy/TILE);return x>=0&&y>=0&&x<MW&&y<MH&&CT[y*MW+x]};
     const hAt=(x,y)=>{x=Math.max(0,Math.min(HA-1.001,x));y=Math.max(0,Math.min(HB-1.001,y));const i=x|0,j=y|0,u=x-i,v=y-j,q=j*HA+i;return (HE_[q]*(1-u)+HE_[q+1]*u)*(1-v)+(HE_[q+HA]*(1-u)+HE_[q+HA+1]*u)*v};
     for(let j=0;j<HB;j++)for(let i=0;i<HA;i++){const q=j*HA+i,fx=(HX0+i*HS-X)*r,fy=(HY0+j*HS-Y)*r;if(fx>=0&&fy>=0&&fx<W2&&fy<HE2&&WK[fy*W2+fx])continue;
       const gxl=(HE_[j*HA+Math.min(HA-1,i+1)]-HE_[j*HA+Math.max(0,i-1)])/(2*HS),gyl=(HE_[Math.min(HB-1,j+1)*HA+i]-HE_[Math.max(0,j-1)*HA+i])/(2*HS);
       let s=1+Math.max(LT.lo,Math.min(LT.hi,(-gxl-.6*gyl)*lh*T.shade*LT.slope/r));
       if(LC.on){const L=HE_[q]*lh;let b=0;for(let d=2;d<=LC.most;d+=2){const g=d/r/HS,hh=hAt(i-ux*g,j-uy*g)*lh-L-d/LC.len;if(hh>b)b=hh}s*=1-LC.dark*LT.cast*Math.min(1,b/LC.soft)}
+      if(CT&&inCourt(HX0+i*HS,HY0+j*HS))s=1+(s-1)*LT.court;
       const o=q*4;if(s<1)D[o+3]=255*(1-s);else{D[o]=D[o+1]=D[o+2]=255;D[o+3]=255*(s-1)*.8}}
     const c=mkcv(HA,HB);c.getContext('2d').putImageData(SI,0,0);fg.save();fg.imageSmoothingEnabled=true;fg.drawImage(c,(HX0-X)*r-HS*r/2,(HY0-Y)*r-HS*r/2,HA*HS*r,HB*HS*r);fg.restore()}
   yield;
