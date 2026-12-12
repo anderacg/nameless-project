@@ -11,7 +11,9 @@
      fine): its centre the hall, its works what they are (MAP_PLAN.works: the smithy the smith's, the granary the stores, the
      brewery the tavern), whoever has no building of his own lodged in the house nearest where he likes to be (lodge: by the main
      gate, by the hall; no house left: he waits in the hall's court, scene/town.js genTown); an estate's fields where they lie; a way trodden from every door to the streets, a court before the hall;
-   - the country round it SETTLEMENT.land tiles on every side, as the map has it: you walk out of it onto the map's own tile.
+   - the country round it SETTLEMENT.land tiles on every side, as the map has it: you walk out of it onto the map's own tile;
+   - its wards' own walls, the map's (world/mapplan.js WardWall, on this grid: WardLayout below), their gates open, and its moat's
+     water and bridges (MapPlan#ditch) where the map has them (doc/CASTLE_PARTS_DESIGN.md §3.1, L1: the owner, 2026-12-12).
    ways: its open ways (a road through a turn of its wall, MapPlan gaps), ways in as its gates are, with no gatehouse. A way in that
    does not lead to its hall within its walls (g.keep false: water between, the road going round outside) is not stormed.
    world(x, y): the map's tile under a tile of it; from(px, py): its tile under a point of the map; under(w): its ring's tiles on a
@@ -33,10 +35,12 @@ class MapLayout extends HoldingPlan{
       tiles:new Uint8Array(S*S),ring:new Uint8Array(S*S),blds:[],deco:[],gates:[],ways:[],towers:[],pier:null,rim:{x0:R0.x0-dx,y0:R0.y0-dy,x1:R0.x1-dx,y1:R0.y1-dy},inside:(x,y)=>p.inside(x+dx,y+dy)});
     const T=this.tiles,inside=this.inside,set=(x,y,v)=>{if(x>=0&&y>=0&&x<S&&y<S)T[y*S+x]=v},at=(x,y)=>x<0||y<0||x>=S||y>=S?S_SOLID:T[y*S+x];
     const fill=(x,y,w,h,v)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)set(i,j,v)},hsd=(x,y,k)=>hs(x,y,t.seed*31+k);
-    // (the ground, a tile of the map two a side: its ring; water; rock)
+    // (the ground, a tile of the map two a side: its ring; its moat's water and bridges; water; rock)
+    const mo=p.moat,MO=new Map();if(mo){for(const v of mo.water.concat(mo.fill))MO.set(v,S_WATER);for(const v of mo.bridge.concat(mo.span))MO.set(v,S_PIER)}
     for(let y=0;y<S;y++)for(let x=0;x<S;x++){const i=y*S+x,w=this.world(x,y),k=w<0?T_WATER:tiles[w];
       if(p.at(x+dx,y+dy)){this.ring[i]=1;T[i]=S_SOLID}
       else if(p.body(x+dx,y+dy))T[i]=S_SOLID;/* (its wall's outer half, MapPlan#widen) */
+      else if(MO.has(w))T[i]=MO.get(w);
       else if(k===T_WATER||k===T_FORD)T[i]=S_WATER;
       else if(k===T_MOUNT){T[i]=S_SOLID;if(!((x+dx)&1)&&!((y+dy)&1))this.deco.push({k:'rock',x,y,v:Math.floor(hsd(x,y,3)*6)})}
       else T[i]=S_GROUND}
@@ -53,6 +57,10 @@ class MapLayout extends HoldingPlan{
       for(let j=0;j<p.S*p.S;j++){const i=here(j);if(i<0)continue;this.fore[i]=p.fore[j];this.block[i]=p.block[j];this.zone[i]=p.zone[j];if(p.host[j]>=0)this.host[i]=here(p.host[j])}
       this.diags=p.diags.map(d=>({...d,x:d.x-dx,y:d.y-dy}));this.caps=(p.caps||[]).map(c=>({...c,x:c.x-dx,y:c.y-dy}))}
     this.cutPieces();this.def=new Defences(this,this.wall,this.cul);
+    // (its wards' own walls: their tiles shut, their gates a way through)
+    this.inners=(p.inners||[]).map(I=>new WardLayout(this,I));this.wardAt=new Uint8Array(S*S);
+    for(const I of this.inners){for(let i=0;i<S*S;i++)if(I.ring[i]||I.fore[i]){T[i]=S_SOLID;this.wardAt[i]=1}
+      for(const g of I.gates)for(let j=g.y;j<g.y+g.h;j++)for(let i=g.x;i<g.x+g.w;i++)if(i>=0&&j>=0&&i<S&&j<S&&at(i,j)!==S_WATER){set(i,j,S_PATH);this.wardAt[j*S+i]=0}}
     // (its buildings: each lot of its own on the plan, its footprint the front of its tiles (the rows behind it its picture stands
     // over); a nook's small thing its whole tile, with no door)
     for(const l of t.lots||[]){if(!l.n||l.k==='wall')continue;const [X0,Y0]=here(l.x,l.y),c=2*l.n;if(X0<1||Y0<1||X0+c>S-1||Y0+c>S-2)continue;
@@ -90,12 +98,12 @@ class MapLayout extends HoldingPlan{
         const b=this.blds.filter(b=>b.k==='house'&&b.way&&!over(b)&&inside(b.door[0],b.door[1])).sort((a,d)=>Math.hypot(a.door[0]-ax,a.door[1]-ay)-Math.hypot(d.door[0]-ax,d.door[1]-ay))[0];if(b)b.k=k}}
     // (the woods: trees on the map's forest, clear of its ring, its streets and what stands)
     {const [wc,wk]=X.wood;for(let y=1;y<S-1;y++)for(let x=1;x<S-1;x++){const w=this.world(x,y);if(at(x,y)!==S_GROUND||w<0||tiles[w]!==T_FOREST||hsd(x,y,9)>=wc*1.9)continue;let ok=true;
-      for(let j=-wk;j<=wk&&ok;j++)for(let i=-wk;i<=wk;i++){const v=at(x+i,y+j);if(x+i>=0&&y+j>=0&&x+i<S&&y+j<S&&this.ring[(y+j)*S+x+i]||Math.abs(i)<2&&Math.abs(j)<2&&(v===S_PATH||v===S_SOLID||v===S_PIER)){ok=false;break}}
+      for(let j=-wk;j<=wk&&ok;j++)for(let i=-wk;i<=wk;i++){const v=at(x+i,y+j);if(x+i>=0&&y+j>=0&&x+i<S&&y+j<S&&(this.ring[(y+j)*S+x+i]||this.wardAt[(y+j)*S+x+i])||Math.abs(i)<2&&Math.abs(j)<2&&(v===S_PATH||v===S_SOLID||v===S_PIER)){ok=false;break}}
       if(ok){set(x,y,S_SOLID);this.deco.push({k:inside(x,y)?'tree':'wood',x,y,v:Math.floor(hsd(x,y,11)*10)})}}}
     // (which of its ways in lead to its hall within its walls, g.keep: over the ground an assault is fought on (inside its ring, no
     // water, no building); a quarter cut off by water has none (its road goes round outside), and no assault storms it by those)
     if(this.keep){const B=new Uint8Array(S*S);for(const b of this.blds)for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)B[y*S+x]=1;
-      const ok=(x,y)=>x>=0&&y>=0&&x<S&&y<S&&inside(x,y)&&T[y*S+x]!==S_WATER&&!B[y*S+x]&&!this.ring[y*S+x],d=this.keep.door,q=[],seen=new Uint8Array(S*S);
+      const ok=(x,y)=>x>=0&&y>=0&&x<S&&y<S&&inside(x,y)&&T[y*S+x]!==S_WATER&&!B[y*S+x]&&!this.ring[y*S+x]&&!this.wardAt[y*S+x],d=this.keep.door,q=[],seen=new Uint8Array(S*S);
       for(const [x,y] of [d,[d[0],d[1]+1]])if(ok(x,y)&&!seen[y*S+x]){seen[y*S+x]=1;q.push(y*S+x)}
       for(let h=0;h<q.length;h++){const i=q[h],x=i%S,y=(i/S)|0;for(const [ax,ay] of [[1,0],[-1,0],[0,1],[0,-1]])if(ok(x+ax,y+ay)&&!seen[(y+ay)*S+x+ax]){seen[(y+ay)*S+x+ax]=1;q.push((y+ay)*S+x+ax)}}
       for(const g of this.doors){g.keep=false;for(let y=g.y-1;y<=g.y+g.h&&!g.keep;y++)for(let x=g.x-1;x<=g.x+g.w;x++)if(x>=0&&y>=0&&x<S&&y<S&&seen[y*S+x]){g.keep=true;break}}}
@@ -114,4 +122,15 @@ class MapLayout extends HoldingPlan{
   // (a tile of the map on it: its first tile [x, y]; its ring's tiles on it: [index])
   spot(w){const p=this.plan;return[2*(w%MW-p.ox)-this.dx,2*(Math.floor(w/MW)-p.oy)-this.dy]}
   under(w){const S=this.S,[x,y]=this.spot(w),o=[];for(const [i,j] of [[0,0],[1,0],[0,1],[1,1]])if(x+i>=0&&y+j>=0&&x+i<S&&y+j<S&&this.ring[(y+j)*S+x+i])o.push((y+j)*S+x+i);return o}
+}
+/* (a ward's own wall (world/mapplan.js WardWall) on its walked town's grid, L (MapLayout): what its pictures read (gfx/scenedraw.js
+   DefenceArt: its ring, its whole width, its drums and gate, its pieces cut and named as the map's), moved by L's offset) */
+class WardLayout{
+  constructor(L,I){const S=L.S,N=S*S,dx=L.dx,dy=L.dy,P=I.S,here=j=>{const a=j%P-dx,b=(j-j%P)/P-dy;return a<0||b<0||a>=S||b>=S?-1:b*S+a},sh=g=>{const ns=g.side==='N'||g.side==='S';return{...g,x:g.x-dx,y:g.y-dy,a:g.a-(ns?dx:dy),line:g.line-(ns?dy:dx)}};
+    Object.assign(this,{of:L,I,t:I.t,S,pre:I.pre,wall:I.wall,cul:I.cul,seed:I.seed,moat:null,ring:new Uint8Array(N),fore:new Uint8Array(N),host:new Int32Array(N).fill(-1),block:new Uint8Array(N),zone:new Uint8Array(N),
+      rim:{x0:I.rim.x0-dx,y0:I.rim.y0-dy,x1:I.rim.x1-dx,y1:I.rim.y1-dy},towers:I.towers.map(q=>({...q,x:q.x-dx,y:q.y-dy})),gates:I.gates.map(sh),
+      diags:I.diags.map(d=>({...d,x:d.x-dx,y:d.y-dy})),caps:I.caps.map(c=>({...c,x:c.x-dx,y:c.y-dy})),joins:I.joins.map(here).filter(i=>i>=0),inside:(x,y)=>I.inside(x+dx,y+dy)});
+    for(let j=0;j<P*P;j++){const i=here(j);if(i<0)continue;this.ring[i]=I.ring[j];this.fore[i]=I.fore[j];this.block[i]=I.block[j];this.zone[i]=I.zone[j];if(I.host[j]>=0)this.host[i]=here(I.host[j])}
+    Defences.cut(this);this.def=new Defences(this,this.wall,this.cul)}
+  wet(x,y){return this.of.wet(x,y)}
 }

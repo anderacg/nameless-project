@@ -2,6 +2,8 @@
 
 Status: **designed, not built** (2026-12-12; the owner, after the parts' design: "Can we also have a design for multi-layered walls? And multi-layer height castle?"). Nothing in the game changed with this document.
 
+**The owner's answers** (2026-12-12): the reading is right (1: "Yes"); how common, as recommended (2); the land is not reshaped round a castle: "No, instead the holding or castles should find the best spots. Or world generation should have that kind of layer" (3, so §3 sites castles on land that already steps, and the generator makes such land); the wall in two storeys is wanted (4: "Yes", built with the parts' P2); the order as recommended (5: the parts' P1 and P2, then T3, then T1).
+
 How the two requests are read here:
 - **Multi-layered walls**: more than one wall round a place, one inside another, so an attacker must take each in turn. §2, **lines**.
 - **Multi-layer height castle**: a castle whose wards stand at different heights, stepping up to the keep. §3, **levels**.
@@ -100,28 +102,31 @@ One new arrangement for each kind (`CASTLE_PLANS`, `CITY_PLANS`), and one change
 
 ### 3.1 The idea
 
-Use the land's own levels, not a drawn trick. A ward is a **terrace**: all its ground at one level. Wards step up toward the keep. Between two wards the step is a **revetment** with the inner ward's wall on top. The way up is a **ramp** inside the ward's gate.
+Use the land's own levels, and never reshape the land round a castle (the owner, 2026-12-12: "the holding or castles should find the best spots. Or world generation should have that kind of layer"). Two halves:
+- **The castle finds stepped ground.** Siting and the plan's fit look for land that already rises in steps toward one side, and put the keep's ward on the top step and each ward on a step of its own.
+- **The world makes stepped ground.** The relief gains **tiered hills**: knolls whose sides rise in two or three benches, laid with the land, before any holding stands. A castle's siting finds them like any other strong ground.
+
+A ward's ground is the land's as it lies: its tiles may differ by a level. Where a ward's wall stands on a step of the land, its face below the wall is a **revetment**. The way up is a **ramp**: the road's own smoothing (`GEN_RELIEF.smooth`) already gives one, since a way never meets a step.
 
 Because the levels are the land's, the map's painter, the router's slopes and the fight's ground all know them already.
 
 ### 3.2 The rules
 
-1. **The keep's ward on the high ground.** A plan's fit gains a term: `CASTLE_PLANS.fit.high` 6 for each level its keep's ward stands over its ring's mean. Where no cover decides the back (step 5c), the high side is the back.
-2. **A ward is made level.** Each ward's tiles are set to one level: its own land's mean, rounded.
-3. **Each ward inward is 1 or 2 levels higher** than the one before (`levels.step:[1,2]`), 4 levels at most from the gate to the keep (`most` 4).
-4. **Cut and fill are small.** No tile is moved more than `cut` 2 levels. A place that would need more scores worse, and past a third of its tiles the plan is refused there.
-5. **Flat places stay flat.** Where a ring's wards differ by less than a level, it has one level, as today.
-6. **Outside the curtain the land is eased** to the terrace over `ease` 3 tiles, as a road is smoothed into the land today (`GEN_RELIEF.smooth`).
-7. **A ramp at each ward's gate**: `ramp` 2 tiles long for each level, inside the higher ward, so a road never meets a step. A postern has a stair instead.
+1. **Stepped ground counts as strong ground.** `placeStrong` (step 5c) scores a site by its cover; it gains a term for its **tiers**: how many levels the land rises from the site's front to its back, inside a castle's box, a level counted for `PLACE_FORT.tier` .15, three at most. Cover still comes first: a covered site with tiers beats both.
+2. **The keep's ward on the high ground.** A plan's fit gains `CASTLE_PLANS.fit.high` 6 for each level its keep's ward stands over its ring's mean (a level under it costs the same). Where no cover decides the back, the high side is the back.
+3. **Walls on the steps.** The fit gains `fit.step` 2 for each tile of a ward's wall that stands on a step of the land, the higher side inside. So a ward's edge follows the land's edge.
+4. **A ward on one step.** The fit pays `fit.spread` 1 for each level its ward's ground spans beyond one.
+5. **Nothing is moved.** No tile's level changes for a castle. Where no site has steps, the castle stands as today.
 
-It applies to every arrangement with two wards or more: the corner keep (A), the wards in a row (B), the ring within a ring (C), the shell on a mound (D), a city's citadel, a fort's motte (B). No new arrangement is needed: **B, the wards in a row, is the hill castle** of the picture once it has levels. The motte of the parts' design (§3.6, a drawn mound) becomes a real level when this is built.
+It applies to every arrangement with two wards or more: the corner keep (A), the wards in a row (B), the ring within a ring (C), the shell on a mound (D), a city's citadel, a fort's motte (B). No new arrangement is needed: **B, the wards in a row, is the hill castle** of the picture when it finds a tiered hill. A motte (the parts' design §3.6) is a tiered hill's top where one is found, and drawn there otherwise.
 
 ### 3.3 Where it is made
 
-- **In the generator**, at the end of stage 7b, after `placeStrong` has moved the castles (the plan is already fitted there): `placeTerrace` writes the wards' levels into `WM.elev`, eases the land outside, and the slopes and kinds are made again from the land as it lies. Seeded streams only.
-- **On the map.** The terraces' faces are drawn by the tile painter as any step of the land. Where a step lies under a line's wall its face is a revetment: courses of the wall's own stone (the painter asks `TownWall`). The wall on top rides its lift, as today. Seen from the south, a wall on a two-level revetment is 16 px of revetment under 22 px of wall.
-- **In the walked town.** Each tile gets its ward's height (`S.up`, 8 px a level over the gate's). A ward's ground is drawn that much higher, its south edge showing the revetment. Whoever stands there is drawn that much higher (the hero's `z`, as on the walls). Height changes only on a ramp's tiles.
-- **In the assault.** The ground is the map's own, so the terraces are there. Two rules are added (§3.4).
+- **Tiered hills, in the generator's relief** (`GEN_TIERS`, first numbers `{every:900,r:[5,8],steps:[2,3],rise:[1,2],flat:.6}`): about one a 900 open tiles, 5 to 8 tiles across, 2 or 3 benches each 1 or 2 levels high, their tops flat. Made with the land, before the water and the places (seeded streams only), so rivers, roads and holdings all find them as they are.
+- **Siting** (rules 1 to 4): `placeCover` gains its tiers (`placeTiers`); `CastlePlan`'s fit its `high`, `step` and `spread` terms.
+- **On the map.** The land's faces are drawn by the tile painter as any step. Where a step lies under a ward's wall its face is a revetment: courses of the wall's own stone (the painter asks `TownWall`). The wall on top rides its lift, as today.
+- **In the walked town.** Each tile takes its land's level (`S.up`, 8 px a level over the gate's). Ground, folk and buildings are drawn that much higher; a step's south face shows earth, or the revetment under a wall. Height changes only where the land's road eases it.
+- **In the assault.** The ground is the map's own, so the steps are there. Two rules are added (§3.4).
 
 ### 3.4 In a siege
 
@@ -133,14 +138,14 @@ It applies to every arrangement with two wards or more: the corner keep (A), the
 
 ### 3.5 Lines and levels together
 
-A line that is also a level higher is the strongest thing this design makes: the outer wall low on the slope, the main curtain on a revetment above the lists, the keep's ward above that. Castle G on a rise gets it by rules 2.1 and 3.2 with nothing added. Each line then shoots over the one before by its height, not only by its wall's `rise`.
+A line that is also a level higher is the strongest thing this design makes: the outer wall low on the slope, the main curtain on a revetment above the lists, the keep's ward above that. Castle G on a tiered hill gets it by rules 2.1 and 3.2 with nothing added. Each line then shoots over the one before by its height, not only by its wall's `rise`.
 
 ## 4. A wall in two storeys
 
 The third reading of "multi-layered": one wall with two rows of defenders.
 - A great wall gains a **gallery**: a passage inside its thickness, a row of arrow loops at half its height. `wall.great.gallery:[z, every]`, `[12,2]`: loops 12 px up, one every 2 tiles.
 - Rule: a great wall's stretch holds half again as many shooters (`WALL_GARRISON.gallery` 1.5). Those in the gallery cannot be reached by a ladder and do not fall with a thrown ladder; they are lost when the stretch is breached.
-- A look and one number. It can be built with the parts' wave P2 or left out.
+- A look and one number. Wanted (the owner, 2026-12-12): built with the parts' wave P2.
 
 ## 5. By culture
 
@@ -160,21 +165,22 @@ After the parts' waves P1 (the walked town reads ward walls) and P2 (the inner w
 |---|---|---|
 | T1 | **Lines on the map.** The refactor (`WardWall` to `WallLine`, pieces the same on today's 19 rings), then the outer line's pieces, the lists, gates out of line, castle G | `worldprint` where castle G is chosen and lots move: re-recorded with reasons. None from the refactor |
 | T2 | **Lines in the fight.** The garrison line by line, shooting over, no shelter on a taken line, the ram in the lists; the walked town draws every line | The siege suites; battle fingerprints checked |
-| T3 | **Levels in the land.** The fit's `high` term, `placeTerrace`, ramps, the revetments drawn | `worldprint`: every value that reads the land's levels, roads or lots near a castle moves. Re-recorded, each with its reason |
+| T3 | **Levels in the land.** Tiered hills in the relief, the siting's tiers, the fit's `high`, `step` and `spread`, the revetments drawn | `worldprint`: the land, the places and roads move with the tiered hills. Re-recorded, each with its reason |
 | T4 | **Levels walked and fought.** The walked town's heights and ramps; the ladder and reach rules | The siege suites; battle fingerprints checked |
-| T5 | **The rest.** City G and fort G, "Raise an outer wall", the wall's gallery | `worldprint` where they are chosen |
+| T5 | **The rest.** City G and fort G, "Raise an outer wall" | `worldprint` where they are chosen |
 
-Recommended first: **T3**, since every castle in the world already stands on two levels or more and would gain from it. Then T1.
+The order (the owner, 2026-12-12: "Go with recommendations"): the parts' P1 and P2 (with the gallery), then **T3**, then T1.
 
 ## 7. Tests
 
 Two suites in the kit's style.
 - `castlelines`: the refactor gives today's pieces on every ring; an outer line is a closed circuit with its gates; the lists hold no lot and no tree; no two gates of neighbouring lines are in line; the way from the road to the keep passes every line's gate; the garrison's share by line; a line's gate shuts after the fall back; a man on a taken outer walk has no cover from behind.
-- `castlelevels`: every ward's tiles are one level; a ward inward is 1 or 2 levels higher; no tile moved more than `cut`; a road reaches the keep without a step; a flat place is unchanged; the keep's ward is at or above its ring's mean in every terraced castle; a wall on two levels takes no ladder; the reach rule's number; in the walked town the hero's height on a ramp runs from one ward's to the next's.
+- `castlelevels`: a tiered hill's benches are flat and step by its `rise`; the generator makes them with seeded streams only; a site with tiers scores over a flat one of the same cover; no castle moves a tile's level; a road reaches the keep without a step; the keep's ward is at or above its ring's mean in every terraced castle; a wall on two levels takes no ladder; the reach rule's number; in the walked town the hero's height on a ramp runs from one ward's to the next's.
 
-## 8. Questions for the owner
+## 8. Questions for the owner (answered 2026-12-12)
 
-1. **The reading.** Lines are walls one inside another, levels are wards at different heights, and §4 is a wall in two storeys. Is one of these not what you meant?
-2. **How common.** Recommended: levels wherever the land gives them (nearly every castle with two wards), the concentric castle rare (one a realm at most). The other choice is concentric castles as a common arrangement.
-3. **The land is changed.** Levels are written into the land by the generator, so the world of a seed changes near its castles and `worldprint` is re-recorded. The other choice is a drawn lift only, which is cheaper but gives no rule in a fight.
-4. **A wall in two storeys.** Wanted, or left out?
+1. **The reading**: right.
+2. **How common**: levels wherever the land gives them, the concentric castle rare.
+3. **The land**: not reshaped round a castle; castles find stepped ground, and the generator makes tiered hills (§3).
+4. **A wall in two storeys**: wanted, with P2.
+5. **The order**: P1, P2, T3, T1.
