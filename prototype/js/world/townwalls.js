@@ -114,8 +114,8 @@ class TownWall{
      gfx/worldart.js worldArtPlan wall). Each half tile a wall, a tower or a gate stands on, and what rises over it
      (TOWN_WALL.rise: a wall's px, a tower's and a gatehouse's; side: px either side; foot: px before it); mark(x, y, w, h) in px) */
   static picOf(t,mark){const r=TownWall.of(t);if(!r)return;const p=r.plan,S=p.S,X=TOWN_WALL.rise,h=TILE/2,[ox,oy]=p.px(0,0);
-    // (its wards' own walls with it: world/mapplan.js WardWall)
-    for(const L of [p,...(p.inners||[])]){const tall=new Uint8Array(S*S);for(const g of L.gates)for(let y=g.y;y<g.y+g.h;y++)for(let x=g.x;x<g.x+g.w;x++)if(x>=0&&y>=0&&x<S&&y<S)tall[y*S+x]=1;
+    // (its wards' own walls with it: world/mapplan.js WallLine)
+    for(const L of [p,...(p.lines||[])]){const tall=new Uint8Array(S*S);for(const g of L.gates)for(let y=g.y;y<g.y+g.h;y++)for(let x=g.x;x<g.x+g.w;x++)if(x>=0&&y>=0&&x<S&&y<S)tall[y*S+x]=1;
       for(let i=0;i<S*S;i++){const up=L.block[i]||tall[i]?X.tower:L.ring[i]||L.fore[i]?X.wall:0;if(up)mark(ox+(i%S)*h-X.side,oy+((i/S)|0)*h-up,h+2*X.side,h+up+X.foot)}}
     // (and its towers of eight sides, at its cut corners and its walls' ends, as high as a tower (gfx/scenedraw.js DefenceArt.octas: plan px, twice the map's))
     for(const o of DefenceArt.octas(p)){const w=o.a*1.1;mark(ox+(o.x-w)/2-X.side,oy+(o.y-o.a)/2-X.tower,w+2*X.side,o.a+X.tower+X.foot)}
@@ -145,7 +145,7 @@ class TownWall{
   static revets(){const ps=[];for(const t of TOWNS){const r=TownWall.of(t),w=r&&r.plan.def&&r.plan.def.wallRow({k:'tower'});if(w&&w.mat!=='stakes'&&w.mat!=='log')ps.push(r.plan)}
     const C=TownWall.rv;if(C&&C.ps.length===ps.length&&C.ps.every((p,i)=>p===ps[i]))return C.at;
     const at=new Uint8Array(MW*MH),mark=v=>{const x=v%MW,y=(v-x)/MW;for(const [a,b] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const u=x+a,w=y+b;if(u>=0&&w>=0&&u<MW&&w<MH)at[w*MW+u]=1}};
-    for(const p of ps){for(const v of p.shut)mark(v);for(const w of p.inners||[])for(let j=0;j<w.full.length;j++)if(w.full[j]){const v=p.tile(j%p.S,(j/p.S)|0);if(v>=0)mark(v)}}
+    for(const p of ps){for(const v of p.shut)mark(v);for(const w of p.lines||[])for(let j=0;j<w.full.length;j++)if(w.full[j]){const v=p.tile(j%p.S,(j/p.S)|0);if(v>=0)mark(v)}}
     TownWall.rv={ps,at};return at}
   // (a ring raised or changed (router.js holdShut): its band kept clear on the painter's plan, and its chunks painted again; with
   // other gates, the plan made again, its roads led through them (gfx/worldart.js wallLead), and their speed (RoadBand))
@@ -171,10 +171,10 @@ class TownWall{
   // gates shut while they are (holdShut) and while it is stormed, a breach an assault left open in it, and what has fallen in the
   // fight being fought at it (battle/ringworks.js RingWorks pic); kept on its picture. Each standing piece is a picture of the
   // depth's (gfx/depth.js depthPic): a man behind a wall is covered by it, one of yours showing through, in a fight on the map too)
-  // (what its pictures show now, [[spec, scars]]: its ring's, then its wards' own walls (world/mapplan.js WardWall), their gates open, no scar their own)
+  // (what its pictures show now, [[spec, scars]]: its ring's, then its wards' own walls (world/mapplan.js WallLine), their gates open, no scar their own)
   static specs(t,r,fight=typeof RingWorks!=='undefined'?RingWorks.live(t):null){const p=r.plan,col=inSight(t.x,t.y)?facCol(t):t._memCol||facCol(t);
     const S0={W:p.S,clim:t.clim||climAt(t.x,t.y),cul:p.cul,wall:p.wall,seed:t.seed,col,dev:t.owner?facDev(t.owner):null,flat:true};
-    return [[{...S0,lay:p,shut:!!HOLD_SHUT.ring.get(t)?.closed||!!fight},fight?fight.pic:Scars.of(t)],...(p.inners||[]).map(L=>[{...S0,lay:L,shut:false},null])]}
+    return [[{...S0,lay:p,shut:!!HOLD_SHUT.ring.get(t)?.closed||!!fight},fight?fight.pic:Scars.of(t)],...(p.lines||[]).map(L=>[{...S0,lay:L,shut:false},null])]}
   static art(t,r){const p=r.plan,sp=TownWall.specs(t,r),[A,...I]=sp.map(([S,sc])=>DefenceArt.of(S,sc));
     [A,...I].forEach((D,k)=>{if(D.map){if(!D.liftOk&&performance.now()-D.liftT>TOWN_WALL.lift.again)TownWall.relift(D);return}const [ox,oy]=p.px(0,0);
       // (what an assault left (scene/settlement.js Scars) is its drawing's own: a heap where a tile was brought down, a battered one cracked)

@@ -12,7 +12,7 @@
      brewery the tavern), whoever has no building of his own lodged in the house nearest where he likes to be (lodge: by the main
      gate, by the hall; no house left: he waits in the hall's court, scene/town.js genTown); an estate's fields where they lie; a way trodden from every door to the streets, a court before the hall;
    - the country round it SETTLEMENT.land tiles on every side, as the map has it: you walk out of it onto the map's own tile;
-   - its wards' own walls, the map's (world/mapplan.js WardWall, on this grid: WardLayout below), their gates open, and its moat's
+   - its wards' own walls, the map's (world/mapplan.js WallLine, on this grid: WardLayout below), their gates open, and its moat's
      water and bridges (MapPlan#ditch) where the map has them (doc/CASTLE_PARTS_DESIGN.md §3.1, L1: the owner, 2026-12-12).
    ways: its open ways (a road through a turn of its wall, MapPlan gaps), ways in as its gates are, with no gatehouse. A way in that
    does not lead to its hall within its walls (g.keep false: water between, the road going round outside) is not stormed.
@@ -58,8 +58,8 @@ class MapLayout extends HoldingPlan{
       this.diags=p.diags.map(d=>({...d,x:d.x-dx,y:d.y-dy}));this.caps=(p.caps||[]).map(c=>({...c,x:c.x-dx,y:c.y-dy}))}
     this.cutPieces();this.def=new Defences(this,this.wall,this.cul);
     // (its wards' own walls: their tiles shut, their gates a way through)
-    this.inners=(p.inners||[]).map(I=>new WardLayout(this,I));this.wardAt=new Uint8Array(S*S);
-    for(const I of this.inners){for(let i=0;i<S*S;i++)if(I.ring[i]||I.fore[i]){T[i]=S_SOLID;this.wardAt[i]=1}
+    this.lines=this.inners=(p.lines||[]).map(I=>new WardLayout(this,I));this.wardAt=new Uint8Array(S*S);
+    for(const I of this.lines){for(let i=0;i<S*S;i++)if(I.ring[i]||I.fore[i]){T[i]=S_SOLID;this.wardAt[i]=1}
       for(const g of I.gates)for(let j=g.y;j<g.y+g.h;j++)for(let i=g.x;i<g.x+g.w;i++)if(i>=0&&j>=0&&i<S&&j<S&&at(i,j)!==S_WATER){set(i,j,S_PATH);this.wardAt[j*S+i]=0}}
     // (its buildings: each lot of its own on the plan, its footprint the front of its tiles (the rows behind it its picture stands
     // over); a nook's small thing its whole tile, with no door)
@@ -123,7 +123,7 @@ class MapLayout extends HoldingPlan{
   spot(w){const p=this.plan;return[2*(w%MW-p.ox)-this.dx,2*(Math.floor(w/MW)-p.oy)-this.dy]}
   under(w){const S=this.S,[x,y]=this.spot(w),o=[];for(const [i,j] of [[0,0],[1,0],[0,1],[1,1]])if(x+i>=0&&y+j>=0&&x+i<S&&y+j<S&&this.ring[(y+j)*S+x+i])o.push((y+j)*S+x+i);return o}
 }
-/* (a ward's own wall (world/mapplan.js WardWall) on its walked town's grid, L (MapLayout): what its pictures read (gfx/scenedraw.js
+/* (a ward's own wall (world/mapplan.js WallLine) on its walked town's grid, L (MapLayout): what its pictures read (gfx/scenedraw.js
    DefenceArt: its ring, its whole width, its drums and gate, its pieces cut and named as the map's), moved by L's offset) */
 class WardLayout{
   constructor(L,I){const S=L.S,N=S*S,dx=L.dx,dy=L.dy,P=I.S,here=j=>{const a=j%P-dx,b=(j-j%P)/P-dy;return a<0||b<0||a>=S||b>=S?-1:b*S+a},sh=g=>{const ns=g.side==='N'||g.side==='S';return{...g,x:g.x-dx,y:g.y-dy,a:g.a-(ns?dx:dy),line:g.line-(ns?dy:dx)}};

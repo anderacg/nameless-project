@@ -75,9 +75,10 @@ class MapPlan{
       let r=this.lay(b,cut);if(r.bad.length||r.clip.length){let c2=cs(r,cut);if(!this.has(this.form(b,c2)))c2=cs({bad:r.bad,clip:[]},cut);
         r=this.lay(b,c2);if(r.bad.length)this.lay(b,cs({bad:r.bad,clip:[]},c2))}
       const hit=!P&&n<X.hold?this.inLine():[];if(!hit.length)break;this.more.push(...hit)}
-    // (inners: its wards' own walls, a planned castle's (WardWall, below), the innermost first: laid before its towers stand, which
-    // are spaced by their ends; inner: the first, null none)
-    this.gateways();this.inners=WardWall.all(this);this.inner=this.inners[0]||null;this.stand();this.widen();for(const I of this.inners)I.widen();Defences.cut(this);this.def=new Defences(this,wall,cul);
+    // (lines: its lines of wall within its curtain, a planned castle's (WallLine, below; doc/CASTLE_LINES_LEVELS_DESIGN.md §2),
+    // the innermost first: laid before its towers stand, which are spaced by their ends; inners: its old name; inner: the first,
+    // null none)
+    this.gateways();this.lines=this.inners=WallLine.all(this);this.inner=this.lines[0]||null;this.stand();this.widen();for(const I of this.lines)I.widen();Defences.cut(this);this.def=new Defences(this,wall,cul);
     // (on the map: the tiles its walls shut (a building in its line shuts its own), each gate's and open way's own, and its rim's
     // box, tiles. Every other tile of its line a walker could cross (a run of wall not built, a stream or a shore shallow enough to
     // wade: map.js walkTile) is a way in too: shut with its gates)
@@ -85,8 +86,8 @@ class MapPlan{
     for(let i=0;i<S*S;i++)if(this.full[i]){const w=this.tile(i%S,(i/S)|0);if(w<0||!walkTile(w))continue;line.add(w);if(this.ring[i]&&!pass.has(w)||MapPlan.built(w)||this.cliff.has(w))shut.add(w)}
     for(const q of this.gates){const ns=q.side==='N'||q.side==='S';for(let i=0;i<(ns?q.w:q.h);i++)open.add(this.tile(...this.row(q,q.a+i,0)))}
     for(const w of open)shut.delete(w);for(const w of line)if(!shut.has(w))open.add(w);this.shut=[...shut];this.open=[...open];this.box={x0:this.ox+(R.x0>>1),y0:this.oy+(R.y0>>1),x1:this.ox+(R.x1>>1),y1:this.oy+(R.y1>>1)};this.moat=this.ditch();
-    // (its inner ward's own wall: its tiles shut with its own; its line its own now, WardWall#seal)
-    if(this.inner){this.shut=[...new Set([...this.shut,...this.inners.flatMap(I=>I.shut)])];for(const I of this.inners)I.seal()}}
+    // (its inner ward's own wall: its tiles shut with its own; its line its own now, WallLine#seal)
+    if(this.inner){this.shut=[...new Set([...this.shut,...this.lines.flatMap(I=>I.shut)])];for(const I of this.lines)I.seal()}}
   /* (its moat, or null (the owner, 2026-12-07: "build a moat ... Dont fix to these holdings just randomly select"; 2026-12-10:
      "consider them as water and make sure they blend well with water and other tiles. Moat should be wider as well and should
      completely place around walls"): a holding of TOWN_WALL.moat.wall walls or better has one by a hash of its place, under
@@ -539,8 +540,8 @@ class MapPlan{
   // in its streets (the owner: "check the blocking whether walls are block correctly"; Karn Hold, Silverbough))
   stand(){const X=TOWN_WALL,S=this.S,ring=this.ring,R=this.rim;
     this.towers=this.towers.filter(q=>ring[q.y*S+q.x]);if(this.wall<=0)return;
-    // (where its inner ward's own wall meets it, a drum each (WardWall ends; doc/CASTLE_LAYOUT_DESIGN.md §3: "drum towers where the walls meet"))
-    for(const I of this.inners||[])for(const q of I.ends)if(this.at(q.x,q.y)&&!this.towers.some(o=>Math.abs(o.x-q.x)<2&&Math.abs(o.y-q.y)<2))this.towers.push({x:q.x,y:q.y,drum:true});
+    // (where its inner ward's own wall meets it, a drum each (WallLine ends; doc/CASTLE_LAYOUT_DESIGN.md §3: "drum towers where the walls meet"))
+    for(const I of this.lines||[])for(const q of I.ends)if(this.at(q.x,q.y)&&!this.towers.some(o=>Math.abs(o.x-q.x)<2&&Math.abs(o.y-q.y)<2))this.towers.push({x:q.x,y:q.y,drum:true});
     const free=(x,y,gap)=>this.at(x,y)&&!this.towers.some(q=>Math.abs(q.x-x)<gap&&Math.abs(q.y-y)<gap);
     // (a gate's tower within TOWN_WALL.byGate half tiles of one of its shape's (a corner's, a side's) gives way to it, that its gate's tower (the owner,
     // 2026-12-06: "make sure tower, walls battlements are correctly places and not overlap": Highmoor's south-east gate's stood
@@ -636,13 +637,15 @@ MapPlan.kept=new WeakMap();
    shut: its tiles on the map, shut with the curtain's (MapPlan shut, TownWall.of); its gate's tile is open and is no gate of
    the holding's: never shut, no road led to it, no camp before it (the siege's rules for a second ward are step 8).
    seal: its line into the curtain's own (full), once the curtain's ways are set: no ground in a fight on the ring
-   (battle/ringworks.js), so its gate is the one way to its keep there too. Made with its curtain's plan, never saved ---------- */
-class WardWall{
+   (battle/ringworks.js), so its gate is the one way to its keep there too. Made with its curtain's plan, never saved.
+   A line of wall within the curtain (doc/CASTLE_LINES_LEVELS_DESIGN.md §2.5, T1; was WardWall, its old name kept): a ward's,
+   or a whole circuit of its own (a concentric castle's main line, the lists between it and the curtain) ---------- */
+class WallLine{
   /* (plan p's: its wards' own walls, where its plan has them and any of each stands, the innermost first; []: none. A ward
      whose wall would meet its curtain on a tile a gate of the curtain stands on has none: a road's gate kept there. A wall a
      ward shares with one inside it is that one's: taken, the tiles of the walls before it) */
   static all(p){const P=p.plan,W=P&&p.wall>0?P.wardWall():null,o=[],taken=new Set();if(!W)return o;
-    (W.wards||[{box:P.ward,gate:W.gate}]).forEach((d,i)=>{const w=new WardWall(p,d.box,d.gate,taken,i?'i'+(i+1):'i');
+    (W.wards||[{box:P.ward,gate:W.gate}]).forEach((d,i)=>{const w=new WallLine(p,d.box,d.gate,taken,i?'i'+(i+1):'i');
       if(!w.ring.some(v=>v)||w.ends.some(e=>p.gates.some(g=>e.x>>1>=g.x>>1&&e.x>>1<=g.x+g.w-1>>1&&e.y>>1>=g.y>>1&&e.y>>1<=g.y+g.h-1>>1)))return;o.push(w);
       for(let j=0;j<w.full.length;j++)if(w.full[j]){const v=p.tile(j%p.S,(j/p.S)|0);if(v>=0)taken.add(v)}
       for(const g of w.gates)for(let y=g.y;y<g.y+g.h;y++)for(let x=g.x;x<g.x+g.w;x++){const v=p.tile(x,y);if(v>=0)taken.add(v)}});
@@ -670,7 +673,7 @@ class WardWall{
      the curtain's wall) */
   widen(){const p=this.of,S=this.S,ring=this.ring,fore=this.fore,shut=new Set();
     if(TOWN_WALL.deck)for(const near of [true,false])for(let i=0;i<S*S;i++){if(!ring[i])continue;const x=i%S,y=(i-x)/S;
-      for(const [a,b] of near?[[x^1,y],[x,y^1]]:[[x^1,y^1]]){const j=b*S+a;if(a<0||b<0||a>=S||b>=S||ring[j]||this.full[j]||fore[j]||this.inside(a,b)||p.was(a,b)||p.body(a,b)||p.inners.some(o=>o!==this&&o.body(a,b))||this.gates.some(g=>a>=g.x&&a<g.x+g.w&&b>=g.y&&b<g.y+g.h))continue;fore[j]=1;this.host[j]=i}}
+      for(const [a,b] of near?[[x^1,y],[x,y^1]]:[[x^1,y^1]]){const j=b*S+a;if(a<0||b<0||a>=S||b>=S||ring[j]||this.full[j]||fore[j]||this.inside(a,b)||p.was(a,b)||p.body(a,b)||p.lines.some(o=>o!==this&&o.body(a,b))||this.gates.some(g=>a>=g.x&&a<g.x+g.w&&b>=g.y&&b<g.y+g.h))continue;fore[j]=1;this.host[j]=i}}
     if(TOWN_WALL.deck)this.towers.forEach((q,n)=>{for(const [a,b] of [[q.x&~1,q.y&~1],[q.x|1,q.y&~1],[q.x&~1,q.y|1],[q.x|1,q.y|1]]){const j=b*S+a;if(ring[j]||fore[j])this.block[j]=n+1}});
     const J=new Set();for(let i=0;i<S*S;i++){if(!ring[i]&&!fore[i])continue;const x=i%S,y=(i-x)/S,v=p.tile(x,y);if(ring[i]&&v>=0&&walkTile(v))shut.add(v);
       for(let b=y-1;b<=y+1;b++)for(let a=x-1;a<=x+1;a++)if(p.body(a,b))J.add(b*S+a)}
@@ -686,3 +689,4 @@ class WardWall{
   spot(w){return this.of.spot(w)}
   under(w){const S=this.S,[x,y]=this.spot(w),o=[];for(const [i,j] of [[0,0],[1,0],[0,1],[1,1]])if(this.at(x+i,y+j))o.push((y+j)*S+x+i);return o}
 }
+const WardWall=WallLine;

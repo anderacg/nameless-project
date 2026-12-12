@@ -20,7 +20,7 @@
      this many tiles wider a side);
    - wards (row): its walled wards from the back, each its keep's least box w tiles wider a side (as wide as its curtain at
      most) and, past the first, d tiles deep (the seed picks); the last of them faces its court. Each wall between two
-     wards an inner wall with a gate (world/mapplan.js WardWall); its curtain the outline of them all, a narrower ward's
+     wards an inner wall with a gate (world/mapplan.js WallLine); its curtain the outline of them all, a narrower ward's
      sides its own where bite (else each ward's wall its own all round but its back); shell: its first ward's back corners cut this many tiles (the seed picks), round;
    - open: no wall where its line is on rock or water (back: its back; sides: every side but its front), the wall ending
      in a tower each side (world/mapplan.js MapPlan#lay); cliff: the share of those sides' line that must be so;

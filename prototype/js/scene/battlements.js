@@ -19,8 +19,8 @@ class WallWalk{
     if(!r.plan.art)TownWall.art(t,r);if(!r.plan.art)return null;const w=new WallWalk(S,t,r);return w.stairs.length?w:null}
   constructor(S,t,r){const p=r.plan,G0=new WatchGround(t,r,p,p.art,Scars.of(t)),T=TILE,ox=S.lay.dx*T,oy=S.lay.dy*T,f=WALL_WATCH.foot;
     this.t=t;this.stairs=[];this.ents=[];
-    // (its curtain's beats, then its wards' own walls' (world/mapplan.js WardWall: the map's own watch on them), as the walked town draws them)
-    const Gs=[G0,...(p.inners||[]).filter(I=>I.art).map(I=>new WatchGround(t,r,I,I.art,null))];
+    // (its curtain's beats, then its wards' own walls' (world/mapplan.js WallLine: the map's own watch on them), as the walked town draws them)
+    const Gs=[G0,...(p.lines||[]).filter(I=>I.art).map(I=>new WatchGround(t,r,I,I.art,null))];
     this.beats=Gs.flatMap(G=>G.beats.map(b=>({pts:b.pts.map(([X,Y,z])=>({x:X-ox,y:Y-oy,z,dep:(G.dep(X,Y)-G.oy-f)*2+1-oy})),hid:b.hid,L:b.L,len:b.len,closed:b.closed,ward:G!==G0})));
     this.lay(S)}
   // (beat b at s px along it: where (x, y its lane), how high (z), its depth line (dep), inside a tower (hid), its way (tx, ty))
