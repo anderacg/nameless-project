@@ -147,6 +147,10 @@ class TownWall{
   /* (the tiles where a step of the land under a stone wall shows as its revetment (doc/CASTLE_LINES_LEVELS_DESIGN.md §3.3; gfx/
      tileatlas.js draws its face in courses, TileSet.faceOf kind 4): each stone ring's curtain and its wards' own walls, and the
      tiles beside them (the step may lie a tile off); a timber ring has none. Kept while the rings are the same) */
+  // (the tiles within any ring's walls, its court: the land's light damped there, TILE_ATLAS.light court; kept while the rings are the same)
+  static courts(){const rs=TOWNS.map(t=>TownWall.of(t)).filter(Boolean),C=TownWall.ct;if(C&&C.rs.length===rs.length&&C.rs.every((r,i)=>r===rs[i]))return C.at;
+    const at=new Uint8Array(MW*MH);for(const r of rs){const p=r.plan,n=p.S>>1;for(let y=p.oy;y<p.oy+n;y++)for(let x=p.ox;x<p.ox+n;x++)if(p.holds(x,y))at[y*MW+x]=1}
+    TownWall.ct={rs,at};return at}
   static revets(){const ps=[];for(const t of TOWNS){const r=TownWall.of(t),w=r&&r.plan.def&&r.plan.def.wallRow({k:'tower'});if(w&&w.mat!=='stakes'&&w.mat!=='log')ps.push(r.plan)}
     const C=TownWall.rv;if(C&&C.ps.length===ps.length&&C.ps.every((p,i)=>p===ps[i]))return C.at;
     const at=new Uint8Array(MW*MH),mark=v=>{const x=v%MW,y=(v-x)/MW;for(const [a,b] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const u=x+a,w=y+b;if(u>=0&&w>=0&&u<MW&&w<MH)at[w*MW+u]=1}};
