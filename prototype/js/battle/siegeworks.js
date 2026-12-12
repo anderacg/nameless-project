@@ -69,7 +69,7 @@ class WallRules{
   // (the ram at work: each second, your foot before a shut gate (within SIEGE_WALL.ramR of its face; not shooters, not routing) take SIEGE_WALL.ram from it; broken, open)
   ramStep(dt){if(!this.ram)return;const S=SIEGE_WALL,k=this.k;
     for(const g of this.gates){if(g.open)continue;const n=B.units.filter(u=>u.team===0&&u.hp>0&&!u.rout&&!u.left&&!u.s.range&&!u.hero&&WallRules.before(g,u,S.ramR*k,4*k,g.half+6*k)).length;
-      if(!n)continue;g.ramT=B.t;g.hp-=n*S.ram*dt;g.hit=(g.hit||0)+dt;if(g.hit>.5){g.hit=0;sfxAt&&sfxAt('hit',g.x,g.y,{vol:.6});B.floats.push({x:g.x+g.nx*6*k,y:g.y+g.ny*6*k-Math.abs(g.nx)*g.half-8*k,t:'Ram!',life:.8,c:'#ffd08a'})}
+      if(!n)continue;g.ramT=B.t;g.hp-=n*S.ram*dt*this.ramMul(g);g.hit=(g.hit||0)+dt;if(g.hit>.5){g.hit=0;sfxAt&&sfxAt('hit',g.x,g.y,{vol:.6});B.floats.push({x:g.x+g.nx*6*k,y:g.y+g.ny*6*k-Math.abs(g.nx)*g.half-8*k,t:'Ram!',life:.8,c:'#ffd08a'})}
       if(g.hp<=0)this.breach(g)}}
   /* ---- the ladders (SIEGE_FIGHT.ladder): each up, looked at every look s for defenders at its top to throw it down, or down till
      your men at its foot raise it */
@@ -92,7 +92,9 @@ class WallRules{
       const stake=this.kind==='stake';if(typeof vfx==='function')for(let i=0;i<8;i++){const o=(6+Math.random()*14)*k,a=(Math.random()-.5)*2*g.half;vfx({k:'dust',x:g.x+g.nx*o-g.ny*a,y:g.y+g.ny*o-g.nx*a,vx:(Math.random()-.5)*20,vy:-18-Math.random()*16,r:2,grow:7,life:1.1,col:stake?'150,130,100':'200,200,196'})}
       if(typeof sfxAt==='function')sfxAt('hit',g.x,g.y,{vol:.5});B.floats.push({x:g.x+g.nx*14*k,y:g.y+g.ny*14*k-Math.abs(g.nx)*g.half-10*k,t:stake?'Stones!':'Pitch!',life:.9,c:'#ffb070'})}}
   // (where your engines aim: the section you set (its click, aimAt), else the weakest standing, the nearest the gate of those)
-  mark(){if(this.aim&&!this.aim.down)return this.aim;const up=this.secs.filter(s=>!s.down&&!s.ward);if(!up.length)return null;
+  mark(){if(this.aim&&!this.aim.down)return this.aim;return this.weakest(this.secs.filter(s=>!s.down&&!s.ward))}
+  // (of stretches up, the weakest, the nearest the gate of those; none: null)
+  weakest(up){if(!up.length)return null;
     return up.reduce((a,s)=>{const ka=a.hp/a.hp0,ks=s.hp/s.hp0;return ks<ka-1e-6||Math.abs(ks-ka)<1e-6&&this.secOff(s)<this.secOff(a)?s:a})}
   engineStep(dt){const E=SIEGE_ENGINE;if(!E.on)return;
     for(const e of this.engines){if(e.hp<=0||(e.cool-=dt)>0)continue;const s=this.mark();if(!s){e.cool=1;continue}e.cool=sRand(E.every);e.shotT=B.t;this.loose(e,s)}
@@ -119,7 +121,11 @@ class WallRules{
   // (the harm a shot does to e: less behind one of your mantlets from the wall's side (SIEGE_FIGHT.mantlet), less on the wall-walk from one loosed below it (its merlons, SIEGE_WALL.cover); a man unseen in a tower's room, only by a shot through its slit, WALL_GARRISON.slit.hit)
   cover(e,by){if(e.slit&&e.residentHidden)return Math.random()<WALL_GARRISON.slit.hit?1:0;const T=B.terrain,M=SIEGE_FIGHT.mantlet;if(by&&e.team===0)for(const m of this.mantlets||[]){if(!((by.x-e.x)*m.nx+(by.y-e.y)*m.ny<0))continue;const d=WallRules.out(m,e);if(d>=0&&d<=M.back*this.k&&WallRules.along(m,e)<=M.half*this.k)return M.cover}
     if(!T||!by)return 1;const s=this.secOn(e.x,e.y);
-    if(!s||s.down||s.tower)return 1;return this.high(e.x,e.y)&&!this.high(by.x,by.y)?SIEGE_WALL.cover:1}
+    if(!s||s.down||s.tower)return 1;return this.high(e.x,e.y)&&!this.high(by.x,by.y)&&!this.bare(s,by)?SIEGE_WALL.cover:1}
+  // (stretch s's walk open to a shot from by: none here; a concentric castle's outer line from behind, battle/ringworks.js)
+  bare(s,by){return false}
+  // (the ram's pace at gate g: whole here; a concentric castle's in its lists, battle/ringworks.js)
+  ramMul(g){return 1}
   /* (a group on the walk (RingWorks), its men m to its posts still standing: each man whose place is one of them keeps it, then each post
      left to the man nearest it, in turn again past the last; none standing: false, it forms up as any) */
   layPosts(gr,m){const pts=gr.onWall.filter(p=>this.stand(p)),free=[],left=pts.slice();if(!pts.length){delete gr.onWall;return false}

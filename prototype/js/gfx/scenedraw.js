@@ -311,7 +311,7 @@ class DefenceArt{
           for(const [s,l] of Object.entries(c.land)){const top=c.T+c.out-l.d-w.z+1;g.clearRect(ox+(s==='W'?-c.out-1:c.T+c.out),oy+top,1,c.T-l.pt-w.z-top+1)}
           for(const d of c.doors)DefenceArt.walkDoor(g,ox,oy,d,d.z,c.v,I)}:null,
         base=c.base=[c.row.key,w.key,c.mat,c.row.roof?DefenceArt.roof(c).mat:'',c.look.felt||'',env].join()+'|w'+(wide?'2':'')+'|'+[c.z,c.cut.join('.'),c.low.join('.'),c.hut||'',ban?'b':''].join()+Object.keys(c.ways).map(k=>k+c.ways[k].join('.')).join('')
-          +'|'+Object.entries(c.land).map(([s,l])=>s+l.k+'x'+l.d+l.kind+l.pt+l.clear.join('.')).join('')+c.doors.map(d=>d.side+d.to+d.x0+(d.band?'b'+d.band[2]:'')).join('');
+          +'|'+Object.entries(c.land).map(([s,l])=>s+l.k+'x'+l.d+l.kind+l.pt+l.clear.join('.')).join('')+c.doors.map(d=>d.side+d.to+d.x0+(d.band?'b'+d.band[2]:'')).join('')+(c.back!=null?'|o'+Math.round(c.back*4/Math.PI):'');
       put(DefenceArt.mod(base+'|'+(ban?S.col+S.dev:'')+(c.v?c.v.key:''),wide?160:128,env,face(w),walk(w),(box,parts,decals)=>DefenceArt.towers[c.row.look](c,box,parts,decals),null,paint,null,base),c.x*T,c.y*T,feet,D.at(q.x,q.y).name);
       if(c.row.flag){const b=bannerSprite({k:'banner',col:S.col,dev:S.dev},0);this.pieces.push({prop:true,flag:true,img:b,px:c.x*T+c.T/2-b.px,py:c.y*T+c.T/2-c.z-(c.row.roof?c.row.roof[1]:0)-b.py,y:feet+.1})}}
     /* (a gate, by its row's recipe, in parts, each drawn by its own ground line (the owner, 2026-12-06: "separated the gate sprite
@@ -486,6 +486,9 @@ DefenceArt.octa=(o,env,wall,top,cm,mode,col,dev)=>{const X=SETTLE_ART.octa,r=o.r
 DefenceArt.fit=(c,L,ring,gate,S,X)=>{const q=c.q,T=TILE,DR=SETTLE_ART.door,[dw,dh]=DR.size,F=DR.frame,n=c.T/T,P=c.T,w=c.wall,wz=w.z,g=c.out,B=PX.DEFENCE.body[c.row.look]||{},walk=(w.lv||0)>=1,
     sy=c.y+n,cols=[...Array(n).keys()],x0=-g,x1=P+g,y1=P+g,dz=(x,y)=>!!L.zone&&L.zone[y*L.S+x]>0,way=(x,y)=>ring(x,y)&&!gate(x,y)&&!dz(x,y);
   c.blind=DR.blind!==false&&cols.some(j=>X.out(c.x+j,sy))&&!cols.some(j=>way(c.x+j,sy));c.drawn=!Defences.gateEnd(L,q);c.ban=!!c.row.banner&&!!q.gate&&L.gates.some(e=>(e.side==='N'||e.side==='S')&&q.x>=e.x-1&&q.x<=e.x+e.w&&q.y>=e.y&&q.y<e.y+e.h);
+  // (back: a half tower's open back (its row's open), the way into its castle, away from the country on its sides, by 45 degrees)
+  if(c.row.open){let ox=0,oy=0;for(const j of cols){oy+=X.out(c.x+j,sy)-X.out(c.x+j,c.y-1);ox+=X.out(c.x+n,c.y+j)-X.out(c.x-1,c.y+j)}
+    if(ox||oy)c.back=Math.round(Math.atan2(-oy,-ox)/(Math.PI/4))*(Math.PI/4)}
   const k0=g+Math.max(0,Math.min(DR.cut,Math.floor((P-dw-2*F)/2)));c.ways={};c.land={};c.doors=[];c.miss=[];
   if(walk)for(const [k,x] of [['E',c.x+n],['W',c.x-1]]){const js=cols.filter(j=>way(x,c.y+j));if(js.length)c.ways[k]=[js[0]*T,(js[js.length-1]+1)*T]}
   if(walk&&cols.some(j=>way(c.x+j,c.y-1)))c.miss.push('N');

@@ -56,7 +56,7 @@ class MapLayout extends HoldingPlan{
     {const N=S*S,here=j=>{const a=j%p.S-dx,b=(j-j%p.S)/p.S-dy;return a<0||b<0||a>=S||b>=S?-1:b*S+a};this.fore=new Uint8Array(N);this.host=new Int32Array(N).fill(-1);this.block=new Uint8Array(N);this.zone=new Uint8Array(N);
       for(let j=0;j<p.S*p.S;j++){const i=here(j);if(i<0)continue;this.fore[i]=p.fore[j];this.block[i]=p.block[j];this.zone[i]=p.zone[j];if(p.host[j]>=0)this.host[i]=here(p.host[j])}
       this.diags=p.diags.map(d=>({...d,x:d.x-dx,y:d.y-dy}));this.caps=(p.caps||[]).map(c=>({...c,x:c.x-dx,y:c.y-dy}))}
-    this.cutPieces();this.def=new Defences(this,this.wall,this.cul);
+    this.cutPieces();this.def=new Defences(this,this.wall,this.cul,0,p.def&&p.def.kitKey);// (a concentric castle's curtain its outer line, as on the map)
     // (its wards' own walls: their tiles shut, their gates a way through)
     this.lines=this.inners=(p.lines||[]).map(I=>new WardLayout(this,I));this.wardAt=new Uint8Array(S*S);
     for(const I of this.lines){for(let i=0;i<S*S;i++)if(I.ring[i]||I.fore[i]){T[i]=S_SOLID;this.wardAt[i]=1}
