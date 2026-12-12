@@ -13,11 +13,7 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,X=t.BATTLEMENTS,on0=X.on,TL=t.TILE
   const walled=t.TOWNS.filter(z=>t.wallOf(z)>0),open=t.TOWNS.filter(z=>t.wallOf(z)===0);
   // ---- its stairs
   const most={};{const bad=[];let n=0;
-   // (none only where rock fills the ground under every level run of its curtain's and wards' north stretches: Karn Hold on world 1, since T3)
-   // (rock: no level run of it has open ground inside within 3 tiles below it for a stair and its foot, X.len+1 tiles)
-   const rock=S=>{const r=t.TownWall.of(t.townBy(S.ref)),w=new t.WallWalk(S,t.townBy(S.ref),r),L=S.lay;return w.beats.every((B,b)=>{const cols=new Set();for(let v=0;v<=B.len;v+=TL/2){const q=w.pos(b,v),tx=Math.floor(q.x/TL),ty=Math.floor(q.y/TL);if(q.hid||Math.abs(q.ty)>.01)continue;
-     for(let d=1;d<=3;d++){const a=t.sceneAt(S,tx,ty+d);if((a===t.S_GROUND||a===t.S_PATH)&&L.inside(tx,ty+d)){cols.add(tx);break}}}return cols.size<=X.len})},bare=[];
-   for(const z of walled){const S=walk(z),w=S.walls;if(!w||!w.stairs.length){if(rock(S))bare.push(z.name);else bad.push(z.name+' none');continue}n+=w.stairs.length;most[z.name]=w.stairs.filter(c=>!w.beats[c.b].ward).length;
+   for(const z of walled){const S=walk(z),w=S.walls;if(!w||!w.stairs.length){bad.push(z.name+' none');continue}n+=w.stairs.length;most[z.name]=w.stairs.filter(c=>!c.side&&!w.beats[c.b].ward).length;
     const sx=Math.floor(S.start.x/TL),sy=Math.floor((S.start.y-1)/TL);
     for(const c of w.stairs){const fx=Math.floor(c.foot.x/TL),fy=Math.floor((c.foot.y-1)/TL);
      if(!(fx===sx&&fy===sy)&&!t.scenePath(S,sx,sy,fx,fy))bad.push(z.name+' foot out of reach');
@@ -26,7 +22,7 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,X=t.BATTLEMENTS,on0=X.on,TL=t.TILE
      if(!(c.z>0&&Math.abs(w.pos(c.b,c.s).z-c.z-(c.lf||0))<1))bad.push(z.name+' head not at the walk ('+c.z+')')}
     {const cnt=a=>a.reduce((n,v)=>n+v,0),was=cnt(t.WallWalk.reach({...S,tiles:S.lay.tiles})),now=cnt(t.WallWalk.reach(S)),shut=w.stairs.reduce((n,c)=>n+c.span.length,0);if(now!==was-shut)bad.push(z.name+' cuts off '+(was-shut-now)+' tiles')}
     if(S.npcs.concat(S.folk).some(o=>w.stairs.some(c=>c.span.includes(Math.floor((o.y-1)/TL)*S.W+Math.floor(o.x/TL)))))bad.push(z.name+' someone on its stair')}
-   ok(!bad.length,'every walled holding has stairs up its walls ('+n+' at '+walled.length+'), each foot reached from the gate, its ground its own and nothing cut off by it, at the walk’s height'+(bare.length?' (none at '+bare.join(', ')+': rock under its walls)':'')+(bad.length?': '+bad.slice(0,5).join('; '):''))}
+   ok(!bad.length,'every walled holding has stairs up its walls ('+n+' at '+walled.length+'), each foot reached from the gate, its ground its own and nothing cut off by it, at the walk’s height'+(bad.length?': '+bad.slice(0,5).join('; '):''))}
   {const z=open[0];ok(!z||!walk(z).walls,'none where there are no walls'+(z?' ('+z.name+')':''))}
   // ---- up, along, down (the holding with the most stairs)
   const z=walled.filter(q=>most[q.name]&&walk(q).walls.beats.some(B=>B.hid.some(Boolean))).sort((a,b)=>(most[b.name]||0)-(most[a.name]||0))[0],S=walk(z),w=S.walls,p=S.p,c=w.stairs[0];
@@ -57,6 +53,12 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,X=t.BATTLEMENTS,on0=X.on,TL=t.TILE
    {const B=w.beats[c.b],far=v=>Math.min(...w.stairs.filter(o=>o.b===c.b).map(o=>Math.abs(w.gap(c.b,v,o.s))));let v=0;for(let k=0;k<=B.len;k+=2)if(far(k)>far(v))v=k;p.on.s=v;w.put(p,c.b,v);m.x=p.x+6;m.y=p.y;m.z=p.z}
    const pr3=t.WallWalk.prompt(S);if(pr3)t.WallWalk.use(S,pr3);const html=document.getElementById('panel').innerHTML;S.sentries=s0;
    ok(pr3&&pr3.k==='sentry'&&X.say.some(l=>html.includes(l.slice(0,12)))&&/Back to the walls/.test(html),'beside a sentry up there: E, a word with him, and back to the walls');t.act('scene-back')}
+  // ---- by an east or west stretch: a curtain with none on its north ones (rock under them all: Karn Hold on world 1)
+  {const sides=walled.filter(q=>{const w=walk(q).walls;return w&&w.stairs.some(c=>c.side)}),z=sides[0],S=z&&walk(z),w=S&&S.walls,c=w&&w.stairs.find(c=>c.side),p=S&&S.p;
+   ok(sides.length===1&&z.name==='Karn Hold'&&w.stairs.every(c=>c.side&&!w.beats[c.b].ward),'stairs by the east and west stretches only where its north ones take none: '+(z?z.name+' ('+w.stairs.length+')':'none'));
+   if(c){p.on=null;p.x=c.foot.x;p.y=c.foot.y;const pr=t.WallWalk.prompt(S);t.sceneUse();run(X.climb*.5);const mid=p.z,my=p.y;run(X.climb);const h=w.pos(c.b,c.s);
+    ok(pr&&pr.st===c&&mid>0&&my<c.foot.y-TL&&p.on&&p.on.k==='walk'&&Math.abs(p.y-p.z-(h.y-h.z))<1,'up one: north up its steps ('+Math.round(mid)+' px up half way), onto the walk at its height');
+    t.sceneUse();run(X.climb+.5);ok(!p.on&&Math.hypot(p.x-c.foot.x,p.y-c.foot.y)<TL,'and down to its foot')}}
   // ---- off
   X.on=false;{const S2=walk(z);ok(!S2.walls,'BATTLEMENTS.on false: no stairs')}
  }finally{X.on=on0;for(const k in G.keys)G.keys[k]=false}

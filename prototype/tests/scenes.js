@@ -72,7 +72,7 @@ try{
  ok(p.y>=(hb.y+hb.h)*16-1,'buildings are solid: you stop at the door');
  // ---- talking: click someone, walk there, and their tab opens
  const inn=S.npcs.find(n=>n.role==='innkeeper');p.x=S.start.x;p.y=S.start.y;const c=t.sceneCam(S);t.sceneClick((inn.x-c.x)*t.SCENE_ZOOM,(inn.y-6-c.y)*t.SCENE_ZOOM);
- let i=0;for(;i<400&&G.mode==='scene';i++)t.updateScene(.05);
+ let i=0;for(;i<1200&&G.mode==='scene';i++)t.updateScene(.05);// (up to a minute's walk: Ashford's inn is some 30 tiles from its gate)
  ok(G.mode==='dialog'&&G.town.tab==='tavern'&&document.getElementById('panel').classList.contains('talkbox')&&/Innkeeper/.test(panel()),'clicking the innkeeper walks you over: they speak in the dialogue box, over the tavern ('+i+' steps)');
  t.act('talk-keeper-wares','tavern');ok(G.mode==='town'&&/Back to the streets/.test(panel()),'their wares: the tavern\'s page, Back to the streets');
  t.act('tab','trade');ok(G.town.inScene&&/Trade|Buy/.test(panel()),'the other tabs stay at hand');
@@ -127,7 +127,8 @@ try{
   ok(!!A&&A.pieces.length>=ringN&&A.pieces.every(q=>q.img&&q.img.width>0&&q.y>0)&&S2.props.length>=A.pieces.length,'a walled holding\'s ring stands: '+A.pieces.length+' pieces for its '+ringN+' wall tiles, its towers and gatehouses');
   const feet=new Set(A.pieces.map(q=>Math.floor(q.y/T2)));ok(feet.size>=lay.core-2,'each stands on its own ground line, drawn with the people by it ('+feet.size+' lines)');
   const n0=t.DefenceArt.kept.size,S3=t.genTown(all.find(x=>x!==c&&t.wallOf(x)===t.wallOf(c)&&t.holdingCulture(x)===S2.cul&&(x.clim||t.climAt(x.x,x.y))===S2.clim)||c);t.sceneCv(S3);
-  ok(t.DefenceArt.kept.size<n0+12,'its wall tiles are shared models, not one picture a holding ('+n0+' kinds, '+t.DefenceArt.kept.size+' after another holding of that stone)');
+  // (most of another holding's pieces are kinds already kept: its towers' doors, joins and gates vary, its runs of wall do not)
+  {const pc=S3.lay.art.pieces.length,nu=t.DefenceArt.kept.size-n0;ok(nu<pc/2,'its wall tiles are shared models, not one picture a holding ('+n0+' kinds, '+nu+' new for another holding of that stone of its '+pc+' pieces)')}
   ok(A.sentries.length>0&&A.sentries.every(q=>lay.ring[Math.floor((q.y-1)/T2)*lay.S+Math.floor(q.x/T2)]),'its watch walks the wall ('+A.sentries.length+')');
   // (a battlement; the owner, 2026-12-06: "is it a battlement and there should be a battlement instead of just a wall?")
   {const cr=A.pieces.filter(q=>q.part==='crest'),SA=t.SETTLE_ART,wall=q=>A.pieces.find(o=>!o.part&&!o.piece&&o.px===q.px&&o.py===q.py&&o.y===q.y-SA.crest),row=lay.def.wallRow({k:'wall'});
