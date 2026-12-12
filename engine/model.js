@@ -105,6 +105,8 @@
      ramp this one (PX.MODEL_EXTRA.alts {material: {alt: [4 colours]}}) */
   const ALTS=(PX.MODEL_EXTRA||{}).alts||{},ALTRP={},ALTR=(m,a)=>{const k=m+'/'+a;if(k in ALTRP)return ALTRP[k];return ALTRP[k]=ALTS[m]&&ALTS[m][a]?ALTS[m][a].map(hx):null};
   PX.MODEL_MAT=Object.keys(BASE).concat(Object.keys(FIXED));const MATI=Object.fromEntries(PX.MODEL_MAT.map((k,i)=>[k,i]));
+  // (a material's 4 colours, lightest first, as [r, g, b]: for pictures drawn by hand in its colours (the game's scene/battlements.js); null: none)
+  PX.modelRamp=m=>{const r=ramps()[m];return r?r.map(c=>c.slice()):null};
   // the light: from the upper left of the screen (west, a little north, high). Walls and roofs read it on their own scales: a wall
   // lit (west), in the half light (south), in shade (east); a roof slope lit (north, west), mid (south), shade (east)
   const L=(v=>{const l=Math.hypot(...v);return v.map(a=>a/l)})([-.6,-.35,.72]);
