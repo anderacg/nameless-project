@@ -37,8 +37,8 @@ class Defences{
   static gateEnd(L,q){return !!q.gate&&L.gates.some(g=>(g.side==='W'||g.side==='E')&&q.y===g.y+g.h&&q.x>=g.x&&q.x<g.x+g.w)}
   // (rise: its wall drawn this much higher than its rows say, an inner ward's over its curtain (CASTLE_PLANS.inner.rise), its towers
   // and gates with it as they stand on its walk)
-  // kit: its line's kit (DEFENCES.kits: outer, a concentric castle's curtain), where its wall is stone or better; none: base's
-  constructor(lay,wall,cul,rise,kit){this.lay=lay;this.wall=wall;this.cul=cul||'vale';this.rise=rise|0;this.kit=kit&&wall>=2&&DEFENCES.kits[kit]||null}
+  // kit: its line's kit (DEFENCES.kits: outer, a concentric castle's curtain), where its wall is stone or better; none: base's (kitKey its name)
+  constructor(lay,wall,cul,rise,kit){this.lay=lay;this.wall=wall;this.cul=cul||'vale';this.rise=rise|0;this.kit=kit&&wall>=2&&DEFENCES.kits[kit]||null;this.kitKey=this.kit?kit:null}
   // (its pieces of a type of their own: its holding's def, {a piece's name: its type}; saved with it (world/holding.js). ownKey:
   // for what is kept by its look)
   get own(){const t=this.lay.t;return t&&t.def||null}

@@ -226,13 +226,17 @@
      deeper) over the drum's coursed stone, the overhang's shade a line between; the merlons' tops lit, the gaps' tops rf.ts deeper;
      the parapet's inner face two tones deeper (a face's sh), in the ring's shade; the floor paved as the walk, a tone deeper,
      so the front merlons' pale faces stand against it. Its faces take no
-     cast shade (ncs: the shadow map of so many slivers speckles) */
+     cast shade (ncs: the shadow map of so many slivers speckles). rf.open: a half tower's open back (doc/CASTLE_LINES_LEVELS_DESIGN.md
+     §2.1 rule 5), the way into its castle (radians, 0 east, PI/2 south): no parapet nor merlon on that half, its floor out to the
+     ring's rim there */
   function crownRing(F,G,p,rf,o){const {cx,cy,r,n,ring,Z1,PH,MH}=o,ro=r+(rf.o==null?1:rf.o)*G.sc.o,ri=o.ri+ro-r,Z2=Z1+PH,oL=ring(ro,Z1),oH=ring(ro,Z2),top=ring(ro,Z2+MH),
       inn=ring(ri,Z1),inH=ring(ri,Z2),inT=ring(ri,Z2+MH),ci=2*Math.PI*ri/n,ch=2*Math.PI*ro/n,m=(a,b)=>nrm([(a[0]+b[0])/2-cx,(a[1]+b[1])/2-cy,0]),
       wl=(q,out,i,h,w,nm,sh,plain)=>face(F,q,{cls:'wall',mat:p.wall,name:p.name+nm+i,out,O:q[0],eu:nrm(sub(q[1],q[0])),su:1,ev:[0,0,1],fw:w,fh:h,uo:i*w,hz:h,part:p.name,round:true,sh,plain,ncs:true}),
       tp=(q,ts)=>face(F,q,{cls:'top',mat:p.wall,out:[0,0,1],O:q[0],eu:[1,0,0],su:1,ev:[0,-1,0],fw:ch,fh:2*rf.t,ts,part:p.name,ncs:true});
     face(F,inn.slice().reverse(),{cls:'top',mat:rf.mat||p.wall,out:[0,0,1],O:inn[0],eu:[1,0,0],su:1,ev:[0,-1,0],part:p.name,ncs:true,sh:1});
-    for(let i=0;i<n;i++){const j=(i+1)%n,mer=i%4<2,mo=m(oL[i],oL[j]);wl([oL[i],oL[j],oH[j],oH[i]],mo,i,PH,ch,'.po',0,true);wl([inn[j],inn[i],inH[i],inH[j]],mo.map(v=>-v),i,PH,ci,'.in',2,true);
+    for(let i=0;i<n;i++){const j=(i+1)%n,mer=i%4<2,mo=m(oL[i],oL[j]);
+      if(rf.open!=null&&mo[0]*Math.cos(rf.open)+mo[1]*Math.sin(rf.open)>.2){const q=[oL[i],oL[j],inn[j],inn[i]];face(F,q,{cls:'top',mat:rf.mat||p.wall,out:[0,0,1],O:q[0],eu:[1,0,0],su:1,ev:[0,-1,0],part:p.name,ncs:true,sh:1});continue}
+      wl([oL[i],oL[j],oH[j],oH[i]],mo,i,PH,ch,'.po',0,true);wl([inn[j],inn[i],inH[i],inH[j]],mo.map(v=>-v),i,PH,ci,'.in',2,true);
       if(!mer){tp([oH[i],oH[j],inH[j],inH[i]],rf.ts|0);continue}
       wl([oH[i],oH[j],top[j],top[i]],mo,i,MH,ch,'.mo',0,true);wl([inH[j],inH[i],inT[i],inT[j]],mo.map(v=>-v),i,MH,ci,'.mi',2,true);tp([top[i],top[j],inT[j],inT[i]],0);
       if(i%4===0)wl([inH[i],oH[i],top[i],inT[i]],nrm(sub(oH[i],oH[(i+n-1)%n])).map(v=>-v),i,MH,rf.t,'.ma',0,false);else wl([oH[j],inH[j],inT[j],top[j]],nrm(sub(oH[(j+1)%n],oH[j])),i,MH,rf.t,'.mb',0,false)}}

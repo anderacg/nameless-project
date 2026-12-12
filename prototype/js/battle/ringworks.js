@@ -208,6 +208,14 @@ class RingWorks extends WallRules{
   gapsOut(d){return this.secs.filter(s=>s.down).map(s=>({x:s.x+s.nx*d,y:s.y+s.ny*d}))}
   ramPoint(g=this.ramGate()){return super.ramPoint(g)}
   // (the gate the ram works: the next line's shut once a way through the line before it is made (an inner ward's), else the nearest shut to your army)
+  /* (doc/CASTLE_LINES_LEVELS_DESIGN.md §2.4, T2, a concentric castle's only: its outer line's walk open to a shot from inside it
+     (its back has only a low rail); the ram at its main line's gate, in the lists, at WALL_GARRISON.lines.ram; your engines on the
+     outermost line still standing, the curtain's stretches, then the main line's, then the keep's ward's) */
+  lined(){return !!this.rows&&this.rows.length>1}
+  bare(s,by){return this.lined()&&!s.ward&&WallRules.out(s,by)<0}
+  ramMul(g){return this.lined()&&g.ward&&g.ward.I.main?WALL_GARRISON.lines.ram:1}
+  mark(){if(!this.lined())return super.mark();if(this.aim&&!this.aim.down)return this.aim;const n=this.linesDown(),L=n?this.rows[Math.min(n,this.rows.length)-1]:null;
+    return this.weakest(this.secs.filter(s=>!s.down&&(L?L.includes(s.ward):!s.ward)))}
   ramGate(){const n=this.linesDown(),R=n?this.rows[Math.min(n,this.rows.length)-1]:null,wg=R&&R.map(W=>W.g).find(g=>g&&!g.open);return wg||this.gateBy(this.you,true)||this.gateBy(this.you)}
   broken(){return this.open||this.secs.some(s=>s.down&&!s.ward)}
   // (how many of its lines are broken, the curtain first (rows): a stretch of one down, or its gate rammed open)

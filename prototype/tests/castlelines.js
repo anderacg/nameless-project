@@ -50,5 +50,19 @@ Kit.suite(({ok,info})=>{const t=T,K=t.CASTLE_PLANS,X=K.lines;
   {const lot=(z.lots||[]).filter(l=>{for(let y=l.y;y<l.y+l.n;y++)for(let x=l.x;x<l.x+l.n;x++)if(P.inLists(x,y))return true;return false}),L=P.listTiles(),marks=[];
    t.TownWall.picOf(z,(x,y,w,h)=>marks.push([x,y,w,h]));const T0=t.TILE,bare=L.filter(v=>{const x=(v%t.MW+.5)*T0,y=(Math.floor(v/t.MW)+.5)*T0;return marks.some(m=>x>=m[0]&&x<m[0]+m[2]&&y>=m[1]&&y<m[1]+m[3])}).length;
    ok(!lot.length&&L.length&&bare===L.length,'its lists hold no building ('+lot.map(l=>l.k).join(', ')+') and nothing grows on them ('+bare+' of '+L.length+' tiles kept bare)')}
+  // ---- the walked town (T2): every line in it as on the map, each drawn; a half tower's top open toward its castle
+  {const G=t.G,TL=t.TILE,walk=o=>{G.mode='world';G.modal=false;t.hidePanel();G.lastTown=null;t.P.x=o.x;t.P.y=o.y;t.enterTown(o);t.enterScene(o);t.sceneCv(G.scene);return G.scene};
+   const Sc=walk(z),L=Sc.lay,W=Sc.W,dx=L.dx,dy=L.dy,bad=[];let n=0;
+   if((L.lines||[]).length!==p.lines.length)bad.push((L.lines||[]).length+' lines of '+p.lines.length);
+   else for(const [k,I] of p.lines.entries()){const WL=L.lines[k];
+    for(let j=0;j<I.S*I.S;j++){if(!I.ring[j])continue;const x=j%I.S-dx,y=(j-j%I.S)/I.S-dy;if(x<0||y<0||x>=W||y>=W)continue;n++;if(L.tiles[y*W+x]!==t.S_SOLID)bad.push('line '+k+' open at '+x+','+y)}
+    for(const g of WL.gates)for(let y=g.y;y<g.y+g.h;y++)for(let x=g.x;x<g.x+g.w;x++)if(!t.sceneOpen(Sc,x,y))bad.push('line '+k+'\'s gate shut at '+x+','+y);
+    if(WL.pieces.map(q=>q.name).join()!==I.pieces.map(q=>q.name).join())bad.push('line '+k+'\'s pieces not the map\'s')}
+   const sx=Math.floor(Sc.start.x/TL),sy=Math.floor((Sc.start.y-1)/TL),kp=L.keep;if(kp&&!t.scenePath(Sc,sx,sy,kp.door[0],kp.door[1]))bad.push('its keep not reached');
+   ok(!bad.length&&n>0,'in the walked town its main line and its keep\'s ward stand as on the map ('+n+' tiles), each gate a way through, its keep reached from its gate'+(bad.length?': '+bad.slice(0,4).join('; '):''));
+   const A=t.DefenceArt.of({...Sc,shut:false},null),drawn=(L.lines||[]).map(l=>t.DefenceArt.of({...Sc,lay:l,shut:false},null).pieces.length);
+   ok(A.pieces.length>0&&drawn.length===2&&drawn.every(k=>k>0),'each line is drawn there: '+A.pieces.length+' pictures of its curtain, '+drawn.join(' and ')+' of its other lines');
+   const half=(A.towers||[]).filter(c=>c.row.open),wrong=half.filter(c=>{if(c.back==null)return true;const n0=c.T/TL,ux=Math.round(Math.cos(c.back)),uy=Math.round(Math.sin(c.back)),cx=c.x+(ux>0?n0:ux<0?-1:0),cy=c.y+(uy>0?n0:uy<0?-1:0);return !L.inside(cx,cy)});
+   ok(half.length>0&&!wrong.length,'its half towers\' tops open toward the castle, not the country ('+half.length+' of '+(A.towers||[]).length+' towers ['+[...new Set((A.towers||[]).map(c=>c.row.key))].join(',')+']'+(wrong.length?'; wrong: '+wrong.map(c=>c.x+','+c.y+' '+c.back).join(' '):'')+')')}
  }finally{}
 });

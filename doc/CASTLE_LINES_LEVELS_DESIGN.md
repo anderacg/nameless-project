@@ -1,6 +1,6 @@
 # Castle lines and levels: walls in layers, castles on heights
 
-Status: **T3 built** (levels in the land, 2026-12-12; §3.6); **T1 built** (lines on the map, 2026-12-12; §2.6); **T2 in part** (the garrison line by line, a lord's siege: §2.7); T4 and T5 designed, not built (2026-12-12; the owner, after the parts' design: "Can we also have a design for multi-layered walls? And multi-layer height castle?").
+Status: **T3 built** (levels in the land, 2026-12-12; §3.6); **T1 built** (lines on the map, 2026-12-12; §2.6); **T2 built** (lines in the fight: §2.7); T4 and T5 designed, not built (2026-12-12; the owner, after the parts' design: "Can we also have a design for multi-layered walls? And multi-layer height castle?").
 
 **The owner's answers** (2026-12-12): the reading is right (1: "Yes"); how common, as recommended (2); the land is not reshaped round a castle: "No, instead the holding or castles should find the best spots. Or world generation should have that kind of layer" (3, so §3 sites castles on land that already steps, and the generator makes such land); the wall in two storeys is wanted (4: "Yes", built with the parts' P2); the order as recommended (5: the parts' P1 and P2, then T3, then T1).
 
@@ -110,19 +110,24 @@ The owner, 2026-12-12: "Go" (T1 after T3).
 - **The lists** (`CastlePlan#inLists`, `listTiles`): bare. No lot stands on them (`stands`, and every slot is within the main line, `inBox`), and nothing grows there (`TownWall.picOf`).
 - **The main line** (`WallLine` `main`, its pieces `i2…`): a whole circuit a tile outside the main box, open only at its gate. Its towers are every `lines.towers` 6 tiles, off its gate, and a drum where the keep's ward's wall meets it. It is a step over the curtain, the keep's ward a step over it (`inner.rise` 4 px a line: walks at 16, 30 and 34 px on the test world).
 - **Gates out of line** (`CastlePlan#listsWay`): the main gate stands at least `lines.turn` 4 tiles along the front from the curtain's gate, or on a side. The way turns in the lists, crosses the court and goes on to the keep's ward's gate. That gate faces the court as before; it is not held `turn` tiles from the main gate.
-- **Not yet**: a half tower's open back is not drawn (it is a rule of the fight's, T2); the garrison does not hold line by line (T2); "Raise an outer wall" (T5).
+- **Not yet**: "Raise an outer wall" (T5). (A half tower's open back and the garrison line by line: T2, §2.7.)
 - `tests/castlelines.js` (world 1 and the world `LINES 11`, Aldbrook's castle G).
 
-### 2.7 Built (T2 in part, 2026-12-12)
+### 2.7 Built (T2, 2026-12-12)
 
-The owner, 2026-12-12: "Go" (T2 after T1).
+The owner, 2026-12-12: "Go" (T2 after T1), and "Go" again (the rest of T2).
 
 - **Line by line** (`battle/ringworks.js` `RingWorks#rows`, `linesDown`; `battle/wallgarrison.js`). A concentric castle's lines within its curtain, outermost first: its main line, then its keep's ward. Any other castle's wards are one line, as before, so its fight is unchanged.
 - **Where the garrison stands** (`WALL_GARRISON.lines.share` .35 and .65). Of its shooters a third or so on the curtain (by its gates, a watch on each side, its tower tops), the rest on the main line's walk and drums from the start, nearest you first (squads of kind `ward`). On the test world: 11 of 17 shooters on the main line.
 - **Each line in turn** (`WallGarrison#gap`). The curtain broken (its gate rammed or a stretch down): your ladders go up against the main line only, and the curtain's men leave it, its towers too, and fall back onto the main line, by the court inside its gate (`RingWorks#courtIn`, `WallGarrison#courtOf`). Its gate shuts `ward.shut` 4 s on, once no man stands in it and none of those men is still outside, or `lines.wait` 20 s on at most, or as soon as yours come within `lines.near` 5 tiles of it. Its own men idling in its gateway are sent `lines.deep` 3 tiles in; once the wait is over, any still in it step just inside, and it shuts. Any left outside are shut out. On the test world the main line's gate waits the full 20 s. The main line broken: the same at the keep's ward. The ram works each line's gate in turn (`ramGate`).
 - The main line's gate stands open while the curtain holds, as an inner ward's does, so the curtain's men can fall back through it.
 - **A lord's siege** (`CastlePlan.extra`, `siegeDays`; `CASTLE_PLANS.lines.days` 1.25, `power` 1.15; `world/realms.js`). A line beyond the main one: the siege takes 1.25 times the days (Aldbrook: 7 days, not 5), and the defenders count 1.15 times as strong when it is resolved. The siege and estate windows give the days.
-- **Not yet**: shooting over from a higher line (`lines.over`), no cover on a taken outer walk, the ram at half speed in the lists, the trebuchet's stones on the line it faces, the half tower's open back drawn, and the walked town in peace checked on a castle G.
+- **Shooting over.** Nothing in the fight stops a shot or a man's sight at a wall (only woods and higher ground do, `battle/terrain.js` `blocksView`), so a man on a higher line already shoots over the line before it at anyone in the lists or on its walk. No `lines.over` number was needed (a higher man's longer reach is T4's, §3.4).
+- **No shelter on a taken outer line** (`RingWorks#bare`, through `WallRules#cover`). A man on the curtain's walk has its parapet's cover (`SIEGE_WALL.cover`) only from a shot loosed on the country side; from the lists behind him, none. Towers gave no cover in the fight before, so a half tower needed nothing.
+- **The ram in the lists** (`RingWorks#ramMul`, `WALL_GARRISON.lines.ram` .5). The ram is your men before a shut gate; at the main line's gate it does half the harm a second. The curtain's gate and the keep's ward's, whole.
+- **Engines** (`RingWorks#mark`; `WallRules#weakest`). Your trebuchets' stones fall on the curtain's weakest stretch while the curtain stands; once it is broken, on the main line's; then on the keep's ward's. The stretch you click still comes first.
+- **The half tower's open back** (`engine/model.js` crownRing `rf.open`; `engine/defmodels.js` round; `gfx/scenedraw.js` `DefenceArt.fit`'s `back`). Its top has its parapet and merlons on the country's half only; on the castle's half its floor runs out to the rim. The way into the castle is found from the tiles round it (away from the country's), to 45 degrees, and is in the picture's key, so no other tower's picture changes.
+- **The walked town** (`scene/maplayout.js`; `Defences#kitKey`; `tests/castlelines.js`). Its curtain was drawn there as a plain stone wall with the usual towers; it now takes the map's kit, its outer wall and half towers. Castle G walked in peace has its main line and its keep's ward where the map has them, each gate a way through, the keep reached from its gate; each line drawn; its half towers open toward the castle.
 - `tests/linesfight.js` (the world `LINES 11`, Aldbrook stormed).
 
 ## 3. Levels: a castle on heights (`levels-section.png`)
@@ -204,7 +209,7 @@ After the parts' waves P1 (the walked town reads ward walls) and P2 (the inner w
 | Wave | What | Fingerprints |
 |---|---|---|
 | T1 | **Lines on the map.** The refactor (`WardWall` to `WallLine`, pieces the same on today's 19 rings), then the outer line's pieces, the lists, gates out of line, castle G. **Built** (§2.6) | `worldprint` where castle G is chosen and lots move: re-recorded with reasons. None from the refactor. **None on seed 1**: world 1 has no G |
-| T2 | **Lines in the fight.** The garrison line by line, shooting over, no shelter on a taken line, the ram in the lists; the walked town draws every line. **In part** (§2.7: line by line, a lord's siege) | The siege suites; battle fingerprints checked |
+| T2 | **Lines in the fight.** The garrison line by line, shooting over, no shelter on a taken line, the ram in the lists; the walked town draws every line. **Built** (§2.7) | The siege suites; battle fingerprints checked |
 | T3 | **Levels in the land.** Tiered hills in the relief, the siting's tiers, the fit's `high`, `step` and `spread`, the revetments drawn. **Built** (§3.6) | `worldprint`: the land, the places and roads move with the tiered hills. Re-recorded, each with its reason |
 | T4 | **Levels walked and fought.** The walked town's heights and ramps; the ladder and reach rules | The siege suites; battle fingerprints checked |
 | T5 | **The rest.** City G and fort G, "Raise an outer wall" | `worldprint` where they are chosen |

@@ -150,7 +150,7 @@
     roofed(c,box,parts,decals){const k=ks(c.cut).some(q=>q>0)||bays(c).some(Boolean);batter(c,box,parts);if(k)body2(c,box,'t',c.z-1,{wall:c.mat});wallBand(c,box);lands(c,box);sBand(c,box);
       parts.push({k:'tower',name:k?'tq':'t',c:[c.T/2,c.T],w:c.T+2*c.out,dv:2,z:[k?c.z-1:0,c.z],wall:c.mat,roof:roof(c)});slitOn(c,decals,'t',Math.round(c.z*.6))},
     round(c,box,parts){const w=c.wall,cr=w.crown||[5,3,3];batter(c,box,parts);parts.push({k:'tower',round:true,name:'t',c:[c.T/2,c.T],r:c.T/2+c.out,dv:2,z:[0,c.z],wall:c.mat,
-      roof:{form:'crown',ph:w.para||2,t:w.thick||2,ml:cr[0],mh:cr[1],gap:cr[2],ts:c.gap|0,mat:c.walk}});wallBand(c,box);sBand(c,box)},
+      roof:{form:'crown',ph:w.para||2,t:w.thick||2,ml:cr[0],mh:cr[1],gap:cr[2],ts:c.gap|0,mat:c.walk,open:c.back}});wallBand(c,box);sBand(c,box)},
     spire(c,box,parts){const T=c.T,r=T/2+c.out,at=[T/2,T];batter(c,box,parts);parts.push({k:'tower',round:true,name:'t',c:at,r,dv:2,z:[0,c.z],wall:c.mat,roof:Object.assign(roof(c),{leaf:c.row.roof[2]==='leaf',o:2})});
       if(c.row.lamp)parts.push({k:'tower',round:true,name:'tl',c:at,r:r+.6,dv:2,z:[c.z-5,c.z-2],wall:'glow'});wallBand(c,box);sBand(c,box)},
     /* (a hut of logs on its walk under its deck (body.legs.inset px in from its posts), its front at c.hut, back from its wall's

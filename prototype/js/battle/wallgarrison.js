@@ -32,10 +32,11 @@
    its walk's shooters, the rest in its gallery (battle/ringworks.js RingWorks#galleries); lines (a concentric castle's,
    doc/CASTLE_LINES_LEVELS_DESIGN.md §2.4, T2): share, of its shooters on its curtain (a watch) and on its main line (its
    strength) at the start; each line held in turn, outermost first, its gate shut once the line before it is broken, held
-   open up to wait s while its men falling back onto it are still outside, none of yours within near tiles of it, its own men in its gateway sent deep tiles in (wait over: stepped in) */
+   open up to wait s while its men falling back onto it are still outside, none of yours within near tiles of it, its own men in its gateway sent deep tiles in (wait over: stepped in); ram: the ram's pace at its main
+   line's gate, in the lists (battle/ringworks.js RingWorks#ramMul) */
 const WALL_GARRISON={on:true,tower:2,gate:2,gates:2,side:2,away:.3,front:.35,line:.5,gap:.6,every:.4,ladder:3,taken:16,over:2,gateBreak:.5,
   stones:{every:[3,5],first:[2,4],hurt:[8,14],r:28,ram:[18,30],hp:240},slit:{men:1,hit:.25,glint:.35},ward:{on:true,shut:4,ladders:2},gallery:1.5,
-  lines:{share:[.35,.65],wait:20,near:5,deep:3}};
+  lines:{share:[.35,.65],wait:20,near:5,deep:3,ram:.5}};
 const WG_OUT={N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]};
 class WallGarrison{
   // w: the wall's works (RingWorks); its squads at their places
