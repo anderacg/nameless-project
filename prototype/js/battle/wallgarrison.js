@@ -29,9 +29,13 @@
    each slit of a tower on your side (bowmen: a mage's spell needs none), hit: the odds a shot that strikes one unseen harms him,
    glint: s a slit glints after a shot leaves it; ward: an inner ward's wall a second ring to man (on), its gate shut so many s
    after the curtain is broken (shut), ladders: yours against it then; gallery: a great wall's stretch holds this many times
-   its walk's shooters, the rest in its gallery (battle/ringworks.js RingWorks#galleries) */
+   its walk's shooters, the rest in its gallery (battle/ringworks.js RingWorks#galleries); lines (a concentric castle's,
+   doc/CASTLE_LINES_LEVELS_DESIGN.md §2.4, T2): share, of its shooters on its curtain (a watch) and on its main line (its
+   strength) at the start; each line held in turn, outermost first, its gate shut once the line before it is broken, held
+   open up to wait s while its men falling back onto it are still outside, none of yours within near tiles of it, its own men in its gateway sent deep tiles in (wait over: stepped in) */
 const WALL_GARRISON={on:true,tower:2,gate:2,gates:2,side:2,away:.3,front:.35,line:.5,gap:.6,every:.4,ladder:3,taken:16,over:2,gateBreak:.5,
-  stones:{every:[3,5],first:[2,4],hurt:[8,14],r:28,ram:[18,30],hp:240},slit:{men:1,hit:.25,glint:.35},ward:{on:true,shut:4,ladders:2},gallery:1.5};
+  stones:{every:[3,5],first:[2,4],hurt:[8,14],r:28,ram:[18,30],hp:240},slit:{men:1,hit:.25,glint:.35},ward:{on:true,shut:4,ladders:2},gallery:1.5,
+  lines:{share:[.35,.65],wait:20,near:5,deep:3}};
 const WG_OUT={N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]};
 class WallGarrison{
   // w: the wall's works (RingWorks); its squads at their places
@@ -51,12 +55,14 @@ class WallGarrison{
     // (the gates you storm: those shut on your side, the nearest X.gates; none there, the nearest shut)
     let gates=w.gates.filter(g=>!g.open&&!g.ward&&front.has(g.side)).sort((a,b)=>d(a,you)-d(b,you)).slice(0,X.gates);if(!gates.length){const g=w.gateBy(you,true);gates=g?[g]:[]}this.gates=gates;
     // (the curtain's only: an inner ward's wall is manned by those who fall back to it)
-    const walk=w.posts().filter(p=>w.stand(p)&&!p.ward),tops=w.tops().filter(T=>!T.roof&&!T.ward),used=new Set(),places=[],shots=arc.flatMap(g=>grpUnits(g.id)),feet=foot.flatMap(g=>grpUnits(g.id));let left=shots.length;
+    const walk=w.posts().filter(p=>w.stand(p)&&!p.ward),tops=w.tops().filter(T=>!T.roof&&!T.ward),used=new Set(),places=[],shots=arc.flatMap(g=>grpUnits(g.id)),feet=foot.flatMap(g=>grpUnits(g.id));
+    // (a concentric castle's: its main line's share of its shooters, on its walk and drums from the start (RingWorks rows))
+    const R0=w.rows&&w.rows.length>1?w.rows[0]:null,inner=R0?shots.splice(Math.round(shots.length*X.lines.share[0])):[];let left=shots.length;
     const take=(pts,n)=>{const o=[];for(const p of pts){if(o.length>=n)break;if(!used.has(p)&&w.stand(p)){used.add(p);o.push(p)}}return o};
     // (a place's posts on more than one length of walk (a gate's leaves cut it): a place each, its men coming and going by their own)
     const P=w.lengths(),put=(kind,pts,face,home,pool)=>{const by=new Map();for(const p of pts){const c=P[p.i];if(!by.has(c))by.set(c,[]);by.get(c).push(p)}
       for(const q of by.values()){places.push({kind,pts:q,face,home,men:pool.splice(0,q.length)});if(pool===shots)left-=q.length}};
-    const bySec=pts=>{const m=new Map();for(const p of pts){if(!m.has(p.s))m.set(p.s,[]);m.get(p.s).push(p)}return[...m.values()]};
+    const o0=h=>h.tiles&&h.slots?this.aimOf(h):Math.atan2(h.ny,h.nx),bySec=pts=>{const m=new Map();for(const p of pts){if(!m.has(p.s))m.set(p.s,[]);m.get(p.s).push(p)}return[...m.values()]};
     // (1: over each gate you storm, its towers' tops or the walk beside it, facing out over it)
     for(const g of gates){if(left<=0)break;const m={x:g.x-g.nx*k/2,y:g.y-g.ny*k/2};put('gate',take(w.allPosts().filter(p=>!p.ward&&!(p.top&&p.top.roof)&&WallRules.before(g,p,k,2*k,g.half+1.5*k)).sort((a,b)=>d(a,m)-d(b,m)),Math.min(left,X.gate)),Math.atan2(g.ny,g.nx),g,shots)}
     // (2: a watch on every other side, one a side in turn, a tower's top first, nearest its middle)
@@ -79,6 +85,10 @@ class WallGarrison{
     for(const pts of bySec(take(wk,left)))put('walk',pts,Math.atan2(pts[0].s.ny,pts[0].s.nx),pts[0].s,shots);
     for(const T of tops.filter(T=>!ft.includes(T)).sort((a,b)=>d(a,you)-d(b,you))){if(left<=0)break;put('tower',take(T.slots,Math.min(left,X.tower)),this.aimOf(T),T,shots)}
     for(const pts of bySec(take(walk.slice().sort((a,b)=>d(a,you)-d(b,you)),left)))put('walk',pts,Math.atan2(pts[0].s.ny,pts[0].s.nx),pts[0].s,shots);
+    // (6: a concentric castle's main line, nearest you first, a place a stretch or drum's top; any it has no post for, the reserve's)
+    if(R0){const on=o=>{const W=o.ward||o.top&&o.top.ward;return !!W&&R0.includes(W)},mp=take(w.allPosts().filter(o=>on(o)&&!(o.top&&o.top.roof)).sort((a,b)=>d(a,you)-d(b,you)),inner.length),by=new Map();
+      for(const o of mp){const h=o.top||o.s;if(!by.has(h))by.set(h,[]);by.get(h).push(o)}
+      for(const [h,pts] of by)put('ward',pts,o0(h),h,inner);shots.push(...inner)}
     // (foot: X.line of it in the gates' passages behind their leaves, a watch on a side its shooters left bare, the rest the reserve, with any shooters left)
     const nl=Math.min(feet.length,Math.ceil(feet.length*X.line)),blocks=[];
     gates.forEach((g,i)=>{const n=Math.floor(nl/gates.length)+(i<nl%gates.length?1:0),h=w.hold(g);if(n)blocks.push({kind:'line',x:h.x,y:h.y,face:h.face,home:g,men:feet.splice(0,n)})});
@@ -90,6 +100,7 @@ class WallGarrison{
     for(const P of [...places,...blocks]){const by=new Map();for(const u of P.men){if(!by.has(u.grp))by.set(u.grp,[]);by.get(u.grp).push(u)}let at=0;
       for(const [id,m] of by){const g=B.groups[id],q={g:kept.has(id)?this.split(g,m):g,kind:P.kind,face:P.face,home:P.home,n0:m.length,co:co.get(id)};kept.add(id);this.add(q);
         if(P.kind==='room'){q.slit=P.home;for(const u of m){u.slit=P.home;u.residentHidden=true}}
+        if(P.kind==='ward'){q.line=1;q.inWard=true}
         if(P.pts){q.pts=P.pts.slice(at,at+m.length);at+=m.length;this.seat(q,m)}else this.block(q,m,P.x+(at?(at&1?1:-1)*24*Math.ceil(at/2):0),P.y,P.face),at++}}
     for(const q of this.sq)this.morale(q,q.co);
     // (its lords and the rest by the hall, as ever: their captain's when roused)
@@ -124,14 +135,16 @@ class WallGarrison{
   /* ---- falling back (§11.3): a squad on the wall whose posts are down or whose walk is taken (X.over of yours to one of its
      within X.taken px), from the walk to the next tower top not taken with room, else to its inner ward's wall (§11.12: by the
      ward's court, then up its stairs), else to the court; the gate's line, or a breach's, its gate broken and its men under X.gateBreak of its start or outnumbered so, to
-     the court */
+     the court. A concentric castle's line broken (doc/CASTLE_LINES_LEVELS_DESIGN.md §2.7), its squads (cut) back to its next
+     line, its towers left, through that line's gate before it shuts */
   fallen(){const w=this.w,X=WALL_GARRISON,R=X.taken*w.scale;
     for(const q of this.sq){if(q.kind==='reserve'||q.kind==='out'||q.g.resolve?.routed)continue;const m=this.live(q);if(!m.length)continue;const C=centroid(m);
       if(q.down){if(Math.hypot(C.x-q.down.x,C.y-q.down.y)<w.unit||!m.some(u=>w.high(u.x,u.y))){q.down=null;this.court(q)}continue}if(q.kind==='court')continue;
-      if(q.pts){const on=q.pts.filter(p=>w.stand(p));if(on.length&&!this.taken(q,C,m.length,R,true))continue;const T=!on.some(p=>p.top)&&this.tower(q,C,m,R),W=!T&&!q.inWard&&this.ward(q,C,m,R);
-        if(T)this.to(q,'back',T.pts,this.aimOf(T.T),T.T);else if(W){this.toCourt(q,'toWard');q.inWard=true}else this.toCourt(q);continue}
-      // (bound for its inner ward's wall: by its court first (a way the routes' budget finds), then up onto the posts nearest it)
-      if(q.kind==='toWard'){const c=w.courtAt();if(Math.hypot(C.x-c.x,C.y-c.y)>2*w.unit)continue;const W=this.ward(q,C,m,R);if(W)this.to(q,'ward',W.pts,W.face,W.home);else q.kind='court';continue}
+      if(q.pts){const on=q.pts.filter(p=>w.stand(p)),L=w.rows&&w.rows[q.line||0],cut=!!L&&w.rows.length>1&&(q.line||0)<(this.down||0);if(on.length&&!cut&&!this.taken(q,C,m.length,R,true))continue;const T=!cut&&!on.some(p=>p.top)&&this.tower(q,C,m,R),W=!T&&L&&this.ward(q,C,m,R,L);
+        if(T)this.to(q,'back',T.pts,this.aimOf(T.T),T.T);else if(W){q.toL=L;this.toCourt(q,'toWard');q.inWard=true;q.line=(q.line||0)+1}else this.toCourt(q);continue}
+      // (bound for its inner ward's wall: by its court first (a way the routes' budget finds; a concentric castle's line's, inside
+      // its gate), then up onto the posts nearest it)
+      if(q.kind==='toWard'){const L=q.toL,c=this.courtOf(q);if(Math.hypot(C.x-c.x,C.y-c.y)>2*w.unit)continue;const W=this.ward(q,C,m,R,L);if(W)this.to(q,'ward',W.pts,W.face,W.home);else q.kind='court';continue}
       if((q.kind==='line'&&q.home.open||q.kind==='breach')&&(m.length<q.n0*X.gateBreak||this.taken(q,C,m.length,R,false)))this.toCourt(q)}}
   // (your men about point C within R px, on the walk (high) or anywhere: X.over to one of its n and more)
   taken(q,C,n,R,high){let f=0;for(const u of B.units)if(battleEnemy(q.g.team,u)&&u.hp>0&&!u.rout&&!u.left&&Math.abs(u.x-C.x)<R&&Math.abs(u.y-C.y)<R&&Math.hypot(u.x-C.x,u.y-C.y)<R&&(!high||this.w.high(u.x,u.y)))f++;return f>0&&f>=WALL_GARRISON.over*n}
@@ -141,9 +154,10 @@ class WallGarrison{
   tower(q,C,m,R){const w=this.w,held=this.held(q),P=w.lengths(),u=m.find(u=>w.high(u.x,u.y)),at=u?P[w.keyAt(u.x,u.y)]:0;let best=null,bd=Infinity;
     for(const T of w.tops()){const d=Math.hypot(T.x-C.x,T.y-C.y);if(d>=bd||at&&P[T.tiles[0]]!==at||q.inWard&&!T.ward)continue;const pts=T.slots.filter(p=>!held.has(p)).slice(0,m.length);if(!pts.length||this.taken(q,T,1,R,true))continue;best={T,pts};bd=d}
     return best}
-  /* (§11.12: an inner ward's wall's posts nearest C free for squad q's men m, on one stretch or drum's top, not taken: {pts, face, home}; none: null) */
-  ward(q,C,m,R){const w=this.w;if(!w.wards||!w.wards.length)return null;const held=this.held(q),d=p=>Math.hypot(p.x-C.x,p.y-C.y);
-    const ps=w.allPosts().filter(p=>(p.ward||p.top&&p.top.ward)&&w.stand(p)&&!held.has(p)).sort((a,b)=>d(a)-d(b));
+  /* (§11.12: an inner ward's wall's posts nearest C free for squad q's men m, on one stretch or drum's top, not taken: {pts, face, home};
+     none: null. L: the wards of the line it falls back to (RingWorks rows; any ward's where it is not given)) */
+  ward(q,C,m,R,L){const w=this.w;if(!w.wards||!w.wards.length)return null;const held=this.held(q),d=p=>Math.hypot(p.x-C.x,p.y-C.y),of=p=>p.ward||p.top&&p.top.ward;
+    const ps=w.allPosts().filter(p=>of(p)&&(!L||L.includes(of(p)))&&w.stand(p)&&!held.has(p)).sort((a,b)=>d(a)-d(b));
     for(const p0 of ps){if(this.taken(q,p0,1,R,true))continue;const same=ps.filter(p=>p.top?p.top===p0.top:p.s===p0.s).sort((a,b)=>Math.hypot(a.x-p0.x,a.y-p0.y)-Math.hypot(b.x-p0.x,b.y-p0.y)).slice(0,m.length);
       return{pts:same,face:p0.top?this.aimOf(p0.top):Math.atan2(p0.s.ny,p0.s.nx),home:p0.top||p0.s}}
     return null}
@@ -166,7 +180,9 @@ class WallGarrison{
     if(u){const P=w.lengths(),at=P[w.keyAt(u.x,u.y)],cl=w.climbs().filter(l=>!l.ward),d=l=>Math.hypot(l.x-u.x,l.y-u.y),l=(cl.filter(l=>P[l.i]===at).length?cl.filter(l=>P[l.i]===at):cl).sort((a,b)=>d(a)-d(b))[0];
       if(l){const f=q.down=w.openAt({x:l.x+l.nx*w.unit,y:l.y+l.ny*w.unit});q.g.form='line';q.g.moveTo(f.x,f.y,{run:true,files:Math.max(1,Math.min(4,m.length))});return}}
     this.court(q)}
-  court(q){const c=this.w.courtAt(),g=q.g,i=this.nCourt++,o=((i+1)>>1)*(i&1?1:-1)*36,m=this.live(q).length;g.form='line';
+  // (where squad q gathers: bound for a concentric castle's line, inside that line's gate; else the court)
+  courtOf(q){const w=this.w,L=q.kind==='toWard'&&q.toL;return L&&L.length===1&&w.rows.length>1?w.courtAt(L[0]):w.courtAt()}
+  court(q){const c=this.courtOf(q),g=q.g,i=this.nCourt++,o=((i+1)>>1)*(i&1?1:-1)*36,m=this.live(q).length;g.form='line';
     g.moveTo(c.x-Math.sin(c.face)*o,c.y+Math.cos(c.face)*o,{run:true,face:c.face,files:Math.max(1,Math.min(4,m))})}
   /* ---- refilling (§11.2): a squad on the wall short of men for its posts standing, the reserve's man nearest it (not at grips)
      to it, up by the stairs or a tower's door: the gate's first, then the towers', the rooms', the walk's (an inner ward's
@@ -197,16 +213,30 @@ class WallGarrison{
   /* ---- an inner ward (§11.12): the curtain broken, its gate shut WALL_GARRISON.ward.shut s on, once no man stands in it (a
      squad of its own left outside it on the ground stands before it, facing out) */
   wardStep(dt){if(this.shutT==null||(this.shutT-=dt)>0)return;const w=this.w,S=w.plan.S;let wait=false;
-    for(const W of w.wards){const g=W.g;if(!g||!g.open||g.shutDone)continue;if(B.units.some(u=>u.hp>0&&!u.left&&g.tiles.includes(w.half(u.x,u.y)))){wait=true;continue}
+    const late=this.toShut&&w.rows.length>1&&(this.waitT=(this.waitT||0)+.5)<=WALL_GARRISON.lines.wait;
+    for(const W of this.toShut||w.wards){const g=W.g;if(!g||!g.open||g.shutDone)continue;const inG=B.units.filter(u=>u.hp>0&&!u.left&&g.tiles.includes(w.half(u.x,u.y)));
+      const own=w.rows.length>1&&inG.length&&!inG.some(u=>u.team===0);if(own&&this.toShut&&!late)this.inward(g,inG,true);
+      else if(inG.length||late&&this.outside(W)&&!this.near(g)){wait=true;if(own)this.inward(g,inG);continue}
       g.shutDone=true;w.shut(g);toast('They shut the gate of the inner ward!','bad');log('The garrison of '+w.t.name+' shut themselves in its inner ward.','bad','war');
       for(const q of this.sq){if(q.pts||q.kind==='out'||q.kind==='reserve')continue;const m=this.live(q);if(!m.length)continue;const C=centroid(m),h=w.half(C.x,C.y);if(h<0||W.I.inside(h%S,(h-h%S)/S)||w.high(C.x,C.y))continue;
         const o=w.openAt({x:g.x+g.nx*w.unit*1.5,y:g.y+g.ny*w.unit*1.5});q.kind='out';q.g.moveTo(o.x,o.y,{run:true,face:Math.atan2(g.ny,g.nx)})}}
-    this.shutT=wait?.5:null}
+    this.shutT=wait?.5:null;if(!wait)this.waitT=0}
+  /* (its men us standing in gate g, a concentric castle's line's, on lines.deep tiles further in, so it can shut; those bound for
+     posts pass on. now: lines.wait over, each stepped just inside it at once) */
+  inward(g,us,now){const w=this.w,k=w.unit*WALL_GARRISON.lines.deep,o=w.openAt({x:g.x-g.nx*k,y:g.y-g.ny*k}),up=new Set(this.sq.filter(q=>q.pts).map(q=>q.g.id));
+    if(now){us.forEach((u,i)=>{const p=w.openAt({x:o.x+((i%3)-1)*w.unit*.4,y:o.y+(((i/3)|0)-1)*w.unit*.4});u.x=p.x;u.y=p.y});return}
+    for(const id of new Set(us.map(u=>u.grp)))if(!up.has(id))B.groups[id]?.moveTo(o.x,o.y,{run:true,face:Math.atan2(g.ny,g.nx)})}
+  // (one of yours within lines.near tiles of gate g)
+  near(g){const r=WALL_GARRISON.lines.near*this.w.unit;return B.units.some(u=>u.team===0&&u.hp>0&&!u.left&&!u.rout&&Math.hypot(u.x-g.x,u.y-g.y)<r)}
+  // (a squad bound for ward W's line with a man still outside W)
+  outside(W){const w=this.w,S=w.plan.S;return this.sq.some(q=>q.kind==='toWard'&&q.toL&&q.toL.includes(W)&&this.live(q).some(u=>{const h=w.half(u.x,u.y);return h>=0&&!W.I.inside(h%S,(h-h%S)/S)}))}
   /* (a way in made at p (a gate down, a stretch fallen: WallRules collapse, breach): its lords and the rest roused, as ever; a
      squad of the wall's left without posts falling back at once; none of its own holding there, X.gap of its reserve to it. The
-     first through the curtain: your ladders against its inner wards' walls, their gates to shut, the reserve left into the court) */
+     first through the curtain: your ladders against its inner wards' walls, their gates to shut, the reserve left into the court;
+     a concentric castle's, against its next line's only, each line in turn) */
   gap(p){const w=this.w,X=WALL_GARRISON;for(const g of Object.values(B.groups))if(g.team!==0&&!this.of.has(g.id))g.roused=true;
-    const first=!this.broke&&w.wards&&w.wards.length;if(first){this.broke=true;w.wardLadders();this.shutT=X.ward.shut}this.fallen();
+    // (a concentric castle's line by line (doc/CASTLE_LINES_LEVELS_DESIGN.md §2.4): each line broken, the next one's ladders and its gate to shut)
+    const n=w.wards&&w.wards.length?w.linesDown():0,L=n>(this.down||0)&&w.rows[n-1],first=!this.broke&&!!L;if(L){this.down=n;if(first)this.broke=true;w.wardLadders(L);this.toShut=L;this.shutT=X.ward.shut}this.fallen();
     if(!this.sq.some(q=>(q.kind==='line'||q.kind==='breach')&&this.live(q).length&&Math.hypot(q.g.ax-p.x,q.g.ay-p.y)<2*w.unit)){
       const pool=this.reserve(),go=pool.sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y)).slice(0,Math.ceil(pool.length*X.gap));
       if(go.length){const q=this.spawn(go,'breach',{face:p.face,home:p});q.g.form='line';q.g.moveTo(p.x,p.y,{run:true,face:p.face,files:Math.max(1,Math.min(4,go.length))})}}
