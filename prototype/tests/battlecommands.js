@@ -133,7 +133,19 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   //  tracks and the land claimed move, and these fights begin on that world. No battle rule changed. Checked: with world/lots.js
   //  and world/ringroads.js as at 5796f35 every case gives its value as recorded there. Measured twice, the same. rts on seeds 1, 2
   //  and 44 held. Each, old to new: attack 6f8a8943 to 745436ae; orders 618f46d8 to 6dc42f85.)
-  const expected={"pick":"723f5db6","select":"2b845867","boxes":"ee514f7a","control_groups":"e621bf86","move":"6f0f21e3","queue":"bfed0aaf","attack":"745436ae","own_icon":"10e06120","orders":"6dc42f85","flags":"9037748f","formations":"598705cc","line_drag":"10a5c3fc","deployment":"6d667ed5","empty":"b7f1987a","pointer_select":"9699bae8","pointer_orders":"2d1c35c9","pointer_line":"05c3e722","touch":"afb8f28e","keyboard":"b5056072"};
+  // (re-recorded 2026-12-12, on purpose, on Linux Chromium, none for a battle rule: levels in the land (T3 of
+  //  doc/CASTLE_LINES_LEVELS_DESIGN.md). Leave: the owner's answer of 2026-12-12 to that design's questions, "the holding or
+  //  castles should find the best spots. Or world generation should have that kind of layer", and "Go with recommendations" for its
+  //  waves, T3 the one that moves the world; read as leave for these too, and told to them so. Re-recorded: its 2 cases that no
+  //  longer gave the recorded value, each to the value it gives on this world. The reason: the generator lays tiered hills in the
+  //  land (world/worldgen.js labTiers, GEN_TIERS) and eases roads and fords to ramps (reliefOf, GEN_RELIEF.ramp), so the land, its
+  //  rivers, roads and holdings move; castles and forts are sited and planned by the land's steps (world/worldplace.js placeTiers,
+  //  world/castleplan.js CastlePlan#levels), and these fights begin on that world. No battle rule changed: battle/ringworks.js
+  //  RingWorks#lowAt only keeps a garrison's block off a ring's walk, at a siege on the map. Checked: with GEN_TIERS.on false,
+  //  GEN_RELIEF.rampN 0, PLACE_FORT.tier 0, PLACE_TIERS.most 0 and CASTLE_PLANS.fit high, step and spread 0 every case gives its
+  //  value as recorded before. Measured twice, the same. rts on seeds 1, 2 and 44 held. Each, old to new: attack 745436ae to
+  //  81dc4a30; orders 6dc42f85 to 658f711c.)
+  const expected={"pick":"723f5db6","select":"2b845867","boxes":"ee514f7a","control_groups":"e621bf86","move":"6f0f21e3","queue":"bfed0aaf","attack":"81dc4a30","own_icon":"10e06120","orders":"658f711c","flags":"9037748f","formations":"598705cc","line_drag":"10a5c3fc","deployment":"6d667ed5","empty":"b7f1987a","pointer_select":"9699bae8","pointer_orders":"2d1c35c9","pointer_line":"05c3e722","touch":"afb8f28e","keyboard":"b5056072"};
   const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
   const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
   const methods=['moveTo','attack','queueTo','hold','withdraw','setWalk','setFlag','setForm','setRun'],original={},calls=[];

@@ -107,8 +107,11 @@ Kit.suite(({ok,info})=>{
    {const D=w.plan.def,row=D.row(D.at(g.of.x,g.of.y)),u=crew[0],d=(P2.r+P2.mach.r)/2*k;for(const c of crew){c.x=w.you.x;c.y=w.you.y}u.x=g.x+g.nx*d;u.y=g.y+g.ny*d;const hp=u.hp;g.ramT=b.t;g.pitchCool=.001;w.pitchStep(.01);
     ok(g.mach===!!row.mach&&(g.mach?u.hp<hp:u.hp===hp),'its gate ('+row.id+') '+(g.mach?'machicolated: the pitch reaches a man '+Math.round(d/k)+' px out, past the plain '+P2.r:'without machicolations: none reaches a man '+Math.round(d/k)+' px out'))}
    // (P2, doc/CASTLE_LINES_LEVELS_DESIGN.md §4: a great wall's gallery, loops along its stretches, bowmen in them on your side, unseen)
+   // (bowmen go over the gates, to the watches and the towers' slits first: the gallery takes from those left, so a garrison with
+   // no bowman left for the walk or the reserve has none in it)
    {const G=w.plan.def.wallRow({k:'wall'}).gallery,gl=w.galleries(),inG=(w.gar?w.gar.sq:[]).filter(q=>q.kind==='room'&&q.slit&&q.slit.gallery),men=inG.flatMap(q=>w.gar.live(q));
-    if(G)ok(gl.length>0&&gl.every(o=>w.stand(o)&&!o.T.tiles.length)&&men.length>0&&men.every(u=>u.residentHidden),'its great wall\'s gallery: '+gl.length+' loops along its stretches, '+men.length+' bowmen in those on your side, unseen');
+    const spare=(w.gar?w.gar.sq:[]).filter(q=>q.kind==='walk'||q.kind==='reserve').flatMap(q=>w.gar.live(q)).filter(u=>b.groups[u.grp]&&b.groups[u.grp].role==='arc').length;
+    if(G)ok(gl.length>0&&gl.every(o=>w.stand(o)&&!o.T.tiles.length)&&(men.length>0||!spare)&&men.every(u=>u.residentHidden),'its great wall\'s gallery: '+gl.length+' loops along its stretches, '+men.length+' bowmen in those on your side, unseen ('+spare+' bowmen on the walk or in reserve)');
     else ok(!gl.length,'no gallery on a wall without one ('+w.kind+')')}
    for(const [u,[x,y]] of keep){u.x=x;u.y=y}
    const M=F.mantlet,clear=q=>![-6,M.back*k/2].some(d=>w.high(q.x+q.nx*d,q.y+q.ny*d)),m=w.mantlets.find(clear)||w.mantlets[0],u=me,ux=u.x,uy=u.y,wall={x:m.x-m.nx*100,y:m.y-m.ny*100,team:1},put=d=>{u.x=m.x+m.nx*d;u.y=m.y+m.ny*d};

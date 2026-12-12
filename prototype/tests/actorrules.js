@@ -266,7 +266,24 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
  //  relocation a30c2def to b1cda155; tired_movement bf13ff49 to 0825b171; crowding c82228fd to 5e2d00bd; melee_mode dd527113 to
  //  e34bffbb; cease_fire 86d7dec2 to 6eacd0ca; regeneration c45a368f to d4904057; pounce_range ccab137c to d1f66c16;
  //  manual_movement c954a62b to a07a73e9; frame_dispatch 8733bb24 to 355a50f4.)
- const expected={"nearest":"9728ef06","shooter_target":"12003bfa","range_fallback":"cd49830b","firing_arcs":"30233c61","shot_cycle":"84df2e06","held_draw":"9134a480","moving_draw":"71b0f990","stunned":"e1075ce9","rout":"94ffa414","withdraw":"16da25aa","ordered_target":"e91418b2","firm_hold":"5c865280","relocation":"b1cda155","tired_movement":"0825b171","crowding":"5e2d00bd","melee_mode":"e34bffbb","cease_fire":"6eacd0ca","regeneration":"d4904057","pounce":"b630592d","pounce_range":"d1f66c16","manual_movement":"a07a73e9","frame_dispatch":"355a50f4","frame_gates":"b54a32a4"};
+ // (re-recorded 2026-12-12, on purpose, on Linux Chromium, none for a battle rule: levels in the land (T3 of
+ //  doc/CASTLE_LINES_LEVELS_DESIGN.md). Leave: the owner's answer of 2026-12-12 to that design's questions, "the holding or castles
+ //  should find the best spots. Or world generation should have that kind of layer", and "Go with recommendations" for its waves,
+ //  T3 the one that moves the world; read as leave for these too, and told to them so. Re-recorded: its 19 cases that no longer
+ //  gave the recorded value, each to the value it gives on this world. The reason: the generator lays tiered hills in the land
+ //  (world/worldgen.js labTiers, GEN_TIERS) and eases roads and fords to ramps (reliefOf, GEN_RELIEF.ramp), so the land, its
+ //  rivers, roads and holdings move; castles and forts are sited and planned by the land's steps (world/worldplace.js placeTiers,
+ //  world/castleplan.js CastlePlan#levels), and these fights begin on that world. No battle rule changed: battle/ringworks.js
+ //  RingWorks#lowAt only keeps a garrison's block off a ring's walk, at a siege on the map. Checked: with GEN_TIERS.on false,
+ //  GEN_RELIEF.rampN 0, PLACE_FORT.tier 0, PLACE_TIERS.most 0 and CASTLE_PLANS.fit high, step and spread 0 every case gives its
+ //  value as recorded before. Measured twice, the same. rts on seeds 1, 2 and 44 held. Each, old to new: nearest 9728ef06 to
+ //  72caedb6; shooter_target 12003bfa to 12bb1210; range_fallback cd49830b to 3dc09a43; firing_arcs 30233c61 to 05a2c8f9;
+ //  shot_cycle 84df2e06 to ca3c093e; stunned e1075ce9 to 92589f81; rout 94ffa414 to 7bafb204; withdraw 16da25aa to bfc4405c;
+ //  ordered_target e91418b2 to 6df27f48; firm_hold 5c865280 to cb8afce6; relocation b1cda155 to 8f8e3b87; tired_movement 0825b171
+ //  to bf13ff49; melee_mode e34bffbb to dd527113; regeneration d4904057 to 520810df; pounce b630592d to 9ab13c33; pounce_range
+ //  d1f66c16 to ccab137c; manual_movement a07a73e9 to 2226a3f9; frame_dispatch 355a50f4 to 8733bb24; frame_gates b54a32a4 to
+ //  d262ebfc.)
+ const expected={"nearest":"72caedb6","shooter_target":"12bb1210","range_fallback":"3dc09a43","firing_arcs":"05a2c8f9","shot_cycle":"ca3c093e","held_draw":"9134a480","moving_draw":"71b0f990","stunned":"92589f81","rout":"7bafb204","withdraw":"bfc4405c","ordered_target":"6df27f48","firm_hold":"cb8afce6","relocation":"8f8e3b87","tired_movement":"bf13ff49","crowding":"5e2d00bd","melee_mode":"dd527113","cease_fire":"6eacd0ca","regeneration":"520810df","pounce":"9ab13c33","pounce_range":"ccab137c","manual_movement":"2226a3f9","frame_dispatch":"8733bb24","frame_gates":"d262ebfc"};
  const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
  const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
  const cases=['nearest','shooter_target','range_fallback','firing_arcs','shot_cycle','held_draw','moving_draw','stunned','rout','withdraw','ordered_target','firm_hold','relocation','tired_movement','crowding','melee_mode','cease_fire','regeneration','pounce','pounce_range','manual_movement','frame_dispatch','frame_gates'];

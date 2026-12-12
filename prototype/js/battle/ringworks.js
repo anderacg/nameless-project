@@ -68,11 +68,14 @@ class RingWorks extends WallRules{
   get inset(){return this.n*this.cs*.5}
   get open(){return this.gates.some(g=>g.open&&!g.ward)}
   /* ---- what the garrison asks of a wall (battle/wallgarrison.js WallGarrison): unit, a half tile
-     (field px); scale, a px of the map; grid, its foot routes; openAt, a point on open ground near p; midOf, half tile i's middle */
+     (field px); scale, a px of the map; grid, its foot routes; openAt, a point on open ground near p; lowAt, one off the walk
+     too (a block laid by a stair's foot stands below, never on the walk: openAt takes a raised cell for open); midOf, half tile i's middle */
   get unit(){return this.n*this.cs}
   get scale(){return this.a.scale}
   get grid(){return this.T.route.foot}
   openAt(p){return this.a.openPoint(p,this.T)}
+  lowAt(p){const a=this.a,T=this.T,ok=q=>a.inside(q,12)&&!T.solid[tIx(T,q.x,q.y)]&&!this.up[tIx(T,q.x,q.y)],o=this.openAt(p);if(ok(o))return o;
+    for(let r=8;r<a.radius*2;r+=8)for(let k=0;k<16;k++){const q={x:o.x+Math.cos(k*Math.PI/8)*r,y:o.y+Math.sin(k*Math.PI/8)*r};if(ok(q))return q}return o}
   midOf(i){const S=this.plan.S;return this.mid(i%S,(i-i%S)/S)}
   keyAt(x,y){return this.half(x,y)}
   // (its ways up standing: the stairs and the towers' doors, each {i, x, y: its foot on the face, nx, ny: the way off it, top: its head's middle})

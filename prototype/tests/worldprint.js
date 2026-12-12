@@ -1243,7 +1243,27 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  tile beside a wide river's became its water (just above), the trees on what had been a sliver of land stood in the river (515 of
 //  44514 props in the 41 chunks by a stream's join on seed 1). Now none on any water drawn (gfx/tileground.js WET, wetAt). W5
 //  1dfeaba7 to 027d791f: the painted world (its props baked in). W1-W4, W6 (no such prop in its three views), W7, W8 and B2 held)
-const EXPECT={W1:'13b6df1c',W2:'109e61c2',W3:'45a784a2',W4:'4d2437f5',W5:'027d791f',W6:'d17efa43',W7:'9b3e3b31',W8:'f5754f03',B2:'2e75cfcd'};
+// (re-recorded 2026-12-12, on purpose, on Linux Chromium: levels in the land (T3 of doc/CASTLE_LINES_LEVELS_DESIGN.md). Leave:
+//  that design's §6, whose T3 row re-records these, and the owner's answers of 2026-12-12, "the holding or castles should find the
+//  best spots. Or world generation should have that kind of layer" and "Go with recommendations". The reason: the generator lays
+//  tiered hills in the lab's land before the water (world/worldgen.js labTiers, GEN_TIERS, a stream of their own) and eases roads
+//  and fords to ramps (reliefOf, GEN_RELIEF.ramp); castles and forts move for a site's tiers as for its cover (world/worldplace.js
+//  placeTiers, PLACE_FORT.tier) and their plans weigh the land's levels (world/castleplan.js CastlePlan#levels, CASTLE_PLANS.fit
+//  high, step, spread); a face under a stone ring's walls is drawn as a revetment (TownWall.revets). Each value for those reasons:
+//  - W1 13b6df1c to 8ed84ea7: the tiles (the land's kinds, rivers and roads laid round the hills; the holdings sited on them);
+//  - W2 109e61c2 to 4a7a3193: the generator's own world (its heights: the hills' benches, the ramps);
+//  - W3 45a784a2 to a2bf02d4: the holdings (their places, castles and forts moved for tiers, their plans and lots);
+//  - W4 4d2437f5 to b974ebec: the land claimed (round the moved holdings);
+//  - W5 027d791f to ec703433: the painted world (the benches and their faces, the revetments under stone walls);
+//  - W6 d17efa43 to 472fd54b: the three views;
+//  - W7 9b3e3b31 to b40c42fc: the saves (the world, its holdings and plans are in them);
+//  - W8 f5754f03 to 2ca4b7bc: the movers (spawned on, and walking, the moved land);
+//  - B2 2e75cfcd to 871cfee3: the saves (as W7);
+//  - the sums the generator makes (each world's land laid with its hills): classic 55ee02aa to 51548fe9, Normal s1 80302d6e to
+//    9391ec19, Normal s2 9f25f7e0 to 42501781, Normal s3 fd6c303e to afd4e6e9, Large s1 23e50f08 to dd93782c.
+//  Checked: with GEN_TIERS.on false, GEN_RELIEF.rampN 0, PLACE_FORT.tier 0, PLACE_TIERS.most 0 and CASTLE_PLANS.fit high, step
+//  and spread 0 all sixteen are as recorded before. Measured twice, the same)
+const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'a2bf02d4',W4:'b974ebec',W5:'ec703433',W6:'472fd54b',W7:'b40c42fc',W8:'2ca4b7bc',B2:'871cfee3'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold
@@ -1434,7 +1454,8 @@ const EXPECT={W1:'13b6df1c',W2:'109e61c2',W3:'45a784a2',W4:'4d2437f5',W5:'027d79
 //  stand where their rings' room is dry (world/worldplace.js PLACE_DRY) and camps keep further off them, on every world the
 //  generator makes: classic fc4adabc to 55ee02aa, Normal s1 e4081e8d to 80302d6e, Normal s2 36d9bdb3 to 9f25f7e0, Normal s3
 //  e74a73d3 to fd6c303e, Large s1 fa2945f6 to 23e50f08. Measured twice, the same, and as before with PLACE_DRY.on false)
-const SUMS={classic:'55ee02aa','Normal s1':'80302d6e','Normal s2':'9f25f7e0','Normal s3':'fd6c303e','Large s1':'23e50f08'};
+// (re-recorded 2026-12-12: levels in the land, the note over EXPECT)
+const SUMS={classic:'51548fe9','Normal s1':'9391ec19','Normal s2':'42501781','Normal s3':'afd4e6e9','Large s1':'dd93782c'};
 const r0=Math.random,pn=performance.now,t0=pn.call(performance),restorePaint=Kit.paintProgress();
 Kit.progress('worldprint start');
 try{

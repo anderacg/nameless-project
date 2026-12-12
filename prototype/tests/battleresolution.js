@@ -292,7 +292,23 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   //  and world/ringroads.js as at 5796f35 every case gives its value as recorded there. Measured twice, the same. rts on seeds 1, 2
   //  and 44 held. Each, old to new: retreat_caught bb68d04a to 3f4d2dac; lord_win 3589f603 to 4a872fe4; monster_win 3ab41420 to
   //  8e958746; auto_win 9cc1ab05 to 411308f8.)
-  const REC={field_win:'c7cc91a5',field_loss:'b51dd865',retreat_away:'c30d7ce1',retreat_caught:'3f4d2dac',carried_retreat:'7bd55cb0',tournament_win:'3bb86ae8',tournament_loss:'35f50cbc',siege_win:'62be73bb',siege_loss:'f87f9ab6',lord_win:'4a872fe4'/* (re-recorded 2026-11-01, on purpose: a lord you do not know changes his mind quietly (relations.js Relations.change; the owner: "I randomly get to know lords that I'm not even met yet"), so the beaten lord's “thinks less of you” is no longer in the log. Proof: that guard taken out gives fd9d15a9 again. Was fd9d15a9) */,lord_loss:'b2e447b5',monster_win:'8e958746',auto_win:'411308f8',auto_loss:'1eff687e',auto_resolve:'1e3cc82a'};
+  // (re-recorded 2026-12-12, on purpose, on Linux Chromium, none for a battle rule: levels in the land (T3 of
+  //  doc/CASTLE_LINES_LEVELS_DESIGN.md). Leave: the owner's answer of 2026-12-12 to that design's questions, "the holding or
+  //  castles should find the best spots. Or world generation should have that kind of layer", and "Go with recommendations" for its
+  //  waves, T3 the one that moves the world; read as leave for these too, and told to them so. Re-recorded: its 15 cases that no
+  //  longer gave the recorded value, each to the value it gives on this world. The reason: the generator lays tiered hills in the
+  //  land (world/worldgen.js labTiers, GEN_TIERS) and eases roads and fords to ramps (reliefOf, GEN_RELIEF.ramp), so the land, its
+  //  rivers, roads and holdings move; castles and forts are sited and planned by the land's steps (world/worldplace.js placeTiers,
+  //  world/castleplan.js CastlePlan#levels), and these fights begin on that world. No battle rule changed: battle/ringworks.js
+  //  RingWorks#lowAt only keeps a garrison's block off a ring's walk, at a siege on the map. Checked: with GEN_TIERS.on false,
+  //  GEN_RELIEF.rampN 0, PLACE_FORT.tier 0, PLACE_TIERS.most 0 and CASTLE_PLANS.fit high, step and spread 0 every case gives its
+  //  value as recorded before. Measured twice, the same. rts on seeds 1, 2 and 44 held. Each, old to new: field_win c7cc91a5 to
+  //  cfb0c7ec; field_loss b51dd865 to 4b85b5c3; retreat_away c30d7ce1 to ad7dcaee; retreat_caught 3f4d2dac to 46a4a693;
+  //  carried_retreat 7bd55cb0 to bf380b41; tournament_win 3bb86ae8 to 5d64d885; tournament_loss 35f50cbc to f4b9a9f9; siege_win
+  //  62be73bb to bfeb8413; siege_loss f87f9ab6 to 03c55cc6; lord_win 4a872fe4 to 09ab6c2c; lord_loss b2e447b5 to 4b718356;
+  //  monster_win 8e958746 to 428f1f8c; auto_win 411308f8 to 2b33bbeb; auto_loss 1eff687e to 188855fa; auto_resolve 1e3cc82a to
+  //  0342a370.)
+  const REC={field_win:'cfb0c7ec',field_loss:'4b85b5c3',retreat_away:'ad7dcaee',retreat_caught:'46a4a693',carried_retreat:'bf380b41',tournament_win:'5d64d885',tournament_loss:'f4b9a9f9',siege_win:'bfeb8413',siege_loss:'03c55cc6',lord_win:'09ab6c2c'/* (re-recorded 2026-11-01, on purpose: a lord you do not know changes his mind quietly (relations.js Relations.change; the owner: "I randomly get to know lords that I'm not even met yet"), so the beaten lord's “thinks less of you” is no longer in the log. Proof: that guard taken out gives fd9d15a9 again. Was fd9d15a9) */,lord_loss:'4b718356',monster_win:'428f1f8c',auto_win:'2b33bbeb',auto_loss:'188855fa',auto_resolve:'0342a370'};
   // (field_loss and auto_loss re-recorded 2026-11-11, on purpose: a band strips you as it takes you (world/captivity.js CAPTIVITY.band.strip,
   //  ca9d60c; the owner: "when you captured by bandits normally you'll lose all your golds or inventories"): your gold in these two is the
   //  quarter you hid, 50 of 200, the rest and your spare gear taken (took). Were field_loss e6c2d381, auto_loss 918cfb3d; checked: with

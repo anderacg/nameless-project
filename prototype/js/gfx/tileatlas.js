@@ -330,9 +330,11 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
      offset along them), darker to the foot, a shade on the two px below; where a river runs off a step white water, its lip
      whitening, foam at its foot) */
   const FO=new ImageData(W2,H2),FD=FO.data,FA=T.falls,FC=T.face,LIPN=Math.max(1,Math.round(FA.lip*k2)),POOL=Math.max(1,Math.round(FA.pool*k2)),BLK=[0,0,0];
+  // (RV: the tiles where a step's face is a stone wall's revetment, TownWall.revets)
+  const RV=typeof TownWall!=='undefined'&&tb0>=0&&ta0>=0?TownWall.revets():null;
   const put=(o,c,a)=>{FD[o]=c[0];FD[o+1]=c[1];FD[o+2]=c[2];FD[o+3]=a},rw=(y,fx)=>y>=0&&y<H2&&TOP[y*W2+fx]&&WK[DEPF[y*W2+fx]*W2+fx]===2;
   for(let p=0;p<FCL.length;p+=2){const fx=FCL[p],fy=FCL[p+1],fi=fy*W2+fx,L=LFF[fi],sy=fy-L,n=fy-LFF[fi+W2]-sy,ax=X*r+fx,fall=WK[fi]===2&&WK[fi+W2]===2,
-      tf=TF[Math.max(0,Math.min(NB-1,Math.floor((fy-oy)/R2)))*NA+Math.max(0,Math.min(NA-1,Math.floor((fx-ox)/R2)))],Q=PAL[tf>>3],st=TILES.faceOf(tf>>3,tf&3),xo=(hs(L,7,361)*PS)|0,ft=hs(ax,0,332);let last=false;
+      ti=Math.max(0,Math.min(NA-1,Math.floor((fx-ox)/R2))),tj=Math.max(0,Math.min(NB-1,Math.floor((fy-oy)/R2))),tf=TF[tj*NA+ti],Q=PAL[tf>>3],rv=RV&&!fall&&tb0+tj<MH&&ta0+ti<MW&&RV[(tb0+tj)*MW+ta0+ti],st=TILES.faceOf(tf>>3,rv?4:tf&3),xo=(hs(L,7,361)*PS)|0,ft=hs(ax,0,332);let last=false;
     for(let dz=1;dz<=n;dz++){const y=sy+dz;if(y<0)continue;if(y>=H2)break;const so=y*W2+fx,o=so*4;last=DEPF[so]===fy&&!TOP[so];if(!last)continue;
       if(fall){put(o,dz>=n-1||hs(ax,y,331)<.05?Q.foam:Q.fall[ft<.35?0:ft<.75?1:2],255);if(dz<n-1){FLW.push(fx,y,-1,(hs(ax,0,542)*20)|0,0);FR.push(fy)}continue}
       const zr=(L-dz)&63,q=(zr*PS+((ax+xo)&PM))*3,k=1-TT.foot*(dz-1)/Math.max(1,n-1);

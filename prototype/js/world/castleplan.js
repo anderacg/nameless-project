@@ -198,7 +198,7 @@ class CastlePlan{
         side=dir?F.side*(1-ox*dir[0]-oy*dir[1])/2:0;if(row.along&&!(ax&&Math.abs(ox*ax[0]+oy*ax[1])>=Math.SQRT1_2))continue;
       for(const nx of NX)for(const ny of NY)for(let m=0;m<2;m++)for(const sh of [0,1,-1]){const rec=CastlePlan.rec(t,row,key,f,nx,ny,m,sh,pick);if(!rec)continue;
         const P=new CastlePlan(t,rec);if(P.bad||!P.gate(pick.gf)||P.bad||!P.rings()||!P.ends()||!P.clear())continue;
-        const c=P.cost(W)+side-P.covered()+F.size*(row.holds?nx-NX[0]+ny-NY[0]:(nx!==px)+(ny!==py))+F.mirror*(m!==pick.m)+F.shift*Math.abs(sh)+F.turn*pick.turn[f];all.push([c,all.length,P])}}
+        const c=P.cost(W)+side-P.covered()-P.levels()+F.size*(row.holds?nx-NX[0]+ny-NY[0]:(nx!==px)+(ny!==py))+F.mirror*(m!==pick.m)+F.shift*Math.abs(sh)+F.turn*pick.turn[f];all.push([c,all.length,P])}}
     all.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);let best=null,n=0;
     for(const [c,,P] of all){if(P.wet||TOWN_WALL.dryOnly&&c===Infinity||back&&!P.backs()||(sure?!P.sound(sure>1):!P.dry()||!P.led()))continue;if(keep&&(c===Infinity||!(n++<(most||F.keep)&&P.keeps(keep>1))))continue;best=P;break}
     if(!best&&n&&!back)(CastlePlan.spared.get(t)||[]).push(key);
@@ -207,6 +207,19 @@ class CastlePlan{
   // stands nearest across its back (keepSide); 0 where cover is off, or its keep is in the middle)
   covered(){const C=CASTLE_PLANS.cover,F=CASTLE_PLANS.fit.cover,t=this.t,k=this.keepSide();if(!C||!C.on||this.row.keep==='ring')return 0;
     return F[0]*CastlePlan.shield(t,this.box,(this.f+2)%4)+(k<0?0:F[1]*CastlePlan.shield(t,this.box,k))}
+  // (what its levels take off its cost (doc/CASTLE_LINES_LEVELS_DESIGN.md §3.2 rules 2 to 4; CASTLE_PLANS.fit high, step,
+  // spread), the land's levels as they lie (none is moved for it), its dry tiles only: its keep's ward (its keep where it has
+  // none) over its ring's mean, whole levels, fit.high each (under it, the same off); each tile of a ward's wall or its curtain
+  // on a step of the land (its tile inside at least stepAt levels over the one outside), fit.step; each whole level a ward's
+  // ground spans past one, fit.spread on. On land with no steps: 0)
+  levels(){const F=CASTLE_PLANS.fit,E=WM.elev;if(!F.high||!E)return 0;const P=GEN_RELIEF.per,b=this.box,k=this.keep,
+      lv=(x,y)=>{const q=tiles[y*MW+x];return q===T_WATER||q===T_FORD?NaN:(E[y*MW+x]-64)/P},
+      each=(w,f)=>{for(let y=w.y0;y<=w.y1;y++)for(let x=w.x0;x<=w.x1;x++){const l=lv(x,y);if(l===l)f(l,x,y)}},
+      mean=w=>{let s=0,n=0;each(w,l=>{s+=l;n++});return n?s/n:0},kw=this.wards[0]||{x0:k.x,y0:k.y,x1:k.x+k.n-1,y1:k.y+k.n-1};
+    let v=F.high*Math.trunc(mean(kw)-mean(b));
+    for(const w of [b,...this.wards])each(w,(l,x,y)=>{for(const [a,c] of [[x===w.x0?-1:0,0],[x===w.x1?1:0,0],[0,y===w.y0?-1:0],[0,y===w.y1?1:0]])if((a||c)&&l-lv(x+a,y+c)>=F.stepAt)v+=F.step});
+    for(const w of this.wards){let lo=Infinity,hi=-Infinity;each(w,l=>{lo=Math.min(lo,l);hi=Math.max(hi,l)});if(hi>lo)v-=F.spread*Math.max(0,Math.floor(hi-lo)-1)}
+    return v}
   // (its back covered (shield), or its keep in the middle (a ring's): where its keep is guarded. A corner ward's wall meets its
   // curtain on dry land each way: on a shore, its curtain cut along the bank, it would end in the water)
   backs(){if(this.row.keep==='ring')return true;if(CastlePlan.shield(this.t,this.box,(this.f+2)%4)<1)return false;const w=!this.joined&&this.ward,b=this.box;if(!w)return true;
