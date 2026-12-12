@@ -55,13 +55,56 @@ class WallWalk{
     for(const o of S.folk){const i=Math.floor((o.y-1)/T)*W+Math.floor(o.x/T);if(shut.has(i)&&S.walk.length){const [x,y]=S.walk[(i*7)%S.walk.length];o.x=(x+.5)*T;o.y=(y+1)*T-3;o.path=null}}
     for(const c of this.stairs)this.stair(S,c)}
   // (a stair's shape and picture: its foot where you stand, its low and high ends, its face's foot line (yF), and a prop for the frame)
-  stair(S,c){const X=BATTLEMENTS,T=TILE,D=X.depth,yF=c.fy*T,w=X.len*T,xa=c.x0*T,z=c.z,k=Math.max(2,Math.round(z/X.rise)),st=WallWalk.look(S.wall);
+  stair(S,c){const X=BATTLEMENTS,T=TILE,D=X.depth,yF=c.fy*T,w=X.len*T,xa=c.x0*T,z=c.z;
     Object.assign(c,{yF,xa,xb:xa+w,foot:{x:(c.foot+.5)*T,y:yF+T-3},lo:c.dir>0?xa+2:xa+w-2,hi:c.dir>0?xa+w-3:xa+3,mid:yF+(D>>1)+1,key:yF+D+.5});
-    const img=mkc(w,z+D+2,g=>{for(let i=0;i<k;i++){const a=Math.round(w*i/k),b=Math.round(w*(i+1)/k),x=c.dir>0?a:w-b,ww=b-a,h=Math.round(z*(i+1)/k),top=z+1-h;
-      rect(g,st[1],x,top+D,ww,h);rect(g,st[0],x,top,ww,D);rect(g,st[3],x,top,ww,1);rect(g,st[2],x,z+D,ww,1);rect(g,st[2],c.dir>0?x+ww-1:x,top+D,1,h)}});
-    this.ents.push({prop:true,img,px:xa,py:yF-z-1,y:c.key})}
-  // (a stair's colours by its wall: [tread, side, shade, edge])
-  static look(wl){return wl>=2?['#b4ad9f','#8f897d','#5e5850','#d6d0c2']:['#8a6640','#6e5034','#3a2818','#a2804e']}
+    const look=PX.MODEL_LOOK&&PX.MODEL_LOOK[S.cul]||{},fort=look.fort||'stone',mat=S.wall<2||X.wood.includes(fort)?'log':fort;
+    this.ents.push({prop:true,img:WallWalk.art(w,z,D,c.dir,mat,S.clim||'grass',(S.seed|0)+c.x0*7+c.fy*13),px:xa,py:yF-z-1,y:c.key})}
+  /* (a stair's picture, w by its height z and depth D (and 2 rows: its foot, its shadow), rising toward dir, of mat, in env: lit from
+     the west as the walls are. Stone: its treads worn, their nosings lit, the shade under them; its face in courses of blocks a shade
+     deeper than its wall's, each its own tone, its top lit and its mortar dark; its risers lit or shaded by the way they face, its
+     treads' back edge shadowed on the wall. Timber: plank treads, seams and
+     nails, a board in front of each, a stringer under them on posts, open beneath. Dressed for its land (data/scenes.js WALL_DRESS):
+     snow on its treads, sand, or moss at its foot) */
+  static art(w,z,D,dir,mat,env,sd){const X=BATTLEMENTS,k=Math.max(2,Math.round(z/X.rise)),H=z+D+2,wood=mat==='log',hx=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),
+      rp=m=>PX.modelRamp&&PX.modelRamp(m)||WallWalk.look(m).map(hx),R=wood?rp('log'):rp(mat),RP=wood?rp('plank'):R,dr=SETTLE_ART.dress[env],DR=dr&&dr.ramp.map(hx),
+      mix=(a,b,t)=>[0,1,2].map(i=>Math.round(a[i]+(b[i]-a[i])*t)),W=[255,255,255],h=(x,y,s)=>hash(x,y,sd*31+s);
+    return mkc(w,H,g=>{const id=g.createImageData(w,H),P=id.data,put=(x,y,c,a=255)=>{if(x<0||y<0||x>=w||y>=H)return;const i=(y*w+x)*4;P[i]=c[0];P[i+1]=c[1];P[i+2]=c[2];P[i+3]=a};
+      // (each column: its step, the top of its tread, the step beside it on the high side)
+      const col=x=>{const r=dir>0?x:w-1-x,i=Math.min(k-1,Math.floor(r*k/w)),top=z+1-Math.round(z*(i+1)/k),first=Math.floor(i*w/k)===r;return{r,i,top,first}};
+      for(let x=0;x<w;x++){const {r,i,top,first}=col(x),R0=wood?RP:R;
+        // treads
+        for(let y=top;y<top+D;y++){let c=R0[0];const d=y-top;
+          if(wood){if(d%3===2&&d<D-1)c=mix(RP[1],RP[2],.45);else if(h(i,Math.floor(d/3),5)<.5)c=mix(RP[0],RP[1],.35);if(h(x,y,6)<.1)c=mix(c,RP[2],.3);if(first&&d%3===1||Math.floor((i+1)*w/k)-1===r&&d%3===1)c=R[3]}
+          else{if(d===0)c=mix(R[0],R[1],.55);else if(h(x,y,1)<.07)c=mix(c,R[1],.35);else if(h(x,y,2)<.05)c=mix(c,W,.15)}
+          if(d===D-1)c=mix(c,W,.28);
+          // (the shade of the step above, when its riser faces away from the sun)
+          if(dir<0){const up=col(x-1);if(x>0&&up.top<top&&!(d===D-1))c=mix(c,R[2],.38)}else{const up=col(x+1);if(x<w-1&&up.top<top&&d<D-1)c=mix(c,R[2],.2)}
+          if(DR&&env==='frost'&&(d<D-1||h(x,y,7)<.7))c=mix(DR[d===0?1:0],DR[1],h(x,y,8)<.25?.6:0);
+          if(DR&&env==='desert'&&h(x,y,9)<.3)c=mix(c,DR[h(x,y,10)<.5?0:1],.7);
+          put(x,y,c)}
+        // the face below its tread
+        const f0=top+D;
+        if(wood){for(let y=f0;y<f0+3&&y<z+D;y++)put(x,y,y===f0?RP[1]:y===f0+2?RP[3]:mix(RP[1],RP[2],.4));
+          const ys=Math.round(D+3+z-z*(r+.5)/w);for(let y=Math.max(f0+3,ys);y<ys+3&&y<z+D;y++)put(x,y,y===ys?R[0]:y===ys+2?R[2]:R[1]);
+          if(r%10===3||r%10===4)for(let y=Math.max(f0+3,ys+3);y<z+D;y++)put(x,y,r%10===3?mix(R[0],R[1],.5):R[2]);
+          if((r%10===3||r%10===4)&&ys+3<z+D)put(x,z+D,R[3]);
+          if(env==='swamp'&&DR)for(let y=z+D-1-Math.floor(h(x,0,11)*3);y<z+D;y++)if(P[(y*w+x)*4+3])put(x,y,mix(DR[1],DR[2],h(x,y,12)))}
+        else{const rise=Math.round(z/k)+1;if(top>0)put(x,top-1,[0,0,0],70);for(let y=f0;y<z+D;y++){const yy=z+D-1-y,cr=Math.floor(yy/4),rr=yy%4,off=(cr%2)*3+sd%3,bx=Math.floor((x+off)/7),xb=(x+off)%7,t=h(bx,cr,3);
+            let c=mix(t<.33?mix(R[1],R[0],.25):t<.66?R[1]:mix(R[1],R[2],.22),R[2],.22);
+            if(rr===3||xb===0)c=mix(R[2],R[1],.3);else if(rr===2)c=mix(c,R[0],.4);else if(rr===0)c=mix(c,R[2],.18);
+            if(h(x,y,4)<.07)c=mix(c,R[2],.3);if(y===f0)c=mix(c,R[3],.55);
+            if(first&&y<f0+rise)c=dir>0?mix(c,W,.3):mix(c,R[3],.5);
+            if(x===(dir>0?w-1:0))c=mix(c,R[3],.3);
+            if(DR&&env==='swamp'&&(yy<2+h(x,0,11)*3||(rr===3||xb===0)&&h(x,y,13)<.3))c=mix(c,DR[1+(h(x,y,12)<.5?1:0)],.65);
+            if(DR&&env==='desert'&&yy<1+h(x,0,11)*3)c=mix(c,DR[1],.6);
+            if(DR&&env==='frost'&&y===f0&&h(x,y,14)<.4)c=DR[1];
+            put(x,y,c)}
+          put(x,z+D,mix(R[2],R[3],.6))}
+        // its shadow on the ground
+        if(!wood||P[((z+D)*w+x)*4+3])put(x,z+D+1,[0,0,0],70)}
+      g.putImageData(id,0,0)})}
+  // (a stair's colours when the engine gives none: by its material, lightest first)
+  static look(m){return m==='log'||m==='plank'?['#a2804e','#8a6640','#6e5034','#3a2818']:['#d6d0c2','#b4ad9f','#8f897d','#5e5850']}
   // (the climb's way: from where you stood to its foot, up it, onto the walk at its head; at u of it (0 the foot, 1 the head): where you are)
   path(c,from){const h=this.pos(c.b,c.s),a=from||c.foot;return[{x:a.x,y:a.y,z:0,k:a.y},{x:c.lo,y:c.mid,z:0,k:c.key},{x:c.hi,y:c.mid,z:c.z,k:c.key},{x:h.x,y:h.y,z:h.z,k:h.dep}]}
   at(c,u,from){const Q=this.path(c,from),L=[0];for(let i=1;i<Q.length;i++)L.push(L[i-1]+Math.hypot(Q[i].x-Q[i-1].x,Q[i].y-Q[i-1].y,Q[i].z-Q[i-1].z));

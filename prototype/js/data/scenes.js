@@ -123,7 +123,7 @@ const SCENE_GOSSIP=['Taxes again. Always taxes.','My cousin went off to fight an
 /* up on the walls in peace (scene/battlements.js WallWalk; the owner, 2026-12-12: "Normally, Can we go up to the battlement?", yes).
    on; every: a stair at most every so many px of a beat (one a beat at least); len: a stair's length along its wall's inside face,
    tiles; depth: how far it stands out from the face, px; rise: px a step; near: px from a stair's foot or head it is used; climb:
-   seconds up or down it; pick: px from a walk's drawn line a tap takes it; faint: how you show in a tower; say: a sentry's words up there */
-const BATTLEMENTS={on:true,every:384,len:2,depth:7,rise:5,near:14,climb:1.1,pick:12,faint:.4,
+   seconds up or down it; pick: px from a walk's drawn line a tap takes it; faint: how you show in a tower; wood: the walls' materials whose stairs are timber; say: a sentry's words up there */
+const BATTLEMENTS={on:true,every:384,len:2,depth:7,rise:5,near:14,climb:1.1,pick:12,faint:.4,wood:['log','plank','elfwood','bark'],
   say:['Quiet up here. Mind the edge.','You can see half the valley from this wall on a clear day.','Nothing on the road but carts. That is how I like it.',
     'The captain does not like visitors up here. Keep your hands where I can see them.','Cold wind tonight. Bring a cloak next time.']};
