@@ -62,6 +62,9 @@ class RingWorks extends WallRules{
     this.gates=p.gates.map(g=>this.gate(g)).concat(p.gaps.map(w=>this.bar(w)));
     // (with the garrison's own order, its inner wards a second ring (WardWalk.of): each ward's gate a gate, open till the curtain is broken)
     this.wards=WALL_GARRISON.on&&WALL_GARRISON.ward.on?WardWalk.of(p):[];for(const W of this.wards)if(W.gate){const g=this.gate(W.gate);g.ward=W;g.open=true;W.g=g;this.gates.push(g)}
+    // (its lines within the curtain, outermost first (doc/CASTLE_LINES_LEVELS_DESIGN.md §2.4, T2): a concentric castle's main line,
+    // then its keep's ward; any other's wards one line, as before)
+    {const M=this.wards.filter(W=>W.I.main);this.rows=M.length?[M,this.wards.filter(W=>!W.I.main)]:[this.wards]}
     this.lay();this.sections();this.scarred(sc);this.setStairs();this.setLadders();this.faces();
     this.engines=[];this.shots=[];this.mangonel=null;this.mantlets=[];this.aim=null;this.flag=null}
   get k(){return WORLD_BATTLE.sprite}
@@ -86,9 +89,12 @@ class RingWorks extends WallRules{
   hallAt(){return this.a.field({x:this.t.x,y:this.t.y+TILE})}
   /* (the court the garrison falls back to at last: inside its inner ward's gate where it has one (world/mapplan.js WallLine), else
      by the banner in the hall's court) */
-  courtAt(){if(this._court)return this._court;const I=this.plan.inner,g=I&&I.gates[0],k=this.unit;let p;
+  courtAt(W){if(W)return this.courtIn(W);if(this._court)return this._court;const I=this.plan.inner,g=I&&I.gates[0],k=this.unit;let p;
     if(g){const [ox,oy]=WG_OUT[g.side],m=this.mid(g.x+.5,g.y+.5);p={x:m.x-ox*k*1.5,y:m.y-oy*k*1.5,face:Math.atan2(oy,ox)}}else{const f=this.flag||this.hallAt();p={x:f.x,y:f.y,face:Math.atan2(this.you.y-f.y,this.you.x-f.x)}}
     const o=this.openAt(p);return this._court={x:o.x,y:o.y,face:p.face}}
+  // (inside ward W's gate (a concentric castle's main line's: where its men fall back to before going up onto it); none: courtAt's)
+  courtIn(W){const c=this._courts||(this._courts=new Map());if(c.has(W))return c.get(W);const g=W.I.gates[0];if(!g)return this.courtAt();
+    const [ox,oy]=WG_OUT[g.side],m=this.mid(g.x+.5,g.y+.5),k=this.unit,o=this.openAt({x:m.x-ox*k*1.5,y:m.y-oy*k*1.5}),r={x:o.x,y:o.y,face:Math.atan2(oy,ox)};c.set(W,r);return r}
   // (each half tile's length of the wall: walk and tower tops joined side by side, a gate's leaves or a fallen stretch between two; 0: neither)
   lengths(){const K=this.K,S=this.plan.S,P=new Int32Array(S*S),st=[];let n=0;
     for(let i=0;i<S*S;i++){if(P[i]||K[i]!==1&&K[i]!==2)continue;P[i]=++n;st.push(i);
@@ -201,17 +207,19 @@ class RingWorks extends WallRules{
   within(p){const i=this.half(p.x,p.y),S=this.plan.S;return i>=0&&!this.plan.full[i]&&this.plan.inside(i%S,(i-i%S)/S)}
   gapsOut(d){return this.secs.filter(s=>s.down).map(s=>({x:s.x+s.nx*d,y:s.y+s.ny*d}))}
   ramPoint(g=this.ramGate()){return super.ramPoint(g)}
-  // (the gate the ram works: an inner ward's shut once a way through the curtain is made, else the nearest shut to your army)
-  ramGate(){const wg=this.gates.find(g=>g.ward&&!g.open);return wg&&this.broken()?wg:this.gateBy(this.you,true)||this.gateBy(this.you)}
+  // (the gate the ram works: the next line's shut once a way through the line before it is made (an inner ward's), else the nearest shut to your army)
+  ramGate(){const n=this.linesDown(),R=n?this.rows[Math.min(n,this.rows.length)-1]:null,wg=R&&R.map(W=>W.g).find(g=>g&&!g.open);return wg||this.gateBy(this.you,true)||this.gateBy(this.you)}
   broken(){return this.open||this.secs.some(s=>s.down&&!s.ward)}
+  // (how many of its lines are broken, the curtain first (rows): a stretch of one down, or its gate rammed open)
+  linesDown(){if(!this.broken())return 0;let n=1;for(const R of this.rows){if(!R.some(W=>W.g&&W.g.open&&W.g.hp<=0||this.secs.some(s=>s.down&&s.ward===W)))break;n++}return n}
   /* (where a group of yours inside the curtain goes (commander.js siege) while an inner ward's gate is shut with the banner
      behind it: its ram's place, or the foot of one of its ladders standing, in turn by i; null: no such ward) */
   wayIn(i){const f=this.flag,S=this.plan.S,h=f&&this.half(f.x,f.y),g=f&&!f.taken&&h>=0?this.gates.find(g=>g.ward&&!g.open&&g.ward.I.inside(h%S,(h-h%S)/S)):null;if(!g)return null;
     const ps=[...(this.ram?[this.ramPoint(g)]:[]),...this.lad.filter(l=>l.ward===g.ward&&l.up).map(l=>this.ladFoot(l,SIEGE_AI.foot*this.k))];return ps.length?ps[i%ps.length]:this.ramPoint(g)}
-  /* (a way through the curtain made: WALL_GARRISON.ward.ladders of yours against each inner ward's wall, from its outer court, the
-     nearest your army first, RING_FIGHT.apart half tiles apart; its ways made again) */
-  wardLadders(){const p=this.plan,S=p.S,X=RING_FIGHT,n=WALL_GARRISON.ward.ladders,m=B.units.filter(u=>u.team===0&&u.hp>0&&!u.left),c=m.length?centroid(m):this.you;let any=false;
-    for(const W of this.wards){const can=[];for(let i=0;i<S*S;i++){if(this.K[i]!==1||this.wd[i]!==this.wards.indexOf(W)+1)continue;const hx=i%S,hy=(i-hx)/S;
+  /* (a way through the curtain made: WALL_GARRISON.ward.ladders of yours against each inner ward's wall (L: those of the next line
+     only, a concentric castle's), from its outer court, the nearest your army first, RING_FIGHT.apart half tiles apart; its ways made again) */
+  wardLadders(L=this.wards){const p=this.plan,S=p.S,X=RING_FIGHT,n=WALL_GARRISON.ward.ladders,m=B.units.filter(u=>u.team===0&&u.hp>0&&!u.left),c=m.length?centroid(m):this.you;let any=false;
+    for(const W of L){const can=[];for(let i=0;i<S*S;i++){if(this.K[i]!==1||this.wd[i]!==this.wards.indexOf(W)+1)continue;const hx=i%S,hy=(i-hx)/S;
         for(let q=0;q<4;q++){const [x,y]=this.past(hx,hy,q);if(x<0||y<0||x>=S||y>=S||W.I.inside(x,y)||this.K[y*S+x]||!p.inside(x,y)||!this.ground(x,y))continue;can.push(this.climb(i,q));break}}
       can.sort((a,b)=>Math.hypot(a.x-c.x,a.y-c.y)-Math.hypot(b.x-c.x,b.y-c.y));const put=[];
       for(const l of can){if(put.length>=n)break;if(put.some(o=>Math.abs(o.hx-l.hx)+Math.abs(o.hy-l.hy)<X.apart))continue;put.push(l);this.lad.push({...l,up:true,look:0,raise:0,tilt:0,ward:W});this.way.add(l.e);any=true}}

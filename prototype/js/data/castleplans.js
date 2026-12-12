@@ -138,7 +138,8 @@ const CASTLE_PLANS={on:true,use:{fort:['A','B','C','E','F'],castle:['A','B','C',
      ward's); turn, the tiles along its wall a line's gate stands at least from the gate of the line before it (else on the next
      side round: the way in turns in the lists); towers, a main line's towers every so many tiles along it, its corners' drums
      besides; folk, the cultures whose realm's seat is a concentric castle (§5: the Vale Crown's); tries, how many of a seat's
-     places are tried for one that keeps its works (fit.keep's for any other row) */
-  lines:{most:3,turn:4,towers:6,folk:['vale'],tries:96},
+     places are tried for one that keeps its works (fit.keep's for any other row); days, power (§2.4, T2): for each line beyond its
+     main one, a lord's siege of it lasts so many times as long, its defenders count so many times as strong when it is resolved */
+  lines:{most:3,turn:4,towers:6,folk:['vale'],tries:96,days:1.25,power:1.15},
   gate:{corner:3,out:2,fore:3},
   street:{reach:5,most:[4,40]}};

@@ -258,7 +258,7 @@ function defeatLord(l,byYou){if(Houses.slain(l,byYou))return;// (now and then sl
 function fallFaction(f,at,involved){realmOf(f).fall(at,involved)}
 // (a marshal's siege: all his host's strength there, hosts.js Host.besiegers; each takes his share of the losses)
 function resolveSiege(l,t){
-  const ls=Host.besiegers(l,t),mine=t.owner==='player',pa=power(ls.flatMap(o=>o.troops))*lordTac(ls)*(.8+Math.random()*.4),pd=power(garList(t).concat(insideTroops(t)))*(mine?2.2:1.8+.8*Math.max(0,FIEF0-fiefsOf(t.owner).length))*(1+.15*(wallOf(t)-t.T.wall0))*(t.stock&&foodDays(t)<2?.6:1)*(.8+Math.random()*.4);
+  const ls=Host.besiegers(l,t),mine=t.owner==='player',pa=power(ls.flatMap(o=>o.troops))*lordTac(ls)*(.8+Math.random()*.4),pd=power(garList(t).concat(insideTroops(t)))*(mine?2.2:1.8+.8*Math.max(0,FIEF0-fiefsOf(t.owner).length))*(1+.15*(wallOf(t)-t.T.wall0))*CASTLE_PLANS.lines.power**CastlePlan.extra(t)*(t.stock&&foodDays(t)<2?.6:1)*(.8+Math.random()*.4);
   if(pa>pd){
     const prev=t.owner;ls.forEach(o=>cull(o,clamp(.1+.5*(pd/pa)**2,.05,.6)));lordWins(l,t.gar||6);lordsInside(t).forEach(o=>{if(!Prisons.take(o,l.fac,t.x,t.y,t))defeatLord(o);worldEvent({text:o.name+' is taken inside the walls of '+t.name+'.',cls:o.fac===P.fac?'bad':'',x:t.x,y:t.y,fac:[o.fac],towns:[t],past:o.name+' was taken inside the walls of '+t.name})});t.owner=l.fac;t.gar=4;l.state='rest';
     // conquest leaves its mark: turmoil for a while, and sometimes the victors sack the place
@@ -311,7 +311,7 @@ function worldDay(){
       if(sal.length&&power(sal.flatMap(o=>o.troops))>=.9*power(them.flatMap(o=>o.troops))){sal.forEach(o=>{o.inside=null;o.x=t.x;o.y=t.y+12;o.state='rest';o.tgt=t.name});startFight(sal,them);
         {const who=sal.map(o=>o.name).join(' and ');worldEvent({text:who+' ride'+(sal.length>1?'':'s')+' out of '+t.name+' to break the siege.',x:t.x,y:t.y,fac:[t.owner,...sal.map(o=>o.fac)],towns:[t],
           was:Math.hypot(t.x-P.x,t.y-P.y)<vis()*1.5||t.owner===P.fac||t.owner==='player',past:who+' rode out of '+t.name+' to break the siege'})}continue}
-      if(++l.sd>=2+wallOf(t))resolveSiege(l,t);continue}
+      if(++l.sd>=CastlePlan.siegeDays(t))resolveSiege(l,t);continue}
     if(l.state==='rest'&&t&&realmOf(l.fac).holds(t))lordRecruit(l,t);
     if(l.state==='rest'||Math.random()<.35)lordThink(l);
   }

@@ -101,6 +101,11 @@ class CastlePlan{
      ground no rise)) */
   static seat(t){if(t.kind!=='castle'||wallOf(t)<3||!CASTLE_PLANS.lines.folk.includes(holdingCulture(t)))return false;const f=HOME[t.name],c=f&&realmCapital(f);if(!c)return false;
     const d=o=>(o.tx-c.tx)*(o.tx-c.tx)+(o.ty-c.ty)*(o.ty-c.ty);return TOWNS.filter(o=>o.kind==='castle'&&HOME[o.name]===f).reduce((a,o)=>d(o)<d(a)?o:a,t)===t}
+  // (the lines of its walls beyond its main one: a concentric castle's outer line, 1 (doc/CASTLE_LINES_LEVELS_DESIGN.md §2.4, T2);
+  // 0 any other, or its plan not made yet)
+  static extra(t){const k=CastlePlan.kept.get(t);return k&&k.plan&&k.plan.main?1:0}
+  // (the days a lord's siege of it takes: 2 and its wall's level, CASTLE_PLANS.lines.days times as many a line beyond its main one)
+  static siegeDays(t){return Math.ceil((2+wallOf(t))*CASTLE_PLANS.lines.days**CastlePlan.extra(t))}
   static bare(t){const C=CASTLE_PLANS.cover;return !!C&&C.on&&CastlePlan.cover(t).every(v=>v<1)}
   // (the row of the nearest holding of its kind fitted before it (TOWNS' order, as walls); null: none, or it has no plan)
   static nearRow(t){const ti=TOWNS.indexOf(t);let z=null,bd=Infinity;

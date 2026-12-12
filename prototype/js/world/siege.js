@@ -229,7 +229,7 @@ function garrisonBody(t){
   // the numbers that decide a siege
   let html='<div class="loot-stats" style="margin-bottom:4px">'+[['Garrison',t.gar+' / '+cap],['Lords inside',def.lords.length+(def.lords.length?' ('+def.lords.reduce((a,l)=>a+l.troops.length,0)+' soldiers)':'')],['Defenders',def.list.length],
       ['Defence power',rating(def.list,lv)],['Walls',WALL_N[wl]],['Food',fd==null?'—':fd+' days']].map(([n,v])=>'<span><b>'+n+'</b><span>'+v+'</span></span>').join('')+'</div>'+
-    '<p class="muted" style="font-size:13px">'+(wl?WALL_N[wl]+' make every defender fight as level '+lv+'; a lord\'s siege takes '+(2+wl)+' days.':'No walls: defenders fight as they are, and a lord\'s siege takes 2 days.')+
+    '<p class="muted" style="font-size:13px">'+(wl?WALL_N[wl]+' make every defender fight as level '+lv+'; a lord\'s siege takes '+CastlePlan.siegeDays(t)+' days.':'No walls: defenders fight as they are, and a lord\'s siege takes 2 days.')+
       (fd!=null?' Its stores feed the garrison'+(def.lords.length?' and the lords\' soldiers':'')+' for about '+fd+' days under siege.':'')+'</p>';
   // its state
   const notes=[besieged(t)&&'<span class="bad">Under siege'+(siegeLordsAt(t).length?' by '+siegeLordsAt(t).map(l=>lordName(l)).join(' and '):mySiege(t)?' by you':'')+'.</span>',
