@@ -102,7 +102,8 @@ class RingWorks extends WallRules{
      ny), half its width along the wall. An open way: its tile's, barred) */
   gate(g){const p=this.plan,S=p.S,ns=g.side==='N'||g.side==='S',len=ns?g.w:g.h,tiles=[],k=this.n*this.cs,[nx,ny]={N:[0,-1],S:[0,1],W:[-1,0],E:[1,0]}[g.side];let mx=0,my=0;
     for(let i=0;i<len;i++){const [x,y]=p.row(g,g.a+i,0);tiles.push(y*S+x);const m=this.mid(x,y);mx+=m.x/len;my+=m.y/len}
-    const hp=SIEGE_WALL.hp[this.w]||SIEGE_WALL.hp[1];return{of:g,side:g.side,tiles,hp,hp0:hp,open:false,x:mx+nx*k/2,y:my+ny*k/2,nx,ny,half:len*k/2}}
+    // (mach: its machicolations, the pitch over it worse (SIEGE_FIGHT.pitch.mach))
+    const hp=SIEGE_WALL.hp[this.w]||SIEGE_WALL.hp[1],D=p.def,pc=D.at(g.x,g.y),mach=!!(pc&&D.row(pc).mach);return{of:g,side:g.side,tiles,hp,hp0:hp,open:false,x:mx+nx*k/2,y:my+ny*k/2,nx,ny,half:len*k/2,mach}}
   bar(w){const p=this.plan,S=p.S,[x,y]=p.spot(w),tiles=[],k=this.n*this.cs,m=this.mid(x+.5,y+.5),t=this.a.field(this.t),dx=m.x-t.x,dy=m.y-t.y,ns=Math.abs(dy)>=Math.abs(dx),nx=ns?0:Math.sign(dx)||1,ny=ns?Math.sign(dy)||1:0;
     for(const [i,j] of [[0,0],[1,0],[0,1],[1,1]])if(x+i<S&&y+j<S&&p.full[(y+j)*S+x+i])tiles.push((y+j)*S+x+i);
     const hp=Math.round((SIEGE_WALL.hp[this.w]||SIEGE_WALL.hp[1])*RING_FIGHT.bar);return{bar:true,w,side:ns?(ny>0?'S':'N'):nx>0?'E':'W',tiles,hp,hp0:hp,open:false,x:m.x+nx*k,y:m.y+ny*k,nx,ny,half:k}}
@@ -288,6 +289,17 @@ class RingWorks extends WallRules{
         const hw=(x1-x0+1)*k/2,hh=(y1-y0+1)*k/2,x=T.x+nx*(hw-k/4),y=T.y+ny*(hh-k/4),fy=T.y+hh;
         out.push({T,x,y,i:this.half(x,y),nx,ny,q,top:T,slit:true,gx:T.x+nx*hw,gy:q===1?fy-z:q===3?T.y-hh-tw.z*this.k:T.y+hh-z})}}
     return out}
+  /* (a great wall's gallery (its row's gallery [z, every]; doc/CASTLE_LINES_LEVELS_DESIGN.md §4, P2 2026-12-12): along each stretch
+     of the curtain's outer face a loop every every half tiles, a room behind it as a tower's slit's, men for it: the walk's posts
+     there times WALL_GARRISON.gallery less one (half again as many shooters). Out of a ladder's reach, unseen while there;
+     what stands on the stretch, it with it: {T: {side, tiles: none, gallery}, x, y, i, nx, ny, men, gx, gy: the loop as drawn}) */
+  galleries(){if(this._gal)return this._gal;const out=this._gal=[],row=this.plan.def.wallRow({k:'wall'}),G=row.gallery,X=WALL_GARRISON.gallery;if(!G||!(X>1))return out;
+    const S=this.plan.S,k=this.unit,K=this.K,men=Math.max(1,Math.round(RING_FIGHT.perTile*G[1]*(X-1))),bo=(row.batter?row.batter[1]:0)*this.k;
+    for(const s of this.secs){if(s.ward)continue;const face=s.tiles.filter(i=>{const x=i%S+s.nx,y=(i-i%S)/S+s.ny;return x<0||y<0||x>=S||y>=S||!K[y*S+x]}).sort((a,b)=>a-b);
+      for(let j=G[1]>>1;j<face.length;j+=G[1]){const i=face[j],m=this.mid(i%S,(i-i%S)/S),q=[[1,0],[0,1],[-1,0],[0,-1]].findIndex(([a,b])=>a===s.nx&&b===s.ny);
+        out.push({T:{side:s.side,tiles:[],gallery:true},x:m.x+s.nx*k/4,y:m.y+s.ny*k/4,i,nx:s.nx,ny:s.ny,q,s,slit:true,gallery:true,men,
+          gx:m.x+s.nx*(k/2-(s.ny?0:bo)),gy:s.ny<0?m.y-k/2-row.z*this.k:m.y+k/2-(s.ny>0?bo:0)-G[0]*this.k})}}
+    return out}
   allPosts(){return this._all||(this._all=WALL_GARRISON.on?this.posts().concat(...this.tops().map(T=>T.slots)):this.posts())}
   // (a post standing: on the walk or a tower's top still)
   stand(p){const k=this.K[p.i];return k===1||k===2}
@@ -358,7 +370,7 @@ const RingFightArt={
       if(on||mine){rect(ctx,'rgba(20,16,10,.7)',x-2*d,y-2*d,4*d,4*d);rect(ctx,on?'#fff3c0':'#e8c040',x-d,y-d,2*d,2*d)}else rect(ctx,'rgba(255,255,255,.4)',x-d,y-d,2*d,2*d)}},
   /* (a tower's slit manned (WallGarrison#slitState): a dark figure in it; a shot just loosed from it, a glint (WALL_GARRISON.slit.glint s)) */
   slits(w,k){const G=w.gar;if(!G)return;const d=Math.max(1,Math.round(k));
-    for(const sl of w.slits()){const s=G.slitState(sl);if(!s)continue;const m=w.a.world({x:sl.gx,y:sl.gy});if(!seenTile(Math.floor(m.x/TILE),Math.floor(m.y/TILE)))continue;const x=Math.round(sl.gx),y=Math.round(sl.gy);
+    for(const sl of w.slits().concat(w.galleries())){const s=G.slitState(sl);if(!s)continue;const m=w.a.world({x:sl.gx,y:sl.gy});if(!seenTile(Math.floor(m.x/TILE),Math.floor(m.y/TILE)))continue;const x=Math.round(sl.gx),y=Math.round(sl.gy);
       rect(ctx,'#0c0a08',x-d,y-3*d,2*d,5*d);rect(ctx,'#3a3028',x-d,y-3*d,2*d,d);if(s===2){rect(ctx,'rgba(255,236,170,.35)',x-2*d,y-4*d,4*d,7*d);rect(ctx,'#fff6d0',x,y-2*d,d,2*d)}}},
   // (an open way's barricade: a row of stakes across it, lashed)
   bars(w,k,W){for(const g of w.gates){if(!g.bar||g.open)continue;const d=w.n*w.cs,h=Math.round(g.half/k);this.at(g.x-g.nx*d,g.y-g.ny*d,k,g.nx,g.ny,c=>{rect(c,'rgba(10,12,18,.3)',-5,-h,3,2*h);for(let y=-h;y<h;y+=3){rect(c,W[3],-3,y,7,3);rect(c,W[1],-2,y,5,2);rect(c,W[0],-2,y,2,2)}rect(c,'#c8b070',0,-h,1,2*h)})}},

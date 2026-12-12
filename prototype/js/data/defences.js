@@ -23,11 +23,17 @@
      edge, this high (px; the owner, 2026-12-06: a wall seen from its side read as a plain strip); rail: that kerb's own
      merlons, as crown's (the owner's board of a wall-walk, 2026-12-06: an inner rail, lower than the outer parapet; none: a
      plain kerb); slit: a lit arrow slit in its face toward the country every so many half tiles; watch: sentries walk it;
+     batter: its foot sloped out toward the country [high, out] (px; doc/CASTLE_PARTS_DESIGN.md §3.2, the references' plinth: its
+     lowest high px stand out px, its face above set back by them), its towers' too; mach: machicolations on its towers whose
+     row says 'wall' [high, out] (a great wall's corner and great towers); gallery: a passage in its thickness, a row of loops
+     [z, every] (px up its face, one every so many half tiles; battle/wallgarrison.js holds more men on it, WALL_GARRISON.gallery);
      bind: a palisade's stakes bound across its face by ropes at these shares of its height. A palisade as whole as a stone wall
      (the owner, 2026-12-07: "Can you fix other tower and walls, battlement to have the same quality as stone one?": a plank walk
      edged by a picket, its towers flat roofs): a walk of boards (top 'boards', engine/defmodels.js) behind a parapet of logs cut
      at two heights, a rail of posts along its inner edge, its watch on it; over high enough for a tower's door at the walk.
-   tower: look its recipe; out: how far it stands out of the wall (px); up: its rise over the wall's other towers (px); mat: its
+   tower: look its recipe; out: how far it stands out of the wall (px); up: its rise over the wall's other towers (px); mach: its
+     parapet out on corbels [high, out] (px; 'wall': its wall's, none on a wall without); turrets: on its top's corners [n, r, up]
+     (px: as many, so wide, so far over its parapet); mat: its
      own material (none: its wall's); roof: a roofed one's [form, rise, material (none: its culture's roof)]; banner: the holder's
      banner on one beside a north or south gate; flag: the holder's standard on its top; lamp: a light in it by night (its colour).
      A palisade's (2026-12-07): its gate's and its stretches' log towers open on top, a deck of boards in a parapet of stakes, a
@@ -36,7 +42,8 @@
    gate: look its recipe (none: an open way); rise: its height over the wall (px); mat: as a tower's; arch: its opening [wide,
      high], one to each tile of the map it spans (the owner, 2026-12-06: "gates should be bigger": a rider's height and more, as
      wide as its towers leave it, they standing over it as on the boards; a third 'sq': a square opening under a lintel, a timber
-     gate's, its doors shut in it, no portcullis); horns: its posts' horns (their material). An east or west gate, seen from its side: leaf: each of its doors [wide,
+     gate's, its doors shut in it, no portcullis); horns: its posts' horns (their material); mach: its parapet out on corbels
+     [high, out] (px), the pitch over it worse (battle/siegeworks.js SIEGE_FIGHT.pitch.mach). An east or west gate, seen from its side: leaf: each of its doors [wide,
      high] (px); over its way a gatehouse of the same recipe across its wall, its arch toward you (2026-12-06; was a walk across it).
      base.postern: a postern's type by its wall (2026-12-07; world/mapplan.js MapPlan#rule: a small gate a tile wide, no towers
      of its own): a palisade's wicket, a stone wall's postern.
@@ -48,23 +55,23 @@ const DEFENCES={
   wall:{
     fence:{n:'Fence',lv:0,z:0},
     palisade:{n:'Palisade',lv:1,z:13,over:18,para:4,thick:3,crown:[3,5,0,2],mat:'stakes',top:'boards',crownMat:'log',kerb:2,rail:[2,3,4],bind:[.3,.72],watch:true},
-    stone:{n:'Stone wall',lv:2,z:22,over:24,para:5,thick:4,crown:[9,5,7],kerb:3,rail:[4,2,4],slit:4,watch:true},
-    great:{n:'Great wall',lv:3,z:26,over:26,para:5,thick:4,crown:[9,5,7],kerb:3,rail:[4,2,4],slit:4,watch:true}},
+    stone:{n:'Stone wall',lv:2,z:22,over:24,para:5,thick:4,crown:[9,5,7],kerb:3,rail:[4,2,4],slit:4,watch:true,batter:[5,2]},
+    great:{n:'Great wall',lv:3,z:26,over:26,para:5,thick:4,crown:[9,5,7],kerb:3,rail:[4,2,4],slit:4,watch:true,batter:[7,3],mach:[4,2],gallery:[12,2]}},
   tower:{
     log:{n:'Log tower',look:'square',out:4,up:4,mat:'log',banner:true},
     square:{n:'Square tower',look:'square',out:4,banner:true},
     lookout:{n:'Lookout',look:'hoard',out:4,up:14,mat:'log',flag:true},
-    great:{n:'Great tower',look:'tiers',out:8,up:14,flag:true},
+    great:{n:'Great tower',look:'tiers',out:8,up:14,flag:true,mach:'wall',turrets:[4,3,6]},
     stake:{n:'Stake tower',look:'square',out:2,up:-2,mat:'log'},
     hoard:{n:'Hoarded tower',look:'hoard',out:3,up:4,mat:'log'},
-    corner:{n:'Corner tower',look:'round',out:5,up:3},
+    corner:{n:'Corner tower',look:'round',out:5,up:3,mach:'wall'},
     mid:{n:'Wall tower',look:'square',out:2,up:-3},
-    gatetower:{n:'Gate tower',look:'square',out:4,up:10,banner:true}},
+    gatetower:{n:'Gate tower',look:'square',out:4,up:10,banner:true,mach:[3,2]}},
   gate:{
     gap:{n:'Open way'},
     posts:{n:'Timber gate',look:'house',rise:16,arch:[18,22,'sq'],leaf:[9,11]},
-    gatehouse:{n:'Gatehouse',look:'house',rise:13,arch:[22,28],leaf:[10,16]},
-    greatgate:{n:'Great gate',look:'house',rise:18,arch:[24,32],leaf:[10,18]},
+    gatehouse:{n:'Gatehouse',look:'house',rise:13,arch:[22,28],leaf:[10,16],mach:[3,2]},
+    greatgate:{n:'Great gate',look:'house',rise:18,arch:[24,32],leaf:[10,18],mach:[4,2]},
     wicket:{n:'Wicket',look:'house',rise:6,arch:[11,17,'sq'],leaf:[6,9]},
     postern:{n:'Postern',look:'house',rise:4,arch:[11,18],leaf:[6,10]}}
 };

@@ -28,9 +28,10 @@
    yours within r px of its face hurt by hurt, the ram's shed by ram of its hp (smashed at none); slit: men in the room behind
    each slit of a tower on your side (bowmen: a mage's spell needs none), hit: the odds a shot that strikes one unseen harms him,
    glint: s a slit glints after a shot leaves it; ward: an inner ward's wall a second ring to man (on), its gate shut so many s
-   after the curtain is broken (shut), ladders: yours against it then */
+   after the curtain is broken (shut), ladders: yours against it then; gallery: a great wall's stretch holds this many times
+   its walk's shooters, the rest in its gallery (battle/ringworks.js RingWorks#galleries) */
 const WALL_GARRISON={on:true,tower:2,gate:2,gates:2,side:2,away:.3,front:.35,line:.5,gap:.6,every:.4,ladder:3,taken:16,over:2,gateBreak:.5,
-  stones:{every:[3,5],first:[2,4],hurt:[8,14],r:28,ram:[18,30],hp:240},slit:{men:1,hit:.25,glint:.35},ward:{on:true,shut:4,ladders:2}};
+  stones:{every:[3,5],first:[2,4],hurt:[8,14],r:28,ram:[18,30],hp:240},slit:{men:1,hit:.25,glint:.35},ward:{on:true,shut:4,ladders:2},gallery:1.5};
 const WG_OUT={N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]};
 class WallGarrison{
   // w: the wall's works (RingWorks); its squads at their places
@@ -70,6 +71,10 @@ class WallGarrison{
     const bows=shots.filter(u=>B.groups[u.grp].role==='arc');
     for(const sl of w.slits().filter(o=>!o.T.ward&&front.has(o.T.side)&&w.stand(o)).sort((a,b)=>d(a,you)-d(b,you))){if(left<=0||!bows.length)break;const m=bows.splice(0,X.slit.men);for(const u of m)shots.splice(shots.indexOf(u),1);left-=m.length;
       places.push({kind:'room',pts:m.map(()=>sl),face:Math.atan2(sl.ny,sl.nx),home:sl,men:m})}
+    // (3c: a great wall's gallery on your side (RingWorks#galleries): its loops' rooms, nearest you first, sl.men of its bowmen each,
+    // abreast in it; of the shooters left a share as its walk holds X.gallery times as many (half again: a third in its gallery))
+    const bl=bows.filter(u=>shots.includes(u)).slice(0,Math.round(left*(1-1/(X.gallery||1))));for(const sl of w.galleries().filter(o=>front.has(o.T.side)&&w.stand(o)).sort((a,b)=>d(a,you)-d(b,you))){if(left<=0||!bl.length)break;const m=bl.splice(0,sl.men);for(const u of m)shots.splice(shots.indexOf(u),1);left-=m.length;
+      places.push({kind:'room',pts:m.map((_,j)=>({...sl,x:sl.x-sl.ny*(j-(m.length-1)/2)*k/8,y:sl.y+sl.nx*(j-(m.length-1)/2)*k/8})),face:Math.atan2(sl.ny,sl.nx),home:sl,men:m})}
     // (4: the walk on your side, nearest you first, a place a stretch; 5: any left, the other tower tops, then the walk anywhere)
     for(const pts of bySec(take(wk,left)))put('walk',pts,Math.atan2(pts[0].s.ny,pts[0].s.nx),pts[0].s,shots);
     for(const T of tops.filter(T=>!ft.includes(T)).sort((a,b)=>d(a,you)-d(b,you))){if(left<=0)break;put('tower',take(T.slots,Math.min(left,X.tower)),this.aimOf(T),T,shots)}

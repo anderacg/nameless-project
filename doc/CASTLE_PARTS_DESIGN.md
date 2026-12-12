@@ -1,6 +1,6 @@
 # Castle parts: the check against the references, and the design for what is missing
 
-Status: **checked and designed** (2026-12-12; the owner, with six references: "Design and check the current all castes layout and components. Kindly incorporate these design in the castle designs and document them well."). **P1 is built** (2026-12-12; the owner: "Go with recommendations"): the walked town shows the ward walls and the moat (§3.1). The other waves are not built. §2 is what stands today, §3 is the design for each part that is missing or half there, §5 is the order to build it in.
+Status: **checked and designed** (2026-12-12; the owner, with six references: "Design and check the current all castes layout and components. Kindly incorporate these design in the castle designs and document them well."). **P1 is built** (2026-12-12; the owner: "Go with recommendations"): the walked town shows the ward walls and the moat (§3.1). **P2 is built** (2026-12-12): the wall's section, with the great wall's gallery (§3.2). The other waves are not built. §2 is what stands today, §3 is the design for each part that is missing or half there, §5 is the order to build it in.
 
 This document is the one place for a castle's **parts**. The two older designs keep their own subjects and point here:
 - `doc/CASTLE_LAYOUT_DESIGN.md`: where the wards, gates, towers and buildings go (the plans and their eighteen arrangements).
@@ -176,6 +176,16 @@ The walked town's layout reads the same pieces the map and the assault read.
 - Data: `CASTLE_PLANS.inner.rise` 4 px. A ward's own wall is drawn `rise` higher than its curtain (stone 22 to 26, great 26 to 30), its drums with it. A ring within a ring's inner ring and a city's citadel the same.
 - Rule: none new. The inner ward is already the garrison's second line (`FORTIFICATIONS_DESIGN.md` §11).
 
+**Built** (P2, 2026-12-12):
+- Data: `batter`, `mach` and `gallery` on `DEFENCES.wall` rows (stone `batter:[5,2]`; great `[7,3]`, `mach:[4,2]`, `gallery:[12,2]`); `mach` on the gatehouse `[3,2]`, the great gate `[4,2]` and the gate tower `[3,2]`; `mach:'wall'` (its wall's) on the corner and great towers; `turrets:[4,3,6]` on the great tower; `CASTLE_PLANS.inner.rise` 4. The cultures' styles (`engine/defmodels.js`): the League's batter `[4,2]`, Karn's `[8,3]`, none on the elves' or the Horde's, nor machicolations.
+- The rise: `world/defences.js` `Defences` takes a ward's `rise` (`new Defences(lay, wall, cul, rise)`, from `WardWall` and `WardLayout`); its wall rows come back that much higher (`Defences#up`), so every reader (the pictures, the watch, the stairs, the fight) has it with no change of its own.
+- Drawn: a wall tile (`gfx/scenedraw.js` `DefenceArt`) is its full tile up to the batter's height, its face over it set back by `out` on its country sides, its parapet and crest with it; the gallery's loops lit in its face between the slits. A tower's foot (`engine/defmodels.js` `batter`) a box or a drum `out` wider; its parapet on corbels with a dark band behind them (`top`, `corbels`); the great tower's turrets on its top tier's corners (`turrets`); a gatehouse's front and back out on corbels.
+- Doors first: a tower with a door on the ground has no battered foot (it would stand before the sill), and no corbel hangs over a landing's bay, cut up through the tower over a walk door (`tests/townwalls.js` D9 holds).
+- Not drawn yet: machicolations on round drums and roofed towers (Karn's drums, the League's towers), and turrets in the other cultures' looks (spires, horn posts): their recipes have no top to stand them on.
+- The pitch rule: `battle/ringworks.js` marks a gate with machicolations (`g.mach`), `battle/siegeworks.js` `pitchStep` uses `SIEGE_FIGHT.pitch.mach` over it.
+- The gallery (`CASTLE_LINES_LEVELS_DESIGN.md` §4): `RingWorks#galleries` (loops along the curtain's stretches, rooms behind them like a tower's slit's), `WallGarrison#place` puts a third of the shooters there on your side (`WALL_GARRISON.gallery` 1.5), unseen; they fall back with their stretch.
+- Tests: `tests/castleparts.js` (the rise, the rows by culture, the recipes' boxes), `tests/ringfight.js` (the pitch's reach, the gallery manned).
+
 ### 3.3 The gate: drawbridge, barbican, watergate
 
 **Drawbridge** (`parts-plan.png`, 2).
@@ -287,7 +297,7 @@ Five waves. Each is drawn and tested on its own; an earlier one does not need a 
 | Wave | What | Files it touches most | Fingerprints |
 |---|---|---|---|
 | P1 | **Built.** **The walked town matches the map**: ward walls, the citadel's wall, the moat and its bridge (§3.1) | `scene/maplayout.js`, `scene/battlements.js`, `gfx/scenedraw.js` | None expected: scenes are in no fingerprint |
-| P2 | **The wall's section**: batter, machicolations with the pitch rule, turrets, the inner wall's rise (§3.2) | `data/defences.js`, `engine/defmodels.js`, `gfx/scenedraw.js` `DefenceArt`, `battle/siegeworks.js` | World: none (the tests keep walls off). The pitch rule: the siege suites checked |
+| P2 | **Built.** **The wall's section**: batter, machicolations with the pitch rule, turrets, the inner wall's rise (§3.2) | `data/defences.js`, `engine/defmodels.js`, `gfx/scenedraw.js` `DefenceArt`, `battle/siegeworks.js` | World: none (the tests keep walls off). The pitch rule: the siege suites checked |
 | P3 | **Stairs**: the `up` flight with its landing and rail, the tower stair, stairs drawn on the map (§3.4) | `scene/battlements.js`, `data/scenes.js`, `world/townwalls.js` | None expected |
 | P4 | **The wards**: the court cleared, the slots filled, the motte, the ditch and bank; first, why five holdings have no plan (§3.5, §3.6, L4) | `world/castleplan.js`, `world/lots.js`, `data/castleplans.js`, `world/mapplan.js`, `gfx/worldterrain.js` | `worldprint` values that read lots move: re-recorded, each with its reason |
 | P5 | **The gate's outer works**: drawbridge, barbican, watergate, each with its rule (§3.3) | `world/mapplan.js`, `data/defences.js`, `engine/defmodels.js`, `battle/ringworks.js`, `world/siege.js`, `world/economy.js` | `worldprint` if a road or lot moves at a barbican; the siege suites |

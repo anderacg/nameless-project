@@ -674,7 +674,7 @@ class WardWall{
     if(TOWN_WALL.deck)this.towers.forEach((q,n)=>{for(const [a,b] of [[q.x&~1,q.y&~1],[q.x|1,q.y&~1],[q.x&~1,q.y|1],[q.x|1,q.y|1]]){const j=b*S+a;if(ring[j]||fore[j])this.block[j]=n+1}});
     const J=new Set();for(let i=0;i<S*S;i++){if(!ring[i]&&!fore[i])continue;const x=i%S,y=(i-x)/S,v=p.tile(x,y);if(ring[i]&&v>=0&&walkTile(v))shut.add(v);
       for(let b=y-1;b<=y+1;b++)for(let a=x-1;a<=x+1;a++)if(p.body(a,b))J.add(b*S+a)}
-    this.joins=[...J];this.shut=[...shut];Defences.cut(this);this.def=new Defences(this,this.wall,this.cul)}
+    this.joins=[...J];this.shut=[...shut];Defences.cut(this);this.def=new Defences(this,this.wall,this.cul,CASTLE_PLANS.inner.rise)}
   // (its line the curtain's own too: MapPlan#was, side; read by a fight on the ring)
   seal(){const F=this.of.full;for(let i=0;i<F.length;i++)if(this.full[i])F[i]=1}
   // (what a plan's readers ask of it, on its curtain's grid)

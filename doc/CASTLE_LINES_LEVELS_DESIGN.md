@@ -146,6 +146,7 @@ The third reading of "multi-layered": one wall with two rows of defenders.
 - A great wall gains a **gallery**: a passage inside its thickness, a row of arrow loops at half its height. `wall.great.gallery:[z, every]`, `[12,2]`: loops 12 px up, one every 2 tiles.
 - Rule: a great wall's stretch holds half again as many shooters (`WALL_GARRISON.gallery` 1.5). Those in the gallery cannot be reached by a ladder and do not fall with a thrown ladder; they are lost when the stretch is breached.
 - A look and one number. Wanted (the owner, 2026-12-12): built with the parts' wave P2.
+- **Built** (P2, 2026-12-12): the loops drawn in a great wall's face (`gfx/scenedraw.js`), `battle/ringworks.js` `RingWorks#galleries`, `battle/wallgarrison.js` (a third of the shooters on your side in it, unseen). Lost with the stretch: they fall back when it falls, as the walk's men do.
 
 ## 5. By culture
 

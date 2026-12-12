@@ -43,9 +43,10 @@ Kit.suite(({ok,info})=>{
    ok(on.length>0&&on.length+ins.length===them.length&&mine.every(u=>!w.within(u)&&!w.high(u.x,u.y)),'the defenders posted: '+on.length+' on the walk, '+ins.length+' inside the ring ('+(them.length-on.length-ins.length)+' elsewhere); your '+mine.length+' outside it');
    ok(on.every(u=>!u.s.mounted)&&mine.every(u=>!u.s.mounted)&&b.holds===true,'everyone on foot; the defenders hold their posts till roused');
    const u=on[0],fy=w.footOf(u),wy=a.world(u).y;ok(fy>wy&&fy<=wy+t.TILE/2+X.foot+1e-6&&!w.footOf(mine[0]),'a man on the walk stands in front of his wall\'s picture (his depth '+fy.toFixed(1)+', his ground '+wy.toFixed(1)+'); one on the ground by his own feet')}
+  // (those on its walk: a great wall's gallery's men stand inside it, not on it: RingWorks#galleries)
   // ---- a battlement (the owner, 2026-12-06: "make sure that the walls is allowed the units to be stacked or place on top like
   // archer shooting from above. Or is it a battlement"): its shooters behind the parapet, shooting from above; a tower's top
-  {const on=b.units.filter(u=>u.team!==0&&u.hp>0&&w.K[w.half(u.x,u.y)]===1),k=w.n*cs,row=p.def.wallRow({k:'wall'}),A=t.TownWall.art(h,ring),cr=A.filter(q=>q.crest),HL=t.HILL;
+  {const on=b.units.filter(u=>u.team!==0&&u.hp>0&&w.K[w.half(u.x,u.y)]===1&&!(u.slit&&u.slit.gallery)),k=w.n*cs,row=p.def.wallRow({k:'wall'}),A=t.TownWall.art(h,ring),cr=A.filter(q=>q.crest),HL=t.HILL;
    const sec=u=>w.secs[w.secOf[w.half(u.x,u.y)]],off=u=>{const i=w.half(u.x,u.y),s=sec(u),m=w.mid(i%S,(i/S)|0);return k/2-((u.x-m.x)*s.nx+(u.y-m.y)*s.ny)};
    ok(on.length>0&&on.every(u=>Math.abs(off(u)-X.edge*a.scale)<1e-6&&w.high(u.x,u.y)),'its shooters stand at the walk\'s outer edge, '+X.edge+' px of the map inside its face ('+on.length+')');
    const south=on.filter(u=>sec(u).side==='S'),behind=u=>{const q=a.world(u),f=w.footOf(u);return cr.some(c=>c.solid&&q.x>=c.x&&q.x<c.x+c.w&&c.foot-1>f&&c.foot-1<f+4)};
@@ -58,13 +59,13 @@ Kit.suite(({ok,info})=>{
    ok(tws.length>0&&tws.every(good),'a tower\'s top: a man on an open one drawn up by its own height, before its picture ('+open.length+' of '+tws.length+'; '+[...new Set(open.map(j=>w.towerAt(j).z))].join(', ')+' px); in a roofed one behind it, at the walk\'s height')}
   /* ---- a deck, not a ledge (the owner, 2026-12-06, with a board of a wall-walk: "the wall with battlement should be bigger"):
      the walk its wall's whole width, two half tiles deep, its shooters on the half at the parapet, the way past behind them */
-  {const fore=[],line=[];for(let j=0;j<S*S;j++)if(w.K[j]===1)(p.fore[j]?fore:line).push(j);const on=b.units.filter(u=>u.team!==0&&u.hp>0&&w.K[w.half(u.x,u.y)]===1),k=w.n*cs;
+  {const fore=[],line=[];for(let j=0;j<S*S;j++)if(w.K[j]===1)(p.fore[j]?fore:line).push(j);const on=b.units.filter(u=>u.team!==0&&u.hp>0&&w.K[w.half(u.x,u.y)]===1&&!(u.slit&&u.slit.gallery)),k=w.n*cs;
    const outer=u=>{const s=w.secs[w.secOf[w.half(u.x,u.y)]];return !w.high(u.x+s.nx*k,u.y+s.ny*k)},same=fore.every(j=>{const hj=p.host[j];return hj>=0&&p.ring[hj]&&p.tile(j%S,(j-j%S)/S)===p.tile(hj%S,(hj-hj%S)/S)&&w.secOf[j]===w.secOf[hj]});
    ok(fore.length>20&&same&&on.length>0&&on.every(outer),'a deck two half tiles deep: '+fore.length+' half tiles of its outer half raised with the '+line.length+' of its line, each its line\'s own stretch; its '+on.length+' shooters on the half at the parapet')}
   /* ---- the battlement's posts (the owner, 2026-12-06: "The battlement should have a snap position to let player choose and place
      unit"): places on the walk at its parapet, the defenders' shooters on them; an order onto the walk gives each man of yours
      one, the free ones nearest where you point, each group's own; any other order takes them off it */
-  {const PS=w.posts(),on=b.units.filter(u=>u.team!==0&&u.hp>0&&w.K[w.half(u.x,u.y)]===1),at=(u,q)=>Math.hypot(u.x-q.x,u.y-q.y)<1e-6,d=(q,o)=>Math.hypot(q.x-o.x,q.y-o.y);
+  {const PS=w.posts(),on=b.units.filter(u=>u.team!==0&&u.hp>0&&w.K[w.half(u.x,u.y)]===1&&!(u.slit&&u.slit.gallery)),at=(u,q)=>Math.hypot(u.x-q.x,u.y-q.y)<1e-6,d=(q,o)=>Math.hypot(q.x-o.x,q.y-o.y);
    ok(PS.length>40&&PS.length%X.perTile===0&&PS.every(q=>w.K[q.i]===1&&w.half(q.x,q.y)===q.i&&w.high(q.x,q.y))&&on.length>0&&on.every(u=>PS.some(q=>at(u,q))),'the battlement\'s posts: '+PS.length+' on its walk, '+X.perTile+' a half tile at its parapet; each of its '+on.length+' shooters on one');
    const mine=Object.keys(b.groups).filter(id=>b.groups[id].team===0&&t.grpUnits(id).length),g=mine.find(id=>b.groups[id].role==='arc')||mine[0],g2=mine.find(id=>id!==g),gr=b.groups[g],m=t.grpUnits(g);
    const was={ax:gr.ax,ay:gr.ay,face:gr.face,cf:gr.currentFacing,order:gr.order,s:m.map(u=>[u.sx,u.sy])},held=PS.find(q=>on.some(u=>at(u,q))),q=PS.filter(o=>w.free(o,[g])).sort((o,e)=>d(o,w.you)-d(e,w.you))[0];
@@ -102,6 +103,13 @@ Kit.suite(({ok,info})=>{
    const P2=F.pitch,g=w.gateBy(w.you,true),rp=w.ramPoint(g),crew=b.units.filter(u=>u.team===0&&u.hp>0&&!u.hero&&!u.s.range).slice(0,3),h0=crew.map(u=>u.hp);for(const u of crew){u.x=rp.x;u.y=rp.y}
    g.ramT=b.t;g.pitchCool=.001;w.pitchStep(.01);const h1=crew.map(u=>u.hp);w.pitchStep(.01);
    ok(w.ram&&!g.open&&crew.every((u,i)=>h1[i]<h0[i]&&u.hp===h1[i])&&g.pitchCool>=P2.every[0]-.02,'the ram at work: '+(w.kind==='stake'?'stones':'pitch')+' poured on its crew, every man of it hurt; then not for '+P2.every[0]+'-'+P2.every[1]+' s');
+   // (P2, doc/CASTLE_PARTS_DESIGN.md §3.2: over a gate with machicolations the pitch reaches SIEGE_FIGHT.pitch.mach.r px, past the plain r)
+   {const D=w.plan.def,row=D.row(D.at(g.of.x,g.of.y)),u=crew[0],d=(P2.r+P2.mach.r)/2*k;for(const c of crew){c.x=w.you.x;c.y=w.you.y}u.x=g.x+g.nx*d;u.y=g.y+g.ny*d;const hp=u.hp;g.ramT=b.t;g.pitchCool=.001;w.pitchStep(.01);
+    ok(g.mach===!!row.mach&&(g.mach?u.hp<hp:u.hp===hp),'its gate ('+row.id+') '+(g.mach?'machicolated: the pitch reaches a man '+Math.round(d/k)+' px out, past the plain '+P2.r:'without machicolations: none reaches a man '+Math.round(d/k)+' px out'))}
+   // (P2, doc/CASTLE_LINES_LEVELS_DESIGN.md §4: a great wall's gallery, loops along its stretches, bowmen in them on your side, unseen)
+   {const G=w.plan.def.wallRow({k:'wall'}).gallery,gl=w.galleries(),inG=(w.gar?w.gar.sq:[]).filter(q=>q.kind==='room'&&q.slit&&q.slit.gallery),men=inG.flatMap(q=>w.gar.live(q));
+    if(G)ok(gl.length>0&&gl.every(o=>w.stand(o)&&!o.T.tiles.length)&&men.length>0&&men.every(u=>u.residentHidden),'its great wall\'s gallery: '+gl.length+' loops along its stretches, '+men.length+' bowmen in those on your side, unseen');
+    else ok(!gl.length,'no gallery on a wall without one ('+w.kind+')')}
    for(const [u,[x,y]] of keep){u.x=x;u.y=y}
    const M=F.mantlet,clear=q=>![-6,M.back*k/2].some(d=>w.high(q.x+q.nx*d,q.y+q.ny*d)),m=w.mantlets.find(clear)||w.mantlets[0],u=me,ux=u.x,uy=u.y,wall={x:m.x-m.nx*100,y:m.y-m.ny*100,team:1},put=d=>{u.x=m.x+m.nx*d;u.y=m.y+m.ny*d};
    put(M.back*k/2);const cv=w.cover(u,wall),bk=w.cover(u,{x:u.x+m.nx*60,y:u.y+m.ny*60,team:1});put(-6);const fr=w.cover(u,wall);u.x=ux;u.y=uy;info(w.mantlets.filter(q=>!clear(q)).length+' of '+w.mantlets.length+' mantlets stand against the wall-walk\'s cells');
