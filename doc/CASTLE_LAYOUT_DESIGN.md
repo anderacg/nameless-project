@@ -60,7 +60,7 @@ These three are each kind's first arrangement, drawn in full. They are not the o
 
 - **Size:** 12 by 12 (today's rings: 13 by 13 to 20 by 19).
 - **Gate:** one timber gatehouse toward the road.
-- **Hall:** at the back, across from the gate, on a low mound (drawn; no height rule).
+- **Hall:** at the back, across from the gate, on a low mound (drawn; no height rule). The mound is not drawn yet: `doc/CASTLE_PARTS_DESIGN.md` §3.6.
 - **Towers:** 6: four corners and the gate's pair. The lookout is the back corner by the hall.
 - **Slots against the palisade:** forge, granary, brewhouse, two barracks, a stable.
 - **Court:** a drill yard with the well.
@@ -75,7 +75,7 @@ These three are each kind's first arrangement, drawn in full. They are not the o
 - **Postern:** a small door in the back wall, away from the gatehouse. No road, no gatehouse, shut in a siege.
 - **Towers:** 4 corners, the gate's pair, 3 drums, and one or two on each long side: about 13, evenly spaced.
 - **Outside:** the farm, lumber camp and quarry along the road before the gate.
-- **Later, with great walls:** a barbican before the gatehouse.
+- **Later, with great walls:** a barbican before the gatehouse. Designed, with the drawbridge and the watergate: `doc/CASTLE_PARTS_DESIGN.md` §3.3.
 
 ### A city: a walled town with its citadel at a corner (`plan-city.png`)
 
@@ -96,7 +96,7 @@ A slot takes what the holding already has. Nothing is added to the economy.
 |---|---|
 | Smithy, granary, brewhouse, workshop, market hall | The holding's own inner estates (`INNER`), as today |
 | Barracks, town houses | Its houses (`k:'house'`), as many as its people need |
-| Stable, chapel, guard house, stores | New small buildings with no estate behind them: a look only, like today's nooks. Empty until step 5 |
+| Stable, chapel, guard house, stores | New small buildings with no estate behind them: a look only, like today's nooks. Empty until step 5. Still empty (checked 2026-12-12); their models, places and who gets them: `doc/CASTLE_PARTS_DESIGN.md` §3.5 |
 | Well, cart, crates | Today's nooks, in the court |
 
 A holding with more houses than slots puts the rest outside the gate, along the road. A holding with fewer leaves slots empty.
@@ -363,3 +363,17 @@ All five are answered (the owner, 2026-12-07: "Yes, go with your recommendations
 3. **The keep's size.** Recommended: a castle's keep grows from 4 to 6 tiles wide so it stands over the towers. The other choice is to keep 4 and lower the towers.
 4. **The citadel's place.** Recommended: at a back corner in its own ward. The other choice is the middle of the city, as today.
 5. **Which arrangements first.** **Answered** (the owner, 2026-12-07: "All, I love them all!"): all eighteen are built. Their order within steps 5 and 6: after A, the Spur and the Water castle, the Ringwork and the Horde ring, and the River town, since most holdings stand by water or rock (water lies in the plan's square at 35 of the 49 holdings of seed 1); then the rest, a row at a time.
+
+## 10. The check against the references (2026-12-12)
+
+The owner, with six pictures of real castles and their parts: "Design and check the current all castes layout and components. Kindly incorporate these design in the castle designs and document them well." The check and the design that came of it are in `doc/CASTLE_PARTS_DESIGN.md`. What it found about the layouts (its §2.1), on seed 1's 19 walled holdings:
+
+- **What holds:** one gatehouse and a postern (14 of 19 have a postern), towers at even spacing, the keep's ward with its own wall on the map, a moat round 7 of the 14 stone rings, the works outside.
+- **L1. The walked town is behind the map:** it has no inner ward wall, no citadel wall and no moat. Its design: §3.1 there.
+- **L2, L3. The wards are not courts, and they are thin:** grass and woods inside the curtain; the slots of §3 above for a stable, chapel, guard house and stores were never filled. Its design: §3.5 there.
+- **L4. Five holdings have no plan** (Highmoor, Brinewatch, Karn Hold, Saltmere, Elderglen) and keep their fitted rings. Why each was refused is to be measured first in that design's wave P4.
+- **L5. Six of the eighteen arrangements appear** on seed 1: castle A (4) and C (3), fort A (3), C and F, city A (2). No motte and bailey, shell on a mound, spur or water castle.
+- **L6. The inner curtain is as high as the outer one.** Its design: §3.2 there.
+- **L7. Stairs stand against north walls only.** Its design: §3.4 there.
+
+That document also designs the parts no plan here has: the batter, machicolations and turrets, the drawbridge, barbican and watergate, the motte, and a fort's ditch and bank. Its build order is its own (waves P1 to P5), after the steps of §7.
