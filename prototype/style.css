@@ -1186,9 +1186,10 @@ body:has(.overlay:not([hidden])) .discover{visibility:hidden}
 @container (max-height:520px){.afig img,.afig.wpn img{height:72px}.apip{width:38px;height:46px}.apip img{height:28px}.astats small{display:none}.aladder{margin-top:var(--sp-2)}}
 /* ---- the upgrade climb (ui/town.js climbCard): a group's path as pedestals climbing like stairs (--lv the step: its pedestal
    --h0 + --lv × --dh high); stone, then gold at the top with light behind; little stairs between, gold chevrons pulsing up them; the
-   top's men, when ready, with the kit card's sparks and sheen (.asp, .afig-in::after). Reduced motion: still */
+   top's men, when ready, with the kit card's sparks and sheen (.asp, .afig-in::after). Every man at his picture's own size, the sprite's
+   scale (the owner, 2026-12-12: "Keep the sprite scale"), never stretched. Reduced motion: still */
 .climbs{gap:var(--sp-2)}
-.climb{--glow:#e8b94a;--h0:30px;--dh:20px;--man:58px;position:relative;overflow:hidden;border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-2) var(--sp-3);
+.climb{--glow:#e8b94a;--h0:30px;--dh:20px;position:relative;overflow:hidden;border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-2) var(--sp-3);
   background:linear-gradient(180deg,rgba(0,0,0,0) 55%,rgba(0,0,0,.28)),radial-gradient(70% 85% at 88% 30%,rgba(232,185,74,.16),transparent 70%),var(--panel-2)}
 .climb.ready{border-color:color-mix(in srgb,var(--glow) 60%,transparent);box-shadow:inset 0 0 18px rgba(232,185,74,.18)}
 .climb-head{display:flex;justify-content:space-between;align-items:baseline;gap:var(--sp-2);flex-wrap:wrap}.climb-head small{color:var(--muted);font-size:var(--fs-xs)}
@@ -1196,7 +1197,7 @@ body:has(.overlay:not([hidden])) .discover{visibility:hidden}
 .cstep{position:relative;display:flex;align-items:flex-end;flex:none}
 .cpick{display:flex;flex-direction:column;align-items:center;min-width:92px}
 .cman{position:relative;padding:0 6px;margin:0 0 -3px;border:0;background:none;cursor:pointer;line-height:0;z-index:1}
-.cman img{image-rendering:pixelated;height:calc(var(--man) + var(--lv)*6px);width:auto}
+.cman img{image-rendering:pixelated;display:block}
 .cman.shiny .afig-in{filter:drop-shadow(0 0 6px var(--glow))}
 .cped{align-self:stretch;height:calc(var(--h0) + var(--lv)*var(--dh));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:8px 6px 2px;
   border:1px solid #2a2724;border-top-color:#b9b5ab;color:#f3efe6;text-shadow:0 1px 0 #000;line-height:1.1;text-align:center;
@@ -1223,7 +1224,7 @@ body:has(.overlay:not([hidden])) .discover{visibility:hidden}
 .climb-foot{display:flex;justify-content:flex-end;align-items:center;gap:var(--sp-1);flex-wrap:wrap;margin-top:var(--sp-2)}
 .climb-foot .btn.primary{border-color:var(--glow);box-shadow:0 0 8px rgba(232,185,74,.35)}
 @media (prefers-reduced-motion:reduce){.climb *{animation:none!important}}
-@container (max-height:520px){.climb{--h0:26px;--dh:14px;--man:46px;padding:var(--sp-1) var(--sp-2)}.climb-stage{padding-top:var(--sp-1)}.cpick{min-width:84px}.climb-foot{margin-top:var(--sp-1)}}
+@container (max-height:520px){.climb{--h0:26px;--dh:14px;padding:var(--sp-1) var(--sp-2)}.climb-stage{padding-top:var(--sp-1)}.cpick{min-width:84px}.climb-foot{margin-top:var(--sp-1)}}
 /* ---------- 8c. full map ---------- */
 /* map.js: a plain window (its header with the zoom on the right, the map beside its legend from edge to edge, its bottom bar);
    the map scrolls in its view, centred while it is smaller; its picture is scaled up without smoothing; the marks lie over it,
