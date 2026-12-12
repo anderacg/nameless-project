@@ -16,6 +16,12 @@ const sceneAt=(S,tx,ty)=>tx<0||ty<0||tx>=S.W||ty>=S.H?S_SOLID:S.tiles[ty*S.W+tx]
 const sceneOpen=(S,tx,ty)=>{const v=sceneAt(S,tx,ty);return v===S_GROUND||v===S_PATH||v===S_PIER};
 // can something stand at pixel (x, y)? its feet are a small box
 const sceneFree=(S,x,y)=>[[-4,0],[4,0],[-4,-3],[4,-3]].every(([dx,dy])=>sceneOpen(S,Math.floor((x+dx)/TILE),Math.floor((y+dy)/TILE)));
+/* (from tile (ax, ay) to the tile beside it (bx, by): a step of the land more than SCENE_LIFT.climb px between their middles is no way
+   on foot, but from street to street, or a pier, the road's own ramp (doc/CASTLE_LINES_LEVELS_DESIGN.md §3.3: scene/maplayout.js MapLayout#liftOf)) */
+const sceneEdge=(S,ax,ay,bx,by)=>{const L=S.lay;if(!L)return true;const a=sceneAt(S,ax,ay),b=sceneAt(S,bx,by);if((a===S_PATH||a===S_PIER)&&(b===S_PATH||b===S_PIER))return true;
+  return Math.abs(L.liftOf(ax,ay)-L.liftOf(bx,by))<=SCENE_LIFT.climb};
+// (how far up a point of a scene is drawn: its land's height there, scene/maplayout.js)
+const sceneLift=(S,x,y)=>S&&S.lay?S.lay.liftAt(x,y):0;
 const TALK_R=20;// (you run and its folk stroll at the one ladder's gaits, on a scene's scale: core/speed.js Speed.scene; Shift: a sprint)
 
 /* in and out */
@@ -44,7 +50,7 @@ function backToScene(){if(!G.scene)return;if(G.town)G.town.inScene=false;G.mode=
 function scenePath(S,fx,fy,tx,ty){
   if(!sceneOpen(S,tx,ty))return null;const W=S.W,prev=new Int32Array(W*S.H).fill(-1),q=[fy*W+fx];prev[fy*W+fx]=fy*W+fx;
   for(let h=0;h<q.length;h++){const i=q[h];if(i===ty*W+tx)break;const x=i%W,y=(i/W)|0;
-    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,j=ny*W+nx;if(sceneOpen(S,nx,ny)&&prev[j]<0){prev[j]=i;q.push(j)}}}
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,j=ny*W+nx;if(sceneOpen(S,nx,ny)&&prev[j]<0&&sceneEdge(S,x,y,nx,ny)){prev[j]=i;q.push(j)}}}
   if(prev[ty*W+tx]<0)return null;const out=[];for(let i=ty*W+tx;i!==fy*W+fx;i=prev[i])out.push({x:(i%W+.5)*TILE,y:((i/W|0)+1)*TILE-3});return out.reverse();
 }
 // the nearest open tile to a pixel
@@ -52,7 +58,8 @@ function sceneNearOpen(S,x,y){const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);
 // step o toward (x, y) by up to d pixels, sliding along walls; true if it moved
 function sceneStep(S,o,x,y,d){
   const dx=x-o.x,dy=y-o.y,l=Math.hypot(dx,dy);if(l<.5)return false;const k=Math.min(1,d/l),nx=o.x+dx*k,ny=o.y+dy*k;let moved=false;
-  if(sceneFree(S,nx,o.y)){o.x=nx;moved=true}if(sceneFree(S,o.x,ny)){o.y=ny;moved=true}if(Math.abs(dx)>.3)o.dir=dx>0?1:-1;return moved;
+  const T=TILE,way=(x,y)=>{const ax=Math.floor(o.x/T),ay=Math.floor((o.y-1)/T),bx=Math.floor(x/T),by=Math.floor((y-1)/T);return ax===bx&&ay===by||sceneEdge(S,ax,ay,bx,by)};// (up or down the land's steps only by a way: sceneEdge)
+  if(sceneFree(S,nx,o.y)&&way(nx,o.y)){o.x=nx;moved=true}if(sceneFree(S,o.x,ny)&&way(o.x,ny)){o.y=ny;moved=true}if(Math.abs(dx)>.3)o.dir=dx>0?1:-1;return moved;
 }
 
 /* people */
@@ -106,17 +113,17 @@ function updateScene(dt){
 }
 // a click: walk there, or to someone and talk to them
 function sceneClick(sx,sy){
-  const S=G.scene;if(!S)return;const c=sceneCam(S),x=c.x+sx/SCENE_ZOOM,y=c.y+sy/SCENE_ZOOM;
+  const S=G.scene;if(!S)return;const c=sceneCam(S),x=c.x+sx/SCENE_ZOOM,y0=c.y+sy/SCENE_ZOOM;let y=y0;for(let k=0;k<4;k++)y=y0+sceneLift(S,x,y);// (the ground under the tap: drawn up by its land's height)
   const who=[...S.npcs,...S.folk].find(n=>Math.hypot(n.x-x,n.y-(y+6))<10);
   // (up its walls, onto them, or down and on: scene/battlements.js)
-  if(S.p.on?WallWalk.click(S,x,y,who):!who&&WallWalk.click(S,x,y,null))return;S.p.go=null;
+  if(S.p.on?WallWalk.click(S,x,y0,who,y):!who&&WallWalk.click(S,x,y0,null,y))return;S.p.go=null;
   if(who&&Math.hypot(who.x-S.p.x,who.y-S.p.y)<TALK_R)return sceneTalk(who);
   const to=sceneNearOpen(S,who?who.x:x,who?who.y-2:y);if(!to)return;
   S.p.path=scenePath(S,Math.floor(S.p.x/TILE),Math.floor(S.p.y/TILE),to[0],to[1]);S.p.goal=who||null;
 }
 // the camera: centred on you, kept inside the map
 function sceneCam(S){const vw=VW/SCENE_ZOOM,vh=VH/SCENE_ZOOM,mw=S.W*TILE,mh=S.H*TILE;
-  return{x:Math.round(mw<=vw?(mw-vw)/2:clamp(S.p.x-vw/2,0,mw-vw)),y:Math.round(mh<=vh?(mh-vh)/2:clamp(S.p.y-vh/2,0,mh-vh))}}
+  return{x:Math.round(mw<=vw?(mw-vw)/2:clamp(S.p.x-vw/2,0,mw-vw)),y:Math.round(mh<=vh?(mh-vh)/2:clamp(S.p.y-(S.p.on?0:sceneLift(S,S.p.x,S.p.y))-vh/2,-(S.cvTop||0),mh-vh))}}
 
 function sceneAct(a){
   if(a==='scene-enter'){const t=G.town&&G.town.ref;if(t)enterScene(t);return true}

@@ -1,6 +1,6 @@
 # Castle lines and levels: walls in layers, castles on heights
 
-Status: **T3 built** (levels in the land, 2026-12-12; §3.6); **T1 built** (lines on the map, 2026-12-12; §2.6); **T2 built** (lines in the fight: §2.7); T4 and T5 designed, not built (2026-12-12; the owner, after the parts' design: "Can we also have a design for multi-layered walls? And multi-layer height castle?").
+Status: **T3 built** (levels in the land, 2026-12-12; §3.6); **T1 built** (lines on the map, 2026-12-12; §2.6); **T2 built** (lines in the fight: §2.7); **T4 built** (levels walked and fought, 2026-12-12; §3.7); T5 designed, not built (2026-12-12; the owner, after the parts' design: "Can we also have a design for multi-layered walls? And multi-layer height castle?").
 
 **The owner's answers** (2026-12-12): the reading is right (1: "Yes"); how common, as recommended (2); the land is not reshaped round a castle: "No, instead the holding or castles should find the best spots. Or world generation should have that kind of layer" (3, so §3 sites castles on land that already steps, and the generator makes such land); the wall in two storeys is wanted (4: "Yes", built with the parts' P2); the order as recommended (5: the parts' P1 and P2, then T3, then T1).
 
@@ -157,7 +157,7 @@ It applies to every arrangement with two wards or more: the corner keep (A), the
 - **Tiered hills, in the generator's relief** (`GEN_TIERS`, first numbers `{every:900,r:[5,8],steps:[2,3],rise:[1,2],flat:.6}`): about one a 900 open tiles, 5 to 8 tiles across, 2 or 3 benches each 1 or 2 levels high, their tops flat. Made with the land, before the water and the places (seeded streams only), so rivers, roads and holdings all find them as they are.
 - **Siting** (rules 1 to 4): `placeCover` gains its tiers (`placeTiers`); `CastlePlan`'s fit its `high`, `step` and `spread` terms.
 - **On the map.** The land's faces are drawn by the tile painter as any step. Where a step lies under a ward's wall its face is a revetment: courses of the wall's own stone (the painter asks `TownWall`). The wall on top rides its lift, as today.
-- **In the walked town.** Each tile takes its land's level (`S.up`, 8 px a level over the gate's). Ground, folk and buildings are drawn that much higher; a step's south face shows earth, or the revetment under a wall. Height changes only where the land's road eases it.
+- **In the walked town.** Each point takes its land's level (`SCENE_LIFT`, 8 px a level over the gate's; as built, §3.7). Ground, folk and buildings are drawn that much higher; a step's south face shows earth, or the revetment under a wall. Height changes only where the land's road eases it.
 - **In the assault.** The ground is the map's own, so the steps are there. Two rules are added (§3.4).
 
 ### 3.4 In a siege
@@ -181,8 +181,20 @@ A line that is also a level higher is the strongest thing this design makes: the
 - **Revetments** (`world/townwalls.js` `TownWall.revets`; `gfx/tileground.js` face kind 4; `gfx/tileatlas.js`; `WORLD_TERRAIN.face.revet`). Under a stone ring's curtain and its wards' walls, and the tiles beside them, a face of the land is drawn as dressed stone: courses 4 px tall of blocks 9 wide, offset every other course. Its colour is the land's rock mixed toward grey (`stone`, `mix` .45), not the wall's own: the atlas paints a face by its ground. Palisades (stakes, logs) get none.
 - **On seed 1**, of 11 castles and forts with a plan, three stand on a tiered hill (Dunrak, Frosthelm, Coldmarch), each keep's ward over its ring's mean. Against the build before: Brinewatch gains a plan (castle D, on 2 tiers); Gullhaven and Silverbough lose theirs (a hill beside each turns its roads so no plan's works keep clear) and stand as a ring with no plan, as Highmoor did already. Plans elsewhere differ as the land does.
 - **The garrison** (`battle/ringworks.js` `RingWorks#lowAt`, `battle/wallgarrison.js` `block`): a block laid by a stair's foot (the reserve, a gate's line) stands on the ground, never on the walk. It stood partly on a cut corner's walk at Saltmere on this world (`openAt` takes a raised cell for open ground).
-- Not yet: the walked town's heights and ramps, and the ladder and reach rules (T4).
+- The walked town's heights and ramps, and the ladder and reach rules: T4, §3.7.
 - `tests/castlelevels.js`.
+
+### 3.7 Built (T4, 2026-12-12)
+
+- **The ladder rule** (`battle/siegeworks.js` `SIEGE_FIGHT.ladder.level` 2, `sheer` 2; `battle/ringworks.js` `RingWorks#rise`, `ladAt`). A ladder's rise is the levels of land from the wall's foot outside up to the ground its wall stands on (`g0`, the ground before the wall was raised). It takes `raise` and 2 s more a level to raise. A place with a rise of 2 or more takes none. Where no place on a line takes one, the ram is brought instead (once smashed, not again). Seed 1's rings: every ladder place has rise 0.
+- **The reach rule** (`RING_FIGHT.high:{reach:.08,most:3}`; `RingWorks#down`; `battle/actors.js`). In a ring fight a shooter's reach is 1 + .08 times the levels he stands over his target (the fight's levels, its walls included), 3 at most; none shooting up. It adds to `HILL.range` (.075 a level of a shooter's own ground, as before). Measured: 2 levels down, 1.16.
+- **The walked town's heights** (`data/scenes.js` `SCENE_LIFT`; `scene/maplayout.js` `MapLayout#liftAt`, `liftOf`, `liftGrid`; `HoldingPlan` stays flat). The map's own land (`landHeight`), 8 px a level over the gate's, sampled every 4 px and read between, so it is a slope, not tile steps. Seed 1: Karn Hold runs from .6 levels under its gate to 3.6 over it.
+- **Drawn** (`gfx/scenedraw.js` `sceneLand`). The flat painting is moved up a column at a time, nearer over further, onto a canvas taller by its highest lift (`S.cvTop`). Ground facing you is darker by its slope (`face.slope` .22). Where the land drops toward you more than 2 px, its face shows: earth a shade darker, or, under a stone wall and the tiles by it, a revetment in courses like the map's. Buildings, props, folk, sentries, names and lights stand at the height of the land under their feet. Baking Karn Hold costs about 115 ms more (248 against 132, warm, in the test browser).
+- **Walked** (`scene/scene.js` `sceneEdge`, `sceneLift`; `scenePath`, `sceneStep`, `sceneClick`, `sceneCam`). A rise of more than 5 px (`climb`) between two tiles' middles is no way on foot, except street to street or onto a pier: the street is the ramp. A tap finds the ground under the point drawn. Seed 1, Karn Hold: 339 of its 348 walk tiles reached from the gate (the rest on a shelf no street climbs); walking to its highest yard you go up 1.7 levels, 1.7 px a frame at most.
+- **The walls** (`scene/battlements.js` `WallWalk#lift`). The walk is raised by its wall's ground; each stair by its head's walk, so the two meet (its foot at most 5.1 px off the land, 42 stairs at 19 holdings). A stair stands on one level (its tiles, its foot and the row below within `climb`), and shutting its ground cuts no tile off (`flat`, `cuts`). `WallWalk.reach` follows the land's steps.
+- **Karn Hold has no stairs** since T3 moved it: rock fills the ground under every level run of its north walls. `tests/battlements.js` now names it instead of failing.
+- Fingerprints held: `worldprint` seed 1; `actorrules`, `attackrules`, `battlecommands`, `battleresolution`, `battlesetup`, `aishare`; `rts` seeds 1, 2, 44.
+- `tests/castlelevels.js` (the walked town), `tests/linesfight.js` (the two rules), `tests/battlements.js`.
 
 ## 4. A wall in two storeys
 
@@ -211,7 +223,7 @@ After the parts' waves P1 (the walked town reads ward walls) and P2 (the inner w
 | T1 | **Lines on the map.** The refactor (`WardWall` to `WallLine`, pieces the same on today's 19 rings), then the outer line's pieces, the lists, gates out of line, castle G. **Built** (§2.6) | `worldprint` where castle G is chosen and lots move: re-recorded with reasons. None from the refactor. **None on seed 1**: world 1 has no G |
 | T2 | **Lines in the fight.** The garrison line by line, shooting over, no shelter on a taken line, the ram in the lists; the walked town draws every line. **Built** (§2.7) | The siege suites; battle fingerprints checked |
 | T3 | **Levels in the land.** Tiered hills in the relief, the siting's tiers, the fit's `high`, `step` and `spread`, the revetments drawn. **Built** (§3.6) | `worldprint`: the land, the places and roads move with the tiered hills. Re-recorded, each with its reason |
-| T4 | **Levels walked and fought.** The walked town's heights and ramps; the ladder and reach rules | The siege suites; battle fingerprints checked |
+| T4 | **Levels walked and fought.** The walked town's heights and ramps; the ladder and reach rules. **Built** (§3.7) | The siege suites; battle fingerprints checked: all held |
 | T5 | **The rest.** City G and fort G, "Raise an outer wall" | `worldprint` where they are chosen |
 
 The order (the owner, 2026-12-12: "Go with recommendations"): the parts' P1 and P2 (with the gallery), then **T3**, then T1.

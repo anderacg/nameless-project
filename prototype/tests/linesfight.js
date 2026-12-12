@@ -36,6 +36,17 @@ Kit.suite(({ok,info})=>{
   w.aim=null;{const m=w.mark();ok(m&&!m.ward,'your engines on its curtain while it stands')}
   {const a=b.units.find(u=>u.team!==0&&live(u)&&u.s.range&&lineOf(u)===w.wards.indexOf(M)),s=w.secs.find(s=>!s.ward&&!s.down);
    ok(a&&s&&!t.terrainBlocksView(a,{x:s.x,y:s.y}),'a shooter on its main line sees over its curtain to its walk (nothing between them stops a shot)')}
+  // ---- levels (§3.4, step T4): a ladder against a wall on a revetment, slower to raise a level, none at sheer levels; shooting down
+  {const D=t.SIEGE_FIGHT.ladder,l=w.lad.find(l=>!l.ward),ok0=w.lad.every(l=>l.rise!=null&&l.rise<D.sheer);
+   ok(l&&ok0,'every ladder of yours stands against a wall under '+D.sheer+' levels over its foot (rises '+w.lad.map(l=>l.rise).join(', ')+')');
+   if(l){const old=[],was=w.sheer,lift=n=>w.cells(l.hx,l.hy,c=>{old.push([c,w.g0[c]]);w.g0[c]+=n}),back=()=>{for(const [c,v] of old.reverse())w.g0[c]=v;old.length=0};
+    lift(D.sheer);const no=w.ladAt(l.i,l.q),sh=w.sheer;back();w.sheer=was;const r0=w.rise(l);lift(1);const one=w.ladAt(l.i,l.q);back();w.sheer=was;
+    ok(no===null&&sh&&one&&one.rise===r0+1,'its wall raised '+D.sheer+' levels over its foot, no ladder stands against it; one level, one does (rise '+(one&&one.rise)+')');
+    const u=b.units.find(u=>u.team===0&&live(u)&&!u.s.range&&!u.hero),k=w.k,at=u&&{x:u.x,y:u.y};
+    if(u){l.up=false;l.raise=0;const rs=l.rise;l.rise=1;u.x=l.x+l.nx*D.foot*k*.5;u.y=l.y+l.ny*D.foot*k*.5;let s0=0;for(;s0<30&&!l.up;s0+=.1)w.ladderStep(.1);l.rise=rs;u.x=at.x;u.y=at.y;
+     ok(l.up&&Math.abs(s0-(D.raise+D.level))<.25,'thrown down against a wall a level over its foot, it is raised again in '+s0.toFixed(1)+' s ('+D.raise+' s and '+D.level+' s a level)')}}}
+  {const H=t.RING_FIGHT.high,T2=b.terrain,lv=u=>T2.lvl[t.tIx(T2,u.x,u.y)],a=b.units.find(u=>u.team!==0&&live(u)&&u.s.range&&w.high(u.x,u.y)),e=b.units.find(u=>u.team===0&&live(u)&&!w.high(u.x,u.y)),n=a&&e?lv(a)-lv(e):0;
+   ok(a&&e&&n>0&&Math.abs(w.down(a,e)-(1+H.reach*Math.min(n,H.most)))<1e-9&&w.down(e,a)===1,'shooting down: a man on its walls '+n+' levels over one of yours reaches '+(a&&e?w.down(a,e).toFixed(2):'-')+' times as far ('+H.reach+' a level, '+H.most+' at most); shooting up, no more')}
   // ---- its curtain broken: its gate rammed, every stretch and tower of it down (its men have nowhere on it to fall back to)
   const was=new Set(W.sq.filter(q=>q.pts&&!q.inWard&&W.live(q).length));
   {const g=W.gates[0];w.breach(g);for(const s of w.secs)if(!s.ward)w.collapse(s);run(X.ward.shut+3);

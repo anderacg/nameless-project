@@ -13,21 +13,25 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,X=t.BATTLEMENTS,on0=X.on,TL=t.TILE
   const walled=t.TOWNS.filter(z=>t.wallOf(z)>0),open=t.TOWNS.filter(z=>t.wallOf(z)===0);
   // ---- its stairs
   const most={};{const bad=[];let n=0;
-   for(const z of walled){const S=walk(z),w=S.walls;if(!w||!w.stairs.length){bad.push(z.name+' none');continue}n+=w.stairs.length;most[z.name]=w.stairs.filter(c=>!w.beats[c.b].ward).length;
+   // (none only where rock fills the ground under every level run of its curtain's and wards' north stretches: Karn Hold on world 1, since T3)
+   // (rock: no level run of it has open ground inside within 3 tiles below it for a stair and its foot, X.len+1 tiles)
+   const rock=S=>{const r=t.TownWall.of(t.townBy(S.ref)),w=new t.WallWalk(S,t.townBy(S.ref),r),L=S.lay;return w.beats.every((B,b)=>{const cols=new Set();for(let v=0;v<=B.len;v+=TL/2){const q=w.pos(b,v),tx=Math.floor(q.x/TL),ty=Math.floor(q.y/TL);if(q.hid||Math.abs(q.ty)>.01)continue;
+     for(let d=1;d<=3;d++){const a=t.sceneAt(S,tx,ty+d);if((a===t.S_GROUND||a===t.S_PATH)&&L.inside(tx,ty+d)){cols.add(tx);break}}}return cols.size<=X.len})},bare=[];
+   for(const z of walled){const S=walk(z),w=S.walls;if(!w||!w.stairs.length){if(rock(S))bare.push(z.name);else bad.push(z.name+' none');continue}n+=w.stairs.length;most[z.name]=w.stairs.filter(c=>!w.beats[c.b].ward).length;
     const sx=Math.floor(S.start.x/TL),sy=Math.floor((S.start.y-1)/TL);
     for(const c of w.stairs){const fx=Math.floor(c.foot.x/TL),fy=Math.floor((c.foot.y-1)/TL);
      if(!(fx===sx&&fy===sy)&&!t.scenePath(S,sx,sy,fx,fy))bad.push(z.name+' foot out of reach');
      if(c.span.some(i=>S.tiles[i]!==t.S_SOLID))bad.push(z.name+' its ground open');
      if(S.blds.some(b=>b.door&&c.span.includes(b.door[1]*S.W+b.door[0])))bad.push(z.name+' on a door');
-     if(!(c.z>0&&Math.abs(w.pos(c.b,c.s).z-c.z)<1))bad.push(z.name+' head not at the walk ('+c.z+')')}
+     if(!(c.z>0&&Math.abs(w.pos(c.b,c.s).z-c.z-(c.lf||0))<1))bad.push(z.name+' head not at the walk ('+c.z+')')}
     {const cnt=a=>a.reduce((n,v)=>n+v,0),was=cnt(t.WallWalk.reach({...S,tiles:S.lay.tiles})),now=cnt(t.WallWalk.reach(S)),shut=w.stairs.reduce((n,c)=>n+c.span.length,0);if(now!==was-shut)bad.push(z.name+' cuts off '+(was-shut-now)+' tiles')}
     if(S.npcs.concat(S.folk).some(o=>w.stairs.some(c=>c.span.includes(Math.floor((o.y-1)/TL)*S.W+Math.floor(o.x/TL)))))bad.push(z.name+' someone on its stair')}
-   ok(!bad.length,'every walled holding has stairs up its walls ('+n+' at '+walled.length+'), each foot reached from the gate, its ground its own and nothing cut off by it, at the walk’s height'+(bad.length?': '+bad.slice(0,5).join('; '):''))}
+   ok(!bad.length,'every walled holding has stairs up its walls ('+n+' at '+walled.length+'), each foot reached from the gate, its ground its own and nothing cut off by it, at the walk’s height'+(bare.length?' (none at '+bare.join(', ')+': rock under its walls)':'')+(bad.length?': '+bad.slice(0,5).join('; '):''))}
   {const z=open[0];ok(!z||!walk(z).walls,'none where there are no walls'+(z?' ('+z.name+')':''))}
   // ---- up, along, down (the holding with the most stairs)
-  const z=walled.slice().sort((a,b)=>(most[b.name]||0)-(most[a.name]||0))[0],S=walk(z),w=S.walls,p=S.p,c=w.stairs[0];
+  const z=walled.filter(q=>most[q.name]&&walk(q).walls.beats.some(B=>B.hid.some(Boolean))).sort((a,b)=>(most[b.name]||0)-(most[a.name]||0))[0],S=walk(z),w=S.walls,p=S.p,c=w.stairs[0];
   p.x=c.foot.x;p.y=c.foot.y;const pr=t.WallWalk.prompt(S);
-  ok(pr&&pr.k==='up'&&pr.st===c,'at a stair’s foot: E climbs it ('+t.WallWalk.label(pr||{k:'up'})+')');
+  ok(pr&&pr.k==='up'&&pr.st===c,'at a stair’s foot: E climbs it ('+t.WallWalk.label(pr||{k:'up'})+', at '+z.name+': the most stairs of a ring with towers)');
   S.esc=[{esc:true,type:'footman',x:p.x-12,y:p.y,dir:1,t:0,moving:false,ph:0}];const esc0=(S.esc||[]).map(e=>e.x+','+e.y).join();t.sceneUse();ok(p.on&&p.on.k==='climb','E: you climb');
   run(X.climb*.5);const mid=p.z;run(X.climb);const h=w.pos(c.b,c.s);
   ok(mid>0&&p.on&&p.on.k==='walk'&&p.on.b===c.b&&Math.abs(p.x-h.x)<1&&Math.abs(p.y-p.z-(h.y-h.z))<1,'half way up you are on its steps ('+Math.round(mid)+' px up), then on the walk at its height ('+Math.round(h.z)+' px)');

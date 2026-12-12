@@ -28,6 +28,15 @@ class MapLayout extends HoldingPlan{
   static of(t){const p=MapPlan.of(t),k=MapLayout.key(t);if(!p.town||p.town.key!==k){p.town=new MapLayout(t,p);p.town.key=k}return p.town}
   // (does the tile stand in water: its plan's)
   wet(x,y){return this.plan.wet(x+this.dx,y+this.dy)}
+  /* (the land's heights (SCENE_LIFT; doc/CASTLE_LINES_LEVELS_DESIGN.md §3.3): how far up a point of it (px) is drawn, px a level of the
+     map's land over its gate's, kept on a grid grid px apart and read between; null on flat ground. liftOf: a tile's middle's, kept) */
+  liftAt(x,y){const F=this.lifts===undefined?(this.lifts=this.liftGrid()):this.lifts;if(!F)return 0;const n=F.n,fx=clamp(x/SCENE_LIFT.grid,0,n-1.001),fy=clamp(y/SCENE_LIFT.grid,0,n-1.001),i=fx|0,j=fy|0,u=fx-i,v=fy-j,a=F.v,k=j*n+i;
+    return a[k]*(1-u)*(1-v)+a[k+1]*u*(1-v)+a[k+n]*(1-u)*v+a[k+n+1]*u*v}
+  liftOf(x,y){if(x<0||y<0||x>=this.S||y>=this.S)return 0;if(!this.tileLift){const S=this.S,T=TILE,o=this.tileLift=new Float32Array(S*S);for(let j=0;j<S;j++)for(let i=0;i<S;i++)o[j*S+i]=this.liftAt((i+.5)*T,(j+.5)*T)}return this.tileLift[y*this.S+x]}
+  // (a point of it on the map's land: px x, y of it half as many of the map's, from its corner's; the lab's px twice the map's, worldgen.js landHeight)
+  liftGrid(){const X=SCENE_LIFT;if(!X.on||typeof landHeight!=='function'||typeof WM==='undefined'||!WM)return null;const hf=landHeight(WM),p=this.plan,g=X.grid,n=Math.ceil(this.S*TILE/g)+1,v=new Float32Array(n*n),
+      ox=(2*p.ox+this.dx)*TILE/2,oy=(2*p.oy+this.dy)*TILE/2,lv=(x,y)=>hf((ox+x/2)*2,(oy+y/2)*2),G=this.gate,z=G?lv((G.x+G.w/2)*TILE,(G.y+G.h/2)*TILE):0;let any=false;
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){const h=X.px*(lv(i*g,j*g)-z);v[j*n+i]=h;if(Math.abs(h)>=.5)any=true}return any?{n,v}:null}
   constructor(t,p){super();const X=SETTLEMENT,M=MAP_PLAN,o=X.land|0,R0=p.rim,w0=R0.x1-R0.x0+1,h0=R0.y1-R0.y0+1,n0=Math.max(w0,h0),S=n0+2+2*o;
     // (its ring's box amid its square, the country o tiles round it at least; an even step from the map's grid, so two tiles a side are a tile of the map)
     const dx=R0.x0-o-1-(((n0-w0)>>1)&~1),dy=R0.y0-o-1-(((n0-h0)>>1)&~1),ST=STREETS[Trace.streets(p.trace)];

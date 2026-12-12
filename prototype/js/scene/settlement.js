@@ -16,6 +16,9 @@
 class HoldingPlan{
   // (a gate's width along its wall, tiles)
   static wide(g){return g.side==='N'||g.side==='S'?g.w:g.h}
+  // (how far up a point of it is drawn, and a tile's middle: on flat ground; a plan read off the map has the land's (MapLayout))
+  liftAt(x,y){return 0}
+  liftOf(x,y){return 0}
   // (a tile a along a side, d tiles in from its rim: 1 its ring, 2 the first inside it; less than 1 out in the country)
   edge(s,a,d){const R=this.rim;return s==='N'?[a,R.y0+d-1]:s==='S'?[a,R.y1-d+1]:s==='W'?[R.x0+d-1,a]:[R.x1-d+1,a]}
   // (its defences cut into pieces: world/defences.js Defences.cut)

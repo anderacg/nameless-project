@@ -29,7 +29,7 @@
    world/townwalls.js TownWall.art crest; the owner, 2026-12-06: "archer shooting from above"); stairW: a stair's width, cells
    of its half tile's side (3, the whole side: a body's room, battle/route.js routeSearch need, is more than one cell's, so no
    group's way went up a stair one cell wide; 1 before the garrison's defence, battle/wallgarrison.js) */
-const RING_FIGHT={on:true,apron:36,room:30,stairs:5,ladders:3,apart:3,over:1,hold:40,perTile:2,bar:.5,section:2,engines:26,foot:1,run:1,dent:.5,edge:1.5,stairW:3};
+const RING_FIGHT={on:true,apron:36,room:30,stairs:5,ladders:3,apart:3,over:1,hold:40,perTile:2,bar:.5,section:2,engines:26,foot:1,run:1,dent:.5,edge:1.5,stairW:3,high:{reach:.08,most:3}};
 /* ---------- a castle's inner wards' walls as walks (doc/FORTIFICATIONS_DESIGN.md §11.12): pure plan geometry, read by the
    fight on the ring (RingWorks) and the map's watch alike. WardWalk.of(p): for each of plan p's wards (world/mapplan.js WallLine,
    p.lines, the innermost first) {I: the ward, walk: its walk's half tiles (its line and its fore, but its drums'), drums: each
@@ -182,10 +182,17 @@ class RingWorks extends WallRules{
      RING_FIGHT.apart half tiles between two at least, none against a tower of eight sides (oct); a moat's water only where there is no dry ground before the wall (wet: its
      men wade to it). Each a way up (climb) and {up, look, raise, tilt}) */
   setLadders(){const p=this.plan,S=p.S,X=RING_FIGHT,can=[];this.lad=[];
-    for(let i=0;i<S*S;i++){if(this.K[i]!==1||this.oct[i])continue;const hx=i%S,hy=(i-hx)/S;for(let q=0;q<4;q++){const [x,y]=this.past(hx,hy,q);if(p.inside(x,y)||!this.ground(x,y))continue;can.push({...this.climb(i,q),wet:this.wet(x,y)});break}}
+    for(let i=0;i<S*S;i++){if(this.K[i]!==1||this.oct[i])continue;const hx=i%S,hy=(i-hx)/S;for(let q=0;q<4;q++){const [x,y]=this.past(hx,hy,q);if(p.inside(x,y)||!this.ground(x,y))continue;const c=this.ladAt(i,q);if(c)can.push({...c,wet:this.wet(x,y)});break}}
     // (on dry ground first; against a straight stretch first: a ladder stands square to its wall, and a corner drawn aslant has no square face)
     can.sort((a,b)=>(a.wet?1:0)-(b.wet?1:0)||(p.zone[a.i]?1:0)-(p.zone[b.i]?1:0)||Math.hypot(a.x-this.you.x,a.y-this.you.y)-Math.hypot(b.x-this.you.x,b.y-this.you.y));
-    for(const c of can){if(this.lad.length>=X.ladders)break;if(this.lad.some(l=>Math.abs(l.hx-c.hx)+Math.abs(l.hy-c.hy)<X.apart))continue;this.lad.push({...c,up:true,look:0,raise:0,tilt:0});this.way.add(c.e)}}
+    for(const c of can){if(this.lad.length>=X.ladders)break;if(this.lad.some(l=>Math.abs(l.hx-c.hx)+Math.abs(l.hy-c.hy)<X.apart))continue;this.lad.push({...c,up:true,look:0,raise:0,tilt:0});this.way.add(c.e)}
+    // (no ladder can stand against the wall anywhere (all of it sheer over its foot): the line is taken by its gate, so the ram is brought)
+    if(!this.lad.length&&this.sheer)this.ram=true}
+  /* (a ladder against half tile i's side q, its rise kept (rise), or null where the land under its wall stands SIEGE_FIGHT.ladder.sheer
+     levels or more over its foot (doc/CASTLE_LINES_LEVELS_DESIGN.md §3.4: a wall on a revetment); sheer: one was refused) */
+  ladAt(i,q){const l=this.climb(i,q),r=l.rise=this.rise(l);if(r<SIEGE_FIGHT.ladder.sheer)return l;this.sheer=true;return null}
+  // (the levels of land under a way up's wall over those at its foot: the highest under the wall less the lowest under its foot)
+  rise(l){const [x,y]=this.past(l.hx,l.hy,l.q);let a=0,b=9;this.cells(l.hx,l.hy,c=>{a=Math.max(a,this.g0[c])});this.cells(x,y,c=>{b=Math.min(b,this.g0[c])});return Math.max(0,a-b)}
   /* (its faces: every side of a raised cell that is not another raised cell's is sheer, both ways (the field's wall bits: 0 east,
      1 south, 2 west, 3 north), but at a way up (way: stairs, ladders standing); and every side of its line where no wall stands
      (no) that is open ground's) */
@@ -196,6 +203,9 @@ class RingWorks extends WallRules{
   gateBy(p,shut){let best=null,bd=Infinity;for(const g of this.gates){if(shut&&g.open)continue;const d=Math.hypot(g.x-p.x,g.y-p.y);if(d<bd){bd=d;best=g}}return best}
   /* ---- what the rules ask of its shape (WallRules) */
   ladSec(l){return this.secs[this.secOf[l.i]]||null}
+  /* (shooting down (doc/CASTLE_LINES_LEVELS_DESIGN.md §3.4): a shooter's reach × 1+RING_FIGHT.high.reach for each level he stands
+     over his target, most levels at most; the walk counts its wall's levels over the land (lay). On top of his own ground's (terrain.js HILL.range)) */
+  down(u,t){const H=RING_FIGHT.high,T=this.T,n=T.lvl[tIx(T,u.x,u.y)]-T.lvl[tIx(T,t.x,t.y)];return n>0?1+H.reach*Math.min(n,H.most):1}
   high(x,y){return !!this.up[tIx(this.T,x,y)]}
   secOn(x,y){const i=this.half(x,y);if(i<0)return null;const s=this.secOf[i];return s>=0?this.secs[s]:this.K[i]===2?this.top:null}
   secOff(s){return Math.hypot(s.x-this.you.x,s.y-this.you.y)}
@@ -228,7 +238,8 @@ class RingWorks extends WallRules{
      only, a concentric castle's), from its outer court, the nearest your army first, RING_FIGHT.apart half tiles apart; its ways made again) */
   wardLadders(L=this.wards){const p=this.plan,S=p.S,X=RING_FIGHT,n=WALL_GARRISON.ward.ladders,m=B.units.filter(u=>u.team===0&&u.hp>0&&!u.left),c=m.length?centroid(m):this.you;let any=false;
     for(const W of L){const can=[];for(let i=0;i<S*S;i++){if(this.K[i]!==1||this.wd[i]!==this.wards.indexOf(W)+1)continue;const hx=i%S,hy=(i-hx)/S;
-        for(let q=0;q<4;q++){const [x,y]=this.past(hx,hy,q);if(x<0||y<0||x>=S||y>=S||W.I.inside(x,y)||this.K[y*S+x]||!p.inside(x,y)||!this.ground(x,y))continue;can.push(this.climb(i,q));break}}
+        for(let q=0;q<4;q++){const [x,y]=this.past(hx,hy,q);if(x<0||y<0||x>=S||y>=S||W.I.inside(x,y)||this.K[y*S+x]||!p.inside(x,y)||!this.ground(x,y))continue;const l=this.ladAt(i,q);if(l)can.push(l);break}}
+      if(!can.length&&this.sheer&&!this.ramLost)this.ram=true;// (none against its wall: its gate is the way in, as the curtain's (setLadders))
       can.sort((a,b)=>Math.hypot(a.x-c.x,a.y-c.y)-Math.hypot(b.x-c.x,b.y-c.y));const put=[];
       for(const l of can){if(put.length>=n)break;if(put.some(o=>Math.abs(o.hx-l.hx)+Math.abs(o.hy-l.hy)<X.apart))continue;put.push(l);this.lad.push({...l,up:true,look:0,raise:0,tilt:0,ward:W});this.way.add(l.e);any=true}}
     if(any){this.faces();this.reroute()}}

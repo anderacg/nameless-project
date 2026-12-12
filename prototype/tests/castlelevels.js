@@ -4,7 +4,9 @@
 // each face a rise of whole levels, steep but never a cliff) from a stream of its own; a castle's siting counts the steps the land
 // rises to it (placeTiers), so a site with tiers beats a flat one of the same cover; a plan's fit counts its keep's ward over its
 // ring, its walls on the land's steps and its wards' spread (CastlePlan#levels), and moves no tile's level; a road comes up to the
-// keep with no step; a step under a stone wall is drawn as its revetment (TownWall.revets, TileSet.faceOf kind 4).
+// keep with no step; a step under a stone wall is drawn as its revetment (TownWall.revets, TileSet.faceOf kind 4). Step T4: the
+// walked town stands on the land (SCENE_LIFT, MapLayout#liftAt), no way on foot up a step but by a street (sceneEdge), its stairs
+// meeting their walk on it.
 Kit.suite(({ok,info})=>{const t=T,TI=t.GEN_TIERS,P=t.GEN_RELIEF.per;
  try{
   t.TOWN_WALL.on=true;t.GATES.on=true;Kit.begin('soldier',1);Kit.clear();Kit.world();const m=t.WM,L=m.lab,W=m.w,K=m.kind;
@@ -57,5 +59,31 @@ Kit.suite(({ok,info})=>{const t=T,TI=t.GEN_TIERS,P=t.GEN_RELIEF.per;
    const F=t.TILES.faceOf(0,4),PS=t.TILES.P,V=t.WORLD_TERRAIN.face.revet,px=(z,x)=>{const o=(z*PS+x)*3;return F[o]+F[o+1]+F[o+2]};let jd=0,n=0;
    for(let x=1;x<PS;x++)if((x)%V.block!==0){n++;if(px(V.course-1,x)<px(1,x))jd++}
    ok(n&&jd/n>.9,'it is laid in courses: each course\'s joint darker than its stone ('+jd+' of '+n+' columns)')}
+  // ---- the walked town on the land's heights (§3.3, step T4: SCENE_LIFT; scene/maplayout.js MapLayout#liftAt)
+  {const G=t.G,TL=t.TILE,X=t.SCENE_LIFT,walk=z=>{G.mode='world';G.modal=false;t.hidePanel();G.lastTown=null;t.P.x=z.x;t.P.y=z.y;t.enterTown(z);t.enterScene(z);t.sceneCv(G.scene);return G.scene},
+     z=t.townBy('Karn Hold'),S=walk(z),L=S.lay,g=L.gate,gz=L.liftAt((g.x+g.w/2)*TL,(g.y+g.h/2)*TL);let lo=1e9,hi=-1e9;
+   for(const [x,y] of S.walk){const v=L.liftOf(x,y);lo=Math.min(lo,v);hi=Math.max(hi,v)}
+   ok(X.on&&L.lifts&&Math.abs(gz)<.5&&hi-lo>=2*X.px,'Karn Hold is walked on its land: its gate at 0, its streets and yards from '+(lo/X.px).toFixed(1)+' to '+(hi/X.px).toFixed(1)+' levels over it ('+X.px+' px a level)');
+   ok(S.cv.height===S.H*TL+S.cvTop&&S.cvTop>=Math.ceil(hi),'its ground is drawn up by its heights: '+S.cvTop+' px more canvas over its top');
+   // (a step: no way on foot but street to street; a ramp's every walk tile and stair still reached from the gate)
+   const W=S.W,O=(x,y)=>t.sceneOpen(S,x,y),way=(x,y)=>{const v=t.sceneAt(S,x,y);return v===t.S_PATH||v===t.S_PIER};let cut=null,ramp=null;
+   for(let y=0;y<S.H;y++)for(let x=0;x+1<W;x++)for(const [bx,by] of [[x+1,y],[x,y+1]]){if(!O(x,y)||!O(bx,by)||Math.abs(L.liftOf(x,y)-L.liftOf(bx,by))<=X.climb)continue;
+     if(way(x,y)&&way(bx,by))ramp=ramp||[x,y,bx,by];else if(!way(x,y)||!way(bx,by))cut=cut||[x,y,bx,by]}
+   ok(cut&&!t.sceneEdge(S,...cut),'a step of the land over '+X.climb+' px between two tiles\' middles is no way on foot ('+(cut?cut.join(','):'none')+')');
+   ok(!ramp||t.sceneEdge(S,...ramp),'from street to street it is the road\'s ramp'+(ramp?' ('+ramp.join(',')+')':' (none so steep here)'));
+   const a=S.start,fx=Math.floor(a.x/TL),fy=Math.floor((a.y-1)/TL),far=S.walk.filter(([x,y])=>!t.scenePath(S,fx,fy,x,y)),st=S.walls?S.walls.stairs:[],lost=st.filter(c=>!t.scenePath(S,fx,fy,Math.floor(c.foot.x/TL),Math.floor((c.foot.y-1)/TL)));
+   ok(far.length<=S.walk.length*.05&&!lost.length,'from its gate you reach '+(S.walk.length-far.length)+' of its '+S.walk.length+' walk tiles and all '+st.length+' stairs up its walls');
+   // (you walk up it: your height runs from ward to ward, never a jump)
+   const top=S.walk.filter(([x,y])=>t.scenePath(S,fx,fy,x,y)).sort((u,v)=>L.liftOf(v[0],v[1])-L.liftOf(u[0],u[1]))[0],p=S.p;p.x=a.x;p.y=a.y;p.path=t.scenePath(S,fx,fy,top[0],top[1]);p.goal=null;
+   let jump=0,was=t.sceneLift(S,p.x,p.y),n=0;const z0=was;for(;n<1200&&p.path&&p.path.length&&G.scene===S;n++){t.updateScene(1/30);const v=t.sceneLift(S,p.x,p.y);jump=Math.max(jump,Math.abs(v-was));was=v}
+   ok(G.scene===S&&(!p.path||!p.path.length)&&was-z0>=X.px&&jump<2,'walking from its gate to its highest yard you go up '+((was-z0)/X.px).toFixed(1)+' levels, at most '+jump.toFixed(2)+' px a frame');
+   t.exitScene();
+   // (its walls ride the land: every walled holding's stairs up by its walk's lift at their head, so they meet it, their feet on the land)
+   {let n=0,off=0,bad=[];for(const q of t.TOWNS.filter(q=>t.wallOf(q)>0)){const S2=walk(q),W2=S2.walls;if(W2&&S2.lay.lifts)for(const c of W2.stairs){n++;off=Math.max(off,Math.abs(c.lf-S2.lay.liftAt((c.xa+c.xb)/2,c.key)));if(Math.abs(W2.pos(c.b,c.s).z-c.z-c.lf)>=1)bad.push(q.name)}t.exitScene()}
+    ok(n&&!bad.length&&off<=X.px,'on the heights a stair meets its walk, its foot on the land under it ('+n+' stairs, '+off.toFixed(1)+' px off at most)'+(bad.length?': '+bad.join(', '):''))}
+   // (flat ground, or heights off: drawn as before)
+   const flat=t.TOWNS.find(q=>q.kind!=='castle'&&t.townBy(q.name)&&(()=>{try{const S2=walk(q),f=!S2.lay||!S2.lay.lifts;t.exitScene();return f}catch(e){return false}})());
+   if(flat){const S2=walk(flat);ok(S2.cvTop===0&&t.sceneLift(S2,40,40)===0,flat.name+' on flat ground: its ground drawn as it was');t.exitScene()}else info('no holding on flat ground in this world');
+   const fresh=()=>{L.lifts=undefined;L.tileLift=null};X.on=false;fresh();try{const S3=walk(z);ok(S3.cvTop===0&&!t.sceneLift(S3,S3.p.x,S3.p.y),'with heights off Karn Hold is walked flat');t.exitScene()}finally{X.on=true;fresh()}}
  }catch(e){ok(false,'EXC '+e.message+' '+(e.stack||'').split('\n').slice(0,3).join(' | '))}
 });
