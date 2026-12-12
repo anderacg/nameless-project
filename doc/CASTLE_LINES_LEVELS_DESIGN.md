@@ -1,6 +1,6 @@
 # Castle lines and levels: walls in layers, castles on heights
 
-Status: **T3 built** (levels in the land, 2026-12-12; §3.6); **T1 built** (lines on the map, 2026-12-12; §2.6); **T2 built** (lines in the fight: §2.7); **T4 built** (levels walked and fought, 2026-12-12; §3.7); **T5 in part**: "Raise an outer wall" built (2026-12-12; §2.8), city G and fort G designed, not built (2026-12-12; the owner, after the parts' design: "Can we also have a design for multi-layered walls? And multi-layer height castle?").
+Status: **T3 built** (levels in the land, 2026-12-12; §3.6); **T1 built** (lines on the map, 2026-12-12; §2.6); **T2 built** (lines in the fight: §2.7); **T4 built** (levels walked and fought, 2026-12-12; §3.7); **T5 in part**: "Raise an outer wall" built (2026-12-12; §2.8), city G built (2026-12-12; §2.9), fort G designed, not built (2026-12-12; the owner, after the parts' design: "Can we also have a design for multi-layered walls? And multi-layer height castle?").
 
 **The owner's answers** (2026-12-12): the reading is right (1: "Yes"); how common, as recommended (2); the land is not reshaped round a castle: "No, instead the holding or castles should find the best spots. Or world generation should have that kind of layer" (3, so §3 sites castles on land that already steps, and the generator makes such land); the wall in two storeys is wanted (4: "Yes", built with the parts' P2); the order as recommended (5: the parts' P1 and P2, then T3, then T1).
 
@@ -73,7 +73,7 @@ One new arrangement for each kind (`CASTLE_PLANS`, `CITY_PLANS`), and one change
 | | Arrangement | Shape | Chosen where |
 |---|---|---|---|
 | Castle G | Concentric | Two whole circuits 2 or 3 tiles apart, the keep's ward inside the second: three lines. About 24 by 26 tiles outside (today's largest rings are 24 by 25) | Flat open ground, great walls, the seat of a realm's ruler; one a realm at most |
-| City G | Outer town | The town wall of today, and a second, lower wall round the houses that stand outside its gates | A city with more houses than its walls hold |
+| City G | Outer town | The town wall of today, and a second, lower wall round the houses that stand before its main gate (the owner, 2026-12-12: "Before its gates"). **Built** (§2.9) | A Vale or League city with room before its main gate |
 | Fort G | Hillfort | Two or three rings of ditch and bank, a palisade on the innermost, the gates out of line | A rise; the Horde and the elves |
 | Castle C | A ring within a ring | As built, with its inner ring a step higher. No change of shape | as today |
 
@@ -141,6 +141,20 @@ The owner, 2026-12-12: "Go repair and start 5". Asked whether to bend the room r
 - **The estate** (`ui/estate.js` `linesRow`, under the walls' row; `world/buildings.js` `linesCost`, the project `lines`). "Raise an outer wall": 0.6 of the main wall's gold and materials (390 gold for great walls), its days as the walls'. Done: "Outer wall: Raised". If the room is gone when the masons finish, the gold comes back. War's damage and a breach stop the work as they stop the walls'.
 - **Then** it is a concentric castle in all else: two lines in its fight (T2), a lord's siege 1.25 times as long (`CastlePlan.extra` now reads the plan in use, not the generator's), its lists bare. Saved with its centre's lot's record; `MapPlan.key` includes it, so the map lays it at once.
 - `tests/raisewall.js`: world 1's castles each say why not; the room made for one (Skullrock: its lots in the way pulled down, its rock and water made open land) and the wall raised from the estate; the plan, the gates out of line, the court unchanged, the cost, the siege days (5 to 7), the lists bare, the road led to the new gate, kept through a save and load.
+
+### 2.9 Built (T5: city G, the outer town, 2026-12-12)
+
+The owner, 2026-12-12: "Go repair and start 5". A whole second ring round a city, as first designed, fitted no city on 30 worlds the test world's size (water and other holdings' land round them). Asked, the owner chose "Before its gates": the outer town and its lower wall stand only before the city's main gate, and join the town wall at both ends, a walled suburb.
+
+- **The row** (`data/cityplans.js` `CITY_PLANS.G`; `use.city` A, C, E, G). Laid out as row A, then its curtain pushed out `town.deep` 7 tiles on its main gate's side (`CityPlan.suburbOf`). The old town must hold `town.core` 0.6 of the houses the city needs, and the whole all of them. Its depth is the record's 23rd field.
+- **Who** (`CastlePlan.LAND.town`, `CastlePlan.FIRST`). A city of the Vale or the League (`folk`). Tried first, as a seat's row is; where it does not fit, the city takes its other rows as before.
+- **Its walls** (`world/cityplan.js` `main`, `onLine`; `world/mapplan.js`, `world/defences.js` `only`, `kitOf`). Its old wall on that side stands as its main line, a line with two ends on the curtain (`WallLine`), its gate where its main street crosses it, in line with the outer gate. Only the curtain before the outer town takes the outer kit (mantle walls, half towers); the rest is the city's own wall (a piece takes the kit where most of its tiles lie past the main line). The walked town the same (`scene/maplayout.js`).
+- **Its gate and road** (`CityPlan#tryRow`, `lay`). No other gate on that side. A road of the city's own must still come in by the outer gate once it is moved out (`gateOf`); the street from the outer gate to the main gate, and the tiles before the outer gate, must be dry (no deposit or bridge: Ashmarch's ore, `LINES 14`, sent its road round to the north gate).
+- **Inside** (`ringAt`, `takes`, `grows`). A street along the old wall; no lot on the main line or that street. The outer town's houses grow out from its gate, not from the square (`grows`), so it fills with the rest of the town. It is one row of houses deep: 7 tiles hold the lane inside the curtain, a row of houses, the street and the old wall. Ashmarch: 4 dwellings in it, 2 slots left at the town's edge.
+- **In a siege**: its main line counts as a line (`CastlePlan.extra` 1: a lord's siege 1.25 times as long). In the fight the main line is treated as a ward's wall (`RingWorks#rows`: a main line with ends is no circuit), so the garrison holds the curtain and the city as before.
+- **How often**: 7 cities on 30 worlds the test world's size (`LINES 11` to `40`), all Vale: Ashmarch (14), Bramley (21), Wardhollow (23), Oakstead (26), Brammoor (32), Wardstead (36), Highbrook (39). None on world 1, so seed 1 is unchanged.
+- Fixed on the way: `RingRoads.raised` now looks at castles only (a city's record has a 17th field too, and a city plan is a `CastlePlan`).
+- `tests/outertown.js`: world 1 has none; row G for the Vale and League only; on `LINES 14` Ashmarch's outer town 7 tiles deep on one side, its main gate in line with the outer gate, its main line's two ends, a road in by both gates, houses in it and none on its main line or street, the curtain low only before it, the walked town the same, kept through a save and load.
 
 ## 3. Levels: a castle on heights (`levels-section.png`)
 
@@ -236,7 +250,7 @@ After the parts' waves P1 (the walked town reads ward walls) and P2 (the inner w
 | T2 | **Lines in the fight.** The garrison line by line, shooting over, no shelter on a taken line, the ram in the lists; the walked town draws every line. **Built** (§2.7) | The siege suites; battle fingerprints checked |
 | T3 | **Levels in the land.** Tiered hills in the relief, the siting's tiers, the fit's `high`, `step` and `spread`, the revetments drawn. **Built** (§3.6) | `worldprint`: the land, the places and roads move with the tiered hills. Re-recorded, each with its reason |
 | T4 | **Levels walked and fought.** The walked town's heights and ramps; the ladder and reach rules. **Built** (§3.7) | The siege suites; battle fingerprints checked: all held |
-| T5 | **The rest.** City G and fort G, "Raise an outer wall". **"Raise an outer wall" built** (§2.8) | `worldprint` where they are chosen. None for "Raise an outer wall": seed 1 unchanged |
+| T5 | **The rest.** City G and fort G, "Raise an outer wall". **"Raise an outer wall" built** (§2.8), **city G built** (§2.9) | `worldprint` where they are chosen. None for "Raise an outer wall" or city G: seed 1 unchanged (world 1 has no G) |
 
 The order (the owner, 2026-12-12: "Go with recommendations"): the parts' P1 and P2 (with the gallery), then **T3**, then T1.
 

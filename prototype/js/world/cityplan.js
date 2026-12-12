@@ -57,7 +57,9 @@ class CityPlan{
      further gates' tiles (three; -1: none)].
      wd: its citadel's corner; nx, ny: the slot grid's steps it is wider and deeper than its ward; pick: the seed's hand.
      The square beside the ward, below it where the ward is north; level with its foot where it is south, two rows off the curtain:
-     the citadel's door faces south, and its way went round the ward to a square above it (Grimhold's horseshoe)) */
+     the citadel's door faces south, and its way went round the ward to a square above it (Grimhold's horseshoe).
+     An outer town's (row town, G) the same: its old town's, its outer town added once its gates are set (suburbOf), its depth its
+     record's 23rd) */
   static rec(t,row,key,wd,nx,ny,pick){const L=CastlePlan.least(t),k=centreBox(t),S=row.square,west=wd===0||wd===3,north=wd<2,
       x0=west?L.x0:L.x0-LOT_GRID.cell*nx,x1=west?L.x1+LOT_GRID.cell*nx:L.x1,y0=north?L.y0:L.y0-LOT_GRID.rows*ny,y1=north?L.y1+LOT_GRID.rows*ny:L.y1,
       round=row.round||CastlePlan.round(t),n=Math.min(x1-x0+1,y1-y0+1),
@@ -117,15 +119,43 @@ class CityPlan{
         P.trim(RD.filter(ours),pick);if(P.bad)continue;P.craftWall();
         // (a high street's gates at both its ends still (none on one: the land gave its end no way in, Moondown's east); its size
         // the least that holds what it needs at a cost (one on a mountain's rock is none: the next size on, Ironvein's))
-        if(row.street&&!ends.every(s=>P.gates.some(g=>P.side(...g)===s)))continue;const k=P.cost(W);if(P.room()<need||k===Infinity)continue;if(held<0)held=i;
+        if(row.street&&!ends.every(s=>P.gates.some(g=>P.side(...g)===s)))continue;
+        // (an outer town's: its outer town before its main gate (suburbOf), its old town core of what it needs at least, the two
+        // all of it; no other gate on that side, every road of its own still round to a gate and one by its main gate (gateOf: moved
+        // out, its road may go round to another), none of another holding's over it)
+        let Q=P;if(row.town){if(P.gates.slice(1).some(g=>P.side(...g)===P.f)||P.room()<need*row.town.core)continue;Q=CityPlan.suburbOf(P);
+          if(Q.bad||!Q.mgate||!RD.some(rd=>mine(rd)&&Q.gateOf(rd)===Q.gates[0])||RD.some(rd=>ours(rd)&&Q.round(rd)>C.round||!mine(rd)&&!gone(rd)&&rd.path.some(v=>Q.near(v,1))&&!Q.near(rd.path[0],0)&&!Q.near(rd.path[rd.path.length-1],0)))continue;Q.craftWall()}
+        const k=Q.cost(W);if(Q.room()<need||k===Infinity)continue;if(held<0)held=i;
         const c=k+side-cv+F.size*Math.abs(i-held-pick.grow)+C.corner*(wd!==pick.wd)+C.tall*(tall!==pick.tall)+C.area*(P.box.x1-P.box.x0+1)*(P.box.y1-P.box.y0+1);
-        if(c<bc){bc=c;best=P}break}}
+        if(c<bc){bc=c;best=Q}break}}
     return best}
 
-  constructor(t,rec){const [key,x0,y0,x1,y1,f,gx,gy,c0,c1,c2,c3,wd,post,svc,sx,sy,sw,sh,...more]=rec,L=CastlePlan.least(t);
-    Object.assign(this,{t,rec,key,row:CITY_PLANS[key],f,front:'NESW'[f],box:{x0,y0,x1,y1},keep:centreBox(t),cuts:[c0,c1,c2,c3],wd,post,svc,out:{x0:x0-2,y0:y0-2,x1:x1+2,y1:y1+2},
-      ward:{x0:L.x0,y0:L.y0,x1:L.x1,y1:L.y1},court:{x:sx,y:sy,w:sw,h:sh},gates:gx<0?[]:[[gx,gy],...more.filter(v=>v>=0).map(v=>[v%MW,(v-v%MW)/MW])]});
-    this.quays=[];this.bites=[];this.open=[];this.wards=[this.ward];this.rims=new Set();this.joined=false;this.qside=this.row.quay?this.shore():-1;CastlePlan.made.set(rec,this);this.lay()}
+  constructor(t,rec){const [key,x0,y0,x1,y1,f,gx,gy,c0,c1,c2,c3,wd,post,svc,sx,sy,sw,sh,...more]=rec,L=CastlePlan.least(t),row=CITY_PLANS[key],
+      // (main: an outer town's (row town), its old town: its box less its outer town, its record's 23rd tiles deep on its main
+      // gate's side; its main line a tile past it there, the rest its curtain's; null: none)
+      D=row&&row.town&&f>=0?rec[22]:null,main=D!=null?{x0:f===3?x0+D:x0,y0:f===0?y0+D:y0,x1:f===1?x1-D:x1,y1:f===2?y1-D:y1}:null;
+    Object.assign(this,{t,rec,key,row,main,lists:0,mgate:null,f,front:'NESW'[f],box:{x0,y0,x1,y1},keep:centreBox(t),cuts:[c0,c1,c2,c3],wd,post,svc,out:{x0:x0-2,y0:y0-2,x1:x1+2,y1:y1+2},
+      ward:{x0:L.x0,y0:L.y0,x1:L.x1,y1:L.y1},court:{x:sx,y:sy,w:sw,h:sh},gates:gx<0?[]:[[gx,gy],...more.slice(0,3).filter(v=>v>=0).map(v=>[v%MW,(v-v%MW)/MW])]});
+    this.quays=[];this.bites=[];this.open=[];this.wards=[this.ward];this.rims=new Set();this.joined=false;this.qside=this.row.quay?this.shore():-1;CastlePlan.made.set(rec,this);
+    // (rims: its main line's tiles, an outer town's (CastlePlan#onWall: no lot stands there))
+    if(main)for(let y=main.y0-1;y<=main.y1+1;y++)for(let x=main.x0-1;x<=main.x1+1;x++)if((x<main.x0||x>main.x1||y<main.y0||y>main.y1)&&this.holds(x,y))this.rims.add(y*MW+x);
+    this.lay()}
+  // (the box its buildings stand in: its curtain's, an outer town's too; it has no lists: its band holds houses)
+  inBox(){return this.box}
+  inLists(){return false}
+  listTiles(){return[]}
+  // (a tile of an outer town's main line, off its gate (mgate))
+  onLine(x,y){const M=this.main,g=this.mgate;return !!M&&this.holds(x,y)&&x>=M.x0-1&&x<=M.x1+1&&y>=M.y0-1&&y<=M.y1+1&&(x<M.x0||x>M.x1||y<M.y0||y>M.y1)&&!(g&&g[0]===x&&g[1]===y)}
+  // (an outer town's street along its main line, the row just past it in its outer town)
+  ringAt(x,y){const M=this.main;return !!M&&[y===M.y0-2,x===M.x1+2,y===M.y1+2,x===M.x0-2][this.f]&&this.holds(x,y)}
+  // (a tile of its outer town, past its main line (world/mapplan.js: its curtain's pieces there of the outer line's kit))
+  suburb(v){const M=this.main;if(!M||v<0)return false;const x=v%MW,y=(v-x)/MW;return[y<M.y0-1,x>M.x1+1,y>M.y1+1,x<M.x0-1][this.f]}
+  /* (an outer town's plan (doc/CASTLE_LINES_LEVELS_DESIGN.md §2.3, T5; the owner, 2026-12-12: "Before its gates"): P's,
+     its box CITY_PLANS G town deep tiles more before its main gate, that gate as far out, its old gate its main line's (lay)) */
+  static suburbOf(P){const D=P.row.town.deep,[ox,oy]=CastlePlan.OUT[P.f],r=P.rec.slice(0,22);r[22]=D;
+    if(P.f===0)r[2]-=D;else if(P.f===1)r[3]+=D;else if(P.f===2)r[4]+=D;else r[1]-=D;r[6]+=ox*D;r[7]+=oy*D;return new CityPlan(P.t,r)}
+  // (a tile a way within may take: past its ward, off an outer town's main line but at its gate)
+  walk(x,y){return this.past(x,y)&&!this.onLine(x,y)}
   /* (a river town's quay side (row quay): the side with the most water within quay tiles of its curtain, in or out past its
      ditch (-1: none);
      quay: its share of those tiles; quays: every side with row shore of them at least (a lake on one, a river on another:
@@ -169,6 +199,9 @@ class CityPlan{
   hallDoor(x,y,n){return this.vert?Math.min(this.toSquare(x-1,y+n-1),this.toSquare(x+n,y+n-1)):this.toSquare(x+(n>>1),y+n)}
   // (a tile's tiles from the square)
   toSquare(x,y){const C=this.court;return Math.max(0,C.x-x,x-C.x-C.w+1)+Math.max(0,C.y-y,y-C.y-C.h+1)}
+  // (a place's tiles from where its part of the town grows out from: its square; an outer town's, its gate (its houses along
+  // its street in, not the farthest from the square, last of all and none))
+  grows(x,y){const g=this.main&&this.gates[0];return g&&this.suburb(Math.floor(y)*MW+Math.floor(x))?Math.abs(x-g[0])+Math.abs(y-g[1]):this.toSquare(x,y)}
   // (a tile within its curtain, clear of its ward and the ward's wall)
   past(x,y){const w=this.ward;return this.holds(x,y)&&!(x>=w.x0-1&&x<=w.x1+1&&y>=w.y0-1&&y<=w.y1+1)}
   // (every dry tile reached from tiles A, four ways, through tiles ok: each to [the tile before it (-1: one of A), its steps].
@@ -184,7 +217,7 @@ class CityPlan{
      [x, y, the way out of it]. Its tiles; null: none dry) */
   way(){const t=this.t,w=this.ward,k=this.keep,north=this.wd<2,west=this.wd===0||this.wd===3,gy=north?w.y1+1:w.y0-1,gx=west?w.x1+1:w.x0-1,oy=north?1:-1,ox=west?1:-1,cand=[],
       inW=(x,y)=>x>=w.x0&&x<=w.x1&&y>=w.y0&&y<=w.y1&&!(x>=k.x&&x<k.x+k.n&&y>=k.y&&y<k.y+k.n),
-      In=this.reach([(t.ty+1)*MW+t.tx],inW),Out=this.reach([...this.tilesOf(this.court)].filter(CastlePlan.dry),(x,y)=>this.past(x,y)),path=(m,v)=>{const o=[];for(;v>=0;v=m.get(v)[0])o.push(v);return o};
+      In=this.reach([(t.ty+1)*MW+t.tx],inW),Out=this.reach([...this.tilesOf(this.court)].filter(CastlePlan.dry),(x,y)=>this.walk(x,y)),path=(m,v)=>{const o=[];for(;v>=0;v=m.get(v)[0])o.push(v);return o};
     for(let x=w.x0+1;x<w.x1;x++)cand.push([gy*MW+x,oy*MW]);for(let y=w.y0+1;y<w.y1;y++)cand.push([y*MW+gx,ox]);
     let best=null,bs=1e9;
     for(const [g,d] of cand){const a=In.get(g-d),e=Out.get(g+d);if(!a||!e||!CastlePlan.dry(g))continue;const M=CITY_PLANS.ward,s=M.yard*a[1]+e[1]+(g%MW===t.tx?0:M.turn);if(s<bs){bs=s;best=[g,d]}}
@@ -207,18 +240,23 @@ class CityPlan{
      one or its lane (a house fronts the lane inside its wall too, as a street). bad: its square does not lie within, nor its market hall's slot north of it (Aldstead's and Coalrak's
      went over the wall's lane), a tile of its square lies past a cut corner (the land's cuts, banks), or its citadel has no
      way to it) */
-  lay(){const G=CASTLE_PLANS.gate,b=this.box,C=this.court,free=this.free=this.tilesOf(C),st=this.streets=new Set(),add=v=>{if(!free.has(v)){free.add(v);st.add(v)}},
-      onSq=(x,y)=>x>=C.x&&x<C.x+C.w&&y>=C.y&&y<C.y+C.h;
-    this.bad=C.x<b.x0+2||C.x+C.w-1>b.x1-2||!this.vert&&C.y-this.row.hall<b.y0+TOWN_WALL.pad[0]||C.y<b.y0+2||C.y+C.h-1>b.y1-2||[...free].some(v=>!this.inside(v%MW,(v-v%MW)/MW));if(this.bad)return;
+  lay(){const G=CASTLE_PLANS.gate,b=this.box,M=this.main,ib=M||b,C=this.court,free=this.free=this.tilesOf(C),st=this.streets=new Set(),add=v=>{if(!free.has(v)){free.add(v);st.add(v)}},
+      onSq=(x,y)=>x>=C.x&&x<C.x+C.w&&y>=C.y&&y<C.y+C.h;this.mgate=null;
+    this.bad=C.x<ib.x0+2||C.x+C.w-1>ib.x1-2||!this.vert&&C.y-this.row.hall<ib.y0+TOWN_WALL.pad[0]||C.y<ib.y0+2||C.y+C.h-1>ib.y1-2||[...free].some(v=>!this.inside(v%MW,(v-v%MW)/MW));if(this.bad)return;
     const w=this.ways=this.way();this.bad=!w;if(this.bad)return;w.forEach(add);
-    for(const [gx,gy] of this.gates){const [ox,oy]=CastlePlan.OUT[this.side(gx,gy)],line=[];let X=gx,Y=gy;
-      for(;!onSq(X,Y)&&X>=b.x0-1&&X<=b.x1+1&&Y>=b.y0-1&&Y<=b.y1+1;X-=ox,Y-=oy)line.push(Y*MW+X);
-      if(!onSq(X,Y)){const m=this.reach([...free].filter(CastlePlan.dry),(x,y)=>this.past(x,y));line.length=1;for(let v=(gy-oy)*MW+gx-ox;m.has(v)&&v>=0;v=m.get(v)[0])line.push(v)}
-      line.forEach(add);for(let q=1;q<=G.out;q++)add((gy+oy*q)*MW+gx+ox*q)}
+    // (an outer town's street along its main line)
+    if(M)for(let y=M.y0-2;y<=M.y1+2;y++)for(let x=M.x0-2;x<=M.x1+2;x++)if(this.ringAt(x,y)&&CastlePlan.dry(y*MW+x))add(y*MW+x);
+    this.gates.forEach(([gx,gy],i)=>{const s=this.side(gx,gy),[ox,oy]=CastlePlan.OUT[s],line=[],end=(X,Y)=>onSq(X,Y);let X=gx,Y=gy;
+      // (an outer town's main gate: where its main gate's street crosses its main line; that street's tiles before it, and the
+      // tiles before its gate, dry: no road comes in over a deposit or a bridge (Ashmarch's ore, LINES 14))
+      for(;!end(X,Y)&&X>=b.x0-1&&X<=b.x1+1&&Y>=b.y0-1&&Y<=b.y1+1;X-=ox,Y-=oy){if(M&&!i&&!this.mgate){if(this.onLine(X,Y))this.mgate=[X,Y,s];else if(!CastlePlan.dry(Y*MW+X))this.bad=true}line.push(Y*MW+X)}
+      if(!end(X,Y)){const m=this.reach([...free].filter(CastlePlan.dry),(x,y)=>this.walk(x,y));line.length=1;for(let v=(gy-oy)*MW+gx-ox;m.has(v)&&v>=0;v=m.get(v)[0])line.push(v)}
+      line.forEach(add);for(let q=1;q<=G.out;q++){const v=(gy+oy*q)*MW+gx+ox*q;if(M&&!i&&!CastlePlan.dry(v))this.bad=true;add(v)}});
+    if(M&&this.gates.length&&!this.mgate||this.bad){this.bad=true;return}
     if(this.gates.length){const [gx,gy]=this.gates[0],[ox,oy]=CastlePlan.OUT[this.f];this.at=[gx,gy];this.fore=[gx+ox*G.fore,gy+oy*G.fore]}
     const far=this.far=new Map(),q=[...free,...this.lane()].filter(v=>this.holds(v%MW,Math.floor(v/MW)));for(const v of q)far.set(v,0);
     for(let h=0;h<q.length;h++){const v=q[h],x=v%MW,y=(v-x)/MW;
-      for(const [dx,dy] of CityPlan.D4){const X=x+dx,Y=y+dy,u=Y*MW+X;if(X<b.x0||X>b.x1||Y<b.y0||Y>b.y1||far.has(u))continue;far.set(u,far.get(v)+1);q.push(u)}}}
+      for(const [dx,dy] of CityPlan.D4){const X=x+dx,Y=y+dy,u=Y*MW+X;if(X<b.x0||X>b.x1||Y<b.y0||Y>b.y1||far.has(u)||this.onLine(X,Y))continue;far.set(u,far.get(v)+1);q.push(u)}}}
   /* (its gates: one on each of sides (the sides its roads come from), each where its street runs straight in
      to the square: a north or a south one on a column of the square's (a north one never through the market hall's slot), an
      east or a west one on the lane along the square's top or its bottom. Off its curtain's corners and their cuts
@@ -274,7 +312,7 @@ class CityPlan{
      corners and their cuts, dry land or the road's own tiles before it, a dry way within. Set; false: none) */
   spurUp(rd){const m=this.around(rd),G=CASTLE_PLANS.gate,M=CITY_PLANS.ward.gate,{x0,y0,x1,y1}=this.box,w=this.ward,c=this.cuts,h=CastlePlan.clear,own=new Set(MapPlan.pathOf(rd));
     if(!m||this.gates.length>=TOWN_WALL.gates.city.main)return false;
-    const In=this.reach([...this.free].filter(CastlePlan.dry),(X,Y)=>this.past(X,Y));let best=null,bs=Infinity;
+    const In=this.reach([...this.free].filter(CastlePlan.dry),(X,Y)=>this.walk(X,Y));let best=null,bs=Infinity;
     for(let s=0;s<4;s++){const ns=!(s&1),[ox,oy]=CastlePlan.OUT[s],lo=ns?x0+h(s?c[3]:c[0]):y0+h(s===1?c[1]:c[0]),hi=ns?x1-h(s?c[2]:c[1]):y1-h(s===1?c[2]:c[3]);
       for(let a=lo;a<=hi;a++){if(ns?(s===0)===(this.wd<2)&&a>=w.x0-M&&a<=w.x1+M:(s===3)===(this.wd===0||this.wd===3)&&a>=w.y0-M&&a<=w.y1+M)continue;
         const x=ns?a:s===1?x1+1:x0-1,y=ns?(s===2?y1+1:y0-1):a,e=m.get(this.before([x,y])),i=In.get((y-oy)*MW+x-ox);if(e===undefined||e>CITY_PLANS.fit.round||!i||e+i[1]>=bs)continue;
@@ -307,8 +345,10 @@ class CityPlan{
     return false}
   // (a building n tiles a side may stand at (x, y): a yard's width off its walls and their cuts (the lane inside the wall), off
   // its ward and the ward's wall (CITY_PLANS.ward), off its square, its streets and its citadel's way)
-  takes(x,y,n){const {x0,y0,x1,y1}=this.box,P=TOWN_WALL.pad,w=this.ward,M=CITY_PLANS.ward;
+  takes(x,y,n){const {x0,y0,x1,y1}=this.box,P=TOWN_WALL.pad,w=this.ward,M=CITY_PLANS.ward,L=this.main;
     if(x<x0+P[3]||x+n-1>x1-P[1]||y<y0+P[0]||y+n-1>y1-P[2])return false;
+    // (an outer town's: off its main line and its ring street, a yard's width within its old town)
+    if(L&&x<=L.x1+2&&x+n-1>=L.x0-2&&y<=L.y1+2&&y+n-1>=L.y0-2&&!(x>=L.x0+P[3]&&x+n-1<=L.x1-P[1]&&y>=L.y0+P[0]&&y+n-1<=L.y1-P[2]))return false;
     if(x<=w.x1+M.e&&x+n-1>=w.x0-M.w&&y<=w.y1+M.s&&y+n-1>=w.y0-M.n)return false;
     if(!this.inside(x-1,y-1)||!this.inside(x+n,y-1)||!this.inside(x-1,y+n)||!this.inside(x+n,y+n))return false;
     for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(this.free.has((y+j)*MW+x+i))return false;
@@ -320,7 +360,7 @@ class CityPlan{
   /* (the best free slot for a building of the city's, k its estate or 'house': on ground it may stand on and be walked to.
      A house: by a street or the square, CITY_PLANS.slot far tiles from one at most (two rows deep), the nearest first, its door
      on a street before its back, beside another (a row is filled before the next is begun). A craft (row.craft): by the crafts'
-     wall and a street, near the crafts that stand. The nearer the square the sooner (mid): the town grows out from it. The
+     wall and a street, near the crafts that stand. The nearer the square the sooner (mid): the town grows out from it (an outer town's from its gate, grows). The
      market: its door on the square, on the hall's own slot where that is free; any other keeps off that slot while no market stands (a house took it first). A granary: by the citadel's ward. A dwelling: as a house, at any depth, by the crafts' wall too (its crafts stand: Elderglen's smithy no more alone). A house's or a craft's in a row of one, none beside it nor a house's slot free (between a
      street and its wall, Sunreach's east side): lone more. Null: none left) */
   slot(k,n,R){const t=this.t,S=CITY_PLANS.slot,w=this.ward,H=this.hall(),ok=(x,y,m)=>lotFits(t,x,y,m,'open','row')&&lotWalks(t,x,y,m)&&!lotWet(x,y,m),
@@ -331,7 +371,7 @@ class CityPlan{
       const s=(k==='market'?S.hall*this.hallDoor(x,y,n)+.01*(Math.abs(x-H.x)+Math.abs(y-H.y))
           :craft?S.off*this.off(x,y,n)+S.deep*g+lone(x,y,n)+(mates.length?S.near*Math.min(...mates.map(l=>{const [lx,ly]=mid(l.x,l.y,l.n);return Math.abs(lx-mx)+Math.abs(ly-my)})):0)
           :k==='granary'?S.keep*(Math.max(0,w.x0-mx,mx-w.x1-1)+Math.max(0,w.y0-my,my-w.y1-1))+S.deep*g
-          :S.deep*g+S.mid*this.toSquare(mx,my)+(k==='house'&&this.off(x,y,n)<4?S.craft:0)-(this.free.has((y+n)*MW+x+(n>>1))?S.front:0)+lone(x,y,n))
+          :S.deep*g+S.mid*this.grows(mx,my)+(k==='house'&&this.off(x,y,n)<4?S.craft:0)-(this.free.has((y+n)*MW+x+(n>>1))?S.front:0)+lone(x,y,n))
         -LOT_GRID.join*lotJoins(x,y,n)+R()*LOT_GRID.jit;
       if(s<bs){bs=s;best=[x,y]}}
     return best}
