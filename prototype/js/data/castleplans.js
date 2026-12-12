@@ -40,7 +40,9 @@
    - lists: a concentric castle's (G, doc/CASTLE_LINES_LEVELS_DESIGN.md §2, T1): its main line a whole circuit round the box
     its front and deep give, this many tiles of bare lists round that (the seed picks), its curtain round them: the outer line,
     lower (world/defences.js Defences kit outer); its main line its holding's wall a step higher, its keep's ward at a back
-    corner of it (as A's at its curtain's) a step higher again; seat: its land test, its realm's seat (CastlePlan.seat);
+    corner of it (as A's at its curtain's) a step higher again; seat: its land test, its realm's seat (CastlePlan.seat). A
+    fort's G, the Hillfort (T5): its palisade the main line, its curtain an earth bank (kit: DEFENCES.kits bank), a dry ditch
+    before it; hillfort: its land test, a fort of its folk on a rise;
   - land: its test of the ground round it (CastlePlan.LAND; open: any); folk: the cultures it is theirs by, a test passed
      as its ground's is; need: only where its test passes, whatever its culture favours.
    use: the rows in use, by kind, in their order (the switch: A alone, and every plan is as before step 5). Not in use, as no
@@ -95,7 +97,7 @@
      map plan's ring roads: world/mapplan.js around), and a track's end joined across a lot's side (gfx/worldart.js): a moved
      holding's plan meets roads no plan met before.
    on: false, and every holding is laid out as before the plans. ---------- */
-const CASTLE_PLANS={on:true,use:{fort:['A','B','C','E','F'],castle:['A','B','C','D','F','G']},
+const CASTLE_PLANS={on:true,use:{fort:['A','B','C','E','F','G'],castle:['A','B','C','D','F','G']},
   fort:{A:{front:[12,14],deep:[12,16],keep:'mid',big:4,cuts:[0,0,1,2],nooks:['well'],land:'open',
       walls:{granary:['back','side'],brewery:['side','back'],smithy:['side','front'],workshop:['side','front'],market:['front','side'],house:['front','side','back']}},
     C:{front:[14,16],deep:[15,17],keep:'mid',round:true,grow:[3,6],holds:{front:[12,14],deep:[14,16],grow:[2,4]},big:4,cuts:[0],nooks:['well'],land:'rise',folk:['sylvan'],
@@ -107,6 +109,8 @@ const CASTLE_PLANS={on:true,use:{fort:['A','B','C','E','F'],castle:['A','B','C',
     B:{front:[14,16],deep:[15,18],keep:'row',wards:[{w:1}],big:4,cuts:[0,0,1],nooks:['well'],land:'hill',
       walls:{granary:['back','side'],brewery:['side','back'],smithy:['side','front'],workshop:['side','front'],market:['front','side'],house:['front','side','back']}},
     D:{front:[12,14],deep:[12,15],keep:'mid',open:'sides',cliff:.5,big:4,cuts:[0],nooks:['well'],land:'neck',need:true,
+      walls:{granary:['back','side'],brewery:['side','back'],smithy:['side','front'],workshop:['side','front'],market:['front','side'],house:['side','front','back']}},
+    G:{front:[12,14],deep:[12,16],keep:'mid',lists:[2,3],kit:'bank',big:4,cuts:[0],nooks:['well'],land:'hillfort',folk:['ashgor','sylvan'],need:true,
       walls:{granary:['back','side'],brewery:['side','back'],smithy:['side','front'],workshop:['side','front'],market:['front','side'],house:['side','front','back']}}},
   castle:{A:{front:[16,18],deep:[17,21],keep:'corner',ward:8,big:4,postern:true,cuts:[0,0,1,2,3],nooks:['well'],land:'open',
       walls:{granary:['back','side'],brewery:['back','side'],smithy:['side','front'],workshop:['side','front'],market:['front','side'],house:['front','side','back']}},

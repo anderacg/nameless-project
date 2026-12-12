@@ -138,11 +138,12 @@ class RingWorks extends WallRules{
     for(let i=0;i<S*S;i++){const k=K[i],hx=i%S,hy=(i-hx)/S;if(!k)continue;if(k===3){this.cells(hx,hy,c=>{T.built[c]=1});continue}if(k===4){this.cells(hx,hy,c=>{Z[c]=1});continue}
       let g=0;if(on.has(i))for(const j of on.get(i))this.cells(j%S,(j-j%S)/S,c=>{g=Math.max(g,this.g0[c])});else this.cells(hx,hy,c=>{g=Math.max(g,T.lvl[c])});this.cells(hx,hy,c=>{U[c]=1;T.built[c]=0;T.kind[c]=TKIND.open;T.road[c]=0;T.lvl[c]=g+this.L;T.lift[c]=k===2?this.towerAt(i).z:wd[i]?this.wards[wd[i]-1].z:this.z})}
     // (its moat (world/mapplan.js MapPlan#ditch): water waded slowly (a ford's: the field's deep water is no way at all, and a
-    // breach behind it would be none), its fill (the strip it joins a river or lake by) the same, a ladder's foot in it only where there is no dry ground before the wall)
-    if(p.moat)for(const w of p.moat.water.concat(p.moat.fill)){const [x,y]=p.spot(w);for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]])this.cells(x+a,y+b,c=>{if(!U[c]){T.kind[c]=TKIND.ford;T.built[c]=0;T.road[c]=0}})}}
+    // breach behind it would be none), its fill (the strip it joins a river or lake by) the same, a ladder's foot in it only where there is no dry ground before the wall;
+    // a dry ditch's earth (a hillfort's, TOWN_WALL.ditch) crossed as a marsh is, slow, its foot dry ground for a ladder)
+    if(p.moat)for(const w of p.moat.water.concat(p.moat.fill)){const [x,y]=p.spot(w),k=p.moat.dry?TKIND.marsh:TKIND.ford;for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]])this.cells(x+a,y+b,c=>{if(!U[c]){T.kind[c]=k;T.built[c]=0;T.road[c]=0}})}}
   // (is half tile (hx, hy) in its moat's water or fill, or a moated one's in the world's water by it, a river's ford (all of it
   // water since 2026-12-10, TownWall.moats: Ashford's ladders went to its river before its moat))
-  wet(hx,hy){const m=this.plan.moat,v=this.plan.tile(hx,hy);return!!m&&(m.water.includes(v)||m.fill.includes(v)||tiles[v]===T_WATER||tiles[v]===T_FORD)}
+  wet(hx,hy){const m=this.plan.moat,v=this.plan.tile(hx,hy);return!!m&&(!m.dry&&(m.water.includes(v)||m.fill.includes(v))||tiles[v]===T_WATER||tiles[v]===T_FORD)}
   /* (the tower at half tile i: z, how high a man on it is drawn up: its own top's, its type's rise with it (data/defences.js up);
      out: how far its picture stands before its tile (px of the map); roof: a roofed one, which he passes through at the walk's
      height, unseen. He stood at one height on every tower, and behind the picture of any that stands out of its wall) */

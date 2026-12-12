@@ -45,6 +45,9 @@
    map; under a gate none), so it meets the wall with no strip of ground showing; span, bank: what a tile of a road costs led
    within its water (a bridge there) and on its band's outer tiles (its water a tile narrower there), where no road round it is
    dry (MapPlan#moatWays: Highmoor's, a lake at its corner).
+   ditch (doc/CASTLE_LINES_LEVELS_DESIGN.md §2.3, a hillfort's): a dry moat, laid as a moat is (MapPlan#ditch, dry) round a ring
+   whose kit digs one (data/defences.js kits, ditch: a fort G's bank) and no moat of water then. width: its tiles out of its line
+   (a hillfort's one, out of its bank); in a fight on the ring its earth is crossed as a marsh is (battle/ringworks.js).
    bank (doc/CASTLE_LAYOUT_DESIGN.md step 2, the land's hand; MapPlan#bank): a corner water or rock bites is cut along the
    bank. reach: how deep a cut may be, a share of its box's shorter side; what a shape costs: line a tile of its wall in water,
    rock one on rock, pond a tile of water within it; gain: what a cut must save, size: over this a half tile of its depth;
@@ -65,7 +68,7 @@
    stands), smoothed pass times with its neighbours; look: half tiles up its column (and down one) a piece looks for its line;
    again: ms between its lifts made again till the ground under it is painted */
 const TOWN_WALL={on:true,fences:false,span:9,gates:{fort:{main:1,pri:0,postern:1},castle:{main:1,pri:0,postern:1},city:{main:4,pri:1,postern:0},other:{main:2,pri:1,postern:0}},
-  round:{off:1,from:5,out:.2,reach:12,seek:40,turn:.4,road:.6},foot:{round:2,more:3,save:.7,gap:6,reach:24},pad:[1,1,2,1],land:2,grow:6,apart:4,bend:5,byGate:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3,deck:true,diag:true,oct:.29,stand:{water:true,rock:true},hold:3,clip:7,wet:3,rise:{wall:20,tower:52,side:3,foot:4},dryOnly:true,dry:{in:16,out:3,water:100,bridge:600,pond:1,lot:6,built:1000,road:90,size:.05,least:.7,small:8,grow:2,never:1e5,tight:.4,hug:1,pool:4},moat:{wall:2,share:.4,salt:9127,width:2,join:2,under:10,span:12,bank:3},bank:{reach:.4,line:3,rock:1,pond:1,gain:3,size:.2},step:{long:8,deep:3,share:.25},lift:{pass:24,look:4,front:[8,15],again:400}};
+  round:{off:1,from:5,out:.2,reach:12,seek:40,turn:.4,road:.6},foot:{round:2,more:3,save:.7,gap:6,reach:24},pad:[1,1,2,1],land:2,grow:6,apart:4,bend:5,byGate:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3,deck:true,diag:true,oct:.29,stand:{water:true,rock:true},hold:3,clip:7,wet:3,rise:{wall:20,tower:52,side:3,foot:4},dryOnly:true,dry:{in:16,out:3,water:100,bridge:600,pond:1,lot:6,built:1000,road:90,size:.05,least:.7,small:8,grow:2,never:1e5,tight:.4,hug:1,pool:4},moat:{wall:2,share:.4,salt:9127,width:2,join:2,under:10,span:12,bank:3},ditch:{width:1},bank:{reach:.4,line:3,rock:1,pond:1,gain:3,size:.2},step:{long:8,deep:3,share:.25},lift:{pass:24,look:4,front:[8,15],again:400}};
 /* (the owner, 2026-11-06: "the wall may be based on the holdings as well, if very poor they may start from none; think it like an
    upgrade") a fence: a wattle fence round a holding with no walls (fenceOf: t.fence once set), the first step before a palisade,
    drawn and blocking as a wall is but no wall in a fight (no siege, no defender's level). At the start (fenceStart), by what it
@@ -132,7 +135,7 @@ class TownWall{
      foot whatever its line's shape. lv: each of its water's tiles its level (its relief's, world/worldgen.js reliefOf): its moat's
      lowest and that of the world's water by it, so it lies level, no fall within it (Sunreach's, over a rise). The same while its
      rings' plans are) */
-  static moats(){const ps=[];for(const t of TOWNS){const r=TownWall.of(t);if(r&&r.plan.moat)ps.push(r.plan)}const C=TownWall.mo;if(C&&C.ps.length===ps.length&&C.ps.every((p,i)=>p===ps[i]))return C;
+  static moats(){const ps=[];for(const t of TOWNS){const r=TownWall.of(t);if(r&&r.plan.moat&&!r.plan.moat.dry)ps.push(r.plan)}const C=TownWall.mo;if(C&&C.ps.length===ps.length&&C.ps.every((p,i)=>p===ps[i]))return C;
     const at=new Uint8Array(MW*MH),lip=new Map(),U=2*TOWN_WALL.moat.under,by=(v,k)=>{const x=v%MW,y=(v-x)/MW;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const a=x+i,b=y+j;if(a>=0&&b>=0&&a<MW&&b<MH&&at[b*MW+a]===k)return true}return false};
     const LV=WM.lv||(WM.lv=reliefOf(WM)),lv=new Map();
     for(const p of ps){const m=p.moat,W=m.water.concat(m.fill,m.bridge,m.span);let l=1e9;for(const v of W){at[v]=1;const x=v%MW,y=(v-x)/MW;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const u=(y+j)*MW+x+i;if(!i&&!j||x+i>=0&&y+j>=0&&x+i<MW&&y+j<MH&&tiles[u]===T_WATER)l=Math.min(l,LV[!i&&!j?v:u])}}

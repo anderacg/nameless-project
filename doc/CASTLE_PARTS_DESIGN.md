@@ -259,6 +259,7 @@ The view looks north, so a flight can only be seen in some places. Each kind fit
 - Drawn: a dry ditch a tile wide round the palisade, dark earth with a lit far lip; the palisade stands on a bank (`wall.palisade.bank:[4,3]` px high and out); a plank bridge before each gate.
 - Laid by the moat's own code (`MapPlan#ditch`) with `dry:true`.
 - Rule: on the map the gate is reached by its bridge, as with a moat. In the assault it is crossed on foot at .6 of a man's speed, and raising a ladder beyond it takes 8 s (5 today).
+- **Built for the hillfort** (2026-12-12; `doc/CASTLE_LINES_LEVELS_DESIGN.md` §2.10): `TOWN_WALL.ditch:{width:1}`, dug where a line's kit asks for one (`DEFENCES.kits.bank` `ditch`), laid by `MapPlan#ditch` with `dry:true`, drawn by `MoatArt.ditch`; in the assault crossed as a marsh is (foot .7), the ladder's time unchanged. Every palisade's, by a hash, is still P4's.
 
 ### 3.7 Left as they are
 

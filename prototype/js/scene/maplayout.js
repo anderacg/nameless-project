@@ -45,7 +45,7 @@ class MapLayout extends HoldingPlan{
     const T=this.tiles,inside=this.inside,set=(x,y,v)=>{if(x>=0&&y>=0&&x<S&&y<S)T[y*S+x]=v},at=(x,y)=>x<0||y<0||x>=S||y>=S?S_SOLID:T[y*S+x];
     const fill=(x,y,w,h,v)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)set(i,j,v)},hsd=(x,y,k)=>hs(x,y,t.seed*31+k);
     // (the ground, a tile of the map two a side: its ring; its moat's water and bridges; water; rock)
-    const mo=p.moat,MO=new Map();if(mo){for(const v of mo.water.concat(mo.fill))MO.set(v,S_WATER);for(const v of mo.bridge.concat(mo.span))MO.set(v,S_PIER)}
+    const mo=p.moat,MO=new Map();if(mo){for(const v of mo.water.concat(mo.fill))MO.set(v,mo.dry?S_SOLID:S_WATER);for(const v of mo.bridge.concat(mo.span))MO.set(v,S_PIER)}
     for(let y=0;y<S;y++)for(let x=0;x<S;x++){const i=y*S+x,w=this.world(x,y),k=w<0?T_WATER:tiles[w];
       if(p.at(x+dx,y+dy)){this.ring[i]=1;T[i]=S_SOLID}
       else if(p.body(x+dx,y+dy))T[i]=S_SOLID;/* (its wall's outer half, MapPlan#widen) */

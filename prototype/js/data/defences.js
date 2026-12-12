@@ -56,6 +56,7 @@ const DEFENCES={
     fence:{n:'Fence',lv:0,z:0},
     palisade:{n:'Palisade',lv:1,z:13,over:18,para:4,thick:3,crown:[3,5,0,2],mat:'stakes',top:'boards',crownMat:'log',kerb:2,rail:[2,3,4],bind:[.3,.72],watch:true},
     stone:{n:'Stone wall',lv:2,z:22,over:24,para:5,thick:4,crown:[9,5,7],kerb:3,rail:[4,2,4],slit:4,watch:true,batter:[5,2]},
+    bank:{n:'Bank',lv:1,z:9,over:12,para:2,thick:3,crown:[2,5,2,1],mat:'soil',top:'moss',crownMat:'log',kerb:0,batter:[5,4],watch:true},
     mantle:{n:'Outer wall',lv:2,z:16,over:18,para:4,thick:3,crown:[7,4,6],kerb:2,rail:[3,2,4],slit:6,watch:true},
     great:{n:'Great wall',lv:3,z:26,over:26,para:5,thick:4,crown:[9,5,7],kerb:3,rail:[4,2,4],slit:4,watch:true,batter:[7,3],mach:[4,2],gallery:[12,2]}},
   tower:{
@@ -80,8 +81,11 @@ const DEFENCES={
 /* (a line's kit (doc/CASTLE_LINES_LEVELS_DESIGN.md §2.2, T1): the types its pieces are in place of base's, where its wall is
    stone or better (world/defences.js Defences kit). outer: a concentric castle's curtain, the line outside its main one: lower
    and thinner (mantle, a low stone wall with a walk), its towers half towers flush with its walk (half; open: open to the court,
-   no shelter to whoever takes it, a rule of the fight's, T2), its gates a type under its main gate's) */
-DEFENCES.kits={outer:{wall:'mantle',tower:'half',gate:'posts',road:'gatehouse',postern:'postern'}};
+   no shelter to whoever takes it, a rule of the fight's, T2), its gates a type under its main gate's. bank: a hillfort's curtain
+   (fort G, T5): an earth bank (soil, a turf walk, its foot spread by its batter) crowned with stakes (the elves': a hedge,
+   engine/defmodels.js), stake platforms for its towers, timber gates; any: at any wall level (a fort's palisade); ditch: a dry ditch dug round it (world/townwalls.js TOWN_WALL.ditch) */
+DEFENCES.kits={outer:{wall:'mantle',tower:'half',gate:'posts',road:'gatehouse',postern:'postern'},
+  bank:{wall:'bank',tower:'stake',gate:'posts',road:'posts',postern:'wicket',any:true,ditch:true}};
 for(const k of ['wall','tower','gate'])for(const id in DEFENCES[k])DEFENCES[k][id].id=id;
 // (a culture's own look of a type: the engine's, engine/defmodels.js PX.registerDefenceStyle; its old name)
 const DEFENCE_STYLE=PX.DEFENCE.styles;

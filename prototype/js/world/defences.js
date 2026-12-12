@@ -37,11 +37,12 @@ class Defences{
   static gateEnd(L,q){return !!q.gate&&L.gates.some(g=>(g.side==='W'||g.side==='E')&&q.y===g.y+g.h&&q.x>=g.x&&q.x<g.x+g.w)}
   // (rise: its wall drawn this much higher than its rows say, an inner ward's over its curtain (CASTLE_PLANS.inner.rise), its towers
   // and gates with it as they stand on its walk)
-  // kit: its line's kit (DEFENCES.kits: outer, a concentric castle's curtain), where its wall is stone or better; none: base's (kitKey its name).
+  // kit: its line's kit (DEFENCES.kits: outer, a concentric castle's curtain; bank, a hillfort's), where its wall is stone or better
+  // (any wall, a kit marked any); none: base's (kitKey its name).
   // only: the half tiles of its grid the kit is for (an outer town's curtain: its outer town's stretch, world/cityplan.js CityPlan#suburb);
   // none: all. A piece takes it where most of its tiles are such (kitOf); a row asked with no piece (the ring's: {k:'wall'}) is
   // its town wall's
-  constructor(lay,wall,cul,rise,kit,only){this.lay=lay;this.wall=wall;this.cul=cul||'vale';this.rise=rise|0;this.kit=kit&&wall>=2&&DEFENCES.kits[kit]||null;this.kitKey=this.kit?kit:null;this.only=this.kit&&only||null;this.kits=new WeakMap()}
+  constructor(lay,wall,cul,rise,kit,only){this.lay=lay;this.wall=wall;this.cul=cul||'vale';this.rise=rise|0;const K=kit&&DEFENCES.kits[kit];this.kit=K&&(wall>=2||K.any)?K:null;this.kitKey=this.kit?kit:null;this.only=this.kit&&only||null;this.kits=new WeakMap()}
   kitOf(p){const K=this.kit;if(!K||!this.only)return K;if(!p.tiles)return null;if(this.kits.has(p))return this.kits.get(p);const S=this.lay.S;let n=0;for(const i of p.tiles)if(this.only(i%S,(i-i%S)/S))n++;const o=2*n>p.tiles.length?K:null;this.kits.set(p,o);return o}
   // (its pieces of a type of their own: its holding's def, {a piece's name: its type}; saved with it (world/holding.js). ownKey:
   // for what is kept by its look)
