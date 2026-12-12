@@ -1,6 +1,6 @@
 # Castle lines and levels: walls in layers, castles on heights
 
-Status: **T3 built** (levels in the land, 2026-12-12; §3.6); **T1 built** (lines on the map, 2026-12-12; §2.6); **T2 built** (lines in the fight: §2.7); **T4 built** (levels walked and fought, 2026-12-12; §3.7); T5 designed, not built (2026-12-12; the owner, after the parts' design: "Can we also have a design for multi-layered walls? And multi-layer height castle?").
+Status: **T3 built** (levels in the land, 2026-12-12; §3.6); **T1 built** (lines on the map, 2026-12-12; §2.6); **T2 built** (lines in the fight: §2.7); **T4 built** (levels walked and fought, 2026-12-12; §3.7); **T5 in part**: "Raise an outer wall" built (2026-12-12; §2.8), city G and fort G designed, not built (2026-12-12; the owner, after the parts' design: "Can we also have a design for multi-layered walls? And multi-layer height castle?").
 
 **The owner's answers** (2026-12-12): the reading is right (1: "Yes"); how common, as recommended (2); the land is not reshaped round a castle: "No, instead the holding or castles should find the best spots. Or world generation should have that kind of layer" (3, so §3 sites castles on land that already steps, and the generator makes such land); the wall in two storeys is wanted (4: "Yes", built with the parts' P2); the order as recommended (5: the parts' P1 and P2, then T3, then T1).
 
@@ -77,7 +77,7 @@ One new arrangement for each kind (`CASTLE_PLANS`, `CITY_PLANS`), and one change
 | Fort G | Hillfort | Two or three rings of ditch and bank, a palisade on the innermost, the gates out of line | A rise; the Horde and the elves |
 | Castle C | A ring within a ring | As built, with its inner ring a step higher. No change of shape | as today |
 
-**Built by you** (later): the estate's Fortify page gains "Raise an outer wall" for a castle of yours with stone walls or better and room round it. A new field `t.lines` (default: the plan's own count), no migration. First cost: 0.6 of its main wall's.
+**Built by you**: the estate's Fortify page gains "Raise an outer wall" for a castle of yours with stone walls or better and room round it. First cost: 0.6 of its main wall's. **Built** (T5, §2.8); its count is kept in its plan's record, not a new field `t.lines`.
 
 ### 2.4 In a siege
 
@@ -129,6 +129,18 @@ The owner, 2026-12-12: "Go" (T2 after T1), and "Go" again (the rest of T2).
 - **The half tower's open back** (`engine/model.js` crownRing `rf.open`; `engine/defmodels.js` round; `gfx/scenedraw.js` `DefenceArt.fit`'s `back`). Its top has its parapet and merlons on the country's half only; on the castle's half its floor runs out to the rim. The way into the castle is found from the tiles round it (away from the country's), to 45 degrees, and is in the picture's key, so no other tower's picture changes.
 - **The walked town** (`scene/maplayout.js`; `Defences#kitKey`; `tests/castlelines.js`). Its curtain was drawn there as a plain stone wall with the usual towers; it now takes the map's kit, its outer wall and half towers. Castle G walked in peace has its main line and its keep's ward where the map has them, each gate a way through, the keep reached from its gate; each line drawn; its half towers open toward the castle.
 - `tests/linesfight.js` (the world `LINES 11`, Aldbrook stormed).
+
+### 2.8 Built (T5: "Raise an outer wall", 2026-12-12)
+
+The owner, 2026-12-12: "Go repair and start 5". Asked whether to bend the room rule (no castle on the test worlds has room), the owner chose "Keep the design".
+
+- **Who may** (`world/castleplan.js` `CastlePlan.raised`; `CASTLE_PLANS.lines.raise`). A castle with a plan, stone walls or better (`wall` 2), one line. Its new curtain stands `lists`+1 = 3 tiles out all round. That ring, and `room` 2 tiles past it (its moat's width more), must hold no lot or field, no water, rock, ore or bridge, and no other holding's walls (`CastlePlan.raiseRoom` lists what stands there).
+- **Rare, as designed.** On world 1 and the worlds `LINES 11` to `13` no castle has the room: castles turn their backs to rock or water (§4.4 rule 0 of the layout design) and their farms, mines and quarries stand 2 to 5 tiles from their walls. The estate says so: "No room: houses, fields, water or other walls stand where it would go."
+- **The plan raised** (`CastlePlan.raiseOf`). The castle's record gains its lists (as castle G's) and a box 3 tiles wider each side: its old curtain is now its main line, its court and buildings as they were. Its old gate is its main gate (the record's 18th field, its tile; `listsWay` takes it). The new curtain's gate is the nearest along its front `lines.turn` 4 tiles or more from it, with dry land before it, so the way in turns in the lists. A postern is placed anew in the new curtain.
+- **Its roads** (`CastlePlan#leadOf`, `world/ringroads.js` `RingRoads.raised`). Each road that came straight to the old gate is led anew from where it reaches the new curtain: round outside it to its gate, through the lists to the old gate, and on in as it ran. Its old stretch in the lists is taken up. It is laid each time the roads are led round the rings, from the road's own path (kept as `orig`), so a loaded game lays it the same. A road that finds no way round keeps a gate where it crosses.
+- **The estate** (`ui/estate.js` `linesRow`, under the walls' row; `world/buildings.js` `linesCost`, the project `lines`). "Raise an outer wall": 0.6 of the main wall's gold and materials (390 gold for great walls), its days as the walls'. Done: "Outer wall: Raised". If the room is gone when the masons finish, the gold comes back. War's damage and a breach stop the work as they stop the walls'.
+- **Then** it is a concentric castle in all else: two lines in its fight (T2), a lord's siege 1.25 times as long (`CastlePlan.extra` now reads the plan in use, not the generator's), its lists bare. Saved with its centre's lot's record; `MapPlan.key` includes it, so the map lays it at once.
+- `tests/raisewall.js`: world 1's castles each say why not; the room made for one (Skullrock: its lots in the way pulled down, its rock and water made open land) and the wall raised from the estate; the plan, the gates out of line, the court unchanged, the cost, the siege days (5 to 7), the lists bare, the road led to the new gate, kept through a save and load.
 
 ## 3. Levels: a castle on heights (`levels-section.png`)
 
@@ -224,7 +236,7 @@ After the parts' waves P1 (the walked town reads ward walls) and P2 (the inner w
 | T2 | **Lines in the fight.** The garrison line by line, shooting over, no shelter on a taken line, the ram in the lists; the walked town draws every line. **Built** (§2.7) | The siege suites; battle fingerprints checked |
 | T3 | **Levels in the land.** Tiered hills in the relief, the siting's tiers, the fit's `high`, `step` and `spread`, the revetments drawn. **Built** (§3.6) | `worldprint`: the land, the places and roads move with the tiered hills. Re-recorded, each with its reason |
 | T4 | **Levels walked and fought.** The walked town's heights and ramps; the ladder and reach rules. **Built** (§3.7) | The siege suites; battle fingerprints checked: all held |
-| T5 | **The rest.** City G and fort G, "Raise an outer wall" | `worldprint` where they are chosen |
+| T5 | **The rest.** City G and fort G, "Raise an outer wall". **"Raise an outer wall" built** (§2.8) | `worldprint` where they are chosen. None for "Raise an outer wall": seed 1 unchanged |
 
 The order (the owner, 2026-12-12: "Go with recommendations"): the parts' P1 and P2 (with the gallery), then **T3**, then T1.
 

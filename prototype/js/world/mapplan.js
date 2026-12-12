@@ -30,7 +30,7 @@
    when its walls, its buildings or the roads change (MapPlan.key) ---------- */
 class MapPlan{
   // (what changes it: its walls, its shape, the buildings it holds, a new road)
-  static key(t){const L=t.lots||[];return [wallOf(t),t.kind,holdingCulture(t),MapPlan.made(),L.length,L.reduce((n,l)=>n+l.x*3+l.y*7+l.n,0)].join('|')}
+  static key(t){const L=t.lots||[],c=L.find(l=>l.k==='centre');return [wallOf(t),t.kind,holdingCulture(t),MapPlan.made(),L.length,L.reduce((n,l)=>n+l.x*3+l.y*7+l.n,0),c&&c.p&&c.p[16]||0].join('|')}
   static of(t){const k=MapPlan.key(t),c=MapPlan.kept.get(t);if(c&&c.key===k)return c.plan;const plan=new MapPlan(t);MapPlan.kept.set(t,{key:k,plan});return plan}
   // (a lot the walls are raised round)
   static inner(l){return l.k==='centre'||l.k==='house'||l.k==='nook'||INNER.includes(l.k)}

@@ -63,7 +63,7 @@ function showEstate(){
 function estateDeeds(t,k){const E=ESTATES[k],lv=bldLv(t,k),emp=P.fac&&P.fac===t.owner,w=t.work;
   if(t.owner==='player'){const cap=bldCap(t,k);
     return '<div class="lab">The '+E.n.toLowerCase()+'</div>'+(w&&w.k===k?'<p class="gold" style="font-size:13px">Done in '+Math.max(1,w.done-G.day)+' days'+(besieged(t)?' (stopped by the siege)':'')+'.</p>':
-      w?'<p class="muted" style="font-size:13px">Builders are busy with '+(w.k==='wall'?'the walls':w.k==='fence'?'a fence':w.k==='house'?'a house':'the '+ESTATES[w.k].n.toLowerCase())+' for '+Math.max(1,w.done-G.day)+' more days. One project at a time.</p>':'')+
+      w?'<p class="muted" style="font-size:13px">Builders are busy with '+busyWith(w)+' for '+Math.max(1,w.done-G.day)+' more days. One project at a time.</p>':'')+
       railKeyActions(estateDeedList(t,k),lv>=cap?'At its best: level '+lv+' of '+cap+'.':'Built with gold and materials from '+t.name+'’s stock.')}
   if(!lv||emp)return '';
   const g=estateGuards(t,k),c=countsOf(g),host=foeAt(t),pb=CONDUCT.plunderEstate,bn=CONDUCT.burnEstate;
@@ -117,10 +117,18 @@ function estateAct(a,arg){
 function estatesBody(t){
   const w=t.work,wn=wallOf(t)+1;
   return '<div class="lab" style="margin-top:6px">Walls and estates, built with gold and materials from '+t.name+'&rsquo;s stock</div>'+
-    (w?'<p class="gold" style="font-size:13px">Building: '+(w.k==='wall'?WALL_N[w.lv||wn]:w.k==='fence'?'A fence':ESTATES[w.k].n+' level '+(bldLv(t,w.k)+1))+', done in '+Math.max(1,w.done-G.day)+' days'+(besieged(t)?' (stopped by the siege)':'')+'. One project at a time.</p>':'')+
+    (w?'<p class="gold" style="font-size:13px">Building: '+(w.k==='wall'?WALL_N[w.lv||wn]:w.k==='lines'?'An outer wall':w.k==='fence'?'A fence':ESTATES[w.k].n+' level '+(bldLv(t,w.k)+1))+', done in '+Math.max(1,w.done-G.day)+' days'+(besieged(t)?' (stopped by the siege)':'')+'. One project at a time.</p>':'')+
     '<ul class="tnotes">'+bldKeys().filter(k=>!ESTATES[k]||bldLv(t,k)||w&&w.k===k).map(k=>{const [st,tone]=bldStatus(t,k);return '<li>'+bldName(k)+': <span class="'+tone+'">'+st+'</span>.</li>'}).join('')+'</ul>'+
     '<p class="muted" style="font-size:13px">Choose the walls, the houses or an estate on the left to build, upgrade or pull it down.</p>';
 }
+// (a castle's outer wall (doc/CASTLE_LINES_LEVELS_DESIGN.md §2.3, T5; CastlePlan.raised): raised, or one to raise round its walls,
+// or why none may be; '' for a holding that has none and may have none)
+function linesRow(t,row,b,mt){const r=CastlePlan.raised(t);if(r.why==='none')return '';
+  if(r.why==='raised')return row('Outer wall: Raised','A second, lower wall stands round the castle\'s walls, the lists between. Attackers must take it first.','');
+  const c=linesCost(t),busy=!!t.work,lack=matsLacking(t,c.mats).length,
+    why=r.why==='wall'?'Needs stone walls first':r.rec?(busy?'Already building':P.gold<c.gold?'Not enough gold':lack?'Not enough materials in stock':''):r.why==='room'?'No room round its walls':'No way through for a gate';
+  return row('Outer wall: None','A second, lower wall round '+t.name+'\'s walls, its gate out of line with theirs: sieges by lords take longer, and attackers must take it first.'+(r.rec?mt(c.mats):r.why==='room'?' No room: houses, fields, water or other walls stand where it would go.':r.why==='gate'?' No place for its gate.':''),
+    b('lines','Raise an outer wall '+c.gold+'g, '+workDays(t,c.lv)+' days',why))}
 // one row: k is 'wall', 'house' or an estate; what it is now and what the next step needs, and its buttons (what an estate
 // does is said above it, in its window)
 function estateRow(t,k){
@@ -132,7 +140,7 @@ function estateRow(t,k){
   if(TOWN_WALL.on&&TOWN_WALL.fences&&k==='wall'&&!wl&&!fenceOf(t))return row('Fortification: None','Not even a fence. A wattle fence round '+t.name+' keeps out strays and makes all who come in use its gates.'+mt(FENCE.mats),
       b('fence','Build a fence '+FENCE.gold+'g, '+workDays(t,FENCE.days)+' days',busy?'Already building':P.gold<FENCE.gold?'Not enough gold':matsLacking(t,FENCE.mats).length?'Not enough materials in stock':''));
   if(k==='wall')return row('Fortification: '+(wl||!fenceOf(t)?WALL_N[wl]:'A fence')+(wl<t.T.wallMax?'':' (best)'),'Defenders fight as level '+(1+wl)+'; sieges by lords take '+CastlePlan.siegeDays(t)+' days; garrison up to '+fiefCap(t)+'.'+(wl<t.T.wallMax?' Next: '+WALL_N[wn]+'.'+mt(WALL_MAT[wn]):''),
-      wl<t.T.wallMax?b('wall','Fortify '+wc+'g, '+workDays(t,wn)+' days',busy?'Already building':P.gold<wc?'Not enough gold':matsLacking(t,WALL_MAT[wn]).length?'Not enough materials in stock':''):'');
+      (wl<t.T.wallMax?b('wall','Fortify '+wc+'g, '+workDays(t,wn)+' days',busy?'Already building':P.gold<wc?'Not enough gold':matsLacking(t,WALL_MAT[wn]).length?'Not enough materials in stock':''):''))+linesRow(t,row,b,mt);
   // houses: the room they give, a new one placed by hand, an old one pulled down
   if(k==='house'){const hs=(t.lots||[]).filter(l=>l.k==='house'),hc=HOUSE_COST,why=busy?'Already building':P.gold<hc.gold?'Not enough gold':matsLacking(t,hc.mats).length?'Not enough materials in stock':'';
     return row('Houses '+hs.length,'Room for '+housing(t)+' people; '+Math.round(t.pop||0)+' live here.'+(housingFull(t)?' <span class="bad">Full: no one more can settle, and some will leave.</span>':'')+' A new house needs '+matsText(hc.mats)+'.',
