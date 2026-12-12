@@ -22,6 +22,7 @@ const TALK_R=20;// (you run and its folk stroll at the one ladder's gaits, on a 
 function enterScene(t,side=sceneSide(t)){
   if(!hasScene(t))return;const S=sceneOf(t).gen(t,side);G.scene=S;
   S.p={x:S.start.x,y:S.start.y,dir:1,path:null,goal:null,moving:false,t:0};S.esc=Retinue.walkers(S);// (who walks in behind you: world/retinue.js)
+  WallWalk.of(S);// (stairs up its walls: scene/battlements.js)
   if(G.town)G.town.inScene=false;G.mode='scene';hidePanel();updateHint();log('You walk into '+t.name+(S.in&&S.gates.length>1?' by its '+SIDE_N[S.in.side]+' gate':'')+'.');
 }
 /* out through a gate (the owner, 2026-12-05: a holding entered and left at its gates): you are on the map again, outside it on that
@@ -55,8 +56,8 @@ function sceneStep(S,o,x,y,d){
 }
 
 /* people */
-const sceneNear=S=>{let best=null,bd=TALK_R;for(const n of S.npcs){const d=Math.hypot(n.x-S.p.x,n.y-S.p.y);if(d<bd){bd=d;best=n}}for(const f of S.folk){const d=Math.hypot(f.x-S.p.x,f.y-S.p.y);if(d<bd*.8){bd=d;best=f}}return best};
-function sceneUse(){const S=G.scene;if(!S||G.modal)return;const n=sceneNear(S);if(n)sceneTalk(n)}
+const sceneNear=S=>{if(S.p.on)return null;let best=null,bd=TALK_R;for(const n of S.npcs){const d=Math.hypot(n.x-S.p.x,n.y-S.p.y);if(d<bd){bd=d;best=n}}for(const f of S.folk){const d=Math.hypot(f.x-S.p.x,f.y-S.p.y);if(d<bd*.8){bd=d;best=f}}return best};
+function sceneUse(){const S=G.scene;if(!S||G.modal)return;const n=sceneNear(S);if(n)return sceneTalk(n);const w=WallWalk.prompt(S);if(w)WallWalk.use(S,w)}
 function sceneTalk(n){
   const S=G.scene,t=townBy(S.ref);S.p.goal=null;S.p.path=null;
   // (a townsperson or a guard: a talk, story/conversation.js)
@@ -88,12 +89,14 @@ function updateScene(dt){
   const S=G.scene;if(!S||G.modal)return;const p=S.p,d=dt;let mv=0,my=0;
   if(G.keys.w||G.keys.arrowup)my--;if(G.keys.s||G.keys.arrowdown)my++;if(G.keys.a||G.keys.arrowleft)mv--;if(G.keys.d||G.keys.arrowright)mv++;
   const run=Speed.scene(G.keys.shift?'sprint':'run');p.moving=false;
+  // (up on its walls, or on their stairs: there, and the streets' folk go on below; scene/battlements.js)
+  if(!WallWalk.step(S,d,mv,my)){
   if(mv||my){p.path=null;p.goal=null;const l=Math.hypot(mv,my);p.moving=sceneStep(S,p,p.x+mv/l*20,p.y+my/l*20,run*d)}
   else if(p.path&&p.path.length){const w=p.path[0];p.moving=sceneStep(S,p,w.x,w.y,run*d);if(Math.hypot(w.x-p.x,w.y-p.y)<2)p.path.shift();else if(!p.moving)p.path=null}
   if(p.goal&&Math.hypot(p.goal.x-p.x,p.goal.y-p.y)<TALK_R){const g=p.goal;p.goal=null;p.path=null;return sceneTalk(g)}
   if(p.moving)p.t+=d;Retinue.follow(S,d);
   // out by its road, or over its fields: the edge's tile
-  {const tx=Math.floor(p.x/TILE),ty=Math.floor((p.y-1)/TILE),out=ty<1?'N':ty>S.H-2?'S':tx<1?'W':tx>S.W-2?'E':null;if(out)return exitScene(out,[tx,ty])}
+  {const tx=Math.floor(p.x/TILE),ty=Math.floor((p.y-1)/TILE),out=ty<1?'N':ty>S.H-2?'S':tx<1?'W':tx>S.W-2?'E':null;if(out)return exitScene(out,[tx,ty])}}
   for(const f of S.folk){
     if(f.wait>0){f.wait-=d;f.moving=false;continue}
     if(!f.path||!f.path.length){const tgt=S.walk[rint(0,S.walk.length-1)];f.path=scenePath(S,Math.floor(f.x/TILE),Math.floor(f.y/TILE),tgt[0],tgt[1])||[];if(!f.path.length)f.wait=1+Math.random()*2;continue}
@@ -105,6 +108,8 @@ function updateScene(dt){
 function sceneClick(sx,sy){
   const S=G.scene;if(!S)return;const c=sceneCam(S),x=c.x+sx/SCENE_ZOOM,y=c.y+sy/SCENE_ZOOM;
   const who=[...S.npcs,...S.folk].find(n=>Math.hypot(n.x-x,n.y-(y+6))<10);
+  // (up its walls, onto them, or down and on: scene/battlements.js)
+  if(S.p.on?WallWalk.click(S,x,y,who):!who&&WallWalk.click(S,x,y,null))return;S.p.go=null;
   if(who&&Math.hypot(who.x-S.p.x,who.y-S.p.y)<TALK_R)return sceneTalk(who);
   const to=sceneNearOpen(S,who?who.x:x,who?who.y-2:y);if(!to)return;
   S.p.path=scenePath(S,Math.floor(S.p.x/TILE),Math.floor(S.p.y/TILE),to[0],to[1]);S.p.goal=who||null;

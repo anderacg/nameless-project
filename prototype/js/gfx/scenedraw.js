@@ -692,13 +692,15 @@ function drawScene(){
   const S=G.scene;if(!S)return;const Z=SCENE_ZOOM,c=sceneCv(S),cam=sceneCam(S),p=S.p,now=performance.now();
   ctx.fillStyle='#0b0d14';ctx.fillRect(0,0,VW,VH);
   ctx.save();ctx.imageSmoothingEnabled=false;ctx.scale(Z,Z);ctx.translate(-cam.x,-cam.y);ctx.drawImage(c,0,0);
-  const T0=townBy(S.ref),race=T0.races[0],vw=VW/Z,vh=VH/Z,seen=q=>q.px<cam.x+vw&&q.px+q.img.width>cam.x&&q.py<cam.y+vh&&q.py+q.img.height>cam.y,ents=[...S.npcs,...S.folk,...(S.esc||[]),p,...S.blds.filter(b=>b.pic).map(b=>({bld:b,y:(b.y+b.h)*TILE-1})),...S.props.filter(seen),...S.sentries].sort((a,b)=>a.y-b.y);DRESS.clim=dressClimAt(T0.x,T0.y);// (its folk in their land's clothes: sprites.js DRESS; back to none at the end)
+  const T0=townBy(S.ref),race=T0.races[0],vw=VW/Z,vh=VH/Z,seen=q=>q.px<cam.x+vw&&q.px+q.img.width>cam.x&&q.py<cam.y+vh&&q.py+q.img.height>cam.y,ents=[...S.npcs,...S.folk,...(S.esc||[]),p,...S.blds.filter(b=>b.pic).map(b=>({bld:b,y:(b.y+b.h)*TILE-1})),...S.props.filter(seen),...S.sentries,...(S.walls?S.walls.ents:[])].sort((a,b)=>a.y-b.y);DRESS.clim=dressClimAt(T0.x,T0.y);// (its folk in their land's clothes: sprites.js DRESS; back to none at the end)
   for(const o of ents){if(o.bld){ctx.drawImage(o.bld.pic,o.bld.px,o.bld.py);continue}if(o.prop){const f=o.fade,thin=f&&p.x>=f.x0&&p.x<=f.x1&&p.y>=f.y0&&p.y<=f.y1;if(thin)ctx.globalAlpha=SETTLE_ART.fade;ctx.drawImage(o.img,o.px,o.py);if(thin)ctx.globalAlpha=1;continue}
     if(o.sentry){const s=unitSprite(RACES[race].ranged||RACES[race].melee,0,false,3,Math.floor(now/900+o.ph)%2);ctx.save();ctx.translate(Math.round(o.x),Math.round(o.y-o.z));if(o.dir<0)ctx.scale(-1,1);ctx.drawImage(s,-Math.floor(s.width/2),-s.height+2);ctx.restore();continue}
     const hero=o===p,look=o.role?SCENE_ROLES[o.role].look:o.guard||o.lord?'guard':'folk',pose=o.moving?2+Math.floor((hero?p.t:o.t)*8)%4:Math.floor(now/600+(o.ph||0))%2;
     const s=hero?unitSprite('hero',0,true,0,pose):o.esc?unitSprite(o.type,0,false,0,pose,undefined,undefined,undefined,true):look==='guard'?unitSprite(RACES[o.race||race].melee,0,false,o.role?1:o.lord?0:3,pose):personSprite(look,o.race||race,o.v||(o.role||'').length,pose);
-    ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(Math.round(o.x-5),Math.round(o.y-1),10,2);
-    ctx.save();ctx.translate(Math.round(o.x),Math.round(o.y));if((o.dir||1)<0)ctx.scale(-1,1);ctx.drawImage(s,-Math.floor(s.width/2),-s.height+2);ctx.restore();
+    // (you up its walls or their stairs: drawn up by your height, faint in a tower: scene/battlements.js)
+    const oy=o.y-(o.z||0);if(o.hid)ctx.globalAlpha=BATTLEMENTS.faint;
+    ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(Math.round(o.x-5),Math.round(oy-1),10,2);
+    ctx.save();ctx.translate(Math.round(o.x),Math.round(oy));if((o.dir||1)<0)ctx.scale(-1,1);ctx.drawImage(s,-Math.floor(s.width/2),-s.height+2);ctx.restore();ctx.globalAlpha=1;
     if(o.lord){const bx=Math.round(o.x)-4,by=Math.round(o.y)-26+(Math.floor(now/500+o.ph)%2);sceneServiceIcon(ctx,'crown',bx-1,by-1)}
     if(o.role&&!o.guard){const R=SCENE_ROLES[o.role],bx=Math.round(o.x)-4,by=Math.round(o.y)-26+(Math.floor(now/500+o.ph)%2);sceneServiceIcon(ctx,R.icon,bx-1,by-1)}}
   DRESS.clim=null;
@@ -714,7 +716,8 @@ function drawScene(){
   const nameOf=o=>o.role?SCENE_ROLES[o.role].n:o.lord?lordName(W.lords.find(x=>x.id===o.lord)):'';
   for(const o of S.npcs)if((o.role||o.lord)&&Math.hypot(o.x-p.x,o.y-p.y)<70)txt(nameOf(o),Math.round((o.x-cam.x)*Z),Math.round((o.y-cam.y)*Z)-58,o===n?'#ffe08a':'#e4e0cf','center');
   txt(S.ref,6,14,'#e8b94a');
-  if(n){const lab=n.folk?'Talk':n.guard?'Talk to the guard':n.lord?'Talk to '+nameOf(n):'Talk to the '+SCENE_ROLES[n.role].n.toLowerCase()+(SCENE_ROLES[n.role].tab?' ('+(townTabs(townBy(S.ref)).find(x=>x[0]===SCENE_ROLES[n.role].tab)||['',''])[1]+')':'');
+  const ww=!G.modal&&!n&&WallWalk.prompt(S);if(ww){ctx.fillStyle='rgba(11,13,20,.8)';ctx.fillRect(VW/2-130,VH-26,260,18);txt('E, '+WallWalk.label(ww),VW/2,VH-13,'#ffe08a','center')}
+  else if(n){const lab=n.folk?'Talk':n.guard?'Talk to the guard':n.lord?'Talk to '+nameOf(n):'Talk to the '+SCENE_ROLES[n.role].n.toLowerCase()+(SCENE_ROLES[n.role].tab?' ('+(townTabs(townBy(S.ref)).find(x=>x[0]===SCENE_ROLES[n.role].tab)||['',''])[1]+')':'');
     ctx.fillStyle='rgba(11,13,20,.8)';ctx.fillRect(VW/2-130,VH-26,260,18);txt('E, '+lab,VW/2,VH-13,'#ffe08a','center')}
   else if(GUIDE.on&&S.gates.some(q=>Math.hypot((q.x+q.w/2)*TILE-p.x,(q.y+q.h/2)*TILE-p.y)<5*TILE))txt('Follow the road out to leave',VW/2,VH-13,'#c8c2ae','center');
 }

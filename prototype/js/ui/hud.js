@@ -83,7 +83,7 @@ function updateHUD(force){
 // a short hint at the top of the screen for where you are (H shows every control)
 function updateHint(){
   const h=$('#hint');if(!h)return;h.hidden=!GUIDE.on;// (guide texts off: no hint: ui.js)
-  h.textContent=G.mode==='scene'?'WASD or click to walk, E talk, out of the gate to leave, H help':G.mode==='battle'?'':'Click to travel, hover for details, Space pause, H help';
+  h.textContent=G.mode==='scene'?'WASD or click to walk, E talk or climb, out of the gate to leave, H help':G.mode==='battle'?'':'Click to travel, hover for details, Space pause, H help';
 }
 // (a group holding: standing in its places, sent nowhere and set on no one. 'hold' is also the order a move gives, its men going
 // to their new places, so the order alone would light Hold on nearly always)
