@@ -124,16 +124,16 @@ Kit.suite(({ok:OK,info})=>{
    info(tag+'rows: '+C.map(o=>o.z.name+' '+o.k).join(', '))}
   // ---- its back to cover (§4.4 rule 0, step 5c; the owner, 2026-12-08: "for the layout that has a castle at the edge, normally
   // they have mountains cover their back"): where a side of it is covered, its back is (shield), or its keep is in the middle; a
-  // castle with none, a ring within a ring first; the generator's forts and castles on strong ground (worldplace.js placeStrong).
+  // castle with none, a ring within a ring first (after a realm's seat's own row, doc/CASTLE_LINES_LEVELS_DESIGN.md §2.6); the generator's forts and castles on strong ground (worldplace.js placeStrong).
   // The two shares over the suite's worlds together (cov, checked after the last): a world has 1 to 5 with a side covered and 7
   // forts and castles, too few for a share of its own (worlds 1 to 20 and the suite's, 2026-12-09: 52 of 67 backed, 58 of 164 strong)
   if(K.cover&&K.cover.on){const S='NESW',cv=o=>CP.cover(o.z),has=P.filter(o=>cv(o).some(v=>v>=1)),guard=has.filter(o=>o.p.row.keep==='ring'||CP.shield(o.z,o.p.box,(o.p.f+2)%4)>=1),
-     bare=P.filter(o=>o.z.kind==='castle'&&CP.bare(o.z)),mid=bare.filter(o=>o.p.row.keep==='ring'),first=bare.filter(o=>{const c=CP.choose(o.z);return c.bare&&K.castle[c[0]].keep==='ring'}),
+     bare=P.filter(o=>o.z.kind==='castle'&&CP.bare(o.z)),mid=bare.filter(o=>o.p.row.keep==='ring'),first=bare.filter(o=>{const c=CP.choose(o.z).filter(k=>K.castle[k].land!=='seat');return CP.choose(o.z).bare&&K.castle[c[0]].keep==='ring'}),
      H=t.TOWNS.filter(z=>z.kind==='castle'||z.kind==='fort'),strong=H.filter(z=>t.placeCover(t.WM,z.ty*MW+z.tx)>=1),
      line=o=>o.z.name+' '+o.p.key+' back '+S[(o.p.f+2)%4]+' (cover '+cv(o).map(v=>v.toFixed(1)).join(' ')+')';
    cov.has+=has.length;cov.guard+=guard.length;cov.H+=H.length;cov.strong+=strong.length;
    cov.not.push(...has.filter(o=>!guard.includes(o)).map(line));cov.at.push((tag||'the test world: ')+guard.length+'/'+has.length+' backed, '+strong.length+'/'+H.length+' strong');
-   ok(first.length===bare.length,bare.length+' castles with no side covered: each a ring within a ring first ('+mid.length+' laid out so; '+(bare.filter(o=>!mid.includes(o)).map(line).join(', ')||'none')+' found no place for one)');
+   ok(first.length===bare.length,bare.length+' castles with no side covered: each a ring within a ring first, a realm\'s seat\'s own row (castle G) aside ('+mid.length+' laid out so; '+(bare.filter(o=>!mid.includes(o)).map(line).join(', ')||'none')+' found no place for one)');
    info(tag+'cover: '+P.map(line).join('; '))}
   info(tag+P.map(({z,p})=>z.name+' '+z.kind+' '+p.front+' '+(p.box.x1-p.box.x0+1)+'x'+(p.box.y1-p.box.y0+1)+' court '+p.court.w+'x'+p.court.h).join('; '));
   return P};

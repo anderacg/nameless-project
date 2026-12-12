@@ -119,6 +119,8 @@ class TownWall{
       for(let i=0;i<S*S;i++){const up=L.block[i]||tall[i]?X.tower:L.ring[i]||L.fore[i]?X.wall:0;if(up)mark(ox+(i%S)*h-X.side,oy+((i/S)|0)*h-up,h+2*X.side,h+up+X.foot)}}
     // (and its towers of eight sides, at its cut corners and its walls' ends, as high as a tower (gfx/scenedraw.js DefenceArt.octas: plan px, twice the map's))
     for(const o of DefenceArt.octas(p)){const w=o.a*1.1;mark(ox+(o.x-w)/2-X.side,oy+(o.y-o.a)/2-X.tower,w+2*X.side,o.a+X.tower+X.foot)}
+    // (and its lists: bare, a concentric castle's (world/castleplan.js CastlePlan#listTiles))
+    if(p.plan&&p.plan.main)for(const v of p.plan.listTiles()){const x=v%MW,y=(v-x)/MW;mark(x*TILE,y*TILE,TILE,TILE)}
     // (and its moat's tiles: no bush or reed stands in its water, MapPlan#ditch)
     if(p.moat)for(const v of p.moat.water.concat(p.moat.bridge,p.moat.fill,p.moat.span)){const x=v%MW,y=(v-x)/MW;mark(x*TILE,y*TILE,TILE,TILE)}}
   /* (the moats as the map's painter reads them: still water as a pond's, its shore curved, its colours by depth and climate the

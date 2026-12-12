@@ -1,6 +1,6 @@
 # Castle lines and levels: walls in layers, castles on heights
 
-Status: **T3 built** (levels in the land, 2026-12-12; §3.6); T1, T2, T4 and T5 designed, not built (2026-12-12; the owner, after the parts' design: "Can we also have a design for multi-layered walls? And multi-layer height castle?").
+Status: **T3 built** (levels in the land, 2026-12-12; §3.6); **T1 built** (lines on the map, 2026-12-12; §2.6); T2, T4 and T5 designed, not built (2026-12-12; the owner, after the parts' design: "Can we also have a design for multi-layered walls? And multi-layer height castle?").
 
 **The owner's answers** (2026-12-12): the reading is right (1: "Yes"); how common, as recommended (2); the land is not reshaped round a castle: "No, instead the holding or castles should find the best spots. Or world generation should have that kind of layer" (3, so §3 sites castles on land that already steps, and the generator makes such land); the wall in two storeys is wanted (4: "Yes", built with the parts' P2); the order as recommended (5: the parts' P1 and P2, then T3, then T1).
 
@@ -98,6 +98,21 @@ One new arrangement for each kind (`CASTLE_PLANS`, `CITY_PLANS`), and one change
 - `MapPlan` lays the outer line outside its ring, the lists between; the router lets men pass only by its gates; lots and trees keep off the lists.
 - The walked town and the assault read `p.lines` (the parts' design P1 makes the walked town read ward walls; this is the same road).
 
+### 2.6 Built (T1, 2026-12-12)
+
+The owner, 2026-12-12: "Go" (T1 after T3).
+
+- **The refactor** (`world/mapplan.js` `WallLine`, was `WardWall`; `p.lines`, was `p.inners`). The old names stay as aliases. Every ring gives the same pieces: `worldprint` seed 1 unchanged.
+- **The seat** (`CastlePlan.seat`, `CASTLE_PLANS.lines.folk`). A castle of great walls, of a culture in `folk` (Vale only, §5), its realm's castle nearest its realm's capital: one a realm at most. Its row G comes first only on ground under `land.rise` (`LAND.seat`). The other holdings' order is unchanged (`choose` splits the seat's rows off, `chooseOf`).
+- **Castle G** (`CASTLE_PLANS.castle.G`). Built as a **corner keep**, not a ring: castle A's box (`front` 16 to 18, `deep` 17 to 21) is the main line, the lists (`lists` 2 or 3 tiles) and the curtain go round it, and the keep's ward (`ward` 8) stands in a back corner of the main line, its wall ending on it. A ring keep (C's shape) was tried first: at 26 to 28 by 28 to 30 tiles it had no room for a 4-wide building and found no place on any world tried. On the test world G is 24 by 23 tiles outside.
+- **Where it is laid** (`CastlePlan.make`). A seat tries G before any other row: first one that keeps every work, then one whose houses stand outside its walls, as a town below a great castle; `lines.tries` 96 of its places are tried for its works (24 for any other row). It is still rare: on 20 worlds of the test world's size (seeds `LINES 11` to `LINES 30`) 3 Vale seats are a G. Water on its line, and a mine's vein under its lists, rule most places out. On world 1, Wardenhall (the Vale seat) has no room for one (Highmoor's walls within 5 tiles, water to the north), so world 1 is unchanged.
+- **The curtain is the outer line** (`DEFENCES.kits.outer`, `world/defences.js` `Defences` kit): its walls `wall.mantle` (lv 2, a low stone wall: walk at 16 px, the great wall's at 26), its towers `tower.half` (flush with the walk), its gate `posts`.
+- **The lists** (`CastlePlan#inLists`, `listTiles`): bare. No lot stands on them (`stands`, and every slot is within the main line, `inBox`), and nothing grows there (`TownWall.picOf`).
+- **The main line** (`WallLine` `main`, its pieces `i2…`): a whole circuit a tile outside the main box, open only at its gate. Its towers are every `lines.towers` 6 tiles, off its gate, and a drum where the keep's ward's wall meets it. It is a step over the curtain, the keep's ward a step over it (`inner.rise` 4 px a line: walks at 16, 30 and 34 px on the test world).
+- **Gates out of line** (`CastlePlan#listsWay`): the main gate stands at least `lines.turn` 4 tiles along the front from the curtain's gate, or on a side. The way turns in the lists, crosses the court and goes on to the keep's ward's gate. That gate faces the court as before; it is not held `turn` tiles from the main gate.
+- **Not yet**: a half tower's open back is not drawn (it is a rule of the fight's, T2); the garrison does not hold line by line (T2); "Raise an outer wall" (T5).
+- `tests/castlelines.js` (world 1 and the world `LINES 11`, Aldbrook's castle G).
+
 ## 3. Levels: a castle on heights (`levels-section.png`)
 
 ### 3.1 The idea
@@ -176,7 +191,7 @@ After the parts' waves P1 (the walked town reads ward walls) and P2 (the inner w
 
 | Wave | What | Fingerprints |
 |---|---|---|
-| T1 | **Lines on the map.** The refactor (`WardWall` to `WallLine`, pieces the same on today's 19 rings), then the outer line's pieces, the lists, gates out of line, castle G | `worldprint` where castle G is chosen and lots move: re-recorded with reasons. None from the refactor |
+| T1 | **Lines on the map.** The refactor (`WardWall` to `WallLine`, pieces the same on today's 19 rings), then the outer line's pieces, the lists, gates out of line, castle G. **Built** (§2.6) | `worldprint` where castle G is chosen and lots move: re-recorded with reasons. None from the refactor. **None on seed 1**: world 1 has no G |
 | T2 | **Lines in the fight.** The garrison line by line, shooting over, no shelter on a taken line, the ram in the lists; the walked town draws every line | The siege suites; battle fingerprints checked |
 | T3 | **Levels in the land.** Tiered hills in the relief, the siting's tiers, the fit's `high`, `step` and `spread`, the revetments drawn. **Built** (§3.6) | `worldprint`: the land, the places and roads move with the tiered hills. Re-recorded, each with its reason |
 | T4 | **Levels walked and fought.** The walked town's heights and ramps; the ladder and reach rules | The siege suites; battle fingerprints checked |
