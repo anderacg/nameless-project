@@ -214,8 +214,9 @@ class CastlePlan{
     // (a concentric castle's: its lists and its main line round the box its row gives, ls tiles a side)
     const x0=L.x0-LOT_GRID.cell*a-ls,x1=L.x1+LOT_GRID.cell*c+ls,y0=L.y0-LOT_GRID.rows*d-ls,y1=L.y1+LOT_GRID.rows*e+ls,round=CastlePlan.round(t,row),n=Math.min(x1-x0+1,y1-y0+1),
       // (a corner's cut: the seed's, an odd count of half tiles as a wall's are; a round wall's its shape's. None into its keep's
-      // own yard; its wide band's front corner square, where its widest building stands)
-      room=[2*(k.x-1-x0+k.y-1-y0),2*(x1-k.x-k.n+k.y-1-y0),2*(x1-k.x-k.n+y1-k.y-k.n),2*(k.x-1-x0+y1-k.y-k.n)],wide=f===0||svc===0?(f===1||svc===1?1:0):f===1||svc===1?2:3,
+      // own yard; its wide band's front corner square, where its widest building stands; a plan with lists, none into its main
+      // line's corner, a tile of its lists left round it (a Horde hillfort's eight sides, LINES 15's Dustmaw))
+      room=[2*(k.x-1-x0+k.y-1-y0),2*(x1-k.x-k.n+k.y-1-y0),2*(x1-k.x-k.n+y1-k.y-k.n),2*(k.x-1-x0+y1-k.y-k.n)].map(r=>ls?Math.min(r,4*ls-5):r),wide=f===0||svc===0?(f===1||svc===1?1:0):f===1||svc===1?2:3,
       // (a wedge's front corners cut deep, its back square; a shell's back corners round; a row in steps square at its back)
       back=i=>i===(f+2)%4||i===(f+3)%4,
       cut=room.map((r,i)=>{let q=round?Math.max(3,Math.round(n*2*TOWN_WALL.oct)|1):row.wedge?(back(i)?0:2*CastlePlan.pickIn(row.wedge,pick.x[3])+1):row.shell&&back(i)?2*CastlePlan.pickIn(row.shell,pick.x[2])+1:
@@ -248,7 +249,7 @@ class CastlePlan{
     // (a realm's seat's own row first where it is chosen (castle G, doc/CASTLE_LINES_LEVELS_DESIGN.md §2.3): one that keeps its works
     // though its houses stand outside its walls, as a town below a great castle, before any other row; CASTLE_PLANS.lines.tries of
     // its places tried for its works, its lists wide over a mine's vein)
-    if(CASTLE_PLANS[t.kind][L[0]].land==='seat')for(const sure of [2,1])for(const keep of [2,1]){const P=CastlePlan.tryRow(t,L[0],sure,keep,false,CASTLE_PLANS.lines.tries);if(P)return P}
+    if(['seat','hillfort'].includes(CASTLE_PLANS[t.kind][L[0]].land))for(const sure of [2,1])for(const keep of [2,1]){const P=CastlePlan.tryRow(t,L[0],sure,keep,false,CASTLE_PLANS.lines.tries);if(P)return P}
     // (its back to cover first (§4.4 rule 0, step 5c): where a side of it is covered, by the rows in their order, a sound place
     // with no other holding's road by it whose back is (backs; a row with its keep in the middle as it is); backed: the row so taken)
     if(C&&C.on&&CastlePlan.cover(t).some(v=>v>=1))for(const keep of [2,1])for(const key of L){const P=CastlePlan.tryRow(t,key,2,keep,true);if(P){CastlePlan.backed.set(t,key);return P}}
@@ -564,9 +565,9 @@ class CastlePlan{
      court keeps a tile off its ward: yard), with its gate (lay). {x, y: the tile its two walls meet on; left, top: the corner
      of the curtain its ward is in; gate: [x, y, the way out]; tiles: its tiles, its gate's with them}; null: none.
      Laid on the map by world/mapplan.js WallLine. One of wards': {gates, gate: the keep's ward's, wards: [{box, gate}] the
-     keep's first, tiles: rims}) */
+     keep's first, tiles: rims}. A fort G's, its keep in no ward: its main line's alone, {gate, wards, tiles: rims}) */
   wardWall(){if(this.joined){const G=this.wgates;if(!G)return null;if(!this.ww||this.ww.gates!==G)this.ww={gates:G,gate:G[0],wards:[...this.wards.map((box,i)=>({box,gate:G[i]})),...this.mains()],tiles:[...this.rims]};return this.ww}
-    const w=this.ward,g=this.wgate,B=this.main||this.inBox();if(!w||!g)return null;if(this.ww&&this.ww.gate===g&&this.ww.mg===this.mgate)return this.ww;const left=w.x0===B.x0,top=w.y0===B.y0,x=left?w.x1+1:w.x0-1,y=top?w.y1+1:w.y0-1,tiles=[y*MW+x];
+    const w=this.ward,g=this.wgate,B=this.main||this.inBox(),M0=this.mains();if(!w||!g){if(!M0.length)return null;if(!this.ww||this.ww.mg!==this.mgate)this.ww={gate:this.mgate,wards:M0,tiles:[...this.rims],mg:this.mgate};return this.ww}if(this.ww&&this.ww.gate===g&&this.ww.mg===this.mgate)return this.ww;const left=w.x0===B.x0,top=w.y0===B.y0,x=left?w.x1+1:w.x0-1,y=top?w.y1+1:w.y0-1,tiles=[y*MW+x];
     for(let a=w.x0;a<=w.x1;a++)tiles.push(y*MW+a);for(let b=w.y0;b<=w.y1;b++)tiles.push(b*MW+x);const M=this.mains();
     return this.ww=Object.assign({x,y,left,top,gate:g,tiles,mg:this.mgate},M.length?{wards:[{box:w,gate:g},...M]}:{})}
   // (a concentric castle's main line as one of wards' (world/mapplan.js WallLine.all: laid first, its keep's ward's wall ends on it); []: none)
@@ -614,7 +615,7 @@ class CastlePlan{
   // (the tiles its wall holds: its keep's own, its door's, and each of the holding's buildings within its curtain)
   held(){const t=this.t,b=this.box;return[[t.tx,t.ty,1],[t.tx,t.ty+1,1],...(t.lots||[]).filter(l=>l.x>=b.x0&&l.y>=b.y0&&l.x+l.n-1<=b.x1&&l.y+l.n-1<=b.y1).map(l=>[l.x,l.y,l.n])]}
 }
-CastlePlan.kept=new WeakMap();CastlePlan.spared=new WeakMap();CastlePlan.made=new WeakMap();CastlePlan.lands=new WeakMap();CastlePlan.covers=new WeakMap();CastlePlan.raises=new WeakMap();CastlePlan.backed=new WeakMap();CastlePlan.OUT=[[0,-1],[1,0],[0,1],[-1,0]];CastlePlan.FIRST=['seat','town'];
+CastlePlan.kept=new WeakMap();CastlePlan.spared=new WeakMap();CastlePlan.made=new WeakMap();CastlePlan.lands=new WeakMap();CastlePlan.covers=new WeakMap();CastlePlan.raises=new WeakMap();CastlePlan.backed=new WeakMap();CastlePlan.OUT=[[0,-1],[1,0],[0,1],[-1,0]];CastlePlan.FIRST=['seat','town','hillfort'];
 /* (a row's test of the ground round a holding (its land), by what CastlePlan.land read there (L) and CASTLE_PLANS.land: open, any
    ground; wet2, water on two sides or more; rock1, rock on one side only; rise, a low rise, and hill, a hill, under it; road,
    a great road through it (two of its own or more); narrow, its free ground narrow one way and twice as long the other; neck,
@@ -623,6 +624,8 @@ CastlePlan.LAND={open:()=>true,
   seat:(L,t)=>!!t&&CastlePlan.seat(t)&&L.rise<CASTLE_PLANS.land.rise[0],
   // (a city's outer town (CITY_PLANS G): a city of its row's folk)
   town:(L,t,r)=>!!t&&t.kind==='city'&&(r.folk||[]).includes(holdingCulture(t)),
+  // (a fort's hillfort (CASTLE_PLANS fort G): a fort of its row's folk on a rise)
+  hillfort:(L,t,r)=>!!t&&t.kind==='fort'&&(r.folk||[]).includes(holdingCulture(t))&&L.rise>=CASTLE_PLANS.land.rise[0],
   wet2:L=>L.wet.filter(v=>v>=CASTLE_PLANS.land.wet).length>=2,
   rock1:L=>L.rock.filter(v=>v>=CASTLE_PLANS.land.rock).length===1,
   spur:L=>L.cliff.some(v=>v>=CASTLE_PLANS.land.cliff),

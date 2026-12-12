@@ -256,7 +256,7 @@ class DefenceArt{
         X0=wide&&g.side==='W'?-T:0,X1=wide&&g.side==='E'?2*T:T,hole=A&&{x:rx*T+Math.round((X0+X1-A[0])/2),y:(g.y+g.h)*T+2-A[1]-z,A};
       for(let k=0;k*T<z;k++)for(const x of wide?[g.x,g.x+1]:[rx]){fade.set((g.y+g.h+k)*W+x,box);if(hole)holes.set((g.y+g.h+k)*W+x,hole)}}
     // (its moat's bridges: MoatArt. Its water is the map's own (world/townwalls.js TownWall.moats), laid to its wall's face)
-    if(L.moat)for(const q of MoatArt.bridges(L))this.pieces.push(q);
+    if(L.moat){if(L.moat.dry)for(const q of MoatArt.ditch(L))this.pieces.push(q);for(const q of MoatArt.bridges(L))this.pieces.push(q)}
     // (its towers that stand: each one's row, the wall it stands in, how far out of it and how high)
     // (on a wide plan a tower stands on its whole tile of the map: T its side, (x, y) its first tile)
     // (its towers astride its cut corners' walks: DefenceArt.octas)
@@ -272,7 +272,7 @@ class DefenceArt{
       return r.rail?crenel(box,name,x0,x1,y0,y1,z,r.kerb,r.rail,cmat(r),true,sk):box(name,x0,x1,y0,y1,z,z+r.kerb,cmat(r))};
     const tw=this.towers=L.towers.filter(q=>!skip.has(q.y*W+q.x)).map(q=>{const p=D.at(q.x,q.y),row=D.row(p),wall=D.wallRow(p);return DefenceArt.fit({q,T:wide?2*T:T,x:wide?q.x&~1:q.x,y:wide?q.y&~1:q.y,row,wall,look,out:row.out,z:wall.z+wall.over+(row.up||0),mat:row.mat||face(wall),walk:walk(wall),gap:SETTLE_ART.gap,crown:(...a)=>crown(wall,...a,true),edge},L,ring,gate,S,fx)});
     // (its moat's water lapping at the feet of its wall and towers standing in it: MoatArt.laps)
-    if(S.flat&&L.moat){yield;for(const q of MoatArt.laps(L,tw,octs,env))this.pieces.push(q)}
+    if(S.flat&&L.moat&&!L.moat.dry){yield;for(const q of MoatArt.laps(L,tw,octs,env))this.pieces.push(q)}
     // (its shadow: every tile of wall, and every tower, swept along the light by its height: one mask)
     const sh=S.flat?null:mkc(W*T,W*T,g=>{g.fillStyle='#000';const [sx,sy]=SETTLE_ART.sun,sweep=(x0,y0,x1,y1,z)=>{const dx=z*sx,dy=z*sy;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y0);g.lineTo(x1+dx,y0+dy);g.lineTo(x1+dx,y1+dy);g.lineTo(x0+dx,y1+dy);g.lineTo(x0,y1);g.fill()};
       const path=P=>{g.beginPath();P.forEach((a,i)=>i?g.lineTo(a[0],a[1]):g.moveTo(a[0],a[1]));g.fill()},cast=(P,z)=>{const dx=z*sx,dy=z*sy;path(P);path(P.map(a=>[a[0]+dx,a[1]+dy]));P.forEach((a,i)=>{const b=P[(i+1)%P.length];path([a,b,[b[0]+dx,b[1]+dy],[a[0]+dx,a[1]+dy]])})};
@@ -649,6 +649,18 @@ const MoatArt={
     const dry=u=>sp.has(u)||!wet.has(u)&&passable(tiles[u])&&L.side(u)>0,a=(N-X.deck)>>1,b=a+X.deck;
     for(const v of sp){const [hx,hy]=L.spot(v),x=hx*T,y=hy*T,on=[dry(v-MW),dry(v+1),dry(v+MW),dry(v-1)];
       if(on[0]||on[2])deck(x+a,on[0]?y-2:y+a,x+b,on[2]?y+N+2:y+b,true);if(on[1]||on[3])deck(on[3]?x-2:x+a,y+a,on[1]?x+N+2:x+b,y+b,false)}
+    return out},
+  /* (a dry ditch's earth (world/mapplan.js MapPlan#ditch dry: a hillfort's, doc/CASTLE_LINES_LEVELS_DESIGN.md §2.3), a piece a
+     tile of it (under its bridges too), laid under all that stands: its floor, its far bank's face where the land is north of it
+     (seen from the south, lit to deep down to its floor), its sides' where it is west or east, its near rim's light where it is
+     south; stones on its floor. Its foot two tiles up: before its bank's pieces and its bridges' decks, still in its rows on the
+     map (TownWall.art ty). Plan px; SETTLE_ART.moat.ditch) */
+  ditch(L){const M=L.moat,X=SETTLE_ART.moat.ditch,N=2*TILE,at=new Set(M.water.concat(M.bridge,M.span)),out=[],[f0,f1,f2]=X.face,F=X.far,D=X.side;
+    for(const v of at){const [hx,hy]=L.spot(v),x=hx*TILE,y=hy*TILE,n=!at.has(v-MW),s=!at.has(v+MW),w=!at.has(v-1),e=!at.has(v+1),tx=v%MW,ty=(v-tx)/MW;
+      out.push({prop:true,px:x,py:y,y:y-2*N,part:'ditch',img:mkc(N,N,g=>{g.fillStyle=X.floor;g.fillRect(0,0,N,N);g.fillStyle=X.specks[0];for(let i=0;i<N*N;i+=X.specks[1]){const k=(i+Math.floor(hs(tx,ty,i)*X.specks[1]))%(N*N);g.fillRect(k%N,(k/N)|0,1,1)}
+        if(w){g.fillStyle=f0;g.fillRect(0,0,D,N)}if(e){g.fillStyle=f2;g.fillRect(N-D,0,D,N)}
+        if(n){const a=F/3|0;g.fillStyle=f0;g.fillRect(0,0,N,a);g.fillStyle=f1;g.fillRect(0,a,N,a);g.fillStyle=f2;g.fillRect(0,2*a,N,F-2*a);g.fillStyle=X.shade;g.fillRect(0,F,N,3);g.fillStyle=f2;for(let i=2;i<N;i+=7)g.fillRect(i,a+1+(i%3),3,1)}
+        if(s){g.fillStyle=f2;g.fillRect(0,N-3,N,1);g.fillStyle=X.lip;g.fillRect(0,N-2,N,2)}})})}
     return out},
   /* (the owner, 2026-12-11: "Can we make moat water a bit blend and cover a bit of wall and tower foundation?") its water up the
      foot of every face it meets, seen from the front: each column whose ground point at a face's foot is the moat's (the map's

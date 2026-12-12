@@ -551,7 +551,7 @@ class Layout{
     const t=this.t,P=(b||this.trial)&&CastlePlan.of(t);if(!b&&!P)return b;
     // (a moated one's (mapplan.js MapPlan.moatOf; the owner, 2026-12-10: "Moat should be wider"): its moat's band too, its works
     // and fields beyond its water and a tile of bank)
-    const m=typeof MapPlan!=='undefined'?MapPlan.moatOf(t):0;
+    const m=typeof MapPlan!=='undefined'?MapPlan.moatOf(t,P):0;
     // (a planned one's: its plan's own curtain)
     if(P)return{x0:P.box.x0-1-m,y0:P.box.y0-1-m,x1:P.box.x1+1+m,y1:P.box.y1+1+m};
     if(LOT_GRID.on&&wallOf(t)>0&&typeof MapPlan!=='undefined'){const q=MapPlan.pad({x0:Math.min(b.x0,t.tx),y0:b.y0,x1:Math.max(b.x1,t.tx),y1:Math.max(b.y1,t.ty+1)},MapPlan.size(t));return{x0:q.x0-1-m,y0:q.y0-1-m,x1:q.x1+1+m,y1:q.y1+1+m}}

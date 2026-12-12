@@ -1,6 +1,6 @@
 # Castle lines and levels: walls in layers, castles on heights
 
-Status: **T3 built** (levels in the land, 2026-12-12; §3.6); **T1 built** (lines on the map, 2026-12-12; §2.6); **T2 built** (lines in the fight: §2.7); **T4 built** (levels walked and fought, 2026-12-12; §3.7); **T5 in part**: "Raise an outer wall" built (2026-12-12; §2.8), city G built (2026-12-12; §2.9), fort G designed, not built (2026-12-12; the owner, after the parts' design: "Can we also have a design for multi-layered walls? And multi-layer height castle?").
+Status: **T3 built** (levels in the land, 2026-12-12; §3.6); **T1 built** (lines on the map, 2026-12-12; §2.6); **T2 built** (lines in the fight: §2.7); **T4 built** (levels walked and fought, 2026-12-12; §3.7); **T5 in part**: "Raise an outer wall" built (2026-12-12; §2.8), city G built (2026-12-12; §2.9), fort G built (2026-12-12; §2.10). T5 is done (the owner, after the parts' design: "Can we also have a design for multi-layered walls? And multi-layer height castle?").
 
 **The owner's answers** (2026-12-12): the reading is right (1: "Yes"); how common, as recommended (2); the land is not reshaped round a castle: "No, instead the holding or castles should find the best spots. Or world generation should have that kind of layer" (3, so §3 sites castles on land that already steps, and the generator makes such land); the wall in two storeys is wanted (4: "Yes", built with the parts' P2); the order as recommended (5: the parts' P1 and P2, then T3, then T1).
 
@@ -74,7 +74,7 @@ One new arrangement for each kind (`CASTLE_PLANS`, `CITY_PLANS`), and one change
 |---|---|---|---|
 | Castle G | Concentric | Two whole circuits 2 or 3 tiles apart, the keep's ward inside the second: three lines. About 24 by 26 tiles outside (today's largest rings are 24 by 25) | Flat open ground, great walls, the seat of a realm's ruler; one a realm at most |
 | City G | Outer town | The town wall of today, and a second, lower wall round the houses that stand before its main gate (the owner, 2026-12-12: "Before its gates"). **Built** (§2.9) | A Vale or League city with room before its main gate |
-| Fort G | Hillfort | Two or three rings of ditch and bank, a palisade on the innermost, the gates out of line | A rise; the Horde and the elves |
+| Fort G | Hillfort | Two or three rings of ditch and bank, a palisade on the innermost, the gates out of line. **Built** (§2.10) with one ring: the palisade, the lists, a bank and its ditch | A rise; the Horde and the elves |
 | Castle C | A ring within a ring | As built, with its inner ring a step higher. No change of shape | as today |
 
 **Built by you**: the estate's Fortify page gains "Raise an outer wall" for a castle of yours with stone walls or better and room round it. First cost: 0.6 of its main wall's. **Built** (T5, §2.8); its count is kept in its plan's record, not a new field `t.lines`.
@@ -155,6 +155,20 @@ The owner, 2026-12-12: "Go repair and start 5". A whole second ring round a city
 - **How often**: 7 cities on 30 worlds the test world's size (`LINES 11` to `40`), all Vale: Ashmarch (14), Bramley (21), Wardhollow (23), Oakstead (26), Brammoor (32), Wardstead (36), Highbrook (39). None on world 1, so seed 1 is unchanged.
 - Fixed on the way: `RingRoads.raised` now looks at castles only (a city's record has a 17th field too, and a city plan is a `CastlePlan`).
 - `tests/outertown.js`: world 1 has none; row G for the Vale and League only; on `LINES 14` Ashmarch's outer town 7 tiles deep on one side, its main gate in line with the outer gate, its main line's two ends, a road in by both gates, houses in it and none on its main line or street, the curtain low only before it, the walked town the same, kept through a save and load.
+
+### 2.10 Built (T5: fort G, the hillfort, 2026-12-12)
+
+The owner, 2026-12-12: "Go" (fort G, the last of T5).
+
+- **The row** (`data/castleplans.js` `CASTLE_PLANS.fort.G`; `use.fort` A, B, C, E, F, G). Castle G's machinery: lists 2 or 3 tiles across (`lists`), the main line a whole circuit past them, its gate 4 tiles out of line with the curtain's. Its keep stands in the middle in no ward of its own (`keep:'mid'`): its main line is the plan's one line within (`CastlePlan#wardWall` gives the main line alone).
+- **Who** (`CastlePlan.LAND.hillfort`, `CastlePlan.FIRST`). A fort of the Horde or the elves (`folk`) whose land rises (`CASTLE_PLANS.land.rise`, 11 at least). Tried first, with the seat's many tries; where it does not fit, the fort takes its other rows.
+- **One ring, not two or three.** A second bank would make the fort 6 to 8 tiles wider; it fitted no fort's ground on the worlds tried. One bank round the lists, its ditch outside, and the palisade within: two lines, as castle G's curtain and main line.
+- **The bank** (`data/defences.js` wall `bank`, kit `bank`; `world/defences.js` `any`). The curtain's pieces: an earth bank (soil, a turf walk, its foot spread by its batter) 9 px high, crowned with stakes; stake platforms for towers, timber gates. A kit with `any` is laid at any wall level (a fort's palisade is 1). The elves' bank is a hedge (`engine/defmodels.js`, the sylvan style's `bank`: a leaf crown).
+- **The ditch** (`world/townwalls.js` `TOWN_WALL.ditch` width 1; `world/mapplan.js` `MapPlan#ditch` `dry`, `dugOf`, `dug`, `moatW`). A kit with `ditch` digs one, laid as a moat is (its band, its roads led round it, a bridge before each gate) but a tile wide, no fill to the world's water, no water: `moat.dry`. On the map it is shut but at its bridges, as a moat's water is; not water to the painter (`TownWall.moats` skips it); drawn as dug earth a tile a piece, its far bank's face lit, its sides shaded, its near rim light (`MoatArt.ditch`, `SETTLE_ART.moat.ditch`), its plank bridges as a moat's (`MoatArt.bridges`); on the full map its earth's colour. In the walked town it is no way, its bridges one (`scene/maplayout.js`). In the fight it is crossed as a marsh is (`TKIND.marsh`: foot .7, horse .5) and is dry ground for a ladder's foot (`RingWorks#lay`, `wet`).
+- **Corners.** The Horde's trace is round (eight sides) and its cut corners reached into the palisade's corners (`LINES 15`'s Dustmaw: three ends in its main line). A plan with lists now cuts its corners no deeper than leaves a tile of lists round its main line (`CastlePlan.rec` `room`, `4*ls-5` half tiles).
+- **In a siege**: its palisade counts as a line (`CastlePlan.extra` 1: a lord's siege 1.25 times as long); in the fight its rows are castle G's with no keep's ward (`RingWorks#rows` `[[main], []]`): the garrison holds the bank and the palisade line by line.
+- **How often**: on `LINES 11` to `18`, Linmere (12, elves), Elderdell (13, elves), Dustmaw (15, Horde). World 1 has none.
+- `tests/hillfort.js`: on `LINES 12` Linmere and `LINES 15` Dustmaw, the row, its rise and folk, its lists and main line whole, gates out of line, siege days, the bank's pieces and look, the ditch a tile out and its bridges, shut on the map and no water, drawn, the walked town, and (Linmere) the fight's marsh and rows.
 
 ## 3. Levels: a castle on heights (`levels-section.png`)
 
@@ -250,7 +264,7 @@ After the parts' waves P1 (the walked town reads ward walls) and P2 (the inner w
 | T2 | **Lines in the fight.** The garrison line by line, shooting over, no shelter on a taken line, the ram in the lists; the walked town draws every line. **Built** (§2.7) | The siege suites; battle fingerprints checked |
 | T3 | **Levels in the land.** Tiered hills in the relief, the siting's tiers, the fit's `high`, `step` and `spread`, the revetments drawn. **Built** (§3.6) | `worldprint`: the land, the places and roads move with the tiered hills. Re-recorded, each with its reason |
 | T4 | **Levels walked and fought.** The walked town's heights and ramps; the ladder and reach rules. **Built** (§3.7) | The siege suites; battle fingerprints checked: all held |
-| T5 | **The rest.** City G and fort G, "Raise an outer wall". **"Raise an outer wall" built** (§2.8), **city G built** (§2.9) | `worldprint` where they are chosen. None for "Raise an outer wall" or city G: seed 1 unchanged (world 1 has no G) |
+| T5 | **The rest.** City G and fort G, "Raise an outer wall". **"Raise an outer wall" built** (§2.8), **city G built** (§2.9), **fort G built** (§2.10) | `worldprint` where they are chosen. None for "Raise an outer wall" or city G: seed 1 unchanged (world 1 has no G) |
 
 The order (the owner, 2026-12-12: "Go with recommendations"): the parts' P1 and P2 (with the gallery), then **T3**, then T1.
 

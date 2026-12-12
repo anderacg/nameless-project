@@ -188,14 +188,15 @@
   // ---- the cultures (the owner's sheet of the five cultures' holdings, 2026-12-05; the Horde's roofs steeper, 2026-12-07: a low
   // pyramid as wide as its tower read from above as a flat square)
   // (the parts of a wall's section by culture (doc/CASTLE_PARTS_DESIGN.md §5): the League's batter lower, Karn's tall as if cut
-  // from the rock, none on the elves' or the Horde's; no machicolations on theirs either, a gallery the great walls' alone)
+  // from the rock, none on the elves' or the Horde's; no machicolations on theirs either, a gallery the great walls' alone; a
+  // hillfort's bank, the elves' a hedge along its crest, not stakes)
   const white={mat:'leagueStone',batter:[4,2]},pale={mat:'sylvanStone',crown:[3,6,5],thick:3,batter:null,mach:null},dark={crown:[11,4,5],batter:[8,3]},
     stakes={mat:'stakes',top:'boards',crownMat:'log',crown:[3,6,0,2],para:4,thick:3,kerb:2,rail:[2,3,4],slit:0,bind:[.3,.72],batter:null,mach:null,gallery:null};
   PX.registerDefenceStyle('vale',{});
   PX.registerDefenceStyle('league',{wall:{stone:white,great:white},tower:{square:{look:'roofed',roof:['pyramid',9,'leagueTeal']},great:{look:'roofed',roof:['pyramid',17,'leagueTeal']},
     gatetower:{look:'roofed',roof:['pyramid',11,'leagueTeal']},corner:{look:'roofed',up:4,roof:['pyramid',13,'leagueTeal']},mid:{look:'roofed',roof:['pyramid',6,'leagueTeal']}}});
   PX.registerDefenceStyle('karn',{wall:{stone:dark,great:dark},tower:{square:{look:'round'},great:{look:'round'},gatetower:{look:'round'},corner:{out:7,up:1},mid:{look:'round',out:3}}});
-  PX.registerDefenceStyle('sylvan',{wall:{stone:pale,great:pale},tower:{square:{look:'spire',out:2,roof:['cone',12,'leaf']},great:{look:'spire',out:5,up:12,roof:['cone',22,'leaf'],lamp:'150,230,244'},
+  PX.registerDefenceStyle('sylvan',{wall:{stone:pale,great:pale,bank:{crownMat:'leaf',crown:[9,5,0],para:3}},tower:{square:{look:'spire',out:2,roof:['cone',12,'leaf']},great:{look:'spire',out:5,up:12,roof:['cone',22,'leaf'],lamp:'150,230,244'},
     gatetower:{look:'spire',out:3,roof:['cone',15,'leaf'],mach:null},corner:{look:'spire',out:4,up:4,roof:['cone',18,'leaf']},mid:{look:'spire',out:1,up:-2,roof:['cone',9,'leaf']}},
     gate:{gatehouse:{mach:null},greatgate:{mach:null}}});
   PX.registerDefenceStyle('ashgor',{wall:{stone:stakes,great:stakes},tower:{square:{look:'log',mat:'log',roof:['pyramid',16]},great:{look:'legs',mat:'log',up:10,roof:['pyramid',16]},
