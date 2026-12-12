@@ -1185,7 +1185,8 @@ body:has(.overlay:not([hidden])) .discover{visibility:hidden}
 @media (prefers-reduced-motion:reduce){.acard *,.acard::before{animation:none!important}.acard.forged::before,.aforged{display:none}}
 @container (max-height:520px){.afig img,.afig.wpn img{height:72px}.apip{width:38px;height:46px}.apip img{height:28px}.astats small{display:none}.aladder{margin-top:var(--sp-2)}}
 /* ---- the upgrade climb (ui/town.js climbCard): a group's path as pedestals climbing like stairs (--lv the step: its pedestal
-   --h0 + --lv × --dh high); stone, then gold at the top with light behind; little stairs between, gold chevrons pulsing up them; the
+   --h0 + --lv × --dh high); stone, then gold at the top with light behind; little stairs between, a gold arrow growing up each, longer and
+   thicker step by step, one after the other (--lv its delay); the
    top's men, when ready, with the kit card's sparks and sheen (.asp, .afig-in::after). Every man at his picture's own size, the sprite's
    scale (the owner, 2026-12-12: "Keep the sprite scale"), never stretched. Reduced motion: still */
 .climbs{gap:var(--sp-2)}
@@ -1213,14 +1214,16 @@ body:has(.overlay:not([hidden])) .discover{visibility:hidden}
 .cstep.top .cped small{color:#4a3008;font-weight:700}
 .climb.ready .cstep.top .cped{box-shadow:0 0 14px rgba(232,185,74,.55)}
 .cstep.top:not(.ready) .cman img{filter:brightness(.55) saturate(.6)}.cstep.top:not(.ready)::before{opacity:.45}
-.clink{position:relative;align-self:stretch;width:30px;flex:none}
+.clink{position:relative;align-self:stretch;width:38px;flex:none}
 .cstair{position:absolute;left:0;right:0;bottom:0;height:calc(var(--h0) + var(--lv)*var(--dh));background:repeating-linear-gradient(180deg,#8c887f 0 2px,#5c5953 2px 100%);border-bottom:1px solid #2a2724;
   clip-path:polygon(0 100%,0 calc(var(--dh)*.8),33.3% calc(var(--dh)*.8),33.3% calc(var(--dh)*.55),66.6% calc(var(--dh)*.55),66.6% calc(var(--dh)*.3),100% calc(var(--dh)*.3),100% 100%)}
-.cchev{position:absolute;left:2px;bottom:calc(var(--h0) + var(--lv)*var(--dh) + 4px);width:26px;height:46px}
-.cchev i{position:absolute;width:16px;height:12px;background:linear-gradient(#fff6c8,#f0b93a 55%,#a86c14);clip-path:polygon(50% 0,100% 55%,100% 100%,50% 48%,0 100%,0 55%);
-  filter:drop-shadow(0 0 2px rgba(255,200,80,.9));animation:cclimb 1.5s ease-in-out infinite}
-.cchev i:nth-child(1){left:0;bottom:0}.cchev i:nth-child(2){left:5px;bottom:13px;animation-delay:.2s}.cchev i:nth-child(3){left:10px;bottom:26px;animation-delay:.4s}
-@keyframes cclimb{0%,100%{opacity:.35}40%{opacity:1}}
+.carrow{--hw:calc(10px + var(--lv)*3px);position:absolute;left:2px;bottom:calc(var(--h0) + var(--lv)*var(--dh) + 6px);width:calc(30px + var(--lv)*7px);height:calc(12px + var(--lv)*4px);
+  transform:rotate(-36deg);transform-origin:0 50%;filter:drop-shadow(0 0 3px rgba(255,200,80,.9))}
+.carrow b{position:absolute;left:0;top:calc(50% - 2px - var(--lv)*.75px);height:calc(4px + var(--lv)*1.5px);width:calc(100% - var(--hw));border-radius:2px;
+  background:linear-gradient(90deg,rgba(240,185,58,0),#f0b93a 45%,#fff3b8);animation:cgrow 1.8s cubic-bezier(.2,.7,.3,1) infinite;animation-delay:calc(var(--lv)*.35s)}
+.carrow b::after{content:'';position:absolute;left:100%;top:50%;width:var(--hw);height:calc(12px + var(--lv)*4px);transform:translateY(-50%);
+  background:linear-gradient(#fff6c8,#f0b93a 60%,#a86c14);clip-path:polygon(0 0,100% 50%,0 100%)}
+@keyframes cgrow{0%{width:0;opacity:0}12%{opacity:1}65%{width:calc(100% - var(--hw))}85%{opacity:1}100%{width:calc(100% - var(--hw));opacity:0}}
 .climb-foot{display:flex;justify-content:flex-end;align-items:center;gap:var(--sp-1);flex-wrap:wrap;margin-top:var(--sp-2)}
 .climb-foot .btn.primary{border-color:var(--glow);box-shadow:0 0 8px rgba(232,185,74,.35)}
 @media (prefers-reduced-motion:reduce){.climb *{animation:none!important}}

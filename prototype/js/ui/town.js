@@ -436,8 +436,9 @@ function trainerRows(trs){const gs=partyRoster(P).groups,where=tr=>tr.wander?', 
     '<div class="rec-step">'+(mine.length?mine.map(g=>{const why=lessonWhy(tr,g),p=lessonPrice(tr,g);return '<button class="btn sm" type="button" data-act="trn-lesson" data-arg="'+htmlText(tr.id+'|'+g.id)+'"'+(why?' disabled title="'+htmlText(why)+'"':'')+'>'+groupBadge(g,12)+' Train '+htmlText(armyGroupLabel(g.id))+(p?', '+p+'g':'')+'</button>'}).join(''):'<small class="muted">None of your groups</small>')+'</div></div>'}).join('')+'</div>'}
 /* the upgrade climb (the owner, 2026-12-12, with an advert's picture of one troop at three ranks on rising pedestals: "Make unit upgrade
    screen look like this"): a group's path as stone pedestals climbing like stairs, left to right: what it was (dim), what it is (its
-   rank), and what it can become on the gold step at the top (glowing; ready, sparks about its men and a light over them); gold
-   chevrons climb the stairs between. Each man is his kind's own figure (kitPicUrl), and pressing him opens his card; the upgrades'
+   rank), and what it can become on the gold step at the top (glowing; ready, sparks about its men and a light over them); a gold
+   arrow grows up each stair between, each bigger than the last (the owner, 2026-12-12: "Remove that three arrows chevron, make it a
+   cool normal arrow progression growing effect instead"). Each man is his kind's own figure (kitPicUrl), and pressing him opens his card; the upgrades'
    buttons (btn(to)) sit under the top once the group is ready, else when it will be */
 function climbCard(g,btn){const k=g.type,ups=UP[k],was=UP_FROM(k),ready=rankReady(g),L=rankLine(g),
     spark='<i class="asp a1"></i><i class="asp a2"></i><i class="asp a3"></i><i class="asp a4"></i>',tier=x=>'Tier '+ROMAN[(ST[x].tier||1)-1];
@@ -445,7 +446,7 @@ function climbCard(g,btn){const k=g.type,ups=UP[k],was=UP_FROM(k),ready=rankRead
   const pick=(x,lit,sub)=>'<div class="cpick">'+man(x,lit)+'<div class="cped"><b>'+htmlText(ST[x].n)+'</b>'+sub+'</div></div>';
   const steps=[was&&['past',[pick(was,false,'<small>'+tier(was)+'</small>')]],['now',[pick(k,false,rankPips(g)||'<small>'+tier(k)+'</small>')]],
     ['top'+(ready?' ready':''),ups.map(to=>pick(to,ready,'<small>'+tier(to)+'</small>'))]].filter(Boolean);
-  const stage=steps.map(([c,ps],i)=>(i?'<span class="clink" style="--lv:'+i+'" aria-hidden="true"><span class="cstair"></span><span class="cchev"><i></i><i></i><i></i></span></span>':'')+'<div class="cstep '+c+'" style="--lv:'+i+'">'+ps.join('')+'</div>').join('');
+  const stage=steps.map(([c,ps],i)=>(i?'<span class="clink" style="--lv:'+i+'" aria-hidden="true"><span class="cstair"></span><span class="carrow"><b></b></span></span>':'')+'<div class="cstep '+c+'" style="--lv:'+i+'">'+ps.join('')+'</div>').join('');
   return '<div class="climb'+(ready?' ready':'')+'"><div class="climb-head"><strong>'+groupBadge(g,14)+' '+htmlText(armyGroupLabel(g.id))+' ×'+g.count+'</strong><small>'+(ready?'<b class="gold">'+L.txt+'</b>':L.txt)+'</small></div>'+
     '<div class="climb-stage">'+stage+'</div><div class="climb-foot">'+(ready?ups.map(btn).join(''):'<small class="muted">'+(rankPeasant(k)?'When its experience is full':'At rank '+RANKS.max)+': '+ups.map(to=>htmlText(ST[to].n)).join(' or ')+'</small>')+'</div></div>'}
 class Barracks extends Place{
