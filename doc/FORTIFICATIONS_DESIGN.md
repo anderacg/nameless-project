@@ -100,6 +100,8 @@ The numbers below are first numbers. Today's four wall levels keep today's numbe
 
 The same document checks every part of the references against today's game (its §2: what is built, half built and missing), and designs the stairs' three kinds, the motte, and what stands in a ward.
 
+**Lines and levels** (2026-12-12; the owner: "Can we also have a design for multi-layered walls? And multi-layer height castle?"). Designed in `doc/CASTLE_LINES_LEVELS_DESIGN.md`, not built. It adds two rows here: `wall.mantle` (a low outer wall, z 16) and `tower.half` (a half-round tower open at the back), for a castle's outer line. In an assault the fall back of §11 (curtain to inner ward) becomes line by line, a higher line shoots over the one before, and a wall on a revetment of two levels or more takes no ladder.
+
 **Structures inside** (barracks, armoury, a granary for sieges) are the estates' buildings of today (`ESTATES`, `world/buildings.js`). They stay there; this design only gives them their places on the plan.
 
 ## 4. The wall level stays, as the base
