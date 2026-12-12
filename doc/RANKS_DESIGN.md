@@ -100,6 +100,7 @@ Training is optional: a way to advance a little faster, never the main one (the 
   - an upgrade below tier 3 and not into a caster: **anywhere, free** (from the Army window);
   - **special upgrades** (to tier 3, or into a caster): only with **a trainer of that role at expert level or more** (master for some: `RANKS.upgrade.need`, by target), wherever he is (a holding, a place, a wandering one, or your own), for his price (`trainCost` × the group's men; your own: free). This replaces "a holding that trains" (`TRAIN_PLACE`).
 - A group at the end of its path at rank 5 is done: its badge gold, five chevrons.
+- **The screen** (built 2026-12-12, the owner, with an advert's picture: "Make unit upgrade screen look like this"): the Barracks' Train & upgrade tab draws each group as a climb of pedestals, what it was, what it is and, on a gold step at the top, what it can become, lit once it is ready (README "The upgrade climb").
 
 ## 5. The skills ladder
 

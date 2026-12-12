@@ -434,6 +434,20 @@ definePlace('stable',Stable);
 function trainerRows(trs){const gs=partyRoster(P).groups,where=tr=>tr.wander?', passing through, till Day '+tr.until:'';return '<div class="rec-rows">'+trs.map(tr=>{const mine=gs.filter(g=>tr.roles.includes(trainRole(g.type)));
   return '<div class="rec-row trainer"><div class="rec-txt"><strong>'+htmlText(tr.name)+'</strong><small>'+trainLevelN(tr)+', '+trainRolesN(tr)+', to rank '+TRAINERS.cap[tr.level-1]+', +'+TRAINERS.xp[tr.level-1]+' a lesson, '+trainLeft(tr)+' of '+TRAINERS.week+' left this week'+where(tr)+'</small></div>'+
     '<div class="rec-step">'+(mine.length?mine.map(g=>{const why=lessonWhy(tr,g),p=lessonPrice(tr,g);return '<button class="btn sm" type="button" data-act="trn-lesson" data-arg="'+htmlText(tr.id+'|'+g.id)+'"'+(why?' disabled title="'+htmlText(why)+'"':'')+'>'+groupBadge(g,12)+' Train '+htmlText(armyGroupLabel(g.id))+(p?', '+p+'g':'')+'</button>'}).join(''):'<small class="muted">None of your groups</small>')+'</div></div>'}).join('')+'</div>'}
+/* the upgrade climb (the owner, 2026-12-12, with an advert's picture of one troop at three ranks on rising pedestals: "Make unit upgrade
+   screen look like this"): a group's path as stone pedestals climbing like stairs, left to right: what it was (dim), what it is (its
+   rank), and what it can become on the gold step at the top (glowing; ready, sparks about its men and a light over them); gold
+   chevrons climb the stairs between. Each man is his kind's own figure (kitPicUrl), and pressing him opens his card; the upgrades'
+   buttons (btn(to)) sit under the top once the group is ready, else when it will be */
+function climbCard(g,btn){const k=g.type,ups=UP[k],was=UP_FROM(k),ready=rankReady(g),L=rankLine(g),
+    spark='<i class="asp a1"></i><i class="asp a2"></i><i class="asp a3"></i><i class="asp a4"></i>',tier=x=>'Tier '+ROMAN[(ST[x].tier||1)-1];
+  const man=(x,lit)=>{const u=kitPicUrl(x,0,0,0);return '<button class="cman'+(lit?' shiny':'')+'" type="button" data-act="rec-info" data-arg="'+(x===k?x:k+'>'+x)+'" style="--pic:url('+u+')" aria-label="'+htmlText(ST[x].n)+'"><span class="afig-in"><img alt="" src="'+u+'">'+(lit?spark:'')+'</span></button>'};
+  const pick=(x,lit,sub)=>'<div class="cpick">'+man(x,lit)+'<div class="cped"><b>'+htmlText(ST[x].n)+'</b>'+sub+'</div></div>';
+  const steps=[was&&['past',[pick(was,false,'<small>'+tier(was)+'</small>')]],['now',[pick(k,false,rankPips(g)||'<small>'+tier(k)+'</small>')]],
+    ['top'+(ready?' ready':''),ups.map(to=>pick(to,ready,'<small>'+tier(to)+'</small>'))]].filter(Boolean);
+  const stage=steps.map(([c,ps],i)=>(i?'<span class="clink" style="--lv:'+i+'" aria-hidden="true"><span class="cstair"></span><span class="cchev"><i></i><i></i><i></i></span></span>':'')+'<div class="cstep '+c+'" style="--lv:'+i+'">'+ps.join('')+'</div>').join('');
+  return '<div class="climb'+(ready?' ready':'')+'"><div class="climb-head"><strong>'+groupBadge(g,14)+' '+htmlText(armyGroupLabel(g.id))+' ×'+g.count+'</strong><small>'+(ready?'<b class="gold">'+L.txt+'</b>':L.txt)+'</small></div>'+
+    '<div class="climb-stage">'+stage+'</div><div class="climb-foot">'+(ready?ups.map(btn).join(''):'<small class="muted">'+(rankPeasant(k)?'When its experience is full':'At rank '+RANKS.max)+': '+ups.map(to=>htmlText(ST[to].n)).join(' or ')+'</small>')+'</div></div>'}
 class Barracks extends Place{
   constructor(id){
     super(id,{n:'Barracks',ico:'barracks',verbs:{'rec-tab':'tab',hire:'hire','rec-upgroup':'upgroup',
@@ -464,18 +478,14 @@ class Barracks extends Place{
   desk(arg,t,a){this.deskOf(t).act(a,arg)}
   tab(arg){G.town.recTab=arg==='train'?'train':'hire';G.town.info=null}
   hire(arg,t){const result=recruitment.hire(t,arg,1);recruitmentFeedback(result,t)}
-  // ---- Train (doc/RANKS_DESIGN.md §3: its trainers, world/trainers.js) and upgrade (§4): each of your groups that upgrades a row (its badge, its rank), a button for each kind
+  // ---- Train (doc/RANKS_DESIGN.md §3: its trainers, world/trainers.js) and upgrade (§4): each of your groups that upgrades a climb (climbCard: its badge, its rank), a button for each kind
   // it upgrades into: at its last rank, here for its price (core/recruitment.js quoteGroupTraining), keeping its place; into a smaller
   // unit, one full unit of it ("Train 6 of 15 into Lancers"), the rest staying, a free unit slot needed
   trainTab(t){const trs=trainersAt(t);trs.forEach(trainerMeet);const lessons=trs.length?'<div class="lab">Trainers here</div>'+trainerRows(trs):'<p class="muted">No trainer here.</p>',gs=partyRoster(P).groups.filter(g=>UP[g.type]);
-    if(!gs.length)return lessons+'<p class="muted">None of your groups upgrades further.</p>';
-    return lessons+'<div class="lab">Upgrades</div><div class="rec-rows">'+gs.map(g=>{const L=rankLine(g);
-      const key=g.type+'>'+UP[g.type][0];// (its card: the first it upgrades into, against it)
-      return '<div class="rec-row" data-act="rec-pick" data-arg="'+key+'"><button class="rec-pic" type="button" data-act="rec-info" data-arg="'+key+'"><img src="'+portrait(UP[g.type][0])+'" alt=""><span class="rec-badge" aria-hidden="true">i</span></button>'+
-        '<div class="rec-txt"><strong>'+groupBadge(g,14)+' '+htmlText(armyGroupLabel(g.id))+' ×'+g.count+'</strong><small>'+(rankReady(g)?'<b class="gold">'+L.txt+'</b>':L.txt)+'</small></div>'+
-        '<div class="rec-step">'+(rankReady(g)?UP[g.type].map(to=>{const q=recruitment.quoteGroupTraining(t,g.id,to);
-          if(q.code==='slot')return '<button class="btn sm" type="button" disabled title="'+htmlText(recruitmentWhy(q))+'">No free unit slot</button>';// (a split: room for its new unit first)
-          return '<button class="btn sm'+(q.ok?' primary':'')+'" type="button" data-act="rec-upgroup" data-arg="'+g.id+':'+to+'"'+(q.ok?'':' disabled title="'+htmlText(q.code==='experience'?(rankPeasant(g.type)?'Its experience is not full yet':'Needs rank '+RANKS.max+': fight with them'):recruitmentWhy(q)||'Not available')+'"')+'>'+htmlText(q.split?'Train '+q.count+' of '+g.count+' into '+troopsWord(ST[to].n):ST[to].n)+(q.cost?', '+q.cost+'g':'')+(q.horses?', '+q.horses.n+' '+htmlText(ITEMS[q.horses.id].n.toLowerCase())+(q.horses.n>1?'s':'')+(q.horses.own?' ('+q.horses.own+' yours)':''):'')+'</button>'}).join(''):'<small class="muted">'+(rankPeasant(g.type)?'When its experience is full':'At rank '+RANKS.max)+': '+UP[g.type].map(to=>htmlText(ST[to].n)).join(', ')+'</small>')+'</div></div>'}).join('')+'</div>'}
+    if(!gs.length)return '<p class="muted">None of your groups upgrades further.</p>'+lessons;
+    return '<div class="lab">Upgrades</div><div class="rec-rows climbs">'+gs.map(g=>climbCard(g,to=>{const q=recruitment.quoteGroupTraining(t,g.id,to);
+      if(q.code==='slot')return '<button class="btn sm" type="button" disabled title="'+htmlText(recruitmentWhy(q))+'">No free unit slot</button>';// (a split: room for its new unit first)
+      return '<button class="btn sm'+(q.ok?' primary':'')+'" type="button" data-act="rec-upgroup" data-arg="'+g.id+':'+to+'"'+(q.ok?'':' disabled title="'+htmlText(q.code==='experience'?(rankPeasant(g.type)?'Its experience is not full yet':'Needs rank '+RANKS.max+': fight with them'):recruitmentWhy(q)||'Not available')+'"')+'>'+htmlText(q.split?'Train '+q.count+' of '+g.count+' into '+troopsWord(ST[to].n):ST[to].n)+(q.cost?', '+q.cost+'g':'')+(q.horses?', '+q.horses.n+' '+htmlText(ITEMS[q.horses.id].n.toLowerCase())+(q.horses.n>1?'s':'')+(q.horses.own?' ('+q.horses.own+' yours)':''):'')+'</button>'})).join('')+'</div>'+lessons}
   upgroup(arg,t){const [id,to]=String(arg).split(':'),r=recruitment.trainGroup(t,id,to);recruitmentFeedback(r,t)}
   // (back from a unit's card: the list where you left it)
   focus(a){return this.deskOf(G.town.ref).focus(a)}
