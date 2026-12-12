@@ -38,8 +38,8 @@ try{
   t.act('rec-no');ok(!G.town.recAsk&&state()===asked,'Cancel: nothing bought');P.gold=g0}
  {const g=r.groups.find(x=>x.type===k);t.rankGain(g,1e6);t.act('rec-tab','train');const up=panel.querySelector('[data-act="rec-upgroup"][data-arg="'+g.id+':'+to+'"]');ok(up,'Upgrade: a whole group’s upgrade offered (at rank '+t.RANKS.max+')');
   {const cl=up&&up.closest('.climb'),st=cl?[...cl.querySelectorAll('.cstep')]:[],hs=st.map(s=>s.querySelector('.cped').offsetHeight),lo=[...panel.querySelectorAll('.climb')].find(c=>c!==cl);
-   ok(cl&&cl.classList.contains('ready')&&st.at(-1).classList.contains('top')&&cl.querySelectorAll('.cstep.top .cman.shiny').length===t.UP[k].length&&cl.querySelector('.cstep.now .cman[data-arg="'+k+'"]')&&cl.querySelectorAll('.clink .cchev').length===st.length-1&&hs.every((h,i)=>!i||h>hs[i-1]),
-     'the climb: its pedestals rising ('+hs.join(' < ')+'px), now then the '+t.UP[k].length+' it becomes lit on the top step, chevrons between, its buttons below');
+   ok(cl&&cl.classList.contains('ready')&&st.at(-1).classList.contains('top')&&cl.querySelectorAll('.cstep.top .cman.shiny').length===t.UP[k].length&&cl.querySelector('.cstep.now .cman[data-arg="'+k+'"]')&&cl.querySelectorAll('.clink .carrow').length===st.length-1&&hs.every((h,i)=>!i||h>hs[i-1]),
+     'the climb: its pedestals rising ('+hs.join(' < ')+'px), now then the '+t.UP[k].length+' it becomes lit on the top step, an arrow up each stair, its buttons below');
    ok(lo&&!lo.querySelector('[data-act="rec-upgroup"]')&&lo.querySelector('.cstep.top:not(.ready)')&&!lo.querySelector('.cman.shiny')&&/At rank/.test(lo.textContent),'a group not yet ready: its top step unlit, when it will be instead of buttons')}
   const id=g.id;t.act('rec-upgroup',id+':'+to);ok(r.groups.find(x=>x.id===id)?.type===to,'and done in one press, keeping its place');t.act('rec-tab','hire')}
  G.mode='world';t.saveGame(true,'quick');const saved=JSON.stringify(P.army);t.begin('hedge');t.loadGame('quick');ok(JSON.stringify(P.army)===saved,'upgraded group identity and composition survive current-schema save/load');
