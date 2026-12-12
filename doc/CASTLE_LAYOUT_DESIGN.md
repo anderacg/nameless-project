@@ -377,3 +377,13 @@ The owner, with six pictures of real castles and their parts: "Design and check 
 - **L7. Stairs stand against north walls only.** Its design: §3.4 there.
 
 That document also designs the parts no plan here has: the batter, machicolations and turrets, the drawbridge, barbican and watergate, the motte, and a fort's ditch and bank. Its build order is its own (waves P1 to P5), after the steps of §7.
+
+## 11. Lines and levels (2026-12-12)
+
+The owner: "Can we also have a design for multi-layered walls? And multi-layer height castle?" The design is in `doc/CASTLE_LINES_LEVELS_DESIGN.md`. What it means for the plans here:
+
+- **Today a plan has two lines of wall at most** (the curtain and a ward's own wall), and none has three. Castle C's "lower wall all round" (§4.1) was never built: its inner ring is a small ward in a wide court.
+- **Today a plan pays no heed to height inside its ring.** Every ring on seed 1 spans 2 levels of the land or more (Karn Hold 12.3), and the keep's ward is on the high ground at 2 of the 9 holdings that have one.
+- **Lines** (its §2): up to three, each inward one higher, bare lists of 2 or 3 tiles between, gates out of line. New arrangements: castle G Concentric, city G Outer town, fort G Hillfort. `WardWall` becomes `WallLine`, refactor first.
+- **Levels** (its §3): the fit gains `high` (the keep's ward on the high ground); each ward is made one level of the land and steps up 1 or 2 levels toward the keep, with a revetment under its wall and a ramp inside its gate. It applies to every arrangement with two wards; castle B, the wards in a row, is the hill castle.
+- Its build order is its own (waves T1 to T5), after the parts' P1 and P2.

@@ -6,6 +6,8 @@ This document is the one place for a castle's **parts**. The two older designs k
 - `doc/CASTLE_LAYOUT_DESIGN.md`: where the wards, gates, towers and buildings go (the plans and their eighteen arrangements).
 - `doc/FORTIFICATIONS_DESIGN.md`: the pieces (stretch, tower, gate), their types (`DEFENCES`), the garrison on the walls and its defence in an assault.
 
+A later design builds on this one: `doc/CASTLE_LINES_LEVELS_DESIGN.md` (walls in up to three lines, and wards on the land's own levels). Its waves come after this document's P1 and P2. It makes two parts here more general: the inner wall's rise (§3.2) becomes each line's, and the drawn motte (§3.6) becomes a real level of the land.
+
 Pictures (`doc/concepts/castle-parts/`):
 - `parts-wall.png`: the wall, the tower and the gate from outside, every part numbered; slate numbers are built, red ones are designed here.
 - `parts-plan.png`: a castle's plan with every part, and a motte and bailey fort.
