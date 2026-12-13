@@ -8,7 +8,12 @@ The owner, 2026-12-13, after the Ashford 3D demo (`ashford-3d-latest/`): "Now I 
 
 Open `Ashmark.html?view=3d`. A new game starts at once in the small world below (add `&menu` to get the menu instead). The game is the same game: the same clock, parties, towns, quests, trade and fights. Only the map's picture is made another way.
 
-- **Turn:** `[` and `]`. **Tilt:** `;` and `'`. **North again:** Home. With a mouse, drag with the middle button.
+- **It opens turned and tilted** (`WORLD3D.start`), so it reads as 3D at once. The owner, 2026-12-13, on a phone: "I cant see 3d why?" Facing north at its own pitch it matches the 2D map exactly, and a phone had no way to turn it.
+- **Phone:** twist two fingers to turn, slide two fingers up or down to tilt. The pinch still zooms.
+- **Keys:** `[` and `]` turn, `;` and `'` tilt, Home faces north. With a mouse, drag with the middle button.
+- **Names:** a view let go near north at its own pitch snaps there, and the names and marks show again.
+- **A hint** says how to turn it on the first frame. If WebGL or the library fails, a line says so and the map is drawn in 2D.
+- **Remembered:** `?view=3d` is kept (`ashmark.view3d`), so the game opened from its home-screen icon draws in 3D too, but only `?view=3d` itself starts the small world. `?view=2d` forgets it.
 - Pinch, zoom stops, a drag, a tap or a click work as they always do. A tap lands where the ray from the camera meets the ground.
 - Without `?view=3d` nothing changes: the script does nothing, and Three.js is not loaded.
 
@@ -74,6 +79,5 @@ None of these change anything while the view is off: `worldprint -Seed 1` W1–W
 6. **The town scene in 3D.** The walked town (`MapLayout`) is still 2D.
 7. **Night lights.** Windows glow, and torches and fires are recorded pictures; the light map (`LIGHTQ`, `NightMap`) is not cast on the 3D ground.
 8. **Weather and sky.** Clouds' shadows, smoke, snow, birds and the fog's veil are not drawn in 3D.
-9. **Phone gestures** to turn and tilt (two fingers twisting and sliding).
 10. **Speed.** Measure on a phone. Keep chunk planes and lot meshes in a budget, merge the props of nearby chunks, and avoid making each sheet's quads again every frame.
 11. **A setting** in the game's options instead of the URL.

@@ -13,10 +13,18 @@
    lies just where the 2D one does, and the map's labels, ways and the minimap are drawn over it as ever (WorldFrame passes over,
    mini). Turned or tilted (the middle button dragged, or [ ] and ; '), the buildings show their sides */
 const WORLD3D={
-  on:typeof location!=='undefined'&&/[?&]view=3d\b/.test(location.search),lib:'vendor/three/three.min.js',
+  // on with ?view=3d, and remembered, so the game opened from its icon (manifest start_url) draws in 3D too; ?view=2d forgets it.
+  // asked: ?view=3d itself (it alone begins the small world)
+  on:(()=>{if(typeof location==='undefined')return false;const q=location.search,k='ashmark.view3d';
+    try{if(/[?&]view=2d\b/.test(q))localStorage.removeItem(k);else if(/[?&]view=3d\b/.test(q))localStorage.setItem(k,'1');return localStorage.getItem(k)==='1'}catch(e){return /[?&]view=3d\b/.test(q)}})(),
+  asked:typeof location!=='undefined'&&/[?&]view=3d\b/.test(location.search),lib:'vendor/three/three.min.js',
   // the view: its pitch (rad) and how far it tilts, how far it turns (rad, each way), the step of a key; the margin round the 2D
   // window made too (px), so a view turned shows no edge
   pitch:Math.PI/6,tilt:[Math.PI/7,Math.PI/2.6],turn:.6,key:Math.PI/24,margin:192,
+  // how the view opens (turned and tilted, so it reads as 3D at once: the owner, 2026-12-13, "I cant see 3d why?"); a view let go
+  // this near north at its own pitch snaps there (the names come back); two fingers: twisted this far (rad) or slid this far (px)
+  // before they turn or tilt, and the tilt a px
+  start:{yaw:.35,pitch:.62},snap:.07,twist:.06,slide:10,tiltPx:.006,
   // fine px a game px of the sheets; the sheets' width; a picture's reach from its foot at most (px); how many buildings are laid a frame
   fine:2,sheet:2048,reach:360,lots:2,
   // the flat sheet: made again when the view has moved this far (px) or this long ago (ms)
@@ -185,7 +193,7 @@ class View3D{
     this.r=new T.WebGLRenderer({canvas:this.cv,antialias:false,alpha:false,powerPreference:'high-performance'});this.r.shadowMap.enabled=true;this.r.shadowMap.type=T.PCFShadowMap;this.r.setPixelRatio(1);
     this.scene=new T.Scene();this.scene.background=new T.Color(0x1b2416);this.cam=new T.OrthographicCamera(-100,100,100,-100,1,6000);
     this.hemi=new T.HemisphereLight(L.sky,L.ground,L.hemi);this.sun=new T.DirectionalLight(L.sun,L.sunI);this.sun.castShadow=true;this.sun.shadow.mapSize.set(2048,2048);this.sun.shadow.bias=-.0004;this.sun.shadow.normalBias=.4;
-    this.scene.add(this.hemi,this.sun,this.sun.target);this.yaw=0;this.pitch=WORLD3D.pitch;this.light=new T.Color(1,1,1);this.mats=[]}
+    this.scene.add(this.hemi,this.sun,this.sun.target);this.yaw=WORLD3D.start.yaw;this.pitch=WORLD3D.start.pitch;this.light=new T.Color(1,1,1);this.mats=[]}
   tex(c){const t=new THREE.Texture(c);t.needsUpdate=true;t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.colorSpace=THREE.SRGBColorSpace;return t}
   // (pictures stood on their feet: each quad's corners about its anchor in the camera's own plane, so it stands as the 2D picture does,
   //  as deep as its foot; its own small step nearer (position z) for one drawn later on the same foot)
@@ -213,21 +221,34 @@ const World3D={
   state:WORLD3D.on?'wait':'off',V:null,tape:null,
   live(){return this.state==='ready'&&!MapCam.afar},
   boot(){if(this.state!=='wait')return;this.state='loading';const s=document.createElement('script');s.src=WORLD3D.lib;
-    s.onload=()=>{try{this.make();this.state='ready'}catch(e){console.error('3D view',e);this.state='off'}};s.onerror=()=>{this.state='off'};document.head.appendChild(s);
-    // (the small world begun at once, unless the menu was asked for)
-    if(!/[?&]menu\b/.test(location.search)){const go=setInterval(()=>{if(typeof G==='undefined'||G.mode!=='title'||typeof begin!=='function')return;clearInterval(go);begin(WORLD3D.bg,Object.assign({},WORLD3D.small))},300)}
+    s.onload=()=>{try{this.make();this.state='ready'}catch(e){console.error('3D view',e);this.fail(e.message)}};s.onerror=()=>this.fail('its library did not load');document.head.appendChild(s);
+    // (the small world begun at once with ?view=3d, unless the menu was asked for)
+    if(WORLD3D.asked&&!/[?&]menu\b/.test(location.search)){const go=setInterval(()=>{if(typeof G==='undefined'||G.mode!=='title'||typeof begin!=='function')return;clearInterval(go);begin(WORLD3D.bg,Object.assign({},WORLD3D.small))},300)}
     this.keys()},
+  // (it could not start (no WebGL, the library missing): the map drawn in 2D, and said so)
+  fail(why){this.state='off';const say=()=>typeof toast==='function'&&toast('The 3D view could not start ('+why+'): the map is drawn in 2D.');if(typeof G!=='undefined'&&G.mode==='world')say();else setTimeout(say,8000)},
+  // (once, the first frame on the map: how to turn it)
+  hint(){if(this.hinted||typeof toast!=='function')return;this.hinted=true;const touch=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;
+    toast(touch?'3D view: twist two fingers to turn the map, slide two fingers up or down to tilt it. Turned back to north, the names show.':'3D view: [ and ] turn the map, ; and \' tilt it, Home faces north (the names show), or drag with the middle button.')},
+  // (let go near north at its own pitch: exactly there)
+  snap(){const V=this.V,W=WORLD3D;if(V&&Math.abs(V.yaw)<W.snap&&Math.abs(V.pitch-W.pitch)<W.snap){V.yaw=0;V.pitch=W.pitch}},
   make(){const V=this.V=new View3D();this.tape=new Tape();this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.flat=new Flat3D(V);this.still=new Sheet3D(V,'still');this.movers=new Sheet3D(V,'movers')},
   // (turned with [ and ], tilted with ; and '; the middle button dragged turns and tilts; Home faces north again)
   keys(){addEventListener('keydown',e=>{if(!this.live()||/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''))return;const V=this.V,W=WORLD3D;
-      if(e.key==='['||e.key===']')V.yaw=clamp(V.yaw+(e.key===']'?W.key:-W.key),-W.turn,W.turn);else if(e.key===';'||e.key==="'")V.pitch=clamp(V.pitch+(e.key===';'?-W.key:W.key),W.tilt[0],W.tilt[1]);else if(e.key==='Home'){V.yaw=0;V.pitch=W.pitch}else return;e.preventDefault()});
+      if(e.key==='['||e.key===']')V.yaw=clamp(V.yaw+(e.key===']'?W.key:-W.key),-W.turn,W.turn);else if(e.key===';'||e.key==="'")V.pitch=clamp(V.pitch+(e.key===';'?-W.key:W.key),W.tilt[0],W.tilt[1]);else if(e.key==='Home'){V.yaw=0;V.pitch=W.pitch}else return;this.snap();e.preventDefault()});
     let drag=null;addEventListener('pointerdown',e=>{if(e.button===1&&this.live()){drag={x:e.clientX,y:e.clientY,yaw:this.V.yaw,pitch:this.V.pitch};e.preventDefault()}},true);
     addEventListener('pointermove',e=>{if(!drag)return;const W=WORLD3D;this.V.yaw=clamp(drag.yaw-(e.clientX-drag.x)*.006,-W.turn,W.turn);this.V.pitch=clamp(drag.pitch+(e.clientY-drag.y)*.004,W.tilt[0],W.tilt[1])});
-    addEventListener('pointerup',()=>drag=null)},
+    addEventListener('pointerup',()=>{if(drag){drag=null;this.snap()}});
+    // (two fingers on a phone: twisted, they turn the map; slid up or down together, they tilt it; the pinch still zooms)
+    let two=null;const pts=e=>[e.touches[0],e.touches[1]],ang=p=>Math.atan2(p[1].clientY-p[0].clientY,p[1].clientX-p[0].clientX),mid=p=>(p[0].clientY+p[1].clientY)/2,o={passive:true,capture:true};
+    addEventListener('touchstart',e=>{if(e.touches.length===2&&this.live()){const p=pts(e);two={a:ang(p),m:mid(p),yaw:this.V.yaw,pitch:this.V.pitch}}else if(e.touches.length>2)two=null},o);
+    addEventListener('touchmove',e=>{if(!two||e.touches.length!==2)return;const W=WORLD3D,p=pts(e),past=(v,k)=>Math.sign(v)*Math.max(0,Math.abs(v)-k);let d=ang(p)-two.a;d=Math.atan2(Math.sin(d),Math.cos(d));
+      this.V.yaw=clamp(two.yaw-past(d,W.twist),-W.turn,W.turn);this.V.pitch=clamp(two.pitch+past(mid(p)-two.m,W.slide)*W.tiltPx,W.tilt[0],W.tilt[1])},o);
+    addEventListener('touchend',e=>{if(two&&e.touches.length<2){two=null;this.snap()}},o)},
   at(p){return this.V.at(p)},
   // (north at the view's own pitch: the 2D map's labels and marks lie where the 3D map's things are)
   square(){return Math.abs(this.V.yaw)<.01&&Math.abs(this.V.pitch-WORLD3D.pitch)<.01},
-  frame(){if(this.state==='wait')this.boot();if(!this.live())return false;
+  frame(){if(this.state==='wait')this.boot();if(!this.live())return false;this.hint();
     const V=this.V,F=new WorldFrame(),cam=F.cam,M=WORLD3D.margin,x0=cam.x-M,y0=cam.y-M,x1=cam.x+VW+M,y1=cam.y+VH+M;V.place();
     // the painter kept at its work on the view and round it (WorldArt draw onto a pixel), then the ground, the buildings, the flat sheet
     {const vw=VW,vh=VH;VW+=2*M;VH+=2*M;try{WorldArt.draw(this.ground.dot,{x:x0,y:y0})}catch(e){}finally{VW=vw;VH=vh}}
