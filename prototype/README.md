@@ -171,9 +171,8 @@ js/world/             the campaign map and everything on it
                         estates' tracks: wayRechart) and the two-level router over it, searches in a box for each leg;
                         each leg's tiles straightened (waySmooth, wayStraight: WAY_SMOOTH; no staircase, still round
                         woods, water and off-road ground where that is cheaper; tests/straightways.js)
-  roadband.js           the road's band: a road's speed follows the road as drawn (gfx/worldart.js artRoadSegs), not its tiles;
-                        blended to the land's over its shoulder; its speed by its material, worn, dirt, gravel or stone (ROAD_BAND, ROAD_MATS, RoadBand; read by
-                        map.js speedAt and regionAt; loads after gfx/worldart.js)
+  roadgeometry.js       RoadGeometry builds road lines through gates and crossings. Lot placement, movement and the painter share the geometry.
+  roadband.js           RoadBand caches the speed and material of each road and blends the shoulder into the surrounding terrain.
   weather.js            the weather (Weather): the map's regions, each its climate's weather in fronts of some hours (the
                         Systems hour 'weather', the stream 'weather'; saved), read by ambWeather, speedAt and visMulAt
   realms.js siege.js    the realms (Realm: wars and peace, honour and hostility, holdings and lords) and their lords; sieges,
@@ -286,7 +285,8 @@ js/world/             the campaign map and everything on it
   exertion.js           EscapeStamina: escape effort, gradual speed loss and safe recovery; data/exertion.js holds tuning
   hunting.js            WildHunt: approach the clicked animal; battle/hunting.js runs individual prey and species loot
   monsters.js critters.js reputation.js
-  march.js              MarchArmy/MarchGround: physical travel soldiers, local routes, saved formation goals and building feet, the water a man walks into (MARCH_MOVE.wet); an army's hit area (hit, marchPicked)
+  march.js              MarchArmy updates the guide, formation goals, routes, steering and separation in order.
+                        MarchGround owns the local navigation grid. MarchNeighbors tracks moving soldiers within each step.
   gatefile.js           GateFile: an army you see files in at a holding's gate and out of it; roomFor (a kind's quarter men); a lord's camp by a gate with no room
   retinue.js            Retinue: the five who come into a holding with you, on foot; the rest wait outside; an army stopped at a ring's gate on the map; the file behind you in the streets
   flight.js             FLIGHT, MapFlight, BattleFlight: who flies (a griffin, the dragon, your hero on a winged mount), the climb and the landing on the map, a fight's phases (ground, rise, air, dive)
@@ -397,7 +397,7 @@ js/ui/                hud.js (campaign HUD helpers and shared control placement,
                       mainmenu.js (the main menu: the page's first screen, no world behind it), ui.js (panels, title, the cards' banner tab, its Settings page (the Game Menu's too), Esc, the game-over window), loading.js (the loading overlay; runSteps runs long work in steps), worldsetup.js (the New world screen: a world's settings before you forge it), names.js (your hero's and your band's names: the New game page's fields, the Names window from the band card, random names), character.js (the Army window's commands, your hero's sheet, perks), journal.js (the Journal window, J: its sections, defineJournalSection), questwindow.js (your Quests, a window of its own, Q: Main, Side, Jobs and the Archive; the list and the one chosen in full, its Show on map, Track and Abandon under the objective, in its page), chronicle.js (the Journal's Chronicle, L: lasting events by day, its filters and links), lordsrealms.js (the Journal's Lords and Realms), crown.js (the Journal's Crown: your ambition, a realm's claim, your rule), hub.js (the Game Menu, Esc, Tab and the bar's Menu: the world and its seed, a tile per window (defineMenuEntry), Save, Load, Settings, Main menu, Exit; the game paused), talents, inventory, town (a holding's
                       places: Place, definePlace, PLACES; class wave D),
                       window.js (rail windows: a rail of places beside the chosen one's window; the same place drawn again changes in place, morph, its buttons kept), townui.js (a town's places, its overview, your
-                      holding's buildings), estate.js (an estate's window on the map, and the Fief's Estates section), input.js (actions, mouse, keys), map.js (the full map:
+                      holding's buildings), fief.js (the steward, garrison and their orders), estate.js (an estate's window on the map, and the Fief's Estates section), input.js (actions, mouse, keys), map.js (the full map:
                       M or a click on the minimap), loot.js (the spoils and the battle report, army by army), icons.js (shared transparent UI illustrations and atlas crops), rankbadge.js (a group's rank badge), battlehud.js (battle HUD and army relationships), bossbar.js (the boss bar: name, phase, health, phase pips), characterportraits.js (named faces), faces.js (the generated faces: the portrait engine's, the face maker), moraleicons.js (morale
                       badges and marks), orderpaths.js (where your groups are going; the withdrawal's preview and strip: WithdrawView), unitcard.js (UnitCard: the unit card, as Total War: Warhammer III's, in the Army window, the battle's panel and the barracks), developer.js (developer console),
                       ring.js (map hold progress and round action buttons: ActionRing),

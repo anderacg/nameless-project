@@ -22,16 +22,9 @@ const marchCore=o=>WORLD_BATTLE.inner+Math.sqrt(partyRoster(o).size+partyRoster(
 // WORLD_BATTLE.outer, more by its size and its widest group; marchRoom: that, or as far as its default layout (its style's) goes)
 const marchSpace=o=>Math.max(WORLD_BATTLE.outer,marchCore(o)+4+Math.max(0,...partyRoster(o).groups.map(marchExtent)));
 const marchRoom=o=>marchLayout(o).room;
-// (the owner, 2026-10-31: "big army, bigger interaction touchpoint, otherwise the army units may collide each other in order to talk
-// to the lord") every army's ring, yours too, one rule: its room, and its whole layout, its farthest man's body MARCH_STYLES.margin
-// px inside it; its interaction ring (marchInteractRadius) WORLD_BATTLE.interaction past that
+// Use the formation footprint for large armies so leaders can interact before the ranks collide.
 const marchOuter=o=>marchLayout(o).outer;
-// March offsets are in world pixels, relative to the army's middle (east is the front). Missing entries use a stable default.
-// (the owner, 2026-10-31: "an invisible point at the center now hero can be placed any where in the army circle"; "make sure
-// that all other lords, bandits and other world entity apply the same concept") every army's middle is no one's: its leader (your
-// hero, a lord, a companion, a chief not among its troops: the row 'leader') has his place in it as each group has. Every army
-// stands in its style (marchstyles.js MarchStyle); yours, and any with a layout saved, in battle lanes (MARCH_STYLES.yours: the
-// owner, 2026-11-01), your hero at the middle, each group where you placed it, if you did (the march formation window)
+// Offsets are world pixels relative to the army centre. The hero can occupy any slot.
 const marchRows=o=>marchLayout(o).rows;
 /* an army's rows, room and ring (style: the MARCH_STYLES key it stands in), made again only when what they are made of changes
    (key: its style, size, rows and saved layout), never each frame: marchRows and marchOuter are asked for every army each frame
@@ -45,10 +38,7 @@ function marchLayout(o){
   // (a group you placed where you placed it, inside the room you have to place it in)
   const laid=MarchStyle.of(style).lay(base,o),room=Math.max(marchSpace(o),...laid.map(row=>marchFoot(row,row.x,row.y)));
   const rows=laid.map(row=>{const s=saved?.[row.id];if(!(s&&Number.isFinite(s.x)&&Number.isFinite(s.y)))return row;const q=marchPlace(row,s.x,s.y,room);return{...row,x:q.x,y:q.y}});
-  // (a layout you placed stands as you placed it while its groups are there; with some of them away (placed, now none of them
-  // marching), centred on the groups it has now (the box round their places): the army's middle among its men, its ring round
-  // them, not round places of groups away (the owner, 2026-11-01: his hero placed at the front, alone, the ring off him and
-  // swinging round him as the march turned))
+  // Keep manually placed rows fixed when fitting the ring around the army.
   if(saved&&rows.length&&Object.keys(saved).some(id=>!ids.includes(id))){const xs=rows.map(r=>r.x),ys=rows.map(r=>r.y),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
     if(Math.abs(cx)>.5||Math.abs(cy)>.5)for(let i=0;i<rows.length;i++)rows[i]={...rows[i],x:rows[i].x-cx,y:rows[i].y-cy}}
   L={key,style,rows,room,outer:Math.max(room,...rows.map(row=>marchFoot(row,row.x,row.y)+MARCH_STYLES.margin)),column:null};
@@ -60,18 +50,10 @@ function marchLayout(o){
 const marchRowOf=(g,u)=>g.sourceGroupId||(u?.leader?'leader':g.id);
 const marchNumbers=o=>Object.fromEntries(marchRows(o).map((r,i)=>[r.id,(i+1)%10]));
 const marchInteractRadius=(o,r=marchOuter(o))=>r+WORLD_BATTLE.interaction;
-// how near your army comes to meet o (world.js approach, a chase's arrival): with the world's battles on, another army when the two
-// rings touch; anything else when your ring touches it (ringReach); off, or nothing there, at touching distance (REACH) as ever
-// (the owner, 2026-11-01: meetings measure to the shape) both marched man by man (marchLive), when their outlines touch: the
-// nearest two of their men (marchGap); the reach given back is the distance between their middles less that gap, so a caller's
-// dist <= reach holds just when they touch
+// When both armies have live soldiers, measure contact between their outlines.
 const worldBattleReach=o=>{if(o instanceof WorldFigure)return WORLD_BATTLE.interaction+marchInteractRadius(P);if(!WORLD_BATTLE.on||!o||o===P)return REACH;const b=marchLive(o),g=b&&marchGap(o,b);
   return g!=null?Math.hypot(o.x-P.x,o.y-P.y)-g:o instanceof Party?marchInteractRadius(P)+marchInteractRadius(o):ringReach(o)};
-// (the owner, 2026-11-01: "my hero have to be near camp or building to interact"; as for the lords: "big army, bigger interaction
-// touchpoint") a place (a camp, a site, a holding, an estate) is reached when your interaction ring touches its footprint: your ring
-// and how far that reaches from its point toward you (WorldObject reachRadius: REACH for one with none; null, at touching distance
-// only: a holding at war with you, its siege's leash as it was). Your army halts at its edge; your hero never walks into it. Your
-// army marched man by man, when your outline does: your man nearest its point, his disc and WORLD_BATTLE.interaction past him
+// Use the target’s reach radius for interactions with places.
 function ringReach(o){const r=o.reachRadius?o.reachRadius():REACH;if(r==null||!Number.isFinite(r))return REACH;const g=marchPlaceGap(o,r);return g!=null?Math.hypot(o.x-P.x,o.y-P.y)-g:marchInteractRadius(P)+r}
 // (an army marched man by man now: its MarchArmy with men, not left behind by a leap, yours not in camp or a holding; null with
 // MARCH_RING.meet off: the circles. Its men stand where they did, carried by how far its middle went since it last stepped)
@@ -93,19 +75,12 @@ function marchGap(o,b){const a=marchLive(P);if(!a)return null;const K=b.gapAt||(
 // (px between your army's outline and a place's footprint, r px out from its point toward you: your man nearest its point)
 function marchPlaceGap(o,r){const a=marchLive(P);if(!a)return null;const I=WORLD_BATTLE.interaction,A=a.box(),ax=P.x-a.x,ay=P.y-a.y,dx=Math.max(0,A[0]+ax-o.x,o.x-A[2]-ax),dy=Math.max(0,A[1]+ay-o.y,o.y-A[3]-ay);
   let v=Math.hypot(dx,dy);if(v<=r+I){v=Infinity;for(const u of a.units){if(u.dead)continue;const d=Math.hypot(u.x+ax-o.x,u.y+ay-o.y)-marchDisc(u);if(d<v)v=d}}return v-r-I}
-// (px from x, y to your army's nearest man's disc, marched man by man (marchLive); else to your middle: where one walking up hails
-// you, an ambush springs: story/encounter.js)
-// (where your army makes for to meet o (world.js approach, a chase): its man nearest you, the near edge of its army, not its middle
-// (the owner, 2026-11-02: "I interact with other army, like meet, follow, it'll focus on the center"); not marched man by man, or
-// MARCH_MOVE.meetEdge off: its point. One answer, written afresh)
+// Use the closest visible soldier as the approach point for another army.
 const MARCH_MEET={x:0,y:0};
 // (a holding whose gates are shut: met before them, world/townwalls.js)
 function marchMeetAt(o){const M=MARCH_MEET,q=o.meetPoint&&o.meetPoint();if(q){M.x=q.x;M.y=q.y;return M}const a=MARCH_MOVE.meetEdge&&o!==P&&marchLive(o);M.x=o.x;M.y=o.y;if(!a)return M;const dx=o.x-a.x,dy=o.y-a.y;let b=Infinity;
   for(const u of a.units){if(u.dead)continue;const d=Math.hypot(u.x+dx-P.x,u.y+dy-P.y);if(d<b){b=d;M.x=u.x+dx;M.y=u.y+dy}}return M}
-// (in a column on the march (the caller's: never a crowd standing, nor a formation), the comrade just ahead of a marcher in his file, walking his way (within MARCH_MOVE.follow.look px past their bodies, beside him
-// by less than their bodies, facing within 60 degrees of it): he keeps pace behind him, his speed at most the comrade's (none if he
-// stands) and gain a second for each px past their bodies and gap, rather than halting at him for want of a sidestep (the owner,
-// 2026-11-02: "the unit will walk a bit, then stop, then walk again"). null: none such (follow off), the sidesteps as before)
+// Match the moving soldier ahead in a column. A stationary blocker still needs a sidestep.
 const MARCH_LEAD={cap:0,v:null};
 function marchLead(u,want,friends,ru){const F=MARCH_MOVE.follow;if(!F)return null;const c=Math.cos(want),s=Math.sin(want);let best=null,bd=Infinity;
   for(const v of friends){if(v===u||v.dead)continue;const dx=v.x-u.x,dy=v.y-u.y,along=dx*c+dy*s,need=(ru+marchBody(v))/2;
@@ -113,16 +88,7 @@ function marchLead(u,want,friends,ru){const F=MARCH_MOVE.follow;if(!F)return nul
   if(!best)return null;const go=best.rest||!best.walking?0:best.vel||0;if(go<F.moving)return null;// (one standing or barely moving: stepped round, as before)
   MARCH_LEAD.v=best;MARCH_LEAD.cap=Math.max(0,go+(bd-(ru+marchBody(best))/2-F.gap)*F.gain);return MARCH_LEAD}
 function marchNear(x,y){const a=marchLive(P);if(!a)return Math.hypot(x-P.x,y-P.y);const ax=P.x-a.x,ay=P.y-a.y;let v=Infinity;for(const u of a.units){if(u.dead)continue;const d=Math.hypot(u.x+ax-x,u.y+ay-y)-marchDisc(u);if(d<v)v=d}return v}
-// (you arrive at x, y, your march's point there (world.js marchStep): menCentre, when your men's middle is within MARCH_MOVE.arrive
-// px of it, or your men stand in their places (a spot they cannot all stand round); not marched man by man, at once.
-// headArrive (the owner, 2026-11-01: "in order the guide to consider to be counted as arrived, only the head should be enough but
-// only when the formation is completed"): your march's point at x, y (its head on your goal: marchAim) and its formation complete,
-// every man in his place (within inPlace px of it, or resting there), or its guide stood there arriveWait s (men held off
-// their places: a building, water))
-// (the owner, 2026-12-03: "why my army stop right before even reach the destination point": its middle stood where its head's place
-// would be on your goal, every man in his place by then, yet its front short of it: the ground, the men's brake; your goal cleared,
-// its marker gone) its head on your goal too: with every man in his place and its front short of your goal by more than headOn px
-// (as it faces your goal: its foremost man), not there yet; it makes for so much further (marchAim, MARCH_AIM.cut)
+// The head of a column can arrive before the centre. Give stragglers time to settle.
 function marchArrived(x,y){const a=MARCH_MOVE.menCentre&&WORLD_BATTLE.on&&MARCH_ARMIES.get(P);if(!a||!a.units.length||Math.hypot(P.x-a.x,P.y-a.y)>MARCH_MOVE.teleport)return true;
   if(MARCH_MOVE.headArrive){const pl=MARCH_MOVE.inPlace;if((a.still||0)>=MARCH_MOVE.arriveWait)return true;
     return a.units.every(u=>u.dead||u.rest||!u.goal||Math.hypot(u.x-u.goal.x,u.y-u.goal.y)<=pl)&&marchHeadOn(a)}
@@ -136,13 +102,7 @@ function marchHeadOn(a){const A=MARCH_AIM;if(a.col||!a.rows||P.tx==null||!(A.m>0
 // front, its foremost place's reach ahead of its middle as it faces that way (kept till its layout or the way turns), less MARCH_AIM.cut (marchHeadOn); a column's
 // guide is its head already, a chase, a follow or a camp to pitch (its middle there: supply.js) its goal itself; nearer than that, where it stands. One answer, written afresh)
 const MARCH_AIM={x:0,y:0,key:null,f:0,m:0,cut:0,tx:NaN,ty:NaN};
-// (TRAVEL_STYLES.steady; the owner, 2026-11-02: "just fix the reforming logic bug": a short click along the road turned your column's
-// head back down its own file, and it re-formed round its middle again and again) your column sent to a spot on its own file, behind
-// its head and before its tail (MarchColumn along): its head on by as far as the spot is from its middle, so its middle stands there,
-// none turning back (the spot ahead of its middle); behind its middle, it stands (its file is on the spot already). Only a spot by
-// its file (marchByFile): a goal far off behind its head, the road setting out away from it, is no such
-// spot (2026-11-05: an army leaving Mossdell for Willowmere stood still at once)
-// (a spot by a column's file: within 24 px of its trail's line, to its side (MarchColumn along: lat))
+// A short order along the current file should preserve the column.
 const marchByFile=(c,x,y)=>{c.along(x,y);return Math.abs(c.lat)<=24};
 function marchAim(tx,ty){const A=MARCH_AIM,a=MARCH_MOVE.headArrive&&!G.chase&&!G.follow&&!G.pitch&&marchLive(P);A.x=tx;A.y=ty;if(!a)return A;
   if(a.col&&TRAVEL_STYLES.steady){const c=a.colOf();if(c&&c.nv>1&&marchByFile(c,tx,ty)&&(tx-c.vx[0])*(c.vx[0]-c.vx[1])+(ty-c.vy[0])*(c.vy[0]-c.vy[1])<0){const s=c.along(tx,ty);
@@ -166,83 +126,22 @@ const marchLeaderOf=o=>o===P||o.mapKind==='caravan'?null:o.cid?o.cid:o.mapKind==
 // (an army's march pace where it stands, before its brain's errand (a lord's, a patrol's, a caravan's own share of it: MarchArmy
 // step takes what it went as its step, this the least): yours as world.js moves you, any other's its men's)
 const marchPace=o=>o===P?MAP_BASE*travelMul()*(P.morale<25?.8:1):partySpeed(o,o.troops);
-// (Outriders on the map (the owner, 2026-11-01): an army's pace × MASTERY.outriders.spd while every group of it rides and has the
-// perk (a mastery pick: battle/unitkit.js UnitKit); yours, your hero and the companions with you riding too; else 1, its slowest
-// setting its pace. world.js travelMul, partySpeed. An army with no roster made (none marched yet) has no picks: 1, none made)
+// Outriders applies only when every group rides.
 function marchOutriders(o){if(o!==P&&(!o?.army||!(o.troops||[]).every(k=>ST[k]?.mounted)))return 1;
   const gs=partyRoster(o).groups.filter(g=>g.count>0);if(!gs.length||!gs.every(g=>ST[g.type]?.mounted&&UnitKit.of(g).perk('outriders',true)))return 1;
   return o===P&&(!mountDef()||compsInBand().some(id=>!ST[id]?.mounted))?1:MASTERY.outriders.spd}
 // (a caravan's wagon stands at its middle: caravans.js draws it there, its guards round it)
 const marchCentrePiece=o=>o.mapKind==='caravan';
-// (a caravan's wagon, ox and drover at its middle, along the way it faces (o.dir): each [px along, its body as marchBody's], from
-// its picture at the guards' scale (caravans.js caravanSprite: some 30 x 13 px, the cart behind, the ox, the drover at its head);
-// no man's goal on them, none pushed onto them, its outline round them (the owner, 2026-11-01: the caravan redrawn)); at: where it
-// stands, o's point (in a column, while its men step: the column's, MarchColumn cx, cy)
+// Reserve the wagon, ox and drover as fixed obstacles on the centre line.
 const MARCH_CART=[[-9,12],[4,10],[13,7]];
 const marchCart=(o,at=o)=>{const d=o.dir<0?-1:1;return MARCH_CART.map(([x,r])=>({x:at.x+d*x,y:at.y,r,fixed:true}))};
-// Positions are runtime state. Saved group offsets remain the destination, never a rigid transform of the men.
-// (the owner, 2026-10-31: units forming up "not walking but shaking") stride: s a man still shows walking after his last step, so a
-// march is one walk, not a flicker (home: px from his place within which he is drawn standing at once all the same); wake: px off his place before a settled man moves again while the army stands; squeeze:
-// [s hemmed in by his own side, the share of a step he then squeezes through at, px he must be short of his place, his share of
-// the parting's push against one not squeezing (the other gives way the rest)], the army standing; jam: s one stuck while it
-// marches before he squeezes through too (the owner, 2026-11-01: men jammed in a ford held its middle (leash) for good: none may freeze)
-// (and "not smooth when turning") turn: the army's wheel, rad/s (was 1.5: its outer places swept faster than a man marches, and
-// none hurries: marchwheeling); body: × the time each takes to come up to pace (marchKind);
-// leash: [px, s of its pace] the army's middle may run ahead of where its men put it (step's end): the s, as far as a man marching
-// at pace trails his place (he brakes as he nears it), so only men held back (a ford, a bridge, a wood) hold it;
-// cadence: his walk's frames a second, by the time he has walked (as an arena battle's: sprites.js procPose), never by the ground
-// he covers (the map's time runs fast: by distance, his legs flicked five strides a second, "like running or shaking")
-/* about: about face (the owner, 2026-11-01: a column sent the other way was "kind of chaos, it takes several seconds just to turn
-   around"): every man turns where he stands, the tail the head; none changes place, so the turn is at once, its guide going on at
-   full pace. A column turned back on its way (TRAVEL_STYLES.column.about): its file the other way round (MarchColumn turn); a march
-   formation sent more than cos round: its whole layout laid as it stood (MarchArmy layFace), its facing the new way at once (each
-   man's own body turns at his kind's rate; its guide put at its men's middle, a lead ahead of them no longer). Its order is
-   then the other way round for that leg (archers may lead); it comes back (MarchArmy reorder) once it has gone leg px the new way, or
-   its guide stood halt s: each group's places its chosen ones again, its men only slowing or hastening along the way, none walking
-   back through the file: a man more than pass px ahead of his place (along its way, as it faces) stands aside while it marches till
-   his place comes level with him: a formation's man out past its flank on his side, a column's out of its file on his side (side:
-   × his body past it), where one more than lag px behind his place hastens up beside it twice as far out, look px on at a time
-   (MarchColumn pass); halted, a column's man ahead walks back down beside its file. Meanwhile its guide goes slow of the way it is
-   moved; over when none is so far off, or after most s. on false: as before (a column out of its file and into a new one, a
-   formation wheeling about its middle at turn). (Not yours bound to a spot by your own file, nor one turned back again before it
-   has gone its length: as before, MarchArmy aboutColumn)
-   loop: a countermarch (the owner, 2026-11-01, of the above: "once finish walk they try to change the head back to the original
-   head. it turns out that the unit use quite sometimes to figured out how to rotate or move back"; "why don't just move in long
-   oval arc or circle for this? make them one line each and move around in circle to rotate between head and tail"). A column's
-   order comes back only at a halt (none at leg, none walked back): its guide stood halt s and its men in their places, it walks a
-   racetrack oval round where it stands (marchstyles.js MarchLoop) in single file, half a lap, then stands as the straight column in
-   the chosen order, facing the way it went. Its lanes gap px apart (its files' width at least; a caravan's margin px clear of its
-   wagon), its ends end px past its head and tail (0: round); each man's place slid round at pace × the march's walk (up to it over
-   ease s; no faster than its slowest turning men keep to its ends at), each on by as far as he trails it braking. None when the
-   oval, or margin px round it, is off ground a man stands on (water, a building, a cliff): its order kept the other way round,
-   tried again at its next halt (or back when it forms out of its column, as ever). Sent on mid-loop: the loop stops, its men to
-   their places as it stands (still turned), a new loop at its next halt. A march formation's order: as above. on false: as above
-   for a column too */
-/* wet: the water a man walks into (the owner, 2026-11-28: "recheck pathfinding on bridges jump down water"; a band crossing a bridge
-   left its deck to a few: most of its men's places lay on the river past the one tile shut each side of it (router.js bridgeSide),
-   so 8 to 13 of 13 men waded or swam across beside it). On his own no deeper than own (map.js waterBand: 2, knee deep); deeper only
-   where his army's own way goes (MarchArmy wetStep): as deep as the water under its guide or on its way ahead within its ring, and
-   for its length and hold px more once its guide is out of it. Deeper water is no place of his (MarchGround place: the nearest he
-   may stand on instead, the bank or the deck) and dear times open ground to his way: still open, so one in it walks out, and one
-   with no other way in his army's box swims */
-// formGiveUp, formTry, formMove, formGain: a man short of his place, no nearer it by formGain px in formTry s, stands where he is, till its guide goes formMove px
-// or it is ordered anew (MarchArmy formWatch; the owner, 2026-11-02); off: they try on, as before
-// inPlace: px from his place a man counts in it for your arrival; headOn: px your army's front may stand short of your goal (marchArrived)
+// Runtime positions are separate from the saved formation offsets. Distances are in world pixels and times in seconds.
+// On reversal, swap the order of march first. A countermarch restores it once the column halts.
+// Avoid water deeper than the guide’s route. Hold the previous limit until the tail clears the crossing.
+// Give up unreachable slots after a stall. A new order resets the progress check.
 const MARCH_MOVE={wet:{own:2,hold:24,dear:15},slit:8,formGiveUp:true,formTry:5,formMove:8,formGain:2,cell:4,pad:48,chunk:64,repath:.45,refresh:2,catchup:1,turn:.9,settle:.2,gap:2.4,active:180,queries:6,teleport:160,inPlace:1.5,headOn:2,bucket:8,waypoint:.15,sidestep:[0,.65,-.65,1.2,-1.2],part:3,stride:.3,home:.5,wake:1,squeeze:[.4,1,2,0],road:1.45,jam:1.5,cadence:9,body:1,leash:[4,.6],menCentre:true,lead:[4,.6],wide:192,arrive:2,meetEdge:true,follow:{look:6,gap:1.5,gain:4,moving:2},headArrive:true,arriveWait:3,footing:true,
   about:{on:true,cos:-.7,leg:200,halt:.6,pass:6,side:1.2,look:16,slow:.7,most:20,loop:{on:true,gap:10,end:0,pace:.8,ease:1,margin:2}}};
-/* (the owner, 2026-11-01: "how about making a ring like freeform based on the area?") the ring drawn round an army is the outline
-   of the ground its men stand on: each man a soft disc (his body and pad px; a caravan's wagon one too), their fields summed on a
-   grid of cell px round its middle, the outline where the field is threshold (1: a lone man's disc's edge). Men within about merge
-   px of each other make one shape; along a wall it is concave; men far apart make islands. The dashed line is the same field's
-   outline at the level a lone man's reaches WORLD_BATTLE.interaction px further. Eased by the army's time (a cell's field rises at
-   grow a s, falls at shrink), so it takes in a straggler at once and lets him go slowly; made again only when a man has moved tol
-   px about the middle, or while it eases (every cell within eps: settled); at most most cells (a straggler far off: coarser).
-   Made afresh, no easing from its old shape, when a man moved jump px about the middle at once, or men moved with no time gone
-   (a battle's end puts its survivors where they fought, a fallen man is left out: the outline round them at once).
-   Drawn only, for armies on screen: the rules (meetings, reach, interaction) measure the circle (marchOuter). on false: the circles.
-   draw: the rings (these outlines, or the circles) drawn on the map at all, off but for ring mode (the owner, 2026-11-13: "the army
-   rings on the map only draw when ring mode is on (enable by console)": MARCH_RING.draw=true in the console); off, the outline
-   is kept all the same, for a click on an army's ground (marchPicked) */
+// Trace a ring around occupied positions. Merge nearby groups and smooth small changes across ticks.
 const MARCH_RING={on:true,draw:false,meet:true,pad:2,merge:10,cell:3,grow:14,shrink:4,threshold:1,tol:.4,jump:12,eps:.004,most:30000};
 // (each corner case of a cell, tl 8, tr 4, br 2, bl 1 inside: its outline's pieces, from edge to edge, the inside on the right; edges
 // top 0, right 1, bottom 2, left 3; the two saddles, 5 and 10, by the cell's middle: MarchOutline trace)
@@ -319,10 +218,7 @@ class MarchOutline{
   inside(dx,dy,lv=MARCH_RING.threshold){return this.field(dx,dy)>=lv}
 }
 const RING_EDGE=new Int32Array(4),RING_LEVELS=new Float32Array(32);
-/* no two marchers on each other (the owner, 2026-10-30: "make sure units cannot overlap"): each has his body, as in battle
-   (battle.js JOSTLE: foot, mounted, a big one 18), drawn WORLD_BATTLE.sprite/scale as big on the map; a row of bigger bodies
-   than its formation's spacing marches that much wider (marchRoomK); after each step, MARCH_MOVE.part passes push apart any two
-   closer than their bodies, half each, onto open ground (a caravan's wagon at its middle never pushed: the others give way) */
+// Marchers use battle body sizes scaled into world pixels.
 // (a marcher's body: his battle kind's turn rates (physics.js PHYSICS.kinds), and t, the s he takes to come up to the army's pace (his
 // kind's battle speed over its acceleration, × MARCH_MOVE.body))
 const MARCH_KINDS=new Map();
@@ -333,14 +229,7 @@ const marchRoomK=row=>{const F=FORMS[mapForm(row.form)]||FORMS.line;return Math.
 const marchFootprints=(x0,y0,x1,y1)=>TOWNS.flatMap(t=>(t.lots||[]).filter(l=>l.st!=='ruined'&&l.k!=='field'&&l.k!=='pasture'&&l.x*TILE<x1&&l.y*TILE<y1&&(l.x+l.n)*TILE>x0&&(l.y+l.n)*TILE>y0).map(l=>{
   const b=opaqueBox(lotSprite(t,l)),h=Math.min(12,l.n*TILE*.3);return{x:l.x*TILE+b[0],y:l.y*TILE+Math.max(b[1],b[3]-h),w:b[2]-b[0]+1,h};
 }));
-/* (PATHS.footing; the owner, 2026-11-01: "make sure that you also make the buildings actually have hidden wall that cannot be walked
-   by in the map (only certain part should be allowed like if this building is tall then you can partially walk behind with building
-   sprite transparent") a building is solid on its ground plan alone: the parts of its model that stand on the ground (walls, towers,
-   chimneys, fences' posts and rails, props; no roof, no eaves, no storey jettied out above), laid on the map as its picture is, so a
-   man walks in the band its tall part covers on the screen, behind it, faded through it (gfx/depth.js). Every town's and estate's
-   lot (gfx/structures.js lotSprite: its picture's corner at its lot's; a holding's centre its picture's foot, as before: lotFooting)
-   and every site and camp you know of (siteSprite: at its point less its ax, ay); a gatehouse, a fence's gated run and what lies
-   flat left open; as rects {x, y, w, h} (world px), each lot's kept on it, a site's on its picture, till its picture changes */
+// Use the base of each building for collision so soldiers can pass behind roofs.
 // (a model's footing on its own picture (px), kept on it: its faces (PX.model px.F, at the picture's offset: modelOffset) of each part
 // whose foot is on the ground (z under foot px), a flat part's tops each (a fence's posts and rails, its gates open), any other's
 // hull, filled on the picture's pixels and read back as rects (each row's runs, rows alike run together); a gatehouse (a part with
@@ -377,13 +266,7 @@ function footRects(mask,N){const out=[];let open=new Map();
   for(let y=0;y<=N;y++){const runs=new Map();if(y<N)for(let x=0;x<N;x++){if(!mask[y*N+x])continue;let e=x;while(e+1<N&&mask[y*N+e+1])e++;runs.set(x+','+e,[x,e]);x=e}
     const next=new Map();for(const [k,[x,e]] of runs){const r=open.get(k);if(r){r.h++;next.set(k,r)}else{const n={x,y,w:e-x+1,h:1};out.push(n);next.set(k,n)}}open=next}
   return out}
-/* (PATHS.holding; the owner, 2026-11-02: "the holding walls is not correct because the unit can walk through it", drawing its solid
-   as the walls' ground, about the lower three quarters of the citadel's picture, the gate in the front wall) a holding's centre's
-   footing on its picture: its ground plan (the feet of every part standing on the ground, its gatehouse's too) filled whole, its
-   courtyard with it (none walks in it: a holding is entered at its gate), swept up the picture by back of the plan's depth (its
-   back walls as they stand on the screen), there only where the picture shows something; its gate (the feet of a part with a gate drawn
-   on it, else the model's gate mark gate px wide) open from its front, gateIn px deep at least. A centre with no gate (no walled
-   front: PX gateX): its ground parts, as any building's (modelFooting). Kept on the model */
+// Keep the gate open when projecting holding walls onto the movement grid.
 const HOLD_FOOT={back:.5,gate:12,gateIn:8};
 function holdFooting(m){
   if(m._hf!==undefined)return m._hf;const F=m.px&&m.px.F,N=m.cell,off=F&&N&&m.gateX!=null?modelOffset(m):null;if(!off)return m._hf=modelFooting(m);const [ex,ey]=off,K=HOLD_FOOT,ft=MARCH_FOOT.foot;
@@ -469,9 +352,7 @@ class MarchGround{
     }
     if(!fly&&MARCH_MOVE.slit)this.shutSlits(Math.floor(MARCH_MOVE.slit/cs));
   }
-  // (a slit at a building's footing (shut on both sides, a footing one of them) no more than n cells across, along a row or a
-  // column: shut too, so no man walks into a gap between two houses too narrow to walk out of (the owner, 2026-11-04: "unit seems
-  // to stuck if building is built like this"): MARCH_MOVE.slit)
+  // Close narrow gaps between solid footings before pathfinding.
   shutSlits(n){const g=this.grid,f=this.foot,run=(at,len)=>{for(let k=0,s=-1;k<=len;k++){const i=k<len?at(k):-1,open=i>=0&&g.cost[i]>0;
       if(open){if(s<0)s=k;continue}if(s>0&&i>=0&&k-s<=n&&(f[i]||f[at(s-1)]))for(let j=s;j<k;j++){g.cost[at(j)]=0;f[at(j)]=1}s=-1}};
     for(let r=0;r<g.R;r++)run(c=>r*g.C+c,g.C);for(let c=0;c<g.C;c++)run(r=>r*g.C+c,g.R)}
@@ -555,6 +436,44 @@ class MarchGround{
     if(A.g!==g||A.id!==F.id||A.c!==c){const q=routeFlowAim(F,u.x-this.x,u.y-this.y,this.body(u),A.p);if(!q)return null;A.g=g;A.id=F.id;A.c=c;A.x=q[0]+this.x;A.y=q[1]+this.y}
     return A}
 }
+class MarchNeighbors {
+  constructor(units) {
+    this.cells = new Map();
+    this.size = MARCH_MOVE.bucket;
+    for (const unit of units) this.add(unit);
+  }
+
+  add(unit) {
+    const key = Math.floor(unit.x / this.size) * 65536 + Math.floor(unit.y / this.size);
+    let cell = this.cells.get(key);
+    if (!cell) this.cells.set(key, (cell = []));
+    cell.push(unit);
+    unit.bucket = key;
+  }
+
+  // Reinsert even within the same cell. Iteration order affects the next unit's steering.
+  move(unit, x, y) {
+    const cell = this.cells.get(unit.bucket);
+    cell.splice(cell.indexOf(unit), 1);
+    unit.x = x;
+    unit.y = y;
+    this.add(unit);
+  }
+
+  near(unit) {
+    const out = [];
+    const cx = Math.floor(unit.x / this.size),
+      cy = Math.floor(unit.y / this.size);
+    for (let y = cy - 1; y <= cy + 1; y++) {
+      for (let x = cx - 1; x <= cx + 1; x++) {
+        const cell = this.cells.get(x * 65536 + y);
+        if (cell) for (const other of cell) out.push(other);
+      }
+    }
+    return out;
+  }
+}
+
 class MarchArmy{
   constructor(o){this.owner=o;this.face=this.heading=marchFacing(o);this.x=this.wx=this.gx=o.x;this.y=this.wy=this.gy=o.y;this.units=[];this.serial=0;this.time=0;this.key='';this.ground=null;
     this.trail=new MarchTrail();this.col=false;this.forming=null;this.about=false;this.fillFace=this.face;this.fillT=SLOTFILL.march.every;this.fillDue=false;this.fillOff=null;this.midSpread=0;
@@ -626,240 +545,939 @@ class MarchArmy{
   fillStep(targets,d,moved,col){const S=SLOTFILL.march,turned=!col&&Math.abs(Math.atan2(Math.sin(this.face-this.fillFace),Math.cos(this.face-this.fillFace)))>=S.turn;this.fillT-=d;
     if(this.fillDue||turned){this.fillFace=this.face;this.fillT=S.every;this.refill(targets,this.fillDue,!!col);this.fillDue=false}
     else if(this.fillT<=0&&moved>.001){this.fillT=S.every;this.refill(targets,false,!!col)}}
-  // ---- its grid (MarchGround), its lifetime alone (a code review, 2026-11-03: made apart from the step, as it was): made afresh on a
-  // jump (no men in it); made again when the land under it changed (fresh), the army or one of its men stands off it, or, while
-  // any of its men is still making for his place, its timer is up (MARCH_MOVE.refresh: an army settled, every man at rest in his
-  // place or given up, keeps its grid; a code review found standing armies making theirs again every 2 s); menCentre (C): men on ground its middle's does not reach in its box (across a river, the bridge or the ford past its edge: a
-  // battle's end), its box made MARCH_MOVE.wide px wider round them, so their way round is in it, while they are so (split). Returns
-  // what its middle reaches
-  // (MARCH_MOVE.wet: the water its men walk into now, a band of map.js waterBand: own, or as deep as its guide's way: under its
-  // guide (x, y), on its way ahead (router.js Router.ahead's points) within its ring, and behind it for its length (a column's, else
-  // its ring across) and hold px; a jump: afresh; halted, as it was. The river beside a bridge is no way of its (router.js
-  // bridgeSide): its guide, held near its men's middle while they queue at the deck's end, may lie over it)
+  // Hold the deepest water band long enough for the whole formation to follow the guide.
   wetStep(o,x,y,moved,col,jump,ahead){const M=MARCH_MOVE.wet,r=marchOuter(o),band=(x,y)=>{const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE),k=ty*MW+tx;return WM.has(tx,ty)&&!bridgeSide(k)?Math.min(4,waterBand(k)):0};
     if(!jump&&!(moved>.001)&&this.wet!=null)return;let b=band(x,y);for(const [ax,ay] of ahead||[])if(Math.hypot(ax-x,ay-y)<=r)b=Math.max(b,band(ax,ay));b=Math.max(M.own,b);
     if(jump||!(b<this.wet)||(this.wetLeft-=moved)<=0){this.wet=b;this.wetLeft=(col?col.len:2*r)+M.hold}}
-  groundStep(o,jump,C){const wet=this.wet||4;
-    if(jump)this.ground=new MarchGround(o,[],MARCH_MOVE.pad,wet);
-    if(!this.ground||!this.ground.fresh()||this.time>=(this.refresh||0)&&this.units.some(u=>!u.dead&&!u.rest)||!this.ground.covers(o,marchOuter(o)+8)||!jump&&this.units.some(u=>!this.ground.covers(u,8))||this.ground.wet!==wet){this.ground=new MarchGround(o,jump?[]:this.units,C&&this.split?MARCH_MOVE.wide:MARCH_MOVE.pad,wet);this.refresh=this.time+MARCH_MOVE.refresh}
-    let reach=this.ground.reachable(o);if(C){const g=this.ground,off=this.units.some(u=>!u.dead&&!reach[routeIx(g.grid,u.x-g.x,u.y-g.y)]);if(off&&!this.split){this.split=true;this.ground=new MarchGround(o,this.units,MARCH_MOVE.wide,wet);this.refresh=this.time+MARCH_MOVE.refresh;reach=this.ground.reachable(o)}else if(!off)this.split=false}
-    return reach}
-  step(d,sync=true,bounds=null,inside=null){
-    if(!(d>0))return;const o=this.owner,C=MARCH_MOVE.menCentre,ox0=o.x,oy0=o.y;if(Math.hypot(o.x-this.x,o.y-this.y)>MARCH_MOVE.teleport){MARCH_ARMIES.delete(o);MarchArmy.of(o);return}
-    if(sync)this.sync();this.time+=d;
-    // (the owner, 2026-11-01: "why don't you calculate the center based on unit's position": menCentre) the army is where its men
-    // are: its owner's x, y are its men's middle, written back at the end of each step; what moves it (a brain, your march, a test)
-    // moves its guide (gx, gy), round which its men's places are laid. Moved since the last step by one of them (the march guides
-    // system gives the guide back first), the guide goes so far; put where it stands with its men (relocate, settle, a battle's
-    // end), the guide there; a jump (flagged: MarchArmy.jump, or a move while it was not marched: out of a holding, a camp, out of
-    // range; or one between moments, march guides; or one past its own ring in a moment, as no march goes), every man re-placed
-    // round it
-    // (forming: a column forming or breaking up, its guide goes k of the way it is moved: TRAVEL_STYLES.column.slow)
-    const F=TRAVEL_STYLES.column,AF=MARCH_MOVE.about;let jump=false,dx=o.x-this.x,dy=o.y-this.y;if(C){jump=this.jumped||this.idle&&(dx||dy)||Math.hypot(dx,dy)>marchOuter(o);const placed=!this.lent&&(this.x!==this.wx||this.y!==this.wy);this.jumped=this.idle=this.lent=false;
-      if(jump||placed){dx=dy=0;this.gx=o.x;this.gy=o.y;this.trail.clear()}else{const k=this.forming?this.forming.k:this.reorder?AF.slow:1;dx*=k;dy*=k;this.gx+=dx;this.gy+=dy}o.x=this.gx;o.y=this.gy}
-    // (a column whose head turns back on its own way (more than about: cos of the turn) turns about: its file where it stands, its
-    // tail the head (MARCH_MOVE.about, aboutColumn); else (off, or that would not do) as an army does: out of its column, formed
-    // round its middle, then into a new one the way it now goes (forming, below); never its van back down its file)
-    if(!marchLayout(o).column||jump)this.about=false;else if(this.col&&!this.about&&C&&Math.hypot(dx,dy)>.05){const T=this.trail,hx=this.gx-dx,hy=this.gy-dy;
-      for(let k=0;k<Math.min(3,T.n);k++){const j=T.at(k),fx=hx-T.x[j],fy=hy-T.y[j],f=Math.hypot(fx,fy);if(f<2)continue;if((dx*fx+dy*fy)/(Math.hypot(dx,dy)*f)<F.about&&!(AF.on&&this.aboutColumn(dx,dy)))this.about=true;break}}
-    const col=this.colOf();
-    // (into a column or out of one (marchstyles.js TravelStyle): its men walk to their new places at their own pace, forming till
-    // most stand in them (below); out of one, it forms round the column's middle, its guide put there; a jump: at once. Either way
-    // into its own order (not turned))
-    if(!!col!==this.col){this.col=!!col;this.goalGround=null;this.turned=false;this.reorder=null;this.loop=null;this.forming=jump?null:{t:0,k:F.slow[col?0:1]};if(!col&&C&&!jump){dx=dy=0;o.x=this.gx=this.wx;o.y=this.gy=this.wy}if(!jump&&SLOTFILL.on)this.fillDue=true;else if(col&&!jump)this.fileIn()}
-    if(col)this.trail.room(col.len+F.leap);
-    const moved=Math.hypot(dx,dy),to=moved>.001?(this.heading=Math.atan2(dy,dx)):this.heading;
-    // (looping (MARCH_MOVE.about.loop): sent on, a jump, or its column made afresh, the loop stops, its order as it stands)
-    if(moved>.001)this.loopNo=false;if(this.loop&&(jump||moved>.001||this.loop.col!==col))this.loopEnd(false);
-    // (a march formation sent more than about round (MARCH_MOVE.about): about face, its facing the new way at once; its guide (a lead
-    // ahead of its men the old way) put at its men's middle, so its places are where they stand, going on the new way from there)
-    if(AF.on&&!col&&!jump&&moved>.001&&Math.cos(to-this.face)<AF.cos){this.face+=Math.PI;this.turnAbout();if(C){o.x=this.gx=this.wx+dx;o.y=this.gy=this.wy+dy}}
-    const gap=Math.atan2(Math.sin(to-this.face),Math.cos(to-this.face));this.face+=clamp(gap,-MARCH_MOVE.turn*d,MARCH_MOVE.turn*d);this.x=o.x;this.y=o.y;
-    // (turned: its own order back once it has gone leg px the new way, or its guide has stood halt s; a column's by its loop instead
-    // (below), at a halt)
-    this.since+=moved;if(this.turned){this.leg+=moved;if((!AF.loop.on||!col)&&(this.leg>=AF.leg||moved<=.001&&(this.still||0)+d>=AF.halt))this.reorderStart(col)}
-    if(jump){this.fillOff=null;this.turned=false;this.reorder=null}
-    this.wetStep(o,C?this.gx:o.x,C?this.gy:o.y,moved,col,jump,moved>.001?Router.ahead(o,ox0,oy0):null);
-    let reach=this.groundStep(o,jump,C);
-    // (each man his march pace; menCentre: the army's own step this moment, at least that, at most road times it: its step how far
-    // its guide went over the time since it last moved, at most a mid tier's moment (worldobject.js WORLD_LOD: such a one steps
-    // every few frames, its whole step at once). Without: the army's step, its road with it, a leap past it no march)
-    const nav=this.ground,walk=moveStep(marchPace(o),d,true);let step;
-    // (turned, its column halted halt s, its men in their places (within place px: TRAVEL_STYLES.column; or most s gone): its loop
-    // (MARCH_MOVE.about.loop), if there is room; its pace up over ease s, each man's place on by as far as he trails one going so,
-    // braking for it (b × his kind's t: as below); half round, the chosen order)
-    // (formGiveUp: a loop not round in formTry s more than its own time stops, its order as it stands, none tried again at this halt)
-    if(this.loop){const L=this.loop,V=walk/d,v=L.speed(V*AF.loop.pace,V)*Math.min(1,(L.t+=d)/AF.loop.ease);L.b=v*v/(1.2*V);if((L.u+=v*d)>=L.half)this.loopEnd(true);
-      else if(MARCH_MOVE.formGiveUp&&L.t>MARCH_MOVE.formTry+AF.loop.ease+L.half/Math.max(1e-6,L.speed(V*AF.loop.pace,V))){this.loopEnd(false);this.loopNo=true}}
-    else if(AF.loop.on&&this.turned&&col&&!jump&&!this.forming&&!this.loopNo&&moved<=.001&&(this.still||0)+d>=AF.halt&&((this.still||0)>=AF.most||this.units.every(u=>u.dead||!u.goal||Math.hypot(u.x-u.goal.x,u.y-u.goal.y)<=F.place)))this.loopStart(col,nav);
-    const reserved=new Set(),targets=this.targets(),blocked=[],FT=MARCH_MOVE.formGiveUp?this.formWatch(jump,moved,C?this.gx:o.x,C?this.gy:o.y):null;this.queries=0;this.fields=0;if(SLOTFILL.on&&!jump&&!(FT&&FT.done))this.fillStep(targets,d,moved,col);
-    if(C){const span=Math.min(d*WORLD_LOD.midEvery,d+(this.still||0));step=Math.max(walk,Math.min(moved*d/span,walk*MARCH_MOVE.road))*MARCH_MOVE.catchup;this.still=moved>.001?0:(this.still||0)+d;
-      // (a jump: each man at his place round it (as a new man is set, sync); then any man on shut ground (a building's feet: put
-      // there by a battle) put on the nearest open ground its middle's reaches, so none stands on a building or is left behind it)
-      if(jump){const at=new Map(targets.map(p=>[p.row+':'+p.index,p])),kept=new Set();for(const u of this.units){const p=at.get(u.row+':'+u.index),q=p&&(nav.snap(p,reach,kept)||nav.snap(o,null,kept));if(q){u.x=q.x;u.y=q.y}u.goal=null;u.plan=null;u.vel=0;u.hd=this.face;u.walking=false}this.goalGround=null}
-      for(const u of this.units)if(!nav.open(u)){const q=nav.snap({x:u.x,y:u.y,type:u.type},reach);if(q){u.x=q.x;u.y=q.y;u.plan=null}}}
-    else{step=(moved>walk&&moved<=walk*MARCH_MOVE.road?moved:walk)*MARCH_MOVE.catchup}
-    // (each man in his bucket of cell px, keyed by its column × 65536 + its row: no strings made, the same order)
-    const buckets=new Map(),cell=MARCH_MOVE.bucket,key=(x,y)=>Math.floor(x/cell)*65536+Math.floor(y/cell),put=u=>{const k=key(u.x,u.y);let a=buckets.get(k);if(!a)buckets.set(k,a=[]);a.push(u);u.bucket=k};this.units.forEach(put);
-    const near=u=>{const out=[],cx=Math.floor(u.x/cell),cy=Math.floor(u.y/cell);for(let y=cy-1;y<=cy+1;y++)for(let x=cx-1;x<=cx+1;x++){const a=buckets.get(x*65536+y);if(a)for(let i=0;i<a.length;i++)out.push(a[i])}return out};
-    const wanted=new Map(targets.map(p=>[p.row+':'+p.index,p])),requests=[],sameGoals=!!(FT&&FT.done&&moved<=.001)||this.goalGround===nav&&this.goalX===o.x&&this.goalY===o.y&&this.goalFace===this.face&&this.goalRoster===this.key&&this.goalBounds===bounds&&!this.forming&&!this.reorder&&!this.loop;
-    this.goalGround=nav;this.goalX=o.x;this.goalY=o.y;this.goalFace=this.face;this.goalRoster=this.key;this.goalBounds=bounds;
-    // (formGiveUp: given up, standing, its men's places kept as they are, so none chases a middle that drifts as its men stand)
-    // (a man's own way asked for when he has none, or it is old (MARCH_MOVE.repath) or for a goal a cell off; PATHS.smooth: mended
-    // instead where it can be (MarchGround mend), no search; one stuck (rescue) searches afresh)
-    const ask=u=>{const w=u.plan;if(!w||w.ground!==nav||this.time>=w.at||Math.hypot(w.goal.x-u.goal.x,w.goal.y-u.goal.y)>nav.grid.cs){if(PATHS.smooth&&u.rescue!==1&&nav.mend(u,w))w.at=this.time+MARCH_MOVE.repath+u.id%7*.025;else{u.needAt??=this.time;requests.push(u)}}};
-    if(marchCentrePiece(o))(reserved.points=[]).push(...marchCart(o,col?{x:col.cx,y:col.cy}:o));// (a caravan's wagon, ox and drover stand there: no goal on them)
-    // (a column forming on the march: a man ahead of his place along its way holds his ground there, beside it, till his place comes
-    // up to him (falling in), rather than walk back to it)
-    // (its order coming back after an about face (reorder, MARCH_MOVE.about): one well ahead of his place stands aside while it
-    // marches, his place coming back to him: a formation's out past its flank on his side (wide: px its places reach to a side;
-    // aside: his px to the side there, set as he steps out, so its men keep their spacing), a column's beside its file (behind his,
-    // hastening up beside it: MarchColumn pass; halted, one ahead walking back down beside it); over when none is)
-    const hold=!!col&&!!this.forming&&moved>.001,H=MARCH_HOLD,R=this.reorder,marching=(this.still||0)<AF.halt,fx=Math.cos(this.face),fy=Math.sin(this.face);let off=0,wide=0;
-    const pull=PATHS.corridor&&PATHS.pull&&!col&&marching&&!!this.cor&&this.cor.ground===nav;
-    if(R&&!col)for(const p of targets)wide=Math.max(wide,Math.abs((p.y-o.y)*fx-(p.x-o.x)*fy));
-    for(const u of this.units){u.walkT=Math.max(0,(u.walkT||0)-d);u.walking=u.walkT>0;const p=wanted.get(u.row+':'+u.index);u.tg=p;if(!sameGoals){const at=routeIx(nav.grid,u.x-nav.x,u.y-nav.y),local=reach[at]?reach:nav.island(u);let q=p;
-        if(R&&p){let on=false;if(col)on=col.pass(u.x,u.y,p,marching,u.held,H);
-          else if(marching&&(u.x-p.x)*fx+(u.y-p.y)*fy>(u.held?1:AF.pass)){const s=(u.x-o.x)*fx+(u.y-o.y)*fy,l=(u.y-o.y)*fx-(u.x-o.x)*fy;if(!u.held||u.aside==null)u.aside=l+(l<0?-1:1)*(wide+marchBody(u)*(.5+AF.side));
-            H.x=o.x+fx*s-fy*u.aside;H.y=o.y+fy*s+fx*u.aside;on=true}
-          if(on){H.type=p.type;q=H;off++}}
-        else if(hold&&p){const a=(u.x-p.x)*p.hx+(u.y-p.y)*p.hy;if(a>0){H.x=p.x+p.hx*a;H.y=p.y+p.hy*a;H.type=p.type;q=H}}u.held=q===H;
-        // (a formation's man standing aside for his order (reorder) keeps no room: else another's place where he stands carries him on)
-        // (PATHS.pull: on the march past what its corridor goes round, a place on a building's footing pulled in toward its corridor,
-        // MarchGround pull: no man sent round the far side of it for his place)
-        if(q&&pull&&q!==H)q=nav.pull(q,this.cor,C?this.gx:o.x,C?this.gy:o.y);
-        u.goal=q&&nav.snap(bounds?{...bounds(q),type:q.type}:q,local,R&&!col&&q===H?null:reserved,inside)}if(!u.goal)continue;
-      // (formGiveUp: one given up looks for no way)
-      if(u.gave){u.plan=null;u.flow=null;u.straight=false;delete u.needAt;continue}
-      // (PATHS.slide: one within PATHS.near px of his place, his way only grazing a wall (through no shut cell), walks straight at it,
-      // sliding along the wall, no way laid; stuck so (rescue), he asks one)
-      u.straight=nav.straight(u,u.goal)||PATHS.slide&&!u.rescue&&Math.hypot(u.goal.x-u.x,u.goal.y-u.y)<PATHS.near&&lineClear(nav.grid,u.x-nav.x,u.y-nav.y,u.goal.x-nav.x,u.goal.y-nav.y,nav.cap);if(u.straight){u.plan=null;u.flow=null;delete u.needAt;continue}
-      if(PATHS.flow&&!u.rescue){blocked.push(u);continue}
-      ask(u)}
-    if(R){R.t+=d;if(!off||R.t>=AF.most)this.reorder=null}
-    // (PATHS.flow: those whose straight way is blocked go down the army's field toward its guide (MarchGround flow, one for each
-    // body's room), each to his own place from where his straight way opens; one whose place lies no nearer the guide by the ground
-    // than he does (ahead of it, round a wall from it), or one stuck (rescue), asks a way of his own, as before)
-    let cor=null;
-    if(blocked.length){const by=new Map(),g=nav.grid,n0=nav.made||0,gx=C?this.gx:o.x,gy=C?this.gy:o.y;let front=0,back=0;for(const p of targets){const k=(p.x-gx)*fx+(p.y-gy)*fy;if(k>front)front=k;if(k<back)back=k}
-      for(const u of blocked){const r=nav.body(u);let a=by.get(r);if(!a)by.set(r,a=[]);a.push(u)}
-      // (PATHS.corridor, on the march: the army's way first (corridor), then its men: each down its field on along it, his place
-      // further along it than he leads in (S), else back up it; one neither reaches asks his own way, as before. Halted, they fan out
-      // to their places by the fields and ways as before)
-      if(PATHS.corridor&&marching){cor=this.corridor(nav,gx,gy,fx,fy,back,front,Router.ahead(o,ox0,oy0)||(o===P&&P.tx!=null?[[P.tx,P.ty]]:null));
-        for(const [r,a] of by){const want=a.flatMap(u=>[u,u.goal]),F=nav.flowWay(cor,r,want,0);let F2=null;
-          for(const u of a){const me=routeIx(g,u.x-nav.x,u.y-nav.y),q=routeIx(g,u.goal.x-nav.x,u.goal.y-nav.y);u.cf=null;
-            if(F.D[me]<Infinity&&F.D[q]<Infinity){u.cf=F;if(F.S[q]<=F.S[me]){u.flow=F;delete u.needAt;continue}F2=F2||nav.flowWay(cor,r,want,1);if(F2.D[me]<Infinity){u.flow=F2;delete u.needAt;continue}}
-            u.flow=null;ask(u)}}
-        by.clear()}
-      // (its goals: its front, its foremost place's reach ahead of its guide as it faces, so the places of those trailing theirs lie
-      // nearer it than they do; for those its way does not lead (ahead of their places, or one round a wall from his), its rear; a man's
-      // own way kept meanwhile, to be mended should he need it again)
-      const down=(F,u)=>{const me=F.D[routeIx(g,u.x-nav.x,u.y-nav.y)];return me<Infinity&&F.D[routeIx(g,u.goal.x-nav.x,u.goal.y-nav.y)]<me};
-      for(const [r,a] of by){let rest=[];const F=nav.flow(gx+fx*front,gy+fy*front,r,a.flatMap(u=>[u,u.goal]),0);for(const u of a){if(down(F,u)){u.flow=F;delete u.needAt}else rest.push(u)}
-        if(rest.length){const F2=nav.flow(gx+fx*back,gy+fy*back,r,rest.flatMap(u=>[u,u.goal]),1);rest=rest.filter(u=>{if(!down(F2,u))return true;u.flow=F2;delete u.needAt;return false})}
-        for(const u of rest){u.flow=null;ask(u)}}
-      this.fields+=(nav.made||0)-n0}
-    // (PATHS.corridor: on the march a man's own way taken only while it keeps within PATHS.stray px of the army's, else down its field,
-    // if it reaches him; halted (re-forming: its men fan out to their places) or stuck (rescue), his own)
-    requests.sort((a,b)=>a.needAt-b.needAt||a.id-b.id);for(const u of requests.slice(0,MARCH_MOVE.queries)){this.queries++;if(u.rescue)u.rescue=2;const p=nav.path(u,u.goal);delete u.needAt;
-      const cf=PATHS.corridor&&marching&&!u.rescue&&u.cf&&this.cor&&u.cf.cid===this.cor.id?u.cf:null;if(cf&&marchStrays(this.cor.pts,u,p)){u.flow=cf;u.plan=null;continue}
-      u.plan={ground:nav,p,i:0,goal:u.goal,at:this.time+MARCH_MOVE.repath+u.id%7*.025}}
-    for(const u of this.units){u.squeeze=false;if(u.gateAt){if(this.time<u.gateAt){u.rest=true;continue}u.gateAt=0}// (out of a gate: he waits his turn there, unseen: gatefile.js out)
-      const goal=u.goal,gd=goal?Math.hypot(goal.x-u.x,goal.y-u.y):0;if(!goal||gd<=MARCH_MOVE.settle){u.rest=!!goal;continue}
-      // (formGiveUp: one given up stands where he is, at rest)
-      if(u.gave){u.rest=true;u.vel=0;continue}if(u.rest&&moved<=.001&&!this.loop&&gd<MARCH_MOVE.wake&&(!C||Math.abs(gap)<1e-3))continue;u.rest=false;
-      // (PATHS.slide: one held by a wall (his step met one within PATHS.stuck s: u.wt; not a column's on the march, along its way),
-      // who has gone no more than half PATHS.back px
-      // in PATHS.stuck s, his place still off, asks a way of his own
-      // first (rescue: no field, his search before the others'), then, still held, squeezes (tight: no room kept off walls, as before
-      // PATHS.clear) till he has gone on, then steps back PATHS.back px off the wall nearest him (or back from his heading); held so
-      // on ground his army's middle does not reach (a pocket the buildings shut him in), he is put on the nearest it does (no man
-      // may freeze); one going on again is let be)
-      if(PATHS.slide){const k=u.pk||(u.pk={x:u.x,y:u.y,t:0,n:0});if(Math.hypot(u.x-k.x,u.y-k.y)>PATHS.back/2){k.x=u.x;k.y=u.y;k.t=0;k.n=0;u.rescue=false;u.tight=false}
-        else if(!(this.time-(u.wt??-Infinity)<=PATHS.stuck)||col&&moved>.001)k.t=0;else if((k.t+=d)>=PATHS.stuck){k.t=0;const n=k.n++;if(!n){u.rescue=1;u.flow=null;u.plan=null;u.needAt=-1}
-          else{const p=n<2?null:n>2&&!reach[routeIx(nav.grid,u.x-nav.x,u.y-nav.y)]?nav.snap({x:u.x,y:u.y,type:u.type},reach):this.backOff(u,nav);u.tight=true;u.rescue=1;u.plan=null;u.needAt=-1;
-            if(p){const at=buckets.get(u.bucket);at.splice(at.indexOf(u),1);u.x=p.x;u.y=p.y;put(u);k.x=u.x;k.y=u.y;k.n=0}}}}
-      let aim=goal;if(!u.straight&&u.flow){aim=nav.flowAim(u,u.flow);if(!aim)continue}else if(!u.straight){const w=u.plan;if(!w||w.ground!==nav||!w.p.length)continue;while(w.i<w.p.length-1&&(Math.hypot(w.p[w.i].x-u.x,w.p[w.i].y-u.y)<MARCH_MOVE.waypoint||nav.clear(u,w.p[w.i+1])))w.i++;aim=w.p[w.i]}
-      // (a column on the march: he heads along its way, a step on from where he is, round its bends (MarchColumn steer); he brakes
-      // for his place all the same)
-      const ax=aim.x-u.x,ay=aim.y-u.y,l=Math.hypot(ax,ay);if(l<.001)continue;const S=MARCH_STEER,on=u.straight&&u.tg&&(this.loop?this.loop.steer(u.x,u.y,u.tg,S):col&&moved>.001&&!(R&&u.held)&&col.steer(u.x,u.y,u.tg,S));
-      const friends=near(u),want=on?Math.atan2(S.y-u.y,S.x-u.x):Math.atan2(ay,ax),ru=marchBody(u),K=marchKind(u.type),top=step/d,probe=Math.min(l,Math.max(step,ru*.5));
-      // (a body (the owner, 2026-10-31: "like unit really have physics"): his heading turns at his kind's rate, his speed rises and
-      // falls over its time, braking as he nears his place; he goes only the way he faces: no jump aside, no sudden stop.
-      // The way: straight at his place, else the first of the sidesteps a friend leaves open; none open, he slows to a halt)
-      if(u.hd==null){u.hd=u.dir??want;u.vel=0}let way=null;
-      // (round a friend, the side he took last, while he still goes round: no flip from one side to the other)
-      const sides=u.side?MARCH_MOVE.sidestep.filter(o=>!o||Math.sign(o)===u.side):MARCH_MOVE.sidestep;
-      // (a comrade just ahead in his file, walking his way: he keeps pace behind him (marchLead: his speed capped, the way found as
-      // ever), so he never comes up on him to be stopped)
-      const lead=col&&moved>.001?marchLead(u,want,friends,ru):null;
-      for(const off of sides){const a=want+off,p={x:u.x+Math.cos(a)*probe,y:u.y+Math.sin(a)*probe};if(nav.clear(u,p)&&!nav.dip(u,p)&&!friends.some(v=>v!==u&&Math.hypot(v.x-p.x,v.y-p.y)<(ru+marchBody(v))/2&&Math.hypot(v.x-p.x,v.y-p.y)<Math.hypot(v.x-u.x,v.y-u.y)-.001)){way=a;break}}
-      // (the army standing, he hemmed in by his own side a while (blocked, or only stepping round them), well short of his place: he
-      // squeezes through, the parting pass below making room; the army marching, after MARCH_MOVE.jam s of it: a crowd in a ford)
-      u.side=way!=null&&way!==want?Math.sign(Math.atan2(Math.sin(way-want),Math.cos(way-want))):0;let cap=top;if(way===want)u.stuck=Math.max(0,(u.stuck||0)-d/2);else if(way!=null)u.stuck=(u.stuck||0)+d/2;else{u.stuck=(u.stuck||0)+d;}u.squeeze=u.stuck>=(moved<=.001?MARCH_MOVE.squeeze[0]:MARCH_MOVE.jam)&&gd>MARCH_MOVE.squeeze[2];if(u.squeeze){way=want;cap=top*MARCH_MOVE.squeeze[1]}else if(lead)cap=Math.min(cap,lead.cap)
-      const df=way==null?0:Math.atan2(Math.sin(way-u.hd),Math.cos(way-u.hd)),rate=K.turn0+(K.turn-K.turn0)*Math.min(1,u.vel/Math.max(1e-6,top));u.hd+=clamp(df,-rate*d,rate*d);
-      const off=Math.atan2(Math.sin((way??want)-u.hd),Math.cos((way??want)-u.hd)),tgt=way==null?0:Math.min(cap*Math.max(0,Math.cos(off))**2,Math.sqrt(2*top/K.t*.6*l));
-      u.vel=clamp(tgt,u.vel-top/K.t*d*1.6,u.vel+top/K.t*d);if(!(u.vel>1e-4)){u.vel=0;continue}
-      const s1=Math.min(u.vel*d,l),last=s1>=l-.001&&Math.abs(off)<.35;let q=last?{x:aim.x,y:aim.y}:{x:u.x+Math.cos(u.hd)*s1,y:u.y+Math.sin(u.hd)*s1},wall=!nav.clear(u,q)||nav.dip(u,q)&&!nav.dip(u,{x:u.x+(aim.x-u.x)/l*s1,y:u.y+(aim.y-u.y)/l*s1});// (into water too deep only where his way goes, a step straight at the point he makes for into it too (a corner of it clipped, a way with no other): MARCH_MOVE.wet)
-      if(wall&&PATHS.slide)u.wt=this.time;
-      // (PATHS.slide: a step that meets a wall slides along it (route.js routeSlide), his pace kept, rather than halving it to a stop)
-      if(wall&&PATHS.slide&&routeSlide(nav.grid,u.x-nav.x,u.y-nav.y,q.x-u.x,q.y-u.y,marchBody(u)/2,MARCH_SLIDE)){const p={x:u.x+MARCH_SLIDE[0],y:u.y+MARCH_SLIDE[1]};if(nav.clear(u,p)&&nav.stand(p)&&!nav.dip(u,p)){q=p;wall=false}}
-      if(wall||friends.some(v=>v!==u&&way!==want&&Math.hypot(v.x-q.x,v.y-q.y)<(ru+marchBody(v))/2-.05&&Math.hypot(v.x-q.x,v.y-q.y)<Math.hypot(v.x-u.x,v.y-u.y))){u.vel*=.5;continue}
-      const at=buckets.get(u.bucket);at.splice(at.indexOf(u),1);u.dir=u.hd;u.x=q.x;u.y=q.y;u.walk+=s1;u.stepT=(u.stepT||0)+d;u.walking=true;u.walkT=MARCH_MOVE.stride;put(u);
+  groundStep(owner, jump, useCentre) {
+    const wet = this.wet || 4;
+    if (jump) this.ground = new MarchGround(owner, [], MARCH_MOVE.pad, wet);
+    if (
+      !this.ground ||
+      !this.ground.fresh() ||
+      (this.time >= (this.refresh || 0) && this.units.some(u => !u.dead && !u.rest)) ||
+      !this.ground.covers(owner, marchOuter(owner) + 8) ||
+      (!jump && this.units.some(u => !this.ground.covers(u, 8))) ||
+      this.ground.wet !== wet
+    ) {
+      this.ground = new MarchGround(
+        owner,
+        jump ? [] : this.units,
+        useCentre && this.split ? MARCH_MOVE.wide : MARCH_MOVE.pad,
+        wet
+      );
+      this.refresh = this.time + MARCH_MOVE.refresh;
     }
-    if(FT)this.formEnd(FT,d,moved);
-    // (then apart: no two closer than their bodies; a caravan's wagon is a body too, never pushed; one squeezing through takes
-    // little of the push, those he passes give way)
-    const lead=marchCentrePiece(o)?marchCart(o,col?{x:col.cx,y:col.cy}:o):null,move=(u,x,y)=>{const p={x,y};if(!nav.clear(u,p)||!nav.stand(p)||nav.dip(u,p))return;const at=buckets.get(u.bucket);at.splice(at.indexOf(u),1);u.x=x;u.y=y;put(u)};
-    for(let pass=0;pass<MARCH_MOVE.part;pass++)for(const u of this.units){const ru=marchBody(u);
-      for(const v of lead?[...near(u),...lead]:near(u)){if(v===u)continue;const dx=u.x-v.x,dy=u.y-v.y,dd=Math.hypot(dx,dy),need=(ru+(v.r??marchBody(v)))/2;if(dd>=need)continue;
-        const k=v.fixed?1:u.squeeze===!!v.squeeze?.5:u.squeeze?MARCH_MOVE.squeeze[3]:1-MARCH_MOVE.squeeze[3],a=dd>1e-6?Math.atan2(dy,dx):u.id*2.39996;move(u,u.x+Math.cos(a)*(need-dd)*k,u.y+Math.sin(a)*(need-dd)*k)}}
-    // (PATHS.slide with PATHS.clear: one pushed nearer a wall than his room (by his friends, a jump's placing) pushed out of it)
-    if(PATHS.slide&&PATHS.clear){const g=nav.grid,cl=routeRoom(g),sq=g.cs*.7072;for(const u of this.units){const r=nav.body(u);if(!r||!nav.contains(u))continue;const i=routeIx(g,u.x-nav.x,u.y-nav.y);if(cl[i]-sq>=r)continue;const w=routeNeed(g,i,r),v=nav.gap(u,w);
-      if(v<w-1e-3&&(ROUTE_GAP.nx||ROUTE_GAP.ny))move(u,u.x+ROUTE_GAP.nx*(w-v+1e-3),u.y+ROUTE_GAP.ny*(w-v+1e-3))}}
-    // (the owner, 2026-10-31: "the army radius move too fast, it should follow the speed of all units") its middle never runs ahead
-    // of its men: each man's spot less his place in it is where he puts it, their median where they do (no man placed: their
-    // midst). menCentre: that is the army's middle, its owner put there; its guide never more than MARCH_MOVE.lead (px, s of its
-    // pace) from it, any way, so men held by a building hold it. Without: more than MARCH_MOVE.leash ahead of that along its way
-    // (men only wheeling round it, beside it, never hold it), it gives back what it went this moment, along its own way (never back
-    // past where it stood); a leap (a town's gate, under MARCH_MOVE.teleport) is no march: never held
-    // (menCentre: each man's place turned as his army stands now (the turn that best lays its places on its men: a wheel under way
-    // they still swing through neither drags it back nor flings it out))
-    // (a column: where its men put its head, its guide held to that only along its own way (as without menCentre: it gives back
-    // what it went this moment, never back past where it stood), so its head never leaves the way it went (its trail, the road);
-    // the army's point its middle along that way, col ox, oy past its guide: still while its guide is, as its men settle)
-    {if(C)this.mid=this.middle(wanted,!!col);else{const M=[];for(const u of this.units){const p=wanted.get(u.row+':'+u.index);if(p)M.push([u.x-p.x+o.x,u.y-p.y+o.y])}
-        const med=k=>M.map(q=>q[k]).sort((a,b)=>a-b)[M.length>>1];this.mid=M.length?{x:med(0),y:med(1)}:null}
-      // (forming: over once form of its men stand within place px of their places (their goals: one put off a building), as the
-      // whole of it trails them (by where they put it, mid: on the march every man lags his place alike, as far as his brake lets
-      // him keep up), or after most s; one holding his ground to fall in is not yet in his place)
-      // (TRAVEL_STYLES.steady: into a column, run out of time with more than stuck of its men blocked short of their places (no
-      // straight way to them), it gives up: its formation a while, TravelStyle giveUp)
-      if(this.forming){const f=this.forming,lx=this.mid?this.mid.x-o.x:0,ly=this.mid?this.mid.y-o.y:0;f.t+=d;let n=0,k=0,b=0;
-        for(const u of this.units){const p=!u.dead&&wanted.get(u.row+':'+u.index);if(!p)continue;n++;const g=!u.held&&u.goal||p;if(Math.hypot(u.x-g.x-lx,u.y-g.y-ly)<=F.place)k++;else if(u.goal&&!u.straight)b++}
-        if(!n||k>=n*F.form||f.t>=F.most){if(col&&n&&k<n*F.form&&b>n*TRAVEL_STYLES.stuck)TravelStyle.giveUp(o,this);this.forming=null;if(this.about){this.about=false;this.trail.clear()}}}
-      if(C){const c=this.mid,L=MARCH_MOVE.lead,lim=L[0]+L[1]*step/d,gx=this.gx-c.x,gy=this.gy-c.y,l=Math.hypot(gx,gy);
-        if(col){const ahead=moved>.001?(gx*dx+gy*dy)/moved-lim:0;if(ahead>0){const back=Math.min(ahead,moved);this.gx-=dx/moved*back;this.gy-=dy/moved*back}}
-        else if(l>lim){this.gx=c.x+gx/l*lim;this.gy=c.y+gy/l*lim}
-        // (footing: its guide and its point never on ground no man stands on (water, a peak: a river between its men on both banks):
-        // put on the nearest a man could stand on, else its way on the map (from its guide, march guides) starts in the water, finds
-        // none, and every order is dropped (the owner, 2026-11-01: "my army get stuck when the unit try to form a formation near
-        // blocking or water"); a ferry's water is open; a building's feet are not the map's, so its way starts there as ever)
-        const foot=(x,y)=>{const p={x,y};return MARCH_MOVE.footing&&!walkAt(x,y)&&nav.contains(p)&&!nav.open(p)?nav.snap(p,null):null};{const q=foot(this.gx,this.gy);if(q){this.gx=q.x;this.gy=q.y}}let px=col?this.gx+col.ox:c.x,py=col?this.gy+col.oy:c.y;
-        if(col&&!jump){const ex=px-this.wx,ey=py-this.wy,e=Math.hypot(ex,ey),g=F.glide*step;if(e>g){px=this.wx+ex/e*g;py=this.wy+ey/e*g}}
-        {const q=foot(px,py);if(q){px=q.x;py=q.y}}
-        this.mid=col?{x:px,y:py}:c;o.x=this.x=this.wx=px;o.y=this.y=this.wy=py}
-      else if(moved>.001&&moved<=walk*MARCH_MOVE.road&&this.mid){const gap=((o.x-this.mid.x)*dx+(o.y-this.mid.y)*dy)/moved-MARCH_MOVE.leash[0]-MARCH_MOVE.leash[1]*step/d;
-        if(gap>0){const back=Math.min(gap,moved);o.x-=dx/moved*back;o.y-=dy/moved*back;this.x=o.x;this.y=o.y}}}
-    this.trail.add(C?this.gx:o.x,C?this.gy:o.y);// (its guide's trail: a column's way)
+    let reach = this.ground.reachable(owner);
+    if (useCentre) {
+      const ground = this.ground,
+        outside = this.units.some(u => !u.dead && !reach[routeIx(ground.grid, u.x - ground.x, u.y - ground.y)]);
+      if (outside && !this.split) {
+        this.split = true;
+        this.ground = new MarchGround(owner, this.units, MARCH_MOVE.wide, wet);
+        this.refresh = this.time + MARCH_MOVE.refresh;
+        reach = this.ground.reachable(owner);
+      } else if (!outside) this.split = false;
+    }
+    return reach;
   }
-  /* (PATHS.corridor; the owner, 2026-11-02: "should the pathfinder calculated as a whole group first then make the unit move
-     together?") its way through ground nav, as one: from its rear (its hindmost place's reach behind its guide, back px as it faces)
-     by its guide (gx, gy) along the guide's own way ahead (ahead: router.js Router.ahead; yours, walked straight, your goal; none:
-     its front, front px ahead), cut where it leaves the ground, each leg searched on nav's grid with its widest body's room (route.js
-     routePath need): {pts (world px), loc (the grid's px), id}. Kept (this.cor) till its ground, the grid's version or its guide's
-     goal changes */
+
+  step(dt, sync = true, bounds = null, inside = null) {
+    if (!(dt > 0)) return;
+    const owner = this.owner,
+      useCentre = MARCH_MOVE.menCentre,
+      startX = owner.x,
+      startY = owner.y;
+    if (Math.hypot(owner.x - this.x, owner.y - this.y) > MARCH_MOVE.teleport) {
+      MARCH_ARMIES.delete(owner);
+      MarchArmy.of(owner);
+      return;
+    }
+    if (sync) this.sync();
+    this.time += dt;
+    const { jump, dx, dy, column, moved, gap } = this.updateGuide(dt);
+    this.wetStep(
+      owner,
+      useCentre ? this.gx : owner.x,
+      useCentre ? this.gy : owner.y,
+      moved,
+      column,
+      jump,
+      moved > 0.001 ? Router.ahead(owner, startX, startY) : null
+    );
+    const reach = this.groundStep(owner, jump, useCentre);
+    const nav = this.ground,
+      walk = moveStep(marchPace(owner), dt, true);
+    const frame = { owner, useCentre, dt, dx, dy, column, moved, jump, gap, nav, walk, reach, startX, startY };
+    this.updateLoop(frame);
+    const targets = this.targets();
+    const formation = MARCH_MOVE.formGiveUp
+      ? this.formWatch(jump, moved, useCentre ? this.gx : owner.x, useCentre ? this.gy : owner.y)
+      : null;
+    this.queries = 0;
+    this.fields = 0;
+    if (SLOTFILL.on && !jump && !formation?.done) this.fillStep(targets, dt, moved, column);
+    const step = this.prepareUnits(frame, targets);
+    const neighbors = new MarchNeighbors(this.units);
+    const goals = this.assignGoals(frame, targets, formation, bounds, inside);
+    this.routeGroups(frame, targets, goals);
+    this.routeIndividuals(nav, goals);
+    this.steerUnits(frame, neighbors, step, goals.reorder);
+    if (formation) this.formEnd(formation, dt, moved);
+    this.separateUnits(frame, neighbors);
+    this.updatePosition(frame, goals.wanted, step);
+  }
+
+  updateGuide(dt) {
+    const owner = this.owner,
+      useCentre = MARCH_MOVE.menCentre;
+    const F = TRAVEL_STYLES.column,
+      about = MARCH_MOVE.about;
+    let jump = false,
+      dx = owner.x - this.x,
+      dy = owner.y - this.y;
+    if (useCentre) {
+      jump = this.jumped || (this.idle && (dx || dy)) || Math.hypot(dx, dy) > marchOuter(owner);
+      const placed = !this.lent && (this.x !== this.wx || this.y !== this.wy);
+      this.jumped = this.idle = this.lent = false;
+      if (jump || placed) {
+        dx = dy = 0;
+        this.gx = owner.x;
+        this.gy = owner.y;
+        this.trail.clear();
+      } else {
+        const k = this.forming ? this.forming.k : this.reorder ? about.slow : 1;
+        dx *= k;
+        dy *= k;
+        this.gx += dx;
+        this.gy += dy;
+      }
+      owner.x = this.gx;
+      owner.y = this.gy;
+    }
+    if (!marchLayout(owner).column || jump) this.about = false;
+    else if (this.col && !this.about && useCentre && Math.hypot(dx, dy) > 0.05) {
+      const T = this.trail,
+        hx = this.gx - dx,
+        hy = this.gy - dy;
+      for (let k = 0; k < Math.min(3, T.n); k++) {
+        const j = T.at(k),
+          fx = hx - T.x[j],
+          fy = hy - T.y[j],
+          f = Math.hypot(fx, fy);
+        if (f < 2) continue;
+        if ((dx * fx + dy * fy) / (Math.hypot(dx, dy) * f) < F.about && !(about.on && this.aboutColumn(dx, dy)))
+          this.about = true;
+        break;
+      }
+    }
+    const column = this.colOf();
+    if (!!column !== this.col) {
+      this.col = !!column;
+      this.goalGround = null;
+      this.turned = false;
+      this.reorder = null;
+      this.loop = null;
+      this.forming = jump ? null : { t: 0, k: F.slow[column ? 0 : 1] };
+      if (!column && useCentre && !jump) {
+        dx = dy = 0;
+        owner.x = this.gx = this.wx;
+        owner.y = this.gy = this.wy;
+      }
+      if (!jump && SLOTFILL.on) this.fillDue = true;
+      else if (column && !jump) this.fileIn();
+    }
+    if (column) this.trail.room(column.len + F.leap);
+    const moved = Math.hypot(dx, dy),
+      to = moved > 0.001 ? (this.heading = Math.atan2(dy, dx)) : this.heading;
+    if (moved > 0.001) this.loopNo = false;
+    if (this.loop && (jump || moved > 0.001 || this.loop.col !== column)) this.loopEnd(false);
+    if (about.on && !column && !jump && moved > 0.001 && Math.cos(to - this.face) < about.cos) {
+      this.face += Math.PI;
+      this.turnAbout();
+      if (useCentre) {
+        owner.x = this.gx = this.wx + dx;
+        owner.y = this.gy = this.wy + dy;
+      }
+    }
+    const gap = Math.atan2(Math.sin(to - this.face), Math.cos(to - this.face));
+    this.face += clamp(gap, -MARCH_MOVE.turn * dt, MARCH_MOVE.turn * dt);
+    this.x = owner.x;
+    this.y = owner.y;
+    this.since += moved;
+    if (this.turned) {
+      this.leg += moved;
+      if (
+        (!about.loop.on || !column) &&
+        (this.leg >= about.leg || (moved <= 0.001 && (this.still || 0) + dt >= about.halt))
+      )
+        this.reorderStart(column);
+    }
+    if (jump) {
+      this.fillOff = null;
+      this.turned = false;
+      this.reorder = null;
+    }
+    return { jump, dx, dy, column, moved, gap };
+  }
+
+  updateLoop({ dt, walk, column, jump, moved, nav }) {
+    const about = MARCH_MOVE.about,
+      F = TRAVEL_STYLES.column;
+    if (this.loop) {
+      const L = this.loop,
+        V = walk / dt,
+        v = L.speed(V * about.loop.pace, V) * Math.min(1, (L.t += dt) / about.loop.ease);
+      L.b = (v * v) / (1.2 * V);
+      if ((L.u += v * dt) >= L.half) this.loopEnd(true);
+      else if (
+        MARCH_MOVE.formGiveUp &&
+        L.t > MARCH_MOVE.formTry + about.loop.ease + L.half / Math.max(1e-6, L.speed(V * about.loop.pace, V))
+      ) {
+        this.loopEnd(false);
+        this.loopNo = true;
+      }
+    } else if (
+      about.loop.on &&
+      this.turned &&
+      column &&
+      !jump &&
+      !this.forming &&
+      !this.loopNo &&
+      moved <= 0.001 &&
+      (this.still || 0) + dt >= about.halt &&
+      ((this.still || 0) >= about.most ||
+        this.units.every(
+          unit => unit.dead || !unit.goal || Math.hypot(unit.x - unit.goal.x, unit.y - unit.goal.y) <= F.place
+        ))
+    )
+      this.loopStart(column, nav);
+  }
+
+  prepareUnits({ dt, owner, useCentre, nav, reach, moved, walk, jump }, targets) {
+    let step;
+    if (useCentre) {
+      const span = Math.min(dt * WORLD_LOD.midEvery, dt + (this.still || 0));
+      step = Math.max(walk, Math.min((moved * dt) / span, walk * MARCH_MOVE.road)) * MARCH_MOVE.catchup;
+      this.still = moved > 0.001 ? 0 : (this.still || 0) + dt;
+      if (jump) {
+        const at = new Map(targets.map(p => [p.row + ':' + p.index, p])),
+          kept = new Set();
+        for (const unit of this.units) {
+          const p = at.get(unit.row + ':' + unit.index),
+            q = p && (nav.snap(p, reach, kept) || nav.snap(owner, null, kept));
+          if (q) {
+            unit.x = q.x;
+            unit.y = q.y;
+          }
+          unit.goal = null;
+          unit.plan = null;
+          unit.vel = 0;
+          unit.hd = this.face;
+          unit.walking = false;
+        }
+        this.goalGround = null;
+      }
+      for (const unit of this.units)
+        if (!nav.open(unit)) {
+          const q = nav.snap({ x: unit.x, y: unit.y, type: unit.type }, reach);
+          if (q) {
+            unit.x = q.x;
+            unit.y = q.y;
+            unit.plan = null;
+          }
+        }
+    } else {
+      step = (moved > walk && moved <= walk * MARCH_MOVE.road ? moved : walk) * MARCH_MOVE.catchup;
+    }
+    return step;
+  }
+
+  assignGoals({ owner, dt, useCentre, nav, reach, moved, column }, targets, formation, bounds, inside) {
+    const reserved = new Set(),
+      blocked = [],
+      about = MARCH_MOVE.about;
+    const wanted = new Map(targets.map(slot => [slot.row + ':' + slot.index, slot])),
+      requests = [],
+      sameGoals =
+        !!(formation && formation.done && moved <= 0.001) ||
+        (this.goalGround === nav &&
+          this.goalX === owner.x &&
+          this.goalY === owner.y &&
+          this.goalFace === this.face &&
+          this.goalRoster === this.key &&
+          this.goalBounds === bounds &&
+          !this.forming &&
+          !this.reorder &&
+          !this.loop);
+    this.goalGround = nav;
+    this.goalX = owner.x;
+    this.goalY = owner.y;
+    this.goalFace = this.face;
+    this.goalRoster = this.key;
+    this.goalBounds = bounds;
+    const requestPath = unit => this.requestPath(unit, nav, requests);
+    if (marchCentrePiece(owner))
+      (reserved.points = []).push(...marchCart(owner, column ? { x: column.cx, y: column.cy } : owner));
+    const hold = !!column && !!this.forming && moved > 0.001,
+      holdPoint = MARCH_HOLD,
+      reorder = this.reorder,
+      marching = (this.still || 0) < about.halt,
+      fx = Math.cos(this.face),
+      fy = Math.sin(this.face);
+    let heldCount = 0,
+      halfWidth = 0;
+    const pull = PATHS.corridor && PATHS.pull && !column && marching && !!this.cor && this.cor.ground === nav;
+    if (reorder && !column)
+      for (const slot of targets)
+        halfWidth = Math.max(halfWidth, Math.abs((slot.y - owner.y) * fx - (slot.x - owner.x) * fy));
+    for (const unit of this.units) {
+      unit.walkT = Math.max(0, (unit.walkT || 0) - dt);
+      unit.walking = unit.walkT > 0;
+      const slot = wanted.get(unit.row + ':' + unit.index);
+      unit.tg = slot;
+      if (!sameGoals) {
+        const at = routeIx(nav.grid, unit.x - nav.x, unit.y - nav.y),
+          local = reach[at] ? reach : nav.island(unit);
+        let target = slot;
+        if (reorder && slot) {
+          let on = false;
+          if (column) on = column.pass(unit.x, unit.y, slot, marching, unit.held, holdPoint);
+          else if (marching && (unit.x - slot.x) * fx + (unit.y - slot.y) * fy > (unit.held ? 1 : about.pass)) {
+            const s = (unit.x - owner.x) * fx + (unit.y - owner.y) * fy,
+              l = (unit.y - owner.y) * fx - (unit.x - owner.x) * fy;
+            if (!unit.held || unit.aside == null)
+              unit.aside = l + (l < 0 ? -1 : 1) * (halfWidth + marchBody(unit) * (0.5 + about.side));
+            holdPoint.x = owner.x + fx * s - fy * unit.aside;
+            holdPoint.y = owner.y + fy * s + fx * unit.aside;
+            on = true;
+          }
+          if (on) {
+            holdPoint.type = slot.type;
+            target = holdPoint;
+            heldCount++;
+          }
+        } else if (hold && slot) {
+          const a = (unit.x - slot.x) * slot.hx + (unit.y - slot.y) * slot.hy;
+          if (a > 0) {
+            holdPoint.x = slot.x + slot.hx * a;
+            holdPoint.y = slot.y + slot.hy * a;
+            holdPoint.type = slot.type;
+            target = holdPoint;
+          }
+        }
+        unit.held = target === holdPoint;
+        if (target && pull && target !== holdPoint)
+          target = nav.pull(target, this.cor, useCentre ? this.gx : owner.x, useCentre ? this.gy : owner.y);
+        unit.goal =
+          target &&
+          nav.snap(
+            bounds ? { ...bounds(target), type: target.type } : target,
+            local,
+            reorder && !column && target === holdPoint ? null : reserved,
+            inside
+          );
+      }
+      if (!unit.goal) continue;
+      if (unit.gave) {
+        unit.plan = null;
+        unit.flow = null;
+        unit.straight = false;
+        delete unit.needAt;
+        continue;
+      }
+      unit.straight =
+        nav.straight(unit, unit.goal) ||
+        (PATHS.slide &&
+          !unit.rescue &&
+          Math.hypot(unit.goal.x - unit.x, unit.goal.y - unit.y) < PATHS.near &&
+          lineClear(
+            nav.grid,
+            unit.x - nav.x,
+            unit.y - nav.y,
+            unit.goal.x - nav.x,
+            unit.goal.y - nav.y,
+            nav.cap
+          ));
+      if (unit.straight) {
+        unit.plan = null;
+        unit.flow = null;
+        delete unit.needAt;
+        continue;
+      }
+      if (PATHS.flow && !unit.rescue) {
+        blocked.push(unit);
+        continue;
+      }
+      requestPath(unit);
+    }
+    if (reorder) {
+      reorder.t += dt;
+      if (!heldCount || reorder.t >= about.most) this.reorder = null;
+    }
+    // Steering still needs the turn active at the start of this tick.
+    return { wanted, requests, blocked, marching, fx, fy, requestPath, reorder };
+  }
+
+  requestPath(unit, nav, requests) {
+    const plan = unit.plan;
+    if (
+      !plan ||
+      plan.ground !== nav ||
+      this.time >= plan.at ||
+      Math.hypot(plan.goal.x - unit.goal.x, plan.goal.y - unit.goal.y) > nav.grid.cs
+    ) {
+      if (PATHS.smooth && unit.rescue !== 1 && nav.mend(unit, plan))
+        plan.at = this.time + MARCH_MOVE.repath + (unit.id % 7) * 0.025;
+      else {
+        unit.needAt ??= this.time;
+        requests.push(unit);
+      }
+    }
+  }
+
+  routeGroups({ nav, owner, useCentre, startX, startY }, targets, { blocked, marching, fx, fy, requestPath }) {
+    if (!blocked.length) return;
+    const byRadius = new Map(),
+      fieldsBefore = nav.made || 0,
+      gx = useCentre ? this.gx : owner.x,
+      gy = useCentre ? this.gy : owner.y;
+    let front = 0,
+      back = 0;
+    for (const p of targets) {
+      const k = (p.x - gx) * fx + (p.y - gy) * fy;
+      if (k > front) front = k;
+      if (k < back) back = k;
+    }
+    for (const unit of blocked) {
+      const radius = nav.body(unit);
+      let units = byRadius.get(radius);
+      if (!units) byRadius.set(radius, (units = []));
+      units.push(unit);
+    }
+    if (PATHS.corridor && marching) {
+      const corridor = this.corridor(
+        nav,
+        gx,
+        gy,
+        fx,
+        fy,
+        back,
+        front,
+        Router.ahead(owner, startX, startY) || (owner === P && P.tx != null ? [[P.tx, P.ty]] : null)
+      );
+
+      this.routeCorridor(nav, corridor, byRadius, requestPath);
+    } else {
+      this.routeFormation(
+        nav,
+        byRadius,
+        requestPath,
+        gx + fx * front,
+        gy + fy * front,
+        gx + fx * back,
+        gy + fy * back
+      );
+    }
+    this.fields += (nav.made || 0) - fieldsBefore;
+  }
+
+  routeCorridor(nav, corridor, byRadius, requestPath) {
+    const grid = nav.grid;
+    for (const [radius, units] of byRadius) {
+      const points = units.flatMap(unit => [unit, unit.goal]),
+        forward = nav.flowWay(corridor, radius, points, 0);
+      let reverse = null;
+      for (const unit of units) {
+        const me = routeIx(grid, unit.x - nav.x, unit.y - nav.y),
+          destination = routeIx(grid, unit.goal.x - nav.x, unit.goal.y - nav.y);
+        unit.cf = null;
+        if (forward.D[me] < Infinity && forward.D[destination] < Infinity) {
+          unit.cf = forward;
+          if (forward.S[destination] <= forward.S[me]) {
+            unit.flow = forward;
+            delete unit.needAt;
+            continue;
+          }
+          reverse = reverse || nav.flowWay(corridor, radius, points, 1);
+          if (reverse.D[me] < Infinity) {
+            unit.flow = reverse;
+            delete unit.needAt;
+            continue;
+          }
+        }
+        unit.flow = null;
+        requestPath(unit);
+      }
+    }
+  }
+
+  routeFormation(nav, byRadius, requestPath, frontX, frontY, backX, backY) {
+    const grid = nav.grid;
+    const downhill = (forward, unit) => {
+      const me = forward.D[routeIx(grid, unit.x - nav.x, unit.y - nav.y)];
+      return me < Infinity && forward.D[routeIx(grid, unit.goal.x - nav.x, unit.goal.y - nav.y)] < me;
+    };
+    for (const [radius, units] of byRadius) {
+      let remaining = [];
+      const forward = nav.flow(
+        frontX,
+        frontY,
+        radius,
+        units.flatMap(unit => [unit, unit.goal]),
+        0
+      );
+      for (const unit of units) {
+        if (downhill(forward, unit)) {
+          unit.flow = forward;
+          delete unit.needAt;
+        } else remaining.push(unit);
+      }
+      if (remaining.length) {
+        const reverse = nav.flow(
+          backX,
+          backY,
+          radius,
+          remaining.flatMap(unit => [unit, unit.goal]),
+          1
+        );
+        remaining = remaining.filter(unit => {
+          if (!downhill(reverse, unit)) return true;
+          unit.flow = reverse;
+          delete unit.needAt;
+          return false;
+        });
+      }
+      for (const unit of remaining) {
+        unit.flow = null;
+        requestPath(unit);
+      }
+    }
+  }
+
+  routeIndividuals(nav, { requests, marching }) {
+    // Oldest requests first, with a stable tie break across frames.
+    requests.sort((a, b) => a.needAt - b.needAt || a.id - b.id);
+    for (const unit of requests.slice(0, MARCH_MOVE.queries)) {
+      this.queries++;
+      if (unit.rescue) unit.rescue = 2;
+      const p = nav.path(unit, unit.goal);
+      delete unit.needAt;
+      const cf =
+        PATHS.corridor && marching && !unit.rescue && unit.cf && this.cor && unit.cf.cid === this.cor.id
+          ? unit.cf
+          : null;
+      if (cf && marchStrays(this.cor.pts, unit, p)) {
+        unit.flow = cf;
+        unit.plan = null;
+        continue;
+      }
+      unit.plan = {
+        ground: nav,
+        p,
+        i: 0,
+        goal: unit.goal,
+        at: this.time + MARCH_MOVE.repath + (unit.id % 7) * 0.025
+      };
+    }
+  }
+
+  recoverUnit(unit, { nav, dt, reach, column, moved }, neighbors) {
+    const k = unit.pk || (unit.pk = { x: unit.x, y: unit.y, t: 0, n: 0 });
+    if (Math.hypot(unit.x - k.x, unit.y - k.y) > PATHS.back / 2) {
+      k.x = unit.x;
+      k.y = unit.y;
+      k.t = 0;
+      k.n = 0;
+      unit.rescue = false;
+      unit.tight = false;
+    } else if (!(this.time - (unit.wt ?? -Infinity) <= PATHS.stuck) || (column && moved > 0.001)) k.t = 0;
+    else if ((k.t += dt) >= PATHS.stuck) {
+      k.t = 0;
+      const n = k.n++;
+      if (!n) {
+        unit.rescue = 1;
+        unit.flow = null;
+        unit.plan = null;
+        unit.needAt = -1;
+      } else {
+        const p =
+          n < 2
+            ? null
+            : n > 2 && !reach[routeIx(nav.grid, unit.x - nav.x, unit.y - nav.y)]
+              ? nav.snap({ x: unit.x, y: unit.y, type: unit.type }, reach)
+              : this.backOff(unit, nav);
+        unit.tight = true;
+        unit.rescue = 1;
+        unit.plan = null;
+        unit.needAt = -1;
+        if (p) {
+          neighbors.move(unit, p.x, p.y);
+          k.x = unit.x;
+          k.y = unit.y;
+          k.n = 0;
+        }
+      }
+    }
+  }
+
+  nextAim(unit, nav) {
+    if (unit.straight) return unit.goal;
+    if (unit.flow) return nav.flowAim(unit, unit.flow);
+    const plan = unit.plan;
+    if (!plan || plan.ground !== nav || !plan.p.length) return null;
+    while (
+      plan.i < plan.p.length - 1 &&
+      (Math.hypot(plan.p[plan.i].x - unit.x, plan.p[plan.i].y - unit.y) < MARCH_MOVE.waypoint ||
+        nav.clear(unit, plan.p[plan.i + 1]))
+    )
+      plan.i++;
+    return plan.p[plan.i];
+  }
+
+  steerUnits(frame, neighbors, step, reorder) {
+    const { nav, dt, column, moved, useCentre, gap } = frame;
+    for (const unit of this.units) {
+      unit.squeeze = false;
+      if (unit.gateAt) {
+        if (this.time < unit.gateAt) {
+          unit.rest = true;
+          continue;
+        }
+        unit.gateAt = 0;
+      }
+      const goal = unit.goal,
+        goalDistance = goal ? Math.hypot(goal.x - unit.x, goal.y - unit.y) : 0;
+      if (!goal || goalDistance <= MARCH_MOVE.settle) {
+        unit.rest = !!goal;
+        continue;
+      }
+      if (unit.gave) {
+        unit.rest = true;
+        unit.vel = 0;
+        continue;
+      }
+      if (
+        unit.rest &&
+        moved <= 0.001 &&
+        !this.loop &&
+        goalDistance < MARCH_MOVE.wake &&
+        (!useCentre || Math.abs(gap) < 1e-3)
+      )
+        continue;
+      unit.rest = false;
+      if (PATHS.slide) this.recoverUnit(unit, frame, neighbors);
+      const aim = this.nextAim(unit, nav);
+      if (!aim) continue;
+      const ax = aim.x - unit.x,
+        ay = aim.y - unit.y,
+        distance = Math.hypot(ax, ay);
+      if (distance < 0.001) continue;
+      const steering = MARCH_STEER,
+        on =
+          unit.straight &&
+          unit.tg &&
+          (this.loop
+            ? this.loop.steer(unit.x, unit.y, unit.tg, steering)
+            : column &&
+              moved > 0.001 &&
+              !(reorder && unit.held) &&
+              column.steer(unit.x, unit.y, unit.tg, steering));
+      const friends = neighbors.near(unit),
+        heading = on ? Math.atan2(steering.y - unit.y, steering.x - unit.x) : Math.atan2(ay, ax),
+        radius = marchBody(unit),
+        top = step / dt,
+        probe = Math.min(distance, Math.max(step, radius * 0.5));
+
+      const kind = marchKind(unit.type);
+      if (unit.hd == null) {
+        unit.hd = unit.dir ?? heading;
+        unit.vel = 0;
+      }
+
+      const lead = column && moved > 0.001 ? marchLead(unit, heading, friends, radius) : null;
+      let direction = this.openHeading(unit, nav, friends, heading, radius, probe);
+      unit.side =
+        direction != null && direction !== heading
+          ? Math.sign(Math.atan2(Math.sin(direction - heading), Math.cos(direction - heading)))
+          : 0;
+      let cap = top;
+      if (direction === heading) unit.stuck = Math.max(0, (unit.stuck || 0) - dt / 2);
+      else if (direction != null) unit.stuck = (unit.stuck || 0) + dt / 2;
+      else {
+        unit.stuck = (unit.stuck || 0) + dt;
+      }
+      unit.squeeze =
+        unit.stuck >= (moved <= 0.001 ? MARCH_MOVE.squeeze[0] : MARCH_MOVE.jam) &&
+        goalDistance > MARCH_MOVE.squeeze[2];
+      if (unit.squeeze) {
+        direction = heading;
+        cap = top * MARCH_MOVE.squeeze[1];
+      } else if (lead) cap = Math.min(cap, lead.cap);
+
+      const offset = this.turnAndAccelerate(unit, kind, direction, heading, cap, top, distance, dt);
+      if (!(unit.vel > 1e-4)) {
+        unit.vel = 0;
+        continue;
+      }
+      const stride = Math.min(unit.vel * dt, distance);
+      const last = stride >= distance - 0.001 && Math.abs(offset) < 0.35;
+      const target = this.walkTarget(unit, nav, aim, stride, last, distance);
+      if (
+        !target ||
+        friends.some(
+          v =>
+            v !== unit &&
+            direction !== heading &&
+            Math.hypot(v.x - target.x, v.y - target.y) < (radius + marchBody(v)) / 2 - 0.05 &&
+            Math.hypot(v.x - target.x, v.y - target.y) < Math.hypot(v.x - unit.x, v.y - unit.y)
+        )
+      ) {
+        unit.vel *= 0.5;
+        continue;
+      }
+      unit.dir = unit.hd;
+      neighbors.move(unit, target.x, target.y);
+      unit.walk += stride;
+      unit.stepT = (unit.stepT || 0) + dt;
+      unit.walking = true;
+      unit.walkT = MARCH_MOVE.stride;
+    }
+  }
+
+  openHeading(unit, nav, friends, heading, radius, probe) {
+    const sides = unit.side
+      ? MARCH_MOVE.sidestep.filter(offset => !offset || Math.sign(offset) === unit.side)
+      : MARCH_MOVE.sidestep;
+    for (const offset of sides) {
+      const a = heading + offset,
+        p = { x: unit.x + Math.cos(a) * probe, y: unit.y + Math.sin(a) * probe };
+      if (
+        nav.clear(unit, p) &&
+        !nav.dip(unit, p) &&
+        !friends.some(
+          v =>
+            v !== unit &&
+            Math.hypot(v.x - p.x, v.y - p.y) < (radius + marchBody(v)) / 2 &&
+            Math.hypot(v.x - p.x, v.y - p.y) < Math.hypot(v.x - unit.x, v.y - unit.y) - 0.001
+        )
+      ) {
+        return a;
+      }
+    }
+
+    return null;
+  }
+
+  turnAndAccelerate(unit, kind, direction, heading, cap, top, distance, dt) {
+    const delta =
+        direction == null ? 0 : Math.atan2(Math.sin(direction - unit.hd), Math.cos(direction - unit.hd)),
+      rate = kind.turn0 + (kind.turn - kind.turn0) * Math.min(1, unit.vel / Math.max(1e-6, top));
+    unit.hd += clamp(delta, -rate * dt, rate * dt);
+    const offset = Math.atan2(
+        Math.sin((direction ?? heading) - unit.hd),
+        Math.cos((direction ?? heading) - unit.hd)
+      ),
+      targetSpeed =
+        direction == null
+          ? 0
+          : Math.min(
+              cap * Math.max(0, Math.cos(offset)) ** 2,
+              Math.sqrt(((2 * top) / kind.t) * 0.6 * distance)
+            );
+    unit.vel = clamp(targetSpeed, unit.vel - (top / kind.t) * dt * 1.6, unit.vel + (top / kind.t) * dt);
+
+    return offset;
+  }
+
+  walkTarget(unit, nav, aim, stride, last, distance) {
+    let target = last
+        ? { x: aim.x, y: aim.y }
+        : { x: unit.x + Math.cos(unit.hd) * stride, y: unit.y + Math.sin(unit.hd) * stride },
+      wall =
+        !nav.clear(unit, target) ||
+        (nav.dip(unit, target) &&
+          !nav.dip(unit, {
+            x: unit.x + ((aim.x - unit.x) / distance) * stride,
+            y: unit.y + ((aim.y - unit.y) / distance) * stride
+          }));
+    if (wall && PATHS.slide) unit.wt = this.time;
+    if (
+      wall &&
+      PATHS.slide &&
+      routeSlide(
+        nav.grid,
+        unit.x - nav.x,
+        unit.y - nav.y,
+        target.x - unit.x,
+        target.y - unit.y,
+        marchBody(unit) / 2,
+        MARCH_SLIDE
+      )
+    ) {
+      const p = { x: unit.x + MARCH_SLIDE[0], y: unit.y + MARCH_SLIDE[1] };
+      if (nav.clear(unit, p) && nav.stand(p) && !nav.dip(unit, p)) {
+        target = p;
+        wall = false;
+      }
+    }
+
+    return wall ? null : target;
+  }
+
+  separateUnits({ owner, nav, column }, neighbors) {
+    const lead = marchCentrePiece(owner)
+        ? marchCart(owner, column ? { x: column.cx, y: column.cy } : owner)
+        : null,
+      move = (unit, x, y) => {
+        const p = { x, y };
+        if (!nav.clear(unit, p) || !nav.stand(p) || nav.dip(unit, p)) return;
+        neighbors.move(unit, x, y);
+      };
+    for (let pass = 0; pass < MARCH_MOVE.part; pass++)
+      for (const unit of this.units) {
+        const radius = marchBody(unit);
+        for (const v of lead ? [...neighbors.near(unit), ...lead] : neighbors.near(unit)) {
+          if (v === unit) continue;
+          const dx = unit.x - v.x,
+            dy = unit.y - v.y,
+            dd = Math.hypot(dx, dy),
+            need = (radius + (v.r ?? marchBody(v))) / 2;
+          if (dd >= need) continue;
+          const k = v.fixed
+              ? 1
+              : unit.squeeze === !!v.squeeze
+                ? 0.5
+                : unit.squeeze
+                  ? MARCH_MOVE.squeeze[3]
+                  : 1 - MARCH_MOVE.squeeze[3],
+            a = dd > 1e-6 ? Math.atan2(dy, dx) : unit.id * 2.39996;
+          move(unit, unit.x + Math.cos(a) * (need - dd) * k, unit.y + Math.sin(a) * (need - dd) * k);
+        }
+      }
+    if (PATHS.slide && PATHS.clear) {
+      const g = nav.grid,
+        cl = routeRoom(g),
+        sq = g.cs * 0.7072;
+      for (const unit of this.units) {
+        const r = nav.body(unit);
+        if (!r || !nav.contains(unit)) continue;
+        const i = routeIx(g, unit.x - nav.x, unit.y - nav.y);
+        if (cl[i] - sq >= r) continue;
+        const w = routeNeed(g, i, r),
+          v = nav.gap(unit, w);
+        if (v < w - 1e-3 && (ROUTE_GAP.nx || ROUTE_GAP.ny))
+          move(unit, unit.x + ROUTE_GAP.nx * (w - v + 1e-3), unit.y + ROUTE_GAP.ny * (w - v + 1e-3));
+      }
+    }
+  }
+
+  updatePosition({ owner, useCentre, dt, dx, dy, column, moved, jump, nav, walk }, wanted, step) {
+    const F = TRAVEL_STYLES.column;
+    if (useCentre) this.mid = this.middle(wanted, !!column);
+    else {
+      const M = [];
+      for (const unit of this.units) {
+        const p = wanted.get(unit.row + ':' + unit.index);
+        if (p) M.push([unit.x - p.x + owner.x, unit.y - p.y + owner.y]);
+      }
+      const med = k => M.map(q => q[k]).sort((a, b) => a - b)[M.length >> 1];
+      this.mid = M.length ? { x: med(0), y: med(1) } : null;
+    }
+    if (this.forming) {
+      const f = this.forming,
+        lx = this.mid ? this.mid.x - owner.x : 0,
+        ly = this.mid ? this.mid.y - owner.y : 0;
+      f.t += dt;
+      let n = 0,
+        k = 0,
+        b = 0;
+      for (const unit of this.units) {
+        const p = !unit.dead && wanted.get(unit.row + ':' + unit.index);
+        if (!p) continue;
+        n++;
+        const g = (!unit.held && unit.goal) || p;
+        if (Math.hypot(unit.x - g.x - lx, unit.y - g.y - ly) <= F.place) k++;
+        else if (unit.goal && !unit.straight) b++;
+      }
+      if (!n || k >= n * F.form || f.t >= F.most) {
+        if (column && n && k < n * F.form && b > n * TRAVEL_STYLES.stuck) TravelStyle.giveUp(owner, this);
+        this.forming = null;
+        if (this.about) {
+          this.about = false;
+          this.trail.clear();
+        }
+      }
+    }
+    if (useCentre) {
+      const c = this.mid,
+        L = MARCH_MOVE.lead,
+        lim = L[0] + (L[1] * step) / dt,
+        gx = this.gx - c.x,
+        gy = this.gy - c.y,
+        l = Math.hypot(gx, gy);
+      if (column) {
+        const ahead = moved > 0.001 ? (gx * dx + gy * dy) / moved - lim : 0;
+        if (ahead > 0) {
+          const back = Math.min(ahead, moved);
+          this.gx -= (dx / moved) * back;
+          this.gy -= (dy / moved) * back;
+        }
+      } else if (l > lim) {
+        this.gx = c.x + (gx / l) * lim;
+        this.gy = c.y + (gy / l) * lim;
+      }
+      const foot = (x, y) => {
+        const p = { x, y };
+        return MARCH_MOVE.footing && !walkAt(x, y) && nav.contains(p) && !nav.open(p)
+          ? nav.snap(p, null)
+          : null;
+      };
+      {
+        const q = foot(this.gx, this.gy);
+        if (q) {
+          this.gx = q.x;
+          this.gy = q.y;
+        }
+      }
+      let px = column ? this.gx + column.ox : c.x,
+        py = column ? this.gy + column.oy : c.y;
+      if (column && !jump) {
+        const ex = px - this.wx,
+          ey = py - this.wy,
+          e = Math.hypot(ex, ey),
+          g = F.glide * step;
+        if (e > g) {
+          px = this.wx + (ex / e) * g;
+          py = this.wy + (ey / e) * g;
+        }
+      }
+      {
+        const q = foot(px, py);
+        if (q) {
+          px = q.x;
+          py = q.y;
+        }
+      }
+      this.mid = column ? { x: px, y: py } : c;
+      owner.x = this.x = this.wx = px;
+      owner.y = this.y = this.wy = py;
+    } else if (moved > 0.001 && moved <= walk * MARCH_MOVE.road && this.mid) {
+      const gap =
+        ((owner.x - this.mid.x) * dx + (owner.y - this.mid.y) * dy) / moved -
+        MARCH_MOVE.leash[0] -
+        (MARCH_MOVE.leash[1] * step) / dt;
+      if (gap > 0) {
+        const back = Math.min(gap, moved);
+        owner.x -= (dx / moved) * back;
+        owner.y -= (dy / moved) * back;
+        this.x = owner.x;
+        this.y = owner.y;
+      }
+    }
+    this.trail.add(useCentre ? this.gx : owner.x, useCentre ? this.gy : owner.y);
+  }
+  // Share the guide’s route across units. Reuse the corridor while its ground and destination remain valid.
   corridor(nav,gx,gy,fx,fy,back,front,ahead){const g=nav.grid,K=this.cor,end=ahead?ahead[ahead.length-1]:null,gk=end?Math.round(end[0])+','+Math.round(end[1]):'front';
     if(K&&K.ground===nav&&K.v===g.v&&K.gk===gk)return K;
     let r=0;for(const u of this.units)if(!u.dead)r=Math.max(r,nav.body(u));
@@ -878,23 +1496,12 @@ class MarchArmy{
     // (string-pulled across its legs, its room kept: no spur where a leg met the next)
     {const q=[pts[0]];for(let a=0;a<pts.length-1;){let k=a+1;while(k<pts.length-1&&lineBody(g,pts[a][0]-nav.x,pts[a][1]-nav.y,pts[k+1][0]-nav.x,pts[k+1][1]-nav.y,255,r))k++;q.push(pts[k]);a=k}pts.length=0;pts.push(...q)}
     return this.cor={ground:nav,v:g.v,gk,id:++MARCH_COR.n,pts,loc:pts.map(([x,y])=>[x-nav.x,y-nav.y])}}
-  /* (MARCH_MOVE.formGiveUp; the owner, 2026-11-02: "if you cannot form a column it's ok, just stick with the army and let unit standing
-     there. the unit can try to get into a formation but after 5 secs or xxx cooldown timer then it just stop trying and stand there")
-     its forming's watch, this.fw {m: px its guide has been moved since it began (by its brain, your march: moved, held back by its
-     men or not), key: its rows, facing and order then (a column or not, turned, its order coming back, looping), done: all those
-     short of their places given up} (each man's own: u.fb, the nearest he came to his place, u.fbt, s since): begun afresh, every
-     man trying again, at a jump, a new key, or its guide moved formMove px (an order, marching on); a man given up farther than its
-     ring (marchOuter) from its guide, left behind, follows it again, its places no longer kept */
+  // Restart the stall timer when the roster, formation, heading or destination changes.
   formWatch(jump,moved,gx,gy){const f=Math.round(this.face*8),T=this.fw||(this.fw={m:0,key:this.key,f,col:this.col,turned:this.turned,re:!!this.reorder,loop:!!this.loop,done:false}),M=MARCH_MOVE;
     if(jump||T.key!==this.key||T.f!==f||T.col!==this.col||T.turned!==this.turned||T.re!==!!this.reorder||T.loop!==!!this.loop||(T.m+=moved)>M.formMove){
       T.m=0;T.key=this.key;T.f=f;T.col=this.col;T.turned=this.turned;T.re=!!this.reorder;T.loop=!!this.loop;T.done=false;for(const u of this.units){u.gave=false;u.fb=null}}
     else if(T.done){const r=marchOuter(this.owner);for(const u of this.units)if(u.gave&&Math.hypot(u.x-gx,u.y-gy)>r){u.gave=false;u.fb=null;T.done=false}}return T}
-  // (a man short of his place (not settled in it: rest) who has come no nearer it by formGain px in formTry s stands where he is,
-  // facing its way, given up (no way, no squeeze, no rescue, no new share); all those short given up, its forming over and its men's
-  // places kept (done). Only while it stands: not on the move (a column forming on the march gives up by its own time: TravelStyle
-  // giveUp), nor while it loops (its own time: the step)). Never one left behind, farther than its ring (marchOuter) from its guide:
-  // he waits his turn at a bridge or a ford, gaining nothing, and follows on (2026-11-28: with the river beside a crossing no longer
-  // waded, the last of a band's queue gave up on the near bank when its guide halted past it))
+  // A queue at a crossing can stall briefly. Only abandon a slot after sustained lack of progress.
   formEnd(T,d,moved){if(this.loop||moved>.001){for(const u of this.units)u.fb=null;return}let short=0,left=0;const o=this.owner,C=MARCH_MOVE.menCentre,gx=C?this.gx:o.x,gy=C?this.gy:o.y,r=marchOuter(o);
     for(const u of this.units){if(u.dead||!u.goal||u.gave)continue;if(u.rest){u.fb=null;continue}short++;const gd=Math.hypot(u.x-u.goal.x,u.y-u.goal.y);
       if(Math.hypot(u.x-gx,u.y-gy)>r){u.fb=null;left++;continue}// (left behind: he follows on)
@@ -968,10 +1575,7 @@ class MarchArmy{
     const o=this.owner,live=this.units.filter(u=>!u.dead);if(this.ring)this.ring.leap=true;if(o===P||!live.length)return;const L=live.find(u=>u.row==='leader');
     const q=L?this.middleOf('leader',L):{x:live.reduce((n,u)=>n+u.x,0)/live.length,y:live.reduce((n,u)=>n+u.y,0)/live.length};o.x=this.x=q.x;o.y=this.y=q.y;
   }
-  // (the owner, 2026-11-01: "make a whole army clickable") what of it is at world x, y (world.js pickAt): one of its men's figures
-  // as drawn ({kind 'figure', d: from the middle of the nearest's box, 0, to its edge, 1}), else inside its outline (its field at
-  // MARCH_RING.threshold: {kind 'outline', d: px to its nearest man's disc}), else null; tol: px of slack (a finger's tap). One
-  // answer kept and given again (no new one each pointer move)
+  // Hit-test the individual figures before falling back to the formation outline.
   hit(x,y,tol=0){const o=this.owner,b=this.box(),M=MARCH_PICK,R=this.hr||(this.hr={kind:'',d:0});let f=Infinity;
     if(x>=b[0]-M.side-tol&&x<=b[2]+M.side+tol&&y>=b[1]-M.up-tol&&y<=b[3]+tol)for(const u of this.units){if(u.dead)continue;const F=this.figure(u),fl=Math.cos(u.dir??this.face)<0,
       x0=u.x+(fl?-F[2]:F[0])-tol,x1=u.x+(fl?-F[0]:F[2])+tol,y0=u.y+F[1]-tol,y1=u.y+F[3]+tol;

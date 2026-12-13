@@ -116,6 +116,8 @@ It runs under `-Seed 1`. Every Phase 0 step must reproduce all eight.
 
 ### 2.2 The refactors
 
+`MarchArmy.step` advances the guide, prepares formation slots, assigns shared routes before individual paths, then steers and separates soldiers before updating the army centre. `MarchNeighbors` tracks soldiers as each one moves. Its insertion order affects how the next soldier steers.
+
 **S** is about one agent session, **M** two or three, **L** four or more.
 
 | # | Refactor | Problem | Change | Effort | Proof it changes nothing |
@@ -1018,6 +1020,8 @@ They go in quiet spots:
 Standing stones go on high moor; groves 3–6 tiles inside deep woods; monasteries on hills or lake shores ≥ 20 tiles from a road; altars deep in their climate. A monastery may stand on an island in a lake, linked by a ford.
 
 ### 8.11 Roads, crossings and the way graph
+
+`world/roadgeometry.js` now traces the road lines for placement, travel and painting. Placement runs before the walls exist. Travel and painting use the finished wall gates. The painter smooths each stretch separately at a change of road kind or estate ownership.
 
 - **Pairs:** a spanning tree plus each holding's two nearest, over holdings and hamlets.
 - **Great roads** (capitals, towns, castles) and **tracks** (villages, hamlets, monasteries). Road ×1.3, track ×1.15.
