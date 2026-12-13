@@ -1263,7 +1263,18 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //    9391ec19, Normal s2 9f25f7e0 to 42501781, Normal s3 fd6c303e to afd4e6e9, Large s1 23e50f08 to dd93782c.
 //  Checked: with GEN_TIERS.on false, GEN_RELIEF.rampN 0, PLACE_FORT.tier 0, PLACE_TIERS.most 0 and CASTLE_PLANS.fit high, step
 //  and spread 0 all sixteen are as recorded before. Measured twice, the same)
-const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'a2bf02d4',W4:'b974ebec',W5:'ec703433',W6:'472fd54b',W7:'b40c42fc',W8:'2ca4b7bc',B2:'871cfee3'};
+// (re-recorded 2026-12-13, on purpose: the roads' materials (the owner, 2026-12-13: "can you also make a road variety? Like
+//  different materials, stone road etc. the more good material road the more speed bonus ... And most big holding gonna have a
+//  better road like stones"). Each way is worn, dirt, gravel or stone (world/roadband.js ROAD_MATS), stone near cities, towns and
+//  castles; each its own speed (1.05, 1.1, 1.2, 1.3: a great road was 1.1 as a track was) and its own look (gfx/worldways.js
+//  wayRoad: setts and a kerb, strewn gravel). Nothing stored: the generator, the holdings and the land are as they were. Each value:
+//  - W5 ec703433 to df00d47c: the painted world (the roads drawn by their material);
+//  - W6 472fd54b to 74cd087d: the three views (roads in all three);
+//  - W7 b40c42fc to 1ce16e0c: the save after 3 days (every party moving faster on gravel and stone, so elsewhere when saved);
+//  - W8 2ca4b7bc to f704b64c: the movers' places after 600 frames (as W7).
+//  W1-W4, B2 and the generator's sums held. Checked: with ROAD_MATS.speed [1.05, 1.1, 1.1, 1.1], ROAD_MATS.pave {} and
+//  WORLD_WAYS.road.pave.grit 0 all are as recorded before (16 of 16))
+const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'a2bf02d4',W4:'b974ebec',W5:'df00d47c',W6:'74cd087d',W7:'1ce16e0c',W8:'f704b64c',B2:'871cfee3'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold

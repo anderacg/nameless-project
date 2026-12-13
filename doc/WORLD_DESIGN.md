@@ -1019,6 +1019,7 @@ Standing stones go on high moor; groves 3–6 tiles inside deep woods; monasteri
 
 - **Pairs:** a spanning tree plus each holding's two nearest, over holdings and hamlets.
 - **Great roads** (capitals, towns, castles) and **tracks** (villages, hamlets, monasteries). Road ×1.3, track ×1.15.
+  - **Materials (the owner, 2026-12-13: "make a road variety? Like different materials, stone road etc. the more good material road the more speed bonus ... And most big holding gonna have a better road like stones"; built, `world/roadband.js` `ROAD_MATS`):** worst to best, an estate's worn track ×1.05, a dirt track ×1.1, a gravel great road ×1.2, a stone road ×1.3 (humans ×1.1 on top, as before). Every way but an estate's track is stone within 24 tiles of a city, 14 of a town and 10 of a castle, giving out over the last 4. Not stored: a segment's material is read from its kind and its place when the band and the art are made, so the generator and the saves are untouched. Drawn as setts with a kerb (stone) and strewn gravel (gravel); the HUD names a stone one Stone road.
 - **Eight directions (owner, 2026-10-18):** the search moves in 8 directions (diagonal steps cost ×1.4142, a constant), never cutting a corner past a closed tile. Each road is then smoothed by string-pulling and gentle bends, so it runs at any angle, not in right-angle stairs. Road tiles stay on the grid (8-connected) for movement and `OCC`. The art follows the smooth line (D, §12.1).
 - **Least-cost search** with reused buffers and a bounding box (≤ 15 ms a road):
 

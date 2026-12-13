@@ -2,7 +2,8 @@
 // The road's band (world/roadband.js; the owner, 2026-10-23: "sometimes my character even stands on the road but the game still
 // reads it as swamp"): a road's speed follows the road as drawn (gfx/worldart.js artRoadSegs), not its tiles. On a diagonal stretch,
 // on the drawn line where the tile is the land's, road speed; over the shoulder, between the land's and the road's; far off,
-// the land's (the band's widths 0: the tile rule); water the water's (waded or swum by its depth), never the road; an estate's track a little slower (ROAD_BAND.trackSpeed);
+// the land's (the band's widths 0: the tile rule); water the water's (waded or swum by its depth), never the road; each way's speed by its material (ROAD_MATS: an estate's worn track a little slower, then
+// dirt, gravel and stone, stone near the big holdings);
 // regionAt names the road there. By road (world.js setByRoad: a mode, P.byRoad; the action ring's By road, key B): while it is
 // on, a plain click's way, drawn and walked, keeps to the roads between two holdings across a swamp, more of it on the road than
 // the plain way; it stays on for the next trip, and across a save and a load; the day bar shows it; with no road near, a trip
@@ -10,34 +11,45 @@
 Kit.suite(({ok,info})=>{
  const t=T,G=t.G,P=t.P,TL=t.TILE,RB=t.ROAD_BAND,RN=t.REGION_NAMES;
  Kit.begin('soldier',4242);Kit.clear();Kit.world({encCool:99});t.setSpeed(1);P.troops={hum_levy:4};P.bsta=100;
- const A={tramples:[]};t.artGenPlan(A,()=>{});const S=A.segs,E=A.segEst,NS=S.length/5;
+ const A={tramples:[]};t.artGenPlan(A,()=>{});const S=A.segs,E=A.segEst,M=A.segMat,NS=S.length/5,RM=t.ROAD_MATS,MS=RM.speed;
  ok(NS>100&&E.length===NS&&E.some(v=>v)&&E.some(v=>!v),'the roads as drawn: '+NS+' segments, '+E.filter(v=>v).length+' of them estates\' tracks');
  // (the land's own speed: the band's widths 0 for a moment, so the tile rule)
  const bare=fn=>{const g=RB.great,k=RB.track;RB.great=[0,0];RB.track=[0,0];t.RoadBand.build();try{return fn()}finally{RB.great=g;RB.track=k;t.RoadBand.build()}};
  // (the nearest drawn line of each sort to (x, y): px to a road's (and whether a great road's) and to an estate's track's)
  const near=(x,y)=>{const o={road:1e9,great:false,est:1e9};for(let k=0,j=0;k<S.length;k+=5,j++){const a=S[k],b=S[k+1],vx=S[k+2]-a,vy=S[k+3]-b,L=vx*vx+vy*vy,u=L?Math.max(0,Math.min(1,((x-a)*vx+(y-b)*vy)/L)):0,d=Math.hypot(x-a-vx*u,y-b-vy*u);
    if(E[j]){if(d<o.est)o.est=d}else if(d<o.road){o.road=d;o.great=!!(S[k+4]&1)}}return o};
+ // (the band's weight and material at the middle of (x, y)'s field square, from every road but the estates' tracks: the farther in,
+ //  at a tie the better material)
+ const wm=(x,y)=>{const cs=RB.cell,cx=(Math.floor(x/cs)+.5)*cs,cy=(Math.floor(y/cs)+.5)*cs;let w=0,m=0;for(let k=0,j=0;k<S.length;k+=5,j++){if(E[j])continue;const [f,sh]=S[k+4]&1?RB.great:RB.track,a=S[k],b=S[k+1],vx=S[k+2]-a,vy=S[k+3]-b,L=vx*vx+vy*vy,u=L?Math.max(0,Math.min(1,((cx-a)*vx+(cy-b)*vy)/L)):0,d=Math.hypot(cx-a-vx*u,cy-b-vy*u);
+   if(d>=f+sh)continue;const v=d<=f?63:Math.round(63*(f+sh-d)/sh);if(v>w||v===w&&M[j]>m){w=v;m=M[j]}}return [w,m]};
  const land=(x,y)=>{const k=t.terrAt(x,y);return t.passable(k)&&k!==t.T_ROAD&&k!==t.T_FORD};
  // (points on the drawn line of diagonal stretches, est: of estates' tracks, where the tile is the land's)
  const diag=est=>{const out=[];for(let k=0,j=0;k<S.length;k+=5,j++){if(S[k+4]>1||!!E[j]!==est)continue;const a=S[k],b=S[k+1],vx=S[k+2]-a,vy=S[k+3]-b,L=Math.hypot(vx,vy);if(L<6||Math.abs(vx)<.4*L||Math.abs(vy)<.4*L)continue;
    for(let s=0;s<=L;s+=3){const x=a+vx*s/L,y=b+vy*s/L;if(land(x,y))out.push([x,y,-vy/L,vx/L])}}return out};
  const R=diag(false).filter(([x,y])=>near(x,y).est>24),T2=diag(true).filter(([x,y])=>near(x,y).road>24);
  // ---- on the drawn road
- {const was=bare(()=>R.map(([x,y])=>t.speedAt(x,y))),now=R.map(([x,y])=>t.speedAt(x,y)),hum=R.map(([x,y])=>t.speedAt(x,y,'human'));
-  const slow=was.filter(v=>v<1.3).length;
-  ok(R.length>=50&&now.every(v=>v===RB.speed)&&hum.every(v=>Math.abs(v-RB.speed*RB.human)<1e-9),'on the drawn line of a road\'s diagonal stretches, where the tile is the land\'s ('+R.length+' points): road speed '+RB.speed+' (humans '+(RB.speed*RB.human).toFixed(2)+'), every one; by the tiles alone '+slow+' of them were slower (mean '+(was.reduce((s,v)=>s+v,0)/was.length).toFixed(2)+')');
-  const rg=R.filter(([x,y])=>{const r=t.regionAt(x,y);return r.road===1&&r.name===RN[r.c][t.T_ROAD]&&r.t===t.terrAt(x,y)}).length;
-  ok(rg===R.length,'regionAt there names the road (Road, Causeway, Desert road, Frozen road by its climate), its kind the tile\'s ('+rg+' of '+R.length+')')}
+ {const was=bare(()=>R.map(([x,y])=>t.speedAt(x,y))),now=R.map(([x,y])=>t.speedAt(x,y)),hum=R.map(([x,y])=>t.speedAt(x,y,'human')),want=R.map(([x,y])=>MS[wm(x,y)[1]]);
+  const slow=was.filter((v,i)=>v<want[i]).length,by=[0,0,0,0];R.forEach(([x,y])=>by[wm(x,y)[1]]++);
+  ok(R.length>=50&&now.every((v,i)=>v===want[i])&&hum.every((v,i)=>Math.abs(v-want[i]*RB.human)<1e-9),'on the drawn line of a road\'s diagonal stretches, where the tile is the land\'s ('+R.length+' points; dirt, gravel, stone '+by.slice(1).join(', ')+'): its material\'s speed ('+MS.slice(1).join(', ')+'; humans × '+RB.human+'), every one; by the tiles alone '+slow+' of them were slower (mean '+(was.reduce((s,v)=>s+v,0)/was.length).toFixed(2)+')');
+  const rg=R.filter(([x,y])=>{const r=t.regionAt(x,y);return r.road===1&&r.name===(t.RoadBand.mat(t.RoadBand.at(x,y))===3?t.PAVED_NAMES[r.c]:RN[r.c][t.T_ROAD])&&r.t===t.terrAt(x,y)}).length;
+  ok(rg===R.length,'regionAt there names the road (Road, Causeway, Desert road, Frozen road by its climate; Stone road where it is stone), its kind the tile\'s ('+rg+' of '+R.length+')')}
+ // ---- the materials (the owner, 2026-12-13: "the more good material road the more speed bonus ... most big holding gonna have a
+ // better road like stones"): an estate's track worn, a track dirt, a great road gravel, every way but an estate's stone within
+ // reach of a city, a town or a castle (ROAD_MATS.pave, to the half of its fade), none stone beyond
+ {const by=[0,0,0,0],bad=[];let paved=0;const P0=RM.pave;for(let k=0,j=0;k<S.length;k+=5,j++){const g=S[k+4],gr=g<2?g:(g-2)&1,x=(S[k]+S[k+2])/2,y=(S[k+1]+S[k+3])/2,m=M[j];by[m]++;
+   let near=1e9,big=false;for(const h of t.TOWNS){const r=P0[h.kind];if(!r)continue;const d=Math.hypot(x-h.x,y-h.y)/TL-(r-RM.fade/2);if(d<near)near=d}big=near<=0;
+   const want=E[j]?0:big?3:gr?2:1;if(m!==want)bad.push(Math.round(x)+','+Math.round(y)+' '+m+' for '+want);if(m===3&&near<-RM.fade)paved++}
+  ok(by.every(n=>n>0)&&!bad.length&&MS.every((v,i)=>!i||v>MS[i-1]),'every way\'s material (worn, dirt, gravel, stone: '+by.join(', ')+' segments): an estate\'s track worn, a track dirt, a great road gravel, stone within '+JSON.stringify(P0)+' tiles of a big holding (less half of '+RM.fade+'), each faster than the one before ('+MS.join(', ')+')'+(bad.length?': '+bad.slice(0,5).join(' | '):''));
+  const big=t.TOWNS.filter(h=>P0[h.kind]),out=big.filter(h=>{for(let k=0,j=0;k<S.length;k+=5,j++)if(!E[j]&&M[j]===3&&Math.hypot((S[k]+S[k+2])/2-h.x,(S[k+1]+S[k+3])/2-h.y)<P0[h.kind]*TL)return false;return true});
+  ok(big.length>3&&out.length<=big.length/4,'most big holdings ('+(big.length-out.length)+' of '+big.length+') have stone roads by them; not '+out.map(h=>h.name+' ('+h.kind+')').join(', '))}
  // ---- the shoulder: across the line, road speed within its full width, blended to the land's over the shoulder, the land's
  // beyond; as the field reads it, a ROAD_BAND.cell px square at a time (from its middle: the most of every road's weight there)
  {let n=0,mid=0,full=0,off=0;const bad=[],pts=[],cs=RB.cell;for(const [x,y,px,py] of R)for(const sg of [-1,1])for(let o=0;o<=26;o+=1.5){const X=x+px*o*sg,Y=y+py*o*sg;if(land(X,Y))pts.push([X,Y])}
   const was=bare(()=>pts.map(([X,Y])=>t.speedAt(X,Y)));
-  const weight=(x,y)=>{let w=0;for(let k=0,j=0;k<S.length;k+=5,j++){if(E[j])continue;const [f,sh]=S[k+4]&1?RB.great:RB.track,a=S[k],b=S[k+1],vx=S[k+2]-a,vy=S[k+3]-b,L=vx*vx+vy*vy,u=L?Math.max(0,Math.min(1,((x-a)*vx+(y-b)*vy)/L)):0,d=Math.hypot(x-a-vx*u,y-b-vy*u);
-   if(d<f+sh)w=Math.max(w,d<=f?63:Math.round(63*(f+sh-d)/sh))}return w};
-  pts.forEach(([X,Y],i)=>{const cx=(Math.floor(X/cs)+.5)*cs,cy=(Math.floor(Y/cs)+.5)*cs;if(near(cx,cy).est<RB.track[0]+RB.track[1]+2)return;const w=weight(cx,cy),v=t.speedAt(X,Y),l=was[i];n++;
-   const want=w===63?RB.speed:w?Math.max(l,l+(RB.speed-l)*w/63):l;if(w===63)full++;else if(!w)off++;else if(want>l&&want<RB.speed)mid++;
+  pts.forEach(([X,Y],i)=>{const cx=(Math.floor(X/cs)+.5)*cs,cy=(Math.floor(Y/cs)+.5)*cs;if(near(cx,cy).est<RB.track[0]+RB.track[1]+2)return;const [w,m]=wm(cx,cy),sp=MS[m],v=t.speedAt(X,Y),l=was[i];n++;
+   const want=w===63?sp:w?Math.max(l,l+(sp-l)*w/63):l;if(w===63)full++;else if(!w)off++;else if(want>l&&want<sp)mid++;
    if(Math.abs(v-want)>1e-9)bad.push(near(X,Y).road.toFixed(1)+' px: '+v.toFixed(3)+' for '+want.toFixed(3)+' (land '+l.toFixed(3)+')')});
-  ok(n>500&&mid>100&&full>100&&off>100&&!bad.length,'across the line ('+n+' points): road speed within '+RB.great[0]+' px of a great road\'s line ('+RB.track[0]+' of a track\'s: '+full+' points), the land\'s past the shoulder '+RB.great[1]+' px more ('+off+'), between them over it ('+mid+'), in '+cs+' px squares'+(bad.length?': '+bad.slice(0,4).join('; '):''))}
+  ok(n>500&&mid>100&&full>100&&off>100&&!bad.length,'across the line ('+n+' points): its material\'s speed within '+RB.great[0]+' px of a great road\'s line ('+RB.track[0]+' of a track\'s: '+full+' points), the land\'s past the shoulder '+RB.great[1]+' px more ('+off+'), between them over it ('+mid+'), in '+cs+' px squares'+(bad.length?': '+bad.slice(0,4).join('; '):''))}
  // ---- far off, the land's; water never passable
  {let n=0;const bad=[];const pts=[];for(let i=0;i<3000;i++){const x=(i*7919%(t.MW*TL)),y=(i*104729%(t.MH*TL));pts.push([x,y])}
   const was=bare(()=>pts.map(([x,y])=>[t.speedAt(x,y),t.speedAt(x,y,'human'),t.speedAt(x,y,'orc'),t.regionAt(x,y).name]));
@@ -48,11 +60,11 @@ Kit.suite(({ok,info})=>{
   const ww=bare(()=>wp.map(([x,y])=>[t.speedAt(x,y),t.speedAt(x,y,'human')])),dry=wp.filter(([x,y],i)=>t.speedAt(x,y)!==ww[i][0]||t.speedAt(x,y,'human')!==ww[i][1]||t.regionAt(x,y).road).map(([x,y])=>Math.floor(x/TL)+','+Math.floor(y/TL));
   ok(wp.length>50&&!dry.length,'water within a road\'s band ('+wp.length+' points by bridges and shores): the water\'s own speed, waded or swum ('+[...new Set(ww.map(v=>v[0].toFixed(2)))].slice(0,4).join(', ')+'), never the road\'s, never named the road'+(dry.length?': '+dry.slice(0,5).join(' '):''))}
  // ---- in the swamp (the owner's shot: "Swamp" read on the road): on the drawn line where the tile is swamp, its way's speed
- {const sw=R.concat(T2).filter(([x,y])=>t.climAt(x,y)==='swamp'),was=bare(()=>sw.map(([x,y])=>t.speedAt(x,y))),now=sw.map(([x,y])=>t.speedAt(x,y)),want=sw.map(([x,y])=>near(x,y).est<1?RB.trackSpeed:RB.speed);
+ {const sw=R.concat(T2).filter(([x,y])=>t.climAt(x,y)==='swamp'),was=bare(()=>sw.map(([x,y])=>t.speedAt(x,y))),now=sw.map(([x,y])=>t.speedAt(x,y)),want=sw.map(([x,y])=>near(x,y).est<1?MS[0]:MS[wm(x,y)[1]]);
   ok(sw.length>=4&&now.every((v,i)=>v===want[i])&&was.every(v=>v<=t.CLIMMUL.swamp),'on the drawn line through the swamp, where the tile is swamp ('+sw.length+' points): its way\'s speed ('+[...new Set(now)].join(', ')+'), by the tiles alone '+[...new Set(was)].join(', ')+'; regionAt '+[...new Set(sw.map(([x,y])=>t.regionAt(x,y).name))].join(', '))}
  // ---- an estate's track: a little slower than a road, its own name
  {const now=T2.map(([x,y])=>t.speedAt(x,y)),hum=T2.map(([x,y])=>t.speedAt(x,y,'human')),nm=T2.filter(([x,y])=>{const r=t.regionAt(x,y);return r.road===2&&r.name===t.TRACK_NAMES[r.c]}).length;
-  ok(T2.length>=20&&now.every(v=>v===RB.trackSpeed)&&hum.every(v=>Math.abs(v-RB.trackSpeed*RB.human)<1e-9)&&RB.trackSpeed<RB.speed,'on the drawn line of an estate\'s track ('+T2.length+' points): '+RB.trackSpeed+' (humans '+(RB.trackSpeed*RB.human).toFixed(3)+'), a little slower than a road\'s '+RB.speed);
+  ok(T2.length>=20&&now.every(v=>v===MS[0])&&hum.every(v=>Math.abs(v-MS[0]*RB.human)<1e-9)&&MS[0]<MS[1],'on the drawn line of an estate\'s track ('+T2.length+' points): '+MS[0]+' (humans '+(MS[0]*RB.human).toFixed(3)+'), a little slower than a dirt track\'s '+MS[1]);
   ok(nm===T2.length,'and regionAt calls it a track (Track, Swamp track…: '+nm+' of '+T2.length+')')}
  // ---- by road: two holdings with a road between, the straight line over swamp
  const pairs=[];for(const r of t.WM.roads){if(!r.a||!r.b||r.est)continue;const h1=t.townBy(r.a),h2=t.townBy(r.b);if(!h1||!h2)continue;const d=Math.hypot(h1.x-h2.x,h1.y-h2.y);if(d<15*TL||d>45*TL)continue;
@@ -104,8 +116,8 @@ Kit.suite(({ok,info})=>{
  {const b0=t.RoadBand.bytes(),v0=t.WAYV;t.tracksUp(t.WM);const ups=T2.map(([x,y])=>t.speedAt(x,y)),b1=t.RoadBand.bytes();for(const h of t.TOWNS)if(h.lots)t.Layout.of(h).tracks(true);t.tracksDone();
   // (laid again all at once they may differ by a track from the first laying, town by town as each was placed (127 and 126 on
   // the classic world, 2026-11-17): the band is the ways' as they now are, the points on a track laid again back at its speed)
-  const back=T2.map(([x,y])=>t.speedAt(x,y)===RB.trackSpeed),b2=t.RoadBand.bytes(),n=t.WM.roads.filter(r=>r.est).length,nb=back.filter(Boolean).length;t.RoadBand.build();
-  ok(t.WAYV!==v0&&ups.every(v=>v<RB.trackSpeed)&&b1<b0&&nb>=T2.length*.9&&b2>b1&&t.RoadBand.bytes()===b2,'the estates\' tracks taken up (lots.js tracksUp): the band made again without them (at most '+Math.max(...ups).toFixed(2)+' where they ran, '+b1+' bytes); laid again, with them ('+b2+' bytes, '+n+' tracks; '+nb+' of '+T2.length+' points on them back at '+RB.trackSpeed+'), the band the ways\' as they now are');
+  const back=T2.map(([x,y])=>t.speedAt(x,y)===MS[0]),b2=t.RoadBand.bytes(),n=t.WM.roads.filter(r=>r.est).length,nb=back.filter(Boolean).length;t.RoadBand.build();
+  ok(t.WAYV!==v0&&ups.every(v=>v<MS[0])&&b1<b0&&nb>=T2.length*.9&&b2>b1&&t.RoadBand.bytes()===b2,'the estates\' tracks taken up (lots.js tracksUp): the band made again without them (at most '+Math.max(...ups).toFixed(2)+' where they ran, '+b1+' bytes); laid again, with them ('+b2+' bytes, '+n+' tracks; '+nb+' of '+T2.length+' points on them back at '+MS[0]+'), the band the ways\' as they now are');
   info('the tracks laid again '+(b2===b0?'as first laid':'differ from the first laying: '+b0+' bytes then, '+b2+' now'))}
  // ---- by-road mode is yours: saved with you and back on a load; off, nothing of it in the save (a new hero's is off)
  {Kit.clear();Kit.world({encCool:99});G.mode='world';t.setByRoad(true);t.saveGame(true,'quick');const sv=JSON.parse(localStorage.getItem(t.slotKey('quick')));t.setByRoad(false);t.loadGame('quick');const back=P.byRoad===true;t.updateHUD(true);const shown=pill();

@@ -14,7 +14,7 @@ const wsm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 /* the plan's ways, made once (P.ways): every river and brook a curve: its points (x, y, game px), each point's half-width hw (game
    px), its surface's level lv and its depth dp (levels, down the middle); the segments SA (ax, ay, bx, by, ha, hb: game px) and
    each one's first point SP; the roads' segments RA (as SA, from P.segs) with their kind and how far along their line each starts
-   (RL); mouth: the river tiles beside the sea or a lake (their water as the shore has it) */
+   (RL), and each one's material (RM: world/roadband.js ROAD_MATS) and how paved it is (RP, 0-1: RoadBand.pave) at its middle; mouth: the river tiles beside the sea or a lake (their water as the shore has it) */
 /* (whether river tile i is drawn as a wide river's water: two tiles wide or more, or one tile wide beside one that is: a stream run
    along a wide river was drawn as a band of its own beside it, a sliver of land between, as if two rivers (the owner, 2026-12-11:
    "Recheck weird rivers draw on the map"); now one channel) */
@@ -66,10 +66,10 @@ function waysOf(P){if(P.ways)return P.ways;
   // (the roads: the plan's segments, a road's or a track's half-width; along: from the first of a run of joined segments)
   // (the plan's lines (P.segs) joined into runs and their corners rounded as the lab's road bends (its filleted arcs): cut bend times
   //  more, Chaikin's way, the ends kept; then a segment between each two points)
-  const S0=P.segs,n0=S0.length/5,SX=[],RW=WORLD_WAYS.road.hw;
+  const S0=P.segs,n0=S0.length/5,SX=[],SE=[],RW=WORLD_WAYS.road.hw;
   for(let k0=0;k0<n0;){let k1=k0;while(k1+1<n0&&S0[(k1+1)*5]===S0[k1*5+2]&&S0[(k1+1)*5+1]===S0[k1*5+3])k1++;let p=[[S0[k0*5],S0[k0*5+1]]];for(let k=k0;k<=k1;k++)p.push([S0[k*5+2],S0[k*5+3]]);
     for(let it=0;it<WORLD_WAYS.road.bend&&p.length>2;it++){const o=[p[0]];for(let k=0;k+1<p.length;k++){const a=p[k],b=p[k+1];o.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75])}o.push(p[p.length-1]);p=o}
-    const kd=S0[k0*5+4];for(let k=0;k+1<p.length;k++)SX.push(p[k][0],p[k][1],p[k+1][0],p[k+1][1],kd);k0=k1+1}
+    const kd=S0[k0*5+4],e=P.segEst?P.segEst[k0]:0;for(let k=0;k+1<p.length;k++){SX.push(p[k][0],p[k][1],p[k+1][0],p[k+1][1],kd);SE.push(e)}k0=k1+1}
   /* (each bridge along its road, the lab's (a true rectangle): its axis its road's own line across the water, its crossing's (the owner,
      2026-11-15: "make sure the bridge just align with the road, no need to always diagonal"; it was turned toward the road's way in
      and out further back), as long as the water plus over each side; the road joined to its two ends by a short piece each. BRG: {c, mx, my (its middle), ux, uy (along it), L (long), hw (half wide), dk (its
@@ -106,9 +106,10 @@ function waysOf(P){if(P.ways)return P.ways;
     {const W=wetSpan(mx,my,ux,uy,al/2);if(W){const l=Math.max(BW.least,W[1]-W[0]+BW.over*2);if(l<L){const m=(W[0]+W[1])/2;mx+=ux*m;my+=uy*m;L=l}}}
     BRG.push({c,mx,my,ux,uy,L,hw,dk:bridgeDeck(c),stone:!!c.stone,diag,ex,ey,fx,fy,al,ax,ay});
     // (its road to its ends and on under it, cut away where water is drawn (bridgeOpen): never a gap in it where its picture is shorter)
-    {const x1=mx-ux*L/2,y1=my-uy*L/2,x2=mx+ux*L/2,y2=my+uy*L/2;SX.push(ex,ey,x1,y1,1,x1,y1,x2,y2,1,x2,y2,fx,fy,1)}}
-  const S=SX,nR=S.length/5,RA=new Float32Array(nR*6),RK=new Uint8Array(nR),RL=new Float32Array(nR);
-  for(let k=0;k<nR;k++){const o=k*5,kd=S[o+4],road=kd<2?kd:(kd-2)&1,hw=RW[road]*WAY_LP;RK[k]=road;RA.set([S[o],S[o+1],S[o+2],S[o+3],hw,hw],k*6);
+    {const x1=mx-ux*L/2,y1=my-uy*L/2,x2=mx+ux*L/2,y2=my+uy*L/2;SX.push(ex,ey,x1,y1,1,x1,y1,x2,y2,1,x2,y2,fx,fy,1);SE.push(0,0,0)}}
+  const S=SX,nR=S.length/5,RA=new Float32Array(nR*6),RK=new Uint8Array(nR),RL=new Float32Array(nR),RM=new Uint8Array(nR),RP=new Float32Array(nR);
+  for(let k=0;k<nR;k++){const o=k*5,kd=S[o+4],road=kd<2?kd:(kd-2)&1,hw=RW[road]*WAY_LP,mx=(S[o]+S[o+2])/2,my=(S[o+1]+S[o+3])/2;RK[k]=road;RA.set([S[o],S[o+1],S[o+2],S[o+3],hw,hw],k*6);
+    RP[k]=SE[k]?0:RoadBand.pave(mx,my);RM[k]=RoadBand.matOf(road,SE[k],mx,my,RP[k]);
     RL[k]=k&&S[o]===S[o-3]&&S[o+1]===S[o-2]?RL[k-1]+Math.hypot(S[o-3]-S[o-5],S[o-2]-S[o-4]):0}
   // (the land a river's, a ford's or a road's tile shows beside its way: its neighbours' (the woods' floor only where most are woods))
   const land=new Uint8Array(N);for(let i=0;i<N;i++){const t=tiles[i];land[i]=t;if(t!==T_WATER&&t!==T_FORD&&t!==T_ROAD)continue;const x=i%MW,y=(i-x)/MW,n={};let best=T_OPEN,bn=0;
@@ -159,7 +160,7 @@ function waysOf(P){if(P.ways)return P.ways;
       const o=j*6,ax=RA[o],ay=RA[o+1],dx=RA[o+2]-ax,dy=RA[o+3]-ay,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l2));if(Math.hypot(x-ax-dx*t,y-ay-dy*t)<RA[o+4])return true}return false};
     for(let k=0;k<nR;k++){const o=k*6;for(const e of [0,2]){const x=RA[o+e],y=RA[o+e+1];if(deg.get(kk(x,y))!==1)continue;const R=WORLD_WAYS.bridge.reach+10;if(BRG.some(b=>{const dx=x-b.mx,dy=y-b.my;return dx*dx+dy*dy<(b.L/2+R)*(b.L/2+R)}))continue;if(meets(k,x,y))continue;EN.push(x,y)}}}
 
-  return P.ways={bridges:BRG,fords:FO,ends:Float32Array.from(EN),RZ,RB,land,X:Float32Array.from(X),Y:Float32Array.from(Y),HW:Float32Array.from(HW),LV:Float32Array.from(LL),DP:Float32Array.from(DP),SP:Int32Array.from(SP),SA:Float32Array.from(SA),RA,RK,RL,mouth}}
+  return P.ways={bridges:BRG,fords:FO,ends:Float32Array.from(EN),RZ,RB,land,X:Float32Array.from(X),Y:Float32Array.from(Y),HW:Float32Array.from(HW),LV:Float32Array.from(LL),DP:Float32Array.from(DP),SP:Int32Array.from(SP),SA:Float32Array.from(SA),RA,RK,RL,RM,RP,mouth}}
 
 /* the nearest of a set of segments (A: ax, ay, bx, by, ha, hb, game px) to every px of a window (x0, y0, w x h, in px sc a game px),
    within reach px past its edge: S how far past its edge (px; < 0 within it), Q the segment (-1 none), T how far along it (0-1) */
@@ -198,12 +199,22 @@ const WAY_COL={pack:[[176,148,104],[168,140,98]],groove:[118,94,66],crown:[[150,
 /* a dirt road as it is worn (the lab's roadCol): sd its side of the middle (signed, px), hw its half-width there, t how far along
    (px), flat (no puddle on a slope), land the ground's colour (its tufts on the crown, the grass creeping in at its verge): two
    wheel tracks wandering a little, a dark groove down each, the crown between them, loose ground and gravel outside them, puddles
-   in the tracks where it is flat. k: px a lab px */
-function wayRoad(fx,fy,sd,hw,t,flat,land,k){const RR=WORLD_WAYS.road,C=WAY_COL,a=Math.abs(sd);let c;
+   puddles in the tracks where it is flat. k: px a lab px. mat: its material (world/roadband.js ROAD_MATS: 0 worn, 1 dirt, 2 gravel,
+   3 stone), pv how paved (0-1, RoadBand.pave; WORLD_WAYS.road.pave): a stone road's setts in rows along it, staggered, mortar
+   between, a kerb of long stones down each side, a sett gone here and there; where the paving gives out (pv under 1) only some of
+   its setts, the way's own ground between; a gravel road's crown and sides strewn with gravel in clumps (WAY_PAVED: 1 when the px
+   is a sett or a kerb, so the land is not laid over it in patches: tileatlas.js) */
+let WAY_PAVED=0;
+function wayRoad(fx,fy,sd,hw,t,flat,land,k,mat=1,pv=0){const RR=WORLD_WAYS.road,C=WAY_COL,a=Math.abs(sd);let c;WAY_PAVED=0;
+  if(pv>0&&mat&&a<hw-.5*k){const PV=RR.pave,SL=PV.sett[0]*k,SW=PV.sett[1]*k,mw=Math.min(.8,SW*.3);
+    if(a>=hw-PV.kerb*k){const KL=SL*2,q=Math.floor(t/KL);if(hs(q,sd>0?1:0,551)<pv){c=tmul(C.stone[1],q&1?.95:1.04);if(t%KL<mw)c=tmul(c,PV.mortar);WAY_PAVED=1;return c}}
+    else{const vv=sd+hw,row=Math.floor(vv/SW),o=(row&1)*SL/2,q=Math.floor((t+o)/SL);
+      if(hs(q,row,552)<pv&&hs(q,row,553)>=PV.gone){c=tmul(C.sett[Math.floor(hs(q,row,554)*2.99)],1-PV.vary/2+PV.vary*hs(q,row,555));if((t+o)%SL<mw||vv%SW<mw)c=tmul(c,PV.mortar);WAY_PAVED=1;return c}}}
   // (no wheel ruts painted (the owner: "the road should not have that cart tracks, since we also have a cart tracks generated": the
   //  bands' own tracks, world/tracks.js): its packed crown worn in patches, loose at its sides)
   if(a<hw*.72){c=C.crown[wnoise2(fx/5,fy/5,523)>.5?0:1];const p=wnoise2(fx/(6*k),fy/(6*k),522);if(p>.6)c=C.pack[p>.72?0:1];if(flat&&wnoise2(fx/4,fy/4,524)>.6)c=tmix(c,land,.6)}
   else{c=C.loose[Math.floor(wnoise2(fx/3,fy/3,525)*2.99)];if(hs(fx,fy,526)<RR.gravel)c=C.gravel[Math.floor(hs(fx,fy,527)*3)]}
+  if(mat===2&&wnoise2(fx/(2*k),fy/(2*k),556)<RR.pave.grit)c=C.gravel[Math.floor(hs(fx,fy,557)*2.99)];
   if(flat&&a<hw*.72){const p=wnoise2(fx/14/k,fy/14/k,528)*.6+wnoise2(fx/5/k,fy/5/k,529)*.4;if(p>RR.puddle){c=p-RR.puddle<.02?C.soil:tmix(tmix(C.puddle,C.soil,.4),C.sky,hs(fx>>1,fy,530)<.15?.45:.1)}}
   // (the verge: the grass creeping in, dithered, the trodden soil inside it)
   const v=Math.abs(sd)-(hw-3.5*k);if(v>0){if(hs(fx,fy,531)<v/(3.5*k)*.9+(wnoise2(fx/3,fy/3,532)-.5)*.5)c=land;else if(v<1.2*k)c=tmix(c,C.soil,.5)}

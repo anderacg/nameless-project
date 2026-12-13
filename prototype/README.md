@@ -172,7 +172,7 @@ js/world/             the campaign map and everything on it
                         each leg's tiles straightened (waySmooth, wayStraight: WAY_SMOOTH; no staircase, still round
                         woods, water and off-road ground where that is cheaper; tests/straightways.js)
   roadband.js           the road's band: a road's speed follows the road as drawn (gfx/worldart.js artRoadSegs), not its tiles;
-                        blended to the land's over its shoulder; an estate's track a little slower (ROAD_BAND, RoadBand; read by
+                        blended to the land's over its shoulder; its speed by its material, worn, dirt, gravel or stone (ROAD_BAND, ROAD_MATS, RoadBand; read by
                         map.js speedAt and regionAt; loads after gfx/worldart.js)
   weather.js            the weather (Weather): the map's regions, each its climate's weather in fronts of some hours (the
                         Systems hour 'weather', the stream 'weather'; saved), read by ambWeather, speedAt and visMulAt
@@ -930,8 +930,15 @@ hero's: it is kept in her `P.sp`, on her scale (`maxSP`; when that grows, by a l
   `tests/touch.js`, `tests/clicks.js`.
 - **The road's band** (`world/roadband.js`; the owner, 2026-10-23: "my character stands on the road but the game still reads it as
   swamp"): a road's speed follows the road as drawn, not its tiles (a staircase on a diagonal). Within `ROAD_BAND.great[0]` (10) px
-  of a great road's line (`track[0]` 8 of a track's) road speed 1.3 (humans ×1.1), blended to the land's over 6 px more, the land's
-  beyond; an estate's track 1.15 (`trackSpeed`). Water and peaks stay closed, a ford keeps its pace, a road's own tile its road's.
+  of a great road's line (`track[0]` 8 of a track's) its material's speed (humans ×1.1), blended to the land's over 6 px more, the
+  land's beyond. Water and peaks stay closed, a ford keeps its pace, a road's own tile with no band on it 1.1 (`ROAD_BAND.speed`).
+- **Road materials** (`ROAD_MATS` in `world/roadband.js`; the owner, 2026-12-13: "the more good material road the more speed
+  bonus ... most big holding gonna have a better road like stones"): worst to best, an estate's worn track 1.05, a dirt track 1.1,
+  a gravel great road 1.2, a stone road 1.3. Every way but an estate's is stone within `pave` tiles of a city (24), a town (14) or
+  a castle (10), the stone giving out over the last `fade` (4) tiles. Each segment's material at its middle (`RoadBand.matOf`,
+  gfx/worldart.js `P.segMat`); the band's byte carries it (material × 64 + how far in); `regionAt` calls a stone one Stone road
+  (`PAVED_NAMES`). Drawn by gfx/worldways.js `wayRoad` (`WORLD_WAYS.road.pave`): setts in staggered rows with a kerb of long
+  stones, only some of them where the paving gives out; gravel strewn in clumps over a great road. Tests: `tests/roadband.js`.
   The same for everyone who moves by `speedAt` (you, lords, bands, patrols, caravans, refugees, beasts); not rough ground for riders
   (`roughFor`); `regionAt` names the road (Road, Causeway…, Track) there, `regionAt(x, y, true)` the tile's own. A byte per 4 px
   square, kept only for the tiles a band reaches (about 430 KB on the classic world), made again when the ways change (`WAYV`).
