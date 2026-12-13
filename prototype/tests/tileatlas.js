@@ -78,6 +78,18 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,TA=t.TILE_ATLAS,WA=t.WorldArt,A=t.ATLAS;
  {let at=null;for(let y=HY+40;y<HY+hh-40&&!at;y+=3)for(let x=HX+20;x<HX+hw-20&&!at;x+=3){const L=t.liftAt(x,y);if(c.wet[(y-HY)*hw+x-HX])continue;if(t.frontRise(x,y,L)>t.LIFT_FRONT.shallow){const p=t.liftPlan(x,y,L);if(p&&p.runs.length)at={x,y,L,n:p.runs.length/3}}}
   ok(at&&at.L===c.lift[(at.y-HY)*hw+at.x-HX]/c.fr,'the ground\'s lift read from its record (liftAt)');
   ok(!!at,'a man behind a terrace\'s rise is covered by the ground in front ('+(at?at.n+' runs at '+at.x+','+at.y:'none found')+')')}
+ // (a brook a road crosses with no bridge: the road over it, not its water over the road (the owner, 2026-12-13: "Can you fix a small
+ //  streams above the road as well?"): dry at the crossing, the brook's water beside the road)
+ {const Y=t.waysOf(WA.plan),SA=Y.SA,RA=Y.RA,BB=t.WORLD_WAYS.bridge.brook,bmax=t.WORLD_WAYS.river.brook[1]*t.WAY_LP+.01,C=t.CHUNK,got=[];
+  for(let k=0;k<RA.length/6&&got.length<3;k++){const a=k*6,ax=RA[a],ay=RA[a+1],dx=RA[a+2]-ax,dy=RA[a+3]-ay;
+   for(let q=0;q<SA.length/6;q++){const p=q*6;if(Math.max(SA[p+4],SA[p+5])>bmax)continue;const cx=SA[p],cy=SA[p+1],ex=SA[p+2]-cx,ey=SA[p+3]-cy,den=dx*ey-dy*ex;if(Math.abs(den)<1e-6)continue;
+    const u=((cx-ax)*ey-(cy-ay)*ex)/den,v=((cx-ax)*dy-(cy-ay)*dx)/den;if(u<0||u>1||v<0||v>1)continue;const x=Math.round(ax+dx*u),y=Math.round(ay+dy*u),tx=x>>4,ty=y>>4,i=ty*MW+tx;
+    if(K[i]===t.T_WATER||K[i]===t.T_FORD||(t.WM.river[i]&3)||Y.bridges.some(b=>Math.hypot(b.mx-x,b.my-y)<b.L)||x%C<24||y%C<24||x%C>C-24||y%C>C-24)continue;
+    const L=Math.hypot(ex,ey)||1,o=RA[a+4]+4,bx=Math.round(x+ex/L*o/Math.abs((ex*dy-ey*dx)/(L*Math.hypot(dx,dy)||1))),by=Math.round(y+ey/L*o/Math.abs((ex*dy-ey*dx)/(L*Math.hypot(dx,dy)||1)));
+    if(Math.floor(bx/C)!==Math.floor(x/C)||Math.floor(by/C)!==Math.floor(y/C))continue;got.push({x,y,bx,by,m:Y.RM[k]});break}}
+  const res=got.map(g=>{const c=[Math.floor(g.x/C),Math.floor(g.y/C)],R=paint(c).j.rec,[X0,Y0,w0]=WA.rect(c[0],c[1]),wet=(x,y)=>R.wet[(y-Y0)*w0+x-X0];return {...g,on:wet(g.x,g.y),by:wet(g.bx,g.by)}});
+  ok(res.length>0&&res.every(g=>!g.on),'a road over every brook it crosses with no bridge (none of its water at the crossing: '+res.map(g=>g.x+','+g.y+' '+t.ROAD_MATS.names[g.m]+(g.on?' wet':' dry')).join('; ')+')');
+  info('the brook beside the road at those crossings: '+res.map(g=>g.by?'water':'land').join(', '))}
  {WA.invalidate();t.fitScreen();t.P.x=HX+hw/2;t.P.y=HY+hh/2;G.cam.x=t.P.x-t.VW/2;G.cam.y=t.P.y-t.VH/2;for(let i=0;i<400;i++){t.drawWorld();WA.step(200);if(i>8&&!WA.jobs.size&&!WA.queue.length)break}
   const t0=performance.now();for(let i=0;i<30;i++)t.drawWorld();WA.invalidate();
   info('a frame on the map over the hills: '+((performance.now()-t0)/30).toFixed(1)+' ms')}});
