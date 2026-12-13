@@ -175,8 +175,14 @@ class DefenceArt{
     g.putImageData(o,0,0)})}
   static dress(D,I,N,env){const X=SETTLE_ART.dress[env];if(!X)return;const F=I.F,fc=i=>I.fi[i]>=0&&D[i*4+3]?F[I.fi[i]]:null,set=(i,c)=>{D[i*4]=c[0];D[i*4+1]=c[1];D[i*4+2]=c[2]},
       R=X.ramp.map(rgbOf),tone=(i,k)=>R[Math.min(R.length-1,Math.min(1,I.b[i])+k)],on=new Uint8Array(N*N),skip=f=>X.skip.includes(f.mat);
-    for(let i=0;i<N*N;i++){const f=fc(i);if(!f||skip(f))continue;const x=i%N,y=(i/N)|0,c=f.cls==='top'||f.cls==='roof'?X.top:f.cls==='floor'?X.floor:null;
+    const TF=X.turf&&X.turf.ramp.map(rgbOf);
+    for(let i=0;i<N*N;i++){const f=fc(i);if(!f||skip(f))continue;const x=i%N,y=(i/N)|0;
+      if(TF&&f.mat==='moss'){set(i,TF[Math.min(TF.length-1,Math.min(1,I.b[i])+(hs(x>>1,y>>1,43)<X.turf.mottle?1:0)+(f.cls==='wall'?2:0))]);on[i]=1;continue}
+      const c=f.cls==='top'||f.cls==='roof'?X.top:f.cls==='floor'?X.floor:null;
       if(c&&hs(Math.floor(x/c.block),Math.floor(y/c.block),31)<c.share){set(i,tone(i,c.deep||0));on[i]=1}}
+    // (the outline's px by turf, a shade of it (engine/model.js shades each from what it borders): the turf's deep tones too)
+    if(TF)for(let i=0;i<N*N;i++){if(I.fi[i]>=0||!D[i*4+3])continue;const x=i%N,mo=[i-1,i+1,i-N,i+N].some(j=>j>=0&&j<N*N&&Math.abs(j%N-x)<=1&&(F[I.fi[j]]||{}).mat==='moss');
+      if(mo&&D[i*4+1]>D[i*4]+4&&D[i*4+1]>D[i*4+2]+30)set(i,TF[(D[i*4]+D[i*4+1]+D[i*4+2])/3>90?2:3])}
     for(let i=N;i<N*N;i++){const f=fc(i);if(!f||f.cls!=='wall'||skip(f))continue;const x=i%N,z=I.z[i];
       if(X.lip&&on[i-N]&&!on[i]&&hs(x,1,37)<X.lip){set(i,tone(i,1));continue}
       const P=X.foot;if(!P)continue;const t=x/P.blk,a=Math.floor(t),e=t-a,s=e*e*(3-2*e),h=P.lo+(P.hi-P.lo)*(hs(a,2,41)*(1-s)+hs(a+1,2,41)*s);if(z>=h)continue;
