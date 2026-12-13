@@ -24,6 +24,8 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
  ok(px(14,8)[0]===255&&px(26,28)[0]===255&&px(10,8)[3]===0&&px(14,32)[3]===0,'drawn again onto a sheet: at the foot, twice the size');
  tp.begin(0,0);g.scale(.5,.5);const Mx=g.getTransform();ok(Math.abs(Mx.a-.5*t.WORLD3D.fine)<1e-9,'asked its scale, it answers as the sheet will draw it ('+Mx.a+'), so a figure picks its full picture, not a shrunk one');
  g.setTransform(Mx);g.drawImage(img,0,0);ok(Math.abs(tp.ops[0][2][0]-.5)<1e-9,'that scale set back whole: the same drawing ('+tp.ops[0][2][0]+')');
+ tp.begin(30,40);g.translate(5,6);const Ms=g.getTransform();ok(Math.abs(Ms.e-5*t.WORLD3D.fine)<1e-9&&Math.abs(Ms.f-6*t.WORLD3D.fine)<1e-9,'its transform the screen\'s, from the view\'s corner, not the foot ('+Ms.e+','+Ms.f+')');
+ const an=t.Tape.anchor;ok(String(an('fillText',['a',5,6]))==='5,6'&&String(an('fillRect',[0,0,10,4]))==='5,2'&&String(an('drawImage',[img,10,10]))==='14,16'&&an('fill',[])===null,'a call\'s point: a letter\'s anchor, a box\'s and a picture\'s middle; none for a fill');
  // a building's faces as its picture paints them; its entry names its lot
  const town=t.TOWNS.find(z=>z.lots&&z.lots.some(l=>l.st!=='building')),lot=town.lots.find(l=>l.st!=='building');
  const m=t.lotModel(town,lot,2),F=m.px.F.filter(f=>!f.ghost&&f.P&&f.P.length>=3);let good=0;

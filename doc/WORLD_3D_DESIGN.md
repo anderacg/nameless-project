@@ -2,7 +2,7 @@
 
 The owner, 2026-12-13, after the Ashford 3D demo (`ashford-3d-latest/`): "Now I want this to apply into the real game can you create just a small map with all features available?" Their choices: a 3D view of a small map, played for real (travel, towns, parties, fights), with every holding kind, the wilds and their sites, fights, and quests and trade.
 
-**Status:** stage 1 built (2026-12-13). `prototype/js/gfx/world3d.js`, Three.js in `prototype/vendor/three/`.
+**Status:** stage 1 built (2026-12-13). Stage 2 under way (2026-12-13; the owner: "Now apply this 3d to all. I mean apply 3d to all remaining"): the fog, the night, the weather, the ground's life, and names and marks at any angle are built (§4). `prototype/js/gfx/world3d.js`, Three.js in `prototype/vendor/three/`.
 
 ## 1. How to play it
 
@@ -11,7 +11,7 @@ Open `Ashmark.html?view=3d`. A new game starts at once in the small world below 
 - **It opens turned and tilted** (`WORLD3D.start`), so it reads as 3D at once. The owner, 2026-12-13, on a phone: "I cant see 3d why?" Facing north at its own pitch it matches the 2D map exactly, and a phone had no way to turn it.
 - **Phone:** twist two fingers to turn, slide two fingers up or down to tilt. The pinch still zooms.
 - **Keys:** `[` and `]` turn, `;` and `'` tilt, Home faces north. With a mouse, drag with the middle button.
-- **Names:** a view let go near north at its own pitch snaps there, and the names and marks show again.
+- **Names and marks** show at any angle, each at its place in 3D (`World3D.over`). A view let go near north at its own pitch still snaps there.
 - **A hint** says how to turn it on the first frame. If WebGL or the library fails, a line says so and the map is drawn in 2D.
 - **Remembered:** `?view=3d` is kept (`ashmark.view3d`), so the game opened from its home-screen icon draws in 3D too, but only `?view=3d` itself starts the small world. `?view=2d` forgets it.
 - Pinch, zoom stops, a drag, a tap or a click work as they always do. A tap lands where the ray from the camera meets the ground.
@@ -56,10 +56,12 @@ The game's 2D pictures (people, sites, walls, flags) are drawn for a camera faci
 | `View3D` | The WebGL canvas `#world3d`, placed under the map's canvas at the same size and transform. The camera follows `MapCam.mid`. Sky and ground light and a sun with shadows. Night from `darkness()`: the light dims and windows glow. `at(p)` casts a ray onto the ground for taps. |
 | `Ground3D` | Each painted chunk of the land (`WorldArt` chunks, the finer picture when there is one) is a plane. Its trees, bushes and stones (`rec.props`, not the ones baked into the picture) are one mesh of pictures stood on their feet. The painter is kept at its work by drawing its view onto a 1 px canvas, with the view widened by the margin. Land never seen is hidden. |
 | `Lots3D` | Each holding's building is its own model at the finer detail (`lotModel(t,l,2)`). Its faces are laid in 3D and coloured texel by texel as the model's picture paints them (`PX.faceTexel`, new in `engine/model.js`). It is placed where the map puts its picture (`lotDrawBox`, `modelOffset`). It casts and takes shadows, and its windows light at night. At most `WORLD3D.lots` are built a frame. |
-| `Flat3D` | What lies flat (the realms' tint, tracks, the estates' fields and yards: the frame's `flat` pass) on one sheet a little wider than the view, laid just over the ground. It is made again when the view moves or after a short time. |
+| `Flat3D` | What lies flat, on one sheet a little wider than the view, laid just over the ground. The realms' tint, the tracks and the estates' fields and yards (the frame's `flat` pass) are kept and made again when the view moves or after a short time. Over them, every frame, the ground's life: the grass in the wind (`terrainEnts`), the water's glints and fish (`drawEnv` 0), the ripples and flyers' shadows (`ambientFlat`), at the scene's fine px. |
+| `Veil3D` | The fog of war (`drawWorldFog`) and the night (the frame's `night` pass: the light map, the fires' glow) drawn twice on two sheets over the view, once on black and once on mid grey, at half a px a game px. Everything these draw is the scene times M plus A, so the black sheet is A and the grey one M/2 + A. Every material then takes its colour times M plus A at the ground point under it (`View3D.veiled`; a standing picture at its foot). The lights stay at day: the night is the veil's, as in 2D. |
 | `Tape` | A 2D context that records instead of drawing. A map entry's drawing (each `WORLD_ENT`'s `f`) is recorded about its foot, with its box. A call put in a call's place (`render.js` `reduced`, `depth.js` `dbImage`) stays on the tape and is never replayed. Replaying it once sent the sheet's own `drawImage` back into the tape, which looped without end. Asked its transform, it answers at the sheet's scale (`WORLD3D.fine`), and it takes a transform set whole at that scale too. Figures pick their picture by how large they are drawn (`reduced`, `mapPic`). At 1 px a game px the hero took the half-size marching picture and stood as a blur (the owner, 2026-12-13: "why hero figure is like that?"). |
 | `Sheet3D` | The recorded pictures are packed in rows on a sheet at 2 fine px a game px, each stood on its foot. Two sheets: what stands (`st`), uploaded only when it changes, and what moves, every frame. |
-| `World3D` | Off unless asked for. Loads Three.js, starts the small world, and runs a frame in the map's place (`render.js` `frameDraw`). `MapCam.at` asks it for the point under a tap. |
+| `World3D` | Off unless asked for. Loads Three.js, starts the small world, and runs a frame in the map's place (`render.js` `frameDraw`). `MapCam.at` asks it for the point under a tap. The entries' names, tags, bars and lights are queued as in 2D (`TXTQ` and the others), the places' first. |
+| `World3D.over` | What the 2D map draws over its scene goes on the map's own canvas over the 3D view: the flyers, the marks on the men, the weather, the sky, the grid, then the ways, names and marks, then the minimap. Each pass is recorded on a tape in the screen's px. Each call is then drawn moved by as far as its point has moved from the 2D map to the 3D view (`View3D.P`, the camera's projection): a picture or a name stays upright at its place, a line is moved point by point, and a fill moves as far as the point before it. Facing north at the view's own pitch nothing moves (checked: 0 px). |
 
 **Hooks in other files:**
 - `render.js` `frameDraw` tries `World3D.frame()` before `drawWorld()`.
@@ -73,11 +75,11 @@ None of these change anything while the view is off: `worldprint -Seed 1` W1–W
 
 1. **Walls and towers as models.** Today they are recorded pictures stood up, so they look right facing north and flat when turned far. Build them from their `DefenceArt` specs as `Lots3D` does buildings.
 2. **The ground's heights.** The land is flat. Use the terrain's lift (`liftDraw`) for hills and the mountains.
-3. **Fog of war over the 3D map.** Today unseen chunks and buildings are hidden, and figures out of sight are not drawn. The remembered scene, the veil and the soft rim are not drawn yet.
-4. **Labels and marks at any angle.** They are drawn only when the view faces north at its own pitch; place them by projecting their points.
+3. **Fog of war over the 3D map.** Built (`Veil3D`): the dim of remembered land, the dark of land never seen and the soft rim. Figures out of sight are not drawn. The remembered scene (buildings as last seen) is not kept.
+4. **Labels and marks at any angle.** Built (`World3D.over`).
 5. **Fights on the map in 3D.** A fight on the map (`B.world`, `drawBattle`) is still drawn in 2D.
 6. **The town scene in 3D.** The walked town (`MapLayout`) is still 2D.
-7. **Night lights.** Windows glow, and torches and fires are recorded pictures; the light map (`LIGHTQ`, `NightMap`) is not cast on the 3D ground.
-8. **Weather and sky.** Clouds' shadows, smoke, snow, birds and the fog's veil are not drawn in 3D.
+7. **Night lights.** Built: the light map and the fires' glow are part of the veil, so they light the ground, the buildings and the figures. Windows glow too.
+8. **Weather and sky.** Built: the clouds' shadows, smoke, snow and the climate's air (`World3D.over`), the sky's haze and fall (`WeatherArt.drawMap`), the birds, leaves and gusts. The ground's life is on `Flat3D`.
 10. **Speed.** Measure on a phone. Keep chunk planes and lot meshes in a budget, merge the props of nearby chunks, and avoid making each sheet's quads again every frame.
 11. **A setting** in the game's options instead of the URL.
