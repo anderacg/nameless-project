@@ -832,6 +832,19 @@ function battleEnts(){
   else ents=[...B.obs.filter(inV),...B.units.filter(u=>u.hp>0&&inV(u)&&seenBy(0,u))];
   for(const h of B.horses||[])if(inV(h))ents.push(h);// (horses no one rides: battle/dismount.js)
   return ents.sort((a,b)=>(a.aloft?1:0)-(b.aloft?1:0)||a.y-b.y)}// (one on the wing over everyone: world/flight.js)
+const drawFieldEnt=o=>o.kind?drawObstacle(o):o.dk?drawProp(o):o.isHorse?o.draw():drawUnit(o);
+// (a fight on the map's figures, each drawn under the field's transform T, sorted by their feet on the map (y) for the overdraw or the
+//  3D view (world3d.js); wx, up: the foot's map x and how far up it is drawn, map px)
+function fightEnts(T){const w=B.world,E=battleEnts(),up=(x,y,on)=>(fieldLift(x,y)+on)/w.scale;
+  // (the fallen among them on the ground, under everyone standing (byLay): vfx.js corpseEnts)
+  // (a man up on a holding's wall-walk stands in front of the wall's picture under him, and the fallen lie up on it: battle/ringworks.js footOf, liftAt)
+  const R=B.works&&B.works.footOf?B.works:null,dy=o=>R&&R.footOf(o)||w.world(o).y;
+  const L=E.map(o=>({y:o.lifted?dy(o):w.world(o).y,wx:w.world(o).x,up:up(o.x,o.y,o.lifted?(o.z||0)*WORLD_BATTLE.sprite:0),own:!o.kind&&!o.dk&&o.team===0,id:o,f:()=>{ctx.setTransform(T);drawFieldEnt(o)}}));
+  // (each lying where he fell, up by its ground's lift as he stood; his blood apart, by its far edge, so the living standing in it are
+  //  drawn over it, the owner, 2026-11-18: "The blood is draw above characters")
+  for(const c of corpseEnts(camView())){const up_=(c.corpse.pool*CORPSE_POOL.top+CORPSE_POOL.pad)*WORLD_BATTLE.sprite,on=R?R.liftAt(c.x,c.y):0,at=f=>()=>{ctx.setTransform(T);ctx.translate(0,-fieldLift(c.x,c.y)-on);drawBody(ctx,c.corpse,c.q,c.k,f)},wx=w.world(c).x,u=up(c.x,c.y,on);
+    L.push({y:on?dy(c):w.world({x:c.x,y:c.y-up_}).y,wx,up:u,lay:0,nf:true,f:at(1)},{y:on?dy(c):w.world(c).y,wx,up:u,lay:1,nf:true,f:at(2)})}
+  return L.sort(byLay)}
 // (a canvas the field's size, only the part in view: the same pixels as drawing it whole)
 function drawInView(img){const v=camView(),vx=v.x,vy=v.y,W=img.width,H=img.height,x0=clamp(Math.floor(vx)-2,0,W),y0=clamp(Math.floor(vy)-2,0,H),x1=clamp(Math.ceil(vx+v.w)+2,0,W),y1=clamp(Math.ceil(vy+v.h)+2,0,H);
   if(x1>x0&&y1>y0)ctx.drawImage(img,x0,y0,x1-x0,y1-y0,x0,y0,x1-x0,y1-y0)}
@@ -847,7 +860,7 @@ function drawBattle(){
   // bview), the HUD over it at the screen's scale
   if(B.cam)camTick();const Cz=B.cam?B.cam.z:1,V=bview();
   // (deploying, the battle's clock stands: who sees whom is reckoned on the real one as your men are placed, terrain.js)
-  if(sightOn()&&B.deploy){const n=performance.now(),S=B.sight;if(!S||!(n-(S.rt||0)<250)){sightStep(true);B.sight.rt=n}}ctx.fillStyle='#07090e';ctx.fillRect(0,0,V.w,V.h);if(B.world)B.world.base();const scrT=ctx.getTransform();ctx.save();if(B.cam){ctx.scale(Cz,Cz);const q=B.world?VS:V.k;ctx.translate(-Math.round(B.cam.x*Cz*q)/(Cz*q),-Math.round(B.cam.y*Cz*q)/(Cz*q))}
+  if(sightOn()&&B.deploy){const n=performance.now(),S=B.sight;if(!S||!(n-(S.rt||0)<250)){sightStep(true);B.sight.rt=n}}ctx.fillStyle='#07090e';ctx.fillRect(0,0,V.w,V.h);if(B.world)B.world.base();const scrT=ctx.getTransform(),g3=B.world&&typeof World3D!=='undefined'&&World3D.live()?World3D.lay():null;try{ctx.save();if(B.cam){ctx.scale(Cz,Cz);const q=B.world?VS:V.k;ctx.translate(-Math.round(B.cam.x*Cz*q)/(Cz*q),-Math.round(B.cam.y*Cz*q)/(Cz*q))}
   // (a field with terrain: its own ground, painted over the arena at the start and kept by tiles (engine/ground.js PX.BattleGround);
   // without, the arena by its own tiles (worldart.js paintArena); units, as ever, over it)
   if(B.world){B.world.draw();B.world.clipSight()}else drawLayer(B.terrain?B.ground||(B.ground=runGen(PX.battleGroundSteps({...B.terrain,climate:B.env.c,base:B.arena}))):B.arena.ground||B.arena);
@@ -876,20 +889,12 @@ function drawBattle(){
   // (obstacles: their ground, then each in the depth order: sprites.js; on the world map (a world battle) each with the trees in front of
   // it drawn back over it, as the map's own figures are, those over your men faded: depth.js worldOverdraw; the owner, 2026-10-31:
   // "the forest seems not to cover units")
-  obstacleGround();{const draw=o=>o.kind?drawObstacle(o):o.dk?drawProp(o):o.isHorse?o.draw():drawUnit(o),E=battleEnts();
-    // (the overdraw reckons in the map scene's pixels, on the camera's whole pixels as drawWorld keeps the scene (a fraction there
-    //  left every pixel of the cover's mask off its grid: no tree drawn over anyone): under that transform, each drawn under the field's own)
-    if(B.world){const T=ctx.getTransform(),w=B.world,k=T.a*w.scale,cam={x:Math.floor(G.cam.x),y:Math.floor(G.cam.y)};ctx.save();ctx.setTransform(k,0,0,k,T.e+k*(cam.x-w.x0),T.f+k*(cam.y-w.y0));
-      // (the fallen among them on the ground, under everyone standing (byLay): vfx.js corpseEnts)
-      // (a man up on a holding's wall-walk stands in front of the wall's picture under him, and the fallen lie up on it: battle/ringworks.js footOf, liftAt)
-      const R=B.works&&B.works.footOf?B.works:null,dy=o=>R&&R.footOf(o)||w.world(o).y;
-      const L=E.map(o=>({y:o.lifted?dy(o):w.world(o).y,own:!o.kind&&!o.dk&&o.team===0,id:o,f:()=>{ctx.setTransform(T);draw(o)}}));
-      // (each lying where he fell, up by its ground's lift as he stood; his blood apart, by its far edge, so the living standing in it are
-      //  drawn over it, the owner, 2026-11-18: "The blood is draw above characters")
-      for(const c of corpseEnts(camView())){const up=(c.corpse.pool*CORPSE_POOL.top+CORPSE_POOL.pad)*WORLD_BATTLE.sprite,on=R?R.liftAt(c.x,c.y):0,at=f=>()=>{ctx.setTransform(T);ctx.translate(0,-fieldLift(c.x,c.y)-on);drawBody(ctx,c.corpse,c.q,c.k,f)};
-        L.push({y:on?dy(c):w.world({x:c.x,y:c.y-up}).y,lay:0,nf:true,f:at(1)},{y:on?dy(c):w.world(c).y,lay:1,nf:true,f:at(2)})}
-      L.sort(byLay);
-      try{worldOverdraw(L,cam)}finally{ctx.restore()}}else E.forEach(draw)}
+  obstacleGround();
+  // (the overdraw reckons in the map scene's pixels, on the camera's whole pixels as drawWorld keeps the scene (a fraction there
+  //  left every pixel of the cover's mask off its grid: no tree drawn over anyone): under that transform, each drawn under the field's own;
+  //  in the 3D view (world3d.js) they stand in it with the map's own, fightEnts)
+  if(B.world){if(!g3){const T=ctx.getTransform(),w=B.world,k=T.a*w.scale,cam={x:Math.floor(G.cam.x),y:Math.floor(G.cam.y)};ctx.save();ctx.setTransform(k,0,0,k,T.e+k*(cam.x-w.x0),T.f+k*(cam.y-w.y0));
+    try{worldOverdraw(fightEnts(T),cam)}finally{ctx.restore()}}}else battleEnts().forEach(drawFieldEnt)
   // (each missile and its shadow up by the lift of the ground under it, as the men it flies between: vfx.js fieldLift)
   for(const a of B.arrows){const Lf=fieldLift(a.x,a.y);if(a.arc){const z=Math.max(0,a.z),ang=Math.atan2(a.vy-a.vz,a.vx),sc=Math.min(1,z/50),kind=missileOf(a);
       ctx.fillStyle='rgba(0,0,0,'+(.35-sc*.2).toFixed(2)+')';const k=B.world?WORLD_BATTLE.sprite:1;ctx.fillRect(Math.round(a.x-2*k),Math.round(a.y-Lf),4*k,k);
@@ -923,6 +928,7 @@ function drawBattle(){
   IndividualHealth.battle();if(B.world)WorldFlags.draw(G.cam);
   battleTargetFeedback.drawTarget();
   drawFogGhosts();drawUnitIcons();drawGroupHealth();namePlates();// (the fog's ghosts, where enemy groups were last seen; each group's type, health, morale and weaknesses, over it, the same size at any zoom: ui/moraleicons.js; its health of what it began with, a bar standing by it: battlehud.js; the leaders' name plates over those: sprites.js)
+  }finally{if(g3)World3D.unlay(g3)}// (a fight on the map in 3D: the field's drawing put where its points are, world3d.js)
   // the HUD at the screen's scale over the zoomed-out field
   ctx.save();ctx.scale(V.w/VW,V.h/VH);
   if(B.world)WeatherArt.drawMap();// (a battle on the map: its weather over the field, under the HUD)

@@ -113,7 +113,7 @@ function updateScene(dt){
 }
 // a click: walk there, or to someone and talk to them
 function sceneClick(sx,sy){
-  const S=G.scene;if(!S)return;const c=sceneCam(S),x=c.x+sx/SCENE_ZOOM,y0=c.y+sy/SCENE_ZOOM;let y=y0;for(let k=0;k<4;k++)y=y0+sceneLift(S,x,y);// (the ground under the tap: drawn up by its land's height)
+  const S=G.scene;if(!S)return;const c=sceneCam(S),q=typeof World3D!=='undefined'&&World3D.tap(sx,sy),x=q?q.x:c.x+sx/SCENE_ZOOM,y0=c.y+sy/SCENE_ZOOM;let y=y0;if(q)y=q.y;else for(let k=0;k<4;k++)y=y0+sceneLift(S,x,y);// (the ground under the tap: drawn up by its land's height)
   const who=[...S.npcs,...S.folk].find(n=>Math.hypot(n.x-x,n.y-(y+6))<10);
   // (up its walls, onto them, or down and on: scene/battlements.js)
   if(S.p.on?WallWalk.click(S,x,y0,who,y):!who&&WallWalk.click(S,x,y0,null,y))return;S.p.go=null;

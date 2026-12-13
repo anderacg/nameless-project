@@ -742,14 +742,13 @@ function personSprite(look,race,v,pose){
 // people at their chores: world/encampments.js CampFolk.draw)
 function personAt(look,race,v,pose,tool,load){if(!tool&&!load)return personSprite(look,race,v,pose);const k='pa'+look+race+v+'p'+pose+(tool||'')+'|'+(load||'')+(DRESS.clim||'');
   return spr[k]||(spr[k]=cellOf(peopleSprite({...folkLook(look,race,v),weapon:tool||null,shield:null,load:load||null},pose)))}
-function drawScene(){
-  const S=G.scene;if(!S)return;const Z=SCENE_ZOOM,c=sceneCv(S),cam=sceneCam(S),p=S.p,now=performance.now();
-  ctx.fillStyle='#0b0d14';ctx.fillRect(0,0,VW,VH);
-  ctx.save();ctx.imageSmoothingEnabled=false;ctx.scale(Z,Z);ctx.translate(-cam.x,-cam.y);ctx.drawImage(c,0,-(S.cvTop||0));
-  const T0=townBy(S.ref),race=T0.races[0],vw=VW/Z,vh=VH/Z,lp=q=>Math.round(sceneLift(S,q.px+q.img.width/2,q.y)),seen=q=>{const y=q.py-lp(q);return q.px<cam.x+vw&&q.px+q.img.width>cam.x&&y<cam.y+vh&&y+q.img.height>cam.y},ents=[...S.npcs,...S.folk,...(S.esc||[]),p,...S.blds.filter(b=>b.pic).map(b=>({bld:b,y:(b.y+b.h)*TILE-1})),...S.props.filter(seen),...S.sentries,...(S.walls?S.walls.ents:[])].sort((a,b)=>a.y-b.y);DRESS.clim=dressClimAt(T0.x,T0.y);// (its folk in their land's clothes: sprites.js DRESS; back to none at the end)
-  // (each up by its land's height where it stands: scene/maplayout.js MapLayout#liftAt; you on the walls or their stairs, by your own (z))
-  for(const o of ents){if(o.bld){const b=o.bld;ctx.drawImage(b.pic,b.px,b.py-Math.round(sceneLift(S,b.px+b.pic.width/2,o.y)));continue}if(o.prop){const f=o.fade,thin=f&&p.x>=f.x0&&p.x<=f.x1&&p.y>=f.y0&&p.y<=f.y1;if(thin)ctx.globalAlpha=SETTLE_ART.fade;ctx.drawImage(o.img,o.px,o.py-lp(o));if(thin)ctx.globalAlpha=1;continue}
-    if(o.sentry){const s=unitSprite(RACES[race].ranged||RACES[race].melee,0,false,3,Math.floor(now/900+o.ph)%2);ctx.save();ctx.translate(Math.round(o.x),Math.round(o.y-o.z-sceneLift(S,o.x,o.y)));if(o.dir<0)ctx.scale(-1,1);ctx.drawImage(s,-Math.floor(s.width/2),-s.height+2);ctx.restore();continue}
+// (what stands in a walked scene, sorted by its feet: its folk, you, its buildings, its props (those seen), its sentries, those on its
+//  walls; drawn one by one by sceneEnt, here or stood in the 3D view, world3d.js Town3D)
+function sceneEnts(S,seen){const p=S.p;return [...S.npcs,...S.folk,...(S.esc||[]),p,...S.blds.filter(b=>b.pic).map(b=>({bld:b,y:(b.y+b.h)*TILE-1})),...S.props.filter(seen),...S.sentries,...(S.walls?S.walls.ents:[])].sort((a,b)=>a.y-b.y)}
+// (one of them, up by its land's height where it stands: scene/maplayout.js MapLayout#liftAt; you on the walls or their stairs, by your own (z))
+function sceneEnt(S,o,race,now){const p=S.p,lp=q=>Math.round(sceneLift(S,q.px+q.img.width/2,q.y));
+  if(o.bld){const b=o.bld;ctx.drawImage(b.pic,b.px,b.py-Math.round(sceneLift(S,b.px+b.pic.width/2,o.y)));return}if(o.prop){const f=o.fade,thin=f&&p.x>=f.x0&&p.x<=f.x1&&p.y>=f.y0&&p.y<=f.y1;if(thin)ctx.globalAlpha=SETTLE_ART.fade;ctx.drawImage(o.img,o.px,o.py-lp(o));if(thin)ctx.globalAlpha=1;return}
+    if(o.sentry){const s=unitSprite(RACES[race].ranged||RACES[race].melee,0,false,3,Math.floor(now/900+o.ph)%2);ctx.save();ctx.translate(Math.round(o.x),Math.round(o.y-o.z-sceneLift(S,o.x,o.y)));if(o.dir<0)ctx.scale(-1,1);ctx.drawImage(s,-Math.floor(s.width/2),-s.height+2);ctx.restore();return}
     const hero=o===p,look=o.role?SCENE_ROLES[o.role].look:o.guard||o.lord?'guard':'folk',pose=o.moving?2+Math.floor((hero?p.t:o.t)*8)%4:Math.floor(now/600+(o.ph||0))%2;
     const s=hero?unitSprite('hero',0,true,0,pose):o.esc?unitSprite(o.type,0,false,0,pose,undefined,undefined,undefined,true):look==='guard'?unitSprite(RACES[o.race||race].melee,0,false,o.role?1:o.lord?0:3,pose):personSprite(look,o.race||race,o.v||(o.role||'').length,pose);
     // (you up its walls or their stairs: drawn up by your height, faint in a tower: scene/battlements.js)
@@ -758,6 +757,17 @@ function drawScene(){
     ctx.save();ctx.translate(Math.round(o.x),Math.round(oy));if((o.dir||1)<0)ctx.scale(-1,1);ctx.drawImage(s,-Math.floor(s.width/2),-s.height+2);ctx.restore();ctx.globalAlpha=1;
     if(o.lord){const bx=Math.round(o.x)-4,by=Math.round(oy)-26+(Math.floor(now/500+o.ph)%2);sceneServiceIcon(ctx,'crown',bx-1,by-1)}
     if(o.role&&!o.guard){const R=SCENE_ROLES[o.role],bx=Math.round(o.x)-4,by=Math.round(oy)-26+(Math.floor(now/500+o.ph)%2);sceneServiceIcon(ctx,R.icon,bx-1,by-1)}}
+function drawScene(){
+  const S=G.scene;if(!S)return;const Z=SCENE_ZOOM,c=sceneCv(S),cam=sceneCam(S),p=S.p,now=performance.now(),T0=townBy(S.ref),race=T0.races[0];
+  // who is near, and how to talk to them
+  const n=!G.modal&&sceneNear(S);
+  const nameOf=o=>o.role?SCENE_ROLES[o.role].n:o.lord?lordName(W.lords.find(x=>x.id===o.lord)):'';
+  // (in the 3D view (world3d.js Town3D) the town stands there, and what is drawn over it at its points is put where they are in 3D)
+  const t3=typeof World3D!=='undefined'&&World3D.town(S,cam,race,now),g3=t3?World3D.lay(t3):null;try{
+  if(!t3){ctx.fillStyle='#0b0d14';ctx.fillRect(0,0,VW,VH)}
+  ctx.save();ctx.imageSmoothingEnabled=false;ctx.scale(Z,Z);ctx.translate(-cam.x,-cam.y);
+  if(!t3){ctx.drawImage(c,0,-(S.cvTop||0));const vw=VW/Z,vh=VH/Z,lp=q=>Math.round(sceneLift(S,q.px+q.img.width/2,q.y)),seen=q=>{const y=q.py-lp(q);return q.px<cam.x+vw&&q.px+q.img.width>cam.x&&y<cam.y+vh&&y+q.img.height>cam.y};const ents=sceneEnts(S,seen);DRESS.clim=dressClimAt(T0.x,T0.y);// (its folk in their land's clothes: sprites.js DRESS; back to none at the end)
+  for(const o of ents)sceneEnt(S,o,race,now)}
   DRESS.clim=null;
   if(GRID.on)drawGrid(cam.x,cam.y,VW/Z,VH/Z,0,0,1/Z);
   // night: the dark, and warm light from windows and lamps
@@ -766,10 +776,8 @@ function drawScene(){
     for(const l of S.lights){const c=l.col||'255,190,90',gr=ctx.createRadialGradient(l.x,l.y,0,l.x,l.y,l.r);gr.addColorStop(0,'rgba('+c+','+(dk*.5).toFixed(3)+')');gr.addColorStop(1,'rgba('+c+',0)');ctx.fillStyle=gr;ctx.fillRect(l.x-l.r,l.y-l.r,l.r*2,l.r*2)}
     ctx.globalCompositeOperation='source-over'}
   ctx.restore();
-  // who is near, and how to talk to them
-  const n=!G.modal&&sceneNear(S);
-  const nameOf=o=>o.role?SCENE_ROLES[o.role].n:o.lord?lordName(W.lords.find(x=>x.id===o.lord)):'';
   for(const o of S.npcs)if((o.role||o.lord)&&Math.hypot(o.x-p.x,o.y-p.y)<70)txt(nameOf(o),Math.round((o.x-cam.x)*Z),Math.round((o.y-sceneLift(S,o.x,o.y)-cam.y)*Z)-58,o===n?'#ffe08a':'#e4e0cf','center');
+  }finally{if(g3)World3D.unlay(g3)}
   txt(S.ref,6,14,'#e8b94a');
   const ww=!G.modal&&!n&&WallWalk.prompt(S);if(ww){ctx.fillStyle='rgba(11,13,20,.8)';ctx.fillRect(VW/2-130,VH-26,260,18);txt('E, '+WallWalk.label(ww),VW/2,VH-13,'#ffe08a','center')}
   else if(n){const lab=n.folk?'Talk':n.guard?'Talk to the guard':n.lord?'Talk to '+nameOf(n):'Talk to the '+SCENE_ROLES[n.role].n.toLowerCase()+(SCENE_ROLES[n.role].tab?' ('+(townTabs(townBy(S.ref)).find(x=>x[0]===SCENE_ROLES[n.role].tab)||['',''])[1]+')':'');

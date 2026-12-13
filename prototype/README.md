@@ -2347,7 +2347,7 @@ campaign and back), `tests/menu.js`. Visual fixtures: `tests/visual/menulayout.j
 - **In the country** a party in your sight is a banner in its colours with its men's count; a holding whose buildings show is named only. The weather and the night are left out (the picture is a map's daylight).
 
 
-**The world map in 3D** (2026-12-13; the owner: "Now I want this to apply into the real game can you create just a small map with all features available?"; doc/WORLD_3D_DESIGN.md; `gfx/world3d.js` `World3D`, `WORLD3D`; Three.js in `vendor/three/`). Stage 1 built.
+**The world map in 3D** (2026-12-13; the owner: "Now I want this to apply into the real game can you create just a small map with all features available?"; doc/WORLD_3D_DESIGN.md; `gfx/world3d.js` `World3D`, `WORLD3D`; Three.js in `vendor/three/`). Stage 1 built; stage 2 built the same day (the owner: "Now apply this 3d to all. I mean apply 3d to all remaining").
 - **`Ashmark.html?view=3d`** starts a new game at once in a small world that has every feature: cities, castles and forts with walls, a town, villages, hamlets, every kind of site, bridges and fords (320×224, seed `show1`: `WORLD3D.small`). Add `&menu` for the menu instead. Without `?view=3d` nothing changes and Three.js is not loaded.
 - **The same game, another picture.** The map is drawn by Three.js on a canvas under the map's own:
   - the painted chunks are planes, with their trees and stones stood on them;
@@ -2355,7 +2355,16 @@ campaign and back), `tests/menu.js`. Visual fixtures: `tests/visual/menulayout.j
   - everything else the map draws (parties, folk, beasts, sites, walls, flags, fires) is recorded from its own drawing (`Tape`, which answers at the sheet's scale so figures pick their full picture) and stood on its foot (`Sheet3D`);
   - fields, tracks and the realms' tint lie on one sheet over the ground.
 - **The view.** Facing north at its own pitch (30°), the 3D map lies exactly where the 2D one does, so labels, ways and the minimap are drawn over it as before. It opens turned and tilted, so it reads as 3D at once (the owner, 2026-12-13: "I cant see 3d why?"). On a phone, twist two fingers to turn and slide two fingers to tilt. With keys, `[` `]` turn, `;` `'` tilt and Home faces north; the middle mouse button also works. Let go near north and it snaps there, and the names show. The choice is remembered for the home-screen icon; `?view=2d` forgets it. Taps and clicks land where the camera's ray meets the ground (`MapCam.at`).
-- **Not yet:** walls as models, the ground's heights, the fog's veil, labels when turned, fights and the town scene in 3D, the night's light map, weather. `tests/world3d.js`.
+- **Stage 2:** the fog's veil, the night's light map, weather, names and marks at any angle, the ground's heights and the walls as models.
+- **Fights on the map** stand in the same 3D view. `render.js` `fightEnts` lists the fight's figures once, for the 2D overdraw and for 3D. What `drawBattle` draws over the field is recorded and put where its points are (`World3D.lay`, `unlay`).
+- **The walked town** is a 3D scene of its own on the same canvas (`Town3D`):
+  - its painted ground is laid on its heights;
+  - its wall pieces are the map's models;
+  - its buildings, props and folk stand on sheets (`sceneEnts`, `sceneEnt` in `scenedraw.js`);
+  - taps land on its ground (`World3D.tap`).
+- **Setting:** Settings → Graphics → 3D view (`PREFS.view3d`, the same remembered key). It switches at once.
+- **Speed:** wall models out of view are left out (`cullBy`). The ground's life is drawn 20 times a second (`WORLD3D.flat.life`).
+- **Not yet:** an arena fight in 3D; the town's buildings as models; the town's fog; a speed pass on a real phone. `tests/world3d.js`.
 
 **The minimap, a piece of the full map** (2026-11-08, the owner: "the map show on the worldmap should be a zoomed in version of new map"; `gfx/render.js` `MINIMAP`, `worldMiniView`, `drawMiniMap`): the minimap is the full map's parchment (`ui/map.js` `fullMapPic`, now for a box of tiles too; its grain `fmGrain`) cut round the screen's middle, at least 96 tiles across (or 3 times what the screen shows, never more than the map), with a darkened paper edge, the screen's own view inked on it, each holding and place you know as its full-map sprite (`fmIcon`, a holding on its realm's colour), the parties, quests and rumours as dots, and you as on the full map. Its picture is a box twice the view, made again when the view leaves it, the realms change or (at most once a second) you see more of it; it is drawn on its own canvas at the screen's pixels and laid on whole. Its rectangle, the tap that opens the full map and the panel under it are as before; in a battle on the map a tap on it still moves the camera there (`battle/camera.js` `miniHit`). `MINIMAP.on` false: the whole map as before. W6 re-recorded (proof: with it off every hash holds). Tests: fullmap, mapzoom, worldbattleedges.
 in a window (header with the world's name, size, how much you have explored and − + for the zoom; the map beside its legend;

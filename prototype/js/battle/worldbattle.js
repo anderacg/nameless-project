@@ -194,7 +194,9 @@ class WorldBattleArea{
      smaller than a screen px add up (sx, sy: what it was set to: another's hand on G.cam since (camera.js) is taken as asked) */
   pan(dx,dy){const e=this.eye&&this.eye.sx===G.cam.x&&this.eye.sy===G.cam.y?this.eye:(this.eye={x:G.cam.x,y:G.cam.y});
     e.x=clamp(e.x+dx,0,Math.max(0,MW*TILE-VW));e.y=clamp(e.y+dy,0,Math.max(0,MH*TILE-VH));G.cam.x=e.sx=snapV(e.x);G.cam.y=e.sy=snapV(e.y);this.syncCamera()}
-  base(){ctx.save();try{drawWorld()}finally{ctx.restore()}this.syncCamera()}
+  // (the map under the fight; in the 3D view (world3d.js) the map and the fight's men in it, the camera known first: render.js fightEnts)
+  base(){if(typeof World3D!=='undefined'&&World3D.live()){this.syncCamera();ctx.save();try{World3D.frame()}finally{ctx.restore()}this.syncCamera();return}
+    ctx.save();try{drawWorld()}finally{ctx.restore()}this.syncCamera()}
   hides(o){return o===P||this.participants.has(o)&&!this.pending.some(p=>p.o===o)}
   // (each side's sight, disks {x, y, r} in world px: yours, every living man's of yours (fog.js Sight: those that make its edge);
   // the foe's, each of his men's, one inside another's dropped)

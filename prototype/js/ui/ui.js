@@ -113,6 +113,8 @@ const PREFS={
   painters:{def:'auto',read:s=>['auto','on','off'].includes(s)?s:'auto',write:String,apply:()=>{if(typeof ArtWorkers!=='undefined')ArtWorkers.stop()}},
   paintahead:prefOnOff(false,v=>{ART_PACE.ahead=v?ART_PACE.lead:0}),
   gpu:prefOnOff(false),
+  // the map, the fights on it and the walked towns in 3D (gfx/world3d.js; ?view=3d and ?view=2d set it too: the same stored key)
+  view3d:prefOnOff(false,v=>{if(typeof World3D!=='undefined')World3D.set(v)}),
   // dev mode (Settings → Developer tools, or the developer console's devmode): what only a developer wants on the map: the count
   // over an army's or a herd's banner, the tally over a fight (the owner, 2026-11-14: "remove the numbers above the group, make it
   // available for dev mode only"; gfx/render.js drawBanners, world/fights.js, world/critters.js)
@@ -151,7 +153,7 @@ function settingAct(a,arg){
   if(a==='dev-open'){DevConsole.show();return true}
   if(a==='dev-mode'){prefSet('dev',!DEV.on);toast(DEV.on?'Dev mode on.':'Dev mode off.');settingsRefresh();return true}
   if(a==='dev-perf'){toast(FrameProf.toggle());settingsRefresh();return true}// (the frame timings, ui/frameprof.js)// (Settings → Developer tools: what the old DEV tab opened, developer.js)
-  if(a==='res')prefSet('res',arg);else if(a==='fps')prefSet('fps',+arg);else if(a==='econmode')setEconMode(arg);else if(a==='bspeed')setBattleSpeed(+arg,true);else if(['grid','blood','hpbars','casual','bdeploy','bpause','guide','typewriter','bfog','ambient','bshake','autoskills','keepform','paintahead','gpu'].includes(a))prefSet(a,arg==='on');
+  if(a==='res')prefSet('res',arg);else if(a==='fps')prefSet('fps',+arg);else if(a==='econmode')setEconMode(arg);else if(a==='bspeed')setBattleSpeed(+arg,true);else if(['grid','blood','hpbars','casual','bdeploy','bpause','guide','typewriter','bfog','ambient','bshake','autoskills','keepform','paintahead','gpu','view3d'].includes(a))prefSet(a,arg==='on');
   else if(a==='opaths'||a==='bfx'||a==='gfx'||a==='painters')prefSet(a,arg);else if(a==='mapzoom')prefSet('mapzoom',+arg||0);
   else if(a==='sound')prefSet('mute',arg==='off');else if(VOLUMES.some(([k])=>k===a))prefSet(a,+arg);else return false;
   SettingsView.reset=false;settingsRefresh();return true}
@@ -189,7 +191,7 @@ function originArt(key){const id=Object.hasOwn(BGS,key)?key:'soldier';
 /* Settings share one layout on the title and Game Menu; changes apply and save at once. */
 const SETTINGS_SECTIONS=[
   {id:'gameplay',n:'Gameplay',ico:'skills',d:'Choose how you command your army.',keys:['casual','bspeed','bdeploy','autoskills','keepform','bfog']},
-  {id:'graphics',n:'Graphics',ico:'eye',d:'Balance detail, smoothness and battery use.',keys:['gfx','res','fps','ambient','bfx','painters','paintahead']},
+  {id:'graphics',n:'Graphics',ico:'eye',d:'Balance detail, smoothness and battery use.',keys:['gfx','res','fps','view3d','ambient','bfx','painters','paintahead']},
   {id:'audio',n:'Audio',ico:'skill_cry',d:'Adjust music and sound effects.',keys:['mute','volmaster','volmusic','volsfx']},
   {id:'interface',n:'Interface',ico:'settings',d:'Choose what appears on your screen.',keys:['guide','typewriter','hpbars','opaths','mapzoom','grid']},
   {id:'accessibility',n:'Accessibility',ico:'stat_health',d:'Reduce intense combat visuals.',keys:['bshake','blood']},
@@ -215,6 +217,7 @@ function settingsContents(id){const choice=(key,label,desc,opts)=>settingsChoice
   if(id==='graphics')return choice('gfx','Graphics quality','Auto chooses a suitable preset for your device. '+Quality.note(),Object.entries(QUALITY.names))+
     choice('res','Render scale','Lower settings reduce drawing resolution to improve performance. Quality presets may limit it further.',[['full','Full'],['bal','Balanced'],['fast','Performance']])+
     choice('fps','Frame rate limit','30 FPS uses less power. Graphics quality may apply a lower limit.',[[30,'30 FPS'],[60,'60 FPS']])+
+    settingsToggle('view3d','3D view','Draws the map, its battles and the towns you walk in 3D. Turn it with two fingers or the [ and ] keys. Uses more power.')+
     settingsToggle('ambient','Ambient wildlife','Decorative birds, insects and small creatures. Does not affect huntable wildlife.')+
     choice('bfx','Combat effects','Reduced keeps essential status indicators with fewer particles.',[['full','Full'],['light','Reduced']])+
     choice('painters','Background map painting','Paints new land on other processor cores. Auto uses it on computers only; On also uses it on phones, which costs more memory.',[['auto','Auto'],['on','On'],['off','Off']])+

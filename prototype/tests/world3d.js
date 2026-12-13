@@ -33,5 +33,19 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
  ok(F.length&&good===Math.min(40,F.length),'a building\'s faces coloured as painted: '+good+' of '+Math.min(40,F.length)+' ('+lot.k+')');
  const ents=[],cam={x:(lot.x+lot.n/2)*t.TILE-t.VW/2,y:(lot.y+lot.n/2)*t.TILE-t.VH/2};P.x=town.x;P.y=town.y;t.holdingEnts(town,ents,cam,600);
  ok(ents.some(e=>e.lot===lot&&e.town===town),'its entry on the map\'s list names its lot and holding');
+ // what drawBattle draws over a fight (and the walked town's names and night) put down where its points are: a call moved by its point's
+ // move (World3D lay, unlay: the canvas given back)
+ {const sc=document.createElement('canvas');sc.width=sc.height=40;const sg=sc.getContext('2d'),c0=t.ctx0;window.__w3d=sg;window.eval('ctx=window.__w3d');
+  try{const was=W.lay((X,Y)=>[X+5,Y+2]);ok(was===sg&&t.ctx!==sg,'laid: the canvas taken, a tape in its place');t.ctx.fillStyle='#f00';t.ctx.fillRect(10,10,2,2);W.unlay(was);
+   const at=(x,y)=>sg.getImageData(x,y,1,1).data[0];ok(t.ctx===sg&&at(15,12)===255&&at(10,10)===0,'put back, each call where its point is now: the box moved by (5, 2)')}
+  finally{window.__w3d=c0;window.eval('ctx=window.__w3d');delete window.__w3d}}
+ // a fight on the map's figures: each with its foot on the map and how high it is drawn, for the 3D view to stand it there
+ ok(typeof t.fightEnts==='function'&&typeof t.drawFieldEnt==='function','the fight\'s figures listed once for the 2D overdraw and the 3D view (render.js fightEnts)');
+ // the walked town: where each stands, as drawScene draws it (Town3D foot)
+ {const T3=t.Town3D.prototype,S={lay:null},bld={bld:{px:10,pic:{width:20}},y:40},prop={prop:true,px:4,img:{width:6},y:9},man={x:7,y:8,z:3};
+  const f1=T3.foot(S,bld),f2=T3.foot(S,prop),f3=T3.foot(S,man);ok(f1.x===20&&f1.y===40&&f1.L===0&&f2.x===7&&f2.y===9&&f3.x===7&&f3.L===3,'the town\'s buildings, props and folk stood at their feet, up by their height ('+[f1.x,f2.x,f3.L]+')')}
+ // the setting (Settings, Graphics): the same stored key as ?view=3d
+ ok(t.SETTINGS_SECTIONS.find(x=>x.id==='graphics').keys.includes('view3d')&&t.PREFS.view3d.v===t.WORLD3D.on,'Settings → Graphics → 3D view, read as the page found it ('+t.PREFS.view3d.v+')');
+ W.set(false);ok(W.state==='off'&&!t.WORLD3D.on,'turned off: the 2D map ('+W.state+')');
  info('small world: '+JSON.stringify(t.WORLD3D.small));
 });
