@@ -51,7 +51,7 @@ try{
   foot.x=X0+200;t.sightStep(true);const far=X0+200+F.foot-40,a0=t.fogAt(far,Y),tick=()=>{O.lt=performance.now()-100;t.fogView();return t.fogAt(far,Y)},a1=tick(),a2=tick(),a3=tick(),a4=tick();
   ok(a0===1&&Math.abs(a1-(1-.1/F.fade))<.02&&a2<a1&&a3===0&&a4===0,'a cell coming into sight clears over '+F.fade+' s ('+[a0,a1,a2,a3].map(a=>+a.toFixed(2)).join(' → ')+', 0.1 s apart), and stays clear')}
  // the small map: unseen ground shaded, unseen enemies not on it
- {park();foot.x=X0;foot.y=Y;t.sightStep(true);B.fogView=null;G.mode='battle';t.frame();const r=t.miniRect(),k=t.BVW/t.VW,kk=t.BVH/t.VH,pt=(x,y)=>{const d=t.ctx.getImageData(Math.round((r.x+x*r.w/t.BW)*k),Math.round((r.y+y*r.h/t.BH)*kk),1,1).data;return d[0]+d[1]+d[2]};
+ {park();foot.x=X0;foot.y=Y;t.sightStep(true);B.fogView=null;G.mode='battle';t.frame();const r=t.miniRect(),b=t.fieldMiniBox(),f=t.FIELD_FACE,q=f.width/b.w,pt=(x,y)=>{const d=f.getContext('2d').getImageData(Math.round((r.x+x*r.w/t.BW-b.x)*q),Math.round((r.y+y*r.h/t.BH-b.y)*q),1,1).data;return d[0]+d[1]+d[2]};// (the round one's own canvas: battle/camera.js drawFieldMini)
   const lit=pt(X0+40,Y),dark=pt(X0+F.foot+80,Y);ok(lit>dark+30,'the small map shades ground out of sight ('+lit+' in sight vs '+dark+')');
   const e=theirs[0],onMap=pt(e.x,e.y);ok(!t.seenBy(0,e)&&Math.abs(onMap-pt(e.x,e.y+40))<12,'an unseen enemy is no dot on it')}
  // mist in the fog (gfx/mist.js): its edge billowing, wisps drifting only where it is fogged, moving with the clock, still with

@@ -43,6 +43,10 @@ Kit.suite(({ok})=>{
   const bh=window.mobileBattleHud,d=rect(bh.root),sc=rect(screen),mid=d.left+d.width/2-(sc.left+sc.width/2);
   ok(G.mode==='battle'&&t.B.world&&bh.enabled&&visible(bh.root)&&d.width<=901&&Math.abs(mid)<24,'a fight on the map has the phone\'s battle dock, '+Math.round(d.width)+' px wide, centred on the screen ('+Math.round(mid)+' px off)');
   ok(hud.mini&&visible(mini)&&mini.querySelector('canvas')?.width>0,'and the round minimap over it');
+  // (a tap on it in a fight: the view looks there, not the full map)
+  {const was=window.camCentre,seen=[];window.camCentre=(x,y)=>seen.push([x,y]);
+   try{const c=rect(mini.querySelector('canvas'));mini.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:c.left+c.width/2,clientY:c.top+c.height/2}))}finally{window.camCentre=was}
+   ok(G.mode==='battle'&&seen.length===1&&seen[0].every(Number.isFinite)&&mini.getAttribute('aria-label')==='Look there','a tap on it looks there ('+JSON.stringify(seen[0]&&seen[0].map(Math.round))+'), the full map not opened')}
 }
  G.mode='title';t.frame();ok(!visible(mini)&&!visible(window.inkHud.hero),'none of it leaks onto the title screen');
 });

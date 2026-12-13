@@ -278,8 +278,9 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),info=m=>o.pus
    ok(res.ally.cloth.ally>=6&&res.ally.cloth.own===0&&res.own.cloth.own>=6&&res.own.cloth.ally===0&&res.foe.cloth.foe>=6,'an allied soldier wears green, yours blue, theirs red (his sprite’s pixels)');
    /* (health is squares over each man now, coloured by how hurt he is, not by his side: ui/individualhealth.js UNIT_HEALTH, 2026-11-22; his side is told by his cloth) */ok(['own','ally','foe'].every(s=>res[s].squares>=6&&res[s].bar[s]===0),'each man\'s health squares over his head, in health\'s colour whatever his side ('+['own','ally','foe'].map(s=>res[s].squares).join(', ')+' px)');
    // (the small map: those three alone on it, each dot its side's colour; one of them running, the paler shade)
-   const all=B.units,r=t.miniRect(),sx=t.BVW/t.VW,sy=t.BVH/t.VH,kx=r.w/t.BW,ky=r.h/t.BH;
-   const dot=(u,k)=>{const X=(r.x+u.x*kx+.5)*sx,Y=(r.y+u.y*ky+.5)*sy,d=cx.getImageData(Math.round(X-2),Math.round(Y-2),5,5).data;return Object.fromEntries(['own','ally','foe'].map(s=>[s,count(d,[hex(t.SIDE[s][k])],24)]))};
+   // (its own canvas, laid in the round button: battle/camera.js drawFieldMini; the owner, 2026-12-13)
+   const all=B.units,r=t.miniRect(),b=t.fieldMiniBox(),kx=r.w/t.BW,ky=r.h/t.BH;
+   const dot=(u,k)=>{const f=t.FIELD_FACE,q=f.width/b.w,X=(r.x+u.x*kx+.5-b.x)*q,Y=(r.y+u.y*ky+.5-b.y)*q,d=f.getContext('2d').getImageData(Math.round(X-2),Math.round(Y-2),5,5).data;return Object.fromEntries(['own','ally','foe'].map(s=>[s,count(d,[hex(t.SIDE[s][k])],24)]))};
    t.camReset();B.units=[U.own,U.ally,U.foe];try{t.frame()}finally{B.units=all}
    const D={own:dot(U.own,'ui'),ally:dot(U.ally,'ui'),foe:dot(U.foe,'ui')};info('minimap dots: '+JSON.stringify(D));
    ok(D.ally.ally>0&&D.ally.own===0&&D.own.own>0&&D.own.ally===0&&D.foe.foe>0,'on the small map an allied soldier is a green dot, yours blue, theirs red');

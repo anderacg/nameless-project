@@ -7,7 +7,7 @@
 // setup.js FIELD_SIZES); pan: arrow-key speed (screen px a second); mini: the small map (HUD px). Drawn sharp (core.js bview):
 // snap, the whole field's view put down onto a whole number of device px a field px if it is still snap of its size or more;
 // ease, how fast a zoom glides onto its stop (a share 1-e^-ease a second)
-const BCAM={zooms:[.5,.75,1,1.25,1.5,2,2.5,3],pan:420,dbl:350,mini:{w:80,h:50,x:6,y:24},miniBelow:58,snap:.85,ease:14};
+const BCAM={zooms:[.5,.75,1,1.25,1.5,2,2.5,3],pan:420,dbl:350,mini:{d:112,x:6,y:6},fill:.94,snap:.85,ease:14};
 // (the whole field: the zoom that fits it in the view (BVW x BVH, the screen's shape): today's field 1 unless the screen is narrower
 // than it (the view FIELD_H high, as the field); a larger one under 1, a small one a little over)
 const camFit=()=>B?.world?1/B.world.scale:Math.min(BVW/BW,BVH/BH);
@@ -62,15 +62,17 @@ function camTick(){
   // (a zoom gliding onto its stop (camEase), the point it glides about held still: there once within a hundredth of it)
   const e=c.ease;if(e&&dt>0){const L=Math.log(e.z/c.z);if(Math.abs(L)<.01)camSet(e.z,e.fit,e.sx,e.sy);else{c.z*=Math.exp(L*(1-Math.exp(-BCAM.ease*dt)));c.x=e.w.x-e.sx/c.z;c.y=e.w.y-e.sy/c.z;camClamp()}}
 }
-// the small map, in HUD pixels (VW×VH), and on the canvas
-// (below the time controls whatever the screen's scale: HUD_PX game pixels to a CSS pixel, core.js)
-const miniRect=()=>{const m=BCAM.mini,h=Math.round(m.w*BH/BW);return{x:VW-m.x-m.w,y:Math.max(m.y,Math.ceil(BCAM.miniBelow*HUD_PX)),w:m.w,h}};
+// the small map, round as the map's (the owner, 2026-12-13: "use those circle designs on mobile as a main design"): its box, in HUD
+// pixels (VW×VH), a square the map's round minimap's height (render.js worldMiniRect; a field with no map behind it: BCAM.mini's),
+// and the field in it, whole inside its circle (BCAM.fill of it across the diagonal); drawn on its own canvas, laid in the round
+// button (drawFieldMini)
+function fieldMiniBox(){const r=typeof MW!=='undefined'&&MW?worldMiniRect():null,d=r?r.h:BCAM.mini.d;return{x:r?r.x+r.w-d:VW-BCAM.mini.x-d,y:r?r.y:BCAM.mini.y,w:d,h:d}}
+const miniRect=()=>{const b=fieldMiniBox(),k=b.w*BCAM.fill/Math.hypot(BW,BH),w=Math.round(BW*k),h=Math.round(BH*k);return{x:Math.round(b.x+(b.w-w)/2),y:Math.round(b.y+(b.h-h)/2),w,h}};
 function miniHit(p){if(!B||!B.cam)return null;if(B.world){const r=worldMiniView();return p.x>=r.x&&p.y>=r.y&&p.x<=r.x+r.w&&p.y<=r.y+r.h?B.world.field({x:((p.x-r.x)/r.s+r.ox)*TILE,y:((p.y-r.y)/r.s+r.oy)*TILE}):null}const r=miniRect(),V=bview(),sx=V.w/VW,sy=V.h/VH,x=p.x/sx,y=p.y/sy;
   if(x<r.x||x>r.x+r.w||y<r.y||y>r.y+r.h)return null;return{x:(x-r.x)/r.w*BW,y:(y-r.y)/r.h*BH}}
 // drawn in the HUD (its scale): the field (its fog: battlefog.js), every soldier a dot (but enemies your side does not see: terrain.js seenBy), the view a box
 function drawMiniField(){
   if(!B.cam)return;const r=miniRect(),c=B.cam,V=bview(),kx=r.w/BW,ky=r.h/BH;
-  drawMapFrame(r);
   // (a field with terrain: its painted ground, a pixel a cell, terraces' edges dark (engine/ground.js), dimmed under the dots)
   const gm=B.world?null:B.terrain&&B.ground&&(B.groundMini||(B.groundMini=PX.battleGroundMini({...B.terrain,climate:B.env.c},B.ground)));
   ctx.save();ctx.globalAlpha=MINIMAP.opacity;
@@ -83,5 +85,12 @@ function drawMiniField(){
     ctx.save();ctx.beginPath();ctx.rect(r.x,r.y,r.w,r.h);ctx.clip();miniMapGlyph(ctx,'boss',MAP_BOSS_COL,r.x+boss.x*kx,r.y+boss.y*ky,MINIMAP.bossIcon*r.w/112);ctx.restore();
   }
   // (zoomed in: by how much; drawn sharp, how many device px a field px)
-  if(c.z>camFar()+.01)txt((V.sharp?Math.round(c.z*V.k*10)/10:c.z)+'×',r.x+r.w-2,r.y+r.h+8,MAP_FRAME.muted,'right');
+  if(c.z>camFar()+.01)txt((V.sharp?Math.round(c.z*V.k*10)/10:c.z)+'×',r.x+r.w/2,r.y+r.h+8,MAP_FRAME.muted,'center');
 }
+// (the round one: the box on its own canvas (FIELD_FACE) at the screen's pixels, paper under the field, laid in the round button
+//  (ui/campaignhud.js presentMini); none with no round one up)
+let FIELD_FACE=null;
+function drawFieldMini(){if(!window.campaignHud?.mini||!B.cam)return;const b=fieldMiniBox(),K=(Math.abs(ctx.getTransform().a)||1)*bview().w/VW,n=Math.max(1,Math.round(b.w*K));
+  if(!FIELD_FACE||FIELD_FACE.width!==n)FIELD_FACE=mkc(n,n,()=>{});const c0=ctx;ctx=FIELD_FACE.getContext('2d');
+  try{ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,n,n);ctx.setTransform(n/b.w,0,0,n/b.w,-b.x*n/b.w,-b.y*n/b.w);ctx.imageSmoothingEnabled=false;ctx.fillStyle=MINIMAP.ring;ctx.fillRect(b.x,b.y,b.w,b.h);drawMiniField()}
+  finally{ctx=c0}campaignHud.presentMini(FIELD_FACE,b)}

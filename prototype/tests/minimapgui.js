@@ -27,6 +27,10 @@ Kit.suite(({ok})=>{const t=T;window.requestAnimationFrame=()=>0;Kit.begin('soldi
   const c=t.ctx,r=t.miniRect();c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(r.x,r.y,r.w,r.h);t.drawMiniField();const pixels=c.getImageData(r.x+2,r.y+2,r.w-4,r.h-4).data;let translucent=0;
   for(let i=3;i<pixels.length;i+=4)if(pixels[i]>50&&pixels[i]<200)translucent++;
   ok(translucent>pixels.length/4*.6,'dedicated battlefield terrain is translucent while markers retain their own opacity');c.restore();
+  // (round as the map's (the owner, 2026-12-13: "use those circle designs on mobile as a main design"): the field on its own canvas in
+  //  the round button, whole inside its circle (battle/camera.js drawFieldMini)
+  t.frame();const m=window.campaignHud.mobileMini,b=t.fieldMiniBox(),r2=t.miniRect(),R=b.w/2,far=[[r2.x,r2.y],[r2.x+r2.w,r2.y+r2.h]].every(([x,y])=>Math.hypot(x-b.x-R,y-b.y-R)<=R);
+  ok(!m.hidden&&t.FIELD_FACE?.parentNode===m&&getComputedStyle(m).borderRadius==='50%'&&b.w===b.h&&far,'a battlefield away from the map has the same round minimap, the field whole inside its circle, no square one');
  }
  ok(!ERR.length,'minimap transparency and GUI ordering produce no runtime errors');
 });

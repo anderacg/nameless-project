@@ -292,18 +292,9 @@ function mapDots(V,fn){const T=LOD_TAG,G=lodGrid(),L=MAP_NEAR,r=V+WORLD_LOD.lag,
   for(const o of L)if(G.tag.get(o)<=T.cparty&&!o.dead)each(o);
   for(const o of L)if(G.tag.get(o)===T.caravan)each(o);
   for(const o of roadList())each(o)}
-// the two minimaps' frame: the management windows' brown and gold, outside their unchanged map and hit rectangles
-const MAP_FRAME={bg:'#141116',edge:'#967744',light:'#c9a24e',view:'#e7d7b3',muted:'#b5a88e'};
-MAP_FRAME.art=new Image();MAP_FRAME.art.src='art/ui/forged-rim.png';
-// (its forged rim, 2 game px deep, painted at the screen's density for its size (devPic), not the 1254 px art shrunk at every draw)
-function drawMapFrame(r){ctx.save();const a=MAP_FRAME.art;
-  if(a.complete&&a.naturalWidth){
-    const k=VS,W=(r.w+4)*k,H=(r.h+4)*k;
-    putDev(devPic('mapframe',W,H,(g,cw,ch)=>{const s=176,w=a.naturalWidth,h=a.naturalHeight,b=2*k,
-      sx=[0,s,w-s],sy=[0,s,h-s],sw=[s,w-2*s,s],sh=[s,h-2*s,s],dx=[0,b,cw-b],dy=[0,b,ch-b],dw=[b,cw-2*b,b],dh=[b,ch-2*b,b];
-      for(let j=0;j<3;j++)for(let i=0;i<3;i++)if(i!==1||j!==1)g.drawImage(a,sx[i],sy[j],sw[i],sh[j],dx[i],dy[j],dw[i],dh[j])}),r.x-2,r.y-2);
-  }else{ctx.strokeStyle=MAP_FRAME.edge;ctx.lineWidth=2;ctx.strokeRect(r.x-1,r.y-1,r.w+2,r.h+2);
-    ctx.fillStyle=MAP_FRAME.light;ctx.fillRect(r.x-2,r.y-2,r.w+4,1)}ctx.restore()}
+// the field minimap's marks (battle/camera.js drawMiniField): the view's box, the zoom's figure (the square minimaps' forged frame is gone,
+// the owner 2026-12-13: "Please remove square mini map completely")
+const MAP_FRAME={view:'#e7d7b3',muted:'#b5a88e'};
 // The round minimap's box at the top right, in game pixels; its picture (ui/campaignhud.js lays the round button over it) and its
 // full-map tap share this rectangle. s: pixels a tile, the same screen size at every map zoom (zk, core.js MAPZOOM).
 // (on a real screen: kept clear of the screen's edge and a phone's notch as the HUD is (--edge and the safe insets, CSS px), and no
@@ -640,7 +631,7 @@ function drawMiniMap(V){const M=MINIMAP,zk=MAPZOOM.k(),v=worldMiniView(),{x:mx,y
     if(boss&&boss.hp>0&&!boss.left&&seenBy(0,boss)){const p=B.world.world(boss);miniMapGlyph(g,'boss',MAP_BOSS_COL,X(p.x),Y(p.y),M.bossIcon*u)}}
   else{const r=2.4*u;g.beginPath();g.arc(X(P.x),Y(P.y),r,0,Math.PI*2);g.fillStyle=M.you;g.fill();g.lineWidth=u;g.strokeStyle=M.ring;g.stroke();g.beginPath();g.arc(X(P.x),Y(P.y),r+u,0,Math.PI*2);g.lineWidth=.6*u;g.strokeStyle=M.ink;g.stroke()}
   presentWorldMini(v,MINI_FACE)}
-function presentWorldMini(v,face){window.campaignHud?.presentMini(face)}
+function presentWorldMini(v,face){window.campaignHud?.presentMini(face,v)}
 // how long a unit holds its attack pose after it strikes
 const ATK_ANIM=.36;
 // the body's small life (drawUnit): a flinch for flinch s after a blow; standing (the owner, 2026-10-31: "idle animation for
@@ -966,7 +957,7 @@ function frameDraw(){FRAME_CSS.w=cv.clientWidth;
   else if(!FarView.frame())drawWorld();// (the camera afar: the paper map in the painter's place, gfx/farview.js)
   ctx.restore();if(bat)heroFlashDraw();
   if(map)WorldCombat.drawAfterglow();
-  if(bat){ctx.save();if(CVS!==1)ctx.scale(CVS,CVS);if(B.world)drawWorldMini(vis());else{const V=bview();ctx.scale(V.w/VW,V.h/VH);drawMiniField()}ctx.restore()}
+  if(bat){ctx.save();if(CVS!==1)ctx.scale(CVS,CVS);if(B.world)drawWorldMini(vis());else drawFieldMini();ctx.restore()}
   if(typeof drawTouchHold==='function')drawTouchHold();
   if(typeof drawMapHold==='function')drawMapHold();// (the map's click-and-hold progress, in screen pixels: ring.js)
 }
