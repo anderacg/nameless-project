@@ -1,33 +1,6 @@
 'use strict';
-/* ---------- a fort's or a castle's plan on the map (doc/CASTLE_LAYOUT_DESIGN.md §2, §3, §4.2, §6, step 3; the owner,
-   2026-12-07: "make it like a real castle layout", "Please complete 3 as well") ----------
-   The plan comes first (§2 rule 1): its curtain's box, its gate, its court and the slots its buildings take are set before
-   anything is built. Then its roads are brought to its gate (world/streets.js), its buildings put into its slots (world/lots.js
-   Layout init) and its wall laid on its box (world/mapplan.js). Its rows: data/castleplans.js CASTLE_PLANS.
-   - its keep stays on the holding's own tile, and the plan is laid round it: at the back, its gate on the side of its greater
-     road (a fort's hall across from its gate; a castle's keep in its own ward at a back corner);
-   - its sides are on the slot grid (world/lots.js LOT_GRID), counted from its keep, so a slot stands a tile off its wall on the
-     north, east and west and two on the south (a wall hides the tile north of it, TOWN_WALL.pad);
-   - its court is what its walls' bands leave before its keep: nothing is built on it, nor on its ways (from its gate straight
-     in to its court, from its court to its keep's door), and a street is laid nowhere else within (bars);
-   - every other place on the grid within is a slot (slots): its inner works and houses take the best by the wall each likes
-     (slot); what finds none stands outside, before its gate (fore, out), with its works;
-   - the seed's hand (§4.2): its size, its mirror, each corner's cut, its gate's place along its front, its postern's;
-   - the land's (make, cost): its front on each side, mirrored or not, each size, its keep a step off its place: the one with
-     the least water, rock and other holdings' land within and under its curtain, its front toward its greater road. Then its
-     wall's own land rules as before (MapPlan bank, step). None dry enough: no plan, and the ring is fitted as before.
-   - its arrangement (§4.1, §4.4, step 5; the owner, 2026-12-07: "All, I love them all!", "Ok go step 4, 5 and 6"): a row of
-     its kind's (CASTLE_PLANS.use), chosen by its land, its culture, its neighbour and its seed (choose, land, LAND); where
-     that row finds no place, the next, A the last. A, the first: a fort's stockade, a castle's corner keep. One ward each so
-     far: a castle's F, the Water castle (its keep a corner tower of its curtain, tower); a fort's C, the Ringwork (round,
-     whatever its culture's trace), E, the Road fort (long and narrow along its great road, its gate at one end, along), F,
-     the Horde ring (round, its dwellings spread round its court, ring).
-   - its back to cover (§4.4 rule 0, step 5c; the owner, 2026-12-08: "normally they have mountains cover their back, other
-     wise it is useless"): a side is covered where water, rock or a fall of two levels holds a third of the land past it
-     (shield, cover); where one is, its back is turned to it and its keep's ward put in its best covered corner (covered,
-     backs); a castle with none anywhere keeps in its middle (bare: its ring row first). Its rows: CASTLE_PLANS.cover.
-   Saved with its centre's lot (rec, the lot's p: holding.js saveRec), so a loaded game has the plan it was laid out by; a
-   saved game from before the plans has none and keeps its fitted ring. ---------- */
+// CastlePlan reserves the keep, court, gates and building slots before lot placement.
+// The seed selects among layouts that fit the terrain and leave the routes through the court clear.
 class CastlePlan{
   // (a holding's: its centre's own as it was laid out; none laid out yet: fitted to its land; null: none, the fitted ring)
   // (a city's: its own class, world/cityplan.js)
@@ -84,10 +57,7 @@ class CastlePlan{
       m=Math.max(m,k/(2*hw+1))}return m});
     const land={wet:wet.map((v,i)=>v/(n[i]||1)),rock:rock.map((v,i)=>v/(n[i]||1)),rise:E&&rn?E[own]-rim/rn:0,roads:D.length,road:h?[x/h,y/h]:null,free:[run(-1)+run(1)+1,run(-MW)+run(MW)+1],cliff};
     CastlePlan.lands.set(t,{of:WM,land});return land}
-  /* (how well side s (0 north .. 3 west) of box b is guarded, 0 to 1 (§4.4 rule 0, step 5c; the owner, 2026-12-08: "normally
-     they have mountains cover their back"): the share of the land 1 to CASTLE_PLANS.cover reach tiles out past it, along it and
-     wide more each way, that is water (no ford), rock (a mountain, a cliff) or fall levels or more under its keep's tile (a steep
-     fall; GEN_RELIEF.per a level), over share, 1 at most: 1, that side covered) */
+  // Score cover on each side from north clockwise. Water, rock and steep drops shield the wall.
   static shield(t,b,s){const C=CASTLE_PLANS.cover,E=WM.elev,e=E?E[t.ty*MW+t.tx]-C.fall*GEN_RELIEF.per:-1,ns=!(s&1);let n=0,k=0;
     for(let a=(ns?b.x0:b.y0)-C.wide;a<=(ns?b.x1:b.y1)+C.wide;a++)for(let d=1;d<=C.reach;d++){const x=ns?a:s===1?b.x1+d:b.x0-d,y=ns?(s===0?b.y0-d:b.y1+d):a;
       if(x<0||y<0||x>=MW||y>=MH)continue;const i=y*MW+x,q=tiles[i];n++;if(q===T_WATER||q!==T_FORD&&!passable(q)||E&&E[i]<=e)k++}
@@ -123,6 +93,15 @@ class CastlePlan{
       const i=y*MW+x;if(OCC&&OCC[i]>0)o.lots.push(i);if(x>=B.x0-1&&x<=B.x1+1&&y>=B.y0-1&&y<=B.y1+1&&!CastlePlan.dry(i))o.land.push(i);
       if(Q.some(q=>x>=q.out.x0&&x<=q.out.x1&&y>=q.out.y0&&y<=q.out.y1))o.walls++}
     return o}
+  // Preserve the saved layout, including optional joined wards. The new ring needs its own postern.
+  outerRecord(box, gateX, gateY, lists, originalGate) {
+    const [key, , , , , facing, , , c0, c1, c2, c3, ward, , service, wards = null] = this.rec;
+    return [
+      key, box.x0, box.y0, box.x1, box.y1, facing, gateX, gateY,
+      c0, c1, c2, c3, ward, -1, service, wards, lists, originalGate
+    ];
+  }
+
   static raiseOf(t,P,R){const n0=R.lists,W=CastlePlan.raiseRoom(t,P,R),B=W.B;
     if(!P.at||P.rec[6]<0)return{why:'none'};if(W.lots.length||W.land.length||W.walls||W.edge)return{why:'room'};
     const f=P.f,ns=!(f&1),[ox,oy]=CastlePlan.OUT[f],[gx,gy]=P.at,a0=ns?gx:gy,c=P.cuts,h=CastlePlan.clear,G=CASTLE_PLANS.gate,T=CASTLE_PLANS.lines.turn,
@@ -131,36 +110,9 @@ class CastlePlan{
     all.sort((p,q)=>Math.abs(p-a0)-Math.abs(q-a0)||side*(p-q));
     for(const a of all){const x=ns?a:f===1?B.x1+1:B.x0-1,y=ns?(f===2?B.y1+1:B.y0-1):a;let ok=true;
       for(let q=1;q<=G.out&&ok;q++)ok=CastlePlan.dry((y+oy*q)*MW+x+ox*q);if(!ok)continue;
-      const rec=P.rec.slice(0,16);rec[1]=B.x0;rec[2]=B.y0;rec[3]=B.x1;rec[4]=B.y1;rec[6]=x;rec[7]=y;rec[13]=-1;if(rec.length<16)rec[15]=null;rec[16]=n0;rec[17]=gy*MW+gx;
+      const rec = P.outerRecord(B, x, y, n0, gy * MW + gx);
       const N=new CastlePlan(t,rec);if(N.bad||!N.mgate)continue;N.postern(seeded(t.seed*733+47)());return{rec,plan:N}}
     return{why:'gate'}}
-  /* (a road's path P0 (WM.roads' path, either way) led anew for an outer wall raised round it (raised; world/ringroads.js
-     raised): from where it first comes to its new curtain, round outside it to its gate (dry land, or a road; no lot), in by
-     that gate and through its lists by its way (ways) to its old gate, and on in as it ran. {path (as P0 runs), gone: the
-     tiles it ran on that it leaves, link: the tiles of its new stretch}; null: none to lead (it comes by its gate already, never
-     reaches its old gate, or finds no way round: it keeps a gate of its own where it crosses, world/mapplan.js) */
-  leadOf(P0){const t=this.t,b=this.box,g=this.at&&this.at[1]*MW+this.at[0],M=this.mgate;if(!M||g==null||this.rec[17]==null)return null;
-    const far=v=>Math.abs(v%MW-t.tx)+Math.abs(Math.floor(v/MW)-t.ty),rev=P0.length>1&&far(P0[0])<far(P0[P0.length-1]),Q=rev?P0.slice().reverse():P0,
-      on=(x,y)=>x>=b.x0-1&&x<=b.x1+1&&y>=b.y0-1&&y<=b.y1+1,mt=M[1]*MW+M[0],k=Q.findIndex(v=>on(v%MW,(v-v%MW)/MW)),e=Q.indexOf(mt);
-    if(k<1||e<k||Q[k]===g)return null;
-    const [ox,oy]=CastlePlan.OUT[this.f],bf=g+oy*MW+ox,r=CASTLE_PLANS.lines.raise.room+4,
-      ok=(x,y)=>!on(x,y)&&x>=b.x0-r&&x<=b.x1+r&&y>=b.y0-r&&y<=b.y1+r&&!(OCC&&OCC[y*MW+x]>0)&&(CastlePlan.dry(y*MW+x)||tiles[y*MW+x]===T_ROAD),
-      out=CastlePlan.bfs(Q[k-1],ok,v=>v===bf),W=this.ways,ig=W.indexOf(g),im=W.indexOf(mt);
-    if(!out||ig<0||im<ig)return null;
-    const link=[...out,...W.slice(ig,im+1)],path=[...Q.slice(0,k-1),...link,...Q.slice(e+1)],keep=new Set(path),gone=Q.slice(k-1,e+1).filter(v=>!keep.has(v));
-    return{path:rev?path.reverse():path,gone,link}}
-  // (the shortest way of tiles from s to the first that ends it, four ways, through tiles ok(x, y) (s itself need not be): its
-  // tiles, s first; null: none)
-  static bfs(s,ok,end){const from=new Map([[s,-1]]),q=[s];let e=end(s)?s:-1;
-    for(let h=0;h<q.length&&e<0;h++){const v=q[h],x=v%MW,y=(v-x)/MW;for(const [dx,dy] of CastlePlan.OUT){const X=x+dx,Y=y+dy,u=Y*MW+X;
-      if(X<0||Y<0||X>=MW||Y>=MH||from.has(u)||!ok(X,Y))continue;from.set(u,v);if(end(u)){e=u;break}q.push(u)}}
-    if(e<0)return null;const o=[];for(let v=e;v>=0;v=from.get(v))o.unshift(v);return o}
-  // (raised: its outer wall laid (raised's), its centre's lot given the new record, and the map's walls and roads laid again by
-  // it: its roads led round its new curtain to its gate (leadOf; world/ringroads.js). False: none may be)
-  static raise(t){const r=CastlePlan.raised(t),c=r.rec&&(t.lots||[]).find(l=>l.k==='centre');if(!c)return false;c.p=r.rec;CastlePlan.raises.delete(t);
-    const P=CastlePlan.of(t);if(OCC)for(const v of P.free)if(!OCC[v])OCC[v]=-2;MapPlan.kept.delete(t);t._spots=null;
-    if(typeof RingRoads!=='undefined')RingRoads.relay();if(typeof WorldArt!=='undefined'){WorldArt.plan=null;if(WorldArt.forget)WorldArt.forget(0,0,MW*TILE,MH*TILE)}
-    return true}
   // (the days a lord's siege of it takes: 2 and its wall's level, CASTLE_PLANS.lines.days times as many a line beyond its main one)
   static siegeDays(t){return Math.ceil((2+wallOf(t))*CASTLE_PLANS.lines.days**CastlePlan.extra(t))}
   static bare(t){const C=CASTLE_PLANS.cover;return !!C&&C.on&&CastlePlan.cover(t).every(v=>v<1)}
@@ -327,14 +279,14 @@ class CastlePlan{
       if(way)for(const v of way)st[v]=1;if(led)o.push([rd,way])}
     return o}
 
-  constructor(t,rec){const [key,x0,y0,x1,y1,f,gx,gy,c0,c1,c2,c3,wd,post,svc,wl,ls]=rec,row=CASTLE_PLANS[t.kind][key],L=CastlePlan.least(t),OW=[],
+  constructor(t,rec){const [key,x0,y0,x1,y1,f,gx,gy,c0,c1,c2,c3,wd,post,svc,wl,ls,originalGate]=rec,row=CASTLE_PLANS[t.kind][key],L=CastlePlan.least(t),OW=[],
       // (main: a concentric castle's, the tiles within its main line, its line a tile past them, its lists (ls tiles across, its
       // record's last) between that and its curtain (doc/CASTLE_LINES_LEVELS_DESIGN.md §2, T1); null: none)
       main=ls?{x0:x0+ls+1,y0:y0+ls+1,x1:x1-ls-1,y1:y1-ls-1}:null,ib=main||{x0,y0,x1,y1};
     for(let i=0;wl&&i<wl.length;i+=4)OW.push({x0:wl[i],y0:wl[i+1],x1:wl[i+2],y1:wl[i+3]});
     // (wards: its walled wards, the keep's first (joined: a row's or a ring's, its record's); open: the sides with no wall on
     // rock or water (0 north .. 3 west); bites: the corners left out of it, boxes of tiles; rims: its wards' walls' tiles)
-    Object.assign(this,{t,rec,key,row,f,front:'NESW'[f],box:{x0,y0,x1,y1},keep:centreBox(t),cuts:[c0,c1,c2,c3],post,svc,out:{x0:x0-2,y0:y0-2,x1:x1+2,y1:y1+2},
+    Object.assign(this,{t,rec,key,row,f,originalGate,front:'NESW'[f],box:{x0,y0,x1,y1},keep:centreBox(t),cuts:[c0,c1,c2,c3],post,svc,out:{x0:x0-2,y0:y0-2,x1:x1+2,y1:y1+2},
       ward:row.ward&&wd>=0?{x0:wd?ib.x1-row.ward+1:ib.x0,y0:L.y0,x1:wd?ib.x1:ib.x0+row.ward-1,y1:L.y1}:OW[0]||null,joined:!!wl,lists:ls||0,main,bites:[],rims:new Set(),
       open:row.open==='back'?[(f+2)%4]:row.open==='sides'?[0,1,2,3].filter(s=>s!==f):[]});
     this.wards=wl?OW:this.ward?[this.ward]:[];if(row.bite)this.bites=this.bitesOf();
@@ -397,11 +349,7 @@ class CastlePlan{
     for(const [x,y] of this.slots(n)){if(!ok(x,y,n))continue;
       const b=this.by(x,y,n),i=L.indexOf(b.wall),s=S.off*b.off+(ring?-S.ring*this.spread(x,y,n):S.wall*(i<0?L.length:i)-LOT_GRID.join*lotJoins(x,y,n))+(W&&x<W[0]+B&&x+n>W[0]&&y<W[1]+B&&y+n>W[1]?S.wide:0)+R()*LOT_GRID.jit;if(s<bs){bs=s;best=[x,y]}}
     return best}
-  /* (a sound place: no water on its court nor on its ways, and its roads can come to its gate: each road of its own,
-     a track's too, that comes within twice a street's reach of its curtain has a way there to before its gate, round
-     its ditch, over dry land or a road's own tiles (its bridge, its ford). An open side's: its line enough cliff or shore. What a row is fitted by (make, sure): its roads'
-     last stretch is laid later (world/streets.js), and one that finds no way stays as it ran, through its wall (2026-12-07:
-     Tidewatch's water castle, its front west, its three roads in by its north wall)) */
+  // Reject layouts with blocked courtyards or inaccessible walls.
   // (a bridge on its curtain's line, but the one before its gate (a brook's within it may be): the cheapest place that left
   // Highmoor its mine stood across one)
   spans(){const br=MapPlan.bridges(),{x0,y0,x1,y1}=this.box,[gx,gy]=this.at;
@@ -489,14 +437,7 @@ class CastlePlan{
       if(ok)all.push([x,y])}
     const lane=ns?[]:all.filter(q=>!((q[1]-t.ty-1)%LOT_GRID.rows)),cand=lane.length?lane:all;if(!cand.length)return false;
     const [gx,gy]=cand[Math.min(cand.length-1,Math.floor(frac*cand.length))];this.rec[6]=gx;this.rec[7]=gy;this.lay(gx,gy);return true}
-  /* (its ways, from its gate at (gx, gy): straight in to its court; and from its keep's door to its court by the shortest way
-     within, round its keep where it must (a north front's, its door on its far side). A castle's keep in its own walled ward
-     (doc/CASTLE_LAYOUT_DESIGN.md §3, step 4; the owner, 2026-12-07: "Ok go step 4, 5 and 6"): from its door to its ward's gate
-     within its ward, through that gate and out to its court: gatehouse, across the court, inner gate, keep's door, two bends
-     (§2 rule 5; wardGates). free: its court and its ways, the tiles nothing is built on (and the tiles straight before its
-     gate, CASTLE_PLANS.gate out). ways: its ways' tiles alone, worn as its court is (gfx/worldart.js). at: its gate's tile;
-     fore: the tile its works and any house past its slots are counted from, before its gate. wgate: its ward's gate, [x, y,
-     the way out of it]; null: its ward has no wall of its own. bad: its door has no way to its court) */
+  // Reserve paths from the gate to the court and from the court to the keep.
   lay(gx,gy){const t=this.t,[ox,oy]=CastlePlan.OUT[this.f],{x0,y0,x1,y1}=this.box,k=this.keep,G=CASTLE_PLANS.gate,free=this.free=this.tilesOf(this.court),way=[];
     this.at=[gx,gy];this.fore=[gx+ox*G.fore,gy+oy*G.fore];const M=this.main,inM=(X,Y)=>!!M&&X>=M.x0-1&&X<=M.x1+1&&Y>=M.y0-1&&Y<=M.y1+1;
     for(let X=gx,Y=gy;!free.has(Y*MW+X)&&!inM(X,Y)&&X>=x0-1&&X<=x1+1&&Y>=y0-1&&Y<=y1+1;X-=ox,Y-=oy)way.push(Y*MW+X);
@@ -553,7 +494,7 @@ class CastlePlan{
           if(from.has(u)||!ok(X,Y)||!CastlePlan.dry(u))continue;from.set(u,v);if(end(u)){e=u;break}q.push(u)}}
         if(e<0)return null;const o=[];for(let v=e;v>=0;v=from.get(v))o.unshift(v);return o},all=[];
     // (an outer wall raised round it (raised): its old gate, where its way in to its court was laid)
-    const mg=this.rec[17];if(mg!=null)all.push([mg%MW,(mg-mg%MW)/MW,f]);
+    const mg=this.originalGate;if(mg!=null)all.push([mg%MW,(mg-mg%MW)/MW,f]);
     for(const sd of mg!=null?[]:[f,(f+1)%4,(f+3)%4]){const n2=!(sd&1),[dx,dy]=CastlePlan.OUT[sd],c=[];
       for(let a=(n2?M.x0:M.y0)+1;a<=(n2?M.x1:M.y1)-1;a++){const x=n2?a:sd===1?M.x1+1:M.x0-1,y=n2?(sd===0?M.y0-1:M.y1+1):a;
         if(sd===f&&Math.abs(a-(ns?gx:gy))<T||![-1,0,1].every(q=>CastlePlan.dry((y+dy*q)*MW+x+dx*q)))continue;c.push([x,y,sd])}
@@ -584,15 +525,7 @@ class CastlePlan{
     for(let a=lo;a<=hi;a++){const x=ns?a:f===1?x1+1:x0-1,y=ns?(f===2?y1+1:y0-1):a;if(this.joined?!this.holds(x-ox,y-oy)||this.wards.some(d=>x-ox>=d.x0-1&&x-ox<=d.x1+1&&y-oy>=d.y0-1&&y-oy<=d.y1+1):w&&(ns?a>=w.x0-1&&a<=w.x1+1:a>=w.y0-1&&a<=w.y1+1))continue;
       if(CastlePlan.dry(y*MW+x)&&CastlePlan.dry((y+oy)*MW+x+ox)&&CastlePlan.dry((y-oy)*MW+x-ox))cand.push(y*MW+x)}
     if(cand.length)this.rec[13]=this.post=cand[Math.min(cand.length-1,Math.floor(frac*cand.length))]}
-  // (what its place costs, CASTLE_PLANS.fit: the water, rock and other holdings' land within it and under its curtain;
-  // a tile of a bite's counts as its line's; of an open side's line, dry land costs fit.open, water and rock nothing.
-  // Infinity: off the map, on another holding, within fit.ring tiles of another's walls (W, CastlePlan.walls: Wardenhall's north
-  // front stood on Ashford's south wall, their gates two tiles apart), or too wet. TOWN_WALL.dryOnly (the owner, 2026-12-10:
-  // "wall should never cross the rivers"): Infinity too where water lies on its curtain's line (a cut corner's too, cutAt), or
-  // within one with an open side, noted (wet): no such place taken, even as a last one, nor any place barred (Infinity: one
-  // by the map's edge laid its curtain in the sea, Gormaw's))
-  // (a tile of its box on a cut corner's line aslant, a tile either way (the water past it is outside: a bank's cut, CityPlan.banks):
-  // dryOnly's; a city's plan's too, world/cityplan.js)
+  // Penalize unsuitable terrain and nearby walls when ranking layouts.
   cutAt(x,y){const {x0,y0,x1,y1}=this.box,c=this.cuts||[];return [x-x0+y-y0,x1-x+y-y0,x1-x+y1-y,x-x0+y1-y].some((d,k)=>c[k]>0&&Math.abs(d-(c[k]>>1))<=1)}
   cost(W=CastlePlan.walls(this.t)){const F=CASTLE_PLANS.fit,D=TOWN_WALL.dryOnly,t=this.t,{x0,y0,x1,y1}=this.box,ti=TOWNS.indexOf(t),br=MapPlan.bridges(),own=typeof LAND!=='undefined'&&LAND;let c=0,bad=0;
     if(x0<4||y0<4||x1>MW-5||y1>MH-5)return Infinity;

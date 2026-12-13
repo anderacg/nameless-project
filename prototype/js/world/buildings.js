@@ -84,13 +84,40 @@ class Buildings{
     if(k==='wall'&&FACS[t.owner]){const F=FACS[t.owner].n,w=WALL_N[lv].toLowerCase();// (a realm's: word of it, worldlog.js; talk of it, news.js walls)
       worldEvent({text:'The '+F+' starts raising '+w+' around '+t.name+'.',kind:'',x:t.x,y:t.y,fac:[t.owner],towns:[t],news:['walls',t,{town:t.name,fac:t.owner,wall:w}],
         was:t.owner===P.fac||Math.hypot(t.x-P.x,t.y-P.y)<vis()*1.5,past:'the '+F+' started raising '+w+' around '+t.name})}}
-  // its project is done: a house stands, the walls or an estate go up a level
+  raiseOuterWall() {
+    const town = this.t;
+    const {rec} = CastlePlan.raised(town);
+    const centre = rec && town.lots?.find(lot => lot.k === 'centre');
+    if (!centre) return false;
+
+    centre.p = rec;
+    CastlePlan.raises.delete(town);
+    const plan = CastlePlan.of(town);
+    if (OCC) for (const tile of plan.free) if (!OCC[tile]) OCC[tile] = -2;
+    MapPlan.kept.delete(town);
+    town._spots = null;
+    if (typeof RingRoads !== 'undefined') RingRoads.relay();
+    if (typeof WorldArt !== 'undefined') {
+      WorldArt.plan = null;
+      WorldArt.forget?.(0, 0, MW * TILE, MH * TILE);
+    }
+    return true;
+  }
+
   finish(){
     const t=this.t,w=t.work;t.work=null;
     if(w.k==='house'){this.houseDone(w);if(t.owner==='player')log('A new house stands in '+t.name+'.','good');return}
     if(w.k==='fence'){t.fence=1;if(t.owner==='player')log('A fence now rings '+t.name+'.','good');return}
-    // (an outer wall: raised if there is room for it still; none: its gold back)
-    if(w.k==='lines'){const up=CastlePlan.raise(t);if(!up&&t.owner==='player')P.gold+=w.gold||0;if(t.owner==='player')log(up?'An outer wall now rings '+t.name+'.':'The masons at '+t.name+' found no room for an outer wall; the gold is returned.',up?'good':'bad');return}
+    if (w.k === 'lines') {
+      const built = this.raiseOuterWall();
+      if (t.owner !== 'player') return;
+      if (built) log('An outer wall now rings ' + t.name + '.', 'good');
+      else {
+        P.gold += w.gold || 0;
+        log('The masons at ' + t.name + ' found no room for an outer wall; the gold is returned.', 'bad');
+      }
+      return;
+    }
     if(w.k==='wall')t.wall=Math.min(t.T.wallMax,wallOf(t)+1);else t.bld[w.k]=Math.min(this.cap(w.k),bldLv(t,w.k)+1);
     t.layout.sync();
     if(t.owner==='player')log((w.k==='wall'?'The centre of '+t.name+' is fortified: '+WALL_N[t.wall].toLowerCase():'The '+ESTATES[w.k].n.toLowerCase()+' of '+t.name+' reaches level '+t.bld[w.k])+'.','good')}

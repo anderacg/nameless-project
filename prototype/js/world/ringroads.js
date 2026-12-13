@@ -1,18 +1,5 @@
 'use strict';
-/* ---------- the roads led round a holding's walls (doc/CASTLE_LAYOUT_DESIGN.md §2 rule 3, step 1; the owner, 2026-12-07:
-   "make it like a real castle layout") ----------
-   A ring keeps few gates (world/mapplan.js MapPlan#rule): a road that crossed its line elsewhere is led round outside to a way
-   that is kept, as its plan says (its led). Here that is laid on the map, and taken up again:
-   - each road's path (WM.roads' path) runs by its new way; as the generator laid it: gen {path, line}, which the plans read
-     (MapPlan.pathOf), so a plan never changes with what is led;
-   - its line (the painted road) is cut where it ran on to the wall and under it, and the new stretch joined to it; what ran
-     on within the walls stays, a lane to the wall (but within a planned curtain, world/castleplan.js: gone too);
-   - the tiles: the new stretch road, the old one outside (and within a planned curtain) open ground where no other road runs on it.
-   Laid before the estates' tracks (lots.js Layout init, occRebuild), which keep clear of the walls (estTrack); again when a
-   ring's line or ways change (sync, mark: in play, router.js holdShut; and at a new world's end, once its hearts' wells and
-   stalls stand, so nothing is led again in play for those). Kept by map (RING_ROADS: what it laid and what for), never saved: a loaded
-   game leads them again from its lots. Led whether the map draws its walls or not (TOWN_WALL.on: the tests' harness lays its
-   world with them on and then keeps them off), so the roads, the tracks and all that is laid by them are the same either way ---------- */
+// Rebuild roads from their original paths when a wall changes. Reconstruct these paths from the lots on load.
 const RING_ROADS=new WeakMap();
 const RingRoads={busy:false,
   // (a holding's plan if it has walls, drawn or not; null: none)
@@ -51,11 +38,59 @@ const RingRoads={busy:false,
     for(const [rd,gone,C] of cuts){const great=rd.kind==='road';for(const v of gone)if(!used.has(v)&&m.kind[v]===T_ROAD)set(v,T_OPEN,m.feat[v]&~192);
       for(const c of C)for(const v of c.l.link){const f=m.feat[v];if(m.kind[v]!==T_ROAD)set(v,T_ROAD,great?f&~128|64:f|128);else if(great&&!(f&64))set(v,T_ROAD,f&~128|64)}}
     s.mark=this.mark();ROAD_PAINT=null;if(typeof RoadBand!=='undefined')RoadBand.touch();if(typeof WorldArt!=='undefined'&&WorldArt.plan)WorldArt.plan=null},
-  // (a castle's roads led anew for the outer wall raised round it (world/castleplan.js CastlePlan#leadOf), before the rest are
-  // led: its plan's map reads them so (MapPlan.pathOf), its gate where it is planned. Each road's own path and line kept (orig)
-  // till they are taken up, so a loaded game, its roads the generator's, leads them the same)
-  raised(m,set){for(const t of TOWNS){const P=t.lots&&!t.gone&&wallOf(t)>0&&CastlePlan.of(t);if(!P||t.kind!=='castle'||P.rec[17]==null)continue;
-    for(const rd of m.roads){if(rd.est||rd.a!==t.name&&rd.b!==t.name)continue;const w=P.leadOf(rd.path);if(!w)continue;
+  // Reroute before MapPlan reads these roads. Keep the original paths for reloads.
+  leadOf(plan, path) {
+    const {t, box, at, mgate, ways} = plan;
+    if (!at || !mgate || plan.originalGate == null) return null;
+    const gate = at[1] * MW + at[0], main = mgate[1] * MW + mgate[0];
+    const distance = i => Math.abs(i % MW - t.tx) + Math.abs(Math.floor(i / MW) - t.ty);
+    const reversed = path.length > 1 && distance(path[0]) < distance(path[path.length - 1]);
+    const incoming = reversed ? path.slice().reverse() : path;
+    const inside = (x, y) => x >= box.x0 - 1 && x <= box.x1 + 1 && y >= box.y0 - 1 && y <= box.y1 + 1;
+    const entry = incoming.findIndex(i => inside(i % MW, Math.floor(i / MW)));
+    const exit = incoming.indexOf(main);
+    if (entry < 1 || exit < entry || incoming[entry] === gate) return null;
+
+    const [dx, dy] = CastlePlan.OUT[plan.f];
+    const approach = gate + dy * MW + dx;
+    const margin = CASTLE_PLANS.lines.raise.room + 4;
+    const open = (x, y) => {
+      if (inside(x, y) || x < box.x0 - margin || x > box.x1 + margin ||
+          y < box.y0 - margin || y > box.y1 + margin) return false;
+      const i = y * MW + x;
+      return !(OCC && OCC[i] > 0) && (CastlePlan.dry(i) || tiles[i] === T_ROAD);
+    };
+    const outer = this.pathToGate(incoming[entry - 1], approach, open);
+    const from = ways.indexOf(gate), to = ways.indexOf(main);
+    if (!outer || from < 0 || to < from) return null;
+    const link = [...outer, ...ways.slice(from, to + 1)];
+    const route = [...incoming.slice(0, entry - 1), ...link, ...incoming.slice(exit + 1)];
+    const keep = new Set(route);
+    const gone = incoming.slice(entry - 1, exit + 1).filter(i => !keep.has(i));
+    return {path: reversed ? route.reverse() : route, gone, link};
+  },
+
+  // Four-way BFS. The existing road tile can be occupied even when its neighbours must be clear.
+  pathToGate(start, goal, open) {
+    const previous = new Map([[start, -1]]), queue = [start];
+    for (let head = 0; head < queue.length && !previous.has(goal); head++) {
+      const tile = queue[head], x = tile % MW, y = Math.floor(tile / MW);
+      for (const [dx, dy] of CastlePlan.OUT) {
+        const nx = x + dx, ny = y + dy, next = ny * MW + nx;
+        if (nx < 0 || ny < 0 || nx >= MW || ny >= MH || previous.has(next) || !open(nx, ny)) continue;
+        previous.set(next, tile);
+        if (next === goal) break;
+        queue.push(next);
+      }
+    }
+    if (!previous.has(goal)) return null;
+    const path = [];
+    for (let i = goal; i >= 0; i = previous.get(i)) path.push(i);
+    return path.reverse();
+  },
+
+  raised(m,set){for(const t of TOWNS){const P=t.lots&&!t.gone&&wallOf(t)>0&&CastlePlan.of(t);if(!P||t.kind!=='castle'||P.originalGate==null)continue;
+    for(const rd of m.roads){if(rd.est||rd.a!==t.name&&rd.b!==t.name)continue;const w=this.leadOf(P,rd.path);if(!w)continue;
       const great=rd.kind==='road',gone=new Set(w.gone);rd.orig={path:rd.path,line:rd.line};rd.path=w.path;
       rd.line=RingRoads.join(rd.line.flatMap(l=>RingRoads.cut(l,gone)),RingRoads.bends(w.link));
       const used=new Set();for(const o of m.roads)for(const v of o.path)used.add(v);
