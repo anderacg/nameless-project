@@ -38,7 +38,6 @@
 /* (no black hairline inside the game's plates: a faint gold one; every framed thing's corners rounded to its gold: inkhud.js corners) */
 .screen.ink{--plate:inset 0 0 0 1px rgba(226,189,104,.16);--plate-sm:inset 0 0 0 1px rgba(226,189,104,.14);--lift:0 2px 3px rgba(0,0,0,.3)}
 
-
 /* ---------- 3. hero ---------- */
 /* (compact, the owner, 2026-11-24: "make the top left ui panel smaller and more compact. Make gold, food, water integrated with army
    info": the flag and the name (no level: "Remove level from army"); health over stamina and morale, each its number inside; gold, food and drink; no experience

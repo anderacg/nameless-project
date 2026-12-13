@@ -384,7 +384,9 @@ window.addEventListener('keyup',e=>{if(e.code==='Space'&&B&&B.draw)drawRelease()
 window.addEventListener('blur',()=>{G.keys={}});
 
 
-/* Mobile world controls share the existing buttons and handlers; restore them outside the map. */
+/* The world's controls, the one HUD on every screen (the owner, 2026-12-13: "use one design for pc and mobile ... Only position and
+   layout should be different"): they share the existing buttons and handlers, restored outside the map. media: a small screen
+   (a phone's), its windows laid out for it (.mobile-controls); the HUD's look is the same on any screen */
 class MobileWorldHud{
   constructor(){
     this.media=matchMedia('(max-width:600px), (pointer:coarse) and (max-height:600px)');
@@ -409,7 +411,7 @@ class MobileWorldHud{
   }
   sync(){
     const mobile=this.media.matches;if(this.mobile!==mobile){this.mobile=mobile;this.screen.classList.toggle('mobile-controls',mobile)}
-    const enabled=mobile&&G.mode==='world'&&!G.modal;if(enabled===this.enabled)return;
+    const enabled=G.mode==='world'&&!G.modal;if(enabled===this.enabled)return;
     this.close();this.enabled=enabled;this.screen.classList.toggle('mobile-world',enabled);this.root.hidden=!enabled;
     HudControls.sync();
     $('#mapBtn .dl').textContent=enabled?'Full map':'Map';
@@ -426,7 +428,8 @@ class MobileWorldHud{
 window.mobileWorldHud=new MobileWorldHud();
 
 
-/* Mobile battle presentation reuses live controls; combat and desktop orders stay authoritative. */
+/* The battle's controls, the one HUD on every screen as the world's: it reuses the live controls; combat and their orders stay
+   authoritative. */
 class MobileBattleHud{
   constructor(){
     this.screen=$('#screen');this.enabled=false;this.nodes=[];
@@ -453,7 +456,7 @@ class MobileBattleHud{
     if(!el||this.nodes.some(n=>n.el===el))return;const home=document.createComment('battle control home');el.before(home);this.nodes.push({el,home});this.root.querySelector('[data-bplace="'+place+'"]').appendChild(el);
   }
   sync(){
-    const enabled=window.mobileWorldHud.media.matches&&G.mode==='battle'&&!!B;
+    const enabled=G.mode==='battle'&&!!B;
     if(enabled!==this.enabled){
       this.close();this.battle=null;this.enabled=enabled;this.root.hidden=!enabled;this.screen.classList.toggle('mobile-battle',enabled);
       if(enabled){

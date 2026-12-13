@@ -9,7 +9,7 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m);
 const t=T,G=t.G,P=t.P,W=t.W,Z=t.MAPZOOM,ev=s=>(0,eval)(s),pn=performance.now,r0=Math.random,cv=document.querySelector('canvas');
 const dprD=Object.getOwnPropertyDescriptor(window,'devicePixelRatio'),cap0=t.RENDER.cap;
 // (the minimap's width on the screen, device px: on a desktop's map its frame's slot (ui/campaignhud.js miniRect), else 112 px a scale)
-const miniPx=()=>{const H=t.campaignHud;return H&&H.desktop?Math.round(H.slot.getBoundingClientRect().width*3):112*t.MAPZOOM.s0};
+const miniPx=()=>112*t.MAPZOOM.s0;
 try{
  try{localStorage.clear()}catch(e){}
  window.requestAnimationFrame=()=>0;Object.defineProperty(window,'devicePixelRatio',{get:()=>3,configurable:true});t.RENDER.cap=Infinity;
@@ -43,11 +43,11 @@ try{
  bIn.click();t.frame();const c1=t.VS;bIn.click();t.frame();const c2=t.VS;bOut.click();t.frame();
  ok(c1===Z.lo+1&&c2===Z.lo+2&&t.VS===Z.lo+1&&!bIn.disabled&&!bOut.disabled,'the + and − buttons zoom a step each');
  {const sc=inB('screen'),m0=sc.dataset.mode,shown=()=>getComputedStyle(bIn).display!=='none'&&getComputedStyle(bOut).display!=='none';sc.dataset.mode='world';const onMap=shown();sc.dataset.mode='battle';const inBat=shown();sc.dataset.mode='town';const inTown=shown();sc.dataset.mode=m0;
-  // (on a desktop's map they sit on the minimap's frame (ui/campaignhud.js mapZoom, 3ed1193: "the upper-right minimap has zoom
-  //  buttons on its frame"); off the map they go back to the dock's bottom row)
-  const H=t.campaignHud,on=b=>H&&H.desktop?H.mapZoom.contains(b)&&!!b.closest('.campaign-survey'):!!b.closest('.dockrow.sys');H&&H.sync();const atMap=on(bIn)&&on(bOut);
-  G.mode='battle';H&&H.sync();const home=!!bIn.closest('.dockrow.sys')&&!!bOut.closest('.dockrow.sys');G.mode='world';H&&H.sync();
-  ok(onMap&&!inBat&&!inTown&&atMap&&home,'the buttons sit '+(H&&H.desktop?'on the minimap\'s frame':'in the dock\'s bottom row')+' on the map, in the dock\'s bottom row off it; shown on the map only')}
+  // (on the map they sit in the HUD's Map drawer, on every screen (ui/input.js MobileWorldHud; one design, the owner 2026-12-13);
+  //  off the map they go back to the dock's bottom row)
+  const H=t.mobileWorldHud,on=b=>!!b.closest('#worldMapChoices');H.sync();const atMap=on(bIn)&&on(bOut);
+  G.mode='battle';H.sync();t.HudControls.sync();const home=!!bIn.closest('.dockrow.sys')&&!!bOut.closest('.dockrow.sys');G.mode='world';H.sync();
+  ok(onMap&&!inBat&&!inTown&&atMap&&home,'the buttons sit in the HUD\'s Map drawer on the map, in the dock\'s bottom row off it; shown on the map only ('+[onMap,inBat,inTown,atMap,home]+')')}
  // ---- a pinch: a step each time the fingers spread or close enough; never travels, never a long press
  {const r=()=>cv.getBoundingClientRect(),fire=(type,x,y,id)=>cv.dispatchEvent(new PointerEvent(type,{clientX:x,clientY:y,pointerId:id,isPrimary:id===1,pointerType:'touch',button:type==='pointermove'?-1:0,bubbles:true,cancelable:true}));
   const R=r(),cx=R.left+R.width/2,cy=R.top+R.height/2-40,tx0=P.tx,sel=G.chase;const v0=t.VS;
@@ -63,8 +63,8 @@ try{
  // ---- through the zoom: a click travels to the map's point under it; a party under the pointer is picked; the minimap's size
  const c=t.ctx,calls=[],unmarch=Kit.watchMarch(true);let rec=false;const di0=c.drawImage;c.drawImage=function(img,...a){if(rec&&!Kit.marching)calls.push([img,a,this.getTransform()]);return di0.apply(this,[img,...a])};/* (the marching armies, drawn smaller on purpose, left out: the map's own pixels; Kit.watchMarch) */
  const frame=()=>{calls.length=0;rec=true;try{t.frame()}finally{rec=false}};const isInt=v=>Math.abs(v-Math.round(v))<1e-4,EPS=1e-4;
- const miniW=()=>{if(t.MINIMAP.on){const m=t.MINI_FACE,q=calls.find(([img])=>img===m);if(m?.isConnected){const r=m.getBoundingClientRect(),c=t.cv.getBoundingClientRect();if(r.width)return[r.width*t.dprOf(),(r.left-c.left)*t.dprOf()]}return q?[q[1][2]*q[2].a,q[2].e+q[2].a*q[1][0]]:null}// (the minimap a piece of the full map, on its own canvas at the screen's pixels: render.js drawMiniMap)
-  const m=t.WorldArt.mini(Math.max(1,Math.round(t.MW/256)))._at,q=calls.find(([img])=>img===m);return q?[m.width*t.VS,q[2].e+q[2].a*q[1][0]]:null};
+ // (the minimap a piece of the full map on its own canvas, in the round HTML button: render.js drawMiniMap, ui/campaignhud.js presentMini)
+ const miniW=()=>{const m=t.MINI_FACE;if(!m?.isConnected)return null;const r=m.getBoundingClientRect(),c=t.cv.getBoundingClientRect();return r.width?[r.width*t.dprOf(),(r.left-c.left)*t.dprOf()]:null};
  try{
   const minis=[];
   for(const s of [Z.lo,s0,Z.hi]){t.act('mapzoom',String(s===s0?0:s));world();P.x=Math.floor(P.x)+.4;frame();const S=t.VS;minis.push(miniW());

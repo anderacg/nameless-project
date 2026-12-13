@@ -15,7 +15,7 @@ Kit.suite(({ok,info})=>{
   // tiles across (or over x the screen's), never past the map; its picture the full map's parchment for a box round it, made again
   // once the view leaves the box
   {const M=t.MINIMAP,v=t.worldMiniView(),cx=(G.cam.x+t.VW/2)/t.TILE,cy=(G.cam.y+t.VH/2)/t.TILE,tw=Math.min(MW,Math.max(M.tiles,t.VW/t.TILE*M.over));
-   ok(M.on&&Math.abs(v.tw-tw)<1e-9&&v.tw<MW&&v.ox>=0&&v.oy>=0&&v.ox+v.tw<=MW+1e-9&&v.oy+v.th<=MH+1e-9&&Math.abs(v.w/v.tw-v.s)<1e-9,'the minimap shows '+Math.round(v.tw)+' of the map\'s '+MW+' tiles across, zoomed in, inside the map');
+   ok(Math.abs(v.tw-tw)<1e-9&&v.tw<MW&&v.ox>=0&&v.oy>=0&&v.ox+v.tw<=MW+1e-9&&v.oy+v.th<=MH+1e-9&&Math.abs(v.w/v.tw-v.s)<1e-9,'the minimap shows '+Math.round(v.tw)+' of the map\'s '+MW+' tiles across, zoomed in, inside the map');
    ok(v.ox<=0||v.ox+v.tw>=MW-.01||Math.abs(v.ox+v.tw/2-cx)<1/v.s+1e-9,'round the screen\'s middle ('+(v.ox+v.tw/2).toFixed(1)+' for '+cx.toFixed(1)+')');
    const p0=t.MINI_PIC;ok(p0&&p0.cv.width===p0.w&&p0.w<=Math.ceil(v.tw*M.box)&&v.ox>=p0.x&&v.ox+v.tw<=p0.x+p0.w,'its picture a box of '+(p0&&p0.w+' x '+p0.h)+' tiles round the view (the full map\'s parchment: fullMapPic box)');
    t.frame();ok(t.MINI_PIC===p0,'kept while the view stays in it');
@@ -69,7 +69,7 @@ Kit.suite(({ok,info})=>{
     tap('pointerdown');tap('pointerup');b.click();ok(G.mode==='fullmap','a tap on it opens it');
     Kit.key('Escape','Escape');ok(G.mode==='esc','Esc follows its bar: Back, the Game Menu');Kit.key('Escape','Escape');ok(G.mode==='world'&&q('#ov').hidden,'one more Esc resumes');
     b.click();b.click();ok(G.mode==='world','Map again closes it, as M does');
-    scr.dataset.mode='town';ok(!seen(b)&&seen(camp),'off the map it is hidden (Camp stays)');scr.dataset.mode='world';t.frame()}
+    G.mode='town';t.mobileWorldHud.sync();scr.dataset.mode='town';ok(!seen(b)&&seen(camp),'off the map it is hidden (Camp stays)');G.mode='world';t.mobileWorldHud.sync();scr.dataset.mode='world';t.frame()}
   // ---- the dock's Map on a phone on its side: 844 x 390, on the screen, clear of the minimap; a tap opens the map on it ----
   {const css0=scr.style.cssText;scr.style.cssText+=';width:844px;height:390px';
     try{world();const b=q('#mapBtn'),s=scr.getBoundingClientRect(),br=b.getBoundingClientRect(),R=t.fullMapMiniRect(),r=cv.getBoundingClientRect(),k=r.width/t.VW,

@@ -100,7 +100,6 @@ const PREFS={
   autoskills:prefOnOff(true,()=>autoUI()),// your characters use their skills on their own (Auto skills, K: deploy.js)
   keepform:prefOnOff(true,()=>{if(typeof keepFormUI==='function')keepFormUI()}),// keep formation: two or more groups sent as one block (Shift+K, the order bar's button: commands.js toggleKeepForm)
   bauto:prefOnOff(false),// the AI in command of your army (A), kept for the next battle (setAuto, deploy.js)
-  inklook:prefOnOff(true,v=>{if(typeof INK!=='undefined'){INK.on=v;window.inkHud?.apply();updateHUD(true)}}),// the interface's look: Ink (ui/inkhud.js, ink-hud.css) or Forged (the framed campaign layout)
   ambient:prefOnOff(true),// ambient life: birds, crows, gulls, butterflies, fireflies, fish and small critters on the map, a few birds in battle (drawn only: AMBIENT.on, gfx/ambient.js)
   bfog:prefOnOff(true),// fog of war in battle: each side sees only what its soldiers can (FOG.on, battlefog.js)
   bshake:prefOnOff(true),// screen shake and flash in battle, up close only (SHAKE.on, gfx/vfx.js screenFx)
@@ -152,7 +151,7 @@ function settingAct(a,arg){
   if(a==='dev-open'){DevConsole.show();return true}
   if(a==='dev-mode'){prefSet('dev',!DEV.on);toast(DEV.on?'Dev mode on.':'Dev mode off.');settingsRefresh();return true}
   if(a==='dev-perf'){toast(FrameProf.toggle());settingsRefresh();return true}// (the frame timings, ui/frameprof.js)// (Settings → Developer tools: what the old DEV tab opened, developer.js)
-  if(a==='res')prefSet('res',arg);else if(a==='fps')prefSet('fps',+arg);else if(a==='econmode')setEconMode(arg);else if(a==='bspeed')setBattleSpeed(+arg,true);else if(['grid','blood','hpbars','casual','bdeploy','bpause','guide','typewriter','bfog','ambient','bshake','inklook','autoskills','keepform','paintahead','gpu'].includes(a))prefSet(a,arg==='on');
+  if(a==='res')prefSet('res',arg);else if(a==='fps')prefSet('fps',+arg);else if(a==='econmode')setEconMode(arg);else if(a==='bspeed')setBattleSpeed(+arg,true);else if(['grid','blood','hpbars','casual','bdeploy','bpause','guide','typewriter','bfog','ambient','bshake','autoskills','keepform','paintahead','gpu'].includes(a))prefSet(a,arg==='on');
   else if(a==='opaths'||a==='bfx'||a==='gfx'||a==='painters')prefSet(a,arg);else if(a==='mapzoom')prefSet('mapzoom',+arg||0);
   else if(a==='sound')prefSet('mute',arg==='off');else if(VOLUMES.some(([k])=>k===a))prefSet(a,+arg);else return false;
   SettingsView.reset=false;settingsRefresh();return true}
@@ -192,7 +191,7 @@ const SETTINGS_SECTIONS=[
   {id:'gameplay',n:'Gameplay',ico:'skills',d:'Choose how you command your army.',keys:['casual','bspeed','bdeploy','autoskills','keepform','bfog']},
   {id:'graphics',n:'Graphics',ico:'eye',d:'Balance detail, smoothness and battery use.',keys:['gfx','res','fps','ambient','bfx','painters','paintahead']},
   {id:'audio',n:'Audio',ico:'skill_cry',d:'Adjust music and sound effects.',keys:['mute','volmaster','volmusic','volsfx']},
-  {id:'interface',n:'Interface',ico:'settings',d:'Choose what appears on your screen.',keys:['inklook','guide','typewriter','hpbars','opaths','mapzoom','grid']},
+  {id:'interface',n:'Interface',ico:'settings',d:'Choose what appears on your screen.',keys:['guide','typewriter','hpbars','opaths','mapzoom','grid']},
   {id:'accessibility',n:'Accessibility',ico:'stat_health',d:'Reduce intense combat visuals.',keys:['bshake','blood']},
   {id:'controls',n:'Controls',ico:'skill_prof_tact',d:'Keyboard, mouse and touch reference. Key bindings are fixed.',keys:[]},
   {id:'advanced',n:'Advanced',ico:'anvil',d:'Experimental drawing options and developer tools.',keys:['gpu']}
@@ -223,8 +222,7 @@ function settingsContents(id){const choice=(key,label,desc,opts)=>settingsChoice
   if(id==='audio')return settingsChoice('sound','Sound','Turn all audio on or off. Shortcut: Shift + M.',[['off','Off'],['on','On']],prefGet('mute')?'off':'on')+
     (prefGet('mute')?'<p class="settings-notice" role="status">Sound is off. Your volume levels are kept for when you turn it on.</p>':'')+
     VOLUMES.map(([key,name])=>'<div class="settings-row"><div><label class="lab" for="setting-'+key+'">'+({volmaster:'Master volume',volmusic:'Music volume',volsfx:'Effects volume'}[key])+'</label><p>'+({volmaster:'Overall audio level.',volmusic:'Background music.',volsfx:'Combat and interface sounds.'}[key])+'</p></div><div class="settings-volume"><input id="setting-'+key+'" type="range" min="0" max="100" step="1" value="'+Math.round(prefGet(key)*100)+'" data-setting-volume="'+key+'" aria-describedby="setting-'+key+'-value"><output id="setting-'+key+'-value" for="setting-'+key+'">'+Math.round(prefGet(key)*100)+'%</output></div></div>').join('');
-  if(id==='interface')return settingsChoice('inklook','Interface style','Choose the frame style used by the campaign HUD.',[['on','Ink'],['off','Forged']],prefGet('inklook')?'on':'off')+
-    settingsToggle('guide','Activity hints','Show suggested activities and extra guidance in towns and battles.')+
+  if(id==='interface')return settingsToggle('guide','Activity hints','Show suggested activities and extra guidance in towns and battles.')+
     settingsToggle('typewriter','Typing dialogue','Words in a conversation appear as they are spoken. A tap, Space or Enter shows them all.')+
     settingsChoice('hpbars','Individual health','Small health squares near units. Automatic shows them when relevant.',[['off','Automatic'],['on','Always']],prefGet('hpbars')?'on':'off')+
     choice('opaths','Order paths','Show routes for all groups or just selected and recently ordered groups. Off keeps a straight selection line.',[['all','All'],['sel','Selected'],['off','Off']])+

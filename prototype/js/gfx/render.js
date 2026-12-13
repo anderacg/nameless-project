@@ -304,13 +304,12 @@ function drawMapFrame(r){ctx.save();const a=MAP_FRAME.art;
       for(let j=0;j<3;j++)for(let i=0;i<3;i++)if(i!==1||j!==1)g.drawImage(a,sx[i],sy[j],sw[i],sh[j],dx[i],dy[j],dw[i],dh[j])}),r.x-2,r.y-2);
   }else{ctx.strokeStyle=MAP_FRAME.edge;ctx.lineWidth=2;ctx.strokeRect(r.x-1,r.y-1,r.w+2,r.h+2);
     ctx.fillStyle=MAP_FRAME.light;ctx.fillRect(r.x-2,r.y-2,r.w+4,1)}ctx.restore()}
-// The campaign's desktop slot, in game pixels; its drawing and full-map tap share this rectangle.
-// With no visible slot (mobile or before the HUD's first frame), use the original top-right map.
-// s: pixels a tile; the fallback keeps the same screen size at every map zoom (zk, core.js MAPZOOM).
+// The round minimap's box at the top right, in game pixels; its picture (ui/campaignhud.js lays the round button over it) and its
+// full-map tap share this rectangle. s: pixels a tile, the same screen size at every map zoom (zk, core.js MAPZOOM).
 // (on a real screen: kept clear of the screen's edge and a phone's notch as the HUD is (--edge and the safe insets, CSS px), and no
 // narrower than the panel under it (underway.js UW_MIN), so on a phone their edges meet (the owner, 2026-11-08: "the top right on
 // mobile is not well aligned"); the fallback fixed view as before)
-function worldMiniRect(){const campaign=window.campaignHud?.miniRect();if(campaign)return campaign;const zk=MAPZOOM.k();let s=112*zk/MW,mx=Math.round(6*zk),my=mx;
+function worldMiniRect(){const zk=MAPZOOM.k();let s=112*zk/MW,mx=Math.round(6*zk),my=mx;
   if(!FIXED_VIEW&&typeof safeInsets==='function'){const g=dprOf()/VS,I=frameInsets(),e=hudEdge();mx=Math.max(mx,Math.ceil((e+I.r)*g)+UW_FRAME);my=Math.max(my,Math.ceil((e+I.t)*g)+UW_FRAME);s=Math.max(s,(uwMin()*g-2*UW_FRAME)/MW)}// (its frame, UW_FRAME, outside its map)
   const w=Math.round(MW*s),h=Math.round(MH*s);return{x:VW-w-mx,y:my,w,h,s}}
 /* the minimap a piece of the full map, zoomed in (the owner, 2026-11-08: "the map show on the worldmap should be a zoomed in version
@@ -320,15 +319,16 @@ function worldMiniRect(){const campaign=window.campaignHud?.miniRect();if(campai
    owner 2026-11-17 "The mini map icon seems too big", was .42; the marks by the minimap's width, 112 px one), the screen's own view inked on it (view), you as on
    the full map. Its picture: a box x as wide round the view, made again when the view leaves it, the realms change (landVer) or,
    at most each refresh ms, what you have seen in it does. Its face drawn afresh at most each world ms on the map (battle ms in a fight),
-   the last one put up between (the owner, 2026-11-16: "The game performance lags on mobile"). on false: the whole map as before (WorldArt.mini and its dark) */
-const MINIMAP={on:true,opacity:.4,inkOpacity:.82,tiles:96,over:3,box:2,refresh:1000,battle:100,world:100,icon:.26,iconMin:3,landmarkIcon:5.5,eventIcon:6,bossIcon:8,view:'rgba(59,38,18,.55)',you:'#a3241a',ring:'#f3e2b8',ink:'#3b1a0e',edge:'rgba(70,44,18,.5)'};
+   the last one put up between (the owner, 2026-11-16: "The game performance lags on mobile"). One minimap, the round one, on every screen (the owner, 2026-12-13: "Please remove square mini map completely"): the square
+   one (the whole map in a forged frame, drawn on the map) is gone; with no round one up (a window open) none is drawn */
+const MINIMAP={opacity:.4,inkOpacity:.82,tiles:96,over:3,box:2,refresh:1000,battle:100,world:100,icon:.26,iconMin:3,landmarkIcon:5.5,eventIcon:6,bossIcon:8,view:'rgba(59,38,18,.55)',you:'#a3241a',ring:'#f3e2b8',ink:'#3b1a0e',edge:'rgba(70,44,18,.5)'};
 function miniMapGlyph(g,kind,col,x,y,w){
   const c=wuiArrow(kind,col),h=w*c.height/c.width;
   g.save();g.imageSmoothingEnabled=true;g.drawImage(c,x-w/2,y-h/2,w,h);g.restore();
 }
 // what the minimap shows (its rectangle, worldMiniRect, and s its px a tile; ox, oy its top left tile, tw x th tiles of it),
 // round the screen's middle (cam: G.cam)
-function worldMiniView(cam=G.cam){const r=worldMiniRect();if(!MINIMAP.on)return{...r,ox:0,oy:0,tw:MW,th:MH};
+function worldMiniView(cam=G.cam){const r=worldMiniRect();
   const M=MINIMAP,tw=Math.min(MW,Math.max(M.tiles,VW/TILE*M.over)),s=r.w/tw,th=Math.min(MH,r.h/s),R=v=>Math.round(v*s)/s;
   return{...r,s,tw,th,ox:R(clamp((cam.x+VW/2)/TILE-tw/2,0,MW-tw)),oy:R(clamp((cam.y+VH/2)/TILE-th/2,0,MH-th))}}
 // (its picture: v's box, kept while v stays in it)
@@ -605,19 +605,7 @@ class WorldFrame{
 }
 function drawWorld(){new WorldFrame().draw()}
 // Canvas GUI pass: world battles call this after units, effects and world labels.
-function drawWorldMini(V){
-  if(MINIMAP.on){drawMiniMap(V);return}
-  const zk=MAPZOOM.k(),{x:mx,y:my,w:mw,h:mh,s:MS}=worldMiniRect(),mk=Math.ceil(MW/256),dot=(x,y,col,s)=>{s=Math.max(1,Math.round(s*zk));rect(ctx,col,mx+Math.floor(x/TILE*MS)-(s>>1),my+Math.floor(y/TILE*MS)-(s>>1),s,s)};
-  drawMapFrame({x:mx,y:my,w:mw,h:mh});ctx.globalAlpha=MINIMAP.opacity;ctx.drawImage(atSize(WorldArt.mini(mk),mw,mh),mx,my);ctx.globalAlpha=.4;ctx.drawImage(atSize(landMiniCv(),mw,mh),mx,my);ctx.globalAlpha=MINIMAP.opacity;ctx.drawImage(atSize(fogMiniCv(),mw,mh),mx,my);ctx.globalAlpha=1;
-  // each its own dot (WorldObject mapDot), layer by layer (MAP_LAYER; in a layer, as worldObjects lists them): the holdings and
-  // sites you know of, then the beasts, parties and caravans in sight over them
-  // (the holdings' walls and fences you have seen: each ring's outline, world/townwalls.js)
-  ctx.lineWidth=1;for(const t of TOWNS){const r=TownWall.of(t);if(!r||!r.parts.some(q=>seenTile(q.x,q.y)))continue;ctx.strokeStyle=TownWall.mapCol(t);ctx.beginPath();TownWall.outline(r).forEach(([x,y],k)=>{const px=Math.round(mx+(x+.5)*MS)+.5,py=Math.round(my+(y+.5)*MS)+.5;if(k)ctx.lineTo(px,py);else ctx.moveTo(px,py)});ctx.closePath();ctx.stroke()}
-  mapDots(V,(o,d)=>{if(!B?.world?.hides(o))dot(o.x,o.y,d[0],d[1])});
-  drawQuestDots(dot);// (the quests' goals, the tracked one the strongest: world/quests.js)
-  for(const m of rumourMarks())if(rumourFade(m)>0)dot(m.x,m.y,RUMOUR_COL,2);
-  if(B?.world){for(const u of B.units)if(u.hp>0&&seenBy(0,u)){const p=B.world.world(u);dot(p.x,p.y,u.hero?'#fff':sideCol(u,'ui'),u.hero?3:1)}}else dot(P.x,P.y,'#fff',3);
-}
+function drawWorldMini(V){if(window.campaignHud?.mini)drawMiniMap(V)}
 // the minimap as a piece of the full map (MINIMAP): drawn on its own canvas at the screen's own pixels (MINI_FACE), then laid on the
 // map whole (no picture resampled on the map: tests/mapzoom.js)
 // (its face drawn afresh at most each MINIMAP.world ms (MINIMAP.battle in a fight on the map), the last one put up between: its dots
@@ -631,7 +619,7 @@ function drawMiniMap(V){const M=MINIMAP,zk=MAPZOOM.k(),v=worldMiniView(),{x:mx,y
   g.drawImage(pic.cv,v.ox-pic.x,v.oy-pic.y,v.tw,v.th,mx,my,mw,mh);
   // (the paper's grain, fixed to the land as it scrolls, and its darkened edge)
   const pat=g.createPattern(fmGrain(),'repeat');pat.setTransform(new DOMMatrix([zk,0,0,zk,mx-v.ox*MS,my-v.oy*MS]));g.fillStyle=pat;g.fillRect(mx,my,mw,mh);g.drawImage(miniEdge(mw,mh),mx,my);
-  g.save();g.globalCompositeOperation='destination-in';g.globalAlpha=typeof INK!=='undefined'&&INK.on&&window.campaignHud?.phone?M.inkOpacity:M.opacity;// (the ink look's round minimap on a phone: paper, the world faint under it; ui/inkhud.js)
+  g.save();g.globalCompositeOperation='destination-in';g.globalAlpha=M.inkOpacity;// (the round minimap: paper, the world faint under it; ui/inkhud.js)
   g.fillStyle='#000';g.fillRect(mx,my,mw,mh);g.restore();
   // (the holdings' walls and fences you have seen: each ring's outline, world/townwalls.js)
   g.lineWidth=.6*u;for(const t of TOWNS){const r=TownWall.of(t);if(!r||!r.parts.some(q=>seenTile(q.x,q.y)))continue;g.strokeStyle=TownWall.mapCol(t);g.beginPath();TownWall.outline(r).forEach(([x,y],k)=>{const px=mx+(x+.5-v.ox)*MS,py=my+(y+.5-v.oy)*MS;if(k)g.lineTo(px,py);else g.moveTo(px,py)});g.closePath();g.stroke()}
@@ -652,7 +640,7 @@ function drawMiniMap(V){const M=MINIMAP,zk=MAPZOOM.k(),v=worldMiniView(),{x:mx,y
     if(boss&&boss.hp>0&&!boss.left&&seenBy(0,boss)){const p=B.world.world(boss);miniMapGlyph(g,'boss',MAP_BOSS_COL,X(p.x),Y(p.y),M.bossIcon*u)}}
   else{const r=2.4*u;g.beginPath();g.arc(X(P.x),Y(P.y),r,0,Math.PI*2);g.fillStyle=M.you;g.fill();g.lineWidth=u;g.strokeStyle=M.ring;g.stroke();g.beginPath();g.arc(X(P.x),Y(P.y),r+u,0,Math.PI*2);g.lineWidth=.6*u;g.strokeStyle=M.ink;g.stroke()}
   presentWorldMini(v,MINI_FACE)}
-function presentWorldMini(v,face){if(window.campaignHud?.presentMini(face))return;drawMapFrame(v);ctx.drawImage(face,v.x,v.y,v.w,v.h)}
+function presentWorldMini(v,face){window.campaignHud?.presentMini(face)}
 // how long a unit holds its attack pose after it strikes
 const ATK_ANIM=.36;
 // the body's small life (drawUnit): a flinch for flinch s after a blow; standing (the owner, 2026-10-31: "idle animation for

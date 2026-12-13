@@ -9,7 +9,7 @@
    counted only while the tracker is on screen: a quest taken in a talk shows its whole time once the window is shut (the time had
    run under it: 4 s of talk, and the note went with its bar at 40%). Its bar is set by that time each time the tracker is drawn
    (a bar put back on the page starts over: redrawn at 9 s it stood full, and the note went a second later). ---------- */
-const QTRACK={show:10,fade:.3,gap:8,mapControls:24,stack:3,fold:2,foldKey:'ashmark.qtrack.all'};
+const QTRACK={show:10,fade:.3,gap:8,stack:3,fold:2,foldKey:'ashmark.qtrack.all'};
 const QT={el:null,pops:[],at:0,on:false};
 /* ---------- quick access (the owner, 2026-12-02: "For quest tracking make it stick on screen for a quick access icon, equipment as
    well"; "The quest panel should be the old position and new circle buttons should align bottom right"): round icons pinned on
@@ -60,7 +60,6 @@ function qtLines(k){
 }
 // (where it stands: under the band card while it shows (all of it, its lines past its box too), else at the top left)
 function qtPlace(el){
-  if(window.campaignHud?.desktop){const map=worldMiniRect(),k=cv.clientWidth/VW;el.style.top=((map.y+map.h+UW_FRAME)*k+QTRACK.gap+QTRACK.mapControls)+'px';el.style.left='auto';el.style.right='var(--e-r)';return}el.style.right='';
   const s=document.getElementById('stats'),phone=document.getElementById('screen')?.classList.contains('mobile-world'),up=!phone&&s&&s.offsetParent&&!s.hidden&&getComputedStyle(s).display!=='none';// (a phone: the card a sheet over the bottom bar, the tracker at the top)
   el.style.top=up?s.offsetTop+Math.max(s.offsetHeight,s.scrollHeight)+QTRACK.gap+'px':'';el.style.left=up?s.offsetLeft+'px':'';
   if(phone&&typeof worldMiniRect==='function'){const m=worldMiniRect(),k=cv.clientWidth/VW;el.style.setProperty('--qt-phone-width',Math.max(140,Math.min(270,(m.x-UW_FRAME)*k-el.offsetLeft-8))+'px')}

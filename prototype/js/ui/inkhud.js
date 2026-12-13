@@ -6,25 +6,26 @@
    on the Ink HUD a thin band of gold (a faint grain, no rust) with rounded corners and no black line (--campaign-frame);
    shared windows and battle controls use game-panels.css. The HUD keeps round buttons, your army's flag and the minimap in a ring of the same gold, and on a phone your army's card top left (its flag,
    health, stamina, morale, gold, food and drink). Its look is ink-hud.css (every rule under .screen.ink); its art is drawn here once, from INK.
-   on: the look (Settings → Interface look); frame: the frame's picture (px across; slice, the part of each edge a border shows, as the
+   The only look, on every screen (the owner, 2026-12-13: "use one design for pc and mobile"; the Forged look and its setting
+   are gone). frame: the frame's picture (px across; slice, the part of each edge a border shows, as the
    forged rim's 176; band, the gold's width in it; its golds; rust and spots, its blotches (none now); pits and pit, its faint grain); ring: a round button's ring (px across, its
    band); rim: the minimap's ring, a share of its radius; dayLap: how far the day's line rises over the minimap's foot, px (under 0: below it, by the gap); gap: the HUD's one
    gap, px, as ink-hud.css --ink-gap; dial:
    the day and night round the minimap's rim (the owner, 2026-11-24: "Can you make day and night as a circle integrated with map"):
    where it lies inside the rim and how wide (shares of the minimap's width), its stars, its gold lines, the sky through the day (a share of the day, a colour: dawn at its left,
    noon at its top, dusk at its right, midnight at its foot) */
-const INK={on:true,seed:7,
+const INK={seed:7,
   frame:{px:512,slice:176,band:40,gilt:['#f4da94','#d6a84e','#a87a30'],edge:'#7d5824',rust:['rgba(146,74,26,.68)','rgba(98,50,18,.6)','rgba(112,128,80,.34)'],spots:0,pits:500,pit:['rgba(120,80,28,.22)','rgba(255,242,196,.3)']},
   ring:{px:96,band:5},rim:{share:.075},gap:6,dayLap:-6,
   // (what Back to me and the Legend keep off, over the map's top half: InkHud#placeCam)
-  cam:{near:'.ink-hero,#qtrack,.ink-dial,.ink-day,#underway,.campaign-mobile-survey,.campaign-survey,#stats,.hint'},
+  cam:{near:'.ink-hero,#qtrack,.ink-dial,.ink-day,#underway,.campaign-mobile-survey,#stats,.hint'},
   dial:{rim:.0375,band:.078,stars:14,line:'#e2bd68',star:'#f4ecd0',
     sky:[[0,'#e48a52'],[.08,'#eeb86a'],[.25,'#f5dc8e'],[.42,'#eeb86a'],[.5,'#d9774a'],[.56,'#4a3e66'],[.63,'#25305a'],[.87,'#1d2748'],[.95,'#3d3a63'],[1,'#e48a52']]}};
 // (a small seeded stream for the art, so the gold's grain lies the same way each time: never the game's dice)
 const inkRand=s=>()=>(s=(s*1103515245+12345)>>>0)/4294967296;
 class InkHud{
   constructor(screen){
-    INK.on=prefGet('inklook');this.screen=screen;
+    this.screen=screen;
     this.hero=document.createElement('button');this.hero.type='button';this.hero.className='ink-hero';this.hero.hidden=true;this.hero.setAttribute('aria-controls','stats');
     // (the click kept from the page: the phone HUD shuts its drawers on a click outside it, input.js MobileWorldHud)
     this.hero.addEventListener('click',e=>{e.stopPropagation();document.getElementById('partyToggle')?.click();this.hero.setAttribute('aria-expanded',String(this.screen.classList.contains('party-open')))});
@@ -43,8 +44,8 @@ class InkHud{
     //  to date, so a card measured while hidden stood 0 px tall and the tracker lay over it until the next update)
     this.lay=new Relayout(()=>this.place()).watch(this.hero,screen);
   }
-  // Ink changes its HUD frame; shared window materials stay under game-panels.css.
-  apply(){this.screen.classList.toggle('ink',INK.on);if(INK.on)this.screen.style.setProperty('--campaign-frame',this.frameUrl);else this.screen.style.removeProperty('--campaign-frame')}
+  // Ink lays its HUD frame; shared window materials stay under game-panels.css.
+  apply(){this.screen.classList.add('ink');this.screen.style.setProperty('--campaign-frame',this.frameUrl)}
   // every framed thing's corners rounded to the frame's: each stylesheet rule that lays a frame, its own selector, a radius of its frame's width
   // (the gold's corners are a quarter circle the frame's width across), in the same @media; so no fill shows square past the gold
   corners(){
@@ -102,7 +103,7 @@ class InkHud{
   // food and drink (your level and experience in the Hero window: "Remove level from army", then its experience thread too); the old
   // status strip's conditions behind its tap
   update(S){
-    const on=INK.on&&!!window.campaignHud?.phone;this.hero.hidden=this.day.hidden=this.dial.hidden=this.hour.hidden=!on;if(!on)return;
+    const on=!!window.campaignHud?.phone;this.hero.hidden=this.day.hidden=this.dial.hidden=this.hour.hidden=!on;if(!on)return;
     const st=P.heroStats(),max=Math.max(1,Math.round(st.hp)),hp=Math.round(P.hp==null?max:Math.min(max,P.hp));
     const sta=Math.round(P.bsta),mor=Math.round(P.morale);
     const days=n=>(n>=10?Math.floor(n):Math.floor(n*10)/10)+'d',pct=v=>Math.max(0,Math.min(100,v));

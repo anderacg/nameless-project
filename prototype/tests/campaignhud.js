@@ -1,46 +1,31 @@
 'use strict';
-// Forged campaign chrome (Ink is covered by inklook), its control wiring and shared minimap coordinates.
-// The stopped test loop needs the title layer synchronized explicitly.
+// One HUD on every screen (the owner, 2026-12-13: "Please remove square mini map completely, use one design for pc and mobile"): at a
+// PC's size (this suite's 1280 x 800 window, no touch) the map's HUD is the phone's ink design, the minimap only the round one, and
+// none is drawn under a window; the Forged chrome and its setting are gone. The phone's own layout: tests/mobilehud.js, inklook.js.
 Kit.suite(({ok})=>{
- const t=T;window.requestAnimationFrame=()=>0;Kit.begin('soldier',23);t.prefSet('inklook',false);Kit.clear();Kit.world();t.G.paused=true;const home=Kit.goHome('Ashford');t.P.x=home.x+40;t.P.y=home.y+30;t.updateHUD(true);t.frame();t.MainMenu.frame(performance.now());
- const hud=window.campaignHud,screen=document.getElementById('screen'),rect=e=>e.getBoundingClientRect(),visible=e=>!!e.getClientRects().length&&getComputedStyle(e).display!=='none';
+ const t=T,G=t.G;window.requestAnimationFrame=()=>0;Kit.begin('soldier',23);Kit.clear();Kit.world();G.paused=true;const home=Kit.goHome('Ashford');t.P.x=home.x+40;t.P.y=home.y+30;t.updateHUD(true);t.frame();t.MainMenu.frame(performance.now());
+ const hud=window.campaignHud,screen=document.getElementById('screen'),rect=e=>e.getBoundingClientRect(),visible=e=>!!e&&!!e.getClientRects().length&&getComputedStyle(e).display!=='none',mini=hud.mobileMini;
  ok(!t.HOLD_PLAQUE.on,'holding banners are hidden by default while their artwork remains available');
- ok(hud&&hud.desktop&&visible(hud.resources),'desktop campaign uses the live resource rail');
- ok(hud.brand.textContent.includes(t.bandName())&&hud.brand.querySelector('.tipflag')&&hud.companyHeader.contains(hud.brand),'army header shows the current band name and real map flag');
- ok(!visible(document.querySelector('#stats .pc-pic'))&&hud.company.contains(hud.resources)&&hud.company.contains(document.getElementById('stats')),'resources and portrait-free conditions share one panel');
- const supplyRow=rect(hud.resources.querySelector('.campaign-resource')),staminaRow=rect(document.querySelector('#stats .bar.sta')),supplyArt=rect(hud.resources.querySelector('.campaign-resource-art')),staminaArt=rect(document.querySelector('#stats .bar.sta .campaign-condition-art'));ok(Math.abs(supplyArt.top+supplyArt.height/2-staminaArt.top-staminaArt.height/2)<1&&Math.abs(supplyRow.top-staminaRow.top)<1&&supplyRow.height===staminaRow.height&&document.getElementById('stats').contains(hud.details),'company resource and condition rows align, with Details in the final right-hand slot');
- ok(!hud.regionCard.hidden&&hud.region===t.landHold(t.P.x,t.P.y)&&hud.regionCard.querySelector('h3').textContent===t.landName(t.P.x,t.P.y),'region banner uses the territory occupied by the army');
- const chase0=t.G.chase;t.G.chase=t.TOWNS.find(z=>z!==home);hud.updateRegion();ok(hud.region===home,'targeting another holding does not replace the occupied region');t.G.chase=chase0;
- const keepPos={x:t.P.x,y:t.P.y},wild=t.LAND.findIndex((n,i)=>n<0&&t.passable(t.tiles[i]));t.P.x=(wild%t.MW+.5)*t.TILE;t.P.y=(Math.floor(wild/t.MW)+.5)*t.TILE;hud.updateRegion();ok(wild>=0&&hud.regionCard.hidden,'leaving claimed territory hides the region banner');t.P.x=keepPos.x;t.P.y=keepPos.y;hud.updateRegion();
- const regionRect=rect(hud.regionCard),screenRect=rect(screen);ok(Math.abs(regionRect.left+regionRect.width/2-screenRect.left-screenRect.width/2)<1&&getComputedStyle(hud.regionCard).clipPath.startsWith('polygon')&&hud.regionCard.parentNode.classList.contains('campaign-rail')&&regionRect.top<rect(hud.regionCard.parentNode).top&&regionRect.height>rect(hud.regionCard.parentNode).height&&getComputedStyle(hud.regionCard.querySelector('.campaign-region-frame')).borderImageSource===getComputedStyle(hud.company).borderImageSource,'shared-art framed region section is centered and raised above the top bar');
- ok(document.querySelectorAll('.dockrow:not(.sys) .campaign-command-art').length===6,'illustrated command icons survive input initialization');
- t.P.gold=437;t.updateHUD(true);ok(hud.resources.querySelector('b').textContent==='437','gold is read from the current game, not the concept illustration');
- hud.update({...t.supplyNow(),foodDays:3,drinkDays:.5},t.partySize());ok(hud.resources.querySelector('[data-supply="water"].warn .campaign-resource-alert')?.textContent==='LOW'&&!document.querySelector('.campaign-warning'),'low drink is highlighted directly in the resource bar without a floating warning');
- hud.update({...t.supplyNow(),foodDays:3,drinkDays:3},t.partySize());ok(!hud.resources.querySelector('.campaign-resource-alert'),'the supply warning clears when provisions are sufficient');t.updateHUD(true);
- const r=t.worldMiniRect(),slot=rect(hud.slot),canvas=rect(document.getElementById('game')),k=canvas.width/t.VW;
- ok(Math.abs(canvas.left+r.x*k-slot.left)<k+1&&Math.abs(canvas.top+r.y*k-slot.top)<k+1,'the canvas minimap aligns with its framed console slot');
- ok(hud.slot.querySelector('canvas')?.width>0,'the framed minimap presents the live rendered canvas');
- const panel=document.querySelector('.campaign-survey'),padding=getComputedStyle(panel);ok(['paddingTop','paddingRight','paddingBottom','paddingLeft'].every(k=>parseFloat(padding[k])===0),'the minimap frame has no wooden spacer around the picture');
- ok(document.querySelectorAll('#stats .campaign-condition-art').length===3,'desktop fitness, morale and stamina share illustrated condition icons');
- ok(t.fullMapHit({x:r.x+r.w/2,y:r.y+r.h/2})&&!t.fullMapHit({x:r.x-5,y:r.y-5}),'minimap hit testing uses the new drawing rectangle');
- ok(document.elementFromPoint(slot.left+slot.width/2,slot.top+slot.height/2)===hud.slot,'the framed minimap has a click target aligned with its picture ('+document.elementsFromPoint(slot.left+slot.width/2,slot.top+slot.height/2).map(e=>e.tagName+'#'+e.id+'.'+e.className).join(' / ')+')');
- ok(getComputedStyle(document.querySelector('.campaign-console')).display==='none'&&document.elementFromPoint(rect(hud.company).right+8,canvas.bottom-40)?.id==='game','the bottom backdrop is removed and gaps between floating panels reach the world');
- const dock=rect(document.querySelector('.dock')),stats=rect(document.getElementById('stats')),mini=rect(document.querySelector('.campaign-survey'));
- ok(rect(hud.company).right<dock.left&&mini.top<canvas.top+100&&mini.bottom<dock.top,'status and commands have separate space with the minimap at upper right');
- ok(hud.mapZoom.contains(document.getElementById('zoomIn'))&&hud.mapZoom.contains(document.getElementById('zoomOut'))&&rect(document.querySelector('.dockrow.sys')).bottom<canvas.top+65,'zoom controls follow the map frame and utility controls occupy the top bar');
- const buttons=[...document.querySelectorAll('.dockrow:not(.sys) .dbtn')].filter(visible);ok(buttons.length===5&&buttons.every(b=>rect(b).width>=44&&rect(b).height>=44),'five illustrated commands have usable targets and no redundant Map button');
- ok(document.querySelector('.dockrow.sys').contains(document.getElementById('helpBtn')),'Help remains available in the utility row');
- ok(document.querySelector('.dockrow.sys').firstElementChild.id==='menuBtn'&&rect(document.getElementById('menuBtn')).left<canvas.left+30,'Settings/Menu is the first control at the far left of the top rail');
- ok(rect(document.getElementById('menuBtn')).height===rect(document.getElementById('wday')).height&&getComputedStyle(hud.regionCard.querySelector('h3')).textTransform==='none'&&hud.regionCard.querySelector('small').textContent==='Current region','top controls share height and region text uses the common casing convention');
- hud.details.click();ok(screen.classList.contains('company-details')&&hud.details.getAttribute('aria-expanded')==='true'&&visible(document.querySelector('.pc-res')),'company details exposes the complete original supply and condition information');hud.details.click();
- ok(getComputedStyle(document.querySelector('.wtop [data-speed="2"]')).borderImageSource==='none','time controls do not have nested square frames');
- document.getElementById('pause').click();ok(!t.G.paused,'the original pause button still controls the clock');document.getElementById('pause').click();
- document.querySelector('[data-speed="2"]').click();ok(t.G.speed===2,'the original speed buttons remain wired');
- hud.slot.click();t.updateHUD(true);t.frame();ok(t.G.mode==='fullmap'&&!visible(hud.resources),'campaign chrome leaves the full map unobstructed');t.closeOver();t.frame();
- ok(t.G.mode==='world'&&visible(hud.resources),'closing the map restores campaign chrome');
- // (the panels' see-through fill, --campaign-surface and -l, laid on a panel of an odd size: no pixel of it covered by two of its
- //  pieces (four corner halves each 51% across once laid it twice down the middle and across it, a dark cross: the owner, 2026-11-20))
- for(const v of ['--campaign-surface','--campaign-surface-l']){const el=document.createElement('div');el.style.cssText='position:absolute;left:0;top:0;width:83px;height:47px;border:1px solid transparent;background:var('+v+')';screen.appendChild(el);
+ ok(innerWidth>=1000&&!window.mobileWorldHud.media.matches&&screen.classList.contains('mobile-world')&&screen.classList.contains('campaign-world')&&screen.classList.contains('ink')&&window.mobileWorldHud.enabled,'at a PC size ('+innerWidth+' x '+innerHeight+', no touch) the map has the one HUD, the phone\'s ink design');
+ ok(visible(window.inkHud.hero)&&visible(document.querySelector('.mwh-dock'))&&visible(window.inkHud.dial),'its army card, round buttons and the day\'s dial show');
+ ok(!document.querySelector('.campaign-chrome,.campaign-survey,.campaign-mini-slot,.campaign-company,.campaign-rail,.campaign-region'),'the Forged chrome is gone: no rail, company panel, region card or square map slot');
+ ok(!('inklook' in t.PREFS)&&!t.SETTINGS_SECTIONS.some(s=>s.keys.includes('inklook')),'and its setting (Settings → Interface style)');
+ // (the round minimap: over its spot on the map, its picture the live one, a tap on it the full map)
+ const r=t.worldMiniRect(),c=rect(t.cv),k=c.width/t.VW,m=rect(mini),cs=getComputedStyle(mini);
+ ok(visible(mini)&&hud.mini&&cs.borderRadius==='50%'&&mini.querySelector('canvas')?.width>0,'the minimap is the round one, its picture the live map ('+cs.borderRadius+')');
+ ok(m.left>c.left+c.width*.7&&m.right<=c.right+1&&m.top<c.top+c.height/3,'at the top right, at the screen\'s edge (the ink look, ui/inkhud.js) ('+Math.round(m.left)+','+Math.round(m.top)+' '+Math.round(m.width)+')');
+ ok(t.fullMapHit({x:r.x+r.w/2,y:r.y+r.h/2})&&!t.fullMapHit({x:r.x-5,y:r.y-5}),'its taps hit where it is drawn');
+ // (under a window: no minimap at all, neither the round one nor a square one on the canvas; the HUD behind it hidden, as on a phone)
+ {const was=window.drawMiniMap;let drawn=0;window.drawMiniMap=V=>{drawn++;return was(V)};
+  try{t.showPanel('<div class="hd">A window</div>','test');t.frame();t.updateHUD(true);
+   ok(!hud.mini&&mini.hidden&&!drawn&&[...document.querySelector('.hudlayer').children].every(e=>!visible(e)),'under a window no minimap is drawn, round or square, and the HUD behind it is hidden ('+drawn+' drawn)');
+   t.hidePanel();t.frame();t.updateHUD(true);ok(hud.mini&&!mini.hidden&&drawn>0,'shut, the round one is back')}
+  finally{window.drawMiniMap=was}}
+ // (the same pieces' art: the commands' pictures, the conditions' icons)
+ ok(document.querySelectorAll('.campaign-command-art').length>=5,'illustrated command icons survive input initialization');
+ // (the panels' see-through fill, --campaign-surface, laid on a panel of an odd size: no pixel of it covered by two of its pieces
+ //  (four corner halves each 51% across once laid it twice down the middle and across it, a dark cross: the owner, 2026-11-20))
+ for(const v of ['--campaign-surface']){const el=document.createElement('div');el.style.cssText='position:absolute;left:0;top:0;width:83px;height:47px;border:1px solid transparent;background:var('+v+')';screen.appendChild(el);
    const cs=getComputedStyle(el),W=el.offsetWidth,H=el.offsetHeight,sz=cs.backgroundSize.split(','),pos=cs.backgroundPosition.split(','),cover=new Uint8Array(W*H);
    // (a length as computed: px, a share of L, or calc(a% - b px); an entry's two values, a calc() one of them
    const len=(q,L)=>{const m=/^calc\(([\d.]+)% - ([\d.]+)px\)$/.exec(q);return m?m[1]/100*L-m[2]:q.endsWith('%')?parseFloat(q)/100*L:parseFloat(q)},two=z=>z.trim().match(/calc\([^)]*\)|\S+/g);
@@ -52,5 +37,12 @@ Kit.suite(({ok})=>{
  {const b=document.getElementById('campBtn'),home=document.createComment('camp'),art=()=>b.querySelectorAll('.campaign-command-art').length;b.before(home);b.remove();b.querySelector('.campaign-command-art')?.remove();hud.iconsReady=false;
   let err='';try{hud.sync()}catch(x){err=x.message}ok(!err&&!hud.iconsReady&&document.querySelectorAll('#mapBtn .campaign-command-art').length===1,'a button missing from the page does not stop the HUD: the others keep their one picture'+(err?' ('+err+')':''));
   home.after(b);home.remove();hud.sync();hud.sync();ok(hud.iconsReady&&art()===1,'back on the page it is given its picture, once')}
- t.G.mode='title';t.frame();ok(!visible(hud.resources)&&!visible(hud.details),'campaign decorations do not leak onto the title screen');
+ // (a fight on the map: the phone's battle dock, no wider than 900 px on this wide screen and centred, the round minimap over it)
+ {t.WORLD_BATTLE.on=true;const P=t.P;P.troops={hum_foot:5,hum_bow:4};const enemy=t.asParty({kind:'bandits',troops:['militia','archer'],x:P.x+70,y:P.y,cool:0});
+  G.enc={kind:'party',ref:enemy,list:enemy.troops.slice(),allies:[],foes:[],mine:true};t.startBattle({enemies:G.enc.list,tournament:false});for(let i=0;i<1600&&t.B.muster?.active;i++)t.updateBattle(.1);t.frame();
+  const bh=window.mobileBattleHud,d=rect(bh.root),sc=rect(screen),mid=d.left+d.width/2-(sc.left+sc.width/2);
+  ok(G.mode==='battle'&&t.B.world&&bh.enabled&&visible(bh.root)&&d.width<=901&&Math.abs(mid)<24,'a fight on the map has the phone\'s battle dock, '+Math.round(d.width)+' px wide, centred on the screen ('+Math.round(mid)+' px off)');
+  ok(hud.mini&&visible(mini)&&mini.querySelector('canvas')?.width>0,'and the round minimap over it');
+}
+ G.mode='title';t.frame();ok(!visible(mini)&&!visible(window.inkHud.hero),'none of it leaks onto the title screen');
 });

@@ -20,15 +20,14 @@ const UNDERWAY=[
   {k:'raid',on:()=>P.raid&&townBy(P.raid.town),ico:'axe',line:t=>'<b>'+t.name+'</b>, raid '+Math.min(100,Math.round(P.raid.t/RAID_TIME*100))+'%',title:t=>'Your band plunders '+t.name,btn:['uw-siege','Open']},
 ];
 const UW={el:null};
-// (where it stands: just under the minimap's frame (render.js drawMapFrame, UW_FRAME game px round its map), as wide as it, its
+// (where it stands: just under the minimap's ring (UW_FRAME game px round its map), as wide as it, its
 // edges the frame's (the owner, 2026-11-01: "the ui is a bit off"), never narrower than UW_MIN px; clear of a phone's notch)
 const UW_FRAME=2,UW_MIN=168;
 // (no narrower than UW_MIN, nor wider than 40% of a narrow screen: a phone held upright; the minimap as wide, render.js worldMiniRect)
 const uwMin=()=>Math.min(UW_MIN,Math.floor(innerWidth*(innerHeight>innerWidth?.46:.4)));// (upright: a little wider, its lines and buttons in it, the owner 2026-11-25: "button inside that are too big to fit")
 function uwPlace(el,host){if(!WM)return;const r=worldMiniRect(),c=cv.getBoundingClientRect(),h=host.getBoundingClientRect(),k=c.width/VW,f=UW_FRAME;
-  if(window.campaignHud?.desktop){el.style.top='auto';el.style.bottom='calc(var(--campaign-console) + 20px)';el.style.right='var(--e-r)';el.style.width='260px';return}el.style.bottom='';
   // (in the ink look, under the day's line under the minimap, never over it: ui/inkhud.js)
-  const day=INK.on&&window.inkHud&&!inkHud.day.hidden?inkHud.day.getBoundingClientRect():null;
+  const day=window.inkHud&&!inkHud.day.hidden?inkHud.day.getBoundingClientRect():null;
   el.style.top=Math.round(Math.max(c.top-h.top+(r.y+r.h+f)*k+4,day?day.bottom-h.top+INK.gap:0))+'px';el.style.right=Math.max(safeInsets().r+4,Math.round(h.right-c.left-(r.x+r.w+f)*k))+'px';
   el.style.width=Math.max(uwMin(),Math.round((r.w+2*f)*k))+'px'}
 // each HUD tick (render.js updateHUD): drawn afresh only when what it shows has changed

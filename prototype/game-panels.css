@@ -204,8 +204,7 @@
  --campaign-wood:var(--ui-wood);--campaign-fill:#332937d9;--campaign-frame:none;
  --ink-panel:#332937db;--ink-panel-hi:#3c3042ed;--ink-btn:linear-gradient(#49394df5,#302634f5);--ink-btn-on:var(--ui-selected);
  --ink-gold:#d5ad70;--ink-gold-deep:#aa8b5d;--ink-gold-fg:#f0dfbc;--ink-fg:#f3e6cc;--ink-fg-2:#c8b9c7}
-#screen.campaign-world :is(.campaign-rail,.campaign-company,.mwh-status,.mwh-drawer,.mwh-speeds,.mwh-map){background:var(--ui-panel);border-color:var(--ui-line);border-image:none}
-#screen.campaign-world :is(.campaign-rail,.campaign-company){border-width:2px;border-radius:5px}
+
 #screen.campaign-world :is(.dbtn,.tbtn,.mwh-dock button,.mwh-dock [id="speedToggle"]){border-color:var(--ui-line);border-image:none;background:var(--ui-wood);color:var(--ui-ink)}
 #screen.campaign-world :is(.dbtn,.tbtn,.mwh-dock button):is(.on,[aria-pressed="true"],[aria-expanded="true"]){background:var(--ui-selected);color:var(--ui-selected-ink);text-shadow:none}
 #screen :is(.tip,.qt-pop,.hint,.toasts>div){background:var(--ui-panel);border-color:var(--ui-line);color:var(--ui-ink)}
@@ -338,7 +337,6 @@
  .panel .gm-tile,.screen.mobile-controls .fb-gm .gm-tile{min-height:55px;flex-direction:row;gap:8px;padding:7px}.panel .gm-tile kbd{display:none}.panel .gm-tile small{display:none}
  .panel .gm-sys,.screen.mobile-controls .fb-gm .gm-sys{grid-template-columns:repeat(5,minmax(0,1fr))}.panel .gm-sys-btn{padding:6px;min-height:40px;gap:6px}
 }
-
 
 /* New-world naming stays with the advanced People options. */
 .panel .ws-names{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);min-width:0}

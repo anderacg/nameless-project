@@ -378,8 +378,8 @@ select.sel{background:var(--shade);color:var(--fg);border:1px solid var(--line);
 .cambar[hidden],.cambar>[hidden]{display:none}
 .screen:not([data-mode="world"]) .cambar{display:none}
 /* (the map seen from afar, WorldCamera#afar: its minimap would show less than the screen does) */
-.screen.afar .campaign-mobile-survey,.screen.afar .campaign-mini-slot{visibility:hidden}
-.screen.afar .campaign-survey{border-image:none}.screen.afar .campaign-survey>span{visibility:hidden}
+.screen.afar .campaign-mobile-survey{visibility:hidden}
+
 /* (the map's legend as a window of its own: ui/map.js mapLegendOpen) */
 .panel.fmleg .fm{margin:0}.panel.fmleg .fm-leg{flex:1;width:auto;border-left:0;background:none;padding:4px 0}
 .panel.fmleg .fm-leg ul{flex-direction:row;flex-wrap:wrap;gap:4px 16px}
@@ -1825,7 +1825,6 @@ img[src^="art/portrait/game/"]{image-rendering:auto;object-fit:cover;box-sizing:
 
 /* Short hunts stay on the map, with one way to leave. */
 
-
 /* Mobile map: one bottom stack, with transient speed and party panels above it. */
 .mobile-world-hud{position:absolute;left:var(--e-l);right:var(--e-r);bottom:var(--e-b);display:flex;flex-direction:column;gap:4px;z-index:15;--mwh-face:linear-gradient(#30261d,#1a1612)}
 .mwh-status,.mwh-dock,.mwh-speeds{background:var(--hud-face);border:1px solid var(--trim);border-top:2px solid var(--trim-hi);border-radius:var(--r-md);box-shadow:var(--float)}
@@ -1848,10 +1847,10 @@ img[src^="art/portrait/game/"]{image-rendering:auto;object-fit:cover;box-sizing:
 .screen.mobile-controls .panel:has(.fb-gm){width:100%;height:min(620px,85%);max-height:calc(100% - var(--e-t));border-radius:12px 12px 0 0;border:1px solid var(--trim);padding:0;padding-bottom:var(--sa-b)}
 .screen.mobile-controls .fb-gm .gm-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.screen.mobile-controls .fb-gm .gm-tile{min-height:64px}.screen.mobile-controls .fb-gm .gm-tile kbd{display:none}.screen.mobile-controls .fb-gm .gm-sys{grid-template-columns:repeat(2,minmax(0,1fr))}.screen.mobile-controls .fb-gm .gm-sys-btn{min-height:44px;justify-content:flex-start}
 
-.screen.mobile-controls[data-mode="esc"] .dock,.screen.mobile-controls[data-mode="esc"] .pcard,.screen.mobile-controls[data-mode="esc"] .wtop{display:none}
-/* a window open on a phone: the HUD behind it hidden (iOS Safari drew the HUD over the window: its bars over its header and its bottom bar) */
-.screen.mobile-controls:has(#ov:not([hidden])) .hudlayer>*{display:none}
-
+.screen[data-mode="esc"] .dock,.screen[data-mode="esc"] .pcard,.screen[data-mode="esc"] .wtop{display:none}
+/* a window open: the HUD behind it hidden, on any screen (one design, the owner 2026-12-13; on a phone iOS Safari drew the HUD over
+   the window: its bars over its header and its bottom bar) */
+.screen:has(#ov:not([hidden])) .hudlayer>*{display:none}
 
 /* Map view is an explicit popup, keeping zoom within thumb reach. */
 .mwh-map{position:absolute;bottom:calc(100% + 8px);left:0;right:0;padding:10px;background:var(--hud-face);border:1px solid var(--trim-hi);border-radius:var(--r-md);box-shadow:var(--float)}
@@ -1860,6 +1859,8 @@ img[src^="art/portrait/game/"]{image-rendering:auto;object-fit:cover;box-sizing:
 
 /* Mobile battle: status and unit cards above a single persistent control row. */
 .mobile-battle-hud{position:absolute;left:var(--e-l);right:var(--e-r);bottom:var(--e-b);display:flex;flex-direction:column;gap:4px;z-index:15;pointer-events:auto}
+/* (on a wide screen, a PC's, the same dock no wider than 900 px, centred: one design, only its layout by the screen) */
+@media (min-width:1000px){.mobile-battle-hud{max-width:900px;margin-inline:auto}}
 .mobile-battle-hud>[data-bplace]{min-width:0}
 .mobile-battle-hud .btop{position:relative;top:auto;left:auto;transform:none;width:100%;max-width:none;min-width:0;gap:3px;padding:5px 9px;border-radius:5px}
 .mobile-battle-hud .bpow{gap:8px}.mobile-battle-hud .bside{font-size:9px;letter-spacing:.03em}.mobile-battle-hud .bside b{font-size:15px}.mobile-battle-hud .bpowbar{height:6px}.mobile-battle-hud .bfield{font-size:9px;gap:8px;justify-content:space-between}.mobile-battle-hud .bfield.alert #bStatus{animation:none}
@@ -1895,7 +1896,6 @@ img[src^="art/portrait/game/"]{image-rendering:auto;object-fit:cover;box-sizing:
 .mbh-help{font:12px/1.4 Arial,sans-serif;color:var(--muted);margin:0 0 8px}
 .abils::before{content:'Skills';font:700 10px/1.3 Arial,sans-serif;color:var(--accent);max-width:58px;text-align:center;align-self:center}
 .mobile-battle-hud .abils::before{display:none}
-
 
 /* Battle army relationships and reinforcement notices. */
 .army-intel{position:static;width:100%;pointer-events:auto;font-family:Arial,sans-serif}
