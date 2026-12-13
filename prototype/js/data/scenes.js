@@ -29,7 +29,7 @@ const SCENE_ZOOM=2;
    realistic like transparent not dark"): its floor's dark [at the arch, at its far end], its veil's mid way and a side gate's
    floor's (alpha: the road and whoever stands in it show through); gap: a parapet's top between its merlons, this many tones
    under theirs (seen from above a battlement is its blocks, the gaps between them dark); lintel: an east or west gate's gatehouse
-   stands at least this far over its doorway, which is at its walk's height (px; 2026-12-07); door: a tower's door at its walk's
+   stands this far over an arch's height above its walk (px; 2026-12-07, when a doorway was there; blind since 2026-12-13); door: a tower's door at its walk's
    height (DefenceArt.walkDoor) and the octa's doorways: size its opening [wide, high] (one for both: the owner, 2026-12-08, "the
    door should have the same size as well"; was 8 by 14 on a square tower), frame its stone's width round it (plan px), cut a
    square tower's front corners cut this far into its wall's walk past its out (px, DefenceArt.fit: on a map tile's tower its
