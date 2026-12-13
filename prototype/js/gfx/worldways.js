@@ -20,6 +20,43 @@ const wsm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
    "Recheck weird rivers draw on the map"); now one channel) */
 function riverWide(i){const Rv=WM.river,w=Rv[i]&3;if(w>=2)return true;if(!w||tiles[i]!==T_WATER)return false;const x=i%MW,y=(i-x)/MW;
   for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const u=x+a,v=y+b;if(u>=0&&v>=0&&u<MW&&v<MH&&(Rv[v*MW+u]&3)>=2&&tiles[v*MW+u]===T_WATER)return true}return false}
+// A material boundary is a fixed endpoint even when both roads meet at exactly the same pixel.
+function smoothRoadRuns(source, estateFlags, passes) {
+  const segments = [], estates = [];
+  for (let start = 0; start < source.length;) {
+    const kind = source[start + 4];
+    const estate = estateFlags?.[start / 5] ?? 0;
+    let end = start + 5;
+    while (end < source.length && source[end] === source[end - 3] && source[end + 1] === source[end - 2] &&
+           source[end + 4] === kind && (estateFlags?.[end / 5] ?? 0) === estate) {
+      end += 5;
+    }
+    let points = [source[start], source[start + 1]];
+    for (let i = start; i < end; i += 5) points.push(source[i + 2], source[i + 3]);
+    points = smoothRoadLine(points, passes);
+    for (let i = 2; i < points.length; i += 2) {
+      segments.push(points[i - 2], points[i - 1], points[i], points[i + 1], kind);
+      estates.push(estate);
+    }
+    start = end;
+  }
+  return {segments, estates};
+}
+
+function smoothRoadLine(points, passes) {
+  // Chaikin subdivision keeps the first and last points on their junctions.
+  for (let pass = 0; pass < passes && points.length > 4; pass++) {
+    const next = [points[0], points[1]];
+    for (let i = 2; i < points.length; i += 2) {
+      const x = points[i-2], y = points[i-1], x1 = points[i], y1 = points[i+1];
+      next.push(x * .75 + x1 * .25, y * .75 + y1 * .25, x * .25 + x1 * .75, y * .25 + y1 * .75);
+    }
+    next.push(points[points.length - 2], points[points.length - 1]);
+    points = next;
+  }
+  return points;
+}
+
 function waysOf(P){if(P.ways)return P.ways;
   const V=WORLD_WAYS.river,Rv=WM.river,LV=WM.lv||(WM.lv=reliefOf(WM)),N=MW*MH,X=[],Y=[],HW=[],LL=[],DP=[],SP=[],SA=[];
   // (a curve through pts ([x, y, hw, lv, dp, slack]): its corners cut three times (Chaikin's way, the ends kept; each new point
@@ -63,13 +100,8 @@ function waysOf(P){if(P.ways)return P.ways;
     curve(pts,bid++)}
   const mouth=new Uint8Array(N);for(let i=0;i<N;i++){if(!(Rv[i]&3)||sea(i))continue;const x=i%MW,y=(i-x)/MW;
     for(let b=-1;b<=1&&!mouth[i];b++)for(let a=-1;a<=1;a++){const u=x+a,v=y+b;if(u>=0&&v>=0&&u<MW&&v<MH&&sea(v*MW+u)){mouth[i]=1;break}}}
-  // (the roads: the plan's segments, a road's or a track's half-width; along: from the first of a run of joined segments)
-  // (the plan's lines (P.segs) joined into runs and their corners rounded as the lab's road bends (its filleted arcs): cut bend times
-  //  more, Chaikin's way, the ends kept; then a segment between each two points)
-  const S0=P.segs,n0=S0.length/5,SX=[],SE=[],RW=WORLD_WAYS.road.hw;
-  for(let k0=0;k0<n0;){let k1=k0;while(k1+1<n0&&S0[(k1+1)*5]===S0[k1*5+2]&&S0[(k1+1)*5+1]===S0[k1*5+3])k1++;let p=[[S0[k0*5],S0[k0*5+1]]];for(let k=k0;k<=k1;k++)p.push([S0[k*5+2],S0[k*5+3]]);
-    for(let it=0;it<WORLD_WAYS.road.bend&&p.length>2;it++){const o=[p[0]];for(let k=0;k+1<p.length;k++){const a=p[k],b=p[k+1];o.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75])}o.push(p[p.length-1]);p=o}
-    const kd=S0[k0*5+4],e=P.segEst?P.segEst[k0]:0;for(let k=0;k+1<p.length;k++){SX.push(p[k][0],p[k][1],p[k+1][0],p[k+1][1],kd);SE.push(e)}k0=k1+1}
+  const RW = WORLD_WAYS.road.hw;
+  const {segments: SX, estates: SE} = smoothRoadRuns(P.segs, P.segEst, WORLD_WAYS.road.bend);
   /* (each bridge along its road, the lab's (a true rectangle): its axis its road's own line across the water, its crossing's (the owner,
      2026-11-15: "make sure the bridge just align with the road, no need to always diagonal"; it was turned toward the road's way in
      and out further back), as long as the water plus over each side; the road joined to its two ends by a short piece each. BRG: {c, mx, my (its middle), ux, uy (along it), L (long), hw (half wide), dk (its

@@ -104,7 +104,13 @@ b=q('.rwbody'),r=q('.rail'),s=scr.getBoundingClientRect(),pr=p.getBoundingClient
     // ---- your holding: its walls, houses and estates down the rail, each with its window
     ash.owner='player';ash.lastOwner='player';ash.sacked=ash.raided=ash.turmoil=0;t.ensureEcon(ash);world();t.enterTown(ash);
     ok(t.townPlaces(ash).includes('fief')&&t.townPlaces(ash).includes('garrison')&&!t.townPlaces(ash).includes('siege'),'your own town: Fief and Garrison, no Siege');
-    t.act('tab','fief');const hi=qa('.rail-i');
+    const previousWork = ash.work;
+    ash.work = {k:'house', start:G.day, done:G.day+3, lv:1};
+    t.act('tab','fief');
+    ok(panel().includes('Building: A house, done in 3 days'), 'the steward shows a pending house and completion time');
+    ash.work = previousWork;
+    t.renderTown();
+    const hi=qa('.rail-i');
     ok(G.town.tab==='fief'&&hi[0].dataset.arg==='fief'&&['wall','house',...Object.keys(t.ESTATES)].every(k=>hi.some(b=>b.dataset.act==='bld'&&b.dataset.arg===k))&&/People and stores/.test(panel())&&/Your holding/.test(h2()),'the Fief turns the rail into the holding\'s: walls, houses and every estate; its overview the people, taxes and stores');
     ok(hi.every(b=>!b.querySelector('small'))&&hi[0].querySelector('.ri-n').textContent==='Steward’s office'&&['wall','house',...Object.keys(t.ESTATES).filter(k=>t.bldLv(ash,k))].every(k=>q('.rwbody .tnotes').textContent.includes(t.bldName(k)+': '+t.bldStatus(ash,k)[0])),
       'no status on the rail: each building\'s state is in the holding\'s window ('+q('.rwbody .tnotes').textContent.slice(0,90)+'…)');

@@ -13,9 +13,6 @@ const bldLv=(t,k)=>t.bld&&t.bld[k]||0;
 // (an outer wall raised round a castle (doc/CASTLE_LINES_LEVELS_DESIGN.md §2.3, T5; world/castleplan.js CastlePlan.raised): its
 // cost, CASTLE_PLANS.lines.raise cost of its main wall's gold and materials; its days, as its main wall's)
 const linesCost=t=>{const R=CASTLE_PLANS.lines.raise,l=wallOf(t),M=WALL_MAT[l]||{},mats={};for(const g in M)mats[g]=Math.ceil(M[g]*R.cost);return{gold:Math.round(WALL_COST[l]*R.cost),mats,lv:l}};
-// (the project underway, in words: 'the walls', 'an outer wall', 'a fence', 'a house', 'the farm')
-const busyWith=w=>w.k==='wall'?'the walls':w.k==='lines'?'an outer wall':w.k==='fence'?'a fence':w.k==='house'?'a house':'the '+ESTATES[w.k].n.toLowerCase();
-
 /* what a holding has built (t.buildings): its estates' levels (t.bld: {farm: lv, …}, 0 none, up to its kind's estMax), its walls
    (t.wall) and the project underway (t.work). A part of the holding, kept aside (never saved), over its own plain fields */
 const BUILDINGS=new WeakMap();

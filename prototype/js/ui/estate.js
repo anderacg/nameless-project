@@ -112,15 +112,38 @@ function estateAct(a,arg){
     startEncounter({kind:'estate',mine:true,ref:{town:t.name,k:o.k,burn,x:o.x,y:o.y,fac:t.owner,cool:0},list:estateGuards(t,o.k),title:'Guards of the '+ESTATES[o.k].n.toLowerCase()+' of '+t.name})}
 }
 
-/* the Estates section of the Fief: the project underway; the walls, the houses and each estate have a window of their own on
-   the holding's rail (ui/townui.js bldBody), with its row (estateRow) */
-function estatesBody(t){
-  const w=t.work,wn=wallOf(t)+1;
-  return '<div class="lab" style="margin-top:6px">Walls and estates, built with gold and materials from '+t.name+'&rsquo;s stock</div>'+
-    (w?'<p class="gold" style="font-size:13px">Building: '+(w.k==='wall'?WALL_N[w.lv||wn]:w.k==='lines'?'An outer wall':w.k==='fence'?'A fence':ESTATES[w.k].n+' level '+(bldLv(t,w.k)+1))+', done in '+Math.max(1,w.done-G.day)+' days'+(besieged(t)?' (stopped by the siege)':'')+'. One project at a time.</p>':'')+
-    '<ul class="tnotes">'+bldKeys().filter(k=>!ESTATES[k]||bldLv(t,k)||w&&w.k===k).map(k=>{const [st,tone]=bldStatus(t,k);return '<li>'+bldName(k)+': <span class="'+tone+'">'+st+'</span>.</li>'}).join('')+'</ul>'+
+const PROJECT_LABELS = {house: 'a house', fence: 'a fence', lines: 'an outer wall', wall: 'the walls'};
+
+function busyWith(work) {
+  return PROJECT_LABELS[work.k] ?? 'the ' + ESTATES[work.k].n.toLowerCase();
+}
+
+function projectTitle(holding, work) {
+  if (work.k === 'wall') return WALL_N[work.lv || wallOf(holding) + 1];
+  if (ESTATES[work.k]) return ESTATES[work.k].n + ' level ' + (bldLv(holding, work.k) + 1);
+  return cap1(busyWith(work));
+}
+
+function estatesBody(t) {
+  const work = t.work;
+  let summary = '';
+  if (work) {
+    const days = Math.max(1, work.done - G.day);
+    const delay = besieged(t) ? ' (stopped by the siege)' : '';
+    summary = '<p class="gold" style="font-size:13px">Building: ' + projectTitle(t, work) +
+      ', done in ' + days + ' days' + delay + '. One project at a time.</p>';
+  }
+  const rows = bldKeys()
+    .filter(key => !ESTATES[key] || bldLv(t, key) || work?.k === key)
+    .map(key => {
+      const [status, tone] = bldStatus(t, key);
+      return '<li>' + bldName(key) + ': <span class="' + tone + '">' + status + '</span>.</li>';
+    });
+  return '<div class="lab" style="margin-top:6px">Walls and estates, built with gold and materials from ' +
+    t.name + '&rsquo;s stock</div>' + summary + '<ul class="tnotes">' + rows.join('') + '</ul>' +
     '<p class="muted" style="font-size:13px">Choose the walls, the houses or an estate on the left to build, upgrade or pull it down.</p>';
 }
+
 // (a castle's outer wall (doc/CASTLE_LINES_LEVELS_DESIGN.md §2.3, T5; CastlePlan.raised): raised, or one to raise round its walls,
 // or why none may be; '' for a holding that has none and may have none)
 function linesRow(t,row,b,mt){const r=CastlePlan.raised(t);if(r.why==='none')return '';

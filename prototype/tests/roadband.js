@@ -11,6 +11,13 @@
 Kit.suite(({ok,info})=>{
  const t=T,G=t.G,P=t.P,TL=t.TILE,RB=t.ROAD_BAND,RN=t.REGION_NAMES;
  Kit.begin('soldier',4242);Kit.clear();Kit.world({encCool:99});t.setSpeed(1);P.troops={hum_levy:4};P.bsta=100;
+ // A junction may change width, ownership, or both. Each stretch keeps its material.
+ {
+   const plan = {segs: [0,0,48,0,1, 48,0,96,0,0, 96,0,144,0,0], segEst: [0,0,1]};
+   const ways = t.waysOf(plan);
+   ok(ways.RK[0] === 1 && ways.RK[1] === 0 && ways.RM[1] !== 0 && ways.RM[2] === 0 &&
+      ways.RA[6] === 48 && ways.RA[12] === 96, 'a great road joins a dirt track and a worn estate track without changing their widths or ownership');
+ }
  const A={tramples:[]};t.artGenPlan(A,()=>{});const S=A.segs,E=A.segEst,M=A.segMat,NS=S.length/5,RM=t.ROAD_MATS,MS=RM.speed;
  ok(NS>100&&E.length===NS&&E.some(v=>v)&&E.some(v=>!v),'the roads as drawn: '+NS+' segments, '+E.filter(v=>v).length+' of them estates\' tracks');
  // (the land's own speed: the band's widths 0 for a moment, so the tile rule)
