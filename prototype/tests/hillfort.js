@@ -25,6 +25,10 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,K=t.CASTLE_PLANS,B=()=>t.B,keep=[t.TOWN_
    {const rows=p.pieces.map(q=>[q.k,p.def.type(q)]),w=rows.filter(r=>r[0]==='wall'),tw=rows.filter(r=>r[0]==='tower'),R0=p.def.wallRow({k:'wall'}),I0=p.lines[0].def.wallRow({k:'wall'});
     ok(p.def.kit===t.DEFENCES.kits.bank&&w.length&&w.every(r=>r[1]==='bank')&&tw.length&&tw.every(r=>r[1]==='stake'),'its curtain an earth bank: '+w.length+' stretches of bank, '+tw.length+' stake platforms');
     ok(R0.mat==='soil'&&R0.top==='moss'&&R0.crownMat===(cul==='sylvan'?'leaf':'log')&&R0.z<I0.z,'its bank earth, its walk turf, crowned with '+(cul==='sylvan'?'a hedge':'stakes')+' ('+R0.crownMat+'), lower than its palisade ('+R0.z+' px, '+I0.z+')')}
+   // ---- in the desert its turf dried: a bank's moss and the outline shaded from it in the dry turf's tones, not green
+   {const N=3,D=new Uint8ClampedArray(N*N*4).fill(255),I={fi:new Int32Array(N*N).fill(-1),F:[{mat:'moss',cls:'top'}],b:new Uint8Array(N*N),z:new Uint8Array(N*N)},green=o=>D[o+1]>D[o]+4&&D[o+1]>D[o+2]+30;
+    I.fi[4]=0;D.set([122,148,66,255],16);D.set([86,112,54,255],12);t.DefenceArt.dress(D,I,N,'desert');
+    ok(!green(16)&&!green(12)&&t.WALL_DRESS.desert.turf,'in the desert a bank\'s turf is dried, and its outline with it (no green: '+[...D.slice(12,15)]+', '+[...D.slice(16,19)]+')')}
    // ---- its ditch: dry, a tile out of its bank, a bridge at each gate; shut on the map, earth to its painter
    const D=mo?mo.water:[],line=new Set(p.shut.concat(p.open)),by=v=>{for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(line.has(v+i+j*MW))return true;return false};
    ok(!!mo&&mo.dry&&mo.width===t.TOWN_WALL.ditch.width&&!mo.fill.length&&D.length>40&&D.every(v=>p.side(v)>0&&by(v)),'a dry ditch round it, a tile out of its bank ('+D.length+' tiles)');

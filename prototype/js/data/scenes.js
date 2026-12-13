@@ -58,11 +58,13 @@ const SCENE_ZOOM=2;
    lip the share of a face's row under a dressed top (its edge hanging over); vine: vines down its faces from
    their tops by their place on the plan (DefenceArt.vines: a clump a cell px at share, w px wide, strands len px, leaf the share of
    its nodes with a leaf, ramp light to deep); foot: its faces' foot, lo to hi px high, a column's
-   height eased over blk px, its ramp or tint's colour to a alpha at the ground; skip the materials it leaves bare */
+   height eased over blk px, its ramp or tint's colour to a alpha at the ground; skip the materials it leaves bare; turf: a bank's
+   turf (its material moss) all of it in these tones, light to deep, by its own light, mottled in blocks of 2 px at mottle (the owner,
+   2026-12-12, of a hillfort's bank green on the sand: "Why there's a green color on the wall") */
 const WALL_DRESS={
   frost:{ramp:['#fbfcff','#e0e8f2','#b4c2d8','#8494b6'],top:{share:1,block:1},floor:{share:1,block:1,deep:1},lip:.55,foot:{lo:1,hi:6,blk:9},skip:['iron','ember','water']},
   swamp:{ramp:['#7e8c4a','#5e6e36','#46562a','#33401f'],foot:{lo:4,hi:12,blk:7,tint:'#34401f',a:.6},vine:{cell:13,share:.5,w:[3,8],len:[8,30],leaf:.6,ramp:['#8aa64e','#5e7e36','#3e5a28']},skip:['iron','ember','water']},
-  desert:{ramp:['#ecd29a','#d6b678','#b8955c','#8e7048'],floor:{share:.45,block:3},foot:{lo:0,hi:4,blk:8},skip:['iron','ember','water']}};
+  desert:{ramp:['#ecd29a','#d6b678','#b8955c','#8e7048'],floor:{share:.45,block:3},turf:{ramp:['#d4bc80','#bfa266','#a28652','#836a40'],mottle:.35},foot:{lo:0,hi:4,blk:8},skip:['iron','ember','water']}};
 const SETTLE_ART={dress:WALL_DRESS,fade:.35,sentry:.07,crest:6,back:3,strip:4,cren:[5,2,9],octa:{r:24,min:7,mid:11,cut:9,pocket:.55},earth:{town:.42,country:.78},tree:[32,20],sun:[.6,.15],pass:{floor:[.24,.08],veil:.12,side:.14},gap:2,lintel:6,door:{size:[10,18],frame:2,cut:9,blind:true,band:[.3,.7],stone:['#c9c2b4','#b4ad9f','#5e5850'],timber:['#8a6640','#6e5034','#3a2818'],wood:['#3e2a1a','#6b4a2e','#57391f'],iron:'#3a3a42',
     frames:{vale:['round'],league:['segment'],sylvan:['pointed'],karn:['lintel','rune'],ashgor:['timber']},
     looks:{round:{arch:'round',stone:['#c9c2b4','#b4ad9f','#5e5850'],keyst:'#e2dccf'},segment:{arch:'segment',stone:['#f4f0e8','#dcd6ca','#7c776c'],keyst:'#4f9c94'},
