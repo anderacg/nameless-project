@@ -283,7 +283,20 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
  //  to bf13ff49; melee_mode e34bffbb to dd527113; regeneration d4904057 to 520810df; pounce b630592d to 9ab13c33; pounce_range
  //  d1f66c16 to ccab137c; manual_movement a07a73e9 to 2226a3f9; frame_dispatch 355a50f4 to 8733bb24; frame_gates b54a32a4 to
  //  d262ebfc.)
- const expected={"nearest":"72caedb6","shooter_target":"12bb1210","range_fallback":"3dc09a43","firing_arcs":"05a2c8f9","shot_cycle":"ca3c093e","held_draw":"9134a480","moving_draw":"71b0f990","stunned":"92589f81","rout":"7bafb204","withdraw":"bfc4405c","ordered_target":"6df27f48","firm_hold":"cb8afce6","relocation":"8f8e3b87","tired_movement":"bf13ff49","crowding":"5e2d00bd","melee_mode":"dd527113","cease_fire":"6eacd0ca","regeneration":"520810df","pounce":"9ab13c33","pounce_range":"ccab137c","manual_movement":"2226a3f9","frame_dispatch":"8733bb24","frame_gates":"d262ebfc"};
+ // (re-recorded 2026-12-13, on purpose, none for a battle rule: your hero's own clothes (the owner, 2026-12-13: "Can you make hero
+ //  default sprite more cooler?"): a charcoal coat over a pale shirt, dark breeches, gloves and boots, a gold belt and a long
+ //  crimson cape with a gold hem (gfx/people.js HERO_LOOK.bare, SIGNATURE.hero; gfx/dollfigs.js the leather belt's o.beltC), and
+ //  these hash every field of every unit, its look among them. Re-recorded: its 23 cases that no longer gave the recorded value.
+ //  Checked: with HERO_LOOK.bare as before (outer leather, inner linen, legs dark, no feet, hands or belt) and SIGNATURE.hero's cape
+ //  the flag's colour again, every case gives its value as recorded before. Measured twice, the same. Each, old to new: nearest
+ //  72caedb6 to e9953206; shooter_target 12bb1210 to 50c502ce; range_fallback 3dc09a43 to 3c1c3f13; firing_arcs 05a2c8f9 to
+ //  3e8a30d9; shot_cycle ca3c093e to 30df4dd4; held_draw 9134a480 to 9cc1d112; moving_draw 71b0f990 to f09a9972; stunned 92589f81 to
+ //  151d1961; rout 7bafb204 to a680c47a; withdraw bfc4405c to 6a3bc96e; ordered_target 6df27f48 to 69e34dc4; firm_hold cb8afce6 to
+ //  7d2c5ff4; relocation 8f8e3b87 to 3c47ad75; tired_movement bf13ff49 to 8f32990f; crowding 5e2d00bd to 44191da5; melee_mode
+ //  dd527113 to b72803d7; cease_fire 6eacd0ca to 17cd2026; regeneration 520810df to b17e4ec1; pounce 9ab13c33 to 58be6fc9;
+ //  pounce_range ccab137c to 05ef95ba; manual_movement 2226a3f9 to 418ed799; frame_dispatch 8733bb24 to ed716cbc; frame_gates
+ //  d262ebfc to 45a3a816.)
+ const expected={"nearest":"e9953206","shooter_target":"50c502ce","range_fallback":"3c1c3f13","firing_arcs":"3e8a30d9","shot_cycle":"30df4dd4","held_draw":"9cc1d112","moving_draw":"f09a9972","stunned":"151d1961","rout":"a680c47a","withdraw":"6a3bc96e","ordered_target":"69e34dc4","firm_hold":"7d2c5ff4","relocation":"3c47ad75","tired_movement":"8f32990f","crowding":"44191da5","melee_mode":"b72803d7","cease_fire":"17cd2026","regeneration":"b17e4ec1","pounce":"58be6fc9","pounce_range":"05ef95ba","manual_movement":"418ed799","frame_dispatch":"ed716cbc","frame_gates":"45a3a816"};
  const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
  const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
  const cases=['nearest','shooter_target','range_fallback','firing_arcs','shot_cycle','held_draw','moving_draw','stunned','rout','withdraw','ordered_target','firm_hold','relocation','tired_movement','crowding','melee_mode','cease_fire','regeneration','pounce','pounce_range','manual_movement','frame_dispatch','frame_gates'];

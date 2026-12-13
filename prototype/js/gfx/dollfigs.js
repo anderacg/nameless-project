@@ -61,7 +61,7 @@ function dollParts(o){const T={dark:1},P=[],out=o.outer||'leather',arm=o.armor||
     else if(arm==='plate'||arm==='scale')P.push(['shirt',cloth],[arm,metal],...skirt,['belt',o.beltC||'leather']);
     // (o.sleeves: a jerkin over the body only, his shirt's sleeves and collar showing (your hero: the owner, 2026-11-07, "too blocky");
     //  his side's colour on those sleeves, the leather over his body his own)
-    else if(arm==='leather')P.push(['shirt',o.sleeves!==false?cloth:o.inner||'linen'],['tunic',out,o.sleeves!==false?{cover:'cbpt'}:undefined],...(o.sleeves!==false&&!o.surcoat?o.outlaw?tb:[]:tb),['belt','leather']);
+    else if(arm==='leather')P.push(['shirt',o.sleeves!==false?cloth:o.inner||'linen'],['tunic',out,o.sleeves!==false?{cover:'cbpt'}:undefined],...(o.sleeves!==false&&!o.surcoat?o.outlaw?tb:[]:tb),['belt',o.beltC||'leather']);
     // (unarmoured: his sleeves his shirt's, the side's colour on his body only, so his arms read apart from it (the owner, 2026-11-07:
     //  "distinguishable for each body part"))
     else P.push(['shirt',o.inner||'linen'],['vest',out],...(tb.length||o.sig?tb:[['tabard','team',T]]),['belt','leather'])}

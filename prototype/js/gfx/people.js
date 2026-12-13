@@ -146,7 +146,9 @@ const PEOPLE_LOOK={
    quiver's or a bag's, across him), feather (in a hood), hood (worn when no helm is), beard (its style on the figure), face: their
    portrait's (ui/faces.js Faces.companion): hair, beard, mark */
 const SIGNATURE={on:true,
-  hero:{cape:{cloth:'banner',hem:'#ece2c4',len:'long'}},
+  // (your hero's: a long crimson cape with a gold hem over a strap of leather (the owner, 2026-12-13: "Can you make hero default sprite
+  // more cooler?"; it was your flag's colour, pale on the grass): HERO_LOOK)
+  hero:{cape:{cloth:'#7a1a1e',lining:'#1c1a22',hem:'#c8a040',len:'long'},strap:'leather'},
   brann:{mantle:'wolf',cape:{cloth:'wolf',len:'short',fur:true},beard:'beardBraid',face:{hair:'#c05a20',beard:'braided'}},
   elske:{cape:{cloth:'white',lining:'#9a8e78',hem:'#3f8a96',len:'long'},hood:'white',sash:'#3f8a96',satchel:'leather',strap:'leather',face:{hair:'#e0b850'}},
   tavi:{cape:{cloth:'forest',lining:'#24301e',hem:'#7a5432',len:'short'},hood:'forest',feather:'#d4482a',strap:'leather',face:{hair:'#8a5a30'}},
@@ -267,10 +269,15 @@ function pcanvas(g){return mkc(g.w,g.h,x=>{for(let y=0;y<g.h;y++)for(let i=0;i<g
 const OUTLAW_DRESS={helm:['bandana','hood','bare','bandana','cap','hood'],cloth:['leather','cloth','dark','fur','olive','rust'],inner:['linen','wool','dark'],hood:['dark','brown','olive']};
 const WINTER={on:true};
 function winterLook(L){return L}
+/* your hero's own clothes where nothing is worn (bare): each slot worn shows its item instead (the body its coat, the head its helm,
+   the legs, the feet, the arms theirs); feet, hands, belt: his boots', gloves' and belt's colour, none: the doll's leather. A charcoal
+   coat over a pale shirt, dark breeches, gloves and boots, a gold belt, under his crimson cape (SIGNATURE.hero; the owner,
+   2026-12-13: "Can you make hero default sprite more cooler?"; it was an orange leather jerkin, every race alike) */
+const HERO_LOOK={bare:{helm:'bare',outer:'#2a2e3a',inner:'#d8ccb0',armor:'leather',weapon:'sword',legs:'#22222a',feet:'#2a1e16',hands:'#2a1e16',belt:'#c8a040'}};
 const HERO_RIDES={on:true};// (off: your mount only its numbers, your hero drawn on foot as before)
 function lookOf(type,team,hero,v,cid,cg,heroGear=hero?P.gear:null){
   const st=ST[type],race=hero?P.race:(st&&st.race)||(PEOPLE_LOOK[type]&&PEOPLE_LOOK[type].race)||'human',R=RACE_LOOK[race]||RACE_LOOK.human;
-  let L=hero?{helm:'bare',outer:'leather',inner:'linen',armor:'leather',weapon:'sword'}:PEOPLE_LOOK[cid||type]||PEOPLE_LOOK[st&&st.look]||PEOPLE_LOOK.militia;
+  let L=hero?HERO_LOOK.bare:PEOPLE_LOOK[cid||type]||PEOPLE_LOOK[st&&st.look]||PEOPLE_LOOK.militia;
   L={...L};v=v||0;
   const o={race,skin:R.skin[v%R.skin.length],hair:L.hair||R.hair[v%R.hair.length],eye:R.eye,ears:R.ears,tusk:R.tusk,short:R.short,
     beard:L.beard||(R.beard?(L.hair||R.hair[v%R.hair.length]):race==='human'&&!hero&&v%3===1&&!L.robe?R.hair[v%R.hair.length]:null),
@@ -307,7 +314,7 @@ function lookOf(type,team,hero,v,cid,cg,heroGear=hero?P.gear:null){
     // (a shield in the off hand shows, slung on his arm: drawn only, offShield (his kind's o.shield is what CharacterMind reads))
     const off=hero?heroGear.offhand:cg&&cg.offhand,oi=off&&ITEMS[off];if(oi&&oi.icon==='shield')o.offShield=oi.col||'wood'}
   // (no cape (the owner, 2026-11-07: "please remove cape"); his head a crop and an eye: "revise head")
-  if(hero){o.cape=false;o.beard=null;o.hair=R.hair[0];o.tabard=false;o.sleeves=true;o.hairStyle='crop';o.legs=o.legs||'dark'}// (his trousers plain dark, not leather's orange: greaves over them when worn)// (no eye: as every soldier, the owner, 2026-11-07: "I don't want eyes")
+  if(hero){o.cape=false;o.beard=null;o.hair=R.hair[0];o.tabard=false;o.sleeves=true;o.hairStyle='crop';const H=HERO_LOOK.bare;o.legs=o.legs||H.legs;if(!o.feetC&&H.feet)o.feetC=H.feet;if(!o.handsC&&H.hands)o.handsC=H.hands;if(!o.beltC&&H.belt)o.beltC=H.belt}// (his trousers plain dark, not leather's orange: greaves over them when worn)// (no eye: as every soldier, the owner, 2026-11-07: "I don't want eyes")
   // (your hero's and a companion's hair, beard and face as their portraits (ui/faces.js Faces.look))
   const face=typeof Faces!=='undefined'&&Faces.ok()?hero?Faces.you():COMPS[cid]?Faces.companion(cid):null:null;if(face)Object.assign(o,Faces.look(face));
   // Body and cape fur never grant an animal hood; each equipped slot supplies only its own visible part.

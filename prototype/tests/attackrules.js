@@ -291,7 +291,20 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   //  9b42723e to aecfa013; magic_splash 191eb483 to efb07afe; web_hit 2c8a55f9 to 4b81a8d8; flat_trees 5827c851 to 18f0191c;
   //  expiry_bounds 2ef74291 to 89babc19; guard 8e1a85e8 to 5aff9f85; shot_timing 781127d2 to 7405da19; moving_draw b9f75e23 to
   //  3b7b81c0.)
-  const expected={"reductions":"929ea143","dodge":"5cd9286f","enemy_kill":"a0067449","own_losses":"94005ddf","hero_down":"b6e4fef6","companion_down":"45f8522d","lord_losses":"a1e718fd","melee":"4cc16798","spear_follow":"d8866010","heavy_follow":"af1717df","sidearm":"68350cad","launches":"2f6cf97b","ammunition":"3d3dcd21","accuracy":"240f55e9","arc_hit":"b8c7a8ad","arc_high_miss":"e7b4d8ed","arc_trees":"35d0ae94","flat_hit":"aecfa013","magic_splash":"efb07afe","web_hit":"4b81a8d8","flat_trees":"18f0191c","expiry_bounds":"89babc19","pause_freeze":"456e166f","guard":"5aff9f85","shot_timing":"7405da19","moving_draw":"3b7b81c0"};
+  // (re-recorded 2026-12-13, on purpose, none for a battle rule: your hero's own clothes (the owner, 2026-12-13: "Can you make hero
+  //  default sprite more cooler?"): a charcoal coat over a pale shirt, dark breeches, gloves and boots, a gold belt and a long
+  //  crimson cape with a gold hem (gfx/people.js HERO_LOOK.bare, SIGNATURE.hero; gfx/dollfigs.js the leather belt's o.beltC), and
+  //  these hash every field of every unit, its look among them. Re-recorded: its 26 cases that no longer gave the recorded value.
+  //  Checked: with HERO_LOOK.bare as before (outer leather, inner linen, legs dark, no feet, hands or belt) and SIGNATURE.hero's cape
+  //  the flag's colour again, every case gives its value as recorded before. Measured twice, the same. Each, old to new: reductions
+  //  929ea143 to dd940a93; dodge 5cd9286f to e3d560cd; enemy_kill a0067449 to 58be192d; own_losses 94005ddf to 304275a3; hero_down
+  //  b6e4fef6 to f2f13294; companion_down 45f8522d to 9a4cce4f; lord_losses a1e718fd to c90fec5f; melee 4cc16798 to c07e2582;
+  //  spear_follow d8866010 to 1fd56c72; heavy_follow af1717df to 0a4d74f3; sidearm 68350cad to 555a670d; launches 2f6cf97b to
+  //  27c46adb; ammunition 3d3dcd21 to 89203fc9; accuracy 240f55e9 to 93c057d5; arc_hit b8c7a8ad to 8a5ff6df; arc_high_miss e7b4d8ed
+  //  to d90065af; arc_trees 35d0ae94 to 023ae32a; flat_hit aecfa013 to 299f43db; magic_splash efb07afe to 2f1f7e1a; web_hit 4b81a8d8
+  //  to 531019b8; flat_trees 18f0191c to fe9ccd92; expiry_bounds 89babc19 to 98773183; pause_freeze 456e166f to 6bdaa505; guard
+  //  5aff9f85 to 96f1d563; shot_timing 7405da19 to de3592e9; moving_draw 3b7b81c0 to 0d7f30f0.)
+  const expected={"reductions":"dd940a93","dodge":"e3d560cd","enemy_kill":"58be192d","own_losses":"304275a3","hero_down":"f2f13294","companion_down":"9a4cce4f","lord_losses":"c90fec5f","melee":"c07e2582","spear_follow":"1fd56c72","heavy_follow":"0a4d74f3","sidearm":"555a670d","launches":"27c46adb","ammunition":"89203fc9","accuracy":"93c057d5","arc_hit":"8a5ff6df","arc_high_miss":"d90065af","arc_trees":"023ae32a","flat_hit":"299f43db","magic_splash":"2f1f7e1a","web_hit":"531019b8","flat_trees":"fe9ccd92","expiry_bounds":"98773183","pause_freeze":"6bdaa505","guard":"96f1d563","shot_timing":"de3592e9","moving_draw":"0d7f30f0"};
   const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
   const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
   const cases=['reductions','dodge','enemy_kill','own_losses','hero_down','companion_down','lord_losses','melee','spear_follow','heavy_follow','sidearm','launches','ammunition','accuracy','arc_hit','arc_high_miss','arc_trees','flat_hit','magic_splash','web_hit','flat_trees','expiry_bounds','pause_freeze','guard','shot_timing','moving_draw'];

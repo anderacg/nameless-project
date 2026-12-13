@@ -1290,7 +1290,12 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  - W7 1ce16e0c to 81888ecc: the save after 3 days (its holdings' lots, as W3);
 //  - B2 871cfee3 to e22bf1cf: the save straight after beginning (as W7);
 //  W1, W2, W4, W8 and the generator's sums held. Checked: the commit before it, 16 of 16 as recorded)
-const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'be75240a',W4:'b974ebec',W5:'5e65f802',W6:'9d99b155',W7:'81888ecc',W8:'f704b64c',B2:'e22bf1cf'};
+// (re-recorded 2026-12-13 again, on purpose: your hero's own clothes (the owner, 2026-12-13: "Can you make hero default sprite more
+//  cooler?"): a charcoal coat over a pale shirt, dark breeches, gloves and boots, a gold belt and a long crimson cape with a gold hem
+//  (gfx/people.js HERO_LOOK.bare, SIGNATURE.hero). Only his figure. Its one value:
+//  - W6 9d99b155 to 370e8fc1: the three views (your hero drawn in them);
+//  W1-W5, W7, W8, B2 and the generator's sums held. Checked: with HERO_LOOK.bare and SIGNATURE.hero as before, 16 of 16 as recorded)
+const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'be75240a',W4:'b974ebec',W5:'5e65f802',W6:'370e8fc1',W7:'81888ecc',W8:'f704b64c',B2:'e22bf1cf'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold
