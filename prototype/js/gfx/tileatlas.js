@@ -279,7 +279,7 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
         const hv=hwR*(1+WV.road.vary*(wnoise2(along/(30*k2),.5,534)-.5)*2)*(.35+.65*fe),sd=ds+hwR;
         if(ds+hwR-hv-(wnoise2(ax/(13*k2),ay/(13*k2),533)-.5)*2*edgeF<0){
           const t=TILES.get(ci,gk&31),b=O[o+3]/255,lc=[O[o]*b+t[to]*(1-b),O[o+1]*b+t[to+1]*(1-b),O[o+2]*b+t[to+2]*(1-b)];
-          let rc=tmix(wayRoad(ax,ay,sd,hv,along,flatAt(ax/r,ay/r),lc,k2),lc,BM.mix[ci]);if(wnoise2(ax/(9*k2),ay/(9*k2),538)>BM.patch[ci])rc=tmix(rc,lc,.75);
+          let rc=tmix(wayRoad(ax,ay,sd,hv,along,flatAt(ax/r,ay/r),lc,k2,WY.RM[sg],WY.RP[sg]),lc,BM.mix[ci]);if(!WAY_PAVED&&wnoise2(ax/(9*k2),ay/(9*k2),538)>BM.patch[ci])rc=tmix(rc,lc,.75);
           if(fe>=1||hs(ax,ay,539)<=fe*1.15){if(fe<1)rc=tmix(lc,rc,.35+.65*fe);O[o]=rc[0];O[o+1]=rc[1];O[o+2]=rc[2];O[o+3]=255}}}}}}
     if(!(j&3))yield}
   if(lays){const c=mkcv(W2,HE2);c.getContext('2d').putImageData(OI,0,0);fg.drawImage(c,0,0)}

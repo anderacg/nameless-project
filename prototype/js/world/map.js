@@ -159,9 +159,12 @@ const REGION_NAMES={grass:['Grassland','Forest','Hills','Lake','Road','Mountains
   desert:['Desert','Desert','Rocky badlands','Oasis','Desert road','Red peaks','Wadi ford'],swamp:['Swamp','Mangrove','Mire hills','Bog water','Causeway','Peaks','Bog ford']};
 // (an estate's track: lots.js estTrack)
 const TRACK_NAMES={grass:'Track',frost:'Frozen track',desert:'Desert track',swamp:'Swamp track'};
+// (a stone road: roadband.js ROAD_MATS, near a big holding)
+const PAVED_NAMES={grass:'Stone road',frost:'Frozen stone road',desert:'Stone road',swamp:'Stone causeway'};
 // t and c the tile's; its name the road's where you stand on the road as drawn (world/roadband.js RoadBand on: road 1, an estate's
 // track 2, else 0), as the HUD shows it; tile: the tile's own (the battle's site reads its tile: worldmap.js battleSite)
-function regionAt(x,y,tile){const t=terrAt(x,y),c=climAt(x,y),road=tile?0:RoadBand.on(x,y);return{t,c,name:road===2?TRACK_NAMES[c]:road?REGION_NAMES[c][T_ROAD]:REGION_NAMES[c][t],road}}
+function regionAt(x,y,tile){const t=terrAt(x,y),c=climAt(x,y),road=tile?0:RoadBand.on(x,y);
+  return{t,c,name:road===2?TRACK_NAMES[c]:road?(RoadBand.mat(RoadBand.at(x,y))===3?PAVED_NAMES[c]:REGION_NAMES[c][T_ROAD]):REGION_NAMES[c][t],road}}
 // base travel speed for anyone; race only matters for the player's own party. On a road's band (world/roadband.js) its road's
 // speed, blended to the land's over its shoulder; a road's own tile its road's; a ford, water and the peaks by their tiles; all of it
 // times the weather's there (world/weather.js Weather.speed: rain and snow slower, a blizzard or a sandstorm much slower)

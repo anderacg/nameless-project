@@ -368,6 +368,8 @@ function artGenPlan(P,mark,walls){const N=MW*MH,K=P.wk=new Uint8Array(N),Rv=WM.r
   for(let k=0;k<S.length;k+=5){const a=S[k],b=S[k+1],c=S[k+2],d=S[k+3],hw=Math.ceil(segW(S[k+4],0)*1.15)+2,n=Math.max(1,Math.ceil(Math.max(Math.abs(c-a),Math.abs(d-b))/3));
     for(let s=0;s<=n;s++)mark(Math.round(a+(c-a)*s/n)-hw,Math.round(b+(d-b)*s/n)-hw,2*hw+1,2*hw+1)}
   P.segs=Float32Array.from(S);P.segEst=Uint8Array.from(E);const B=P.box=new Uint8Array(N);
+  // (each segment's material at its middle, world/roadband.js ROAD_MATS: worn, dirt, gravel, stone)
+  P.segMat=Uint8Array.from(E,(e,j)=>{const k=j*5,g=S[k+4];return RoadBand.matOf(g<2?g:(g-2)&1,e,(S[k]+S[k+2])/2,(S[k+1]+S[k+3])/2)});
   // (the lanes: a road's tile in a wood (GENART.wood.n of its 8 neighbours wood, no water); each tile's segments whose band may
   //  reach it (ST: the start of each tile's in SI), for roadAt)
   const LN=P.lane=new Uint8Array(N);for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++){const i=y*MW+x;if(tiles[i]!==T_ROAD||K[i])continue;let n=0;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if(tiles[i+b*MW+a]===T_FOREST)n++;if(n>=G.wood.n)LN[i]=1}
@@ -391,8 +393,8 @@ function artRoadNear(P,x,y){const S=P.segs,tx=Math.floor(x/TILE),ty=Math.floor(y
   return b}
 function artRoadMarks(mark){artGenPlan({tramples:[]},mark)}
 // the generated world's roads as drawn, for their speed (world/roadband.js): {segs: artGenPlan's segments, est: 1 for each of an
-// estate's track (WM.roads' est), else 0}
-function artRoadSegs(){const P={tramples:[]};artGenPlan(P,()=>{},true);return{segs:P.segs,est:P.segEst}}
+// estate's track (WM.roads' est), else 0, mat: each one's material (ROAD_MATS)}
+function artRoadSegs(){const P={tramples:[]};artGenPlan(P,()=>{},true);return{segs:P.segs,est:P.segEst,mat:P.segMat}}
 // (a segment's half width (px) at t (0-1) along it, by its kind k: a track's or a great road's; a ramp's (k 2 + great + 2 if the
 //  bridge is stone) from as wide as the deck is inside at its start to its road's at its end)
 const segW=(k,t)=>{const G=GENART;if(k<2)return G.road[k];const w0=G.deck[(k-2)>>1]-1,w1=G.road[(k-2)&1];return w0+(w1-w0)*t};
