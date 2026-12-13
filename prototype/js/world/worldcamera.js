@@ -83,7 +83,7 @@ class WorldCamera{
   keepIn(){const W=MW*TILE,H=MH*TILE,a=this.afar,hw=(a?cv.width/this.s:VW)/2,hh=(a?cv.height/this.s:VH)/2;this.cx=W>2*hw?clamp(this.cx,hw,W-hw):W/2;this.cy=H>2*hh?clamp(this.cy,hh,H-hh):H/2}
   // the map's point under canvas point p (input.js toCanvas): across as it lies, down the ground whose lifted picture shows there;
   // afar the map is flat, at the camera's own scale about the screen's middle
-  at(p){if(this.afar)return{x:this.cx+(p.x-VW/2)*VS/this.s,y:this.cy+(p.y-VH/2)*VS/this.s};const x=G.cam.x+p.x;return{x,y:liftGround(x,G.cam.y+p.y).y}}
+  at(p){if(typeof World3D!=='undefined'&&World3D.live())return World3D.at(p);if(this.afar)return{x:this.cx+(p.x-VW/2)*VS/this.s,y:this.cy+(p.y-VH/2)*VS/this.s};const x=G.cam.x+p.x;return{x,y:liftGround(x,G.cam.y+p.y).y}}
   // (CSS px a game px now; the view's middle; the flat map point o CSS px from the screen's middle)
   get px(){return this.s/dprOf()}
   get mid(){return this.free?{x:this.cx,y:this.cy}:{x:G.cam.x+VW/2,y:G.cam.y+VH/2}}

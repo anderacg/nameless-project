@@ -1,0 +1,79 @@
+# The world map in 3D
+
+The owner, 2026-12-13, after the Ashford 3D demo (`ashford-3d-latest/`): "Now I want this to apply into the real game can you create just a small map with all features available?" Their choices: a 3D view of a small map, played for real (travel, towns, parties, fights), with every holding kind, the wilds and their sites, fights, and quests and trade.
+
+**Status:** stage 1 built (2026-12-13). `prototype/js/gfx/world3d.js`, Three.js in `prototype/vendor/three/`.
+
+## 1. How to play it
+
+Open `Ashmark.html?view=3d`. A new game starts at once in the small world below (add `&menu` to get the menu instead). The game is the same game: the same clock, parties, towns, quests, trade and fights. Only the map's picture is made another way.
+
+- **Turn:** `[` and `]`. **Tilt:** `;` and `'`. **North again:** Home. With a mouse, drag with the middle button.
+- Pinch, zoom stops, a drag, a tap or a click work as they always do. A tap lands where the ray from the camera meets the ground.
+- Without `?view=3d` nothing changes: the script does nothing, and Three.js is not loaded.
+
+**The small world** (`WORLD3D.small`): `{preset:'custom', w:320, h:224, holdings:12, sites:'many', mountains:'rugged', rivers:'wet', seed:'show1'}`, the smallest world the game makes. Seed `show1` was picked by a search because it has every feature:
+
+| What | Count |
+|---|---|
+| Cities with walls | 5 |
+| Castles with walls | 2 |
+| Forts with walls | 3 |
+| Towns | 1 |
+| Villages | 3 |
+| Hamlets | 10 |
+| Bandit camps | 19 |
+| Goblin camps | 4 |
+| Hideouts | 9 |
+| Encampments | 15 |
+| Caves | 35 |
+| Ruins | 25 |
+| Crypts and tombs | 16 |
+| Shrines | 21 |
+| Outposts | 8 |
+| Bridges | 14 |
+| Fords | 25 |
+
+## 2. The idea
+
+One unit is one game px across. The map's y is doubled into depth, because the game draws its ground at half its depth (`PX.MODEL_CAMERA`).
+
+The camera is orthographic, one unit to one screen px, pitched 30°. Facing north at that pitch, a ground point lands on the screen exactly where the 2D map draws it. Heights are stood up by 1/cos 30° so a building's front is as tall as its picture.
+
+So the 3D map lies exactly over the 2D one. The map's own canvas stays on top, cleared, and draws what goes over the map as before: labels, ways and marks (only while the view faces north at its own pitch), and the minimap.
+
+The game's 2D pictures (people, sites, walls, flags) are drawn for a camera facing north. They stand as pictures turned to the camera, each at its foot's depth. That reproduces the 2D painter's order by feet, and it holds while the view turns a little. That is why turning is kept within ±0.6 rad.
+
+## 3. The parts (stage 1, built)
+
+| Class | What it does |
+|---|---|
+| `View3D` | The WebGL canvas `#world3d`, placed under the map's canvas at the same size and transform. The camera follows `MapCam.mid`. Sky and ground light and a sun with shadows. Night from `darkness()`: the light dims and windows glow. `at(p)` casts a ray onto the ground for taps. |
+| `Ground3D` | Each painted chunk of the land (`WorldArt` chunks, the finer picture when there is one) is a plane. Its trees, bushes and stones (`rec.props`, not the ones baked into the picture) are one mesh of pictures stood on their feet. The painter is kept at its work by drawing its view onto a 1 px canvas, with the view widened by the margin. Land never seen is hidden. |
+| `Lots3D` | Each holding's building is its own model at the finer detail (`lotModel(t,l,2)`). Its faces are laid in 3D and coloured texel by texel as the model's picture paints them (`PX.faceTexel`, new in `engine/model.js`). It is placed where the map puts its picture (`lotDrawBox`, `modelOffset`). It casts and takes shadows, and its windows light at night. At most `WORLD3D.lots` are built a frame. |
+| `Flat3D` | What lies flat (the realms' tint, tracks, the estates' fields and yards: the frame's `flat` pass) on one sheet a little wider than the view, laid just over the ground. It is made again when the view moves or after a short time. |
+| `Tape` | A 2D context that records instead of drawing. A map entry's drawing (each `WORLD_ENT`'s `f`) is recorded about its foot, with its box. A call put in a call's place (`render.js` `reduced`, `depth.js` `dbImage`) stays on the tape and is never replayed. Replaying it once sent the sheet's own `drawImage` back into the tape, which looped without end. |
+| `Sheet3D` | The recorded pictures are packed in rows on a sheet at 2 fine px a game px, each stood on its foot. Two sheets: what stands (`st`), uploaded only when it changes, and what moves, every frame. |
+| `World3D` | Off unless asked for. Loads Three.js, starts the small world, and runs a frame in the map's place (`render.js` `frameDraw`). `MapCam.at` asks it for the point under a tap. |
+
+**Hooks in other files:**
+- `render.js` `frameDraw` tries `World3D.frame()` before `drawWorld()`.
+- `worldcamera.js` `MapCam.at` defers to `World3D.at` while it is live.
+- `structures.js` gives a building's entry its `lot` and `town`, so the 3D view can draw it as a model and still record its flag, fire and lights. While a building is laid in 3D, `drawLot`, `drawRotors` and `depthPic` are switched off for its entry.
+- `engine/model.js` gains `PX.faceTexel`.
+
+None of these change anything while the view is off: `worldprint -Seed 1` W1–W8 held.
+
+## 4. Not yet (the next stages)
+
+1. **Walls and towers as models.** Today they are recorded pictures stood up, so they look right facing north and flat when turned far. Build them from their `DefenceArt` specs as `Lots3D` does buildings.
+2. **The ground's heights.** The land is flat. Use the terrain's lift (`liftDraw`) for hills and the mountains.
+3. **Fog of war over the 3D map.** Today unseen chunks and buildings are hidden, and figures out of sight are not drawn. The remembered scene, the veil and the soft rim are not drawn yet.
+4. **Labels and marks at any angle.** They are drawn only when the view faces north at its own pitch; place them by projecting their points.
+5. **Fights on the map in 3D.** A fight on the map (`B.world`, `drawBattle`) is still drawn in 2D.
+6. **The town scene in 3D.** The walked town (`MapLayout`) is still 2D.
+7. **Night lights.** Windows glow, and torches and fires are recorded pictures; the light map (`LIGHTQ`, `NightMap`) is not cast on the 3D ground.
+8. **Weather and sky.** Clouds' shadows, smoke, snow, birds and the fog's veil are not drawn in 3D.
+9. **Phone gestures** to turn and tilt (two fingers twisting and sliding).
+10. **Speed.** Measure on a phone. Keep chunk planes and lot meshes in a budget, merge the props of nearby chunks, and avoid making each sheet's quads again every frame.
+11. **A setting** in the game's options instead of the URL.

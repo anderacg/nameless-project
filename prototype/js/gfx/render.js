@@ -396,6 +396,7 @@ const WORLD_ENT={
   own:'yours: what covers it fades and it shows through as a ghost',
   nf:'it fades nothing that covers it (ambient life, the fallen)',
   loot:'something to take: its outline shown where it is hidden',
+  lot:'a holding\'s building (with town, its holding): the 3D view lays its model in its place (gfx/world3d.js)',
   id:'who it is (the thing itself): for a test or a pick to find its entry'};
 class WorldFrame{
   // (at: a window of the map whose scene alone is made, its corner in game px (gfx/farview.js FarChunk): nothing of the frame's own done)
@@ -954,7 +955,7 @@ function frameDraw(){FRAME_CSS.w=cv.clientWidth;
   if(bat){drawBattle();if(B.hudWait){B.hudWait=false;bbar.hidden=false}}// (its HUD shown with its first frame: setup.js present)
   else if(scn)drawScene();
   else if(G.mode==='title'){ctx.fillStyle='#0b0d14';ctx.fillRect(0,0,VW,VH);drawWorld()}
-  else if(!FarView.frame())drawWorld();// (the camera afar: the paper map in the painter's place, gfx/farview.js)
+  else if(!FarView.frame()&&!World3D.frame())drawWorld();// (the camera afar: the paper map; the 3D view (?view=3d): gfx/world3d.js)// (the camera afar: the paper map in the painter's place, gfx/farview.js)
   ctx.restore();if(bat)heroFlashDraw();
   if(map)WorldCombat.drawAfterglow();
   if(bat){ctx.save();if(CVS!==1)ctx.scale(CVS,CVS);if(B.world)drawWorldMini(vis());else drawFieldMini();ctx.restore()}

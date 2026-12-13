@@ -1,0 +1,254 @@
+'use strict';
+/* The world map in 3D (Ashmark.html?view=3d; the owner, 2026-12-13: "Now I want this to apply into the real game can you create just
+   a small map with all features available?"; doc/WORLD_3D_DESIGN.md). The game runs as it always does; only its picture is made
+   another way, in Three.js (vendor/three, loaded only for this view) on a canvas under the map's own:
+   - the ground: the painter's chunks as they are painted (gfx/worldart.js), each a plane of its own;
+   - what stands on it (trees, bushes, stones: each chunk's props), each its own picture on its foot, turned to the camera;
+   - the holdings' buildings: their own models (gfx/structures.js lotModel), their faces laid in 3D (engine PX.faceTexel);
+   - all the rest that the map draws (parties, armies, folk, beasts, sites, walls, flags, fights): each entry of the map's own list
+     (render.js WorldFrame everyone, structures.js estateEnts) drawn once more onto a sheet (Tape, Sheet3D), and its picture stood
+     on its foot; what lies flat (fields, tracks, the realms' tint) on one sheet over the ground (Flat3D).
+   One unit a game px across; the map's y doubled into depth, as the game draws its ground at half its depth (engine/model.js
+   MODEL_CAMERA): at the view's own pitch (30 degrees) and facing north a game px is a px of the screen both ways, so the 3D map
+   lies just where the 2D one does, and the map's labels, ways and the minimap are drawn over it as ever (WorldFrame passes over,
+   mini). Turned or tilted (the middle button dragged, or [ ] and ; '), the buildings show their sides */
+const WORLD3D={
+  on:typeof location!=='undefined'&&/[?&]view=3d\b/.test(location.search),lib:'vendor/three/three.min.js',
+  // the view: its pitch (rad) and how far it tilts, how far it turns (rad, each way), the step of a key; the margin round the 2D
+  // window made too (px), so a view turned shows no edge
+  pitch:Math.PI/6,tilt:[Math.PI/7,Math.PI/2.6],turn:.6,key:Math.PI/24,margin:192,
+  // fine px a game px of the sheets; the sheets' width; a picture's reach from its foot at most (px); how many buildings are laid a frame
+  fine:2,sheet:2048,reach:360,lots:2,
+  // the flat sheet: made again when the view has moved this far (px) or this long ago (ms)
+  flat:{move:24,ms:300},
+  // the light: sky and ground, the sun and its way; how dark night makes each; the windows' glow
+  light:{sky:0xfff3dc,ground:0xa9b9dc,hemi:2.1,sun:0xffe7bd,sunI:1.7,way:[-260,380,300],dusk:[1.55,1.45],glow:1.4},
+  // the small world with every feature on it (the smallest the game makes: worldsettings.js WORLD_LIMITS): begun at once with
+  // ?view=3d (not with &menu). Seed show1 has cities, castles, forts, villages and hamlets; bridges and fords; hideouts, bandit and
+  // goblin camps, ruins, caves, crypts, shrines and outposts (checked 2026-12-13)
+  small:{preset:'custom',w:320,h:224,holdings:12,sites:'many',mountains:'rugged',rivers:'wet',seed:'show1'},bg:'soldier'};
+
+/* A 2D context that keeps what is drawn on it instead of drawing it: each call with the transform it was made under, and the box
+   it covers about the foot it was begun at; drawn again onto a sheet by play. A map entry's drawing (WORLD_ENT f) is made at the
+   frame's camera onto ctx: begun with the entry's foot at its origin, its picture comes out about its foot */
+class Tape{
+  constructor(){
+    this.sh=document.createElement('canvas').getContext('2d');this.ops=[];this.m=[1,0,0,1,0,0];this.stack=[];this.box=null;this.path=null;this.fns={};this.own={};
+    // (a call put in a call's place (render.js reduced, depth.js dbImage): kept on the tape's own, never drawn onto a sheet)
+    const T=this;this.ctx=new Proxy(this.sh,{get(s,k){if(k==='canvas')return cv;if(k in T.own)return T.own[k];const v=s[k];return typeof v==='function'?T.fn(k):v},
+      set(s,k,v){if(typeof v==='function'){if(v===T.fns[k])delete T.own[k];else T.own[k]=v;return true}s[k]=v;T.ops.push(['=',k,v]);return true},
+      deleteProperty(s,k){delete T.own[k];return true},getOwnPropertyDescriptor(s,k){return k in T.own?{value:T.own[k],writable:true,configurable:true,enumerable:true}:undefined}})}
+  begin(x,y){this.ops=[];this.m=[1,0,0,1,-x,-y];this.stack.length=0;this.box=null;this.path=null;this.own={};this.sh.reset?.()}
+  // (a point under the transform, into the box)
+  pt(x,y,r=0){const [a,b,c,d,e,f]=this.m,X=a*x+c*y+e,Y=b*x+d*y+f,s=r*Math.hypot(a,b);this.grow(X-s,Y-s,X+s,Y+s)}
+  grow(x0,y0,x1,y1){const B=this.box||(this.box=[x0,y0,x1,y1]);if(x0<B[0])B[0]=x0;if(y0<B[1])B[1]=y0;if(x1>B[2])B[2]=x1;if(y1>B[3])B[3]=y1}
+  rectIn(x,y,w,h){this.pt(x,y);this.pt(x+w,y);this.pt(x,y+h);this.pt(x+w,y+h)}
+  fn(k){return this.fns[k]||(this.fns[k]=(...a)=>this.call(k,a))}
+  mul(a2,b2,c2,d2,e2,f2){const [a,b,c,d,e,f]=this.m;this.m=[a*a2+c*b2,b*a2+d*b2,a*c2+c*d2,b*c2+d*d2,a*e2+c*f2+e,b*e2+d*f2+f]}
+  call(k,a){const s=this.sh;
+    switch(k){
+      case 'save':this.stack.push(this.m.slice());this.ops.push(['save']);return s.save();
+      case 'restore':if(this.stack.length)this.m=this.stack.pop();this.ops.push(['restore']);return s.restore();
+      case 'translate':return this.mul(1,0,0,1,a[0],a[1]);
+      case 'scale':return this.mul(a[0],0,0,a[1],0,0);
+      case 'rotate':{const c=Math.cos(a[0]),n=Math.sin(a[0]);return this.mul(c,n,-n,c,0,0)}
+      case 'transform':return this.mul(...a);
+      // (a transform set whole is the screen's: taken as about the same origin as the entry's)
+      case 'setTransform':{const o=this.stack.length?this.stack[0]:this.m,q=a.length===1?[a[0].a,a[0].b,a[0].c,a[0].d,a[0].e,a[0].f]:a;this.m=[q[0],q[1],q[2],q[3],q[4]+(o[4]||0),q[5]+(o[5]||0)];return}
+      case 'resetTransform':this.m=[1,0,0,1,this.m[4],this.m[5]];return;
+      case 'getTransform':return new DOMMatrix(this.m);
+      case 'drawImage':if(a.length>=9)this.rectIn(a[5],a[6],a[7],a[8]);else if(a.length>=5)this.rectIn(a[1],a[2],a[3],a[4]);else this.rectIn(a[1],a[2],a[0].width||0,a[0].height||0);break;
+      case 'fillRect':case 'strokeRect':this.rectIn(a[0],a[1],a[2],a[3]);break;
+      case 'fillText':case 'strokeText':{const w=s.measureText(a[0]).width,h=parseFloat(/(\d+(?:\.\d+)?)px/.exec(s.font)?.[1]||10);this.rectIn(a[1]-w,a[2]-h,w*2,h*2);break}
+      case 'beginPath':this.path=null;break;
+      case 'moveTo':case 'lineTo':this.pathPt(a[0],a[1]);break;
+      case 'rect':case 'roundRect':this.pathPt(a[0],a[1]);this.pathPt(a[0]+a[2],a[1]+a[3]);break;
+      case 'arc':this.pathPt(a[0],a[1],a[2]);break;
+      case 'ellipse':this.pathPt(a[0],a[1],Math.max(a[2],a[3]));break;
+      case 'quadraticCurveTo':this.pathPt(a[0],a[1]);this.pathPt(a[2],a[3]);break;
+      case 'bezierCurveTo':this.pathPt(a[0],a[1]);this.pathPt(a[2],a[3]);this.pathPt(a[4],a[5]);break;
+      case 'arcTo':this.pathPt(a[0],a[1]);this.pathPt(a[2],a[3]);break;
+      case 'fill':case 'stroke':if(this.path)this.grow(...this.path);break;
+      case 'clearRect':case 'clip':case 'closePath':case 'setLineDash':case 'putImageData':break;
+      // (what only asks: answered by the shadow context, nothing kept)
+      default:return s[k](...a)}
+    this.ops.push([k,a,this.m.slice()]);return k==='setLineDash'?s.setLineDash(...a):undefined}
+  pathPt(x,y,r=0){const [a,b,c,d,e,f]=this.m,X=a*x+c*y+e,Y=b*x+d*y+f,s=r*Math.hypot(a,b)+1,P=this.path||(this.path=[X-s,Y-s,X+s,Y+s]);if(X-s<P[0])P[0]=X-s;if(Y-s<P[1])P[1]=Y-s;if(X+s>P[2])P[2]=X+s;if(Y+s>P[3])P[3]=Y+s}
+  // its calls drawn onto g, the foot at (fx, fy), k fine px a px
+  static play(g,ops,fx,fy,k){for(const o of ops){const n=o[0];if(n==='=')g[o[1]]=o[2];else if(n==='save')g.save();else if(n==='restore')g.restore();
+    else{const m=o[2];g.setTransform(k*m[0],k*m[1],k*m[2],k*m[3],k*m[4]+fx,k*m[5]+fy);g[n](...o[1])}}}
+}
+
+/* A sheet of pictures, each stood on its foot in the scene, turned to the camera (one mesh, its quads made again as the sheet is):
+   the pictures of the map's entries this frame (add), packed in rows, the sheet uploaded only when what is on it has changed */
+class Sheet3D{
+  constructor(V,name){const T=THREE;this.V=V;this.name=name;this.cv=mkcv(WORLD3D.sheet,256);this.g=this.cv.getContext('2d');this.items=[];this.sig='';
+    this.tex=V.tex(this.cv);this.mat=V.standMat(this.tex);this.geo=new T.BufferGeometry();this.mesh=new T.Mesh(this.geo,this.mat);this.mesh.frustumCulled=false;this.mesh.renderOrder=2;V.scene.add(this.mesh)}
+  add(it){this.items.push(it)}
+  // (packed into rows; the sheet made again and uploaded only when its pictures are not the last frame's)
+  end(){const K=WORLD3D.fine,W=this.cv.width,its=this.items;this.items=[];let x=1,y=1,row=0;
+    for(const it of its){const [x0,y0,x1,y1]=it.box,w=Math.ceil((x1-x0)*K)+2,h=Math.ceil((y1-y0)*K)+2;if(x+w>W){x=1;y+=row+1;row=0}if(w>W)continue;it.sx=x;it.sy=y;it.sw=w;it.sh=h;x+=w+1;row=Math.max(row,h)}
+    const H=Math.min(4096,Math.max(64,1<<Math.ceil(Math.log2(y+row+2)))),sig=its.map(i=>i.sig).join('|');
+    if(sig!==this.sig||H!==this.cv.height){this.sig=sig;if(this.cv.height!==H){this.cv.height=H;this.tex.dispose()}const g=this.g;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.imageSmoothingEnabled=false;
+      for(const it of its){if(it.sy==null||it.sy+it.sh>H)continue;g.save();g.beginPath();g.rect(it.sx,it.sy,it.sw,it.sh);g.clip();
+        try{Tape.play(g,it.ops,it.sx+1-it.box[0]*K,it.sy+1-it.box[1]*K,K)}catch(e){}g.restore();g.imageSmoothingEnabled=false}
+      this.tex.needsUpdate=true}
+    this.quads(its,W,H)}
+  quads(its,W,H){const T=THREE,K=WORLD3D.fine,n=its.length,pos=new Float32Array(n*12),uv=new Float32Array(n*8),an=new Float32Array(n*12),idx=new Uint32Array(n*6);let q=0;
+    its.forEach((it,i)=>{if(it.sy==null||it.sy+it.sh>H)return;const [x0,y0,x1,y1]=it.box,u0=(it.sx+1)/W,u1=(it.sx+1+(x1-x0)*K)/W,v0=1-(it.sy+1)/H,v1=1-(it.sy+1+(y1-y0)*K)/H,b=i*.02,z=it.z;
+      const C=[[x0,-y1,u0,v1],[x1,-y1,u1,v1],[x1,-y0,u1,v0],[x0,-y0,u0,v0]];
+      C.forEach(([px,py,u,v],j)=>{pos.set([px,py,b],(q*4+j)*3);uv.set([u,v],(q*4+j)*2);an.set([it.x,it.lift||0,2*it.y],(q*4+j)*3)});idx.set([q*4,q*4+1,q*4+2,q*4,q*4+2,q*4+3],q*6);q++});
+    const g=this.geo;g.setAttribute('position',new T.BufferAttribute(pos.subarray(0,q*12),3));g.setAttribute('uv',new T.BufferAttribute(uv.subarray(0,q*8),2));g.setAttribute('anchor',new T.BufferAttribute(an.subarray(0,q*12),3));g.setIndex(new T.BufferAttribute(idx.subarray(0,q*6),1))}
+}
+
+/* The ground: each painted chunk a plane, its picture as painted (the finer one when the painter has it), with what stands on it as
+   one mesh of pictures turned to the camera; the painter's own plan of what to paint and when, kept by drawing its view (WorldArt
+   draw) onto a sheet the size of a pixel */
+class Ground3D{
+  constructor(V){this.V=V;this.planes=new Map();this.dot=mkcv(1,1).getContext('2d')}
+  sync(x0,y0,x1,y1){const V=this.V,T=THREE,A=WorldArt,cols=A.cols,c0=Math.max(0,Math.floor(x0/CHUNK)),c1=Math.min(cols-1,Math.floor(x1/CHUNK)),r0=Math.max(0,Math.floor(y0/CHUNK)),r1=Math.min(A.rows-1,Math.floor(y1/CHUNK)),want=new Set();
+    for(let cy=r0;cy<=r1;cy++)for(let cx=c0;cx<=c1;cx++){const k=cy*cols+cx,rec=A.chunks.get(k);want.add(k);if(!rec)continue;const [X,Y,w,h]=A.rect(cx,cy),seen=typeof seenAny!=='function'||seenAny(X,Y,X+w,Y+h);
+      let p=this.planes.get(k);if(p&&p.rec!==rec){this.drop(k);p=null}
+      if(!p){const fine=rec.fcv&&rec.fr>1,src=fine?rec.fcv:rec.cv,c=src instanceof HTMLCanvasElement?src:mkcv(src.width,src.height);if(c!==src)c.getContext('2d').drawImage(src,0,0);
+        const tex=V.tex(c),mesh=new T.Mesh(new T.PlaneGeometry(w,h*2),new T.MeshLambertMaterial({map:tex}));mesh.rotation.x=-Math.PI/2;mesh.position.set(X+w/2,0,2*Y+h);mesh.receiveShadow=true;
+        const props=this.props(rec,fine?rec.fr:1,X,Y,w,h);p={rec,mesh,tex,props};V.scene.add(mesh);if(props)V.scene.add(props);this.planes.set(k,p)}
+      p.mesh.visible=seen;if(p.props)p.props.visible=seen}
+    for(const k of [...this.planes.keys()])if(!want.has(k)&&this.planes.size>40)this.drop(k)}
+  drop(k){const p=this.planes.get(k);if(!p)return;this.V.scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();p.tex.dispose();
+    if(p.props){this.V.scene.remove(p.props);p.props.geometry.dispose();p.props.material.uniforms.map.value.dispose();p.props.material.dispose()}this.planes.delete(k)}
+  // (the chunk's props: the trees, bushes, stones, flowers, reeds, logs not painted into it (bake), each its picture once on a sheet)
+  props(rec,fr,X,Y,w,h){const T=THREE,L=(rec.props||[]).filter(o=>!o.bake&&o.s&&o.x>=X&&o.y>=Y&&o.x<X+w&&o.y<Y+h);if(!L.length)return null;
+    const pics=new Map();let x=1,y=1,row=0;const S=1024;for(const o of L){if(pics.has(o.s))continue;const s=o.s;if(x+s.width+1>=S){x=1;y+=row+2;row=0}row=Math.max(row,s.height);pics.set(o.s,[x,y]);x+=s.width+2}
+    const H=Math.min(4096,1<<Math.ceil(Math.log2(y+row+2))),c=mkcv(S,H),g=c.getContext('2d');for(const [s,[px,py]] of pics)g.drawImage(s,px,py);
+    const k=1/fr,pos=[],uv=[],an=[],idx=[];
+    for(const o of L){const s=o.s,[u,v]=pics.get(s),i=pos.length/3;
+      for(const [a,b] of [[0,0],[0,1],[1,1],[1,0]]){pos.push((s.width*a-o.ax)*k,(o.ay-s.height*b)*k,0);uv.push((u+s.width*a)/S,1-(v+s.height*b)/H);an.push(o.x,0,2*o.y)}
+      idx.push(i,i+1,i+2,i,i+2,i+3)}
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setAttribute('anchor',new T.Float32BufferAttribute(an,3));geo.setIndex(idx);
+    const m=new T.Mesh(geo,this.V.standMat(this.V.tex(c)));m.frustumCulled=false;m.renderOrder=1;return m}
+}
+
+/* The holdings' buildings: each built lot its model's faces at the finer detail (lotModel), each face's own colours on a sheet of
+   the lot's (PX.faceTexel), placed as the map places its picture (lotDrawBox, modelOffset) with its heights stood up by 1/cos of
+   the pitch, so the view facing north at its own pitch shows the 2D picture; its windows lit at night. A few laid a frame */
+class Lots3D{
+  constructor(V){this.V=V;this.lots=new Map()}
+  sync(x0,y0,x1,y1){const V=this.V,seen=new Set();let made=0;
+    for(const t of TOWNS){if(!t.lots||t.x<x0-400||t.x>x1+400||t.y<y0-400||t.y>y1+400)continue;
+      for(const l of t.lots){const X=l.x*TILE,Y=l.y*TILE,N=l.n*TILE;if(X>x1||X+N<x0||Y>y1||Y+N<y0)continue;seen.add(l);
+        const on=l.st!=='building'&&(inSight(X+N/2,Y+N/2)||seenTile(l.x,l.y)||seenTile(l.x+l.n-1,l.y+l.n-1)),key=l.st+':'+l.k+':'+l.n+':'+(l.yaw|0);let o=this.lots.get(l);
+        if(o&&o.key!==key){this.drop(l);o=null}
+        if(!o&&on&&made<WORLD3D.lots){made++;o=this.make(t,l,key);this.lots.set(l,o||{key,mesh:null})}
+        if(o&&o.mesh)o.mesh.visible=on}}
+    for(const l of [...this.lots.keys()])if(!seen.has(l)&&this.lots.size>160)this.drop(l)}
+  // (is its building laid in 3D: its entry on the map's list then draws only what is not the building: World3D figures)
+  has(l){const o=this.lots.get(l);return !!(o&&o.mesh&&o.mesh.visible)}
+  drop(l){const o=this.lots.get(l);if(o&&o.mesh){this.V.scene.remove(o.mesh);o.mesh.geometry.dispose();o.mesh.material.map.dispose();o.mesh.material.emissiveMap?.dispose();o.mesh.material.dispose()}this.lots.delete(l)}
+  make(t,l,key){const T=THREE,N=l.n*TILE,[bx,by,bn]=lotDrawBox(l,l.x*TILE,(l.y+l.n)*TILE,N);let m;try{m=lotModel(t,l,2)}catch(e){return null}
+    const F=m&&m.px&&m.px.F,off=F&&modelOffset(m);if(!off)return null;const [ex,ey]=off,q=bn/m.cell,up=q/Math.cos(WORLD3D.pitch),faces=F.filter(f=>!f.ghost&&f.P&&f.P.length>=3);
+    // (each face's own rectangle of its texels, packed in rows on the lot's sheet)
+    const rects=faces.map(f=>{const loc=f.P.map(P=>{const d=P.map((v,i)=>v-f.O[i]),dt=a=>a[0]*d[0]+a[1]*d[1]+a[2]*d[2];return[dt(f.eu)*f.su+(f.uo||0),dt(f.ev)]}),us=loc.map(t=>t[0]),vs=loc.map(t=>t[1]),
+      u0=Math.floor(Math.min(...us)),v0=Math.floor(Math.min(...vs));return{f,loc,u0,v0,w:Math.max(1,Math.ceil(Math.max(...us))-u0),h:Math.max(1,Math.ceil(Math.max(...vs))-v0)}});
+    const S=Math.min(2048,Math.max(64,1<<Math.ceil(Math.log2(Math.sqrt(rects.reduce((s,r)=>s+(r.w+2)*(r.h+2),0))*1.25+8))));let ax=1,ay=1,row=0;
+    for(const r of rects){if(ax+r.w+2>S){ax=1;ay+=row+2;row=0}row=Math.max(row,r.h);r.ax=ax;r.ay=ay;ax+=r.w+2}
+    const H=Math.min(4096,1<<Math.ceil(Math.log2(ay+row+2))),img=new ImageData(S,H),win=new ImageData(S,H),D=img.data,Wd=win.data;let lit=false;
+    for(const r of rects){if(r.ay+r.h+1>H)continue;for(let j=-1;j<=r.h;j++)for(let i=-1;i<=r.w;i++){const c=PX.faceTexel(m,r.f,r.u0+.5+Math.max(0,Math.min(i,r.w-1)),r.v0+.5+Math.max(0,Math.min(j,r.h-1))),o=((r.ay+j)*S+r.ax+i)*4;
+      D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=255;if(c[3]===254){Wd[o]=255;Wd[o+1]=180;Wd[o+2]=80;lit=true}Wd[o+3]=255}}
+    const pos=[],uv=[],idx=[];
+    for(const r of rects){const f=r.f,first=pos.length/3;
+      f.P.forEach(([x,gs,zz],i)=>{pos.push(bx+(x+ex)*q,(zz+(f.prio||0)*.002)*up,2*(by+(gs+ey)*q));uv.push((r.ax+r.loc[i][0]-r.u0)/S,1-(r.ay+r.loc[i][1]-r.v0)/H);if(i>=2)idx.push(first,first+i-1,first+i)})}
+    const sheet=mkcv(S,H);sheet.getContext('2d').putImageData(img,0,0);let wm=null;if(lit){wm=mkcv(S,H);wm.getContext('2d').putImageData(win,0,0)}
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
+    const mat=new T.MeshLambertMaterial({map:this.V.tex(sheet),side:T.DoubleSide,emissiveMap:wm?this.V.tex(wm):null,emissive:wm?0xffe2b0:0,emissiveIntensity:0}),mesh=new T.Mesh(geo,mat);
+    mesh.castShadow=mesh.receiveShadow=true;mesh.renderOrder=0;this.V.scene.add(mesh);return{key,mesh}}
+  night(a){for(const o of this.lots.values())if(o.mesh&&o.mesh.material.emissiveMap)o.mesh.material.emissiveIntensity=a*WORLD3D.light.glow}
+}
+
+/* What lies flat on the ground and is drawn each frame in 2D: the realms' tint, the tracks, the estates' fields and yards
+   (WorldFrame flat), on one sheet a little wider than the view, laid just over the ground; made again as the view moves on */
+class Flat3D{
+  constructor(V){const T=THREE;this.V=V;this.cv=mkcv(64,64);this.tex=V.tex(this.cv);this.mesh=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:this.tex,transparent:true,depthWrite:false}));
+    this.mesh.rotation.x=-Math.PI/2;this.mesh.renderOrder=1;V.scene.add(this.mesh);this.at=null;this.t=0}
+  sync(cam,M){const F=WORLD3D.flat,now=performance.now();if(this.at&&Math.hypot(cam.x-this.at.x,cam.y-this.at.y)<F.move&&now-this.t<F.ms)return;this.at={x:cam.x,y:cam.y};this.t=now;
+    const w=VW+2*M,h=VH+2*M;if(this.cv.width!==w||this.cv.height!==h){this.cv.width=w;this.cv.height=h;this.tex.dispose()}
+    const g=this.cv.getContext('2d'),c={x:Math.floor(cam.x)-M,y:Math.floor(cam.y)-M},was=ctx,vw=VW,vh=VH;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.imageSmoothingEnabled=false;
+    ctx=g;VW=w;VH=h;try{drawLand(c,'tint');if(MapCam.shows('tracks'))drawTracks(c);drawEstates(c,vis())}catch(e){}finally{ctx=was;VW=vw;VH=vh}
+    this.tex.needsUpdate=true;this.mesh.scale.set(w,h*2,1);this.mesh.position.set(c.x+w/2,.05,2*c.y+h)}
+}
+
+/* The view: the renderer on its canvas under the map's (the map's own canvas kept over it, clear, for its labels and minimap), the
+   camera on the map's middle (MapCam), the light of the hour */
+class View3D{
+  constructor(){const T=THREE,L=WORLD3D.light;
+    this.cv=document.createElement('canvas');this.cv.id='world3d';this.cv.setAttribute('aria-hidden','true');cv.parentNode.insertBefore(this.cv,cv);
+    Object.assign(this.cv.style,{position:'absolute',pointerEvents:'none',zIndex:'0',imageRendering:'pixelated'});if(!cv.style.position)cv.style.position='relative';cv.style.zIndex='1';
+    this.r=new T.WebGLRenderer({canvas:this.cv,antialias:false,alpha:false,powerPreference:'high-performance'});this.r.shadowMap.enabled=true;this.r.shadowMap.type=T.PCFShadowMap;this.r.setPixelRatio(1);
+    this.scene=new T.Scene();this.scene.background=new T.Color(0x1b2416);this.cam=new T.OrthographicCamera(-100,100,100,-100,1,6000);
+    this.hemi=new T.HemisphereLight(L.sky,L.ground,L.hemi);this.sun=new T.DirectionalLight(L.sun,L.sunI);this.sun.castShadow=true;this.sun.shadow.mapSize.set(2048,2048);this.sun.shadow.bias=-.0004;this.sun.shadow.normalBias=.4;
+    this.scene.add(this.hemi,this.sun,this.sun.target);this.yaw=0;this.pitch=WORLD3D.pitch;this.light=new T.Color(1,1,1);this.mats=[]}
+  tex(c){const t=new THREE.Texture(c);t.needsUpdate=true;t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.colorSpace=THREE.SRGBColorSpace;return t}
+  // (pictures stood on their feet: each quad's corners about its anchor in the camera's own plane, so it stands as the 2D picture does,
+  //  as deep as its foot; its own small step nearer (position z) for one drawn later on the same foot)
+  standMat(tex){const m=new THREE.ShaderMaterial({uniforms:{map:{value:tex},light:{value:this.light}},side:THREE.DoubleSide,
+    vertexShader:'attribute vec3 anchor;varying vec2 st;void main(){vec4 p=modelViewMatrix*vec4(anchor,1.);p.xyz+=position;gl_Position=projectionMatrix*p;st=uv;}',
+    fragmentShader:'uniform sampler2D map;uniform vec3 light;varying vec2 st;void main(){vec4 c=texture2D(map,st);if(c.a<.5)discard;gl_FragColor=vec4(c.rgb*light,1.);\n#include <colorspace_fragment>\n}'});return m}
+  // (the canvas laid where the map's is, at its pixels; the camera on the map's middle, a game px a px of the screen)
+  place(){const s=this.cv.style,c=cv.style;if(this.cv.width!==cv.width||this.cv.height!==cv.height)this.r.setSize(cv.width,cv.height,false);
+    if(s.width!==c.width||s.height!==c.height||s.transform!==c.transform){s.width=c.width;s.height=c.height;s.transform=c.transform;s.transformOrigin=c.transformOrigin}
+    s.left=cv.offsetLeft+'px';s.top=cv.offsetTop+'px';
+    const mid=MapCam.mid,C=this.cam,a=2000,cp=Math.cos(this.pitch);C.left=-VW/2;C.right=VW/2;C.top=VH/2;C.bottom=-VH/2;C.updateProjectionMatrix();
+    const fx=mid.x,fz=2*mid.y;C.position.set(fx+Math.sin(this.yaw)*cp*a,Math.sin(this.pitch)*a,fz+Math.cos(this.yaw)*cp*a);C.lookAt(fx,0,fz);
+    const W=WORLD3D.light.way;this.sun.position.set(fx+W[0],W[1],fz+W[2]);this.sun.target.position.set(fx,0,fz);
+    const sc=this.sun.shadow.camera,r=Math.max(VW,VH)*1.4;Object.assign(sc,{left:-r,right:r,top:r,bottom:-r,near:1,far:2000});sc.updateProjectionMatrix()}
+  night(a){const L=WORLD3D.light;this.hemi.intensity=L.hemi-a*L.dusk[0];this.sun.intensity=L.sunI-a*L.dusk[1];this.hemi.color.setRGB(1-a*.72,.95-a*.55,.86-a*.1);this.light.setRGB(1-a*.66,1-a*.58,1-a*.3)}
+  // (the map's point under a point of the screen (canvas game px): the camera's ray onto the ground)
+  at(p){const T=THREE,r=new T.Raycaster();r.setFromCamera(new T.Vector2(2*p.x/VW-1,1-2*p.y/VH),this.cam);const o=r.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),new T.Vector3());return o?{x:o.x,y:o.z/2}:{x:MapCam.mid.x,y:MapCam.mid.y}}
+  render(){this.r.render(this.scene,this.cam)}
+}
+
+/* The 3D view itself: off unless asked for; its library loaded once; then each frame, in the map's place (render.js frameDraw), the
+   view made from the map as it is, and the map's own canvas left clear but for what is drawn over the map (labels, ways, marks
+   facing north at the view's pitch; the minimap always) */
+const World3D={
+  state:WORLD3D.on?'wait':'off',V:null,tape:null,
+  live(){return this.state==='ready'&&!MapCam.afar},
+  boot(){if(this.state!=='wait')return;this.state='loading';const s=document.createElement('script');s.src=WORLD3D.lib;
+    s.onload=()=>{try{this.make();this.state='ready'}catch(e){console.error('3D view',e);this.state='off'}};s.onerror=()=>{this.state='off'};document.head.appendChild(s);
+    // (the small world begun at once, unless the menu was asked for)
+    if(!/[?&]menu\b/.test(location.search)){const go=setInterval(()=>{if(typeof G==='undefined'||G.mode!=='title'||typeof begin!=='function')return;clearInterval(go);begin(WORLD3D.bg,Object.assign({},WORLD3D.small))},300)}
+    this.keys()},
+  make(){const V=this.V=new View3D();this.tape=new Tape();this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.flat=new Flat3D(V);this.still=new Sheet3D(V,'still');this.movers=new Sheet3D(V,'movers')},
+  // (turned with [ and ], tilted with ; and '; the middle button dragged turns and tilts; Home faces north again)
+  keys(){addEventListener('keydown',e=>{if(!this.live()||/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''))return;const V=this.V,W=WORLD3D;
+      if(e.key==='['||e.key===']')V.yaw=clamp(V.yaw+(e.key===']'?W.key:-W.key),-W.turn,W.turn);else if(e.key===';'||e.key==="'")V.pitch=clamp(V.pitch+(e.key===';'?-W.key:W.key),W.tilt[0],W.tilt[1]);else if(e.key==='Home'){V.yaw=0;V.pitch=W.pitch}else return;e.preventDefault()});
+    let drag=null;addEventListener('pointerdown',e=>{if(e.button===1&&this.live()){drag={x:e.clientX,y:e.clientY,yaw:this.V.yaw,pitch:this.V.pitch};e.preventDefault()}},true);
+    addEventListener('pointermove',e=>{if(!drag)return;const W=WORLD3D;this.V.yaw=clamp(drag.yaw-(e.clientX-drag.x)*.006,-W.turn,W.turn);this.V.pitch=clamp(drag.pitch+(e.clientY-drag.y)*.004,W.tilt[0],W.tilt[1])});
+    addEventListener('pointerup',()=>drag=null)},
+  at(p){return this.V.at(p)},
+  // (north at the view's own pitch: the 2D map's labels and marks lie where the 3D map's things are)
+  square(){return Math.abs(this.V.yaw)<.01&&Math.abs(this.V.pitch-WORLD3D.pitch)<.01},
+  frame(){if(this.state==='wait')this.boot();if(!this.live())return false;
+    const V=this.V,F=new WorldFrame(),cam=F.cam,M=WORLD3D.margin,x0=cam.x-M,y0=cam.y-M,x1=cam.x+VW+M,y1=cam.y+VH+M;V.place();
+    // the painter kept at its work on the view and round it (WorldArt draw onto a pixel), then the ground, the buildings, the flat sheet
+    {const vw=VW,vh=VH;VW+=2*M;VH+=2*M;try{WorldArt.draw(this.ground.dot,{x:x0,y:y0})}catch(e){}finally{VW=vw;VH=vh}}
+    this.ground.sync(x0,y0,x1,y1);this.lots.sync(x0,y0,x1,y1);this.flat.sync(cam,M);
+    this.figures(F);
+    const a=typeof darkness==='function'?darkness():0;V.night(a);this.lots.night(a);V.render();
+    // the map's own canvas: clear, then what goes over the map, then its minimap
+    ctx.clearRect(-2,-2,VW+4,VH+4);ctx.save();ctx.translate(-F.fx,-F.fy);if(this.square())F.pass('over');ctx.restore();F.pass('mini');return true},
+  // (the map's entries, drawn onto the tape each about its foot and stood there: those that stand on one sheet (kept while they do
+  //  not change), those that move on another; a building laid in 3D draws only its flag, its fire and its lights)
+  figures(F){const {ents,cam}=F,t=this.tape,K=WORLD3D.reach,was=ctx,lot=drawLot,rot=drawRotors,dp=depthPic;
+    TXTQ=[];TXTQ.ctx=F.scr;TXTQ.lo=F.scr;LIGHTQ=[];BANNERQ=[];PLAQUEQ=[];WDEPTH.pics.length=0;PEN_ENTS.length=0;
+    try{F.everyone();estateEnts(ents,cam,F.V);for(const e of PEN_ENTS)ents.push(e);PEN_ENTS.length=0}catch(e){console.warn('3D view: entries',e)}
+    const list=ents.filter(e=>e.x!=null&&(e.st||e.own||e.top||inSight(e.x,e.y))).sort((a,b)=>a.y-b.y);let n=0;
+    try{for(const e of list){const sx=e.x-cam.x,sy=e.y-cam.y;t.begin(sx,sy);const laid=e.lot&&this.lots.has(e.lot);
+        if(laid){drawLot=()=>{};drawRotors=()=>{};depthPic=()=>{}}
+        ctx=t.ctx;try{e.f()}catch(x){}finally{ctx=was;if(laid){drawLot=lot;drawRotors=rot;depthPic=dp}}
+        const b=t.box;if(!b||!t.ops.length)continue;b[0]=Math.max(b[0],-K);b[1]=Math.max(b[1],-K);b[2]=Math.min(b[2],K);b[3]=Math.min(b[3],K);if(b[2]<=b[0]||b[3]<=b[1])continue;
+        const it={x:e.x,y:e.y,box:b,ops:t.ops,sig:e.x+','+e.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')};(e.st?this.still:this.movers).add(it);n++}}
+    finally{ctx=was;drawLot=lot;drawRotors=rot;depthPic=dp}
+    this.still.end();this.movers.end();this.count=n}
+};
+// (booted with the page: the library loading while the world is made)
+if(WORLD3D.on)addEventListener('load',()=>World3D.boot());
