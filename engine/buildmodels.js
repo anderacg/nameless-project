@@ -203,7 +203,8 @@
      storeys, doors, windows and roof by PX.MODEL_RULE, every face it shows with its door or windows, two materials or more */
   const T={
     // --- the 16 px objects ---
-    // a well: a ring of stones round dark water, two posts and a little roof of the people's over its windlass, a bucket on the rim
+    // a well (one a holding, at its heart: lots.js LOT_HEART and the castle and city plans' nooks; the owner, 2026-12-13: "fix the
+    // well to not spawn too much"): a ring of stones round dark water, two posts and a little roof of the people's over its windlass, a bucket on the rim
     well(Q,o){Q.round('w',[0,1],4.5,[0,4],o.look.fieldstone,{form:'water'});
       for(const s of [-1,1])Q.box('wp'+s,[s*4.5-1,s*4.5+1],[0,2],[0,7],'timber',{top:true});
       Q.box('wr',[-5.5,5.5],[-1.5,3.5],[7,8],'timber',{thin:true});Q.roof('wr','gable','u',2,o.roofMat,{o:0,ov:0});Q.box('wx',[-3.5,3.5],[.5,1.5],[5,6],'log',{top:true});Q.box('bk',[2,4],[3.5,5.5],[3,5],'iron',{top:true,topMat:'water'})},
@@ -353,7 +354,7 @@
     // woodpile and hay
     longhouse(Q,o){const d=o.d,dw=Q.home('longhouse','home');house(Q,{w:44,d:18,c:[-2,7],z:12,rise:9,dw,finial:1,fmat:o.look.finial,door:.5,doorKind:'Door2',wins:4,chim:[-2,5],back:'door'});
       lean(Q,'an',[20,27],[1,15],9,o.roofMat);shed(Q,'sh',[-14,-19],14,9,9,o.roofMat);Q.prop('woodpile',[12,-17],0);Q.prop('hay',[24,-14]);Q.prop('cart',[-24,22],1)},
-    // a keep (straight on): a square donjon crenellated, turrets at its corners, its hall beside it, a well in the yard; walls by its
+    // a keep (straight on): a square donjon crenellated, turrets at its corners, its hall beside it; walls by its
     // fortification. Its towers under cones, the donjon too is roofed: a steep roof of theirs rising inside its battlements (the
     // owner, 2026-11-10: "the castle building looks a bit odd for the balcony vs tower roof": a bare crenellated top among cones), its
     // corner turrets standing clear above the parapet
@@ -362,19 +363,19 @@
       for(const a of [-1,1])Q.round('dt'+a,[L*8+a*9,-3],2.5,[0,cone?37:33],st,cone?{form:'cone',rise:7,mat:o.roofMat}:{form:'lid',mat:st},{dw});
       Q.dec('dj.S','Door2',.5);if(!f){Q.dec('dj.S','WinS',.3,13);Q.dec('dj.S','WinS',.7,13)}Q.dec('dj.S','Lancet',.5,21);for(const k of ['E','W','N'])Q.dec('dj.'+k,'Lancet',.5,21);// (its low windows not behind its walls' towers)
       const hx=-L*10;Q.box('hl',[hx-9,hx+9],[-14,-2],[0,13],st,{dw});Q.roof('hl','gable','u',7,o.roofMat,{finial:1});for(const at of [.2,.8])Q.dec('hl.S','Lancet2',at,4);Q.dec('hl.S','Door',.5);
-      Q.round('wl',[hx,8],3,[0,3],'stone',{form:'water'});if(f)curtain(Q,-27,27,-30,26,f,cone,1);else{Q.prop('cart',[-16,18],1);Q.prop('barrel',[16,16])}},
+      if(f)curtain(Q,-27,27,-30,26,f,cone,1);else{Q.prop('cart',[-16,18],1);Q.prop('barrel',[16,16])}},
     // a gatehouse (straight on): a gate arch with its portcullis in a block between two great towers, battlements, walls either side
     gatehouse(Q,o){const d=o.d,st=o.look.fort,cone=o.look.cones&&d.chance(.7),dw=Q.home('gatehouse','defence');Q.flag=true;
       Q.box('g',[-9,9],[-8,8],[0,24],st,{dw});Q.roof('g','flat',null,0,st,{parapet:2,merlons:true});Q.dec('g.S','Gate',.5);Q.dec('g.S','Slit',.25,18);Q.dec('g.S','Slit',.75,18);
       for(const s of [-1,1]){Q.round('t'+s,[s*16,0],8,[0,30],st,cone?{form:'cone',rise:11,mat:o.roofMat}:{form:'lid',mat:st},{dw});Q.dec('t'+s+'.S','Slit',.5,10);Q.dec('t'+s+'.S','Slit',.5,20);
         Q.box('w'+s,s<0?[-30,-23]:[23,30],[-4,4],[0,18],st,{top:true});for(let k=0;k<3;k++){const a=s*(24+k*2.5);Q.box('m'+s+k,[a-.75,a+.75],[3,4],[18,20],st,{top:true})}}Q.marks.gate=[0,8,0]},
-    // a village's centre (straight on): its culture's hall at the back (look.village), the green with the well and the village's
+    // a village's centre (straight on): its culture's hall at the back (look.village), the green with the village's
     // goods; fortified, a palisade of stakes round it all, its gate at the front
     village(Q,o){const f=(o.fort|0)>0,V=o.look.village,dw=Q.home('village','hall',1);Q.flag=true;
       house(Q,{n:'hl',w:32,d:16,c:[0,-14],z:12,rise:V.rise,form:V.form,dw,finial:1,fmat:V.fmat||o.look.finial,door:.5,doorKind:V.door,wins:4,wall:V.wall||o.wall,
         chim:Array.isArray(V.chim)?V.chim.slice():V.chim,foot:V.foot,pick:V.pick,win:V.win,vmat:V.vmat});
       if(V.lamp)Q.dec('hl.S',...V.lamp);
-      Q.round('wl',[-10,8],4.5,[0,4],'stone',{form:'water'});for(const s of [-1,1])Q.box('wp'+s,[-10+s*4.5-1,-10+s*4.5+1],[7,9],[0,8],'timber',{top:true});Q.box('wr',[-15.5,-4.5],[6,10],[8,9],'timber',{thin:true});Q.roof('wr','gable','u',2,o.roofMat,{o:0,ov:0});
+
       const g=V.goods;Q.prop(g[0],[12,8]);Q.prop(g[1],[16,14]);
       if(f){const e=29,b=27;for(const [n,u,v] of [['pN',[-e,e],[-b-3,-b-1]],['pW',[-e,-e+2],[-b-3,b]],['pE',[e-2,e],[-b-3,b]],['pS0',[-e,-5],[b-2,b]],['pS1',[5,e],[b-2,b]]])Q.box(n,u,v,[0,8],'stakes',{top:true,topMat:'log'});
         for(const s of [-1,1])Q.box('gp'+s,s<0?[-7,-5]:[5,7],[b-3,b],[0,11],'log',{top:true});Q.marks.gate=[0,b,0]}else Q.marks.gate=[0,28,0]},
@@ -539,8 +540,8 @@
     // a town's row: three or four houses wall to wall along the street, the yards behind with a shed, a garden and a washing line
     row:{role:'housing',ground:'cobble',make:C=>{row(C,-30,30,26,0);const R=C.d;made(C,[R.pick([-16,14]),-18],0,Q=>shed(Q,'s',[0,0],14,8,9,C.o.roofMat,Q.home('shed','store')));
       C.Q.parts.push({k:'fence',name:'yf',pts:[[-30,-4],[30,-4]],h:4},{k:'bed',name:'g',u:[R.pick([2,-28]),R.pick([2,-28])+14],v:[-28,-20]});P(C,'washing',[R.pick([-6,4]),-12]);piece(C,'woodpile',[22,-28],0)}},
-    // a hamlet's yard: two cottages in a fenced garden, beds, a well
-    yard:{role:'housing',make:C=>{piece(C,'cottage',[-12,-14],0,{lv:1,cut:['prop']});piece(C,'cottage',[14,8],3,{lv:C.d.chance(.5)?2:1,cut:['prop']});piece(C,'well',[-14,14],0);
+    // a hamlet's yard: two cottages in a fenced garden, beds, a woodpile
+    yard:{role:'housing',make:C=>{piece(C,'cottage',[-12,-14],0,{lv:1,cut:['prop']});piece(C,'cottage',[14,8],3,{lv:C.d.chance(.5)?2:1,cut:['prop']});piece(C,'woodpile',[-14,14],0);
       C.Q.parts.push({k:'bed',name:'b1',u:[-6,4],v:[8,22]},{k:'bed',name:'b2',u:[-28,-22],v:[2,10]},{k:'fence',name:'yf',pts:[[-30,28],[30,28],[30,-29],[-30,-29],[-30,28]],h:4,gates:[[-4,4,0]]})}},
     // a farmstead: the farmhouse, its barn across the yard, a haystack, a cart, a trough, a field's beds, a fence
     farmstead:{role:'farm',make:C=>{piece(C,'cottage',[-12,-16],0,{lv:2,cut:['prop']});piece(C,'barn',[16,-6],1,{cut:['prop']});piece(C,'haystack',[-22,14],0);piece(C,'cart',[0,18],0);
@@ -548,20 +549,20 @@
     // a smithy yard: the forge to the street (the culture's swap: the dwarves' forge), its glow; the smith's cottage behind, a
     // woodpile, barrels
     smithy:{role:'smithy',make:C=>{piece(C,'smithy',[-12,16],0);piece(C,'cottage',[16,-16],0,{lv:2,cut:['prop']});piece(C,'woodpile',[20,14],0);piece(C,'barrels',[-22,-18],0)}},
-    // an inn: its house of two storeys on the street, the sign and lantern by the door; the stable across the yard, a well, a cart
+    // an inn: its house of two storeys on the street, the sign and lantern by the door; the stable across the yard, barrels, a cart
     inn:{role:'inn',ground:'cobble',make:C=>{made(C,[-6,18],0,Q=>{const dw=Q.home('inn','inn',2);house(Q,{w:30,d:14,st:2,form:'hip',rise:8,dw,door:.5,doorKind:'Door2',wins:3,chim:[10,-2],pick:['WinF','WinS']});Q.dec('h.S','Sign',.68,10);Q.dec('h.S','Lamp',.34,7)});
-      stable(C,[12,-18],0);piece(C,'well',[-22,-14],0);piece(C,'cart',[22,4],0)}},
+      stable(C,[12,-18],0);piece(C,'barrels',[-22,-14],0);piece(C,'cart',[22,4],0)}},
     // a chapel, its graveyard of headstones in a fence, the priest's cottage
     chapel:{role:'chapel',make:C=>{piece(C,'chapel',[-14,4],0,{cut:['prop']});piece(C,'cottage',[16,-18],0,{lv:1,cut:['prop']});
       C.Q.parts.push({k:'fence',name:'gf',pts:[[2,28],[28,28],[28,4],[2,4],[2,28]],h:4,gates:[[12,18,0]]});for(const [u,v] of [[7,10],[13,10],[19,10],[7,19],[19,19],[24,14]])P(C,'headstone',[u,v])}},
-    // a market: stalls round a square with its well, carts, crates and barrels
+    // a market: stalls round a square, carts, crates and barrels
     // a town's heart (the owner, 2026-11-06: one citadel a realm, its capital's): its hall at the back, flying its lord's flag, market
-    // stalls and a well on the cobbles before it
-    // (a fort's heart: its tower, a barracks, the well, its stores and firewood)
-    fort:{role:'centre',ground:'cobble',flag:true,make:C=>{piece(C,'tower',[-14,-14],0);piece(C,'cottage',[12,10],0);piece(C,'well',[14,-16],0);piece(C,'crates',[-18,14],0);piece(C,'barrels',[-6,20],0);piece(C,'woodpile',[24,-10],0)}},
-    townhall:{role:'centre',ground:'cobble',flag:true,make:C=>{piece(C,'townhouse',[0,-14],0);piece(C,'stall',[-20,8],0);piece(C,'stall',[20,8],0);piece(C,'well',[0,14],0);piece(C,'barrels',[-12,22],0);piece(C,'crates',[12,22],0)}},
+    // stalls and a cart on the cobbles before it
+    // (a fort's heart: its tower, a barracks, a cart, its stores and firewood)
+    fort:{role:'centre',ground:'cobble',flag:true,make:C=>{piece(C,'tower',[-14,-14],0);piece(C,'cottage',[12,10],0);piece(C,'cart',[14,-16],0);piece(C,'crates',[-18,14],0);piece(C,'barrels',[-6,20],0);piece(C,'woodpile',[24,-10],0)}},
+    townhall:{role:'centre',ground:'cobble',flag:true,make:C=>{piece(C,'townhouse',[0,-14],0);piece(C,'stall',[-20,8],0);piece(C,'stall',[20,8],0);piece(C,'cart',[0,14],0);piece(C,'barrels',[-12,22],0);piece(C,'crates',[12,22],0)}},
     market:{role:'market',ground:'cobble',make:C=>{piece(C,'stall',[-18,-18],0);piece(C,'stall',[0,-22],0);piece(C,'stall',[18,-18],0);piece(C,'stall',[-22,4],3);piece(C,'stall',[22,4],1);
-      piece(C,'well',[0,2],0);piece(C,'cart',[-14,22],0);piece(C,'crates',[14,22],0);piece(C,'barrels',[2,24],0)}},
+      piece(C,'barrels',[0,2],0);piece(C,'cart',[-14,22],0);piece(C,'crates',[14,22],0);piece(C,'barrels',[2,24],0)}},
     // a mill: the watermill on its race, a granary, sacks and a cart
     mill:{role:'mill',make:C=>{piece(C,'watermill',[-12,12],0);piece(C,'granary',[16,-16],0,{cut:['prop']});P(C,'sacks',[14,4]);piece(C,'cart',[-20,-18],0)}},
     // a lumber camp: the shed of stacked logs, the woodcutter's cottage, stumps, a woodpile, a cart
@@ -581,9 +582,9 @@
     granary:{role:'granary',make:C=>{piece(C,'granary',[-16,-18],0);piece(C,'granary',[16,8],0,{cut:['prop']});piece(C,'cart',[-14,18],0);P(C,'sacks',[2,22])}},
     // a workshop yard: the warehouse, a cottage, crates, a cart
     workshop:{role:'workshop',ground:'cobble',make:C=>{piece(C,'warehouse',[-12,14],0);piece(C,'cottage',[16,-18],0,{lv:1,cut:['prop']});piece(C,'crates',[-22,-16],0);piece(C,'cart',[22,12],0)}},
-    // a town quarter (128): rows of houses both sides of two lanes, a square with its well in the middle, gardens and sheds behind
+    // a town quarter (128): rows of houses both sides of two lanes, a square with crates in the middle, gardens and sheds behind
     quarter:{role:'housing',ground:'cobble',make:C=>{row(C,-62,-8,60,0);row(C,8,62,60,0);row(C,-62,-8,-4,0);row(C,8,62,-4,0);row(C,-62,-8,-40,0);row(C,8,62,-40,0);
-      piece(C,'well',[0,14],0);piece(C,'cart',[-18,24],0);piece(C,'barrels',[20,24],0);P(C,'bench',[-6,30],1);C.Q.parts.push({k:'bed',name:'g1',u:[-60,-40],v:[-28,-18]},{k:'bed',name:'g2',u:[30,58],v:[-28,-18]})}},
+      piece(C,'crates',[0,14],0);piece(C,'cart',[-18,24],0);piece(C,'barrels',[20,24],0);P(C,'bench',[-6,30],1);C.Q.parts.push({k:'bed',name:'g1',u:[-60,-40],v:[-28,-18]},{k:'bed',name:'g2',u:[30,58],v:[-28,-18]})}},
     // camps: a bandits' camp (32: one or two tents round a fire, crates or a barrel, a log to sit on), a hideout (64: three tents and
     // their gear round the fire in a ring of spiked stakes, its way in at the front) and travellers (32: a tent, their wagon, the fire)
     camp:{role:'camp',make:C=>{const two=C.spec.tents?C.spec.tents>1:C.d.chance(.5);// (its tents: spec.tents (1 or 2: a bandit camp's by its people), else by chance)

@@ -1279,7 +1279,18 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  (gfx/tileatlas.js; WORLD_WAYS.bridge.brook paved, mouth, wade). Only the painting. Its one value:
 //  - W5 df00d47c to 6b9d5519: the painted world (its crossings of brooks and roads);
 //  W1-W4, W6-W8, B2 and the generator's sums held (none of the three views has such a crossing))
-const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'a2bf02d4',W4:'b974ebec',W5:'6b9d5519',W6:'74cd087d',W7:'1ce16e0c',W8:'f704b64c',B2:'871cfee3'};
+// (re-recorded 2026-12-13 again, on purpose: one well a holding (the owner, 2026-12-13: "Can you fix the well to not spawn too
+//  much? And make them more realistic like water. - camp fire should mostly on in night, in days only when there some cooking"):
+//  the streets' nooks stand a woodpile or crates for a well (world/lots.js LOT_STREET.nooks), the clusters and centres a prop for
+//  their own (engine/buildmodels.js, build-*.js); water in a ring drawn with its lip, its shaft and deep water (engine/model.js
+//  WATER_RING); a camp's fire banked by day between meals (gfx/fire.js campFireLit). Its values:
+//  - W3 a2bf02d4 to be75240a: the holdings (their street nooks' types);
+//  - W5 6b9d5519 to 5e65f802: the painted world (the holdings' pictures: their props for wells, the wells' water);
+//  - W6 74cd087d to 9d99b155: the three views (the same pictures, and by day the camps' fires banked);
+//  - W7 1ce16e0c to 81888ecc: the save after 3 days (its holdings' lots, as W3);
+//  - B2 871cfee3 to e22bf1cf: the save straight after beginning (as W7);
+//  W1, W2, W4, W8 and the generator's sums held. Checked: the commit before it, 16 of 16 as recorded)
+const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'be75240a',W4:'b974ebec',W5:'5e65f802',W6:'9d99b155',W7:'81888ecc',W8:'f704b64c',B2:'e22bf1cf'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold

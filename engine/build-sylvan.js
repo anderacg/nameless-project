@@ -396,7 +396,7 @@
       quarter(C){C.Q.ground=null;for(const u of [-32,32])for(const v of [-38,38])rowOf(C,u,v);
         made(C,[0,0],0,Q=>{Q.round('pl',[0,0],7,[0,1],'bark',{form:'lid',mat:'moss'});tree(Q,Q.o,'t',[0,0],2.2,15,17,22);for(const s of [-1,1])lantern(Q,Q.o,'l'+s,[s*11,6],7)});
         P(C,'bench',[-14,12],1);P(C,'bench',[14,12],3);C.Q.parts.push({k:'bed',name:'g1',u:[-60,-44],v:[4,12]},{k:'bed',name:'g2',u:[44,60],v:[-12,-4]})},
-      // a hamlet's yard: two pods in a fenced garden, beds, a well, a young living tree, a lantern by the gate
+      // a hamlet's yard: two pods in a fenced garden, beds, a woodpile, a young living tree, a lantern by the gate
       yard(C,base){base(C);made(C,[18,-17],0,Q=>tree(Q,Q.o,'t',[0,0],1.6,13,15,16));made(C,[8,25],0,Q=>lantern(Q,Q.o,'l',[0,0],6))},
       // a forest garden (the Court's farm): the farmer's pod and a garden barn; terraces of raised beds stepping down to the path,
       // a pergola of hanging baskets, herb beds, two little orchard platforms each round its fruit tree; the desert's water channels
@@ -408,10 +408,10 @@
         for(const [u,v] of [[10,26],[22,26]])made(C,[u,v],0,Q=>{Q.round('dk',[0,0],4.5,[1,2],'plank',{form:'lid',mat:'plank'});Q.round('rl',[0,0],4.5,[3,4],K.wood,null);tree(Q,Q.o,'t',[0,0],1,7,9,12)});
         C.Q.parts.push({k:'bed',name:'h1',u:[-6,4],v:[18,27]});P(C,'sacks',[-2,0])},
       // an inn: its hall of two storeys on a root plinth under a leaf roof, the sign and lantern by the door; the stable across the
-      // yard (stalls under a leaf roof), a well, a cart, lanterns
+      // yard (stalls under a leaf roof), barrels, a cart, lanterns
       inn(C){C.Q.ground=null;made(C,[-14,17],0,Q=>{const K=SY(Q.o),dw=Q.home('inn','inn',2);plinth(Q,'pl',[-14,14],[-6.5,6.5],2,0);Q.lift=2;
           pod(Q,Q.o,{n:'h',w:28,d:13,z:18,ax:'u',R:9,sweep:3,dw,door:.5,wins:[.12,.32,.68,.88]});for(const x of [.12,.88])Q.dec('h.S','WinLeaf',x,11);Q.dec('h.S','Sign',.68,10);Q.lift=0});
-        stableOf(C,[16,-20]);piece(C,'well',[-22,-14],0);piece(C,'cart',[22,4],0);made(C,[-24,26],0,Q=>lantern(Q,Q.o,'l',[0,0],7))},
+        stableOf(C,[16,-20]);piece(C,'barrels',[-22,-14],0);piece(C,'cart',[22,4],0);made(C,[-24,26],0,Q=>lantern(Q,Q.o,'l',[0,0],7))},
       // a herd's shelter: stalls under a leaf roof on bark posts, a paddock in its fence, a trough, a haystack, a lantern
       pasture(C){stableOf(C,[-14,-16]);C.Q.parts.push({k:'fence',name:'pd',pts:[[0,28],[30,28],[30,-8],[0,-8],[0,28]],h:4,gates:[[4,10,3]]});P(C,'trough',[14,10]);piece(C,'haystack',[-18,14],0);made(C,[-4,24],0,Q=>lantern(Q,Q.o,'l',[0,0],6))},
       // a lumber yard: the fallen tree's work platform, the woodcutter's pod, a second nursery bed of saplings, a woodpile, a cart;

@@ -77,6 +77,9 @@
   const NAVY='#1a1c26',R2=Math.SQRT2;
   const hx=c=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)];
   /* materials: each a hue-shifted 4-tone ramp (PX.ramp, beasts.js: light toward warm, shade toward cool), lightest first */
+  // (water in a ring (a round part's form 'water': a well, a fountain, a pool): its stone lip that much of the radius in, the water
+  // dip units below the rim, the sky's glint a disc glint of the water's across, toward the back left)
+  const WATER_RING={lip:.74,dip:1.5,glint:.32};
   const BASE={shingle:'#86644a',daub:'#e2d6b8',timber:'#5e402c',plank:'#8f6c49',stone:'#aaa498',door:'#6e4c32',log:'#80603e',iron:'#5a5e66'};
   // (the roofs by people, bold enough to tell a settlement's people at a glance: humans' tile (warm orange-red) and thatch, dwarves'
   // slate (navy blue), elves' leaf (green-teal), orcs' hide (brown); walls light against them)
@@ -93,7 +96,9 @@
     // (W4: a rope's light fibre, and the dark of a cave's mouth)
     rope:['#f4e4b4','#dcc488','#b09660','#76623e'],dark:['#3a3430','#2a2624','#1e1c1c','#141416'],
     // (W5: the elves' moon lavender, their pale living wood and its bark)
-    moon:['#f0e6ff','#c6aaf2','#9070d0','#5c4498'],elfwood:['#f6f1e2','#ddd5be','#b3ab96','#7f7c74'],bark:['#a48e70','#7c6852','#5a4a3c','#3a3029']};
+    moon:['#f0e6ff','#c6aaf2','#9070d0','#5c4498'],elfwood:['#f6f1e2','#ddd5be','#b3ab96','#7f7c74'],bark:['#a48e70','#7c6852','#5a4a3c','#3a3029'],
+    // (a well's water deep below its lip)
+    deep:['#3c5a68','#2a4250','#1c2e3a','#121e28']};
   // (the cultures' own materials, decal letters and decals: given to PX.registerBuildStyle (buildmodels.js PX.MODEL_EXTRA) before this
   // file loads, added after the built-in ones; a name already taken is an error)
   const extra=(k,into,...taken)=>{for(const [n,v] of Object.entries((PX.MODEL_EXTRA||{})[k]||{})){if([into,...taken].some(t=>t[n]))throw new Error('the '+k+' '+n+' is taken');into[n]=v}};
@@ -258,7 +263,15 @@
     const PH=cw?G.Z(rf.ph):0,lo=ring(r,Z0),hi=ring(r,Z1),ch=2*Math.PI*r/n;
     for(let i=0;i<n;i++){const j=(i+1)%n,a=lo[i],b=lo[j],m=nrm([(a[0]+b[0])/2-cx,(a[1]+b[1])/2-cy,0]);face(F,[a,b,hi[j],hi[i]],{cls:'wall',mat:p.wall,name:p.name+'.'+i,out:m,O:a,eu:nrm(sub(b,a)),su:1,ev:[0,0,1],fw:ch,fh:Z1-Z0,uo:i*ch,hz:Z1-Z0,part:p.name,round:true})}
     if(cw)crownRing(F,G,p,rf,{cx,cy,r,ri:r-rf.t*sk,n,ring,Z1,PH,MH:G.Z(rf.mh)});
-    if(rf.form==='water'||rf.form==='lid')face(F,hi.slice().reverse(),{cls:'top',mat:rf.form==='water'?'water':rf.mat,out:[0,0,1],O:hi[0],eu:[1,0,0],su:1,ev:[0,-1,0],part:p.name});// (a well: dark water in its ring; a barrel's lid)
+    if(rf.form==='lid')face(F,hi.slice().reverse(),{cls:'top',mat:rf.mat,out:[0,0,1],O:hi[0],eu:[1,0,0],su:1,ev:[0,-1,0],part:p.name});// (a barrel's lid)
+    // (water in its ring (a well, a fountain, a pool; the owner, 2026-12-13: "make them more realistic like water"): a stone lip round
+    //  its top, the shaft's inside wall down to the water, the water dark and deep below the lip (deep), the sky's glint on it (water))
+    if(rf.form==='water'){const ri=r*WATER_RING.lip,dz=Math.min(G.Z(WATER_RING.dip),(Z1-Z0)*.6),Zw=Z1-dz,iT=ring(ri,Z1),iW=ring(ri,Zw),cw2=ch*WATER_RING.lip;
+      for(let i=0;i<n;i++){const j=(i+1)%n,m=nrm([cx-(iT[i][0]+iT[j][0])/2,cy-(iT[i][1]+iT[j][1])/2,0]);
+        face(F,[hi[i],hi[j],iT[j],iT[i]],{cls:'top',mat:p.wall,out:[0,0,1],O:hi[i],eu:[1,0,0],su:1,ev:[0,-1,0],part:p.name,ncs:true});
+        if(dz>0)face(F,[iW[j],iW[i],iT[i],iT[j]],{cls:'wall',mat:p.wall,name:p.name+'.in'+i,out:m,O:iW[j],eu:nrm(sub(iW[i],iW[j])),su:1,ev:[0,0,1],fw:cw2,fh:dz,uo:i*cw2,hz:dz,part:p.name,round:true})}
+      face(F,iW.slice().reverse(),{cls:'top',mat:'deep',out:[0,0,1],O:iW[0],eu:[1,0,0],su:1,ev:[0,-1,0],part:p.name});
+      const g=ring(ri*WATER_RING.glint,Zw+.01).map(([x,y,z])=>[x-ri*.28,y-ri*.22*G.K,z]);face(F,g.slice().reverse(),{cls:'top',mat:'water',out:[0,0,1],O:g[0],eu:[1,0,0],su:1,ev:[0,-1,0],part:p.name})}
     if(rf.form==='cone'&&rf.leaf){// (W5: an elves' leaf cone) rings up the leaf roof's arch to its tip, the eave's tips curled out and up
       // (a lip), its shingles in step from ring to ring (uo, vo, arc as the leaf roof's)
       const rg=leafArch(R,r,r+(rf.o==null?1:rf.o)*G.sc.o,rf.curl==null?1:rf.curl).reverse(),k=rg.length-1,at=([d,h],i)=>{const a=i/n*Math.PI*2;return[cx+Math.cos(a)*d,cy+Math.sin(a)*d*G.K,Z1+h]};

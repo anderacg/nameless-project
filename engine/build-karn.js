@@ -146,8 +146,8 @@
     // a street: houses wall to wall, their yards behind walled in stone, a granite store, a garden, a woodpile
     row(C){krow(C,-30,30,26,0);const R=C.d;made(C,[R.pick([-16,14]),-20],0,Q=>kshed(Q,'s',[0,0],14,8,9,Q.home('shed','store')));
       dry(C,'yw',[[-30,-4],[30,-4]],[[-4,0,0]],3);C.Q.parts.push({k:'bed',name:'g',u:[R.pick([2,-28]),R.pick([2,-28])+14],v:[-28,-20]});P(C,'washing',[R.pick([-6,4]),-12]);piece(C,'woodpile',[22,-28],0)},
-    // a hamlet's yard: two houses within a dry-stone wall, beds, a well
-    yard(C){piece(C,'cottage',[-12,-14],0,{lv:1,cut:['prop']});piece(C,'cottage',[14,8],3,{lv:C.d.chance(.5)?2:1,cut:['prop']});piece(C,'well',[-14,14],0);
+    // a hamlet's yard: two houses within a dry-stone wall, beds, a woodpile
+    yard(C){piece(C,'cottage',[-12,-14],0,{lv:1,cut:['prop']});piece(C,'cottage',[14,8],3,{lv:C.d.chance(.5)?2:1,cut:['prop']});piece(C,'woodpile',[-14,14],0);
       C.Q.parts.push({k:'bed',name:'b1',u:[-6,4],v:[8,22]},{k:'bed',name:'b2',u:[-28,-22],v:[2,10]});dry(C,'yw',[[-30,28],[30,28],[30,-29],[-30,-29],[-30,28]],[[-4,4,0]],3)},
     // a farmstead: the house, the stone byre with its pen, hay stored under high eaves, terraced beds held by stone, a cart
     farmstead(C){piece(C,'cottage',[-17,-21],0,{lv:2,cut:['prop']});piece(C,'barn',[22,6],0,{cut:['prop']});haybarn(C,[-6,14],0);piece(C,'cart',[-22,4],0);P(C,'trough',[-2,-4]);
@@ -155,16 +155,16 @@
     // a smithy yard: the forge hall to the street, an ore cart on its rails, coal; the smith's house behind, a woodpile, barrels
     smithy(C){piece(C,'smithy',[-12,14],0);piece(C,'cottage',[16,-16],0,{lv:2,cut:['prop']});made(C,[16,16],0,Q=>{Q.rails('r',-8,8,0,true);Q.prop('minecart',[0,0],1,1.5)});piece(C,'barrels',[-22,-18],0);P(C,'coal',[-2,-6]);piece(C,'woodpile',[24,4],0)},
     // an inn: its alehouse of two storeys on the street (granite and timber, its sign and lantern), the stable across the yard, a
-    // well, a cart
+    // barrels, a cart
     inn(C){made(C,[-14,18],0,Q=>{const dw=Q.home('inn','inn',2),h=khouse(Q,{w:30,d:14,z:11,up:7,form:'gable',rise:9,dw,door:.5,doorKind:'DoorKarn2'+km(Q.o).dec,wins:3,vents:[[10,-3],[-10,-3]]});kdress(Q,Q.o,h,.3,{gable:true,beside:false},C.n);Q.dec('h.S','Sign',.75,7);Q.dec('h.S','Lamp',.3,6)});
-      kstable(C,[16,-20],0);piece(C,'well',[-22,-14],0);piece(C,'cart',[24,6],0);P(C,'barrel',[-20,4]);P(C,'barrel',[-17,6])},
+      kstable(C,[16,-20],0);piece(C,'barrels',[-22,-14],0);piece(C,'cart',[24,6],0);P(C,'barrel',[-20,4]);P(C,'barrel',[-17,6])},
     // a rune shrine, its close walled in stone with rune stones, the keeper's house
     chapel(C){piece(C,'chapel',[-15,6],0,{cut:['prop']});piece(C,'cottage',[16,-18],0,{lv:1,cut:['prop']});dry(C,'gw',[[2,28],[28,28],[28,4],[2,4],[2,28]],[[12,18,0]],3);
       made(C,[15,16],0,Q=>{const M=km(Q.o);for(const [u,v] of [[-8,-6],[0,-6],[8,-6],[-8,4],[8,4]])runestone(Q,'r'+u+v,[u,v],7,M);brazier(Q,'b',[0,3],M)})},
-    // a market: the market hall (an arcade of granite under slate), stalls before it, a well, an ore cart, crates and barrels
+    // a market: the market hall (an arcade of granite under slate), stalls before it, an ore cart, crates and barrels
     market(C){made(C,[0,-14],0,Q=>{const M=km(Q.o),dw=Q.home('market','trade');Q.box('mpl',[-15,15],[-9,9],[0,2],M.stone,{dw,top:true});Q.box('mh',[-14,14],[-8,8],[0,11],M.stone,{dw});kroof(Q,'mh','hip','u',8);
         for(const k of ['S','N'])for(const a of [.17,.39,.61,.83])Q.dec('mh.'+k,'ArchKarn'+M.dec,a,2);for(const k of ['E','W'])for(const a of [.3,.7])Q.dec('mh.'+k,'ArchKarn'+M.dec,a,2);vent(Q,'v',[0,-2],10,22,dw)});
-      piece(C,'stall',[-22,6],3);piece(C,'stall',[22,6],1);piece(C,'stall',[-8,12],0);piece(C,'stall',[8,12],0);piece(C,'well',[0,24],0);
+      piece(C,'stall',[-22,6],3);piece(C,'stall',[22,6],1);piece(C,'stall',[-8,12],0);piece(C,'stall',[8,12],0);piece(C,'barrels',[0,24],0);
       made(C,[-20,24],0,Q=>Q.prop('minecart',[0,0],0,1.5));piece(C,'crates',[16,24],0);piece(C,'barrels',[26,20],0)},
     // a mill: the watermill on its race, a granary, sacks, a cart
     mill(C){piece(C,'watermill',[-12,12],0);piece(C,'granary',[16,-16],0,{cut:['prop']});P(C,'sacks',[14,4]);piece(C,'cart',[-20,-18],0)},
@@ -191,9 +191,9 @@
     workshop(C){piece(C,'warehouse',[-12,12],0);piece(C,'cottage',[16,-18],0,{lv:1,cut:['prop']});piece(C,'crates',[-22,-16],0);piece(C,'cart',[22,12],0)},
     // a camp (the camp tier): the shared tents round their fire, and the Clans' kit by it: a portable anvil, an ore cart
     camp(C,base){base(C);P(C,'anvil',[-12,-3],0,1.5);made(C,[11,12],0,Q=>Q.prop('minecart',[0,0],1,1.5))},
-    // a town quarter (128): streets of Clans' houses both sides of two lanes, a square with its well and braziers, gardens behind
+    // a town quarter (128): streets of Clans' houses both sides of two lanes, a square with its braziers, gardens behind
     quarter(C){krow(C,-62,-8,60,0);krow(C,8,62,60,0);krow(C,-62,-8,-4,0);krow(C,8,62,-4,0);krow(C,-62,-8,-40,0);krow(C,8,62,-40,0);
-      piece(C,'well',[0,14],0);piece(C,'cart',[-18,24],0);piece(C,'barrels',[20,24],0);P(C,'bench',[-6,30],1);made(C,[0,0],0,Q=>{const M=km(Q.o);brazier(Q,'b0',[-6,6],M);brazier(Q,'b1',[6,6],M)});
+      piece(C,'crates',[0,14],0);piece(C,'cart',[-18,24],0);piece(C,'barrels',[20,24],0);P(C,'bench',[-6,30],1);made(C,[0,0],0,Q=>{const M=km(Q.o);brazier(Q,'b0',[-6,6],M);brazier(Q,'b1',[6,6],M)});
       C.Q.parts.push({k:'bed',name:'g1',u:[-60,-40],v:[-28,-18]},{k:'bed',name:'g2',u:[30,58],v:[-28,-18]})}};
 
   // every plan of the Clans' finished by the detail kit last (Detail.finish: its slate's colour and rise by its look, the eaves'
@@ -357,7 +357,7 @@
         Q.box('db',[-10,10],[-28,-8],[0,12],M.stone,{dw,top:true});ktower(Q,'dj',[0,-18],16,31,M,dw,9);band(Q,'djb',[-8,8],[-26,-10],20);
         Q.dec('dj.S','DoorKarn2'+M.dec,.5,9);for(const a of [.25,.75])Q.dec('dj.S','WinKarn'+M.dec,a,19);Q.dec('dj.S','RuneKarn'+M.dec,.5,24);for(const k of ['E','W','N'])Q.dec('dj.'+k,'SlitKarn'+M.dec,.5,22);
         for(const s of [-1,1]){ktower(Q,'dt'+s,[s*8,-11],6,36,M,dw);Q.box('wg'+s,s<0?[-18,-10]:[10,18],[-25,-13],[0,16],M.stone,{dw});kroof(Q,'wg'+s,'gable','v',6,{ov:0});Q.dec('wg'+s+'.S','WinKarn'+M.dec,.5,11)}
-        brazier(Q,'by',[-12,6],M);Q.round('wl',[12,6],3,[0,3],M.stone,{form:'water'});
+        brazier(Q,'by',[-12,6],M);
         if(f)kcurtain(Q,-28,28,-31,27,f,1,M);else{Q.prop('cart',[-16,18],1);Q.prop('barrel',[16,16])}},
       // a gatehouse built into a retaining wall (straight on): the wall across, its walk behind merlons, the gate block forward of it
       // with its monumental gate, square towers either side, warm slits; the barracks' hall behind under slate
@@ -369,18 +369,18 @@
           butt(Q,'rb'+s,[s*25,2],10,M,dw)}
         Q.marks.gate=[0,8,0]},
       // a village's centre (straight on): the clan hall (look.village) on a terrace held by a granite retaining wall, steps up its
-      // middle; the green below with its well under slate and the clan's goods, a brazier; fortified, a low granite wall round it
+      // middle; the green below with the clan's goods, a brazier; fortified, a low granite wall round it
       village(Q,o){const M=km(o),V=o.look.village,f=(o.fort|0)>0,dw=Q.home('village','hall',1);Q.flag=true;
         Q.box('tr',[-25,25],[-29,-5],[0,5],M.stone,{dw,top:true});steps(Q,'ts',0,8,-5,5,M);
         Q.lift=5;khouse(Q,{n:'hl',w:32,d:16,c:[0,-17],z:12,form:V.form,rise:V.rise,dw,door:.5,doorKind:V.door,wins:4,vents:[[-9,-19],[9,-19]],footing:false});Q.lift=0;
         for(const s of [-1,1])runestone(Q,'rs'+s,[s*21,-7],8,M);
-        Q.round('wl',[-12,8],4.5,[0,4],M.stone,{form:'water'});for(const s of [-1,1])Q.box('wp'+s,[-12+s*4.5-1,-12+s*4.5+1],[7,9],[0,8],'timber',{top:true});Q.box('wr',[-17.5,-6.5],[6,10],[8,9],'timber',{thin:true});kroof(Q,'wr','gable','u',3,{o:0,ov:0});
+        
         const g=V.goods;Q.prop(g[0]==='barrels'?'barrel':g[0],[12,8]);Q.prop(g[1]==='crates'?'crate':g[1],[16,14]);brazier(Q,'by',[6,12],M);
         if(f){const e=29,b=27;for(const [n,u,v] of [['pN',[-e,e],[-b-3,-b-1]],['pW',[-e,-e+2],[-b-3,b]],['pE',[e-2,e],[-b-3,b]],['pS0',[-e,-6],[b-2,b]],['pS1',[6,e],[b-2,b]]])Q.box(n,u,v,[0,7],M.stone,{top:true});
           for(const s of [-1,1]){Q.box('gp'+s,s<0?[-9,-5]:[5,9],[b-3,b],[0,11],M.stone,{top:true});Q.box('gl'+s,s<0?[-8,-6]:[6,8],[b-2,b-1],[11,13],'karnCopper',{top:true,topMat:'flame'})}Q.marks.gate=[0,b,0]}else Q.marks.gate=[0,28,0]},
       // a town's hold (straight on; a city's at 128, spec.capital): the mountain behind, the clan hall on its upper terrace between
       // two towers, the terrace held on arches (bridge-like supports) with the great stair up its middle, the lower court with its
-      // braziers and well; a capital's great donjon rising behind; the Clans' walls by its fortification
+      // braziers and fountain; a capital's great donjon rising behind; the Clans' walls by its fortification
       citadel(Q,o){const M=km(o),rk=rkOf(o),moss=mossOf(o),cap=o.capital,k=cap?2:1,kz=cap?1.4:1,f=o.fort|0,dw=Q.home('citadel','hall',3);Q.flag=true;Q.ground='cobble';
         const vb=cap?-56:-30;crag(Q,'m0',[-22*k,vb+6*k],9*k,10*k,9*k,rk,moss,o.seed);crag(Q,'m1',[22*k,vb+5*k],8*k,9*k,8*k,rk,moss,o.seed+1);
         const tv=cap?[-50,-16]:[-28,-8],th=Math.round(9*kz);Q.box('t1',[-21*k,21*k],tv,[0,th],M.stone,{dw,top:true});

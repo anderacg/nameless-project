@@ -935,7 +935,6 @@ hero's: it is kept in her `P.sp`, on her scale (`maxSP`; when that grows, by a l
   of a great road's line (`track[0]` 8 of a track's) its material's speed (humans ×1.1), blended to the land's over 6 px more, the
   land's beyond. Water and peaks stay closed, a ford keeps its pace, a road's own tile with no band on it 1.1 (`ROAD_BAND.speed`).
 - **Road materials** (`ROAD_MATS` in `world/roadband.js`; the owner, 2026-12-13: "the more good material road the more speed
-- **A road over the brooks it crosses** (2026-12-13; the owner, of a brook running over Brookford's stone road: "Can you fix a small streams above the road as well?"; `gfx/tileatlas.js`, `WORLD_WAYS.bridge.brook`). Where a road crosses a brook with no small bridge, the atlas painted the brook's water over the road: the fords `worldways.js` lists for those crossings were drawn only by the painters archived on 2026-12-03. Now the road lies over the brook. A gravel or stone road (`brook.paved` and better) crosses it dry, the water shaded where it goes under (`brook.mouth`); a worn or dirt track is washed by it (`brook.wade`), a shallow ford. No one wades on the road there (`rec.wet`). `tests/tileatlas.js` checks the crossings.
   bonus ... most big holding gonna have a better road like stones"): worst to best, an estate's worn track 1.05, a dirt track 1.1,
   a gravel great road 1.2, a stone road 1.3. Every way but an estate's is stone within `pave` tiles of a city (24), a town (14) or
   a castle (10), the stone giving out over the last `fade` (4) tiles. Each segment's material at its middle (`RoadBand.matOf`,
@@ -946,6 +945,20 @@ hero's: it is kept in her `P.sp`, on her scale (`maxSP`; when that grows, by a l
   (`roughFor`); `regionAt` names the road (Road, Causeway…, Track) there, `regionAt(x, y, true)` the tile's own. A byte per 4 px
   square, kept only for the tiles a band reaches (about 430 KB on the classic world), made again when the ways change (`WAYV`).
   Tests: `tests/roadband.js`.
+- **A road over the brooks it crosses** (2026-12-13; the owner, of a brook running over Brookford's stone road: "Can you fix a small streams above the road as well?"; `gfx/tileatlas.js`, `WORLD_WAYS.bridge.brook`). Where a road crosses a brook with no small bridge, the atlas painted the brook's water over the road: the fords `worldways.js` lists for those crossings were drawn only by the painters archived on 2026-12-03. Now the road lies over the brook. A gravel or stone road (`brook.paved` and better) crosses it dry, the water shaded where it goes under (`brook.mouth`); a worn or dirt track is washed by it (`brook.wade`), a shallow ford. No one wades on the road there (`rec.wet`). `tests/tileatlas.js` checks the crossings.
+- **One well a holding, and water in it** (2026-12-13; the owner: "Can you fix the well to not spawn too much? And make them more
+  realistic like water"). A holding has one well, at its heart (`world/lots.js` `LOT_HEART`'s nook, the castle and city plans'
+  nooks); the streets' nooks (`LOT_STREET.nooks`) and the clusters and centres that carried their own (the yard, the inn, the fort,
+  the town hall, the market, the quarter, the keep, the village's green; each culture's) have a woodpile, barrels, crates or a cart in
+  its place (the same count of pieces, so the rest of each picture is drawn as before). A castle or fort whose court has no room for
+  it has none. Water in a ring (engine/model.js `WATER_RING`: a well, a fountain, a pool) has a stone lip, the shaft's wall down to
+  the water, the water dark and deep (`deep`, the last of the materials) and the sky's glint on it. Tests: `tests/buildmodels.js`.
+- **A camp's fire at its hours** (2026-12-13; the owner: "camp fire should mostly on in night, in days only when there some
+  cooking"; `gfx/fire.js` `campFireLit`, `fireBanked`, `FLAMES.camp`). Every camp's fire (a camp, a site, the road's scenes, your
+  camp and your siege camp: structures.js `drawFire`) burns through the evening and the night and at a meal, when its cook is at
+  the pot (`CampFolk.part`: `ENCAMP.day.parts`' meal, fire and night); by day between meals it is banked: a thin wisp of smoke
+  (`wisp`, a share of a lit fire's), a coal or two in its ashes, no flame and no light. Each camp's hours pushed by its seed up to
+  `stagger` (.008 of a day) either way, so the fires do not all go out at once. Tests: `tests/fire.js`.
 The band's own record (its camp and the hour's counters) is `BAND`, beside `P` (every battle snapshot holds `P` whole), saved as
 the world piece `band` once it is not fresh. The band's own numbers are `PlayerParty`'s: `staminaState`, `staminaPace`,
 `foodHour`, `drinkHour`, `furNeed`, `fitness`.

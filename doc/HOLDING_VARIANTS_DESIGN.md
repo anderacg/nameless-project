@@ -63,6 +63,8 @@ Built smaller than the table: a heart and three forms, by kind, culture and road
   | Castle | yard | 5 x 2 | nothing |
 
   - It is not a lot and nothing of it is saved: it is reckoned from the holding's kind and its gate's tile.
+  - Its well is the holding's one (the owner, 2026-12-13: "Can you fix the well to not spawn too much?"; a fort's or a castle's is
+    its plan's nook): the streets' nooks and the buildings' clusters and centres stand no well of their own.
   - Its small things are nooks, of the streets' own share (`LOT_STREET.nook`). They are stood after the tracks are laid, off the roads as painted, off the gate's own column, on ground the people walk to. On the game's world 58 stand; where the roads leave no room there is none.
   - On the map a yard and a market are worn earth, a green stays grass (`gfx/worldart.js` `GENART.heart`). In the streets (the visit and the siege) a market is cobbled (`scene/maplayout.js`).
 - **Three forms** (`LOT_FORMS`, `LOT_FORM`, `lotForm`), how the houses stand:

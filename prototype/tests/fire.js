@@ -30,13 +30,23 @@ Kit.suite(({ok,info})=>{
    ok(kinds===F.frames&&rl>=3,'it goes through all '+F.frames+' frames, at an uneven pace (frames held for '+[...new Set(runs)].sort((a,b)=>a-b).join(', ')+' ticks), not a two-frame blink');
    let same=0;for(let i=0;i<100;i++)if(t.fireFrameAt(50+i/10,1)===t.fireFrameAt(50+i/10,2))same++;ok(same<50,'two fires do not keep step ('+same+' of 100 the same)');
    const nz=[];for(let i=0;i<50;i++)nz.push(t.fireNoise(i*.37,3));ok(nz.every(v=>v>=0&&v<=1)&&Math.max(...nz)-Math.min(...nz)>.2,'its noise between 0 and 1, and moving')}
-  // ---- a camp fire: flame, smoke, embers, its light; nothing off the screen; never Math.random
-  {clearLights();const w=watch(()=>t.drawFire(100,100,5));
+  // ---- a camp fire: flame, smoke, embers, its light; nothing off the screen; never Math.random (at night: lit)
+  {G.clock=t.DAY*.75;clearLights();const w=watch(()=>t.drawFire(100,100,5));
    ok(w.img.length===1&&[...t.FIRE_PICS.values()].some(s=>s.img===w.img[0])&&w.rnd===0,'a camp fire draws its flame (one kept picture), no Math.random');
    ok(lights().length===1&&lights()[0].g>0&&lights()[0].id===5,'and queues its light, with its pool on the ground');
    clearLights();const off=watch(()=>t.drawFire(-500,100,5));ok(!off.img.length&&!off.fill.length&&!lights().length,'off the screen: nothing drawn, no light');
    ok(t.campFlame()===t.fireFlame('camp',0,0),'a page\'s banner shows its first frame (campFlame)');
    const tw=watch(()=>t.fireTorchAt(50,50,9));ok(tw.img.length===1&&tw.img[0]===t.fireFlame('torch',t.fireFrameAt(t.fireTime(),9),0).img&&!tw.rnd,'a torch\'s flame alone (fireTorchAt), by the clock and its id')}
+  // ---- a camp's fire by the hour (the owner, 2026-12-13: "camp fire should mostly on in night, in days only when there some
+  //  cooking"): lit at night and at a meal; by day banked (a wisp of smoke, its coals: no flame, no light); the camps' hours apart
+  {const draw=f=>{G.clock=t.DAY*f;clearLights();const w=watch(()=>t.drawFire(100,100,5));return{w,n:lights().length}};
+   const night=draw(.75),noon=draw(.1),meal=draw(.19),dawn=draw(.01);
+   ok(night.w.img.length===1&&night.n===1&&meal.w.img.length===1&&meal.n===1&&dawn.w.img.length===1,'lit at night ('+night.n+' light) and at a meal, its cook at the pot (midday, dawn)');
+   ok(!noon.w.img.length&&!noon.n&&noon.w.fill.length>0&&!noon.w.rnd,'by day between meals banked: no flame, no light, a wisp of smoke and its coals ('+noon.w.fill.length+' fills), no Math.random');
+   let day=0,on=0;for(let i=50;i<440;i++){const f=i/1000;day++;if(t.campFireLit(5,f))on++}
+   ok(on/day<.1,'between the dawn\'s meal and the evening\'s fire it burns '+Math.round(on/day*100)+'% of the time (the midday meal)');
+   const edge=[...Array(40).keys()].map(k=>t.campFireLit(k,.453));ok(edge.some(Boolean)&&!edge.every(Boolean),'the camps\' fires are not all lit at once at dusk ('+edge.filter(Boolean).length+' of 40)');
+   G.clock=t.DAY*.75}
   // ---- torches: the new flame, trailing as he walks; lights only light
   const kind=c=>Object.keys(t.ST).find(k=>t.ST[k].race==='human'&&!t.ST[k].beast&&!t.ST[k].big&&t.unitClass(t.ST[k])===c&&t.unitSize(k)>=6);
   const lord=W.lords.find(l=>t.FACS[l.fac].races[0]==='human')||W.lords[0];Object.assign(lord,{inside:null,fight:null,x:P.x+40,y:P.y,state:'march'});

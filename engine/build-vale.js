@@ -246,11 +246,11 @@
       C.Q.parts.push({k:'fence',name:'ff',pts:[[-31,11],[-31,29],[-4,29],[-4,11]],h:4,mat:'plank'});piece(C,'cart',[18,16],0);P(C,'trough',[-2,6]);
       if(L.flat)made(C,[27,22],0,Q=>palm(Q,'pm',0,0,10,C.spec.seed|0))},
     // an inn: its house of two storeys on the street (the sign on its bracket, a lantern, a striped awning), the stable across the
-    // yard, a well, a cart, a trough
+    // yard, barrels, a cart, a trough
     inn(C){const L=C.o.look;made(C,[-14,18],0,Q=>{const dw=Q.home('inn','inn',2),h=house(Q,{w:30,d:14,st:2,form:'hip',rise:8,dw,door:.5,doorKind:L.door2,wins:3,chim:false,pick:['WinF',L.win]});
         const D=new Detail(Q.o);if(D.on&&D.may('gable'))DK.crossGable(Q,'xg',h,-10,8);// (the detail kit's: a gabled wing to the yard)
         chimney(Q,[10,-2],18,29);Q.dec('h.S',L.sign,.68,10);Q.dec('h.S','Lamp',.34,7);awning(Q,'aw',-14,-6,7,9,C.d.pick(L.awnings),3)});
-      stable(C,[16,-20],0);piece(C,'well',[-22,-14],0);piece(C,'cart',[22,4],0);P(C,'trough',[-4,-6])},
+      stable(C,[16,-20],0);piece(C,'barrels',[-22,-14],0);piece(C,'cart',[22,4],0);P(C,'trough',[-4,-6])},
     // a market: stalls under the culture's awnings round a square, its fountain and the civic marker; carts, crates and casks
     market(C){piece(C,'stall',[-18,-18],0);piece(C,'stall',[0,-22],0);piece(C,'stall',[18,-18],0);piece(C,'stall',[-22,4],3);piece(C,'stall',[22,4],1);
       made(C,[0,2],0,Q=>{Q.round('fb',[0,0],5,[0,2],'stone',{form:'water'});Q.round('fp',[0,0],1.3,[0,6],'stone',{form:'lid',mat:'gold'});marker(Q,'mk',-9,6)});
@@ -341,7 +341,7 @@
     row:C=>{lrow(C,-30,30,26,0);const R=C.d;made(C,[R.pick([-16,14]),-18],0,Q=>shed(Q,'s',[0,0],14,8,9,C.o.roofMat,Q.home('shed','store')));
       C.Q.parts.push({k:'fence',name:'yf',pts:[[-30,-4],[30,-4]],h:4});P(C,'washing',[R.pick([-6,4]),-12]);P(C,'washing',[R.pick([-22,20]),-24]);piece(C,'barrels',[22,-28],0)},
     quarter:C=>{lrow(C,-62,-8,60,0);lrow(C,8,62,60,0);lrow(C,-62,-8,-4,0);lrow(C,8,62,-4,0);lrow(C,-62,-8,-40,0);lrow(C,8,62,-40,0);
-      piece(C,'well',[0,14],0);piece(C,'barrels',[-18,24],0);made(C,[20,24],0,Q=>amphorae(Q,'am',0,0));P(C,'washing',[-30,-20]);P(C,'washing',[34,-22]);P(C,'bench',[-6,30],1)},
+      piece(C,'crates',[0,14],0);piece(C,'barrels',[-18,24],0);made(C,[20,24],0,Q=>amphorae(Q,'am',0,0));P(C,'washing',[-30,-20]);P(C,'washing',[34,-22]);P(C,'bench',[-6,30],1)},
     // a port: the harbour before it, two piers on their piles with boats moored, a cargo crane on the quay, a fisher's house, fish
     // racks, mooring posts, amphorae and casks
     fishery(C){C.Q.parts.push({k:'bed',name:'sea',u:[-31,31],v:[9,31],topMat:'water'});piece(C,'fisherhut',[-16,-16],0,{cut:['prop']});

@@ -17,10 +17,13 @@
    glow: a light's colour at its heart and rim, pulse (the share of its reach that wavers), pool (its light on the ground beneath:
    the share, flattened to flat), steps (its rings of strength, each edge on a game pixel); light: a camp fire's reach (px);
    trail: a fire arrow's puffs of smoke; sparks: thrown where it strikes; cull: px past the screen's edge a fire still shows;
-   lights: the most lights a frame */
+   lights: the most lights a frame; camp: when a camp's fire burns (campFireLit): lit, the parts of its day (CampFolk.part:
+   ENCAMP.day.parts) it burns in; stagger: how far (a share of the day) each camp's hours are pushed by its seed, either way; wisp:
+   the smoke of a banked fire, a share of a lit one's */
 const FLAMES={on:true,frames:8,fps:9,wander:2.5,ramp:['#fff8d8','#ffe27a','#ffb444','#f27a2c','#cc4026','#7e2420'],
   size:{camp:[7,9],torch:[3,5],arrow:[3,4],blaze:[9,12]},lean:2,embers:3,rise:14,emberLife:1.3,smoke:3,up:16,smokeLife:2.6,drift:5,
-  glow:{heart:[255,204,116],rim:[255,124,44],pulse:.14,pool:.7,flat:.4,steps:8},light:24,trail:4,sparks:5,cull:24,lights:96};
+  glow:{heart:[255,204,116],rim:[255,124,44],pulse:.14,pool:.7,flat:.4,steps:8},light:24,trail:4,sparks:5,cull:24,lights:96,
+  camp:{lit:['meal','fire','night'],stagger:.008,wisp:.55}};
 // (layered value noise of time and an id, 0..1: three rates over each other, so it never repeats on a beat)
 const fireN1=(x,id)=>{const i=Math.floor(x),f=x-i,s=f*f*(3-2*f);return PX.hash(i,id,71)*(1-s)+PX.hash(i+1,id,71)*s};
 const fireNoise=(t,id)=>.5*fireN1(t*1.7,id)+.3*fireN1(t*4.3+11,id)+.2*fireN1(t*9.1+29,id);
@@ -40,6 +43,14 @@ function fireCamp(x,y,seed){x=Math.round(x);y=Math.round(y);const m=FLAMES.cull;
   const t=fireTime(),id=seed|0,r=sceneRes(),s=fireFlame('camp',fireFrameAt(t,id),0,r),ay=s.ay/r;fireSmoke(x,y-ay+3,t,id,r);
   ctx.drawImage(s.img,x-s.ax/r,y-ay,s.img.width/r,s.img.height/r);fireEmbers(x,y-3,t,id,r);
   if(LIGHTQ.length<FLAMES.lights)LIGHTQ.push({x,y:y-4,r:FLAMES.light,id,g:3})}
+// (a camp's fire lit at f of the day (the owner, 2026-12-13: "camp fire should mostly on in night, in days only when there some
+//  cooking"): through the evening and the night, and by day at a meal, when its cook is at the pot (CampFolk.part); its hours pushed
+//  by its seed (FLAMES.camp.stagger), so the camps' fires do not all go out at once)
+const campFireLit=(seed,f=Clock.frac)=>{const C=FLAMES.camp;return C.lit.includes(CampFolk.part(((f+(PX.hash(seed|0,7,79)-.5)*2*C.stagger)%1+1)%1))};
+// a banked fire by day, its foot at (x, y): no flame and no light, a thin wisp of smoke, a coal or two glowing in its ashes
+function fireBanked(x,y,seed){x=Math.round(x);y=Math.round(y);const m=FLAMES.cull;if(x<-m||y<-m||x>VW+m||y>VH+m)return;
+  const t=fireTime(),id=seed|0,r=sceneRes(),R=FLAMES.ramp,a=ctx.globalAlpha;ctx.globalAlpha=a*FLAMES.camp.wisp;fireSmoke(x,y-1,t,id,r);ctx.globalAlpha=a;
+  for(let k=0;k<2;k++){ctx.fillStyle=R[fireNoise(t*.8,id+k)>.5?4:5];ctx.fillRect(x+(2*k-1)/r,y-1/r,1/r,1/r)}}
 // a torch's flame alone, its foot at (x, y), at the map's own scale (a party's torch when its men are not drawn: parties.js)
 function fireTorchAt(x,y,id){const s=fireFlame('torch',fireFrameAt(fireTime(),id|0),0);ctx.drawImage(s.img,Math.round(x)-s.ax,Math.round(y)-s.ay)}
 // (smoke over a fire: FLAMES.smoke puffs (r times as many at r px a game px) on their own loops, a pixel growing to two then three

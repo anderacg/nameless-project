@@ -411,9 +411,9 @@
         here(C,Q=>standard(Q,'st',24,22,18,-1))},
       // a workshop yard: the supply tent, the leatherworkers' yurt, tanning frames, crates
       workshop(C){piece(C,'warehouse',[-12,14],0);made(C,[16,-16],0,Q=>yurt(Q,Q.o,{r:8,z:12,dw:Q.home('workshop','work')}));here(C,Q=>{tanning(Q,'tf1',-20,-16);tanning(Q,'tf2',-8,-20)});piece(C,'crates',[24,8],0)},
-      // a town quarter (128): family yurts in rows along two lanes, fences of logs behind, wagons, cooking fires, a well
+      // a town quarter (128): family yurts in rows along two lanes, fences of logs behind, wagons, cooking fires, crates
       quarter(C){C.Q.ground=null;const d=C.d;for(const v of [-42,2,46])for(const u of [-48,-24,24,48])famYurt(C,[u+d.pick([-2,0,2]),v+d.pick([-2,0,2])],0,8.5);
-        here(C,Q=>{for(const v of [-22,22]){wagon(Q,'wg'+v,-8,v,'canvas');hearth(Q,'ck'+v,8,v+4)}});for(const v of [-58,-14,30]){logFence(C,'f'+v,[[-60,v],[-12,v]]);logFence(C,'g'+v,[[12,v],[60,v]])}piece(C,'well',[0,0],0)}
+        here(C,Q=>{for(const v of [-22,22]){wagon(Q,'wg'+v,-8,v,'canvas');hearth(Q,'ck'+v,8,v+4)}});for(const v of [-58,-14,30]){logFence(C,'f'+v,[[-60,v],[-12,v]]);logFence(C,'g'+v,[[12,v],[60,v]])}piece(C,'crates',[0,0],0)}
     },true),centres:{}});
   // the chief's yurt at c (R its radius): its raised crown, standards, trophy poles, fire pits, meeting mats and steps before its door;
   // small: less round it (a village's)
