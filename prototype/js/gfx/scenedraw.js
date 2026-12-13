@@ -193,6 +193,8 @@ class DefenceArt{
     for(let i=0;i<N*N;i++){if(!D[i*4+3]||I.fi[i]>=0)continue;for(const j of [i+N,i-1,i+1,i-N])if(j>=0&&j<N*N&&mine[j]===1){mine[i]=2;break}}
     for(let i=0;i<N*N;i++)if(mine[i]){const x=i%N,y=(i/N)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
     const w=x1-x0+1,h=y1-y0+1,cut=M=>mkc(w,h,g=>{const o=g.createImageData(w,h);for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*N+x;if(!M[i])continue;const j=((y-y0)*w+x-x0)*4;o.data[j]=D[i*4];o.data[j+1]=D[i*4+1];o.data[j+2]=D[i*4+2];o.data[j+3]=255}g.putImageData(o,0,0)}),out=x1<0?null:{dx:x0-ox,dy:y0-oy,img:cut(mine)};
+    // (R: its model and its painted px, kept for the 3D view (gfx/world3d.js Walls3D: its faces laid in 3D, coloured as painted))
+    if(out&&typeof WORLD3D!=='undefined'&&WORLD3D.on)out.R=R;
     // (vd: each of its px's depth under the top of the face of wall it is on (255: none), for what hangs from it: DefenceArt.vines)
     if(out){const vd=out.vd=new Uint8Array(w*h).fill(255);for(let x=x0;x<=x1;x++){let d=-1;for(let y=y0;y<=y1;y++){const i=y*N+x,f=mine[i]===1&&I.fi[i]>=0?F[I.fi[i]]:null;if(f&&f.cls==='wall'){d=Math.min(254,d+1);vd[(y-y0)*w+x-x0]=d}else d=-1}}}
     // (its crest: those of its own pixels, and the outline's about them)
@@ -252,7 +254,7 @@ class DefenceArt{
     const crenel=(box,name,x0,x1,y0,y1,z,ph,[ml,mh,gap,jag=0],cm,ends,skip)=>{box(name,x0,x1,y0,y1,z,z+ph,{topShade:SETTLE_ART.gap,...cm});const al=x1-x0>=y1-y0,a0=al?x0:y0,L=(al?x1:y1)-a0,n=Math.max(1,Math.floor((L+(ends?gap:0))/(ml+gap))),s=a0+Math.round((L-n*ml-(n-1)*gap)/2);
       for(let i=0;i<n;i++){const a=Math.max(a0,s+i*(ml+gap)),b=Math.min(a0+L,s+i*(ml+gap)+ml),h=mh-(i%2?jag:0);if(skip&&skip(a,b))continue;al?box(name,a,b,y0,y1,z+ph,z+ph+h,cm):box(name,x0,x1,a,b,z+ph,z+ph+h,cm)}};
     const crown=(r,box,name,x0,x1,y0,y1,z,ends)=>crenel(box,name,x0,x1,y0,y1,z,r.para||2,r.crown,cmat(r),ends),rail=(r,box,name,x0,x1,y0,y1,z)=>r.rail?crenel(box,name,x0,x1,y0,y1,z,r.kerb,r.rail,cmat(r)):box(name,x0,x1,y0,y1,z,z+r.kerb,cmat(r));
-    const vine=(SETTLE_ART.dress[env]||{}).vine,put=(m,x,y,feet,piece,part)=>{if(m)this.pieces.push({prop:true,img:vine&&m.vd?DefenceArt.vines(m,x+m.dx,y+m.dy,vine):m.img,px:x+m.dx,py:y+m.dy,y:feet,piece,part,fade:fade.get(Math.floor(y/T)*W+Math.floor(x/T))})};
+    const vine=(SETTLE_ART.dress[env]||{}).vine,put=(m,x,y,feet,piece,part)=>{if(m)this.pieces.push({prop:true,img:vine&&m.vd?DefenceArt.vines(m,x+m.dx,y+m.dy,vine):m.img,px:x+m.dx,py:y+m.dy,y:feet,piece,part,fade:fade.get(Math.floor(y/T)*W+Math.floor(x/T)),mod:m.R?m:null})};
     // (an east or west gate: its wall's column; its gatehouse and the wall's end south of it stand over its way, so those tiles'
     // pictures thin while you stand in it (fade: the way's box, px; drawScene))
     const sideCol=g=>g.side==='W'?g.x+g.w-1:g.x,fade=new Map();
@@ -320,7 +322,7 @@ class DefenceArt{
     /* (each tower of eight sides (DefenceArt.octa), by its south side; the dark of its way through behind each doorway toward you,
        under whoever is in it; the holder's standard on its top. And the same cut away at its walk's height, back and front (room
        1, 2: drawn instead of it, room 0, while one of yours stands in it: world/townwalls.js TownWall.ents; never in a holding's streets)) */
-    for(const o of octs){yield;const r=o.row,H=r.z+(r.over||0),foot=o.y+o.a+.2,args=[o,env,face(r),walk(r),cmat(r)],m=DefenceArt.octa(...args,'whole',S.col,S.dev),add=(q,room,y,more)=>{if(q)this.pieces.push({prop:true,img:q.img,px:Math.round(o.x)+q.dx,py:Math.round(o.y)+q.dy,y,oct:o.i,room,...more})};
+    for(const o of octs){yield;const r=o.row,H=r.z+(r.over||0),foot=o.y+o.a+.2,args=[o,env,face(r),walk(r),cmat(r)],m=DefenceArt.octa(...args,'whole',S.col,S.dev),add=(q,room,y,more)=>{if(q)this.pieces.push({prop:true,img:q.img,px:Math.round(o.x)+q.dx,py:Math.round(o.y)+q.dy,y,oct:o.i,room,mod:q.R?q:null,...more})};
       for(const hl of m&&m.holes||[]){const x0=hl[0].x,w=hl.length,t0=Math.min(...hl.map(q=>q.top)),h=Math.max(...hl.map(q=>q.bot))-t0;this.pieces.push({prop:true,img:DefenceArt.dark(w,h,.9,.75),px:Math.round(o.x)+x0,py:Math.round(o.y)+t0,y:o.y-o.a+.5,part:'floor',oct:o.i,room:0})}
       add(m,0,foot);yield;add(DefenceArt.octa(...args,'back'),1,o.y-o.a+1);yield;add(DefenceArt.octa(...args,'front'),2,foot);
       if(S.col){const b=bannerSprite({k:'banner',col:S.col,dev:S.dev},0);this.pieces.push({prop:true,flag:true,img:b,px:Math.round(o.x)-b.px,py:Math.round(o.y)-H-b.py,y:foot+.1,oct:o.i,room:0})}}

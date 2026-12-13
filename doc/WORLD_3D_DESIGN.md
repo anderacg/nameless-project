@@ -2,7 +2,7 @@
 
 The owner, 2026-12-13, after the Ashford 3D demo (`ashford-3d-latest/`): "Now I want this to apply into the real game can you create just a small map with all features available?" Their choices: a 3D view of a small map, played for real (travel, towns, parties, fights), with every holding kind, the wilds and their sites, fights, and quests and trade.
 
-**Status:** stage 1 built (2026-12-13). Stage 2 under way (2026-12-13; the owner: "Now apply this 3d to all. I mean apply 3d to all remaining"): the fog, the night, the weather, the ground's life, and names and marks at any angle are built (§4). `prototype/js/gfx/world3d.js`, Three.js in `prototype/vendor/three/`.
+**Status:** stage 1 built (2026-12-13). Stage 2 under way (2026-12-13; the owner: "Now apply this 3d to all. I mean apply 3d to all remaining"): the fog, the night, the weather, the ground's life, names and marks at any angle, the ground's heights and the walls as models are built (§4). `prototype/js/gfx/world3d.js`, Three.js in `prototype/vendor/three/`.
 
 ## 1. How to play it
 
@@ -54,7 +54,8 @@ The game's 2D pictures (people, sites, walls, flags) are drawn for a camera faci
 | Class | What it does |
 |---|---|
 | `View3D` | The WebGL canvas `#world3d`, placed under the map's canvas at the same size and transform. The camera follows `MapCam.mid`. Sky and ground light and a sun with shadows. Night from `darkness()`: the light dims and windows glow. `at(p)` casts a ray onto the ground for taps. |
-| `Ground3D` | Each painted chunk of the land (`WorldArt` chunks, the finer picture when there is one) is a plane. Its trees, bushes and stones (`rec.props`, not the ones baked into the picture) are one mesh of pictures stood on their feet. The painter is kept at its work by drawing its view onto a 1 px canvas, with the view widened by the margin. Land never seen is hidden. |
+| `Ground3D` | Each painted chunk of the land (`WorldArt` chunks, the finer picture when there is one) is laid on the land's heights (`drape`): each px at the ground row it shows (the chunk's `rec.dep`) and as high above it as the painter drew it, stood up by 1/cos 30°, a vertex every `WORLD3D.step` px. A cliff's face (one ground row, many px) stands upright. Facing north at the view's pitch it is still the painted picture. Its trees, bushes and stones (`rec.props`, not the ones baked into the picture) are one mesh of pictures stood on their feet. The painter is kept at its work by drawing its view onto a 1 px canvas, with the view widened by the margin. Land never seen is hidden. |
+| `Walls3D` | Each piece of a ring that is a module's picture (`DefenceArt`: the 3D view keeps its model on it, `R`) is laid as that model's faces: one mesh a module, an instance a piece, as high as the piece's lift. A face is coloured as the picture paints it where the picture shows it (snow, doors, banners), else by the model's own texels (backs, north faces). Pieces with no model (a gate's dark, a flag, the moat's lap, a cut corner's strip) stay standing pictures. |
 | `Lots3D` | Each holding's building is its own model at the finer detail (`lotModel(t,l,2)`). Its faces are laid in 3D and coloured texel by texel as the model's picture paints them (`PX.faceTexel`, new in `engine/model.js`). It is placed where the map puts its picture (`lotDrawBox`, `modelOffset`). It casts and takes shadows, and its windows light at night. At most `WORLD3D.lots` are built a frame. |
 | `Flat3D` | What lies flat, on one sheet a little wider than the view, laid just over the ground. The realms' tint, the tracks and the estates' fields and yards (the frame's `flat` pass) are kept and made again when the view moves or after a short time. Over them, every frame, the ground's life: the grass in the wind (`terrainEnts`), the water's glints and fish (`drawEnv` 0), the ripples and flyers' shadows (`ambientFlat`), at the scene's fine px. |
 | `Veil3D` | The fog of war (`drawWorldFog`) and the night (the frame's `night` pass: the light map, the fires' glow) drawn twice on two sheets over the view, once on black and once on mid grey, at half a px a game px. Everything these draw is the scene times M plus A, so the black sheet is A and the grey one M/2 + A. Every material then takes its colour times M plus A at the ground point under it (`View3D.veiled`; a standing picture at its foot). The lights stay at day: the night is the veil's, as in 2D. |
@@ -68,13 +69,15 @@ The game's 2D pictures (people, sites, walls, flags) are drawn for a camera faci
 - `worldcamera.js` `MapCam.at` defers to `World3D.at` while it is live.
 - `structures.js` gives a building's entry its `lot` and `town`, so the 3D view can draw it as a model and still record its flag, fire and lights. While a building is laid in 3D, `drawLot`, `drawRotors` and `depthPic` are switched off for its entry.
 - `engine/model.js` gains `PX.faceTexel`.
+- `scenedraw.js` `DefenceArt.cut` keeps a module's model on its picture (`R`) while the 3D view is on, and its pieces name it (`mod`); `townwalls.js` carries it to the map's pieces and names each wall entry's piece (`wp`, in `WORLD_ENT`).
+- Everything standing is lifted as `liftDraw` lifts it: its picture at its ground's lift / cos 30°, its names and lights queued up by it.
 
 None of these change anything while the view is off: `worldprint -Seed 1` W1–W8 held.
 
 ## 4. Not yet (the next stages)
 
-1. **Walls and towers as models.** Today they are recorded pictures stood up, so they look right facing north and flat when turned far. Build them from their `DefenceArt` specs as `Lots3D` does buildings.
-2. **The ground's heights.** The land is flat. Use the terrain's lift (`liftDraw`) for hills and the mountains.
+1. **Walls and towers as models.** Built (`Walls3D`). A cut corner's diagonal strips are still pictures.
+2. **The ground's heights.** Built (`drape`): the land, the flat sheet and everything standing are as high as the 2D map draws them.
 3. **Fog of war over the 3D map.** Built (`Veil3D`): the dim of remembered land, the dark of land never seen and the soft rim. Figures out of sight are not drawn. The remembered scene (buildings as last seen) is not kept.
 4. **Labels and marks at any angle.** Built (`World3D.over`).
 5. **Fights on the map in 3D.** A fight on the map (`B.world`, `drawBattle`) is still drawn in 2D.

@@ -27,6 +27,8 @@ const WORLD3D={
   start:{yaw:.35,pitch:.62},snap:.07,twist:.06,slide:10,tiltPx:.006,
   // fine px a game px of the sheets; the sheets' width; a picture's reach from its foot at most (px); how many buildings are laid a frame
   fine:2,sheet:2048,reach:360,lots:2,
+  // the ground's heights: a vertex each step px of the painted land, laid as high as the painter drew it (drape)
+  step:4,
   // the flat sheet: its kept part (the realms' tint, tracks, fields) made again when the view has moved this far (px) or this long
   // ago (ms); the ground's life over it (grass, glints, ripples) every frame. The veil (fog and night): game px a px of its sheets
   flat:{move:24,ms:300},veil:{res:.5},
@@ -37,6 +39,20 @@ const WORLD3D={
   // goblin camps, ruins, caves, crypts, shrines and outposts (checked 2026-12-13)
   small:{preset:'custom',w:320,h:224,holdings:12,sites:'many',mountains:'rugged',rivers:'wet',seed:'show1'},bg:'soldier'};
 
+// (cos of the view's own pitch: a height h px on the 2D map stands h / C3 high in 3D, and a point (x, up, z) of the scene is drawn on
+//  the 2D map at (x, z / 2 - up * C3))
+const C3=Math.cos(WORLD3D.pitch);
+/* (a sheet of the 2D map's px from (X, Y), w x h, laid on the land as the map draws it: each px at the ground row it shows (depAt: the
+   chunk's rec.dep, WorldGround unproject) and as high above it as it is drawn, so the view facing north at its own pitch shows the
+   sheet as painted; a cliff's face stands upright (one ground row, many px); a vertex each step px) */
+function drape(X,Y,w,h,step,depAt){const nx=Math.ceil(w/step),ny=Math.ceil(h/step),n=(nx+1)*(ny+1),pos=new Float32Array(n*3),uv=new Float32Array(n*2),idx=[];
+  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const sx=X+Math.min(w,i*step),sy=Y+Math.min(h,j*step),d=depAt(sx,sy),k=j*(nx+1)+i;pos[k*3]=sx;pos[k*3+1]=(d-sy)/C3;pos[k*3+2]=2*d;uv[k*2]=(sx-X)/w;uv[k*2+1]=1-(sy-Y)/h}
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,c=a+nx+1;idx.push(a,c,a+1,a+1,c,c+1)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g}
+// (the ground row a px of the 2D map shows: the painter's own, else the px's own row)
+const depAt=(x,y)=>typeof WorldGround!=='undefined'?WorldGround.unproject(x,y).y:y;
+// (how high a thing standing at map px (x, y) stands in 3D: its ground's lift, as liftDraw lifts it on the 2D map)
+const up3=(x,y)=>(typeof liftAt==='function'?liftAt(x,y):0)/C3;
 // (the veil laid on a colour as shown: times M ((grey - black) * 2) plus A (black); Veil3D)
 const VEIL_GLSL='{vec3 va=texture2D(veilA,vVeil).rgb,vg=texture2D(veilG,vVeil).rgb;gl_FragColor.rgb=gl_FragColor.rgb*clamp((vg-va)*2.,0.,1.)+va;}';
 
@@ -133,7 +149,8 @@ class Ground3D{
     for(let cy=r0;cy<=r1;cy++)for(let cx=c0;cx<=c1;cx++){const k=cy*cols+cx,rec=A.chunks.get(k);want.add(k);if(!rec)continue;const [X,Y,w,h]=A.rect(cx,cy),seen=typeof seenAny!=='function'||seenAny(X,Y,X+w,Y+h);
       let p=this.planes.get(k);if(p&&p.rec!==rec){this.drop(k);p=null}
       if(!p){const fine=rec.fcv&&rec.fr>1,src=fine?rec.fcv:rec.cv,c=src instanceof HTMLCanvasElement?src:mkcv(src.width,src.height);if(c!==src)c.getContext('2d').drawImage(src,0,0);
-        const tex=V.tex(c),mesh=new T.Mesh(new T.PlaneGeometry(w,h*2),V.veiled(new T.MeshLambertMaterial({map:tex})));mesh.rotation.x=-Math.PI/2;mesh.position.set(X+w/2,0,2*Y+h);mesh.receiveShadow=true;
+        const D=rec.dep,rw=rec.cv.width,dep=D?(sx,sy)=>{const x=Math.min(w-1,Math.max(0,sx-X)),y=Math.min(h-1,Math.max(0,sy-Y)),d=D[y*rw+x];return d<0?sy:d+(sy-Y-y)}:(sx,sy)=>sy;
+        const tex=V.tex(c),mesh=new T.Mesh(drape(X,Y,w,h,WORLD3D.step,dep),V.veiled(new T.MeshLambertMaterial({map:tex})));mesh.receiveShadow=true;mesh.userData.ground=true;
         const props=this.props(rec,fine?rec.fr:1,X,Y,w,h);p={rec,mesh,tex,props};V.scene.add(mesh);if(props)V.scene.add(props);this.planes.set(k,p)}
       p.mesh.visible=seen;if(p.props)p.props.visible=seen}
     for(const k of [...this.planes.keys()])if(!want.has(k)&&this.planes.size>40)this.drop(k)}
@@ -145,10 +162,55 @@ class Ground3D{
     const H=Math.min(4096,1<<Math.ceil(Math.log2(y+row+2))),c=mkcv(S,H),g=c.getContext('2d');for(const [s,[px,py]] of pics)g.drawImage(s,px,py);
     const k=1/fr,pos=[],uv=[],an=[],idx=[];
     for(const o of L){const s=o.s,[u,v]=pics.get(s),i=pos.length/3;
-      for(const [a,b] of [[0,0],[0,1],[1,1],[1,0]]){pos.push((s.width*a-o.ax)*k,(o.ay-s.height*b)*k,0);uv.push((u+s.width*a)/S,1-(v+s.height*b)/H);an.push(o.x,0,2*o.y)}
+      for(const [a,b] of [[0,0],[0,1],[1,1],[1,0]]){pos.push((s.width*a-o.ax)*k,(o.ay-s.height*b)*k,0);uv.push((u+s.width*a)/S,1-(v+s.height*b)/H);an.push(o.x,up3(o.x,o.y),2*o.y)}
       idx.push(i,i+1,i+2,i,i+2,i+3)}
     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setAttribute('anchor',new T.Float32BufferAttribute(an,3));geo.setIndex(idx);
     const m=new T.Mesh(geo,this.V.standMat(this.V.tex(c)));m.frustumCulled=false;m.renderOrder=1;return m}
+}
+
+/* (a model's faces laid in 3D (engine/model.js px.F: each its corners P [x, ground, up], its texels' frame O, eu, ev, su, uo): each
+   face's own rectangle of texels packed in rows on one sheet, each texel coloured by col(face, u, v) ([r, g, b, a]; a 254: a
+   window's, lit at night on the sheet wm), each corner where at(P, face) puts it in the scene. {geo, sheet, wm} */
+function facesMesh(faces,col,at){const T=THREE;
+  const rects=faces.map(f=>{const loc=f.P.map(P=>{const d=P.map((v,i)=>v-f.O[i]),dt=a=>a[0]*d[0]+a[1]*d[1]+a[2]*d[2];return[dt(f.eu)*f.su+(f.uo||0),dt(f.ev)]}),us=loc.map(t=>t[0]),vs=loc.map(t=>t[1]),
+    u0=Math.floor(Math.min(...us)),v0=Math.floor(Math.min(...vs));return{f,loc,u0,v0,w:Math.max(1,Math.ceil(Math.max(...us))-u0),h:Math.max(1,Math.ceil(Math.max(...vs))-v0)}});
+  const S=Math.min(2048,Math.max(64,1<<Math.ceil(Math.log2(Math.sqrt(rects.reduce((s,r)=>s+(r.w+2)*(r.h+2),0))*1.25+8))));let ax=1,ay=1,row=0;
+  for(const r of rects){if(ax+r.w+2>S){ax=1;ay+=row+2;row=0}row=Math.max(row,r.h);r.ax=ax;r.ay=ay;ax+=r.w+2}
+  const H=Math.min(4096,1<<Math.ceil(Math.log2(ay+row+2))),img=new ImageData(S,H),win=new ImageData(S,H),D=img.data,Wd=win.data;let lit=false;
+  for(const r of rects){if(r.ay+r.h+1>H)continue;for(let j=-1;j<=r.h;j++)for(let i=-1;i<=r.w;i++){const c=col(r.f,r.u0+.5+Math.max(0,Math.min(i,r.w-1)),r.v0+.5+Math.max(0,Math.min(j,r.h-1))),o=((r.ay+j)*S+r.ax+i)*4;
+    D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=255;if(c[3]===254){Wd[o]=255;Wd[o+1]=180;Wd[o+2]=80;lit=true}Wd[o+3]=255}}
+  const pos=[],uv=[],idx=[];
+  for(const r of rects){const f=r.f,first=pos.length/3;
+    f.P.forEach((P,i)=>{pos.push(...at(P,f));uv.push((r.ax+r.loc[i][0]-r.u0)/S,1-(r.ay+r.loc[i][1]-r.v0)/H);if(i>=2)idx.push(first,first+i-1,first+i)})}
+  const sheet=mkcv(S,H);sheet.getContext('2d').putImageData(img,0,0);let wm=null;if(lit){wm=mkcv(S,H);wm.getContext('2d').putImageData(win,0,0)}
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
+  return{geo,sheet,wm}}
+
+/* The holdings' walls, towers and gates: each piece of a ring that is a module's picture (gfx/scenedraw.js DefenceArt: its model kept
+   on it, R) laid as that model's faces, coloured as its picture paints them where it shows them (its snow, its doors, its banners'
+   cloth) and as the model's own texels where it hides them (its back, its north faces); one mesh a module, stood wherever the ring
+   puts it (an instance each), as high as its piece's lift. The pieces with no model (a gate's dark, a flag, the moat's lap, a cut
+   corner's strip) are stood as pictures, as before. A ring made again when its picture is (TownWall art) */
+class Walls3D{
+  constructor(V){this.V=V;this.rings=new Map();this.laid=new Set();this.mods=new Map()}
+  sync(x0,y0,x1,y1){const V=this.V,seen=new Set();this.laid.clear();let made=0;
+    for(const t of TOWNS){const r=typeof TownWall!=='undefined'&&TownWall.of(t);if(!r||t.x<x0-500||t.x>x1+500||t.y<y0-500||t.y>y1+500)continue;seen.add(t);
+      let A;try{A=TownWall.art(t,r)}catch(e){continue}let o=this.rings.get(t);if(o&&o.A!==A){this.drop(t);o=null}
+      if(!o){if(made>=1)continue;made++;o=this.make(A);this.rings.set(t,o)}
+      const on=q=>seenTile(q.tx,q.ty);for(const [g,list] of o.groups){const m=new THREE.Matrix4();list.forEach((q,i)=>{const s=on(q)?1:0;m.makeScale(s,s,s);m.setPosition(q.x-q.mod.dx/2,q.up/C3,2*(q.y-q.mod.dy/2));g.setMatrixAt(i,m);if(s)this.laid.add(q)});g.instanceMatrix.needsUpdate=true}}
+    for(const t of [...this.rings.keys()])if(!seen.has(t))this.drop(t)}
+  has(q){return this.laid.has(q)}
+  drop(t){const o=this.rings.get(t);if(o)for(const g of o.groups.keys())this.V.scene.remove(g);this.rings.delete(t)}
+  // (a ring's pieces with a model, a mesh a module, an instance a piece; peacetime's: none cut away for a fight)
+  make(A){const by=new Map();for(const q of A)if(q.mod&&q.mod.R&&!q.room&&!q.crest){const k=q.mod.R;if(!by.has(k))by.set(k,[]);by.get(k).push(q)}
+    const groups=new Map();for(const [R,list] of by){const M=this.mod(R);if(!M)continue;const g=new THREE.InstancedMesh(M.geo,M.mat,list.length);g.castShadow=g.receiveShadow=true;g.frustumCulled=false;this.V.scene.add(g);groups.set(g,list)}
+    return{A,groups}}
+  // (a module's mesh: its faces, at a game px two of its picture's; its texels as painted where its picture shows that face)
+  mod(R){let M=this.mods.get(R);if(M)return M;const I=R.I,N=R.N,F=I.F,D=R.D,ix=new Map(F.map((f,k)=>[f,k])),faces=F.filter(f=>!f.ghost&&f.P&&f.P.length>=3);if(!faces.length)return null;
+    const col=(f,u,v)=>{const a=(u-(f.uo||0))/f.su,Q=[0,1,2].map(i=>f.O[i]+f.eu[i]*a+f.ev[i]*v),x=Math.floor(R.ox+Q[0]),y=Math.floor(R.oy+Q[1]-Q[2]);
+      if(x>=0&&y>=0&&x<N&&y<N){const i=y*N+x;if(I.fi[i]===ix.get(f)&&D[i*4+3])return[D[i*4],D[i*4+1],D[i*4+2],255]}return PX.faceTexel({seed:7},f,u,v)};
+    const {geo,sheet}=facesMesh(faces,col,([x,gs,zz],f)=>[x/2,(zz+(f.prio||0)*.002)/2/C3,gs]);
+    M={geo,mat:this.V.veiled(new THREE.MeshLambertMaterial({map:this.V.tex(sheet),side:THREE.DoubleSide}))};this.mods.set(R,M);return M}
 }
 
 /* The holdings' buildings: each built lot its model's faces at the finer detail (lotModel), each face's own colours on a sheet of
@@ -169,22 +231,12 @@ class Lots3D{
   drop(l){const o=this.lots.get(l);if(o&&o.mesh){this.V.scene.remove(o.mesh);o.mesh.geometry.dispose();o.mesh.material.map.dispose();o.mesh.material.emissiveMap?.dispose();o.mesh.material.dispose()}this.lots.delete(l)}
   make(t,l,key){const T=THREE,N=l.n*TILE,[bx,by,bn]=lotDrawBox(l,l.x*TILE,(l.y+l.n)*TILE,N);let m;try{m=lotModel(t,l,2)}catch(e){return null}
     const F=m&&m.px&&m.px.F,off=F&&modelOffset(m);if(!off)return null;const [ex,ey]=off,q=bn/m.cell,up=q/Math.cos(WORLD3D.pitch),faces=F.filter(f=>!f.ghost&&f.P&&f.P.length>=3);
-    // (each face's own rectangle of its texels, packed in rows on the lot's sheet)
-    const rects=faces.map(f=>{const loc=f.P.map(P=>{const d=P.map((v,i)=>v-f.O[i]),dt=a=>a[0]*d[0]+a[1]*d[1]+a[2]*d[2];return[dt(f.eu)*f.su+(f.uo||0),dt(f.ev)]}),us=loc.map(t=>t[0]),vs=loc.map(t=>t[1]),
-      u0=Math.floor(Math.min(...us)),v0=Math.floor(Math.min(...vs));return{f,loc,u0,v0,w:Math.max(1,Math.ceil(Math.max(...us))-u0),h:Math.max(1,Math.ceil(Math.max(...vs))-v0)}});
-    const S=Math.min(2048,Math.max(64,1<<Math.ceil(Math.log2(Math.sqrt(rects.reduce((s,r)=>s+(r.w+2)*(r.h+2),0))*1.25+8))));let ax=1,ay=1,row=0;
-    for(const r of rects){if(ax+r.w+2>S){ax=1;ay+=row+2;row=0}row=Math.max(row,r.h);r.ax=ax;r.ay=ay;ax+=r.w+2}
-    const H=Math.min(4096,1<<Math.ceil(Math.log2(ay+row+2))),img=new ImageData(S,H),win=new ImageData(S,H),D=img.data,Wd=win.data;let lit=false;
-    for(const r of rects){if(r.ay+r.h+1>H)continue;for(let j=-1;j<=r.h;j++)for(let i=-1;i<=r.w;i++){const c=PX.faceTexel(m,r.f,r.u0+.5+Math.max(0,Math.min(i,r.w-1)),r.v0+.5+Math.max(0,Math.min(j,r.h-1))),o=((r.ay+j)*S+r.ax+i)*4;
-      D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=255;if(c[3]===254){Wd[o]=255;Wd[o+1]=180;Wd[o+2]=80;lit=true}Wd[o+3]=255}}
-    const pos=[],uv=[],idx=[];
-    for(const r of rects){const f=r.f,first=pos.length/3;
-      f.P.forEach(([x,gs,zz],i)=>{pos.push(bx+(x+ex)*q,(zz+(f.prio||0)*.002)*up,2*(by+(gs+ey)*q));uv.push((r.ax+r.loc[i][0]-r.u0)/S,1-(r.ay+r.loc[i][1]-r.v0)/H);if(i>=2)idx.push(first,first+i-1,first+i)})}
-    const sheet=mkcv(S,H);sheet.getContext('2d').putImageData(img,0,0);let wm=null;if(lit){wm=mkcv(S,H);wm.getContext('2d').putImageData(win,0,0)}
-    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
+    const {geo,sheet,wm}=facesMesh(faces,(f,u,v)=>PX.faceTexel(m,f,u,v),([x,gs,zz],f)=>[bx+(x+ex)*q,(zz+(f.prio||0)*.002)*up,2*(by+(gs+ey)*q)]);
     const mat=this.V.veiled(new T.MeshLambertMaterial({map:this.V.tex(sheet),side:T.DoubleSide,emissiveMap:wm?this.V.tex(wm):null,emissive:wm?0xffe2b0:0,emissiveIntensity:0})),mesh=new T.Mesh(geo,mat);
     mesh.castShadow=mesh.receiveShadow=true;mesh.renderOrder=0;this.V.scene.add(mesh);return{key,mesh}}
   night(a){for(const o of this.lots.values())if(o.mesh&&o.mesh.material.emissiveMap)o.mesh.material.emissiveIntensity=a*WORLD3D.light.glow}
+  // (its ground's lift, as its entry on the map's list stands: World3D figures)
+  lift(l,u){const o=this.lots.get(l);if(o&&o.mesh)o.mesh.position.y=u}
 }
 
 /* What lies flat on the ground, as the 2D map's passes flat and splashes draw it, on one sheet a little wider than the view, laid just
@@ -193,17 +245,19 @@ class Lots3D{
    (drawEnv 0), the ripples and the flyers' shadows (ambientFlat), at the scene's fine px */
 class Flat3D{
   constructor(V){const T=THREE;this.V=V;this.kept=mkcv(64,64);this.cv=mkcv(64,64);this.tex=V.tex(this.cv);
-    this.mesh=new T.Mesh(new T.PlaneGeometry(1,1),V.veiled(new T.MeshBasicMaterial({map:this.tex,transparent:true,depthWrite:false})));
-    this.mesh.rotation.x=-Math.PI/2;this.mesh.renderOrder=1;V.scene.add(this.mesh);this.at=null;this.c=null;this.t=0}
+    this.mesh=new T.Mesh(new T.BufferGeometry(),V.veiled(new T.MeshBasicMaterial({map:this.tex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4})));
+    this.mesh.frustumCulled=false;this.mesh.renderOrder=1;V.scene.add(this.mesh);this.at=null;this.c=null;this.t=0}
   sync(F,M){const cam=F.cam,FL=WORLD3D.flat,now=performance.now(),w=VW+2*M,h=VH+2*M,r=typeof sceneRes==='function'?sceneRes():1,K=this.kept,was=ctx,vw=VW,vh=VH;
     if(!this.at||Math.hypot(cam.x-this.at.x,cam.y-this.at.y)>=FL.move||now-this.t>=FL.ms||K.width!==w||K.height!==h){this.at={x:cam.x,y:cam.y};this.t=now;this.c={x:cam.x-M,y:cam.y-M};
       if(K.width!==w||K.height!==h){K.width=w;K.height=h}const g=K.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.imageSmoothingEnabled=false;
-      ctx=g;VW=w;VH=h;try{drawLand(this.c,'tint');if(MapCam.shows('tracks'))drawTracks(this.c);drawEstates(this.c,F.V)}catch(e){}finally{ctx=was;VW=vw;VH=vh}}
+      ctx=g;VW=w;VH=h;try{drawLand(this.c,'tint');if(MapCam.shows('tracks'))drawTracks(this.c);drawEstates(this.c,F.V)}catch(e){}finally{ctx=was;VW=vw;VH=vh}
+      // (laid on the land as the map draws it)
+      this.mesh.geometry.dispose();this.mesh.geometry=drape(this.c.x,this.c.y,w,h,WORLD3D.step*2,depAt)}
     const c=this.c,W=w*r,H=h*r;if(this.cv.width!==W||this.cv.height!==H){this.cv.width=W;this.cv.height=H;this.tex.dispose()}
     const g=this.cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.imageSmoothingEnabled=false;g.drawImage(K,0,0,W,H);g.setTransform(r,0,0,r,0,0);
     ctx=g;VW=w;VH=h;const life=MapCam.shows('life');
     try{if(typeof viewSeen==='function')viewSeen(c);if(life&&!F.fight)drawSafe(drawEnv,c,F.V,0);drawSafe(terrainEnts,[],c);if(life)drawSafe(ambientFlat,c)}finally{ctx=was;VW=vw;VH=vh}
-    this.tex.needsUpdate=true;this.mesh.scale.set(w,h*2,1);this.mesh.position.set(c.x+w/2,.05,2*c.y+h)}
+    this.tex.needsUpdate=true}
 }
 
 /* The veil: what the 2D map lays over everything it drew, the fog of war (fog.js drawWorldFog) and the night (WorldFrame night: the
@@ -238,28 +292,34 @@ class View3D{
   raw(c){const t=new THREE.Texture(c);t.needsUpdate=true;t.magFilter=t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;t.colorSpace=THREE.NoColorSpace;return t}
   // (a material under the veil: its colour, as it will be shown, times M plus A at the ground point under it (Veil3D))
   veiled(m){const U=this.veilU;m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
-      s.vertexShader='uniform vec4 veilR;varying vec2 vVeil;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvVeil=((modelMatrix*vec4(transformed,1.)).xz*vec2(1.,.5)-veilR.xy)/veilR.zw;');
+      s.vertexShader='uniform vec4 veilR;varying vec2 vVeil;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 vw3=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nvw3=instanceMatrix*vw3;\n#endif\nvw3=modelMatrix*vw3;vVeil=(vec2(vw3.x,vw3.z*.5-vw3.y*'+C3.toFixed(6)+')-veilR.xy)/veilR.zw;');
       s.fragmentShader='uniform sampler2D veilA,veilG;varying vec2 vVeil;\n'+s.fragmentShader.replace('#include <colorspace_fragment>','#include <colorspace_fragment>\n'+VEIL_GLSL)};
     m.customProgramCacheKey=()=>'veil';return m}
   // (pictures stood on their feet: each quad's corners about its anchor in the camera's own plane, so it stands as the 2D picture does,
   //  as deep as its foot; its own small step nearer (position z) for one drawn later on the same foot)
   standMat(tex){const m=new THREE.ShaderMaterial({uniforms:Object.assign({map:{value:tex},light:{value:this.light}},this.veilU),side:THREE.DoubleSide,
-    vertexShader:'attribute vec3 anchor;uniform vec4 veilR;varying vec2 st,vVeil;void main(){vec4 p=modelViewMatrix*vec4(anchor,1.);p.xyz+=position;gl_Position=projectionMatrix*p;st=uv;vVeil=(anchor.xz*vec2(1.,.5)-veilR.xy)/veilR.zw;}',
+    vertexShader:'attribute vec3 anchor;uniform vec4 veilR;varying vec2 st,vVeil;void main(){vec4 p=modelViewMatrix*vec4(anchor,1.);p.xyz+=position;gl_Position=projectionMatrix*p;st=uv;vVeil=(vec2(anchor.x,anchor.z*.5-anchor.y*'+C3.toFixed(6)+')-veilR.xy)/veilR.zw;}',
     fragmentShader:'uniform sampler2D map,veilA,veilG;uniform vec3 light;varying vec2 st,vVeil;void main(){vec4 c=texture2D(map,st);if(c.a<.5)discard;gl_FragColor=vec4(c.rgb*light,1.);\n#include <colorspace_fragment>\n'+VEIL_GLSL+'}'});return m}
   // (the canvas laid where the map's is, at its pixels; the camera on the map's middle, a game px a px of the screen)
   place(){const s=this.cv.style,c=cv.style;if(this.cv.width!==cv.width||this.cv.height!==cv.height)this.r.setSize(cv.width,cv.height,false);
     if(s.width!==c.width||s.height!==c.height||s.transform!==c.transform){s.width=c.width;s.height=c.height;s.transform=c.transform;s.transformOrigin=c.transformOrigin}
     s.left=cv.offsetLeft+'px';s.top=cv.offsetTop+'px';
     const mid=MapCam.mid,C=this.cam,a=2000,cp=Math.cos(this.pitch);C.left=-VW/2;C.right=VW/2;C.top=VH/2;C.bottom=-VH/2;C.updateProjectionMatrix();
-    const fx=mid.x,fz=2*mid.y;C.position.set(fx+Math.sin(this.yaw)*cp*a,Math.sin(this.pitch)*a,fz+Math.cos(this.yaw)*cp*a);C.lookAt(fx,0,fz);
+    // (turned about the point the 2D map shows at its middle: the ground row there, as high as it is drawn)
+    const d=depAt(mid.x,mid.y),fx=mid.x,fy=(d-mid.y)/C3,fz=2*d;C.position.set(fx+Math.sin(this.yaw)*cp*a,fy+Math.sin(this.pitch)*a,fz+Math.cos(this.yaw)*cp*a);C.lookAt(fx,fy,fz);
     C.updateMatrixWorld();const E=new THREE.Matrix4().multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse).elements,hw=VW/2,hh=VH/2;
-    // (where a point of the map (x, y; h up) is on the screen, game px from its corner)
-    this.P=(x,y,h=0)=>{const z=2*y;return[hw*(E[0]*x+E[4]*h+E[8]*z+E[12]+1),hh*(1-(E[1]*x+E[5]*h+E[9]*z+E[13]))]};
+    // (where a point of the 2D map (x, y: as it draws it, lifted) is on the screen, game px from its corner: its ground row, as high
+    //  as it is drawn)
+    this.P=(x,y)=>{const d=depAt(x,y),h=(d-y)/C3,z=2*d;return[hw*(E[0]*x+E[4]*h+E[8]*z+E[12]+1),hh*(1-(E[1]*x+E[5]*h+E[9]*z+E[13]))]};
     const W=WORLD3D.light.way;this.sun.position.set(fx+W[0],W[1],fz+W[2]);this.sun.target.position.set(fx,0,fz);
-    const sc=this.sun.shadow.camera,r=Math.max(VW,VH)*1.4;Object.assign(sc,{left:-r,right:r,top:r,bottom:-r,near:1,far:2000});sc.updateProjectionMatrix()}
+    this.sun.position.y+=fy;this.sun.target.position.y=fy;const sc=this.sun.shadow.camera,r=Math.max(VW,VH)*1.4;Object.assign(sc,{left:-r,right:r,top:r,bottom:-r,near:1,far:2000});sc.updateProjectionMatrix()}
   night(a){const L=WORLD3D.light;this.hemi.intensity=L.hemi-a*L.dusk[0];this.sun.intensity=L.sunI-a*L.dusk[1];this.hemi.color.setRGB(1-a*.72,.95-a*.55,.86-a*.1);this.light.setRGB(1-a*.66,1-a*.58,1-a*.3)}
   // (the map's point under a point of the screen (canvas game px): the camera's ray onto the ground)
-  at(p){const T=THREE,r=new T.Raycaster();r.setFromCamera(new T.Vector2(2*p.x/VW-1,1-2*p.y/VH),this.cam);const o=r.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),new T.Vector3());return o?{x:o.x,y:o.z/2}:{x:MapCam.mid.x,y:MapCam.mid.y}}
+  // (the point of the 2D map under a point of the screen (canvas game px): the camera's ray onto the land (its chunks), else onto level
+  //  ground; given as the 2D map has it, lifted)
+  at(p){const T=THREE,r=new T.Raycaster();r.setFromCamera(new T.Vector2(2*p.x/VW-1,1-2*p.y/VH),this.cam);
+    const hit=r.intersectObjects(this.scene.children.filter(o=>o.userData.ground&&o.visible),false)[0],o=hit?hit.point:r.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),new T.Vector3());
+    return o?{x:o.x,y:o.z/2-o.y*C3}:{x:MapCam.mid.x,y:MapCam.mid.y}}
   render(){this.r.render(this.scene,this.cam)}
 }
 
@@ -282,7 +342,7 @@ const World3D={
     toast(touch?'3D view: twist two fingers to turn the map, slide two fingers up or down to tilt it. Turned back to north, the names show.':'3D view: [ and ] turn the map, ; and \' tilt it, Home faces north (the names show), or drag with the middle button.')},
   // (let go near north at its own pitch: exactly there)
   snap(){const V=this.V,W=WORLD3D;if(V&&Math.abs(V.yaw)<W.snap&&Math.abs(V.pitch-W.pitch)<W.snap){V.yaw=0;V.pitch=W.pitch}},
-  make(){const V=this.V=new View3D();this.tape=new Tape();this.otape=new Tape();this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.flat=new Flat3D(V);this.veil=new Veil3D(V);
+  make(){const V=this.V=new View3D();this.tape=new Tape();this.otape=new Tape();this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.walls=new Walls3D(V);this.flat=new Flat3D(V);this.veil=new Veil3D(V);
     this.still=new Sheet3D(V,'still');this.movers=new Sheet3D(V,'movers')},
   // (turned with [ and ], tilted with ; and '; the middle button dragged turns and tilts; Home faces north again)
   keys(){addEventListener('keydown',e=>{if(!this.live()||/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''))return;const V=this.V,W=WORLD3D;
@@ -303,7 +363,7 @@ const World3D={
     const V=this.V,F=new WorldFrame(),cam=F.cam,M=WORLD3D.margin,x0=cam.x-M,y0=cam.y-M,x1=cam.x+VW+M,y1=cam.y+VH+M;V.place();
     // the painter kept at its work on the view and round it (WorldArt draw onto a pixel), then the ground, the buildings
     {const vw=VW,vh=VH;VW+=2*M;VH+=2*M;try{WorldArt.draw(this.ground.dot,{x:x0,y:y0})}catch(e){}finally{VW=vw;VH=vh}}
-    this.ground.sync(x0,y0,x1,y1);this.lots.sync(x0,y0,x1,y1);
+    this.ground.sync(x0,y0,x1,y1);this.lots.sync(x0,y0,x1,y1);this.walls.sync(x0,y0,x1,y1);
     // everyone (their lights and names queued as they draw), what lies flat and lives on the ground, then the fog and the night over it
     this.figures(F);this.flat.sync(F,M);const a=this.veil.sync(F,M);V.night(0);this.lots.night(a);V.render();
     // the map's own canvas: clear, then what the 2D map draws over its scene, each call where its point is in 3D, then its minimap
@@ -332,11 +392,14 @@ const World3D={
     WorldFlags.begin(cam);EnemyDifficulty.anchors.clear();IndividualHealth.anchors.clear();
     try{F.everyone();estateEnts(ents,cam,F.V);bridgeEnts(ents,cam);for(const e of PEN_ENTS)ents.push(e);PEN_ENTS.length=0}catch(e){console.warn('3D view: entries',e)}
     const list=ents.filter(e=>e.x!=null&&(e.st||e.own||e.top||inSight(e.x,e.y))).sort((a,b)=>a.y-b.y);let n=0;
-    const one=e=>{const sx=e.x-cam.x,sy=e.y-cam.y;t.begin(sx,sy);const laid=e.lot&&this.lots.has(e.lot);
-      if(laid){drawLot=()=>{};drawRotors=()=>{};depthPic=()=>{}}
-      ctx=t.ctx;try{e.f()}catch(x){}finally{ctx=was;if(laid){drawLot=lot;drawRotors=rot;depthPic=dp}}
+    // (each as high as its ground lifts it (liftDraw's lift): its picture stood there, its names and lights queued up by it)
+    const one=e=>{if(e.wp&&this.walls.has(e.wp))return;const sx=e.x-cam.x,sy=e.y-cam.y,lx=e.lx??e.x,ly=e.ly??e.y,L=(e.lift??(e.wall&&typeof TownWall!=='undefined'?TownWall.liftOn(lx,ly):liftAt(lx,ly)))||0;t.begin(sx,sy);const laid=e.lot&&this.lots.has(e.lot);
+      if(laid){drawLot=()=>{};drawRotors=()=>{};depthPic=()=>{};this.lots.lift(e.lot,L/C3)}
+      const lw=LIFT_NOW,nl=LIGHTQ.length,nb=BANNERQ.length;LIFT_NOW=L;
+      ctx=t.ctx;try{e.f()}catch(x){}finally{ctx=was;LIFT_NOW=lw;if(laid){drawLot=lot;drawRotors=rot;depthPic=dp}}
+      if(L){for(let i=nl;i<LIGHTQ.length;i++)LIGHTQ[i].y-=L;for(let i=nb;i<BANNERQ.length;i++)BANNERQ[i].lift=L}
       const b=t.box;if(!b||!t.ops.length)return;b[0]=Math.max(b[0],-K);b[1]=Math.max(b[1],-K);b[2]=Math.min(b[2],K);b[3]=Math.min(b[3],K);if(b[2]<=b[0]||b[3]<=b[1])return;
-      const it={x:e.x,y:e.y,box:b,ops:t.ops,sig:e.x+','+e.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')};(e.st?this.still:this.movers).add(it);n++};
+      const it={x:e.x,y:e.y,lift:L/C3,box:b,ops:t.ops,sig:e.x+','+e.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')};(e.st?this.still:this.movers).add(it);n++};
     try{for(const e of list)if(e.st)one(e);this.nPlace=TXTQ.length;for(const e of list)if(!e.st)one(e)}
     finally{ctx=was;drawLot=lot;drawRotors=rot;depthPic=dp;WorldFlags.collect=false}
     this.still.end();this.movers.end();this.count=n}

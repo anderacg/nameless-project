@@ -397,6 +397,7 @@ const WORLD_ENT={
   nf:'it fades nothing that covers it (ambient life, the fallen)',
   loot:'something to take: its outline shown where it is hidden',
   lot:'a holding\'s building (with town, its holding): the 3D view lays its model in its place (gfx/world3d.js)',
+  wp:'a piece of a holding\'s walls (world/townwalls.js art): the 3D view lays its model in its place (gfx/world3d.js Walls3D)',
   id:'who it is (the thing itself): for a test or a pick to find its entry'};
 class WorldFrame{
   // (at: a window of the map whose scene alone is made, its corner in game px (gfx/farview.js FarChunk): nothing of the frame's own done)
