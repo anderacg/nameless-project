@@ -30,7 +30,10 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,K=t.CASTLE_PLANS,B=()=>t.B,keep=[t.TOWN_
    ok(!!mo&&mo.dry&&mo.width===t.TOWN_WALL.ditch.width&&!mo.fill.length&&D.length>40&&D.every(v=>p.side(v)>0&&by(v)),'a dry ditch round it, a tile out of its bank ('+D.length+' tiles)');
    {const ways=mo?mo.ways:[];ok(ways.length>=1&&ways.every(q=>q.k===mo.width)&&p.gates.every(g=>ways.some(q=>{const v=q.w;return v%MW>=p.ox+(g.x>>1)-1&&v%MW<=p.ox+(g.x+g.w>>1)+1&&(v-v%MW)/MW>=p.oy+(g.y>>1)-1&&(v-v%MW)/MW<=p.oy+(g.y+g.h>>1)+1})),'a bridge across it before each of its gates ('+ways.length+' of '+p.gates.length+')')}
    {const sh=new Set(t.TownWall.of(z).shut),at=t.TownWall.moats().at;ok(D.every(v=>sh.has(v))&&mo.bridge.every(v=>!sh.has(v))&&D.every(v=>at[v]!==1),'on the map its ditch is shut but at its bridges, and no water to the painter')}
-   {const q=t.MoatArt.ditch(p),n=D.length+mo.bridge.length+mo.span.length;ok(q.length===n&&q.every(o=>o.part==='ditch'),'its earth drawn a piece a tile ('+q.length+' of '+n+')')}
+   {const q=t.MoatArt.ditch(p),A=new Set(D.concat(mo.bridge,mo.span)),run=v=>A.has(v-MW)&&A.has(v+MW)||A.has(v-1)&&A.has(v+1),at=new Set(q.map(o=>o.px+','+o.py)),
+     R=[...A].filter(run),miss=R.filter(v=>{const [hx,hy]=p.spot(v);return!at.has(hx*t.TILE+','+hy*t.TILE)}),
+     cut=q.filter(o=>{const d=o.img.getContext('2d').getImageData(0,0,o.img.width,o.img.height).data;for(let i=3;i<d.length;i+=4)if(!d[i])return true;return false}).length;
+    ok(q.every(o=>o.part==='ditch')&&!miss.length&&(!(p.diags||[]).length||cut>=4),'its earth drawn a piece a tile, whole on its runs ('+R.length+'), '+cut+' cut aslant at its '+(p.diags||[]).length+' cut corners (not in steps)')}
    // ---- its court's light: within its walls the land's light damped (a hillfort's court on its rise smeared with dark bands)
    {const C=t.TownWall.courts();let n=0,a=0;for(let y=M.y0+1;y<M.y1;y++)for(let x=M.x0+1;x<M.x1;x++){a++;n+=C[y*MW+x]}
     ok(a>0&&n===a&&D.every(v=>!C[v])&&t.TILE_ATLAS.light.court<1,'its court within its walls, the land\'s light a '+t.TILE_ATLAS.light.court+' share there ('+n+' of '+a+' tiles within its palisade; none of its ditch)')}

@@ -655,12 +655,23 @@ const MoatArt={
      (seen from the south, lit to deep down to its floor), its sides' where it is west or east, its near rim's light where it is
      south; stones on its floor. Its foot two tiles up: before its bank's pieces and its bridges' decks, still in its rows on the
      map (TownWall.art ty). Plan px; SETTLE_ART.moat.ditch) */
-  ditch(L){const M=L.moat,X=SETTLE_ART.moat.ditch,N=2*TILE,at=new Set(M.water.concat(M.bridge,M.span)),out=[],[f0,f1,f2]=X.face,F=X.far,D=X.side;
-    for(const v of at){const [hx,hy]=L.spot(v),x=hx*TILE,y=hy*TILE,n=!at.has(v-MW),s=!at.has(v+MW),w=!at.has(v-1),e=!at.has(v+1),tx=v%MW,ty=(v-tx)/MW;
-      out.push({prop:true,px:x,py:y,y:y-2*N,part:'ditch',img:mkc(N,N,g=>{g.fillStyle=X.floor;g.fillRect(0,0,N,N);g.fillStyle=X.specks[0];for(let i=0;i<N*N;i+=X.specks[1]){const k=(i+Math.floor(hs(tx,ty,i)*X.specks[1]))%(N*N);g.fillRect(k%N,(k/N)|0,1,1)}
-        if(w){g.fillStyle=f0;g.fillRect(0,0,D,N)}if(e){g.fillStyle=f2;g.fillRect(N-D,0,D,N)}
-        if(n){const a=F/3|0;g.fillStyle=f0;g.fillRect(0,0,N,a);g.fillStyle=f1;g.fillRect(0,a,N,a);g.fillStyle=f2;g.fillRect(0,2*a,N,F-2*a);g.fillStyle=X.shade;g.fillRect(0,F,N,3);g.fillStyle=f2;for(let i=2;i<N;i+=7)g.fillRect(i,a+1+(i%3),3,1)}
-        if(s){g.fillStyle=f2;g.fillRect(0,N-3,N,1);g.fillStyle=X.lip;g.fillRect(0,N-2,N,2)}})})}
+  ditch(L){const M=L.moat,X=SETTLE_ART.moat.ditch,T=TILE,N=2*T,at=new Set(M.water.concat(M.bridge,M.span)),out=[],[f0,f1,f2]=X.face,F=X.far,D=X.side,a=F/3|0;
+    /* (a tile on a straight run of it whole; at a turn (a cut corner's steps) only the band its runs lie in out of its wall's outer
+       face (MapPlan#faceOut, aslant at a cut corner), and so too the pockets between its steps (two of their sides on it): its corner
+       runs aslant as its bank does, not in steps (the owner, 2026-12-12: "check some of the diagonal walls missing or incomplete")) */
+    const has=v=>at.has(v),run=v=>has(v-MW)&&has(v+MW)||has(v-1)&&has(v+1),mid=v=>{const [hx,hy]=L.spot(v);return L.faceOut(hx*T+T,hy*T+T)},
+      ds=[...at].filter(run).map(mid).sort((p,q)=>p-q),m=ds.length?ds[ds.length>>1]:T,lo=m-T,hi=m+T,all=new Set(at);
+    for(const v of at)for(const u of [v-MW,v+MW,v-1,v+1])if(!all.has(u)&&[u-MW,u+MW,u-1,u+1].filter(has).length>=2)all.add(u);
+    const mask=new Map(),of=v=>{let k=mask.get(v);if(k)return k;k=new Uint8Array(N*N);const [hx,hy]=L.spot(v),whole=has(v)&&run(v);
+        for(let y=0;y<N;y++)for(let x=0;x<N;x++){const d=whole?0:L.faceOut(hx*T+x+.5,hy*T+y+.5);k[y*N+x]=whole||d>lo&&d<=hi?1:0}mask.set(v,k);return k},
+      dug=(px,py)=>{const v=L.tile(Math.floor(px/T),Math.floor(py/T));if(v<0||!all.has(v))return false;const [hx,hy]=L.spot(v);return of(v)[(py-hy*T)*N+px-hx*T]===1},
+      edge=(px,py,dx,dy,n)=>{for(let j=1;j<=n;j++)if(!dug(px+dx*j,py+dy*j))return j;return 0};
+    for(const v of all){const [hx,hy]=L.spot(v),x=hx*T,y=hy*T,tx=v%MW,ty=(v-tx)/MW,k=of(v);if(!k.some(b=>b))continue;
+      out.push({prop:true,px:x,py:y,y:y-2*N,part:'ditch',img:mkc(N,N,g=>{for(let yy=0;yy<N;yy++)for(let xx=0;xx<N;xx++){if(!k[yy*N+xx])continue;const X0=x+xx,Y0=y+yy;
+        let c=X.floor;const i=yy*N+xx;if(((i+Math.floor(hs(tx,ty,i)*X.specks[1]))%X.specks[1])===0)c=X.specks[0];
+        if(edge(X0,Y0,-1,0,D))c=f0;if(edge(X0,Y0,1,0,D))c=f2;
+        const n=edge(X0,Y0,0,-1,F+3);if(n)c=n>F?X.shade:n<=a?f0:n<=2*a?(n===a+1+(X0%3)&&(X0+5)%7<3?f2:f1):f2;
+        const s=edge(X0,Y0,0,1,3);if(s)c=s<3?X.lip:f2;g.fillStyle=c;g.fillRect(xx,yy,1,1)}})})}
     return out},
   /* (the owner, 2026-12-11: "Can we make moat water a bit blend and cover a bit of wall and tower foundation?") its water up the
      foot of every face it meets, seen from the front: each column whose ground point at a face's foot is the moat's (the map's
