@@ -70,7 +70,7 @@ function occRebuild(){roadsToGates();tracksUp(WM);ROAD_PAINT=null;OCC.fill(0);fo
     LOT[l.id]=l;l.town=t.name;occMark(l,l.id,true);lotN=Math.max(lotN,l.id+1)}occReserve(true);RingRoads.lead();for(const t of TOWNS)if(t.lots)Layout.of(t).tracks(true);tracksDone()}
 const lotOf=(x,y)=>{const id=occAt(x,y);return id>0?LOT[id]:null};
 /* the roads as painted (the owner's play-test 2: "some buildings still on the road"): the tiles within LOT_ROAD px of a road's
-   middle as the art draws it, a byte a tile. A road follows its smoothed line, not its tiles (worldart.js artGenPlan: the points
+   middle as the art draws it, a byte a tile. A road follows its smoothed line, not its tiles (RoadGeometry: the points
    its bands are kept clear round).
    No lot or field stands on one. Made when first asked (the roads led to the gates by then), again for a new world */
 const LOT_ROAD=2;
@@ -79,7 +79,7 @@ function roadPaint(){
   if(ROAD_PAINT)return ROAD_PAINT;const B=ROAD_PAINT=new Uint8Array(MW*MH),r=LOT_ROAD;
   // (a point of the road's middle: the middle of a square the art keeps clear round it)
   const at=(x,y,w,h)=>{const cx=x+(w>>1),cy=y+(h>>1);for(let ty=Math.max(0,Math.floor((cy-r)/TILE));ty<=Math.min(MH-1,Math.floor((cy+r)/TILE));ty++)for(let tx=Math.max(0,Math.floor((cx-r)/TILE));tx<=Math.min(MW-1,Math.floor((cx+r)/TILE));tx++)B[ty*MW+tx]=1};
-  if(typeof artRoadMarks==='function')artRoadMarks(at);
+  new RoadGeometry(false).mark(at);
   for(let i=0;i<MW*MH;i++)if(tiles[i]===T_ROAD)B[i]=1;
   return B}
 
@@ -694,9 +694,7 @@ function tracksDone(){rockFaces();pensGrow();wayRechart();computeLand()}
 function pensGrow(){let hit=null;
   for(const t of TOWNS)for(const l of t.lots||[]){const n=PLOTS_GROW[l.k];if(!n||!l.plots)continue;
     if(l.grow){for(const [x,y] of l.plots.slice(l.plots.length-l.grow))OCC[y*MW+x]=l.id;continue}if(l._grew)continue;l._grew=true;
-    if(!hit){hit=new Uint8Array(MW*MH);if(typeof artGenPlan==='function'){const P={tramples:[]};artGenPlan(P,()=>{});const S=P.segs;
-      for(let k=0;k<S.length;k+=5){const a=S[k],b=S[k+1],c=S[k+2],d=S[k+3],m=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)));
-        for(let s=0;s<=m;s++){const x=a+(c-a)*s/m,y=b+(d-b)*s/m,fx=x%TILE,fy=y%TILE;if(Math.min(fx,fy,TILE-fx,TILE-fy)>=2)hit[Math.floor(y/TILE)*MW+Math.floor(x/TILE)]=1}}}}
+    if(!hit)hit=roadInteriorTiles();
     const f=fieldsFor(t,l,l.k,n,l.plots,hit);if(f.length>l.plots.length){l.grow=f.length-l.plots.length;l.plots=f;occMark(l,l.id)}}}
 // (the tiles under a line through points pts (tiles), 8-connected and thin: as worldplace.js genRoads lays its roads)
 function lineTiles(pts){const T=[];
@@ -708,10 +706,13 @@ function lineTiles(pts){const T=[];
 function lotClear([ax,ay],[bx,by]){const n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)*TILE/2)),e=LOT_ROAD/TILE;
   for(let s=0;s<=n;s++){const x=ax+(bx-ax)*s/n,y=ay+(by-ay)*s/n,tx=Math.floor(x),ty=Math.floor(y),fx=x-tx,fy=y-ty;if(Math.min(fx,fy,1-fx,1-fy)>=e&&occAt(tx,ty)>0)return false}
   return true}
-// (a line [x, y, x, y...] (tiles) with its corners cut twice, Chaikin's way, as gfx/worldart.js artGenPlan paints a road: every leg
-// lotClear)
-function softClear(l){for(let t=0;t<2;t++){const o=[l[0],l[1]];for(let j=2;j<l.length;j+=2){const a=l[j-2],b=l[j-1],c=l[j],d=l[j+1];o.push(a*.75+c*.25,b*.75+d*.25,a*.25+c*.75,b*.25+d*.75)}o.push(l[l.length-2],l[l.length-1]);l=o}
-  for(let j=2;j<l.length;j+=2)if(!lotClear([l[j-2],l[j-1]],[l[j],l[j+1]]))return false;return true}
+function softClear(points) {
+  const line = smoothRoadLine(points, 2);
+  for (let i = 2; i < line.length; i += 2) {
+    if (!lotClear([line[i - 2], line[i - 1]], [line[i], line[i + 1]])) return false;
+  }
+  return true;
+}
 // (a track's line from tile to tile, as the art rounds it (softClear) off every lot and field; else each leg pinned near its ends, 15%
 // in, so its corners are rounded only that much: the Sunreach house a city's track's corner cut across)
 function tight(pts,door){if(softClear([...pts,...door].flat()))return pts;const o=[pts[0]];
@@ -760,16 +761,14 @@ function estTrack(t,l){
   const own=[];lotTiles(l,(x,y)=>own.push(y*MW+x));for(const [x,y] of keptPlots(l))own.push(y*MW+x);const mine=new Set(own);
   for(const o of own)for(const s of [MW,-1,1,-MW]){const i=o+s,q=L(i),[x,y]=xy(i);if(q<0||!free(i))continue;const c=C.side*(Math.abs(x-fx)+Math.abs(y-fy));if(c<D[q]){D[q]=c;H.push(c,i)}}
   let to=-1,best=Infinity;
-  // (never from a way beside or behind the centre, in the yard the art leads a road's end round to the gate (worldart.js gateLead,
-  // GENART.yard): it would be painted round the centre's corners, over the lots there; before it but at its gate, LOT_TRACK.front
-  // tiles dearer: led round to the gate there too, over a house by it once, Sunreach's)
-  const cb=centreBox(t),yd=GENART.yard+.5,besideCentre=i=>{const x=i%MW+.5,y=(i-i%MW)/MW+.5;return x>=cb.x-yd&&x<=cb.x+cb.n+yd&&y>=cb.y-yd&&y<cb.y+cb.n},
+  // Connecting beside the centre would bend the approach through neighbouring lots.
+  const cb=centreBox(t),yd=ROAD_GEOMETRY.yard+.5,besideCentre=i=>{const x=i%MW+.5,y=(i-i%MW)/MW+.5;return x>=cb.x-yd&&x<=cb.x+cb.n+yd&&y>=cb.y-yd&&y<cb.y+cb.n},
     before=i=>{const x=i%MW+.5,y=(i-i%MW)/MW+.5;return x>=cb.x-yd&&x<=cb.x+cb.n+yd&&y>=cb.y+cb.n&&y<=cb.y+cb.n+yd&&i!==(t.ty+1)*MW+t.tx};
   while(H.n&&H.top<best){const d=H.top,i=H.pop(),q=L(i);if(d>D[q])continue;if(way(i)){if(besideCentre(i))continue;const v=d+Math.min(G[q],C.cut)+(before(i)?C.front:0);if(v<best){best=v;to=i}continue}
     for(const [dx,dy] of DIR8){const j=i+dx+dy*MW,r=L(j);if(r<0||!(free(j)||way(j))||!step(i,j))continue;const k=K[j],c=d+(k===T_FOREST?C.wood:k===T_HILL?C.hill:1)*(dx&&dy?1.4142:1);if(c<D[r]){D[r]=c;fr[r]=i;H.push(c,j)}}}
   if(to<0)return null;const P=[];for(let i=to;i>=0;i=fr[L(i)])P.push(i);
   // (its door: on the building where its end is by it; by its field only: at the corner of the field's edge above it, which the
-  // art reads as a door (worldart.js artGenPlan door), else none, its end on its own tile. A door on a field's edge was joined
+  // art reads as a door (RoadGeometry.atDoor), else none, its end on its own tile. A door on a field's edge was joined
   // to the track by it over the field: Bramley's farm, Dunrak's quarry. Below the building but off the middle of its face: at the
   // corner of that tile's edge nearer it, read as a door too: from the edge's middle Aeldown's lumber camp's was joined across its
   // corner to a track passing by)

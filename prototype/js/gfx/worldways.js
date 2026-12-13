@@ -1,12 +1,5 @@
 'use strict';
-/* ---------- the world's ways as the world lab draws them (engine/worldlab.js; the owner, 2026-11-15: "completely rebuild the whole
-   generate engine based on the lab one", "make the lab river several sizes, there can be a big river"): when the world is painted
-   finer (worldterrain.js terrainChunk) its rivers and brooks are curves through their tiles, each as wide as its size
-   (WORLD_WAYS.river: a brook, then rivers one, two and three tiles wide), its water deepest down its middle, a muddy bank beside
-   it, its surface stepping down the land (a fall where it drops); its roads the lab's worn tracks along the plan's lines
-   (worldart.js artGenPlan, P.segs); its bridges the lab's: a deck at the road's width standing over the water, beams under it,
-   piles (a stone bridge's piers and arches) down to the water, rails or parapets along it. The tiles keep the game's rules (a
-   river's tiles are its water to the simulation); only the picture is the lab's. ---------- */
+// Draw waterways and roads from the world plan. All widths here use map pixels unless scaled by WAY_LP.
 
 // (game px a lab px: WORLD_WAYS is in the lab's px, two a game px)
 const WAY_LP=.5;
@@ -15,9 +8,7 @@ const wsm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
    px), its surface's level lv and its depth dp (levels, down the middle); the segments SA (ax, ay, bx, by, ha, hb: game px) and
    each one's first point SP; the roads' segments RA (as SA, from P.segs) with their kind and how far along their line each starts
    (RL), and each one's material (RM: world/roadband.js ROAD_MATS) and how paved it is (RP, 0-1: RoadBand.pave) at its middle; mouth: the river tiles beside the sea or a lake (their water as the shore has it) */
-/* (whether river tile i is drawn as a wide river's water: two tiles wide or more, or one tile wide beside one that is: a stream run
-   along a wide river was drawn as a band of its own beside it, a sliver of land between, as if two rivers (the owner, 2026-12-11:
-   "Recheck weird rivers draw on the map"); now one channel) */
+// Merge adjacent stream tiles into the wide channel to avoid a thin strip of land between them.
 function riverWide(i){const Rv=WM.river,w=Rv[i]&3;if(w>=2)return true;if(!w||tiles[i]!==T_WATER)return false;const x=i%MW,y=(i-x)/MW;
   for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const u=x+a,v=y+b;if(u>=0&&v>=0&&u<MW&&v<MH&&(Rv[v*MW+u]&3)>=2&&tiles[v*MW+u]===T_WATER)return true}return false}
 // A material boundary is a fixed endpoint even when both roads meet at exactly the same pixel.
@@ -33,7 +24,7 @@ function smoothRoadRuns(source, estateFlags, passes) {
     }
     let points = [source[start], source[start + 1]];
     for (let i = start; i < end; i += 5) points.push(source[i + 2], source[i + 3]);
-    points = smoothRoadLine(points, passes);
+    if (points.length > 4) points = smoothRoadLine(points, passes);
     for (let i = 2; i < points.length; i += 2) {
       segments.push(points[i - 2], points[i - 1], points[i], points[i + 1], kind);
       estates.push(estate);
@@ -43,27 +34,9 @@ function smoothRoadRuns(source, estateFlags, passes) {
   return {segments, estates};
 }
 
-function smoothRoadLine(points, passes) {
-  // Chaikin subdivision keeps the first and last points on their junctions.
-  for (let pass = 0; pass < passes && points.length > 4; pass++) {
-    const next = [points[0], points[1]];
-    for (let i = 2; i < points.length; i += 2) {
-      const x = points[i-2], y = points[i-1], x1 = points[i], y1 = points[i+1];
-      next.push(x * .75 + x1 * .25, y * .75 + y1 * .25, x * .25 + x1 * .75, y * .25 + y1 * .75);
-    }
-    next.push(points[points.length - 2], points[points.length - 1]);
-    points = next;
-  }
-  return points;
-}
-
 function waysOf(P){if(P.ways)return P.ways;
   const V=WORLD_WAYS.river,Rv=WM.river,LV=WM.lv||(WM.lv=reliefOf(WM)),N=MW*MH,X=[],Y=[],HW=[],LL=[],DP=[],SP=[],SA=[];
-  // (a curve through pts ([x, y, hw, lv, dp, slack]): its corners cut three times (Chaikin's way, the ends kept; each new point
-  //  keeps its nearer parent's level, so the surface steps where the tiles' did), then wandering off its line by its slack)
-  //  A river's (big) line is simplified first (Douglas-Peucker, within simp of a tile of its tiles' middles), so its tiles' stairs on a
-  //  slant never wiggle it, and it wanders in long, uneven bends (meanderL px, their reach varying along it, some reaches nearly
-  //  straight) (the owner, 2026-11-15: "avoid having so many s curve one after another, make it like natural river")
+  // Smooth the river centreline while retaining its width, depth and elevation.
   const simplify=(pts,eps)=>{const n=pts.length;if(n<3)return pts;const keep=new Uint8Array(n);keep[0]=keep[n-1]=1;const st=[[0,n-1]];
     while(st.length){const [a,b]=st.pop(),ax=pts[a][0],ay=pts[a][1],dx=pts[b][0]-ax,dy=pts[b][1]-ay,l=Math.hypot(dx,dy)||1;let m=-1,md=eps;
       for(let k=a+1;k<b;k++){const d=Math.abs((pts[k][0]-ax)*dy-(pts[k][1]-ay)*dx)/l;if(d>md){md=d;m=k}}if(m>=0){keep[m]=1;st.push([a,m],[m,b])}}
@@ -95,17 +68,14 @@ function waysOf(P){if(P.ways)return P.ways;
   for(let h=0;h<N;h++){if(!isB(h)||fed[h])continue;const pts=[];let i=h,lv=1e9;
     while(i>=0){const b=isB(i),own=Rv[i]&3,[x,y]=mid(i,own&&!sea(i)?own:1),q=Math.max(0,Math.min(1,((F[i]&31)-B)/2)),hw=(V.brook[0]+(V.brook[1]-V.brook[0])*q)*WAY_LP;
       lv=Math.min(lv,LV[i]);pts.push([x,y,b?hw:pts.length?pts[pts.length-1][2]:hw,lv,V.depth[0],8-hw]);if(!b||seen[i])break;seen[i]=1;i=down(i)}
-    // (its spring: a small pool where it rises (the owner: "rework the stream system to make it make more sense"))
+    // Widen the source into a small pool.
     if(pts.length>2){pts[0][2]*=V.spring;pts[1][2]*=(1+V.spring)/2}
     curve(pts,bid++)}
   const mouth=new Uint8Array(N);for(let i=0;i<N;i++){if(!(Rv[i]&3)||sea(i))continue;const x=i%MW,y=(i-x)/MW;
     for(let b=-1;b<=1&&!mouth[i];b++)for(let a=-1;a<=1;a++){const u=x+a,v=y+b;if(u>=0&&v>=0&&u<MW&&v<MH&&sea(v*MW+u)){mouth[i]=1;break}}}
   const RW = WORLD_WAYS.road.hw;
   const {segments: SX, estates: SE} = smoothRoadRuns(P.segs, P.segEst, WORLD_WAYS.road.bend);
-  /* (each bridge along its road, the lab's (a true rectangle): its axis its road's own line across the water, its crossing's (the owner,
-     2026-11-15: "make sure the bridge just align with the road, no need to always diagonal"; it was turned toward the road's way in
-     and out further back), as long as the water plus over each side; the road joined to its two ends by a short piece each. BRG: {c, mx, my (its middle), ux, uy (along it), L (long), hw (half wide), dk (its
-     deck's level), stone}, game px) */
+  // Align each bridge with the crossing before fitting its banks.
   const BRG=[],FO=[],BW=WORLD_WAYS.bridge;
   // (the water as drawn along a line from (x, y) the way (ux, uy), h game px each way: the rivers' bands (SA: nearer a river's line
   //  than its half-width, as the painter has it) and the still water as its corners have it (a lake's, the sea's, a river's mouth:
@@ -122,19 +92,11 @@ function waysOf(P){if(P.ways)return P.ways;
     return s1>=s0?[s0,s1]:null};
   for(const c of WM.crossings){if(c.kind!=='bridge')continue;const ex=((c.i%MW)+.5)*TILE,ey=(((c.i/MW)|0)+.5)*TILE,fx=((c.j%MW)+.5)*TILE,fy=(((c.j/MW)|0)+.5)*TILE,al=Math.hypot(fx-ex,fy-ey)||1,ax=(fx-ex)/al,ay=(fy-ey)/al;
     let ux=ax,uy=ay,L=al-TILE+BW.over*2,diag=false,mx=(ex+fx)/2,my=(ey+fy)/2;const hw=(WORLD_WAYS.road.hw[1]-1)*WAY_LP;
-    /* (where its river runs on a slant (its river's square across within BW.diag radians of the diagonal to its tiles' way), it crosses it square instead, on the
-       slant (the owner, 2026-11-16: "Where is diagonal bridge variation"): its axis the river's own across, turned to the nearest
-       eighth of a turn, the road joined to its ends; those crossing walk its tiles straight, drawn along its deck: bridgeShift. Only one
-       over a river's own water, and only to the diagonal: one over a lake's turned by a stream beside it ran on 5 tiles along the
-       shore, and one turned square to its own way lay across its road, 12 px long) */
+    // Allow a slanted deck where the river crosses the road diagonally.
     if(c.tiles.every(t=>Rv[t]&3)){let bd=1e9,rx=0,ry=0;for(let q=0;q<SA.length;q+=6){const x1=SA[q],y1=SA[q+1],dx=SA[q+2]-x1,dy=SA[q+3]-y1,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((mx-x1)*dx+(my-y1)*dy)/l2)),d=Math.hypot(mx-x1-dx*t,my-y1-dy*t);if(d<bd){bd=d;rx=dx;ry=dy}}
       const rl=Math.hypot(rx,ry);if(bd<TILE*1.5&&rl>0){let nx=-ry/rl,ny=rx/rl;if(nx*ax+ny*ay<0){nx=-nx;ny=-ny}const sn=Math.round(Math.atan2(ny,nx)/(Math.PI/4))*(Math.PI/4),qx=Math.round(Math.cos(sn)*1e6)/1e6,qy=Math.round(Math.sin(sn)*1e6)/1e6,dot=qx*ax+qy*ay;
         if(dot>.5&&dot<.99&&Math.abs(Math.acos(Math.min(1,nx*ax+ny*ay))-Math.PI/4)<BW.diag){ux=qx;uy=qy;L=(al-TILE)*dot+BW.over*2;diag=true}}}
-    /* (as long as its water as drawn, no longer (the owner, 2026-12-05, a stone bridge four times its river's width: "fix the bridge
-       length not to over engineer"): its length was its water's tiles' and over px more each end, but a river is drawn a band
-       narrower than its tiles, wandering in them, so a bridge ran 10 to 20 px over each bank, some 44 px over 23 px of water.
-       Now the water under its line (wetSpan) and over px onto each bank, its middle the water's, least px at least, never longer
-       than it was; the road runs on to its ends; drawn, its ends still run on to dry ground: bridgePic) */
+    // Clip the span to the painted banks.
     {const W=wetSpan(mx,my,ux,uy,al/2);if(W){const l=Math.max(BW.least,W[1]-W[0]+BW.over*2);if(l<L){const m=(W[0]+W[1])/2;mx+=ux*m;my+=uy*m;L=l}}}
     BRG.push({c,mx,my,ux,uy,L,hw,dk:bridgeDeck(c),stone:!!c.stone,diag,ex,ey,fx,fy,al,ax,ay});
     // (its road to its ends and on under it, cut away where water is drawn (bridgeOpen): never a gap in it where its picture is shorter)
@@ -161,15 +123,7 @@ function waysOf(P){if(P.ways)return P.ways;
     const nearB=i=>decks.some(([ax,ay,bx,by])=>Math.min(Math.hypot(px[i]-ax,py[i]-ay),Math.hypot(px[i]-bx,py[i]-by))<2*WORLD_WAYS.bridge.ramp);
     for(let k=k0;k<=k1;k++){RZ[k*2]=z[k-k0];RZ[k*2+1]=z[k-k0+1];RB[k]=nearB(k-k0)||nearB(k-k0+1)?1:0}
     k0=k1+1}
-  /* (a stream under every road it crosses (the owner, 2026-11-15: "There should be no river crossing the road like that"): a brook is
-     painted only, no tile of water, so the roads were laid over it with no crossing; now where a road's line crosses a brook's
-     (not within a river's or a crossing's tiles) the road crosses it: on a track, or over a brook narrower than brook.ford px, at a
-     ford (FO; the owner: "also add a small stony ford", then "No need to be human made stone ford": a natural one, the stream
-     spread shallow over gravel along the road, wet gravel on its banks: worldterrain.js),
-     else on a small bridge along the road (BRG, small: stone), as long as the brook is wide and its banks (brook.span px each side,
-     abut px more each end), its deck at the road's height or clear of the water by brook.clear levels, whichever is higher: the
-     road's band cut away under its open span (bridgeOpen), the water running under it. The roads go round streams where they can
-     (worldplace.js PLACE_ROAD.brook), so there are few) */
+  // A small stream passes underneath the road at a crossing.
   {const BB=WORLD_WAYS.bridge.brook,bmax=V.brook[1]*WAY_LP+.01,nS=SA.length/6,G=new Map(),cs=32,key=(x,y)=>Math.floor(x/cs)*65536+Math.floor(y/cs);
     for(let q=0;q<nS;q++){const o=q*6;if(Math.max(SA[o+4],SA[o+5])>bmax)continue;const x0=Math.min(SA[o],SA[o+2]),x1=Math.max(SA[o],SA[o+2]),y0=Math.min(SA[o+1],SA[o+3]),y1=Math.max(SA[o+1],SA[o+3]);
       for(let gx=Math.floor(x0/cs);gx<=Math.floor(x1/cs);gx++)for(let gy=Math.floor(y0/cs);gy<=Math.floor(y1/cs);gy++){const k=gx*65536+gy;let L=G.get(k);if(!L)G.set(k,L=[]);L.push(q)}}
@@ -181,11 +135,9 @@ function waysOf(P){if(P.ways)return P.ways;
           if(wetT(mx,my)||near(mx,my,BB.apart))continue;const l=Math.sqrt(dx*dx+dy*dy)||1,a=SP[q],hb=SA[p+4]+(SA[p+5]-SA[p+4])*u,wl=riverSurf(LL[a],LL[a+1],u),rz=RZ[k*2]+(RZ[k*2+1]-RZ[k*2])*t;
           const b={c:null,small:true,mx,my,ux:dx/l,uy:dy/l,L:2*(hb+BB.span+WORLD_WAYS.bridge.abut),hw:(RW[RK[k]]-1)*WAY_LP,dk:Math.max(rz,wl+BB.clear),stone:true,hb};
           (RK[k]===0||hb<BB.ford?FO:BRG).push(b)}}}}
-  /* (the roads' dead ends: a segment's end no other segment of a road meets, and no bridge's deck: there the road fades into the land
-     over WORLD_WAYS.road.fade game px (the owner: "at the end of the road should blend completely")) */
+  // Only cap exposed ends of the road.
   const EN=[];{const deg=new Map(),kk=(x,y)=>Math.round(x*2)+','+Math.round(y*2);for(let k=0;k<nR;k++){const o=k*6;for(const e of [0,2]){const q=kk(RA[o+e],RA[o+e+1]);deg.set(q,(deg.get(q)||0)+1)}}
-    // (an end that meets another road at a T, on its line not its corner, or a bridge's end as far as its deck may run on: joined, no fade
-    //  (the owner, 2026-11-18: "Why bridge not connect to the land?": the track off a bridge's end faded out where it met the road))
+    // A T-junction also counts as connected when the endpoint meets the middle of a segment.
     const cs=32,SG=new Map(),gk=(x,y)=>Math.floor(x/cs)*65536+Math.floor(y/cs);for(let k=0;k<nR;k++){const o=k*6;for(let gx=Math.floor(Math.min(RA[o],RA[o+2])/cs);gx<=Math.floor(Math.max(RA[o],RA[o+2])/cs);gx++)for(let gy=Math.floor(Math.min(RA[o+1],RA[o+3])/cs);gy<=Math.floor(Math.max(RA[o+1],RA[o+3])/cs);gy++){const q=gx*65536+gy;let L=SG.get(q);if(!L)SG.set(q,L=[]);L.push(k)}}
     const run=new Int32Array(nR);for(let k=0;k<nR;k++)run[k]=k&&RL[k]>0?run[k-1]:k;
     const meets=(k,x,y)=>{for(let gx=Math.floor((x-8)/cs);gx<=Math.floor((x+8)/cs);gx++)for(let gy=Math.floor((y-8)/cs);gy<=Math.floor((y+8)/cs);gy++)for(const j of SG.get(gx*65536+gy)||[]){if(run[j]===run[k])continue;
@@ -228,30 +180,69 @@ const WAY_COL={pack:[[176,148,104],[168,140,98]],groove:[118,94,66],crown:[[150,
   gravel:[[178,170,154],[150,144,130],[118,112,102]],soil:[96,78,54],sky:[170,196,210],puddle:[118,138,150],
   plank:[[154,112,70],[138,98,60],[166,124,80]],beam:[[92,64,40],[70,48,30]],lit:[204,170,120],stone:[[176,170,156],[150,144,132],[118,114,106]],cap:[206,200,186],
   sett:[[160,154,140],[140,134,122],[176,170,156]],reed:[[120,150,64],[96,124,52],[150,118,72]],foam:[236,244,246]};
-/* a dirt road as it is worn (the lab's roadCol): sd its side of the middle (signed, px), hw its half-width there, t how far along
-   (px), flat (no puddle on a slope), land the ground's colour (its tufts on the crown, the grass creeping in at its verge): two
-   wheel tracks wandering a little, a dark groove down each, the crown between them, loose ground and gravel outside them, puddles
-   puddles in the tracks where it is flat. k: px a lab px. mat: its material (world/roadband.js ROAD_MATS: 0 worn, 1 dirt, 2 gravel,
-   3 stone), pv how paved (0-1, RoadBand.pave; WORLD_WAYS.road.pave): a stone road's setts in rows along it, staggered, mortar
-   between, a kerb of long stones down each side, a sett gone here and there; where the paving gives out (pv under 1) only some of
-   its setts, the way's own ground between; a gravel road's crown and sides strewn with gravel in clumps (WAY_PAVED: 1 when the px
-   is a sett or a kerb, so the land is not laid over it in patches: tileatlas.js) */
-let WAY_PAVED=0;
-function wayRoad(fx,fy,sd,hw,t,flat,land,k,mat=1,pv=0){const RR=WORLD_WAYS.road,C=WAY_COL,a=Math.abs(sd);let c;WAY_PAVED=0;
-  if(pv>0&&mat&&a<hw-.5*k){const PV=RR.pave,SL=PV.sett[0]*k,SW=PV.sett[1]*k,mw=Math.min(.8,SW*.3);
-    if(a>=hw-PV.kerb*k){const KL=SL*2,q=Math.floor(t/KL);if(hs(q,sd>0?1:0,551)<pv){c=tmul(C.stone[1],q&1?.95:1.04);if(t%KL<mw)c=tmul(c,PV.mortar);WAY_PAVED=1;return c}}
-    else{const vv=sd+hw,row=Math.floor(vv/SW),o=(row&1)*SL/2,q=Math.floor((t+o)/SL);
-      if(hs(q,row,552)<pv&&hs(q,row,553)>=PV.gone){c=tmul(C.sett[Math.floor(hs(q,row,554)*2.99)],1-PV.vary/2+PV.vary*hs(q,row,555));if((t+o)%SL<mw||vv%SW<mw)c=tmul(c,PV.mortar);WAY_PAVED=1;return c}}}
-  // (no wheel ruts painted (the owner: "the road should not have that cart tracks, since we also have a cart tracks generated": the
-  //  bands' own tracks, world/tracks.js): its packed crown worn in patches, loose at its sides)
-  if(a<hw*.72){c=C.crown[wnoise2(fx/5,fy/5,523)>.5?0:1];const p=wnoise2(fx/(6*k),fy/(6*k),522);if(p>.6)c=C.pack[p>.72?0:1];if(flat&&wnoise2(fx/4,fy/4,524)>.6)c=tmix(c,land,.6)}
-  else{c=C.loose[Math.floor(wnoise2(fx/3,fy/3,525)*2.99)];if(hs(fx,fy,526)<RR.gravel)c=C.gravel[Math.floor(hs(fx,fy,527)*3)]}
-  if(mat===2&&wnoise2(fx/(2*k),fy/(2*k),556)<RR.pave.grit)c=C.gravel[Math.floor(hs(fx,fy,557)*2.99)];
-  if(flat&&a<hw*.72){const p=wnoise2(fx/14/k,fy/14/k,528)*.6+wnoise2(fx/5/k,fy/5/k,529)*.4;if(p>RR.puddle){c=p-RR.puddle<.02?C.soil:tmix(tmix(C.puddle,C.soil,.4),C.sky,hs(fx>>1,fy,530)<.15?.45:.1)}}
+// Reuse one sample per chunk. Paving blocks the atlas's grass overlay.
+function wayRoad(sample, fx, fy, sd, hw, t, flat, land, k, mat = 1, pv = 0) {
+  const RR = WORLD_WAYS.road,
+    C = WAY_COL,
+    a = Math.abs(sd);
+  let c;
+  sample.paved = 0;
+  if (pv > 0 && mat && a < hw - 0.5 * k) {
+    const PV = RR.pave,
+      SL = PV.sett[0] * k,
+      SW = PV.sett[1] * k,
+      mw = Math.min(0.8, SW * 0.3);
+    if (a >= hw - PV.kerb * k) {
+      const KL = SL * 2,
+        q = Math.floor(t / KL);
+      if (hs(q, sd > 0 ? 1 : 0, 551) < pv) {
+        c = tmul(C.stone[1], q & 1 ? 0.95 : 1.04);
+        if (t % KL < mw) c = tmul(c, PV.mortar);
+        sample.paved = 1;
+        return c;
+      }
+    } else {
+      const vv = sd + hw,
+        row = Math.floor(vv / SW),
+        o = ((row & 1) * SL) / 2,
+        q = Math.floor((t + o) / SL);
+      if (hs(q, row, 552) < pv && hs(q, row, 553) >= PV.gone) {
+        c = tmul(C.sett[Math.floor(hs(q, row, 554) * 2.99)], 1 - PV.vary / 2 + PV.vary * hs(q, row, 555));
+        if ((t + o) % SL < mw || vv % SW < mw) c = tmul(c, PV.mortar);
+        sample.paved = 1;
+        return c;
+      }
+    }
+  }
+  // Moving parties leave their own tracks.
+  if (a < hw * 0.72) {
+    c = C.crown[wnoise2(fx / 5, fy / 5, 523) > 0.5 ? 0 : 1];
+    const p = wnoise2(fx / (6 * k), fy / (6 * k), 522);
+    if (p > 0.6) c = C.pack[p > 0.72 ? 0 : 1];
+    if (flat && wnoise2(fx / 4, fy / 4, 524) > 0.6) c = tmix(c, land, 0.6);
+  } else {
+    c = C.loose[Math.floor(wnoise2(fx / 3, fy / 3, 525) * 2.99)];
+    if (hs(fx, fy, 526) < RR.gravel) c = C.gravel[Math.floor(hs(fx, fy, 527) * 3)];
+  }
+  if (mat === 2 && wnoise2(fx / (2 * k), fy / (2 * k), 556) < RR.pave.grit)
+    c = C.gravel[Math.floor(hs(fx, fy, 557) * 2.99)];
+  if (flat && a < hw * 0.72) {
+    const p = wnoise2(fx / 14 / k, fy / 14 / k, 528) * 0.6 + wnoise2(fx / 5 / k, fy / 5 / k, 529) * 0.4;
+    if (p > RR.puddle) {
+      c =
+        p - RR.puddle < 0.02
+          ? C.soil
+          : tmix(tmix(C.puddle, C.soil, 0.4), C.sky, hs(fx >> 1, fy, 530) < 0.15 ? 0.45 : 0.1);
+    }
+  }
   // (the verge: the grass creeping in, dithered, the trodden soil inside it)
-  const v=Math.abs(sd)-(hw-3.5*k);if(v>0){if(hs(fx,fy,531)<v/(3.5*k)*.9+(wnoise2(fx/3,fy/3,532)-.5)*.5)c=land;else if(v<1.2*k)c=tmix(c,C.soil,.5)}
-  return c}
-
+  const v = Math.abs(sd) - (hw - 3.5 * k);
+  if (v > 0) {
+    if (hs(fx, fy, 531) < (v / (3.5 * k)) * 0.9 + (wnoise2(fx / 3, fy / 3, 532) - 0.5) * 0.5) c = land;
+    else if (v < 1.2 * k) c = tmix(c, C.soil, 0.5);
+  }
+  return c;
+}
 /* a bridge's own picture, the lab's (engine/worldlab.js paint, the bridge: a structure over the land, only its parts drawn; the owner,
    2026-11-15: "Can you confirm me that the bridge is draw over the terrain (separated layer)"): a layer of its own over the land, which
    lies whole under it. A true rectangle along its road (P.ways.bridges), its deck at its level (DL fine px up): planks across it, a

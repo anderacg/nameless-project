@@ -315,7 +315,7 @@ const CropWind={
    heart: a holding's heart (lots.js LOT_HEART) by what it is: how far past its box its worn ground reaches (a share) and how worn
    (0: left grass). wall: a road through a gate of a ring of walls on the map runs straight on the gate's axis, through its
    middle, this far either side of its wall [in, out] (tiles; wallLead) */
-const GENART={heart:{yard:[1.15,.7],market:[1.2,.9],green:[1,0]},wall:[1.5,2.5],wob:1.6,halo:11,sand:2.6,bank:2.4,road:[2.3,3.6],verge:2.8,rblend:[.2,.8],margin:14,yard:.5,gate:.4,notch:[5,8],join:2,worn:[10,4,.32],lead:.9,back:1.6,ramp:9,deck:[5,6],
+const GENART={...ROAD_GEOMETRY,heart:{yard:[1.15,.7],market:[1.2,.9],green:[1,0]},wob:1.6,halo:11,sand:2.6,bank:2.4,verge:2.8,rblend:[.2,.8],margin:14,notch:[5,8],worn:[10,4,.32],
   wood:{n:4,narrow:.15,wander:1.3,sc:13},farm:4,pond:[3.5,9],pgrain:[.2,.06],
   ford:{w:7,width:.4,soft:7,bend:3,bend2:3,rag:[5,2.5,4,2],tint:.7,bed:[.3,.62],peb:.12,ripple:.18,ice:[.7,.6],tw:2.4,run:14,
     bed0:{grass:[188,178,142],frost:[204,214,226],desert:[236,216,164],swamp:[126,116,80]},bed1:{grass:[140,130,104],frost:[158,172,190],desert:[204,178,122],swamp:[90,82,56]},
@@ -347,29 +347,15 @@ function artGenPlan(P,mark,walls){const N=MW*MH,K=P.wk=new Uint8Array(N),Rv=WM.r
   for(let i=0;i<N;i++){const t=tiles[i];K[i]=t===T_WATER?(Rv[i]&3?2:1):t===T_FORD||t===T_ROAD&&Rv[i]&3&&!(Fe[i]&32)?3:t===T_ROAD&&Fe[i]&32?4:0}
   // (a moat's water still water, as a lake's: TownWall.moats)
   if(P.mo)for(let i=0;i<N;i++)if(P.mo.at[i]===1&&!K[i])K[i]=1;
-  const S=[],E=[],seg=(...a)=>{S.push(...a);E.push(0)};
-  // (each line cut at its corners twice, Chaikin's way, its ends kept: a stretch the generator left in steps reads as a gentle bend)
-  const soft=l=>{for(let t=0;t<2;t++){const o=[l[0],l[1]];for(let j=2;j<l.length;j+=2){const a=l[j-2],b=l[j-1],c=l[j],d=l[j+1];o.push(a*.75+c*.25,b*.75+d*.25,a*.25+c*.75,b*.25+d*.75)}o.push(l[l.length-2],l[l.length-1]);l=o}return l};
-  // (the holdings' centres, each with its gate's x; the crossings by their two ends)
-  const boxes=typeof centreBox==='function'?TOWNS.map(t=>Object.assign(centreBox(t),{gx:t.tx})):[],XE=new Map(),ramped=new Set();
-  for(const c of WM.crossings){XE.set(c.i,[c,c.j]);XE.set(c.j,[c,c.i]);for(const q of c.tiles)XE.set(q,[c,-1])}
-  // (the rings of walls' gates the roads are led straight through, when the map's own (walls): wallGates)
-  const GW=walls?wallGates():[];P.gsig=wallSig(GW);
-  const LS=[];for(const r of WM.roads){const k=r.kind==='road'?1:0;for(const l1 of r.line)for(const l0 of cutThrough(l1,boxes)){const l=wallLead(gateLead(l0,boxes),GW);if(l.length>=4)LS.push([soft(straightOn(offDeck(l,XE),XE,k,ramped,seg)),k,r.est?1:0])}}
-  // (an end at a gate or at a bridge's end (a track from a bridge end, worldplace.js: met by the ramp) stays where it is)
-  const mt=v=>Math.abs(v-Math.floor(v)-.5)<.02,brEnd=(x,y)=>{const e=mt(x)&&mt(y)&&XE.get(Math.floor(y)*MW+Math.floor(x));return!!e&&e[1]>=0&&e[0].kind==='bridge'};
-  // (nor a track's end at its work's door, the corner under its lot: it stops there, another's track passing by is not its way.
-  // Bonepit's pasture, its track carried on across its own field)
-  // (or, step 5c on (CASTLE_PLANS.cover roads), on its lot's side: the moved test world's Dustfang port, its track's end joined
-  // across its lot to the road a tile above it)
-  const on=v=>Math.abs(v-Math.round(v))<.02,CV=CASTLE_PLANS.cover,side=CV&&CV.on&&CV.roads,door=(x,y)=>typeof occAt==='function'&&(on(x)&&on(y)?occAt(Math.round(x),Math.round(y)-1)>0:
-    side&&(on(x)?occAt(Math.round(x),Math.floor(y))>0||occAt(Math.round(x)-1,Math.floor(y))>0:on(y)&&(occAt(Math.floor(x),Math.round(y))>0||occAt(Math.floor(x),Math.round(y)-1)>0)));
-  joinEnds(LS,(x,y)=>brEnd(x,y)||door(x,y)||boxes.some(b=>x>=b.x-G.yard&&x<=b.x+b.n+G.yard&&y>=b.y-G.yard&&y<=b.y+b.n+G.yard));for(const [l,k,e] of LS)for(let j=2;j<l.length;j+=2){seg(l[j-2]*TILE,l[j-1]*TILE,l[j]*TILE,l[j+1]*TILE,k);E[E.length-1]=e}
-  for(let k=0;k<S.length;k+=5){const a=S[k],b=S[k+1],c=S[k+2],d=S[k+3],hw=Math.ceil(segW(S[k+4],0)*1.15)+2,n=Math.max(1,Math.ceil(Math.max(Math.abs(c-a),Math.abs(d-b))/3));
-    for(let s=0;s<=n;s++)mark(Math.round(a+(c-a)*s/n)-hw,Math.round(b+(d-b)*s/n)-hw,2*hw+1,2*hw+1)}
-  P.segs=Float32Array.from(S);P.segEst=Uint8Array.from(E);const B=P.box=new Uint8Array(N);
-  // (each segment's material at its middle, world/roadband.js ROAD_MATS: worn, dirt, gravel, stone)
-  P.segMat=Uint8Array.from(E,(e,j)=>{const k=j*5,g=S[k+4];return RoadBand.matOf(g<2?g:(g-2)&1,e,(S[k]+S[k+2])/2,(S[k+1]+S[k+3])/2)});
+  const roads = new RoadGeometry(walls);
+  roads.mark(mark);
+  const {segments: S, boxes} = roads;
+  const B = P.box = new Uint8Array(N);
+  const {segs, est, mat} = roads.pack();
+  P.segs = segs;
+  P.segEst = est;
+  P.segMat = mat;
+  P.gsig = roads.gsig;
   // (the lanes: a road's tile in a wood (GENART.wood.n of its 8 neighbours wood, no water); each tile's segments whose band may
   //  reach it (ST: the start of each tile's in SI), for roadAt)
   const LN=P.lane=new Uint8Array(N);for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++){const i=y*MW+x;if(tiles[i]!==T_ROAD||K[i])continue;let n=0;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if(tiles[i+b*MW+a]===T_FOREST)n++;if(n>=G.wood.n)LN[i]=1}
@@ -391,105 +377,9 @@ function artGenPlan(P,mark,walls){const N=MW*MH,K=P.wk=new Uint8Array(N),Rv=WM.r
 function artRoadNear(P,x,y){const S=P.segs,tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);let b=[0,0,1e9];if(tx<0||ty<0||tx>=MW||ty>=MH)return b;const t=ty*MW+tx;
   for(let p=P.ST[t];p<P.ST[t+1];p++){const k=P.SI[p],a=S[k],c=S[k+1],e=S[k+2],f=S[k+3],vx=e-a,vy=f-c,L=vx*vx+vy*vy,u=L?Math.max(0,Math.min(1,((x-a)*vx+(y-c)*vy)/L)):0,px=a+vx*u,py=c+vy*u,d=Math.hypot(x-px,y-py);if(d<b[2])b=[px,py,d]}
   return b}
-function artRoadMarks(mark){artGenPlan({tramples:[]},mark)}
-// the generated world's roads as drawn, for their speed (world/roadband.js): {segs: artGenPlan's segments, est: 1 for each of an
-// estate's track (WM.roads' est), else 0, mat: each one's material (ROAD_MATS)}
-function artRoadSegs(){const P={tramples:[]};artGenPlan(P,()=>{},true);return{segs:P.segs,est:P.segEst,mat:P.segMat}}
-// (a segment's half width (px) at t (0-1) along it, by its kind k: a track's or a great road's; a ramp's (k 2 + great + 2 if the
-//  bridge is stone) from as wide as the deck is inside at its start to its road's at its end)
-const segW=(k,t)=>{const G=GENART;if(k<2)return G.road[k];const w0=G.deck[(k-2)>>1]-1,w1=G.road[(k-2)&1];return w0+(w1-w0)*t};
-// (a line [x, y, ...] in tiles, its ends led to the gates: an end within a holding's centre or GENART.yard tiles round it is cut
-//  where the line first comes into that yard (from its far end), then led round the yard's corners, the nearer way, to the middle
-//  of the tile below the gate, and up into the gate; as lots.js leads the road tiles round the centre. A line wholly in a yard (a
-//  stretch through the holding) is left out: [])
-const revLine=l=>{const o=[];for(let j=l.length-2;j>=0;j-=2)o.push(l[j],l[j+1]);return o};
-function gateLead(l,boxes){const m=GENART.yard,rev=revLine;
-  const lead=l=>{const n=l.length,ex=l[n-2],ey=l[n-1],b=boxes.find(b=>ex>=b.x-m&&ex<=b.x+b.n+m&&ey>=b.y-m&&ey<=b.y+b.n+m);if(!b||n<4)return l;
-    const x0=b.x-m,y0=b.y-m,x1=b.x+b.n+m,y1=b.y+b.n+m,gx=b.gx;
-    for(let j=2;j<n;j+=2){const ax=l[j-2],ay=l[j-1],dx=l[j]-ax,dy=l[j+1]-ay;let t0=0,t1=1,ok=true;
-      // (Liang and Barsky's clip: where the leg comes into the yard, if it does)
-      for(const [p,q] of [[-dx,ax-x0],[dx,x1-ax],[-dy,ay-y0],[dy,y1-ay]]){if(!p){if(q<0)ok=false;continue}const r=q/p;if(p<0)t0=Math.max(t0,r);else t1=Math.min(t1,r)}
-      if(!ok||t0>t1)continue;if(t0<=0)return l[0]>=x0&&l[0]<=x1&&l[1]>=y0&&l[1]<=y1?[]:l;
-      const cx=ax+dx*t0,cy=ay+dy*t0,o=l.slice(0,j),e=1e-6,add=(x,y)=>{if(Math.abs(o[o.length-2]-x)>.05||Math.abs(o[o.length-1]-y)>.05)o.push(x,y)};add(cx,cy);
-      // (each corner of the yard closely met, half a tile either side of it: the softening rounds it there, never into the centre)
-      if(Math.abs(cy-y1)>e){const sx=Math.abs(cx-x0)<e?x0:Math.abs(cx-x1)<e?x1:cx<gx?x0:x1,sy=Math.abs(cy-y0)<e?y0:cy;if(Math.abs(sx-cx)>.6)add(sx+(cx>sx?.5:-.5),sy);add(sx,sy);if(y1-sy>1)add(sx,sy+.5);if(y1-sy>.6)add(sx,y1-.5);add(sx,y1);add(sx+(gx>sx?.5:-.5),y1)}
-      add(gx,y1);add(gx,b.y+b.n-GENART.gate);return o}
-    return l};
-  const a=lead(l);return a.length?rev(lead(rev(a))):a}
-/* (the gates of the rings of walls on the map (world/mapplan.js MapPlan gates; the owner, 2026-12-07: "make sure ... the gates are
-   connected to road correctly": the painted road crossed the wall aslant or off the gate's middle, up to 10 px, at 57 of 62): each
-   {x, y: its middle, ux, uy: its way out, hw: half its opening (tiles)}; none with the map's walls off. wallSig: their
-   signature, kept on the plan (P.gsig): a ring raised or changed with other gates paints its roads again (world/townwalls.js
-   TownWall.repaint)) */
-const WALL_OUT={N:[0,-1],S:[0,1],W:[-1,0],E:[1,0]};
-function wallGates(){const o=[];if(typeof TownWall==='undefined'||typeof TOWN_WALL==='undefined'||!TOWN_WALL.on)return o;
-  for(const t of TOWNS){const r=TownWall.of(t);if(!r)continue;const p=r.plan;
-    for(const g of p.gates){const [x,y]=p.px(g.x+g.w/2,g.y+g.h/2),[ux,uy]=WALL_OUT[g.side];o.push({x:x/TILE,y:y/TILE,ux,uy,hw:(ux?g.h:g.w)/4})}}
-  return o}
-const wallSig=GW=>GW.map(g=>g.x+','+g.y+','+g.ux+','+g.uy+','+g.hw).join(';');
-// (a line through a gate of GW (wallGates) run straight on its axis through its middle (a wider gate's: the middle of the tile it
-//  crosses), GENART.wall [in, out] tiles either side of the wall: the points it had there put on the axis, half a tile apart, so
-//  the softening bends it only beyond; an end there stays as far along)
-function wallLead(l,GW){const [Li,Lo]=GENART.wall;
-  for(const g of GW){const n=l.length>>1,s=j=>(l[2*j]-g.x)*g.ux+(l[2*j+1]-g.y)*g.uy,c=j=>(l[2*j+1]-g.y)*g.ux-(l[2*j]-g.x)*g.uy;let k=-1,c0=0;
-    for(let j=0;j+1<n;j++){const a=s(j),b=s(j+1);if(a*b>0||a===b)continue;const q=c(j)+(c(j+1)-c(j))*a/(a-b);if(Math.abs(q)<=g.hw+1){k=j;c0=q;break}}
-    if(k<0)continue;const a0=g.hw<=.5?0:Math.max(-g.hw+.5,Math.min(g.hw-.5,Math.round(c0+g.hw-.5)-g.hw+.5)),d=s(k+1)>s(k)?1:-1;
-    const zone=j=>s(j)>-Li&&s(j)<Lo&&Math.abs(c(j)-a0)<Li+Lo;let A=k,B=k+1;while(A>=0&&zone(A))A--;while(B<n&&zone(B))B++;
-    const s0=A>=0?(d>0?-Li:Lo):s(0),s1=B<n?(d>0?Lo:-Li):s(n-1),m=Math.max(1,Math.round(Math.abs(s1-s0)*2)),o=l.slice(0,2*(A+1));
-    for(let i=0;i<=m;i++){const v=s0+(s1-s0)*i/m;o.push(g.x+g.ux*v-g.uy*a0,g.y+g.uy*v+g.ux*a0)}
-    l=o.concat(l.slice(2*B))}
-  return l}
-// (a line passing through a holding's centre and its yard, both its ends outside it (a road laid past a centre of 64 or 128 px,
-//  larger than the tile it was laid to), cut there: each side then ends in the yard and is led to the gate as an end is (gateLead),
-//  as lots.js roadsToGates leads its tiles; never a road through a centre)
-function cutThrough(l,boxes){const m=GENART.yard,E=1e-6,inB=(b,x,y)=>x>=b.x-m-E&&x<=b.x+b.n+m+E&&y>=b.y-m-E&&y<=b.y+b.n+m+E,n=l.length;
-  for(const b of boxes){if(inB(b,l[0],l[1])||inB(b,l[n-2],l[n-1]))continue;const x0=b.x-m,y0=b.y-m,x1=b.x+b.n+m,y1=b.y+b.n+m;
-    for(let j=2;j<n;j+=2){const ax=l[j-2],ay=l[j-1],dx=l[j]-ax,dy=l[j+1]-ay;let t0=0,t1=1,ok=true;
-      for(const [p,q] of [[-dx,ax-x0],[dx,x1-ax],[-dy,ay-y0],[dy,y1-ay]]){if(!p){if(q<0)ok=false;continue}const r=q/p;if(p<0)t0=Math.max(t0,r);else t1=Math.min(t1,r)}
-      if(!ok||t0>t1||t0<=0)continue;
-      // (it comes in on this leg: on along it to where it goes out (this leg or a later one), and the two sides cut there)
-      let k=j,u1=t1;while(k<n&&inB(b,l[k],l[k+1])){k+=2;const bx=l[k-2],by=l[k-1],ex=l[k]-bx,ey=l[k+1]-by;let s1=1;for(const [p,q] of [[ex,x1-bx],[-ex,bx-x0],[ey,y1-by],[-ey,by-y0]])if(p>0)s1=Math.min(s1,q/p);u1=s1}
-      const A=l.slice(0,j).concat([ax+dx*t0,ay+dy*t0]),bx=l[k-2],by=l[k-1],B=[bx+(l[k]-bx)*u1,by+(l[k+1]-by)*u1].concat(l.slice(k));
-      return cutThrough(A,boxes).concat(cutThrough(B,boxes))}}
-  return[l]}
-// (each end of a softened line that stops on another's way (a fork, a junction) carried on to the nearest point of that line as
-//  softened, within GENART.join tiles: the softening moves a line off the point its end was snapped to); not an end at a gate or a
-//  bridge's end (at(x, y))
-function joinEnds(LS,at){const J=GENART.join,bb=LS.map(([l])=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let j=0;j<l.length;j+=2){a=Math.min(a,l[j]);b=Math.min(b,l[j+1]);c=Math.max(c,l[j]);d=Math.max(d,l[j+1])}return[a-J,b-J,c+J,d+J]});
-  LS.forEach(([l],n)=>{for(const e of [0,1]){const px=e?l[l.length-2]:l[0],py=e?l[l.length-1]:l[1];let best=J*J,bx=0,by=0,hit=false;if(at(px,py))continue;
-    LS.forEach(([m],q)=>{const B=bb[q];if(q===n||px<B[0]||py<B[1]||px>B[2]||py>B[3])return;
-      for(let j=2;j<m.length;j+=2){const ax=m[j-2],ay=m[j-1],vx=m[j]-ax,vy=m[j+1]-ay,L=vx*vx+vy*vy,t=L?Math.max(0,Math.min(1,((px-ax)*vx+(py-ay)*vy)/L)):0,x=ax+vx*t,y=ay+vy*t,d=(x-px)*(x-px)+(y-py)*(y-py);
-        if(d<best){best=d;bx=x;by=y;hit=true}}});
-    if(hit&&best>1e-4){if(e)l.push(bx,by);else l.unshift(bx,by)}}})}
-// (a line's end on a crossing's water (a stretch laid from the middle of its deck) moved back to the middle of the crossing's end
-//  tile on the line's side, the points it passes over on the way dropped (that tile's own too: no leg of no length, which
-//  straightOn cannot turn onto the axis); but a road leaving a ford sideways, off its middle onto
-//  the bank, starts where it is, in the shallows)
-function offDeck(l,XE){const at=(x,y)=>Math.floor(y)*MW+Math.floor(x),cen=t=>[t%MW+.5,(t-t%MW)/MW+.5];
-  const fix=l=>{const n=l.length,e=n>=4&&XE.get(at(l[0],l[1]));if(!e||e[1]>=0)return l;const c=e[0],[ix,iy]=cen(c.i),[jx,jy]=cen(c.j),A=(x,y)=>(x-ix)*(jx-ix)+(y-iy)*(jy-iy),a0=A(l[0],l[1]);
-    if(c.kind==='ford'&&Math.abs(A(l[2],l[3])-a0)<.7071*Math.hypot(l[2]-l[0],l[3]-l[1])*Math.hypot(jx-ix,jy-iy))return l;
-    const [ex,ey]=A(l[2],l[3])<a0?[ix,iy]:[jx,jy],ae=A(ex,ey);let q=2;while(q<n-2&&(A(l[q],l[q+1])-a0)*(ae-a0)>0&&Math.abs(A(l[q],l[q+1])-a0)<Math.abs(ae-a0))q+=2;
-    if(q<n&&Math.abs(l[q]-ex)<.02&&Math.abs(l[q+1]-ey)<.02)q+=2;
-    return[ex,ey,...l.slice(q)]};
-  return revLine(fix(revLine(fix(l))))}
-// (a line's crossings met straight: where the line comes to the middle of a crossing's end tile from the land, on its way onto
-//  the crossing (the next point the other end's middle) or ending there, a point is put on the crossing's axis on the land side
-//  (GENART.lead tiles out, at most half the way to that next point, less as the way turns off the axis there; off a bridge, the whole
-//  lead where it turns back, GENART.back tiles, so the turn comes clear of the ramp), so the softened
-//  line runs onto it on its axis; a bridge's deck is met at that end by a ramp of road on its axis, as wide as the deck is inside,
-//  narrowing to the road's width over GENART.ramp px or that straight run (seg, once an end). XE: each crossing end's tile to [the
-//  crossing, its other end's tile], each of its water tiles to [the crossing, -1])
-function straightOn(l,XE,k,ramped,seg){const G=GENART,o=[],n=l.length,mid=v=>Math.abs(v-Math.floor(v)-.5)<.02,at=(x,y)=>Math.floor(y)*MW+Math.floor(x);
-  for(let j=0;j<n;j+=2){const x=l[j],y=l[j+1],e=mid(x)&&mid(y)?XE.get(at(x,y)):null;if(!e||e[1]<0){o.push(x,y);continue}
-    const [c,ot]=e,ox=ot%MW+.5,oy=(ot-ot%MW)/MW+.5,on=q=>q>=0&&q<n&&Math.abs(l[q]-ox)<.02&&Math.abs(l[q+1]-oy)<.02,b=on(j-2),a=on(j+2);
-    if(!b&&!a&&j&&j<n-2){o.push(x,y);continue}
-    const L=Math.hypot(x-ox,y-oy),ux=(x-ox)/L,uy=(y-oy)/L;let d=G.lead;
-    if(j&&!b||j<n-2&&!a){const q=j&&!b?j-2:j+2,dx=l[q]-x,dy=l[q+1]-y,h=Math.hypot(dx,dy);const cs=(dx*ux+dy*uy)/h;const bk=cs<0&&c.kind==='bridge';d=Math.min(bk?G.back:G.lead,.5*h*(bk?1:Math.max(.25,cs)))}
-    if(j&&!b)o.push(x+ux*d,y+uy*d);o.push(x,y);if(j<n-2&&!a)o.push(x+ux*d,y+uy*d);
-    const key=c.i===at(x,y)?'i':'j';if(c.kind!=='bridge'||ramped.has(c[key]))continue;ramped.add(c[key]);
-    const hor=Math.abs(uy)<.5,lo=(hor?x-ox:y-oy)<0,u=lo?Math.floor(hor?x:y)*TILE+TILE-2:Math.floor(hor?x:y)*TILE+2,u1=u+(lo?-1:1)*(Math.max(2,Math.min(G.ramp,d*TILE*.75))+2),m=(hor?y:x)*TILE,g=2+k+(c.stone?2:0);
-    if(hor)seg(u,m,u1,m,g);else seg(m,u,m,u1,g)}
-  return o}
+function artRoadSegs() {
+  return new RoadGeometry(true).pack();
+}
 // is map pixel (x, y) water (1) or land (0): the water's field there over a half. The field: the tiles round it (water 1, land 0, off
 // the map water) read between their middles a quadratic B-spline's way (a straight shore stays on its tiles' edge, a staircase of
 // tiles reads as a slope, a corner as an arc), or bilinearly where that is more (a lone water tile or a quest chain of them keeps its

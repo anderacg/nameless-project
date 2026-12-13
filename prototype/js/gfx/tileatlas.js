@@ -112,6 +112,7 @@ function* taBlur(A,w,h,R,np=2){const B=new Float32Array(Math.max(w,h)),n=2*R+1;
     for(let x=0;x<w;x++){let s=0;for(let q=-R;q<=R;q++)s+=A[Math.max(0,Math.min(h-1,q))*w+x];for(let y=0;y<h;y++){B[y]=s/n;s+=A[Math.min(h-1,y+R+1)*w+x]-A[Math.max(0,y-R)*w+x]}for(let y=0;y<h;y++)A[y*w+x]=B[y]}yield}}
 // the chunk X, Y, w x h (game px) painted r times finer into rec.fcv, from the atlas: tileChunk's inputs and records
 function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
+  const roadSample = {paved: 0};
   const t0=performance.now(),TA=TILE_ATLAS,TT=TA.terrace,TW=TA.water,A=ATLAS,S=A.S,V=A.V,T=WORLD_TERRAIN,WY=waysOf(P),WV=WORLD_WAYS,PAL=terrainPal(),k2=r/2,TS=16,R2=TS*r,W2=w*r,H2=h*r,HE2=HE*r,
     Fr=Math.round(TT.face*r/2),PS=TILES.P,PM=PS-1,NT=TILES.noise(),NN=TILES.N,NM=NN-1;
   const CS=yield* tgCorners(P,X,Y,w,HE,r),{A0,B0,CA,NC,CE,CW,CK,CP,CM}=CS;
@@ -282,7 +283,7 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
         const hv=hwR*(1+WV.road.vary*(wnoise2(along/(30*k2),.5,534)-.5)*2)*(.35+.65*fe),sd=ds+hwR;
         if(ds+hwR-hv-(wnoise2(ax/(13*k2),ay/(13*k2),533)-.5)*2*edgeF<0){
           const t=TILES.get(ci,gk&31),b=O[o+3]/255,lc=[O[o]*b+t[to]*(1-b),O[o+1]*b+t[to+1]*(1-b),O[o+2]*b+t[to+2]*(1-b)];
-          let rc=tmix(wayRoad(ax,ay,sd,hv,along,flatAt(ax/r,ay/r),lc,k2,WY.RM[sg],WY.RP[sg]),lc,BM.mix[ci]);if(!WAY_PAVED&&wnoise2(ax/(9*k2),ay/(9*k2),538)>BM.patch[ci])rc=tmix(rc,lc,.75);
+          let rc=tmix(wayRoad(roadSample,ax,ay,sd,hv,along,flatAt(ax/r,ay/r),lc,k2,WY.RM[sg],WY.RP[sg]),lc,BM.mix[ci]);if(!roadSample.paved&&wnoise2(ax/(9*k2),ay/(9*k2),538)>BM.patch[ci])rc=tmix(rc,lc,.75);
           if(under&&WY.RM[sg]<BB.paved){wcol(ci,true,BB.wade[1],to,false);rc=tmix(rc,cl,BB.wade[0])}
           if(fe>=1||hs(ax,ay,539)<=fe*1.15){if(fe<1)rc=tmix(lc,rc,.35+.65*fe);O[o]=rc[0];O[o+1]=rc[1];O[o+2]=rc[2];O[o+3]=255}}}}}}
     if(!(j&3))yield}

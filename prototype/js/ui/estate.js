@@ -89,7 +89,7 @@ function estateDeedList(t,k){const E=ESTATES[k],lv=bldLv(t,k);
 function estateAsk(t,k,which){const d=estateDeedList(t,k).find(x=>x.arg===which);if(!d||d.why)return showEstate();
   railConfirm({title:d.label+' the '+ESTATES[k].n.toLowerCase()+'?',sub:ESTATES[k].n+' of '+t.name,text:d.tip,facts:d.facts,confirm:[d.go[0],d.go[1]??null,d.label],back:['es-tab','home','Back']})}
 const mt0=(t,mats)=>{const l=matsLacking(t,mats);return 'needs '+matsText(mats)+(l.length?' (short: '+l.join(', ')+')':'')};
-// your own estate's building buttons (estateRow: fief-build, fief-demolish), as in your Fief (siege.js fiefAct); placing a new one
+// your own estate's building buttons (estateRow: fief-build, fief-demolish), as in your Fief (fief.js fiefAct); placing a new one
 // goes out to the map
 function estateFief(a,arg){
   if(!a.startsWith('fief-'))return false;const t=townBy(G.est.town);if(!t)return true;fiefAct(a,arg,t);if(G.place){G.est=null;return true}
