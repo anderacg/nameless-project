@@ -467,8 +467,12 @@ const Steps={
   // (a stay under way: its quest's id, the seconds you have been there; runtime only, a load starts it over. Game seconds, a real second
   // each at x1 and three at x3 (core/time.js Time.game), not the map's own, which the road is handed (world/road.js updateRoad: it
   // ran 0.41 of a real second a second at x1, 8 s taking 19); the owner, 2026-12-05: "the game count down second is not exactly 1
-  // second", "make the x1 game speed scale to 1 sec", "i still feels the 1 secs is not exactly 1 sec")
+  // second", "make the x1 game speed scale to 1 sec", "i still feels the 1 secs is not exactly 1 sec"). It counts once you stand
+  // there, not on the way in (the owner, 2026-12-13: "the timer is quicker than 8 secs": it began 39 px out, half of it spent walking
+  // to the mark); walking inside the area holds it, leaving starts it over
   held:new Map(),
+  // (your band standing: no way to walk, nothing it chases or follows)
+  still(){return P.tx==null&&!G.chase&&!G.follow},
   frame(d=0){
     if(G.mode!=='world')return false;
     if(QuestChain.showWaiting())return true;
@@ -476,13 +480,14 @@ const Steps={
       const Q=Quest.as(q);
       if(!Q.reaches)continue;
       if(!Q.near()){this.held.delete(Q.id);continue}
-      if(Q.stay>0){const s=(this.held.get(Q.id)||0)+d;if(s<Q.stay){this.held.set(Q.id,s);continue}this.held.delete(Q.id)}
+      if(Q.stay>0){if(!this.still())continue;const s=(this.held.get(Q.id)||0)+d;if(s<Q.stay){this.held.set(Q.id,s);continue}this.held.delete(Q.id)}
       Q.reached();
       return true;
     }
     return false;
   },
-  // (the stay under way, for its timer over you (ui/speech.js): {text, share, left}; null: none)
-  timer(){for(const [id,s] of this.held){const Q=P.quests.find(q=>q.id===id);if(Q?.stay)return {text:Q.doing,share:clamp(s/Q.stay,0,1),left:Math.max(0,Q.stay-s)}}return null},
+  // (the stay under way, for its timer over you (ui/speech.js): {text, share, left}; null: none. left: the real seconds still to wait
+  // at the speed set, so each second shown lasts a real one at any speed (the owner, 2026-12-13))
+  timer(){for(const [id,s] of this.held){const Q=P.quests.find(q=>q.id===id);if(Q?.stay)return {text:Q.doing,share:clamp(s/Q.stay,0,1),left:Math.max(0,Q.stay-s)/Math.max(1,G.speed)}}return null},
 };
 onWorld(()=>Steps.held.clear());

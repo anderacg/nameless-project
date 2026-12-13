@@ -203,12 +203,13 @@ const EXPECT_CULTURE={
   'cluster:pasture':'5350cce8','cluster:brewery':'933dd66c','cluster:granary':'372b8e42','cluster:workshop':'f4f979c7',
   'cluster:quarter':'7e6ad9e0','cluster:camp':'0a795700','cluster:hideout':'813569bb','cluster:travelers':'f2b69da6','cluster:townhall':'6b6c207d','cluster:fort':'6e2c9760',
   'cluster:banditlook':'49d5820f','cluster:banditpen':'0dadba8d','cluster:banditcage':'268480bb','cluster:banditgate':'dff2f67f','cluster:banditstash':'f8bbbc69'},
- // sylvan (build-sylvan.js)
+ // sylvan (build-sylvan.js). 2026-12-13, elfhall and village re-recorded: no hedge in the desert (the owner: "Dont let them spawn
+ // in desert"), the elfhall's desert houses a palm or a lantern beside them, the fortified village's desert ring a low adobe wall
  sylvan:{camp_ridge:'33ecb29d', camp_bell:'169a1df0', camp_tepee:'887a33e5', camp_yurt:'1b7c86ec', camp_pavilion:'cd5cba74', camp_leanto:'595cb8fe', camp_pup:'3e3a9f44',camp_marquee:'6687eef9',camp_porch:'ce3e6cf3',camp_hut:'d2c5c6b6', camp_barrels:'a804359b', camp_crates:'85141062', camp_sacks:'217f04be', camp_logs:'0e29ad8d', camp_wagon:'a42cfea4', camp_cart:'90949d03', camp_stall:'ac07a929', camp_shrine:'f5581232', camp_rack:'e320f251', camp_mound:'642316fc',cottage:'6805b708',townhouse:'c6fee01e',fisherhut:'d4767664',chapel:'f19d66ba',stall:'429679a2',tower:'78c5a9d5',
   longhouse:'6dc4b27e',tavern:'2f69d7b9',smithy:'0736e355',church:'8ce25b2a',barn:'437ba212',granary:'09f49bcb',windmill:'0c5cd19a',
-  watermill:'c6c8094e',warehouse:'ead8c106',gatehouse:'32cddb31',treehouse:'86cd7d89',elfhall:'4315d04f',spire:'67c33428',
+  watermill:'c6c8094e',warehouse:'ead8c106',gatehouse:'32cddb31',treehouse:'86cd7d89',elfhall:'fd0fe305',spire:'67c33428',
   keep:'9aa83b72',citadel:'4a579d85',well:'ce07d8d3',firepit:'0a002a6b',tent:'a176abf9',wagon:'cfc60c62',minehead:'5cbebaa9',lumbershed:'e4135103',
-  crane:'6f0cd7ef',village:'aacf1397',signpost:'12fffc9c',cart:'f691810a',haystack:'bbb4b782',woodpile:'3906219e',fence:'f1fa5cce',
+  crane:'6f0cd7ef',village:'c936e1e1',signpost:'12fffc9c',cart:'f691810a',haystack:'bbb4b782',woodpile:'3906219e',fence:'f1fa5cce',
   crates:'b74cafea',barrels:'24824d32',ruins:'7696af79',shrine:'b231e913',cave:'14ac40a6',crypt:'3e2b8840','cluster:row':'da41b5cf',
   'cluster:yard':'926889c7','cluster:farmstead':'c4bcc355','cluster:smithy':'5663e7d9','cluster:inn':'9c906ceb',
   'cluster:chapel':'555d9ebd','cluster:market':'f5f9a19c','cluster:mill':'5c33cf08','cluster:lumber':'0b18098a',
@@ -374,6 +375,12 @@ try{
    byC[c]=g;info('culture '+c+': '+Object.keys(g).map(k=>k+':'+g[k]).join(' '))}
   const cd=[];for(const c in byC){for(const k in byC[c])if(EXPECT_CULTURE[c][k]!==byC[c][k])cd.push(c+' '+k);for(const k in EXPECT_CULTURE[c])if(!byC[c][k])cd.push(c+' '+k+' (gone)')}
   ok(!cd.length,'each culture\'s types and clusters look as recorded in its own block ('+Object.keys(byC).join(', ')+')'+(cd.length?': changed or new '+cd.slice(0,12).join(', ')+(cd.length>12?' …':''):''))}
+ // (the owner, 2026-12-13: "Dont let them spawn in desert": no hedge in the desert, neither the clipped bushes (canopy, r 1.5, rough
+ // .6) nor the elves' green ring round a fortified village; on grass they still grow)
+ {const hedge=s=>s.parts.filter(p=>p.wall==='canopy'&&(p.round?p.r===1.5&&p.rough===.6:/(^|\.)(h[NWE]|hS[01])$/.test(p.name))).length,n={grass:0,desert:0};
+  for(const env of ['grass','desert'])for(const culture of ['vale','sylvan'])for(const type of ['cottage','townhouse','elfhall','village'])for(let seed=1;seed<=12;seed++)
+   n[env]+=hedge(PX.buildingModelSpec({type,culture,seed,fort:1,...(env==='desert'?{env}:{})}));
+  ok(n.desert===0&&n.grass>0,'no hedge grows in the desert ('+n.desert+' hedge parts there, '+n.grass+' on grass)')}
  // the cost: a big holding's first view (every type in its facings and every cluster in its 4, made afresh)
  {PX.modelCacheClear();const t1=performance.now();let k=0;for(const type of all)for(const yaw of yaws(type)){PX.buildingModel({type,people:'human',seed:9,yaw,fort:2});k++}
   for(const kind of PX.CLUSTER_MODELS)for(const yaw of PX.MODEL_YAWS){PX.clusterModel({kind,people:'human',seed:9,yaw});k++}const t=performance.now()-t1;

@@ -82,7 +82,7 @@
     if(k==='porch'){Q.box('pc',[c+du-5,c+du+5],[v,v+3.5],[0,1.5],'plank',{top:true});Q.prop('woodpile',[c+(du>0?-a+4:a-4),v+2.5],0,1.4);return}
     if(k==='nets'){Q.prop('nets',[c+(du>0?-a+4:a-4),v+3],0,1.6);Q.prop('barrel',[c+(du>0?-a+9:a-9),v+2.5],0,1.4);return}
     if(k==='terrace')for(const [n,u0,u1] of [['t0',-a-1,du-3],['t1',du+3,a+1]]){if(u1-u0>2)Q.box(n,[c+u0,c+u1],[f-1,f+.5],[0,2],'stone',{top:true,topMat:'moss'})}
-    else if(on&&D.L.hedges&&D.d.chance(BD.dress.hedge)){const k0=Q.parts.length;if(du-3>-a)DK.hedge(Q,'hg',[[c-a,f],[c+du-3,f]],o.seed);if(du+3<a)DK.hedge(Q,'hh',[[c+du+3,f],[c+a,f]],o.seed+5);
+    else if(on&&D.L.hedges&&D.d.chance(BD.dress.hedge)&&D.green){const k0=Q.parts.length;if(du-3>-a)DK.hedge(Q,'hg',[[c-a,f],[c+du-3,f]],o.seed);if(du+3<a)DK.hedge(Q,'hh',[[c+du+3,f],[c+a,f]],o.seed+5);
       DK.free(Q,k0,'hg');Q.fence([[c-a,f],[c+a,f]],[[c+du-3,c+du+3,0]],4,'plank');Q.parts[Q.parts.length-1].stand=true}// (the fence it took the place of, for the fit)
     else Q.fence([[c-a,f],[c+a,f]],[[c+du-3,c+du+3,0]],4,'plank');
     for(const [u0,u1] of [[-a+1,du-4],[du+4,a-1]])if(u1-u0>=3)Q.bed([c+u0,c+u1],[v+1.5,f-1],bm)}

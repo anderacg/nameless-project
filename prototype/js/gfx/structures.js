@@ -188,7 +188,7 @@ function lotDress(t){
       if(!P&&l.n>1){const m=lotQuiet(t,l),dt=m.door?l.x+Math.floor(m.door.x*l.n/m.cell):-1;for(let x=l.x;x<l.x+l.n;x++)if(!P&&m.door&&x!==dt&&free(x,fy+1))P=at('garden',x,fy+1,1,1)}// (before it, clear of its door)
       for(const x of sides)if(!P&&free(x,fy))P=at('bench',x,fy,1,1,x>l.x?1:-1)}
     if(!P)continue;for(let y=P.y;y<P.y+P.h;y++)for(let x=P.x;x<P.x+P.w;x++)taken.add(y*MW+x);
-    if(art)P.snow=climAt(P.x*TILE+8,P.y*TILE+8)==='frost';
+    if(art)P.snow=climAt(P.x*TILE+8,P.y*TILE+8)==='frost';P.dry=climAt(P.x*TILE+8,P.y*TILE+8)==='desert';// (dry: no hedge, the owner, 2026-12-13)
     list.push(Object.assign(P,{x:P.x*TILE,y:P.y*TILE,w:P.w*TILE,h:P.h*TILE,cv:art?dressArt(art,P,h,rank):dressPic(P,h,rank),lot:l.id}))}
   return list}
 // (a lot's model, its yaw as it was: lotSpec settles a lot's yaw (saved) when first drawn, never for the dressing's sake)
@@ -206,7 +206,7 @@ function dressPic(P,h,rank){const L=LOT_DRESS,z=L.z,W=P.w*TILE*z,H=P.h*TILE*z;re
     const bx=P.s>0?2:W-16;sh(bx,H-8,14,2);f(L.wood[2],bx+1,H-10,2,3);f(L.wood[2],bx+11,H-10,2,3);f(L.wood[0],bx,H-12,14,2);f(L.wood[1],bx,H-10,14,1);
     if(h(4,1)<L.tub){const tx=P.s>0?W-10:3;f(L.tub,tx,H-12,7,5);f(L.crop[0],tx,H-15,7,3);for(let i=0;i<4;i++)f(L.bloom[Math.floor(h(5,i)*5)],tx+1+i*2-(i>1?1:0),H-16+(i%2),1,1)}return}
   // a garden plot: soil in rows of crops or flowers, round it a rail fence with a gate, or a clipped hedge
-  const x0=3,x1=W-4,y0=6,y1=H-4,fl=h(6,1)<L.flower[rank],hg=h(7,1)<L.hedge;f(L.soil[1],x0,y0,x1-x0+1,y1-y0+1);
+  const x0=3,x1=W-4,y0=6,y1=H-4,fl=h(6,1)<L.flower[rank],hg=!P.dry&&h(7,1)<L.hedge;f(L.soil[1],x0,y0,x1-x0+1,y1-y0+1);
   for(let y=y0+2,r=0;y<y1-1;y+=4,r++){const bloom=fl&&r%2===0;f(L.soil[0],x0+1,y+2,x1-x0-1,1);for(let x=x0+2;x<x1-1;x++){const q=h(x,y);if(q<.15)continue;f(L.crop[q<.5?0:1],x,y,1,2);
     if(bloom&&q>.55)f(L.bloom[Math.floor(h(r,8)*5+(q>.85?1:0))%5],x,y,1,1);else if(!bloom&&q>.8)f(L.crop[1],x,y-1,1,1)}}
   if(hg){const c=L.hedge;for(const [a,b,w,hh] of [[x0-2,y0-3,x1-x0+5,4],[x0-2,y0,3,y1-y0+3],[x1,y0,3,y1-y0+3]]){f(c[0],a,b,w,hh);f(c[1],a,b,w,hh-1);for(let i=0;i<w;i++)if(h(a+i,b+9)<.5)f(c[2],a+i,b,1,1);sh(a,b+hh,w,1)}
@@ -278,7 +278,7 @@ const DRESS_ART={
     garden(f,sh,W,H,P,h,rank,C){const x0=4,x1=W-5,y0=7,y1=H-5;
       const bush=(a,b,r)=>{f(C.leaf[0],a,b+1,r,r);f(C.leaf[1],a,b,r,r-1);f(C.leaf[2],a+1,b,r-2,r-2);f(C.leaf[3],a+1,b,1,1);sh(a,b+r+1,r,1)},
         lamp=(a,b)=>{sh(a,b+12,4,1);f(C.bark[1],a+1,b+3,2,9);f(C.moon[2],a,b,4,4);f(C.moon[1],a,b,3,3);f(C.moon[0],a+1,b+1,1,1);f(C.gold,a,b-1,4,1)};
-      if(h(7,1)<LOT_DRESS.hedge){f(C.soil[1],x0,y1-10,x1-x0,9);for(let x=x0+1;x<x1-1;x+=2)if(h(x,3)>.2){f(C.leaf[2],x,y1-8+(x%3),1,2);if(h(x,4)<.3)f(C.bloom[0],x,y1-9+(x%3),1,1)}
+      if(P.dry||h(7,1)<LOT_DRESS.hedge){f(C.soil[1],x0,y1-10,x1-x0,9);for(let x=x0+1;x<x1-1;x+=2)if(h(x,3)>.2){f(C.leaf[2],x,y1-8+(x%3),1,2);if(h(x,4)<.3)f(C.bloom[0],x,y1-9+(x%3),1,1)}
         const tx=(x0+x1)>>1,ty=H>40?y0+12:y0-2;sh(tx-6,ty+20,14,2);f(C.bark[2],tx,ty+9,3,11);f(C.bark[1],tx,ty+9,1,11);
         for(const [a,b,r] of [[-7,2,9],[0,0,9],[-4,-4,9],[-2,5,8]]){f(C.leaf[1],tx+a,ty+b,r,r);f(C.leaf[2],tx+a+1,ty+b,r-3,r-3)}for(let i=0;i<6;i++)f(C.leaf[3],tx-5+Math.floor(h(i,5)*12),ty-3+Math.floor(h(i,6)*9),1,1);
         if(rank)for(let i=0;i<3;i++)f(C.fruit[i],tx-4+i*4,ty+4+(i%2)*3,1,1);lamp(P.s>0?x1-3:x0-1,y1-14);return}

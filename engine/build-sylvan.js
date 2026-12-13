@@ -81,11 +81,12 @@
   // (the kit's say on a house (h: its plan {u, v, D}, its stair to the front), from its look: its wing, a lesser pod on the ground at
   // its side s (wing; a cross-gable's chance); on its side t (none where the wing is) a young living tree on a mossed ring, or a living
   // hedge along it and a lantern (a hedge's chance, and where the tree would leave the cell); flower planters either side of its
-  // stair (a porch's); free but the wing; all within 14 px of its middle, so a cluster's piece keeps to its cluster)
+  // stair (a porch's); free but the wing; all within 14 px of its middle, so a cluster's piece keeps to its cluster). No hedge in the
+  // desert (D.green): the tree there, a palm (CROWN), or where it would leave the cell the lantern alone
   function sdress(Q,o,h,s,dw,wing,t){const D=h.D,w=h.u[1]-h.u[0],cu=(h.u[0]+h.u[1])/2;if(!D.on)return;let side=t;
     if(wing&&!o.stilts&&D.may('gable')){pod(Q,o,{n:'xw',c:[cu+s*(w/2+1),(h.v[0]+h.v[1])/2-1],w:7,d:9,z:10,ax:'u',R:4,sweep:1,dw,door:false,wins:[.5],lamp:false,curl:false});if(side===s)side=0}
     const k0=Q.parts.length,e=cu+side*(w/2+4);
-    if(side&&Math.abs(e)<=12.5){if(Math.abs(e)>11.5||D.d.chance(BD.dress.hedge)){DK.hedge(Q,'kh',[[e,h.v[0]+1],[e,h.v[1]-1]],(o.seed|0)+7);lantern(Q,o,'kl',[e,h.v[1]+2],6)}
+    if(side&&Math.abs(e)<=12.5){const edge=Math.abs(e)>11.5;if((edge||D.d.chance(BD.dress.hedge))&&(D.green||edge)){if(D.green)DK.hedge(Q,'kh',[[e,h.v[0]+1],[e,h.v[1]-1]],(o.seed|0)+7);lantern(Q,o,'kl',[e,h.v[1]+2],6)}
       else{Q.round('kr',[e,h.v[1]-3],1.8,[0,1],'bark',{form:'lid',mat:'moss'});tree(Q,o,'kt',[e,h.v[1]-3],.9,9,11,8)}}
     if(D.may('porch'))for(const a of [-1,1])Q.box('kp'+a,[cu+a*6.5-1.5,cu+a*6.5+1.5],[h.v[1]+1.5,h.v[1]+3.5],[0,2],'bark',{top:true,topMat:'flower'});
     DK.free(Q,k0,'ks')}
@@ -336,9 +337,10 @@
         for(const s of [-1,1]){Q.round('t'+s,[s*16,0],7,[0,26],K.wood,{form:'cone',leaf:true,rise:12,mat:o.roofMat},{dw});curl(Q,'fn'+s,s*16,0,37,1,'gold');Q.dec('t'+s+'.S','WinLeaf',.5,19);Q.dec('t'+s+'.S','Banner',.5,8);
           Q.box('w'+s,s<0?[-30,-23]:[23,30],[-4,4],[0,16],st,{top:true,topMat:'moss'})}Q.marks.gate=[0,6,0]},
       // a village's centre (straight on): the hall and green as every culture's (look.village: the Court's hall of pale living wood),
-      // moon lanterns by the path; fortified, a hedge of living green round it all, its gate between two lantern posts
+      // moon lanterns by the path; fortified, a hedge of living green round it all (in the desert a low wall of sun-baked adobe), its
+      // gate between two lantern posts
       village(Q,o,base){const f=(o.fort|0)>0;base(Q,Object.assign({},o,{fort:0}));tint(Q,{timber:'bark'});for(const s of [-1,1])lantern(Q,o,'lp'+s,[s*5,20],6);
-        if(f){const e=29,b=27;for(const [n,u,v] of [['hN',[-e,e],[-b-3,-b]],['hW',[-e,-e+3],[-b-3,b]],['hE',[e-3,e],[-b-3,b]],['hS0',[-e,-6],[b-3,b]],['hS1',[6,e],[b-3,b]]])Q.box(n,u,v,[0,6],'canopy',{top:true});
+        if(f){const e=29,b=27;for(const [n,u,v] of [['hN',[-e,e],[-b-3,-b]],['hW',[-e,-e+3],[-b-3,b]],['hE',[e-3,e],[-b-3,b]],['hS0',[-e,-6],[b-3,b]],['hS1',[6,e],[b-3,b]]])Q.box(n,u,v,o.env==='desert'?[0,4]:[0,6],o.env==='desert'?'adobe':'canopy',{top:true});
           for(const s of [-1,1])lantern(Q,o,'gp'+s,[s*7.5,b-1.5],9);Q.marks.gate=[0,b,0]}if(SY(o).shade)Q.round('pool',[12,-1],3.5,[0,1],'stone',{form:'water'})},
       // the great tree hall (straight on; a town's centre at 64, a city's or capital's at 128): a great living tree, its broad roots, a
       // hall of pale living wood under a leaf roof built into its foot (a great arched door), a ring of platforms round the trunk with

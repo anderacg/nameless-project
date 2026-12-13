@@ -18,12 +18,17 @@ Kit.suite(({ok})=>{const t=T,P=t.P,G=t.G,Q=t.Questbook;Kit.begin('soldier',23);K
  const run=Q.take('local_rounds',C,'fields',true),inspect=run&&P.quests.find(q=>q.id===run.wait?.id);ok(inspect&&inspect.to.x===field.x&&inspect.to.y===field.y,'the actual introductory goal binds the accessible estate point');
  // (the owner, 2026-12-04: "have delay timer show when inspect in certain area, then when report back it should talk to the person who
  // give it, not just walk back and auto complete")
- if(inspect){P.x=inspect.to.x;P.y=inspect.to.y;ok(inspect.near(),'the estate objective can be reached on the world map');const S=t.Steps,st=inspect.stay;G.mode='world';G.modal=false;
+ if(inspect){P.x=inspect.to.x;P.y=inspect.to.y;P.tx=P.ty=null;ok(inspect.near(),'the estate objective can be reached on the world map');const S=t.Steps,st=inspect.stay;G.mode='world';G.modal=false;
   ok(st>0&&!S.frame(1)&&P.quests.includes(inspect)&&S.timer()?.share>0&&/Inspecting/.test(S.timer().text),'there, a stay begins: its timer over you ('+(S.timer()&&S.timer().text)+', '+st+' s)');
   P.x+=400;S.frame(1);ok(!S.timer()&&P.quests.includes(inspect),'leaving the area stops it, and it starts over');P.x=inspect.to.x;
   {const h=()=>S.held.get(inspect.id)||0,a=h(),q=G.quietEvents,sp=G.speed;G.quietEvents=true;G.speed=3;
    try{t.updateRoad(t.WORLD_PACE*3,t.Time.map(1));ok(Math.abs(h()-a-3)<1e-9,'its timer counts game seconds by the speed set, not the map\'s: x1 a real second a second ('+(h()-a).toFixed(2)+' s for 1 s at x3)')}
    finally{G.quietEvents=q;G.speed=sp}}
+  // (the owner, 2026-12-13: "the timer is quicker than 8 secs": it counted on the way in. Now only once you stand there, and its
+  // seconds shown are real ones at the speed set)
+  {const h=()=>S.held.get(inspect.id)||0,a=h(),sp=G.speed;P.tx=P.x+5;P.ty=P.y;S.frame(1);const walked=h()-a;P.tx=P.ty=null;
+   G.speed=2;const L2=S.timer().left;G.speed=1;const L1=S.timer().left;G.speed=sp;
+   ok(walked===0&&Math.abs(L2*2-L1)<1e-9,'walking inside the area holds the stay ('+walked+' s counted), and its seconds shown are real ones: '+L1.toFixed(1)+' s at x1, '+L2.toFixed(1)+' s at x2')}
   S.frame(st/2);ok(P.quests.includes(inspect),'half the stay: still inspecting');
   {let bad='';try{t.ctx.save();t.Speech.draw({x:Math.floor(P.x-t.VW/2),y:Math.floor(P.y-t.VH/2)})}catch(x){bad=x.message}finally{t.ctx.restore()}ok(!bad,'its timer drawn over you, no error'+(bad?': '+bad:''))}
   S.frame(st/2+.01);const report=P.quests.find(q=>q.id===run.wait?.id),gold=P.gold;ok(!P.quests.includes(inspect)&&report?.to.town===town.name,'the stay done, inspection advances to the original holding for the report');

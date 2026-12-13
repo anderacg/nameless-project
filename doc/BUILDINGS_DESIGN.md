@@ -132,6 +132,8 @@ for `registerBuildStyle` (A its lit letter, B its shade: the Vale's blue, the Le
 | `joists(Q, wall, z)` | joists' ends under a jetty |
 | `garden(Q, D, n, u0, u1, v0, v1)` | a plot's rows of crops or flowers in a fence or a hedge (free) |
 | `hedge(Q, n, pts, rs)` | a hedge of round clipped bushes, its top lit, its foot in shade, ragged |
+
+No hedge grows in the desert (the owner, 2026-12-13: "Dont let them spawn in desert"): `Detail#green` is false there, and a plot gets its fence, an elf house its palm or lantern, an elf village's fortified ring a low adobe wall. The hedge's chance is still rolled, so the rest of each building is as it was.
 | `goods(Q, D, at, k)` | a shop's barrels, crates and sacks (free) |
 | `free(Q, k0, n)` | the parts from k0 on a free group |
 | `decals(name, A, B)` | a culture's kit windows and door |

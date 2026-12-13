@@ -738,7 +738,9 @@
      walls[material]), its framing (BUILD_DETAIL.pats) and its roofs' rise (rises): two of different v differ in their roof or in their
      walls or framing (sig). on false (BUILD_DETAIL.on off, or a look without detail): nothing */
   class Detail{
-    constructor(o,k){const D=BUILD_DETAIL,L=o.look.detail;this.o=o;this.L=L||{};this.on=!!(D.on&&L);
+    // (green: hedges grow here; none in the desert, the owner, 2026-12-13: "Dont let them spawn in desert". Its chance still rolled,
+    // so the rest of a building's dressing is as it was)
+    constructor(o,k){const D=BUILD_DETAIL,L=o.look.detail;this.o=o;this.L=L||{};this.on=!!(D.on&&L);this.green=o.env!=='desert';
       const v0=o.vary!=null?o.vary|0:Math.floor(PX.hash(o.seed|0,7,57)*D.vary);this.v=(v0+(k|0))%D.vary;
       this.rank=Math.max(0,Math.min(2,o.rank!=null?o.rank|0:TOWN.includes(o.type)?1:0));this.d=PX.dice(PX.rng((o.seed|0)*7907+this.v*613+(k|0)*97+4051));
       this.R=(this.L.roofs||[])[this.rank]||{};const n=Math.max(1,(this.R.tile||this.R.thatch||[]).length),s=Math.floor(this.v/n),
@@ -799,7 +801,7 @@
     // a garden plot beside a house (u0..u1, v0..v1): its rows of crops or flowers on the ground (the ground layer), round it a low
     // fence of the culture's or a hedge of round clipped bushes, open toward the street
     garden(Q,D,n,u0,u1,v0,v1){const k0=Q.parts.length,fl=D.d.chance(BUILD_DETAIL.dress.bed);for(let v=v0+1,k=0;v+2<=v1;v+=3,k++)Q.bed([u0+1,u1-1],[v,v+2],fl&&k%2===0?'flower':'crop');
-      const pts=[[u0,v1],[u0,v0],[u1,v0],[u1,v1]];if(D.L.hedges&&D.d.chance(BUILD_DETAIL.dress.hedge))DK.hedge(Q,n,pts,(Q.o.seed|0)+u0);else Q.fence(pts,null,3,D.L.fence||'plank');DK.free(Q,k0,n)},
+      const pts=[[u0,v1],[u0,v0],[u1,v0],[u1,v1]];if(D.L.hedges&&D.d.chance(BUILD_DETAIL.dress.hedge)&&D.green)DK.hedge(Q,n,pts,(Q.o.seed|0)+u0);else Q.fence(pts,null,3,D.L.fence||'plank');DK.free(Q,k0,n)},
     // a hedge of round clipped bushes along points (each run straight along u or v), its top lit, its foot in shade, ragged
     hedge(Q,n,pts,rs){for(let i=0;i+1<pts.length;i++){const a=pts[i],b=pts[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),k=Math.max(1,Math.round(L/2.6));
       for(let j=0;j<=k;j++){const t=j/k;Q.round(n+i+'_'+j,[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],1.5,[0,1.5],'canopy',{form:'cone',rise:1.5,mat:'canopy',o:0,lip:0},{rough:.6,rs:(rs|0)+i*7+j})}}},
