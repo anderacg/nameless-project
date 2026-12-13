@@ -140,6 +140,21 @@
 .screen.ink.campaign-world.mobile-world .mwh-dock .dbtn{position:relative}
 .screen.ink.campaign-world.mobile-world :is(.mwh-speeds,.mwh-map) button:not(.mwh-dock button){border:1.5px solid var(--ink-gold-deep);border-image:none;border-radius:3px;background:var(--ink-panel-hi);color:var(--ink-fg)}
 
+/* (the battle's dock round as the map's (the owner, 2026-12-13: "Make the battle bar's buttons round too"): Start or Pause, Speed,
+   Orders, Attack and Menu rings at the bottom right, each its name on a tag across its foot, no frame round them; the units' cards
+   beside them on the left, the balance of power over both (no wider than 900 px, centred); End hunt over the rings) */
+#screen.ink .mobile-battle-hud{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"status status" "action action" "cards dock";align-items:end;column-gap:calc(2*var(--ink-gap));row-gap:4px;max-width:none;margin-inline:0}
+#screen.ink .mobile-battle-hud>[data-bplace="status"]{grid-area:status;justify-self:center;width:min(100%,900px)}
+#screen.ink .mobile-battle-hud>[data-bplace="cards"]{grid-area:cards}
+#screen.ink .mobile-battle-hud>.mbh-action{grid-area:action}
+#screen.ink .mobile-battle-hud .mbh-drawer{left:auto;width:min(100%,900px)}
+#screen.ink[data-mode="battle"] .mobile-battle-hud>.mbh-dock{grid-area:dock;display:flex;gap:var(--ink-gap);padding:0 0 var(--ink-gap);border:0;border-image:none;border-radius:0;background:none;box-shadow:none}
+#screen.ink .mobile-battle-hud .mbh-dock>div{flex:none;position:relative}
+#screen.ink[data-mode="battle"] .mobile-battle-hud .mbh-dock button{position:relative;flex:none;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;gap:0;border:0;border-image:none;border-radius:50%!important;background:var(--ink-btn);color:var(--ink-fg);box-shadow:0 2px 4px rgba(0,0,0,.45)}
+#screen.ink[data-mode="battle"] .mobile-battle-hud .mbh-dock button:is(.on,[aria-pressed="true"],[aria-expanded="true"]){background:var(--ink-btn-on);color:var(--ink-fg)}
+#screen.ink[data-mode="battle"] .mobile-battle-hud .mbh-dock button:disabled{opacity:.55}
+#screen.ink .mobile-battle-hud .mbh-dock button>span{position:absolute;left:50%;bottom:calc(-1*var(--ink-gap));display:block;width:auto;height:auto;margin:0;padding:0 5px;transform:translateX(-50%);
+  border:1px solid rgba(226,189,104,.55);border-radius:6px;background:var(--ink-panel-hi);font:700 9px/11px var(--font);color:var(--ink-fg);text-shadow:none;white-space:nowrap}
 /* ---------- 6. minimap ---------- */
 .screen.ink .campaign-mobile-survey{left:auto!important;right:var(--e-r);top:var(--e-t)!important;width:auto!important;aspect-ratio:1;border:0;border-image:none;border-radius:50%!important;overflow:hidden;background:none;box-shadow:0 3px 8px rgba(0,0,0,.5)}
 .screen.ink .campaign-mobile-survey canvas{inset:auto;left:50%;top:50%;width:auto;height:calc(100% - 2*var(--phone-map-rim,8px));transform:translate(-50%,-50%)}

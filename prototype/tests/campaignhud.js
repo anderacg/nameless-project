@@ -37,11 +37,12 @@ Kit.suite(({ok})=>{
  {const b=document.getElementById('campBtn'),home=document.createComment('camp'),art=()=>b.querySelectorAll('.campaign-command-art').length;b.before(home);b.remove();b.querySelector('.campaign-command-art')?.remove();hud.iconsReady=false;
   let err='';try{hud.sync()}catch(x){err=x.message}ok(!err&&!hud.iconsReady&&document.querySelectorAll('#mapBtn .campaign-command-art').length===1,'a button missing from the page does not stop the HUD: the others keep their one picture'+(err?' ('+err+')':''));
   home.after(b);home.remove();hud.sync();hud.sync();ok(hud.iconsReady&&art()===1,'back on the page it is given its picture, once')}
- // (a fight on the map: the phone's battle dock, no wider than 900 px on this wide screen and centred, the round minimap over it)
+ // (a fight on the map: the phone's battle dock, its balance of power no wider than 900 px on this wide screen and centred, its round
+ //  buttons at the bottom right as the map's (the owner, 2026-12-13: "Make the battle bar's buttons round too"), the round minimap over it)
  {t.WORLD_BATTLE.on=true;const P=t.P;P.troops={hum_foot:5,hum_bow:4};const enemy=t.asParty({kind:'bandits',troops:['militia','archer'],x:P.x+70,y:P.y,cool:0});
   G.enc={kind:'party',ref:enemy,list:enemy.troops.slice(),allies:[],foes:[],mine:true};t.startBattle({enemies:G.enc.list,tournament:false});for(let i=0;i<1600&&t.B.muster?.active;i++)t.updateBattle(.1);t.frame();
-  const bh=window.mobileBattleHud,d=rect(bh.root),sc=rect(screen),mid=d.left+d.width/2-(sc.left+sc.width/2);
-  ok(G.mode==='battle'&&t.B.world&&bh.enabled&&visible(bh.root)&&d.width<=901&&Math.abs(mid)<24,'a fight on the map has the phone\'s battle dock, '+Math.round(d.width)+' px wide, centred on the screen ('+Math.round(mid)+' px off)');
+  const bh=window.mobileBattleHud,d=rect(bh.root.querySelector('[data-bplace="status"]')),k=rect(bh.root.querySelector('.mbh-dock')),sc=rect(screen),mid=d.left+d.width/2-(sc.left+sc.width/2);
+  ok(G.mode==='battle'&&t.B.world&&bh.enabled&&visible(bh.root)&&d.width<=901&&Math.abs(mid)<24&&sc.right-k.right<24,'a fight on the map has the phone\'s battle dock: its balance '+Math.round(d.width)+' px wide, centred on the screen ('+Math.round(mid)+' px off), its buttons '+Math.round(sc.right-k.right)+' px from the right');
   ok(hud.mini&&visible(mini)&&mini.querySelector('canvas')?.width>0,'and the round minimap over it');
   // (a tap on it in a fight: the view looks there, not the full map)
   {const was=window.camCentre,seen=[];window.camCentre=(x,y)=>seen.push([x,y]);
