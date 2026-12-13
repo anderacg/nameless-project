@@ -218,6 +218,8 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
   const RW=WV.river.flow,RN=WY.RN||(WY.RN=riverRun(WY)),WAr=BF.WAr||(BF.WAr=new Float32Array(BF.n)),WLr=(BF.WLr||(BF.WLr=new Int16Array(BF.n))).fill(0),WSr=BF.WSr||(BF.WSr=new Int16Array(BF.n));
   // (O: what is laid over the grounds, px by px; lay: a colour over what it has, a of it)
   const OI=new ImageData(W2,HE2),O=OI.data,lay=(o,c0,c1,c2,a)=>{const b=O[o+3]/255,oa=a+(1-a)*b;if(oa<=0)return;O[o]=(c0*a+O[o]*(1-a)*b)/oa;O[o+1]=(c1*a+O[o+1]*(1-a)*b)/oa;O[o+2]=(c2*a+O[o+2]*(1-a)*b)/oa;O[o+3]=255*oa};
+  // (a brook's piece (BK: its widest within a brook's) under a road's band gives way to the road: WORLD_WAYS.bridge.brook)
+  const BB=WV.bridge.brook,BK=WY.BK||(WY.BK=Uint8Array.from({length:WY.SA.length/6},(_,s)=>{const a=WY.SP[s];return Math.max(WY.HW[a],WY.HW[a+1])<=WV.river.brook[1]*WAY_LP+.01?1:0}));
   const RS=RF.S,DS=DF.S,DRK=new Uint8Array(128);DRK[CLIM.frost*32+TERK.grass]=DRK[CLIM.frost*32+TERK.meadow]=1;
   const DR=new Float32Array(w*HE).fill(-1),DRC=new Float32Array(w*HE*3),WDc=new Float32Array(w*HE).fill(-1),WCc=new Float32Array(w*HE*3).fill(-1),WCi=new Uint8Array(w*HE),WCj=new Uint8Array(w*HE),WCw=new Float32Array(w*HE),CLR=T.clear,WRc=new Float32Array(w*HE);let lays=0;
   // (only the tiles it has work in (TN): water at a corner of theirs or their neighbours' (where the shore's curve may move), the
@@ -231,9 +233,9 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
   for(let fy=ys;fy<ye;fy++){const ay=Y*r+fy,gy=Y+((fy/r)|0),row=(ay&PM)*PS*3,nrow=(ay&NM)*NN,dro=(((fy/r)|0)+M)*DWW+M,ovr=(gy-Y)*w;
     for(let fx=xs;fx<xe;fx++){const fi=fy*W2+fx,wet=WK[fi],rs=RS[fi],ds=DS[fi],gk=GK[fi],gx=(fx/r)|0,ov=OV[ovr+gx],drift=DRK[gk];
       if(!wet&&rs>=bankF&&ds>=RDR&&!ov&&!drift&&!FLP[fi])continue;
-      const ax=X*r+fx,to=row+(ax&PM)*3,o=fi*4,ci=gk>>5;lays++;
+      const ax=X*r+fx,to=row+(ax&PM)*3,o=fi*4,ci=gk>>5,under=rs<0&&!wet&&ds<0&&BK[RF.Q[fi]];lays++;
       // (a river's curve: its water by its depth down the middle, its foam at the banks; its current)
-      if(rs<0&&wet!==1){const sg=RF.Q[fi],aa=WY.SP[sg],tt=RF.T[fi],hw=(WY.HW[aa]+(WY.HW[aa+1]-WY.HW[aa])*tt)*r,qq=Math.min(1,(rs+hw)/hw),dp=WY.DP[aa]+(WY.DP[aa+1]-WY.DP[aa])*tt;
+      if(rs<0&&wet!==1&&!under){const sg=RF.Q[fi],aa=WY.SP[sg],tt=RF.T[fi],hw=(WY.HW[aa]+(WY.HW[aa+1]-WY.HW[aa])*tt)*r,qq=Math.min(1,(rs+hw)/hw),dp=WY.DP[aa]+(WY.DP[aa+1]-WY.DP[aa])*tt;
         {const ux=RN.X[aa+1]-RN.X[aa],uy=RN.Y[aa+1]-RN.Y[aa],Lu=Math.hypot(ux,uy)||1,px=(ax+.5)/r-RN.X[aa],py=(ay+.5)/r-RN.Y[aa],Aa=(RN.C[aa]+(px*ux+py*uy)/Lu)*r,cc=Math.abs(px*uy-py*ux)/Lu*r,ln=Math.round(cc/RW.lane);
           const RD=RW.wide,wf=Math.round(Math.max(0,Math.min(1,(hw/r-RD.hw[0])/(RD.hw[1]-RD.hw[0])))*8)/8,mix=a=>a[0]+(a[1]-a[0])*wf,ed=mix(RD.edge),e2=cc/hw/ed,el=Math.min(1,ln*RW.lane/hw/ed);
           WAr[fi]=Aa;WLr[fi]=e2>=1||hs(ln,1,546)<e2||wnoise2(Aa/RW.gate,ln*.7,544)<mix(RD.on)?0:1+((hs(ln,0,545)*900)|0);if(WLr[fi])WSr[fi]=Math.round(mix(RD.len)*(1-RD.mid*el)*10)|Math.round(mix(RD.speed)*20)<<8}
@@ -242,6 +244,7 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
         if(wet!==2){const q2=dro+gx,dd=DD[q2],eR=1-sstep(Math.min(1,DRW[q2]/TW.mouth)),eS=1-sstep(Math.min(1,DSW[q2]/TW.mouth));let d=dp*(1-qq*qq)+.04;if(eR>0)d+=(Math.min(1.4,dd*.14)-d)*eR;
           wcol(ci,true,d,to,false);if(eS>0){const s0=cl[0],s1=cl[1],s2=cl[2];wcol(ci,false,dd*.09,to,ci===CLIM.frost);cl[0]=s0+(cl[0]-s0)*eS;cl[1]=s1+(cl[1]-s1)*eS;cl[2]=s2+(cl[2]-s2)*eS}
           if(-rs<RIM*r*.6&&NT[nrow+((ax*3)&NM)]>.55){const fm=PAL[ci].foam;cl[0]+=(fm[0]-cl[0])*.5;cl[1]+=(fm[1]-cl[1])*.5;cl[2]+=(fm[2]-cl[2])*.5}
+          if(BK[sg]&&!wet&&ds>=0&&ds<BB.mouth[0]*r&&WY.RM[DF.Q[fi]]>=BB.paved){const m=BB.mouth[1]+(1-BB.mouth[1])*ds/(BB.mouth[0]*r);cl[0]*=m;cl[1]*=m;cl[2]*=m}
           O[o]=cl[0];O[o+1]=cl[1];O[o+2]=cl[2];O[o+3]=255;WK[fi]=2;continue}}
       // (still water and a wide river's by its depth (a game px's: WDc, and how much of a river's it is, WRc): near the land its
       //  distance off it (today's painter's: still water's .09 a game px, a river's .14), farther out the sea floor's (TD between the
@@ -280,6 +283,7 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
         if(ds+hwR-hv-(wnoise2(ax/(13*k2),ay/(13*k2),533)-.5)*2*edgeF<0){
           const t=TILES.get(ci,gk&31),b=O[o+3]/255,lc=[O[o]*b+t[to]*(1-b),O[o+1]*b+t[to+1]*(1-b),O[o+2]*b+t[to+2]*(1-b)];
           let rc=tmix(wayRoad(ax,ay,sd,hv,along,flatAt(ax/r,ay/r),lc,k2,WY.RM[sg],WY.RP[sg]),lc,BM.mix[ci]);if(!WAY_PAVED&&wnoise2(ax/(9*k2),ay/(9*k2),538)>BM.patch[ci])rc=tmix(rc,lc,.75);
+          if(under&&WY.RM[sg]<BB.paved){wcol(ci,true,BB.wade[1],to,false);rc=tmix(rc,cl,BB.wade[0])}
           if(fe>=1||hs(ax,ay,539)<=fe*1.15){if(fe<1)rc=tmix(lc,rc,.35+.65*fe);O[o]=rc[0];O[o+1]=rc[1];O[o+2]=rc[2];O[o+3]=255}}}}}}
     if(!(j&3))yield}
   if(lays){const c=mkcv(W2,HE2);c.getContext('2d').putImageData(OI,0,0);fg.drawImage(c,0,0)}

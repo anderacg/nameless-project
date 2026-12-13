@@ -1274,7 +1274,12 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  - W8 2ca4b7bc to f704b64c: the movers' places after 600 frames (as W7).
 //  W1-W4, B2 and the generator's sums held. Checked: with ROAD_MATS.speed [1.05, 1.1, 1.1, 1.1], ROAD_MATS.pave {} and
 //  WORLD_WAYS.road.pave.grit 0 all are as recorded before (16 of 16))
-const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'a2bf02d4',W4:'b974ebec',W5:'df00d47c',W6:'74cd087d',W7:'1ce16e0c',W8:'f704b64c',B2:'871cfee3'};
+// (re-recorded 2026-12-13 again, on purpose: a road over the brooks it crosses (the owner, 2026-12-13: "Can you fix a small streams
+//  above the road as well?"): the brook's water was painted over the road where no bridge took it; now the road lies over it
+//  (gfx/tileatlas.js; WORLD_WAYS.bridge.brook paved, mouth, wade). Only the painting. Its one value:
+//  - W5 df00d47c to 6b9d5519: the painted world (its crossings of brooks and roads);
+//  W1-W4, W6-W8, B2 and the generator's sums held (none of the three views has such a crossing))
+const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'a2bf02d4',W4:'b974ebec',W5:'6b9d5519',W6:'74cd087d',W7:'1ce16e0c',W8:'f704b64c',B2:'871cfee3'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold

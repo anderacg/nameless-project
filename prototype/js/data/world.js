@@ -179,6 +179,10 @@ const WORLD_FLORA={step:9,
    end, its open span the river and its banks as they are (worldways.js bridgeOpen); a brook under a road: a small bridge along
    the road, the brook's width and brook.span px of bank each side, its deck brook.clear levels over the water at least, none within
    brook.apart px of another bridge; on a track or over a brook under brook.ford px wide, a natural ford instead (shallow over gravel);
+   where a brook runs under a road's band (a ford's or any crossing no bridge took) the road lies over it (the owner, 2026-12-13: "Can
+   you fix a small streams above the road as well?": the brook's water was painted over the road): a road of brook.paved or better
+   (ROAD_MATS: gravel, stone) dry over it, the water shaded at its edges as it goes under (mouth [game px, its shade]), a worn or
+   dirt one washed by it, wade [its share, the water's depth] (tileatlas.js);
    a stone deck's flagstones flag.w by flag.h lab px, staggered, mortar their seams' shade, a kerb kerb lab px along each side, vary
    their tones; a bridge running north and south: its piers cutwaters out cut.out lab px past its sides, cut.half lab px half-wide;
    its ends run on past the water as drawn to dry ground (reach game px at most), its deck at the higher bank, a ramp falling to the
@@ -190,7 +194,7 @@ const WORLD_WAYS={river:{step:1,spring:2.4,simp:.45,meanderL:110,meanderBig:18,h
     wide:{hw:[1.5,9],edge:[.55,.88],on:[.62,.52],len:[5,11],mid:.45,speed:[1.3,.8],per:3.2},ink:[.5,.3,.16]}},
   road:{hw:[13,13],sh:22,vary:.18,bend:3,grade:.06,fade:36,biome:{mix:[.1,.3,.35,.22],patch:[.72,.56,.58,.6]},track:.42,wander:1.3,gravel:.07,puddle:.74,edge:3,wall:5,
     pave:{sett:[4,3],kerb:2,mortar:.8,vary:.16,gone:.03,grit:.42}},
-  bridge:{ramp:28,over:4,least:14,dry:3,abut:4,open:3,brook:{span:3,clear:.6,apart:24,ford:1.6},pile:12,arch:26,rail:5,post:8,shade:3,shadow:96,
+  bridge:{ramp:28,over:4,least:14,dry:3,abut:4,open:3,brook:{span:3,clear:.6,apart:24,ford:1.6,paved:2,wade:[.42,.3],mouth:[2,.62]},pile:12,arch:26,rail:5,post:8,shade:3,shadow:96,
     flag:{w:6,h:4,mortar:.86,kerb:2,vary:.14},cut:{out:5,half:3,end:10},reach:28,diag:.45,walk:2,cast:[.55,.3],fill:0,stair:{rise:2,tread:3,shade:[1,.92],nose:1.12,riser:.7,run:24,cart:.55,kerb:.8,slope:.95}}};
 // (prints: every band's, one system since 2026-12-01: data/tracks.js TRACKS, gfx/tracks.js)
 /* a footprint's shape (gfx/tracks.js printFoot; the owner, 2026-11-17: "Tracks footprints is in the wrong position and not realistic"):
