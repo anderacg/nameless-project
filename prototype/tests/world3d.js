@@ -22,6 +22,8 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
  tp.begin(100,50);g.drawImage(img,96,38);const sheet=document.createElement('canvas');sheet.width=sheet.height=40;const sg=sheet.getContext('2d');
  t.Tape.play(sg,tp.ops,20,30,2);const px=(x,y)=>sg.getImageData(x,y,1,1).data;
  ok(px(14,8)[0]===255&&px(26,28)[0]===255&&px(10,8)[3]===0&&px(14,32)[3]===0,'drawn again onto a sheet: at the foot, twice the size');
+ tp.begin(0,0);g.scale(.5,.5);const Mx=g.getTransform();ok(Math.abs(Mx.a-.5*t.WORLD3D.fine)<1e-9,'asked its scale, it answers as the sheet will draw it ('+Mx.a+'), so a figure picks its full picture, not a shrunk one');
+ g.setTransform(Mx);g.drawImage(img,0,0);ok(Math.abs(tp.ops[0][2][0]-.5)<1e-9,'that scale set back whole: the same drawing ('+tp.ops[0][2][0]+')');
  // a building's faces as its picture paints them; its entry names its lot
  const town=t.TOWNS.find(z=>z.lots&&z.lots.some(l=>l.st!=='building')),lot=town.lots.find(l=>l.st!=='building');
  const m=t.lotModel(town,lot,2),F=m.px.F.filter(f=>!f.ghost&&f.P&&f.P.length>=3);let good=0;

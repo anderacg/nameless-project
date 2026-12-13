@@ -2352,7 +2352,7 @@ campaign and back), `tests/menu.js`. Visual fixtures: `tests/visual/menulayout.j
 - **The same game, another picture.** The map is drawn by Three.js on a canvas under the map's own:
   - the painted chunks are planes, with their trees and stones stood on them;
   - each holding's buildings are their own models in 3D (`PX.faceTexel`), lit, with shadows and windows that glow at night;
-  - everything else the map draws (parties, folk, beasts, sites, walls, flags, fires) is recorded from its own drawing (`Tape`) and stood on its foot (`Sheet3D`);
+  - everything else the map draws (parties, folk, beasts, sites, walls, flags, fires) is recorded from its own drawing (`Tape`, which answers at the sheet's scale so figures pick their full picture) and stood on its foot (`Sheet3D`);
   - fields, tracks and the realms' tint lie on one sheet over the ground.
 - **The view.** Facing north at its own pitch (30°), the 3D map lies exactly where the 2D one does, so labels, ways and the minimap are drawn over it as before. It opens turned and tilted, so it reads as 3D at once (the owner, 2026-12-13: "I cant see 3d why?"). On a phone, twist two fingers to turn and slide two fingers to tilt. With keys, `[` `]` turn, `;` `'` tilt and Home faces north; the middle mouse button also works. Let go near north and it snaps there, and the names show. The choice is remembered for the home-screen icon; `?view=2d` forgets it. Taps and clicks land where the camera's ray meets the ground (`MapCam.at`).
 - **Not yet:** walls as models, the ground's heights, the fog's veil, labels when turned, fights and the town scene in 3D, the night's light map, weather. `tests/world3d.js`.

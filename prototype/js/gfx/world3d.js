@@ -38,10 +38,13 @@ const WORLD3D={
 
 /* A 2D context that keeps what is drawn on it instead of drawing it: each call with the transform it was made under, and the box
    it covers about the foot it was begun at; drawn again onto a sheet by play. A map entry's drawing (WORLD_ENT f) is made at the
-   frame's camera onto ctx: begun with the entry's foot at its origin, its picture comes out about its foot */
+   frame's camera onto ctx: begun with the entry's foot at its origin, its picture comes out about its foot. Asked its transform, it
+   answers as the sheet will draw it (k fine px a game px), and takes one set whole the same way: a figure that picks its picture by
+   how large it is drawn (render.js reduced, mapTxtPic) picks it for the sheet, not for a screen of 1 px a game px (the owner,
+   2026-12-13, of the hero: "why hero figure is like that?": shrunk to half before it reached the sheet) */
 class Tape{
   constructor(){
-    this.sh=document.createElement('canvas').getContext('2d');this.ops=[];this.m=[1,0,0,1,0,0];this.stack=[];this.box=null;this.path=null;this.fns={};this.own={};
+    this.k=WORLD3D.fine;this.sh=document.createElement('canvas').getContext('2d');this.ops=[];this.m=[1,0,0,1,0,0];this.stack=[];this.box=null;this.path=null;this.fns={};this.own={};
     // (a call put in a call's place (render.js reduced, depth.js dbImage): kept on the tape's own, never drawn onto a sheet)
     const T=this;this.ctx=new Proxy(this.sh,{get(s,k){if(k==='canvas')return cv;if(k in T.own)return T.own[k];const v=s[k];return typeof v==='function'?T.fn(k):v},
       set(s,k,v){if(typeof v==='function'){if(v===T.fns[k])delete T.own[k];else T.own[k]=v;return true}s[k]=v;T.ops.push(['=',k,v]);return true},
@@ -61,10 +64,10 @@ class Tape{
       case 'scale':return this.mul(a[0],0,0,a[1],0,0);
       case 'rotate':{const c=Math.cos(a[0]),n=Math.sin(a[0]);return this.mul(c,n,-n,c,0,0)}
       case 'transform':return this.mul(...a);
-      // (a transform set whole is the screen's: taken as about the same origin as the entry's)
-      case 'setTransform':{const o=this.stack.length?this.stack[0]:this.m,q=a.length===1?[a[0].a,a[0].b,a[0].c,a[0].d,a[0].e,a[0].f]:a;this.m=[q[0],q[1],q[2],q[3],q[4]+(o[4]||0),q[5]+(o[5]||0)];return}
-      case 'resetTransform':this.m=[1,0,0,1,this.m[4],this.m[5]];return;
-      case 'getTransform':return new DOMMatrix(this.m);
+      // (a transform asked for or set whole: in the sheet's fine px)
+      case 'setTransform':{const q=a.length===1?[a[0].a,a[0].b,a[0].c,a[0].d,a[0].e,a[0].f]:a;this.m=q.map(v=>v/this.k);return}
+      case 'resetTransform':this.m=[1/this.k,0,0,1/this.k,0,0];return;
+      case 'getTransform':return new DOMMatrix(this.m.map(v=>v*this.k));
       case 'drawImage':if(a.length>=9)this.rectIn(a[5],a[6],a[7],a[8]);else if(a.length>=5)this.rectIn(a[1],a[2],a[3],a[4]);else this.rectIn(a[1],a[2],a[0].width||0,a[0].height||0);break;
       case 'fillRect':case 'strokeRect':this.rectIn(a[0],a[1],a[2],a[3]);break;
       case 'fillText':case 'strokeText':{const w=s.measureText(a[0]).width,h=parseFloat(/(\d+(?:\.\d+)?)px/.exec(s.font)?.[1]||10);this.rectIn(a[1]-w,a[2]-h,w*2,h*2);break}
