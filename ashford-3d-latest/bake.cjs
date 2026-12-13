@@ -5,8 +5,10 @@ const fs=require('fs'),path=require('path'),http=require('http'),{chromium}=requ
 const ROOT=path.resolve(__dirname,'..'),SEED=+(process.argv[2]||1),TOWN=process.argv[3]||'Ashford';
 // the map window round the town, in tiles (pad round its lots), and the atlas's size
 const BAKE={pad:[8,5,9,11],atlas:2048,cell:4,figs:{hero:['hero'],brann:['brann'],elske:['elske'],tavi:['tavi'],spear:['hum_spear',0,1],spear2:['hum_spear',1,1],levy:['hum_levy',0,1],archer:['archer',0,1],militia:['militia',2,1]},
-  folk:{farmer:2,woodcutter:1,builder:1,fisher:1}};
-const TYPES={'.js':'text/javascript','.html':'text/html','.css':'text/css','.png':'image/png','.json':'application/json','.woff2':'font/woff2'};
+  folk:{farmer:2,woodcutter:1,builder:1,fisher:1},
+  // the game's phone HUD for the page (ui/inkhud.js): its icons, cut from their sheets (px across), and its dial (px across)
+  icons:['map','eye','zoomin','zoomout','tower','crown','full','sun','moon','people','garrison','crest','scroll','menu'],icon:64,dial:248};
+const TYPES={'.js':'text/javascript','.html':'text/html','.css':'text/css','.png':'image/png','.json':'application/json','.woff2':'font/woff2','.svg':'image/svg+xml'};
 const server=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]));
   if(!f.startsWith(ROOT)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}
   let body=fs.readFileSync(f);const rel=path.relative(ROOT,f).replace(/\\/g,'/');
@@ -80,11 +82,23 @@ function patch(buf,a,b){const s=buf.toString('utf8'),n=s.split(a).length-1;if(n!
       A.figK=figK();
       const frames=L=>[0,2,3,4,5].map(pose=>{const c=peopleSprite(L,pose);return [url(c),c.width,c.height]});
       // (the town's men in its lord's colour, as the game tints a lord's: spriteLook's tint)
-      const fac=FACS[z.owner]||{},tint=fac.col;A.fac={n:fac.n||'',col:tint||'#888'};A.kind=z.kind||'';A.names={};A.log.push('faction '+z.owner+' '+tint);
+      const fac=FACS[z.owner]||{},tint=fac.col;A.fac={n:fac.n||'',col:tint||'#888'};A.kind=z.kind||'';A.owner=z.owner;A.pop=z.pop;A.gar=z.gar;A.pros=z.pros;A.names={};A.log.push('faction '+z.owner+' '+tint);
       for(const [key,[type,v,town]] of Object.entries(BAKE.figs)){try{A.figs[key]=frames(spriteLook(type,0,type==='hero',v===true?0:v||0,town?tint:undefined));A.names[key]=type==='hero'?'You':COMPS[type]?.n||ST[type]?.n||type}catch(e){A.log.push('fig '+key+': '+e.message)}}
       for(const [job,n] of Object.entries(BAKE.folk))for(let v=0;v<n;v++){try{A.figs[job+v]=frames(workerLook(job,'human',v));A.names[job+v]=job[0].toUpperCase()+job.slice(1)}catch(e){A.log.push('folk '+job+': '+e.message)}}
       A.lots=z.lots.map(l=>({k:l.k,x:l.x,y:l.y,n:l.n,st:l.st}));A.at={x:z.x-X0,y:z.y-Y0};
       return A},{BAKE,TOWN});
+    // (the HUD's gold as the game makes it: InkHud's frame, ring and the minimap's rim; its dial; the town's flag; the icons)
+    out.hud=await p.evaluate(async({BAKE,owner})=>{
+      const css=k=>/url\(["']?([^"')]+)/.exec(getComputedStyle(document.documentElement).getPropertyValue(k))[1];
+      const H={frame:css('--ink-frame'),ring:css('--ink-ring'),rim:css('--ink-rim'),flag:flagUrl({k:'banner',col:FACS[owner].col,dev:facDev(owner)}),icons:{}};
+      const d=document.createElement('canvas');Object.defineProperty(window,'devicePixelRatio',{value:1,configurable:true});
+      InkHud.prototype.dialDraw.call({dial:d,sky:t=>inkHud.sky(t)},BAKE.dial);H.dial=d.toDataURL();
+      const img=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+      for(const n of BAKE.icons){const svg=new DOMParser().parseFromString(icon(n,BAKE.icon),'image/svg+xml').documentElement,im=svg.querySelector('image');
+        const [x,y,w,h]=svg.getAttribute('viewBox').split(' ').map(Number),k=BAKE.icon/Math.max(w,h),c=document.createElement('canvas');
+        c.width=Math.round(w*k);c.height=Math.round(h*k);const i=await img(im.getAttribute('href'));
+        c.getContext('2d').drawImage(i,x,y,w,h,0,0,c.width,c.height);H.icons[n]=c.toDataURL()}
+      return H},{BAKE,owner:out.owner});delete out.owner;
     for(const s of out.log)console.log(s);delete out.log;
     console.log('models',out.models.length,'trees',out.trees.length,'sprites',Object.keys(out.sprites).length,'figs',Object.keys(out.figs).join(','),'window',out.W,out.H,'atlas h',out.atlasH);
     if(errs.length)console.log('page errors:',errs.slice(0,5));

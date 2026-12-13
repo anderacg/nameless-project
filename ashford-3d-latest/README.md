@@ -17,7 +17,11 @@ Nothing here is drawn by hand. Everything comes from the running game (seed 1), 
   - the town's men in the Vale's colour (`spriteLook`'s tint): gate guards, a watchman, an archer, militia;
   - farmers, a builder, a woodcutter and a fisher.
 - **Walking.** Where you can walk is the game's own: its passable land (`terrAt`, `passable`) and its buildings' footings (`modelFooting`), on 4 px cells.
-- **Interface.** The owner's own from `ashford-3d/`, kept the same (the owner, 2026-12-13: "Why dont keep ui the same?"): its gold-framed panels, the shield crest, the button bar and the close-up picker. Only the Home button's way back is the ford.
+- **Interface.** The game's own phone HUD on the world map (the owner, 2026-12-13: "No i mean use our design"; `ui/inkhud.js`, `ink-hud.css`). Its gold frame, rings, dial and icons are baked from the game (`assets.js` `hud`):
+  - top left, the town's card in your army's card's place: the Vale's flag in its ring, Ashford, its prosperity bar, its people and garrison;
+  - under it, the road guide's row: Look around (the close-up), which turns into the picker of the 14 people;
+  - top right, the minimap in its gold ring, with the day's dial round it and the sun or the moon at the hour (tap it for night), and the day in a line under it;
+  - bottom right, round buttons with their names on tags: Turn, Out, In, Turn and Full along the foot, and Castle and Ford in the column over them.
 
 ## Playing
 
@@ -39,8 +43,8 @@ One 3D unit is one game px across. The map's y is doubled into depth, because th
 | File | What it holds |
 |---|---|
 | `game.js` | The scene. Its tables at the top: `VIEW` (camera), `WALK` (speeds), `PLACES` (spots in map px) and `CAST` (who stands where and what they do). |
-| `index.html` | The page and its interface (`ashford-3d/index.html`'s). |
-| `bake.cjs` | The bake. |
+| `index.html` | The page and its HUD (the game's phone HUD). |
+| `bake.cjs` | The bake. Its table `BAKE` (top) names the people, the HUD's icons and the dial's size. |
 | `assets.js` | What the bake writes. Don't edit it by hand. |
 
 To bake again after the game changes:

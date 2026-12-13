@@ -82,8 +82,8 @@ const view={yaw:0,want:0,pitch:VIEW.pitch,zoom:1,focus:new T.Vector3(),close:fal
   resize(){const w=innerWidth,h=innerHeight,s=Math.max(1.05,Math.min(w/560,h/330));renderer.setSize(Math.round(w/s),Math.round(h/s),false);
     const [lo,hi,k]=VIEW.width,width=clamp(k*w/h,lo,hi)/this.zoom;camera.left=-width/2;camera.right=width/2;camera.top=width/2*h/w;camera.bottom=-camera.top;camera.updateProjectionMatrix()},
   setZoom(z){this.zoom=clamp(z,VIEW.zoomMin,VIEW.zoomMax);const was=this.close;this.close=this.zoom>2.6;
-    if(was!==this.close){$('picker').hidden=!this.close;$('heading').hidden=this.close;if(!this.close){for(const b of buildings)b.mesh.visible=true;this.pick(0)}else this.pick(this.sel)}
-    $('inspect').setAttribute('aria-pressed',String(this.close));this.resize()},
+    if(was!==this.close){$('picker').hidden=!this.close;$('lookrow').hidden=this.close;if(!this.close){for(const b of buildings)b.mesh.visible=true;this.pick(0)}else this.pick(this.sel)}
+    $('look').setAttribute('aria-pressed',String(this.close));this.resize()},
   pick(i){this.sel=(i+people.length)%people.length;const p=people[this.sel];$('who').textContent=p.name;$('number').textContent=(this.sel+1)+' / '+people.length},
   toggleClose(){if(this.close){this.setZoom(this.back);return}this.back=this.zoom;this.setZoom(VIEW.closeup)},
   // (in a close-up: what stands between the camera and the one looked at, hidden)
@@ -96,7 +96,7 @@ const view={yaw:0,want:0,pitch:VIEW.pitch,zoom:1,focus:new T.Vector3(),close:fal
 async function load(){
   const W=A.W,H=A.H;
   // the ground as the map paints it, and round it a field of its own green so its edge never shows
-  const gimg=await pics.img(A.ground),gt=pics.tex(gimg),ground=new T.Mesh(new T.PlaneGeometry(W,H*2),new T.MeshLambertMaterial({map:gt}));
+  const gimg=mini.ground=await pics.img(A.ground),gt=pics.tex(gimg),ground=new T.Mesh(new T.PlaneGeometry(W,H*2),new T.MeshLambertMaterial({map:gt}));
   ground.rotation.x=-pi/2;ground.position.set(W/2,0,H);ground.receiveShadow=true;scene.add(ground);
   const avg=pics.canvas(1,1,g=>g.drawImage(gimg,0,0,1,1)).getContext('2d').getImageData(0,0,1,1).data,edge=new T.Color(`rgb(${avg[0]},${avg[1]},${avg[2]})`);
   const field=new T.Mesh(new T.PlaneGeometry(W*8,H*16),new T.MeshLambertMaterial({color:edge}));field.rotation.x=-pi/2;field.position.set(W/2,-.6,H);field.receiveShadow=true;scene.add(field);
@@ -158,16 +158,16 @@ function frame(){
   const kx=(keys.has('d')||keys.has('arrowright'))-(keys.has('a')||keys.has('arrowleft')),kz=(keys.has('s')||keys.has('arrowdown'))-(keys.has('w')||keys.has('arrowup'));
   if((kx||kz)&&view.sel===0){const c=Math.cos(view.yaw),s=Math.sin(view.yaw),x=hero.x+(kx*c+kz*s)*12,z=hero.z+(-kx*s+kz*c)*12;if(grid.clear([hero.x,hero.z],[x,z]))hero.route=[[x,z]]}
   view.frame(dt);plants.mat.uniforms.focus.value.set(people[view.sel].x,0,people[view.sel].z);plants.mat.uniforms.close.value=view.close?1:0;
-  marker.visible=!!hero.route.length&&view.sel===0;
+  marker.visible=!!hero.route.length&&view.sel===0;if(++mini.n%4===0)mini.draw();
   renderer.render(scene,camera);requestAnimationFrame(frame)}
 
 function controls(){
   const hide=()=>$('hint').style.opacity=0;
   $('left').onclick=()=>view.want-=pi/4;$('right').onclick=()=>view.want+=pi/4;
   $('in').onclick=()=>view.setZoom(view.zoom*1.3);$('out').onclick=()=>view.setZoom(view.zoom/1.3);
-  $('inspect').onclick=()=>view.toggleClose();$('prev').onclick=()=>view.pick(view.sel-1);$('next').onclick=()=>view.pick(view.sel+1);
-  $('fort').onclick=()=>goTo('gate',0);$('home').onclick=()=>goTo('ford',0);$('light').onclick=night_;
-  if(!document.fullscreenEnabled)$('full').hidden=true;$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+  $('look').onclick=()=>view.toggleClose();$('prev').onclick=()=>view.pick(view.sel-1);$('next').onclick=()=>view.pick(view.sel+1);
+  $('fort').onclick=()=>goTo('gate',0);$('home').onclick=()=>goTo('ford',0);$('dial').onclick=night_;
+  if(!document.fullscreenEnabled)$('fullbox').hidden=true;$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
   const ptr=new Map();let drag=null;const span=()=>{const [a,b]=[...ptr.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
   world.onpointerdown=e=>{world.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});drag={x:e.clientX,y:e.clientY,yaw:view.want,pitch:view.pitch,moved:ptr.size>1};if(ptr.size===2){drag.span=span();drag.zoom=view.zoom}};
   world.onpointermove=e=>{if(!ptr.has(e.pointerId)||!drag)return;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>6)drag.moved=true;if(!drag.moved)return;hide();
@@ -180,13 +180,28 @@ function controls(){
   addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys.add(k);if(e.repeat)return;
     if(view.close&&k==='[')view.pick(view.sel-1);if(view.close&&k===']')view.pick(view.sel+1);if(k==='c')view.toggleClose();if(k==='n')night_();if(k==='f')goTo('gate',0);if(k==='r')goTo('ford',0);
     if(k==='='||k==='+')view.setZoom(view.zoom*1.2);if(k==='-')view.setZoom(view.zoom/1.2);if(k==='escape'&&view.close)view.toggleClose();hide()});
-  addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>keys.clear());addEventListener('resize',()=>view.resize())}
-const dayIcon=$('light').innerHTML;
-function night_(){dark=!dark;$('light').innerHTML=(dark?'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M20 15A9 9 0 0 1 9 3a9.4 9.4 0 1 0 11 12"/></svg>':dayIcon)}
-// (the town's shield by its name, as the owner's prototype drew it: ashford-3d/game.js crest)
-function crest(){const g=$('shield').getContext('2d');
-  for(let y=1;y<=18;y++){const i=Math.max(1,Math.floor((y-10)*.88));g.fillStyle='#f4cf7d';g.fillRect(i,y,18-i*2,1);if(y>1&&y<18){g.fillStyle='#31569b';g.fillRect(i+1,y,16-i*2,1);g.fillStyle='#203d73';g.fillRect(9,y,8-i,1)}}
-  g.fillStyle='#fbd677';g.fillRect(8,4,2,11);g.fillRect(4,7,10,2);g.fillRect(7,7,4,3)}
+  addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>keys.clear());addEventListener('resize',()=>{view.resize();sky()})}
+function night_(){dark=!dark;sky()}
+/* the HUD, the game's phone HUD on the world map (ui/inkhud.js): its gold and icons as baked (assets.js hud), the town's card as your
+   army's, and the dial's hour: the sun at noon at its top, the moon at midnight at its foot (InkHud#placeIn) */
+const DIAL={rim:.0375,band:.078,noon:.25,midnight:.75};
+function hud(){const H=A.hud,root=document.documentElement.style;
+  root.setProperty('--ink-frame','url('+H.frame+')');root.setProperty('--ink-rim','url('+H.rim+')');root.setProperty('--ink-dial','url('+H.dial+')');
+  for(const i of document.querySelectorAll('img[data-icon]'))i.src=H.icons[i.dataset.icon];
+  $('flag').src=H.flag;$('name').textContent=A.town;$('lord').textContent=[A.fac.n,A.kind&&A.kind[0].toUpperCase()+A.kind.slice(1)].filter(Boolean).join(' · ');
+  $('pros').firstElementChild.style.width=clamp(A.pros,0,100)+'%';$('pros').querySelector('i').textContent=A.pros+'%';
+  $('pop').textContent=A.pop;$('gar').textContent=A.gar;$('folk').textContent=people.length+' people · meet them close up';sky()}
+function sky(){const r=$('dial').getBoundingClientRect(),w=r.width,a=pi+(dark?DIAL.midnight:DIAL.noon)*2*pi,rc=w/2-DIAL.rim*w-DIAL.band*w/2;
+  Object.assign($('hour').style,{left:r.left+w/2+Math.cos(a)*rc+'px',top:r.top+w/2+Math.sin(a)*rc+'px'});
+  $('hour').firstElementChild.src=A.hud.icons[dark?'moon':'sun'];$('day').textContent='Day 1 · Spring · '+(dark?'Night':'Noon')}
+// (the minimap: the painted ground round the one looked at, north up; the people as dots, you in the gold ring, the view's way a wedge)
+const mini={n:0,span:260,draw(){const c=$('mini'),g=c.getContext('2d'),n=c.width,p=people[view.sel],k=n/this.span,R=this.span/2;
+  g.fillStyle='#4c5a2e';g.fillRect(0,0,n,n);g.drawImage(this.ground,(p.x-R)*A.groundRes,(p.z/2-R)*A.groundRes,this.span*A.groundRes,this.span*A.groundRes,0,0,n,n);
+  g.fillStyle='rgba(16,12,8,.18)';g.fillRect(0,0,n,n);
+  const at=q=>[n/2+(q.x-p.x)*k,n/2+(q.z-p.z)/2*k],[cx,cy]=at(p),a=Math.atan2(-Math.cos(view.yaw),-Math.sin(view.yaw));
+  g.fillStyle='rgba(240,223,188,.28)';g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,n*.3,a-.5,a+.5);g.closePath();g.fill();
+  for(const q of people){if(q===p)continue;const [x,y]=at(q);g.fillStyle=q.does==='follow'?'#e2bd68':'#f3e6cc';g.fillRect(x-2,y-2,4,4)}
+  g.lineWidth=3;g.strokeStyle='#120d07';g.beginPath();g.arc(cx,cy,7,0,2*pi);g.stroke();g.lineWidth=2;g.strokeStyle='#e2bd68';g.stroke();g.fillStyle='#d8664f';g.fillRect(cx-2,cy-2,4,4)}};
 // (you and your companions set down at a place, the view on you)
 function goTo(place,yaw){if(view.close)view.toggleClose();const [x,z]=grid.place(place);
   for(const p of people)if(p===hero||p.does==='follow'){[p.x,p.z]=grid.nearest(x+(p.off?p.off[0]:0),z+(p.off?p.off[1]*2:0));p.route=[];p.put()}
@@ -197,7 +212,6 @@ async function main(){
   
   grid=new WalkGrid(A.walk);lighting();await load();lamps();
   marker=new T.Mesh(new T.RingGeometry(4,5.2,24),new T.MeshBasicMaterial({color:0xe2bd68,side:T.DoubleSide}));marker.rotation.x=-pi/2;marker.visible=false;scene.add(marker);
-  document.querySelector('h1').textContent=A.town;document.querySelector('header small').textContent=(A.fac.n||'').toUpperCase();crest();
   if(navigator.maxTouchPoints||matchMedia('(pointer:coarse)').matches)$('hint').firstElementChild.textContent='Tap to walk';
-  controls();view.pick(0);goTo('ford',0);frame();$('loading').remove()}
+  controls();view.pick(0);goTo('ford',0);hud();frame();$('loading').remove()}
 main().catch(e=>{console.error(e);$('loading').textContent='This scene needs WebGL: open it in a recent browser.'});
