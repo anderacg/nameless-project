@@ -17,7 +17,7 @@ Nothing here is drawn by hand. Everything comes from the running game (seed 1), 
   - the town's men in the Vale's colour (`spriteLook`'s tint): gate guards, a watchman, an archer, militia;
   - farmers, a builder, a woodcutter and a fisher.
 - **Walking.** Where you can walk is the game's own: its passable land (`terrAt`, `passable`) and its buildings' footings (`modelFooting`), on 4 px cells.
-- **Look.** The buttons are the game's round HUD buttons, each with its name under it, in Arial on the dark face with gold trim (`prototype/style.css` `.qb-btn`).
+- **Interface.** The owner's own from `ashford-3d/`, kept the same (the owner, 2026-12-13: "Why dont keep ui the same?"): its gold-framed panels, the shield crest, the button bar and the close-up picker. Only the Home button's way back is the ford.
 
 ## Playing
 
@@ -39,7 +39,7 @@ One 3D unit is one game px across. The map's y is doubled into depth, because th
 | File | What it holds |
 |---|---|
 | `game.js` | The scene. Its tables at the top: `VIEW` (camera), `WALK` (speeds), `PLACES` (spots in map px) and `CAST` (who stands where and what they do). |
-| `index.html` | The page and its HUD. |
+| `index.html` | The page and its interface (`ashford-3d/index.html`'s). |
 | `bake.cjs` | The bake. |
 | `assets.js` | What the bake writes. Don't edit it by hand. |
 

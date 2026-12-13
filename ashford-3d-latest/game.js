@@ -166,7 +166,7 @@ function controls(){
   $('left').onclick=()=>view.want-=pi/4;$('right').onclick=()=>view.want+=pi/4;
   $('in').onclick=()=>view.setZoom(view.zoom*1.3);$('out').onclick=()=>view.setZoom(view.zoom/1.3);
   $('inspect').onclick=()=>view.toggleClose();$('prev').onclick=()=>view.pick(view.sel-1);$('next').onclick=()=>view.pick(view.sel+1);
-  $('keep').onclick=()=>goTo('gate',0);$('home').onclick=()=>goTo('ford',0);$('light').onclick=night_;
+  $('fort').onclick=()=>goTo('gate',0);$('home').onclick=()=>goTo('ford',0);$('light').onclick=night_;
   if(!document.fullscreenEnabled)$('full').hidden=true;$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
   const ptr=new Map();let drag=null;const span=()=>{const [a,b]=[...ptr.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
   world.onpointerdown=e=>{world.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});drag={x:e.clientX,y:e.clientY,yaw:view.want,pitch:view.pitch,moved:ptr.size>1};if(ptr.size===2){drag.span=span();drag.zoom=view.zoom}};
@@ -182,7 +182,11 @@ function controls(){
     if(k==='='||k==='+')view.setZoom(view.zoom*1.2);if(k==='-')view.setZoom(view.zoom/1.2);if(k==='escape'&&view.close)view.toggleClose();hide()});
   addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>keys.clear());addEventListener('resize',()=>view.resize())}
 const dayIcon=$('light').innerHTML;
-function night_(){dark=!dark;$('light').innerHTML=(dark?'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M20 15A9 9 0 0 1 9 3a9.4 9.4 0 1 0 11 12"/></svg><span>Day</span>':dayIcon)}
+function night_(){dark=!dark;$('light').innerHTML=(dark?'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M20 15A9 9 0 0 1 9 3a9.4 9.4 0 1 0 11 12"/></svg>':dayIcon)}
+// (the town's shield by its name, as the owner's prototype drew it: ashford-3d/game.js crest)
+function crest(){const g=$('shield').getContext('2d');
+  for(let y=1;y<=18;y++){const i=Math.max(1,Math.floor((y-10)*.88));g.fillStyle='#f4cf7d';g.fillRect(i,y,18-i*2,1);if(y>1&&y<18){g.fillStyle='#31569b';g.fillRect(i+1,y,16-i*2,1);g.fillStyle='#203d73';g.fillRect(9,y,8-i,1)}}
+  g.fillStyle='#fbd677';g.fillRect(8,4,2,11);g.fillRect(4,7,10,2);g.fillRect(7,7,4,3)}
 // (you and your companions set down at a place, the view on you)
 function goTo(place,yaw){if(view.close)view.toggleClose();const [x,z]=grid.place(place);
   for(const p of people)if(p===hero||p.does==='follow'){[p.x,p.z]=grid.nearest(x+(p.off?p.off[0]:0),z+(p.off?p.off[1]*2:0));p.route=[];p.put()}
@@ -193,7 +197,7 @@ async function main(){
   
   grid=new WalkGrid(A.walk);lighting();await load();lamps();
   marker=new T.Mesh(new T.RingGeometry(4,5.2,24),new T.MeshBasicMaterial({color:0xe2bd68,side:T.DoubleSide}));marker.rotation.x=-pi/2;marker.visible=false;scene.add(marker);
-  $('town').textContent=A.town;$('lord').textContent=[A.fac.n,A.kind].filter(Boolean).join(' · ');$('banner').style.setProperty('--col',A.fac.col);
-  if(matchMedia('(pointer:coarse)').matches)$('hint').textContent='Tap to walk · drag to turn';else $('hint').textContent='Click to walk · drag to turn · WASD';
+  document.querySelector('h1').textContent=A.town;document.querySelector('header small').textContent=(A.fac.n||'').toUpperCase();crest();
+  if(navigator.maxTouchPoints||matchMedia('(pointer:coarse)').matches)$('hint').firstElementChild.textContent='Tap to walk';
   controls();view.pick(0);goTo('ford',0);frame();$('loading').remove()}
 main().catch(e=>{console.error(e);$('loading').textContent='This scene needs WebGL: open it in a recent browser.'});
