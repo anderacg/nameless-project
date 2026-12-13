@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Ashmark · Ashford in 3D</title>
+<style>
+/* the game's tokens (prototype/style.css): the HUD's dark face, its gold trim, Arial for all that is read or pressed */
+:root{--hud-face:linear-gradient(180deg,rgba(40,31,23,.97),rgba(19,15,11,.97));--trim:#9a7a3e;--trim-hi:#e2bd68;--fg:#efe5cc;--muted:#b5a88e;--accent:#c9a24e;--accent-ink:#271c0d;
+  --plate-sm:inset 0 0 0 1px #000,inset 0 0 0 2px #2b2218;--float:0 8px 24px rgba(0,0,0,.45);--font:Arial,"Helvetica Neue",Helvetica,sans-serif;
+  --display:"Palatino Linotype","Book Antiqua",Palatino,"URW Palladio L","P052","Noto Serif",Georgia,serif;
+  --gap:max(10px,env(safe-area-inset-left));--top:max(10px,env(safe-area-inset-top));--bottom:max(12px,env(safe-area-inset-bottom))}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{margin:0;overflow:hidden;background:#1d2a17;color:var(--fg);font-family:var(--font);touch-action:none}
+#world{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;outline:none;cursor:crosshair}
+[hidden]{display:none!important}
+/* the town's card, top left: its banner, name and lord */
+.card{position:fixed;top:var(--top);left:var(--gap);display:flex;align-items:center;gap:10px;padding:7px 14px 8px 9px;background:var(--hud-face);border:1px solid var(--trim);border-top:2px solid var(--trim-hi);border-radius:3px;box-shadow:var(--float),var(--plate-sm);pointer-events:none}
+.card i{width:14px;height:22px;background:var(--col,#e07a48);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);box-shadow:inset 0 0 0 1px #0006}
+.card b{display:block;font:700 19px/1 var(--display);letter-spacing:.3px}
+.card small{display:block;margin-top:3px;font:700 10px/1 var(--font);letter-spacing:.09em;text-transform:uppercase;color:var(--accent)}
+/* round buttons, each its name under it (style.css .qb-btn, .qb-tag) */
+.row{position:fixed;display:flex;gap:9px}
+#tools{top:var(--top);right:var(--gap)}#bar{bottom:calc(var(--bottom) + 8px);right:var(--gap)}
+.row button{position:relative;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--trim);border-radius:50%;background:var(--hud-face);color:var(--fg);box-shadow:var(--float);cursor:pointer}
+.row button[aria-pressed=true]{border-color:var(--trim-hi);background:var(--accent);color:var(--accent-ink)}
+.row button:focus-visible{outline:2px solid var(--trim-hi);outline-offset:2px}
+@media(hover:hover){.row button:hover{border-color:var(--trim-hi);color:#fff4d4}}
+.row button:active{transform:translateY(1px)}
+.row button span{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);padding:0 5px;border:1px solid rgba(226,189,104,.55);border-radius:6px;background:var(--hud-face);font:700 9px/11px var(--font);color:var(--fg);white-space:nowrap;pointer-events:none}
+svg{width:21px;height:21px;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;fill:none}
+/* who is looked at in the close-up, top left in the card's place */
+#picker{pointer-events:auto;padding:4px}#picker .who{min-width:120px;text-align:center}
+#picker button{width:36px;height:36px;border:0;background:none;color:var(--fg);display:grid;place-items:center;cursor:pointer;border-radius:50%}
+#picker button:focus-visible{outline:2px solid var(--trim-hi)}
+#hint{position:fixed;left:var(--gap);bottom:calc(var(--bottom) + 8px);padding:7px 11px;background:var(--hud-face);border:1px solid var(--trim);border-radius:3px;box-shadow:var(--plate-sm);font:700 12px/1 var(--font);color:var(--muted);pointer-events:none;transition:opacity .4s}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#15110c;font:700 19px var(--display);color:var(--fg)}
+/* a phone held long (844 x 390): the bar's buttons smaller, the hint over them */
+@media(max-height:430px),(max-width:600px){.row{gap:6px}.row button{width:38px;height:38px}svg{width:18px;height:18px}.card b{font-size:16px}.card{padding:6px 11px 7px 8px}}
+@media(max-width:600px){#bar{right:50%;transform:translateX(50%)}#hint{left:50%;transform:translateX(-50%);bottom:calc(var(--bottom) + 66px);white-space:nowrap}}
+</style>
+<canvas id="world" aria-label="Ashford. Tap to walk, drag to turn the view, pinch to zoom."></canvas>
+<header id="heading" class="card"><i id="banner"></i><div><b id="town">Ashford</b><small id="lord"></small></div></header>
+<section id="picker" class="card" aria-label="Who is looked at" hidden>
+<button id="prev" aria-label="Previous person" title="Previous ([)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+<div class="who" aria-live="polite"><b id="who"></b><small id="number"></small></div>
+<button id="next" aria-label="Next person" title="Next (])"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+</section>
+<nav id="tools" class="row">
+<button id="light" aria-label="Day or night" title="Day / night (N)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span>Night</span></button>
+<button id="full" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></svg><span>Full</span></button></nav>
+<div id="hint">Tap to walk · drag to turn</div>
+<footer id="bar" class="row">
+<button id="left" aria-label="Turn left" title="Turn left (Q)"><svg viewBox="0 0 24 24"><path d="M3 5v6h6M4 10a9 9 0 1 1 1 8"/></svg><span>Turn</span></button>
+<button id="out" aria-label="Zoom out" title="Zoom out (-)"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg><span>Out</span></button>
+<button id="inspect" aria-pressed="false" aria-label="Close-up" title="Close-up (C)"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-2c0-7 14-7 14 0v2M2 8V3h5m10 0h5v5"/></svg><span>Look</span></button>
+<button id="keep" aria-label="Go to the castle" title="The castle (F)"><svg viewBox="0 0 24 24"><path d="M3 21V4h4v4h3V4h4v4h3V4h4v17h-6v-5a3 3 0 0 0-6 0v5zM3 11h18"/></svg><span>Castle</span></button>
+<button id="home" aria-label="Back to the ford" title="The ford (R)"><svg viewBox="0 0 24 24"><path d="M2 16c4-6 16-6 20 0M2 16v4m20-4v4M7 12.5V20m10-7.5V20"/></svg><span>Ford</span></button>
+<button id="in" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg><span>In</span></button>
+<button id="right" aria-label="Turn right" title="Turn right (E)"><svg viewBox="0 0 24 24"><path d="M21 5v6h-6M20 10a9 9 0 1 0-1 8"/></svg><span>Turn</span></button></footer>
+<div id="loading">Ashford</div>
+<script src="vendor/three.min.js"></script>
+<script src="assets.js"></script>
+<script src="game.js"></script>
+</html>
