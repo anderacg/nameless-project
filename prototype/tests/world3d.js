@@ -217,7 +217,11 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    const dep=new Int16Array(w*h);for(let j=0;j<h;j++)for(let x=0;x<w;x++)dep[j*w+x]=j+(x>=4?3:0);
    const L=t.Ground3D.laid({cv,dep,lift:null},null,0,0,w,h),Nr=L.N,sh=j=>L.shown[(j+Nr)*w];
    ok(sh(2)===0&&L.shown[(2+Nr)*w+5]===3&&L.shown[0]===250,'the lift each px of the picture shows: flat 0, the ridge\'s face 3, nothing north 250');
-   const f=u=>Array.from(L.fill.slice(u*4,u*4+4)).join();ok(L.fw===4&&L.fh===3&&f(1)==='255,0,0,255'&&f(3)==='255,0,0,255'&&f(7)==='255,0,0,255','hidden land behind the ridge filled from the nearest shown ('+f(3)+'), not the ridge\'s blue')}
+   const f=u=>Array.from(L.fill.slice(u*4,u*4+4)).join();ok(L.fw===4&&L.fh===3&&f(1)==='255,0,0,255'&&f(3)==='255,0,0,255'&&f(7)==='255,0,0,255','hidden land behind the ridge filled from the nearest shown ('+f(3)+'), not the ridge\'s blue');
+   // a tap on raised land: the ground it stands on, as the 2D map's tap gives it (liftGround), not the point 20 px north where it is drawn
+   V.yaw=.4;V.pitch=.6;V.aim(C,1000,800,(x,y)=>y,1,200,100);const sc3=new T3.Scene(),rm=new T3.Mesh(t.relief(900,700,200,200,4,()=>20),new T3.MeshBasicMaterial());rm.userData.ground=true;sc3.add(rm);sc3.updateMatrixWorld(true);
+   const V2=Object.create(t.View3D.prototype);V2.cam=C;V2.scene=sc3;const at=V2.at({x:t.VW/2,y:t.VH/2}),rr=new T3.Raycaster();rr.setFromCamera(new T3.Vector2(0,0),C);const hh=rr.intersectObject(rm,false)[0];
+   ok(hh&&Math.abs(at.y-hh.point.z/2)<1e-6&&Math.abs(at.x-hh.point.x)<1e-6,'a tap on land 20 px up: its own ground ('+at.x.toFixed(1)+', '+at.y.toFixed(1)+'), not where it is drawn ('+(hh?(hh.point.z/2-20).toFixed(1):'-')+')')}
   finally{if(!th)delete window.THREE}}
  W.set(false);ok(W.state==='off'&&!t.WORLD3D.on,'turned off: the 2D map ('+W.state+')');
  info('small world: '+JSON.stringify(t.WORLD3D.small));

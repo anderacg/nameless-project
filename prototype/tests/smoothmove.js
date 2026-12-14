@@ -26,7 +26,7 @@ try{
   // ---- the camera: to 1/VS of a game pixel, its fraction the screen's shift
   frame();const C=G.cam;
   ok(t.cv.width===t.VW*S&&t.cv.height===t.VH*S&&t.CVS===S,'the world map\'s canvas is the screen\'s own pixels: '+t.cv.width+' x '+t.cv.height+' ('+S+' a game pixel)');
-  ok(!isInt(C.x)&&isInt(C.x*S)&&isInt(C.y*S)&&Math.abs(C.x-(P.x-t.VW/2))<=.5/S&&Math.abs(C.y-(P.y-t.VH/2))<=.5/S,'the camera follows you to 1/'+S+' of a game pixel ('+C.x.toFixed(4)+', '+C.y.toFixed(4)+')');
+  ok(!isInt(C.x)&&isInt(C.x*S)&&isInt(C.y*S)&&Math.abs(C.x-(P.x-t.VW/2))<=.5/S&&Math.abs(C.y-(P.y-t.MapCam.up-t.VH/2))<=.5/S,'the camera follows you (where you are drawn, up by your land\'s '+t.MapCam.up+' px) to 1/'+S+' of a game pixel ('+C.x.toFixed(4)+', '+C.y.toFixed(4)+')');
   // ---- no picture is resampled: each drawn at its own size, the transform a whole VS (a mirror allowed), on device pixels
   // (art made at the display's density, the awareness eye's (a370b85), is drawn at its size / VS: one of its pixels, one device pixel)
   // (the scene, drawn at r fine px a game px (render.js memCv, sceneRes; doc/OPEN_WORLD_DESIGN.md phase 1), is laid at its size / r: each

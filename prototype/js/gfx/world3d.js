@@ -37,8 +37,14 @@ const WORLD3D={
   step:4,
   // the land as it stands (the owner, 2026-12-14, of hills and mountains: "Go with 1", real ground from the heights): a px of the
   // painted picture laid where its ground is when that ground shows in it (its lift within tol px of the picture's there), else the
-  // nearest that shows (behind a ridge); shade: how much of a slope's own lean the sun reads (1 all of it, 0 none: the picture is shaded)
-  relief:{tol:5,shade:.6},
+  // nearest that shows (behind a ridge); shade: how much of a slope's own lean the sun reads (1 all of it, 0 none: the picture is shaded);
+  // that hidden land in rock from the normal's up rock[0] (all rock) to rock[1] (none), rockDark times its grey, in ledges ledge[0] px
+  // along by ledge[1] px high, each ledge's foot and joints crack times darker, and patches patch px across, each lighter or darker by
+  // up to vary (HIDDEN_GLSL)
+  relief:{tol:5,shade:.6,rock:[.55,.92],ledge:[7,3],patch:3,rockDark:.85,vary:.16,crack:.72},
+  // your band and your companions' (their entries' own, marchdraw.js; a fight's are not) where the land hides them (the owner, 2026-12-14, "check pathfindings and camera on those hills and mountains": turned
+  // south, a cliff hid you): drawn over it in tint at alpha a, only where more than near px of land stand before them (Sheet3D xray)
+  xray:{tint:[.98,.86,.52],a:.7,near:10},
   // the flat sheet: its kept part (the realms' tint, tracks, fields) made again when the view has moved this far (px) or this long
   // ago (ms); the ground's life over it (grass, glints, ripples) drawn again as often as the pace says (pace life: 20 a second; every
   //  frame cost 37 ms of a 60 ms frame, 2026-12-13). The veil (fog and night): game px a px of its sheets
@@ -87,6 +93,13 @@ const up3=(x,y)=>(typeof liftAt==='function'?liftAt(x,y):0)/C3;
 // (a module's instances left out of a frame when none is in the view: their bounds as placed (a piece unseen later shrinks inside them);
 //  drawn always where the library cannot bound them)
 function cullBy(I){if(typeof I.computeBoundingSphere==='function'){I.computeBoundingSphere();I.frustumCulled=true}else I.frustumCulled=false}
+/* (land the picture hides (behind a ridge, a cliff's far face): the nearest shown land's colour, in rock where it is steep (WORLD3D.
+   relief.rock: its steepness from, to; vUp: its normal's up), in ledges by its height and patches along it so a face is not one smear;
+   the owner, 2026-12-14, "Ok" to "giving those hidden slopes their own simple rock-and-snow shading") */
+const HIDDEN_GLSL=(()=>{const R=WORLD3D.relief,f=v=>v.toFixed(3);return 'float hn(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}'+
+  'vec3 hidden(vec3 c){float st=1.-smoothstep('+f(R.rock[0])+','+f(R.rock[1])+',vUp),a=hn(floor(vec2((vG.x+vG.y)/'+f(R.ledge[0])+',vG.z/'+f(R.ledge[1])+'))),b=hn(floor(vG.xy/'+f(R.patch)+'));'+
+  'float e=fract(vG.z/'+f(R.ledge[1])+'),j=fract((vG.x+vG.y)/'+f(R.ledge[0])+'+a*.5),k=mix(1.,(e<.3?'+f(R.crack)+':1.)*(j<.12?'+f((1+R.crack)/2)+':1.),st);'+
+  'vec3 g=vec3(dot(c,vec3(.3,.59,.11)))*vec3(.84,.82,.8);return mix(c,g*'+f(R.rockDark)+',st)*k*('+f(1-R.vary)+'+'+f(2*R.vary)+'*mix(b,a,st));}'})();
 // (the veil laid on a colour as shown: times M ((grey - black) * 2) plus A (black); Veil3D)
 // (a 4 x 4 ordered dither: each px of a block its own step, 1/32 to 31/32)
 const DITHER_GLSL='float b2(vec2 v){return mod(2.*v.x+3.*v.y,4.);}float dith(vec2 p){p=floor(p);return(4.*b2(mod(p,2.))+b2(mod(floor(p*.5),2.))+.5)/16.;}';
@@ -168,7 +181,9 @@ class Tape{
 class Sheet3D{
   // (o: K, sheet px a unit (the map's fine); scene, U, light: the 3D scene it is in, its veil and its light (the map's))
   constructor(V,name,o={}){const T=THREE;this.V=V;this.name=name;this.K=o.K||WORLD3D.fine;this.cv=mkcv(WORLD3D.sheet,256);this.g=this.cv.getContext('2d');this.items=[];this.sig='';
-    this.tex=V.tex(this.cv);this.mat=V.standMat(this.tex,o.U,o.light,true);this.geo=new T.BufferGeometry();this.mesh=new T.Mesh(this.geo,this.mat);this.mesh.frustumCulled=false;this.mesh.renderOrder=2;(o.scene||V.scene).add(this.mesh)}
+    this.tex=V.tex(this.cv);this.mat=V.standMat(this.tex,o.U,o.light,true);this.geo=new T.BufferGeometry();this.mesh=new T.Mesh(this.geo,this.mat);this.mesh.frustumCulled=false;this.mesh.renderOrder=2;(o.scene||V.scene).add(this.mesh);
+    // (xray: its own (it.own) drawn again where something stands before them, after all else (WORLD3D.xray))
+    if(o.xray){this.xgeo=new T.BufferGeometry();this.xmesh=new T.Mesh(this.xgeo,V.standMat(this.tex,o.U,o.light,true,true));this.xmesh.frustumCulled=false;this.xmesh.renderOrder=3;(o.scene||V.scene).add(this.xmesh)}}
   add(it){this.items.push(it)}
   // (packed into rows; the sheet made again and uploaded only when its pictures are not the last frame's)
   end(){const K=this.K,W=this.cv.width,its=this.items;this.items=[];let x=1,y=1,row=0;
@@ -178,13 +193,13 @@ class Sheet3D{
       for(const it of its){if(it.sy==null||it.sy+it.sh>H)continue;g.save();g.beginPath();g.rect(it.sx,it.sy,it.sw,it.sh);g.clip();
         try{Tape.play(g,it.ops,it.sx+1-it.box[0]*K,it.sy+1-it.box[1]*K,K)}catch(e){}g.restore();g.imageSmoothingEnabled=false}
       this.tex.needsUpdate=true}
-    this.quads(its,W,H)}
+    this.quads(its,W,H,this.geo);if(this.xmesh)this.quads(its.filter(i=>i.own),W,H,this.xgeo)}
   // (each its quad, anchor and fade: how much of it is drawn (Tape fade: SeenFade's, in its sight's fade), dithered (View3D standMat))
-  quads(its,W,H){const T=THREE,K=this.K,n=its.length,pos=new Float32Array(n*12),uv=new Float32Array(n*8),an=new Float32Array(n*12),fa=new Float32Array(n*4),idx=new Uint32Array(n*6);let q=0;
+  quads(its,W,H,g){const T=THREE,K=this.K,n=its.length,pos=new Float32Array(n*12),uv=new Float32Array(n*8),an=new Float32Array(n*12),fa=new Float32Array(n*4),idx=new Uint32Array(n*6);let q=0;
     its.forEach((it,i)=>{if(it.sy==null||it.sy+it.sh>H)return;const [x0,y0,x1,y1]=it.box,u0=(it.sx+1)/W,u1=(it.sx+1+(x1-x0)*K)/W,v0=1-(it.sy+1)/H,v1=1-(it.sy+1+(y1-y0)*K)/H,b=i*.02,z=it.z;
       const C=[[x0,-y1,u0,v1],[x1,-y1,u1,v1],[x1,-y0,u1,v0],[x0,-y0,u0,v0]];
       C.forEach(([px,py,u,v],j)=>{pos.set([px,py,b],(q*4+j)*3);uv.set([u,v],(q*4+j)*2);an.set([it.x,it.lift||0,2*it.y],(q*4+j)*3);fa[q*4+j]=it.fade??1});idx.set([q*4,q*4+1,q*4+2,q*4,q*4+2,q*4+3],q*6);q++});
-    const g=this.geo;g.setAttribute('position',new T.BufferAttribute(pos.subarray(0,q*12),3));g.setAttribute('uv',new T.BufferAttribute(uv.subarray(0,q*8),2));g.setAttribute('anchor',new T.BufferAttribute(an.subarray(0,q*12),3));g.setAttribute('fade',new T.BufferAttribute(fa.subarray(0,q*4),1));g.setIndex(new T.BufferAttribute(idx.subarray(0,q*6),1))}
+    g.setAttribute('position',new T.BufferAttribute(pos.subarray(0,q*12),3));g.setAttribute('uv',new T.BufferAttribute(uv.subarray(0,q*8),2));g.setAttribute('anchor',new T.BufferAttribute(an.subarray(0,q*12),3));g.setAttribute('fade',new T.BufferAttribute(fa.subarray(0,q*4),1));g.setIndex(new T.BufferAttribute(idx.subarray(0,q*6),1))}
 }
 
 /* The ground: each painted chunk a plane, its picture as painted (the finer one when the painter has it), with what stands on it as
@@ -226,7 +241,7 @@ class Ground3D{
     for(let a=0;a<n&&left>0;a++){const i=q[a],u=i%fw;if(u>0)go(i-1,i);if(u<fw-1)go(i+1,i);if(i>=fw)go(i-fw,i);if(i+fw<n0)go(i+fw,i)}
     return{pic,shown,fill,fw,fh,N}}
   // (a byte sheet as a texture, a px each: colour (sRGB) or the shown lifts)
-  static data(d,w,h,col=false){const T=THREE,t=new T.DataTexture(col?d:Ground3D.rgba(d),w,h);t.magFilter=t.minFilter=T.NearestFilter;if(col)t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;return t}
+  static data(d,w,h,col=false){const T=THREE,t=new T.DataTexture(col?d:Ground3D.rgba(d),w,h);t.magFilter=t.minFilter=col?T.LinearFilter:T.NearestFilter;if(col)t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;return t}
   static rgba(d){const o=new Uint8Array(d.length*4);for(let i=0;i<d.length;i++)o[i*4]=d[i];return o}
   // (the chunk's props: the trees, bushes, stones, flowers, reeds, logs not painted into it (bake), each its picture once on a sheet)
   props(rec,fr,X,Y,w,h){const T=THREE,L=(rec.props||[]).filter(o=>!o.bake&&o.s&&o.x>=X&&o.y>=Y&&o.x<X+w&&o.y<Y+h);if(!L.length)return null;
@@ -499,20 +514,22 @@ class View3D{
   relief(m,sh,fill,R,flat=false){const T=THREE,u={shown:{value:sh},tR:{value:new T.Vector4(R.X,R.Y-R.N,R.w,R.h+R.N)},tol:{value:WORLD3D.relief.tol}};this.veiled(m);const vb=m.onBeforeCompile;
     if(flat)u.flatR=this.flatR;else{u.fill={value:fill};u.tY={value:new T.Vector2(R.Y,R.h)}}
     m.onBeforeCompile=s=>{vb(s);Object.assign(s.uniforms,u);
-      s.vertexShader='varying vec3 vG;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{vec4 tw=modelMatrix*vec4(transformed,1.);vG=vec3(tw.x,tw.z*.5,tw.y*'+C3.toFixed(6)+');}');
-      s.fragmentShader='uniform sampler2D shown'+(flat?';uniform vec4 tR,flatR;':',fill;uniform vec4 tR;uniform vec2 tY;')+'uniform float tol;varying vec3 vG;\n'+s.fragmentShader.replace('#include <map_fragment>',flat?
+      s.vertexShader='varying vec3 vG;varying float vUp;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{vec4 tw=modelMatrix*vec4(transformed,1.);vG=vec3(tw.x,tw.z*.5,tw.y*'+C3.toFixed(6)+');vUp=normal.y;}');
+      s.fragmentShader='uniform sampler2D shown'+(flat?';uniform vec4 tR,flatR;':',fill;uniform vec4 tR;uniform vec2 tY;')+'uniform float tol;varying vec3 vG;varying float vUp;\n'+(flat?'':HIDDEN_GLSL)+s.fragmentShader.replace('#include <map_fragment>',flat?
         '{float s_=vG.y-vG.z;vec2 pu=vec2((vG.x-tR.x)/tR.z,(s_-tR.y)/tR.w);float ls=texture2D(shown,pu).r*255.;if(ls<254.5&&abs(ls-vG.z)>=tol)discard;vec2 fu=vec2((vG.x-flatR.x)/flatR.z,(s_-flatR.y)/flatR.w);if(fu.x<0.||fu.x>1.||fu.y<0.||fu.y>1.)discard;diffuseColor*=texture2D(map,vec2(fu.x,1.-fu.y));}':
-        '{float s_=vG.y-vG.z;vec2 pu=vec2((vG.x-tR.x)/tR.z,(s_-tR.y)/tR.w);float ls=texture2D(shown,pu).r*255.;diffuseColor*=ls>254.5||abs(ls-vG.z)<tol?texture2D(map,vec2(pu.x,1.-pu.y)):texture2D(fill,vec2(pu.x,(vG.y-tY.x)/tY.y));}')};
+        '{float s_=vG.y-vG.z;vec2 pu=vec2((vG.x-tR.x)/tR.z,(s_-tR.y)/tR.w);float ls=texture2D(shown,pu).r*255.;diffuseColor*=ls>254.5||abs(ls-vG.z)<tol?texture2D(map,vec2(pu.x,1.-pu.y)):vec4(hidden(texture2D(fill,vec2(pu.x,(vG.y-tY.x)/tY.y)).rgb),1.);}')};
     m.customProgramCacheKey=()=>flat?'relief-flat':'relief';return m}
   // (pictures stood on their feet: each quad's corners about its anchor in the camera's own plane, so it stands as the 2D picture does,
   //  as deep as its foot; its own small step nearer (position z) for one drawn later on the same foot)
   //  How much of each is drawn (fade: a share per quad, the sheets' (Sheet3D); known: how dark the fog lays the land under its foot
   //  (Known3D), the map's only, read where it stands), in a 4 x 4 dither of the screen's px, so a picture fades without going soft;
   //  one not drawn at all not laid on the screen (its corners off it)
-  standMat(tex,U=this.veilU,light=this.light,fade=false){const D={},K=WORLD3D.known,f=v=>v.toFixed(4);if(fade)D.FADE='';if(U.known&&this.r.capabilities.vertexTextures)D.KNOWN='';
+  standMat(tex,U=this.veilU,light=this.light,fade=false,xray=false){const D={},K=WORLD3D.known,X=WORLD3D.xray,f=v=>v.toFixed(4);if(fade)D.FADE='';if(U.known&&this.r.capabilities.vertexTextures)D.KNOWN='';
+    if(xray)Object.assign(D,{XRAY:'',XNEAR:f(X.near),XCOL:'vec4('+X.tint.map(f).join()+','+f(X.a)+')'});
     const m=new THREE.ShaderMaterial({defines:D,uniforms:Object.assign({map:{value:tex},light:{value:light}},U),side:THREE.DoubleSide,
-    vertexShader:'attribute vec3 anchor;\n#ifdef FADE\nattribute float fade;\n#endif\n#ifdef KNOWN\nuniform sampler2D known;uniform vec4 knownR;\n#endif\nuniform vec4 veilR;varying vec2 st,vVeil;varying float vFade;void main(){vec2 g=vec2(anchor.x,anchor.z*.5-anchor.y*'+f(C3)+');float a=1.;\n#ifdef FADE\na=fade;\n#endif\n#ifdef KNOWN\na*=1.-smoothstep('+f(K[0])+','+f(K[1])+',texture2D(known,(g-knownR.xy)/knownR.zw).r);\n#endif\nvFade=a;if(a<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}vec4 p=modelViewMatrix*vec4(anchor,1.);p.xyz+=position;gl_Position=projectionMatrix*p;st=uv;vVeil=(g-veilR.xy)/veilR.zw;}',
-    fragmentShader:'uniform sampler2D map,veilA,veilG;uniform vec3 light;varying vec2 st,vVeil;varying float vFade;'+DITHER_GLSL+'void main(){vec4 c=texture2D(map,st);if(c.a<.5||vFade<1.&&vFade<=dith(gl_FragCoord.xy))discard;gl_FragColor=vec4(c.rgb*light,1.);\n#include <colorspace_fragment>\n'+VEIL_GLSL+'}'});return m}
+    ...(xray?{transparent:true,depthWrite:false,depthFunc:THREE.GreaterDepth}:{}),
+    vertexShader:'attribute vec3 anchor;\n#ifdef FADE\nattribute float fade;\n#endif\n#ifdef KNOWN\nuniform sampler2D known;uniform vec4 knownR;\n#endif\nuniform vec4 veilR;varying vec2 st,vVeil;varying float vFade;void main(){vec2 g=vec2(anchor.x,anchor.z*.5-anchor.y*'+f(C3)+');float a=1.;\n#ifdef FADE\na=fade;\n#endif\n#ifdef KNOWN\na*=1.-smoothstep('+f(K[0])+','+f(K[1])+',texture2D(known,(g-knownR.xy)/knownR.zw).r);\n#endif\nvFade=a;if(a<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}vec4 p=modelViewMatrix*vec4(anchor,1.);p.xyz+=position;\n#ifdef XRAY\np.z+=XNEAR;\n#endif\ngl_Position=projectionMatrix*p;st=uv;vVeil=(g-veilR.xy)/veilR.zw;}',
+    fragmentShader:'uniform sampler2D map,veilA,veilG;uniform vec3 light;varying vec2 st,vVeil;varying float vFade;'+DITHER_GLSL+'void main(){vec4 c=texture2D(map,st);if(c.a<.5||vFade<1.&&vFade<=dith(gl_FragCoord.xy))discard;gl_FragColor=vec4(c.rgb*light,1.);\n#ifdef XRAY\ngl_FragColor=XCOL;\n#endif\n\n#include <colorspace_fragment>\n'+VEIL_GLSL+'}'});return m}
   // (the canvas laid where the map's is, at its pixels; the camera on the map's middle, a game px a px of the screen)
   place(){this.fit();const mid=MapCam.mid,o=this.aim(this.cam,mid.x,mid.y,depAt,1);this.P=o.P;this.sunAt(this.sun,o,1)}
   fit(){const s=this.cv.style,c=cv.style,k=World3D.pace.get('scale'),w=Math.round(cv.width*k),h=Math.round(cv.height*k);if(this.cv.width!==w||this.cv.height!==h)this.r.setSize(w,h,false);
@@ -543,10 +560,11 @@ class View3D{
       x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.z/2-h);y1=Math.max(y1,q.z/2)}}
     if(!(x1>x0&&y1>y0))return null;const s=S.snap,f=v=>Math.floor(v/s)*s;x0=f(x0-S.pad);y0=f(y0-S.pad);x1=f(x1+S.pad)+s;y1=f(y1+S.pad)+s;return{x:x0,y:y0,w:x1-x0,h:y1-y0}}
   // (the point of the 2D map under a point of the screen (canvas game px): the camera's ray onto the land (its chunks), else onto level
-  //  ground; given as the 2D map has it, lifted)
+  //  ground; the ground's own point, as the 2D map's MapCam.at gives it (liftGround), not where it is drawn: the owner, 2026-12-14,
+  //  "check pathfindings and camera on those hills and mountains": a tap on a 50 px rise had sent you 50 px north of it)
   at(p){const T=THREE,r=new T.Raycaster();r.setFromCamera(new T.Vector2(2*p.x/VW-1,1-2*p.y/VH),this.cam);
     const hit=r.intersectObjects(this.scene.children.filter(o=>o.userData.ground&&o.visible),false)[0],o=hit?hit.point:r.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),new T.Vector3());
-    return o?{x:o.x,y:o.z/2-o.y*C3}:{x:MapCam.mid.x,y:MapCam.mid.y}}
+    return o?{x:o.x,y:o.z/2}:{x:MapCam.mid.x,y:MapCam.mid.y}}
   render(){this.r.render(this.scene,this.cam)}
 }
 
@@ -698,7 +716,7 @@ const World3D={
   // (let go near north at its own pitch: exactly there)
   snap(){const V=this.V,W=WORLD3D;if(V&&Math.abs(V.yaw)<W.snap&&Math.abs(V.pitch-W.pitch)<W.snap){V.yaw=0;V.pitch=W.pitch}},
   make(){const V=this.V=new View3D();this.tape=new Tape();this.tape.fades=true;this.otape=new Tape();this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.walls=new Walls3D(V,V.veilU);this.flat=new Flat3D(V);this.veil=new Veil3D(V);this.known=new Known3D(V);
-    this.still=new Sheet3D(V,'still');this.movers=new Sheet3D(V,'movers')},
+    this.still=new Sheet3D(V,'still');this.movers=new Sheet3D(V,'movers',{xray:true})},
   // (a step of the view by by rad, the keys' and the camera's buttons' (ui/hud.js ViewPad): turned left or right, from higher or
   //  lower, or north again at its own pitch; snapped to north when near it, unless still held)
   cam(k,by=WORLD3D.key,snap=true){const V=this.V,W=WORLD3D;if(!V)return;if(k==='left'||k==='right')V.yaw=clamp(V.yaw+(k==='right'?by:-by),-W.turn,W.turn);
@@ -788,7 +806,7 @@ const World3D={
       ctx=t.ctx;try{e.f()}catch(x){}finally{ctx=was;LIFT_NOW=lw;if(laid){drawLot=lot;drawRotors=rot;depthPic=dp}}
       if(NP.length>nq)this.plates(NP,nq,F);if(Ld){for(let i=nl;i<LIGHTQ.length;i++)LIGHTQ[i].y-=Ld;for(let i=nb;i<BANNERQ.length;i++)BANNERQ[i].lift=Ld}
       const b=t.box;if(!b||!t.ops.length)return;b[0]=Math.max(b[0],-K);b[1]=Math.max(b[1],-K);b[2]=Math.min(b[2],K);b[3]=Math.min(b[3],K);if(b[2]<=b[0]||b[3]<=b[1])return;
-      const it={x:e.x,y:e.y,lift:L/C3,box:b,ops:t.ops,fade:t.fade,sig:e.x+','+e.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')};(e.st?this.still:this.movers).add(it);n++};
+      const it={x:e.x,y:e.y,lift:L/C3,box:b,ops:t.ops,fade:t.fade,own:!!e.own&&!e.fight,sig:e.x+','+e.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')};(e.st?this.still:this.movers).add(it);n++};
     try{for(const e of list)if(e.st)one(e);this.nPlace=TXTQ.length;for(const e of list)if(!e.st)one(e)}
     finally{ctx=was;drawLot=lot;drawRotors=rot;depthPic=dp;WorldFlags.collect=false}
     this.still.end();this.movers.end();this.count=n},
