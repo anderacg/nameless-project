@@ -47,9 +47,9 @@ One unit is one game px across. The map's y is doubled into depth, because the g
 
 The camera is orthographic, one unit to one screen px, pitched 30°. Facing north at that pitch, a ground point lands on the screen exactly where the 2D map draws it. Heights are stood up by 1/cos 30° so a building's front is as tall as its picture.
 
-**Turned or tilted, the ground keeps its px** (2026-12-14; the owner: "The map textures such as ground, water, looks strench, please fix it"). The camera itself stays north at 30° (`View3D.aim`). Turning turns the map about the view's middle as a sheet of paper would, square in game px, though the scene's z is twice the map's y. Tilting only makes what stands shorter or taller, by tan 30° / tan pitch. A real turn had shown a game px 2 px across (z = 2y), and the highest tilt 1.9 px tall. Pictures stood on their feet stay upright and unstretched, and lights and shadows are worked out in the world as before. Taps still land where the camera's ray meets the ground.
+**Building and ground proportions.** The map turns in square game pixels. Roads, yards and water keep their scale. Each building turns around its own ground anchor in the full depth of its plan. `View3D.poseBuilding` applies the camera pitch after that turn, so a round roof has a level rim and a wall stays upright. The map and walked towns share this transform. Wall modules already use the map grid and stay joined to it.
 
-So the 3D map lies exactly over the 2D one. The map's own canvas stays on top, cleared, and draws what goes over the map as before: labels, ways and marks (only while the view faces north at its own pitch), and the minimap.
+The map canvas draws labels and marks at their projected positions and the minimap stays fixed. Taps use the ground row at the ray hit, including on hills. A short chunk at the southern edge reads the last rows of its northern neighbour for both colour and height.
 
 The game's 2D pictures (people, sites, walls, flags) are drawn for a camera facing north. They stand as pictures turned to the camera, each at its foot's depth. That reproduces the 2D painter's order by feet, and it holds while the view turns a little. That is why turning is kept within ±0.6 rad.
 

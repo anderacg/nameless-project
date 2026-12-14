@@ -214,9 +214,9 @@ class Ground3D{
      the ground there where it shows in pic, else the nearest that shows (behind a ridge, under a lip)) */
   static laid(rec,nrec,X,Y,w,h){const N=Math.ceil(WORLD_TERRAIN.liftMax*WORLD_TERRAIN.lh/2)+1,H=h+N,src=o=>o.fcv&&o.fr>1?o.fcv:o.cv,fr=rec.fcv&&rec.fr>1?rec.fr:1;
     const pic=mkcv(w*fr,H*fr),g=pic.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(src(rec),0,0,w*fr,h*fr,0,N*fr,w*fr,h*fr);
-    if(nrec){const s=src(nrec),k=s.width/w;g.drawImage(s,0,(h-N)*k,w*k,N*k,0,0,w*fr,N*fr)}
+    if(nrec){const s=src(nrec),k=s.width/w;g.drawImage(s,0,s.height-N*k,w*k,N*k,0,0,w*fr,N*fr)}
     const shown=new Uint8Array(w*H),row=(o,j,s)=>{const D=o.dep,b=(s-Y+N)*w,e=j*w;if(!D)return;for(let x=0;x<w;x++){const d=D[e+x];shown[b+x]=d<0?255:d-s>249?249:d<s?0:d-s}};
-    for(let s=Y-N;s<Y+h;s++){const j=s-Y;if(j>=0)row(rec,j,s);else if(nrec)row(nrec,h+j,s);else shown.fill(250,(s-Y+N)*w,(s-Y+N+1)*w)}
+    for(let s=Y-N;s<Y+h;s++){const j=s-Y;if(j>=0)row(rec,j,s);else if(nrec&&j>=-nrec.cv.height)row(nrec,nrec.cv.height+j,s);else shown.fill(250,(s-Y+N)*w,(s-Y+N+1)*w)}
     // (the fill a px each 2 game px: what only shows behind a ridge needs no finer; 20 to 56 ms a chunk a game px each, 2026-12-14)
     const c=mkcv(w,H),cg=c.getContext('2d');cg.imageSmoothingEnabled=false;cg.drawImage(pic,0,0,w,H);const P=new Uint32Array(cg.getImageData(0,0,w,H).data.buffer),fw=w>>1,fh=h>>1,n0=fw*fh,
       fill=new Uint8Array(n0*4),F=new Uint32Array(fill.buffer),q=new Int32Array(n0),done=new Uint8Array(n0),LI=rec.lift,lf=rec.fr||1,A=0xff000000;let n=0;
@@ -299,9 +299,10 @@ class Walls3D{
 // (a building's model as a mesh, its picture n px across with its top left at (x, y) as the 2D map draws it: each face's points where
 //  that picture shows them facing north, lit, its windows a glow by night (glowAt); under the veil U)
 function modelMesh(V,m,x,y,n,U){const T=THREE,F=m&&m.px&&m.px.F,off=F&&modelOffset(m);if(!off)return null;const [ex,ey]=off,q=n/m.cell,up=q/C3,faces=F.filter(f=>!f.ghost&&f.P&&f.P.length>=3);
-  const {geo,sheet,wm}=facesMesh(faces,(f,u,v)=>PX.faceTexel(m,f,u,v),([X,gs,zz],f)=>[x+(X+ex)*q,(zz+(f.prio||0)*.002)*up,2*(y+(gs+ey)*q)]);
+  const {geo,sheet,wm}=facesMesh(faces,(f,u,v)=>PX.faceTexel(m,f,u,v),([X,gs,zz],f)=>[X*q,(zz+(f.prio||0)*.002)*up,gs*q/PX.MODEL_CAMERA.depth]);
   const mat=V.veiled(new T.MeshLambertMaterial({map:V.tex(sheet),side:T.DoubleSide,emissiveMap:wm?V.tex(wm):null,emissive:wm?0xffe2b0:0,emissiveIntensity:0}),U),mesh=new T.Mesh(geo,mat);
-  mesh.castShadow=mesh.receiveShadow=true;mesh.renderOrder=0;return mesh}
+  mesh.position.set(x+ex*q,0,2*(y+ey*q));mesh.matrixAutoUpdate=false;
+  mesh.castShadow=mesh.receiveShadow=true;return mesh}
 const glowAt=(mesh,a)=>{if(mesh&&mesh.material.emissiveMap)mesh.material.emissiveIntensity=a*WORLD3D.light.glow};
 function dropMesh(mesh){mesh.geometry.dispose();mesh.material.map?.dispose();mesh.material.emissiveMap?.dispose();mesh.material.dispose()}
 class Lots3D{
@@ -312,7 +313,7 @@ class Lots3D{
         const on=l.st!=='building'&&(inSight(X+N/2,Y+N/2)||seenTile(l.x,l.y)||seenTile(l.x+l.n-1,l.y+l.n-1)),key=l.st+':'+l.k+':'+l.n+':'+(l.yaw|0);let o=this.lots.get(l);
         if(o&&o.key!==key){this.drop(l);o=null}
         if(!o&&on&&made<WORLD3D.lots){made++;o=this.make(t,l,key);this.lots.set(l,o||{key,mesh:null})}
-        if(o&&o.mesh)o.mesh.visible=on}}
+        if(o&&o.mesh){o.mesh.visible=on;if(on){o.mesh.position.y=up3(X+N/2,Y+N-1);V.poseBuilding(o.mesh)}}}}
     for(const l of [...this.lots.keys()])if(!seen.has(l)&&this.lots.size>160)this.drop(l)}
   // (is its building laid in 3D: its entry on the map's list then draws only what is not the building: World3D figures)
   has(l){const o=this.lots.get(l);return !!(o&&o.mesh&&o.mesh.visible)}
@@ -320,8 +321,6 @@ class Lots3D{
   make(t,l,key){const N=l.n*TILE,[bx,by,bn]=lotDrawBox(l,l.x*TILE,(l.y+l.n)*TILE,N);let m;try{m=lotModel(t,l,2)}catch(e){return null}
     const mesh=modelMesh(this.V,m,bx,by,bn);if(!mesh)return null;this.V.scene.add(mesh);return{key,mesh}}
   night(a){for(const o of this.lots.values())glowAt(o.mesh,a)}
-  // (its ground's lift, as its entry on the map's list stands: World3D figures)
-  lift(l,u){const o=this.lots.get(l);if(o&&o.mesh)o.mesh.position.y=u}
 }
 
 /* What lies flat on the ground, as the 2D map's passes flat and splashes draw it, on one sheet a little wider than the view, laid just
@@ -530,6 +529,15 @@ class View3D{
     M[0].makeTranslation(-fx,-fy,-fz).premultiply(M[1].makeScale(1,Math.tan(p)/Math.tan(this.pitch),.5)).premultiply(M[1].makeRotationY(-this.yaw)).premultiply(M[1].makeScale(1,1,2)).premultiply(M[1].makeTranslation(fx,fy,fz));
     C.matrix.premultiply(M[0].invert());C.updateMatrixWorld(true);const E=new THREE.Matrix4().multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse).elements,hw=vw/2,hh=vh/2;
     return{fx,fy,fz,P:(x,y)=>{const d=dep(x,y),h=(d-y)/C3,z=2*d;return[hw*(E[0]*x+E[4]*h+E[8]*z+E[12]+1),hh*(1-(E[1]*x+E[5]*h+E[9]*z+E[13]))]}}}
+  // Rotate each building in its original plan, then foreshorten it. Undo the map's flat turn
+  // about the model origin so its position still follows the square ground tiles.
+  poseBuilding(mesh){
+    if(this.buildYaw!==this.yaw||this.buildPitch!==this.pitch||!this.buildM){
+      const c=Math.cos(this.yaw),s=Math.sin(this.yaw),d=Math.sin(this.pitch),b=c*s*(d-1);
+      this.buildM=this.buildM||new THREE.Matrix4();
+      this.buildM.set(c*c+d*s*s,0,b,0, 0,d/Math.sin(WORLD3D.pitch),0,0, 2*b,0,2*(s*s+d*c*c),0, 0,0,0,1);
+      this.buildYaw=this.yaw;this.buildPitch=this.pitch}
+    mesh.matrix.copy(this.buildM).setPosition(mesh.position);mesh.matrixWorldNeedsUpdate=true}
   // (the sun over the point the camera turns about, its shadow over the view)
   sunAt(sun,o,Z,vw=VW,vh=VH){const W=WORLD3D.light.way;sun.position.set(o.fx+W[0],o.fy+W[1],o.fz+W[2]);sun.target.position.set(o.fx,o.fy,o.fz);
     const sc=sun.shadow.camera,r=Math.max(vw,vh)/Z*1.4;Object.assign(sc,{left:-r,right:r,top:r,bottom:-r,near:1,far:2000});sc.updateProjectionMatrix()}
@@ -543,10 +551,10 @@ class View3D{
       x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.z/2-h);y1=Math.max(y1,q.z/2)}}
     if(!(x1>x0&&y1>y0))return null;const s=S.snap,f=v=>Math.floor(v/s)*s;x0=f(x0-S.pad);y0=f(y0-S.pad);x1=f(x1+S.pad)+s;y1=f(y1+S.pad)+s;return{x:x0,y:y0,w:x1-x0,h:y1-y0}}
   // (the point of the 2D map under a point of the screen (canvas game px): the camera's ray onto the land (its chunks), else onto level
-  //  ground; given as the 2D map has it, lifted)
+  //  ground. Travel uses the ground row before its height is drawn.)
   at(p){const T=THREE,r=new T.Raycaster();r.setFromCamera(new T.Vector2(2*p.x/VW-1,1-2*p.y/VH),this.cam);
     const hit=r.intersectObjects(this.scene.children.filter(o=>o.userData.ground&&o.visible),false)[0],o=hit?hit.point:r.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),new T.Vector3());
-    return o?{x:o.x,y:o.z/2-o.y*C3}:{x:MapCam.mid.x,y:MapCam.mid.y}}
+    return o?{x:o.x,y:o.z/2}:{x:MapCam.mid.x,y:MapCam.mid.y}}
   render(){this.r.render(this.scene,this.cam)}
 }
 
@@ -591,6 +599,7 @@ class Town3D{
   // (a frame of the town: where a point of the screen as drawScene draws it is in 3D, for what it draws over it (World3D lay))
   frame(S,cam,race,now){if(S!==this.S||sceneCv(S)!==this.cv)this.make(S);const V=this.V,Z=SCENE_ZOOM,vw=VW/Z,vh=VH/Z;V.fit();
     const dep=(x,y)=>{let d=y;for(let k=0;k<4;k++)d=y+sceneLift(S,x,d);return d},o=V.aim(this.cam,cam.x+vw/2,cam.y+vh/2,dep,Z);V.sunAt(this.sun,o,Z);this.veil(S);
+    for(const m of this.parts)if(m.userData.bld)V.poseBuilding(m);
     this.figures(S,race,now);V.r.render(this.scene,this.cam);ctx.clearRect(-2,-2,VW+4,VH+4);return(X,Y)=>o.P(X/Z+cam.x,Y/Z+cam.y)}
   // (each that stands drawn onto the tape about its foot, as high as drawScene draws it, and stood there)
   figures(S,race,now){const t=this.tape,was=ctx,K=WORLD3D.reach,T0=townBy(S.ref);DRESS.clim=dressClimAt(T0.x,T0.y);
@@ -783,7 +792,7 @@ const World3D={
     const list=ents.filter(e=>e.x!=null&&(e.st||e.own||e.top||inSight(e.x,e.y))).sort((a,b)=>a.y-b.y),NP=NAME_PLATE.q;let n=0;
     // (each as high as its ground lifts it (liftDraw's lift): its picture stood there, its names and lights queued up by it)
     const one=e=>{if(e.wp&&this.walls.has(e.wp))return;const sx=e.x-cam.x,sy=e.y-cam.y,lx=e.lx??e.x,ly=e.ly??e.y,L=(e.lift??(e.wall&&typeof TownWall!=='undefined'?TownWall.liftOn(lx,ly):liftAt(lx,ly)))||0,Ld=e.fight?0:L;t.begin(sx,sy-L+Ld);const laid=e.lot&&this.lots.has(e.lot);
-      if(laid){drawLot=()=>{};drawRotors=()=>{};depthPic=()=>{};this.lots.lift(e.lot,L/C3)}
+      if(laid){drawLot=()=>{};drawRotors=()=>{};depthPic=()=>{}}
       const lw=LIFT_NOW,nl=LIGHTQ.length,nb=BANNERQ.length,nq=NP.length;LIFT_NOW=Ld;
       ctx=t.ctx;try{e.f()}catch(x){}finally{ctx=was;LIFT_NOW=lw;if(laid){drawLot=lot;drawRotors=rot;depthPic=dp}}
       if(NP.length>nq)this.plates(NP,nq,F);if(Ld){for(let i=nl;i<LIGHTQ.length;i++)LIGHTQ[i].y-=Ld;for(let i=nb;i<BANNERQ.length;i++)BANNERQ[i].lift=Ld}

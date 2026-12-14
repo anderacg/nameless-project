@@ -207,6 +207,27 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    ok(Math.abs(back[0]-130)<1e-6&&Math.abs(back[1]-60)<1e-6,'the ground under a point of the screen found again ('+back.map(v=>v.toFixed(2))+')');
    V.yaw=0;V.pitch=K.pitch;V.aim(C,1000,800,(x,y)=>y,1,200,100);const O=new T3.OrthographicCamera(-100,100,50,-50,1,6000);O.position.set(1000,Math.sin(K.pitch)*2000,1600+Math.cos(K.pitch)*2000);O.lookAt(1000,0,1600);O.updateMatrixWorld();
    ok(C.matrixWorldInverse.elements.every((v,i)=>Math.abs(v-O.matrixWorldInverse.elements[i])<1e-6),'north at the own pitch: the camera as it always was');
+   // The round elven hall has a level rim at every turn. Its anchor stays on the same map point.
+   const hall=t.PX.buildingModel({type:'elfhall',people:'elf',culture:'sylvan',seed:1,yaw:0,env:'grass',detail:2});
+   const mesh=t.modelMesh({tex:()=>null,veiled:m=>m},hall,984,770,32),pos=mesh.geometry.attributes.position;
+   const ring=[];let first=0;
+   for(const f of hall.px.F){if(f.ghost||!f.P||f.P.length<3)continue;
+     if(f.part==='h'&&f.round)ring.push(new T3.Vector3().fromBufferAttribute(pos,first));first+=f.P.length}
+   const level=(yaw,pitch)=>{
+     V.yaw=yaw;V.pitch=pitch;const a=V.aim(C,1000,800,(x,y)=>y,1,200,100);
+     V.poseBuilding(mesh);mesh.updateMatrixWorld(true);
+     const screen=v=>{const q=v.clone().applyMatrix4(mesh.matrixWorld).project(C);return[100*(1+q.x),50*(1-q.y)]};
+     const centre=screen(new T3.Vector3()),anchor=a.P(mesh.position.x,mesh.position.z/2);
+     const rim=ring.map(screen),mean=i=>rim.reduce((s,q)=>s+q[i],0)/rim.length,cx=mean(0),cy=mean(1);
+     return rim.length>=16&&Math.hypot(centre[0]-anchor[0],centre[1]-anchor[1])<1e-5&&
+       rim.every(([x,y])=>Math.abs(Math.hypot(x-cx,(y-cy)/Math.sin(pitch))-7.5)<1e-4)};
+   ok(level(-K.turn,K.start.pitch)&&level(K.start.yaw,K.start.pitch)&&level(K.turn,K.tilt[1])&&level(0,K.pitch),'round hall keeps its radius and ground anchor through both turns, high tilt and north');
+   mesh.geometry.dispose();mesh.material.dispose();
+   V.scene=new T3.Scene();V.cam=C;V.yaw=-K.turn;V.pitch=K.start.pitch;
+   const hill=new T3.Mesh(t.relief(0,0,128,128,4,()=>12),new T3.MeshBasicMaterial());hill.userData.ground=true;V.scene.add(hill);
+   V.aim(C,64,52,(x,y)=>y+12,1);const tap=V.at({x:t.VW/2,y:t.VH/2});
+   ok(Math.hypot(tap.x-64,tap.y-64)<1e-4,'tap on a 12 px rise returns its ground row ('+tap.y.toFixed(2)+')');
+   hill.geometry.dispose();hill.material.dispose();
    // the land as it stands (the owner, 2026-12-14, of hills and mountains: "Go with 1"): a vertex as high as its lift, flat land
    // lit straight up, a slope leaned less than it is (WORLD3D.relief.shade)
    const g=t.relief(0,0,16,8,4,(x,y)=>x>=8?x-8:0),P=g.attributes.position.array,Nn=g.attributes.normal.array,v=(i,j)=>(j*5+i)*3;
@@ -217,6 +238,10 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    const dep=new Int16Array(w*h);for(let j=0;j<h;j++)for(let x=0;x<w;x++)dep[j*w+x]=j+(x>=4?3:0);
    const L=t.Ground3D.laid({cv,dep,lift:null},null,0,0,w,h),Nr=L.N,sh=j=>L.shown[(j+Nr)*w];
    ok(sh(2)===0&&L.shown[(2+Nr)*w+5]===3&&L.shown[0]===250,'the lift each px of the picture shows: flat 0, the ridge\'s face 3, nothing north 250');
+   const north=t.mkcv(w,128),nd=new Int16Array(w*128),ng=north.getContext('2d');
+   ng.fillStyle='#0f0';ng.fillRect(0,127,w,1);nd.fill(139,127*w);
+   const seam=t.Ground3D.laid({cv,dep}, {cv:north,dep:nd},0,128,w,h);
+   ok(seam.shown[(seam.N-1)*w]===12&&seam.pic.getContext('2d').getImageData(0,seam.N-1,1,1).data[1]===255,'a short final chunk reads the last colour and height row of its taller neighbour');
    const f=u=>Array.from(L.fill.slice(u*4,u*4+4)).join();ok(L.fw===4&&L.fh===3&&f(1)==='255,0,0,255'&&f(3)==='255,0,0,255'&&f(7)==='255,0,0,255','hidden land behind the ridge filled from the nearest shown ('+f(3)+'), not the ridge\'s blue')}
   finally{if(!th)delete window.THREE}}
  W.set(false);ok(W.state==='off'&&!t.WORLD3D.on,'turned off: the 2D map ('+W.state+')');
