@@ -59,7 +59,7 @@ const World3D={
     this.still=new Sheet3D(V,'still');this.movers=new Sheet3D(V,'movers',{xray:true})},
   // (a step of the view by by rad, the keys' and the camera's buttons' (ui/hud.js ViewPad): turned left or right, from higher or
   //  lower, or north again at its own pitch; snapped to north when near it, unless still held)
-  cam(k,by=WORLD3D.key,snap=true){const V=this.V,W=WORLD3D;if(!V)return;if(k==='left'||k==='right')V.yaw=clamp(V.yaw+(k==='right'?by:-by),-W.turn,W.turn);
+  cam(k,by=WORLD3D.key,snap=true){const V=this.V,W=WORLD3D;if(!V)return;if(k==='left'||k==='right')V.yaw=yawIn(V.yaw+(k==='right'?by:-by));
     else if(k==='up'||k==='down')V.pitch=clamp(V.pitch+(k==='down'?-by:by),W.tilt[0],W.tilt[1]);else if(k==='north'){V.yaw=0;V.pitch=W.pitch}if(snap)this.snap()},
   // (the ground's step under a step of the screen: View3D ground; as the screen's own where no view of its turns)
   groundDelta(x,y){return this.turns()?this.V.ground(x,y):{x,y}},
@@ -80,7 +80,7 @@ const World3D={
       if(!drag||drag.id!==e.pointerId)return;
       if(!active()){drag=null;return}
       const W=WORLD3D;
-      this.V.yaw=clamp(drag.yaw-(e.clientX-drag.x)*.006,-W.turn,W.turn);
+      this.V.yaw=yawIn(drag.yaw-(e.clientX-drag.x)*.006);
       this.V.pitch=clamp(drag.pitch+(e.clientY-drag.y)*.004,W.tilt[0],W.tilt[1])
     });
     const finish=e=>{if(drag&&drag.id===e.pointerId){drag=null;this.snap()}};
@@ -90,7 +90,7 @@ const World3D={
     let two=null;const pts=e=>[e.touches[0],e.touches[1]],ang=p=>Math.atan2(p[1].clientY-p[0].clientY,p[1].clientX-p[0].clientX),mid=p=>(p[0].clientY+p[1].clientY)/2,o={passive:true,capture:true};
     addEventListener('touchstart',e=>{if(e.touches.length===2&&active()&&e.touches[0].target===cv&&e.touches[1].target===cv){const p=pts(e);two={a:ang(p),m:mid(p),yaw:this.V.yaw,pitch:this.V.pitch}}else two=null},o);
     addEventListener('touchmove',e=>{if(!two||e.touches.length!==2||!active())return;const W=WORLD3D,p=pts(e),past=(v,k)=>Math.sign(v)*Math.max(0,Math.abs(v)-k);let d=ang(p)-two.a;d=Math.atan2(Math.sin(d),Math.cos(d));
-      this.V.yaw=clamp(two.yaw-past(d,W.twist),-W.turn,W.turn);this.V.pitch=clamp(two.pitch+past(mid(p)-two.m,W.slide)*W.tiltPx,W.tilt[0],W.tilt[1])},o);
+      this.V.yaw=yawIn(two.yaw-past(d,W.twist));this.V.pitch=clamp(two.pitch+past(mid(p)-two.m,W.slide)*W.tiltPx,W.tilt[0],W.tilt[1])},o);
     addEventListener('touchcancel',()=>{two=null},o);
     addEventListener('touchend',e=>{if(two&&e.touches.length<2){two=null;this.snap()}},o)},
   at(p){return this.V.at(p)},

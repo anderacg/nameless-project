@@ -9,7 +9,7 @@ The owner, 2026-12-13, after the Ashford 3D demo (`ashford-3d-latest/`): "Now I 
 Open `Ashmark.html?view=3d`. A new game starts at once in the small world below (add `&menu` to get the menu instead). The game is the same game: the same clock, parties, towns, quests, trade and fights. Only the map's picture is made another way.
 
 - **It opens turned and tilted** (`WORLD3D.start`), so it reads as 3D at once. The owner, 2026-12-13, on a phone: "I cant see 3d why?" Facing north at its own pitch it matches the 2D map exactly, and a phone had no way to turn it.
-- **Phone:** twist two fingers to turn, slide two fingers up or down to tilt. The pinch still zooms.
+- **Phone:** twist two fingers to turn (all the way round), slide two fingers up or down to tilt. The pinch still zooms.
 - **Keys:** `[` and `]` turn, `;` and `'` tilt, Home faces north. With a mouse, drag with the middle button.
 - **Names and marks** show at any angle, each at its place in 3D (`World3D.over`). A view let go near north at its own pitch still snaps there.
 - **A hint** says how to turn it on the first frame. If WebGL or the library fails, a line says so and the map is drawn in 2D.
@@ -55,7 +55,9 @@ Two earlier ways are gone. The map turned as a sheet of paper, its pixels square
 
 The map canvas draws labels and marks at their projected positions and the minimap stays fixed. Taps use the ground row at the ray hit, including on hills. A short chunk at the southern edge reads the last rows of its northern neighbour for both colour and height.
 
-The game's 2D pictures (people, sites, walls, flags) are drawn for a camera facing north. They stand as pictures turned to the camera, each at its foot's depth. That reproduces the 2D painter's order by feet, and it holds while the view turns a little. That is why turning is kept within ±0.6 rad.
+The game's 2D pictures (people, sites, walls, flags) are drawn for a camera facing north. They stand as pictures turned to the camera, each at its foot's depth. That reproduces the 2D painter's order by feet.
+
+**All the way round** (2026-12-14; the owner: "Let the camera turn 360 angle except underground?"). The view turns a full circle (`yawIn`; it was kept within ±0.6 rad). Buildings, walls, towers and the land are solids with all their sides, so they show their backs. A standing picture has one side only: seen from the north side it is drawn mirrored about its foot (`View3D.flip`, `standMat`), as a flat picture seen from behind is, so a man walking east walks west across the screen and faces that way. The tilt stays between 26° and 48° (`WORLD3D.tilt`): never level with the ground or under it. Lower, the view would reach far more land than a phone can draw; higher, the ground's pixels stretch. Seen from the east or west a ground pixel is 2 px wide, as the map is painted two rows to a pixel of depth.
 
 ### Renderer files
 

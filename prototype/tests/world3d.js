@@ -170,8 +170,10 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   try{scr.dataset.mode='world';W.state='ready';W.V={yaw:0,pitch:K.pitch};t.updateHUD(true);const r=pad.getBoundingClientRect(),bs=[...pad.querySelectorAll('[data-cam]')];
    ok(!pad.hidden&&r.width>0&&r.left<40&&innerHeight-r.bottom<60&&bs.map(b=>b.dataset.cam).join()==='left,right,up,down,north','on the map in 3D: turn, turn, higher, lower, north at the bottom left ('+[Math.round(r.left),Math.round(innerHeight-r.bottom)]+')');
    const tap=k=>{const b=pad.querySelector('[data-cam="'+k+'"]');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0}));b.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}))};
-   tap('left');const y1=W.V.yaw;tap('up');tap('up');const p1=W.V.pitch;for(let i=0;i<40;i++)tap('right');const y2=W.V.yaw;
-   ok(Math.abs(y1+K.key)<1e-9&&Math.abs(p1-K.pitch-2*K.key)<1e-9&&Math.abs(y2-K.turn)<1e-9,'a tap a step ('+y1.toFixed(3)+', '+p1.toFixed(3)+'), no further than the view turns ('+y2.toFixed(3)+')');
+   tap('left');const y1=W.V.yaw;tap('up');tap('up');const p1=W.V.pitch;for(let i=0;i<40;i++)tap('right');const y2=W.V.yaw,round=Math.round(2*Math.PI/K.key);for(let i=0;i<round;i++)tap('right');const y3=W.V.yaw;
+   ok(Math.abs(y1+K.key)<1e-9&&Math.abs(p1-K.pitch-2*K.key)<1e-9,'a tap a step ('+y1.toFixed(3)+', '+p1.toFixed(3)+')');
+   // (the owner, 2026-12-14: "Let the camera turn 360 angle except underground")
+   ok(Math.abs(y2-(39*K.key-2*Math.PI))<1e-9&&Math.abs(y3-y2)<1e-9&&K.tilt[0]>0&&K.tilt[1]<Math.PI/2,'it turns all the way round: past the south and on ('+y2.toFixed(3)+'), '+round+' steps the same view again; tilted, never to the ground or under it');
    tap('north');ok(W.V.yaw===0&&W.V.pitch===K.pitch,'North: north again at the view\'s own pitch');
    const L=document.getElementById('log').getBoundingClientRect();ok(!L.height||L.bottom<=r.top+1,'the messages over it');
    W.state='idle';t.updateHUD(true);ok(pad.hidden,'hidden in 2D')}
@@ -238,6 +240,8 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    {const y0=V.yaw;V.yaw=0;const n=V.aim(C,1000,800,(x,y)=>y,1,200,100),nm=n.P(1000,800),na=n.P(1010,800),nb=n.P(1000,810);V.yaw=y0;V.aim(C,1000,800,(x,y)=>y,1,200,100);
     ok(Math.hypot(na[0]-nm[0]-10,na[1]-nm[1])<1e-6&&Math.hypot(nb[0]-nm[0],nb[1]-nm[1]-20*Math.sin(V.pitch))<1e-6&&2*Math.sin(K.tilt[1])<1.5,'tilted only, a px of ground a px across and '+(2*Math.sin(V.pitch)).toFixed(2)+' deep; at the highest tilt '+(2*Math.sin(K.tilt[1])).toFixed(2)+' (under 1.5)')}
    ok(Math.abs(u[0]-m[0])<1e-6&&Math.abs(m[1]-u[1]-up)<1e-6,'a thing 10 px tall stands straight up, '+(m[1]-u[1]).toFixed(2)+' px at this tilt');
+   {const f=[0,1.5,1.7,Math.PI,-2,-1.5].map(y=>{V.yaw=y;V.aim(C,1000,800,(x,y)=>y,1,200,100);return V.flip.value});V.yaw=.35;V.aim(C,1000,800,(x,y)=>y,1,200,100);
+    ok(f.join()==='1,1,-1,-1,-1,1'&&V.flip.value===1,'seen from the north side the cards are mirrored about their feet (a man walking east faces the way he goes): '+f)}
    const r=new T3.Raycaster(),q=new T3.Vector3();r.setFromCamera(new T3.Vector2(.3,-.2),C);r.ray.intersectPlane(new T3.Plane(new T3.Vector3(0,1,0),0),q);const back=o.P(q.x,q.z/2);
    ok(Math.abs(back[0]-130)<1e-6&&Math.abs(back[1]-60)<1e-6,'the ground under a point of the screen found again ('+back.map(v=>v.toFixed(2))+')');
    V.yaw=0;V.pitch=K.pitch;V.aim(C,1000,800,(x,y)=>y,1,200,100);const O=new T3.OrthographicCamera(-100,100,50,-50,1,6000);O.position.set(1000,Math.sin(K.pitch)*2000,1600+Math.cos(K.pitch)*2000);O.lookAt(1000,0,1600);O.updateMatrixWorld();
@@ -283,9 +287,9 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
      const foot=[[-16,-8],[16,-8],[16,8],[-16,8]].every(([dx,dy])=>{const s=screen(new T3.Vector3(dx,0,2*dy)),g=a.P(mesh.position.x+dx,mesh.position.z/2+dy);return Math.hypot(s[0]-g[0],s[1]-g[1])<1e-5});
      return rim.length>=16&&foot&&Math.hypot(centre[0]-anchor[0],centre[1]-anchor[1])<1e-5&&
        rim.every(([x,y])=>Math.abs(Math.hypot(x-cx,(y-cy)/Math.sin(pitch))-7.5)<1e-4)};
-   ok(level(-K.turn,K.start.pitch)&&level(K.start.yaw,K.start.pitch)&&level(K.turn,K.tilt[1])&&level(0,K.pitch),'round hall keeps its radius, its ground anchor and its foot on the ground through both turns, high tilt and north');
+   ok(level(-.6,K.start.pitch)&&level(K.start.yaw,K.start.pitch)&&level(.6,K.tilt[1])&&level(0,K.pitch)&&level(Math.PI/2,K.tilt[0])&&level(Math.PI,K.start.pitch)&&level(-2.2,K.tilt[1]),'round hall keeps its radius, its ground anchor and its foot on the ground at every turn (east, south, west of it too), high and low tilt, and north');
    mesh.geometry.dispose();mesh.material.dispose();
-   V.scene=new T3.Scene();V.cam=C;V.yaw=-K.turn;V.pitch=K.start.pitch;
+   V.scene=new T3.Scene();V.cam=C;V.yaw=-.6;V.pitch=K.start.pitch;
    const hill=new T3.Mesh(t.relief(0,0,128,128,4,()=>12),new T3.MeshBasicMaterial());hill.userData.ground=true;V.scene.add(hill);
    V.aim(C,64,52,(x,y)=>y+12,1);const tap=V.at({x:t.VW/2,y:t.VH/2});
    ok(Math.hypot(tap.x-64,tap.y-64)<1e-4,'tap on a 12 px rise returns its ground row ('+tap.y.toFixed(2)+')');
