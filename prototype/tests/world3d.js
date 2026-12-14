@@ -6,7 +6,8 @@
 // a head stood over its man (layUp); a fight off the map by its field's parts (Field3D); a cut corner one model for its strips; a
 // broken one its own; a cave's rock stood up; rings on the walls; the pace (Pace3D: steps down when frames are slow); the grass, the
 // crops and the dressing stood up (Grass3D, Stand3D); what falls all over the view left on the screen (layStill); the camera's
-// buttons (ViewPad); drawn only as far as the camera sees (drapeRows, the veil read unflipped).
+// buttons (ViewPad); drawn only as far as the camera sees (drapeRows, the veil read unflipped); drawn by your sight (a figure's fade
+// kept off its picture, nothing standing on land never seen: Known3D; the flat sheet's life uploaded only round your sight).
 Kit.suite(({ok,info})=>{const t=T,P=t.P;
  Kit.begin('soldier',1);Kit.clear();Kit.world();
  const W=t.World3D;
@@ -159,6 +160,41 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   ok(S.pad>0&&S.snap>0&&S.flat>0&&S.flat<=t.WORLD3D.reach/t.WORLD3D.fine,'its reach: grown '+S.pad+' px, snapped to '+S.snap+', flat things up to '+S.flat+' px')}
  {const th=window.THREE;window.THREE={Texture:function(c){this.image=c},LinearFilter:1,NoColorSpace:''};
   try{const x=t.View3D.prototype.raw.call({},{});ok(x.flipY===false,'the veil\'s sheet not flipped: the fog and the night where they are, not mirrored about the view\'s middle')}
+  finally{if(th)window.THREE=th;else delete window.THREE}}
+ // drawn by your sight (the owner, 2026-12-14: "Can you optimize the render object on the screen? Like fading the draw objects based on
+ // visions etc."): one coming into your sight (SeenFade) drawn whole onto the figures' tape and his share kept with it, faded there
+ // (dithered); drawn as ever on the 2D map
+ {const tp=new t.Tape();tp.fades=true;tp.begin(0,0);const was=t.ctx,img=document.createElement('canvas');img.width=img.height=4;window.__c=tp.ctx;window.eval('ctx=window.__c');
+  try{t.SeenFade.draw(.4,()=>t.ctx.drawImage(img,0,0));t.SeenFade.draw(.5,()=>{})}finally{window.__c=was;window.eval('ctx=window.__c');delete window.__c}
+  ok(Math.abs(tp.fade-.2)<1e-9&&tp.ops.length===1&&!tp.ops.some(o=>o[0]==='='),'on the tape: drawn whole, his share kept ('+tp.fade+')');
+  const c=document.createElement('canvas').getContext('2d');let a=0;window.__c=c;window.eval('ctx=window.__c');
+  try{t.SeenFade.draw(.4,()=>{a=c.globalAlpha})}finally{window.__c=was;window.eval('ctx=window.__c');delete window.__c}
+  ok(Math.abs(a-.4)<1e-6&&c.globalAlpha===1,'on the 2D map at his share ('+a.toFixed(2)+')')}
+ // the pictures' material: a sheet's fade and the land's unknown read where each stands, the map's only (a town or a field has no fog)
+ {const th=window.THREE;window.THREE={ShaderMaterial:function(o){Object.assign(this,o)},DoubleSide:2};
+  try{const V={r:{capabilities:{vertexTextures:true}},veilU:{known:{},knownR:{}},light:{}},sm=t.View3D.prototype.standMat,a=sm.call(V,null,V.veilU,V.light,true),b=sm.call(V,null,{veilA:{}},V.light);
+   ok('FADE' in a.defines&&'KNOWN' in a.defines&&/attribute float fade/.test(a.vertexShader)&&/dith\(gl_FragCoord/.test(a.fragmentShader),'the map\'s sheets: fade and unknown, dithered');
+   ok(!('FADE' in b.defines)&&!('KNOWN' in b.defines),'a picture in a town of its own: neither')}
+  finally{if(th)window.THREE=th;else delete window.THREE}}
+ // the fog's dark under what stands (Known3D): none in your sight, the unknown's past it, as the veil lays it (wfogDark)
+ ok(t.wfogDark(-50,1,12)===0&&t.wfogDark(5,.7,12)===.7&&Math.abs(t.wfogDark(-6,1,12)-.5)<1e-9,'the unknown\'s dark: none deep in your sight, kept to its last tenth, all of it out of it');
+ {const th=window.THREE;window.THREE={DataTexture:function(d,w,h){this.image={data:d,width:w,height:h};this.dispose=()=>{}},LinearFilter:1};
+  const V={veilU:{known:{value:null},knownR:{value:{set(...a){this.v=a}}}}},k=new t.Known3D(V),F={V:t.vis()};
+  try{t.reveal();t.wfogBuild();t.wfogStep({x:P.x-t.VW/2,y:P.y-t.VH/2},F.V);const S=t.seenArr();let far=null;
+   for(let r=8;r<40&&!far;r++)for(let a=0;a<16&&!far;a++){const x=P.x+Math.cos(a*Math.PI/8)*r*t.TILE,y=P.y+Math.sin(a*Math.PI/8)*r*t.TILE,tx=Math.floor(x/t.TILE),ty=Math.floor(y/t.TILE);
+     let all=true;for(let j=-3;j<=3&&all;j++)for(let i=-3;i<=3;i++)if(S[(ty+j)*t.MW+tx+i])all=false;if(all)far={x,y}}
+   const bx=Math.min(P.x,far.x)-40,by=Math.min(P.y,far.y)-40;k.sync(F,{x:bx,y:by,w:Math.abs(far.x-P.x)+80,h:Math.abs(far.y-P.y)+80});
+   const R=V.veilU.knownR.value.v,at=(x,y)=>k.d[(Math.floor((y-R[1])/8)*k.C+Math.floor((x-R[0])/8))*4];
+   ok(V.veilU.known.value===k.tex&&at(P.x,P.y)===0&&at(far.x,far.y)>200,'nothing dark under you ('+at(P.x,P.y)+'), the unknown dark '+Math.round(far.x-P.x)+', '+Math.round(far.y-P.y)+' px off ('+at(far.x,far.y)+')');
+   const key=k.key;k.d[0]=77;k.sync(F,{x:bx,y:by,w:Math.abs(far.x-P.x)+80,h:Math.abs(far.y-P.y)+80});ok(key&&k.d[0]===77,'made again only when something changed');
+   t.CHEAT.noFog=true;k.sync(F,{x:bx,y:by,w:Math.abs(far.x-P.x)+80,h:Math.abs(far.y-P.y)+80});ok(k.d.every(v=>v===0),'no fog: all of it known')}
+  finally{t.CHEAT.noFog=false;if(th)window.THREE=th;else delete window.THREE}}
+ // the flat sheet between its makings: only the part round your sight uploaded (flipped: its rows from the foot), whole when that is most of it
+ {const th=window.THREE,got=[];window.THREE={Texture:function(c){this.image=c},Vector2:function(){this.set=function(x,y){this.x=x;this.y=y;return this}}};
+  const f={cv:document.createElement('canvas'),tex:{},V:{r:{copyTextureToTexture:(p,s,d)=>got.push([p.x,p.y,s.image.width,s.image.height])}}};f.cv.width=800;f.cv.height=600;
+  try{const S={x0:500,y0:400,x1:520,y1:410,rm:50},a=t.Flat3D.prototype.part.call(f,S,{x:300,y:200},2,800,600),L=t.WORLD3D.flat.live,p=L.pad;
+   const b=t.Flat3D.prototype.part.call(f,{x0:400,y0:300,x1:600,y1:500,rm:200},{x:300,y:200},2,800,600);
+   ok(a&&!b&&got.length===1&&got[0].join()===[(150-p)*2,600-(260+p)*2,(120+2*p)*2,(110+2*p)*2].join(),'your sight\'s part ['+got[0]+'], the whole sheet when it covers most ('+b+')')}
   finally{if(th)window.THREE=th;else delete window.THREE}}
  W.set(false);ok(W.state==='off'&&!t.WORLD3D.on,'turned off: the 2D map ('+W.state+')');
  info('small world: '+JSON.stringify(t.WORLD3D.small));

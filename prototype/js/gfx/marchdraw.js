@@ -45,7 +45,8 @@ class SeenFade{
   // (how much of u is drawn now, 0 to 1: toward 1 while seen, toward 0 while not)
   static of(u,seen,now=performance.now()/1000){const F=SEEN_FADE;if(!F.on||reducedMotion())return seen?1:0;let s=this.st.get(u);if(!s){if(!seen)return 0;this.st.set(u,s={a:0,t:now})}
     if(now-s.t>F.gap){s.a=0;s.t=now}const dt=Math.min(.1,Math.max(0,now-s.t));s.t=now;s.a=seen?Math.min(1,s.a+dt/F.in):Math.max(0,s.a-dt/F.out);return s.a}
-  static draw(a,f){const g=ctx.globalAlpha;ctx.globalAlpha=g*a;try{f()}finally{ctx.globalAlpha=g}}
+  // (in the 3D view's figures (world3d.js Tape fades) drawn whole and the share kept with the picture: it fades there, dithered)
+  static draw(a,f){const T=ctx.__tape;if(T&&T.fades){T.fade*=a;f();return}const g=ctx.globalAlpha;ctx.globalAlpha=g*a;try{f()}finally{ctx.globalAlpha=g}}
   static wrap(a,f){return a<1?()=>this.draw(a,f):f}
 }
 function marchDraw(ents,o,cam){

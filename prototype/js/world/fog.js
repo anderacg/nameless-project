@@ -163,6 +163,9 @@ function wfogStep(cam,V){
     wfogPut(O,c0,r0,c1,r1);if(!on)O.act=null}
   O.v=rm||!O.v?V:O.v+(V-O.v)*Math.min(1,dt*3/WFOG.fade);if(Math.abs(O.v-V)<.5)O.v=V;
   return O}
+// (the unknown's dark at a point e px out of your sight (below 0: inside), its strength there u: kept out of your sight but for its
+// last tn px, so it never hides what you see; the fog's (drawWorldFog) and the 3D view's under what stands (world3d.js Known3D))
+const wfogDark=(e,u,tn)=>e<=-tn?0:e>=0?u:Math.min(u,(e+tn)/tn);
 // (the unknown's smooth strength at ground point (x, y): the blurred grid, smoothly between its cells)
 function wfogAt(O,x,y){const cs=WFOG.cell,C=O.C,R=O.R;let u=x/cs-.5,v=y/cs-.5;u=u<0?0:u>C-1?C-1:u;v=v<0?0:v>R-1?R-1:v;
   const a=Math.min(C-2,u|0),b=Math.min(R-2,v|0),fx=u-a,fy=v-b,B=O.b,i=b*C+a,p=B[i],q=B[i+1],r=B[i+C],z=B[i+C+1];return p+(q-p)*fx+(r-p+(z-r-q+p)*fx)*fy}
@@ -182,7 +185,7 @@ function drawWorldFog(cam,V){
   const E=mistFog(O.edge,cam.x,cam.y,VW,VH,WFOG.cell,4,[
     {s:(x,y)=>{const e=S.edge(x,gy(x,y))-off;return e<=-rw?0:e>=0?1:(e+rw)/rw},flat:(X,Y)=>{const e=at(X,Y);return e+W<=-rw?0:e-W>=0?1:-1},a:FOG.dark,col:FOG.col,m:FOG.dark,haze:WFOG.ringHaze,hz:WFOG.ringHz},
     // (the unknown's dark kept out of your sight but for its last tenth, so its puffs never hide what you see)
-    {s:(x,y,X,Y)=>{const e=at(X,Y),u=wfogAt(O,x,gy(x,y));return e<=-tn?0:e>=0?u:Math.min(u,(e+tn)/tn)},flat:(X,Y)=>{const e=at(X,Y);if(e<=-tn)return 0;const f=flat(X,Y);return f===0||e>=0?f:-1},a:WFOG.deep,col:WFOG.col,m:FOG.dark,haze:WFOG.haze,hz:WFOG.hz}]);
+    {s:(x,y,X,Y)=>{const e=at(X,Y);return e<=-tn?0:wfogDark(e,wfogAt(O,x,gy(x,y)),tn)},flat:(X,Y)=>{const e=at(X,Y);if(e<=-tn)return 0;const f=flat(X,Y);return f===0||e>=0?f:-1},a:WFOG.deep,col:WFOG.col,m:FOG.dark,haze:WFOG.haze,hz:WFOG.hz}]);
   fogPut(E,cam)}
 // (the fog's picture drawn up onto the screen: bilinear, as soft, a quarter of the cost of the smoothest)
 function fogPut(E,cam){ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';ctx.drawImage(E.comp,0,0,E.cw,E.ch,E.gx-cam.x,E.gy-cam.y,E.cw*E.k,E.ch*E.k);ctx.restore()}

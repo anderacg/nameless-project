@@ -486,7 +486,10 @@ function ambientAir(cam){const L=AMBV.list,on=AMBIENT.on;if(!on&&!PetFlock.shown
   // (a flyer's picture stands on its height by its foot, as one on the ground does (ambPut): laid by its top it leapt its own height
   //  up as it landed and its picture changed)
   //  (in the 3D view up its height over its ground point: world3d.js layUp)
-  const put=(x,y,alt,s,a)=>{if(a<=0)return;ctx.globalAlpha=a;layUp(alt,()=>ctx.drawImage(s,snapV(x)-cam.x-(s.width>>1)*k,snapV(y-alt)-cam.y+1-s.height*k,s.width*k,s.height*k))};
+  //  (in the 3D view, laid over the fog, none out of your sight and each fading out over WFOG.feather px inside its edge: the 2D
+  //  map's fog puts them under it)
+  const S3=typeof World3D!=='undefined'&&World3D.live()?yourSight():null;
+  const put=(x,y,alt,s,a)=>{if(S3)a*=Math.min(1,Math.max(0,-S3.edge(x,y)/WFOG.feather));if(a<=0)return;ctx.globalAlpha=a;layUp(alt,()=>ctx.drawImage(s,snapV(x)-cam.x-(s.width>>1)*k,snapV(y-alt)-cam.y+1-s.height*k,s.width*k,s.height*k))};
   if(on){for(const e of L)ambBirds(e,put);Carrion.air(put)}PetFlock.air(put);// (your pets too, ambient life on or off: gfx/pets.js)
   ctx.restore()}
 // the fireflies' light, over the night (render.js drawWorld, after the dark): only in your sight, and in a wood only near you; a fine
