@@ -24,8 +24,8 @@ function facesMesh(faces,col,at){const T=THREE;
 /* The holdings' walls, towers and gates: each piece of a ring that is a module's picture (gfx/scenedraw.js DefenceArt: its model kept
    on it, R) laid as that model's faces, coloured as its picture paints them where it shows them (its snow, its doors, its banners'
    cloth) and as the model's own texels where it hides them (its back, its north faces); one mesh a module, stood wherever the ring
-   puts it (an instance each), as high as its piece's lift. The pieces with no model (a gate's dark, a flag, the moat's lap, a cut
-   corner's strip) are stood as pictures, as before. A ring made again when its picture is (TownWall art) */
+   puts it (an instance each), as high as its piece's lift. Portal3D makes the openings and frames. Flags and the moat's lap stay
+   pictures. A ring made again when its picture is (TownWall art) */
 class Walls3D{
   constructor(V,U){this.V=V;this.U=U;this.rings=new Map();this.laid=new Set();this.mods=new Map()}
   sync(x0,y0,x1,y1){const V=this.V,seen=new Set();this.laid.clear();let made=0;
@@ -34,11 +34,11 @@ class Walls3D{
       if(!o){if(made>=1)continue;made++;o=this.make(A);this.rings.set(t,o)}
       const B=o.bands,on=q=>(B.get(q)||[q]).every(p=>seenTile(p.tx,p.ty));for(const [g,list] of o.groups){const m=new THREE.Matrix4();list.forEach((q,i)=>{const s=on(q)?1:0;m.makeScale(s,s,s);m.setPosition(q.x-q.mod.dx/2,Walls3D.up(B,q)/C3,2*(q.y-q.mod.dy/2));g.setMatrixAt(i,m);if(s)for(const p of B.get(q)||[q])this.laid.add(p)});g.instanceMatrix.needsUpdate=true}}
     for(const t of [...this.rings.keys()])if(!seen.has(t))this.drop(t)}
-  has(q){return this.laid.has(q)}
-  drop(t){const o=this.rings.get(t);if(o)for(const [g,L] of o.groups){this.V.scene.remove(g);if(L[0].mod.own){g.geometry.dispose();g.material.map.dispose();g.material.dispose()}}this.rings.delete(t)}
+  has(q){return Portal3D.overlay(q)||this.laid.has(q)}
+  drop(t){const o=this.rings.get(t);if(o)for(const [g,L] of o.groups){this.V.scene.remove(g);g.dispose();if(L[0].mod.own){g.geometry.dispose();g.material.map.dispose();g.material.dispose()}}this.rings.delete(t)}
   /* (a ring's pieces with a model, a mesh a module, an instance a piece; peacetime's: none cut away for a fight. A cut corner's
      strips (mod.band): one instance of its corner's model by its first strip, the rest laid with it (bands: the first's strips)) */
-  make(A){const by=new Map(),bands=new Map(),lead=new Map();for(const q of A)if(q.mod&&q.mod.R&&!q.room&&!q.crest){const b=q.mod.band;
+  make(A){const by=new Map(),bands=new Map(),lead=new Map();for(const q of A)if(q.mod&&q.mod.R&&!q.room&&!q.crest&&!Portal3D.overlay(q)){const b=q.mod.band;
       if(b){if(lead.has(b)){bands.get(lead.get(b)).push(q);continue}lead.set(b,q);bands.set(q,[q])}const k=q.mod.own?b:q.mod.R;if(!by.has(k))by.set(k,[]);by.get(k).push(q)}
     const groups=new Map(),m=new THREE.Matrix4();for(const list of by.values()){const d=list[0].mod,M=this.mod(d.R,!!d.band,d.own);if(!M)continue;const g=new THREE.InstancedMesh(M.geo,M.mat,list.length);g.castShadow=g.receiveShadow=true;
       list.forEach((q,i)=>{m.makeTranslation(q.x-q.mod.dx/2,Walls3D.up(bands,q)/C3,2*(q.y-q.mod.dy/2));g.setMatrixAt(i,m)});cullBy(g);this.V.scene.add(g);groups.set(g,list)}
@@ -49,10 +49,10 @@ class Walls3D{
   //  (a cut corner's (aslant) its own parts only, the d's: not the walls it joins for its outline's sake; one with a part fallen
   //   (own: what of it stands, scenedraw.js DefenceArt strips') its own mesh, not kept, its texels elsewhere none)
   mod(R,aslant,own){let M=!own&&this.mods.get(R);if(M)return M;const I=R.I,N=R.N,F=I.F,D=R.D,ix=new Map(F.map((f,k)=>[f,k])),faces=F.filter(f=>!f.ghost&&f.P&&f.P.length>=3&&(!aslant||/^d/.test(f.part||'')));if(!faces.length)return null;
-    const col=(f,u,v)=>{const a=(u-(f.uo||0))/f.su,Q=[0,1,2].map(i=>f.O[i]+f.eu[i]*a+f.ev[i]*v),x=Math.floor(R.ox+Q[0]),y=Math.floor(R.oy+Q[1]-Q[2]);
+    const col=(f,u,v)=>{if(f.portal)return Portal3D.color(f,u,v);const a=(u-(f.uo||0))/f.su,Q=[0,1,2].map(i=>f.O[i]+f.eu[i]*a+f.ev[i]*v),x=Math.floor(R.ox+Q[0]),y=Math.floor(R.oy+Q[1]-Q[2]);
       if(own&&!own(Math.floor(Q[0]),Math.round(Q[1]),Q[2]))return[0,0,0,0];
       if(x>=0&&y>=0&&x<N&&y<N){const i=y*N+x;if(I.fi[i]===ix.get(f)&&D[i*4+3])return[D[i*4],D[i*4+1],D[i*4+2],255]}return PX.faceTexel({seed:7},f,u,v)};
-    const {geo,sheet}=facesMesh(faces,col,([x,gs,zz],f)=>[x/2,(zz+(f.prio||0)*.002)/2/C3,gs]);
+    const {geo,sheet}=facesMesh(Portal3D.faces(R,faces),col,([x,gs,zz],f)=>[x/2,(zz+(f.prio||0)*.002)/2/C3,gs]);
     M={geo,mat:this.V.veiled(new THREE.MeshLambertMaterial({map:this.V.tex(sheet),side:THREE.DoubleSide,alphaTest:own?.5:0}),this.U)};if(!own)this.mods.set(R,M);return M}
 }
 

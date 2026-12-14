@@ -187,7 +187,7 @@ class TownWall{
   static art(t,r){const p=r.plan,sp=TownWall.specs(t,r),[A,...I]=sp.map(([S,sc])=>DefenceArt.of(S,sc));
     [A,...I].forEach((D,k)=>{if(D.map){if(!D.liftOk&&performance.now()-D.liftT>TOWN_WALL.lift.again)TownWall.relift(D);return}const [ox,oy]=p.px(0,0);
       // (what an assault left (scene/settlement.js Scars) is its drawing's own: a heap where a tile was brought down, a battered one cracked)
-      D.map=D.pieces.map(q=>{const w=q.img.width/2,h=q.img.height/2,x=ox+q.px/2,foot=oy+q.y/2;return{img:q.img,x,y:oy+q.py/2,up:0,wall:true,w,h,foot,solid:!!q.prop&&!q.flag&&(!q.part||q.part==='over'||q.part==='leaf'||q.part==='crest'),crest:q.part==='crest',frames:q.frames,strip:q.strip||0,oct:q.oct,room:q.room||0,fr:Math.round(foot-oy-q.py/2)-1,tx:Math.floor((x+w/2)/TILE),ty:Math.floor((foot-1)/TILE),mod:q.mod}});D.lay=sp[k][0].lay;D.o=[ox,oy];TownWall.relift(D)});
+      D.map=D.pieces.map(q=>{const w=q.img.width/2,h=q.img.height/2,x=ox+q.px/2,foot=oy+q.y/2;return{img:q.img,x,y:oy+q.py/2,up:0,wall:true,w,h,foot,part:q.part,solid:!!q.prop&&!q.flag&&(!q.part||q.part==='over'||q.part==='leaf'||q.part==='crest'),crest:q.part==='crest',frames:q.frames,strip:q.strip||0,oct:q.oct,room:q.room||0,fr:Math.round(foot-oy-q.py/2)-1,tx:Math.floor((x+w/2)/TILE),ty:Math.floor((foot-1)/TILE),mod:q.mod}});D.lay=sp[k][0].lay;D.o=[ox,oy];TownWall.relift(D)});
     if(!I.length)return A.map;if(A.all&&A.allOf===I[0].map)return A.all;A.allOf=I[0].map;return A.all=A.map.concat(...I.map(D=>D.map))}
   /* (a ring's lift on the map, half tile by half tile of its line (the owner, 2026-12-11, of Wardenhall's south wall on the
      mountain's edge: "Make sure the wall align with mountain edge and no clipping or weird non connected joint"): each piece had

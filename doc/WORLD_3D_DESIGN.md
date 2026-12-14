@@ -126,3 +126,9 @@ None of these change anything while the view is off: `worldprint -Seed 1` W1–W
 8. **Weather and sky.** Built: the clouds' shadows, smoke, snow and the climate's air (`World3D.over`), the sky's haze and fall (`WeatherArt.drawMap`), the birds, leaves and gusts. The ground's life is on `Flat3D`. Birds, leaves and smoke at their height, snow and fireflies on the screen (round 5).
 10. **Speed.** First pass built. Measured by a wall ring, headless (2026-12-13): the wall modules are left out of a frame when none is in view (`cullBy`: 122 draw calls for 207 modules nearby), and the ground's life is drawn 20 times a second, not every frame (it was 37 ms of a 60 ms frame). Still to do on a real phone: budgets for chunk planes and lot meshes, the props of nearby chunks merged, each sheet's quads not made again every frame. Round 4: the view steps itself down when frames are slow (`Pace3D`). Most of a slow frame is the sheets' uploads (the flat sheet is about 1190×964 at the scene's px, the veil two 298×241 a frame); the canvas's px is the biggest lever. Not measured on a real phone.
 11. **A setting.** Built: Settings → Graphics → 3D view.
+
+### Gatehouses, towers and scenery (2026-12-14)
+
+- `Portal3D` replaces the solid gatehouse body in the map and town meshes. Openings follow the road axis and the map lane centres. The existing shut and breach flags set the portcullis or plank gate. A breach removes the barrier.
+- Tower sills use the height of the adjoining walk. The 3D view adds frames to rear faces and diagonal joins. Ground doors use the existing reachable entrances. Movement, garrison routes and siege rules are unchanged.
+- `PropBatch3D` groups rocks and fallen logs by explored map chunk and rocks and treasure chests by field. The painter retains small patches under logs and chests so the same 2D art can serve both views. A cached chunk without a log patch keeps the painted log until it is repainted. The town reuses the builders' yard models.

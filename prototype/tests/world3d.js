@@ -271,6 +271,35 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     ok(own&&!xray.visible&&sheet.xray.mesh===xray,'only party members enter the hidden pass and the mesh is reused');
     xray.geometry.dispose();xray.material.dispose();
     grown.dispose();m.material.dispose();sheet.tex.dispose()}
+   // A ray down each road has to clear both mouths. A shut gate or a masonry pier must stop it.
+   {const view={tex:()=>null,veiled:m=>m},walls=new t.Walls3D(view),row=t.DEFENCES.gate.gatehouse,wall=t.DEFENCES.wall.stone;
+    const ray=(side,shut,broken,gate=row)=>{
+      const across=side==='W',d=t.Portal3D.gate({side,w:4,h:4},{row:gate,wall},0,32,broken,shut);
+      const R=t.DefenceArt.raw(128,'grass','stone','stone',box=>box('g',-3,67,-3,34,0,d.height));
+      R.detail=d;
+      const M=walls.mod(R),mesh=new T3.Mesh(M.geo,M.mat),hit=u=>{
+        const p=new T3.Vector3(across?-20:u/2,4,across?u:-20),v=new T3.Vector3(across?1:0,0,across?0:1);
+        return new T3.Raycaster(p,v).intersectObject(mesh).length>0
+      };
+      const result=hit(32)&&[16,48].every(u=>hit(u)===(shut&&!broken));
+      t.dropMesh(mesh);return result
+    };
+    for(const side of ['N','W']){
+      ok(ray(side,false,false)&&ray(side,true,false)&&ray(side,true,true),side+' gatehouse has two open lanes, a pier and a working portcullis');
+      ok(ray(side,true,false,t.DEFENCES.gate.posts)&&ray(side,false,false,t.DEFENCES.gate.posts),side+' timber gate opens under its lintel')
+    }
+    const c={T:32,x:3,y:3,wall,row:{look:'round'},out:4,z:48,cut:[0,0],mat:'stone',doors:[],joins:[]};
+    const D=t.Portal3D.tower(c,(x,y)=>y===2||x===5,()=>false,{S:8},'vale'),F=t.Portal3D.faces({detail:D},[]);
+    ok(D.doors.length===2&&D.doors.every(q=>q[4]===wall.z)&&D.doors.some(q=>q[3]===-1)&&D.doors.some(q=>q[2]===1)&&
+      F.every(f=>f.P.every(q=>q[2]>=wall.z&&q[2]<=c.z&&q.every(Number.isFinite))),'rear and side frames sit on the walks and fit below the crown');
+    const batch=new t.PropBatch3D();batch.rock(4,4,0,8,6);batch.log(20,4,0,14,4,1);batch.chest(40,4);
+    const props=batch.mesh(view),hit=x=>new T3.Raycaster(new T3.Vector3(x,30,8),new T3.Vector3(0,-1,0)).intersectObject(props).some(h=>h.point.y>1);
+    ok([4,20,40].every(hit)&&props.geometry.attributes.normal.array.every(Number.isFinite),'rock, log and chest have depth and share one mesh');t.dropMesh(props);
+    const fcv=t.mkc(32,32,g=>{g.fillStyle='#ff0000';g.fillRect(0,0,32,32)}),logGround=t.mkc(4,4,g=>{g.fillStyle='#00ff00';g.fillRect(0,0,4,4)});
+    const p={kind:'log',bake:[2,2],s:logGround},rec={fcv,fr:2,logGround,props:[p]},L=t.Ground3D.laid(rec,null,0,0,16,16);
+    const green=(cv,y)=>cv.getContext('2d').getImageData(3,y,1,1).data[1];
+    ok(green(L.pic,2*L.N+3)===255&&!green(fcv,3)&&!t.Ground3D.solid({},p),'3D restores the ground under a log, keeping 2D and older chunks intact')
+   }
    // The round elven hall has a level rim at every turn. Its anchor stays on the same map point, and its foot's corners on the
    // ground under them (posed apart from the ground, they slid up to 10 px over it at a turn).
    const hall=t.PX.buildingModel({type:'elfhall',people:'elf',culture:'sylvan',seed:1,yaw:0,env:'grass',detail:2});

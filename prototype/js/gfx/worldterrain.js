@@ -126,7 +126,15 @@ function* terrainProps(rec,P,F,G,KP,X,Y,w,h,x0,y0,ww,r,vis,Lv,St,at,WB){
       const ch=GS.chance[cl][g]*(.35+1.3*wnoise2(jx/GS.patch,jy/GS.patch,413))*(cl==='frost'&&g==='open'?1-WORLD_TERRAIN.snowPatch.tufts*snowDrift(jx,jy):1)*(CVp.length?1-Math.min(1,caveShare(CVp,gx,gy)/CAVE_ROCK.bare):1);if(hs(fx,fy,414)>ch)continue;
       {const L=WB.lfAt(jx,jy);GX.push(jx);GY.push(jy-L)}GT.push(Math.max(0,KI.indexOf(GS.kinds[cl][g])));GV.push(Math.floor(hs(fx,fy,415)*4))}
     if(!(((fy-Y*r-1)/GS.step)&7))yield}
-  out.sort((a,b)=>a.y-b.y);rec.props=out;{const g=rec.fcv&&rec.fcv.getContext('2d');for(const p of out)if(p.bake)if(g)g.drawImage(p.s,p.bake[0],p.bake[1]);else p.bake=null}
+  out.sort((a,b)=>a.y-b.y);rec.props=out;
+  // Keep only the patches under logs for the 3D ground. Both views share the same painted chunk.
+  const logs=out.filter(p=>p.bake&&p.kind==='log');
+  if(logs.length&&rec.fcv){
+    const cv=rec.logGround=mkcv(Math.max(...logs.map(p=>p.s.width)),logs.reduce((n,p)=>n+p.s.height,0)),g=cv.getContext('2d');
+    let y=0;for(const p of logs){const {width:w,height:h}=p.s;g.drawImage(rec.fcv,...p.bake,w,h,0,y,w,h);y+=h}
+  }
+  const ground=rec.fcv?.getContext('2d');
+  for(const p of out)if(p.bake){if(ground)ground.drawImage(p.s,...p.bake);else p.bake=null}
   const ord=GX.map((_,k)=>k).sort((a,b)=>GY[a]-GY[b]);rec.grass={X:Int32Array.from(ord.map(k=>GX[k])),Y:Int32Array.from(ord.map(k=>GY[k])),T:Uint8Array.from(ord.map(k=>GT[k])),V:Uint8Array.from(ord.map(k=>GV[k])),n:ord.length}}
 
 // (a prop's picture at game px, for the depth overdraw's mask (gfx/depth.js depthPic): its fine picture taken down, kept on it)

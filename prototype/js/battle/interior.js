@@ -93,7 +93,7 @@ class InteriorLayout{
 /* ---------- its look: painted once (in slices), floor and walls; a chamber's bones, stones and props, the deepest's chest; the
    daylight in at the mouth. drawView each frame: the part in view (render.js drawLayer) ---------- */
 class InteriorArt{
-  constructor(L,chest){this.L=L;this.chest=!!chest;this.cv=null}
+  constructor(L,chest){this.L=L;this.chest=!!chest;this.cv=null;this.chests=[]}
   *paintSteps(){const L=this.L,X=L.X,[MX,MY]=INTERIOR.margin,W=BW+2*MX,H=BH+2*MY,cv=mkcv(W,H),g=cv.getContext('2d'),img=g.createImageData(W,H),D=img.data,s=L.seed%100000+3,FACE=INTERIOR.face;
     const F=X.look.floor,RK=X.look.rock,hw=Math.ceil(W/2),hh=Math.ceil(H/2),half=new Float32Array(hw*hh);
     for(let j=0;j<hh;j++){if(j&&!(j%32))yield;for(let i=0;i<hw;i++)half[j*hw+i]=L.d(i*2-MX,j*2-MY)}
@@ -139,7 +139,10 @@ class InteriorArt{
     else{rect(g,R[2],x-3,y-2,7,3);rect(g,R[3],x-2,y-3,4,1);rect(g,R[1],x-3,y+1,7,1)}}
   crate(g,x,y,v){if(v<.5){rect(g,'#3a2a1a',x-4,y-8,8,9);rect(g,'#7a5634',x-3,y-7,6,7);rect(g,'#5a3e26',x-3,y-5,6,1);rect(g,'#5a3e26',x-3,y-2,6,1);rect(g,'#9a7448',x-3,y-7,6,1)}
     else{rect(g,'#3a2a1a',x-5,y-6,10,7);rect(g,'#6e4e30',x-4,y-5,8,5);rect(g,'#4a3420',x-4,y-3,8,1);rect(g,'#8a6640',x-4,y-5,8,1)}}
-  chestAt(g,x,y){rect(g,'#2a1c10',x-7,y-9,14,11);rect(g,'#7a4a24',x-6,y-8,12,9);rect(g,'#9a6232',x-6,y-8,12,3);rect(g,'#c8a24a',x-6,y-5,12,1);rect(g,'#e8c860',x-1,y-6,2,3);rect(g,'#1a120a',x-7,y+2,14,1)}
+  chestAt(g,x,y){
+    const [mx,my]=INTERIOR.margin,under=mkc(14,12,c=>c.drawImage(g.canvas,mx+x-7,my+y-9,14,12,0,0,14,12));
+    this.chests.push({x,y,under});
+    rect(g,'#2a1c10',x-7,y-9,14,11);rect(g,'#7a4a24',x-6,y-8,12,9);rect(g,'#9a6232',x-6,y-8,12,3);rect(g,'#c8a24a',x-6,y-5,12,1);rect(g,'#e8c860',x-1,y-6,2,3);rect(g,'#1a120a',x-7,y+2,14,1)}
   // (the small map's picture: the field's, a pixel a cell: camera.js drawMiniField)
   get mini(){if(this._mini||!this.cv)return this._mini||null;const [MX,MY]=INTERIOR.margin,cs=TERRAIN.cs,C=Math.ceil(BW/cs),R=Math.ceil(BH/cs),cv=mkcv(C,R),g=cv.getContext('2d');
     g.imageSmoothingEnabled=true;g.drawImage(this.cv,MX,MY,BW,BH,0,0,C,R);return this._mini=cv}

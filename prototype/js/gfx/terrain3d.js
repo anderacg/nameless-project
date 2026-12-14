@@ -25,7 +25,10 @@ class Ground3D{
       const nrec=cy>0?A.chunks.get(k-cols)||null:null;let p=this.planes.get(k);if(p&&(p.rec!==rec||p.nrec!==nrec)){this.drop(k);p=null}
       if(!p){const L=Ground3D.laid(rec,nrec,X,Y,w,h),geo=relief(X,Y,w,h,WORLD3D.step,liftAt),R={X,Y,w,h,N:L.N},tex=V.tex(L.pic),sh=Ground3D.data(L.shown,w,h+L.N),fill=Ground3D.data(L.fill,L.fw,L.fh,true);
         const mesh=new T.Mesh(geo,V.relief(new T.MeshLambertMaterial({map:tex}),sh,fill,R));mesh.receiveShadow=true;mesh.userData.ground=true;
-        const props=this.props(rec,rec.fcv&&rec.fr>1?rec.fr:1,X,Y,w,h);p={rec,nrec,mesh,tex,sh,fill,R,props,flat:null,ed:[]};V.scene.add(mesh);if(props)V.scene.add(props);this.planes.set(k,p)}
+        const fr=rec.fcv&&rec.fr>1?rec.fr:1,props=this.props(rec,fr,X,Y,w,h);
+        p={rec,nrec,mesh,tex,sh,fill,R,props,flat:null,ed:[]};V.scene.add(mesh);if(props)V.scene.add(props);
+        p.solids=(rec.props||[]).filter(o=>Ground3D.solid(rec,o)&&o.x>=X&&o.y>=Y&&o.x<X+w&&o.y<Y+h);
+        this.planes.set(k,p)}
       // (its south and east edges are its neighbours' first rows: stood again when those are painted, else land read before them (a
       //  guess of its height) left a gap to them; the owner, 2026-12-14, "check pathfindings and camera on those hills and mountains")
       const ed=[cy<A.rows-1&&A.chunks.get(k+cols)||null,cx<cols-1&&A.chunks.get(k+1)||null,cy<A.rows-1&&cx<cols-1&&A.chunks.get(k+cols+1)||null];
@@ -33,6 +36,8 @@ class Ground3D{
       // (the flat sheet laid on this land too: Flat3D's picture, read where it shows)
       if(!p.flat&&V.flatTex){p.flat=new T.Mesh(p.mesh.geometry,V.relief(new T.MeshBasicMaterial({map:V.flatTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}),p.sh,null,p.R,true));
         p.flat.frustumCulled=false;p.flat.renderOrder=1;V.scene.add(p.flat)}
+      const tick=CHEAT.noFog||!VIEW_SEEN.on?-1:seenTick;
+      if(seen&&p.solids.length&&p.tick!==tick){this.scenery(p,tick===-1);p.tick=tick}
       p.seen=seen}
     for(const [k,p] of this.planes)if(!want.has(k)){
       p.seen=false;
@@ -46,6 +51,7 @@ class Ground3D{
       if(p.seen)drapeRows(g,b);
       p.mesh.visible=p.seen&&g.drawRange.count>0;
       if(p.flat)p.flat.visible=p.mesh.visible;
+      if(p.solid)p.solid.visible=p.mesh.visible;
       if(p.props){
         // The shader positions each tree at its anchor. A canopy can cross a chunk boundary.
         const r=p.props.userData.bounds;
@@ -55,6 +61,7 @@ class Ground3D{
   }
   drop(k){const p=this.planes.get(k);if(!p)return;this.V.scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();p.tex.dispose();p.sh.dispose();p.fill.dispose();
     if(p.flat){this.V.scene.remove(p.flat);p.flat.material.dispose()}
+    if(p.solid){this.V.scene.remove(p.solid);dropMesh(p.solid)}
     if(p.props){this.V.scene.remove(p.props);p.props.geometry.dispose();p.props.material.uniforms.map.value.dispose();p.props.material.dispose()}this.planes.delete(k)}
   /* (what a chunk's land is drawn with: pic, its painted picture (the finer one when there is one) with the north chunk's last N rows
      over it (its land lifted as far as N px shows there); shown, a byte a game px of pic: the lift of the ground that px shows (255:
@@ -63,6 +70,12 @@ class Ground3D{
   static laid(rec,nrec,X,Y,w,h){const N=Math.ceil(WORLD_TERRAIN.liftMax*WORLD_TERRAIN.lh/2)+1,H=h+N,src=o=>o.fcv&&o.fr>1?o.fcv:o.cv,fr=rec.fcv&&rec.fr>1?rec.fr:1;
     const pic=mkcv(w*fr,H*fr),g=pic.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(src(rec),0,0,w*fr,h*fr,0,N*fr,w*fr,h*fr);
     if(nrec){const s=src(nrec),k=s.width/w;g.drawImage(s,0,s.height-N*k,w*k,N*k,0,0,w*fr,N*fr)}
+    for(const o of [rec,nrec])if(o?.logGround&&o.fr===fr){
+      let top=0;for(const p of o.props)if(p.kind==='log'&&p.bake){
+        const [x,y]=p.bake,{width:sw,height:sh}=p.s,dy=y+N*fr-(o===rec?0:o.fcv.height);
+        if(dy+sh>0)g.drawImage(o.logGround,0,top,sw,sh,x,dy,sw,sh);top+=sh
+      }
+    }
     const shown=new Uint8Array(w*H),row=(o,j,s)=>{const D=o.dep,b=(s-Y+N)*w,e=j*w;if(!D)return;for(let x=0;x<w;x++){const d=D[e+x];shown[b+x]=d<0?255:d-s>249?249:d<s?0:d-s}};
     for(let s=Y-N;s<Y+h;s++){const j=s-Y;if(j>=0)row(rec,j,s);else if(nrec&&j>=-nrec.cv.height)row(nrec,nrec.cv.height+j,s);else shown.fill(250,(s-Y+N)*w,(s-Y+N+1)*w)}
     // (the fill a px each 2 game px: what only shows behind a ridge needs no finer; 20 to 56 ms a chunk a game px each, 2026-12-14)
@@ -76,8 +89,22 @@ class Ground3D{
   // (a byte sheet as a texture, a px each: colour (sRGB) or the shown lifts)
   static data(d,w,h,col=false){const T=THREE,t=new T.DataTexture(col?d:Ground3D.rgba(d),w,h);t.magFilter=t.minFilter=col?T.LinearFilter:T.NearestFilter;if(col)t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;return t}
   static rgba(d){const o=new Uint8Array(d.length*4);for(let i=0;i<d.length;i++)o[i*4]=d[i];return o}
-  // (the chunk's props: the trees, bushes, stones, flowers, reeds, logs not painted into it (bake), each its picture once on a sheet)
-  props(rec,fr,X,Y,w,h){const T=THREE,L=(rec.props||[]).filter(o=>!o.bake&&o.s&&o.x>=X&&o.y>=Y&&o.x<X+w&&o.y<Y+h);if(!L.length)return null;
+  static solid(rec,o){return o.s&&(o.kind==='rock'||o.kind==='log'&&(!o.bake||rec.logGround))}
+  scenery(p,all){
+    const list=all?p.solids:p.solids.filter(o=>seenAt(o.x,o.y));
+    if(p.count===list.length)return;
+    p.count=list.length;
+    if(p.solid){this.V.scene.remove(p.solid);dropMesh(p.solid)}
+    const batch=new PropBatch3D(),k=1/(p.rec.fr||1);
+    for(const o of list){
+      const {x,y,s}=o,up=up3(x,y);
+      if(o.kind==='rock')batch.rock(x,y,up,(s.width-4)*k,(s.height-4)*k/C3);
+      else{const length=s.width-7;batch.log(x,y,up,length,length-10,k)}
+    }
+    p.solid=batch.mesh(this.V);if(p.solid)this.V.scene.add(p.solid)
+  }
+  // The remaining standing pictures share one sheet.
+  props(rec,fr,X,Y,w,h){const T=THREE,L=(rec.props||[]).filter(o=>!o.bake&&o.s&&!Ground3D.solid(rec,o)&&o.x>=X&&o.y>=Y&&o.x<X+w&&o.y<Y+h);if(!L.length)return null;
     const pics=new Map();let x=1,y=1,row=0;const S=1024;for(const o of L){if(pics.has(o.s))continue;const s=o.s;if(x+s.width+1>=S){x=1;y+=row+2;row=0}row=Math.max(row,s.height);pics.set(o.s,[x,y]);x+=s.width+2}
     const H=Math.min(4096,1<<Math.ceil(Math.log2(y+row+2))),c=mkcv(S,H),g=c.getContext('2d');for(const [s,[px,py]] of pics)g.drawImage(s,px,py);
     const k=1/fr,pos=[],uv=[],an=[],idx=[],bounds={x0:Infinity,y0:Infinity,x1:-Infinity,y1:-Infinity};
