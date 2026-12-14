@@ -36,12 +36,32 @@ function lvBox(){const el=$('#lgroup');if(!el)return;const n=typeof treePending=
   el.innerHTML=n?'<button class="lvup" type="button" title="'+what+' to spend (K)" aria-label="'+what+' to spend">'+icon('skills',22)+'<b>+'+n+'</b><small>Skill point'+(n>1?'s':'')+'</small></button>':''}
 {const g=document.getElementById('lgroup');if(g)g.addEventListener('click',e=>{if(!e.target.closest('.lvup'))return;if(G.mode==='skills')return;const t=treePending()[0];
   if(t)G.skTree=t;openSkills('talents')})}
+/* the camera's buttons at the bottom left, beside your other buttons, while the 3D view is on (the owner, 2026-12-14: "Add camera
+   control buttons section to the bottom left panel along side other buttons"): the map turned left and right, seen from higher or
+   lower, and north again at its own pitch (gfx/world3d.js World3D.cam; the keys [ ] ; ' Home). A tap a step; held, after hold ms
+   it goes on at rate rad a second, frame by frame, so a slow frame turns it as far. On the map only; the messages over it
+   (style.css, ink-hud.css .viewpad) */
+const VIEW_PAD={hold:300,rate:.8,keys:[['left','Turn','Turn the map anticlockwise (['],['right','Turn','Turn the map clockwise (])'],['up','Higher','See it from higher (\')'],
+  ['down','Lower','See it from lower (;)'],['north','North','Face north at the view\'s own pitch, the names shown (Home)']],
+  art:{left:'<path d="M17.4 8.5A7 7 0 1 0 17.4 17.5" /><path d="M12.5 18.6 17.4 17.5 17.1 22.5" />',right:'<path d="M6.6 8.5A7 7 0 1 1 6.6 17.5" /><path d="M11.5 18.6 6.6 17.5 6.9 22.5" />',
+    up:'<path d="M5 15.5 12 8.5l7 7" />',down:'<path d="M5 8.5 12 15.5l7-7" />',north:'<path d="M12 2.5 15.5 10h-7Z" fill="currentColor" /><path d="M8.5 21V13l7 8v-8" />'}};
+class ViewPad{
+  constructor(el){this.el=el;this.on=null;this.held=null;const A=VIEW_PAD.art;
+    el.innerHTML=VIEW_PAD.keys.map(([k,n,t])=>'<button type="button" data-cam="'+k+'" title="'+t+'" aria-label="'+t.replace(/ \(.*\)$/,'')+'"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+A[k]+'</svg><span>'+n+'</span></button>').join('');
+    el.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-cam]');if(!b||e.button>0)return;e.preventDefault();this.stop();const k=b.dataset.cam;World3D.cam(k);
+      if(k!=='north'){const H=this.held={k,t:performance.now()+VIEW_PAD.hold},go=now=>{if(this.held!==H)return;if(now>H.t){World3D.cam(k,VIEW_PAD.rate*Math.min(.25,(now-H.t)/1000),false);H.t=now}requestAnimationFrame(go)};requestAnimationFrame(go)}});
+    for(const n of ['pointerup','pointercancel','pointerleave'])el.addEventListener(n,()=>this.stop());
+    el.addEventListener('click',e=>{const b=e.target.closest('[data-cam]');if(b&&!e.detail)World3D.cam(b.dataset.cam)})}// (Enter or Space on a focused button)
+  stop(){if(this.held){this.held=null;World3D.snap()}}
+  sync(){const on=G.mode==='world'&&!G.modal&&typeof World3D!=='undefined'&&World3D.live();if(on===this.on)return;this.on=on;this.el.hidden=!on;if(!on)this.stop()}
+}
+const viewPad=document.getElementById('viewPad')?new ViewPad(document.getElementById('viewPad')):null;
 // the day as its parts: the sky's icon (the weather's, else the sun or the moon), its weather's effects, the day, its season, its time,
 // its weather (world/weather.js); the top bar's line (#wday) and the ink look's plate under the minimap (ui/inkhud.js)
 function dayParts(){const w=WEATHER.on?ambWeather():null,K=w&&WEATHER.kinds[w],sun=icon(darkness()>.3?'moon':'sun',16);
   return{sky:K&&w!=='clear'?icon('wx_'+w,16):sun,tip:K?'Weather: '+Weather.name(w)+', travel ×'+K.speed+', sight ×'+K.sight:'',day:'Day '+G.day,season:K?Weather.season().n:'',time:timeOfDay(),weather:K?Weather.name(w):''}}
 function updateHUD(force){
-  lvBox();
+  lvBox();viewPad?.sync();
   const el=$('#stats');if(!el)return;const cnt=partySize(),cap=partyCap(),S=supplyNow(),F=bandFitness(),fp=Math.round(F.pct),mo=Math.round(P.morale),lh=landHold(P.x,P.y),sp=bandPace();
   const bar=(v,cls,txt,title)=>'<div class="bar '+cls+'" title="'+title+'"><i style="width:'+Math.max(0,Math.min(100,Math.round(v)))+'%"></i><em>'+(window.campaignHud?window.campaignHud.condition(cls.split(' ')[0],v):txt)+'</em></div>';
   const chip=(ic,val,title,warn,cls)=>'<span class="chip'+(warn?' warn':'')+'" title="'+title+'">'+icon(ic,14)+'<span'+(cls?' class="'+cls+'"':'')+'>'+val+'</span></span>';

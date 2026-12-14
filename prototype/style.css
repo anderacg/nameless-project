@@ -347,6 +347,15 @@ select.sel{background:var(--shade);color:var(--fg);border:1px solid var(--line);
 @media (prefers-reduced-motion:reduce){.lvup{animation:none}}
 .screen:not([data-mode="world"]) .lgroup{display:none}
 .screen[data-mode="world"] .hudlayer:has(.lgroup:not([hidden])) .toasts{left:calc(var(--e-l) + 68px)}
+/* the camera's buttons at the bottom left while the 3D view is on (ui/hud.js ViewPad): a row of square buttons, a name under each
+   icon; the messages over them */
+/* (over the world's controls' strip, .mobile-world-hud, as wide as the screen and empty at its left) */
+.viewpad{position:absolute;left:var(--e-l);bottom:var(--e-b);display:flex;gap:6px;pointer-events:auto;z-index:16}
+.viewpad[hidden],.screen:not([data-mode="world"]) .viewpad{display:none}
+.viewpad button{width:44px;height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;background:var(--hud-face);border:1.5px solid var(--accent);
+  border-radius:var(--r-md);box-shadow:var(--float);color:var(--fg);font:700 9px/1 Arial,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+.viewpad button:active,.viewpad button:focus-visible{background:var(--accent);color:var(--accent-ink);outline:none}
+.screen[data-mode="world"] .hudlayer:has(.viewpad:not([hidden])) .toasts{bottom:calc(var(--e-b) + 56px)}
 .pcard .bars{display:grid;gap:3px;margin:0 0 7px}
 .pcard .bar{position:relative;width:100%;max-width:none;height:14px;margin:0;background:var(--field);border:1px solid var(--line);border-radius:var(--r-sm);box-shadow:inset 0 1px 2px #000}
 .pcard .bar i{display:block;height:100%}
@@ -1839,7 +1848,7 @@ img[src^="art/portrait/game/"]{image-rendering:auto;object-fit:cover;box-sizing:
 .screen.mobile-world #stats{display:none;top:auto;bottom:calc(var(--e-b) + var(--mobile-hud-height,108px) + 8px);left:var(--e-l);right:var(--e-r);width:auto;max-height:calc(100% - var(--e-t) - var(--e-b) - var(--mobile-hud-height,108px) - 16px);overflow:auto;z-index:16}
 .screen.mobile-world.party-open #stats{display:block}
 .screen.mobile-world .toasts{bottom:calc(var(--e-b) + var(--mobile-hud-height,108px) + 12px);width:min(75%,380px)}
-.screen.mobile-world .lgroup{bottom:calc(var(--e-b) + var(--mobile-hud-height,108px) + 12px)}.screen.mobile-world.party-open .lgroup{display:none}
+.screen.mobile-world .lgroup{bottom:calc(var(--e-b) + var(--mobile-hud-height,108px) + 12px)}.screen.mobile-world.party-open .viewpad{display:none}.screen.mobile-world.party-open .lgroup{display:none}
 .screen.mobile-world.party-open .toasts,.screen.mobile-world:has(#worldSpeedChoices:not([hidden])) .toasts{display:none}
 /* (the quick bar and the tracker's offer step aside while the speeds are open, the whole tracker too under the map's drawer, as wide as the screen, and the party's details: the owner, 2026-12-02, "Make sure all panel show in the menu ir screen are not colliding") */
 .screen.mobile-world.party-open :is(.quickbar,#qtrack),.screen.mobile-world:has(#worldMapChoices:not([hidden])) :is(.quickbar,#qtrack),.screen.mobile-world:has(#worldSpeedChoices:not([hidden])) :is(.quickbar,#qtrack .qt-pop){display:none}

@@ -585,14 +585,18 @@ const World3D={
   fail(why){this.state='off';const say=()=>typeof toast==='function'&&toast('The 3D view could not start ('+why+'): the map is drawn in 2D.');if(typeof G!=='undefined'&&G.mode==='world')say();else setTimeout(say,8000)},
   // (once, the first frame on the map: how to turn it)
   hint(){if(this.hinted||typeof toast!=='function')return;this.hinted=true;const touch=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;
-    toast(touch?'3D view: twist two fingers to turn the map, slide two fingers up or down to tilt it. Turned back to north, the names show.':'3D view: [ and ] turn the map, ; and \' tilt it, Home faces north (the names show), or drag with the middle button.')},
+    toast(touch?'3D view: the camera buttons at the bottom left turn and tilt the map, as two fingers twisted or slid up and down do. Turned back to north, the names show.':'3D view: [ and ] turn the map, ; and \' tilt it, Home faces north (the names show), or drag with the middle button, or the camera buttons at the bottom left.')},
   // (let go near north at its own pitch: exactly there)
   snap(){const V=this.V,W=WORLD3D;if(V&&Math.abs(V.yaw)<W.snap&&Math.abs(V.pitch-W.pitch)<W.snap){V.yaw=0;V.pitch=W.pitch}},
   make(){const V=this.V=new View3D();this.tape=new Tape();this.otape=new Tape();this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.walls=new Walls3D(V,V.veilU);this.flat=new Flat3D(V);this.veil=new Veil3D(V);
     this.still=new Sheet3D(V,'still');this.movers=new Sheet3D(V,'movers')},
+  // (a step of the view by by rad, the keys' and the camera's buttons' (ui/hud.js ViewPad): turned left or right, from higher or
+  //  lower, or north again at its own pitch; snapped to north when near it, unless still held)
+  cam(k,by=WORLD3D.key,snap=true){const V=this.V,W=WORLD3D;if(!V)return;if(k==='left'||k==='right')V.yaw=clamp(V.yaw+(k==='right'?by:-by),-W.turn,W.turn);
+    else if(k==='up'||k==='down')V.pitch=clamp(V.pitch+(k==='down'?-by:by),W.tilt[0],W.tilt[1]);else if(k==='north'){V.yaw=0;V.pitch=W.pitch}if(snap)this.snap()},
   // (turned with [ and ], tilted with ; and '; the middle button dragged turns and tilts; Home faces north again)
-  keys(){addEventListener('keydown',e=>{if(!this.live()||/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''))return;const V=this.V,W=WORLD3D;
-      if(e.key==='['||e.key===']')V.yaw=clamp(V.yaw+(e.key===']'?W.key:-W.key),-W.turn,W.turn);else if(e.key===';'||e.key==="'")V.pitch=clamp(V.pitch+(e.key===';'?-W.key:W.key),W.tilt[0],W.tilt[1]);else if(e.key==='Home'){V.yaw=0;V.pitch=W.pitch}else return;this.snap();e.preventDefault()});
+  keys(){const K={'[':'left',']':'right',';':'down',"'":'up',Home:'north'};addEventListener('keydown',e=>{if(!this.live()||/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''))return;
+      if(!K[e.key])return;this.cam(K[e.key]);e.preventDefault()});
     let drag=null;addEventListener('pointerdown',e=>{if(e.button===1&&this.live()){drag={x:e.clientX,y:e.clientY,yaw:this.V.yaw,pitch:this.V.pitch};e.preventDefault()}},true);
     addEventListener('pointermove',e=>{if(!drag)return;const W=WORLD3D;this.V.yaw=clamp(drag.yaw-(e.clientX-drag.x)*.006,-W.turn,W.turn);this.V.pitch=clamp(drag.pitch+(e.clientY-drag.y)*.004,W.tilt[0],W.tilt[1])});
     addEventListener('pointerup',()=>{if(drag){drag=null;this.snap()}});

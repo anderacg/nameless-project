@@ -5,7 +5,8 @@
 // the sheet); a building's faces coloured as its picture paints them (PX.faceTexel); a building's entry naming its lot; a mark over
 // a head stood over its man (layUp); a fight off the map by its field's parts (Field3D); a cut corner one model for its strips; a
 // broken one its own; a cave's rock stood up; rings on the walls; the pace (Pace3D: steps down when frames are slow); the grass, the
-// crops and the dressing stood up (Grass3D, Stand3D); what falls all over the view left on the screen (layStill).
+// crops and the dressing stood up (Grass3D, Stand3D); what falls all over the view left on the screen (layStill); the camera's
+// buttons (ViewPad).
 Kit.suite(({ok,info})=>{const t=T,P=t.P;
  Kit.begin('soldier',1);Kit.clear();Kit.world();
  const W=t.World3D;
@@ -131,6 +132,18 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   for(let n=1000;n<1000+P.grace;n+=100)g.tick(n);
   ok(q.lv===0&&g.lv===0&&sl.lv===P.steps.length,'quick frames none, slow ones every step ('+sl.lv+'), none in the grace');
   ok(q.get('scale')===1&&q.get('shadows')===true&&sl.get('scale')===.5&&sl.get('shadows')===false&&sl.get('life')===120,'its settings at each: '+['life','scale','shadows'].map(k=>k+' '+sl.get(k)).join(', '))}
+ // the camera's buttons at the bottom left (ui/hud.js ViewPad; the owner, 2026-12-14: "Add camera control buttons section to the bottom
+ // left panel along side other buttons"): shown on the map while the 3D view is on, a step a tap, north again; hidden in 2D
+ {const pad=document.getElementById('viewPad'),s0=W.state,V0=W.V,K=t.WORLD3D,scr=document.getElementById('screen'),m0=scr.dataset.mode,G=t.G;
+  try{scr.dataset.mode='world';W.state='ready';W.V={yaw:0,pitch:K.pitch};t.updateHUD(true);const r=pad.getBoundingClientRect(),bs=[...pad.querySelectorAll('[data-cam]')];
+   ok(!pad.hidden&&r.width>0&&r.left<40&&innerHeight-r.bottom<60&&bs.map(b=>b.dataset.cam).join()==='left,right,up,down,north','on the map in 3D: turn, turn, higher, lower, north at the bottom left ('+[Math.round(r.left),Math.round(innerHeight-r.bottom)]+')');
+   const tap=k=>{const b=pad.querySelector('[data-cam="'+k+'"]');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0}));b.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}))};
+   tap('left');const y1=W.V.yaw;tap('up');tap('up');const p1=W.V.pitch;for(let i=0;i<40;i++)tap('right');const y2=W.V.yaw;
+   ok(Math.abs(y1+K.key)<1e-9&&Math.abs(p1-K.pitch-2*K.key)<1e-9&&Math.abs(y2-K.turn)<1e-9,'a tap a step ('+y1.toFixed(3)+', '+p1.toFixed(3)+'), no further than the view turns ('+y2.toFixed(3)+')');
+   tap('north');ok(W.V.yaw===0&&W.V.pitch===K.pitch,'North: north again at the view\'s own pitch');
+   const L=document.getElementById('log').getBoundingClientRect();ok(!L.height||L.bottom<=r.top+1,'the messages over it');
+   W.state='idle';t.updateHUD(true);ok(pad.hidden,'hidden in 2D')}
+  finally{W.state=s0;W.V=V0;scr.dataset.mode=m0;t.updateHUD(true)}}
  W.set(false);ok(W.state==='off'&&!t.WORLD3D.on,'turned off: the 2D map ('+W.state+')');
  info('small world: '+JSON.stringify(t.WORLD3D.small));
 });
