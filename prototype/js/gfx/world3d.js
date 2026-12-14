@@ -19,8 +19,14 @@ const WORLD3D={
     try{if(/[?&]view=2d\b/.test(q))localStorage.removeItem(k);else if(/[?&]view=3d\b/.test(q))localStorage.setItem(k,'1');return localStorage.getItem(k)==='1'}catch(e){return /[?&]view=3d\b/.test(q)}})(),
   asked:typeof location!=='undefined'&&/[?&]view=3d\b/.test(location.search),lib:'vendor/three/three.min.js',
   // the view: its pitch (rad) and how far it tilts, how far it turns (rad, each way), the step of a key; the margin round the 2D
-  // window made too (px), so a view turned shows no edge
+  // window kept made (px: the painter's chunks, the ground's, the buildings and walls, made ahead of the view as it moves)
   pitch:Math.PI/6,tilt:[Math.PI/7,Math.PI/2.6],turn:.6,key:Math.PI/24,margin:192,
+  // what is drawn again and again only as far as the camera sees it (View3D seen; the owner, 2026-12-14: "Can you check drawing
+  // distance to optimize the game?"): the flat sheet, the veil, the ground's rows. Seen: the ground under the screen's corners, and
+  // south of it as far as a thing flat px tall (the flat sheet's grass, crops and trees, ground lifted that high) or reach/fine px
+  // (anyone standing; the veil and the ground's rows) can show, grown by pad px (at least flat.move) and snapped to snap px.
+  // Measured at a phone's size zoomed in (2026-12-14): the old margin made 595 x 482 px for a view that saw 7 to 14% of it
+  seen:{pad:32,snap:32,flat:96},
   // how the view opens (turned and tilted, so it reads as 3D at once: the owner, 2026-12-13, "I cant see 3d why?"); a view let go
   // this near north at its own pitch snaps there (the names come back); two fingers: twisted this far (rad) or slid this far (px)
   // before they turn or tilt, and the tilt a px
@@ -60,7 +66,11 @@ const C3=Math.cos(WORLD3D.pitch);
 function drape(X,Y,w,h,step,depAt){const nx=Math.ceil(w/step),ny=Math.ceil(h/step),n=(nx+1)*(ny+1),pos=new Float32Array(n*3),uv=new Float32Array(n*2),idx=[];
   for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const sx=X+Math.min(w,i*step),sy=Y+Math.min(h,j*step),d=depAt(sx,sy),k=j*(nx+1)+i;pos[k*3]=sx;pos[k*3+1]=(d-sy)/C3;pos[k*3+2]=2*d;uv[k*2]=(sx-X)/w;uv[k*2+1]=1-(sy-Y)/h}
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,c=a+nx+1;idx.push(a,c,a+1,a+1,c,c+1)}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+  g.userData.rows={X,Y,w,step,nx,ny};return g}
+// (a drape drawn only for its px rows from b.y to b.y + b.h and only if it meets b's columns: its rows' triangles run one after another)
+function drapeRows(g,b){const R=g.userData.rows,on=b.x<R.X+R.w&&b.x+b.w>R.X,j0=Math.max(0,Math.floor((b.y-R.Y)/R.step)),j1=Math.min(R.ny,Math.ceil((b.y+b.h-R.Y)/R.step));
+  if(!on||j1<=j0)g.setDrawRange(0,0);else g.setDrawRange(j0*R.nx*6,(j1-j0)*R.nx*6)}
 // (the ground row a px of the 2D map shows: the painter's own, else the px's own row)
 const depAt=(x,y)=>typeof WorldGround!=='undefined'?WorldGround.unproject(x,y).y:y;
 // (how high a thing standing at map px (x, y) stands in 3D: its ground's lift, as liftDraw lifts it on the 2D map)
@@ -179,6 +189,8 @@ class Ground3D{
         const props=this.props(rec,fine?rec.fr:1,X,Y,w,h);p={rec,mesh,tex,props};V.scene.add(mesh);if(props)V.scene.add(props);this.planes.set(k,p)}
       p.mesh.visible=seen;if(p.props)p.props.visible=seen}
     for(const k of [...this.planes.keys()])if(!want.has(k)&&this.planes.size>40)this.drop(k)}
+  // (each chunk's ground drawn only for the rows the camera sees, b: View3D seen; 131072 triangles a frame were 4 whole chunks)
+  rows(b){for(const p of this.planes.values())drapeRows(p.mesh.geometry,b)}
   drop(k){const p=this.planes.get(k);if(!p)return;this.V.scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();p.tex.dispose();
     if(p.props){this.V.scene.remove(p.props);p.props.geometry.dispose();p.props.material.uniforms.map.value.dispose();p.props.material.dispose()}this.planes.delete(k)}
   // (the chunk's props: the trees, bushes, stones, flowers, reeds, logs not painted into it (bake), each its picture once on a sheet)
@@ -285,9 +297,11 @@ class Flat3D{
   constructor(V){const T=THREE;this.V=V;this.kept=mkcv(64,64);this.cv=mkcv(64,64);this.tex=V.tex(this.cv);
     this.mesh=new T.Mesh(new T.BufferGeometry(),V.veiled(new T.MeshBasicMaterial({map:this.tex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4})));
     this.mesh.frustumCulled=false;this.mesh.renderOrder=1;V.scene.add(this.mesh);this.at=null;this.c=null;this.t=0;this.lt=0;this.grass=new Grass3D(V);this.stand=new Stand3D(V)}
-  sync(F,M){const cam=F.cam,FL=WORLD3D.flat,now=performance.now(),w=VW+2*M,h=VH+2*M,r=typeof sceneRes==='function'?sceneRes():1,K=this.kept,was=ctx,vw=VW,vh=VH;
-    const made=!this.at||Math.hypot(cam.x-this.at.x,cam.y-this.at.y)>=FL.move||now-this.t>=FL.ms||K.width!==w||K.height!==h;if(!made&&now-this.lt<World3D.pace.get('life'))return;this.lt=now;
-    if(made){this.at={x:cam.x,y:cam.y};this.t=now;this.c={x:cam.x-M,y:cam.y-M};
+  // (B: the box the camera sees (View3D seen); the kept part made again too when the view leaves the box it was made for)
+  sync(F,B){const cam=F.cam,FL=WORLD3D.flat,now=performance.now(),r=typeof sceneRes==='function'?sceneRes():1,K=this.kept,was=ctx,vw=VW,vh=VH,k=this.kb;
+    const made=!k||Math.hypot(cam.x-this.at.x,cam.y-this.at.y)>=FL.move||now-this.t>=FL.ms||B.x<k.x||B.y<k.y||B.x+B.w>k.x+k.w||B.y+B.h>k.y+k.h;
+    if(!made&&now-this.lt<World3D.pace.get('life'))return;this.lt=now;const w=made?B.w:k.w,h=made?B.h:k.h;
+    if(made){this.at={x:cam.x,y:cam.y};this.t=now;this.kb=B;this.c={x:B.x,y:B.y};
       if(K.width!==w||K.height!==h){K.width=w;K.height=h}const g=K.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.imageSmoothingEnabled=false;
       ctx=g;VW=w;VH=h;this.stand.begin();LOT_STAND.to=this.stand;try{drawLand(this.c,'tint');if(MapCam.shows('tracks'))drawTracks(this.c);drawEstates(this.c,F.V)}catch(e){}finally{ctx=was;VW=vw;VH=vh;LOT_STAND.to=null}this.stand.end()
       // (laid on the land as the map draws it)
@@ -387,10 +401,11 @@ function thingPic(S){if(S.cv3)return S.cv3;const N=S.width,c=mkcv(N,N),g=c.getCo
    then takes its colour times M plus A at the ground point under it (View3D veiled; a picture standing, at its foot) */
 class Veil3D{
   constructor(V){this.V=V;this.a=mkcv(64,64);this.g=mkcv(64,64);this.ta=V.raw(this.a);this.tg=V.raw(this.g);V.veilU.veilA.value=this.ta;V.veilU.veilG.value=this.tg}
-  sync(F,M){const r=WORLD3D.veil.res,w=VW+2*M,h=VH+2*M,W=Math.ceil(w*r),H=Math.ceil(h*r),c={x:F.cam.x-M,y:F.cam.y-M},was=ctx,vw=VW,vh=VH,LQ=LIGHTQ,a=typeof darkness==='function'?darkness():0;
+  // (B: the box the camera sees, its feet's and its pictures' (View3D seen))
+  sync(F,B){const r=WORLD3D.veil.res,w=B.w,h=B.h,W=Math.ceil(w*r),H=Math.ceil(h*r),c={x:B.x,y:B.y},was=ctx,vw=VW,vh=VH,LQ=LIGHTQ,a=typeof darkness==='function'?darkness():0;
     for(const [cv,t] of [[this.a,this.ta],[this.g,this.tg]])if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;t.dispose()}
     // (the lights queued as the entries drew, at the view's corner: moved to the sheet's)
-    LIGHTQ=LQ.map(L=>Object.assign({},L,{x:L.x+M,y:L.y+M}));
+    LIGHTQ=LQ.map(L=>Object.assign({},L,{x:L.x+F.cam.x-c.x,y:L.y+F.cam.y-c.y}));
     try{for(const [cv,base] of [[this.a,'#000'],[this.g,'#808080']]){const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle=base;g.fillRect(0,0,W,H);g.setTransform(r,0,0,r,0,0);
       ctx=g;VW=w;VH=h;if(!CHEAT.noFog)drawSafe(drawWorldFog,c,F.V);drawSafe(()=>WorldFrame.prototype.night.call({cam:c}))}}
     finally{ctx=was;VW=vw;VH=vh;LIGHTQ=LQ}
@@ -409,8 +424,9 @@ class View3D{
     this.scene.add(this.hemi,this.sun,this.sun.target);this.yaw=WORLD3D.start.yaw;this.pitch=WORLD3D.start.pitch;this.light=new T.Color(1,1,1);this.mats=[];
     this.veilU={veilA:{value:null},veilG:{value:null},veilR:{value:new T.Vector4(0,0,1,1)}};this.P=null}
   tex(c){const t=new THREE.Texture(c);t.needsUpdate=true;t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.colorSpace=THREE.SRGBColorSpace;return t}
-  // (a sheet read as it is, smooth: the veil's)
-  raw(c){const t=new THREE.Texture(c);t.needsUpdate=true;t.magFilter=t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;t.colorSpace=THREE.NoColorSpace;return t}
+  // (a sheet read as it is, smooth, its top row at v 0 as the veil's sample reads it (not flipped: the fog and the night were mirrored
+  //  about the view's middle, hidden while the veil's box was centred on it; found 2026-12-14))
+  raw(c){const t=new THREE.Texture(c);t.flipY=false;t.needsUpdate=true;t.magFilter=t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;t.colorSpace=THREE.NoColorSpace;return t}
   // (a material under the veil: its colour, as it will be shown, times M plus A at the ground point under it (Veil3D))
   veiled(m,U=this.veilU){m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
       s.vertexShader='uniform vec4 veilR;varying vec2 vVeil;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 vw3=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nvw3=instanceMatrix*vw3;\n#endif\nvw3=modelMatrix*vw3;vVeil=(vec2(vw3.x,vw3.z*.5-vw3.y*'+C3.toFixed(6)+')-veilR.xy)/veilR.zw;');
@@ -437,6 +453,13 @@ class View3D{
     const sc=sun.shadow.camera,r=Math.max(vw,vh)/Z*1.4;Object.assign(sc,{left:-r,right:r,top:r,bottom:-r,near:1,far:2000});sc.updateProjectionMatrix()}
   night(a){const L=WORLD3D.light;this.hemi.intensity=L.hemi-a*L.dusk[0];this.sun.intensity=L.sunI-a*L.dusk[1];this.hemi.color.setRGB(1-a*.72,.95-a*.55,.86-a*.1);this.light.setRGB(1-a*.66,1-a*.58,1-a*.3)}
   // (the map's point under a point of the screen (canvas game px): the camera's ray onto the ground)
+  // (what the camera sees (WORLD3D.seen): the screen's corners on the ground laid flat and laid hi game px up (a thing that tall, or
+  //  ground lifted that high, south of the view shows in it), each as its foot's row and as drawn (up by hi); their box in game px,
+  //  grown by pad and snapped to snap px so it seldom changes size. null: no ground under the screen)
+  seen(hi){const T=THREE,S=WORLD3D.seen,r=this.ray||(this.ray=new T.Raycaster()),q=new T.Vector3(),pl=new T.Plane(new T.Vector3(0,1,0),0),c=new T.Vector2();let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    for(const h of [0,hi]){pl.constant=-h/C3;for(const u of [-1,1])for(const v of [-1,1]){c.set(u,v);r.setFromCamera(c,this.cam);if(!r.ray.intersectPlane(pl,q))continue;
+      x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.z/2-h);y1=Math.max(y1,q.z/2)}}
+    if(!(x1>x0&&y1>y0))return null;const s=S.snap,f=v=>Math.floor(v/s)*s;x0=f(x0-S.pad);y0=f(y0-S.pad);x1=f(x1+S.pad)+s;y1=f(y1+S.pad)+s;return{x:x0,y:y0,w:x1-x0,h:y1-y0}}
   // (the point of the 2D map under a point of the screen (canvas game px): the camera's ray onto the land (its chunks), else onto level
   //  ground; given as the 2D map has it, lifted)
   at(p){const T=THREE,r=new T.Raycaster();r.setFromCamera(new T.Vector2(2*p.x/VW-1,1-2*p.y/VH),this.cam);
@@ -632,8 +655,10 @@ const World3D={
     // the painter kept at its work on the view and round it (WorldArt draw onto a pixel), then the ground, the buildings
     {const vw=VW,vh=VH;VW+=2*M;VH+=2*M;try{WorldArt.draw(this.ground.dot,{x:x0,y:y0})}catch(e){}finally{VW=vw;VH=vh}}
     this.ground.sync(x0,y0,x1,y1);this.lots.sync(x0,y0,x1,y1);this.walls.sync(x0,y0,x1,y1);
+    // (what the camera sees of flat things, and of standing ones: WORLD3D.seen; else the margin's box)
+    const all={x:x0,y:y0,w:x1-x0,h:y1-y0},fb=V.seen(WORLD3D.seen.flat)||all,sb=V.seen(WORLD3D.reach/WORLD3D.fine)||all;this.ground.rows(sb);
     // everyone (their lights and names queued as they draw), what lies flat and lives on the ground, then the fog and the night over it
-    this.figures(F);this.flat.sync(F,M);const a=this.veil.sync(F,M);V.night(0);this.lots.night(a);V.render();
+    this.figures(F);this.flat.sync(F,fb);const a=this.veil.sync(F,sb);V.night(0);this.lots.night(a);V.render();
     // the map's own canvas: clear, then what the 2D map draws over its scene, each call where its point is in 3D, then its minimap
     ctx.clearRect(-2,-2,VW+4,VH+4);F.nPlace=this.nPlace;
     this.over(F,()=>{F.flyers();if(!B?.world)F.squares();F.weather()});

@@ -6,7 +6,7 @@
 // a head stood over its man (layUp); a fight off the map by its field's parts (Field3D); a cut corner one model for its strips; a
 // broken one its own; a cave's rock stood up; rings on the walls; the pace (Pace3D: steps down when frames are slow); the grass, the
 // crops and the dressing stood up (Grass3D, Stand3D); what falls all over the view left on the screen (layStill); the camera's
-// buttons (ViewPad).
+// buttons (ViewPad); drawn only as far as the camera sees (drapeRows, the veil read unflipped).
 Kit.suite(({ok,info})=>{const t=T,P=t.P;
  Kit.begin('soldier',1);Kit.clear();Kit.world();
  const W=t.World3D;
@@ -144,6 +144,15 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    const L=document.getElementById('log').getBoundingClientRect();ok(!L.height||L.bottom<=r.top+1,'the messages over it');
    W.state='idle';t.updateHUD(true);ok(pad.hidden,'hidden in 2D')}
   finally{W.state=s0;W.V=V0;scr.dataset.mode=m0;t.updateHUD(true)}}
+ // drawn only as far as the camera sees (WORLD3D.seen; the owner, 2026-12-14: "Can you check drawing distance to optimize the game?"):
+ // a ground chunk's rows the seen box covers, none when it misses the chunk's columns; the veil's sheet read with its top row at the top
+ {const g={userData:{rows:{X:512,Y:1024,w:512,step:4,nx:128,ny:128}},r:null,setDrawRange(a,n){this.r=[a,n]}},S=t.WORLD3D.seen;
+  t.drapeRows(g,{x:600,y:1100,w:200,h:100});const a=g.r;t.drapeRows(g,{x:0,y:1100,w:200,h:100});const b=g.r;t.drapeRows(g,{x:600,y:900,w:200,h:4000});const c=g.r;
+  ok(a.join()===19*128*6+','+25*128*6&&b.join()==='0,0'&&c.join()==='0,'+128*128*6,'a chunk drawn for the rows seen only ('+a+'), not at all off to the side ('+b+'), whole when all of it is seen');
+  ok(S.pad>0&&S.snap>0&&S.flat>0&&S.flat<=t.WORLD3D.reach/t.WORLD3D.fine,'its reach: grown '+S.pad+' px, snapped to '+S.snap+', flat things up to '+S.flat+' px')}
+ {const th=window.THREE;window.THREE={Texture:function(c){this.image=c},LinearFilter:1,NoColorSpace:''};
+  try{const x=t.View3D.prototype.raw.call({},{});ok(x.flipY===false,'the veil\'s sheet not flipped: the fog and the night where they are, not mirrored about the view\'s middle')}
+  finally{if(th)window.THREE=th;else delete window.THREE}}
  W.set(false);ok(W.state==='off'&&!t.WORLD3D.on,'turned off: the 2D map ('+W.state+')');
  info('small world: '+JSON.stringify(t.WORLD3D.small));
 });
