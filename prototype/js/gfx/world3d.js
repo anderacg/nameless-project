@@ -212,7 +212,11 @@ class Ground3D{
       const nrec=cy>0?A.chunks.get(k-cols)||null:null;let p=this.planes.get(k);if(p&&(p.rec!==rec||p.nrec!==nrec)){this.drop(k);p=null}
       if(!p){const L=Ground3D.laid(rec,nrec,X,Y,w,h),geo=relief(X,Y,w,h,WORLD3D.step,liftAt),R={X,Y,w,h,N:L.N},tex=V.tex(L.pic),sh=Ground3D.data(L.shown,w,h+L.N),fill=Ground3D.data(L.fill,L.fw,L.fh,true);
         const mesh=new T.Mesh(geo,V.relief(new T.MeshLambertMaterial({map:tex}),sh,fill,R));mesh.receiveShadow=true;mesh.userData.ground=true;
-        const props=this.props(rec,rec.fcv&&rec.fr>1?rec.fr:1,X,Y,w,h);p={rec,nrec,mesh,tex,sh,fill,R,props,flat:null};V.scene.add(mesh);if(props)V.scene.add(props);this.planes.set(k,p)}
+        const props=this.props(rec,rec.fcv&&rec.fr>1?rec.fr:1,X,Y,w,h);p={rec,nrec,mesh,tex,sh,fill,R,props,flat:null,ed:[]};V.scene.add(mesh);if(props)V.scene.add(props);this.planes.set(k,p)}
+      // (its south and east edges are its neighbours' first rows: stood again when those are painted, else land read before them (a
+      //  guess of its height) left a gap to them; the owner, 2026-12-14, "check pathfindings and camera on those hills and mountains")
+      const ed=[cy<A.rows-1&&A.chunks.get(k+cols)||null,cx<cols-1&&A.chunks.get(k+1)||null,cy<A.rows-1&&cx<cols-1&&A.chunks.get(k+cols+1)||null];
+      if(ed.some((e,i)=>e!==p.ed[i])){if(p.ed.length){const g=relief(X,Y,w,h,WORLD3D.step,liftAt);p.mesh.geometry.dispose();p.mesh.geometry=g;if(p.flat)p.flat.geometry=g}p.ed=ed}
       // (the flat sheet laid on this land too: Flat3D's picture, read where it shows)
       if(!p.flat&&V.flatTex){p.flat=new T.Mesh(p.mesh.geometry,V.relief(new T.MeshBasicMaterial({map:V.flatTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}),p.sh,null,p.R,true));
         p.flat.frustumCulled=false;p.flat.renderOrder=1;V.scene.add(p.flat)}
