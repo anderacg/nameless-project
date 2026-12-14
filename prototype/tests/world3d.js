@@ -144,14 +144,14 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   const fire=(name,x,id=42)=>cv.dispatchEvent(new PointerEvent(name,{button:1,clientX:x,clientY:60,pointerId:id,pointerType:'mouse',bubbles:true,cancelable:true}));
   try{
    let orders=0;window.worldMove=()=>orders++;G.mode='world';G.modal=null;
-   W.state='ready';W.V={yaw:.35,pitch:.62,at:p=>p};W.keys();
+   W.state='ready';W.V=Object.assign(Object.create(t.View3D.prototype),{yaw:.35,pitch:.62,at:p=>p});W.keys();
    const used=!fire('pointerdown',60);fire('pointermove',80);fire('pointercancel',80);fire('pointermove',100);
    ok(used&&!orders&&Math.abs(W.V.yaw-.23)<1e-6,'middle drag rotates, cancels cleanly and sends no travel order');
    const cam=new t.WorldCamera();cam.live=()=>true;cam.s=Math.max(4,t.MAPZOOM.far);cam.free=true;cam.cx=cam.cy=1000;
-   const cos=Math.cos(W.V.yaw),sin=Math.sin(W.V.yaw),px=cam.px;
+   const cos=Math.cos(W.V.yaw),sin=Math.sin(W.V.yaw),px=cam.px,deep=2*Math.sin(W.V.pitch);// (a row of the ground, px of the screen at this tilt)
    cam.pan(38,-14);
    const dx=(1000-cam.cx)*px,dy=(1000-cam.cy)*px;
-   ok(Math.hypot(dx*cos-dy*sin-38,dx*sin+dy*cos+14)<1e-6,'rotated touch pan follows the finger on both axes');
+   ok(Math.hypot(dx*cos-2*dy*sin-38,(dx*sin/2+dy*cos)*deep+14)<1e-6,'rotated touch pan follows the finger on both axes');
    const o={x:32,y:-41},a=cam.mapAt(o);cam.zoomTo(cam.s*1.5,o,a);const b=cam.mapAt(o);
    ok(Math.hypot(a.x-b.x,a.y-b.y)<1e-6,'zoom keeps its anchor on the turned map');
    const battle=t.B;
@@ -159,7 +159,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     G.mode='battle';let delta;
     window.__camBattle={cam:{},world:{pan:(x,y)=>{delta={x,y}}}};window.eval('B=window.__camBattle');
     t.camPan(18,0);const v=t.bview(),anchor=t.camAnchor(v.w/2+18,v.h/2);
-    ok(Math.hypot(delta.x-18*cos,delta.y+18*sin)<1e-6&&Math.hypot(anchor.x-v.w/2-delta.x,anchor.y-v.h/2-delta.y)<1e-6,'battle drag and pinch share the rotated axes')
+    ok(Math.hypot(delta.x-18*cos,delta.y+18*sin/2)<1e-6&&Math.hypot(anchor.x-v.w/2-delta.x,anchor.y-v.h/2-delta.y)<1e-6,'battle drag and pinch share the rotated axes')
    }finally{window.__camBattle=battle;window.eval('B=window.__camBattle');delete window.__camBattle;G.mode='world'}
    W.state='idle';const flat=W.groundDelta(18,-9);
    ok(flat.x===18&&flat.y===-9,'2D camera ignores a saved turn')
@@ -227,12 +227,16 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    const b=t.Flat3D.prototype.part.call(f,{x0:400,y0:300,x1:600,y1:500,rm:200},{x:300,y:200},2,800,600);
    ok(a&&!b&&got.length===1&&got[0].join()===[(150-p)*2,600-(260+p)*2,(120+2*p)*2,(110+2*p)*2].join(),'your sight\'s part ['+got[0]+'], the whole sheet when it covers most ('+b+')')}
   finally{if(th)window.THREE=th;else delete window.THREE}}
- // the camera turned and tilted: the ground a game px a px and square (turned as a sheet of paper), only what stands shorter or taller;
- // the point under the screen found again; north at the own pitch the old camera exactly (three.js loaded here when not yet)
+ // the camera itself turned and tilted (the owner, 2026-12-14: "the buildings and structures are not attach to the ground. They move
+ // with camera", then "B: real 3D"): one space seen from the view's yaw and pitch, so a step of the screen is View3D ground's step of the
+ // ground, a row of it 2 sin pitch px deep, and what stands stands straight up, cos pitch / cos 30 its height; the point under the
+ // screen found again; north at the own pitch the old camera exactly (three.js loaded here when not yet)
  {const th=window.THREE;if(!th){const x=new XMLHttpRequest();x.open('GET',t.WORLD3D.lib,false);x.send();(0,eval)(x.responseText)}
   try{const T3=window.THREE,K=t.WORLD3D,V=Object.create(t.View3D.prototype),C=new T3.OrthographicCamera(-1,1,1,-1,1,6000),C3=Math.cos(K.pitch),sc=(X,h,Y)=>{const v=new T3.Vector3(X,h/C3,2*Y).project(C);return[100*(v.x+1),50*(1-v.y)]};
-   V.yaw=.35;V.pitch=.62;const o=V.aim(C,1000,800,(x,y)=>y,1,200,100),m=o.P(1000,800),a=o.P(1010,800),b=o.P(1000,810),u=sc(1000,10,800),ax=[a[0]-m[0],a[1]-m[1]],bx=[b[0]-m[0],b[1]-m[1]],up=Math.tan(K.pitch)/Math.tan(V.pitch)*10;
-   ok(Math.abs(m[0]-100)<1e-6&&Math.abs(m[1]-50)<1e-6&&Math.abs(Math.hypot(...ax)-10)<1e-6&&Math.abs(Math.hypot(...bx)-10)<1e-6&&Math.abs(ax[0]*bx[0]+ax[1]*bx[1])<1e-6,'turned and tilted, 10 px of ground 10 px of the screen both ways, square ('+ax.map(v=>v.toFixed(2))+' / '+bx.map(v=>v.toFixed(2))+')');
+   V.yaw=.35;V.pitch=.62;const o=V.aim(C,1000,800,(x,y)=>y,1,200,100),m=o.P(1000,800),a=o.P(1010,800),b=o.P(1000,810),u=sc(1000,10,800),ax=[a[0]-m[0],a[1]-m[1]],bx=[b[0]-m[0],b[1]-m[1]],up=Math.cos(V.pitch)/C3*10,ga=V.ground(...ax),gb=V.ground(...bx);
+   ok(Math.abs(m[0]-100)<1e-6&&Math.abs(m[1]-50)<1e-6&&Math.hypot(ga.x-10,ga.y)<1e-6&&Math.hypot(gb.x,gb.y-10)<1e-6,'turned and tilted, the screen\'s step is the ground\'s own: 10 px east ('+ax.map(v=>v.toFixed(2))+') and 10 px south ('+bx.map(v=>v.toFixed(2))+') found again');
+   {const y0=V.yaw;V.yaw=0;const n=V.aim(C,1000,800,(x,y)=>y,1,200,100),nm=n.P(1000,800),na=n.P(1010,800),nb=n.P(1000,810);V.yaw=y0;V.aim(C,1000,800,(x,y)=>y,1,200,100);
+    ok(Math.hypot(na[0]-nm[0]-10,na[1]-nm[1])<1e-6&&Math.hypot(nb[0]-nm[0],nb[1]-nm[1]-20*Math.sin(V.pitch))<1e-6&&2*Math.sin(K.tilt[1])<1.5,'tilted only, a px of ground a px across and '+(2*Math.sin(V.pitch)).toFixed(2)+' deep; at the highest tilt '+(2*Math.sin(K.tilt[1])).toFixed(2)+' (under 1.5)')}
    ok(Math.abs(u[0]-m[0])<1e-6&&Math.abs(m[1]-u[1]-up)<1e-6,'a thing 10 px tall stands straight up, '+(m[1]-u[1]).toFixed(2)+' px at this tilt');
    const r=new T3.Raycaster(),q=new T3.Vector3();r.setFromCamera(new T3.Vector2(.3,-.2),C);r.ray.intersectPlane(new T3.Plane(new T3.Vector3(0,1,0),0),q);const back=o.P(q.x,q.z/2);
    ok(Math.abs(back[0]-130)<1e-6&&Math.abs(back[1]-60)<1e-6,'the ground under a point of the screen found again ('+back.map(v=>v.toFixed(2))+')');
@@ -263,7 +267,8 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     ok(own&&!xray.visible&&sheet.xray.mesh===xray,'only party members enter the hidden pass and the mesh is reused');
     xray.geometry.dispose();xray.material.dispose();
     grown.dispose();m.material.dispose();sheet.tex.dispose()}
-   // The round elven hall has a level rim at every turn. Its anchor stays on the same map point.
+   // The round elven hall has a level rim at every turn. Its anchor stays on the same map point, and its foot's corners on the
+   // ground under them (posed apart from the ground, they slid up to 10 px over it at a turn).
    const hall=t.PX.buildingModel({type:'elfhall',people:'elf',culture:'sylvan',seed:1,yaw:0,env:'grass',detail:2});
    const mesh=t.modelMesh({tex:()=>null,veiled:m=>m},hall,984,770,32),pos=mesh.geometry.attributes.position;
    const ring=[];let first=0;
@@ -271,13 +276,14 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
      if(f.part==='h'&&f.round)ring.push(new T3.Vector3().fromBufferAttribute(pos,first));first+=f.P.length}
    const level=(yaw,pitch)=>{
      V.yaw=yaw;V.pitch=pitch;const a=V.aim(C,1000,800,(x,y)=>y,1,200,100);
-     V.poseBuilding(mesh);mesh.updateMatrixWorld(true);
+     mesh.updateMatrixWorld(true);
      const screen=v=>{const q=v.clone().applyMatrix4(mesh.matrixWorld).project(C);return[100*(1+q.x),50*(1-q.y)]};
      const centre=screen(new T3.Vector3()),anchor=a.P(mesh.position.x,mesh.position.z/2);
      const rim=ring.map(screen),mean=i=>rim.reduce((s,q)=>s+q[i],0)/rim.length,cx=mean(0),cy=mean(1);
-     return rim.length>=16&&Math.hypot(centre[0]-anchor[0],centre[1]-anchor[1])<1e-5&&
+     const foot=[[-16,-8],[16,-8],[16,8],[-16,8]].every(([dx,dy])=>{const s=screen(new T3.Vector3(dx,0,2*dy)),g=a.P(mesh.position.x+dx,mesh.position.z/2+dy);return Math.hypot(s[0]-g[0],s[1]-g[1])<1e-5});
+     return rim.length>=16&&foot&&Math.hypot(centre[0]-anchor[0],centre[1]-anchor[1])<1e-5&&
        rim.every(([x,y])=>Math.abs(Math.hypot(x-cx,(y-cy)/Math.sin(pitch))-7.5)<1e-4)};
-   ok(level(-K.turn,K.start.pitch)&&level(K.start.yaw,K.start.pitch)&&level(K.turn,K.tilt[1])&&level(0,K.pitch),'round hall keeps its radius and ground anchor through both turns, high tilt and north');
+   ok(level(-K.turn,K.start.pitch)&&level(K.start.yaw,K.start.pitch)&&level(K.turn,K.tilt[1])&&level(0,K.pitch),'round hall keeps its radius, its ground anchor and its foot on the ground through both turns, high tilt and north');
    mesh.geometry.dispose();mesh.material.dispose();
    V.scene=new T3.Scene();V.cam=C;V.yaw=-K.turn;V.pitch=K.start.pitch;
    const hill=new T3.Mesh(t.relief(0,0,128,128,4,()=>12),new T3.MeshBasicMaterial());hill.userData.ground=true;V.scene.add(hill);

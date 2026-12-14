@@ -61,12 +61,8 @@ const World3D={
   //  lower, or north again at its own pitch; snapped to north when near it, unless still held)
   cam(k,by=WORLD3D.key,snap=true){const V=this.V,W=WORLD3D;if(!V)return;if(k==='left'||k==='right')V.yaw=clamp(V.yaw+(k==='right'?by:-by),-W.turn,W.turn);
     else if(k==='up'||k==='down')V.pitch=clamp(V.pitch+(k==='down'?-by:by),W.tilt[0],W.tilt[1]);else if(k==='north'){V.yaw=0;V.pitch=W.pitch}if(snap)this.snap()},
-  // The ground rotates in the screen plane. Invert that turn for a drag or a zoom anchor.
-  groundDelta(x,y){
-    if(!this.turns()||!this.V.yaw)return{x,y};
-    const c=Math.cos(this.V.yaw),s=Math.sin(this.V.yaw);
-    return{x:x*c+y*s,y:y*c-x*s}
-  },
+  // (the ground's step under a step of the screen: View3D ground; as the screen's own where no view of its turns)
+  groundDelta(x,y){return this.turns()?this.V.ground(x,y):{x,y}},
   keys(){
     const K={'[':'left',']':'right',';':'down',"'":'up',Home:'north'};
     const active=()=>this.turns()&&!G.modal;

@@ -40,7 +40,6 @@ class Town3D{
   // (a frame of the town: where a point of the screen as drawScene draws it is in 3D, for what it draws over it (World3D lay))
   frame(S,cam,race,now){if(S!==this.S||sceneCv(S)!==this.cv)this.make(S);const V=this.V,Z=SCENE_ZOOM,vw=VW/Z,vh=VH/Z;V.fit();
     const dep=(x,y)=>{let d=y;for(let k=0;k<4;k++)d=y+sceneLift(S,x,d);return d},o=V.aim(this.cam,cam.x+vw/2,cam.y+vh/2,dep,Z);V.sunAt(this.sun,o,Z);this.veil(S);
-    for(const m of this.parts)if(m.userData.bld)V.poseBuilding(m);
     this.figures(S,race,now);V.r.render(this.scene,this.cam);ctx.clearRect(-2,-2,VW+4,VH+4);return(X,Y)=>o.P(X/Z+cam.x,Y/Z+cam.y)}
   // (each that stands drawn onto the tape about its foot, as high as drawScene draws it, and stood there)
   figures(S,race,now){const t=this.tape,was=ctx,K=WORLD3D.reach,T0=townBy(S.ref);DRESS.clim=dressClimAt(T0.x,T0.y);

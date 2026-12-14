@@ -7,7 +7,7 @@ const WORLD3D={
   asked:typeof location!=='undefined'&&/[?&]view=3d\b/.test(location.search),lib:'vendor/three/three.min.js',
   // the view: its pitch (rad) and how far it tilts, how far it turns (rad, each way), the step of a key; the margin round the 2D
   // window kept made (px: the painter's chunks, the ground's, the buildings and walls, made ahead of the view as it moves)
-  pitch:Math.PI/6,tilt:[Math.PI/7,Math.PI/2.6],turn:.6,key:Math.PI/24,margin:192,
+  pitch:Math.PI/6,tilt:[Math.PI/7,.84],turn:.6,key:Math.PI/24,margin:192,
   // what is drawn again and again only as far as the camera sees it (View3D seen; the owner, 2026-12-14: "Can you check drawing
   // distance to optimize the game?"): the flat sheet, the veil, the ground's rows. Seen: the ground under the screen's corners, and
   // south of it as far as a thing flat px tall (the flat sheet's grass, crops and trees, ground lifted that high) or reach/fine px
@@ -125,25 +125,21 @@ class View3D{
     s.left=cv.offsetLeft+'px';s.top=cv.offsetTop+'px'}
   // (camera C turned about the point (x, y) of a picture drawn as the 2D does it, Z game px a unit (dep: the ground row a point of it
   //  shows): the 2D map's middle, as high as it is drawn; P: where a point of that picture is on the screen, game px from its corner)
-  // (turned, the map turns as a sheet of paper would (its px square, about that point); tilted, only what stands grows or shrinks
-  //  (as tan of the own pitch over tan of the pitch): the camera itself stays north at its own pitch, so the ground and the water are
-  //  drawn a game px a px at any turn or tilt (the owner, 2026-12-14: "The map textures such as ground, water, looks strench, please
-  //  fix it": a real turn showed a game px 2 px across, as z = 2y, and a tilt up to 1.9 px tall))
-  aim(C,x,y,dep,Z,vw=VW,vh=VH){const T=THREE,a=2000,p=WORLD3D.pitch,w=vw/2/Z,h=vh/2/Z;C.left=-w;C.right=w;C.top=h;C.bottom=-h;C.updateProjectionMatrix();
+  // (the camera itself turned and tilted, about that point: one space, the scene's as it stands (a game px a unit across and two
+  //  deep, a height h px h / C3 high), seen from the view's yaw and pitch themselves. So what stands on the ground stays on it and
+  //  keeps its shape at any turn or tilt (the owner, 2026-12-14: "the buildings and structures are not attach to the ground. They move
+  //  with camera", then of the ways to mend it: "B: real 3D"). The ground's px are a px of the screen only facing north at the view's
+  //  own pitch: turned they slant, tilted they are 2 sin pitch px deep (WORLD3D.tilt keeps that under 1.5). Before: the map turned as
+  //  a sheet of paper and only heights changed with the tilt, so a building skewed with the sheet or, turned as a solid, slid over it)
+  aim(C,x,y,dep,Z,vw=VW,vh=VH){const T=THREE,a=2000,p=this.pitch,w=vw/2/Z,h=vh/2/Z;C.left=-w;C.right=w;C.top=h;C.bottom=-h;C.updateProjectionMatrix();
     const d=dep(x,y),fx=x,fy=(d-y)/C3,fz=2*d,M=this.turnM||(this.turnM=[new T.Matrix4(),new T.Matrix4()]);C.matrixAutoUpdate=false;
     C.matrix.makeRotationX(-p).setPosition(fx,fy+Math.sin(p)*a,fz+Math.cos(p)*a);
-    M[0].makeTranslation(-fx,-fy,-fz).premultiply(M[1].makeScale(1,Math.tan(p)/Math.tan(this.pitch),.5)).premultiply(M[1].makeRotationY(-this.yaw)).premultiply(M[1].makeScale(1,1,2)).premultiply(M[1].makeTranslation(fx,fy,fz));
+    M[0].makeTranslation(-fx,-fy,-fz).premultiply(M[1].makeRotationY(-this.yaw)).premultiply(M[1].makeTranslation(fx,fy,fz));
     C.matrix.premultiply(M[0].invert());C.updateMatrixWorld(true);const E=new THREE.Matrix4().multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse).elements,hw=vw/2,hh=vh/2;
     return{fx,fy,fz,P:(x,y)=>{const d=dep(x,y),h=(d-y)/C3,z=2*d;return[hw*(E[0]*x+E[4]*h+E[8]*z+E[12]+1),hh*(1-(E[1]*x+E[5]*h+E[9]*z+E[13]))]}}}
-  // Rotate each building in its original plan, then foreshorten it. Undo the map's flat turn
-  // about the model origin so its position still follows the square ground tiles.
-  poseBuilding(mesh){
-    if(this.buildYaw!==this.yaw||this.buildPitch!==this.pitch||!this.buildM){
-      const c=Math.cos(this.yaw),s=Math.sin(this.yaw),d=Math.sin(this.pitch),b=c*s*(d-1);
-      this.buildM=this.buildM||new THREE.Matrix4();
-      this.buildM.set(c*c+d*s*s,0,b,0, 0,d/Math.sin(WORLD3D.pitch),0,0, 2*b,0,2*(s*s+d*c*c),0, 0,0,0,1);
-      this.buildYaw=this.yaw;this.buildPitch=this.pitch}
-    mesh.matrix.copy(this.buildM).setPosition(mesh.position);mesh.matrixWorldNeedsUpdate=true}
+  // (the ground's step, game px, under a step (x, y) of the screen, game px as the 2D view has them: a drag's or a zoom anchor's
+  //  (worldcamera.js MapCam offset, battle/camera.js); the ground level)
+  ground(x,y){const c=Math.cos(this.yaw),s=Math.sin(this.yaw),k=Math.sin(WORLD3D.pitch)/Math.sin(this.pitch);return{x:x*c+2*y*k*s,y:y*k*c-x*s/2}}
   // (the sun over the point the camera turns about, its shadow over the view)
   sunAt(sun,o,Z,vw=VW,vh=VH){const W=WORLD3D.light.way;sun.position.set(o.fx+W[0],o.fy+W[1],o.fz+W[2]);sun.target.position.set(o.fx,o.fy,o.fz);
     const sc=sun.shadow.camera,r=Math.max(vw,vh)/Z*1.4;Object.assign(sc,{left:-r,right:r,top:r,bottom:-r,near:1,far:2000});sc.updateProjectionMatrix()}

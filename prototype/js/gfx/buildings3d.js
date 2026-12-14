@@ -64,7 +64,7 @@ class Walls3D{
 function modelMesh(V,m,x,y,n,U){const T=THREE,F=m&&m.px&&m.px.F,off=F&&modelOffset(m);if(!off)return null;const [ex,ey]=off,q=n/m.cell,up=q/C3,faces=F.filter(f=>!f.ghost&&f.P&&f.P.length>=3);
   const {geo,sheet,wm}=facesMesh(faces,(f,u,v)=>PX.faceTexel(m,f,u,v),([X,gs,zz],f)=>[X*q,(zz+(f.prio||0)*.002)*up,gs*q/PX.MODEL_CAMERA.depth]);
   const mat=V.veiled(new T.MeshLambertMaterial({map:V.tex(sheet),side:T.DoubleSide,emissiveMap:wm?V.tex(wm):null,emissive:wm?0xffe2b0:0,emissiveIntensity:0}),U),mesh=new T.Mesh(geo,mat);
-  mesh.position.set(x+ex*q,0,2*(y+ey*q));mesh.matrixAutoUpdate=false;
+  mesh.position.set(x+ex*q,0,2*(y+ey*q));
   mesh.castShadow=mesh.receiveShadow=true;return mesh}
 const glowAt=(mesh,a)=>{if(mesh&&mesh.material.emissiveMap)mesh.material.emissiveIntensity=a*WORLD3D.light.glow};
 function dropMesh(mesh){mesh.geometry.dispose();mesh.material.map?.dispose();mesh.material.emissiveMap?.dispose();mesh.material.dispose()}
@@ -76,7 +76,7 @@ class Lots3D{
         const on=l.st!=='building'&&(inSight(X+N/2,Y+N/2)||seenTile(l.x,l.y)||seenTile(l.x+l.n-1,l.y+l.n-1)),key=l.st+':'+l.k+':'+l.n+':'+(l.yaw|0);let o=this.lots.get(l);
         if(o&&o.key!==key){this.drop(l);o=null}
         if(!o&&on&&made<WORLD3D.lots){made++;o=this.make(t,l,key);this.lots.set(l,o||{key,mesh:null})}
-        if(o&&o.mesh){o.mesh.visible=on;if(on){o.mesh.position.y=up3(X+N/2,Y+N-1);V.poseBuilding(o.mesh)}}}}
+        if(o&&o.mesh){o.mesh.visible=on;if(on)o.mesh.position.y=up3(X+N/2,Y+N-1)}}}
     for(const l of [...this.lots.keys()])if(!seen.has(l)&&this.lots.size>160)this.drop(l)}
   // (is its building laid in 3D: its entry on the map's list then draws only what is not the building: World3D figures)
   has(l){const o=this.lots.get(l);return !!(o&&o.mesh&&o.mesh.visible)}
