@@ -484,9 +484,15 @@ class View3D{
     s.left=cv.offsetLeft+'px';s.top=cv.offsetTop+'px'}
   // (camera C turned about the point (x, y) of a picture drawn as the 2D does it, Z game px a unit (dep: the ground row a point of it
   //  shows): the 2D map's middle, as high as it is drawn; P: where a point of that picture is on the screen, game px from its corner)
-  aim(C,x,y,dep,Z,vw=VW,vh=VH){const a=2000,cp=Math.cos(this.pitch),w=vw/2/Z,h=vh/2/Z;C.left=-w;C.right=w;C.top=h;C.bottom=-h;C.updateProjectionMatrix();
-    const d=dep(x,y),fx=x,fy=(d-y)/C3,fz=2*d;C.position.set(fx+Math.sin(this.yaw)*cp*a,fy+Math.sin(this.pitch)*a,fz+Math.cos(this.yaw)*cp*a);C.lookAt(fx,fy,fz);
-    C.updateMatrixWorld();const E=new THREE.Matrix4().multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse).elements,hw=vw/2,hh=vh/2;
+  // (turned, the map turns as a sheet of paper would (its px square, about that point); tilted, only what stands grows or shrinks
+  //  (as tan of the own pitch over tan of the pitch): the camera itself stays north at its own pitch, so the ground and the water are
+  //  drawn a game px a px at any turn or tilt (the owner, 2026-12-14: "The map textures such as ground, water, looks strench, please
+  //  fix it": a real turn showed a game px 2 px across, as z = 2y, and a tilt up to 1.9 px tall))
+  aim(C,x,y,dep,Z,vw=VW,vh=VH){const T=THREE,a=2000,p=WORLD3D.pitch,w=vw/2/Z,h=vh/2/Z;C.left=-w;C.right=w;C.top=h;C.bottom=-h;C.updateProjectionMatrix();
+    const d=dep(x,y),fx=x,fy=(d-y)/C3,fz=2*d,M=this.turnM||(this.turnM=[new T.Matrix4(),new T.Matrix4()]);C.matrixAutoUpdate=false;
+    C.matrix.makeRotationX(-p).setPosition(fx,fy+Math.sin(p)*a,fz+Math.cos(p)*a);
+    M[0].makeTranslation(-fx,-fy,-fz).premultiply(M[1].makeScale(1,Math.tan(p)/Math.tan(this.pitch),.5)).premultiply(M[1].makeRotationY(-this.yaw)).premultiply(M[1].makeScale(1,1,2)).premultiply(M[1].makeTranslation(fx,fy,fz));
+    C.matrix.premultiply(M[0].invert());C.updateMatrixWorld(true);const E=new THREE.Matrix4().multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse).elements,hw=vw/2,hh=vh/2;
     return{fx,fy,fz,P:(x,y)=>{const d=dep(x,y),h=(d-y)/C3,z=2*d;return[hw*(E[0]*x+E[4]*h+E[8]*z+E[12]+1),hh*(1-(E[1]*x+E[5]*h+E[9]*z+E[13]))]}}}
   // (the sun over the point the camera turns about, its shadow over the view)
   sunAt(sun,o,Z,vw=VW,vh=VH){const W=WORLD3D.light.way;sun.position.set(o.fx+W[0],o.fy+W[1],o.fz+W[2]);sun.target.position.set(o.fx,o.fy,o.fz);

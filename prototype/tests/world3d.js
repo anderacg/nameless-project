@@ -196,6 +196,18 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    const b=t.Flat3D.prototype.part.call(f,{x0:400,y0:300,x1:600,y1:500,rm:200},{x:300,y:200},2,800,600);
    ok(a&&!b&&got.length===1&&got[0].join()===[(150-p)*2,600-(260+p)*2,(120+2*p)*2,(110+2*p)*2].join(),'your sight\'s part ['+got[0]+'], the whole sheet when it covers most ('+b+')')}
   finally{if(th)window.THREE=th;else delete window.THREE}}
+ // the camera turned and tilted: the ground a game px a px and square (turned as a sheet of paper), only what stands shorter or taller;
+ // the point under the screen found again; north at the own pitch the old camera exactly (three.js loaded here when not yet)
+ {const th=window.THREE;if(!th){const x=new XMLHttpRequest();x.open('GET',t.WORLD3D.lib,false);x.send();(0,eval)(x.responseText)}
+  try{const T3=window.THREE,K=t.WORLD3D,V=Object.create(t.View3D.prototype),C=new T3.OrthographicCamera(-1,1,1,-1,1,6000),C3=Math.cos(K.pitch),sc=(X,h,Y)=>{const v=new T3.Vector3(X,h/C3,2*Y).project(C);return[100*(v.x+1),50*(1-v.y)]};
+   V.yaw=.35;V.pitch=.62;const o=V.aim(C,1000,800,(x,y)=>y,1,200,100),m=o.P(1000,800),a=o.P(1010,800),b=o.P(1000,810),u=sc(1000,10,800),ax=[a[0]-m[0],a[1]-m[1]],bx=[b[0]-m[0],b[1]-m[1]],up=Math.tan(K.pitch)/Math.tan(V.pitch)*10;
+   ok(Math.abs(m[0]-100)<1e-6&&Math.abs(m[1]-50)<1e-6&&Math.abs(Math.hypot(...ax)-10)<1e-6&&Math.abs(Math.hypot(...bx)-10)<1e-6&&Math.abs(ax[0]*bx[0]+ax[1]*bx[1])<1e-6,'turned and tilted, 10 px of ground 10 px of the screen both ways, square ('+ax.map(v=>v.toFixed(2))+' / '+bx.map(v=>v.toFixed(2))+')');
+   ok(Math.abs(u[0]-m[0])<1e-6&&Math.abs(m[1]-u[1]-up)<1e-6,'a thing 10 px tall stands straight up, '+(m[1]-u[1]).toFixed(2)+' px at this tilt');
+   const r=new T3.Raycaster(),q=new T3.Vector3();r.setFromCamera(new T3.Vector2(.3,-.2),C);r.ray.intersectPlane(new T3.Plane(new T3.Vector3(0,1,0),0),q);const back=o.P(q.x,q.z/2);
+   ok(Math.abs(back[0]-130)<1e-6&&Math.abs(back[1]-60)<1e-6,'the ground under a point of the screen found again ('+back.map(v=>v.toFixed(2))+')');
+   V.yaw=0;V.pitch=K.pitch;V.aim(C,1000,800,(x,y)=>y,1,200,100);const O=new T3.OrthographicCamera(-100,100,50,-50,1,6000);O.position.set(1000,Math.sin(K.pitch)*2000,1600+Math.cos(K.pitch)*2000);O.lookAt(1000,0,1600);O.updateMatrixWorld();
+   ok(C.matrixWorldInverse.elements.every((v,i)=>Math.abs(v-O.matrixWorldInverse.elements[i])<1e-6),'north at the own pitch: the camera as it always was')}
+  finally{if(!th)delete window.THREE}}
  W.set(false);ok(W.state==='off'&&!t.WORLD3D.on,'turned off: the 2D map ('+W.state+')');
  info('small world: '+JSON.stringify(t.WORLD3D.small));
 });
