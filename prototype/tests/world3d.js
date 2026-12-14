@@ -6,7 +6,7 @@
 // a head stood over its man (layUp); a fight off the map by its field's parts (Field3D); a cut corner one model for its strips; a
 // broken one its own; a cave's rock stood up; rings on the walls; the pace (Pace3D: steps down when frames are slow); the grass, the
 // crops and the dressing stood up (Grass3D, Stand3D); what falls all over the view left on the screen (layStill); the camera's
-// buttons (ViewPad); drawn only as far as the camera sees (drapeRows, the veil read unflipped); drawn by your sight (a figure's fade
+// buttons (ViewPad); drawn only as far as the camera sees (drapeRows, the veil read unflipped); the land as it stands (relief, Ground3D.laid); drawn by your sight (a figure's fade
 // kept off its picture, nothing standing on land never seen: Known3D; the flat sheet's life uploaded only round your sight).
 Kit.suite(({ok,info})=>{const t=T,P=t.P;
  Kit.begin('soldier',1);Kit.clear();Kit.world();
@@ -206,7 +206,18 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    const r=new T3.Raycaster(),q=new T3.Vector3();r.setFromCamera(new T3.Vector2(.3,-.2),C);r.ray.intersectPlane(new T3.Plane(new T3.Vector3(0,1,0),0),q);const back=o.P(q.x,q.z/2);
    ok(Math.abs(back[0]-130)<1e-6&&Math.abs(back[1]-60)<1e-6,'the ground under a point of the screen found again ('+back.map(v=>v.toFixed(2))+')');
    V.yaw=0;V.pitch=K.pitch;V.aim(C,1000,800,(x,y)=>y,1,200,100);const O=new T3.OrthographicCamera(-100,100,50,-50,1,6000);O.position.set(1000,Math.sin(K.pitch)*2000,1600+Math.cos(K.pitch)*2000);O.lookAt(1000,0,1600);O.updateMatrixWorld();
-   ok(C.matrixWorldInverse.elements.every((v,i)=>Math.abs(v-O.matrixWorldInverse.elements[i])<1e-6),'north at the own pitch: the camera as it always was')}
+   ok(C.matrixWorldInverse.elements.every((v,i)=>Math.abs(v-O.matrixWorldInverse.elements[i])<1e-6),'north at the own pitch: the camera as it always was');
+   // the land as it stands (the owner, 2026-12-14, of hills and mountains: "Go with 1"): a vertex as high as its lift, flat land
+   // lit straight up, a slope leaned less than it is (WORLD3D.relief.shade)
+   const g=t.relief(0,0,16,8,4,(x,y)=>x>=8?x-8:0),P=g.attributes.position.array,Nn=g.attributes.normal.array,v=(i,j)=>(j*5+i)*3;
+   ok(Math.abs(P[v(3,1)+1]-4/C3)<1e-6&&P[v(3,1)+2]===8&&P[v(3,1)]===12&&g.index.count===4*2*6,'a vertex at its ground, as high as its lift ('+(P[v(3,1)+1]*C3).toFixed(2)+' px), '+g.index.count/3+' triangles');
+   const n0=[Nn[v(0,1)],Nn[v(0,1)+1]],n1=Math.acos(Nn[v(3,1)+1]),geo=Math.atan(1/C3);ok(Math.abs(n0[0])<1e-6&&Math.abs(n0[1]-1)<1e-6&&n1>0&&n1<geo,'flat land lit straight up; the slope leaned '+(n1*180/Math.PI).toFixed(1)+' deg, its own '+(geo*180/Math.PI).toFixed(1));
+   // the picture read where its ground shows: a ridge's face over the right half hides the flat land behind it, filled from the nearest shown
+   const w=8,h=6,cv=document.createElement('canvas');cv.width=w;cv.height=h;const cg=cv.getContext('2d');cg.fillStyle='#f00';cg.fillRect(0,0,4,h);cg.fillStyle='#00f';cg.fillRect(4,0,4,h);
+   const dep=new Int16Array(w*h);for(let j=0;j<h;j++)for(let x=0;x<w;x++)dep[j*w+x]=j+(x>=4?3:0);
+   const L=t.Ground3D.laid({cv,dep,lift:null},null,0,0,w,h),Nr=L.N,sh=j=>L.shown[(j+Nr)*w];
+   ok(sh(2)===0&&L.shown[(2+Nr)*w+5]===3&&L.shown[0]===250,'the lift each px of the picture shows: flat 0, the ridge\'s face 3, nothing north 250');
+   const f=u=>Array.from(L.fill.slice(u*4,u*4+4)).join();ok(L.fw===4&&L.fh===3&&f(1)==='255,0,0,255'&&f(3)==='255,0,0,255'&&f(7)==='255,0,0,255','hidden land behind the ridge filled from the nearest shown ('+f(3)+'), not the ridge\'s blue')}
   finally{if(!th)delete window.THREE}}
  W.set(false);ok(W.state==='off'&&!t.WORLD3D.on,'turned off: the 2D map ('+W.state+')');
  info('small world: '+JSON.stringify(t.WORLD3D.small));
