@@ -84,8 +84,8 @@ class Leaves{
     const SH=L.shapes,e=L.px/r,mir=N.d<0;ctx.save();for(const o of list){const a=o.z>0?Math.min(1,o.t*3):1-(o.t-o.land)/L.rest;if(a<=0)continue;
       const X=Math.round((o.x-cam.x)*r)/r,G=Math.round((o.y-cam.y)*r)/r,Y=Math.round((o.y-o.z-cam.y)*r)/r,q=o.z>0||Math.abs(o.vx)>2?((Math.floor(o.a/1.5708)%8)+8)%8:0,S=SH[q&3],under=q>=4;
       if(o.z>2){ctx.globalAlpha=a*L.shadow;ctx.fillStyle='#000';ctx.fillRect(X,G,3*e,e)}
-      ctx.globalAlpha=a;for(const [ch,c] of [['L',under?o.col2:o.col],['D',under?o.col:o.col2]]){ctx.fillStyle=c;
-        for(let j=0;j<S.length;j++){const row=S[j],w=row.length;for(let i=0;i<w;i++)if(row[i]===ch)ctx.fillRect(X+(mir?w-1-i:i)*e,Y+j*e,e,e)}}}
+      ctx.globalAlpha=a;layUp(o.z,()=>{for(const [ch,c] of [['L',under?o.col2:o.col],['D',under?o.col:o.col2]]){ctx.fillStyle=c;// (in the 3D view up its height: world3d.js layUp)
+        for(let j=0;j<S.length;j++){const row=S[j],w=row.length;for(let i=0;i<w;i++)if(row[i]===ch)ctx.fillRect(X+(mir?w-1-i:i)*e,Y+j*e,e,e)}}})}
     ctx.restore()}
 }
 /* the wind seen: streaks sweeping downwind across the view (WIND.streak). Each from a pool; with the leaves' switches (Ambient life,

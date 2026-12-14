@@ -138,7 +138,7 @@ const terrainHalf=(s,r)=>s._h||(s._h=mkc(Math.ceil(s.width/r),Math.ceil(s.height
    weird please make it more realistic or remove it completely and only keep grass waving to the wind": the bending, pressing and
    easing back of 2026-11-17 and 11-20, GRASS_FEET, taken out). Only what you see moves: land you remember is drawn still, land you
    never saw not at all (fog.js VIEW_SEEN; the owner, 2026-11-17: "Don't draw anything beyond visibility") */
-const TGRASS={buf:null,cv:null,t:0,skip:0,cam0:null,r:0,b0:null,b1:null};
+const TGRASS={buf:null,cv:null,t:0,skip:0,cam0:null,r:0,b0:null,b1:null,stand:null};
 // (the grass layer laid on the scene: the window w x h of it from (sx, sy) (its fine px), its strips with anything in them only)
 function grassLay(sx,sy,w,h,r){const T=TGRASS,BD=WORLD_FLORA.grass.layer.band,b0=T.b0,b1=T.b1;if(!b0)return;
   for(let b=0;b<b0.length;b++){if(b1[b]<0)continue;const ya=Math.max(b*BD,sy),yb=Math.min((b+1)*BD,sy+h,T.cv.height),xa=Math.max(b0[b],sx),xb=Math.min(b1[b]+1,sx+w);
@@ -173,7 +173,7 @@ function grassPlace(p,x,y,r,cam){const d=VS>1?subOf({x,y}):GRASS_OVER.zero;retur
    WDEPTH.trk): counted, that box was a clump wider each side and a clump deeper than he is, so a bush beside him or south of his
    feet was taken to cover him, put back over the patch, and your own man's ghost drawn on it. Measured after both: 13 px a frame,
    none of them off a figure's own legs (tests/grasswalk.js) */
-function grassOver(x,y,hw,cw=hw){const r=typeof sceneRes==='function'?sceneRes():1,T=TGRASS;if(r<=1||!T.recs||!T.cam||!PX.flora||WDEPTH.ghosting)return;const p=grassPatch(x,y,hw,r);if(!p)return;
+function grassOver(x,y,hw,cw=hw){const r=typeof sceneRes==='function'?sceneRes():1,T=TGRASS;if(r<=1||!T.recs||!T.cam||!PX.flora||WDEPTH.ghosting||typeof World3D!=='undefined'&&World3D.live())return;const p=grassPatch(x,y,hw,r);if(!p)return;
   GRASS_OVER.cv.getContext('2d').putImageData(GRASS_OVER.buf,0,0,0,0,p.BW,p.BH);
   // (laid where the layer lies, not where he is drawn: a man walking is drawn moved by a part of a px, his place to 1/VS px (render.js
   //  subT), and the grass over his feet was moved with him, so it slid a screen px to and fro against the grass round it as he went
@@ -216,7 +216,7 @@ function terrainEnts(ents,cam){const r=sceneRes();Wind.read(cam.x+VW/2,cam.y+VH/
   if(half&&TGRASS.skip<LY.every-1&&TGRASS.cv&&TGRASS.r===r&&TGRASS.cv.width===VWr+2*M&&TGRASS.cv.height===VHr+2*M&&Math.abs(sdx)<=M&&Math.abs(sdy)<=M){TGRASS.skip++;grassLay(M+sdx,M+sdy,VWr,VHr,r)}
   else{const now=performance.now(),dt=Math.min(.1,(now-(TGRASS.t||now))/1000),G=WORLD_FLORA.grass,t=now/1000,WN=Wind.now,BW=VWr+2*M,BH=VHr+2*M,A=FL.grassAtlas(),n=FL.lean,GW=FL.GW,GH=FL.GH,
       cxr=cam.x*r-M,cyr=cam.y*r-M;TGRASS.t=now;TGRASS.skip=0;TGRASS.cam0={x:cam.x,y:cam.y};TGRASS.r=r;TGRASS.ox=cxr;TGRASS.oy=cyr;
-    const QN=typeof Quality!=='undefined'&&Quality.now,QG=QN?QN.grass:1;// (the graphics level's: gfx/quality.js)
+    const QN=typeof Quality!=='undefined'&&Quality.now,QG=QN?QN.grass:1,S3=TGRASS.stand;if(S3)S3.begin();// (the graphics level's: gfx/quality.js)
     if(!TGRASS.buf||TGRASS.buf.width!==BW||TGRASS.buf.height!==BH){TGRASS.buf=new ImageData(BW,BH);TGRASS.buf.u=new Uint32Array(TGRASS.buf.data.buffer);TGRASS.cv=mkg(BW,BH);
       const nb=Math.ceil(BH/LY.band);TGRASS.b0=new Int32Array(nb).fill(1e9);TGRASS.b1=new Int32Array(nb).fill(-1)}
     // (what was written last time cleared, strip by strip, row by row; then each strip's span reckoned afresh as it is written)
@@ -240,6 +240,8 @@ function terrainEnts(ents,cam){const r=sceneRes();Wind.read(cam.x+VW/2,cam.y+VH/
         // (its lean the wind's now (gfx/wind.js: none in still air), in your sight; out of it upright; L: the lean it is drawn at,
         //  grassOver's; one not drawn: GRASS_OVER.none)
         const lean=st===2&&WN.sway?Wind.grassLean(X,Y,n):0;
+        // (in the 3D view each stood up on its foot instead (world3d.js Grass3D), none laid flat)
+        if(S3){GL[k]=lean;S3.add(Gr,k,r,Gr.T[k]*4+Gr.V[k],lean);continue}
         const sp=A.px[(Gr.T[k]*4+Gr.V[k])*(2*n+1)+lean+n],D=sp.D,Cc=sp.C;GL[k]=lean;
         if(!sp.ex){let a0=1e9,a1=-1e9,c0=1e9,c1=-1e9;for(let q=0;q<D.length;q+=2){a0=Math.min(a0,D[q]);a1=Math.max(a1,D[q]);c0=Math.min(c0,D[q+1]);c1=Math.max(c1,D[q+1])}sp.ex=[a0,a1,c0,c1]}// (its pixels' reach, once)
         mk(bx+sp.ex[0],bx+sp.ex[1],by+sp.ex[2],by+sp.ex[3]);

@@ -485,7 +485,8 @@ function ambFish(e,cam){const p=e.t/e.life,q=ambK(),X=snapV(e.x)-cam.x,Y=snapV(e
 function ambientAir(cam){const L=AMBV.list,on=AMBIENT.on;if(!on&&!PetFlock.shown())return;const k=ambK();ctx.save();
   // (a flyer's picture stands on its height by its foot, as one on the ground does (ambPut): laid by its top it leapt its own height
   //  up as it landed and its picture changed)
-  const put=(x,y,alt,s,a)=>{if(a<=0)return;ctx.globalAlpha=a;ctx.drawImage(s,snapV(x)-cam.x-(s.width>>1)*k,snapV(y-alt)-cam.y+1-s.height*k,s.width*k,s.height*k)};
+  //  (in the 3D view up its height over its ground point: world3d.js layUp)
+  const put=(x,y,alt,s,a)=>{if(a<=0)return;ctx.globalAlpha=a;layUp(alt,()=>ctx.drawImage(s,snapV(x)-cam.x-(s.width>>1)*k,snapV(y-alt)-cam.y+1-s.height*k,s.width*k,s.height*k))};
   if(on){for(const e of L)ambBirds(e,put);Carrion.air(put)}PetFlock.air(put);// (your pets too, ambient life on or off: gfx/pets.js)
   ctx.restore()}
 // the fireflies' light, over the night (render.js drawWorld, after the dark): only in your sight, and in a wood only near you; a fine
@@ -510,7 +511,7 @@ function ambientBattle(){
   S.list=S.list.filter(b=>b.t<b.life);
   const al=b=>Math.max(0,Math.min(1,(b.life-b.t)/.6)),pig=b=>Sp.air.pigeon[ambBeat(AMB_LOOK.air.pigeon,b.t+b.ph,rm)];
   const shade=(x,y,alt,s,a)=>{const sh=ambShadow(alt),w=Math.max(2,Math.round(s.width*.6))*k;ctx.globalAlpha=.22*a;ctx.fillRect(sn(x+sh[0])-w/2,sn(y+sh[1]),w,k)},
-    put=(x,y,alt,s,a)=>{ctx.globalAlpha=a;ctx.drawImage(s,sn(x)-(s.width>>1)*k,sn(y-alt)+k-s.height*k,s.width*k,s.height*k)};
+    put=(x,y,alt,s,a)=>{ctx.globalAlpha=a;layUp(alt,()=>ctx.drawImage(s,sn(x)-(s.width>>1)*k,sn(y-alt)+k-s.height*k,s.width*k,s.height*k))};
   ctx.save();ctx.fillStyle='rgb('+SHADOW.col.join(',')+')';
   for(const b of S.list)if(b.t>b.d)shade(b.x,b.y,b.alt,Sp.air.pigeon[1],al(b));
   for(const b of C)if(b.air)shade(b.x,b.y,b.alt,b.pic(rm),b.alpha);

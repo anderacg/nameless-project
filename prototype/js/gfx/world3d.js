@@ -33,6 +33,8 @@ const WORLD3D={
   // ago (ms); the ground's life over it (grass, glints, ripples) drawn again as often as the pace says (pace life: 20 a second; every
   //  frame cost 37 ms of a 60 ms frame, 2026-12-13). The veil (fog and night): game px a px of its sheets
   flat:{move:24,ms:300},veil:{res:.5},townVeil:.5,
+  // what stands in the fields and by the houses (Stand3D): its sheet's size (px), its stretches of a row and its bands (fine px)
+  stand:{atlas:1024,cut:8},
   // a fight on a field of its own: its ground's sheet at most this many px across, what lies flat at most this many, drawn this share
   // of the view farther round it
   fieldTex:4096,fieldFlat:1600,fieldWide:.6,caveStep:4,
@@ -82,6 +84,8 @@ const VEIL_GLSL='{vec3 va=texture2D(veilA,vVeil).rgb,vg=texture2D(veilG,vVeil).r
 //  u in the units it is drawn in (a man's ring or a missile in the field's, a badge in the screen's): kept in the tape's)
 let LAY_UP=null;
 function layUp(u,fn){const was=LAY_UP,T=ctx.__tape;LAY_UP={u:T?u*T.m[3]:u,d:null};try{fn()}finally{LAY_UP=was}}
+// (what fn draws left where it is on the screen, over whatever 3D lies under it: what falls all over the view (snow, fireflies))
+function layStill(fn){const was=LAY_UP;LAY_UP={still:true};try{fn()}finally{LAY_UP=was}}
 class Tape{
   constructor(){
     this.k=WORLD3D.fine;this.sh=document.createElement('canvas').getContext('2d');this.ops=[];this.m=[1,0,0,1,0,0];this.stack=[];this.box=null;this.path=null;this.fns={};this.own={};
@@ -280,20 +284,102 @@ class Lots3D{
 class Flat3D{
   constructor(V){const T=THREE;this.V=V;this.kept=mkcv(64,64);this.cv=mkcv(64,64);this.tex=V.tex(this.cv);
     this.mesh=new T.Mesh(new T.BufferGeometry(),V.veiled(new T.MeshBasicMaterial({map:this.tex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4})));
-    this.mesh.frustumCulled=false;this.mesh.renderOrder=1;V.scene.add(this.mesh);this.at=null;this.c=null;this.t=0;this.lt=0}
+    this.mesh.frustumCulled=false;this.mesh.renderOrder=1;V.scene.add(this.mesh);this.at=null;this.c=null;this.t=0;this.lt=0;this.grass=new Grass3D(V);this.stand=new Stand3D(V)}
   sync(F,M){const cam=F.cam,FL=WORLD3D.flat,now=performance.now(),w=VW+2*M,h=VH+2*M,r=typeof sceneRes==='function'?sceneRes():1,K=this.kept,was=ctx,vw=VW,vh=VH;
     const made=!this.at||Math.hypot(cam.x-this.at.x,cam.y-this.at.y)>=FL.move||now-this.t>=FL.ms||K.width!==w||K.height!==h;if(!made&&now-this.lt<World3D.pace.get('life'))return;this.lt=now;
     if(made){this.at={x:cam.x,y:cam.y};this.t=now;this.c={x:cam.x-M,y:cam.y-M};
       if(K.width!==w||K.height!==h){K.width=w;K.height=h}const g=K.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.imageSmoothingEnabled=false;
-      ctx=g;VW=w;VH=h;try{drawLand(this.c,'tint');if(MapCam.shows('tracks'))drawTracks(this.c);drawEstates(this.c,F.V)}catch(e){}finally{ctx=was;VW=vw;VH=vh}
+      ctx=g;VW=w;VH=h;this.stand.begin();LOT_STAND.to=this.stand;try{drawLand(this.c,'tint');if(MapCam.shows('tracks'))drawTracks(this.c);drawEstates(this.c,F.V)}catch(e){}finally{ctx=was;VW=vw;VH=vh;LOT_STAND.to=null}this.stand.end()
       // (laid on the land as the map draws it)
       this.mesh.geometry.dispose();this.mesh.geometry=drape(this.c.x,this.c.y,w,h,WORLD3D.step*2,depAt)}
     const c=this.c,W=w*r,H=h*r;if(this.cv.width!==W||this.cv.height!==H){this.cv.width=W;this.cv.height=H;this.tex.dispose()}
     const g=this.cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.imageSmoothingEnabled=false;g.drawImage(K,0,0,W,H);g.setTransform(r,0,0,r,0,0);
-    ctx=g;VW=w;VH=h;const life=MapCam.shows('life');
-    try{if(typeof viewSeen==='function')viewSeen(c);if(life&&!F.fight)drawSafe(drawEnv,c,F.V,0);drawSafe(terrainEnts,[],c);if(life)drawSafe(ambientFlat,c)}finally{ctx=was;VW=vw;VH=vh}
-    this.tex.needsUpdate=true}
+    ctx=g;VW=w;VH=h;const life=MapCam.shows('life');TGRASS.stand=this.grass;
+    try{if(typeof viewSeen==='function')viewSeen(c);if(life&&!F.fight)drawSafe(drawEnv,c,F.V,0);drawSafe(terrainEnts,[],c);if(life)drawSafe(ambientFlat,c)}finally{ctx=was;VW=vw;VH=vh;TGRASS.stand=null}
+    this.grass.end(r>1);this.tex.needsUpdate=true}
 }
+
+/* Pictures stood on their feet as cards turned to the camera, as the props are (View3D standMat), one mesh of them on one texture,
+   made again each pass (begin, put or card, end), its room grown as it needs: each card its anchor (a point of the 2D map as drawn,
+   lifted: its ground row depAt's), its corners about it (game px across, under and over it) and its part of the texture */
+class Cards3D{
+  constructor(V,tex){this.V=V;this.tex=tex;this.cap=0;this.q=0;this.fresh=false;this.mesh=null}
+  begin(){this.q=0;this.fresh=true}
+  // (a card on the map's px (x, y), from x0 to x1 across, y0 to y1 up (game px); its texture's u0 to u1, v0 its bottom to v1 its top)
+  card(x,y,x0,x1,y0,y1,u0,u1,v0,v1){const d=depAt(x,y);this.put(x,(d-y)/C3,2*d,x0,x1,y0,y1,u0,u1,v0,v1)}
+  put(ax,ay,az,x0,x1,y0,y1,u0,u1,v0,v1){if(this.q>=this.cap)this.room(this.q+1);const q=this.q++,o=q*12,k=q*8,an=this.an.array,P=this.pos.array,U=this.uv.array;
+    for(let j=0;j<12;j+=3){an[o+j]=ax;an[o+j+1]=ay;an[o+j+2]=az}
+    P[o]=x0;P[o+1]=y0;P[o+3]=x1;P[o+4]=y0;P[o+6]=x1;P[o+7]=y1;P[o+9]=x0;P[o+10]=y1;U[k]=u0;U[k+1]=v0;U[k+2]=u1;U[k+3]=v0;U[k+4]=u1;U[k+5]=v1;U[k+6]=u0;U[k+7]=v1}
+  // (room for n cards, what is in it kept; the mesh made with the first)
+  room(n){const T=THREE,cap=Math.max(1024,1<<Math.ceil(Math.log2(n))),idx=new Uint32Array(cap*6);for(let q=0;q<cap;q++)idx.set([q*4,q*4+1,q*4+2,q*4,q*4+2,q*4+3],q*6);
+    const A=k=>new T.BufferAttribute(new Float32Array(cap*k*4),k),an=A(3),pos=A(3),uv=A(2);
+    if(this.cap){an.array.set(this.an.array);pos.array.set(this.pos.array);uv.array.set(this.uv.array)}
+    const geo=new T.BufferGeometry();geo.setAttribute('position',pos);geo.setAttribute('uv',uv);geo.setAttribute('anchor',an);geo.setIndex(new T.BufferAttribute(idx,1));
+    if(!this.mesh){this.mesh=new T.Mesh(geo,this.V.standMat(this.tex));this.mesh.frustumCulled=false;this.mesh.renderOrder=1;this.V.scene.add(this.mesh)}
+    else{this.mesh.geometry.dispose();this.mesh.geometry=geo}
+    this.cap=cap;this.an=an;this.pos=pos;this.uv=uv}
+  // (a pass made afresh (begin): its cards shown; on: drawn at all)
+  end(on=true){if(this.mesh)this.mesh.visible=on;if(!this.fresh||!this.mesh)return;this.fresh=false;this.mesh.geometry.setDrawRange(0,this.q*6);this.an.needsUpdate=this.pos.needsUpdate=this.uv.needsUpdate=true}
+}
+
+/* The grass stood up: each clump the ground's life would lay flat (worldterrain.js terrainEnts, TGRASS.stand) a card on its foot,
+   its picture the atlas's (PX.flora grassAtlas: a row a kind and variant, a column a lean); made again as the life is (Flat3D), its
+   clumps those in the view, each leaning as the wind leans it there. Lying flat on the sheet, turned or tilted they read as smudges
+   (the owner, 2026-12-14: "Ok fix them") */
+class Grass3D extends Cards3D{
+  constructor(V){super(V,null)}
+  // (clump k of a chunk's grass Gr (fine px at r): its foot where the sheet would lay it (its anchor kept with the clump), its
+  //  picture the atlas's row and lean; the card round its foot as the picture lies round it (its foot at col 5, row 9))
+  add(Gr,k,r,row,lean){const FL=PX.flora;if(!this.tex)this.tex=this.V.tex(FL.grassAtlas());const A=Gr.A3||(Gr.A3=new Float32Array(Gr.n*3).fill(NaN)),i=k*3;
+    if(A[i]!==A[i]){const x=Gr.X[k]/r,y=Gr.Y[k]/r,d=depAt(x,y);A[i]=x;A[i+1]=(d-y)/C3;A[i+2]=2*d}
+    const n=FL.lean,R=FL.GRASS_KINDS.length*4;this.put(A[i],A[i+1],A[i+2],-5/r,(FL.GW-5)/r,-(FL.GH-9)/r,9/r,(lean+n)/(2*n+1),(lean+n+1)/(2*n+1),1-(row+1)/R,1-row/R)}
+}
+
+/* (pictures packed in rows on one sheet, each kept by its key and sub (a crop's plot and lean): get gives its place, drawing it
+   there the first time; full, nothing more given until it is cleared, at the next pass's start) */
+class Atlas3D{
+  constructor(S){this.cv=mkcv(S,S);this.g=this.cv.getContext('2d');this.clear()}
+  clear(){this.m=new Map();this.x=1;this.y=1;this.row=0;this.full=false;this.dirty=true;this.g.clearRect(0,0,this.cv.width,this.cv.height)}
+  get(key,sub,w,h,draw){let L=this.m.get(key);const o=L&&L[sub];if(o)return o;const S=this.cv.width;if(this.x+w+1>S){this.x=1;this.y+=this.row+1;this.row=0}
+    if(w+2>S||this.y+h+1>this.cv.height){this.full=true;return null}const r={x:this.x,y:this.y,w,h};this.x+=w+1;this.row=Math.max(this.row,h);
+    const g=this.g;g.save();try{g.translate(r.x,r.y);g.beginPath();g.rect(0,0,w,h);g.clip();g.imageSmoothingEnabled=false;draw(g)}finally{g.restore()}
+    if(!L)this.m.set(key,L=[]);L[sub]=r;this.dirty=true;return r}
+}
+
+/* What stands in the estates' fields and the dressing by the houses, stood up (structures.js drawLotGround, LOT_STAND): each crop's
+   plants row by row, a card for each stretch of a row on the row's foot, leaning as the wind leans them (CropWind); what stands in a
+   field (stooks, haystacks, fruit trees, palms) a card each on its foot; a dressing's standing part (a garden's rows, its fence or
+   hedge, barrels, a bench) in bands across it, each on its own bottom row. Flat on the sheet they lay like rugs, turned or tilted (the
+   owner, 2026-12-14) */
+class Stand3D extends Cards3D{
+  constructor(V){const A=new Atlas3D(WORLD3D.stand.atlas);super(V,V.tex(A.cv));this.at=A}
+  begin(){if(this.at.full)this.at.clear();super.begin()}
+  end(on){if(this.at.dirty){this.at.dirty=false;this.tex.needsUpdate=true}super.end(on)}
+  // (a part sx, sy, w x h of the picture placed at r on the sheet, its foot (fx, fy): picture fine px, z a game px; the picture's
+  //  corner at the map's (X, Y))
+  part(r,sx,sy,w,h,fx,fy,X,Y,z){const A=this.at.cv,W=A.width,H=A.height;
+    this.card(X+fx/z,Y+fy/z,(sx-fx)/z,(sx+w-fx)/z,(fy-sy-h)/z,(fy-sy)/z,(r.x+sx)/W,(r.x+sx+w)/W,1-(r.y+sy+h)/H,1-(r.y+sy)/H)}
+  // (an estate's picture s at the map's (X, Y): its crops and the things standing in its fields)
+  estate(s,X,Y){const z=s.z,W=WORLD3D.stand.cut;
+    for(const p of s.crops||[]){const P=PX.CROP_PLANTS[p.kind],f=p.fine,N=TILE*f,lean=CropWind.leanOf(p);if(!P)continue;
+      const r=this.at.get(p,lean+2,N,N,g=>{const sp=CropWind.sprite(p,lean);g.clip(CropWind.mask(p));g.drawImage(sp,0,0)});if(!r)continue;
+      // (a row's plants stand on its foot (PX.worldCropFine: rows R fine px apart from off); a row from the plot below reaching in
+      //  stands on its own foot under it)
+      const R=P.row,off=(((p.variant|0)%4+4)%4>>1)*3,x0=X+p.tx*TILE-s.x,y0=Y+p.ty*TILE-s.y;
+      for(let b=-1;b*R+off<N;b++){const F=b*R+off+R-1,ya=Math.max(0,F-R+1),yb=Math.min(N-1,F);if(ya>yb)continue;for(let x=0;x<N;x+=W)this.part(r,x,ya,Math.min(W,N-x),yb-ya+1,x+W/2,F+1,x0,y0,f)}}
+    if(s.up)this.banded(s.up,X,Y,s.width/z);
+    for(const t of s.things||[]){const S=t.S,n=S.width,r=this.at.get(S,0,n,n,g=>g.drawImage(thingPic(S),0,0));if(r)this.part(r,0,0,n,n,S.ax,S.ay+1,X+(t.x-S.ax)/z,Y+(t.y-S.ay)/z,z)}}
+  // (a dressing's standing part up, w game px wide, at the map's (X, Y): in bands of WORLD3D.stand.cut fine px, each cell with
+  //  anything in it on its own bottom row, each cell its own place on the sheet)
+  banded(up,X,Y,w){const z=up.width/w,C=WORLD3D.stand.cut,cells=up.cells||(up.cells=standCells(up,C));
+    for(let i=0;i<cells.length;i+=2){const cx=cells[i],cy=cells[i+1],r=this.at.get(up,i>>1,C,C,g=>g.drawImage(up,-cx,-cy));if(r)this.part(r,0,0,C,C,C/2,C,X+cx/z,Y+cy/z,z)}}
+}
+// (the cells c x c of a picture with anything that stands in them (alpha over half): their corners, x, y pairs)
+function standCells(cv,c){const W=cv.width,H=cv.height,D=cv.getContext('2d').getImageData(0,0,W,H).data,o=[];
+  for(let y=0;y<H;y+=c)for(let x=0;x<W;x+=c){let on=false;for(let j=y;j<Math.min(H,y+c)&&!on;j++)for(let i=x;i<Math.min(W,x+c);i++)if(D[(j*W+i)*4+3]>127){on=true;break}if(on)o.push(x,y)}return o}
+// (what stands in a field (PX.worldCropThingFine: a its mask, 1 its px, 2 its dark rim), as a picture once)
+function thingPic(S){if(S.cv3)return S.cv3;const N=S.width,c=mkcv(N,N),g=c.getContext('2d'),im=g.createImageData(N,N),D=im.data;
+  for(let i=0;i<N*N;i++){const a=S.a[i];if(!a)continue;if(a===2)D.set([30,28,30,255],i*4);else D.set([S.rgb[i*3],S.rgb[i*3+1],S.rgb[i*3+2],255],i*4)}g.putImageData(im,0,0);return S.cv3=c}
 
 /* The veil: what the 2D map lays over everything it drew, the fog of war (fog.js drawWorldFog) and the night (WorldFrame night: the
    light map, the fires' glow), drawn twice on sheets over the view and round it, once on black and once on mid grey. Each is the
@@ -566,7 +652,7 @@ const World3D={
   play(t,B0,P){const g=ctx,s=B0.a||1,cx=G.cam.x,cy=G.cam.y,V=this.V;P=P||((X,Y)=>V.P(X+cx,Y+cy));
     let dx=0,dy=0,depth=0;g.save();
     try{for(const o of t.ops){const n=o[0];if(n==='='){try{g[o[1]]=o[2]}catch(e){}continue}if(n==='save'){g.save();depth++;continue}if(n==='restore'){if(depth>0){g.restore();depth--}continue}
-      const m=o[2],L=o[3],p=Tape.anchor(n,o[1]);if(L&&L.P===P){dx=L.d[0];dy=L.d[1]}
+      const m=o[2],L=o[3],p=Tape.anchor(n,o[1]);if(L&&L.still)dx=dy=0;else if(L&&L.P===P){dx=L.d[0];dy=L.d[1]}
       else if(p){const X=m[0]*p[0]+m[2]*p[1]+m[4],Y=m[1]*p[0]+m[3]*p[1]+m[5],u=L?L.u:0,q=P(X,Y+u);dx=q[0]-X;dy=q[1]-u-Y;if(L){L.d=[dx,dy];L.P=P}}
       let e=s*(m[4]+dx)+B0.e,f=s*(m[5]+dy)+B0.f;if(Math.abs(s*m[0]-1)<1e-6&&!m[1]&&!m[2]){e=Math.round(e);f=Math.round(f)}
       g.setTransform(s*m[0],s*m[1],s*m[2],s*m[3],e,f);try{g[n](...o[1])}catch(x){}}}

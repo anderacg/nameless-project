@@ -4,7 +4,8 @@
 // a map entry's drawing down (Tape: its box about its foot, its calls drawn again onto a sheet, a call put in a call's place kept off
 // the sheet); a building's faces coloured as its picture paints them (PX.faceTexel); a building's entry naming its lot; a mark over
 // a head stood over its man (layUp); a fight off the map by its field's parts (Field3D); a cut corner one model for its strips; a
-// broken one its own; a cave's rock stood up; rings on the walls; the pace (Pace3D: steps down when frames are slow).
+// broken one its own; a cave's rock stood up; rings on the walls; the pace (Pace3D: steps down when frames are slow); the grass, the
+// crops and the dressing stood up (Grass3D, Stand3D); what falls all over the view left on the screen (layStill).
 Kit.suite(({ok,info})=>{const t=T,P=t.P;
  Kit.begin('soldier',1);Kit.clear();Kit.world();
  const W=t.World3D;
@@ -69,6 +70,30 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   try{const was=W.lay((X,Y)=>[X,Y/2]);t.layUp(5,()=>{t.ctx.fillStyle='#f00';t.ctx.fillRect(10,20,2,2);t.ctx.fillRect(10,30,2,2)});W.unlay(was);const at=(x,y)=>sg.getImageData(x,y,1,1).data[0];
    ok(at(10,8)>0&&at(10,18)>0&&at(10,13)===0,'its two parts 10 apart still, as drawn (at 7 and 17), not squeezed to 5 as the ground is')}
   finally{window.__w3d=c0;window.eval('ctx=window.__w3d');delete window.__w3d}}
+ // what falls all over the view (snow, fireflies) left where it is on the screen (layStill), not moved as ground
+ {const sc=document.createElement('canvas');sc.width=sc.height=40;const sg=sc.getContext('2d'),c0=t.ctx0;window.__w3d=sg;window.eval('ctx=window.__w3d');
+  try{const was=W.lay((X,Y)=>[X,Y/2]);t.layStill(()=>{t.ctx.fillStyle='#f00';t.ctx.fillRect(10,20,2,2)});W.unlay(was);const at=(x,y)=>sg.getImageData(x,y,1,1).data[0];
+   ok(at(10,20)>0&&at(10,10)===0,'a flake left at 20 on the screen, not moved to 10 as the ground is')}
+  finally{window.__w3d=c0;window.eval('ctx=window.__w3d');delete window.__w3d}}
+ // the grass stood up (Grass3D, the owner, 2026-12-14: "Ok fix them"): a clump's card on the ground row its foot shows, round its
+ // foot as its picture lies round it, its picture the atlas's row and lean
+ {const got=[],me={tex:1,put:(...a)=>got.push(a)},FL=t.PX.flora,n=FL.lean,Gr={n:1,X:[30],Y:[50]},d=t.depAt(15,25),a=(t.Grass3D.prototype.add.call(me,Gr,0,2,3,1),got[0]),near=(u,v)=>Math.abs(u-v)<1e-3;
+  ok(near(a[0],15)&&near(a[1],(d-25)/t.C3)&&near(a[2],2*d)&&a[3]===-2.5&&a[4]===(FL.GW-5)/2&&a[6]===4.5&&near(a[7],(1+n)/(2*n+1))&&near(a[10],1-3/(FL.GRASS_KINDS.length*4)),
+   'a clump at fine px (30, 50) stood at (15, 25), its ground row\'s ('+d+'), 2.5 left of its foot and 4.5 up, its lean\'s column ['+a.map(v=>+v.toFixed(3)).join(',')+']');
+  ok(Gr.A3&&near(Gr.A3[0],15),'its foot kept with the clump')}
+ {const TG=t.TGRASS,r=t.sceneRes();if(r<=1)info('the scene at one fine px: no grass to stand');else{const c={n:0,begin(){},add(){c.n++}},cam={x:P.x-t.VW/2,y:P.y-t.VH/2},
+   px=()=>{let k=0;const U=TG.buf.u;for(let i=0;i<U.length;i++)if(U[i])k++;return k},run=s=>{TG.skip=1e9;TG.stand=s;try{t.terrainEnts([],cam)}finally{TG.stand=null}return px()};
+  const flat=run(null),stood=run(c);if(!c.n)info('no grass in view');else ok(stood<flat,'in the 3D view its '+c.n+' clumps stood, not laid: '+stood+' px laid flat, not '+flat)}}
+ // what stands in the fields and by the houses (Stand3D): a part of a picture a card on its foot
+ {const got=[],me={at:{cv:{width:100,height:50}},card:(...a)=>got.push(a)};t.Stand3D.prototype.part.call(me,{x:10,y:20},2,4,8,6,6,10,100,200,2);const a=got[0],near=(u,v)=>Math.abs(u-v)<1e-9;
+  ok(a[0]===103&&a[1]===205&&a[2]===-2&&a[3]===2&&a[4]===0&&a[5]===3&&near(a[6],.12)&&near(a[7],.2)&&near(a[8],1-30/50)&&near(a[9],1-24/50),'a part on its foot, its place on the sheet ['+a.map(v=>+v.toFixed(3)).join(',')+']')}
+ {const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(9,3,1,1);g.globalAlpha=.3;g.fillRect(1,12,1,1);
+  ok(t.standCells(c,8).join()==='8,0','its cells with anything standing in them: one ('+t.standCells(c,8).join()+'), a faint shadow none')}
+ // a dressing drawn as ever, and apart for the 3D view: what lies (soil, shadows), what stands
+ {const cv=t.dressTwo(8,8,(f,sh,lie)=>{lie(()=>f('#ff0000',0,0,8,8));f('#00ff00',2,2,1,1);sh(5,5,1,1)}),q=(c,x,y)=>c.getContext('2d').getImageData(x,y,1,1).data;
+  ok(q(cv,2,2)[1]===255&&q(cv,0,0)[0]===255&&q(cv.lie,2,2)[0]===255&&q(cv.lie,5,5)[0]<255&&q(cv.up,2,2)[1]===255&&q(cv.up,0,0)[3]===0&&q(cv.up,5,5)[3]===0,'the picture whole; its soil and shadow lie, its plant stands')}
+ {const tw=t.TOWNS.find(x=>t.bldLv(x,'farm')>0);if(!tw)info('no farm');else{const lv=t.bldLv(tw,'farm'),g=t.estateGround(tw,'farm',lv),g3=t.estateGround(tw,'farm',lv,true);
+  ok(g3&&g3!==g&&t.estateGround(tw,'farm',lv,true)===g3&&t.estateGround(tw,'farm',lv)===g&&Array.isArray(g3.things)&&!g.things.length,tw.name+'\'s fields for the 3D view kept apart, what stands in them listed ('+g3.things.length+')')}}
  ok(W.shown(10,20,4)===null&&t.iconShown({x:3,y:4,up:2}).x===3,'out of a 3D fight: no 3D point, an icon hit where it is drawn');
  // a fight off the map (arena, own field, lair) in 3D (Field3D): its field drawn whole once for the ground, the rest by the view (camera.js CAM_WIDE)
  ok(['fieldBase','fieldEdges','fieldFlat','fieldGroundLayer'].every(k=>typeof t[k]==='function')&&typeof t.Field3D==='function'&&W.field({},1)===false,'the field\'s ground, edges and flat marks drawn by parts, a Field3D for them; none while the 3D view is off');

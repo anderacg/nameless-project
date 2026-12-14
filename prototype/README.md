@@ -2369,6 +2369,13 @@ campaign and back), `tests/menu.js`. Visual fixtures: `tests/visual/menulayout.j
 - **Missiles** (arrows, javelins, stones, webs) fly their height over their shadows, their pictures turned to their flight as the view shows it (`World3D.heading`); no motion blur in 3D (the owner, 2026-12-14: "Can you also check for projectiles?").
 - **A cut corner's diagonal wall** is one model of its corner (`Walls3D`; its strips carry it as `mod.band`). One with a part fallen has a model of its own, cut to what stands (`mod.own`; round 4, the owner, 2026-12-14: "Do the rest").
 - **A cave's rock** stands up its painted face's height in a fight inside (`Field3D` `relief`, `WORLD3D.caveStep`).
+- **What looked wrong lying flat stands up** (round 5, the owner, 2026-12-14: "Ok fix them"):
+  - each clump of grass is a card on its foot at the wind's lean (`Grass3D`); none is drawn on the flat sheet, and the grass over a walker's feet is off;
+  - a field's crops stand row by row, its stooks, haystacks and trees whole (`Stand3D`, `farmPlot`'s list, `CropWind.leanOf`);
+  - a yard's or garden's dressing and a pen's fence stand in 8 px pieces, their soil, beds and shadows kept flat (`structures.js` `dressTwo`, `lie`; `estateGround(...,stood)`);
+  - birds, leaves and chimney smoke are at their height (`layUp`), snow and fireflies stay on the screen (`layStill`);
+  - market stalls and the other nooks were models already (`Lots3D`).
+  - A pen's side fence is drawn as upright lines, so it stands as a row of posts.
 - **Rings on the walls** stand with their men (`battlehud.js` `drawSelection(only)`, `render.js` `fieldFlat(edges,sel)`).
 - **Setting:** Settings → Graphics → 3D view (`PREFS.view3d`, the same remembered key). It switches at once.
 - **Speed:** wall models out of view are left out (`cullBy`). The view steps itself down when frames stay slow (`Pace3D`, `WORLD3D.pace`): the ground's life 8 times a second, not 20; then the 3D canvas at 3/4 of its px; then 1/2 and no shadows. Measured headless at phone size, twice its px: 250 ms a frame, 167, then 83.

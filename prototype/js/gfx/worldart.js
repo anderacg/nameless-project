@@ -227,7 +227,7 @@ function fieldCrop(t,tx,ty,c){const cu=cultureOf(t),M=FARM.people[cu]||{},A=FARM
 // with no plot beyond): its crop's rows (PX.worldCrop: the frost's snow in the troughs, the swamp's water), ragged into the ground
 // round it at an open edge, and what stands on it with its shadow, each pixel by px(rgb, x, y) (tile px); fine (lit, shade: a plant's
 // top left and bottom right fine px, leaf, soil: their grain, rag: a fine px gone at an open edge) the lab's scale, by pxf(rgb, x, y) (fine px, z a tile px)
-function farmPlot(t,tx,ty,c,fr,ed,px,z=1,pxf=null){const h=(x,y,s)=>hash(x,y,t.seed*7+s),cu=cultureOf(t),k=fieldCrop(t,tx,ty,fr>.5?'frost':c),v=Math.floor(h(tx,ty,22)*4),FT=FARM.things;
+function farmPlot(t,tx,ty,c,fr,ed,px,z=1,pxf=null,ups=null){const h=(x,y,s)=>hash(x,y,t.seed*7+s),cu=cultureOf(t),k=fieldCrop(t,tx,ty,fr>.5?'frost':c),v=Math.floor(h(tx,ty,22)*4),FT=FARM.things;
   const stg=cropStage(k),rp=FARM.season||FARM.grow[k]?FARM.ripeOf[stg]:FARM.ripe,sp=PX.worldCrop(k,c,v,{ripe:rp,snow:c==='grass'||c==='frost'?fr:0,wet:c==='swamp'?1:0,terrace:(FARM.terrace[cu]||[]).includes(k)}),T=new Uint8Array(256),Q=new Float32Array(768),SK=new Uint8Array(256);
   for(let i=0;i<256;i++){const x=i&15,y=i>>4,e=ed(x,y);if(e<2&&h(tx*16+x,ty*16+y,3)<(e?.25:.55))continue;T[i]=1;SK[i]=sp.tr&&sp.tr[i]?1:0;Q[i*3]=sp.rgb[i*3];Q[i*3+1]=sp.rgb[i*3+1];Q[i*3+2]=sp.rgb[i*3+2]}
   // (what stands: its shadow on the plot, then its pixels (navy round it) where they fall in the tile)
@@ -254,6 +254,7 @@ function farmPlot(t,tx,ty,c,fr,ed,px,z=1,pxf=null){const h=(x,y,s)=>hash(x,y,t.s
       FD[fi]=1}}
   const plantMask=fine&&PX.CROP_PLANTS[k]?FD.slice():null;
   for(const [S,X,Y] of FS){for(let j=0;j<S.sh.length;j+=2){const x=X+S.sh[j],y=Y+S.sh[j+1];if(x<0||y<0||x>=Z||y>=Z||!FD[y*Z+x])continue;const o=(y*Z+x)*3;FC[o]+=(18-FC[o])*.3;FC[o+1]+=(26-FC[o+1])*.3;FC[o+2]+=(42-FC[o+2])*.3}
+    if(ups){ups.push([S,X,Y]);continue}// (the 3D view's: its shadow laid, it stood up on its own (structures.js estateGround stood))
     const N=S.width;for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=S.a[j*N+i];if(!a)continue;const x=X-S.ax+i,y=Y-S.ay+j;if(x<0||y<0||x>=Z||y>=Z)continue;const o=(y*Z+x)*3,u=(j*N+i)*3;
       if(a===2){const g=FD[y*Z+x]?.55:1;FC[o]=FC[o]*(1-g)+30*g;FC[o+1]=FC[o+1]*(1-g)+28*g;FC[o+2]=FC[o+2]*(1-g)+30*g}else{FC[o]=S.rgb[u];FC[o+1]=S.rgb[u+1];FC[o+2]=S.rgb[u+2]}FD[y*Z+x]=1;if(plantMask)plantMask[y*Z+x]=0}}
   for(let i=0;i<Z*Z;i++)if(FD[i])pxf([FC[i*3],FC[i*3+1],FC[i*3+2]],i%Z,(i/Z)|0);
@@ -269,9 +270,11 @@ const CropWind={
   mask(p){if(p.path)return p.path;const path=p.path=new Path2D(),N=TILE*p.fine;
     for(let y=0;y<N;y++){let start=-1;for(let x=0;x<=N;x++){const on=x<N&&p.mask[y*N+x];if(on&&start<0)start=x;else if(!on&&start>=0){path.rect(start,y,x-start,1);start=-1}}}return path;
   },
+  // (a plot's lean now: none bare or in stubble, nor out of your sight)
+  leanOf(p,now=performance.now()/1000){return p.stage!=='bare'&&p.stage!=='stubble'&&(CHEAT.noFog||inSight(p.tx*TILE+8,p.ty*TILE+8))?this.phase(p.tx*TILE,p.ty*TILE,p.kind,now):0},
   draw(ground,sx,sy,now=performance.now()/1000){
     for(const p of ground.crops||[]){const x=sx+p.tx*TILE-ground.x,y=sy+p.ty*TILE-ground.y;if(x+TILE<0||y+TILE<0||x>VW||y>VH)continue;
-      const lean=p.stage!=='bare'&&p.stage!=='stubble'&&(CHEAT.noFog||inSight(p.tx*TILE+8,p.ty*TILE+8))?this.phase(p.tx*TILE,p.ty*TILE,p.kind,now):0,sp=this.sprite(p,lean);if(sp.box[2]<sp.box[0])continue;
+      const lean=this.leanOf(p,now),sp=this.sprite(p,lean);if(sp.box[2]<sp.box[0])continue;
       ctx.save();try{ctx.translate(x,y);ctx.scale(1/p.fine,1/p.fine);ctx.clip(this.mask(p));ctx.imageSmoothingEnabled=false;ctx.drawImage(sp,0,0)}finally{ctx.restore()}
     }
   }
@@ -893,20 +896,22 @@ function drawEnv(cam,V,layer){
   if(dark<.8){ctx.globalAlpha=.1*(1-dark);for(let i=0;i<14;i++){const span=MW*TILE+300,x=((hs(i,1,21)*span+now*6*(1+hs(i,2,21)))%span)-150,y=hs(i,3,21)*MH*TILE;
     if(x+192<cam.x||x>cam.x+VW||y+96<cam.y||y>cam.y+VH)continue;ctx.drawImage(CLOUD,Math.round((x-cam.x)/q)*q,Math.round((y-cam.y)/q)*q,192,96)}}
   // smoke from the hearths of a few houses of each holding in view: puffs rounded at their corners, lit on top, greying as they rise;
-  // from its chimney's top where its picture has one (the model's chimneys, lotSprite's ch), else over its roof
+  // from its chimney's top where its picture has one (the model's chimneys, lotSprite's ch), else over its roof; in the 3D view each
+  // puff as high over its house's foot as it is drawn above it (world3d.js layUp)
   const chimAt=l=>{const s=l._s,c=s&&s.ch&&s.ch[0];if(!c)return[(l.x+l.n*.7)*TILE,l.y*TILE+2];const [bx,by,bn]=lotDrawBox(l,l.x*TILE,(l.y+l.n)*TILE,l.n*TILE),k=bn/s.width;return[bx+c[0]*k,by+c[1]*k]};
   for(const t of TOWNS){if(Math.hypot(t.x-P.x,t.y-P.y)>VW)continue;const hs0=(t.lots||[]).filter(l=>l.k==='house'&&l.st==='built').slice(0,t.T.smoke);
-    for(let j=0;j<hs0.length;j++){const l=hs0[j],[cx,cy]=chimAt(l),sx=cx-cam.x,sy=cy-cam.y;if(sx<-20||sy<-40||sx>VW+20||sy>VH+20||!live(sx+cam.x,sy+cam.y))continue;
+    for(let j=0;j<hs0.length;j++){const l=hs0[j],[cx,cy]=chimAt(l),sx=cx-cam.x,sy=cy-cam.y,fy=(l.y+l.n)*TILE-cam.y;if(sx<-20||sy<-40||sx>VW+20||sy>VH+20||!live(sx+cam.x,sy+cam.y))continue;
       for(let k=0;k<5;k++){const ph=(now*.3+k/5+j*.37)%1,w=1+ph*3,n=Math.max(1,Math.round(w/q)),x=sx+Math.sin(ph*5+k)*2+ph*6-w/2,y=sy-ph*18,c=n>2?1:0;
-        ctx.globalAlpha=(1-ph)*.45;ctx.fillStyle=ph<.3?'#8a8a8a':'#b4b4b4';f(x+c*q,y,n-2*c,n);if(c)f(x,y+q,n,n-2);
-        if(q<1&&n>2){ctx.fillStyle=ph<.3?'#a2a2a2':'#cacaca';f(x+q,y,n-3,1);f(x,y+q,1,n-3)}}}}
+        ctx.globalAlpha=(1-ph)*.45;layUp(fy-y,()=>{ctx.fillStyle=ph<.3?'#8a8a8a':'#b4b4b4';f(x+c*q,y,n-2*c,n);if(c)f(x,y+q,n,n-2);
+        if(q<1&&n>2){ctx.fillStyle=ph<.3?'#a2a2a2':'#cacaca';f(x+q,y,n-3,1);f(x,y+q,1,n-3)}})}}}
   // snow falls in the frost (with the weather on, only when it snows: gfx/weather.js), some flakes a little star; fireflies glow on
-  // warm nights (all over the view: with ambient life on, its own fireflies in the woods and the marsh near you instead, ambient.js)
+  // warm nights (all over the view: with ambient life on, its own fireflies in the woods and the marsh near you instead, ambient.js);
+  // in the 3D view both where they are on the screen, over whatever is under them (world3d.js layStill)
   const here=climAt(P.x,P.y);
-  if(here==='frost'&&!WEATHER.on){ctx.fillStyle='#ffffff';for(let i=0;i<70;i++){const x=(hs(i,1,31)*VW+now*(8+hs(i,2,31)*10)+Math.sin(now+i)*6)%VW,y=(hs(i,3,31)*VH+now*(18+hs(i,4,31)*14))%VH,big=q<1&&hs(i,6,31)<.3;
+  layStill(()=>{if(here==='frost'&&!WEATHER.on){ctx.fillStyle='#ffffff';for(let i=0;i<70;i++){const x=(hs(i,1,31)*VW+now*(8+hs(i,2,31)*10)+Math.sin(now+i)*6)%VW,y=(hs(i,3,31)*VH+now*(18+hs(i,4,31)*14))%VH,big=q<1&&hs(i,6,31)<.3;
     ctx.globalAlpha=.5+hs(i,5,31)*.5;f(x,y,1,1);if(big){ctx.globalAlpha*=.6;f(x-q,y,1,1);f(x+q,y,1,1);f(x,y-q,1,1);f(x,y+q,1,1)}}}
   else if(dark>.5&&(here==='grass'||here==='swamp')&&!AMBIENT.on){ctx.fillStyle='#e8f080';for(let i=0;i<22;i++){const x=(hs(i,1,41)*VW+Math.sin(now*.7+i)*20+VW)%VW,y=(hs(i,2,41)*VH+Math.cos(now*.5+i*2)*14+VH)%VH,a=dark*(.4+.6*Math.max(0,Math.sin(now*2+i*1.7)));
-    ctx.globalAlpha=a;f(x,y,1,1);if(q<1){ctx.globalAlpha=a*.35;f(x-q,y,1,1);f(x+q,y,1,1);f(x,y-q,1,1);f(x,y+q,1,1)}}}
+    ctx.globalAlpha=a;f(x,y,1,1);if(q<1){ctx.globalAlpha=a*.35;f(x-q,y,1,1);f(x+q,y,1,1);f(x,y-q,1,1);f(x,y+q,1,1)}}}});
   ctx.restore();
 }
 
