@@ -87,11 +87,15 @@ class WorldCamera{
   // (CSS px a game px now; the view's middle; the flat map point o CSS px from the screen's middle)
   get px(){return this.s/dprOf()}
   get mid(){return this.free?{x:this.cx,y:this.cy}:{x:G.cam.x+VW/2,y:G.cam.y+VH/2}}
-  mapAt(o){const m=this.mid;return{x:m.x+o.x/this.px,y:m.y+o.y/this.px}}
+  offset(dx,dy){
+    const px=this.px,x=dx/px,y=dy/px;
+    return typeof World3D==='undefined'||this.afar?{x,y}:World3D.groundDelta(x,y)
+  }
+  mapAt(o){const m=this.mid,d=this.offset(o.x,o.y);return{x:m.x+d.x,y:m.y+d.y}}
   // (put where it is told from now on, not after you: its middle where the view's is)
   loose(){if(this.free)return;this.free=true;this.homing=false;this.cx=G.cam.x+VW/2;this.cy=G.cam.y+VH/2}
   // the view dragged by (dx, dy) CSS px; grab and release: a finger or the mouse holds it (no going home under it)
-  pan(dx,dy){if(!this.live())return;this.loose();this.homing=false;if(this.glide?.to)this.glide=null;this.cx-=dx/this.px;this.cy-=dy/this.px;this.keepIn()}
+  pan(dx,dy){if(!this.live())return;this.loose();this.homing=false;if(this.glide?.to)this.glide=null;const d=this.offset(dx,dy);this.cx-=d.x;this.cy-=d.y;this.keepIn()}
   grab(){this.held=true}
   release(){this.held=false}
   // Back to me: the view glides home to your band, at the street's scale you last used (from afar: you slide to its middle as it nears)
@@ -119,7 +123,7 @@ class WorldCamera{
      px from the screen's middle (a pinch's fingers, the wheel's pointer; none: its middle stays). While it follows you its middle
      stays, so whoever holds a point takes it again each time until it is loose (the point under it as the map stood) */
   zoomTo(s,o,w){const Z=MAPZOOM;if(!this.free&&s<Z.near-1e-6&&!(this.glide&&this.glide.s1>=Z.near))this.loose();this.s=s;
-    if(this.free&&!this.homing&&w){this.cx=w.x-o.x/this.px;this.cy=w.y-o.y/this.px}}
+    if(this.free&&!this.homing&&w){const d=this.offset(o.x,o.y);this.cx=w.x-d.x;this.cy=w.y-d.y}}
   glideTo(s1,o,w,ms=STRATEGIC_ZOOM.glide){if(Math.abs(s1-this.s)<1e-6&&!this.glide){this.settle();return}this.glide={s0:this.s,s1,o:o||null,w:o&&(w||this.mapAt(o)),t0:performance.now(),ms}}
   // (a glide that ends with a point of the map in the screen's middle: to(), read each frame, so one that moves is followed)
   glideOn(s1,to,ms=STRATEGIC_ZOOM.survey){this.loose();this.homing=false;const T=to(),m=this.mid,px=this.px;this.glide={s0:this.s,s1,to,o0:{x:(T.x-m.x)*px,y:(T.y-m.y)*px},t0:performance.now(),ms}}

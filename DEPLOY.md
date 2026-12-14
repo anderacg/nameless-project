@@ -16,7 +16,9 @@ Upload the **contents** of `dist/site/` to your host's publishing directory, or
 extract `dist/ashmark-web.zip` there. `index.html` must be at that directory's
 top level. Keep the `prototype/` and `engine/` folders together; uploading only
 `prototype/` will leave out the renderer. The package includes the current
-working code, styles, icons, home-screen manifest and wiki. Tests, design docs,
+working code, terrain workers, styles, UI icon sheets, home-screen manifest,
+wiki and the local Three.js library and license. Open `index.html?view=3d&menu` to check the 3D build
+without starting a new campaign. Tests, design docs,
 reference art and development tools are excluded.
 
 For Netlify manual deployment, drag the `dist/site` folder into its deploy UI.

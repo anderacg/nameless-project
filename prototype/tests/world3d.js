@@ -133,6 +133,37 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   for(let n=1000;n<1000+P.grace;n+=100)g.tick(n);
   ok(q.lv===0&&g.lv===0&&sl.lv===P.steps.length,'quick frames none, slow ones every step ('+sl.lv+'), none in the grace');
   ok(q.get('scale')===1&&q.get('shadows')===true&&sl.get('scale')===.5&&sl.get('shadows')===false&&sl.get('life')===120,'its settings at each: '+['life','scale','shadows'].map(k=>k+' '+sl.get(k)).join(', '))}
+ // A late library response respects the last setting. Turning back on reuses the loaded library.
+ {const state=W.state,on=t.WORLD3D.on;
+  try{
+   W.state='loading';W.set(false);W.loaded();
+   ok(W.state==='off'&&!W.live()&&!W.V,'switching off while Three.js loads leaves the renderer off')
+  }finally{W.state=state;t.WORLD3D.on=on}}
+ // Dragging in a rotated view follows the screen. Only the camera receives a middle drag.
+ {const G=t.G,state=W.state,was=W.V,mode=G.mode,modal=G.modal,cv=t.cv,move=window.worldMove;
+  const fire=(name,x,id=42)=>cv.dispatchEvent(new PointerEvent(name,{button:1,clientX:x,clientY:60,pointerId:id,pointerType:'mouse',bubbles:true,cancelable:true}));
+  try{
+   let orders=0;window.worldMove=()=>orders++;G.mode='world';G.modal=null;
+   W.state='ready';W.V={yaw:.35,pitch:.62,at:p=>p};W.keys();
+   const used=!fire('pointerdown',60);fire('pointermove',80);fire('pointercancel',80);fire('pointermove',100);
+   ok(used&&!orders&&Math.abs(W.V.yaw-.23)<1e-6,'middle drag rotates, cancels cleanly and sends no travel order');
+   const cam=new t.WorldCamera();cam.live=()=>true;cam.s=Math.max(4,t.MAPZOOM.far);cam.free=true;cam.cx=cam.cy=1000;
+   const cos=Math.cos(W.V.yaw),sin=Math.sin(W.V.yaw),px=cam.px;
+   cam.pan(38,-14);
+   const dx=(1000-cam.cx)*px,dy=(1000-cam.cy)*px;
+   ok(Math.hypot(dx*cos-dy*sin-38,dx*sin+dy*cos+14)<1e-6,'rotated touch pan follows the finger on both axes');
+   const o={x:32,y:-41},a=cam.mapAt(o);cam.zoomTo(cam.s*1.5,o,a);const b=cam.mapAt(o);
+   ok(Math.hypot(a.x-b.x,a.y-b.y)<1e-6,'zoom keeps its anchor on the turned map');
+   const battle=t.B;
+   try{
+    G.mode='battle';let delta;
+    window.__camBattle={cam:{},world:{pan:(x,y)=>{delta={x,y}}}};window.eval('B=window.__camBattle');
+    t.camPan(18,0);const v=t.bview(),anchor=t.camAnchor(v.w/2+18,v.h/2);
+    ok(Math.hypot(delta.x-18*cos,delta.y+18*sin)<1e-6&&Math.hypot(anchor.x-v.w/2-delta.x,anchor.y-v.h/2-delta.y)<1e-6,'battle drag and pinch share the rotated axes')
+   }finally{window.__camBattle=battle;window.eval('B=window.__camBattle');delete window.__camBattle;G.mode='world'}
+   W.state='idle';const flat=W.groundDelta(18,-9);
+   ok(flat.x===18&&flat.y===-9,'2D camera ignores a saved turn')
+  }finally{window.worldMove=move;G.mode=mode;G.modal=modal;W.state=state;W.V=was}}
  // the camera's buttons at the bottom left (ui/hud.js ViewPad; the owner, 2026-12-14: "Add camera control buttons section to the bottom
  // left panel along side other buttons"): shown on the map while the 3D view is on, a step a tap, north again; hidden in 2D
  {const pad=document.getElementById('viewPad'),s0=W.state,V0=W.V,K=t.WORLD3D,scr=document.getElementById('screen'),m0=scr.dataset.mode,G=t.G;
@@ -207,6 +238,25 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    ok(Math.abs(back[0]-130)<1e-6&&Math.abs(back[1]-60)<1e-6,'the ground under a point of the screen found again ('+back.map(v=>v.toFixed(2))+')');
    V.yaw=0;V.pitch=K.pitch;V.aim(C,1000,800,(x,y)=>y,1,200,100);const O=new T3.OrthographicCamera(-100,100,50,-50,1,6000);O.position.set(1000,Math.sin(K.pitch)*2000,1600+Math.cos(K.pitch)*2000);O.lookAt(1000,0,1600);O.updateMatrixWorld();
    ok(C.matrixWorldInverse.elements.every((v,i)=>Math.abs(v-O.matrixWorldInverse.elements[i])<1e-6),'north at the own pitch: the camera as it always was');
+   // Cached chunks keep their geometry, including a prop that overlaps the edge of the view.
+   {const ground=new t.Ground3D({}),g=t.relief(0,0,16,16,4,()=>0),p={seen:true,mesh:{geometry:g},flat:{},props:{userData:{bounds:{x0:10,y0:2,x1:21,y1:14}}}};
+    ground.planes.set(0,p);const rows=x=>ground.rows({x,y:0,w:12,h:12});
+    rows(0);const inside=p.mesh.visible&&p.flat.visible&&p.props.visible;
+    rows(17);const edge=!p.mesh.visible&&!p.flat.visible&&p.props.visible;
+    rows(30);const out=!p.props.visible;
+    p.seen=false;rows(0);
+    ok(inside&&edge&&out&&!p.props.visible&&!p.mesh.visible,'offscreen and inactive props hidden, overlapping canopy kept');
+    g.dispose()}
+   {const view={scene:new T3.Scene(),tex:()=>new T3.Texture(),standMat:()=>new T3.MeshBasicMaterial()},sheet=new t.Sheet3D(view,'test');
+    const add=(x,fade)=>sheet.add({x,y:15,box:[-2,-3,4,1],fade,ops:[],sig:String(x)});
+    add(1,.3);sheet.end();const m=sheet.mesh,g=m.geometry,idx=g.index,attr=g.attributes.position;
+    add(2,.7);sheet.end();
+    ok(g===m.geometry&&attr===g.attributes.position&&idx===g.index&&g.attributes.anchor.array[0]===2&&Math.abs(g.attributes.fade.array[0]-.7)<1e-6,'a moving figure reuses the same buffers and updates its anchor and fade');
+    const n=sheet.cap+1;for(let i=0;i<n;i++)add(i,.5);sheet.end();
+    const grown=m.geometry,more=grown!==g&&grown.drawRange.count===n*6&&grown.attributes.anchor.array[(n-1)*12]===n-1;
+    sheet.end();const empty=!m.visible&&grown.drawRange.count===0;add(3,1);sheet.end();
+    ok(more&&empty&&m.visible&&m.geometry===grown&&grown.drawRange.count===6,'sheet grows, hides empty frames and draws only active sprites');
+    grown.dispose();m.material.dispose();sheet.tex.dispose()}
    // The round elven hall has a level rim at every turn. Its anchor stays on the same map point.
    const hall=t.PX.buildingModel({type:'elfhall',people:'elf',culture:'sylvan',seed:1,yaw:0,env:'grass',detail:2});
    const mesh=t.modelMesh({tex:()=>null,veiled:m=>m},hall,984,770,32),pos=mesh.geometry.attributes.position;

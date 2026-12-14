@@ -1,0 +1,155 @@
+'use strict';
+/* (the land from (X, Y), w x h, as it stands: a vertex each step px at its own ground, as high as its lift (ht: game px, liftAt),
+   stood up by 1 / C3; the sun reads a slope's lean by WORLD3D.relief.shade) */
+function relief(X,Y,w,h,step,ht){const nx=Math.ceil(w/step),ny=Math.ceil(h/step),n=(nx+1)*(ny+1),pos=new Float32Array(n*3),uv=new Float32Array(n*2),idx=[];
+  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const x=X+Math.min(w,i*step),y=Y+Math.min(h,j*step),k=j*(nx+1)+i;pos[k*3]=x;pos[k*3+1]=ht(x,y)/C3;pos[k*3+2]=2*y;uv[k*2]=(x-X)/w;uv[k*2+1]=1-(y-Y)/h}
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,c=a+nx+1;idx.push(a,c,a+1,a+1,c,c+1)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+  const N=g.attributes.normal.array,k=WORLD3D.relief.shade;for(let q=0;q<N.length;q+=3){const a=N[q]*k,b=N[q+1]*k+1-k,c=N[q+2]*k,l=Math.hypot(a,b,c)||1;N[q]=a/l;N[q+1]=b/l;N[q+2]=c/l}
+  g.userData.rows={X,Y,w,step,nx,ny};return g}
+// (a ground drawn only for its rows from b.y to b.y + b.h and only if it meets b's columns: its rows' triangles run one after another)
+function drapeRows(g,b){const R=g.userData.rows,on=b.x<R.X+R.w&&b.x+b.w>R.X,j0=Math.max(0,Math.floor((b.y-R.Y)/R.step)),j1=Math.min(R.ny,Math.ceil((b.y+b.h-R.Y)/R.step));
+  if(!on||j1<=j0)g.setDrawRange(0,0);else g.setDrawRange(j0*R.nx*6,(j1-j0)*R.nx*6)}
+// (the ground row a px of the 2D map shows: the painter's own, else the px's own row)
+const depAt=(x,y)=>typeof WorldGround!=='undefined'?WorldGround.unproject(x,y).y:y;
+// (how high a thing standing at map px (x, y) stands in 3D: its ground's lift, as liftDraw lifts it on the 2D map)
+const up3=(x,y)=>(typeof liftAt==='function'?liftAt(x,y):0)/C3;
+
+/* The ground: each painted chunk a plane, its picture as painted (the finer one when the painter has it), with what stands on it as
+   one mesh of pictures turned to the camera; the painter's own plan of what to paint and when, kept by drawing its view (WorldArt
+   draw) onto a sheet the size of a pixel */
+class Ground3D{
+  constructor(V){this.V=V;this.planes=new Map();this.dot=mkcv(1,1).getContext('2d')}
+  sync(x0,y0,x1,y1){const V=this.V,T=THREE,A=WorldArt,cols=A.cols,c0=Math.max(0,Math.floor(x0/CHUNK)),c1=Math.min(cols-1,Math.floor(x1/CHUNK)),r0=Math.max(0,Math.floor(y0/CHUNK)),r1=Math.min(A.rows-1,Math.floor(y1/CHUNK)),want=new Set();
+    for(let cy=r0;cy<=r1;cy++)for(let cx=c0;cx<=c1;cx++){const k=cy*cols+cx,rec=A.chunks.get(k);if(!rec)continue;want.add(k);const [X,Y,w,h]=A.rect(cx,cy),seen=typeof seenAny!=='function'||seenAny(X,Y,X+w,Y+h);
+      const nrec=cy>0?A.chunks.get(k-cols)||null:null;let p=this.planes.get(k);if(p&&(p.rec!==rec||p.nrec!==nrec)){this.drop(k);p=null}
+      if(!p){const L=Ground3D.laid(rec,nrec,X,Y,w,h),geo=relief(X,Y,w,h,WORLD3D.step,liftAt),R={X,Y,w,h,N:L.N},tex=V.tex(L.pic),sh=Ground3D.data(L.shown,w,h+L.N),fill=Ground3D.data(L.fill,L.fw,L.fh,true);
+        const mesh=new T.Mesh(geo,V.relief(new T.MeshLambertMaterial({map:tex}),sh,fill,R));mesh.receiveShadow=true;mesh.userData.ground=true;
+        const props=this.props(rec,rec.fcv&&rec.fr>1?rec.fr:1,X,Y,w,h);p={rec,nrec,mesh,tex,sh,fill,R,props,flat:null};V.scene.add(mesh);if(props)V.scene.add(props);this.planes.set(k,p)}
+      // (the flat sheet laid on this land too: Flat3D's picture, read where it shows)
+      if(!p.flat&&V.flatTex){p.flat=new T.Mesh(p.mesh.geometry,V.relief(new T.MeshBasicMaterial({map:V.flatTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}),p.sh,null,p.R,true));
+        p.flat.frustumCulled=false;p.flat.renderOrder=1;V.scene.add(p.flat)}
+      p.seen=seen}
+    for(const [k,p] of this.planes)if(!want.has(k)){
+      p.seen=false;
+      if(this.planes.size>40)this.drop(k)
+    }
+  }
+  // (each chunk's ground drawn only for the rows the camera sees, b: View3D seen; 131072 triangles a frame were 4 whole chunks)
+  rows(b){
+    for(const p of this.planes.values()){
+      const g=p.mesh.geometry;
+      if(p.seen)drapeRows(g,b);
+      p.mesh.visible=p.seen&&g.drawRange.count>0;
+      if(p.flat)p.flat.visible=p.mesh.visible;
+      if(p.props){
+        // The shader positions each tree at its anchor. A canopy can cross a chunk boundary.
+        const r=p.props.userData.bounds;
+        p.props.visible=p.seen&&r.x0<b.x+b.w&&r.x1>b.x&&r.y0<b.y+b.h&&r.y1>b.y
+      }
+    }
+  }
+  drop(k){const p=this.planes.get(k);if(!p)return;this.V.scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();p.tex.dispose();p.sh.dispose();p.fill.dispose();
+    if(p.flat){this.V.scene.remove(p.flat);p.flat.material.dispose()}
+    if(p.props){this.V.scene.remove(p.props);p.props.geometry.dispose();p.props.material.uniforms.map.value.dispose();p.props.material.dispose()}this.planes.delete(k)}
+  /* (what a chunk's land is drawn with: pic, its painted picture (the finer one when there is one) with the north chunk's last N rows
+     over it (its land lifted as far as N px shows there); shown, a byte a game px of pic: the lift of the ground that px shows (255:
+     none drawn; 250 where the north chunk is not painted yet: never this land's); fill, a px each 2 game px of its own land: the colour of
+     the ground there where it shows in pic, else the nearest that shows (behind a ridge, under a lip)) */
+  static laid(rec,nrec,X,Y,w,h){const N=Math.ceil(WORLD_TERRAIN.liftMax*WORLD_TERRAIN.lh/2)+1,H=h+N,src=o=>o.fcv&&o.fr>1?o.fcv:o.cv,fr=rec.fcv&&rec.fr>1?rec.fr:1;
+    const pic=mkcv(w*fr,H*fr),g=pic.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(src(rec),0,0,w*fr,h*fr,0,N*fr,w*fr,h*fr);
+    if(nrec){const s=src(nrec),k=s.width/w;g.drawImage(s,0,s.height-N*k,w*k,N*k,0,0,w*fr,N*fr)}
+    const shown=new Uint8Array(w*H),row=(o,j,s)=>{const D=o.dep,b=(s-Y+N)*w,e=j*w;if(!D)return;for(let x=0;x<w;x++){const d=D[e+x];shown[b+x]=d<0?255:d-s>249?249:d<s?0:d-s}};
+    for(let s=Y-N;s<Y+h;s++){const j=s-Y;if(j>=0)row(rec,j,s);else if(nrec&&j>=-nrec.cv.height)row(nrec,nrec.cv.height+j,s);else shown.fill(250,(s-Y+N)*w,(s-Y+N+1)*w)}
+    // (the fill a px each 2 game px: what only shows behind a ridge needs no finer; 20 to 56 ms a chunk a game px each, 2026-12-14)
+    const c=mkcv(w,H),cg=c.getContext('2d');cg.imageSmoothingEnabled=false;cg.drawImage(pic,0,0,w,H);const P=new Uint32Array(cg.getImageData(0,0,w,H).data.buffer),fw=w>>1,fh=h>>1,n0=fw*fh,
+      fill=new Uint8Array(n0*4),F=new Uint32Array(fill.buffer),q=new Int32Array(n0),done=new Uint8Array(n0),LI=rec.lift,lf=rec.fr||1,A=0xff000000;let n=0;
+    for(let v=0;v<fh;v++)for(let u=0;u<fw;u++){const x=2*u,y=2*v,L=LI?LI[y*w+x]/lf:0,j=Math.round(y+N-L);if(j<0||j>=H)continue;const s=shown[j*w+x];if(s!==255&&Math.abs(s-L)>2)continue;const i=v*fw+u;F[i]=P[j*w+x]|A;done[i]=1;q[n++]=i}
+    // (behind a ridge: the nearest that shows, one step at a time out from all that show)
+    let left=n0-n;const go=(b,i)=>{if(!done[b]){done[b]=1;F[b]=F[i];q[n++]=b;left--}};
+    for(let a=0;a<n&&left>0;a++){const i=q[a],u=i%fw;if(u>0)go(i-1,i);if(u<fw-1)go(i+1,i);if(i>=fw)go(i-fw,i);if(i+fw<n0)go(i+fw,i)}
+    return{pic,shown,fill,fw,fh,N}}
+  // (a byte sheet as a texture, a px each: colour (sRGB) or the shown lifts)
+  static data(d,w,h,col=false){const T=THREE,t=new T.DataTexture(col?d:Ground3D.rgba(d),w,h);t.magFilter=t.minFilter=T.NearestFilter;if(col)t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;return t}
+  static rgba(d){const o=new Uint8Array(d.length*4);for(let i=0;i<d.length;i++)o[i*4]=d[i];return o}
+  // (the chunk's props: the trees, bushes, stones, flowers, reeds, logs not painted into it (bake), each its picture once on a sheet)
+  props(rec,fr,X,Y,w,h){const T=THREE,L=(rec.props||[]).filter(o=>!o.bake&&o.s&&o.x>=X&&o.y>=Y&&o.x<X+w&&o.y<Y+h);if(!L.length)return null;
+    const pics=new Map();let x=1,y=1,row=0;const S=1024;for(const o of L){if(pics.has(o.s))continue;const s=o.s;if(x+s.width+1>=S){x=1;y+=row+2;row=0}row=Math.max(row,s.height);pics.set(o.s,[x,y]);x+=s.width+2}
+    const H=Math.min(4096,1<<Math.ceil(Math.log2(y+row+2))),c=mkcv(S,H),g=c.getContext('2d');for(const [s,[px,py]] of pics)g.drawImage(s,px,py);
+    const k=1/fr,pos=[],uv=[],an=[],idx=[],bounds={x0:Infinity,y0:Infinity,x1:-Infinity,y1:-Infinity};
+    for(const o of L){const s=o.s,[u,v]=pics.get(s),i=pos.length/3;
+      const pad=Math.hypot(Math.max(o.ax,s.width-o.ax),Math.max(o.ay,s.height-o.ay))*k;
+      bounds.x0=Math.min(bounds.x0,o.x-pad);bounds.x1=Math.max(bounds.x1,o.x+pad);
+      bounds.y0=Math.min(bounds.y0,o.y-pad);bounds.y1=Math.max(bounds.y1,o.y+pad);
+      for(const [a,b] of [[0,0],[0,1],[1,1],[1,0]]){pos.push((s.width*a-o.ax)*k,(o.ay-s.height*b)*k,0);uv.push((u+s.width*a)/S,1-(v+s.height*b)/H);an.push(o.x,up3(o.x,o.y),2*o.y)}
+      idx.push(i,i+1,i+2,i,i+2,i+3)}
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setAttribute('anchor',new T.Float32BufferAttribute(an,3));geo.setIndex(idx);
+    const m=new T.Mesh(geo,this.V.standMat(this.V.tex(c)));m.userData.bounds=bounds;m.frustumCulled=false;m.renderOrder=1;return m}
+}
+
+/* What lies flat on the ground, as the 2D map's passes flat and splashes draw it, on one sheet a little wider than the view, laid just
+   over the ground: the realms' tint, the tracks, the estates' fields and yards (kept: made again as the view moves on, or after a
+   while), and over them each frame the ground's life: the grass in the wind (terrainEnts), the water's glints and the fish
+   (drawEnv 0), the ripples and the flyers' shadows (ambientFlat), at the scene's fine px */
+class Flat3D{
+  // (its picture laid on each chunk's land as it stands: Ground3D's flat meshes, V.flatTex over V.flatR)
+  constructor(V){this.V=V;this.kept=mkcv(64,64);this.cv=mkcv(64,64);this.tex=V.flatTex=V.tex(this.cv);this.at=null;this.c=null;this.t=0;this.lt=0;this.grass=new Grass3D(V);this.stand=new Stand3D(V)}
+  // (B: the box the camera sees (View3D seen); the kept part made again too when the view leaves the box it was made for)
+  sync(F,B){const cam=F.cam,FL=WORLD3D.flat,now=performance.now(),r=typeof sceneRes==='function'?sceneRes():1,K=this.kept,was=ctx,vw=VW,vh=VH,k=this.kb;
+    const made=!k||Math.hypot(cam.x-this.at.x,cam.y-this.at.y)>=FL.move||now-this.t>=FL.ms||B.x<k.x||B.y<k.y||B.x+B.w>k.x+k.w||B.y+B.h>k.y+k.h;
+    if(!made&&now-this.lt<World3D.pace.get('life'))return;this.lt=now;const w=made?B.w:k.w,h=made?B.h:k.h;
+    if(made){this.at={x:cam.x,y:cam.y};this.t=now;this.kb=B;this.c={x:B.x,y:B.y};
+      if(K.width!==w||K.height!==h){K.width=w;K.height=h}const g=K.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.imageSmoothingEnabled=false;
+      ctx=g;VW=w;VH=h;this.stand.begin();LOT_STAND.to=this.stand;try{drawLand(this.c,'tint');if(MapCam.shows('tracks'))drawTracks(this.c);drawEstates(this.c,F.V)}catch(e){}finally{ctx=was;VW=vw;VH=vh;LOT_STAND.to=null}this.stand.end()
+      this.V.flatR.value.set(this.c.x,this.c.y,w,h)}
+    const c=this.c,W=w*r,H=h*r;let whole=made;if(this.cv.width!==W||this.cv.height!==H){this.cv.width=W;this.cv.height=H;this.tex.dispose();whole=true}
+    const g=this.cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.imageSmoothingEnabled=false;g.drawImage(K,0,0,W,H);g.setTransform(r,0,0,r,0,0);
+    ctx=g;VW=w;VH=h;const life=MapCam.shows('life'),S=yourSight(F.V);TGRASS.stand=this.grass;
+    // (the flyers' shadows only in your sight, as the 2D map shows them: out of it the fog lays the land as you remember it)
+    try{if(typeof viewSeen==='function')viewSeen(c);if(life&&!F.fight)drawSafe(drawEnv,c,F.V,0);drawSafe(terrainEnts,[],c);
+      if(life){g.save();g.beginPath();for(const e of S.eyes){g.moveTo(e.x-c.x+e.r,e.y-c.y);g.arc(e.x-c.x,e.y-c.y,e.r,0,2*Math.PI)}g.clip();drawSafe(ambientFlat,c);g.restore()}}
+    finally{ctx=was;VW=vw;VH=vh;TGRASS.stand=null}
+    this.grass.end(r>1);if(whole||!this.part(S,c,r,W,H))this.tex.needsUpdate=true}
+  // (between its makings only the part of the sheet round your sight uploaded (WORLD3D.flat live): the ground's life moves only there
+  //  (fog.js VIEW_SEEN: land out of your sight drawn still, the flyers' shadows not at all), so the rest is as last uploaded. false:
+  //  it is most of the sheet (uploaded whole). Copied to a sheet of its own size, then into the texture (flipped: its rows from the foot)
+  part(S,c,r,W,H){const L=WORLD3D.flat.live,p=L.pad,x0=Math.max(0,Math.floor((S.x0-S.rm-p-c.x)*r)),y0=Math.max(0,Math.floor((S.y0-S.rm-p-c.y)*r)),
+      x1=Math.min(W,Math.ceil((S.x1+S.rm+p-c.x)*r)),y1=Math.min(H,Math.ceil((S.y1+S.rm+p-c.y)*r)),w=x1-x0,h=y1-y0;
+    if(w<=0||h<=0)return true;if(w*h>L.most*W*H)return false;
+    const b=this.bit||(this.bit={cv:mkcv(w,h),v:new THREE.Vector2()});if(!b.tex)b.tex=new THREE.Texture(b.cv);if(b.cv.width!==w||b.cv.height!==h){b.cv.width=w;b.cv.height=h}
+    const g=b.cv.getContext('2d');g.clearRect(0,0,w,h);g.drawImage(this.cv,x0,y0,w,h,0,0,w,h);this.V.r.copyTextureToTexture(b.v.set(x0,H-y1),b.tex,this.tex);return true}
+}
+
+/* The veil: what the 2D map lays over everything it drew, the fog of war (fog.js drawWorldFog) and the night (WorldFrame night: the
+   light map, the fires' glow), drawn twice on sheets over the view and round it, once on black and once on mid grey. Each is the
+   scene times M plus A (darkening, covering and lighting all are), so black gives A and grey M/2 + A: every material in the scene
+   then takes its colour times M plus A at the ground point under it (View3D veiled; a picture standing, at its foot) */
+class Veil3D{
+  constructor(V){this.V=V;this.a=mkcv(64,64);this.g=mkcv(64,64);this.ta=V.raw(this.a);this.tg=V.raw(this.g);V.veilU.veilA.value=this.ta;V.veilU.veilG.value=this.tg}
+  // (B: the box the camera sees, its feet's and its pictures' (View3D seen))
+  sync(F,B){const r=WORLD3D.veil.res,w=B.w,h=B.h,W=Math.ceil(w*r),H=Math.ceil(h*r),c={x:B.x,y:B.y},was=ctx,vw=VW,vh=VH,LQ=LIGHTQ,a=typeof darkness==='function'?darkness():0;
+    for(const [cv,t] of [[this.a,this.ta],[this.g,this.tg]])if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;t.dispose()}
+    // (the lights queued as the entries drew, at the view's corner: moved to the sheet's)
+    LIGHTQ=LQ.map(L=>Object.assign({},L,{x:L.x+F.cam.x-c.x,y:L.y+F.cam.y-c.y}));
+    try{for(const [cv,base] of [[this.a,'#000'],[this.g,'#808080']]){const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle=base;g.fillRect(0,0,W,H);g.setTransform(r,0,0,r,0,0);
+      ctx=g;VW=w;VH=h;if(!CHEAT.noFog)drawSafe(drawWorldFog,c,F.V);drawSafe(()=>WorldFrame.prototype.night.call({cam:c}))}}
+    finally{ctx=was;VW=vw;VH=vh;LIGHTQ=LQ}
+    this.ta.needsUpdate=this.tg.needsUpdate=true;this.V.veilU.veilR.value.set(c.x,c.y,w,h);return a}
+}
+
+/* The land never seen under what stands (fog.js: the 2D map draws nothing there, VIEW_SEEN): how dark the fog lays it (wfogDark,
+   as the veil draws it: your sight keeps it off but for its last tenth) at each cell (WFOG.cell px) of the box the camera sees, on a
+   small sheet, after the veil (its grid eased and blurred then: wfogStep), read by each picture standing on it (View3D
+   standMat: faded out from WORLD3D.known[0] of it, gone at [1]); made again only when the box, your sight or the fog's grid changed.
+   No fog (CHEAT noFog, VIEW_SEEN off): all of it known */
+class Known3D{
+  constructor(V){this.V=V;this.C=0;this.R=0;this.d=null;this.tex=null}
+  sync(F,B){const U=this.V.veilU,O=typeof WFOGV!=='undefined'?WFOGV:null,cs=WFOG.cell,c0=Math.floor(B.x/cs)-1,r0=Math.floor(B.y/cs)-1,C=Math.ceil(B.w/cs)+3,R=Math.ceil(B.h/cs)+3;
+    if(C!==this.C||R!==this.R){this.tex?.dispose();this.key=null;this.C=C;this.R=R;this.d=new Uint8Array(C*R*4);const t=this.tex=new THREE.DataTexture(this.d,C,R);t.magFilter=t.minFilter=THREE.LinearFilter;U.known.value=t}
+    // (no key while a cell clears: wfogStep's act)
+    const d=this.d,S=yourSight(F.V),none=!O||CHEAT.noFog||!VIEW_SEEN.on,key=none?'none':O.act?null:[c0,r0,C,R,S.ver,O.v,F.V,seenTick].join();if(key&&key===this.key)return;this.key=key;U.knownR.value.set(c0*cs,r0*cs,C*cs,R*cs);
+    if(none)d.fill(0);
+    else{const v=O.v,off=v-F.V,tn=v*.1,far=tn+Math.abs(off)+1,gy=typeof liftGround==='function'?(x,y)=>liftGround(x,y).y:(x,y)=>y;
+      for(let j=0;j<R;j++){const y=(r0+j+.5)*cs;for(let i=0;i<C;i++){const x=(c0+i+.5)*cs,Y=gy(x,y);d[(j*C+i)*4]=Math.round(255*wfogDark(S.edge(x,Y,far)-off,wfogAt(O,x,Y),tn))}}}
+    this.tex.needsUpdate=true}
+}

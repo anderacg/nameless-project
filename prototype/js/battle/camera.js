@@ -33,8 +33,17 @@ function camClamp(){const c=bcam(),V=bview();if(B?.world){B.world.syncCamera();r
 // (in the 3D view, the field's ground under the point and where a field point shows: world3d.js World3D fieldAt, fieldTo)
 const toField=p=>{const q=typeof World3D!=='undefined'&&World3D.fieldAt(p);if(q)return q;const c=bcam();return{x:c.x+p.x/c.z,y:c.y+p.y/c.z}};
 const fromField=p=>{const q=typeof World3D!=='undefined'&&World3D.fieldTo(p);if(q)return q;const c=bcam();return{x:(p.x-c.x)*c.z,y:(p.y-c.y)*c.z}};
+// Offset of a pinch or wheel anchor from the field camera's top left.
+function camAnchor(x,y){
+  if(typeof World3D==='undefined'||!World3D.turns())return{x,y};
+  const {w,h}=bview(),d=World3D.groundDelta(x-w/2,y-h/2);
+  return{x:w/2+d.x,y:h/2+d.y}
+}
+function camHold(c,w,sx,sy){
+  const a=camAnchor(sx,sy);c.x=w.x-a.x/c.z;c.y=w.y-a.y/c.z;camClamp()
+}
 // (the zoom z at once, fit or not, the field point under canvas point (sx, sy) kept there)
-function camSet(z,fit,sx,sy){const c=B.cam,w=toField({x:sx,y:sy});if(c.ease)c.ease=null;c.z=z;c.fit=fit;c.x=w.x-sx/c.z;c.y=w.y-sy/c.z;camClamp()}
+function camSet(z,fit,sx,sy){const c=B.cam,w=toField({x:sx,y:sy});if(c.ease)c.ease=null;c.z=z;c.fit=fit;camHold(c,w,sx,sy)}
 // (drawn sharp: a zoom glides onto its stop, camTick, about (sx, sy); at once for those who ask for less motion)
 function camEase(z,fit,sx,sy){const c=B.cam;if(reducedMotion())return camSet(z,fit,sx,sy);c.fit=false;c.ease={z,fit,sx,sy,w:toField({x:sx,y:sy})}}
 // zoom a step in (dir 1) or out (-1), keeping the field point under (sx, sy) on the canvas where it is
@@ -50,12 +59,14 @@ function camSettle(sx,sy,now){const c=B&&B.cam,V=bview();if(!c||B.world||!V.shar
 function camResize(){if(B&&B.cam&&!B.cam.fit)camSettle(null,null,true);camClamp()}
 // a pinch (two fingers, input.js): zoom z, anywhere from the whole field to the closest step, the field point w held under the
 // canvas point (sx, sy), their middle (so moving both fingers pans); drawn sharp, let go it settles on a stop (input.js touchUp)
-function camPinch(w,z,sx,sy){if(!B||!B.cam)return;if(B.world){const p=B.world.world(w);G.cam.x=p.x-sx;G.cam.y=p.y-sy;B.world.pan(0,0);return}const c=B.cam,V=bview(),Z=camZooms(),f=Z[0];if(c.ease)c.ease=null;c.z=clamp(z,f,V.sharp?Z[Z.length-1]:BCAM.zooms[BCAM.zooms.length-1]);c.fit=c.z<f+.01;if(c.fit)c.z=f;c.x=w.x-sx/c.z;c.y=w.y-sy/c.z;camClamp()}
+function camPinch(w,z,sx,sy){if(!B||!B.cam)return;if(B.world){const p=B.world.world(w),a=camAnchor(sx,sy);G.cam.x=p.x-a.x;G.cam.y=p.y-a.y;B.world.pan(0,0);return}const c=B.cam,V=bview(),Z=camZooms(),f=Z[0];if(c.ease)c.ease=null;c.z=clamp(z,f,V.sharp?Z[Z.length-1]:BCAM.zooms[BCAM.zooms.length-1]);c.fit=c.z<f+.01;if(c.fit)c.z=f;camHold(c,w,sx,sy)}
 // look at a point of the field (keeping the zoom)
 function camCentre(x,y){if(!B||!B.cam)return;if(B.world){const p=B.world.world({x,y});G.cam.x=p.x-VW/2;G.cam.y=p.y-VH/2;B.world.pan(0,0);return}const c=B.cam,V=bview();if(c.ease)c.ease=null;c.x=x-V.w/c.z/2;c.y=y-V.h/c.z/2;camClamp()}
 function camReset(){if(!B||!B.cam)return;if(B.world){G.cam.x=B.world.viewport.x;G.cam.y=B.world.viewport.y;B.world.syncCamera();return}if(B.cam.ease)B.cam.ease=null;B.cam.z=camFar();B.cam.fit=true;B.cam.x=B.cam.y=0;camClamp()}
 // pan by (dx, dy) canvas pixels (gliding, the point it glides about goes with it)
-function camPan(dx,dy){if(!B||!B.cam)return;if(B.world)return B.world.pan(dx,dy);const c=B.cam,e=c.ease;if(e){e.w.x+=dx/c.z;e.w.y+=dy/c.z}c.x+=dx/c.z;c.y+=dy/c.z;camClamp()}
+function camPan(dx,dy){if(!B||!B.cam)return;
+  if(typeof World3D!=='undefined')({x:dx,y:dy}=World3D.groundDelta(dx,dy));
+  if(B.world)return B.world.pan(dx,dy);const c=B.cam,e=c.ease;if(e){e.w.x+=dx/c.z;e.w.y+=dy/c.z}c.x+=dx/c.z;c.y+=dy/c.z;camClamp()}
 // look at a group (its number pressed twice quickly)
 function camLookAt(gs){const m=gs.flatMap(grpUnits);if(!m.length)return;camCentre(m.reduce((a,u)=>a+u.x,0)/m.length,m.reduce((a,u)=>a+u.y,0)/m.length)}
 // each drawn frame: the arrow keys held pan the view (real time: it moves while paused too)
@@ -63,7 +74,7 @@ function camTick(){
   if(B.world)B.world.syncCamera();const c=B.cam,now=performance.now(),dt=c.lt?Math.min(.1,(now-c.lt)/1000):0;c.lt=now;const k=c.keys;
   const dx=(k.arrowright?1:0)-(k.arrowleft?1:0),dy=(k.arrowdown?1:0)-(k.arrowup?1:0);if(dx||dy)camPan(dx*BCAM.pan*dt,dy*BCAM.pan*dt);
   // (a zoom gliding onto its stop (camEase), the point it glides about held still: there once within a hundredth of it)
-  const e=c.ease;if(e&&dt>0){const L=Math.log(e.z/c.z);if(Math.abs(L)<.01)camSet(e.z,e.fit,e.sx,e.sy);else{c.z*=Math.exp(L*(1-Math.exp(-BCAM.ease*dt)));c.x=e.w.x-e.sx/c.z;c.y=e.w.y-e.sy/c.z;camClamp()}}
+  const e=c.ease;if(e&&dt>0){const L=Math.log(e.z/c.z);if(Math.abs(L)<.01)camSet(e.z,e.fit,e.sx,e.sy);else{c.z*=Math.exp(L*(1-Math.exp(-BCAM.ease*dt)));camHold(c,e.w,e.sx,e.sy)}}
 }
 // the small map, round as the map's (the owner, 2026-12-13: "use those circle designs on mobile as a main design"): its box, in HUD
 // pixels (VW×VH), a square the map's round minimap's height (render.js worldMiniRect; a field with no map behind it: BCAM.mini's),

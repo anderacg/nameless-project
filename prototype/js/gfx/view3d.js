@@ -1,0 +1,158 @@
+'use strict';
+const WORLD3D={
+  // on with ?view=3d, and remembered, so the game opened from its icon (manifest start_url) draws in 3D too; ?view=2d forgets it.
+  // asked: ?view=3d itself (it alone begins the small world)
+  on:(()=>{if(typeof location==='undefined')return false;const q=location.search,k='ashmark.view3d';
+    try{if(/[?&]view=2d\b/.test(q))localStorage.removeItem(k);else if(/[?&]view=3d\b/.test(q))localStorage.setItem(k,'1');return localStorage.getItem(k)==='1'}catch(e){return /[?&]view=3d\b/.test(q)}})(),
+  asked:typeof location!=='undefined'&&/[?&]view=3d\b/.test(location.search),lib:'vendor/three/three.min.js',
+  // the view: its pitch (rad) and how far it tilts, how far it turns (rad, each way), the step of a key; the margin round the 2D
+  // window kept made (px: the painter's chunks, the ground's, the buildings and walls, made ahead of the view as it moves)
+  pitch:Math.PI/6,tilt:[Math.PI/7,Math.PI/2.6],turn:.6,key:Math.PI/24,margin:192,
+  // what is drawn again and again only as far as the camera sees it (View3D seen; the owner, 2026-12-14: "Can you check drawing
+  // distance to optimize the game?"): the flat sheet, the veil, the ground's rows. Seen: the ground under the screen's corners, and
+  // south of it as far as a thing flat px tall (the flat sheet's grass, crops and trees, ground lifted that high) or reach/fine px
+  // (anyone standing; the veil and the ground's rows) can show, grown by pad px (at least flat.move) and snapped to snap px.
+  // Measured at a phone's size zoomed in (2026-12-14): the old margin made 595 x 482 px for a view that saw 7 to 14% of it
+  seen:{pad:32,snap:32,flat:96},
+  // how the view opens (turned and tilted, so it reads as 3D at once: the owner, 2026-12-13, "I cant see 3d why?"); a view let go
+  // this near north at its own pitch snaps there (the names come back); two fingers: twisted this far (rad) or slid this far (px)
+  // before they turn or tilt, and the tilt a px
+  start:{yaw:.35,pitch:.62},snap:.07,twist:.06,slide:10,tiltPx:.006,
+  // fine px a game px of the sheets; the sheets' width; a picture's reach from its foot at most (px); how many buildings are laid a frame
+  fine:2,sheet:2048,reach:360,lots:2,
+  // the ground's heights: a vertex each step px of the land, as high as its lift (relief)
+  step:4,
+  // the land as it stands (the owner, 2026-12-14, of hills and mountains: "Go with 1", real ground from the heights): a px of the
+  // painted picture laid where its ground is when that ground shows in it (its lift within tol px of the picture's there), else the
+  // nearest that shows (behind a ridge); shade: how much of a slope's own lean the sun reads (1 all of it, 0 none: the picture is shaded)
+  relief:{tol:5,shade:.6},
+  // the flat sheet: its kept part (the realms' tint, tracks, fields) made again when the view has moved this far (px) or this long
+  // ago (ms); the ground's life over it (grass, glints, ripples) drawn again as often as the pace says (pace life: 20 a second; every
+  //  frame cost 37 ms of a 60 ms frame, 2026-12-13). The veil (fog and night): game px a px of its sheets
+  flat:{move:24,ms:300,live:{pad:8,most:.6}},veil:{res:.5},townVeil:.5,
+  // what is drawn by your sight (the owner, 2026-12-14: "Can you optimize the render object on the screen? Like fading the draw objects
+  // based on visions etc."): a picture standing on land you never saw fades out as the fog's dark over it (fog.js, as the veil lays
+  // it) goes from known[0] to known[1], dithered, and is not drawn at all past it (Known3D); the flat sheet's life uploaded only where
+  // your sight is, pad game px round it, unless that is over most of the sheet (Flat3D part)
+  known:[.3,.8],
+  // what stands in the fields and by the houses (Stand3D): its sheet's size (px), its stretches of a row and its bands (fine px)
+  stand:{atlas:1024,cut:8},
+  // a fight on a field of its own: its ground's sheet at most this many px across, what lies flat at most this many, drawn this share
+  // of the view farther round it
+  fieldTex:4096,fieldFlat:1600,fieldWide:.6,caveStep:4,
+  // its pace (Pace3D; no phone to measure on, 2026-12-14): the time between frames smoothed; over budget (ms) for hold (ms), a step
+  // down the ladder, never up again while the page is open: the ground's life drawn less often (life, ms), the scene drawn at fewer
+  // px (scale of the canvas's), then no shadows; none counted in its first grace ms (the land still being painted)
+  pace:{budget:42,hold:2500,grace:6000,base:{life:50,scale:1,shadows:true},steps:[{life:120},{scale:.75},{scale:.5,shadows:false}]},
+  // the light: sky and ground, the sun and its way; how dark night makes each; the windows' glow
+  light:{sky:0xfff3dc,ground:0xa9b9dc,hemi:2.1,sun:0xffe7bd,sunI:1.7,way:[-260,380,300],dusk:[1.55,1.45],glow:1.4},
+  // the small world with every feature on it (the smallest the game makes: worldsettings.js WORLD_LIMITS): begun at once with
+  // ?view=3d (not with &menu). Seed show1 has cities, castles, forts, villages and hamlets; bridges and fords; hideouts, bandit and
+  // goblin camps, ruins, caves, crypts, shrines and outposts (checked 2026-12-13)
+  small:{preset:'custom',w:320,h:224,holdings:12,sites:'many',mountains:'rugged',rivers:'wet',seed:'show1'},bg:'soldier'};
+
+// (the setting as the page found it: ?view=3d or ?view=2d written to its key after Settings read it, ui.js PREFS)
+if(typeof PREFS!=='undefined'&&PREFS.view3d)PREFS.view3d.v=WORLD3D.on;
+// (cos of the view's own pitch: a height h px on the 2D map stands h / C3 high in 3D, and a point (x, up, z) of the scene is drawn on
+//  the 2D map at (x, z / 2 - up * C3))
+const C3=Math.cos(WORLD3D.pitch);
+
+// (the veil laid on a colour as shown: times M ((grey - black) * 2) plus A (black); Veil3D)
+// (a 4 x 4 ordered dither: each px of a block its own step, 1/32 to 31/32)
+const DITHER_GLSL='float b2(vec2 v){return mod(2.*v.x+3.*v.y,4.);}float dith(vec2 p){p=floor(p);return(4.*b2(mod(p,2.))+b2(mod(floor(p*.5),2.))+.5)/16.;}';
+const VEIL_GLSL='{vec3 va=texture2D(veilA,vVeil).rgb,vg=texture2D(veilG,vVeil).rgb;gl_FragColor.rgb=gl_FragColor.rgb*clamp((vg-va)*2.,0.,1.)+va;}';
+
+/* The view: the renderer on its canvas under the map's (the map's own canvas kept over it, clear, for its labels and minimap), the
+   camera on the map's middle (MapCam), the light of the hour */
+class View3D{
+  constructor(){const T=THREE,L=WORLD3D.light;
+    this.cv=document.createElement('canvas');this.cv.id='world3d';this.cv.setAttribute('aria-hidden','true');cv.parentNode.insertBefore(this.cv,cv);
+    Object.assign(this.cv.style,{position:'absolute',pointerEvents:'none',zIndex:'0',imageRendering:'pixelated'});if(!cv.style.position)cv.style.position='relative';cv.style.zIndex='1';
+    this.r=new T.WebGLRenderer({canvas:this.cv,antialias:false,alpha:false,powerPreference:'high-performance'});this.r.shadowMap.enabled=true;this.r.shadowMap.type=T.PCFShadowMap;this.r.setPixelRatio(1);
+    this.scene=new T.Scene();this.scene.background=new T.Color(0x1b2416);this.cam=new T.OrthographicCamera(-100,100,100,-100,1,6000);
+    this.hemi=new T.HemisphereLight(L.sky,L.ground,L.hemi);this.sun=new T.DirectionalLight(L.sun,L.sunI);this.sun.castShadow=true;this.sun.shadow.mapSize.set(2048,2048);this.sun.shadow.bias=-.0004;this.sun.shadow.normalBias=.4;
+    this.scene.add(this.hemi,this.sun,this.sun.target);this.yaw=WORLD3D.start.yaw;this.pitch=WORLD3D.start.pitch;this.light=new T.Color(1,1,1);this.mats=[];
+    this.flatR={value:new T.Vector4(0,0,1,1)};this.flatTex=null;this.veilU={veilA:{value:null},veilG:{value:null},veilR:{value:new T.Vector4(0,0,1,1)},known:{value:null},knownR:{value:new T.Vector4(0,0,1,1)}};this.P=null}
+  tex(c){const t=new THREE.Texture(c);t.needsUpdate=true;t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.colorSpace=THREE.SRGBColorSpace;return t}
+  // (a sheet read as it is, smooth, its top row at v 0 as the veil's sample reads it (not flipped: the fog and the night were mirrored
+  //  about the view's middle, hidden while the veil's box was centred on it; found 2026-12-14))
+  raw(c){const t=new THREE.Texture(c);t.flipY=false;t.needsUpdate=true;t.magFilter=t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;t.colorSpace=THREE.NoColorSpace;return t}
+  // (a material under the veil: its colour, as it will be shown, times M plus A at the ground point under it (Veil3D))
+  veiled(m,U=this.veilU){m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
+      s.vertexShader='uniform vec4 veilR;varying vec2 vVeil;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 vw3=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nvw3=instanceMatrix*vw3;\n#endif\nvw3=modelMatrix*vw3;vVeil=(vec2(vw3.x,vw3.z*.5-vw3.y*'+C3.toFixed(6)+')-veilR.xy)/veilR.zw;');
+      s.fragmentShader='uniform sampler2D veilA,veilG;varying vec2 vVeil;\n'+s.fragmentShader.replace('#include <colorspace_fragment>','#include <colorspace_fragment>\n'+VEIL_GLSL)};
+    m.customProgramCacheKey=()=>'veil';return m}
+  // (a material laid on the land as it stands (relief): its px of the land's picture (map) read where its ground shows in it (shown:
+  //  that px's ground's lift within tol of its own), else its fill (the nearest that shows); flat: the flat sheet's picture (map, laid
+  //  over flatR) where the land's own picture shows that ground, nothing elsewhere)
+  relief(m,sh,fill,R,flat=false){const T=THREE,u={shown:{value:sh},tR:{value:new T.Vector4(R.X,R.Y-R.N,R.w,R.h+R.N)},tol:{value:WORLD3D.relief.tol}};this.veiled(m);const vb=m.onBeforeCompile;
+    if(flat)u.flatR=this.flatR;else{u.fill={value:fill};u.tY={value:new T.Vector2(R.Y,R.h)}}
+    m.onBeforeCompile=s=>{vb(s);Object.assign(s.uniforms,u);
+      s.vertexShader='varying vec3 vG;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{vec4 tw=modelMatrix*vec4(transformed,1.);vG=vec3(tw.x,tw.z*.5,tw.y*'+C3.toFixed(6)+');}');
+      s.fragmentShader='uniform sampler2D shown'+(flat?';uniform vec4 tR,flatR;':',fill;uniform vec4 tR;uniform vec2 tY;')+'uniform float tol;varying vec3 vG;\n'+s.fragmentShader.replace('#include <map_fragment>',flat?
+        '{float s_=vG.y-vG.z;vec2 pu=vec2((vG.x-tR.x)/tR.z,(s_-tR.y)/tR.w);float ls=texture2D(shown,pu).r*255.;if(ls<254.5&&abs(ls-vG.z)>=tol)discard;vec2 fu=vec2((vG.x-flatR.x)/flatR.z,(s_-flatR.y)/flatR.w);if(fu.x<0.||fu.x>1.||fu.y<0.||fu.y>1.)discard;diffuseColor*=texture2D(map,vec2(fu.x,1.-fu.y));}':
+        '{float s_=vG.y-vG.z;vec2 pu=vec2((vG.x-tR.x)/tR.z,(s_-tR.y)/tR.w);float ls=texture2D(shown,pu).r*255.;diffuseColor*=ls>254.5||abs(ls-vG.z)<tol?texture2D(map,vec2(pu.x,1.-pu.y)):texture2D(fill,vec2(pu.x,(vG.y-tY.x)/tY.y));}')};
+    m.customProgramCacheKey=()=>flat?'relief-flat':'relief';return m}
+  // (pictures stood on their feet: each quad's corners about its anchor in the camera's own plane, so it stands as the 2D picture does,
+  //  as deep as its foot; its own small step nearer (position z) for one drawn later on the same foot)
+  //  How much of each is drawn (fade: a share per quad, the sheets' (Sheet3D); known: how dark the fog lays the land under its foot
+  //  (Known3D), the map's only, read where it stands), in a 4 x 4 dither of the screen's px, so a picture fades without going soft;
+  //  one not drawn at all not laid on the screen (its corners off it)
+  standMat(tex,U=this.veilU,light=this.light,fade=false){const D={},K=WORLD3D.known,f=v=>v.toFixed(4);if(fade)D.FADE='';if(U.known&&this.r.capabilities.vertexTextures)D.KNOWN='';
+    const m=new THREE.ShaderMaterial({defines:D,uniforms:Object.assign({map:{value:tex},light:{value:light}},U),side:THREE.DoubleSide,
+    vertexShader:'attribute vec3 anchor;\n#ifdef FADE\nattribute float fade;\n#endif\n#ifdef KNOWN\nuniform sampler2D known;uniform vec4 knownR;\n#endif\nuniform vec4 veilR;varying vec2 st,vVeil;varying float vFade;void main(){vec2 g=vec2(anchor.x,anchor.z*.5-anchor.y*'+f(C3)+');float a=1.;\n#ifdef FADE\na=fade;\n#endif\n#ifdef KNOWN\na*=1.-smoothstep('+f(K[0])+','+f(K[1])+',texture2D(known,(g-knownR.xy)/knownR.zw).r);\n#endif\nvFade=a;if(a<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}vec4 p=modelViewMatrix*vec4(anchor,1.);p.xyz+=position;gl_Position=projectionMatrix*p;st=uv;vVeil=(g-veilR.xy)/veilR.zw;}',
+    fragmentShader:'uniform sampler2D map,veilA,veilG;uniform vec3 light;varying vec2 st,vVeil;varying float vFade;'+DITHER_GLSL+'void main(){vec4 c=texture2D(map,st);if(c.a<.5||vFade<1.&&vFade<=dith(gl_FragCoord.xy))discard;gl_FragColor=vec4(c.rgb*light,1.);\n#include <colorspace_fragment>\n'+VEIL_GLSL+'}'});return m}
+  // (the canvas laid where the map's is, at its pixels; the camera on the map's middle, a game px a px of the screen)
+  place(){this.fit();const mid=MapCam.mid,o=this.aim(this.cam,mid.x,mid.y,depAt,1);this.P=o.P;this.sunAt(this.sun,o,1)}
+  fit(){const s=this.cv.style,c=cv.style,k=World3D.pace.get('scale'),w=Math.round(cv.width*k),h=Math.round(cv.height*k);if(this.cv.width!==w||this.cv.height!==h)this.r.setSize(w,h,false);
+    if(s.width!==c.width||s.height!==c.height||s.transform!==c.transform){s.width=c.width;s.height=c.height;s.transform=c.transform;s.transformOrigin=c.transformOrigin}
+    s.left=cv.offsetLeft+'px';s.top=cv.offsetTop+'px'}
+  // (camera C turned about the point (x, y) of a picture drawn as the 2D does it, Z game px a unit (dep: the ground row a point of it
+  //  shows): the 2D map's middle, as high as it is drawn; P: where a point of that picture is on the screen, game px from its corner)
+  // (turned, the map turns as a sheet of paper would (its px square, about that point); tilted, only what stands grows or shrinks
+  //  (as tan of the own pitch over tan of the pitch): the camera itself stays north at its own pitch, so the ground and the water are
+  //  drawn a game px a px at any turn or tilt (the owner, 2026-12-14: "The map textures such as ground, water, looks strench, please
+  //  fix it": a real turn showed a game px 2 px across, as z = 2y, and a tilt up to 1.9 px tall))
+  aim(C,x,y,dep,Z,vw=VW,vh=VH){const T=THREE,a=2000,p=WORLD3D.pitch,w=vw/2/Z,h=vh/2/Z;C.left=-w;C.right=w;C.top=h;C.bottom=-h;C.updateProjectionMatrix();
+    const d=dep(x,y),fx=x,fy=(d-y)/C3,fz=2*d,M=this.turnM||(this.turnM=[new T.Matrix4(),new T.Matrix4()]);C.matrixAutoUpdate=false;
+    C.matrix.makeRotationX(-p).setPosition(fx,fy+Math.sin(p)*a,fz+Math.cos(p)*a);
+    M[0].makeTranslation(-fx,-fy,-fz).premultiply(M[1].makeScale(1,Math.tan(p)/Math.tan(this.pitch),.5)).premultiply(M[1].makeRotationY(-this.yaw)).premultiply(M[1].makeScale(1,1,2)).premultiply(M[1].makeTranslation(fx,fy,fz));
+    C.matrix.premultiply(M[0].invert());C.updateMatrixWorld(true);const E=new THREE.Matrix4().multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse).elements,hw=vw/2,hh=vh/2;
+    return{fx,fy,fz,P:(x,y)=>{const d=dep(x,y),h=(d-y)/C3,z=2*d;return[hw*(E[0]*x+E[4]*h+E[8]*z+E[12]+1),hh*(1-(E[1]*x+E[5]*h+E[9]*z+E[13]))]}}}
+  // Rotate each building in its original plan, then foreshorten it. Undo the map's flat turn
+  // about the model origin so its position still follows the square ground tiles.
+  poseBuilding(mesh){
+    if(this.buildYaw!==this.yaw||this.buildPitch!==this.pitch||!this.buildM){
+      const c=Math.cos(this.yaw),s=Math.sin(this.yaw),d=Math.sin(this.pitch),b=c*s*(d-1);
+      this.buildM=this.buildM||new THREE.Matrix4();
+      this.buildM.set(c*c+d*s*s,0,b,0, 0,d/Math.sin(WORLD3D.pitch),0,0, 2*b,0,2*(s*s+d*c*c),0, 0,0,0,1);
+      this.buildYaw=this.yaw;this.buildPitch=this.pitch}
+    mesh.matrix.copy(this.buildM).setPosition(mesh.position);mesh.matrixWorldNeedsUpdate=true}
+  // (the sun over the point the camera turns about, its shadow over the view)
+  sunAt(sun,o,Z,vw=VW,vh=VH){const W=WORLD3D.light.way;sun.position.set(o.fx+W[0],o.fy+W[1],o.fz+W[2]);sun.target.position.set(o.fx,o.fy,o.fz);
+    const sc=sun.shadow.camera,r=Math.max(vw,vh)/Z*1.4;Object.assign(sc,{left:-r,right:r,top:r,bottom:-r,near:1,far:2000});sc.updateProjectionMatrix()}
+  night(a){const L=WORLD3D.light;this.hemi.intensity=L.hemi-a*L.dusk[0];this.sun.intensity=L.sunI-a*L.dusk[1];this.hemi.color.setRGB(1-a*.72,.95-a*.55,.86-a*.1);this.light.setRGB(1-a*.66,1-a*.58,1-a*.3)}
+  // (the map's point under a point of the screen (canvas game px): the camera's ray onto the ground)
+  // (what the camera sees (WORLD3D.seen): the screen's corners on the ground laid flat and laid hi game px up (a thing that tall, or
+  //  ground lifted that high, south of the view shows in it), each as its foot's row and as drawn (up by hi); their box in game px,
+  //  grown by pad and snapped to snap px so it seldom changes size. null: no ground under the screen)
+  seen(hi){const T=THREE,S=WORLD3D.seen,r=this.ray||(this.ray=new T.Raycaster()),q=new T.Vector3(),pl=new T.Plane(new T.Vector3(0,1,0),0),c=new T.Vector2();let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    for(const h of [0,hi]){pl.constant=-h/C3;for(const u of [-1,1])for(const v of [-1,1]){c.set(u,v);r.setFromCamera(c,this.cam);if(!r.ray.intersectPlane(pl,q))continue;
+      x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.z/2-h);y1=Math.max(y1,q.z/2)}}
+    if(!(x1>x0&&y1>y0))return null;const s=S.snap,f=v=>Math.floor(v/s)*s;x0=f(x0-S.pad);y0=f(y0-S.pad);x1=f(x1+S.pad)+s;y1=f(y1+S.pad)+s;return{x:x0,y:y0,w:x1-x0,h:y1-y0}}
+  // (the point of the 2D map under a point of the screen (canvas game px): the camera's ray onto the land (its chunks), else onto level
+  //  ground. Travel uses the ground row before its height is drawn.)
+  at(p){const T=THREE,r=new T.Raycaster();r.setFromCamera(new T.Vector2(2*p.x/VW-1,1-2*p.y/VH),this.cam);
+    const hit=r.intersectObjects(this.scene.children.filter(o=>o.userData.ground&&o.visible),false)[0],o=hit?hit.point:r.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),new T.Vector3());
+    return o?{x:o.x,y:o.z/2}:{x:MapCam.mid.x,y:MapCam.mid.y}}
+  render(){this.r.render(this.scene,this.cam)}
+}
+
+/* The view's pace: the time between frames, smoothed (a gap over a quarter second, a pause, not counted); kept over budget for a
+   while, a step down WORLD3D.pace's ladder (lv), never back up. get(k): that setting at the step it is on */
+class Pace3D{
+  constructor(){this.ms=0;this.t=0;this.over=0;this.lv=0;this.t0=0}
+  tick(now){const d=now-this.t,P=WORLD3D.pace;this.t=now;if(!this.t0)this.t0=now;if(d<=0||d>250||now-this.t0<P.grace)return false;this.ms=this.ms?this.ms*.9+d*.1:d;
+    if(this.ms<=P.budget||this.lv>=P.steps.length){this.over=0;return false}if((this.over+=d)<P.hold)return false;this.lv++;this.over=0;this.ms=0;return true}
+  get(k){const P=WORLD3D.pace;let v=P.base[k];for(let i=0;i<this.lv;i++)if(k in P.steps[i])v=P.steps[i][k];return v}
+}

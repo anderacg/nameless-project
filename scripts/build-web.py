@@ -30,7 +30,11 @@ class Links(HTMLParser):
 def dependencies():
     pending = ["index.html", ".nojekyll", "prototype/Ashmark.html",
                "prototype/wiki.html", "prototype/manifest.webmanifest",
-               "prototype/art/portrait/portraits.json"]
+               "prototype/art/portrait/portraits.json",
+               # Background painting and terrain caching use workers outside the script tags.
+               "prototype/js/gfx/paintworker.js", "prototype/js/gfx/artkeepworker.js",
+               # The graphics setting loads Three.js on demand.
+               "prototype/vendor/three/three.min.js", "prototype/vendor/three/LICENSE"]
     for folder in ("characters", "pasts"):
         pending.extend(path.relative_to(ROOT).as_posix() for path in
                        (ROOT / "prototype/art/portrait/game" / folder).glob("*.webp"))
@@ -49,6 +53,10 @@ def dependencies():
             parser = Links()
             parser.feed(source.read_text(encoding="utf-8"))
             paths = parser.paths
+        elif name == "prototype/js/ui/icons.js":
+            # Icon sheets are requested by the game relative to Ashmark.html.
+            icons = re.findall(r"""["'](art/ui/[^"']+\.(?:png|svg|webp))["']""", source.read_text(encoding="utf-8"))
+            pending.extend("prototype/" + path for path in icons)
         elif name == "prototype/art/portrait/portraits.json":
             paths = [entry["game_file"] for entry in json.loads(source.read_text())["portraits"] if entry.get("game_file")]
         elif source.suffix == ".webmanifest":

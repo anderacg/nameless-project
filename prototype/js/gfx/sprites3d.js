@@ -1,0 +1,208 @@
+'use strict';
+/* A 2D context that keeps what is drawn on it instead of drawing it: each call with the transform it was made under, and the box
+   it covers about the foot it was begun at; drawn again onto a sheet by play. A map entry's drawing (WORLD_ENT f) is made at the
+   frame's camera onto ctx: begun with the entry's foot at its origin, its picture comes out about its foot. Asked its transform, it
+   answers as the sheet will draw it (k fine px a game px), and takes one set whole the same way: a figure that picks its picture by
+   how large it is drawn (render.js reduced, mapTxtPic) picks it for the sheet, not for a screen of 1 px a game px (the owner,
+   2026-12-13, of the hero: "why hero figure is like that?": shrunk to half before it reached the sheet) */
+// (how far above its foot what is drawn now stands, the screen's px as the 2D view has it: a banner, a bar, a badge over a man. Kept
+//  on each call the tape records, so in the 3D view it stands that far over where its foot is (World3D play), not on the ground
+//  that far north. layUp(u, fn): fn drawn so, its calls one mark: moved together by its first point's move, so it faces the screen
+//  as the HUD does, never turned or tilted with the ground (the owner, 2026-12-14: "make them face to camera the same as hud");
+//  u in the units it is drawn in (a man's ring or a missile in the field's, a badge in the screen's): kept in the tape's)
+let LAY_UP=null;
+function layUp(u,fn){const was=LAY_UP,T=ctx.__tape;LAY_UP={u:T?u*T.m[3]:u,d:null};try{fn()}finally{LAY_UP=was}}
+// (what fn draws left where it is on the screen, over whatever 3D lies under it: what falls all over the view (snow, fireflies))
+function layStill(fn){const was=LAY_UP;LAY_UP={still:true};try{fn()}finally{LAY_UP=was}}
+class Tape{
+  constructor(){
+    this.k=WORLD3D.fine;this.sh=document.createElement('canvas').getContext('2d');this.ops=[];this.m=[1,0,0,1,0,0];this.stack=[];this.box=null;this.path=null;this.fns={};this.own={};
+    // (a call put in a call's place (render.js reduced, depth.js dbImage): kept on the tape's own, never drawn onto a sheet)
+    const T=this;this.ctx=new Proxy(this.sh,{get(s,k){if(k==='canvas')return cv;if(k==='__tape')return T;if(k in T.own)return T.own[k];const v=s[k];return typeof v==='function'?T.fn(k):v},
+      set(s,k,v){if(typeof v==='function'){if(v===T.fns[k])delete T.own[k];else T.own[k]=v;return true}s[k]=v;T.ops.push(['=',k,v]);return true},
+      deleteProperty(s,k){delete T.own[k];return true},getOwnPropertyDescriptor(s,k){return k in T.own?{value:T.own[k],writable:true,configurable:true,enumerable:true}:undefined}})}
+  begin(x,y){this.ops=[];this.fade=1;this.m=[1,0,0,1,-x,-y];this.ox=x;this.oy=y;this.stack.length=0;this.box=null;this.path=null;this.own={};this.sh.reset?.()}
+  // (a point under the transform, into the box)
+  pt(x,y,r=0){const [a,b,c,d,e,f]=this.m,X=a*x+c*y+e,Y=b*x+d*y+f,s=r*Math.hypot(a,b);this.grow(X-s,Y-s,X+s,Y+s)}
+  grow(x0,y0,x1,y1){const B=this.box||(this.box=[x0,y0,x1,y1]);if(x0<B[0])B[0]=x0;if(y0<B[1])B[1]=y0;if(x1>B[2])B[2]=x1;if(y1>B[3])B[3]=y1}
+  rectIn(x,y,w,h){this.pt(x,y);this.pt(x+w,y);this.pt(x,y+h);this.pt(x+w,y+h)}
+  fn(k){return this.fns[k]||(this.fns[k]=(...a)=>this.call(k,a))}
+  mul(a2,b2,c2,d2,e2,f2){const [a,b,c,d,e,f]=this.m;this.m=[a*a2+c*b2,b*a2+d*b2,a*c2+c*d2,b*c2+d*d2,a*e2+c*f2+e,b*e2+d*f2+f]}
+  call(k,a){const s=this.sh;
+    switch(k){
+      case 'save':this.stack.push(this.m.slice());this.ops.push(['save']);return s.save();
+      case 'restore':if(this.stack.length)this.m=this.stack.pop();this.ops.push(['restore']);return s.restore();
+      case 'translate':return this.mul(1,0,0,1,a[0],a[1]);
+      case 'scale':return this.mul(a[0],0,0,a[1],0,0);
+      case 'rotate':{const c=Math.cos(a[0]),n=Math.sin(a[0]);return this.mul(c,n,-n,c,0,0)}
+      case 'transform':return this.mul(...a);
+      // (a transform asked for or set whole: the screen's, as the 2D map has it (its origin the view's corner, not the foot), in the
+      //  sheet's fine px: so a mark anchored by it (individualhealth.js anchor) lies where the 2D map puts it)
+      case 'setTransform':{const q=a.length===1?[a[0].a,a[0].b,a[0].c,a[0].d,a[0].e,a[0].f]:a,k=this.k;this.m=[q[0]/k,q[1]/k,q[2]/k,q[3]/k,q[4]/k-this.ox,q[5]/k-this.oy];return}
+      case 'resetTransform':this.m=[1/this.k,0,0,1/this.k,-this.ox,-this.oy];return;
+      case 'getTransform':{const [A,B,C,D,E,F]=this.m,k=this.k;return new DOMMatrix([A*k,B*k,C*k,D*k,(E+this.ox)*k,(F+this.oy)*k])}
+      case 'drawImage':if(a.length>=9)this.rectIn(a[5],a[6],a[7],a[8]);else if(a.length>=5)this.rectIn(a[1],a[2],a[3],a[4]);else this.rectIn(a[1],a[2],a[0].width||0,a[0].height||0);break;
+      case 'fillRect':case 'strokeRect':this.rectIn(a[0],a[1],a[2],a[3]);break;
+      case 'fillText':case 'strokeText':{const w=s.measureText(a[0]).width,h=parseFloat(/(\d+(?:\.\d+)?)px/.exec(s.font)?.[1]||10);this.rectIn(a[1]-w,a[2]-h,w*2,h*2);break}
+      case 'beginPath':this.path=null;break;
+      case 'moveTo':case 'lineTo':this.pathPt(a[0],a[1]);break;
+      case 'rect':case 'roundRect':this.pathPt(a[0],a[1]);this.pathPt(a[0]+a[2],a[1]+a[3]);break;
+      case 'arc':this.pathPt(a[0],a[1],a[2]);break;
+      case 'ellipse':this.pathPt(a[0],a[1],Math.max(a[2],a[3]));break;
+      case 'quadraticCurveTo':this.pathPt(a[0],a[1]);this.pathPt(a[2],a[3]);break;
+      case 'bezierCurveTo':this.pathPt(a[0],a[1]);this.pathPt(a[2],a[3]);this.pathPt(a[4],a[5]);break;
+      case 'arcTo':this.pathPt(a[0],a[1]);this.pathPt(a[2],a[3]);break;
+      case 'fill':case 'stroke':if(this.path)this.grow(...this.path);break;
+      case 'clearRect':case 'clip':case 'closePath':case 'setLineDash':case 'putImageData':break;
+      // (what only asks: answered by the shadow context, nothing kept)
+      default:return s[k](...a)}
+    const o=[k,a,this.m.slice()];if(LAY_UP)o.push(LAY_UP);this.ops.push(o);return k==='setLineDash'?s.setLineDash(...a):undefined}
+  pathPt(x,y,r=0){const [a,b,c,d,e,f]=this.m,X=a*x+c*y+e,Y=b*x+d*y+f,s=r*Math.hypot(a,b)+1,P=this.path||(this.path=[X-s,Y-s,X+s,Y+s]);if(X-s<P[0])P[0]=X-s;if(Y-s<P[1])P[1]=Y-s;if(X+s>P[2])P[2]=X+s;if(Y+s>P[3])P[3]=Y+s}
+  // (the point a call is made at, in its own px: a picture's or a box's middle, a letter's anchor, a path's point; none for a fill)
+  static anchor(n,a){switch(n){
+    case 'fillText':case 'strokeText':case 'putImageData':return[a[1],a[2]];
+    case 'drawImage':return a.length>=9?[a[5]+a[7]/2,a[6]+a[8]/2]:a.length>=5?[a[1]+a[3]/2,a[2]+a[4]/2]:[a[1]+(a[0].width||0)/2,a[2]+(a[0].height||0)/2];
+    case 'fillRect':case 'strokeRect':case 'clearRect':case 'rect':case 'roundRect':return[a[0]+a[2]/2,a[1]+a[3]/2];
+    case 'moveTo':case 'lineTo':case 'arc':case 'ellipse':case 'arcTo':return[a[0],a[1]];
+    case 'quadraticCurveTo':return[a[2],a[3]];case 'bezierCurveTo':return[a[4],a[5]];default:return null}}
+  // its calls drawn onto g, the foot at (fx, fy), k fine px a px
+  static play(g,ops,fx,fy,k){for(const o of ops){const n=o[0];if(n==='=')g[o[1]]=o[2];else if(n==='save')g.save();else if(n==='restore')g.restore();
+    else{const m=o[2];g.setTransform(k*m[0],k*m[1],k*m[2],k*m[3],k*m[4]+fx,k*m[5]+fy);g[n](...o[1])}}}
+}
+
+/* Pictures stood on their feet as cards turned to the camera, as the props are (View3D standMat), one mesh of them on one texture,
+   made again each pass (begin, put or card, end), its room grown as it needs: each card its anchor (a point of the 2D map as drawn,
+   lifted: its ground row depAt's), its corners about it (game px across, under and over it) and its part of the texture */
+class Cards3D{
+  constructor(V,tex,sheet=null){this.V=V;this.tex=tex;this.sheet=sheet;this.cap=0;this.q=0;this.fresh=false;this.mesh=null}
+  begin(){this.q=0;this.fresh=true}
+  // (a card on the map's px (x, y), from x0 to x1 across, y0 to y1 up (game px); its texture's u0 to u1, v0 its bottom to v1 its top)
+  card(x,y,x0,x1,y0,y1,u0,u1,v0,v1){const d=depAt(x,y);this.put(x,(d-y)/C3,2*d,x0,x1,y0,y1,u0,u1,v0,v1)}
+  put(ax,ay,az,x0,x1,y0,y1,u0,u1,v0,v1,z=0,fade=1){if(this.q>=this.cap)this.room(this.q+1);const q=this.q++,o=q*12,k=q*8,an=this.an.array,P=this.pos.array,U=this.uv.array;
+    for(let j=0;j<12;j+=3){an[o+j]=ax;an[o+j+1]=ay;an[o+j+2]=az}
+    if(this.fade){P[o+2]=P[o+5]=P[o+8]=P[o+11]=z;this.fade.array.fill(fade,q*4,q*4+4)}
+    P[o]=x0;P[o+1]=y0;P[o+3]=x1;P[o+4]=y0;P[o+6]=x1;P[o+7]=y1;P[o+9]=x0;P[o+10]=y1;U[k]=u0;U[k+1]=v0;U[k+2]=u1;U[k+3]=v0;U[k+4]=u1;U[k+5]=v1;U[k+6]=u0;U[k+7]=v1}
+  // Grow only when needed. Indices stay constant between resizes.
+  room(n){
+    const T=THREE,cap=Math.max(this.sheet?16:1024,2**Math.ceil(Math.log2(n)));
+    const geo=new T.BufferGeometry(),idx=new Uint32Array(cap*6);
+    for(let q=0;q<cap;q++){
+      const i=q*6,v=q*4;
+      idx[i]=idx[i+3]=v;idx[i+1]=v+1;idx[i+2]=idx[i+4]=v+2;idx[i+5]=v+3
+    }
+    geo.setIndex(new T.BufferAttribute(idx,1));
+    const attr=(name,size,old)=>{
+      const a=new T.BufferAttribute(new Float32Array(cap*size*4),size).setUsage(T.DynamicDrawUsage);
+      if(old&&this.q)a.array.set(old.array);
+      geo.setAttribute(name,a);return a
+    };
+    this.an=attr('anchor',3,this.an);this.pos=attr('position',3,this.pos);this.uv=attr('uv',2,this.uv);
+    if(this.sheet)this.fade=attr('fade',1,this.fade);
+    if(this.mesh){this.mesh.geometry.dispose();this.mesh.geometry=geo}
+    else{
+      const V=this.V,o=this.sheet,mat=V.standMat(this.tex,o?.U,o?.light,!!o);
+      this.mesh=new T.Mesh(geo,mat);this.mesh.frustumCulled=false;this.mesh.renderOrder=o?2:1;
+      (o?.scene||V.scene).add(this.mesh)
+    }
+    this.cap=cap
+  }
+  end(on=true){
+    if(!this.mesh)return;
+    this.mesh.visible=on&&this.q>0;
+    if(!this.fresh)return;
+    this.fresh=false;
+    const g=this.mesh.geometry;
+    g.setDrawRange(0,this.q*6);
+    if(!this.q)return;
+    for(const name in g.attributes){
+      const a=g.attributes[name];
+      a.clearUpdateRanges();a.addUpdateRange(0,this.q*4*a.itemSize);a.needsUpdate=true
+    }
+  }
+}
+
+// Pack pictures into rows. Only a change to their contents requires a texture upload.
+class Sheet3D extends Cards3D{
+  constructor(V,name,o={}){
+    const c=mkcv(WORLD3D.sheet,256);
+    super(V,V.tex(c),o);
+    this.name=name;this.K=o.K||WORLD3D.fine;this.cv=c;this.g=c.getContext('2d');this.items=[];this.sig=''
+  }
+  add(it){this.items.push(it)}
+  // (packed into rows; the sheet made again and uploaded only when its pictures are not the last frame's)
+  end(){const K=this.K,W=this.cv.width,its=this.items;let x=1,y=1,row=0;
+    for(const it of its){const [x0,y0,x1,y1]=it.box,w=Math.ceil((x1-x0)*K)+2,h=Math.ceil((y1-y0)*K)+2;if(x+w>W){x=1;y+=row+1;row=0}if(w>W)continue;it.sx=x;it.sy=y;it.sw=w;it.sh=h;x+=w+1;row=Math.max(row,h)}
+    const H=Math.min(4096,Math.max(64,1<<Math.ceil(Math.log2(y+row+2)))),sig=its.map(i=>i.sig).join('|');
+    if(sig!==this.sig||H!==this.cv.height){this.sig=sig;if(this.cv.height!==H){this.cv.height=H;this.tex.dispose()}const g=this.g;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.imageSmoothingEnabled=false;
+      for(const it of its){if(it.sy==null||it.sy+it.sh>H)continue;g.save();g.beginPath();g.rect(it.sx,it.sy,it.sw,it.sh);g.clip();
+        try{Tape.play(g,it.ops,it.sx+1-it.box[0]*K,it.sy+1-it.box[1]*K,K)}catch(e){}g.restore();g.imageSmoothingEnabled=false}
+      this.tex.needsUpdate=true}
+    this.begin();
+    if(its.length>this.cap)this.room(its.length);
+    for(let i=0;i<its.length;i++){
+      const it=its[i];if(it.sy==null||it.sy+it.sh>H)continue;
+      const [x0,y0,x1,y1]=it.box,u=it.sx+1,v=it.sy+1;
+      this.put(it.x,it.lift||0,2*it.y,x0,x1,-y1,-y0,u/W,(u+(x1-x0)*K)/W,1-(v+(y1-y0)*K)/H,1-v/H,i*.02,it.fade??1)
+    }
+    its.length=0;super.end()
+  }
+}
+
+/* The grass stood up: each clump the ground's life would lay flat (worldterrain.js terrainEnts, TGRASS.stand) a card on its foot,
+   its picture the atlas's (PX.flora grassAtlas: a row a kind and variant, a column a lean); made again as the life is (Flat3D), its
+   clumps those in the view, each leaning as the wind leans it there. Lying flat on the sheet, turned or tilted they read as smudges
+   (the owner, 2026-12-14: "Ok fix them") */
+class Grass3D extends Cards3D{
+  constructor(V){super(V,null)}
+  // (clump k of a chunk's grass Gr (fine px at r): its foot where the sheet would lay it (its anchor kept with the clump), its
+  //  picture the atlas's row and lean; the card round its foot as the picture lies round it (its foot at col 5, row 9))
+  add(Gr,k,r,row,lean){const FL=PX.flora;if(!this.tex)this.tex=this.V.tex(FL.grassAtlas());const A=Gr.A3||(Gr.A3=new Float32Array(Gr.n*3).fill(NaN)),i=k*3;
+    if(A[i]!==A[i]){const x=Gr.X[k]/r,y=Gr.Y[k]/r,d=depAt(x,y);A[i]=x;A[i+1]=(d-y)/C3;A[i+2]=2*d}
+    const n=FL.lean,R=FL.GRASS_KINDS.length*4;this.put(A[i],A[i+1],A[i+2],-5/r,(FL.GW-5)/r,-(FL.GH-9)/r,9/r,(lean+n)/(2*n+1),(lean+n+1)/(2*n+1),1-(row+1)/R,1-row/R)}
+}
+
+/* (pictures packed in rows on one sheet, each kept by its key and sub (a crop's plot and lean): get gives its place, drawing it
+   there the first time; full, nothing more given until it is cleared, at the next pass's start) */
+class Atlas3D{
+  constructor(S){this.cv=mkcv(S,S);this.g=this.cv.getContext('2d');this.clear()}
+  clear(){this.m=new Map();this.x=1;this.y=1;this.row=0;this.full=false;this.dirty=true;this.g.clearRect(0,0,this.cv.width,this.cv.height)}
+  get(key,sub,w,h,draw){let L=this.m.get(key);const o=L&&L[sub];if(o)return o;const S=this.cv.width;if(this.x+w+1>S){this.x=1;this.y+=this.row+1;this.row=0}
+    if(w+2>S||this.y+h+1>this.cv.height){this.full=true;return null}const r={x:this.x,y:this.y,w,h};this.x+=w+1;this.row=Math.max(this.row,h);
+    const g=this.g;g.save();try{g.translate(r.x,r.y);g.beginPath();g.rect(0,0,w,h);g.clip();g.imageSmoothingEnabled=false;draw(g)}finally{g.restore()}
+    if(!L)this.m.set(key,L=[]);L[sub]=r;this.dirty=true;return r}
+}
+
+/* What stands in the estates' fields and the dressing by the houses, stood up (structures.js drawLotGround, LOT_STAND): each crop's
+   plants row by row, a card for each stretch of a row on the row's foot, leaning as the wind leans them (CropWind); what stands in a
+   field (stooks, haystacks, fruit trees, palms) a card each on its foot; a dressing's standing part (a garden's rows, its fence or
+   hedge, barrels, a bench) in bands across it, each on its own bottom row. Flat on the sheet they lay like rugs, turned or tilted (the
+   owner, 2026-12-14) */
+class Stand3D extends Cards3D{
+  constructor(V){const A=new Atlas3D(WORLD3D.stand.atlas);super(V,V.tex(A.cv));this.at=A}
+  begin(){if(this.at.full)this.at.clear();super.begin()}
+  end(on){if(this.at.dirty){this.at.dirty=false;this.tex.needsUpdate=true}super.end(on)}
+  // (a part sx, sy, w x h of the picture placed at r on the sheet, its foot (fx, fy): picture fine px, z a game px; the picture's
+  //  corner at the map's (X, Y))
+  part(r,sx,sy,w,h,fx,fy,X,Y,z){const A=this.at.cv,W=A.width,H=A.height;
+    this.card(X+fx/z,Y+fy/z,(sx-fx)/z,(sx+w-fx)/z,(fy-sy-h)/z,(fy-sy)/z,(r.x+sx)/W,(r.x+sx+w)/W,1-(r.y+sy+h)/H,1-(r.y+sy)/H)}
+  // (an estate's picture s at the map's (X, Y): its crops and the things standing in its fields)
+  estate(s,X,Y){const z=s.z,W=WORLD3D.stand.cut;
+    for(const p of s.crops||[]){const P=PX.CROP_PLANTS[p.kind],f=p.fine,N=TILE*f,lean=CropWind.leanOf(p);if(!P)continue;
+      const r=this.at.get(p,lean+2,N,N,g=>{const sp=CropWind.sprite(p,lean);g.clip(CropWind.mask(p));g.drawImage(sp,0,0)});if(!r)continue;
+      // (a row's plants stand on its foot (PX.worldCropFine: rows R fine px apart from off); a row from the plot below reaching in
+      //  stands on its own foot under it)
+      const R=P.row,off=(((p.variant|0)%4+4)%4>>1)*3,x0=X+p.tx*TILE-s.x,y0=Y+p.ty*TILE-s.y;
+      for(let b=-1;b*R+off<N;b++){const F=b*R+off+R-1,ya=Math.max(0,F-R+1),yb=Math.min(N-1,F);if(ya>yb)continue;for(let x=0;x<N;x+=W)this.part(r,x,ya,Math.min(W,N-x),yb-ya+1,x+W/2,F+1,x0,y0,f)}}
+    if(s.up)this.banded(s.up,X,Y,s.width/z);
+    for(const t of s.things||[]){const S=t.S,n=S.width,r=this.at.get(S,0,n,n,g=>g.drawImage(thingPic(S),0,0));if(r)this.part(r,0,0,n,n,S.ax,S.ay+1,X+(t.x-S.ax)/z,Y+(t.y-S.ay)/z,z)}}
+  // (a dressing's standing part up, w game px wide, at the map's (X, Y): in bands of WORLD3D.stand.cut fine px, each cell with
+  //  anything in it on its own bottom row, each cell its own place on the sheet)
+  banded(up,X,Y,w){const z=up.width/w,C=WORLD3D.stand.cut,cells=up.cells||(up.cells=standCells(up,C));
+    for(let i=0;i<cells.length;i+=2){const cx=cells[i],cy=cells[i+1],r=this.at.get(up,i>>1,C,C,g=>g.drawImage(up,-cx,-cy));if(r)this.part(r,0,0,C,C,C/2,C,X+cx/z,Y+cy/z,z)}}
+}
+// (the cells c x c of a picture with anything that stands in them (alpha over half): their corners, x, y pairs)
+function standCells(cv,c){const W=cv.width,H=cv.height,D=cv.getContext('2d').getImageData(0,0,W,H).data,o=[];
+  for(let y=0;y<H;y+=c)for(let x=0;x<W;x+=c){let on=false;for(let j=y;j<Math.min(H,y+c)&&!on;j++)for(let i=x;i<Math.min(W,x+c);i++)if(D[(j*W+i)*4+3]>127){on=true;break}if(on)o.push(x,y)}return o}
+// (what stands in a field (PX.worldCropThingFine: a its mask, 1 its px, 2 its dark rim), as a picture once)
+function thingPic(S){if(S.cv3)return S.cv3;const N=S.width,c=mkcv(N,N),g=c.getContext('2d'),im=g.createImageData(N,N),D=im.data;
+  for(let i=0;i<N*N;i++){const a=S.a[i];if(!a)continue;if(a===2)D.set([30,28,30,255],i*4);else D.set([S.rgb[i*3],S.rgb[i*3+1],S.rgb[i*3+2],255],i*4)}g.putImageData(im,0,0);return S.cv3=c}
