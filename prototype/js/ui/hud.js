@@ -39,7 +39,8 @@ function lvBox(){const el=$('#lgroup');if(!el)return;const n=typeof treePending=
 /* the camera's buttons at the bottom left, beside your other buttons, while the 3D view is on (the owner, 2026-12-14: "Add camera
    control buttons section to the bottom left panel along side other buttons"): the map turned left and right, seen from higher or
    lower, and north again at its own pitch (gfx/world3d.js World3D.cam; the keys [ ] ; ' Home). A tap a step; held, after hold ms
-   it goes on at rate rad a second, frame by frame, so a slow frame turns it as far. On the map only; the messages over it
+   it goes on at rate rad a second, frame by frame, so a slow frame turns it as far. On the map, in a walked town and in a fight while
+   they are drawn in 3D (World3D.turns); the messages over it
    (style.css, ink-hud.css .viewpad) */
 const VIEW_PAD={hold:300,rate:.8,keys:[['left','Turn','Turn the map anticlockwise (['],['right','Turn','Turn the map clockwise (])'],['up','Higher','See it from higher (\')'],
   ['down','Lower','See it from lower (;)'],['north','North','Face north at the view\'s own pitch, the names shown (Home)']],
@@ -53,7 +54,7 @@ class ViewPad{
     for(const n of ['pointerup','pointercancel','pointerleave'])el.addEventListener(n,()=>this.stop());
     el.addEventListener('click',e=>{const b=e.target.closest('[data-cam]');if(b&&!e.detail)World3D.cam(b.dataset.cam)})}// (Enter or Space on a focused button)
   stop(){if(this.held){this.held=null;World3D.snap()}}
-  sync(){const on=G.mode==='world'&&!G.modal&&typeof World3D!=='undefined'&&World3D.live();if(on===this.on)return;this.on=on;this.el.hidden=!on;if(!on)this.stop()}
+  sync(){const on=!G.modal&&typeof World3D!=='undefined'&&World3D.turns();if(on===this.on)return;this.on=on;this.el.hidden=!on;if(!on)this.stop()}
 }
 const viewPad=document.getElementById('viewPad')?new ViewPad(document.getElementById('viewPad')):null;
 // the day as its parts: the sky's icon (the weather's, else the sun or the moon), its weather's effects, the day, its season, its time,

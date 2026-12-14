@@ -191,9 +191,10 @@
 /* (the camera's buttons in the bottom-left corner while the 3D view is on (ui/hud.js ViewPad): round in the gold ring as the
    buttons at the right are, their names at their feet; the log's lines over them) */
 .screen.ink.mobile-world .viewpad{left:var(--e-l);bottom:calc(var(--e-b) + var(--ink-gap));gap:var(--ink-gap)}
-.screen.ink.mobile-world .viewpad button{position:relative;width:40px;height:40px;border:0;border-radius:50%;background:var(--ink-btn);box-shadow:0 2px 4px rgba(0,0,0,.45);color:var(--ink-fg)}
-.screen.ink.mobile-world .viewpad button:is(:active,:focus-visible){background:var(--ink-btn-on);color:var(--ink-fg)}
-.screen.ink.mobile-world .viewpad button>span{position:absolute;left:50%;bottom:calc(-1*var(--ink-gap));transform:translateX(-50%);white-space:nowrap;font:700 10px var(--font);color:var(--ink-fg);text-shadow:var(--ink-out)}
+.screen.ink.mobile-battle .viewpad{gap:var(--ink-gap);bottom:calc(var(--e-b) + var(--mobile-battle-height,112px) + 3*var(--ink-gap))}
+.screen.ink:is(.mobile-world,.mobile-battle) .viewpad button{position:relative;width:40px;height:40px;border:0;border-radius:50%;background:var(--ink-btn);box-shadow:0 2px 4px rgba(0,0,0,.45);color:var(--ink-fg)}
+.screen.ink:is(.mobile-world,.mobile-battle) .viewpad button:is(:active,:focus-visible){background:var(--ink-btn-on);color:var(--ink-fg)}
+.screen.ink:is(.mobile-world,.mobile-battle) .viewpad button>span{position:absolute;left:50%;bottom:calc(-1*var(--ink-gap));transform:translateX(-50%);white-space:nowrap;font:700 10px var(--font);color:var(--ink-fg);text-shadow:var(--ink-out)}
 .screen.ink.mobile-world[data-mode="world"] .hudlayer:has(.viewpad:not([hidden])) .toasts{bottom:calc(var(--e-b) + 40px + 3*var(--ink-gap))}
 /* (a phone held upright: the log's lines over the buttons, the camera's between) */
 @media (max-width:600px){

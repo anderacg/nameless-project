@@ -144,6 +144,13 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    const L=document.getElementById('log').getBoundingClientRect();ok(!L.height||L.bottom<=r.top+1,'the messages over it');
    W.state='idle';t.updateHUD(true);ok(pad.hidden,'hidden in 2D')}
   finally{W.state=s0;W.V=V0;scr.dataset.mode=m0;t.updateHUD(true)}}
+ // (the owner, 2026-12-14, of the buttons in the town and fights: "yes"): they turn a walked town drawn in 3D, a fight on the map, a
+ // fight off it drawn in 3D; not a town or a fight off the map drawn in 2D
+ {const G=t.G,s={mode:G.mode,scene:G.scene,T3:W.T3,F3:W.F3,st:W.state},B0=t.B,setB=b=>{window.__b=b;window.eval('B=window.__b')};
+  try{W.state='ready';G.mode='scene';const sc={};G.scene=sc;W.T3={S:sc};const a=W.turns();W.T3={S:{}};const b=W.turns();
+   G.mode='battle';setB({world:{}});const c=W.turns();setB({});W.F3={on:true};const d=W.turns();W.F3={on:false};const e=W.turns();
+   ok(a&&!b&&c&&d&&!e,'the town in 3D '+a+', another town\'s picture '+b+'; a fight on the map '+c+', off it in 3D '+d+', in 2D '+e)}
+  finally{G.mode=s.mode;G.scene=s.scene;W.T3=s.T3;W.F3=s.F3;W.state=s.st;setB(B0);delete window.__b}}
  // drawn only as far as the camera sees (WORLD3D.seen; the owner, 2026-12-14: "Can you check drawing distance to optimize the game?"):
  // a ground chunk's rows the seen box covers, none when it misses the chunk's columns; the veil's sheet read with its top row at the top
  {const g={userData:{rows:{X:512,Y:1024,w:512,step:4,nx:128,ny:128}},r:null,setDrawRange(a,n){this.r=[a,n]}},S=t.WORLD3D.seen;

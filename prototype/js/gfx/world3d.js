@@ -595,6 +595,10 @@ const World3D={
   // (a frame drawn: its pace kept; a step down taken: the suns' shadows as it says (the canvas's px: View3D fit))
   paced(){if(!this.pace.tick(performance.now()))return;const sh=this.pace.get('shadows');for(const o of [this.V,this.T3,this.F3])if(o&&o.sun)o.sun.castShadow=sh;console.info('3D view: pace step',this.pace.lv)},
   live(){return this.state==='ready'&&!MapCam.afar},
+  // (the view the camera's buttons turn: the map, a walked town drawn in 3D, a fight on the map or off it drawn in 3D; all one camera
+  //  (View3D yaw and pitch); the owner, 2026-12-14, of the buttons in the town and fights: "yes")
+  turns(){if(!this.live())return false;const m=G.mode;
+    return m==='world'||m==='scene'&&!!this.T3&&!this.townOff&&this.T3.S===G.scene||m==='battle'&&!!B&&(!!B.world||!!(this.F3&&this.F3.on))},
   // (Settings → Graphics → 3D view (ui.js PREFS view3d, the same stored key): on, made as at boot (the library loaded once); off, the
   //  2D map back at once)
   set(on){WORLD3D.on=on;const V=this.V;if(!on){if(this.state==='ready')this.state='idle';if(V)V.cv.style.display='none';return}

@@ -351,11 +351,13 @@ select.sel{background:var(--shade);color:var(--fg);border:1px solid var(--line);
    icon; the messages over them */
 /* (over the world's controls' strip, .mobile-world-hud, as wide as the screen and empty at its left) */
 .viewpad{position:absolute;left:var(--e-l);bottom:var(--e-b);display:flex;gap:6px;pointer-events:auto;z-index:16}
-.viewpad[hidden],.screen:not([data-mode="world"]) .viewpad{display:none}
+.viewpad[hidden],.screen:not(:is([data-mode="world"],[data-mode="scene"],[data-mode="battle"])) .viewpad{display:none}
 .viewpad button{width:44px;height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;background:var(--hud-face);border:1.5px solid var(--accent);
   border-radius:var(--r-md);box-shadow:var(--float);color:var(--fg);font:700 9px/1 Arial,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
 .viewpad button:active,.viewpad button:focus-visible{background:var(--accent);color:var(--accent-ink);outline:none}
-.screen[data-mode="world"] .hudlayer:has(.viewpad:not([hidden])) .toasts{bottom:calc(var(--e-b) + 56px)}
+.screen:is([data-mode="world"],[data-mode="scene"]) .hudlayer:has(.viewpad:not([hidden])) .toasts{bottom:calc(var(--e-b) + 56px)}
+/* (in a fight: over the battle's bar, under its drawers and panels, which open over it) */
+.screen.mobile-battle .viewpad{bottom:calc(var(--e-b) + var(--mobile-battle-height,112px) + 8px);z-index:14}
 .pcard .bars{display:grid;gap:3px;margin:0 0 7px}
 .pcard .bar{position:relative;width:100%;max-width:none;height:14px;margin:0;background:var(--field);border:1px solid var(--line);border-radius:var(--r-sm);box-shadow:inset 0 1px 2px #000}
 .pcard .bar i{display:block;height:100%}
