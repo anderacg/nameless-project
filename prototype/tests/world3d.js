@@ -3,7 +3,8 @@
 // map with all features available?"): off unless the page asks for it (?view=3d), and then the map drawn as ever; the tape that takes
 // a map entry's drawing down (Tape: its box about its foot, its calls drawn again onto a sheet, a call put in a call's place kept off
 // the sheet); a building's faces coloured as its picture paints them (PX.faceTexel); a building's entry naming its lot; a mark over
-// a head stood over its man (layUp); a fight off the map by its field's parts (Field3D); a cut corner one model for its strips.
+// a head stood over its man (layUp); a fight off the map by its field's parts (Field3D); a cut corner one model for its strips; a
+// broken one its own; a cave's rock stood up; rings on the walls; the pace (Pace3D: steps down when frames are slow).
 Kit.suite(({ok,info})=>{const t=T,P=t.P;
  Kit.begin('soldier',1);Kit.clear();Kit.world();
  const W=t.World3D;
@@ -65,6 +66,31 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    const all=[...o.bands.values()].reduce((s,L)=>s+L.length,0),[q0,L0]=[...o.bands][0],up=t.Walls3D.up(o.bands,q0);
    ok(o.bands.size===nb&&all===st.length&&st.every(q=>q.mod.R===q0.mod.R||q.mod.band!==q0.mod.band),hold+': '+nb+' cut corners, each one model for its '+all+' strips');
    ok(up===Math.round(L0.reduce((s,p)=>s+p.up,0)/L0.length),'laid at its strips\' mean lift ('+up+')')}}
+ // a cut corner with a part fallen (DefenceArt strips' own): a model of its own for its band, not shared with a whole one of its look
+ {const th=window.THREE,calls=[],own1=()=>true,own2=()=>false,b1={},b2={},b3={},S=(R,band,own,up)=>({x:0,y:0,up,mod:{R,dx:0,dy:0,band,own}});
+  const A=[S('r',b1,own1,2),S('r',b1,own1,4),S('r',b2,null,0),S('r',b3,own2,0),S('p',null,undefined,0)];if(!th)window.THREE={Matrix4:function(){}};
+  try{t.Walls3D.prototype.make.call({mod:(R,a,o)=>{calls.push([R,a,o]);return null},V:{}},A)}finally{if(!th)delete window.THREE}
+  ok(calls.length===4&&calls[0][2]===own1&&calls[0][1]&&!calls[1][2]&&calls[2][2]===own2&&calls[3][0]==='p'&&!calls[3][1],'a broken corner its own model, each by its band; whole corners and pieces by their look ('+calls.map(c=>c[0]+(c[1]?'/':'')+(c[2]?'*':'')).join(',')+')')}
+ // a cave's rock stood up (Field3D relief): its face's height where InteriorLayout says rock, the picture's row its face higher there
+ {const th=window.THREE,got={};window.THREE={BufferGeometry:function(){this.a={};this.setAttribute=(k,v)=>{this.a[k]=v};this.setIndex=i=>{this.i=i};this.computeBoundingSphere=()=>{};this.dispose=()=>{}},
+   BufferAttribute:function(a,n){this.array=a;this.itemSize=n},Mesh:function(g,m){this.geometry=g;this.material=m}};
+  const me={scene:{add:m=>{got.m=m},remove:m=>{got.gone=m}},ground:{visible:true,material:'M'}},F=t.INTERIOR.face,s=t.WORLD3D.caveStep,BW=window.eval('BW'),BH=window.eval('BH');
+  try{t.Field3D.prototype.relief.call(me,{d:(x,y)=>x<40?1:0});const g=got.m.geometry,P=g.a.position.array,U=g.a.uv.array,nx=Math.ceil(BW/s)+1,k=nx*5+2,j=nx*5+20;
+   ok(!me.ground.visible&&got.m.material==='M'&&Math.abs(P[k*3+1]-F/t.C3)<1e-6&&P[j*3+1]===0&&P[k*3+2]===2*5*s,'rock stood its face high ('+F+' px), the floor flat, on the field\'s own ground picture');
+   ok(Math.abs(U[k*2+1]-(1-Math.max(0,5*s-F)/BH))<1e-6&&Math.abs(U[j*2+1]-(1-5*s/BH))<1e-6&&g.i.length===(nx-1)*(Math.ceil(BH/s))*6,'its top shows the picture\'s row its face up, so seen from the south it is the 2D cave');
+   t.Field3D.prototype.relief.call(me,null);ok(me.ground.visible&&!me.rock&&got.gone===got.m,'no cave: the rock taken away, the flat ground back')}
+  finally{if(th)window.THREE=th;else delete window.THREE}}
+ // rings on the walls (battlehud.js drawSelection): those up on a wall stood their height over their foot; 'flat' and 'up' each its own
+ {const B0=window.eval('B'),sv={layUp:window.layUp},hs=[],us=[{x:10,y:20,s:{},grp:'g',hp:1},{x:30,y:40,s:{},lifted:true,z:6,grp:'g',hp:1}];
+  window.__b={sel:'g',hov:null,groups:{g:{player:true}},units:us};window.eval('B=window.__b');window.layUp=(h,fn)=>{hs.push(h)};
+  try{const run=o=>{hs.length=0;t.drawSelection(o);return hs.join(',')};ok(run('flat')==='0,0'&&run('up')==='6,6'&&run()==='0,0,6,6','a ring under each: on the ground flat (0), on the wall stood 6 over his foot ('+run()+')')}
+  finally{Object.assign(window,sv);window.__b=B0;window.eval('B=window.__b');delete window.__b}}
+ // the pace (Pace3D): frames long over its budget for its hold, a step down (shadows, the canvas's px, how often the flat sheet is drawn);
+ // none in its first grace ms, nor when frames are quick
+ {const P=t.WORLD3D.pace,run=ms=>{const pc=new t.Pace3D();for(let n=1000;n<1000+P.grace+P.hold*(P.steps.length+2)*ms/40;n+=ms)pc.tick(n);return pc},q=run(16),sl=run(100),g=new t.Pace3D();
+  for(let n=1000;n<1000+P.grace;n+=100)g.tick(n);
+  ok(q.lv===0&&g.lv===0&&sl.lv===P.steps.length,'quick frames none, slow ones every step ('+sl.lv+'), none in the grace');
+  ok(q.get('scale')===1&&q.get('shadows')===true&&sl.get('scale')===.5&&sl.get('shadows')===false&&sl.get('life')===120,'its settings at each: '+['life','scale','shadows'].map(k=>k+' '+sl.get(k)).join(', '))}
  W.set(false);ok(W.state==='off'&&!t.WORLD3D.on,'turned off: the 2D map ('+W.state+')');
  info('small world: '+JSON.stringify(t.WORLD3D.small));
 });
