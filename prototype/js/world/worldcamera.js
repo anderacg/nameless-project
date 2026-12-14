@@ -68,16 +68,18 @@ class WorldCamera{
   rest(){const Z=MAPZOOM;if(!this.free&&!this.moving()&&!Z.out&&this.k===1)return;
     Object.assign(this,{free:false,homing:false,held:false,glide:null,pin:null,wheelAt:0,back:null});if(Z.out){Z.out=0;fitScreen()}this.s=VS;this.css(1);this.button()}
   // ---- where it looks
-  /* the view's corner this frame. Following: after your band (or who speaks: DialogueBox.camAt), eased (render.js camFollow), kept
+  /* the view's corner this frame. Following: after your band (or who speaks: DialogueBox.camAt) where it is drawn, up by its land's
+     lift (worldterrain.js liftAt; the owner, 2026-12-14, "check pathfindings and camera on those hills and mountains": on a 50 px
+     rise you stood at the screen's top edge; up: that lift this frame), eased (render.js camFollow), kept
      on the map. Free: its middle where it was put; going home, on its way back to you, the follower's again once it is near */
-  place(){const C=G.cam,W=MW*TILE,H=MH*TILE,T=DialogueBox.camAt(P.x,P.y)||P,now=performance.now()/1000,dt=Math.min(.1,Math.max(0,now-this.pt));this.pt=now;
+  place(){const C=G.cam,W=MW*TILE,H=MH*TILE,T=DialogueBox.camAt(P.x,P.y)||P,Tx=T.x,Ty=T.y-(this.up=typeof liftAt==='function'&&liftAt(Tx,T.y)||0),now=performance.now()/1000,dt=Math.min(.1,Math.max(0,now-this.pt));this.pt=now;
     if(this.free&&!this.live())this.free=false;
     if(this.free&&!this.homing&&!this.held&&!this.pin&&!this.glide?.to&&this.band()==='street'&&(P.tx!=null||G.chase))this.homing=true;// (in the street it follows you again as soon as you walk)
-    if(this.free&&this.homing){const F=CAM_FOLLOW,SZ=STRATEGIC_ZOOM,tx=clamp(T.x,VW/2,W-VW/2),ty=clamp(T.y,VH/2,H-VH/2),dx=tx-this.cx,dy=ty-this.cy,d=Math.max(Math.abs(dx),Math.abs(dy));
+    if(this.free&&this.homing){const F=CAM_FOLLOW,SZ=STRATEGIC_ZOOM,tx=clamp(Tx,VW/2,W-VW/2),ty=clamp(Ty,VH/2,H-VH/2),dx=tx-this.cx,dy=ty-this.cy,d=Math.max(Math.abs(dx),Math.abs(dy));
       if(d>SZ.leap*Math.max(VW,VH)){this.cx=tx;this.cy=ty}else{const k=1-Math.exp(-dt/SZ.home);this.cx+=dx*k;this.cy+=dy*k}
       if(Math.max(Math.abs(tx-this.cx),Math.abs(ty-this.cy))<F.snap/2){F.x=this.cx;F.y=this.cy;F.t=now;this.free=this.homing=false}}
     if(this.free){this.keepIn();C.x=snapV(this.cx-VW/2);C.y=snapV(this.cy-VH/2);return C}
-    const F=camFollow(T.x,T.y);C.x=snapV(clamp(F.x-VW/2,0,W-VW));C.y=snapV(clamp(F.y-VH/2,0,H-VH));return C}
+    const F=camFollow(Tx,Ty);C.x=snapV(clamp(F.x-VW/2,0,W-VW));C.y=snapV(clamp(F.y-VH/2,0,H-VH));return C}
   // (its middle kept where the screen stays on the map: half the screen from each side, game px; a map smaller than the screen, afar,
   //  in the screen's middle)
   keepIn(){const W=MW*TILE,H=MH*TILE,a=this.afar,hw=(a?cv.width/this.s:VW)/2,hh=(a?cv.height/this.s:VH)/2;this.cx=W>2*hw?clamp(this.cx,hw,W-hw):W/2;this.cy=H>2*hh?clamp(this.cy,hh,H-hh):H/2}

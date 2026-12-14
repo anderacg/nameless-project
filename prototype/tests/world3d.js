@@ -247,8 +247,8 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     p.seen=false;rows(0);
     ok(inside&&edge&&out&&!p.props.visible&&!p.mesh.visible,'offscreen and inactive props hidden, overlapping canopy kept');
     g.dispose()}
-   {const view={scene:new T3.Scene(),tex:()=>new T3.Texture(),standMat:()=>new T3.MeshBasicMaterial()},sheet=new t.Sheet3D(view,'test');
-    const add=(x,fade)=>sheet.add({x,y:15,box:[-2,-3,4,1],fade,ops:[],sig:String(x)});
+   {const view={scene:new T3.Scene(),tex:()=>new T3.Texture(),standMat:()=>new T3.MeshBasicMaterial()},sheet=new t.Sheet3D(view,'test',{xray:true});
+    const add=(x,fade)=>sheet.add({x,own:x===1,y:15,box:[-2,-3,4,1],fade,ops:[],sig:String(x)});
     add(1,.3);sheet.end();const m=sheet.mesh,g=m.geometry,idx=g.index,attr=g.attributes.position;
     add(2,.7);sheet.end();
     ok(g===m.geometry&&attr===g.attributes.position&&idx===g.index&&g.attributes.anchor.array[0]===2&&Math.abs(g.attributes.fade.array[0]-.7)<1e-6,'a moving figure reuses the same buffers and updates its anchor and fade');
@@ -256,6 +256,12 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     const grown=m.geometry,more=grown!==g&&grown.drawRange.count===n*6&&grown.attributes.anchor.array[(n-1)*12]===n-1;
     sheet.end();const empty=!m.visible&&grown.drawRange.count===0;add(3,1);sheet.end();
     ok(more&&empty&&m.visible&&m.geometry===grown&&grown.drawRange.count===6,'sheet grows, hides empty frames and draws only active sprites');
+    const xray=sheet.xray.mesh;
+    add(1,1);add(2,1);sheet.end();
+    const own=xray.visible&&xray.geometry.drawRange.count===6&&xray.renderOrder>m.renderOrder;
+    add(2,1);sheet.end();
+    ok(own&&!xray.visible&&sheet.xray.mesh===xray,'only party members enter the hidden pass and the mesh is reused');
+    xray.geometry.dispose();xray.material.dispose();
     grown.dispose();m.material.dispose();sheet.tex.dispose()}
    // The round elven hall has a level rim at every turn. Its anchor stays on the same map point.
    const hall=t.PX.buildingModel({type:'elfhall',people:'elf',culture:'sylvan',seed:1,yaw:0,env:'grass',detail:2});
@@ -292,7 +298,11 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    ng.fillStyle='#0f0';ng.fillRect(0,127,w,1);nd.fill(139,127*w);
    const seam=t.Ground3D.laid({cv,dep}, {cv:north,dep:nd},0,128,w,h);
    ok(seam.shown[(seam.N-1)*w]===12&&seam.pic.getContext('2d').getImageData(0,seam.N-1,1,1).data[1]===255,'a short final chunk reads the last colour and height row of its taller neighbour');
-   const f=u=>Array.from(L.fill.slice(u*4,u*4+4)).join();ok(L.fw===4&&L.fh===3&&f(1)==='255,0,0,255'&&f(3)==='255,0,0,255'&&f(7)==='255,0,0,255','hidden land behind the ridge filled from the nearest shown ('+f(3)+'), not the ridge\'s blue')}
+   const f=u=>Array.from(L.fill.slice(u*4,u*4+4)).join();ok(L.fw===4&&L.fh===3&&f(1)==='255,0,0,255'&&f(3)==='255,0,0,255'&&f(7)==='255,0,0,255','hidden land behind the ridge filled from the nearest shown ('+f(3)+'), not the ridge\'s blue');
+   // a tap on raised land: the ground it stands on, as the 2D map's tap gives it (liftGround), not the point 20 px north where it is drawn
+   V.yaw=.4;V.pitch=.6;V.aim(C,1000,800,(x,y)=>y,1,200,100);const sc3=new T3.Scene(),rm=new T3.Mesh(t.relief(900,700,200,200,4,()=>20),new T3.MeshBasicMaterial());rm.userData.ground=true;sc3.add(rm);sc3.updateMatrixWorld(true);
+   const V2=Object.create(t.View3D.prototype);V2.cam=C;V2.scene=sc3;const at=V2.at({x:t.VW/2,y:t.VH/2}),rr=new T3.Raycaster();rr.setFromCamera(new T3.Vector2(0,0),C);const hh=rr.intersectObject(rm,false)[0];
+   ok(hh&&Math.abs(at.y-hh.point.z/2)<1e-6&&Math.abs(at.x-hh.point.x)<1e-6,'a tap on land 20 px up: its own ground ('+at.x.toFixed(1)+', '+at.y.toFixed(1)+'), not where it is drawn ('+(hh?(hh.point.z/2-20).toFixed(1):'-')+')')}
   finally{if(!th)delete window.THREE}}
  W.set(false);ok(W.state==='off'&&!t.WORLD3D.on,'turned off: the 2D map ('+W.state+')');
  info('small world: '+JSON.stringify(t.WORLD3D.small));

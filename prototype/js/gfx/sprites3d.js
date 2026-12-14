@@ -100,8 +100,8 @@ class Cards3D{
     if(this.sheet)this.fade=attr('fade',1,this.fade);
     if(this.mesh){this.mesh.geometry.dispose();this.mesh.geometry=geo}
     else{
-      const V=this.V,o=this.sheet,mat=V.standMat(this.tex,o?.U,o?.light,!!o);
-      this.mesh=new T.Mesh(geo,mat);this.mesh.frustumCulled=false;this.mesh.renderOrder=o?2:1;
+      const V=this.V,o=this.sheet,mat=V.standMat(this.tex,o?.U,o?.light,!!o,!!o?.overlay);
+      this.mesh=new T.Mesh(geo,mat);this.mesh.frustumCulled=false;this.mesh.renderOrder=o?.overlay?3:o?2:1;
       (o?.scene||V.scene).add(this.mesh)
     }
     this.cap=cap
@@ -126,6 +126,8 @@ class Sheet3D extends Cards3D{
   constructor(V,name,o={}){
     const c=mkcv(WORLD3D.sheet,256);
     super(V,V.tex(c),o);
+    // Hidden party members use the same atlas and their own reusable depth pass.
+    if(o.xray)this.xray=new Cards3D(V,this.tex,{...o,overlay:true});
     this.name=name;this.K=o.K||WORLD3D.fine;this.cv=c;this.g=c.getContext('2d');this.items=[];this.sig=''
   }
   add(it){this.items.push(it)}
@@ -137,14 +139,18 @@ class Sheet3D extends Cards3D{
       for(const it of its){if(it.sy==null||it.sy+it.sh>H)continue;g.save();g.beginPath();g.rect(it.sx,it.sy,it.sw,it.sh);g.clip();
         try{Tape.play(g,it.ops,it.sx+1-it.box[0]*K,it.sy+1-it.box[1]*K,K)}catch(e){}g.restore();g.imageSmoothingEnabled=false}
       this.tex.needsUpdate=true}
-    this.begin();
+    this.begin();this.xray?.begin();
     if(its.length>this.cap)this.room(its.length);
     for(let i=0;i<its.length;i++){
       const it=its[i];if(it.sy==null||it.sy+it.sh>H)continue;
-      const [x0,y0,x1,y1]=it.box,u=it.sx+1,v=it.sy+1;
-      this.put(it.x,it.lift||0,2*it.y,x0,x1,-y1,-y0,u/W,(u+(x1-x0)*K)/W,1-(v+(y1-y0)*K)/H,1-v/H,i*.02,it.fade??1)
+      this.quad(this,it,i,W,H);
+      if(it.own&&this.xray)this.quad(this.xray,it,this.xray.q,W,H)
     }
-    its.length=0;super.end()
+    its.length=0;super.end();this.xray?.end()
+  }
+  quad(cards,it,i,W,H){
+    const [x0,y0,x1,y1]=it.box,u=it.sx+1,v=it.sy+1,K=this.K;
+    cards.put(it.x,it.lift||0,2*it.y,x0,x1,-y1,-y0,u/W,(u+(x1-x0)*K)/W,1-(v+(y1-y0)*K)/H,1-v/H,i*.02,it.fade??1)
   }
 }
 
