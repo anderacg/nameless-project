@@ -28,7 +28,8 @@ const WORLD_VIEW={fine:2,build:.5,house:1,sites:{shrine:2},zoom:2,phoneZoom:1.5,
    redraw: ms between two sharp drawings while the zoom moves in (the picture between them stretched; out, it is drawn at once).
    wheel: a trackpad's pinch, the scale's doubling a unit of the wheel; rest: ms after its last move it settles.
    draws: what a band leaves out, a name the last band it is drawn in (WorldCamera#shows): the small life that says nothing from
-     afar (tracks: footprints; folk: a holding's people; watch: the men on the walls; life: birds, fish, critters).
+     afar (tracks: footprints; folk: a holding's people; watch: the men on the walls; life: birds, fish, critters). The people
+     stay in the march (the owner, 2026-12-14: "Townfolks or some figures gone after zoomout a bit"): a town emptied a step out.
    keep: the modes that leave the camera where you put it (the map, and your own windows over it); any other (a town, a fight, a
      talk) needs you, and it is home at once.
    fade: the painted land is still drawn, shrunk on the paper and fading, from far down to far x fade; gap: a realm stop is at
@@ -51,7 +52,7 @@ const WORLD_VIEW={fine:2,build:.5,house:1,sites:{shrine:2},zoom:2,phoneZoom:1.5,
      count, CSS px, fill, halo).
    force: a test's: in the tests' fixed view too */
 const STRATEGIC_ZOOM={on:true,force:false,area:{phone:100e3,desk:600e3},glide:220,settle:160,home:.12,leap:3,redraw:140,wheel:.01,rest:180,
-  bands:['street','march','country','realm'],draws:{tracks:'street',folk:'street',watch:'street',life:'street'},
+  bands:['street','march','country','realm'],draws:{tracks:'street',folk:'march',watch:'march',life:'street'},
   realm:true,fade:.8,gap:1.2,survey:350,tap:18,
   paper:{table:'#17110b',shade:['rgba(0,0,0,.5)',3,5],edge:['#3b2612',2],remake:1500,rough:.15,soft:2.5,
     name:{px:11,big:12,ink:'#3b2612',halo:'#ead8ae',unk:'#6e5a40'},cross:[2,5,{bridge:'#e6d4a8',ford:'#c9b27c',ferry:'#7a4e2a'}],prov:{bg:'rgba(58,38,18,.78)',col:['#ecdcb4','#e8d27a','#f0a050','#ff7a6a'],lock:'#e8b94a'},

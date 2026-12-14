@@ -35,7 +35,8 @@ Kit.suite(({ok})=>{
   pass(SZ.glide/2);const k=C.k,vs=t.VS,tr=cv.style.transform;pass(SZ.glide);
   ok(vs===s0-1&&k>1&&k<s0/(s0-1)+1e-6&&/^scale\(/.test(tr),'half way the map is already drawn at the stop ahead ('+vs+'), stretched '+k.toFixed(3)+' times to the scale asked');
   ok(t.VS===s0-1&&C.s===s0-1&&!C.glide&&cv.style.transform===''&&Z.out===s0-1&&Z.z===0&&localStorage.getItem('ashmark.mapzoom')==='0','at its end it stands on the stop, sharp, nothing stretched; the march is not stored as the map\'s zoom');
-  ok(b0==='street'&&folk0&&C.band()==='march'&&!C.shows('folk')&&!C.shows('tracks')&&!C.shows('watch')&&!C.shows('life')&&C.shows('parties'),'the march leaves out the small life: folk, the wall watch, footprints, birds and fish; all else is drawn');
+  // (the owner, 2026-12-14: "Townfolks or some figures gone after zoomout a bit": the folk and the wall watch stay in the march)
+  ok(b0==='street'&&folk0&&C.band()==='march'&&C.shows('folk')&&C.shows('watch')&&!C.shows('tracks')&&!C.shows('life')&&C.shows('parties'),'the march leaves out the small life, footprints, birds and fish; its people stay (the folk, the wall watch) with all else');
   ok(C.free&&near(mid().x,m0.x,1)&&near(mid().y,m0.y,1),'from the march out the view stays where it is put: its middle where it was');
   P.tx=P.x+60;P.ty=P.y;pass(200);ok(C.free&&near(mid().x,m0.x,1),'you walk and the view stays');P.tx=null;
   ok(!home.hidden,'Back to me is shown')}

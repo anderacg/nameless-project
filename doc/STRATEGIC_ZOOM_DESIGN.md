@@ -125,7 +125,7 @@ Each step can ship alone.
 - **The glide:** `glideTo`, `settle`: 220 ms a step, 160 ms from where a pinch is let go.
 - **Where it looks:** `place`. Following (`render.js` `camFollow`) until a drag (`pan`) or a zoom past the street lets it loose (`free`, its middle `cx`, `cy`). In the street it goes home as soon as you walk; `home` (Back to me, Esc) from anywhere; `rest` at once when the mode is not one of `STRATEGIC_ZOOM.keep`.
 - **A click's place:** `at` reads through the stretched canvas (`input.js` `toCanvas` already measures the canvas as it is shown), so every click, tip and ring needs no change.
-- **Left out in the march** (`STRATEGIC_ZOOM.draws`): footprints, folk, the wall watch, birds, fish and critters. They are left out at the stop, not faded: between two stops the picture is a stretched one anyway.
+- **Left out in the march** (`STRATEGIC_ZOOM.draws`): footprints, birds, fish and critters. They are left out at the stop, not faded: between two stops the picture is a stretched one anyway. The folk and the wall watch were left out too until 2026-12-14 (the owner: "Townfolks or some figures gone after zoomout a bit"): a town emptied one step out. They are few (a town's folk 28 at most, only round you), so they stay.
 - **Not as designed:** the grass still sways in the march (it is one buffer with the grass itself). The minimap stays (the realm step hides it).
 - **Cost** on this server, a phone-sized view, not slowed: 5.1 ms a frame in the street, 12.8 ms at the march's far stop.
 - **Tests:** `tests/strategiczoom.js` (the fixed view forced: `STRATEGIC_ZOOM.force`).
