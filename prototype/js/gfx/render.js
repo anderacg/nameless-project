@@ -854,20 +854,19 @@ function drawLayer(L){if(!L)return;if(!L.drawView){drawInView(L);return}const v=
 // (what an arcing missile is, for its look: a spider's web (a.web), a sling's stone or a thrown javelin by its shooter's weapon;
 // else an arrow. Read when drawn, so a shot's own state is as it was)
 const missileOf=a=>{if(a.web)return 'web';const w=(a.by&&PEOPLE_LOOK[a.by.type]||{}).weapon;return w==='sling'?'stone':w==='javelin'?'javelin':'arrow'};
-function drawBattle(){
-  warmStep();FIGURES.frame();// (sprites made ahead before they are needed: sprites.js; the finished figures' frame: figures.js)
-  // the camera (camera.js): the field drawn at its zoom and pan, its corner on a whole canvas px (V.k of them a view px: core.js
-  // bview), the HUD over it at the screen's scale
-  if(B.cam)camTick();const Cz=B.cam?B.cam.z:1,V=bview();
-  // (deploying, the battle's clock stands: who sees whom is reckoned on the real one as your men are placed, terrain.js)
-  if(sightOn()&&B.deploy){const n=performance.now(),S=B.sight;if(!S||!(n-(S.rt||0)<250)){sightStep(true);B.sight.rt=n}}ctx.fillStyle='#07090e';ctx.fillRect(0,0,V.w,V.h);if(B.world)B.world.base();const scrT=ctx.getTransform(),g3=B.world&&typeof World3D!=='undefined'&&World3D.live()?World3D.lay():null;try{ctx.save();if(B.cam){ctx.scale(Cz,Cz);const q=B.world?VS:V.k;ctx.translate(-Math.round(B.cam.x*Cz*q)/(Cz*q),-Math.round(B.cam.y*Cz*q)/(Cz*q))}
-  // (a field with terrain: its own ground, painted over the arena at the start and kept by tiles (engine/ground.js PX.BattleGround);
-  // without, the arena by its own tiles (worldart.js paintArena); units, as ever, over it)
-  if(B.world){B.world.draw();B.world.clipSight()}else drawLayer(B.terrain?B.ground||(B.ground=runGen(PX.battleGroundSteps({...B.terrain,climate:B.env.c,base:B.arena}))):B.arena.ground||B.arena);
+// (a field with terrain: its own ground, painted over the arena at the start and kept by tiles (engine/ground.js PX.BattleGround);
+// without, the arena by its own tiles (worldart.js paintArena); units, as ever, over it)
+const fieldGroundLayer=()=>B.terrain?B.ground||(B.ground=runGen(PX.battleGroundSteps({...B.terrain,climate:B.env.c,base:B.arena}))):B.arena.ground||B.arena;
+function fieldBase(){drawLayer(fieldGroundLayer())}
+// (the field's edges in sight: battle.js fieldTop)
+function fieldEdges(){const t=fieldTop()-FIELD_EDGE.body+6,b=fieldBot()+4;ctx.fillStyle='rgba(8,10,16,.35)';if(t>0)ctx.fillRect(0,0,BW,t);if(b<BH)ctx.fillRect(0,b,BW,BH-b);ctx.fillStyle='rgba(232,224,200,.18)';if(t>0)ctx.fillRect(0,t,BW,1);if(b<BH)ctx.fillRect(0,b,BW,1)}
+// what lies flat on the field, over its ground and under everyone standing (the 3D view's sheet of it: world3d.js Field3D, whose
+// ground has its edges already)
+function fieldFlat(edges){
   // (a river moves: glints and current over its water, engine/ground.js PX.battleWater, on the ground's own clock (real time, still
   // while paused); still water for those who ask for less motion (vfx.js reducedMotion))
   if(!B.world&&B.terrain&&B.ground.water){const gw=B.ground,now=performance.now();if(!B.paused&&gw.wl)gw.wt=(gw.wt||0)+Math.min(.1,(now-gw.wl)/1000);gw.wl=now;
-    if(!reducedMotion()){const v=camView();PX.battleWater(ctx,gw,gw.wt||0,[v.x,v.y,v.x+v.w,v.y+v.h])}}if(!B.world){const t=fieldTop()-FIELD_EDGE.body+6,b=fieldBot()+4;ctx.fillStyle='rgba(8,10,16,.35)';if(t>0)ctx.fillRect(0,0,BW,t);if(b<BH)ctx.fillRect(0,b,BW,BH-b);ctx.fillStyle='rgba(232,224,200,.18)';if(t>0)ctx.fillRect(0,t,BW,1);if(b<BH)ctx.fillRect(0,b,BW,1)}// (the field's edges in sight: battle.js fieldTop)
+    if(!reducedMotion()){const v=camView();PX.battleWater(ctx,gw,gw.wt||0,[v.x,v.y,v.x+v.w,v.y+v.h])}}if(edges&&!B.world)fieldEdges();// (the field's edges in sight)
   if(!B.world){if(!B.deploy)drawExit();drawDeploy();}// (the withdrawal edge: morale.js; the deployment zone: deploy.js)
   drawCorpses();vfxGround();stateGround();heroFxGround();skillFxGround();bossFxGround();// (the fallen and their blood; dust, shockwaves: vfx.js)
   {const l=!B.world&&B.terrain&&B.ground?lodStep():0;TREE_A=1-l;if(l>0){if(l<1)ctx.globalAlpha=l;drawLayer(PX.battleCanopy(B.ground));ctx.globalAlpha=1}}// (a big wood zoomed out: its canopy layer, LOD)
@@ -886,15 +885,25 @@ function drawBattle(){
     ctx.beginPath();ctx.ellipse(x,y,r,r*.5,0,0,7);ctx.stroke();ctx.beginPath();
     for(const side of [-1,1]){ctx.moveTo(x+side*(r+4),y-4);ctx.lineTo(x+side*(r+1),y);ctx.lineTo(x+side*(r+4),y+4)}ctx.stroke();
     if(!m.foe){ctx.beginPath();ctx.moveTo(x,y-4);ctx.lineTo(x+3,y);ctx.lineTo(x,y+4);ctx.lineTo(x-3,y);ctx.closePath();ctx.fill()}ctx.restore()}
+  obstacleGround()}// (the obstacles' ground: sprites.js)
+function drawBattle(){
+  warmStep();FIGURES.frame();// (sprites made ahead before they are needed: sprites.js; the finished figures' frame: figures.js)
+  // the camera (camera.js): the field drawn at its zoom and pan, its corner on a whole canvas px (V.k of them a view px: core.js
+  // bview), the HUD over it at the screen's scale
+  if(B.cam)camTick();const Cz=B.cam?B.cam.z:1,V=bview();
+  // (deploying, the battle's clock stands: who sees whom is reckoned on the real one as your men are placed, terrain.js)
+  if(sightOn()&&B.deploy){const n=performance.now(),S=B.sight;if(!S||!(n-(S.rt||0)<250)){sightStep(true);B.sight.rt=n}}ctx.fillStyle='#07090e';ctx.fillRect(0,0,V.w,V.h);if(B.world)B.world.base();const scrT=ctx.getTransform(),w3=typeof World3D!=='undefined',f3=w3&&!B.world&&World3D.field(V,Cz),g3=B.world&&w3&&World3D.live()?World3D.lay():f3?World3D.lay(f3):null;try{ctx.save();if(B.cam){ctx.scale(Cz,Cz);const q=B.world?VS:V.k;ctx.translate(-Math.round(B.cam.x*Cz*q)/(Cz*q),-Math.round(B.cam.y*Cz*q)/(Cz*q))}
+  // (the field's ground, or the map's under a fight on it, and what lies flat on it; in the 3D view (world3d.js Field3D) all of it
+  //  and those who stand on it are there already)
+  if(!f3){if(B.world){B.world.draw();B.world.clipSight()}else fieldBase();fieldFlat(true);
   // (obstacles: their ground, then each in the depth order: sprites.js; on the world map (a world battle) each with the trees in front of
   // it drawn back over it, as the map's own figures are, those over your men faded: depth.js worldOverdraw; the owner, 2026-10-31:
   // "the forest seems not to cover units")
-  obstacleGround();
   // (the overdraw reckons in the map scene's pixels, on the camera's whole pixels as drawWorld keeps the scene (a fraction there
   //  left every pixel of the cover's mask off its grid: no tree drawn over anyone): under that transform, each drawn under the field's own;
   //  in the 3D view (world3d.js) they stand in it with the map's own, fightEnts)
   if(B.world){if(!g3){const T=ctx.getTransform(),w=B.world,k=T.a*w.scale,cam={x:Math.floor(G.cam.x),y:Math.floor(G.cam.y)};ctx.save();ctx.setTransform(k,0,0,k,T.e+k*(cam.x-w.x0),T.f+k*(cam.y-w.y0));
-    try{worldOverdraw(fightEnts(T),cam)}finally{ctx.restore()}}}else battleEnts().forEach(drawFieldEnt)
+    try{worldOverdraw(fightEnts(T),cam)}finally{ctx.restore()}}}else battleEnts().forEach(drawFieldEnt)}
   // (each missile and its shadow up by the lift of the ground under it, as the men it flies between: vfx.js fieldLift)
   for(const a of B.arrows){const Lf=fieldLift(a.x,a.y);if(a.arc){const z=Math.max(0,a.z),ang=Math.atan2(a.vy-a.vz,a.vx),sc=Math.min(1,z/50),kind=missileOf(a);
       ctx.fillStyle='rgba(0,0,0,'+(.35-sc*.2).toFixed(2)+')';const k=B.world?WORLD_BATTLE.sprite:1;ctx.fillRect(Math.round(a.x-2*k),Math.round(a.y-Lf),4*k,k);
@@ -910,8 +919,8 @@ function drawBattle(){
   ambientBattle();// (birds out of the trees as it begins, crows over the field once it is over: ambient.js)
   // (the field's weather (gfx/weather.js), at the screen's scale, under the fog of war, as on the map; a battle on the map, whose
   // fog is the map's, drawn under the field (worldbattle.js base), has it over the field instead, below)
-  if(!B.world){ctx.save();ctx.setTransform(scrT);ctx.scale(V.w/VW,V.h/VH);WeatherArt.draw(B.env&&B.env.w,VW,VH);ctx.restore()}
-  if(!B.world)fogDraw();// (the fog of war over the field outside your side's sight: battlefog.js)
+  if(!B.world&&!f3){ctx.save();ctx.setTransform(scrT);ctx.scale(V.w/VW,V.h/VH);WeatherArt.draw(B.env&&B.env.w,VW,VH);ctx.restore()}
+  if(!B.world&&!f3)fogDraw();// (in 3D, the field's veil)// (the fog of war over the field outside your side's sight: battlefog.js)
   const h=B.hero;
   // No persistent short aim arc; selected shooters already have the shared range fan.
   if(h&&h.hp>0&&B.blocking){ctx.strokeStyle='#9fc0ff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(h.x,h.y-6-fieldLift(h.x,h.y),13,B.aim-.9,B.aim+.9);ctx.stroke()}
@@ -928,7 +937,8 @@ function drawBattle(){
   IndividualHealth.battle();if(B.world)WorldFlags.draw(G.cam);
   battleTargetFeedback.drawTarget();
   drawFogGhosts();drawUnitIcons();drawGroupHealth();namePlates();// (the fog's ghosts, where enemy groups were last seen; each group's type, health, morale and weaknesses, over it, the same size at any zoom: ui/moraleicons.js; its health of what it began with, a bar standing by it: battlehud.js; the leaders' name plates over those: sprites.js)
-  }finally{if(g3)World3D.unlay(g3)}// (a fight on the map in 3D: the field's drawing put where its points are, world3d.js)
+  }finally{if(g3)World3D.unlay(g3)}// (a fight in 3D: the field's drawing put where its points are, world3d.js)
+  if(f3){ctx.save();ctx.setTransform(scrT);ctx.scale(V.w/VW,V.h/VH);WeatherArt.draw(B.env&&B.env.w,VW,VH);ctx.restore()}// (its weather over it, in the screen's place)
   // the HUD at the screen's scale over the zoomed-out field
   ctx.save();ctx.scale(V.w/VW,V.h/VH);
   if(B.world)WeatherArt.drawMap();// (a battle on the map: its weather over the field, under the HUD)

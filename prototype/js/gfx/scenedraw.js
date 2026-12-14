@@ -317,8 +317,9 @@ class DefenceArt{
       yield;const up=(u,v)=>{const i=MapPlan.cell(d,u,v,W);return i>=0&&!!L.ring[i]&&!skip.has(i)},stands=(u,v)=>u+v>=d.c-2?up(u,v):up(u+1,v)||up(u,v+1);let whole=true;for(let v=-1;v<d.c;v++)for(const u of [d.c-1-v,d.c-2-v])if(u>=-1&&u<d.c&&!up(u,v))whole=false;
       const loc=(px,ys)=>[d.sx>0?px:-1-px,d.sy>0?ys:-1-ys],own=(px,ys,z)=>{const [u,v]=loc(px,ys);return u>=-2*T&&v>=-2*T&&u<c&&v<c&&stands(Math.floor(u/T),Math.floor(v/T))&&!ocs.some(o=>DefenceArt.inOcta(o,d.x*T+px,d.y*T+ys,1))&&!tws.some(q=>q.solid(d.x*T+px,d.y*T+ys,z))},make=()=>DefenceArt.strips(R,sw,own,
         (px,ys,z)=>{if(z<=r.z-SETTLE_ART.back)return false;const [u,v]=loc(px,ys);return d.sy>0?!!r.kerb&&u+v>=c-3:u+v<c-2*T+DefenceArt.across(r)+1});
-      if(whole&&!K.has(key))K.set(key,make());this.bands.push({d,own});
-      for(const q of whole?K.get(key):make()){const o={prop:true,img:q.img,px:d.x*T+q.dx,py:d.y*T+q.dy,y:d.y*T+q.foot,strip:d.k+1};this.pieces.push(o);if(q.crest)this.pieces.push({...o,img:q.crest,y:o.y+SETTLE_ART.crest+sw,part:'crest'})}}
+      // (a whole one's strips share its model for the 3D view (gfx/world3d.js Walls3D: laid once, its strips with it): mod.band)
+      if(whole&&!K.has(key))K.set(key,make());this.bands.push({d,own});const band=whole?{}:null;
+      for(const q of whole?K.get(key):make()){const o={prop:true,img:q.img,px:d.x*T+q.dx,py:d.y*T+q.dy,y:d.y*T+q.foot,strip:d.k+1};if(band)o.mod={R,dx:q.dx,dy:q.dy,band};this.pieces.push(o);if(q.crest)this.pieces.push({...o,img:q.crest,y:o.y+SETTLE_ART.crest+sw,part:'crest'})}}
     /* (each tower of eight sides (DefenceArt.octa), by its south side; the dark of its way through behind each doorway toward you,
        under whoever is in it; the holder's standard on its top. And the same cut away at its walk's height, back and front (room
        1, 2: drawn instead of it, room 0, while one of yours stands in it: world/townwalls.js TownWall.ents; never in a holding's streets)) */
@@ -723,7 +724,9 @@ const RingArt=DefenceArt;// (its old name)
    across, drawn that much finer (its detail: true pixels, as the walls' and the trees' are, never doubled ones), its feet on its
    footprint's south edge; kept on it (b.pic at b.px, b.py); a lit doorway by night */
 // (a building read off the map, b.lot: its lot's own model twice as fine, where its tiles are, b.at; burnt if its lot is)
-function sceneBld(g,S,b){let m=null;const cell=(PX.MODEL_SIZES.types[b.type]||{}).cell||32;try{m=b.lot?lotModel(townBy(S.ref),b.lot,2):PX.buildingModel({type:b.type,people:'human',culture:S.cul,seed:(S.seed+b.x+b.y*7)%4,yaw:0,env:S.clim||'grass',snow:S.clim==='frost',detail:Math.max(1,Math.round(b.n/cell))})}catch(e){m=null}
+// (its model, or none: the engine's cache keeps it, so the 3D view asks again for the same one: world3d.js Town3D)
+function sceneBldModel(S,b){const cell=(PX.MODEL_SIZES.types[b.type]||{}).cell||32;try{return b.lot?lotModel(townBy(S.ref),b.lot,2):PX.buildingModel({type:b.type,people:'human',culture:S.cul,seed:(S.seed+b.x+b.y*7)%4,yaw:0,env:S.clim||'grass',snow:S.clim==='frost',detail:Math.max(1,Math.round(b.n/cell))})}catch(e){return null}}
+function sceneBld(g,S,b){const m=sceneBldModel(S,b);
   const n=b.n,X=b.at?b.at[0]:Math.round(b.x*TILE+b.w*TILE/2-n/2),Y=b.at?b.at[1]:(b.y+b.h)*TILE-n;b.px=X;b.py=Y;b.pic=null;if(!m||!m.img)return rect(g,'#6a4a2a',b.x*TILE,b.y*TILE,b.w*TILE,b.h*TILE);
   b.pic=mkc(n,n,q=>{q.imageSmoothingEnabled=false;q.drawImage(m.img,0,0,n,n);if(m.snow&&m.snow.img)q.drawImage(m.snow.img,0,0,n,n)});if(b.lot&&b.lot.st==='ruined')b.pic=charred(b.pic,b.lot.seed);
   g.save();g.imageSmoothingEnabled=false;if(m.ground)g.drawImage(m.ground,X,Y,n,n);if(m.shadow){g.globalAlpha=PX.MODEL_SHADE;g.drawImage(m.shadow,X,Y,n,n)}g.restore();
@@ -757,6 +760,11 @@ function sceneEnt(S,o,race,now){const p=S.p,lp=q=>Math.round(sceneLift(S,q.px+q.
     ctx.save();ctx.translate(Math.round(o.x),Math.round(oy));if((o.dir||1)<0)ctx.scale(-1,1);ctx.drawImage(s,-Math.floor(s.width/2),-s.height+2);ctx.restore();ctx.globalAlpha=1;
     if(o.lord){const bx=Math.round(o.x)-4,by=Math.round(oy)-26+(Math.floor(now/500+o.ph)%2);sceneServiceIcon(ctx,'crown',bx-1,by-1)}
     if(o.role&&!o.guard){const R=SCENE_ROLES[o.role],bx=Math.round(o.x)-4,by=Math.round(oy)-26+(Math.floor(now/500+o.ph)%2);sceneServiceIcon(ctx,R.icon,bx-1,by-1)}}
+// the night over a walked scene's box (x, y, w, h, its picture's px): the dark, and warm light from windows and lamps
+function sceneNight(S,dk,x,y,w,h){if(!(dk>0))return;ctx.fillStyle='rgba(10,14,50,'+(dk*.55).toFixed(3)+')';ctx.fillRect(x,y,w,h);
+  ctx.globalCompositeOperation='lighter';
+  for(const l of S.lights){const c=l.col||'255,190,90',gr=ctx.createRadialGradient(l.x,l.y,0,l.x,l.y,l.r);gr.addColorStop(0,'rgba('+c+','+(dk*.5).toFixed(3)+')');gr.addColorStop(1,'rgba('+c+',0)');ctx.fillStyle=gr;ctx.fillRect(l.x-l.r,l.y-l.r,l.r*2,l.r*2)}
+  ctx.globalCompositeOperation='source-over'}
 function drawScene(){
   const S=G.scene;if(!S)return;const Z=SCENE_ZOOM,c=sceneCv(S),cam=sceneCam(S),p=S.p,now=performance.now(),T0=townBy(S.ref),race=T0.races[0];
   // who is near, and how to talk to them
@@ -770,11 +778,7 @@ function drawScene(){
   for(const o of ents)sceneEnt(S,o,race,now)}
   DRESS.clim=null;
   if(GRID.on)drawGrid(cam.x,cam.y,VW/Z,VH/Z,0,0,1/Z);
-  // night: the dark, and warm light from windows and lamps
-  const dk=darkness();if(dk>0){ctx.fillStyle='rgba(10,14,50,'+(dk*.55).toFixed(3)+')';ctx.fillRect(cam.x,cam.y,VW/Z,VH/Z);
-    ctx.globalCompositeOperation='lighter';
-    for(const l of S.lights){const c=l.col||'255,190,90',gr=ctx.createRadialGradient(l.x,l.y,0,l.x,l.y,l.r);gr.addColorStop(0,'rgba('+c+','+(dk*.5).toFixed(3)+')');gr.addColorStop(1,'rgba('+c+',0)');ctx.fillStyle=gr;ctx.fillRect(l.x-l.r,l.y-l.r,l.r*2,l.r*2)}
-    ctx.globalCompositeOperation='source-over'}
+  if(!t3)sceneNight(S,darkness(),cam.x,cam.y,VW/Z,VH/Z);// (in 3D the town's veil: world3d.js Town3D veil)
   ctx.restore();
   for(const o of S.npcs)if((o.role||o.lord)&&Math.hypot(o.x-p.x,o.y-p.y)<70)txt(nameOf(o),Math.round((o.x-cam.x)*Z),Math.round((o.y-sceneLift(S,o.x,o.y)-cam.y)*Z)-58,o===n?'#ffe08a':'#e4e0cf','center');
   }finally{if(g3)World3D.unlay(g3)}

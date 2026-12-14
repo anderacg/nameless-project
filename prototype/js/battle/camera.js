@@ -23,13 +23,16 @@ function camInit(){B.cam={z:camFar(),fit:true,x:0,y:0,keys:{},lt:0};camClamp()}
 const bcam=()=>B&&B.cam||{z:1,x:0,y:0,keys:{}};
 // device px a field px (sprites placed on them: render.js drawUnit); the field in view (field px), for what is drawn only there
 const camPx=()=>B?.world?VS/B.world.scale:bview().k*bcam().z;
-const camView=()=>{const c=bcam(),V=bview();return{x:c.x,y:c.y,w:V.w/c.z,h:V.h/c.z,z:c.z}};
+// (the 3D view asks for more of the field round the camera, as a turned view sees more of it: world3d.js Field3D; null else)
+let CAM_WIDE=null;
+const camView=()=>{if(CAM_WIDE)return CAM_WIDE;const c=bcam(),V=bview();return{x:c.x,y:c.y,w:V.w/c.z,h:V.h/c.z,z:c.z}};
 // keep the view on the field; a view wider (or higher) than the field has it in the middle. Seeing it whole (c.fit), a new
 // window shape (a phone turned) still sees it whole
 function camClamp(){const c=bcam(),V=bview();if(B?.world){B.world.syncCamera();return}if(B&&B.cam){const f=camFar();if(c.fit||c.z<f)c.z=f}const w=V.w/c.z,h=V.h/c.z;c.x=w>=BW?(BW-w)/2:clamp(c.x,0,BW-w);c.y=h>=BH?(BH-h)/2:clamp(c.y,0,BH-h)}
 // a point on the canvas (0..BVW, 0..BVH) to the field, and back
-const toField=p=>{const c=bcam();return{x:c.x+p.x/c.z,y:c.y+p.y/c.z}};
-const fromField=p=>{const c=bcam();return{x:(p.x-c.x)*c.z,y:(p.y-c.y)*c.z}};
+// (in the 3D view, the field's ground under the point and where a field point shows: world3d.js World3D fieldAt, fieldTo)
+const toField=p=>{const q=typeof World3D!=='undefined'&&World3D.fieldAt(p);if(q)return q;const c=bcam();return{x:c.x+p.x/c.z,y:c.y+p.y/c.z}};
+const fromField=p=>{const q=typeof World3D!=='undefined'&&World3D.fieldTo(p);if(q)return q;const c=bcam();return{x:(p.x-c.x)*c.z,y:(p.y-c.y)*c.z}};
 // (the zoom z at once, fit or not, the field point under canvas point (sx, sy) kept there)
 function camSet(z,fit,sx,sy){const c=B.cam,w=toField({x:sx,y:sy});if(c.ease)c.ease=null;c.z=z;c.fit=fit;c.x=w.x-sx/c.z;c.y=w.y-sy/c.z;camClamp()}
 // (drawn sharp: a zoom glides onto its stop, camTick, about (sx, sy); at once for those who ask for less motion)

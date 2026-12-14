@@ -343,8 +343,8 @@ class EnemyDifficulty{
     for(const it of items){if(!it.m.length||!battleEnemy(0,it.m[0]))continue;const wild=it.m[0].s.wildlife;if(wild)continue;const owner=armySource(it.m[0].sourceArmy)||B.groups[it.g],old=armies.get(owner);if(old){old.units.push(...it.m);if(it.y<old.it.y)old.it=it}else armies.set(owner,{it,units:it.m.slice()})}
     const k=BVW/(FRAME_CSS.w||BVW),scale=B.world?.scale||1;let n=0;
     for(const [owner,{it,units}] of armies){seen.add(owner);const chosen=B.iconHov===it.g||units.includes(target),near=!!B.hero&&Math.hypot(it.cx-B.hero.x,it.cy-B.hero.y)<=ENEMY_DIFFICULTY.near*scale,a=this.alpha(owner,chosen||near,now);if(!a||n++>=ENEMY_DIFFICULTY.max)continue;
-      const d=this.rating(owner,now,mine,()=>units.reduce((s,u)=>s+power([u.type])*lvPow(u.lv||1)*clamp(u.hp/Math.max(1,u.s.hp*FIELD_HP),0,1),0));this.drawAt(it.x+UICON.s*unitIconScale()/2,it.y-FLAG.top*unitIconScale()-5*k,d.risk,a,k)}
-    if(target?.s.wildlife&&target.hp>0&&!target.left&&seenBy(0,target)){const p=fromField({x:target.x,y:target.y-iconLift(target)-fxFig(target)*(B.world?WORLD_BATTLE.sprite:1)});this.drawAt(p.x,p.y-5*k,0,1,k)}
+      const d=this.rating(owner,now,mine,()=>units.reduce((s,u)=>s+power([u.type])*lvPow(u.lv||1)*clamp(u.hp/Math.max(1,u.s.hp*FIELD_HP),0,1),0));const y=it.y-FLAG.top*unitIconScale()-5*k;layUp((it.fy??y)-y,()=>this.drawAt(it.x+UICON.s*unitIconScale()/2,y,d.risk,a,k))}// (over its men: world3d.js layUp)
+    if(target?.s.wildlife&&target.hp>0&&!target.left&&seenBy(0,target)){const p=fromField({x:target.x,y:target.y-iconLift(target)-fxFig(target)*(B.world?WORLD_BATTLE.sprite:1)}),y=p.y-5*k;layUp(fromField({x:target.x,y:target.y-iconLift(target)}).y-y,()=>this.drawAt(p.x,y,0,1,k))}
     for(const o of this.states.keys())if(!seen.has(o)){this.states.delete(o);this.ratings.delete(o)}
   }
 }

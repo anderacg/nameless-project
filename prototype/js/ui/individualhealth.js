@@ -31,7 +31,7 @@ class IndividualHealth{
     ctx.save();ctx.translate(X,Y);ctx.scale(k,k);if(big)this.bar(hp,max,col);
     for(let i=0;i<values.length;i++){const x0=(i%H.row)*step-Math.floor((cols*step-H.gap)/2),y0=(Math.floor(i/H.row)-rows)*step;ctx.fillStyle=H.edge;ctx.fillRect(x0-1,y0-1,H.size+2,H.size+2);ctx.fillStyle=H.empty;ctx.fillRect(x0,y0,H.size,H.size);if(values[i]>0){ctx.fillStyle=col;ctx.fillRect(x0,y0,Math.max(1,Math.round(values[i]*H.size)),H.size)}}ctx.restore();
   }
-  static battle(){if(!B)return;const k=this.scale(unitIconScale(),B.world?VS:bview().k);for(const u of B.units){if(!this.wanted(u)||!seenBy(0,u))continue;const h=(this.top(actorSprite(u,0,true))+(u.z||0))*fightSpace(),p=fromField({x:u.x,y:u.y-fieldLift(u.x,u.y)-h});this.paint(p.x,p.y-UNIT_HEALTH.clear*k,u.hp,u.max,k)}}
+  static battle(){if(!B)return;const k=this.scale(unitIconScale(),B.world?VS:bview().k);for(const u of B.units){if(!this.wanted(u)||!seenBy(0,u))continue;const h=(this.top(actorSprite(u,0,true))+(u.z||0))*fightSpace(),p=fromField({x:u.x,y:u.y-fieldLift(u.x,u.y)-h}),y=p.y-UNIT_HEALTH.clear*k;layUp(fromField({x:u.x,y:u.y-fieldLift(u.x,u.y)}).y-y,()=>this.paint(p.x,y,u.hp,u.max,k))}}// (over his feet: world3d.js layUp)
   static world(cam){const k=this.scale(dprOf()/VS,VS),S=yourSight();
     for(const o of marchOwners()){const a=MARCH_ARMIES.get(o);if(!a||a.idle||fightHolds(o))continue;for(const u of a.units){
       const max=u.character&&u.type==='hero'?P.heroStats().hp*FIELD_HP:u.max||ST[u.type]?.hp||100,hp=u.character&&u.type==='hero'?P.hp*FIELD_HP:u.hp??max;

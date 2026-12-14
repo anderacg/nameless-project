@@ -2,7 +2,8 @@
 // The world map in 3D (gfx/world3d.js; the owner, 2026-12-13: "Now I want this to apply into the real game can you create just a small
 // map with all features available?"): off unless the page asks for it (?view=3d), and then the map drawn as ever; the tape that takes
 // a map entry's drawing down (Tape: its box about its foot, its calls drawn again onto a sheet, a call put in a call's place kept off
-// the sheet); a building's faces coloured as its picture paints them (PX.faceTexel); a building's entry naming its lot.
+// the sheet); a building's faces coloured as its picture paints them (PX.faceTexel); a building's entry naming its lot; a mark over
+// a head stood over its man (layUp); a fight off the map by its field's parts (Field3D); a cut corner one model for its strips.
 Kit.suite(({ok,info})=>{const t=T,P=t.P;
  Kit.begin('soldier',1);Kit.clear();Kit.world();
  const W=t.World3D;
@@ -46,6 +47,24 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   const f1=T3.foot(S,bld),f2=T3.foot(S,prop),f3=T3.foot(S,man);ok(f1.x===20&&f1.y===40&&f1.L===0&&f2.x===7&&f2.y===9&&f3.x===7&&f3.L===3,'the town\'s buildings, props and folk stood at their feet, up by their height ('+[f1.x,f2.x,f3.L]+')')}
  // the setting (Settings, Graphics): the same stored key as ?view=3d
  ok(t.SETTINGS_SECTIONS.find(x=>x.id==='graphics').keys.includes('view3d')&&t.PREFS.view3d.v===t.WORLD3D.on,'Settings → Graphics → 3D view, read as the page found it ('+t.PREFS.view3d.v+')');
+ // a mark over a head (layUp): stood its height over where its foot shows, so it stays over the man when the view turns
+ {const tq=new t.Tape(),gq=tq.ctx;tq.begin(0,0);t.layUp(7,()=>gq.fillRect(0,0,2,2));gq.fillRect(0,0,2,2);ok(tq.ops[0][3]===7&&tq.ops[1].length===3,'a call under layUp keeps its height over the foot (7), the next none')}
+ {const sc=document.createElement('canvas');sc.width=sc.height=40;const sg=sc.getContext('2d'),c0=t.ctx0;window.__w3d=sg;window.eval('ctx=window.__w3d');
+  try{const was=W.lay((X,Y)=>[X,Y/2]);t.layUp(4,()=>{t.ctx.fillStyle='#f00';t.ctx.fillRect(10,20,2,2)});W.unlay(was);const at=(x,y)=>sg.getImageData(x,y,1,1).data[0];
+   ok(at(10,8)>0&&at(10,10)===0,'its foot 4 under it (24) shown at 12, the mark 4 over that (at 8), not where its own point falls (10)')}
+  finally{window.__w3d=c0;window.eval('ctx=window.__w3d');delete window.__w3d}}
+ ok(W.shown(10,20,4)===null&&t.iconShown({x:3,y:4,up:2}).x===3,'out of a 3D fight: no 3D point, an icon hit where it is drawn');
+ // a fight off the map (arena, own field, lair) in 3D (Field3D): its field drawn whole once for the ground, the rest by the view (camera.js CAM_WIDE)
+ ok(['fieldBase','fieldEdges','fieldFlat','fieldGroundLayer'].every(k=>typeof t[k]==='function')&&typeof t.Field3D==='function'&&W.field({},1)===false,'the field\'s ground, edges and flat marks drawn by parts, a Field3D for them; none while the 3D view is off');
+ {window.eval('CAM_WIDE={x:1,y:2,w:30,h:40}');try{const c=t.camView();ok(c.x===1&&c.w===30,'the camera\'s view widened while the 3D field draws ('+c.w+')')}finally{window.eval('CAM_WIDE=null')}}
+ // the walked town's night and buildings (Town3D): the night drawn by its parts (sceneNight), a building its model (sceneBldModel)
+ ok(typeof t.sceneNight==='function'&&typeof t.sceneBldModel==='function'&&typeof t.modelMesh==='function'&&typeof t.veilOver==='function','the town\'s night and building models by the 2D scene\'s own parts');
+ // a cut corner's strips: one model of its corner laid for all of them (Walls3D make: by its first strip, at their mean lift)
+ {const X=t.TOWN_WALL,on0=X.on;let A=null,hold='';X.on=true;try{for(const z of t.TOWNS){const r=t.TownWall.of(z);if(!r)continue;const a=t.TownWall.art(z,r);if(a.some(q=>q.mod&&q.mod.band)){A=a;hold=z.name;break}}}finally{X.on=on0}
+  if(!A)info('no holding with a whole cut corner in this world');else{const st=A.filter(q=>q.mod&&q.mod.band&&!q.crest&&!q.room),nb=new Set(st.map(q=>q.mod.band)).size,th=window.THREE;if(!th)window.THREE={Matrix4:function(){}};let o;try{o=t.Walls3D.prototype.make.call({mod:()=>null,V:{}},A)}finally{if(!th)delete window.THREE}
+   const all=[...o.bands.values()].reduce((s,L)=>s+L.length,0),[q0,L0]=[...o.bands][0],up=t.Walls3D.up(o.bands,q0);
+   ok(o.bands.size===nb&&all===st.length&&st.every(q=>q.mod.R===q0.mod.R||q.mod.band!==q0.mod.band),hold+': '+nb+' cut corners, each one model for its '+all+' strips');
+   ok(up===Math.round(L0.reduce((s,p)=>s+p.up,0)/L0.length),'laid at its strips\' mean lift ('+up+')')}}
  W.set(false);ok(W.state==='off'&&!t.WORLD3D.on,'turned off: the 2D map ('+W.state+')');
  info('small world: '+JSON.stringify(t.WORLD3D.small));
 });

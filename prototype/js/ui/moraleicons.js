@@ -102,7 +102,9 @@ function unitIcon(g,m){
   if(w==='xbow')return 'xbow';if(s.range)return w==='javelin'?'javelin':'bow';
   return {sword:'sword',great:'sword',axe:'axe',bigaxe:'axe',hammer:'hammer',spear:'spear',pike:'spear',lance:'spear'}[w]||(unitClass(s)==='spear'?'spear':'sword')}
 // the icons under a point of the field (screen-sized, so tested on the screen), the topmost first (team: one side's only)
-function iconsAt(x,y,team){if(!B.icons)return [];const p=fromField({x,y}),out=[];for(let i=B.icons.length-1;i>=0;i--){const r=B.icons[i];if((team==null||(team===1?battleEnemy(0,r):r.team===team))&&p.x>=r.x&&p.x<r.x+r.w&&p.y>=r.y&&p.y<r.y+r.h)out.push(r)}return out}
+// (in the 3D view, each where it shows: world3d.js World3D shown)
+const iconShown=r=>typeof World3D!=='undefined'&&World3D.shown(r.x,r.y,r.up)||r;
+function iconsAt(x,y,team){if(!B.icons)return [];const p=fromField({x,y}),out=[];for(let i=B.icons.length-1;i>=0;i--){const r={...B.icons[i],...iconShown(B.icons[i])};if((team==null||(team===1?battleEnemy(0,r):r.team===team))&&p.x>=r.x&&p.x<r.x+r.w&&p.y>=r.y&&p.y<r.y+r.h)out.push(r)}return out}
 // the topmost icon under a point, for pointing and orders: the icon stands for its group
 const iconAt=(x,y,team)=>iconsAt(x,y,team)[0]||null;
 // a click (select): the topmost; clicked again on the same spot (ICON_FAN.again screen px), the next one under it, and round
@@ -162,7 +164,7 @@ function iconLayout(rt){
     let p=IP[g];if(!p||rm||B.deploy||B.muster&&(B.muster.active||B.ready)||Math.hypot(p.x-cx,p.y-top)>ICON_FAN.snap)p=IP[g]={x:cx,y:top,dx:p?p.dx:0};else{const k=1-Math.exp(-dt*ICON_FAN.follow);p.x+=(cx-p.x)*k;p.y+=(top-p.y)*k}
     const st=[...(aiHas(B.groups[g])?['ai']:[]),...(mo?statusOf(mo):[])],W=(S+(st.length?Math.ceil(st.length/2)*10+1:0))*K,H=flagH()*K,sp=fromField({x:p.x,y:p.y-iconLift(p)});
     if(sp.x<-W||sp.x>BVW+W||sp.y<0||sp.y>BVH+40)continue;// (off the view: none)
-    items.push({g,m,mo,st,W,H,cx,cy,p,team:m[0].team,bx:sp.x-S*K/2,y:Math.max(4,sp.y-Math.max(UICON.lift,...at.filter(u=>u.s.big).map(u=>IndividualHealth.top(actorSprite(u,0,true))+UICON.big))*z*(B.world?WORLD_BATTLE.sprite:1)-H),tier:sel.includes(g)?3:B.iconHov===g?2:m[0].team?0:1})}
+    items.push({g,m,mo,st,W,H,cx,cy,p,fy:sp.y,team:m[0].team,bx:sp.x-S*K/2,y:Math.max(4,sp.y-Math.max(UICON.lift,...at.filter(u=>u.s.big).map(u=>IndividualHealth.top(actorSprite(u,0,true))+UICON.big))*z*(B.world?WORLD_BATTLE.sprite:1)-H),tier:sel.includes(g)?3:B.iconHov===g?2:m[0].team?0:1})}
   const hit=(a,b)=>a.bx<b.bx+b.W&&b.bx<a.bx+a.W&&a.y<b.y+b.H&&b.y<a.y+a.H,up=items.map((_,i)=>i),root=i=>up[i]===i?i:(up[i]=root(up[i]));
   // (a crowd: a banner whose badges reach over another's keeps its first UICON.crowd, one column, so a press of them stays legible)
   for(const a of items)if(a.st.length>UICON.crowd&&items.some(b=>b!==a&&hit(a,b))){a.st=a.st.slice(0,UICON.crowd);a.W=(S+Math.ceil(a.st.length/2)*10+1)*K}
@@ -175,7 +177,7 @@ function iconLayout(rt){
   const k=rm?1:1-Math.exp(-Math.max(0,rt)*3/ICON_FAN.ease);// (about 95% of the way in ease s)
   for(const it of items){const p=it.p,to=fan.get(it.g)||0;p.dx=(p.dx||0)+(to-(p.dx||0))*k;if(Math.abs(to-p.dx)<.05)p.dx=to;it.x=iconPx(it.bx+p.dx);it.y=iconPx(it.y)}
   items.sort((a,b)=>a.tier-b.tier||a.y-b.y||(a.g<b.g?-1:1));
-  B.icons=items.map(it=>({g:it.g,x:it.x,y:it.y,w:S*K,h:it.H,bw:it.W,team:it.team,cx:it.cx,cy:it.cy}));// (w: the plate, what is clicked; bw: with its badges)
+  B.icons=items.map(it=>({g:it.g,x:it.x,y:it.y,w:S*K,h:it.H,bw:it.W,team:it.team,cx:it.cx,cy:it.cy,up:it.fy-it.y}));// (w: the plate, what is clicked; bw: with its badges; up: how far over its men's feet, for the 3D view: world3d.js layUp)
   items.forEach((it,i)=>{it.under=items.some((o,j)=>j>i&&it.x<o.x+o.W&&o.x<it.x+it.W&&it.y<o.y+o.H&&o.y<it.y+it.H);B.icons[i].under=it.under});
   return items;
 }
@@ -184,7 +186,7 @@ function drawUnitIcons(){
   const items=iconLayout(rt);for(const it of items){const {g,m,mo,st,x,y}=it;
     const team=SIDE[sideKey(B.groups[g])].plate,wav=mo&&mo.state==='wavering'&&blink;
     const hov=B.iconHov===g,edge=sel.includes(g)?'#ffd25a':wav?'#ffa040':hov?'#f4efe0':'#0a0c12',fade=it.under?ICON_FAN.under:1;
-    ctx.save();ctx.translate(x,y);ctx.scale(K,K);ctx.globalAlpha=(mo&&(mo.state==='routing'||mo.state==='shattered')?.6:1)*fade;
+    layUp(it.fy-y,()=>{ctx.save();ctx.translate(x,y);ctx.scale(K,K);ctx.globalAlpha=(mo&&(mo.state==='routing'||mo.state==='shattered')?.6:1)*fade;
     // the flag: its cloth in its side's colours, edged (gold when selected), hung on its crossbar and pole (flagPic)
     drawFlag0(S,team,edge);
     // Its illustrated type appears when its local atlas is ready.
@@ -193,7 +195,7 @@ function drawUnitIcons(){
     // (its health: the vertical bar beside it, battlehud.js drawGroupHealth: the owner, 2026-10-31)
     // what is wrong with it, beside it (two to a column)
     st.forEach((k,i)=>{const bx=S+2+Math.floor(i/2)*10,by=(i%2)*10;uiCanvasBadge(ctx,k,bx,by,9,BADGE_RIM[k]||'#c4a365');});
-    ctx.restore()}
+    ctx.restore()})}
   EnemyDifficulty.battle(items);
 }
 /* the fog's ghosts (battlefog.js fogGhosts): where an enemy group was last seen, its icon greyed, fading over FOG.ghost s, a
@@ -203,8 +205,8 @@ function drawFogGhosts(){
   for(const [g,q] of Gs){const m=grpUnits(g),a=ghostFade(q);if(!m.length||a<=0)continue;const p=fromField({x:q.x,y:q.y-iconLift(q)}),x=iconPx(p.x-S*K/2),y=iconPx(p.y-UICON.lift*z-flagH()*K);
     if(p.x<-40||p.x>BVW+40||p.y<0||p.y>BVH+60)continue;
     ctx.save();ctx.globalAlpha=.75*a;ctx.strokeStyle='#b8bcc4';ctx.setLineDash([3,3]);ctx.lineWidth=1;const rr=Math.max(8,Math.sqrt(m.length)*5)*z;ctx.beginPath();ctx.ellipse(Math.round(p.x),Math.round(p.y),rr,rr*.5,0,0,7);ctx.stroke();ctx.setLineDash([]);
-    ctx.translate(x,y);ctx.scale(K,K);drawFlag0(S,['#6a6e78','#7a7e88','#585c66'],'#2a2d33');
-    ctx.fillStyle='#d8dae0';ctx.filter='grayscale(1)';uiCanvasIcon(ctx,UI_UNIT_ART[unitIcon(g,m)],2,3,9,9);ctx.restore()}}
+    layUp(p.y-y,()=>{ctx.translate(x,y);ctx.scale(K,K);drawFlag0(S,['#6a6e78','#7a7e88','#585c66'],'#2a2d33');
+    ctx.fillStyle='#d8dae0';ctx.filter='grayscale(1)';uiCanvasIcon(ctx,UI_UNIT_ART[unitIcon(g,m)],2,3,9,9)});ctx.restore()}}
 // over a soldier: a white flag while it runs, a blinking mark while it wavers
 function drawMorale(u,x,y){
   if(B.noMorale||u.mor==null||steady(u))return;
