@@ -54,6 +54,15 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   try{const was=W.lay((X,Y)=>[X,Y/2]);t.layUp(4,()=>{t.ctx.fillStyle='#f00';t.ctx.fillRect(10,20,2,2)});W.unlay(was);const at=(x,y)=>sg.getImageData(x,y,1,1).data[0];
    ok(at(10,8)>0&&at(10,10)===0,'its foot 4 under it (24) shown at 12, the mark 4 over that (at 8), not where its own point falls (10)')}
   finally{window.__w3d=c0;window.eval('ctx=window.__w3d');delete window.__w3d}}
+ // a height given in the units it is drawn in (a ring under the field's zoom): kept in the tape's
+ {const tq=new t.Tape(),gq=tq.ctx,c0=t.ctx0;tq.begin(0,0);gq.scale(2,2);window.__w3d=gq;window.eval('ctx=window.__w3d');
+  try{t.layUp(5,()=>gq.fillRect(0,0,1,1))}finally{window.__w3d=c0;window.eval('ctx=window.__w3d');delete window.__w3d}ok(tq.ops[0][3].u===10,'5 up drawn at twice the size: 10 on the tape ('+tq.ops[0][3].u+')')}
+ // a missile's picture turned to its flight as the 3D view shows it (World3D heading): facing north as in 2D; the ground turned a
+ // quarter, a flight east shows going down the screen, one straight up still up (the owner, 2026-12-14: "Can you also check for projectiles?")
+ {const sc=document.createElement('canvas'),c0=t.ctx0,fp=W.fightP,deg=v=>Math.round(v*180/Math.PI);window.__w3d=sc.getContext('2d');window.eval('ctx=window.__w3d');
+  try{const was=W.lay();W.fightP=()=>(X,Y)=>[X,Y];const a=W.heading(10,20,5,3,-1,2);W.fightP=()=>(X,Y)=>[-Y,X];const e=W.heading(10,20,5,1,0,0),u=W.heading(10,20,5,0,0,1);W.fightP=fp;W.unlay(was);
+   ok(deg(a)===deg(Math.atan2(-1-2,3))&&deg(e)===90&&deg(u)===-90&&W.heading(0,0,0,1,0,0)===null,'its angle as the 2D one facing north ('+deg(a)+'), turned with the ground ('+deg(e)+'), up still up ('+deg(u)+'); none in 2D')}
+  finally{W.fightP=fp;window.__w3d=c0;window.eval('ctx=window.__w3d');delete window.__w3d}}
  // a mark of many calls (a bar, an icon) moved whole by its first point's move: it faces the screen as the HUD does, not squashed or
  // turned with the ground (the owner, 2026-12-14: "make them face to camera the same as hud")
  {const sc=document.createElement('canvas');sc.width=sc.height=40;const sg=sc.getContext('2d'),c0=t.ctx0;window.__w3d=sg;window.eval('ctx=window.__w3d');

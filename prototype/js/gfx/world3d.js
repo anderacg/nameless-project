@@ -78,14 +78,15 @@ const VEIL_GLSL='{vec3 va=texture2D(veilA,vVeil).rgb,vg=texture2D(veilG,vVeil).r
 // (how far above its foot what is drawn now stands, the screen's px as the 2D view has it: a banner, a bar, a badge over a man. Kept
 //  on each call the tape records, so in the 3D view it stands that far over where its foot is (World3D play), not on the ground
 //  that far north. layUp(u, fn): fn drawn so, its calls one mark: moved together by its first point's move, so it faces the screen
-//  as the HUD does, never turned or tilted with the ground (the owner, 2026-12-14: "make them face to camera the same as hud"))
+//  as the HUD does, never turned or tilted with the ground (the owner, 2026-12-14: "make them face to camera the same as hud");
+//  u in the units it is drawn in (a man's ring or a missile in the field's, a badge in the screen's): kept in the tape's)
 let LAY_UP=null;
-function layUp(u,fn){const was=LAY_UP;LAY_UP={u,d:null};try{fn()}finally{LAY_UP=was}}
+function layUp(u,fn){const was=LAY_UP,T=ctx.__tape;LAY_UP={u:T?u*T.m[3]:u,d:null};try{fn()}finally{LAY_UP=was}}
 class Tape{
   constructor(){
     this.k=WORLD3D.fine;this.sh=document.createElement('canvas').getContext('2d');this.ops=[];this.m=[1,0,0,1,0,0];this.stack=[];this.box=null;this.path=null;this.fns={};this.own={};
     // (a call put in a call's place (render.js reduced, depth.js dbImage): kept on the tape's own, never drawn onto a sheet)
-    const T=this;this.ctx=new Proxy(this.sh,{get(s,k){if(k==='canvas')return cv;if(k in T.own)return T.own[k];const v=s[k];return typeof v==='function'?T.fn(k):v},
+    const T=this;this.ctx=new Proxy(this.sh,{get(s,k){if(k==='canvas')return cv;if(k==='__tape')return T;if(k in T.own)return T.own[k];const v=s[k];return typeof v==='function'?T.fn(k):v},
       set(s,k,v){if(typeof v==='function'){if(v===T.fns[k])delete T.own[k];else T.own[k]=v;return true}s[k]=v;T.ops.push(['=',k,v]);return true},
       deleteProperty(s,k){delete T.own[k];return true},getOwnPropertyDescriptor(s,k){return k in T.own?{value:T.own[k],writable:true,configurable:true,enumerable:true}:undefined}})}
   begin(x,y){this.ops=[];this.m=[1,0,0,1,-x,-y];this.ox=x;this.oy=y;this.stack.length=0;this.box=null;this.path=null;this.own={};this.sh.reset?.()}
@@ -527,6 +528,11 @@ const World3D={
   fieldTo(p){const P=!this.laying&&this.fightP();if(!P)return null;const c=bcam(),q=P((p.x-c.x)*c.z,(p.y-c.y)*c.z);return{x:q[0],y:q[1]}},
   // (where a mark drawn at (X, Y) of the fight's screen, u over its foot, shows in 3D (layUp): for what is clicked; null in 2D)
   shown(X,Y,u=0){const P=this.fightP();if(!P)return null;const q=P(X,Y+u);return{x:q[0],y:q[1]-u}},
+  // (the screen's angle of what flies at field point (x, y), u over it, moving (vx, vy) over the ground and vz up, as the 3D fight
+  //  shows it: a missile's picture turned to its flight; null in 2D, its own angle then)
+  heading(x,y,u,vx,vy,vz){const T=this.laying&&ctx.__tape,P=T&&this.fightP();if(!P)return null;const m=T.m,d=8/(Math.hypot(vx,vy,vz)||1),
+    S=(x,y,u)=>{const q=P(m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]);return[q[0],q[1]-u*m[3]]},a=S(x,y,u),b=S(x+vx*d,y+vy*d,u+vz*d);
+    return Math.atan2(b[1]-a[1],b[0]-a[0])},
   fightP(){if(!this.live()||!B||G.mode!=='battle')return null;if(B.world)return(X,Y)=>this.V.P(X+G.cam.x,Y+G.cam.y);return this.F3&&this.F3.on?this.F3.P:null},
   tap(sx,sy){return this.live()&&this.T3&&G.scene&&this.T3.S===G.scene?this.T3.at({x:sx,y:sy}):null},
   // (north at the view's own pitch: the 2D map's labels and marks lie where the 3D map's things are)
