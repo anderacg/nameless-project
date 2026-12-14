@@ -49,10 +49,16 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
  // the setting (Settings, Graphics): the same stored key as ?view=3d
  ok(t.SETTINGS_SECTIONS.find(x=>x.id==='graphics').keys.includes('view3d')&&t.PREFS.view3d.v===t.WORLD3D.on,'Settings → Graphics → 3D view, read as the page found it ('+t.PREFS.view3d.v+')');
  // a mark over a head (layUp): stood its height over where its foot shows, so it stays over the man when the view turns
- {const tq=new t.Tape(),gq=tq.ctx;tq.begin(0,0);t.layUp(7,()=>gq.fillRect(0,0,2,2));gq.fillRect(0,0,2,2);ok(tq.ops[0][3]===7&&tq.ops[1].length===3,'a call under layUp keeps its height over the foot (7), the next none')}
+ {const tq=new t.Tape(),gq=tq.ctx;tq.begin(0,0);t.layUp(7,()=>gq.fillRect(0,0,2,2));gq.fillRect(0,0,2,2);ok(tq.ops[0][3].u===7&&tq.ops[1].length===3,'a call under layUp keeps its height over the foot (7), the next none')}
  {const sc=document.createElement('canvas');sc.width=sc.height=40;const sg=sc.getContext('2d'),c0=t.ctx0;window.__w3d=sg;window.eval('ctx=window.__w3d');
   try{const was=W.lay((X,Y)=>[X,Y/2]);t.layUp(4,()=>{t.ctx.fillStyle='#f00';t.ctx.fillRect(10,20,2,2)});W.unlay(was);const at=(x,y)=>sg.getImageData(x,y,1,1).data[0];
    ok(at(10,8)>0&&at(10,10)===0,'its foot 4 under it (24) shown at 12, the mark 4 over that (at 8), not where its own point falls (10)')}
+  finally{window.__w3d=c0;window.eval('ctx=window.__w3d');delete window.__w3d}}
+ // a mark of many calls (a bar, an icon) moved whole by its first point's move: it faces the screen as the HUD does, not squashed or
+ // turned with the ground (the owner, 2026-12-14: "make them face to camera the same as hud")
+ {const sc=document.createElement('canvas');sc.width=sc.height=40;const sg=sc.getContext('2d'),c0=t.ctx0;window.__w3d=sg;window.eval('ctx=window.__w3d');
+  try{const was=W.lay((X,Y)=>[X,Y/2]);t.layUp(5,()=>{t.ctx.fillStyle='#f00';t.ctx.fillRect(10,20,2,2);t.ctx.fillRect(10,30,2,2)});W.unlay(was);const at=(x,y)=>sg.getImageData(x,y,1,1).data[0];
+   ok(at(10,8)>0&&at(10,18)>0&&at(10,13)===0,'its two parts 10 apart still, as drawn (at 7 and 17), not squeezed to 5 as the ground is')}
   finally{window.__w3d=c0;window.eval('ctx=window.__w3d');delete window.__w3d}}
  ok(W.shown(10,20,4)===null&&t.iconShown({x:3,y:4,up:2}).x===3,'out of a 3D fight: no 3D point, an icon hit where it is drawn');
  // a fight off the map (arena, own field, lair) in 3D (Field3D): its field drawn whole once for the ground, the rest by the view (camera.js CAM_WIDE)

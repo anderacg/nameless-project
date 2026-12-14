@@ -2365,7 +2365,7 @@ campaign and back), `tests/menu.js`. Visual fixtures: `tests/visual/menulayout.j
   - its night is a veil over all of it (`sceneNight`, `veilOver`), with the windows glowing;
   - taps land on its ground (`World3D.tap`).
 - **Fights off the map** (an arena, your own field, a lair; round 3, the owner, 2026-12-14: "Go") are a 3D scene of their own (`Field3D`): the field's ground drawn once (`render.js` `fieldBase`, `fieldEdges`), its flat marks each frame (`fieldFlat`), its men stood at their feet, its fog its veil. The battle camera's view is widened while it draws (`camera.js` `CAM_WIDE`); taps go through `toField`/`fromField`.
-- **Marks over heads** (morale icons, flags, group and health bars, difficulty stars) are drawn under `layUp`, so they stay over their men when the view turns.
+- **Marks over heads** (morale icons, flags, group and health bars, difficulty stars) are drawn under `layUp`, so they stay over their men when the view turns. Each one moves as a whole, so it faces the screen like the HUD and is never turned or tilted with the ground (the owner, 2026-12-14: "make them face to camera the same as hud").
 - **A cut corner's diagonal wall** is one model of its corner (`Walls3D`; its strips carry it as `mod.band`). One with a part fallen has a model of its own, cut to what stands (`mod.own`; round 4, the owner, 2026-12-14: "Do the rest").
 - **A cave's rock** stands up its painted face's height in a fight inside (`Field3D` `relief`, `WORLD3D.caveStep`).
 - **Rings on the walls** stand with their men (`battlehud.js` `drawSelection(only)`, `render.js` `fieldFlat(edges,sel)`).

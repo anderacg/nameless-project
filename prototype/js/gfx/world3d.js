@@ -77,9 +77,10 @@ const VEIL_GLSL='{vec3 va=texture2D(veilA,vVeil).rgb,vg=texture2D(veilG,vVeil).r
    2026-12-13, of the hero: "why hero figure is like that?": shrunk to half before it reached the sheet) */
 // (how far above its foot what is drawn now stands, the screen's px as the 2D view has it: a banner, a bar, a badge over a man. Kept
 //  on each call the tape records, so in the 3D view it stands that far over where its foot is (World3D play), not on the ground
-//  that far north. layUp(u, fn): fn drawn so)
-let LAY_UP=0;
-function layUp(u,fn){const was=LAY_UP;LAY_UP=u;try{fn()}finally{LAY_UP=was}}
+//  that far north. layUp(u, fn): fn drawn so, its calls one mark: moved together by its first point's move, so it faces the screen
+//  as the HUD does, never turned or tilted with the ground (the owner, 2026-12-14: "make them face to camera the same as hud"))
+let LAY_UP=null;
+function layUp(u,fn){const was=LAY_UP;LAY_UP={u,d:null};try{fn()}finally{LAY_UP=was}}
 class Tape{
   constructor(){
     this.k=WORLD3D.fine;this.sh=document.createElement('canvas').getContext('2d');this.ops=[];this.m=[1,0,0,1,0,0];this.stack=[];this.box=null;this.path=null;this.fns={};this.own={};
@@ -559,7 +560,8 @@ const World3D={
   play(t,B0,P){const g=ctx,s=B0.a||1,cx=G.cam.x,cy=G.cam.y,V=this.V;P=P||((X,Y)=>V.P(X+cx,Y+cy));
     let dx=0,dy=0,depth=0;g.save();
     try{for(const o of t.ops){const n=o[0];if(n==='='){try{g[o[1]]=o[2]}catch(e){}continue}if(n==='save'){g.save();depth++;continue}if(n==='restore'){if(depth>0){g.restore();depth--}continue}
-      const m=o[2],p=Tape.anchor(n,o[1]);if(p){const X=m[0]*p[0]+m[2]*p[1]+m[4],Y=m[1]*p[0]+m[3]*p[1]+m[5],u=o[3]||0,q=P(X,Y+u);dx=q[0]-X;dy=q[1]-u-Y}
+      const m=o[2],L=o[3],p=Tape.anchor(n,o[1]);if(L&&L.P===P){dx=L.d[0];dy=L.d[1]}
+      else if(p){const X=m[0]*p[0]+m[2]*p[1]+m[4],Y=m[1]*p[0]+m[3]*p[1]+m[5],u=L?L.u:0,q=P(X,Y+u);dx=q[0]-X;dy=q[1]-u-Y;if(L){L.d=[dx,dy];L.P=P}}
       let e=s*(m[4]+dx)+B0.e,f=s*(m[5]+dy)+B0.f;if(Math.abs(s*m[0]-1)<1e-6&&!m[1]&&!m[2]){e=Math.round(e);f=Math.round(f)}
       g.setTransform(s*m[0],s*m[1],s*m[2],s*m[3],e,f);try{g[n](...o[1])}catch(x){}}}
     finally{while(depth-->0)g.restore();g.restore()}},
