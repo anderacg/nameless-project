@@ -84,6 +84,15 @@ The camera is orthographic, pitched 45° at its own pitch, and its picture is st
 - **A monster's lair** is fought inside now (a den), so it stands as a cave does.
 - **A field of its own's hills stand** (`FieldHills`, `Field3D.rise`, `WORLD3D.hill`; 2026-12-15, the last of what was left). A fight off the map on open ground (a road ambush, the sandbox, a war field) was one flat plane: its trees, crags and men stood, its hills' terraces were paint. The ground is a mesh now: a grid of 4 px, each terrace level 8 px up, read from `B.terrain.lvl` as the ground's painter reads it, so the painted top is the top and the painted bank is the slope (the rise is the half level outside the painted edge). What lies flat (shadows, rings, order lines, the fallen) lies on the same mesh; men, crags and rocks stand at their ground's height; marks over heads and taps follow it (`Field3D.P`, `at`; `View3D.aim`'s `up`). A flat field, a cave and the arena are as before (the two planes).
   - **Not done:** a hill is 8 px a level whatever its painted face; the camera aims at the flat ground under it; the fog over a hilltop is read up to 16 px north of it (the veil's rule, as on a cave's rock); a sheer cliff is a steep slope, not a wall.
+- **The map's sites stand as their models** (`Stood3D` in `buildings3d.js`, `World3D.model`, `yard`, `laid`, `WORLD3D.stood`; the owner, 2026-12-15: "Make sites into 3d"). A camp, a lair, a hideout, a cave, a ruin, a shrine, a crypt and a camp's tents were each one upright picture that turned with the camera. Each stands now as the model its picture is made from, as a holding's buildings do:
+  - a picture made from a model keeps its maker (`siteCanvas`'s `mk`); its entry asks `World3D.model` for it where it draws its picture, and draws no picture once it stands;
+  - a model is made once a picture (one a frame) and shared by every site with that picture; one unseen for 600 frames is dropped;
+  - its yard lies on the flat sheet (`World3D.yard`, `Flat3D.sync`);
+  - its fire and its flag are entries of their own, each where the model has it (`modelPoint`, `Stood3D.spot`);
+  - what of a picture is not its model is drawn alone beside it (`rest`): a tunnel lair's pole and bones, an outpost's standard beside its tower (`piece`);
+  - a cleared site's model is half shown; a site under fog or never seen is veiled as the ground is;
+  - a camp's tents and pieces go the same way (`CampArt.put`): an encampment, your camp, a siege camp.
+  - **Not done:** an outpost's standard, a broken outpost's tower, a house's crypt and graves are pictures still (they have no model).
 - **Not done:** the 2D picture's rows of crowd beside the ring are not used (the end stands take their place). A row of stakes is cards, one a stake: seen along the row they overlap, as in 2D.
 
 Two earlier ways are gone. The map turned as a sheet of paper, its pixels square ("The map textures such as ground, water, looks strench, please fix it"): buildings skewed with the sheet. Then each building turned as a solid on that sheet (`View3D.poseBuilding`): its shape was right, but it slid over the ground as the camera turned.

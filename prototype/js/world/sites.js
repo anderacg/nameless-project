@@ -45,10 +45,20 @@ function campClear(type,tx,ty){const [x0,y0,w,h]=campFoot(type);
 /* a site's picture, or one of its places', into the scene (Site draw, Hideout's places): pic() its picture, drawn k of its size about
    (x, y) (its foot 8 below), at its own size made finer (drawFine), its yard under it (made finer with it: structures.js buildFine),
    its shadow; its fire and flag (flagOf()) at their own; dim() (cleared): faded, no fire, no flag */
-function siteEnt(ents,cam,pic,x,y,ly,k,dim,flagOf,seed){const sp0=pic();
+/* (in the 3D view (the owner, 2026-12-15: "Make sites into 3d") its model stands in its picture's place and its yard lies flat
+   (gfx/world3d.js World3D model, yard; buildings3d.js Stood3D). Its fire and its flag are then entries of their own, each where
+   the model has it (Stood3D spot), and what of its picture is not its model (rest: a lair's pole and bones, structures.js
+   siteCanvas; an outpost's standard beside its tower, its piece: world/outposts.js outpostSprite) a picture alone. Until its model
+   is made, and in 2D, all as before) */
+function siteEnt(ents,cam,pic,x,y,ly,k,dim,flagOf,seed){const sp0=pic(),x0=x-sp0.ax*k,y0=y+8-sp0.ay*k,laid=typeof World3D!=='undefined'&&World3D.laid(sp0,x0,y0,k);
   ents.push({st:true,x,y,ly,sh:sp0.sh?[scaledPic(sp0.sh,k),Math.round(x-cam.x-sp0.ax*k),Math.round(y-cam.y+8-sp0.ay*k)]:null,f:()=>{const sp=pic(),X=Math.round(x-cam.x-sp.ax*k),Y=Math.round(y-cam.y+8-sp.ay*k),d=dim();
-    if(sp.gr)ctx.drawImage(sp._fg&&sp._fr===sceneRes()*Math.round(k)?sp._fg:sp.gr,X,Y,sp.gr.width*k,sp.gr.height*k);
-    if(d)ctx.globalAlpha=.5;drawFine(sp,X,Y,k);if(!d)depthPic(scaledPic(sp,k),X,Y);if(sp.fire&&!d)drawFire(X+sp.fire[0]*k,Y+sp.fire[1]*k,seed);if(sp.flag&&!d)drawPoleBanner(flagOf(),X+sp.flag[0]*k,Y+sp.flag[1]*k,seed);ctx.globalAlpha=1}})}// (its flag as the parties' banners are drawn: render.js drawPoleBanner, the owner, 2026-11-30: "fix bandit lair flag to match with new flag looks")
+    const W3=typeof World3D!=='undefined'?World3D:null,q=sp.piece,a=d?.5:1,m3=!!W3&&(W3.model(sp,X,Y,k,a)||!!q&&W3.model(q.cv,X+q.x*k,Y+q.y*k,k,a)),gr=sp.gr&&(sp._fg&&sp._fr===sceneRes()*Math.round(k)?sp._fg:sp.gr);
+    if(gr&&!(W3&&W3.yard(gr,X,Y,sp.gr.width*k,sp.gr.height*k)))ctx.drawImage(gr,X,Y,sp.gr.width*k,sp.gr.height*k);
+    if(d)ctx.globalAlpha=.5;if(!m3){drawFine(sp,X,Y,k);if(!d)depthPic(scaledPic(sp,k),X,Y)}else if(sp.rest)ctx.drawImage(sp.rest,X,Y,sp.width*k,sp.height*k);
+    if(!laid){if(sp.fire&&!d)drawFire(X+sp.fire[0]*k,Y+sp.fire[1]*k,seed);if(sp.flag&&!d)drawPoleBanner(flagOf(),X+sp.flag[0]*k,Y+sp.flag[1]*k,seed)}ctx.globalAlpha=1}});
+  if(!laid||dim())return;
+  for(const [mark,draw] of [[sp0.fire,(X,Y)=>drawFire(X,Y,seed)],[sp0.flag,(X,Y)=>drawPoleBanner(flagOf(),X,Y,seed)]]){const q=mark&&World3D.stood.spot(sp0,mark[0],mark[1]);if(!q)continue;
+    const wx=x0+q[0]*k,wy=y0+q[2]*k;ents.push({st:true,x:wx,y:wy,lx:x,ly,f:()=>draw(Math.round(wx-cam.x),Math.round(wy-cam.y-q[1]*k))})}}// (its flag as the parties' banners are drawn: render.js drawPoleBanner, the owner, 2026-11-30: "fix bandit lair flag to match with new flag looks")
 const unusedName=(list,sites)=>{const free=list.filter(n=>!sites.some(o=>o.name===n));return free.length?free[rint(0,free.length-1)]:list[rint(0,list.length-1)]};
 
 // scouting a cave, a camp or a hideout (Site scout): the chance your scouts get a close look unseen: Scouting and Agility, the

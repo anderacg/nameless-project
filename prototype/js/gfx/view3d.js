@@ -21,6 +21,8 @@ const WORLD3D={
   // before they turn or tilt, and the tilt a px
   start:{yaw:.35,pitch:.65},snap:.07,twist:.06,slide:10,tiltPx:.006,
   // fine px a game px of the sheets; the sheets' width; a picture's reach from its foot at most (px); how many buildings are laid a frame
+  // what stands with a model of its own off the lots (Stood3D): its pictures' models made a frame, its frames kept undrawn
+  stood:{make:1,keep:600},
   fine:2,sheet:2048,reach:360,lots:2,
   // the ground's heights: a vertex each step px of the land, as high as its lift (relief)
   step:4,

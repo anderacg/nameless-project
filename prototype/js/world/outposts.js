@@ -381,4 +381,7 @@ function outpostSprite(s){const f=s.realm,col=f||s.band?s.col():null,dev=f?facDe
     if(cut){q.fillStyle=OUTPOST_ART.stone[2];for(let i=0;i<7;i++)q.fillRect(Math.round(tw*.2+hash(i,s.seed,77)*tw*.6),CH-3-Math.round(hash(i,s.seed,78)*3),2,1)}
     q.drawImage(fl,fx,CH-H)});c.ax=fx+11;c.ay=CH-2;
   if(m){c.gr=mkc(CW,CH,q=>q.drawImage(m.ground,0,CH-tw));c.sh=mkc(CW,CH,q=>q.drawImage(m.shadow,0,CH-tw))}
+  // (in the 3D view its tower stands as its model (piece: its picture, its maker on it, where it is in this one) and its standard
+  //  beside it a picture alone (rest): sites.js siteEnt; a broken tower stays its picture)
+  if(m&&!cut){const tp=mkc(tw,tw,q=>q.drawImage(m.img,0,0)),spec={type:s.lv>=3?'tower':'watchtower',culture:f&&f!=='player'&&FAC_CULTURE[f]||'vale',seed:s.seed%7+1};tp.mk=d=>PX.buildingModel({...spec,detail:d});c.piece={cv:tp,x:0,y:CH-tw};c.rest=mkc(CW,CH,q=>q.drawImage(fl,fx,CH-H))}
   OUTPOST_PICS.set(key,c);return c}

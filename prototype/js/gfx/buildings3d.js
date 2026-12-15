@@ -71,6 +71,44 @@ function modelMesh(V,m,x,y,n,U){const T=THREE,F=m&&m.px&&m.px.F,off=F&&modelOffs
   mesh.castShadow=mesh.receiveShadow=true;return mesh}
 const glowAt=(mesh,a)=>{if(mesh&&mesh.material.emissiveMap)mesh.material.emissiveIntensity=a*WORLD3D.light.glow};
 function dropMesh(mesh){mesh.geometry.dispose();mesh.material.map?.dispose();mesh.material.emissiveMap?.dispose();mesh.material.dispose()}
+/* (where picture px (px, py) of model m's picture is in the model: [x, ground, up] on the face it shows there (the nearest that
+   shows one within r px, under it first: a flag by its pole's top), else on the ground. For what a picture marks on itself (its
+   fire, its flag: gfx/structures.js siteCanvas) stood at its own place by its model) */
+function modelPoint(m,px,py,r=3){const off=modelOffset(m),I=m.px,N=m.cell;if(!off)return null;const [ex,ey]=off,a=px-ex,b=py-ey;
+  for(let d=0;d<=r;d++)for(let j=d;j>=-d;j--)for(let i=-d;i<=d;i++){if(Math.max(Math.abs(i),Math.abs(j))!==d)continue;const X=Math.floor(px)+i,Y=Math.floor(py)+j;if(X<0||Y<0||X>=N||Y>=N)continue;
+    const f=I.F[I.fi[Y*N+X]];if(!f||!f.P||f.P.length<3)continue;const [p,q,s]=f.P,u=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],v=[s[0]-p[0],s[1]-p[1],s[2]-p[2]],n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],dn=n[1]+n[2];
+    if(Math.abs(dn)<1e-6)continue;const up=(n[1]*(p[1]-b)+n[2]*p[2]-n[0]*(a-p[0]))/dn;return[a,up+b,Math.max(0,up)]}
+  return[a,b,0]}
+/* What stands on the map with a model of its own, off the holdings' lots (the owner, 2026-12-15: "Make sites into 3d"): a site's
+   picture (a camp, a hideout and its places, a lair's mouth, a cave, ruins, a tomb, a shrine: gfx/structures.js siteCanvas, its
+   maker kept on it, mk) and a camp's tents and pieces (gfx/campart.js CampArt), each laid as its model's faces where the map draws
+   its picture (World3D model, called as it is drawn: the picture's corner on the map, its size), as the buildings are (modelMesh).
+   A picture's model is made once (protos) and stood wherever that picture is drawn; WORLD3D.stood.make of them made a frame, a
+   picture a card until its own is. One not drawn a frame is hidden, and let go after stood.keep frames */
+class Stood3D{
+  constructor(V){this.V=V;this.protos=new Map();this.none=new WeakSet();this.list=[];this.tick=0;this.made=0}
+  begin(){this.tick++;this.made=0}
+  // (picture cv's model: {m, geo, mat, ox, oz, s, n}: its mesh's parts, its corner's place by its picture's, its px a picture px;
+  //  null where it has no faces, undefined while it waits its turn)
+  proto(cv){let p=this.protos.get(cv);if(p)return p;if(this.none.has(cv))return null;if(this.made>=WORLD3D.stood.make)return undefined;this.made++;let m=null,M=null;try{m=cv.mk(2);M=modelMesh(this.V,m,0,0,cv.width)}catch(e){}
+    if(!M){this.none.add(cv);return null}p={m,geo:M.geometry,mat:M.material,ox:M.position.x,oz:M.position.z,s:m.cell/cv.width,n:0,spots:new Map()};this.protos.set(cv,p);return p}
+  at(cv,x,y,k){return this.list.find(o=>o.cv===cv&&o.k===k&&Math.abs(o.x-x)<1.5&&Math.abs(o.y-y)<1.5)}
+  // (is picture cv's model standing with its corner at map px (x, y): drawn the frame before)
+  has(cv,x,y,k){const o=this.at(cv,x,y,k);return !!o&&o.t>=this.tick-1}
+  // (picture cv's model stood with its picture's corner at map px (x, y), k its size, up its ground's lift, a its share shown (a
+  //  cleared site's half): true once it stands, its picture not to be drawn then)
+  put(cv,x,y,k,up,a=1){const p=this.proto(cv);if(!p)return false;let o=this.at(cv,x,y,k);
+    if(!o){const mesh=new THREE.Mesh(p.geo,p.mat);mesh.castShadow=mesh.receiveShadow=true;mesh.scale.setScalar(k);this.V.scene.add(mesh);p.n++;o={cv,x,y,k,mesh,p};this.list.push(o)}
+    o.t=this.tick;o.mesh.visible=true;o.mesh.position.set(o.x+p.ox*k,up,o.y+p.oz*k);
+    o.mesh.material=a<1?p.dim||(p.dim=this.V.veiled(Object.assign(p.mat.clone(),{transparent:true,opacity:a}))):p.mat;return true}
+  // (where picture px (px, py) of cv stands by its model, from its picture's corner: [east, up, south] px of the picture; null
+  //  until its model is made)
+  spot(cv,px,py){const p=this.protos.get(cv);if(!p)return null;const key=px+','+py;let q=p.spots.get(key);
+    if(!q){const Q=modelPoint(p.m,px*p.s,py*p.s,3*p.s),[ex,ey]=modelOffset(p.m),D=PX.MODEL_CAMERA.depth,N=p.m.cell;q=[(ex+Q[0])/p.s,Q[2]/p.s,(N-(N-ey)/D+Q[1]/D)/p.s];p.spots.set(key,q)}return q}
+  end(){const K=WORLD3D.stood.keep;this.list=this.list.filter(o=>{if(o.t===this.tick)return true;o.mesh.visible=false;if(this.tick-o.t<K)return true;this.V.scene.remove(o.mesh);if(--o.p.n<=0)this.free(o.cv);return false})}
+  free(cv){const p=this.protos.get(cv);if(!p)return;p.geo.dispose();p.mat.map?.dispose();p.mat.emissiveMap?.dispose();p.mat.dispose();p.dim?.dispose();this.protos.delete(cv)}
+  night(a){for(const p of this.protos.values())if(p.mat.emissiveMap)p.mat.emissiveIntensity=a*WORLD3D.light.glow}
+}
 class Lots3D{
   constructor(V){this.V=V;this.lots=new Map()}
   sync(x0,y0,x1,y1){const V=this.V,seen=new Set();let made=0;

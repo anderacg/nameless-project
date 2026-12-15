@@ -193,6 +193,8 @@ class Flat3D{
       this.V.flatR.value.set(this.c.x,this.c.y,w,h)}
     const c=this.c,W=w*r,H=h*r;let whole=made;if(this.cv.width!==W||this.cv.height!==H){this.cv.width=W;this.cv.height=H;this.tex.dispose();whole=true}
     const g=this.cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.imageSmoothingEnabled=false;g.drawImage(K,0,0,W,H);g.setTransform(r,0,0,r,0,0);
+    // (the sites' yards, queued as their entries drew: World3D yard; a change in them uploaded whole)
+    {const Y=World3D.yards||[],sig=Y.map(q=>Math.round(q.x)+','+Math.round(q.y)).join(';');for(const q of Y)g.drawImage(q.cv,q.x-c.x,q.y-c.y,q.w,q.h);if(sig!==this.ysig){this.ysig=sig;whole=true}}
     ctx=g;VW=w;VH=h;const life=MapCam.shows('life'),S=yourSight(F.V);TGRASS.stand=this.grass;
     // (the flyers' shadows only in your sight, as the 2D map shows them: out of it the fog lays the land as you remember it)
     try{if(typeof viewSeen==='function')viewSeen(c);if(life&&!F.fight)drawSafe(drawEnv,c,F.V,0);drawSafe(terrainEnts,[],c);

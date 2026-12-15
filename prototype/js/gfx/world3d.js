@@ -55,7 +55,7 @@ const World3D={
     toast(touch?'3D view: the camera buttons at the bottom left turn and tilt the map, as two fingers twisted or slid up and down do. Turned back to north, the names show.':'3D view: [ and ] turn the map, ; and \' tilt it, Home faces north (the names show), or drag with the middle button, or the camera buttons at the bottom left.')},
   // (let go near north at its own pitch: exactly there)
   snap(){const V=this.V,W=WORLD3D;if(V&&Math.abs(V.yaw)<W.snap&&Math.abs(V.pitch-W.pitch)<W.snap){V.yaw=0;V.pitch=W.pitch}},
-  make(){const V=this.V=new View3D();this.tape=new Tape();this.tape.fades=true;this.otape=new Tape();this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.walls=new Walls3D(V,V.veilU);this.bridges=new Bridges3D(V);this.flat=new Flat3D(V);this.veil=new Veil3D(V);this.known=new Known3D(V);
+  make(){const V=this.V=new View3D();this.tape=new Tape();this.tape.fades=true;this.otape=new Tape();this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.stood=new Stood3D(V);this.yards=[];this.walls=new Walls3D(V,V.veilU);this.bridges=new Bridges3D(V);this.flat=new Flat3D(V);this.veil=new Veil3D(V);this.known=new Known3D(V);
     this.still=new Sheet3D(V,'still');this.movers=new Sheet3D(V,'movers',{xray:true})},
   // (a step of the view by by rad, the keys' and the camera's buttons' (ui/hud.js ViewPad): turned left or right, from higher or
   //  lower (a smaller step: WORLD3D.tiltKey), or north again at its own pitch; snapped to north when near it, unless still held)
@@ -122,7 +122,7 @@ const World3D={
     // (what the camera sees of flat things, and of standing ones: WORLD3D.seen; else the margin's box)
     const all={x:x0,y:y0,w:x1-x0,h:y1-y0},fb=V.seen(WORLD3D.seen.flat)||all,sb=V.seen(WORLD3D.reach/WORLD3D.fine)||all;this.ground.rows(sb);
     // everyone (their lights and names queued as they draw), what lies flat and lives on the ground, then the fog and the night over it
-    this.figures(F);this.bridges.sync(x0,y0,x1,y1);this.flat.sync(F,fb);const a=this.veil.sync(F,sb);this.known.sync(F,sb);V.night(0);this.lots.night(a);V.render();
+    this.figures(F);this.bridges.sync(x0,y0,x1,y1);this.flat.sync(F,fb);const a=this.veil.sync(F,sb);this.known.sync(F,sb);V.night(0);this.lots.night(a);this.stood.night(a);V.render();
     // the map's own canvas: clear, then what the 2D map draws over its scene, each call where its point is in 3D, then its minimap
     ctx.clearRect(-2,-2,VW+4,VH+4);F.nPlace=this.nPlace;
     this.over(F,()=>{F.flyers();if(!B?.world)F.squares();F.weather()});
@@ -153,7 +153,7 @@ const World3D={
   // (the map's entries, drawn onto the tape each about its foot and stood there: those that stand on one sheet (kept while they do
   //  not change), those that move on another; a building laid in 3D draws only its flag, its fire and its lights. Their names, bars,
   //  tags and lights queued as in the 2D map (txt: TXTQ, the places' first), for the passes over the map and the veil)
-  figures(F){const {ents,cam}=F,t=this.tape,K=WORLD3D.reach,was=ctx,lot=drawLot,rot=drawRotors,dp=depthPic;
+  figures(F){const {ents,cam}=F,t=this.tape,K=WORLD3D.reach,was=ctx,lot=drawLot,rot=drawRotors,dp=depthPic;this.stood.begin();this.yards.length=0;
     TXTQ=[];TXTQ.ctx=F.scr;TXTQ.lo=t.ctx;LIGHTQ=[];BANNERQ=[];PLAQUEQ=[];WDEPTH.pics.length=0;PEN_ENTS.length=0;
     WorldFlags.begin(cam);EnemyDifficulty.anchors.clear();IndividualHealth.anchors.clear();
     try{F.everyone();estateEnts(ents,cam,F.V);bridgeEnts(ents,cam);for(const e of PEN_ENTS)ents.push(e);PEN_ENTS.length=0;
@@ -163,14 +163,22 @@ const World3D={
     //  bridge on its deck, one in water down with it: stand3; the marks over his head told so while he draws: STOOD3)
     const one=e=>{if(e.wp&&this.walls.has(e.wp))return;const sx=e.x-cam.x,sy=e.y-cam.y,lx=e.lx??e.x,ly=e.ly??e.y,L=(e.lift??(e.wall&&typeof TownWall!=='undefined'?TownWall.liftOn(lx,ly):liftAt(lx,ly)))||0,Ld=e.fight?0:L;t.begin(sx,sy-L+Ld);const laid=e.lot&&this.lots.has(e.lot);
       if(laid){drawLot=()=>{};drawRotors=()=>{};depthPic=()=>{}}
-      const lw=LIFT_NOW,nl=LIGHTQ.length,nb=BANNERQ.length,nq=NP.length,s3=e.wall||e.top?null:stand3(lx,ly),se=s3?s3[0]:0,su=s3?s3[1]:0;LIFT_NOW=Ld;STOOD3[0]=se;STOOD3[1]=Ld+su;STOOD3[2]=su;
-      ctx=t.ctx;try{e.f()}catch(x){}finally{ctx=was;LIFT_NOW=lw;STOOD3[0]=STOOD3[1]=STOOD3[2]=0;if(laid){drawLot=lot;drawRotors=rot;depthPic=dp}}
+      const lw=LIFT_NOW,nl=LIGHTQ.length,nb=BANNERQ.length,nq=NP.length,s3=e.wall||e.top?null:stand3(lx,ly),se=s3?s3[0]:0,su=s3?s3[1]:0;LIFT_NOW=Ld;STOOD3[0]=se;STOOD3[1]=Ld+su;STOOD3[2]=su;this.now={x:e.x,y:e.y-L+Ld,up:L+su,L};
+      ctx=t.ctx;try{e.f()}catch(x){}finally{ctx=was;this.now=null;LIFT_NOW=lw;STOOD3[0]=STOOD3[1]=STOOD3[2]=0;if(laid){drawLot=lot;drawRotors=rot;depthPic=dp}}
       if(NP.length>nq)this.plates(NP,nq,F);if(Ld){for(let i=nl;i<LIGHTQ.length;i++)LIGHTQ[i].y-=Ld;for(let i=nb;i<BANNERQ.length;i++)BANNERQ[i].lift=Ld}
       const b=t.box;if(!b||!t.ops.length)return;b[0]=Math.max(b[0],-K);b[1]=Math.max(b[1],-K);b[2]=Math.min(b[2],K);b[3]=Math.min(b[3],K);if(b[2]<=b[0]||b[3]<=b[1])return;
       const it={x:e.x+se,y:e.y,lift:L+su,box:b,ops:t.ops,fade:t.fade,own:!!e.own&&!e.fight,sig:e.x+','+e.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')};(e.st?this.still:this.movers).add(it);n++};
     try{for(const e of list)if(e.st)one(e);this.nPlace=TXTQ.length;for(const e of list)if(!e.st)one(e)}
     finally{ctx=was;drawLot=lot;drawRotors=rot;depthPic=dp;WorldFlags.collect=false}
-    this.still.end();this.movers.end();this.count=n},
+    this.still.end();this.movers.end();this.stood.end();this.count=n},
+  // (a picture with a model of its own (its maker on it, mk), about to be drawn at (X, Y) by the entry the figures are drawing, k
+  //  its size, a its share shown: its model stood in its place (Stood3D), true: its picture is not to be drawn then. false in 2D,
+  //  off the figures, while it fades in or out, and until its model is made)
+  model(cv,X,Y,k=1,a=1){const n=this.now,T=n&&ctx.__tape,m=T&&T.m;if(!m||!cv||!cv.mk||m[1]||m[2]||m[0]!==m[3]||ctx.globalAlpha<.99||T.fade<.99)return false;return this.stood.put(cv,n.x+m[0]*X+m[4],n.y+m[3]*Y+m[5],k*m[0],n.up,a)},
+  // (a yard's picture about to be drawn at (X, Y) by that entry, w by h: laid flat on the ground instead (Flat3D), true)
+  yard(cv,X,Y,w,h){const n=this.now,T=n&&ctx.__tape,m=T&&T.m;if(!m||m[1]||m[2])return false;this.yards.push({cv,x:Math.round(n.x+m[0]*X+m[4]),y:Math.round(n.y-n.L+m[3]*Y+m[5]),w:w*m[0],h:h*m[3]});return true},
+  // (is a picture's model standing at its corner (map px): its entry draws only what is not its model then)
+  laid(cv,x,y,k=1){return this.live()&&!!cv.mk&&!!this.stood&&this.stood.has(cv,x,y,k)},
   // (a fight on the map's men, mounts, obstacles and fallen, among the map's own: each drawn under the field's transform in the
   //  sheet's px (as drawBattle draws it), already up by its ground (fight: stood at its foot, not lifted again))
   // (a leader's name plate queued in the sheet's px (sprites.js namePlate) put in the screen's, as the fight draws them: render.js

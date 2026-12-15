@@ -403,6 +403,46 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    ok(level(-.6,K.start.pitch)&&level(K.start.yaw,K.start.pitch)&&level(.6,K.tilt[1])&&level(0,K.pitch)&&level(Math.PI/2,K.tilt[0])&&level(Math.PI,K.start.pitch)&&level(-2.2,K.tilt[1]),'round hall keeps its radius, as round on the ground at every turn (east, south, west of it too), its ground anchor and its foot on the ground, high and low tilt, and north');
    {const [hx,hy]=t.modelOffset(hall),hq=32/hall.cell;ok(Math.abs(mesh.position.z+(hall.cell-hy)*hq/t.PX.MODEL_CAMERA.depth-(770+32))<1e-9&&Math.abs(mesh.position.x-(984+hx*hq))<1e-9,'its plan from its picture\'s bottom edge back, at its true depth (the picture lays it at '+t.PX.MODEL_CAMERA.depth+' of it)')}
    mesh.geometry.dispose();mesh.material.dispose();
+   // a site as its model (the owner, 2026-12-15: "Make sites into 3d"): what its picture marks on itself stood at its own place by
+   // its model (modelPoint); its model stood where its picture's corner is, at its ground's lift, one a frame made, hidden when
+   // not put, dropped when long unseen (Stood3D); off unless the 3D view draws; an outpost's tower its piece, its standard the rest
+   {const camp=t.W.sites.find(s=>s.type==='camp'&&!s.tunnel)||t.W.sites.find(s=>t.siteSprite(s).mk&&t.siteSprite(s).fire),cv=t.siteSprite(camp),m=cv.mk(1),[ex,ey]=t.modelOffset(m);
+    const back=(px,py)=>{const Q=t.modelPoint(m,px,py);return[ex+Q[0],ey+Q[1]-Q[2],Q[2]]},fq=back(cv.fire[0],cv.fire[1]),cq=back(.5,.5);
+    ok(Math.hypot(fq[0]-cv.fire[0],fq[1]-cv.fire[1])<1e-9&&cq[2]===0&&Math.hypot(cq[0]-.5,cq[1]-.5)<1e-9,'a picture px by its model: the point that shows there ('+camp.type+'\'s fire '+fq[2].toFixed(1)+' px up), the ground where no face is');
+    if(cv.flag){const Q=t.modelPoint(m,cv.flag[0],cv.flag[1]);ok(Q[2]>2,'its flag at its pole\'s top ('+Q[2].toFixed(1)+' px up)')}
+    const SV={tex:()=>null,veiled:x=>x,scene:new T3.Scene()},S=new t.Stood3D(SV),other=t.siteSprite(t.W.sites.find(s=>t.siteSprite(s).mk&&t.siteSprite(s)!==cv)),none=t.mkc(8,8,()=>{});none.mk=()=>({px:{F:[]},cell:8});
+    S.begin();const put=S.put(cv,400,300,1,12),o=S.list[0],late=S.put(other,500,300,1,0);S.end();
+    ok(put&&S.list.length===1&&SV.scene.children.length===1&&o.mesh.position.y===12&&Math.abs(o.mesh.position.x-(400+o.p.ox))<1e-9&&Math.abs(o.mesh.position.z-(300+o.p.oz))<1e-9&&!late,'its model stood by its picture\'s corner, at its lift; a second picture\'s waits its frame ('+t.WORLD3D.stood.make+' made a frame)');
+    ok(S.has(cv,400,300,1)&&!S.has(cv,440,300,1)&&!S.has(other,500,300,1),'standing: this one, here');
+    S.begin();const two=S.put(other,500,300,2,0),dim=S.put(cv,400,300,1,12,.5);S.end();
+    ok(two&&dim&&S.list.length===2&&S.list[1].mesh.scale.x===2&&o.mesh.material!==o.p.mat&&o.mesh.material.opacity===.5&&o.mesh.material.transparent,'the next frame the second, at its size; a cleared one half shown');
+    S.begin();S.put(cv,400,300,1,12);const none1=S.put(none,0,0,1,0);S.end();
+    ok(!none1&&S.none.has(none)&&o.mesh.material===o.p.mat&&!S.list[1].mesh.visible&&S.has(cv,400,300,1)&&S.has(other,500,300,2),'a picture with no faces stays a picture; one not put this frame hidden, its picture not yet back');
+    S.begin();S.put(cv,400,300,1,12);S.end();ok(!S.has(other,500,300,2),'two frames unput: its picture again');
+    const sp=S.spot(cv,cv.fire[0],cv.fire[1]),D=t.PX.MODEL_CAMERA.depth;
+    ok(sp&&Math.abs(sp[0]-cv.fire[0])<1e-9&&sp[1]>=0&&sp[2]>=cv.height-(cv.height-cv.fire[1])/D-1e-9&&S.spot(cv,cv.fire[0],cv.fire[1])===sp&&S.spot(none,1,1)===null,'its fire\'s place from its picture\'s corner: as far east, its plan at its true depth ('+sp.map(v=>v.toFixed(1))+')');
+    const keep=t.WORLD3D.stood.keep;t.WORLD3D.stood.keep=3;
+    try{for(let i=0;i<4;i++){S.begin();S.put(cv,400,300,1,12);S.end()}ok(S.list.length===1&&SV.scene.children.length===1&&!S.protos.has(other)&&S.protos.has(cv),'long unput: its model dropped, its mesh freed')}
+    finally{t.WORLD3D.stood.keep=keep}
+    S.free(cv);
+    const W3=t.World3D;ok(W3.model(cv,0,0)===false&&W3.yard(cv,0,0,8,8)===false&&!W3.laid(cv,400,300,1),'off the 3D view\'s own drawing: no model, no yard laid');
+    // (its entries: one in 2D; its fire and its flag entries of their own once its model stands, none of a cleared one)
+    {const ents=[],cam={x:0,y:0},laid=W3.laid,st=W3.stood,n=(cv.fire?1:0)+(cv.flag?1:0);let cl=false;
+     t.siteEnt(ents,cam,()=>cv,300,200,207,1,()=>cl,()=>camp.flag(),1);const flat=ents.length;
+     try{W3.laid=()=>true;W3.stood={spot:(c,px,py)=>[px,5,py+3]};ents.length=0;t.siteEnt(ents,cam,()=>cv,300,200,207,1,()=>cl,()=>camp.flag(),1);
+       const f=ents[1],x0=300-cv.ax,y0=208-cv.ay;
+       ok(flat===1&&ents.length===1+n&&ents.every(e=>e.st)&&f.x===x0+cv.fire[0]&&f.y===y0+cv.fire[1]+3&&f.lx===300&&f.ly===207,'a site\'s entries: one as a picture; its model standing, its fire and flag each at its own place, on its ground');
+       cl=true;ents.length=0;t.siteEnt(ents,cam,()=>cv,300,200,207,1,()=>cl,()=>camp.flag(),1);ok(ents.length===1,'a cleared site: neither')}
+     finally{W3.laid=laid;W3.stood=st}}
+    // (an outpost: its tower a piece with its maker, its standard the rest; a broken tower its picture)
+    {const O=t.W.sites.find(s=>s.type===t.OUTPOST_TYPE);
+     if(O){const was=[O.lv,O.broken];try{O.lv=3;O.broken=false;t.OUTPOST_PICS.clear();const c=O.sprite(),q=c.piece;
+        ok(!c.mk&&q&&q.cv.mk&&q.cv.width===q.cv.mk(1).cell&&q.x===0&&q.y===c.height-q.cv.height&&c.rest&&c.rest.width===c.width,'an outpost\'s tower its piece, where it is in its picture; its standard the rest');
+        O.broken=true;const b=O.sprite();ok(!b.piece&&!b.rest,'a broken tower stays its picture');
+        O.lv=1;O.broken=false;ok(!O.sprite().piece,'an outpost with no tower: its standard alone')}
+       finally{O.lv=was[0];O.broken=was[1];t.OUTPOST_PICS.clear()}}else info('no outpost in this world')}
+    const lair=t.W.sites.find(s=>s.tunnel);if(lair){const lc=t.siteSprite(lair);ok(lc.mk&&lc.deco&&lc.rest&&lc.rest.width===lc.width,'a tunnel lair\'s pole and bones: the rest of its picture')}
+   }
    V.scene=new T3.Scene();V.cam=C;V.yaw=-.6;V.pitch=K.start.pitch;
    const hill=new T3.Mesh(t.relief(0,0,128,128,4,()=>12),new T3.MeshBasicMaterial());hill.userData.ground=true;V.scene.add(hill);
    V.aim(C,64,52,(x,y)=>y+12,1);const tap=V.at({x:t.VW/2,y:t.VH/2});

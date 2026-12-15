@@ -616,6 +616,8 @@ function siteCast(cv,own){const N=cv.width,H=cv.height,S=SITE_SHADOW,W=N+S.room[
     for(let y=0;y<=f;y++){if(!op(x,y))continue;const z=f-y,X=Math.round(x+z*S.sun[0]),Y=Math.round(f+z*S.sun[1]);for(const [u,v] of [[X,Y],[X+1,Y]]){if(u>=W||v>=Hh||u<N&&v<H&&op(u,v))continue;const i=(v*W+u)*4;o[i]=20;o[i+1]=24;o[i+2]=12;o[i+3]=255}}}
   return mkc(W,Hh,g=>{g.putImageData(new ImageData(o,W,Hh),0,0);if(own){g.globalCompositeOperation='destination-over';g.drawImage(own,0,0);g.globalCompositeOperation='source-over'}})}
 function siteCanvas(m,ax,ay,mk,deco){const N=m.cell,cv=mkc(N,N,g=>{g.drawImage(m.img,0,0);if(m.snow)g.drawImage(m.snow.img,0,0);if(deco)deco(g,N)});cv.ax=ax;cv.ay=ay;cv.sh=siteCast(cv,m.shadow);cv.mk=mk;cv.deco=deco;
+  // (what of its picture is not its model, alone: drawn beside the model in the 3D view, sites.js siteEnt)
+  if(deco)cv.rest=mkc(N,N,g=>deco(g,N));
   cv.gr=siteYard(m,1);
   cv.fire=m.marks&&m.marks.fire||null;cv.flag=m.flag||(cv.fire&&[cv.fire[0]+7,cv.fire[1]+1]);return cv}
 // a camp of kind (bandit, hideout, travelers) and seed i, in climate c (the grass unless said), n tents (a hideout's: sites.js Lair tents)
