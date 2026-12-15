@@ -7,7 +7,8 @@
 // broken one its own; a cave's rock stood up; rings on the walls; the pace (Pace3D: steps down when frames are slow); the grass, the
 // crops and the dressing stood up (Grass3D, Stand3D); what falls all over the view left on the screen (layStill); the camera's
 // buttons (ViewPad); drawn only as far as the camera sees (drapeRows, the veil read unflipped); the land as it stands (relief, Ground3D.laid); drawn by your sight (a figure's fade
-// kept off its picture, nothing standing on land never seen: Known3D; the flat sheet's life uploaded only round your sight).
+// kept off its picture, nothing standing on land never seen: Known3D; the flat sheet's life uploaded only round your sight); a walked town's steps as
+// they stand (Steps3D: the stair up a wall a solid you climb tread by tread, a flight where a street climbs a bank).
 Kit.suite(({ok,info})=>{const t=T,P=t.P;
  Kit.begin('soldier',1);Kit.clear();Kit.world();
  const W=t.World3D;
@@ -511,7 +512,47 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    // a tap on raised land: the ground it stands on, as the 2D map's tap gives it (liftGround), not the point 20 px north where it is drawn
    V.yaw=.4;V.pitch=.6;V.aim(C,1000,800,(x,y)=>y,1,200,100);const sc3=new T3.Scene(),rm=new T3.Mesh(t.relief(900,700,200,200,4,()=>20),new T3.MeshBasicMaterial());rm.userData.ground=true;sc3.add(rm);sc3.updateMatrixWorld(true);
    const V2=Object.create(t.View3D.prototype);V2.cam=C;V2.scene=sc3;const at=V2.at({x:t.VW/2,y:t.VH/2}),rr=new T3.Raycaster();rr.setFromCamera(new T3.Vector2(0,0),C);const hh=rr.intersectObject(rm,false)[0];
-   ok(hh&&Math.abs(at.y-hh.point.z)<1e-6&&Math.abs(at.x-hh.point.x)<1e-6,'a tap on land 20 px up: its own ground ('+at.x.toFixed(1)+', '+at.y.toFixed(1)+'), not where it is drawn ('+(hh?(hh.point.z-20).toFixed(1):'-')+')')}
+   ok(hh&&Math.abs(at.y-hh.point.z)<1e-6&&Math.abs(at.x-hh.point.x)<1e-6,'a tap on land 20 px up: its own ground ('+at.x.toFixed(1)+', '+at.y.toFixed(1)+'), not where it is drawn ('+(hh?(hh.point.z-20).toFixed(1):'-')+')');
+   // a walked town's steps as they stand (Steps3D; the owner, 2026-12-15: "Can you make a stair or road more realistic when traverse up
+   // to higher level such as from ground to wall, battlements. Or from lower road higher level with sharp edge")
+   {const G=t.G,S3=t.Steps3D,KS=K.steps,TL=t.TILE,X=t.BATTLEMENTS,keep=[G.mode,G.scene,G.town,G.lastTown,P.x,P.y],on0=[t.TOWN_WALL.on,t.GATES.on],VS={tex:c=>new T3.CanvasTexture(c),veiled:m=>m};
+    const walk=z=>{G.mode='world';G.modal=false;t.hidePanel();G.lastTown=null;P.x=z.x;P.y=z.y;t.enterTown(z);t.enterScene(z);t.sceneCv(G.scene);return G.scene},box=m=>{m.geometry.computeBoundingBox();return m.geometry.boundingBox};
+    try{t.TOWN_WALL.on=t.GATES.on=true;const walled=t.TOWNS.filter(z=>t.wallOf(z)>0),zs=walled.find(z=>{const w=walk(z).walls;return w&&w.stairs.some(c=>!c.side&&c.ent)});
+     if(!zs)info('no walled holding with a stair in this world');else{const S=walk(zs),w=S.walls,c=w.stairs.find(c=>!c.side&&c.ent),st=S3.steps(c),n=c.xb-c.xa,my=c.yF+X.depth/2;
+      ok(st.length===Math.max(2,Math.round(c.z/X.rise))&&st[0].a===0&&st[st.length-1].b===n&&st[st.length-1].h===c.z&&st.every((s,i)=>s.b>s.a&&(!i||s.a===st[i-1].b&&s.h>st[i-1].h)),
+        zs.name+': a stair up its wall in '+st.length+' steps, end to end ('+n+' px), the last at its walk\'s height ('+c.z+')');
+      const head=c.dir>0?c.xb-1:c.xa+1,low=c.dir>0?c.xa+1:c.xb-1;
+      ok(S3.tread(c,head,my)===(c.lf||0)+c.z&&S3.tread(c,low,my)===(c.lf||0)+st[0].h&&S3.tread(c,c.xa-9,my)===-Infinity&&S3.tread(c,head,c.yF+X.depth+9)===-Infinity,
+        'the tread under a point of it: its first step '+st[0].h+' px up, its head '+c.z+', none off it');
+      const m=S3.wall(VS,null,c),b=box(m);
+      ok(m.userData.stair===c&&m.userData.bld&&m.position.y===(c.lf||0)&&b.min.x===c.xa&&b.max.x===c.xb&&b.min.z===c.yF&&b.max.z===c.yF+X.depth&&b.max.y===c.z&&b.min.y===-KS.skirt,
+        'its solid: as long as its picture, '+X.depth+' px deep against its wall, up to its walk, its foot '+KS.skirt+' px under its base ('+m.geometry.index.count/3+' faces)');
+      m.geometry.dispose();m.material.dispose();
+      // the climb: where the 2D draws you is kept, your own ground line and height given beside it
+      const qs=[0,.3,.6,1].map(u=>w.at(c,u,null)),p=S.p,on0=p.on;
+      ok(qs.every(q=>Math.abs((q.y-q.z)-(q.gy-q.gz))<1e-9)&&qs[3].gz>qs[0].gz&&qs.every((q,i)=>!i||q.gz>=qs[i-1].gz-1e-9),'the climb\'s points drawn where they were, each with its own ground line and height ('+qs.map(q=>q.gz.toFixed(1))+')');
+      const TW=Object.create(t.Town3D.prototype);TW.flights=null;p.on={k:'climb',st:c,u:.5,from:null};const q=w.at(c,.5,null),f=TW.foot(S,p);p.on=on0;
+      ok(f.x===q.x&&f.y===q.gy&&f.L===Math.max(q.gz,S3.tread(c,q.x,q.gy))&&f.L>=q.gz&&f.dy===q.gy-q.gz,'you half way up it stand on its tread at your own ground line ('+f.L.toFixed(1)+' px up), drawn where the 2D draws you');
+      const zz=walled.find(z=>{const w2=walk(z).walls;return w2&&w2.stairs.some(c=>c.side&&c.ent)});
+      if(!zz)info('no holding with a stair by an east or west wall in this world');else{const S2=walk(zz),c2=S2.walls.stairs.find(c=>c.side&&c.ent),s2=S3.steps(c2),m2=S3.wall(VS,null,c2),b2=box(m2);
+       ok(s2[s2.length-1].b===c2.yB-c2.yT&&b2.min.x===c2.xa&&b2.max.x===c2.xb&&b2.min.z===c2.yT&&b2.max.z===c2.yB&&b2.max.y===c2.z&&S3.tread(c2,c2.mx,c2.yT+1)===(c2.lf||0)+c2.z&&S3.tread(c2,c2.xa-3,c2.yT+1)===-Infinity,
+         zz.name+': a stair by an east or west wall a solid too, climbing north ('+s2.length+' steps)');m2.geometry.dispose();m2.material.dispose()}}
+     // a street's flights: where two street tiles side by side stand steps.min px or more apart
+     let best=null;for(const z of t.TOWNS){const S=walk(z),F=S3.flights(S);if(!best||F.list.length>best.F.list.length)best={z,F}}
+     const none=S3.flights({lay:null,W:4,H:4});ok(none.list.length===0&&S3.at(none,5,5)===-Infinity&&S3.at(null,5,5)===-Infinity&&S3.street(VS,null,{},none)===null,'a place of no heights: no flights, nothing made');
+     if(!best.F.list.length)info('no street climbs a bank in this world');else{const S=walk(best.z),F=S3.flights(S),L=S.lay,bad=[];
+      for(const f of F.list){if(f.n<2||f.n>KS.most||f.h.length!==f.n)bad.push('treads '+f.n);if(f.rise<KS.min)bad.push('rise '+f.rise);if(f.h.some((h,i)=>i&&h<f.h[i-1]))bad.push('a tread under the one before');
+       if(Math.abs(Math.abs(f.a1-f.a0)-f.run)>1e-6||f.run>TL*1.5+1e-6)bad.push('run '+f.run);if(f.tiles.some(i=>t.sceneAt(S,i%S.W,Math.floor(i/S.W))!==t.S_PATH||L.ring[i]))bad.push('off the street');
+       const al=f.a0+f.sg*f.run*(f.n-.5)/f.n,ac=(f.c0+f.c1)/2,x=f.ax?ac:al,y=f.ax?al:ac,h=S3.at(F,x,y);if(h<f.h[f.n-1]-1e-9||h<L.liftAt(x,y))bad.push('its head '+h+' under its ground');
+       for(const i of f.tiles)for(const k of [i,i-1,i+1,i-S.W,i+S.W])if((F.by.get(k)||[]).some(g=>g.ax!==f.ax))bad.push('crossed by another')}
+      ok(!bad.length,best.z.name+': '+F.list.length+' flights where its streets climb a bank, each '+KS.min+' px or more in 2 to '+KS.most+' rising treads on street tiles, its head on its ground, none across another'+(bad.length?': '+bad.slice(0,4).join('; '):''));
+      const f=F.list[0],off=S3.at(F,f.ax?f.c0-TL*3:f.a0-f.sg*TL*3,f.ax?f.a0-f.sg*TL*3:f.c0-TL*3),TW=Object.create(t.Town3D.prototype);TW.flights=F;
+      const mx=f.ax?(f.c0+f.c1)/2:f.a0+f.sg*f.run*.5,my=f.ax?f.a0+f.sg*f.run*.5:(f.c0+f.c1)/2,man={x:mx,y:my,z:0},ft=TW.foot(S,man),l=t.sceneLift(S,mx,my);
+      ok(ft.L===Math.max(l,S3.at(F,mx,my))&&ft.L>=l&&ft.dy===my-l&&S3.at(F,mx,my)>-Infinity,'one on a flight stands on its tread ('+ft.L.toFixed(1)+' px up, the ground under it '+l.toFixed(1)+'), drawn where the 2D draws him');
+      const sh=S3.sheet(S,S3.paving(S,F)),m=S3.street(VS,null,S,F),quads=F.list.reduce((n,f)=>n+(f.c1-f.c0)/TL*(2*f.n+1)+2*f.n,0);
+      ok(sh.width===32&&sh.height===8&&m&&m.userData.flights===F&&m.geometry.index.count===quads*6,'their solid one mesh ('+quads+' faces of four), its sheet a tread and a riser in the street\'s own stone ('+(S3.paving(S,F)||[]).map(Math.round)+')');
+      if(m){m.geometry.dispose();m.material.map.dispose();m.material.dispose()}}
+    }finally{[t.TOWN_WALL.on,t.GATES.on]=on0;[G.mode,G.scene,G.town,G.lastTown,P.x,P.y]=keep;G.modal=false;t.hidePanel()}}}
   finally{if(!th)delete window.THREE}}
  W.set(false);ok(W.state==='off'&&!t.WORLD3D.on,'turned off: the 2D map ('+W.state+')');
  info('small world: '+JSON.stringify(t.WORLD3D.small));

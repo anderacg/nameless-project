@@ -45,6 +45,11 @@ const WORLD3D={
   // ago (ms); the ground's life over it (grass, glints, ripples) drawn again as often as the pace says (pace life: 20 a second; every
   //  frame cost 37 ms of a 60 ms frame, 2026-12-13). The veil (fog and night): game px a px of its sheets
   flat:{move:24,ms:300,live:{pad:8,most:.6}},veil:{res:.5},townVeil:.5,
+  // a walked town's steps (Steps3D): a stair up its wall a solid, its foot skirt px under its base (the ground under it is not
+  // level); a flight where a street climbs min px or more from one tile's middle to the next's: run px long a px of its rise, a
+  // riser about rise px, most treads at most, each lip px over the ground under it at least, its sides skirt px under its foot;
+  // its stone's tone tint of the way toward the street's own paving
+  steps:{skirt:6,min:6,run:1.3,rise:2.5,most:10,lip:.4,tint:.6},
   // what is drawn by your sight (the owner, 2026-12-14: "Can you optimize the render object on the screen? Like fading the draw objects
   // based on visions etc."): a picture standing on land you never saw fades out as the fog's dark over it (fog.js, as the veil lays
   // it) goes from known[0] to known[1], dithered, and is not drawn at all past it (Known3D); the flat sheet's life uploaded only where

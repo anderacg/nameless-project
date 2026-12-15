@@ -13,6 +13,100 @@ function veilOver(o,x,y,w,h,r,draw){const W=Math.max(1,Math.ceil(w*r)),H=Math.ma
   for(const [cv,base,u] of [[o.va,'#000',U.veilA],[o.vg,'#808080',U.veilG]]){if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;u.value.dispose();u.value=o.V.raw(cv)}
     const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle=base;g.fillRect(0,0,W,H);g.setTransform(r,0,0,r,-x*r,-y*r);ctx=g;try{draw()}catch(e){}finally{ctx=was}u.value.needsUpdate=true}
   U.veilR.value.set(x,y,w,h)}
+// (a solid's corners gathered a quad at a time, each [x, up, z] and its px of a picture (at(x, up, z, j): [px, row]); geo(w, h): made, the picture w by h)
+function quadSoup(){const P=[],U=[],I=[];return{
+  quad(c,at){const i=P.length/3;c.forEach((p,j)=>{P.push(p[0],p[1],p[2]);const t=at(p[0],p[1],p[2],j);U.push(t[0],t[1])});I.push(i,i+1,i+2,i,i+2,i+3)},
+  geo(w,h){const T=THREE,g=new T.BufferGeometry(),uv=new Float32Array(U.length);for(let k=0;k<U.length;k+=2){uv[k]=U[k]/w;uv[k+1]=1-U[k+1]/h}
+    g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(I);g.computeVertexNormals();return g}}}
+/* A walked town's steps as they stand (the owner, 2026-12-15: "Can you make a stair or road more realistic when traverse up to
+   higher level such as from ground to wall, battlements. Or from lower road higher level with sharp edge"). A stair up the inside
+   of its wall (scene/battlements.js WallWalk) is a solid, a block a step: its treads and the face toward you the px of its picture
+   the 2D paints there (so facing north it is the 2D's picture), its risers and its ends their edge's px; the 2D's picture of it is
+   not stood. And where a street climbs a bank (WORLD3D.steps.min px or more from a tile's middle to the next's: the 2D paints the
+   street on up the slope and over the bank's face, scenedraw.js sceneLand) a flight of steps as wide as the street stands against
+   the bank, its head at the bank's crest: stone, or boards on logs where the walls are timber, snow on them in the frost. Those
+   on them stand on their treads (Town3D foot). The 2D view keeps its pictures */
+class Steps3D{
+  // (a wall stair's steps from its low end: each its px along it [a, b) and its height over its base; as its picture cuts them)
+  static steps(c){const z=c.z,k=Math.max(2,Math.round(z/BATTLEMENTS.rise)),n=c.side?c.yB-c.yT:c.xb-c.xa,at=i=>i>=k?n:c.side?Math.round(i*n/k):Math.ceil(i*n/k);
+    return Array.from({length:k},(_,i)=>({a:at(i),b:at(i+1),h:Math.round(z*(i+1)/k)}))}
+  // (how high the stair's tread under scene px (x, y) stands, px; -Infinity off it)
+  static tread(c,x,y){const r=c.side?(x>=c.xa&&x<=c.xb?c.yB-y:-1):y>=c.yF-1&&y<=c.yF+BATTLEMENTS.depth+1?(c.dir>0?x-c.xa:c.xb-x):-1,st=c.st3||(c.st3=Steps3D.steps(c));
+    if(r<0||r>st[st.length-1].b)return -Infinity;return (c.lf||0)+(st.find(s=>r<s.b)||st[st.length-1]).h}
+  // (a wall stair's solid, its base at the height its walk's lift gives it (c.lf), its foot a skirt under that)
+  static wall(V,U,c){const X=BATTLEMENTS,img=c.ent.img,z=c.z,st=c.st3=Steps3D.steps(c),Q=quadSoup(),sk=-WORLD3D.steps.skirt;
+    if(c.side){const e=c.side,n=c.yB-c.yT,ox=c.xa-c.ent.px,row=(zd,h)=>Math.min(zd-c.yT-h+z,n+z-.5),rule=(x,h,zd)=>[x-c.xa+ox,row(zd,h)],xo=e>0?c.xb:c.xa,eu=(e>0?c.xb-c.xa-.5:.5)+ox;
+      st.forEach((s,i)=>{const za=c.yB-s.a,zb=c.yB-s.b,lo=i?st[i-1].h:sk;
+        Q.quad([[c.xa,s.h,zb],[c.xa,s.h,za],[c.xb,s.h,za],[c.xb,s.h,zb]],rule);Q.quad([[c.xa,s.h,za],[c.xa,lo,za],[c.xb,lo,za],[c.xb,s.h,za]],rule);
+        // (its open side and, under its head, its north end: a course a step under it, each the px of that step's riser)
+        for(let j=-1;j<=i;j++){const h0=j<0?sk:j?st[j-1].h:0,h1=j<0?0:st[j].h,zr=c.yB-(j<0?0:st[j].a);
+          Q.quad([[xo,h1,zb],[xo,h1,za],[xo,h0,za],[xo,h0,zb]],(x,h)=>[eu,row(zr,h)]);
+          if(i===st.length-1)Q.quad([[c.xa,h1,zb],[c.xb,h1,zb],[c.xb,h0,zb],[c.xa,h0,zb]],(x,h)=>[x-c.xa+ox,row(zr,h)])}})}
+    else{const w=c.xb-c.xa,D=X.depth,up=img.height-(z+D+2),z0=c.yF,z1=c.yF+D,row=(zd,h)=>Math.min(zd-c.yF-h+z+1+up,z+D+up+.5),rule=(x,h,zd)=>[x-c.xa,row(zd,h)],
+        at=r=>c.dir>0?c.xa+r:c.xb-r,col=r=>c.dir>0?r+.5:w-r-.5,xe=at(w);
+      st.forEach((s,i)=>{const xa=at(s.a),xb=at(s.b),lo=i?st[i-1].h:sk;
+        Q.quad([[xa,s.h,z0],[xa,s.h,z1],[xb,s.h,z1],[xb,s.h,z0]],rule);Q.quad([[xa,s.h,z1],[xa,sk,z1],[xb,sk,z1],[xb,s.h,z1]],rule);
+        Q.quad([[xa,s.h,z0],[xa,lo,z0],[xa,lo,z1],[xa,s.h,z1]],(x,h)=>[col(s.a),row(z1,h)])});
+      Q.quad([[xe,z,z0],[xe,sk,z0],[xe,sk,z1],[xe,z,z1]],(x,h)=>[col(w-1),row(z1,h)])}
+    const T=THREE,m=new T.Mesh(Q.geo(img.width,img.height),V.veiled(new T.MeshLambertMaterial({map:V.tex(img),alphaTest:.5,side:T.DoubleSide}),U));
+    m.position.y=c.lf||0;m.castShadow=m.receiveShadow=true;m.userData={bld:true,stair:c};return m}
+  /* (a town's streets' flights: where two street tiles side by side (not under its walls) stand min px or more apart in height, a
+     flight between them, those abreast one flight: its head where the land has reached the higher tile's height (its crest), its
+     run run px a px of its rise back from there toward the lower (to that tile's far edge at most), its treads level across it:
+     each the higher of its even rise and the ground under its middle, so a bank that comes early is a landing, never a rock in
+     the steps. {ax: 0 climbing along x, 1 along y; sg: toward more or less of it; a0: its foot, a1: its head (px along); c0, c1:
+     across it; h: its treads' heights from its foot; base: its sides' foot}. Never two across each other on one tile or on tiles
+     side by side: the higher kept. {list, by: tile -> its flights, W}) */
+  static flights(S){const L=S.lay,K=WORLD3D.steps,T=TILE,W=S.W,H=S.H,F={list:[],by:new Map(),W};if(!L||(L.liftAt(0,0),!L.lifts))return F;
+    const st=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&sceneAt(S,x,y)===S_PATH&&!L.ring[y*W+x],G=new Map(),all=[];
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!st(x,y))continue;
+      for(const ax of [0,1]){const u=x+1-ax,v=y+ax;if(!st(u,v))continue;const d=L.liftOf(u,v)-L.liftOf(x,y);if(Math.abs(d)<K.min)continue;
+        const k=ax+','+(d>0?1:-1)+','+(ax?y:x);if(!G.has(k))G.set(k,[]);G.get(k).push(ax?x:y)}}
+    for(const [k,cs] of G){const [ax,sg,s]=k.split(',').map(Number);cs.sort((a,b)=>a-b);
+      for(let i=0,j;i<cs.length;i=j){j=i+1;while(j<cs.length&&cs[j]===cs[j-1]+1)j++;
+        // (m: the low tile's middle; over(t, f): the ground t px up the climb from it, its highest (f > 0) or lowest across the street)
+        const m=(s+(sg>0?.5:1.5))*T,c0=cs[i]*T,c1=(cs[j-1]+1)*T,over=(t,f)=>{let v=f>0?-1e9:1e9;for(let c=c0+2;c<c1;c+=4){const l=ax?L.liftAt(c,m+sg*t):L.liftAt(m+sg*t,c);v=f>0?Math.max(v,l):Math.min(v,l)}return v};
+        const lo=over(0,-1),hi=over(T,1),rise=hi-lo;if(rise<K.min)continue;let crest=T;while(crest>1&&over(crest-1,1)>=hi-1)crest--;
+        const run=clamp(rise*K.run,6,crest+T/2),t0=crest-run,n=clamp(Math.round(rise/K.rise),2,K.most),h=[];
+        for(let q=0;q<n;q++)h.push(Math.max(lo+rise*(q+1)/n,over(t0+run*(q+.5)/n,1)+K.lip,q?h[q-1]:-1e9));
+        const tiles=[];for(let c=cs[i];c<cs[j-1]+1;c++)for(const e of [s,s+1])tiles.push(ax?e*W+c:c*W+e);
+        all.push({ax,sg,a0:m+sg*t0,a1:m+sg*crest,run,c0,c1,n,h,base:Math.min(lo,over(t0,-1))-K.skirt,rise,tiles})}}
+    const own=new Map(),near=i=>[i,i-1,i+1,i-W,i+W];all.sort((a,b)=>b.rise-a.rise);
+    for(const f of all){if(f.tiles.some(i=>near(i).some(k=>own.has(k)&&own.get(k)!==f.ax)))continue;F.list.push(f);for(const i of f.tiles){own.set(i,f.ax);if(!F.by.has(i))F.by.set(i,[]);F.by.get(i).push(f)}}
+    return F}
+  // (how high the flight's tread under scene px (x, y) stands; -Infinity where no flight is)
+  static at(F,x,y){const L=F&&F.by.get(Math.floor(y/TILE)*F.W+Math.floor(x/TILE));if(!L)return -Infinity;let v=-Infinity;
+    for(const f of L){const al=((f.ax?y:x)-f.a0)*f.sg,ac=f.ax?x:y;if(al>=0&&al<=f.run&&ac>=f.c0&&ac<=f.c1)v=Math.max(v,f.h[Math.min(f.n-1,Math.floor(al*f.n/f.run))])}return v}
+  // (the street's own colour under the flights: the mean of the px the 2D paints at their feet, [r, g, b]; null with none)
+  static paving(S,F){const c=sceneCv(S),g=c.getContext('2d'),top=S.cvTop||0,m=[0,0,0];let n=0;
+    for(const f of F.list){const al=f.a0-f.sg*3,ac=(f.c0+f.c1)/2,x=Math.round(f.ax?ac:al),y=Math.round(f.ax?al:ac),r=y+top-Math.round(sceneLift(S,x,y));if(x<2||r<2||x>c.width-3||r>c.height-3)continue;
+      const d=g.getImageData(x-2,r-2,4,4).data;for(let i=0;i<d.length;i+=4){m[0]+=d[i];m[1]+=d[i+1];m[2]+=d[i+2];n++}}
+    return n?m.map(v=>v/n):null}
+  /* (their sheet, 32 by 8: its left half a tread from its nosing back (lit at its edge, worn; boards on timber; snow in the frost),
+     its right half a riser and a side, down from the shade under the nosing in courses of blocks (logs on timber), again every 8 px;
+     its stone toward the street's own paving (tint) by WORLD3D.steps.tint) */
+  static sheet(S,tint){const look=PX.MODEL_LOOK&&PX.MODEL_LOOK[S.cul]||{},fort=look.fort||'stone',wood=S.wall<2||BATTLEMENTS.wood.includes(fort),hx=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),
+      mix=(a,b,t)=>[0,1,2].map(i=>Math.round(a[i]+(b[i]-a[i])*t)),k=WORLD3D.steps.tint,
+      // (a ramp toward the paving: the street's own stone, its steps a little lighter than it and its risers darker)
+      rp=m=>(PX.modelRamp&&PX.modelRamp(m)||WallWalk.look(m).map(hx)).map(c=>tint&&!wood?mix(c,tint,k):c),
+      R=rp(wood?'log':fort),RP=wood?rp('plank'):R,dr=SETTLE_ART.dress[S.clim||'grass'],snow=S.clim==='frost'&&dr?dr.ramp.map(hx):null,sd=S.seed|0,h=(x,y,s)=>hash(x,y,sd*31+s);
+    return mkc(32,8,g=>{const id=g.createImageData(32,8),P=id.data,put=(x,y,c)=>{const o=(y*32+x)*4;P[o]=c[0];P[o+1]=c[1];P[o+2]=c[2];P[o+3]=255};
+      for(let y=0;y<8;y++)for(let x=0;x<16;x++){let c=wood?(x%6===5?mix(RP[1],RP[2],.45):h(x/6|0,y>>1,5)<.5?mix(RP[0],RP[1],.35):RP[0]):h(x,y,1)<.1?mix(R[0],R[1],.35):R[0];
+        if(y===0)c=mix(c,[255,255,255],.28);if(snow&&y>0)c=mix(snow[0],snow[1],h(x,y,8)<.25?.6:0);put(x,y,c);
+        const r=y%4,cr=y>>2,o=(cr%2)*3,t=h((x+o)/7|0,cr,3);let d=wood?[R[3],R[0],R[1],R[2]][r]:mix(t<.33?mix(R[1],R[0],.25):t<.66?R[1]:mix(R[1],R[2],.22),R[2],.22);
+        if(!wood&&(r===3||(x+o)%7===0))d=mix(R[2],R[1],.3);if(!wood&&y===0)d=mix(d,R[3],.45);put(16+x,y,d)}
+      g.putImageData(id,0,0)})}
+  // (the flights' solid, one mesh: a tread and the riser under its low edge a tile of its width at a time, its sides, its back)
+  static street(V,U,S,F){if(!F.list.length)return null;const T=THREE,W=TILE,Q=quadSoup(),e=.02;
+    for(const f of F.list){const pt=(al,ac,h)=>f.ax?[ac,h,al]:[al,h,ac],run=f.run/f.n,top=f.h[f.n-1],U0=[e,W-e,W-e,e];
+      for(let j=0;j<f.n;j++){const a=f.a0+f.sg*run*j,b=a+f.sg*run,h=f.h[j],lo=j?f.h[j-1]:f.base,s0=(run*j)%W,s1=s0+run;
+        for(let c=f.c0;c<f.c1;c+=W){Q.quad([pt(a,c,h),pt(a,c+W,h),pt(b,c+W,h),pt(b,c,h)],(x,u,z,q)=>[U0[q],q<2?e:Math.min(run,8)-e]);
+          Q.quad([pt(a,c,h),pt(a,c+W,h),pt(a,c+W,lo),pt(a,c,lo)],(x,u,z,q)=>[W+U0[q],q<2?e:h-lo])}
+        for(const c of [f.c0,f.c1])Q.quad([pt(a,c,h),pt(b,c,h),pt(b,c,f.base),pt(a,c,f.base)],(x,u,z,q)=>[W+clamp(q===0||q===3?s0:s1,e,W-e),q<2?1:1+h-f.base])}
+      for(let c=f.c0;c<f.c1;c+=W)Q.quad([pt(f.a1,c,top),pt(f.a1,c+W,top),pt(f.a1,c+W,f.base),pt(f.a1,c,f.base)],(x,u,z,q)=>[W+U0[q],q<2?1:1+top-f.base])}
+    const tex=V.tex(Steps3D.sheet(S,Steps3D.paving(S,F)));tex.wrapT=T.RepeatWrapping;const m=new T.Mesh(Q.geo(32,8),V.veiled(new T.MeshLambertMaterial({map:tex,side:T.DoubleSide}),U));
+    m.castShadow=m.receiveShadow=true;m.userData={bld:true,flights:F};return m}
+}
 class Town3D{
   constructor(V){const sc=ownScene(this,V,0x0b0d14);this.dk=-1;this.walls=new Walls3D(V,this.U);this.tape=new Tape();this.tape.k=1;this.tape.fades=true;
     const o={K:1,scene:sc,U:this.U,light:this.light};this.still=new Sheet3D(V,'tstill',o);this.movers=new Sheet3D(V,'tmovers',o);this.S=null;this.parts=[];this.modeled=new Set()}
@@ -43,6 +137,9 @@ class Town3D{
       this.modeled.add(q)
     }
     const rocks=batch.mesh(V,this.U);if(rocks){rocks.userData.bld=true;this.parts.push(rocks)}
+    // (its steps: the stairs up its walls solids, their pictures not stood; its streets' flights)
+    const ww=typeof WallWalk!=='undefined'?WallWalk.of(S):null;for(const c of ww?ww.stairs:[])if(c.ent){this.parts.push(Steps3D.wall(V,this.U,c));this.modeled.add(c.ent)}
+    this.flights=Steps3D.flights(S);const fm=Steps3D.street(V,this.U,S,this.flights);if(fm)this.parts.push(fm);
     for(const o of this.parts)this.scene.add(o)}
   // (its night as drawScene lays it over the town (sceneNight), on sheets the town's size, once on black and once on grey: its veil
   //  (Veil3D's way); made again as the dark deepens; the windows' glow with it)
@@ -54,7 +151,7 @@ class Town3D{
     this.figures(S,race,now);V.r.render(this.scene,this.cam);ctx.clearRect(-2,-2,VW+4,VH+4);return(X,Y)=>o.P(X/Z+cam.x,Y/Z+cam.y)}
   // (each that stands drawn onto the tape about its foot, as high as drawScene draws it, and stood there)
   figures(S,race,now){const t=this.tape,was=ctx,K=WORLD3D.reach,T0=townBy(S.ref);DRESS.clim=dressClimAt(T0.x,T0.y);
-    try{for(const o of sceneEnts(S,q=>!this.modeled.has(q)&&!Portal3D.overlay(q))){if(o.bld&&this.modeled.has(o.bld))continue;const f=this.foot(S,o);t.begin(f.x,f.y-f.L);ctx=t.ctx;try{sceneEnt(S,o,race,now)}catch(e){}finally{ctx=was}
+    try{for(const o of sceneEnts(S,q=>!this.modeled.has(q)&&!Portal3D.overlay(q))){if(o.bld&&this.modeled.has(o.bld)||this.modeled.has(o))continue;const f=this.foot(S,o);t.begin(f.x,f.dy===undefined?f.y-f.L:f.dy);ctx=t.ctx;try{sceneEnt(S,o,race,now)}catch(e){}finally{ctx=was}
       const b=t.box;if(!b||!t.ops.length)continue;b[0]=Math.max(b[0],-K);b[1]=Math.max(b[1],-K);b[2]=Math.min(b[2],K);b[3]=Math.min(b[3],K);if(b[2]<=b[0]||b[3]<=b[1])continue;
       (o.bld||o.prop?this.still:this.movers).add({x:f.x,y:f.y,lift:f.L,box:b,ops:t.ops,fade:t.fade,sig:f.x+','+f.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')})}}
     finally{ctx=was;DRESS.clim=null}
@@ -62,7 +159,9 @@ class Town3D{
   // (where one stands and how high drawScene draws it, scene px)
   foot(S,o){const up=(x,y)=>Math.round(sceneLift(S,x,y));if(o.bld){const b=o.bld,x=b.px+b.pic.width/2;return{x,y:o.y,L:up(x,o.y)}}
     if(o.prop){const x=o.px+o.img.width/2;return{x,y:o.y,L:up(x,o.y)}}
-    return{x:o.x,y:o.y,L:o.sentry?o.z+sceneLift(S,o.x,o.y):(o.z||0)+(o.on?0:sceneLift(S,o.x,o.y))}}
+    // (you on a stair: on its tread, at your own ground line; one on a street's flight on its tread. dy: where the 2D draws his feet)
+    if(o.on&&o.on.k==='climb'&&S.walls){const c=o.on.st,q=S.walls.at(c,o.on.u,o.on.from);return{x:q.x,y:q.gy,L:Math.max(q.gz,Steps3D.tread(c,q.x,q.gy)),dy:q.gy-q.gz}}
+    const l=sceneLift(S,o.x,o.y),L=o.sentry?o.z+l:(o.z||0)+(o.on?0:l);return{x:o.x,y:o.y,L:o.on||o.sentry?L:Math.max(L,Steps3D.at(this.flights,o.x,o.y)),dy:o.y-L}}
   // (the town's ground under a point of the screen, scene px)
   at(p){const T=THREE,r=new T.Raycaster();r.setFromCamera(new T.Vector2(2*p.x/VW-1,1-2*p.y/VH),this.cam);const h=this.ground&&r.intersectObject(this.ground,false)[0];return h?{x:h.point.x,y:h.point.z}:null}
 }

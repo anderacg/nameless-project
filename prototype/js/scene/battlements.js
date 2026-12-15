@@ -175,12 +175,13 @@ class WallWalk{
       g.putImageData(id,0,0)})}
   // (a stair's colours when the engine gives none: by its material, lightest first)
   static look(m){return m==='log'||m==='plank'?['#a2804e','#8a6640','#6e5034','#3a2818']:['#d6d0c2','#b4ad9f','#8f897d','#5e5850']}
-  // (the climb's way: from where you stood to its foot, up it, onto the walk at its head; at u of it (0 the foot, 1 the head): where you are)
+  // (the climb's way: from where you stood to its foot, up it, onto the walk at its head; at u of it (0 the foot, 1 the head): where you are;
+  //  gy, gz: his own ground line and height there, as the 3D view stands him: gfx/scenes3d.js Steps3D)
   path(c,from){const h=this.pos(c.b,c.s),a=from||c.foot,f=c.lf||0,s=c.side;
     return[{x:a.x,y:a.y,z:this.land?this.land.liftAt(a.x,a.y):0,k:a.y},s?{x:c.mx,y:c.yB-2,z:f,k:c.yB-2}:{x:c.lo,y:c.mid,z:f,k:c.key},s?{x:c.mx,y:c.yT+3,z:c.z+f,k:c.yT+3}:{x:c.hi,y:c.mid,z:c.z+f,k:c.key},{x:h.x,y:h.y,z:h.z,k:h.dep}]}
   at(c,u,from){const Q=this.path(c,from),L=[0];for(let i=1;i<Q.length;i++)L.push(L[i-1]+Math.hypot(Q[i].x-Q[i-1].x,Q[i].y-Q[i-1].y,Q[i].z-Q[i-1].z));
     const s=clamp(u,0,1)*L[L.length-1];let i=1;while(i<Q.length-1&&L[i]<s)i++;const a=Q[i-1],b=Q[i],v=clamp((s-L[i-1])/((L[i]-L[i-1])||1),0,1),lerp=k=>a[k]+(b[k]-a[k])*v,y=lerp('y'),z=lerp('z'),key=i<3&&!c.side?c.key:lerp('k');
-    return{x:lerp('x'),y:key,z:key-y+z,dx:b.x-a.x}}
+    return{x:lerp('x'),y:key,z:key-y+z,dx:b.x-a.x,gy:y,gz:z}}
   // (you at beat b, s: drawn up by its height, faint in a tower)
   put(p,b,s){const q=this.pos(b,s);p.x=q.x;p.y=q.dep;p.z=q.dep-q.y+q.z;p.hid=q.hid;return q}
   /* each moment (updateScene): your climb, your walk along the walk, and what a tap queued; true while you are up there or climbing
