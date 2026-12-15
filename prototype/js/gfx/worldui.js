@@ -178,6 +178,11 @@ function wuiHover(now,dt){const H=WUI.hp,M=G.mouse;
 /* ---- drawing ---- */
 // (a world x or y on the screen: whole pixels, or to 1/VS px for what glides; cam: the camera's whole pixels)
 const wuiX=(x,cam)=>snapV(x)-cam.x,wuiY=(y,cam)=>snapV(y)-cam.y;
+// (where a point of the 2D screen (game px, as cam has it), standing u over its foot, shows: itself, or in the 3D view where the turned
+//  camera has it (world3d.js scr): what is on the screen, and which way a thing off it lies, are the view's own (the owner, 2026-12-15:
+//  "The ui navigator such as path quest encounter etc. is a bit off when in 3d"). wuiTurned: is the 3D view off the 2D picture)
+function wuiSeen(x,y,cam,u=0){const q=typeof World3D!=='undefined'?World3D.scr(x+cam.x,y+u+cam.y):null;return q?[q.x,q.y-u]:[x,y]}
+function wuiTurned(){return typeof World3D!=='undefined'&&World3D.live()&&!World3D.square()}
 // the arrow at screen (x, y): its point there; k its shape
 function wuiDrawArrow(x,y,k,col){const c=wuiArrow(k,col);wuiPut(c,x,y,c.cx,c.tip)}
 // the crossed swords at screen (x, y): their pommels' row there; at least WUI_K.swords CSS px high (zoomed far out, a phone's
@@ -185,11 +190,12 @@ function wuiDrawArrow(x,y,k,col){const c=wuiArrow(k,col);wuiPut(c,x,y,c.cx,c.tip
 function wuiDrawSwords(x,y){const c=wuiSwords();if(!c)return;const k=c.k||1,s=Math.max(1,WUI_K.swords/(c.height*k*VS/dprOf()));
   ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(c,x-c.cx*s,y-c.tip*s,c.width*k*s,c.height*k*s);ctx.restore()}
 // an arrow dropping onto (x, y) from t0: falls (drawn out), lands (squashed), then bobs; its shadow on the ground under it. put:
-// another marker in its place, dropping and bobbing as it does (wuiDrawSwords)
-function wuiDrop(x,y,t0,col,now,rm,ground,put){const e=(now-t0)/1000,D=WUI_K.drop,Ld=WUI_K.land;let h=0,k='stand';
+// another marker in its place, dropping and bobbing as it does (wuiDrawSwords); fy: its foot's row where (x, y) is over it (the top of
+// what you chase): the arrow one mark over it (sprites3d.js layAt)
+function wuiDrop(x,y,t0,col,now,rm,ground,put,fy=y){const e=(now-t0)/1000,D=WUI_K.drop,Ld=WUI_K.land;let h=0,k='stand';
   if(!rm){if(e<D){const q=e/D;h=Math.round(22*(1-q*q));k='fall'}else if(e<D+Ld)k='squash';else h=Math.round((1-Math.cos((e-D-Ld)/WUI_K.bob*6.2832))*1.5)}
-  if(ground){const sw=h>12?1:h>4?2:3;ctx.globalAlpha=.4;ctx.fillStyle=WUI_K.dark;ctx.fillRect(x-sw,y,2*sw+1,1);if(sw>1)ctx.fillRect(x-sw+1,y+1,2*sw-1,1);ctx.globalAlpha=1}
-  if(put)put(x,y-2-h);else wuiDrawArrow(x,y-2-h,k,col)}
+  layAt(x,fy,()=>{if(ground){const sw=h>12?1:h>4?2:3;ctx.globalAlpha=.4;ctx.fillStyle=WUI_K.dark;ctx.fillRect(x-sw,y,2*sw+1,1);if(sw>1)ctx.fillRect(x-sw+1,y+1,2*sw-1,1);ctx.globalAlpha=1}
+  if(put)put(x,y-2-h);else wuiDrawArrow(x,y-2-h,k,col)})}
 // the corner brackets round a box on the screen (x1, y1 past its last pixel), p px out from it, outlined dark, alpha a; a glow
 // inside of strength g
 function wuiBrackets(x0,y0,x1,y1,col,a,p,g){const w=x1-x0,h=y1-y0;
@@ -210,11 +216,14 @@ const WUI_HEAD={look:16};
 function wuiOut(w,s){const a=WORLD_BATTLE.on&&MARCH_ARMIES.get(P);if(!a||!a.units.length||w.n<2)return s;const [hx,hy]=wuiPt(w,s+WUI_HEAD.look),[sx,sy]=wuiPt(w,s),l=Math.hypot(hx-sx,hy-sy);if(l<1e-3)return s;
   const ux=(hx-sx)/l,uy=(hy-sy)/l;let d=0;for(const u of a.units)if(!u.dead){const k=(u.x-sx)*ux+(u.y-sy)*uy;if(k>d)d=k}return Math.min(w.S[w.n-1],s+d)}
 function wuiTrail(cam,now,rm){const w=WUI.way,D=WUI.dots,FT=WUI.feet;D.length=0;FT.length=0;if(!w||w.n<2)return;const F=WUI_FOOT,s0=wuiOut(w,WUI.s),end=w.S[w.n-1]-(WUI.tgt?10:6),gp=F.gap,ph=rm?0:(now/1000*WUI_K.march)%(2*gp),col=WUI.tgt?WUI_K.col[wuiKind(WUI.tgt.o)]:WUI_K.col.gold;
-  const reach=rm?1e9:s0+(now-w.t0)/1000/WUI_K.draw*(end-s0+20);let n=0;
+  // (in the 3D view turned: a print on the screen by where the camera has it, turned the way its stretch runs there)
+  const reach=rm?1e9:s0+(now-w.t0)/1000/WUI_K.draw*(end-s0+20),T3=wuiTurned();let n=0;
   for(let k=Math.ceil((s0+3-ph)/gp),s=k*gp+ph;s<end&&s<reach&&n<400;k++,s+=gp){const [x,y]=wuiPt(w,s),[ax,ay]=wuiPt(w,s-F.look),[bx,by]=wuiPt(w,s+F.look),l=Math.hypot(bx-ax,by-ay)||1,ux=(bx-ax)/l,uy=(by-ay)/l,left=!(k&1),sd=left?-F.side:F.side;
     // (seen where it is drawn: a point rounded over a tile's edge into the dark is not)
-    const rx=Math.round(x-uy*sd),ry=Math.round(y+ux*sd);if(!seenAt(rx,ry))continue;const bs=typeof bridgeShift==='function'?bridgeShift(rx,ry):null,sx=rx-cam.x+(bs?Math.round(bs[0]):0),sy=ry-cam.y-Math.round(wuiL(rx,ry))+(bs?Math.round(bs[1]):0);if(sx<-6||sy<-6||sx>VW+6||sy>VH+6)continue;// (on a bridge: on its deck)
-    D.push(sx,sy,Math.min(1,(s-s0-3)/14,(end+6-s)/8));FT.push(((Math.round(Math.atan2(uy,ux)/6.2832*F.dirs))%F.dirs+F.dirs)%F.dirs,left?1:0);n++}
+    const rx=Math.round(x-uy*sd),ry=Math.round(y+ux*sd);if(!seenAt(rx,ry))continue;const bs=typeof bridgeShift==='function'?bridgeShift(rx,ry):null,sx=rx-cam.x+(bs?Math.round(bs[0]):0),sy=ry-cam.y-Math.round(wuiL(rx,ry))+(bs?Math.round(bs[1]):0);let an=Math.atan2(uy,ux);// (on a bridge: on its deck)
+    if(T3){const v=wuiSeen(sx,sy,cam);if(v[0]<-6||v[1]<-6||v[0]>VW+6||v[1]>VH+6)continue;const p=wuiSeen(ax-cam.x,ay-cam.y,cam),q=wuiSeen(bx-cam.x,by-cam.y,cam);an=Math.atan2(q[1]-p[1],q[0]-p[0])}
+    else if(sx<-6||sy<-6||sx>VW+6||sy>VH+6)continue;
+    D.push(sx,sy,Math.min(1,(s-s0-3)/14,(end+6-s)/8));FT.push(((Math.round(an/6.2832*F.dirs))%F.dirs+F.dirs)%F.dirs,left?1:0);n++}
   for(let i=0,f=0;i<D.length;i+=3,f+=2){const c=wuiFoot(FT[f],FT[f+1],col);ctx.globalAlpha=D[i+2];wuiPut(c,D[i],D[i+1],c.cx,c.cy)}ctx.globalAlpha=1}
 // (a chased thing's feet, the top of what is drawn of it (a party's label over its army too: render.js armyTagAt) and its ring's
 // width, on the screen)
@@ -235,18 +244,18 @@ function wuiUnder(cam){const now=performance.now(),dt=Math.min(.1,Math.max(0,(no
   for(const f of WUI.fx){const q=(now-f.t)/1000/(f.k==='ripple'?WUI_K.ripple:WUI_K.poof),x=f.x-cam.x,y=f.y-cam.y-Math.round(wuiL(f.x,f.y));if(q<0||q>=1)continue;const e=1-(1-q)*(1-q);
     if(f.k==='ripple'){for(const [d,m] of [[0,1],[.14,.6]]){const qq=Math.max(0,(q-d)/(1-d)),ee=1-(1-qq)*(1-qq),r=2+Math.round(ee*11),c=wuiRing(r,Math.max(1,Math.round(r*.5)),f.col);ctx.globalAlpha=m*(1-qq);wuiPut(c,x,y,c.cx,c.cy)}
       if(q<.3){ctx.globalAlpha=1-q/.3;ctx.fillStyle='#fff8e0';ctx.fillRect(x-1,y,3,1);ctx.fillRect(x,y-1,1,3)}}
-    else{const r=3+Math.round(e*7),c=wuiRing(r,Math.ceil(r/2),f.col);ctx.globalAlpha=1-q;wuiPut(c,x,y,c.cx,c.cy);
+    else layAt(x,y,()=>{const r=3+Math.round(e*7),c=wuiRing(r,Math.ceil(r/2),f.col);ctx.globalAlpha=1-q;wuiPut(c,x,y,c.cx,c.cy);
       for(let k=0;k<6;k++){const a=k*1.0472+.5,d=3+e*10,sx=Math.round(x+Math.cos(a)*d),sy=Math.round(y-3+Math.sin(a)*d*.6-e*4);ctx.fillStyle=WUI_K.dark;ctx.globalAlpha=(1-q)*.5;ctx.fillRect(sx-1,sy-1,3,3);
-        ctx.globalAlpha=1-q;ctx.fillStyle=f.col;if(q<.5){ctx.fillRect(sx-1,sy,3,1);ctx.fillRect(sx,sy-1,1,3)}ctx.fillStyle='#fff8e0';ctx.fillRect(sx,sy,1,1)}}}
+        ctx.globalAlpha=1-q;ctx.fillStyle=f.col;if(q<.5){ctx.fillRect(sx-1,sy,3,1);ctx.fillRect(sx,sy-1,1,3)}ctx.fillStyle='#fff8e0';ctx.fillRect(sx,sy,1,1)}})}
   ctx.globalAlpha=1}
 // over the labels: the goal's arrow, the arrow over what you chase (the crossed swords over a foe), the brackets
 function wuiOver(cam){if(G.mode==='title')return;const now=WUI.now||performance.now(),rm=reducedMotion();
   if(WUI.dest){const d=WUI.dest;wuiDrop(Math.round(d.x)-cam.x,Math.round(d.y)-cam.y-Math.round(wuiL(d.x,d.y)),d.t,WUI_K.col.gold,now,rm,true)}
-  if(WUI.tgt&&!WUI.tgt.f&&WUI.tgt.o.inView(vis())){const o=WUI.tgt.o,T=wuiTargetAt(o,cam),k=wuiKind(o);wuiDrop(T.x,T.top,WUI.tgt.t,WUI_K.col[k],now,rm,false,k==='foe'?wuiDrawSwords:null)}// (one you follow: no arrow)
+  if(WUI.tgt&&!WUI.tgt.f&&WUI.tgt.o.inView(vis())){const o=WUI.tgt.o,T=wuiTargetAt(o,cam),k=wuiKind(o);wuiDrop(T.x,T.top,WUI.tgt.t,WUI_K.col[k],now,rm,false,k==='foe'?wuiDrawSwords:null,T.y)}// (one you follow: no arrow)
   wuiRoadOver(cam,now,rm);wuiDistractions(cam,now,rm);wuiEscorts(cam,now,rm);wuiFilling(cam);
   const h=WUI.hov;if(h){const b=h.b,col=WUI_K.col[h.kind],x0=wuiX(b[0],cam),y0=wuiY(b[1],cam),x1=wuiX(b[2],cam),y1=wuiY(b[3],cam),br=rm?0:(1+Math.sin(now/1000/WUI_K.breathe*6.2832))/2;
     if(h.kind!=='ground'&&wuiRing8(WUI.hp.o,cam,col,.6+.4*br))return;
-    wuiBrackets(x0,y0,x1,y1,col,h.kind==='ground'?.75:1,rm?0:Math.round(br),h.kind==='ground'?.5+.5*br:1+br)}}
+    layAt((x0+x1)/2,h.kind==='ground'?(y0+y1)/2:y1,()=>wuiBrackets(x0,y0,x1,y1,col,h.kind==='ground'?.75:1,rm?0:Math.round(br),h.kind==='ground'?.5+.5*br:1+br))}}// (one mark about its foot: sprites3d.js layAt)
 /* ---- the encounters on the road (world/road.js), each you know of and have not met (marked). Under the markers: sound
    waves rippling out from its feet while you see it. Over the labels: a pulsing "!" over it while it is on the screen (heard and
    not yet seen, over the fog too), its call-out over that for ENC_LIFE.say s the first time you see it there; off the screen,
@@ -278,29 +287,30 @@ function wuiRoadUnder(cam,now,rm){const V=vis();for(const e of roadList()){if(!e
 // (its call in the map's own text at the screen's px (sprites.js mapTxt), as every label on the map: drawn after the labels'
 // pass, txt wrote it in the 8 px font enlarged VS times, letters a finger high across the screen)
 function wuiRoadOver(cam,now,rm){const V=vis(),col=WUI_K.col.enc,marker=wuiArrow('encounter',col),p=rm?1:(1+Math.sin(now/1000*5))/2,bob=rm?0:Math.round(p*2);
-  for(const e of roadList()){if(!e.marked()||e.D.silent&&!e.inView(V))continue;const b=e.box(),x=Math.round(wuiX((b[0]+b[2])/2,cam)),top=Math.floor(wuiY(b[1],cam)),y=wuiY(e.y,cam);
-    if(x>=0&&x<=VW&&top>=4&&y<=VH){const by=top-2-bob;ctx.globalAlpha=.75+.25*p;wuiPut(marker,x,by,marker.cx,marker.tip);ctx.globalAlpha=1;
-      if(e.D.call&&e.inView(V)){let t0=ROAD_SAY.get(e);if(t0==null)ROAD_SAY.set(e,t0=now);const q=(now-t0)/1000;if(q<ENC_LIFE.say){ctx.globalAlpha=Math.min(1,(ENC_LIFE.say-q)*2);mapTxt(prFill(e.D.call,null),x,by-marker.tip*wuiMarkerScale(marker)-3,'#fff2c8','center');ctx.globalAlpha=1}}
+  for(const e of roadList()){if(!e.marked()||e.D.silent&&!e.inView(V))continue;const b=e.box(),x=Math.round(wuiX((b[0]+b[2])/2,cam)),top=Math.floor(wuiY(b[1],cam)),y=wuiY(e.y,cam),[vx,vy]=wuiSeen(x,y,cam),vt=vy-(y-top);
+    // (on the screen as the view has it: its mark one over its feet; off it: toward where the view has it, left where it is drawn)
+    if(vx>=0&&vx<=VW&&vt>=4&&vy<=VH){layAt(x,y,()=>{const by=top-2-bob;ctx.globalAlpha=.75+.25*p;wuiPut(marker,x,by,marker.cx,marker.tip);ctx.globalAlpha=1;
+      if(e.D.call&&e.inView(V)){let t0=ROAD_SAY.get(e);if(t0==null)ROAD_SAY.set(e,t0=now);const q=(now-t0)/1000;if(q<ENC_LIFE.say){ctx.globalAlpha=Math.min(1,(ENC_LIFE.say-q)*2);mapTxt(prFill(e.D.call,null),x,by-marker.tip*wuiMarkerScale(marker)-3,'#fff2c8','center');ctx.globalAlpha=1}}});
       continue}
-    const mx=12,my=24,cx=VW/2,cy=VH/2,dx=x-cx,dy=(top+y)/2-cy,k=Math.min((cx-mx)/Math.max(1e-6,Math.abs(dx)),(cy-my)/Math.max(1e-6,Math.abs(dy))),[ax,ay]=wuiOffMini(Math.round(cx+dx*k),Math.round(cy+dy*k)),a=Math.atan2(dy,dx),ux=Math.cos(a),uy=Math.sin(a);
+    const mx=12,my=24,cx=VW/2,cy=VH/2,dx=vx-cx,dy=(vt+vy)/2-cy,k=Math.min((cx-mx)/Math.max(1e-6,Math.abs(dx)),(cy-my)/Math.max(1e-6,Math.abs(dy))),[ax,ay]=wuiOffMini(Math.round(cx+dx*k),Math.round(cy+dy*k)),a=Math.atan2(dy,dx),ux=Math.cos(a),uy=Math.sin(a);
     const d=(Math.round((a+Math.PI)/(Math.PI/8))%16+16)%16,sx=Math.round(ax+ux*WAVE.src),sy=Math.round(ay+uy*WAVE.src),nA=rm?2:WAVE.arcs;
-    for(let i=0;i<(e.D.silent?0:nA);i++){const q=rm?(i+1)/(nA+1):((now/1000/WAVE.t+i/nA+(e.seed||0)*.37)%1),c=wuiArc(4+Math.round(q*WAVE.edge),d,col);ctx.globalAlpha=WAVE.a*Math.min(1,q*5)*(1-q*q);wuiPut(c,sx,sy,c.cx,c.cy)}
-    ctx.globalAlpha=.8+.2*p;const in_=WAVE.edge-WAVE.src+12;wuiPut(marker,Math.round(ax-ux*in_),Math.round(ay-uy*in_)+4,marker.cx,marker.tip);ctx.globalAlpha=1}}
+    layStill(()=>{for(let i=0;i<(e.D.silent?0:nA);i++){const q=rm?(i+1)/(nA+1):((now/1000/WAVE.t+i/nA+(e.seed||0)*.37)%1),c=wuiArc(4+Math.round(q*WAVE.edge),d,col);ctx.globalAlpha=WAVE.a*Math.min(1,q*5)*(1-q*q);wuiPut(c,sx,sy,c.cx,c.cy)}
+    ctx.globalAlpha=.8+.2*p;const in_=WAVE.edge-WAVE.src+12;wuiPut(marker,Math.round(ax-ux*in_),Math.round(ay-uy*in_)+4,marker.cx,marker.tip)});ctx.globalAlpha=1}}
 /* White sound waves originate at the disturbance; offscreen they roll in from a point beyond that edge, as encounters do.
    There is no !, label, tooltip or map mark: hearing a sound is not knowing who fought or what happened. */
 function wuiDistractions(cam,now,rm){const col=DISTRACTION.col;
-  for(const c of DISTRACTIONS.active(now)){const x=Math.round(wuiX(c.x,cam)),y=Math.round(wuiY(c.y,cam)),age=now-c.t;
-    if(x>=8&&x<=VW-8&&y>=8&&y<=VH-8){wuiWaves(x,y,4,WAVE.px,WAVE.ry,0,age,rm,col);continue}
-    const mx=12,my=24,cx=VW/2,cy=VH/2,dx=x-cx,dy=y-cy,k=Math.min((cx-mx)/Math.max(1e-6,Math.abs(dx)),(cy-my)/Math.max(1e-6,Math.abs(dy))),[ax,ay]=wuiOffMini(Math.round(cx+dx*k),Math.round(cy+dy*k)),a=Math.atan2(dy,dx);
+  for(const c of DISTRACTIONS.active(now)){const x=Math.round(wuiX(c.x,cam)),y=Math.round(wuiY(c.y,cam)),age=now-c.t,[vx,vy]=wuiSeen(x,y,cam);
+    if(vx>=8&&vx<=VW-8&&vy>=8&&vy<=VH-8){wuiWaves(x,y,4,WAVE.px,WAVE.ry,0,age,rm,col);continue}
+    const mx=12,my=24,cx=VW/2,cy=VH/2,dx=vx-cx,dy=vy-cy,k=Math.min((cx-mx)/Math.max(1e-6,Math.abs(dx)),(cy-my)/Math.max(1e-6,Math.abs(dy))),[ax,ay]=wuiOffMini(Math.round(cx+dx*k),Math.round(cy+dy*k)),a=Math.atan2(dy,dx);
     const d=(Math.round((a+Math.PI)/(Math.PI/8))%16+16)%16,sx=Math.round(ax+Math.cos(a)*WAVE.src),sy=Math.round(ay+Math.sin(a)*WAVE.src),n=rm?2:WAVE.arcs;
-    for(let i=0;i<n;i++){const q=rm?(i+1)/(n+1):((age/1000/WAVE.t+i/n)%1),arc=wuiArc(4+Math.round(q*WAVE.edge),d,col);ctx.globalAlpha=WAVE.a*Math.min(1,q*5)*(1-q*q);wuiPut(arc,sx,sy,arc.cx,arc.cy)}ctx.globalAlpha=1;
+    layStill(()=>{for(let i=0;i<n;i++){const q=rm?(i+1)/(n+1):((age/1000/WAVE.t+i/n)%1),arc=wuiArc(4+Math.round(q*WAVE.edge),d,col);ctx.globalAlpha=WAVE.a*Math.min(1,q*5)*(1-q*q);wuiPut(arc,sx,sy,arc.cx,arc.cy)}});ctx.globalAlpha=1;
   }
 }
 /* ---- a home a step is bound for (story/steps.js homeMark: an escort's place, a chain's family's door): a small house, in the
    friends' green, bobbing over it (a holding's middle, a house's or an estate's door), while it is on the screen; its dot on the
    minimap is the quests' (render.js). Still, under reducedMotion ---- */
 function wuiEscorts(cam,now,rm){const c=wuiArrow('home',WUI_K.col.friend),bob=rm?0:Math.round((1+Math.sin(now/1000*3))/2*2);
-  for(const q of P.quests){const h=Quest.as(q).homeMark();if(!h)continue;const x=Math.round(h.x-cam.x),y=Math.round(h.y-cam.y);if(x<-10||y<-10||x>VW+10||y>VH+10)continue;wuiPut(c,x,y-12-bob,c.cx,c.tip)}}
+  for(const q of P.quests){const h=Quest.as(q).homeMark();if(!h)continue;const x=Math.round(h.x-cam.x),y=Math.round(h.y-cam.y),[vx,vy]=wuiSeen(x,y,cam);if(vx<-10||vy<-10||vx>VW+10||vy>VH+10)continue;layAt(x,y,()=>wuiPut(c,x,y-12-bob,c.cx,c.tip))}}
 /* ---- your waterskins filling (world/supply.js SKINS, the owner, 2026-10-23): a small water drop beside your figure's head, right of
    your banner (WUI_DROP dx, dy: px from your feet; over your camp's tents while you camp), its rows filled from the bottom by the share in, outlined dark as the arrows are; while it
    runs. It never moves: the same under reducedMotion ---- */
@@ -308,7 +318,7 @@ const WUI_DROP={px:['..#..','.###.','.###.','#####','#####','#####','.###.'],dx:
 // (its picture with k of its rows filled, made once each: cx its middle, tip its bottom row)
 function wuiDropPic(k){const key='w'+k;let c=WUIP.get(key);if(c)return c;
  c=uiIndicatorCanvas('water',9,11,'#a8b9ad',k/WUI_DROP.px.length);c.k=.25;c.cx=4.5;c.tip=10;WUIP.set(key,c);return c}
-function wuiFilling(cam){if(!SKINS.on)return;const D=WUI_DROP,c=wuiDropPic(Math.round(SKINS.share*D.px.length));wuiPut(c,Math.round(wuiX(P.x,cam))+D.dx,Math.round(wuiY(P.y,cam))-D.dy,c.cx,c.tip)}
+function wuiFilling(cam){if(!SKINS.on)return;const D=WUI_DROP,c=wuiDropPic(Math.round(SKINS.share*D.px.length));const X=Math.round(wuiX(P.x,cam)),Y=Math.round(wuiY(P.y,cam));layAt(X,Y,()=>wuiPut(c,X+D.dx,Y-D.dy,c.cx,c.tip))}
 
 /* Enemy stars: every threat in your sight (the owner, 2026-11-25: "The enemy stars should be draw on the world map": they were only
    those within near px of you, or one hovered, which a phone never does), nearest first, max of them; or a chosen animal; in native

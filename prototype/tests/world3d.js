@@ -10,7 +10,7 @@
 // kept off its picture, nothing standing on land never seen: Known3D; the flat sheet's life uploaded only round your sight); a walked town's steps as
 // they stand (Steps3D: the stair up a wall a solid you climb tread by tread, a flight where a street climbs a bank); the edge of what
 // is drawn the fog's dark, the minimap's colours under land not painted yet (View3D.dark, Under3D); no line round what stands in a
-// field (thingPic).
+// field (thingPic); the map's marks one about its foot, the screen's edge and a tap by the turned view (layAt, wuiSeen, pickAt's aim).
 Kit.suite(({ok,info})=>{const t=T,P=t.P;
  Kit.begin('soldier',1);Kit.clear();Kit.world();
  const W=t.World3D;
@@ -81,6 +81,36 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   try{const was=W.lay((X,Y)=>[X/2,Y]);t.layUp(5,()=>{t.ctx.fillStyle='#f00';t.ctx.fillRect(10,20,2,2);t.ctx.fillRect(20,20,2,2)},16,20);W.unlay(was);const at=(x,y)=>sg.getImageData(x,y,1,1).data[0];
    ok(at(2,20)>0&&at(12,20)>0&&at(7,20)===0,'its point (16) shown at 8: both squares 8 to the left, as far apart as drawn')}
   finally{window.__w3d=c0;window.eval('ctx=window.__w3d');delete window.__w3d}}
+ // the map's marks in the turned view (the owner, 2026-12-15: "The ui navigator such as path quest encounter etc. is a bit off when in
+ // 3d"): what is drawn over a point of the map one mark about its foot (layAt), what is at the screen's edge left there (layStill)
+ {const sc=document.createElement('canvas');sc.width=sc.height=40;const sg=sc.getContext('2d'),c0=t.ctx0;window.__w3d=sg;window.eval('ctx=window.__w3d');
+  try{const was=W.lay((X,Y)=>[X/2,Y]);t.ctx.fillStyle='#f00';t.layAt(16,30,()=>{t.ctx.fillRect(10,10,2,2);t.ctx.fillRect(20,10,2,2)});t.layStill(()=>t.ctx.fillRect(30,4,2,2));W.unlay(was);const at=(x,y)=>sg.getImageData(x,y,1,1).data[0];
+   ok(at(2,10)>0&&at(12,10)>0&&at(7,10)===0&&at(10,10)===0,'two squares 20 over a foot at 16, shown at 8: both 8 to the left with it, as far apart as drawn');
+   ok(at(30,4)>0&&at(15,4)===0,'a mark at the screen\'s edge stays where it is drawn')}
+  finally{window.__w3d=c0;window.eval('ctx=window.__w3d');delete window.__w3d}}
+ // (a view of its own in the real one's place: the ground a quarter turn about a point, what stands still upright)
+ {const sv={layAt:window.layAt,layStill:window.layStill,scr:W.scr,turned:window.wuiTurned},at=[],still=[],cam0={x:0,y:0},U=t.WUI,w0={way:U.way,s:U.s,tgt:U.tgt};
+  ok(t.wuiSeen(30,40,{x:5,y:6}).join()==='30,40'&&!t.wuiTurned(),'in 2D a point of the screen is where it is drawn');
+  window.layAt=(x,y,fn)=>{at.push([x,y]);fn()};window.layStill=fn=>{still.push(1);fn()};
+  const F=[{on:true,done:true,goal(){return{x:50,y:40}},homeMark(){return null}}],q0=P.quests,as=t.Quest.as,on=t.QuestTrack.on;P.quests=F;t.Quest.as=r=>r;t.QuestTrack.on=r=>r.on;
+  try{W.scr=(x,y)=>({x:100-(y-100),y:100+(x-100)});
+   ok(t.wuiSeen(30,40,cam0,10).join()==='150,20','a point 10 over its foot: where the view has its foot, 10 over it ('+t.wuiSeen(30,40,cam0,10)+')');
+   W.scr=(x,y)=>({x,y});t.drawQuestMarks(cam0);const fy=Math.round(t.liftY(50,40));
+   ok(at.length===1&&at[0].join()===[50,fy].join()&&!still.length,'a quest\'s goal on the screen: its brackets and its arrow one mark over its foot ('+at.join('|')+')');
+   W.scr=()=>({x:-500,y:20});at.length=0;t.drawQuestMarks(cam0);ok(!at.length&&still.length===1,'the view has it off the screen: the arrow at the screen\'s edge, left where it is drawn');
+   // the footprints: turned the way their stretch runs on the screen, none where the view has them off it
+   const Lw=Math.min(160,t.VW-40),cam={x:Math.round(P.x)-20,y:Math.round(t.liftY(P.x,P.y))-Math.round(t.VH/2)},dirs=()=>{const o=[];for(let i=0;i<U.feet.length;i+=2)o.push(U.feet[i]);return o};
+   U.way={n:2,X:[P.x,P.x+Lw],Y:[P.y,P.y],S:[0,Lw],t0:performance.now()-1e6};U.s=0;U.tgt=null;
+   window.layAt=sv.layAt;window.layStill=sv.layStill;t.reveal();t.wuiTrail(cam,performance.now(),true);const d0=dirs();
+   window.wuiTurned=()=>true;W.scr=(x,y)=>({x:t.VW/2-(y-cam.y-t.VH/2)/8,y:4+(x-cam.x)/8});t.wuiTrail(cam,performance.now(),true);const d1=dirs();
+   W.scr=()=>({x:-999,y:-999});t.wuiTrail(cam,performance.now(),true);const d2=dirs();
+   ok(d0.length>2&&d0.every(d=>d===0)&&d1.length===d0.length&&d1.every(d=>d===t.WUI_FOOT.dirs/4)&&!d2.length,'a way east ('+Lw+' px, the screen '+t.VW+' by '+t.VH+'): '+d0.length+' prints heading east; the view a quarter turn on: each turned a quarter with it ('+d1[0]+' of '+t.WUI_FOOT.dirs+'); off the view\'s screen: none');
+   // a tap: what stands is hit where it shows, as far from its foot on the screen as its picture has it
+   window.wuiTurned=sv.turned;W.scr=sv.scr;const o=t.worldObjects().find(o=>o&&o.x!=null&&t.pickAt(o.x,o.y-9)===o&&t.pickAt(o.x-9,o.y)!==o);
+   if(o){const oy=t.liftY(o.x,o.y);window.wuiTurned=()=>true;W.scr=(x,y)=>({x:200-(y-oy),y:100+(x-o.x)});const hit=t.pickAt(o.x-9,o.y);
+    ok(hit===o,'the view a quarter turn on, a tap 9 over the feet of '+(o.name||o.constructor.name)+' (the ground 9 to its west under it): it is picked, where the ground\'s point alone missed it')}
+   else info('no one to tap near the hero: the turned tap not tried')}
+  finally{window.layAt=sv.layAt;window.layStill=sv.layStill;W.scr=sv.scr;window.wuiTurned=sv.turned;P.quests=q0;t.Quest.as=as;t.QuestTrack.on=on;Object.assign(U,w0)}}
  // the map's marks over heads stood over their feet: a man's health squares (IndividualHealth over), a band's stars, a "!", a bubble
  // (EnemyDifficulty over): each its height over the foot, its own point given
  {const sv=window.layUp,hs=[],IH=t.IndividualHealth,D=t.EnemyDifficulty,paint=IH.paint,c=t.UNIT_HEALTH.clear;window.layUp=(h,fn,x,y)=>{hs.push([h,x,y]);fn()};IH.paint=()=>{};

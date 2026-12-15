@@ -1653,21 +1653,25 @@ const questGlyph=(q,g)=>g.r?'search':q.homeMark()?'home':q.done||questReady(q)?'
 //  dia its half-diagonal, a goal's and the tracked one's, inked ink thick (the owner, 2026-11-22: "Quest tracker destination in minimap seems
 //  to be too big and look weird in pc": a square 6 px by the map's zoom, where the minimap is some 40 px wide, a seventh of it on a big screen))
 // Markers sit above map labels. Search circles use a fine stroke so the terrain stays visible.
+// (in the 3D view (the owner, 2026-12-15: "The ui navigator such as path quest encounter etc. is a bit off when in 3d"): a goal is
+//  on the screen where the turned camera has it (worldui.js wuiSeen), its brackets and its arrow one mark over it (sprites3d.js
+//  layAt), a lead's circle round the ground it covers, the arrow at the screen's edge toward where the view has the goal)
 function drawQuestMarks(cam){
   const t=reducedMotion()?0:performance.now()/300,M=QUEST_MARK,bob=Math.round(Math.sin(t)*2);
   let guide=typeof roadGuide!=='undefined'&&roadGuide.goal();
   for(const record of P.quests){const q=Quest.as(record),g=q.goal();if(!g)continue;
     if(guide&&Math.hypot(g.x-guide.x,g.y-guide.y)<TILE)guide=null;
-    const on=QuestTrack.on(q),kind=questGlyph(q,g),sx=Math.round(g.x-cam.x),sy=Math.round(liftY(g.x,g.y)-cam.y);
-    if(sx<-10||sy<-10||sx>VW+10||sy>VH+10){if(on)questEdgeMark(sx,sy,t);continue}
-    if(g.r){ctx.save();ctx.strokeStyle=on?M.on:M.col;ctx.globalAlpha=on?.8:.5;ctx.setLineDash([4,3]);ctx.lineWidth=1/wuiZ();ctx.beginPath();ctx.arc(sx,sy,g.r*TILE,0,Math.PI*2);ctx.stroke();ctx.restore();wuiDrawArrow(sx,sy+2+bob,kind,on?M.on:M.col);continue}
-    if(on)questBrackets(sx,sy,t);
-    if(kind!=='home')wuiDrawArrow(sx,sy-22+bob,kind,on?M.on:M.col)}
+    const on=QuestTrack.on(q),kind=questGlyph(q,g),sx=Math.round(g.x-cam.x),sy=Math.round(liftY(g.x,g.y)-cam.y),[vx,vy]=wuiSeen(sx,sy,cam);
+    if(vx<-10||vy<-10||vx>VW+10||vy>VH+10){if(on)questEdgeMark(vx,vy,t);continue}
+    if(g.r){ctx.save();ctx.strokeStyle=on?M.on:M.col;ctx.globalAlpha=on?.8:.5;ctx.setLineDash([4,3]);ctx.lineWidth=1/wuiZ();ctx.beginPath();questRing(sx,sy,g.r*TILE);ctx.stroke();ctx.restore();layAt(sx,sy,()=>wuiDrawArrow(sx,sy+2+bob,kind,on?M.on:M.col));continue}
+    layAt(sx,sy,()=>{if(on)questBrackets(sx,sy,t);if(kind!=='home')wuiDrawArrow(sx,sy-22+bob,kind,on?M.on:M.col)})}
   if(guide){
-    const x=Math.round(guide.x-cam.x),y=Math.round(liftY(guide.x,guide.y)-cam.y);
-    if(x<0||y<0||x>VW||y>VH)questEdgeMark(x,y,t);else{questBrackets(x,y,t);wuiDrawArrow(x,y-14+bob,'stand',M.on)}
+    const x=Math.round(guide.x-cam.x),y=Math.round(liftY(guide.x,guide.y)-cam.y),[vx,vy]=wuiSeen(x,y,cam);
+    if(vx<0||vy<0||vx>VW||vy>VH)questEdgeMark(vx,vy,t);else layAt(x,y,()=>{questBrackets(x,y,t);wuiDrawArrow(x,y-14+bob,'stand',M.on)})
   }
 }
+// (a lead's circle: round its ground; in the 3D view turned or tilted its points each where the camera has them, the tape's way with a line)
+function questRing(x,y,r){if(!wuiTurned()){ctx.arc(x,y,r,0,Math.PI*2);return}for(let i=0;i<=40;i++){const a=i/40*Math.PI*2;ctx[i?'lineTo':'moveTo'](x+Math.cos(a)*r,y+Math.sin(a)*r)}}
 // Tracked goals have gold corner brackets with a dark edge.
 function questBrackets(x,y,t){
   const M=QUEST_MARK,r=9+Math.round((1+Math.sin(t*1.5))*1.5),a=4;ctx.save();ctx.lineCap='square';ctx.lineJoin='miter';
@@ -1679,11 +1683,12 @@ function questBrackets(x,y,t){
 function questEdgeMark(sx,sy,t){
   const M=QUEST_MARK,c=wuiArrow('stand',M.on),edge=Math.max(M.edge,c.markHeight*wuiMarkerScale(c)*.65),cx=VW/2,cy=VH/2,dx=sx-cx,dy=sy-cy,
     k=Math.min((cx-edge)/Math.max(1e-6,Math.abs(dx)),(cy-edge)/Math.max(1e-6,Math.abs(dy)));
-  ctx.save();
+  // (where it is drawn on the screen, in the 3D view too: sprites3d.js layStill)
+  layStill(()=>{ctx.save();
   ctx.translate(...wuiOffMini(Math.round(cx+dx*k),Math.round(cy+dy*k)));
   ctx.rotate(Math.atan2(dy,dx)-Math.PI/2);ctx.globalAlpha=.9+.1*Math.sin(t*1.5);
   wuiPut(c,0,0,c.cx,c.height*c.k/2);
-  ctx.restore();
+  ctx.restore()});
 }
 // the minimap's dots (dot: gfx/render.js drawWorld's), the tracked one last, bigger, in a white ring
 function drawQuestDots(dot,mark){

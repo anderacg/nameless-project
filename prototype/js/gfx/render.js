@@ -76,7 +76,8 @@ function armyTagAt(o,label,cam){const c=armyHome(o),d=VS>1?subOf(c):[0,0],x=Math
 // right of it, their feet level with its foot (bottom); screen px, a fixed size on the screen whatever the zoom: k)
 function heroTagAt(cam){const a=marchPicked(P),u=a&&a.carrier&&!a.carrier.dead?a.carrier:null,t=u?{x:snapV(u.x)-cam.x,y:snapV(u.y)+a.figure(u)[1]-cam.y}:armyTagAt(P,null,cam);
   t.y-=u?liftAt(u.x,u.y):liftAt(t.c.x,t.c.y);// (drawn after the scene: up by the lift his ground is drawn at, as he is, worldterrain.js liftY)
-  const k=dprOf()/VS,w=STEALTH_EYE.player*k,h=w*2/3;return{x:t.x-w/2,y:t.y-h-2*k,right:t.x+w/2,bottom:t.y-2*k,k}}
+  // (fx, fy: his foot as drawn, what his badges stand over: sprites3d.js layAt)
+  const k=dprOf()/VS,w=STEALTH_EYE.player*k,h=w*2/3,f=u||t.c;return{x:t.x-w/2,y:t.y-h-2*k,right:t.x+w/2,bottom:t.y-2*k,k,fx:snapV(f.x)-cam.x,fy:snapV(f.y)-cam.y-liftAt(f.x,f.y)}}
 // (a banner planted on a pole, your camp's (supply.js campPole), standing over o; null for what flies none (a site's banner()
 // is its camp flag's colour, structures.js); c: the point it stands over)
 function bannerAt(o,f){const b=o.banner&&o.banner();if(!b||typeof b!=='object')return null;const s=bannerSprite(b,f),c=armyHome(o);return{s,c,x:Math.round(c.x)-s.px,y:o.headY()+Math.round(c.y)-Math.round(o.y)-BANNER_GAP-s.py}}
@@ -93,7 +94,7 @@ const TRAVEL_HIDE={size:14,gap:4,s:null};
 function drawTravelConcealment(cam){
   if(B||P.stay||!hiddenAt(P.x,P.y))return null;
   const e=heroTagAt(cam),k=e.k,size=TRAVEL_HIDE.size*k,x=e.right+TRAVEL_HIDE.gap*k,y=e.bottom-size;
-  const D=TRAVEL_HIDE.size*dprOf();putDev(TRAVEL_HIDE.s=devPic('hide',D,D,(g,w,h)=>uiIndicator(g,'eye',0,0,w,h,'#b8c7a1',0)),x,y);return{x,y,w:size,h:size};
+  const D=TRAVEL_HIDE.size*dprOf();layAt(e.fx,e.fy,()=>putDev(TRAVEL_HIDE.s=devPic('hide',D,D,(g,w,h)=>uiIndicator(g,'eye',0,0,w,h,'#b8c7a1',0)),x,y));return{x,y,w:size,h:size};
 }
 // (both badges put to the screen's own pixel (snapV), as the figure under them and the eye beside them are (the owner, 2026-11-08:
 // "the moving icon seems to not smooth attach to the army"): rounded to whole game px, they stepped a game px at a time, several
@@ -105,7 +106,7 @@ function drawTravelPace(cam){
   if(!DEV.on||B||P.stay||P.camp||!(P.tx!=null||G.chase||G.follow))return null;
   const e=heroTagAt(cam),kind='walk',k=e.k,size=TRAVEL_PACE.size*k,x=e.right+(TRAVEL_PACE.gap+(hiddenAt(P.x,P.y)?TRAVEL_HIDE.size+3:0))*k,y=e.bottom-size;
   const D=TRAVEL_PACE.size*dprOf(),ready=uiIconReady('speed'),paint=(g,w,h)=>ready?uiCanvasIcon(g,'speed',0,0,w,h):uiIndicator(g,'arrow',0,0,w,h,'#d6b052');
-  const s=ready?devPic('pace:'+kind,D,D,paint):devPic('pace0',D,D,paint);if(ready)TRAVEL_PACE.cache.set(kind,s);putDev(s,x,y);return{x,y,w:size,h:size,kind};
+  const s=ready?devPic('pace:'+kind,D,D,paint):devPic('pace0',D,D,paint);if(ready)TRAVEL_PACE.cache.set(kind,s);layAt(e.fx,e.fy,()=>putDev(s,x,y));return{x,y,w:size,h:size,kind};
 }
 const STEALTH_EYE={size:18,player:18,gap:4,cache:new Map()};
 // (an awareness eye width device px across, two thirds as tall: painted at that size, devPic)
@@ -128,12 +129,12 @@ function drawTravelDetection(cam){
   if(B||P.stay)return null;const state=travelDetectionShown(travelDetectionState());if(state.none)return state;const k=dprOf()/VS,V=vis(),markers=new Map(BANNERQ.filter(q=>q.marker).map(q=>[q.o,bandMarkerAt(q.o,q.marker,cam)])),labels=new Map(BANNERQ.map(q=>[q.o,q.label]));ctx.save();ctx.imageSmoothingEnabled=false;
   // (each eye up by the lift o's ground is drawn at: its marker and label are reckoned on the flat, as drawBanners lifts them)
   for(const d of state.rows){const o=d.o;if(!inSight(o.x,o.y)||!o.inView(V))continue;const m=markers.get(o)||o instanceof Party&&armyTagAt(o,labels.get(o),cam),w=STEALTH_EYE.size*k,h=w*2/3,Lo=liftAt(o.x,o.y),x=m?m.right+STEALTH_EYE.gap*k:o.x-cam.x-w/2,y=(m?m.top:o.y-cam.y-18-h)-Lo;
-    drawStealthEye(d.exposure,d.sees?d.danger?'#ef8c73':'#dbca91':d.exposure?'#d9ad57':'#8f9e94',x,y,STEALTH_EYE.size);
+    {const f=m&&m.c||o;layAt(f.x-cam.x,f.y-cam.y-Lo,()=>drawStealthEye(d.exposure,d.sees?d.danger?'#ef8c73':'#dbca91':d.exposure?'#d9ad57':'#8f9e94',x,y,STEALTH_EYE.size))}// (one mark with its tag over its feet: sprites3d.js layAt)
     const q=!d.sees&&detectSkill().near&&TravelSearch.of(o);if(q&&inSight(q.x,q.y))drawStealthEye(0,'#d9ad57',q.x-cam.x-w/2,liftY(q.x,q.y)-cam.y-h/2,STEALTH_EYE.size);// (searching: an eye shut on where it last saw you)
   }
   // (your own eye only while someone is about who could see you (the owner, 2026-11-21: alone in a wood the shut eye read as "that
   //  weird grey line"): shut while none of them has, open as they do)
-  if(state.rows.length){const e=heroTagAt(cam);drawStealthEye(state.exposure,travelDetectionColor(state),e.x,e.y,STEALTH_EYE.player)}ctx.restore();
+  if(state.rows.length){const e=heroTagAt(cam);layAt(e.fx,e.fy,()=>drawStealthEye(state.exposure,travelDetectionColor(state),e.x,e.y,STEALTH_EYE.player))}ctx.restore();
   return state;
 }
 /* a mark over whoever has just noticed you (the owner, 2026-11-30: "Can you make a spot mark when enemy spot you or spook icon when
@@ -173,7 +174,9 @@ onWorld(()=>{AlertMarks.list.length=0;AlertMarks.was=new WeakMap();AlertMarks.la
 // real time, still under reducedMotion (vfx.js), the only one drawn on the map: not a party's (a WorldObject), whose is on its card)
 function drawBanners(cam){const now=performance.now(),still=reducedMotion(),mine=q=>q.o===P||q.o.faction==='player'?1:0;
   BANNERQ.sort((a,b)=>mine(a)-mine(b)||a.o.y-b.o.y);
-  for(const q of BANNERQ){const LQ=q.lift??liftAt(q.o.x,q.o.y);if(LQ){ctx.save();ctx.translate(0,-LQ);try{drawBanner1(q,cam,now,still)}finally{ctx.restore()}}else drawBanner1(q,cam,now,still)}
+  // (in the 3D view each one mark over its feet, its army's where its tag stands over that: sprites3d.js layAt)
+  const one=q=>{if(!ctx.__tape)return drawBanner1(q,cam,now,still);const c=q.marker?q.o:armyHome(q.o);layAt(Math.round(c.x)-cam.x,Math.round(c.y)-cam.y,()=>drawBanner1(q,cam,now,still))};
+  for(const q of BANNERQ){const LQ=q.lift??liftAt(q.o.x,q.o.y);if(LQ){ctx.save();ctx.translate(0,-LQ);try{one(q)}finally{ctx.restore()}}else one(q)}
   BANNERQ=[]}
 // (one banner, a marker or a label: drawBanners)
 function drawBanner1(q,cam,now,still){{if(q.marker){if(!inSight(q.o.x,q.o.y))return;const m=q.marker,r=bandMarkerAt(q.o,m,cam);EnemyDifficulty.anchor(q.o,r.x+cam.x+r.s.width/8,r.top+cam.y-(q.lift??liftAt(q.o.x,q.o.y)));ctx.drawImage(r.s,r.x,r.y,r.s.width/4,r.s.height/4);const n=q.o.fighters??q.o.n;if(n>1&&DEV.on)txt(String(n),r.x+4,r.y-3,m.col,'center');return}// (its count: dev mode only, ui/ui.js PREFS.dev)
@@ -575,7 +578,8 @@ class WorldFrame{
     drawSafe(()=>CampSpots.draw(cam));// (the camps' services near you, their icons: world/encampments.js)
     drawSafe(()=>HoldSpots.draw(cam));
     drawSafe(()=>LairSpots.draw(cam));// (a hideout's services while you may deal there: world/lairdeal.js)// (the holdings' places near you, over their buildings: world/holdspots.js)
-    const q=TXTQ;TXTQ=null;q.forEach((a,i)=>{const wx=a[1]+cam.x,wy=a[2]+cam.y;if(i<nPlace?seenAt(wx,wy+6):inSight(wx,wy+8))mapTxt(...a)});
+    // (in the 3D view each over the foot of the entry that wrote it: world3d.js figures, sprites3d.js layAt)
+    const q=TXTQ;TXTQ=null;q.forEach((a,i)=>{const wx=a[1]+cam.x,wy=a[2]+cam.y;if(i<nPlace?seenAt(wx,wy+6):inSight(wx,wy+8)){if(a.foot)layAt(a.foot[0],a.foot[1],()=>mapTxt(...a));else mapTxt(...a)}});
   }
   /* marks. Over all: the quests' and rumours' marks, a foe's strength, the dark past a fight's ring, then the pointer: your goal's
      arrow, the arrow over what you chase, the brackets round what the pointer is on (worldui.js wuiOver). */

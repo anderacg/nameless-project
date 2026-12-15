@@ -415,6 +415,8 @@ function drawPlaques(cam){const Q=PLAQUEQ;PLAQUEQ=[];if(!HOLD_PLAQUE.on||!Q.leng
     const own=t.owner&&(t.owner==='player'||FACS[t.owner])?(p.live?facCol(t):t._memCol||facCol(t)):H.free,sh=plaqueShield(own),lp=lock?lockPic():null,cw=LORD_CROWN[0].length*A;
     const w=Math.round(H.pad*2+sh.width*A+H.gap+(lp?lp.width*A+H.gap:0)+tw+(cr.length?H.gap+cr.length*(cw+2)-2:0)+(sg?H.gap+3:0)),x0=-Math.round(w/2),y0=-(H.over+H.h),mid=y0+H.h/2;
     const wx=t.x-cam.x,wy=p.top-cam.y,ax=Math.round(m.a*wx+m.c*wy+m.e),ay=Math.round(m.b*wx+m.d*wy+m.f);
+    // (one mark over its holding's own point, in the 3D view too: sprites3d.js layAt)
+    layAt(wx,t.y-(typeof liftAt==='function'?liftAt(t.x,t.y):0)-cam.y,()=>{
     ctx.save();ctx.setTransform(U,0,0,U,ax,ay);ctx.imageSmoothingEnabled=false;if(!p.live)ctx.globalAlpha=H.dim;drawPlaquePlate(x0,y0,w);
     // (its marks and its name, in a row)
     let x=x0+H.pad;const art=c=>{ctx.drawImage(c,x,Math.round(mid-c.height*A/2),c.width*A,c.height*A);x+=c.width*A};
@@ -422,7 +424,7 @@ function drawPlaques(cam){const Q=PLAQUEQ;PLAQUEQ=[];if(!HOLD_PLAQUE.on||!Q.leng
     mapTxt(name,x,mid+asc/2,col,'left',st);x+=Math.round(tw);
     if(cr.length){x+=H.gap;for(const c of cr){art(lordCrown(c));x+=2}x-=2}
     if(sg&&Math.floor(performance.now()/400)%2){x+=H.gap;ctx.fillStyle=H.siege;ctx.fillRect(x,y0+7,3,H.h-19);ctx.fillRect(x,y0+H.h-10,3,3)}
-    ctx.restore()}}
+    ctx.restore()})}}
 /* (a lord inside: a small gold crown set with his realm's colour, dark-edged (the owner, 2026-11-10: "a weird blue square dot", a
    3-pixel square before; then "make a bar more interesting"); its pixels (o outline, h light, g gold, d shade, c his colour), made once a colour) */
 const LORD_CROWN=['.o..o..o.','ohoohooho','ohoohooho','ohgghggho','ohhhhhhho','ogcgcgcdo','odddddddo','ooooooooo'],CROWN_PICS=new Map();

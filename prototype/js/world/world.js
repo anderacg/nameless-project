@@ -54,20 +54,26 @@ const asWorldObject=o=>!o||o instanceof WorldObject?o:o.crit?asHerd(o):o.rf?asRe
 // what lies under a click: the nearest clickable thing you can see
 function pickAt(wx,wy){
   const V=vis(),S=yourSight(V);let marker=null,md=Infinity;
+  // (in the 3D view turned or tilted (the owner, 2026-12-15: "The ui navigator such as path quest encounter etc. is a bit off when in
+  //  3d"): what stands (a figure, a building's picture, a badge) is hit where it shows, and it shows over its foot as its picture has
+  //  it; the ground under the pointer (wx, wy) is right only for what lies flat. aim(fx, fy): the pointer as the picture of a thing
+  //  with its foot there has it, as far from that foot as it is on the screen (world3d.js scr); (wx, wy) itself in 2D)
+  const T3=typeof wuiTurned==='function'&&wuiTurned()?World3D.scr(wx,liftY(wx,wy)):null,
+    aim=(fx,fy)=>{if(!T3)return[wx,wy];const s=World3D.scr(fx,liftY(fx,fy));return[fx+T3.x-s.x,fy+T3.y-s.y]};
   // An overlaid service badge wins over the people or props beneath it; overlapping padding uses the nearer badge center.
   const badges=[...(typeof CampSpots!=='undefined'?CampSpots.all().filter(o=>CampSpots.shown(o.site)):[]),...(typeof HoldSpots!=='undefined'?HoldSpots.all().filter(o=>HoldSpots.shown(o.t)):[]),...(typeof LairSpots!=='undefined'?LairSpots.all().filter(o=>LairSpots.shown(o.s)):[])];// (a camp's, a holding's: world/holdspots.js)
-  for(const o of badges){const b=o.box;if(!b||!o.here()||wx<b[0]||wx>=b[2]||wy<b[1]||wy>=b[3]||!S.sees(o.x,o.y,1.2))continue;
-    const d=Math.hypot(wx-(b[0]+b[2])/2,wy-(b[1]+b[3])/2);if(d<md){marker=o;md=d}}
+  for(const o of badges){const b=o.box;if(!b||!o.here())continue;const [ax,ay]=aim(o.x,o.y);if(ax<b[0]||ax>=b[2]||ay<b[1]||ay>=b[3]||!S.sees(o.x,o.y,1.2))continue;
+    const d=Math.hypot(ax-(b[0]+b[2])/2,ay-(b[1]+b[3])/2);if(d<md){marker=o;md=d}}
   if(marker)return marker;
-  const c=[],add=(o,r,dy)=>{const d=Math.hypot(o.x-wx,o.y-(dy||0)-wy);if(d<r&&S.sees(o.x,o.y,1.2))c.push([d,o])};
+  const c=[],add=(o,r,dy)=>{const [wx,wy]=aim(o.x,o.y),d=Math.hypot(o.x-wx,o.y-(dy||0)-wy);if(d<r&&S.sees(o.x,o.y,1.2))c.push([d,o])};
   // structures answer anywhere on what is drawn of them, ranked as near as their own spot (a holding's gate) but never nearer
   // than 12 pixels away, so someone clicked on top of one is picked, and a click on the gate still picks the holding
-  const box=(o,x0,y0,x1,y1,dy)=>{if(wx>=x0&&wx<x1&&wy>=y0&&wy<y1&&S.sees(o.x,o.y,1.2))c.push([Math.min(12,Math.hypot(o.x-wx,o.y-(dy||0)-wy))+Math.hypot(o.x-wx,o.y-wy)/1000,o])};
+  const box=(o,x0,y0,x1,y1,dy)=>{const [wx,wy]=aim((x0+x1)/2,y1);if(wx>=x0&&wx<x1&&wy>=y0&&wy<y1&&S.sees(o.x,o.y,1.2))c.push([Math.min(12,Math.hypot(o.x-wx,o.y-(dy||0)-wy))+Math.hypot(o.x-wx,o.y-wy)/1000,o])};
   const camp=(o,sp)=>{const b=sitePicBox(o,sp);box(o,b[0],b[1],b[2],b[3])};// anywhere on its picture as drawn (structures.js sitePicBox)
   // a big figure (a mounted lord, a caravan's cart, ox and drover) answers anywhere on what is drawn of it (its picture s, cell
   // top left x0, y0, mirrored when it faces left: render.js opaqueBox), ranked 10-12 by how far from its middle: after anyone's
   // ring (someone small beside it, clicked on, is still picked), before a building it stands in front of
-  const fig=(o,s,x0,y0,flip)=>{if(Math.hypot(o.x-wx,o.y-wy)>s.width)return;const b=opaqueBox(s),L=flip?x0+s.width-1-b[2]:x0+b[0],R=L+b[2]-b[0]+1,T=y0+b[1],Bt=y0+b[3]+1,hw=(R-L)/2,hh=(Bt-T)/2;
+  const fig=(o,s,x0,y0,flip)=>{const [wx,wy]=aim(o.x,o.y);if(Math.hypot(o.x-wx,o.y-wy)>s.width)return;const b=opaqueBox(s),L=flip?x0+s.width-1-b[2]:x0+b[0],R=L+b[2]-b[0]+1,T=y0+b[1],Bt=y0+b[3]+1,hw=(R-L)/2,hh=(Bt-T)/2;
     if(wx>=L&&wx<R&&wy>=T&&wy<Bt&&S.sees(o.x,o.y,1.2))c.push([10+2*Math.max(Math.abs(wx-L-hw)/hw,Math.abs(wy-T-hh)/hh),o])};
   // (no banner floats over a party to click (the owner, 2026-11-01: "remove a floating banner"): the at.flag parties.js and
   // caravans.js ask for is gone; its army answers, below)
@@ -84,7 +90,7 @@ function pickAt(wx,wy){
   // every world object says where a click answers on it (WorldObject pick), with these, in worldObjects' order (a tie keeps it)
   // (a lot of holding t answers only on its building's own pixels as drawn (lotPicHit), not its whole square: a cluster's free ground
   //  between its houses is walked on (the owner, 2026-11-16: "I always misclick at free space area belong to the cluster building"))
-  const lot=(o,t,l,dy)=>{if(lotPicHit(t,l,wx,wy)&&S.sees(o.x,o.y,1.2))c.push([Math.min(12,Math.hypot(o.x-wx,o.y-(dy||0)-wy))+Math.hypot(o.x-wx,o.y-wy)/1000,o])};
+  const lot=(o,t,l,dy)=>{const [wx,wy]=aim((l.x+l.n/2)*TILE,(l.y+l.n)*TILE);if(lotPicHit(t,l,wx,wy)&&S.sees(o.x,o.y,1.2))c.push([Math.min(12,Math.hypot(o.x-wx,o.y-(dy||0)-wy))+Math.hypot(o.x-wx,o.y-wy)/1000,o])};
   const at={x:wx,y:wy,V,add,box,fig,camp,army,lot};for(const o of worldObjects())if(!B?.world?.hides(o))o.pick(at);
   c.sort((a,b)=>a[0]-b[0]);return c.length?c[0][1]:null;
 }

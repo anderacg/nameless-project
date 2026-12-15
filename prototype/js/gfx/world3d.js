@@ -94,6 +94,9 @@ const World3D={
     addEventListener('touchcancel',()=>{two=null},o);
     addEventListener('touchend',e=>{if(two&&e.touches.length<2){two=null;this.snap()}},o)},
   at(p){return this.V.at(p)},
+  // (where the point of the 2D map drawn at (x, y), its px (a thing's foot up by its lift), is on the screen in 3D, game px: for what
+  //  is on the screen at all, the marks at its edge and what the pointer is on; null in 2D)
+  scr(x,y){if(!this.live()||!this.V||!this.V.P)return null;const q=this.V.P(x,y);return{x:q[0],y:q[1]}},
   // (the walked town in 3D (Town3D): false when not; else where a point of the screen as drawScene draws it is now. tap: the town's
   //  ground under a tap (scene px), or null)
   town(S,cam,race,now){if(!this.live()||this.townOff)return false;this.paced();try{return(this.T3||(this.T3=new Town3D(this.V))).frame(S,cam,race,now)}catch(e){console.warn('3D view: town',e);this.townOff=true;return false}},
@@ -166,8 +169,9 @@ const World3D={
     //  bridge on its deck, one in water down with it: stand3; the marks over his head told so while he draws: STOOD3)
     const one=e=>{if(e.wp&&this.walls.has(e.wp))return;const sx=e.x-cam.x,sy=e.y-cam.y,lx=e.lx??e.x,ly=e.ly??e.y,L=(e.lift??(e.wall&&typeof TownWall!=='undefined'?TownWall.liftOn(lx,ly):liftAt(lx,ly)))||0,Ld=e.fight?0:L;t.begin(sx,sy-L+Ld);const laid=e.lot&&this.lots.has(e.lot);
       if(laid){drawLot=()=>{};drawRotors=()=>{};depthPic=()=>{}}
-      const lw=LIFT_NOW,nl=LIGHTQ.length,nb=BANNERQ.length,nq=NP.length,s3=e.wall||e.top?null:stand3(lx,ly),se=s3?s3[0]:0,su=s3?s3[1]:0;LIFT_NOW=Ld;STOOD3[0]=se;STOOD3[1]=Ld+su;STOOD3[2]=su;this.now={x:e.x,y:e.y-L+Ld,up:L+su,L};
+      const lw=LIFT_NOW,nl=LIGHTQ.length,nb=BANNERQ.length,nq=NP.length,nt=TXTQ.length,s3=e.wall||e.top?null:stand3(lx,ly),se=s3?s3[0]:0,su=s3?s3[1]:0;LIFT_NOW=Ld;STOOD3[0]=se;STOOD3[1]=Ld+su;STOOD3[2]=su;this.now={x:e.x,y:e.y-L+Ld,up:L+su,L};
       ctx=t.ctx;try{e.f()}catch(x){}finally{ctx=was;this.now=null;LIFT_NOW=lw;STOOD3[0]=STOOD3[1]=STOOD3[2]=0;if(laid){drawLot=lot;drawRotors=rot;depthPic=dp}}
+      for(let i=nt;i<TXTQ.length;i++)TXTQ[i].foot=[sx,sy-L];// (its names over its foot as the view turns: render.js labels)
       if(NP.length>nq)this.plates(NP,nq,F);if(Ld){for(let i=nl;i<LIGHTQ.length;i++)LIGHTQ[i].y-=Ld;for(let i=nb;i<BANNERQ.length;i++)BANNERQ[i].lift=Ld}
       const b=t.box;if(!b||!t.ops.length)return;b[0]=Math.max(b[0],-K);b[1]=Math.max(b[1],-K);b[2]=Math.min(b[2],K);b[3]=Math.min(b[3],K);if(b[2]<=b[0]||b[3]<=b[1])return;
       const it={x:e.x+se,y:e.y,lift:L+su,box:b,ops:t.ops,fade:t.fade,own:!!e.own&&!e.fight,sig:e.x+','+e.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')};(e.st?this.still:this.movers).add(it);n++};

@@ -16,6 +16,11 @@ let LAY_UP=null;
 function layUp(u,fn,x,y){const was=LAY_UP,T=ctx.__tape,m=T&&T.m;LAY_UP={u:T?u*m[3]:u,d:null,p:T&&x!=null?[m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]]:null};try{fn()}finally{LAY_UP=was}}
 // (what fn draws left where it is on the screen, over whatever 3D lies under it: what falls all over the view (snow, fireflies))
 function layStill(fn){const was=LAY_UP;LAY_UP={still:true};try{fn()}finally{LAY_UP=was}}
+// (what fn draws kept as one mark over the point of the map drawn at (x, y), its foot: in the 3D view moved together as far as that
+//  point moves, so an arrow, a badge or a label stays over its thing and square to the screen however the camera is turned (the owner,
+//  2026-12-15: "The ui navigator such as path quest encounter etc. is a bit off when in 3d": each call was moved as a point of the
+//  ground, a mark 20 px over its goal as the ground 20 px north of it, off to one side once the view turned). In 2D just drawn)
+function layAt(x,y,fn){layUp(0,fn,x,y)}
 class Tape{
   constructor(){
     this.k=WORLD3D.fine;this.sh=document.createElement('canvas').getContext('2d');this.ops=[];this.m=[1,0,0,1,0,0];this.stack=[];this.box=null;this.path=null;this.fns={};this.own={};
