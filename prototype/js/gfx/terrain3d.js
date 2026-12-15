@@ -1,10 +1,12 @@
 'use strict';
 /* (the land from (X, Y), w x h, as it stands: a vertex each step px at its own ground, as high as its lift (ht: game px, liftAt),
-   a unit a px each way; the sun reads a slope's lean by WORLD3D.relief.shade) */
-function relief(X,Y,w,h,step,ht){const nx=Math.ceil(w/step),ny=Math.ceil(h/step),n=(nx+1)*(ny+1),pos=new Float32Array(n*3),uv=new Float32Array(n*2),idx=[];
-  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const x=X+Math.min(w,i*step),y=Y+Math.min(h,j*step),k=j*(nx+1)+i;pos[k*3]=x;pos[k*3+1]=ht(x,y);pos[k*3+2]=y;uv[k*2]=(x-X)/w;uv[k*2+1]=1-(y-Y)/h}
-  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,c=a+nx+1;idx.push(a,c,a+1,a+1,c,c+1)}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+   a unit a px each way; the sun reads a slope's lean by WORLD3D.relief.shade. sink: how far under that its water lies there (bed3):
+   the vertex that much lower, its picture still read at its lift (its attribute sink: View3D relief)) */
+function relief(X,Y,w,h,step,ht,sink){const nx=Math.ceil(w/step),ny=Math.ceil(h/step),n=(nx+1)*(ny+1),pos=new Float32Array(n*3),uv=new Float32Array(n*2),sk=new Float32Array(n),idx=[];
+  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const x=X+Math.min(w,i*step),y=Y+Math.min(h,j*step),k=j*(nx+1)+i,s=sk[k]=sink?sink(x,y):0;pos[k*3]=x;pos[k*3+1]=ht(x,y)-s;pos[k*3+2]=y;uv[k*2]=(x-X)/w;uv[k*2+1]=1-(y-Y)/h}
+  // (each square cut along the corners nearer in height: a bank or a cliff aslant runs straight, where one cut for all made it a saw's edge)
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,c=a+nx+1,H=k=>pos[k*3+1];if(Math.abs(H(a)-H(c+1))<Math.abs(H(a+1)-H(c)))idx.push(a,c,c+1,a,c+1,a+1);else idx.push(a,c,a+1,a+1,c,c+1)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setAttribute('sink',new THREE.BufferAttribute(sk,1));g.setIndex(idx);g.computeVertexNormals();
   const N=g.attributes.normal.array,k=WORLD3D.relief.shade;for(let q=0;q<N.length;q+=3){const a=N[q]*k,b=N[q+1]*k+1-k,c=N[q+2]*k,l=Math.hypot(a,b,c)||1;N[q]=a/l;N[q+1]=b/l;N[q+2]=c/l}
   g.userData.rows={X,Y,w,step,nx,ny};return g}
 // (a ground drawn only for its rows from b.y to b.y + b.h and only if it meets b's columns: its rows' triangles run one after another)
@@ -12,8 +14,20 @@ function drapeRows(g,b){const R=g.userData.rows,on=b.x<R.X+R.w&&b.x+b.w>R.X,j0=M
   if(!on||j1<=j0)g.setDrawRange(0,0);else g.setDrawRange(j0*R.nx*6,(j1-j0)*R.nx*6)}
 // (the ground row a px of the 2D map shows: the painter's own, else the px's own row)
 const depAt=(x,y)=>typeof WorldGround!=='undefined'?WorldGround.unproject(x,y).y:y;
-// (how high a thing standing at map px (x, y) stands in 3D: its ground's lift, as liftDraw lifts it on the 2D map)
-const up3=(x,y)=>typeof liftAt==='function'?liftAt(x,y):0;
+/* (the water's bed (the owner, 2026-12-15: "the river should have its depth?", then "Go"): how far under its banks the water lies
+   at map px (x, y), game px: none on land; where its chunk is painted wet (rec.wet: a river, a lake, the sea, a moat; ice too) none
+   for the first WORLD3D.bed.ramp[0] px from the drawn bank (rec.shd: its foam stays on the bank's edge), then down to bed.deep by
+   ramp[1] px out. By its distance, not wet or dry: the land's vertices are step px apart, and a bank cut at them was a saw's edge.
+   The 2D map paints water level with its banks; here the banks stand over it) */
+function bed3(x,y){const K=WORLD3D.bed;if(!K.deep||typeof WorldArt==='undefined'||!(x>=0&&y>=0&&x<MW*TILE&&y<MH*TILE))return 0;x=Math.floor(x);y=Math.floor(y);
+  const cx=Math.floor(x/CHUNK),cy=Math.floor(y/CHUNK),c=WorldArt.chunks.get(cy*WorldArt.cols+cx);if(!c||!c.wet||!c.shd)return 0;const i=(y-cy*CHUNK)*c.cv.width+x-cx*CHUNK;
+  return c.wet[i]?K.deep*Math.min(1,Math.max(0,(c.shd[i]-K.ramp[0])/(K.ramp[1]-K.ramp[0]))):0}
+// (where one walking at map px (x, y) stands off his ground in 3D, [east, up] px: on a bridge as the 2D map shifts him onto its deck
+//  (worldways.js bridgeShift, render.js drawMover); else down with the water he wades)
+const STAND3=[0,0];
+function stand3(x,y){const s=typeof bridgeShift==='function'?bridgeShift(x,y):null;STAND3[0]=s?s[0]:0;STAND3[1]=(s?-s[1]:0)-(s&&s[2]?0:bed3(x,y));return STAND3}
+// (how high a thing standing at map px (x, y) stands in 3D: its ground's lift, as liftDraw lifts it on the 2D map, down with its water)
+const up3=(x,y)=>(typeof liftAt==='function'?liftAt(x,y):0)-bed3(x,y);
 
 /* The ground: each painted chunk a plane, its picture as painted (the finer one when the painter has it), with what stands on it as
    one mesh of pictures turned to the camera; the painter's own plan of what to paint and when, kept by drawing its view (WorldArt
@@ -23,7 +37,7 @@ class Ground3D{
   sync(x0,y0,x1,y1){const V=this.V,T=THREE,A=WorldArt,cols=A.cols,c0=Math.max(0,Math.floor(x0/CHUNK)),c1=Math.min(cols-1,Math.floor(x1/CHUNK)),r0=Math.max(0,Math.floor(y0/CHUNK)),r1=Math.min(A.rows-1,Math.floor(y1/CHUNK)),want=new Set();
     for(let cy=r0;cy<=r1;cy++)for(let cx=c0;cx<=c1;cx++){const k=cy*cols+cx,rec=A.chunks.get(k);if(!rec)continue;want.add(k);const [X,Y,w,h]=A.rect(cx,cy),seen=typeof seenAny!=='function'||seenAny(X,Y,X+w,Y+h);
       const nrec=cy>0?A.chunks.get(k-cols)||null:null;let p=this.planes.get(k);if(p&&(p.rec!==rec||p.nrec!==nrec)){this.drop(k);p=null}
-      if(!p){const L=Ground3D.laid(rec,nrec,X,Y,w,h),geo=relief(X,Y,w,h,WORLD3D.step,liftAt),R={X,Y,w,h,N:L.N},tex=V.tex(L.pic),sh=Ground3D.data(L.shown,w,h+L.N),fill=Ground3D.data(L.fill,L.fw,L.fh,true);
+      if(!p){const L=Ground3D.laid(rec,nrec,X,Y,w,h),geo=relief(X,Y,w,h,WORLD3D.step,liftAt,bed3),R={X,Y,w,h,N:L.N},tex=V.tex(L.pic),sh=Ground3D.data(L.shown,w,h+L.N),fill=Ground3D.data(L.fill,L.fw,L.fh,true);
         const mesh=new T.Mesh(geo,V.relief(new T.MeshLambertMaterial({map:tex}),sh,fill,R));mesh.receiveShadow=true;mesh.userData.ground=true;
         const fr=rec.fcv&&rec.fr>1?rec.fr:1,props=this.props(rec,fr,X,Y,w,h);
         p={rec,nrec,mesh,tex,sh,fill,R,props,flat:null,ed:[]};V.scene.add(mesh);if(props)V.scene.add(props);
@@ -32,7 +46,7 @@ class Ground3D{
       // (its south and east edges are its neighbours' first rows: stood again when those are painted, else land read before them (a
       //  guess of its height) left a gap to them; the owner, 2026-12-14, "check pathfindings and camera on those hills and mountains")
       const ed=[cy<A.rows-1&&A.chunks.get(k+cols)||null,cx<cols-1&&A.chunks.get(k+1)||null,cy<A.rows-1&&cx<cols-1&&A.chunks.get(k+cols+1)||null];
-      if(ed.some((e,i)=>e!==p.ed[i])){if(p.ed.length){const g=relief(X,Y,w,h,WORLD3D.step,liftAt);p.mesh.geometry.dispose();p.mesh.geometry=g;if(p.flat)p.flat.geometry=g}p.ed=ed}
+      if(ed.some((e,i)=>e!==p.ed[i])){if(p.ed.length){const g=relief(X,Y,w,h,WORLD3D.step,liftAt,bed3);p.mesh.geometry.dispose();p.mesh.geometry=g;if(p.flat)p.flat.geometry=g}p.ed=ed}
       // (the flat sheet laid on this land too: Flat3D's picture, read where it shows)
       if(!p.flat&&V.flatTex){p.flat=new T.Mesh(p.mesh.geometry,V.relief(new T.MeshBasicMaterial({map:V.flatTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}),p.sh,null,p.R,true));
         p.flat.frustumCulled=false;p.flat.renderOrder=1;V.scene.add(p.flat)}
@@ -117,6 +131,36 @@ class Ground3D{
       idx.push(i,i+1,i+2,i,i+2,i+3)}
     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setAttribute('anchor',new T.Float32BufferAttribute(an,3));geo.setIndex(idx);
     const m=new T.Mesh(geo,this.V.standMat(this.V.tex(c)));m.userData.bounds=bounds;m.frustumCulled=false;m.renderOrder=1;return m}
+}
+
+/* The bridges as they stand (the 2D map draws each as one picture over its water: worldways.js bridgePic; the 3D map drew none, its
+   entry has no place of its own): each one's deck at its height (bridgeH: its level, its stairs and its cart way down to each
+   bank), its rails up from its long edges and its sides down to the land or the water under them. Every point of it reads the
+   bridge's picture where the 2D map draws a point that high ((x, y - up)): so its deck and the face under its south edge are the
+   picture's own, facing north the 2D map's bridge px for px; its other sides take the picture's stone or timber. Its picture is
+   made as it comes into view (bridgeEnts, World3D figures); made again (its land painted), it is laid again */
+class Bridges3D{
+  constructor(V){this.V=V;this.made=new Map();this.plan=null}
+  sync(x0,y0,x1,y1){const P0=WorldArt.plan,sc=this.V.scene;if(P0!==this.plan){for(const b of [...this.made.keys()])this.drop(b);this.plan=P0}
+    for(const b of P0&&waysOf(P0).bridges||[]){const q=b.pic;let m=this.made.get(b);if(m&&m.q!==q){this.drop(b);m=null}if(!q||q.none||!b.pr)continue;
+      const e=b.L/2+b.hw+WORLD_WAYS.bridge.reach*2+8,on=b.mx+e>x0&&b.mx-e<x1&&b.my+e>y0&&b.my-e<y1;
+      if(!m&&on){m={q,mesh:this.build(b,q)};this.made.set(b,m);sc.add(m.mesh)}
+      if(m)m.mesh.visible=on&&seenAny(b.mx-b.L/2,b.my-b.L/2,b.mx+b.L/2+1,b.my+b.L/2+1)}}
+  drop(b){const m=this.made.get(b);if(!m)return;this.V.scene.remove(m.mesh);dropMesh(m.mesh);this.made.delete(b)}
+  // (b's mesh: t along it and v across in its picture's fine px, as bridgePic lays it; a point at map px (x, y), up px high, reads
+  //  the picture where a point uh high is drawn, its edges' half a fine px in (the picture's last px there); all of it
+  //  WORLD3D.bridge.under px low, so who walks its deck stands clear of it)
+  build(b,q){const T=THREE,V=this.V,p=b.pr,r=p.r,LEN=p.hi-p.lo,hw=Math.round(b.hw*r),cw=Math.min(p.cw,hw),nx=-b.uy,ny=b.ux,W=q.cv.width/r,H=q.cv.height/r,K=WORLD3D.bridge,
+      pos=[],uv=[],idx=[],ts=[],at=(t,v)=>[b.mx+(b.ux*(t+p.lo)+nx*v)/r,b.my+(b.uy*(t+p.lo)+ny*v)/r],
+      pt=(t,v,up,uh=up)=>{const [x,y]=at(t,v),[px,py]=at(Math.min(LEN-.5,Math.max(.5,t)),Math.min(hw-.5,Math.max(.5-hw,v)));pos.push(x,up-K.under,y);uv.push((px-q.x)/W,1-(py-uh-q.y)/H);return pos.length/3-1},
+      strip=rows=>{for(let i=0;i<rows.length-1;i++)for(let j=0;j<rows[i].length-1;j++){const a=rows[i][j],c=rows[i+1][j],d=rows[i][j+1];idx.push(a,c,d,d,c,rows[i+1][j+1])}};
+    for(let t=0;t<LEN;t+=r)ts.push(t);ts.push(LEN);
+    // its deck: the stairs' strips and the cart way between them
+    for(const vs of cw<hw?[[-hw,-cw-.01],[-cw,cw],[cw+.01,hw]]:[[-hw,hw]])strip(ts.map(t=>vs.map(v=>pt(t,v,bridgeH(p,t,v)/r))));
+    // its long sides: the rail over its edge, its face down to what lies under it, and on down to its water's bed
+    for(const v of [-hw,hw])strip(ts.map(t=>{const [x,y]=at(t,v),h=bridgeH(p,t,v)/r,g=Math.min(h,liftAt(x,y));return [pt(t,v,h+K.rail),pt(t,v,h),pt(t,v,g),pt(t,v,g-bed3(x,y),g)]}));
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
+    const mesh=new T.Mesh(geo,V.veiled(new T.MeshLambertMaterial({map:V.tex(q.cv),side:T.DoubleSide,alphaTest:.5})));mesh.castShadow=mesh.receiveShadow=true;return mesh}
 }
 
 /* What lies flat on the ground, as the 2D map's passes flat and splashes draw it, on one sheet a little wider than the view, laid just

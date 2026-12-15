@@ -359,6 +359,26 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    const g=t.relief(0,0,16,8,4,(x,y)=>x>=8?x-8:0),P=g.attributes.position.array,Nn=g.attributes.normal.array,v=(i,j)=>(j*5+i)*3;
    ok(P[v(3,1)+1]===4&&P[v(3,1)+2]===4&&P[v(3,1)]===12&&g.index.count===4*2*6,'a vertex at its ground, as high as its lift ('+P[v(3,1)+1]+' px), '+g.index.count/3+' triangles');
    const n0=[Nn[v(0,1)],Nn[v(0,1)+1]],n1=Math.acos(Nn[v(3,1)+1]),geo=Math.atan(1);ok(Math.abs(n0[0])<1e-6&&Math.abs(n0[1]-1)<1e-6&&n1>0&&n1<geo,'flat land lit straight up; the slope leaned '+(n1*180/Math.PI).toFixed(1)+' deg, its own '+(geo*180/Math.PI).toFixed(1));
+   // the water's bed (the owner, 2026-12-15: "the river should have its depth?"): water lies under its banks, its picture still read at its lift
+   {const KB=K.bed,gs=t.relief(0,0,16,8,4,()=>2,(x,y)=>x>=8?3:0),Ps=gs.attributes.position.array,S=gs.attributes.sink.array,ix=gs.index.array;
+    ok(Ps[v(1,1)+1]===2&&Ps[v(3,1)+1]===-1&&S[v(3,1)/3]===3&&S[v(1,1)/3]===0&&g.attributes.sink.array.every(q=>q===0),'water 3 px under its bank: its vertex at '+Ps[v(3,1)+1]+', its sink kept for its picture ('+S[v(3,1)/3]+'); land without water sinks nothing');
+    const gd=t.relief(0,0,8,8,4,(x,y)=>x+y>=8?0:4),id=Array.from(gd.index.array.slice(0,6));ok(id.join()==='0,3,1,1,3,4'&&Array.from(t.relief(0,0,8,8,4,(x,y)=>y>x?0:4).index.array.slice(0,6)).join()==='0,3,4,0,4,1','a square cut along its corners nearer in height: a bank aslant runs straight either way');
+    const WA=t.WorldArt,was=WA.chunks.get(0),CH=t.CHUNK,wet=new Uint8Array(CH*CH),shd=new Uint8Array(CH*CH);for(let y=0;y<CH;y++)for(let x=20;x<CH;x++){wet[y*CH+x]=2;shd[y*CH+x]=Math.min(255,x-19)}
+    WA.chunks.set(0,{cv:{width:CH},wet,shd});
+    try{const d=x=>t.bed3(x,40),r0=KB.ramp[0],r1=KB.ramp[1];ok(d(10)===0&&d(19+r0)===0&&d(19+r1)===KB.deep&&d(100)===KB.deep&&d(19+r0+1)>0&&d(19+r0+1)<KB.deep,'the bed by its distance from the drawn bank: none on land or at the bank\'s foam, '+d(19+r0+1).toFixed(2)+' a px on, '+KB.deep+' px from '+r1+' px out');
+      ok(t.up3(100,40)===t.liftAt(100,40)-KB.deep&&t.up3(10,40)===t.liftAt(10,40),'what stands in water stands down with it; on land at its ground');
+      const st=t.stand3(100,40).slice(),wb=window.bridgeShift;window.bridgeShift=(x,y)=>[1,-6,true];
+      try{const on=t.stand3(100,40).slice();window.bridgeShift=()=>[0,0,false];const by=t.stand3(100,40).slice();
+        ok(st[0]===0&&st[1]===-KB.deep&&on[0]===1&&on[1]===6&&by[1]===-KB.deep,'one wading stands '+KB.deep+' px down; one on a bridge on its deck, 6 px up, not down with the water under it; one beside it down again')}
+      finally{window.bridgeShift=wb}
+      // a bridge laid in 3D: its deck at its height, each point reading its picture where the 2D map draws it
+      const bq={cv:t.mkcv(120,80),x:70,y:20},bb={mx:100,my:40,ux:1,uy:0,hw:6,L:40,pic:bq,pr:{lo:-40,hi:40,sA:0,sB:80,DL:8,r:2,lA:0,lB:0,cw:6}},made=[],BV={scene:{add:m=>made.push(m),remove(){}},tex:c=>new T3.Texture(c),veiled:m=>m},B3=new t.Bridges3D(BV),la=window.liftAt;window.liftAt=()=>0;let bm;try{bm=B3.build(bb,bq)}finally{window.liftAt=la}const BP=bm.geometry.attributes.position.array,BU=bm.geometry.attributes.uv.array;
+      let mid=-1;for(let i=0;i<BP.length/3;i++)if(Math.abs(BP[i*3]-100)<1e-9&&Math.abs(BP[i*3+2]-34)<1e-9&&Math.abs(BP[i*3+1]-(4-K.bridge.under))<1e-9){mid=i;break}
+      ok(mid>=0&&Math.abs(BU[mid*2]-(100-70)/60)<1e-6&&Math.abs(1-BU[mid*2+1]-(34.25-4-20)/40)<1e-6&&bm.castShadow,'a bridge\'s deck at its height (4 px, '+K.bridge.under+' under), its point reading the picture 4 px up the map from its ground');
+      let lo=1e9,hi=-1e9;for(let i=1;i<BP.length;i+=3){lo=Math.min(lo,BP[i]);hi=Math.max(hi,BP[i])}
+      ok(Math.abs(hi-(4+K.bridge.rail-K.bridge.under))<1e-9&&Math.abs(lo-(-KB.deep-K.bridge.under))<1e-9,'its rails '+K.bridge.rail+' px over its deck, its sides down to its water\'s bed ('+lo.toFixed(2)+')');
+      bm.geometry.dispose();bm.material.dispose()}
+    finally{if(was)WA.chunks.set(0,was);else WA.chunks.delete(0)}}
    // the picture read where its ground shows: a ridge's face over the right half hides the flat land behind it, filled from the nearest shown
    const w=8,h=6,cv=document.createElement('canvas');cv.width=w;cv.height=h;const cg=cv.getContext('2d');cg.fillStyle='#f00';cg.fillRect(0,0,4,h);cg.fillStyle='#00f';cg.fillRect(4,0,4,h);
    const dep=new Int16Array(w*h);for(let j=0;j<h;j++)for(let x=0;x<w;x++)dep[j*w+x]=j+(x>=4?3:0);

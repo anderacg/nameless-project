@@ -31,6 +31,10 @@ const WORLD3D={
   // along by ledge[1] px high, each ledge's foot and joints crack times darker, and patches patch px across, each lighter or darker by
   // up to vary (HIDDEN_GLSL)
   relief:{tol:5,shade:.6,rock:[.55,.92],ledge:[7,3],patch:3,rockDark:.85,vary:.16,crack:.72},
+  // the water's bed (the owner, 2026-12-15: "the river should have its depth?"): the water lies deep px under its banks, from
+  // ramp[0] px off the drawn bank down to all of it at ramp[1] (bed3), that slope darker by dark at its middle. A bridge
+  // (Bridges3D): its rail's height over its deck (px), and how far under its true height it is laid (who walks it stands clear of it)
+  bed:{deep:3,ramp:[1,5],dark:.4},bridge:{rail:2.5,under:.25},
   // your band and your companions' (their entries' own, marchdraw.js; a fight's are not) where the land hides them (the owner, 2026-12-14, "check pathfindings and camera on those hills and mountains": turned
   // south, a cliff hid you): drawn over it in tint at alpha a, only where more than near px of land stand before them (Sheet3D xray)
   xray:{tint:[.98,.86,.52],a:.7,near:10},
@@ -100,13 +104,16 @@ class View3D{
   // (a material laid on the land as it stands (relief): its px of the land's picture (map) read where its ground shows in it (shown:
   //  that px's ground's lift within tol of its own), else its fill (the nearest that shows); flat: the flat sheet's picture (map, laid
   //  over flatR) where the land's own picture shows that ground, nothing elsewhere)
-  relief(m,sh,fill,R,flat=false){const T=THREE,u={shown:{value:sh},tR:{value:new T.Vector4(R.X,R.Y-R.N,R.w,R.h+R.N)},tol:{value:WORLD3D.relief.tol}};this.veiled(m);const vb=m.onBeforeCompile;
+  //  (its ground as high as its vertex and its sink: its water lies sink under where its picture has it (terrain3d.js bed3), a
+  //  bank's face, between its top and its water, darker: WORLD3D.bed)
+  relief(m,sh,fill,R,flat=false){const T=THREE,u={shown:{value:sh},tR:{value:new T.Vector4(R.X,R.Y-R.N,R.w,R.h+R.N)},tol:{value:WORLD3D.relief.tol}},BD=WORLD3D.bed;this.veiled(m);const vb=m.onBeforeCompile,
+      bank=BD.deep?'{float f_=clamp(vSink/'+BD.deep.toFixed(2)+',0.,1.);diffuseColor.rgb*=1.-'+BD.dark.toFixed(3)+'*4.*f_*(1.-f_);}':'';
     if(flat)u.flatR=this.flatR;else{u.fill={value:fill};u.tY={value:new T.Vector2(R.Y,R.h)}}
     m.onBeforeCompile=s=>{vb(s);Object.assign(s.uniforms,u);
-      s.vertexShader='varying vec3 vG;varying float vUp;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{vec4 tw=modelMatrix*vec4(transformed,1.);vG=vec3(tw.x,tw.z,tw.y);vUp=normal.y;}');
-      s.fragmentShader='uniform sampler2D shown'+(flat?';uniform vec4 tR,flatR;':',fill;uniform vec4 tR;uniform vec2 tY;')+'uniform float tol;varying vec3 vG;varying float vUp;\n'+(flat?'':HIDDEN_GLSL)+s.fragmentShader.replace('#include <map_fragment>',flat?
+      s.vertexShader='attribute float sink;varying vec3 vG;varying float vUp,vSink;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{vec4 tw=modelMatrix*vec4(transformed,1.);vG=vec3(tw.x,tw.z,tw.y+sink);vUp=normal.y;vSink=sink;}');
+      s.fragmentShader='uniform sampler2D shown'+(flat?';uniform vec4 tR,flatR;':',fill;uniform vec4 tR;uniform vec2 tY;')+'uniform float tol;varying vec3 vG;varying float vUp,vSink;\n'+(flat?'':HIDDEN_GLSL)+s.fragmentShader.replace('#include <map_fragment>',flat?
         '{float s_=vG.y-vG.z;vec2 pu=vec2((vG.x-tR.x)/tR.z,(s_-tR.y)/tR.w);float ls=texture2D(shown,pu).r*255.;if(ls<254.5&&abs(ls-vG.z)>=tol)discard;vec2 fu=vec2((vG.x-flatR.x)/flatR.z,(s_-flatR.y)/flatR.w);if(fu.x<0.||fu.x>1.||fu.y<0.||fu.y>1.)discard;diffuseColor*=texture2D(map,vec2(fu.x,1.-fu.y));}':
-        '{float s_=vG.y-vG.z;vec2 pu=vec2((vG.x-tR.x)/tR.z,(s_-tR.y)/tR.w);float ls=texture2D(shown,pu).r*255.;diffuseColor*=ls>254.5||abs(ls-vG.z)<tol?texture2D(map,vec2(pu.x,1.-pu.y)):vec4(hidden(texture2D(fill,vec2(pu.x,(vG.y-tY.x)/tY.y)).rgb),1.);}')};
+        '{float s_=vG.y-vG.z;vec2 pu=vec2((vG.x-tR.x)/tR.z,(s_-tR.y)/tR.w);float ls=texture2D(shown,pu).r*255.;diffuseColor*=ls>254.5||abs(ls-vG.z)<tol?texture2D(map,vec2(pu.x,1.-pu.y)):vec4(hidden(texture2D(fill,vec2(pu.x,(vG.y-tY.x)/tY.y)).rgb),1.);'+bank+'}')};
     m.customProgramCacheKey=()=>flat?'relief-flat':'relief';return m}
   // (pictures stood on their feet: each quad upright over its anchor and turned to the camera, as wide and as tall as the 2D picture
   //  (aim keeps a height its px), each px of it as deep as a thing standing that high over its foot: so a wall behind a man does not
