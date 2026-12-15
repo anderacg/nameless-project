@@ -72,14 +72,14 @@ class Tape{
     else{const m=o[2];g.setTransform(k*m[0],k*m[1],k*m[2],k*m[3],k*m[4]+fx,k*m[5]+fy);g[n](...o[1])}}}
 }
 
-/* Pictures stood on their feet as cards turned to the camera, as the props are (View3D standMat), one mesh of them on one texture,
+/* Pictures stood on their feet as cards upright and turned to the camera, as the props are (View3D standMat), one mesh of them on one texture,
    made again each pass (begin, put or card, end), its room grown as it needs: each card its anchor (a point of the 2D map as drawn,
    lifted: its ground row depAt's), its corners about it (game px across, under and over it) and its part of the texture */
 class Cards3D{
   constructor(V,tex,sheet=null){this.V=V;this.tex=tex;this.sheet=sheet;this.cap=0;this.q=0;this.fresh=false;this.mesh=null}
   begin(){this.q=0;this.fresh=true}
   // (a card on the map's px (x, y), from x0 to x1 across, y0 to y1 up (game px); its texture's u0 to u1, v0 its bottom to v1 its top)
-  card(x,y,x0,x1,y0,y1,u0,u1,v0,v1){const d=depAt(x,y);this.put(x,(d-y)/C3,2*d,x0,x1,y0,y1,u0,u1,v0,v1)}
+  card(x,y,x0,x1,y0,y1,u0,u1,v0,v1){const d=depAt(x,y);this.put(x,d-y,d,x0,x1,y0,y1,u0,u1,v0,v1)}
   put(ax,ay,az,x0,x1,y0,y1,u0,u1,v0,v1,z=0,fade=1){if(this.q>=this.cap)this.room(this.q+1);const q=this.q++,o=q*12,k=q*8,an=this.an.array,P=this.pos.array,U=this.uv.array;
     for(let j=0;j<12;j+=3){an[o+j]=ax;an[o+j+1]=ay;an[o+j+2]=az}
     if(this.fade){P[o+2]=P[o+5]=P[o+8]=P[o+11]=z;this.fade.array.fill(fade,q*4,q*4+4)}
@@ -152,7 +152,7 @@ class Sheet3D extends Cards3D{
   }
   quad(cards,it,i,W,H){
     const [x0,y0,x1,y1]=it.box,u=it.sx+1,v=it.sy+1,K=this.K;
-    cards.put(it.x,it.lift||0,2*it.y,x0,x1,-y1,-y0,u/W,(u+(x1-x0)*K)/W,1-(v+(y1-y0)*K)/H,1-v/H,i*.02,it.fade??1)
+    cards.put(it.x,it.lift||0,it.y,x0,x1,-y1,-y0,u/W,(u+(x1-x0)*K)/W,1-(v+(y1-y0)*K)/H,1-v/H,i*.02,it.fade??1)
   }
 }
 
@@ -165,7 +165,7 @@ class Grass3D extends Cards3D{
   // (clump k of a chunk's grass Gr (fine px at r): its foot where the sheet would lay it (its anchor kept with the clump), its
   //  picture the atlas's row and lean; the card round its foot as the picture lies round it (its foot at col 5, row 9))
   add(Gr,k,r,row,lean){const FL=PX.flora;if(!this.tex)this.tex=this.V.tex(FL.grassAtlas());const A=Gr.A3||(Gr.A3=new Float32Array(Gr.n*3).fill(NaN)),i=k*3;
-    if(A[i]!==A[i]){const x=Gr.X[k]/r,y=Gr.Y[k]/r,d=depAt(x,y);A[i]=x;A[i+1]=(d-y)/C3;A[i+2]=2*d}
+    if(A[i]!==A[i]){const x=Gr.X[k]/r,y=Gr.Y[k]/r,d=depAt(x,y);A[i]=x;A[i+1]=d-y;A[i+2]=d}
     const n=FL.lean,R=FL.GRASS_KINDS.length*4;this.put(A[i],A[i+1],A[i+2],-5/r,(FL.GW-5)/r,-(FL.GH-9)/r,9/r,(lean+n)/(2*n+1),(lean+n+1)/(2*n+1),1-(row+1)/R,1-row/R)}
 }
 

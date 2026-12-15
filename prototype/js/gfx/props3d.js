@@ -82,7 +82,7 @@ class PropBatch3D{
     const angle=rand(2)*Math.PI*2,c=Math.cos(angle),s=Math.sin(angle);
     const chunk=(dx,dz,W,D,H,n,k,seed,top)=>{
       const base=[],rim=[],head=[],uv=[],lean=(rand(seed)-.5)*(1-k)*.65,tilt=(rand(seed+1)-.5)*.82;
-      const point=(u,v,z)=>[x+w*((dx+u)*c-(dz+v)*s),up+h*z,2*y+w*((dx+u)*s+(dz+v)*c)];
+      const point=(u,v,z)=>[x+w*((dx+u)*c-(dz+v)*s),up+h*z,y+w*((dx+u)*s+(dz+v)*c)];
       for(let i=0;i<n;i++){
         const a=(i+rand(seed+2))*(2*Math.PI/n),r=.38+.12*rand(seed+3+i),u=r*Math.cos(a),v=r*Math.sin(a);
         const shoulder=.77+.21*rand(seed+12+i),chip=1-.17*rand(seed+20+i);
@@ -108,7 +108,7 @@ class PropBatch3D{
     const look=WORLD_FLORA.look[clim]||WORLD_FLORA.look.grass,rand=i=>hs(x,y,741+v*23+i);
     const a=(v+rand(0))*Math.PI/8,c=Math.cos(a),s=Math.sin(a),r=(4+(v&1))*scale*(.44+.12*rand(1));
     const half=n*scale/2,bark=look.snow?7:5+Math.floor(rand(2)*3),moss=rand(3)<.49*look.moss;
-    const point=(u,v,h)=>[x+c*u-s*v,up+r*.83+h,2*y+s*u+c*v];
+    const point=(u,v,h)=>[x+c*u-s*v,up+r*.83+h,y+s*u+c*v];
     const ring=(side,rad)=>Array.from({length:8},(_,i)=>{
       const a=(i+.5)*Math.PI/4,split=side<0&&v%3!==0?rand(i+4)*r*.94:0;
       return point(side*(half-split),rad*Math.cos(a),rad*Math.sin(a))
@@ -140,7 +140,7 @@ class PropBatch3D{
   }
   chest(x,y){
     const wood=[0x4b2e1d,0x915126,0x72401e,0xac6830,0x54331f,0xb5763b,0x955026,0x663617,0x61341e],iron=[0x383437];
-    const profile=(u,k)=>[[-4,0],[4,0],[4,2],[4,4],[4,5],[4,6],[2.5,8],[0,8.6],[-2.5,8],[-4,6]].map(([v,z])=>[x+u,z*k,2*y+v*k]);
+    const profile=(u,k)=>[[-4,0],[4,0],[4,2],[4,4],[4,5],[4,6],[2.5,8],[0,8.6],[-2.5,8],[-4,6]].map(([v,z])=>[x+u,z*k,y+v*k]);
     const a=profile(-7,1),b=profile(7,1);
     this.belt(a,b,wood);this.face(0x70401f,a.slice().reverse());this.face(0x824727,b);
     for(const u of [-5,5]){
@@ -148,12 +148,12 @@ class PropBatch3D{
       this.belt(l,r,iron);this.face(iron[0],l.slice().reverse());this.face(iron[0],r)
     }
     const box=(u,w,z,h,d,c)=>{
-      const row=f=>[[x+u-w,f,2*y-4-d],[x+u+w,f,2*y-4-d],[x+u+w,f,2*y+4+d],[x+u-w,f,2*y+4+d]];
+      const row=f=>[[x+u-w,f,y-4-d],[x+u+w,f,y-4-d],[x+u+w,f,y+4+d],[x+u-w,f,y+4+d]];
       this.belt(row(z),row(z+h),[c]);this.face(c,row(z+h))
     };
     box(0,7.1,0,.8,.12,iron[0]);box(0,7.13,4.2,.85,.15,0xd29844);
-    this.face(0xffcd58,[[x-1.15,3.1,2*y+4.3],[x+1.15,3.1,2*y+4.3],[x+1.15,6,2*y+4.3],[x-1.15,6,2*y+4.3]]);
-    this.face(iron[0],[[x-.3,3.7,2*y+4.4],[x+.3,3.7,2*y+4.4],[x+.3,4.8,2*y+4.4],[x-.3,4.8,2*y+4.4]])
+    this.face(0xffcd58,[[x-1.15,3.1,y+4.3],[x+1.15,3.1,y+4.3],[x+1.15,6,y+4.3],[x-1.15,6,y+4.3]]);
+    this.face(iron[0],[[x-.3,3.7,y+4.4],[x+.3,3.7,y+4.4],[x+.3,4.8,y+4.4],[x-.3,4.8,y+4.4]])
   }
   mesh(V,U){
     if(!this.idx.length)return null;

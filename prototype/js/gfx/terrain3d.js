@@ -1,8 +1,8 @@
 'use strict';
 /* (the land from (X, Y), w x h, as it stands: a vertex each step px at its own ground, as high as its lift (ht: game px, liftAt),
-   stood up by 1 / C3; the sun reads a slope's lean by WORLD3D.relief.shade) */
+   a unit a px each way; the sun reads a slope's lean by WORLD3D.relief.shade) */
 function relief(X,Y,w,h,step,ht){const nx=Math.ceil(w/step),ny=Math.ceil(h/step),n=(nx+1)*(ny+1),pos=new Float32Array(n*3),uv=new Float32Array(n*2),idx=[];
-  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const x=X+Math.min(w,i*step),y=Y+Math.min(h,j*step),k=j*(nx+1)+i;pos[k*3]=x;pos[k*3+1]=ht(x,y)/C3;pos[k*3+2]=2*y;uv[k*2]=(x-X)/w;uv[k*2+1]=1-(y-Y)/h}
+  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const x=X+Math.min(w,i*step),y=Y+Math.min(h,j*step),k=j*(nx+1)+i;pos[k*3]=x;pos[k*3+1]=ht(x,y);pos[k*3+2]=y;uv[k*2]=(x-X)/w;uv[k*2+1]=1-(y-Y)/h}
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,c=a+nx+1;idx.push(a,c,a+1,a+1,c,c+1)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
   const N=g.attributes.normal.array,k=WORLD3D.relief.shade;for(let q=0;q<N.length;q+=3){const a=N[q]*k,b=N[q+1]*k+1-k,c=N[q+2]*k,l=Math.hypot(a,b,c)||1;N[q]=a/l;N[q+1]=b/l;N[q+2]=c/l}
@@ -13,7 +13,7 @@ function drapeRows(g,b){const R=g.userData.rows,on=b.x<R.X+R.w&&b.x+b.w>R.X,j0=M
 // (the ground row a px of the 2D map shows: the painter's own, else the px's own row)
 const depAt=(x,y)=>typeof WorldGround!=='undefined'?WorldGround.unproject(x,y).y:y;
 // (how high a thing standing at map px (x, y) stands in 3D: its ground's lift, as liftDraw lifts it on the 2D map)
-const up3=(x,y)=>(typeof liftAt==='function'?liftAt(x,y):0)/C3;
+const up3=(x,y)=>typeof liftAt==='function'?liftAt(x,y):0;
 
 /* The ground: each painted chunk a plane, its picture as painted (the finer one when the painter has it), with what stands on it as
    one mesh of pictures turned to the camera; the painter's own plan of what to paint and when, kept by drawing its view (WorldArt
@@ -98,7 +98,7 @@ class Ground3D{
     const batch=new PropBatch3D(),k=1/(p.rec.fr||1);
     for(const o of list){
       const {x,y,s}=o,up=up3(x,y),clim=CLIMS[terClimate(Math.floor(x),Math.floor(y))];
-      if(o.kind==='rock')batch.rock(x,y,up,(s.width-4)*k,(s.height-4)*k/C3,clim);
+      if(o.kind==='rock')batch.rock(x,y,up,(s.width-4)*k,(s.height-4)*k,clim);
       // worldflora.logPic has seven margin pixels and a length of 10 + variant.
       else{const length=s.width-7;batch.log(x,y,up,length,length-10,k,clim)}
     }
@@ -113,7 +113,7 @@ class Ground3D{
       const pad=Math.hypot(Math.max(o.ax,s.width-o.ax),Math.max(o.ay,s.height-o.ay))*k;
       bounds.x0=Math.min(bounds.x0,o.x-pad);bounds.x1=Math.max(bounds.x1,o.x+pad);
       bounds.y0=Math.min(bounds.y0,o.y-pad);bounds.y1=Math.max(bounds.y1,o.y+pad);
-      for(const [a,b] of [[0,0],[0,1],[1,1],[1,0]]){pos.push((s.width*a-o.ax)*k,(o.ay-s.height*b)*k,0);uv.push((u+s.width*a)/S,1-(v+s.height*b)/H);an.push(o.x,up3(o.x,o.y),2*o.y)}
+      for(const [a,b] of [[0,0],[0,1],[1,1],[1,0]]){pos.push((s.width*a-o.ax)*k,(o.ay-s.height*b)*k,0);uv.push((u+s.width*a)/S,1-(v+s.height*b)/H);an.push(o.x,up3(o.x,o.y),o.y)}
       idx.push(i,i+1,i+2,i,i+2,i+3)}
     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setAttribute('anchor',new T.Float32BufferAttribute(an,3));geo.setIndex(idx);
     const m=new T.Mesh(geo,this.V.standMat(this.V.tex(c)));m.userData.bounds=bounds;m.frustumCulled=false;m.renderOrder=1;return m}

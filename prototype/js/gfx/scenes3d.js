@@ -17,10 +17,10 @@ class Town3D{
   constructor(V){const sc=ownScene(this,V,0x0b0d14);this.dk=-1;this.walls=new Walls3D(V,this.U);this.tape=new Tape();this.tape.k=1;this.tape.fades=true;
     const o={K:1,scene:sc,U:this.U,light:this.light};this.still=new Sheet3D(V,'tstill',o);this.movers=new Sheet3D(V,'tmovers',o);this.S=null;this.parts=[];this.modeled=new Set()}
   // (the town made: its ground, each point as high as its land and its picture where drawScene paints it (up by that lift); its pieces
-  //  with a model, a mesh a module and an instance a piece, at a picture px a scene px (the map's half: a scale of two))
+  //  with a model, a mesh a module and an instance a piece, at a picture px a scene px (twice the map's: a scale of two))
   make(S){const T=THREE,V=this.V;for(const m of this.parts){this.scene.remove(m);if(m.isInstancedMesh)m.dispose();if(m.userData.bld)dropMesh(m);else if(m.userData.own)m.geometry.dispose()}this.parts=[];this.modeled.clear();this.S=S;this.dk=-1;
     const c=this.cv=sceneCv(S),top=S.cvTop||0,W=S.W*TILE,H=S.H*TILE,st=2*WORLD3D.step,nx=Math.ceil(W/st),ny=Math.ceil(H/st),pos=new Float32Array((nx+1)*(ny+1)*3),uv=new Float32Array((nx+1)*(ny+1)*2),idx=[];
-    for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const x=Math.min(W,i*st),y=Math.min(H,j*st),L=sceneLift(S,x,y),k=j*(nx+1)+i;pos.set([x,L/C3,2*y],k*3);uv.set([x/c.width,1-(y-L+top)/c.height],k*2)}
+    for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const x=Math.min(W,i*st),y=Math.min(H,j*st),L=sceneLift(S,x,y),k=j*(nx+1)+i;pos.set([x,L,y],k*3);uv.set([x/c.width,1-(y-L+top)/c.height],k*2)}
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+nx+1;idx.push(a,b,a+1,a+1,b,b+1)}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
     if(this.tex)this.tex.dispose();this.tex=V.tex(c);const ground=new T.Mesh(g,V.veiled(new T.MeshLambertMaterial({map:this.tex}),this.U));ground.receiveShadow=true;ground.userData={ground:true,own:true};this.ground=ground;this.parts.push(ground);
@@ -28,14 +28,14 @@ class Town3D{
     const by=new Map(),band=new Map(),lift=q=>sceneLift(S,q.px+q.img.width/2,q.y);for(const q of S.props)if(q.mod&&q.mod.R&&!q.room&&!Portal3D.overlay(q)){const b=q.mod.band;
       if(b){if(band.has(b)){band.get(b).push(q);continue}band.set(b,[q])}const k=q.mod.own?b:q.mod.R;if(!by.has(k))by.set(k,[]);by.get(k).push(q)}
     const m=new T.Matrix4();for(const list of by.values()){const d=list[0].mod,M=this.walls.mod(d.R,!!d.band,d.own);if(!M)continue;const I=new T.InstancedMesh(M.geo,M.mat,list.length);I.castShadow=I.receiveShadow=true;
-      list.forEach((q,i)=>{const L=q.mod.band?band.get(q.mod.band):[q];m.makeScale(2,2,2);m.setPosition(q.px-q.mod.dx,Math.round(L.reduce((s,p)=>s+lift(p),0)/L.length)/C3,2*(q.py-q.mod.dy));I.setMatrixAt(i,m);for(const p of L)this.modeled.add(p)});cullBy(I);this.parts.push(I)}
+      list.forEach((q,i)=>{const L=q.mod.band?band.get(q.mod.band):[q];m.makeScale(2,2,2);m.setPosition(q.px-q.mod.dx,Math.round(L.reduce((s,p)=>s+lift(p),0)/L.length),q.py-q.mod.dy);I.setMatrixAt(i,m);for(const p of L)this.modeled.add(p)});cullBy(I);this.parts.push(I)}
     // (its buildings, each its model where drawScene draws its picture (sceneBld), up by its land; a burnt one stays a picture)
     for(const b of S.blds){if(!b.pic||b.lot&&b.lot.st==='ruined')continue;const M=modelMesh(V,sceneBldModel(S,b),b.px,b.py,b.n,this.U);if(!M)continue;
-      M.position.y=Math.round(sceneLift(S,b.px+b.pic.width/2,(b.y+b.h)*TILE-1))/C3;M.userData={bld:true};this.parts.push(M);this.modeled.add(b)}
+      M.position.y=Math.round(sceneLift(S,b.px+b.pic.width/2,(b.y+b.h)*TILE-1));M.userData={bld:true};this.parts.push(M);this.modeled.add(b)}
     const batch=new PropBatch3D();
     for(const q of S.props)if(q.model){
-      const up=lift(q)/C3;
-      if(q.model.k==='rock')batch.rock(q.px+q.img.width/2,q.y,up,q.img.width*.8,q.img.height*.75/C3,S.clim);
+      const up=lift(q);
+      if(q.model.k==='rock')batch.rock(q.px+q.img.width/2,q.y,up,q.img.width*.8,q.img.height*.75,S.clim);
       else{
         const M=modelMesh(V,q.model,q.px,q.py,q.model.cell,this.U);if(!M)continue;
         M.position.y=up;M.userData.bld=true;this.parts.push(M)
@@ -56,7 +56,7 @@ class Town3D{
   figures(S,race,now){const t=this.tape,was=ctx,K=WORLD3D.reach,T0=townBy(S.ref);DRESS.clim=dressClimAt(T0.x,T0.y);
     try{for(const o of sceneEnts(S,q=>!this.modeled.has(q)&&!Portal3D.overlay(q))){if(o.bld&&this.modeled.has(o.bld))continue;const f=this.foot(S,o);t.begin(f.x,f.y-f.L);ctx=t.ctx;try{sceneEnt(S,o,race,now)}catch(e){}finally{ctx=was}
       const b=t.box;if(!b||!t.ops.length)continue;b[0]=Math.max(b[0],-K);b[1]=Math.max(b[1],-K);b[2]=Math.min(b[2],K);b[3]=Math.min(b[3],K);if(b[2]<=b[0]||b[3]<=b[1])continue;
-      (o.bld||o.prop?this.still:this.movers).add({x:f.x,y:f.y,lift:f.L/C3,box:b,ops:t.ops,fade:t.fade,sig:f.x+','+f.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')})}}
+      (o.bld||o.prop?this.still:this.movers).add({x:f.x,y:f.y,lift:f.L,box:b,ops:t.ops,fade:t.fade,sig:f.x+','+f.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')})}}
     finally{ctx=was;DRESS.clim=null}
     this.still.end();this.movers.end()}
   // (where one stands and how high drawScene draws it, scene px)
@@ -64,7 +64,7 @@ class Town3D{
     if(o.prop){const x=o.px+o.img.width/2;return{x,y:o.y,L:up(x,o.y)}}
     return{x:o.x,y:o.y,L:o.sentry?o.z+sceneLift(S,o.x,o.y):(o.z||0)+(o.on?0:sceneLift(S,o.x,o.y))}}
   // (the town's ground under a point of the screen, scene px)
-  at(p){const T=THREE,r=new T.Raycaster();r.setFromCamera(new T.Vector2(2*p.x/VW-1,1-2*p.y/VH),this.cam);const h=this.ground&&r.intersectObject(this.ground,false)[0];return h?{x:h.point.x,y:h.point.z/2}:null}
+  at(p){const T=THREE,r=new T.Raycaster();r.setFromCamera(new T.Vector2(2*p.x/VW-1,1-2*p.y/VH),this.cam);const h=this.ground&&r.intersectObject(this.ground,false)[0];return h?{x:h.point.x,y:h.point.z}:null}
 }
 
 /* A fight on a field of its own (not on the map: render.js drawBattle) in 3D, on the view's canvas at the map's turn, as the town is.
@@ -79,7 +79,7 @@ class Field3D{
       const m=new T.Mesh(g,V.veiled(new T.MeshLambertMaterial(Object.assign({map},o)),this.U));m.receiveShadow=true;m.userData.y=y;sc.add(m);return m};
     this.ground=plane(null,0);this.flat=plane(this.ftex,.05,{transparent:true,depthWrite:false});this.flat.renderOrder=1}
   // (a plane's corners over box (x, y, w, h), up y)
-  lay(m,x,y,w,h){const a=m.geometry.attributes.position,u=m.userData.y;a.array.set([x,u,2*y,x+w,u,2*y,x,u,2*(y+h),x+w,u,2*(y+h)]);a.needsUpdate=true;m.geometry.computeBoundingSphere();m.geometry.computeVertexNormals()}
+  lay(m,x,y,w,h){const a=m.geometry.attributes.position,u=m.userData.y;a.array.set([x,u,y,x+w,u,y,x,u,y+h,x+w,u,y+h]);a.needsUpdate=true;m.geometry.computeBoundingSphere();m.geometry.computeVertexNormals()}
   // (the field's ground, made again when it changes: the whole field drawn as drawBattle draws it, its edges dimmed)
   base(){const L=fieldGroundLayer(),t=fieldTop(),b=fieldBot(),key=[L,BW,BH,t,b,B.obs];if(this.key&&key.every((v,i)=>v===this.key[i]))return;this.key=key;
     const r=Math.min(2,WORLD3D.fieldTex/Math.max(BW,BH)),c=mkcv(Math.ceil(BW*r),Math.ceil(BH*r)),g=c.getContext('2d'),was=ctx;g.imageSmoothingEnabled=false;g.setTransform(r,0,0,r,0,0);
@@ -100,7 +100,7 @@ class Field3D{
   relief(L){const sc=this.scene;if(this.rock){sc.remove(this.rock);this.rock.geometry.dispose();this.rock=null}this.ground.visible=!L;if(!L)return;
     const T=THREE,s=WORLD3D.caveStep,F=INTERIOR.face,nx=Math.ceil(BW/s)+1,ny=Math.ceil(BH/s)+1,pos=new Float32Array(nx*ny*3),uv=new Float32Array(nx*ny*2),nm=new Float32Array(nx*ny*3),idx=[];
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=Math.min(BW,i*s),y=Math.min(BH,j*s),r=L.d(x,y)>=1?1:0,k=j*nx+i;
-      pos[k*3]=x;pos[k*3+1]=r*F/C3;pos[k*3+2]=2*y;nm[k*3+1]=1;uv[k*2]=x/BW;uv[k*2+1]=1-Math.max(0,y-r*F)/BH;if(i&&j)idx.push(k-nx-1,k-1,k-nx,k-nx,k-1,k)}
+      pos[k*3]=x;pos[k*3+1]=r*F;pos[k*3+2]=y;nm[k*3+1]=1;uv[k*2]=x/BW;uv[k*2+1]=1-Math.max(0,y-r*F)/BH;if(i&&j)idx.push(k-nx-1,k-1,k-nx,k-nx,k-1,k)}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setAttribute('normal',new T.BufferAttribute(nm,3));g.setIndex(idx);g.computeBoundingSphere();
     this.rock=new T.Mesh(g,this.ground.material);this.rock.receiveShadow=true;sc.add(this.rock)}
   // (a frame of the field: where a point of the screen as drawBattle draws it is in 3D, for what it draws over it (World3D lay))
@@ -125,5 +125,5 @@ class Field3D{
     finally{ctx=was}
     this.men.end()}
   // (the field's ground under a point of the screen, field px: the camera's ray onto it)
-  at(p){const T=THREE,V=bview(),r=new T.Raycaster();r.setFromCamera(new T.Vector2(2*p.x/V.w-1,1-2*p.y/V.h),this.cam);const h=new T.Vector3();return r.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),h)?{x:h.x,y:h.z/2}:null}
+  at(p){const T=THREE,V=bview(),r=new T.Raycaster();r.setFromCamera(new T.Vector2(2*p.x/V.w-1,1-2*p.y/V.h),this.cam);const h=new T.Vector3();return r.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),h)?{x:h.x,y:h.z}:null}
 }

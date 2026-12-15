@@ -5,10 +5,11 @@ const WORLD3D={
   on:(()=>{if(typeof location==='undefined')return false;const q=location.search,k='ashmark.view3d';
     try{if(/[?&]view=2d\b/.test(q))localStorage.removeItem(k);else if(/[?&]view=3d\b/.test(q))localStorage.setItem(k,'1');return localStorage.getItem(k)==='1'}catch(e){return /[?&]view=3d\b/.test(q)}})(),
   asked:typeof location!=='undefined'&&/[?&]view=3d\b/.test(location.search),lib:'vendor/three/three.min.js',
-  // the view: its pitch (rad) and how far it tilts (it turns all the way round: the owner, 2026-12-14, "Let the camera turn 360
-  // angle except underground"; yawIn), the step of a key; the margin round the 2D
+  // the view: its own pitch (rad: the 2D map's picture, facing north) and how far it tilts, from that down (lower, the ground is
+  // drawn less deep, tan pitch px a px, and more of it is seen: View3D aim); it turns all the way round (the owner, 2026-12-14, "Let
+  // the camera turn 360 angle except underground"; yawIn); the step of a key, a tilt's this share of it; the margin round the 2D
   // window kept made (px: the painter's chunks, the ground's, the buildings and walls, made ahead of the view as it moves)
-  pitch:Math.PI/6,tilt:[Math.PI/7,.84],key:Math.PI/24,margin:192,
+  pitch:Math.PI/4,tilt:[.54,Math.PI/4],key:Math.PI/24,tiltKey:.5,margin:192,
   // what is drawn again and again only as far as the camera sees it (View3D seen; the owner, 2026-12-14: "Can you check drawing
   // distance to optimize the game?"): the flat sheet, the veil, the ground's rows. Seen: the ground under the screen's corners, and
   // south of it as far as a thing flat px tall (the flat sheet's grass, crops and trees, ground lifted that high) or reach/fine px
@@ -18,7 +19,7 @@ const WORLD3D={
   // how the view opens (turned and tilted, so it reads as 3D at once: the owner, 2026-12-13, "I cant see 3d why?"); a view let go
   // this near north at its own pitch snaps there (the names come back); two fingers: twisted this far (rad) or slid this far (px)
   // before they turn or tilt, and the tilt a px
-  start:{yaw:.35,pitch:.62},snap:.07,twist:.06,slide:10,tiltPx:.006,
+  start:{yaw:.35,pitch:.65},snap:.07,twist:.06,slide:10,tiltPx:.006,
   // fine px a game px of the sheets; the sheets' width; a picture's reach from its foot at most (px); how many buildings are laid a frame
   fine:2,sheet:2048,reach:360,lots:2,
   // the ground's heights: a vertex each step px of the land, as high as its lift (relief)
@@ -60,9 +61,6 @@ const WORLD3D={
 
 // (the setting as the page found it: ?view=3d or ?view=2d written to its key after Settings read it, ui.js PREFS)
 if(typeof PREFS!=='undefined'&&PREFS.view3d)PREFS.view3d.v=WORLD3D.on;
-// (cos of the view's own pitch: a height h px on the 2D map stands h / C3 high in 3D, and a point (x, up, z) of the scene is drawn on
-//  the 2D map at (x, z / 2 - up * C3))
-const C3=Math.cos(WORLD3D.pitch);
 // (a turn of the view brought within half a turn of north, either way: it goes all the way round)
 const yawIn=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
@@ -96,7 +94,7 @@ class View3D{
   raw(c){const t=new THREE.Texture(c);t.flipY=false;t.needsUpdate=true;t.magFilter=t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;t.colorSpace=THREE.NoColorSpace;return t}
   // (a material under the veil: its colour, as it will be shown, times M plus A at the ground point under it (Veil3D))
   veiled(m,U=this.veilU){m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
-      s.vertexShader='uniform vec4 veilR;varying vec2 vVeil;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 vw3=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nvw3=instanceMatrix*vw3;\n#endif\nvw3=modelMatrix*vw3;vVeil=(vec2(vw3.x,vw3.z*.5-vw3.y*'+C3.toFixed(6)+')-veilR.xy)/veilR.zw;');
+      s.vertexShader='uniform vec4 veilR;varying vec2 vVeil;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 vw3=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nvw3=instanceMatrix*vw3;\n#endif\nvw3=modelMatrix*vw3;vVeil=(vec2(vw3.x,vw3.z-vw3.y)-veilR.xy)/veilR.zw;');
       s.fragmentShader='uniform sampler2D veilA,veilG;varying vec2 vVeil;\n'+s.fragmentShader.replace('#include <colorspace_fragment>','#include <colorspace_fragment>\n'+VEIL_GLSL)};
     m.customProgramCacheKey=()=>'veil';return m}
   // (a material laid on the land as it stands (relief): its px of the land's picture (map) read where its ground shows in it (shown:
@@ -105,13 +103,15 @@ class View3D{
   relief(m,sh,fill,R,flat=false){const T=THREE,u={shown:{value:sh},tR:{value:new T.Vector4(R.X,R.Y-R.N,R.w,R.h+R.N)},tol:{value:WORLD3D.relief.tol}};this.veiled(m);const vb=m.onBeforeCompile;
     if(flat)u.flatR=this.flatR;else{u.fill={value:fill};u.tY={value:new T.Vector2(R.Y,R.h)}}
     m.onBeforeCompile=s=>{vb(s);Object.assign(s.uniforms,u);
-      s.vertexShader='varying vec3 vG;varying float vUp;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{vec4 tw=modelMatrix*vec4(transformed,1.);vG=vec3(tw.x,tw.z*.5,tw.y*'+C3.toFixed(6)+');vUp=normal.y;}');
+      s.vertexShader='varying vec3 vG;varying float vUp;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{vec4 tw=modelMatrix*vec4(transformed,1.);vG=vec3(tw.x,tw.z,tw.y);vUp=normal.y;}');
       s.fragmentShader='uniform sampler2D shown'+(flat?';uniform vec4 tR,flatR;':',fill;uniform vec4 tR;uniform vec2 tY;')+'uniform float tol;varying vec3 vG;varying float vUp;\n'+(flat?'':HIDDEN_GLSL)+s.fragmentShader.replace('#include <map_fragment>',flat?
         '{float s_=vG.y-vG.z;vec2 pu=vec2((vG.x-tR.x)/tR.z,(s_-tR.y)/tR.w);float ls=texture2D(shown,pu).r*255.;if(ls<254.5&&abs(ls-vG.z)>=tol)discard;vec2 fu=vec2((vG.x-flatR.x)/flatR.z,(s_-flatR.y)/flatR.w);if(fu.x<0.||fu.x>1.||fu.y<0.||fu.y>1.)discard;diffuseColor*=texture2D(map,vec2(fu.x,1.-fu.y));}':
         '{float s_=vG.y-vG.z;vec2 pu=vec2((vG.x-tR.x)/tR.z,(s_-tR.y)/tR.w);float ls=texture2D(shown,pu).r*255.;diffuseColor*=ls>254.5||abs(ls-vG.z)<tol?texture2D(map,vec2(pu.x,1.-pu.y)):vec4(hidden(texture2D(fill,vec2(pu.x,(vG.y-tY.x)/tY.y)).rgb),1.);}')};
     m.customProgramCacheKey=()=>flat?'relief-flat':'relief';return m}
-  // (pictures stood on their feet: each quad's corners about its anchor in the camera's own plane, so it stands as the 2D picture does,
-  //  as deep as its foot; its own small step nearer (position z) for one drawn later on the same foot)
+  // (pictures stood on their feet: each quad upright over its anchor and turned to the camera, as wide and as tall as the 2D picture
+  //  (aim keeps a height its px), each px of it as deep as a thing standing that high over its foot: so a wall behind a man does not
+  //  cut into him, as it did into a card leaning back with the camera; its own small step nearer (position z) for one drawn later on
+  //  the same foot)
   //  How much of each is drawn (fade: a share per quad, the sheets' (Sheet3D); known: how dark the fog lays the land under its foot
   //  (Known3D), the map's only, read where it stands), in a 4 x 4 dither of the screen's px, so a picture fades without going soft;
   //  one not drawn at all not laid on the screen (its corners off it). Seen from the north side (flip -1: aim), each is its mirror
@@ -120,7 +120,7 @@ class View3D{
     if(xray)Object.assign(D,{XRAY:'',XNEAR:f(X.near),XCOL:'vec4('+X.tint.map(f).join()+','+f(X.a)+')'});
     const m=new THREE.ShaderMaterial({defines:D,uniforms:Object.assign({map:{value:tex},light:{value:light},flip:this.flip},U),side:THREE.DoubleSide,
     ...(xray?{transparent:true,depthWrite:false,depthFunc:THREE.GreaterDepth}:{}),
-    vertexShader:'attribute vec3 anchor;\n#ifdef FADE\nattribute float fade;\n#endif\n#ifdef KNOWN\nuniform sampler2D known;uniform vec4 knownR;\n#endif\nuniform vec4 veilR;uniform float flip;varying vec2 st,vVeil;varying float vFade;void main(){vec2 g=vec2(anchor.x,anchor.z*.5-anchor.y*'+f(C3)+');float a=1.;\n#ifdef FADE\na=fade;\n#endif\n#ifdef KNOWN\na*=1.-smoothstep('+f(K[0])+','+f(K[1])+',texture2D(known,(g-knownR.xy)/knownR.zw).r);\n#endif\nvFade=a;if(a<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}vec4 p=modelViewMatrix*vec4(anchor,1.);p.xyz+=vec3(position.x*flip,position.yz);\n#ifdef XRAY\np.z+=XNEAR;\n#endif\ngl_Position=projectionMatrix*p;st=uv;vVeil=(g-veilR.xy)/veilR.zw;}',
+    vertexShader:'attribute vec3 anchor;\n#ifdef FADE\nattribute float fade;\n#endif\n#ifdef KNOWN\nuniform sampler2D known;uniform vec4 knownR;\n#endif\nuniform vec4 veilR;uniform float flip;varying vec2 st,vVeil;varying float vFade;void main(){vec2 g=vec2(anchor.x,anchor.z-anchor.y);float a=1.;\n#ifdef FADE\na=fade;\n#endif\n#ifdef KNOWN\na*=1.-smoothstep('+f(K[0])+','+f(K[1])+',texture2D(known,(g-knownR.xy)/knownR.zw).r);\n#endif\nvFade=a;if(a<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}vec4 p=modelViewMatrix*vec4(anchor.x,anchor.y+position.y,anchor.z,1.);p.xz+=vec2(position.x*flip,position.z);\n#ifdef XRAY\np.z+=XNEAR;\n#endif\ngl_Position=projectionMatrix*p;st=uv;vVeil=(g-veilR.xy)/veilR.zw;}',
     fragmentShader:'uniform sampler2D map,veilA,veilG;uniform vec3 light;varying vec2 st,vVeil;varying float vFade;'+DITHER_GLSL+'void main(){vec4 c=texture2D(map,st);if(c.a<.5||vFade<1.&&vFade<=dith(gl_FragCoord.xy))discard;gl_FragColor=vec4(c.rgb*light,1.);\n#ifdef XRAY\ngl_FragColor=XCOL;\n#endif\n\n#include <colorspace_fragment>\n'+VEIL_GLSL+'}'});return m}
   // (the canvas laid where the map's is, at its pixels; the camera on the map's middle, a game px a px of the screen)
   place(){this.fit();const mid=MapCam.mid,o=this.aim(this.cam,mid.x,mid.y,depAt,1);this.P=o.P;this.sunAt(this.sun,o,1)}
@@ -129,23 +129,27 @@ class View3D{
     s.left=cv.offsetLeft+'px';s.top=cv.offsetTop+'px'}
   // (camera C turned about the point (x, y) of a picture drawn as the 2D does it, Z game px a unit (dep: the ground row a point of it
   //  shows): the 2D map's middle, as high as it is drawn; P: where a point of that picture is on the screen, game px from its corner)
-  // (the camera itself turned and tilted, about that point: one space, the scene's as it stands (a game px a unit across and two
-  //  deep, a height h px h / C3 high), seen from the view's yaw and pitch themselves. So what stands on the ground stays on it and
-  //  keeps its shape at any turn or tilt (the owner, 2026-12-14: "the buildings and structures are not attach to the ground. They move
-  //  with camera", then of the ways to mend it: "B: real 3D"). The ground's px are a px of the screen only facing north at the view's
-  //  own pitch: turned they slant, tilted they are 2 sin pitch px deep (WORLD3D.tilt keeps that under 1.5). Before: the map turned as
-  //  a sheet of paper and only heights changed with the tilt, so a building skewed with the sheet or, turned as a solid, slid over it)
-  aim(C,x,y,dep,Z,vw=VW,vh=VH){const T=THREE,a=2000,p=this.pitch,w=vw/2/Z,h=vh/2/Z;C.left=-w;C.right=w;C.top=h;C.bottom=-h;C.updateProjectionMatrix();
-    const d=dep(x,y),fx=x,fy=(d-y)/C3,fz=2*d,M=this.turnM||(this.turnM=[new T.Matrix4(),new T.Matrix4()]);C.matrixAutoUpdate=false;
+  // (the camera itself turned and tilted, about that point: one space, the scene's as it stands, seen from the view's yaw and pitch
+  //  themselves. So what stands on the ground stays on it and keeps its shape at any turn or tilt (the owner, 2026-12-14: "the
+  //  buildings and structures are not attach to the ground. They move with camera", then of the ways to mend it: "B: real 3D").
+  //  The scene at its true scale (the owner, 2026-12-15, of the ground turned: "Why some textures look stretch", then "Go" to a world
+  //  rebuilt at true scale): a unit a game px across, deep and high, as the 2D art itself is drawn (its ground seen in plan, what
+  //  stands on it at its full height: a point (x, up, z) at (x, z - up) of the 2D map). The camera's picture is stretched up the
+  //  screen by 1 / cos pitch, so a height keeps its px at any tilt (the models as tall as the men's pictures beside them) and the
+  //  ground is tan pitch px deep a px: at the view's own pitch, facing north, the 2D picture px for px; turned, its ground turns as
+  //  a plan does, nothing stretched; tilted lower, its ground is less deep. Before: a unit two deep and 1 / cos 30 high under a
+  //  camera at 30 degrees, the same picture facing north, but turned its ground showed twice as long one way as the other)
+  aim(C,x,y,dep,Z,vw=VW,vh=VH){const T=THREE,a=2000,p=this.pitch,w=vw/2/Z,h=vh/2/Z*Math.cos(p);C.left=-w;C.right=w;C.top=h;C.bottom=-h;C.updateProjectionMatrix();
+    const d=dep(x,y),fx=x,fy=d-y,fz=d,M=this.turnM||(this.turnM=[new T.Matrix4(),new T.Matrix4()]);C.matrixAutoUpdate=false;
     C.matrix.makeRotationX(-p).setPosition(fx,fy+Math.sin(p)*a,fz+Math.cos(p)*a);
     M[0].makeTranslation(-fx,-fy,-fz).premultiply(M[1].makeRotationY(-this.yaw)).premultiply(M[1].makeTranslation(fx,fy,fz));
     C.matrix.premultiply(M[0].invert());C.updateMatrixWorld(true);this.flip.value=Math.cos(this.yaw)<0?-1:1;const E=new THREE.Matrix4().multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse).elements,hw=vw/2,hh=vh/2;
-    return{fx,fy,fz,P:(x,y)=>{const d=dep(x,y),h=(d-y)/C3,z=2*d;return[hw*(E[0]*x+E[4]*h+E[8]*z+E[12]+1),hh*(1-(E[1]*x+E[5]*h+E[9]*z+E[13]))]}}}
+    return{fx,fy,fz,P:(x,y)=>{const d=dep(x,y),h=d-y;return[hw*(E[0]*x+E[4]*h+E[8]*d+E[12]+1),hh*(1-(E[1]*x+E[5]*h+E[9]*d+E[13]))]}}}
   // (1, or -1 seen from the north side: the cards' mirror, standMat)
   get flip(){return this.flipU||(this.flipU={value:1})}
   // (the ground's step, game px, under a step (x, y) of the screen, game px as the 2D view has them: a drag's or a zoom anchor's
-  //  (worldcamera.js MapCam offset, battle/camera.js); the ground level)
-  ground(x,y){const c=Math.cos(this.yaw),s=Math.sin(this.yaw),k=Math.sin(WORLD3D.pitch)/Math.sin(this.pitch);return{x:x*c+2*y*k*s,y:y*k*c-x*s/2}}
+  //  (worldcamera.js MapCam offset, battle/camera.js); the ground level, tan pitch px deep a px)
+  ground(x,y){const c=Math.cos(this.yaw),s=Math.sin(this.yaw),d=y/Math.tan(this.pitch);return{x:x*c+d*s,y:d*c-x*s}}
   // (the sun over the point the camera turns about, its shadow over the view)
   sunAt(sun,o,Z,vw=VW,vh=VH){const W=WORLD3D.light.way;sun.position.set(o.fx+W[0],o.fy+W[1],o.fz+W[2]);sun.target.position.set(o.fx,o.fy,o.fz);
     const sc=sun.shadow.camera,r=Math.max(vw,vh)/Z*1.4;Object.assign(sc,{left:-r,right:r,top:r,bottom:-r,near:1,far:2000});sc.updateProjectionMatrix()}
@@ -155,14 +159,14 @@ class View3D{
   //  ground lifted that high, south of the view shows in it), each as its foot's row and as drawn (up by hi); their box in game px,
   //  grown by pad and snapped to snap px so it seldom changes size. null: no ground under the screen)
   seen(hi){const T=THREE,S=WORLD3D.seen,r=this.ray||(this.ray=new T.Raycaster()),q=new T.Vector3(),pl=new T.Plane(new T.Vector3(0,1,0),0),c=new T.Vector2();let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
-    for(const h of [0,hi]){pl.constant=-h/C3;for(const u of [-1,1])for(const v of [-1,1]){c.set(u,v);r.setFromCamera(c,this.cam);if(!r.ray.intersectPlane(pl,q))continue;
-      x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.z/2-h);y1=Math.max(y1,q.z/2)}}
+    for(const h of [0,hi]){pl.constant=-h;for(const u of [-1,1])for(const v of [-1,1]){c.set(u,v);r.setFromCamera(c,this.cam);if(!r.ray.intersectPlane(pl,q))continue;
+      x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.z-h);y1=Math.max(y1,q.z)}}
     if(!(x1>x0&&y1>y0))return null;const s=S.snap,f=v=>Math.floor(v/s)*s;x0=f(x0-S.pad);y0=f(y0-S.pad);x1=f(x1+S.pad)+s;y1=f(y1+S.pad)+s;return{x:x0,y:y0,w:x1-x0,h:y1-y0}}
   // (the point of the 2D map under a point of the screen (canvas game px): the camera's ray onto the land (its chunks), else onto level
   //  ground. Travel uses the ground row before its height is drawn.)
   at(p){const T=THREE,r=new T.Raycaster();r.setFromCamera(new T.Vector2(2*p.x/VW-1,1-2*p.y/VH),this.cam);
     const hit=r.intersectObjects(this.scene.children.filter(o=>o.userData.ground&&o.visible),false)[0],o=hit?hit.point:r.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),new T.Vector3());
-    return o?{x:o.x,y:o.z/2}:{x:MapCam.mid.x,y:MapCam.mid.y}}
+    return o?{x:o.x,y:o.z}:{x:MapCam.mid.x,y:MapCam.mid.y}}
   render(){this.r.render(this.scene,this.cam)}
 }
 

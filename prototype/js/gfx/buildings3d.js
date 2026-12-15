@@ -32,7 +32,7 @@ class Walls3D{
     for(const t of TOWNS){const r=typeof TownWall!=='undefined'&&TownWall.of(t);if(!r||t.x<x0-500||t.x>x1+500||t.y<y0-500||t.y>y1+500)continue;seen.add(t);
       let A;try{A=TownWall.art(t,r)}catch(e){continue}let o=this.rings.get(t);if(o&&o.A!==A){this.drop(t);o=null}
       if(!o){if(made>=1)continue;made++;o=this.make(A);this.rings.set(t,o)}
-      const B=o.bands,on=q=>(B.get(q)||[q]).every(p=>seenTile(p.tx,p.ty));for(const [g,list] of o.groups){const m=new THREE.Matrix4();list.forEach((q,i)=>{const s=on(q)?1:0;m.makeScale(s,s,s);m.setPosition(q.x-q.mod.dx/2,Walls3D.up(B,q)/C3,2*(q.y-q.mod.dy/2));g.setMatrixAt(i,m);if(s)for(const p of B.get(q)||[q])this.laid.add(p)});g.instanceMatrix.needsUpdate=true}}
+      const B=o.bands,on=q=>(B.get(q)||[q]).every(p=>seenTile(p.tx,p.ty));for(const [g,list] of o.groups){const m=new THREE.Matrix4();list.forEach((q,i)=>{const s=on(q)?1:0;m.makeScale(s,s,s);m.setPosition(q.x-q.mod.dx/2,Walls3D.up(B,q),q.y-q.mod.dy/2);g.setMatrixAt(i,m);if(s)for(const p of B.get(q)||[q])this.laid.add(p)});g.instanceMatrix.needsUpdate=true}}
     for(const t of [...this.rings.keys()])if(!seen.has(t))this.drop(t)}
   has(q){return Portal3D.overlay(q)||this.laid.has(q)}
   drop(t){const o=this.rings.get(t);if(o)for(const [g,L] of o.groups){this.V.scene.remove(g);g.dispose();if(L[0].mod.own){g.geometry.dispose();g.material.map.dispose();g.material.dispose()}}this.rings.delete(t)}
@@ -41,30 +41,33 @@ class Walls3D{
   make(A){const by=new Map(),bands=new Map(),lead=new Map();for(const q of A)if(q.mod&&q.mod.R&&!q.room&&!q.crest&&!Portal3D.overlay(q)){const b=q.mod.band;
       if(b){if(lead.has(b)){bands.get(lead.get(b)).push(q);continue}lead.set(b,q);bands.set(q,[q])}const k=q.mod.own?b:q.mod.R;if(!by.has(k))by.set(k,[]);by.get(k).push(q)}
     const groups=new Map(),m=new THREE.Matrix4();for(const list of by.values()){const d=list[0].mod,M=this.mod(d.R,!!d.band,d.own);if(!M)continue;const g=new THREE.InstancedMesh(M.geo,M.mat,list.length);g.castShadow=g.receiveShadow=true;
-      list.forEach((q,i)=>{m.makeTranslation(q.x-q.mod.dx/2,Walls3D.up(bands,q)/C3,2*(q.y-q.mod.dy/2));g.setMatrixAt(i,m)});cullBy(g);this.V.scene.add(g);groups.set(g,list)}
+      list.forEach((q,i)=>{m.makeTranslation(q.x-q.mod.dx/2,Walls3D.up(bands,q),q.y-q.mod.dy/2);g.setMatrixAt(i,m)});cullBy(g);this.V.scene.add(g);groups.set(g,list)}
     return{A,groups,bands}}
   // (a piece's lift: a cut corner's its strips' mean)
   static up(B,q){const L=B.get(q);return L?Math.round(L.reduce((s,p)=>s+p.up,0)/L.length):q.up}
-  // (a module's mesh: its faces, at a game px two of its picture's; its texels as painted where its picture shows that face)
+  // (a module's mesh: its faces, at a game px two of its picture's each way; its texels as painted where its picture shows that face)
   //  (a cut corner's (aslant) its own parts only, the d's: not the walls it joins for its outline's sake; one with a part fallen
   //   (own: what of it stands, scenedraw.js DefenceArt strips') its own mesh, not kept, its texels elsewhere none)
   mod(R,aslant,own){let M=!own&&this.mods.get(R);if(M)return M;const I=R.I,N=R.N,F=I.F,D=R.D,ix=new Map(F.map((f,k)=>[f,k])),faces=F.filter(f=>!f.ghost&&f.P&&f.P.length>=3&&(!aslant||/^d/.test(f.part||'')));if(!faces.length)return null;
     const col=(f,u,v)=>{if(f.portal)return Portal3D.color(f,u,v);const a=(u-(f.uo||0))/f.su,Q=[0,1,2].map(i=>f.O[i]+f.eu[i]*a+f.ev[i]*v),x=Math.floor(R.ox+Q[0]),y=Math.floor(R.oy+Q[1]-Q[2]);
       if(own&&!own(Math.floor(Q[0]),Math.round(Q[1]),Q[2]))return[0,0,0,0];
       if(x>=0&&y>=0&&x<N&&y<N){const i=y*N+x;if(I.fi[i]===ix.get(f)&&D[i*4+3])return[D[i*4],D[i*4+1],D[i*4+2],255]}return PX.faceTexel({seed:7},f,u,v)};
-    const {geo,sheet}=facesMesh(Portal3D.faces(R,faces),col,([x,gs,zz],f)=>[x/2,(zz+(f.prio||0)*.002)/2/C3,gs]);
+    const {geo,sheet}=facesMesh(Portal3D.faces(R,faces),col,([x,gs,zz],f)=>[x/2,(zz+(f.prio||0)*.002)/2,gs/2]);
     M={geo,mat:this.V.veiled(new THREE.MeshLambertMaterial({map:this.V.tex(sheet),side:THREE.DoubleSide,alphaTest:own?.5:0}),this.U)};if(!own)this.mods.set(R,M);return M}
 }
 
 /* The holdings' buildings: each built lot its model's faces at the finer detail (lotModel), each face's own colours on a sheet of
-   the lot's (PX.faceTexel), placed as the map places its picture (lotDrawBox, modelOffset) with its heights stood up by 1/cos of
-   the pitch, so the view facing north at its own pitch shows the 2D picture; its windows lit at night. A few laid a frame */
-// (a building's model as a mesh, its picture n px across with its top left at (x, y) as the 2D map draws it: each face's points where
-//  that picture shows them facing north, lit, its windows a glow by night (glowAt); under the veil U)
-function modelMesh(V,m,x,y,n,U){const T=THREE,F=m&&m.px&&m.px.F,off=F&&modelOffset(m);if(!off)return null;const [ex,ey]=off,q=n/m.cell,up=q/C3,faces=F.filter(f=>!f.ghost&&f.P&&f.P.length>=3);
-  const {geo,sheet,wm}=facesMesh(faces,(f,u,v)=>PX.faceTexel(m,f,u,v),([X,gs,zz],f)=>[X*q,(zz+(f.prio||0)*.002)*up,gs*q/PX.MODEL_CAMERA.depth]);
+   the lot's (PX.faceTexel), placed as the map places its picture (lotDrawBox, modelOffset), its heights as that picture draws them,
+   a px a unit; its plan at its own true depth, from the picture's bottom edge (its lot's front) back: the picture lays the ground
+   at half its depth (PX.MODEL_CAMERA.depth), so a building covers the front half of its lot there, and all of it as it stands
+   (a round hall round at every turn; its side doors at its lot's middle, where the lanes go to them: world/lots.js); its windows
+   lit at night. A few laid a frame */
+// (a building's model as a mesh, its picture n px across with its top left at (x, y) as the 2D map draws it: lit, its windows a glow
+//  by night (glowAt); under the veil U)
+function modelMesh(V,m,x,y,n,U){const T=THREE,F=m&&m.px&&m.px.F,off=F&&modelOffset(m);if(!off)return null;const [ex,ey]=off,q=n/m.cell,D=PX.MODEL_CAMERA.depth,faces=F.filter(f=>!f.ghost&&f.P&&f.P.length>=3);
+  const {geo,sheet,wm}=facesMesh(faces,(f,u,v)=>PX.faceTexel(m,f,u,v),([X,gs,zz],f)=>[X*q,(zz+(f.prio||0)*.002)*q,gs*q/D]);
   const mat=V.veiled(new T.MeshLambertMaterial({map:V.tex(sheet),side:T.DoubleSide,emissiveMap:wm?V.tex(wm):null,emissive:wm?0xffe2b0:0,emissiveIntensity:0}),U),mesh=new T.Mesh(geo,mat);
-  mesh.position.set(x+ex*q,0,2*(y+ey*q));
+  mesh.position.set(x+ex*q,0,y+(m.cell-(m.cell-ey)/D)*q);
   mesh.castShadow=mesh.receiveShadow=true;return mesh}
 const glowAt=(mesh,a)=>{if(mesh&&mesh.material.emissiveMap)mesh.material.emissiveIntensity=a*WORLD3D.light.glow};
 function dropMesh(mesh){mesh.geometry.dispose();mesh.material.map?.dispose();mesh.material.emissiveMap?.dispose();mesh.material.dispose()}

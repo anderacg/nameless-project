@@ -92,7 +92,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
  // the grass stood up (Grass3D, the owner, 2026-12-14: "Ok fix them"): a clump's card on the ground row its foot shows, round its
  // foot as its picture lies round it, its picture the atlas's row and lean
  {const got=[],me={tex:1,put:(...a)=>got.push(a)},FL=t.PX.flora,n=FL.lean,Gr={n:1,X:[30],Y:[50]},d=t.depAt(15,25),a=(t.Grass3D.prototype.add.call(me,Gr,0,2,3,1),got[0]),near=(u,v)=>Math.abs(u-v)<1e-3;
-  ok(near(a[0],15)&&near(a[1],(d-25)/t.C3)&&near(a[2],2*d)&&a[3]===-2.5&&a[4]===(FL.GW-5)/2&&a[6]===4.5&&near(a[7],(1+n)/(2*n+1))&&near(a[10],1-3/(FL.GRASS_KINDS.length*4)),
+  ok(near(a[0],15)&&near(a[1],d-25)&&near(a[2],d)&&a[3]===-2.5&&a[4]===(FL.GW-5)/2&&a[6]===4.5&&near(a[7],(1+n)/(2*n+1))&&near(a[10],1-3/(FL.GRASS_KINDS.length*4)),
    'a clump at fine px (30, 50) stood at (15, 25), its ground row\'s ('+d+'), 2.5 left of its foot and 4.5 up, its lean\'s column ['+a.map(v=>+v.toFixed(3)).join(',')+']');
   ok(Gr.A3&&near(Gr.A3[0],15),'its foot kept with the clump')}
  {const TG=t.TGRASS,r=t.sceneRes();if(r<=1)info('the scene at one fine px: no grass to stand');else{const c={n:0,begin(){},add(){c.n++}},cam={x:P.x-t.VW/2,y:P.y-t.VH/2},
@@ -130,7 +130,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    BufferAttribute:function(a,n){this.array=a;this.itemSize=n},Mesh:function(g,m){this.geometry=g;this.material=m}};
   const me={scene:{add:m=>{got.m=m},remove:m=>{got.gone=m}},ground:{visible:true,material:'M'}},F=t.INTERIOR.face,s=t.WORLD3D.caveStep,BW=window.eval('BW'),BH=window.eval('BH');
   try{t.Field3D.prototype.relief.call(me,{d:(x,y)=>x<40?1:0});const g=got.m.geometry,P=g.a.position.array,U=g.a.uv.array,nx=Math.ceil(BW/s)+1,k=nx*5+2,j=nx*5+20;
-   ok(!me.ground.visible&&got.m.material==='M'&&Math.abs(P[k*3+1]-F/t.C3)<1e-6&&P[j*3+1]===0&&P[k*3+2]===2*5*s,'rock stood its face high ('+F+' px), the floor flat, on the field\'s own ground picture');
+   ok(!me.ground.visible&&got.m.material==='M'&&Math.abs(P[k*3+1]-F)<1e-6&&P[j*3+1]===0&&P[k*3+2]===5*s,'rock stood its face high ('+F+' px), the floor flat, on the field\'s own ground picture');
    ok(Math.abs(U[k*2+1]-(1-Math.max(0,5*s-F)/BH))<1e-6&&Math.abs(U[j*2+1]-(1-5*s/BH))<1e-6&&g.i.length===(nx-1)*(Math.ceil(BH/s))*6,'its top shows the picture\'s row its face up, so seen from the south it is the 2D cave');
    t.Field3D.prototype.relief.call(me,null);ok(me.ground.visible&&!me.rock&&got.gone===got.m,'no cave: the rock taken away, the flat ground back')}
   finally{if(th)window.THREE=th;else delete window.THREE}}
@@ -160,10 +160,10 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    const used=!fire('pointerdown',60);fire('pointermove',80);fire('pointercancel',80);fire('pointermove',100);
    ok(used&&!orders&&Math.abs(W.V.yaw-.23)<1e-6,'middle drag rotates, cancels cleanly and sends no travel order');
    const cam=new t.WorldCamera();cam.live=()=>true;cam.s=Math.max(4,t.MAPZOOM.far);cam.free=true;cam.cx=cam.cy=1000;
-   const cos=Math.cos(W.V.yaw),sin=Math.sin(W.V.yaw),px=cam.px,deep=2*Math.sin(W.V.pitch);// (a row of the ground, px of the screen at this tilt)
+   const cos=Math.cos(W.V.yaw),sin=Math.sin(W.V.yaw),px=cam.px,deep=Math.tan(W.V.pitch);// (a row of the ground, px of the screen at this tilt)
    cam.pan(38,-14);
    const dx=(1000-cam.cx)*px,dy=(1000-cam.cy)*px;
-   ok(Math.hypot(dx*cos-2*dy*sin-38,(dx*sin/2+dy*cos)*deep+14)<1e-6,'rotated touch pan follows the finger on both axes');
+   ok(Math.hypot(dx*cos-dy*sin-38,(dx*sin+dy*cos)*deep+14)<1e-6,'rotated touch pan follows the finger on both axes');
    const o={x:32,y:-41},a=cam.mapAt(o);cam.zoomTo(cam.s*1.5,o,a);const b=cam.mapAt(o);
    ok(Math.hypot(a.x-b.x,a.y-b.y)<1e-6,'zoom keeps its anchor on the turned map');
    const battle=t.B;
@@ -171,7 +171,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     G.mode='battle';let delta;
     window.__camBattle={cam:{},world:{pan:(x,y)=>{delta={x,y}}}};window.eval('B=window.__camBattle');
     t.camPan(18,0);const v=t.bview(),anchor=t.camAnchor(v.w/2+18,v.h/2);
-    ok(Math.hypot(delta.x-18*cos,delta.y+18*sin/2)<1e-6&&Math.hypot(anchor.x-v.w/2-delta.x,anchor.y-v.h/2-delta.y)<1e-6,'battle drag and pinch share the rotated axes')
+    ok(Math.hypot(delta.x-18*cos,delta.y+18*sin)<1e-6&&Math.hypot(anchor.x-v.w/2-delta.x,anchor.y-v.h/2-delta.y)<1e-6,'battle drag and pinch share the rotated axes')
    }finally{window.__camBattle=battle;window.eval('B=window.__camBattle');delete window.__camBattle;G.mode='world'}
    W.state='idle';const flat=W.groundDelta(18,-9);
    ok(flat.x===18&&flat.y===-9,'2D camera ignores a saved turn')
@@ -182,8 +182,8 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   try{scr.dataset.mode='world';W.state='ready';W.V={yaw:0,pitch:K.pitch};t.updateHUD(true);const r=pad.getBoundingClientRect(),bs=[...pad.querySelectorAll('[data-cam]')];
    ok(!pad.hidden&&r.width>0&&r.left<40&&innerHeight-r.bottom<60&&bs.map(b=>b.dataset.cam).join()==='left,right,up,down,north','on the map in 3D: turn, turn, higher, lower, north at the bottom left ('+[Math.round(r.left),Math.round(innerHeight-r.bottom)]+')');
    const tap=k=>{const b=pad.querySelector('[data-cam="'+k+'"]');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0}));b.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}))};
-   tap('left');const y1=W.V.yaw;tap('up');tap('up');const p1=W.V.pitch;for(let i=0;i<40;i++)tap('right');const y2=W.V.yaw,round=Math.round(2*Math.PI/K.key);for(let i=0;i<round;i++)tap('right');const y3=W.V.yaw;
-   ok(Math.abs(y1+K.key)<1e-9&&Math.abs(p1-K.pitch-2*K.key)<1e-9,'a tap a step ('+y1.toFixed(3)+', '+p1.toFixed(3)+')');
+   tap('left');const y1=W.V.yaw;tap('down');tap('down');const p1=W.V.pitch;tap('up');tap('up');tap('up');const p2=W.V.pitch;for(let i=0;i<40;i++)tap('right');const y2=W.V.yaw,round=Math.round(2*Math.PI/K.key);for(let i=0;i<round;i++)tap('right');const y3=W.V.yaw;
+   ok(Math.abs(y1+K.key)<1e-9&&Math.abs(p1-K.pitch+2*K.key*K.tiltKey)<1e-9&&p2===K.tilt[1]&&K.tilt[1]===K.pitch,'a tap a step ('+y1.toFixed(3)+'), a tilt\'s a smaller one, down from the view\'s own pitch ('+p1.toFixed(3)+') and no higher than it');
    // (the owner, 2026-12-14: "Let the camera turn 360 angle except underground")
    ok(Math.abs(y2-(39*K.key-2*Math.PI))<1e-9&&Math.abs(y3-y2)<1e-9&&K.tilt[0]>0&&K.tilt[1]<Math.PI/2,'it turns all the way round: past the south and on ('+y2.toFixed(3)+'), '+round+' steps the same view again; tilted, never to the ground or under it');
    tap('north');ok(W.V.yaw===0&&W.V.pitch===K.pitch,'North: north again at the view\'s own pitch');
@@ -242,22 +242,27 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    ok(a&&!b&&got.length===1&&got[0].join()===[(150-p)*2,600-(260+p)*2,(120+2*p)*2,(110+2*p)*2].join(),'your sight\'s part ['+got[0]+'], the whole sheet when it covers most ('+b+')')}
   finally{if(th)window.THREE=th;else delete window.THREE}}
  // the camera itself turned and tilted (the owner, 2026-12-14: "the buildings and structures are not attach to the ground. They move
- // with camera", then "B: real 3D"): one space seen from the view's yaw and pitch, so a step of the screen is View3D ground's step of the
- // ground, a row of it 2 sin pitch px deep, and what stands stands straight up, cos pitch / cos 30 its height; the point under the
- // screen found again; north at the own pitch the old camera exactly (three.js loaded here when not yet)
+ // with camera", then "B: real 3D"): one space seen from the view's yaw and pitch, at its true scale (the owner, 2026-12-15, of the
+ // ground turned: "Why some textures look stretch", then "Go"): a unit a px across, deep and high, so a step of the screen is View3D
+ // ground's step of the ground, a row of it tan pitch px deep, as long turned as not, and what stands stands straight up at its own
+ // px at any tilt; the point under the screen found again; north at the own pitch the 2D map's picture, a point (x, up, z) at
+ // (x, z - up) (three.js loaded here when not yet)
  {const th=window.THREE;if(!th){const x=new XMLHttpRequest();x.open('GET',t.WORLD3D.lib,false);x.send();(0,eval)(x.responseText)}
-  try{const T3=window.THREE,K=t.WORLD3D,V=Object.create(t.View3D.prototype),C=new T3.OrthographicCamera(-1,1,1,-1,1,6000),C3=Math.cos(K.pitch),sc=(X,h,Y)=>{const v=new T3.Vector3(X,h/C3,2*Y).project(C);return[100*(v.x+1),50*(1-v.y)]};
-   V.yaw=.35;V.pitch=.62;const o=V.aim(C,1000,800,(x,y)=>y,1,200,100),m=o.P(1000,800),a=o.P(1010,800),b=o.P(1000,810),u=sc(1000,10,800),ax=[a[0]-m[0],a[1]-m[1]],bx=[b[0]-m[0],b[1]-m[1]],up=Math.cos(V.pitch)/C3*10,ga=V.ground(...ax),gb=V.ground(...bx);
+  try{const T3=window.THREE,K=t.WORLD3D,V=Object.create(t.View3D.prototype),C=new T3.OrthographicCamera(-1,1,1,-1,1,6000),sc=(X,h,Y)=>{const v=new T3.Vector3(X,h,Y).project(C);return[100*(v.x+1),50*(1-v.y)]};
+   V.yaw=.35;V.pitch=.62;const o=V.aim(C,1000,800,(x,y)=>y,1,200,100),m=o.P(1000,800),a=o.P(1010,800),b=o.P(1000,810),u=sc(1000,10,800),ax=[a[0]-m[0],a[1]-m[1]],bx=[b[0]-m[0],b[1]-m[1]],ga=V.ground(...ax),gb=V.ground(...bx);
    ok(Math.abs(m[0]-100)<1e-6&&Math.abs(m[1]-50)<1e-6&&Math.hypot(ga.x-10,ga.y)<1e-6&&Math.hypot(gb.x,gb.y-10)<1e-6,'turned and tilted, the screen\'s step is the ground\'s own: 10 px east ('+ax.map(v=>v.toFixed(2))+') and 10 px south ('+bx.map(v=>v.toFixed(2))+') found again');
    {const y0=V.yaw;V.yaw=0;const n=V.aim(C,1000,800,(x,y)=>y,1,200,100),nm=n.P(1000,800),na=n.P(1010,800),nb=n.P(1000,810);V.yaw=y0;V.aim(C,1000,800,(x,y)=>y,1,200,100);
-    ok(Math.hypot(na[0]-nm[0]-10,na[1]-nm[1])<1e-6&&Math.hypot(nb[0]-nm[0],nb[1]-nm[1]-20*Math.sin(V.pitch))<1e-6&&2*Math.sin(K.tilt[1])<1.5,'tilted only, a px of ground a px across and '+(2*Math.sin(V.pitch)).toFixed(2)+' deep; at the highest tilt '+(2*Math.sin(K.tilt[1])).toFixed(2)+' (under 1.5)')}
-   ok(Math.abs(u[0]-m[0])<1e-6&&Math.abs(m[1]-u[1]-up)<1e-6,'a thing 10 px tall stands straight up, '+(m[1]-u[1]).toFixed(2)+' px at this tilt');
+    ok(Math.hypot(na[0]-nm[0]-10,na[1]-nm[1])<1e-6&&Math.hypot(nb[0]-nm[0],nb[1]-nm[1]-10*Math.tan(V.pitch))<1e-6&&Math.abs(Math.tan(K.tilt[1])-1)<1e-9&&K.tilt[0]<K.start.pitch&&K.start.pitch<K.tilt[1],'tilted only, a px of ground a px across and '+Math.tan(V.pitch).toFixed(2)+' deep; at the highest tilt '+Math.tan(K.tilt[1]).toFixed(2)+', at the lowest '+Math.tan(K.tilt[0]).toFixed(2))}
+   // (the ground turned a quarter: a px of it as wide as it was deep, as deep as it was wide; before, twice as wide and half as deep)
+   {const y0=V.yaw;V.yaw=Math.PI/2;const n=V.aim(C,1000,800,(x,y)=>y,1,200,100),nm=n.P(1000,800),na=n.P(1010,800),nb=n.P(1000,810);V.yaw=y0;V.aim(C,1000,800,(x,y)=>y,1,200,100);
+    ok(Math.hypot(na[0]-nm[0],na[1]-nm[1]-10*Math.tan(V.pitch))<1e-6&&Math.hypot(nb[0]-nm[0]+10,nb[1]-nm[1])<1e-6,'turned a quarter, 10 px of ground east and 10 south are as long as each other was ('+[na[1]-nm[1],nb[0]-nm[0]].map(v=>v.toFixed(2))+')')}
+   ok(Math.abs(u[0]-m[0])<1e-6&&Math.abs(m[1]-u[1]-10)<1e-6,'a thing 10 px tall stands straight up, '+(m[1]-u[1]).toFixed(2)+' px at this tilt as at any');
    {const f=[0,1.5,1.7,Math.PI,-2,-1.5].map(y=>{V.yaw=y;V.aim(C,1000,800,(x,y)=>y,1,200,100);return V.flip.value});V.yaw=.35;V.aim(C,1000,800,(x,y)=>y,1,200,100);
     ok(f.join()==='1,1,-1,-1,-1,1'&&V.flip.value===1,'seen from the north side the cards are mirrored about their feet (a man walking east faces the way he goes): '+f)}
-   const r=new T3.Raycaster(),q=new T3.Vector3();r.setFromCamera(new T3.Vector2(.3,-.2),C);r.ray.intersectPlane(new T3.Plane(new T3.Vector3(0,1,0),0),q);const back=o.P(q.x,q.z/2);
+   const r=new T3.Raycaster(),q=new T3.Vector3();r.setFromCamera(new T3.Vector2(.3,-.2),C);r.ray.intersectPlane(new T3.Plane(new T3.Vector3(0,1,0),0),q);const back=o.P(q.x,q.z);
    ok(Math.abs(back[0]-130)<1e-6&&Math.abs(back[1]-60)<1e-6,'the ground under a point of the screen found again ('+back.map(v=>v.toFixed(2))+')');
-   V.yaw=0;V.pitch=K.pitch;V.aim(C,1000,800,(x,y)=>y,1,200,100);const O=new T3.OrthographicCamera(-100,100,50,-50,1,6000);O.position.set(1000,Math.sin(K.pitch)*2000,1600+Math.cos(K.pitch)*2000);O.lookAt(1000,0,1600);O.updateMatrixWorld();
-   ok(C.matrixWorldInverse.elements.every((v,i)=>Math.abs(v-O.matrixWorldInverse.elements[i])<1e-6),'north at the own pitch: the camera as it always was');
+   V.yaw=0;V.pitch=K.pitch;V.aim(C,1000,800,(x,y)=>y,1,200,100);
+   ok([[1000,0,800],[1030,0,790],[960,25,840],[1000,12,800]].every(([X,h,Y])=>{const q=sc(X,h,Y);return Math.abs(q[0]-(100+X-1000))<1e-6&&Math.abs(q[1]-(50+Y-800-h))<1e-6}),'north at the own pitch: a point (x, up, z) where the 2D map draws it, (x, z - up)');
    // Cached chunks keep their geometry, including a prop that overlaps the edge of the view.
    {const ground=new t.Ground3D({}),g=t.relief(0,0,16,16,4,()=>0),p={seen:true,mesh:{geometry:g},flat:{},props:{userData:{bounds:{x0:10,y0:2,x1:21,y1:14}}}};
     ground.planes.set(0,p);const rows=x=>ground.rows({x,y:0,w:12,h:12});
@@ -290,7 +295,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
       const R=t.DefenceArt.raw(128,'grass','stone','stone',box=>box('g',-3,67,-3,34,0,d.height));
       R.detail=d;
       const M=walls.mod(R),mesh=new T3.Mesh(M.geo,M.mat),hit=u=>{
-        const p=new T3.Vector3(across?-20:u/2,4,across?u:-20),v=new T3.Vector3(across?1:0,0,across?0:1);
+        const p=new T3.Vector3(across?-20:u/2,4,across?u/2:-20),v=new T3.Vector3(across?1:0,0,across?0:1);
         return new T3.Raycaster(p,v).intersectObject(mesh).length>0
       };
       const result=hit(32)&&[16,48].every(u=>hit(u)===(shut&&!broken));
@@ -305,7 +310,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     ok(D.doors.length===2&&D.doors.every(q=>q[4]===wall.z)&&D.doors.some(q=>q[3]===-1)&&D.doors.some(q=>q[2]===1)&&
       F.every(f=>f.P.every(q=>q[2]>=wall.z&&q[2]<=c.z&&q.every(Number.isFinite))),'rear and side frames sit on the walks and fit below the crown');
     const batch=new t.PropBatch3D();batch.rock(4,4,0,8,6);batch.log(20,4,0,14,4,1);batch.chest(40,4);
-    const props=batch.mesh(view),hit=x=>new T3.Raycaster(new T3.Vector3(x,30,8),new T3.Vector3(0,-1,0)).intersectObject(props).some(h=>h.point.y>1);
+    const props=batch.mesh(view),hit=x=>new T3.Raycaster(new T3.Vector3(x,30,4),new T3.Vector3(0,-1,0)).intersectObject(props).some(h=>h.point.y>1);
     ok([4,20,40].every(hit)&&props.geometry.attributes.normal.array.every(Number.isFinite),'rock, log and chest have depth and share one mesh');t.dropMesh(props);
     const nature=(x,clim,v)=>{
       const b=new t.PropBatch3D();
@@ -336,12 +341,13 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
      V.yaw=yaw;V.pitch=pitch;const a=V.aim(C,1000,800,(x,y)=>y,1,200,100);
      mesh.updateMatrixWorld(true);
      const screen=v=>{const q=v.clone().applyMatrix4(mesh.matrixWorld).project(C);return[100*(1+q.x),50*(1-q.y)]};
-     const centre=screen(new T3.Vector3()),anchor=a.P(mesh.position.x,mesh.position.z/2);
+     const centre=screen(new T3.Vector3()),anchor=a.P(mesh.position.x,mesh.position.z);
      const rim=ring.map(screen),mean=i=>rim.reduce((s,q)=>s+q[i],0)/rim.length,cx=mean(0),cy=mean(1);
-     const foot=[[-16,-8],[16,-8],[16,8],[-16,8]].every(([dx,dy])=>{const s=screen(new T3.Vector3(dx,0,2*dy)),g=a.P(mesh.position.x+dx,mesh.position.z/2+dy);return Math.hypot(s[0]-g[0],s[1]-g[1])<1e-5});
+     const foot=[[-16,-16],[16,-16],[16,16],[-16,16]].every(([dx,dy])=>{const s=screen(new T3.Vector3(dx,0,dy)),g=a.P(mesh.position.x+dx,mesh.position.z+dy);return Math.hypot(s[0]-g[0],s[1]-g[1])<1e-5});
      return rim.length>=16&&foot&&Math.hypot(centre[0]-anchor[0],centre[1]-anchor[1])<1e-5&&
-       rim.every(([x,y])=>Math.abs(Math.hypot(x-cx,(y-cy)/Math.sin(pitch))-7.5)<1e-4)};
-   ok(level(-.6,K.start.pitch)&&level(K.start.yaw,K.start.pitch)&&level(.6,K.tilt[1])&&level(0,K.pitch)&&level(Math.PI/2,K.tilt[0])&&level(Math.PI,K.start.pitch)&&level(-2.2,K.tilt[1]),'round hall keeps its radius, its ground anchor and its foot on the ground at every turn (east, south, west of it too), high and low tilt, and north');
+       rim.every(([x,y])=>Math.abs(Math.hypot(x-cx,(y-cy)/Math.tan(pitch))-7.5)<1e-4)};
+   ok(level(-.6,K.start.pitch)&&level(K.start.yaw,K.start.pitch)&&level(.6,K.tilt[1])&&level(0,K.pitch)&&level(Math.PI/2,K.tilt[0])&&level(Math.PI,K.start.pitch)&&level(-2.2,K.tilt[1]),'round hall keeps its radius, as round on the ground at every turn (east, south, west of it too), its ground anchor and its foot on the ground, high and low tilt, and north');
+   {const [hx,hy]=t.modelOffset(hall),hq=32/hall.cell;ok(Math.abs(mesh.position.z+(hall.cell-hy)*hq/t.PX.MODEL_CAMERA.depth-(770+32))<1e-9&&Math.abs(mesh.position.x-(984+hx*hq))<1e-9,'its plan from its picture\'s bottom edge back, at its true depth (the picture lays it at '+t.PX.MODEL_CAMERA.depth+' of it)')}
    mesh.geometry.dispose();mesh.material.dispose();
    V.scene=new T3.Scene();V.cam=C;V.yaw=-.6;V.pitch=K.start.pitch;
    const hill=new T3.Mesh(t.relief(0,0,128,128,4,()=>12),new T3.MeshBasicMaterial());hill.userData.ground=true;V.scene.add(hill);
@@ -351,8 +357,8 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    // the land as it stands (the owner, 2026-12-14, of hills and mountains: "Go with 1"): a vertex as high as its lift, flat land
    // lit straight up, a slope leaned less than it is (WORLD3D.relief.shade)
    const g=t.relief(0,0,16,8,4,(x,y)=>x>=8?x-8:0),P=g.attributes.position.array,Nn=g.attributes.normal.array,v=(i,j)=>(j*5+i)*3;
-   ok(Math.abs(P[v(3,1)+1]-4/C3)<1e-6&&P[v(3,1)+2]===8&&P[v(3,1)]===12&&g.index.count===4*2*6,'a vertex at its ground, as high as its lift ('+(P[v(3,1)+1]*C3).toFixed(2)+' px), '+g.index.count/3+' triangles');
-   const n0=[Nn[v(0,1)],Nn[v(0,1)+1]],n1=Math.acos(Nn[v(3,1)+1]),geo=Math.atan(1/C3);ok(Math.abs(n0[0])<1e-6&&Math.abs(n0[1]-1)<1e-6&&n1>0&&n1<geo,'flat land lit straight up; the slope leaned '+(n1*180/Math.PI).toFixed(1)+' deg, its own '+(geo*180/Math.PI).toFixed(1));
+   ok(P[v(3,1)+1]===4&&P[v(3,1)+2]===4&&P[v(3,1)]===12&&g.index.count===4*2*6,'a vertex at its ground, as high as its lift ('+P[v(3,1)+1]+' px), '+g.index.count/3+' triangles');
+   const n0=[Nn[v(0,1)],Nn[v(0,1)+1]],n1=Math.acos(Nn[v(3,1)+1]),geo=Math.atan(1);ok(Math.abs(n0[0])<1e-6&&Math.abs(n0[1]-1)<1e-6&&n1>0&&n1<geo,'flat land lit straight up; the slope leaned '+(n1*180/Math.PI).toFixed(1)+' deg, its own '+(geo*180/Math.PI).toFixed(1));
    // the picture read where its ground shows: a ridge's face over the right half hides the flat land behind it, filled from the nearest shown
    const w=8,h=6,cv=document.createElement('canvas');cv.width=w;cv.height=h;const cg=cv.getContext('2d');cg.fillStyle='#f00';cg.fillRect(0,0,4,h);cg.fillStyle='#00f';cg.fillRect(4,0,4,h);
    const dep=new Int16Array(w*h);for(let j=0;j<h;j++)for(let x=0;x<w;x++)dep[j*w+x]=j+(x>=4?3:0);
@@ -366,7 +372,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    // a tap on raised land: the ground it stands on, as the 2D map's tap gives it (liftGround), not the point 20 px north where it is drawn
    V.yaw=.4;V.pitch=.6;V.aim(C,1000,800,(x,y)=>y,1,200,100);const sc3=new T3.Scene(),rm=new T3.Mesh(t.relief(900,700,200,200,4,()=>20),new T3.MeshBasicMaterial());rm.userData.ground=true;sc3.add(rm);sc3.updateMatrixWorld(true);
    const V2=Object.create(t.View3D.prototype);V2.cam=C;V2.scene=sc3;const at=V2.at({x:t.VW/2,y:t.VH/2}),rr=new T3.Raycaster();rr.setFromCamera(new T3.Vector2(0,0),C);const hh=rr.intersectObject(rm,false)[0];
-   ok(hh&&Math.abs(at.y-hh.point.z/2)<1e-6&&Math.abs(at.x-hh.point.x)<1e-6,'a tap on land 20 px up: its own ground ('+at.x.toFixed(1)+', '+at.y.toFixed(1)+'), not where it is drawn ('+(hh?(hh.point.z/2-20).toFixed(1):'-')+')')}
+   ok(hh&&Math.abs(at.y-hh.point.z)<1e-6&&Math.abs(at.x-hh.point.x)<1e-6,'a tap on land 20 px up: its own ground ('+at.x.toFixed(1)+', '+at.y.toFixed(1)+'), not where it is drawn ('+(hh?(hh.point.z-20).toFixed(1):'-')+')')}
   finally{if(!th)delete window.THREE}}
  W.set(false);ok(W.state==='off'&&!t.WORLD3D.on,'turned off: the 2D map ('+W.state+')');
  info('small world: '+JSON.stringify(t.WORLD3D.small));
