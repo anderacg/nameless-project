@@ -211,6 +211,7 @@ class Stand3D extends Cards3D{
 // (the cells c x c of a picture with anything that stands in them (alpha over half): their corners, x, y pairs)
 function standCells(cv,c){const W=cv.width,H=cv.height,D=cv.getContext('2d').getImageData(0,0,W,H).data,o=[];
   for(let y=0;y<H;y+=c)for(let x=0;x<W;x+=c){let on=false;for(let j=y;j<Math.min(H,y+c)&&!on;j++)for(let i=x;i<Math.min(W,x+c);i++)if(D[(j*W+i)*4+3]>127){on=true;break}if(on)o.push(x,y)}return o}
-// (what stands in a field (PX.worldCropThingFine: a its mask, 1 its px, 2 its dark rim), as a picture once)
+// (what stands in a field (PX.worldCropThingFine: a its mask, 1 its px, 2 its rim), as a picture once: its own px, no line round it
+//  (the rim was drawn in ink; the owner, 2026-12-15: "check bush or vegetable sprite that has outer line? It should not have that"))
 function thingPic(S){if(S.cv3)return S.cv3;const N=S.width,c=mkcv(N,N),g=c.getContext('2d'),im=g.createImageData(N,N),D=im.data;
-  for(let i=0;i<N*N;i++){const a=S.a[i];if(!a)continue;if(a===2)D.set([30,28,30,255],i*4);else D.set([S.rgb[i*3],S.rgb[i*3+1],S.rgb[i*3+2],255],i*4)}g.putImageData(im,0,0);return S.cv3=c}
+  for(let i=0;i<N*N;i++)if(S.a[i]===1)D.set([S.rgb[i*3],S.rgb[i*3+1],S.rgb[i*3+2],255],i*4);g.putImageData(im,0,0);return S.cv3=c}

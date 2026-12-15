@@ -8,7 +8,9 @@
 // crops and the dressing stood up (Grass3D, Stand3D); what falls all over the view left on the screen (layStill); the camera's
 // buttons (ViewPad); drawn only as far as the camera sees (drapeRows, the veil read unflipped); the land as it stands (relief, Ground3D.laid); drawn by your sight (a figure's fade
 // kept off its picture, nothing standing on land never seen: Known3D; the flat sheet's life uploaded only round your sight); a walked town's steps as
-// they stand (Steps3D: the stair up a wall a solid you climb tread by tread, a flight where a street climbs a bank).
+// they stand (Steps3D: the stair up a wall a solid you climb tread by tread, a flight where a street climbs a bank); the edge of what
+// is drawn the fog's dark, the minimap's colours under land not painted yet (View3D.dark, Under3D); no line round what stands in a
+// field (thingPic).
 Kit.suite(({ok,info})=>{const t=T,P=t.P;
  Kit.begin('soldier',1);Kit.clear();Kit.world();
  const W=t.World3D;
@@ -111,6 +113,12 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   ok(a[0]===103&&a[1]===205&&a[2]===-2&&a[3]===2&&a[4]===0&&a[5]===3&&near(a[6],.12)&&near(a[7],.2)&&near(a[8],1-30/50)&&near(a[9],1-24/50),'a part on its foot, its place on the sheet ['+a.map(v=>+v.toFixed(3)).join(',')+']')}
  {const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(9,3,1,1);g.globalAlpha=.3;g.fillRect(1,12,1,1);
   ok(t.standCells(c,8).join()==='8,0','its cells with anything standing in them: one ('+t.standCells(c,8).join()+'), a faint shadow none')}
+ // what stands in a field, no line round it (the owner, 2026-12-15: "check bush or vegetable sprite that has outer line? It should
+ // not have that"): its picture's own px, its rim (the engine's 2) left out; it was drawn in ink
+ {const PXe=window.eval('PX'),bad=[];let n=0,rim=0;for(const [k,v] of [['fruit',0],['fruit',1],['fruit',2],['fruit',3],['haystack',0],['stook',0],['stook',1],['palm',0],['palm',1]]){const S=PXe.worldCropThingFine(k,v);delete S.cv3;
+    const c=t.thingPic(S),N=S.width,D=c.getContext('2d').getImageData(0,0,N,N).data;n++;
+    for(let i=0;i<N*N;i++){const a=S.a[i],o=i*4;if(a===2)rim++;if(a===1?!(D[o+3]===255&&D[o]===S.rgb[i*3]&&D[o+1]===S.rgb[i*3+1]&&D[o+2]===S.rgb[i*3+2]):D[o+3]!==0){bad.push(k+' '+v);break}}}
+  ok(n===9&&rim>200&&!bad.length,'what stands in a field (fruit trees, a haystack, stooks, palms) stood up as its own px, no line round it ('+rim+' rim px of '+n+' pictures left out)'+(bad.length?': '+bad.join(', '):''))}
  // a dressing drawn as ever, and apart for the 3D view: what lies (soil, shadows), what stands
  {const cv=t.dressTwo(8,8,(f,sh,lie)=>{lie(()=>f('#ff0000',0,0,8,8));f('#00ff00',2,2,1,1);sh(5,5,1,1)}),q=(c,x,y)=>c.getContext('2d').getImageData(x,y,1,1).data;
   ok(q(cv,2,2)[1]===255&&q(cv,0,0)[0]===255&&q(cv.lie,2,2)[0]===255&&q(cv.lie,5,5)[0]<255&&q(cv.up,2,2)[1]===255&&q(cv.up,0,0)[3]===0&&q(cv.up,5,5)[3]===0,'the picture whole; its soil and shadow lie, its plant stands')}
@@ -288,6 +296,22 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   try{const T3=window.THREE,K=t.WORLD3D,V=Object.create(t.View3D.prototype),C=new T3.OrthographicCamera(-1,1,1,-1,1,6000),sc=(X,h,Y)=>{const v=new T3.Vector3(X,h,Y).project(C);return[100*(v.x+1),50*(1-v.y)]};
    V.yaw=.35;V.pitch=.62;const o=V.aim(C,1000,800,(x,y)=>y,1,200,100),m=o.P(1000,800),a=o.P(1010,800),b=o.P(1000,810),u=sc(1000,10,800),ax=[a[0]-m[0],a[1]-m[1]],bx=[b[0]-m[0],b[1]-m[1]],ga=V.ground(...ax),gb=V.ground(...bx);
    ok(Math.abs(m[0]-100)<1e-6&&Math.abs(m[1]-50)<1e-6&&Math.hypot(ga.x-10,ga.y)<1e-6&&Math.hypot(gb.x,gb.y-10)<1e-6,'turned and tilted, the screen\'s step is the ground\'s own: 10 px east ('+ax.map(v=>v.toFixed(2))+') and 10 px south ('+bx.map(v=>v.toFixed(2))+') found again');
+   // what lies under the land (Under3D; the owner, 2026-12-15: "make the render edge black so it blend with the fog"): the fog's own
+   // dark behind all; a sheet in the minimap's colours under what the camera sees, each point of it its own tile's px; the ground
+   // itself that the camera sees (seen, rows false: the land to have made), no further than its corners' rays reach
+   {const F=t.WFOG,dk=t.View3D.dark(),MW=window.eval('MW'),MH=window.eval('MH'),TILE=window.eval('TILE');
+    ok(dk===(Math.round(F.col[0]*F.deep)<<16|Math.round(F.col[1]*F.deep)<<8|Math.round(F.col[2]*F.deep))&&dk!==0x1b2416,'where nothing is drawn, the fog\'s own dark (#'+dk.toString(16).padStart(6,'0')+'), not a field\'s green');
+    const added=[],U=new t.Under3D({scene:{add:m=>added.push(m)},veiled:m=>m}),pad=K.under.pad,B={x:640,y:480,w:320,h:256};U.sync(B);
+    const m=U.mesh,gp=m.geometry.attributes.position.array,gu=m.geometry.attributes.uv.array,tx=U.tex;let worst=0,x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
+    for(let k=0;k<4;k++){const x=gp[k*3]*m.scale.x+m.position.x,z=gp[k*3+2]*m.scale.z+m.position.z,u=tx.offset.x+tx.repeat.x*gu[k*2],v=tx.offset.y+tx.repeat.y*gu[k*2+1];
+      worst=Math.max(worst,Math.abs(u*MW-x/TILE),Math.abs((1-v)*MH-z/TILE));x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}
+    ok(added.length===1&&m.visible&&m.renderOrder<0&&!m.material.depthTest&&!m.material.depthWrite&&tx.image===t.WorldArt.mini(1),'a sheet under the land, drawn first and behind all, in the minimap\'s colours');
+    ok(Math.abs(x0-(B.x-pad))<1e-6&&Math.abs(x1-(B.x+B.w+pad))<1e-6&&Math.abs(z0-(B.y-pad))<1e-6&&Math.abs(z1-(B.y+B.h+pad))<1e-6&&worst<1e-6,'under all the camera sees and '+pad+' px round it, each point of it its own tile\'s px (off by '+worst.toExponential(1)+' of a tile at most)');
+    U.sync({x:-500,y:-400,w:300,h:200});const off=m.visible;U.sync({x:-100,y:-100,w:300,h:300});
+    ok(!off&&m.visible&&Math.abs(m.position.x-m.scale.x/2)<1e-6&&Math.abs(m.position.z-m.scale.z/2)<1e-6,'none off the map, cut at the map\'s edge');
+    V.cam=C;V.yaw=Math.PI;V.aim(C,1000,800,(x,y)=>y,1,200,100);const s0=V.seen(96,false),s1=V.seen(96);
+    ok(!!s0&&!!s1&&s0.x===s1.x&&s0.w===s1.w&&s0.y+s0.h===s1.y+s1.h&&s0.y-s1.y>=64&&s0.y-s1.y<=128,'the ground itself the camera sees, turned south: '+(s0&&s1?s0.y-s1.y:'?')+' px less far north than where land 96 px high is drawn');
+    V.yaw=.35;V.aim(C,1000,800,(x,y)=>y,1,200,100)}
    // a field of its own's hills as they stand (FieldHills): a terrace's level hill.up px, its rise outside the painted edge; the
    // ground's grid and what lies flat on one shape (Field3D rise); a point of a hill shown and found again at its height
    {const FH=t.FieldHills,HK=K.hill,BW=window.eval('BW'),BH=window.eval('BH'),cs=16,TC=Math.ceil(BW/cs),TR=Math.ceil(BH/cs),lvl=new Uint8Array(TC*TR),T={cs,C:TC,R:TR,lvl};

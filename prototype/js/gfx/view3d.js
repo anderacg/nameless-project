@@ -57,6 +57,10 @@ const WORLD3D={
   // it) goes from known[0] to known[1], dithered, and is not drawn at all past it (Known3D); the flat sheet's life uploaded only where
   // your sight is, pad game px round it, unless that is over most of the sheet (Flat3D part)
   known:[.3,.8],
+  // what lies under the land (the owner, 2026-12-15: "make the render edge black so it blend with the fog"; Under3D): a sheet in the
+  // minimap's colours under all the camera sees, pad px round it, under the fog as the land is; a chunk with no land known is drawn
+  // all the same when known land lies within soft px of it (the fog's soft edge reaches over it)
+  under:{pad:64,soft:64},
   // what stands in the fields and by the houses (Stand3D): its sheet's size (px), its stretches of a row and its bands (fine px)
   stand:{atlas:1024,cut:8},
   // a fight on a field of its own: its ground's sheet at most this many px across, what lies flat at most this many, drawn this share
@@ -104,10 +108,12 @@ class View3D{
     this.cv=document.createElement('canvas');this.cv.id='world3d';this.cv.setAttribute('aria-hidden','true');cv.parentNode.insertBefore(this.cv,cv);
     Object.assign(this.cv.style,{position:'absolute',pointerEvents:'none',zIndex:'0',imageRendering:'pixelated'});if(!cv.style.position)cv.style.position='relative';cv.style.zIndex='1';
     this.r=new T.WebGLRenderer({canvas:this.cv,antialias:false,alpha:false,powerPreference:'high-performance'});this.r.shadowMap.enabled=true;this.r.shadowMap.type=T.PCFShadowMap;this.r.setPixelRatio(1);
-    this.scene=new T.Scene();this.scene.background=new T.Color(0x1b2416);this.cam=new T.OrthographicCamera(-100,100,100,-100,1,6000);
+    this.scene=new T.Scene();this.scene.background=new T.Color(View3D.dark());this.cam=new T.OrthographicCamera(-100,100,100,-100,1,6000);
     this.hemi=new T.HemisphereLight(L.sky,L.ground,L.hemi);this.sun=new T.DirectionalLight(L.sun,L.sunI);this.sun.castShadow=true;this.sun.shadow.mapSize.set(2048,2048);this.sun.shadow.bias=-.0004;this.sun.shadow.normalBias=.4;
     this.scene.add(this.hemi,this.sun,this.sun.target);this.yaw=WORLD3D.start.yaw;this.pitch=WORLD3D.start.pitch;this.light=new T.Color(1,1,1);this.mats=[];
     this.flatR={value:new T.Vector4(0,0,1,1)};this.flatTex=null;this.veilU={veilA:{value:null},veilG:{value:null},veilR:{value:new T.Vector4(0,0,1,1)},known:{value:null},knownR:{value:new T.Vector4(0,0,1,1)}};this.P=null}
+  // (the fog's own dark (fog.js WFOG.col, deep): what shows where nothing is drawn, off the map's edge; it was a field's green)
+  static dark(){const F=typeof WFOG!=='undefined'?WFOG:{col:[5,7,12],deep:1},c=F.col.map(v=>Math.round(v*F.deep));return c[0]<<16|c[1]<<8|c[2]}
   tex(c){const t=new THREE.Texture(c);t.needsUpdate=true;t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.colorSpace=THREE.SRGBColorSpace;return t}
   // (a sheet read as it is, smooth, its top row at v 0 as the veil's sample reads it (not flipped: the fog and the night were mirrored
   //  about the view's middle, hidden while the veil's box was centred on it; found 2026-12-14))
@@ -183,9 +189,10 @@ class View3D{
   // (what the camera sees (WORLD3D.seen): the screen's corners on the ground laid flat and laid hi game px up (a thing that tall, or
   //  ground lifted that high, south of the view shows in it), each as its foot's row and as drawn (up by hi); their box in game px,
   //  grown by pad and snapped to snap px so it seldom changes size. null: no ground under the screen)
-  seen(hi){const T=THREE,S=WORLD3D.seen,r=this.ray||(this.ray=new T.Raycaster()),q=new T.Vector3(),pl=new T.Plane(new T.Vector3(0,1,0),0),c=new T.Vector2();let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  //  (rows false: the ground itself under them, not as drawn: the land to have made, world3d.js frame)
+  seen(hi,rows=true){const T=THREE,S=WORLD3D.seen,r=this.ray||(this.ray=new T.Raycaster()),q=new T.Vector3(),pl=new T.Plane(new T.Vector3(0,1,0),0),c=new T.Vector2();let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
     for(const h of [0,hi]){pl.constant=-h;for(const u of [-1,1])for(const v of [-1,1]){c.set(u,v);r.setFromCamera(c,this.cam);if(!r.ray.intersectPlane(pl,q))continue;
-      x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.z-h);y1=Math.max(y1,q.z)}}
+      x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.z-(rows?h:0));y1=Math.max(y1,q.z)}}
     if(!(x1>x0&&y1>y0))return null;const s=S.snap,f=v=>Math.floor(v/s)*s;x0=f(x0-S.pad);y0=f(y0-S.pad);x1=f(x1+S.pad)+s;y1=f(y1+S.pad)+s;return{x:x0,y:y0,w:x1-x0,h:y1-y0}}
   // (the point of the 2D map under a point of the screen (canvas game px): the camera's ray onto the land (its chunks), else onto level
   //  ground. Travel uses the ground row before its height is drawn.)

@@ -39,7 +39,7 @@ const STOOD3=[0,0,0];
 class Ground3D{
   constructor(V){this.V=V;this.planes=new Map();this.dot=mkcv(1,1).getContext('2d')}
   sync(x0,y0,x1,y1){const V=this.V,T=THREE,A=WorldArt,cols=A.cols,c0=Math.max(0,Math.floor(x0/CHUNK)),c1=Math.min(cols-1,Math.floor(x1/CHUNK)),r0=Math.max(0,Math.floor(y0/CHUNK)),r1=Math.min(A.rows-1,Math.floor(y1/CHUNK)),want=new Set();
-    for(let cy=r0;cy<=r1;cy++)for(let cx=c0;cx<=c1;cx++){const k=cy*cols+cx,rec=A.chunks.get(k);if(!rec)continue;want.add(k);const [X,Y,w,h]=A.rect(cx,cy),seen=typeof seenAny!=='function'||seenAny(X,Y,X+w,Y+h);
+    for(let cy=r0;cy<=r1;cy++)for(let cx=c0;cx<=c1;cx++){const k=cy*cols+cx,rec=A.chunks.get(k);if(!rec)continue;want.add(k);const [X,Y,w,h]=A.rect(cx,cy),sf=WORLD3D.under.soft,seen=typeof seenAny!=='function'||seenAny(X-sf,Y-sf,X+w+sf,Y+h+sf);
       const nrec=cy>0?A.chunks.get(k-cols)||null:null;let p=this.planes.get(k);if(p&&(p.rec!==rec||p.nrec!==nrec)){this.drop(k);p=null}
       if(!p){const L=Ground3D.laid(rec,nrec,X,Y,w,h),geo=relief(X,Y,w,h,WORLD3D.step,liftAt,bed3),R={X,Y,w,h,N:L.N},tex=V.tex(L.pic),sh=Ground3D.data(L.shown,w,h+L.N),fill=Ground3D.data(L.fill,L.fw,L.fh,true);
         const mesh=new T.Mesh(geo,V.relief(new T.MeshLambertMaterial({map:tex}),sh,fill,R));mesh.receiveShadow=true;mesh.userData.ground=true;
@@ -236,6 +236,21 @@ class Veil3D{
       ctx=g;VW=w;VH=h;if(!CHEAT.noFog)drawSafe(drawWorldFog,c,F.V);drawSafe(()=>WorldFrame.prototype.night.call({cam:c}))}}
     finally{ctx=was;VW=vw;VH=vh;LIGHTQ=LQ}
     this.ta.needsUpdate=this.tg.needsUpdate=true;this.V.veilU.veilR.value.set(c.x,c.y,w,h);return a}
+}
+
+/* What lies under the land (the owner, 2026-12-15, of the band of green where no land was drawn, a straight edge against the fog:
+   "make the render edge black so it blend with the fog? Otherwise this will kill the immersive"): one sheet under all the map the
+   camera sees (B: View3D seen), drawn first and behind everything, in the minimap's colours smoothed (the 2D map's stand-in for land
+   not painted yet: WorldArt standIn), under the veil as the land is. So land never seen, which is not drawn (Ground3D seen), is the
+   fog's own dark, and land known but still being painted is its colours, not a hole; off the map's edge, the scene's background
+   (View3D dark) */
+class Under3D{
+  constructor(V){const T=THREE;this.V=V;this.cv=null;this.tex=null;this.mat=V.veiled(new T.MeshBasicMaterial({depthTest:false,depthWrite:false}));
+    this.mesh=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),this.mat);this.mesh.frustumCulled=false;this.mesh.renderOrder=-1000;this.mesh.visible=false;V.scene.add(this.mesh)}
+  sync(B){const T=THREE,W=MW*TILE,H=MH*TILE,p=WORLD3D.under.pad,x0=Math.max(0,B.x-p),y0=Math.max(0,B.y-p),x1=Math.min(W,B.x+B.w+p),y1=Math.min(H,B.y+B.h+p),m=this.mesh,c=WorldArt.mini(1);
+    if(!(m.visible=x1>x0&&y1>y0))return;
+    if(c!==this.cv){this.tex?.dispose();this.cv=c;const t=this.tex=new T.Texture(c);t.needsUpdate=true;t.magFilter=t.minFilter=T.LinearFilter;t.generateMipmaps=false;t.colorSpace=T.SRGBColorSpace;this.mat.map=t;this.mat.needsUpdate=true}
+    m.position.set((x0+x1)/2,0,(y0+y1)/2);m.scale.set(x1-x0,1,y1-y0);this.tex.repeat.set((x1-x0)/W,(y1-y0)/H);this.tex.offset.set(x0/W,1-y1/H)}
 }
 
 /* The land never seen under what stands (fog.js: the 2D map draws nothing there, VIEW_SEEN): how dark the fog lays it (wfogDark,

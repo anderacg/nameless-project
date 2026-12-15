@@ -75,7 +75,8 @@ const STRATEGIC_ZOOM={on:true,force:false,area:{phone:100e3,desk:600e3},glide:22
 //  the work, then finer, unless its finer painting is quick of the way done; ahead: the ms a frame the chunks ahead get by their
 //  deadlines (need, worked out and unused till now), the frame's time or not; 0: none, the frame's leftover alone (6 measured, a phone
 //  at the CPU's pace: the stand-in 4% of a walk to 1%, the frames 38 a second to 30)); lead: ahead's ms with Settings → Graphics →
-//  Paint land ahead on (ui.js PREFS.paintahead, off by default: the owner, 2026-12-02, "why not put all thise parameter in url to
+//  Paint land ahead on (ui.js PREFS.paintahead, on by default since 2026-12-15: the owner, "It should load anything before camera
+//  reach"; a setting since 2026-12-02, "why not put all thise parameter in url to
 //  actual settings")
 const ART_PACE={view:25,must:10,ahead:0,lead:6,quick:.5,most:18,slice:4,est:3000,learn:.3,rest:.1,speed:8,soon:250,safety:1.25,ease:.1,keep:2,alive:2000,turn:.15,lean:.38,still:4};
 // the map's painter workers (gfx/worldart.js ArtWorkers): on in play; how many on a phone, and at most elsewhere (never more than the

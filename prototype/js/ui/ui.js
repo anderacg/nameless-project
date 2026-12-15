@@ -107,11 +107,12 @@ const PREFS={
   // the map's painting (the owner, 2026-12-02: "why not put all thise parameter in url to actual settings"; the page's ?workers,
   // ?noworkers and ?gpu=1 still win over them): painters, the painter workers (Auto: a phone none, else ART_WORKERS.most;
   // On: a phone one too; Off: none, the map painted between frames: worldart.js ArtWorkers.per), let go at once and started again as
-  // now asked; paintahead, the land ahead painted by its deadlines, the frame's time or not (ART_PACE.lead ms a frame, else ahead 0);
+  // now asked; paintahead, the land ahead painted by its deadlines, the frame's time or not (ART_PACE.lead ms a frame, else ahead 0;
+  // on unless turned off: the owner, 2026-12-15, "It should load anything before camera reach");
   // (no map painter to choose: the atlas paints it, the owner, 2026-12-03: "Use only atlas and no more option"; a stored choice is ignored)
   // gpu, the screen's canvas left to the GPU (core.js RENDER.gpu), read as the page loads
   painters:{def:'auto',read:s=>['auto','on','off'].includes(s)?s:'auto',write:String,apply:()=>{if(typeof ArtWorkers!=='undefined')ArtWorkers.stop()}},
-  paintahead:prefOnOff(false,v=>{ART_PACE.ahead=v?ART_PACE.lead:0}),
+  paintahead:prefOnOff(true,v=>{ART_PACE.ahead=v?ART_PACE.lead:0}),
   gpu:prefOnOff(false),
   // the map, the fights on it and the walked towns in 3D (gfx/world3d.js; ?view=3d and ?view=2d set it too: the same stored key)
   view3d:prefOnOff(false,v=>{if(typeof World3D!=='undefined')World3D.set(v)}),

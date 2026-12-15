@@ -230,11 +230,12 @@ function fieldCrop(t,tx,ty,c){const cu=cultureOf(t),M=FARM.people[cu]||{},A=FARM
 function farmPlot(t,tx,ty,c,fr,ed,px,z=1,pxf=null,ups=null){const h=(x,y,s)=>hash(x,y,t.seed*7+s),cu=cultureOf(t),k=fieldCrop(t,tx,ty,fr>.5?'frost':c),v=Math.floor(h(tx,ty,22)*4),FT=FARM.things;
   const stg=cropStage(k),rp=FARM.season||FARM.grow[k]?FARM.ripeOf[stg]:FARM.ripe,sp=PX.worldCrop(k,c,v,{ripe:rp,snow:c==='grass'||c==='frost'?fr:0,wet:c==='swamp'?1:0,terrace:(FARM.terrace[cu]||[]).includes(k)}),T=new Uint8Array(256),Q=new Float32Array(768),SK=new Uint8Array(256);
   for(let i=0;i<256;i++){const x=i&15,y=i>>4,e=ed(x,y);if(e<2&&h(tx*16+x,ty*16+y,3)<(e?.25:.55))continue;T[i]=1;SK[i]=sp.tr&&sp.tr[i]?1:0;Q[i*3]=sp.rgb[i*3];Q[i*3+1]=sp.rgb[i*3+1];Q[i*3+2]=sp.rgb[i*3+2]}
-  // (what stands: its shadow on the plot, then its pixels (navy round it) where they fall in the tile)
+  // (what stands: its shadow on the plot, then its pixels where they fall in the tile; no line round it (its picture's rim, a 2, is
+  //  left out: it was drawn in ink; the owner, 2026-12-15: "check bush or vegetable sprite that has outer line? It should not have that"))
   // (at the lab's scale the fine picture's (PX.worldCropThingFine), kept to be laid over the crop by the fine px: FS)
   const fine=z===2&&pxf,FS=[],stand=(s,fx,fy,kind,fv)=>{if(fine&&kind){FS.push([PX.worldCropThingFine(kind,fv),fx*z+(z>>1),fy*z+z-1]);return}for(let j=0;j<s.sh.length;j+=2){const x=fx+s.sh[j],y=fy+s.sh[j+1];if(x<0||y<0||x>15||y>15||!T[y*16+x])continue;const i=(y*16+x)*3;for(let n=0;n<3;n++)Q[i+n]+=([18,26,42][n]-Q[i+n])*.3}
-    const N=s.width;for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=s.a[j*N+i];if(!a)continue;const x=fx-s.ax+i,y=fy-s.ay+j;if(x<0||y<0||x>15||y>15)continue;const q=y*16+x;T[q]=1;SK[q]=2;
-      if(a===2){Q[q*3]=26;Q[q*3+1]=28;Q[q*3+2]=38}else{Q[q*3]=s.rgb[(j*N+i)*3];Q[q*3+1]=s.rgb[(j*N+i)*3+1];Q[q*3+2]=s.rgb[(j*N+i)*3+2]}}};
+    const N=s.width;for(let j=0;j<N;j++)for(let i=0;i<N;i++){if(s.a[j*N+i]!==1)continue;const x=fx-s.ax+i,y=fy-s.ay+j;if(x<0||y<0||x>15||y>15)continue;const q=y*16+x;T[q]=1;SK[q]=2;
+      Q[q*3]=s.rgb[(j*N+i)*3];Q[q*3+1]=s.rgb[(j*N+i)*3+1];Q[q*3+2]=s.rgb[(j*N+i)*3+2]}};
   if((k==='wheat'||k==='barley'||k==='rye')&&(stg==='ripe'||stg==='stubble')){let m=0;for(const [sx,sy,ex,ey] of [[8,0,0,1],[8,15,0,-1],[0,8,1,0],[15,8,-1,0]]){if(ed(sx,sy))continue;for(let n=0;n<2;n++){if(h(tx*4+m,ty,30+n)>=FT.stook)continue;m++;
       const along=4+n*7+Math.floor(h(tx,ty*4+m,32)*3),fx=ey?along:ex>0?4:11,fy=ey?(ey>0?7:15):along+3;stand(PX.worldCropThing('stook',m),Math.min(12,fx),Math.min(15,fy),'stook',m)}}}
   else if(k==='hay'&&h(tx,ty,33)<FT.haystack)stand(PX.worldCropThing('haystack',0),4+Math.floor(h(tx,ty,34)*8),8+Math.floor(h(tx,ty,35)*7),'haystack',0);
@@ -243,7 +244,7 @@ function farmPlot(t,tx,ty,c,fr,ed,px,z=1,pxf=null,ups=null){const h=(x,y,s)=>has
   else if(k==='irrigated'&&sp.ch>=0&&h(tx,ty,38)<FT.palm){const pv=Math.floor(h(tx,ty,39)*4),p=PX.worldTree('desert','palm',pv,0),fy=sp.ch-1>=FT.palmFoot?sp.ch-1:Math.min(15,sp.ch+3);stand(p,5+Math.floor(h(tx,ty,40)*6),fy,'palm',pv)}
   // (at the lab's scale (z fine px a game px, pxf drawing one): the crop laid by the fine px (PX.worldCrop's fine: its rows and plants
   //  half the size), grained by the fine px; the open edge ragged by the fine px; what stands on it at the fine px (FS: its shadow,
-  //  then its picture, its rim the ground's own darkened)); at any other scale each game px lit at its top left, shaded at its bottom right
+  //  then its picture, no line round it)); at any other scale each game px lit at its top left, shaded at its bottom right
   const F=FARM.fine;
   if(z<=1||!pxf){for(let i=0;i<256;i++)if(T[i])px([Q[i*3],Q[i*3+1],Q[i*3+2]],i&15,i>>4);return}
   const Z=16*z,FC=new Float32Array(Z*Z*3),FD=new Uint8Array(Z*Z),sf=fine?PX.worldCrop(k,c,PX.CROP_PLANTS[k]?Math.floor(h(0,0,23)*4):v,{ripe:rp,stage:stg,snow:c==='grass'||c==='frost'?fr:0,wet:c==='swamp'?1:0,terrace:(FARM.terrace[cu]||[]).includes(k),fine:z,soilOnly:!!PX.CROP_PLANTS[k]}):null;
@@ -255,8 +256,8 @@ function farmPlot(t,tx,ty,c,fr,ed,px,z=1,pxf=null,ups=null){const h=(x,y,s)=>has
   const plantMask=fine&&PX.CROP_PLANTS[k]?FD.slice():null;
   for(const [S,X,Y] of FS){for(let j=0;j<S.sh.length;j+=2){const x=X+S.sh[j],y=Y+S.sh[j+1];if(x<0||y<0||x>=Z||y>=Z||!FD[y*Z+x])continue;const o=(y*Z+x)*3;FC[o]+=(18-FC[o])*.3;FC[o+1]+=(26-FC[o+1])*.3;FC[o+2]+=(42-FC[o+2])*.3}
     if(ups){ups.push([S,X,Y]);continue}// (the 3D view's: its shadow laid, it stood up on its own (structures.js estateGround stood))
-    const N=S.width;for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=S.a[j*N+i];if(!a)continue;const x=X-S.ax+i,y=Y-S.ay+j;if(x<0||y<0||x>=Z||y>=Z)continue;const o=(y*Z+x)*3,u=(j*N+i)*3;
-      if(a===2){const g=FD[y*Z+x]?.55:1;FC[o]=FC[o]*(1-g)+30*g;FC[o+1]=FC[o+1]*(1-g)+28*g;FC[o+2]=FC[o+2]*(1-g)+30*g}else{FC[o]=S.rgb[u];FC[o+1]=S.rgb[u+1];FC[o+2]=S.rgb[u+2]}FD[y*Z+x]=1;if(plantMask)plantMask[y*Z+x]=0}}
+    const N=S.width;for(let j=0;j<N;j++)for(let i=0;i<N;i++){if(S.a[j*N+i]!==1)continue;const x=X-S.ax+i,y=Y-S.ay+j;if(x<0||y<0||x>=Z||y>=Z)continue;const o=(y*Z+x)*3,u=(j*N+i)*3;
+      FC[o]=S.rgb[u];FC[o+1]=S.rgb[u+1];FC[o+2]=S.rgb[u+2];FD[y*Z+x]=1;if(plantMask)plantMask[y*Z+x]=0}}
   for(let i=0;i<Z*Z;i++)if(FD[i])pxf([FC[i*3],FC[i*3+1],FC[i*3+2]],i%Z,(i/Z)|0);
   if(fine&&PX.CROP_PLANTS[k])return {tx,ty,kind:k,clim:c,variant:Math.floor(h(0,0,23)*4),stage:stg,snow:c==='grass'||c==='frost'?fr:0,wet:c==='swamp'?1:0,terrace:(FARM.terrace[cu]||[]).includes(k),fine:z,mask:plantMask};
 }
