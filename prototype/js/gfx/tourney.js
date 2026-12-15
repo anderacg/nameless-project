@@ -52,7 +52,7 @@ class TourneyArena{
   get key(){const o=this.o;return[o.culture,o.climate,o.col,o.dev,o.races.join('/'),o.seed,BW+'x'+BH,this.top,this.bot].join('|')}
   // (the picture, painted in slices, or found kept: setup.js BattleSetup.paint)
   *paintSteps(){const k=this.key;let p=TOURNEY_PICS.get(k);if(!p){p=yield* this.paint();if(TOURNEY_PICS.size>=4)TOURNEY_PICS.delete(TOURNEY_PICS.keys().next().value);TOURNEY_PICS.set(k,p)}
-    this.cv=p.cv;this.seats=p.seats;this.flags=p.flags;return this}
+    this.pic=p;this.cv=p.cv;this.seats=p.seats;this.flags=p.flags;return this}
   *paint(){const [MX,MY]=TOURNEY_ARENA.margin,cv=mkcv(BW+2*MX,BH+2*MY),g=cv.getContext('2d'),seats=[],flags=[];
     yield* this.sand(g);g.save();
     try{g.translate(MX,MY);this.stands(g,seats);yield;this.pavilion(g);this.walls(g);this.gate(g);this.banners(flags);if(this.o.climate==='frost')this.snow(g)}finally{g.restore()}
@@ -75,12 +75,13 @@ class TourneyArena{
     g.putImageData(img,0,0)}
   // (the stands: the far side's tiers of benches facing the ring, the ends' beyond its end walls, the near side's crowd standing
   // with its back to you; every seat kept for the crowd's arms)
-  stands(g,seats){const A=TOURNEY_ARENA,[MX,MY]=A.margin,T=A.tier,S=this.style.seat,F0=this.top-16,N0=this.bot+4;
+  // (fg: the crowd painted there and not with its benches: stood)
+  stands(g,seats,fg=g){const A=TOURNEY_ARENA,[MX,MY]=A.margin,T=A.tier,S=this.style.seat,F0=this.top-16,N0=this.bot+4;
     const tier=(y,x0,x1)=>{rect(g,S[2],x0,y-7,x1-x0,7);rect(g,S[1],x0,y,x1-x0,3);rect(g,S[0],x0,y,x1-x0,1);for(let x=x0+((y*7)&15);x<x1;x+=16)rect(g,S[2],x,y,1,3)};
-    for(let y=F0-2;y-7>-MY-T;y-=T){tier(y,-MX,BW+MX);this.row(g,seats,y-7,-MX,BW+MX,1,true);
+    for(let y=F0-2;y-7>-MY-T;y-=T){tier(y,-MX,BW+MX);this.row(fg,seats,y-7,-MX,BW+MX,1,true);
       for(const x of this.aisles()){rect(g,S[1],x,y-7,A.aisle,10);rect(g,S[0],x,y-1,A.aisle,1);rect(g,S[2],x,y+2,A.aisle,1)}}// (the stairs up the aisles)
-    for(let y=F0-2+T;y<N0+11;y+=T){tier(y,-MX,-8);tier(y,BW+8,BW+MX);this.row(g,seats,y-7,-MX,-9,1);this.row(g,seats,y-7,BW+9,BW+MX,1)}
-    for(let y=N0+12;y<BH+MY;y+=T)this.row(g,seats,y,-MX,BW+MX,-1)}
+    for(let y=F0-2+T;y<N0+11;y+=T){tier(y,-MX,-8);tier(y,BW+8,BW+MX);this.row(fg,seats,y-7,-MX,-9,1);this.row(fg,seats,y-7,BW+9,BW+MX,1)}
+    for(let y=N0+12;y<BH+MY;y+=T)this.row(fg,seats,y,-MX,BW+MX,-1)}
   // (the far stands' aisles: their x, clear of the gatehouse)
   aisles(){const A=TOURNEY_ARENA,[MX]=A.margin,out=[];for(let x=BW/2-A.aisleGap*Math.ceil((BW/2+MX)/A.aisleGap);x<BW+MX;x+=A.aisleGap)if(Math.abs(x-BW/2)>60)out.push(x);return out}
   // a row of the crowd, heads at y, from x0 to x1: f 1 facing the ring (front on), -1 their backs to you; aisles: leaving the aisles clear
@@ -94,9 +95,11 @@ class TourneyArena{
     else{rect(g,hr,x+1,y,3,2);rect(g,sk[2],x+1,y+2,3,1)}
     if(hat){rect(g,hat,x,y,5,1);rect(g,hat,x+1,y-1,3,1)}
     rect(g,cl[1],x,y+3,5,1);rect(g,cl[2],x,y+4,5,2);rect(g,cl[3],x,y+4,1,2);rect(g,cl[3],x+4,y+4,1,2);rect(g,cl[3],x+1,y+6,3,1)}
+  // (the pavilion's box: its awning's left, width and top row, its posts' height under it)
+  get tent(){return{x:Math.round(BW/2-56),w:112,y:this.top-82,post:34}}
   // the lord's pavilion over the gatehouse: an awning striped in his colour and white on two posts, scalloped
-  pavilion(g){const R=PX.ramp(this.o.col),x0=Math.round(BW/2-56),w=112,y0=this.top-82,W=this.style.seat;
-    for(const x of [x0+2,x0+w-4]){rect(g,W[2],x,y0+8,2,34);rect(g,W[0],x,y0+8,1,34)}
+  pavilion(g){const R=PX.ramp(this.o.col),{x:x0,w,y:y0,post}=this.tent,W=this.style.seat;
+    for(const x of [x0+2,x0+w-4]){rect(g,W[2],x,y0+8,2,post);rect(g,W[0],x,y0+8,1,post)}
     for(let x=0;x<w;x++){const c=(x>>3)&1?'#f0ead8':R[1];rect(g,c,x0+x,y0,1,8);if((x&7)>1&&(x&7)<6)rect(g,c,x0+x,y0+8,1,1)}rect(g,R[2],x0,y0,w,1);rect(g,R[3],x0,y0+7,w,1);
     rect(g,'#e8b94a',x0+w/2-1,y0-3,2,3)}// (a gilt finial)
   // the wall round the ring, in its culture's kind: the far one's face toward you, the near one's back, the ends seen from above;
@@ -125,6 +128,13 @@ class TourneyArena{
   snow(g){const s=this.o.seed,[MX,MY]=TOURNEY_ARENA.margin,F0=this.top-16,N0=this.bot+4,W='#eef2f6';
     for(let x=-MX;x<BW+MX;x++){if(x>=0&&x<BW){if(hs(x,F0,s+8)<.8)rect(g,W,x,F0,1,1);if(hs(x,N0,s+8)<.8)rect(g,W,x,N0,1,1);if(hs(x,1,s+9)<.5)rect(g,W,x,this.top-4,1,1+(hs(x,2,s+9)<.3?1:0))}
       for(let y=F0-2;y>-MY;y-=TOURNEY_ARENA.tier)if(hs(x,y,s+10)<.45)rect(g,W,x,y,1,1)}}
+  /* the arena as it stands, for the 3D view (gfx/scenes3d.js Arena3D), made once and kept with its picture: bare, the picture
+     without what stands in it (its crowd, gatehouse and pavilion), the pavilion painted alone under it (its rows dy lower); folk,
+     the crowd alone on a clear sheet the picture's size. The 2D picture is not touched */
+  stood(){const p=this.pic;if(p.stood)return p.stood;const [MX,MY]=TOURNEY_ARENA.margin,W=BW+2*MX,H=BH+2*MY,T=this.tent,dy=BH+MY-T.y+4,bare=mkcv(W,H+T.post+13),folk=mkcv(W,H),g=bare.getContext('2d'),fg=folk.getContext('2d');
+    for(const it=this.sand(g);!it.next().done;);
+    g.save();fg.save();try{g.translate(MX,MY);fg.translate(MX,MY);this.stands(g,[],fg);this.walls(g);if(this.o.climate==='frost')this.snow(g);g.translate(0,dy);this.pavilion(g)}finally{g.restore();fg.restore()}
+    return p.stood={bare,folk,dy}}
   // the picture each frame (render.js drawLayer: the part in view, x0..x1, y0..y1 in field px), the flags, the crowd's arms, and
   // beyond the field the shade render.js lays over the field's edges, so its rows match across
   drawView(g,x0,y0,x1,y1){if(!this.cv)return;const [MX,MY]=TOURNEY_ARENA.margin,now=performance.now()/1000;this.crowd.watch(now);

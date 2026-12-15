@@ -112,6 +112,24 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
  // a fight off the map (arena, own field, lair) in 3D (Field3D): its field drawn whole once for the ground, the rest by the view (camera.js CAM_WIDE)
  ok(['fieldBase','fieldEdges','fieldFlat','fieldGroundLayer'].every(k=>typeof t[k]==='function')&&typeof t.Field3D==='function'&&W.field({},1)===false,'the field\'s ground, edges and flat marks drawn by parts, a Field3D for them; none while the 3D view is off');
  {window.eval('CAM_WIDE={x:1,y:2,w:30,h:40}');try{const c=t.camView();ok(c.x===1&&c.w===30,'the camera\'s view widened while the 3D field draws ('+c.w+')')}finally{window.eval('CAM_WIDE=null')}}
+ // the lists' arena as it stands (Arena3D): its picture without what stands in it, its crowd apart; its stands in steps, each point
+ // reading the px the 2D paints there; its crowd a card a seat on the steps, the end stands the far stands turned
+ {const f0=t.BFIELD&&t.BFIELD.key;t.fieldSet('tourney');try{const A=new t.TourneyArena({culture:'vale',climate:'grass',col:t.FACS.karn.col,dev:'karn',seed:5}),it=A.paintSteps();while(!it.next().done);
+   const px=(c,x,y)=>Array.from(c.getContext('2d').getImageData(x,y,1,1).data),[MX,MY]=t.TOURNEY_ARENA.margin,BW=t.BW,BH=t.BH,was=px(A.cv,MX+100,MY+A.top-30).join(),S=A.stood(),far=A.seats.find(q=>q.f>0&&q.y<A.top-25&&q.x>20&&q.x<BW-20);
+   ok(S===A.stood()&&S.bare.width===A.cv.width&&S.bare.height>A.cv.height&&S.folk.height===A.cv.height&&px(A.cv,MX+100,MY+A.top-30).join()===was,'the arena as it stands made once, beside its 2D picture: bare '+S.bare.width+'x'+S.bare.height+' (the pavilion under it), its crowd '+S.folk.width+'x'+S.folk.height);
+   ok(px(S.folk,MX+far.x+2,MY+far.y+4)[3]===255&&px(S.folk,MX+BW/2,MY+(A.top+A.bot)/2)[3]===0&&px(S.bare,MX+far.x+2,MY+far.y+4).join()!==px(A.cv,MX+far.x+2,MY+far.y+4).join()&&px(S.bare,MX+BW/2,MY+BH+MY+10)[3]===255,'its crowd on a clear sheet, the bare picture its bench where one sits, the pavilion\'s awning painted under it');
+   const K=t.ARENA3D,d=K.tread,n=t.Arena3D.tiers(A),h=t.Arena3D.rise,W=BW+2*MX,Hs=S.bare.height,{pos,uv,col,idx}=t.Arena3D.solid(A,Hs,S.dy),zf=A.top-6,N=pos.length/3;
+   const at=(x,u,z)=>{for(let i=0;i<N;i++)if(pos[i*3]===x&&pos[i*3+1]===u&&pos[i*3+2]===z)return i;return -1},byRule=i=>Math.abs(uv[i*2]-(pos[i*3]+MX)/W)<1e-9&&Math.abs(1-uv[i*2+1]-(pos[i*3+2]-pos[i*3+1]+MY)/Hs)<1e-9;
+   let steps=0,rows=0;for(let k=0;k<n;k++){const i=at(-d*k,h(k),zf-d*k);if(i>=0&&byRule(i))steps++;if(zf-d*k-h(k)===A.top-18-t.TOURNEY_ARENA.tier*k)rows++}
+   ok(n===13&&steps===n&&rows===n&&h(-1)===K.wall&&h(1)-h(0)===t.TOURNEY_ARENA.tier-d&&idx.length===N/4*6&&col.length===pos.length&&col[0]===1&&col[at(-d*2,h(2),zf-d*2)*3]===K.shade,n+' steps of '+d+' px by '+(h(1)-h(0))+', each at its painted row (step k '+(A.top-18)+' - 10k), its px by the rule; '+N/4+' faces');
+   let hi=0,x0=1e9,x1=-1e9;for(let i=0;i<N;i++){hi=Math.max(hi,pos[i*3+1]);x0=Math.min(x0,pos[i*3]);x1=Math.max(x1,pos[i*3])}
+   const tn=A.tent,wr=at(-d*2,h(2),A.bot+12);
+   ok(hi===h(2)+tn.post+3&&h(n-1)<hi&&x0===-d*n&&x1===BW+d*n&&wr>=0&&Math.abs(uv[wr*2]-1/W)<1e-9&&Math.abs(1-uv[wr*2+1]-(zf-d*2-h(2)+MY)/Hs)<1e-9,'the stands '+h(n-1)+' px high at the back, the pavilion\'s finial over them ('+hi+'); the west stand the far stand\'s own px, turned (its south end the picture\'s west edge)');
+   const C=t.Arena3D.crowd(A),on=C.filter(c=>c[1]>0&&c[0]>0&&c[0]<BW),west=C.filter(c=>c[0]<0&&c[1]>0&&c[2]>zf),east=C.filter(c=>c[0]>BW&&c[1]>0&&c[2]>zf),near=C.filter(c=>c[1]===0);
+   ok(on.length>200&&on.every(c=>c[2]-c[1]===c[3].y+6&&c[3].f>0)&&near.length>100&&near.every(c=>c[3].f<0&&c[2]===c[3].y+7&&c[2]>A.bot+15)&&west.length>50&&east.length>50&&west.every(c=>(-c[0]-1)%d===0&&c[2]<=A.bot+12),
+     'its crowd '+C.length+' cards: the far rows on their steps a px behind the edge ('+on.length+' over the ring), the end stands\' '+west.length+' and '+east.length+', the near rows on the sand ('+near.length+')');
+   ok(typeof t.Arena3D.prototype.make==='function'&&typeof t.Arena3D.prototype.tick==='function'&&typeof t.Arena3D.prototype.flags==='function'&&typeof t.Cards3D==='function','an Arena3D makes it, moves its crowd\'s arms and stands its flags')}
+  finally{t.fieldSet(f0||null)}}
  // the walked town's night and buildings (Town3D): the night drawn by its parts (sceneNight), a building its model (sceneBldModel)
  ok(typeof t.sceneNight==='function'&&typeof t.sceneBldModel==='function'&&typeof t.modelMesh==='function'&&typeof t.veilOver==='function','the town\'s night and building models by the 2D scene\'s own parts');
  // a cut corner's strips: one model of its corner laid for all of them (Walls3D make: by its first strip, at their mean lift)
@@ -125,15 +143,15 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   const A=[S('r',b1,own1,2),S('r',b1,own1,4),S('r',b2,null,0),S('r',b3,own2,0),S('p',null,undefined,0)];if(!th)window.THREE={Matrix4:function(){}};
   try{t.Walls3D.prototype.make.call({mod:(R,a,o)=>{calls.push([R,a,o]);return null},V:{}},A)}finally{if(!th)delete window.THREE}
   ok(calls.length===4&&calls[0][2]===own1&&calls[0][1]&&!calls[1][2]&&calls[2][2]===own2&&calls[3][0]==='p'&&!calls[3][1],'a broken corner its own model, each by its band; whole corners and pieces by their look ('+calls.map(c=>c[0]+(c[1]?'/':'')+(c[2]?'*':'')).join(',')+')')}
- // a cave's rock stood up (Field3D relief): its face's height where InteriorLayout says rock, the picture's row its face higher there
- {const th=window.THREE,got={};window.THREE={BufferGeometry:function(){this.a={};this.setAttribute=(k,v)=>{this.a[k]=v};this.setIndex=i=>{this.i=i};this.computeBoundingSphere=()=>{};this.dispose=()=>{}},
-   BufferAttribute:function(a,n){this.array=a;this.itemSize=n},Mesh:function(g,m){this.geometry=g;this.material=m}};
-  const me={scene:{add:m=>{got.m=m},remove:m=>{got.gone=m}},ground:{visible:true,material:'M'}},F=t.INTERIOR.face,s=t.WORLD3D.caveStep,BW=window.eval('BW'),BH=window.eval('BH');
-  try{t.Field3D.prototype.relief.call(me,{d:(x,y)=>x<40?1:0});const g=got.m.geometry,P=g.a.position.array,U=g.a.uv.array,nx=Math.ceil(BW/s)+1,k=nx*5+2,j=nx*5+20;
-   ok(!me.ground.visible&&got.m.material==='M'&&Math.abs(P[k*3+1]-F)<1e-6&&P[j*3+1]===0&&P[k*3+2]===5*s,'rock stood its face high ('+F+' px), the floor flat, on the field\'s own ground picture');
-   ok(Math.abs(U[k*2+1]-(1-Math.max(0,5*s-F)/BH))<1e-6&&Math.abs(U[j*2+1]-(1-5*s/BH))<1e-6&&g.i.length===(nx-1)*(Math.ceil(BH/s))*6,'its top shows the picture\'s row its face up, so seen from the south it is the 2D cave');
-   t.Field3D.prototype.relief.call(me,null);ok(me.ground.visible&&!me.rock&&got.gone===got.m,'no cave: the rock taken away, the flat ground back')}
-  finally{if(th)window.THREE=th;else delete window.THREE}}
+ // a cave's rock as it stands (Field3D rock, relief): its top the cave's height over the floor, a face down each side that meets the
+ // floor or the field's edge; the cells its cutaway reads; its pictures in the rock's own shades (InteriorArt rockPics)
+ {const K=t.WORLD3D.cave,s=t.WORLD3D.caveStep,BW=window.eval('BW'),BH=window.eval('BH'),R=t.Field3D.rock({d:(x,y)=>x<40?1:0}),ny=Math.ceil(BH/s),nx=Math.ceil(BW/s),TP=R.top.pos,FP=R.face.pos,FU=R.face.uv;
+  ok(R.nx===nx&&R.ny===ny&&R.cut[0]===1&&R.cut[9]===1&&R.cut[10]===0&&TP.length===ny*12&&TP[1]===K.high&&TP[0]===0&&TP[3]===40&&R.top.idx.length===ny*6,'rock where InteriorLayout says so, a cell '+s+' px: its top '+K.high+' px over the floor, a row\'s run of it one face ('+ny+' for '+ny+' rows)');
+  let east=0,low=1e9,hi=-1e9;for(let q=0;q<FP.length/12;q++){const o=q*12;if(FP[o]===40&&FP[o+3]===40)east++;for(let k=1;k<12;k+=3){low=Math.min(low,FP[o+k]);hi=Math.max(hi,FP[o+k])}}
+  ok(east===ny&&FP.length/12===2*ny+20&&low===0&&hi===K.high&&FU[1]===1&&FU[5]===0&&Math.abs(FU[0]-(FP[0]+FP[2])/K.tile)<1e-9,'a face down each side of it that meets the floor ('+east+') or the field\'s edge, floor to top, its strip\'s px by its place along the wall');
+  const A=new t.InteriorArt({seed:5,X:{look:{rock:[[18,17,16],[30,28,26],[48,45,41],[74,69,62],[102,95,84]]}}}),P=A.rockPics(K.high,K.tile),row=(c,y)=>{const d=c.getContext('2d').getImageData(0,y,c.width,1).data;let v=0;for(let i=0;i<d.length;i+=4)v+=d[i];return v/c.width};
+  ok(P.top.width===K.tile&&P.top.height===K.tile&&P.face.width===K.tile&&P.face.height===K.high&&row(P.face,0)>row(P.face,K.high-1)+20&&row(P.top,3)<row(P.face,K.high-1),'its pictures: a square of its top, darker than any face; a face '+K.high+' px tall, lit at its lip ('+Math.round(row(P.face,0))+') and dark at its foot ('+Math.round(row(P.face,K.high-1))+')');
+  ok(t.InteriorArt.shade([[0,0,0],[100,100,100]],.5)[0]===50&&typeof t.Field3D.prototype.relief==='function','the rock\'s shades one ramp for the 2D picture and these')}
  // rings on the walls (battlehud.js drawSelection): those up on a wall stood their height over their foot; 'flat' and 'up' each its own
  {const B0=window.eval('B'),sv={layUp:window.layUp},hs=[],us=[{x:10,y:20,s:{},grp:'g',hp:1},{x:30,y:40,s:{},lifted:true,z:6,grp:'g',hp:1}];
   window.__b={sel:'g',hov:null,groups:{g:{player:true}},units:us};window.eval('B=window.__b');window.layUp=(h,fn)=>{hs.push(h)};

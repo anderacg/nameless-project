@@ -99,7 +99,7 @@ class InteriorArt{
     for(let j=0;j<hh;j++){if(j&&!(j%32))yield;for(let i=0;i<hw;i++)half[j*hw+i]=L.d(i*2-MX,j*2-MY)}
     const dAt=(i,j)=>half[Math.min(hh-1,j>>1)*hw+Math.min(hw-1,i>>1)],open=(i,j)=>j>=0&&j<H&&i>=0&&i<W&&dAt(i,j)<1;
     const ramp=(P,v)=>{v=clamp(v,0,1);const lo=v<.5,a=lo?P[0]:P[1],b=lo?P[1]:P[2],t=lo?v*2:(v-.5)*2;return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]};
-    const rock=v=>{v=clamp(v,0,1)*(RK.length-1);const k=Math.min(RK.length-2,Math.floor(v)),t=v-k,a=RK[k],b=RK[k+1];return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]};
+    const rock=v=>InteriorArt.shade(RK,v);
     for(let j=0;j<H;j++){if(j&&!(j%40))yield;const y=j-MY;for(let i=0;i<W;i++){const x=i-MX,o=(j*W+i)*4,d=dAt(i,j);let c;
       if(d<1){// (the floor: worn stone and grit, darker toward the walls and in a face's shadow; a cellar's flags; daylight at the mouth)
         let v=.55+.26*(hs(x>>3,y>>3,s)-.5)+.18*(hs(x>>1,y>>1,s+1)-.5)+.08*(hs(x,y,s+2)-.5)-Math.max(0,d-.5)*.8;
@@ -115,6 +115,16 @@ class InteriorArt{
       D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=255}}
     g.putImageData(img,0,0);g.save();g.translate(MX,MY);try{this.things(g);if(X.camp)this.camp(g)}finally{g.restore()}
     this.cv=cv;return this}
+  // (a shade of the rock's ramp RK at v, 0 its darkest to 1)
+  static shade(RK,v){v=clamp(v,0,1)*(RK.length-1);const k=Math.min(RK.length-2,Math.floor(v)),t=v-k,a=RK[k],b=RK[k+1];return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]}
+  /* the rock as it stands, for the 3D view (gfx/scenes3d.js Field3D relief), in the picture's own shades: top, a square of its
+     top (n px, laid again and again); face, a wall's face high px tall and n along (dark at its foot, lit at its lip, its strata
+     or a cellar's courses), which goes round every wall */
+  rockPics(high,n=64){const L=this.L,X=L.X,RK=X.look.rock,s=L.seed%100000+3,top=mkcv(n,n),face=mkcv(n,high);
+    const fill=(c,f)=>{const g=c.getContext('2d'),img=g.createImageData(c.width,c.height),D=img.data;for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){const q=InteriorArt.shade(RK,f(x,y)),o=(y*c.width+x)*4;D[o]=q[0];D[o+1]=q[1];D[o+2]=q[2];D[o+3]=255}g.putImageData(img,0,0)};
+    fill(top,(x,y)=>.1+.12*(hs(x>>2,y>>2,s+6)-.5)+.06*(hs(x,y,s+7)-.5));
+    fill(face,(x,y)=>{const k=high-y;let v=.3+.42*k/high+.1*(hs(x>>2,(y+(x>>4))>>1,s+5)-.5);if(X.box&&((y&3)===0||(((x+((y>>2)&1)*4)&7)===0)))v-=.14;return k===high?v+.12:v});
+    return{top,face}}
   // (each chamber's things: bones and stones, stalagmites by its walls (a cave's), barrels, crates and a fallen pillar (a cellar's); the chest in the deepest)
   things(g){const L=this.L,X=L.X;
     L.rooms.forEach((m,i)=>{const b=L.bits[i],h=n=>hs(i,n,b.k),spot=n=>{for(let t=0;t<8;t++){const a=h(n*9+t)*6.283,q=.25+.6*h(n*9+t+50),x=Math.round(m.x+Math.cos(a)*m.rx*q),y=Math.round(m.y+Math.sin(a)*m.ry*q);if(L.d(x,y)<.8&&L.d(x,y+6)<1)return[x,y]}return null};
