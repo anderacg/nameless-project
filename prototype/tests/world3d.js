@@ -84,6 +84,13 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   try{IH.over({x:50,y:40,up:12},{x:10,y:5},1,2,1);D.over({x:5,top:20,up:9},3,()=>{});
    ok(hs[0].join()===[12+c,40,35-c].join(),'health squares '+(12+c)+' over the feet, at their own point ('+hs[0]+')');ok(hs[1].join()==='12,5,17','a band\'s stars 3 over its top, 12 over its feet ('+hs[1]+')')}
   finally{window.layUp=sv;IH.paint=paint}}
+ // a mark over one the 3D view stands off his 2D place (on raised ground, on a bridge's deck, wading): anchored where he stands
+ {const IH=t.IndividualHealth,S3=t.STOOD3,u={},keep=IH.anchors.get(u);
+  try{IH.anchor(u,30,20,7);const a0=IH.anchors.get(u);S3[0]=1;S3[1]=9;S3[2]=6;IH.anchor(u,30,20,7);const a1=IH.anchors.get(u);S3[1]=-3;S3[2]=-3;S3[0]=0;IH.anchor(u,30,20,7);const a2=IH.anchors.get(u);
+   ok(a1.x-a0.x===1&&a1.y-a0.y===-9&&a1.up===13&&a0.up===7,'a man 3 px up his ground and 6 on a deck, 1 px east: his squares '+(a0.y-a1.y)+' higher, '+a1.up+' over the ground under him');
+   ok(a2.x===a0.x&&a2.y-a0.y===3&&a2.up===4,'one wading 3 px down: his squares 3 lower, 4 over the bed')}
+  finally{S3[0]=S3[1]=S3[2]=0;IH.anchors.delete(u)}
+  ok(t.STOOD3.join()==='0,0,0','nothing stood off outside an entry\'s drawing: the 2D map\'s marks as they were')}
  // what falls all over the view (snow, fireflies) left where it is on the screen (layStill), not moved as ground
  {const sc=document.createElement('canvas');sc.width=sc.height=40;const sg=sc.getContext('2d'),c0=t.ctx0;window.__w3d=sg;window.eval('ctx=window.__w3d');
   try{const was=W.lay((X,Y)=>[X,Y/2]);t.layStill(()=>{t.ctx.fillStyle='#f00';t.ctx.fillRect(10,20,2,2)});W.unlay(was);const at=(x,y)=>sg.getImageData(x,y,1,1).data[0];
@@ -395,6 +402,15 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
       ok(mid>=0&&Math.abs(BU[mid*2]-(100-70)/60)<1e-6&&Math.abs(1-BU[mid*2+1]-(34.25-4-20)/40)<1e-6&&bm.castShadow,'a bridge\'s deck at its height (4 px, '+K.bridge.under+' under), its point reading the picture 4 px up the map from its ground');
       let lo=1e9,hi=-1e9;for(let i=1;i<BP.length;i+=3){lo=Math.min(lo,BP[i]);hi=Math.max(hi,BP[i])}
       ok(Math.abs(hi-(4+K.bridge.rail-K.bridge.under))<1e-9&&Math.abs(lo-(-KB.deep-K.bridge.under))<1e-9,'its rails '+K.bridge.rail+' px over its deck, its sides down to its water\'s bed ('+lo.toFixed(2)+')');
+      // its sides the picture has no px of, seen square on (bridgePic's side): the north one of a bridge running east, both of one running north
+      {const sq={cv:bq.cv,x:70,y:20,side:{cv:t.mkcv(81,30),top:20}},la2=window.liftAt;window.liftAt=()=>0;let be,bn;try{be=B3.build(bb,sq);bn=B3.build({...bb,ux:0,uy:1},sq)}finally{window.liftAt=la2}
+       const ke=be.children[0],kn=bn.children[0],KP=ke.geometry.attributes.position.array,KU=ke.geometry.attributes.uv.array,n=ke.geometry.attributes.position.count;let z34=true;for(let i=2;i<KP.length;i+=3)if(Math.abs(KP[i]-34)>1e-9)z34=false;
+       ok(be.children.length===1&&bn.children.length===1&&n===82&&kn.geometry.attributes.position.count===2*n&&bm.geometry.attributes.position.count-be.geometry.attributes.position.count===4*41&&bn.geometry.attributes.position.count<be.geometry.attributes.position.count,
+         'a bridge running east: its south side the picture\'s own, its north side its side\'s picture ('+n+' points); one running north: both its sides');
+       ok(z34&&Math.abs(KP[1]-(10-K.bridge.under))<1e-9&&Math.abs(KU[0]-.5/81)<1e-6&&KU[1]===1&&Math.abs(KP[4]-(-KB.deep-K.bridge.under))<1e-9&&Math.abs(KU[3]-(1-(20+2*KB.deep)/30))<1e-6,
+         'that side along its north edge, from its picture\'s top (10 px up) down to its water\'s bed, a px of height a row of it ('+KU[3].toFixed(3)+')');
+       const dropped=[];B3.made.set(bb,{q:sq,mesh:be});const dm=window.dropMesh;window.dropMesh=m=>{dropped.push(m);dm(m)};try{B3.drop(bb)}finally{window.dropMesh=dm}
+       ok(dropped.length===2&&dropped.includes(ke)&&!B3.made.has(bb),'dropped with its side');for(const m of [bn,kn]){m.geometry.dispose();m.material.dispose()}}
       bm.geometry.dispose();bm.material.dispose()}
     finally{if(was)WA.chunks.set(0,was);else WA.chunks.delete(0)}}
    // the picture read where its ground shows: a ridge's face over the right half hides the flat land behind it, filled from the nearest shown

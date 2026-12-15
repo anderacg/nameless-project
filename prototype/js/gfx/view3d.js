@@ -34,7 +34,8 @@ const WORLD3D={
   // the water's bed (the owner, 2026-12-15: "the river should have its depth?"): the water lies deep px under its banks, from
   // ramp[0] px off the drawn bank down to all of it at ramp[1] (bed3), that slope darker by dark at its middle. A bridge
   // (Bridges3D): its rail's height over its deck (px), and how far under its true height it is laid (who walks it stands clear of it)
-  bed:{deep:3,ramp:[1,5],dark:.4},bridge:{rail:2.5,under:.25},
+  // south: a long side facing south by more than this of its normal reads the bridge's own picture, any other its side seen square on
+  bed:{deep:3,ramp:[1,5],dark:.4},bridge:{rail:2.5,under:.25,south:.38},
   // your band and your companions' (their entries' own, marchdraw.js; a fight's are not) where the land hides them (the owner, 2026-12-14, "check pathfindings and camera on those hills and mountains": turned
   // south, a cliff hid you): drawn over it in tint at alpha a, only where more than near px of land stand before them (Sheet3D xray)
   xray:{tint:[.98,.86,.52],a:.7,near:10},

@@ -160,14 +160,14 @@ const World3D={
       if(B?.world)this.fight(ents,cam)}catch(e){console.warn('3D view: entries',e)}
     const list=ents.filter(e=>e.x!=null&&(e.st||e.own||e.top||inSight(e.x,e.y))).sort((a,b)=>a.y-b.y),NP=NAME_PLATE.q;let n=0;
     // (each as high as its ground lifts it (liftDraw's lift): its picture stood there, its names and lights queued up by it; one on a
-    //  bridge on its deck, one in water down with it: stand3)
+    //  bridge on its deck, one in water down with it: stand3; the marks over his head told so while he draws: STOOD3)
     const one=e=>{if(e.wp&&this.walls.has(e.wp))return;const sx=e.x-cam.x,sy=e.y-cam.y,lx=e.lx??e.x,ly=e.ly??e.y,L=(e.lift??(e.wall&&typeof TownWall!=='undefined'?TownWall.liftOn(lx,ly):liftAt(lx,ly)))||0,Ld=e.fight?0:L;t.begin(sx,sy-L+Ld);const laid=e.lot&&this.lots.has(e.lot);
       if(laid){drawLot=()=>{};drawRotors=()=>{};depthPic=()=>{}}
-      const lw=LIFT_NOW,nl=LIGHTQ.length,nb=BANNERQ.length,nq=NP.length;LIFT_NOW=Ld;
-      ctx=t.ctx;try{e.f()}catch(x){}finally{ctx=was;LIFT_NOW=lw;if(laid){drawLot=lot;drawRotors=rot;depthPic=dp}}
+      const lw=LIFT_NOW,nl=LIGHTQ.length,nb=BANNERQ.length,nq=NP.length,s3=e.wall||e.top?null:stand3(lx,ly),se=s3?s3[0]:0,su=s3?s3[1]:0;LIFT_NOW=Ld;STOOD3[0]=se;STOOD3[1]=Ld+su;STOOD3[2]=su;
+      ctx=t.ctx;try{e.f()}catch(x){}finally{ctx=was;LIFT_NOW=lw;STOOD3[0]=STOOD3[1]=STOOD3[2]=0;if(laid){drawLot=lot;drawRotors=rot;depthPic=dp}}
       if(NP.length>nq)this.plates(NP,nq,F);if(Ld){for(let i=nl;i<LIGHTQ.length;i++)LIGHTQ[i].y-=Ld;for(let i=nb;i<BANNERQ.length;i++)BANNERQ[i].lift=Ld}
       const b=t.box;if(!b||!t.ops.length)return;b[0]=Math.max(b[0],-K);b[1]=Math.max(b[1],-K);b[2]=Math.min(b[2],K);b[3]=Math.min(b[3],K);if(b[2]<=b[0]||b[3]<=b[1])return;
-      const st=e.wall||e.top?null:stand3(lx,ly),it={x:e.x+(st?st[0]:0),y:e.y,lift:L+(st?st[1]:0),box:b,ops:t.ops,fade:t.fade,own:!!e.own&&!e.fight,sig:e.x+','+e.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')};(e.st?this.still:this.movers).add(it);n++};
+      const it={x:e.x+se,y:e.y,lift:L+su,box:b,ops:t.ops,fade:t.fade,own:!!e.own&&!e.fight,sig:e.x+','+e.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')};(e.st?this.still:this.movers).add(it);n++};
     try{for(const e of list)if(e.st)one(e);this.nPlace=TXTQ.length;for(const e of list)if(!e.st)one(e)}
     finally{ctx=was;drawLot=lot;drawRotors=rot;depthPic=dp;WorldFlags.collect=false}
     this.still.end();this.movers.end();this.count=n},

@@ -12,7 +12,8 @@ class IndividualHealth{
   // (his head's place as drawn, map px: x, y on the scene's layer (its own translations: his sub-px place, the lift, a bridge), the
   //  camera's whole px it is drawn from added back, as EnemyDifficulty's)
   // (not while the depth pass draws him into its own mask canvas, WDEPTH.ghosting: its place is not the scene's)
-  static anchor(u,x,y,up=0){if(typeof WDEPTH!=='undefined'&&WDEPTH.ghosting)return;const m=ctx.getTransform();this.anchors.set(u,{x:Math.floor(G.cam.x)+m.e/m.a+x,y:Math.floor(G.cam.y)+m.f/m.d+y,up})}
+  // (in the 3D view his picture is drawn about his foot and stood where he stands: the anchor moved as he is, terrain3d.js STOOD3)
+  static anchor(u,x,y,up=0){if(typeof WDEPTH!=='undefined'&&WDEPTH.ghosting)return;const m=ctx.getTransform(),s=typeof STOOD3!=='undefined'?STOOD3:null;this.anchors.set(u,{x:Math.floor(G.cam.x)+m.e/m.a+x+(s?s[0]:0),y:Math.floor(G.cam.y)+m.f/m.d+y-(s?s[1]:0),up:up+(s?s[2]:0)})}
   static segments(hp,max){return Array.from({length:max>0&&Number.isFinite(max)?Math.ceil(max/UNIT_HEALTH.per):0},(_,i)=>clamp((hp-i*UNIT_HEALTH.per)/Math.min(UNIT_HEALTH.per,max-i*UNIT_HEALTH.per),0,1))}
   static top(s){return Math.max(0,s.height-2-opaqueBox(s)[1])}
   static scale(k,pixels){return Math.max(1,Math.round(k*UNIT_HEALTH.scale*pixels))/pixels}

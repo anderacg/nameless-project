@@ -81,7 +81,9 @@ class MarchKit{
   // (the same flags as in battle (the owner, 2026-11-07: "the same sprites", "check the flags"): the battle's back pole and banner
   // (battleBackFlag); a flag man's own spear drawn as in battle, a doll's hold and BATTLE_BANNER.pole longer, its cloth under its
   // head (clothSprite, poleTip))
-  note(c,x,y){if(WDEPTH.ghosting)return;const d=VS>1?subOf(this.u):[0,0],b=WorldGround.bridge(this.u.x,this.u.y);EnemyDifficulty.anchor(this.owner,Math.floor(G.cam.x)+this.x+this.sx*(x+c.width/2)+d[0]+(b?.[0]||0),Math.floor(G.cam.y)+this.y+Math.abs(this.sx)*y-liftAt(this.u.x,this.u.y)+d[1]+(b?.[1]||0))}
+  note(c,x,y){if(WDEPTH.ghosting)return;const d=VS>1?subOf(this.u):[0,0],b=WorldGround.bridge(this.u.x,this.u.y);EnemyDifficulty.anchor(this.owner,Math.floor(G.cam.x)+this.x+this.sx*(x+c.width/2)+d[0]+(b?.[0]||0),Math.floor(G.cam.y)+this.y+Math.abs(this.sx)*y-liftAt(this.u.x,this.u.y)+d[1]+(b?.[1]||0)+(b?.[2]?0:this.sunk()))}
+  // (in the 3D view one wading stands down with the water's bed: his flag's mark with him, terrain3d.js bed3; 0 on the 2D map)
+  sunk(){return typeof World3D!=='undefined'&&World3D.live()&&typeof bed3==='function'?bed3(this.u.x,this.u.y):0}
   back(s,bx,by){if(!this.flag||this.bare||!s.back)return;const c=battleBackFlag(this.flag,this.wave(),MARCH_BANNER);ctx.drawImage(c,bx+s.back[0]-c.ax,by+s.back[1]-c.ay);this.note(c,bx+s.back[0]-c.ax,by+s.back[1]-c.ay)}
   front(s,bx,by){
     if(this.bare&&s.hand){const c=poleFlagSprite(this.r.pole,this.flag,this.r.kit.skin,this.wave());ctx.drawImage(c,bx+s.hand[0]-c.R,by+s.hand[1]-c.R);this.note(c,bx+s.hand[0]-c.R,by+s.hand[1]-c.R)}

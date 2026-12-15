@@ -378,7 +378,29 @@ function bridgePic(b,r){const BG=WORLD_WAYS.bridge,C=WAY_COL,lh=WORLD_TERRAIN.lh
       else if(end<1.5*k)for(let j=1;j<=R+2;j++)put(x,sy-j,j>=R+1?C.lit:j===1?C.beam[1]:C.beam[0]);
       else if(ps)for(let j=1;j<=R+1;j++)put(x,sy-j,j>=R?C.lit:C.beam[1]);
       else if(end>=k){put(x,sy-R,C.lit);put(x,sy-R+1,C.beam[1]);put(x,sy-(R>>1),C.plank[0]);put(x,sy-(R>>1)+1,C.beam[1])}}
-    const cv=mkcv(PW,PH);cv.getContext('2d').putImageData(img,0,0);return {cv,x:bx0/r,y:py0/r,y1:(by1+1)/r}}}
+    /* (its long side seen square on, for the sides of it in the 3D view that the picture above has no px of (the owner, 2026-12-15, of
+       what was left: "do those remaining": a bridge running north and south had plain sides, no piers): t along it a column, a fine
+       px of height a row (the row under top - h: from h - 1 up to h over the land's 0), down to under px under it (its water's bed);
+       its rail, the beam under its edge, then what the south edge above shows: its abutments' stone past its supports, its piers
+       and arches (its piles and braces) between them, open between those */
+    const sTop=DL+R+k+1,sUn=Math.ceil((typeof WORLD3D!=='undefined'?WORLD3D.bed.deep:0)*r)+2*k,SW=Math.floor(LEN)+1,SN=sTop+sUn+1,simg=new ImageData(SW,SN),SO=simg.data,
+      sput=(t,h,c)=>{const y=sTop-h;if(y<0||y>=SN)return;const o=(y*SW+t)*4;SO[o]=c[0];SO[o+1]=c[1];SO[o+2]=c[2];SO[o+3]=255};
+    for(let t=0;t<SW;t++){const hd=Math.round(H(t,hw)),end=Math.min(t,LEN-t),ps=((t%post)+post)%post<1.2*k,[fx,fy]=atT(t),lf=liftF(Math.round(fx),Math.round(fy));
+      if(b.stone){const pier=end<2.5*k||Math.abs(t-sA)<2*k||Math.abs(t-sB)<2*k,RH=R+(pier?k:0);for(let j=1;j<=RH;j++)sput(t,hd+j,j===RH?C.cap:j===RH-1?C.stone[0]:j===1?tmul(C.stone[2],.8):(j===Math.ceil(RH/2)||((t>>1)+(j>RH/2?1:0))%3===0)?C.stone[2]:tmul(C.stone[1],1.04))}
+      else if(end<1.5*k)for(let j=1;j<=R+2;j++)sput(t,hd+j,j>=R+1?C.lit:j===1?C.beam[1]:C.beam[0]);
+      else if(ps)for(let j=1;j<=R+1;j++)sput(t,hd+j,j>=R?C.lit:C.beam[1]);
+      else if(end>=k){sput(t,hd+R,C.lit);sput(t,hd+R-1,C.beam[1]);sput(t,hd+(R>>1),C.plank[0]);sput(t,hd+(R>>1)-1,C.beam[1])}
+      for(let j=1;j<=beam;j++)sput(t,hd-j+1,b.stone?(j===1?C.cap:j===beam?tmul(C.stone[2],.82):course(t,sTop-hd+j,.94)):j<=k?C.beam[0]:tmul(C.beam[0],.8));
+      const h0=hd-beam,n2=h0-lf,span=sup.length&&t>=sup[0]-2.5*k&&t<=sup[sup.length-1]+2.5*k,d=nearS(t),[tp,s]=span?bay(t):[0,1],pw=b.stone?2.5*k:k;
+      for(let h=h0;h>=-sUn;h--){const dz=h0-h,yy=sTop-h;let c2=null;
+        if(!span)c2=course(t,yy);
+        else if(d<pw)c2=b.stone?course(t,yy,d>pw-k?.8:1):d<pw/2?C.plank[1]:C.beam[0];
+        else if(dz>=n2)break;
+        else if(b.stone){const q=(tp-pw)/Math.max(1,s-2*pw),ar=(n2-2*k)*(1-Math.sqrt(Math.max(0,1-(2*q-1)*(2*q-1))))+2*k;if(dz>=ar)break;c2=dz<ar-2*k?C.stone[(Math.floor(yy/(3*k))+(t>>1))%2?0:1]:(Math.floor(tp/(2*k))&1)?tmul(C.stone[0],1.06):C.stone[1]}
+        else if(n2>5*k&&s>4*k&&(Math.abs(tp-pw-dz*(s-2*pw)/n2)<.8*k||Math.abs(s-pw-tp-dz*(s-2*pw)/n2)<.8*k))c2=tmul(C.beam[0],.9);
+        if(c2)sput(t,h,c2)}}
+    const scv=mkcv(SW,SN);scv.getContext('2d').putImageData(simg,0,0);
+    const cv=mkcv(PW,PH);cv.getContext('2d').putImageData(img,0,0);return {cv,x:bx0/r,y:py0/r,y1:(by1+1)/r,side:{cv:scv,top:sTop}}}}
 
 /* the bridges as their own layer (render.js drawWorld, through worldterrain.js terrainEnts): each in view among what stands, by its south
    edge, its picture made once its land is painted (its chunk's lift known) and kept for the scene's resolution; one in water under a

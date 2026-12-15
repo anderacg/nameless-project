@@ -28,6 +28,10 @@ const STAND3=[0,0];
 function stand3(x,y){const s=typeof bridgeShift==='function'?bridgeShift(x,y):null;STAND3[0]=s?s[0]:0;STAND3[1]=(s?-s[1]:0)-(s&&s[2]?0:bed3(x,y));return STAND3}
 // (how high a thing standing at map px (x, y) stands in 3D: its ground's lift, as liftDraw lifts it on the 2D map, down with its water)
 const up3=(x,y)=>(typeof liftAt==='function'?liftAt(x,y):0)-bed3(x,y);
+// (how the entry the 3D view is drawing stands off where the 2D map has it, for a mark queued over it (the owner, 2026-12-15, of what was
+//  left: "do those remaining"): [east, up the screen, up its foot] px: its ground's lift, a bridge's deck, the water's bed (world3d.js
+//  figures). All 0 outside it: the 2D map puts these in its context's transform (liftDraw, drawMover))
+const STOOD3=[0,0,0];
 
 /* The ground: each painted chunk a plane, its picture as painted (the finer one when the painter has it), with what stands on it as
    one mesh of pictures turned to the camera; the painter's own plan of what to paint and when, kept by drawing its view (WorldArt
@@ -146,7 +150,7 @@ class Bridges3D{
       const e=b.L/2+b.hw+WORLD_WAYS.bridge.reach*2+8,on=b.mx+e>x0&&b.mx-e<x1&&b.my+e>y0&&b.my-e<y1;
       if(!m&&on){m={q,mesh:this.build(b,q)};this.made.set(b,m);sc.add(m.mesh)}
       if(m)m.mesh.visible=on&&seenAny(b.mx-b.L/2,b.my-b.L/2,b.mx+b.L/2+1,b.my+b.L/2+1)}}
-  drop(b){const m=this.made.get(b);if(!m)return;this.V.scene.remove(m.mesh);dropMesh(m.mesh);this.made.delete(b)}
+  drop(b){const m=this.made.get(b);if(!m)return;this.V.scene.remove(m.mesh);for(const c of m.mesh.children)dropMesh(c);dropMesh(m.mesh);this.made.delete(b)}
   // (b's mesh: t along it and v across in its picture's fine px, as bridgePic lays it; a point at map px (x, y), up px high, reads
   //  the picture where a point uh high is drawn, its edges' half a fine px in (the picture's last px there); all of it
   //  WORLD3D.bridge.under px low, so who walks its deck stands clear of it)
@@ -157,10 +161,19 @@ class Bridges3D{
     for(let t=0;t<LEN;t+=r)ts.push(t);ts.push(LEN);
     // its deck: the stairs' strips and the cart way between them
     for(const vs of cw<hw?[[-hw,-cw-.01],[-cw,cw],[cw+.01,hw]]:[[-hw,hw]])strip(ts.map(t=>vs.map(v=>pt(t,v,bridgeH(p,t,v)/r))));
-    // its long sides: the rail over its edge, its face down to what lies under it, and on down to its water's bed
-    for(const v of [-hw,hw])strip(ts.map(t=>{const [x,y]=at(t,v),h=bridgeH(p,t,v)/r,g=Math.min(h,liftAt(x,y));return [pt(t,v,h+K.rail),pt(t,v,h),pt(t,v,g),pt(t,v,g-bed3(x,y),g)]}));
-    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
-    const mesh=new T.Mesh(geo,V.veiled(new T.MeshLambertMaterial({map:V.tex(q.cv),side:T.DoubleSide,alphaTest:.5})));mesh.castShadow=mesh.receiveShadow=true;return mesh}
+    // its long sides: the rail over its edge, its face down to what lies under it, and on down to its water's bed. The side facing
+    // south is the picture's own px; the others (both, of one running north and south) the picture has no px of: its side seen
+    // square on (bridgePic's side: its rail, beam, piers and arches or piles, open between them), a mesh of its own on it
+    const S=q.side,sp=[],su=[],si=[],SW=S?S.cv.width:1,SN=S?S.cv.height:1,
+      st=(t,v,up)=>{const [x,y]=at(t,v);sp.push(x,up-K.under,y);su.push(Math.min(SW-.5,Math.max(.5,t+.5))/SW,1-Math.min(SN,Math.max(0,S.top-up*r))/SN);return sp.length/3-1};
+    for(const v of [-hw,hw]){
+      if(!S||v*ny>hw*K.south){strip(ts.map(t=>{const [x,y]=at(t,v),h=bridgeH(p,t,v)/r,g=Math.min(h,liftAt(x,y));return [pt(t,v,h+K.rail),pt(t,v,h),pt(t,v,g),pt(t,v,g-bed3(x,y),g)]}));continue}
+      const rows=ts.map(t=>{const [x,y]=at(t,v),h=bridgeH(p,t,v)/r;return [st(t,v,S.top/r),st(t,v,Math.min(h,liftAt(x,y))-bed3(x,y))]});
+      for(let i=0;i<rows.length-1;i++){const [a,d]=rows[i],[c,e]=rows[i+1];si.push(a,d,c,c,d,e)}}
+    const mat=cv=>V.veiled(new T.MeshLambertMaterial({map:V.tex(cv),side:T.DoubleSide,alphaTest:.5})),
+      mk=(pos,uv,idx,cv)=>{const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
+        const m=new T.Mesh(geo,mat(cv));m.castShadow=m.receiveShadow=true;return m},mesh=mk(pos,uv,idx,q.cv);
+    if(si.length)mesh.add(mk(sp,su,si,S.cv));return mesh}
 }
 
 /* What lies flat on the ground, as the 2D map's passes flat and splashes draw it, on one sheet a little wider than the view, laid just
