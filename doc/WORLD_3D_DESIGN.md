@@ -90,6 +90,7 @@ The camera is orthographic, pitched 45° at its own pitch, and its picture is st
   - **Not done:** a hill is 8 px a level whatever its painted face; the camera aims at the flat ground under it; a cliff's face follows the grid (4 px), not the painted edge px for px.
 - **The map's sites stand as their models** (`Stood3D` in `buildings3d.js`, `World3D.model`, `yard`, `laid`, `WORLD3D.stood`; the owner, 2026-12-15: "Make sites into 3d"). A camp, a lair, a hideout, a cave, a ruin, a shrine, a crypt and a camp's tents were each one upright picture that turned with the camera. Each stands now as the model its picture is made from, as a holding's buildings do:
   - a picture made from a model keeps its maker (`siteCanvas`'s `mk`); its entry asks `World3D.model` for it where it draws its picture, and draws no picture once it stands;
+  - `Stood3D.proto` passes the plan to `Site3D` in `sites3d.js`. It builds cave and mine entrances, broken masonry, shrine stones and camp timbers in plan coordinates. New faces share the model's mesh and texture sheet. Packing tall faces together saves space on stockades. The source faces stay intact for placing the flag and fire.
   - a model is made once a picture (one a frame) and shared by every site with that picture; one unseen for 600 frames is dropped;
   - its yard lies on the flat sheet (`World3D.yard`, `Flat3D.sync`);
   - its fire and its flag are entries of their own, each where the model has it (`modelPoint`, `Stood3D.spot`);

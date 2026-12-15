@@ -470,6 +470,19 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    ok(level(-.6,K.start.pitch)&&level(K.start.yaw,K.start.pitch)&&level(.6,K.tilt[1])&&level(0,K.pitch)&&level(Math.PI/2,K.tilt[0])&&level(Math.PI,K.start.pitch)&&level(-2.2,K.tilt[1]),'round hall keeps its radius, as round on the ground at every turn (east, south, west of it too), its ground anchor and its foot on the ground, high and low tilt, and north');
    {const [hx,hy]=t.modelOffset(hall),hq=32/hall.cell;ok(Math.abs(mesh.position.z+(hall.cell-hy)*hq/t.PX.MODEL_CAMERA.depth-(770+32))<1e-9&&Math.abs(mesh.position.x-(984+hx*hq))<1e-9,'its plan from its picture\'s bottom edge back, at its true depth (the picture lays it at '+t.PX.MODEL_CAMERA.depth+' of it)')}
    mesh.geometry.dispose();mesh.material.dispose();
+   {const view={tex:im=>new T3.CanvasTexture(im),veiled:m=>m},site=(type,seed)=>{
+      const m=t.PX.buildingModel({type,seed,env:'grass',detail:2}),mesh=t.modelMesh(view,m,0,0,m.cell,undefined,t.Site3D);
+      mesh.position.set(0,0,0);mesh.updateMatrixWorld(true);return mesh
+    };
+    const hit=(mesh,x,h,z=26,dir=-1)=>new T3.Raycaster(new T3.Vector3(x,h,z),new T3.Vector3(0,0,dir)).intersectObject(mesh)[0]?.point.z;
+    const arch=site('ruins',10),tomb=site('crypt',3),cave=site('cave',2);
+    ok(hit(arch,-8,10)===undefined&&hit(arch,-8,10,-40,1)===undefined&&hit(arch,1,10,0)<0,'a ruined arch open from either side, its jamb solid');
+    ok(hit(tomb,0,8)+3<hit(tomb,9,8)&&hit(cave,0,8)+3<hit(cave,9,8),'the tomb and cave mouths sit back inside their surrounds');
+    for(const mesh of [arch,tomb,cave])t.dropMesh(mesh);
+    const camp=t.campSprite(9,'hideout','grass',6),S=new t.Stood3D(view),p=S.proto(camp),im=p.mat.map.image;
+    ok(S.proto(camp)===p&&im.width*im.height<=512*512&&Object.values(p.geo.attributes).every(a=>a.array.every(Number.isFinite)),
+      'a large stockade shares one cached mesh with finite coordinates on a compact sheet');
+    p.geo.dispose();p.mat.map.dispose();p.mat.emissiveMap?.dispose();p.mat.dispose()}
    // a site as its model (the owner, 2026-12-15: "Make sites into 3d"): what its picture marks on itself stood at its own place by
    // its model (modelPoint); its model stood where its picture's corner is, at its ground's lift, one a frame made, hidden when
    // not put, dropped when long unseen (Stood3D); off unless the 3D view draws; an outpost's tower its piece, its standard the rest

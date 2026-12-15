@@ -169,8 +169,8 @@ class Walls3D{
    lit at night. A few laid a frame */
 // (a building's model as a mesh, its picture n px across with its top left at (x, y) as the 2D map draws it: lit, its windows a glow
 //  by night (glowAt); under the veil U)
-function modelMesh(V,m,x,y,n,U){const T=THREE,F=m&&m.px&&m.px.F,off=F&&modelOffset(m);if(!off)return null;const [ex,ey]=off,q=n/m.cell,D=PX.MODEL_CAMERA.depth,faces=F.filter(f=>!f.ghost&&f.P&&f.P.length>=3);
-  const {geo,sheet,wm}=facesMesh(Fort3D.faces(m,faces),(f,u,v)=>PX.faceTexel(m,f,u,v),([X,gs,zz],f)=>[X*q,(zz+(f.prio||0)*.002)*q,gs*q/D]);
+function modelMesh(V,m,x,y,n,U,detail=Fort3D){const T=THREE,F=m&&m.px&&m.px.F,off=F&&modelOffset(m);if(!off)return null;const [ex,ey]=off,q=n/m.cell,D=PX.MODEL_CAMERA.depth,faces=F.filter(f=>!f.ghost&&f.P&&f.P.length>=3);
+  const {geo,sheet,wm}=facesMesh(detail.faces(m,faces),(f,u,v)=>PX.faceTexel(m,f,u,v),([X,gs,zz],f)=>[X*q,(zz+(f.prio||0)*.002)*q,gs*q/D]);
   const mat=V.veiled(new T.MeshLambertMaterial({map:V.tex(sheet),side:T.DoubleSide,emissiveMap:wm?V.tex(wm):null,emissive:wm?0xffe2b0:0,emissiveIntensity:0}),U),mesh=new T.Mesh(geo,mat);
   mesh.position.set(x+ex*q,0,y+(m.cell-(m.cell-ey)/D)*q);
   mesh.castShadow=mesh.receiveShadow=true;return mesh}
@@ -195,7 +195,7 @@ class Stood3D{
   begin(){this.tick++;this.made=0}
   // (picture cv's model: {m, geo, mat, ox, oz, s, n}: its mesh's parts, its corner's place by its picture's, its px a picture px;
   //  null where it has no faces, undefined while it waits its turn)
-  proto(cv){let p=this.protos.get(cv);if(p)return p;if(this.none.has(cv))return null;if(this.made>=WORLD3D.stood.make)return undefined;this.made++;let m=null,M=null;try{m=cv.mk(2);M=modelMesh(this.V,m,0,0,cv.width)}catch(e){}
+  proto(cv){let p=this.protos.get(cv);if(p)return p;if(this.none.has(cv))return null;if(this.made>=WORLD3D.stood.make)return undefined;this.made++;let m=null,M=null;try{m=cv.mk(2);M=modelMesh(this.V,m,0,0,cv.width,undefined,Site3D)}catch(e){}
     if(!M){this.none.add(cv);return null}p={m,geo:M.geometry,mat:M.material,ox:M.position.x,oz:M.position.z,s:m.cell/cv.width,n:0,spots:new Map()};this.protos.set(cv,p);return p}
   at(cv,x,y,k){return this.list.find(o=>o.cv===cv&&o.k===k&&Math.abs(o.x-x)<1.5&&Math.abs(o.y-y)<1.5)}
   // (is picture cv's model standing with its corner at map px (x, y): drawn the frame before)

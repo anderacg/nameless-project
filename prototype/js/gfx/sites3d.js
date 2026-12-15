@@ -1,0 +1,399 @@
+'use strict';
+
+// Site details share the original model's texture sheet and anchor. Build in plan pixels, then project once for facesMesh.
+class Site3D extends Portal3D{
+  static faces(m,faces){
+    const type=m.kind||m.type;
+    if(m.yaw||!Site3D.types.has(type))return Fort3D.faces(m,faces);
+    const site=new Site3D(m,faces);
+    if(type==='cave'||type==='minehead')site.excavation(type);
+    else if(type==='ruins'||type==='shrine'||type==='crypt')site.stonework(type);
+    else site.camp(type);
+    // Pack long timbers together so short faces do not waste a row of the texture sheet.
+    return faces.filter(f=>!site.removed.has(f.part)).concat(site.out).sort((a,b)=>(b.fh||0)-(a.fh||0))
+  }
+  static types=new Set(['cave','minehead','ruins','shrine','crypt','camp','hideout','travelers','banditlook','banditpen','banditgate','banditcage','banditstash']);
+  constructor(m,faces){
+    super();this.seed=m.seed;this.snow=!!m.snow;this.removed=new Set();this.parts=new Map();
+    for(const f of faces){
+      if(!this.parts.has(f.part))this.parts.set(f.part,[]);
+      this.parts.get(f.part).push(f)
+    }
+  }
+  point(x,y,z){return [x,y*PX.MODEL_CAMERA.depth,z]}
+  bounds(name,body=false){
+    const list=this.parts.get(name);
+    if(!list)return null;
+    const b=Fort3D.bounds(list.filter(f=>!body||f.cls==='wall'&&!f.gable).flatMap(f=>f.P));
+    b.y/=PX.MODEL_CAMERA.depth;b.d/=PX.MODEL_CAMERA.depth;
+    return {...b,mat:list[0].mat,front:b.y+b.d/2,top:b.z+b.h}
+  }
+  // A strut between two points, with a square cross section.
+  beam(a,b,w,mat='timber'){
+    const dir=new THREE.Vector3(...b).sub(new THREE.Vector3(...a)).normalize();
+    const axis=Math.abs(dir.y)<.95?new THREE.Vector3(0,1,0):new THREE.Vector3(0,0,1);
+    const u=axis.cross(dir).normalize();
+    const v=dir.clone().cross(u),end=p=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([s,t])=>
+      new THREE.Vector3(...p).addScaledVector(u,s*w/2).addScaledVector(v,t*w/2).toArray());
+    const A=end(a),B=end(b);
+    this.face(A,mat);this.face(B,mat);
+    for(let i=0;i<4;i++){const j=(i+1)%4;this.face([A[i],A[j],B[j],B[i]],mat)}
+  }
+  // Sloping, irregular rock strata. Keep the face behind the dark end of a tunnel.
+  rock(x,y,z,w,d,h,mat,limit=Infinity){
+    const n=w>14?8:6,key=this.seed+Math.round(17*x+31*y);
+    const reach=Math.max(0,Math.min(d/2,(limit-y)/1.1));
+    const layer=(s,t,dx)=>Array.from({length:n},(_,i)=>{
+      const a=(i+.38)*2*Math.PI/n,r=s*(.87+hs(i,1,key)*.22);
+      return [x+w*(dx+Math.cos(a)*r*.5),y+(Math.sin(a)>0?reach:d/2)*Math.sin(a)*r,
+        z+h*t*(1+(hs(i,2,key)-.5)*.25)]
+    });
+    const lean=(hs(1,3,key)-.5)*.36,foot=layer(1,0,0),mid=layer(.89,.52,lean*.55),cap=layer(.53,.91,lean);
+    const cover=this.snow?'snow':mat==='sandrock'||mat==='darkrock'?mat:'moss';
+    for(let i=0;i<n;i++){
+      const j=(i+1)%n;
+      for(const [a,b] of [[foot,mid],[mid,cap]]){
+        this.face([a[i],a[j],b[i]],mat);
+        this.face([a[j],b[j],b[i]],mat)
+      }
+      this.face([cap[i],cap[j],[x+lean*w,y,z+h]],w>9&&hs(i,4,key)<.56?cover:mat)
+    }
+  }
+  cave(b){
+    const {x,w,h,front:y,mat}=b;
+    const profile=[[-.48,0],[-.42,.48],[-.22,.82],[.12,.93],[.39,.69],[.48,.31],[.43,0]];
+    const row=(s,t)=>profile.map(([u,v])=>[x+u*w*s,y+t,h*v*s]);
+    const lip=row(1,2),back=row(.78,-3),edge=row(1.45,-1);
+    this.face(back,'dark');
+    for(let i=1;i<lip.length;i++){
+      this.face([back[i-1],back[i],lip[i],lip[i-1]],'darkrock');
+      this.face([lip[i-1],lip[i],edge[i],edge[i-1]],mat)
+    }
+    this.face([lip[0],back[0],back.at(-1),lip.at(-1)],'soil');
+    this.rock(x-w*.1,y-4,h*.89,w*1.18,11,h*.55,mat);
+    for(const s of [-1,1]){
+      const u=x+s*w*.59;
+      this.rock(u,y-.3,0,w*.48,7,h*(s<0?1.13:.9),mat)
+    }
+  }
+  excavation(type){
+    const cave=type==='cave',mouth=this.bounds(cave?'f0':'a');
+    if(mouth){
+      this.removed.add(cave?'f0':'a');
+      for(const name of cave?['m','m2','m3','l','r','b','jl','jr','lip']:['h','h2','h3']){
+        const b=this.bounds(name);if(!b)continue;
+        this.removed.add(name);
+        if(name==='lip')continue;
+        const side=name==='jl'||name==='jr';
+        this.rock(b.x,b.y,0,b.w,b.d,b.h,b.mat,side?Infinity:mouth.front-3.5)
+      }
+      if(cave)this.cave(mouth);
+      else{
+        const {x,w,h,front:y}=mouth;
+        this.box(x-w*.4,x+w*.4,y-3.4,y-3,0,h,'dark');
+        for(const s of [-1,1]){
+          const u=x+s*w*.39;
+          this.box(u-2,u+2,y-4,y+1,0,h,'timber');
+          this.beam([u,y+5,h*.55],[x+s*w*.16,y+5,h*.94],2.3);
+          this.box(u-2.5,u+2.5,y+1,y+4.5,2,4,'iron')
+        }
+      }
+    }else this.hoist();
+    for(const [name,list] of this.parts){
+      if(!/^p\d+\.0$/.test(name))continue;
+      if(list[0].round&&['rock','sandrock','darkrock'].includes(list[0].mat)){
+        const b=this.bounds(name);this.removed.add(name);this.rock(b.x,b.y,0,b.w,b.d,b.h,b.mat)
+      }
+      if(list[0].mat!=='iron')continue;
+      const b=this.bounds(name),{x,y,w,d,top}=b;
+      for(const s of [-1,1]){
+        const u=x+s*w*.49;
+        this.box(u-.5,u+.5,y-d/2,y+d/2,top-1,top+1,'timber');
+        for(const t of [-1,1])this.box(u-1,u+1,y+t*d*.32-1,y+t*d*.32+1,1,4.5,'iron')
+      }
+      this.rock(x,y,top-.5,w*.95,d,3.5,'darkrock')
+    }
+  }
+  wheel(x,y,z,r,n,width,mat){
+    const at=i=>[x+r*Math.cos(i*2*Math.PI/n),y,z+r*Math.sin(i*2*Math.PI/n)];
+    for(let i=0;i<n;i++){
+      this.beam(at(i),at(i+1),width,mat);
+      if(i%2===0)this.beam([x,y,z],at(i),width*.6)
+    }
+  }
+  hoist(){
+    const axle=this.bounds('ax'),wheel=this.bounds('ww5_5');
+    if(!wheel||!axle)return;
+    for(const name of this.parts.keys())if(/^(ww|rw_|k-?1_)/.test(name))this.removed.add(name);
+    const {x,y}=wheel,z=wheel.z+wheel.h/2,r=z-axle.top+1;
+    for(const s of [-1,1]){
+      const u=x+s*axle.w*.41;
+      this.beam([u,y-16,0],[u,y-3,axle.top-2],3.4);
+      this.beam([x,y+s*3,z],[u,y+s*3,axle.top],2.2)
+    }
+    this.beam([x,y-5,z],[x,y+5,z],3,'iron');
+    this.wheel(x,y,z,r,16,2.2,'iron');
+    this.beam([x+r*.71,y,z+r*.71],[x+16,y-5,axle.top-3],1,'rope')
+  }
+  archTrim(x,z,curve,a,b,trim,mat){
+    const arch=new Portal3D();
+    arch.point=(u,v,t)=>this.point(x+u,v,z+t);
+    arch.frame(curve,a,b,trim);
+    for(const f of arch.out){
+      f.mat=f.mat==='key'?'bone':f.mat==='base'?'rock':mat;
+      this.out.push(f)
+    }
+  }
+  // Cut the entrance through the wall. A tomb has a dark rear wall, a ruined arch is open to the sky.
+  entrance(b,open=false){
+    const {x,y,w,d,z,h,mat}=b,r=Math.min(w*.25,h*.32),a=y-d/2,f=y+d/2;
+    const curve=this.arch(r,h*.72,'round'),trim=Math.min(2.6,w*.13);
+    for(const s of [-1,1]){
+      const u=x+s*r,v=x+s*w/2;
+      this.box(Math.min(u,v),Math.max(u,v),a,f,z,z+h,mat)
+    }
+    for(let i=1;i<curve.length;i++){
+      const [u,l]=curve[i-1],[v,k]=curve[i];
+      this.solid([[x+u,z+l],[x+v,z+k],[x+v,z+h],[x+u,z+h]],a,f,mat,'darkrock')
+    }
+    if(!open){
+      const back=f-Math.min(4,d*.6);
+      this.box(x-r,x+r,a,back,z,z+h*.75,'dark');
+      this.box(x-r,x+r,back,f,z,z+.2,'darkrock')
+    }
+    this.archTrim(x,z,curve,f-.15,f+1.6,trim,mat);
+    if(open)this.archTrim(x,z,curve,a-1,a+.15,trim,mat);
+    this.box(x-w*.54,x+w*.54,a-.6,f+.6,z+h-2,z+h,mat)
+  }
+  brokenTower(){
+    const {x,y,w,top,mat}=this.bounds('tw');
+    const radius=w/2,n=18,point=(i,r,z)=>[x+r*Math.cos(i*2*Math.PI/n),y+r*Math.sin(i*2*Math.PI/n),z];
+    const heights=Array.from({length:n},(_,i)=>top+.5+Math.round(hs(i,4,this.seed)*4)+(i>8&&i<15?5:0));
+    for(let i=0;i<n;i++){
+      const z=heights[i],prev=heights[(i+n-1)%n];
+      const ring=(r,h)=>[point(i,r,h),point(i+1,r,h)];
+      const [a,b]=ring(radius,z),[c,d]=ring(radius-3,z);
+      this.face([...ring(radius,top-.1),b,a],mat);
+      this.face([...ring(radius-3,top-.1),d,c],'darkrock');
+      this.face([a,b,d,c],i%4?'stone':'moss');
+      if(prev!==z)this.face([point(i,radius,prev),point(i,radius-3,prev),c,a],mat)
+    }
+    const curve=this.arch(4.8,14,'round');
+    this.archTrim(x,0,curve,y+radius-2,y+radius+1.5,2,mat);
+    this.face([[-4.8,0],...curve,[4.8,0]].map(([u,h])=>[x+u,y+radius+.1,h]),'dark');
+    for(const s of [-1,1]){
+      const u=x+s*w*.31;
+      this.box(u-1,u+1,y+radius*.65,y+radius*.83,top*.62,top*.83,'dark')
+    }
+  }
+  monument(){
+    const b=this.bounds('ob')||this.bounds('al'),{x,y,w,top}=b;
+    const gem=this.parts.get('ob')||this.parts.get('al'),tone=gem.find(f=>f.mat==='gold')?'gold':'glow';
+    const r=Math.min(w*.36,3),z=gem.some(f=>f.cls==='roof')?this.bounds(gem[0].part,true).top-.2:top-.2;
+    if(gem.some(f=>f.rf)){
+      this.removed.add(gem[0].part);
+      this.out.push(...gem.filter(f=>!f.rf))
+    }
+    this.box(x-r-1,x+r+1,y-r-1,y+r+1,z,z+1.3,'gold');
+    const height=Math.min(6.5,(this.bounds('ln')?.z??Infinity)-z-.5),mid=z+height*.5;
+    const rim=[[x-r,y,mid],[x,y-r,mid],[x+r,y,mid],[x,y+r,mid]];
+    for(let i=0;i<4;i++){
+      const edge=[rim[i],rim[(i+1)%4]];
+      this.face([...edge,[x,y,z+1]],tone);
+      this.face([...edge,[x,y,z+height]],tone)
+    }
+    if(this.parts.has('ob')){
+      for(const t of [b.z+2,top-5])this.box(x-w/2-.4,x+w/2+.4,y-b.d/2-.4,b.front+.4,t,t+1.2,'gold');
+      for(const s of [-1,1])this.beam([x+s*1.6,b.front+.2,b.z+8],[x,b.front+.2,b.z+6],.9,tone);
+      this.box(x-.45,x+.45,b.front,b.front+.6,b.z+4,b.z+10,tone)
+    }
+  }
+  stonework(type){
+    const shrine=type==='shrine',ruin=type==='ruins',desert=[...this.parts.values()].some(fs=>fs[0].mat==='sandrock');
+    const cover=this.snow?'snow':desert?'sandrock':'moss';
+    if(shrine)this.monument();
+    if(ruin&&this.parts.has('tw'))this.brokenTower();
+    if(ruin&&this.parts.has('s2')){
+      for(let i=0;i<3;i++){
+        const b=this.bounds('s'+i);
+        this.box(-5,5,b.front,b.front+3.5,b.z,b.top-1.7,'stone');
+        this.box(-b.w*.49,-b.w*.23,b.front-2,b.front+.1,b.top-.2,b.top+.5,cover)
+      }
+    }
+    const door=ruin?'a':this.parts.has('h')?'h':'f';
+    if(!shrine&&this.parts.has(door)){
+      const b=this.bounds(door,true),{x,w,front:y,top:z,mat}=b;
+      this.removed.add(door);
+      if(door==='h')this.out.push(...this.parts.get(door).filter(f=>f.rf||f.gable));
+      this.entrance(b,ruin);
+      if(!ruin&&this.parts.has('pl')){
+        const pl=this.bounds('pl'),a=pl.front-pl.d,r=pl.w/2;
+        this.removed.add('pl');this.removed.add('st');
+        this.box(-r,r,a,y,0,b.z,pl.mat);
+        for(const s of [-1,1])this.box(s<0?-r:6,s<0?-6:r,y,pl.front,0,b.z,pl.mat)
+      }
+      const n=ruin?6:3;
+      for(let i=0;i<n;i++){
+        const l=x-w/2+i*w/n,h=ruin?1+Math.floor(hs(i,0,this.seed)*6):1;
+        if(door!=='h')this.box(l,l+w/n-.25,y-b.d+.2,y,z,z+h,i%3===0?cover:mat)
+      }
+      if(!ruin){
+        for(const s of [-1,1]){
+          const u=x+s*w*.41;
+          this.box(u-1.65,u+1.65,y-1,y+1.5,b.z,z-1,mat);
+          this.box(u-1,u+1,y+1.5,y+3,b.z+b.h*.43,b.z+b.h*.43+3,'gold')
+        }
+        if(b.z>0)for(let i=0;i<3;i++){
+          const t=y+i*2.5;
+          this.box(x-6,x+6,t,t+2.5,0,b.z*(1-i/3)+.25,mat)
+        }
+      }
+    }
+    const ln=this.bounds('ln');
+    if(ln){
+      const {x,w,y,d,top,mat}=ln;
+      this.box(x-w/2-1,x+w/2+1,y-d/2-.6,y+d/2+.6,top-.5,top+1,mat);
+      for(let i=0;i<7;i++){
+        const u=x-w/2+i*w/7,h=hs(i,2,this.seed);
+        if(h>.22)this.box(u,u+w/7,y-d/2,y+d/2,top+1,top+1.5+2*h,cover)
+      }
+    }
+    for(const [name,fs] of this.parts){
+      const b=this.bounds(name);
+      if(/^(c\d\d|l|r)s$/.test(name)){
+        const r=b.w*.62;
+        for(const z of [b.z+.5,b.top-1.5])this.box(b.x-r,b.x+r,b.y-r,b.y+r,z,z+1.1,b.mat)
+      }
+      if(!shrine&&/^(b|c|e|w)\d$/.test(name)){
+        const {x,y,w,d,top}=b;
+        this.box(x-w*.48,x+w*.13,y-d*.4,y+d*.45,top,top+2.4,b.mat);
+        if(cover==='moss')this.box(x-w*.3,x+w*.18,b.front-.2,b.front+.4,top*.55,top+.2,cover)
+      }
+      if(fs[0].round&&['rock','sandrock','darkrock','moss'].includes(b.mat)&&/^(p\d+\.0|m)$/.test(name)){
+        this.removed.add(name);this.rock(b.x,b.y,0,b.w,b.d,b.h,b.mat,name==='m'?this.bounds('f').front-5:Infinity)
+      }
+    }
+  }
+  tent(name){
+    const {x,y,w,d,top}=this.bounds(name),round=this.parts.get(name).some(f=>f.round);
+    for(const s of [-1,1]){
+      if(round){
+        this.beam([x+s*w*.16,y,top*.66],[x-s*2,y,top+2.5],1.2);
+        this.beam([x+s*3,y+d*.5,0],[x,y+d*.33,top*.58],1,'rope')
+      }else{
+        for(const t of [-1,1]){
+          const u=x+s*(w/2+2),v=y+t*d*.4;
+          this.beam([x+s*w*.32,v,top*.51],[u,v,1.5],.65,'rope');
+          this.box(u-.55,u+.55,v-.55,v+.55,0,2.5,'timber')
+        }
+        this.beam([x+s*w*.48,y+d/2+.15,top*.22],[x,y+d/2+.15,top],1.1,'hide')
+      }
+    }
+    if(!round)this.beam([x,y-d/2,top],[x,y+d/2,top],1.4)
+  }
+  fence(name,stockade){
+    const b=this.bounds(name),along=b.w>b.d,length=Math.max(b.w,b.d),r=Math.min(b.w,b.d)/2;
+    const post=(u,width,z,h,mat)=>{
+      const x=b.x+(along?u:0),y=b.y+(along?0:u);
+      this.box(x-width,x+width,y-width,y+width,z,h,mat)
+    };
+    const count=Math.max(2,Math.round(length/(stockade?10:12)));
+    if(!stockade)this.removed.add(name);
+    for(let i=0;i<=count;i++){
+      const u=(i/count-.5)*(length-2*r),top=b.top+1+hs(i,b.x+b.y,this.seed)*2;
+      post(u,r+.4,b.z,top,'timber');
+      if(stockade){
+        const x=b.x+(along?u:0),y=b.y+(along?0:u),a=r+.4;
+        const base=[[x-a,y-a,top],[x+a,y-a,top],[x+a,y+a,top],[x-a,y+a,top]];
+        for(let j=0;j<4;j++)this.face([base[j],base[(j+1)%4],[x,y,top+2.5]],'plank')
+      }
+    }
+    for(const t of [.26,.78]){
+      const z=b.z+b.h*t,offset=stockade?r:0;
+      const x=b.x+(along?0:Math.sign(b.x)*offset),y=b.y+(along?Math.sign(b.y)*offset:0);
+      this.box(x-b.w/2,x+b.w/2,y-b.d/2,y+b.d/2,z,z+1.4,'log')
+    }
+  }
+  lookout(gate){
+    const deck=this.bounds(gate?'gp':'pl'),{w,d,z}=deck;
+    for(const s of [-1,1]){
+      const x=s*(w/2-(gate?2:4));
+      for(const t of [-1,1]){
+        const y=t*(gate?1:d/2-4);
+        this.beam([x,y,z*.53],[x*.32,y,z-.4],2);
+        if(!gate)this.beam([x,y,5],[x,0,z-.4],2)
+      }
+      this.box(x-2.5,x+2.5,-d/2,d/2,z-2,z,'timber')
+    }
+    if(!gate){
+      for(const s of [-1,1])this.beam([s*2.4,d/2+2,0],[s*2.4,d/2-1,z+3],1.3);
+      for(const [name] of this.parts)if(name.startsWith('ld')){
+        const b=this.bounds(name),y=d/2+2-3*b.z/(z+3);
+        this.removed.add(name);this.box(-2.8,2.8,y-.65,y+.65,b.z,b.z+1.2,'plank')
+      }
+    }
+  }
+  wagon(name){
+    const {x,y,w,d,z,top}=this.bounds(name),prefix=name.slice(0,-1);
+    for(const k of this.parts.keys())if(k.startsWith(prefix+'wf')||k.startsWith(prefix+'wr'))this.removed.add(k);
+    const r=Math.min(w*.22,z);
+    for(const s of [-1,1]){
+      const u=x+s*w*.265;
+      this.beam([u,y-d*.85,r+1],[u,y+d*.85,r+1],2,'iron');
+      for(const side of [-1,1])this.wheel(u,y+side*(d/2+1.2),r+1,r,12,1.4,'timber')
+    }
+    const cloth=this.bounds(prefix+'cv');
+    for(const i of [-1,0,1]){
+      const arc=j=>[x+i*cloth.w*.45,y+Math.cos(j*Math.PI/6)*cloth.d*.52,top+1+Math.sin(j*Math.PI/6)*(cloth.top-top-.6)];
+      for(let j=0;j<6;j++)this.beam(arc(j),arc(j+1),.9,'hide')
+    }
+  }
+  logs(name){
+    const {x,y,w,d}=this.bounds(name),r=d/4;
+    this.removed.add(name);
+    for(const [v,h] of [[-1,1],[1,1],[0,2.7]]){
+      const ring=s=>Array.from({length:7},(_,i)=>{
+        const a=i*2*Math.PI/7;
+        return [x+w*.5*s,y+r*(v+Math.cos(a)),r*(h+Math.sin(a))]
+      });
+      const l=ring(-1),u=ring(1);
+      this.face(l,'plank');this.face(u,'plank');
+      for(let i=0;i<7;i++){
+        const j=(i+1)%7;
+        this.face([l[i],l[j],u[j],u[i]],'bark')
+      }
+    }
+  }
+  camp(type){
+    if(type==='banditlook'||type==='banditgate')this.lookout(type==='banditgate');
+    if(type==='banditcage'){
+      const {w,d,z}=this.bounds('rf');
+      this.removed.add('rf');
+      for(let i=0;i<8;i++){
+        const u=w*(i/8-.5);
+        this.box(u,u+w/8-.28,-d/2,d/2,z,z+2,'plank')
+      }
+      for(const s of [-1,1]){
+        this.box(-w/2,w/2,s*d*.4-1,s*d*.4+1,z-3,z,'iron');
+        this.box(s*w*.38-1,s*w*.38+1,-d/2,d/2,z,z+3,'timber')
+      }
+      this.box(-5,5,d/2-2,d/2,6,8,'iron');
+      this.box(-1.5,1.5,d/2,d/2+1,4,8,'gold')
+    }
+    for(const [name,list] of this.parts){
+      const f=list[0];
+      if(f.mat==='log'&&/^x\d+\.0$/.test(name))this.logs(name);
+      if(f.mat==='stakes')this.fence(name,type==='hideout');
+      if(name.endsWith('.t'))this.tent(name);
+      if(name.endsWith('.b')&&this.parts.has(name.slice(0,-1)+'cv'))this.wagon(name);
+      if(f.mat==='stone'&&list.some(q=>q.mat==='ember')){
+        const {x,y,w,top}=this.bounds(name);
+        for(let i=0;i<7;i++){
+          const a=i*2*Math.PI/7,u=x+w*.45*Math.cos(a),v=y+w*.45*Math.sin(a);
+          this.box(u-1.5,u+1.5,v-1.5,v+1.5,0,top+1,'rock')
+        }
+        for(const s of [-1,1])this.beam([x-3,y+s*2,top],[x+3,y-s*2,top+.2],1.4,'timber')
+      }
+    }
+  }
+}
