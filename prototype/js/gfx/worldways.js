@@ -192,7 +192,8 @@ function roadBed(RA,BR,AH=atlasHeight(WM)){const B=ROAD_BED,nR=RA.length/6,none=
 /* the nearest of a set of segments (A: ax, ay, bx, by, ha, hb, game px) to every px of a window (x0, y0, w x h, in px sc a game px),
    within reach px past its edge: S how far past its edge (px; < 0 within it), Q the segment (-1 none), T how far along it (0-1) */
 function* waysBand(A,x0,y0,w,h,sc,reach){const S=new Float32Array(w*h).fill(1e9),Q=new Int32Array(w*h).fill(-1),T=new Float32Array(w*h),n=A.length/6;let work=0;
-  for(let s=0,o=0;s<n;s++,o+=6){const ha=A[o+4]*sc,hb=A[o+5]*sc,R=Math.max(ha,hb)+reach,ax=A[o]*sc-x0,ay=A[o+1]*sc-y0,bx=A[o+2]*sc-x0,by=A[o+3]*sc-y0;
+  yield;
+  for(let s=0,o=0;s<n;s++,o+=6){if(!(s&8191))yield;const ha=A[o+4]*sc,hb=A[o+5]*sc,R=Math.max(ha,hb)+reach,ax=A[o]*sc-x0,ay=A[o+1]*sc-y0,bx=A[o+2]*sc-x0,by=A[o+3]*sc-y0;
     const xa=Math.max(0,Math.floor(Math.min(ax,bx)-R)),xb=Math.min(w-1,Math.ceil(Math.max(ax,bx)+R)),ya=Math.max(0,Math.floor(Math.min(ay,by)-R)),yb=Math.min(h-1,Math.ceil(Math.max(ay,by)+R));
     if(xa>xb||ya>yb)continue;const dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy||1;
     for(let y=ya;y<=yb;y++){const py=y+.5-ay;for(let x=xa;x<=xb;x++){const px=x+.5-ax,t=Math.max(0,Math.min(1,(px*dx+py*dy)/l2)),ex=px-dx*t,ey=py-dy*t,d=Math.sqrt(ex*ex+ey*ey)-(ha+(hb-ha)*t),j=y*w+x;

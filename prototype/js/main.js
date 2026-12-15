@@ -48,7 +48,7 @@ function loop(now){
   fastWatch();// (Travel fast: back to 1x when anything calls for you: world.js)
   const t0=FRAMEPROF.on?performance.now():0;// (the frame timings: ui/frameprof.js)
   try{paintPriority(frameStart)}catch(e){loopError(e)}
-  if(!DevConsole.opened)try{FrameTime.advance(dt,stepSimulation,most)}catch(e){FrameTime.reset();loopError(e)}else FrameTime.reset();
+  if(!DevConsole.opened)try{FrameTime.advance(dt,stepSimulation,most,FrameTime.step(G.mode==='world',G.speed))}catch(e){FrameTime.reset();loopError(e)}else FrameTime.reset();
   // (the HUD on its own clock, in real time, never the simulation's: in a battle the ability buttons every tick, the orders, unit
   // cards, details and top bar every other one (setOrderUI redraws the abilities too: battlehud.js bhudTop))
   // (one HUD that throws never stops the game: the loop goes on, the error still raised a moment later for the tests and the console;

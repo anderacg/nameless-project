@@ -9,6 +9,9 @@ window.RUN=async()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.pu
  const wait=ms=>new Promise(r=>setTimeout(r,ms)),until=async(f,ms,stage)=>{const t0=performance.now();let ping=Date.now();while(!f()&&performance.now()-t0<ms){if(Date.now()-ping>=5000){Kit.progress(stage,{ms:performance.now()-t0});ping=Date.now()}await wait(50)}return f()};
  try{const t=T,G=t.G,WA=t.WorldArt,AW=t.ArtWorkers,MW=t.MW,MH=t.MH,TILE=t.TILE,CH=t.CHUNK;
   // This async fixture draws its own cameras; the live loop must not replace their queues between awaits.
+  // (the walls and their gates as the game has them (the harness turns them off on the page; a worker has the game's own): a holding's
+  //  ring clears its trees and lays its roads in both)
+  t.TOWN_WALL.on=true;t.GATES.on=true;
   window.requestAnimationFrame=()=>0;Kit.progress('worker parity setup');Kit.begin('soldier',1);Kit.world();G.mode='world';G.modal=false;t.drawWorld();
   // ---- the pool booted, the world sent and loaded there
   const t0=performance.now();ok(AW.start(true),'the painter workers start ('+AW.list.length+' of them, '+(navigator.hardwareConcurrency||'?')+' cores)');

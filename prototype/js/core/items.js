@@ -320,10 +320,15 @@ function gearSets(gear,keys){const S=GEAR_SETS,ids=new Set(),worn=[];if(!gear)re
   for(const k in cul)out.push(setOf(k,S.culture[k].n,'culture',cul[k],S.culture.steps,S.culture[k].by,null));
   return out}
 // (every set's bonus now in gear, summed: {stat: value, sk: {skill: levels}}; kept by what is worn, as it is asked for each stat often)
+// (a gear's own last answer kept too, under the gear itself, and given again while every slot holds what it held, with no key made: your
+//  sight asks it twice each time it is read, many times a frame, and the key's making was the map's dearest function, 2.4% of a walking
+//  frame; the owner, 2026-12-15: "Can you optimize the game, what cause the lag?")
 const SET_MODS=new Map();
-function setMods(gear,keys){const K=keys||Object.keys(gear||{}),key=K.map(k=>k+':'+(gear[k]||'')).join('|');let m=SET_MODS.get(key);if(m)return m;m={sk:{}};
+function setMods(gear,keys){const L=!keys&&gear?SET_MODS.get(gear):null;
+  if(L){let n=0,same=true;for(const k in gear)if(L.k[n]!==k||L.v[n++]!==gear[k]){same=false;break}if(same&&n===L.k.length)return L.m}
+  const K=keys||Object.keys(gear||{}),key=K.map(k=>k+':'+(gear[k]||'')).join('|'),keep=m=>{if(!keys&&gear)SET_MODS.set(gear,{k:K,v:K.map(k=>gear[k]),m});return m};let m=SET_MODS.get(key);if(m)return keep(m);m={sk:{}};
   for(const s of gearSets(gear,K))if(s.m)for(const [k,v] of Object.entries(s.m)){if(k==='sk'){for(const [a,b] of Object.entries(v))m.sk[a]=(m.sk[a]||0)+b}else m[k]=(m[k]||0)+v}
-  if(SET_MODS.size>256)SET_MODS.clear();SET_MODS.set(key,m);return m}
+  if(SET_MODS.size>256)SET_MODS.clear();SET_MODS.set(key,m);return keep(m)}
 // (a set's bonus in words: "+4% less blocked damage, +8 health, +1 Leadership")
 const setSay=m=>{if(!m)return '';const {sk,...rest}=m,a=describeGear(rest).replace(/\.$/,''),b=Object.entries(sk||{}).map(([k,v])=>'+'+v+' '+SKILLS[k].n);return [a,...b].filter(Boolean).join(', ')};
 

@@ -31,6 +31,10 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P,G=t.G,I=t.ITEMS,S=t.GEAR_SETS,id=t.gearI
    ok(two.hp===D[2].hp&&!two.dmg&&four.dmg===D[4].dmg+0&&four.hp===D[4].hp&&four.regen===D[4].regen,'the Dragonborn set: two pieces +'+D[2].hp+' health; all four +'+D[4].hp+' health, +'+D[4].dmg+' damage, '+D[4].regen+' health a second');
    const sl=t.gearSets(P.gear).find(s=>s.kind==='beast');ok(sl&&sl.have===4&&sl.step===1,'and four beast pieces: the Beast Slayer\'s first step ('+sl?.have+' worn)');
    const h=t.heroStats(),base=t.HERO_BASE.hp;ok(h.hp>=base+I.dragonscale.m.hp+I.dragonhelm.m.hp+I.dragoncloak.m.hp+D[4].hp,'in your hero\'s numbers: '+h.hp+' health')}
+  // ---- the same gear asked again (setMods: its last answer, no key made, while every slot holds what it held), then a slot changed in place
+  {wear({body:'dragonscale',head:'dragonhelm'});const a=t.setMods(P.gear),b=t.setMods(P.gear),D=S.named.dragon.at;P.gear.weapon='dragonfang';P.gear.cape='dragoncloak';const c=t.setMods(P.gear);P.gear.cape=null;P.gear.weapon=null;const d=t.setMods(P.gear);
+   ok(a===b&&a.hp===D[2].hp&&c!==a&&c.hp===D[4].hp&&c.dmg===D[4].dmg&&d.hp===D[2].hp&&!d.dmg,'the same gear asked again is its last answer; a slot changed in place is a new one at once (two pieces +'+a.hp+' health, four +'+c.hp+', two again +'+d.hp+')');
+   t.SET_MODS.clear();ok(t.setMods(P.gear).hp===D[2].hp&&t.SET_MODS.size===2,'and SET_MODS cleared forgets it with the rest')}
   // ---- a people's armour
   {wear({body:'a_dwarf-runic-plate',head:'a_dwarf-rune-helm'});const m=t.setMods(P.gear);ok(m.hp===S.culture.dwarf.by[0].hp,'dwarven plate and a dwarven helm: the Dwarven Forge set (+'+m.hp+' health)')}
   // ---- a companion's

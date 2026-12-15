@@ -14,9 +14,11 @@ const PW={booted:false,world:-1};
 {
   // (what the game's scripts reach for at load, with no page: a document whose canvases are OffscreenCanvases and whose other elements
   //  are inert, storage kept in memory, no frames (the game's loop never runs here), images that never load)
+  // (a canvas takes what a page's element takes, attributes and classes: the minimap's dial (inkhud.js) set one on its canvas, and the
+  //  workers stopped at boot from 2026-11-24 until 2026-12-15, every chunk painted on the page instead)
   const inert=()=>new Proxy(function(){},{get:(f,k)=>k===Symbol.toPrimitive?()=>'':k==='style'||k==='dataset'||k==='classList'?inert():k==='children'||k==='childNodes'?[]:k==='getContext'?()=>new OffscreenCanvas(1,1).getContext('2d'):k==='getBoundingClientRect'?()=>({x:0,y:0,left:0,top:0,width:1280,height:720,right:1280,bottom:720}):k in f?f[k]:inert(),set:()=>true,apply:()=>inert(),construct:()=>inert()});
   const mem=new Map(),store={getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>{mem.set(k,String(v))},removeItem:k=>{mem.delete(k)},clear:()=>mem.clear(),key:i=>[...mem.keys()][i]??null,get length(){return mem.size}};
-  const el=tag=>{if(String(tag).toLowerCase()==='canvas'){const c=new OffscreenCanvas(1,1);c.style={};c.addEventListener=()=>{};return c}return inert()};
+  const el=tag=>{if(String(tag).toLowerCase()==='canvas'){const c=new OffscreenCanvas(1,1);c.style={};c.addEventListener=c.setAttribute=c.removeAttribute=()=>{};c.classList=inert();return c}return inert()};
   self.window=self;self.document=new Proxy({createElement:el,createElementNS:(ns,t)=>el(t),getElementById:()=>inert(),querySelector:()=>inert(),querySelectorAll:()=>[],getElementsByTagName:()=>[],addEventListener:()=>{},removeEventListener:()=>{},body:inert(),head:inert(),documentElement:inert(),fonts:{ready:Promise.resolve(),load:()=>Promise.resolve()},hidden:true,visibilityState:'hidden'},{get:(o,k)=>k in o?o[k]:inert()});
   self.localStorage=store;self.sessionStorage=store;self.matchMedia=()=>({matches:false,addEventListener:()=>{},addListener:()=>{}});self.screen={width:1280,height:720};
   self.requestAnimationFrame=()=>0;self.cancelAnimationFrame=()=>{};self.Image=class{set src(v){}};self.alert=()=>{};self.devicePixelRatio=1;self.innerWidth=1280;self.innerHeight=720;

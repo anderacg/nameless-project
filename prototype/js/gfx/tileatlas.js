@@ -104,13 +104,17 @@ class TileAtlas{
 const ATLAS=new TileAtlas();
 
 // (a distance field D (w x h: 0 at its sources, large elsewhere) chamfered in place, px (1 a step, 1.414 aslant))
-function* taCham(D,w,h){for(let y=0;y<h;y++){for(let x=0;x<w;x++){const q=y*w+x;let d=D[q];if(!d)continue;if(x)d=Math.min(d,D[q-1]+1);if(y){d=Math.min(d,D[q-w]+1);if(x)d=Math.min(d,D[q-w-1]+1.414);if(x<w-1)d=Math.min(d,D[q-w+1]+1.414)}D[q]=d}if(!(y&127))yield}
-  for(let y=h-1;y>=0;y--){for(let x=w-1;x>=0;x--){const q=y*w+x;let d=D[q];if(!d)continue;if(x<w-1)d=Math.min(d,D[q+1]+1);if(y<h-1){d=Math.min(d,D[q+w]+1);if(x<w-1)d=Math.min(d,D[q+w+1]+1.414);if(x)d=Math.min(d,D[q+w-1]+1.414)}D[q]=d}if(!(y&127))yield}}
+function* taCham(D,w,h){for(let y=0;y<h;y++){for(let x=0;x<w;x++){const q=y*w+x;let d=D[q];if(!d)continue;if(x)d=Math.min(d,D[q-1]+1);if(y){d=Math.min(d,D[q-w]+1);if(x)d=Math.min(d,D[q-w-1]+1.414);if(x<w-1)d=Math.min(d,D[q-w+1]+1.414)}D[q]=d}if(!(y&31))yield}
+  for(let y=h-1;y>=0;y--){for(let x=w-1;x>=0;x--){const q=y*w+x;let d=D[q];if(!d)continue;if(x<w-1)d=Math.min(d,D[q+1]+1);if(y<h-1){d=Math.min(d,D[q+w]+1);if(x<w-1)d=Math.min(d,D[q+w+1]+1.414);if(x)d=Math.min(d,D[q+w-1]+1.414)}D[q]=d}if(!(y&31))yield}}
 // (A (w x h) box-blurred in place, R px each way, np times (twice: near a Gaussian))
 function* taBlur(A,w,h,R,np=2){const B=new Float32Array(Math.max(w,h)),n=2*R+1;
-  for(let p=0;p<np;p++){for(let y=0;y<h;y++){const o=y*w;let s=0;for(let q=-R;q<=R;q++)s+=A[o+Math.max(0,Math.min(w-1,q))];for(let x=0;x<w;x++){B[x]=s/n;s+=A[o+Math.min(w-1,x+R+1)]-A[o+Math.max(0,x-R)]}A.set(B.subarray(0,w),o)}yield;
-    for(let x=0;x<w;x++){let s=0;for(let q=-R;q<=R;q++)s+=A[Math.max(0,Math.min(h-1,q))*w+x];for(let y=0;y<h;y++){B[y]=s/n;s+=A[Math.min(h-1,y+R+1)*w+x]-A[Math.max(0,y-R)*w+x]}for(let y=0;y<h;y++)A[y*w+x]=B[y]}yield}}
+  for(let p=0;p<np;p++){for(let y=0;y<h;y++){const o=y*w;let s=0;for(let q=-R;q<=R;q++)s+=A[o+Math.max(0,Math.min(w-1,q))];for(let x=0;x<w;x++){B[x]=s/n;s+=A[o+Math.min(w-1,x+R+1)]-A[o+Math.max(0,x-R)]}A.set(B.subarray(0,w),o);if(!(y&31))yield}yield;
+    for(let x=0;x<w;x++){let s=0;for(let q=-R;q<=R;q++)s+=A[Math.max(0,Math.min(h-1,q))*w+x];for(let y=0;y<h;y++){B[y]=s/n;s+=A[Math.min(h-1,y+R+1)*w+x]-A[Math.max(0,y-R)*w+x]}for(let y=0;y<h;y++)A[y*w+x]=B[y];if(!(x&31))yield}yield}}
 // the chunk X, Y, w x h (game px) painted r times finer into rec.fcv, from the atlas: tileChunk's inputs and records
+/* (its steps kept short, a few ms each at fine px 2: the page paints with at most FRAME_TIME.task ms a frame, a step at a time, and a
+   step cannot be stopped, so a long one is a frame that long. Measured walking on a phone-like page, a quarter of the painter's calls
+   ran past their time, one step up to 90 ms (a whole pass of the blur, four rows of tiles, the bed and the steps' tops in one); the
+   owner, 2026-12-15: "Can you optimize the game, what cause the lag?". A step more changes no px) */
 function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
   const roadSample = {paved: 0};
   const t0=performance.now(),TA=TILE_ATLAS,TT=TA.terrace,TW=TA.water,A=ATLAS,S=A.S,V=A.V,T=WORLD_TERRAIN,WY=waysOf(P),WV=WORLD_WAYS,PAL=terrainPal(),k2=r/2,TS=16,R2=TS*r,W2=w*r,H2=h*r,HE2=HE*r,
@@ -123,6 +127,7 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
   for(let c=0;c<NC;c++){const ci=CK[c]>>5,wet=CW[c]>=0,tx=A0+c%CA,ty=B0+Math.floor(c/CA);let k=CK[c]&31,hl=0;if(wet)k=(k===TG_RIVER?TG_RIVER:TG_WATER)+(CP[c]<WB[0]?0:CP[c]<WB[1]?1:2);
     for(let b=-HR;b<HR;b++)for(let a=-HR;a<HR;a++){const t=KD[Math.max(0,Math.min(MH-1,ty+b))*MW+Math.max(0,Math.min(MW-1,tx+a))];if(t===T_HILL||t===T_MOUNT)hl++}
     AK[c]=ci*32+k;AR[c]=TA_RANK[k]*4+ci;AL[c]=taStep(wet?CW[c]:CE[c],hl/(4*HR*HR));if(CM[c]>0){ALc[c]=Math.max(0,taTh(wet?CW[c]:CE[c],hl/(4*HR*HR))/TT.step);MM=true}TD[c]=terDepth(P,tx*TS,ty*TS)*T.depth*2}
+  yield;
   // (the drawn tiles: the chunk's, as far south as its lift reaches; each its four corners' index (NW), its variant, its place)
   const ta0=Math.floor(X/TS),tb0=Math.floor(Y/TS),NA=Math.ceil(w/TS),NB=Math.ceil(HE/TS),c0=(tb0-B0)*CA+ta0-A0,ox=(ta0*TS-X)*r,oy=(tb0*TS-Y)*r;
   const cOf=(i,j)=>c0+j*CA+i,vOf=(i,j)=>Math.floor(hs(ta0+i,tb0+j,977)*V),PI=new Uint8Array(R2);for(let u=0;u<R2;u++)PI[u]=Math.min(S-1,Math.floor((u+.5)*S/R2));
@@ -141,6 +146,7 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
   if(MM){const {HA,HB,HE_,HS,HX0,HY0}=CS,CG=MT.crag,CB=NC/CA;for(let j=0;j<HB;j++)for(let i=0;i<HA;i++){const gx=HX0+i*HS,gy=HY0+j*HS,u=Math.max(0,Math.min(CA-1.001,gx/16-A0)),v=Math.max(0,Math.min(CB-1.001,gy/16-B0)),a=u|0,b=v|0,c=b*CA+a,fu=u-a,fv=v-b,
       m=(CM[c]*(1-fu)+CM[c+1]*fu)*(1-fv)+(CM[c+CA]*(1-fu)+CM[c+CA+1]*fu)*fv;if(m<=0)continue;const q=j*HA+i,rg=k=>1-Math.abs(2*wnoise2(gx/CG.sc[k],gy/CG.sc[k],631+k)-1);
     HE_[q]+=CG.h*m*m*(3-2*m)*sstep((HE_[q]-ML)/CG.rise)*(rg(0)*.65+rg(1)*.35-CG.mid)}}
+  yield;
   for(let j=0;j<NB;j++){for(let i=0;i<NA;i++){const c=cOf(i,j),v=vOf(i,j),dx=ox+i*R2,dy=oy+j*R2;cs[0]=c;cs[1]=c+1;cs[2]=c+CA;cs[3]=c+CA+1;
       let n=0;for(let q=0;q<4;q++){const R=AR[cs[q]];let s=0;for(;s<n;s++)if(rk[s]===R)break;if(s===n){rk[n]=R;ks[n]=AK[cs[q]];n++}}
       for(let s=1;s<n;s++)for(let t=s;t>0&&rk[t]<rk[t-1];t--){let x=rk[t];rk[t]=rk[t-1];rk[t-1]=x;x=ks[t];ks[t]=ks[t-1];ks[t-1]=x}
@@ -155,8 +161,8 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
         for(let y=ys;y<ye;y++)for(let x=xs;x<xe;x++){const p=PI[y-dy]*S+PI[x-dx];let l=l0;for(const q of sh){if(!q[p])break;l++}LFF[y*W2+x]=l*Fr}}
       if(MM){const m0=CM[cs[0]],m1=CM[cs[1]],m2=CM[cs[2]],m3=CM[cs[3]];if(m0+m1+m2+m3>0){TMs[j*NA+i]=m0&&m1&&m2&&m3?2:1;const a0=ALc[cs[0]],a1=ALc[cs[1]],a2=ALc[cs[2]],a3=ALc[cs[3]];
         for(let y=ys;y<ye;y++){const fv=(y-dy+.5)/R2;for(let x=xs;x<xe;x++){const fu=(x-dx+.5)/R2,b=(m0+(m1-m0)*fu)*(1-fv)+(m2+(m3-m2)*fu)*fv;if(b<=0)continue;const fi=y*W2+x,wt=b*b*(3-2*b),e=hgt(X+(x+.5)/r,Y+(y+.5)/r);
-          WMS[fi]=Math.max(1,Math.round(wt*255));LFF[fi]=Math.round(cap(LFF[fi]*(1-wt)+(((a0+(a1-a0)*fu)*(1-fv)+(a2+(a3-a2)*fu)*fv)*Fr+MT.lift*r*Math.max(0,e-ML))*wt))}}}}}
-    if(!(j&7))yield}
+          WMS[fi]=Math.max(1,Math.round(wt*255));LFF[fi]=Math.round(cap(LFF[fi]*(1-wt)+(((a0+(a1-a0)*fu)*(1-fv)+(a2+(a3-a2)*fu)*fv)*Fr+MT.lift*r*Math.max(0,e-ML))*wt))}}}}if(!(i&7))yield}
+    yield}
   /* (the water's edge smoothed, and its distance to the land (DD, game px), over the chunk and water.reach game px round it: the water
      the lowest ground, a game px land where the shape of its tile's land corners holds it; that mask (EV) blurred (water.smooth) and
      cut again at a ragged threshold (water.rag), each fine px by the blur read between the game px, so a shore is a curve as today's
@@ -172,7 +178,7 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
       // TownWall.moats lip: a gate's passage dry))
       const L=LP&&ta>=0&&tb>=0&&ta<MW&&tb<MH&&LP.get(tb*MW+ta);if(L)for(let y=ys;y<ye;y++)for(let x=xs;x<xe;x++)EV[y*DWW+x]=L[(y-dy)*16+x-dx]}
     yield* taBlur(EV,DWW,DWH,TW.smooth);
-    for(let y=0;y<DWH;y++)for(let x=0;x<DWW;x++){const q=y*DWW+x;DD[q]=EV[q]>thr((X+x-M)*r,(Y+y-M)*r)?1e6:0}
+    for(let y=0;y<DWH;y++){for(let x=0;x<DWW;x++){const q=y*DWW+x;DD[q]=EV[q]>thr((X+x-M)*r,(Y+y-M)*r)?1e6:0}if(!(y&63))yield}
     yield;
     const UI=new Int32Array(W2),UF=new Float32Array(W2);for(let fx=0;fx<W2;fx++){const u=(fx+.5)/r-.5+M;UI[fx]=Math.floor(u);UF[fx]=u-UI[fx]}
     // (only the tiles by a shore: those whose corners and their neighbours' are not all water or all land)
@@ -184,7 +190,7 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
         if(wt===(WK[fi]>0))continue;
         if(wt){let rv=0,n=0;for(const q of c4)if(CW[q]>=0){n++;if((AK[q]&31)>=TG_RIVER)rv++}WK[fi]=n&&rv*2>n?2:1;GK[fi]=(GK[fi]>>5)*32+(WK[fi]===2?TG_RIVER:TG_WATER);FLP[fi]=1}
         else{let k=-1;for(const q of c4)if(CW[q]<0&&(k<0||AR[q]<AR[k]))k=q;WK[fi]=0;GK[fi]=k<0?(GK[fi]>>5)*32+TERK.sand:AK[k];FLP[fi]=2}}}}
-      if(!(j&7))yield}
+      yield}
     // (a river's band counts as water for the land's distance (BD: a game px on one): the sea's beach was drawn straight across a
     //  stream's mouth, its shallows' line cut against the stream (the owner, 2026-12-11: "Recheck weird rivers draw on the map"))
     {const RG=yield* waysBand(WY.SA,X-M,Y-M,DWW,DWH,1,1);for(let q=0;q<DWW*DWH;q++)if(RG.S[q]<0){BD[q]=1;DD[q]=1e6}}
@@ -192,15 +198,17 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
     // (DSW: each game px's distance to still water (the water whose corners are mostly no river's), so a river's water eases into the
     //  lake's or the sea's over water.mouth game px, as today's painter's; DRW: to a wide river's, so a stream's band eases into it)
     for(let y=0;y<DWH;y++){const gy=Y+y-M,tb=Math.floor(gy/TS),fv=(gy+.5)/TS-tb;for(let x=0;x<DWW;x++){const q=y*DWW+x;if(!DD[q]||BD[q]){DSW[q]=DRW[q]=1e6;continue}const gx=X+x-M,ta=Math.floor(gx/TS),fu=(gx+.5)/TS-ta,c=(tb-B0)*CA+ta-A0;let ws=0,wr=0;
-      for(let k=0;k<4;k++){const cq=c+(k&1)+(k>>1)*CA,wq=(k&1?fu:1-fu)*(k>>1?fv:1-fv);if(CW[cq]>=0){ws+=wq;if((AK[cq]&31)>=TG_RIVER)wr+=wq}}const rv=ws>0&&wr*2>ws;DSW[q]=rv?1e6:0;DRW[q]=rv?0:1e6}if(!(y&127))yield}
+      for(let k=0;k<4;k++){const cq=c+(k&1)+(k>>1)*CA,wq=(k&1?fu:1-fu)*(k>>1?fv:1-fv);if(CW[cq]>=0){ws+=wq;if((AK[cq]&31)>=TG_RIVER)wr+=wq}}const rv=ws>0&&wr*2>ws;DSW[q]=rv?1e6:0;DRW[q]=rv?0:1e6}if(!(y&31))yield}
     yield* taCham(DSW,DWW,DWH);yield* taCham(DRW,DWW,DWH)}
   // (the rivers' and the roads' bands at fine px, and the yards, as tileChunk's)
   const bankF=WV.river.bank*k2,edgeF=WV.road.edge*k2,varyF=WV.road.hw[1]*WV.road.vary*k2,RDR=edgeF+varyF,RIM=T.water.rim,BM=WV.road.biome,RDf=WV.road.fade;
   const RF=yield* waysBand(WY.SA,X*r,Y*r,W2,HE2,r,bankF+2),DF=yield* waysBand(WY.RA,X*r,Y*r,W2,HE2,r,RDR+2);
   bridgeOpen(WY.bridges,DF,X*r,Y*r,W2,HE2,r,(edgeF+varyF)/r,j=>WK[j]>0||RF.S[j]<0);
+  yield;
   const OV=new Uint8Array(w*HE);for(let y=0;y<HE;y++)for(let x=0;x<w;x++){const fo=(y*w+x)*4,go=((Y+y-y0)*ww+X+x-x0)*4;OV[y*w+x]=F[fo]!==G[go]||F[fo+1]!==G[go+1]||F[fo+2]!==G[go+2]?1:0}
+  yield;
   const OVF=T.over.feather,OA=new Float32Array(w*HE).fill(-1),ovIn=(x,y)=>{for(let q=1;q<OVF;q++){if(x-q<0||x+q>=w||y-q<0||y+q>=HE)break;if(!OV[y*w+x-q]||!OV[y*w+x+q]||!OV[(y-q)*w+x]||!OV[(y+q)*w+x])return q/OVF}return 1};
-  const FB=[0,1,2].map(()=>new Float32Array(w*HE));if(OV.some(v=>v)){for(let k=0;k<w*HE;k++){FB[0][k]=F[k*4];FB[1][k]=F[k*4+1];FB[2][k]=F[k*4+2]}for(const B of FB)yield* taBlur(B,w,HE,T.over.blur,1)}
+  const FB=[0,1,2].map(()=>new Float32Array(w*HE));if(OV.some(v=>v)){for(let k=0;k<w*HE;k++){FB[0][k]=F[k*4];FB[1][k]=F[k*4+1];FB[2][k]=F[k*4+2]}yield;for(const B of FB)yield* taBlur(B,w,HE,T.over.blur,1)}
   const ENc=[];{const E=WY.ends||[];for(let q=0;q<E.length;q+=3){const x=E[q],y=E[q+1];if(x>X-RDf&&x<X+w+RDf&&y>Y-RDf&&y<Y+HE+RDf)ENc.push(x,y,E[q+2])}}
   // (the water's colours by depth: TileSet's stored bands (TILE_GROUND.water.band) between them; deeper than the last, to the deep's
   //  own (fr: the tundra's still water past its ice, its shallowest band the ice's))
@@ -228,8 +236,11 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
   const TN=new Uint8Array(NA*NB),mark=(x0,y0,x1,y1)=>{const i0=Math.max(0,Math.floor(((x0-X)*r-ox)/R2)),i1=Math.min(NA-1,Math.floor(((x1-X)*r-ox)/R2)),j0=Math.max(0,Math.floor(((y0-Y)*r-oy)/R2)),j1=Math.min(NB-1,Math.floor(((y1-Y)*r-oy)/R2));
     for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)TN[j*NA+i]=1};
   for(let j=0;j<NB;j++)for(let i=0;i<NA;i++){const c=cOf(i,j);let on=DRK[AK[c]]|DRK[AK[c+1]]|DRK[AK[c+CA]]|DRK[AK[c+CA+1]];for(let b=-1;b<=2&&!on;b++)for(let a=-1;a<=2;a++)if(CW[c+b*CA+a]>=0){on=1;break}TN[j*NA+i]=on}
-  for(const [SG,R] of [[WY.SA,bankF/r+2],[WY.RA,RDR/r+2]])for(let q=0;q<SG.length;q+=6){const e=Math.max(SG[q+4],SG[q+5])+R;mark(Math.min(SG[q],SG[q+2])-e,Math.min(SG[q+1],SG[q+3])-e,Math.max(SG[q],SG[q+2])+e,Math.max(SG[q+1],SG[q+3])+e)}
+  yield;
+  for(const [SG,R] of [[WY.SA,bankF/r+2],[WY.RA,RDR/r+2]])for(let q=0;q<SG.length;q+=6){if(!(q%49152))yield;const e=Math.max(SG[q+4],SG[q+5])+R;mark(Math.min(SG[q],SG[q+2])-e,Math.min(SG[q+1],SG[q+3])-e,Math.max(SG[q],SG[q+2])+e,Math.max(SG[q+1],SG[q+3])+e)}
+  yield;
   for(let y=0;y<HE;y++)for(let x=0;x<w;x++)if(OV[y*w+x])mark(X+x,Y+y,X+x,Y+y);
+  yield;
   for(let j=0;j<NB;j++){for(let i=0;i<NA;i++){if(!TN[j*NA+i])continue;const ys=Math.max(0,oy+j*R2),ye=Math.min(HE2,oy+j*R2+R2),xs=Math.max(0,ox+i*R2),xe=Math.min(W2,ox+i*R2+R2);
   for(let fy=ys;fy<ye;fy++){const ay=Y*r+fy,gy=Y+((fy/r)|0),row=(ay&PM)*PS*3,nrow=(ay&NM)*NN,dro=(((fy/r)|0)+M)*DWW+M,ovr=(gy-Y)*w;
     for(let fx=xs;fx<xe;fx++){const fi=fy*W2+fx,wet=WK[fi],rs=RS[fi],ds=DS[fi],gk=GK[fi],gx=(fx/r)|0,ov=OV[ovr+gx],drift=DRK[gk];
@@ -285,8 +296,8 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
           const t=TILES.get(ci,gk&31),b=O[o+3]/255,lc=[O[o]*b+t[to]*(1-b),O[o+1]*b+t[to+1]*(1-b),O[o+2]*b+t[to+2]*(1-b)];
           let rc=tmix(wayRoad(roadSample,ax,ay,sd,hv,along,flatAt(ax/r,ay/r),lc,k2,WY.RM[sg],WY.RP[sg]),lc,BM.mix[ci]);if(!roadSample.paved&&wnoise2(ax/(9*k2),ay/(9*k2),538)>BM.patch[ci])rc=tmix(rc,lc,.75);
           if(under&&WY.RM[sg]<BB.paved){wcol(ci,true,BB.wade[1],to,false);rc=tmix(rc,cl,BB.wade[0])}
-          if(fe>=1||hs(ax,ay,539)<=fe*1.3-.12){if(fe<1)rc=tmix(lc,rc,.35+.65*fe);O[o]=rc[0];O[o+1]=rc[1];O[o+2]=rc[2];O[o+3]=255}}}}}}
-    if(!(j&3))yield}
+          if(fe>=1||hs(ax,ay,539)<=fe*1.3-.12){if(fe<1)rc=tmix(lc,rc,.35+.65*fe);O[o]=rc[0];O[o+1]=rc[1];O[o+2]=rc[2];O[o+3]=255}}}}}yield}
+    yield}
   if(lays){const c=mkcv(W2,HE2);c.getContext('2d').putImageData(OI,0,0);fg.drawImage(c,0,0)}
   yield;
   /* the land's light, as today's painter's: each node of the heights' grid (tgCorners' HE_, HS game px apart) lit or shaded by its
@@ -297,33 +308,37 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
   {const {HA,HB,HE_,HS,HX0,HY0}=CS,LC=T.cast,LT=TA.light,lh=T.lh,SI=new ImageData(HA,HB),D=SI.data,CN=Math.hypot(LC.dir[0],LC.dir[1])||1,ux=LC.dir[0]/CN,uy=LC.dir[1]/CN,
       CT=typeof TownWall!=='undefined'&&LT.court<1?TownWall.courts():null,inCourt=(gx,gy)=>{const x=Math.floor(gx/TILE),y=Math.floor(gy/TILE);return x>=0&&y>=0&&x<MW&&y<MH&&CT[y*MW+x]};
     const hAt=(x,y)=>{x=Math.max(0,Math.min(HA-1.001,x));y=Math.max(0,Math.min(HB-1.001,y));const i=x|0,j=y|0,u=x-i,v=y-j,q=j*HA+i;return (HE_[q]*(1-u)+HE_[q+1]*u)*(1-v)+(HE_[q+HA]*(1-u)+HE_[q+HA+1]*u)*v};
-    for(let j=0;j<HB;j++)for(let i=0;i<HA;i++){const q=j*HA+i,fx=(HX0+i*HS-X)*r,fy=(HY0+j*HS-Y)*r;if(fx>=0&&fy>=0&&fx<W2&&fy<HE2&&WK[fy*W2+fx])continue;
+    for(let j=0;j<HB;j++){for(let i=0;i<HA;i++){const q=j*HA+i,fx=(HX0+i*HS-X)*r,fy=(HY0+j*HS-Y)*r;if(fx>=0&&fy>=0&&fx<W2&&fy<HE2&&WK[fy*W2+fx])continue;
       const gxl=(HE_[j*HA+Math.min(HA-1,i+1)]-HE_[j*HA+Math.max(0,i-1)])/(2*HS),gyl=(HE_[Math.min(HB-1,j+1)*HA+i]-HE_[Math.max(0,j-1)*HA+i])/(2*HS);
       let s=1+Math.max(LT.lo,Math.min(LT.hi,(-gxl-.6*gyl)*lh*T.shade*LT.slope/r));
       if(LC.on){const L=HE_[q]*lh;let b=0;for(let d=2;d<=LC.most;d+=2){const g=d/r/HS,hh=hAt(i-ux*g,j-uy*g)*lh-L-d/LC.len;if(hh>b)b=hh}s*=1-LC.dark*LT.cast*Math.min(1,b/LC.soft)}
       if(CT&&inCourt(HX0+i*HS,HY0+j*HS))s=1+(s-1)*LT.court;
-      const o=q*4;if(s<1)D[o+3]=255*(1-s);else{D[o]=D[o+1]=D[o+2]=255;D[o+3]=255*(s-1)*.8}}
+      const o=q*4;if(s<1)D[o+3]=255*(1-s);else{D[o]=D[o+1]=D[o+2]=255;D[o+3]=255*(s-1)*.8}}if(!(j&7))yield}
     const c=mkcv(HA,HB);c.getContext('2d').putImageData(SI,0,0);fg.save();fg.imageSmoothingEnabled=true;fg.drawImage(c,(HX0-X)*r-HS*r/2,(HY0-Y)*r-HS*r/2,HA*HS*r,HB*HS*r);fg.restore()}
   yield;
   // (the massif's ground kept (MB: its tiles' box, its px as lit) and cut from what the steps draw: taMount draws it by its own lift)
   let MB=null;if(TMs){let i0=NA,i1=-1,j0=NB,j1=-1;for(let j=0;j<NB;j++)for(let i=0;i<NA;i++)if(TMs[j*NA+i]){i0=Math.min(i0,i);i1=Math.max(i1,i);j0=Math.min(j0,j);j1=Math.max(j1,j)}
     if(i1>=0){const bx=Math.max(0,ox+i0*R2),by=Math.max(0,oy+j0*R2),bw=Math.min(W2,ox+(i1+1)*R2)-bx,bh=Math.min(HE2,oy+(j1+1)*R2)-by,D=fg.getImageData(bx,by,bw,bh),cut=new ImageData(new Uint8ClampedArray(D.data),bw,bh);
-      for(let y=0;y<bh;y++)for(let x=0;x<bw;x++)if(WMS[(by+y)*W2+bx+x])cut.data[(y*bw+x)*4+3]=0;fg.putImageData(cut,bx,by);MB={x:bx,y:by,w:bw,h:bh,d:D.data}}}
+      yield;for(let y=0;y<bh;y++){for(let x=0;x<bw;x++)if(WMS[(by+y)*W2+bx+x])cut.data[(y*bw+x)*4+3]=0;if(!(y&127))yield}fg.putImageData(cut,bx,by);MB={x:bx,y:by,w:bw,h:bh,d:D.data}}}
+  yield;
   /* the land drawn lifted, a step at a time, the lowest first: each step's tops (the ground where it stands that step or higher: the
      steps' shapes, the ground drawn into them), then its lips lit; the faces after, px by px */
   const out=mkcv(W2,H2),og=out.getContext('2d');og.imageSmoothingEnabled=false;og.drawImage(FL,0,-lo*Fr);
-  const MK=A.scratch(W2,HE2),mg=MK.getContext('2d');mg.imageSmoothingEnabled=false;
-  for(let l=lo+1;l<=hi;l++){let bx0=W2,by0=HE2,bx1=0,by1=0;const part=[];mg.fillStyle='#fff';
-    for(let j=0;j<NB;j++)for(let i=0;i<NA;i++){const c=cOf(i,j);let m=0;if(AL[c]>=l)m|=1;if(AL[c+1]>=l)m|=2;if(AL[c+CA]>=l)m|=4;if(AL[c+CA+1]>=l)m|=8;if(!m||TMs&&TMs[j*NA+i]===2)continue;
+  yield;
+  // (a level 4 rows of tiles a step: a tile's top and lips are its own cell's, so the rows come out as the whole level drawn at once;
+  //  the scratch, left clear at a step's end, is taken afresh each step, as another chunk's painting may take it between steps)
+  for(let l=lo+1;l<=hi;l++)for(let jb=0;jb<NB;jb+=4){const MK=A.scratch(W2,HE2),mg=MK.getContext('2d');mg.imageSmoothingEnabled=false;let bx0=W2,by0=HE2,bx1=0,by1=0;const part=[];mg.fillStyle='#fff';
+    for(let j=jb;j<Math.min(NB,jb+4);j++)for(let i=0;i<NA;i++){const c=cOf(i,j);let m=0;if(AL[c]>=l)m|=1;if(AL[c+1]>=l)m|=2;if(AL[c+CA]>=l)m|=4;if(AL[c+CA+1]>=l)m|=8;if(!m||TMs&&TMs[j*NA+i]===2)continue;
       const dx=ox+i*R2,dy=oy+j*R2,v=vOf(i,j);bx0=Math.min(bx0,dx);by0=Math.min(by0,dy);bx1=Math.max(bx1,dx+R2);by1=Math.max(by1,dy+R2);
       if(m===15){mg.fillRect(dx,dy,R2,R2);continue}mg.drawImage(A.steps(),m*S,v*S,S,S,dx,dy,R2,R2);part.push(dx,dy,v,m)}
     if(bx1<=bx0)continue;const bw=bx1-bx0,bh=Math.min(HE2,by1)-Math.max(0,by0),yy=Math.max(0,by0),L=l*Fr;
     mg.globalCompositeOperation='source-in';mg.drawImage(FL,bx0,yy,bw,bh,bx0,yy,bw,bh);mg.globalCompositeOperation='source-over';
     og.drawImage(MK,bx0,yy,bw,bh,bx0,yy-L,bw,bh);mg.clearRect(bx0,yy,bw,bh);
-    for(let p=0;p<part.length;p+=4)og.drawImage(A.lips(),part[p+3]*S,part[p+2]*S,S,S,part[p],part[p+1]-L,R2,R2)}
+    for(let p=0;p<part.length;p+=4)og.drawImage(A.lips(),part[p+3]*S,part[p+2]*S,S,S,part[p],part[p+1]-L,R2,R2);yield}
   // (each tile's faces: the climate and kind (taFace) of its highest corner, and whether it stands where snow lies)
   const TF=new Uint8Array(NA*NB);for(let j=0;j<NB;j++)for(let i=0;i<NA;i++){const c=cOf(i,j);let top=c,e=0;for(const q of [c,c+1,c+CA,c+CA+1]){e=Math.max(e,CE[q]);if(AL[q]>AL[top]||AL[q]===AL[top]&&AR[q]>AR[top])top=q}
     TF[j*NA+i]=(AK[top]>>5)<<3|(e>=T.snow-1?4:0)|taFace(AK[top]&31,e)}
+  yield;
   /* (the roads' bed, ROAD_BED: the lift of the px in a shaped road's width set to its bed's (P.ways.BA, BZ: worldways.js roadBed;
      level across it, eased back to the land's over its banks, most px off the land's at most; none on water or the massif). BDM: the
      px it moved; DT: the screen px they showed on, DQ the box of those and of where they show now: drawn again below from the
@@ -331,12 +346,13 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
   let BDM=null,DT=null,DQ=null;{const B=ROAD_BED,BA=WY.BA,rch=B.side[0]+B.side[1],m=WV.road.hw[1]*WAY_LP+rch+1,seg=[],zz=[];
     for(let q=0,s=0;q<BA.length;q+=6,s++)if(Math.max(BA[q],BA[q+2])>X-m&&Math.min(BA[q],BA[q+2])<X+w+m&&Math.max(BA[q+1],BA[q+3])>Y-m&&Math.min(BA[q+1],BA[q+3])<Y+HE+m){for(let e=0;e<6;e++)seg.push(BA[q+e]);zz.push(WY.BZ[s*2],WY.BZ[s*2+1])}
     if(seg.length){const BE=yield* waysBand(seg,X*r,Y*r,W2,HE2,r,rch*r),most=B.most*r;let qx0=W2,qx1=-1,qy0=H2,qy1=-1;
-      for(let fy=0;fy<HE2;fy++)for(let fx=0;fx<W2;fx++){const fi=fy*W2+fx,s=BE.Q[fi];if(s<0||BE.S[fi]>=rch*r||WK[fi]||WMS&&WMS[fi])continue;
+      for(let fy=0;fy<HE2;fy++){for(let fx=0;fx<W2;fx++){const fi=fy*W2+fx,s=BE.Q[fi];if(s<0||BE.S[fi]>=rch*r||WK[fi]||WMS&&WMS[fi])continue;
         const L0=LFF[fi],d=BE.S[fi]/r-B.side[0],wt=d<=0?1:1-sstep(d/B.side[1]),z=(zz[s*2]+(zz[s*2+1]-zz[s*2])*BE.T[fi])*r,L1=Math.max(0,Math.round(Math.max(L0-most,Math.min(L0+most,L0+(z-L0)*wt))));if(L1===L0)continue;
         if(!BDM){BDM=new Uint8Array(W2*HE2);DT=new Uint8Array(W2*H2)}const a=Math.max(0,fy-Math.max(L0,L1)-3),b=Math.min(H2-1,fy+1);
         for(let y=Math.max(0,fy-L0),ye=Math.min(H2-1,Math.max(fy-L0,fy+1<HE2?fy-LFF[fi+W2]:0));y<=ye;y++)DT[y*W2+fx]=1;
-        LFF[fi]=L1;BDM[fi]=1;if(a<=b){if(fx<qx0)qx0=fx;if(fx>qx1)qx1=fx;if(a<qy0)qy0=a;if(b>qy1)qy1=b}}
+        LFF[fi]=L1;BDM[fi]=1;if(a<=b){if(fx<qx0)qx0=fx;if(fx>qx1)qx1=fx;if(a<qy0)qy0=a;if(b>qy1)qy1=b}}if(!(fy&63))yield}
       if(qx1>=qx0&&qy1>=qy0)DQ=[qx0,qy0,qx1,qy1]}}
+  yield;
   /* (each screen px's ground row (DEPF) and whether a top (TOP), north to south as tileChunk's, the nearer over the farther; the water's
      px the shore's foam rides and the rivers' current (rec.shore, rec.flow, as terrainChunk's: kept where their px still shows them);
      each face's column and ground row (FCL)) */
@@ -346,7 +362,7 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
         if(wk){if((fx>0&&!WK[fi-1]||fx<W2-1&&!WK[fi+1]||fy>0&&!WK[fi-W2]||fy<HE2-1&&!WK[fi+W2])&&(wk===1||hs(X*r+fx,fy,547)<BKF)){SH.push(fx,sy,(wnoise2((X*r+fx)/14,fy/14,540)*1900)|0);SR.push(fy)}
           if(wk===2&&WLr[fi]){FLW.push(fx,sy,Math.round(WAr[fi])%30000,WLr[fi],WSr[fi]);FR.push(fy)}}}
       if(fy+1>=HE2)continue;const syN=fy+1-LFF[fi+W2];if(syN<=sy+1)continue;if(!(WMS&&WMS[fi]||BDM&&(BDM[fi]||BDM[fi+W2]))||syN-sy>3)FCL.push(fx,fy);for(let y=Math.max(0,sy+1),ye=Math.min(H2,syN);y<ye;y++){DEPF[y*W2+fx]=fy;TOP[y*W2+fx]=0}}
-    if(!(fy&127))yield}
+    if(!(fy&31))yield}
   // (the bed's px drawn again: each screen px a moved px showed on, or shows on now (its own top or face, or the face over it), takes
   //  its ground's px of the ground's own picture: a top, or a slope's small face; a taller face is the faces' below)
   if(DQ){const [qx0,qy0,qx1,qy1]=DQ,bw=qx1-qx0+1,bed=(so,x)=>{const g=DEPF[so];if(g<0)return -1;const fi=g*W2+x,s=g+1<HE2&&BDM[fi+W2];if(!(DT[so]||BDM[fi]||s)||WMS&&WMS[fi])return -1;
@@ -355,6 +371,7 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
     if(g1>=g0){const src=fg.getImageData(qx0,g0,bw,g1-g0+1).data,dst=og.getImageData(qx0,qy0,bw,qy1-qy0+1),OD=dst.data;
       for(let y=qy0;y<=qy1;y++)for(let x=qx0;x<=qx1;x++){const g=bed(y*W2+x,x);if(g<0)continue;const s=((g-g0)*bw+x-qx0)*4,o=((y-qy0)*bw+x-qx0)*4;OD[o]=src[s];OD[o+1]=src[s+1];OD[o+2]=src[s+2];OD[o+3]=src[s+3]}
       og.putImageData(dst,qx0,qy0)}}
+  yield;
   /* (the faces px by px where they still show (FO): from the strips (TileSet.faceOf: strata by level, world-placed, each step's own
      offset along them), darker to the foot, a shade on the two px below; where a river runs off a step white water, its lip
      whitening, foam at its foot) */
@@ -371,13 +388,16 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
     if(fall){for(let q=0;q<LIPN&&rw(sy-q,fx);q++)put(((sy-q)*W2+fx)*4,Q.fall[hs(ax,sy-q,576)<.4?0:1],255*.95*(1-q/LIPN));
       if(last)for(let q=1;q<=POOL&&rw(sy+n+q,fx);q++){const y=sy+n+q,a=1-(q-1)/POOL;if(hs(ax,y,577)<a*.7)put((y*W2+fx)*4,Q.foam,230);else put((y*W2+fx)*4,Q.fall[1],255*(.3*a+.65*a*a));if(a>.35){FLW.push(fx,y,-2,(hs(ax,y,543)*100)|0,0);FR.push(DEPF[y*W2+fx])}}}
     else if(last)for(let q=1;q<=2;q++){const y=sy+n+q;if(y>=H2||!TOP[y*W2+fx])break;put((y*W2+fx)*4,BLK,255*TT.shadow/q)}
-    if(!(p&4095))yield}
+    if(!(p&1023))yield}
   {const c=mkcv(W2,H2);c.getContext('2d').putImageData(FO,0,0);og.drawImage(c,0,0)}
+  yield;
   if(MB)yield* taMount(og,MB,{X,Y,r,W2,H2,HE2,NA,NB,ox,oy,R2,TMs,WMS,LFF,DEPF,TOP,GK,CS,ML,LCAP});
   const keep=(A,R,n)=>{const o=[];let cut=0;for(let k=0,j=0;k<A.length;k+=n,j++){if(DEPF[A[k+1]*W2+A[k]]===R[j])for(let q=0;q<n;q++)o.push(A[k+q]);else cut++}return [Int16Array.from(o),cut]};
   rec.fcv=out;rec.fr=r;[rec.shore,rec.shoreCut]=keep(SH,SR,3);[rec.flow,rec.flowCut]=keep(FLW,FR,5);rec.gms=performance.now()-t0;
+  yield;
   // (the ice: each game px drawn frozen or not, as rec.wet reads its px (world/ground.js WorldGround.ice); none kept for a chunk with none)
   {const I=new Uint8Array(w*h);let any=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(ICE[(y*r+(r>>1))*W2+x*r+(r>>1)]){I[y*w+x]=1;any=1}rec.ice=any?I:null}
+  yield;
   yield* tgRecords(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r,CS,WK,LFF,DEPF,TOP,RF,DF,bankF);BF.rec=null}
 
 /* the massif drawn (doc/MOUNTAINS_DESIGN.md §2.2, step 3; TILE_ATLAS.mount), from the same height as the land round it, no picture
@@ -415,9 +435,9 @@ function* taMount(og,MB,o){const {X,Y,r,W2,H2,HE2,NA,NB,ox,oy,R2,TMs,WMS,LFF,DEP
         if(sn>NT[(((ay>>1)+y)&NM)*NN+((ax>>1)&NM)]*.8+hs(ax,y,613)*.2){const s=Q.snow[n1<.4?0:n1<.75?1:2],k=Math.min(1.06,.5+.52*lit);c[0]=s[0]*k;c[1]=s[1]*k;c[2]=s[2]*k}
         else{const fo=((Math.floor((fy-y)*MT.strata[0]*2/r)&63)*PS+(ax&PM))*3,k=lit,f=stp*MT.strata[1];c[0]=(g[0]+(F[fo]-g[0])*f)*k;c[1]=(g[1]+(F[fo+1]-g[1])*f)*k;c[2]=(g[2]+(F[fo+2]-g[2])*f)*k}
         if(top||se-sy<=3){const mo=((fy-MB.y)*MB.w+fx-MB.x)*4,M=MB.d;O[oo]=M[mo]+(c[0]-M[mo])*bare;O[oo+1]=M[mo+1]+(c[1]-M[mo+1])*bare;O[oo+2]=M[mo+2]+(c[2]-M[mo+2])*bare;O[oo+3]=255}
-        else{O[oo]=c[0]*MT.face;O[oo+1]=c[1]*MT.face;O[oo+2]=c[2]*MT.face;O[oo+3]=255*bare}}}}
+        else{O[oo]=c[0]*MT.face;O[oo+1]=c[1]*MT.face;O[oo+2]=c[2]*MT.face;O[oo+3]=255*bare}}}yield}
     yield}
-  const cv=mkcv(W2,Math.max(1,y1-y0));cv.getContext('2d').putImageData(OI,0,0);og.drawImage(cv,0,y0)}
+  const cv=mkcv(W2,Math.max(1,y1-y0));cv.getContext('2d').putImageData(OI,0,0);og.drawImage(cv,0,y0);yield}
 
 // the atlas as a labelled sheet: climate ci's (index or name) grounds (each the 16 masks across, a row a variant), then the steps'
 // shapes, lips and faces (earth, rock, sand, a fall), z times their size, each piece in its cell, a label at each row and over each

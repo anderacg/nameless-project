@@ -14,7 +14,17 @@ Kit.suite(({ok})=>{
   {const M=t.FRAME_TIME;F.reset();let n=0,sum=0,most=0;for(let i=0;i<10;i++)F.advance(.1,dt=>{n++;sum+=dt;most=Math.max(most,dt)},F.most(true));
    ok(F.most(true)===M.battle&&F.most(false)===M.catchup&&M.battle===M.step&&n===10&&most<=M.step+1e-9&&Math.abs(sum-.5)<1e-8,'in a battle a frame is one step: at 10 frames a second, '+n+' steps in 10 frames, the battle at '+Math.round(sum*100)+'% of its speed, never run twice in a frame');
    F.reset();n=0;sum=0;for(let i=0;i<30;i++)F.advance(1/30,dt=>{n++;sum+=dt},F.most(true));ok(n===30&&Math.abs(sum-1)<1e-8,'at 30 frames a second it loses no time: '+n+' steps, one second');F.reset();
-   ok(/FrameTime\.most\(/.test(String(t.loop))&&/advance\(dt,stepSimulation,most\)/.test(String(t.loop)),'the game\'s loop asks for it')}
+   ok(/FrameTime\.most\(/.test(String(t.loop))&&/advance\(dt,stepSimulation,most,FrameTime\.step\(/.test(String(t.loop)),'the game\'s loop asks for it')}
+  // (the map's frame: a slow frame's time in one longer step, not several of the usual (the owner, 2026-12-15: "Can you optimize the game,
+  //  what cause the lag?": at 10 frames a second the world's step, a third of the frame, ran twice); never more of the world's time
+  //  in a step than Travel fast's own takes, so at Travel fast the usual step)
+  {const M=t.FRAME_TIME,S=s=>F.step(true,s),run=(el,k,st)=>{F.reset();let n=0,sum=0,most=0;for(let i=0;i<k;i++)F.advance(el,dt=>{n++;sum+=dt;most=Math.max(most,dt)},F.most(false),st);F.reset();return {n,sum,most}};
+   ok(F.step(false)===M.step&&F.step(false,4)===M.step&&S(1)===M.map&&S(2)===M.map&&S(4)===M.map&&S(t.TRAVEL_FAST)===M.step&&M.map*4<=M.step*t.TRAVEL_FAST+1e-9,'the map\'s longest step: '+M.map+' s at 1x, 2x and 4x, the usual '+M.step+' s at Travel fast and off the map');
+   const a=run(.1,10,S(1)),b=run(1/30,30,S(1)),c=run(.2,5,S(1)),d=run(.1,10,S(t.TRAVEL_FAST));
+   ok(a.n===10&&Math.abs(a.sum-1)<1e-8&&a.most<=M.map+1e-9,'on the map at 10 frames a second a frame is one step, no time lost: '+a.n+' steps in 10 frames (were 20), '+a.sum.toFixed(2)+' s');
+   ok(b.n===30&&b.most<=M.step+1e-9&&Math.abs(b.sum-1)<1e-8,'at 30 frames a second it steps as before: '+b.n+' steps of '+(b.most*1000).toFixed(1)+' ms');
+   ok(c.n===10&&Math.abs(c.sum-1)<1e-8,'at 5 frames a second two steps a frame (were four)');
+   ok(d.n===20&&d.most<=M.step+1e-9&&Math.abs(d.sum-1)<1e-8,'at Travel fast as before: '+d.n+' steps of '+M.step+' s at 10 frames a second')}
   calls=0;F.advance(.2,()=>{calls++;return false});
   ok(calls===1&&F.pending===0,'an opened page or battle discards the remainder of the old mode’s catch-up');
   F.pending=.1;F.reset();ok(F.pending===0,'resuming a hidden tab resets outstanding time');
