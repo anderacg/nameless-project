@@ -201,7 +201,7 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
   const OV=new Uint8Array(w*HE);for(let y=0;y<HE;y++)for(let x=0;x<w;x++){const fo=(y*w+x)*4,go=((Y+y-y0)*ww+X+x-x0)*4;OV[y*w+x]=F[fo]!==G[go]||F[fo+1]!==G[go+1]||F[fo+2]!==G[go+2]?1:0}
   const OVF=T.over.feather,OA=new Float32Array(w*HE).fill(-1),ovIn=(x,y)=>{for(let q=1;q<OVF;q++){if(x-q<0||x+q>=w||y-q<0||y+q>=HE)break;if(!OV[y*w+x-q]||!OV[y*w+x+q]||!OV[(y-q)*w+x]||!OV[(y+q)*w+x])return q/OVF}return 1};
   const FB=[0,1,2].map(()=>new Float32Array(w*HE));if(OV.some(v=>v)){for(let k=0;k<w*HE;k++){FB[0][k]=F[k*4];FB[1][k]=F[k*4+1];FB[2][k]=F[k*4+2]}for(const B of FB)yield* taBlur(B,w,HE,T.over.blur,1)}
-  const ENc=[];{const E=WY.ends||[];for(let q=0;q<E.length;q+=2){const x=E[q],y=E[q+1];if(x>X-RDf&&x<X+w+RDf&&y>Y-RDf&&y<Y+HE+RDf)ENc.push(x,y)}}
+  const ENc=[];{const E=WY.ends||[];for(let q=0;q<E.length;q+=3){const x=E[q],y=E[q+1];if(x>X-RDf&&x<X+w+RDf&&y>Y-RDf&&y<Y+HE+RDf)ENc.push(x,y,E[q+2])}}
   // (the water's colours by depth: TileSet's stored bands (TILE_GROUND.water.band) between them; deeper than the last, to the deep's
   //  own (fr: the tundra's still water past its ice, its shallowest band the ice's))
   const WTX=[],WBD=TILE_GROUND.water.band,cl=[0,0,0];for(let ci=0;ci<4;ci++)for(let b=0;b<3;b++){WTX[ci*6+b]=TILES.get(ci,TG_WATER+b);WTX[ci*6+3+b]=TILES.get(ci,TG_RIVER+b)}
@@ -279,13 +279,13 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
          wandering along it, its edge ragged, its crown packed and its sides loose, the grass creeping in at its verge, the land
          through it by its climate and in patches; at a dead end narrowing, fading) */
       if(ds<RDR){const sg=DF.Q[fi],o6=sg*6,RA=WY.RA,hwR=RA[o6+4]*r,along=(WY.RL[sg]+DF.T[fi]*Math.hypot(RA[o6+2]-RA[o6],RA[o6+3]-RA[o6+1]))*r;
-        let fe=1;for(let q=0;q<ENc.length;q+=2){const ex=ax/r-ENc[q],ey=ay/r-ENc[q+1],d2=ex*ex+ey*ey;if(d2<RDf*RDf)fe=Math.min(fe,sstep(Math.sqrt(d2)/RDf))}
+        let fe=1;if(ENc.length){const t=DF.T[fi],cx=RA[o6]+(RA[o6+2]-RA[o6])*t,cy=RA[o6+1]+(RA[o6+3]-RA[o6+1])*t;for(let q=0;q<ENc.length;q+=3){const ex=cx-ENc[q],ey=cy-ENc[q+1],d2=ex*ex+ey*ey,F=ENc[q+2];if(d2<F*F)fe=Math.min(fe,sstep(Math.sqrt(d2)/F))}}
         const hv=hwR*(1+WV.road.vary*(wnoise2(along/(30*k2),.5,534)-.5)*2)*(.35+.65*fe),sd=ds+hwR;
         if(ds+hwR-hv-(wnoise2(ax/(13*k2),ay/(13*k2),533)-.5)*2*edgeF<0){
           const t=TILES.get(ci,gk&31),b=O[o+3]/255,lc=[O[o]*b+t[to]*(1-b),O[o+1]*b+t[to+1]*(1-b),O[o+2]*b+t[to+2]*(1-b)];
           let rc=tmix(wayRoad(roadSample,ax,ay,sd,hv,along,flatAt(ax/r,ay/r),lc,k2,WY.RM[sg],WY.RP[sg]),lc,BM.mix[ci]);if(!roadSample.paved&&wnoise2(ax/(9*k2),ay/(9*k2),538)>BM.patch[ci])rc=tmix(rc,lc,.75);
           if(under&&WY.RM[sg]<BB.paved){wcol(ci,true,BB.wade[1],to,false);rc=tmix(rc,cl,BB.wade[0])}
-          if(fe>=1||hs(ax,ay,539)<=fe*1.15){if(fe<1)rc=tmix(lc,rc,.35+.65*fe);O[o]=rc[0];O[o+1]=rc[1];O[o+2]=rc[2];O[o+3]=255}}}}}}
+          if(fe>=1||hs(ax,ay,539)<=fe*1.3-.12){if(fe<1)rc=tmix(lc,rc,.35+.65*fe);O[o]=rc[0];O[o+1]=rc[1];O[o+2]=rc[2];O[o+3]=255}}}}}}
     if(!(j&3))yield}
   if(lays){const c=mkcv(W2,HE2);c.getContext('2d').putImageData(OI,0,0);fg.drawImage(c,0,0)}
   yield;

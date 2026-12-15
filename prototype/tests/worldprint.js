@@ -1306,7 +1306,15 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //    follows the party where it is drawn, up by its land's lift, in 2D too) its view is framed that much higher. Not re-recorded
 //    then. Checked: the commit before it (4a6a8db1) gives 370e8fc1, that commit 7789e991; the bed on or off gives 7789e991.
 //  W1-W4, W7, W8, B2 and the generator's sums held. Checked: with ROAD_BED.on false, W5 5e65f802 as recorded)
-const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'be75240a',W4:'b974ebec',W5:'182202f4',W6:'7789e991',W7:'81888ecc',W8:'f704b64c',B2:'e22bf1cf'};
+// (re-recorded 2026-12-15, on purpose: a road's dead ends (the owner, 2026-12-15: "Can we make road end more blend and not look like
+//  circle?"): every road ended at its holding in a round knob; now a dead end narrows and fades into the land (gfx/worldways.js
+//  roadEnds: an end is a run's end with no road past it, not a count of the pieces at it; gfx/tileatlas.js atlasChunk: the fade by
+//  the road's own line; data/world.js WORLD_WAYS.road.fade 36 to 18). Drawing only. Its two values:
+//  - W5 182202f4 to 81421093: the painted world (the roads' last px at their ends);
+//  - W6 7789e991 to 65487f2b: the three views (road ends in them).
+//  W1-W4, W7, W8, B2 and the generator's sums held. Checked: with no end listed, the code before and this code alike give W5
+//  439e0431 and W6 7789e991 (the old rule found a few ends on this map, so not 182202f4): the ends are the whole change)
+const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'be75240a',W4:'b974ebec',W5:'81421093',W6:'65487f2b',W7:'81888ecc',W8:'f704b64c',B2:'e22bf1cf'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold

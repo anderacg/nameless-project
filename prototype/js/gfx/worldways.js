@@ -135,18 +135,30 @@ function waysOf(P){if(P.ways)return P.ways;
           if(wetT(mx,my)||near(mx,my,BB.apart))continue;const l=Math.sqrt(dx*dx+dy*dy)||1,a=SP[q],hb=SA[p+4]+(SA[p+5]-SA[p+4])*u,wl=riverSurf(LL[a],LL[a+1],u),rz=RZ[k*2]+(RZ[k*2+1]-RZ[k*2])*t;
           const b={c:null,small:true,mx,my,ux:dx/l,uy:dy/l,L:2*(hb+BB.span+WORLD_WAYS.bridge.abut),hw:(RW[RK[k]]-1)*WAY_LP,dk:Math.max(rz,wl+BB.clear),stone:true,hb};
           (RK[k]===0||hb<BB.ford?FO:BRG).push(b)}}}}
-  // Only cap exposed ends of the road.
-  const EN=[];{const deg=new Map(),kk=(x,y)=>Math.round(x*2)+','+Math.round(y*2);for(let k=0;k<nR;k++){const o=k*6;for(const e of [0,2]){const q=kk(RA[o+e],RA[o+e+1]);deg.set(q,(deg.get(q)||0)+1)}}
-    // A T-junction also counts as connected when the endpoint meets the middle of a segment.
-    const cs=32,SG=new Map(),gk=(x,y)=>Math.floor(x/cs)*65536+Math.floor(y/cs);for(let k=0;k<nR;k++){const o=k*6;for(let gx=Math.floor(Math.min(RA[o],RA[o+2])/cs);gx<=Math.floor(Math.max(RA[o],RA[o+2])/cs);gx++)for(let gy=Math.floor(Math.min(RA[o+1],RA[o+3])/cs);gy<=Math.floor(Math.max(RA[o+1],RA[o+3])/cs);gy++){const q=gx*65536+gy;let L=SG.get(q);if(!L)SG.set(q,L=[]);L.push(k)}}
-    const run=new Int32Array(nR);for(let k=0;k<nR;k++)run[k]=k&&RL[k]>0?run[k-1]:k;
-    const meets=(k,x,y)=>{for(let gx=Math.floor((x-8)/cs);gx<=Math.floor((x+8)/cs);gx++)for(let gy=Math.floor((y-8)/cs);gy<=Math.floor((y+8)/cs);gy++)for(const j of SG.get(gx*65536+gy)||[]){if(run[j]===run[k])continue;
-      const o=j*6,ax=RA[o],ay=RA[o+1],dx=RA[o+2]-ax,dy=RA[o+3]-ay,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l2));if(Math.hypot(x-ax-dx*t,y-ay-dy*t)<RA[o+4])return true}return false};
-    for(let k=0;k<nR;k++){const o=k*6;for(const e of [0,2]){const x=RA[o+e],y=RA[o+e+1];if(deg.get(kk(x,y))!==1)continue;const R=WORLD_WAYS.bridge.reach+10;if(BRG.some(b=>{const dx=x-b.mx,dy=y-b.my;return dx*dx+dy*dy<(b.L/2+R)*(b.L/2+R)}))continue;if(meets(k,x,y))continue;EN.push(x,y)}}}
-
   const {BA,BZ}=roadBed(RA,BRG);
-  return P.ways={bridges:BRG,fords:FO,ends:Float32Array.from(EN),RZ,RB,BA,BZ,land,X:Float32Array.from(X),Y:Float32Array.from(Y),HW:Float32Array.from(HW),LV:Float32Array.from(LL),DP:Float32Array.from(DP),SP:Int32Array.from(SP),SA:Float32Array.from(SA),RA,RK,RL,RM,RP,mouth}}
+  return P.ways={bridges:BRG,fords:FO,ends:roadEnds(RA,RL,BRG),RZ,RB,BA,BZ,land,X:Float32Array.from(X),Y:Float32Array.from(Y),HW:Float32Array.from(HW),LV:Float32Array.from(LL),DP:Float32Array.from(DP),SP:Int32Array.from(SP),SA:Float32Array.from(SA),RA,RK,RL,RM,RP,mouth}}
 
+/* a road's dead ends, where it narrows and fades into the land (the owner, 2026-12-15: "make road end more blend and not look like
+   circle": every road ended at its holding in a round knob; the fade was there, but an end was known by counting the pieces at it,
+   and ways are shared and doubled, so one end in a world was found). A run's end (RL: how far along its run a piece starts) with no
+   road past it: a fan of places just beyond its width all off every road; none at a bridge (BR). Each once: x, y and how far from
+   it the road fades, WORLD_WAYS.road.fade at most, less where another road comes to its side sooner, so a short spur fades and
+   the road it leaves does not */
+function roadEnds(RA,RL,BR){const nR=RA.length/6,EN=[],cs=32,SG=new Map(),FD=WORLD_WAYS.road.fade,rad=Math.PI/180;
+  for(let k=0;k<nR;k++){const o=k*6;for(let gx=Math.floor(Math.min(RA[o],RA[o+2])/cs);gx<=Math.floor(Math.max(RA[o],RA[o+2])/cs);gx++)for(let gy=Math.floor(Math.min(RA[o+1],RA[o+3])/cs);gy<=Math.floor(Math.max(RA[o+1],RA[o+3])/cs);gy++){const q=gx*65536+gy;let L=SG.get(q);if(!L)SG.set(q,L=[]);L.push(k)}}
+  const on=(x,y)=>{for(let gx=Math.floor((x-8)/cs);gx<=Math.floor((x+8)/cs);gx++)for(let gy=Math.floor((y-8)/cs);gy<=Math.floor((y+8)/cs);gy++)for(const j of SG.get(gx*65536+gy)||[]){
+    const o=j*6,ax=RA[o],ay=RA[o+1],dx=RA[o+2]-ax,dy=RA[o+3]-ay,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l2));if(Math.hypot(x-ax-dx*t,y-ay-dy*t)<RA[o+4])return true}return false};
+  for(let a=0,b;a<nR;a=b+1){b=a;while(b+1<nR&&RL[b+1]>0)b++;
+    for(const e of [0,1]){const k=e?b:a,o=k*6,x=RA[o+(e?2:0)],y=RA[o+(e?3:1)],hw=RA[o+4],st=e?-1:1,far=j=>[RA[j*6+(e?0:2)],RA[j*6+(e?1:3)]];
+      if(EN.some((v,q)=>q%3===0&&Math.abs(v-x)<1&&Math.abs(EN[q+1]-y)<1))continue;
+      let j=k,p=far(j);while(Math.hypot(p[0]-x,p[1]-y)<6&&j+st>=a&&j+st<=b){j+=st;p=far(j)}
+      const l=Math.hypot(x-p[0],y-p[1]);if(l<.5)continue;const ux=(x-p[0])/l,uy=(y-p[1])/l;let open=true;
+      for(let t=-80;t<=80&&open;t+=20){const c=Math.cos(t*rad),sn=Math.sin(t*rad);open=!on(x+(ux*c-uy*sn)*(hw+1),y+(uy*c+ux*sn)*(hw+1))}
+      if(!open)continue;const R=WORLD_WAYS.bridge.reach+10;if((BR||[]).some(q=>{const dx=x-q.mx,dy=y-q.my;return dx*dx+dy*dy<(q.L/2+R)*(q.L/2+R)}))continue;
+      let free=0,px=x,py=y,last=-9;for(j=k;j>=a&&j<=b&&free<FD;j+=st){const [qx,qy]=far(j),d=Math.hypot(qx-px,qy-py);if(d>0&&free-last>=1.5){last=free;const nx=-(qy-py)/d*(hw+1.5),ny=(qx-px)/d*(hw+1.5);if(on(px+nx,py+ny)||on(px-nx,py-ny))break}
+        free+=d;px=qx;py=qy}
+      EN.push(x,y,Math.max(2,Math.min(FD,free)))}}
+  return Float32Array.from(EN)}
 /* the roads' bed (ROAD_BED; doc/ROADS_DESIGN.md R1): the height (game px) each road is built at along its line, from the land's as
    the atlas paints it (AH: tileatlas.js atlasHeight, its steps). The pieces' ends at one place are one joint, so roads sharing a way
    share its bed. Each joint's height the middle of two envelopes of the land's under the joints (the lowest line over them and the

@@ -171,7 +171,8 @@ const WORLD_FLORA={step:9,
    road grade: levels a game px it climbs at most (the lab's 1 in 34 lab px), its shoulders cut or banked to it.
    Its look by the land it runs through (biome, the climates' order: grass, frost, desert, swamp; the owner: "make it blend more
    naturally with biomes"): mix of the ground's colour in it, and the ground over it in patches where its noise passes patch (snow,
-   sand drifts, mud); at a dead end it narrows and fades into the land over fade game px.
+   sand drifts, mud); at a dead end (worldways.js roadEnds) it narrows and fades into the land over fade game px (18; it was 36,
+   never seen: the road stopped short of its holding's yard).
    bridge: its deck at its higher bank's level (the owner, 2026-12-01: "the bridge require same level land to be no stair"; worldways.js
    bridgeDeck: it stood 1.4 levels over its water, over both banks), the road ramped up to it within ramp game px of each end; along its road's line
    across the water as drawn (not its tiles': a river's band is narrower than they), over game px onto each bank, least px long at least, none where less than dry px of water is drawn under it; over open space (water, or more than open px under its beams) a pile every pile px
@@ -193,7 +194,7 @@ const WORLD_FLORA={step:9,
 const WORLD_WAYS={river:{step:1,spring:2.4,simp:.45,meanderL:110,meanderBig:18,hw:[0,10,22,38],brook:[2.6,4.8],bank:8,depth:[.36,.5,1,1.5],ford:.25,fordBar:{band:3,warp:3,blend:.42,gravel:.42,riffle:.6,stone:.2,cell:5},meander:6,mouth:1.6,tarn:{lv:3,w:3.2},
   flow:{lane:1.5,gate:22,on:.55,speed:10,period:30,len:7,edge:.7,smooth:2.5,stride:5,
     wide:{hw:[1.5,9],edge:[.55,.88],on:[.62,.52],len:[5,11],mid:.45,speed:[1.3,.8],per:3.2},ink:[.5,.3,.16]}},
-  road:{hw:[13,13],sh:22,vary:.18,bend:3,grade:.06,fade:36,biome:{mix:[.1,.3,.35,.22],patch:[.72,.56,.58,.6]},track:.42,wander:1.3,gravel:.07,puddle:.74,edge:3,wall:5,
+  road:{hw:[13,13],sh:22,vary:.18,bend:3,grade:.06,fade:18,biome:{mix:[.1,.3,.35,.22],patch:[.72,.56,.58,.6]},track:.42,wander:1.3,gravel:.07,puddle:.74,edge:3,wall:5,
     pave:{sett:[4,3],kerb:2,mortar:.8,vary:.16,gone:.03,grit:.42}},
   bridge:{ramp:28,over:4,least:14,dry:3,abut:4,open:3,brook:{span:3,clear:.6,apart:24,ford:1.6,paved:2,wade:[.42,.3],mouth:[2,.62]},pile:12,arch:26,rail:5,post:8,shade:3,shadow:96,
     flag:{w:6,h:4,mortar:.86,kerb:2,vary:.14},cut:{out:5,half:3,end:10},reach:28,diag:.45,walk:2,cast:[.55,.3],fill:0,stair:{rise:2,tread:3,shade:[1,.92],nose:1.12,riser:.7,run:24,cart:.55,kerb:.8,slope:.95}}};

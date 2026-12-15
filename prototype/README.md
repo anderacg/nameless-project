@@ -949,6 +949,13 @@ hero's: it is kept in her `P.sp`, on her scale (`maxSP`; when that grows, by a l
   and where a figure stands agree; the walkers' rules (`ledgeBits`, `atlasHeight`) read the land as before. A bridge's lower bank
   would be banked up to its deck the same way, in place of its steps; no bridge of the show world has uneven banks, so that part
   shows only in the suite. Tests: `tests/roadbed.js`.
+- **Road ends** (`roadEnds` in `gfx/worldways.js`; `WORLD_WAYS.road.fade` in `data/world.js`; drawn in `gfx/tileatlas.js`
+  `atlasChunk`; the owner, 2026-12-15: "Can we make road end more blend and not look like circle?"). Every road ended at its
+  holding in a round knob. The dead end's fade was already in the painter, but an end was known by counting the pieces at it,
+  and ways are shared and doubled, so almost none was found. Now an end is a run's end with no road past it (a fan of places
+  just beyond its width, all off every road), each once, none at a junction or a bridge (`P.ways.ends`: x, y, how far it fades).
+  Over its last `fade` (18) px the road narrows and thins out into the land; a short spur fades within its own length, so the
+  road it leaves keeps its width. Drawing only: speeds and routes read the road as before. Tests: `tests/roadends.js`.
 - **Road materials** (`ROAD_MATS` in `world/roadband.js`; the owner, 2026-12-13: "the more good material road the more speed
   bonus ... most big holding gonna have a better road like stones"): worst to best, an estate's worn track 1.05, a dirt track 1.1,
   a gravel great road 1.2, a stone road 1.3. Every way but an estate's is stone within `pave` tiles of a city (24), a town (14) or

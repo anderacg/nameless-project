@@ -80,6 +80,8 @@ The plan as first written:
 - **How it is painted:** a cut bank as a short earth face on the high side (as a terrace's face is painted), a fill slope as grass, a dark line for the ditch at the foot of a cut.
 - **In 3D:** the ground's grid is 4 px (`WORLD3D.step`), a road about three cells wide. To be seen in a picture before it is kept: whether a bed that narrow reads, or the grid needs to be finer along roads.
 
+**Road ends, built 2026-12-15** (the owner: "Can we make road end more blend and not look like circle?"; `roadEnds` in `gfx/worldways.js`, `WORLD_WAYS.road.fade`; suite `roadends`). Every road ended at its holding in a round knob. A dead end now narrows and thins out into the land over its last 18 px; a short spur fades within its own length. Not done: where a short link road loops back onto the road beside a holding, a small bump stays on that road's edge (it is the road's route, from the generator, not an end).
+
 ### R2. The road by its rank
 
 | Rank | Width | Surface | Edges |
@@ -160,7 +162,7 @@ Each stage is its own batch: built, tested, pictured, pushed.
 | **3** | R3 what stands by a road; §5 fords | W5, W6 |
 | **4** | R4 the route, bridges at any angle | All of them (W1–W8, the layer sums), and the bridge suites' fixtures. A world kept on a device keeps its old roads. |
 
-Suites to run with each: `roadbed`, `bridgelevel`, `bridgeplace`, `bridgeroads`, `bridges`, `crossingwalk`, `roadband`, `straightways`, `atlasledges`, `tileatlas`, `world3d`, `structure`.
+Suites to run with each: `roadbed`, `roadends`, `bridgelevel`, `bridgeplace`, `bridgeroads`, `bridges`, `crossingwalk`, `roadband`, `straightways`, `atlasledges`, `tileatlas`, `world3d`, `structure`.
 
 ## 7. Choices for the owner
 
