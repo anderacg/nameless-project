@@ -184,6 +184,8 @@ function modelPoint(m,px,py,r=3){const off=modelOffset(m),I=m.px,N=m.cell;if(!of
     const f=I.F[I.fi[Y*N+X]];if(!f||!f.P||f.P.length<3)continue;const [p,q,s]=f.P,u=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],v=[s[0]-p[0],s[1]-p[1],s[2]-p[2]],n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],dn=n[1]+n[2];
     if(Math.abs(dn)<1e-6)continue;const up=(n[1]*(p[1]-b)+n[2]*p[2]-n[0]*(a-p[0]))/dn;return[a,up+b,Math.max(0,up)]}
   return[a,b,0]}
+// (the same for a picture s model px a px, from its picture's corner: [east, up, south] px of the picture)
+function modelSpot(m,px,py,s){const Q=modelPoint(m,px*s,py*s,3*s),[ex,ey]=modelOffset(m),D=PX.MODEL_CAMERA.depth,N=m.cell;return[(ex+Q[0])/s,Q[2]/s,(N-(N-ey)/D+Q[1]/D)/s]}
 /* What stands on the map with a model of its own, off the holdings' lots (the owner, 2026-12-15: "Make sites into 3d"): a site's
    picture (a camp, a hideout and its places, a lair's mouth, a cave, ruins, a tomb, a shrine: gfx/structures.js siteCanvas, its
    maker kept on it, mk) and a camp's tents and pieces (gfx/campart.js CampArt), each laid as its model's faces where the map draws
@@ -209,7 +211,7 @@ class Stood3D{
   // (where picture px (px, py) of cv stands by its model, from its picture's corner: [east, up, south] px of the picture; null
   //  until its model is made)
   spot(cv,px,py){const p=this.protos.get(cv);if(!p)return null;const key=px+','+py;let q=p.spots.get(key);
-    if(!q){const Q=modelPoint(p.m,px*p.s,py*p.s,3*p.s),[ex,ey]=modelOffset(p.m),D=PX.MODEL_CAMERA.depth,N=p.m.cell;q=[(ex+Q[0])/p.s,Q[2]/p.s,(N-(N-ey)/D+Q[1]/D)/p.s];p.spots.set(key,q)}return q}
+    if(!q){q=modelSpot(p.m,px,py,p.s);p.spots.set(key,q)}return q}
   end(){const K=WORLD3D.stood.keep;this.list=this.list.filter(o=>{if(o.t===this.tick)return true;o.mesh.visible=false;if(this.tick-o.t<K)return true;this.V.scene.remove(o.mesh);if(--o.p.n<=0)this.free(o.cv);return false})}
   free(cv){const p=this.protos.get(cv);if(!p)return;p.geo.dispose();p.mat.map?.dispose();p.mat.emissiveMap?.dispose();p.mat.dispose();p.dim?.dispose();this.protos.delete(cv)}
   night(a){for(const p of this.protos.values())if(p.mat.emissiveMap)p.mat.emissiveIntensity=a*WORLD3D.light.glow}
@@ -228,6 +230,10 @@ class Lots3D{
   has(l){const o=this.lots.get(l);return !!(o&&o.mesh&&o.mesh.visible)}
   drop(l){const o=this.lots.get(l);if(o&&o.mesh){this.V.scene.remove(o.mesh);dropMesh(o.mesh)}this.lots.delete(l)}
   make(t,l,key){const N=l.n*TILE,[bx,by,bn]=lotDrawBox(l,l.x*TILE,(l.y+l.n)*TILE,N);let m;try{m=lotModel(t,l,2)}catch(e){return null}
-    const mesh=modelMesh(this.V,m,bx,by,bn);if(!mesh)return null;this.V.scene.add(mesh);return{key,mesh}}
+    const mesh=modelMesh(this.V,m,bx,by,bn);if(!mesh)return null;this.V.scene.add(mesh);return{key,mesh,m,bx,by,bn,spots:new Map()}}
+  // (where px (px, py) of its building's picture, n px wide, stands by its model: [x, y, up], the map px under it and its height
+  //  over that ground; null while its building is not laid. For its flag, on its roof's top: gfx/structures.js holdingEnts)
+  spot(l,px,py,n){const o=this.lots.get(l);if(!o||!o.mesh||!o.mesh.visible)return null;const key=px+','+py+','+n;let q=o.spots.get(key);
+    if(!q){const k=o.bn/n,Q=modelSpot(o.m,px,py,o.m.cell/n);q=[o.bx+Q[0]*k,o.by+Q[2]*k,Q[1]*k];o.spots.set(key,q)}return q}
   night(a){for(const o of this.lots.values())glowAt(o.mesh,a)}
 }

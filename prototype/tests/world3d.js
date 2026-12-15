@@ -10,7 +10,8 @@
 // kept off its picture, nothing standing on land never seen: Known3D; the flat sheet's life uploaded only round your sight); a walked town's steps as
 // they stand (Steps3D: the stair up a wall a solid you climb tread by tread, a flight where a street climbs a bank); the edge of what
 // is drawn the fog's dark, the minimap's colours under land not painted yet (View3D.dark, Under3D); no line round what stands in a
-// field (thingPic); the map's marks one about its foot, the screen's edge and a tap by the turned view (layAt, wuiSeen, pickAt's aim).
+// field (thingPic); the map's marks one about its foot, the screen's edge and a tap by the turned view (layAt, wuiSeen, pickAt's aim); a hall's flag
+// on its model's roof, once (Lots3D spot).
 Kit.suite(({ok,info})=>{const t=T,P=t.P;
  Kit.begin('soldier',1);Kit.clear();Kit.world();
  const W=t.World3D;
@@ -41,6 +42,20 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
  ok(F.length&&good===Math.min(40,F.length),'a building\'s faces coloured as painted: '+good+' of '+Math.min(40,F.length)+' ('+lot.k+')');
  const ents=[],cam={x:(lot.x+lot.n/2)*t.TILE-t.VW/2,y:(lot.y+lot.n/2)*t.TILE-t.VH/2};P.x=town.x;P.y=town.y;t.holdingEnts(town,ents,cam,600);
  ok(ents.some(e=>e.lot===lot&&e.town===town),'its entry on the map\'s list names its lot and holding');
+ // a holding's flag (the owner, 2026-12-15: "Can you fix flags like this? It seems weird not correct scale"): in the 3D view an entry of
+ // its own on its model's roof (Lots3D spot), none on its building's card, none a second time over the figures (WorldFlags)
+ {const tw=t.TOWNS.find(z=>z.lots&&z.lots.some(l=>l.k==='centre'&&l.st==='built'&&t.lotSprite(z,l).flag)),c=tw&&tw.lots.find(l=>l.k==='centre');
+  if(!tw)info('no built hall with a flag');else{const s=t.lotSprite(tw,c),W3=t.World3D,sv={live:W3.live,lots:W3.lots,x:P.x,y:P.y},WF=t.WorldFlags,N=c.n*t.TILE,[bx,by,bn,k]=t.lotDrawBox(c,c.x*t.TILE,(c.y+c.n)*t.TILE,N);
+   const cam2={x:Math.round((c.x+c.n/2)*t.TILE-t.VW/2),y:Math.round((c.y+c.n/2)*t.TILE-t.VH/2)},flags=e=>{WF.begin(cam2);try{e.f()}finally{WF.collect=false}return WF.list.slice()};
+   try{P.x=tw.x;P.y=tw.y;t.reveal();let E=[];t.holdingEnts(tw,E,cam2,600);const e2=E.find(e=>e.lot===c),n2=E.length,f2=flags(e2);
+    ok(f2.length===1&&Math.abs(f2[0].x+1-(bx+s.flag[0]*k))<=1,'a hall\'s flag in 2D: drawn by its building\'s entry, at its picture\'s mark');
+    W3.live=()=>true;W3.lots={spot:(l,px,py,n)=>l===c&&px===s.flag[0]&&py===s.flag[1]&&n===s.width?[1000,2000,30]:null};E=[];t.holdingEnts(tw,E,cam2,600);
+    const e3=E.find(e=>e.lot===c),fe=E.find(e=>!e.lot&&e.x===1000&&e.y===2000),f3=fe?flags(fe):[];
+    ok(E.length===n2+1&&fe&&fe.lx===e3.x&&fe.ly===e3.y&&!flags(e3).length,'in the 3D view, its building laid: its flag an entry of its own on its hall\'s ground, none drawn by its building\'s');
+    ok(f3.length===1&&f3[0].x===1000-1&&f3[0].y===2000-30-(t.FLAG_POLE+1),'drawn with its pole\'s foot at its roof\'s point: 30 px over the ground under it');
+    W3.lots={spot:()=>null};E=[];t.holdingEnts(tw,E,cam2,600);ok(E.length===n2&&flags(E.find(e=>e.lot===c)).length===1,'its building not laid yet: its flag with its picture, as in 2D')}
+   finally{W3.live=sv.live;W3.lots=sv.lots;P.x=sv.x;P.y=sv.y}
+  }}
  // what drawBattle draws over a fight (and the walked town's names and night) put down where its points are: a call moved by its point's
  // move (World3D lay, unlay: the canvas given back)
  {const sc=document.createElement('canvas');sc.width=sc.height=40;const sg=sc.getContext('2d'),c0=t.ctx0;window.__w3d=sg;window.eval('ctx=window.__w3d');
@@ -535,6 +550,12 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     try{for(let i=0;i<4;i++){S.begin();S.put(cv,400,300,1,12);S.end()}ok(S.list.length===1&&SV.scene.children.length===1&&!S.protos.has(other)&&S.protos.has(cv),'long unput: its model dropped, its mesh freed')}
     finally{t.WORLD3D.stood.keep=keep}
     S.free(cv);
+    // (a hall's flag: where its model has its picture's mark: over the mark's own column, inside its lot, as high as its roof's top)
+    {const tw=t.TOWNS.find(z=>z.lots&&z.lots.some(l=>l.k==='centre'&&l.st==='built'&&t.lotSprite(z,l).flag)),c=tw&&tw.lots.find(l=>l.k==='centre'),L=new t.Lots3D({tex:()=>null,veiled:x=>x,scene:new T3.Scene()}),o=tw&&L.make(tw,c,'k');
+     if(!o)info('no hall with a flag and a model');else{L.lots.set(c,o);const s=t.lotSprite(tw,c),[bx,by,bn,k]=t.lotDrawBox(c,c.x*t.TILE,(c.y+c.n)*t.TILE,c.n*t.TILE);
+      const q=L.spot(c,s.flag[0],s.flag[1],s.width),Q=t.modelPoint(o.m,s.flag[0]*o.m.cell/s.width,s.flag[1]*o.m.cell/s.width,3*o.m.cell/s.width);
+      ok(q&&Math.abs(q[0]-(bx+s.flag[0]*k))<=1.5&&q[1]>by&&q[1]<=by+bn+2&&q[2]>6&&Math.abs(q[2]-Q[2]*bn/o.m.cell)<1e-6,'a hall\'s flag by its model: over its mark\'s column, in its lot, '+(q?q[2].toFixed(1):'?')+' px up');
+      o.mesh.visible=false;ok(L.spot(c,s.flag[0],s.flag[1],s.width)===null,'none while its building is hidden');L.drop(c)}}
     const W3=t.World3D;ok(W3.model(cv,0,0)===false&&W3.yard(cv,0,0,8,8)===false&&!W3.laid(cv,400,300,1),'off the 3D view\'s own drawing: no model, no yard laid');
     // (its entries: one in 2D; its fire and its flag entries of their own once its model stands, none of a cleared one)
     {const ents=[],cam={x:0,y:0},laid=W3.laid,st=W3.stood,n=(cv.fire?1:0)+(cv.flag?1:0);let cl=false;

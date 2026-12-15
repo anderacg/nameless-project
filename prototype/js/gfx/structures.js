@@ -308,19 +308,23 @@ const DRESS_ART={
 function lotEnts(ents,cam,V){for(const t of TOWNS)t.draw(ents,cam,V)}
 // one holding's buildings; the centre flies the owner's flag and carries the name
 function holdingEnts(t,ents,cam,V){
-  if(!t.lots||Math.hypot(t.x-P.x,t.y-P.y)>V+340)return;const now=facCol(t),live0=inSight(t.x,t.y);if(live0)t._memCol=now;const col=live0?now:t._memCol||now;
+  if(!t.lots||Math.hypot(t.x-P.x,t.y-P.y)>V+340)return;const now=facCol(t),live0=inSight(t.x,t.y),W3=typeof World3D!=='undefined'&&World3D.live()&&World3D.lots||null;if(live0)t._memCol=now;const col=live0?now:t._memCol||now;
     for(const l of t.lots){const N=l.n*TILE,X=Math.round(l.x*TILE-cam.x),Y=Math.round((l.y+l.n)*TILE-cam.y);if(X>VW||X+N<0||Y-N>VH+20||Y<-12)continue;const [bx,by,bn,k]=lotDrawBox(l,X,Y,N);
       // (its shadow, in the shadow pass: where its building is drawn, as you last saw it outside your sight; none while it is going up)
       const live=inSight((l.x+l.n/2)*TILE,(l.y+l.n/2)*TILE),sm=live?l.st!=='building'&&lotSprite(t,l):(seenTile(l.x,l.y)||seenTile(l.x+l.n-1,l.y+l.n-1))&&(l._mem||lotSprite(t,l));
-      ents.push({x:(l.x+l.n/2)*TILE,y:(l.y+l.n)*TILE-1,lot:l,town:t,sh:sm&&sm.sh?[scaledPic(sm.sh,k),bx,by]:null,f:()=>{
+      // (its flag in the 3D view, its building laid there: on its model's roof, an entry of its own (buildings3d.js Lots3D spot; the
+      //  owner, 2026-12-15: "Can you fix flags like this? It seems weird not correct scale": it stood on a card at its building's front)
+      const ex=(l.x+l.n/2)*TILE,ey=(l.y+l.n)*TILE-1,fl=l.k==='centre'&&sm&&sm.flag&&(live?l.st:l._memSt||l.st)!=='ruined',q3=fl&&W3?W3.spot(l,sm.flag[0],sm.flag[1],sm.width):null;
+      if(q3)ents.push({x:q3[0],y:q3[1],lx:ex,ly:ey,f:()=>drawFlag(holdingFlag(t,col),q3[0]-cam.x,q3[1]-cam.y-q3[2],t.seed)});
+      ents.push({x:ex,y:ey,lot:l,town:t,sh:sm&&sm.sh?[scaledPic(sm.sh,k),bx,by]:null,f:()=>{
         // outside your sight: the building as you last saw it (fog.js), or nothing if you never saw its ground
-        if(!live){if(!seenTile(l.x,l.y)&&!seenTile(l.x+l.n-1,l.y+l.n-1))return;const m=l._mem||lotSprite(t,l);drawLot(t,l,m,bx,by,bn);depthPic(scaledPic(m,k),bx,by);drawRotors(m,bx,by,l.seed,true,k);if(l.k==='centre'&&(l._memSt||l.st)!=='ruined'){if(m.flag)drawFlag(holdingFlag(t,col),bx+m.flag[0]*k,by+m.flag[1]*k,t.seed);holdingPlaque(t,cam,by+Math.min(0,m.flag?m.flag[1]*k:0),false)}return}
+        if(!live){if(!seenTile(l.x,l.y)&&!seenTile(l.x+l.n-1,l.y+l.n-1))return;const m=l._mem||lotSprite(t,l);drawLot(t,l,m,bx,by,bn);depthPic(scaledPic(m,k),bx,by);drawRotors(m,bx,by,l.seed,true,k);if(l.k==='centre'&&(l._memSt||l.st)!=='ruined'){if(m.flag&&!q3)drawFlag(holdingFlag(t,col),bx+m.flag[0]*k,by+m.flag[1]*k,t.seed);holdingPlaque(t,cam,by+Math.min(0,m.flag?m.flag[1]*k:0),false)}return}
         const s=lotSprite(t,l),w=t.work&&(t.work.lot?t.work.lot===l.id:t.work.k===l.k||(t.work.k==='wall'||t.work.k==='lines')&&l.k==='centre'),p=w?workProg(t):0;l._mem=s;l._memSt=l.st;
         if(l.st==='building')drawSite(s,bx,Y,bn,p,false,l.seed,t.races?.[0]);else{drawLot(t,l,s,bx,by,bn);depthPic(scaledPic(s,k),bx,by);drawRotors(s,bx,by,l.seed,false,k);if(w&&l.st==='built')drawSite(s,bx,Y,bn,p,true,l.seed,t.races?.[0])}
         hearthFire(t,l,s,bx,by,bn);// (its forge's fire burning: hearths.js)
         nightLot(t,l,s,bx,by,bn);// (its windows, lantern and braziers at night: nightlights.js)
         if(ESTATES[l.k]&&sabotaged(t,l.k))smokePuffs(X+N/2,Y-N*.6);
-        if(l.k==='centre'&&l.st!=='ruined'){if(s.flag)drawFlag(holdingFlag(t,col),bx+s.flag[0]*k,by+s.flag[1]*k,t.seed);holdingLabel(t,cam,bx,Y,bn,s.flag?s.flag[1]*k:0)}}});// (no estate's name under it near you: no words on the map's places, the owner, 2026-11-08; its tip names it)
+        if(l.k==='centre'&&l.st!=='ruined'){if(s.flag&&!q3)drawFlag(holdingFlag(t,col),bx+s.flag[0]*k,by+s.flag[1]*k,t.seed);holdingLabel(t,cam,bx,Y,bn,s.flag?s.flag[1]*k:0)}}});// (no estate's name under it near you: no words on the map's places, the owner, 2026-11-08; its tip names it)
       if(l.k==='port'&&l.st==='built')for(const o of estateBoats(t,bldLv(t,'port')))ents.push({x:o.x,y:o.y,f:()=>drawMoored(o,cam)});
       if(l.k==='pasture'&&l.st==='built'&&live)penEnts(t,PEN_ENTS,cam)}// (its herd, inside its fence: critters.js; with those who move, PEN_ENTS)
   TownWall.ents(t,ents,cam);// (its ring of walls: world/townwalls.js)

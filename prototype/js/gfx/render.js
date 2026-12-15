@@ -461,8 +461,13 @@ class WorldFrame{
     if(P.raid&&!B?.world)ents.push({x:P.x,y:P.y-1,f:()=>{subT(P);txt('Raiding '+Math.round(P.raid.t/RAID_TIME*100)+'%',Math.round(P.x-cam.x),Math.round(P.y-20-cam.y),'#ff9a90','center')}});
     // (the siege camp: one of SIEGE_CAMP.looks by the holding besieged, of the ground's climate, at the lab's scale (gfx/campart.js
     // CampArt.put: its model a fine px a px, at its own size) on its trampled yard, its fire lit and your banner planted)
-    if(P.siege&&!B?.world)ents.push({x:P.x,y:P.y-1,st:true,f:()=>{subT(P);const S=SIEGE_CAMP,t=townBy(P.siege.town),s=campSprite(S.seed+((t&&t.seed)|0)%S.looks,'camp',climAt(P.x,P.y)),X=Math.round(P.x-S.dx-s.ax-cam.x),Y=Math.round(P.y+S.dy-s.ay-cam.y),f=CampArt.fine(s);
-      if(!(typeof World3D!=='undefined'&&World3D.yard(f.gr||s.gr,X,Y,s.width,s.height)))ctx.drawImage(f.gr||s.gr,X,Y,s.width,s.height);CampArt.put(s,X,Y);drawFire(X+s.fire[0],Y+s.fire[1],(t&&t.seed)|0);drawPoleBanner(P.banner(),X+s.flag[0],Y+s.flag[1],0);txt('Siege day '+P.siege.days,Math.round(P.x-cam.x),Math.round(P.y-18-cam.y),'#e8b94a','center')}});
+    // (in the 3D view its fire and your banner entries of their own, each on its own foot: on the camp's card they stood as high over
+    // the hero's ground as their feet are north of him, and left their places as the view turned)
+    if(P.siege&&!B?.world){const W3=typeof World3D!=='undefined'&&World3D.live(),S=SIEGE_CAMP,t=townBy(P.siege.town),pic=()=>campSprite(S.seed+((t&&t.seed)|0)%S.looks,'camp',climAt(P.x,P.y));
+     if(W3){const s=pic(),x0=P.x-S.dx-s.ax,y0=P.y+S.dy-s.ay;
+      for(const [m,draw] of [[s.fire,(X,Y)=>drawFire(X,Y,(t&&t.seed)|0)],[s.flag,(X,Y)=>drawPoleBanner(P.banner(),X,Y,0)]])if(m){const fx=x0+m[0],fy=y0+m[1];ents.push({x:fx,y:fy,f:()=>draw(Math.round(fx-cam.x),Math.round(fy-cam.y))})}}
+     ents.push({x:P.x,y:P.y-1,st:true,f:()=>{subT(P);const s=pic(),X=Math.round(P.x-S.dx-s.ax-cam.x),Y=Math.round(P.y+S.dy-s.ay-cam.y),f=CampArt.fine(s);
+      if(!(typeof World3D!=='undefined'&&World3D.yard(f.gr||s.gr,X,Y,s.width,s.height)))ctx.drawImage(f.gr||s.gr,X,Y,s.width,s.height);CampArt.put(s,X,Y);if(!W3){drawFire(X+s.fire[0],Y+s.fire[1],(t&&t.seed)|0);drawPoleBanner(P.banner(),X+s.flag[0],Y+s.flag[1],0)}txt('Siege day '+P.siege.days,Math.round(P.x-cam.x),Math.round(P.y-18-cam.y),'#e8b94a','center')}})}
     if(P.camp&&!B?.world){if(WORLD_BATTLE.on)marchCircle(ents,P,cam);bandCampEnts(ents,cam);}
     if(P.stay&&P.stay.camp&&!B?.world)stayCampEnts(ents,cam);
     CampWake.draw(ents,cam);// (the camp a battle caught you in, on the field while it lasts: world/campsite.js)// (your army camped by the gate while you stay: world/stay.js STAY_CAMP)// (your camp's tents, fire and banner in your place, by their feet among the trees as everyone is: world/supply.js)
