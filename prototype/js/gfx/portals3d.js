@@ -160,10 +160,14 @@ class Portal3D{
     }
     this.box(left,span+3,a,b,0,H,mat);
     if(across){
-      const [w,h,gap,jag=0]=d.crown;
+      const [w,h,gap,jag=0]=d.crown,length=span+6,count=Math.max(1,Math.floor((length+gap)/(w+gap)));
+      const start=(span-count*w-(count-1)*gap)/2;
       for(const f of [a,b-d.thick]){
         this.box(-3,span+3,f,f+d.thick,H,H+d.para,mat);
-        for(let x=-3,i=0;x<span+2;x+=w+gap,i++)this.box(x,Math.min(span+3,x+w),f,f+d.thick,H+d.para,H+d.para+h-(i%2)*jag,mat)
+        for(let i=0;i<count;i++){
+          const x=start+i*(w+gap);
+          this.box(x,x+w,f,f+d.thick,H+d.para,H+d.para+h-(i%2)*jag,mat)
+        }
       }
     }
   }

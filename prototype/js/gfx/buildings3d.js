@@ -21,6 +21,107 @@ function facesMesh(faces,col,at){const T=THREE;
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
   return{geo,sheet,wm}}
 
+// The 2D plans use half-depth for lots and full depth for walls. Keep the source faces and their paint coordinates intact.
+class Fort3D{
+  static bounds(points){
+    const range=i=>{const v=points.map(p=>p[i]);return [Math.min(...v),Math.max(...v)]};
+    const [x,X]=range(0),[y,Y]=range(1),[z,Z]=range(2);
+    return {x:(x+X)/2,y:(y+Y)/2,w:X-x,d:Y-y,z,h:Z-z}
+  }
+  // Wall towers have a single cap. Its eaves follow the shaft even when the picture flattens the leaf rings.
+  static rise(height,span,cone){
+    const K=WORLD3D.fort;
+    return Math.max(height,span*(cone?K.spire:K.hip))
+  }
+  static cap(faces){
+    const roof=faces.filter(f=>f.cls==='roof'&&f.rf);
+    if(!roof.length)return null;
+    const K=WORLD3D.fort,part=roof[0].part,cone=roof[0].rf.form==='cone';
+    const shaft=faces.filter(f=>f.part===part&&f.cls==='wall');
+    if(!shaft.length)return null;
+    const b=this.bounds(shaft.flatMap(f=>f.P)),r=this.bounds(roof.flatMap(f=>f.P));
+    if(!r.w||!r.d||!r.h)return null;
+    const width=Math.max(r.w,b.w*(1+2*K.eave)),rise=this.rise(r.h,b.w,cone);
+    return ([u,v,h])=>[b.x+(u-r.x)*width/r.w,b.y+(v-r.y)*width/r.d,r.z+(h-r.z)*rise/r.h]
+  }
+  // Taper the base of a stone wall to the course above. Use its own corners so adjoining tiles stay flush.
+  static batter(faces){
+    const decks=faces.filter(f=>f.part==='rw'&&f.cls==='top');
+    if(decks.length!==2)return faces;
+    const [foot,walk]=decks.sort((a,b)=>a.P[0][2]-b.P[0][2]);
+    const rim=this.bounds(walk.P);
+    return faces.filter(f=>f!==foot).map(f=>{
+      if(f.part!=='rw'||f.cls!=='wall'||f.P[0][2]!==0)return f;
+      const P=f.P.map(([x,y,z])=>z?[clamp(x,rim.x-rim.w/2,rim.x+rim.w/2),clamp(y,rim.y-rim.d/2,rim.y+rim.d/2),z]:[x,y,z]);
+      return {...f,P}
+    })
+  }
+  static faces(m,faces){
+    const castle=m.type==='keep'||m.type==='citadel';
+    if(!castle&&m.type!=='tower'&&m.type!=='gatehouse'&&!faces.some(f=>f.rf?.merlons))return faces;
+    const parts=new Map(),K=WORLD3D.fort;
+    for(const f of faces){
+      if(!parts.has(f.part))parts.set(f.part,[]);
+      parts.get(f.part).push(f)
+    }
+    if(castle)this.turrets(parts);
+    for(const [name,list] of parts){
+      const deck=list.find(f=>f.cls==='floor'&&f.rf?.merlons);
+      if(deck)this.crown(parts,name,deck);
+      const roof=list.find(f=>f.cls==='roof'&&f.rf);
+      if(roof?.rf.form==='hip'&&roof.rf.o!==0)this.pitch(list,K.hip);
+      if(roof?.rf.form==='cone'&&['dt1','dt-1','lhl'].includes(name))this.pitch(list,K.spire)
+    }
+    return Array.from(parts.values()).flat()
+  }
+  static turrets(parts){
+    const keep=parts.get('dj')?.find(f=>f.name==='dj.S'),K=WORLD3D.fort;
+    if(!keep)return;
+    // Scale each turret together with its parapet or lantern, about its own centre.
+    for(const name of ['dt-1','dt1','lh']){
+      const body=parts.get(name)?.filter(f=>f.cls==='wall');
+      if(!body?.length)continue;
+      const b=this.bounds(body.flatMap(f=>f.P)),lamp=name==='lh';
+      const k=lamp?K.lantern:Math.max(1,Math.min(K.maxWidth,keep.fw*K.turret/b.w));
+      for(const key of lamp?['lh','lhb','lhg','lhl']:[name]){
+        const list=parts.get(key);
+        if(list)parts.set(key,list.map(f=>({...f,P:f.P.map(([x,y,z])=>[b.x+(x-b.x)*k,b.y+(y-b.y)*k,z])})))
+      }
+    }
+  }
+  static pitch(list,slope){
+    const D=PX.MODEL_CAMERA.depth;
+    const r=this.bounds(list.filter(f=>f.cls==='roof').flatMap(f=>f.P));
+    if(!r.h)return;
+    const rise=Math.max(r.h,Math.min(r.w,r.d/D)*slope);
+    for(let i=0;i<list.length;i++){
+      const f=list[i];if(f.cls!=='roof')continue;
+      const P=f.P.map(([x,y,z])=>[x,y,r.z+(z-r.z)*rise/r.h]);
+      if(P.length===4&&P[2][0]===P[3][0]&&P[2][1]===P[3][1])P.pop();
+      list[i]={...f,P}
+    }
+  }
+  // A continuous parapet with full corner blocks and the same number of gaps on opposite sides.
+  static crown(parts,name,deck){
+    const par=name+'.par',mer=name+'.mer',base=parts.get(par)?.[0],cap=parts.get(mer)?.[0];
+    if(!base||!cap)return;
+    parts.delete(par);parts.delete(mer);
+    const D=PX.MODEL_CAMERA.depth,[a,b,,d]=deck.P,mat=base.mat,height=base.fh+cap.fh;
+    const w=Math.hypot(b[0]-a[0],(b[1]-a[1])/D),l=Math.hypot(d[0]-a[0],(d[1]-a[1])/D);
+    const p=new Portal3D(),t=Math.min(height*.55,w/5,l/5),z=a[2],h=z+height/2;
+    p.point=(x,y,u)=>[a[0]+(b[0]-a[0])*x/w+(d[0]-a[0])*y/l,a[1]+(b[1]-a[1])*x/w+(d[1]-a[1])*y/l,u];
+    const edge=(length,box,corners)=>{
+      const pitch=height*WORLD3D.fort.merlonPitch,n=Math.max(2,Math.round(length/pitch)),block=length/(2*n-1);
+      const start=corners?0:1;
+      box(corners?0:t,corners?length:length-t,z,h);
+      for(let i=start;i<n-start;i++)box(2*i*block,(2*i+1)*block,h,z+height)
+    };
+    for(const y of [0,l-t])edge(w,(x,X,z,Z)=>p.box(x,X,y,y+t,z,Z,mat),true);
+    for(const x of [0,w-t])edge(l,(y,Y,z,Z)=>p.box(x,x+t,y,Y,z,Z,mat),false);
+    parts.set(name,parts.get(name).filter(f=>f.cls!=='top').concat(p.out))
+  }
+}
+
 /* The holdings' walls, towers and gates: each piece of a ring that is a module's picture (gfx/scenedraw.js DefenceArt: its model kept
    on it, R) laid as that model's faces, coloured as its picture paints them where it shows them (its snow, its doors, its banners'
    cloth) and as the model's own texels where it hides them (its back, its north faces); one mesh a module, stood wherever the ring
@@ -52,7 +153,11 @@ class Walls3D{
     const col=(f,u,v)=>{if(f.portal)return Portal3D.color(f,u,v);const a=(u-(f.uo||0))/f.su,Q=[0,1,2].map(i=>f.O[i]+f.eu[i]*a+f.ev[i]*v),x=Math.floor(R.ox+Q[0]),y=Math.floor(R.oy+Q[1]-Q[2]);
       if(own&&!own(Math.floor(Q[0]),Math.round(Q[1]),Q[2]))return[0,0,0,0];
       if(x>=0&&y>=0&&x<N&&y<N){const i=y*N+x;if(I.fi[i]===ix.get(f)&&D[i*4+3])return[D[i*4],D[i*4+1],D[i*4+2],255]}return PX.faceTexel({seed:7},f,u,v)};
-    const {geo,sheet}=facesMesh(Portal3D.faces(R,faces),col,([x,gs,zz],f)=>[x/2,(zz+(f.prio||0)*.002)/2,gs/2]);
+    const cap=Fort3D.cap(faces);
+    const {geo,sheet}=facesMesh(Portal3D.faces(R,Fort3D.batter(faces)),col,(P,f)=>{
+      const [x,y,z]=cap&&f.rf?cap(P):P;
+      return [x/2,(z+(f.prio||0)*.002)/2,y/2]
+    });
     M={geo,mat:this.V.veiled(new THREE.MeshLambertMaterial({map:this.V.tex(sheet),side:THREE.DoubleSide,alphaTest:own?.5:0}),this.U)};if(!own)this.mods.set(R,M);return M}
 }
 
@@ -65,7 +170,7 @@ class Walls3D{
 // (a building's model as a mesh, its picture n px across with its top left at (x, y) as the 2D map draws it: lit, its windows a glow
 //  by night (glowAt); under the veil U)
 function modelMesh(V,m,x,y,n,U){const T=THREE,F=m&&m.px&&m.px.F,off=F&&modelOffset(m);if(!off)return null;const [ex,ey]=off,q=n/m.cell,D=PX.MODEL_CAMERA.depth,faces=F.filter(f=>!f.ghost&&f.P&&f.P.length>=3);
-  const {geo,sheet,wm}=facesMesh(faces,(f,u,v)=>PX.faceTexel(m,f,u,v),([X,gs,zz],f)=>[X*q,(zz+(f.prio||0)*.002)*q,gs*q/D]);
+  const {geo,sheet,wm}=facesMesh(Fort3D.faces(m,faces),(f,u,v)=>PX.faceTexel(m,f,u,v),([X,gs,zz],f)=>[X*q,(zz+(f.prio||0)*.002)*q,gs*q/D]);
   const mat=V.veiled(new T.MeshLambertMaterial({map:V.tex(sheet),side:T.DoubleSide,emissiveMap:wm?V.tex(wm):null,emissive:wm?0xffe2b0:0,emissiveIntensity:0}),U),mesh=new T.Mesh(geo,mat);
   mesh.position.set(x+ex*q,0,y+(m.cell-(m.cell-ey)/D)*q);
   mesh.castShadow=mesh.receiveShadow=true;return mesh}

@@ -24,6 +24,8 @@ const WORLD3D={
   // what stands with a model of its own off the lots (Stood3D): its pictures' models made a frame, its frames kept undrawn
   stood:{make:1,keep:600},
   fine:2,sheet:2048,reach:360,lots:2,
+  // Roof rise and eave projection as fractions of span. Turret width is relative to the keep.
+  fort:{hip:.44,spire:.64,eave:.065,turret:.42,maxWidth:1.55,lantern:1.55,merlonPitch:1.5},
   // the ground's heights: a vertex each step px of the land, as high as its lift (relief)
   step:4,
   // the land as it stands (the owner, 2026-12-14, of hills and mountains: "Go with 1", real ground from the heights): a px of the

@@ -296,10 +296,15 @@ class DefenceArt{
          parapet and its crest set back by them; its gallery's loops along the face, at its own height, between its slits) */
       const bh=r.batter?Math.min(r.batter[0],wz):0,bo=bh?r.batter[1]:0,gl=!ar&&!sl&&!on.length&&!dm&&o[1]&&!!r.gallery&&(x+3*y)%r.gallery[1]===1?r.gallery[0]:0;
       const tk=[r.key,face(r),env].join()+'|t'+bits+o.map(Number).join('')+kb.map(Number).join('')+(dm?'h'+dv:'')+(sl?'s':'')+(gl?'l':'')+(bd?'b':'')+(ar?'a':'')+(on.length?'|o'+on.map(o=>[o.x-x*T,o.y-y*T,o.a].join()).join(';'):''),m=DefenceArt.mod(tk+(tq.length?'|q'+tq.map(c=>[c.x*T-x*T,c.y*T-y*T,c.T,c.out,c.low.join('.'),c.row.look,c.wall.z,c.hut||''].join()).join(';'):''),96,env,face(r),walk(r),box=>{const rw=(x0,x1,y0,y1)=>{if(!bh)return box('rw',x0,x1,y0,y1,0,wz);box('rw',x0,x1,y0,y1,0,bh);box('rw',x0+(o[2]?bo:0),x1-(o[3]?bo:0),y0+(o[0]?bo:0),y1-(o[1]?bo:0),bh,wz)};
-        for(const j of [-1,1])for(let i=-1;i<=1;i++)if(bits[(j+1)*3+i+1]==='1')rw(i*T,(i+1)*T,j*T,(j+1)*T);rw(bits[3]==='1'?-T:0,bits[5]==='1'?2*T:T,0,T);/* (its own row one stretch: a face with no pier at every tile) */
+        // Neighbour rows hide seams in the picture. Each 3D tile owns only its own masonry.
+        if(DefenceArt.models)rw(0,T,0,T);
+        else{
+          for(const j of [-1,1])for(let i=-1;i<=1;i++)if(bits[(j+1)*3+i+1]==='1')rw(i*T,(i+1)*T,j*T,(j+1)*T);
+          rw(bits[3]==='1'?-T:0,bits[5]==='1'?2*T:T,0,T)
+        }
         if(o[0])top(r,box,'mer',0,T,bo,bo+pt,wz);if(o[1])top(r,box,'mer',0,T,T-bo-pt,T-bo,wz);if(o[2])top(r,box,'mer',bo,bo+pt,0,T,wz);if(o[3])top(r,box,'mer',T-bo-pt,T-bo,0,T,wz);
         if(kb[0])rail(r,box,'mer',0,T,0,2,wz);if(kb[1])rail(r,box,'mer',0,T,T-2,T,wz);if(kb[2])rail(r,box,'mer',0,2,0,T,wz);if(kb[3])rail(r,box,'mer',T-2,T,0,T,wz)},
-        (px,ys,face,z)=>px>=0&&px<T&&(face?ys>0&&ys<=T:ys>=0&&ys<T)&&!on.some(o=>DefenceArt.inOcta(o,x*T+px,y*T+ys,1))&&!tq.some(c=>c.solid(x*T+px,y*T+ys,z)),dm?(g,ox,oy)=>DefenceArt.cracks(g,Math.round(ox),Math.round(oy),wz,dv):ar?(g,ox,oy)=>DefenceArt.culvert(g,Math.round(ox),Math.round(oy)+T,wz):sl?(g,ox,oy)=>DefenceArt.slit(g,Math.round(ox)+T/2-1,Math.round(oy)+T-bo-Math.round(wz*.62)):gl?(g,ox,oy)=>DefenceArt.slit(g,Math.round(ox)+T/2-1,Math.round(oy)+T-bo-gl):bd?(g,ox,oy)=>DefenceArt.bands(g,Math.round(ox),Math.round(oy)+T,wz,r.bind):null,o[1]||wide&&kb[1]?(px,ys,z)=>z>wz-SETTLE_ART.back&&ys>=T-(o[1]?bo+pt:2):null,tq.length?tk:null);put(m,x*T,y*T,(y+1)*T);
+        (px,ys,face,z)=>px>=0&&px<T&&(face?ys>0&&ys<=T:ys>=0&&ys<T)&&!on.some(o=>DefenceArt.inOcta(o,x*T+px,y*T+ys,1))&&!tq.some(c=>c.solid(x*T+px,y*T+ys,z)),dm?(g,ox,oy)=>DefenceArt.cracks(g,Math.round(ox),Math.round(oy),wz,dv):ar?(g,ox,oy)=>DefenceArt.culvert(g,Math.round(ox),Math.round(oy)+T,wz):sl?(g,ox,oy)=>DefenceArt.slit(g,Math.round(ox)+T/2-1,Math.round(oy)+T-bo-Math.round(wz*.62)):gl?(g,ox,oy)=>DefenceArt.slit(g,Math.round(ox)+T/2-1,Math.round(oy)+T-bo-gl):bd?(g,ox,oy)=>DefenceArt.bands(g,Math.round(ox),Math.round(oy)+T,wz,r.bind):null,o[1]||wide&&kb[1]?(px,ys,z)=>z>wz-SETTLE_ART.back&&ys>=T-(o[1]?bo+pt:2):null,tq.length?(DefenceArt.models?'3:':'')+tk:null);put(m,x*T,y*T,(y+1)*T);
       /* (a battlement, not a bare wall; the owner, 2026-12-06: "make sure that the walls is allowed the units to be stacked or
          place on top like archer shooting from above. Or is it a battlement": the parapet along its south edge, the one between
          whoever is on its walk and you, is a piece of its own, crest, standing SETTLE_ART.crest px before its wall: drawn over
@@ -345,7 +350,12 @@ class DefenceArt{
         base=c.base=[c.row.key,w.key,c.mat,c.row.roof?DefenceArt.roof(c).mat:'',c.look.felt||'',env].join()+'|w'+(wide?'2':'')+'|'+[c.z,c.cut.join('.'),c.low.join('.'),c.hut||'',ban?'b':''].join()+Object.keys(c.ways).map(k=>k+c.ways[k].join('.')).join('')
           +'|'+Object.entries(c.land).map(([s,l])=>s+l.k+'x'+l.d+l.kind+l.pt+l.clear.join('.')).join('')+c.doors.map(d=>d.side+d.to+d.x0+(d.band?'b'+d.band[2]:'')).join('')+(c.back!=null?'|o'+Math.round(c.back*4/Math.PI):'');
       put(DefenceArt.mod(base+'|'+(ban?S.col+S.dev:'')+(c.v?c.v.key:'')+(doors?JSON.stringify(doors):''),wide?160:128,env,face(w),walk(w),(box,parts,decals)=>DefenceArt.towers[c.row.look](c,box,parts,decals),null,paint,null,base),c.x*T,c.y*T,feet,D.at(q.x,q.y).name,null,doors);
-      if(c.row.flag){const b=bannerSprite({k:'banner',col:S.col,dev:S.dev},0);this.pieces.push({prop:true,flag:true,img:b,px:c.x*T+c.T/2-b.px,py:c.y*T+c.T/2-c.z-(c.row.roof?c.row.roof[1]:0)-b.py,y:feet+.1})}}
+      if(c.row.flag){
+        const b=bannerSprite({k:'banner',col:S.col,dev:S.dev},0),roof=c.row.roof;
+        let rise=roof?roof[1]:0;
+        if(roof&&DefenceArt.models)rise=Fort3D.rise(rise,c.T+(c.row.look==='legs'?1:2)*c.out,roof[0]==='cone');
+        this.pieces.push({prop:true,flag:true,img:b,px:c.x*T+c.T/2-b.px,py:c.y*T+c.T/2-c.z-rise-b.py,y:feet+.1})
+      }}
     /* (a gate, by its row's recipe, in parts, each drawn by its own ground line (the owner, 2026-12-06: "separated the gate sprite
        into several layers so the gate beam etc can be above player"). floor: its passage's dark, by its far line, so under whoever
        stands in it, and a veil of it over whoever stands deep in it. over: what he passes under, by its near line: a gatehouse, its arch a hole through its picture, its portcullis'

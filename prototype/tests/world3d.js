@@ -379,6 +379,32 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     const D=t.Portal3D.tower(c,(x,y)=>y===2||x===5,()=>false,{S:8},'vale'),F=t.Portal3D.faces({detail:D},[]);
     ok(D.doors.length===2&&D.doors.every(q=>q[4]===wall.z)&&D.doors.some(q=>q[3]===-1)&&D.doors.some(q=>q[2]===1)&&
       F.every(f=>f.P.every(q=>q[2]>=wall.z&&q[2]<=c.z&&q.every(Number.isFinite))),'rear and side frames sit on the walks and fit below the crown');
+    for(const culture of ['sylvan','league']){
+      const row=t.Defences.styled(culture,'tower','corner'),w=t.Defences.styled(culture,'wall','stone');
+      const tower={...c,row,wall:w,out:row.out,mat:w.mat,walk:w.mat,land:{},ways:{},low:[0,0],look:t.PX.MODEL_LOOK[culture]};
+      const R=t.DefenceArt.raw(160,'grass',w.mat,w.mat,(...a)=>t.DefenceArt.towers[row.look](tower,...a));
+      const M=walls.mod(R),pos=M.geo.attributes.position,roof=[],base=tower.z/2;
+      for(let i=0;i<pos.count;i++)if(pos.getY(i)>base)roof.push([pos.getX(i),pos.getZ(i),pos.getY(i)]);
+      const b=t.Fort3D.bounds(roof),span=(tower.T+2*row.out)/2;
+      ok(Math.abs(b.w-b.d)<.001&&b.w>span&&Math.abs(b.x-8)+Math.abs(b.y-8)<.001&&b.h>span*.4,
+        culture+' tower has a centred roof over all four sides and enough rise for its span');
+      M.geo.dispose();M.mat.dispose()
+    }
+    const R=t.DefenceArt.raw(96,'grass','stone','stone',box=>{
+      box('rw',0,16,0,16,0,5);box('rw',0,16,0,14,5,22)
+    });
+    const wallMesh=walls.mod(R),pos=wallMesh.geo.attributes.position;
+    const front=h=>Math.max(...Array.from({length:pos.count},(_,i)=>pos.getY(i)===h?pos.getZ(i):-1));
+    ok(front(0)===8&&front(2.5)===7&&front(11)===7,'the wall slopes in at its foot and keeps the walk at door height');
+    wallMesh.geo.dispose();wallMesh.mat.dispose();
+    const keep=t.PX.centreModel({tier:'castle',culture:'vale',ring:true,seed:1,detail:2});
+    const source=keep.px.F.filter(f=>f.P.length&&!f.ghost),old=source.length;
+    const built=t.Fort3D.faces(keep,source),width=k=>t.Fort3D.bounds(built.filter(f=>f.part===k&&f.cls==='wall').flatMap(f=>f.P)).w;
+    const turret=width('dt1'),main=width('dj');
+    ok(Math.abs(turret-width('dt-1'))<1e-6&&turret>main*.38&&turret<main*.48,
+      'both flanking turrets are proportioned to the keep');
+    ok(built.length<old&&built.some(f=>f.portal)&&!built.some(f=>f.part==='dj.mer')&&source.some(f=>f.part==='dj.mer'),
+      'the keep uses fewer, larger battlements and leaves the sprite intact');
     const batch=new t.PropBatch3D();batch.rock(4,4,0,8,6);batch.log(20,4,0,14,4,1);batch.chest(40,4);
     const props=batch.mesh(view),hit=x=>new T3.Raycaster(new T3.Vector3(x,30,4),new T3.Vector3(0,-1,0)).intersectObject(props).some(h=>h.point.y>1);
     ok([4,20,40].every(hit)&&props.geometry.attributes.normal.array.every(Number.isFinite),'rock, log and chest have depth and share one mesh');t.dropMesh(props);
