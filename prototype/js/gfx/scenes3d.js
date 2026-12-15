@@ -35,7 +35,7 @@ class Town3D{
     const batch=new PropBatch3D();
     for(const q of S.props)if(q.model){
       const up=lift(q)/C3;
-      if(q.model.k==='rock')batch.rock(q.px+q.img.width/2,q.y,up,q.img.width*.8,q.img.height*.75/C3);
+      if(q.model.k==='rock')batch.rock(q.px+q.img.width/2,q.y,up,q.img.width*.8,q.img.height*.75/C3,S.clim);
       else{
         const M=modelMesh(V,q.model,q.px,q.py,q.model.cell,this.U);if(!M)continue;
         M.position.y=up;M.userData.bld=true;this.parts.push(M)
@@ -89,7 +89,7 @@ class Field3D{
       if(this.props){this.scene.remove(this.props);dropMesh(this.props)}
       const batch=new PropBatch3D();
       for(const {x,y,under} of L?.chests||[]){g.drawImage(under,x-7,y-9);batch.chest(x,y)}
-      for(const o of B.obs||[])if(o.kind==='rock'&&o.r>0)batch.rock(o.x,o.y,0,2*o.r,1.4*o.r);
+      for(const o of B.obs||[])if(o.kind==='rock'&&o.r>0)batch.rock(o.x,o.y,0,2*o.r,1.4*o.r,B.env.c);
       this.props=batch.mesh(this.V,this.U);if(this.props)this.scene.add(this.props)
       fieldEdges()
     }finally{ctx=was;CAM_WIDE=null}

@@ -295,6 +295,19 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     const batch=new t.PropBatch3D();batch.rock(4,4,0,8,6);batch.log(20,4,0,14,4,1);batch.chest(40,4);
     const props=batch.mesh(view),hit=x=>new T3.Raycaster(new T3.Vector3(x,30,8),new T3.Vector3(0,-1,0)).intersectObject(props).some(h=>h.point.y>1);
     ok([4,20,40].every(hit)&&props.geometry.attributes.normal.array.every(Number.isFinite),'rock, log and chest have depth and share one mesh');t.dropMesh(props);
+    const nature=(x,clim,v)=>{
+      const b=new t.PropBatch3D();
+      if(v==null)b.rock(x,23,0,12,9,clim);else b.log(x,23,0,10+v,v,1,clim);
+      return b
+    };
+    const rocks=Array.from({length:32},(_,i)=>nature(i*19,'grass')),logs=Array.from({length:8},(_,i)=>nature(17,'swamp',i));
+    const types=list=>new Set(list.map(b=>b.idx.length)).size;
+    ok(types(rocks)>=5&&types(logs)===3,'rocks vary in silhouette and logs carry zero, one or two broken branches');
+    const rebuilt=nature(17,'swamp',3);
+    ok(rebuilt.pos.join()===logs[3].pos.join()&&rebuilt.uv.join()===logs[3].uv.join(),'a revisited log keeps its direction, bark and broken end');
+    const tiles=b=>new Set(b.uv.map((u,i)=>i%2?Math.floor((1-u)*4)*4+Math.floor(b.uv[i-1]*4):null));
+    ok(tiles(nature(1,'desert')).has(2)&&tiles(nature(1,'frost')).has(4)&&tiles(nature(17,'frost',5)).has(12),'sandstone, snowcaps and snow on bark follow the climate');
+    ok(rocks.concat(logs).every(b=>b.pos.every(Number.isFinite)&&b.uv.length*3===b.pos.length*2&&b.uv.every(q=>q>0&&q<1)&&b.idx.length<=240),'solid scenery stays inside its texture sheet and within 80 triangles per prop');
     const fcv=t.mkc(32,32,g=>{g.fillStyle='#ff0000';g.fillRect(0,0,32,32)}),logGround=t.mkc(4,4,g=>{g.fillStyle='#00ff00';g.fillRect(0,0,4,4)});
     const p={kind:'log',bake:[2,2],s:logGround},rec={fcv,fr:2,logGround,props:[p]},L=t.Ground3D.laid(rec,null,0,0,16,16);
     const green=(cv,y)=>cv.getContext('2d').getImageData(3,y,1,1).data[1];

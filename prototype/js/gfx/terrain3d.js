@@ -97,9 +97,10 @@ class Ground3D{
     if(p.solid){this.V.scene.remove(p.solid);dropMesh(p.solid)}
     const batch=new PropBatch3D(),k=1/(p.rec.fr||1);
     for(const o of list){
-      const {x,y,s}=o,up=up3(x,y);
-      if(o.kind==='rock')batch.rock(x,y,up,(s.width-4)*k,(s.height-4)*k/C3);
-      else{const length=s.width-7;batch.log(x,y,up,length,length-10,k)}
+      const {x,y,s}=o,up=up3(x,y),clim=CLIMS[terClimate(Math.floor(x),Math.floor(y))];
+      if(o.kind==='rock')batch.rock(x,y,up,(s.width-4)*k,(s.height-4)*k/C3,clim);
+      // worldflora.logPic has seven margin pixels and a length of 10 + variant.
+      else{const length=s.width-7;batch.log(x,y,up,length,length-10,k,clim)}
     }
     p.solid=batch.mesh(this.V);if(p.solid)this.V.scene.add(p.solid)
   }
