@@ -257,7 +257,7 @@ const rumourMarks=()=>newsW().marks.filter(m=>Clock.daysSince(m.day)<NEWS.markDa
 const rumourFade=m=>clamp(m.day+NEWS.markDays-G.day-Clock.frac,0,1);
 const RUMOUR_COL='#cdb8ff';
 function drawRumourMarks(cam){const r=wuiArrow('rumor',RUMOUR_COL),g=wuiArrow('search',INTEL.col);for(const m of rumourMarks()){const a=rumourFade(m),sx=Math.round(m.x-cam.x),sy=Math.round(m.y-cam.y),c=m.i?g:r;
-  if(a<=0||sx<-10||sy<-10||sx>VW+10||sy>VH+16)continue;ctx.save();ctx.globalAlpha=.8*a;wuiPut(c,sx,sy-2,c.cx,c.tip);ctx.restore()}}
+  if(a<=0)continue;const [vx,vy]=wuiSeen(sx,sy,cam);if(vx<-10||vy<-10||vx>VW+10||vy>VH+16)continue;layAt(sx,sy,()=>{ctx.save();ctx.globalAlpha=.8*a;wuiPut(c,sx,sy-2,c.cx,c.tip);ctx.restore()})}}// (on the screen as the view has it, one mark over its spot: sprites3d.js layAt)
 // (the tooltip over one, where nothing else is under the pointer: input.js)
 function rumourTip(wx,wy){const m=rumourMarks().filter(m=>rumourFade(m)>0&&Math.abs(m.x-wx)<=6&&wy>=m.y-16&&wy<=m.y-2)[0];
   return m?'<b>'+(m.i?'Information':'A rumour')+'</b><small>'+m.t+'</small><small class="muted">'+(m.i?'Bought':'Heard')+' on day '+m.day+'</small>':''}
