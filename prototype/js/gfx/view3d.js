@@ -54,7 +54,8 @@ const WORLD3D={
   // of the view farther round it
   // a cave's rock (Field3D relief): a cell of it caveStep px, its walls cave.high px tall (a man is 16 to 20), its pictures' square tile px;
   // rock with floor within cave.thin px on your side of it (a spur, a pillar) is not cut away
-  fieldTex:4096,fieldFlat:1600,fieldWide:.6,caveStep:4,cave:{high:24,tile:64,thin:24},
+  // its hills (FieldHills): a terrace's level hill.up px high, the ground's grid hill.step px, its rise hill.foot of a level wide
+  fieldTex:4096,fieldFlat:1600,fieldWide:.6,caveStep:4,cave:{high:24,tile:64,thin:24},hill:{up:8,step:4,foot:.5},
   // its pace (Pace3D; no phone to measure on, 2026-12-14): the time between frames smoothed; over budget (ms) for hold (ms), a step
   // down the ladder, never up again while the page is open: the ground's life drawn less often (life, ms), the scene drawn at fewer
   // px (scale of the canvas's), then no shadows; none counted in its first grace ms (the land still being painted)
@@ -154,7 +155,7 @@ class View3D{
     C.matrix.makeRotationX(-p).setPosition(fx,fy+Math.sin(p)*a,fz+Math.cos(p)*a);
     M[0].makeTranslation(-fx,-fy,-fz).premultiply(M[1].makeRotationY(-this.yaw)).premultiply(M[1].makeTranslation(fx,fy,fz));
     C.matrix.premultiply(M[0].invert());C.updateMatrixWorld(true);this.flip.value=Math.cos(this.yaw)<0?-1:1;const E=new THREE.Matrix4().multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse).elements,hw=vw/2,hh=vh/2;
-    return{fx,fy,fz,P:(x,y)=>{const d=dep(x,y),h=d-y;return[hw*(E[0]*x+E[4]*h+E[8]*d+E[12]+1),hh*(1-(E[1]*x+E[5]*h+E[9]*d+E[13]))]}}}
+    return{fx,fy,fz,up:[hw*E[4],-hh*E[5]],P:(x,y)=>{const d=dep(x,y),h=d-y;return[hw*(E[0]*x+E[4]*h+E[8]*d+E[12]+1),hh*(1-(E[1]*x+E[5]*h+E[9]*d+E[13]))]}}}
   // (1, or -1 seen from the north side: the cards' mirror, standMat)
   get flip(){return this.flipU||(this.flipU={value:1})}
   // (the ground's step, game px, under a step (x, y) of the screen, game px as the 2D view has them: a drag's or a zoom anchor's

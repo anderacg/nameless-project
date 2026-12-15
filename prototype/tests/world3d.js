@@ -287,6 +287,24 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   try{const T3=window.THREE,K=t.WORLD3D,V=Object.create(t.View3D.prototype),C=new T3.OrthographicCamera(-1,1,1,-1,1,6000),sc=(X,h,Y)=>{const v=new T3.Vector3(X,h,Y).project(C);return[100*(v.x+1),50*(1-v.y)]};
    V.yaw=.35;V.pitch=.62;const o=V.aim(C,1000,800,(x,y)=>y,1,200,100),m=o.P(1000,800),a=o.P(1010,800),b=o.P(1000,810),u=sc(1000,10,800),ax=[a[0]-m[0],a[1]-m[1]],bx=[b[0]-m[0],b[1]-m[1]],ga=V.ground(...ax),gb=V.ground(...bx);
    ok(Math.abs(m[0]-100)<1e-6&&Math.abs(m[1]-50)<1e-6&&Math.hypot(ga.x-10,ga.y)<1e-6&&Math.hypot(gb.x,gb.y-10)<1e-6,'turned and tilted, the screen\'s step is the ground\'s own: 10 px east ('+ax.map(v=>v.toFixed(2))+') and 10 px south ('+bx.map(v=>v.toFixed(2))+') found again');
+   // a field of its own's hills as they stand (FieldHills): a terrace's level hill.up px, its rise outside the painted edge; the
+   // ground's grid and what lies flat on one shape (Field3D rise); a point of a hill shown and found again at its height
+   {const FH=t.FieldHills,HK=K.hill,BW=window.eval('BW'),BH=window.eval('BH'),cs=16,TC=Math.ceil(BW/cs),TR=Math.ceil(BH/cs),lvl=new Uint8Array(TC*TR),T={cs,C:TC,R:TR,lvl};
+    ok(FH.of(null)===null&&FH.of(T)===null,'no hills on a flat field, none without a terrain');
+    for(let j=4;j<12;j++)for(let i=4;i<12;i++)lvl[j*TC+i]=i>5&&i<10&&j>5&&j<10?2:1;const H=FH.of(T),mid=(c)=>c*cs+cs/2;
+    ok(H&&FH.over(T,mid(7),mid(7))===2*HK.up&&FH.over(T,mid(4)+4,mid(8))===HK.up&&FH.over(T,mid(1),mid(1))===0,'a terrace one level '+HK.up+' px up, two twice that, the open field none');
+    ok(Math.abs(FH.over(T,mid(3)+cs/2,mid(8))-HK.up)<1e-6&&Math.abs(FH.over(T,mid(3)+cs/4,mid(8))-HK.up/2)<1e-6&&FH.over(T,mid(3),mid(8))===0,'its rise outside the painted edge (half a level between two cells\' middles): whole at the edge, half way '+FH.over(T,mid(3)+cs/4,mid(8)).toFixed(1));
+    ok(H.nx===Math.ceil(BW/HK.step)+1&&H.ny===Math.ceil(BH/HK.step)+1&&Math.abs(H.at(mid(7),mid(7))-2*HK.up)<1e-6&&Math.abs(H.at(mid(3)+cs/4,mid(8))-HK.up/2)<1e-6&&H.at(-5,-5)===0,'kept on a grid of '+HK.step+' px ('+H.nx+' by '+H.ny+'), read between its points');
+    const g=H.geometry(),gp=g.attributes.position.array,gu=g.attributes.uv.array,iv=(mid(7)/HK.step|0)*H.nx+(mid(7)/HK.step|0),last=H.nx*H.ny-1;
+    ok(gp.length===H.nx*H.ny*3&&g.index.count===(H.nx-1)*(H.ny-1)*6&&gp[iv*3+1]===2*HK.up&&gp[last*3]===BW&&gp[last*3+2]===BH&&gu[last*2]===1&&gu[last*2+1]===0&&gu[1]===1,'the ground one mesh of its grid: each point at its height, the field\'s picture by its place');
+    const g0=new T3.BufferGeometry(),f0=new T3.BufferGeometry(),set=[],F={ground:{geometry:g0},flat:{geometry:f0,position:{y:0},userData:{y:.05}},planes:[g0,f0],hills:null,ftex:{repeat:{set:(...a)=>set.push(a)},offset:{set:(...a)=>set.push(a)}}};
+    t.Field3D.prototype.rise.call(F,H);const hg=F.ground.geometry;let gone=0;hg.addEventListener('dispose',()=>gone++);
+    ok(hg!==g0&&F.flat.geometry===hg&&F.flat.position.y===.05&&F.hills===H&&t.Field3D.prototype.up.call(F,mid(7),mid(7))===2*HK.up,'a hilly field: the ground its grid, what lies flat on the same shape just over it');
+    t.Field3D.prototype.rise.call(F,null);ok(F.ground.geometry===g0&&F.flat.geometry===f0&&F.flat.position.y===0&&gone===1&&set.join(';')==='1,1;0,0'&&t.Field3D.prototype.up.call(F,mid(7),mid(7))===0,'a flat field after it: the planes again, the grid let go');
+    F.hills=H;F.cam=C;F.up=t.Field3D.prototype.up;const bv=t.bview(),q=o.P(mid(7),mid(7)),hs=sc(mid(7),2*HK.up,mid(7));
+    ok(Math.hypot(q[0]+2*HK.up*o.up[0]-hs[0],q[1]+2*HK.up*o.up[1]-hs[1])<1e-6,'a point of the hill shown its height up the screen ('+o.up.map(v=>v.toFixed(2))+' a px)');
+    const back=t.Field3D.prototype.at.call(F,{x:hs[0]/200*bv.w,y:hs[1]/100*bv.h});ok(back&&Math.hypot(back.x-mid(7),back.y-mid(7))<.01,'and the tap on it finds its ground again ('+(back?back.x.toFixed(2)+','+back.y.toFixed(2):back)+')');
+    const fl=t.Field3D.prototype.at.call({cam:C,hills:null},{x:m[0]/200*bv.w,y:m[1]/100*bv.h});ok(fl&&Math.hypot(fl.x-1000,fl.y-800)<.01,'a flat field\'s tap as before')}
    {const y0=V.yaw;V.yaw=0;const n=V.aim(C,1000,800,(x,y)=>y,1,200,100),nm=n.P(1000,800),na=n.P(1010,800),nb=n.P(1000,810);V.yaw=y0;V.aim(C,1000,800,(x,y)=>y,1,200,100);
     ok(Math.hypot(na[0]-nm[0]-10,na[1]-nm[1])<1e-6&&Math.hypot(nb[0]-nm[0],nb[1]-nm[1]-10*Math.tan(V.pitch))<1e-6&&Math.abs(Math.tan(K.tilt[1])-1)<1e-9&&K.tilt[0]<K.start.pitch&&K.start.pitch<K.tilt[1],'tilted only, a px of ground a px across and '+Math.tan(V.pitch).toFixed(2)+' deep; at the highest tilt '+Math.tan(K.tilt[1]).toFixed(2)+', at the lowest '+Math.tan(K.tilt[0]).toFixed(2))}
    // (the ground turned a quarter: a px of it as wide as it was deep, as deep as it was wide; before, twice as wide and half as deep)

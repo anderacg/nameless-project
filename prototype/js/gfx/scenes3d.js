@@ -146,19 +146,47 @@ class Arena3D{
    the rings, lines and zones) on a sheet over the camera's view and round it, made each frame; its men, mounts and obstacles stood
    on their feet (battleEnts, drawFieldEnt); its fog of war its veil (fogDraw). The camera's view widened for them (CAM_WIDE:
    battle/camera.js). A unit a field px; a field of its own is flat (fieldLift 0) */
+/* (the hills of a field of its own as they stand (the owner, 2026-12-15, of what was left flat: "do those remaining not done"):
+   the ground's height over the field, px, on a grid of hill.step px. A terrace's level (battle/terrain.js B.terrain.lvl, a cell's)
+   read between its cells' middles as the ground's painter reads it (engine/ground.js: a terrace's edge where that is half a
+   level), each level hill.up px, its rise hill.foot of a level wide outside the painted edge: the painted top is the top, the
+   painted bank its slope. None on a flat field, in a cave or in the lists) */
+class FieldHills{
+  static of(T){return T&&T.lvl&&T.lvl.some(v=>v>0)?new FieldHills(T):null}
+  constructor(T){const s=this.s=WORLD3D.hill.step,nx=this.nx=Math.ceil(BW/s)+1,ny=this.ny=Math.ceil(BH/s)+1,H=this.H=new Float32Array(nx*ny);
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)H[j*nx+i]=FieldHills.over(T,Math.min(BW,i*s),Math.min(BH,j*s))}
+  // (the height at a field point by the terrain's levels)
+  static over(T,x,y){const K=WORLD3D.hill,C=T.C,R=T.R,L=T.lvl,u=x/T.cs-.5,v=y/T.cs-.5,i=Math.floor(u),j=Math.floor(v),fu=u-i,fv=v-j,
+      c=(i,j)=>L[Math.min(R-1,Math.max(0,j))*C+Math.min(C-1,Math.max(0,i))],a=c(i,j),b=c(i+1,j),d=c(i,j+1),e=c(i+1,j+1),h=a+(b-a)*fu+(d-a)*fv+(a-b-d+e)*fu*fv;
+    let up=0;for(let l=1;l<h+.5+K.foot;l++)up+=Math.min(1,Math.max(0,(h-(l-.5-K.foot))/K.foot));return up*K.up}
+  // (the height at a field point, between the grid's)
+  at(x,y){const s=this.s,nx=this.nx,H=this.H,u=Math.min(nx-1.001,Math.max(0,x/s)),v=Math.min(this.ny-1.001,Math.max(0,y/s)),i=u|0,j=v|0,fu=u-i,fv=v-j,o=j*nx+i;
+    return H[o]*(1-fu)*(1-fv)+H[o+1]*fu*(1-fv)+H[o+nx]*(1-fu)*fv+H[o+nx+1]*fu*fv}
+  // (the ground's mesh: the grid's points at their heights, the field's picture by their place)
+  geometry(){const T=THREE,{nx,ny,s,H}=this,pos=new Float32Array(nx*ny*3),uv=new Float32Array(nx*ny*2),idx=new Uint32Array((nx-1)*(ny-1)*6);let k=0;
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const o=j*nx+i,x=Math.min(BW,i*s),y=Math.min(BH,j*s);pos[o*3]=x;pos[o*3+1]=H[o];pos[o*3+2]=y;uv[o*2]=x/BW;uv[o*2+1]=1-y/BH}
+    for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const o=j*nx+i;idx[k++]=o;idx[k++]=o+nx;idx[k++]=o+1;idx[k++]=o+1;idx[k++]=o+nx;idx[k++]=o+nx+1}
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(new T.BufferAttribute(idx,1));g.computeVertexNormals();return g}
+}
 class Field3D{
   constructor(V){const T=THREE,sc=ownScene(this,V,0x07090e);this.tape=new Tape();this.tape.k=WORLD3D.fine;this.key=null;this.on=false;
     this.men=new Sheet3D(V,'fmen',{scene:sc,U:this.U,light:this.light});this.lists=new Arena3D(this);this.fcv=mkcv(1,1);this.ftex=V.tex(this.fcv);
     const plane=(map,y,o={})=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(12),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array([0,1,1,1,0,0,1,0]),2));g.setIndex([0,2,1,1,2,3]);
       const m=new T.Mesh(g,V.veiled(new T.MeshLambertMaterial(Object.assign({map},o)),this.U));m.receiveShadow=true;m.userData.y=y;sc.add(m);return m};
-    this.ground=plane(null,0);this.flat=plane(this.ftex,.05,{transparent:true,depthWrite:false});this.flat.renderOrder=1}
+    this.ground=plane(null,0);this.flat=plane(this.ftex,.05,{transparent:true,depthWrite:false});this.flat.renderOrder=1;this.planes=[this.ground.geometry,this.flat.geometry];this.hills=null}
+  // (the ground's shape: its hills' grid (FieldHills), or the flat plane; what lies flat is laid on the same shape, its sheet's
+  //  box found by the sheet's own offset: flatOn)
+  rise(H){const G=this.ground,F=this.flat,[g0,f0]=this.planes;if(this.hills)G.geometry.dispose();this.hills=H;G.geometry=H?H.geometry():g0;F.geometry=H?G.geometry:f0;F.position.y=H?F.userData.y:0;
+    if(!H){this.ftex.repeat.set(1,1);this.ftex.offset.set(0,0)}}
+  // (the ground's height at a field point, px)
+  up(x,y){return this.hills?this.hills.at(x,y):0}
   // (a plane's corners over box (x, y, w, h), up y)
   lay(m,x,y,w,h){const a=m.geometry.attributes.position,u=m.userData.y;a.array.set([x,u,y,x+w,u,y,x,u,y+h,x+w,u,y+h]);a.needsUpdate=true;m.geometry.computeBoundingSphere();m.geometry.computeVertexNormals()}
   // (the field's ground, made again when it changes: the whole field drawn as drawBattle draws it, its edges dimmed; the lists'
   //  arena as it stands (Arena3D) and no picture of it)
-  base(){const L=fieldGroundLayer(),t=fieldTop(),b=fieldBot(),key=[L,BW,BH,t,b,B.obs,L&&L.pic];if(this.key&&key.every((v,i)=>v===this.key[i]))return;this.key=key;
-    if(L instanceof TourneyArena&&L.pic){this.relief(null);this.ground.visible=false;if(this.props){this.scene.remove(this.props);dropMesh(this.props);this.props=null}this.art=null;this.lists.make(L);return}
-    this.lists.drop();this.art=[L,B.arena].find(a=>a instanceof InteriorArt)||null;
+  base(){const L=fieldGroundLayer(),t=fieldTop(),b=fieldBot(),key=[L,BW,BH,t,b,B.obs,L&&L.pic,B.terrain];if(this.key&&key.every((v,i)=>v===this.key[i]))return;this.key=key;
+    if(L instanceof TourneyArena&&L.pic){this.relief(null);this.ground.visible=false;if(this.props){this.scene.remove(this.props);dropMesh(this.props);this.props=null}this.art=null;this.rise(null);this.lists.make(L);return}
+    this.lists.drop();this.art=[L,B.arena].find(a=>a instanceof InteriorArt)||null;this.rise(B.interior?null:FieldHills.of(B.terrain));
     const r=Math.min(2,WORLD3D.fieldTex/Math.max(BW,BH)),c=mkcv(Math.ceil(BW*r),Math.ceil(BH*r)),g=c.getContext('2d'),was=ctx;g.imageSmoothingEnabled=false;g.setTransform(r,0,0,r,0,0);
     CAM_WIDE={x:0,y:0,w:BW,h:BH,z:r};ctx=g;
     try{
@@ -168,11 +196,11 @@ class Field3D{
       // (what stands on a cave's floor taken off its picture, the last painted first: its chests models, the rest stood in things)
       const S=this.art?this.art.stood:[];for(let i=S.length-1;i>=0;i--)g.drawImage(S[i].under,S[i].x0,S[i].y0);
       for(const {x,y} of L?.chests||[])batch.chest(x,y);
-      for(const o of B.obs||[])if(o.kind==='rock'&&o.r>0)batch.rock(o.x,o.y,0,2*o.r,1.4*o.r,B.env.c);
+      for(const o of B.obs||[])if(o.kind==='rock'&&o.r>0)batch.rock(o.x,o.y,this.up(o.x,o.y),2*o.r,1.4*o.r,B.env.c);
       this.props=batch.mesh(this.V,this.U);if(this.props)this.scene.add(this.props)
       fieldEdges()
     }finally{ctx=was;CAM_WIDE=null}
-    const m=this.ground.material;if(m.map)m.map.dispose();m.map=this.V.tex(c);m.needsUpdate=true;this.lay(this.ground,0,0,BW,BH);this.ground.visible=true;this.relief(B.interior,this.art)}
+    const m=this.ground.material;if(m.map)m.map.dispose();m.map=this.V.tex(c);m.needsUpdate=true;if(!this.hills)this.lay(this.ground,0,0,BW,BH);this.ground.visible=true;this.relief(B.interior,this.art)}
   /* (a cave's or cellar's rock (battle/interior.js InteriorLayout d at least 1) as it stands (the owner, 2026-12-15: "caves map or
      arena should be in 3d"), over the field's ground laid flat: on a grid of caveStep px, its top WORLD3D.cave.high px over the
      floor and a face down every side of it that meets the floor, in the rock's own shades (InteriorArt rockPics: the top's square
@@ -211,17 +239,20 @@ class Field3D{
     CAM_WIDE={x:x0,y:y0,w,h,z:Cz};try{this.flatOn(x0,y0,w,h,Math.min(2,Cz*q,WORLD3D.fieldFlat/Math.max(w,h)));this.figures(Cz*q,cx,cy,Cz);
       veilOver(this,x0,y0,w,h,WORLD3D.veil.res,()=>fogDraw())}finally{CAM_WIDE=null}
     W.r.render(this.scene,this.cam);this.on=true;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.restore();
-    this.P=(X,Y)=>o.P(X/Cz+cx,Y/Cz+cy);return this.P}
+    // (a point of a hill shown at its height)
+    this.P=(X,Y)=>{const x=X/Cz+cx,y=Y/Cz+cy,q=o.P(x,y),u=this.up(x,y);if(u){q[0]+=u*o.up[0];q[1]+=u*o.up[1]}return q};return this.P}
   flatOn(x,y,w,h,r){const c=this.fcv,W=Math.max(1,Math.ceil(w*r)),H=Math.max(1,Math.ceil(h*r));if(c.width!==W||c.height!==H){c.width=W;c.height=H;this.ftex.dispose()}
     const g=c.getContext('2d'),was=ctx;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.imageSmoothingEnabled=false;g.setTransform(r,0,0,r,-x*r,-y*r);ctx=g;try{fieldFlat(false,'flat')}catch(e){console.warn('3D field: flat',e)}finally{ctx=was}
-    this.ftex.needsUpdate=true;this.lay(this.flat,x,y,w,h)}
+    // (on hills the sheet lies on the ground's own grid, the whole field's: its box by its offset, its rim cleared so none of it shows past the box)
+    if(this.hills){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,1);g.clearRect(0,H-1,W,1);g.clearRect(0,0,1,H);g.clearRect(W-1,0,1,H);this.ftex.repeat.set(BW/w,BH/h);this.ftex.offset.set(-x/w,1-(BH-y)/h)}
+    else this.lay(this.flat,x,y,w,h);this.ftex.needsUpdate=true}
   // (each that stands drawn onto the tape about its foot and stood there; a leader's name plate put where drawBattle draws it (s
   //  device px a field px, the camera at cx, cy) for namePlates under lay)
   figures(s,cx,cy,Cz){const t=this.tape,k=t.k,was=ctx,K=WORLD3D.reach,NP=NAME_PLATE.q,N=NAME_PLATE,w=FRAME_CSS.live?FRAME_CSS.w:cv.clientWidth,r=w&&cv.width?w/cv.width:1,q=bview().k;
     try{for(const o of battleEnts()){if(o.kind==='rock'&&o.r>0)continue;const n=NP.length;t.begin(o.x,o.y);ctx=t.ctx;try{drawFieldEnt(o)}catch(e){}finally{ctx=was}
       for(let i=n;i<NP.length;i++){const p=NP[i];p.x=q*Cz*(p.x/k-cx);p.y=q*Cz*(p.y/k-cy);p.S=Math.round(Math.max(N.min,Math.min(N.max,p.S*r*s/k))/r)}
       const b=t.box;if(!b||!t.ops.length)continue;b[0]=Math.max(b[0],-K);b[1]=Math.max(b[1],-K);b[2]=Math.min(b[2],K);b[3]=Math.min(b[3],K);if(b[2]<=b[0]||b[3]<=b[1])continue;
-      this.men.add({x:o.x,y:o.y,lift:0,box:b,ops:t.ops,sig:o.x+','+o.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')})}}
+      this.men.add({x:o.x,y:o.y,lift:this.up(o.x,o.y),box:b,ops:t.ops,sig:o.x+','+o.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')})}}
     finally{ctx=was}
     this.things(t);this.lists.flags(this,t);this.men.end()}
   // (what stands on a cave's floor (battle/interior.js InteriorArt stand: its stalagmites and stones, a cellar's crates, a camp's
@@ -229,6 +260,7 @@ class Field3D{
   things(t){const S=this.art?this.art.stood:[],was=ctx;
     try{S.forEach((s,i)=>{if(!s.pic)return;t.begin(s.x,s.y);ctx=t.ctx;ctx.drawImage(s.pic,s.x0,s.y0);ctx=was;if(t.box&&t.ops.length)this.men.add({x:s.x,y:s.y,lift:0,box:t.box,ops:t.ops,sig:'std'+i+','+s.x+','+s.y})})}
     finally{ctx=was}}
-  // (the field's ground under a point of the screen, field px: the camera's ray onto it)
-  at(p){const T=THREE,V=bview(),r=new T.Raycaster();r.setFromCamera(new T.Vector2(2*p.x/V.w-1,1-2*p.y/V.h),this.cam);const h=new T.Vector3();return r.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),h)?{x:h.x,y:h.z}:null}
+  // (the field's ground under a point of the screen, field px: the camera's ray onto it, onto a hill at its height)
+  at(p){const T=THREE,V=bview(),r=new T.Raycaster();r.setFromCamera(new T.Vector2(2*p.x/V.w-1,1-2*p.y/V.h),this.cam);const h=new T.Vector3(),pl=new T.Plane(new T.Vector3(0,1,0),0);if(!r.ray.intersectPlane(pl,h))return null;
+    for(let i=0;this.hills&&i<4;i++){pl.constant=-this.up(h.x,h.z);if(!r.ray.intersectPlane(pl,h))return null}return{x:h.x,y:h.z}}
 }
