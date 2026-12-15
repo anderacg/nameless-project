@@ -317,7 +317,11 @@ const ENEMY_DIFFICULTY={near:90,fade:.35,max:8,size:9,gap:2,colors:['#a8c58a','#
 class EnemyDifficulty{
   static anchors=new Map();
   static anchor(o,x,y){const old=this.anchors.get(o);if(!old||y<old.y)this.anchors.set(o,{x,y})}
-  static worldAnchor(o,cam){const a=this.anchors.get(o);if(a)return{x:a.x-cam.x,top:a.y-cam.y};return wuiTargetAt(o,cam)}
+  // (up: how far its top is over its feet, for what stands on it in the 3D view)
+  static worldAnchor(o,cam){const a=this.anchors.get(o),p=a?{x:a.x-cam.x,top:a.y-cam.y,y:wuiY(o.y,cam)-wuiL(o.x,o.y)}:wuiTargetAt(o,cam);p.up=Math.max(0,p.y-p.top);return p}
+  // (fn drawn dy over o's top (p: worldAnchor), a mark standing over its feet: in the 3D view it stays over o and faces the screen as
+  //  the camera turns (sprites3d.js layUp), where it was laid on the ground that far north of it, its calls moved apart)
+  static over(p,dy,fn){layUp(p.up+dy,fn,p.x,p.top-dy)}
   static states=new Map();static ratings=new Map();static scene=null;static powerAt=-Infinity;static mine=1;
   static company(now){if(now-this.powerAt>.4||now<this.powerAt){this.mine=Math.max(1,partyPower());this.powerAt=now}return this.mine}
   static reset(scene){if(this.scene!==scene){this.states.clear();this.ratings.clear();this.scene=scene}}
@@ -336,8 +340,8 @@ class EnemyDifficulty{
   static drawAt(x,y,risk,a,k){const C=ENEMY_DIFFICULTY,w=4*C.size+3*C.gap;ctx.save();ctx.translate(x,y);ctx.scale(k,k);ctx.globalAlpha=a;ctx.lineJoin='round';ctx.lineWidth=1;
     for(let i=0;i<4;i++){const cx=-w/2+C.size/2+i*(C.size+C.gap),cy=-C.size/2;ctx.beginPath();for(let p=0;p<10;p++){const angle=-Math.PI/2+p*Math.PI/5,r=p%2?C.size*.23:C.size/2,px=cx+Math.cos(angle)*r,py=cy+Math.sin(angle)*r;if(p)ctx.lineTo(px,py);else ctx.moveTo(px,py)}ctx.closePath();ctx.fillStyle=i<=risk?C.colors[risk]:'#302a22';ctx.strokeStyle=i<=risk?'#ead8aa':'#8b7959';ctx.fill();ctx.stroke()}ctx.restore()}
   static world(cam){if(G.mode!=='world'||B?.world)return;const now=performance.now()/1000,k=VW/(FRAME_CSS.w||VW);
-    for(const e of this.worldEntries(cam,now)){const p=this.worldAnchor(e.o,cam);this.drawAt(p.x,p.top-5*k,e.risk,e.a,k);
-      if(mapBoss(e.o))wuiDrawArrow(p.x,p.top-(ENEMY_DIFFICULTY.size+8)*k,'boss',MAP_BOSS_COL)}
+    for(const e of this.worldEntries(cam,now)){const p=this.worldAnchor(e.o,cam);this.over(p,5*k,()=>{this.drawAt(p.x,p.top-5*k,e.risk,e.a,k);
+      if(mapBoss(e.o))wuiDrawArrow(p.x,p.top-(ENEMY_DIFFICULTY.size+8)*k,'boss',MAP_BOSS_COL)})}
   }
   static battle(items){this.reset(B);const now=performance.now()/1000,mine=this.company(now),seen=new Set(),armies=new Map(),target=B.worldTarget||battleTargetFeedback.target(selGroups());
     for(const it of items){if(!it.m.length||!battleEnemy(0,it.m[0]))continue;const wild=it.m[0].s.wildlife;if(wild)continue;const owner=armySource(it.m[0].sourceArmy)||B.groups[it.g],old=armies.get(owner);if(old){old.units.push(...it.m);if(it.y<old.it.y)old.it=it}else armies.set(owner,{it,units:it.m.slice()})}

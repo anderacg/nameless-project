@@ -165,7 +165,7 @@ class AlertMarks{
     ctx.save();ctx.imageSmoothingEnabled=false;for(const m of this.list){const o=m.o;if(!inSight(o.x,o.y)||o.inView&&!o.inView(V))continue;const e=now-m.t,H0=A[m.kind].hold,
       q=e/A.pop,s=q<1?.4+.75*q:q<2?1.15-.15*(q-1):1,a=e<H0?1:1-(e-H0)/A.fade,c=this.pic(m.kind),w=c.width/VS*s,h=c.height/VS*s,
       p=EnemyDifficulty.worldAnchor(o,cam),x=p.x,y=p.top-A.up-(m.kind==='spot'?A.stars*VW/(FRAME_CSS.w||VW):0);
-      ctx.globalAlpha=clamp(a,0,1);ctx.drawImage(c,snapV(x-w/2),snapV(y-h),w,h)}
+      ctx.globalAlpha=clamp(a,0,1);EnemyDifficulty.over(p,p.top-y,()=>ctx.drawImage(c,snapV(x-w/2),snapV(y-h),w,h))}
     ctx.restore()}
 }
 onWorld(()=>{AlertMarks.list.length=0;AlertMarks.was=new WeakMap();AlertMarks.last=new WeakMap()});

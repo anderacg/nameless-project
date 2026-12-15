@@ -72,6 +72,18 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   try{const was=W.lay((X,Y)=>[X,Y/2]);t.layUp(5,()=>{t.ctx.fillStyle='#f00';t.ctx.fillRect(10,20,2,2);t.ctx.fillRect(10,30,2,2)});W.unlay(was);const at=(x,y)=>sg.getImageData(x,y,1,1).data[0];
    ok(at(10,8)>0&&at(10,18)>0&&at(10,13)===0,'its two parts 10 apart still, as drawn (at 7 and 17), not squeezed to 5 as the ground is')}
   finally{window.__w3d=c0;window.eval('ctx=window.__w3d');delete window.__w3d}}
+ // a mark given its own point over its foot (layUp's x, y): moved by that point's foot, not its first call's (health squares, the
+ // first one to the left: the owner, 2026-12-15: "HP bar in world map still rotate with character sprites and not fixed to camera")
+ {const sc=document.createElement('canvas');sc.width=sc.height=40;const sg=sc.getContext('2d'),c0=t.ctx0;window.__w3d=sg;window.eval('ctx=window.__w3d');
+  try{const was=W.lay((X,Y)=>[X/2,Y]);t.layUp(5,()=>{t.ctx.fillStyle='#f00';t.ctx.fillRect(10,20,2,2);t.ctx.fillRect(20,20,2,2)},16,20);W.unlay(was);const at=(x,y)=>sg.getImageData(x,y,1,1).data[0];
+   ok(at(2,20)>0&&at(12,20)>0&&at(7,20)===0,'its point (16) shown at 8: both squares 8 to the left, as far apart as drawn')}
+  finally{window.__w3d=c0;window.eval('ctx=window.__w3d');delete window.__w3d}}
+ // the map's marks over heads stood over their feet: a man's health squares (IndividualHealth over), a band's stars, a "!", a bubble
+ // (EnemyDifficulty over): each its height over the foot, its own point given
+ {const sv=window.layUp,hs=[],IH=t.IndividualHealth,D=t.EnemyDifficulty,paint=IH.paint,c=t.UNIT_HEALTH.clear;window.layUp=(h,fn,x,y)=>{hs.push([h,x,y]);fn()};IH.paint=()=>{};
+  try{IH.over({x:50,y:40,up:12},{x:10,y:5},1,2,1);D.over({x:5,top:20,up:9},3,()=>{});
+   ok(hs[0].join()===[12+c,40,35-c].join(),'health squares '+(12+c)+' over the feet, at their own point ('+hs[0]+')');ok(hs[1].join()==='12,5,17','a band\'s stars 3 over its top, 12 over its feet ('+hs[1]+')')}
+  finally{window.layUp=sv;IH.paint=paint}}
  // what falls all over the view (snow, fireflies) left where it is on the screen (layStill), not moved as ground
  {const sc=document.createElement('canvas');sc.width=sc.height=40;const sg=sc.getContext('2d'),c0=t.ctx0;window.__w3d=sg;window.eval('ctx=window.__w3d');
   try{const was=W.lay((X,Y)=>[X,Y/2]);t.layStill(()=>{t.ctx.fillStyle='#f00';t.ctx.fillRect(10,20,2,2)});W.unlay(was);const at=(x,y)=>sg.getImageData(x,y,1,1).data[0];

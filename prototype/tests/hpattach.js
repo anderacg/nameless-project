@@ -9,8 +9,8 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,IH=t.IndividualHealth;window.reque
  try{for(let i=0;i<40;i++){calls.length=0;t.frame();const A=t.MARCH_ARMIES.get(P);if(!A)continue;frames++;
    const cam=G.cam,k=IH.scale(t.dprOf()/t.VS,t.VS);
    for(const u of A.units){const a=IH.anchors.get(u);if(!a){missed++;continue}men++;
-     // (his anchor on him: within a game px of his place across, his head above his feet)
-     const dx=Math.abs(a.x-u.x);worst=Math.max(worst,dx);if(dx>.5+1/t.VS||!(a.y<u.y))off++;
+     // (his anchor on him: within a game px of his place across, his head above his feet, how far kept (up: the 3D view's))
+     const dx=Math.abs(a.x-u.x);worst=Math.max(worst,dx);if(dx>.5+1/t.VS||!(a.y<u.y)||!(a.up>0))off++;
      // (his squares painted at it)
      const want=[a.x-cam.x,a.y-cam.y-t.UNIT_HEALTH.clear*k];if(!calls.some(c=>Math.abs(c[0]-want[0])<1e-6&&Math.abs(c[1]-want[1])<1e-6))off++}}}
  finally{IH.paint=paint;t.HPBARS.on=was}

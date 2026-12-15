@@ -9,9 +9,11 @@
 //  on each call the tape records, so in the 3D view it stands that far over where its foot is (World3D play), not on the ground
 //  that far north. layUp(u, fn): fn drawn so, its calls one mark: moved together by its first point's move, so it faces the screen
 //  as the HUD does, never turned or tilted with the ground (the owner, 2026-12-14: "make them face to camera the same as hud");
-//  u in the units it is drawn in (a man's ring or a missile in the field's, a badge in the screen's): kept in the tape's)
+//  u in the units it is drawn in (a man's ring or a missile in the field's, a badge in the screen's): kept in the tape's. (x, y):
+//  the mark's own point over its foot, where its first call is not there (health squares, their first one to the left: moved by
+//  that one's foot they slid off the man as the camera turned))
 let LAY_UP=null;
-function layUp(u,fn){const was=LAY_UP,T=ctx.__tape;LAY_UP={u:T?u*T.m[3]:u,d:null};try{fn()}finally{LAY_UP=was}}
+function layUp(u,fn,x,y){const was=LAY_UP,T=ctx.__tape,m=T&&T.m;LAY_UP={u:T?u*m[3]:u,d:null,p:T&&x!=null?[m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]]:null};try{fn()}finally{LAY_UP=was}}
 // (what fn draws left where it is on the screen, over whatever 3D lies under it: what falls all over the view (snow, fireflies))
 function layStill(fn){const was=LAY_UP;LAY_UP={still:true};try{fn()}finally{LAY_UP=was}}
 class Tape{

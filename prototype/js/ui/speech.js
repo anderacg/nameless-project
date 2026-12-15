@@ -27,7 +27,7 @@ class Speech{
       g.fillStyle=C.ink;g.font=C.size*s+'px Arial';g.textAlign='center';g.textBaseline='middle';L.rows.forEach((t,i)=>g.fillText(t,m,(py+C.line*(i+.5))*s));
       if(bar){const y=(py+L.rows.length*C.line+1)*s,bw=W2-px*2*s;g.fillStyle=C.track;g.fillRect(px*s,y,bw,C.bar*s);g.fillStyle=C.fillBar;g.fillRect(px*s,y,bw*q/20,C.bar*s)}})}
   // (one bubble over o, a alpha)
-  static put(o,cam,c,a){const p=EnemyDifficulty.worldAnchor(o,cam),w=c.width/VS,h=c.height/VS;ctx.globalAlpha=clamp(a,0,1);ctx.drawImage(c,snapV(p.x-w/2),snapV(p.top-SPEECH.up-h),w,h)}
+  static put(o,cam,c,a){const p=EnemyDifficulty.worldAnchor(o,cam),w=c.width/VS,h=c.height/VS;ctx.globalAlpha=clamp(a,0,1);EnemyDifficulty.over(p,SPEECH.up,()=>ctx.drawImage(c,snapV(p.x-w/2),snapV(p.top-SPEECH.up-h),w,h))}
   static draw(cam){if(B||G.mode==='title'){this.list.clear();return}const now=this.now(),C=SPEECH,V=vis(),T=typeof Steps!=='undefined'&&!P.stay?Steps.timer():null;
     for(const [o,c] of this.list)if(now>c.end+C.cool||o.gone||o.dead)this.list.delete(o);
     if(!this.list.size&&!T)return;ctx.save();ctx.imageSmoothingEnabled=false;
