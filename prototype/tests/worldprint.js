@@ -1295,7 +1295,18 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  (gfx/people.js HERO_LOOK.bare, SIGNATURE.hero). Only his figure. Its one value:
 //  - W6 9d99b155 to 370e8fc1: the three views (your hero drawn in them);
 //  W1-W5, W7, W8, B2 and the generator's sums held. Checked: with HERO_LOOK.bare and SIGNATURE.hero as before, 16 of 16 as recorded)
-const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'be75240a',W4:'b974ebec',W5:'5e65f802',W6:'370e8fc1',W7:'81888ecc',W8:'f704b64c',B2:'e22bf1cf'};
+// (re-recorded 2026-12-15, on purpose: the roads' bed (the owner, 2026-12-15: "Can you plan on how the road should be built more
+//  realistic? The same goes for bridges", then "Ok go"; doc/ROADS_DESIGN.md stage 1): where a road climbs a step of the painted
+//  land, the land is shaped to a ramp under it (data/world.js ROAD_BED, gfx/worldways.js roadBed, gfx/tileatlas.js atlasChunk).
+//  Drawing only. Its one value:
+//  - W5 5e65f802 to 182202f4: the painted world (the land under those stretches of road, no face across them).
+//  And one value owed since 2026-12-14, found now and not the bed's:
+//  - W6 370e8fc1 to 7789e991: the three views. The third spot's two (c08ff3e7 487216a8 to abe5014e 5977fe47): it stands on raised
+//    land, and since "Hills and mountains: taps, camera, hidden party, rock faces" (6b849d76, world/worldcamera.js: the camera
+//    follows the party where it is drawn, up by its land's lift, in 2D too) its view is framed that much higher. Not re-recorded
+//    then. Checked: the commit before it (4a6a8db1) gives 370e8fc1, that commit 7789e991; the bed on or off gives 7789e991.
+//  W1-W4, W7, W8, B2 and the generator's sums held. Checked: with ROAD_BED.on false, W5 5e65f802 as recorded)
+const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'be75240a',W4:'b974ebec',W5:'182202f4',W6:'7789e991',W7:'81888ecc',W8:'f704b64c',B2:'e22bf1cf'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold

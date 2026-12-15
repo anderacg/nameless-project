@@ -173,6 +173,7 @@ js/world/             the campaign map and everything on it
                         woods, water and off-road ground where that is cheaper; tests/straightways.js)
   roadgeometry.js       RoadGeometry builds road lines through gates and crossings. Lot placement, movement and the painter share the geometry.
   roadband.js           RoadBand caches the speed and material of each road and blends the shoulder into the surrounding terrain.
+                        (the roads' bed, the land shaped where a road climbs a step, is drawing only: ROAD_BED, gfx/worldways.js roadBed)
   weather.js            the weather (Weather): the map's regions, each its climate's weather in fronts of some hours (the
                         Systems hour 'weather', the stream 'weather'; saved), read by ambWeather, speedAt and visMulAt
   realms.js siege.js    the realms (Realm: wars and peace, honour and hostility, holdings and lords) and their lords; sieges,
@@ -938,6 +939,16 @@ hero's: it is kept in her `P.sp`, on her scale (`maxSP`; when that grows, by a l
   swamp"): a road's speed follows the road as drawn, not its tiles (a staircase on a diagonal). Within `ROAD_BAND.great[0]` (10) px
   of a great road's line (`track[0]` 8 of a track's) its material's speed (humans ×1.1), blended to the land's over 6 px more, the
   land's beyond. Water and peaks stay closed, a ford keeps its pace, a road's own tile with no band on it 1.1 (`ROAD_BAND.speed`).
+- **The roads' bed** (`ROAD_BED` in `data/world.js`; `roadBed` in `gfx/worldways.js`; applied in `gfx/tileatlas.js` `atlasChunk`;
+  doc/ROADS_DESIGN.md R1, B1, stage 1; the owner, 2026-12-15: "Can you plan on how the road should be built more realistic? The
+  same goes for bridges", then "Ok go"). The painted land is flat on the plains and in 7 px terraces on the hills, and a road was
+  only paint on it: where its line climbed a terrace, the terrace's face was painted across the road. Now the land is shaped there:
+  a ramp through the step along the road (`grade` 0.15, half cut and half fill), level across the road, eased back to the land over
+  banks `side[1]` (6) px wide, a cut or fill of `most` (8) px at most; none on water or the massif. Roads on one way share one bed
+  (`P.ways.BA`, `BZ`: only the pieces that are shaped are kept). The chunk's lift is the shaped land, so the 2D map, the 3D ground
+  and where a figure stands agree; the walkers' rules (`ledgeBits`, `atlasHeight`) read the land as before. A bridge's lower bank
+  would be banked up to its deck the same way, in place of its steps; no bridge of the show world has uneven banks, so that part
+  shows only in the suite. Tests: `tests/roadbed.js`.
 - **Road materials** (`ROAD_MATS` in `world/roadband.js`; the owner, 2026-12-13: "the more good material road the more speed
   bonus ... most big holding gonna have a better road like stones"): worst to best, an estate's worn track 1.05, a dirt track 1.1,
   a gravel great road 1.2, a stone road 1.3. Every way but an estate's is stone within `pave` tiles of a city (24), a town (14) or

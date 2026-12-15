@@ -1,6 +1,6 @@
 # Roads and bridges built as real ones: design
 
-Status: **design only, nothing built** (2026-12-15; the owner: "Can you plan on how the road should be built more realistic? The same goes for bridges"). It waits on the owner's answers in §7.
+Status: **stage 1 built** (2026-12-15: the bed, R1, and the bridges' ramp ends, B1; the owner: "Ok go"). Stages 2 to 4 are design only. The hump on a stone bridge and the route (§7, 3 and 4) still wait on the owner. First written 2026-12-15 (the owner: "Can you plan on how the road should be built more realistic? The same goes for bridges").
 
 **Readers:** the owner, and the agents who will build it in the stages of §6.
 
@@ -12,19 +12,21 @@ Status: **design only, nothing built** (2026-12-15; the owner: "Can you plan on 
 
 ## 1. What is there today
 
-Measured in the default world (320 × 224 tiles, 2,404 road tiles), on the land as it is drawn (`liftAt`), away from chunk edges. Pictures of each case were taken in the 3D view.
+Measured in the small show world (the one `?view=3d` opens: 320 × 224 tiles, rugged mountains, many rivers; 2,404 road tiles), on the land as the atlas paints it (`atlasHeight`: the plains flat, the hills in terraces a 7 px step each). Pictures of each case were taken in the 3D view.
+
+**Corrected 2026-12-15, when stage 1 was built.** The first table's two rows on the lean and the climb were measured partly on land not yet painted, which reads as a smooth slope. The rows below are the painted land.
 
 | What | Today | A real road or bridge |
 |---|---|---|
 | The land under a road | Not shaped. The road is paint on the land as it lies (`wayRoad`, `tileatlas.js`). | A bed is dug and banked for it. |
-| Side to side | 12% of road tiles lean 2 px or more across their 16 px (163 of 1,347 measured); the worst 11 px. | Level. On a hillside: cut on the high side, fill on the low side. |
-| The climb along it | 92% of steps climb under 2 px a tile. 3.4% climb 3 px or more (73 of 2,138); the worst 8.5 px (about 1 in 2). | A cart road keeps to about 1 in 10 (1.6 px a tile). It goes round, cuts through or fills to hold that. |
+| Side to side | Level almost everywhere: the roads keep to flat land. A terrace's edge runs inside the road's width along 0.5% of it (104 of 19,754 places, 2 px apart). | Level. On a hillside: cut on the high side, fill on the low side. |
+| The climb along it | Flat, but for about ten places where the road's line goes straight up a terrace's 7 px face, the face painted across the road. No road runs on the massif. | A cart road keeps to about 1 in 10 (1.6 px a tile). It goes round, cuts through or fills to hold that. |
 | Width | 13 px for a great road and a track alike (`WORLD_WAYS.road.hw`). | Two carts abreast on a great road; one on a track; a path for a farm. |
 | Surface | Four materials: worn, dirt, gravel, stone setts near big holdings (`ROAD_MATS`). No ruts, ditches, kerbs away from towns, milestones or signposts. | By rank: a crowned, ditched great road; a rutted track with grass down its middle. |
 | Junctions | No shape of their own: the roads' paint meets. | A fork with a green in it, a signpost. |
 | Bridges: how many, what kind | 14 bridges (10 stone, 4 timber), 25 fords, no ferry. Two looks: stone when on a great road or over more than one tile of water, else timber. One width. | The kind follows the water, the road's rank and who built it. |
 | A bridge's deck | Level, at its higher bank's height, so low over the water. | Over the flood; a stone one rises to its middle. |
-| A bridge's ends | Steps with a cart ramp down to a lower bank (`bridgeFall`); the road turns sharply at the end in places. | An earth ramp held by the abutment's walls; the road meets it straight. |
+| A bridge's ends | Steps with a cart ramp down to a lower bank (`bridgeFall`), where the banks differ. In this world they never do: all 14 bridges stand between level banks (the 10 read after painting: deck and both banks at 0, no step). The road turns sharply at the end in places. | An earth ramp held by the abutment's walls; the road meets it straight. |
 | Which way a bridge runs | North–south or east–west; on the slant only where its river runs on the slant. | Square across the river at any angle, at a narrow place with firm banks. |
 | A ford | A gravel bar and stones painted on the water (`fordAt`); the banks are not cut down to it. | The track dips down both banks to a hard, shallow bed. |
 
@@ -52,7 +54,22 @@ So nothing here makes a bridge longer over the water, and §4 asks before taking
 
 ### R1. The bed (the land shaped for the road)
 
-The largest change to how a road looks, most of all in 3D. No route changes.
+No route changes.
+
+**Built 2026-12-15** (`ROAD_BED` in `data/world.js`; `roadBed` in `gfx/worldways.js`; applied in `gfx/tileatlas.js` `atlasChunk`; suite `roadbed`). As built it differs from the plan below in these ways:
+
+- **The height along the road** comes from the land as painted (the atlas's steps), not from `RZ` (the generator's smooth heights, which the painted land does not follow). Through a 7 px step it is a ramp at `grade` (0.15: 47 px long), half cut into the high ground and half banked over the low, its middle on the step's edge. Where steps crowd it may climb up to twice that.
+- **Where it applies:** only where a road climbs a step, or a step's edge runs within its width and banks. In the show world that is 16 stretches, 1,035 px of road in all. Flat roads are untouched, and so is every chunk without such a stretch.
+- **Roads sharing a way share one bed:** the pieces' ends at one place are one joint, so a junction has one height.
+- **Across the road:** level over its width and `side[0]` px more (1), then eased back to the land over `side[1]` px (6). The banks are that wide so they are painted as sloping ground, not as a comb of small faces.
+- **Limits:** `most` is 8 px (a whole step and a little). None on water or on the massif. It is **not** kept out of holdings.
+- **How it is painted:** the px the bed moves are drawn again from the ground's own picture at their new height. A slope of up to 2 fine px a px is the ground drawn out, as the massif's slopes are; anything taller is an earth or rock face, as a terrace's. No ditch line.
+- **One land for all:** the chunk's lift (`rec.lift`, so `liftAt`) is the bedded land, so the 2D map, the 3D ground and where a figure stands agree. In 3D the 4 px grid shows the ramp well; no finer grid was needed.
+- **The rules are untouched:** the walkers' ledges (`ledgeBits`) and `atlasHeight` read the land as before; a road's tiles always passed a step. W1–W4, W7, W8 and B2 held.
+- **Not built:** the ford's dip (§5, stage 3), the ditch line, walls on tall cuts (R3).
+- **Cost:** `roadBed` takes 30 to 60 ms once for a world's roads (71,664 pieces in the show world), about a tenth of `waysOf`.
+
+The plan as first written:
 
 - **Along the road:** the even climb `RZ` already gives. Where the land rises over it the road runs in a cutting; where the land falls under it, on an embankment.
 - **Across the road:** level over its width. Then a side slope back to the land: about 1 px out for 1 px of height on fill, steeper on a cut.
@@ -97,6 +114,7 @@ Only if the owner wants it: it moves the roads of every new world.
 
 ### B1. Ends and deck
 
+- **Built 2026-12-15, the ramp only:** a bridge's deck ends and both its banks' road joints stand at the higher bank's height, and the bed falls away from them at `ROAD_BED.grade` (`roadBed`). The bridge's own picture then finds its bank at its deck and draws no steps (`bridgePic` is unchanged; its steps remain for a bank the bed cannot reach, such as one on the massif). **In the show world this changes nothing:** every bridge already stands between level banks. It is tested on made-up banks only (`roadbed`). The abutment's side walls and the straight lead are not built.
 - **Ends:** the road's bed (R1) rises to the deck on an earth ramp, held by the abutment's side walls. The road meets the bridge straight for `lead` px.
 - **Steps:** with a ramp, the steps of today are not needed. **A choice for the owner** (§7): ramps everywhere, or keep the steps on timber footbridges only.
 - **Deck height:** the higher bank's, as the owner set it. One change is offered: a stone bridge of two arches or more may rise 2 to 3 px to its middle (a hump), its ends where they are today. It is not longer for it.
@@ -137,20 +155,20 @@ Each stage is its own batch: built, tested, pictured, pushed.
 
 | Stage | What | Fingerprints it moves |
 |---|---|---|
-| **1** | R1 the bed, with B1's ramps (they are one shape) | The painted world (W5, W6). Routes, levels and speeds are untouched, so W1–W4, W7 and W8 are expected to hold; to be measured. |
+| **1** (built 2026-12-15) | R1 the bed, with B1's ramps (they are one shape) | The painted world (W5, W6) moved. W1–W4, W7, W8, B2 and the generator's sums held, as measured. |
 | **2** | R2 widths and surfaces by rank; B2 the kinds | W5, W6 |
 | **3** | R3 what stands by a road; §5 fords | W5, W6 |
 | **4** | R4 the route, bridges at any angle | All of them (W1–W8, the layer sums), and the bridge suites' fixtures. A world kept on a device keeps its old roads. |
 
-Suites to run with each: `bridgelevel`, `bridgeplace`, `bridgeroads`, `bridges`, `crossingwalk`, `roadband`, `straightways`, `world3d`, `structure`.
+Suites to run with each: `roadbed`, `bridgelevel`, `bridgeplace`, `bridgeroads`, `bridges`, `crossingwalk`, `roadband`, `straightways`, `atlasledges`, `tileatlas`, `world3d`, `structure`.
 
 ## 7. Choices for the owner
 
-1. **Start with stage 1?** Recommended: it is what makes a road look built, and the bridge's ends come with it.
-2. **Bridge ends:** ramps in place of the steps (recommended, now that a ramp can be seen in 3D), or keep the steps.
+1. **Start with stage 1?** Answered 2026-12-15: yes ("Ok go"). Built.
+2. **Bridge ends:** ramps in place of the steps. Taken with stage 1 (the owner's "Ok go" was to "the road bed and the bridges' ramp ends").
 3. **The hump on a stone bridge:** 2 to 3 px at its middle, or keep every deck level.
 4. **The route (stage 4):** wanted, later, or never. It gives new roads to every new world and every fingerprint is re-recorded.
-5. **2D as well as 3D?** Recommended: both, since one land is read by both. The 2D map then shows small banks beside its roads.
+5. **2D as well as 3D?** Built as both (the recommended choice; the owner did not answer it by itself): one land is read by both.
 
 ## 8. Not in this plan
 

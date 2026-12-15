@@ -324,6 +324,19 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
   // (each tile's faces: the climate and kind (taFace) of its highest corner, and whether it stands where snow lies)
   const TF=new Uint8Array(NA*NB);for(let j=0;j<NB;j++)for(let i=0;i<NA;i++){const c=cOf(i,j);let top=c,e=0;for(const q of [c,c+1,c+CA,c+CA+1]){e=Math.max(e,CE[q]);if(AL[q]>AL[top]||AL[q]===AL[top]&&AR[q]>AR[top])top=q}
     TF[j*NA+i]=(AK[top]>>5)<<3|(e>=T.snow-1?4:0)|taFace(AK[top]&31,e)}
+  /* (the roads' bed, ROAD_BED: the lift of the px in a shaped road's width set to its bed's (P.ways.BA, BZ: worldways.js roadBed;
+     level across it, eased back to the land's over its banks, most px off the land's at most; none on water or the massif). BDM: the
+     px it moved; DT: the screen px they showed on, DQ the box of those and of where they show now: drawn again below from the
+     ground's own picture, a slope's small faces (2 px at most) as its ground drawn out, as the massif's, the taller by the faces) */
+  let BDM=null,DT=null,DQ=null;{const B=ROAD_BED,BA=WY.BA,rch=B.side[0]+B.side[1],m=WV.road.hw[1]*WAY_LP+rch+1,seg=[],zz=[];
+    for(let q=0,s=0;q<BA.length;q+=6,s++)if(Math.max(BA[q],BA[q+2])>X-m&&Math.min(BA[q],BA[q+2])<X+w+m&&Math.max(BA[q+1],BA[q+3])>Y-m&&Math.min(BA[q+1],BA[q+3])<Y+HE+m){for(let e=0;e<6;e++)seg.push(BA[q+e]);zz.push(WY.BZ[s*2],WY.BZ[s*2+1])}
+    if(seg.length){const BE=yield* waysBand(seg,X*r,Y*r,W2,HE2,r,rch*r),most=B.most*r;let qx0=W2,qx1=-1,qy0=H2,qy1=-1;
+      for(let fy=0;fy<HE2;fy++)for(let fx=0;fx<W2;fx++){const fi=fy*W2+fx,s=BE.Q[fi];if(s<0||BE.S[fi]>=rch*r||WK[fi]||WMS&&WMS[fi])continue;
+        const L0=LFF[fi],d=BE.S[fi]/r-B.side[0],wt=d<=0?1:1-sstep(d/B.side[1]),z=(zz[s*2]+(zz[s*2+1]-zz[s*2])*BE.T[fi])*r,L1=Math.max(0,Math.round(Math.max(L0-most,Math.min(L0+most,L0+(z-L0)*wt))));if(L1===L0)continue;
+        if(!BDM){BDM=new Uint8Array(W2*HE2);DT=new Uint8Array(W2*H2)}const a=Math.max(0,fy-Math.max(L0,L1)-3),b=Math.min(H2-1,fy+1);
+        for(let y=Math.max(0,fy-L0),ye=Math.min(H2-1,Math.max(fy-L0,fy+1<HE2?fy-LFF[fi+W2]:0));y<=ye;y++)DT[y*W2+fx]=1;
+        LFF[fi]=L1;BDM[fi]=1;if(a<=b){if(fx<qx0)qx0=fx;if(fx>qx1)qx1=fx;if(a<qy0)qy0=a;if(b>qy1)qy1=b}}
+      if(qx1>=qx0&&qy1>=qy0)DQ=[qx0,qy0,qx1,qy1]}}
   /* (each screen px's ground row (DEPF) and whether a top (TOP), north to south as tileChunk's, the nearer over the farther; the water's
      px the shore's foam rides and the rivers' current (rec.shore, rec.flow, as terrainChunk's: kept where their px still shows them);
      each face's column and ground row (FCL)) */
@@ -332,8 +345,16 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
       if(sy>=0&&sy<H2){const so=sy*W2+fx;DEPF[so]=fy;TOP[so]=1;
         if(wk){if((fx>0&&!WK[fi-1]||fx<W2-1&&!WK[fi+1]||fy>0&&!WK[fi-W2]||fy<HE2-1&&!WK[fi+W2])&&(wk===1||hs(X*r+fx,fy,547)<BKF)){SH.push(fx,sy,(wnoise2((X*r+fx)/14,fy/14,540)*1900)|0);SR.push(fy)}
           if(wk===2&&WLr[fi]){FLW.push(fx,sy,Math.round(WAr[fi])%30000,WLr[fi],WSr[fi]);FR.push(fy)}}}
-      if(fy+1>=HE2)continue;const syN=fy+1-LFF[fi+W2];if(syN<=sy+1)continue;if(!WMS||!WMS[fi]||syN-sy>3)FCL.push(fx,fy);for(let y=Math.max(0,sy+1),ye=Math.min(H2,syN);y<ye;y++){DEPF[y*W2+fx]=fy;TOP[y*W2+fx]=0}}
+      if(fy+1>=HE2)continue;const syN=fy+1-LFF[fi+W2];if(syN<=sy+1)continue;if(!(WMS&&WMS[fi]||BDM&&(BDM[fi]||BDM[fi+W2]))||syN-sy>3)FCL.push(fx,fy);for(let y=Math.max(0,sy+1),ye=Math.min(H2,syN);y<ye;y++){DEPF[y*W2+fx]=fy;TOP[y*W2+fx]=0}}
     if(!(fy&127))yield}
+  // (the bed's px drawn again: each screen px a moved px showed on, or shows on now (its own top or face, or the face over it), takes
+  //  its ground's px of the ground's own picture: a top, or a slope's small face; a taller face is the faces' below)
+  if(DQ){const [qx0,qy0,qx1,qy1]=DQ,bw=qx1-qx0+1,bed=(so,x)=>{const g=DEPF[so];if(g<0)return -1;const fi=g*W2+x,s=g+1<HE2&&BDM[fi+W2];if(!(DT[so]||BDM[fi]||s)||WMS&&WMS[fi])return -1;
+      return TOP[so]||(BDM[fi]||s)&&LFF[fi]-LFF[fi+W2]<=2?g:-1};
+    let g0=HE2,g1=-1;for(let y=qy0;y<=qy1;y++)for(let x=qx0;x<=qx1;x++){const g=bed(y*W2+x,x);if(g<0)continue;if(g<g0)g0=g;if(g>g1)g1=g}
+    if(g1>=g0){const src=fg.getImageData(qx0,g0,bw,g1-g0+1).data,dst=og.getImageData(qx0,qy0,bw,qy1-qy0+1),OD=dst.data;
+      for(let y=qy0;y<=qy1;y++)for(let x=qx0;x<=qx1;x++){const g=bed(y*W2+x,x);if(g<0)continue;const s=((g-g0)*bw+x-qx0)*4,o=((y-qy0)*bw+x-qx0)*4;OD[o]=src[s];OD[o+1]=src[s+1];OD[o+2]=src[s+2];OD[o+3]=src[s+3]}
+      og.putImageData(dst,qx0,qy0)}}
   /* (the faces px by px where they still show (FO): from the strips (TileSet.faceOf: strata by level, world-placed, each step's own
      offset along them), darker to the foot, a shade on the two px below; where a river runs off a step white water, its lip
      whitening, foam at its foot) */

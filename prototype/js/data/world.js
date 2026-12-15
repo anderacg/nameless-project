@@ -197,6 +197,16 @@ const WORLD_WAYS={river:{step:1,spring:2.4,simp:.45,meanderL:110,meanderBig:18,h
     pave:{sett:[4,3],kerb:2,mortar:.8,vary:.16,gone:.03,grit:.42}},
   bridge:{ramp:28,over:4,least:14,dry:3,abut:4,open:3,brook:{span:3,clear:.6,apart:24,ford:1.6,paved:2,wade:[.42,.3],mouth:[2,.62]},pile:12,arch:26,rail:5,post:8,shade:3,shadow:96,
     flag:{w:6,h:4,mortar:.86,kerb:2,vary:.14},cut:{out:5,half:3,end:10},reach:28,diag:.45,walk:2,cast:[.55,.3],fill:0,stair:{rise:2,tread:3,shade:[1,.92],nose:1.12,riser:.7,run:24,cart:.55,kerb:.8,slope:.95}}};
+/* a road's bed (the owner, 2026-12-15: "Can you plan on how the road should be built more realistic? The same goes for bridges";
+   doc/ROADS_DESIGN.md R1, B1): where a road climbs a step of the land, or a step's edge runs in its width, the land is shaped to
+   it as a road is built: level across it, a ramp through the step along it (grade: game px a game px it climbs through one step;
+   up to twice that where steps crowd), cut into the high ground and banked up over the low, most game px at most; level side[0]
+   game px past its edge, eased back to the land over side[1] more (its banks: wide enough that they fall 2 fine px a px at most,
+   so they are drawn as sloping ground, never a comb of small faces); none on water, none on the massif; reach: game px
+   along it past its last shaped joint its pieces are kept. A bridge's ends: its road banked up to its deck (its higher bank's) at
+   the grade, an earth ramp where its steps were. The drawing only (gfx/worldways.js roadBed, gfx/tileatlas.js atlasChunk): the
+   walkers' rules read the land as before (world/map.js ledgeBits: a road's tiles always pass) */
+const ROAD_BED={on:true,grade:.15,most:8,side:[1,6],reach:24};
 // (prints: every band's, one system since 2026-12-01: data/tracks.js TRACKS, gfx/tracks.js)
 /* a footprint's shape (gfx/tracks.js printFoot; the owner, 2026-11-17: "Tracks footprints is in the wrong position and not realistic"):
    at 2 fine px a game px, its sole (the ball and toes: its middle along the foot, its half-length, its half-width) a little to its

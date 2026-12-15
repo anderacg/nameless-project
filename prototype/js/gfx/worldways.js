@@ -144,8 +144,39 @@ function waysOf(P){if(P.ways)return P.ways;
       const o=j*6,ax=RA[o],ay=RA[o+1],dx=RA[o+2]-ax,dy=RA[o+3]-ay,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l2));if(Math.hypot(x-ax-dx*t,y-ay-dy*t)<RA[o+4])return true}return false};
     for(let k=0;k<nR;k++){const o=k*6;for(const e of [0,2]){const x=RA[o+e],y=RA[o+e+1];if(deg.get(kk(x,y))!==1)continue;const R=WORLD_WAYS.bridge.reach+10;if(BRG.some(b=>{const dx=x-b.mx,dy=y-b.my;return dx*dx+dy*dy<(b.L/2+R)*(b.L/2+R)}))continue;if(meets(k,x,y))continue;EN.push(x,y)}}}
 
-  return P.ways={bridges:BRG,fords:FO,ends:Float32Array.from(EN),RZ,RB,land,X:Float32Array.from(X),Y:Float32Array.from(Y),HW:Float32Array.from(HW),LV:Float32Array.from(LL),DP:Float32Array.from(DP),SP:Int32Array.from(SP),SA:Float32Array.from(SA),RA,RK,RL,RM,RP,mouth}}
+  const {BA,BZ}=roadBed(RA,BRG);
+  return P.ways={bridges:BRG,fords:FO,ends:Float32Array.from(EN),RZ,RB,BA,BZ,land,X:Float32Array.from(X),Y:Float32Array.from(Y),HW:Float32Array.from(HW),LV:Float32Array.from(LL),DP:Float32Array.from(DP),SP:Int32Array.from(SP),SA:Float32Array.from(SA),RA,RK,RL,RM,RP,mouth}}
 
+/* the roads' bed (ROAD_BED; doc/ROADS_DESIGN.md R1): the height (game px) each road is built at along its line, from the land's as
+   the atlas paints it (AH: tileatlas.js atlasHeight, its steps). The pieces' ends at one place are one joint, so roads sharing a way
+   share its bed. Each joint's height the middle of two envelopes of the land's under the joints (the lowest line over them and the
+   highest under them that climb twice the grade at most): a ramp through a step, half cut and half fill, its middle on the step's
+   edge. A bridge's ends (BR: P.ways.bridges) and its banks' joints stand at its deck (the higher bank's), the bed falling from it at
+   the grade. Kept: the pieces where the bed leaves the land, or the land steps within their width, and reach px along from them
+   (BA: ax, ay, bx, by, hw, hw, as waysBand reads; BZ: their ends' heights), each once; none: both empty */
+function roadBed(RA,BR,AH=atlasHeight(WM)){const B=ROAD_BED,nR=RA.length/6,none={BA:new Float32Array(0),BZ:new Float32Array(0)};if(!B.on||!nR)return none;
+  const id=new Map(),NX=[],NY=[],EA=new Int32Array(nR),EB=new Int32Array(nR),D=new Float32Array(nR),key=(x,y)=>Math.round(x*2)*65536+Math.round(y*2),
+    node=(x,y)=>{const q=key(x,y);let n=id.get(q);if(n===undefined){id.set(q,n=NX.length);NX.push(x);NY.push(y)}return n};
+  for(let k=0,o=0;k<nR;k++,o+=6){EA[k]=node(RA[o],RA[o+1]);EB[k]=node(RA[o+2],RA[o+3]);D[k]=Math.hypot(RA[o+2]-RA[o],RA[o+3]-RA[o+1])}
+  const N=NX.length,Z=new Float32Array(N),U=new Float32Array(N),L=new Float32Array(N),PN=new Float32Array(N).fill(-1e9),F=new Float32Array(N).fill(1e9),G=B.grade;
+  for(let n=0;n<N;n++)U[n]=L[n]=Z[n]=AH(NX[n],NY[n]);
+  // (along every piece both ways, there and back, till the joints agree: a run's own in one, across the junctions in the rest)
+  const sweep=f=>{for(let it=0;it<3;it++){for(let k=0;k<nR;k++){f(EA[k],EB[k],D[k]);f(EB[k],EA[k],D[k])}for(let k=nR-1;k>=0;k--){f(EA[k],EB[k],D[k]);f(EB[k],EA[k],D[k])}}};
+  let any=false;for(let k=0;k<nR&&!any;k++)any=Z[EA[k]]!==Z[EB[k]];
+  if(any){sweep((a,b,d)=>{if(U[b]+2*G*d<U[a])U[a]=U[b]+2*G*d;if(L[b]-2*G*d>L[a])L[a]=L[b]-2*G*d});for(let n=0;n<N;n++)Z[n]=(U[n]+L[n])/2}
+  let pin=false;for(const b of BR||[]){if(b.ex===undefined)continue;const z=Math.max(AH(b.ex,b.ey),AH(b.fx,b.fy)),h=b.L/2;
+    for(const [x,y] of [[b.ex,b.ey],[b.fx,b.fy],[b.mx-b.ux*h,b.my-b.uy*h],[b.mx+b.ux*h,b.my+b.uy*h]]){const n=id.get(key(x,y));if(n!==undefined&&z>Z[n]){PN[n]=z;pin=true}}}
+  if(pin){sweep((a,b,d)=>{if(PN[b]-G*d>PN[a])PN[a]=PN[b]-G*d});for(let n=0;n<N;n++)if(PN[n]>Z[n])Z[n]=PN[n]}
+  // (a joint the land is shaped at: its bed off the land's, or the land across its width, to its banks' feet, another step's)
+  const R=WORLD_WAYS.road.hw[1]*WAY_LP+B.side[0]+B.side[1],off=(x,y,z)=>Math.abs(AH(x,y)-z)>.01,seen=new Uint8Array(N);let shaped=false;
+  for(let k=0,o=0;k<nR;k++,o+=6){if(D[k]<.01)continue;const nx=-(RA[o+3]-RA[o+1])/D[k],ny=(RA[o+2]-RA[o])/D[k];
+    for(const n of [EA[k],EB[k]]){if(seen[n])continue;seen[n]=1;const x=NX[n],y=NY[n],z=Z[n];
+      if(off(x,y,z)||off(x+nx*R,y+ny*R,z)||off(x-nx*R,y-ny*R,z)||off(x+nx*R/2,y+ny*R/2,z)||off(x-nx*R/2,y-ny*R/2,z)){F[n]=0;shaped=true}}}
+  if(!shaped)return none;
+  sweep((a,b,d)=>{if(F[b]+d<F[a])F[a]=F[b]+d});
+  const BA=[],BZ=[],got=new Set();for(let k=0,o=0;k<nR;k++,o+=6){const a=EA[k],b=EB[k];if(a===b||Math.min(F[a],F[b])>B.reach)continue;const q=a<b?a*N+b:b*N+a;if(got.has(q))continue;got.add(q);
+    BA.push(RA[o],RA[o+1],RA[o+2],RA[o+3],RA[o+4],RA[o+5]);BZ.push(Z[a],Z[b])}
+  return {BA:Float32Array.from(BA),BZ:Float32Array.from(BZ)}}
 /* the nearest of a set of segments (A: ax, ay, bx, by, ha, hb, game px) to every px of a window (x0, y0, w x h, in px sc a game px),
    within reach px past its edge: S how far past its edge (px; < 0 within it), Q the segment (-1 none), T how far along it (0-1) */
 function* waysBand(A,x0,y0,w,h,sc,reach){const S=new Float32Array(w*h).fill(1e9),Q=new Int32Array(w*h).fill(-1),T=new Float32Array(w*h),n=A.length/6;let work=0;
