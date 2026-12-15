@@ -305,6 +305,22 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     ok(Math.hypot(q[0]+2*HK.up*o.up[0]-hs[0],q[1]+2*HK.up*o.up[1]-hs[1])<1e-6,'a point of the hill shown its height up the screen ('+o.up.map(v=>v.toFixed(2))+' a px)');
     const back=t.Field3D.prototype.at.call(F,{x:hs[0]/200*bv.w,y:hs[1]/100*bv.h});ok(back&&Math.hypot(back.x-mid(7),back.y-mid(7))<.01,'and the tap on it finds its ground again ('+(back?back.x.toFixed(2)+','+back.y.toFixed(2):back)+')');
     const fl=t.Field3D.prototype.at.call({cam:C,hills:null},{x:m[0]/200*bv.w,y:m[1]/100*bv.h});ok(fl&&Math.hypot(fl.x-1000,fl.y-800)<.01,'a flat field\'s tap as before')}
+   // a cliff sheer (the owner, 2026-12-15: "enhance still rough things"): beside an edge no one steps over the rise is within a
+   // step of the grid, and that face in rock of its own; a bank with no wall the slope it was; an open field's veil read at the
+   // ground under each point, a cave's up its picture
+   {const FH=t.FieldHills,HK=K.hill,BW=window.eval('BW'),cs=16,TC=Math.ceil(BW/cs),TR=Math.ceil(window.eval('BH')/cs),lvl=new Uint8Array(TC*TR),wall=new Uint8Array(TC*TR),T={cs,C:TC,R:TR,lvl,wall},mid=c=>c*cs+cs/2;
+    for(let j=4;j<12;j++)for(let i=4;i<12;i++)lvl[j*TC+i]=1;for(let j=4;j<12;j++){wall[j*TC+4]|=4;wall[j*TC+3]|=1}/* (its west edge a cliff, the rest banks) */
+    const xw=mid(3)+cs/2,ye=mid(8),xe=mid(11)+cs/2;
+    ok(FH.sheer(T,xw-2,ye)&&FH.sheer(T,xw+2,ye)&&!FH.sheer(T,xe,ye)&&!FH.sheer({cs,C:TC,R:TR,lvl},xw,ye),'beside a cliff: a point read across an edge with a wall on either side of it');
+    ok(FH.over(T,xw,ye)===HK.up&&FH.over(T,xw-2,ye)===0&&Math.abs(FH.over(T,xe+cs/4,ye)-HK.up/2)<1e-6,'a cliff\'s rise within '+(HK.sheer*cs).toFixed(1)+' px of its edge (2 px out: '+FH.over(T,xw-2,ye)+'), a bank\'s as it was');
+    const H=new FH(T),cg=H.cliffs(),cp=cg&&cg.attributes.position.array,cu=cg&&cg.attributes.uv.array;let x0=1e9,x1=-1e9,up=0,lo=1e9;for(let i=0;cp&&i<cp.length;i+=3){x0=Math.min(x0,cp[i]);x1=Math.max(x1,cp[i]);up=Math.max(up,cp[i+1]);lo=Math.min(lo,cp[i+1])}
+    ok(cg&&cp.length%9===0&&cu.length/2===cp.length/3&&x0>=xw-HK.step&&x1<=xw+cs&&up===HK.up&&lo===0&&H.S&&new FH({cs,C:TC,R:TR,lvl}).cliffs()===null,'its face in rock of its own: the grid\'s squares that drop there ('+(cp?cp.length/9:0)+' triangles, x '+x0+' to '+x1+': its edge, and round its ends), none on a field with no cliff');
+    const rk=t.cliffRock('grass'),rg=rk.getContext('2d').getImageData(0,0,rk.width,rk.height).data;ok(rk.width===HK.rock[0]&&rk.height===HK.rock[1]&&rg[3]===255&&rg[0]>rg[(rk.height-1)*rk.width*4],'the rock a level a row of its picture, a bright rim over a dark foot');
+    const th=window.THREE,sh=[];window.THREE=Object.assign({},th,{ShaderMaterial:function(o){Object.assign(this,o)}});
+    try{const V1={r:{capabilities:{vertexTextures:false}},veilU:{},light:{},flip:{value:1}},own={veilUp:{value:0}},a=t.View3D.prototype.standMat.call(V1,null,V1.veilU,V1.light),b=t.View3D.prototype.standMat.call(V1,null,own,V1.light),mm={};
+      t.View3D.prototype.veiled.call(V1,mm,own);const S={uniforms:{},vertexShader:'#include <project_vertex>',fragmentShader:'#include <colorspace_fragment>'};mm.onBeforeCompile(S);
+      ok(a.uniforms.veilUp.value===1&&b.uniforms.veilUp===own.veilUp&&/anchor\.z-veilUp\*anchor\.y/.test(a.vertexShader)&&S.uniforms.veilUp===own.veilUp&&/vw3\.z-veilUp\*vw3\.y/.test(S.vertexShader),'a veil read up its picture by a point\'s height (the map\'s: '+a.uniforms.veilUp.value+'), or at the ground under it where a scene says so')}
+    finally{window.THREE=th}}
    {const y0=V.yaw;V.yaw=0;const n=V.aim(C,1000,800,(x,y)=>y,1,200,100),nm=n.P(1000,800),na=n.P(1010,800),nb=n.P(1000,810);V.yaw=y0;V.aim(C,1000,800,(x,y)=>y,1,200,100);
     ok(Math.hypot(na[0]-nm[0]-10,na[1]-nm[1])<1e-6&&Math.hypot(nb[0]-nm[0],nb[1]-nm[1]-10*Math.tan(V.pitch))<1e-6&&Math.abs(Math.tan(K.tilt[1])-1)<1e-9&&K.tilt[0]<K.start.pitch&&K.start.pitch<K.tilt[1],'tilted only, a px of ground a px across and '+Math.tan(V.pitch).toFixed(2)+' deep; at the highest tilt '+Math.tan(K.tilt[1]).toFixed(2)+', at the lowest '+Math.tan(K.tilt[0]).toFixed(2))}
    // (the ground turned a quarter: a px of it as wide as it was deep, as deep as it was wide; before, twice as wide and half as deep)

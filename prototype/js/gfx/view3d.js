@@ -56,8 +56,9 @@ const WORLD3D={
   // of the view farther round it
   // a cave's rock (Field3D relief): a cell of it caveStep px, its walls cave.high px tall (a man is 16 to 20), its pictures' square tile px;
   // rock with floor within cave.thin px on your side of it (a spur, a pillar) is not cut away
-  // its hills (FieldHills): a terrace's level hill.up px high, the ground's grid hill.step px, its rise hill.foot of a level wide
-  fieldTex:4096,fieldFlat:1600,fieldWide:.6,caveStep:4,cave:{high:24,tile:64,thin:24},hill:{up:8,step:4,foot:.5},
+  // its hills (FieldHills): a terrace's level hill.up px high, the ground's grid hill.step px, its rise hill.foot of a level wide;
+  // beside a cliff hill.sheer of one (within a step of the grid: a face), in rock (hill.rock: its picture's px, [across, a level])
+  fieldTex:4096,fieldFlat:1600,fieldWide:.6,caveStep:4,cave:{high:24,tile:64,thin:24},hill:{up:8,step:4,foot:.5,sheer:.06,rock:[64,8]},
   // its pace (Pace3D; no phone to measure on, 2026-12-14): the time between frames smoothed; over budget (ms) for hold (ms), a step
   // down the ladder, never up again while the page is open: the ground's life drawn less often (life, ms), the scene drawn at fewer
   // px (scale of the canvas's), then no shadows; none counted in its first grace ms (the land still being painted)
@@ -86,6 +87,8 @@ const HIDDEN_GLSL=(()=>{const R=WORLD3D.relief,f=v=>v.toFixed(3);return 'float h
 // (a 4 x 4 ordered dither: each px of a block its own step, 1/32 to 31/32)
 const DITHER_GLSL='float b2(vec2 v){return mod(2.*v.x+3.*v.y,4.);}float dith(vec2 p){p=floor(p);return(4.*b2(mod(p,2.))+b2(mod(floor(p*.5),2.))+.5)/16.;}';
 const VEIL_GLSL='{vec3 va=texture2D(veilA,vVeil).rgb,vg=texture2D(veilG,vVeil).rgb;gl_FragColor.rgb=gl_FragColor.rgb*clamp((vg-va)*2.,0.,1.)+va;}';
+// (how a veil is read, where a scene's own uniforms say nothing: View3D veiled)
+const VEIL_UP={value:1};
 
 /* The view: the renderer on its canvas under the map's (the map's own canvas kept over it, clear, for its labels and minimap), the
    camera on the map's middle (MapCam), the light of the hour */
@@ -103,8 +106,10 @@ class View3D{
   //  about the view's middle, hidden while the veil's box was centred on it; found 2026-12-14))
   raw(c){const t=new THREE.Texture(c);t.flipY=false;t.needsUpdate=true;t.magFilter=t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;t.colorSpace=THREE.NoColorSpace;return t}
   // (a material under the veil: its colour, as it will be shown, times M plus A at the ground point under it (Veil3D))
-  veiled(m,U=this.veilU){m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
-      s.vertexShader='uniform vec4 veilR;varying vec2 vVeil;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 vw3=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nvw3=instanceMatrix*vw3;\n#endif\nvw3=modelMatrix*vw3;vVeil=(vec2(vw3.x,vw3.z-vw3.y)-veilR.xy)/veilR.zw;');
+  // (veilUp: 1, a point's veil read where it is drawn in the veil's picture, its height up it (the map's, lifted as its land is);
+  //  0, at the ground under it (a field's, laid flat: scenes3d.js Field3D base))
+  veiled(m,U=this.veilU){m.onBeforeCompile=s=>{Object.assign(s.uniforms,{veilUp:VEIL_UP},U);
+      s.vertexShader='uniform vec4 veilR;uniform float veilUp;varying vec2 vVeil;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 vw3=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nvw3=instanceMatrix*vw3;\n#endif\nvw3=modelMatrix*vw3;vVeil=(vec2(vw3.x,vw3.z-veilUp*vw3.y)-veilR.xy)/veilR.zw;');
       s.fragmentShader='uniform sampler2D veilA,veilG;varying vec2 vVeil;\n'+s.fragmentShader.replace('#include <colorspace_fragment>','#include <colorspace_fragment>\n'+VEIL_GLSL)};
     m.customProgramCacheKey=()=>'veil';return m}
   // (a material laid on the land as it stands (relief): its px of the land's picture (map) read where its ground shows in it (shown:
@@ -131,9 +136,9 @@ class View3D{
   //  about its foot, as a flat picture seen from behind is: a man walking east walks west across the screen and faces that way
   standMat(tex,U=this.veilU,light=this.light,fade=false,xray=false){const D={},K=WORLD3D.known,X=WORLD3D.xray,f=v=>v.toFixed(4);if(fade)D.FADE='';if(U.known&&this.r.capabilities.vertexTextures)D.KNOWN='';
     if(xray)Object.assign(D,{XRAY:'',XNEAR:f(X.near),XCOL:'vec4('+X.tint.map(f).join()+','+f(X.a)+')'});
-    const m=new THREE.ShaderMaterial({defines:D,uniforms:Object.assign({map:{value:tex},light:{value:light},flip:this.flip},U),side:THREE.DoubleSide,
+    const m=new THREE.ShaderMaterial({defines:D,uniforms:Object.assign({map:{value:tex},light:{value:light},flip:this.flip,veilUp:VEIL_UP},U),side:THREE.DoubleSide,
     ...(xray?{transparent:true,depthWrite:false,depthFunc:THREE.GreaterDepth}:{}),
-    vertexShader:'attribute vec3 anchor;\n#ifdef FADE\nattribute float fade;\n#endif\n#ifdef KNOWN\nuniform sampler2D known;uniform vec4 knownR;\n#endif\nuniform vec4 veilR;uniform float flip;varying vec2 st,vVeil;varying float vFade;void main(){vec2 g=vec2(anchor.x,anchor.z-anchor.y);float a=1.;\n#ifdef FADE\na=fade;\n#endif\n#ifdef KNOWN\na*=1.-smoothstep('+f(K[0])+','+f(K[1])+',texture2D(known,(g-knownR.xy)/knownR.zw).r);\n#endif\nvFade=a;if(a<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}vec4 p=modelViewMatrix*vec4(anchor.x,anchor.y+position.y,anchor.z,1.);p.xz+=vec2(position.x*flip,position.z);\n#ifdef XRAY\np.z+=XNEAR;\n#endif\ngl_Position=projectionMatrix*p;st=uv;vVeil=(g-veilR.xy)/veilR.zw;}',
+    vertexShader:'attribute vec3 anchor;\n#ifdef FADE\nattribute float fade;\n#endif\n#ifdef KNOWN\nuniform sampler2D known;uniform vec4 knownR;\n#endif\nuniform vec4 veilR;uniform float flip,veilUp;varying vec2 st,vVeil;varying float vFade;void main(){vec2 g=vec2(anchor.x,anchor.z-anchor.y);float a=1.;\n#ifdef FADE\na=fade;\n#endif\n#ifdef KNOWN\na*=1.-smoothstep('+f(K[0])+','+f(K[1])+',texture2D(known,(g-knownR.xy)/knownR.zw).r);\n#endif\nvFade=a;if(a<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}vec4 p=modelViewMatrix*vec4(anchor.x,anchor.y+position.y,anchor.z,1.);p.xz+=vec2(position.x*flip,position.z);\n#ifdef XRAY\np.z+=XNEAR;\n#endif\ngl_Position=projectionMatrix*p;st=uv;vVeil=(vec2(anchor.x,anchor.z-veilUp*anchor.y)-veilR.xy)/veilR.zw;}',
     fragmentShader:'uniform sampler2D map,veilA,veilG;uniform vec3 light;varying vec2 st,vVeil;varying float vFade;'+DITHER_GLSL+'void main(){vec4 c=texture2D(map,st);if(c.a<.5||vFade<1.&&vFade<=dith(gl_FragCoord.xy))discard;gl_FragColor=vec4(c.rgb*light,1.);\n#ifdef XRAY\ngl_FragColor=XCOL;\n#endif\n\n#include <colorspace_fragment>\n'+VEIL_GLSL+'}'});return m}
   // (the canvas laid where the map's is, at its pixels; the camera on the map's middle, a game px a px of the screen)
   place(){this.fit();const mid=MapCam.mid,o=this.aim(this.cam,mid.x,mid.y,depAt,1);this.P=o.P;this.sunAt(this.sun,o,1)}

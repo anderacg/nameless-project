@@ -170,6 +170,16 @@ class Bridges3D{
       if(!S||v*ny>hw*K.south){strip(ts.map(t=>{const [x,y]=at(t,v),h=bridgeH(p,t,v)/r,g=Math.min(h,liftAt(x,y));return [pt(t,v,h+K.rail),pt(t,v,h),pt(t,v,g),pt(t,v,g-bed3(x,y),g)]}));continue}
       const rows=ts.map(t=>{const [x,y]=at(t,v),h=bridgeH(p,t,v)/r;return [st(t,v,S.top/r),st(t,v,Math.min(h,liftAt(x,y))-bed3(x,y))]});
       for(let i=0;i<rows.length-1;i++){const [a,d]=rows[i],[c,e]=rows[i+1];si.push(a,d,c,c,d,e)}}
+    // its piers' cutwaters (the owner, 2026-12-15: "enhance still rough things": a bridge running north and south had flat piers in
+    // its sides): out of each side at each pier bridgePic points (its cut), a wedge from its cap under the beams down to its water's
+    // bed, in its side's own stone (the pier's columns of its side's picture), its cap the beam's cap
+    const Q=q.cut;
+    if(S&&Q)for(const t0 of Q.at)for(const sg of [-1,1]){const v0=sg*hw,tu=Math.max(.5,Q.pw-.5),top=Q.top/r,
+        cq=(t,v,up,u,hu=up*r)=>{const [x,y]=at(t,v);sp.push(x,up-K.under,y);su.push(Math.min(SW-.5,Math.max(.5,u+.5))/SW,1-Math.min(SN-.5,Math.max(.5,S.top-hu+.5))/SN);return sp.length/3-1},
+        low=(t,v)=>{const [x,y]=at(t,v);return Math.min(top,liftAt(x,y))-bed3(x,y)},hd=Math.round(bridgeH(p,t0,v0));
+      for(const [ta,va,ua,tb,vb,ub] of [[t0-Q.half,v0,t0-tu,t0,v0+sg*Q.out,t0],[t0,v0+sg*Q.out,t0,t0+Q.half,v0,t0+tu]]){
+        const a=cq(ta,va,top,ua),c=cq(tb,vb,top,ub),d=cq(ta,va,low(ta,va),ua),e=cq(tb,vb,low(tb,vb),ub);si.push(a,d,c,c,d,e)}
+      si.push(cq(t0-Q.half,v0,top,t0,hd),cq(t0+Q.half,v0,top,t0,hd),cq(t0,v0+sg*Q.out,top,t0,hd))}
     const mat=cv=>V.veiled(new T.MeshLambertMaterial({map:V.tex(cv),side:T.DoubleSide,alphaTest:.5})),
       mk=(pos,uv,idx,cv)=>{const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
         const m=new T.Mesh(geo,mat(cv));m.castShadow=m.receiveShadow=true;return m},mesh=mk(pos,uv,idx,q.cv);

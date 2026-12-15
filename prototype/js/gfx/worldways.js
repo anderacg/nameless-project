@@ -327,9 +327,13 @@ function bridgePic(b,r){const BG=WORLD_WAYS.bridge,C=WAY_COL,lh=WORLD_TERRAIN.lh
       put(gx,gy-liftF(gx,gy),[14,20,28],BG.shadow);if(hh>2)put(gx+1,gy-liftF(gx,gy),[14,20,28],BG.shadow)}
     // (a bridge running north and south: its piers stand out of its sides as cutwaters, pointed up- and downstream, each pier's lit
     //  cap and south face down to the water under its deck's beams, foam at its foot; its long sides show no piers else)
-    if(Math.abs(uy)>Math.abs(ux)&&sup.length){const out=CW.out*k,half=(b.stone?CW.half:CW.half*.6)*k,inP=(x,y)=>{const [t,v]=TV(x,y),e=Math.abs(v)-hw;
-        for(const s0 of sup){if(s0<CW.end*k||s0>LEN-CW.end*k)continue;// (a support at its very end is its abutment on the bank: no pier standing out of the water there, a block of bridge beside the road)
-          const d=Math.abs(t-s0),w=e>0?half*(1-e/out):half;if(e<out&&d<=w){const [fx,fy]=atT(s0);if(wetF(fx,fy)||DL-liftF(fx,fy)>beam+BG.open*k)return true}}return false};
+    //  (cut: those piers, for the 3D view's own: at, each one's t; out, half, its point's reach and its half width; top, its cap's
+    //  height; pw, its stone's half width on its side's picture: terrain3d.js Bridges3D)
+    const cut={at:[],out:CW.out*k,half:(b.stone?CW.half:CW.half*.6)*k,top:DL-beam-1,pw:b.stone?2.5*k:k};
+    if(Math.abs(uy)>Math.abs(ux))for(const s0 of sup){if(s0<CW.end*k||s0>LEN-CW.end*k)continue;// (a support at its very end is its abutment on the bank: no pier standing out of the water there, a block of bridge beside the road)
+      const [fx,fy]=atT(s0);if(wetF(fx,fy)||DL-liftF(fx,fy)>beam+BG.open*k)cut.at.push(s0)}
+    if(cut.at.length){const {out,half}=cut,inP=(x,y)=>{const [t,v]=TV(x,y),e=Math.abs(v)-hw;if(e>=out)return false;const w=e>0?half*(1-e/out):half;
+        for(const s0 of cut.at)if(Math.abs(t-s0)<=w)return true;return false};
       for(let y=by0-out;y<=by1+out;y++)for(let x=bx0-out;x<=bx1+out;x++){if(!inP(x,y))continue;const lf=liftF(x,y),top=y-DL+beam+1;if(y-lf<=top)continue;
         put(x,top,inP(x,y-1)?C.stone[0]:C.cap);if(inP(x,y+1))continue;const lit=!inP(x-1,y);
         for(let yy=top+1;yy<y-lf;yy++)put(x,yy,course(x,yy,lit?1.08:.94));if(wetF(x,y)){put(x,y-lf,C.foam);put(x+1,y-lf,C.foam,150)}}}
@@ -400,7 +404,7 @@ function bridgePic(b,r){const BG=WORLD_WAYS.bridge,C=WAY_COL,lh=WORLD_TERRAIN.lh
         else if(n2>5*k&&s>4*k&&(Math.abs(tp-pw-dz*(s-2*pw)/n2)<.8*k||Math.abs(s-pw-tp-dz*(s-2*pw)/n2)<.8*k))c2=tmul(C.beam[0],.9);
         if(c2)sput(t,h,c2)}}
     const scv=mkcv(SW,SN);scv.getContext('2d').putImageData(simg,0,0);
-    const cv=mkcv(PW,PH);cv.getContext('2d').putImageData(img,0,0);return {cv,x:bx0/r,y:py0/r,y1:(by1+1)/r,side:{cv:scv,top:sTop}}}}
+    const cv=mkcv(PW,PH);cv.getContext('2d').putImageData(img,0,0);return {cv,x:bx0/r,y:py0/r,y1:(by1+1)/r,side:{cv:scv,top:sTop},cut}}}
 
 /* the bridges as their own layer (render.js drawWorld, through worldterrain.js terrainEnts): each in view among what stands, by its south
    edge, its picture made once its land is painted (its chunk's lift known) and kept for the scene's resolution; one in water under a

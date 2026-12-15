@@ -7,7 +7,7 @@
 //  own (its sheets made by its owner; neutral until then))
 function ownScene(o,V,bg){const T=THREE,L=WORLD3D.light,sc=o.scene=new T.Scene();o.V=V;sc.background=new T.Color(bg);o.cam=new T.OrthographicCamera(-100,100,100,-100,1,6000);
   o.hemi=new T.HemisphereLight(L.sky,L.ground,L.hemi);o.sun=new T.DirectionalLight(L.sun,L.sunI);o.sun.castShadow=World3D.pace.get('shadows');o.sun.shadow.mapSize.set(2048,2048);o.sun.shadow.bias=-.0004;o.sun.shadow.normalBias=.4;sc.add(o.hemi,o.sun,o.sun.target);
-  o.light=new T.Color(1,1,1);o.va=mkcv(1,1);o.vg=mkcv(1,1);o.U={veilA:{value:V.raw(o.va)},veilG:{value:V.raw(o.vg)},veilR:{value:new T.Vector4(0,0,1,1)}};return sc}
+  o.light=new T.Color(1,1,1);o.va=mkcv(1,1);o.vg=mkcv(1,1);o.U={veilA:{value:V.raw(o.va)},veilG:{value:V.raw(o.vg)},veilR:{value:new T.Vector4(0,0,1,1)},veilUp:{value:1}};return sc}
 // (a veil's two sheets (Veil3D's way) over box (x, y, w, h) at r px a unit: draw() onto each, on black and on mid grey)
 function veilOver(o,x,y,w,h,r,draw){const W=Math.max(1,Math.ceil(w*r)),H=Math.max(1,Math.ceil(h*r)),was=ctx,U=o.U;
   for(const [cv,base,u] of [[o.va,'#000',U.veilA],[o.vg,'#808080',U.veilG]]){if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;u.value.dispose();u.value=o.V.raw(cv)}
@@ -150,15 +150,24 @@ class Arena3D{
    the ground's height over the field, px, on a grid of hill.step px. A terrace's level (battle/terrain.js B.terrain.lvl, a cell's)
    read between its cells' middles as the ground's painter reads it (engine/ground.js: a terrace's edge where that is half a
    level), each level hill.up px, its rise hill.foot of a level wide outside the painted edge: the painted top is the top, the
-   painted bank its slope. None on a flat field, in a cave or in the lists) */
+   painted bank its slope. A cliff (B.terrain.wall: an edge no one steps over) is sheer (the owner, 2026-12-15: "enhance still
+   rough things": it was a slope as any bank): its rise hill.sheer of a level, within one step of the grid, and that face in rock
+   of its own (cliffs, cliffRock), the painted face left at its foot. None on a flat field, in a cave or in the lists) */
+// (a cliff's rock, a level of it a row of the picture: the field's climate's rock (engine/ground.js PX.GROUND_PAL), a bright rim, a
+//  dark foot, cracks down it)
+function cliffRock(clim){const [W,H]=WORLD3D.hill.rock,P=PX.GROUND_PAL[clim]||PX.GROUND_PAL.grass,C=(P.rock||PX.GROUND_PAL.grass.rock).c;
+  return mkc(W,H,g=>{for(let x=0;x<W;x++){const crack=hash(x,3,71)<.14;for(let y=0;y<H;y++){const h=hash(x>>2,(y+1)>>2,72);g.fillStyle=y===0?C[0]:y===H-1?C[4]:crack&&hash(x,y>>1,73)<.8?C[3]:y===1?C[1]:C[h<.35?1:h<.85?2:3];g.fillRect(x,y,1,1)}}})}
 class FieldHills{
   static of(T){return T&&T.lvl&&T.lvl.some(v=>v>0)?new FieldHills(T):null}
-  constructor(T){const s=this.s=WORLD3D.hill.step,nx=this.nx=Math.ceil(BW/s)+1,ny=this.ny=Math.ceil(BH/s)+1,H=this.H=new Float32Array(nx*ny);
-    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)H[j*nx+i]=FieldHills.over(T,Math.min(BW,i*s),Math.min(BH,j*s))}
+  constructor(T){const s=this.s=WORLD3D.hill.step,nx=this.nx=Math.ceil(BW/s)+1,ny=this.ny=Math.ceil(BH/s)+1,H=this.H=new Float32Array(nx*ny),S=this.S=T.wall?new Uint8Array(nx*ny):null;
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=Math.min(BW,i*s),y=Math.min(BH,j*s);H[j*nx+i]=FieldHills.over(T,x,y);if(S)S[j*nx+i]=FieldHills.sheer(T,x,y)?1:0}}
+  // (is a field point beside a cliff: an edge between the four cells it is read from that one of them may not step over)
+  static sheer(T,x,y){const W=T.wall;if(!W)return false;const C=T.C,R=T.R,i=Math.floor(x/T.cs-.5),j=Math.floor(y/T.cs-.5),w=(i,j)=>i<0||j<0||i>=C||j>=R?0:W[j*C+i];
+    return !!(w(i,j)&1||w(i+1,j)&4||w(i,j+1)&1||w(i+1,j+1)&4||w(i,j)&2||w(i,j+1)&8||w(i+1,j)&2||w(i+1,j+1)&8)}
   // (the height at a field point by the terrain's levels)
-  static over(T,x,y){const K=WORLD3D.hill,C=T.C,R=T.R,L=T.lvl,u=x/T.cs-.5,v=y/T.cs-.5,i=Math.floor(u),j=Math.floor(v),fu=u-i,fv=v-j,
+  static over(T,x,y){const K=WORLD3D.hill,C=T.C,R=T.R,L=T.lvl,u=x/T.cs-.5,v=y/T.cs-.5,i=Math.floor(u),j=Math.floor(v),fu=u-i,fv=v-j,F=FieldHills.sheer(T,x,y)?K.sheer:K.foot,
       c=(i,j)=>L[Math.min(R-1,Math.max(0,j))*C+Math.min(C-1,Math.max(0,i))],a=c(i,j),b=c(i+1,j),d=c(i,j+1),e=c(i+1,j+1),h=a+(b-a)*fu+(d-a)*fv+(a-b-d+e)*fu*fv;
-    let up=0;for(let l=1;l<h+.5+K.foot;l++)up+=Math.min(1,Math.max(0,(h-(l-.5-K.foot))/K.foot));return up*K.up}
+    let up=0;for(let l=1;l<h+.5+F;l++)up+=Math.min(1,Math.max(0,(h-(l-.5-F))/F));return up*K.up}
   // (the height at a field point, between the grid's)
   at(x,y){const s=this.s,nx=this.nx,H=this.H,u=Math.min(nx-1.001,Math.max(0,x/s)),v=Math.min(this.ny-1.001,Math.max(0,y/s)),i=u|0,j=v|0,fu=u-i,fv=v-j,o=j*nx+i;
     return H[o]*(1-fu)*(1-fv)+H[o+1]*fu*(1-fv)+H[o+nx]*(1-fu)*fv+H[o+nx+1]*fu*fv}
@@ -167,6 +176,14 @@ class FieldHills{
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const o=j*nx+i,x=Math.min(BW,i*s),y=Math.min(BH,j*s);pos[o*3]=x;pos[o*3+1]=H[o];pos[o*3+2]=y;uv[o*2]=x/BW;uv[o*2+1]=1-y/BH}
     for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const o=j*nx+i;idx[k++]=o;idx[k++]=o+nx;idx[k++]=o+1;idx[k++]=o+1;idx[k++]=o+nx;idx[k++]=o+nx+1}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(new T.BufferAttribute(idx,1));g.computeVertexNormals();return g}
+  // (its cliffs' faces: the grid's squares beside a cliff that drop half a level or more, each triangle its own, the rock across
+  //  it by the way it runs and up it by its height; null with none)
+  cliffs(){const {nx,ny,s,H,S}=this;if(!S)return null;const T=THREE,K=WORLD3D.hill,RW=K.rock[0],pos=[],uv=[];
+    const tri=(...Q)=>{const [a,b,c]=Q,nxz=[(b[1]-a[1])*(c[2]-a[2])-(b[2]-a[2])*(c[1]-a[1]),(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])],along=Math.abs(nxz[0])>Math.abs(nxz[1])?2:0;
+      for(const q of Q){pos.push(q[0],q[1],q[2]);uv.push(q[along]/RW,q[1]/K.up)}};
+    for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const o=j*nx+i,O=[o,o+1,o+nx,o+nx+1];if(!O.some(k=>S[k]))continue;const h=O.map(k=>H[k]);if(Math.max(...h)-Math.min(...h)<K.up/2)continue;
+      const [a,b,c,d]=O.map((k,n)=>[Math.min(BW,(i+(n&1))*s),H[k],Math.min(BH,(j+(n>>1))*s)]);tri(a,c,b);tri(b,c,d)}
+    if(!pos.length)return null;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();return g}
 }
 class Field3D{
   constructor(V){const T=THREE,sc=ownScene(this,V,0x07090e);this.tape=new Tape();this.tape.k=WORLD3D.fine;this.key=null;this.on=false;
@@ -177,7 +194,10 @@ class Field3D{
   // (the ground's shape: its hills' grid (FieldHills), or the flat plane; what lies flat is laid on the same shape, its sheet's
   //  box found by the sheet's own offset: flatOn)
   rise(H){const G=this.ground,F=this.flat,[g0,f0]=this.planes;if(this.hills)G.geometry.dispose();this.hills=H;G.geometry=H?H.geometry():g0;F.geometry=H?G.geometry:f0;F.position.y=H?F.userData.y:0;
-    if(!H){this.ftex.repeat.set(1,1);this.ftex.offset.set(0,0)}}
+    if(!H){this.ftex.repeat.set(1,1);this.ftex.offset.set(0,0)}
+    if(this.cliff){this.scene.remove(this.cliff);dropMesh(this.cliff);this.cliff=null}const cg=H&&H.cliffs();if(!cg)return;
+    const T=THREE,tx=this.V.tex(cliffRock(B.env&&B.env.c));tx.wrapS=tx.wrapT=T.RepeatWrapping;
+    this.cliff=new T.Mesh(cg,this.V.veiled(new T.MeshLambertMaterial({map:tx,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),this.U));this.cliff.receiveShadow=true;this.scene.add(this.cliff)}
   // (the ground's height at a field point, px)
   up(x,y){return this.hills?this.hills.at(x,y):0}
   // (a plane's corners over box (x, y, w, h), up y)
@@ -185,6 +205,9 @@ class Field3D{
   // (the field's ground, made again when it changes: the whole field drawn as drawBattle draws it, its edges dimmed; the lists'
   //  arena as it stands (Arena3D) and no picture of it)
   base(){const L=fieldGroundLayer(),t=fieldTop(),b=fieldBot(),key=[L,BW,BH,t,b,B.obs,L&&L.pic,B.terrain];if(this.key&&key.every((v,i)=>v===this.key[i]))return;this.key=key;
+    // (an open field's fog and night read at the ground under each point (the owner, 2026-12-15: "enhance still rough things": a
+    //  hilltop's was read its height north of it); a cave's and the lists' as before, up their pictures)
+    this.U.veilUp.value=B.interior||L instanceof TourneyArena?1:0;
     if(L instanceof TourneyArena&&L.pic){this.relief(null);this.ground.visible=false;if(this.props){this.scene.remove(this.props);dropMesh(this.props);this.props=null}this.art=null;this.rise(null);this.lists.make(L);return}
     this.lists.drop();this.art=[L,B.arena].find(a=>a instanceof InteriorArt)||null;this.rise(B.interior?null:FieldHills.of(B.terrain));
     const r=Math.min(2,WORLD3D.fieldTex/Math.max(BW,BH)),c=mkcv(Math.ceil(BW*r),Math.ceil(BH*r)),g=c.getContext('2d'),was=ctx;g.imageSmoothingEnabled=false;g.setTransform(r,0,0,r,0,0);
