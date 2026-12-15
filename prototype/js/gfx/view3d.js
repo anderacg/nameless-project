@@ -52,8 +52,9 @@ const WORLD3D={
   stand:{atlas:1024,cut:8},
   // a fight on a field of its own: its ground's sheet at most this many px across, what lies flat at most this many, drawn this share
   // of the view farther round it
-  // a cave's rock (Field3D relief): a cell of it caveStep px, its walls cave.high px tall (a man is 16 to 20), its pictures' square tile px
-  fieldTex:4096,fieldFlat:1600,fieldWide:.6,caveStep:4,cave:{high:24,tile:64},
+  // a cave's rock (Field3D relief): a cell of it caveStep px, its walls cave.high px tall (a man is 16 to 20), its pictures' square tile px;
+  // rock with floor within cave.thin px on your side of it (a spur, a pillar) is not cut away
+  fieldTex:4096,fieldFlat:1600,fieldWide:.6,caveStep:4,cave:{high:24,tile:64,thin:24},
   // its pace (Pace3D; no phone to measure on, 2026-12-14): the time between frames smoothed; over budget (ms) for hold (ms), a step
   // down the ladder, never up again while the page is open: the ground's life drawn less often (life, ms), the scene drawn at fewer
   // px (scale of the canvas's), then no shadows; none counted in its first grace ms (the land still being painted)

@@ -93,7 +93,7 @@ class InteriorLayout{
 /* ---------- its look: painted once (in slices), floor and walls; a chamber's bones, stones and props, the deepest's chest; the
    daylight in at the mouth. drawView each frame: the part in view (render.js drawLayer) ---------- */
 class InteriorArt{
-  constructor(L,chest){this.L=L;this.chest=!!chest;this.cv=null;this.chests=[]}
+  constructor(L,chest){this.L=L;this.chest=!!chest;this.cv=null;this.chests=[];this.stood=[]}
   *paintSteps(){const L=this.L,X=L.X,[MX,MY]=INTERIOR.margin,W=BW+2*MX,H=BH+2*MY,cv=mkcv(W,H),g=cv.getContext('2d'),img=g.createImageData(W,H),D=img.data,s=L.seed%100000+3,FACE=INTERIOR.face;
     const F=X.look.floor,RK=X.look.rock,hw=Math.ceil(W/2),hh=Math.ceil(H/2),half=new Float32Array(hw*hh);
     for(let j=0;j<hh;j++){if(j&&!(j%32))yield;for(let i=0;i<hw;i++)half[j*hw+i]=L.d(i*2-MX,j*2-MY)}
@@ -125,25 +125,31 @@ class InteriorArt{
     fill(top,(x,y)=>.1+.12*(hs(x>>2,y>>2,s+6)-.5)+.06*(hs(x,y,s+7)-.5));
     fill(face,(x,y)=>{const k=high-y;let v=.3+.42*k/high+.1*(hs(x>>2,(y+(x>>4))>>1,s+5)-.5);if(X.box&&((y&3)===0||(((x+((y>>2)&1)*4)&7)===0)))v-=.14;return k===high?v+.12:v});
     return{top,face}}
+  /* (a thing that stands on the floor, painted by fn as it ever was; kept besides for the 3D view, which stands it up (the owner,
+     2026-12-15, of what was left: "do those remaining"; gfx/scenes3d.js Field3D base, things): its foot (x, y), its box in the
+     field's px, the floor under it as it was before it (under) and it alone (pic), in the order painted (stood: the chests too,
+     which the 3D view makes models of)) */
+  stand(g,x,y,x0,y0,w,h,fn){const [mx,my]=INTERIOR.margin,under=mkc(w,h,c=>c.drawImage(g.canvas,mx+x0,my+y0,w,h,0,0,w,h)),pic=mkc(w,h,c=>{c.translate(-x0,-y0);fn(c)});this.stood.push({x,y,x0,y0,under,pic});fn(g)}
   // (each chamber's things: bones and stones, stalagmites by its walls (a cave's), barrels, crates and a fallen pillar (a cellar's); the chest in the deepest)
   things(g){const L=this.L,X=L.X;
     L.rooms.forEach((m,i)=>{const b=L.bits[i],h=n=>hs(i,n,b.k),spot=n=>{for(let t=0;t<8;t++){const a=h(n*9+t)*6.283,q=.25+.6*h(n*9+t+50),x=Math.round(m.x+Math.cos(a)*m.rx*q),y=Math.round(m.y+Math.sin(a)*m.ry*q);if(L.d(x,y)<.8&&L.d(x,y+6)<1)return[x,y]}return null};
       for(let k=0;k<b.bones;k++){const p=spot(k);if(p)this.bone(g,p[0],p[1],h(k+20))}
-      for(let k=0;k<b.props;k++){const p=spot(k+10);if(!p)continue;if(X.box)this.crate(g,p[0],p[1],h(k+30));else this.stone(g,p[0],p[1],h(k+30))}
+      for(let k=0;k<b.props;k++){const p=spot(k+10);if(!p)continue;const [x,y]=p,v=h(k+30);if(X.box)this.stand(g,x,y,x-5,y-8,10,9,q=>this.crate(q,x,y,v));else this.stand(g,x,y,x-3,y-10,7,12,q=>this.stone(q,x,y,v))}
       if(i===L.deep&&this.chest)this.chestAt(g,Math.round(m.x+m.rx*.35),Math.round(m.y))})}
   // (the camp: the palisade's stakes, each chamber's tents and bedrolls round its fire's stones, the deepest's chieftain's tent and plunder)
   camp(g){const L=this.L,X=L.X,p=L.pal;
     if(p){const n=Math.ceil(p.h*1.8/3);for(let k=-n;k<=n;k++){const x=Math.round(p.x-p.uy*k*3),y=Math.round(p.y+p.ux*k*3);if(!this.L.palAt(x,y)||L.d(x,y)>=1.05)continue;const t=2+(hs(k,1,L.seed)<.5?1:0);
-      rect(g,'#2a1a0c',x-1,y-12-t,4,14+t);rect(g,'#8a5a32',x,y-12-t,2,13+t);rect(g,'#b07a44',x,y-12-t,1,2);rect(g,'#5a3a1e',x,y-4,2,1)}}
+      this.stand(g,x,y,x-1,y-15,4,17,q=>{rect(q,'#2a1a0c',x-1,y-12-t,4,14+t);rect(q,'#8a5a32',x,y-12-t,2,13+t);rect(q,'#b07a44',x,y-12-t,1,2);rect(q,'#5a3a1e',x,y-4,2,1)})}}
     L.rooms.forEach((m,i)=>{if(!i)return;const b=L.bits[i],h=n=>hs(i,n+90,b.k),f=L.fires[i-1],deep=i===L.deep,nt=deep?1:X.tents[0]+Math.floor(h(1)*(X.tents[1]-X.tents[0]+1));
-      for(let k=0;k<nt;k++){const a=h(k+3)*6.283,x=Math.round(m.x+Math.cos(a)*m.rx*.6),y=Math.round(m.y+Math.sin(a)*m.ry*.55);if(L.d(x,y)<.85&&L.d(x-10,y)<1&&L.d(x+10,y)<1)this.tent(g,x,y,deep?14:10,h(k+7))}
+      for(let k=0;k<nt;k++){const a=h(k+3)*6.283,x=Math.round(m.x+Math.cos(a)*m.rx*.6),y=Math.round(m.y+Math.sin(a)*m.ry*.55);if(L.d(x,y)<.85&&L.d(x-10,y)<1&&L.d(x+10,y)<1){const w=deep?14:10,v=h(k+7),hh=Math.round(w*.9);this.stand(g,x,y,x-w,y-hh-3,2*w+1,hh+5,q=>this.tent(q,x,y,w,v))}}
       for(let k=0;k<3;k++){const a=h(k+11)*6.283,x=Math.round(f.x+Math.cos(a)*22),y=Math.round(f.y+Math.sin(a)*14);if(L.d(x,y)<.9)this.bedroll(g,x,y,h(k+13))}
       this.ring(g,f.x,f.y);if(deep)this.plunder(g,Math.round(m.x+m.rx*.35),Math.round(m.y+m.ry*.25))})}
   tent(g,x,y,w,v){const C=v<.5?['#7a6a4a','#9a8a62','#5a4c34']:['#6a4a3a','#8a644e','#4a3428'];for(let k=0;k<w;k++){const hh=Math.round(k*.9);rect(g,C[1],x-w+k,y-hh,1,hh+1);rect(g,C[0],x+w-k,y-hh,1,hh+1)}
     rect(g,C[2],x-2,y-Math.round(w*.5),4,Math.round(w*.5)+1);rect(g,'#2a2014',x-w,y+1,w*2+1,1);rect(g,'#3a2a1a',x,y-Math.round(w*.9)-3,1,4)}
   bedroll(g,x,y,v){const c=v<.5?'#6a5a7a':'#7a4a3a';rect(g,c,x-5,y-1,10,3);rect(g,'#b8a888',x-5,y-1,3,3);rect(g,'#2a2016',x-5,y+2,10,1)}
   ring(g,x,y){for(let k=0;k<8;k++){const a=k/8*6.283;rect(g,k%2?'#5a5650':'#7a7670',Math.round(x+Math.cos(a)*6)-1,Math.round(y+Math.sin(a)*4)-1,3,2)}rect(g,'#2a2420',x-3,y-1,6,3)}
-  plunder(g,x,y){this.chestAt(g,x,y);rect(g,'#c8a24a',x+9,y-3,5,3);rect(g,'#e8c860',x+10,y-4,3,1);rect(g,'#8a6a3a',x-14,y-6,6,7);rect(g,'#a88454',x-13,y-7,4,2);rect(g,'#7a5a3a',x-20,y-4,5,5)}
+  plunder(g,x,y){this.chestAt(g,x,y);this.stand(g,x+11,y,x+9,y-4,5,4,q=>{rect(q,'#c8a24a',x+9,y-3,5,3);rect(q,'#e8c860',x+10,y-4,3,1)});
+    this.stand(g,x-14,y+1,x-20,y-7,12,8,q=>{rect(q,'#8a6a3a',x-14,y-6,6,7);rect(q,'#a88454',x-13,y-7,4,2);rect(q,'#7a5a3a',x-20,y-4,5,5)})}
   bone(g,x,y,v){const W='#d8d0bc',S='#8a826e';if(v<.5){rect(g,W,x,y,6,1);rect(g,W,x-1,y-1,2,3);rect(g,W,x+5,y-1,2,3);rect(g,S,x,y+1,6,1)}else{rect(g,W,x,y,4,3);rect(g,S,x+1,y+1,1,1);rect(g,S,x+3,y+1,1,1);rect(g,S,x,y+3,4,1)}}
   stone(g,x,y,v){const R=INTERIOR.cave.look.rock.map(c=>'rgb('+c.join(',')+')');if(v<.45){const h=6+Math.floor(v*10);for(let k=0;k<h;k++){const w=Math.max(1,Math.round(4*(1-k/h)));rect(g,R[k<2?2:3],x-(w>>1),y-k,w,1)}rect(g,R[4],x,y-h+1,1,1);rect(g,R[0],x-2,y+1,5,1)}
     else{rect(g,R[2],x-3,y-2,7,3);rect(g,R[3],x-2,y-3,4,1);rect(g,R[1],x-3,y+1,7,1)}}
@@ -151,7 +157,7 @@ class InteriorArt{
     else{rect(g,'#3a2a1a',x-5,y-6,10,7);rect(g,'#6e4e30',x-4,y-5,8,5);rect(g,'#4a3420',x-4,y-3,8,1);rect(g,'#8a6640',x-4,y-5,8,1)}}
   chestAt(g,x,y){
     const [mx,my]=INTERIOR.margin,under=mkc(14,12,c=>c.drawImage(g.canvas,mx+x-7,my+y-9,14,12,0,0,14,12));
-    this.chests.push({x,y,under});
+    this.chests.push({x,y,under});this.stood.push({x,y,x0:x-7,y0:y-9,under,pic:null});
     rect(g,'#2a1c10',x-7,y-9,14,11);rect(g,'#7a4a24',x-6,y-8,12,9);rect(g,'#9a6232',x-6,y-8,12,3);rect(g,'#c8a24a',x-6,y-5,12,1);rect(g,'#e8c860',x-1,y-6,2,3);rect(g,'#1a120a',x-7,y+2,14,1)}
   // (the small map's picture: the field's, a pixel a cell: camera.js drawMiniField)
   get mini(){if(this._mini||!this.cv)return this._mini||null;const [MX,MY]=INTERIOR.margin,cs=TERRAIN.cs,C=Math.ceil(BW/cs),R=Math.ceil(BH/cs),cv=mkcv(C,R),g=cv.getContext('2d');

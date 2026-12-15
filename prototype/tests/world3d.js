@@ -159,6 +159,17 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   const A=new t.InteriorArt({seed:5,X:{look:{rock:[[18,17,16],[30,28,26],[48,45,41],[74,69,62],[102,95,84]]}}}),P=A.rockPics(K.high,K.tile),row=(c,y)=>{const d=c.getContext('2d').getImageData(0,y,c.width,1).data;let v=0;for(let i=0;i<d.length;i+=4)v+=d[i];return v/c.width};
   ok(P.top.width===K.tile&&P.top.height===K.tile&&P.face.width===K.tile&&P.face.height===K.high&&row(P.face,0)>row(P.face,K.high-1)+20&&row(P.top,3)<row(P.face,K.high-1),'its pictures: a square of its top, darker than any face; a face '+K.high+' px tall, lit at its lip ('+Math.round(row(P.face,0))+') and dark at its foot ('+Math.round(row(P.face,K.high-1))+')');
   ok(t.InteriorArt.shade([[0,0,0],[100,100,100]],.5)[0]===50&&typeof t.Field3D.prototype.relief==='function','the rock\'s shades one ramp for the 2D picture and these')}
+ // what stands on a cave's floor kept for the 3D view (InteriorArt stand): the floor under it as it was, it alone, the picture painted as before;
+ // stood by Field3D things, a card on its foot; a chest (a model) among them in the order painted, with no picture
+ {const IA=t.InteriorArt,[MX,MY]=t.INTERIOR.margin,cs=t.mkcv(60+2*MX,40+2*MY),g=cs.getContext('2d'),px=(c,x,y)=>Array.from(c.getContext('2d').getImageData(x,y,1,1).data);g.fillStyle='#102030';g.fillRect(0,0,cs.width,cs.height);g.translate(MX,MY);
+  const A=new IA({},false),same=t.mkcv(cs.width,cs.height),sg=same.getContext('2d');sg.drawImage(cs,0,0);sg.translate(MX,MY);A.stone(sg,30,20,.2);A.stand(g,30,20,27,10,7,12,q=>A.stone(q,30,20,.2));A.chestAt(g,10,10);
+  const S=A.stood[0],eq=(()=>{const a=sg.getImageData(MX+20,MY,20,30).data,b=g.getImageData(MX+20,MY,20,30).data;for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true})();
+  ok(A.stood.length===2&&S.x===30&&S.y===20&&S.x0===27&&S.y0===10&&S.under.width===7&&S.under.height===12&&px(S.under,3,9).join()==='16,32,48,255'&&eq,'a stalagmite painted as it ever was, the floor under it kept ('+px(S.under,3,9)+')');
+  ok(px(S.pic,3,9)[3]===255&&px(S.pic,0,0)[3]===0&&px(S.pic,3,9).join()===px(cs,MX+30,MY+19).join(),'and it alone on a clear sheet, its own px');
+  ok(A.stood[1].pic===null&&A.stood[1].x0===3&&A.stood[1].under===A.chests[0].under,'a chest among them in the order painted, no picture of it (a model)');
+  const adds=[],tp=new t.Tape(),was=t.ctx;t.Field3D.prototype.things.call({art:A,men:{add:o=>adds.push(o)}},tp);
+  ok(adds.length===1&&adds[0].x===30&&adds[0].y===20&&adds[0].lift===0&&adds[0].ops.length>0&&Math.abs(adds[0].box[0]+3)<1e-6&&Math.abs(adds[0].box[3]-2)<1e-6&&t.ctx===was,'stood on its foot in the fight: one card, its box about its foot ('+adds[0].box.map(v=>+v.toFixed(1))+')');
+  t.Field3D.prototype.things.call({art:null,men:{add:o=>adds.push(o)}},tp);ok(adds.length===1,'nothing stood outside a cave')}
  // rings on the walls (battlehud.js drawSelection): those up on a wall stood their height over their foot; 'flat' and 'up' each its own
  {const B0=window.eval('B'),sv={layUp:window.layUp},hs=[],us=[{x:10,y:20,s:{},grp:'g',hp:1},{x:30,y:40,s:{},lifted:true,z:6,grp:'g',hp:1}];
   window.__b={sel:'g',hov:null,groups:{g:{player:true}},units:us};window.eval('B=window.__b');window.layUp=(h,fn)=>{hs.push(h)};

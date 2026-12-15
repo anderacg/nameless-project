@@ -157,26 +157,30 @@ class Field3D{
   // (the field's ground, made again when it changes: the whole field drawn as drawBattle draws it, its edges dimmed; the lists'
   //  arena as it stands (Arena3D) and no picture of it)
   base(){const L=fieldGroundLayer(),t=fieldTop(),b=fieldBot(),key=[L,BW,BH,t,b,B.obs,L&&L.pic];if(this.key&&key.every((v,i)=>v===this.key[i]))return;this.key=key;
-    if(L instanceof TourneyArena&&L.pic){this.relief(null);this.ground.visible=false;if(this.props){this.scene.remove(this.props);dropMesh(this.props);this.props=null}this.lists.make(L);return}
-    this.lists.drop();
+    if(L instanceof TourneyArena&&L.pic){this.relief(null);this.ground.visible=false;if(this.props){this.scene.remove(this.props);dropMesh(this.props);this.props=null}this.art=null;this.lists.make(L);return}
+    this.lists.drop();this.art=[L,B.arena].find(a=>a instanceof InteriorArt)||null;
     const r=Math.min(2,WORLD3D.fieldTex/Math.max(BW,BH)),c=mkcv(Math.ceil(BW*r),Math.ceil(BH*r)),g=c.getContext('2d'),was=ctx;g.imageSmoothingEnabled=false;g.setTransform(r,0,0,r,0,0);
     CAM_WIDE={x:0,y:0,w:BW,h:BH,z:r};ctx=g;
     try{
       fieldBase();
       if(this.props){this.scene.remove(this.props);dropMesh(this.props)}
       const batch=new PropBatch3D();
-      for(const {x,y,under} of L?.chests||[]){g.drawImage(under,x-7,y-9);batch.chest(x,y)}
+      // (what stands on a cave's floor taken off its picture, the last painted first: its chests models, the rest stood in things)
+      const S=this.art?this.art.stood:[];for(let i=S.length-1;i>=0;i--)g.drawImage(S[i].under,S[i].x0,S[i].y0);
+      for(const {x,y} of L?.chests||[])batch.chest(x,y);
       for(const o of B.obs||[])if(o.kind==='rock'&&o.r>0)batch.rock(o.x,o.y,0,2*o.r,1.4*o.r,B.env.c);
       this.props=batch.mesh(this.V,this.U);if(this.props)this.scene.add(this.props)
       fieldEdges()
     }finally{ctx=was;CAM_WIDE=null}
-    const m=this.ground.material;if(m.map)m.map.dispose();m.map=this.V.tex(c);m.needsUpdate=true;this.lay(this.ground,0,0,BW,BH);this.ground.visible=true;this.relief(B.interior,[L,B.arena].find(a=>a instanceof InteriorArt))}
+    const m=this.ground.material;if(m.map)m.map.dispose();m.map=this.V.tex(c);m.needsUpdate=true;this.lay(this.ground,0,0,BW,BH);this.ground.visible=true;this.relief(B.interior,this.art)}
   /* (a cave's or cellar's rock (battle/interior.js InteriorLayout d at least 1) as it stands (the owner, 2026-12-15: "caves map or
      arena should be in 3d"), over the field's ground laid flat: on a grid of caveStep px, its top WORLD3D.cave.high px over the
      floor and a face down every side of it that meets the floor, in the rock's own shades (InteriorArt rockPics: the top's square
      laid again and again, the face's strip round every wall). Cut away where it would hide the floor: a px of it is not drawn when
      the camera's ray through it comes down on the floor (cut: the floor's cells), so the walls across the cave from you stand
-     whole and those on your side never hide a man, at any turn. None outside a cave: the flat ground alone) */
+     whole and those on your side never hide a man, at any turn. A spur or a pillar stands whole all the same (the owner, 2026-12-15,
+     of what was left: "do those remaining"): rock with floor within cave.thin px of it on your side is no wall of your side. None
+     outside a cave: the flat ground alone) */
   relief(L,art){const sc=this.scene;for(const m of this.rock||[]){sc.remove(m);dropMesh(m)}if(this.cutU)this.cutU.cut.value.dispose();this.rock=this.cutU=null;if(!L||!art)return;
     const T=THREE,V=this.V,K=WORLD3D.cave,R=Field3D.rock(L),P=art.rockPics(K.high,K.tile),px=new Uint8Array(R.nx*R.ny*4);for(let i=0;i<R.cut.length;i++)px[i*4]=R.cut[i]?0:255;
     const cut=new T.DataTexture(px,R.nx,R.ny);cut.needsUpdate=true;const U=this.cutU={cut:{value:cut},look:{value:new T.Vector3(0,-1,-1)},cutR:{value:new T.Vector2(R.nx*WORLD3D.caveStep,R.ny*WORLD3D.caveStep)}};
@@ -184,7 +188,8 @@ class Field3D{
       g.setAttribute('position',new T.Float32BufferAttribute(M.pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(M.uv,2));g.setIndex(M.idx);g.computeVertexNormals();
       const m=V.veiled(new T.MeshLambertMaterial({map:tex,side:T.DoubleSide}),this.U),vb=m.onBeforeCompile;
       m.onBeforeCompile=sh=>{vb(sh);Object.assign(sh.uniforms,U);sh.vertexShader='varying vec3 vCut;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvCut=(modelMatrix*vec4(transformed,1.)).xyz;');
-        sh.fragmentShader='uniform sampler2D cut;uniform vec3 look;uniform vec2 cutR;varying vec3 vCut;\n'+sh.fragmentShader.replace('#include <map_fragment>','{vec2 g_=vCut.xz-look.xz*(vCut.y/look.y)+normalize(look.xz)*.6;if(vCut.y>.01&&g_.x>0.&&g_.y>0.&&g_.x<cutR.x&&g_.y<cutR.y&&texture2D(cut,g_/cutR).r>.5)discard;}\n#include <map_fragment>')};
+        sh.fragmentShader='uniform sampler2D cut;uniform vec3 look;uniform vec2 cutR;varying vec3 vCut;\n'+sh.fragmentShader.replace('#include <map_fragment>','{vec2 d_=normalize(look.xz),g_=vCut.xz-look.xz*(vCut.y/look.y)+d_*.6;if(vCut.y>.01&&g_.x>0.&&g_.y>0.&&g_.x<cutR.x&&g_.y<cutR.y&&texture2D(cut,g_/cutR).r>.5){bool thin_=false;'+
+          'for(int i_=1;i_<='+Math.ceil(K.thin/WORLD3D.caveStep)+';i_++){vec2 q_=vCut.xz-d_*(float(i_)*'+WORLD3D.caveStep.toFixed(1)+'+.6);if(q_.x>0.&&q_.y>0.&&q_.x<cutR.x&&q_.y<cutR.y&&texture2D(cut,q_/cutR).r>.5){thin_=true;break;}}if(!thin_)discard;}}\n#include <map_fragment>')};
       m.customProgramCacheKey=()=>'cave';const mesh=new T.Mesh(g,m);mesh.receiveShadow=true;sc.add(mesh);return mesh})}
   /* (the rock's cells (cut: 1 rock, a cell caveStep px; nx by ny of them) and its two meshes' {pos, uv, idx}: top, a row's run of
      rock cells a quad at the cave's height, its px by its place; face, a quad down each side of a rock cell that meets the floor
@@ -218,7 +223,12 @@ class Field3D{
       const b=t.box;if(!b||!t.ops.length)continue;b[0]=Math.max(b[0],-K);b[1]=Math.max(b[1],-K);b[2]=Math.min(b[2],K);b[3]=Math.min(b[3],K);if(b[2]<=b[0]||b[3]<=b[1])continue;
       this.men.add({x:o.x,y:o.y,lift:0,box:b,ops:t.ops,sig:o.x+','+o.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')})}}
     finally{ctx=was}
-    this.lists.flags(this,t);this.men.end()}
+    this.things(t);this.lists.flags(this,t);this.men.end()}
+  // (what stands on a cave's floor (battle/interior.js InteriorArt stand: its stalagmites and stones, a cellar's crates, a camp's
+  //  stakes, tents and plunder), each its own picture on its foot, turned to the camera as a man is; its chests are models (base))
+  things(t){const S=this.art?this.art.stood:[],was=ctx;
+    try{S.forEach((s,i)=>{if(!s.pic)return;t.begin(s.x,s.y);ctx=t.ctx;ctx.drawImage(s.pic,s.x0,s.y0);ctx=was;if(t.box&&t.ops.length)this.men.add({x:s.x,y:s.y,lift:0,box:t.box,ops:t.ops,sig:'std'+i+','+s.x+','+s.y})})}
+    finally{ctx=was}}
   // (the field's ground under a point of the screen, field px: the camera's ray onto it)
   at(p){const T=THREE,V=bview(),r=new T.Raycaster();r.setFromCamera(new T.Vector2(2*p.x/V.w-1,1-2*p.y/V.h),this.cam);const h=new T.Vector3();return r.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),h)?{x:h.x,y:h.z}:null}
 }
