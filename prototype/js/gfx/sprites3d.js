@@ -28,10 +28,12 @@ class Tape{
     const T=this;this.ctx=new Proxy(this.sh,{get(s,k){if(k==='canvas')return cv;if(k==='__tape')return T;if(k in T.own)return T.own[k];const v=s[k];return typeof v==='function'?T.fn(k):v},
       set(s,k,v){if(typeof v==='function'){if(v===T.fns[k])delete T.own[k];else T.own[k]=v;return true}s[k]=v;T.ops.push(['=',k,v]);return true},
       deleteProperty(s,k){delete T.own[k];return true},getOwnPropertyDescriptor(s,k){return k in T.own?{value:T.own[k],writable:true,configurable:true,enumerable:true}:undefined}})}
-  begin(x,y){this.ops=[];this.fade=1;this.m=[1,0,0,1,-x,-y];this.ox=x;this.oy=y;this.stack.length=0;this.box=null;this.path=null;this.own={};this.sh.reset?.()}
+  begin(x,y){this.ops=[];this.marks=[];this.fade=1;this.m=[1,0,0,1,-x,-y];this.ox=x;this.oy=y;this.stack.length=0;this.box=null;this.path=null;this.own={};this.sh.reset?.()}
   // (a point under the transform, into the box)
   pt(x,y,r=0){const [a,b,c,d,e,f]=this.m,X=a*x+c*y+e,Y=b*x+d*y+f,s=r*Math.hypot(a,b);this.grow(X-s,Y-s,X+s,Y+s)}
-  grow(x0,y0,x1,y1){const B=this.box||(this.box=[x0,y0,x1,y1]);if(x0<B[0])B[0]=x0;if(y0<B[1])B[1]=y0;if(x1>B[2])B[2]=x1;if(y1>B[3])B[3]=y1}
+  // (and into its mark's own box, drawn under layUp: marks, each mark's box, for a sheet whose pictures cast shadows (a mark none))
+  grow(x0,y0,x1,y1){const B=this.box||(this.box=[x0,y0,x1,y1]),L=LAY_UP;if(x0<B[0])B[0]=x0;if(y0<B[1])B[1]=y0;if(x1>B[2])B[2]=x1;if(y1>B[3])B[3]=y1;
+    if(L&&!L.still){const M=L.b;if(!M)this.marks.push(L.b=[x0,y0,x1,y1]);else{if(x0<M[0])M[0]=x0;if(y0<M[1])M[1]=y0;if(x1>M[2])M[2]=x1;if(y1>M[3])M[3]=y1}}}
   rectIn(x,y,w,h){this.pt(x,y);this.pt(x+w,y);this.pt(x,y+h);this.pt(x+w,y+h)}
   fn(k){return this.fns[k]||(this.fns[k]=(...a)=>this.call(k,a))}
   mul(a2,b2,c2,d2,e2,f2){const [a,b,c,d,e,f]=this.m;this.m=[a*a2+c*b2,b*a2+d*b2,a*c2+c*d2,b*c2+d*d2,a*e2+c*f2+e,b*e2+d*f2+f]}
@@ -105,21 +107,27 @@ class Cards3D{
     };
     this.an=attr('anchor',3,this.an);this.pos=attr('position',3,this.pos);this.uv=attr('uv',2,this.uv);
     if(this.sheet)this.fade=attr('fade',1,this.fade);
-    if(this.mesh){this.mesh.geometry.dispose();this.mesh.geometry=geo}
+    // (its shadows' own geometry on the same corners: only the first nc quads of them drawn, those that cast one)
+    const cg=this.sheet?.cast?new T.BufferGeometry().setIndex(geo.index):null;
+    if(cg)for(const k in geo.attributes)cg.setAttribute(k,geo.attributes[k]);
+    if(this.mesh){this.mesh.geometry.dispose();this.mesh.geometry=geo;if(this.cast){this.cast.geometry.dispose();this.cast.geometry=cg}}
     else{
       const V=this.V,o=this.sheet,mat=V.standMat(this.tex,o?.U,o?.light,!!o,!!o?.overlay);
       this.mesh=new T.Mesh(geo,mat);this.mesh.frustumCulled=false;this.mesh.renderOrder=o?.overlay?3:o?2:1;
-      (o?.scene||V.scene).add(this.mesh)
+      (o?.scene||V.scene).add(this.mesh);
+      // (its pictures' shadows on the ground: the same quads laid flat, over the flat sheet and under the pictures)
+      if(cg){this.cast=new T.Mesh(cg,V.castMat(this.tex,o.U,o.light));this.cast.frustumCulled=false;this.cast.renderOrder=1.5;(o.scene||V.scene).add(this.cast)}
     }
     this.cap=cap
   }
   end(on=true){
     if(!this.mesh)return;
     this.mesh.visible=on&&this.q>0;
+    if(this.cast)this.cast.visible=this.mesh.visible&&WORLD3D.shade.on&&WORLD3D.shade.men.on;
     if(!this.fresh)return;
     this.fresh=false;
     const g=this.mesh.geometry;
-    g.setDrawRange(0,this.q*6);
+    g.setDrawRange(0,this.q*6);this.cast?.geometry.setDrawRange(0,Math.min(this.nc??this.q,this.q)*6);
     if(!this.q)return;
     for(const name in g.attributes){
       const a=g.attributes[name];
@@ -134,7 +142,7 @@ class Sheet3D extends Cards3D{
     const c=mkcv(WORLD3D.sheet,256);
     super(V,V.tex(c),o);
     // Hidden party members use the same atlas and their own reusable depth pass.
-    if(o.xray)this.xray=new Cards3D(V,this.tex,{...o,overlay:true});
+    if(o.xray)this.xray=new Cards3D(V,this.tex,{...o,overlay:true,cast:false});
     this.name=name;this.K=o.K||WORLD3D.fine;this.cv=c;this.g=c.getContext('2d');this.items=[];this.sig=''
   }
   add(it){this.items.push(it)}
@@ -144,17 +152,27 @@ class Sheet3D extends Cards3D{
     const H=Math.min(4096,Math.max(64,1<<Math.ceil(Math.log2(y+row+2)))),sig=its.map(i=>i.sig).join('|');
     if(sig!==this.sig||H!==this.cv.height){this.sig=sig;if(this.cv.height!==H){this.cv.height=H;this.tex.dispose()}const g=this.g;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.imageSmoothingEnabled=false;
       for(const it of its){if(it.sy==null||it.sy+it.sh>H)continue;g.save();g.beginPath();g.rect(it.sx,it.sy,it.sw,it.sh);g.clip();
-        try{Tape.play(g,it.ops,it.sx+1-it.box[0]*K,it.sy+1-it.box[1]*K,K)}catch(e){}g.restore();g.imageSmoothingEnabled=false}
+        try{Tape.play(g,it.ops,it.sx+1-it.box[0]*K,it.sy+1-it.box[1]*K,K);if(this.sheet.cast&&it.marks?.length)this.unmark(g,it,K)}catch(e){}g.restore();g.imageSmoothingEnabled=false}
       this.tex.needsUpdate=true}
     this.begin();this.xray?.begin();
     if(its.length>this.cap)this.room(its.length);
-    for(let i=0;i<its.length;i++){
-      const it=its[i];if(it.sy==null||it.sy+it.sh>H)continue;
-      this.quad(this,it,i,W,H);
-      if(it.own&&this.xray)this.quad(this.xray,it,this.xray.q,W,H)
+    // (those that cast a shadow first: a picture that reaches its foot (a man, a beast, a banner on its pole); one over it does
+    //  not (a flag or a fire on a building laid as a model, a thing in the air: its shadow would lie apart from it))
+    const foot=WORLD3D.shade.men.foot;
+    for(const cast of [true,false]){
+      for(let i=0;i<its.length;i++){
+        const it=its[i];if(it.sy==null||it.sy+it.sh>H||(-it.box[3]<=foot)!==cast)continue;
+        this.quad(this,it,i,W,H);
+        if(it.own&&this.xray)this.quad(this.xray,it,this.xray.q,W,H)
+      }
+      if(cast)this.nc=this.q
     }
     its.length=0;super.end();this.xray?.end()
   }
+  // (an item's marks (a badge, a bar, a ring: Tape marks) made a little less than solid on the sheet: still drawn whole by the
+  //  cards, but laying no shadow (View3D castMat reads only what is solid))
+  unmark(g,it,K){const fx=it.sx+1-it.box[0]*K,fy=it.sy+1-it.box[1]*K;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.shadowColor='transparent';g.globalCompositeOperation='destination-out';g.fillStyle='rgba(0,0,0,'+(1-WORLD3D.shade.men.mark)+')';
+    for(const b of it.marks)g.fillRect(K*b[0]+fx-1,K*b[1]+fy-1,K*(b[2]-b[0])+2,K*(b[3]-b[1])+2)}
   quad(cards,it,i,W,H){
     const [x0,y0,x1,y1]=it.box,u=it.sx+1,v=it.sy+1,K=this.K;
     cards.put(it.x,it.lift||0,it.y,x0,x1,-y1,-y0,u/W,(u+(x1-x0)*K)/W,1-(v+(y1-y0)*K)/H,1-v/H,i*.02,it.fade??1)

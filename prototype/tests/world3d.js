@@ -76,7 +76,9 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
  // the setting (Settings, Graphics): the same stored key as ?view=3d
  ok(t.SETTINGS_SECTIONS.find(x=>x.id==='graphics').keys.includes('view3d')&&t.PREFS.view3d.v===t.WORLD3D.on,'Settings → Graphics → 3D view, read as the page found it ('+t.PREFS.view3d.v+')');
  // a mark over a head (layUp): stood its height over where its foot shows, so it stays over the man when the view turns
- {const tq=new t.Tape(),gq=tq.ctx;tq.begin(0,0);t.layUp(7,()=>gq.fillRect(0,0,2,2));gq.fillRect(0,0,2,2);ok(tq.ops[0][3].u===7&&tq.ops[1].length===3,'a call under layUp keeps its height over the foot (7), the next none')}
+ {const tq=new t.Tape(),gq=tq.ctx;tq.begin(0,0);t.layUp(7,()=>gq.fillRect(0,0,2,2));gq.fillRect(0,0,2,2);ok(tq.ops[0][3].u===7&&tq.ops[1].length===3,'a call under layUp keeps its height over the foot (7), the next none');
+  tq.begin(0,0);gq.fillRect(0,-20,4,20);t.layUp(18,()=>{gq.fillRect(0,-20,4,2);gq.fillRect(1,-18,3,2)});gq.fillRect(9,9,1,1);const mk=tq.marks;tq.begin(0,0);
+  ok(mk.length===1&&mk[0].join()==='0,-20,4,-16'&&tq.marks.length===0,'and the tape keeps each mark\'s own box ('+mk[0]+'), what is drawn outside one in none; a new picture starts with none')}
  {const sc=document.createElement('canvas');sc.width=sc.height=40;const sg=sc.getContext('2d'),c0=t.ctx0;window.__w3d=sg;window.eval('ctx=window.__w3d');
   try{const was=W.lay((X,Y)=>[X,Y/2]);t.layUp(4,()=>{t.ctx.fillStyle='#f00';t.ctx.fillRect(10,20,2,2)});W.unlay(was);const at=(x,y)=>sg.getImageData(x,y,1,1).data[0];
    ok(at(10,8)>0&&at(10,10)===0,'its foot 4 under it (24) shown at 12, the mark 4 over that (at 8), not where its own point falls (10)')}
@@ -257,16 +259,16 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
  {const P=t.WORLD3D.pace,run=ms=>{const pc=new t.Pace3D();for(let n=1000;n<1000+P.grace+P.hold*(P.steps.length+2)*ms/40;n+=ms)pc.tick(n);return pc},q=run(16),sl=run(100),g=new t.Pace3D();
   for(let n=1000;n<1000+P.grace;n+=100)g.tick(n);
   ok(q.lv===0&&g.lv===0&&sl.lv===P.steps.length,'quick frames none, slow ones every step ('+sl.lv+'), none in the grace');
-  ok(q.get('scale')===1&&q.get('shadows')===true&&sl.get('scale')===.5&&sl.get('shadows')===false&&sl.get('life')===120&&q.get('lamps')===t.WORLD3D.light.lamps.n&&sl.get('lamps')<q.get('lamps'),'its settings at each: '+['life','scale','shadows','lamps'].map(k=>k+' '+sl.get(k)).join(', '))}
+  ok(q.get('scale')===1&&q.get('shadows')===true&&sl.get('scale')===.5&&sl.get('shadows')===false&&sl.get('life')===120&&q.get('lamps')===t.WORLD3D.light.lamps.n&&sl.get('lamps')<q.get('lamps')&&q.get('shade')===P.base.shade&&sl.get('shade')<q.get('shade'),'its settings at each: '+['life','scale','shadows','lamps','shade'].map(k=>k+' '+sl.get(k)).join(', '))}
  // the hour's light from its sources (the owner, 2026-12-16: "build the lighting and day and night using lightsources"; view3d.js
  // skyAt): the sun from the east round by the south to the west, highest at noon, far px off, its light in after dawn and out before
  // dusk, warm near the horizon; by night the moon the same way, by the darkness, under a dim sky
  {const L=t.WORLD3D.light,NA=t.NIGHT_AT,at=u=>t.skyAt(u*NA,0),m=at(.1),n=at(.5),e=at(.9),d0=at(0),d1=at(.999),h=at(L.edge/2),nt=t.skyAt(NA+(1-NA)*.5,1),nd=t.skyAt(NA+(1-NA)*.5,.5),len=k=>Math.hypot(...k.way);
   ok(m.day&&m.way[0]>0&&e.way[0]<0&&Math.abs(n.way[0])<1e-6&&n.way[2]>0&&m.way[2]>0&&e.way[2]>0,'the sun in the east in the morning (x '+m.way[0].toFixed(0)+'), in the south at noon, in the west at evening (x '+e.way[0].toFixed(0)+')');
   ok(n.up>m.up&&n.up>e.up&&Math.abs(n.up-Math.sin(L.el[1]))<1e-9&&Math.abs(d0.up-Math.sin(L.el[0]))<1e-9&&[m,n,e,nt].every(k=>Math.abs(len(k)-L.far)<1e-6),'highest at noon ('+n.up.toFixed(2)+' up), never under '+Math.sin(L.el[0]).toFixed(2)+' (no shadow without end), '+L.far+' px off');
-  ok(d0.I===0&&d1.I<.01*L.sunI&&n.I===L.sunI&&m.I===L.sunI&&h.I>0&&h.I<L.sunI&&n.hemi===L.hemi,'its light in after dawn and out before dusk (none at the day\'s ends, '+h.I.toFixed(2)+' at half its edge, then '+L.sunI+')');
+  ok(d0.I===0&&d1.I<.01*L.hour.sun&&n.I===L.hour.sun&&m.I===L.hour.sun&&h.I>0&&h.I<L.hour.sun&&n.hemi===L.hour.hemi&&L.hour.sun>L.sunI&&L.hour.hemi<L.hemi,'its light in after dawn and out before dusk (none at the day\'s ends, '+h.I.toFixed(2)+' at half its edge, then '+L.hour.sun+'); more of the hour\'s light the sun\'s than the fixed one\'s, so what is out of it is darker');
   ok(n.col[2]===1&&m.col[2]<1&&m.col[0]===L.low&&m.col[1]===L.sun,'warm near the horizon ('+m.col[2].toFixed(2)+' of the day\'s colour in the morning), the day\'s own at noon');
-  ok(!nt.day&&nt.I===L.moonI&&nd.I===L.moonI*.5&&Math.abs(nt.hemi-L.hemi*L.night.k)<1e-9&&nt.col[0]===L.moon&&Math.abs(nt.up-Math.sin(L.el[1]))<1e-9,'by night the moon the same way, by the darkness ('+nd.I.toFixed(2)+' at half, '+nt.I+' at full), the sky '+L.night.k+' of the day\'s')}
+  ok(!nt.day&&nt.I===L.moonI&&nd.I===L.moonI*.5&&Math.abs(nt.hemi-L.hour.hemi*L.night.k)<1e-9&&nt.col[0]===L.moon&&Math.abs(nt.up-Math.sin(L.el[1]))<1e-9,'by night the moon the same way, by the darkness ('+nd.I.toFixed(2)+' at half, '+nt.I+' at full), the sky '+L.night.k+' of the day\'s')}
  // a structure's windows as lamps (buildings3d.js windowsOf): each window of a face at its middle, out before its wall, shining out
  // and down; a wall's windows near each other one lamp; a wall on the other side its own, the other way
  {const Wn=t.WORLD3D.light.win,at=([X,gs,zz])=>[X,zz,gs],face=(gs,wins)=>{const g=new Uint8Array(96);for(const [x0,y0] of wins)for(let y=y0;y<y0+3;y++)for(let x=x0;x<x0+2;x++)g[y*12+x]=1;
@@ -449,7 +451,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    // the hour's light on a scene (View3D sky) and its lamps (setLamps: LAMP_GLSL on every material, the cards' by their feet)
    {const L=K.light,Q=L.lamps,NA=t.NIGHT_AT,VV=Object.create(t.View3D.prototype),o={sun:new T3.DirectionalLight(),hemi:new T3.HemisphereLight(),light:new T3.Color()};
     VV.sky(o,NA*.5,0);const noon=o.light.clone(),nI=o.sun.intensity;VV.sky(o,NA*.1,0);const morn=o.light.clone(),mw=o.sun.userData.way;VV.sky(o,NA+(1-NA)*.5,1);const dark=o.light;
-    ok(nI===L.sunI&&noon.r>.9&&noon.r<=L.top&&morn.r<noon.r&&mw[0]>0&&dark.r<.25&&dark.b>dark.r&&o.sun.intensity===L.moonI&&o.hemi.intensity<L.hemi*.2,'the hour\'s light on a picture standing: '+noon.r.toFixed(2)+' of its own at noon (at most '+L.top+'), '+morn.r.toFixed(2)+' in the morning, '+dark.r.toFixed(2)+' and blue under the moon');
+    ok(nI===L.hour.sun&&noon.r>.9&&noon.r<=L.top&&morn.r<noon.r&&mw[0]>0&&dark.r<.25&&dark.b>dark.r&&o.sun.intensity===L.moonI&&o.hemi.intensity<L.hemi*.2,'the hour\'s light on a picture standing: '+noon.r.toFixed(2)+' of its own at noon (at most '+L.top+'), '+morn.r.toFixed(2)+' in the morning, '+dark.r.toFixed(2)+' and blue under the moon');
     const U=t.lampU(new T3.Color()),set=l=>VV.setLamps(U,l,0,0),one=set([{x:0,y:6,z:0,r:30,s:.6},{x:Q.merge/2,y:6,z:0,r:40,s:.6},{x:200,y:6,z:0,r:30,s:1}]),p0=U.lampP.value[0],c0=U.lampC.value[0];
     ok(one===2&&U.lampN.value===2&&p0.w===40&&p0.x===Q.merge/4&&Math.abs(c0.x-Math.min(Q.most,1.2)*Q.gain*Q.col[0])<1e-6&&c0.x>c0.z,'lights within '+Q.merge+' px one lamp: between them, the farther reach, their strengths together (at most '+Q.most+'), warm');
     const many=[];for(let i=0;i<Q.n*3;i++)many.push({x:i*100,y:6,z:0,r:30,s:1});const kept=set(many),far=Math.max(...U.lampP.value.slice(0,kept).map(p=>p.x)),lv=W.pace.lv;
@@ -463,10 +465,10 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     VV.r={capabilities:{vertexTextures:false}};
     const sh=m=>{const S={uniforms:{},vertexShader:'#include <project_vertex>',fragmentShader:'#include <opaque_fragment>\n#include <colorspace_fragment>'};VV.veiled(m,U).onBeforeCompile(S);return S},lam=new T3.MeshLambertMaterial(),bas=new T3.MeshBasicMaterial(),a=sh(lam),b=sh(bas),c=VV.standMat(null,U,o.light);
     ok(a.uniforms.lampP===U.lampP&&a.uniforms.lampN===U.lampN&&/vLampW=/.test(a.vertexShader)&&/lampSum\(vLampW,inverseTransformDirection/.test(a.fragmentShader)&&a.fragmentShader.indexOf('lampSum(vLampW')<a.fragmentShader.indexOf('#include <opaque_fragment>'),'a model lit by the scene\'s lamps: by its distance and its face\'s turn');
-    ok(/outgoingLight\*amb\+/.test(b.fragmentShader)&&b.uniforms.amb===U.amb&&lam.customProgramCacheKey()!==bas.customProgramCacheKey(),'a flat sheet under the hour\'s light and the lamps');
-    ok(c.uniforms.lampN===U.lampN&&c.uniforms.light.value===o.light&&/vLamp=lampSum\(/.test(c.vertexShader.replace(/\s/g,''))&&/light\+vLamp/.test(c.fragmentShader),'a card lit by the lamp at its foot, and by the hour');
+    ok(/outgoingLight\*mix\(shade,amb,sunLit\(vSun\)\)\+/.test(b.fragmentShader)&&b.uniforms.amb===U.amb&&b.uniforms.shade===U.shade&&lam.customProgramCacheKey()!==bas.customProgramCacheKey(),'a flat sheet under the hour\'s light and the lamps');
+    ok(c.uniforms.lampN===U.lampN&&c.uniforms.light.value===o.light&&/vLamp=lampSum\(/.test(c.vertexShader.replace(/\s/g,''))&&/light,sunLit\(vSun\)\)\+vLamp/.test(c.fragmentShader),'a card lit by the lamp at its foot, and by the hour');
     const shv=m=>{const S={uniforms:{},vertexShader:'#include <project_vertex>',fragmentShader:'#include <opaque_fragment>\n#include <colorspace_fragment>'};VV.veiled(m,U,false,true).onBeforeCompile(S);return S},lv2=new T3.MeshLambertMaterial(),bv2=new T3.MeshBasicMaterial(),av=shv(lv2),bv=shv(bv2);
-    ok(/vLampV=lampSum\(vLampW,inverseTransformDirection\(transformedNormal/.test(av.vertexShader)&&!/lampSum/.test(av.fragmentShader)&&/diffuseColor\.rgb\*vLampV/.test(av.fragmentShader)&&/vLampV=lampSum\(vLampW,vec3\(0\.\),0\.\)/.test(bv.vertexShader)&&/outgoingLight\*amb\+diffuseColor\.rgb\*vLampV/.test(bv.fragmentShader)&&lv2.customProgramCacheKey()!==lam.customProgramCacheKey()&&!/vLampV/.test(a.fragmentShader),'the land\'s lamps summed at its corners, not at every px of the screen; a model\'s at every px');
+    ok(/vLampV=lampSum\(vLampW,inverseTransformDirection\(transformedNormal/.test(av.vertexShader)&&!/lampSum/.test(av.fragmentShader)&&/diffuseColor\.rgb\*vLampV/.test(av.fragmentShader)&&/vLampV=lampSum\(vLampW,vec3\(0\.\),0\.\)/.test(bv.vertexShader)&&/outgoingLight\*mix\(shade,amb,sunLit\(vSun\)\)\+diffuseColor\.rgb\*vLampV/.test(bv.fragmentShader)&&lv2.customProgramCacheKey()!==lam.customProgramCacheKey()&&!/vLampV/.test(a.fragmentShader),'the land\'s lamps summed at its corners, not at every px of the screen; a model\'s at every px');
     const GV=VV.relief(new T3.MeshLambertMaterial(),null,null,{X:0,Y:0,N:0,w:1,h:1}),GS={uniforms:{},vertexShader:'#include <begin_vertex>\n#include <project_vertex>',fragmentShader:'#include <map_fragment>\n#include <opaque_fragment>\n#include <colorspace_fragment>'};GV.onBeforeCompile(GS);
     ok(/vLampV=lampSum\(/.test(GS.vertexShader)&&!/lampSum\(vLampW/.test(GS.fragmentShader),'the map\'s ground among them');GV.dispose();
     lam.dispose();bas.dispose();c.dispose();lv2.dispose();bv2.dispose()}
@@ -508,6 +510,43 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     p.seen=false;rows(0);
     ok(inside&&edge&&out&&!p.props.visible&&!p.mesh.visible,'offscreen and inactive props hidden, overlapping canopy kept');
     g.dispose()}
+   // the shadows (the owner, 2026-12-16: "implement shadow with optimizations"; WORLD3D.shade). The sun's map kept between frames
+   // (View3D sunAt): drawn again only when the view has moved, the sun has turned or the map is old; laid on whole px of its own
+   {const S=K.shade,L=K.light,VV=Object.create(t.View3D.prototype),U=t.lampU(new T3.Color(),new T3.Color()),sun=new T3.DirectionalLight(),o={fx:1000.3,fy:0,fz:2000.7},at=(dx=0)=>VV.sunAt(sun,{...o,fx:o.fx+dx},1,200,100,U),lv=W.pace.lv;
+    try{W.pace.lv=0;sun.userData.way=[300,400,200];let gone=0;const first=at(),sh=sun.shadow,n=sh.mapSize.x,r=sh.camera.right,tx=2*r/n,noMap=U.sunMap.value===t.farTex(),tg=sun.target.position,xl=Math.hypot(200,300),a=(tg.x*200-tg.z*300)/xl/tx;
+     ok(first&&sun.castShadow&&n===K.pace.base.shade&&noMap&&sh.needsUpdate&&!sh.autoUpdate&&r===Math.max(200,100)*1.4+S.move&&Math.abs(sh.normalBias-S.out*tx)<1e-9&&Math.abs(a-Math.round(a))<1e-6&&Math.hypot(tg.x-o.fx,tg.z-o.fz)<tx*2,'the sun\'s map '+n+' px a side over the view and '+S.move+' px round it, its middle on a whole px of it ('+tx.toFixed(2)+' px of the ground)');
+     sh.map={texture:new T3.Texture(),dispose(){gone++}};sh.needsUpdate=false;const kept=at(),read=U.sunMap.value===sh.map.texture&&U.sunM.value===sh.matrix,near=at(S.move-1),still=sh.needsUpdate,far=at(S.move+1),again=sh.needsUpdate;
+     ok(!kept&&read&&!near&&!still&&far&&again,'kept while the view is within '+S.move+' px of where it was drawn for (not drawn again), drawn again beyond; what reads it itself told the map and its matrix');
+     at(S.move+1);sun.userData.way=[300,400,200+400*Math.tan(S.turn*3)];const turned=at(S.move+1);at(S.move+1);sun.userData.kept.t-=S.every+1;const old=at(S.move+1),w=U.sunW.value;
+     ok(turned&&old&&w.x<0&&w.y<0&&Math.abs(Math.hypot(w.x,w.y)-1)<1e-9&&w.z>0&&w.z<=S.men.long,'and when the sun has turned '+S.turn+' rad, or the map is '+S.every+' ms old; a shadow falls away from it ('+w.x.toFixed(2)+', '+w.y.toFixed(2)+'), '+w.z.toFixed(2)+' px a px of height');
+     W.pace.lv=K.pace.steps.length-1;at();const mid=sh.mapSize.x,dropped=gone;W.pace.lv=K.pace.steps.length;const none=at(),off=!sun.castShadow&&U.sunMap.value===t.farTex();W.pace.lv=0;
+     ok(mid<n&&dropped===1&&!none&&off,'frames slow: a smaller map ('+mid+' px, the old one given back), then none (all in the sun)');
+     at();sh.map={texture:new T3.Texture(),dispose(){gone++}};const sun2=new T3.DirectionalLight(),g0=gone;sun.userData.used=-1e9;VV.sunAt(sun2,o,1,200,100,U);
+     ok(gone===g0+1&&sh.map===null&&sun.userData.kept===null,'a scene not drawn for '+S.idle+' ms gives its map back');
+     const on=S.on;try{S.on=false;ok(!VV.sunAt(sun2,o,1,200,100,U)&&!sun2.castShadow,'switched off (shade.on), none')}finally{S.on=on}
+     let drawn=0;VV.r={render(){drawn++},info:{render:{frame:7}}};VV.draw(1,2);ok(drawn===1&&VV.r.info.render.frame===8,'a frame drawn counts one more than three counts (so what the kept map\'s pass drew last is made ready again)');
+     const sk={sun:new T3.DirectionalLight(),hemi:new T3.HemisphereLight(),light:new T3.Color(),shade:new T3.Color()};VV.sky(sk,t.NIGHT_AT*.5,0);
+     ok(sk.shade.r<sk.light.r*.6&&sk.shade.r>.2&&Math.abs(t.View3D.shade0()-L.hemi/(L.hemi+L.sunI*L.way[1]/Math.hypot(...L.way)))<1e-9,'out of the sun the sky\'s light alone: '+sk.shade.r.toFixed(2)+' of a picture\'s own at noon against '+sk.light.r.toFixed(2)+' in it')}
+    finally{W.pace.lv=lv}
+    // (what three's lights do not light reads the map itself: a card at its foot, the flat sheet at each px; a man's own shadow)
+    const th=window.THREE;window.THREE=Object.assign({},th,{ShaderMaterial:function(o){Object.assign(this,o)}});
+    try{const V1={r:{capabilities:{vertexTextures:false}},veilU:{},light:{},flip:{value:1},lamp0:{}},P=t.View3D.prototype,card=P.standMat.call(V1,null,V1.veilU,V1.light),cast=P.castMat.call(V1,null,V1.veilU,V1.light),flat={isMeshBasicMaterial:true},lam={},
+       src=()=>({uniforms:{},vertexShader:'#include <project_vertex>',fragmentShader:'#include <opaque_fragment>#include <colorspace_fragment>'}),sf=src(),sl=src();P.veiled.call(V1,flat,{});P.veiled.call(V1,lam,{});flat.onBeforeCompile(sf);lam.onBeforeCompile(sl);
+      ok(/mix\(shade,light,sunLit\(vSun\)\)/.test(card.fragmentShader)&&/sunM\*modelMatrix\*vec4\(anchor\.x,anchor\.y\+/.test(card.vertexShader)&&/mix\(shade,amb,sunLit\(vSun\)\)/.test(sf.fragmentShader)&&!/sunLit/.test(sl.fragmentShader)&&/step\(c\.z-/.test(t.SHADE_GLSL),'a card in the sun or out of it as its foot is, the flat sheet px by px, a lit model by three\'s own; the map read once a px');
+      ok(cast.blending===th.MultiplyBlending&&cast.transparent&&cast.depthWrite===false&&cast.stencilWrite&&cast.stencilFunc===th.NotEqualStencilFunc&&cast.stencilZPass===th.ReplaceStencilOp&&/way\*position\.y\*len/.test(cast.vertexShader)&&/lampP\[i\]/.test(cast.vertexShader)&&/sunLit\(vSun\)<\.5\)discard/.test(cast.fragmentShader),
+        'a man\'s shadow: his picture laid on the ground away from the sun, or from the lamp that lights him most; taken from the ground once a px, and not where the sun\'s map already shades it')}
+    finally{window.THREE=th}
+    // (a sheet that casts: those whose pictures reach their feet first, their shadows the first quads of the same corners; a mark none)
+    const view={scene:new T3.Scene(),tex:()=>new T3.Texture(),standMat:()=>new T3.MeshBasicMaterial(),castMat:()=>new T3.MeshBasicMaterial()},sheet=new t.Sheet3D(view,'cast',{cast:true}),tp=new t.Tape(),g=tp.ctx;
+    tp.begin(0,0);g.fillStyle='#f00';g.fillRect(0,-20,4,20);t.layUp(18,()=>g.fillRect(0,-20,4,4));const man={x:2,y:15,box:tp.box,ops:tp.ops,marks:tp.marks,sig:'man'};
+    sheet.add({x:1,y:15,box:[-2,-30,4,-17],ops:[],sig:'flag'});sheet.add(man);sheet.end();const m=sheet.mesh,c=sheet.cast,kq=sheet.K,al=(y)=>sheet.g.getImageData(man.sx+1+kq*2,man.sy+1+kq*y,1,1).data[3];
+    ok(c&&c.visible&&m.geometry.drawRange.count===12&&c.geometry.drawRange.count===6&&m.geometry.attributes.anchor.array[0]===2&&c.geometry.attributes.position===m.geometry.attributes.position&&c.geometry.index===m.geometry.index&&c.renderOrder>1&&c.renderOrder<m.renderOrder,
+      'of two pictures the one that reaches its foot lays a shadow (drawn first: '+c.geometry.drawRange.count/6+' quad of '+m.geometry.drawRange.count/6+'), a flag over a building none; on the cards\' own corners, under them');
+    ok(al(18)===255&&Math.abs(al(1)-255*S.men.mark)<3,'a mark over a man left '+S.men.mark+' solid on the sheet (alpha '+al(1)+' against '+al(18)+'): drawn whole, laying no shadow');
+    const n0=sheet.cap+1;for(let i=0;i<n0;i++)sheet.add({x:i,y:15,box:[-2,-3,4,1],ops:[],sig:'q'+i});sheet.end();
+    ok(sheet.cast===c&&c.geometry.attributes.position===m.geometry.attributes.position&&c.geometry.drawRange.count===n0*6,'grown, the shadows on the new corners with the cards ('+n0+')');
+    const on=S.men.on;try{S.men.on=false;sheet.add(man);sheet.end();ok(m.visible&&!c.visible,'switched off (shade.men.on), the cards alone')}finally{S.men.on=on}
+    c.geometry.dispose();m.geometry.dispose();m.material.dispose();c.material.dispose();sheet.tex.dispose()}
    {const view={scene:new T3.Scene(),tex:()=>new T3.Texture(),standMat:()=>new T3.MeshBasicMaterial()},sheet=new t.Sheet3D(view,'test',{xray:true});
     const add=(x,fade)=>sheet.add({x,own:x===1,y:15,box:[-2,-3,4,1],fade,ops:[],sig:String(x)});
     add(1,.3);sheet.end();const m=sheet.mesh,g=m.geometry,idx=g.index,attr=g.attributes.position;

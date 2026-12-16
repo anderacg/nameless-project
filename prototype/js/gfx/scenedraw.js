@@ -781,11 +781,12 @@ function sceneEnt(S,o,race,now){const p=S.p,lp=q=>Math.round(sceneLift(S,q.px+q.
     const hero=o===p,look=o.role?SCENE_ROLES[o.role].look:o.guard||o.lord?'guard':'folk',pose=o.moving?2+Math.floor((hero?p.t:o.t)*8)%4:Math.floor(now/600+(o.ph||0))%2;
     const s=hero?unitSprite('hero',0,true,0,pose):o.esc?unitSprite(o.type,0,false,0,pose,undefined,undefined,undefined,true):look==='guard'?unitSprite(RACES[o.race||race].melee,0,false,o.role?1:o.lord?0:3,pose):personSprite(look,o.race||race,o.v||(o.role||'').length,pose);
     // (you up its walls or their stairs: drawn up by your height, faint in a tower: scene/battlements.js)
+    // (the icon over a head a mark (layUp): in the 3D view it lays no shadow, sprites3d.js Sheet3D unmark)
     const oy=o.y-(o.z||0)-(o.on?0:sceneLift(S,o.x,o.y));if(o.hid)ctx.globalAlpha=BATTLEMENTS.faint;
     ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(Math.round(o.x-5),Math.round(oy-1),10,2);
     ctx.save();ctx.translate(Math.round(o.x),Math.round(oy));if((o.dir||1)<0)ctx.scale(-1,1);ctx.drawImage(s,-Math.floor(s.width/2),-s.height+2);ctx.restore();ctx.globalAlpha=1;
-    if(o.lord){const bx=Math.round(o.x)-4,by=Math.round(oy)-26+(Math.floor(now/500+o.ph)%2);sceneServiceIcon(ctx,'crown',bx-1,by-1)}
-    if(o.role&&!o.guard){const R=SCENE_ROLES[o.role],bx=Math.round(o.x)-4,by=Math.round(oy)-26+(Math.floor(now/500+o.ph)%2);sceneServiceIcon(ctx,R.icon,bx-1,by-1)}}
+    if(o.lord){const bx=Math.round(o.x)-4,by=Math.round(oy)-26+(Math.floor(now/500+o.ph)%2);layUp(26,()=>sceneServiceIcon(ctx,'crown',bx-1,by-1))}
+    if(o.role&&!o.guard){const R=SCENE_ROLES[o.role],bx=Math.round(o.x)-4,by=Math.round(oy)-26+(Math.floor(now/500+o.ph)%2);layUp(26,()=>sceneServiceIcon(ctx,R.icon,bx-1,by-1))}}
 // the night over a walked scene's box (x, y, w, h, its picture's px): the dark, and warm light from windows and lamps
 function sceneNight(S,dk,x,y,w,h){if(!(dk>0))return;ctx.fillStyle='rgba(10,14,50,'+(dk*.55).toFixed(3)+')';ctx.fillRect(x,y,w,h);
   ctx.globalCompositeOperation='lighter';
