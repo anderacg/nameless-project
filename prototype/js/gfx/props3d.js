@@ -175,3 +175,40 @@ class PropBatch3D{
     m.castShadow=m.receiveShadow=true;return m
   }
 }
+
+// Shared instance buffers for repeated solid props and their effects.
+class PropInstances3D{
+  constructor(V,scene=V.scene,U=V.veilU){
+    this.scene=scene;this.groups=new Map();this.matrix=new THREE.Matrix4();this.scale=new THREE.Vector3();
+    this.solid=V.veiled(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),U,true,true);
+  }
+  begin(){for(const g of this.groups.values())g.n=0}
+  add(key,x,y,z,size=1,angle=0,h=size,tint=1,green=tint,blue=tint){
+    let g=this.groups.get(key);
+    if(!g){
+      g=this.build(key);g.n=0;
+      this.groups.set(key,g)
+    }
+    const i=g.n++;
+    let m=g.mesh;
+    if(!m||i===m.instanceMatrix.count){
+      const cap=m?i*2:8,next=new THREE.InstancedMesh(g.geo,g.mat,cap);
+      next.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(3*cap),3);
+      if(m){
+        next.instanceMatrix.array.set(m.instanceMatrix.array);next.instanceColor.array.set(m.instanceColor.array);
+        this.scene.remove(m);m.dispose()
+      }
+      m=g.mesh=next;m.castShadow=m.receiveShadow=g.mat===this.solid;
+      this.scene.add(m)
+    }
+    this.matrix.makeRotationY(angle).scale(this.scale.set(size,h,size)).setPosition(x,y,z);
+    m.setMatrixAt(i,this.matrix);m.instanceColor.setXYZ(i,tint,green,blue)
+  }
+  end(){
+    for(const {mesh:m,n} of this.groups.values()){
+      m.count=n;m.visible=n>0;
+      if(!n)continue;
+      m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true;cullBy(m)
+    }
+  }
+}

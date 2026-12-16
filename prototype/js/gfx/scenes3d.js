@@ -109,7 +109,7 @@ class Steps3D{
 }
 class Town3D{
   constructor(V){const sc=ownScene(this,V,0x0b0d14);this.dk=-1;this.walls=new Walls3D(V,this.U);this.tape=new Tape();this.tape.k=1;this.tape.fades=true;
-    const o={K:1,scene:sc,U:this.U,light:this.light};this.fires=new Fire3D(V,sc,this.U);this.trees=new Trees3D(V,sc,this.U);this.still=new Sheet3D(V,'tstill',o);this.movers=new Sheet3D(V,'tmovers',{...o,cast:true});this.S=null;this.parts=[];this.modeled=new Set()}
+    const o={K:1,scene:sc,U:this.U,light:this.light};this.market=new Market3D(V,sc,this.U);this.fires=new Fire3D(V,sc,this.U);this.trees=new Trees3D(V,sc,this.U);this.still=new Sheet3D(V,'tstill',o);this.movers=new Sheet3D(V,'tmovers',{...o,cast:true});this.S=null;this.parts=[];this.modeled=new Set()}
   // (the town made: its ground, each point as high as its land and its picture where drawScene paints it (up by that lift); its pieces
   //  with a model, a mesh a module and an instance a piece, at a picture px a scene px (twice the map's: a scale of two))
   make(S){const T=THREE,V=this.V;for(const m of this.parts){this.scene.remove(m);if(m.isInstancedMesh)m.dispose();if(m.userData.bld)dropMesh(m);else if(m.userData.own)m.geometry.dispose()}this.parts=[];this.modeled.clear();this.S=S;this.dk=-1;
@@ -124,16 +124,26 @@ class Town3D{
     const m=new T.Matrix4();for(const list of by.values()){const d=list[0].mod,M=this.walls.mod(d.R,!!d.band,d.own);if(!M)continue;const I=stopsLight(new T.InstancedMesh(M.geo,M.mat,list.length));I.castShadow=I.receiveShadow=true;
       list.forEach((q,i)=>{const L=q.mod.band?band.get(q.mod.band):[q];m.makeScale(2,2,2);m.setPosition(q.px-q.mod.dx,Math.round(L.reduce((s,p)=>s+lift(p),0)/L.length),q.py-q.mod.dy);I.setMatrixAt(i,m);for(const p of L)this.modeled.add(p)});cullBy(I);this.parts.push(I)}
     // (its buildings, each its model where drawScene draws its picture (sceneBld), up by its land; a burnt one stays a picture)
-    this.doors=new Map();
+    this.doors=new Map();this.market.begin();
+    const height=(x,z)=>sceneLift(S,x,z);
     for(const b of S.blds){if(!b.pic||b.lot&&b.lot.st==='ruined')continue;
-      const model=sceneBldModel(S,b),M=modelMesh(V,model,b.px,b.py,b.n,this.U);if(!M)continue;
+      if(b.k==='nook'&&b.lot.st==='built'&&Market3D.types.has(b.type)){
+        this.market.lot(b.lot,b.px+b.n/2,b.py+b.n/2,b.n,height);this.modeled.add(b);continue
+      }
+      const model=sceneBldModel(S,b),M=Market3D.building(V,model,b.px,b.py,b.n,this.U);if(!M)continue;
       M.position.y=Math.round(sceneLift(S,b.px+b.pic.width/2,(b.y+b.h)*TILE-1));M.userData.bld=true;this.parts.push(M);this.modeled.add(b);
+      if(M.userData.market)this.market.yard(M);
+      if(b.hall&&!b.dark)this.market.hall(M,b.lot?.seed??S.seed,1.4,height,townBy(S.ref).T.tabs.includes('jobs'));
       const p=!b.dark&&Fire3D.mount(model,b.n,b.lot?.id??b.x+b.y*7);
       if(p)this.doors.set(b,{...p,x:p.x+M.position.x,y:p.y+M.position.y,z:p.z+M.position.z})
     }
     const batch=new PropBatch3D();
     this.trees.begin();
-    for(const q of S.props)if(q.img?.tree){
+    for(const q of S.props)if(q.deco&&(q.deco.k==='stall'||Market3D.types.has(q.deco.type))){
+      const d=q.deco,wide=d.k==='stall',x=(d.x+(wide?1:.5))*TILE,z=(d.y+.5)*TILE;
+      this.market.place(wide?'stall':d.type,x,height(x,z),z,S.seed+d.v,wide?1.5:1);
+      this.modeled.add(q)
+    }else if(q.img?.tree){
       this.trees.add(q.img.tree,q.px+q.img.width/2,q.y,lift(q),q.img.height-4);
       this.modeled.add(q)
     }else if(q.model){
@@ -145,7 +155,7 @@ class Town3D{
       }
       this.modeled.add(q)
     }
-    this.trees.end();
+    this.market.end();this.trees.end();
     const rocks=batch.mesh(V,this.U);if(rocks){rocks.userData.bld=true;this.parts.push(rocks)}
     // (its steps: the stairs up its walls solids, their pictures not stood; its streets' flights)
     const ww=typeof WallWalk!=='undefined'?WallWalk.of(S):null;for(const c of ww?ww.stairs:[])if(c.ent){this.parts.push(Steps3D.wall(V,this.U,c));this.modeled.add(c.ent)}

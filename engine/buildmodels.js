@@ -523,6 +523,7 @@
      its plan that culture's; the culture may build another type in its place (look.swap) */
   function piece(C,t,at,face,x){const type=C.o.look.swap[t]||t,salt=saltOf(SALT,type),o=Object.assign(opts(Object.assign({},C.spec,{type,seed:(C.spec.seed|0)*31+C.n*17+salt},C.spec.vary!=null?{vary:(C.spec.vary|0)+C.n+1}:null,x||{}),type,salt),{yaw:0},
       SIZE.types[type][0]>16?{roofMat:C.o.roofMat}:{},x||{});
+    if(C.spec.detail>1&&SIZE.types[type][0]===16)(C.Q.placements??=[]).push({type,at,face:face|0,id:'q'+C.n,seed:o.seed});
     const Q=planOf(type,o);if(x&&x.cut)for(const k of x.cut)Q.parts=Q.parts.filter(p=>p.k!==k);kit().place(C.Q,{parts:Q.parts,decals:Q.decals,dwellings:Q.dwellings},at,face|0,'q'+(C.n++)+'.')}
   // a plan made in place (a house of a row, a stable, an inn): built by f into a Plan of the cluster's look, then set down
   function made(C,at,face,f,x){const P=new Plan(Object.assign({},C.o,x||{}),C.Q.cell);f(P);kit().place(C.Q,{parts:P.parts,decals:P.decals,dwellings:P.dwellings},at,face|0,'m'+(C.n++)+'.')}
@@ -621,7 +622,11 @@
     const Q={cell:SIZE.clusters[spec.kind],role:L.role,ground:L.ground||o.look.ground,parts:[],decals:[],dwellings:[],marks:{},flag:!!L.flag,env:o.env,seed:o.seed,yaw,fitYaws:[0,2,4,6]},C={Q,o,d:o.d,n:0,spec};
     const f=ownOf(o.culture,'clusters',spec.kind);if(f)f(C,L.make);else L.make(C);for(const w of Q.dwellings)w.dwellings=w.dwellings|0;Q.snow=SNOW(spec);return Q};
   PX.modelCacheClear=()=>{CACHE.clear();if(PX.modelFitClear)PX.modelFitClear()};
-  PX.clusterModel=spec=>cached('c',spec,()=>{const s=fine(PX.clusterModelSpec(Object.assign({},spec,{snow:0})),spec),m=PX.model(s);return Object.assign(m,{kind:spec.kind,people:peopleOf(spec),culture:cultureOf(spec),facing:FACING[s.yaw/2]})});
+  PX.clusterModel=spec=>cached('c',spec,()=>{
+    // Keep the small pieces' placement for 3D outside the model fit cache key.
+    const {placements,...s}=fine(PX.clusterModelSpec(Object.assign({},spec,{snow:0})),spec),m=PX.model(s);
+    if(placements){m.placements=placements;m.detail=s.detail}
+    return Object.assign(m,{kind:spec.kind,people:peopleOf(spec),culture:cultureOf(spec),facing:FACING[s.yaw/2]})});
 
   /* a holding's centre by its tier (camp 0 ... city or castle): the generic (PX.MODEL_CENTRES: a type or a cluster kind, and options
      for its spec), else its culture's (centres) */

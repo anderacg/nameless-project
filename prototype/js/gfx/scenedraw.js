@@ -6,7 +6,7 @@
 function sceneCv(S){
   const ready=Object.values(SCENE_ROLES).every(r=>uiIconReady(r.icon));if(S.cv&&S.iconArt===ready&&S.wallModels===DefenceArt.models)return S.cv;S.iconArt=ready;S.wallModels=DefenceArt.models;const W=S.W,H=S.H,T=TILE,L=S.lay,AR=SETTLE_ART,G0=SCENE_GROUND[S.clim]||SCENE_GROUND.grass;S.lights=[];S.props=[];S.sentries=[];
   const flat=mkc(W*T,H*T,g=>{
-    const r=(c,x,y,w,h)=>rect(g,c,x,y,w||1,h||1),n=(x,y,k)=>hs(x,y,S.seed*31+k),stand=(img,px,py,feet,model)=>S.props.push({prop:true,img,px,py,y:feet,model});
+    const r=(c,x,y,w,h)=>rect(g,c,x,y,w||1,h||1),n=(x,y,k)=>hs(x,y,S.seed*31+k),stand=(img,px,py,feet,model,deco)=>S.props.push({prop:true,img,px,py,y:feet,model,deco});
     sceneGround(g,S);
     // (tufts and flowers in the grass, pebbles on the earth; a pier's planks)
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const v=sceneAt(S,x,y),px=x*T,py=y*T;
@@ -29,10 +29,16 @@ function sceneCv(S){
     for(const d of S.deco){const px=d.x*T,py=d.y*T;
       if(d.k==='well'){const m=sceneObj(S,'well',d.x+d.y);if(m){g.save();g.globalAlpha=PX.MODEL_SHADE;if(m.shadow)g.drawImage(m.shadow,px,py);g.restore();stand(m.img,px,py+T-m.img.height,py+T-2,m)}else{r('#6a6e78',px+1,py+6,14,9);r('#8a8e98',px+1,py+6,14,2);r('#2a4a6a',px+3,py+8,10,3)}}
       // (a small thing of its yard's: the builders' own (hay, a cart, a woodpile, crates), standing)
-      if(d.k==='obj'){const m=sceneObj(S,d.type,d.v);if(m){g.save();g.globalAlpha=PX.MODEL_SHADE;if(m.shadow)g.drawImage(m.shadow,px,py+T-m.img.height);g.restore();stand(m.img,px+((T-m.img.width)>>1),py+T-m.img.height,py+T-2,m)}}
+      if(d.k==='obj'){const m=sceneObj(S,d.type,d.v);if(m){g.save();g.globalAlpha=PX.MODEL_SHADE;if(m.shadow)g.drawImage(m.shadow,px,py+T-m.img.height);g.restore();stand(m.img,px+((T-m.img.width)>>1),py+T-m.img.height,py+T-2,m,d)}}
       if(d.k==='lamp')S.lights.push({x:px+8,y:py+2,r:10,post:py+15})
-      if(d.k==='stall'){const aw=['#c84a3a','#3a74c8','#c8a03a','#4a9a4a'][d.v%4];r('rgba(10,14,24,.25)',px+2,py+14,30,3);r('#6a4a2a',px+2,py+6,28,9);r('#8a6a3a',px+2,py+6,28,2);r(aw,px,py-1,32,6);for(let i=0;i<32;i+=6)r('#f0ece0',px+i,py-1,3,6);r(shade(aw,.7),px,py+4,32,1);r('#6a4a2a',px+1,py+4,1,11);r('#6a4a2a',px+30,py+4,1,11);
-        for(let i=0;i<4;i++)r(['#c8a03a','#e05a3a','#78c474','#e8e4d0'][(d.v+i)%4],px+5+i*6,py+7,4,3)}
+      if(d.k==='stall'){
+        const img=mkc(32,18,g=>{
+          const px=0,py=1,r=(c,x,y,w,h)=>rect(g,c,x,y,w,h);
+          const aw=['#c84a3a','#3a74c8','#c8a03a','#4a9a4a'][d.v%4];r('rgba(10,14,24,.25)',px+2,py+14,30,3);r('#6a4a2a',px+2,py+6,28,9);r('#8a6a3a',px+2,py+6,28,2);r(aw,px,py-1,32,6);for(let i=0;i<32;i+=6)r('#f0ece0',px+i,py-1,3,6);r(shade(aw,.7),px,py+4,32,1);r('#6a4a2a',px+1,py+4,1,11);r('#6a4a2a',px+30,py+4,1,11);
+          for(let i=0;i<4;i++)r(['#c8a03a','#e05a3a','#78c474','#e8e4d0'][(d.v+i)%4],px+5+i*6,py+7,4,3)
+        });
+        stand(img,px,py-1,py+T-1,null,d)
+      }
       // (a field: tilled rows, its crop by its draw (fl: flowers), a fence of posts and rails round it)
       if(d.k==='field'){const c=(d.fl?[['#3c7838','#e8566a'],['#3c7838','#f6c45a'],['#3c7838','#c6aaf2']]:[['#b89a4a','#d8c060'],['#6a8a3a','#8aa84a'],['#8a6a3a','#a8884a']])[d.v%3],w=d.w*T,h=d.h*T;r('#6a5234',px,py,w,h);for(let j=2;j<h-2;j+=4){r(c[0],px+2,py+j,w-4,2);for(let i=3;i<w-3;i+=5)r(c[1],px+i,py+j,2,1)}
         for(const yy of [py,py+h-2]){r('#8a6a3a',px,yy,w,1);r('#5a3a20',px,yy+1,w,1)}for(const xx of [px,px+w-1])r('#6a4a2a',xx,py,1,h);for(let i=0;i<=w;i+=8)for(const yy of [py-2,py+h-4]){r('#7a5a32',Math.min(px+i,px+w-2),yy,2,5);r('#9a7a4a',Math.min(px+i,px+w-2),yy,1,1)}}

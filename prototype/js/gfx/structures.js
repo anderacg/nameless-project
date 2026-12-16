@@ -156,7 +156,9 @@ function drawLotGround(cam,V){
     for(const k in bldSpots(t)){const lv=bldLv(t,k);if(!lv)continue;const s=estateGround(t,k,lv,!!S3);if(!s)continue;const p=bldSpots(t)[k],sx=Math.round(s.x-cam.x),sy=Math.round(s.y-cam.y-(typeof liftAt==='function'?liftAt(p.x,p.y):0));
       const w=s.width/s.z,h=s.height/s.z;if(sx>VW||sy>VH||sx+w<0||sy+h<0)continue;ctx.drawImage(s,sx,sy,w,h);if(S3)S3.estate(s,sx+cam.x,sy+cam.y);else if(k==='farm')CropWind.draw(s,sx,sy)}
     for(const d of lotDress(t)){const sx=Math.round(d.x-cam.x),sy=Math.round(d.y-cam.y-(typeof liftAt==='function'?liftAt(d.x+d.w/2,d.y+d.h):0));
-      if(sx>VW||sy>VH||sx+d.w<0||sy+d.h<0)continue;if(S3){ctx.drawImage(d.cv.lie,sx,sy,d.w,d.h);S3.banded(d.cv.up,sx+cam.x,sy+cam.y,d.w)}else ctx.drawImage(d.cv,sx,sy,d.w,d.h)}}
+      if(sx>VW||sy>VH||sx+d.w<0||sy+d.h<0)continue;
+      if(S3&&d.cv.goods)S3.market.goods(d);
+      if(S3){ctx.drawImage(d.cv.lie,sx,sy,d.w,d.h);S3.banded(d.cv.up,sx+cam.x,sy+cam.y,d.w)}else ctx.drawImage(d.cv,sx,sy,d.w,d.h)}}
 }
 /* the dressing round a holding's houses and shops on the map (the detail kit's, doc/BUILDINGS_DESIGN.md; the owner, 2026-12-09, to
    their reference: no house on bare grass), in free tiles by it (no lot, no road nor its band, open land, not the frost): a house's
@@ -205,17 +207,25 @@ function lotQuiet(t,l){const had=Object.prototype.hasOwnProperty.call(l,'yaw'),y
 //  and twice more for the 3D view (world3d.js Stand3D): cv.lie what lies (the shadows, the soil, the earth, a hide pegged out), cv.up
 //  what stands (the rest). The picture itself as ever)
 function dressTwo(W,H,draw){const lie=mkcv(W,H),up=mkcv(W,H),gl=lie.getContext('2d'),gu=up.getContext('2d');let flat=false;
-  const cv=mkc(W,H,g=>draw((c,a,b,w,hh)=>{rect(g,c,a,b,w||1,hh||1);rect(flat?gl:gu,c,a,b,w||1,hh||1)},(a,b,w,hh)=>{for(const q of [g,gl]){q.fillStyle=LOT_DRESS.shade;q.fillRect(a,b,w,hh)}},
-    fn=>{const was=flat;flat=true;try{fn()}finally{flat=was}}));
-  cv.lie=lie;cv.up=up;return cv}
+  let goods=null;
+  const cv=mkc(W,H,g=>{
+    const f=(c,a,b,w,hh)=>{rect(g,c,a,b,w||1,hh||1);rect(flat?gl:gu,c,a,b,w||1,hh||1)};
+    const sh=(a,b,w,hh)=>{for(const q of [g,gl]){q.fillStyle=LOT_DRESS.shade;q.fillRect(a,b,w,hh)}};
+    // The full picture keeps the item. Only the 3D pass replaces it with a mesh.
+    f.good=(kind,x,y,paint)=>{
+      (goods??=[]).push({kind,x:(x+3.5)/LOT_DRESS.z,z:(y+6)/LOT_DRESS.z});
+      paint((c,a,b,w,h)=>rect(g,c,a,b,w,h),(a,b,w,h)=>rect(g,LOT_DRESS.shade,a,b,w,h),x,y)
+    };
+    draw(f,sh,
+      fn=>{const was=flat;flat=true;try{fn()}finally{flat=was}})
+  });
+  cv.goods=goods;cv.lie=lie;cv.up=up;return cv}
 // (its picture, LOT_DRESS.z fine px a game px; s: the side its building stands on, -1 its left, 1 its right, 0 above it)
 function dressPic(P,h,rank){const L=LOT_DRESS,z=L.z,W=P.w*TILE*z,H=P.h*TILE*z;return dressTwo(W,H,(f,sh,lie)=>{
   if(P.kind==='goods'){// barrels, crates and sacks by its wall (or before it), each its shadow under it
     const kinds=['barrel','crate','barrel','sack','crate'],n=3+Math.floor(h(2,1)*2),x0=P.s>0?3:P.s<0?W-11:W/2-7;
-    for(let i=0;i<n;i++){const k=kinds[(i+Math.floor(h(3,i)*5))%5],bx=x0+(i%2?(P.s<0?-7:7):0),by=(P.s?H-12:12)-Math.floor(i/2)*7+(i%2?(P.s?-3:3):0);sh(bx-1,by+7,9,2);
-      if(k==='barrel'){f(L.wood[1],bx,by+1,7,6);f(L.wood[0],bx+1,by,5,2);f(L.wood[3],bx,by+2,7,1);f(L.wood[3],bx,by+5,7,1);f(L.wood[2],bx+5,by+1,1,6)}
-      else if(k==='crate'){f(L.wood[2],bx,by,7,7);f(L.wood[0],bx+1,by+1,5,5);f(L.wood[1],bx+1,by+3,5,1);f(L.wood[1],bx+3,by+1,1,5)}
-      else{f(L.sack[1],bx+1,by+1,6,6);f(L.sack[0],bx+1,by+1,5,5);f(L.sack[1],bx+3,by,2,1)}}
+    for(let i=0;i<n;i++){const k=kinds[(i+Math.floor(h(3,i)*5))%5],bx=x0+(i%2?(P.s<0?-7:7):0),by=(P.s?H-12:12)-Math.floor(i/2)*7+(i%2?(P.s?-3:3):0);
+      f.good(k,bx,by,k==='barrel'?dressBarrel:k==='crate'?dressCrate:dressSack)}
     return}
   if(P.kind==='bench'){// a bench by the house's front, now and then a tub of flowers
     const bx=P.s>0?2:W-16;sh(bx,H-8,14,2);f(L.wood[2],bx+1,H-10,2,3);f(L.wood[2],bx+11,H-10,2,3);f(L.wood[0],bx,H-12,14,2);f(L.wood[1],bx,H-10,14,1);
@@ -261,7 +271,7 @@ const DRESS_ART={
     goods(f,sh,W,H,P,h,rank,C){dressPile(W,H,P,h,4,(k,x,y)=>{
       if(k===0){sh(x,y+7,10,2);f(C.stone[2],x,y+2,9,5);f(C.stone[0],x,y,9,2);f(C.stone[3],x+8,y+2,1,5)}
       else if(k===1){sh(x,y+7,10,2);for(const [a,b] of [[0,3],[4,3],[2,0]]){f(C.log[3],x+a,y+b,4,4);f(C.log[1],x+a+1,y+b+1,2,2);f(C.log[0],x+a+1,y+b+1,1,1)}}
-      else if(k===2)dressBarrel(f,sh,x,y);else dressCrate(f,sh,x,y)})},
+      else if(k===2)f.good('barrel',x,y,dressBarrel);else f.good('crate',x,y,dressCrate)})},
     // a stone bench by its front, a brazier glowing beside it
     bench(f,sh,W,H,P,h,rank,C){const x=P.s>0?2:W-17;sh(x,H-8,15,2);f(C.stone[2],x+1,H-10,3,3);f(C.stone[2],x+11,H-10,3,3);f(C.stone[1],x,H-13,15,3);f(C.stone[0],x,H-13,15,1);
       const bx=P.s>0?W-9:3;sh(bx,H-6,7,2);f(C.stone[3],bx+2,H-10,3,4);f(C.stone[2],bx,H-13,7,3);f(C.ember[2],bx+1,H-14,5,1);f(C.ember[1],bx+1,H-15,5,1);f(C.ember[0],bx+2,H-16,3,1)}},
@@ -280,7 +290,7 @@ const DRESS_ART={
     // rolled hides, sacks and barrels by a shop's wall (or before it), a horned skull on them now and then
     goods(f,sh,W,H,P,h,rank,C){dressPile(W,H,P,h,3,(k,x,y)=>{
       if(k===0){sh(x,y+6,10,2);f(C.hide[2],x,y+1,9,5);f(C.hide[1],x,y+1,9,3);f(C.hide[0],x+1,y+1,7,1);f(C.hide[3],x+8,y+1,1,5);f(C.ox[1],x+3,y+1,1,5);f(C.ox[1],x+6,y+1,1,5)}
-      else if(k===1)dressSack(f,sh,x,y);else dressBarrel(f,sh,x,y)});
+      else if(k===1)f.good('sack',x,y,dressSack);else f.good('barrel',x,y,dressBarrel)});
       if(h(4,1)<.5)dressSkull(f,C,P.s>0?5:P.s<0?W-11:W/2-3,P.s?H-24:3)},
     // a fire ring of stones by its front, a log to sit on; a pole with a horned skull and an oxblood rag
     bench(f,sh,W,H,P,h,rank,C,lie){const x=P.s>0?3:W-15;lie(()=>f(C.earth[1],x+1,H-15,11,7));for(let i=0;i<8;i++){const a=i/8*Math.PI*2;f(C.stone[i%2],x+5+Math.round(Math.cos(a)*5),H-12+Math.round(Math.sin(a)*3),2,2)}
@@ -305,7 +315,7 @@ const DRESS_ART={
     goods(f,sh,W,H,P,h,rank,C){dressPile(W,H,P,h,3,(k,x,y,i)=>{
       if(k===0){sh(x,y+7,9,2);f(C.wicker[2],x,y+2,8,5);f(C.wicker[1],x+1,y+2,6,4);for(let j=0;j<3;j++)f(C.wicker[0],x+1+j*2,y+3+(j%2),1,1);for(let j=0;j<3;j++)f(C.fruit[Math.floor(h(i,j)*3)],x+1+j*2,y+(j%2),2,2)}
       else if(k===1){sh(x,y+7,7,2);f(C.jar[1],x+1,y+1,5,6);f(C.jar[0],x+1,y+1,3,5);f(C.jar[1],x+2,y,3,1);f(C.bloom[4],x+1,y+3,5,1)}
-      else dressCrate(f,sh,x,y)})},
+      else f.good('crate',x,y,dressCrate)})},
     // a moon lantern on its post by its front, a planter of flowers beside it
     bench(f,sh,W,H,P,h,rank,C){const lx=P.s>0?4:W-8;sh(lx,H-5,5,2);f(C.bark[1],lx+1,H-20,2,15);f(C.bark[0],lx+1,H-20,1,15);f(C.moon[2],lx-1,H-25,5,5);f(C.moon[1],lx-1,H-25,4,4);f(C.moon[0],lx,H-24,2,2);f(C.gold,lx-1,H-26,5,1);
       const px=P.s>0?W-15:4;sh(px,H-6,12,2);f(C.bark[2],px,H-11,12,5);f(C.bark[1],px,H-11,12,1);f(C.leaf[1],px,H-14,12,3);f(C.leaf[2],px+1,H-14,10,1);for(let i=0;i<6;i++)f(C.bloom[Math.floor(h(5,i)*5)],px+1+i*2,H-15+(i%2),1,1)}}};
@@ -327,7 +337,7 @@ function holdingEnts(t,ents,cam,V){
         const s=lotSprite(t,l),w=t.work&&(t.work.lot?t.work.lot===l.id:t.work.k===l.k||(t.work.k==='wall'||t.work.k==='lines')&&l.k==='centre'),p=w?workProg(t):0;l._mem=s;l._memSt=l.st;
         if(l.st==='building')drawSite(s,bx,Y,bn,p,false,l.seed,t.races?.[0]);else{drawLot(t,l,s,bx,by,bn);depthPic(scaledPic(s,k),bx,by);drawRotors(s,bx,by,l.seed,false,k);if(w&&l.st==='built')drawSite(s,bx,Y,bn,p,true,l.seed,t.races?.[0])}
         hearthFire(t,l,s,bx,by,bn);// (its forge's fire burning: hearths.js)
-        nightLot(t,l,s,bx,by,bn,W3&&World3D.now?W3.lots.get(l):null);// (its windows, lantern and braziers at night: nightlights.js)
+        if(l.k!=='nook'||!W3?.small.has(l))nightLot(t,l,s,bx,by,bn,W3&&World3D.now?W3.lots.get(l):null);// (its windows, lantern and braziers at night: nightlights.js)
         if(ESTATES[l.k]&&sabotaged(t,l.k))smokePuffs(X+N/2,Y-N*.6);
         if(l.k==='centre'&&l.st!=='ruined'){if(s.flag&&!q3)drawFlag(holdingFlag(t,col),bx+s.flag[0]*k,by+s.flag[1]*k,t.seed,HOLD_FLAG);holdingLabel(t,cam,bx,Y,bn,s.flag?s.flag[1]*k:0)}}});// (no estate's name under it near you: no words on the map's places, the owner, 2026-11-08; its tip names it)
       if(l.k==='port'&&l.st==='built')for(const o of estateBoats(t,bldLv(t,'port')))ents.push({x:o.x,y:o.y,f:()=>drawMoored(o,cam)});

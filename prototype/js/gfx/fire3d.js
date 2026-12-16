@@ -76,10 +76,9 @@ class Fixture3D extends PropBatch3D{
 }
 
 // Each kind shares its geometry and a growable instance buffer. Only solid fittings cast shadows.
-class Fire3D{
-  constructor(V,scene=V.scene,U=V.veilU){
-    this.scene=scene;this.groups=new Map();this.matrix=new THREE.Matrix4();this.scale=new THREE.Vector3();
-    this.solid=V.veiled(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),U,true,true);
+class Fire3D extends PropInstances3D{
+  constructor(V,scene,U=V.veilU){
+    super(V,scene,U);
     this.glow=Fire3D.emissive(U,1);this.smoke=Fire3D.emissive(U,.24)
   }
   static emissive(U,alpha){
@@ -102,37 +101,13 @@ class Fire3D{
   begin(t=fireTime(),cam=null){
     this.cam=cam;
     this.t=t;
-    for(const g of this.groups.values())g.n=0
+    super.begin()
   }
-  add(kind,x,y,z,size=1,angle=0,h=size,tint=1,green=tint,blue=tint){
-    let g=this.groups.get(kind);
-    if(!g){
-      const model=new Fixture3D(),fx=kind==='smoke'||kind==='spark';
-      if(fx)model.spark();else model[kind]();
-      const mat=kind==='smoke'?this.smoke:fx||kind==='glass'||kind==='flame'?this.glow:this.solid;
-      this.groups.set(kind,g={geo:model.geometry(),mat,n:0})
-    }
-    const i=g.n++;
-    let m=g.mesh;
-    if(!m||i===m.instanceMatrix.count){
-      const cap=m?i*2:8,next=new THREE.InstancedMesh(g.geo,g.mat,cap);
-      next.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(3*cap),3);
-      if(m){
-        next.instanceMatrix.array.set(m.instanceMatrix.array);next.instanceColor.array.set(m.instanceColor.array);
-        this.scene.remove(m);m.dispose()
-      }
-      m=g.mesh=next;m.castShadow=m.receiveShadow=g.mat===this.solid;
-      this.scene.add(m)
-    }
-    this.matrix.makeRotationY(angle).scale(this.scale.set(size,h,size)).setPosition(x,y,z);
-    m.setMatrixAt(i,this.matrix);m.instanceColor.setXYZ(i,tint,green,blue)
-  }
-  end(){
-    for(const {mesh:m,n} of this.groups.values()){
-      m.count=n;m.visible=n>0;
-      if(!n)continue;
-      m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true;cullBy(m)
-    }
+  build(kind){
+    const model=new Fixture3D(),fx=kind==='smoke'||kind==='spark';
+    if(fx)model.spark();else model[kind]();
+    const mat=kind==='smoke'?this.smoke:fx||kind==='glass'||kind==='flame'?this.glow:this.solid;
+    return {geo:model.geometry(),mat}
   }
   lamp(x,y,z,k,angle,lit,street=false){
     if(street)this.add('post',x,y-13*k,z,k);
@@ -174,7 +149,7 @@ class Fire3D{
     }else if(R.tiers.includes(tier)){
       const id=l.id*7+3,b=nlAt(dark,id,...R.dusk),geo=o.mesh.geometry;
       if(!geo.boundingBox)geo.computeBoundingBox();
-      const z=P.z+geo.boundingBox.max.z+R.down;
+      const z=P.z+(o.mesh.userData.court||geo.boundingBox).max.z+R.down;
       for(let i=0;i<2;i++){
         const x=o.bx+o.bn/2+(i?R.apart:-R.apart),y=up3(x,z);
         this.add('brazier',x,y,z);

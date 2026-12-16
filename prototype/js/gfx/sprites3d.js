@@ -212,9 +212,9 @@ class Atlas3D{
    hedge, barrels, a bench) in bands across it, each on its own bottom row. Flat on the sheet they lay like rugs, turned or tilted (the
    owner, 2026-12-14) */
 class Stand3D extends Cards3D{
-  constructor(V){const A=new Atlas3D(WORLD3D.stand.atlas);super(V,V.tex(A.cv));this.at=A;this.trees=new Trees3D(V)}
-  begin(){if(this.at.full)this.at.clear();this.trees.begin();super.begin()}
-  end(on){this.trees.end();if(this.at.dirty){this.at.dirty=false;this.tex.needsUpdate=true}super.end(on)}
+  constructor(V){const A=new Atlas3D(WORLD3D.stand.atlas);super(V,V.tex(A.cv));this.at=A;this.trees=new Trees3D(V);this.market=new Market3D(V)}
+  begin(){if(this.at.full)this.at.clear();this.market.begin();this.trees.begin();super.begin()}
+  end(on){this.market.end();this.trees.end();if(this.at.dirty){this.at.dirty=false;this.tex.needsUpdate=true}super.end(on)}
   // (a part sx, sy, w x h of the picture placed at r on the sheet, its foot (fx, fy): picture fine px, z a game px; the picture's
   //  corner at the map's (X, Y))
   part(r,sx,sy,w,h,fx,fy,X,Y,z){const A=this.at.cv,W=A.width,H=A.height;
