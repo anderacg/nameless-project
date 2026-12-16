@@ -434,6 +434,12 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
       mesh.isInstancedMesh&&!mesh.material.transparent&&geo.index.count<=480&&geo.attributes.position.array.every(Number.isFinite)),
       'all '+types.size+' tree species have solid low-poly models in both climates');
     const oak={sp:'oak',v:0},group=trees.groups.get('oak'),first=group.mesh.instanceMatrix.array.slice(0,16);
+    const crown=new t.TreeModel3D('oak',false),start=crown.pos.length/3;
+    crown.crown(0,0,0,1,1,3,5);
+    const {normal,uv,position}=crown.geometry().attributes;
+    ok(position.count-start===12&&normal.getY(start)<0&&normal.getY(start+1)>0&&
+      uv.array.slice(start*2).every((v,i)=>i%2?v>0&&v<.25:v>.25&&v<.5),
+      'leaf clusters share vertices, shade from base to tip and stay inside the foliage tile');
     trees.begin();
     for(let i=0;i<21;i++)trees.add(oak,i+4,7,2,16,i?.5:1);
     trees.end();

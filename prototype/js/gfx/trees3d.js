@@ -29,46 +29,49 @@ class TreeModel3D extends PropBatch3D{
     }
     this.face(0x856041,tip)
   }
-  // Uneven facets at the leaf line and shoulder. Snow sits on the upper faces.
-  crown(x,y,z,r,h,seed,n=5,cone=false){
-    const ring=(k,l)=>Array.from({length:n},(_,i)=>{
-      const a=(i+seed*.32)*Math.PI*2/n,d=k*r*(.84+hs(seed,i,23)*.3);
-      return [x+d*Math.cos(a),y+h*(l+.18*(hs(i,seed,12)-.5)),z+d*Math.sin(a)]
+  // Share vertices within a leaf cluster so its light turns smoothly over the crown.
+  crown(x,y,z,r,h,seed,n,cone=false){
+    const u0=(this.tile%4)*16;
+    const vertex=(dx,dy,dz,shade,u,v)=>{
+      const c=this.tint.setHex(this.leaf[shade]);
+      if(this.snow&&dy>.48)c.setHex(dy>.85?0xffffff:0xc4d6e0);
+      this.col.push(c.r,c.g,c.b);
+      this.uv.push((u0+.5+15*u)/64,(.5+15*v)/64);
+      this.pos.push(x+r*dx,y+h*dy,z+r*dz);
+      return this.pos.length/3-1
+    };
+    const foot=vertex(0,0,0,0,.5,0),tip=vertex(.04,1,-.05,4,.5,1);
+    const ring=(radius,level,offset)=>Array.from({length:n},(_,i)=>{
+      const a=(i+offset+seed*.37)*Math.PI*2/n,d=radius*(.92+hs(seed,i,23)*.16);
+      const v=hs(i,seed,12),t=level+(v-.5)*(cone?.19:.11);
+      const upper=level>.5,shade=upper?(v>.7?4:3):(v>.4?2:1);
+      const u=n%2&&i===n-1?.5:(i+seed)%2;
+      return vertex(d*Math.cos(a),t,d*Math.sin(a),shade,u,upper?0:1)
     });
-    const low=ring(1,cone?.08:n<6?.46:.32),high=n<6?null:ring(cone?.54:.78,cone?.5:.76);
-    const foot=[x,y,z],tip=[x+r*.09,y+h,z-r*.13];
+    const low=ring(1,cone?.12:.32,0),high=ring(cone?.48:.85,cone?.57:.75,.5);
     for(let i=0;i<n;i++){
-      const j=(i+1)%n,lit=hs(i,seed,13)>.55?1:0,s=this.snow&&hs(i,seed,14)<.4;
-      this.face(this.leaf[1],[foot,low[i],low[j]],this.tile,[[.5,0],[0,1],[1,1]]);
-      if(!high){
-        this.face(this.snow?0xe5eff5:this.leaf[2+lit],[low[i],tip,low[j]],this.snow?4:this.tile,[[0,1],[.5,0],[1,1]]);
-        continue
-      }
-      this.face(s?0xb0c4cf:this.leaf[2+lit],[low[i],high[i],high[j],low[j]],s?4:this.tile,[[0,1],[0,0],[1,0],[1,1]]);
-      this.face(this.snow?0xffffff:this.leaf[3+lit],[high[i],tip,high[j]],this.snow?4:this.tile,[[0,1],[.5,0],[1,1]])
+      const j=(i+1)%n;
+      this.idx.push(foot,low[i],low[j],low[i],high[i],low[j],low[j],high[i],high[j],high[i],tip,high[j])
     }
   }
   conifer(sp){
     const radius=sp==='fir'?.32:.26;
     this.limb([0,-.06,0],[0,.83,0],.049,.018);
-    for(let i=0;i<3;i++)this.crown(0,.14+i*.23,0,radius*(1-.22*i),.45-i*.025,i+2,6,true)
+    for(let i=0;i<3;i++)this.crown(0,.14+i*.23,0,radius*(1-.22*i),.45-i*.025,i+2,10,true)
   }
   broad(sp){
-    // Radius, crown base, side clusters and their vertical spread.
     const [r,y,count,rise]=TreeModel3D.forms[sp]||TreeModel3D.forms.oak;
-    const thin=sp==='birch'||sp==='poplar',lean=thin?.055:.03;
+    const thin=sp==='birch'||sp==='poplar',lean=thin?.055:.03,h=1-y;
+    const weep=sp==='willow'||sp==='bogtree',seed=sp.charCodeAt(0)+sp.length;
     this.limb([0,-.06,0],[lean,y+.2,0],thin?.043:.065,.029,5);
-    const h=1-y;
-    this.crown(lean,y,0,r*.8,h,4,6);
+    this.crown(lean,y,0,r*.78,h,seed,8);
     for(let i=0;i<count;i++){
-      const a=i*2.4+.18,d=r*(.49+.12*hs(i,0,25)),x=lean+Math.cos(a)*d,z=Math.sin(a)*d;
-      const by=y+h*rise*(i/(count-1)-.5),bh=h*(.52+hs(i,0,28)*.21);
-      if(!thin&&i<2)this.limb([lean*.66,y*.67,0],[x,by+bh*.41,z],.032,.015,3);
-      this.crown(x,by,z,r*(.49+.12*hs(i,0,29)),bh,7+i);
-      if(sp==='willow'||sp==='bogtree'){
-        const l=sp==='willow'?.12:.27;
-        this.crown(x*1.32,l+.13*hs(i,0,37),z*1.32,r*.34,by+.17-l,13+i,4)
-      }
+      const a=i*2*Math.PI/count+.42*hs(i,seed,24),d=r*((weep?.62:.47)+.13*hs(i,seed,25));
+      const x=lean+Math.cos(a)*d,z=Math.sin(a)*d;
+      const by=weep?y-(sp==='willow'?.37:.36)+.2*hs(i,seed,37):y+h*rise*((i*3%count)/(count-1)-.25);
+      const bh=weep?y+.65*h-by:Math.min(y+.88*h-by,h*(.53+hs(i,seed,28)*.21));
+      if(!thin&&i<2)this.limb([lean*.66,y*.67,0],[x,by+bh*.54,z],.032,.015,3);
+      this.crown(x,by,z,r*((weep?.32:.5)+.12*hs(i,seed,29)),bh,seed+i+1,5)
     }
   }
   bare(){
@@ -97,10 +100,10 @@ class TreeModel3D extends PropBatch3D{
     }
   }
   static forms={
-    oak:[.42,.27,3,.37],beech:[.35,.28,3,.47],ash:[.39,.36,3,.53],maple:[.36,.29,3,.35],
-    birch:[.25,.37,2,.6],poplar:[.155,.16,2,.5],alder:[.32,.28,3,.46],
-    apple:[.42,.23,3,.35],willow:[.44,.41,4,.16],bogtree:[.38,.56,3,.26],
-    pine:[.3,.64,3,.62],acacia:[.58,.71,3,.43]
+    oak:[.42,.27,5,.34],beech:[.35,.28,4,.47],ash:[.39,.36,4,.53],maple:[.36,.29,4,.35],
+    birch:[.25,.37,4,.6],poplar:[.155,.16,4,.51],alder:[.32,.28,4,.46],
+    apple:[.42,.23,4,.35],willow:[.44,.41,5],bogtree:[.38,.56,5],
+    pine:[.3,.64,4,.62],acacia:[.58,.71,5,.43]
   }
 }
 

@@ -26,9 +26,9 @@ class PropArt3D{
       const i=4*((t%4)*16+x+64*((t>>2)*16+y)),p=hs(x,y,621),q=hs(x>>1,y>>1,622);
       let m=t,k=2;
       if(t>=13){
-        const light=hs((x+y%3)>>2,y>>2,629)*.24+.14*q+.13*p;
-        const grey=Math.min(255,Math.round(193+light*120-(p<.1?22:0)));
-        const fruit=t===14&&hs(x>>1,y>>1,627)<.07;
+        const light=hs(x>>1,(y+(x&1))>>1,629)*.4+.2*q+.4*p;
+        const grey=light<.23?166:light<.38?203:light<.56?227:255;
+        const fruit=t===14&&x>1&&x<14&&y>1&&y<14&&hs(x,y,627)<.045;
         im.data[i]=fruit?255:grey;im.data[i+1]=im.data[i+2]=fruit?54:grey;
         continue
       }
