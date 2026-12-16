@@ -1786,7 +1786,7 @@ img[src^="art/portrait/game/"]{image-rendering:auto;object-fit:cover;box-sizing:
 /* Developer overlay is separate from game panels: opening it freezes, but never replaces, the underlying screen. */
 /* (a small tab at the middle of the right edge, clear of the time bar, the minimap, the cards and the dock; ` or F2 opens the tools too) */
 /* the frame timings (ui/frameprof.js): a readout at the top, never in the way of a tap */
-.frameprof{position:fixed;top:calc(4px + var(--sa-t));left:50%;transform:translateX(-50%);z-index:10001;max-width:calc(100vw - 16px);padding:4px 8px;background:rgba(0,0,0,.78);color:#e8e0c8;font:11px/1.35 monospace;white-space:pre;overflow:hidden;pointer-events:none;border:1px solid var(--line)}
+.frameprof{position:fixed;top:calc(4px + var(--sa-t));left:8px;right:8px;width:fit-content;margin:0 auto;z-index:10001;max-width:calc(100vw - 16px);padding:4px 8px;background:rgba(0,0,0,.78);color:#e8e0c8;font:11px/1.35 monospace;white-space:pre-wrap;overflow:hidden;pointer-events:none;border:1px solid var(--line)}
 #dev-console{position:fixed;inset:0;z-index:10002;background:#0009;padding:clamp(6px,2vw,24px);overflow:auto;color:#e4e9ef;font:13px/1.4 Arial,sans-serif}
 #dev-console[hidden],#dev-lab-bar[hidden]{display:none}
 .dev-window{max-width:760px;margin:auto;padding:10px 12px;border:1px solid #8e7955;background:#1a1712;box-shadow:0 12px 60px #000b;display:flex;flex-direction:column;max-height:calc(100vh - 2*clamp(6px,2vw,24px));box-sizing:border-box}
@@ -1852,6 +1852,8 @@ img[src^="art/portrait/game/"]{image-rendering:auto;object-fit:cover;box-sizing:
 .screen.mobile-world .toasts{bottom:calc(var(--e-b) + var(--mobile-hud-height,108px) + 12px);width:min(75%,380px)}
 .screen.mobile-world .lgroup{bottom:calc(var(--e-b) + var(--mobile-hud-height,108px) + 12px)}.screen.mobile-world.party-open .viewpad{display:none}.screen.mobile-world.party-open .lgroup{display:none}
 .screen.mobile-world.party-open .toasts,.screen.mobile-world:has(#worldSpeedChoices:not([hidden])) .toasts{display:none}
+/* (the camera's row steps aside too while the speeds or the map's drawer is open: on a phone held upright they open into its band; the owner, 2026-12-16, "Fix ui") */
+.screen.mobile-world:has(:is(#worldSpeedChoices,#worldMapChoices):not([hidden])) .viewpad{display:none}
 /* (the quick bar and the tracker's offer step aside while the speeds are open, the whole tracker too under the map's drawer, as wide as the screen, and the party's details: the owner, 2026-12-02, "Make sure all panel show in the menu ir screen are not colliding") */
 .screen.mobile-world.party-open :is(.quickbar,#qtrack),.screen.mobile-world:has(#worldMapChoices:not([hidden])) :is(.quickbar,#qtrack),.screen.mobile-world:has(#worldSpeedChoices:not([hidden])) :is(.quickbar,#qtrack .qt-pop){display:none}
 .screen.mobile-controls .overlay:has(.fb-gm){align-items:flex-end;padding:0}

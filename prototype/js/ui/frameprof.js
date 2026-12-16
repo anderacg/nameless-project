@@ -20,6 +20,6 @@ const FrameProf={rows:[],sys:new Map(),el:null,shown:0,
     return ['update '+f(avg(1))+' / '+f(max(1))+' ms, draw '+f(avg(2))+' / '+f(max(2))+' ms (median / worst)',
       'background '+f(avg(3))+' / '+f(max(3))+' ms (median / worst)',
       Math.round((R.length-1)/Math.max(.001,span))+' frames a second, '+slow+' slow (over '+FRAMEPROF.slow+' ms) in '+FRAMEPROF.win+' s',
-      ...top.map(([k,a,m])=>k+': '+a.toFixed(2)+' ms a frame, worst '+f(m))]},
+      ...(typeof World3D!=='undefined'&&World3D.note()?[World3D.note()]:[]),...top.map(([k,a,m])=>k+': '+a.toFixed(2)+' ms a frame, worst '+f(m))]},
   show(){if(!this.el){this.el=document.createElement('div');this.el.className='frameprof';this.el.setAttribute('aria-hidden','true');document.body.appendChild(this.el)}this.el.textContent=this.lines().join('\n')},
   toggle(on=!FRAMEPROF.on){FRAMEPROF.on=!!on;Systems.timer=on?(name,f)=>this.time(name,f):null;this.rows=[];this.sys.clear();if(!on&&this.el){this.el.remove();this.el=null}return on?'Frame timings on.':'Frame timings off.'}};

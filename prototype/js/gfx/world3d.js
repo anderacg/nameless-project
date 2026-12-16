@@ -1,6 +1,10 @@
 'use strict';
 const World3D={
   state:WORLD3D.on?'wait':'off',V:null,tape:null,pace:new Pace3D(),
+  // (the picture's px a px of the screen's canvas: the setting's (WORLD3D.res), the pace's if that is lower)
+  scale(){const r=WORLD3D.res[prefGet('res3d')];return Math.min(this.pace.get('scale'),r||Math.min(1,WORLD3D.fine/VS))},
+  // (its line in the frame timings, ui/frameprof.js: the picture's px, the setting, the pace's step)
+  note(){const c=this.V&&this.V.cv;return this.live()&&c?'3D '+c.width+' x '+c.height+' px ('+prefGet('res3d')+', '+Math.round(this.scale()*100)+'%), pace step '+this.pace.lv+' of '+WORLD3D.pace.steps.length:null},
   // (a frame drawn: its pace kept; a step down taken: the suns' shadows as it says (the canvas's px: View3D fit))
   paced(){if(!this.pace.tick(performance.now()))return;const sh=this.pace.get('shadows');for(const o of [this.V,this.T3,this.F3])if(o&&o.sun)o.sun.castShadow=sh;console.info('3D view: pace step',this.pace.lv)},
   live(){return this.state==='ready'&&!MapCam.afar},

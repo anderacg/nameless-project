@@ -2,7 +2,7 @@
 // Drawing on a phone (core.js RENDER, the owner 2026-10-29: "it lags on mobile"): the Resolution setting caps the density drawn at
 // (Full: the screen's own, Balanced 2, Fast 1.5), the Frame rate setting the frames a second (60 or 30); both kept as settings, and
 // the canvas's pixels follow the cap while its size on the page stays the same.
-Kit.suite(({ok})=>{const t=T,R=t.RENDER,keep={res:t.prefGet('res'),fps:t.prefGet('fps')};
+Kit.suite(({ok})=>{const t=T,R=t.RENDER,keep={res:t.prefGet('res'),fps:t.prefGet('fps'),res3d:t.prefGet('res3d')};
  try{
   const dpr=window.devicePixelRatio||1;
   t.prefSet('res','full');ok(R.cap===Infinity&&t.dprOf()===dpr,'Full: the screen\'s own density ('+dpr+')');
@@ -11,7 +11,9 @@ Kit.suite(({ok})=>{const t=T,R=t.RENDER,keep={res:t.prefGet('res'),fps:t.prefGet
   t.prefSet('res','nonsense');ok(t.prefGet('res')==='bal','anything else read as Balanced');
   t.prefSet('fps',30);ok(R.fps===30&&t.prefGet('fps')===30,'Frame rate 30');t.prefSet('fps',60);ok(R.fps===60,'Frame rate 60');t.prefSet('fps',144);ok(R.fps===60,'any other: 60');
   const h=t.settingsPage();
-  ok(/data-act="res" data-arg="fast"/.test(h)&&/data-act="fps" data-arg="30"/.test(h),'both in the Settings window');t.prefSet('res','bal');t.settingAct('res','fast');ok(t.prefGet('res')==='fast','its buttons set them')
- }finally{t.prefSet('res',keep.res);t.prefSet('fps',keep.fps)}
+  ok(/data-act="res" data-arg="fast"/.test(h)&&/data-act="fps" data-arg="30"/.test(h),'both in the Settings window');t.prefSet('res','bal');t.settingAct('res','fast');ok(t.prefGet('res')==='fast','its buttons set them');
+  // (the 3D view's own resolution, gfx/view3d.js WORLD3D.res: its numbers in tests/world3d.js)
+  t.prefSet('res3d','full');t.settingAct('res3d','pixel');ok(/data-act="res3d" data-arg="pixel"/.test(h)&&t.prefGet('res3d')==='pixel','3D resolution in the Settings window, its buttons set it')
+ }finally{t.prefSet('res',keep.res);t.prefSet('fps',keep.fps);t.prefSet('res3d',keep.res3d)}
  ok(!ERR.length,'no runtime errors'+(ERR.length?': '+ERR[0]:''));
 });

@@ -263,6 +263,19 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   for(let n=1000;n<1000+P.grace;n+=100)g.tick(n);
   ok(q.lv===0&&g.lv===0&&sl.lv===P.steps.length,'quick frames none, slow ones every step ('+sl.lv+'), none in the grace');
   ok(q.get('scale')===1&&q.get('shadows')===true&&sl.get('scale')===.5&&sl.get('shadows')===false&&sl.get('life')===120&&q.get('lamps')===t.WORLD3D.light.lamps.n&&sl.get('lamps')<q.get('lamps')&&q.get('shade')===P.base.shade&&sl.get('shade')<q.get('shade'),'its settings at each: '+['life','scale','shadows','lamps','shade'].map(k=>k+' '+sl.get(k)).join(', '))}
+ // the 3D resolution (the owner, 2026-12-16: "Can we pixelated the 3d? By reducing resolution?", "add that graphic options so I can
+ // test"): Settings → Graphics, the picture's px a px of the screen's canvas: Full 1, Half 1/2, Pixel art the sheets' own (fine px a
+ // game px at any zoom, never more than the screen's); the pace's if that is lower; its line in the frame timings
+ {const W=t.World3D,R=t.WORLD3D,keep={v:t.prefGet('res3d'),lv:W.pace.lv,V:W.V,state:W.state},art=Math.min(1,R.fine/t.VS);
+  try{W.pace.lv=0;ok(t.PREFS.res3d.def==='full'&&t.SETTINGS_SECTIONS.find(x=>x.id==='graphics').keys.includes('res3d'),'Settings → Graphics → 3D resolution, Full unless chosen');
+   const at=k=>{t.prefSet('res3d',k);return W.scale()};ok(at('full')===1&&at('half')===.5&&Math.abs(at('pixel')-art)<1e-9&&art<=1,'Full 1, Half 1/2, Pixel art the sheets\' px ('+R.fine+' a game px of '+t.VS+': '+art.toFixed(3)+')');
+   t.prefSet('res3d','nonsense');ok(t.prefGet('res3d')==='full','anything else read as Full');
+   W.pace.lv=R.pace.steps.length;ok(at('full')===.5&&at('pixel')===Math.min(.5,art),'the pace\'s if lower (its last step: '+at('full')+')');W.pace.lv=0;
+   const h=t.settingsPage();t.prefSet('res3d','pixel');
+   ok(/data-act="res3d" data-arg="half"/.test(h)&&/data-act="res3d" data-arg="pixel"/.test(h),'its row in the Settings window (its press: tests/render.js)');
+   W.state='off';const none=W.note();W.state='ready';W.V={cv:{width:260,height:508}};const note=W.note();
+   ok(none===null&&/^3D 260 x 508 px \(pixel, \d+%\), pace step 0 of 3$/.test(note),'its line in the frame timings, none while the 3D view is off ("'+note+'")');
+  }finally{W.V=keep.V;W.state=keep.state;W.pace.lv=keep.lv;t.prefSet('res3d',keep.v)}}
  // the hour's light from its sources (the owner, 2026-12-16: "build the lighting and day and night using lightsources"; view3d.js
  // skyAt): the sun from the east round by the south to the west, highest at noon, far px off, its light in after dawn and out before
  // dusk, warm near the horizon; by night the moon the same way, by the darkness, under a dim sky
