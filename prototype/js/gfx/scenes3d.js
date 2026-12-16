@@ -109,7 +109,7 @@ class Steps3D{
 }
 class Town3D{
   constructor(V){const sc=ownScene(this,V,0x0b0d14);this.dk=-1;this.walls=new Walls3D(V,this.U);this.tape=new Tape();this.tape.k=1;this.tape.fades=true;
-    const o={K:1,scene:sc,U:this.U,light:this.light};this.market=new Market3D(V,sc,this.U);this.fires=new Fire3D(V,sc,this.U);this.trees=new Trees3D(V,sc,this.U);this.still=new Sheet3D(V,'tstill',o);this.movers=new Sheet3D(V,'tmovers',{...o,cast:true});this.S=null;this.parts=[];this.modeled=new Set()}
+    const o={K:1,scene:sc,U:this.U,light:this.light};this.market=new Market3D(V,sc,this.U);this.fires=new Fire3D(V,sc,this.U);this.trees=new Trees3D(V,sc,this.U);this.plants=new Plants3D(V,sc,this.U);this.still=new Sheet3D(V,'tstill',o);this.movers=new Sheet3D(V,'tmovers',{...o,cast:true});this.S=null;this.parts=[];this.modeled=new Set()}
   // (the town made: its ground, each point as high as its land and its picture where drawScene paints it (up by that lift); its pieces
   //  with a model, a mesh a module and an instance a piece, at a picture px a scene px (twice the map's: a scale of two))
   make(S){const T=THREE,V=this.V;for(const m of this.parts){this.scene.remove(m);if(m.isInstancedMesh)m.dispose();if(m.userData.bld)dropMesh(m);else if(m.userData.own)m.geometry.dispose()}this.parts=[];this.modeled.clear();this.S=S;this.dk=-1;
@@ -127,6 +127,9 @@ class Town3D{
     this.doors=new Map();this.market.begin();
     const height=(x,z)=>sceneLift(S,x,z);
     this.market.fences.town(S,height);
+    this.plants.begin();
+    for(const p of S.flowers)this.plants.place(p,height(p.x,p.y),1.5,true);
+    this.plants.end();
     for(const b of S.blds){if(!b.pic||b.lot&&b.lot.st==='ruined')continue;
       if(b.k==='nook'&&b.lot.st==='built'&&Market3D.types.has(b.type)){
         this.market.lot(b.lot,b.px+b.n/2,b.py+b.n/2,b.n,height);this.modeled.add(b);continue

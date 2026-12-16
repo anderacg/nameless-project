@@ -41,7 +41,7 @@ const STOOD3=[0,0,0];
    one mesh of pictures turned to the camera; the painter's own plan of what to paint and when, kept by drawing its view (WorldArt
    draw) onto a sheet the size of a pixel */
 class Ground3D{
-  constructor(V){this.V=V;this.planes=new Map();this.trees=new Trees3D(V);this.stumps=null;this.dot=mkcv(1,1).getContext('2d')}
+  constructor(V){this.V=V;this.planes=new Map();this.trees=new Trees3D(V);this.stumps=null;this.plants=null;this.dot=mkcv(1,1).getContext('2d')}
   sync(x0,y0,x1,y1){const V=this.V,T=THREE,A=WorldArt,cols=A.cols,c0=Math.max(0,Math.floor(x0/CHUNK)),c1=Math.min(cols-1,Math.floor(x1/CHUNK)),r0=Math.max(0,Math.floor(y0/CHUNK)),r1=Math.min(A.rows-1,Math.floor(y1/CHUNK)),want=new Set();
     for(let cy=r0;cy<=r1;cy++)for(let cx=c0;cx<=c1;cx++){const k=cy*cols+cx,rec=A.chunks.get(k);if(!rec)continue;want.add(k);const [X,Y,w,h]=A.rect(cx,cy),sf=WORLD3D.under.soft,seen=typeof seenAny!=='function'||seenAny(X-sf,Y-sf,X+w+sf,Y+h+sf);
       const nrec=cy>0?A.chunks.get(k-cols)||null:null;let p=this.planes.get(k);if(p&&(p.rec!==rec||p.nrec!==nrec)){this.drop(k);p=null}
@@ -50,7 +50,7 @@ class Ground3D{
         const fr=rec.fcv&&rec.fr>1?rec.fr:1,props=this.props(rec,fr,X,Y,w,h);
         p={rec,nrec,mesh,tex,sh,fill,R,props,flat:null,ed:[]};V.scene.add(mesh);if(props)V.scene.add(props);
         p.solids=(rec.props||[]).filter(o=>Ground3D.solid(rec,o)&&o.x>=X&&o.y>=Y&&o.x<X+w&&o.y<Y+h);
-        p.trees=(rec.props||[]).filter(o=>(o.tree||o.kind==='stump'&&(!o.bake||rec.logGround))&&o.x>=X&&o.y>=Y&&o.x<X+w&&o.y<Y+h);
+        p.forest=(rec.props||[]).filter(o=>(o.tree||(o.plant||o.kind==='stump')&&(!o.bake||rec.logGround))&&o.x>=X&&o.y>=Y&&o.x<X+w&&o.y<Y+h);
         this.planes.set(k,p);this.treeView=null}
       // (its south and east edges are its neighbours' first rows: stood again when those are painted, else land read before them (a
       //  guess of its height) left a gap to them; the owner, 2026-12-14, "check pathfindings and camera on those hills and mountains")
@@ -84,18 +84,22 @@ class Ground3D{
     }
     this.forest(b)
   }
-  // The view is snapped to the terrain grid. Repack only on movement, discovery or a changed chunk.
-  forest(b){
-    const all=CHEAT.noFog||!VIEW_SEEN.on,key=[b.x,b.y,b.w,b.h,all?-1:seenTick].join();
+  // The view is snapped to the terrain grid. Repack on movement, discovery, detail changes or a changed chunk.
+  forest(b,far=MapCam.band()!=='street'||World3D.pace.get('scale')<1){
+    const all=CHEAT.noFog||!VIEW_SEEN.on,key=[b.x,b.y,b.w,b.h,far,all?-1:seenTick].join();
     if(key===this.treeView)return;
     this.treeView=key;
     const trees=this.trees;
-    trees.begin();this.stumps?.begin();
-    for(const p of this.planes.values())if(p.seen&&p.trees?.length){
+    trees.begin();this.stumps?.begin();this.plants?.begin();
+    for(const p of this.planes.values())if(p.seen&&p.forest?.length){
       const r=p.rec.fr||1;
-      for(const o of p.trees){
+      for(const o of p.forest){
         const {x,y}=o;
         if(x<b.x||x>b.x+b.w||y<b.y||y>b.y+b.h||!all&&!seenAt(x,y))continue;
+        if(o.plant){
+          (this.plants??=new Plants3D(this.V)).place(o,up3(x,y),r,far);
+          continue
+        }
         if(o.kind==='stump'){
           const seed=Math.floor(hs(x*r,y*r,48)*65536);
           (this.stumps??=new Market3D(this.V)).place('stump',x,up3(x,y),y,seed,(1.6+hs(seed,0,49)*.6)/r,seed%8);
@@ -104,7 +108,7 @@ class Ground3D{
         trees.add(o.tree,x,y,up3(x,y),(o.ay-2)/r)
       }
     }
-    trees.end();this.stumps?.end()
+    trees.end();this.stumps?.end();this.plants?.end()
   }
   drop(k){this.treeView=null;const p=this.planes.get(k);if(!p)return;this.V.scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();p.tex.dispose();p.sh.dispose();p.fill.dispose();
     if(p.flat){this.V.scene.remove(p.flat);p.flat.material.dispose()}
@@ -118,10 +122,10 @@ class Ground3D{
     const pic=mkcv(w*fr,H*fr),g=pic.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(src(rec),0,0,w*fr,h*fr,0,N*fr,w*fr,h*fr);
     if(nrec){const s=src(nrec),k=s.width/w;g.drawImage(s,0,s.height-N*k,w*k,N*k,0,0,w*fr,N*fr)}
     for(const o of [rec,nrec])if(o?.logGround&&o.fr===fr){
-      let top=0;for(const p of o.props)if(p.bake&&(p.kind==='log'||p.kind==='stump')){
-        const [x,y]=p.bake,{width:sw,height:sh}=p.s,dy=y+N*fr-(o===rec?0:o.fcv.height);
-        if(dy+sh>0)g.drawImage(o.logGround,0,top,sw,sh,x,dy,sw,sh);top+=sh
-      }
+      terrainPatches(o.props,o.logGround.width,(p,u,v,sw,sh)=>{
+        const [x,y]=p.bake,dy=y+N*fr-(o===rec?0:o.fcv.height);
+        if(dy+sh>0)g.drawImage(o.logGround,u,v,sw,sh,x,dy,sw,sh)
+      })
     }
     const shown=new Uint8Array(w*H),row=(o,j,s)=>{const D=o.dep,b=(s-Y+N)*w,e=j*w;if(!D)return;for(let x=0;x<w;x++){const d=D[e+x];shown[b+x]=d<0?255:d-s>249?249:d<s?0:d-s}};
     for(let s=Y-N;s<Y+h;s++){const j=s-Y;if(j>=0)row(rec,j,s);else if(nrec&&j>=-nrec.cv.height)row(nrec,nrec.cv.height+j,s);else shown.fill(250,(s-Y+N)*w,(s-Y+N+1)*w)}
@@ -152,7 +156,7 @@ class Ground3D{
     p.solid=batch.mesh(this.V);if(p.solid)this.V.scene.add(p.solid)
   }
   // The remaining standing pictures share one sheet.
-  props(rec,fr,X,Y,w,h){const T=THREE,L=(rec.props||[]).filter(o=>!o.bake&&!o.tree&&o.kind!=='stump'&&o.s&&!Ground3D.solid(rec,o)&&o.x>=X&&o.y>=Y&&o.x<X+w&&o.y<Y+h);if(!L.length)return null;
+  props(rec,fr,X,Y,w,h){const T=THREE,L=(rec.props||[]).filter(o=>!o.bake&&!o.tree&&!o.plant&&o.kind!=='stump'&&o.s&&!Ground3D.solid(rec,o)&&o.x>=X&&o.y>=Y&&o.x<X+w&&o.y<Y+h);if(!L.length)return null;
     const pics=new Map();let x=1,y=1,row=0;const S=1024;for(const o of L){if(pics.has(o.s))continue;const s=o.s;if(x+s.width+1>=S){x=1;y+=row+2;row=0}row=Math.max(row,s.height);pics.set(o.s,[x,y]);x+=s.width+2}
     const H=Math.min(4096,1<<Math.ceil(Math.log2(y+row+2))),c=mkcv(S,H),g=c.getContext('2d');for(const [s,[px,py]] of pics)g.drawImage(s,px,py);
     const k=1/fr,pos=[],uv=[],an=[],idx=[],bounds={x0:Infinity,y0:Infinity,x1:-Infinity,y1:-Infinity};

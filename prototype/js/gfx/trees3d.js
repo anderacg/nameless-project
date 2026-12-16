@@ -1,7 +1,36 @@
 'use strict';
 
+class LeafModel3D extends PropBatch3D{
+  // Share vertices within a leaf cluster so its light turns smoothly over the crown.
+  crown(x,y,z,r,h,seed,n,cone=false){
+    const u0=(this.tile%4)*16;
+    const vertex=(dx,dy,dz,shade,u,v)=>{
+      const c=this.tint.setHex(this.leaf[shade]);
+      if(this.snow&&dy>.48)c.setHex(dy>.85?0xffffff:0xc4d6e0);
+      this.col.push(c.r,c.g,c.b);
+      this.uv.push((u0+.5+15*u)/64,(.5+15*v)/64);
+      this.pos.push(x+r*dx,y+h*dy,z+r*dz);
+      return this.pos.length/3-1
+    };
+    const foot=vertex(0,0,0,0,.5,0),tip=vertex(.04,1,-.05,4,.5,1);
+    const ring=(radius,level,offset)=>Array.from({length:n},(_,i)=>{
+      const a=(i+offset+seed*.37)*Math.PI*2/n,d=radius*(.92+hs(seed,i,23)*.16);
+      const v=hs(i,seed,12),t=level+(v-.5)*(cone?.19:.11);
+      const upper=level>.5,shade=upper?(v>.7?4:3):(v>.4?2:1);
+      const u=n%2&&i===n-1?.5:(i+seed)%2;
+      return vertex(d*Math.cos(a),t,d*Math.sin(a),shade,u,upper?0:1)
+    });
+    const low=ring(1,cone?.12:.32,0),high=ring(cone?.48:.85,cone?.57:.75,.5);
+    for(let i=0;i<n;i++){
+      const j=(i+1)%n;
+      this.idx.push(foot,low[i],low[j],low[i],high[i],low[j],low[j],high[i],high[j],high[i],tip,high[j])
+    }
+    return high
+  }
+}
+
 // Unit-height trees. Their height in the game comes from the same plan as the 2D picture.
-class TreeModel3D extends PropBatch3D{
+class TreeModel3D extends LeafModel3D{
   constructor(sp,snow,gold=false){
     super();
     const F=PX.flora,leaf=F.LEAVES[gold?'gold':sp==='bogtree'?'bog':sp]||F.LEAVES.oak;
@@ -28,31 +57,6 @@ class TreeModel3D extends PropBatch3D{
       this.face(0xffffff,[base[i],base[j],tip[j],tip[i]],this.bark,[[0,.1],[0,.5],[1,.5],[1,.1]])
     }
     this.face(0x856041,tip)
-  }
-  // Share vertices within a leaf cluster so its light turns smoothly over the crown.
-  crown(x,y,z,r,h,seed,n,cone=false){
-    const u0=(this.tile%4)*16;
-    const vertex=(dx,dy,dz,shade,u,v)=>{
-      const c=this.tint.setHex(this.leaf[shade]);
-      if(this.snow&&dy>.48)c.setHex(dy>.85?0xffffff:0xc4d6e0);
-      this.col.push(c.r,c.g,c.b);
-      this.uv.push((u0+.5+15*u)/64,(.5+15*v)/64);
-      this.pos.push(x+r*dx,y+h*dy,z+r*dz);
-      return this.pos.length/3-1
-    };
-    const foot=vertex(0,0,0,0,.5,0),tip=vertex(.04,1,-.05,4,.5,1);
-    const ring=(radius,level,offset)=>Array.from({length:n},(_,i)=>{
-      const a=(i+offset+seed*.37)*Math.PI*2/n,d=radius*(.92+hs(seed,i,23)*.16);
-      const v=hs(i,seed,12),t=level+(v-.5)*(cone?.19:.11);
-      const upper=level>.5,shade=upper?(v>.7?4:3):(v>.4?2:1);
-      const u=n%2&&i===n-1?.5:(i+seed)%2;
-      return vertex(d*Math.cos(a),t,d*Math.sin(a),shade,u,upper?0:1)
-    });
-    const low=ring(1,cone?.12:.32,0),high=ring(cone?.48:.85,cone?.57:.75,.5);
-    for(let i=0;i<n;i++){
-      const j=(i+1)%n;
-      this.idx.push(foot,low[i],low[j],low[i],high[i],low[j],low[j],high[i],high[j],high[i],tip,high[j])
-    }
   }
   conifer(sp){
     const radius=sp==='fir'?.32:.26;

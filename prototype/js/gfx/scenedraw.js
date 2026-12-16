@@ -4,13 +4,17 @@
 // draws its view around you at SCENE_ZOOM, the people sorted by depth, a mark over everyone who keeps a shop, the name of
 // whoever is near and how to talk to them, and the night with lit windows.
 function sceneCv(S,solid=false){
-  const ready=Object.values(SCENE_ROLES).every(r=>uiIconReady(r.icon));if(S.cv&&S.solidFences===solid&&S.iconArt===ready&&S.wallModels===DefenceArt.models)return S.cv;S.solidFences=solid;S.iconArt=ready;S.wallModels=DefenceArt.models;const W=S.W,H=S.H,T=TILE,L=S.lay,AR=SETTLE_ART,G0=SCENE_GROUND[S.clim]||SCENE_GROUND.grass;S.lights=[];S.props=[];S.sentries=[];
+  const ready=Object.values(SCENE_ROLES).every(r=>uiIconReady(r.icon));if(S.cv&&S.solidFences===solid&&S.iconArt===ready&&S.wallModels===DefenceArt.models)return S.cv;S.solidFences=solid;S.iconArt=ready;S.wallModels=DefenceArt.models;const W=S.W,H=S.H,T=TILE,L=S.lay,AR=SETTLE_ART,G0=SCENE_GROUND[S.clim]||SCENE_GROUND.grass;S.lights=[];S.props=[];S.sentries=[];S.flowers=[];
   const flat=mkc(W*T,H*T,g=>{
     const r=(c,x,y,w,h)=>rect(g,c,x,y,w||1,h||1),n=(x,y,k)=>hs(x,y,S.seed*31+k),stand=(img,px,py,feet,model,deco)=>S.props.push({prop:true,img,px,py,y:feet,model,deco});
     sceneGround(g,S);
     // (tufts and flowers in the grass, pebbles on the earth; a pier's planks)
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const v=sceneAt(S,x,y),px=x*T,py=y*T;
-      if(v===S_GROUND&&!L.inside(x,y))for(let k=0;k<2;k++){const a=px+Math.floor(n(x,y,k+9)*13),b=py+3+Math.floor(n(x,y,k+19)*11),f=n(x,y,k+29);if(f<.5){r(G0[1],a,b,1,2);r(G0[1],a+2,b,1,2);r(G0[2],a+1,b-1,1,2)}else if(f>.93){r(['#e8e4d0','#e8c860','#c86a8a'][k+x&1?0:(y+k)%3],a,b);r(G0[1],a,b+1)}}
+      if(v===S_GROUND&&!L.inside(x,y))for(let k=0;k<2;k++){const a=px+Math.floor(n(x,y,k+9)*13),b=py+3+Math.floor(n(x,y,k+19)*11),f=n(x,y,k+29);if(f<.5){r(G0[1],a,b,1,2);r(G0[1],a+2,b,1,2);r(G0[2],a+1,b-1,1,2)}else if(f>.93){
+        const v=k+x&1?0:(y+k)%3;
+        if(solid)S.flowers.push({x:a,y:b+1,kind:'flowers',plant:{v:[1,0,3][v]}});
+        else{r(['#e8e4d0','#e8c860','#c86a8a'][v],a,b);r(G0[1],a,b+1)}
+      }}
       if(v===S_PIER){r('#8a6a3a',px,py+1,T,T-2);for(let i=0;i<T;i+=4)r('#6a4a2a',px+i,py+1,1,T-2)}}
     // its ring: walls, towers and gatehouses standing (RingArt), their shadow on the ground; no walls: a fence of posts and rails
     const wl=S.wall,RG=L.ring,ring=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&!!RG[y*W+x];

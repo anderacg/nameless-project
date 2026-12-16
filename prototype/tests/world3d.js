@@ -566,6 +566,31 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     trees.begin();trees.end();
     ok(!m.visible&&m.count===0&&t.PX.battleTree('frost','fir',1).tree.snow&&t.PX.worldCropThingFine('fruit',1).tree.sp==='apple',
       'empty tree batches hide and town and orchard trees keep their types')}
+   {const view={scene:new T3.Scene(),tex:()=>new T3.Texture(),veiled:m=>m},ground=new t.Ground3D(view);
+    const props=['bush','bush','bush','bush','fern','agave','agave','flowers','flowers'].map((kind,i)=>({
+      kind,x:10+i*3,y:12,plant:{v:i,pal:'oak',snow:i===3},s:t.mkcv(4,4)}));
+    props[5].plant.v=0;
+    const box={x:0,y:0,w:48,h:24},fog=t.CHEAT.noFog;
+    ground.planes.set(1,{seen:true,rec:{fr:2},forest:props});
+    try{
+      t.CHEAT.noFog=true;ground.forest(box,false);
+      const groups=ground.plants.groups,active=()=>[...groups.values()].filter(g=>g.n);
+      const triangles=()=>active().reduce((sum,g)=>sum+g.n*g.geo.index.count/3,0);
+      const near=triangles(),berry=groups.get('berry').mesh,flowers=groups.get('flowers').mesh;
+      ok(active().length===8&&active().every(g=>g.mesh.isInstancedMesh&&g.geo.index.count<=360&&Number.isFinite(g.mesh.boundingSphere.radius))&&
+        berry.castShadow&&!flowers.castShadow&&flowers.count===2&&flowers.instanceColor.getX(0)!==flowers.instanceColor.getX(1),
+        'bushes, snow caps, ferns, agaves and flowers share bounded shapes and vary by seed');
+      ok(!ground.props({props},2,0,0,48,24),'3D plants leave no duplicate upright pictures');
+      ground.forest(box,true);
+      const far=triangles(),bush=groups.get('bush:far').mesh;
+      ok(!berry.visible&&bush.count===3&&bush.instanceMatrix.array[28]===13&&active().every(g=>!g.mesh.castShadow)&&far<near/3,
+        'zoomed out plants retain positions and reduce triangles from '+near+' to '+far);
+      ground.forest({x:60,y:0,w:16,h:16},true);
+      ok(!active().length&&!bush.visible,'plants leave the draw batches off screen');
+      ground.forest(box,false);
+      ok(berry.visible&&triangles()===near&&groups.get('berry').mesh===berry,'zooming back reuses the detailed plant buffers')
+    }finally{t.CHEAT.noFog=fog}
+   }
    // Cached chunks keep their geometry, including a prop that overlaps the edge of the view.
    {const ground=new t.Ground3D({}),g=t.relief(0,0,16,16,4,()=>0),p={seen:true,mesh:{geometry:g},flat:{},props:{userData:{bounds:{x0:10,y0:2,x1:21,y1:14}}}};
     ground.planes.set(0,p);const rows=x=>ground.rows({x,y:0,w:12,h:12});
@@ -841,6 +866,13 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     const patches=t.mkc(4,8,g=>{g.drawImage(logGround,0,0);g.fillStyle='#008800';g.fillRect(0,4,4,4)});
     const rec={fcv,fr:2,logGround:patches,props:[p,stump]},L=t.Ground3D.laid(rec,null,0,0,16,16);
     const green=(cv,y)=>cv.getContext('2d').getImageData(3,y,1,1).data[1];
+    const flower={kind:'flowers',plant:{v:2},bake:[2,15],s:logGround},all=[p,stump,flower];
+    const atlas=t.mkc(...t.terrainPatches(all,8),g=>t.terrainPatches(all,8,(o,x,y,w,h)=>{
+      g.fillStyle=o===flower?'#00bb00':'#008800';g.fillRect(x,y,w,h)
+    }));
+    const plants=t.Ground3D.laid({...rec,logGround:atlas,props:all},null,0,0,16,16);
+    ok(atlas.width===8&&atlas.height===8&&green(plants.pic,2*plants.N+16)===187&&!green(fcv,16),
+      'wrapped patches restore the ground under wildflowers without changing the 2D picture');
     ok(green(L.pic,2*L.N+10)===136&&!green(fcv,10),'stump and log patches restore in paint order only in 3D');
     ok(green(L.pic,2*L.N+3)===255&&!green(fcv,3)&&!t.Ground3D.solid({},p),'3D restores the ground under a log, keeping 2D and older chunks intact')
    }
