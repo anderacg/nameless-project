@@ -47,7 +47,11 @@ const WORLD3D={
   // the flat sheet: its kept part (the realms' tint, tracks, fields) made again when the view has moved this far (px) or this long
   // ago (ms); the ground's life over it (grass, glints, ripples) drawn again as often as the pace says (pace life: 20 a second; every
   //  frame cost 37 ms of a 60 ms frame, 2026-12-13). The veil (fog and night): game px a px of its sheets
-  flat:{move:24,ms:300,live:{pad:8,most:.6}},veil:{res:.5},townVeil:.5,
+  flat:{move:24,ms:300,live:{pad:8,most:.6}},
+  // (a fight on the map's ground marks, the rings under the selected and the order paths (terrain3d.js Marks3D; the owner,
+  //  2026-12-16: "Make unit highlight below characters"): res texels a map px (2: a px of its men), up px over the fight's box,
+  //  as far as its ground may lift what is drawn
+  marks:{on:true,res:2,up:72},veil:{res:.5},townVeil:.5,
   // a walked town's steps (Steps3D): a stair up its wall a solid, its foot skirt px under its base (the ground under it is not
   // level); a flight where a street climbs min px or more from one tile's middle to the next's: run px long a px of its rise, a
   // riser about rise px, most treads at most, each lip px over the ground under it at least, its sides skirt px under its foot;
@@ -180,6 +184,8 @@ const HIDDEN_GLSL=(()=>{const R=WORLD3D.relief,f=v=>v.toFixed(3);return 'float h
 // (the veil laid on a colour as shown: times M ((grey - black) * 2) plus A (black); Veil3D)
 // (a 4 x 4 ordered dither: each px of a block its own step, 1/32 to 31/32)
 const DITHER_GLSL='float b2(vec2 v){return mod(2.*v.x+3.*v.y,4.);}float dith(vec2 p){p=floor(p);return(4.*b2(mod(p,2.))+b2(mod(floor(p*.5),2.))+.5)/16.;}';
+// (a fight's ground marks over the flat sheet's own px, as drawn: one picture laid over the other, neither's alpha lost)
+const MARKS_GLSL='if(markR.z>0.){vec2 mu=vec2((vG.x-markR.x)/markR.z,(vG.y-vG.z-markR.y)/markR.w);if(mu.x>=0.&&mu.x<=1.&&mu.y>=0.&&mu.y<=1.){vec4 mk=texture2D(marks,mu);float ma=mk.a+gl_FragColor.a*(1.-mk.a);if(ma>0.)gl_FragColor=vec4((mk.rgb*mk.a+gl_FragColor.rgb*gl_FragColor.a*(1.-mk.a))/ma,ma);}}';
 const VEIL_GLSL='{vec3 va=texture2D(veilA,vVeil).rgb,vg=texture2D(veilG,vVeil).rgb;gl_FragColor.rgb=gl_FragColor.rgb*clamp((vg-va)*2.,0.,1.)+va;}';
 // (how a veil is read, where a scene's own uniforms say nothing: View3D veiled)
 const VEIL_UP={value:1};
@@ -262,7 +268,7 @@ class View3D{
     this.scene=new T.Scene();this.scene.background=new T.Color(View3D.dark());this.cam=new T.OrthographicCamera(-100,100,100,-100,1,6000);
     this.hemi=new T.HemisphereLight(L.sky,L.ground,L.hemi);this.sun=new T.DirectionalLight(L.sun,L.sunI);this.sun.castShadow=true;this.sun.shadow.mapSize.set(2048,2048);this.sun.shadow.bias=-.0004;this.sun.shadow.normalBias=.4;
     this.scene.add(this.hemi,this.sun,this.sun.target);this.yaw=WORLD3D.start.yaw;this.pitch=WORLD3D.start.pitch;this.light=new T.Color(1,1,1);this.shade=new T.Color(1,1,1);this.mats=[];
-    this.flatR={value:new T.Vector4(0,0,1,1)};this.flatTex=null;this.veilU={veilA:{value:null},veilG:{value:null},veilR:{value:new T.Vector4(0,0,1,1)},known:{value:null},knownR:{value:new T.Vector4(0,0,1,1)},...lampU(this.light,this.shade)};this.P=null}
+    this.flatR={value:new T.Vector4(0,0,1,1)};this.flatTex=null;this.marks={value:null};this.markR={value:new T.Vector4(0,0,0,0)};this.veilU={veilA:{value:null},veilG:{value:null},veilR:{value:new T.Vector4(0,0,1,1)},known:{value:null},knownR:{value:new T.Vector4(0,0,1,1)},...lampU(this.light,this.shade)};this.P=null}
   // (the fog's own dark (fog.js WFOG.col, deep): what shows where nothing is drawn, off the map's edge; it was a field's green)
   static dark(){const F=typeof WFOG!=='undefined'?WFOG:{col:[5,7,12],deep:1},c=F.col.map(v=>Math.round(v*F.deep));return c[0]<<16|c[1]<<8|c[2]}
   tex(c){const t=new THREE.Texture(c);t.needsUpdate=true;t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.colorSpace=THREE.SRGBColorSpace;return t}
@@ -290,14 +296,16 @@ class View3D{
   //  over flatR) where the land's own picture shows that ground, nothing elsewhere)
   //  (its ground as high as its vertex and its sink: its water lies sink under where its picture has it (terrain3d.js bed3), a
   //  bank's face, between its top and its water, darker: WORLD3D.bed)
+  //  (flat, and over it last of all, as drawn, not lit nor veiled: a fight's ground marks (marks, laid over markR: Marks3D))
   relief(m,sh,fill,R,flat=false){const T=THREE,u={shown:{value:sh},tR:{value:new T.Vector4(R.X,R.Y-R.N,R.w,R.h+R.N)},tol:{value:WORLD3D.relief.tol}},BD=WORLD3D.bed;this.veiled(m,this.veilU,false,true);const vb=m.onBeforeCompile,
       bank=BD.deep?'{float f_=clamp(vSink/'+BD.deep.toFixed(2)+',0.,1.);diffuseColor.rgb*=1.-'+BD.dark.toFixed(3)+'*4.*f_*(1.-f_);}':'';
-    if(flat)u.flatR=this.flatR;else{u.fill={value:fill};u.tY={value:new T.Vector2(R.Y,R.h)}}
+    if(flat){u.flatR=this.flatR;u.marks=this.marks;u.markR=this.markR}else{u.fill={value:fill};u.tY={value:new T.Vector2(R.Y,R.h)}}
     m.onBeforeCompile=s=>{vb(s);Object.assign(s.uniforms,u);
       s.vertexShader='attribute float sink;varying vec3 vG;varying float vUp,vSink;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{vec4 tw=modelMatrix*vec4(transformed,1.);vG=vec3(tw.x,tw.z,tw.y+sink);vUp=normal.y;vSink=sink;}');
-      s.fragmentShader='uniform sampler2D shown'+(flat?';uniform vec4 tR,flatR;':',fill;uniform vec4 tR;uniform vec2 tY;')+'uniform float tol;varying vec3 vG;varying float vUp,vSink;\n'+(flat?'':HIDDEN_GLSL)+s.fragmentShader.replace('#include <map_fragment>',flat?
+      s.fragmentShader='uniform sampler2D shown'+(flat?',marks;uniform vec4 tR,flatR,markR;':',fill;uniform vec4 tR;uniform vec2 tY;')+'uniform float tol;varying vec3 vG;varying float vUp,vSink;\n'+(flat?'':HIDDEN_GLSL)+s.fragmentShader.replace('#include <map_fragment>',flat?
         '{float s_=vG.y-vG.z;vec2 pu=vec2((vG.x-tR.x)/tR.z,(s_-tR.y)/tR.w);float ls=texture2D(shown,pu).r*255.;if(ls<254.5&&abs(ls-vG.z)>=tol)discard;vec2 fu=vec2((vG.x-flatR.x)/flatR.z,(s_-flatR.y)/flatR.w);if(fu.x<0.||fu.x>1.||fu.y<0.||fu.y>1.)discard;diffuseColor*=texture2D(map,vec2(fu.x,1.-fu.y));}':
-        '{float s_=vG.y-vG.z;vec2 pu=vec2((vG.x-tR.x)/tR.z,(s_-tR.y)/tR.w);float ls=texture2D(shown,pu).r*255.;diffuseColor*=ls>254.5||abs(ls-vG.z)<tol?texture2D(map,vec2(pu.x,1.-pu.y)):vec4(hidden(texture2D(fill,vec2(pu.x,(vG.y-tY.x)/tY.y)).rgb),1.);'+bank+'}')};
+        '{float s_=vG.y-vG.z;vec2 pu=vec2((vG.x-tR.x)/tR.z,(s_-tR.y)/tR.w);float ls=texture2D(shown,pu).r*255.;diffuseColor*=ls>254.5||abs(ls-vG.z)<tol?texture2D(map,vec2(pu.x,1.-pu.y)):vec4(hidden(texture2D(fill,vec2(pu.x,(vG.y-tY.x)/tY.y)).rgb),1.);'+bank+'}');
+      if(flat)s.fragmentShader=s.fragmentShader.replace(VEIL_GLSL,VEIL_GLSL+MARKS_GLSL)};
     m.customProgramCacheKey=()=>flat?'relief-flat':'relief';return m}
   // (pictures stood on their feet: each quad upright over its anchor and turned to the camera, as wide and as tall as the 2D picture
   //  (aim keeps a height its px), each px of it as deep as a thing standing that high over its foot: so a wall behind a man does not

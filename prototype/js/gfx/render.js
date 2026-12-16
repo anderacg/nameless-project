@@ -914,8 +914,9 @@ function drawBattle(){
   if(sightOn()&&B.deploy){const n=performance.now(),S=B.sight;if(!S||!(n-(S.rt||0)<250)){sightStep(true);B.sight.rt=n}}ctx.fillStyle='#07090e';ctx.fillRect(0,0,V.w,V.h);if(B.world)B.world.base();const scrT=ctx.getTransform(),w3=typeof World3D!=='undefined',f3=w3&&!B.world&&World3D.field(V,Cz),g3=B.world&&w3&&World3D.live()?World3D.lay():f3?World3D.lay(f3):null;try{ctx.save();if(B.cam){ctx.scale(Cz,Cz);const q=B.world?VS:V.k;ctx.translate(-Math.round(B.cam.x*Cz*q)/(Cz*q),-Math.round(B.cam.y*Cz*q)/(Cz*q))}
   // (the field's ground, or the map's under a fight on it, and what lies flat on it; in the 3D view (world3d.js Field3D) all of it
   //  and those who stand on it are there already)
-  if(f3)drawSelection('up');// (those up on a wall: their rings up there, not on the flat sheet)
-  if(!f3){if(B.world){B.world.draw();B.world.clipSight()}else fieldBase();fieldFlat(true);
+  //  (a fight on the map in 3D: what lies flat on a sheet of its own under its men, terrain3d.js Marks3D; m3)
+  const m3=!!g3&&!!B.world&&World3D.marks.on;if(f3||m3)drawSelection('up');// (those up on a wall: their rings up there, not on the flat sheet)
+  if(!f3){if(B.world){B.world.draw();B.world.clipSight()}else fieldBase();if(!m3)fieldFlat(true);
   // (obstacles: their ground, then each in the depth order: sprites.js; on the world map (a world battle) each with the trees in front of
   // it drawn back over it, as the map's own figures are, those over your men faded: depth.js worldOverdraw; the owner, 2026-10-31:
   // "the forest seems not to cover units")

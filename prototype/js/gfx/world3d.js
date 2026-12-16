@@ -55,7 +55,7 @@ const World3D={
     toast(touch?'3D view: the camera buttons at the bottom left turn and tilt the map, as two fingers twisted or slid up and down do. Turned back to north, the names show.':'3D view: [ and ] turn the map, ; and \' tilt it, Home faces north (the names show), or drag with the middle button, or the camera buttons at the bottom left.')},
   // (let go near north at its own pitch: exactly there)
   snap(){const V=this.V,W=WORLD3D;if(V&&Math.abs(V.yaw)<W.snap&&Math.abs(V.pitch-W.pitch)<W.snap){V.yaw=0;V.pitch=W.pitch}},
-  make(){const V=this.V=new View3D();this.tape=new Tape();this.tape.fades=true;this.otape=new Tape();this.fires=new Fire3D(V);this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.stood=new Stood3D(V);this.yards=[];this.walls=new Walls3D(V,V.veilU);this.bridges=new Bridges3D(V);this.flat=new Flat3D(V);this.under=new Under3D(V);this.veil=new Veil3D(V);this.known=new Known3D(V);
+  make(){const V=this.V=new View3D();this.tape=new Tape();this.tape.fades=true;this.otape=new Tape();this.fires=new Fire3D(V);this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.stood=new Stood3D(V);this.yards=[];this.walls=new Walls3D(V,V.veilU);this.bridges=new Bridges3D(V);this.flat=new Flat3D(V);this.marks=new Marks3D(V);this.under=new Under3D(V);this.veil=new Veil3D(V);this.known=new Known3D(V);
     this.still=new Sheet3D(V,'still');this.movers=new Sheet3D(V,'movers',{xray:true,cast:true})},
   // (a step of the view by by rad, the keys' and the camera's buttons' (ui/hud.js ViewPad): turned left or right, from higher or
   //  lower (a smaller step: WORLD3D.tiltKey), or north again at its own pitch; snapped to north when near it, unless still held)
@@ -130,7 +130,7 @@ const World3D={
     // (what the camera sees of flat things, and of standing ones: WORLD3D.seen; else the margin's box)
     const all={x:x0,y:y0,w:x1-x0,h:y1-y0},fb=V.seen(WORLD3D.seen.flat)||all,sb=V.seen(WORLD3D.reach/WORLD3D.fine)||all;this.ground.rows(sb);
     // everyone (their lights and names queued as they draw), what lies flat and lives on the ground, then the fog and the night over it
-    this.figures(F);this.bridges.sync(x0,y0,x1,y1);this.flat.sync(F,fb);this.under.sync(sb);const a=this.veil.sync(F,sb,real);this.known.sync(F,sb);this.lamps(F,real?a:0);this.lots.night(a);this.stood.night(a);V.men(this.movers,V.sun,V.o,1);V.render();
+    this.figures(F);this.bridges.sync(x0,y0,x1,y1);this.flat.sync(F,fb);this.marks.sync(this.flat.kb);this.under.sync(sb);const a=this.veil.sync(F,sb,real);this.known.sync(F,sb);this.lamps(F,real?a:0);this.lots.night(a);this.stood.night(a);V.men(this.movers,V.sun,V.o,1);V.render();
     // the map's own canvas: clear, then what the 2D map draws over its scene, each call where its point is in 3D, then its minimap
     ctx.clearRect(-2,-2,VW+4,VH+4);F.nPlace=this.nPlace;
     this.over(F,()=>{F.flyers();if(!B?.world)F.squares();F.weather()});

@@ -301,6 +301,15 @@ The owner: "Shadow flickering when zoom out. Lighting is weird when dark. Why su
 - **The dial** (`ui/inkhud.js` `INK.dial.from`, `turn`, `InkHud.hourAng`). The 3D sun already rose in the east and set in the west (shadows fall west in the morning, east in the evening). The minimap's dial ran the other way: dawn at its left, dusk at its right, so the sun's icon went down on the map's east side. It runs dawn right, noon top, dusk left, midnight at its foot.
 - **Not changed:** the hard wedge where a building or a well stops a lamp's light.
 
+### A fight's ground marks under its men (2026-12-16)
+
+The owner, of a fight on the map on a phone: "The unit highlight is too big", then "Make unit highlight below characters".
+
+- **Too big** (`ui/orderpaths.js` `opUnit`). The highlight was the ring where a group's order path ends (pink for a group the AI commands). In a fight on the map a path's line, dashes, arrows and rings were drawn in the map's px, where the men are half that (`WORLD_BATTLE.sprite` of `WORLD_BATTLE.scale`): a ring three men wide. They are drawn in the men's own px now, in the 2D view too. A fight on a field of its own is as before.
+- **Over the men** (`terrain3d.js` `Marks3D`; `View3D.relief`'s `marks` over `markR`, `MARKS_GLSL`; `WORLD3D.marks`). In the 3D view everything `drawBattle` lays flat on a fight on the map (`render.js` `fieldFlat`: the rings under the selected, the order paths, a shooter's reach, the command's radius, dust and shockwaves) was recorded and played over the finished 3D picture, so over the men. Now it is drawn on a sheet of its own (`res` 2 texels a map px, a px of the men; the fight's box within the flat sheet's), which the flat sheet's material reads last, as drawn: on the ground, under everyone standing, not lit and not veiled, so a mark reads by night. Drawn again as often as the ground's life (`pace` `life`: 20 a second). `drawBattle` lays nothing flat over the picture then (`m3`); the rings of men up on a wall are still drawn up there (`drawSelection('up')`). `marks.on` false gives the old way.
+- **Seen** headless on an upright phone's screen (390 by 700 at 2x) by day and by night: the path's ring and the rings under the selected lie under the men's feet.
+- **Not right yet:** by night a man's own lamp shadow darkens the marks it falls on (it is laid after the flat sheet). The icons over a group (its flag, bars, name plate) are still over the picture, as they should be. Not seen on a phone. A fight on a field of its own, a cave and the arena already had their marks on their flat sheet (`Field3D.flatOn`).
+
 ### Gatehouses, towers and scenery (2026-12-14)
 
 - `Portal3D.slit` cuts the wall face around each arrow slit and adds a stone reveal and a dark inset. The map and town share this mesh. The 2D view paints the same shadow and sill.

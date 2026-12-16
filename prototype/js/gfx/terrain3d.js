@@ -254,6 +254,27 @@ class Flat3D{
     const g=b.cv.getContext('2d');g.clearRect(0,0,w,h);g.drawImage(this.cv,x0,y0,w,h,0,0,w,h);this.V.r.copyTextureToTexture(b.v.set(x0,H-y1),b.tex,this.tex);return true}
 }
 
+/* A fight on the map's ground marks: what drawBattle lays flat on its field (render.js fieldFlat: the rings under the selected, the
+   order paths, a shooter's reach, dust and shockwaves), on a sheet of their own over the flat one and under everyone standing,
+   as drawn (not lit: marks, read by night too): the flat sheet's material reads it last (View3D relief: marks over markR). The
+   owner, 2026-12-16: "Make unit highlight below characters": they were played over the 3D picture, so over the men. Drawn
+   again as often as the ground's life is */
+class Marks3D{
+  constructor(V){this.V=V;this.cv=mkcv(4,4);this.tex=V.marks.value=V.raw(this.cv);this.tex.magFilter=this.tex.minFilter=THREE.NearestFilter;this.lt=0;this.on=false}
+  // (a fight's box in the map's picture, its corner (x, y) and s px a side, up as far as its ground may lift what is drawn, within
+  //  the flat sheet's k; null: none of it. Pure)
+  static box(x,y,s,k,up){const x0=Math.max(k.x,Math.floor(x)),y0=Math.max(k.y,Math.floor(y)-up),x1=Math.min(k.x+k.w,Math.ceil(x+s)),y1=Math.min(k.y+k.h,Math.ceil(y+s));return x1>x0&&y1>y0?{x:x0,y:y0,w:x1-x0,h:y1-y0}:null}
+  // (k: the flat sheet's box. true: the marks are on it, and drawBattle lays none over the picture)
+  sync(k){const M=WORLD3D.marks,w=M.on&&G.mode==='battle'&&B&&B.world,R=w&&k?Marks3D.box(w.x0,w.y0,BW/w.scale,k,M.up):null,U=this.V.markR.value;
+    if(!R){if(this.on){this.on=false;U.set(0,0,0,0)}return false}
+    const now=performance.now();if(this.on&&now-this.lt<World3D.pace.get('life'))return true;this.lt=now;
+    const r=M.res,W=R.w*r,H=R.h*r,c=this.cv,z=r/w.scale,was=ctx;if(c.width!==W||c.height!==H){c.width=W;c.height=H;this.tex.dispose()}
+    const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.imageSmoothingEnabled=false;g.setTransform(z,0,0,z,(w.x0-R.x)*r,(w.y0-R.y)*r);
+    CAM_WIDE={x:(R.x-w.x0)*w.scale,y:(R.y-w.y0)*w.scale,w:R.w*w.scale,h:R.h*w.scale,z:bcam().z};ctx=g;
+    try{g.save();w.clipSight();fieldFlat(false,'flat');g.restore()}catch(e){console.warn('3D view: marks',e)}finally{ctx=was;CAM_WIDE=null}
+    U.set(R.x,R.y,R.w,R.h);this.tex.needsUpdate=true;this.on=true;return true}
+}
+
 /* The veil: what the 2D map lays over everything it drew, the fog of war (fog.js drawWorldFog) and the night (WorldFrame night: the
    light map, the fires' glow), drawn twice on sheets over the view and round it, once on black and once on mid grey. Each is the
    scene times M plus A (darkening, covering and lighting all are), so black gives A and grey M/2 + A: every material in the scene
