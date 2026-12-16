@@ -28,6 +28,10 @@ const OPS={x:new Float64Array(OPATH.max),y:new Float64Array(OPATH.max),n:0,q:0,w
 // (pointing at a group's card: its path, as pointing at its icon does (B.iconHov))
 if(typeof document!=='undefined'){document.addEventListener('pointerover',e=>{const c=e.target&&e.target.closest&&e.target.closest('.ucard[data-grp]');OPATH.card=c?c.dataset.grp:null});
   document.addEventListener('pointerout',e=>{if(!e.relatedTarget)OPATH.card=null})}
+// (a mark's unit, field px: one of them zoomed in, one of the screen's zoomed out; in a fight on the map one px of its men, who are
+//  drawn WORLD_BATTLE.sprite field px a px (the owner, 2026-12-16, with a phone's picture of a path's ring three men wide: "The
+//  unit highlight is too big": it was a px of the map, twice a man's, so the ring, the line and its dashes were twice theirs))
+const opUnit=z=>B.world?WORLD_BATTLE.sprite:1/Math.min(1,z);
 const opMode=()=>typeof prefGet==='function'?prefGet('opaths'):'sel',orderPathsOn=()=>opMode()!=='off';
 // (a new battle: none of the last one's)
 function opReset(){if(OPS.b===B)return;OPS.b=B;OPS.acc.clear();OPS.memo.clear();OPS.seen.clear();OPS.drawn.length=0}
@@ -104,7 +108,7 @@ const orderPathPhase=(now,rm)=>rm?0:now/1000*OPATH.march;
 // when they are off (Settings): render.js draws the straight lines instead (orderPathsOn)
 function drawOrderPaths(){
   if(opMode()==='off')return false;if(B.deploy)return true;opReset();
-  const now=OPATH.now(),sel=selGroups(),{x:vx,y:vy,w:vw,h:vh,z}=camView(),u=1/Math.min(1,z),ph=orderPathPhase(now,reducedMotion());
+  const now=OPATH.now(),sel=selGroups(),{x:vx,y:vy,w:vw,h:vh,z}=camView(),u=opUnit(z),ph=orderPathPhase(now,reducedMotion());
   const D=OPS.dash;if(D.u!==u){D.u=u;D.d=OPATH.dash.map(v=>v*u);D.o=OPATH.dot.map(v=>v*u)}
   let tallied=false,focused=null,focusRead=false;OPS.drawn.length=0;OPS.ph=ph;
   for(const id in B.groups){const al=orderPathAlpha(id,sel,now),pv=withdrawView.shows(id)&&B.groups[id].order!=='withdraw';if(al<=.01)continue;if(!tallied){opTally();tallied=true}if(!opBuild(B.groups[id],pv))continue;

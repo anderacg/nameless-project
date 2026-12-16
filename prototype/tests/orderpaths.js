@@ -91,6 +91,9 @@ try{
   info('drawing 10 selected groups\' order paths (a blocky field, '+routed+' routed, 5 with a queued leg; canvas '+cv.width+'×'+cv.height+'): '+ms.toFixed(3)+' ms a frame with the canvas\'s work (headless: software), '+js.toFixed(3)+' ms of it JS (means of '+N+')');
   ok(js<.15&&ms<.6,'cheap: '+js.toFixed(3)+' ms of JS, '+ms.toFixed(3)+' ms in all');
   L.exit()}
+ // ======== a mark's unit: a field px zoomed in, a screen px zoomed out; in a fight on the map a px of its men
+ {const B=lab([Gp('hum_foot',4)],[Gp('hum_foot',4)],{}),u=t.opUnit,S=t.WORLD_BATTLE.sprite,f=[u(2),u(1),u(.5)];B.world={};const w=[u(2),u(1/t.WORLD_BATTLE.scale)];delete B.world;
+  ok(f.join()==='1,1,2'&&w.join()===S+','+S&&S<t.WORLD_BATTLE.scale,'a mark\'s unit: a field px zoomed in, a screen px zoomed out ('+f.join(', ')+'); in a fight on the map a px of its men ('+w[1]+' field px, where a px of the map is '+t.WORLD_BATTLE.scale+'): a path\'s ring a man wide, not two');L.exit()}
  t.prefSet('opaths','sel');
  // ======== the Settings window: three buttons, each sets and shows its mode
  {t.showTitle('settings');const bad=[];for(const v of ['all','off','sel']){t.act('opaths',v);const b=document.querySelector('#panel [data-act="opaths"][data-arg="'+v+'"]');if(!(t.prefGet('opaths')===v&&b&&b.classList.contains('on')&&G.menu==='settings'))bad.push(v)}

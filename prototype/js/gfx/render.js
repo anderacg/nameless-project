@@ -892,13 +892,16 @@ function fieldFlat(edges,sel){
   if(orderPathsOn())drawOrderPaths();else drawOrderLines();// (order paths and destination ghosts beneath characters: ui/orderpaths.js)
   drawFormGhost();// (a line being dragged: formations.js)
   drawCommandPowers();// (the command radius, Stand Fast!'s glow: commandpowers.js)
-  if(B.box){const b=B.box;ctx.strokeStyle='#e8b94a';ctx.lineWidth=1;ctx.strokeRect(Math.min(b.x0,b.x1)+.5,Math.min(b.y0,b.y1)+.5,Math.abs(b.x1-b.x0),Math.abs(b.y1-b.y0))}
+  // (a fight on the map: these marks in its men's px, as its rings, battlehud.js drawSelection; the ring where you sent them
+  //  WORLD_BATTLE.flash of that: at the men's full px it was near four men wide on a phone)
+  const ws=worldEffectScale();
+  if(B.box){const b=B.box;ctx.strokeStyle='#e8b94a';ctx.lineWidth=ws;ctx.strokeRect(Math.min(b.x0,b.x1)+.5,Math.min(b.y0,b.y1)+.5,Math.abs(b.x1-b.x0),Math.abs(b.y1-b.y0))}
   if(B.mark&&B.mark.t>0){const m=B.mark,now=performance.now();m.until??=now+m.t*1000;m.t=Math.max(0,(m.until-now)/1000);if(m.target&&(m.target.hp<=0||m.target.left||!seenBy(0,m.target)||m.foe&&battleTargetFeedback.owns(m.target)))m.t=0;
     if(m.target&&m.target.hp>0&&!m.target.left){m.x=m.target.x;m.y=m.target.y}
-    const x=m.x,y=m.y-fieldLift(m.x,m.y),r=reducedMotion()?9:8*(1.4-m.t*.5);ctx.save();ctx.strokeStyle=m.foe?'#ff8069':'#efd17d';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=1.5;ctx.globalAlpha=Math.min(1,m.t*3);
+    const x=m.x,y=m.y-fieldLift(m.x,m.y),fs=B.world?ws*WORLD_BATTLE.flash:1,r=(reducedMotion()?9:8*(1.4-m.t*.5))*fs;ctx.save();ctx.strokeStyle=m.foe?'#ff8069':'#efd17d';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=1.5*fs;ctx.globalAlpha=Math.min(1,m.t*3);
     ctx.beginPath();ctx.ellipse(x,y,r,r*.5,0,0,7);ctx.stroke();ctx.beginPath();
-    for(const side of [-1,1]){ctx.moveTo(x+side*(r+4),y-4);ctx.lineTo(x+side*(r+1),y);ctx.lineTo(x+side*(r+4),y+4)}ctx.stroke();
-    if(!m.foe){ctx.beginPath();ctx.moveTo(x,y-4);ctx.lineTo(x+3,y);ctx.lineTo(x,y+4);ctx.lineTo(x-3,y);ctx.closePath();ctx.fill()}ctx.restore()}
+    for(const side of [-1,1]){ctx.moveTo(x+side*(r+4*fs),y-4*fs);ctx.lineTo(x+side*(r+fs),y);ctx.lineTo(x+side*(r+4*fs),y+4*fs)}ctx.stroke();
+    if(!m.foe){ctx.beginPath();ctx.moveTo(x,y-4*fs);ctx.lineTo(x+3*fs,y);ctx.lineTo(x,y+4*fs);ctx.lineTo(x-3*fs,y);ctx.closePath();ctx.fill()}ctx.restore()}
   obstacleGround()}// (the obstacles' ground: sprites.js)
 /* (a fight on a field of its own by night (the owner, 2026-12-16, "Fix all still not right": dark in the 3D view, bright day in
    this one): the night's tint over the field and who stands on it (NIGHT_SKY's, as the map's was before its light map),
@@ -914,8 +917,9 @@ function drawBattle(){
   if(sightOn()&&B.deploy){const n=performance.now(),S=B.sight;if(!S||!(n-(S.rt||0)<250)){sightStep(true);B.sight.rt=n}}ctx.fillStyle='#07090e';ctx.fillRect(0,0,V.w,V.h);if(B.world)B.world.base();const scrT=ctx.getTransform(),w3=typeof World3D!=='undefined',f3=w3&&!B.world&&World3D.field(V,Cz),g3=B.world&&w3&&World3D.live()?World3D.lay():f3?World3D.lay(f3):null;try{ctx.save();if(B.cam){ctx.scale(Cz,Cz);const q=B.world?VS:V.k;ctx.translate(-Math.round(B.cam.x*Cz*q)/(Cz*q),-Math.round(B.cam.y*Cz*q)/(Cz*q))}
   // (the field's ground, or the map's under a fight on it, and what lies flat on it; in the 3D view (world3d.js Field3D) all of it
   //  and those who stand on it are there already)
-  if(f3)drawSelection('up');// (those up on a wall: their rings up there, not on the flat sheet)
-  if(!f3){if(B.world){B.world.draw();B.world.clipSight()}else fieldBase();fieldFlat(true);
+  //  (a fight on the map in 3D: what lies flat on a sheet of its own under its men, terrain3d.js Marks3D; m3)
+  const m3=!!g3&&!!B.world&&World3D.marks.on;if(f3||m3)drawSelection('up');// (those up on a wall: their rings up there, not on the flat sheet)
+  if(!f3){if(B.world){B.world.draw();B.world.clipSight()}else fieldBase();if(!m3)fieldFlat(true);
   // (obstacles: their ground, then each in the depth order: sprites.js; on the world map (a world battle) each with the trees in front of
   // it drawn back over it, as the map's own figures are, those over your men faded: depth.js worldOverdraw; the owner, 2026-10-31:
   // "the forest seems not to cover units")
