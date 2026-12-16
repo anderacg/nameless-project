@@ -130,7 +130,7 @@ const World3D={
     // (what the camera sees of flat things, and of standing ones: WORLD3D.seen; else the margin's box)
     const all={x:x0,y:y0,w:x1-x0,h:y1-y0},fb=V.seen(WORLD3D.seen.flat)||all,sb=V.seen(WORLD3D.reach/WORLD3D.fine)||all;this.ground.rows(sb);
     // everyone (their lights and names queued as they draw), what lies flat and lives on the ground, then the fog and the night over it
-    this.figures(F);this.bridges.sync(x0,y0,x1,y1);this.flat.sync(F,fb);this.under.sync(sb);const a=this.veil.sync(F,sb,real);this.known.sync(F,sb);this.lamps(F,real?a:0);this.lots.night(a);this.stood.night(a);V.render();
+    this.figures(F);this.bridges.sync(x0,y0,x1,y1);this.flat.sync(F,fb);this.under.sync(sb);const a=this.veil.sync(F,sb,real);this.known.sync(F,sb);this.lamps(F,real?a:0);this.lots.night(a);this.stood.night(a);V.men(this.movers,V.sun,V.o,1);V.render();
     // the map's own canvas: clear, then what the 2D map draws over its scene, each call where its point is in 3D, then its minimap
     ctx.clearRect(-2,-2,VW+4,VH+4);F.nPlace=this.nPlace;
     this.over(F,()=>{F.flyers();if(!B?.world)F.squares();F.weather()});
@@ -145,7 +145,11 @@ const World3D={
     if(a>0)for(const q of LIGHTQ){const X=q.x+F.cam.x,Y=q.y+F.cam.y;if(!inSight(X,Y)||W&&q.lot&&this.lots.lit(q.lot))continue;const k=q.k??fireNoise(t*1.4,q.id??q.x),g=q.g??L.up,d=depAt(X,Y+g),o=out[n]||(out[n]={});n++;
       o.x=X;o.y=d-Y;o.z=d;o.r=Math.max(2,q.r*(1+(q.p??G.pulse)*(2*k-1)))*(q.w?M.room.pool/M.pool:1)*L.reach;o.s=Math.min(1,a*M.lift*(q.s??1)*(.85+.3*k));o.c=null;o.d=null}
     if(a>0&&W){n=this.lots.lamps(out,n,a);n=this.stood.lamps(out,n,a)}
-    out.length=n;const mid=MapCam.mid,got=V.setLamps(V.veilU,out,mid.x,depAt(mid.x,mid.y));V.stops(V.scene,V.veilU,V.o,1);return got},
+    out.length=n;const mid=MapCam.mid,got=V.setLamps(V.veilU,out,mid.x,depAt(mid.x,mid.y));V.stops(V.scene,V.veilU,V.o,1,VW,VH,this.holesF||(this.holesF=()=>this.holes()));return got},
+  // (the gateways of the rings laid, for what stops a lamp (View3D stops): each gate's tile at its ground's height; none of a
+  //  holding whose gates are shut (TownWall shutTo))
+  holes(){const out=[];if(typeof TownWall==='undefined')return out;for(const t of this.walls.rings.keys()){const r=TownWall.of(t);if(!r||TownWall.shutTo(t))continue;
+      for(const i of r.gates){const x=i%MW,y=(i-x)/MW;out.push([x*TILE,y*TILE,TILE,TILE,liftAt((x+.5)*TILE,(y+.5)*TILE)])}}return out},
   // (fn's drawing over the map recorded in the screen's game px (as the 2D map draws it, shifted by the camera's fraction), then drawn
   //  onto the map's canvas, each call moved by as far as its point has moved from the 2D map to the 3D view (View3D P): a picture or
   //  a name upright at its place, a line point by point; a fill as far as the point before it. Facing north at the view's pitch,

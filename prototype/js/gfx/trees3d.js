@@ -150,7 +150,7 @@ class Trees3D{
         this.scene.remove(m);m.dispose();group.geo.dispose()
       }
       group.geo.setAttribute('cover',alpha);
-      next.castShadow=next.receiveShadow=true;
+      next.castShadow=next.receiveShadow=true;stopsAsTree(next);
       m=group.mesh=next;this.scene.add(m)
     }
     const seed=(v||0)*13,x2=Math.round(x*2),y2=Math.round(y*2);

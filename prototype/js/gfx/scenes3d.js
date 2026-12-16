@@ -117,7 +117,7 @@ class Town3D{
     for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const x=Math.min(W,i*st),y=Math.min(H,j*st),L=sceneLift(S,x,y),k=j*(nx+1)+i;pos.set([x,L,y],k*3);uv.set([x/c.width,1-(y-L+top)/c.height],k*2)}
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+nx+1;idx.push(a,b,a+1,a+1,b,b+1)}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
-    if(this.tex)this.tex.dispose();this.tex=V.tex(c);const ground=new T.Mesh(g,V.veiled(new T.MeshLambertMaterial({map:this.tex}),this.U,false,true));ground.receiveShadow=true;ground.userData={ground:true,own:true};let lo=1e9,hi=-1e9;for(let q=1;q<pos.length;q+=3){lo=Math.min(lo,pos[q]);hi=Math.max(hi,pos[q])}ground.castShadow=hi-lo>=WORLD3D.shade.hill;this.ground=ground;this.parts.push(ground);
+    if(this.tex)this.tex.dispose();this.tex=V.tex(c);const ground=new T.Mesh(g,V.veiled(new T.MeshLambertMaterial({map:this.tex}),this.U,false,true));ground.receiveShadow=true;ground.userData={ground:true,own:true};let lo=1e9,hi=-1e9;for(let q=1;q<pos.length;q+=3){lo=Math.min(lo,pos[q]);hi=Math.max(hi,pos[q])}ground.castShadow=hi-lo>=WORLD3D.shade.hill;stopsAsLand(ground);this.ground=ground;this.parts.push(ground);
     // (a cut corner's strips one instance of its corner's model at their mean lift, as Walls3D.make)
     const by=new Map(),band=new Map(),lift=q=>sceneLift(S,q.px+q.img.width/2,q.y);for(const q of S.props)if(q.mod&&q.mod.R&&!q.room&&!Portal3D.overlay(q)){const b=q.mod.band;
       if(b){if(band.has(b)){band.get(b).push(q);continue}band.set(b,[q])}const k=q.mod.own?b:q.mod.R;if(!by.has(k))by.set(k,[]);by.get(k).push(q)}
@@ -159,11 +159,13 @@ class Town3D{
     V.sky(this,Clock.frac,dk*L.night.town);const out=[];if(dk>0)for(const l of S.lights||[]){const d=dep(l.x,l.y+Q.up);out.push({x:l.x,y:d-l.y,z:d,r:l.r*Q.town,s:dk,c:l.col?lampCol(l.col):null})}
     // (its buildings' windows near the view's middle: buildings3d.js windowLamps)
     if(dk>0&&W.on){let n=out.length,i=0;for(const m of this.parts){const w=m.userData.wins,P=m.position;i++;if(!w||!w.length||Math.abs(P.x-o.fx)>W.near||Math.abs(P.z-o.fz)>W.near)continue;n=windowLamps(out,n,w,P,1,dk,i,W.town)}}
-    V.setLamps(this.U,out,o.fx,o.fz);V.stops(this.scene,this.U,o,SCENE_ZOOM)}
+    V.setLamps(this.U,out,o.fx,o.fz);V.stops(this.scene,this.U,o,SCENE_ZOOM,VW,VH,this.holesF||(this.holesF=()=>this.holes()))}
+  // (its gateways, for what stops a lamp (View3D stops): each gate's tiles at their ground's height)
+  holes(){const S=this.S,T=TILE;return(S&&S.gates||[]).map(g=>[g.x*T,g.y*T,g.w*T,g.h*T,sceneLift(S,(g.x+g.w/2)*T,(g.y+g.h/2)*T)])}
   // (a frame of the town: where a point of the screen as drawScene draws it is in 3D, for what it draws over it (World3D lay))
   frame(S,cam,race,now){if(S!==this.S||sceneCv(S)!==this.cv)this.make(S);const V=this.V,Z=SCENE_ZOOM,vw=VW/Z,vh=VH/Z;V.fit();
     const dep=(x,y)=>{let d=y;for(let k=0;k<4;k++)d=y+sceneLift(S,x,d);return d},o=V.aim(this.cam,cam.x+vw/2,cam.y+vh/2,dep,Z);this.lit(S,dep,o);V.sunAt(this.sun,o,Z,VW,VH,this.U);this.veil(S);
-    this.figures(S,race,now);V.draw(this.scene,this.cam);ctx.clearRect(-2,-2,VW+4,VH+4);return(X,Y)=>o.P(X/Z+cam.x,Y/Z+cam.y)}
+    this.figures(S,race,now);V.men(this.movers,this.sun,o,Z,this.cam,VW,VH,this.U);V.draw(this.scene,this.cam);ctx.clearRect(-2,-2,VW+4,VH+4);return(X,Y)=>o.P(X/Z+cam.x,Y/Z+cam.y)}
   // (each that stands drawn onto the tape about its foot, as high as drawScene draws it, and stood there)
   figures(S,race,now){const t=this.tape,was=ctx,K=WORLD3D.reach,T0=townBy(S.ref);this.liftF=(x,y)=>sceneLift(S,x,y);DRESS.clim=dressClimAt(T0.x,T0.y);
     try{for(const o of sceneEnts(S,q=>!this.modeled.has(q)&&!Portal3D.overlay(q))){if(o.bld&&this.modeled.has(o.bld)||this.modeled.has(o))continue;const f=this.foot(S,o);t.begin(f.x,f.dy===undefined?f.y-f.L:f.dy);ctx=t.ctx;try{sceneEnt(S,o,race,now)}catch(e){}finally{ctx=was}
@@ -238,14 +240,14 @@ class Arena3D{
   // (arena A made: its solid on the bare picture, its gatehouse where the 2D draws it, its crowd on a sheet of its own)
   make(A){this.drop();this.a=A;const T=THREE,F=this.F,V=F.V,S=A.stood(),{pos,uv,col,idx}=Arena3D.solid(A,S.bare.height,S.dy),g=new T.BufferGeometry(),k=ARENA3D.shade;
     g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
-    const m=new T.Mesh(g,V.veiled(new T.MeshLambertMaterial({map:V.tex(S.bare),side:T.DoubleSide,alphaTest:.5,vertexColors:true}),F.U));m.castShadow=m.receiveShadow=true;this.parts.push(m);
+    const m=new T.Mesh(g,V.veiled(new T.MeshLambertMaterial({map:V.tex(S.bare),side:T.DoubleSide,alphaTest:.5,vertexColors:true}),F.U));m.castShadow=m.receiveShadow=true;this.parts.push(stopsLight(m));
     let gate=null;try{const M=PX.buildingModel({culture:A.o.culture,type:'gatehouse',seed:A.o.seed,env:A.o.climate});gate=modelMesh(V,M,Math.round(BW/2-M.img.width/2),A.top-4-TourneyArena.footOf(M.img),M.img.width,F.U)}catch(e){console.warn('3D arena: gate',e)}
     if(gate)this.parts.push(gate);for(const o of this.parts)F.scene.add(o);
-    const [MX,MY]=TOURNEY_ARENA.margin,W=S.folk.width,H=S.folk.height,C=this.cards=new Cards3D(V,V.tex(this.fcv=mkcv(W,H)),{scene:F.scene,U:F.U,light:new T.Color(k,k,k)});this.folk=S.folk;this.t=-1;C.begin();
+    const [MX,MY]=TOURNEY_ARENA.margin,W=S.folk.width,H=S.folk.height,C=this.cards=new Cards3D(V,V.tex(this.fcv=mkcv(W,H)),{scene:F.scene,U:F.U,light:this.light=new T.Color(k,k,k)});this.folk=S.folk;this.t=-1;C.begin();
     for(const [x,up,z,s] of Arena3D.crowd(A))C.put(x,up,z,-2.5,2.5,0,9,(s.x+MX)/W,(s.x+MX+5)/W,1-(s.y+7+MY)/H,1-(s.y-2+MY)/H);
     C.end()}
   // (a frame of it: its crowd watching the bout, and its arms on its sheet again when their pace comes round)
-  tick(){const A=this.a;if(!A||!this.cards)return;const now=performance.now()/1000,q=Math.floor(now*ARENA3D.pace);A.crowd.watch(now);if(q===this.t)return;this.t=q;
+  tick(){const A=this.a;if(!A||!this.cards)return;const now=performance.now()/1000,q=Math.floor(now*ARENA3D.pace);A.crowd.watch(now);this.light.copy(this.F.light).multiplyScalar(ARENA3D.shade);if(q===this.t)return;this.t=q;
     const [MX,MY]=TOURNEY_ARENA.margin,c=this.fcv,g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.drawImage(this.folk,0,0);
     g.translate(MX,MY);A.crowd.draw(g,-MX,-MY,BW+MX,BH+MY,now);this.cards.tex.needsUpdate=true}
   // (its flags, fluttering as the 2D draws them: the banners on the sand at the far wall's foot, the pennants on its top)
@@ -305,14 +307,14 @@ class Field3D{
     this.men=new Sheet3D(V,'fmen',{scene:sc,U:this.U,light:this.light,cast:true});this.lists=new Arena3D(this);this.fcv=mkcv(1,1);this.ftex=V.tex(this.fcv);
     const plane=(map,y,o={})=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(12),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array([0,1,1,1,0,0,1,0]),2));g.setIndex([0,2,1,1,2,3]);
       const m=new T.Mesh(g,V.veiled(new T.MeshLambertMaterial(Object.assign({map},o)),this.U));m.receiveShadow=true;m.userData.y=y;sc.add(m);return m};
-    this.ground=plane(null,0);this.flat=plane(this.ftex,.05,{transparent:true,depthWrite:false});this.flat.renderOrder=1;this.planes=[this.ground.geometry,this.flat.geometry];this.hills=null}
+    this.ground=stopsAsLand(plane(null,0));this.flat=plane(this.ftex,.05,{transparent:true,depthWrite:false});this.flat.renderOrder=1;this.planes=[this.ground.geometry,this.flat.geometry];this.hills=null}
   // (the ground's shape: its hills' grid (FieldHills), or the flat plane; what lies flat is laid on the same shape, its sheet's
   //  box found by the sheet's own offset: flatOn)
   rise(H){const G=this.ground,F=this.flat,[g0,f0]=this.planes;if(this.hills)G.geometry.dispose();this.hills=H;G.geometry=H?H.geometry():g0;G.castShadow=!!H;F.geometry=H?G.geometry:f0;F.position.y=H?F.userData.y:0;
     if(!H){this.ftex.repeat.set(1,1);this.ftex.offset.set(0,0)}
     if(this.cliff){this.scene.remove(this.cliff);dropMesh(this.cliff);this.cliff=null}const cg=H&&H.cliffs();if(!cg)return;
     const T=THREE,tx=this.V.tex(cliffRock(B.env&&B.env.c));tx.wrapS=tx.wrapT=T.RepeatWrapping;
-    this.cliff=new T.Mesh(cg,this.V.veiled(new T.MeshLambertMaterial({map:tx,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),this.U));this.cliff.receiveShadow=true;this.scene.add(this.cliff)}
+    this.cliff=new T.Mesh(cg,this.V.veiled(new T.MeshLambertMaterial({map:tx,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),this.U));this.cliff.receiveShadow=true;this.scene.add(stopsAsLand(this.cliff))}
   // (the ground's height at a field point, px)
   up(x,y){return this.hills?this.hills.at(x,y):0}
   get upF(){return this.upG||(this.upG=(x,y)=>this.up(x,y))}
@@ -357,7 +359,7 @@ class Field3D{
       m.onBeforeCompile=sh=>{vb(sh);Object.assign(sh.uniforms,U);sh.vertexShader='varying vec3 vCut;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvCut=(modelMatrix*vec4(transformed,1.)).xyz;');
         sh.fragmentShader='uniform sampler2D cut;uniform vec3 look;uniform vec2 cutR;varying vec3 vCut;\n'+sh.fragmentShader.replace('#include <map_fragment>','{vec2 d_=normalize(look.xz),g_=vCut.xz-look.xz*(vCut.y/look.y)+d_*.6;if(vCut.y>.01&&g_.x>0.&&g_.y>0.&&g_.x<cutR.x&&g_.y<cutR.y&&texture2D(cut,g_/cutR).r>.5){bool thin_=false;'+
           'for(int i_=1;i_<='+Math.ceil(K.thin/WORLD3D.caveStep)+';i_++){vec2 q_=vCut.xz-d_*(float(i_)*'+WORLD3D.caveStep.toFixed(1)+'+.6);if(q_.x>0.&&q_.y>0.&&q_.x<cutR.x&&q_.y<cutR.y&&texture2D(cut,q_/cutR).r>.5){thin_=true;break;}}if(!thin_)discard;}}\n#include <map_fragment>')};
-      m.customProgramCacheKey=()=>'cave';const mesh=new T.Mesh(g,m);mesh.receiveShadow=true;sc.add(mesh);return mesh})}
+      m.customProgramCacheKey=()=>'cave';const mesh=stopsLight(new T.Mesh(g,m));mesh.receiveShadow=true;sc.add(mesh);return mesh})}
   /* (the rock's cells (cut: 1 rock, a cell caveStep px; nx by ny of them) and its two meshes' {pos, uv, idx}: top, a row's run of
      rock cells a quad at the cave's height, its px by its place; face, a quad down each side of a rock cell that meets the floor
      or the field's edge, its strip's px by its place along the wall (x + z) and its height) */
@@ -370,14 +372,24 @@ class Field3D{
       for(const [di,dj,a,b] of [[0,1,[x0,z1],[x1,z1]],[0,-1,[x1,z0],[x0,z0]],[1,0,[x1,z1],[x1,z0]],[-1,0,[x0,z0],[x0,z1]]]){if(rk(i+di,j+dj))continue;
         const ua=(a[0]+a[1])/n,ub=(b[0]+b[1])/n;quad(face,[[a[0],H,a[1],ua,1],[b[0],H,b[1],ub,1],[b[0],0,b[1],ub,0],[a[0],0,a[1],ua,0]])}}
     return{cut,nx,ny,top,face}}
+  /* (the field under the hour's light (the owner, 2026-12-16: "Fix all not done": it kept the fixed sun): the sun and the moon as
+     on the map (view3d.js sky), its night light.night.field as deep. A cave or a cellar (B.interior) has no sun: an even light
+     (light.cave of the day's on level ground), and its fires (B.lights) its lamps, as far as each shows who stands by it, which
+     its rock stops (View3D stops). light.real off: the fixed light, as before) */
+  lit(o,Cz,V){const W=this.V,L=WORLD3D.light,Q=L.lamps,cave=!!B.interior&&L.real,dk=typeof darkness==='function'?darkness():0,out=this.lampQ||(this.lampQ=[]);out.length=0;
+    if(cave||!L.real){const k=cave?L.cave:1,S=this.sun;S.userData.way=null;S.userData.off=cave;S.intensity=cave?0:L.sunI;S.color.setHex(L.sun);this.hemi.color.setHex(L.sky);this.hemi.groundColor.setHex(L.ground);
+      this.hemi.intensity=cave?k*(L.hemi+L.sunI*L.way[1]/Math.hypot(...L.way)):L.hemi;this.light.setRGB(k,k,k);this.shade.copy(this.light).multiplyScalar(cave?1:View3D.shade0())}
+    else{this.sun.userData.off=false;W.sky(this,Clock.frac,dk*L.night.field)}
+    if(cave||L.real&&dk>0)for(const l of B.lights||[])out.push({x:l.x,y:this.up(l.x,l.y)+Q.up,z:l.y,r:l.r,s:cave?1:dk,c:null});
+    W.setLamps(this.U,out,o.fx,o.fz);W.stops(this.scene,this.U,o,Cz,V.w,V.h)}
   // (a frame of the field: where a point of the screen as drawBattle draws it is in 3D, for what it draws over it (World3D lay))
   frame(V,Cz){const c=bcam(),q=V.k,cx=Math.round(c.x*Cz*q)/(Cz*q),cy=Math.round(c.y*Cz*q)/(Cz*q),vw=V.w/Cz,vh=V.h/Cz,W=this.V;W.fit();
-    const o=W.aim(this.cam,cx+vw/2,cy+vh/2,(x,y)=>y,Cz,V.w,V.h);W.sunAt(this.sun,o,Cz,V.w,V.h,this.U);this.base();this.lists.tick();if(this.cutU){const e=this.cam.matrixWorld.elements;this.cutU.look.value.set(-e[8],-e[9],-e[10]).normalize()}
+    const o=W.aim(this.cam,cx+vw/2,cy+vh/2,(x,y)=>y,Cz,V.w,V.h);this.lit(o,Cz,V);W.sunAt(this.sun,o,Cz,V.w,V.h,this.U);this.base();this.lists.tick();if(this.cutU){const e=this.cam.matrixWorld.elements;this.cutU.look.value.set(-e[8],-e[9],-e[10]).normalize()}
     // (the camera's view and round it, as far as a turned view sees: what lies flat drawn there, its men stood, its fog laid)
     const M=WORLD3D.fieldWide*Math.max(vw,vh),x0=Math.max(0,cx-M),y0=Math.max(0,cy-M),w=Math.min(BW,cx+vw+M)-x0,h=Math.min(BH,cy+vh+M)-y0;
     CAM_WIDE={x:x0,y:y0,w,h,z:Cz};try{this.flatOn(x0,y0,w,h,Math.min(2,Cz*q,WORLD3D.fieldFlat/Math.max(w,h)));this.figures(Cz*q,cx,cy,Cz);
       veilOver(this,x0,y0,w,h,WORLD3D.veil.res,()=>fogDraw())}finally{CAM_WIDE=null}
-    W.draw(this.scene,this.cam);this.on=true;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.restore();
+    W.men(this.men,this.sun,o,Cz,this.cam,V.w,V.h,this.U);W.draw(this.scene,this.cam);this.on=true;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.restore();
     // (a point of a hill shown at its height)
     this.P=(X,Y)=>{const x=X/Cz+cx,y=Y/Cz+cy,q=o.P(x,y),u=this.up(x,y);if(u){q[0]+=u*o.up[0];q[1]+=u*o.up[1]}return q};return this.P}
   flatOn(x,y,w,h,r){const c=this.fcv,W=Math.max(1,Math.ceil(w*r)),H=Math.max(1,Math.ceil(h*r));if(c.width!==W||c.height!==H){c.width=W;c.height=H;this.ftex.dispose()}
