@@ -772,8 +772,9 @@ function sceneBldModel(S,b){const cell=(PX.MODEL_SIZES.types[b.type]||{}).cell||
 function sceneBld(g,S,b){const m=sceneBldModel(S,b);
   const n=b.n,X=b.at?b.at[0]:Math.round(b.x*TILE+b.w*TILE/2-n/2),Y=b.at?b.at[1]:(b.y+b.h)*TILE-n;b.px=X;b.py=Y;b.pic=null;if(!m||!m.img)return rect(g,'#6a4a2a',b.x*TILE,b.y*TILE,b.w*TILE,b.h*TILE);
   b.pic=mkc(n,n,q=>{q.imageSmoothingEnabled=false;q.drawImage(m.img,0,0,n,n);if(m.snow&&m.snow.img)q.drawImage(m.snow.img,0,0,n,n)});if(b.lot&&b.lot.st==='ruined')b.pic=charred(b.pic,b.lot.seed);
-  g.save();g.imageSmoothingEnabled=false;if(m.ground)g.drawImage(m.ground,X,Y,n,n);if(m.shadow){g.globalAlpha=PX.MODEL_SHADE;g.drawImage(m.shadow,X,Y,n,n)}g.restore();
-  if(!b.dark)S.lights.push({x:(b.door[0]+.5)*TILE,y:b.door[1]*TILE-4,r:10,door:b})}
+  const unfinished=S.solidFences&&b.lot&&(b.lot.st==='building'||b.lot.st==='ruined');
+  g.save();g.imageSmoothingEnabled=false;if(m.ground)g.drawImage(m.ground,X,Y,n,n);if(m.shadow&&!unfinished){g.globalAlpha=PX.MODEL_SHADE;g.drawImage(m.shadow,X,Y,n,n)}g.restore();
+  if(!b.dark&&!unfinished)S.lights.push({x:(b.door[0]+.5)*TILE,y:b.door[1]*TILE-4,r:10,door:b})}
 // tiny 3x3 marks for signs and the markers over people
 function signIcon(g,name,x,y,col){uiCanvasIcon(g,name,x-1,y-1,5,5)}
 function sceneServiceIcon(g,name,x,y){g.save();g.translate(x,y);uiCanvasMarker(g,name,9,9);g.restore()}

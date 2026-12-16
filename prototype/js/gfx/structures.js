@@ -328,6 +328,10 @@ const DRESS_ART={
       const px=P.s>0?W-15:4;sh(px,H-6,12,2);f(C.bark[2],px,H-11,12,5);f(C.bark[1],px,H-11,12,1);f(C.leaf[1],px,H-14,12,3);f(C.leaf[2],px+1,H-14,10,1);for(let i=0;i<6;i++)f(C.bloom[Math.floor(h(5,i)*5)],px+1+i*2,H-15+(i%2),1,1)}}};
 // the buildings themselves among the parties, each by its front edge: every holding's (HoldingObject draw, estates.js)
 function lotEnts(ents,cam,V){for(const t of TOWNS)t.draw(ents,cam,V)}
+function lotProject(t,l){
+  const w=t.work;
+  return w&&(w.lot?w.lot===l.id:w.k===l.k||(w.k==='wall'||w.k==='lines')&&l.k==='centre')
+}
 // one holding's buildings; the centre flies the owner's flag and carries the name
 function holdingEnts(t,ents,cam,V){
   if(!t.lots||Math.hypot(t.x-P.x,t.y-P.y)>V+340)return;const now=facCol(t),live0=inSight(t.x,t.y),W3=typeof World3D!=='undefined'&&World3D.live()&&World3D.lots||null;if(live0)t._memCol=now;const col=live0?now:t._memCol||now;
@@ -338,11 +342,14 @@ function holdingEnts(t,ents,cam,V){
       //  owner, 2026-12-15: "Can you fix flags like this? It seems weird not correct scale": it stood on a card at its building's front)
       const ex=(l.x+l.n/2)*TILE,ey=(l.y+l.n)*TILE-1,fl=l.k==='centre'&&sm&&sm.flag&&(live?l.st:l._memSt||l.st)!=='ruined',q3=fl&&W3?W3.spot(l,sm.flag[0],sm.flag[1],sm.width):null;
       if(q3)ents.push({x:q3[0],y:q3[1],lx:ex,ly:ey,f:()=>drawFlag(holdingFlag(t,col),q3[0]-cam.x,q3[1]-cam.y-q3[2],t.seed,HOLD_FLAG)});
+      const work=lotProject(t,l),site=l.st==='building'||work&&l.st==='built';
+      const crew=live&&site&&W3&&W3.crew?.(ents,cam,t,l);
       ents.push({x:ex,y:ey,lot:l,town:t,sh:sm&&sm.sh?[scaledPic(sm.sh,k),bx,by]:null,f:()=>{
         // outside your sight: the building as you last saw it (fog.js), or nothing if you never saw its ground
         if(!live){if(!seenTile(l.x,l.y)&&!seenTile(l.x+l.n-1,l.y+l.n-1))return;const m=l._mem||lotSprite(t,l);drawLot(t,l,m,bx,by,bn);depthPic(scaledPic(m,k),bx,by);drawRotors(m,bx,by,l.seed,true,k);if(l.k==='centre'&&(l._memSt||l.st)!=='ruined'){if(m.flag&&!q3)drawFlag(holdingFlag(t,col),bx+m.flag[0]*k,by+m.flag[1]*k,t.seed,HOLD_FLAG);holdingPlaque(t,cam,by+Math.min(0,m.flag?m.flag[1]*k:0),false)}return}
-        const s=lotSprite(t,l),w=t.work&&(t.work.lot?t.work.lot===l.id:t.work.k===l.k||(t.work.k==='wall'||t.work.k==='lines')&&l.k==='centre'),p=w?workProg(t):0;l._mem=s;l._memSt=l.st;
-        if(l.st==='building')drawSite(s,bx,Y,bn,p,false,l.seed,t.races?.[0]);else{drawLot(t,l,s,bx,by,bn);depthPic(scaledPic(s,k),bx,by);drawRotors(s,bx,by,l.seed,false,k);if(w&&l.st==='built')drawSite(s,bx,Y,bn,p,true,l.seed,t.races?.[0])}
+        const s=lotSprite(t,l);l._mem=s;l._memSt=l.st;
+        if(l.st!=='building'){drawLot(t,l,s,bx,by,bn);depthPic(scaledPic(s,k),bx,by);drawRotors(s,bx,by,l.seed,false,k)}
+        if(site&&!crew)drawSite(s,bx,Y,bn,work?workProg(t):0,l.st==='built',l.seed,t.races?.[0]);
         hearthFire(t,l,s,bx,by,bn);// (its forge's fire burning: hearths.js)
         if(l.k!=='nook'||!W3?.small.has(l))nightLot(t,l,s,bx,by,bn,W3&&World3D.now?W3.lots.get(l):null);// (its windows, lantern and braziers at night: nightlights.js)
         if(ESTATES[l.k]&&sabotaged(t,l.k))smokePuffs(X+N/2,Y-N*.6);
@@ -359,19 +366,28 @@ function holdingEnts(t,ents,cam,V){
    carrying planks in and going back for more (the owner, 2026-11-04: "add all three"). Drawn only, from the clock and the site's seed */
 const SITE={walk:1.2,swing:.42,swings:3,spots:5,crew:[[16,1,0],[32,1,1],[999,2,1]],carry:5};
 function drawSite(s,X,Y,N,p,full,seed,race){
-  const now=performance.now(),top=Math.round(N*.82),h=full?N:Math.max(2,Math.round(top*p));race=race||'human';
+  const top=Math.round(N*.82),h=full?N:Math.max(2,Math.round(top*p));
   if(!full&&h>0){const c=s._f&&s._fr===sceneRes()?s._f:s,q=c.width/N;ctx.drawImage(c,0,c.width-h*q,c.width,h*q,X,Y-h,N,h)}// (a centre's at its finer picture: lotFine)
   const x0=full?X+(N>>1):X+1,x1=X+N-2,poles=full?[x0,x1]:N>16?[x0,X+(N>>1),x1]:[x0,x1];scaffold(poles,x0,x1,Y,top,seed);
-  const ly=full?Y-Math.round(top/2):Math.max(Y-top+2,Y-h-1),span=Math.max(1,x1-x0-4);
+  const ly=full?Y-Math.round(top/2):Math.max(Y-top+2,Y-h-1);
+  siteCrew(N,seed,X,x0,x1,(i,x,pose,face,strike,load)=>{
+    const y=i<0?Y+1:i?Math.min(Y-2,ly+6):ly;
+    if(strike)spark(x+face*5,y-9);
+    drawFig(figWorker('builder',race||'human',(seed+(i<0?3:i))%4,pose,load),x,y,face)
+  })
+}
+// Plank workers and the carrier share their walk and swing timing in both views.
+function siteCrew(N,seed,X,x0,x1,place){
+  const now=performance.now(),span=Math.max(1,x1-x0-4);
   const S=SITE,[,nb,carry]=S.crew.find(c=>N<=c[0]),T=S.walk+S.swings*S.swing,spot=(i,n)=>x0+2+Math.round(hash(n,seed+i*977,31)*span);
   for(let i=0;i<nb;i++){/* a builder: walking to his spot, then hammering there */
-    const t=now/1000+(seed%97)*.37+i*1.9,n=Math.floor(t/T),c=t-n*T,a=spot(i,n-1),b=spot(i,n),y=i?Math.min(Y-2,ly+6):ly;let x,pose,face=b>=a?1:-1;
+    const t=now/1000+(seed%97)*.37+i*1.9,n=Math.floor(t/T),c=t-n*T,a=spot(i,n-1),b=spot(i,n);let x,pose,strike=false,face=b>=a?1:-1;
     if(c<S.walk){x=Math.round(a+(b-a)*c/S.walk);pose=b===a?0:figPose(Math.floor(c*6),true)}
-    else{x=b;const q=(c-S.walk)/S.swing,f=Math.floor((q%1)*3);pose=12+f;if(f===1&&(q%1)<.45)spark(x+face*5,y-9)}
-    drawFig(figWorker('builder',race,(seed+i)%4,pose),x,y,face)}
+    else{x=b;const q=(c-S.walk)/S.swing,f=Math.floor((q%1)*3);pose=12+f;strike=f===1&&(q%1)<.45}
+    place(i,x,pose,face,strike)}
   if(carry){/* the plank carrier: in from the side, loaded, and back out for more */
     const t=now/1000+(seed%53)*.41,L=S.carry,n=Math.floor(t/L),c=(t-n*L)/L,inw=n%2===0,sx=X-6,ex=X+(N>>1),x=Math.round(inw?sx+(ex-sx)*c:ex+(sx-ex)*c);
-    drawFig(figWorker('builder',race,(seed+3)%4,figPose(Math.floor(t*6),true),inw),x,Y+1,inw?1:-1)}
+    place(-1,x,figPose(Math.floor(t*6),true),inw?1:-1,false,inw)}
 }
 // (a hammer's spark at (x, y): a fine px's bright heart, its arms orange)
 const spark=(x,y)=>{const u=1/sceneRes();rect(ctx,'#ffb040',x-u,y,3*u,u);rect(ctx,'#ffb040',x,y-u,u,3*u);rect(ctx,'#fff4c0',x,y,u,u)};

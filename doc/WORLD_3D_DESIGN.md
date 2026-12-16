@@ -125,6 +125,7 @@ The game's 2D pictures (people, sites, walls, flags) are drawn for a camera faci
 | `sprites3d.js` | Canvas recording and reusable sprite buffers |
 | `terrain3d.js` | Heightmap, chunk visibility, surface details and fog |
 | `buildings3d.js` | Building meshes, lots and town walls |
+| `worksite3d.js` | Construction stages, scaffold positions and burnt buildings |
 | `scenes3d.js` | Walked towns and separate battlefields |
 
 A middle drag on the game canvas belongs to the active 3D camera. Panning and zoom anchors use the inverse map turn. Switching off while the library loads leaves the view in 2D. The web export includes Three.js and its license.
@@ -182,7 +183,7 @@ None of these change anything while the view is off: `worldprint -Seed 1` W1–W
 3. **Fog of war over the 3D map.** Built (`Veil3D`): the dim of remembered land, the dark of land never seen and the soft rim. Figures out of sight are not drawn. The remembered scene (buildings as last seen) is not kept.
 4. **Labels and marks at any angle.** Built (`World3D.over`).
 5. **Fights in 3D.** Built: on the map (`World3D.fight`, `lay`) and off it (`Field3D`, round 3). A cave's rock stands up its painted face's height (round 4); selection rings stand with men on a wall (round 4).
-6. **The town scene in 3D.** Built (`Town3D`). Its buildings are models and its night is lit (round 3); a ruined building stays a picture. The 2D town has no fog of war, so neither has this.
+6. **The town scene in 3D.** Built (`Town3D`). Its buildings are models and its night is lit (round 3); burnt and unfinished lots share the world map’s models (Worksite3D). The 2D town has no fog of war, so neither has this.
 7. **Night lights.** Built: the light map and the fires' glow are part of the veil, so they light the ground, the buildings and the figures. Windows glow too. Since 2026-12-16 the lights are lamps in the scene ("Light from its sources").
 8. **Weather and sky.** Built: the clouds' shadows, smoke, snow and the climate's air (`World3D.over`), the sky's haze and fall (`WeatherArt.drawMap`), the birds, leaves and gusts. The ground's life is on `Flat3D`. Birds, leaves and smoke at their height, snow and fireflies on the screen (round 5).
 10. **Speed.** First pass built. Measured by a wall ring, headless (2026-12-13): the wall modules are left out of a frame when none is in view (`cullBy`: 122 draw calls for 207 modules nearby), and the ground's life is drawn 20 times a second, not every frame (it was 37 ms of a 60 ms frame). Still to do on a real phone: budgets for chunk planes and lot meshes, the props of nearby chunks merged, each sheet's quads not made again every frame. Round 4: the view steps itself down when frames are slow (`Pace3D`). Most of a slow frame is the sheets' uploads (the flat sheet is about 1190×964 at the scene's px, the veil two 298×241 a frame); the canvas's px is the biggest lever. Not measured on a real phone.
@@ -314,6 +315,12 @@ The owner, of a fight on the map on a phone: "The unit highlight is too big", th
   - Not changed: the gold glow under those standing fast and the hold flag (still the field's px), and a field of its own.
 - **Seen** headless on an upright phone's screen (390 by 700 at 2x) by day and by night: the path's ring and the rings under the selected lie under the men's feet; by day, in both views, the target's ring under the target and its diamond over the head.
 - **Not right yet:** by night a man's own lamp shadow darkens the marks it falls on (it is laid after the flat sheet). The icons over a group (its flag, bars, name plate) are still over the picture, as they should be. Not seen on a phone. A fight on a field of its own, a cave and the arena already had their marks on their flat sheet (`Field3D.flatOn`).
+
+### Construction and ruins
+
+`Worksite3D` uses the lot’s existing model, scale and facing. The world and walked towns with map lots share its mesh builder. A generated street plan without lot identities keeps its own buildings. The project clock advances on the world map. Each fifth of a new project changes the cut height. Existing buildings keep their roofs, yards and lights during upgrades. The scaffold goes into the same mesh and texture sheet. Its deck positions anchor the existing builder animations at both scales.
+
+Ruins use the walls of the main structures on a lot. A hash of the seed and position breaks their upper courses and places the debris. Burnt and unfinished lots emit no light. The model cache retains its original faces for the finished building and 2D art. No new saved state or movement rules.
 
 ### Gatehouses, towers and scenery (2026-12-14)
 

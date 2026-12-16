@@ -192,7 +192,8 @@ class Walls3D{
 // (a building's model as a mesh, its picture n px across with its top left at (x, y) as the 2D map draws it: lit, its windows a glow
 //  by night (glowAt) and lamps (userData.wins: windowsOf); under the veil U)
 function modelMesh(V,m,x,y,n,U,detail=Fort3D){const T=THREE,F=m&&m.px&&m.px.F,off=F&&modelOffset(m);if(!off)return null;const [ex,ey]=off,q=n/m.cell,D=PX.MODEL_CAMERA.depth,faces=F.filter(f=>!f.ghost&&f.P&&f.P.length>=3);
-  const {geo,sheet,wm,wins}=facesMesh(detail.faces(m,faces),(f,u,v)=>PX.faceTexel(m,f,u,v),([X,gs,zz],f)=>[X*q,(zz+(f.prio||0)*.002)*q,gs*q/D]);
+  const paint=detail.texel?detail.texel.bind(detail):PX.faceTexel;
+  const {geo,sheet,wm,wins}=facesMesh(detail.faces(m,faces),(f,u,v)=>paint(m,f,u,v),([X,gs,zz],f)=>[X*q,(zz+(f.prio||0)*.002)*q,gs*q/D]);
   const mat=V.veiled(new T.MeshLambertMaterial({map:V.tex(sheet),side:T.DoubleSide,emissiveMap:wm?V.tex(wm):null,emissive:wm?0xffe2b0:0,emissiveIntensity:0}),U),mesh=new T.Mesh(geo,mat);
   mesh.position.set(x+ex*q,0,y+(m.cell-(m.cell-ey)/D)*q);
   mesh.castShadow=mesh.receiveShadow=true;mesh.userData.wins=wins;return stopsLight(mesh)}
@@ -246,18 +247,22 @@ class Lots3D{
     this.market.begin();this.small.clear();
     for(const t of TOWNS){if(!t.lots||t.x<x0-400||t.x>x1+400||t.y<y0-400||t.y>y1+400)continue;
       for(const l of t.lots){const X=l.x*TILE,Y=l.y*TILE,N=l.n*TILE;if(X>x1||X+N<x0||Y>y1||Y+N<y0)continue;seen.add(l);
-        const on=l.st!=='building'&&(inSight(X+N/2,Y+N/2)||seenTile(l.x,l.y)||seenTile(l.x+l.n-1,l.y+l.n-1)),key=l.st+':'+l.k+':'+l.n+':'+(l.yaw|0);let o=this.lots.get(l);
+        const live=inSight(X+N/2,Y+N/2),on=live||seenTile(l.x,l.y)||seenTile(l.x+l.n-1,l.y+l.n-1);
+        let o=this.lots.get(l);
+        const remembered=l._memSt||l.st;
+        const stage=live?Worksite3D.stage(t,l):o?.stage??(remembered==='building'?1:remembered==='ruined'?-1:0);
+        const key=!live&&o?o.key:l.k+':'+l.type+':'+l.lv+':'+l.n+':'+(l.yaw|0)+':'+stage;
         if(o&&o.key!==key){this.drop(l);o=null}
-        if(l.k==='nook'&&l.st==='built'&&Market3D.types.has(l.type)){
+        if(l.k==='nook'&&!stage&&Market3D.types.has(l.type)){
           if(on){this.market.lot(l,X+N/2,Y+N/2,N,up3);this.small.add(l)}
           continue
         }
-        if(!o&&on&&made<WORLD3D.lots){made++;o=this.make(t,l,key);this.lots.set(l,o||{key,mesh:null})}
+        if(!o&&on&&made<WORLD3D.lots){made++;o=this.make(t,l,key,stage);this.lots.set(l,o||{key,stage,mesh:null})}
         if(o&&o.mesh){
           o.mesh.visible=on;
           if(on)o.mesh.position.y=up3(X+N/2,Y+N-1);
           if(on&&o.mesh.userData.market)this.market.yard(o.mesh);
-          if(on&&l.k==='centre'&&l.st==='built')this.market.hall(o.mesh,l.seed,.71,up3,t.T.tabs.includes('jobs'))
+          if(on&&l.k==='centre'&&(!stage||stage==='upgrade'))this.market.hall(o.mesh,l.seed,.71,up3,t.T.tabs.includes('jobs'))
         }
       }
     }
@@ -266,8 +271,16 @@ class Lots3D{
   // (is its building laid in 3D: its entry on the map's list then draws only what is not the building: World3D figures)
   has(l){const o=this.lots.get(l);return this.small.has(l)||!!(o&&o.mesh&&o.mesh.visible)}
   drop(l){const o=this.lots.get(l);if(o&&o.mesh){this.V.scene.remove(o.mesh);dropMesh(o.mesh)}this.lots.delete(l)}
-  make(t,l,key){const N=l.n*TILE,[bx,by,bn]=lotDrawBox(l,l.x*TILE,(l.y+l.n)*TILE,N);let m;try{m=lotModel(t,l,2)}catch(e){return null}
-    const mesh=Market3D.building(this.V,m,bx,by,bn);if(!mesh)return null;this.V.scene.add(mesh);return{key,mesh,m,bx,by,bn,spots:new Map()}}
+  crew(ents,cam,t,l){
+    const mesh=this.lots.get(l)?.mesh;
+    if(!mesh?.visible||!mesh.userData.deck)return false;
+    Worksite3D.crew(mesh,t,l,1,(x,y,lift,draw)=>{
+      ents.push({x,y,lift,top:true,f:()=>draw(x-cam.x,y-cam.y)})
+    });
+    return true
+  }
+  make(t,l,key,stage=Worksite3D.stage(t,l)){const N=l.n*TILE,[bx,by,bn]=lotDrawBox(l,l.x*TILE,(l.y+l.n)*TILE,N);let m;try{m=lotModel(t,l,2)}catch(e){return null}
+    const mesh=Worksite3D.building(this.V,m,bx,by,bn,undefined,stage);if(!mesh)return null;this.V.scene.add(mesh);return{key,stage,mesh,m,bx,by,bn,spots:new Map()}}
   // (where px (px, py) of its building's picture, n px wide, stands by its model: [x, y, up], the map px under it and its height
   //  over that ground; null while its building is not laid. For its flag, on its roof's top: gfx/structures.js holdingEnts)
   spot(l,px,py,n){const o=this.lots.get(l);if(!o||!o.mesh||!o.mesh.visible)return null;const key=px+','+py+','+n;let q=o.spots.get(key);

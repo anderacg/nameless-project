@@ -123,21 +123,24 @@ class Town3D{
       if(b){if(band.has(b)){band.get(b).push(q);continue}band.set(b,[q])}const k=q.mod.own?b:q.mod.R;if(!by.has(k))by.set(k,[]);by.get(k).push(q)}
     const m=new T.Matrix4();for(const list of by.values()){const d=list[0].mod,M=this.walls.mod(d.R,!!d.band,d.own);if(!M)continue;const I=stopsLight(new T.InstancedMesh(M.geo,M.mat,list.length));I.castShadow=I.receiveShadow=true;
       list.forEach((q,i)=>{const L=q.mod.band?band.get(q.mod.band):[q];m.makeScale(2,2,2);m.setPosition(q.px-q.mod.dx,Math.round(L.reduce((s,p)=>s+lift(p),0)/L.length),q.py-q.mod.dy);I.setMatrixAt(i,m);for(const p of L)this.modeled.add(p)});cullBy(I);this.parts.push(I)}
-    // (its buildings, each its model where drawScene draws its picture (sceneBld), up by its land; a burnt one stays a picture)
+    const town=townBy(S.ref);this.projects=[];
     this.doors=new Map();this.market.begin();
     const height=(x,z)=>sceneLift(S,x,z);
     this.market.fences.town(S,height);
     this.plants.begin();
     for(const p of S.flowers)this.plants.place(p,height(p.x,p.y),1.5,true);
     this.plants.end();
-    for(const b of S.blds){if(!b.pic||b.lot&&b.lot.st==='ruined')continue;
+    for(const b of S.blds){if(!b.pic)continue;
       if(b.k==='nook'&&b.lot.st==='built'&&Market3D.types.has(b.type)){
         this.market.lot(b.lot,b.px+b.n/2,b.py+b.n/2,b.n,height);this.modeled.add(b);continue
       }
-      const model=sceneBldModel(S,b),M=Market3D.building(V,model,b.px,b.py,b.n,this.U);if(!M)continue;
+      const model=sceneBldModel(S,b),stage=Worksite3D.stage(town,b.lot);
+      const M=Worksite3D.building(V,model,b.px,b.py,b.n,this.U,stage);if(!M)continue;
       M.position.y=Math.round(sceneLift(S,b.px+b.pic.width/2,(b.y+b.h)*TILE-1));M.userData.bld=true;this.parts.push(M);this.modeled.add(b);
+      if(M.userData.deck)this.projects.push({mesh:M,lot:b.lot});
+      if(stage&&stage!=='upgrade')continue;
       if(M.userData.market)this.market.yard(M);
-      if(b.hall&&!b.dark)this.market.hall(M,b.lot?.seed??S.seed,1.4,height,townBy(S.ref).T.tabs.includes('jobs'));
+      if(b.hall&&!b.dark)this.market.hall(M,b.lot?.seed??S.seed,1.4,height,town.T.tabs.includes('jobs'));
       const p=!b.dark&&Fire3D.mount(model,b.n,b.lot?.id??b.x+b.y*7);
       if(p)this.doors.set(b,{...p,x:p.x+M.position.x,y:p.y+M.position.y,z:p.z+M.position.z})
     }
@@ -203,7 +206,9 @@ class Town3D{
     this.figures(S,race,now);V.men(this.movers,this.sun,o,Z,this.cam,VW,VH,this.U);V.draw(this.scene,this.cam);ctx.clearRect(-2,-2,VW+4,VH+4);return(X,Y)=>o.P(X/Z+cam.x,Y/Z+cam.y)}
   // (each that stands drawn onto the tape about its foot, as high as drawScene draws it, and stood there)
   figures(S,race,now){const t=this.tape,was=ctx,K=WORLD3D.reach,T0=townBy(S.ref);this.liftF=(x,y)=>sceneLift(S,x,y);DRESS.clim=dressClimAt(T0.x,T0.y);
-    try{for(const o of sceneEnts(S,q=>!this.modeled.has(q)&&!Portal3D.overlay(q))){if(o.bld&&this.modeled.has(o.bld)||this.modeled.has(o))continue;const f=this.foot(S,o);t.begin(f.ox??f.x,f.dy===undefined?f.y-f.L:f.dy);ctx=t.ctx;try{sceneEnt(S,o,race,now)}catch(e){}finally{ctx=was}
+    const list=sceneEnts(S,q=>!this.modeled.has(q)&&!Portal3D.overlay(q));
+    for(const {mesh,lot} of this.projects)Worksite3D.crew(mesh,T0,lot,2,(x,y,L,draw)=>list.push({x,y,L,worker:draw}));
+    try{for(const o of list){if(o.bld&&this.modeled.has(o.bld)||this.modeled.has(o))continue;const f=o.worker?o:this.foot(S,o);t.begin(f.ox??f.x,f.dy===undefined?f.y-f.L:f.dy);ctx=t.ctx;try{if(o.worker)o.worker(f.x,f.y-f.L);else sceneEnt(S,o,race,now)}catch(e){}finally{ctx=was}
       const b=t.box;if(!b||!t.ops.length)continue;b[0]=Math.max(b[0],-K);b[1]=Math.max(b[1],-K);b[2]=Math.min(b[2],K);b[3]=Math.min(b[3],K);if(b[2]<=b[0]||b[3]<=b[1])continue;
       const cast=!(o.bld||o.prop);(cast?this.movers:this.still).add({x:f.x,y:f.y,lift:f.L,tilt:cast?groundTilt(this.liftF,f.x,f.y,f.L):null,box:b,ops:t.ops,marks:t.marks,fade:t.fade,sig:f.x+','+f.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')})}}
     finally{ctx=was;DRESS.clim=null}

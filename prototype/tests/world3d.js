@@ -494,6 +494,31 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    ok(Math.abs(back[0]-130)<1e-6&&Math.abs(back[1]-60)<1e-6,'the ground under a point of the screen found again ('+back.map(v=>v.toFixed(2))+')');
    V.yaw=0;V.pitch=K.pitch;V.aim(C,1000,800,(x,y)=>y,1,200,100);
    ok([[1000,0,800],[1030,0,790],[960,25,840],[1000,12,800]].every(([X,h,Y])=>{const q=sc(X,h,Y);return Math.abs(q[0]-(100+X-1000))<1e-6&&Math.abs(q[1]-(50+Y-800-h))<1e-6}),'north at the own pitch: a point (x, up, z) where the 2D map draws it, (x, z - up)');
+   {const site=t.Worksite3D,view={scene:new T3.Scene(),tex:im=>new T3.CanvasTexture(im),veiled:m=>m};
+    const l={id:11,k:'house',n:2,seed:31,st:'building'},town={work:{k:'house',lot:11,start:t.G.day,done:t.G.day+1},races:['human']};
+    const now=t.G.day+t.Clock.frac;
+    const stages=[0,.24,.41,.66,.95,1].map(p=>{
+      town.work.start=now-p;town.work.done=now+1-p;return site.stage(town,l)
+    });
+    ok(stages.join()==='1,2,3,4,5,5'&&site.stage(town,{...l,id:12,st:'built'})===0,'only the ordered house rises in five stages and stays unfinished until the project ends');
+    ok(site.stage(town,{...l,st:'ruined'})===-1&&site.stage({work:{k:'wall'}},{k:'centre',st:'built'})==='upgrade','a burnt house stays ruined and a wall upgrade keeps the hall standing');
+    const m=t.PX.buildingModel({type:'cottage',culture:'vale',people:'human',seed:l.seed,detail:2,yaw:2});
+    const before=JSON.stringify(m.px.F.map(f=>f.P)),make=(stage,n=32)=>site.building(view,m,0,0,n,undefined,stage);
+    const start=make(1),mid=make(3),finish=make(5),done=make(0),ruin=make(-1),street=make(-1,64);
+    const height=o=>{o.geometry.computeBoundingBox();return o.geometry.boundingBox.max.y};
+    ok(height(start)<height(mid)&&height(mid)<height(finish)&&[start,mid,finish].every(o=>o.userData.deck&&o.castShadow)&&!done.userData.deck,'foundations, walls and roof rise together with the scaffold, which comes down on completion');
+    ok([start,mid,finish,ruin].every(o=>!o.userData.wins.length&&!o.material.emissiveMap)&&done.userData.wins.length,'the intact cottage alone has lit windows');
+    const positions=o=>o.geometry.attributes.position.array;
+    ok(height(ruin)<height(done)*.65&&!ruin.userData.deck&&positions(ruin).every((v,i)=>Number.isFinite(v)&&v*2===positions(street)[i]),'the same seeded ruins stand at twice the scale in a walked town');
+    ok(before===JSON.stringify(m.px.F.map(f=>f.P)),'the cached building plan is unchanged after damage and construction');
+    const lots=new t.Lots3D(view),crew=[];lots.lots.set(l,{mesh:mid});mid.position.y=7;
+    const deck=mid.userData.deck;
+    ok(lots.crew(crew,{x:0,y:0},town,l)&&crew.length===2&&crew[0].lift===7+deck.high&&crew[0].y===mid.position.z+deck.front&&crew[1].lift===7,'the builder stands on the raised deck and the carrier stays on the ground');
+    const farm=t.PX.clusterModel({kind:'farmstead',culture:'vale',people:'human',seed:31,detail:2});
+    const upgrade=site.building(view,farm,0,0,64,undefined,'upgrade');
+    ok(upgrade.userData.deck&&upgrade.userData.rails?.length&&upgrade.userData.wins.length,'an estate under improvement keeps its yard, fences and window lights');
+    for(const o of [start,mid,finish,done,ruin,street,upgrade])t.dropMesh(o)
+   }
    {const view={scene:new T3.Scene(),veilU:{},veiled:m=>m,tex:()=>null},batch=new t.Market3D(view);
     batch.begin();
     for(const kind of ['woodpile','stump','haystack','stook'])batch.place(kind,7,0,8,8);
