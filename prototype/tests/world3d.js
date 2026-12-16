@@ -602,6 +602,10 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     ok(al(18)===255&&Math.abs(al(1)-255*S.men.mark)<3,'a mark over a man left '+S.men.mark+' solid on the sheet (alpha '+al(1)+' against '+al(18)+'): drawn whole, laying no shadow');
     const n0=sheet.cap+1;for(let i=0;i<n0;i++)sheet.add({x:i,y:15,box:[-2,-3,4,1],ops:[],sig:'q'+i});sheet.end();
     ok(sheet.cast===c&&c.geometry.attributes.position===m.geometry.attributes.position&&c.geometry.drawRange.count===n0*6,'grown, the shadows on the new corners with the cards ('+n0+')');
+    // (a small picture lays none: the owner, 2026-12-16, "No need a shadow on small creatures like butter fly. Shadow is flickering")
+    {const sm=S.men.small*K.fine/sheet.K,fly=h=>({x:9,y:15,box:[-1,-h-2,2,-h],ops:[],sig:'fly'+h}),hare=()=>({x:5,y:15,box:[-sm/2+.5,-sm+2,sm/2-.5,0],ops:[],sig:'hare'}),wolf=()=>({x:7,y:15,box:[-sm/2,-sm+2,sm/2,0],ops:[],sig:'wolf'});
+     const cnt=l=>{l.forEach(q=>sheet.add(q));sheet.end();return c.geometry.drawRange.count/6};const lo=cnt([man,fly(1.5)]),hi=cnt([man,fly(4.5)]),both=cnt([hare(),man,wolf()]);
+     ok(lo===1&&hi===1&&both===2&&m.geometry.drawRange.count===18,'a picture under '+S.men.small+' px a side lays no shadow: a butterfly low or high over its foot none ('+(lo-1)+', '+(hi-1)+'), of a hare, a man and a wolf the two big ones ('+both+')')}
     const on=S.men.on;try{S.men.on=false;sheet.add(man);sheet.end();ok(m.visible&&!c.visible,'switched off (shade.men.on), the cards alone')}finally{S.men.on=on}
     // (the ground under a man's foot, for his shadow: the sheet's tilt, a corner each; groundTilt)
     {const M=S.men,[d,most,edge]=M.lean,flat=t.groundTilt(()=>4,50,50,4),hill=t.groundTilt((x,y)=>x*.25-y*.5,50,50,-12.5),steep=t.groundTilt((x,y)=>x*(most+.2)*.5,50,50,25*(most+.2)),
