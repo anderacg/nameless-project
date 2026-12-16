@@ -78,7 +78,7 @@ class Steps3D{
   static at(F,x,y){const L=F&&F.by.get(Math.floor(y/TILE)*F.W+Math.floor(x/TILE));if(!L)return -Infinity;let v=-Infinity;
     for(const f of L){const al=((f.ax?y:x)-f.a0)*f.sg,ac=f.ax?x:y;if(al>=0&&al<=f.run&&ac>=f.c0&&ac<=f.c1)v=Math.max(v,f.h[Math.min(f.n-1,Math.floor(al*f.n/f.run))])}return v}
   // (the street's own colour under the flights: the mean of the px the 2D paints at their feet, [r, g, b]; null with none)
-  static paving(S,F){const c=sceneCv(S),g=c.getContext('2d'),top=S.cvTop||0,m=[0,0,0];let n=0;
+  static paving(S,F){const c=sceneCv(S,true),g=c.getContext('2d'),top=S.cvTop||0,m=[0,0,0];let n=0;
     for(const f of F.list){const al=f.a0-f.sg*3,ac=(f.c0+f.c1)/2,x=Math.round(f.ax?ac:al),y=Math.round(f.ax?al:ac),r=y+top-Math.round(sceneLift(S,x,y));if(x<2||r<2||x>c.width-3||r>c.height-3)continue;
       const d=g.getImageData(x-2,r-2,4,4).data;for(let i=0;i<d.length;i+=4){m[0]+=d[i];m[1]+=d[i+1];m[2]+=d[i+2];n++}}
     return n?m.map(v=>v/n):null}
@@ -113,7 +113,7 @@ class Town3D{
   // (the town made: its ground, each point as high as its land and its picture where drawScene paints it (up by that lift); its pieces
   //  with a model, a mesh a module and an instance a piece, at a picture px a scene px (twice the map's: a scale of two))
   make(S){const T=THREE,V=this.V;for(const m of this.parts){this.scene.remove(m);if(m.isInstancedMesh)m.dispose();if(m.userData.bld)dropMesh(m);else if(m.userData.own)m.geometry.dispose()}this.parts=[];this.modeled.clear();this.S=S;this.dk=-1;
-    const c=this.cv=sceneCv(S),top=S.cvTop||0,W=S.W*TILE,H=S.H*TILE,st=2*WORLD3D.step,nx=Math.ceil(W/st),ny=Math.ceil(H/st),pos=new Float32Array((nx+1)*(ny+1)*3),uv=new Float32Array((nx+1)*(ny+1)*2),idx=[];
+    const c=this.cv=sceneCv(S,true),top=S.cvTop||0,W=S.W*TILE,H=S.H*TILE,st=2*WORLD3D.step,nx=Math.ceil(W/st),ny=Math.ceil(H/st),pos=new Float32Array((nx+1)*(ny+1)*3),uv=new Float32Array((nx+1)*(ny+1)*2),idx=[];
     for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const x=Math.min(W,i*st),y=Math.min(H,j*st),L=sceneLift(S,x,y),k=j*(nx+1)+i;pos.set([x,L,y],k*3);uv.set([x/c.width,1-(y-L+top)/c.height],k*2)}
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+nx+1;idx.push(a,b,a+1,a+1,b,b+1)}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
@@ -126,6 +126,7 @@ class Town3D{
     // (its buildings, each its model where drawScene draws its picture (sceneBld), up by its land; a burnt one stays a picture)
     this.doors=new Map();this.market.begin();
     const height=(x,z)=>sceneLift(S,x,z);
+    this.market.fences.town(S,height);
     for(const b of S.blds){if(!b.pic||b.lot&&b.lot.st==='ruined')continue;
       if(b.k==='nook'&&b.lot.st==='built'&&Market3D.types.has(b.type)){
         this.market.lot(b.lot,b.px+b.n/2,b.py+b.n/2,b.n,height);this.modeled.add(b);continue
@@ -193,7 +194,7 @@ class Town3D{
   // (its gateways, for what stops a lamp (View3D stops): each gate's tiles at their ground's height)
   holes(){const S=this.S,T=TILE,D=S&&S.lay&&S.lay.def;return(S&&S.gates||[]).map(g=>{const L=sceneLift(S,(g.x+g.w/2)*T,(g.y+g.h/2)*T),q=D&&D.at?gateTops(D,g,T/16):null;return q?[g.x*T,g.y*T,g.w*T,g.h*T,L,L+q[0],L+q[1]]:[g.x*T,g.y*T,g.w*T,g.h*T,L]})}
   // (a frame of the town: where a point of the screen as drawScene draws it is in 3D, for what it draws over it (World3D lay))
-  frame(S,cam,race,now){if(S!==this.S||sceneCv(S)!==this.cv)this.make(S);const V=this.V,Z=SCENE_ZOOM,vw=VW/Z,vh=VH/Z;V.fit();
+  frame(S,cam,race,now){if(S!==this.S||sceneCv(S,true)!==this.cv)this.make(S);const V=this.V,Z=SCENE_ZOOM,vw=VW/Z,vh=VH/Z;V.fit();
     const dep=(x,y)=>{let d=y;for(let k=0;k<4;k++)d=y+sceneLift(S,x,d);return d},o=V.aim(this.cam,cam.x+vw/2,cam.y+vh/2,dep,Z);this.lit(S,dep,o);V.sunAt(this.sun,o,Z,VW,VH,this.U);this.veil(S);
     this.figures(S,race,now);V.men(this.movers,this.sun,o,Z,this.cam,VW,VH,this.U);V.draw(this.scene,this.cam);ctx.clearRect(-2,-2,VW+4,VH+4);return(X,Y)=>o.P(X/Z+cam.x,Y/Z+cam.y)}
   // (each that stands drawn onto the tape about its foot, as high as drawScene draws it, and stood there)

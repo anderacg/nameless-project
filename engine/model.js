@@ -523,6 +523,13 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
   // the building the size it is without it; a group running out of the cell dropped whole. Its key with a cluster's building prefix)
   const freeKey=p=>{const m=/^([qm]\d+)\./.exec(p.name||'');return(m?m[1]:'')+'|'+p.free};
 
+  // Both renderers leave the same gaps for gates.
+  PX.fenceRuns=(p,i)=>{
+    const a=p.pts[i],b=p.pts[i+1];
+    const along=a[1]===b[1],lo=Math.min(along?a[0]:a[1],along?b[0]:b[1]),hi=Math.max(along?a[0]:a[1],along?b[0]:b[1]),gaps=(p.gates||[]).filter(g=>g[2]===i);
+    let runs=[[lo,hi]];for(const [g0,g1] of gaps)runs=runs.flatMap(([r0,r1])=>[[r0,Math.min(r1,g0)],[Math.max(r0,g1),r1]]).filter(([r0,r1])=>r1>r0);
+    return runs
+  };
   /* the model's faces at a scale of the fit */
   function build(spec,sc){const yaw=((spec.yaw|0)%8+8)%8,G=grid(yaw,sc),F=[],boxes={},parts=expand(spec.parts),base=[],beds=[],rect=(B)=>[G.W(B.U0,B.V0,0),G.W(B.U1,B.V0,0),G.W(B.U1,B.V1,0),G.W(B.U0,B.V1,0)];
     for(const p of parts){const n0=F.length;
@@ -532,8 +539,7 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
       else if(p.k==='tower'){tower(F,G,p);if(!G.Z(p.z[0])){const c=G.W(G.U(p.c[0]),G.V(p.c[1]),0),r=(p.r||p.w/2)*Math.min(G.sc.u,G.sc.v)*(G.d&&!p.round?R2:1);base.push(Array.from({length:12},(_,i)=>[c[0]+Math.cos(i*Math.PI/6)*r,c[1]+Math.sin(i*Math.PI/6)*r*G.K,0]))}}
       // a fence: posts every few steps and a rail between them, here and there a rail missing, a gap for a gate; a bed: a low box of
       // soil, its crop in rows (or water: a mill's race); both low and flat, unoutlined
-      else if(p.k==='fence'){const z1=p.h||2;p.pts.forEach((a,i)=>{const b=p.pts[i+1];if(!b)return;const along=a[1]===b[1],lo=Math.min(along?a[0]:a[1],along?b[0]:b[1]),hi=Math.max(along?a[0]:a[1],along?b[0]:b[1]),gaps=(p.gates||[]).filter(g=>g[2]===i);
-        let runs=[[lo,hi]];for(const [g0,g1] of gaps)runs=runs.flatMap(([r0,r1])=>[[r0,Math.min(r1,g0)],[Math.max(r0,g1),r1]]).filter(([r0,r1])=>r1>r0);
+      else if(p.k==='fence'){const z1=p.h||2;p.pts.forEach((a,i)=>{const b=p.pts[i+1];if(!b)return;const along=a[1]===b[1],runs=PX.fenceRuns(p,i);
         const at=(r0,r1,z0,z1)=>{const B=along?{U0:G.U(r0),U1:G.U(r1),V0:G.V(a[1]),V1:G.V(a[1])+1}:{U0:G.U(a[0]),U1:G.U(a[0])+1,V0:G.V(r0),V1:G.V(r1)};if(B.U1<=B.U0)B.U1=B.U0+1;if(B.V1<=B.V0)B.V1=B.V0+1;
           box(F,G,{name:(p.name||'fence')+'.'+i,wall:p.mat||'plank',top:true,flat:true,thin:true},Object.assign(B,{Z0:z0,Z1:z1}))};
         for(const [r0,r1] of runs){const zt=G.Z(z1)||1;for(let k=r0;k<r1;k+=3)at(k,k+1,0,zt);if(zt>1)for(let k=r0;k<r1;k+=3)if(H(k,i,(spec.seed|0)+p.pts.length)>.12)at(k,Math.min(r1,k+3),zt-1,zt);else at(k,k+1,0,zt)}})}

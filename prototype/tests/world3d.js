@@ -484,6 +484,24 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    ok(Math.abs(back[0]-130)<1e-6&&Math.abs(back[1]-60)<1e-6,'the ground under a point of the screen found again ('+back.map(v=>v.toFixed(2))+')');
    V.yaw=0;V.pitch=K.pitch;V.aim(C,1000,800,(x,y)=>y,1,200,100);
    ok([[1000,0,800],[1030,0,790],[960,25,840],[1000,12,800]].every(([X,h,Y])=>{const q=sc(X,h,Y);return Math.abs(q[0]-(100+X-1000))<1e-6&&Math.abs(q[1]-(50+Y-800-h))<1e-6}),'north at the own pitch: a point (x, up, z) where the 2D map draws it, (x, z - up)');
+   {const view={scene:new T3.Scene(),veilU:{},veiled:m=>m,tex:()=>null},batch=new t.Market3D(view);
+    batch.begin();
+    for(const kind of ['woodpile','stump','haystack','stook'])batch.place(kind,7,0,8,8);
+    batch.end();
+    ok(batch.groups.size===4&&[...batch.groups.values()].every(g=>g.mesh.count===1&&Number.isFinite(g.mesh.boundingSphere.radius)&&g.mesh.castShadow),
+      'rural props are bounded, shadow-casting instances');
+    const f=batch.fences,lift=(x,z)=>x*.25;
+    batch.begin();f.run(0,0,8,0,1,lift);f.run(8,0,8,8,1,lift);batch.end();
+    const posts=batch.groups.get('post:0'),rails=batch.groups.get('rail:0'),a=rails.mesh.instanceMatrix.array;
+    ok(posts.n===3&&rails.n===4&&a[0]===8&&a[1]===2&&a[34]===8,'a fence follows the slope and shares its corner post');
+    const inn=t.PX.buildingModel({type:'tavern',culture:'vale',people:'human',detail:2,yaw:2,seed:1});
+    const mesh=t.Market3D.building(view,inn,0,0,64),runs=mesh.userData.rails;
+    ok(runs.length===3&&runs[0][0]===runs[0][2]&&runs[0][3]<runs[1][1],'the rotated tavern yard keeps a gap at the entrance');
+    const pic=t.dressPic({kind:'garden',w:1,h:1,dry:true},()=>.5,0);
+    ok(pic.fence?.length===4&&t.PX.worldCropThingFine('stook',1).bundle==='stook'&&t.PX.worldCropThingFine('haystack',0).bundle==='haystack',
+      'garden and field pictures supply the fence bounds and straw models');
+    batch.begin();batch.end();
+    ok(!posts.mesh.visible&&!rails.mesh.visible,'fence batches clear with the yard')}
    {const view={scene:new T3.Scene(),veilU:{},veiled:m=>m},market=new t.Market3D(view);
     market.begin();
     const lot={type:'stall',seed:1,yaw:2};
@@ -819,8 +837,11 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     ok(tiles(nature(1,'desert')).has(2)&&tiles(nature(1,'frost')).has(4)&&tiles(nature(17,'frost',5)).has(12),'sandstone, snowcaps and snow on bark follow the climate');
     ok(rocks.concat(logs).every(b=>b.pos.every(Number.isFinite)&&b.uv.length*3===b.pos.length*2&&b.uv.every(q=>q>0&&q<1)&&b.idx.length<=240),'solid scenery stays inside its texture sheet and within 80 triangles per prop');
     const fcv=t.mkc(32,32,g=>{g.fillStyle='#ff0000';g.fillRect(0,0,32,32)}),logGround=t.mkc(4,4,g=>{g.fillStyle='#00ff00';g.fillRect(0,0,4,4)});
-    const p={kind:'log',bake:[2,2],s:logGround},rec={fcv,fr:2,logGround,props:[p]},L=t.Ground3D.laid(rec,null,0,0,16,16);
+    const p={kind:'log',bake:[2,2],s:logGround},stump={kind:'stump',bake:[2,9],s:logGround};
+    const patches=t.mkc(4,8,g=>{g.drawImage(logGround,0,0);g.fillStyle='#008800';g.fillRect(0,4,4,4)});
+    const rec={fcv,fr:2,logGround:patches,props:[p,stump]},L=t.Ground3D.laid(rec,null,0,0,16,16);
     const green=(cv,y)=>cv.getContext('2d').getImageData(3,y,1,1).data[1];
+    ok(green(L.pic,2*L.N+10)===136&&!green(fcv,10),'stump and log patches restore in paint order only in 3D');
     ok(green(L.pic,2*L.N+3)===255&&!green(fcv,3)&&!t.Ground3D.solid({},p),'3D restores the ground under a log, keeping 2D and older chunks intact')
    }
    // The round elven hall has a level rim at every turn. Its anchor stays on the same map point, and its foot's corners on the

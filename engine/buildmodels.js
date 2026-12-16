@@ -513,7 +513,15 @@
   function cached(k,spec,make){const id=key(k,spec);let m=CACHE.get(id);if(!m){m=make();CACHE.set(id,m)}const a=SNOW(spec);
     return a?Object.assign({},m,{snow:PX.modelSeason(m,'snow',a)}):Object.assign({},m,{snow:null})}
   const FACING=['front','left','back','right'];
+  function yardParts(m,s){
+    if(!(s.detail>1))return;
+    const parts=s.parts.filter(p=>p.name&&!p.stand&&!p.free&&(
+      p.k==='fence'&&(!p.mat||p.mat==='plank'||p.mat==='timber')||
+      p.k==='prop'&&['woodpile','stump','hay'].includes(p.type)));
+    if(parts.length){m.yardParts=parts;m.detail=s.detail}
+  }
   PX.buildingModel=spec=>cached('b',spec,()=>{const s=fine(PX.buildingModelSpec(Object.assign({},spec,{snow:0})),spec),m=PX.model(s);
+    yardParts(m,s);
     return Object.assign(m,{type:spec.type,people:peopleOf(spec),culture:cultureOf(spec),facing:FACING[s.yaw/2],gateX:FRONT.includes(spec.type)?m.cell/2:null})});
   PX.objectModel=spec=>PX.buildingModel(Object.assign({},spec,{type:spec.type||spec.kind}));
 
@@ -625,6 +633,7 @@
   PX.clusterModel=spec=>cached('c',spec,()=>{
     // Keep the small pieces' placement for 3D outside the model fit cache key.
     const {placements,...s}=fine(PX.clusterModelSpec(Object.assign({},spec,{snow:0})),spec),m=PX.model(s);
+    yardParts(m,s);
     if(placements){m.placements=placements;m.detail=s.detail}
     return Object.assign(m,{kind:spec.kind,people:peopleOf(spec),culture:cultureOf(spec),facing:FACING[s.yaw/2]})});
 

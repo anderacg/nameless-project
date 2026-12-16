@@ -3,8 +3,8 @@
 // sceneCv(S) paints the ground, streets, walls, water, buildings and decorations into one canvas (kept on S); drawScene
 // draws its view around you at SCENE_ZOOM, the people sorted by depth, a mark over everyone who keeps a shop, the name of
 // whoever is near and how to talk to them, and the night with lit windows.
-function sceneCv(S){
-  const ready=Object.values(SCENE_ROLES).every(r=>uiIconReady(r.icon));if(S.cv&&S.iconArt===ready&&S.wallModels===DefenceArt.models)return S.cv;S.iconArt=ready;S.wallModels=DefenceArt.models;const W=S.W,H=S.H,T=TILE,L=S.lay,AR=SETTLE_ART,G0=SCENE_GROUND[S.clim]||SCENE_GROUND.grass;S.lights=[];S.props=[];S.sentries=[];
+function sceneCv(S,solid=false){
+  const ready=Object.values(SCENE_ROLES).every(r=>uiIconReady(r.icon));if(S.cv&&S.solidFences===solid&&S.iconArt===ready&&S.wallModels===DefenceArt.models)return S.cv;S.solidFences=solid;S.iconArt=ready;S.wallModels=DefenceArt.models;const W=S.W,H=S.H,T=TILE,L=S.lay,AR=SETTLE_ART,G0=SCENE_GROUND[S.clim]||SCENE_GROUND.grass;S.lights=[];S.props=[];S.sentries=[];
   const flat=mkc(W*T,H*T,g=>{
     const r=(c,x,y,w,h)=>rect(g,c,x,y,w||1,h||1),n=(x,y,k)=>hs(x,y,S.seed*31+k),stand=(img,px,py,feet,model,deco)=>S.props.push({prop:true,img,px,py,y:feet,model,deco});
     sceneGround(g,S);
@@ -21,7 +21,7 @@ function sceneCv(S){
       for(const q of L.towers){const p=L.def.at(q.x,q.y),row=L.def.row(p),w=L.def.wallRow(p);if(q.gate)S.lights.push({x:q.x*T+8,y:q.y*T-w.z,r:14});if(row.lamp)S.lights.push({x:q.x*T+8,y:q.y*T+8-w.z-w.over-(row.up||0),r:22,col:row.lamp})}
       // (its wards' own walls (scene/maplayout.js WardLayout), as the map draws them: their gates open, no scar their own)
       for(const I of L.lines||[]){const B=DefenceArt.of({...S,lay:I,shut:false},null);if(B.shadow){g.save();g.globalAlpha=PX.MODEL_SHADE;g.drawImage(B.shadow.img,B.shadow.x,B.shadow.y);g.restore()}S.props.push(...B.pieces.filter(q=>!q.room));if(B.sentries)S.sentries=(S.sentries||[]).concat(B.sentries)}}
-    else for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!RG[y*W+x])continue;const px=x*T,py=y*T;
+    else if(!solid)for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!RG[y*W+x])continue;const px=x*T,py=y*T;
       if(ring(x+1,y)){r('#8a6a3a',px+8,py+6,T,1);r('#6a4a2a',px+8,py+7,T,1);r('#8a6a3a',px+8,py+10,T,1);r('#6a4a2a',px+8,py+11,T,1)}
       if(ring(x,y+1)){r('#8a6a3a',px+7,py+8,1,T);r('#6a4a2a',px+8,py+8,1,T)}
       r('rgba(10,14,24,.25)',px+8,py+13,4,2);r('#7a5a32',px+7,py+3,2,11);r('#4a3420',px+9,py+3,1,11);r('#9a7a4a',px+7,py+2,3,1)}
@@ -41,6 +41,7 @@ function sceneCv(S){
       }
       // (a field: tilled rows, its crop by its draw (fl: flowers), a fence of posts and rails round it)
       if(d.k==='field'){const c=(d.fl?[['#3c7838','#e8566a'],['#3c7838','#f6c45a'],['#3c7838','#c6aaf2']]:[['#b89a4a','#d8c060'],['#6a8a3a','#8aa84a'],['#8a6a3a','#a8884a']])[d.v%3],w=d.w*T,h=d.h*T;r('#6a5234',px,py,w,h);for(let j=2;j<h-2;j+=4){r(c[0],px+2,py+j,w-4,2);for(let i=3;i<w-3;i+=5)r(c[1],px+i,py+j,2,1)}
+        if(solid)continue;
         for(const yy of [py,py+h-2]){r('#8a6a3a',px,yy,w,1);r('#5a3a20',px,yy+1,w,1)}for(const xx of [px,px+w-1])r('#6a4a2a',xx,py,1,h);for(let i=0;i<=w;i+=8)for(const yy of [py-2,py+h-4]){r('#7a5a32',Math.min(px+i,px+w-2),yy,2,5);r('#9a7a4a',Math.min(px+i,px+w-2),yy,1,1)}}
       // (a tree: the battlefield's own of the climate's species (engine/ground.js PX.battleTree), standing; its shadow to the lower right)
       if(d.k==='tree'||d.k==='wood'){const clim=PX.GROUND_PAL[S.clim]?S.clim:'grass',P=PX.GROUND_PAL[clim],sp=P.species.length?P.species[d.v%P.species.length][0]:'palm',[tw,sw]=AR.tree;
@@ -805,7 +806,7 @@ function sceneNight(S,dk,x,y,w,h){if(!(dk>0))return;ctx.fillStyle='rgba(10,14,50
   for(const l of S.lights){const c=l.col||'255,190,90',gr=ctx.createRadialGradient(l.x,l.y,0,l.x,l.y,l.r);gr.addColorStop(0,'rgba('+c+','+(dk*.5).toFixed(3)+')');gr.addColorStop(1,'rgba('+c+',0)');ctx.fillStyle=gr;ctx.fillRect(l.x-l.r,l.y-l.r,l.r*2,l.r*2)}
   ctx.globalCompositeOperation='source-over'}
 function drawScene(){
-  const S=G.scene;if(!S)return;const Z=SCENE_ZOOM,c=sceneCv(S),cam=sceneCam(S),p=S.p,now=performance.now(),T0=townBy(S.ref),race=T0.races[0];
+  const S=G.scene;if(!S)return;const Z=SCENE_ZOOM,c=sceneCv(S,typeof World3D!=='undefined'&&World3D.live()&&!World3D.townOff),cam=sceneCam(S),p=S.p,now=performance.now(),T0=townBy(S.ref),race=T0.races[0];
   // who is near, and how to talk to them
   const n=!G.modal&&sceneNear(S);
   const nameOf=o=>o.role?SCENE_ROLES[o.role].n:o.lord?lordName(W.lords.find(x=>x.id===o.lord)):'';
@@ -813,7 +814,7 @@ function drawScene(){
   const t3=typeof World3D!=='undefined'&&World3D.town(S,cam,race,now),g3=t3?World3D.lay(t3):null;try{
   if(!t3){ctx.fillStyle='#0b0d14';ctx.fillRect(0,0,VW,VH)}
   ctx.save();ctx.imageSmoothingEnabled=false;ctx.scale(Z,Z);ctx.translate(-cam.x,-cam.y);
-  if(!t3){ctx.drawImage(c,0,-(S.cvTop||0));
+  if(!t3){ctx.drawImage(S.solidFences?sceneCv(S):c,0,-(S.cvTop||0));
     for(const l of S.lights)if(l.post!=null){
       const px=l.x-8,py=l.y-2,r=(col,x,y,w,h)=>rect(ctx,col,x,y,w,h);
       r('rgba(10,14,24,.25)',px+6,py+14,5,2);r('#3a3a40',px+7,py+3,2,12);r('#e8c060',px+6,py+1,4,3);

@@ -207,9 +207,8 @@ class Atlas3D{
 }
 
 /* What stands in the estates' fields and the dressing by the houses, stood up (structures.js drawLotGround, LOT_STAND): each crop's
-   plants row by row, a card for each stretch of a row on the row's foot, leaning as the wind leans them (CropWind); what stands in a
-   field (stooks, haystacks, fruit trees, palms) a card each on its foot; a dressing's standing part (a garden's rows, its fence or
-   hedge, barrels, a bench) in bands across it, each on its own bottom row. Flat on the sheet they lay like rugs, turned or tilted (the
+   plants row by row, a card for each stretch of a row on the row's foot, leaning as the wind leans them (CropWind); the loose props and trees in solid batches;
+   a dressing's standing part (garden rows, a hedge, a bench) in bands across it, each on its own bottom row. Flat on the sheet they lay like rugs, turned or tilted (the
    owner, 2026-12-14) */
 class Stand3D extends Cards3D{
   constructor(V){const A=new Atlas3D(WORLD3D.stand.atlas);super(V,V.tex(A.cv));this.at=A;this.trees=new Trees3D(V);this.market=new Market3D(V)}
@@ -227,8 +226,13 @@ class Stand3D extends Cards3D{
       //  stands on its own foot under it)
       const R=P.row,off=(((p.variant|0)%4+4)%4>>1)*3,x0=X+p.tx*TILE-s.x,y0=Y+p.ty*TILE-s.y;
       for(let b=-1;b*R+off<N;b++){const F=b*R+off+R-1,ya=Math.max(0,F-R+1),yb=Math.min(N-1,F);if(ya>yb)continue;for(let x=0;x<N;x+=W)this.part(r,x,ya,Math.min(W,N-x),yb-ya+1,x+W/2,F+1,x0,y0,f)}}
-    if(s.up)this.banded(s.up,X,Y,s.width/z);
+    if(s.pens)for(const edge of s.pens)this.market.fences.run(...edge,.8,up3);
     for(const t of s.things||[]){const S=t.S,n=S.width;
+      if(S.bundle){
+        const x=s.x+t.x/z,y=s.y+(t.y+1)/z,seed=Math.floor(hs(x*z,y*z,32)*65536);
+        this.market.place(S.bundle,x,up3(x,y),y,seed,1.32/z,seed%8);
+        continue
+      }
       if(S.tree){
         const x=X+t.x/z,y=Y+(t.y+1)/z,d=depAt(x,y);
         this.trees.add(S.tree,x,d,d-y,(n-2)/z);

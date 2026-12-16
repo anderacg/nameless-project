@@ -1,12 +1,10 @@
 'use strict';
 
 // Local +Z faces the street. One small market lot is 16 units wide.
-class MarketModel3D extends PropBatch3D{
+class TimberModel3D extends PropBatch3D{
   static wood=[[0x6a3927,0x975531,0xc17e46,0xe2ab65],[0x56372c,0x85523a,0xb17b52,0xd9ab7c],[0x4a3430,0x744632,0x9a6040,0xc89159]];
-  static cloth=[0xb43834,0x326693,0x397763,0xc57c25];
-  static fruit=[0xd6472f,0x95b035,0xffb634,0x884568];
   constructor(v){
-    super();this.v=v;this.wood=MarketModel3D.wood[v%3];this.iron=0x403a3d
+    super();this.v=v;this.wood=TimberModel3D.wood[v%3];this.iron=0x403a3d
   }
   box(x,y,z,w,h,d,c){
     const ring=b=>[[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,j])=>[x+i*w/2,b,z+j*d/2]);
@@ -29,6 +27,11 @@ class MarketModel3D extends PropBatch3D{
     }
     this.face(colors[0],a)
   }
+}
+
+class MarketModel3D extends TimberModel3D{
+  static cloth=[0xb43834,0x326693,0x397763,0xc57c25];
+  static fruit=[0xd6472f,0x95b035,0xffb634,0x884568];
   barrel(){
     const [dark,oak,gold]=this.wood;
     this.lathe(0,0,0,[[0,1.85],[2.8,2.21],[5.6,1.85]],[oak,gold,oak,oak,gold,dark,gold,oak,gold,oak]);
@@ -140,9 +143,11 @@ class MarketModel3D extends PropBatch3D{
 }
 
 class Market3D extends PropInstances3D{
-  static types=new Set(['stall','cart','crates','barrels','signpost']);
+  static types=new Set(['stall','cart','crates','barrels','signpost','haystack','woodpile']);
+  constructor(...args){super(...args);this.fences=new Fences3D(this)}
+  begin(){super.begin();this.fences.begin()}
   build(key){
-    const [name,v]=key.split(':'),model=new MarketModel3D(+v);
+    const [name,v]=key.split(':'),model=CountryModel3D.types.has(name)?new CountryModel3D(+v):new MarketModel3D(+v);
     model[name]();
     return {geo:model.geometry(),mat:this.solid}
   }
@@ -167,26 +172,35 @@ class Market3D extends PropInstances3D{
   }
   // Keep the plan's outer bounds for signs and braziers, even when the yard pieces draw separately.
   static building(V,m,x,z,n,U){
-    const pieces=m?.placements?.filter(p=>this.types.has(p.type));
-    if(!pieces?.length)return modelMesh(V,m,x,z,n,U);
+    const pieces=m?.placements?.filter(p=>this.types.has(p.type))||[];
+    if(!pieces.length&&!m?.yardParts)return modelMesh(V,m,x,z,n,U);
     const ids=new Set(pieces.map(p=>p.id)),q=n/m.cell,bounds=new THREE.Box3(),v=new THREE.Vector3();
+    const parts=(m.yardParts||[]).filter(p=>!ids.has(p.name.split('.')[0]));
+    const replaced=new Set(parts.map(p=>p.name));
     const detail={faces:(model,faces)=>{
       for(const f of faces)for(const [u,d,h] of f.P)bounds.expandByPoint(v.set(u*q,h*q,d*q/PX.MODEL_CAMERA.depth));
-      return Fort3D.faces(model,faces.filter(f=>!ids.has(f.part?.split('.')[0])))
+      return Fort3D.faces(model,faces.filter(f=>!ids.has(f.part?.split('.')[0])&&!replaced.has(f.part?.slice(0,f.part.lastIndexOf('.')))))
     }};
     const mesh=modelMesh(V,m,x,z,n,U,detail);
     if(!mesh)return null;
     const a=m.yaw*Math.PI/4,c=Math.round(Math.cos(a)),s=Math.round(Math.sin(a));
+    const k=q*m.detail*Math.min(m.scale.u,m.scale.v),point=([x,z])=>{
+      const u=Math.round(x*m.scale.u*m.detail),d=Math.round(z*m.scale.v*m.detail);
+      return [q*(c*u-s*d),q*(s*u+c*d)]
+    };
     mesh.userData.court=bounds;
-    mesh.userData.market=pieces.map(p=>{
-      const u=Math.round(p.at[0]*m.scale.u*m.detail),d=Math.round(p.at[1]*m.scale.v*m.detail);
-      return {type:p.type,x:q*(c*u-s*d),z:q*(s*u+c*d),yaw:m.yaw+2*p.face,k:q*m.detail*Math.min(m.scale.u,m.scale.v),seed:p.seed}
-    });
+    const items=mesh.userData.market=[],rails=mesh.userData.rails=[];
+    for(const p of [...pieces,...parts]){
+      if(p.k==='fence'){rails.push(...Fences3D.plan(p,point,k));continue}
+      const [x,z]=point(p.at),y=q*Math.round((p.lift||0)*m.scale.z*m.detail);
+      items.push({type:p.type==='hay'?'stook':p.type,x,y,z,yaw:m.yaw+2*p.face,k:k*(p.s||2)/2,seed:p.seed??m.seed+items.length})
+    }
     return mesh
   }
   yard(mesh){
     const P=mesh.position;
-    for(const p of mesh.userData.market)this.place(p.type,P.x+p.x,P.y,P.z+p.z,p.seed,p.k,p.yaw)
+    for(const p of mesh.userData.market)this.place(p.type,P.x+p.x,P.y+p.y,P.z+p.z,p.seed,p.k,p.yaw);
+    for(const [x,z,X,Z,k] of mesh.userData.rails)this.fences.run(P.x+x,P.z+z,P.x+X,P.z+Z,k,()=>P.y)
   }
   lot(l,x,z,n,lift){
     this.place(l.type,x,lift(x,z),z,l.seed,n/16,l.yaw||0)

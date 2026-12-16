@@ -184,6 +184,10 @@ class PropInstances3D{
   }
   begin(){for(const g of this.groups.values())g.n=0}
   add(key,x,y,z,size=1,angle=0,h=size,tint=1,green=tint,blue=tint){
+    this.matrix.makeRotationY(angle).scale(this.scale.set(size,h,size)).setPosition(x,y,z);
+    this.put(key,tint,green,blue)
+  }
+  put(key,tint=1,green=tint,blue=tint){
     let g=this.groups.get(key);
     if(!g){
       g=this.build(key);g.n=0;
@@ -201,7 +205,6 @@ class PropInstances3D{
       m=g.mesh=next;m.castShadow=m.receiveShadow=g.mat===this.solid;
       this.scene.add(m)
     }
-    this.matrix.makeRotationY(angle).scale(this.scale.set(size,h,size)).setPosition(x,y,z);
     m.setMatrixAt(i,this.matrix);m.instanceColor.setXYZ(i,tint,green,blue)
   }
   end(){

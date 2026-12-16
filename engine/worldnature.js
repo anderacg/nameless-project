@@ -410,6 +410,7 @@
         let t=d<-w*.35?1:d<w*.35?2:3;if(((x+y*(d<0?1:-1))&3)===0)t=Math.min(4,t+1);if(y<7&&H(x,y,6)<.3)t=t===3?4:6;set(x,y,t)}}
       for(let x=6;x<11;x++)set(x,9,5);col=[null,'#f4dc84','#d8b25a','#a8823c','#8a6a30','#6a4a24','#fbeeb0']}
     const pic=build(N,M,col,8,15,false);
+    if(kind==='haystack'||kind==='stook')pic.bundle=kind;
     if(kind==='fruit'||kind==='palm')pic.tree={sp:kind==='fruit'?'apple':'palm',v};
     return CACHE[key]=pic};
   /* mountains: masses of rock tiles, each a height field drawn in projection (see PX.worldRange above). o: {W, H (px), C, R, ts,
