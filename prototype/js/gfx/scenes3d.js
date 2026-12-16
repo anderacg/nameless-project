@@ -109,7 +109,7 @@ class Steps3D{
 }
 class Town3D{
   constructor(V){const sc=ownScene(this,V,0x0b0d14);this.dk=-1;this.walls=new Walls3D(V,this.U);this.tape=new Tape();this.tape.k=1;this.tape.fades=true;
-    const o={K:1,scene:sc,U:this.U,light:this.light};this.still=new Sheet3D(V,'tstill',o);this.movers=new Sheet3D(V,'tmovers',o);this.S=null;this.parts=[];this.modeled=new Set()}
+    const o={K:1,scene:sc,U:this.U,light:this.light};this.trees=new Trees3D(V,sc,this.U);this.still=new Sheet3D(V,'tstill',o);this.movers=new Sheet3D(V,'tmovers',o);this.S=null;this.parts=[];this.modeled=new Set()}
   // (the town made: its ground, each point as high as its land and its picture where drawScene paints it (up by that lift); its pieces
   //  with a model, a mesh a module and an instance a piece, at a picture px a scene px (twice the map's: a scale of two))
   make(S){const T=THREE,V=this.V;for(const m of this.parts){this.scene.remove(m);if(m.isInstancedMesh)m.dispose();if(m.userData.bld)dropMesh(m);else if(m.userData.own)m.geometry.dispose()}this.parts=[];this.modeled.clear();this.S=S;this.dk=-1;
@@ -127,7 +127,11 @@ class Town3D{
     for(const b of S.blds){if(!b.pic||b.lot&&b.lot.st==='ruined')continue;const M=modelMesh(V,sceneBldModel(S,b),b.px,b.py,b.n,this.U);if(!M)continue;
       M.position.y=Math.round(sceneLift(S,b.px+b.pic.width/2,(b.y+b.h)*TILE-1));M.userData={bld:true};this.parts.push(M);this.modeled.add(b)}
     const batch=new PropBatch3D();
-    for(const q of S.props)if(q.model){
+    this.trees.begin();
+    for(const q of S.props)if(q.img?.tree){
+      this.trees.add(q.img.tree,q.px+q.img.width/2,q.y,lift(q),q.img.height-4);
+      this.modeled.add(q)
+    }else if(q.model){
       const up=lift(q);
       if(q.model.k==='rock')batch.rock(q.px+q.img.width/2,q.y,up,q.img.width*.8,q.img.height*.75,S.clim);
       else{
@@ -136,6 +140,7 @@ class Town3D{
       }
       this.modeled.add(q)
     }
+    this.trees.end();
     const rocks=batch.mesh(V,this.U);if(rocks){rocks.userData.bld=true;this.parts.push(rocks)}
     // (its steps: the stairs up its walls solids, their pictures not stood; its streets' flights)
     const ww=typeof WallWalk!=='undefined'?WallWalk.of(S):null;for(const c of ww?ww.stairs:[])if(c.ent){this.parts.push(Steps3D.wall(V,this.U,c));this.modeled.add(c.ent)}
@@ -286,6 +291,7 @@ class FieldHills{
 }
 class Field3D{
   constructor(V){const T=THREE,sc=ownScene(this,V,0x07090e);this.tape=new Tape();this.tape.k=WORLD3D.fine;this.key=null;this.on=false;
+    this.trees=new Trees3D(V,sc,this.U);
     this.men=new Sheet3D(V,'fmen',{scene:sc,U:this.U,light:this.light});this.lists=new Arena3D(this);this.fcv=mkcv(1,1);this.ftex=V.tex(this.fcv);
     const plane=(map,y,o={})=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(12),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array([0,1,1,1,0,0,1,0]),2));g.setIndex([0,2,1,1,2,3]);
       const m=new T.Mesh(g,V.veiled(new T.MeshLambertMaterial(Object.assign({map},o)),this.U));m.receiveShadow=true;m.userData.y=y;sc.add(m);return m};
@@ -371,12 +377,20 @@ class Field3D{
   // (each that stands drawn onto the tape about its foot and stood there; a leader's name plate put where drawBattle draws it (s
   //  device px a field px, the camera at cx, cy) for namePlates under lay)
   figures(s,cx,cy,Cz){const t=this.tape,k=t.k,was=ctx,K=WORLD3D.reach,NP=NAME_PLATE.q,N=NAME_PLATE,w=FRAME_CSS.live?FRAME_CSS.w:cv.clientWidth,r=w&&cv.width?w/cv.width:1,q=bview().k;
-    try{for(const o of battleEnts()){if(o.kind==='rock'&&o.r>0)continue;const n=NP.length;t.begin(o.x,o.y);ctx=t.ctx;try{drawFieldEnt(o)}catch(e){}finally{ctx=was}
+    this.trees.begin();
+    try{for(const o of battleEnts()){
+      if(o.kind==='rock'&&o.r>0)continue;
+      const tree=o.dk===1?o.s?.tree:o.kind==='tree'?obstacleLook(o).s.tree:null;
+      if(tree){
+        this.trees.add(tree,o.x,o.y,this.up(o.x,o.y),28,o.dk?(o.al??1)*TREE_A:(OBFADE.get(o)??1));
+        continue
+      }
+      const n=NP.length;t.begin(o.x,o.y);ctx=t.ctx;try{drawFieldEnt(o)}catch(e){}finally{ctx=was}
       for(let i=n;i<NP.length;i++){const p=NP[i];p.x=q*Cz*(p.x/k-cx);p.y=q*Cz*(p.y/k-cy);p.S=Math.round(Math.max(N.min,Math.min(N.max,p.S*r*s/k))/r)}
       const b=t.box;if(!b||!t.ops.length)continue;b[0]=Math.max(b[0],-K);b[1]=Math.max(b[1],-K);b[2]=Math.min(b[2],K);b[3]=Math.min(b[3],K);if(b[2]<=b[0]||b[3]<=b[1])continue;
       this.men.add({x:o.x,y:o.y,lift:this.up(o.x,o.y),box:b,ops:t.ops,sig:o.x+','+o.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')})}}
     finally{ctx=was}
-    this.things(t);this.lists.flags(this,t);this.men.end()}
+    this.trees.end();this.things(t);this.lists.flags(this,t);this.men.end()}
   // (what stands on a cave's floor (battle/interior.js InteriorArt stand: its stalagmites and stones, a cellar's crates, a camp's
   //  stakes, tents and plunder), each its own picture on its foot, turned to the camera as a man is; its chests are models (base))
   things(t){const S=this.art?this.art.stood:[],was=ctx;

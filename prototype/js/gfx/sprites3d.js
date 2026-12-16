@@ -191,9 +191,9 @@ class Atlas3D{
    hedge, barrels, a bench) in bands across it, each on its own bottom row. Flat on the sheet they lay like rugs, turned or tilted (the
    owner, 2026-12-14) */
 class Stand3D extends Cards3D{
-  constructor(V){const A=new Atlas3D(WORLD3D.stand.atlas);super(V,V.tex(A.cv));this.at=A}
-  begin(){if(this.at.full)this.at.clear();super.begin()}
-  end(on){if(this.at.dirty){this.at.dirty=false;this.tex.needsUpdate=true}super.end(on)}
+  constructor(V){const A=new Atlas3D(WORLD3D.stand.atlas);super(V,V.tex(A.cv));this.at=A;this.trees=new Trees3D(V)}
+  begin(){if(this.at.full)this.at.clear();this.trees.begin();super.begin()}
+  end(on){this.trees.end();if(this.at.dirty){this.at.dirty=false;this.tex.needsUpdate=true}super.end(on)}
   // (a part sx, sy, w x h of the picture placed at r on the sheet, its foot (fx, fy): picture fine px, z a game px; the picture's
   //  corner at the map's (X, Y))
   part(r,sx,sy,w,h,fx,fy,X,Y,z){const A=this.at.cv,W=A.width,H=A.height;
@@ -207,7 +207,13 @@ class Stand3D extends Cards3D{
       const R=P.row,off=(((p.variant|0)%4+4)%4>>1)*3,x0=X+p.tx*TILE-s.x,y0=Y+p.ty*TILE-s.y;
       for(let b=-1;b*R+off<N;b++){const F=b*R+off+R-1,ya=Math.max(0,F-R+1),yb=Math.min(N-1,F);if(ya>yb)continue;for(let x=0;x<N;x+=W)this.part(r,x,ya,Math.min(W,N-x),yb-ya+1,x+W/2,F+1,x0,y0,f)}}
     if(s.up)this.banded(s.up,X,Y,s.width/z);
-    for(const t of s.things||[]){const S=t.S,n=S.width,r=this.at.get(S,0,n,n,g=>g.drawImage(thingPic(S),0,0));if(r)this.part(r,0,0,n,n,S.ax,S.ay+1,X+(t.x-S.ax)/z,Y+(t.y-S.ay)/z,z)}}
+    for(const t of s.things||[]){const S=t.S,n=S.width;
+      if(S.tree){
+        const x=X+t.x/z,y=Y+(t.y+1)/z,d=depAt(x,y);
+        this.trees.add(S.tree,x,d,d-y,(n-2)/z);
+        continue
+      }
+      const r=this.at.get(S,0,n,n,g=>g.drawImage(thingPic(S),0,0));if(r)this.part(r,0,0,n,n,S.ax,S.ay+1,X+(t.x-S.ax)/z,Y+(t.y-S.ay)/z,z)}}
   // (a dressing's standing part up, w game px wide, at the map's (X, Y): in bands of WORLD3D.stand.cut fine px, each cell with
   //  anything in it on its own bottom row, each cell its own place on the sheet)
   banded(up,X,Y,w){const z=up.width/w,C=WORLD3D.stand.cut,cells=up.cells||(up.cells=standCells(up,C));

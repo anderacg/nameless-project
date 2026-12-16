@@ -6,7 +6,7 @@ class PropArt3D{
   static moss=3;
   static snow=4;
   static end=8;
-  // Stone (0–2), moss and snow (3–4), bark (5–7), end grain (8). Tile 15 stays white for plain faces.
+  // Stone (0–2), moss and snow (3–4), bark (5–7), end grain (8). Leaves (13), fruit (14) and a white tile (15).
   static colors=[
     [0x525053,0x716f70,0x858481,0x96958c,0xaea999],
     [0x414454,0x5d6371,0x767f8a,0x909cab,0xacbaca],
@@ -22,9 +22,16 @@ class PropArt3D{
     if(this.cv)return this.cv;
     const cv=this.cv=mkcv(64,64),g=cv.getContext('2d'),im=g.createImageData(64,64);
     im.data.fill(255);
-    for(let t=0;t<=12;t++)for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+    for(let t=0;t<=14;t++)for(let y=0;y<16;y++)for(let x=0;x<16;x++){
       const i=4*((t%4)*16+x+64*((t>>2)*16+y)),p=hs(x,y,621),q=hs(x>>1,y>>1,622);
       let m=t,k=2;
+      if(t>=13){
+        const light=hs((x+y%3)>>2,y>>2,629)*.24+.14*q+.13*p;
+        const grey=Math.min(255,Math.round(193+light*120-(p<.1?22:0)));
+        const fruit=t===14&&hs(x>>1,y>>1,627)<.07;
+        im.data[i]=fruit?255:grey;im.data[i+1]=im.data[i+2]=fruit?54:grey;
+        continue
+      }
       if(t===8){
         const u=x-7.5,v=y-8.5,d=Math.hypot(u,v)+.44*p;
         k=d>6.8?0:d>5.7?1:d<1.5||d>3.8&&d<4.8?2:d>5?4:3;
@@ -155,14 +162,16 @@ class PropBatch3D{
     this.face(0xffcd58,[[x-1.15,3.1,y+4.3],[x+1.15,3.1,y+4.3],[x+1.15,6,y+4.3],[x-1.15,6,y+4.3]]);
     this.face(iron[0],[[x-.3,3.7,y+4.4],[x+.3,3.7,y+4.4],[x+.3,4.8,y+4.4],[x-.3,4.8,y+4.4]])
   }
-  mesh(V,U){
-    if(!this.idx.length)return null;
+  geometry(){
     const T=THREE,g=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(this.pos,3));
     g.setAttribute('color',new T.Float32BufferAttribute(this.col,3));
     g.setAttribute('uv',new T.Float32BufferAttribute(this.uv,2));
-    g.setIndex(this.idx);g.computeVertexNormals();
-    const m=new T.Mesh(g,V.veiled(new T.MeshLambertMaterial({map:V.tex(PropArt3D.sheet()),vertexColors:true,side:T.DoubleSide}),U));
+    g.setIndex(this.idx);g.computeVertexNormals();return g
+  }
+  mesh(V,U){
+    if(!this.idx.length)return null;
+    const T=THREE,m=new T.Mesh(this.geometry(),V.veiled(new T.MeshLambertMaterial({map:V.tex(PropArt3D.sheet()),vertexColors:true,side:T.DoubleSide}),U));
     m.castShadow=m.receiveShadow=true;return m
   }
 }

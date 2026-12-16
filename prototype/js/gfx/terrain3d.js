@@ -37,7 +37,7 @@ const STOOD3=[0,0,0];
    one mesh of pictures turned to the camera; the painter's own plan of what to paint and when, kept by drawing its view (WorldArt
    draw) onto a sheet the size of a pixel */
 class Ground3D{
-  constructor(V){this.V=V;this.planes=new Map();this.dot=mkcv(1,1).getContext('2d')}
+  constructor(V){this.V=V;this.planes=new Map();this.trees=new Trees3D(V);this.dot=mkcv(1,1).getContext('2d')}
   sync(x0,y0,x1,y1){const V=this.V,T=THREE,A=WorldArt,cols=A.cols,c0=Math.max(0,Math.floor(x0/CHUNK)),c1=Math.min(cols-1,Math.floor(x1/CHUNK)),r0=Math.max(0,Math.floor(y0/CHUNK)),r1=Math.min(A.rows-1,Math.floor(y1/CHUNK)),want=new Set();
     for(let cy=r0;cy<=r1;cy++)for(let cx=c0;cx<=c1;cx++){const k=cy*cols+cx,rec=A.chunks.get(k);if(!rec)continue;want.add(k);const [X,Y,w,h]=A.rect(cx,cy),sf=WORLD3D.under.soft,seen=typeof seenAny!=='function'||seenAny(X-sf,Y-sf,X+w+sf,Y+h+sf);
       const nrec=cy>0?A.chunks.get(k-cols)||null:null;let p=this.planes.get(k);if(p&&(p.rec!==rec||p.nrec!==nrec)){this.drop(k);p=null}
@@ -46,7 +46,8 @@ class Ground3D{
         const fr=rec.fcv&&rec.fr>1?rec.fr:1,props=this.props(rec,fr,X,Y,w,h);
         p={rec,nrec,mesh,tex,sh,fill,R,props,flat:null,ed:[]};V.scene.add(mesh);if(props)V.scene.add(props);
         p.solids=(rec.props||[]).filter(o=>Ground3D.solid(rec,o)&&o.x>=X&&o.y>=Y&&o.x<X+w&&o.y<Y+h);
-        this.planes.set(k,p)}
+        p.trees=(rec.props||[]).filter(o=>o.tree&&o.x>=X&&o.y>=Y&&o.x<X+w&&o.y<Y+h);
+        this.planes.set(k,p);this.treeView=null}
       // (its south and east edges are its neighbours' first rows: stood again when those are painted, else land read before them (a
       //  guess of its height) left a gap to them; the owner, 2026-12-14, "check pathfindings and camera on those hills and mountains")
       const ed=[cy<A.rows-1&&A.chunks.get(k+cols)||null,cx<cols-1&&A.chunks.get(k+1)||null,cy<A.rows-1&&cx<cols-1&&A.chunks.get(k+cols+1)||null];
@@ -56,8 +57,10 @@ class Ground3D{
         p.flat.frustumCulled=false;p.flat.renderOrder=1;V.scene.add(p.flat)}
       const tick=CHEAT.noFog||!VIEW_SEEN.on?-1:seenTick;
       if(seen&&p.solids.length&&p.tick!==tick){this.scenery(p,tick===-1);p.tick=tick}
+      if(p.seen!==seen)this.treeView=null;
       p.seen=seen}
     for(const [k,p] of this.planes)if(!want.has(k)){
+      if(p.seen)this.treeView=null;
       p.seen=false;
       if(this.planes.size>40)this.drop(k)
     }
@@ -71,13 +74,30 @@ class Ground3D{
       if(p.flat)p.flat.visible=p.mesh.visible;
       if(p.solid)p.solid.visible=p.mesh.visible;
       if(p.props){
-        // The shader positions each tree at its anchor. A canopy can cross a chunk boundary.
         const r=p.props.userData.bounds;
         p.props.visible=p.seen&&r.x0<b.x+b.w&&r.x1>b.x&&r.y0<b.y+b.h&&r.y1>b.y
       }
     }
+    this.forest(b)
   }
-  drop(k){const p=this.planes.get(k);if(!p)return;this.V.scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();p.tex.dispose();p.sh.dispose();p.fill.dispose();
+  // The view is snapped to the terrain grid. Repack only on movement, discovery or a changed chunk.
+  forest(b){
+    const all=CHEAT.noFog||!VIEW_SEEN.on,key=[b.x,b.y,b.w,b.h,all?-1:seenTick].join();
+    if(key===this.treeView)return;
+    this.treeView=key;
+    const trees=this.trees;
+    trees.begin();
+    for(const p of this.planes.values())if(p.seen&&p.trees?.length){
+      const r=p.rec.fr||1;
+      for(const o of p.trees){
+        const {x,y}=o;
+        if(x<b.x||x>b.x+b.w||y<b.y||y>b.y+b.h||!all&&!seenAt(x,y))continue;
+        trees.add(o.tree,x,y,up3(x,y),(o.ay-2)/r)
+      }
+    }
+    trees.end()
+  }
+  drop(k){this.treeView=null;const p=this.planes.get(k);if(!p)return;this.V.scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();p.tex.dispose();p.sh.dispose();p.fill.dispose();
     if(p.flat){this.V.scene.remove(p.flat);p.flat.material.dispose()}
     if(p.solid){this.V.scene.remove(p.solid);dropMesh(p.solid)}
     if(p.props){this.V.scene.remove(p.props);p.props.geometry.dispose();p.props.material.uniforms.map.value.dispose();p.props.material.dispose()}this.planes.delete(k)}
@@ -123,7 +143,7 @@ class Ground3D{
     p.solid=batch.mesh(this.V);if(p.solid)this.V.scene.add(p.solid)
   }
   // The remaining standing pictures share one sheet.
-  props(rec,fr,X,Y,w,h){const T=THREE,L=(rec.props||[]).filter(o=>!o.bake&&o.s&&!Ground3D.solid(rec,o)&&o.x>=X&&o.y>=Y&&o.x<X+w&&o.y<Y+h);if(!L.length)return null;
+  props(rec,fr,X,Y,w,h){const T=THREE,L=(rec.props||[]).filter(o=>!o.bake&&!o.tree&&o.s&&!Ground3D.solid(rec,o)&&o.x>=X&&o.y>=Y&&o.x<X+w&&o.y<Y+h);if(!L.length)return null;
     const pics=new Map();let x=1,y=1,row=0;const S=1024;for(const o of L){if(pics.has(o.s))continue;const s=o.s;if(x+s.width+1>=S){x=1;y+=row+2;row=0}row=Math.max(row,s.height);pics.set(o.s,[x,y]);x+=s.width+2}
     const H=Math.min(4096,1<<Math.ceil(Math.log2(y+row+2))),c=mkcv(S,H),g=c.getContext('2d');for(const [s,[px,py]] of pics)g.drawImage(s,px,py);
     const k=1/fr,pos=[],uv=[],an=[],idx=[],bounds={x0:Infinity,y0:Infinity,x1:-Infinity,y1:-Infinity};

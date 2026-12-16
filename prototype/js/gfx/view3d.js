@@ -121,10 +121,10 @@ class View3D{
   // (a material under the veil: its colour, as it will be shown, times M plus A at the ground point under it (Veil3D))
   // (veilUp: 1, a point's veil read where it is drawn in the veil's picture, its height up it (the map's, lifted as its land is);
   //  0, at the ground under it (a field's, laid flat: scenes3d.js Field3D base))
-  veiled(m,U=this.veilU){m.onBeforeCompile=s=>{Object.assign(s.uniforms,{veilUp:VEIL_UP},U);
-      s.vertexShader='uniform vec4 veilR;uniform float veilUp;varying vec2 vVeil;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 vw3=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nvw3=instanceMatrix*vw3;\n#endif\nvw3=modelMatrix*vw3;vVeil=(vec2(vw3.x,vw3.z-veilUp*vw3.y)-veilR.xy)/veilR.zw;');
+  veiled(m,U=this.veilU,atRoot=false){m.onBeforeCompile=s=>{Object.assign(s.uniforms,{veilUp:VEIL_UP},U);
+      s.vertexShader='uniform vec4 veilR;uniform float veilUp;varying vec2 vVeil;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 vw3=vec4('+(atRoot?'vec3(0.)':'transformed')+',1.);\n#ifdef USE_INSTANCING\nvw3=instanceMatrix*vw3;\n#endif\nvw3=modelMatrix*vw3;vVeil=(vec2(vw3.x,vw3.z-veilUp*vw3.y)-veilR.xy)/veilR.zw;');
       s.fragmentShader='uniform sampler2D veilA,veilG;varying vec2 vVeil;\n'+s.fragmentShader.replace('#include <colorspace_fragment>','#include <colorspace_fragment>\n'+VEIL_GLSL)};
-    m.customProgramCacheKey=()=>'veil';return m}
+    m.customProgramCacheKey=()=>atRoot?'veil-root':'veil';return m}
   // (a material laid on the land as it stands (relief): its px of the land's picture (map) read where its ground shows in it (shown:
   //  that px's ground's lift within tol of its own), else its fill (the nearest that shows); flat: the flat sheet's picture (map, laid
   //  over flatR) where the land's own picture shows that ground, nothing elsewhere)

@@ -409,7 +409,9 @@
     else{for(let y=2;y<16;y++){const w=y<7?1.6+(7-y)*.45:y<10?1.2:1.2+(y-9)*.62;for(let x=1;x<15;x++){const d=x+.5-8;if(Math.abs(d)>w)continue;// (a stook: its sheaves splayed at the foot, tied, their ears fanned)
         let t=d<-w*.35?1:d<w*.35?2:3;if(((x+y*(d<0?1:-1))&3)===0)t=Math.min(4,t+1);if(y<7&&H(x,y,6)<.3)t=t===3?4:6;set(x,y,t)}}
       for(let x=6;x<11;x++)set(x,9,5);col=[null,'#f4dc84','#d8b25a','#a8823c','#8a6a30','#6a4a24','#fbeeb0']}
-    return CACHE[key]=build(N,M,col,8,15,false)};
+    const pic=build(N,M,col,8,15,false);
+    if(kind==='fruit'||kind==='palm')pic.tree={sp:kind==='fruit'?'apple':'palm',v};
+    return CACHE[key]=pic};
   /* mountains: masses of rock tiles, each a height field drawn in projection (see PX.worldRange above). o: {W, H (px), C, R, ts,
      ox, oy (the tiles' grid on the pixels), h(i,j) (a tile's rock height in px, 0 none), clim(i,j) (its climate), kept(x,y) (kept
      clear: no rock stands there, nor rises over it), seed, shade (cast its shadow on the ground), wob}. massLabel finds the masses

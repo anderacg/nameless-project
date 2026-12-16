@@ -84,17 +84,21 @@ function* terrainProps(rec,P,F,G,KP,X,Y,w,h,x0,y0,ww,r,vis,Lv,St,at,WB){
       // (the hills' and mountains' trees by the land's height (and a little noise), not by the tile's kind: no edge along the tiles; the
       //  highland's the mountain's)
       const eh=e+(wnoise2(gx/30,gy/30,604)-.5)*1.6,mix=WF.trees[cl],zone=t===T_MOUNT||hl||eh>=WORLD_TERRAIN.rock-1?'mountain':eh>=GEN_RELIEF.hill[1]-2?'hills':near(gx,gy,1,i=>(WM.river[i]&3)&&tiles[i]===T_WATER)?'waterside':near(gx,gy,2,(i,u,v)=>typeof occAt==='function'&&occAt(u,v)>0)?'village':'lowland';
-      const put=(o,kind,low)=>{if(o&&!(WL&&WL.any(Math.floor((jx-o.ax)/r),Math.floor((jy-o.ay)/r),Math.floor((jx-o.ax+o.img.width-1)/r),Math.floor((jy-o.ay+o.img.height-1)/r))))out.push({x:jx/r,y:jy/r,s:cutPic(o,jx,jy),ax:o.ax,ay:o.ay,kind,low:!!low})};
+      const put=(o,kind,low,tree)=>{if(o&&!(WL&&WL.any(Math.floor((jx-o.ax)/r),Math.floor((jy-o.ay)/r),Math.floor((jx-o.ax+o.img.width-1)/r),Math.floor((jy-o.ay+o.img.height-1)/r))))out.push({x:jx/r,y:jy/r,s:cutPic(o,jx,jy),ax:o.ax,ay:o.ay,kind,low:!!low,...(tree&&{tree})})};
+      const tree=size=>{
+        const sp=pickOf(mix[zone],hs(fx,fy,405)),snow=cl==='frost'||e>=WORLD_TERRAIN.snow-3;
+        put(FL.treePic(sp,v%6,size,snow),'tree',false,{sp,v:v%6,snow})
+      };
       look(cl);let q=q0;
       // (the swamp's pools, the lab's: lily pads on them, reeds round their edges)
       {const fi=(jy-Y*r)*W2+jx-X*r,PO=C.pool;if(PO&&[4,-4,4*W2,-4*W2].some(o=>WB.PL[fi+o])&&(q-=PO.reeds)<0){put(FL.cattailPic(v),'reeds');continue}}
-      if(terWood(LAND,gx,gy)>.5){if(CVp.length&&caveShare(CVp,gx,gy)>CAVE_ROCK.bare)continue;if((q-=C.woods*.4)<0){put(FL.treePic(pickOf(mix[zone],hs(fx,fy,405)),v%6,hs(fx,fy,406)<.15?0:hs(fx,fy,407)<.1?2:1,cl==='frost'||e>=WORLD_TERRAIN.snow-3),'tree');continue}
+      if(terWood(LAND,gx,gy)>.5){if(CVp.length&&caveShare(CVp,gx,gy)>CAVE_ROCK.bare)continue;if((q-=C.woods*.4)<0){tree(hs(fx,fy,406)<.15?0:hs(fx,fy,407)<.1?2:1);continue}
         const W2c=C.woods2;if(W2c.bush&&(q-=W2c.bush)<0){put(FL.bushPic(v,FL.look.bush==='oak'?(v&1?'dark':'oak'):FL.look.bush),'bush');continue}if(W2c.log&&(q-=W2c.log)<0){put(FL.logPic(10+v,v),'log',true);continue}
         if(W2c.stump&&(q-=W2c.stump)<0){put(FL.stumpPic(v),'stump',true);continue}if(W2c.fern&&(q-=W2c.fern)<0){put(FL.fernPic(v),'fern',true);continue}
         if(W2c.mushroom&&(q-=W2c.mushroom)<0){put(FL.mushroomPic(v),'mushroom',true);continue}if(W2c.agave&&(q-=W2c.agave)<0){put(FL.agavePic(v),'agave',true);continue}}
       else{const Z=t===T_MOUNT?C.mountain:t===T_HILL?C.hills:C.open,kt=hl?HL.tree:1,kb=hl?HL.boulder:1;
         if(CVp.length){const cs=caveShare(CVp,gx,gy);if(cs>0){if((q-=cs*CAVE_ROCK.boulder)<0){put(FL.boulderPic(v,11+(v%4)*3,FL.look.moss),'rock');continue}if((q-=cs*CAVE_ROCK.stone)<0){put(FL.stonePic(3+(v%4),v),'stone',true);continue}if(cs>CAVE_ROCK.bare)continue}}// (round a cave's mouth: boulders and stones, no trees at its heart)
-        if(Z.tree&&(q-=Z.tree*kt)<0){put(FL.treePic(pickOf(mix[zone],hs(fx,fy,405)),v%6,hl||hs(fx,fy,406)<.4?0:1,cl==='frost'||e>=WORLD_TERRAIN.snow-3),'tree');continue}
+        if(Z.tree&&(q-=Z.tree*kt)<0){tree(hl||hs(fx,fy,406)<.4?0:1);continue}
         if(Z.bush&&(q-=Z.bush*kt)<0){put(FL.bushPic(v,FL.look.bush==='oak'?(v&1?'oak':'birch'):FL.look.bush),'bush');continue}
         if(Z.boulder&&(q-=Z.boulder*kb)<0){put(FL.boulderPic(v,11+(v%4)*3,FL.look.moss),'rock');continue}if(Z.stone&&(q-=Z.stone*kb)<0){put(FL.stonePic(3+(v%4),v),'stone',true);continue}
         if(Z.flowers&&(q-=Z.flowers)<0){put(FL.flowersPic(v+Math.floor(hs(fx,fy,408)*3)*8),'flowers',true);continue}if(Z.agave&&(q-=Z.agave)<0){put(FL.agavePic(v),'agave',true);continue}

@@ -426,6 +426,23 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    ok(Math.abs(back[0]-130)<1e-6&&Math.abs(back[1]-60)<1e-6,'the ground under a point of the screen found again ('+back.map(v=>v.toFixed(2))+')');
    V.yaw=0;V.pitch=K.pitch;V.aim(C,1000,800,(x,y)=>y,1,200,100);
    ok([[1000,0,800],[1030,0,790],[960,25,840],[1000,12,800]].every(([X,h,Y])=>{const q=sc(X,h,Y);return Math.abs(q[0]-(100+X-1000))<1e-6&&Math.abs(q[1]-(50+Y-800-h))<1e-6}),'north at the own pitch: a point (x, up, z) where the 2D map draws it, (x, z - up)');
+   {const types=new Set(Object.values(t.WORLD_FLORA.trees).flatMap(m=>Object.values(m).flatMap(Object.keys)));
+    const view={scene:new T3.Scene(),tex:()=>new T3.Texture(),veiled:m=>m},trees=new t.Trees3D(view);
+    for(const sp of types)for(const snow of [false,true])trees.add({sp,snow,v:0},4,7,2,16);
+    trees.end();
+    ok(trees.groups.size===2*types.size&&[...trees.groups.values()].every(({geo,mesh})=>
+      mesh.isInstancedMesh&&!mesh.material.transparent&&geo.index.count<=480&&geo.attributes.position.array.every(Number.isFinite)),
+      'all '+types.size+' tree species have solid low-poly models in both climates');
+    const oak={sp:'oak',v:0},group=trees.groups.get('oak'),first=group.mesh.instanceMatrix.array.slice(0,16);
+    trees.begin();
+    for(let i=0;i<21;i++)trees.add(oak,i+4,7,2,16,i?.5:1);
+    trees.end();
+    const m=group.mesh,a=m.instanceMatrix.array,c=m.instanceColor.array;
+    ok(m.count===21&&first.every((v,i)=>v===a[i])&&a[13]===2&&a[14]===7&&c[0]!==c[3]&&group.geo.attributes.cover.getX(20)===.5,
+      'forest batches grow without changing placement, tint or cover');
+    trees.begin();trees.end();
+    ok(!m.visible&&m.count===0&&t.PX.battleTree('frost','fir',1).tree.snow&&t.PX.worldCropThingFine('fruit',1).tree.sp==='apple',
+      'empty tree batches hide and town and orchard trees keep their types')}
    // Cached chunks keep their geometry, including a prop that overlaps the edge of the view.
    {const ground=new t.Ground3D({}),g=t.relief(0,0,16,16,4,()=>0),p={seen:true,mesh:{geometry:g},flat:{},props:{userData:{bounds:{x0:10,y0:2,x1:21,y1:14}}}};
     ground.planes.set(0,p);const rows=x=>ground.rows({x,y:0,w:12,h:12});
