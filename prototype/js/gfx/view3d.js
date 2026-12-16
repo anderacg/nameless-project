@@ -81,6 +81,10 @@ const WORLD3D={
   // px (scale of the canvas's), fewer lamps lit (lamps: light.lamps) and a coarser map of what stops their light (stop: light.stop),
   // a coarser map of the people's own shadows (men: shade.men.map), then no shadows and nothing stopping a lamp (the people's
   // shadows the flat ones of before); none counted in its first grace ms (the land still being painted)
+  // the 3D picture's px a px of the screen's canvas, by the setting (Settings → Graphics "3D resolution", PREFS res3d; the owner,
+  // 2026-12-16: "Can we pixelated the 3d? By reducing resolution?", "add that graphic options so I can test"). 0: the art's own,
+  // fine px a game px at any zoom, a px of the picture a px of the sheets (World3D scale; scaled up as squares: style.css canvas)
+  res:{full:1,half:.5,pixel:0},
   pace:{budget:42,hold:2500,grace:6000,base:{life:50,scale:1,shadows:true,smooth:true,lamps:24,shade:1024,stop:512,men:512},steps:[{life:120,smooth:false},{scale:.75,lamps:12,shade:512,stop:256,men:256},{scale:.5,shadows:false,lamps:6,stop:0,men:0}]},
   // the shadows (the owner, 2026-12-16: "implement shadow with optimizations"). on: false, none. The sun's and the moon's (View3D
   // sunAt): the map of what stands kept and not drawn again each frame, while the view is within move px of where it was drawn
@@ -351,7 +355,7 @@ class View3D{
       'gl_FragColor=vec4(mix(vec3(1.),vMul,clamp((texture2D(veilG,vVeil).g-texture2D(veilA,vVeil).g)*2.,0.,1.)),1.);}'})}
   // (the canvas laid where the map's is, at its pixels; the camera on the map's middle, a game px a px of the screen)
   place(){this.fit();const mid=MapCam.mid;this.wind.update(mid.x,mid.y);const o=this.aim(this.cam,mid.x,mid.y,depAt,1);this.P=o.P;this.o=o;this.sunAt(this.sun,o,1)}
-  fit(){const s=this.cv.style,c=cv.style,k=World3D.pace.get('scale'),w=Math.round(cv.width*k),h=Math.round(cv.height*k);if(this.cv.width!==w||this.cv.height!==h)this.r.setSize(w,h,false);
+  fit(){const s=this.cv.style,c=cv.style,k=World3D.scale(),w=Math.round(cv.width*k),h=Math.round(cv.height*k);if(this.cv.width!==w||this.cv.height!==h)this.r.setSize(w,h,false);
     if(s.width!==c.width||s.height!==c.height||s.transform!==c.transform){s.width=c.width;s.height=c.height;s.transform=c.transform;s.transformOrigin=c.transformOrigin}
     s.left=cv.offsetLeft+'px';s.top=cv.offsetTop+'px'}
   // (camera C turned about the point (x, y) of a picture drawn as the 2D does it, Z game px a unit (dep: the ground row a point of it

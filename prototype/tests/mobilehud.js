@@ -21,6 +21,9 @@ Kit.suite(({ok})=>{
  {const sc=rect(document.getElementById('screen'));ok(r.bottom<=sc.bottom+.5&&r.top>sc.top+sc.height/2,'the dock stays inside the screen at the bottom (the game’s screen: the tests’ fixed view)')}
  click('speedToggle');const choices=hud.choices,cr=rect(choices),sr=rect(speed);ok(!choices.hidden&&speed.getAttribute('aria-expanded')==='true'&&Math.abs(cr.left+cr.width/2-sr.left-sr.width/2)<1&&cr.bottom>=sr.top&&cr.bottom<=sr.top+4&&cr.width<=200,'compact speed choices connect directly above their own button');
  ok([...choices.querySelectorAll('[data-speed]')].every(b=>rect(b).width>=44&&rect(b).height>=44)&&cr.left>=rect(document.getElementById('screen')).left&&cr.right<=rect(document.getElementById('screen')).right,'compact speed choices preserve thumb targets and stay on screen');
+ // (the 3D view's camera row steps aside while a drawer is open: the owner, 2026-12-16, "Fix ui": upright, the speeds opened under it)
+ {const pad=document.getElementById('viewPad'),was=pad.hidden;pad.hidden=false;const open=visible(pad);cv.click();const shut=visible(pad);click('mapToggle');const map=visible(pad);cv.click();click('speedToggle');pad.hidden=was;
+  ok(!open&&shut&&!map,'the camera\'s row hides under the open speeds and the open map drawer, and shows again when they close')}
  choices.querySelector('[data-speed="4"]').click();ok(G.speed===4&&choices.hidden&&speed.textContent.includes('4×'),'choosing a speed updates the existing clock and collapses the picker');
  click('pause');ok(!G.paused&&G.speed===4,'Pause/Play stays directly accessible without changing the selected speed');click('pause');
  click('speedToggle');cv.click();ok(choices.hidden,'tapping the map dismisses the speed picker');

@@ -14,7 +14,7 @@ Open `Ashmark.html?view=3d`. A new game starts at once in the small world below 
 - **Names and marks** show at any angle, each at its place in 3D (`World3D.over`). A view let go near north at its own pitch still snaps there.
 - **A hint** says how to turn it on the first frame. If WebGL or the library fails, a line says so and the map is drawn in 2D.
 - **Remembered:** `?view=3d` is kept (`ashmark.view3d`), so the game opened from its home-screen icon draws in 3D too, but only `?view=3d` itself starts the small world. `?view=2d` forgets it.
-- **Setting:** Settings → Graphics → 3D view (`PREFS.view3d`, the same stored key). It switches at once, in any game: on loads Three.js the first time, off brings the 2D map back.
+- **Setting:** Settings → Graphics → 3D view (`PREFS.view3d`, the same stored key). It switches at once, in any game: on loads Three.js the first time, off brings the 2D map back. Under it, **3D resolution** (Full, Half, Pixel art: "The 3D resolution, to test" below).
 - **Fights on the map** and **the towns you walk in** are drawn in 3D too, at the map's turn.
 - Pinch, zoom stops, a drag, a tap or a click work as they always do. A tap lands where the ray from the camera meets the ground.
 - Without `?view=3d` nothing changes: the script does nothing, and Three.js is not loaded.
@@ -314,6 +314,20 @@ The owner, of a fight on the map on a phone: "The unit highlight is too big", th
   - Not changed: the gold glow under those standing fast and the hold flag (still the field's px), and a field of its own.
 - **Seen** headless on an upright phone's screen (390 by 700 at 2x) by day and by night: the path's ring and the rings under the selected lie under the men's feet; by day, in both views, the target's ring under the target and its diamond over the head.
 - **Not right yet:** by night a man's own lamp shadow darkens the marks it falls on (it is laid after the flat sheet). The icons over a group (its flag, bars, name plate) are still over the picture, as they should be. Not seen on a phone. A fight on a field of its own, a cave and the arena already had their marks on their flat sheet (`Field3D.flatOn`).
+
+### The 3D resolution, to test (2026-12-16)
+
+The owner: "Can we pixelated the 3d? By reducing resolution?", then "add that graphic options so I can test".
+
+- **Setting:** Settings → Graphics → 3D resolution (`PREFS.res3d`; `WORLD3D.res`, `World3D.scale`, read by `View3D.fit`). It changes at once.
+  - **Full** (the default): a px of the 3D picture a px of the screen's canvas, as before.
+  - **Half:** half as many each way, a quarter of the px.
+  - **Pixel art:** the sheets' own px, `WORLD3D.fine` (2) a game px at any zoom, so a px of the picture is a px of the sprites. At the phone's usual zoom (6 px a game px) that is a third each way, a ninth of the px.
+- **How:** only the 3D canvas is smaller; the page scales it up as squares (`image-rendering:pixelated`). The HUD, the icons and the marks over the picture are on the other canvas and stay sharp.
+- **With the pace:** the pace's own scale (`WORLD3D.pace`, the steps down when frames are slow) still applies; the lower of the two is used.
+- **To read it on the phone:** Settings → Advanced → Developer tools → Frame timings. Its readout has a 3D line: the picture's px, the setting, the pace's step (`World3D.note`). The readout wraps now on a narrow screen.
+- **Measured** headless with a software renderer (an upright phone's page, 780 by 1524 canvas px, the starting village, Medium): Full 323 ms a frame, Half 134, Pixel art 102. Proportions only; a phone's own numbers will differ.
+- **Not done:** the picture may shimmer while the camera moves at Pixel art (the camera is not snapped to the coarse px). Not seen on a phone. The walked town and the arena use the same scale as the map, so there a px of the picture is finer than a px of their sprites.
 
 ### Gatehouses, towers and scenery (2026-12-14)
 
