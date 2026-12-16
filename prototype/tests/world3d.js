@@ -199,6 +199,23 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   finally{t.fieldSet(f0||null)}}
  // the walked town's night and buildings (Town3D): the night drawn by its parts (sceneNight), a building its model (sceneBldModel)
  ok(typeof t.sceneNight==='function'&&typeof t.sceneBldModel==='function'&&typeof t.modelMesh==='function'&&typeof t.veilOver==='function','the town\'s night and building models by the 2D scene\'s own parts');
+ {const D=t.DefenceArt,K=t.WORLD3D,on=K.on,r=t.Defences.styled('vale','wall','stone'),c=7,C=c*t.TILE;
+  const check=([sx,sy],k)=>{
+    const make=()=>D.aslant(r,{sx,sy,k,c},'desert','stone','stone',null);
+    K.on=false;const flat=make();K.on=true;const model=make();
+    const row=(name,start,depth)=>{
+      const tops=model.I.F.filter(f=>f.part===name&&f.cls==='top');
+      return tops.length>1&&tops.every(f=>{
+        const [a,b,h,j]=f.P.map(([x,y])=>[sx*x,sy*y]),sum=p=>p[0]+p[1];
+        return sum(a)===start&&sum(b)===start&&sum(h)===start+depth&&sum(j)===start+depth&&
+          b[0]>a[0]&&h[0]-b[0]===h[1]-b[1]&&j[0]-a[0]===j[1]-a[1]
+      })
+    };
+    K.on=false;
+    return flat!==model&&make()===flat&&row('dm',C-2*t.TILE,D.across(r))&&row('dl',C-2,2)
+  };
+  try{ok([[1,1],[-1,1],[-1,-1],[1,-1]].every(check),'all four corners have diagonal blocks flush with both wall edges and keep their separate 2D pictures')}
+  finally{K.on=on}}
  // a cut corner's strips: one model of its corner laid for all of them (Walls3D make: by its first strip, at their mean lift)
  {const X=t.TOWN_WALL,on0=X.on;let A=null,hold='';X.on=true;try{for(const z of t.TOWNS){const r=t.TownWall.of(z);if(!r)continue;const a=t.TownWall.art(z,r);if(a.some(q=>q.mod&&q.mod.band)){A=a;hold=z.name;break}}}finally{X.on=on0}
   if(!A)info('no holding with a whole cut corner in this world');else{const st=A.filter(q=>q.mod&&q.mod.band&&!q.crest&&!q.room),nb=new Set(st.map(q=>q.mod.band)).size,th=window.THREE;if(!th)window.THREE={Matrix4:function(){}};let o;try{o=t.Walls3D.prototype.make.call({mod:()=>null,V:{}},A)}finally{if(!th)delete window.THREE}
