@@ -1314,7 +1314,12 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  - W6 7789e991 to 65487f2b: the three views (road ends in them).
 //  W1-W4, W7, W8, B2 and the generator's sums held. Checked: with no end listed, the code before and this code alike give W5
 //  439e0431 and W6 7789e991 (the old rule found a few ends on this map, so not 182202f4): the ends are the whole change)
-const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'be75240a',W4:'b974ebec',W5:'81421093',W6:'65487f2b',W7:'81888ecc',W8:'f704b64c',B2:'e22bf1cf'};
+// (re-recorded 2026-12-16, on purpose: a holding's flag smaller (the owner, 2026-12-16: "Yes make it smaller"; gfx/structures.js
+//  HOLD_FLAG, flagFine: a pole 10 px and a cloth 9 by 7, where it was 15 and 13 by 9). Drawing only. Its one value:
+//  - W6 65487f2b to 3e1e1a67: the three views (a holding's flag in them).
+//  W1-W5, W7, W8, B2 and the generator's sums held. Recorded late: the flag's commit (c8a39981) did not run this suite. Checked:
+//  the commit before it (3255973e) gives 65487f2b, that commit 3e1e1a67, and every commit since the same 3e1e1a67)
+const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'be75240a',W4:'b974ebec',W5:'81421093',W6:'3e1e1a67',W7:'81888ecc',W8:'f704b64c',B2:'e22bf1cf'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold
