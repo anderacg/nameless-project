@@ -43,6 +43,14 @@ The battle uses local combat coordinates with a reversible world transform. Comb
 
 Combat sprites and formation spacing are three times their original size, including fallen bodies, selection bounds and line previews. March footprints account for the wider ranks. Moving combat figures snap to native display pixels rather than whole world pixels; their walk poses follow distance travelled. Group markers retain a stable screen size at the world canvas scale. The world camera can still pan; there is no separate battle zoom or automatic fit. Ordinary route grids are masked to the circle, with separate unmasked grids for escape into the apron. Normal selection, move, dragged line, attack, abilities, AI control, zoom, pause and touch commands remain the battle engine's. Group destinations, waypoints and ordinary soldiers are constrained to the circle. Withdrawal uses the normal disengagement and stamina rules, with a circular exit. Saving during combat remains unavailable.
 
+**Walls and buildings are solid** (2026-12-16, the owner: "When battle, it seems they can walk through walls and strucutres"; `battle/worldbattle.js` `worldGrid`; `tests/worldbattleterrain.js`). The fight's ground blocked only the front strip of each building's picture (`marchFootprints`) and no wall at all: in a fight across Ashford's corner none of the 852 cells on its walls was solid, and men stood in the walls at 128 looks of 2230. It now blocks what the map's march blocks:
+
+- each building's and each known site's footing, its model's ground plan (`marchFootings`, by `PATHS.footing`; off, the strip as before);
+- every holding's ring of walls and its moat, and its gates while they are shut to its foes (`router.js` `HOLD_SHUT.ring`, the tiles the map's ways are shut on), a cell by its own tile, so an open gate keeps its whole width;
+- but not the ring being stormed (`worldGrid`'s `ring`, the area's `ringOf`), which lays its own walks, towers and gates (`battle/ringworks.js`).
+
+After: all 852 cells solid, no man in a wall or a building. A fight with a wall between the two sides and no gate in its area ends as any fight with no way through does (`watchBlocked`: the armies disengage).
+
 ## Reinforcements and routing
 
 Eligible lords, patrols, companions' parties and bandit bands can approach during combat. Existing relation/help rules choose a side; bands can help another band. Reinforcements enter from their world position when they physically reach the circle. Each tracked rear marcher must cross the boundary before its combat actor activates; its goal moves inside the fixed circle without teleporting it. Allies listed in the encounter also approach, rather than appearing immediately. Their existing actors activate once; later arrivals receive unique actor/group IDs and retain source-army and source-group identity. Troop casualties go back to those sources. Armies that never arrive receive no battle spoils or capture/relationship outcomes.

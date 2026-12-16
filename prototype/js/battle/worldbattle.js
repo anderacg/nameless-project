@@ -102,21 +102,26 @@ class BattleBystanders{
   finish(){for(const [o,p] of this.entries)if(o.mapKind==='worker')o.moving=p.moving;this.entries.clear();this.navs.clear()}
 }
 /* the world's ground read into a field's grid (WorldBattleArea#terrain's, a fight on the map): each cell of a W x H field, s field px a world px, its corner at world (x0, y0): its tile's kind (water by its drawn depth,
-   a ford's shallows wadeable), its height, its climate, a road, the steps of the map's high ground as walls, the buildings' footprints */
-function worldGrid(x0,y0,W,H,s,env){
+   a ford's shallows wadeable), its height, its climate, a road, the steps of the map's high ground as walls; and what stands on it,
+   solid, as the map's march has it (the owner, 2026-12-16: "When battle, it seems they can walk through walls and strucutres"; it had
+   only the front strip of each building's picture and no wall at all: measured, none of the 852 cells on Ashford's walls solid, men
+   in them at 128 looks of 2230): each building's and known site's footing (march.js marchFootings: PATHS.footing; off, the strip,
+   as before), and every holding's ring of walls and moat, its gates too while they are shut (router.js holdShut, HOLD_SHUT.ring),
+   but the ring being stormed (ring), which lays its own walks, towers and gates (battle/ringworks.js) */
+function worldGrid(x0,y0,W,H,s,env,ring=null){
   const cs=TERRAIN.cs,C=Math.ceil(W/cs),R=Math.ceil(H/cs),N=C*R,T=new BattleTerrain({cs,C,R,kind:new Uint8Array(N),lvl:new Uint8Array(N),up:new Int8Array(N).fill(-1)});
-  T.c0=CLIMS.indexOf(env.c);T.mix={c0:env.c,c:env.c,t:env.t,w:[]};T.clim=new Uint8Array(N);T.road=new Uint8Array(N);T.wall=new Uint8Array(N);
+  T.c0=CLIMS.indexOf(env.c);T.mix={c0:env.c,c:env.c,t:env.t,w:[]};T.clim=new Uint8Array(N);T.road=new Uint8Array(N);T.wall=new Uint8Array(N);T.built=new Uint8Array(N);
+  const shut=new Set();for(const [t,k] of HOLD_SHUT.ring)if(k&&t!==ring)for(const i of k.tiles)shut.add(i);// (a cell its tile's, as its kind: a gate keeps its whole width)
   for(let r=0;r<R;r++)for(let c=0;c<C;c++){const i=r*C+c,p={x:x0+(c+.5)*cs/s,y:y0+(r+.5)*cs/s},tx=Math.floor(p.x/TILE),ty=Math.floor(p.y/TILE),j=ty*MW+tx,k=tAt(tx,ty);
     // (the water as the map walks it, by its drawn depth there (worldterrain.js drawnDepth, map.js WATER): ankle to waist deep a ford's
     //  shallows, deeper (swum, open water) deep; a water tile's dry px land. Was every water tile deep: a stream the bands waded walled
     //  the fight in two, the owner, 2026-11-17: "Fighting across river or stream is bugged")
     const dd=typeof drawnDepth==='function'?drawnDepth(p.x,p.y):(k===T_WATER?1:0),wet=dd>0?(depthBand(dd)>=4?TKIND.deep:TKIND.ford):-1;
     T.kind[i]=k===T_MOUNT?TKIND.rock:k===T_FORD?TKIND.ford:wet>=0?wet:k===T_FOREST?TKIND.wood:climAt(p.x,p.y)==='swamp'?TKIND.marsh:TKIND.open;
-    if(k===T_ROAD){T.kind[i]=TKIND.open;T.road[i]=1}T.clim[i]=WM.climAt(tx,ty);
+    if(k===T_ROAD){T.kind[i]=TKIND.open;T.road[i]=1}T.clim[i]=WM.climAt(tx,ty);if(shut.has(j))T.built[i]=1;
     if(WM.has(tx,ty)){T.lvl[i]=Math.max(0,Math.min(3,(WM.elev[j]-64)>>5));const edge=WM.edge[j];if(p.x%TILE<cs/s&&edge&4)T.wall[i]|=4;if(p.x%TILE>TILE-cs/s&&edge&1)T.wall[i]|=1;if(p.y%TILE<cs/s&&edge&8)T.wall[i]|=8;if(p.y%TILE>TILE-cs/s&&edge&2)T.wall[i]|=2}
   }
-  T.built=new Uint8Array(N);
-  for(const box of marchFootprints(x0,y0,x0+W/s,y0+H/s)){
+  for(const box of (PATHS.footing?marchFootings:marchFootprints)(x0,y0,x0+W/s,y0+H/s)){
     for(let r=Math.max(0,Math.floor((box.y-y0)*s/cs));r<Math.min(R,Math.ceil((box.y+box.h-y0)*s/cs));r++)for(let c=Math.max(0,Math.floor((box.x-x0)*s/cs));c<Math.min(C,Math.ceil((box.x+box.w-x0)*s/cs));c++)T.built[r*C+c]=1;
   }
   return T}
@@ -162,7 +167,7 @@ class WorldBattleArea{
   exit(u,extra=0){let dx=u.x-this.cx,dy=u.y-this.cy,d=Math.hypot(dx,dy);if(d<1){dx=u.team?1:-1;dy=0;d=1}const r=this.radius+extra;return{x:this.cx+dx*r/d,y:this.cy+dy*r/d}}
   // The combat grid samples this exact window of the world. No mirrored/generated arena replaces it.
   terrain(){
-    const T=worldGrid(this.x0,this.y0,BW,BH,this.scale,this.env);
+    const T=worldGrid(this.x0,this.y0,BW,BH,this.scale,this.env,this.ringOf);
     OutpostTower.lay(T,this);// (a standing outpost tower: raised, sheer but its ladder, world/outposts.js)
     this.works=this.ringOf?new RingWorks(this.ringOf,this,T):null;// (a walled holding's ring: its walks, towers and gates, battle/ringworks.js)
     const plan={recipe:'world',hills:[],woods:[],marsh:[],rocks:[],rivers:[],lane:0,built:{houses:[],fields:[]}};this.routes(T);T.finish({seed:WM.seedNum||1},plan,BW,8,BH-8,1,false);return T;
