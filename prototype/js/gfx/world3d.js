@@ -145,7 +145,7 @@ const World3D={
     if(a>0)for(const q of LIGHTQ){const X=q.x+F.cam.x,Y=q.y+F.cam.y;if(!inSight(X,Y)||W&&q.lot&&this.lots.lit(q.lot))continue;const k=q.k??fireNoise(t*1.4,q.id??q.x),g=q.g??L.up,d=depAt(X,Y+g),o=out[n]||(out[n]={});n++;
       o.x=X;o.y=d-Y;o.z=d;o.r=Math.max(2,q.r*(1+(q.p??G.pulse)*(2*k-1)))*(q.w?M.room.pool/M.pool:1)*L.reach;o.s=Math.min(1,a*M.lift*(q.s??1)*(.85+.3*k));o.c=null;o.d=null}
     if(a>0&&W){n=this.lots.lamps(out,n,a);n=this.stood.lamps(out,n,a)}
-    out.length=n;const mid=MapCam.mid;return V.setLamps(V.veilU,out,mid.x,depAt(mid.x,mid.y))},
+    out.length=n;const mid=MapCam.mid,got=V.setLamps(V.veilU,out,mid.x,depAt(mid.x,mid.y));V.stops(V.scene,V.veilU,V.o,1);return got},
   // (fn's drawing over the map recorded in the screen's game px (as the 2D map draws it, shifted by the camera's fraction), then drawn
   //  onto the map's canvas, each call moved by as far as its point has moved from the 2D map to the 3D view (View3D P): a picture or
   //  a name upright at its place, a line point by point; a fill as far as the point before it. Facing north at the view's pitch,
@@ -186,7 +186,7 @@ const World3D={
       for(let i=nt;i<TXTQ.length;i++)TXTQ[i].foot=[sx,sy-L];// (its names over its foot as the view turns: render.js labels)
       if(NP.length>nq)this.plates(NP,nq,F);if(Ld){for(let i=nl;i<LIGHTQ.length;i++)LIGHTQ[i].y-=Ld;for(let i=nb;i<BANNERQ.length;i++)BANNERQ[i].lift=Ld}
       const b=t.box;if(!b||!t.ops.length)return;b[0]=Math.max(b[0],-K);b[1]=Math.max(b[1],-K);b[2]=Math.min(b[2],K);b[3]=Math.min(b[3],K);if(b[2]<=b[0]||b[3]<=b[1])return;
-      const it={x:e.x+se,y:e.y,lift:L+su,box:b,ops:t.ops,marks:t.marks,fade:t.fade,own:!!e.own&&!e.fight,sig:e.x+','+e.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')};(e.st?this.still:this.movers).add(it);n++};
+      const it={x:e.x+se,y:e.y,lift:L+su,tilt:e.st?null:groundTilt(up3,lx,ly,L+su),box:b,ops:t.ops,marks:t.marks,fade:t.fade,own:!!e.own&&!e.fight,sig:e.x+','+e.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')};(e.st?this.still:this.movers).add(it);n++};
     try{for(const e of list)if(e.st)one(e);this.nPlace=TXTQ.length;for(const e of list)if(!e.st)one(e)}
     finally{ctx=was;drawLot=lot;drawRotors=rot;depthPic=dp;WorldFlags.collect=false}
     this.still.end();this.movers.end();this.stood.end();this.count=n},

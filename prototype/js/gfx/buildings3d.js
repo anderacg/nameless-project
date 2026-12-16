@@ -163,7 +163,7 @@ class Walls3D{
      strips (mod.band): one instance of its corner's model by its first strip, the rest laid with it (bands: the first's strips)) */
   make(A){const by=new Map(),bands=new Map(),lead=new Map();for(const q of A)if(q.mod&&q.mod.R&&!q.room&&!q.crest&&!Portal3D.overlay(q)){const b=q.mod.band;
       if(b){if(lead.has(b)){bands.get(lead.get(b)).push(q);continue}lead.set(b,q);bands.set(q,[q])}const k=q.mod.own?b:q.mod.R;if(!by.has(k))by.set(k,[]);by.get(k).push(q)}
-    const groups=new Map(),m=new THREE.Matrix4();for(const list of by.values()){const d=list[0].mod,M=this.mod(d.R,!!d.band,d.own);if(!M)continue;const g=new THREE.InstancedMesh(M.geo,M.mat,list.length);g.castShadow=g.receiveShadow=true;
+    const groups=new Map(),m=new THREE.Matrix4();for(const list of by.values()){const d=list[0].mod,M=this.mod(d.R,!!d.band,d.own);if(!M)continue;const g=stopsLight(new THREE.InstancedMesh(M.geo,M.mat,list.length));g.castShadow=g.receiveShadow=true;
       list.forEach((q,i)=>{m.makeTranslation(q.x-q.mod.dx/2,Walls3D.up(bands,q),q.y-q.mod.dy/2);g.setMatrixAt(i,m)});cullBy(g);this.V.scene.add(g);groups.set(g,list)}
     return{A,groups,bands}}
   // (a piece's lift: a cut corner's its strips' mean)
@@ -195,7 +195,7 @@ function modelMesh(V,m,x,y,n,U,detail=Fort3D){const T=THREE,F=m&&m.px&&m.px.F,of
   const {geo,sheet,wm,wins}=facesMesh(detail.faces(m,faces),(f,u,v)=>PX.faceTexel(m,f,u,v),([X,gs,zz],f)=>[X*q,(zz+(f.prio||0)*.002)*q,gs*q/D]);
   const mat=V.veiled(new T.MeshLambertMaterial({map:V.tex(sheet),side:T.DoubleSide,emissiveMap:wm?V.tex(wm):null,emissive:wm?0xffe2b0:0,emissiveIntensity:0}),U),mesh=new T.Mesh(geo,mat);
   mesh.position.set(x+ex*q,0,y+(m.cell-(m.cell-ey)/D)*q);
-  mesh.castShadow=mesh.receiveShadow=true;mesh.userData.wins=wins;return mesh}
+  mesh.castShadow=mesh.receiveShadow=true;mesh.userData.wins=wins;return stopsLight(mesh)}
 const glowAt=(mesh,a)=>{if(mesh&&mesh.material.emissiveMap)mesh.material.emissiveIntensity=a*WORLD3D.light.glow};
 function dropMesh(mesh){mesh.geometry.dispose();mesh.material.map?.dispose();mesh.material.emissiveMap?.dispose();mesh.material.dispose()}
 /* (where picture px (px, py) of model m's picture is in the model: [x, ground, up] on the face it shows there (the nearest that
@@ -227,7 +227,7 @@ class Stood3D{
   // (picture cv's model stood with its picture's corner at map px (x, y), k its size, up its ground's lift, a its share shown (a
   //  cleared site's half): true once it stands, its picture not to be drawn then)
   put(cv,x,y,k,up,a=1){const p=this.proto(cv);if(!p)return false;let o=this.at(cv,x,y,k);
-    if(!o){const mesh=new THREE.Mesh(p.geo,p.mat);mesh.castShadow=mesh.receiveShadow=true;mesh.scale.setScalar(k);this.V.scene.add(mesh);p.n++;o={cv,x,y,k,mesh,p};this.list.push(o)}
+    if(!o){const mesh=stopsLight(new THREE.Mesh(p.geo,p.mat));mesh.castShadow=mesh.receiveShadow=true;mesh.scale.setScalar(k);this.V.scene.add(mesh);p.n++;o={cv,x,y,k,mesh,p};this.list.push(o)}
     o.t=this.tick;o.mesh.visible=true;o.mesh.position.set(o.x+p.ox*k,up,o.y+p.oz*k);
     o.mesh.material=a<1?p.dim||(p.dim=this.V.veiled(Object.assign(p.mat.clone(),{transparent:true,opacity:a}))):p.mat;return true}
   // (where picture px (px, py) of cv stands by its model, from its picture's corner: [east, up, south] px of the picture; null

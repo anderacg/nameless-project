@@ -117,11 +117,11 @@ class Town3D{
     for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const x=Math.min(W,i*st),y=Math.min(H,j*st),L=sceneLift(S,x,y),k=j*(nx+1)+i;pos.set([x,L,y],k*3);uv.set([x/c.width,1-(y-L+top)/c.height],k*2)}
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+nx+1;idx.push(a,b,a+1,a+1,b,b+1)}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
-    if(this.tex)this.tex.dispose();this.tex=V.tex(c);const ground=new T.Mesh(g,V.veiled(new T.MeshLambertMaterial({map:this.tex}),this.U,false,true));ground.receiveShadow=true;ground.userData={ground:true,own:true};this.ground=ground;this.parts.push(ground);
+    if(this.tex)this.tex.dispose();this.tex=V.tex(c);const ground=new T.Mesh(g,V.veiled(new T.MeshLambertMaterial({map:this.tex}),this.U,false,true));ground.receiveShadow=true;ground.userData={ground:true,own:true};let lo=1e9,hi=-1e9;for(let q=1;q<pos.length;q+=3){lo=Math.min(lo,pos[q]);hi=Math.max(hi,pos[q])}ground.castShadow=hi-lo>=WORLD3D.shade.hill;this.ground=ground;this.parts.push(ground);
     // (a cut corner's strips one instance of its corner's model at their mean lift, as Walls3D.make)
     const by=new Map(),band=new Map(),lift=q=>sceneLift(S,q.px+q.img.width/2,q.y);for(const q of S.props)if(q.mod&&q.mod.R&&!q.room&&!Portal3D.overlay(q)){const b=q.mod.band;
       if(b){if(band.has(b)){band.get(b).push(q);continue}band.set(b,[q])}const k=q.mod.own?b:q.mod.R;if(!by.has(k))by.set(k,[]);by.get(k).push(q)}
-    const m=new T.Matrix4();for(const list of by.values()){const d=list[0].mod,M=this.walls.mod(d.R,!!d.band,d.own);if(!M)continue;const I=new T.InstancedMesh(M.geo,M.mat,list.length);I.castShadow=I.receiveShadow=true;
+    const m=new T.Matrix4();for(const list of by.values()){const d=list[0].mod,M=this.walls.mod(d.R,!!d.band,d.own);if(!M)continue;const I=stopsLight(new T.InstancedMesh(M.geo,M.mat,list.length));I.castShadow=I.receiveShadow=true;
       list.forEach((q,i)=>{const L=q.mod.band?band.get(q.mod.band):[q];m.makeScale(2,2,2);m.setPosition(q.px-q.mod.dx,Math.round(L.reduce((s,p)=>s+lift(p),0)/L.length),q.py-q.mod.dy);I.setMatrixAt(i,m);for(const p of L)this.modeled.add(p)});cullBy(I);this.parts.push(I)}
     // (its buildings, each its model where drawScene draws its picture (sceneBld), up by its land; a burnt one stays a picture)
     for(const b of S.blds){if(!b.pic||b.lot&&b.lot.st==='ruined')continue;const M=modelMesh(V,sceneBldModel(S,b),b.px,b.py,b.n,this.U);if(!M)continue;
@@ -159,16 +159,16 @@ class Town3D{
     V.sky(this,Clock.frac,dk*L.night.town);const out=[];if(dk>0)for(const l of S.lights||[]){const d=dep(l.x,l.y+Q.up);out.push({x:l.x,y:d-l.y,z:d,r:l.r*Q.town,s:dk,c:l.col?lampCol(l.col):null})}
     // (its buildings' windows near the view's middle: buildings3d.js windowLamps)
     if(dk>0&&W.on){let n=out.length,i=0;for(const m of this.parts){const w=m.userData.wins,P=m.position;i++;if(!w||!w.length||Math.abs(P.x-o.fx)>W.near||Math.abs(P.z-o.fz)>W.near)continue;n=windowLamps(out,n,w,P,1,dk,i,W.town)}}
-    V.setLamps(this.U,out,o.fx,o.fz)}
+    V.setLamps(this.U,out,o.fx,o.fz);V.stops(this.scene,this.U,o,SCENE_ZOOM)}
   // (a frame of the town: where a point of the screen as drawScene draws it is in 3D, for what it draws over it (World3D lay))
   frame(S,cam,race,now){if(S!==this.S||sceneCv(S)!==this.cv)this.make(S);const V=this.V,Z=SCENE_ZOOM,vw=VW/Z,vh=VH/Z;V.fit();
     const dep=(x,y)=>{let d=y;for(let k=0;k<4;k++)d=y+sceneLift(S,x,d);return d},o=V.aim(this.cam,cam.x+vw/2,cam.y+vh/2,dep,Z);this.lit(S,dep,o);V.sunAt(this.sun,o,Z,VW,VH,this.U);this.veil(S);
     this.figures(S,race,now);V.draw(this.scene,this.cam);ctx.clearRect(-2,-2,VW+4,VH+4);return(X,Y)=>o.P(X/Z+cam.x,Y/Z+cam.y)}
   // (each that stands drawn onto the tape about its foot, as high as drawScene draws it, and stood there)
-  figures(S,race,now){const t=this.tape,was=ctx,K=WORLD3D.reach,T0=townBy(S.ref);DRESS.clim=dressClimAt(T0.x,T0.y);
+  figures(S,race,now){const t=this.tape,was=ctx,K=WORLD3D.reach,T0=townBy(S.ref);this.liftF=(x,y)=>sceneLift(S,x,y);DRESS.clim=dressClimAt(T0.x,T0.y);
     try{for(const o of sceneEnts(S,q=>!this.modeled.has(q)&&!Portal3D.overlay(q))){if(o.bld&&this.modeled.has(o.bld)||this.modeled.has(o))continue;const f=this.foot(S,o);t.begin(f.x,f.dy===undefined?f.y-f.L:f.dy);ctx=t.ctx;try{sceneEnt(S,o,race,now)}catch(e){}finally{ctx=was}
       const b=t.box;if(!b||!t.ops.length)continue;b[0]=Math.max(b[0],-K);b[1]=Math.max(b[1],-K);b[2]=Math.min(b[2],K);b[3]=Math.min(b[3],K);if(b[2]<=b[0]||b[3]<=b[1])continue;
-      (o.bld||o.prop?this.still:this.movers).add({x:f.x,y:f.y,lift:f.L,box:b,ops:t.ops,marks:t.marks,fade:t.fade,sig:f.x+','+f.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')})}}
+      const cast=!(o.bld||o.prop);(cast?this.movers:this.still).add({x:f.x,y:f.y,lift:f.L,tilt:cast?groundTilt(this.liftF,f.x,f.y,f.L):null,box:b,ops:t.ops,marks:t.marks,fade:t.fade,sig:f.x+','+f.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')})}}
     finally{ctx=was;DRESS.clim=null}
     this.still.end();this.movers.end()}
   // (where one stands and how high drawScene draws it, scene px)
@@ -308,13 +308,14 @@ class Field3D{
     this.ground=plane(null,0);this.flat=plane(this.ftex,.05,{transparent:true,depthWrite:false});this.flat.renderOrder=1;this.planes=[this.ground.geometry,this.flat.geometry];this.hills=null}
   // (the ground's shape: its hills' grid (FieldHills), or the flat plane; what lies flat is laid on the same shape, its sheet's
   //  box found by the sheet's own offset: flatOn)
-  rise(H){const G=this.ground,F=this.flat,[g0,f0]=this.planes;if(this.hills)G.geometry.dispose();this.hills=H;G.geometry=H?H.geometry():g0;F.geometry=H?G.geometry:f0;F.position.y=H?F.userData.y:0;
+  rise(H){const G=this.ground,F=this.flat,[g0,f0]=this.planes;if(this.hills)G.geometry.dispose();this.hills=H;G.geometry=H?H.geometry():g0;G.castShadow=!!H;F.geometry=H?G.geometry:f0;F.position.y=H?F.userData.y:0;
     if(!H){this.ftex.repeat.set(1,1);this.ftex.offset.set(0,0)}
     if(this.cliff){this.scene.remove(this.cliff);dropMesh(this.cliff);this.cliff=null}const cg=H&&H.cliffs();if(!cg)return;
     const T=THREE,tx=this.V.tex(cliffRock(B.env&&B.env.c));tx.wrapS=tx.wrapT=T.RepeatWrapping;
     this.cliff=new T.Mesh(cg,this.V.veiled(new T.MeshLambertMaterial({map:tx,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),this.U));this.cliff.receiveShadow=true;this.scene.add(this.cliff)}
   // (the ground's height at a field point, px)
   up(x,y){return this.hills?this.hills.at(x,y):0}
+  get upF(){return this.upG||(this.upG=(x,y)=>this.up(x,y))}
   // (a plane's corners over box (x, y, w, h), up y)
   lay(m,x,y,w,h){const a=m.geometry.attributes.position,u=m.userData.y;a.array.set([x,u,y,x+w,u,y,x,u,y+h,x+w,u,y+h]);a.needsUpdate=true;m.geometry.computeBoundingSphere();m.geometry.computeVertexNormals()}
   // (the field's ground, made again when it changes: the whole field drawn as drawBattle draws it, its edges dimmed; the lists'
@@ -398,7 +399,7 @@ class Field3D{
       const n=NP.length;t.begin(o.x,o.y);ctx=t.ctx;try{drawFieldEnt(o)}catch(e){}finally{ctx=was}
       for(let i=n;i<NP.length;i++){const p=NP[i];p.x=q*Cz*(p.x/k-cx);p.y=q*Cz*(p.y/k-cy);p.S=Math.round(Math.max(N.min,Math.min(N.max,p.S*r*s/k))/r)}
       const b=t.box;if(!b||!t.ops.length)continue;b[0]=Math.max(b[0],-K);b[1]=Math.max(b[1],-K);b[2]=Math.min(b[2],K);b[3]=Math.min(b[3],K);if(b[2]<=b[0]||b[3]<=b[1])continue;
-      this.men.add({x:o.x,y:o.y,lift:this.up(o.x,o.y),box:b,ops:t.ops,marks:t.marks,sig:o.x+','+o.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')})}}
+      const up=this.up(o.x,o.y);this.men.add({x:o.x,y:o.y,lift:up,tilt:this.hills?groundTilt(this.upF,o.x,o.y,up):null,box:b,ops:t.ops,marks:t.marks,sig:o.x+','+o.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')})}}
     finally{ctx=was}
     this.trees.end();this.things(t);this.lists.flags(this,t);this.men.end()}
   // (what stands on a cave's floor (battle/interior.js InteriorArt stand: its stalagmites and stones, a cellar's crates, a camp's

@@ -1,14 +1,18 @@
 'use strict';
 /* (the land from (X, Y), w x h, as it stands: a vertex each step px at its own ground, as high as its lift (ht: game px, liftAt),
    a unit a px each way; the sun reads a slope's lean by WORLD3D.relief.shade. sink: how far under that its water lies there (bed3):
-   the vertex that much lower, its picture still read at its lift (its attribute sink: View3D relief)) */
+   the vertex that much lower, its picture still read at its lift (its attribute sink: View3D relief). rise: how far its highest
+   point stands over its lowest) */
 function relief(X,Y,w,h,step,ht,sink){const nx=Math.ceil(w/step),ny=Math.ceil(h/step),n=(nx+1)*(ny+1),pos=new Float32Array(n*3),uv=new Float32Array(n*2),sk=new Float32Array(n),idx=[];
   for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const x=X+Math.min(w,i*step),y=Y+Math.min(h,j*step),k=j*(nx+1)+i,s=sk[k]=sink?sink(x,y):0;pos[k*3]=x;pos[k*3+1]=ht(x,y)-s;pos[k*3+2]=y;uv[k*2]=(x-X)/w;uv[k*2+1]=1-(y-Y)/h}
   // (each square cut along the corners nearer in height: a bank or a cliff aslant runs straight, where one cut for all made it a saw's edge)
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,c=a+nx+1,H=k=>pos[k*3+1];if(Math.abs(H(a)-H(c+1))<Math.abs(H(a+1)-H(c)))idx.push(a,c,c+1,a,c+1,a+1);else idx.push(a,c,a+1,a+1,c,c+1)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setAttribute('sink',new THREE.BufferAttribute(sk,1));g.setIndex(idx);g.computeVertexNormals();
   const N=g.attributes.normal.array,k=WORLD3D.relief.shade;for(let q=0;q<N.length;q+=3){const a=N[q]*k,b=N[q+1]*k+1-k,c=N[q+2]*k,l=Math.hypot(a,b,c)||1;N[q]=a/l;N[q+1]=b/l;N[q+2]=c/l}
-  g.userData.rows={X,Y,w,step,nx,ny};return g}
+  let lo=1e9,hi=-1e9;for(let q=1;q<pos.length;q+=3){if(pos[q]<lo)lo=pos[q];if(pos[q]>hi)hi=pos[q]}
+  g.userData.rows={X,Y,w,step,nx,ny};g.userData.rise=hi-lo;return g}
+// (a piece of land in the sun's map, casting its own shadow, only where it rises: WORLD3D.shade.hill)
+const hillCasts=m=>{m.castShadow=(m.geometry.userData.rise||0)>=WORLD3D.shade.hill;return m};
 // (a ground drawn only for its rows from b.y to b.y + b.h and only if it meets b's columns: its rows' triangles run one after another)
 function drapeRows(g,b){const R=g.userData.rows,on=b.x<R.X+R.w&&b.x+b.w>R.X,j0=Math.max(0,Math.floor((b.y-R.Y)/R.step)),j1=Math.min(R.ny,Math.ceil((b.y+b.h-R.Y)/R.step));
   if(!on||j1<=j0)g.setDrawRange(0,0);else g.setDrawRange(j0*R.nx*6,(j1-j0)*R.nx*6)}
@@ -42,7 +46,7 @@ class Ground3D{
     for(let cy=r0;cy<=r1;cy++)for(let cx=c0;cx<=c1;cx++){const k=cy*cols+cx,rec=A.chunks.get(k);if(!rec)continue;want.add(k);const [X,Y,w,h]=A.rect(cx,cy),sf=WORLD3D.under.soft,seen=typeof seenAny!=='function'||seenAny(X-sf,Y-sf,X+w+sf,Y+h+sf);
       const nrec=cy>0?A.chunks.get(k-cols)||null:null;let p=this.planes.get(k);if(p&&(p.rec!==rec||p.nrec!==nrec)){this.drop(k);p=null}
       if(!p){const L=Ground3D.laid(rec,nrec,X,Y,w,h),geo=relief(X,Y,w,h,WORLD3D.step,liftAt,bed3),R={X,Y,w,h,N:L.N},tex=V.tex(L.pic),sh=Ground3D.data(L.shown,w,h+L.N),fill=Ground3D.data(L.fill,L.fw,L.fh,true);
-        const mesh=new T.Mesh(geo,V.relief(new T.MeshLambertMaterial({map:tex}),sh,fill,R));mesh.receiveShadow=true;mesh.userData.ground=true;
+        const mesh=new T.Mesh(geo,V.relief(new T.MeshLambertMaterial({map:tex}),sh,fill,R));mesh.receiveShadow=true;mesh.userData.ground=true;hillCasts(mesh);
         const fr=rec.fcv&&rec.fr>1?rec.fr:1,props=this.props(rec,fr,X,Y,w,h);
         p={rec,nrec,mesh,tex,sh,fill,R,props,flat:null,ed:[]};V.scene.add(mesh);if(props)V.scene.add(props);
         p.solids=(rec.props||[]).filter(o=>Ground3D.solid(rec,o)&&o.x>=X&&o.y>=Y&&o.x<X+w&&o.y<Y+h);
@@ -51,7 +55,7 @@ class Ground3D{
       // (its south and east edges are its neighbours' first rows: stood again when those are painted, else land read before them (a
       //  guess of its height) left a gap to them; the owner, 2026-12-14, "check pathfindings and camera on those hills and mountains")
       const ed=[cy<A.rows-1&&A.chunks.get(k+cols)||null,cx<cols-1&&A.chunks.get(k+1)||null,cy<A.rows-1&&cx<cols-1&&A.chunks.get(k+cols+1)||null];
-      if(ed.some((e,i)=>e!==p.ed[i])){if(p.ed.length){const g=relief(X,Y,w,h,WORLD3D.step,liftAt,bed3);p.mesh.geometry.dispose();p.mesh.geometry=g;if(p.flat)p.flat.geometry=g}p.ed=ed}
+      if(ed.some((e,i)=>e!==p.ed[i])){if(p.ed.length){const g=relief(X,Y,w,h,WORLD3D.step,liftAt,bed3);p.mesh.geometry.dispose();p.mesh.geometry=g;hillCasts(p.mesh);if(p.flat)p.flat.geometry=g}p.ed=ed}
       // (the flat sheet laid on this land too: Flat3D's picture, read where it shows)
       if(!p.flat&&V.flatTex){p.flat=new T.Mesh(p.mesh.geometry,V.relief(new T.MeshBasicMaterial({map:V.flatTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}),p.sh,null,p.R,true));
         p.flat.frustumCulled=false;p.flat.renderOrder=1;V.scene.add(p.flat)}

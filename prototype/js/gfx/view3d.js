@@ -72,9 +72,10 @@ const WORLD3D={
   fieldTex:4096,fieldFlat:1600,fieldWide:.6,caveStep:4,cave:{high:24,tile:64,thin:24},hill:{up:8,step:4,foot:.5,sheer:.06,rock:[64,8]},
   // its pace (Pace3D; no phone to measure on, 2026-12-14): the time between frames smoothed; over budget (ms) for hold (ms), a step
   // down the ladder, never up again while the page is open: the ground's life drawn less often (life, ms), the scene drawn at fewer
-  // px (scale of the canvas's) and fewer lamps lit (lamps: light.lamps), then no shadows; none counted in its first grace ms (the
+  // px (scale of the canvas's), fewer lamps lit (lamps: light.lamps) and a coarser map of what stops their light (stop: light.stop),
+  // then no shadows and nothing stopping a lamp; none counted in its first grace ms (the
   // land still being painted)
-  pace:{budget:42,hold:2500,grace:6000,base:{life:50,scale:1,shadows:true,lamps:24,shade:1024},steps:[{life:120},{scale:.75,lamps:12,shade:512},{scale:.5,shadows:false,lamps:6}]},
+  pace:{budget:42,hold:2500,grace:6000,base:{life:50,scale:1,shadows:true,lamps:24,shade:1024,stop:512},steps:[{life:120},{scale:.75,lamps:12,shade:512,stop:256},{scale:.5,shadows:false,lamps:6,stop:0}]},
   // the shadows (the owner, 2026-12-16: "implement shadow with optimizations"). on: false, none. The sun's and the moon's (View3D
   // sunAt): the map of what stands kept and not drawn again each frame, while the view is within move px of where it was drawn
   // for, the sun within turn rad of where it stood, and the map no older than every ms (what stands may have changed); its side
@@ -88,7 +89,12 @@ const WORLD3D={
   // how near (px) a lamp is its own (a torch in its hand throws no shadow of it); foot: only a picture that comes within this
   // many px of its foot lays one (Sheet3D end); least: the darkest it makes the ground (of what was there);
   // mark: how solid a mark over a man (a badge, a bar, a ring) is left on the sheet, which lays none (Sheet3D unmark)
-  shade:{on:true,keep:true,move:48,turn:.012,every:1200,hard:true,idle:3000,bias:.0015,lift:3,out:1.8,men:{on:true,long:2.2,up:.5,foot:3,least:.42,mark:.8,lamp:[.5,2.6,10,7]}},
+  // (the owner, 2026-12-16, of what was left: "Fix those not done") The land casts its own (hill: a piece of it that rises this
+  // many px or more; level land casts none, and is not drawn into the map); deep: how far (px) past the view's box, toward the
+  // sun and away, the map reaches. A man's lies on the ground as it leans under him (lean: [how far off (px) its height is read
+  // to each side, the steepest lean followed, a step this high within that reach an edge]: groundTilt); at an edge, or standing
+  // off the ground (a wall's deck, a bridge), only its first deck px from his foot: none hangs in the air past the deck
+  shade:{on:true,keep:true,move:48,turn:.02,every:1200,hard:true,idle:3000,bias:.001,lift:3,out:1.8,hill:3,deep:300,men:{on:true,long:2.2,up:.5,foot:3,least:.42,mark:.8,lamp:[.5,2.6,10,7],lean:[6,1,5],deck:5}},
   // the light: sky and ground, the sun and its way; how dark night makes each; the windows' glow
   light:{sky:0xfff3dc,ground:0xa9b9dc,hemi:2.1,sun:0xffe7bd,sunI:1.7,way:[-260,380,300],dusk:[1.55,1.45],glow:1.4,
     // the day's light from its sources (the owner, 2026-12-16: "build the lighting and day and night using lightsources"; skyAt).
@@ -101,7 +107,9 @@ const WORLD3D={
     // level ground under the fixed sun, way). hour: the sky's and the sun's strengths by the hour's light: more of it the sun's
     // than the fixed light's (hemi, sunI; about as bright on open ground), so what is out of the sun is clearly darker (the owner,
     // 2026-12-16, of shadows: they were there and too faint to see, a tenth to a fifth darker of a morning).
-    real:true,far:550,swing:1.2,el:[.38,.9],edge:.06,low:0xff9a52,moon:0xa8bcff,moonI:.36,night:{sky:0x4c68c8,ground:0x222c5c,k:.14,town:.62},top:1.05,hour:{hemi:1.5,sun:2.5},
+    // noon: how quickly it crosses the south (smaller, quicker; 0 off: a steady turn): due south its shadows fall north, behind
+    // what casts them as the view first faces, so it is kept to one side for most of the day (the owner, 2026-12-16).
+    real:true,far:550,swing:1.2,noon:.35,el:[.38,.9],edge:.06,low:0xff9a52,moon:0xa8bcff,moonI:.36,night:{sky:0x4c68c8,ground:0x222c5c,k:.14,town:.62},top:1.05,hour:{hemi:1.5,sun:2.5},
     // the night's lights (LIGHTQ: fire.js, nightlights.js; a walked town's S.lights) as lamps standing in the scene (LAMP_GLSL):
     // n of them at most (the strongest near the view's middle), each reaching reach times its light's r (town: a town light's),
     // up px over the ground where it does not say, those within merge px one lamp (most: its strength at most); col its heart's
@@ -113,7 +121,14 @@ const WORLD3D={
     // (dip) and not behind it (cone: the cosine from its way where its light begins and where it is whole); reach px far (town: a
     // walked town's, times, those within near px of the view's middle), s strong for a window of full texels or more, col its colour; a wall's windows within join px one
     // lamp, most a building (its largest). on false: a lit building's one light before its door, as before
-    win:{on:true,reach:30,town:1.6,near:420,out:2,dip:.6,cone:[-.15,.5],s:.6,full:16,join:9,most:5,col:[1,.74,.4]}},
+    win:{on:true,reach:30,town:1.6,near:420,out:2,dip:.6,cone:[-.15,.5],s:.6,full:16,join:9,most:5,col:[1,.74,.4]},
+    // what stops a lamp's light (the owner, 2026-12-16: "Fix those not done": a lamp lit the ground behind a house; View3D
+    // stops): the buildings and walls (those on layer) seen from high over the view's middle, each px its roof's height: a
+    // map the pace's stop px a side over box of the view and pad px (a lamp's reach past it), drawn again when the view has
+    // moved move px or after every ms. From it each lamp's own row: in bins ways round it, how far its light gets before a
+    // roof more than over px higher than it stands (steps along its reach, then halved to the edge); a lamp standing under a
+    // roof shines out of it. Its light whole to soft[0] px past that (the wall's own face), gone by soft[1]. on false: none
+    stop:{on:true,layer:1,box:.75,pad:160,move:96,every:4000,high:3000,bins:64,steps:32,over:1,soft:[3,8]}},
   // the small world with every feature on it (the smallest the game makes: worldsettings.js WORLD_LIMITS): begun at once with
   // ?view=3d (not with &menu). Seed show1 has cities, castles, forts, villages and hamlets; bridges and fords; hideouts, bandit and
   // goblin camps, ruins, caves, crypts, shrines and outposts (checked 2026-12-13)
@@ -141,11 +156,15 @@ const VEIL_UP={value:1};
 
 /* (the lamps' light at point p of the scene, its face's normal n (face 0: none): each lamp (lampP: where it stands and its reach,
    lampC: its colour by its strength) falls off to nothing at its reach, redder toward it, and lights a face by how it is turned
-   to it; one with a way (lampD: a window's, out from its wall) lights only what lies that way; lampN of them lit) */
-const LAMP_GLSL=(()=>{const L=WORLD3D.light.lamps,C=WORLD3D.light.win.cone,f=v=>v.toFixed(3);return '\n#define LAMPS '+L.n+'\nuniform vec4 lampP[LAMPS];uniform vec3 lampC[LAMPS],lampD[LAMPS];uniform int lampN;\n'+
+   to it; one with a way (lampD: a window's, out from its wall) lights only what lies that way; lampN of them lit. lampOpen: 1
+   where lamp i's light gets to (d from the point to it, w its reach), 0 behind what stops it: lampMap, a row a lamp, across it
+   the ways round it (a square's corners, no sine), how far of its reach its light gets that way (View3D stops)) */
+const LAMP_GLSL=(()=>{const L=WORLD3D.light.lamps,C=WORLD3D.light.win.cone,f=v=>v.toFixed(3);return '\n#define LAMPS '+L.n+'\nuniform vec4 lampP[LAMPS];uniform vec3 lampC[LAMPS],lampD[LAMPS];uniform int lampN;uniform sampler2D lampMap;\n'+
+  'float lampOpen(int i,vec3 d,float w){vec2 a=-d.xz;float t=abs(a.x)+abs(a.y);if(t<.01)return 1.;float q=a.y/t,u=((a.x<0.?2.-q:q)+1.)*.25;'+
+  'return 1.-smoothstep('+WORLD3D.light.stop.soft.map(f).join()+',length(a)-texture2D(lampMap,vec2(u,(float(i)+.5)/float(LAMPS))).r*w);}\n'+
   'vec3 lampSum(vec3 p,vec3 n,float face){vec3 s=vec3(0.);for(int i=0;i<LAMPS;i++){if(i>=lampN)break;vec3 d=lampP[i].xyz-p;float dd=dot(d,d),q=dd/(lampP[i].w*lampP[i].w);if(q>=1.)continue;'+
   'float g=(1.-q)*(1.-q),iv=inversesqrt(dd+.0001);vec3 D=lampD[i];if(dot(D,D)>.5)g*=smoothstep('+C.map(f).join()+',-dot(D,d)*iv);'+
-  's+=lampC[i]*mix(vec3('+L.rim.map(f).join()+'),vec3(1.),g)*g*mix(1.,max(dot(n,d)*iv,0.),face);}return s;}\n'})();
+  'g*=lampOpen(i,d,lampP[i].w);s+=lampC[i]*mix(vec3('+L.rim.map(f).join()+'),vec3(1.),g)*g*mix(1.,max(dot(n,d)*iv,0.),face);}return s;}\n'})();
 /* (the sun's shadow, read by what three's own lights do not light (a card, the flat sheet): c, a point in the sun's map (sunM times
    where it stands); 1 in the sun, 0 in shadow (its depth farther than the map's there, as three packs it); shade: the hour's
    light on level ground out of the sun) */
@@ -155,15 +174,24 @@ const SHADE_GLSL='uniform sampler2D sunMap;uniform vec3 shade;float sunLit(vec3 
 const farTex=()=>farTex.t||(farTex.t=Object.assign(new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1),{needsUpdate:true}));
 // (a scene's lamps, the hour's light on what is not lit by the scene's own (light: a THREE.Color) and out of the sun (shade), and
 //  the sun's map and its matrix for what reads them itself; none lit, nothing shaded)
-const lampU=(light,shade=light)=>{const T=THREE,n=WORLD3D.light.lamps.n;return{shade:{value:shade},sunMap:{value:farTex()},sunM:{value:new T.Matrix4()},sunW:{value:new T.Vector4(0,-1,1,0)},lampP:{value:Array.from({length:n},()=>new T.Vector4(0,0,0,1))},lampC:{value:Array.from({length:n},()=>new T.Vector3())},lampD:{value:Array.from({length:n},()=>new T.Vector3())},lampN:{value:0},amb:{value:light}}};
+const lampU=(light,shade=light)=>{const T=THREE,n=WORLD3D.light.lamps.n;return{shade:{value:shade},sunMap:{value:farTex()},sunM:{value:new T.Matrix4()},sunW:{value:new T.Vector4(0,-1,1,0)},lampP:{value:Array.from({length:n},()=>new T.Vector4(0,0,0,1))},lampC:{value:Array.from({length:n},()=>new T.Vector3())},lampD:{value:Array.from({length:n},()=>new T.Vector3())},lampN:{value:0},lampMap:{value:farTex()},amb:{value:light}}};
 // (a light's own colour, 'r,g,b' of 255 as a walked town's lights have it, as a lamp's: linear, kept by its text)
 const LAMP_COLS=new Map(),lampCol=c=>{let v=LAMP_COLS.get(c);if(!v){const k=new THREE.Color().setRGB(...c.split(',').map(n=>n/255),THREE.SRGBColorSpace);LAMP_COLS.set(c,v=[k.r,k.g,k.b])}return v};
 /* (the hour's light: t the share of the day gone (Clock.frac), a the darkness (Clock.darkness). way: from the point lit to the sun,
    or the moon by night, far px off; I its strength and col its colour ([from, to, how far]: hex); hemi: the sky's strength.
    Pure: no THREE) */
-function skyAt(t,a){const L=WORLD3D.light,day=t<NIGHT_AT,u=Math.max(0,Math.min(1,day?t/NIGHT_AT:(t-NIGHT_AT)/(1-NIGHT_AT))),h=Math.sin(Math.PI*u),el=L.el[0]+(L.el[1]-L.el[0])*h,az=(1-2*u)*L.swing,c=Math.cos(el),
+function skyAt(t,a){const L=WORLD3D.light,day=t<NIGHT_AT,u=Math.max(0,Math.min(1,day?t/NIGHT_AT:(t-NIGHT_AT)/(1-NIGHT_AT))),h=Math.sin(Math.PI*u),el=L.el[0]+(L.el[1]-L.el[0])*h,x=1-2*u,az=L.swing*(L.noon?x*(1+L.noon)/(Math.abs(x)+L.noon):x),c=Math.cos(el),
     e=Math.max(0,Math.min(1,u/L.edge,(1-u)/L.edge));
   return{day,up:Math.sin(el),way:[Math.sin(az)*c*L.far,Math.sin(el)*L.far,Math.cos(az)*c*L.far],I:day?L.hour.sun*e*e*(3-2*e):L.moonI*a,col:day?[L.low,L.sun,Math.min(1,h/.6)]:[L.moon,L.moon,0],hemi:L.hour.hemi*(1-a*(1-L.night.k))}}
+// (a model that stops a lamp's light: a building, a wall (light.stop's layer, View3D stops))
+const stopsLight=m=>{if(m.layers)m.layers.enable(WORLD3D.light.stop.layer);return m};
+/* (the ground under a foot at (x, y), for the shadow laid on it (castMat tilt): f, the ground's height at a point; L, how high the
+   foot stands. [its rise a px east, a px south, how far (px) the shadow may lie from the foot (0: as far as it falls)]: an edge
+   near it (a step within lean's reach, or twice that at twice as far), or a foot off the ground, and it is kept to deck px. Pure) */
+function groundTilt(f,x,y,L){const M=WORLD3D.shade.men,[d,most,edge]=M.lean,h=f(x,y);if(Math.abs(L-h)>1.5)return[0,0,M.deck];
+  const e=f(x+d,y),w=f(x-d,y),s=f(x,y+d),n=f(x,y-d),far=Math.max(Math.abs(f(x+2*d,y)-h),Math.abs(f(x-2*d,y)-h),Math.abs(f(x,y+2*d)-h),Math.abs(f(x,y-2*d)-h));
+  if(Math.max(Math.abs(e-h),Math.abs(w-h),Math.abs(s-h),Math.abs(n-h))>edge||far>2*edge)return[0,0,M.deck];
+  const c=v=>Math.max(-most,Math.min(most,v));return[c((e-w)/(2*d)),c((s-n)/(2*d)),0]}
 
 /* The view: the renderer on its canvas under the map's (the map's own canvas kept over it, clear, for its labels and minimap), the
    camera on the map's middle (MapCam), the light of the hour */
@@ -186,12 +214,13 @@ class View3D{
   // (veilUp: 1, a point's veil read where it is drawn in the veil's picture, its height up it (the map's, lifted as its land is);
   //  0, at the ground under it (a field's, laid flat: scenes3d.js Field3D base))
   // (and under the scene's lamps (LAMP_GLSL), where it stands: a lit material's faces by how they are turned to each; one not lit
-  //  (the flat sheet, the land under the map) takes the hour's light too (amb; out of the sun, shade: SHADE_GLSL). atVerts: the lamps summed at its corners and not at
+  //  (the flat sheet, the land under the map) takes the hour's light too (amb; out of the sun, shade: SHADE_GLSL, read sunW.w px
+  //  off its face, so a slope turned from the sun, itself in the map, is out of it all over). atVerts: the lamps summed at its corners and not at
   //  every px of the screen, for a mesh in a fine grid (the land, a town's ground, a tree): most of the screen at a small cost)
   veiled(m,U=this.veilU,atRoot=false,atVerts=false){const lit=!m.isMeshBasicMaterial,F=WORLD3D.light.lamps.face.toFixed(3),sum=p=>'lampSum('+p+','+(lit?'inverseTransformDirection('+(atVerts?'transformedNormal':'normal')+',viewMatrix),'+F:'vec3(0.),0.')+')',
       got=atVerts?'vLampV':sum('vLampW');
     m.onBeforeCompile=s=>{Object.assign(s.uniforms,{veilUp:VEIL_UP},this.lamp0||(this.lamp0=lampU(new THREE.Color(1,1,1))),U);
-      s.vertexShader='uniform vec4 veilR;uniform float veilUp;varying vec2 vVeil;varying vec3 vLampW;'+(lit?'':'uniform mat4 sunM;varying vec3 vSun;')+(atVerts?'varying vec3 vLampV;'+LAMP_GLSL:'\n')+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 vw3=vec4('+(atRoot?'vec3(0.)':'transformed')+',1.),lw3=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nvw3=instanceMatrix*vw3;lw3=instanceMatrix*lw3;\n#endif\nvw3=modelMatrix*vw3;vLampW=(modelMatrix*lw3).xyz;'+(lit?'':'vSun=(sunM*vec4(vLampW,1.)).xyz;')+(atVerts?'vLampV='+sum('vLampW')+';':'')+'vVeil=(vec2(vw3.x,vw3.z-veilUp*vw3.y)-veilR.xy)/veilR.zw;');
+      s.vertexShader='uniform vec4 veilR;uniform float veilUp;varying vec2 vVeil;varying vec3 vLampW;'+(lit?'':'uniform mat4 sunM;uniform vec4 sunW;varying vec3 vSun;')+(atVerts?'varying vec3 vLampV;'+LAMP_GLSL:'\n')+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 vw3=vec4('+(atRoot?'vec3(0.)':'transformed')+',1.),lw3=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nvw3=instanceMatrix*vw3;lw3=instanceMatrix*lw3;\n#endif\nvw3=modelMatrix*vw3;vLampW=(modelMatrix*lw3).xyz;'+(lit?'':'vSun=(sunM*vec4(vLampW+normal*sunW.w,1.)).xyz;')+(atVerts?'vLampV='+sum('vLampW')+';':'')+'vVeil=(vec2(vw3.x,vw3.z-veilUp*vw3.y)-veilR.xy)/veilR.zw;');
       s.fragmentShader='uniform sampler2D veilA,veilG;uniform vec3 amb;varying vec2 vVeil;varying vec3 vLampW;'+(lit?'':'varying vec3 vSun;'+SHADE_GLSL)+(atVerts?'varying vec3 vLampV;\n':LAMP_GLSL)+s.fragmentShader.replace('#include <opaque_fragment>',(lit?'outgoingLight+=diffuseColor.rgb*'+got+';':'outgoingLight=outgoingLight*mix(shade,amb,sunLit(vSun))+diffuseColor.rgb*'+got+';')+'\n#include <opaque_fragment>')
         .replace('#include <colorspace_fragment>','#include <colorspace_fragment>\n'+VEIL_GLSL)};
     m.customProgramCacheKey=()=>(atRoot?'veil-root':'veil')+(lit?'':'-flat')+(atVerts?'-v':'');return m}
@@ -228,24 +257,26 @@ class View3D{
      foot, leaned away from the sun or the moon (sunW: the way it falls, and how long a px of height), its width square to that way
      and to the camera's side; by night away from the lamp that lights its foot most, where that outshines the moon. It takes
      from the ground what its light gave it (the sun's share of the hour's light, or that lamp's of all the lamps'), once a px
-     however many lie over each other (the stencil), and nothing where the sun's map already shades the ground) */
+     however many lie over each other (the stencil), and nothing where the sun's map already shades the ground. tilt: the ground
+     under its foot (groundTilt): laid on its lean, as long as it falls on a slope (shorter uphill), and no farther from the
+     foot than its reach (0: as far as it falls). A lamp whose light something stops (lampOpen) lays none) */
   castMat(tex,U=this.veilU,light=this.light){const D={FADE:''},K=WORLD3D.known,S=WORLD3D.shade.men,L=WORLD3D.light.lamps,C=WORLD3D.light.win.cone,T=THREE,f=v=>v.toFixed(4);if(U.known&&this.r.capabilities.vertexTextures)D.KNOWN='';
     return new T.ShaderMaterial({defines:D,uniforms:Object.assign({map:{value:tex},light:{value:light},flip:this.flip,veilUp:VEIL_UP},this.lamp0||(this.lamp0=lampU(new T.Color(1,1,1))),U),side:T.DoubleSide,
     transparent:true,depthWrite:false,blending:T.MultiplyBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,stencilWrite:true,stencilRef:1,stencilFunc:T.NotEqualStencilFunc,stencilZPass:T.ReplaceStencilOp,
-    vertexShader:'attribute vec3 anchor;attribute float fade;\n#ifdef KNOWN\nuniform sampler2D known;uniform vec4 knownR;\n#endif\nuniform vec4 veilR,sunW;uniform mat4 sunM;uniform vec3 light,shade;uniform float flip,veilUp;varying vec2 st,vVeil;varying float vFade,vBy;varying vec3 vSun,vMul;'+LAMP_GLSL+
+    vertexShader:'attribute vec3 anchor,tilt;attribute float fade;\n#ifdef KNOWN\nuniform sampler2D known;uniform vec4 knownR;\n#endif\nuniform vec4 veilR,sunW;uniform mat4 sunM;uniform vec3 light,shade;uniform float flip,veilUp;varying vec2 st,vVeil;varying float vFade,vBy,vAlong,vReach;varying vec3 vSun,vMul;'+LAMP_GLSL+
       'void main(){float a=fade;\n#ifdef KNOWN\na*=1.-smoothstep('+f(K[0])+','+f(K[1])+',texture2D(known,(vec2(anchor.x,anchor.z-anchor.y)-knownR.xy)/knownR.zw).r);\n#endif\nvFade=a;if(a<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}'+
       'vec3 p=(modelMatrix*vec4(anchor,1.)).xyz,sum=vec3(0.),best=vec3(0.),bd=vec3(0.,1.,0.);float bl=0.;'+
       'for(int i=0;i<LAMPS;i++){if(i>=lampN)break;vec3 d=lampP[i].xyz-p;float dd=dot(d,d),q=dd/(lampP[i].w*lampP[i].w);if(q>=1.)continue;float g=(1.-q)*(1.-q);vec3 W=lampD[i];if(dot(W,W)>.5)g*=smoothstep('+C.map(f).join()+',-dot(W,d)*inversesqrt(dd+.0001));'+
-      'vec3 c=lampC[i]*mix(vec3('+L.rim.map(f).join()+'),vec3(1.),g)*g;sum+=c;float l=c.r+c.g+c.b;if(l>bl&&dot(d.xz,d.xz)>'+f(S.lamp[3]*S.lamp[3])+'){bl=l;best=c;bd=d;}}'+
+      'g*=lampOpen(i,d,lampP[i].w);vec3 c=lampC[i]*mix(vec3('+L.rim.map(f).join()+'),vec3(1.),g)*g;sum+=c;float l=c.r+c.g+c.b;if(l>bl&&dot(d.xz,d.xz)>'+f(S.lamp[3]*S.lamp[3])+'){bl=l;best=c;bd=d;}}'+
       'vec3 lit=light+sum,dark=shade+sum,sp=light-shade;vec2 way=sunW.xy;float len=sunW.z;vBy=1.;'+
-      'if(bl>sp.r+sp.g+sp.b){float h=length(bd.xz);way=-bd.xz/max(h,.001);len=clamp(h/max(bd.y,'+f(S.lamp[2])+'),'+f(S.lamp[0])+','+f(S.lamp[1])+');dark=lit-best;vBy=0.;}'+
+      'if(bl>sp.r+sp.g+sp.b){float h=length(bd.xz);way=-bd.xz/max(h,.001);len=clamp(h/max(bd.y,'+f(S.lamp[2])+'),'+f(S.lamp[0])+','+f(S.lamp[1])+');dark=lit-best;vBy=0.;}len/=clamp(1.+len*dot(tilt.xy,way),.5,2.5);'+
       'vMul=max(pow(clamp(dark/max(lit,vec3(.0001)),0.,1.),vec3(.4545)),vec3('+f(S.least)+'));vec2 A=vec2(-way.y,way.x);if(dot(A,vec2(viewMatrix[0][0],viewMatrix[2][0]))<0.)A=-A;'+
-      'vec2 g=A*position.x*flip+way*position.y*len;vec4 w=vec4(p.x+g.x,p.y+'+f(S.up)+',p.z+g.y,1.);gl_Position=projectionMatrix*viewMatrix*w;st=uv;vSun=(sunM*w).xyz;vVeil=(vec2(w.x,w.z-veilUp*w.y)-veilR.xy)/veilR.zw;}',
-    fragmentShader:'uniform sampler2D map,veilA,veilG;varying vec2 st,vVeil;varying float vFade,vBy;varying vec3 vSun,vMul;'+SHADE_GLSL+DITHER_GLSL+
-      'void main(){if(texture2D(map,st).a<'+f((1+S.mark)/2)+'||vFade<1.&&vFade<=dith(gl_FragCoord.xy))discard;if(vBy>.5&&sunLit(vSun)<.5)discard;'+
+      'vec2 g=A*position.x*flip+way*position.y*len;vec4 w=vec4(p.x+g.x,p.y+'+f(S.up)+'+dot(tilt.xy,g),p.z+g.y,1.);vAlong=position.y*len;vReach=tilt.z>0.?tilt.z:1e5;gl_Position=projectionMatrix*viewMatrix*w;st=uv;vSun=(sunM*w).xyz;vVeil=(vec2(w.x,w.z-veilUp*w.y)-veilR.xy)/veilR.zw;}',
+    fragmentShader:'uniform sampler2D map,veilA,veilG;varying vec2 st,vVeil;varying float vFade,vBy,vAlong,vReach;varying vec3 vSun,vMul;'+SHADE_GLSL+DITHER_GLSL+
+      'void main(){if(vAlong>vReach||texture2D(map,st).a<'+f((1+S.mark)/2)+'||vFade<1.&&vFade<=dith(gl_FragCoord.xy))discard;if(vBy>.5&&sunLit(vSun)<.5)discard;'+
       'gl_FragColor=vec4(mix(vec3(1.),vMul,clamp((texture2D(veilG,vVeil).g-texture2D(veilA,vVeil).g)*2.,0.,1.)),1.);}'})}
   // (the canvas laid where the map's is, at its pixels; the camera on the map's middle, a game px a px of the screen)
-  place(){this.fit();const mid=MapCam.mid,o=this.aim(this.cam,mid.x,mid.y,depAt,1);this.P=o.P;this.sunAt(this.sun,o,1)}
+  place(){this.fit();const mid=MapCam.mid,o=this.aim(this.cam,mid.x,mid.y,depAt,1);this.P=o.P;this.o=o;this.sunAt(this.sun,o,1)}
   fit(){const s=this.cv.style,c=cv.style,k=World3D.pace.get('scale'),w=Math.round(cv.width*k),h=Math.round(cv.height*k);if(this.cv.width!==w||this.cv.height!==h)this.r.setSize(w,h,false);
     if(s.width!==c.width||s.height!==c.height||s.transform!==c.transform){s.width=c.width;s.height=c.height;s.transform=c.transform;s.transformOrigin=c.transformOrigin}
     s.left=cv.offsetLeft+'px';s.top=cv.offsetTop+'px'}
@@ -273,20 +304,21 @@ class View3D{
   //  (worldcamera.js MapCam offset, battle/camera.js); the ground level, tan pitch px deep a px)
   ground(x,y){const c=Math.cos(this.yaw),s=Math.sin(this.yaw),d=y/Math.tan(this.pitch);return{x:x*c+d*s,y:d*c-x*s}}
   /* (the sun over the point the camera turns about, its shadow over the view; U: the scene's uniforms, told its map and matrix for
-     what reads them itself. The map kept as WORLD3D.shade says, the view's middle then moved by whole px of the map, so a shadow's
+     what reads them itself (sunW.w: how far off its face, px, a face reads it). The map as deep as its box is wide and
+     shade.deep more, either way of the view's middle: what stands or rises toward the sun is in it. The map kept as WORLD3D.shade says, the view's middle then moved by whole px of the map, so a shadow's
      edge does not crawl when it is drawn again. true: drawn again this frame) */
   sunAt(sun,o,Z,vw=VW,vh=VH,U=this.veilU){const S=WORLD3D.shade,W=sun.userData.way||WORLD3D.light.way,sh=sun.shadow,now=performance.now(),on=S.on&&World3D.pace.get('shadows'),n=World3D.pace.get('shade'),suns=this.suns||(this.suns=new Set());
     for(const q of suns)if(q!==sun&&now-q.userData.used>S.idle){if(q.shadow.map){q.shadow.map.dispose();q.shadow.map=null}q.userData.kept=null;suns.delete(q)}
     suns.add(sun);sun.userData.used=now;sun.castShadow=on;U.sunM.value=sh.matrix;U.sunMap.value=on&&sh.map?sh.map.texture:farTex();
-    const l=Math.hypot(W[0],W[1],W[2]),zx=W[0]/l,zy=W[1]/l,zz=W[2]/l,hw=Math.hypot(zx,zz)||1;U.sunW.value.set(-zx/hw,-zz/hw,Math.min(S.men.long,hw/Math.max(zy,.01)),0);const r=Math.max(vw,vh)/Z*1.4+(S.keep?S.move:0),K=sun.userData.kept;
+    const l=Math.hypot(W[0],W[1],W[2]),zx=W[0]/l,zy=W[1]/l,zz=W[2]/l,hw=Math.hypot(zx,zz)||1;const r=Math.max(vw,vh)/Z*1.4+(S.keep?S.move:0),K=sun.userData.kept,tx=2*r/(n||1);U.sunW.value.set(-zx/hw,-zz/hw,Math.min(S.men.long,hw/Math.max(zy,.01)),on?S.out*tx:0);
     if(!on){sun.position.set(o.fx+W[0],o.fy+W[1],o.fz+W[2]);sun.target.position.set(o.fx,o.fy,o.fz);sun.userData.kept=null;return false}
     if(sh.mapSize.x!==n){sh.mapSize.set(n,n);if(sh.map){sh.map.dispose();sh.map=null}}
     if(S.keep&&K&&sh.map&&K.r===r&&K.n===n&&Math.hypot(o.fx-K.x,o.fy-K.y,o.fz-K.z)<S.move&&K.W[0]*zx+K.W[1]*zy+K.W[2]*zz>Math.cos(S.turn)&&now-K.t<S.every)return false;
     // (the map's own axes across and up it, as three's camera looks down the sun's way)
-    const xl=Math.hypot(zz,zx)||1,xx=zz/xl,xz=-zx/xl,yx=zy*xz,yy=zz*xx-zx*xz,yz=-zy*xx,tx=2*r/n,a=o.fx*xx+o.fz*xz,b=o.fx*yx+o.fy*yy+o.fz*yz,da=Math.round(a/tx)*tx-a,db=Math.round(b/tx)*tx-b,
+    const xl=Math.hypot(zz,zx)||1,xx=zz/xl,xz=-zx/xl,yx=zy*xz,yy=zz*xx-zx*xz,yz=-zy*xx,a=o.fx*xx+o.fz*xz,b=o.fx*yx+o.fy*yy+o.fz*yz,da=Math.round(a/tx)*tx-a,db=Math.round(b/tx)*tx-b,
       cx=o.fx+xx*da+yx*db,cy=o.fy+yy*db,cz=o.fz+xz*da+yz*db;
     sun.position.set(cx+W[0],cy+W[1],cz+W[2]);sun.target.position.set(cx,cy,cz);
-    const sc=sh.camera;Object.assign(sc,{left:-r,right:r,top:r,bottom:-r,near:1,far:2000});sc.updateProjectionMatrix();
+    const sc=sh.camera;Object.assign(sc,{left:-r,right:r,top:r,bottom:-r,near:l-r-S.deep,far:l+r+S.deep});sc.updateProjectionMatrix();
     sh.normalBias=S.out*tx;sh.autoUpdate=!S.keep;sh.needsUpdate=true;sun.userData.kept=S.keep?{x:o.fx,y:o.fy,z:o.fz,r,n,W:[zx,zy,zz],t:now}:null;return true}
   // (the fixed sun's: how much of the light on level ground is the sky's own, what is left out of the sun)
   static shade0(){const L=WORLD3D.light;return L.hemi/(L.hemi+L.sunI*L.way[1]/Math.hypot(...L.way))}
@@ -309,6 +341,35 @@ class View3D{
       const w=q.s/(o.s+q.s);o.x+=(q.x-o.x)*w;o.y+=(q.y-o.y)*w;o.z+=(q.z-o.z)*w;o.r=Math.max(o.r,q.r);o.s=Math.min(L.most,o.s+q.s)}
     const most=Math.min(L.n,World3D.pace.get('lamps'));if(out.length>most){const far=o=>1+((o.x-mx)**2+(o.z-mz)**2)/(o.r*o.r*16);out.sort((a,b)=>b.s*b.r/far(b)-a.s*a.r/far(a));out.length=most}
     out.forEach((o,i)=>{U.lampP.value[i].set(o.x,o.y,o.z,Math.max(1,o.r));U.lampC.value[i].set(o.c[0],o.c[1],o.c[2]).multiplyScalar(o.s*L.gain);const d=o.d;if(d)U.lampD.value[i].set(d[0],d[1],d[2]);else U.lampD.value[i].set(0,0,0)});U.lampN.value=out.length;return out.length}
+  /* (what stops the lamps' light in a scene (WORLD3D.light.stop; U: its uniforms, its lamps set; o: where its camera is aimed):
+     the roofs' map drawn again as stop says (what is on its layer, each px its height in two bytes, a sixteenth of a px), then
+     each lamp's row from it when a lamp has moved. One kit for every scene, a scene's turn at a time. 0: nothing stops them (off,
+     no lamp lit, the pace's last step); else what was drawn again (1 the roofs, 2 the rows, 3 both; 4: neither, as it was)) */
+  stops(scene,U,o,Z,vw=VW,vh=VH){const S=WORLD3D.light.stop,n=S.on?World3D.pace.get('stop'):0,N=U.lampN.value;if(!n||!N||!o){U.lampMap.value=farTex();return 0}
+    const K=this.stopK||(this.stopK=View3D.stopKit()),r=this.r,now=performance.now(),R=Math.max(vw,vh)/Z*S.box+S.pad+S.move,k=K.kept,P=U.lampP.value;let did=0;
+    if(!k||k.scene!==scene||k.n!==n||k.R!==R||Math.abs(o.fx-k.x)>S.move||Math.abs(o.fz-k.z)>S.move||now-k.t>S.every){
+      const tx=2*R/n,cx=Math.round(o.fx/tx)*tx,cz=Math.round(o.fz/tx)*tx,C=K.cam,bg=scene.background,sm=r.shadowMap,au=sm.autoUpdate;if(K.roof.width!==n)K.roof.setSize(n,n);
+      Object.assign(C,{left:-R,right:R,top:R,bottom:-R});C.updateProjectionMatrix();C.position.set(cx,S.high,cz);C.lookAt(cx,0,cz);
+      // (the sun's own map not drawn by this pass: it would hold only what is on the layer)
+      scene.background=null;scene.overrideMaterial=K.mat;sm.autoUpdate=false;
+      try{r.setRenderTarget(K.roof);r.render(scene,C)}finally{scene.background=bg;scene.overrideMaterial=null;sm.autoUpdate=au;r.setRenderTarget(null);r.info.render.frame++}
+      K.pass.uniforms.roofR.value.set(cx-R,cz-R,2*R,2*R);K.kept={scene,x:o.fx,z:o.fz,R,n,t:now};K.sig=NaN;did=1}
+    let sig=N;for(let i=0;i<N;i++){const p=P[i];sig+=(i+1)*(p.x*1.31+p.y*2.17+p.z*3.11+p.w*5.3)}
+    if(sig!==K.sig){K.sig=sig;K.pass.uniforms.lampP.value=P;K.pass.uniforms.lampN.value=N;try{r.setRenderTarget(K.pol);r.render(K.scene,K.pcam)}finally{r.setRenderTarget(null);r.info.render.frame++}did|=2}
+    U.lampMap.value=K.pol.texture;return did||4}
+  static stopKit(){const T=THREE,S=WORLD3D.light.stop,L=WORLD3D.light.lamps.n,f=v=>v.toFixed(3),cam=new T.OrthographicCamera(-1,1,1,-1,.1,S.high*2);cam.up.set(0,0,-1);cam.layers.set(S.layer);
+    const mat=new T.ShaderMaterial({side:T.DoubleSide,vertexShader:'varying float vY;void main(){vec4 w=vec4(position,1.);\n#ifdef USE_INSTANCING\nw=instanceMatrix*w;\n#endif\nw=modelMatrix*w;vY=w.y;gl_Position=projectionMatrix*viewMatrix*w;}',
+      fragmentShader:'varying float vY;void main(){float v=floor(clamp(vY,0.,4095.)*16.),h=floor(v/256.);gl_FragColor=vec4(h/255.,(v-h*256.)/255.,0.,1.);}'}),
+      roof=new T.WebGLRenderTarget(4,4,{minFilter:T.NearestFilter,magFilter:T.NearestFilter}),pol=new T.WebGLRenderTarget(S.bins,L,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false});pol.texture.wrapS=T.RepeatWrapping;
+    const pass=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{lampP:{value:[]},lampN:{value:0},roof:{value:roof.texture},roofR:{value:new T.Vector4(0,0,1,1)}},vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+      fragmentShader:'#define LAMPS '+L+'\n#define STEPS '+S.steps+'\nuniform vec4 lampP[LAMPS];uniform int lampN;uniform sampler2D roof;uniform vec4 roofR;\n'+
+        'float high(vec2 p){vec2 u=(p-roofR.xy)/roofR.zw;if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)return 0.;vec4 c=texture2D(roof,vec2(u.x,1.-u.y));return(c.r*65280.+c.g*255.)/16.;}\n'+
+        'void main(){int row=int(gl_FragCoord.y);vec4 P=vec4(0.,0.,0.,1.);bool lit=false;for(int i=0;i<LAMPS;i++)if(i==row&&i<lampN){P=lampP[i];lit=true;}if(!lit){gl_FragColor=vec4(1.);return;}'+
+        'float a=gl_FragCoord.x/'+f(S.bins)+'*4.-1.,q=a<=1.?a:2.-a,top=P.y+'+f(S.over)+',st=P.w/float(STEPS),got=1.;vec2 dir=normalize(vec2((a<=1.?1.:-1.)*(1.-abs(q)),q));bool free=high(P.xz)<=top;'+
+        'for(int k=0;k<STEPS;k++){float s=(float(k)+.5)*st;if(high(P.xz+dir*s)<=top){free=true;continue;}if(!free)continue;float lo=max(0.,s-st),hi=s;'+
+        'for(int j=0;j<4;j++){float m=(lo+hi)*.5;if(high(P.xz+dir*m)>top)hi=m;else lo=m;}got=hi/P.w;break;}gl_FragColor=vec4(got,got,got,1.);}'}),
+      scene=new T.Scene(),quad=new T.Mesh(new T.PlaneGeometry(2,2),pass);quad.frustumCulled=false;scene.add(quad);
+    return{cam,mat,roof,pol,pass,scene,pcam:new T.OrthographicCamera(-1,1,1,-1,0,1),kept:null,sig:NaN}}
   // (the map's point under a point of the screen (canvas game px): the camera's ray onto the ground)
   // (what the camera sees (WORLD3D.seen): the screen's corners on the ground laid flat and laid hi game px up (a thing that tall, or
   //  ground lifted that high, south of the view shows in it), each as its foot's row and as drawn (up by hi); their box in game px,

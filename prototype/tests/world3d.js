@@ -286,7 +286,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   finally{M.on=on;t.NightMap.draw=dr;t.G.clock=ck;t.FLAMES.on=fl}}
  // (the frame's lights as lamps where they stand (world3d.js lamps): over the ground under each, as far-reaching as the light map
  //  has it, a lit building's smaller; none by day)
- {const Q=t.WORLD3D.light.lamps,M=t.NIGHT_SKY.map,LQ=t.LIGHTQ,keep=LQ.splice(0),got=[],lotA={},me={V:{veilU:null,setLamps:(U,l)=>{got.length=0;for(const o of l)got.push(Object.assign({},o));return l.length}},lots:{lit:l=>l===lotA,lamps:(o,n)=>{o[n]={x:1,y:2,z:3,r:9,s:.5,c:null,d:[0,0,1]};return n+1}},stood:{lamps:(o,n)=>n}},F={cam:{x:t.P.x-40,y:t.P.y-30}};
+ {const Q=t.WORLD3D.light.lamps,M=t.NIGHT_SKY.map,LQ=t.LIGHTQ,keep=LQ.splice(0),got=[],lotA={},me={V:{veilU:null,stops:()=>0,setLamps:(U,l)=>{got.length=0;for(const o of l)got.push(Object.assign({},o));return l.length}},lots:{lit:l=>l===lotA,lamps:(o,n)=>{o[n]={x:1,y:2,z:3,r:9,s:.5,c:null,d:[0,0,1]};return n+1}},stood:{lamps:(o,n)=>n}},F={cam:{x:t.P.x-40,y:t.P.y-30}};
   try{LQ.push({x:40,y:30,r:24,g:3,k:.5,p:.1,id:1},{x:60,y:30,r:20,k:.5,p:.1,w:1,id:2},{x:80,y:30,r:20,k:.5,p:.1,w:1,lot:lotA,id:3});const won=t.WORLD3D.light.win.on,n3=W.lamps.call(me,F,1),win=got[2];t.WORLD3D.light.win.on=false;let n,a,b;try{n=W.lamps.call(me,F,1);a=got[0];b=got[1]}finally{t.WORLD3D.light.win.on=won}const all=got.length,d=t.depAt(t.P.x,t.P.y+3),n0=W.lamps.call(me,F,0);
    ok(n===3&&a.x===t.P.x&&a.z===d&&Math.abs(a.y-(d-t.P.y))<1e-9&&Math.abs(a.r-24*Q.reach)<1e-9&&a.s===Math.min(1,M.lift),'a fire a lamp where it stands: over its ground ('+a.y.toFixed(1)+' px up), reaching '+a.r.toFixed(0)+' px ('+Q.reach+' of its light\'s)');
    ok(Math.abs(b.r-20*Q.reach*M.room.pool/M.pool)<1e-9&&Math.abs(b.y-(t.depAt(t.P.x+20,t.P.y+Q.up)-t.P.y))<1e-9&&n0===0,'a lit building\'s pool smaller ('+b.r.toFixed(0)+' px), '+Q.up+' px up where it does not say; none by day');
@@ -546,6 +546,46 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     const n0=sheet.cap+1;for(let i=0;i<n0;i++)sheet.add({x:i,y:15,box:[-2,-3,4,1],ops:[],sig:'q'+i});sheet.end();
     ok(sheet.cast===c&&c.geometry.attributes.position===m.geometry.attributes.position&&c.geometry.drawRange.count===n0*6,'grown, the shadows on the new corners with the cards ('+n0+')');
     const on=S.men.on;try{S.men.on=false;sheet.add(man);sheet.end();ok(m.visible&&!c.visible,'switched off (shade.men.on), the cards alone')}finally{S.men.on=on}
+    // (the ground under a man's foot, for his shadow: the sheet's tilt, a corner each; groundTilt)
+    {const M=S.men,[d,most,edge]=M.lean,flat=t.groundTilt(()=>4,50,50,4),hill=t.groundTilt((x,y)=>x*.25-y*.5,50,50,-12.5),steep=t.groundTilt((x,y)=>x*(most+.2)*.5,50,50,25*(most+.2)),
+       lip=t.groundTilt((x,y)=>x>52?0:edge+3,50,50,edge+3),far=t.groundTilt((x,y)=>x>50+d+2?0:2*edge+2,50,50,2*edge+2),deck=t.groundTilt(()=>0,50,50,20);
+     ok(flat.join()==='0,0,0'&&Math.abs(hill[0]-.25)<1e-9&&Math.abs(hill[1]+.5)<1e-9&&hill[2]===0&&steep[0]<=most&&lip.join()==='0,0,'+M.deck&&far.join()==='0,0,'+M.deck&&deck.join()==='0,0,'+M.deck,
+       'the ground under a foot: level none, a hillside its lean ('+hill[0]+' east, '+hill[1]+' south; '+most+' at most), a step of '+edge+' px within '+d+' px (or twice both) an edge, a foot off its ground (a deck): the shadow kept to '+M.deck+' px');
+     sheet.add({...man,tilt:hill});sheet.add({...man,x:9,sig:'man2'});sheet.end();const ta=m.geometry.attributes.tilt,A=ta&&ta.array;
+     ok(ta&&c.geometry.attributes.tilt===ta&&A[0]===hill[0]&&A[1]===hill[1]&&A[2]===0&&A[9]===hill[0]&&A[12]===0&&A[14]===0,'a casting sheet tells each picture\'s shadow its ground, a corner each; none told, level and as long as it falls')}
+    {const th=window.THREE;window.THREE=Object.assign({},th,{ShaderMaterial:function(o){Object.assign(this,o)}});
+     try{const V1={r:{capabilities:{vertexTextures:false}},veilU:{},light:{},flip:{value:1},lamp0:{}},P=t.View3D.prototype,cast=P.castMat.call(V1,null,V1.veilU,V1.light),flat={isMeshBasicMaterial:true},src={uniforms:{},vertexShader:'#include <project_vertex>',fragmentShader:'#include <opaque_fragment>#include <colorspace_fragment>'};P.veiled.call(V1,flat,{});flat.onBeforeCompile(src);
+      ok(/attribute vec3 anchor,tilt/.test(cast.vertexShader)&&/len\/=clamp\(1\.\+len\*dot\(tilt\.xy,way\)/.test(cast.vertexShader)&&/\+dot\(tilt\.xy,g\)/.test(cast.vertexShader)&&/vAlong>vReach/.test(cast.fragmentShader)&&/g\*=lampOpen\(i,d,lampP\[i\]\.w\)/.test(cast.vertexShader),
+        'a man\'s shadow lies on the lean of his ground, shorter uphill, cut at its reach; none from a lamp whose light is stopped');
+      ok(/vLampW\+normal\*sunW\.w/.test(src.vertexShader)&&/g\*=lampOpen\(i,d,lampP\[i\]\.w\)/.test(t.LAMP_GLSL)&&/texture2D\(lampMap,/.test(t.LAMP_GLSL),'the flat sheet reads the sun\'s map a little off its face (a slope turned from the sun is out of it all over); every lamp\'s light read against what stops it')}
+     finally{window.THREE=th}}
+    // (the land casts where it rises; the sun crosses the south quickly; the sun's map deep enough for what rises toward it)
+    {const L=K.light,flatG=t.relief(0,0,16,16,4,()=>5),hillG=t.relief(0,0,16,16,4,(x)=>x),fm=t.hillCasts(new T3.Mesh(flatG)),hm=t.hillCasts(new T3.Mesh(hillG));
+     ok(flatG.userData.rise===0&&hillG.userData.rise===16&&!fm.castShadow&&hm.castShadow&&S.hill>0&&S.hill<16,'a piece of land that rises '+S.hill+' px or more casts its shadow ('+hillG.userData.rise+'), level land none (not drawn into the map)');
+     const NA=t.NIGHT_AT,az=u=>{const w=t.skyAt(u*NA,0).way;return Math.atan2(w[0],w[2])},n0=L.noon;let lin;try{L.noon=0;lin=az(.4)}finally{L.noon=n0}
+     ok(Math.abs(az(.5))<1e-9&&Math.abs(az(0)-L.swing)<1e-9&&Math.abs(az(1-1e-9)+L.swing)<1e-6&&az(.4)>lin*1.8&&Math.abs(az(.6)+az(.4))<1e-9&&Math.abs(lin-.2*L.swing)<1e-9,
+       'the sun rises and sets where it did and is due south at noon, but crosses it quickly: a tenth of the day before noon '+az(.4).toFixed(2)+' rad east of south (a steady turn: '+lin.toFixed(2)+'), its shadows to one side');
+     const VV=Object.create(t.View3D.prototype),U=t.lampU(new T3.Color(),new T3.Color()),sun=new T3.DirectionalLight(),lv=W.pace.lv;
+     try{W.pace.lv=0;sun.userData.way=[300,400,200];VV.sunAt(sun,{fx:0,fy:0,fz:0},1,200,100,U);const sc=sun.shadow.camera,l=Math.hypot(300,400,200),r=sc.right,tx=2*r/sun.shadow.mapSize.x;
+      ok(Math.abs(sc.near-(l-r-S.deep))<1e-9&&Math.abs(sc.far-(l+r+S.deep))<1e-9&&sc.near<0&&Math.abs(U.sunW.value.w-S.out*tx)<1e-9,'the sun\'s map as deep as its box is wide and '+S.deep+' px more either way of the view\'s middle (land rising toward the sun is in it); what reads it itself told how far off its face ('+U.sunW.value.w.toFixed(2)+' px)');
+      W.pace.lv=K.pace.steps.length;VV.sunAt(sun,{fx:0,fy:0,fz:0},1,200,100,U);ok(U.sunW.value.w===0,'no shadows, nothing read off a face')}
+     finally{W.pace.lv=lv}}
+    // (what stops a lamp's light: View3D stops, with a renderer that only notes what it is asked)
+    {const Q=K.light.stop,VV=Object.create(t.View3D.prototype),U=t.lampU(new T3.Color(),new T3.Color()),sc=new T3.Scene(),bg=sc.background=new T3.Color(1,0,0),log=[],lv=W.pace.lv,o={fx:1000.3,fy:0,fz:2000.7};let tgt=null;
+     VV.r={shadowMap:{autoUpdate:true},info:{render:{frame:0}},setRenderTarget(x){tgt=x},render(s,c){log.push({tgt,s,c,bg:s.background,over:s.overrideMaterial,au:this.shadowMap.autoUpdate,pos:c.position.clone(),right:c.right,mask:c.layers&&c.layers.mask})}};
+     try{W.pace.lv=0;const none=VV.stops(sc,U,o,1,200,100),open=U.lampMap.value===t.farTex();VV.setLamps(U,[{x:1000,y:6,z:2000,r:40,s:1}],0,0);
+      const first=VV.stops(sc,U,o,1,200,100),K0=VV.stopK,a=log[0],b=log[1],R=Math.max(200,100)*Q.box+Q.pad+Q.move,tx=2*R/K.pace.base.stop,wall=t.stopsLight(new T3.Mesh()),plain=new T3.Mesh();
+      ok(none===0&&open&&log.length===2,'no lamp lit, nothing drawn and every lamp\'s light open');
+      ok(first===3&&a.tgt===K0.roof&&a.s===sc&&a.over===K0.mat&&a.bg===null&&a.au===false&&a.mask===1<<Q.layer&&K0.roof.width===K.pace.base.stop&&Math.abs(a.right-R)<1e-9&&Math.abs(a.pos.x/tx-Math.round(a.pos.x/tx))<1e-6&&Math.abs(a.pos.x-o.fx)<tx&&Math.abs(a.pos.z-o.fz)<tx&&a.pos.y===Q.high,
+        'the roofs seen from over the view\'s middle: only what stops light (its layer), each px its height, '+K.pace.base.stop+' px a side over '+(2*R)+' px of ground, on a whole px of it; the sun\'s own map not drawn by that pass');
+      ok(sc.background===bg&&sc.overrideMaterial===null&&VV.r.shadowMap.autoUpdate===true&&tgt===null&&VV.r.info.render.frame===2&&wall.layers.test(K0.cam.layers)&&!plain.layers.test(K0.cam.layers),'the scene left as it was; a building or a wall is on that layer, nothing else');
+      ok(b.tgt===K0.pol&&b.s===K0.scene&&K0.pol.width===Q.bins&&K0.pol.height===K.light.lamps.n&&K0.pass.uniforms.lampN.value===1&&U.lampMap.value===K0.pol.texture&&K0.pass.uniforms.roofR.value.z===2*R,'then each lamp\'s row: '+Q.bins+' ways round it, how far its light gets; the lamps\' shaders read it');
+      const same=VV.stops(sc,U,o,1,200,100),n1=log.length;U.lampP.value[0].x+=3;const moved=VV.stops(sc,U,o,1,200,100),n2=log.length,walk=VV.stops(sc,U,{...o,fx:o.fx+Q.move+1},1,200,100),n3=log.length;K0.kept.t-=Q.every+1;const old=VV.stops(sc,U,{...o,fx:o.fx+Q.move+1},1,200,100),other=VV.stops(new T3.Scene(),U,{...o,fx:o.fx+Q.move+1},1,200,100);
+      ok(same===4&&n1===2&&moved===2&&n2===3&&walk===3&&n3===5&&old===3&&other===3,'nothing drawn again while no lamp moves; a lamp moved, the rows; the view '+Q.move+' px on, after '+Q.every+' ms or another scene, the roofs too');
+      W.pace.lv=2;VV.stops(sc,U,o,1,200,100);const small=K0.roof.width;W.pace.lv=K.pace.steps.length;const slow=VV.stops(sc,U,o,1,200,100),openS=U.lampMap.value===t.farTex();W.pace.lv=0;const on=Q.on;let off;try{Q.on=false;off=VV.stops(sc,U,o,1,200,100)}finally{Q.on=on}
+      ok(small===K.pace.steps[1].stop&&small<K.pace.base.stop&&slow===0&&openS&&off===0,'frames slow: a coarser map ('+small+' px), then none (every lamp open); switched off (light.stop.on), none');
+      K0.roof.dispose();K0.pol.dispose();K0.mat.dispose();K0.pass.dispose()}
+     finally{W.pace.lv=lv}}
     c.geometry.dispose();m.geometry.dispose();m.material.dispose();c.material.dispose();sheet.tex.dispose()}
    {const view={scene:new T3.Scene(),tex:()=>new T3.Texture(),standMat:()=>new T3.MeshBasicMaterial()},sheet=new t.Sheet3D(view,'test',{xray:true});
     const add=(x,fade)=>sheet.add({x,own:x===1,y:15,box:[-2,-3,4,1],fade,ops:[],sig:String(x)});

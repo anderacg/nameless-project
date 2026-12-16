@@ -107,6 +107,8 @@ class Cards3D{
     };
     this.an=attr('anchor',3,this.an);this.pos=attr('position',3,this.pos);this.uv=attr('uv',2,this.uv);
     if(this.sheet)this.fade=attr('fade',1,this.fade);
+    // (the ground under each, for its shadow: groundTilt)
+    if(this.sheet?.cast)this.tilt=attr('tilt',3,this.tilt);
     // (its shadows' own geometry on the same corners: only the first nc quads of them drawn, those that cast one)
     const cg=this.sheet?.cast?new T.BufferGeometry().setIndex(geo.index):null;
     if(cg)for(const k in geo.attributes)cg.setAttribute(k,geo.attributes[k]);
@@ -175,7 +177,8 @@ class Sheet3D extends Cards3D{
     for(const b of it.marks)g.fillRect(K*b[0]+fx-1,K*b[1]+fy-1,K*(b[2]-b[0])+2,K*(b[3]-b[1])+2)}
   quad(cards,it,i,W,H){
     const [x0,y0,x1,y1]=it.box,u=it.sx+1,v=it.sy+1,K=this.K;
-    cards.put(it.x,it.lift||0,it.y,x0,x1,-y1,-y0,u/W,(u+(x1-x0)*K)/W,1-(v+(y1-y0)*K)/H,1-v/H,i*.02,it.fade??1)
+    cards.put(it.x,it.lift||0,it.y,x0,x1,-y1,-y0,u/W,(u+(x1-x0)*K)/W,1-(v+(y1-y0)*K)/H,1-v/H,i*.02,it.fade??1);
+    if(cards.tilt){const g=it.tilt,a=cards.tilt.array,o=(cards.q-1)*12;for(let j=0;j<12;j+=3){a[o+j]=g?g[0]:0;a[o+j+1]=g?g[1]:0;a[o+j+2]=g?g[2]:0}}
   }
 }
 
