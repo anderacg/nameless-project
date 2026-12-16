@@ -7,11 +7,12 @@
 Kit.suite(({ok,info})=>{
  const t=T,P=t.P,G=t.G,W=t.W,TILE=t.TILE;window.requestAnimationFrame=()=>0;Kit.begin('soldier',51);Kit.clear();Kit.world();t.GUIDE.on=false;t.WORLD_BATTLE.on=true;G.paused=false;G.speed=1;
  // ---- a hillside: open ground well lifted, open round it
- let spot=null,best=0;for(let ty=20;ty<t.MH-20;ty+=2)for(let tx=20;tx<t.MW-20;tx+=2){if(t.WM.kind[ty*t.MW+tx]!==t.T_OPEN)continue;let open=true;for(let j=-3;j<=3&&open;j++)for(let i=-3;i<=3&&open;i++)if(t.WM.kind[(ty+j)*t.MW+tx+i]!==t.T_OPEN)open=false;
+ // (open ground or a hill's: land not painted yet is told as the atlas paints it (2026-12-16), and it paints open ground level where no hill is near)
+ const bare=k=>k===t.T_OPEN||k===t.T_HILL;let spot=null,best=0;for(let ty=20;ty<t.MH-20;ty+=2)for(let tx=20;tx<t.MW-20;tx+=2){if(!bare(t.WM.kind[ty*t.MW+tx]))continue;let open=true;for(let j=-3;j<=3&&open;j++)for(let i=-3;i<=3&&open;i++)if(!bare(t.WM.kind[(ty+j)*t.MW+tx+i]))open=false;
    if(!open)continue;const x=(tx+.5)*TILE,y=(ty+.5)*TILE,L=t.liftAt(x,y);if(L>best&&L<40){best=L;spot=[x,y]}}
  if(!spot||best<3){ok(false,'a hillside of open ground to stand on ('+best.toFixed(1)+' px of lift at most)');return}
  Kit.goTo(spot[0],spot[1]);P.troops={hum_foot:6,hum_bow:3};G.mode='world';G.modal=false;for(let i=0;i<40;i++){t.drawWorld();t.WorldArt.step(40)}t.drawWorld();
- const cam={x:Math.floor(G.cam.x),y:Math.floor(G.cam.y)},A=t.marchLive(P);info('on a hillside at '+spot.map(Math.round)+', its ground drawn '+t.liftAt(P.x,P.y).toFixed(1)+' px up');
+ const cam={x:Math.floor(G.cam.x),y:Math.floor(G.cam.y)},A=t.marchLive(P);info('on a hillside at '+spot.map(Math.round)+' (told '+best.toFixed(1)+' px up before it was painted), its ground drawn '+t.liftAt(P.x,P.y).toFixed(1)+' px up');
  // (the calls a draw makes, their arguments)
  const rec=(names,fn)=>{const c=t.ctx,keep={},out=[];for(const n of names){keep[n]=c[n];c[n]=function(...a){out.push({n,a,T:this.getTransform()});return keep[n].apply(this,a)}}try{fn()}finally{for(const n of names)c[n]=keep[n]}return out};
  // ---- the shrine's blessing: its ring at each man's feet as drawn, its light at his body's middle
@@ -38,7 +39,9 @@ Kit.suite(({ok,info})=>{
    for(const [x,y] of [[dx,dy],[dx+dw,dy+dh]]){const p=P2(c.T,x,y);bx0=Math.min(bx0,p[0]);bx1=Math.max(bx1,p[0]);by0=Math.min(by0,p[1]);by1=Math.max(by1,p[1])}}
  const T0=t.ctx.getTransform(),unit=P2(T0,u.x,u.y),down=P2(T0,u.x,u.y+1)[1]-unit[1],fl=Lf*down;
  info('your '+u.type+' on ground drawn '+Lf.toFixed(1)+' field px up ('+fl.toFixed(1)+' canvas px): drawn '+[bx0,by0,bx1,by1].map(v=>v.toFixed(0)).join(',')+', his point '+unit.map(v=>v.toFixed(0)).join(','));
- ok(shots.length&&by1<unit[1]-fl*.5,'he is drawn up by his ground\'s lift (his feet at '+by1.toFixed(0)+', his ground\'s point '+unit[1].toFixed(0)+')');
+ // (what he draws lowest is his shadow, under his feet: within 5 game px of his lifted point, not of his ground's own. It read "above half his lift", which a low
+ //  hill's lift does not clear; never met while the hillside was found by the old painter's heights, which the atlas paints level: 2026-12-16)
+ const under=5*Bt.world.scale*down;ok(shots.length&&fl>under/2&&by1<=unit[1]-fl+under&&by1>unit[1]-fl-1,'he is drawn up by his ground\'s lift (the lowest he draws at '+by1.toFixed(0)+', his lifted point '+(unit[1]-fl).toFixed(0)+', his ground\'s point '+unit[1].toFixed(0)+')');
  const inFig=([x,y],pad=0)=>x>=bx0-pad&&x<=bx1+pad&&y>=by0-pad&&y<=by1+pad;
  // (a glow on him: vfx.js vfxAir)
  {const was=Bt.vfx;Bt.vfx=[];t.vfx({k:'glow',x:u.x,y:u.y-6,r:4,col:'rgba(255,255,255,1)',life:1});const c=rec(['arc'],()=>t.vfxAir()).map(c=>P2(c.T,c.a[0],c.a[1]));Bt.vfx=was;
