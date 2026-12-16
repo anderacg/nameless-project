@@ -16,6 +16,11 @@ const WORLD3D={
   // (anyone standing; the veil and the ground's rows) can show, grown by pad px (at least flat.move) and snapped to snap px.
   // Measured at a phone's size zoomed in (2026-12-14): the old margin made 595 x 482 px for a view that saw 7 to 14% of it
   seen:{pad:32,snap:32,flat:96},
+  // the small things on the land, a bush and a stump (the owner, 2026-12-16: "use simpler low poly", "remove objects from far away
+  // and only redraw when camera is near"). Out of your sight a bush is its simpler model (your sight's place read by cells of cell
+  // px). The map zoomed out, they are drawn only as far from the camera's middle as its closest zoom shows (k of that), grown
+  // in over soft px as the camera nears. on: false, all of them, as they were
+  brush:{on:true,cell:16,k:1,soft:24},
   // how the view opens (turned and tilted, so it reads as 3D at once: the owner, 2026-12-13, "I cant see 3d why?"); a view let go
   // this near north at its own pitch snaps there (the names come back); two fingers: twisted this far (rad) or slid this far (px)
   // before they turn or tilt, and the tilt a px
@@ -116,7 +121,7 @@ const WORLD3D={
   // sun's way (groundMap): they turned with the sun, so every shadow's edge jumped a px of the map each time it was drawn again
   // (about once a second as the sun goes round). level: the height they lie at, the view's middle's by whole steps of this many
   // px. grow: the map's reach by whole steps of this ratio, so a pinch does not draw it again, another size, every frame
-  shade:{on:true,keep:true,move:48,turn:.02,every:1200,level:16,grow:1.15,hard:true,smooth:true,idle:3000,bias:.001,lift:3,out:1.8,hill:3,deep:300,men:{on:true,long:2.2,up:.5,foot:3,small:6,least:.42,mark:.8,lamp:[.5,1.8,10,7,2],lean:[6,1,5],deck:5,deep:.4,map:{on:true,box:.8,pad:40}}},
+  shade:{on:true,sight:[.52,.72],keep:true,move:48,turn:.02,every:1200,level:16,grow:1.15,hard:true,smooth:true,idle:3000,bias:.001,lift:3,out:1.8,hill:3,deep:300,men:{on:true,long:2.2,up:.5,foot:3,small:6,least:.42,mark:.8,lamp:[.5,1.8,10,7,2],lean:[6,1,5],deck:5,deep:.4,map:{on:true,box:.8,pad:40}}},
   // the light: sky and ground, the sun and its way; how dark night makes each; the windows' glow
   light:{sky:0xfff3dc,ground:0xa9b9dc,hemi:2.1,sun:0xffe7bd,sunI:1.7,way:[-260,380,300],dusk:[1.55,1.45],glow:1.4,
     // the day's light from its sources (the owner, 2026-12-16: "build the lighting and day and night using lightsources"; skyAt).
@@ -191,6 +196,12 @@ const DITHER_GLSL='float b2(vec2 v){return mod(2.*v.x+3.*v.y,4.);}float dith(vec
 // (a fight's ground marks over the flat sheet's own px, as drawn: one picture laid over the other, neither's alpha lost)
 const MARKS_GLSL='if(markR.z>0.){vec2 mu=vec2((vG.x-markR.x)/markR.z,(vG.y-vG.z-markR.y)/markR.w);if(mu.x>=0.&&mu.x<=1.&&mu.y>=0.&&mu.y<=1.){vec4 mk=texture2D(marks,mu);float ma=mk.a+gl_FragColor.a*(1.-mk.a);if(ma>0.)gl_FragColor=vec4((mk.rgb*mk.a+gl_FragColor.rgb*gl_FragColor.a*(1.-mk.a))/ma,ma);}}';
 const VEIL_GLSL='{vec3 va=texture2D(veilA,vVeil).rgb,vg=texture2D(veilG,vVeil).rgb;gl_FragColor.rgb=gl_FragColor.rgb*clamp((vg-va)*2.,0.,1.)+va;}';
+/* (a veiled material's own: the veil read once, as its main begins (va_, vg_), and from it see_: how far the point is in your sight,
+   1 in it, 0 on land you only remember, between at its rim: the veil's M there (1 in your sight, 1 less the fog's dim, FOG.dark,
+   out of it) between WORLD3D.shade.sight. Out of your sight no shadow is read (the owner, 2026-12-16, of the explored land:
+   "go with optimization reduce shadow"): half of what a px of the land and of the flat sheet read) */
+const SEEN_GLSL='va_=texture2D(veilA,vVeil).rgb;vg_=texture2D(veilG,vVeil).rgb;see_=smoothstep('+WORLD3D.shade.sight.map(v=>v.toFixed(3)).join()+',(vg_.g-va_.g)*2.);\n',
+  VEILED_GLSL='gl_FragColor.rgb=gl_FragColor.rgb*clamp((vg_-va_)*2.,0.,1.)+va_;';
 // (how a veil is read, where a scene's own uniforms say nothing: View3D veiled)
 const VEIL_UP={value:1};
 
@@ -220,7 +231,8 @@ const SHADE_GLSL='uniform sampler2D sunMap,menMap;uniform vec3 shade;uniform flo
 //  four about the point, cut at the half; three's own where it has no such chunk)
 const SUN_TAP='shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );',
   SUN_TAPS='if(sunN<1.)'+SUN_TAP+'else{vec2 st_=shadowCoord.xy*shadowMapSize-.5,sb_=floor(st_),sf_=st_-sb_,so_=1./shadowMapSize;sb_=(sb_+.5)*so_;shadow=step(.5,mix(mix(texture2DCompare(shadowMap,sb_,shadowCoord.z),texture2DCompare(shadowMap,sb_+vec2(so_.x,0.),shadowCoord.z),sf_.x),mix(texture2DCompare(shadowMap,sb_+vec2(0.,so_.y),shadowCoord.z),texture2DCompare(shadowMap,sb_+so_,shadowCoord.z),sf_.x),sf_.y));}',
-  sunPars=()=>{const C=THREE.ShaderChunk&&THREE.ShaderChunk.shadowmap_pars_fragment;return C&&WORLD3D.shade.smooth?C.replace(SUN_TAP,SUN_TAPS):'#include <shadowmap_pars_fragment>'};
+  SEEN_TEST='if ( frustumTest ) {',
+  sunPars=()=>{const C=THREE.ShaderChunk&&THREE.ShaderChunk.shadowmap_pars_fragment;return C&&C.includes(SUN_TAP)&&C.includes(SEEN_TEST)?C.replace(SUN_TAP,(WORLD3D.shade.smooth?SUN_TAPS:SUN_TAP)+'shadow=mix(1.,shadow,see_);').replace(SEEN_TEST,'if ( frustumTest && see_>0. ) {'):'#include <shadowmap_pars_fragment>'};
 // (a map with nothing in it: all in the sun)
 const farTex=()=>farTex.t||(farTex.t=Object.assign(new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1),{needsUpdate:true}));
 // (a scene's lamps, the hour's light on what is not lit by the scene's own (light: a THREE.Color) and out of the sun (shade), and
@@ -288,14 +300,17 @@ class View3D{
   //  off its face, so a slope turned from the sun, itself in the map, is out of it all over). Either takes the people's own
   //  shadows (menLit: a lit one's sun, the scene's one direct light, is not given where they fall). atVerts: the lamps summed at its corners and not at
   //  every px of the screen, for a mesh in a fine grid (the land, a town's ground, a tree): most of the screen at a small cost)
-  veiled(m,U=this.veilU,atRoot=false,atVerts=false){const lit=!m.isMeshBasicMaterial,F=WORLD3D.light.lamps.face.toFixed(3),DP=WORLD3D.shade.men.deep.toFixed(3),sum=p=>'lampSum('+p+','+(lit?'inverseTransformDirection('+(atVerts?'transformedNormal':'normal')+',viewMatrix),'+F:'vec3(0.),0.')+')',
+  //  (see_: 1 in your sight, 0 on land out of it, SEEN_GLSL: there no shadow's map is read, the sun's nor the people's. plain: none
+  //  read at all, the land under the map's stand-in sheet)
+  veiled(m,U=this.veilU,atRoot=false,atVerts=false,plain=false){const lit=!m.isMeshBasicMaterial,F=WORLD3D.light.lamps.face.toFixed(3),DP=WORLD3D.shade.men.deep.toFixed(3),sum=p=>'lampSum('+p+','+(lit?'inverseTransformDirection('+(atVerts?'transformedNormal':'normal')+',viewMatrix),'+F:'vec3(0.),0.')+')',
       got=atVerts?'vLampV':sum('vLampW');
     m.onBeforeCompile=s=>{Object.assign(s.uniforms,{veilUp:VEIL_UP},this.lamp0||(this.lamp0=lampU(new THREE.Color(1,1,1))),U);
       s.vertexShader='uniform vec4 veilR;uniform float veilUp;uniform mat4 menM;varying vec2 vVeil;varying vec3 vLampW,vMen;'+(lit?'':'uniform mat4 sunM;uniform vec4 sunW;varying vec3 vSun;')+(atVerts?'varying vec3 vLampV;'+LAMP_GLSL:'\n')+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 vw3=vec4('+(atRoot?'vec3(0.)':'transformed')+',1.),lw3=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nvw3=instanceMatrix*vw3;lw3=instanceMatrix*lw3;\n#endif\nvw3=modelMatrix*vw3;vLampW=(modelMatrix*lw3).xyz;vMen=(menM*vec4(vLampW,1.)).xyz;'+(lit?'':'vSun=(sunM*vec4(vLampW+normal*sunW.w,1.)).xyz;')+(atVerts?'vLampV='+sum('vLampW')+';':'')+'vVeil=(vec2(vw3.x,vw3.z-veilUp*vw3.y)-veilR.xy)/veilR.zw;');
-      s.fragmentShader='uniform sampler2D veilA,veilG;uniform vec3 amb;varying vec2 vVeil;varying vec3 vLampW,vMen;'+(lit?'':'varying vec3 vSun;')+SHADE_GLSL+(atVerts?'varying vec3 vLampV;\n':LAMP_GLSL)+s.fragmentShader.replace('#include <opaque_fragment>',(lit?'outgoingLight+=diffuseColor.rgb*'+got+';':'float ml_=menLit(vMen);outgoingLight=outgoingLight*mix(shade,amb,sunSmooth(vSun)*ml_)*(1.-'+DP+'*(1.-ml_))+diffuseColor.rgb*'+got+';')+'\n#include <opaque_fragment>')
-        .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n'+(lit?'float ml_=menLit(vMen);reflectedLight.directDiffuse*=ml_;reflectedLight.indirectDiffuse*=1.-'+DP+'*(1.-ml_);':''))
-        .replace('#include <colorspace_fragment>','#include <colorspace_fragment>\n'+VEIL_GLSL).replace('#include <shadowmap_pars_fragment>',sunPars())};
-    m.customProgramCacheKey=()=>(atRoot?'veil-root':'veil')+(lit?'':'-flat')+(atVerts?'-v':'');return m}
+      const ML=plain?'float ml_=1.;':'float ml_=see_>0.?mix(1.,menLit(vMen),see_):1.;',SL=plain?'1.':'(see_>0.?mix(1.,sunSmooth(vSun),see_):1.)';
+      s.fragmentShader='uniform sampler2D veilA,veilG;uniform vec3 amb;varying vec2 vVeil;varying vec3 vLampW,vMen;float see_;vec3 va_,vg_;'+(lit?'':'varying vec3 vSun;')+SHADE_GLSL+(atVerts?'varying vec3 vLampV;\n':LAMP_GLSL)+s.fragmentShader.replace('void main() {','void main() {\n'+SEEN_GLSL).replace('#include <opaque_fragment>',(lit?'outgoingLight+=diffuseColor.rgb*'+got+';':ML+'outgoingLight=outgoingLight*mix(shade,amb,'+SL+'*ml_)*(1.-'+DP+'*(1.-ml_))+diffuseColor.rgb*'+got+';')+'\n#include <opaque_fragment>')
+        .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n'+(lit?ML+'reflectedLight.directDiffuse*=ml_;reflectedLight.indirectDiffuse*=1.-'+DP+'*(1.-ml_);':''))
+        .replace('#include <colorspace_fragment>','#include <colorspace_fragment>\n'+VEILED_GLSL).replace('#include <shadowmap_pars_fragment>',sunPars())};
+    m.customProgramCacheKey=()=>(atRoot?'veil-root':'veil')+(lit?'':'-flat')+(atVerts?'-v':'')+(plain?'-p':'');return m}
   // (a material laid on the land as it stands (relief): its px of the land's picture (map) read where its ground shows in it (shown:
   //  that px's ground's lift within tol of its own), else its fill (the nearest that shows); flat: the flat sheet's picture (map, laid
   //  over flatR) where the land's own picture shows that ground, nothing elsewhere)
@@ -310,7 +325,7 @@ class View3D{
       s.fragmentShader='uniform sampler2D shown'+(flat?',marks;uniform vec4 tR,flatR,markR;':',fill;uniform vec4 tR;uniform vec2 tY;')+'uniform float tol;varying vec3 vG;varying float vUp,vSink;\n'+(flat?'':HIDDEN_GLSL)+s.fragmentShader.replace('#include <map_fragment>',flat?
         '{float s_=vG.y-vG.z;vec2 pu=vec2((vG.x-tR.x)/tR.z,(s_-tR.y)/tR.w);float ls=texture2D(shown,pu).r*255.;if(ls<254.5&&abs(ls-vG.z)>=tol)discard;vec2 fu=vec2((vG.x-flatR.x)/flatR.z,(s_-flatR.y)/flatR.w);if(fu.x<0.||fu.x>1.||fu.y<0.||fu.y>1.)discard;diffuseColor*=texture2D(map,vec2(fu.x,1.-fu.y));}':
         '{float s_=vG.y-vG.z;vec2 pu=vec2((vG.x-tR.x)/tR.z,(s_-tR.y)/tR.w);float ls=texture2D(shown,pu).r*255.;diffuseColor*=ls>254.5||abs(ls-vG.z)<tol?texture2D(map,vec2(pu.x,1.-pu.y)):vec4(hidden(texture2D(fill,vec2(pu.x,(vG.y-tY.x)/tY.y)).rgb),1.);'+bank+'}');
-      if(flat)s.fragmentShader=s.fragmentShader.replace(VEIL_GLSL,VEIL_GLSL+MARKS_GLSL)};
+      if(flat)s.fragmentShader=s.fragmentShader.replace(VEILED_GLSL,VEILED_GLSL+MARKS_GLSL)};
     m.customProgramCacheKey=()=>flat?'relief-flat':'relief';return m}
   // (pictures stood on their feet: each quad upright over its anchor and turned to the camera, as wide and as tall as the 2D picture
   //  (aim keeps a height its px), each px of it as deep as a thing standing that high over its foot: so a wall behind a man does not
@@ -354,7 +369,8 @@ class View3D{
       'void main(){if(vAlong>vReach||texture2D(map,st).a<'+f((1+S.mark)/2)+'||vFade<1.&&vFade<=dith(gl_FragCoord.xy))discard;if(vBy>.5&&sunLit(vSun)<.5)discard;'+
       'gl_FragColor=vec4(mix(vec3(1.),vMul,clamp((texture2D(veilG,vVeil).g-texture2D(veilA,vVeil).g)*2.,0.,1.)),1.);}'})}
   // (the canvas laid where the map's is, at its pixels; the camera on the map's middle, a game px a px of the screen)
-  place(){this.fit();const mid=MapCam.mid;this.wind.update(mid.x,mid.y);const o=this.aim(this.cam,mid.x,mid.y,depAt,1);this.P=o.P;this.o=o;this.sunAt(this.sun,o,1)}
+  // (blind: none of the land the camera sees is in your sight (World3D frame): the sun's map, read by none of it, is not drawn again)
+  place(){this.fit();const mid=MapCam.mid;this.wind.update(mid.x,mid.y);const o=this.aim(this.cam,mid.x,mid.y,depAt,1);this.P=o.P;this.o=o;this.sunAt(this.sun,o,1,VW,VH,this.veilU,!!this.blind)}
   fit(){const s=this.cv.style,c=cv.style,k=World3D.scale(),w=Math.round(cv.width*k),h=Math.round(cv.height*k);if(this.cv.width!==w||this.cv.height!==h)this.r.setSize(w,h,false);
     if(s.width!==c.width||s.height!==c.height||s.transform!==c.transform){s.width=c.width;s.height=c.height;s.transform=c.transform;s.transformOrigin=c.transformOrigin}
     s.left=cv.offsetLeft+'px';s.top=cv.offsetTop+'px'}
@@ -390,12 +406,13 @@ class View3D{
      what reads them itself (sunW.w: how far off its face, px, a face reads it). The map as deep as its box is wide and
      shade.deep more, either way of the view's middle: what stands or rises toward the sun is in it. The map kept as WORLD3D.shade says, and laid on the ground (groundMap, lay), so a shadow's
      edge neither crawls nor jumps when it is drawn again. true: drawn again this frame) */
-  sunAt(sun,o,Z,vw=VW,vh=VH,U=this.veilU){const S=WORLD3D.shade,W=sun.userData.way||WORLD3D.light.way,sh=sun.shadow,now=performance.now(),on=S.on&&World3D.pace.get('shadows')&&!sun.userData.off,n=World3D.pace.get('shade'),suns=this.suns||(this.suns=new Set());
+  sunAt(sun,o,Z,vw=VW,vh=VH,U=this.veilU,still=false){const S=WORLD3D.shade,W=sun.userData.way||WORLD3D.light.way,sh=sun.shadow,now=performance.now(),on=S.on&&World3D.pace.get('shadows')&&!sun.userData.off,n=World3D.pace.get('shade'),suns=this.suns||(this.suns=new Set());
     for(const q of suns)if(q!==sun&&now-q.userData.used>S.idle){if(q.shadow.map){q.shadow.map.dispose();q.shadow.map=null}q.userData.kept=null;suns.delete(q)}
     suns.add(sun);sun.userData.used=now;sun.castShadow=on;U.sunM.value=sh.matrix;U.sunMap.value=on&&sh.map?sh.map.texture:farTex();
     const l=Math.hypot(W[0],W[1],W[2]),zx=W[0]/l,zy=W[1]/l,zz=W[2]/l,hw=Math.hypot(zx,zz)||1;const r=grownTo(Math.max(vw,vh)/Z*1.4+(S.keep?S.move:0),S.grow),K=sun.userData.kept,tx=2*r/(n||1);U.sunW.value.set(-zx/hw,-zz/hw,Math.min(S.men.long,hw/Math.max(zy,.01)),on?S.out*tx:0);if(U.sunN)U.sunN.value=on&&S.smooth&&World3D.pace.get('smooth')?n:0;
     if(!on){sun.position.set(o.fx+W[0],o.fy+W[1],o.fz+W[2]);sun.target.position.set(o.fx,o.fy,o.fz);sun.userData.kept=null;return false}
     if(sh.mapSize.x!==n){sh.mapSize.set(n,n);if(sh.map){sh.map.dispose();sh.map=null}}
+    if(still&&sh.map){sh.autoUpdate=false;return false}
     if(S.keep&&K&&sh.map&&K.r===r&&K.n===n&&Math.hypot(o.fx-K.x,o.fy-K.y,o.fz-K.z)<S.move&&K.W[0]*zx+K.W[1]*zy+K.W[2]*zz>Math.cos(S.turn)&&now-K.t<S.every)return false;
     const G=groundMap(o.fx,o.fy,o.fz,zx,zy,zz,tx,l,S.level),[cx,cy,cz]=G.mid;
     sun.position.set(cx+W[0],cy+W[1],cz+W[2]);sun.target.position.set(cx,cy,cz);

@@ -108,7 +108,8 @@ class Plants3D extends PropInstances3D{
     const [kind,far]=key.split(':');
     return {geo:new PlantModel3D(kind,!!far).geometry(),mat:this.solid}
   }
-  place(p,up,r,far){
+  // (grow: its size's part, the map zoomed out and the camera nearing it: terrain3d.js Ground3D forest)
+  place(p,up,r,far,grow=1){
     const {x,y,kind,plant}=p,{v,pal,snow}=plant,X=x*r,Y=y*r;
     const turn=hs(X,Y,741)*Math.PI*2,shade=.91+.2*hs(X,Y,742);
     let name=kind,size=(.9+.23*hs(X,Y,743))/r;
@@ -119,6 +120,7 @@ class Plants3D extends PropInstances3D{
       if(!snow)c.setRGB(...Plants3D.tints[pal])
     }else if(kind==='flowers')c.setHex(Plants3D.petals[v%5]);
     else if(kind==='agave'&&v%4===0)name='spike';
+    size*=grow;
     this.add(far?name+':far':name,x,up,y,size,turn,size*(.89+.21*hs(X,Y,744)),c.r*shade,c.g*shade,c.b*shade)
   }
   end(){
