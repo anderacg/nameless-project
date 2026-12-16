@@ -6,8 +6,8 @@
 // (a scene of its own on the view's canvas (the town, a field): its background, camera, the day's light and sun, and a veil of its
 //  own (its sheets made by its owner; neutral until then))
 function ownScene(o,V,bg){const T=THREE,L=WORLD3D.light,sc=o.scene=new T.Scene();o.V=V;sc.background=new T.Color(bg);o.cam=new T.OrthographicCamera(-100,100,100,-100,1,6000);
-  o.hemi=new T.HemisphereLight(L.sky,L.ground,L.hemi);o.sun=new T.DirectionalLight(L.sun,L.sunI);o.sun.castShadow=World3D.pace.get('shadows');o.sun.shadow.mapSize.set(2048,2048);o.sun.shadow.bias=-.0004;o.sun.shadow.normalBias=.4;sc.add(o.hemi,o.sun,o.sun.target);
-  o.light=new T.Color(1,1,1);o.va=mkcv(1,1);o.vg=mkcv(1,1);o.U={veilA:{value:V.raw(o.va)},veilG:{value:V.raw(o.vg)},veilR:{value:new T.Vector4(0,0,1,1)},veilUp:{value:1}};return sc}
+  o.hemi=new T.HemisphereLight(L.sky,L.ground,L.hemi);o.sun=new T.DirectionalLight(L.sun,L.sunI);o.sun.castShadow=World3D.pace.get('shadows');o.sun.shadow.bias=-.0004;o.sun.shadow.normalBias=.4;sc.add(o.hemi,o.sun,o.sun.target);
+  o.light=new T.Color(1,1,1);o.shade=new T.Color(1,1,1).multiplyScalar(View3D.shade0());o.va=mkcv(1,1);o.vg=mkcv(1,1);o.U={veilA:{value:V.raw(o.va)},veilG:{value:V.raw(o.vg)},veilR:{value:new T.Vector4(0,0,1,1)},veilUp:{value:1},...lampU(o.light,o.shade)};return sc}
 // (a veil's two sheets (Veil3D's way) over box (x, y, w, h) at r px a unit: draw() onto each, on black and on mid grey)
 function veilOver(o,x,y,w,h,r,draw){const W=Math.max(1,Math.ceil(w*r)),H=Math.max(1,Math.ceil(h*r)),was=ctx,U=o.U;
   for(const [cv,base,u] of [[o.va,'#000',U.veilA],[o.vg,'#808080',U.veilG]]){if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;u.value.dispose();u.value=o.V.raw(cv)}
@@ -109,7 +109,7 @@ class Steps3D{
 }
 class Town3D{
   constructor(V){const sc=ownScene(this,V,0x0b0d14);this.dk=-1;this.walls=new Walls3D(V,this.U);this.tape=new Tape();this.tape.k=1;this.tape.fades=true;
-    const o={K:1,scene:sc,U:this.U,light:this.light};this.trees=new Trees3D(V,sc,this.U);this.still=new Sheet3D(V,'tstill',o);this.movers=new Sheet3D(V,'tmovers',o);this.S=null;this.parts=[];this.modeled=new Set()}
+    const o={K:1,scene:sc,U:this.U,light:this.light};this.trees=new Trees3D(V,sc,this.U);this.still=new Sheet3D(V,'tstill',o);this.movers=new Sheet3D(V,'tmovers',{...o,cast:true});this.S=null;this.parts=[];this.modeled=new Set()}
   // (the town made: its ground, each point as high as its land and its picture where drawScene paints it (up by that lift); its pieces
   //  with a model, a mesh a module and an instance a piece, at a picture px a scene px (twice the map's: a scale of two))
   make(S){const T=THREE,V=this.V;for(const m of this.parts){this.scene.remove(m);if(m.isInstancedMesh)m.dispose();if(m.userData.bld)dropMesh(m);else if(m.userData.own)m.geometry.dispose()}this.parts=[];this.modeled.clear();this.S=S;this.dk=-1;
@@ -117,15 +117,15 @@ class Town3D{
     for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const x=Math.min(W,i*st),y=Math.min(H,j*st),L=sceneLift(S,x,y),k=j*(nx+1)+i;pos.set([x,L,y],k*3);uv.set([x/c.width,1-(y-L+top)/c.height],k*2)}
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+nx+1;idx.push(a,b,a+1,a+1,b,b+1)}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
-    if(this.tex)this.tex.dispose();this.tex=V.tex(c);const ground=new T.Mesh(g,V.veiled(new T.MeshLambertMaterial({map:this.tex}),this.U));ground.receiveShadow=true;ground.userData={ground:true,own:true};this.ground=ground;this.parts.push(ground);
+    if(this.tex)this.tex.dispose();this.tex=V.tex(c);const ground=new T.Mesh(g,V.veiled(new T.MeshLambertMaterial({map:this.tex}),this.U,false,true));ground.receiveShadow=true;ground.userData={ground:true,own:true};let lo=1e9,hi=-1e9;for(let q=1;q<pos.length;q+=3){lo=Math.min(lo,pos[q]);hi=Math.max(hi,pos[q])}ground.castShadow=hi-lo>=WORLD3D.shade.hill;this.ground=ground;this.parts.push(ground);
     // (a cut corner's strips one instance of its corner's model at their mean lift, as Walls3D.make)
     const by=new Map(),band=new Map(),lift=q=>sceneLift(S,q.px+q.img.width/2,q.y);for(const q of S.props)if(q.mod&&q.mod.R&&!q.room&&!Portal3D.overlay(q)){const b=q.mod.band;
       if(b){if(band.has(b)){band.get(b).push(q);continue}band.set(b,[q])}const k=q.mod.own?b:q.mod.R;if(!by.has(k))by.set(k,[]);by.get(k).push(q)}
-    const m=new T.Matrix4();for(const list of by.values()){const d=list[0].mod,M=this.walls.mod(d.R,!!d.band,d.own);if(!M)continue;const I=new T.InstancedMesh(M.geo,M.mat,list.length);I.castShadow=I.receiveShadow=true;
+    const m=new T.Matrix4();for(const list of by.values()){const d=list[0].mod,M=this.walls.mod(d.R,!!d.band,d.own);if(!M)continue;const I=stopsLight(new T.InstancedMesh(M.geo,M.mat,list.length));I.castShadow=I.receiveShadow=true;
       list.forEach((q,i)=>{const L=q.mod.band?band.get(q.mod.band):[q];m.makeScale(2,2,2);m.setPosition(q.px-q.mod.dx,Math.round(L.reduce((s,p)=>s+lift(p),0)/L.length),q.py-q.mod.dy);I.setMatrixAt(i,m);for(const p of L)this.modeled.add(p)});cullBy(I);this.parts.push(I)}
     // (its buildings, each its model where drawScene draws its picture (sceneBld), up by its land; a burnt one stays a picture)
     for(const b of S.blds){if(!b.pic||b.lot&&b.lot.st==='ruined')continue;const M=modelMesh(V,sceneBldModel(S,b),b.px,b.py,b.n,this.U);if(!M)continue;
-      M.position.y=Math.round(sceneLift(S,b.px+b.pic.width/2,(b.y+b.h)*TILE-1));M.userData={bld:true};this.parts.push(M);this.modeled.add(b)}
+      M.position.y=Math.round(sceneLift(S,b.px+b.pic.width/2,(b.y+b.h)*TILE-1));M.userData.bld=true;this.parts.push(M);this.modeled.add(b)}
     const batch=new PropBatch3D();
     this.trees.begin();
     for(const q of S.props)if(q.img?.tree){
@@ -148,17 +148,27 @@ class Town3D{
     for(const o of this.parts)this.scene.add(o)}
   // (its night as drawScene lays it over the town (sceneNight), on sheets the town's size, once on black and once on grey: its veil
   //  (Veil3D's way); made again as the dark deepens; the windows' glow with it)
-  veil(S){const dk=typeof darkness==='function'?darkness():0;if(Math.abs(dk-this.dk)<.004)return;this.dk=dk;const top=S.cvTop||0,w=S.W*TILE,h=S.H*TILE+top;
-    veilOver(this,0,-top,w,h,WORLD3D.townVeil,()=>sceneNight(S,dk,0,-top,w,h));for(const m of this.parts)if(m.userData.bld)glowAt(m,dk)}
+  //  (under the day's own light (WORLD3D.light.real: lit) nothing is laid over it: its dark is the sky's and its lights are lamps)
+  veil(S){const dk=typeof darkness==='function'?darkness():0,real=WORLD3D.light.real;if(Math.abs(dk-this.dk)<.004&&real===this.real)return;this.dk=dk;this.real=real;const top=S.cvTop||0,w=S.W*TILE,h=S.H*TILE+top;
+    veilOver(this,0,-top,w,h,WORLD3D.townVeil,()=>{if(!real)sceneNight(S,dk,0,-top,w,h)});for(const m of this.parts)if(m.userData.bld)glowAt(m,dk)}
+  /* (the town under the hour's light (view3d.js sky) and its lights (S.lights: its lamps, its doors', its towers') as lamps where
+     they stand, lamps.up over the ground under each, and its buildings' windows (light.win), by the darkness; off, the day's fixed
+     light and no lamp) */
+  lit(S,dep,o){const V=this.V,L=WORLD3D.light,Q=L.lamps,W=L.win,dk=typeof darkness==='function'?darkness():0;
+    if(!L.real){if(this.sun.userData.way){this.sun.userData.way=null;this.sun.intensity=L.sunI;this.sun.color.setHex(L.sun);this.hemi.intensity=L.hemi;this.hemi.color.setHex(L.sky);this.hemi.groundColor.setHex(L.ground);this.light.setRGB(1,1,1);V.setLamps(this.U,[])}return}
+    V.sky(this,Clock.frac,dk*L.night.town);const out=[];if(dk>0)for(const l of S.lights||[]){const d=dep(l.x,l.y+Q.up);out.push({x:l.x,y:d-l.y,z:d,r:l.r*Q.town,s:dk,c:l.col?lampCol(l.col):null})}
+    // (its buildings' windows near the view's middle: buildings3d.js windowLamps)
+    if(dk>0&&W.on){let n=out.length,i=0;for(const m of this.parts){const w=m.userData.wins,P=m.position;i++;if(!w||!w.length||Math.abs(P.x-o.fx)>W.near||Math.abs(P.z-o.fz)>W.near)continue;n=windowLamps(out,n,w,P,1,dk,i,W.town)}}
+    V.setLamps(this.U,out,o.fx,o.fz);V.stops(this.scene,this.U,o,SCENE_ZOOM)}
   // (a frame of the town: where a point of the screen as drawScene draws it is in 3D, for what it draws over it (World3D lay))
   frame(S,cam,race,now){if(S!==this.S||sceneCv(S)!==this.cv)this.make(S);const V=this.V,Z=SCENE_ZOOM,vw=VW/Z,vh=VH/Z;V.fit();
-    const dep=(x,y)=>{let d=y;for(let k=0;k<4;k++)d=y+sceneLift(S,x,d);return d},o=V.aim(this.cam,cam.x+vw/2,cam.y+vh/2,dep,Z);V.sunAt(this.sun,o,Z);this.veil(S);
-    this.figures(S,race,now);V.r.render(this.scene,this.cam);ctx.clearRect(-2,-2,VW+4,VH+4);return(X,Y)=>o.P(X/Z+cam.x,Y/Z+cam.y)}
+    const dep=(x,y)=>{let d=y;for(let k=0;k<4;k++)d=y+sceneLift(S,x,d);return d},o=V.aim(this.cam,cam.x+vw/2,cam.y+vh/2,dep,Z);this.lit(S,dep,o);V.sunAt(this.sun,o,Z,VW,VH,this.U);this.veil(S);
+    this.figures(S,race,now);V.draw(this.scene,this.cam);ctx.clearRect(-2,-2,VW+4,VH+4);return(X,Y)=>o.P(X/Z+cam.x,Y/Z+cam.y)}
   // (each that stands drawn onto the tape about its foot, as high as drawScene draws it, and stood there)
-  figures(S,race,now){const t=this.tape,was=ctx,K=WORLD3D.reach,T0=townBy(S.ref);DRESS.clim=dressClimAt(T0.x,T0.y);
+  figures(S,race,now){const t=this.tape,was=ctx,K=WORLD3D.reach,T0=townBy(S.ref);this.liftF=(x,y)=>sceneLift(S,x,y);DRESS.clim=dressClimAt(T0.x,T0.y);
     try{for(const o of sceneEnts(S,q=>!this.modeled.has(q)&&!Portal3D.overlay(q))){if(o.bld&&this.modeled.has(o.bld)||this.modeled.has(o))continue;const f=this.foot(S,o);t.begin(f.x,f.dy===undefined?f.y-f.L:f.dy);ctx=t.ctx;try{sceneEnt(S,o,race,now)}catch(e){}finally{ctx=was}
       const b=t.box;if(!b||!t.ops.length)continue;b[0]=Math.max(b[0],-K);b[1]=Math.max(b[1],-K);b[2]=Math.min(b[2],K);b[3]=Math.min(b[3],K);if(b[2]<=b[0]||b[3]<=b[1])continue;
-      (o.bld||o.prop?this.still:this.movers).add({x:f.x,y:f.y,lift:f.L,box:b,ops:t.ops,fade:t.fade,sig:f.x+','+f.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')})}}
+      const cast=!(o.bld||o.prop);(cast?this.movers:this.still).add({x:f.x,y:f.y,lift:f.L,tilt:cast?groundTilt(this.liftF,f.x,f.y,f.L):null,box:b,ops:t.ops,marks:t.marks,fade:t.fade,sig:f.x+','+f.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')})}}
     finally{ctx=was;DRESS.clim=null}
     this.still.end();this.movers.end()}
   // (where one stands and how high drawScene draws it, scene px)
@@ -292,19 +302,20 @@ class FieldHills{
 class Field3D{
   constructor(V){const T=THREE,sc=ownScene(this,V,0x07090e);this.tape=new Tape();this.tape.k=WORLD3D.fine;this.key=null;this.on=false;
     this.trees=new Trees3D(V,sc,this.U);
-    this.men=new Sheet3D(V,'fmen',{scene:sc,U:this.U,light:this.light});this.lists=new Arena3D(this);this.fcv=mkcv(1,1);this.ftex=V.tex(this.fcv);
+    this.men=new Sheet3D(V,'fmen',{scene:sc,U:this.U,light:this.light,cast:true});this.lists=new Arena3D(this);this.fcv=mkcv(1,1);this.ftex=V.tex(this.fcv);
     const plane=(map,y,o={})=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(12),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array([0,1,1,1,0,0,1,0]),2));g.setIndex([0,2,1,1,2,3]);
       const m=new T.Mesh(g,V.veiled(new T.MeshLambertMaterial(Object.assign({map},o)),this.U));m.receiveShadow=true;m.userData.y=y;sc.add(m);return m};
     this.ground=plane(null,0);this.flat=plane(this.ftex,.05,{transparent:true,depthWrite:false});this.flat.renderOrder=1;this.planes=[this.ground.geometry,this.flat.geometry];this.hills=null}
   // (the ground's shape: its hills' grid (FieldHills), or the flat plane; what lies flat is laid on the same shape, its sheet's
   //  box found by the sheet's own offset: flatOn)
-  rise(H){const G=this.ground,F=this.flat,[g0,f0]=this.planes;if(this.hills)G.geometry.dispose();this.hills=H;G.geometry=H?H.geometry():g0;F.geometry=H?G.geometry:f0;F.position.y=H?F.userData.y:0;
+  rise(H){const G=this.ground,F=this.flat,[g0,f0]=this.planes;if(this.hills)G.geometry.dispose();this.hills=H;G.geometry=H?H.geometry():g0;G.castShadow=!!H;F.geometry=H?G.geometry:f0;F.position.y=H?F.userData.y:0;
     if(!H){this.ftex.repeat.set(1,1);this.ftex.offset.set(0,0)}
     if(this.cliff){this.scene.remove(this.cliff);dropMesh(this.cliff);this.cliff=null}const cg=H&&H.cliffs();if(!cg)return;
     const T=THREE,tx=this.V.tex(cliffRock(B.env&&B.env.c));tx.wrapS=tx.wrapT=T.RepeatWrapping;
     this.cliff=new T.Mesh(cg,this.V.veiled(new T.MeshLambertMaterial({map:tx,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),this.U));this.cliff.receiveShadow=true;this.scene.add(this.cliff)}
   // (the ground's height at a field point, px)
   up(x,y){return this.hills?this.hills.at(x,y):0}
+  get upF(){return this.upG||(this.upG=(x,y)=>this.up(x,y))}
   // (a plane's corners over box (x, y, w, h), up y)
   lay(m,x,y,w,h){const a=m.geometry.attributes.position,u=m.userData.y;a.array.set([x,u,y,x+w,u,y,x,u,y+h,x+w,u,y+h]);a.needsUpdate=true;m.geometry.computeBoundingSphere();m.geometry.computeVertexNormals()}
   // (the field's ground, made again when it changes: the whole field drawn as drawBattle draws it, its edges dimmed; the lists'
@@ -361,12 +372,12 @@ class Field3D{
     return{cut,nx,ny,top,face}}
   // (a frame of the field: where a point of the screen as drawBattle draws it is in 3D, for what it draws over it (World3D lay))
   frame(V,Cz){const c=bcam(),q=V.k,cx=Math.round(c.x*Cz*q)/(Cz*q),cy=Math.round(c.y*Cz*q)/(Cz*q),vw=V.w/Cz,vh=V.h/Cz,W=this.V;W.fit();
-    const o=W.aim(this.cam,cx+vw/2,cy+vh/2,(x,y)=>y,Cz,V.w,V.h);W.sunAt(this.sun,o,Cz,V.w,V.h);this.base();this.lists.tick();if(this.cutU){const e=this.cam.matrixWorld.elements;this.cutU.look.value.set(-e[8],-e[9],-e[10]).normalize()}
+    const o=W.aim(this.cam,cx+vw/2,cy+vh/2,(x,y)=>y,Cz,V.w,V.h);W.sunAt(this.sun,o,Cz,V.w,V.h,this.U);this.base();this.lists.tick();if(this.cutU){const e=this.cam.matrixWorld.elements;this.cutU.look.value.set(-e[8],-e[9],-e[10]).normalize()}
     // (the camera's view and round it, as far as a turned view sees: what lies flat drawn there, its men stood, its fog laid)
     const M=WORLD3D.fieldWide*Math.max(vw,vh),x0=Math.max(0,cx-M),y0=Math.max(0,cy-M),w=Math.min(BW,cx+vw+M)-x0,h=Math.min(BH,cy+vh+M)-y0;
     CAM_WIDE={x:x0,y:y0,w,h,z:Cz};try{this.flatOn(x0,y0,w,h,Math.min(2,Cz*q,WORLD3D.fieldFlat/Math.max(w,h)));this.figures(Cz*q,cx,cy,Cz);
       veilOver(this,x0,y0,w,h,WORLD3D.veil.res,()=>fogDraw())}finally{CAM_WIDE=null}
-    W.r.render(this.scene,this.cam);this.on=true;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.restore();
+    W.draw(this.scene,this.cam);this.on=true;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.restore();
     // (a point of a hill shown at its height)
     this.P=(X,Y)=>{const x=X/Cz+cx,y=Y/Cz+cy,q=o.P(x,y),u=this.up(x,y);if(u){q[0]+=u*o.up[0];q[1]+=u*o.up[1]}return q};return this.P}
   flatOn(x,y,w,h,r){const c=this.fcv,W=Math.max(1,Math.ceil(w*r)),H=Math.max(1,Math.ceil(h*r));if(c.width!==W||c.height!==H){c.width=W;c.height=H;this.ftex.dispose()}
@@ -388,7 +399,7 @@ class Field3D{
       const n=NP.length;t.begin(o.x,o.y);ctx=t.ctx;try{drawFieldEnt(o)}catch(e){}finally{ctx=was}
       for(let i=n;i<NP.length;i++){const p=NP[i];p.x=q*Cz*(p.x/k-cx);p.y=q*Cz*(p.y/k-cy);p.S=Math.round(Math.max(N.min,Math.min(N.max,p.S*r*s/k))/r)}
       const b=t.box;if(!b||!t.ops.length)continue;b[0]=Math.max(b[0],-K);b[1]=Math.max(b[1],-K);b[2]=Math.min(b[2],K);b[3]=Math.min(b[3],K);if(b[2]<=b[0]||b[3]<=b[1])continue;
-      this.men.add({x:o.x,y:o.y,lift:this.up(o.x,o.y),box:b,ops:t.ops,sig:o.x+','+o.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')})}}
+      const up=this.up(o.x,o.y);this.men.add({x:o.x,y:o.y,lift:up,tilt:this.hills?groundTilt(this.upF,o.x,o.y,up):null,box:b,ops:t.ops,marks:t.marks,sig:o.x+','+o.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')})}}
     finally{ctx=was}
     this.trees.end();this.things(t);this.lists.flags(this,t);this.men.end()}
   // (what stands on a cave's floor (battle/interior.js InteriorArt stand: its stalagmites and stones, a cellar's crates, a camp's

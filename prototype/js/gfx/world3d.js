@@ -56,7 +56,7 @@ const World3D={
   // (let go near north at its own pitch: exactly there)
   snap(){const V=this.V,W=WORLD3D;if(V&&Math.abs(V.yaw)<W.snap&&Math.abs(V.pitch-W.pitch)<W.snap){V.yaw=0;V.pitch=W.pitch}},
   make(){const V=this.V=new View3D();this.tape=new Tape();this.tape.fades=true;this.otape=new Tape();this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.stood=new Stood3D(V);this.yards=[];this.walls=new Walls3D(V,V.veilU);this.bridges=new Bridges3D(V);this.flat=new Flat3D(V);this.under=new Under3D(V);this.veil=new Veil3D(V);this.known=new Known3D(V);
-    this.still=new Sheet3D(V,'still');this.movers=new Sheet3D(V,'movers',{xray:true})},
+    this.still=new Sheet3D(V,'still');this.movers=new Sheet3D(V,'movers',{xray:true,cast:true})},
   // (a step of the view by by rad, the keys' and the camera's buttons' (ui/hud.js ViewPad): turned left or right, from higher or
   //  lower (a smaller step: WORLD3D.tiltKey), or north again at its own pitch; snapped to north when near it, unless still held)
   cam(k,by=WORLD3D.key,snap=true){const V=this.V,W=WORLD3D;if(!V)return;if(k==='left'||k==='right')V.yaw=yawIn(V.yaw+(k==='right'?by:-by));
@@ -118,7 +118,9 @@ const World3D={
   // (north at the view's own pitch: the 2D map's labels and marks lie where the 3D map's things are)
   square(){return Math.abs(this.V.yaw)<.01&&Math.abs(this.V.pitch-WORLD3D.pitch)<.01},
   frame(){if(this.state==='wait')this.boot();if(!this.live())return false;this.hint();this.paced();
-    const V=this.V,F=new WorldFrame(),cam=F.cam,M=WORLD3D.margin;let x0=cam.x-M,y0=cam.y-M,x1=cam.x+VW+M,y1=cam.y+VH+M;V.place();
+    const V=this.V,F=new WorldFrame(),cam=F.cam,M=WORLD3D.margin,real=WORLD3D.light.real;let x0=cam.x-M,y0=cam.y-M,x1=cam.x+VW+M,y1=cam.y+VH+M;
+    // (the hour's light before the sun is laid: the sun and the moon on their way, the sky's light; else the fixed sun)
+    if(real)V.sky(V,Clock.frac,darkness());else V.night(0);V.place();
     // (and all the camera sees, turned or tilted low: more than the 2D window and its margin on a tall screen; the owner, 2026-12-15,
     //  "It should load anything before camera reach")
     {const g=V.seen(WORLD3D.seen.flat,false);if(g){x0=Math.min(x0,g.x);y0=Math.min(y0,g.y);x1=Math.max(x1,g.x+g.w);y1=Math.max(y1,g.y+g.h)}}
@@ -128,13 +130,22 @@ const World3D={
     // (what the camera sees of flat things, and of standing ones: WORLD3D.seen; else the margin's box)
     const all={x:x0,y:y0,w:x1-x0,h:y1-y0},fb=V.seen(WORLD3D.seen.flat)||all,sb=V.seen(WORLD3D.reach/WORLD3D.fine)||all;this.ground.rows(sb);
     // everyone (their lights and names queued as they draw), what lies flat and lives on the ground, then the fog and the night over it
-    this.figures(F);this.bridges.sync(x0,y0,x1,y1);this.flat.sync(F,fb);this.under.sync(sb);const a=this.veil.sync(F,sb);this.known.sync(F,sb);V.night(0);this.lots.night(a);this.stood.night(a);V.render();
+    this.figures(F);this.bridges.sync(x0,y0,x1,y1);this.flat.sync(F,fb);this.under.sync(sb);const a=this.veil.sync(F,sb,real);this.known.sync(F,sb);this.lamps(F,real?a:0);this.lots.night(a);this.stood.night(a);V.render();
     // the map's own canvas: clear, then what the 2D map draws over its scene, each call where its point is in 3D, then its minimap
     ctx.clearRect(-2,-2,VW+4,VH+4);F.nPlace=this.nPlace;
     this.over(F,()=>{F.flyers();if(!B?.world)F.squares();F.weather()});
     if(!B?.world)drawSafe(()=>WeatherArt.drawMap());
     this.over(F,()=>{if(GRID.on||G.place)F.grid();F.pass('over')});
     F.pass('mini');return true},
+  /* (the frame's lights (LIGHTQ, queued as the entries drew: fire.js, nightlights.js) as lamps where they stand, by the darkness a:
+     each in your sight, as strong and as far-reaching as the 2D light map has it (nightlights.js NightMap: its flicker, a lit
+     building's pool smaller), over the ground under it (its g px, or lamps.up); none by day. A building laid as a model is lit
+     from its windows (light.win; buildings3d.js windowLamps), not by its one light before its door; a site's windows too) */
+  lamps(F,a){const V=this.V,L=WORLD3D.light.lamps,W=WORLD3D.light.win.on,M=NIGHT_SKY.map,G=FLAMES.glow,t=fireTime(),out=this.lampQ||(this.lampQ=[]);let n=0;
+    if(a>0)for(const q of LIGHTQ){const X=q.x+F.cam.x,Y=q.y+F.cam.y;if(!inSight(X,Y)||W&&q.lot&&this.lots.lit(q.lot))continue;const k=q.k??fireNoise(t*1.4,q.id??q.x),g=q.g??L.up,d=depAt(X,Y+g),o=out[n]||(out[n]={});n++;
+      o.x=X;o.y=d-Y;o.z=d;o.r=Math.max(2,q.r*(1+(q.p??G.pulse)*(2*k-1)))*(q.w?M.room.pool/M.pool:1)*L.reach;o.s=Math.min(1,a*M.lift*(q.s??1)*(.85+.3*k));o.c=null;o.d=null}
+    if(a>0&&W){n=this.lots.lamps(out,n,a);n=this.stood.lamps(out,n,a)}
+    out.length=n;const mid=MapCam.mid,got=V.setLamps(V.veilU,out,mid.x,depAt(mid.x,mid.y));V.stops(V.scene,V.veilU,V.o,1);return got},
   // (fn's drawing over the map recorded in the screen's game px (as the 2D map draws it, shifted by the camera's fraction), then drawn
   //  onto the map's canvas, each call moved by as far as its point has moved from the 2D map to the 3D view (View3D P): a picture or
   //  a name upright at its place, a line point by point; a fill as far as the point before it. Facing north at the view's pitch,
@@ -175,7 +186,7 @@ const World3D={
       for(let i=nt;i<TXTQ.length;i++)TXTQ[i].foot=[sx,sy-L];// (its names over its foot as the view turns: render.js labels)
       if(NP.length>nq)this.plates(NP,nq,F);if(Ld){for(let i=nl;i<LIGHTQ.length;i++)LIGHTQ[i].y-=Ld;for(let i=nb;i<BANNERQ.length;i++)BANNERQ[i].lift=Ld}
       const b=t.box;if(!b||!t.ops.length)return;b[0]=Math.max(b[0],-K);b[1]=Math.max(b[1],-K);b[2]=Math.min(b[2],K);b[3]=Math.min(b[3],K);if(b[2]<=b[0]||b[3]<=b[1])return;
-      const it={x:e.x+se,y:e.y,lift:L+su,box:b,ops:t.ops,fade:t.fade,own:!!e.own&&!e.fight,sig:e.x+','+e.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')};(e.st?this.still:this.movers).add(it);n++};
+      const it={x:e.x+se,y:e.y,lift:L+su,tilt:e.st?null:groundTilt(up3,lx,ly,L+su),box:b,ops:t.ops,marks:t.marks,fade:t.fade,own:!!e.own&&!e.fight,sig:e.x+','+e.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')};(e.st?this.still:this.movers).add(it);n++};
     try{for(const e of list)if(e.st)one(e);this.nPlace=TXTQ.length;for(const e of list)if(!e.st)one(e)}
     finally{ctx=was;drawLot=lot;drawRotors=rot;depthPic=dp;WorldFlags.collect=false}
     this.still.end();this.movers.end();this.stood.end();this.count=n},
