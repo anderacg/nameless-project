@@ -30,7 +30,7 @@ function sceneCv(S){
       if(d.k==='well'){const m=sceneObj(S,'well',d.x+d.y);if(m){g.save();g.globalAlpha=PX.MODEL_SHADE;if(m.shadow)g.drawImage(m.shadow,px,py);g.restore();stand(m.img,px,py+T-m.img.height,py+T-2,m)}else{r('#6a6e78',px+1,py+6,14,9);r('#8a8e98',px+1,py+6,14,2);r('#2a4a6a',px+3,py+8,10,3)}}
       // (a small thing of its yard's: the builders' own (hay, a cart, a woodpile, crates), standing)
       if(d.k==='obj'){const m=sceneObj(S,d.type,d.v);if(m){g.save();g.globalAlpha=PX.MODEL_SHADE;if(m.shadow)g.drawImage(m.shadow,px,py+T-m.img.height);g.restore();stand(m.img,px+((T-m.img.width)>>1),py+T-m.img.height,py+T-2,m)}}
-      if(d.k==='lamp'){r('rgba(10,14,24,.25)',px+6,py+14,5,2);r('#3a3a40',px+7,py+3,2,12);r('#e8c060',px+6,py+1,4,3);S.lights.push({x:px+8,y:py+2,r:10})}
+      if(d.k==='lamp')S.lights.push({x:px+8,y:py+2,r:10,post:py+15})
       if(d.k==='stall'){const aw=['#c84a3a','#3a74c8','#c8a03a','#4a9a4a'][d.v%4];r('rgba(10,14,24,.25)',px+2,py+14,30,3);r('#6a4a2a',px+2,py+6,28,9);r('#8a6a3a',px+2,py+6,28,2);r(aw,px,py-1,32,6);for(let i=0;i<32;i+=6)r('#f0ece0',px+i,py-1,3,6);r(shade(aw,.7),px,py+4,32,1);r('#6a4a2a',px+1,py+4,1,11);r('#6a4a2a',px+30,py+4,1,11);
         for(let i=0;i<4;i++)r(['#c8a03a','#e05a3a','#78c474','#e8e4d0'][(d.v+i)%4],px+5+i*6,py+7,4,3)}
       // (a field: tilled rows, its crop by its draw (fl: flowers), a fence of posts and rails round it)
@@ -762,7 +762,7 @@ function sceneBld(g,S,b){const m=sceneBldModel(S,b);
   const n=b.n,X=b.at?b.at[0]:Math.round(b.x*TILE+b.w*TILE/2-n/2),Y=b.at?b.at[1]:(b.y+b.h)*TILE-n;b.px=X;b.py=Y;b.pic=null;if(!m||!m.img)return rect(g,'#6a4a2a',b.x*TILE,b.y*TILE,b.w*TILE,b.h*TILE);
   b.pic=mkc(n,n,q=>{q.imageSmoothingEnabled=false;q.drawImage(m.img,0,0,n,n);if(m.snow&&m.snow.img)q.drawImage(m.snow.img,0,0,n,n)});if(b.lot&&b.lot.st==='ruined')b.pic=charred(b.pic,b.lot.seed);
   g.save();g.imageSmoothingEnabled=false;if(m.ground)g.drawImage(m.ground,X,Y,n,n);if(m.shadow){g.globalAlpha=PX.MODEL_SHADE;g.drawImage(m.shadow,X,Y,n,n)}g.restore();
-  if(!b.dark)S.lights.push({x:(b.door[0]+.5)*TILE,y:b.door[1]*TILE-4,r:10})}
+  if(!b.dark)S.lights.push({x:(b.door[0]+.5)*TILE,y:b.door[1]*TILE-4,r:10,door:b})}
 // tiny 3x3 marks for signs and the markers over people
 function signIcon(g,name,x,y,col){uiCanvasIcon(g,name,x-1,y-1,5,5)}
 function sceneServiceIcon(g,name,x,y){g.save();g.translate(x,y);uiCanvasMarker(g,name,9,9);g.restore()}
@@ -807,7 +807,12 @@ function drawScene(){
   const t3=typeof World3D!=='undefined'&&World3D.town(S,cam,race,now),g3=t3?World3D.lay(t3):null;try{
   if(!t3){ctx.fillStyle='#0b0d14';ctx.fillRect(0,0,VW,VH)}
   ctx.save();ctx.imageSmoothingEnabled=false;ctx.scale(Z,Z);ctx.translate(-cam.x,-cam.y);
-  if(!t3){ctx.drawImage(c,0,-(S.cvTop||0));const vw=VW/Z,vh=VH/Z,lp=q=>Math.round(sceneLift(S,q.px+q.img.width/2,q.y)),seen=q=>{const y=q.py-lp(q);return q.px<cam.x+vw&&q.px+q.img.width>cam.x&&y<cam.y+vh&&y+q.img.height>cam.y};const ents=sceneEnts(S,seen);DRESS.clim=dressClimAt(T0.x,T0.y);// (its folk in their land's clothes: sprites.js DRESS; back to none at the end)
+  if(!t3){ctx.drawImage(c,0,-(S.cvTop||0));
+    for(const l of S.lights)if(l.post!=null){
+      const px=l.x-8,py=l.y-2,r=(col,x,y,w,h)=>rect(ctx,col,x,y,w,h);
+      r('rgba(10,14,24,.25)',px+6,py+14,5,2);r('#3a3a40',px+7,py+3,2,12);r('#e8c060',px+6,py+1,4,3);
+    }
+    const vw=VW/Z,vh=VH/Z,lp=q=>Math.round(sceneLift(S,q.px+q.img.width/2,q.y)),seen=q=>{const y=q.py-lp(q);return q.px<cam.x+vw&&q.px+q.img.width>cam.x&&y<cam.y+vh&&y+q.img.height>cam.y};const ents=sceneEnts(S,seen);DRESS.clim=dressClimAt(T0.x,T0.y);// (its folk in their land's clothes: sprites.js DRESS; back to none at the end)
   for(const o of ents)sceneEnt(S,o,race,now)}
   DRESS.clim=null;
   if(GRID.on)drawGrid(cam.x,cam.y,VW/Z,VH/Z,0,0,1/Z);

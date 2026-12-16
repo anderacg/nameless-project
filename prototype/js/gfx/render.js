@@ -465,7 +465,11 @@ class WorldFrame{
     // the hero's ground as their feet are north of him, and left their places as the view turned)
     if(P.siege&&!B?.world){const W3=typeof World3D!=='undefined'&&World3D.live(),S=SIEGE_CAMP,t=townBy(P.siege.town),pic=()=>campSprite(S.seed+((t&&t.seed)|0)%S.looks,'camp',climAt(P.x,P.y));
      if(W3){const s=pic(),x0=P.x-S.dx-s.ax,y0=P.y+S.dy-s.ay;
-      for(const [m,draw] of [[s.fire,(X,Y)=>drawFire(X,Y,(t&&t.seed)|0)],[s.flag,(X,Y)=>drawPoleBanner(P.banner(),X,Y,0)]])if(m){const fx=x0+m[0],fy=y0+m[1];ents.push({x:fx,y:fy,f:()=>draw(Math.round(fx-cam.x),Math.round(fy-cam.y))})}}
+      for(const [m,draw] of [[s.fire,(X,Y)=>drawFire(X,Y,(t&&t.seed)|0)],[s.flag,(X,Y)=>drawPoleBanner(P.banner(),X,Y,0)]])if(m){
+        const q=m===s.fire&&World3D.stood.spot(s,...m),fx=x0+(q?q[0]:m[0]),fy=y0+(q?q[2]:m[1]);
+        ents.push({x:fx,y:fy,lx:P.x,ly:P.y-1,f:()=>{
+          if(m===s.fire&&World3D.now)World3D.fires.camp(fx,World3D.now.up+(q?q[1]+.2:1.2),fy,(t&&t.seed)|0);
+          else draw(Math.round(fx-cam.x),Math.round(fy-cam.y))}})}}
      ents.push({x:P.x,y:P.y-1,st:true,f:()=>{subT(P);const s=pic(),X=Math.round(P.x-S.dx-s.ax-cam.x),Y=Math.round(P.y+S.dy-s.ay-cam.y),f=CampArt.fine(s);
       if(!(typeof World3D!=='undefined'&&World3D.yard(f.gr||s.gr,X,Y,s.width,s.height)))ctx.drawImage(f.gr||s.gr,X,Y,s.width,s.height);CampArt.put(s,X,Y);if(!W3){drawFire(X+s.fire[0],Y+s.fire[1],(t&&t.seed)|0);drawPoleBanner(P.banner(),X+s.flag[0],Y+s.flag[1],0)}txt('Siege day '+P.siege.days,Math.round(P.x-cam.x),Math.round(P.y-18-cam.y),'#e8b94a','center')}})}
     if(P.camp&&!B?.world){if(WORLD_BATTLE.on)marchCircle(ents,P,cam);bandCampEnts(ents,cam);}

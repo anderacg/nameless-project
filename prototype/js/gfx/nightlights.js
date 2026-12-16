@@ -34,13 +34,17 @@ const nlPush=L=>{if(L.q===LIGHTQ||!nlRoom())return false;L.q=LIGHTQ;LIGHTQ.push(
 /* a holding's lot at night, drawn at (bx, by) bn px square from its picture s (structures.js holdingEnts, in your sight, after its
    building): its windows' light queued (its glass, its pool at its door), a town's house its lantern by the door, the centre its
    braziers at the gate (its walls' in the middle of their foot, else its door), drawn and queued */
-function nightLot(t,l,s,bx,by,bn){if(!NL_ON()||l.st!=='built')return;const Q=NIGHT_LIGHTS,d=darkness();if(d<=Q.dusk[0])return;
+function nightLot(t,l,s,bx,by,bn,model){if(!NL_ON()||l.st!=='built')return;
+  const Q=NIGHT_LIGHTS,d=darkness(),solid=model?.mesh?.visible;
+  if(solid)World3D.fires.lot(t,l,model,d);
+  if(d<=Q.dusk[0])return;
   const r=sceneRes(),cv=bn===s.width&&r>1&&s._f&&s._fr===r?s._f:s,g=nightGlass(cv,cv._nl===undefined?(cv===s?lotModel(t,l):lotModel(t,l,r)):null);if(!g)return;
   let o=NL_LOTS.get(l);if(!o)NL_LOTS.set(l,o={b:{nl:'b',lot:l,id:l.id*7+1,w:null,s:0,k:.5,p:0},lan:{nl:'lan',id:l.id*7+2},br:[{nl:'br',id:l.id*7+3},{nl:'br',id:l.id*7+4}]});
   const q=bn/cv.width,dx=g.door?bx+g.door[0]*q:bx+bn/2,dy=g.door?by+g.door[1]*q:by+bn-1,B=o.b,P=Q.pool;
   // (its windows, and its pool as bright as its brightest window)
   let a=0;for(let j=0;j<g.w.length;j++){const id=B.id*16+j;if(PX.hash(id,2,91)<Q.share)a=Math.max(a,nlAt(d,id,Q.dusk[0],Q.dusk[1]))}
   if(a>0){B.x=Math.round(dx);B.y=Math.round(dy)-P.up;B.g=P.up;B.r=P.r[l.n]||P.r[1];B.s=a*P.s;B.w=g;B.ox=bx-B.x;B.oy=by-B.y;B.sc=q;nlPush(B)}
+  if(solid)return;
   // (a town's house: a lantern hung by its door; a holding's centre: a brazier either side of its gate)
   const tier=LOT_TIER[t.kind],L=Q.lantern,R=Q.brazier;
   if(l.k!=='centre'&&g.door&&L.tiers.includes(tier)&&PX.hash(l.id,3,91)<L.share){const b=nlAt(d,o.lan.id,L.dusk[0],L.dusk[1]);if(b>0&&nlRoom())nightLantern(o.lan,Math.round(dx)+(PX.hash(l.id,4,91)<.5?-L.off:L.off),Math.round(dy)-L.up,b)}

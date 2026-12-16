@@ -86,8 +86,11 @@ class CampSite{
     ents.push({x:c.x,y:c.y+1,nf:1,f:()=>{const fx=Math.round(c.x-cam.x),fy=Math.round(c.y-cam.y);
       // (its pit under the flame (gfx/campart.js CampArt.pit: by its seed and its ground), lit, or its first smoke as it is lit, a
       // fine px a puff)
-      CampArt.hand(CampArt.pit((c.seed||0)+(c.x>>4)+(c.y>>4)),fx+.5,fy+.5);
-      if(T>=lit+X.fire)drawFire(fx,fy,c.seed||0);else if(T>=lit){const a=(T-lit)/X.fire,w=1/WORLD_VIEW.fine;ctx.save();ctx.globalAlpha=.5*a;ctx.fillStyle='#bdb6a8';for(let k=0;k<5;k++)ctx.fillRect(fx-.5+k*w,fy-1-Math.round(a*12)*w-k*3*w,w,w);ctx.restore()}
+      const seed=c.seed||0,v=seed+(c.x>>4)+(c.y>>4),fire=typeof World3D!=='undefined'&&World3D.now&&World3D.fires;
+      if(fire)fire.pit(c.x,World3D.now.up,c.y,v);else CampArt.hand(CampArt.pit(v),fx+.5,fy+.5);
+      if(T>=lit+X.fire){
+        if(fire)fire.camp(c.x,World3D.now.up+1.2,c.y,seed);else drawFire(fx,fy,seed)
+      }else if(T>=lit){const a=(T-lit)/X.fire,w=1/WORLD_VIEW.fine;ctx.save();ctx.globalAlpha=.5*a;ctx.fillStyle='#bdb6a8';for(let k=0;k<5;k++)ctx.fillRect(fx-.5+k*w,fy-1-Math.round(a*12)*w-k*3*w,w,w);ctx.restore()}
       // (a makeshift camp's bedrolls round its fire, once it is lit, their pillows away from it)
       if(c.makeshift&&T>=lit){const M=X.makeshift,k=Math.min(M.rolls,Math.ceil((c.n||1)/3));for(let j=0;j<k;j++){const a=j/k*2*Math.PI+.4,bx=Math.round(fx+Math.cos(a)*10),by=Math.round(fy+Math.sin(a)*5);CampArt.hand(CampArt.roll(M.roll[j%M.roll.length],Math.cos(a)<0?-1:1),bx+.5,by+1)}}
       // (its banner on a pole beside its first tent, on its clear ground; none yet: beside the fire)

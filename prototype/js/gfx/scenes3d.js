@@ -109,7 +109,7 @@ class Steps3D{
 }
 class Town3D{
   constructor(V){const sc=ownScene(this,V,0x0b0d14);this.dk=-1;this.walls=new Walls3D(V,this.U);this.tape=new Tape();this.tape.k=1;this.tape.fades=true;
-    const o={K:1,scene:sc,U:this.U,light:this.light};this.trees=new Trees3D(V,sc,this.U);this.still=new Sheet3D(V,'tstill',o);this.movers=new Sheet3D(V,'tmovers',{...o,cast:true});this.S=null;this.parts=[];this.modeled=new Set()}
+    const o={K:1,scene:sc,U:this.U,light:this.light};this.fires=new Fire3D(V,sc,this.U);this.trees=new Trees3D(V,sc,this.U);this.still=new Sheet3D(V,'tstill',o);this.movers=new Sheet3D(V,'tmovers',{...o,cast:true});this.S=null;this.parts=[];this.modeled=new Set()}
   // (the town made: its ground, each point as high as its land and its picture where drawScene paints it (up by that lift); its pieces
   //  with a model, a mesh a module and an instance a piece, at a picture px a scene px (twice the map's: a scale of two))
   make(S){const T=THREE,V=this.V;for(const m of this.parts){this.scene.remove(m);if(m.isInstancedMesh)m.dispose();if(m.userData.bld)dropMesh(m);else if(m.userData.own)m.geometry.dispose()}this.parts=[];this.modeled.clear();this.S=S;this.dk=-1;
@@ -124,8 +124,13 @@ class Town3D{
     const m=new T.Matrix4();for(const list of by.values()){const d=list[0].mod,M=this.walls.mod(d.R,!!d.band,d.own);if(!M)continue;const I=stopsLight(new T.InstancedMesh(M.geo,M.mat,list.length));I.castShadow=I.receiveShadow=true;
       list.forEach((q,i)=>{const L=q.mod.band?band.get(q.mod.band):[q];m.makeScale(2,2,2);m.setPosition(q.px-q.mod.dx,Math.round(L.reduce((s,p)=>s+lift(p),0)/L.length),q.py-q.mod.dy);I.setMatrixAt(i,m);for(const p of L)this.modeled.add(p)});cullBy(I);this.parts.push(I)}
     // (its buildings, each its model where drawScene draws its picture (sceneBld), up by its land; a burnt one stays a picture)
-    for(const b of S.blds){if(!b.pic||b.lot&&b.lot.st==='ruined')continue;const M=modelMesh(V,sceneBldModel(S,b),b.px,b.py,b.n,this.U);if(!M)continue;
-      M.position.y=Math.round(sceneLift(S,b.px+b.pic.width/2,(b.y+b.h)*TILE-1));M.userData.bld=true;this.parts.push(M);this.modeled.add(b)}
+    this.doors=new Map();
+    for(const b of S.blds){if(!b.pic||b.lot&&b.lot.st==='ruined')continue;
+      const model=sceneBldModel(S,b),M=modelMesh(V,model,b.px,b.py,b.n,this.U);if(!M)continue;
+      M.position.y=Math.round(sceneLift(S,b.px+b.pic.width/2,(b.y+b.h)*TILE-1));M.userData.bld=true;this.parts.push(M);this.modeled.add(b);
+      const p=!b.dark&&Fire3D.mount(model,b.n,b.lot?.id??b.x+b.y*7);
+      if(p)this.doors.set(b,{...p,x:p.x+M.position.x,y:p.y+M.position.y,z:p.z+M.position.z})
+    }
     const batch=new PropBatch3D();
     this.trees.begin();
     for(const q of S.props)if(q.img?.tree){
@@ -155,8 +160,23 @@ class Town3D{
      they stand, lamps.up over the ground under each, and its buildings' windows (light.win), by the darkness; off, the day's fixed
      light and no lamp) */
   lit(S,dep,o){const V=this.V,L=WORLD3D.light,Q=L.lamps,W=L.win,dk=typeof darkness==='function'?darkness():0;
+    const out=[],fire=this.fires;
+    fire.begin();
+    for(const l of S.lights||[]){
+      const door=this.doors.get(l.door);
+      if(l.post!=null||door){
+        const {x,y,z,k,angle}=door||{x:l.x,y:sceneLift(S,l.x,l.post)+13,z:l.post,k:1,angle:0};
+        const s=dk*(.88+.22*fireNoise(fire.t*1.4,x+z*7));
+        fire.lamp(x,y,z,k,angle,s,!door);
+        if(s>0)out.push({x,y,z,r:l.r*Q.town,s})
+      }else if(dk>0){
+        const d=dep(l.x,l.y+Q.up);
+        out.push({x:l.x,y:d-l.y,z:d,r:l.r*Q.town,s:dk,c:l.col?lampCol(l.col):null})
+      }
+    }
+    fire.end();
     if(!L.real){if(this.sun.userData.way){this.sun.userData.way=null;this.sun.intensity=L.sunI;this.sun.color.setHex(L.sun);this.hemi.intensity=L.hemi;this.hemi.color.setHex(L.sky);this.hemi.groundColor.setHex(L.ground);this.light.setRGB(1,1,1);V.setLamps(this.U,[])}return}
-    V.sky(this,Clock.frac,dk*L.night.town);const out=[];if(dk>0)for(const l of S.lights||[]){const d=dep(l.x,l.y+Q.up);out.push({x:l.x,y:d-l.y,z:d,r:l.r*Q.town,s:dk,c:l.col?lampCol(l.col):null})}
+    V.sky(this,Clock.frac,dk*L.night.town);
     // (its buildings' windows near the view's middle: buildings3d.js windowLamps)
     if(dk>0&&W.on){let n=out.length,i=0;for(const m of this.parts){const w=m.userData.wins,P=m.position;i++;if(!w||!w.length||Math.abs(P.x-o.fx)>W.near||Math.abs(P.z-o.fz)>W.near)continue;n=windowLamps(out,n,w,P,1,dk,i,W.town)}}
     V.setLamps(this.U,out,o.fx,o.fz);V.stops(this.scene,this.U,o,SCENE_ZOOM)}

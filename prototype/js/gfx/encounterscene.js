@@ -133,7 +133,9 @@ class EncounterScene{
   draw(e,ents,cam){const fade=e.trace?clamp((e.end-roadNow())/6,0,1):1,t=performance.now()/1000,rm=reducedMotion();
     for(const p of this.lay(e,false))ents.push({x:p.x,y:p.y,top:p.k==='rustle',f:()=>{if(!p.o.at)subT(e);const X=Math.round(p.x-cam.x),Y=Math.round(p.y-cam.y);ctx.globalAlpha=p.a*fade;
       if(ROAD_LIVE.includes(p.k)){ctx.save();ctx.translate(X,Y);ctx.scale(1/ENC_FINE,1/ENC_FINE);this.live(p,e,t,rm);ctx.restore()}
-      else{const s=p.s;if(['walk','stand','kneel','soldier','refugee','worker','beast'].includes(p.k))drawFig(encShadow(),X,Y,1);
+      else if(p.k==='fire'&&typeof World3D!=='undefined'&&World3D.now&&ctx.globalAlpha>=.99){
+        const f=World3D.fires;f.pit(p.x,World3D.now.up,p.y,0);f.camp(p.x,World3D.now.up+1.2,p.y,e.seed)
+      }else{const s=p.s;if(['walk','stand','kneel','soldier','refugee','worker','beast'].includes(p.k))drawFig(encShadow(),X,Y,1);
         if(ROAD_ART.includes(p.k))drawCaravanArt(s,X,Y,p.face);else if(s.dense)drawFig(s,X,Y,p.face);else{ctx.save();ctx.translate(X,Y);if(p.face<0)ctx.scale(-1,1);ctx.drawImage(s,-(s.width>>1),1-s.height);ctx.restore()}
         if(p.k==='fire'){drawFire(X,Y-1,e.seed);if(!FLAMES.on)LIGHTQ.push({x:X,y:Y-3,r:22})}}// (as it burns, the fire queues its own light: fire.js fireCamp)
       ctx.globalAlpha=1}})}
