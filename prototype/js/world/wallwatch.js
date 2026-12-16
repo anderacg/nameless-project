@@ -62,7 +62,7 @@ class WallWatch{
      sight, through his coming into it and going (SeenFade); up by the height he stands at, by his ground line (W10)) */
   static ents(t,ents,cam){const w=this.of.get(t);if(!w||B)return;WallWatch.cam=cam;const S=yourSight();
     for(const m of w.men){const sx=m.x-cam.x,sy=m.y-cam.y-m.z;if(sx<-24||sx>VW+24||sy<-8||sy>VH+48)continue;if(m.inside&&!(Clock.isNight||m.peek))continue;const a=SeenFade.of(m,(!m.hid||m.inside)&&S.sees(m.x,m.y,1.3));if(a<=0)continue;
-      const e=m.ent;e.x=m.x;e.lx=m.x;e.y=m.dep;e.ly=m.ly;e.a=a;ents.push(e)}}
+      const e=m.ent;e.x=m.x;e.lx=m.x;e.y=m.dep;e.ly=m.ly;e.py=m.y;e.dz=m.dz;e.a=a;ents.push(e)}}
   /* (a man drawn (march.js drawMarcherAt's figure): his battle sprite at the map's scale, his weapon in hand; on a top cut at its
      merlons; at night a torch in his free hand, else in place of his weapon, its light into the frame's (W7)) */
   static draw(m){if(m.inside)return WallWatch.slit(m);const w=m.w,o=w.o,cam=WallWatch.cam,k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,x=Math.round(m.x-cam.x),y=Math.round(m.y-cam.y-m.z),now=performance.now()/1000,
@@ -107,12 +107,13 @@ class WatchGround{
       const bad=part.some(j=>{const x=j%S,y=(j-x)/S;if(hurt.has(j))return true;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if(skip.has((y+b)*S+x+a))return true;return false});
       if(bad||part.length<2)continue;const far=s=>{const D=new Map([[s,null]]),q=[s];let k=0;for(;k<q.length;k++)for(const j of nb(q[k]))if(!D.has(j)){D.set(j,q[k]);q.push(j)}const e=q[q.length-1],w=[];for(let c=e;c!=null;c=D.get(c))w.push(c);return w};
       runs.push(far(far(i)[0]))}
-    // (its lane, plan px: an east-west wall E inside its deck's south edge, a north-south one its middle, a cut corner its band E in from its south edge)
-    const lane=w=>{const pts=[];w.forEach((i,k)=>{const x=i%S,y=(i-x)/S,z=p.def.wallRow(p.def.at(x,y)).z;let X,Y;
+    // (its lane, plan px: an east-west wall E inside its deck's south edge, a north-south one its middle, a cut corner its band E in from its south edge;
+    //  a fourth: how far on from the lane its walk's middle lies (north: less than none), where the 3D view stands him: world3d.js figures)
+    const lane=w=>{const pts=[];w.forEach((i,k)=>{const x=i%S,y=(i-x)/S,z=p.def.wallRow(p.def.at(x,y)).z;let X,Y,M=0;
       if(p.zone[i]){const d=p.diags[p.zone[i]-1];X=x*16+8;Y=MapPlan.southAt(d,X)-E}
       else{let x0=x*16,x1=x0+16,y0=y*16,y1=y0+16;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const j=(y+b)*S+x+a;if(x+a<0||y+b<0||x+a>=S||y+b>=S||!p.fore[j]||p.host[j]!==i)continue;x0=Math.min(x0,(x+a)*16);x1=Math.max(x1,(x+a+1)*16);y0=Math.min(y0,(y+b)*16);y1=Math.max(y1,(y+b+1)*16)}
-        const row=j=>j>=0&&j<w.length&&((w[j]/S)|0)===y,hz=row(k-1)||row(k+1)||w.length===1&&x1-x0>y1-y0;if(hz){X=x*16+8;Y=y1-E}else{X=(x0+x1)/2;Y=y*16+8}}
-      const q=pts[pts.length-1];if(!q||Math.hypot(q[0]-X,q[1]-Y)>=2)pts.push([X,Y,z])});return pts};
+        const row=j=>j>=0&&j<w.length&&((w[j]/S)|0)===y,hz=row(k-1)||row(k+1)||w.length===1&&x1-x0>y1-y0;if(hz){X=x*16+8;Y=y1-E;M=(y0+y1)/2-Y}else{X=(x0+x1)/2;Y=y*16+8}}
+      const q=pts[pts.length-1];if(!q||Math.hypot(q[0]-X,q[1]-Y)>=2)pts.push([X,Y,z,M])});return pts};
     // (the doors a walk ends at (D1-D9): each walk door of a tower that stands, its point a little before its sill, the way one comes to it; each way through a tower of eight sides)
     const DR=SETTLE_ART.door,dw=DR.size[0],D=WALL_WATCH.door,doors=[];
     for(const c of art.towers){if(!c.drawn)continue;for(const d of c.doors){if(d.to!=='walk')continue;const xm=d.x0+(dw>>1),f=d.foot(xm);if(f==null)continue;const X=c.x*16+xm,Y=c.y*16+f,s=d.side==='E'?1:-1;
@@ -123,7 +124,7 @@ class WatchGround{
     const used=new Set(),ends=[],st=runs.map(w=>lane(w)).filter(L=>L.length>=1).map((pts,n)=>{const s={pts,n,ends:[null,null]};
       for(const e of [0,1]){const a=e?pts[pts.length-1]:pts[0],b=pts.length>1?(e?pts[pts.length-2]:pts[1]):null,dx=b?a[0]-b[0]:0,dy=b?a[1]-b[1]:0,l=Math.hypot(dx,dy)||1;let best=null,bd=40;
         for(const q of doors){if(used.has(q))continue;const dd=Math.hypot(q.X-a[0],q.Y-a[1]);if(dd>=bd||b&&(dx*q.ax+dy*q.ay)/l<.7||thru(a,q))continue;best=q;bd=dd}
-        if(best){used.add(best);const P=[best.X,best.Y,a[2]];if(e)pts.push(P);else pts.unshift(P);s.ends[e]={door:best,at:best.at,s,e};ends.push(s.ends[e])}}return s});
+        if(best){used.add(best);const P=[best.X,best.Y,a[2],a[3]];if(e)pts.push(P);else pts.unshift(P);s.ends[e]={door:best,at:best.at,s,e};ends.push(s.ends[e])}}return s});
     // (through a tower: two walks' doors on it, the two most opposite, joined (W4))
     const by=new Map();for(const q of ends){if(!by.has(q.at))by.set(q.at,[]);by.get(q.at).push(q)}
     for(const L of by.values()){let best=null,bv=2;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){if(L[i].s===L[j].s)continue;const v=L[i].door.ax*L[j].door.ax+L[i].door.ay*L[j].door.ay;if(v<bv){bv=v;best=[L[i],L[j]]}}if(best){best[0].to=best[1];best[1].to=best[0]}}
@@ -167,19 +168,19 @@ class WatchGround{
 }
 /* ---------- one man of the watch: his post (a beat, a top, a gate's side, a gatehouse), where he is and what he does ---------- */
 class WallMan{
-  constructor(key,kind,type,id){Object.assign(this,{key,kind,type,id,x:0,y:0,z:0,dep:0,ly:0,dir:0,walking:false,walk:0,hid:false,inside:false,peek:false,torch:false,clip:null,w:null,g:null,b:null,s:0,v:1,k:0,wait:0,still:false});
+  constructor(key,kind,type,id){Object.assign(this,{key,kind,type,id,x:0,y:0,z:0,dep:0,ly:0,dir:0,dz:0,walking:false,walk:0,hid:false,inside:false,peek:false,torch:false,clip:null,w:null,g:null,b:null,s:0,v:1,k:0,wait:0,still:false});
     this.light={x:0,y:0,r:0,s:0,id,g:0};this.ent={x:0,y:0,lx:0,ly:0,a:1,wall:true,f:()=>{if(this.ent.a<1)SeenFade.draw(this.ent.a,()=>WallWatch.draw(this));else WallWatch.draw(this)}}}
   // (to post s of watch w: a sentry onto his beat (where he was, else by its stream; still and facing out under siege), the rest where it stands)
   post(s,w,camp,night){this.w=w;this.g=s.G;this.torch=night&&this.kind!=='archer';this.clip=null;this.still=!!camp;this.inside=false;
     if(s.k==='beat'){const b=s.b,R=w.R;if(this.b!==b){this.b=b;this.s=R()*b.len;this.v=R()<.5?1:-1;this.k=0;this.wait=0}
       if(camp){const vis=[];for(let k=0;k<b.hid.length;k++)if(!b.hid[k])vis.push(k);const k=vis[Math.min(vis.length-1,Math.floor((s.i+.5)/2*vis.length))];this.s=(b.L[k]+b.L[k+1])/2;this.k=k;this.v=0;this.wait=0}
       this.at();if(camp)this.dir=camp.x<this.x?Math.PI:0;return this}
-    const q=s.k==='gate'?s.g.spots[Math.min(s.i,s.g.spots.length-1)]:s.q;this.b=null;Object.assign(this,{x:q.x,y:q.y,z:q.z,dep:q.dep,ly:q.ly,clip:q.clip??null,dir:camp&&s.k!=='gate'?(camp.x<q.x?Math.PI:0):q.face,face:q.face,walking:false,hid:!!q.roof,inside:!!q.roof});
+    const q=s.k==='gate'?s.g.spots[Math.min(s.i,s.g.spots.length-1)]:s.q;this.b=null;Object.assign(this,{x:q.x,y:q.y,z:q.z,dz:0,dep:q.dep,ly:q.ly,clip:q.clip??null,dir:camp&&s.k!=='gate'?(camp.x<q.x?Math.PI:0):q.face,face:q.face,walking:false,hid:!!q.roof,inside:!!q.roof});
     if(this.kind==='archer'){this.peek=false;this.wait=w.R()*(this.inside?WALL_WATCH.face.gap[1]:WALL_WATCH.look[1])}return this}
   // (where he is on his beat at s: its segment k, his plan point there, the map's; inside a tower unseen)
   at(){const b=this.b,L=b.L,n=b.hid.length;let k=Math.min(Math.max(0,this.k),n-1);while(k<n-1&&this.s>L[k+1])k++;while(k>0&&this.s<L[k])k--;this.k=k;
     const A=b.pts[k],C=b.pts[(k+1)%b.pts.length],u=L[k+1]>L[k]?Math.max(0,Math.min(1,(this.s-L[k])/(L[k+1]-L[k]))):0,X=A[0]+(C[0]-A[0])*u,Y=A[1]+(C[1]-A[1])*u,G0=this.g;
-    this.x=G0.ox+X/2;this.y=G0.oy+Y/2;this.z=(A[2]+(C[2]-A[2])*u)/2;this.dep=G0.dep(X,Y);this.ly=this.dep-WALL_WATCH.foot-1;this.hid=b.hid[k]||this.wait>0&&(u===0&&k===0&&b.ends[0]==='door'||u===1&&k===n-1&&b.ends[1]==='door');
+    this.x=G0.ox+X/2;this.y=G0.oy+Y/2;this.z=(A[2]+(C[2]-A[2])*u)/2;this.dz=((A[3]||0)+((C[3]||0)-(A[3]||0))*u)/2;this.dep=G0.dep(X,Y);this.ly=this.dep-WALL_WATCH.foot-1;this.hid=b.hid[k]||this.wait>0&&(u===0&&k===0&&b.ends[0]==='door'||u===1&&k===n-1&&b.ends[1]==='door');
     if(Math.abs(C[0]-A[0])>.5&&this.v)this.dir=(C[0]-A[0])*this.v<0?Math.PI:0}
   // (a moment of d world seconds: a sentry on along his beat at the stroll, at its end resting in its tower or turning; an archer turning now and then; a roofed tower's man at its slit now and then)
   step(d,w){const X=WALL_WATCH;if(this.inside){this.wait-=d;if(this.wait<=0){const F=X.face[this.peek?'gap':'show'];this.peek=!this.peek;this.wait=F[0]+w.R()*(F[1]-F[0])}return}

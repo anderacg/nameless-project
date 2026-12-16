@@ -12,7 +12,7 @@ function relief(X,Y,w,h,step,ht,sink){const nx=Math.ceil(w/step),ny=Math.ceil(h/
   let lo=1e9,hi=-1e9;for(let q=1;q<pos.length;q+=3){if(pos[q]<lo)lo=pos[q];if(pos[q]>hi)hi=pos[q]}
   g.userData.rows={X,Y,w,step,nx,ny};g.userData.rise=hi-lo;return g}
 // (a piece of land in the sun's map, casting its own shadow, only where it rises: WORLD3D.shade.hill)
-const hillCasts=m=>{m.castShadow=(m.geometry.userData.rise||0)>=WORLD3D.shade.hill;return m};
+const hillCasts=m=>{m.castShadow=(m.geometry.userData.rise||0)>=WORLD3D.shade.hill;return stopsAsLand(m)};
 // (a ground drawn only for its rows from b.y to b.y + b.h and only if it meets b's columns: its rows' triangles run one after another)
 function drapeRows(g,b){const R=g.userData.rows,on=b.x<R.X+R.w&&b.x+b.w>R.X,j0=Math.max(0,Math.floor((b.y-R.Y)/R.step)),j1=Math.min(R.ny,Math.ceil((b.y+b.h-R.Y)/R.step));
   if(!on||j1<=j0)g.setDrawRange(0,0);else g.setDrawRange(j0*R.nx*6,(j1-j0)*R.nx*6)}

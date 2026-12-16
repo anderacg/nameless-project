@@ -900,6 +900,11 @@ function fieldFlat(edges,sel){
     for(const side of [-1,1]){ctx.moveTo(x+side*(r+4),y-4);ctx.lineTo(x+side*(r+1),y);ctx.lineTo(x+side*(r+4),y+4)}ctx.stroke();
     if(!m.foe){ctx.beginPath();ctx.moveTo(x,y-4);ctx.lineTo(x+3,y);ctx.lineTo(x,y+4);ctx.lineTo(x-3,y);ctx.closePath();ctx.fill()}ctx.restore()}
   obstacleGround()}// (the obstacles' ground: sprites.js)
+/* (a fight on a field of its own by night (the owner, 2026-12-16, "Fix all still not right": dark in the 3D view, bright day in
+   this one): the night's tint over the field and who stands on it (NIGHT_SKY's, as the map's was before its light map),
+   NIGHT_SKY.field of its depth, so its men are still seen; not in a cave (no sky), nor on the map (the map's own night) */
+function fieldNight(w,h){const N=NIGHT_SKY,a=B.interior||B.world?0:darkness()*(N.field||0);if(!(a>0))return;const v=N.veil;ctx.save();ctx.globalCompositeOperation='multiply';ctx.globalAlpha=a*N.deep;ctx.fillStyle=N.tint;ctx.fillRect(0,0,w+1,h+1);
+  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.fillStyle='rgba('+v[0]+','+v[1]+','+v[2]+','+(a*v[3]).toFixed(3)+')';ctx.fillRect(0,0,w+1,h+1);ctx.restore()}
 function drawBattle(){
   warmStep();FIGURES.frame();// (sprites made ahead before they are needed: sprites.js; the finished figures' frame: figures.js)
   // the camera (camera.js): the field drawn at its zoom and pan, its corner on a whole canvas px (V.k of them a view px: core.js
@@ -936,7 +941,7 @@ function drawBattle(){
   ambientBattle();// (birds out of the trees as it begins, crows over the field once it is over: ambient.js)
   // (the field's weather (gfx/weather.js), at the screen's scale, under the fog of war, as on the map; a battle on the map, whose
   // fog is the map's, drawn under the field (worldbattle.js base), has it over the field instead, below)
-  if(!B.world&&!f3){ctx.save();ctx.setTransform(scrT);ctx.scale(V.w/VW,V.h/VH);WeatherArt.draw(B.env&&B.env.w,VW,VH);ctx.restore()}
+  if(!B.world&&!f3){ctx.save();ctx.setTransform(scrT);fieldNight(V.w,V.h);ctx.scale(V.w/VW,V.h/VH);WeatherArt.draw(B.env&&B.env.w,VW,VH);ctx.restore()}
   if(!B.world&&!f3)fogDraw();// (in 3D, the field's veil)// (the fog of war over the field outside your side's sight: battlefog.js)
   const h=B.hero;
   // No persistent short aim arc; selected shooters already have the shared range fan.
