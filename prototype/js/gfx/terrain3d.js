@@ -85,8 +85,10 @@ class Ground3D{
     this.forest(b)
   }
   // The view is snapped to the terrain grid. Repack on movement, discovery, detail changes or a changed chunk.
+  // (the small ones, WORLD3D.brush: out of your sight a bush's simpler model; the map zoomed out, drawn only near the camera's middle)
   forest(b,far=MapCam.band()!=='street'||World3D.pace.get('scale')<1){
-    const all=CHEAT.noFog||!VIEW_SEEN.on,key=[b.x,b.y,b.w,b.h,far,all?-1:seenTick].join();
+    const all=CHEAT.noFog||!VIEW_SEEN.on,N=WORLD3D.brush,S=all||!N.on?null:yourSight(),R=Ground3D.near(),m=MapCam.mid,cell=v=>Math.round(v/N.cell),
+      key=[b.x,b.y,b.w,b.h,far,all?-1:seenTick,S?cell((S.x0+S.x1)/2)+':'+cell((S.y0+S.y1)/2):'',R<Infinity?cell(m.x)+':'+cell(m.y)+':'+Math.round(R):''].join();
     if(key===this.treeView)return;
     this.treeView=key;
     const trees=this.trees;
@@ -96,13 +98,15 @@ class Ground3D{
       for(const o of p.forest){
         const {x,y}=o;
         if(x<b.x||x>b.x+b.w||y<b.y||y>b.y+b.h||!all&&!seenAt(x,y))continue;
+        const g=o.tree||R===Infinity?1:Math.min(1,(R-Math.hypot(x-m.x,y-m.y))/N.soft);
+        if(g<=0)continue;
         if(o.plant){
-          (this.plants??=new Plants3D(this.V)).place(o,up3(x,y),r,far);
+          (this.plants??=new Plants3D(this.V)).place(o,up3(x,y),r,far||!!S&&!S.sees(x,y),g);
           continue
         }
         if(o.kind==='stump'){
           const seed=Math.floor(hs(x*r,y*r,48)*65536);
-          (this.stumps??=new Market3D(this.V)).place('stump',x,up3(x,y),y,seed,(1.6+hs(seed,0,49)*.6)/r,seed%8);
+          (this.stumps??=new Market3D(this.V)).place('stump',x,up3(x,y),y,seed,(1.6+hs(seed,0,49)*.6)/r*g,seed%8);
           continue
         }
         trees.add(o.tree,x,y,up3(x,y),(o.ay-2)/r)
@@ -110,6 +114,9 @@ class Ground3D{
     }
     trees.end();this.stumps?.end();this.plants?.end()
   }
+  // (how far from the camera's middle the small ones are drawn, map px: the map zoomed out (vs under its closest stop), k of what
+  //  that stop shows from the middle to a corner; else all the view. Pure)
+  static near(vs=VS,vw=VW,vh=VH){const N=WORLD3D.brush,Z=MAPZOOM;return N.on&&vs<Z.near?Math.hypot(vw,vh)/2*vs/Z.near*N.k:Infinity}
   drop(k){this.treeView=null;const p=this.planes.get(k);if(!p)return;this.V.scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();p.tex.dispose();p.sh.dispose();p.fill.dispose();
     if(p.flat){this.V.scene.remove(p.flat);p.flat.material.dispose()}
     if(p.solid){this.V.scene.remove(p.solid);dropMesh(p.solid)}
@@ -300,7 +307,7 @@ class Veil3D{
    fog's own dark, and land known but still being painted is its colours, not a hole; off the map's edge, the scene's background
    (View3D dark) */
 class Under3D{
-  constructor(V){const T=THREE;this.V=V;this.cv=null;this.tex=null;this.mat=V.veiled(new T.MeshBasicMaterial({depthTest:false,depthWrite:false}),V.veilU,false,true);
+  constructor(V){const T=THREE;this.V=V;this.cv=null;this.tex=null;this.mat=V.veiled(new T.MeshBasicMaterial({depthTest:false,depthWrite:false}),V.veilU,false,true,true);
     this.mesh=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),this.mat);this.mesh.frustumCulled=false;this.mesh.renderOrder=-1000;this.mesh.visible=false;V.scene.add(this.mesh)}
   sync(B){const T=THREE,W=MW*TILE,H=MH*TILE,p=WORLD3D.under.pad,x0=Math.max(0,B.x-p),y0=Math.max(0,B.y-p),x1=Math.min(W,B.x+B.w+p),y1=Math.min(H,B.y+B.h+p),m=this.mesh,c=WorldArt.mini(1);
     if(!(m.visible=x1>x0&&y1>y0))return;

@@ -344,6 +344,19 @@ The owner: "Can we pixelated the 3d? By reducing resolution?", then "add that gr
 - **Measured** headless with a software renderer (an upright phone's page, 780 by 1524 canvas px, the starting village, Medium): Full 323 ms a frame, Half 134, Pixel art 102. Proportions only; a phone's own numbers will differ.
 - **Not done:** the picture may shimmer while the camera moves at Pixel art (the camera is not snapped to the coarse px). Not seen on a phone. The walked town and the arena use the same scale as the map, so there a px of the picture is finer than a px of their sprites.
 
+### Land out of your sight, drawn for less (2026-12-16)
+
+The owner: "Does the explored area also lag the game? Since it draws an objects.", then "go with optimization reduce shadow, use simpler low poly", "Also remove objects from far away and only redraw when camera is near".
+
+- **What was measured first** (an upright phone's page, software renderer, proportions only): a screen of land you only remember cost as much as one in your sight (330 ms against 328); land never seen 99 ms. Its triangles were not the cost: all of them in one plain colour took 103 ms. The cost was what each px reads: shadows, lamps, the veil, layer over layer.
+- **No shadow read out of your sight** (`gfx/view3d.js` `SEEN_GLSL`, `veiled`, `sunPars`; `WORLD3D.shade.sight`): the veil's own dim tells a px whether it is in your sight (`see_`). Out of it neither the sun's map nor the people's is read; over the sight's rim the shadow fades in, so there is no line. The veil is read once for both. In your sight nothing changes.
+- **The sheet under the land** (`Under3D`) reads no shadow anywhere (`veiled`'s `plain`): it is hidden wherever land is drawn.
+- **The sun's map** is not drawn again while none of the land on screen is in your sight (`World3D.frame` sets `View3D.blind`; `sunAt`'s `still`). It is drawn again the frame some is.
+- **Simpler models:** out of your sight a bush, fern or flower is its simpler model (the one already used zoomed out). Trees have no simpler model yet.
+- **Far objects, zoomed out** (`WORLD3D.brush`, `Ground3D.near`, `forest`): with the map pinched out, bushes and stumps are drawn only as far from the camera's middle as the closest zoom shows; they grow in over `soft` px as the camera nears. Trees, buildings and walls stay. What is off the screen was already not drawn, and far chunks of land were already dropped.
+- **Measured** (the same page): a screen of remembered land 325–335 ms before, 232–241 after; the starting village in your sight 328 before, 263–266 after (its top and bottom strips are out of your sight on an upright phone); pinched out to the march zoom 359 before, 297 after, 2,841 small things drawn before, 1,978 after. Most of the gain is the shadows; the simpler bushes and the far cut save triangles (166k to 136k of the small things at the closest zoom), which this renderer hardly counts and a phone may.
+- **Not done:** simpler trees; fewer layers a px out of your sight (the flat sheet over the land is the next largest cost there). Not measured on a phone.
+
 ### Gatehouses, towers and scenery (2026-12-14)
 
 - `Portal3D.slit` cuts the wall face around each arrow slit and adds a stone reveal and a dark inset. The map and town share this mesh. The 2D view paints the same shadow and sill.

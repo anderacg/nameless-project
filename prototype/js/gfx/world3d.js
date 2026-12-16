@@ -133,6 +133,9 @@ const World3D={
     this.ground.sync(x0,y0,x1,y1);this.lots.sync(x0,y0,x1,y1);this.walls.sync(x0,y0,x1,y1);
     // (what the camera sees of flat things, and of standing ones: WORLD3D.seen; else the margin's box)
     const all={x:x0,y:y0,w:x1-x0,h:y1-y0},fb=V.seen(WORLD3D.seen.flat)||all,sb=V.seen(WORLD3D.reach/WORLD3D.fine)||all;this.ground.rows(sb);
+    // (none of it in your sight, the camera moved off over land you only remember: no shadow is read there (view3d.js SEEN_GLSL), so
+    //  the sun's map is left as it is: View3D place, the frame after)
+    {const S=CHEAT.noFog||!VIEW_SEEN.on?null:yourSight(F.V);V.blind=!!S&&(all.x>S.x1+S.rm||all.x+all.w<S.x0-S.rm||all.y>S.y1+S.rm||all.y+all.h<S.y0-S.rm)}
     // everyone (their lights and names queued as they draw), what lies flat and lives on the ground, then the fog and the night over it
     this.figures(F);this.bridges.sync(x0,y0,x1,y1);this.flat.sync(F,fb);this.marks.sync(this.flat.kb);this.under.sync(sb);const a=this.veil.sync(F,sb,real);this.known.sync(F,sb);this.lamps(F,real?a:0);this.lots.night(a);this.stood.night(a);V.men(this.movers,V.sun,V.o,1);V.render();
     // the map's own canvas: clear, then what the 2D map draws over its scene, each call where its point is in 3D, then its minimap
