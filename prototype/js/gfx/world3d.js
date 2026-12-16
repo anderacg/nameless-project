@@ -139,10 +139,12 @@ const World3D={
     F.pass('mini');return true},
   /* (the frame's lights (LIGHTQ, queued as the entries drew: fire.js, nightlights.js) as lamps where they stand, by the darkness a:
      each in your sight, as strong and as far-reaching as the 2D light map has it (nightlights.js NightMap: its flicker, a lit
-     building's pool smaller), over the ground under it (its g px, or lamps.up); none by day) */
-  lamps(F,a){const V=this.V,L=WORLD3D.light.lamps,M=NIGHT_SKY.map,G=FLAMES.glow,t=fireTime(),out=this.lampQ||(this.lampQ=[]);let n=0;
-    if(a>0)for(const q of LIGHTQ){const X=q.x+F.cam.x,Y=q.y+F.cam.y;if(!inSight(X,Y))continue;const k=q.k??fireNoise(t*1.4,q.id??q.x),g=q.g??L.up,d=depAt(X,Y+g),o=out[n]||(out[n]={});n++;
-      o.x=X;o.y=d-Y;o.z=d;o.r=Math.max(2,q.r*(1+(q.p??G.pulse)*(2*k-1)))*(q.w?M.room.pool/M.pool:1)*L.reach;o.s=Math.min(1,a*M.lift*(q.s??1)*(.85+.3*k));o.c=null}
+     building's pool smaller), over the ground under it (its g px, or lamps.up); none by day. A building laid as a model is lit
+     from its windows (light.win; buildings3d.js windowLamps), not by its one light before its door; a site's windows too) */
+  lamps(F,a){const V=this.V,L=WORLD3D.light.lamps,W=WORLD3D.light.win.on,M=NIGHT_SKY.map,G=FLAMES.glow,t=fireTime(),out=this.lampQ||(this.lampQ=[]);let n=0;
+    if(a>0)for(const q of LIGHTQ){const X=q.x+F.cam.x,Y=q.y+F.cam.y;if(!inSight(X,Y)||W&&q.lot&&this.lots.lit(q.lot))continue;const k=q.k??fireNoise(t*1.4,q.id??q.x),g=q.g??L.up,d=depAt(X,Y+g),o=out[n]||(out[n]={});n++;
+      o.x=X;o.y=d-Y;o.z=d;o.r=Math.max(2,q.r*(1+(q.p??G.pulse)*(2*k-1)))*(q.w?M.room.pool/M.pool:1)*L.reach;o.s=Math.min(1,a*M.lift*(q.s??1)*(.85+.3*k));o.c=null;o.d=null}
+    if(a>0&&W){n=this.lots.lamps(out,n,a);n=this.stood.lamps(out,n,a)}
     out.length=n;const mid=MapCam.mid;return V.setLamps(V.veilU,out,mid.x,depAt(mid.x,mid.y))},
   // (fn's drawing over the map recorded in the screen's game px (as the 2D map draws it, shifted by the camera's fraction), then drawn
   //  onto the map's canvas, each call moved by as far as its point has moved from the 2D map to the 3D view (View3D P): a picture or

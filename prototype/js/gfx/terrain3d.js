@@ -266,7 +266,7 @@ class Veil3D{
    fog's own dark, and land known but still being painted is its colours, not a hole; off the map's edge, the scene's background
    (View3D dark) */
 class Under3D{
-  constructor(V){const T=THREE;this.V=V;this.cv=null;this.tex=null;this.mat=V.veiled(new T.MeshBasicMaterial({depthTest:false,depthWrite:false}));
+  constructor(V){const T=THREE;this.V=V;this.cv=null;this.tex=null;this.mat=V.veiled(new T.MeshBasicMaterial({depthTest:false,depthWrite:false}),V.veilU,false,true);
     this.mesh=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),this.mat);this.mesh.frustumCulled=false;this.mesh.renderOrder=-1000;this.mesh.visible=false;V.scene.add(this.mesh)}
   sync(B){const T=THREE,W=MW*TILE,H=MH*TILE,p=WORLD3D.under.pad,x0=Math.max(0,B.x-p),y0=Math.max(0,B.y-p),x1=Math.min(W,B.x+B.w+p),y1=Math.min(H,B.y+B.h+p),m=this.mesh,c=WorldArt.mini(1);
     if(!(m.visible=x1>x0&&y1>y0))return;

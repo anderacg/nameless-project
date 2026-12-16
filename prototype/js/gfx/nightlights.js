@@ -25,7 +25,8 @@ function nightGlass(cv,m){if(cv._nl!==undefined)return cv._nl;const N=cv.width,c
     w.push([x0,y0,x1-x0+1,y1-y0+1])}
   const pic=mkc(N,N,g=>{const im=g.createImageData(N,N),d=im.data;for(let i=0;i<N*N;i++){if(at[i]<0)continue;const c=cols[at[i]];d[i*4]=c[0];d[i*4+1]=c[1];d[i*4+2]=c[2];d[i*4+3]=255}g.putImageData(im,0,0)});
   return cv._nl={pic,w,door}}
-// (each lot's lights, kept between frames (never saved): its building's, its lantern's, its braziers' (nl: which))
+// (each lot's lights, kept between frames (never saved): its building's (lot: whose, for the 3D view), its lantern's, its braziers'
+//  (nl: which))
 const NL_LOTS=new WeakMap(),NLQ={q:null,n:0};
 // (room for one more: NIGHT_LIGHTS.most a frame, and FLAMES.lights less keep, the fires' room, in the queue)
 const nlRoom=()=>{if(NLQ.q!==LIGHTQ){NLQ.q=LIGHTQ;NLQ.n=0}return NLQ.n<NIGHT_LIGHTS.most&&LIGHTQ.length<FLAMES.lights-NIGHT_LIGHTS.keep};
@@ -35,7 +36,7 @@ const nlPush=L=>{if(L.q===LIGHTQ||!nlRoom())return false;L.q=LIGHTQ;LIGHTQ.push(
    braziers at the gate (its walls' in the middle of their foot, else its door), drawn and queued */
 function nightLot(t,l,s,bx,by,bn){if(!NL_ON()||l.st!=='built')return;const Q=NIGHT_LIGHTS,d=darkness();if(d<=Q.dusk[0])return;
   const r=sceneRes(),cv=bn===s.width&&r>1&&s._f&&s._fr===r?s._f:s,g=nightGlass(cv,cv._nl===undefined?(cv===s?lotModel(t,l):lotModel(t,l,r)):null);if(!g)return;
-  let o=NL_LOTS.get(l);if(!o)NL_LOTS.set(l,o={b:{nl:'b',id:l.id*7+1,w:null,s:0,k:.5,p:0},lan:{nl:'lan',id:l.id*7+2},br:[{nl:'br',id:l.id*7+3},{nl:'br',id:l.id*7+4}]});
+  let o=NL_LOTS.get(l);if(!o)NL_LOTS.set(l,o={b:{nl:'b',lot:l,id:l.id*7+1,w:null,s:0,k:.5,p:0},lan:{nl:'lan',id:l.id*7+2},br:[{nl:'br',id:l.id*7+3},{nl:'br',id:l.id*7+4}]});
   const q=bn/cv.width,dx=g.door?bx+g.door[0]*q:bx+bn/2,dy=g.door?by+g.door[1]*q:by+bn-1,B=o.b,P=Q.pool;
   // (its windows, and its pool as bright as its brightest window)
   let a=0;for(let j=0;j<g.w.length;j++){const id=B.id*16+j;if(PX.hash(id,2,91)<Q.share)a=Math.max(a,nlAt(d,id,Q.dusk[0],Q.dusk[1]))}

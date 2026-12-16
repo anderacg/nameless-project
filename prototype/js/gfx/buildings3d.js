@@ -5,7 +5,8 @@ function cullBy(I){if(typeof I.computeBoundingSphere==='function'){I.computeBoun
 
 /* (a model's faces laid in 3D (engine/model.js px.F: each its corners P [x, ground, up], its texels' frame O, eu, ev, su, uo): each
    face's own rectangle of texels packed in rows on one sheet, each texel coloured by col(face, u, v) ([r, g, b, a]; a 254: a
-   window's, lit at night on the sheet wm), each corner where at(P, face) puts it in the scene. {geo, sheet, wm} */
+   window's, lit at night on the sheet wm), each corner where at(P, face) puts it in the scene. {geo, sheet, wm, wins: its windows
+   (windowsOf), none where no texel is a window's} */
 function facesMesh(faces,col,at){const T=THREE;
   const rects=faces.map(f=>{const loc=f.P.map(P=>{const d=P.map((v,i)=>v-f.O[i]),dt=a=>a[0]*d[0]+a[1]*d[1]+a[2]*d[2];return[dt(f.eu)*f.su+(f.uo||0),dt(f.ev)]}),us=loc.map(t=>t[0]),vs=loc.map(t=>t[1]),
     u0=Math.floor(Math.min(...us)),v0=Math.floor(Math.min(...vs));return{f,loc,u0,v0,w:Math.max(1,Math.ceil(Math.max(...us))-u0),h:Math.max(1,Math.ceil(Math.max(...vs))-v0)}});
@@ -13,13 +14,34 @@ function facesMesh(faces,col,at){const T=THREE;
   for(const r of rects){if(ax+r.w+2>S){ax=1;ay+=row+2;row=0}row=Math.max(row,r.h);r.ax=ax;r.ay=ay;ax+=r.w+2}
   const H=Math.min(4096,1<<Math.ceil(Math.log2(ay+row+2))),img=new ImageData(S,H),win=new ImageData(S,H),D=img.data,Wd=win.data;let lit=false;
   for(const r of rects){if(r.ay+r.h+1>H)continue;for(let j=-1;j<=r.h;j++)for(let i=-1;i<=r.w;i++){const c=col(r.f,r.u0+.5+Math.max(0,Math.min(i,r.w-1)),r.v0+.5+Math.max(0,Math.min(j,r.h-1))),o=((r.ay+j)*S+r.ax+i)*4;
-    D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=c[3]===0?0:255;if(c[3]===254){Wd[o]=255;Wd[o+1]=180;Wd[o+2]=80;lit=true}Wd[o+3]=255}}
+    D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=c[3]===0?0:255;if(c[3]===254){Wd[o]=255;Wd[o+1]=180;Wd[o+2]=80;lit=true;if(i>=0&&j>=0&&i<r.w&&j<r.h)(r.g||(r.g=new Uint8Array(r.w*r.h)))[j*r.w+i]=1}Wd[o+3]=255}}
   const pos=[],uv=[],idx=[];
   for(const r of rects){const f=r.f,first=pos.length/3;
     f.P.forEach((P,i)=>{pos.push(...at(P,f));uv.push((r.ax+r.loc[i][0]-r.u0)/S,1-(r.ay+r.loc[i][1]-r.v0)/H);if(i>=2)idx.push(first,first+i-1,first+i)})}
   const sheet=mkcv(S,H);sheet.getContext('2d').putImageData(img,0,0);let wm=null;if(lit){wm=mkcv(S,H);wm.getContext('2d').putImageData(win,0,0)}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
-  return{geo,sheet,wm}}
+  return{geo,sheet,wm,wins:lit?windowsOf(rects,at,pos):[]}}
+
+/* (a model's windows as lamps (WORLD3D.light.win; rects: facesMesh's faces, g their window texels; at: where a point of the model
+   is in its mesh; pos: the mesh's corners): each window (a face's window texels that touch) at its middle, out px before its face,
+   its way out from the model's middle and down by dip; a face's windows within join px one; the most largest kept. Each {x, y, z:
+   in the mesh, d: its way, s: its strength, a window of full texels 1} */
+function windowsOf(rects,at,pos){const W=WORLD3D.light.win,all=[],c=[0,0,0],nv=pos.length/3;for(let i=0;i<pos.length;i++)c[i%3]+=pos[i]/nv;
+  for(const r of rects){if(!r.g)continue;const f=r.f,w=r.w,h=r.h,g=r.g,C=f.P.map(P=>at(P,f)),n=[0,0,0],st=[];
+    // (its face's normal: Newell's, over its corners as they stand)
+    C.forEach((a,i)=>{const b=C[(i+1)%C.length];n[0]+=(a[1]-b[1])*(a[2]+b[2]);n[1]+=(a[2]-b[2])*(a[0]+b[0]);n[2]+=(a[0]-b[0])*(a[1]+b[1])});const nl=Math.hypot(...n);if(nl<1e-9)continue;
+    for(let i0=0;i0<w*h;i0++){if(g[i0]!==1)continue;let su=0,sv=0,k=0;g[i0]=2;st.push(i0);
+      while(st.length){const j=st.pop(),x=j%w,y=(j-x)/w;su+=x;sv+=y;k++;for(const m of [x>0?j-1:-1,x<w-1?j+1:-1,y>0?j-w:-1,y<h-1?j+w:-1])if(m>=0&&g[m]===1){g[m]=2;st.push(m)}}
+      const a=(r.u0+.5+su/k-(f.uo||0))/f.su,v=r.v0+.5+sv/k,p=at([0,1,2].map(i=>f.O[i]+f.eu[i]*a+f.ev[i]*v),f),sg=(p[0]-c[0])*n[0]+(p[1]-c[1])*n[1]+(p[2]-c[2])*n[2]<0?-1/nl:1/nl;
+      all.push({p,n:n.map(q=>q*sg),k})}}
+  const out=[];for(const q of all.sort((a,b)=>b.k-a.k)){const o=out.find(o=>o.n[0]*q.n[0]+o.n[1]*q.n[1]+o.n[2]*q.n[2]>.9&&Math.hypot(o.p[0]-q.p[0],o.p[1]-q.p[1],o.p[2]-q.p[2])<W.join);
+    if(!o){out.push({p:[...q.p],n:q.n,k:q.k});continue}const t=q.k/(o.k+q.k);for(let i=0;i<3;i++)o.p[i]+=(q.p[i]-o.p[i])*t;o.k+=q.k}
+  return out.sort((a,b)=>b.k-a.k).slice(0,W.most).map(o=>{const d=[o.n[0],o.n[1]-W.dip,o.n[2]],dl=Math.hypot(...d)||1;
+    return{x:o.p[0]+o.n[0]*W.out,y:o.p[1]+o.n[1]*W.out,z:o.p[2]+o.n[2]*W.out,d:d.map(v=>v/dl),s:Math.min(1,Math.sqrt(o.k/W.full))}})}
+/* (a model's windows (wins: windowsOf) as the frame's lamps, into out from its nth: the model at P, k its size, a the darkness,
+   steady, now and then a flicker (nightlights.js nlFlick, by id), reaching kr of win.reach. Returns the next free) */
+function windowLamps(out,n,wins,P,k,a,id,kr=1){const W=WORLD3D.light.win,f=a*W.s*nlFlick(fireTime(),id);
+  for(const w of wins){const o=out[n]||(out[n]={});n++;o.x=P.x+w.x*k;o.y=P.y+w.y*k;o.z=P.z+w.z*k;o.r=W.reach*k*kr;o.s=f*w.s;o.c=W.col;o.d=w.d}return n}
 
 // The 2D plans use half-depth for lots and full depth for walls. Keep the source faces and their paint coordinates intact.
 class Fort3D{
@@ -168,12 +190,12 @@ class Walls3D{
    (a round hall round at every turn; its side doors at its lot's middle, where the lanes go to them: world/lots.js); its windows
    lit at night. A few laid a frame */
 // (a building's model as a mesh, its picture n px across with its top left at (x, y) as the 2D map draws it: lit, its windows a glow
-//  by night (glowAt); under the veil U)
+//  by night (glowAt) and lamps (userData.wins: windowsOf); under the veil U)
 function modelMesh(V,m,x,y,n,U,detail=Fort3D){const T=THREE,F=m&&m.px&&m.px.F,off=F&&modelOffset(m);if(!off)return null;const [ex,ey]=off,q=n/m.cell,D=PX.MODEL_CAMERA.depth,faces=F.filter(f=>!f.ghost&&f.P&&f.P.length>=3);
-  const {geo,sheet,wm}=facesMesh(detail.faces(m,faces),(f,u,v)=>PX.faceTexel(m,f,u,v),([X,gs,zz],f)=>[X*q,(zz+(f.prio||0)*.002)*q,gs*q/D]);
+  const {geo,sheet,wm,wins}=facesMesh(detail.faces(m,faces),(f,u,v)=>PX.faceTexel(m,f,u,v),([X,gs,zz],f)=>[X*q,(zz+(f.prio||0)*.002)*q,gs*q/D]);
   const mat=V.veiled(new T.MeshLambertMaterial({map:V.tex(sheet),side:T.DoubleSide,emissiveMap:wm?V.tex(wm):null,emissive:wm?0xffe2b0:0,emissiveIntensity:0}),U),mesh=new T.Mesh(geo,mat);
   mesh.position.set(x+ex*q,0,y+(m.cell-(m.cell-ey)/D)*q);
-  mesh.castShadow=mesh.receiveShadow=true;return mesh}
+  mesh.castShadow=mesh.receiveShadow=true;mesh.userData.wins=wins;return mesh}
 const glowAt=(mesh,a)=>{if(mesh&&mesh.material.emissiveMap)mesh.material.emissiveIntensity=a*WORLD3D.light.glow};
 function dropMesh(mesh){mesh.geometry.dispose();mesh.material.map?.dispose();mesh.material.emissiveMap?.dispose();mesh.material.dispose()}
 /* (where picture px (px, py) of model m's picture is in the model: [x, ground, up] on the face it shows there (the nearest that
@@ -198,7 +220,7 @@ class Stood3D{
   // (picture cv's model: {m, geo, mat, ox, oz, s, n}: its mesh's parts, its corner's place by its picture's, its px a picture px;
   //  null where it has no faces, undefined while it waits its turn)
   proto(cv){let p=this.protos.get(cv);if(p)return p;if(this.none.has(cv))return null;if(this.made>=WORLD3D.stood.make)return undefined;this.made++;let m=null,M=null;try{m=cv.mk(2);M=modelMesh(this.V,m,0,0,cv.width,undefined,Site3D)}catch(e){}
-    if(!M){this.none.add(cv);return null}p={m,geo:M.geometry,mat:M.material,ox:M.position.x,oz:M.position.z,s:m.cell/cv.width,n:0,spots:new Map()};this.protos.set(cv,p);return p}
+    if(!M){this.none.add(cv);return null}p={m,geo:M.geometry,mat:M.material,ox:M.position.x,oz:M.position.z,s:m.cell/cv.width,n:0,spots:new Map(),wins:M.userData.wins};this.protos.set(cv,p);return p}
   at(cv,x,y,k){return this.list.find(o=>o.cv===cv&&o.k===k&&Math.abs(o.x-x)<1.5&&Math.abs(o.y-y)<1.5)}
   // (is picture cv's model standing with its corner at map px (x, y): drawn the frame before)
   has(cv,x,y,k){const o=this.at(cv,x,y,k);return !!o&&o.t>=this.tick-1}
@@ -215,6 +237,8 @@ class Stood3D{
   end(){const K=WORLD3D.stood.keep;this.list=this.list.filter(o=>{if(o.t===this.tick)return true;o.mesh.visible=false;if(this.tick-o.t<K)return true;this.V.scene.remove(o.mesh);if(--o.p.n<=0)this.free(o.cv);return false})}
   free(cv){const p=this.protos.get(cv);if(!p)return;p.geo.dispose();p.mat.map?.dispose();p.mat.emissiveMap?.dispose();p.mat.dispose();p.dim?.dispose();this.protos.delete(cv)}
   night(a){for(const p of this.protos.values())if(p.mat.emissiveMap)p.mat.emissiveIntensity=a*WORLD3D.light.glow}
+  // (the windows of those standing this frame, in your sight, as lamps: windowLamps)
+  lamps(out,n,a){for(const o of this.list){const w=o.p.wins,h=o.cv.width*o.k/2;if(o.t!==this.tick||!w.length||!inSight(o.x+h,o.y+h))continue;n=windowLamps(out,n,w,o.mesh.position,o.k,a,o.x*31+o.y)}return n}
 }
 class Lots3D{
   constructor(V){this.V=V;this.lots=new Map()}
@@ -236,4 +260,8 @@ class Lots3D{
   spot(l,px,py,n){const o=this.lots.get(l);if(!o||!o.mesh||!o.mesh.visible)return null;const key=px+','+py+','+n;let q=o.spots.get(key);
     if(!q){const k=o.bn/n,Q=modelSpot(o.m,px,py,o.m.cell/n);q=[o.bx+Q[0]*k,o.by+Q[2]*k,Q[1]*k];o.spots.set(key,q)}return q}
   night(a){for(const o of this.lots.values())glowAt(o.mesh,a)}
+  // (has its building windows that are lamps: its one light before its door is not lit then, world3d.js lamps)
+  lit(l){const o=this.lots.get(l);return !!(o&&o.mesh&&o.mesh.visible&&o.mesh.userData.wins.length)}
+  // (the windows of the buildings laid, built and in your sight, as lamps: windowLamps)
+  lamps(out,n,a){for(const [l,o] of this.lots){const N=l.n*TILE;if(l.st!=='built'||!this.lit(l)||!inSight(l.x*TILE+N/2,l.y*TILE+N/2))continue;n=windowLamps(out,n,o.mesh.userData.wins,o.mesh.position,1,a,l.id)}return n}
 }

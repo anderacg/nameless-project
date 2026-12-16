@@ -111,7 +111,7 @@ class Trees3D{
   }
   material(){
     const V=this.V,U=this.U,known=U?.known&&V.r?.capabilities.vertexTextures;
-    const m=V.veiled(new THREE.MeshLambertMaterial({map:V.tex(PropArt3D.sheet()),vertexColors:true,side:THREE.DoubleSide}),U,true);
+    const m=V.veiled(new THREE.MeshLambertMaterial({map:V.tex(PropArt3D.sheet()),vertexColors:true,side:THREE.DoubleSide}),U,true,true);
     const veil=m.onBeforeCompile;
     m.customProgramCacheKey=()=>known?'forest-map':'forest';
     m.onBeforeCompile=(s,r)=>{

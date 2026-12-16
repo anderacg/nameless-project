@@ -117,7 +117,7 @@ class Town3D{
     for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const x=Math.min(W,i*st),y=Math.min(H,j*st),L=sceneLift(S,x,y),k=j*(nx+1)+i;pos.set([x,L,y],k*3);uv.set([x/c.width,1-(y-L+top)/c.height],k*2)}
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+nx+1;idx.push(a,b,a+1,a+1,b,b+1)}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
-    if(this.tex)this.tex.dispose();this.tex=V.tex(c);const ground=new T.Mesh(g,V.veiled(new T.MeshLambertMaterial({map:this.tex}),this.U));ground.receiveShadow=true;ground.userData={ground:true,own:true};this.ground=ground;this.parts.push(ground);
+    if(this.tex)this.tex.dispose();this.tex=V.tex(c);const ground=new T.Mesh(g,V.veiled(new T.MeshLambertMaterial({map:this.tex}),this.U,false,true));ground.receiveShadow=true;ground.userData={ground:true,own:true};this.ground=ground;this.parts.push(ground);
     // (a cut corner's strips one instance of its corner's model at their mean lift, as Walls3D.make)
     const by=new Map(),band=new Map(),lift=q=>sceneLift(S,q.px+q.img.width/2,q.y);for(const q of S.props)if(q.mod&&q.mod.R&&!q.room&&!Portal3D.overlay(q)){const b=q.mod.band;
       if(b){if(band.has(b)){band.get(b).push(q);continue}band.set(b,[q])}const k=q.mod.own?b:q.mod.R;if(!by.has(k))by.set(k,[]);by.get(k).push(q)}
@@ -125,7 +125,7 @@ class Town3D{
       list.forEach((q,i)=>{const L=q.mod.band?band.get(q.mod.band):[q];m.makeScale(2,2,2);m.setPosition(q.px-q.mod.dx,Math.round(L.reduce((s,p)=>s+lift(p),0)/L.length),q.py-q.mod.dy);I.setMatrixAt(i,m);for(const p of L)this.modeled.add(p)});cullBy(I);this.parts.push(I)}
     // (its buildings, each its model where drawScene draws its picture (sceneBld), up by its land; a burnt one stays a picture)
     for(const b of S.blds){if(!b.pic||b.lot&&b.lot.st==='ruined')continue;const M=modelMesh(V,sceneBldModel(S,b),b.px,b.py,b.n,this.U);if(!M)continue;
-      M.position.y=Math.round(sceneLift(S,b.px+b.pic.width/2,(b.y+b.h)*TILE-1));M.userData={bld:true};this.parts.push(M);this.modeled.add(b)}
+      M.position.y=Math.round(sceneLift(S,b.px+b.pic.width/2,(b.y+b.h)*TILE-1));M.userData.bld=true;this.parts.push(M);this.modeled.add(b)}
     const batch=new PropBatch3D();
     this.trees.begin();
     for(const q of S.props)if(q.img?.tree){
@@ -152,10 +152,13 @@ class Town3D{
   veil(S){const dk=typeof darkness==='function'?darkness():0,real=WORLD3D.light.real;if(Math.abs(dk-this.dk)<.004&&real===this.real)return;this.dk=dk;this.real=real;const top=S.cvTop||0,w=S.W*TILE,h=S.H*TILE+top;
     veilOver(this,0,-top,w,h,WORLD3D.townVeil,()=>{if(!real)sceneNight(S,dk,0,-top,w,h)});for(const m of this.parts)if(m.userData.bld)glowAt(m,dk)}
   /* (the town under the hour's light (view3d.js sky) and its lights (S.lights: its lamps, its doors', its towers') as lamps where
-     they stand, lamps.up over the ground under each, by the darkness; off, the day's fixed light and no lamp) */
-  lit(S,dep,o){const V=this.V,L=WORLD3D.light,Q=L.lamps,dk=typeof darkness==='function'?darkness():0;
+     they stand, lamps.up over the ground under each, and its buildings' windows (light.win), by the darkness; off, the day's fixed
+     light and no lamp) */
+  lit(S,dep,o){const V=this.V,L=WORLD3D.light,Q=L.lamps,W=L.win,dk=typeof darkness==='function'?darkness():0;
     if(!L.real){if(this.sun.userData.way){this.sun.userData.way=null;this.sun.intensity=L.sunI;this.sun.color.setHex(L.sun);this.hemi.intensity=L.hemi;this.hemi.color.setHex(L.sky);this.hemi.groundColor.setHex(L.ground);this.light.setRGB(1,1,1);V.setLamps(this.U,[])}return}
     V.sky(this,Clock.frac,dk*L.night.town);const out=[];if(dk>0)for(const l of S.lights||[]){const d=dep(l.x,l.y+Q.up);out.push({x:l.x,y:d-l.y,z:d,r:l.r*Q.town,s:dk,c:l.col?lampCol(l.col):null})}
+    // (its buildings' windows near the view's middle: buildings3d.js windowLamps)
+    if(dk>0&&W.on){let n=out.length,i=0;for(const m of this.parts){const w=m.userData.wins,P=m.position;i++;if(!w||!w.length||Math.abs(P.x-o.fx)>W.near||Math.abs(P.z-o.fz)>W.near)continue;n=windowLamps(out,n,w,P,1,dk,i,W.town)}}
     V.setLamps(this.U,out,o.fx,o.fz)}
   // (a frame of the town: where a point of the screen as drawScene draws it is in 3D, for what it draws over it (World3D lay))
   frame(S,cam,race,now){if(S!==this.S||sceneCv(S)!==this.cv)this.make(S);const V=this.V,Z=SCENE_ZOOM,vw=VW/Z,vh=VH/Z;V.fit();

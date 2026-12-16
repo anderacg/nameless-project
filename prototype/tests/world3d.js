@@ -267,6 +267,16 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   ok(d0.I===0&&d1.I<.01*L.sunI&&n.I===L.sunI&&m.I===L.sunI&&h.I>0&&h.I<L.sunI&&n.hemi===L.hemi,'its light in after dawn and out before dusk (none at the day\'s ends, '+h.I.toFixed(2)+' at half its edge, then '+L.sunI+')');
   ok(n.col[2]===1&&m.col[2]<1&&m.col[0]===L.low&&m.col[1]===L.sun,'warm near the horizon ('+m.col[2].toFixed(2)+' of the day\'s colour in the morning), the day\'s own at noon');
   ok(!nt.day&&nt.I===L.moonI&&nd.I===L.moonI*.5&&Math.abs(nt.hemi-L.hemi*L.night.k)<1e-9&&nt.col[0]===L.moon&&Math.abs(nt.up-Math.sin(L.el[1]))<1e-9,'by night the moon the same way, by the darkness ('+nd.I.toFixed(2)+' at half, '+nt.I+' at full), the sky '+L.night.k+' of the day\'s')}
+ // a structure's windows as lamps (buildings3d.js windowsOf): each window of a face at its middle, out before its wall, shining out
+ // and down; a wall's windows near each other one lamp; a wall on the other side its own, the other way
+ {const Wn=t.WORLD3D.light.win,at=([X,gs,zz])=>[X,zz,gs],face=(gs,wins)=>{const g=new Uint8Array(96);for(const [x0,y0] of wins)for(let y=y0;y<y0+3;y++)for(let x=x0;x<x0+2;x++)g[y*12+x]=1;
+    return{f:{P:[[0,gs,0],[12,gs,0],[12,gs,8],[0,gs,8]],O:[0,gs,8],eu:[1,0,0],ev:[0,0,-1],su:1,uo:0},u0:0,v0:0,w:12,h:8,g}},
+   pos=[];for(const x of [0,12])for(const y of [0,8])for(const z of [0,10])pos.push(x,y,z);
+  const L=t.windowsOf([face(10,[[2,2],[8,2]]),face(0,[[5,2]])],at,pos),s=L[0],n=L[1],dl=Math.hypot(1,Wn.dip);
+  ok(L.length===2&&Math.abs(s.x-6)<1e-9&&Math.abs(s.y-4.5)<1e-9&&Math.abs(s.z-(10+Wn.out))<1e-9&&Math.abs(s.s-Math.min(1,Math.sqrt(12/Wn.full)))<1e-9,'a wall\'s two windows '+Wn.join+' px apart or less one lamp: between them, '+Wn.out+' px before the wall, as strong as its glass ('+s.s.toFixed(2)+')');
+  ok(Math.abs(s.d[2]-1/dl)<1e-9&&Math.abs(s.d[1]+Wn.dip/dl)<1e-9&&s.d[0]===0&&n.d[2]<0&&Math.abs(n.z+Wn.out)<1e-9&&Math.abs(n.x-6)<1e-9,'its way out from its wall and down; the far wall\'s window its own lamp, shining the other way');
+  const many=[];for(let i=0;i<Wn.most+3;i++){const r=face(10,[[5,2]]);r.f.P=r.f.P.map(P=>[P[0]+i*40,P[1],P[2]]);r.f.O=[i*40,10,8];many.push(r)}
+  ok(t.windowsOf(many,at,pos).length===Wn.most&&t.windowsOf([{f:face(10,[]).f,u0:0,v0:0,w:12,h:8}],at,pos).length===0,'a building\'s '+Wn.most+' largest at most; none where no texel is a window\'s')}
  // (with the real lights the night pass lays no dark over the 3D view's veil (render.js night); without, the light map as before)
  {const M=t.NIGHT_SKY.map,on=M.on,dr=t.NightMap.draw,ck=t.G.clock,fl=t.FLAMES.on;let n=0;
   try{M.on=true;t.FLAMES.on=true;t.G.clock=t.DAY*.75;t.NightMap.draw=()=>{n++};const run=real=>{n=0;t.WorldFrame.prototype.night.call({cam:{x:0,y:0},real});return n};
@@ -274,10 +284,11 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   finally{M.on=on;t.NightMap.draw=dr;t.G.clock=ck;t.FLAMES.on=fl}}
  // (the frame's lights as lamps where they stand (world3d.js lamps): over the ground under each, as far-reaching as the light map
  //  has it, a lit building's smaller; none by day)
- {const Q=t.WORLD3D.light.lamps,M=t.NIGHT_SKY.map,LQ=t.LIGHTQ,keep=LQ.splice(0),got=[],me={V:{veilU:null,setLamps:(U,l)=>{got.length=0;for(const o of l)got.push(Object.assign({},o));return l.length}}},F={cam:{x:t.P.x-40,y:t.P.y-30}};
-  try{LQ.push({x:40,y:30,r:24,g:3,k:.5,p:.1,id:1},{x:60,y:30,r:20,k:.5,p:.1,w:1,id:2});const n=W.lamps.call(me,F,1),a=got[0],b=got[1],d=t.depAt(t.P.x,t.P.y+3),n0=W.lamps.call(me,F,0);
-   ok(n===2&&a.x===t.P.x&&a.z===d&&Math.abs(a.y-(d-t.P.y))<1e-9&&Math.abs(a.r-24*Q.reach)<1e-9&&a.s===Math.min(1,M.lift),'a fire a lamp where it stands: over its ground ('+a.y.toFixed(1)+' px up), reaching '+a.r.toFixed(0)+' px ('+Q.reach+' of its light\'s)');
-   ok(Math.abs(b.r-20*Q.reach*M.room.pool/M.pool)<1e-9&&Math.abs(b.y-(t.depAt(t.P.x+20,t.P.y+Q.up)-t.P.y))<1e-9&&n0===0,'a lit building\'s pool smaller ('+b.r.toFixed(0)+' px), '+Q.up+' px up where it does not say; none by day')}
+ {const Q=t.WORLD3D.light.lamps,M=t.NIGHT_SKY.map,LQ=t.LIGHTQ,keep=LQ.splice(0),got=[],lotA={},me={V:{veilU:null,setLamps:(U,l)=>{got.length=0;for(const o of l)got.push(Object.assign({},o));return l.length}},lots:{lit:l=>l===lotA,lamps:(o,n)=>{o[n]={x:1,y:2,z:3,r:9,s:.5,c:null,d:[0,0,1]};return n+1}},stood:{lamps:(o,n)=>n}},F={cam:{x:t.P.x-40,y:t.P.y-30}};
+  try{LQ.push({x:40,y:30,r:24,g:3,k:.5,p:.1,id:1},{x:60,y:30,r:20,k:.5,p:.1,w:1,id:2},{x:80,y:30,r:20,k:.5,p:.1,w:1,lot:lotA,id:3});const won=t.WORLD3D.light.win.on,n3=W.lamps.call(me,F,1),win=got[2];t.WORLD3D.light.win.on=false;let n,a,b;try{n=W.lamps.call(me,F,1);a=got[0];b=got[1]}finally{t.WORLD3D.light.win.on=won}const all=got.length,d=t.depAt(t.P.x,t.P.y+3),n0=W.lamps.call(me,F,0);
+   ok(n===3&&a.x===t.P.x&&a.z===d&&Math.abs(a.y-(d-t.P.y))<1e-9&&Math.abs(a.r-24*Q.reach)<1e-9&&a.s===Math.min(1,M.lift),'a fire a lamp where it stands: over its ground ('+a.y.toFixed(1)+' px up), reaching '+a.r.toFixed(0)+' px ('+Q.reach+' of its light\'s)');
+   ok(Math.abs(b.r-20*Q.reach*M.room.pool/M.pool)<1e-9&&Math.abs(b.y-(t.depAt(t.P.x+20,t.P.y+Q.up)-t.P.y))<1e-9&&n0===0,'a lit building\'s pool smaller ('+b.r.toFixed(0)+' px), '+Q.up+' px up where it does not say; none by day');
+   ok(n3===3&&all===3&&win.d&&win.d[2]===1&&win.r===9&&a.d===null,'a building laid as a model lit from its windows (the owner, 2026-12-16: "make light source from structure windows as well"): its windows\' lamps, not its one light before its door; with them off, that light as before')}
   finally{LQ.length=0;for(const q of keep)LQ.push(q)}}
  // A late library response respects the last setting. Turning back on reuses the loaded library.
  {const state=W.state,on=t.WORLD3D.on;
@@ -445,12 +456,20 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     ok(kept===Q.n&&far===(Q.n-1)*100,'more than '+Q.n+': the nearest the view\'s middle kept');
     try{W.pace.lv=K.pace.steps.length;const slow=set(many);ok(slow===W.pace.get('lamps')&&slow<Q.n,'frames slow: '+slow+' lamps lit')}finally{W.pace.lv=lv}
     ok(set([])===0&&U.lampN.value===0,'no light, no lamp');
+    const two=set([{x:0,y:6,z:0,r:30,s:.6,d:[0,0,1]},{x:1,y:6,z:0,r:30,s:.6,d:[0,0,-1]},{x:2,y:6,z:0,r:30,s:.6,d:[0,0,1]},{x:300,y:6,z:0,r:30,s:.6}]),D=U.lampD.value;
+    ok(two===3&&D[0].z===1&&D[1].z===-1&&D[2].lengthSq()===0&&/lampD\[LAMPS\]/.test(t.LAMP_GLSL)&&/smoothstep\(/.test(t.LAMP_GLSL),'windows\' lamps keep their ways: two at one place shining the same way one lamp, one shining the other way its own; a fire shines all round');
+    const wq=[],wn=t.windowLamps(wq,0,[{x:3,y:4,z:5,d:[0,0,1],s:1},{x:0,y:0,z:0,d:[1,0,0],s:.5}],{x:100,y:10,z:200},2,1,7),WN=L.win;
+    ok(wn===2&&wq[0].x===106&&wq[0].y===18&&wq[0].z===210&&wq[0].r===WN.reach*2&&wq[0].c===WN.col&&wq[0].d[2]===1&&wq[0].s<=WN.s&&wq[0].s>0&&Math.abs(wq[1].s-wq[0].s/2)<1e-9,'a model\'s windows the frame\'s lamps where it stands, at its size, by the darkness and its glass');
     VV.r={capabilities:{vertexTextures:false}};
     const sh=m=>{const S={uniforms:{},vertexShader:'#include <project_vertex>',fragmentShader:'#include <opaque_fragment>\n#include <colorspace_fragment>'};VV.veiled(m,U).onBeforeCompile(S);return S},lam=new T3.MeshLambertMaterial(),bas=new T3.MeshBasicMaterial(),a=sh(lam),b=sh(bas),c=VV.standMat(null,U,o.light);
     ok(a.uniforms.lampP===U.lampP&&a.uniforms.lampN===U.lampN&&/vLampW=/.test(a.vertexShader)&&/lampSum\(vLampW,inverseTransformDirection/.test(a.fragmentShader)&&a.fragmentShader.indexOf('lampSum(vLampW')<a.fragmentShader.indexOf('#include <opaque_fragment>'),'a model lit by the scene\'s lamps: by its distance and its face\'s turn');
     ok(/outgoingLight\*amb\+/.test(b.fragmentShader)&&b.uniforms.amb===U.amb&&lam.customProgramCacheKey()!==bas.customProgramCacheKey(),'a flat sheet under the hour\'s light and the lamps');
     ok(c.uniforms.lampN===U.lampN&&c.uniforms.light.value===o.light&&/vLamp=lampSum\(/.test(c.vertexShader.replace(/\s/g,''))&&/light\+vLamp/.test(c.fragmentShader),'a card lit by the lamp at its foot, and by the hour');
-    lam.dispose();bas.dispose();c.dispose()}
+    const shv=m=>{const S={uniforms:{},vertexShader:'#include <project_vertex>',fragmentShader:'#include <opaque_fragment>\n#include <colorspace_fragment>'};VV.veiled(m,U,false,true).onBeforeCompile(S);return S},lv2=new T3.MeshLambertMaterial(),bv2=new T3.MeshBasicMaterial(),av=shv(lv2),bv=shv(bv2);
+    ok(/vLampV=lampSum\(vLampW,inverseTransformDirection\(transformedNormal/.test(av.vertexShader)&&!/lampSum/.test(av.fragmentShader)&&/diffuseColor\.rgb\*vLampV/.test(av.fragmentShader)&&/vLampV=lampSum\(vLampW,vec3\(0\.\),0\.\)/.test(bv.vertexShader)&&/outgoingLight\*amb\+diffuseColor\.rgb\*vLampV/.test(bv.fragmentShader)&&lv2.customProgramCacheKey()!==lam.customProgramCacheKey()&&!/vLampV/.test(a.fragmentShader),'the land\'s lamps summed at its corners, not at every px of the screen; a model\'s at every px');
+    const GV=VV.relief(new T3.MeshLambertMaterial(),null,null,{X:0,Y:0,N:0,w:1,h:1}),GS={uniforms:{},vertexShader:'#include <begin_vertex>\n#include <project_vertex>',fragmentShader:'#include <map_fragment>\n#include <opaque_fragment>\n#include <colorspace_fragment>'};GV.onBeforeCompile(GS);
+    ok(/vLampV=lampSum\(/.test(GS.vertexShader)&&!/lampSum\(vLampW/.test(GS.fragmentShader),'the map\'s ground among them');GV.dispose();
+    lam.dispose();bas.dispose();c.dispose();lv2.dispose();bv2.dispose()}
    {const y0=V.yaw;V.yaw=0;const n=V.aim(C,1000,800,(x,y)=>y,1,200,100),nm=n.P(1000,800),na=n.P(1010,800),nb=n.P(1000,810);V.yaw=y0;V.aim(C,1000,800,(x,y)=>y,1,200,100);
     ok(Math.hypot(na[0]-nm[0]-10,na[1]-nm[1])<1e-6&&Math.hypot(nb[0]-nm[0],nb[1]-nm[1]-10*Math.tan(V.pitch))<1e-6&&Math.abs(Math.tan(K.tilt[1])-1)<1e-9&&K.tilt[0]<K.start.pitch&&K.start.pitch<K.tilt[1],'tilted only, a px of ground a px across and '+Math.tan(V.pitch).toFixed(2)+' deep; at the highest tilt '+Math.tan(K.tilt[1]).toFixed(2)+', at the lowest '+Math.tan(K.tilt[0]).toFixed(2))}
    // (the ground turned a quarter: a px of it as wide as it was deep, as deep as it was wide; before, twice as wide and half as deep)
