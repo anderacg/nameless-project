@@ -90,8 +90,9 @@ const WEATHER={on:true,
    instead, its light out of its door and windows, not over its walls (a castle's reach is a lot's); so a light shows the true colours round it and the dark
    keeps the rest. cell: game px a light map px. Then over it, light only: a halo at each light (halo its strength, haloR its reach
    of the fire's old glow), the windows, the fireflies. shade: the share of the day's shadows gone at the darkest (no sun). on
-   false: tint and veil as before */
-const NIGHT_SKY={tint:'rgb(64,78,140)',deep:.8,veil:[10,14,50,.12],
+   false: tint and veil as before. field: the share of the tint's depth a fight on a field of its own takes by night (render.js
+   fieldNight; in the 3D view WORLD3D.light.night.field) */
+const NIGHT_SKY={tint:'rgb(64,78,140)',deep:.8,veil:[10,14,50,.12],field:.8,
   map:{on:true,amb:[38,48,96],cell:2,reach:2.6,pool:3,flat:.55,heart:[255,232,190],rim:[255,138,58],fall:2.2,lift:1.15,room:{reach:.9,pool:1.6},halo:.25,haloR:.55,shade:.65}};
 /* the world's lights at night (gfx/nightlights.js; the owner, 2026-11-30: "Make night lighting across the world"). on: false (or
    FLAMES off), none: the world as before. A building's windows: its model's glass pixels by their letter (glass: its colour's index

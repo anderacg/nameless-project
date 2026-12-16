@@ -94,6 +94,9 @@ Kit.suite(({ok,info})=>{
    ok(keys.includes(z)&&WW.count(z)>0&&(!far||!keys.includes(far)),'watched near you: '+keys.map(q=>q.name).join(', ')+' ('+WW.count(z)+' at '+z.name+')');
    const m0=WW.of.get(z).men.find(m=>!m.hid);Kit.goTo(m0.x,m0.y+24);
    const ents=[],F=t.SEEN_FADE,f0=F.on;F.on=false;try{WW.ents(z,ents,{x:P.x-t.VW/2,y:P.y-t.VH/2})}finally{F.on=f0}ok(ents.length&&ents.every(e=>e.y>=e.ly&&typeof e.f==='function'),'drawn among the figures, each by his ground line ('+ents.length+')');
+   // (where his feet are in plan, for the 3D view (the owner, 2026-12-16: "Fix all still not right", a sentry at the parapet's edge): py, and dz px on to the middle of an east-west walk)
+   {const men=WW.of.get(z).men,mid=men.filter(m=>m.dz<0),byEnt=ents.every(e=>men.some(m=>m.ent===e&&e.py===m.y&&e.dz===m.dz));
+    ok(byEnt&&men.every(m=>typeof m.dz==='number'&&m.dz<=0&&m.dz>-TILE)&&mid.length>0,'each told where his feet are in plan, and how far north the middle of his walk is ('+mid.length+' of '+men.length+' on an east-west walk, '+(mid[0]?mid[0].dz:0)+' px)')}
    Kit.goTo(far?far.x:P.x+X.forget*3,far?far.y:P.y);counted(()=>WW.step(.1));ok(!WW.of.has(z),'forgotten once you are far off');
    TW.on=false;counted(()=>WW.step(.1));ok(!WW.of.size,'none with the map’s walls off');TW.on=true;
    ok(!draws,'never a draw on the world’s Math.random ('+draws+')')}

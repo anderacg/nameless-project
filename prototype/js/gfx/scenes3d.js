@@ -161,7 +161,7 @@ class Town3D{
     if(dk>0&&W.on){let n=out.length,i=0;for(const m of this.parts){const w=m.userData.wins,P=m.position;i++;if(!w||!w.length||Math.abs(P.x-o.fx)>W.near||Math.abs(P.z-o.fz)>W.near)continue;n=windowLamps(out,n,w,P,1,dk,i,W.town)}}
     V.setLamps(this.U,out,o.fx,o.fz);V.stops(this.scene,this.U,o,SCENE_ZOOM,VW,VH,this.holesF||(this.holesF=()=>this.holes()))}
   // (its gateways, for what stops a lamp (View3D stops): each gate's tiles at their ground's height)
-  holes(){const S=this.S,T=TILE;return(S&&S.gates||[]).map(g=>[g.x*T,g.y*T,g.w*T,g.h*T,sceneLift(S,(g.x+g.w/2)*T,(g.y+g.h/2)*T)])}
+  holes(){const S=this.S,T=TILE,D=S&&S.lay&&S.lay.def;return(S&&S.gates||[]).map(g=>{const L=sceneLift(S,(g.x+g.w/2)*T,(g.y+g.h/2)*T),q=D&&D.at?gateTops(D,g,T/16):null;return q?[g.x*T,g.y*T,g.w*T,g.h*T,L,L+q[0],L+q[1]]:[g.x*T,g.y*T,g.w*T,g.h*T,L]})}
   // (a frame of the town: where a point of the screen as drawScene draws it is in 3D, for what it draws over it (World3D lay))
   frame(S,cam,race,now){if(S!==this.S||sceneCv(S)!==this.cv)this.make(S);const V=this.V,Z=SCENE_ZOOM,vw=VW/Z,vh=VH/Z;V.fit();
     const dep=(x,y)=>{let d=y;for(let k=0;k<4;k++)d=y+sceneLift(S,x,d);return d},o=V.aim(this.cam,cam.x+vw/2,cam.y+vh/2,dep,Z);this.lit(S,dep,o);V.sunAt(this.sun,o,Z,VW,VH,this.U);this.veil(S);
@@ -380,7 +380,7 @@ class Field3D{
     if(cave||!L.real){const k=cave?L.cave:1,S=this.sun;S.userData.way=null;S.userData.off=cave;S.intensity=cave?0:L.sunI;S.color.setHex(L.sun);this.hemi.color.setHex(L.sky);this.hemi.groundColor.setHex(L.ground);
       this.hemi.intensity=cave?k*(L.hemi+L.sunI*L.way[1]/Math.hypot(...L.way)):L.hemi;this.light.setRGB(k,k,k);this.shade.copy(this.light).multiplyScalar(cave?1:View3D.shade0())}
     else{this.sun.userData.off=false;W.sky(this,Clock.frac,dk*L.night.field)}
-    if(cave||L.real&&dk>0)for(const l of B.lights||[])out.push({x:l.x,y:this.up(l.x,l.y)+Q.up,z:l.y,r:l.r,s:cave?1:dk,c:null});
+    if(cave||L.real&&dk>0)for(const l of B.lights||[])out.push({x:l.x,y:this.up(l.x,l.y)+Q.up,z:l.y,r:l.r,s:cave?L.fire:dk,c:null});
     W.setLamps(this.U,out,o.fx,o.fz);W.stops(this.scene,this.U,o,Cz,V.w,V.h)}
   // (a frame of the field: where a point of the screen as drawBattle draws it is in 3D, for what it draws over it (World3D lay))
   frame(V,Cz){const c=bcam(),q=V.k,cx=Math.round(c.x*Cz*q)/(Cz*q),cy=Math.round(c.y*Cz*q)/(Cz*q),vw=V.w/Cz,vh=V.h/Cz,W=this.V;W.fit();
