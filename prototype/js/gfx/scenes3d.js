@@ -202,7 +202,7 @@ class Town3D{
     this.figures(S,race,now);V.men(this.movers,this.sun,o,Z,this.cam,VW,VH,this.U);V.draw(this.scene,this.cam);ctx.clearRect(-2,-2,VW+4,VH+4);return(X,Y)=>o.P(X/Z+cam.x,Y/Z+cam.y)}
   // (each that stands drawn onto the tape about its foot, as high as drawScene draws it, and stood there)
   figures(S,race,now){const t=this.tape,was=ctx,K=WORLD3D.reach,T0=townBy(S.ref);this.liftF=(x,y)=>sceneLift(S,x,y);DRESS.clim=dressClimAt(T0.x,T0.y);
-    try{for(const o of sceneEnts(S,q=>!this.modeled.has(q)&&!Portal3D.overlay(q))){if(o.bld&&this.modeled.has(o.bld)||this.modeled.has(o))continue;const f=this.foot(S,o);t.begin(f.x,f.dy===undefined?f.y-f.L:f.dy);ctx=t.ctx;try{sceneEnt(S,o,race,now)}catch(e){}finally{ctx=was}
+    try{for(const o of sceneEnts(S,q=>!this.modeled.has(q)&&!Portal3D.overlay(q))){if(o.bld&&this.modeled.has(o.bld)||this.modeled.has(o))continue;const f=this.foot(S,o);t.begin(f.ox??f.x,f.dy===undefined?f.y-f.L:f.dy);ctx=t.ctx;try{sceneEnt(S,o,race,now)}catch(e){}finally{ctx=was}
       const b=t.box;if(!b||!t.ops.length)continue;b[0]=Math.max(b[0],-K);b[1]=Math.max(b[1],-K);b[2]=Math.min(b[2],K);b[3]=Math.min(b[3],K);if(b[2]<=b[0]||b[3]<=b[1])continue;
       const cast=!(o.bld||o.prop);(cast?this.movers:this.still).add({x:f.x,y:f.y,lift:f.L,tilt:cast?groundTilt(this.liftF,f.x,f.y,f.L):null,box:b,ops:t.ops,marks:t.marks,fade:t.fade,sig:f.x+','+f.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')})}}
     finally{ctx=was;DRESS.clim=null}
@@ -212,7 +212,15 @@ class Town3D{
     if(o.prop){const x=o.px+o.img.width/2;return{x,y:o.y,L:up(x,o.y)}}
     // (you on a stair: on its tread, at your own ground line; one on a street's flight on its tread. dy: where the 2D draws his feet)
     if(o.on&&o.on.k==='climb'&&S.walls){const c=o.on.st,q=S.walls.at(c,o.on.u,o.on.from);return{x:q.x,y:q.gy,L:Math.max(q.gz,Steps3D.tread(c,q.x,q.gy)),dy:q.gy-q.gz}}
-    const l=sceneLift(S,o.x,o.y),L=o.sentry?o.z+l:(o.z||0)+(o.on?0:l);return{x:o.x,y:o.y,L:o.on||o.sentry?L:Math.max(L,Steps3D.at(this.flights,o.x,o.y)),dy:o.y-L}}
+    const l=sceneLift(S,o.x,o.y);if(o.sentry){const m=Town3D.walkMid(S,o);return{x:m[0],y:m[1],L:o.z-SETTLE_ART.back+l,ox:o.x,dy:o.y-o.z-l}}
+    const L=(o.z||0)+(o.on?0:l);return{x:o.x,y:o.y,L:o.on?L:Math.max(L,Steps3D.at(this.flights,o.x,o.y)),dy:o.y-L}}
+  /* (a sentry's feet in plan: the middle of his wall's walk, its line's half tile with its outer half's (lay.fore, lay.host), on
+     its deck (his z less SETTLE_ART.back, the px the 2D draws him back from its edge). The owner, 2026-12-16, "Ensure that the
+     sprite is not look like floating": he stood at his depth line, the south edge of its line's half tile, back px over its deck:
+     a north wall's man before its inner face with nothing under him, the others over their deck) */
+  static walkMid(S,o){const L=S.lay,W=S.W,T=TILE,x=Math.floor(o.x/T),y=Math.floor((o.y-1)/T);let x0=x,x1=x,y0=y,y1=y;
+    if(L&&L.fore&&L.host)for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const u=x+a,v=y+b,j=v*W+u;if(u<0||v<0||u>=W||v>=W||!L.fore[j]||L.host[j]!==y*W+x)continue;x0=Math.min(x0,u);x1=Math.max(x1,u);y0=Math.min(y0,v);y1=Math.max(y1,v)}
+    return[(x0+x1+1)*T/2,(y0+y1+1)*T/2]}
   // (the town's ground under a point of the screen, scene px)
   at(p){const T=THREE,r=new T.Raycaster();r.setFromCamera(new T.Vector2(2*p.x/VW-1,1-2*p.y/VH),this.cam);const h=this.ground&&r.intersectObject(this.ground,false)[0];return h?{x:h.point.x,y:h.point.z}:null}
 }

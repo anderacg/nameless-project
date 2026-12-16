@@ -88,7 +88,7 @@ const WORLD3D={
   // picture leaned over, long px a px of its height at most; up px over the ground; by night away from the strongest lamp on
   // its foot where that outshines the moon, lamp: [shortest, longest], the least height a lamp is taken to stand over it, and
   // how near (px) a lamp is its own (a torch in its hand throws no shadow of it); foot: only a picture that comes within this
-  // many px of its foot lays one (Sheet3D end); least: the darkest it makes the ground (of what was there);
+  // many px of its foot lays one (Sheet3D end); small: and none a picture under this many px a side (a butterfly, a bird, a hare); least: the darkest it makes the ground (of what was there);
   // mark: how solid a mark over a man (a badge, a bar, a ring) is left on the sheet, which lays none (Sheet3D unmark)
   // (the owner, 2026-12-16, of what was left: "Fix those not done") The land casts its own (hill: a piece of it that rises this
   // many px or more; level land casts none, and is not drawn into the map); deep: how far (px) past the view's box, toward the
@@ -102,7 +102,7 @@ const WORLD3D={
   // on false, or the pace's last step: the flat ones laid at the foot, as before. A lamp's are still laid flat (castMat)
   // men.deep: the share of the sky's light a man's shadow takes too ("Fix all still not right": on lit ground it was a quarter
   // darker and hard to see on grass; no small thing's shadow is as soft as a house's)
-  shade:{on:true,keep:true,move:48,turn:.02,every:1200,hard:true,smooth:true,idle:3000,bias:.001,lift:3,out:1.8,hill:3,deep:300,men:{on:true,long:2.2,up:.5,foot:3,least:.42,mark:.8,lamp:[.5,2.6,10,7],lean:[6,1,5],deck:5,deep:.4,map:{on:true,box:.8,pad:40}}},
+  shade:{on:true,keep:true,move:48,turn:.02,every:1200,hard:true,smooth:true,idle:3000,bias:.001,lift:3,out:1.8,hill:3,deep:300,men:{on:true,long:2.2,up:.5,foot:3,small:6,least:.42,mark:.8,lamp:[.5,2.6,10,7],lean:[6,1,5],deck:5,deep:.4,map:{on:true,box:.8,pad:40}}},
   // the light: sky and ground, the sun and its way; how dark night makes each; the windows' glow
   light:{sky:0xfff3dc,ground:0xa9b9dc,hemi:2.1,sun:0xffe7bd,sunI:1.7,way:[-260,380,300],dusk:[1.55,1.45],glow:1.4,
     // the day's light from its sources (the owner, 2026-12-16: "build the lighting and day and night using lightsources"; skyAt).

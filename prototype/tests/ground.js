@@ -16,5 +16,9 @@ Kit.suite(({ok})=>{
   window.bridgeShift=()=>null;ok(!Q.at(2.25,3.5).onDeck&&Q.at(2.25,3.5).wet,'removing a bridge retains underlying water');
   ok(t.liftAt(2.25,3.5)===s.height&&t.drawnWet(2.25,3.5)===s.wet&&t.drawnDepth(2.25,3.5)===s.depth,'legacy callers share the same ground implementation');
   ok(!Q.wet(-1,3)&&Q.height(-1,3)===0&&Q.height(NaN,3)===0,'out-of-map and invalid heights retain their existing safe fallbacks');
+  // land not painted yet: what the atlas's painter will lay there (the owner, 2026-12-16, "Ensure that the sprite is not look like floating":
+  // the 3D view sees past what is painted, and a man there stood the old painter's height off its ground till his chunk was painted)
+  A.chunks=new Map();const ah=t.atlasHeight(t.WM),pts=[[40.5,60.5],[t.P.x,t.P.y],[t.MW*t.TILE/2,t.MH*t.TILE/2],[t.MW*t.TILE*.3,t.MH*t.TILE*.7]];
+  ok(pts.every(([x,y])=>Q.height(x,y)===ah(x,y)),'land not painted yet is as high as the atlas will paint it ('+pts.map(([x,y])=>Q.height(x,y)).join(', ')+')');
  }finally{A.chunks=old.chunks;window.bridgeShift=old.bridge}
 });

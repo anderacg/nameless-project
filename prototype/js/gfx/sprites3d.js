@@ -159,11 +159,13 @@ class Sheet3D extends Cards3D{
     this.begin();this.xray?.begin();
     if(its.length>this.cap)this.room(its.length);
     // (those that cast a shadow first: a picture that reaches its foot (a man, a beast, a banner on its pole); one over it does
-    //  not (a flag or a fire on a building laid as a model, a thing in the air: its shadow would lie apart from it))
-    const foot=WORLD3D.shade.men.foot;
+    //  not (a flag or a fire on a building laid as a model, a thing in the air: its shadow would lie apart from it); nor does a
+    //  small one, under shade.men.small px a side (the owner, 2026-12-16: "No need a shadow on small creatures like butter fly.
+    //  Shadow is flickering": a butterfly bobs 1.5 to 4.5 px over its foot, across foot, so its shadow came and went))
+    const foot=WORLD3D.shade.men.foot,small=WORLD3D.shade.men.small*WORLD3D.fine/K;
     for(const cast of [true,false]){
       for(let i=0;i<its.length;i++){
-        const it=its[i];if(it.sy==null||it.sy+it.sh>H||(-it.box[3]<=foot)!==cast)continue;
+        const it=its[i];if(it.sy==null||it.sy+it.sh>H||(-it.box[3]<=foot&&Math.max(it.box[2]-it.box[0],it.box[3]-it.box[1])>=small)!==cast)continue;
         this.quad(this,it,i,W,H);
         if(it.own&&this.xray)this.quad(this.xray,it,this.xray.q,W,H)
       }
