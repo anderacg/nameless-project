@@ -58,7 +58,7 @@ class RingWorks extends WallRules{
     Object.assign(this,{t,a,T,plan:p,cs,w,kind:w>=3?'great':w>=2?'stone':'stake',n:Math.round(TILE/2*a.scale/cs),c0:Math.round((ox-a.x0)*a.scale/cs),r0:Math.round((oy-a.y0)*a.scale/cs),ram:arm?!!arm.ram:!!G.capWith||!!sg&&sg.days>=RAM_DAYS,nEngines:arm?arm.engines|0:siegeEngines(t),seed:(t.seed||1)>>>0});
     this.L=SIEGE_WALL.lv[w]||1;this.z=row.z;this.zt=Math.round(row.z+(row.over||0)*RING_FIGHT.over);this.tw=new Map();this.you=a.field(a.starts[0]);this.way=new Set();
     // (pic: what has fallen in this fight, as the map's picture reads a scar: every stretch and gate of it, on whatever side)
-    this.pic={side:sc?sc.side:'S',gate:false,holes:0,at:[],gws:[],hurt:[],day:G.day};
+    this.pic={side:sc?sc.side:'S',gate:false,holes:0,at:[],gws:[],hurt:[],day:G.day,wear:new Map(),falls:[]};
     this.gates=p.gates.map(g=>this.gate(g)).concat(p.gaps.map(w=>this.bar(w)));
     // (with the garrison's own order, its inner wards a second ring (WardWalk.of): each ward's gate a gate, open till the curtain is broken)
     this.wards=WALL_GARRISON.on&&WALL_GARRISON.ward.on?WardWalk.of(p):[];for(const W of this.wards)if(W.gate){const g=this.gate(W.gate);g.ward=W;g.open=true;W.g=g;this.gates.push(g)}
@@ -254,13 +254,17 @@ class RingWorks extends WallRules{
     for(const i of s.tiles){this.K[i]=0;const hx=i%S;this.cells(hx,(i-hx)/S,c=>{this.up[c]=0;T.lift[c]=0;T.lvl[c]=this.g0[c]+rub;T.wall[c]=0;for(let q=0;q<4;q++){const j=c+D[q];if(j>=0&&j<C*T.R)T.wall[j]&=~(1<<(q+2&3))}})}
     this.faces();this.pic.holes++;this.pic.at.push(...s.w)}
   // (brought down in the fight: its men falling, hurt; noted on the holding)
-  fall(s){const on=new Set(s.tiles);this.drop(s);Scars.note(this.t,s.side,'hole',s.w);for(const u of B.units)if(u.hp>0&&!u.left&&on.has(this.half(u.x,u.y)))this.hurt(u,sRand(SIEGE_ENGINE.fall));return this.hold(s)}
+  fall(s){const on=new Set(s.tiles);this.drop(s);
+    WallDamage3D.fall(this,s,B.t);
+    Scars.note(this.t,s.side,'hole',s.w);for(const u of B.units)if(u.hp>0&&!u.left&&on.has(this.half(u.x,u.y)))this.hurt(u,sRand(SIEGE_ENGINE.fall));return this.hold(s)}
   // (a gate's cells open ground: on the fight's picture, a gate's by the map's tile under it; a barred way's bar gone)
   ungate(g){const T=this.T,S=this.plan.S;g.open=true;g.hp=0;for(const i of g.tiles){this.K[i]=0;const hx=i%S;this.cells(hx,(i-hx)/S,c=>{T.built[c]=0})}
     if(g.bar||g.ward)return null;const i=g.tiles[0],w=this.plan.tile(i%S,(i-i%S)/S);this.pic.gate=true;this.pic.gws.push(w);if(this.pic.gw==null)this.pic.gw=w;return w}
   unbar(g){const w=this.ungate(g);if(w!=null)Scars.note(this.t,g.side,'gate',[w]);return this.hold(g)}
   // (a stretch at RING_FIGHT.dent of its strength: battered, on the map's picture at once and noted with what the assault leaves)
-  dent(s){if(s.dent||s.hp>s.hp0*RING_FIGHT.dent)return;s.dent=true;this.pic.hurt.push(...s.w);Scars.note(this.t,s.side,'hurt',s.w)}
+  dent(s){
+    WallDamage3D.hit(this.pic,s);
+    if(s.dent||s.hp>s.hp0*RING_FIGHT.dent)return;s.dent=true;this.pic.hurt.push(...s.w);Scars.note(this.t,s.side,'hurt',s.w)}
   /* (what the last assault left, not yet mended (Scars sc): the map shows its gate broken and its wall down, so they are: the
      stretches on the tiles noted down, the gate on its tile open, those battered at RING_FIGHT.dent of their strength, as the
      fight begins) */

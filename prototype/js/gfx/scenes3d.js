@@ -122,6 +122,7 @@ class Town3D{
     const by=new Map(),band=new Map(),lift=q=>sceneLift(S,q.px+q.img.width/2,q.y);for(const q of S.props)if(q.mod&&q.mod.R&&!q.room&&!Portal3D.overlay(q)){const b=q.mod.band;
       if(b){if(band.has(b)){band.get(b).push(q);continue}band.set(b,[q])}const k=q.mod.own?b:q.mod.R;if(!by.has(k))by.set(k,[]);by.get(k).push(q)}
     const m=new T.Matrix4();for(const list of by.values()){const d=list[0].mod,M=this.walls.mod(d.R,!!d.band,d.own);if(!M)continue;const I=stopsLight(new T.InstancedMesh(M.geo,M.mat,list.length));I.castShadow=I.receiveShadow=true;
+      if(d.own||d.R.transient)I.userData.bld=true;
       list.forEach((q,i)=>{const L=q.mod.band?band.get(q.mod.band):[q];m.makeScale(2,2,2);m.setPosition(q.px-q.mod.dx,Math.round(L.reduce((s,p)=>s+lift(p),0)/L.length),q.py-q.mod.dy);I.setMatrixAt(i,m);for(const p of L)this.modeled.add(p)});cullBy(I);this.parts.push(I)}
     const town=townBy(S.ref);this.projects=[];
     this.doors=new Map();this.market.begin();

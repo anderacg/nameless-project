@@ -197,7 +197,7 @@ const World3D={
       const it={x:e.x+se,y:e.py!=null?e.py+(e.dz||0):e.y,lift:L+su,tilt:e.st?null:groundTilt(up3,lx,ly,L+su),box:b,ops:t.ops,marks:t.marks,fade:t.fade,own:!!e.own&&!e.fight,sig:e.x+','+e.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')};(e.st?this.still:this.movers).add(it);n++};
     try{for(const e of list)if(e.st)one(e);this.nPlace=TXTQ.length;for(const e of list)if(!e.st)one(e)}
     finally{ctx=was;drawLot=lot;drawRotors=rot;depthPic=dp;WorldFlags.collect=false}
-    this.still.end();this.movers.end();this.stood.end();this.fires.end();this.count=n},
+    this.still.end();this.movers.end();this.stood.end();WallDamage3D.effects(this.fires);this.fires.end();this.count=n},
   // (a picture with a model of its own (its maker on it, mk), about to be drawn at (X, Y) by the entry the figures are drawing, k
   //  its size, a its share shown: its model stood in its place (Stood3D), true: its picture is not to be drawn then. false in 2D,
   //  off the figures, while it fades in or out, and until its model is made)

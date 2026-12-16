@@ -316,6 +316,14 @@ The owner, of a fight on the map on a phone: "The unit highlight is too big", th
 - **Seen** headless on an upright phone's screen (390 by 700 at 2x) by day and by night: the path's ring and the rings under the selected lie under the men's feet; by day, in both views, the target's ring under the target and its diamond over the head.
 - **Not right yet:** by night a man's own lamp shadow darkens the marks it falls on (it is laid after the flat sheet). The icons over a group (its flag, bars, name plate) are still over the picture, as they should be. Not seen on a phone. A fight on a field of its own, a cave and the arena already had their marks on their flat sheet (`Field3D.flatOn`).
 
+### Siege damage and repair
+
+Implemented for the map's siege walls and the same pieces in town. `RingWorks.pic` tracks live damage by map tile. `WallDamage3D` maps it to the wall's outer row and the affected spans of a diagonal corner. The picture key changes at 75%, 50% and 25% strength. The deck stays in place until the existing collapse opens the route. Stone leaves broken masonry and timber leaves splintered stakes.
+
+Straight variants share instanced meshes. Damaged corners belong to their ring and are disposed with it. A fresh collapse uses the battle clock and the existing effect batches for up to four bursts of eight chips and four dust puffs each. Reduced motion suppresses the bursts.
+
+After battle, `Scars` still saves battered sections and breaches. Scaffold tiers come down in thirds of its repair period. Starting another siege restores the saved damage without replaying the collapse. The extra live stages have no effect on movement or save data.
+
 ### Construction and ruins
 
 `Worksite3D` uses the lot’s existing model, scale and facing. The world and walked towns with map lots share its mesh builder. A generated street plan without lot identities keeps its own buildings. The project clock advances on the world map. Each fifth of a new project changes the cut height. Existing buildings keep their roofs, yards and lights during upgrades. The scaffold goes into the same mesh and texture sheet. Its deck positions anchor the existing builder animations at both scales.

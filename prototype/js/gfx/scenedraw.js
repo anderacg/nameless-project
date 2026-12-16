@@ -138,7 +138,7 @@ function sceneGround(g,S){const W=S.W,H=S.H,T=TILE,PW=W*T,PH=H*T,L=S.lay,s=S.see
 class DefenceArt{
   // (its picture's key: what it shows, its look, its holder's colours, its scars, shut or not)
   static get models(){return typeof WORLD3D!=='undefined'&&WORLD3D.on}
-  static keyOf(S,sc){const L=S.lay;return [DefenceArt.models?1:0,S.cul,S.clim,S.wall,S.col,S.dev,L.def.ownKey,sc?sc.side+(sc.gate?1:0)+sc.holes+(sc.at?'@'+sc.at.join('.'):'')+(sc.gw!=null?'g'+sc.gw:'')+(sc.gws&&sc.gws.length?'G'+sc.gws.join('.'):'')+(sc.hurt&&sc.hurt.length?'h'+sc.hurt.join('.'):''):'',S.shut?'shut':''].join('|')}
+  static keyOf(S,sc){const L=S.lay;return [DefenceArt.models?WallDamage3D.key(sc):0,S.cul,S.clim,S.wall,S.col,S.dev,L.def.ownKey,sc?sc.side+(sc.gate?1:0)+sc.holes+(sc.at?'@'+sc.at.join('.'):'')+(sc.gw!=null?'g'+sc.gw:'')+(sc.gws&&sc.gws.length?'G'+sc.gws.join('.'):'')+(sc.hurt&&sc.hurt.length?'h'+sc.hurt.join('.'):''):'',S.shut?'shut':''].join('|')}
   // (its picture now: the one kept while its key holds, else the one made ahead for it (ahead) finished, else made whole)
   static of(S,sc=Scars.of(townBy(S.ref))){const L=S.lay,key=DefenceArt.keyOf(S,sc);if(!L.art||L.art.key!==key){const w=L.artNext;L.artNext=null;L.art=w&&w.key===key?w.finish():new DefenceArt(S,sc,key)}return L.art}
   /* (made ahead in the frame's spare time (world/townwalls.js TownWall.warm; the owner, 2026-12-10: "So what's cause lagging? When
@@ -265,6 +265,7 @@ class DefenceArt{
        where their line stands (diags; aslant: a tile of one's square): join, the two tiles of each its straight walls end on, wall to the tiles beside them) */
     const wide=!!L.fore&&L.fore.some(v=>v),fore=(x,y)=>wide&&!!L.fore[y*W+x],diags=wide?L.diags:[],aslant=(x,y)=>wide&&L.zone[y*W+x]>0,join=new Set();
     if(wide)for(let i=0;i<W*W;i++)if(L.fore[i]){if(skip.has(L.host[i]))skip.add(i);if(hurt.has(L.host[i]))hurt.add(i)}
+    const damage=DefenceArt.models&&sc?new WallDamage3D(L,sc,skip,hurt):null;
     for(const d of diags)for(const [u,v] of [[d.c-1,-2],[-2,d.c-1]])join.add(MapPlan.cell(d,u,v,W));
     // (and the half tiles of another wall it meets (joins: an inner ward's own wall's, of its curtain's; world/mapplan.js WallLine): wall to its tiles' pictures, not drawn)
     for(const i of L.joins||[])join.add(i);
@@ -329,7 +330,8 @@ class DefenceArt{
         if(o[0])top(r,box,'mer',0,T,bo,bo+pt,wz);if(o[1])top(r,box,'mer',0,T,T-bo-pt,T-bo,wz);if(o[2])top(r,box,'mer',bo,bo+pt,0,T,wz);if(o[3])top(r,box,'mer',T-bo-pt,T-bo,0,T,wz);
         if(kb[0])rail(r,box,'mer',0,T,0,2,wz);if(kb[1])rail(r,box,'mer',0,T,T-2,T,wz);if(kb[2])rail(r,box,'mer',0,2,0,T,wz);if(kb[3])rail(r,box,'mer',T-2,T,0,T,wz)},
         (px,ys,face,z)=>px>=0&&px<T&&(face?ys>0&&ys<=T:ys>=0&&ys<T)&&!on.some(o=>DefenceArt.inOcta(o,x*T+px,y*T+ys,1))&&!tq.some(c=>c.solid(x*T+px,y*T+ys,z)),dm?(g,ox,oy)=>DefenceArt.cracks(g,Math.round(ox),Math.round(oy),wz,dv):ar?(g,ox,oy)=>DefenceArt.culvert(g,Math.round(ox),Math.round(oy)+T,wz):slit?(g,ox,oy)=>DefenceArt.slit(g,Math.round(ox)+T/2-1,Math.round(oy)+T-bo-slit):bd?(g,ox,oy)=>DefenceArt.bands(g,Math.round(ox),Math.round(oy)+T,wz,r.bind):null,o[1]||wide&&kb[1]?(px,ys,z)=>z>wz-SETTLE_ART.back&&ys>=T-(o[1]?bo+pt:2):null,tq.length?(DefenceArt.models?'3:':'')+tk:null);
-      put(m,x*T,y*T,(y+1)*T,null,null,slit?{slit}:null);
+      const hit=damage&&!L.block?.[y*W+x]&&damage.straight(m,r,x,y,o);
+      put(hit||m,x*T,y*T,(y+1)*T,null,null,!hit&&slit?{slit}:null);
       /* (a battlement, not a bare wall; the owner, 2026-12-06: "make sure that the walls is allowed the units to be stacked or
          place on top like archer shooting from above. Or is it a battlement": the parapet along its south edge, the one between
          whoever is on its walk and you, is a piece of its own, crest, standing SETTLE_ART.crest px before its wall: drawn over
@@ -350,8 +352,8 @@ class DefenceArt{
         (px,ys,z)=>{if(z<=r.z-SETTLE_ART.back)return false;const [u,v]=loc(px,ys);return d.sy>0?!!r.kerb&&u+v>=c-3:u+v<c-2*T+DefenceArt.across(r)+1});
       // (its strips share its model for the 3D view (gfx/world3d.js Walls3D: laid once, its strips with it): mod.band; one with a
       //  part fallen, own: what of it stands)
-      if(whole&&!K.has(key))K.set(key,make());this.bands.push({d,own});const band={};
-      for(const q of whole?K.get(key):make()){const o={prop:true,img:q.img,px:d.x*T+q.dx,py:d.y*T+q.dy,y:d.y*T+q.foot,strip:d.k+1,mod:{R,dx:q.dx,dy:q.dy,band,own:whole?null:own}};this.pieces.push(o);if(q.crest)this.pieces.push({...o,img:q.crest,y:o.y+SETTLE_ART.crest+sw,part:'crest'})}}
+      if(whole&&!K.has(key))K.set(key,make());this.bands.push({d,own});const band={},model=damage?damage.corner(R,r,d):R;
+      for(const q of whole?K.get(key):make()){const o={prop:true,img:q.img,px:d.x*T+q.dx,py:d.y*T+q.dy,y:d.y*T+q.foot,strip:d.k+1,mod:{R:model,dx:q.dx,dy:q.dy,band,own:whole?null:own}};this.pieces.push(o);if(q.crest)this.pieces.push({...o,img:q.crest,y:o.y+SETTLE_ART.crest+sw,part:'crest'})}}
     /* (each tower of eight sides (DefenceArt.octa), by its south side; the dark of its way through behind each doorway toward you,
        under whoever is in it; the holder's standard on its top. And the same cut away at its walk's height, back and front (room
        1, 2: drawn instead of it, room 0, while one of yours stands in it: world/townwalls.js TownWall.ents; never in a holding's streets)) */
@@ -360,7 +362,8 @@ class DefenceArt{
       add(m,0,foot);yield;add(DefenceArt.octa(...args,'back'),1,o.y-o.a+1);yield;add(DefenceArt.octa(...args,'front'),2,foot);
       if(S.col){const b=bannerSprite({k:'banner',col:S.col,dev:S.dev},0);this.pieces.push({prop:true,flag:true,img:b,px:Math.round(o.x)-b.px,py:Math.round(o.y)-H-b.py,y:foot+.1,oct:o.i,room:0})}}
     // (a tile brought down: a heap of its wall's own stones or stakes on it, under whoever stands there (engine/defmodels.js debris))
-    for(const i of skip){yield;const x=i%W,y=(i/W)|0,r=rowAt(x,y),v=Math.floor(hs(x,y,S.seed+33)*3);put(DefenceArt.mod([r.key,face(r),env].join()+'|d'+v,96,env,face(r),walk(r),box=>PX.DEFENCE.debris({T,z:r.z,v},box)),x*T,y*T,y*T+1,null,'rubble')}
+    for(const i of skip){yield;const x=i%W,y=(i/W)|0,r=rowAt(x,y),v=Math.floor(hs(x,y,S.seed+33)*3),m=DefenceArt.mod([r.key,face(r),env].join()+'|d'+v,96,env,face(r),walk(r),box=>PX.DEFENCE.debris({T,z:r.z,v},box));
+      put(damage?damage.rubble(m,r,x,y,v,ring):m,x*T,y*T,y*T+1,null,'rubble')}
     // (its towers, each whole, by its row's recipe; none south of an east or west gate; the holder's banner, his realm's device on
     // it, on the two beside a north or south gate; his standard on its great tower's top)
     for(const c of tw){const q=c.q,w=c.wall,ban=c.ban;if(!c.drawn)continue;yield;

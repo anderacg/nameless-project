@@ -72,6 +72,7 @@ class Fixture3D extends PropBatch3D{
     this.belt(a,b,[0xff8524,0xffbc31]);this.belt(b,c,[0xffd542,0xffed86,0xffa42c]);
     for(let i=0;i<5;i++)this.face(i%2?0xff7c22:0xffa321,[c[i],c[(i+1)%5],[-.25,1,0]])
   }
+  chip(){this.drum(0,0,0,.74,1,.45,[0xffffff,0xd7d7d7,0xbcbcbc],5)}
   spark(){this.drum(0,0,0,.65,1,.49,[0xffffff])}
 }
 

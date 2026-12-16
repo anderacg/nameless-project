@@ -865,6 +865,40 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     ok(own&&!xray.visible&&sheet.xray.mesh===xray,'only party members enter the hidden pass and the mesh is reused');
     xray.geometry.dispose();xray.material.dispose();
     grown.dispose();m.material.dispose();sheet.tex.dispose()}
+   {const D=t.WallDamage3D,on=t.WORLD3D.on,n=9,ring=new Uint8Array(n*n),row=t.Defences.styled('vale','wall','stone');
+    const view={tex:im=>new T3.CanvasTexture(im),veiled:m=>m},walls=new t.Walls3D(view);
+    const lay={S:n,ring,towers:[],gates:[],under:w=>[w],inside:(x,y)=>y<0,def:{at:()=>null,wallRow:()=>row}};
+    const S={W:n,clim:'grass',cul:'vale',lay,flat:true,seed:1},sc={hurt:[],at:[],holes:0,wear:new Map()};
+    const hit=hp=>{D.hit(sc,{w:[4],hp,hp0:100});return t.DefenceArt.of(S,sc)};
+    const damaged=A=>A.pieces.find(p=>p.mod?.R.damage)?.mod.R;
+    ring.fill(1,0,n);
+    try{
+      t.WORLD3D.on=true;
+      const intact=hit(100),light=hit(75),same=hit(51),medium=hit(50),heavy=hit(25);
+      const stages=[light,medium,heavy].map(A=>damaged(A).damage.spans[0].level);
+      ok(!damaged(intact)&&same===light&&stages.join()==='1,2,3','wall wear changes only at 75, 50 and 25 percent and leaves the shared intact piece alone');
+      const model=walls.mod(damaged(heavy));
+      ok(model===walls.mod(damaged(heavy))&&model.mat.alphaTest>0&&model.geo.attributes.position.array.every(Number.isFinite),'the damaged wall reuses a finite cutout mesh');
+      const scar={at:[3,4,5],holes:1,day:t.G.day};
+      const heap=t.DefenceArt.of(S,scar).pieces.filter(q=>q.part==='rubble').map(q=>q.mod.R.damage);
+      ok(heap.length===3&&heap.filter(b=>b.heap>=0).length===2&&heap.every(b=>b.repair===3)&&
+        [0,5,10,14].map(age=>D.repair({...scar,day:t.G.day-age})).join()==='3,2,1,0','only the breach edges rise over the low rubble and scaffold tiers disappear over the repair period');
+      const wood=t.Defences.styled('vale','wall','palisade'),b=new t.WallBreak3D(wood,1,0);b.heap=-1;
+      ok(b.faces([]).every(f=>f.mat==='timber')&&heap.some(m=>m.faces([]).some(f=>f.mat==='base')),'breaches use snapped timbers or broken masonry');
+      const check=([sx,sy],k)=>{
+        const d={sx,sy,c:4,k,x:sx>0?2:6,y:sy>0?2:6},i=t.MapPlan.cell(d,1,1,n);
+        const damage=new D(lay,{},new Set(),new Set([i])),R=t.DefenceArt.aslant(row,d,'grass','stone','stone',null);
+        const part=damage.corner(R,row,d),s=part.damage.spans[0],m=walls.mod(part,true);
+        const valid=part.transient&&!R.damage&&s.nx*sx<0&&s.ny*sy<0&&part.damage.spans.length<d.c&&
+          m.geo.attributes.position.array.every(Number.isFinite)&&!walls.mods.has(part);
+        m.geo.dispose();m.mat.map.dispose();m.mat.dispose();return valid
+      };
+      ok([[1,1],[-1,1],[-1,-1],[1,-1]].every(check),'each diagonal keeps damage local to the hit and out of the permanent mesh cache');
+      const fight={pic:{falls:[]},kind:'stone',z:22};
+      for(let i=0;i<9;i++)D.fall(fight,{w:[4]},i);
+      ok(fight.pic.falls.length===(t.reducedMotion()?0:D.bursts),'collapse particles are capped and respect reduced motion')
+    }finally{t.WORLD3D.on=on;for(const m of walls.mods.values()){m.geo.dispose();m.mat.map.dispose();m.mat.dispose()}}
+   }
    // A ray down each road has to clear both mouths. A shut gate or a masonry pier must stop it.
    {const view={tex:()=>null,veiled:m=>m},walls=new t.Walls3D(view),row=t.DEFENCES.gate.gatehouse,wall=t.DEFENCES.wall.stone;
     {const on=t.WORLD3D.on,n=9,ring=new Uint8Array(n*n);ring.fill(1,0,n);
