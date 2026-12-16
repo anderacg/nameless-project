@@ -248,12 +248,13 @@ class Flat3D{
 class Veil3D{
   constructor(V){this.V=V;this.a=mkcv(64,64);this.g=mkcv(64,64);this.ta=V.raw(this.a);this.tg=V.raw(this.g);V.veilU.veilA.value=this.ta;V.veilU.veilG.value=this.tg}
   // (B: the box the camera sees, its feet's and its pictures' (View3D seen))
-  sync(F,B){const r=WORLD3D.veil.res,w=B.w,h=B.h,W=Math.ceil(w*r),H=Math.ceil(h*r),c={x:B.x,y:B.y},was=ctx,vw=VW,vh=VH,LQ=LIGHTQ,a=typeof darkness==='function'?darkness():0;
+  // (real: the night's dark is the scene's own light (WORLD3D.light.real), so the veil lays the fog and the glows only)
+  sync(F,B,real=false){const r=WORLD3D.veil.res,w=B.w,h=B.h,W=Math.ceil(w*r),H=Math.ceil(h*r),c={x:B.x,y:B.y},was=ctx,vw=VW,vh=VH,LQ=LIGHTQ,a=typeof darkness==='function'?darkness():0;
     for(const [cv,t] of [[this.a,this.ta],[this.g,this.tg]])if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;t.dispose()}
     // (the lights queued as the entries drew, at the view's corner: moved to the sheet's)
     LIGHTQ=LQ.map(L=>Object.assign({},L,{x:L.x+F.cam.x-c.x,y:L.y+F.cam.y-c.y}));
     try{for(const [cv,base] of [[this.a,'#000'],[this.g,'#808080']]){const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle=base;g.fillRect(0,0,W,H);g.setTransform(r,0,0,r,0,0);
-      ctx=g;VW=w;VH=h;if(!CHEAT.noFog)drawSafe(drawWorldFog,c,F.V);drawSafe(()=>WorldFrame.prototype.night.call({cam:c}))}}
+      ctx=g;VW=w;VH=h;if(!CHEAT.noFog)drawSafe(drawWorldFog,c,F.V);drawSafe(()=>WorldFrame.prototype.night.call({cam:c,real}))}}
     finally{ctx=was;VW=vw;VH=vh;LIGHTQ=LQ}
     this.ta.needsUpdate=this.tg.needsUpdate=true;this.V.veilU.veilR.value.set(c.x,c.y,w,h);return a}
 }

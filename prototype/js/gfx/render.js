@@ -554,7 +554,8 @@ class WorldFrame{
      ambientGlow). A new light is a push into LIGHTQ from its entry's f. */
   night(){const {cam}=this;
     const a=darkness();
-    if(a>0&&NightMap.on())NightMap.draw(cam,a);// (the light map, the lights' true colours in the dark: nightlights.js)
+    // (real: the 3D view's veil under the day's own light (view3d.js skyAt, the lamps): no dark laid over it, the glows alone)
+    if(a>0&&this.real);else if(a>0&&NightMap.on())NightMap.draw(cam,a);// (the light map, the lights' true colours in the dark: nightlights.js)
     else if(a>0){const N=NIGHT_SKY,v=N.veil;ctx.save();ctx.globalCompositeOperation='multiply';ctx.globalAlpha=a*N.deep;ctx.fillStyle=N.tint;ctx.fillRect(0,0,VW+1,VH+1);ctx.restore();
       ctx.fillStyle='rgba('+v[0]+','+v[1]+','+v[2]+','+(a*v[3]).toFixed(3)+')';ctx.fillRect(0,0,VW+1,VH+1)}// (NIGHT_SKY, data/weather.js)
     // torchlight: a warm glow over the dark, pulsing unevenly, its pool on the ground; light only, each fire draws its own flame

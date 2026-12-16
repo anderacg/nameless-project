@@ -7,7 +7,7 @@
 //  own (its sheets made by its owner; neutral until then))
 function ownScene(o,V,bg){const T=THREE,L=WORLD3D.light,sc=o.scene=new T.Scene();o.V=V;sc.background=new T.Color(bg);o.cam=new T.OrthographicCamera(-100,100,100,-100,1,6000);
   o.hemi=new T.HemisphereLight(L.sky,L.ground,L.hemi);o.sun=new T.DirectionalLight(L.sun,L.sunI);o.sun.castShadow=World3D.pace.get('shadows');o.sun.shadow.mapSize.set(2048,2048);o.sun.shadow.bias=-.0004;o.sun.shadow.normalBias=.4;sc.add(o.hemi,o.sun,o.sun.target);
-  o.light=new T.Color(1,1,1);o.va=mkcv(1,1);o.vg=mkcv(1,1);o.U={veilA:{value:V.raw(o.va)},veilG:{value:V.raw(o.vg)},veilR:{value:new T.Vector4(0,0,1,1)},veilUp:{value:1}};return sc}
+  o.light=new T.Color(1,1,1);o.va=mkcv(1,1);o.vg=mkcv(1,1);o.U={veilA:{value:V.raw(o.va)},veilG:{value:V.raw(o.vg)},veilR:{value:new T.Vector4(0,0,1,1)},veilUp:{value:1},...lampU(o.light)};return sc}
 // (a veil's two sheets (Veil3D's way) over box (x, y, w, h) at r px a unit: draw() onto each, on black and on mid grey)
 function veilOver(o,x,y,w,h,r,draw){const W=Math.max(1,Math.ceil(w*r)),H=Math.max(1,Math.ceil(h*r)),was=ctx,U=o.U;
   for(const [cv,base,u] of [[o.va,'#000',U.veilA],[o.vg,'#808080',U.veilG]]){if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;u.value.dispose();u.value=o.V.raw(cv)}
@@ -148,11 +148,18 @@ class Town3D{
     for(const o of this.parts)this.scene.add(o)}
   // (its night as drawScene lays it over the town (sceneNight), on sheets the town's size, once on black and once on grey: its veil
   //  (Veil3D's way); made again as the dark deepens; the windows' glow with it)
-  veil(S){const dk=typeof darkness==='function'?darkness():0;if(Math.abs(dk-this.dk)<.004)return;this.dk=dk;const top=S.cvTop||0,w=S.W*TILE,h=S.H*TILE+top;
-    veilOver(this,0,-top,w,h,WORLD3D.townVeil,()=>sceneNight(S,dk,0,-top,w,h));for(const m of this.parts)if(m.userData.bld)glowAt(m,dk)}
+  //  (under the day's own light (WORLD3D.light.real: lit) nothing is laid over it: its dark is the sky's and its lights are lamps)
+  veil(S){const dk=typeof darkness==='function'?darkness():0,real=WORLD3D.light.real;if(Math.abs(dk-this.dk)<.004&&real===this.real)return;this.dk=dk;this.real=real;const top=S.cvTop||0,w=S.W*TILE,h=S.H*TILE+top;
+    veilOver(this,0,-top,w,h,WORLD3D.townVeil,()=>{if(!real)sceneNight(S,dk,0,-top,w,h)});for(const m of this.parts)if(m.userData.bld)glowAt(m,dk)}
+  /* (the town under the hour's light (view3d.js sky) and its lights (S.lights: its lamps, its doors', its towers') as lamps where
+     they stand, lamps.up over the ground under each, by the darkness; off, the day's fixed light and no lamp) */
+  lit(S,dep,o){const V=this.V,L=WORLD3D.light,Q=L.lamps,dk=typeof darkness==='function'?darkness():0;
+    if(!L.real){if(this.sun.userData.way){this.sun.userData.way=null;this.sun.intensity=L.sunI;this.sun.color.setHex(L.sun);this.hemi.intensity=L.hemi;this.hemi.color.setHex(L.sky);this.hemi.groundColor.setHex(L.ground);this.light.setRGB(1,1,1);V.setLamps(this.U,[])}return}
+    V.sky(this,Clock.frac,dk*L.night.town);const out=[];if(dk>0)for(const l of S.lights||[]){const d=dep(l.x,l.y+Q.up);out.push({x:l.x,y:d-l.y,z:d,r:l.r*Q.town,s:dk,c:l.col?lampCol(l.col):null})}
+    V.setLamps(this.U,out,o.fx,o.fz)}
   // (a frame of the town: where a point of the screen as drawScene draws it is in 3D, for what it draws over it (World3D lay))
   frame(S,cam,race,now){if(S!==this.S||sceneCv(S)!==this.cv)this.make(S);const V=this.V,Z=SCENE_ZOOM,vw=VW/Z,vh=VH/Z;V.fit();
-    const dep=(x,y)=>{let d=y;for(let k=0;k<4;k++)d=y+sceneLift(S,x,d);return d},o=V.aim(this.cam,cam.x+vw/2,cam.y+vh/2,dep,Z);V.sunAt(this.sun,o,Z);this.veil(S);
+    const dep=(x,y)=>{let d=y;for(let k=0;k<4;k++)d=y+sceneLift(S,x,d);return d},o=V.aim(this.cam,cam.x+vw/2,cam.y+vh/2,dep,Z);this.lit(S,dep,o);V.sunAt(this.sun,o,Z);this.veil(S);
     this.figures(S,race,now);V.r.render(this.scene,this.cam);ctx.clearRect(-2,-2,VW+4,VH+4);return(X,Y)=>o.P(X/Z+cam.x,Y/Z+cam.y)}
   // (each that stands drawn onto the tape about its foot, as high as drawScene draws it, and stood there)
   figures(S,race,now){const t=this.tape,was=ctx,K=WORLD3D.reach,T0=townBy(S.ref);DRESS.clim=dressClimAt(T0.x,T0.y);

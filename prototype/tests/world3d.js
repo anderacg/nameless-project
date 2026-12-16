@@ -257,7 +257,28 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
  {const P=t.WORLD3D.pace,run=ms=>{const pc=new t.Pace3D();for(let n=1000;n<1000+P.grace+P.hold*(P.steps.length+2)*ms/40;n+=ms)pc.tick(n);return pc},q=run(16),sl=run(100),g=new t.Pace3D();
   for(let n=1000;n<1000+P.grace;n+=100)g.tick(n);
   ok(q.lv===0&&g.lv===0&&sl.lv===P.steps.length,'quick frames none, slow ones every step ('+sl.lv+'), none in the grace');
-  ok(q.get('scale')===1&&q.get('shadows')===true&&sl.get('scale')===.5&&sl.get('shadows')===false&&sl.get('life')===120,'its settings at each: '+['life','scale','shadows'].map(k=>k+' '+sl.get(k)).join(', '))}
+  ok(q.get('scale')===1&&q.get('shadows')===true&&sl.get('scale')===.5&&sl.get('shadows')===false&&sl.get('life')===120&&q.get('lamps')===t.WORLD3D.light.lamps.n&&sl.get('lamps')<q.get('lamps'),'its settings at each: '+['life','scale','shadows','lamps'].map(k=>k+' '+sl.get(k)).join(', '))}
+ // the hour's light from its sources (the owner, 2026-12-16: "build the lighting and day and night using lightsources"; view3d.js
+ // skyAt): the sun from the east round by the south to the west, highest at noon, far px off, its light in after dawn and out before
+ // dusk, warm near the horizon; by night the moon the same way, by the darkness, under a dim sky
+ {const L=t.WORLD3D.light,NA=t.NIGHT_AT,at=u=>t.skyAt(u*NA,0),m=at(.1),n=at(.5),e=at(.9),d0=at(0),d1=at(.999),h=at(L.edge/2),nt=t.skyAt(NA+(1-NA)*.5,1),nd=t.skyAt(NA+(1-NA)*.5,.5),len=k=>Math.hypot(...k.way);
+  ok(m.day&&m.way[0]>0&&e.way[0]<0&&Math.abs(n.way[0])<1e-6&&n.way[2]>0&&m.way[2]>0&&e.way[2]>0,'the sun in the east in the morning (x '+m.way[0].toFixed(0)+'), in the south at noon, in the west at evening (x '+e.way[0].toFixed(0)+')');
+  ok(n.up>m.up&&n.up>e.up&&Math.abs(n.up-Math.sin(L.el[1]))<1e-9&&Math.abs(d0.up-Math.sin(L.el[0]))<1e-9&&[m,n,e,nt].every(k=>Math.abs(len(k)-L.far)<1e-6),'highest at noon ('+n.up.toFixed(2)+' up), never under '+Math.sin(L.el[0]).toFixed(2)+' (no shadow without end), '+L.far+' px off');
+  ok(d0.I===0&&d1.I<.01*L.sunI&&n.I===L.sunI&&m.I===L.sunI&&h.I>0&&h.I<L.sunI&&n.hemi===L.hemi,'its light in after dawn and out before dusk (none at the day\'s ends, '+h.I.toFixed(2)+' at half its edge, then '+L.sunI+')');
+  ok(n.col[2]===1&&m.col[2]<1&&m.col[0]===L.low&&m.col[1]===L.sun,'warm near the horizon ('+m.col[2].toFixed(2)+' of the day\'s colour in the morning), the day\'s own at noon');
+  ok(!nt.day&&nt.I===L.moonI&&nd.I===L.moonI*.5&&Math.abs(nt.hemi-L.hemi*L.night.k)<1e-9&&nt.col[0]===L.moon&&Math.abs(nt.up-Math.sin(L.el[1]))<1e-9,'by night the moon the same way, by the darkness ('+nd.I.toFixed(2)+' at half, '+nt.I+' at full), the sky '+L.night.k+' of the day\'s')}
+ // (with the real lights the night pass lays no dark over the 3D view's veil (render.js night); without, the light map as before)
+ {const M=t.NIGHT_SKY.map,on=M.on,dr=t.NightMap.draw,ck=t.G.clock,fl=t.FLAMES.on;let n=0;
+  try{M.on=true;t.FLAMES.on=true;t.G.clock=t.DAY*.75;t.NightMap.draw=()=>{n++};const run=real=>{n=0;t.WorldFrame.prototype.night.call({cam:{x:0,y:0},real});return n};
+   ok(t.darkness()===1&&run(true)===0&&run(false)===1,'the real lights on: no light map laid over the veil; off, the light map as before')}
+  finally{M.on=on;t.NightMap.draw=dr;t.G.clock=ck;t.FLAMES.on=fl}}
+ // (the frame's lights as lamps where they stand (world3d.js lamps): over the ground under each, as far-reaching as the light map
+ //  has it, a lit building's smaller; none by day)
+ {const Q=t.WORLD3D.light.lamps,M=t.NIGHT_SKY.map,LQ=t.LIGHTQ,keep=LQ.splice(0),got=[],me={V:{veilU:null,setLamps:(U,l)=>{got.length=0;for(const o of l)got.push(Object.assign({},o));return l.length}}},F={cam:{x:t.P.x-40,y:t.P.y-30}};
+  try{LQ.push({x:40,y:30,r:24,g:3,k:.5,p:.1,id:1},{x:60,y:30,r:20,k:.5,p:.1,w:1,id:2});const n=W.lamps.call(me,F,1),a=got[0],b=got[1],d=t.depAt(t.P.x,t.P.y+3),n0=W.lamps.call(me,F,0);
+   ok(n===2&&a.x===t.P.x&&a.z===d&&Math.abs(a.y-(d-t.P.y))<1e-9&&Math.abs(a.r-24*Q.reach)<1e-9&&a.s===Math.min(1,M.lift),'a fire a lamp where it stands: over its ground ('+a.y.toFixed(1)+' px up), reaching '+a.r.toFixed(0)+' px ('+Q.reach+' of its light\'s)');
+   ok(Math.abs(b.r-20*Q.reach*M.room.pool/M.pool)<1e-9&&Math.abs(b.y-(t.depAt(t.P.x+20,t.P.y+Q.up)-t.P.y))<1e-9&&n0===0,'a lit building\'s pool smaller ('+b.r.toFixed(0)+' px), '+Q.up+' px up where it does not say; none by day')}
+  finally{LQ.length=0;for(const q of keep)LQ.push(q)}}
  // A late library response respects the last setting. Turning back on reuses the loaded library.
  {const state=W.state,on=t.WORLD3D.on;
   try{
@@ -330,7 +351,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   ok(Math.abs(a-.4)<1e-6&&c.globalAlpha===1,'on the 2D map at his share ('+a.toFixed(2)+')')}
  // the pictures' material: a sheet's fade and the land's unknown read where each stands, the map's only (a town or a field has no fog)
  {const th=window.THREE;window.THREE={ShaderMaterial:function(o){Object.assign(this,o)},DoubleSide:2};
-  try{const V={r:{capabilities:{vertexTextures:true}},veilU:{known:{},knownR:{}},light:{}},sm=t.View3D.prototype.standMat,a=sm.call(V,null,V.veilU,V.light,true),b=sm.call(V,null,{veilA:{}},V.light);
+  try{const V={r:{capabilities:{vertexTextures:true}},veilU:{known:{},knownR:{}},light:{},lamp0:{}},sm=t.View3D.prototype.standMat,a=sm.call(V,null,V.veilU,V.light,true),b=sm.call(V,null,{veilA:{}},V.light);
    ok('FADE' in a.defines&&'KNOWN' in a.defines&&/attribute float fade/.test(a.vertexShader)&&/dith\(gl_FragCoord/.test(a.fragmentShader),'the map\'s sheets: fade and unknown, dithered');
    ok(!('FADE' in b.defines)&&!('KNOWN' in b.defines),'a picture in a town of its own: neither')}
   finally{if(th)window.THREE=th;else delete window.THREE}}
@@ -410,10 +431,26 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     ok(cg&&cp.length%9===0&&cu.length/2===cp.length/3&&x0>=xw-HK.step&&x1<=xw+cs&&up===HK.up&&lo===0&&H.S&&new FH({cs,C:TC,R:TR,lvl}).cliffs()===null,'its face in rock of its own: the grid\'s squares that drop there ('+(cp?cp.length/9:0)+' triangles, x '+x0+' to '+x1+': its edge, and round its ends), none on a field with no cliff');
     const rk=t.cliffRock('grass'),rg=rk.getContext('2d').getImageData(0,0,rk.width,rk.height).data;ok(rk.width===HK.rock[0]&&rk.height===HK.rock[1]&&rg[3]===255&&rg[0]>rg[(rk.height-1)*rk.width*4],'the rock a level a row of its picture, a bright rim over a dark foot');
     const th=window.THREE,sh=[];window.THREE=Object.assign({},th,{ShaderMaterial:function(o){Object.assign(this,o)}});
-    try{const V1={r:{capabilities:{vertexTextures:false}},veilU:{},light:{},flip:{value:1}},own={veilUp:{value:0}},a=t.View3D.prototype.standMat.call(V1,null,V1.veilU,V1.light),b=t.View3D.prototype.standMat.call(V1,null,own,V1.light),mm={};
+    try{const V1={r:{capabilities:{vertexTextures:false}},veilU:{},light:{},flip:{value:1},lamp0:{}},own={veilUp:{value:0}},a=t.View3D.prototype.standMat.call(V1,null,V1.veilU,V1.light),b=t.View3D.prototype.standMat.call(V1,null,own,V1.light),mm={};
       t.View3D.prototype.veiled.call(V1,mm,own);const S={uniforms:{},vertexShader:'#include <project_vertex>',fragmentShader:'#include <colorspace_fragment>'};mm.onBeforeCompile(S);
       ok(a.uniforms.veilUp.value===1&&b.uniforms.veilUp===own.veilUp&&/anchor\.z-veilUp\*anchor\.y/.test(a.vertexShader)&&S.uniforms.veilUp===own.veilUp&&/vw3\.z-veilUp\*vw3\.y/.test(S.vertexShader),'a veil read up its picture by a point\'s height (the map\'s: '+a.uniforms.veilUp.value+'), or at the ground under it where a scene says so')}
     finally{window.THREE=th}}
+   // the hour's light on a scene (View3D sky) and its lamps (setLamps: LAMP_GLSL on every material, the cards' by their feet)
+   {const L=K.light,Q=L.lamps,NA=t.NIGHT_AT,VV=Object.create(t.View3D.prototype),o={sun:new T3.DirectionalLight(),hemi:new T3.HemisphereLight(),light:new T3.Color()};
+    VV.sky(o,NA*.5,0);const noon=o.light.clone(),nI=o.sun.intensity;VV.sky(o,NA*.1,0);const morn=o.light.clone(),mw=o.sun.userData.way;VV.sky(o,NA+(1-NA)*.5,1);const dark=o.light;
+    ok(nI===L.sunI&&noon.r>.9&&noon.r<=L.top&&morn.r<noon.r&&mw[0]>0&&dark.r<.25&&dark.b>dark.r&&o.sun.intensity===L.moonI&&o.hemi.intensity<L.hemi*.2,'the hour\'s light on a picture standing: '+noon.r.toFixed(2)+' of its own at noon (at most '+L.top+'), '+morn.r.toFixed(2)+' in the morning, '+dark.r.toFixed(2)+' and blue under the moon');
+    const U=t.lampU(new T3.Color()),set=l=>VV.setLamps(U,l,0,0),one=set([{x:0,y:6,z:0,r:30,s:.6},{x:Q.merge/2,y:6,z:0,r:40,s:.6},{x:200,y:6,z:0,r:30,s:1}]),p0=U.lampP.value[0],c0=U.lampC.value[0];
+    ok(one===2&&U.lampN.value===2&&p0.w===40&&p0.x===Q.merge/4&&Math.abs(c0.x-Math.min(Q.most,1.2)*Q.gain*Q.col[0])<1e-6&&c0.x>c0.z,'lights within '+Q.merge+' px one lamp: between them, the farther reach, their strengths together (at most '+Q.most+'), warm');
+    const many=[];for(let i=0;i<Q.n*3;i++)many.push({x:i*100,y:6,z:0,r:30,s:1});const kept=set(many),far=Math.max(...U.lampP.value.slice(0,kept).map(p=>p.x)),lv=W.pace.lv;
+    ok(kept===Q.n&&far===(Q.n-1)*100,'more than '+Q.n+': the nearest the view\'s middle kept');
+    try{W.pace.lv=K.pace.steps.length;const slow=set(many);ok(slow===W.pace.get('lamps')&&slow<Q.n,'frames slow: '+slow+' lamps lit')}finally{W.pace.lv=lv}
+    ok(set([])===0&&U.lampN.value===0,'no light, no lamp');
+    VV.r={capabilities:{vertexTextures:false}};
+    const sh=m=>{const S={uniforms:{},vertexShader:'#include <project_vertex>',fragmentShader:'#include <opaque_fragment>\n#include <colorspace_fragment>'};VV.veiled(m,U).onBeforeCompile(S);return S},lam=new T3.MeshLambertMaterial(),bas=new T3.MeshBasicMaterial(),a=sh(lam),b=sh(bas),c=VV.standMat(null,U,o.light);
+    ok(a.uniforms.lampP===U.lampP&&a.uniforms.lampN===U.lampN&&/vLampW=/.test(a.vertexShader)&&/lampSum\(vLampW,inverseTransformDirection/.test(a.fragmentShader)&&a.fragmentShader.indexOf('lampSum(vLampW')<a.fragmentShader.indexOf('#include <opaque_fragment>'),'a model lit by the scene\'s lamps: by its distance and its face\'s turn');
+    ok(/outgoingLight\*amb\+/.test(b.fragmentShader)&&b.uniforms.amb===U.amb&&lam.customProgramCacheKey()!==bas.customProgramCacheKey(),'a flat sheet under the hour\'s light and the lamps');
+    ok(c.uniforms.lampN===U.lampN&&c.uniforms.light.value===o.light&&/vLamp=lampSum\(/.test(c.vertexShader.replace(/\s/g,''))&&/light\+vLamp/.test(c.fragmentShader),'a card lit by the lamp at its foot, and by the hour');
+    lam.dispose();bas.dispose();c.dispose()}
    {const y0=V.yaw;V.yaw=0;const n=V.aim(C,1000,800,(x,y)=>y,1,200,100),nm=n.P(1000,800),na=n.P(1010,800),nb=n.P(1000,810);V.yaw=y0;V.aim(C,1000,800,(x,y)=>y,1,200,100);
     ok(Math.hypot(na[0]-nm[0]-10,na[1]-nm[1])<1e-6&&Math.hypot(nb[0]-nm[0],nb[1]-nm[1]-10*Math.tan(V.pitch))<1e-6&&Math.abs(Math.tan(K.tilt[1])-1)<1e-9&&K.tilt[0]<K.start.pitch&&K.start.pitch<K.tilt[1],'tilted only, a px of ground a px across and '+Math.tan(V.pitch).toFixed(2)+' deep; at the highest tilt '+Math.tan(K.tilt[1]).toFixed(2)+', at the lowest '+Math.tan(K.tilt[0]).toFixed(2))}
    // (the ground turned a quarter: a px of it as wide as it was deep, as deep as it was wide; before, twice as wide and half as deep)
