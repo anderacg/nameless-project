@@ -546,6 +546,41 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     ok(!flames.visible&&mesh('smoke').visible&&!mesh('glass').visible,'a banked fire has smoke without flames or stale lanterns');
     fire.begin(4);fire.end();
     ok(view.scene.children.every(m=>!m.visible),'packing camp clears the final embers')}
+   {const view={scene:new T3.Scene(),tex:()=>new T3.Texture(),veiled:m=>m},trees=new t.Trees3D(view),plants=new t.Plants3D(view);
+    const wind=view.wind,W=t.Wind,K=t.WIND,hold=W.hold,on=K.on,prev={...W.now};
+    try{
+      K.on=true;W.hold={s:0,d:1};
+      ok(!wind.update(0,0,9).length(),'calm air leaves all 3D foliage still');
+      W.hold.s=(K.calm+K.tree.from)/2;
+      const air=wind.update(0,0,9);
+      ok(air.z>0&&air.w===0,'a light breeze stirs stems before branches');
+      W.hold={s:1,d:-1};wind.update(0,0,10);
+      ok(air.x===10&&air.y===-1&&air.z===1&&air.w===1,'a westward gale reaches full bend');
+      W.hold=null;wind.update(0,0,10,'rain');
+      ok(W.now.b===K.kinds.rain&&air.y===-1,'an outdoor battle follows its own rainfall');
+      K.on=false;wind.update(0,0,11);
+      ok(!air.length(),'switching wind off clears the last gust');
+      trees.add({sp:'oak',v:1},4,5,0,20);trees.end();
+      plants.place({kind:'flowers',plant:{v:0},x:8,y:9},0,2,false);plants.end();
+      const oak=trees.groups.get('oak').mesh,flowers=plants.groups.get('flowers').mesh;
+      const anchored=(m,channel)=>{
+        const a=m.geometry.attributes,f=a.flex;
+        return f.count===a.position.count&&f.array.some((v,i)=>i%2===channel&&v>0)&&
+          f.array.every((v,i)=>Number.isFinite(v)&&v>=0&&(!v||a.position.getY(i>>1)>0&&i%2===channel))
+      };
+      ok(anchored(oak,1)&&anchored(flowers,0),'flex is baked into the models and roots stay fixed');
+      const same=m=>{
+        const s={uniforms:{},vertexShader:'#include <begin_vertex>\n#include <project_vertex>',fragmentShader:''};
+        m.onBeforeCompile(s);
+        return s.uniforms.foliageWind===wind.air&&s.vertexShader.includes(t.Wind3D.bend)
+      };
+      ok([oak.material,flowers.material,oak.customDepthMaterial].every(same)&&flowers.customDepthMaterial===wind.depth,
+        'leaves and their shadow pass share one wind sample and bend');
+      const matrix=oak.instanceMatrix.version;
+      W.hold={s:1,d:1};K.on=true;wind.update(0,0,20);
+      ok(air.x===20&&oak.instanceMatrix.version===matrix&&!wind.still().length(),'wind advances without moving instances and stops indoors')
+    }finally{W.hold=hold;K.on=on;Object.assign(W.now,prev)}
+   }
    {const types=new Set(Object.values(t.WORLD_FLORA.trees).flatMap(m=>Object.values(m).flatMap(Object.keys)));
     const view={scene:new T3.Scene(),tex:()=>new T3.Texture(),veiled:m=>m},trees=new t.Trees3D(view);
     for(const sp of types)for(const snow of [false,true])trees.add({sp,snow,v:0},4,7,2,16);

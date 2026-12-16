@@ -1,6 +1,58 @@
 'use strict';
 
+// One weather reading per view. Bend in world space even on rotated, unevenly scaled instances.
+class Wind3D{
+  static of(view){return view.wind??=new Wind3D()}
+  constructor(){
+    this.air={value:new THREE.Vector4()};
+    this.depth=this.material(new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide}))
+  }
+  still(){return this.air.value.set(0,0,0,0)}
+  update(x,y,t=performance.now()/1000,weather){
+    const n=Wind.read(x,y,t,weather);
+    if(!WIND.on||!n.sway)return this.still();
+    const ease=from=>Math.max(0,n.s-from)/(1-from);
+    return this.air.value.set(t,n.d,ease(WIND.calm),ease(WIND.tree.from))
+  }
+  material(m){
+    const compile=m.onBeforeCompile,key=m.customProgramCacheKey();
+    m.customProgramCacheKey=()=>key+'-wind';
+    m.onBeforeCompile=(s,r)=>{
+      compile.call(m,s,r);
+      s.uniforms.foliageWind=this.air;
+      s.vertexShader='uniform vec4 foliageWind; attribute vec2 flex;\n'+
+        s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+Wind3D.bend)
+    };
+    return m
+  }
+  static bend=`
+    #ifdef USE_INSTANCING
+      float force=dot(flex,foliageWind.zw);
+      if(force>0.){
+        vec2 foot=instanceMatrix[3].xz;
+        float time=foliageWind.x, dir=foliageWind.y;
+        float phase=time*1.9-dir*foot.x*.10+foot.y*.06;
+        float gust=.5+.32*sin(phase)+.18*sin(phase*1.63+foot.y*.11);
+        float lean=dir*force*(.22+.78*gust*gust)*instanceMatrix[1].y;
+        vec3 dx=instanceMatrix[0].xyz,dz=instanceMatrix[2].xyz;
+        transformed.xz+=lean*vec2(dx.x/dot(dx,dx),dz.x/dot(dz,dz));
+      }
+    #endif
+  `
+}
+
 class LeafModel3D extends PropBatch3D{
+  // Per vertex, store the maximum travel for light stems or woody plants in model units.
+  geometry(){
+    const g=super.geometry(),n=g.attributes.position.count,flex=new Float32Array(2*n);
+    const [height,travel,stem]=this.bend;
+    for(let i=0;i<n;i++){
+      const y=Math.max(0,this.pos[3*i+1]/height);
+      flex[2*i+(stem?0:1)]=travel*y*(stem?1:y)
+    }
+    g.setAttribute('flex',new THREE.BufferAttribute(flex,2));
+    return g
+  }
   // Share vertices within a leaf cluster so its light turns smoothly over the crown.
   crown(x,y,z,r,h,seed,n,cone=false){
     const u0=(this.tile%4)*16;
@@ -36,6 +88,7 @@ class TreeModel3D extends LeafModel3D{
     const F=PX.flora,leaf=F.LEAVES[gold?'gold':sp==='bogtree'?'bog':sp]||F.LEAVES.oak;
     this.leaf=leaf.map(([r,g,b])=>r<<16|g<<8|b);
     this.snow=snow;
+    this.bend=[1,sp==='dead'?0:snow?.035:sp==='palm'?.078:.056,false];
     this.tile=sp==='apple'?14:13;
     this.bark=sp==='birch'||sp==='winterbirch'?7:sp==='dead'||sp==='bogtree'?6:5;
     if(sp==='dead'||sp==='winterbirch')this.bare();
@@ -132,7 +185,7 @@ class Trees3D{
       s.fragmentShader='varying float vCover;\n'+DITHER_GLSL+s.fragmentShader.replace('#include <clipping_planes_fragment>',
         '#include <clipping_planes_fragment>\nif(vCover<1. && vCover<=dith(gl_FragCoord.xy))discard;')
     };
-    return m
+    return Wind3D.of(V).material(m)
   }
   begin(){for(const group of this.groups.values())group.n=0}
   add(tree,x,y,up,height,cover=1){
@@ -157,6 +210,7 @@ class Trees3D{
         this.scene.remove(m);m.dispose();group.geo.dispose()
       }
       group.geo.setAttribute('cover',alpha);
+      next.customDepthMaterial=this.V.wind.depth;
       next.castShadow=next.receiveShadow=true;stopsAsTree(next);
       m=group.mesh=next;this.scene.add(m)
     }

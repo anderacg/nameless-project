@@ -245,6 +245,7 @@ class View3D{
     this.cv=document.createElement('canvas');this.cv.id='world3d';this.cv.setAttribute('aria-hidden','true');cv.parentNode.insertBefore(this.cv,cv);
     Object.assign(this.cv.style,{position:'absolute',pointerEvents:'none',zIndex:'0',imageRendering:'pixelated'});if(!cv.style.position)cv.style.position='relative';cv.style.zIndex='1';
     this.r=new T.WebGLRenderer({canvas:this.cv,antialias:false,alpha:false,powerPreference:'high-performance'});this.r.shadowMap.enabled=true;this.r.shadowMap.type=WORLD3D.shade.hard?T.BasicShadowMap:T.PCFShadowMap;this.r.setPixelRatio(1);
+    this.wind=new Wind3D();
     this.scene=new T.Scene();this.scene.background=new T.Color(View3D.dark());this.cam=new T.OrthographicCamera(-100,100,100,-100,1,6000);
     this.hemi=new T.HemisphereLight(L.sky,L.ground,L.hemi);this.sun=new T.DirectionalLight(L.sun,L.sunI);this.sun.castShadow=true;this.sun.shadow.mapSize.set(2048,2048);this.sun.shadow.bias=-.0004;this.sun.shadow.normalBias=.4;
     this.scene.add(this.hemi,this.sun,this.sun.target);this.yaw=WORLD3D.start.yaw;this.pitch=WORLD3D.start.pitch;this.light=new T.Color(1,1,1);this.shade=new T.Color(1,1,1);this.mats=[];
@@ -324,7 +325,7 @@ class View3D{
       'void main(){if(vAlong>vReach||texture2D(map,st).a<'+f((1+S.mark)/2)+'||vFade<1.&&vFade<=dith(gl_FragCoord.xy))discard;if(vBy>.5&&sunLit(vSun)<.5)discard;'+
       'gl_FragColor=vec4(mix(vec3(1.),vMul,clamp((texture2D(veilG,vVeil).g-texture2D(veilA,vVeil).g)*2.,0.,1.)),1.);}'})}
   // (the canvas laid where the map's is, at its pixels; the camera on the map's middle, a game px a px of the screen)
-  place(){this.fit();const mid=MapCam.mid,o=this.aim(this.cam,mid.x,mid.y,depAt,1);this.P=o.P;this.o=o;this.sunAt(this.sun,o,1)}
+  place(){this.fit();const mid=MapCam.mid;this.wind.update(mid.x,mid.y);const o=this.aim(this.cam,mid.x,mid.y,depAt,1);this.P=o.P;this.o=o;this.sunAt(this.sun,o,1)}
   fit(){const s=this.cv.style,c=cv.style,k=World3D.pace.get('scale'),w=Math.round(cv.width*k),h=Math.round(cv.height*k);if(this.cv.width!==w||this.cv.height!==h)this.r.setSize(w,h,false);
     if(s.width!==c.width||s.height!==c.height||s.transform!==c.transform){s.width=c.width;s.height=c.height;s.transform=c.transform;s.transformOrigin=c.transformOrigin}
     s.left=cv.offsetLeft+'px';s.top=cv.offsetTop+'px'}

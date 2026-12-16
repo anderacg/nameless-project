@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- the wind, as drawn (its numbers: data/weather.js WIND) ----------
-   Wind.read(x, y, now): the wind where you look, read once a frame (worldterrain.js terrainEnts): s its strength 0-1, d its way
+   Wind.read(x, y, now, weather): the wind where you look, read once a frame (terrainEnts or Wind3D): s its strength 0-1, d its way
    (-1 west, 1 east), kept in Wind.now for all that moves by it this frame: the grass and the crops (grassLean), what stands
    (shift: a tree's crown, a bush, the reeds), the leaves (Leaves), the streaks that show it (Gusts). grassLean's t: a moment other than the frame's (the crops' test). A pure reading of the clock, the place and the weather: the
    same moment gives the same wind (the tests hold the clock), nothing kept between frames but the leaves in the air.
@@ -14,14 +14,17 @@ function windR(){if(!WIND_Q)WIND_Q=((Date.now()%2147483647)^0x51ed27)>>>0||1;con
 class Wind{
   static now={s:0,d:1,t:0,b:0,g:0,sway:0,bias:0,tree:0,treeBias:0};static hold=null;static mix=null;
   // (the weather's base strength at (x, y): its fronts blended; and its way, by what falls there or the day's turn)
-  static base(x,y){const K=WIND.kinds,m=this.mix=Weather.sample(x,y,this.mix||new Float64Array(WEATHER_KINDS.length));let b=0,w=0,vx=0;
+  static base(x,y,weather){
+    const K=WIND.kinds;
+    if(weather)return {b:K[weather]??.25,vx:WEATHER.kinds[weather]?.art?.fall?.vx||0};
+    const m=this.mix=Weather.sample(x,y,this.mix||new Float64Array(WEATHER_KINDS.length));let b=0,w=0,vx=0;
     for(let i=0;i<m.length;i++){if(!m[i])continue;const k=WEATHER_KINDS[i];b+=m[i]*(K[k]??.25);w+=m[i];const f=WEATHER.kinds[k].art?.fall;if(f)vx+=m[i]*f.vx}
     return{b:w?b/w:K.clear,vx}}
   static way(x,y,vx){if(Math.abs(vx)>4)return vx<0?-1:1;const C=WEATHER.cell*TILE;return hs(Math.floor(Clock.day/WIND.turn),Math.floor(x/C)+31*Math.floor(y/C),917)<.5?-1:1}
   // (its gusts at (x, y) at time t s, for weather of base strength b: between its lull and 1)
   static gust(x,y,t,b){const G=WIND.gust,L=G.lull[0]+(G.lull[1]-G.lull[0])*b,u=.5+.5*Math.sin(t*6.283/G.slow+x/G.far),v=.5+.5*Math.sin(t*6.283/G.quick+1.7+y/G.far);return L+(1-L)*(.6*u+.4*v)}
-  static read(x,y,now=performance.now()/1000){const N=this.now,H=this.hold;N.t=now;
-    N.g=0;if(!WIND.on){N.s=1;N.d=1}else if(H){N.s=H.s;N.d=H.d}else{const B=this.base(x,y);N.b=B.b;N.g=this.gust(x,y,now,B.b);N.s=clamp(B.b*N.g,0,1)*(reducedMotion()?.5:1);N.d=this.way(x,y,B.vx)}
+  static read(x,y,now=performance.now()/1000,weather){const N=this.now,H=this.hold;N.t=now;
+    N.g=0;if(!WIND.on){N.s=1;N.d=1}else if(H){N.s=H.s;N.d=H.d}else{const B=this.base(x,y,weather);N.b=B.b;N.g=this.gust(x,y,now,B.b);N.s=clamp(B.b*N.g,0,1)*(reducedMotion()?.5:1);N.d=this.way(x,y,B.vx)}
     // (b, g: the weather's base and the gust where you look (0: held, or off), so a leaf reads the gust where it is: Leaves.at)
   // (what each mover reads of it: the grass's sway and lean; a tree's)
     const s=N.s,G=WIND.grass,T=WIND.tree,u=s<WIND.calm?-1:(s-WIND.calm)/(1-WIND.calm),v=s<T.from?-1:(s-T.from)/(1-T.from);

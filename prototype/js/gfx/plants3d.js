@@ -2,9 +2,11 @@
 
 // Local units are fine map pixels. Bushes use the trees' mottled leaf texture.
 class PlantModel3D extends LeafModel3D{
+  static flex={flowers:[4,1.24,true],fern:[6,1.12,true],agave:[7,.24,false],spike:[16,.76,false],snow:[8,.54,false]};
   constructor(kind,far){
     super();
     this.far=far;
+    this.bend=PlantModel3D.flex[kind]||[8,1.08,false];
     if(kind==='flowers')this.flowers();
     else if(kind==='fern')this.fern();
     else if(kind==='agave'||kind==='spike')this.agave(kind==='spike');
@@ -98,6 +100,8 @@ class Plants3D extends PropInstances3D{
   constructor(V,scene,U){
     super(V,scene,U);
     this.solid.map=V.tex(PropArt3D.sheet());
+    this.wind=Wind3D.of(V);
+    this.wind.material(this.solid);
     this.tint=new THREE.Color()
   }
   build(key){
@@ -119,7 +123,10 @@ class Plants3D extends PropInstances3D{
   }
   end(){
     super.end();
-    for(const [key,g] of this.groups)g.mesh.castShadow=!key.includes(':')&&key!=='flowers'&&key!=='fern'
+    for(const [key,g] of this.groups){
+      g.mesh.customDepthMaterial=this.wind.depth;
+      g.mesh.castShadow=!key.includes(':')&&key!=='flowers'&&key!=='fern'
+    }
   }
   static tints={oak:[1,1,1],birch:[1.68,1.36,1.28],dry:[2.25,1.04,1.84],dark:[.61,.72,1.02]};
   static petals=[0xffd94a,0xfff9ed,0x869fff,0xffa2bd,0xc79dec]
