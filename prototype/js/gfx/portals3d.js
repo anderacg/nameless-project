@@ -68,6 +68,7 @@ class Portal3D{
     const d=R.detail;
     if(!d)return faces;
     const p=new Portal3D();
+    if(d.slit)return p.slit(faces,d.slit);
     if(d.gate){
       const body=faces.find(f=>f.part==='g'&&f.cls==='wall');
       if(!body||!d.arch)return faces;
@@ -93,6 +94,28 @@ class Portal3D{
     };
     const origin=vertical?[O[0],O[1],0]:O;
     this.out.push({P,O:origin,eu,ev,tn,n:tn,su:1,cls:'wall',mat,sd:7,fw:extent(eu),fh:extent(ev),portal:true})
+  }
+  // Cut only the exposed course. The four strips keep its original masonry coordinates.
+  slit(faces,top){
+    const bottom=top-5;
+    const f=faces.find(f=>f.name==='rw.S'&&f.P[0][2]<=bottom&&f.P[2][2]>=top);
+    if(!f)return faces;
+    const [[left,y,base],,[right,,cap]]=f.P,mid=TILE/2;
+    const half=1.15,a=mid-half,b=mid+half;
+    const strip=(l,r,z,h)=>{
+      if(h>z&&r>l)this.out.push({...f,source:f,P:[[l,y,z],[r,y,z],[r,y,h],[l,y,h]]})
+    };
+    strip(left,a,base,cap);strip(b,right,base,cap);
+    strip(a,b,base,bottom);strip(a,b,top,cap);
+    this.point=(x,d,z)=>[x,y-d,z];
+    const rim=(w,d,l,h)=>[[mid-w,d,l],[mid+w,d,l],[mid+w,d,h],[mid-w,d,h]];
+    const outer=rim(half,0,bottom,top),inner=rim(.62,.65,bottom+.38,top-.38);
+    for(let i=0;i<4;i++){
+      const j=(i+1)%4;
+      this.face([outer[i],outer[j],inner[j],inner[i]],i===0?'base':'soffit')
+    }
+    this.face(inner,'shade');
+    return faces.filter(q=>q!==f).concat(this.out)
   }
   // Extrude a wall profile along the road or out from the tower.
   solid(profile,a,b,mat,edge=mat){

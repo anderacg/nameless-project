@@ -229,6 +229,7 @@ The owner: "Now can you implement shadow with optimizations?" Before, the sun's 
 
 ### Gatehouses, towers and scenery (2026-12-14)
 
+- `Portal3D.slit` cuts the wall face around each arrow slit and adds a stone reveal and a dark inset. The map and town share this mesh. The 2D view paints the same shadow and sill.
 - `Portal3D` replaces the solid gatehouse body in the map and town meshes. Openings follow the road axis and the map lane centres. The existing shut and breach flags set the portcullis or plank gate. A breach removes the barrier.
 - Tower sills use the height of the adjoining walk. The 3D view adds frames to rear faces and diagonal joins. Ground doors use the existing reachable entrances. Movement, garrison routes and siege rules are unchanged.
 - `Trees3D` draws the trees on explored land, in orchards, in town and on a battle field. Each species and leaf palette shares one instanced mesh per batch. Each cluster of leaves has two staggered rings of shared vertices for smooth light over the pixel texture. A tree stays within 160 triangles. The painter supplies the species, size and snow. A hash of the foot and variant fixes the height, spread, turn and tint. Fog is sampled at the trunk. The map reuses its instance buffers until the view box, discovery or the loaded chunks change. Older chunks without tree data keep their painted trees until repainted.

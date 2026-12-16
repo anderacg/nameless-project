@@ -611,6 +611,28 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     grown.dispose();m.material.dispose();sheet.tex.dispose()}
    // A ray down each road has to clear both mouths. A shut gate or a masonry pier must stop it.
    {const view={tex:()=>null,veiled:m=>m},walls=new t.Walls3D(view),row=t.DEFENCES.gate.gatehouse,wall=t.DEFENCES.wall.stone;
+    {const on=t.WORLD3D.on,n=9,ring=new Uint8Array(n*n);ring.fill(1,0,n);
+     try{
+       t.WORLD3D.on=true;
+       for(const kind of ['stone','mantle','great']){
+         const row=t.Defences.styled('vale','wall',kind);
+         const lay={S:n,ring,towers:[],gates:[],inside:(x,y)=>y<0,def:{at:()=>null,wallRow:()=>row}};
+         const art=new t.DefenceArt({W:n,clim:'grass',cul:'vale',lay,flat:true,seed:1},null,'slits');
+         const parts=art.pieces.filter(p=>p.mod?.R),open=parts.filter(p=>p.mod.R.detail?.slit);
+         const inset=p=>{
+           const R=p.mod.R,top=R.detail.slit,M=walls.mod(R),mesh=new T3.Mesh(M.geo,M.mat);
+           const depth=x=>new T3.Raycaster(new T3.Vector3(x,(top-2.5)/2,12),new T3.Vector3(0,0,-1)).intersectObject(mesh)[0]?.distance;
+           const gap=depth(4)-depth(2);
+           return gap>.2&&gap<.5
+         };
+         ok(open.length&&open.length<parts.length&&open.every(inset)&&(!row.gallery||open.some(p=>p.mod.R.detail.slit===row.gallery[0])),
+           kind+' wall slits are recessed with solid masonry beside them')
+       }
+     }finally{t.WORLD3D.on=on}
+     const cv=t.mkcv(8,8),g=cv.getContext('2d');
+     t.DefenceArt.slit(g,3,1);
+     const [r,gc,b,a]=g.getImageData(3,3,1,1).data;
+     ok(a===255&&Math.max(r,gc,b)<50,'the 2D wall slit has a dark centre')}
     const ray=(side,shut,broken,gate=row)=>{
       const across=side==='W',d=t.Portal3D.gate({side,w:4,h:4},{row:gate,wall},0,32,broken,shut);
       const R=t.DefenceArt.raw(128,'grass','stone','stone',box=>box('g',-3,67,-3,34,0,d.height));

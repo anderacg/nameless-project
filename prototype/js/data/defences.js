@@ -22,7 +22,7 @@
      walk's and its crown's material (none: its culture's stone, PX.MODEL_LOOK fort); kerb: a low one along its walk's inner
      edge, this high (px; the owner, 2026-12-06: a wall seen from its side read as a plain strip); rail: that kerb's own
      merlons, as crown's (the owner's board of a wall-walk, 2026-12-06: an inner rail, lower than the outer parapet; none: a
-     plain kerb); slit: a lit arrow slit in its face toward the country every so many half tiles; watch: sentries walk it;
+     plain kerb); slit: an arrow slit in its face toward the country every so many half tiles; watch: sentries walk it;
      batter: its foot sloped out toward the country [high, out] (px; doc/CASTLE_PARTS_DESIGN.md §3.2, the references' plinth: its
      lowest high px stand out px, its face above set back by them), its towers' too; mach: machicolations on its towers whose
      row says 'wall' [high, out] (a great wall's corner and great towers); gallery: a passage in its thickness, a row of loops
