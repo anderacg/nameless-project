@@ -1,6 +1,6 @@
 'use strict';
 /* Read-only feedback for an explicit enemy order. Combat still owns range, movement and attack timing. */
-const BATTLE_TARGET={every:100,ready:'#a9d58c',wait:'#e6c57d',blocked:'#ed9c81'};
+const BATTLE_TARGET={every:100,over:8,ready:'#a9d58c',wait:'#e6c57d',blocked:'#ed9c81'};// (over: a fight on the map's diamond that far over the head, its px)
 class BattleTargetFeedback{
   constructor(){this.battle=null;this.at=0;this.selection='';this.mark=null;this.value=null;this.el=null}
   active(){return B&&G.mode==='battle'&&!G.modal&&!B.over&&!B.deploy&&!B.muster?.active}
@@ -52,16 +52,26 @@ class BattleTargetFeedback{
   }
   owns(target){return !!target&&this.view()?.target===target}
   forGroup(group){const v=this.view();return !!v&&this.ordered(group,v.target)}
+  // (a fight on the map (the owner, 2026-12-16: "Change other unit selection as well such as attack etc."): the dashes and the ring in
+  //  its men's px (vfx.js worldEffectScale), and the ring here, on the ground under the men (in the 3D view on the marks' sheet,
+  //  terrain3d.js Marks3D): it was the screen's size whatever the men's, drawn over them. Its diamond stays the screen's, drawTarget)
   drawGround(){
-    const v=this.view();if(!v)return;const u=v.unit,t=v.target,col=BATTLE_TARGET[v.kind];ctx.save();ctx.strokeStyle=col;ctx.globalAlpha=.38;ctx.lineWidth=1;ctx.setLineDash([3,4]);
+    const v=this.view();if(!v)return;const u=v.unit,t=v.target,col=BATTLE_TARGET[v.kind],k=worldEffectScale();ctx.save();ctx.strokeStyle=col;ctx.globalAlpha=.38;ctx.lineWidth=k;ctx.setLineDash([3*k,4*k]);
     if(!v.ranged){ctx.beginPath();ctx.arc(u.x,u.y-fieldLift(u.x,u.y),v.range,0,Math.PI*2);ctx.stroke()}
     ctx.beginPath();ctx.moveTo(u.x,u.y-fieldLift(u.x,u.y));ctx.lineTo(t.x,t.y-fieldLift(t.x,t.y));ctx.stroke();ctx.restore();
+    if(B.world)this.ring(v,t.x,t.y-fieldLift(t.x,t.y),k);
   }
+  // (the target's ring and the marks at its sides, k a px of it)
+  ring(v,x,y,k){
+    const r=((v.target.s.big?11:8)+(reducedMotion()?0:Math.sin(performance.now()/260)*.6))*k;ctx.save();ctx.strokeStyle=BATTLE_TARGET[v.kind];ctx.lineWidth=1.5*k;ctx.beginPath();ctx.ellipse(x,y,r,r*.45,0,0,Math.PI*2);ctx.stroke();
+    for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(x+side*(r+4*k),y-5*k);ctx.lineTo(x+side*(r+k),y);ctx.lineTo(x+side*(r+4*k),y+5*k);ctx.stroke()}ctx.restore();
+  }
+  // (the diamond over the target, the screen's size: on a field over the ring's centre as it was; in a fight on the map over the
+  //  head (it sat at the knees of men three times the size), stood that high over the foot in the 3D view, sprites3d.js layUp)
   drawTarget(){
-    const v=this.view();if(!v)return;const t=v.target,p=fromField({x:t.x,y:t.y-fieldLift(t.x,t.y)}),x=p.x,y=p.y,k=unitIconScale()/UICON.k,r=((t.s.big?11:8)+(reducedMotion()?0:Math.sin(performance.now()/260)*.6))*k;
-    ctx.save();ctx.strokeStyle=BATTLE_TARGET[v.kind];ctx.lineWidth=1.5*k;ctx.beginPath();ctx.ellipse(x,y,r,r*.45,0,0,Math.PI*2);ctx.stroke();
-    for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(x+side*(r+4*k),y-5*k);ctx.lineTo(x+side*(r+k),y);ctx.lineTo(x+side*(r+4*k),y+5*k);ctx.stroke()}
-    ctx.fillStyle=BATTLE_TARGET[v.kind];ctx.beginPath();ctx.moveTo(x,y-19*k);ctx.lineTo(x+2.5*k,y-16*k);ctx.lineTo(x,y-13*k);ctx.lineTo(x-2.5*k,y-16*k);ctx.closePath();ctx.fill();ctx.restore();
+    const v=this.view();if(!v)return;const t=v.target,fy=t.y-fieldLift(t.x,t.y),p=fromField({x:t.x,y:fy}),x=p.x,k=unitIconScale()/UICON.k;if(!B.world)this.ring(v,x,p.y,k);
+    const y=B.world?fromField({x:t.x,y:fy-(IndividualHealth.top(actorSprite(t,0,true))+(t.z||0))*fightSpace()}).y-BATTLE_TARGET.over*k:p.y-16*k;
+    layUp(p.y-y,()=>{ctx.save();ctx.fillStyle=BATTLE_TARGET[v.kind];ctx.beginPath();ctx.moveTo(x,y-3*k);ctx.lineTo(x+2.5*k,y);ctx.lineTo(x,y+3*k);ctx.lineTo(x-2.5*k,y);ctx.closePath();ctx.fill();ctx.restore()},x,y);
   }
 }
 const battleTargetFeedback=new BattleTargetFeedback();

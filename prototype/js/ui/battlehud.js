@@ -416,12 +416,14 @@ function drawSelection(only){
   //  stands up on, a wall's walk or a tower's top (u.lifted, render.js drawUnitAt): his ring lay at the wall's foot under him.
   //  In the 3D view each stood that height over his foot (layUp); only: 'flat' those on the ground (the 3D field's flat sheet,
   //  world3d.js Field3D), 'up' those up on a wall (drawBattle, over it); else all)
-  const fy=u=>Math.round(u.y-fieldLift(u.x,u.y)-(u.lifted?Math.round(u.z||0)*(B.world?WORLD_BATTLE.sprite:1):0)),up=u=>!!(u.lifted&&u.z),
+  //  a fight on the map: in its men's px (vfx.js worldEffectScale), as on a field of its own (the owner, 2026-12-16: "Change other
+  //  unit selection as well such as attack etc.": they were a third of the men's scale there)
+  const ws=worldEffectScale(),fy=u=>Math.round(u.y-fieldLift(u.x,u.y)-(u.lifted?Math.round(u.z||0)*ws:0)),up=u=>!!(u.lifted&&u.z),
     at=(u,fn)=>{if(only==='flat'?up(u):only==='up'&&!up(u))return;layUp(Math.round(u.y-fieldLift(u.x,u.y))-fy(u),fn)},
-    ring=(u,col,a,w)=>at(u,()=>{const k=u.s.big?2:1;ctx.globalAlpha=a;ctx.strokeStyle=col;ctx.lineWidth=w||1;ctx.beginPath();ctx.ellipse(Math.round(u.x)+.5,fy(u)+.5,7*k,3.5*k,0,0,7);ctx.stroke();ctx.globalAlpha=1});
+    ring=(u,col,a,w)=>at(u,()=>{const k=(u.s.big?2:1)*ws;ctx.globalAlpha=a;ctx.strokeStyle=col;ctx.lineWidth=(w||1)*ws;ctx.beginPath();ctx.ellipse(Math.round(u.x)+.5,fy(u)+.5,7*k,3.5*k,0,0,7);ctx.stroke();ctx.globalAlpha=1});
   // (All selected: every soldier of yours, a lighter ring, so the field does not turn gold)
   const sel=selGroups(),all=B.sel==='all';
-  for(const g of sel)for(const u of grpUnits(g)){at(u,()=>{const k=u.s.big?2:1;ctx.fillStyle='rgba(255,210,90,.35)';ctx.beginPath();ctx.ellipse(Math.round(u.x),fy(u),7*k,3.5*k,0,0,7);ctx.fill()});ring(u,'#ffe08a',1,2)}
+  for(const g of sel)for(const u of grpUnits(g)){at(u,()=>{const k=(u.s.big?2:1)*ws;ctx.fillStyle='rgba(255,210,90,.35)';ctx.beginPath();ctx.ellipse(Math.round(u.x),fy(u),7*k,3.5*k,0,0,7);ctx.fill()});ring(u,'#ffe08a',1,2)}
   const h=B.hov;if(!h)return;const mine=rtsUnitAt(h.x,h.y,0),foe=!mine&&rtsUnitAt(h.x,h.y,1);
   if(mine&&mine.grp&&(all||!sel.includes(mine.grp)))for(const u of grpUnits(mine.grp))ring(u,sideKey(u)==='ally'?SIDE.ally.ui:'#ffffff',.7,1.5);// (your allies': their colour)
   if(foe){const g=foe.grp;for(const u of g?grpUnits(g):[foe])if(seenBy(0,u)&&!battleTargetFeedback.owns(u))ring(u,'#ff6a5a',.9,1.5)}// (none under those you cannot see: terrain.js)
@@ -501,21 +503,21 @@ function drawFireRange(){
   for(const g of sel){const m=shooters(g),c={x:m.reduce((a,u)=>a+u.x,0)/m.length,y:m.reduce((a,u)=>a+u.y,0)/m.length},rn=m.filter(u=>Math.hypot(foe.x-u.x,foe.y-u.y)<=u.s.range),n=rn.filter(u=>inArc(u,foe)).length,turn=rn.length-n;
     // (in range but outside their arc: they must turn first)
     const col=n===m.length?'143,224,138':n||turn?'232,185,74':FIRE.red,flat=m.some(u=>u.s.flat||u.s.magic),tr=flat?treesOn(c,foe):0;
-    ctx.save();ctx.strokeStyle='rgba('+col+',.9)';ctx.lineWidth=1;ctx.setLineDash(n&&!tr?[]:[3,3]);ctx.beginPath();ctx.moveTo(c.x,c.y-4);ctx.lineTo(foe.x,foe.y-6);ctx.stroke();ctx.restore();
+    const ws=worldEffectScale();ctx.save();ctx.strokeStyle='rgba('+col+',.9)';ctx.lineWidth=ws;ctx.setLineDash(n&&!tr?[]:[3*ws,3*ws]);ctx.beginPath();ctx.moveTo(c.x,c.y-4*ws);ctx.lineTo(foe.x,foe.y-6*ws);ctx.stroke();ctx.restore();
   }
 }
 // lines from each selected group to where it is going: a move (gold, with its men's places there, faint), the next waypoints,
 // an attack (red, to the one it is set on, or to those it charges), withdrawing (blue, straight back to your edge, or its exit: morale.js)
 function drawOrderLines(){
   if(B.deploy)return;// (every selected group, All included)
-  const line=(a,b,col,dash)=>{ctx.save();ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash(dash||[4,3]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.restore();
-    const an=Math.atan2(b.y-a.y,b.x-a.x);ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-Math.cos(an-.5)*5,b.y-Math.sin(an-.5)*5);ctx.lineTo(b.x-Math.cos(an+.5)*5,b.y-Math.sin(an+.5)*5);ctx.fill()};
+  const ws=worldEffectScale(),line=(a,b,col,dash)=>{ctx.save();ctx.strokeStyle=col;ctx.lineWidth=ws;ctx.setLineDash(dash||[4*ws,3*ws]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.restore();
+    const an=Math.atan2(b.y-a.y,b.x-a.x),h=5*ws;ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-Math.cos(an-.5)*h,b.y-Math.sin(an-.5)*h);ctx.lineTo(b.x-Math.cos(an+.5)*h,b.y-Math.sin(an+.5)*h);ctx.fill()};
   for(const g of selGroups()){const m=grpUnits(g).filter(u=>!u.rout);if(!m.length)continue;const gr=B.groups[g],c={x:m.reduce((a,u)=>a+u.x,0)/m.length,y:m.reduce((a,u)=>a+u.y,0)/m.length};
     // (an attack on those gone from sight: to where they were last seen, terrain.js sightGoal)
-    const target=sightGoal(gr,0)||gr.targetPoint();if(target){line(c,target,'rgba(255,106,90,.9)',[]);if(!battleTargetFeedback.forGroup(gr)){ctx.strokeStyle='#ff6a5a';ctx.beginPath();ctx.ellipse(target.x,target.y,8,4,0,0,7);ctx.stroke()}continue}
-    if(gr.order==='charge'){const ts=[...new Set(m.map(u=>u.tgt).filter(t=>t&&t.hp>0))];if(ts.length){const t={x:ts.reduce((a,u)=>a+u.x,0)/ts.length,y:ts.reduce((a,u)=>a+u.y,0)/ts.length};if(Math.hypot(t.x-c.x,t.y-c.y)>12)line(c,t,'rgba(255,106,90,.7)')}continue}
+    const target=sightGoal(gr,0)||gr.targetPoint();if(target){line(c,target,'rgba(255,106,90,.9)',[]);if(!battleTargetFeedback.forGroup(gr)){ctx.strokeStyle='#ff6a5a';ctx.lineWidth=ws;ctx.beginPath();ctx.ellipse(target.x,target.y,8*ws,4*ws,0,0,7);ctx.stroke()}continue}
+    if(gr.order==='charge'){const ts=[...new Set(m.map(u=>u.tgt).filter(t=>t&&t.hp>0))];if(ts.length){const t={x:ts.reduce((a,u)=>a+u.x,0)/ts.length,y:ts.reduce((a,u)=>a+u.y,0)/ts.length};if(Math.hypot(t.x-c.x,t.y-c.y)>12*ws)line(c,t,'rgba(255,106,90,.7)')}continue}
     if(gr.order==='withdraw'&&B.exit){line(c,exitFor({x:c.x,y:c.y,team:gr.team,grp:g}),'rgba(111,168,224,.9)');continue}
     const a={x:gr.ax,y:gr.ay};
-    if(Math.hypot(a.x-c.x,a.y-c.y)>14){line(c,a,'rgba(255,210,90,.85)');ctx.fillStyle='rgba(255,210,90,.35)';const s=B.world?4*WORLD_BATTLE.sprite:2;for(const u of m)ctx.fillRect(Math.round(a.x+(u.sx||0))-s/2,Math.round(a.y+(u.sy||0))-s/2,s,s)}
+    if(Math.hypot(a.x-c.x,a.y-c.y)>14*ws){line(c,a,'rgba(255,210,90,.85)');ctx.fillStyle='rgba(255,210,90,.35)';const s=B.world?4*WORLD_BATTLE.sprite:2;for(const u of m)ctx.fillRect(Math.round(a.x+(u.sx||0))-s/2,Math.round(a.y+(u.sy||0))-s/2,s,s)}
     let p=a;for(const w of gr.queue||[]){line(p,w,'rgba(255,210,90,.55)');p=w}}
 }

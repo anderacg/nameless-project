@@ -12,18 +12,23 @@ Kit.suite(({ok,info})=>{
   t.RENDER.cap=3;
   for(const density of [1,2,3])for(const zoom of ['auto','close']){
    Object.defineProperty(window,'devicePixelRatio',{value:density,configurable:true});z.map=true;z.z=0;t.fitScreen();if(zoom==='close'){z.z=z.hi;t.fitScreen()}b.world.syncCamera();F.at=0;t.frame();
-   const g=t.ctx,ellipse=g.ellipse,fill=g.fill,begin=g.beginPath,move=g.moveTo,line=g.lineTo;let shape=null,diamond=null,points=[];
-   g.ellipse=function(...a){const m=this.getTransform(),css=Math.hypot(m.a,m.b)*t.cv.clientWidth/t.cv.width;shape={radius:a[2]*css,stroke:this.lineWidth*css,x:a[0],y:a[1]};return ellipse.apply(this,a)};
+   const g=t.ctx,ellipse=g.ellipse,fill=g.fill,begin=g.beginPath,move=g.moveTo,line=g.lineTo;let shape=null,over=null,diamond=null,points=[];
+   g.ellipse=function(...a){const m=this.getTransform(),css=Math.hypot(m.a,m.b)*t.cv.clientWidth/t.cv.width;shape={radius:a[2]*css,stroke:this.lineWidth*css,x:a[0],y:a[1],r:a[2],w:this.lineWidth};return ellipse.apply(this,a)};
    g.beginPath=function(...args){points=[];return begin.apply(this,args)};
    g.moveTo=function(x,y){points.push(y);return move.call(this,x,y)};g.lineTo=function(x,y){points.push(y);return line.call(this,x,y)};
    g.fill=function(...args){const m=this.getTransform(),css=Math.hypot(m.a,m.b)*t.cv.clientWidth/t.cv.width;diamond=(Math.max(...points)-Math.min(...points))*css;return fill.apply(this,args)};
-   try{g.save();g.scale(t.CVS,t.CVS);F.drawTarget();g.restore()}finally{g.ellipse=ellipse;g.fill=fill;g.beginPath=begin;g.moveTo=move;g.lineTo=line}
+   try{g.save();g.scale(t.CVS,t.CVS);F.drawTarget();g.restore();over=shape;shape=null;F.drawGround()}finally{g.ellipse=ellipse;g.fill=fill;g.beginPath=begin;g.moveTo=move;g.lineTo=line}
    info(JSON.stringify({density,zoom,vs:t.VS,...shape}));
-   ok(shape&&shape.radius>=3&&shape.radius<=16,'target ring stays near the unit at DPR '+density+', '+zoom+' zoom');
-   ok(shape&&shape.stroke>0&&shape.stroke<=3,'target outline stays thin at DPR '+density+', '+zoom+' zoom');
+   // (the owner, 2026-12-16: "Change other unit selection as well such as attack etc.": the ring on the ground under the men, in their
+   //  px (battletarget.js drawGround), not the screen's size over them; the diamond over the head stays the screen's)
+   const S=t.WORLD_BATTLE.sprite,fy=target.y-t.fieldLift(target.x,target.y);
+   ok(!over&&shape&&Math.abs(shape.r-8*S)<=.6*S+1e-6,'target ring on the ground in the men\'s px ('+(shape&&shape.r.toFixed(1))+' of the field\'s), none drawn over them, at DPR '+density+', '+zoom+' zoom');
+   ok(shape&&Math.abs(shape.w-1.5*S)<1e-6,'target outline a px and a half of theirs at DPR '+density+', '+zoom+' zoom');
    ok(diamond>0&&diamond<=10,'target diamond stays compact at DPR '+density+', '+zoom+' zoom');
-   const at=t.fromField({x:target.x,y:target.y-t.fieldLift(target.x,target.y)});ok(shape&&Math.abs(shape.x-at.x)<1e-8&&Math.abs(shape.y-at.y)<1e-8,'marker still follows the individual at DPR '+density+', '+zoom+' zoom');
+   ok(shape&&Math.abs(shape.x-target.x)<1e-8&&Math.abs(shape.y-fy)<1e-8,'marker still follows the individual at DPR '+density+', '+zoom+' zoom');
   }
+  {const g=t.ctx,ellipse=g.ellipse,rs=[];g.ellipse=function(...a){rs.push(a[2]);return ellipse.apply(this,a)};try{t.drawSelection()}finally{g.ellipse=ellipse}
+   ok(rs.length>=2&&rs.every(r=>r===7*t.WORLD_BATTLE.sprite),'the selection\'s rings in the men\'s px too ('+rs.join(',')+')')}
   ok(before===orders(),'display density and marker drawing do not alter combat or the battle boundary');
  }finally{if(old.dpr)Object.defineProperty(window,'devicePixelRatio',old.dpr);else delete window.devicePixelRatio;t.RENDER.cap=old.cap;z.z=old.z;t.fitScreen()}
  ok(!ERR.length,'world battle marker has no rendering errors');
