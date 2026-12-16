@@ -73,6 +73,9 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
  // the walked town: where each stands, as drawScene draws it (Town3D foot)
  {const T3=t.Town3D.prototype,S={lay:null},bld={bld:{px:10,pic:{width:20}},y:40},prop={prop:true,px:4,img:{width:6},y:9},man={x:7,y:8,z:3};
   const f1=T3.foot(S,bld),f2=T3.foot(S,prop),f3=T3.foot(S,man);ok(f1.x===20&&f1.y===40&&f1.L===0&&f2.x===7&&f2.y===9&&f3.x===7&&f3.L===3,'the town\'s buildings, props and folk stood at their feet, up by their height ('+[f1.x,f2.x,f3.L]+')')}
+  // (a sentry at the middle of his wall's walk, on its deck: the owner, 2026-12-16, "Ensure that the sprite is not look like floating")
+  {const W=6,TL=t.TILE,bk=t.SETTLE_ART.back,fore=new Uint8Array(W*W),host=new Int32Array(W*W).fill(-1);fore[1*W+3]=1;host[1*W+3]=2*W+3;const sn={sentry:true,x:3.5*TL,y:3*TL+.5,z:20+bk},T3=t.Town3D.prototype,f=T3.foot({W,lay:{fore,host,liftAt:()=>5}},sn),f0=T3.foot({W,lay:{liftAt:()=>0}},sn);
+   ok(f.x===sn.x&&f.y===2*TL&&f.L===25&&f.ox===sn.x&&f.dy===sn.y-sn.z-5&&f0.y===2.5*TL&&f0.L===20,'a town\'s sentry stood at the middle of his wall\'s walk, on its deck ('+[f.x,f.y,f.L]+'; a wall of one row '+f0.y+'), his picture where the 2D draws it')}
  // the setting (Settings, Graphics): the same stored key as ?view=3d
  ok(t.SETTINGS_SECTIONS.find(x=>x.id==='graphics').keys.includes('view3d')&&t.PREFS.view3d.v===t.WORLD3D.on,'Settings → Graphics → 3D view, read as the page found it ('+t.PREFS.view3d.v+')');
  // a mark over a head (layUp): stood its height over where its foot shows, so it stays over the man when the view turns

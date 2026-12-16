@@ -108,9 +108,11 @@ class WatchGround{
       if(bad||part.length<2)continue;const far=s=>{const D=new Map([[s,null]]),q=[s];let k=0;for(;k<q.length;k++)for(const j of nb(q[k]))if(!D.has(j)){D.set(j,q[k]);q.push(j)}const e=q[q.length-1],w=[];for(let c=e;c!=null;c=D.get(c))w.push(c);return w};
       runs.push(far(far(i)[0]))}
     // (its lane, plan px: an east-west wall E inside its deck's south edge, a north-south one its middle, a cut corner its band E in from its south edge;
-    //  a fourth: how far on from the lane its walk's middle lies (north: less than none), where the 3D view stands him: world3d.js figures)
+    //  a fourth: how far on from the lane its walk's middle lies (north: less than none), where the 3D view stands him: world3d.js figures;
+    //  a cut corner's too (the owner, 2026-12-16, "Ensure that the sprite is not look like floating": its band two half tiles deep, he
+    //  stood in a southern corner's parapet and on a northern one's rail))
     const lane=w=>{const pts=[];w.forEach((i,k)=>{const x=i%S,y=(i-x)/S,z=p.def.wallRow(p.def.at(x,y)).z;let X,Y,M=0;
-      if(p.zone[i]){const d=p.diags[p.zone[i]-1];X=x*16+8;Y=MapPlan.southAt(d,X)-E}
+      if(p.zone[i]){const d=p.diags[p.zone[i]-1];X=x*16+8;Y=MapPlan.southAt(d,X)-E;M=E-TILE}
       else{let x0=x*16,x1=x0+16,y0=y*16,y1=y0+16;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const j=(y+b)*S+x+a;if(x+a<0||y+b<0||x+a>=S||y+b>=S||!p.fore[j]||p.host[j]!==i)continue;x0=Math.min(x0,(x+a)*16);x1=Math.max(x1,(x+a+1)*16);y0=Math.min(y0,(y+b)*16);y1=Math.max(y1,(y+b+1)*16)}
         const row=j=>j>=0&&j<w.length&&((w[j]/S)|0)===y,hz=row(k-1)||row(k+1)||w.length===1&&x1-x0>y1-y0;if(hz){X=x*16+8;Y=y1-E;M=(y0+y1)/2-Y}else{X=(x0+x1)/2;Y=y*16+8}}
       const q=pts[pts.length-1];if(!q||Math.hypot(q[0]-X,q[1]-Y)>=2)pts.push([X,Y,z,M])});return pts};

@@ -266,6 +266,21 @@ The owner: "Now can you implement shadow with optimizations?" Before, the sun's 
   - `SeenFade` shows no one when frames are more than 0.5 s apart. Left as it is.
   - The 2D view's night tint over a field has no lamps of its own: a fire on the field does not light the ground round it there.
 
+### What is drawn against the models (2026-12-16)
+
+The owner: "Ensure that the sprite is not look like floating. Check drawing layer objects vs 3d". A drawn picture stands on its foot's point in plan, as high as it is told. It floats when that point is not where its feet are, or when the height it is told is not the model's under it. Each was measured headless: a ray straight down through every picture's foot, against the lowest px the picture draws.
+
+- **Land not painted yet** (`world/ground.js` `WorldGround.height`). Where a chunk was not painted, `liftAt` told the land's own height, the painter of old's, not what the atlas paints. Round Ironhold the two differed by more than 1.5 px at 99.8% of 37,303 px, 20 px on average. The 3D view sees past what is painted, so a man, a wall or the camera there stood that far off the ground till the chunk was painted. It now tells `atlasHeight` (`gfx/tileatlas.js`), the painter's own steps: by Ironhold's east gate 31 of 3,366 points moved by more than 1.5 px when their chunks were painted (0.05 px on average). Those left are a mountain's extra lift and road beds.
+- **A cut corner's walk** (`world/wallwatch.js` `lane`). A man on a wall's diagonal stretch stood on its band's south edge: in the parapet of a southern corner, on the inner rail of a northern one. Its lane now tells its walk's middle as an east–west wall's does (`E - TILE` plan px on). At Sunwell, a fort with two cut corners, 136 of 632 places on its beats were under the parapet; now the 28 left under something are all inside a tower, at a door.
+- **A walked town's sentries** (`gfx/scenes3d.js` `Town3D.foot`, `walkMid`). A sentry stood at his depth line, the south edge of his wall's line, `SETTLE_ART.back` px (3) over its deck: on a north wall with nothing under him (28 px of air), on the others 2.5 to 4.5 px over the deck. He now stands at the middle of his wall's walk (its line's half tile and its outer half's) on its deck, his picture where the 2D draws it. In Oakstead and Deepforge every picture's foot is now within 2 px of what is under it (66 of 66).
+- **Found right, nothing changed:**
+  - The sentry of the owner's picture is round 3's placing; since round 4 he stands mid-walk. At Deepforge, with all its ring laid, each of the 730 places on its beats is on the deck (723) or inside a tower door (7).
+  - Gate guards stand at the ground's height (their wall's lift, the land's and the ground mesh agree).
+  - On painted land (Deepforge, Ironhold, a village, a town, a fort, a bridge, a hillside) people's feet are 0 to 1 px in the ground. What stands higher is meant to: fires, smoke, window glows, flags, tower archers on their tops.
+  - A fight on a field of its own: 25 of 25 men on the ground.
+- **Tests:** `tests/ground.js` (1 new, 9), `tests/wallwatch.js` (1 new, 27), `tests/world3d.js` (1 new, 282). `worldprint` held (16). `tests/effectcentre.js` chose its hillside by the height of land not painted, open ground the atlas paints level, so its fight on a hillside had not run since the atlas became the one painter (4 checks of 14). It now takes a hill's ground too and all 12 that apply pass; on the code before this part the same suite fails 2 (a tap on land not painted went to the old height). Its "drawn up by his ground's lift" check now allows for the shadow a man draws under his feet. `campchores` (1) and `waterblend` (1) fail with or without this part.
+- **Not checked:** the arena, a cave and a lair fought inside; a fight on the map at a wall; a party on a long bridge's deck (a one-tile bridge read right). A wall's man is drawn only on a seen tile, so one in sight on a cut corner whose other strips are not yet seen would stand over a wall not yet laid: not seen in play, not chased.
+
 ### Gatehouses, towers and scenery (2026-12-14)
 
 - `Portal3D` replaces the solid gatehouse body in the map and town meshes. Openings follow the road axis and the map lane centres. The existing shut and breach flags set the portcullis or plank gate. A breach removes the barrier.
