@@ -52,7 +52,13 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     W3.live=()=>true;W3.lots={spot:(l,px,py,n)=>l===c&&px===s.flag[0]&&py===s.flag[1]&&n===s.width?[1000,2000,30]:null};E=[];t.holdingEnts(tw,E,cam2,600);
     const e3=E.find(e=>e.lot===c),fe=E.find(e=>!e.lot&&e.x===1000&&e.y===2000),f3=fe?flags(fe):[];
     ok(E.length===n2+1&&fe&&fe.lx===e3.x&&fe.ly===e3.y&&!flags(e3).length,'in the 3D view, its building laid: its flag an entry of its own on its hall\'s ground, none drawn by its building\'s');
-    ok(f3.length===1&&f3[0].x===1000-1&&f3[0].y===2000-30-(t.FLAG_POLE+1),'drawn with its pole\'s foot at its roof\'s point: 30 px over the ground under it');
+    ok(f3.length===1&&f3[0].x===1000-1&&f3[0].y===2000-30-(t.HOLD_FLAG.pole+1),'drawn with its pole\'s foot at its roof\'s point: 30 px over the ground under it');
+    // (smaller than the banner on a pole elsewhere, the owner, 2026-12-16: "Yes make it smaller"; its device whole on its cloth)
+    {const H=t.HOLD_FLAG,b={k:'banner',col:'#3050a0',dev:'tower'},big=t.flagFine(b,0),sm=t.flagFine(b,0,H),bare=t.flagFine({...b,dev:null},0,H),z=sm.z,px=c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+     const A=px(sm),B=px(bare);let n=0;for(let i=0;i<A.length;i+=4)if(A[i]!==B[i]||A[i+1]!==B[i+1]||A[i+2]!==B[i+2]||A[i+3]!==B[i+3])n++;
+     const dots=t.BANNER_DEV.tower.join('').replace(/\./g,'').length;
+     ok(sm!==big&&sm.width<big.width&&sm.height<big.height&&sm.ay===H.pole+1&&H.pole<t.FLAG_POLE&&f3[0].s.width===t.flagFine(t.holdingFlag(tw,t.facCol(tw)),0,H).width,'a hall\'s flag smaller than a pole banner: '+sm.width/z+'x'+sm.height/z+' game px, not '+big.width/z+'x'+big.height/z+', its pole '+H.pole+' px');
+     ok(n===dots*z*z,'its device whole on its smaller cloth: '+n+' px of '+dots*z*z)}
     W3.lots={spot:()=>null};E=[];t.holdingEnts(tw,E,cam2,600);ok(E.length===n2&&flags(E.find(e=>e.lot===c)).length===1,'its building not laid yet: its flag with its picture, as in 2D')}
    finally{W3.live=sv.live;W3.lots=sv.lots;P.x=sv.x;P.y=sv.y}
   }}

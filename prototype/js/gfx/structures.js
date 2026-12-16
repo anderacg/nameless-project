@@ -103,14 +103,19 @@ function charred(src,seed){return mkc(src.width,src.height,g=>{g.drawImage(src,0
    device) flying to the right from a pole FLAG_POLE px tall, a gilt knob atop; outlined inside as every figure is; b a banner
    ({k, col, dev}), f its wave (0, 1); ax, ay: the pole's foot. drawFlag: it waving, its foot at (x, y) */
 const FLAG_POLE=15;
+// (a holding's flag, smaller than a pole banner elsewhere (the owner, 2026-12-16, of the flag on a hall's roof: "Yes make it smaller"):
+// its pole and its cloth in game px, its fly's still columns, its tail's notch and its device's first column, as BATTLE_BANNER has
+// them; an odd count of rows, so the device (5 by 5) sits in its middle. flagFine's F)
+const HOLD_FLAG={id:'h',pole:10,cloth:{banner:[9,7]},fly:5,notch:2,dev:1};
 function flagSprite(b,f){const k='fl'+b.k+b.col+b.dev+f;if(spr[k])return spr[k];const Q=BATTLE_BANNER,[cw]=Q.cloth[b.k]||Q.cloth.banner,h=FLAG_POLE,g=pgrid(cw+4,h+3),W=PPAL.wood;
   for(let y=2;y<=h+1;y++)pset(g,1,y,W[y>h-2?2:1]);pset(g,1,1,PPAL.gold[1]);pset(g,1,0,PPAL.gold[0]);bannerCloth((x,y,c)=>pset(g,x,y,c),2,3,b,f,Q.cloth,1,Q);
   poutline(g);const c=pcanvas(g);c.ax=1;c.ay=h+1;return spr[k]=c}
 /* (the flag on the map at the lab's scale (WORLD_VIEW.build: a picture's px a fine px), as the battle's men carry theirs: its pole
    z fine px a game px, two across, lit on its left, a round gilt knob; the same cloth (bannerCloth) z times as large, its fly waving z
    times as deep, its device z px a pixel (the cloth's own pixels where its device lies, from the cloth painted with it and without);
-   at the old flag's size: ax, ay in game px, drawn back to it (drawFlag). The UI's flags stay flagSprite's) */
-function flagFine(b,f){const k='flf'+b.k+b.col+b.dev+f;if(spr[k])return spr[k];const z=Math.round(1/WORLD_VIEW.build),Q=BATTLE_BANNER,[cw]=Q.cloth[b.k]||Q.cloth.banner,h=FLAG_POLE,W=PPAL.wood,G=PPAL.gold;
+   at the old flag's size: ax, ay in game px, drawn back to it (drawFlag); F: other sizes for it (HOLD_FLAG). The UI's flags stay
+   flagSprite's) */
+function flagFine(b,f,F){const k='flf'+b.k+b.col+b.dev+f+(F?F.id:'');if(spr[k])return spr[k];const z=Math.round(1/WORLD_VIEW.build),Q=F?{...BATTLE_BANNER,...F}:BATTLE_BANNER,[cw]=Q.cloth[b.k]||Q.cloth.banner,h=F?F.pole:FLAG_POLE,W=PPAL.wood,G=PPAL.gold;
   const S2={},o={...Q,fly:Q.fly*z,notch:(Q.notch||3)*z},g=pgrid((cw+4)*z,(h+3)*z),x0=2*z,top=3*z;for(const q in Q.cloth)S2[q]=Q.cloth[q].map(v=>v*z);
   for(let y=2*z;y<(h+2)*z;y++){const foot=y>=(h-1)*z;pset(g,z,y,W[foot?1:0]);pset(g,z+1,y,W[foot?3:y%5?1:2])}
   for(const [x,y,c] of [[z,0,G[0]],[z+1,0,G[1]],[z-1,1,G[0]],[z,1,G[0]],[z+1,1,G[1]],[z+2,1,G[2]],[z-1,2,G[1]],[z,2,G[1]],[z+1,2,G[2]],[z+2,2,G[3]],[z,3,G[2]],[z+1,3,G[3]]])pset(g,x,y,c);
@@ -133,7 +138,7 @@ const WorldFlags={
     ctx.save();try{for(const q of this.list){if(!CHEAT.noFog&&!inSight(q.x+q.w/2,q.y+q.h))continue;ctx.globalAlpha=q.a;ctx.drawImage(q.s,q.x-cam.x,q.y-cam.y,q.w,q.h)}}finally{ctx.restore()}
   }
 };
-const drawFlag=(b,x,y,seed)=>{const s=flagFine(b,Math.floor(performance.now()/400+(seed||0))%2);const X=Math.round(x)-s.ax,Y=Math.round(y)-s.ay,w=s.width/s.z,h=s.height/s.z;ctx.drawImage(s,X,Y,w,h);WorldFlags.add(s,X,Y,w,h)};
+const drawFlag=(b,x,y,seed,F)=>{const s=flagFine(b,Math.floor(performance.now()/400+(seed||0))%2,F);const X=Math.round(x)-s.ax,Y=Math.round(y)-s.ay,w=s.width/s.z,h=s.height/s.z;ctx.drawImage(s,X,Y,w,h);WorldFlags.add(s,X,Y,w,h)};
 // (a holding's flag: its realm's banner and device, yours with the crown, none held a grey one)
 const holdingFlag=(t,col)=>({k:'banner',col,dev:t.owner?facDev(t.owner):null});
 // a camp's fire, its foot at (x, y): as it burns (fire.js fireCamp); FLAMES off, its flame through the engine's four frames. By day
@@ -315,16 +320,16 @@ function holdingEnts(t,ents,cam,V){
       // (its flag in the 3D view, its building laid there: on its model's roof, an entry of its own (buildings3d.js Lots3D spot; the
       //  owner, 2026-12-15: "Can you fix flags like this? It seems weird not correct scale": it stood on a card at its building's front)
       const ex=(l.x+l.n/2)*TILE,ey=(l.y+l.n)*TILE-1,fl=l.k==='centre'&&sm&&sm.flag&&(live?l.st:l._memSt||l.st)!=='ruined',q3=fl&&W3?W3.spot(l,sm.flag[0],sm.flag[1],sm.width):null;
-      if(q3)ents.push({x:q3[0],y:q3[1],lx:ex,ly:ey,f:()=>drawFlag(holdingFlag(t,col),q3[0]-cam.x,q3[1]-cam.y-q3[2],t.seed)});
+      if(q3)ents.push({x:q3[0],y:q3[1],lx:ex,ly:ey,f:()=>drawFlag(holdingFlag(t,col),q3[0]-cam.x,q3[1]-cam.y-q3[2],t.seed,HOLD_FLAG)});
       ents.push({x:ex,y:ey,lot:l,town:t,sh:sm&&sm.sh?[scaledPic(sm.sh,k),bx,by]:null,f:()=>{
         // outside your sight: the building as you last saw it (fog.js), or nothing if you never saw its ground
-        if(!live){if(!seenTile(l.x,l.y)&&!seenTile(l.x+l.n-1,l.y+l.n-1))return;const m=l._mem||lotSprite(t,l);drawLot(t,l,m,bx,by,bn);depthPic(scaledPic(m,k),bx,by);drawRotors(m,bx,by,l.seed,true,k);if(l.k==='centre'&&(l._memSt||l.st)!=='ruined'){if(m.flag&&!q3)drawFlag(holdingFlag(t,col),bx+m.flag[0]*k,by+m.flag[1]*k,t.seed);holdingPlaque(t,cam,by+Math.min(0,m.flag?m.flag[1]*k:0),false)}return}
+        if(!live){if(!seenTile(l.x,l.y)&&!seenTile(l.x+l.n-1,l.y+l.n-1))return;const m=l._mem||lotSprite(t,l);drawLot(t,l,m,bx,by,bn);depthPic(scaledPic(m,k),bx,by);drawRotors(m,bx,by,l.seed,true,k);if(l.k==='centre'&&(l._memSt||l.st)!=='ruined'){if(m.flag&&!q3)drawFlag(holdingFlag(t,col),bx+m.flag[0]*k,by+m.flag[1]*k,t.seed,HOLD_FLAG);holdingPlaque(t,cam,by+Math.min(0,m.flag?m.flag[1]*k:0),false)}return}
         const s=lotSprite(t,l),w=t.work&&(t.work.lot?t.work.lot===l.id:t.work.k===l.k||(t.work.k==='wall'||t.work.k==='lines')&&l.k==='centre'),p=w?workProg(t):0;l._mem=s;l._memSt=l.st;
         if(l.st==='building')drawSite(s,bx,Y,bn,p,false,l.seed,t.races?.[0]);else{drawLot(t,l,s,bx,by,bn);depthPic(scaledPic(s,k),bx,by);drawRotors(s,bx,by,l.seed,false,k);if(w&&l.st==='built')drawSite(s,bx,Y,bn,p,true,l.seed,t.races?.[0])}
         hearthFire(t,l,s,bx,by,bn);// (its forge's fire burning: hearths.js)
         nightLot(t,l,s,bx,by,bn);// (its windows, lantern and braziers at night: nightlights.js)
         if(ESTATES[l.k]&&sabotaged(t,l.k))smokePuffs(X+N/2,Y-N*.6);
-        if(l.k==='centre'&&l.st!=='ruined'){if(s.flag&&!q3)drawFlag(holdingFlag(t,col),bx+s.flag[0]*k,by+s.flag[1]*k,t.seed);holdingLabel(t,cam,bx,Y,bn,s.flag?s.flag[1]*k:0)}}});// (no estate's name under it near you: no words on the map's places, the owner, 2026-11-08; its tip names it)
+        if(l.k==='centre'&&l.st!=='ruined'){if(s.flag&&!q3)drawFlag(holdingFlag(t,col),bx+s.flag[0]*k,by+s.flag[1]*k,t.seed,HOLD_FLAG);holdingLabel(t,cam,bx,Y,bn,s.flag?s.flag[1]*k:0)}}});// (no estate's name under it near you: no words on the map's places, the owner, 2026-11-08; its tip names it)
       if(l.k==='port'&&l.st==='built')for(const o of estateBoats(t,bldLv(t,'port')))ents.push({x:o.x,y:o.y,f:()=>drawMoored(o,cam)});
       if(l.k==='pasture'&&l.st==='built'&&live)penEnts(t,PEN_ENTS,cam)}// (its herd, inside its fence: critters.js; with those who move, PEN_ENTS)
   TownWall.ents(t,ents,cam);// (its ring of walls: world/townwalls.js)
