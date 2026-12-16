@@ -19,7 +19,10 @@ const INK={seed:7,
   ring:{px:96,band:5},rim:{share:.075},gap:6,dayLap:-6,
   // (what Back to me and the Legend keep off, over the map's top half: InkHud#placeCam)
   cam:{near:'.ink-hero,#qtrack,.ink-dial,.ink-day,#underway,.campaign-mobile-survey,#stats,.hint'},
-  dial:{rim:.0375,band:.078,stars:14,line:'#e2bd68',star:'#f4ecd0',
+  // (from, turn: where dawn stands on it (rad, 0 its right) and which way the day goes round, -1 against the clock: the sun up in the
+  //  east of the map inside it, over its top, down in the west, as the land's own shadows have it; the owner, 2026-12-16: "Why sun
+  //  fall on east?": it went from the left to the right)
+  dial:{rim:.0375,band:.078,from:0,turn:-1,stars:14,line:'#e2bd68',star:'#f4ecd0',
     sky:[[0,'#e48a52'],[.08,'#eeb86a'],[.25,'#f5dc8e'],[.42,'#eeb86a'],[.5,'#d9774a'],[.56,'#4a3e66'],[.63,'#25305a'],[.87,'#1d2748'],[.95,'#3d3a63'],[1,'#e48a52']]}};
 // (a small seeded stream for the art, so the gold's grain lies the same way each time: never the game's dice)
 const inkRand=s=>()=>(s=(s*1103515245+12345)>>>0)/4294967296;
@@ -87,13 +90,14 @@ class InkHud{
   // (the sky's colour at t, a share of the day: between the two of INK.dial.sky about it)
   sky(t){const S=INK.dial.sky;let i=1;while(i<S.length-1&&S[i][0]<t)i++;const [a,ca]=S[i-1],[b,cb]=S[i],k=b>a?Math.max(0,Math.min(1,(t-a)/(b-a))):0,h=(c,j)=>parseInt(c.slice(j,j+2),16);
     return 'rgb('+[1,3,5].map(j=>Math.round(h(ca,j)+(h(cb,j)-h(ca,j))*k)).join(',')+')'}
-  // the dial: the day's sky round a band inside the minimap's rim (dawn left, noon top, dusk right, midnight at its foot), stars on its
+  // the dial: the day's sky round a band inside the minimap's rim (dawn right, noon top, dusk left, midnight at its foot: hourAng), stars on its
   // night, gold lines on its edges and at the four quarters; drawn again only when the minimap's size changes (the hour's icon rides
   // over it: update)
+  static hourAng(t){const A=INK.dial;return A.from+A.turn*t*2*Math.PI}
   dialDraw(D){
     const k=Math.min(2,devicePixelRatio||1),n=Math.round(D*k),key=String(n);if(!n||this.dialKey===key)return;this.dialKey=key;
-    const c=this.dial,A=INK.dial;c.width=c.height=n;const g=c.getContext('2d'),m=n/2,ro=m-A.rim*n,ri=ro-A.band*n,rc=(ro+ri)/2,ang=t=>Math.PI+t*2*Math.PI,N=96,w=Math.max(1,k);
-    for(let i=0;i<N;i++){const t0=i/N,t1=(i+1)/N;g.beginPath();g.arc(m,m,ro,ang(t0),ang(t1)+.01);g.arc(m,m,ri,ang(t1)+.01,ang(t0),true);g.closePath();g.fillStyle=this.sky((t0+t1)/2);g.fill()}
+    const c=this.dial,A=INK.dial;c.width=c.height=n;const g=c.getContext('2d'),m=n/2,ro=m-A.rim*n,ri=ro-A.band*n,rc=(ro+ri)/2,ang=InkHud.hourAng,N=96,w=Math.max(1,k),e=.01*A.turn,acw=A.turn<0;
+    for(let i=0;i<N;i++){const t0=i/N,t1=(i+1)/N;g.beginPath();g.arc(m,m,ro,ang(t0),ang(t1)+e,acw);g.arc(m,m,ri,ang(t1)+e,ang(t0),!acw);g.closePath();g.fillStyle=this.sky((t0+t1)/2);g.fill()}
     const rnd=inkRand(INK.seed+61);g.fillStyle=A.star;for(let i=0;i<A.stars;i++){const t=NIGHT_AT+.06+rnd()*(.88-NIGHT_AT),q=ri+(ro-ri)*(.25+rnd()*.5),a=ang(t);g.fillRect(m+Math.cos(a)*q,m+Math.sin(a)*q,w,w)}
     g.strokeStyle=A.line;g.lineWidth=w;for(const q of [ro,ri]){g.beginPath();g.arc(m,m,q,0,2*Math.PI);g.stroke()}
     for(const t of [0,.25,.5,.75]){const a=ang(t),q=ri+(ro-ri)*.45;g.beginPath();g.moveTo(m+Math.cos(a)*ri,m+Math.sin(a)*ri);g.lineTo(m+Math.cos(a)*q,m+Math.sin(a)*q);g.stroke()}
@@ -135,7 +139,7 @@ class InkHud{
     this.screen.style.setProperty('--ink-dial-x',r.left+'px');
     // (the day and night round its rim, laid over it; drawn again as the hour moves on)
     Object.assign(this.dial.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});this.dialDraw(r.width);
-    {const A=INK.dial,ro=r.width/2-A.rim*r.width,rc=ro-A.band*r.width/2,a=Math.PI+Clock.frac*2*Math.PI;this.hour.style.left=r.left+r.width/2+Math.cos(a)*rc+'px';this.hour.style.top=r.top+r.height/2+Math.sin(a)*rc+'px'}
+    {const A=INK.dial,ro=r.width/2-A.rim*r.width,rc=ro-A.band*r.width/2,a=InkHud.hourAng(Clock.frac);this.hour.style.left=r.left+r.width/2+Math.cos(a)*rc+'px';this.hour.style.top=r.top+r.height/2+Math.sin(a)*rc+'px'}
     // (centred under it, but never past its right side: the minimap stands at the screen's edge and the line can be the wider)
     this.day.style.left=Math.min(r.left+r.width/2,r.right-this.day.offsetWidth/2)+'px';this.day.style.top=r.bottom-INK.dayLap+'px';
     // (what stands at the right under the day's line: a level's skill points, ink-hud.css .lgroup)
