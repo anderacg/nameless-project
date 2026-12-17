@@ -229,6 +229,12 @@ function shipHullHi(o,z,R,WL){
     const Nt=[cvMix('#a89a78','#4a4a66',.15),cvMix('#7a6e58','#4a4a66',.25)];for(let x=3*z;x<5*z;x++)for(let y=(R-1)*z;y<R*z;y++)s(x,y,Nt[(x+y)%2])}
   poutline(g);return pcanvas(g)}
 // every ship in sight (Ship draw)
-function drawShips(ents,cam,V){for(const s of W.ships)asShip(s).draw(ents,cam,V)}
+function drawShips(ents,cam,V,harbor){
+  for(const s of W.ships){
+    const ship=asShip(s);
+    if(!harbor)ship.draw(ents,cam,V);
+    else if(ship.inView(V)&&inSight(s.x,s.y))harbor.sail(ship,ents,cam)
+  }
+}
 // its work in the world's day and frame (core/systems.js)
 Systems.add({name:'ships',order:{day:140,frame:90},day:shipDay,frame:updateShips});

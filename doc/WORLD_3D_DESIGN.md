@@ -316,6 +316,14 @@ The owner, of a fight on the map on a phone: "The unit highlight is too big", th
 - **Seen** headless on an upright phone's screen (390 by 700 at 2x) by day and by night: the path's ring and the rings under the selected lie under the men's feet; by day, in both views, the target's ring under the target and its diamond over the head.
 - **Not right yet:** by night a man's own lamp shadow darkens the marks it falls on (it is laid after the flat sheet). The icons over a group (its flag, bars, name plate) are still over the picture, as they should be. Not seen on a phone. A fight on a field of its own, a cave and the arena already had their marks on their flat sheet (`Field3D.flatOn`).
 
+### Boats and port piers
+
+Implemented on the 3D world map. `Lots3D` passes visible port lots to `Harbor3D`. Piers use the shore point, direction and length from the estate plan. People over the planks stand at deck height. Moored craft reuse `estateBoats` placement and line endpoints. The ground layer omits the painted pier in 3D.
+
+`WorldFrame.everyone` passes the 3D renderer to `drawShips` for ships in sight. The next route tiles set the bow's direction. Fishing floats replace the wake at a fishing ground. The 3D models share geometry by type, wood, rig and faction colour. Bobbing and wake motion stop under reduced motion.
+
+Bridge clearance is visual. The sail furls and the rig lowers as the ship approaches a low span. Very low decks also compress the hull's displayed height. Ship routes, trade, fishing, dock placement and saves are unchanged. Ferry crossings and the separate walked-town backdrop retain their existing art.
+
 ### Siege damage and repair
 
 Implemented for the map's siege walls and the same pieces in town. `RingWorks.pic` tracks live damage by map tile. `WallDamage3D` maps it to the wall's outer row and the affected spans of a diagonal corner. The picture key changes at 75%, 50% and 25% strength. The deck stays in place until the existing collapse opens the route. Stone leaves broken masonry and timber leaves splintered stakes.

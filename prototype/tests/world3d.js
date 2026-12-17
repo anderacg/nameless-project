@@ -581,6 +581,33 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     ok(![...market.groups].some(([key,g])=>g.n&&key.startsWith('board:')),'a hall without jobs has no notice board');
     market.begin();market.hall(hall,3,1,()=>2,true);market.end();
     ok([...market.groups].some(([key,g])=>key.startsWith('board:')&&g.n&&g.mesh.instanceMatrix.array[14]>21),'the jobs board stands in front of the hall')}
+   {const H=t.Harbor3D,view={scene:new T3.Scene(),veiled:m=>m},port=new H(view);
+    const s={seed:4,x:168,y:168,dir:1,path:[11*t.MW+10,12*t.MW+11],i:0,state:'out'};
+    const start=H.heading(s),last=H.heading({...s,i:2});
+    ok(Math.abs(start+Math.PI/2)<1e-6&&Math.abs(last+Math.PI/4)<1e-6,'a boat heads down its route and keeps the last diagonal heading while fishing');
+    const bridge={ex:120,ey:168,fx:216,fy:168,mx:168,my:168,ux:1,uy:0,hw:6,
+      pr:{lo:-48,hi:48,r:1,sA:6,sB:90,DL:4,cw:5}};
+    const gap=z=>H.clearance(168,z,start,true,-3,[bridge]);
+    ok(gap(168)<7&&gap(185)<7&&gap(240)===Infinity,'bridge clearance covers the bow before the mast reaches the deck and clears on open water');
+    const count=name=>[...port.groups].filter(([k])=>k.startsWith(name+':')).reduce((n,[,g])=>n+g.n,0);
+    port.begin([],0);port.boat(s,start,false);port.boat({...s,big:true,col:'#357aba'},0,false);port.end();
+    const boat=port.groups.get('hull:1:0:0').mesh;
+    ok(count('wake')===2&&count('rig')===1&&count('hull')===2&&count('net')===0,'fishing and trade ships have separate hulls and leave wakes while sailing');
+    port.begin([],1);port.boat({...s,state:'fish'},last,false);port.end();
+    ok(count('wake')===0&&count('net')===1&&boat===port.groups.get('hull:1:0:0').mesh,'anchoring swaps the wake for fishing floats without rebuilding the hull');
+    const town=t.TOWNS.find(q=>t.dockOf(q)&&t.estateBoats(q,t.bldLv(q,'port')).length);
+    const p=t.pierOf(town),lv=t.bldLv(town,'port'),boats=t.estateBoats(town,lv);
+    port.begin([town],2);const d=port.decks[0];
+    port.moored(boats[0],d.y);port.end();
+    ok(count('pier')===1&&count('rope')>=2&&d.len===10+6*lv&&
+      port.stand(p.x+d.dx*8,p.y+d.dz*8,0,-3)===d.y&&port.stand(p.x-d.dz*9,p.y+d.dx*9,0,-3)===-3,
+      'a real port has its own pier, attached moorings and a raised deck only over its planks');
+    const models=[...port.groups.values()];
+    ok(models.every(g=>g.geo.attributes.position.array.every(Number.isFinite)&&g.mesh.instanceMatrix.array.every(Number.isFinite)),
+      'hulls, sails, mooring lines, fishing gear and port piles have finite geometry and transforms');
+    port.begin([],3);port.end();
+    ok(models.every(g=>!g.mesh.visible),'leaving a port clears every instance');
+    for(const g of models){g.geo.dispose();g.mesh.dispose()}port.solid.dispose()}
    {const view={scene:new T3.Scene(),veilU:{veilR:{value:1}},veiled:m=>m},fire=new t.Fire3D(view);
     ok(fire.glow.uniforms.veilR===view.veilU.veilR,'world fire shares the map veil by default');
     const model=t.PX.buildingModel({type:'cottage',culture:'vale',people:'human',seed:1,detail:2});

@@ -354,7 +354,7 @@ function holdingEnts(t,ents,cam,V){
         if(l.k!=='nook'||!W3?.small.has(l))nightLot(t,l,s,bx,by,bn,W3&&World3D.now?W3.lots.get(l):null);// (its windows, lantern and braziers at night: nightlights.js)
         if(ESTATES[l.k]&&sabotaged(t,l.k))smokePuffs(X+N/2,Y-N*.6);
         if(l.k==='centre'&&l.st!=='ruined'){if(s.flag&&!q3)drawFlag(holdingFlag(t,col),bx+s.flag[0]*k,by+s.flag[1]*k,t.seed,HOLD_FLAG);holdingLabel(t,cam,bx,Y,bn,s.flag?s.flag[1]*k:0)}}});// (no estate's name under it near you: no words on the map's places, the owner, 2026-11-08; its tip names it)
-      if(l.k==='port'&&l.st==='built')for(const o of estateBoats(t,bldLv(t,'port')))ents.push({x:o.x,y:o.y,f:()=>drawMoored(o,cam)});
+      if(l.k==='port'&&l.st==='built'&&!W3?.ports)for(const o of estateBoats(t,bldLv(t,'port')))ents.push({x:o.x,y:o.y,f:()=>drawMoored(o,cam)});
       if(l.k==='pasture'&&l.st==='built'&&live)penEnts(t,PEN_ENTS,cam)}// (its herd, inside its fence: critters.js; with those who move, PEN_ENTS)
   TownWall.ents(t,ents,cam);// (its ring of walls: world/townwalls.js)
   if(MapCam.shows('watch'))WallWatch.ents(t,PEN_ENTS,cam);// (its garrison on them, with those who move: world/wallwatch.js)
@@ -552,7 +552,7 @@ function estateGround(t,k,lv,stood=false){
           f(st[0],bx,by,6,1);f(st[1],bx,by+1,5,2);f(st[2],bx+5,by+1,1,2);f(st[3],bx,by+3,6,1);f(st[3],bx+6,by+1,1,3)}
         if(eN&&hh(1,1,21)<.35){const lx=a0+6+Math.floor(hh(2,1,21)*Math.max(1,a1-a0-16));f('#8a6a42',lx,b0+1,1,15);f('#5a3e24',lx+3,b0+1,1,15);for(let y=b0+2;y<b0+16;y+=3)f('#b08a5a',lx+1,y,2,1)}}}
     // (what lies about its building is the model's: its yard, its dressing)
-    if(pier){const pi=pierPic(pier.dir,plen,t.seed,z);g.drawImage(pi.img,Math.round((pier.x-pi.ox-x0)*z),Math.round((pier.y-pi.oy-y0)*z))}
+    if(pier&&!stood){const pi=pierPic(pier.dir,plen,t.seed,z);g.drawImage(pi.img,Math.round((pier.x-pi.ox-x0)*z),Math.round((pier.y-pi.oy-y0)*z))}
   });
   cv.crops=crops;cv.things=things;cv.pens=pens;cv.x=x0;cv.y=y0;cv.z=z;return l[K]=cv;
 }
@@ -610,7 +610,7 @@ function estateBoats(t,lv){
         const posts=sp.posts.map(([px,py])=>[L+(face>0?px:n-1-px),y-(n-1)+py]),ropes=[];
         if(v){const p=posts[1];ropes.push([p[0],p[1],pr.x+side*4,p[1]+2])}
         else for(const p of posts){const ex=Math.max(span[0]+1,Math.min(span[1]-1,p[0]-face*2));if(Math.abs(ex-p[0])<8)ropes.push([p[0],p[1],ex,side>0?pr.y+2:pr.y-3])}
-        out.push({b:{img,hi,ax:n>>1,ay:n-1},x:L+(n>>1),y,seed,big,box,up,ropes});done=true;break}}}
+        out.push({b:{img,hi,ax:n>>1,ay:n-1},x:L+(n>>1),y,seed,big,box,up,ropes,dir:face,col});done=true;break}}}
   return l._bt=out;
 }
 // a moored boat rocks gently at its lines (a pixel, slower than one under way): its picture at the lab's scale (hi), its lines a fine

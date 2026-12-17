@@ -244,14 +244,15 @@ class Stood3D{
   lamps(out,n,a){for(const o of this.list){const w=o.p.wins,h=o.cv.width*o.k/2;if(o.t!==this.tick||!w.length||!inSight(o.x+h,o.y+h))continue;n=windowLamps(out,n,w,o.mesh.position,o.k,a,o.x*31+o.y)}return n}
 }
 class Lots3D{
-  constructor(V){this.V=V;this.lots=new Map();this.market=new Market3D(V);this.small=new Set()}
+  constructor(V){this.V=V;this.lots=new Map();this.market=new Market3D(V);this.small=new Set();this.ports=[]}
   sync(x0,y0,x1,y1){const V=this.V,seen=new Set();let made=0;
-    this.market.begin();this.small.clear();
+    this.market.begin();this.small.clear();this.ports.length=0;
     for(const t of TOWNS){if(!t.lots||t.x<x0-400||t.x>x1+400||t.y<y0-400||t.y>y1+400)continue;
       for(const l of t.lots){const X=l.x*TILE,Y=l.y*TILE,N=l.n*TILE;if(X>x1||X+N<x0||Y>y1||Y+N<y0)continue;seen.add(l);
         const live=inSight(X+N/2,Y+N/2),on=live||seenTile(l.x,l.y)||seenTile(l.x+l.n-1,l.y+l.n-1);
         let o=this.lots.get(l);
         const remembered=l._memSt||l.st;
+        if(on&&l.k==='port'&&(live?l.st:remembered)==='built')this.ports.push(t);
         const stage=live?Worksite3D.stage(t,l):o?.stage??(remembered==='building'?1:remembered==='ruined'?-1:0);
         const key=!live&&o?o.key:l.k+':'+l.type+':'+l.lv+':'+l.n+':'+(l.yaw|0)+':'+stage;
         if(o&&o.key!==key){this.drop(l);o=null}

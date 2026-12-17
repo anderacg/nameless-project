@@ -1,0 +1,231 @@
+'use strict';
+
+// Bow and pier point along +X. A hull's origin is at its waterline, a pier's at the shore.
+class HarborModel3D extends TimberModel3D{
+  pier(len){
+    const [dark,oak,gold,light]=this.wood;
+    for(let i=0;i<len;i+=2)this.box(i+1,-.64,0,1.94,.64,7.2,hs(i,len,22)<.22?oak:i%6?gold:light);
+    const bays=Math.ceil((len-2)/7);
+    for(const side of [-1,1]){
+      const z=side*3.15;
+      this.box(len/2,-1.44,z,len,.8,.85,dark);
+      for(let i=0;i<=bays;i++){
+        const x=1+i*(len-2)/bays,top=i===bays?2.25:.62;
+        this.lathe(x,-6,z,[[0,.54],[6+top,.66]],[dark,oak,gold,oak],6);
+        this.lathe(x,top,z,[[0,.68],[.2,.62]],[light],6);
+        if(i===bays)this.lathe(x,.86,z,[[0,.7],[.7,.7]],[this.iron],6);
+        if(i)this.beam([x,-3.8,z],[x-3.6,-1.15,z],.55,oak)
+      }
+    }
+    for(let i=0;i<3;i++)this.box(len-5,-2.8+i*.95,3.84,2,.26,.47,gold);
+    for(const x of [len-6,len-4])this.box(x,-3.25,3.84,.35,3.6,.44,oak)
+  }
+  hull(big,moored){
+    const [dark,oak,gold,light]=this.wood;
+    const L=big?13:6.6,W=big?4.7:2.15,H=big?4.5:2;
+    const side=[[-.94,.47,.28],[-.68,.89,.09],[-.26,1,0],[.3,.97,0],[.72,.7,.13],[1,.07,.4]];
+    const outline=side.concat(side.slice().reverse().map(([x,z,h])=>[x,-z,h]));
+    const ring=(w,h)=>outline.map(([x,z,r])=>[x*L*(.85+.15*w),H*(h+r),z*W*w]);
+    const rows=[ring(.55,-.72),ring(.85,.12),ring(.96,.49),ring(1,.84),ring(1,1),ring(.84,1),ring(.81,.54)];
+    const colors=[dark,oak,gold,this.v===1?0x883e32:dark,light,dark];
+    rows.slice(1).forEach((b,i)=>this.belt(rows[i],b,[colors[i]]));
+    this.face(oak,rows.at(-1));
+    for(const s of [-1,1])this.beam([s*L*.89,H*.92,0],[s*L,H*1.64,0],big?.79:.45,gold);
+    if(big){
+      for(const [x,y,w,d] of [[-9.2,6.35,6.6,7],[9,5.25,4.6,5.3]]){
+        this.box(x,3.2,0,w-.7,y-3.2,d-.8,dark);
+        this.box(x,y,0,w,.6,d,light);
+        for(const s of [-1,1]){
+          this.box(x,y+.55,s*d*.44,w,1.15,.59,oak);
+          this.box(x,y+1.68,s*d*.44,w+.18,.32,.7,gold);
+          for(const k of [-1,1])this.box(x+k*w*.36,y-2.3,s*d*.44,.49,4.6,.55,dark)
+        }
+      }
+      for(let i=-2;i<=2;i++)for(const s of [-1,1]){
+        const z=s*(4.69-.12*i*i);
+        this.box(i*2.24,1.28,z,.48,3.25,.38,dark);
+        this.box(i*2.24,3.93,z,.57,.4,.46,light)
+      }
+      this.box(3.6,2.65,-1.5,3.2,2.3,2.7,0xbb955a);
+      for(const x of [2.6,4.6])this.box(x,2.62,-1.5,.29,2.42,2.8,dark);
+      for(const x of [-3.95,-2.02]){
+        this.lathe(x,2.46,.65,[[0,.74],[1.18,.92],[2.1,.75]],[oak,gold,dark],8);
+        for(const y of [2.86,4.04])this.lathe(x,y,.65,[[0,.91],[.21,.91]],[this.iron],8)
+      }
+      this.crew(-9,6.87);this.crew(4.3,2.68)
+    }else{
+      for(const x of [-3,0,3])this.box(x,1.48,0,1.07,.33,3.57,light);
+      if(moored){
+        this.beam([-4,2,-1.16],[4.6,2.34,-.95],.29,light);
+        this.lathe(-3.48,1.8,.21,[[0,1.21],[.86,.94],[1.16,.51]],[0xb6976b,0x8c6b4f],7)
+      }else{
+        this.crew(-.9,1.62);
+        for(const s of [-1,1]){
+          this.beam([.44,2.77,s*.56],[-2,.25,s*4.16],.29,light);
+          this.beam([-1.72,.53,s*3.8],[-2.59,.09,s*4.75],.53,gold)
+        }
+      }
+    }
+  }
+  crew(x,y){
+    const skin=0xd69f73;
+    this.box(x,y,0,1.73,2.22,2.04,[0x40576d,0x965343,0x71826c][this.v]);
+    this.box(x+.12,y+2.2,0,1.68,1.48,1.55,skin);
+    this.box(x-.08,y+3.41,0,1.85,.72,1.86,0x452e28);
+    this.box(x+.84,y+2.56,0,.4,.6,.54,skin);
+    for(const side of [-1,1]){
+      this.box(x+.86,y+2.98,side*.51,.16,.24,.26,0x372522);
+      this.beam([x,y+1.78,side],[x+.92,y+.85,side*1.09],.53,0x653c2d)
+    }
+  }
+  rig(big,moored,cloth){
+    const [dark,oak,gold]=this.wood;
+    if(!big){
+      this.box(2.1,1.3,0,.4,7,.4,oak);
+      this.box(2.1,6.72,0,.8,.89,4.6,0xe9d9b3);
+      for(const s of [-1,1])this.box(2.1,6.65,s*1.4,.9,1.02,.4,dark);
+      return
+    }
+    this.box(0,2.4,0,.72,21,.72,oak);
+    const rake=moored?0:.46;
+    if(moored)this.box(0,19.5,0,.78,.65,14.8,gold);
+    else this.beam([-7.4*rake,19.8,-7.4],[7.4*rake,19.8,7.4],.72,gold);
+    this.face(cloth,[[0,23.4,0],[-5.8,22.2,.7],[0,21.4,0]]);
+    if(this.v===2)this.lathe(0,20.36,0,[[0,.91],[1.49,1.73]],[oak,gold,dark],8);
+    for(const x of [-11,11])this.beam([0,20,0],[x,x<0?8:7,0],.18,dark);
+    for(const s of [-1,1])this.beam([s*6.9*rake,19.8,s*6.9],[3.5,4.2,s*4.1],.17,dark);
+    if(moored){
+      this.box(.25,18.1,0,1.48,1.55,13.4,0xeedeb7);
+      for(let i=-2;i<=2;i++)this.box(.25,18,i*2.64,1.63,1.76,.38,dark);
+      return
+    }
+    const panel=(i,j)=>{
+      const t=j/4,u=i/7*2-1,z=u*(6.66-.6*t);
+      return [.14+z*rake+t*1.9+Math.sin(Math.PI*t)*(2.56-.65*u*u),19.54-10.4*t+.68*u*u*t,z]
+    };
+    for(let j=0;j<4;j++)for(let i=0;i<7;i++){
+      const dyed=this.v===1?j===0||j===3:this.v===2?i%2:i===1||i===5;
+      this.face(dyed?cloth:0xf2e4c3,[panel(i,j),panel(i+1,j),panel(i+1,j+1),panel(i,j+1)])
+    }
+  }
+  net(){
+    this.beam([0,2.7,1.8],[3.9,.24,3.5],.18,0xd6bd8c);
+    for(let i=0;i<4;i++){
+      this.box(3.8+i,.1,3.55+.46*i,.61,.55,.6,i%2?0xe5d6a7:0xa4372c);
+      if(i)this.beam([2.9+i,.24,3.09+.46*i],[3.9+i,.24,3.55+.46*i],.14,0xd6bd8c)
+    }
+  }
+  wake(){
+    for(const side of [-1,1])for(let i=0;i<5;i++){
+      const z=side*(1.3+i*.6),x=-i*1.4-hs(i,side,4)*.83;
+      this.face(i%2?0x97c5cf:0xe1f1ed,[[x,0,z],[x-1.77,0,z+.9*side],[x-.55,0,z-.39*side]])
+    }
+  }
+}
+
+class Harbor3D extends PropInstances3D{
+  static angles={e:0,s:-Math.PI/2,w:Math.PI,n:Math.PI/2};
+  constructor(V){
+    super(V);this.decks=[];
+    this.line=new THREE.Vector3();this.axis=new THREE.Vector3(1,0,0);this.turn=new THREE.Quaternion()
+  }
+  build(key){
+    const [type,v,size,moored,color]=key.split(':'),m=new HarborModel3D(+v);
+    if(type==='pier')m.pier(+size);
+    else if(type==='rope')m.box(.5,-.5,0,1,1,1,0x685039);
+    else if(type==='hull')m.hull(+size,+moored);
+    else if(type==='rig')m.rig(+size,+moored,new THREE.Color(color).getHex());
+    else m[type]();
+    return {geo:m.geometry(),mat:this.solid}
+  }
+  begin(ports=[],time=0){
+    super.begin();this.decks.length=0;this.time=reducedMotion()?0:time;
+    for(const t of ports){
+      const p=pierOf(t),lv=bldLv(t,'port');
+      if(!p||!lv)continue;
+      const len=10+6*lv,a=Harbor3D.angles[p.dir],dx=Math.cos(a),dz=-Math.sin(a);
+      const y=liftAt(p.x-2*dx,p.y-2*dz)+.28;
+      this.decks.push({x:p.x,z:p.y,y,dx,dz,len});
+      this.add('pier:'+Math.abs(t.seed%3)+':'+len,p.x,y,p.y,1,a);
+      for(const o of estateBoats(t,lv))if(inSight(o.x,o.y))this.moored(o,y)
+    }
+  }
+  stand(x,z,lift,other){
+    for(const d of this.decks){
+      const u=x-d.x,v=z-d.z,t=u*d.dx+v*d.dz;
+      if(t>=0&&t<=d.len&&Math.abs(v*d.dx-u*d.dz)<3.6)return d.y-lift
+    }
+    return other
+  }
+  rope(x,y,z,X,Y,Z){
+    const d=this.line.set(X-x,Y-y,Z-z),length=d.length();
+    if(length<.01)return;
+    this.turn.setFromUnitVectors(this.axis,d.normalize());
+    this.matrix.makeRotationFromQuaternion(this.turn).scale(this.scale.set(length,.18,.18)).setPosition(x,y,z);
+    this.put('rope:0')
+  }
+  moored(o,deck){
+    const a=o.dir<0?Math.PI:0,y=this.boat(o,a,true);
+    for(const [x0,,X,Z] of o.ropes){
+      const x=o.x+(x0<o.x?-1:1)*(o.big?12.52:6.44),z=o.y;
+      const h=y+(o.big?6.72:2.93);
+      const mx=(x+X)/2,my=(h+deck)/2-1,mz=(z+Z)/2;
+      this.rope(x,h,z,mx,my,mz);this.rope(mx,my,mz,X,deck-.1,Z)
+    }
+  }
+  static heading(s){
+    const j=s.path?.[s.i],last=s.path?.[s.i-1];
+    if(j==null&&last==null)return s.dir<0?Math.PI:0;
+    const x=i=>(i%MW+.5)*TILE,z=i=>(Math.floor(i/MW)+.5)*TILE;
+    if(j==null){
+      const prev=s.path[s.i-2];
+      return prev==null?(s.dir<0?Math.PI:0):Math.atan2(z(prev)-z(last),x(last)-x(prev))
+    }
+    let dx=x(j)-s.x,dz=z(j)-s.y;
+    const next=s.path[s.i+1],d=Math.hypot(dx,dz);
+    if(next!=null&&d<7){
+      const turn=(7-d)*.36/TILE;
+      dx+=(x(next)-x(j))*turn;dz+=(z(next)-z(j))*turn
+    }
+    return Math.atan2(-dz,dx)
+  }
+  // Check the ship's extent across a bridge, including the sail and both ends of the hull.
+  static clearance(x,z,a,big,y,bridges){
+    if(!bridges?.length)return Infinity;
+    const near=bridgeTiles(bridges).get(Math.floor(z/TILE)*MW+Math.floor(x/TILE));
+    let room=Infinity;
+    for(const b of near||[]){
+      const p=b.pr;if(!p||b.pic?.none)continue;
+      const dx=x-b.mx,dz=z-b.my,t=(dx*b.ux+dz*b.uy)*p.r-p.lo;
+      const c=Math.abs(Math.cos(a)*b.ux-Math.sin(a)*b.uy),s=Math.sqrt(Math.max(0,1-c*c));
+      const length=big?13.5:7,width=big?7.5:5,reach=length*s+width*c,along=(length*c+width*s)*p.r;
+      const gap=Math.abs(dz*b.ux-dx*b.uy)-b.hw-reach;
+      if(gap>9||t< -along||t>p.hi-p.lo+along)continue;
+      room=Math.min(room,bridgeH(p,t,0)/p.r-WORLD3D.bridge.under-y-.55+Math.max(0,gap)*3)
+    }
+    return room
+  }
+  boat(s,a,moored){
+    const big=!!s.big,v=Math.abs((s.seed|0)%3),x=s.x,z=s.y;
+    const y=up3(x,z)+.16+.15*Math.sin(this.time*(moored?1.3:2)+s.seed);
+    const room=Harbor3D.clearance(x,z,a,big,y,WorldArt.plan?.ways?.bridges);
+    const h=big?11.1:5.8,k=clamp(room/h,.025,1),key=v+':'+Number(big)+':'+Number(moored);
+    this.add('hull:'+key,x,y,z,1,a,k);
+    if((big||v===2)&&room>h){
+      const rig=clamp(room/(big?23.5:8.4),0,1),furled=moored||rig<.8;
+      const style=v+':'+Number(big)+':'+Number(furled);
+      this.add('rig:'+style+':'+(big&&s.col||'#a8483a'),x,y,z,1,a,rig)
+    }
+    if(!moored&&s.state==='fish')this.add('net:0',x,y,z,1,a,k);
+    else if(!moored){
+      const r=(big?10.9:5.36)+.42*Math.sin(this.time*6+s.seed);
+      this.add('wake:0',x-r*Math.cos(a),y+.11,z+r*Math.sin(a),big?1.48:.91,a)
+    }
+    return y
+  }
+  sail(s,ents,cam){
+    this.boat(s,Harbor3D.heading(s),false);
+    if(DEV.on&&s.k==='trade'&&s.fromYou()<110)ents.push({x:s.x,y:s.y,f:()=>
+      txt('Trade ship',s.x-cam.x,s.y-cam.y-25,hostileTo(s.fac)?'#ff9a90':'#e8d8a0','center')})
+  }
+}
