@@ -162,18 +162,20 @@
 .screen.ink.mobile-world .ink-dial:not([hidden]){display:block;position:absolute;pointer-events:none;z-index:2}
 /* (its compass, laid over it at its size, ui/campaignhud.js: the minimap is north up, so N at its top, inside the day's band (it
    was on the rim, and not shown with the day and night round it); on the ring the pointer of which way the view looks, turned about
-   the minimap's middle (a point there, so nothing of it reaches past the screen's edge), its tip a little past the ring) */
+   the minimap's middle (a point there, so nothing of it reaches past the screen's edge), its tip a little past the ring. The
+   pointer under the hour's icon, which rides the same ring (it lay over the moon at midnight, facing north), N over both: no
+   z-index on the compass itself, so its two parts are layered among the HUD's own) */
 .mini-compass{display:none}
-.screen.ink .mini-compass:not([hidden]){display:block;position:absolute;right:var(--e-r);top:var(--e-t);pointer-events:none;z-index:4}
-.mini-compass b{position:absolute;left:50%;top:17.5%;transform:translate(-50%,-50%);font:800 10px/1 var(--font);color:#2a1d0c;text-shadow:0 0 2px #f3e2b8,0 0 2px #f3e2b8,0 0 1px #f3e2b8}
-.mini-compass i{position:absolute;left:50%;top:50%;width:0;height:0}
+.screen.ink .mini-compass:not([hidden]){display:block;position:absolute;right:var(--e-r);top:var(--e-t);pointer-events:none}
+.mini-compass b{position:absolute;z-index:5;left:50%;top:17.5%;transform:translate(-50%,-50%);font:800 10px/1 var(--font);color:#2a1d0c;text-shadow:0 0 2px #f3e2b8,0 0 2px #f3e2b8,0 0 1px #f3e2b8}
+.mini-compass i{position:absolute;z-index:3;left:50%;top:50%;width:0;height:0}
 .mini-compass i::before,.mini-compass i::after{content:'';position:absolute;clip-path:polygon(50% 0,100% 100%,0 100%)}
 .mini-compass i::before{left:-6px;top:calc(-4.5px - var(--mini-half,62px));width:12px;height:10.5px;background:#f3e2b8}
 .mini-compass i::after{left:-4px;top:calc(-2.5px - var(--mini-half,62px));width:8px;height:7.5px;background:#2a1d0c}
 .screen.ink.mobile-world .ink-day:not([hidden]){display:block;position:absolute;transform:translateX(-50%);white-space:nowrap;pointer-events:none;z-index:3;
   font:700 11px var(--font);color:var(--ink-fg);text-shadow:var(--ink-out)}
 /* (the sky's icon at the hour, on the dial: the bar's own, a little glow so it reads on the band) */
-.screen.ink.mobile-world .ink-hour:not([hidden]){display:grid;place-items:center;position:absolute;width:18px;height:18px;transform:translate(-50%,-50%);pointer-events:none;z-index:3;
+.screen.ink.mobile-world .ink-hour:not([hidden]){display:grid;place-items:center;position:absolute;width:18px;height:18px;transform:translate(-50%,-50%);pointer-events:none;z-index:4;
   filter:drop-shadow(0 0 2px rgba(18,13,7,.9))}.ink-hour .gico{width:17px;height:17px}
 
 /* ---------- 7. messages ---------- */

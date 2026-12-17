@@ -180,8 +180,10 @@ function wuiHover(now,dt){const H=WUI.hp,M=G.mouse;
 const wuiX=(x,cam)=>snapV(x)-cam.x,wuiY=(y,cam)=>snapV(y)-cam.y;
 // (where a point of the 2D screen (game px, as cam has it), standing u over its foot, shows: itself, or in the 3D view where the turned
 //  camera has it (world3d.js scr): what is on the screen, and which way a thing off it lies, are the view's own (the owner, 2026-12-15:
-//  "The ui navigator such as path quest encounter etc. is a bit off when in 3d"). wuiTurned: is the 3D view off the 2D picture)
-function wuiSeen(x,y,cam,u=0){const q=typeof World3D!=='undefined'?World3D.scr(x+cam.x,y+u+cam.y):null;return q?[q.x,q.y-u]:[x,y]}
+//  "The ui navigator such as path quest encounter etc. is a bit off when in 3d"). u as the tilt shows a height (World3D.high: a badge
+//  over a building stood too high once the models were drawn at their true height, 2026-12-17). wuiTurned: is the 3D view off the
+//  2D picture)
+function wuiSeen(x,y,cam,u=0){const q=typeof World3D!=='undefined'?World3D.scr(x+cam.x,y+u+cam.y):null;return q?[q.x,q.y-(u&&World3D.high(u))]:[x,y]}
 function wuiTurned(){return typeof World3D!=='undefined'&&World3D.live()&&!World3D.square()}
 // the arrow at screen (x, y): its point there; k its shape
 function wuiDrawArrow(x,y,k,col){const c=wuiArrow(k,col);wuiPut(c,x,y,c.cx,c.tip)}

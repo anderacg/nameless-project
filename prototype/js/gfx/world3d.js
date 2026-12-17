@@ -61,7 +61,7 @@ const World3D={
   },
   // (once, the first frame on the map: how to turn it)
   hint(){if(this.hinted||typeof toast!=='function')return;this.hinted=true;const touch=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;
-    toast(touch?'3D view: the camera buttons at the bottom left turn and tilt the map, as two fingers twisted or slid up and down do. Turned back to north, the names show.':'3D view: [ and ] turn the map, ; and \' tilt it, Home faces north (the names show), or drag with the middle button, or the camera buttons at the bottom left.')},
+    toast(touch?'3D view: the camera buttons at the bottom left turn and tilt the map, as two fingers twisted or slid up and down do. The pointer on the minimap\'s ring shows which way you look; North faces north again.':'3D view: [ and ] turn the map, ; and \' tilt it, Home faces north, or drag with the middle button, or the camera buttons at the bottom left. The pointer on the minimap\'s ring shows which way you look.')},
   // (let go near north: exactly north, its tilt left as it is)
   snap(){const V=this.V;if(V&&Math.abs(V.yaw)<WORLD3D.snap)V.yaw=0},
   make(){const V=this.V=new View3D();this.tape=new Tape();this.tape.fades=true;this.otape=new Tape();this.fires=new Fire3D(V);this.harbor=new Harbor3D(V);this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.stood=new Stood3D(V);this.yards=[];this.walls=new Walls3D(V,V.veilU);this.bridges=new Bridges3D(V);this.flat=new Flat3D(V);this.marks=new Marks3D(V);this.under=new Under3D(V);this.veil=new Veil3D(V);this.known=new Known3D(V);

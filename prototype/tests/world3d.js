@@ -120,7 +120,9 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   window.layAt=(x,y,fn)=>{at.push([x,y]);fn()};window.layStill=fn=>{still.push(1);fn()};
   const F=[{on:true,done:true,goal(){return{x:50,y:40}},homeMark(){return null}}],q0=P.quests,as=t.Quest.as,on=t.QuestTrack.on;P.quests=F;t.Quest.as=r=>r;t.QuestTrack.on=r=>r.on;
   try{W.scr=(x,y)=>({x:100-(y-100),y:100+(x-100)});
-   ok(t.wuiSeen(30,40,cam0,10).join()==='150,20','a point 10 over its foot: where the view has its foot, 10 over it ('+t.wuiSeen(30,40,cam0,10)+')');
+   // (a badge over a building: as high over its foot as the tilt shows the model, World3D.high)
+   {const V0=W.V;try{W.V={rise:1};const flat=t.wuiSeen(30,40,cam0,10).join();W.V={rise:.8};const tilt=t.wuiSeen(30,40,cam0,10).join(),foot=t.wuiSeen(30,40,cam0).join();
+     ok(flat==='150,20'&&tilt==='150,22'&&foot==='160,30','a point 10 over its foot: where the view has its foot, and as high over it as the tilt shows 10 (10 px seen level, 8 at a rise of .8: '+tilt+')')}finally{W.V=V0}}
    W.scr=(x,y)=>({x,y});t.drawQuestMarks(cam0);const fy=Math.round(t.liftY(50,40));
    ok(at.length===1&&at[0].join()===[50,fy].join()&&!still.length,'a quest\'s goal on the screen: its brackets and its arrow one mark over its foot ('+at.join('|')+')');
    W.scr=()=>({x:-500,y:20});at.length=0;t.drawQuestMarks(cam0);ok(!at.length&&still.length===1,'the view has it off the screen: the arrow at the screen\'s edge, left where it is drawn');
