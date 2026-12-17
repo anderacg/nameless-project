@@ -355,6 +355,14 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    const L=document.getElementById('log').getBoundingClientRect();ok(!L.height||L.bottom<=r.top+1,'the messages over it');
    W.state='idle';t.updateHUD(true);ok(pad.hidden,'hidden in 2D')}
   finally{W.state=s0;W.V=V0;scr.dataset.mode=m0;t.updateHUD(true)}}
+ // the view opens facing north (the owner, 2026-12-17: "Set the default camera to North. Make a compass at mini map ring as well");
+ // which way it looks on the land, for the minimap's compass (looks: rad clockwise from north; its pointer: tests/campaignhud.js)
+ {const K=t.WORLD3D,G=t.G,s0=W.state,V0=W.V,m0=G.mode,md=G.modal;
+  try{ok(K.start.yaw===0&&K.start.pitch===K.tilt[1],'the view opens facing north, at the highest tilt');
+   G.mode='world';G.modal=null;W.state='ready';const V=W.V=Object.assign(Object.create(t.View3D.prototype),{yaw:0,pitch:K.start.pitch}),at=y=>{V.yaw=y;return W.looks()},
+    n=at(0),e=at(-Math.PI/2),w=at(Math.PI/2),lo=(V.pitch=K.tilt[0],at(-.7));W.state='idle';const flat=W.looks();
+   ok(Math.abs(n)<1e-9&&Math.abs(e-Math.PI/2)<1e-9&&Math.abs(w+Math.PI/2)<1e-9&&Math.abs(lo-.7)<1e-9&&flat===0,'it looks north as it opens, east turned a quarter one way, west the other, the same at any tilt; the 2D view north always ('+[n,e,w,lo].map(x=>x.toFixed(2))+')')}
+  finally{W.state=s0;W.V=V0;G.mode=m0;G.modal=md}}
  // (the owner, 2026-12-14, of the buttons in the town and fights: "yes"): they turn a walked town drawn in 3D, a fight on the map, a
  // fight off it drawn in 3D; not a town or a fight off the map drawn in 2D
  {const G=t.G,s={mode:G.mode,scene:G.scene,T3:W.T3,F3:W.F3,st:W.state},B0=t.B,setB=b=>{window.__b=b;window.eval('B=window.__b')};

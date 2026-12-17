@@ -27,10 +27,10 @@ const WORLD3D={
   // px). The map zoomed out, they are drawn only as far from the camera's middle as its closest zoom shows (k of that), grown
   // in over soft px as the camera nears. on: false, all of them, as they were
   brush:{on:true,cell:16,k:1,soft:24},
-  // how the view opens (turned and tilted, so it reads as 3D at once: the owner, 2026-12-13, "I cant see 3d why?"); a view let go
-  // this near north at its own pitch snaps there (the names come back); two fingers: twisted this far (rad) or slid this far (px)
-  // before they turn or tilt, and the tilt a px
-  start:{yaw:.35,pitch:.65},snap:.07,twist:.06,slide:10,tiltPx:.006,
+  // how the view opens: facing north (the owner, 2026-12-17: "Set the default camera to North"; it opened turned .35 rad, so it
+  // read as 3D at once: 2026-12-13, "I cant see 3d why?"), tilted; a view let go this near north snaps there; two fingers: twisted
+  // this far (rad) or slid this far (px) before they turn or tilt, and the tilt a px
+  start:{yaw:0,pitch:.65},snap:.07,twist:.06,slide:10,tiltPx:.006,
   // fine px a game px of the sheets; the sheets' width; a picture's reach from its foot at most (px); how many buildings are laid a frame
   // what stands with a model of its own off the lots (Stood3D): its pictures' models made a frame, its frames kept undrawn
   stood:{make:1,keep:600},

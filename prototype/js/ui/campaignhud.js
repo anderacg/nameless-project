@@ -9,6 +9,10 @@ class CampaignHud{
     document.querySelector('.dockrow.sys').prepend(document.getElementById('menuBtn'));
     this.commandArt=[['campBtn','fire'],['mapBtn','map'],['mapToggle','map'],['charBtn','troops'],['skillBtn','skills'],['invBtn','bag'],['journalBtn','book']];
     this.mobileMini=document.createElement('button');this.mobileMini.type='button';this.mobileMini.className='campaign-mobile-survey';this.mobileMini.hidden=true;this.mobileMini.setAttribute('aria-label','Open full map');$('.hudlayer').appendChild(this.mobileMini);this.mobileMini.addEventListener('click',e=>{if(G.mode==='battle'&&B)this.look(e);else document.getElementById('mapBtn').click()});
+    // its compass (the owner, 2026-12-17: "Make a compass at mini map ring as well"): the minimap is north up, so its N stands at
+    // its top; on its ring a pointer of which way the view looks (World3D.looks), where the view can turn (ink-hud.css .mini-compass)
+    this.compass=document.createElement('div');this.compass.className='mini-compass';this.compass.hidden=true;this.compass.setAttribute('aria-hidden','true');
+    this.compass.innerHTML='<b>N</b><i hidden></i>';this.needle=this.compass.lastChild;$('.hudlayer').appendChild(this.compass);
   }
   art(name,cls){return icon(name,52,cls)}
   condition(kind,value){
@@ -20,7 +24,7 @@ class CampaignHud{
   // (the round minimap: on the map, and over any fight (the field's own on a field away from the map: battle/camera.js drawFieldMini))
   get mini(){return this.phone||G.mode==='battle'&&!!B&&!G.modal}
   sync(){
-    this.mobileMini.hidden=!this.mini;const label=G.mode==='battle'?'Look there':'Open full map';if(this.mobileMini.getAttribute('aria-label')!==label)this.mobileMini.setAttribute('aria-label',label);
+    this.compass.hidden=this.mobileMini.hidden=!this.mini;const label=G.mode==='battle'?'Look there':'Open full map';if(this.mobileMini.getAttribute('aria-label')!==label)this.mobileMini.setAttribute('aria-label',label);
     HudControls.sync();
     // (each command's art laid into its button once; a button not on the page yet is passed by and tried again, never the end of the
     //  frame: a game's first HUD update on a phone stopped here on a button it did not find, the owner's stack, 2026-11-21)
@@ -35,10 +39,15 @@ class CampaignHud{
     if(!this.mini)return false;this.shows=r;const target=this.mobileMini,key=innerWidth+'x'+innerHeight+'|'+VW+'x'+VH+'|'+r.x+','+r.y+','+r.w+','+r.h,now=performance.now(),P0=this.miniAt;
     if(!(P0&&P0.k===key&&now-P0.t<1000)){this.miniAt={k:key,t:now};const c=cv.getBoundingClientRect(),host=target.parentNode.getBoundingClientRect(),k=c.width/VW;
       const rim=Math.max(1,Math.min(Math.max(8,Math.ceil(UW_FRAME*k)),Math.floor(r.y*k),Math.floor((VW-r.x-r.w)*k)));
-      target.style.setProperty('--phone-map-rim',rim+'px');target.style.left=c.left-host.left+r.x*k-rim+'px';target.style.top=c.top-host.top+r.y*k-rim+'px';target.style.width=r.w*k+2*rim+'px';target.style.height=r.h*k+2*rim+'px'}
+      target.style.setProperty('--phone-map-rim',rim+'px');target.style.left=c.left-host.left+r.x*k-rim+'px';target.style.top=c.top-host.top+r.y*k-rim+'px';target.style.width=r.w*k+2*rim+'px';
+      // (its compass at its size, the pointer that far from its middle: --mini-half)
+      const d=r.h*k+2*rim;target.style.height=this.compass.style.width=this.compass.style.height=d+'px';this.compass.style.setProperty('--mini-half',d/2+'px')}
     if(face.parentNode!==target){face.setAttribute('aria-hidden','true');target.replaceChildren(face)}
-    return true;
+    this.point();return true;
   }
+  // (the compass's pointer turned to where the view looks, written only when that moved a degree; none in a view that cannot turn)
+  point(){const a=typeof World3D!=='undefined'&&World3D.turns()?Math.round(World3D.looks()*180/Math.PI):null;if(a===this.looked)return;
+    this.looked=a;this.needle.hidden=a==null;if(a!=null)this.needle.style.transform='rotate('+a+'deg)'}
   // (a tap on it in a fight: the view looks there, the point under the finger read through what its face shows (battle/camera.js
   //  miniHit: the field's, or the map's in a fight on the map))
   look(e){const r=this.shows,c=this.mobileMini.querySelector('canvas')?.getBoundingClientRect();if(!r||!c?.width)return;

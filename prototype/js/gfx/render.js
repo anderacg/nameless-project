@@ -631,8 +631,10 @@ function drawMiniMap(V){const M=MINIMAP,zk=MAPZOOM.k(),v=worldMiniView(),{x:mx,y
   // (the holdings' walls and fences you have seen: each ring's outline, world/townwalls.js)
   g.lineWidth=.6*u;for(const t of TOWNS){const r=TownWall.of(t);if(!r||!r.parts.some(q=>seenTile(q.x,q.y)))continue;g.strokeStyle=TownWall.mapCol(t);g.beginPath();TownWall.outline(r).forEach(([x,y],k)=>{const px=mx+(x+.5-v.ox)*MS,py=my+(y+.5-v.oy)*MS;if(k)g.lineTo(px,py);else g.moveTo(px,py)});g.closePath();g.stroke()}
   if(B?.world&&OPEN_FIGHT.ring){const a=B.world;g.save();g.strokeStyle='#bd873c';g.lineWidth=Math.max(.7*u,1/K);g.setLineDash([3*u,2*u]);g.beginPath();g.arc(X(a.x),Y(a.y),a.r/TILE*MS,0,Math.PI*2);g.stroke();g.restore()}
-  // (the screen's own view, inked)
-  if(!B?.world){g.strokeStyle=M.view;g.lineWidth=.6*u;g.strokeRect(X(G.cam.x),Y(G.cam.y),VW/TILE*MS,VH/TILE*MS)}
+  // (the screen's own view, inked; turned and as deep as the 3D camera has it, the ground under the screen's corners)
+  if(!B?.world){g.strokeStyle=M.view;g.lineWidth=.6*u;
+    if(typeof World3D==='undefined'||!World3D.turns())g.strokeRect(X(G.cam.x),Y(G.cam.y),VW/TILE*MS,VH/TILE*MS);
+    else{const cx=G.cam.x+VW/2,cy=G.cam.y+VH/2;g.beginPath();for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,1]]){const d=World3D.groundDelta(x*VW/2,y*VH/2);g.lineTo(X(cx+d.x),Y(cy+d.y))}g.closePath();g.stroke()}}
   // Landmarks use the full map's glyphs. Moving companies and ordinary beasts use dots.
   const P0=TILE*8,in_=o=>o.x>=(v.ox*TILE-P0)&&o.y>=(v.oy*TILE-P0)&&o.x<=(v.ox+v.tw)*TILE+P0&&o.y<=(v.oy+v.th)*TILE+P0;
   mapDots(V,(o,d)=>{if(B?.world?.hides(o)||!in_(o))return;

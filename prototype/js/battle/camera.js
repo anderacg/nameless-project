@@ -94,7 +94,10 @@ function drawMiniField(){
   fogMiniField(r);ctx.restore();// (the ground out of your side's sight shaded: battlefog.js)
   const boss=B.boss?.u;
   for(const u of B.units){if(u===boss||u.hp<=0||!seenBy(0,u))continue;ctx.fillStyle=u.hero?'#e8b94a':sideCol(u,u.rout?'rout':'ui');ctx.fillRect(Math.round(r.x+u.x*kx),Math.round(r.y+u.y*ky),1,1)}
-  ctx.strokeStyle=MAP_FRAME.view;ctx.lineWidth=1;ctx.strokeRect(Math.round(r.x+c.x*kx)+.5,Math.round(r.y+c.y*ky)+.5,Math.round(V.w/c.z*kx),Math.round(V.h/c.z*ky));
+  ctx.strokeStyle=MAP_FRAME.view;ctx.lineWidth=1;
+  // (the view's box; turned and as deep as the 3D camera has it, the ground under the screen's corners: camAnchor)
+  if(typeof World3D==='undefined'||!World3D.turns())ctx.strokeRect(Math.round(r.x+c.x*kx)+.5,Math.round(r.y+c.y*ky)+.5,Math.round(V.w/c.z*kx),Math.round(V.h/c.z*ky));
+  else{ctx.beginPath();for(const [x,y] of [[0,0],[V.w,0],[V.w,V.h],[0,V.h]]){const a=camAnchor(x,y);ctx.lineTo(r.x+(c.x+a.x/c.z)*kx,r.y+(c.y+a.y/c.z)*ky)}ctx.closePath();ctx.stroke()}
   if(boss&&boss.hp>0&&!boss.left&&seenBy(0,boss)){
     ctx.save();ctx.beginPath();ctx.rect(r.x,r.y,r.w,r.h);ctx.clip();miniMapGlyph(ctx,'boss',MAP_BOSS_COL,r.x+boss.x*kx,r.y+boss.y*ky,MINIMAP.bossIcon*r.w/112);ctx.restore();
   }

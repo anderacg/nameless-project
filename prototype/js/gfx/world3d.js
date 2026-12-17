@@ -67,6 +67,8 @@ const World3D={
     else if(k==='up'||k==='down')V.pitch=clamp(V.pitch+(k==='down'?-by:by)*W.tiltKey,W.tilt[0],W.tilt[1]);else if(k==='north'){V.yaw=0;V.pitch=W.tilt[1]}if(snap)this.snap()},
   // (the ground's step under a step of the screen: View3D ground; as the screen's own where no view of its turns)
   groundDelta(x,y){return this.turns()?this.V.ground(x,y):{x,y}},
+  // (which way the view looks on the land, rad clockwise from north: the minimap's compass, ui/campaignhud.js)
+  looks(){const d=this.groundDelta(0,-1);return Math.atan2(d.x,-d.y)},
   keys(){
     const K={'[':'left',']':'right',';':'down',"'":'up',Home:'north'};
     const active=()=>this.turns()&&!G.modal;

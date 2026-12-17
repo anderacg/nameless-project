@@ -15,6 +15,25 @@ Kit.suite(({ok})=>{
  ok(visible(mini)&&hud.mini&&cs.borderRadius==='50%'&&mini.querySelector('canvas')?.width>0,'the minimap is the round one, its picture the live map ('+cs.borderRadius+')');
  ok(m.left>c.left+c.width*.7&&m.right<=c.right+1&&m.top<c.top+c.height/3,'at the top right, at the screen\'s edge (the ink look, ui/inkhud.js) ('+Math.round(m.left)+','+Math.round(m.top)+' '+Math.round(m.width)+')');
  ok(t.fullMapHit({x:r.x+r.w/2,y:r.y+r.h/2})&&!t.fullMapHit({x:r.x-5,y:r.y-5}),'its taps hit where it is drawn');
+ // (its compass, the owner, 2026-12-17: "Make a compass at mini map ring as well": the minimap is north up, so its N stands at its
+ //  top, inside the day's band; on its ring a pointer of which way the view looks, none in a view that cannot turn; the view's box
+ //  in the minimap turned with the camera and as deep as it sees)
+ {const W3=t.World3D,cp=hud.compass,n=cp.firstChild,nd=hud.needle,cr=rect(cp),nr=rect(n),A=t.INK.dial,M=t.MINIMAP,own={turns:W3.turns,groundDelta:W3.groundDelta,world:M.world},mid=q=>(q.left+q.right)/2;
+  ok(visible(cp)&&Math.abs(cr.left-m.left)<1&&Math.abs(cr.top-m.top)<1&&Math.abs(cr.width-m.width)<1&&Math.abs(cr.height-m.height)<1&&getComputedStyle(cp).pointerEvents==='none','the compass lies over the minimap, at its size, and takes no tap ('+Math.round(cr.width)+' on '+Math.round(m.width)+')');
+  ok(n.textContent==='N'&&visible(n)&&Math.abs(mid(nr)-mid(m))<1&&nr.top>=m.top+m.height*(A.rim+A.band)-1&&nr.bottom<m.top+m.height*.3,'N at its top, inside the day\'s band ('+Math.round(nr.top-m.top)+' to '+Math.round(nr.bottom-m.top)+' px down, the band to '+Math.round(m.height*(A.rim+A.band))+')');
+  ok(nd.hidden&&!visible(nd),'no pointer in the 2D view, which cannot turn');
+  const face=t.MINI_FACE.getContext('2d'),sr=face.strokeRect,lt=face.lineTo,mt=face.moveTo,bp=face.beginPath,cl=face.closePath;let rects=0,pts=null,box=null;
+  face.strokeRect=function(...a){rects++;return sr.apply(this,a)};face.beginPath=function(){pts=[];return bp.call(this)};face.moveTo=function(...a){pts=null;return mt.apply(this,a)};
+  face.lineTo=function(...a){if(pts)pts.push(a);return lt.apply(this,a)};face.closePath=function(){if(pts&&pts.length===4)box=pts;return cl.call(this)};
+  try{M.world=-1;t.frame();const flat=rects,deg=()=>+(/rotate\((-?\d+)deg\)/.exec(nd.style.transform)||[])[1];
+   let yaw=0;W3.turns=()=>true;W3.groundDelta=(x,y)=>t.View3D.prototype.ground.call({yaw,pitch:Math.PI/4},x,y);
+   const at=y=>{yaw=y;rects=0;box=null;t.frame();return{deg:deg(),rects,box,shown:!nd.hidden}},a=at(0),b=at(-Math.PI/2),c2=at(Math.PI/2),d=at(Math.PI);
+   ok(screen.scrollWidth<=screen.clientWidth&&screen.scrollHeight<=screen.clientHeight,'turned any way, nothing of it reaches past the screen ('+[screen.scrollWidth,screen.clientWidth]+')');
+   ok(a.shown&&a.deg===0&&b.deg===90&&c2.deg===-90&&Math.abs(d.deg)===180,'in a view that turns the pointer shows, at the top facing north, at the east turned to look east, the west, the south ('+[a.deg,b.deg,c2.deg,d.deg]+')');
+   const v=t.worldMiniView(),u=v.s/t.TILE,span=q=>q&&[Math.max(...q.map(p=>p[0]))-Math.min(...q.map(p=>p[0])),Math.max(...q.map(p=>p[1]))-Math.min(...q.map(p=>p[1]))],sa=span(a.box),sb=span(b.box),near=(p,x,y)=>!!p&&Math.abs(p[0]-x)<.01&&Math.abs(p[1]-y)<.01;
+   ok(flat===1&&!a.rects&&!b.rects&&near(sa,t.VW*u,t.VH*u)&&near(sb,t.VH*u,t.VW*u),'the view\'s box in the minimap: the screen\'s own rectangle in 2D, in 3D the ground under its corners, turned with the camera ('+(sa||[]).map(x=>x.toFixed(1))+' facing north, '+(sb||[]).map(x=>x.toFixed(1))+' facing east)');
+   W3.turns=own.turns;t.frame();ok(nd.hidden,'and the pointer gone again in 2D')}
+  finally{Object.assign(W3,{turns:own.turns,groundDelta:own.groundDelta});M.world=own.world;Object.assign(face,{strokeRect:sr,lineTo:lt,moveTo:mt,beginPath:bp,closePath:cl});t.frame()}}
  // (under a window: no minimap at all, neither the round one nor a square one on the canvas; the HUD behind it hidden, as on a phone)
  {const was=window.drawMiniMap;let drawn=0;window.drawMiniMap=V=>{drawn++;return was(V)};
   try{t.showPanel('<div class="hd">A window</div>','test');t.frame();t.updateHUD(true);

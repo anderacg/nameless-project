@@ -10,7 +10,7 @@ The owner, 2026-12-13, after the Ashford 3D demo (`ashford-3d-latest/`): "Now I 
 
 Open `Ashmark.html?view=3d`. A new game starts at once in the small world below (add `&menu` to get the menu instead). The game is the same game: the same clock, parties, towns, quests, trade and fights. Only the map's picture is made another way.
 
-- **It opens turned and tilted** (`WORLD3D.start`), so it reads as 3D at once. The owner, 2026-12-13, on a phone: "I cant see 3d why?" Facing north at its own pitch it matches the 2D map exactly, and a phone had no way to turn it.
+- **It opens facing north, tilted** (`WORLD3D.start`; the owner, 2026-12-17: "Set the default camera to North"). Until then it opened turned 0.35 rad, so it read as 3D at once (the owner, 2026-12-13, on a phone: "I cant see 3d why?": facing north at its own pitch it matched the 2D map exactly, and a phone had no way to turn it). The models, the tilt and the camera's buttons show it is 3D now; the minimap's compass shows which way it looks ("North and the minimap's compass").
 - **Phone:** twist two fingers to turn (all the way round), slide two fingers up or down to tilt. The pinch still zooms.
 - **Keys:** `[` and `]` turn, `;` and `'` tilt, Home faces north. With a mouse, drag with the middle button.
 - **Names and marks** show at any angle, each at its place in 3D (`World3D.over`). A view let go near north snaps to north, its tilt left as it is (until 2026-12-17 only near the own pitch, and to it).
@@ -419,6 +419,20 @@ The owner, asking whether the camera's tilt stretches the models, then: "Fix onl
 - **Looked at** (an upright phone's page, the clock stopped, before and after, at the highest and lowest tilt): the hero's village, two keeps with their men before them, a town wall with a tower, a walked town's gatehouse with men in its gateway, a field fight zoomed in, a cave, the lists.
 - **Tests:** `world3d` (a height's px and the cards' factor at a tilt; `real` 0 gives the old picture and the same ground; `square` and `high`; the flag's foot).
 - **Not checked:** a sentry on a wall walk and an archer under a tower's roof (none stood in the pictures taken), a fight on the map beside buildings, night, a phone.
+
+### North and the minimap's compass (2026-12-17)
+
+The owner: "Set the default camera to North. Make a compass at mini map ring as well".
+
+- **North:** the view opens facing north (`WORLD3D.start.yaw` 0), at the highest tilt as before.
+- **The compass** (`ui/campaignhud.js` `CampaignHud` `compass`, `needle`, `point`; `ink-hud.css` `.mini-compass`; `World3D.looks`): the minimap is north up and does not turn, so:
+  - its **N** stands at its top, inside the day's band. It was on the rim, and hidden on the map, where the day and night go round the rim;
+  - a **pointer** on the gold ring shows which way the view looks: at the top facing north, at the right looking east. It turns about the minimap's middle as the camera turns, and is written only when the view moved a degree. It is hidden in a view that cannot turn (2D);
+  - the **view's box** in the minimap is the ground under the screen's corners, so it turns with the camera and is as deep as the tilt sees (`gfx/render.js` `drawMiniMap`; a fight's own field: `battle/camera.js` `drawMiniField`). In 2D it is the screen's rectangle, drawn as before.
+- It shows wherever the round minimap does: on the map, in a fight on the map, in a fight on a field of its own.
+- **Why not an N that goes round the ring:** the minimap would say north is up while the ring said it is elsewhere.
+- **Tests:** `campaignhud` (the compass over the minimap at its size, N inside the band, the pointer's angle facing each way and hidden in 2D, the view's box turned, nothing past the screen's edge), `world3d` (the view opens north; `looks`).
+- **Looked at** (an upright phone's page and one on its side): the map facing north at noon and in the morning, turned east and south-west, a fight on the map, a fight on a field of its own. The box's corners measured against the ground under the screen's corners, on the map and on a field: the same to a px or two. **Not checked:** a phone, the 2D view's picture (its tests pass).
 
 ### Gatehouses, towers and scenery (2026-12-14)
 
