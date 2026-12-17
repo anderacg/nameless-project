@@ -48,17 +48,14 @@ class Ground3D{
       if(!p){const L=Ground3D.laid(rec,nrec,X,Y,w,h),geo=relief(X,Y,w,h,WORLD3D.step,liftAt,bed3),R={X,Y,w,h,N:L.N},tex=V.tex(L.pic),sh=Ground3D.data(L.shown,w,h+L.N),fill=Ground3D.data(L.fill,L.fw,L.fh,true);
         const mesh=new T.Mesh(geo,V.relief(new T.MeshLambertMaterial({map:tex}),sh,fill,R));mesh.receiveShadow=true;mesh.userData.ground=true;hillCasts(mesh);
         const fr=rec.fcv&&rec.fr>1?rec.fr:1,props=this.props(rec,fr,X,Y,w,h);
-        p={rec,nrec,mesh,tex,sh,fill,R,props,flat:null,ed:[]};V.scene.add(mesh);if(props)V.scene.add(props);
+        p={rec,nrec,mesh,tex,sh,fill,R,props,ed:[]};V.scene.add(mesh);if(props)V.scene.add(props);
         p.solids=(rec.props||[]).filter(o=>Ground3D.solid(rec,o)&&o.x>=X&&o.y>=Y&&o.x<X+w&&o.y<Y+h);
         p.forest=(rec.props||[]).filter(o=>(o.tree||(o.plant||o.kind==='stump')&&(!o.bake||rec.logGround))&&o.x>=X&&o.y>=Y&&o.x<X+w&&o.y<Y+h);
         this.planes.set(k,p);this.treeView=null}
       // (its south and east edges are its neighbours' first rows: stood again when those are painted, else land read before them (a
       //  guess of its height) left a gap to them; the owner, 2026-12-14, "check pathfindings and camera on those hills and mountains")
       const ed=[cy<A.rows-1&&A.chunks.get(k+cols)||null,cx<cols-1&&A.chunks.get(k+1)||null,cy<A.rows-1&&cx<cols-1&&A.chunks.get(k+cols+1)||null];
-      if(ed.some((e,i)=>e!==p.ed[i])){if(p.ed.length){const g=relief(X,Y,w,h,WORLD3D.step,liftAt,bed3);p.mesh.geometry.dispose();p.mesh.geometry=g;hillCasts(p.mesh);if(p.flat)p.flat.geometry=g}p.ed=ed}
-      // (the flat sheet laid on this land too: Flat3D's picture, read where it shows)
-      if(!p.flat&&V.flatTex){p.flat=new T.Mesh(p.mesh.geometry,V.relief(new T.MeshBasicMaterial({map:V.flatTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}),p.sh,null,p.R,true));
-        p.flat.frustumCulled=false;p.flat.renderOrder=1;V.scene.add(p.flat)}
+      if(ed.some((e,i)=>e!==p.ed[i])){if(p.ed.length){const g=relief(X,Y,w,h,WORLD3D.step,liftAt,bed3);p.mesh.geometry.dispose();p.mesh.geometry=g;hillCasts(p.mesh)}p.ed=ed}
       const tick=CHEAT.noFog||!VIEW_SEEN.on?-1:seenTick;
       if(seen&&p.solids.length&&p.tick!==tick){this.scenery(p,tick===-1);p.tick=tick}
       if(p.seen!==seen)this.treeView=null;
@@ -75,7 +72,6 @@ class Ground3D{
       const g=p.mesh.geometry;
       if(p.seen)drapeRows(g,b);
       p.mesh.visible=p.seen&&g.drawRange.count>0;
-      if(p.flat)p.flat.visible=p.mesh.visible;
       if(p.solid)p.solid.visible=p.mesh.visible;
       if(p.props){
         const r=p.props.userData.bounds;
@@ -118,7 +114,6 @@ class Ground3D{
   //  that stop shows from the middle to a corner; else all the view. Pure)
   static near(vs=VS,vw=VW,vh=VH){const N=WORLD3D.brush,Z=MAPZOOM;return N.on&&vs<Z.near?Math.hypot(vw,vh)/2*vs/Z.near*N.k:Infinity}
   drop(k){this.treeView=null;const p=this.planes.get(k);if(!p)return;this.V.scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();p.tex.dispose();p.sh.dispose();p.fill.dispose();
-    if(p.flat){this.V.scene.remove(p.flat);p.flat.material.dispose()}
     if(p.solid){this.V.scene.remove(p.solid);dropMesh(p.solid)}
     if(p.props){this.V.scene.remove(p.props);p.props.geometry.dispose();p.props.material.uniforms.map.value.dispose();p.props.material.dispose()}this.planes.delete(k)}
   /* (what a chunk's land is drawn with: pic, its painted picture (the finer one when there is one) with the north chunk's last N rows
@@ -231,8 +226,8 @@ class Bridges3D{
    while), and over them each frame the ground's life: the grass in the wind (terrainEnts), the water's glints and the fish
    (drawEnv 0), the ripples and the flyers' shadows (ambientFlat), at the scene's fine px */
 class Flat3D{
-  // (its picture laid on each chunk's land as it stands: Ground3D's flat meshes, V.flatTex over V.flatR)
-  constructor(V){this.V=V;this.kept=mkcv(64,64);this.cv=mkcv(64,64);this.tex=V.flatTex=V.tex(this.cv);this.at=null;this.c=null;this.t=0;this.lt=0;this.grass=new Grass3D(V);this.stand=new Stand3D(V)}
+  // (its picture laid on each chunk's land as it stands, by the land's own material: V.flatMap over V.flatR, View3D relief)
+  constructor(V){this.V=V;this.kept=mkcv(64,64);this.cv=mkcv(64,64);this.tex=V.flatMap.value=V.tex(this.cv);this.at=null;this.c=null;this.t=0;this.lt=0;this.grass=new Grass3D(V);this.stand=new Stand3D(V)}
   // (B: the box the camera sees (View3D seen); the kept part made again too when the view leaves the box it was made for)
   sync(F,B){const cam=F.cam,FL=WORLD3D.flat,now=performance.now(),r=typeof sceneRes==='function'?sceneRes():1,K=this.kept,was=ctx,vw=VW,vh=VH,k=this.kb;
     const made=!k||Math.hypot(cam.x-this.at.x,cam.y-this.at.y)>=FL.move||now-this.t>=FL.ms||B.x<k.x||B.y<k.y||B.x+B.w>k.x+k.w||B.y+B.h>k.y+k.h;
@@ -302,13 +297,17 @@ class Veil3D{
 
 /* What lies under the land (the owner, 2026-12-15, of the band of green where no land was drawn, a straight edge against the fog:
    "make the render edge black so it blend with the fog? Otherwise this will kill the immersive"): one sheet under all the map the
-   camera sees (B: View3D seen), drawn first and behind everything, in the minimap's colours smoothed (the 2D map's stand-in for land
+   camera sees (B: View3D seen), behind everything, in the minimap's colours smoothed (the 2D map's stand-in for land
    not painted yet: WorldArt standIn), under the veil as the land is. So land never seen, which is not drawn (Ground3D seen), is the
    fog's own dark, and land known but still being painted is its colours, not a hole; off the map's edge, the scene's background
-   (View3D dark) */
+   (View3D dark)
+   (behind everything: as far as the camera sees (its px's depth the far end's, as three lays its own background), and drawn last
+   of what is not see-through, so only where nothing was: was drawn first, over all the view, and then covered, a px of the ground
+   shaded once for nothing) */
 class Under3D{
-  constructor(V){const T=THREE;this.V=V;this.cv=null;this.tex=null;this.mat=V.veiled(new T.MeshBasicMaterial({depthTest:false,depthWrite:false}),V.veilU,false,true,true);
-    this.mesh=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),this.mat);this.mesh.frustumCulled=false;this.mesh.renderOrder=-1000;this.mesh.visible=false;V.scene.add(this.mesh)}
+  constructor(V){const T=THREE;this.V=V;this.cv=null;this.tex=null;const m=this.mat=V.veiled(new T.MeshBasicMaterial({depthWrite:false}),V.veilU,false,true,true),vb=m.onBeforeCompile;
+    m.onBeforeCompile=s=>{vb(s);s.vertexShader=s.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\ngl_Position.z=gl_Position.w;')};m.customProgramCacheKey=()=>'veil-under';
+    this.mesh=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),m);this.mesh.frustumCulled=false;this.mesh.renderOrder=WORLD3D.under.last;this.mesh.visible=false;V.scene.add(this.mesh)}
   sync(B){const T=THREE,W=MW*TILE,H=MH*TILE,p=WORLD3D.under.pad,x0=Math.max(0,B.x-p),y0=Math.max(0,B.y-p),x1=Math.min(W,B.x+B.w+p),y1=Math.min(H,B.y+B.h+p),m=this.mesh,c=WorldArt.mini(1);
     if(!(m.visible=x1>x0&&y1>y0))return;
     if(c!==this.cv){this.tex?.dispose();this.cv=c;const t=this.tex=new T.Texture(c);t.needsUpdate=true;t.magFilter=t.minFilter=T.LinearFilter;t.generateMipmaps=false;t.colorSpace=T.SRGBColorSpace;this.mat.map=t;this.mat.needsUpdate=true}

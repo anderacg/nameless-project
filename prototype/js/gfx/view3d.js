@@ -69,8 +69,9 @@ const WORLD3D={
   known:[.3,.8],
   // what lies under the land (the owner, 2026-12-15: "make the render edge black so it blend with the fog"; Under3D): a sheet in the
   // minimap's colours under all the camera sees, pad px round it, under the fog as the land is; a chunk with no land known is drawn
-  // all the same when known land lies within soft px of it (the fog's soft edge reaches over it)
-  under:{pad:64,soft:64},
+  // all the same when known land lies within soft px of it (the fog's soft edge reaches over it). last: its place in the frame's
+  // order, after all that is not see-through (so it is drawn only where nothing was)
+  under:{pad:64,soft:64,last:1000},
   // what stands in the fields and by the houses (Stand3D): its sheet's size (px), its stretches of a row and its bands (fine px)
   stand:{atlas:1024,cut:8},
   // a fight on a field of its own: its ground's sheet at most this many px across, what lies flat at most this many, drawn this share
@@ -193,7 +194,7 @@ const HIDDEN_GLSL=(()=>{const R=WORLD3D.relief,f=v=>v.toFixed(3);return 'float h
 // (the veil laid on a colour as shown: times M ((grey - black) * 2) plus A (black); Veil3D)
 // (a 4 x 4 ordered dither: each px of a block its own step, 1/32 to 31/32)
 const DITHER_GLSL='float b2(vec2 v){return mod(2.*v.x+3.*v.y,4.);}float dith(vec2 p){p=floor(p);return(4.*b2(mod(p,2.))+b2(mod(floor(p*.5),2.))+.5)/16.;}';
-// (a fight's ground marks over the flat sheet's own px, as drawn: one picture laid over the other, neither's alpha lost)
+// (a fight's ground marks over the px under them, as drawn: one picture laid over the other, neither's alpha lost)
 const MARKS_GLSL='if(markR.z>0.){vec2 mu=vec2((vG.x-markR.x)/markR.z,(vG.y-vG.z-markR.y)/markR.w);if(mu.x>=0.&&mu.x<=1.&&mu.y>=0.&&mu.y<=1.){vec4 mk=texture2D(marks,mu);float ma=mk.a+gl_FragColor.a*(1.-mk.a);if(ma>0.)gl_FragColor=vec4((mk.rgb*mk.a+gl_FragColor.rgb*gl_FragColor.a*(1.-mk.a))/ma,ma);}}';
 const VEIL_GLSL='{vec3 va=texture2D(veilA,vVeil).rgb,vg=texture2D(veilG,vVeil).rgb;gl_FragColor.rgb=gl_FragColor.rgb*clamp((vg-va)*2.,0.,1.)+va;}';
 /* (a veiled material's own: the veil read once, as its main begins (va_, vg_), and from it see_: how far the point is in your sight,
@@ -209,13 +210,18 @@ const VEIL_UP={value:1};
    lampC: its colour by its strength) falls off to nothing at its reach, redder toward it, and lights a face by how it is turned
    to it; one with a way (lampD: a window's, out from its wall) lights only what lies that way; lampN of them lit. lampOpen: 1
    where lamp i's light gets to (d from the point to it, w its reach), 0 behind what stops it: lampMap, a row a lamp, across it
-   the ways round it (a square's corners, no sine), how far of its reach its light gets that way (View3D stops)) */
-const LAMP_GLSL=(()=>{const L=WORLD3D.light.lamps,C=WORLD3D.light.win.cone,f=v=>v.toFixed(3);return '\n#define LAMPS '+L.n+'\nuniform vec4 lampP[LAMPS];uniform vec3 lampC[LAMPS],lampD[LAMPS];uniform int lampN;uniform sampler2D lampMap;\n'+
+   the ways round it (a square's corners, no sine), how far of its reach its light gets that way (View3D stops))
+   (lampBoth: both sums of one walk of the lamps, a: on the face (lampSum's), b: on what lies on it and has no face of its own (the
+   land's flat sheet: lampSum's with no face), for the land, which shows both) */
+const [LAMP_GLSL,LAMP_BOTH_GLSL]=(()=>{const L=WORLD3D.light.lamps,C=WORLD3D.light.win.cone,f=v=>v.toFixed(3),lit='lampC[i]*mix(vec3('+L.rim.map(f).join()+'),vec3(1.),g)*g',on='mix(1.,max(dot(n,d)*iv,0.),face)',
+    each=sum=>'for(int i=0;i<LAMPS;i++){if(i>=lampN)break;vec3 d=lampP[i].xyz-p;float dd=dot(d,d),q=dd/(lampP[i].w*lampP[i].w);if(q>=1.)continue;'+
+  'float g=(1.-q)*(1.-q),iv=inversesqrt(dd+.0001);vec3 D=lampD[i];if(dot(D,D)>.5)g*=smoothstep('+C.map(f).join()+',-dot(D,d)*iv);'+
+  'g*=lampOpen(i,d,lampP[i].w);'+sum+'}';
+  return['\n#define LAMPS '+L.n+'\nuniform vec4 lampP[LAMPS];uniform vec3 lampC[LAMPS],lampD[LAMPS];uniform int lampN;uniform sampler2D lampMap;\n'+
   'float lampOpen(int i,vec3 d,float w){vec2 a=-d.xz;float t=abs(a.x)+abs(a.y);if(t<.01)return 1.;float q=a.y/t,u=((a.x<0.?2.-q:q)+1.)*.25;'+
   'return 1.-smoothstep('+WORLD3D.light.stop.soft.map(f).join()+',length(a)-texture2D(lampMap,vec2(u,(float(i)+.5)/float(LAMPS))).r*w);}\n'+
-  'vec3 lampSum(vec3 p,vec3 n,float face){vec3 s=vec3(0.);for(int i=0;i<LAMPS;i++){if(i>=lampN)break;vec3 d=lampP[i].xyz-p;float dd=dot(d,d),q=dd/(lampP[i].w*lampP[i].w);if(q>=1.)continue;'+
-  'float g=(1.-q)*(1.-q),iv=inversesqrt(dd+.0001);vec3 D=lampD[i];if(dot(D,D)>.5)g*=smoothstep('+C.map(f).join()+',-dot(D,d)*iv);'+
-  'g*=lampOpen(i,d,lampP[i].w);s+=lampC[i]*mix(vec3('+L.rim.map(f).join()+'),vec3(1.),g)*g*mix(1.,max(dot(n,d)*iv,0.),face);}return s;}\n'})();
+  'vec3 lampSum(vec3 p,vec3 n,float face){vec3 s=vec3(0.);'+each('s+='+lit+'*'+on+';')+'return s;}\n',
+  'void lampBoth(vec3 p,vec3 n,float face,out vec3 a,out vec3 b){a=vec3(0.);b=vec3(0.);'+each('vec3 c='+lit+';b+=c;a+=c*'+on+';')+'}\n']})();
 /* (the sun's shadow, read by what three's own lights do not light (a card, the flat sheet): c, a point in the sun's map (sunM times
    where it stands); 1 in the sun, 0 in shadow (its depth farther than the map's there, as three packs it); shade: the hour's
    light on level ground out of the sun). menLit: the same of the people's own map (menMap: View3D men), read by the land, the
@@ -231,8 +237,8 @@ const SHADE_GLSL='uniform sampler2D sunMap,menMap;uniform vec3 shade;uniform flo
 //  four about the point, cut at the half; three's own where it has no such chunk)
 const SUN_TAP='shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );',
   SUN_TAPS='if(sunN<1.)'+SUN_TAP+'else{vec2 st_=shadowCoord.xy*shadowMapSize-.5,sb_=floor(st_),sf_=st_-sb_,so_=1./shadowMapSize;sb_=(sb_+.5)*so_;shadow=step(.5,mix(mix(texture2DCompare(shadowMap,sb_,shadowCoord.z),texture2DCompare(shadowMap,sb_+vec2(so_.x,0.),shadowCoord.z),sf_.x),mix(texture2DCompare(shadowMap,sb_+vec2(0.,so_.y),shadowCoord.z),texture2DCompare(shadowMap,sb_+so_,shadowCoord.z),sf_.x),sf_.y));}',
-  SEEN_TEST='if ( frustumTest ) {',
-  sunPars=()=>{const C=THREE.ShaderChunk&&THREE.ShaderChunk.shadowmap_pars_fragment;return C&&C.includes(SUN_TAP)&&C.includes(SEEN_TEST)?C.replace(SUN_TAP,(WORLD3D.shade.smooth?SUN_TAPS:SUN_TAP)+'shadow=mix(1.,shadow,see_);').replace(SEEN_TEST,'if ( frustumTest && see_>0. ) {'):'#include <shadowmap_pars_fragment>'};
+  SEEN_TEST='if ( frustumTest ) {',SEEN_SUN='shadow=mix(1.,shadow,see_);',
+  sunPars=()=>{const C=THREE.ShaderChunk&&THREE.ShaderChunk.shadowmap_pars_fragment;return C&&C.includes(SUN_TAP)&&C.includes(SEEN_TEST)?C.replace(SUN_TAP,(WORLD3D.shade.smooth?SUN_TAPS:SUN_TAP)+SEEN_SUN).replace(SEEN_TEST,'if ( frustumTest && see_>0. ) {'):'#include <shadowmap_pars_fragment>'};
 // (a map with nothing in it: all in the sun)
 const farTex=()=>farTex.t||(farTex.t=Object.assign(new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1),{needsUpdate:true}));
 // (a scene's lamps, the hour's light on what is not lit by the scene's own (light: a THREE.Color) and out of the sun (shade), and
@@ -285,7 +291,7 @@ class View3D{
     this.scene=new T.Scene();this.scene.background=new T.Color(View3D.dark());this.cam=new T.OrthographicCamera(-100,100,100,-100,1,6000);
     this.hemi=new T.HemisphereLight(L.sky,L.ground,L.hemi);this.sun=new T.DirectionalLight(L.sun,L.sunI);this.sun.castShadow=true;this.sun.shadow.mapSize.set(2048,2048);this.sun.shadow.bias=-.0004;this.sun.shadow.normalBias=.4;
     this.scene.add(this.hemi,this.sun,this.sun.target);this.yaw=WORLD3D.start.yaw;this.pitch=WORLD3D.start.pitch;this.light=new T.Color(1,1,1);this.shade=new T.Color(1,1,1);this.mats=[];
-    this.flatR={value:new T.Vector4(0,0,1,1)};this.flatTex=null;this.marks={value:null};this.markR={value:new T.Vector4(0,0,0,0)};this.veilU={veilA:{value:null},veilG:{value:null},veilR:{value:new T.Vector4(0,0,1,1)},known:{value:null},knownR:{value:new T.Vector4(0,0,1,1)},...lampU(this.light,this.shade)};this.P=null}
+    this.flatR={value:new T.Vector4(0,0,1,1)};this.flatMap={value:null};this.marks={value:null};this.markR={value:new T.Vector4(0,0,0,0)};this.veilU={veilA:{value:null},veilG:{value:null},veilR:{value:new T.Vector4(0,0,1,1)},known:{value:null},knownR:{value:new T.Vector4(0,0,1,1)},...lampU(this.light,this.shade)};this.P=null}
   // (the fog's own dark (fog.js WFOG.col, deep): what shows where nothing is drawn, off the map's edge; it was a field's green)
   static dark(){const F=typeof WFOG!=='undefined'?WFOG:{col:[5,7,12],deep:1},c=F.col.map(v=>Math.round(v*F.deep));return c[0]<<16|c[1]<<8|c[2]}
   tex(c){const t=new THREE.Texture(c);t.needsUpdate=true;t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.colorSpace=THREE.SRGBColorSpace;return t}
@@ -312,21 +318,30 @@ class View3D{
         .replace('#include <colorspace_fragment>','#include <colorspace_fragment>\n'+VEILED_GLSL).replace('#include <shadowmap_pars_fragment>',sunPars())};
     m.customProgramCacheKey=()=>(atRoot?'veil-root':'veil')+(lit?'':'-flat')+(atVerts?'-v':'')+(plain?'-p':'');return m}
   // (a material laid on the land as it stands (relief): its px of the land's picture (map) read where its ground shows in it (shown:
-  //  that px's ground's lift within tol of its own), else its fill (the nearest that shows); flat: the flat sheet's picture (map, laid
-  //  over flatR) where the land's own picture shows that ground, nothing elsewhere)
+  //  that px's ground's lift within tol of its own), else its fill (the nearest that shows))
   //  (its ground as high as its vertex and its sink: its water lies sink under where its picture has it (terrain3d.js bed3), a
   //  bank's face, between its top and its water, darker: WORLD3D.bed)
-  //  (flat, and over it last of all, as drawn, not lit nor veiled: a fight's ground marks (marks, laid over markR: Marks3D))
-  relief(m,sh,fill,R,flat=false){const T=THREE,u={shown:{value:sh},tR:{value:new T.Vector4(R.X,R.Y-R.N,R.w,R.h+R.N)},tol:{value:WORLD3D.relief.tol}},BD=WORLD3D.bed;this.veiled(m,this.veilU,false,true);const vb=m.onBeforeCompile,
+  /*  (and over it, in the same pass, what lies flat on it (the owner, 2026-12-17, of a ground px drawn three times over, by the
+      sheet under the land, the land and the flat sheet: "Ok just make sure it does not make a weird behavior"): the flat sheet's
+      picture (flatMap, laid over flatR: Flat3D) where the land's own picture shows that ground, lit as a thing not lit by the
+      scene's own is (veiled: the hour's light, shade out of the sun, sun_: three's own read of it for this px; the lamps with no
+      face, vLampF) and laid over the land's colour as both are shown, by its alpha, then the veil over the two; and last of all,
+      as drawn, not lit nor veiled, a fight's ground marks (marks, laid over markR: Marks3D). Was a second mesh on the same land,
+      blended over it: every px of the ground shaded twice) */
+  relief(m,sh,fill,R){const T=THREE,BD=WORLD3D.bed,DP=WORLD3D.shade.men.deep.toFixed(3),
+      u={shown:{value:sh},tR:{value:new T.Vector4(R.X,R.Y-R.N,R.w,R.h+R.N)},tol:{value:WORLD3D.relief.tol},fill:{value:fill},tY:{value:new T.Vector2(R.Y,R.h)},flatMap:this.flatMap,flatR:this.flatR,marks:this.marks,markR:this.markR};
+    this.veiled(m,this.veilU,false,true);const vb=m.onBeforeCompile,
       bank=BD.deep?'{float f_=clamp(vSink/'+BD.deep.toFixed(2)+',0.,1.);diffuseColor.rgb*=1.-'+BD.dark.toFixed(3)+'*4.*f_*(1.-f_);}':'';
-    if(flat){u.flatR=this.flatR;u.marks=this.marks;u.markR=this.markR}else{u.fill={value:fill};u.tY={value:new T.Vector2(R.Y,R.h)}}
     m.onBeforeCompile=s=>{vb(s);Object.assign(s.uniforms,u);
-      s.vertexShader='attribute float sink;varying vec3 vG;varying float vUp,vSink;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{vec4 tw=modelMatrix*vec4(transformed,1.);vG=vec3(tw.x,tw.z,tw.y+sink);vUp=normal.y;vSink=sink;}');
-      s.fragmentShader='uniform sampler2D shown'+(flat?',marks;uniform vec4 tR,flatR,markR;':',fill;uniform vec4 tR;uniform vec2 tY;')+'uniform float tol;varying vec3 vG;varying float vUp,vSink;\n'+(flat?'':HIDDEN_GLSL)+s.fragmentShader.replace('#include <map_fragment>',flat?
-        '{float s_=vG.y-vG.z;vec2 pu=vec2((vG.x-tR.x)/tR.z,(s_-tR.y)/tR.w);float ls=texture2D(shown,pu).r*255.;if(ls<254.5&&abs(ls-vG.z)>=tol)discard;vec2 fu=vec2((vG.x-flatR.x)/flatR.z,(s_-flatR.y)/flatR.w);if(fu.x<0.||fu.x>1.||fu.y<0.||fu.y>1.)discard;diffuseColor*=texture2D(map,vec2(fu.x,1.-fu.y));}':
-        '{float s_=vG.y-vG.z;vec2 pu=vec2((vG.x-tR.x)/tR.z,(s_-tR.y)/tR.w);float ls=texture2D(shown,pu).r*255.;diffuseColor*=ls>254.5||abs(ls-vG.z)<tol?texture2D(map,vec2(pu.x,1.-pu.y)):vec4(hidden(texture2D(fill,vec2(pu.x,(vG.y-tY.x)/tY.y)).rgb),1.);'+bank+'}');
-      if(flat)s.fragmentShader=s.fragmentShader.replace(VEILED_GLSL,VEILED_GLSL+MARKS_GLSL)};
-    m.customProgramCacheKey=()=>flat?'relief-flat':'relief';return m}
+      s.vertexShader='attribute float sink;varying vec3 vG,vLampF;varying float vUp,vSink;\n'+s.vertexShader.replace(LAMP_GLSL,LAMP_GLSL+LAMP_BOTH_GLSL).replace(/vLampV=lampSum\(([^;]*)\);/,'{vec3 la_,lb_;lampBoth($1,la_,lb_);vLampV=la_;vLampF=lb_;}')
+        .replace('#include <project_vertex>','#include <project_vertex>\n{vec4 tw=modelMatrix*vec4(transformed,1.);vG=vec3(tw.x,tw.z,tw.y+sink);vUp=normal.y;vSink=sink;}');
+      s.fragmentShader='uniform sampler2D shown,fill,flatMap,marks;uniform vec4 tR,flatR,markR;uniform vec2 tY;uniform float tol;varying vec3 vG,vLampF;varying float vUp,vSink;vec4 fl_=vec4(0.);float sun_=1.;bool laid_=false;\n'+HIDDEN_GLSL+s.fragmentShader.replace('#include <map_fragment>',
+        '{float s_=vG.y-vG.z;vec2 pu=vec2((vG.x-tR.x)/tR.z,(s_-tR.y)/tR.w);float ls=texture2D(shown,pu).r*255.;if(ls>254.5||abs(ls-vG.z)<tol){diffuseColor*=texture2D(map,vec2(pu.x,1.-pu.y));'+
+        'vec2 fu=vec2((vG.x-flatR.x)/flatR.z,(s_-flatR.y)/flatR.w);if(fu.x>=0.&&fu.x<=1.&&fu.y>=0.&&fu.y<=1.){fl_=texture2D(flatMap,vec2(fu.x,1.-fu.y));laid_=true;}}'+
+        'else diffuseColor*=vec4(hidden(texture2D(fill,vec2(pu.x,(vG.y-tY.x)/tY.y)).rgb),1.);'+bank+'}')
+        .replace(SEEN_SUN,SEEN_SUN+'sun_=shadow;')
+        .replace(VEILED_GLSL,'if(fl_.a>0.){vec3 fo_=fl_.rgb*(mix(shade,amb,sun_*ml_)*(1.-'+DP+'*(1.-ml_))+vLampF);gl_FragColor.rgb=mix(gl_FragColor.rgb,linearToOutputTexel(vec4(fo_,1.)).rgb,fl_.a);}\n'+VEILED_GLSL+'if(laid_){'+MARKS_GLSL+'}')};
+    m.customProgramCacheKey=()=>'relief';return m}
   // (pictures stood on their feet: each quad upright over its anchor and turned to the camera, as wide and as tall as the 2D picture
   //  (aim keeps a height its px), each px of it as deep as a thing standing that high over its foot: so a wall behind a man does not
   //  cut into him, as it did into a card leaning back with the camera; its own small step nearer (position z) for one drawn later on
