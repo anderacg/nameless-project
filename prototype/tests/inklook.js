@@ -43,9 +43,9 @@ Kit.suite(({ok,info})=>{
   ok(rect(window.mobileWorldHud.root).height<=52,'the bottom row as low as before ('+rect(window.mobileWorldHud.root).height+' px)')}
  // (the day in one short line under the minimap (the owner: "Remove that bar and show only compact below text"), no frame; day and night
  // round its rim (the owner: "make day and night as a circle integrated with map"), the bar's own sky icon at the hour ("Why dont you
- // use icon from the bar?"): dawn left, noon top, dusk right, midnight at its foot, with the clock (the owner, 2026-12-17: "The day
- // and night indicator should be clock-wise", then of a 24-hour face with noon at its foot: "No make it clock wise, the sun in the
- // east remain unchanges"; against the clock from 2026-12-16))
+ // use icon from the bar?"): with the clock, and the sun where it stands over the map inside it, up in the east, round by the south,
+ // down in the west (the owner, 2026-12-17: "The day and night indicator should be clock-wise", then "make it clockwise except actual
+ // sun rising" and "Midnight at top"; 2026-12-16: "Why sun fall on east?"): dawn right, noon at its foot, dusk left, midnight at its top)
  {const d=ink.day,dr=rect(d),mr=rect(window.campaignHud.mobileMini),D=t.dayParts(),dl=ink.dial,A=t.INK.dial,was=G.clock;
   ok(shown(d)&&d.textContent.includes(D.day)&&!d.textContent.includes(D.time)&&dr.top>=mr.bottom-1&&dr.right<=mr.right+1&&getComputedStyle(d).borderImageSource==='none'&&getComputedStyle(d).backgroundColor==='rgba(0, 0, 0, 0)','the day in a short line under the minimap, no frame ('+d.textContent+')');
   ok(!shown(document.querySelector('.mwh-status')),'no day strip by the buttons');
@@ -53,8 +53,10 @@ Kit.suite(({ok,info})=>{
   // (as the page has it: the sky's icon put through the page, so the two read alike)
   const norm=h=>{const e=document.createElement('span');e.innerHTML=h;return e.innerHTML};
   const at=f=>{G.clock=f*t.DAY;t.updateHUD(true);const h=rect(ink.hour);return{x:(h.left+h.right)/2-(mr.left+mr.width/2),y:(h.top+h.bottom)/2-(mr.top+mr.height/2),html:ink.hour.innerHTML,sky:norm(t.dayParts().sky)}};
-  const noon=at(.25),night=at(.75),dawn=at(0),dusk=at(t.NIGHT_AT-.001);G.clock=was;t.updateHUD(true);
-  ok(Math.abs(noon.x)<2&&noon.y<-mr.height*.35&&Math.abs(night.x)<2&&night.y>mr.height*.35&&dawn.x<-mr.width*.35&&dusk.x>mr.width*.35&&t.INK.dial.turn===1,'the hour\'s icon goes round with the clock: dawn at its left, noon at its top, dusk at its right, midnight at its foot');
+  const noon=at(.25),night=at(.75),dawn=at(0),dusk=at(t.NIGHT_AT-.001),am=at(.1),pm=at(t.NIGHT_AT-.1);G.clock=was;t.updateHUD(true);
+  const sun=t.skyAt(.1,0).way,sun2=t.skyAt(t.NIGHT_AT-.1,0).way;
+  ok(Math.abs(noon.x)<2&&noon.y>mr.height*.35&&Math.abs(night.x)<2&&night.y<-mr.height*.35&&dawn.x>mr.width*.35&&dusk.x<-mr.width*.35&&t.INK.dial.turn===1,'the hour\'s icon goes round with the clock: dawn at its right (the map\'s east), noon at its foot (south), dusk at its left (west), midnight at its top');
+  ok(sun[0]>0&&sun[2]>0&&am.x>0&&am.y>0&&sun2[0]<0&&sun2[2]>0&&pm.x<0&&pm.y>0,'and stands on the side of the minimap the 3D sun stands over the land: the south-east in the morning, the south-west in the evening (view3d.js skyAt: '+[sun[0],sun[2],sun2[0],sun2[2]].map(Math.round)+')');
   info('the hour\'s icon at noon and midnight: '+(noon.html===night.html?'the same (the weather\'s)':'the sun\'s, then the moon\'s or the weather\'s'));
   ok(noon.html===noon.sky&&night.html===night.sky&&!!ink.hour.querySelector('svg'),'the bar\'s own sky icon, the sun\'s by day and the moon\'s or the weather\'s by night')}
  // (a level's skill points: a round button at the right under the day's line (the owner: "Change that and move it to the right side");
