@@ -423,7 +423,11 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     const m=U.mesh,gp=m.geometry.attributes.position.array,gu=m.geometry.attributes.uv.array,tx=U.tex;let worst=0,x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
     for(let k=0;k<4;k++){const x=gp[k*3]*m.scale.x+m.position.x,z=gp[k*3+2]*m.scale.z+m.position.z,u=tx.offset.x+tx.repeat.x*gu[k*2],v=tx.offset.y+tx.repeat.y*gu[k*2+1];
       worst=Math.max(worst,Math.abs(u*MW-x/TILE),Math.abs((1-v)*MH-z/TILE));x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}
-    ok(added.length===1&&m.visible&&m.renderOrder<0&&!m.material.depthTest&&!m.material.depthWrite&&tx.image===t.WorldArt.mini(1),'a sheet under the land, drawn first and behind all, in the minimap\'s colours');
+    // (the owner, 2026-12-17, of a ground px drawn three times over: "Ok just make sure it does not make a weird behavior": the sheet
+    //  as far as the camera sees and drawn last of what is not see-through, so only where no land was drawn)
+    const us={vertexShader:'#include <project_vertex>\n#include <fog_vertex>'};m.material.onBeforeCompile(us);
+    ok(added.length===1&&m.visible&&m.renderOrder===K.under.last&&K.under.last>3&&m.material.depthTest&&!m.material.depthWrite&&!m.material.transparent&&/<fog_vertex>\ngl_Position\.z=gl_Position\.w;$/.test(us.vertexShader)&&T3.ShaderLib.basic.vertexShader.includes('#include <fog_vertex>')&&m.material.customProgramCacheKey()==='veil-under'&&tx.image===t.WorldArt.mini(1),
+      'a sheet under the land, behind all (as far as the camera sees) and drawn last of what is not see-through: only where nothing was, in the minimap\'s colours');
     ok(Math.abs(x0-(B.x-pad))<1e-6&&Math.abs(x1-(B.x+B.w+pad))<1e-6&&Math.abs(z0-(B.y-pad))<1e-6&&Math.abs(z1-(B.y+B.h+pad))<1e-6&&worst<1e-6,'under all the camera sees and '+pad+' px round it, each point of it its own tile\'s px (off by '+worst.toExponential(1)+' of a tile at most)');
     U.sync({x:-500,y:-400,w:300,h:200});const off=m.visible;U.sync({x:-100,y:-100,w:300,h:300});
     ok(!off&&m.visible&&Math.abs(m.position.x-m.scale.x/2)<1e-6&&Math.abs(m.position.z-m.scale.z/2)<1e-6,'none off the map, cut at the map\'s edge');
@@ -492,12 +496,20 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
      ok(R[0]<R[1]&&R[1]<1&&f0.indexOf(see)>f0.indexOf('void main() {')&&f0.indexOf(see)<f0.indexOf('menLit(vMen),see_')&&/\(see_>0\.\?mix\(1\.,sunSmooth\(vSun\),see_\):1\.\)/.test(f0)&&f0.match(/texture2D\(veilA,vVeil\)/g).length===1&&/gl_FragColor\.rgb\*clamp\(\(vg_-va_\)\*2\.,0\.,1\.\)\+va_/.test(f0),
        'land out of your sight: no shadow\'s map read (the veil\'s dim under '+R[0]+' of full light), faded in to '+R[1]+'; the veil read once for both');
      ok(/float ml_=1\.;/.test(f1)&&/mix\(shade,amb,1\.\*ml_\)/.test(f1)&&!/sunSmooth\(|menLit\(/.test(body(f1))&&b0.customProgramCacheKey()!==b1.customProgramCacheKey(),'the sheet under the land reads no shadow at all (a program of its own)');b0.dispose();b1.dispose()}
-    const GV=VV.relief(new T3.MeshLambertMaterial(),null,null,{X:0,Y:0,N:0,w:1,h:1}),GS={uniforms:{},vertexShader:'#include <begin_vertex>\n#include <project_vertex>',fragmentShader:'#include <map_fragment>\n#include <opaque_fragment>\n#include <colorspace_fragment>'};GV.onBeforeCompile(GS);
-    ok(/vLampV=lampSum\(/.test(GS.vertexShader)&&!/lampSum\(vLampW/.test(GS.fragmentShader),'the map\'s ground among them');GV.dispose();
-    // a fight on the map's ground marks (Marks3D): on a sheet of their own, read last by the flat sheet's material, under its men
-    {VV.flatR={value:new T3.Vector4(0,0,1,1)};VV.marks={value:null};VV.markR={value:new T3.Vector4(0,0,0,0)};const FV=VV.relief(new T3.MeshBasicMaterial(),null,null,{X:0,Y:0,N:0,w:1,h:1},true),FS={uniforms:{},vertexShader:'#include <begin_vertex>\n#include <project_vertex>',fragmentShader:'#include <map_fragment>\n#include <opaque_fragment>\n#include <colorspace_fragment>'};FV.onBeforeCompile(FS);
-     const f=FS.fragmentShader,iv=f.indexOf('clamp((vg_-va_)*2.'),im=f.indexOf('texture2D(marks,mu)');
-     ok(FS.uniforms.marks===VV.marks&&FS.uniforms.markR===VV.markR&&iv>0&&im>iv&&/if\(markR\.z>0\.\)/.test(f)&&!/markR/.test(GS.fragmentShader),'a fight\'s ground marks: the flat sheet\'s material reads them last, after its light and the veil (as drawn), only where a fight has laid them; the land\'s own does not');FV.dispose();
+    // the map's ground, and what lies flat on it in the same pass (the owner, 2026-12-17, of a ground px drawn three times over: "Ok
+    // just make sure it does not make a weird behavior"): the flat sheet's picture read where the land's own picture shows that
+    // ground, lit as it was (the hour's light by the land's own read of the sun's shadow, the lamps with no face) and laid over
+    // the land's colour as shown, before the veil; one walk of the lamps for both sums
+    // a fight on the map's ground marks (Marks3D): on a sheet of their own, read last, under its men
+    {VV.flatMap={value:null};VV.flatR={value:new T3.Vector4(0,0,1,1)};VV.marks={value:null};VV.markR={value:new T3.Vector4(0,0,0,0)};
+     const GV=VV.relief(new T3.MeshLambertMaterial(),null,null,{X:0,Y:0,N:0,w:1,h:1}),GS={uniforms:{},vertexShader:'#include <begin_vertex>\n#include <project_vertex>',fragmentShader:'#include <shadowmap_pars_fragment>\n#include <map_fragment>\n#include <lights_fragment_end>\n#include <opaque_fragment>\n#include <colorspace_fragment>'};GV.onBeforeCompile(GS);
+     const f=GS.fragmentShader,v=GS.vertexShader,il=f.indexOf('texture2D(flatMap,'),ih=f.indexOf('else diffuseColor*=vec4(hidden('),io=f.indexOf('linearToOutputTexel(vec4(fo_,1.))'),iv=f.indexOf('clamp((vg_-va_)*2.'),im=f.indexOf('texture2D(marks,mu)');
+     ok(/void lampBoth\(/.test(v)&&/lampBoth\(vLampW,inverseTransformDirection\(transformedNormal,viewMatrix\),[\d.]+,la_,lb_\);vLampV=la_;vLampF=lb_;/.test(v)&&!/vLampV=lampSum\(/.test(v)&&!/lampSum\(vLampW/.test(f)&&v.split('for(int i=0;i<LAMPS;i++)').length===3,'the map\'s ground among them: both its sums (on its face, on what lies flat on it) of one walk of the lamps');
+     ok(VV.relief.length===4&&GV.customProgramCacheKey()==='relief'&&GS.uniforms.flatMap===VV.flatMap&&GS.uniforms.flatR===VV.flatR&&il>0&&ih>il&&/laid_=true;\}\}else diffuseColor/.test(f)&&f.split('texture2D(flatMap,').length===2,
+       'what lies flat on the land read by the land\'s own material (no second mesh over it), only where its picture shows that ground');
+     ok(io>0&&iv>io&&/fl_\.rgb\*\(mix\(shade,amb,sun_\*ml_\)\*\(1\.-[\d.]+\*\(1\.-ml_\)\)\+vLampF\)/.test(f)&&/gl_FragColor\.rgb=mix\(gl_FragColor\.rgb,linearToOutputTexel\(vec4\(fo_,1\.\)\)\.rgb,fl_\.a\)/.test(f)&&/float sun_=1\.;/.test(f)&&f.includes('shadow=mix(1.,shadow,see_);sun_=shadow;'),
+       'lit as a thing the scene\'s own lights do not light (the hour\'s light, the land\'s own read of the sun\'s shadow, the lamps with no face), laid over the land\'s colour as shown, then the veil over both');
+     ok(GS.uniforms.marks===VV.marks&&GS.uniforms.markR===VV.markR&&im>iv&&/if\(laid_\)\{if\(markR\.z>0\.\)/.test(f),'a fight\'s ground marks: read last, after the light and the veil (as drawn), only where a fight has laid them and the flat sheet lies');GV.dispose();
      const bx=t.Marks3D.box,k={x:100,y:100,w:400,h:300},M=K.marks;
      ok(JSON.stringify(bx(200,220,120,k,M.up))===JSON.stringify({x:200,y:220-M.up,w:120,h:120+M.up})&&JSON.stringify(bx(50,60,120,k,M.up))===JSON.stringify({x:100,y:100,w:70,h:80})&&bx(900,900,120,k,M.up)===null&&M.res===t.WORLD_BATTLE.scale/t.WORLD_BATTLE.sprite,'their sheet: the fight\'s box, up by as far as its ground may lift what is drawn ('+M.up+' px), within the flat sheet\'s; none of it there, none; a texel a px of its men ('+M.res+' a map px)');
      const mk=new t.Marks3D(VV);ok(VV.marks.value===mk.tex&&mk.sync({x:0,y:0,w:9,h:9})===false&&VV.markR.value.z===0&&/const m3=!!g3&&!!B\.world&&World3D\.marks\.on/.test(t.drawBattle+'')&&/if\(!m3\)fieldFlat\(true\)/.test(t.drawBattle+''),'no fight on the map: none laid; with them laid drawBattle lays nothing flat over the picture (they were over the men: "Make unit highlight below characters")');mk.tex.dispose()}
@@ -702,10 +714,10 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     }finally{t.CHEAT.noFog=keep.fog;t.VIEW_SEEN.on=keep.seen;t.ARMY_SIGHT.at=keep.at;Z.near=keep.near;N.on=keep.on;A.set(keep.was,0)}
    }
    // Cached chunks keep their geometry, including a prop that overlaps the edge of the view.
-   {const ground=new t.Ground3D({}),g=t.relief(0,0,16,16,4,()=>0),p={seen:true,mesh:{geometry:g},flat:{},props:{userData:{bounds:{x0:10,y0:2,x1:21,y1:14}}}};
+   {const ground=new t.Ground3D({}),g=t.relief(0,0,16,16,4,()=>0),p={seen:true,mesh:{geometry:g},props:{userData:{bounds:{x0:10,y0:2,x1:21,y1:14}}}};
     ground.planes.set(0,p);const rows=x=>ground.rows({x,y:0,w:12,h:12});
-    rows(0);const inside=p.mesh.visible&&p.flat.visible&&p.props.visible;
-    rows(17);const edge=!p.mesh.visible&&!p.flat.visible&&p.props.visible;
+    rows(0);const inside=p.mesh.visible&&p.props.visible;
+    rows(17);const edge=!p.mesh.visible&&p.props.visible;
     rows(30);const out=!p.props.visible;
     p.seen=false;rows(0);
     ok(inside&&edge&&out&&!p.props.visible&&!p.mesh.visible,'offscreen and inactive props hidden, overlapping canopy kept');
