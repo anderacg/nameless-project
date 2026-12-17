@@ -317,6 +317,18 @@ class View3D{
         .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n'+(lit?ML+'reflectedLight.directDiffuse*=ml_;reflectedLight.indirectDiffuse*=1.-'+DP+'*(1.-ml_);':''))
         .replace('#include <colorspace_fragment>','#include <colorspace_fragment>\n'+VEILED_GLSL).replace('#include <shadowmap_pars_fragment>',sunPars())};
     m.customProgramCacheKey=()=>(atRoot?'veil-root':'veil')+(lit?'':'-flat')+(atVerts?'-v':'')+(plain?'-p':'');return m}
+  /* (a lit material of a fight's own field with what lies flat on it read in the same pass (the owner, 2026-12-17: "Go", of the map's
+      ground's one pass for a field's, a cave's and the lists'): L's picture (laidMap, over the box laidR: x, z, w, h) laid over
+      its own colour by its alpha, both under the one light of that px, as both are shown (mixed after the colours are encoded, as
+      a sheet blended over it was), then the veil over the two. low: only where it lies on the ground (the lists' one mesh: its
+      sand, not its walls and stands). Was a second plane just over the ground: every px of the field shaded twice) */
+  laid(m,U,L,low=false){this.veiled(m,U);const vb=m.onBeforeCompile;
+    m.onBeforeCompile=s=>{vb(s);Object.assign(s.uniforms,L);
+      s.fragmentShader='uniform sampler2D laidMap;uniform vec4 laidR;vec4 fl_=vec4(0.);vec3 own_,lit_;\n'+s.fragmentShader
+        .replace('#include <alphatest_fragment>','#include <alphatest_fragment>\nown_=diffuseColor.rgb;diffuseColor.rgb=vec3(1.);{vec2 fu=(vLampW.xz-laidR.xy)/laidR.zw;if('+(low?'vLampW.y<.01&&':'')+'fu.x>=0.&&fu.x<=1.&&fu.y>=0.&&fu.y<=1.)fl_=texture2D(laidMap,vec2(fu.x,1.-fu.y));}')
+        .replace('#include <opaque_fragment>','lit_=outgoingLight;outgoingLight=lit_*own_;\n#include <opaque_fragment>')
+        .replace(VEILED_GLSL,'if(fl_.a>0.)gl_FragColor.rgb=mix(gl_FragColor.rgb,linearToOutputTexel(vec4(lit_*fl_.rgb,1.)).rgb,fl_.a);\n'+VEILED_GLSL)};
+    m.customProgramCacheKey=()=>low?'laid-low':'laid';return m}
   // (a material laid on the land as it stands (relief): its px of the land's picture (map) read where its ground shows in it (shown:
   //  that px's ground's lift within tol of its own), else its fill (the nearest that shows))
   //  (its ground as high as its vertex and its sink: its water lies sink under where its picture has it (terrain3d.js bed3), a
