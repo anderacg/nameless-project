@@ -60,7 +60,8 @@ Kit.suite(({ok})=>{
    X.gap.length=0;X.last=0;for(let i=1;i<=20;i++)X.tick(i*1000/120+(i%3?0:.4));ok(Math.abs(X.beat-1/120)<.0005,'the screen\'s beat measured from the frames it gives: '+(X.beat*1000).toFixed(2)+' ms on a 120 Hz screen');
    // (the steady rate)
    X.beat=1/60;X.hold=0;X.over=X.under=0;t.RENDER.fps=60;for(let i=0;i<S.frames-1;i++)X.work(16);ok(X.fps()===60,'a few heavy frames: still 60');
-   for(let i=0;i<2;i++)X.work(16);ok(X.fps()===30&&X.hold===30,'frames that keep taking over '+S.slow+' of a 60th of a second: held at 30');
+   const free=X.note();for(let i=0;i<2;i++)X.work(16);ok(X.fps()===30&&X.hold===30,'frames that keep taking over '+S.slow+' of a 60th of a second: held at 30');
+   ok(free===null&&/^held at 30 for \d+ s: a frame's work ran over 15\.0 ms; 60 again when under 9\.2 ms for 150 frames$/.test(X.note()),'and the frame timings told of it, nothing while not held ("'+X.note()+'")');
    for(let i=0;i<S.back-1;i++)X.work(8);ok(X.fps()===30,'still held while it has not been light for long');
    X.work(8);ok(X.fps()===60,'light for '+S.back+' frames: back to 60');
    t.RENDER.fps=30;X.work(40);ok(X.fps()===30&&!X.hold,'a rate of 30 chosen in Settings is its own: nothing held')}

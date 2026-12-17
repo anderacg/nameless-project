@@ -11,6 +11,8 @@ Kit.suite(({ok})=>{
  try{for(let i=0;i<40;i++){now+=16;const a=now;t.updateWorld(1/30);now+=3;const b=now;now+=5;FP.frame(b-a,now-b,40)}}finally{performance.now=pn}
  FP.show();const txt=document.querySelector('.frameprof')?.textContent||'';
  ok(/update \\d|update [\d.]+ \/ [\d.]+ ms, draw [\d.]+ \/ [\d.]+ ms/.test(txt)&&/frames a second/.test(txt)&&/slow/.test(txt),'its readout: update and draw, the frames a second and the slow ones');
+ ok(new RegExp('frames a second of '+t.RENDER.fps+' asked').test(txt)&&/between frames 24\.0 \/ 24\.0 ms \(median \/ worst\)/.test(txt)&&!/held at/.test(txt),'the frames asked in Settings, the ms between one frame and the next, no rate held');
+ {const X=t.Time,h=X.hold,a=X.heldAt;try{X.hold=30;X.heldAt=performance.now()-200000;ok(FP.lines().some(l=>/^held at 30 for 3 min: /.test(l)),'60 held at 30: a line says so, for how long and what lifts it')}finally{X.hold=h;X.heldAt=a}}
  ok(/background 40.0 \/ 40.0 ms/.test(txt)&&/40 slow/.test(txt),'background work appears in timings and counts toward slow frames');
  ok(FP.sys.size>0&&/ms a frame, worst/.test(txt),'and the systems costing most, each as it runs ('+[...FP.sys.keys()].slice(0,3).join(', ')+'…)');
  ok(t.DevConsole.execute('perf off')==='Frame timings off.'&&!F.on&&!t.Systems.timer&&!document.querySelector('.frameprof'),'perf off in the console: off, the readout gone');

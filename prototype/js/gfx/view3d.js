@@ -90,7 +90,7 @@ const WORLD3D={
   // beside a cliff hill.sheer of one (within a step of the grid: a face), in rock (hill.rock: its picture's px, [across, a level])
   fieldTex:4096,fieldFlat:1600,fieldWide:.6,caveStep:4,cave:{high:24,tile:64,thin:24},hill:{up:8,step:4,foot:.5,sheer:.06,rock:[64,8]},
   // its pace (Pace3D; no phone to measure on, 2026-12-14): the time between frames smoothed; over budget (ms) for hold (ms), a step
-  // down the ladder, never up again while the page is open: the ground's life drawn less often (life, ms) and the shadows' edges
+  // down the ladder (its last one remembered for the frame timings: last, when, where and the ms a frame then), never up again while the page is open: the ground's life drawn less often (life, ms) and the shadows' edges
   // read at one px of their map (smooth: shade.smooth), the scene drawn at fewer
   // px (scale of the canvas's), fewer lamps lit (lamps: light.lamps) and a coarser map of what stops their light (stop: light.stop),
   // a coarser map of the people's own shadows (men: shade.men.map), then nothing stopping a lamp and the people's shadows the flat
@@ -595,8 +595,8 @@ class View3D{
 /* The view's pace: the time between frames, smoothed (a gap over a quarter second, a pause, not counted); kept over budget for a
    while, a step down WORLD3D.pace's ladder (lv), never back up. get(k): that setting at the step it is on */
 class Pace3D{
-  constructor(){this.ms=0;this.t=0;this.over=0;this.lv=0;this.t0=0}
-  tick(now){const d=now-this.t,P=WORLD3D.pace;this.t=now;if(!this.t0)this.t0=now;if(d<=0||d>250||now-this.t0<P.grace)return false;this.ms=this.ms?this.ms*.9+d*.1:d;
-    if(this.ms<=P.budget||this.lv>=P.steps.length){this.over=0;return false}if((this.over+=d)<P.hold)return false;this.lv++;this.over=0;this.ms=0;return true}
+  constructor(){this.ms=0;this.t=0;this.over=0;this.lv=0;this.t0=0;this.last=null}
+  tick(now,where){const d=now-this.t,P=WORLD3D.pace;this.t=now;if(!this.t0)this.t0=now;if(d<=0||d>250||now-this.t0<P.grace)return false;this.ms=this.ms?this.ms*.9+d*.1:d;
+    if(this.ms<=P.budget||this.lv>=P.steps.length){this.over=0;return false}if((this.over+=d)<P.hold)return false;this.last={at:now,ms:Math.round(this.ms),where};this.lv++;this.over=0;this.ms=0;return true}
   get(k){const P=WORLD3D.pace;let v=P.base[k];for(let i=0;i<this.lv;i++)if(k in P.steps[i])v=P.steps[i][k];return v}
 }

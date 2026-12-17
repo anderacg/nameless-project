@@ -269,6 +269,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
  {const P=t.WORLD3D.pace,run=ms=>{const pc=new t.Pace3D();for(let n=1000;n<1000+P.grace+P.hold*(P.steps.length+2)*ms/40;n+=ms)pc.tick(n);return pc},q=run(16),sl=run(100),g=new t.Pace3D();
   for(let n=1000;n<1000+P.grace;n+=100)g.tick(n);
   ok(q.lv===0&&g.lv===0&&sl.lv===P.steps.length,'quick frames none, slow ones every step ('+sl.lv+'), none in the grace');
+  {const pc=new t.Pace3D();let n=1000;for(;!pc.last&&n<1000+P.grace+P.hold*3;n+=100)pc.tick(n,'in a town');ok(!q.last&&pc.last&&pc.last.where==='in a town'&&pc.last.ms>P.budget&&pc.last.at===n-100,'a step down remembered: when, where and the ms a frame then ('+JSON.stringify(pc.last)+')')}
   ok(q.get('scale')===1&&sl.get('scale')===.5&&sl.get('life')===120&&q.get('lamps')===t.WORLD3D.light.lamps.n&&sl.get('lamps')<q.get('lamps')&&q.get('shade')===P.base.shade&&sl.get('shade')<q.get('shade'),'its settings at each: '+['life','scale','lamps','shade','men'].map(k=>k+' '+sl.get(k)).join(', '));
   ok(sl.get('shade')>0&&sl.get('men')===0&&!('shadows' in P.base)&&!P.steps.some(s=>'shadows' in s),'its last step keeps the sun\'s map ('+sl.get('shade')+' px: the buildings\' shadows stay) and lays the people\'s flat; no step takes the shadows away');
   // (the shadows are the setting's: Settings → Graphics "Shadows", the owner, 2026-12-17: "add ability to disable shadow in settings")
@@ -289,6 +290,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    W.state='off';const none=W.note();W.state='ready';W.V={cv:{width:260,height:508}};const note=W.note();
    W.V.r={info:{render:{calls:31,triangles:876},memory:{textures:8}}};
    ok(W.note().includes('31 draws, 876 triangles, 8 textures loaded'),'frame timings include the main view workload');
+   {const L=W.pace.last;try{W.pace.last={at:performance.now()-240000,ms:48,where:'in a town'};ok(/pace step 0 of 3 \(down 4 min ago in a town, 48 ms a frame\), shadows on/.test(W.note()),'and the pace\'s last step down, told there')}finally{W.pace.last=L}}
    ok(none===null&&/^3D 260 x 508 px \(pixel, \d+%\), pace step 0 of 3, shadows on$/.test(note),'its line in the frame timings, none while the 3D view is off ("'+note+'")');
   }finally{W.V=keep.V;W.state=keep.state;W.pace.lv=keep.lv;t.prefSet('res3d',keep.v)}}
  // the hour's light from its sources (the owner, 2026-12-16: "build the lighting and day and night using lightsources"; view3d.js
