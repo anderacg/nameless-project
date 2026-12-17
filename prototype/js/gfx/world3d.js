@@ -74,6 +74,9 @@ const World3D={
   groundDelta(x,y){return this.turns()?this.V.ground(x,y):{x,y}},
   // (which way the view looks on the land, rad clockwise from north: the minimap's compass, ui/campaignhud.js)
   looks(){const d=this.groundDelta(0,-1);return Math.atan2(d.x,-d.y)},
+  // (where a holding's notice board stands in this view now, its foot on the ground; none in 2D, or while its hall is not drawn: the
+  //  board's own badge, world/holdspots.js)
+  boardAt(t){return this.live()&&this.lots&&this.lots.boards.get(t)||null},
   keys(){
     const K={'[':'left',']':'right',';':'down',"'":'up',Home:'north'};
     const active=()=>this.turns()&&!G.modal;

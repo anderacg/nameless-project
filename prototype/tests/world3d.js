@@ -636,10 +636,16 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     const wagon=yard.find(p=>p.type==='cart');
     ok(yard.length===5&&wagon.yaw===2&&wagon.x===-14&&wagon.z===0&&wagon.k===1,'a turned town hall keeps the plan scale and places its five market pieces separately');
     const hall=new T3.Mesh(new T3.BoxGeometry(64,26,42));
-    market.begin();market.hall(hall,3,1,()=>2,false);market.end();
-    ok(![...market.groups].some(([key,g])=>g.n&&key.startsWith('board:')),'a hall without jobs has no notice board');
-    market.begin();market.hall(hall,3,1,()=>2,true);market.end();
-    ok([...market.groups].some(([key,g])=>key.startsWith('board:')&&g.n&&g.mesh.instanceMatrix.array[14]>21),'the jobs board stands in front of the hall')}
+    market.begin();const none=market.hall(hall,3,1,()=>2,false);market.end();
+    ok(none===null&&![...market.groups].some(([key,g])=>g.n&&key.startsWith('board:')),'a hall without jobs has no notice board');
+    market.begin();const bd=market.hall(hall,3,1,()=>2,true);market.end();
+    const bg=[...market.groups].find(([key,g])=>key.startsWith('board:')&&g.n),ba=bg&&bg[1].mesh.instanceMatrix.array;
+    ok(bg&&ba[14]>21,'the jobs board stands in front of the hall');
+    // (where it stands, told for its badge on the map: world/holdspots.js through Lots3D.boards and World3D.boardAt)
+    ok(bd&&bg&&Math.abs(bd.x-ba[12])<1e-6&&Math.abs(bd.y-ba[14])<1e-6,'the hall tells where its board stands ('+(bd&&bd.x.toFixed(1)+','+bd.y.toFixed(1))+')');
+    {const keep={lots:W.lots,state:W.state},town={};
+     try{W.lots={boards:new Map([[town,bd]])};W.state='ready';ok(W.live()&&W.boardAt(town)===bd&&W.boardAt({})===null,'the view gives a holding\'s board as last stood, none for a holding without one');
+      W.state='off';ok(W.boardAt(town)===null,'none while the 3D view is off')}finally{W.lots=keep.lots;W.state=keep.state}}}
    {const H=t.Harbor3D,view={scene:new T3.Scene(),veiled:m=>m},port=new H(view);
     const s={seed:4,x:168,y:168,dir:1,path:[11*t.MW+10,12*t.MW+11],i:0,state:'out'};
     const start=H.heading(s),last=H.heading({...s,i:2});

@@ -40,5 +40,24 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,H=t.HoldSpots,S=t.HOLD_SPOTS;windo
    ok(whole&&steps.every(d=>d===1),'the map moved a device px at a time, a badge moves with it a device px at a time (steps '+steps.join(' ')+'; snapped to CSS px it stood two frames and jumped three)')}
   finally{if(dp)Object.defineProperty(window,'devicePixelRatio',dp);else delete window.devicePixelRatio;t.RENDER.cap=cap;window.uiMarkerReady=ready;window.campBadge=badge}}
  P.x=town.x+S.near*3;P.y=town.y;ok(!H.shown(town),'none from afar');
+ // ---- its notices at their board (the owner, 2026-12-17: "Can you make town board icon at the actual board object position?"): where
+ //  the 3D view stands a notice board before its hall, a badge of their own at it; with none (2D, its hall not drawn), its centre's
+ {const W3=t.World3D,at0=W3.boardAt,B=S.board,c=mid(t.lotCentre(town)),foot={x:c.x-20,y:c.y+14},was=shops.map(k=>at(k)),q0=P.quests;
+  ok(W3.boardAt(town)===null&&!shops.includes(B)&&rest.includes(B)&&same(at(B),at('keep')),'no board standing: its notices are its centre\'s');
+  try{W3.boardAt=h=>h===town?foot:null;const a=at(B);
+   ok(H.shops(town).join()===[...shops,B].join()&&!H.rest(town).includes(B)&&H.keys(town).includes(B),'a board standing: its notices have a badge of their own ('+H.keys(town)+')');
+   ok(same(a,foot)&&a.up===S.up.board&&S.ico[B]==='noticeboard','that badge at the board\'s foot, as high as the board, the notice board\'s picture');
+   ok(shops.every((k,i)=>same(at(k),was[i])),'the shops\' badges where they were');
+   spot(B).meet();ok(G.mode==='town'&&G.town.tab===B&&t.townPlaces(town).join()===B,'the board\'s badge: its notices alone');leave();
+   spot('keep').meet();ok(G.mode==='town'&&!t.townPlaces(town).includes(B)&&t.townPlaces(town).length===rest.length-1,'its centre\'s badge: the rest, without the notices ('+t.townPlaces(town)+')');leave();
+   // (a quest to report here opens the Notices wherever you come in: they stay in its centre's window then)
+   P.quests=[];t.ensureEcon(town);let job=null;
+   for(let k=0;k<40&&!job;k++){const L=t.jobsAt(town),q=L.find(x=>t.Quest.as(x).state==='available'&&!t.Quest.as(x).handsOver&&x.type!=='message');if(!q){delete P.jobs[town.name];continue}
+    if(t.acceptQuest(q)){L.splice(L.indexOf(q),1);if(t.canReportAt(q,town))job=q}}
+   if(job){job.done=true;spot('keep').meet();
+    ok(G.mode==='town'&&G.town.tab===B&&t.townPlaces(town).includes(B),'a quest to report: its centre opens at the Notices all the same');leave()}
+   else info('no job to report at '+town.name+': the centre with a quest to report not tried')}
+  finally{W3.boardAt=at0;P.quests=q0;leave()}
+  ok(!H.keys(town).includes(B),'the board gone: its centre\'s again')}
  ok(!ERR.length,'no runtime errors');
 });

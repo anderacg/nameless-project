@@ -205,14 +205,18 @@ class Market3D extends PropInstances3D{
   lot(l,x,z,n,lift){
     this.place(l.type,x,lift(x,z),z,l.seed,n/16,l.yaw||0)
   }
+  // (returns where its notice board stands on the ground, none without one: its badge on the map, world/holdspots.js)
   hall(mesh,seed,k,lift,jobs){
     const geo=mesh.geometry;
     if(!geo.boundingBox)geo.computeBoundingBox();
     const {min,max}=mesh.userData.court||geo.boundingBox,P=mesh.position,z=P.z+max.z+2*k;
+    let board=null;
     for(const side of [-1,1]){
       if(side<0&&!jobs)continue;
       const x=P.x+(min.x+max.x)/2+side*Math.max(9*k,(max.x-min.x)/2-4*k);
-      this.place(side<0?'board':'signpost',x,lift(x,z),z,seed,k,side*.25)
+      this.place(side<0?'board':'signpost',x,lift(x,z),z,seed,k,side*.25);
+      if(side<0)board={x,y:z}
     }
+    return board
   }
 }

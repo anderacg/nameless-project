@@ -298,9 +298,9 @@ class Stood3D{
   lamps(out,n,a){for(const o of this.list){const w=o.p.wins,h=o.cv.width*o.k/2;if(o.t!==this.tick||!w.length||!inSight(o.x+h,o.y+h))continue;n=windowLamps(out,n,w,o.mesh.position,o.k,a,o.x*31+o.y)}return n}
 }
 class Lots3D{
-  constructor(V){this.V=V;this.lots=new Map();this.market=new Market3D(V);this.small=new Set();this.ports=[]}
+  constructor(V){this.V=V;this.lots=new Map();this.market=new Market3D(V);this.small=new Set();this.ports=[];this.boards=new Map()}
   sync(x0,y0,x1,y1){const V=this.V,seen=new Set();let made=0;
-    this.market.begin();this.small.clear();this.ports.length=0;
+    this.market.begin();this.small.clear();this.ports.length=0;this.boards.clear();// (boards: each holding's notice board as stood this time: World3D.boardAt)
     for(const t of TOWNS){if(!t.lots||t.x<x0-400||t.x>x1+400||t.y<y0-400||t.y>y1+400)continue;
       for(const l of t.lots){const X=l.x*TILE,Y=l.y*TILE,N=l.n*TILE;if(X>x1||X+N<x0||Y>y1||Y+N<y0)continue;seen.add(l);
         const live=inSight(X+N/2,Y+N/2),on=live||seenTile(l.x,l.y)||seenTile(l.x+l.n-1,l.y+l.n-1);
@@ -319,7 +319,7 @@ class Lots3D{
           o.mesh.visible=on;
           if(on)o.mesh.position.y=up3(X+N/2,Y+N-1);
           if(on&&o.mesh.userData.market)this.market.yard(o.mesh);
-          if(on&&l.k==='centre'&&(!stage||stage==='upgrade'))this.market.hall(o.mesh,l.seed,.71,up3,t.T.tabs.includes('jobs'))
+          if(on&&l.k==='centre'&&(!stage||stage==='upgrade')){const b=this.market.hall(o.mesh,l.seed,.71,up3,t.T.tabs.includes('jobs'));if(b)this.boards.set(t,b)}
         }
       }
     }

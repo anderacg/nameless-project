@@ -4,7 +4,9 @@
    As a camp's services (world/encampments.js CampSpots): a badge for each of its shops over the building that keeps it (the market in
    its market hall, the smith in its smithy, where those estates stand; else each shop in one of the houses nearest its centre: the
    tavern, the stable, the barracks too), and its centre's own badge for the rest of its places (its hall, its notices, its stores,
-   its garrison...). Shown while you are near it and in your sight; a tap walks you there, its gate asks what it asks at its centre
+   its garrison...). Its notices have a badge of their own at the notice board before its hall, where that board stands (the 3D
+   view's model: the owner, 2026-12-17: "Can you make town board icon at the actual board object position?"); without one they are
+   its centre's, as before. Shown while you are near it and in your sight; a tap walks you there, its gate asks what it asks at its centre
    (siege.js approachHolding), then that place opens alone (G.town.only); its centre's badge, or arriving at its centre, opens the rest
    (G.town.except: ui/townui.js townShows). Drawn only: nothing of them is saved, the world's draws untouched ---------- */
 class HoldSpot extends WorldObject{
@@ -23,8 +25,11 @@ const HoldSpots={
   of:new Map(),houses:new Map(),
   // (its places on its rail as it has them, none narrowed by a window open now)
   places(t){return Object.values(PLACES).filter(p=>p.rail&&p.at(t)).map(p=>p.id)},
-  // (its shops with a building of their own; the rest of its places, its centre's)
-  shops(t){const L=this.places(t);return HOLD_SPOTS.shops.filter(k=>L.includes(k))},
+  // (its shops with a building of their own, housed; with them its notices where their board stands, board: the places with a badge
+  // of their own, shops; the rest of its places, its centre's)
+  housed(t){const L=this.places(t);return HOLD_SPOTS.shops.filter(k=>L.includes(k))},
+  board(t){return typeof World3D!=='undefined'&&this.places(t).includes(HOLD_SPOTS.board)?World3D.boardAt(t):null},
+  shops(t){const S=this.housed(t);return this.board(t)?[...S,HOLD_SPOTS.board]:S},
   rest(t){const S=this.shops(t);return this.places(t).filter(k=>!S.includes(k))},
   keys(t){return[...this.shops(t),...(this.rest(t).length?['keep']:[])]},
   name(t,k){return k==='keep'?HOLD_SPOTS.keep[t.kind]||'Hall':PLACES[k].short||PLACES[k].n},
@@ -32,11 +37,13 @@ const HoldSpots={
   // (its houses nearest its centre first: kept until its lots change)
   near(t){const c=lotCentre(t),m=c?lotMid(c):{x:t.x,y:t.y},n=t.lots?t.lots.length:0;let H=this.houses.get(t);
     if(!H||H.n!==n){H=(t.lots||[]).filter(l=>l.k==='house').map(l=>({l,d:Math.hypot(lotMid(l).x-m.x,lotMid(l).y-m.y)})).sort((a,b)=>a.d-b.d).map(q=>q.l);H.n=n;this.houses.set(t,H)}return H},
-  // (what each stands at: the centre for its own; a shop's estate building where it stands; else the next of the houses nearest
-  // the centre, in the shops' order; with too few houses, a step aside of the centre)
-  anchor(t,k){const U=HOLD_SPOTS.up,c=lotCentre(t);if(k==='keep')return c?{...lotMid(c),up:U.centre}:{x:t.x,y:t.y,up:U.centre};
+  // (what each stands at: the centre for its own; its notices at their board (with none, the centre, whose they are then); a shop's
+  // estate building where it stands; else the next of the houses nearest the centre, in the shops' order; with too few houses, a
+  // step aside of the centre)
+  anchor(t,k){const U=HOLD_SPOTS.up,c=lotCentre(t),b=k===HOLD_SPOTS.board&&this.board(t);if(b)return{x:b.x,y:b.y,up:U.board};
+    if(k==='keep'||k===HOLD_SPOTS.board)return c?{...lotMid(c),up:U.centre}:{x:t.x,y:t.y,up:U.centre};
     const est=HOLD_SPOTS.at[k]&&lotAt(t,HOLD_SPOTS.at[k]);if(est)return{...lotMid(est),up:U.lot};
-    const need=this.shops(t).filter(s=>!(HOLD_SPOTS.at[s]&&lotAt(t,HOLD_SPOTS.at[s]))),i=need.indexOf(k),q=this.near(t)[i];
+    const need=this.housed(t).filter(s=>!(HOLD_SPOTS.at[s]&&lotAt(t,HOLD_SPOTS.at[s]))),i=need.indexOf(k),q=this.near(t)[i];
     return q?{...lotMid(q),up:U.lot}:{x:t.x+(i-(need.length-1)/2)*TILE,y:t.y+TILE,up:U.lot}},
   // (shown: the look on, a holding you know, not your foe's, near you)
   shown(t){return HOLD_SPOTS.on&&TOWNS.includes(t)&&Discovery.named(t)&&!foeAt(t)&&Math.hypot(t.x-P.x,t.y-P.y)<=HOLD_SPOTS.near},
