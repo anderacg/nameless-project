@@ -230,7 +230,11 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
  // a cut corner with a part fallen (DefenceArt strips' own): a model of its own for its band, not shared with a whole one of its look
  {const th=window.THREE,calls=[],own1=()=>true,own2=()=>false,b1={},b2={},b3={},S=(R,band,own,up)=>({x:0,y:0,up,mod:{R,dx:0,dy:0,band,own}});
   const A=[S('r',b1,own1,2),S('r',b1,own1,4),S('r',b2,null,0),S('r',b3,own2,0),S('p',null,undefined,0)];if(!th)window.THREE={Matrix4:function(){}};
-  try{t.Walls3D.prototype.make.call({mod:(R,a,o)=>{calls.push([R,a,o]);return null},V:{}},A)}finally{if(!th)delete window.THREE}
+  try{
+    const walls=new t.Walls3D({});
+    walls.mod=(R,a,o)=>{calls.push([R,a,o]);return null};
+    walls.place(walls.make(A),()=>true)
+  }finally{if(!th)delete window.THREE}
   ok(calls.length===4&&calls[0][2]===own1&&calls[0][1]&&!calls[1][2]&&calls[2][2]===own2&&calls[3][0]==='p'&&!calls[3][1],'a broken corner its own model, each by its band; whole corners and pieces by their look ('+calls.map(c=>c[0]+(c[1]?'/':'')+(c[2]?'*':'')).join(',')+')')}
  // a cave's rock as it stands (Field3D rock, relief): its top the cave's height over the floor, a face down each side that meets the
  // floor or the field's edge; the cells its cutaway reads; its pictures in the rock's own shades (InteriorArt rockPics)
@@ -274,6 +278,8 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    const h=t.settingsPage();t.prefSet('res3d','pixel');
    ok(/data-act="res3d" data-arg="half"/.test(h)&&/data-act="res3d" data-arg="pixel"/.test(h),'its row in the Settings window (its press: tests/render.js)');
    W.state='off';const none=W.note();W.state='ready';W.V={cv:{width:260,height:508}};const note=W.note();
+   W.V.r={info:{render:{calls:31,triangles:876},memory:{textures:8}}};
+   ok(W.note().includes('31 draws, 876 triangles, 8 textures loaded'),'frame timings include the main view workload');
    ok(none===null&&/^3D 260 x 508 px \(pixel, \d+%\), pace step 0 of 3$/.test(note),'its line in the frame timings, none while the 3D view is off ("'+note+'")');
   }finally{W.V=keep.V;W.state=keep.state;W.pace.lv=keep.lv;t.prefSet('res3d',keep.v)}}
  // the hour's light from its sources (the owner, 2026-12-16: "build the lighting and day and night using lightsources"; view3d.js
@@ -371,10 +377,18 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    ok(a&&!b&&c&&d&&!e,'the town in 3D '+a+', another town\'s picture '+b+'; a fight on the map '+c+', off it in 3D '+d+', in 2D '+e)}
   finally{G.mode=s.mode;G.scene=s.scene;W.T3=s.T3;W.F3=s.F3;W.state=s.st;setB(B0);delete window.__b}}
  // drawn only as far as the camera sees (WORLD3D.seen; the owner, 2026-12-14: "Can you check drawing distance to optimize the game?"):
- // a ground chunk's rows the seen box covers, none when it misses the chunk's columns; the veil's sheet read with its top row at the top
- {const g={userData:{rows:{X:512,Y:1024,w:512,step:4,nx:128,ny:128}},r:null,setDrawRange(a,n){this.r=[a,n]}},S=t.WORLD3D.seen;
-  t.drapeRows(g,{x:600,y:1100,w:200,h:100});const a=g.r;t.drapeRows(g,{x:0,y:1100,w:200,h:100});const b=g.r;t.drapeRows(g,{x:600,y:900,w:200,h:4000});const c=g.r;
-  ok(a.join()===19*128*6+','+25*128*6&&b.join()==='0,0'&&c.join()==='0,'+128*128*6,'a chunk drawn for the rows seen only ('+a+'), not at all off to the side ('+b+'), whole when all of it is seen');
+ // Ground clipping retains the original triangles, including the diagonals along a bank.
+ {const S=t.WORLD3D.seen,full=Uint16Array.from({length:4*3*6},(_,i)=>i),index={array:full.slice(),clearUpdateRanges(){},addUpdateRange(start,count){this.upload=count}},
+   g={userData:{rows:{X:512,Y:1024,w:16,step:4,nx:4,ny:3}},index,setDrawRange(a,n){this.r=[a,n]}};
+  const draw=(dx,dy,w,h)=>{
+    t.drapeRows(g,{x:512+dx,y:1024+dy,w,h});
+    const [a,n]=g.r;return index.array.slice(a,a+n).join()
+  };
+  const part=draw(5,4,6,8),upload=index.upload;index.needsUpdate=false;
+  const row=draw(5,0,6,3),off=draw(16,0,6,3),same=!index.needsUpdate;
+  const other=draw(-2,0,6,4),whole=draw(0,0,16,12);
+  ok(part===[...full.slice(30,42),...full.slice(54,66)].join()&&upload===36&&row===full.slice(6,18).join()&&!off&&same&&
+    other===full.slice(0,6).join()&&whole===full.join(),'partial terrain rows keep their indices, scroll vertically without uploads and restore the full chunk');
   ok(S.pad>0&&S.snap>0&&S.flat>0&&S.flat<=t.WORLD3D.reach/t.WORLD3D.fine,'its reach: grown '+S.pad+' px, snapped to '+S.snap+', flat things up to '+S.flat+' px')}
  {const th=window.THREE;window.THREE={Texture:function(c){this.image=c},LinearFilter:1,NoColorSpace:''};
   try{const x=t.View3D.prototype.raw.call({},{});ok(x.flipY===false,'the veil\'s sheet not flipped: the fog and the night where they are, not mirrored about the view\'s middle')}
@@ -770,6 +784,43 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
       ok(R>N.soft&&R<Infinity&&zo[0]===2&&all[0]===3&&Math.abs(zo[1]-all[1])<1e-6&&Math.abs(zo[2]/all[2]-.5)<1e-6,
         'the map zoomed out: a plant past '+R.toFixed(0)+' px of the camera\'s middle not drawn, one '+N.soft/2+' px inside it at half its size, one at the middle whole; all three at the closest zoom')
     }finally{t.CHEAT.noFog=keep.fog;t.VIEW_SEEN.on=keep.seen;t.ARMY_SIGHT.at=keep.at;Z.near=keep.near;N.on=keep.on;A.set(keep.was,0)}
+   }
+   {const G=t.Ground3D,d=new Uint8Array([0,255,27,9,31,249]),red=G.heights(d,3,2,true),rgba=G.heights(d,3,2,false),fill=G.fill(new Uint8Array(24),3,2);
+    ok(red.image.data===d&&red.format===T3.RedFormat&&red.unpackAlignment===1&&red.magFilter===T3.NearestFilter&&
+      rgba.format===T3.RGBAFormat&&rgba.image.data.length===24&&d.every((v,i)=>rgba.image.data[4*i]===v)&&
+      fill.colorSpace===T3.SRGBColorSpace&&fill.minFilter===T3.LinearFilter,'one byte per terrain height on WebGL 2, matching WebGL 1 red samples and filtered colour fill');
+    red.dispose();rgba.dispose();fill.dispose()
+   }
+   {const view={scene:new T3.Scene(),tex:()=>new T3.Texture(),veiled:m=>m},ground=new t.Ground3D(view),fog=t.CHEAT.noFog,Z=t.MAPZOOM,near=Z.near;
+    const forest=['oak','spruce','dead'].map((sp,i)=>({tree:{sp,v:1},x:6+i,y:7,ay:20})),box={x:0,y:0,w:24,h:24};
+    ground.planes.set(1,{seen:true,rec:{fr:1},forest});
+    try{
+      t.CHEAT.noFog=true;Z.near=t.VS;ground.forest(box,true);
+      const groups=ground.trees.groups,nearby=[...groups.values()];
+      Z.near=t.VS+1;ground.forest(box,true);
+      const smaller=forest.every(({tree:{sp}})=>{
+        const m=groups.get(sp).mesh,f=groups.get(sp+':far').mesh;
+        return !m.visible&&f.visible&&f.customDepthMaterial===m.customDepthMaterial&&f.geometry.index.count<m.geometry.index.count&&
+          f.instanceMatrix.array.slice(0,16).join()===m.instanceMatrix.array.slice(0,16).join()
+      });
+      Z.near=t.VS;ground.forest(box,true);
+      ok(smaller&&nearby.length===3&&nearby.every(g=>g.mesh.visible),'far trees keep their transforms and wind shadows, with full detail restored up close')
+    }finally{t.CHEAT.noFog=fog;Z.near=near}
+   }
+   {const view={scene:new T3.Scene()},walls=new t.Walls3D(view),band={},R={},geo=new T3.BoxGeometry(),mat=new T3.MeshBasicMaterial();
+    const piece=(x,up,band)=>({x,y:24,up,mod:{R,band,dx:4,dy:6}}),A=[piece(12,3,band),piece(14,5,band),piece(60,2)],ring=walls.make(A);
+    walls.mod=()=>({geo,mat});walls.rings.set(1,ring);
+    const draw=seen=>{walls.laid.clear();walls.place(ring,q=>seen.includes(q))};
+    draw([A[0]]);const hidden=!view.scene.children.length&&!walls.laid.size;
+    draw([A[2]]);const m=view.scene.children[0],v=m.instanceMatrix.version,at=m.instanceMatrix.array;
+    const single=m.count===1&&at[0]===1&&at[12]===58&&at[14]===21;
+    draw([A[0],A[2]]);const stable=v===m.instanceMatrix.version&&walls.laid.size===1;
+    draw(A);const revealed=m.count===2&&walls.laid.size===3&&at[12]===10&&at[13]===4&&at[28]===58&&m.boundingSphere.radius>20;
+    A[1].up=11;draw(A);const raised=at[13]===7;
+    draw([]);const empty=!m.visible&&!m.count;draw([A[2]]);
+    ok(hidden&&single&&stable&&revealed&&raised&&empty&&m.visible&&m.count===1&&at[12]===58&&m.boundingSphere.radius<2,
+      'undiscovered walls allocate no mesh, whole corners appear together, stable positions skip uploads and terrain lifts refresh bounds');
+    walls.drop(1);geo.dispose();mat.dispose()
    }
    // Cached chunks keep their geometry, including a prop that overlaps the edge of the view.
    {const ground=new t.Ground3D({}),g=t.relief(0,0,16,16,4,()=>0),p={seen:true,mesh:{geometry:g},props:{userData:{bounds:{x0:10,y0:2,x1:21,y1:14}}}};

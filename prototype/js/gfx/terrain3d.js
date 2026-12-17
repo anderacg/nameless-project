@@ -13,9 +13,23 @@ function relief(X,Y,w,h,step,ht,sink){const nx=Math.ceil(w/step),ny=Math.ceil(h/
   g.userData.rows={X,Y,w,step,nx,ny};g.userData.rise=hi-lo;return g}
 // (a piece of land in the sun's map, casting its own shadow, only where it rises: WORLD3D.shade.hill)
 const hillCasts=m=>{m.castShadow=(m.geometry.userData.rise||0)>=WORLD3D.shade.hill;return stopsAsLand(m)};
-// (a ground drawn only for its rows from b.y to b.y + b.h and only if it meets b's columns: its rows' triangles run one after another)
-function drapeRows(g,b){const R=g.userData.rows,on=b.x<R.X+R.w&&b.x+b.w>R.X,j0=Math.max(0,Math.floor((b.y-R.Y)/R.step)),j1=Math.min(R.ny,Math.ceil((b.y+b.h-R.Y)/R.step));
-  if(!on||j1<=j0)g.setDrawRange(0,0);else g.setDrawRange(j0*R.nx*6,(j1-j0)*R.nx*6)}
+// Pack the visible columns once per horizontal camera step. Vertical movement only changes the draw range.
+function drapeRows(g,b){
+  const R=g.userData.rows,s=R.step;
+  const j0=Math.max(0,Math.floor((b.y-R.Y)/s)),j1=Math.min(R.ny,Math.ceil((b.y+b.h-R.Y)/s));
+  if(j1<=j0||b.x>=R.X+R.w||b.x+b.w<=R.X){g.setDrawRange(0,0);return}
+  const x0=Math.max(0,Math.floor((b.x-R.X)/s)),x1=Math.min(R.nx,Math.ceil((b.x+b.w-R.X)/s)),stride=(x1-x0)*6;
+  if(x0!==(R.left??0)||x1!==(R.right??R.nx)){
+    const index=g.index,full=R.full??=index.array.slice();
+    for(let j=0;j<R.ny;j++){
+      const start=(j*R.nx+x0)*6;
+      index.array.set(full.subarray(start,start+stride),j*stride)
+    }
+    index.clearUpdateRanges();index.addUpdateRange(0,R.ny*stride);index.needsUpdate=true;
+    R.left=x0;R.right=x1
+  }
+  g.setDrawRange(j0*stride,(j1-j0)*stride)
+}
 // (the ground row a px of the 2D map shows: the painter's own, else the px's own row)
 const depAt=(x,y)=>typeof WorldGround!=='undefined'?WorldGround.unproject(x,y).y:y;
 /* (the water's bed (the owner, 2026-12-15: "the river should have its depth?", then "Go"): how far under its banks the water lies
@@ -45,7 +59,7 @@ class Ground3D{
   sync(x0,y0,x1,y1){const V=this.V,T=THREE,A=WorldArt,cols=A.cols,c0=Math.max(0,Math.floor(x0/CHUNK)),c1=Math.min(cols-1,Math.floor(x1/CHUNK)),r0=Math.max(0,Math.floor(y0/CHUNK)),r1=Math.min(A.rows-1,Math.floor(y1/CHUNK)),want=new Set();
     for(let cy=r0;cy<=r1;cy++)for(let cx=c0;cx<=c1;cx++){const k=cy*cols+cx,rec=A.chunks.get(k);if(!rec)continue;want.add(k);const [X,Y,w,h]=A.rect(cx,cy),sf=WORLD3D.under.soft,seen=typeof seenAny!=='function'||seenAny(X-sf,Y-sf,X+w+sf,Y+h+sf);
       const nrec=cy>0?A.chunks.get(k-cols)||null:null;let p=this.planes.get(k);if(p&&(p.rec!==rec||p.nrec!==nrec)){this.drop(k);p=null}
-      if(!p){const L=Ground3D.laid(rec,nrec,X,Y,w,h),geo=relief(X,Y,w,h,WORLD3D.step,liftAt,bed3),R={X,Y,w,h,N:L.N},tex=V.tex(L.pic),sh=Ground3D.data(L.shown,w,h+L.N),fill=Ground3D.data(L.fill,L.fw,L.fh,true);
+      if(!p){const L=Ground3D.laid(rec,nrec,X,Y,w,h),geo=relief(X,Y,w,h,WORLD3D.step,liftAt,bed3),R={X,Y,w,h,N:L.N},tex=V.tex(L.pic),sh=Ground3D.heights(L.shown,w,h+L.N,V.r?.capabilities?.isWebGL2),fill=Ground3D.fill(L.fill,L.fw,L.fh);
         const mesh=new T.Mesh(geo,V.relief(new T.MeshLambertMaterial({map:tex}),sh,fill,R));mesh.receiveShadow=true;mesh.userData.ground=true;hillCasts(mesh);
         const fr=rec.fcv&&rec.fr>1?rec.fr:1,props=this.props(rec,fr,X,Y,w,h);
         p={rec,nrec,mesh,tex,sh,fill,R,props,ed:[]};V.scene.add(mesh);if(props)V.scene.add(props);
@@ -66,7 +80,6 @@ class Ground3D{
       if(this.planes.size>40)this.drop(k)
     }
   }
-  // (each chunk's ground drawn only for the rows the camera sees, b: View3D seen; 131072 triangles a frame were 4 whole chunks)
   rows(b){
     for(const p of this.planes.values()){
       const g=p.mesh.geometry;
@@ -87,7 +100,7 @@ class Ground3D{
       key=[b.x,b.y,b.w,b.h,far,all?-1:seenTick,S?cell((S.x0+S.x1)/2)+':'+cell((S.y0+S.y1)/2):'',R<Infinity?cell(m.x)+':'+cell(m.y)+':'+Math.round(R):''].join();
     if(key===this.treeView)return;
     this.treeView=key;
-    const trees=this.trees;
+    const trees=this.trees,coarse=R<Infinity&&far;
     trees.begin();this.stumps?.begin();this.plants?.begin();
     for(const p of this.planes.values())if(p.seen&&p.forest?.length){
       const r=p.rec.fr||1;
@@ -105,7 +118,7 @@ class Ground3D{
           (this.stumps??=new Market3D(this.V)).place('stump',x,up3(x,y),y,seed,(1.6+hs(seed,0,49)*.6)/r*g,seed%8);
           continue
         }
-        trees.add(o.tree,x,y,up3(x,y),(o.ay-2)/r)
+        trees.add(o.tree,x,y,up3(x,y),(o.ay-2)/r,1,coarse)
       }
     }
     trees.end();this.stumps?.end();this.plants?.end()
@@ -139,8 +152,15 @@ class Ground3D{
     let left=n0-n;const go=(b,i)=>{if(!done[b]){done[b]=1;F[b]=F[i];q[n++]=b;left--}};
     for(let a=0;a<n&&left>0;a++){const i=q[a],u=i%fw;if(u>0)go(i-1,i);if(u<fw-1)go(i+1,i);if(i>=fw)go(i-fw,i);if(i+fw<n0)go(i+fw,i)}
     return{pic,shown,fill,fw,fh,N}}
-  // (a byte sheet as a texture, a px each: colour (sRGB) or the shown lifts)
-  static data(d,w,h,col=false){const T=THREE,t=new T.DataTexture(col?d:Ground3D.rgba(d),w,h);t.magFilter=t.minFilter=col?T.LinearFilter:T.NearestFilter;if(col)t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;return t}
+  // The ground shader reads only red. WebGL 1 needs the expanded texture.
+  static heights(d,w,h,red){
+    const T=THREE,t=new T.DataTexture(red?d:Ground3D.rgba(d),w,h,red?T.RedFormat:T.RGBAFormat);
+    t.needsUpdate=true;return t
+  }
+  static fill(d,w,h){
+    const T=THREE,t=new T.DataTexture(d,w,h);
+    t.magFilter=t.minFilter=T.LinearFilter;t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;return t
+  }
   static rgba(d){const o=new Uint8Array(d.length*4);for(let i=0;i<d.length;i++)o[i*4]=d[i];return o}
   static solid(rec,o){return o.s&&(o.kind==='rock'||o.kind==='log'&&(!o.bake||rec.logGround))}
   scenery(p,all){

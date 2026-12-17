@@ -318,6 +318,26 @@ The owner, of a fight on the map on a phone: "The unit highlight is too big", th
 - **Seen** headless on an upright phone's screen (390 by 700 at 2x) by day and by night: the path's ring and the rings under the selected lie under the men's feet; by day, in both views, the target's ring under the target and its diamond over the head.
 - **Not right yet:** by night a man's own lamp shadow darkens the marks it falls on (it is laid after the flat sheet). The icons over a group (its flag, bars, name plate) are still over the picture, as they should be. Not seen on a phone. A fight on a field of its own, a cave and the arena already had their marks on their flat sheet (`Field3D.flatOn`).
 
+### Mobile rendering
+
+- `Walls3D` builds a mesh when the first piece of its kind is discovered. A corner waits for all its strips. The visible instances occupy consecutive slots. Only changes to their positions trigger a matrix upload. Empty batches skip the main view, sunlight and lamp passes. Changes in terrain height still move the pieces and refresh their bounds.
+- `drapeRows` clips both axes to the existing padded, snapped view. Each partially drawn chunk keeps a copy of its original indices so a horizontal step can restore the correct slope diagonals. At 128 × 128 cells this costs 192 KiB of CPU memory. Vertical steps change only the draw range. Picking uses the same triangles.
+- `Ground3D.heights` stores a byte per sample on WebGL 2. WebGL 1 keeps the RGBA texture. Both read the red channel with nearest filtering. The colour fill still uses filtered sRGB.
+- `Trees3D` uses simpler branch and crown geometry when zoomed beyond street level with distant brush enabled. Tree positions, palettes, wind and shadows persist. Close views, towns and battles retain full detail.
+- Settings → Developer tools → Frame timings includes the main view's draw calls and triangles and the renderer's texture count. Shadow and lamp passes can add work beyond those draw counts.
+
+Measured against `f4a2bcf7` with seed 1, `WORLD3D.small`, Medium, fog and town walls on. Chromium used software WebGL 2 in an 844 × 390 touch viewport with the test harness's fixed 576 × 360 canvas. The port counts include the unit pass and exclude a sun shadow refresh. The fortress counts below isolate the named pass.
+
+| Scene | Work per frame | Before | After |
+| --- | --- | ---: | ---: |
+| Elderglen port facing north | Draw calls | 67 | 27 |
+| Same view | Triangles | 48,448 | 32,016 |
+| Elderwell at 0.72 radians, 124 wall pieces discovered | Wall batches in sun shadow pass | 208 | 48 |
+| Same holding, land revealed within 510 px | Terrain triangles in sun shadow pass | 196,608 | 119,040 |
+| Revealed land at 0.65 zoom, final pace step | Tree triangles in main view | 86,009 | 59,591 |
+
+At the port, the nine cached height arrays used 2,732,544 bytes, down from 10,930,176. This excludes index copies and other textures. The first draw after a camera jump was still dominated by `WorldArt.draw`. Test fresh exploration and fast travel on hardware before tuning painting or changing presets. The software renderer shared CPU time with the test suite during the second run, so elapsed times cannot establish a phone frame rate improvement.
+
 ### Boats and port piers
 
 Implemented on the 3D world map. `Lots3D` passes visible port lots to `Harbor3D`. Piers use the shore point, direction and length from the estate plan. People over the planks stand at deck height. Moored craft reuse `estateBoats` placement and line endpoints. The ground layer omits the painted pier in 3D.

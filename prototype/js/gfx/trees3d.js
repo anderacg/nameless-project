@@ -83,8 +83,8 @@ class LeafModel3D extends PropBatch3D{
 
 // Unit-height trees. Their height in the game comes from the same plan as the 2D picture.
 class TreeModel3D extends LeafModel3D{
-  constructor(sp,snow,gold=false){
-    super();
+  constructor(sp,snow,gold=false,coarse=false){
+    super();this.coarse=coarse;
     const F=PX.flora,leaf=F.LEAVES[gold?'gold':sp==='bogtree'?'bog':sp]||F.LEAVES.oak;
     this.leaf=leaf.map(([r,g,b])=>r<<16|g<<8|b);
     this.snow=snow;
@@ -114,21 +114,21 @@ class TreeModel3D extends LeafModel3D{
   conifer(sp){
     const radius=sp==='fir'?.32:.26;
     this.limb([0,-.06,0],[0,.83,0],.049,.018);
-    for(let i=0;i<3;i++)this.crown(0,.14+i*.23,0,radius*(1-.22*i),.45-i*.025,i+2,10,true)
+    for(let i=0;i<3;i++)this.crown(0,.14+i*.23,0,radius*(1-.22*i),.45-i*.025,i+2,this.coarse?6:10,true)
   }
   broad(sp){
     const [r,y,count,rise]=TreeModel3D.forms[sp]||TreeModel3D.forms.oak;
     const thin=sp==='birch'||sp==='poplar',lean=thin?.055:.03,h=1-y;
     const weep=sp==='willow'||sp==='bogtree',seed=sp.charCodeAt(0)+sp.length;
     this.limb([0,-.06,0],[lean,y+.2,0],thin?.043:.065,.029,5);
-    this.crown(lean,y,0,r*.78,h,seed,8);
+    this.crown(lean,y,0,r*.78,h,seed,this.coarse?6:8);
     for(let i=0;i<count;i++){
       const a=i*2*Math.PI/count+.42*hs(i,seed,24),d=r*((weep?.62:.47)+.13*hs(i,seed,25));
       const x=lean+Math.cos(a)*d,z=Math.sin(a)*d;
       const by=weep?y-(sp==='willow'?.37:.36)+.2*hs(i,seed,37):y+h*rise*((i*3%count)/(count-1)-.25);
       const bh=weep?y+.65*h-by:Math.min(y+.88*h-by,h*(.53+hs(i,seed,28)*.21));
-      if(!thin&&i<2)this.limb([lean*.66,y*.67,0],[x,by+bh*.54,z],.032,.015,3);
-      this.crown(x,by,z,r*((weep?.32:.5)+.12*hs(i,seed,29)),bh,seed+i+1,5)
+      if(!this.coarse&&!thin&&i<2)this.limb([lean*.66,y*.67,0],[x,by+bh*.54,z],.032,.015,3);
+      this.crown(x,by,z,r*((weep?.32:.5)+.12*hs(i,seed,29)),bh,seed+i+1,this.coarse?4:5)
     }
   }
   bare(){
@@ -138,7 +138,7 @@ class TreeModel3D extends LeafModel3D{
       const joint=[.04+.19*x,y+.15,.19*z];
       this.limb([.05*y/.7,y,0],joint,.028,.019,3);
       this.limb(joint,[.04+x*.23,y+.33,z*.24],.021,.006,3);
-      this.limb(joint,[.04+x*.34-z*.08,y+.21,z*.34+x*.08],.016,.004,3)
+      if(!this.coarse)this.limb(joint,[.04+x*.34-z*.08,y+.21,z*.34+x*.08],.016,.004,3)
     }
   }
   palm(){
@@ -188,13 +188,13 @@ class Trees3D{
     return Wind3D.of(V).material(m)
   }
   begin(){for(const group of this.groups.values())group.n=0}
-  add(tree,x,y,up,height,cover=1){
+  add(tree,x,y,up,height,cover=1,coarse=false){
     const {sp,v,snow}=tree;
     const kind=sp==='bbirch'?'winterbirch':sp,gold=kind==='maple'&&v%2===1||kind==='birch'&&v===4;
-    const key=kind+(gold?'+':'')+(snow?'*':'');
+    const key=kind+(gold?'+':'')+(snow?'*':'')+(coarse&&kind!=='palm'?':far':'');
     let group=this.groups.get(key);
     if(!group){
-      group={geo:new TreeModel3D(kind,snow,gold).geometry(),n:0};
+      group={geo:new TreeModel3D(kind,snow,gold,coarse).geometry(),n:0};
       this.groups.set(key,group)
     }
     const T=THREE,i=group.n++;

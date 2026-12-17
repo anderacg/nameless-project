@@ -1,5 +1,7 @@
 # Ashmark 3D world roadmap
 
+**Current batch — Mobile performance (priority 1).** The first pass covers wall visibility, terrain triangles, height textures and zoomed-out trees. See [measurements and limits](WORLD_3D_DESIGN.md#mobile-rendering). On a phone, use Settings → Developer tools → Frame timings to compare a crowded holding, fast travel, new land and a camera jump. Check both portrait and landscape before changing the graphics presets.
+
 **Next proposed batch — Water and transportation.** Start with priority 2, then take the shoreline work from 3 and the ferry work from 4. Check mobile performance from priority 1 before and after the batch. Caravans and wagons follow the water work.
 
 ## Priorities

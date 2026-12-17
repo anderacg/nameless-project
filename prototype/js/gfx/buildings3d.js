@@ -151,21 +151,75 @@ class Fort3D{
    pictures. A ring made again when its picture is (TownWall art) */
 class Walls3D{
   constructor(V,U){this.V=V;this.U=U;this.rings=new Map();this.laid=new Set();this.mods=new Map()}
-  sync(x0,y0,x1,y1){const V=this.V,seen=new Set();this.laid.clear();let made=0;
-    for(const t of TOWNS){const r=typeof TownWall!=='undefined'&&TownWall.of(t);if(!r||t.x<x0-500||t.x>x1+500||t.y<y0-500||t.y>y1+500)continue;seen.add(t);
-      let A;try{A=TownWall.art(t,r)}catch(e){continue}let o=this.rings.get(t);if(o&&o.A!==A){this.drop(t);o=null}
+  sync(x0,y0,x1,y1){
+    const seen=new Set();this.laid.clear();let made=0;
+    for(const t of TOWNS){
+      if(t.x<x0-500||t.x>x1+500||t.y<y0-500||t.y>y1+500)continue;
+      const r=typeof TownWall!=='undefined'&&TownWall.of(t);if(!r)continue;
+      let A;try{A=TownWall.art(t,r)}catch(e){continue}
+      seen.add(t);
+      let o=this.rings.get(t);
+      if(o&&o.A!==A){this.drop(t);o=null}
       if(!o){if(made>=1)continue;made++;o=this.make(A);this.rings.set(t,o)}
-      const B=o.bands,on=q=>(B.get(q)||[q]).every(p=>seenTile(p.tx,p.ty));for(const [g,list] of o.groups){const m=new THREE.Matrix4();list.forEach((q,i)=>{const s=on(q)?1:0;m.makeScale(s,s,s);m.setPosition(q.x-q.mod.dx/2,Walls3D.up(B,q),q.y-q.mod.dy/2);g.setMatrixAt(i,m);if(s)for(const p of B.get(q)||[q])this.laid.add(p)});g.instanceMatrix.needsUpdate=true}}
-    for(const t of [...this.rings.keys()])if(!seen.has(t))this.drop(t)}
+      this.place(o)
+    }
+    for(const t of this.rings.keys())if(!seen.has(t))this.drop(t)
+  }
   has(q){return Portal3D.overlay(q)||this.laid.has(q)}
-  drop(t){const o=this.rings.get(t);if(o)for(const [g,L] of o.groups){this.V.scene.remove(g);g.dispose();if(L[0].mod.own||L[0].mod.R.transient){g.geometry.dispose();g.material.map.dispose();g.material.dispose()}}this.rings.delete(t)}
-  /* (a ring's pieces with a model, a mesh a module, an instance a piece; peacetime's: none cut away for a fight. A cut corner's
-     strips (mod.band): one instance of its corner's model by its first strip, the rest laid with it (bands: the first's strips)) */
-  make(A){const by=new Map(),bands=new Map(),lead=new Map();for(const q of A)if(q.mod&&q.mod.R&&!q.room&&!q.crest&&!Portal3D.overlay(q)){const b=q.mod.band;
-      if(b){if(lead.has(b)){bands.get(lead.get(b)).push(q);continue}lead.set(b,q);bands.set(q,[q])}const k=q.mod.own?b:q.mod.R;if(!by.has(k))by.set(k,[]);by.get(k).push(q)}
-    const groups=new Map(),m=new THREE.Matrix4();for(const list of by.values()){const d=list[0].mod,M=this.mod(d.R,!!d.band,d.own);if(!M)continue;const g=stopsLight(new THREE.InstancedMesh(M.geo,M.mat,list.length));g.castShadow=g.receiveShadow=true;
-      list.forEach((q,i)=>{m.makeTranslation(q.x-q.mod.dx/2,Walls3D.up(bands,q),q.y-q.mod.dy/2);g.setMatrixAt(i,m)});cullBy(g);this.V.scene.add(g);groups.set(g,list)}
-    return{A,groups,bands}}
+  drop(t){
+    const o=this.rings.get(t);if(!o)return;
+    for(const {mesh:g,list} of o.batches)if(g){
+      this.V.scene.remove(g);g.dispose();
+      if(list[0].mod.own||list[0].mod.R.transient){g.geometry.dispose();g.material.map.dispose();g.material.dispose()}
+    }
+    this.rings.delete(t)
+  }
+  // A cut corner's first strip stands for its whole band. Broken corners have their own geometry.
+  make(A){
+    const by=new Map(),bands=new Map(),lead=new Map();
+    for(const q of A){
+      if(!q.mod?.R||q.room||q.crest||Portal3D.overlay(q))continue;
+      const b=q.mod.band;
+      if(b){
+        if(lead.has(b)){bands.get(lead.get(b)).push(q);continue}
+        lead.set(b,q);bands.set(q,[q])
+      }
+      const k=q.mod.own?b:q.mod.R;
+      if(!by.has(k))by.set(k,{list:[]});
+      by.get(k).list.push(q)
+    }
+    return {A,batches:[...by.values()],bands}
+  }
+  batch(list){
+    const d=list[0].mod,M=this.mod(d.R,!!d.band,d.own);if(!M)return null;
+    const g=stopsLight(new THREE.InstancedMesh(M.geo,M.mat,list.length));
+    g.castShadow=g.receiveShadow=true;g.count=0;
+    this.V.scene.add(g);return g
+  }
+  static seen(q){return seenTile(q.tx,q.ty)}
+  // Pack discovered pieces at the front. A late terrain lift can move them without changing exploration.
+  place({bands,batches},seen=Walls3D.seen){
+    for(const batch of batches){
+      if(batch.mesh===null)continue;
+      let g=batch.mesh,n=0,changed=false;
+      for(const q of batch.list){
+        const band=bands.get(q);
+        if(band?!band.every(seen):!seen(q))continue;
+        if(!g){g=batch.mesh=this.batch(batch.list);if(!g)break}
+        if(band)for(const p of band)this.laid.add(p);
+        else this.laid.add(q);
+        const a=g.instanceMatrix.array,i=16*n+12,x=Math.fround(q.x-q.mod.dx/2),y=Math.fround(Walls3D.up(bands,q)),z=Math.fround(q.y-q.mod.dy/2);
+        if(a[i]!==x||a[i+1]!==y||a[i+2]!==z){
+          a[i]=x;a[i+1]=y;a[i+2]=z;changed=true
+        }
+        n++
+      }
+      if(!g||!changed&&n===g.count)continue;
+      g.visible=n>0;g.count=n;
+      if(changed)g.instanceMatrix.needsUpdate=true;
+      if(n)cullBy(g)
+    }
+  }
   // (a piece's lift: a cut corner's its strips' mean)
   static up(B,q){const L=B.get(q);return L?Math.round(L.reduce((s,p)=>s+p.up,0)/L.length):q.up}
   // (a module's mesh: its faces, at a game px two of its picture's each way; its texels as painted where its picture shows that face)
@@ -270,7 +324,11 @@ class Lots3D{
       }
     }
     this.market.end();
-    for(const l of [...this.lots.keys()])if(!seen.has(l)&&this.lots.size>160)this.drop(l)}
+    for(const [l,o] of this.lots)if(!seen.has(l)){
+      if(this.lots.size>160)this.drop(l);
+      else if(o.mesh)o.mesh.visible=false
+    }
+  }
   // (is its building laid in 3D: its entry on the map's list then draws only what is not the building: World3D figures)
   has(l){const o=this.lots.get(l);return this.small.has(l)||!!(o&&o.mesh&&o.mesh.visible)}
   drop(l){const o=this.lots.get(l);if(o&&o.mesh){this.V.scene.remove(o.mesh);dropMesh(o.mesh)}this.lots.delete(l)}
