@@ -286,10 +286,11 @@ class Arena3D{
       if(x>-a&&x<BW+a)out.push([x,H,zk-1,s]);if(w>=2&&w<zs-zk)out.push([-a-1,H,zs-w,s]);if(e>=2&&e<zs-zk)out.push([BW+a+1,H,zs-e,s])}
     return out}
   drop(){const sc=this.F.scene;for(const m of this.parts){sc.remove(m);dropMesh(m)}if(this.cards){sc.remove(this.cards.mesh);this.cards.mesh.geometry.dispose();this.cards.mesh.material.dispose();this.cards.tex.dispose();this.cards=null}this.parts=[];this.a=null}
-  // (arena A made: its solid on the bare picture, its gatehouse where the 2D draws it, its crowd on a sheet of its own)
+  // (arena A made: its solid on the bare picture, what lies flat on its sand read by the same material (View3D laid, low); its
+  //  gatehouse where the 2D draws it, its crowd on a sheet of its own)
   make(A){this.drop();this.a=A;const T=THREE,F=this.F,V=F.V,S=A.stood(),{pos,uv,col,idx}=Arena3D.solid(A,S.bare.height,S.dy),g=new T.BufferGeometry(),k=ARENA3D.shade;
     g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
-    const m=new T.Mesh(g,V.veiled(new T.MeshLambertMaterial({map:V.tex(S.bare),side:T.DoubleSide,alphaTest:.5,vertexColors:true}),F.U));m.castShadow=m.receiveShadow=true;this.parts.push(stopsLight(m));
+    const m=new T.Mesh(g,V.laid(new T.MeshLambertMaterial({map:V.tex(S.bare),side:T.DoubleSide,alphaTest:.5,vertexColors:true}),F.U,F.laid,true));m.castShadow=m.receiveShadow=true;this.parts.push(stopsLight(m));
     let gate=null;try{const M=PX.buildingModel({culture:A.o.culture,type:'gatehouse',seed:A.o.seed,env:A.o.climate});gate=modelMesh(V,M,Math.round(BW/2-M.img.width/2),A.top-4-TourneyArena.footOf(M.img),M.img.width,F.U)}catch(e){console.warn('3D arena: gate',e)}
     if(gate)this.parts.push(gate);for(const o of this.parts)F.scene.add(o);
     const [MX,MY]=TOURNEY_ARENA.margin,W=S.folk.width,H=S.folk.height,C=this.cards=new Cards3D(V,V.tex(this.fcv=mkcv(W,H)),{scene:F.scene,U:F.U,light:this.light=new T.Color(k,k,k)});this.folk=S.folk;this.t=-1;C.begin();
@@ -308,7 +309,8 @@ class Arena3D{
 
 /* A fight on a field of its own (not on the map: render.js drawBattle) in 3D, on the view's canvas at the map's turn, as the town is.
    Its ground (fieldBase, fieldEdges) a plane kept while it does not change; what lies flat on it (fieldFlat: its water, the fallen,
-   the rings, lines and zones) on a sheet over the camera's view and round it, made each frame; its men, mounts and obstacles stood
+   the rings, lines and zones) a sheet over the camera's view and round it, made each frame and read by the ground's own material
+   (View3D laid: the ground drawn once; it was a second plane over it); its men, mounts and obstacles stood
    on their feet (battleEnts, drawFieldEnt); its fog of war its veil (fogDraw). The camera's view widened for them (CAM_WIDE:
    battle/camera.js). A unit a field px; a field of its own is flat (fieldLift 0) */
 /* (the hills of a field of its own as they stand (the owner, 2026-12-15, of what was left flat: "do those remaining not done"):
@@ -354,21 +356,20 @@ class Field3D{
   constructor(V){const T=THREE,sc=ownScene(this,V,0x07090e);this.tape=new Tape();this.tape.k=WORLD3D.fine;this.key=null;this.on=false;
     this.trees=new Trees3D(V,sc,this.U);
     this.men=new Sheet3D(V,'fmen',{scene:sc,U:this.U,light:this.light,cast:true});this.lists=new Arena3D(this);this.fcv=mkcv(1,1);this.ftex=V.tex(this.fcv);
-    const plane=(map,y,o={})=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(12),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array([0,1,1,1,0,0,1,0]),2));g.setIndex([0,2,1,1,2,3]);
-      const m=new T.Mesh(g,V.veiled(new T.MeshLambertMaterial(Object.assign({map},o)),this.U));m.receiveShadow=true;m.userData.y=y;sc.add(m);return m};
-    this.ground=stopsAsLand(plane(null,0));this.flat=plane(this.ftex,.05,{transparent:true,depthWrite:false});this.flat.renderOrder=1;this.planes=[this.ground.geometry,this.flat.geometry];this.hills=null}
-  // (the ground's shape: its hills' grid (FieldHills), or the flat plane; what lies flat is laid on the same shape, its sheet's
-  //  box found by the sheet's own offset: flatOn)
-  rise(H){const G=this.ground,F=this.flat,[g0,f0]=this.planes;if(this.hills)G.geometry.dispose();this.hills=H;G.geometry=H?H.geometry():g0;G.castShadow=!!H;F.geometry=H?G.geometry:f0;F.position.y=H?F.userData.y:0;
-    if(!H){this.ftex.repeat.set(1,1);this.ftex.offset.set(0,0)}
+    // (what lies flat: its sheet and its box (x, z, w, h), read by the ground's own material and the lists': View3D laid)
+    this.laid={laidMap:{value:this.ftex},laidR:{value:new T.Vector4(0,0,1,1)}};
+    const g=this.plane=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(12),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array([0,1,1,1,0,0,1,0]),2));g.setIndex([0,2,1,1,2,3]);
+    this.ground=stopsAsLand(new T.Mesh(g,V.laid(new T.MeshLambertMaterial({map:null}),this.U,this.laid)));this.ground.receiveShadow=true;sc.add(this.ground);this.hills=null}
+  // (the ground's shape: its hills' grid (FieldHills), or the flat plane)
+  rise(H){const G=this.ground;if(this.hills)G.geometry.dispose();this.hills=H;G.geometry=H?H.geometry():this.plane;G.castShadow=!!H;
     if(this.cliff){this.scene.remove(this.cliff);dropMesh(this.cliff);this.cliff=null}const cg=H&&H.cliffs();if(!cg)return;
     const T=THREE,tx=this.V.tex(cliffRock(B.env&&B.env.c));tx.wrapS=tx.wrapT=T.RepeatWrapping;
     this.cliff=new T.Mesh(cg,this.V.veiled(new T.MeshLambertMaterial({map:tx,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),this.U));this.cliff.receiveShadow=true;this.scene.add(stopsAsLand(this.cliff))}
   // (the ground's height at a field point, px)
   up(x,y){return this.hills?this.hills.at(x,y):0}
   get upF(){return this.upG||(this.upG=(x,y)=>this.up(x,y))}
-  // (a plane's corners over box (x, y, w, h), up y)
-  lay(m,x,y,w,h){const a=m.geometry.attributes.position,u=m.userData.y;a.array.set([x,u,y,x+w,u,y,x,u,y+h,x+w,u,y+h]);a.needsUpdate=true;m.geometry.computeBoundingSphere();m.geometry.computeVertexNormals()}
+  // (a plane's corners over box (x, y, w, h))
+  lay(m,x,y,w,h){const a=m.geometry.attributes.position;a.array.set([x,0,y,x+w,0,y,x,0,y+h,x+w,0,y+h]);a.needsUpdate=true;m.geometry.computeBoundingSphere();m.geometry.computeVertexNormals()}
   // (the field's ground, made again when it changes: the whole field drawn as drawBattle draws it, its edges dimmed; the lists'
   //  arena as it stands (Arena3D) and no picture of it)
   base(){const L=fieldGroundLayer(),t=fieldTop(),b=fieldBot(),key=[L,BW,BH,t,b,B.obs,L&&L.pic,B.terrain];if(this.key&&key.every((v,i)=>v===this.key[i]))return;this.key=key;
@@ -444,9 +445,7 @@ class Field3D{
     this.P=(X,Y)=>{const x=X/Cz+cx,y=Y/Cz+cy,q=o.P(x,y),u=this.up(x,y);if(u){q[0]+=u*o.up[0];q[1]+=u*o.up[1]}return q};return this.P}
   flatOn(x,y,w,h,r){const c=this.fcv,W=Math.max(1,Math.ceil(w*r)),H=Math.max(1,Math.ceil(h*r));if(c.width!==W||c.height!==H){c.width=W;c.height=H;this.ftex.dispose()}
     const g=c.getContext('2d'),was=ctx;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.imageSmoothingEnabled=false;g.setTransform(r,0,0,r,-x*r,-y*r);ctx=g;try{fieldFlat(false,'flat')}catch(e){console.warn('3D field: flat',e)}finally{ctx=was}
-    // (on hills the sheet lies on the ground's own grid, the whole field's: its box by its offset, its rim cleared so none of it shows past the box)
-    if(this.hills){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,1);g.clearRect(0,H-1,W,1);g.clearRect(0,0,1,H);g.clearRect(W-1,0,1,H);this.ftex.repeat.set(BW/w,BH/h);this.ftex.offset.set(-x/w,1-(BH-y)/h)}
-    else this.lay(this.flat,x,y,w,h);this.ftex.needsUpdate=true}
+    this.laid.laidR.value.set(x,y,w,h);this.ftex.needsUpdate=true}
   // (each that stands drawn onto the tape about its foot and stood there; a leader's name plate put where drawBattle draws it (s
   //  device px a field px, the camera at cx, cy) for namePlates under lay)
   figures(s,cx,cy,Cz){const t=this.tape,k=t.k,was=ctx,K=WORLD3D.reach,NP=NAME_PLATE.q,N=NAME_PLATE,w=FRAME_CSS.live?FRAME_CSS.w:cv.clientWidth,r=w&&cv.width?w/cv.width:1,q=bview().k;
