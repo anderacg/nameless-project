@@ -5,8 +5,8 @@
    fine, every clump (the owner, 2026-11-18: "can you remove the settings for trees and grasses, right now it
    seems weird"): no level sets fine or grass, kept here for a test's or a dev's use.
    Graphics quality is a preset (the owner, 2026-12-17: "Quality should be a preset for other settings"): presets, what each one sets
-   of the settings beside it (PREFS res, fps, res3d, detail, bfx: ui.js), each of them seen and changed there; one changed by hand
-   and the quality reads Custom. levels: what Effects detail (PREFS detail) draws; no longer the frame rate, the screen's density
+   of the settings beside it (PREFS res, fps, res3d, shadows3d, detail, bfx: ui.js), each of them seen and changed there; one changed
+   by hand and the quality reads Custom. Low turns the 3D view's shadows off (the owner, 2026-12-17: "Make Low turn shadows off"). levels: what Effects detail (PREFS detail) draws; no longer the frame rate, the screen's density
    or the battle effects' kind (each was the lower of the level's and its own setting's, which nobody could see).
      fine: the scene's fine px a game px at most (render.js resAt: 1 the map at its game px, so no fine grass, no fine buildings and a
        quarter of the painting);
@@ -24,10 +24,10 @@ const QUALITY={
     medium:{fxCap:160,vfx:450,ambient:.7,mist:[12,120],mini:[300,2000]},
     high:{}},
   // (High and Medium set what those levels gave before: Balanced, 60 or 30 frames, the 3D view at full px; Low the screen at 1.5
-  //  and the battle effects light as before, and the 3D view at half its px)
+  //  and the battle effects light as before, the 3D view at half its px and without its shadows)
   presets:{
-    low:{res:'fast',fps:30,res3d:'half',detail:'low',bfx:'light'},
-    medium:{res:'bal',fps:30,res3d:'full',detail:'medium',bfx:'full'},
-    high:{res:'bal',fps:60,res3d:'full',detail:'high',bfx:'full'}},
+    low:{res:'fast',fps:30,res3d:'half',shadows3d:false,detail:'low',bfx:'light'},
+    medium:{res:'bal',fps:30,res3d:'full',shadows3d:true,detail:'medium',bfx:'full'},
+    high:{res:'bal',fps:60,res3d:'full',shadows3d:true,detail:'high',bfx:'full'}},
   auto:{phone:'medium',weak:'low',desk:'high',short:900,frames:90,after:3000,slow:30},
   names:{auto:'Auto',low:'Low',medium:'Medium',high:'High',custom:'Custom'}};

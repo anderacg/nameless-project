@@ -21,6 +21,11 @@ Project: Ashmark, a medieval Mount & Blade-like game in plain JS/canvas (no bund
 ## Files
 - Edit only your brief's "may edit" list. If you truly need a line in a file you don't own, don't edit it: say so in your report.
 - You may add `<script>` tags in `prototype/Ashmark.html` **and** `prototype/wiki.html` for your own new files only. Use the same position in both files, which `tests/structure.js` checks. Respect its load-order rules: core first, then all `data/`, then the rest; the generator's world files stay consecutive.
+- **Version tags** (the owner, 2026-12-17): the pages' script and stylesheet links end `?v=` and a stamp of the file's content, so a reload on the site fetches a changed file at once.
+  - After changing any script or stylesheet (`prototype/js`, `engine/*.js`, the `.css` files), and before you commit or export your patch, run from the repo root: `python scripts/stamp-web.py`. It rewrites only the tags in `prototype/*.html`.
+  - Add a new `<script>` tag without a tag; the stamp adds it.
+  - `tests/structure.js` fails on a tag that is out of date and names the command.
+  - A merge conflict on a `?v=` tag: take either side, then run the stamp.
 - **Line endings:** files are CRLF in the working tree; keep them so.
   - Don't use `sed -i` in Git Bash (it strips CRs).
   - Edit with an edit tool that keeps line endings, or with Python scripts written to a temp folder outside the repo (never an unquoted shell heredoc: backticks run as commands). Open files with `newline=''` and write `\r\n`.

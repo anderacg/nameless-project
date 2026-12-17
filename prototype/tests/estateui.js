@@ -161,7 +161,7 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
       t.act('site-leave');ok(G.mode==='world','Leave: the map')}
     world();
     // ---- one base: towns, holdings, estates and sites all through window.js
-    {const get=u=>{const x=new XMLHttpRequest();x.open('GET',u,false);x.send();return x.responseText},srcs=[...document.querySelectorAll('script[src^="js/"]')].map(s=>s.getAttribute('src'));
+    {const get=u=>{const x=new XMLHttpRequest();x.open('GET',u,false);x.send();return x.responseText},srcs=[...document.querySelectorAll('script[src^="js/"]')].map(s=>s.getAttribute('src').replace(/\?.*$/,''));
       const builds=srcs.filter(f=>f!=='js/ui/window.js'&&/class="rail|rail-i|rail-head|rh-flag|class="rwin|rwbody"|class="rcard|class="rc-|ri-dot|class="rkact|class="rka-|class="rtile|class="rt-|class="pg-|class="pk-|class="qty/.test(get(f).replace(/querySelector(All)?\('[^']*'\)/g,'')));
       ok(!builds.length,'no script but ui/window.js builds the rail\'s, the cards\' or the dot\'s markup'+(builds.length?': '+builds.join(', '):''));
       // (the town's places and the hall: ui/town.js, its Place classes since wave D)

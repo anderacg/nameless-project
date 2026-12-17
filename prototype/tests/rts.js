@@ -513,7 +513,7 @@ t.takeNodeOf(cr,'oneh_third',true);t.talentsOf(cr).pathTo('oneh_whirl').forEach(
   const g=B.groups[testGroup('inf')];t.rtsOrder(g.ax+150,g.ay);for(let j=0;j<10;j++)t.updateBattle(.03);t.setOrderUI();ok(!hb.classList.contains('on'),'sent somewhere, it is not (they are on the move)');
   for(let j=0;j<450;j++)t.updateBattle(.03);t.setOrderUI();ok(hb.classList.contains('on'),'and lit again once they stand in their new places');B.over=true;B.endT=0;t.B=null}
  // one mind for every character: your hero, a lord, a chieftain, a companion (commander.js); the hero's own AI file is gone
- {ok(typeof t.charAuto==='function'&&(0,eval)('typeof heroAuto')==='undefined'&&!document.querySelector('script[src="js/battle/heroai.js"]'),'one AI for every character: your hero\u2019s is the champions\u2019 (commander.js)');
+ {ok(typeof t.charAuto==='function'&&(0,eval)('typeof heroAuto')==='undefined'&&!document.querySelector('script[src^="js/battle/heroai.js"]'),'one AI for every character: your hero\u2019s is the champions\u2019 (commander.js)');
   P.slots=Array(10).fill(null);P.comps={brann:{ap:0,role:''}};t.compInit('brann');const B=fight(['militia','militia','militia']);B.obs=[];const c=B.units.find(u=>u.comp),fs=B.units.filter(u=>u.team===1);
   c.s={...c.s,tags:[...(c.s.tags||[]),'shield']};c.grp=null;const C=t.champ(c);C.sp=999;C.cds={};
   fs.forEach((u,i)=>{u.x=c.x+10;u.y=c.y+(i-1)*5;u.cd=99;u.hp=u.max=9999;u.s={...u.s,spd:0,dmg:14}});B.hero.x=10;B.hero.y=10;

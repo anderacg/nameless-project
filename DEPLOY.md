@@ -30,6 +30,28 @@ Push the desired version, then select that branch and `/ (root)` under
 Settings → Pages → Deploy from a branch. No build command is needed. Open
 the resulting site URL; the root index opens Ashmark automatically.
 
+## Version tags
+
+A static host lets a browser keep each file for a while (GitHub Pages: ten
+minutes), so a reload could still run old scripts. Each script and stylesheet
+link in `prototype/*.html` therefore ends with a tag made from the file's
+content, such as `js/main.js?v=1a2b3c4d`. A changed file has a new address and
+is fetched at once; an unchanged file keeps its cached copy.
+
+After changing any script or stylesheet, stamp the pages before committing:
+
+```sh
+python3 scripts/stamp-web.py          # write the tags
+python3 scripts/stamp-web.py --check  # only report tags out of date
+```
+
+After a deploy, reload the page once: the reload fetches the page itself, and
+the page names the new files. The title's foot shows `Build`, its day and a
+six-character code made from all the tags; the code changes with every build.
+The two painter workers and the Three.js library are loaded by name from the
+scripts and carry no tag: a change to one of those three files can still take
+ten minutes to arrive.
+
 ## Preview the exact package locally
 
 ```sh

@@ -4,13 +4,14 @@
 // and frame in their order, and the world part of a save keeps its keys in theirs (core/systems.js, core/saves.js); the world generator draws no
 // Math.random and calls nothing that differs between browsers; every dialog's actions are owned
 // by exactly one system; every kind of encounter knows what winning it means; monsters are data (the dragon is one); and the
-// fief stores' "Take" no longer calls up a garrison soldier.
+// fief stores' "Take" no longer calls up a garrison soldier. The pages' script and stylesheet links carry their files' version
+// tags (scripts/stamp-web.py), read here without them.
 window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m);
 try{
  const t=T,G=t.G,P=t.P,W=t.W;try{localStorage.clear()}catch(e){}
- const get=u=>{const x=new XMLHttpRequest();x.open('GET',u,false);x.send();return x.responseText};
+ const get=u=>{const x=new XMLHttpRequest();x.open('GET',u,false);x.send();return x.responseText},bare=s=>s.replace(/\?.*$/,'');
  // ---- one name, one place
- const srcs=[...document.querySelectorAll('script[src^="js/"]')].map(s=>s.getAttribute('src'));
+ const srcs=[...document.querySelectorAll('script[src^="js/"]')].map(s=>bare(s.getAttribute('src')));
  const seen={},dups=[];
  for(const f of srcs){const txt=get(f);for(const m of txt.matchAll(/^(?:function\s+([\w$]+)\s*\(|(?:const|let)\s+([\w$]+)\s*=)/gm)){const n=m[1]||m[2];if(seen[n]&&seen[n]!==f)dups.push(n+' ('+seen[n]+', '+f+')');else seen[n]=f}}
  ok(srcs.length>=40&&!dups.length,Object.keys(seen).length+' top-level names in '+srcs.length+' scripts, none declared twice'+(dups.length?': '+dups.join('; '):''));
@@ -25,8 +26,18 @@ try{
   ok(order.indexOf('core/systems.js')>=dataFirst&&order.indexOf('core/saves.js')>=dataFirst&&order.indexOf('core/systems.js')<w0&&order.indexOf('core/saves.js')<order.indexOf('core/save.js'),'the registries load after the data, before the systems');
   ok(t.Systems.names('day').join()===day,'the day, in its order: '+t.Systems.names('day').join(', '));
   ok(t.Systems.names('frame').join()===frame,'the frame, in its order: '+t.Systems.names('frame').join(', '))}
- const wiki=[...get('wiki.html').matchAll(/<script src="(js\/[^"]+)"/g)].map(m=>m[1]);
+ const wiki=[...get('wiki.html').matchAll(/<script src="(js\/[^"]+)"/g)].map(m=>bare(m[1]));
  ok(wiki.join()===srcs.filter(s=>!/ui\/input\.js|main\.js/.test(s)).join(),'the wiki loads the same scripts in the same order (all but input and main)');
+ // ---- version tags (the owner, 2026-12-17: "add version tags"; scripts/stamp-web.py): every local script and stylesheet link of the
+ // pages ends ?v= and its file's stamp (CRC-32 of its bytes, carriage returns left out), so a changed file has a new address and
+ // a reload fetches it at once; a tag out of date here: run python scripts/stamp-web.py
+ {const raw=u=>{const x=new XMLHttpRequest();x.open('GET',u,false);x.overrideMimeType('text/plain; charset=x-user-defined');x.send();return x.responseText},
+   C=new Int32Array(256).map((_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n}),
+   crc=s=>{let c=-1;for(let i=0;i<s.length;i++){const b=s.charCodeAt(i)&255;if(b!==13)c=C[(c^b)&255]^(c>>>8)}return((c^-1)>>>0).toString(16).padStart(8,'0')},
+   stamp={},stale=[];let n=0;
+  for(const page of ['Ashmark.html','wiki.html','sounds.html'])for(const m of get(page).matchAll(/<script src="([^":]+)"|<link rel="stylesheet" href="([^":]+)"/g)){
+   const [f,v]=(m[1]||m[2]).split('?v=');n++;if((stamp[f]||(stamp[f]=crc(raw(f))))!==v)stale.push(page+' '+f)}
+  ok(n>=srcs.length*2&&!stale.length,n+' script and stylesheet links in the three pages, each with its file\'s version tag'+(stale.length?'; out of date (run python scripts/stamp-web.py): '+stale.slice(0,8).join(', ')+(stale.length>8?' and '+(stale.length-8)+' more':''):''))}
  // ---- the generator (doc/WORLD_DESIGN.md §8.1, §15.2): its scripts in Phase 2's load order (worldmap.js last, its load line
  // makes the world), and its files seeded and the same in every browser: no Math.random (nor rnd, rint or pick, which draw it),
  // no Math.hypot, sin, cos, exp, pow, log or atan2 (their text read, comments aside)
@@ -37,7 +48,7 @@ try{
    for(const m of s.matchAll(/Math\.(?:random|hypot|sin|cos|exp|pow|log\w*|atan2)\b|(?<![\w$.])(?:rnd|rint|pick)\s*\(/g))bad.push(f.split('/').pop()+': '+m[0])}
   ok(!bad.length,'the generator ('+gen.map(f=>f.split('/').pop()).join(', ')+') never calls Math.random, rnd, rint or pick, nor Math.hypot, sin, cos, exp, pow, log or atan2'+(bad.length?': '+bad.join('; '):''))}
  // the engine (engine/README.md "Loading"): the same scripts in the same order in both, its kit before the buildings, the models last
- {const eng=[...document.querySelectorAll('script[src^="../engine/"]')].map(s=>s.getAttribute('src').replace('../engine/','')),ew=[...get('wiki.html').matchAll(/<script src="\.\.\/engine\/([^"]+)"/g)].map(m=>m[1]);
+ {const eng=[...document.querySelectorAll('script[src^="../engine/"]')].map(s=>bare(s.getAttribute('src')).replace('../engine/','')),ew=[...get('wiki.html').matchAll(/<script src="\.\.\/engine\/([^"]+)"/g)].map(m=>bare(m[1]));
   ok(eng.join()===ew.join()&&eng.indexOf('pixel.js')===0&&eng.indexOf('buildkit.js')===1&&!eng.includes('buildings.js')&&eng[eng.length-1]==='model.js','the engine loads in its order, the same in the wiki (the old hand-drawn buildings.js retired): '+eng.join(', '));
   // (the cultures' building styles register into buildmodels.js: right after it, before model.js)
   const bm=eng.indexOf('buildmodels.js'),sty=eng.filter(f=>/^build-\w+\.js$/.test(f));

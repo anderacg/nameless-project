@@ -89,8 +89,8 @@ const PREFS={
   fps:{def:60,read:s=>+s===30?30:60,write:String,apply:()=>renderCaps()},// frames a second at most (main.js loop)
   res:{def:'bal',read:s=>['full','bal','fast'].includes(s)?s:'bal',write:String,apply:()=>renderCaps()},// the density drawn at (core.js RENDER): Full, Balanced, Fast
   // graphics quality, a preset (the owner, 2026-12-17: "Quality should be a preset for other settings"): Auto, Low, Medium and High
-  // write res, fps, res3d, detail and bfx (data/quality.js QUALITY.presets, gfx/quality.js Quality.apply); Custom writes none, and is
-  // what it reads once one of the five is changed by hand (settingAct). detail: effects detail, the level's numbers (QUALITY.levels)
+  // write res, fps, res3d, shadows3d, detail and bfx (data/quality.js QUALITY.presets, gfx/quality.js Quality.apply); Custom writes none, and is
+  // what it reads once one of the six is changed by hand (settingAct). detail: effects detail, the level's numbers (QUALITY.levels)
   gfx:{def:'auto',read:s=>['auto','low','medium','high','custom'].includes(s)?s:'auto',write:String,apply:()=>{if(typeof Quality!=='undefined')Quality.apply()}},
   detail:{def:'high',read:s=>['low','medium','high'].includes(s)?s:'high',write:String,apply:()=>{if(typeof Quality!=='undefined')Quality.detail()}},
   mapzoom:{def:0,read:s=>{const v=parseInt(s,10);return Number.isSafeInteger(v)&&v>=1?v:0},write:String,apply:v=>{MAPZOOM.z=v;fitScreen()}},// the world map's zoom: 0 auto, else its scale (core.js MAPZOOM)
@@ -161,7 +161,7 @@ function settingAct(a,arg){
   if(a==='dev-mode'){prefSet('dev',!DEV.on);toast(DEV.on?'Dev mode on.':'Dev mode off.');settingsRefresh();return true}
   if(a==='dev-perf'){toast(FrameProf.toggle());settingsRefresh();return true}// (the frame timings, ui/frameprof.js)// (Settings → Developer tools: what the old DEV tab opened, developer.js)
   // (one of a preset's settings changed by hand: the quality reads Custom from then, the rest as the preset left them)
-  if(QUALITY.presets.high[a]!==undefined&&prefGet('gfx')!=='custom'&&String(prefGet(a))!==String(arg))prefSet('gfx','custom');
+  if(QUALITY.presets.high[a]!==undefined&&prefGet('gfx')!=='custom'&&settingArg(a)!==String(arg))prefSet('gfx','custom');
   if(a==='res')prefSet('res',arg);else if(a==='fps')prefSet('fps',+arg);else if(a==='econmode')setEconMode(arg);else if(a==='bspeed')setBattleSpeed(+arg,true);else if(['grid','blood','hpbars','casual','bdeploy','bpause','guide','typewriter','bfog','ambient','bshake','autoskills','keepform','paintahead','gpu','view3d','shadows3d'].includes(a))prefSet(a,arg==='on');
   else if(a==='opaths'||a==='bfx'||a==='gfx'||a==='painters'||a==='res3d'||a==='detail')prefSet(a,arg);else if(a==='mapzoom')prefSet('mapzoom',+arg||0);
   else if(a==='sound')prefSet('mute',arg==='off');else if(VOLUMES.some(([k])=>k===a))prefSet(a,+arg);else return false;
@@ -200,7 +200,7 @@ function originArt(key){const id=Object.hasOwn(BGS,key)?key:'soldier';
 /* Settings share one layout on the title and Game Menu; changes apply and save at once. */
 const SETTINGS_SECTIONS=[
   {id:'gameplay',n:'Gameplay',ico:'skills',d:'Choose how you command your army.',keys:['casual','bspeed','bdeploy','autoskills','keepform','bfog']},
-  {id:'graphics',n:'Graphics',ico:'eye',d:'Balance detail, smoothness and battery use.',keys:['res','fps','res3d','detail','bfx','view3d','shadows3d','ambient','gfx']},// (gfx last: a reset ends on Auto's own preset)
+  {id:'graphics',n:'Graphics',ico:'eye',d:'Balance detail, smoothness and battery use.',keys:['res','fps','res3d','shadows3d','detail','bfx','view3d','ambient','gfx']},// (gfx last: a reset ends on Auto's own preset)
   {id:'audio',n:'Audio',ico:'skill_cry',d:'Adjust music and sound effects.',keys:['mute','volmaster','volmusic','volsfx']},
   {id:'interface',n:'Interface',ico:'settings',d:'Choose what appears on your screen.',keys:['guide','typewriter','hpbars','opaths','mapzoom','grid']},
   {id:'accessibility',n:'Accessibility',ico:'stat_health',d:'Reduce intense combat visuals.',keys:['bshake','blood']},
@@ -215,7 +215,8 @@ function settingsRefresh(focus){const body=panel.querySelector('.settings-body')
   const next=panel.querySelector('.settings-body');if(next)next.scrollTop=focus?.startsWith('tab-')?0:scroll;
   const target=id?document.getElementById(id):[...panel.querySelectorAll('[data-act]')].find(e=>e.dataset.act===action&&e.dataset.arg===arg);target?.focus({preventScroll:true});if(focus?.startsWith('tab-'))target?.scrollIntoView({block:'nearest',inline:'nearest'})}
 function settingsChoice(key,label,desc,opts,current,disabled=false){return '<div class="settings-row"><div><div class="lab" id="setting-'+key+'">'+label+'</div><p id="setting-'+key+'-help">'+desc+'</p></div><div class="settings-choice" role="group" aria-label="'+label+'" aria-describedby="setting-'+key+'-help">'+opts.map(([value,name])=>{const on=String(current)===String(value);return '<button type="button" class="btn sm'+(on?' on':'')+'" data-act="'+key+'" data-arg="'+value+'" aria-pressed="'+on+'"'+(disabled?' disabled':'')+'>'+name+'</button>'}).join('')+'</div></div>'}
-function settingsToggle(key,label,desc,disabled=false){return settingsChoice(key,label,desc,[['off','Off'],['on','On']],prefGet(key)?'on':'off',disabled)}
+function settingArg(key){const v=prefGet(key);return typeof v==='boolean'?(v?'on':'off'):String(v)}// (a setting as its button's argument: an on/off one 'on' or 'off')
+function settingsToggle(key,label,desc,disabled=false){return settingsChoice(key,label,desc,[['off','Off'],['on','On']],settingArg(key),disabled)}
 function settingsContents(id){const choice=(key,label,desc,opts)=>settingsChoice(key,label,desc,opts,prefGet(key));
   if(id==='gameplay')return settingsChoice('casual','Command style','Assisted follows your battle plan. Manual gives you direct control of each group.',[['on','Assisted'],['off','Manual']],prefGet('casual')?'on':'off')+
     choice('bspeed','Battle speed','Starting speed for battles. You can also change it during combat.',battleSpeeds().map(v=>[v,v+'×']))+
@@ -223,16 +224,16 @@ function settingsContents(id){const choice=(key,label,desc,opts)=>settingsChoice
     settingsToggle('autoskills','Automatic skills','Your hero and companions use their skills when appropriate.')+
     settingsToggle('keepform','Keep formation','Selected groups move together while keeping their relative positions.')+
     settingsToggle('bfog','Fog of war','Enemies are revealed when your soldiers can see them. Some battle types have no fog.');
-  // (the quality first, a preset; the five it sets in a group under it; then what no preset touches)
+  // (the quality first, a preset; the six it sets in a group under it; then what no preset touches)
   if(id==='graphics')return choice('gfx','Graphics quality',Quality.note(),Object.entries(QUALITY.names))+
     '<div class="settings-set" role="group" aria-label="Set by Graphics quality"><p class="settings-set-cap">Set by Graphics quality</p>'+
     choice('res','Render scale','How sharply the whole screen is drawn, text and buttons too. Lower is faster.',[['full','Full'],['bal','Balanced'],['fast','Performance']])+
     choice('fps','Frame rate limit','30 FPS uses less power.',[[30,'30 FPS'],[60,'60 FPS']])+
     choice('res3d','3D resolution','Only the 3D view\'s picture; text and buttons stay sharp. Half is faster and looks nearly the same. Pixel art draws it at the sprites\' own pixel size: fastest, and blocky like the sprites.',[['full','Full'],['half','Half'],['pixel','Pixel art']])+
+    settingsToggle('shadows3d','Shadows','The 3D view\'s shadows from the sun, the moon and lamps. Off is faster.')+
     choice('detail','Effects detail','How many particles and ambient creatures, and how fine the mist. The land, trees and grass look the same at every level.',[['low','Low'],['medium','Medium'],['high','High']])+
     choice('bfx','Combat effects','Reduced has no particles in battle, only the rings and marks you need to read a fight.',[['full','Full'],['light','Reduced']])+'</div>'+
     settingsToggle('view3d','3D view','Draws the map, its battles and the towns you walk in 3D. Turn it with two fingers or the [ and ] keys. Uses more power.')+
-    settingsToggle('shadows3d','Shadows','The 3D view\'s shadows from the sun, the moon and lamps. Off is faster.')+
     settingsToggle('ambient','Ambient wildlife','Decorative birds, insects and small creatures. Does not affect huntable wildlife.');
   if(id==='audio')return settingsChoice('sound','Sound','Turn all audio on or off. Shortcut: Shift + M.',[['off','Off'],['on','On']],prefGet('mute')?'off':'on')+
     (prefGet('mute')?'<p class="settings-notice" role="status">Sound is off. Your volume levels are kept for when you turn it on.</p>':'')+

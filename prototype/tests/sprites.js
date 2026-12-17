@@ -6,7 +6,7 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),out=()=>{cons
  const t=T,G=t.G,P=t.P,W=t.W;const world2=()=>{t.hidePanel();G.mode='world';G.modal=false;G.enc={kind:'party',ref:{cool:0,x:P.x,y:P.y},list:['militia']}};
  try{
   t.act('begin','soldier');
-  ok((0,eval)('typeof ART')==='undefined'&&!document.querySelector('script[src="js/art.js"]')&&!document.getElementById('artBtn'),'no sprite sheets are loaded and there is no art switch');
+  ok((0,eval)('typeof ART')==='undefined'&&!document.querySelector('script[src^="js/art.js"]')&&!document.getElementById('artBtn'),'no sprite sheets are loaded and there is no art switch');
   ok(t.TOWNS.every(x=>{const c=t.lotCentre(x);return c&&t.lotSprite(x,c).width===c.n*16}),'every holding has a centre building, its picture exactly its cell');
   ok(['cave','ruins','shrine','hideout','travelers'].every(ty=>t.siteSprite({type:ty,seed:7,i:1,x:100,y:100,kind:0}).width>0),'every kind of site has a generated sprite');
   ok(['grass','frost','desert','swamp'].every(c=>['tree','rock','cactus'].every(k=>{const o=t.PX.battleObstacle(k,c,0);return o.s.width>0&&o.g.width>0})),'trees, rocks and cacti for every climate');

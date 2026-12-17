@@ -126,7 +126,7 @@ b=q('.rwbody'),r=q('.rail'),s=scr.getBoundingClientRect(),pr=p.getBoundingClient
       ok(['stores','garrison','fief'].every(x=>pl.includes(x)),'a castle of yours: Stores, Garrison and Fief ('+pl.join(', ')+')');t.act('leave');k.owner=o0}
     // ---- no separate People menu; existing destinations still work
     world();t.frame();
-    ok(!q('#peopleBtn')&&!q('#people')&&!document.querySelector('script[src="js/ui/peopledrawer.js"]'),'People has no dock button, drawer or loaded script');
+    ok(!q('#peopleBtn')&&!q('#people')&&!document.querySelector('script[src^="js/ui/peopledrawer.js"]'),'People has no dock button, drawer or loaded script');
     const before=panel();key('KeyP','p');ok(G.mode==='world'&&panel()===before,'P does nothing on the map');
     t.onEscape();ok(G.mode==='esc','Esc opens the Game Menu directly');t.escAct('esc-resume');
     key('KeyJ','j');ok(G.mode==='journal','J still opens the Journal');t.act('jn-sec','lords');ok(/known lord/.test(panel()),'Journal still has its discovered Lords section');t.act('jn-sec','realms');ok(/known realm/.test(panel()),'Journal still has its discovered Realms section');t.act('journal-close');

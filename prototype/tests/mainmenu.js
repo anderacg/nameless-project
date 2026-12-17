@@ -20,6 +20,9 @@ window.RUN=()=>{
     ok(ev('G.mode')==='title'&&ev('G.menu')==='main'&&!mm.hidden&&d.getElementById('ov').hidden&&d.getElementById('screen').dataset.mode==='title','on the main menu, alone (no window over it, the HUD hidden)');
     const names=[...mm.querySelectorAll('.mm-btn')].map(b=>b.textContent);
     ok(names.join()==='New Campaign,Continue,Load game,Settings,Quit','its five buttons: '+names.join(', '));
+    // (which build this is, at the title's foot: core.js BUILD and the version tags' code, the owner 2026-12-17: "add version tags")
+    {const b=q('.mm-build').textContent,code=ev('buildCode()'),tags=d.querySelectorAll('script[src*="?v="]').length;
+     ok(tags>300&&/^[0-9a-f]{6}$/.test(code)&&b==='Build '+ev('BUILD')+' · '+code,'the title\'s foot names the build and the code of its '+tags+' tagged scripts: '+b)}
     ok(q('[data-mm="continue"]').disabled&&/No saved game/.test(q('[data-mm="continue"]').title),'Continue is dimmed with no save');
     // ---- it fits: every button and the lore on the screen, apart; no scrolling; buttons big enough for a thumb
     const fits=(W,H,tag)=>{const ban=q('.mm-banner').getBoundingClientRect(),lore=q('.mm-lore').getBoundingClientRect(),bs=[...mm.querySelectorAll('.mm-btn,.mm-more button')].map(b=>b.getBoundingClientRect()),mobile=mm.dataset.mobile==='true';

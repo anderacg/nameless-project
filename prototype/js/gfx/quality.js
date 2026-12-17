@@ -22,5 +22,5 @@ const Quality={
   watch(now){const A=QUALITY.auto;if(prefGet('gfx')!=='auto'||this.level!==A.phone||this.weak())return;
     const W=this.W||(this.W={t0:now,f:[]});if(now-W.t0<A.after||W.done)return;W.f.push(performance.now()-now);if(W.f.length<A.frames)return;
     W.done=true;const m=W.f.slice().sort((a,b)=>a-b)[W.f.length>>1];W.median=m;if(m>A.slow){this.setWeak(true);this.apply();if(typeof toast==='function')toast('Graphics set to '+QUALITY.names[this.level]+' for this device (Settings → Graphics).')}},
-  note(){const v=prefGet('gfx'),n=QUALITY.names;return 'A preset: it sets the five settings below. '+(v==='auto'?'Auto picks one for this device: '+n[this.preset()]+' here. ':v==='custom'?'Custom: the five are as you set them. ':'')+'Change any of the five and this reads Custom.'}};
+  note(){const v=prefGet('gfx'),n=QUALITY.names;return 'A preset: it sets the six settings below. '+(v==='auto'?'Auto picks one for this device: '+n[this.preset()]+' here. ':v==='custom'?'Custom: the six are as you set them. ':'')+'Change any of the six and this reads Custom.'}};
 Quality.apply();

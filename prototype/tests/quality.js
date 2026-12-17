@@ -2,25 +2,25 @@
 // Graphics quality (data/quality.js QUALITY, gfx/quality.js Quality; the owner, 2026-11-18: "Can we optimize the game performance on
 // mobile?", "go ahead with 1-3"): each level's numbers in force at once; Auto High here (a test's page) and on a desktop, Medium on a
 // phone, Low on a phone whose first frames run slow (and remembered); the choice stored and read back; Settings → Graphics in the
-// window as every setting; the quality a preset of the five settings under it (the owner, 2026-12-17), Custom once one is changed
-// by hand; a holding's buildings made ahead in the frame's spare time, one lot a call at most (structures.js lotWarm).
+// window as every setting; the quality a preset of the six settings under it (the owner, 2026-12-17; Low turns the 3D view's shadows off), Custom once one
+// is changed by hand; a holding's buildings made ahead in the frame's spare time, one lot a call at most (structures.js lotWarm).
 Kit.suite(({ok,info})=>{
- const t=T,G=t.G,P=t.P,Q=t.Quality,QL=t.QUALITY.levels,PR=t.QUALITY.presets,FIVE=['res','fps','res3d','detail','bfx'],five=()=>FIVE.map(k=>t.prefGet(k)).join(),of=lv=>FIVE.map(k=>PR[lv][k]).join();Kit.begin('soldier',1);Kit.world();G.mode='world';G.modal=false;
+ const t=T,G=t.G,P=t.P,Q=t.Quality,QL=t.QUALITY.levels,PR=t.QUALITY.presets,SIX=['res','fps','res3d','shadows3d','detail','bfx'],six=()=>SIX.map(k=>t.prefGet(k)).join(),of=lv=>SIX.map(k=>PR[lv][k]).join();Kit.begin('soldier',1);Kit.world();G.mode='world';G.modal=false;
  const was=t.prefGet('gfx'),ph0=Q.phone,wk=Q.weak();
  try{
   // ---- each level: its numbers in force (a number it leaves out the game's own)
   const B=Q.base,num=lv=>{const L=QL[lv],o=(k,d)=>L[k]===undefined?d:L[k];return{fine:o('fine',B.fine),fps:PR[lv].fps,vfx:o('vfx',B.vfx),amb:o('ambient',B.ambient),mist:o('mist',B.mist),mini:o('mini',B.mini),fxCap:o('fxCap',B.fxCap),fx:PR[lv].bfx}};
   for(const lv of ['low','medium','high']){t.prefSet('gfx',lv);const n=num(lv);
-   const got=Q.level===lv&&t.RENDER.fine===n.fine&&t.RENDER.fps===n.fps&&t.VFX.max===n.vfx&&t.AMBIENT.density===n.amb&&t.MIST.res===n.mist[0]&&t.WFOG.mistEvery===n.mist[1]&&t.MINIMAP.world===n.mini[0]&&t.MINIMAP.refresh===n.mini[1]&&Q.now.fxCap===n.fxCap&&t.fxLite()===(n.fx==='light')&&five()===of(lv)&&t.RENDER.cap===t.RES_CAP[PR[lv].res]&&Object.keys(PR[lv]).sort().join()===FIVE.slice().sort().join();
-   ok(got,lv+': its five settings written ('+five()+') and its numbers in force (scene fine '+t.RENDER.fine+', '+t.RENDER.fps+' fps, blow particles '+t.VFX.max+', ambient '+t.AMBIENT.density+', mist '+t.MIST.res+' px / '+t.WFOG.mistEvery+' ms, minimap '+t.MINIMAP.world+' / '+t.MINIMAP.refresh+' ms, state particles '+Q.now.fxCap+', effects '+(t.fxLite()?'light':'full')+')')}
+   const got=Q.level===lv&&t.RENDER.fine===n.fine&&t.RENDER.fps===n.fps&&t.VFX.max===n.vfx&&t.AMBIENT.density===n.amb&&t.MIST.res===n.mist[0]&&t.WFOG.mistEvery===n.mist[1]&&t.MINIMAP.world===n.mini[0]&&t.MINIMAP.refresh===n.mini[1]&&Q.now.fxCap===n.fxCap&&t.fxLite()===(n.fx==='light')&&six()===of(lv)&&t.RENDER.cap===t.RES_CAP[PR[lv].res]&&Object.keys(PR[lv]).sort().join()===SIX.slice().sort().join();
+   ok(got,lv+': its six settings written ('+six()+') and its numbers in force (scene fine '+t.RENDER.fine+', '+t.RENDER.fps+' fps, blow particles '+t.VFX.max+', ambient '+t.AMBIENT.density+', mist '+t.MIST.res+' px / '+t.WFOG.mistEvery+' ms, minimap '+t.MINIMAP.world+' / '+t.MINIMAP.refresh+' ms, state particles '+Q.now.fxCap+', effects '+(t.fxLite()?'light':'full')+')')}
   t.prefSet('gfx','high');const rH=t.sceneRes();t.prefSet('gfx','low');const rL=t.sceneRes();t.prefSet('gfx','high');
   ok(rH===Math.min(2,t.WORLD_VIEW.fine)&&rL===rH,'the land drawn as fine at every level (the owner: trees and grass the same): High '+rH+', Low '+rL);
   // (High is the game as it always was: what Auto gives here, every fingerprint's page)
-  t.prefSet('gfx','auto');ok(five()===of('high')&&/Auto picks one for this device: High here/.test(Q.note())&&Q.level==='high'&&Q.pick('auto')==='high'&&t.RENDER.fine===B.fine&&t.VFX.max===B.vfx,'Auto on a test\'s page and a desktop: High, the game as it was (scene fine cap '+t.RENDER.fine+')');
+  t.prefSet('gfx','auto');ok(six()===of('high')&&/Auto picks one for this device: High here/.test(Q.note())&&Q.level==='high'&&Q.pick('auto')==='high'&&t.RENDER.fine===B.fine&&t.VFX.max===B.vfx,'Auto on a test\'s page and a desktop: High, the game as it was (scene fine cap '+t.RENDER.fine+')');
   // ---- Auto on a phone: Medium; a phone whose first frames run slow: Low, remembered
-  Q.testAuto=true;Q.phone=()=>true;Q.setWeak(false);Q.apply();ok(Q.level==='medium'&&five()===of('medium'),'Auto on a phone (a coarse pointer, a small screen): '+Q.level);
+  Q.testAuto=true;Q.phone=()=>true;Q.setWeak(false);Q.apply();ok(Q.level==='medium'&&six()===of('medium'),'Auto on a phone (a coarse pointer, a small screen): '+Q.level);
   {const A=t.QUALITY.auto;Q.W={t0:performance.now()-A.after-1000,f:[]};for(let i=0;i<A.frames-1;i++)Q.watch(performance.now()-(A.slow+10));const mid=Q.level;Q.watch(performance.now()-(A.slow+10));
-   ok(mid==='medium'&&Q.level==='low'&&five()===of('low')&&Q.weak()&&Q.W===null,'its first '+A.frames+' frames on the map over '+A.slow+' ms of work: stepped down to '+Q.level+' and the phone remembered as weak');
+   ok(mid==='medium'&&Q.level==='low'&&six()===of('low')&&Q.weak()&&Q.W===null,'its first '+A.frames+' frames on the map over '+A.slow+' ms of work: stepped down to '+Q.level+' and the phone remembered as weak');
    Q.apply();ok(Q.level==='low','the weak phone\'s next game: Auto starts at '+Q.level);
    Q.setWeak(false);Q.apply();Q.W={t0:performance.now()-A.after-1000,f:[]};for(let i=0;i<A.frames;i++)Q.watch(performance.now()-5);ok(Q.level==='medium'&&!Q.weak()&&Q.W.done,'quick first frames: it stays at '+Q.level+' (median '+Q.W.median.toFixed(1)+' ms)')}
   Q.testAuto=false;Q.phone=ph0;Q.setWeak(wk);
@@ -33,14 +33,19 @@ Kit.suite(({ok,info})=>{
     'Settings → Graphics: '+bs.map(b=>b.textContent).join(', ')+' before Resolution, Auto on, the window\'s bar Back and Resume');
    t.act('gfx','medium');const on=[...document.querySelectorAll('#panel [data-act="gfx"]')].filter(b=>b.classList.contains('on')).map(b=>b.dataset.arg).join();
    ok(t.prefGet('gfx')==='medium'&&Q.level==='medium'&&on==='medium'&&t.RENDER.fps===30&&t.prefGet('fps')===30,'chosen there: in force at once, no reload ('+Q.level+', '+t.RENDER.fps+' fps), the page redrawn with it on');
-   // (a preset, the owner 2026-12-17: its five in a group under it, each showing what the preset set; one changed by hand, Custom)
-   {const pn2=document.getElementById('panel'),set=pn2.querySelector('.settings-set'),in5=set?[...new Set([...set.querySelectorAll('button[data-act]')].map(b=>b.dataset.act))].join():'',onOf=a=>[...pn2.querySelectorAll('[data-act="'+a+'"]')].filter(b=>b.classList.contains('on')).map(b=>b.dataset.arg).join();
-    ok(in5===FIVE.join()&&FIVE.every(k=>onOf(k)===String(PR.medium[k]))&&!set.querySelector('[data-act="view3d"],[data-act="ambient"],[data-act="gfx"]')&&!!pn2.querySelector('[data-act="view3d"]'),'the five it sets in a group under it ('+in5+'), each showing Medium\'s; the 3D view and the wildlife outside it');
+   // (a preset, the owner 2026-12-17: its six in a group under it, each showing what the preset set; one changed by hand, Custom)
+   {const pn2=document.getElementById('panel'),set=pn2.querySelector('.settings-set'),in6=set?[...new Set([...set.querySelectorAll('button[data-act]')].map(b=>b.dataset.act))].join():'',arg=v=>v===true?'on':v===false?'off':String(v),onOf=a=>[...pn2.querySelectorAll('[data-act="'+a+'"]')].filter(b=>b.classList.contains('on')).map(b=>b.dataset.arg).join();
+    ok(in6===SIX.join()&&SIX.every(k=>onOf(k)===arg(PR.medium[k]))&&!set.querySelector('[data-act="view3d"],[data-act="ambient"],[data-act="gfx"]')&&!!pn2.querySelector('[data-act="view3d"]'),'the six it sets in a group under it ('+in6+'), each showing Medium\'s; the 3D view and the wildlife outside it');
     t.act('fps','30');const same=t.prefGet('gfx');t.act('fps','60');
-    ok(same==='medium'&&t.prefGet('gfx')==='custom'&&t.RENDER.fps===60&&t.prefGet('detail')==='medium'&&Q.level==='medium'&&onOf('gfx')==='custom'&&/Custom: the five are as you set them/.test(pn2.textContent),'pressing what is already on changes nothing; one of the five changed by hand (60 FPS): the quality reads Custom, the other four as Medium left them');
+    ok(same==='medium'&&t.prefGet('gfx')==='custom'&&t.RENDER.fps===60&&t.prefGet('detail')==='medium'&&Q.level==='medium'&&onOf('gfx')==='custom'&&/Custom: the six are as you set them/.test(pn2.textContent),'pressing what is already on changes nothing; one of the six changed by hand (60 FPS): the quality reads Custom, the other five as Medium left them');
     t.act('detail','low');ok(t.prefGet('gfx')==='custom'&&Q.level==='low'&&t.VFX.max===QL.low.vfx&&t.RENDER.fps===60,'Effects detail on its own: Low\'s numbers, the frame rate untouched');
-    t.act('gfx','high');ok(five()===of('high')&&Q.level==='high'&&t.RENDER.fps===60&&onOf('gfx')==='high','a preset chosen again writes all five ('+five()+')');
-    t.prefSet('res3d','pixel');t.prefSet('gfx','custom');Q.apply();ok(t.prefGet('res3d')==='pixel'&&Q.preset()===null,'Custom writes none (as the game loads too)');t.prefSet('gfx','low');ok(t.prefGet('res3d')==='half'&&t.prefGet('bfx')==='light'&&t.RENDER.cap===1.5,'Low: the 3D view at half its px, the battle\'s effects light, the screen at 1.5')}
+    t.act('gfx','high');ok(six()===of('high')&&Q.level==='high'&&t.RENDER.fps===60&&onOf('gfx')==='high','a preset chosen again writes all six ('+six()+')');
+    t.prefSet('res3d','pixel');t.prefSet('gfx','custom');Q.apply();ok(t.prefGet('res3d')==='pixel'&&Q.preset()===null,'Custom writes none (as the game loads too)');t.prefSet('gfx','low');ok(t.prefGet('res3d')==='half'&&t.prefGet('bfx')==='light'&&t.RENDER.cap===1.5,'Low: the 3D view at half its px, the battle\'s effects light, the screen at 1.5');
+    // (the owner, 2026-12-17: "Make Low turn shadows off"; Shadows one of the preset's settings, changed by hand as the rest)
+    const lowSh=t.prefGet('shadows3d'),lowW=t.World3D.shadows();t.prefSet('gfx','medium');const medSh=t.prefGet('shadows3d')&&t.World3D.shadows();t.prefSet('gfx','low');
+    ok(lowSh===false&&lowW===false&&medSh===true&&PR.high.shadows3d===true,'Low turns the 3D view\'s shadows off; Medium and High keep them');
+    t.act('shadows3d','off');const still=t.prefGet('gfx');t.act('shadows3d','on');
+    ok(still==='low'&&t.prefGet('gfx')==='custom'&&t.prefGet('shadows3d')===true&&t.prefGet('res3d')==='half'&&onOf('shadows3d')==='on','Shadows pressed Off on Low changes nothing; turned on by hand the quality reads Custom, the rest as Low left them')}
    t.prefSet('gfx','auto');for(let i=0;i<3&&G.mode!=='world';i++)key();G.mode='world';G.modal=false}
   // ---- grass: every level draws every clump High draws, the same each frame (the owner, 2026-11-18: no grass setting)
   {t.prefSet('gfx','medium');const f=Kit.field(t.townBy('Ashford')||t.TOWNS[0]);Kit.goTo(f[0],f[1]);G.mode='world';G.modal=false;const r=t.sceneRes(),WA=t.WorldArt,CH=t.CHUNK;
