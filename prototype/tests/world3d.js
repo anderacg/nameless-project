@@ -263,12 +263,19 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   window.__b={sel:'g',hov:null,groups:{g:{player:true}},units:us};window.eval('B=window.__b');window.layUp=(h,fn)=>{hs.push(h)};
   try{const run=o=>{hs.length=0;t.drawSelection(o);return hs.join(',')};ok(run('flat')==='0,0'&&run('up')==='6,6'&&run()==='0,0,6,6','a ring under each: on the ground flat (0), on the wall stood 6 over his foot ('+run()+')')}
   finally{Object.assign(window,sv);window.__b=B0;window.eval('B=window.__b');delete window.__b}}
- // the pace (Pace3D): frames long over its budget for its hold, a step down (shadows, the canvas's px, how often the flat sheet is drawn);
+ // the pace (Pace3D): frames long over its budget for its hold, a step down (the canvas's px, how often the flat sheet is drawn, the
+ // shadows' maps coarser: never the shadows themselves, the owner, 2026-12-17: "Why building dont have shadows");
  // none in its first grace ms, nor when frames are quick
  {const P=t.WORLD3D.pace,run=ms=>{const pc=new t.Pace3D();for(let n=1000;n<1000+P.grace+P.hold*(P.steps.length+2)*ms/40;n+=ms)pc.tick(n);return pc},q=run(16),sl=run(100),g=new t.Pace3D();
   for(let n=1000;n<1000+P.grace;n+=100)g.tick(n);
   ok(q.lv===0&&g.lv===0&&sl.lv===P.steps.length,'quick frames none, slow ones every step ('+sl.lv+'), none in the grace');
-  ok(q.get('scale')===1&&q.get('shadows')===true&&sl.get('scale')===.5&&sl.get('shadows')===false&&sl.get('life')===120&&q.get('lamps')===t.WORLD3D.light.lamps.n&&sl.get('lamps')<q.get('lamps')&&q.get('shade')===P.base.shade&&sl.get('shade')<q.get('shade'),'its settings at each: '+['life','scale','shadows','lamps','shade'].map(k=>k+' '+sl.get(k)).join(', '))}
+  ok(q.get('scale')===1&&sl.get('scale')===.5&&sl.get('life')===120&&q.get('lamps')===t.WORLD3D.light.lamps.n&&sl.get('lamps')<q.get('lamps')&&q.get('shade')===P.base.shade&&sl.get('shade')<q.get('shade'),'its settings at each: '+['life','scale','lamps','shade','men'].map(k=>k+' '+sl.get(k)).join(', '));
+  ok(sl.get('shade')>0&&sl.get('men')===0&&!('shadows' in P.base)&&!P.steps.some(s=>'shadows' in s),'its last step keeps the sun\'s map ('+sl.get('shade')+' px: the buildings\' shadows stay) and lays the people\'s flat; no step takes the shadows away');
+  // (the shadows are the setting's: Settings → Graphics "Shadows", the owner, 2026-12-17: "add ability to disable shadow in settings")
+  {const W3=t.World3D,on0=t.prefGet('shadows3d'),s0=t.WORLD3D.shade.on;
+   try{t.prefSet('shadows3d',true);const on=W3.shadows();t.prefSet('shadows3d',false);const off=W3.shadows();t.prefSet('shadows3d',true);t.WORLD3D.shade.on=false;const none=W3.shadows();
+    ok(on0===true&&on===true&&off===false&&none===false&&t.PREFS.shadows3d.def===true,'shadows on as the game starts; off by the setting, or by the table (shade.on)')}
+   finally{t.WORLD3D.shade.on=s0;t.prefSet('shadows3d',on0)}}}
  // the 3D resolution (the owner, 2026-12-16: "Can we pixelated the 3d? By reducing resolution?", "add that graphic options so I can
  // test"): Settings → Graphics, the picture's px a px of the screen's canvas: Full 1, Half 1/2, Pixel art the sheets' own (fine px a
  // game px at any zoom, never more than the screen's); the pace's if that is lower; its line in the frame timings
@@ -282,7 +289,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    W.state='off';const none=W.note();W.state='ready';W.V={cv:{width:260,height:508}};const note=W.note();
    W.V.r={info:{render:{calls:31,triangles:876},memory:{textures:8}}};
    ok(W.note().includes('31 draws, 876 triangles, 8 textures loaded'),'frame timings include the main view workload');
-   ok(none===null&&/^3D 260 x 508 px \(pixel, \d+%\), pace step 0 of 3$/.test(note),'its line in the frame timings, none while the 3D view is off ("'+note+'")');
+   ok(none===null&&/^3D 260 x 508 px \(pixel, \d+%\), pace step 0 of 3, shadows on$/.test(note),'its line in the frame timings, none while the 3D view is off ("'+note+'")');
   }finally{W.V=keep.V;W.state=keep.state;W.pace.lv=keep.lv;t.prefSet('res3d',keep.v)}}
  // the hour's light from its sources (the owner, 2026-12-16: "build the lighting and day and night using lightsources"; view3d.js
  // skyAt): the sun from the east round by the south to the west, highest at noon, far px off, its light in after dawn and out before
@@ -876,8 +883,13 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
      ok(!kept&&read&&!near&&!still&&far&&again,'kept while the view is within '+S.move+' px of where it was drawn for (not drawn again), drawn again beyond; what reads it itself told the map and its matrix');
      at(S.move+1);sun.userData.way=[300,400,200+400*Math.tan(S.turn*3)];const turned=at(S.move+1);at(S.move+1);sun.userData.kept.t-=S.every+1;const old=at(S.move+1),w=U.sunW.value;
      ok(turned&&old&&w.x<0&&w.y<0&&Math.abs(Math.hypot(w.x,w.y)-1)<1e-9&&w.z>0&&w.z<=S.men.long,'and when the sun has turned '+S.turn+' rad, or the map is '+S.every+' ms old; a shadow falls away from it ('+w.x.toFixed(2)+', '+w.y.toFixed(2)+'), '+w.z.toFixed(2)+' px a px of height');
-     W.pace.lv=K.pace.steps.length-1;at();const mid=sh.mapSize.x,dropped=gone;W.pace.lv=K.pace.steps.length;const none=at(),off=!sun.castShadow&&U.sunMap.value===t.farTex();W.pace.lv=0;
-     ok(mid<n&&dropped===1&&!none&&off,'frames slow: a smaller map ('+mid+' px, the old one given back), then none (all in the sun)');
+     // (the owner, 2026-12-17: "Can you also make shadow smaller?": a man's a share of what his height truly throws, and capped)
+     {const ML=t.View3D.manLong,low=ML(Math.sin(K.light.el[0]),Math.cos(K.light.el[0])),noon=ML(Math.sin(K.light.el[1]),Math.cos(K.light.el[1])),tr=1/Math.tan(K.light.el[1]),sw=sun.userData.way,sl=Math.hypot(...sw);
+      ok(S.men.tall>0&&S.men.tall<1&&Math.abs(noon-S.men.tall*tr)<1e-9&&low===S.men.long&&low<=1.2&&ML(0,1)===S.men.long&&Math.abs(w.z-ML(sw[1]/sl,Math.hypot(sw[0],sw[2])/sl))<1e-9,
+        'a man\'s shadow '+S.men.tall+' of what his height throws ('+noon.toFixed(2)+' of it at noon, the sun\'s own '+tr.toFixed(2)+'), '+S.men.long+' at most (the day\'s ends: it was 2.2)')}
+     W.pace.lv=K.pace.steps.length-1;at();const mid=sh.mapSize.x,dropped=gone;W.pace.lv=K.pace.steps.length;sh.needsUpdate=false;at(S.move*3);const last=sun.castShadow&&sh.mapSize.x===mid&&sh.needsUpdate;W.pace.lv=0;
+     const p0=t.prefGet('shadows3d');let none,off;try{t.prefSet('shadows3d',false);none=at();off=!sun.castShadow&&U.sunMap.value===t.farTex()&&U.sunW.value.w===0}finally{t.prefSet('shadows3d',p0)}
+     ok(mid<n&&dropped===1&&last&&!none&&off,'frames slow: a smaller map ('+mid+' px, the old one given back), kept at the last step (the buildings\' shadows stay); the setting off: none (all in the sun)');
      at();sh.map={texture:new T3.Texture(),dispose(){gone++}};const sun2=new T3.DirectionalLight(),g0=gone;sun.userData.used=-1e9;VV.sunAt(sun2,o,1,200,100,U);
      ok(gone===g0+1&&sh.map===null&&sun.userData.kept===null,'a scene not drawn for '+S.idle+' ms gives its map back');
      const on=S.on;try{S.on=false;ok(!VV.sunAt(sun2,o,1,200,100,U)&&!sun2.castShadow,'switched off (shade.on), none')}finally{S.on=on}
@@ -957,7 +969,9 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
       ok(Math.abs(sc.near-(l-r-S.deep))<1e-9&&Math.abs(sc.far-(l+r+S.deep))<1e-9&&sc.near<0&&Math.abs(U.sunW.value.w-S.out*tx)<1e-9,'the sun\'s map as deep as its box is wide and '+S.deep+' px more either way of the view\'s middle (land rising toward the sun is in it); what reads it itself told how far off its face ('+U.sunW.value.w.toFixed(2)+' px)');
       const full=U.sunN.value;W.pace.lv=1;VV.sunAt(sun,{fx:0,fy:0,fz:0},1,200,100,U);const one=U.sunN.value,sm0=S.smooth;W.pace.lv=0;let offN;try{S.smooth=false;VV.sunAt(sun,{fx:0,fy:0,fz:0},1,200,100,U);offN=U.sunN.value}finally{S.smooth=sm0}
       ok(full===K.pace.base.shade&&one===0&&offN===0&&K.pace.base.smooth===true&&K.pace.steps[0].smooth===false&&K.pace.steps[0].shade===undefined,'the smooth edge told the map\'s side ('+full+' px) while frames keep up; the first thing dropped when they do not (the one read, the map as fine as before), or switched off');
-      W.pace.lv=K.pace.steps.length;VV.sunAt(sun,{fx:0,fy:0,fz:0},1,200,100,U);ok(U.sunW.value.w===0&&U.sunN.value===0,'no shadows, nothing read off a face')}
+      W.pace.lv=K.pace.steps.length;VV.sunAt(sun,{fx:0,fy:0,fz:0},1,200,100,U);const lastW=U.sunW.value.w,lastN=U.sunN.value,p0=t.prefGet('shadows3d');
+      try{t.prefSet('shadows3d',false);VV.sunAt(sun,{fx:0,fy:0,fz:0},1,200,100,U)}finally{t.prefSet('shadows3d',p0)}
+      ok(lastW>0&&lastN===0&&U.sunW.value.w===0&&U.sunN.value===0,'the last step still reads the map, at one px of it; with the shadows off, nothing read off a face')}
      finally{W.pace.lv=lv}}
     // (what stops a lamp's light: View3D stops, with a renderer that only notes what it is asked)
     {const Q=K.light.stop,VV=Object.create(t.View3D.prototype),U=t.lampU(new T3.Color(),new T3.Color()),sc=new T3.Scene(),bg=sc.background=new T3.Color(1,0,0),log=[],lv=W.pace.lv,o={fx:1000.3,fy:0,fz:2000.7};let tgt=null;
@@ -1009,11 +1023,12 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
       ok(U.menOn.value===1&&U.menMap.value===K0.rt.texture&&Math.abs(at.x-.5)<.5/n+1e-6&&Math.abs(at.y-.5)<.5/n+1e-6&&Math.abs(at.z-.5)<tx/R&&Math.abs(near.x-at.x)<1e-6&&Math.abs(near.y-at.y)<1e-6&&near.z<at.z,
         'what reads it told the map and where a point lies in it: the view\'s middle at its middle, a point nearer the sun over the same px and less deep');
       cam.rotation.y=Math.PI;cam.updateMatrixWorld(true);VV.men(sheet,sun,o,1,cam,200,100,U);const b=log[1],fs=a.mat.fragmentShader,vs=a.mat.vertexShader;
-      ok(Math.abs(a.ax.x*z[0]+a.ax.y*z[2])<1e-9&&a.ax.x>0&&Math.abs(b.ax.x+a.ax.x)<1e-9&&Math.abs(b.ax.y+a.ax.y)<1e-9&&/p\.x\+menA\.x\*s,p\.y\+position\.y,p\.z\+menA\.y\*s/.test(vs)&&/if\(a<\.5\)\{gl_Position=vec4\(2\.,2\.,2\.,1\.\);return;\}/.test(vs)&&/packDepthToRGBA\(gl_FragCoord\.z\)/.test(fs)&&fs.indexOf('.a<'+((1+S.men.mark)/2).toFixed(4)+')discard')>0&&a.mat.blending===T3.NoBlending,
-        'each card stood on its anchor, as high as it is drawn (a sentry on a wall at the wall\'s top), turned square to the sun and to the camera\'s right; its solid px alone (a mark over a man, a man faded out: not in it)');
+      ok(Math.abs(a.ax.x*z[0]+a.ax.y*z[2])<1e-9&&a.ax.x>0&&Math.abs(b.ax.x+a.ax.x)<1e-9&&Math.abs(b.ax.y+a.ax.y)<1e-9&&/p\.x\+menA\.x\*s,p\.y\+position\.y\*tall,p\.z\+menA\.y\*s/.test(vs)&&Math.abs(a.mat.uniforms.tall.value-t.View3D.manLong(z[1],Math.hypot(z[0],z[2]))*z[1]/Math.hypot(z[0],z[2]))<1e-9&&a.mat.uniforms.tall.value<1&&/if\(a<\.5\)\{gl_Position=vec4\(2\.,2\.,2\.,1\.\);return;\}/.test(vs)&&/packDepthToRGBA\(gl_FragCoord\.z\)/.test(fs)&&fs.indexOf('.a<'+((1+S.men.mark)/2).toFixed(4)+')discard')>0&&a.mat.blending===T3.NoBlending,
+        'each card stood on its anchor (a sentry on a wall at the wall\'s top), as much of its height as its shadow is to lie (manLong), turned square to the sun and to the camera\'s right; its solid px alone (a mark over a man, a man faded out: not in it)');
       W.pace.lv=2;VV.men(sheet,sun,o,1,cam,200,100,U);const small=K0.rt.width;W.pace.lv=K.pace.steps.length;const slow=VV.men(sheet,sun,o,1,cam,200,100,U),offS=U.menOn.value;W.pace.lv=0;
       sun.userData.off=true;const cave=VV.men(sheet,sun,o,1,cam,200,100,U);sun.userData.off=false;sheet.mesh.visible=false;const hid=VV.men(sheet,sun,o,1,cam,200,100,U);sheet.mesh.visible=true;const on=M.on;let off;try{M.on=false;off=VV.men(sheet,sun,o,1,cam,200,100,U)}finally{M.on=on}
-      ok(small===K.pace.steps[1].men&&small<n&&slow===false&&offS===0&&cave===false&&hid===false&&off===false&&VV.men(sheet,sun,o,1,cam,200,100,U)===true,'frames slow: a coarser map ('+small+' px), then none (the flat ones again); none under no sun (a cave), with no card, or switched off (shade.men.map.on)');
+      const p0=t.prefGet('shadows3d');let setOff;try{t.prefSet('shadows3d',false);setOff=VV.men(sheet,sun,o,1,cam,200,100,U)}finally{t.prefSet('shadows3d',p0)}
+      ok(small===K.pace.steps[1].men&&small<n&&slow===false&&offS===0&&cave===false&&hid===false&&off===false&&setOff===false&&VV.men(sheet,sun,o,1,cam,200,100,U)===true,'frames slow: a coarser map ('+small+' px), then none (the flat ones again); none under no sun (a cave), with no card, switched off (shade.men.map.on), or with the shadows off in the settings');
       K0.rt.dispose();K0.mats.forEach(m=>m&&m.dispose())}
      finally{W.pace.lv=lv}}
     // (the gateways cut into the map of what stops a lamp: the map's laid rings' (World3D holes), a walked town's (Town3D holes))

@@ -7,11 +7,14 @@ const World3D={
   note(){
     const V=this.V;if(!this.live()||!V?.cv)return null;
     const {width,height}=V.cv,i=V.r?.info;
-    const line='3D '+width+' x '+height+' px ('+prefGet('res3d')+', '+Math.round(this.scale()*100)+'%), pace step '+this.pace.lv+' of '+WORLD3D.pace.steps.length;
+    const line='3D '+width+' x '+height+' px ('+prefGet('res3d')+', '+Math.round(this.scale()*100)+'%), pace step '+this.pace.lv+' of '+WORLD3D.pace.steps.length+', shadows '+(this.shadows()?'on':'off');
     return i?line+'\nMain view '+i.render.calls+' draws, '+i.render.triangles+' triangles, '+i.memory.textures+' textures loaded':line
   },
-  // (a frame drawn: its pace kept; a step down taken: the suns' shadows as it says (the canvas's px: View3D fit))
-  paced(){if(!this.pace.tick(performance.now()))return;const sh=this.pace.get('shadows');for(const o of [this.V,this.T3,this.F3])if(o&&o.sun)o.sun.castShadow=sh;console.info('3D view: pace step',this.pace.lv)},
+  // (a frame drawn: its pace kept; a step down taken, told (what it changes is read where it is used: View3D fit, sunAt, men, stops))
+  paced(){if(this.pace.tick(performance.now()))console.info('3D view: pace step',this.pace.lv)},
+  // (the shadows drawn: the sun's and the moon's map, the people's own, the flat ones laid under them. Off by the setting (Settings →
+  //  Graphics "Shadows", PREFS shadows3d; the owner, 2026-12-17: "add ability to disable shadow in settings") or WORLD3D.shade.on)
+  shadows(){return WORLD3D.shade.on&&prefGet('shadows3d')},
   live(){return this.state==='ready'&&!MapCam.afar},
   // (the view the camera's buttons turn: the map, a walked town drawn in 3D, a fight on the map or off it drawn in 3D; all one camera
   //  (View3D yaw and pitch); the owner, 2026-12-14, of the buttons in the town and fights: "yes")

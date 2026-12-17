@@ -121,6 +121,7 @@ const PREFS={
   // the map, the fights on it and the walked towns in 3D (gfx/world3d.js; ?view=3d and ?view=2d set it too: the same stored key)
   view3d:prefOnOff(false,v=>{if(typeof World3D!=='undefined')World3D.set(v)}),
   res3d:{def:'full',read:s=>['full','half','pixel'].includes(s)?s:'full',write:String},// the 3D picture's px: Full, Half, or the pixel art's own (gfx/view3d.js WORLD3D.res, World3D scale)
+  shadows3d:prefOnOff(true),// the 3D view's shadows (the owner, 2026-12-17: "add ability to disable shadow in settings"; gfx/world3d.js World3D shadows)
   // dev mode (Settings → Developer tools, or the developer console's devmode): what only a developer wants on the map: the count
   // over an army's or a herd's banner, the tally over a fight (the owner, 2026-11-14: "remove the numbers above the group, make it
   // available for dev mode only"; gfx/render.js drawBanners, world/fights.js, world/critters.js)
@@ -161,7 +162,7 @@ function settingAct(a,arg){
   if(a==='dev-perf'){toast(FrameProf.toggle());settingsRefresh();return true}// (the frame timings, ui/frameprof.js)// (Settings → Developer tools: what the old DEV tab opened, developer.js)
   // (one of a preset's settings changed by hand: the quality reads Custom from then, the rest as the preset left them)
   if(QUALITY.presets.high[a]!==undefined&&prefGet('gfx')!=='custom'&&String(prefGet(a))!==String(arg))prefSet('gfx','custom');
-  if(a==='res')prefSet('res',arg);else if(a==='fps')prefSet('fps',+arg);else if(a==='econmode')setEconMode(arg);else if(a==='bspeed')setBattleSpeed(+arg,true);else if(['grid','blood','hpbars','casual','bdeploy','bpause','guide','typewriter','bfog','ambient','bshake','autoskills','keepform','paintahead','gpu','view3d'].includes(a))prefSet(a,arg==='on');
+  if(a==='res')prefSet('res',arg);else if(a==='fps')prefSet('fps',+arg);else if(a==='econmode')setEconMode(arg);else if(a==='bspeed')setBattleSpeed(+arg,true);else if(['grid','blood','hpbars','casual','bdeploy','bpause','guide','typewriter','bfog','ambient','bshake','autoskills','keepform','paintahead','gpu','view3d','shadows3d'].includes(a))prefSet(a,arg==='on');
   else if(a==='opaths'||a==='bfx'||a==='gfx'||a==='painters'||a==='res3d'||a==='detail')prefSet(a,arg);else if(a==='mapzoom')prefSet('mapzoom',+arg||0);
   else if(a==='sound')prefSet('mute',arg==='off');else if(VOLUMES.some(([k])=>k===a))prefSet(a,+arg);else return false;
   SettingsView.reset=false;settingsRefresh();return true}
@@ -199,7 +200,7 @@ function originArt(key){const id=Object.hasOwn(BGS,key)?key:'soldier';
 /* Settings share one layout on the title and Game Menu; changes apply and save at once. */
 const SETTINGS_SECTIONS=[
   {id:'gameplay',n:'Gameplay',ico:'skills',d:'Choose how you command your army.',keys:['casual','bspeed','bdeploy','autoskills','keepform','bfog']},
-  {id:'graphics',n:'Graphics',ico:'eye',d:'Balance detail, smoothness and battery use.',keys:['res','fps','res3d','detail','bfx','view3d','ambient','gfx']},// (gfx last: a reset ends on Auto's own preset)
+  {id:'graphics',n:'Graphics',ico:'eye',d:'Balance detail, smoothness and battery use.',keys:['res','fps','res3d','detail','bfx','view3d','shadows3d','ambient','gfx']},// (gfx last: a reset ends on Auto's own preset)
   {id:'audio',n:'Audio',ico:'skill_cry',d:'Adjust music and sound effects.',keys:['mute','volmaster','volmusic','volsfx']},
   {id:'interface',n:'Interface',ico:'settings',d:'Choose what appears on your screen.',keys:['guide','typewriter','hpbars','opaths','mapzoom','grid']},
   {id:'accessibility',n:'Accessibility',ico:'stat_health',d:'Reduce intense combat visuals.',keys:['bshake','blood']},
@@ -231,6 +232,7 @@ function settingsContents(id){const choice=(key,label,desc,opts)=>settingsChoice
     choice('detail','Effects detail','How many particles and ambient creatures, and how fine the mist. The land, trees and grass look the same at every level.',[['low','Low'],['medium','Medium'],['high','High']])+
     choice('bfx','Combat effects','Reduced has no particles in battle, only the rings and marks you need to read a fight.',[['full','Full'],['light','Reduced']])+'</div>'+
     settingsToggle('view3d','3D view','Draws the map, its battles and the towns you walk in 3D. Turn it with two fingers or the [ and ] keys. Uses more power.')+
+    settingsToggle('shadows3d','Shadows','The 3D view\'s shadows from the sun, the moon and lamps. Off is faster.')+
     settingsToggle('ambient','Ambient wildlife','Decorative birds, insects and small creatures. Does not affect huntable wildlife.');
   if(id==='audio')return settingsChoice('sound','Sound','Turn all audio on or off. Shortcut: Shift + M.',[['off','Off'],['on','On']],prefGet('mute')?'off':'on')+
     (prefGet('mute')?'<p class="settings-notice" role="status">Sound is off. Your volume levels are kept for when you turn it on.</p>':'')+

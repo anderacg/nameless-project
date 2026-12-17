@@ -125,7 +125,7 @@ class Cards3D{
   end(on=true){
     if(!this.mesh)return;
     this.mesh.visible=on&&this.q>0;
-    if(this.cast)this.cast.visible=this.mesh.visible&&WORLD3D.shade.on&&WORLD3D.shade.men.on;
+    if(this.cast)this.cast.visible=this.mesh.visible&&World3D.shadows()&&WORLD3D.shade.men.on;
     if(!this.fresh)return;
     this.fresh=false;
     const g=this.mesh.geometry;
