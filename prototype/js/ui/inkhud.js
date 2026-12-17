@@ -19,10 +19,12 @@ const INK={seed:7,
   ring:{px:96,band:5},rim:{share:.075},gap:6,dayLap:-6,
   // (what Back to me and the Legend keep off, over the map's top half: InkHud#placeCam)
   cam:{near:'.ink-hero,#qtrack,.ink-dial,.ink-day,#underway,.campaign-mobile-survey,#stats,.hint'},
-  // (from, turn: where dawn stands on it (rad, 0 its right) and which way the day goes round, 1 with the clock (the owner,
-  //  2026-12-17: "The day and night indicator should be clock-wise"): dawn at its left, noon at its top, dusk at its right. From
-  //  2026-12-16 ("Why sun fall on east?") it went against the clock, from: 0, turn: -1, the sun up on the east side of the map inside it)
-  dial:{rim:.0375,band:.078,from:Math.PI,turn:1,stars:14,line:'#e2bd68',star:'#f4ecd0',
+  // (from, turn: where dawn stands on it (rad, 0 its right) and which way the day goes round, 1 with the clock. The owner,
+  //  2026-12-17: "The day and night indicator should be clock-wise", then "make it clockwise except actual sun rising": with the
+  //  clock and where the sun itself stands over the map inside it (view3d.js skyAt: up in the east, round by the south, down in the
+  //  west), so dawn at its right, noon at its foot, dusk at its left, midnight at its top, a 24-hour clock's face. Before: noon at its
+  //  top, with the clock from its left (from: pi, the sun down in the east: 2026-12-16, "Why sun fall on east?"), then against it)
+  dial:{rim:.0375,band:.078,from:0,turn:1,stars:14,line:'#e2bd68',star:'#f4ecd0',
     sky:[[0,'#e48a52'],[.08,'#eeb86a'],[.25,'#f5dc8e'],[.42,'#eeb86a'],[.5,'#d9774a'],[.56,'#4a3e66'],[.63,'#25305a'],[.87,'#1d2748'],[.95,'#3d3a63'],[1,'#e48a52']]}};
 // (a small seeded stream for the art, so the gold's grain lies the same way each time: never the game's dice)
 const inkRand=s=>()=>(s=(s*1103515245+12345)>>>0)/4294967296;
@@ -90,7 +92,7 @@ class InkHud{
   // (the sky's colour at t, a share of the day: between the two of INK.dial.sky about it)
   sky(t){const S=INK.dial.sky;let i=1;while(i<S.length-1&&S[i][0]<t)i++;const [a,ca]=S[i-1],[b,cb]=S[i],k=b>a?Math.max(0,Math.min(1,(t-a)/(b-a))):0,h=(c,j)=>parseInt(c.slice(j,j+2),16);
     return 'rgb('+[1,3,5].map(j=>Math.round(h(ca,j)+(h(cb,j)-h(ca,j))*k)).join(',')+')'}
-  // the dial: the day's sky round a band inside the minimap's rim (dawn left, noon top, dusk right, midnight at its foot, with the clock: hourAng), stars on its
+  // the dial: the day's sky round a band inside the minimap's rim (with the clock, the sun where it stands over the map: dawn right, noon at its foot, dusk left, midnight top: hourAng), stars on its
   // night, gold lines on its edges and at the four quarters; drawn again only when the minimap's size changes (the hour's icon rides
   // over it: update)
   static hourAng(t){const A=INK.dial;return A.from+A.turn*t*2*Math.PI}
