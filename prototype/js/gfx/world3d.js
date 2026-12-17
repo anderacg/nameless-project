@@ -57,14 +57,14 @@ const World3D={
   // (once, the first frame on the map: how to turn it)
   hint(){if(this.hinted||typeof toast!=='function')return;this.hinted=true;const touch=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;
     toast(touch?'3D view: the camera buttons at the bottom left turn and tilt the map, as two fingers twisted or slid up and down do. Turned back to north, the names show.':'3D view: [ and ] turn the map, ; and \' tilt it, Home faces north (the names show), or drag with the middle button, or the camera buttons at the bottom left.')},
-  // (let go near north at its own pitch: exactly there)
-  snap(){const V=this.V,W=WORLD3D;if(V&&Math.abs(V.yaw)<W.snap&&Math.abs(V.pitch-W.pitch)<W.snap){V.yaw=0;V.pitch=W.pitch}},
+  // (let go near north: exactly north, its tilt left as it is)
+  snap(){const V=this.V;if(V&&Math.abs(V.yaw)<WORLD3D.snap)V.yaw=0},
   make(){const V=this.V=new View3D();this.tape=new Tape();this.tape.fades=true;this.otape=new Tape();this.fires=new Fire3D(V);this.harbor=new Harbor3D(V);this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.stood=new Stood3D(V);this.yards=[];this.walls=new Walls3D(V,V.veilU);this.bridges=new Bridges3D(V);this.flat=new Flat3D(V);this.marks=new Marks3D(V);this.under=new Under3D(V);this.veil=new Veil3D(V);this.known=new Known3D(V);
     this.still=new Sheet3D(V,'still');this.movers=new Sheet3D(V,'movers',{xray:true,cast:true})},
   // (a step of the view by by rad, the keys' and the camera's buttons' (ui/hud.js ViewPad): turned left or right, from higher or
-  //  lower (a smaller step: WORLD3D.tiltKey), or north again at its own pitch; snapped to north when near it, unless still held)
+  //  lower (a smaller step: WORLD3D.tiltKey), or north again at its highest tilt; snapped to north when near it, unless still held)
   cam(k,by=WORLD3D.key,snap=true){const V=this.V,W=WORLD3D;if(!V)return;if(k==='left'||k==='right')V.yaw=yawIn(V.yaw+(k==='right'?by:-by));
-    else if(k==='up'||k==='down')V.pitch=clamp(V.pitch+(k==='down'?-by:by)*W.tiltKey,W.tilt[0],W.tilt[1]);else if(k==='north'){V.yaw=0;V.pitch=W.pitch}if(snap)this.snap()},
+    else if(k==='up'||k==='down')V.pitch=clamp(V.pitch+(k==='down'?-by:by)*W.tiltKey,W.tilt[0],W.tilt[1]);else if(k==='north'){V.yaw=0;V.pitch=W.tilt[1]}if(snap)this.snap()},
   // (the ground's step under a step of the screen: View3D ground; as the screen's own where no view of its turns)
   groundDelta(x,y){return this.turns()?this.V.ground(x,y):{x,y}},
   keys(){

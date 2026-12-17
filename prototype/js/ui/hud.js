@@ -43,7 +43,7 @@ function lvBox(){const el=$('#lgroup');if(!el)return;const n=typeof treePending=
    they are drawn in 3D (World3D.turns); the messages over it
    (style.css, ink-hud.css .viewpad) */
 const VIEW_PAD={hold:300,rate:.8,keys:[['left','Turn','Turn the map anticlockwise (['],['right','Turn','Turn the map clockwise (])'],['up','Higher','See it from higher (\')'],
-  ['down','Lower','See it from lower (;)'],['north','North','Face north at the view\'s own pitch, the names shown (Home)']],
+  ['down','Lower','See it from lower (;)'],['north','North','Face north, at the highest tilt (Home)']],
   art:{left:'<path d="M17.4 8.5A7 7 0 1 0 17.4 17.5" /><path d="M12.5 18.6 17.4 17.5 17.1 22.5" />',right:'<path d="M6.6 8.5A7 7 0 1 1 6.6 17.5" /><path d="M11.5 18.6 6.6 17.5 6.9 22.5" />',
     up:'<path d="M5 15.5 12 8.5l7 7" />',down:'<path d="M5 8.5 12 15.5l7-7" />',north:'<path d="M12 2.5 15.5 10h-7Z" fill="currentColor" /><path d="M8.5 21V13l7 8v-8" />'}};
 class ViewPad{

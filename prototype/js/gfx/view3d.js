@@ -9,7 +9,9 @@ const WORLD3D={
   // drawn less deep, tan pitch px a px, and more of it is seen: View3D aim); it turns all the way round (the owner, 2026-12-14, "Let
   // the camera turn 360 angle except underground"; yawIn); the step of a key, a tilt's this share of it; the margin round the 2D
   // window kept made (px: the painter's chunks, the ground's, the buildings and walls, made ahead of the view as it moves)
-  pitch:Math.PI/4,tilt:[.54,Math.PI/4],key:Math.PI/24,tiltKey:.5,margin:192,
+  // tilt: no higher than the view opens at (the owner, 2026-12-17, of the men 1.41 times as tall beside a door as the models have
+  // them, seen from the highest tilt: "Limit it to not let too much top down to keep ratio"; it was up to the own pitch): 1.26 at most
+  pitch:Math.PI/4,tilt:[.54,.65],key:Math.PI/24,tiltKey:.5,margin:192,
   // how much of the tilt's stretch is taken off what is modelled (the owner, 2026-12-17, of the models drawn as tall at every tilt:
   // "Fix only for 3d models, 2d sprite keep the same"): 1, a height shows cos pitch px a px, as a camera at that tilt sees it; 0,
   // a px at any tilt, as before. The ground keeps its depth and the pictures stood on it their size (View3D aim, tall)

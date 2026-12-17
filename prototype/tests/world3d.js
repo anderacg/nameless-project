@@ -342,14 +342,16 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
  // the camera's buttons at the bottom left (ui/hud.js ViewPad; the owner, 2026-12-14: "Add camera control buttons section to the bottom
  // left panel along side other buttons"): shown on the map while the 3D view is on, a step a tap, north again; hidden in 2D
  {const pad=document.getElementById('viewPad'),s0=W.state,V0=W.V,K=t.WORLD3D,scr=document.getElementById('screen'),m0=scr.dataset.mode,G=t.G;
-  try{scr.dataset.mode='world';W.state='ready';W.V={yaw:0,pitch:K.pitch};t.updateHUD(true);const r=pad.getBoundingClientRect(),bs=[...pad.querySelectorAll('[data-cam]')];
+  try{scr.dataset.mode='world';W.state='ready';W.V={yaw:0,pitch:K.tilt[1]};t.updateHUD(true);const r=pad.getBoundingClientRect(),bs=[...pad.querySelectorAll('[data-cam]')];
    ok(!pad.hidden&&r.width>0&&r.left<40&&innerHeight-r.bottom<60&&bs.map(b=>b.dataset.cam).join()==='left,right,up,down,north','on the map in 3D: turn, turn, higher, lower, north at the bottom left ('+[Math.round(r.left),Math.round(innerHeight-r.bottom)]+')');
    const tap=k=>{const b=pad.querySelector('[data-cam="'+k+'"]');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0}));b.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}))};
-   tap('left');const y1=W.V.yaw;tap('down');tap('down');const p1=W.V.pitch;tap('up');tap('up');tap('up');const p2=W.V.pitch;for(let i=0;i<40;i++)tap('right');const y2=W.V.yaw,round=Math.round(2*Math.PI/K.key);for(let i=0;i<round;i++)tap('right');const y3=W.V.yaw;
-   ok(Math.abs(y1+K.key)<1e-9&&Math.abs(p1-K.pitch+2*K.key*K.tiltKey)<1e-9&&p2===K.tilt[1]&&K.tilt[1]===K.pitch,'a tap a step ('+y1.toFixed(3)+'), a tilt\'s a smaller one, down from the view\'s own pitch ('+p1.toFixed(3)+') and no higher than it');
+   tap('left');const y1=W.V.yaw;tap('down');const p1=W.V.pitch;for(let i=0;i<4;i++)tap('down');const p0=W.V.pitch;for(let i=0;i<6;i++)tap('up');const p2=W.V.pitch;for(let i=0;i<40;i++)tap('right');const y2=W.V.yaw,round=Math.round(2*Math.PI/K.key);for(let i=0;i<round;i++)tap('right');const y3=W.V.yaw;
+   ok(Math.abs(y1+K.key)<1e-9&&Math.abs(p1-Math.max(K.tilt[0],K.tilt[1]-K.key*K.tiltKey))<1e-9&&p0===K.tilt[0]&&p2===K.tilt[1],'a tap a step ('+y1.toFixed(3)+'), a tilt\'s a smaller one ('+p1.toFixed(3)+'), no lower than '+p0+' and no higher than '+p2);
+   // (the owner, 2026-12-17: "Limit it to not let too much top down to keep ratio": the pictures keep their px and the models do not, so the higher the view the taller a man beside a door)
+   ok(K.tilt[1]<K.pitch&&K.start.pitch<=K.tilt[1]&&1/Math.cos(K.tilt[1])<1.27,'no higher than the view opens at: a man '+(1/Math.cos(K.tilt[1])).toFixed(2)+' times as tall beside a model as it has him at most (it was '+(1/Math.cos(K.pitch)).toFixed(2)+' at the own pitch)');
    // (the owner, 2026-12-14: "Let the camera turn 360 angle except underground")
    ok(Math.abs(y2-(39*K.key-2*Math.PI))<1e-9&&Math.abs(y3-y2)<1e-9&&K.tilt[0]>0&&K.tilt[1]<Math.PI/2,'it turns all the way round: past the south and on ('+y2.toFixed(3)+'), '+round+' steps the same view again; tilted, never to the ground or under it');
-   tap('north');ok(W.V.yaw===0&&W.V.pitch===K.pitch,'North: north again at the view\'s own pitch');
+   tap('north');ok(W.V.yaw===0&&W.V.pitch===K.tilt[1],'North: north again at the highest tilt');
    const L=document.getElementById('log').getBoundingClientRect();ok(!L.height||L.bottom<=r.top+1,'the messages over it');
    W.state='idle';t.updateHUD(true);ok(pad.hidden,'hidden in 2D')}
   finally{W.state=s0;W.V=V0;scr.dataset.mode=m0;t.updateHUD(true)}}
@@ -527,7 +529,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
      const mk=new t.Marks3D(VV);ok(VV.marks.value===mk.tex&&mk.sync({x:0,y:0,w:9,h:9})===false&&VV.markR.value.z===0&&/const m3=!!g3&&!!B\.world&&World3D\.marks\.on/.test(t.drawBattle+'')&&/if\(!m3\)fieldFlat\(true\)/.test(t.drawBattle+''),'no fight on the map: none laid; with them laid drawBattle lays nothing flat over the picture (they were over the men: "Make unit highlight below characters")');mk.tex.dispose()}
     lam.dispose();bas.dispose();c.dispose();lv2.dispose();bv2.dispose()}
    {const y0=V.yaw;V.yaw=0;const n=V.aim(C,1000,800,(x,y)=>y,1,200,100),nm=n.P(1000,800),na=n.P(1010,800),nb=n.P(1000,810);V.yaw=y0;V.aim(C,1000,800,(x,y)=>y,1,200,100);
-    ok(Math.hypot(na[0]-nm[0]-10,na[1]-nm[1])<1e-6&&Math.hypot(nb[0]-nm[0],nb[1]-nm[1]-10*Math.tan(V.pitch))<1e-6&&Math.abs(Math.tan(K.tilt[1])-1)<1e-9&&K.tilt[0]<K.start.pitch&&K.start.pitch<K.tilt[1],'tilted only, a px of ground a px across and '+Math.tan(V.pitch).toFixed(2)+' deep; at the highest tilt '+Math.tan(K.tilt[1]).toFixed(2)+', at the lowest '+Math.tan(K.tilt[0]).toFixed(2))}
+    ok(Math.hypot(na[0]-nm[0]-10,na[1]-nm[1])<1e-6&&Math.hypot(nb[0]-nm[0],nb[1]-nm[1]-10*Math.tan(V.pitch))<1e-6&&K.tilt[0]<K.start.pitch&&K.start.pitch<=K.tilt[1],'tilted only, a px of ground a px across and '+Math.tan(V.pitch).toFixed(2)+' deep; at the highest tilt '+Math.tan(K.tilt[1]).toFixed(2)+', at the lowest '+Math.tan(K.tilt[0]).toFixed(2))}
    // (the ground turned a quarter: a px of it as wide as it was deep, as deep as it was wide; before, twice as wide and half as deep)
    {const y0=V.yaw;V.yaw=Math.PI/2;const n=V.aim(C,1000,800,(x,y)=>y,1,200,100),nm=n.P(1000,800),na=n.P(1010,800),nb=n.P(1000,810);V.yaw=y0;V.aim(C,1000,800,(x,y)=>y,1,200,100);
     ok(Math.hypot(na[0]-nm[0],na[1]-nm[1]-10*Math.tan(V.pitch))<1e-6&&Math.hypot(nb[0]-nm[0]+10,nb[1]-nm[1])<1e-6,'turned a quarter, 10 px of ground east and 10 south are as long as each other was ('+[na[1]-nm[1],nb[0]-nm[0]].map(v=>v.toFixed(2))+')')}
