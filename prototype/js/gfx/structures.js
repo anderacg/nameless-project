@@ -341,7 +341,7 @@ function holdingEnts(t,ents,cam,V){
       // (its flag in the 3D view, its building laid there: on its model's roof, an entry of its own (buildings3d.js Lots3D spot; the
       //  owner, 2026-12-15: "Can you fix flags like this? It seems weird not correct scale": it stood on a card at its building's front)
       const ex=(l.x+l.n/2)*TILE,ey=(l.y+l.n)*TILE-1,fl=l.k==='centre'&&sm&&sm.flag&&(live?l.st:l._memSt||l.st)!=='ruined',q3=fl&&W3?W3.spot(l,sm.flag[0],sm.flag[1],sm.width):null;
-      if(q3)ents.push({x:q3[0],y:q3[1],lx:ex,ly:ey,f:()=>drawFlag(holdingFlag(t,col),q3[0]-cam.x,q3[1]-cam.y-q3[2],t.seed,HOLD_FLAG)});
+      if(q3)ents.push({x:q3[0],y:q3[1],lx:ex,ly:ey,f:()=>drawFlag(holdingFlag(t,col),q3[0]-cam.x,q3[1]-cam.y-World3D.high(q3[2]),t.seed,HOLD_FLAG)});
       const work=lotProject(t,l),site=l.st==='building'||work&&l.st==='built';
       const crew=live&&site&&W3&&W3.crew?.(ents,cam,t,l);
       ents.push({x:ex,y:ey,lot:l,town:t,sh:sm&&sm.sh?[scaledPic(sm.sh,k),bx,by]:null,f:()=>{

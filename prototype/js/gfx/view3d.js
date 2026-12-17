@@ -10,6 +10,10 @@ const WORLD3D={
   // the camera turn 360 angle except underground"; yawIn); the step of a key, a tilt's this share of it; the margin round the 2D
   // window kept made (px: the painter's chunks, the ground's, the buildings and walls, made ahead of the view as it moves)
   pitch:Math.PI/4,tilt:[.54,Math.PI/4],key:Math.PI/24,tiltKey:.5,margin:192,
+  // how much of the tilt's stretch is taken off what is modelled (the owner, 2026-12-17, of the models drawn as tall at every tilt:
+  // "Fix only for 3d models, 2d sprite keep the same"): 1, a height shows cos pitch px a px, as a camera at that tilt sees it; 0,
+  // a px at any tilt, as before. The ground keeps its depth and the pictures stood on it their size (View3D aim, tall)
+  real:1,
   // what is drawn again and again only as far as the camera sees it (View3D seen; the owner, 2026-12-14: "Can you check drawing
   // distance to optimize the game?"): the flat sheet, the veil, the ground's rows. Seen: the ground under the screen's corners, and
   // south of it as far as a thing flat px tall (the flat sheet's grass, crops and trees, ground lifted that high) or reach/fine px
@@ -355,7 +359,7 @@ class View3D{
         .replace(VEILED_GLSL,'if(fl_.a>0.){vec3 fo_=fl_.rgb*(mix(shade,amb,sun_*ml_)*(1.-'+DP+'*(1.-ml_))+vLampF);gl_FragColor.rgb=mix(gl_FragColor.rgb,linearToOutputTexel(vec4(fo_,1.)).rgb,fl_.a);}\n'+VEILED_GLSL+'if(laid_){'+MARKS_GLSL+'}')};
     m.customProgramCacheKey=()=>'relief';return m}
   // (pictures stood on their feet: each quad upright over its anchor and turned to the camera, as wide and as tall as the 2D picture
-  //  (aim keeps a height its px), each px of it as deep as a thing standing that high over its foot: so a wall behind a man does not
+  //  (taller by tall than its px, as aim shows a height less than a px: its own px kept at any tilt), each px of it as deep as a thing standing that high over its foot: so a wall behind a man does not
   //  cut into him, as it did into a card leaning back with the camera; its own small step nearer (position z) for one drawn later on
   //  the same foot)
   //  How much of each is drawn (fade: a share per quad, the sheets' (Sheet3D); known: how dark the fog lays the land under its foot
@@ -365,9 +369,9 @@ class View3D{
   //  In the sun or out of it all over, as its foot is (SHADE_GLSL)
   standMat(tex,U=this.veilU,light=this.light,fade=false,xray=false){const D={},K=WORLD3D.known,X=WORLD3D.xray,f=v=>v.toFixed(4);if(fade)D.FADE='';if(U.known&&this.r.capabilities.vertexTextures)D.KNOWN='';
     if(xray)Object.assign(D,{XRAY:'',XNEAR:f(X.near),XCOL:'vec4('+X.tint.map(f).join()+','+f(X.a)+')'});
-    const m=new THREE.ShaderMaterial({defines:D,uniforms:Object.assign({map:{value:tex},light:{value:light},flip:this.flip,veilUp:VEIL_UP},this.lamp0||(this.lamp0=lampU(new THREE.Color(1,1,1))),U),side:THREE.DoubleSide,
+    const m=new THREE.ShaderMaterial({defines:D,uniforms:Object.assign({map:{value:tex},light:{value:light},flip:this.flip,tall:this.tall,veilUp:VEIL_UP},this.lamp0||(this.lamp0=lampU(new THREE.Color(1,1,1))),U),side:THREE.DoubleSide,
     ...(xray?{transparent:true,depthWrite:false,depthFunc:THREE.GreaterDepth}:{}),
-    vertexShader:'attribute vec3 anchor;\n#ifdef FADE\nattribute float fade;\n#endif\n#ifdef KNOWN\nuniform sampler2D known;uniform vec4 knownR;\n#endif\nuniform vec4 veilR;uniform mat4 sunM;uniform float flip,veilUp;varying vec2 st,vVeil;varying float vFade;varying vec3 vLamp,vSun;'+LAMP_GLSL+'void main(){vec2 g=vec2(anchor.x,anchor.z-anchor.y);float a=1.;\n#ifdef FADE\na=fade;\n#endif\n#ifdef KNOWN\na*=1.-smoothstep('+f(K[0])+','+f(K[1])+',texture2D(known,(g-knownR.xy)/knownR.zw).r);\n#endif\nvFade=a;if(a<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}vec4 p=modelViewMatrix*vec4(anchor.x,anchor.y+position.y,anchor.z,1.);p.xz+=vec2(position.x*flip,position.z);\n#ifdef XRAY\np.z+=XNEAR;\n#endif\ngl_Position=projectionMatrix*p;st=uv;vVeil=(vec2(anchor.x,anchor.z-veilUp*anchor.y)-veilR.xy)/veilR.zw;vLamp=lampSum((modelMatrix*vec4(anchor.x,anchor.y+position.y,anchor.z,1.)).xyz,vec3(0.),0.);vSun=(sunM*modelMatrix*vec4(anchor.x,anchor.y+'+f(WORLD3D.shade.lift)+',anchor.z,1.)).xyz;}',
+    vertexShader:'attribute vec3 anchor;\n#ifdef FADE\nattribute float fade;\n#endif\n#ifdef KNOWN\nuniform sampler2D known;uniform vec4 knownR;\n#endif\nuniform vec4 veilR;uniform mat4 sunM;uniform float flip,tall,veilUp;varying vec2 st,vVeil;varying float vFade;varying vec3 vLamp,vSun;'+LAMP_GLSL+'void main(){vec2 g=vec2(anchor.x,anchor.z-anchor.y);float a=1.;\n#ifdef FADE\na=fade;\n#endif\n#ifdef KNOWN\na*=1.-smoothstep('+f(K[0])+','+f(K[1])+',texture2D(known,(g-knownR.xy)/knownR.zw).r);\n#endif\nvFade=a;if(a<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}vec4 p=modelViewMatrix*vec4(anchor.x,anchor.y+position.y*tall,anchor.z,1.);p.xz+=vec2(position.x*flip,position.z);\n#ifdef XRAY\np.z+=XNEAR;\n#endif\ngl_Position=projectionMatrix*p;st=uv;vVeil=(vec2(anchor.x,anchor.z-veilUp*anchor.y)-veilR.xy)/veilR.zw;vLamp=lampSum((modelMatrix*vec4(anchor.x,anchor.y+position.y,anchor.z,1.)).xyz,vec3(0.),0.);vSun=(sunM*modelMatrix*vec4(anchor.x,anchor.y+'+f(WORLD3D.shade.lift)+',anchor.z,1.)).xyz;}',
     fragmentShader:'uniform sampler2D map,veilA,veilG;uniform vec3 light;varying vec2 st,vVeil;varying float vFade;varying vec3 vLamp,vSun;'+SHADE_GLSL+DITHER_GLSL+'void main(){vec4 c=texture2D(map,st);if(c.a<.5||vFade<1.&&vFade<=dith(gl_FragCoord.xy))discard;gl_FragColor=vec4(c.rgb*min(mix(shade,light,sunLit(vSun))+vLamp,vec3('+f(WORLD3D.light.lamps.cap)+')),1.);\n#ifdef XRAY\ngl_FragColor=vec4(XCOL.rgb*clamp(light,vec3('+f(X.dim)+'),vec3(1.)),XCOL.a);\n#endif\n\n#include <colorspace_fragment>\n'+VEIL_GLSL+'}'});return m}
   /* (a sheet's pictures laid on the ground as their shadows (the owner, 2026-12-16: "implement shadow"): each quad flat under its
      foot, leaned away from the sun or the moon (sunW: the way it falls, and how long a px of height), its width square to that way
@@ -413,7 +417,13 @@ class View3D{
   //  ground is tan pitch px deep a px: at the view's own pitch, facing north, the 2D picture px for px; turned, its ground turns as
   //  a plan does, nothing stretched; tilted lower, its ground is less deep. Before: a unit two deep and 1 / cos 30 high under a
   //  camera at 30 degrees, the same picture facing north, but turned its ground showed twice as long one way as the other)
-  aim(C,x,y,dep,Z,vw=VW,vh=VH){const T=THREE,a=2000,p=this.pitch,w=vw/2/Z,h=vh/2/Z*Math.cos(p);C.left=-w;C.right=w;C.top=h;C.bottom=-h;C.updateProjectionMatrix();
+  //  Now (the owner, 2026-12-17, of the models as tall at every tilt, taller beside their ground the higher the view: "Fix only for
+  //  3d models, 2d sprite keep the same"): a height shows rise px a px (WORLD3D.real 1: cos pitch, as a camera at that tilt sees it),
+  //  the ground still tan pitch px deep: the camera stands at atan(tan pitch / rise) and its picture is stretched to fit. The
+  //  pictures stood on the ground are told how much taller to stand (tall) and keep their px; what a model lifts stands where the
+  //  model has it (a sentry on a wall, a flag on a roof: World3D high). Facing north at the own pitch the ground is still the 2D
+  //  picture's, what stands on it lower by as much
+  aim(C,x,y,dep,Z,vw=VW,vh=VH){const T=THREE,a=2000,s=this.rise,g=Math.tan(this.pitch),p=Math.atan2(g,s),w=vw/2/Z,h=vh/2/Z/Math.hypot(s,g);this.tall.value=1/s;C.left=-w;C.right=w;C.top=h;C.bottom=-h;C.updateProjectionMatrix();
     const d=dep(x,y),fx=x,fy=d-y,fz=d,M=this.turnM||(this.turnM=[new T.Matrix4(),new T.Matrix4()]);C.matrixAutoUpdate=false;
     C.matrix.makeRotationX(-p).setPosition(fx,fy+Math.sin(p)*a,fz+Math.cos(p)*a);
     M[0].makeTranslation(-fx,-fy,-fz).premultiply(M[1].makeRotationY(-this.yaw)).premultiply(M[1].makeTranslation(fx,fy,fz));
@@ -426,6 +436,9 @@ class View3D{
   // probe; no phone to measure on), so it is the first thing the pace drops (pace smooth: sunN 0, the one read) ("Fix all still not right": a
   // hill's shadow ended in saw teeth down a hillside, a tooth a px of the map)
   get flip(){return this.flipU||(this.flipU={value:1})}
+  // (the px a unit of height shows at this tilt (WORLD3D.real), and 1 over it: how much taller a picture stands to keep its own px, standMat)
+  get rise(){return 1-WORLD3D.real*(1-Math.cos(this.pitch))}
+  get tall(){return this.tallU||(this.tallU={value:1})}
   // (the ground's step, game px, under a step (x, y) of the screen, game px as the 2D view has them: a drag's or a zoom anchor's
   //  (worldcamera.js MapCam offset, battle/camera.js); the ground level, tan pitch px deep a px)
   ground(x,y){const c=Math.cos(this.yaw),s=Math.sin(this.yaw),d=y/Math.tan(this.pitch);return{x:x*c+d*s,y:d*c-x*s}}

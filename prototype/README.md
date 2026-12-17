@@ -613,6 +613,11 @@ Before removing a global, check both HTML entry points, registered action callba
   - The sheet under the land is drawn last, at the far end, so only where no land was drawn.
   - Checked px by px against the old pictures in eleven scenes. Land you only remember is the same px for px. Two differences elsewhere, both small: the flat sheet no longer lies over the lowest px row of what stands (grass, feet); at a shadow's edge it is in shadow exactly where the land is.
   - Measured with a software renderer: a frame about a fifth to a quarter shorter (the village by day 267 ms to 200, by night 367–383 to 300). Not measured on a phone.
+- **Models at their true height** (2026-12-17, the owner: "Fix only for 3d models, 2d sprite keep the same"; `gfx/view3d.js` `WORLD3D.real`, `View3D.aim`, `rise`, `tall`, `standMat`; `gfx/world3d.js` `World3D.high`, `square`; `gfx/structures.js` the hall's flag; doc/WORLD_3D_DESIGN.md "Models at their true height"). The 3D camera stretched its picture up the screen so a height kept its px at any tilt, which drew every model up to 1.41 times too tall for its ground.
+  - A height now shows cos(pitch) px a px, as a camera at that tilt sees it. The ground is as deep as before, so nothing moves on it.
+  - A 2D picture (a man, a beast, a banner, grass, the crowd) stands that much taller and so keeps its own px. A hall's flag keeps its foot on the roof.
+  - `WORLD3D.real`: 1 as above, 0 the old picture, between them a share. A man is taller beside a door than before, by 1.17 to 1.41 with the tilt.
+  - Tests: world3d. Not checked on a phone.
 - **A fight's own field in one pass** (2026-12-17, the owner: "Go"; `gfx/view3d.js` `View3D.laid`; `gfx/scenes3d.js` `Field3D`'s `laid`, `flatOn`, `Arena3D.make`; doc/WORLD_3D_DESIGN.md "A fight's own field in one pass"). A fight off the map (an open field, a cave, the lists) drew its ground and then a second, see-through plane over it for what lies flat (water, the fallen, rings, lines, zones).
   - The ground's own material reads that sheet now, both colours under one light; `Field3D` has no second plane. The lists' sand, part of the arena's one mesh, reads it the same way.
   - Checked px by px against the old pictures in seven scenes: the only differences are single px along the edges of rings and lines and on a river's glints.

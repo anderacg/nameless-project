@@ -45,14 +45,14 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
  // a holding's flag (the owner, 2026-12-15: "Can you fix flags like this? It seems weird not correct scale"): in the 3D view an entry of
  // its own on its model's roof (Lots3D spot), none on its building's card, none a second time over the figures (WorldFlags)
  {const tw=t.TOWNS.find(z=>z.lots&&z.lots.some(l=>l.k==='centre'&&l.st==='built'&&t.lotSprite(z,l).flag)),c=tw&&tw.lots.find(l=>l.k==='centre');
-  if(!tw)info('no built hall with a flag');else{const s=t.lotSprite(tw,c),W3=t.World3D,sv={live:W3.live,lots:W3.lots,x:P.x,y:P.y},WF=t.WorldFlags,N=c.n*t.TILE,[bx,by,bn,k]=t.lotDrawBox(c,c.x*t.TILE,(c.y+c.n)*t.TILE,N);
+  if(!tw)info('no built hall with a flag');else{const s=t.lotSprite(tw,c),W3=t.World3D,sv={live:W3.live,lots:W3.lots,V:W3.V,x:P.x,y:P.y},WF=t.WorldFlags,N=c.n*t.TILE,[bx,by,bn,k]=t.lotDrawBox(c,c.x*t.TILE,(c.y+c.n)*t.TILE,N);
    const cam2={x:Math.round((c.x+c.n/2)*t.TILE-t.VW/2),y:Math.round((c.y+c.n/2)*t.TILE-t.VH/2)},flags=e=>{WF.begin(cam2);try{e.f()}finally{WF.collect=false}return WF.list.slice()};
    try{P.x=tw.x;P.y=tw.y;t.reveal();let E=[];t.holdingEnts(tw,E,cam2,600);const e2=E.find(e=>e.lot===c),n2=E.length,f2=flags(e2);
     ok(f2.length===1&&Math.abs(f2[0].x+1-(bx+s.flag[0]*k))<=1,'a hall\'s flag in 2D: drawn by its building\'s entry, at its picture\'s mark');
-    W3.live=()=>true;W3.lots={spot:(l,px,py,n)=>l===c&&px===s.flag[0]&&py===s.flag[1]&&n===s.width?[1000,2000,30]:null};E=[];t.holdingEnts(tw,E,cam2,600);
+    W3.live=()=>true;W3.V={rise:.8};W3.lots={spot:(l,px,py,n)=>l===c&&px===s.flag[0]&&py===s.flag[1]&&n===s.width?[1000,2000,30]:null};E=[];t.holdingEnts(tw,E,cam2,600);
     const e3=E.find(e=>e.lot===c),fe=E.find(e=>!e.lot&&e.x===1000&&e.y===2000),f3=fe?flags(fe):[];
     ok(E.length===n2+1&&fe&&fe.lx===e3.x&&fe.ly===e3.y&&!flags(e3).length,'in the 3D view, its building laid: its flag an entry of its own on its hall\'s ground, none drawn by its building\'s');
-    ok(f3.length===1&&f3[0].x===1000-1&&f3[0].y===2000-30-(t.HOLD_FLAG.pole+1),'drawn with its pole\'s foot at its roof\'s point: 30 px over the ground under it');
+    ok(f3.length===1&&f3[0].x===1000-1&&f3[0].y===2000-24-(t.HOLD_FLAG.pole+1),'drawn with its pole\'s foot at its roof\'s point, 30 high: 24 px over the ground under it where the tilt shows a height .8 px a px (World3D high)');
     // (smaller than the banner on a pole elsewhere, the owner, 2026-12-16: "Yes make it smaller"; its device whole on its cloth)
     {const H=t.HOLD_FLAG,b={k:'banner',col:'#3050a0',dev:'tower'},big=t.flagFine(b,0),sm=t.flagFine(b,0,H),bare=t.flagFine({...b,dev:null},0,H),z=sm.z,px=c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data;
      const A=px(sm),B=px(bare);let n=0;for(let i=0;i<A.length;i+=4)if(A[i]!==B[i]||A[i+1]!==B[i+1]||A[i+2]!==B[i+2]||A[i+3]!==B[i+3])n++;
@@ -60,7 +60,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
      ok(sm!==big&&sm.width<big.width&&sm.height<big.height&&sm.ay===H.pole+1&&H.pole<t.FLAG_POLE&&f3[0].s.width===t.flagFine(t.holdingFlag(tw,t.facCol(tw)),0,H).width,'a hall\'s flag smaller than a pole banner: '+sm.width/z+'x'+sm.height/z+' game px, not '+big.width/z+'x'+big.height/z+', its pole '+H.pole+' px');
      ok(n===dots*z*z,'its device whole on its smaller cloth: '+n+' px of '+dots*z*z)}
     W3.lots={spot:()=>null};E=[];t.holdingEnts(tw,E,cam2,600);ok(E.length===n2&&flags(E.find(e=>e.lot===c)).length===1,'its building not laid yet: its flag with its picture, as in 2D')}
-   finally{W3.live=sv.live;W3.lots=sv.lots;P.x=sv.x;P.y=sv.y}
+   finally{W3.live=sv.live;W3.lots=sv.lots;W3.V=sv.V;P.x=sv.x;P.y=sv.y}
   }}
  // what drawBattle draws over a fight (and the walked town's names and night) put down where its points are: a call moved by its point's
  // move (World3D lay, unlay: the canvas given back)
@@ -531,13 +531,22 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    // (the ground turned a quarter: a px of it as wide as it was deep, as deep as it was wide; before, twice as wide and half as deep)
    {const y0=V.yaw;V.yaw=Math.PI/2;const n=V.aim(C,1000,800,(x,y)=>y,1,200,100),nm=n.P(1000,800),na=n.P(1010,800),nb=n.P(1000,810);V.yaw=y0;V.aim(C,1000,800,(x,y)=>y,1,200,100);
     ok(Math.hypot(na[0]-nm[0],na[1]-nm[1]-10*Math.tan(V.pitch))<1e-6&&Math.hypot(nb[0]-nm[0]+10,nb[1]-nm[1])<1e-6,'turned a quarter, 10 px of ground east and 10 south are as long as each other was ('+[na[1]-nm[1],nb[0]-nm[0]].map(v=>v.toFixed(2))+')')}
-   ok(Math.abs(u[0]-m[0])<1e-6&&Math.abs(m[1]-u[1]-10)<1e-6,'a thing 10 px tall stands straight up, '+(m[1]-u[1]).toFixed(2)+' px at this tilt as at any');
+   // (the owner, 2026-12-17, of the models as tall at every tilt: "Fix only for 3d models, 2d sprite keep the same": a height
+   //  shows cos pitch px a px, as a camera at that tilt sees it; a picture stands taller by as much, so keeps its own px; the
+   //  ground as deep as before. WORLD3D.real 0: a px at any tilt, the camera's picture as it was)
+   ok(Math.abs(u[0]-m[0])<1e-6&&Math.abs(m[1]-u[1]-10*Math.cos(V.pitch))<1e-6&&Math.abs(V.rise-Math.cos(V.pitch))<1e-12&&Math.abs(V.tall.value*V.rise-1)<1e-12,'a thing 10 high stands straight up, '+(m[1]-u[1]).toFixed(2)+' px at this tilt (cos pitch a px); a picture stands '+V.tall.value.toFixed(3)+' times as tall, its own px kept');
+   {const r0=K.real;try{K.real=0;const n=V.aim(C,1000,800,(x,y)=>y,1,200,100),nm=n.P(1000,800),nb=n.P(1000,810),nu=sc(1000,10,800),ng=V.ground(nb[0]-nm[0],nb[1]-nm[1]);
+     ok(Math.abs(nm[1]-nu[1]-10)<1e-6&&V.tall.value===1&&Math.hypot(nb[0]-b[0],nb[1]-b[1])<1e-6&&Math.hypot(ng.x,ng.y-10)<1e-6,'WORLD3D.real 0: a height a px at any tilt and the pictures as they are; the ground is where it is either way ('+nb.map(v=>v.toFixed(2))+')')}
+    finally{K.real=r0;V.aim(C,1000,800,(x,y)=>y,1,200,100)}}
    {const f=[0,1.5,1.7,Math.PI,-2,-1.5].map(y=>{V.yaw=y;V.aim(C,1000,800,(x,y)=>y,1,200,100);return V.flip.value});V.yaw=.35;V.aim(C,1000,800,(x,y)=>y,1,200,100);
     ok(f.join()==='1,1,-1,-1,-1,1'&&V.flip.value===1,'seen from the north side the cards are mirrored about their feet (a man walking east faces the way he goes): '+f)}
    const r=new T3.Raycaster(),q=new T3.Vector3();r.setFromCamera(new T3.Vector2(.3,-.2),C);r.ray.intersectPlane(new T3.Plane(new T3.Vector3(0,1,0),0),q);const back=o.P(q.x,q.z);
    ok(Math.abs(back[0]-130)<1e-6&&Math.abs(back[1]-60)<1e-6,'the ground under a point of the screen found again ('+back.map(v=>v.toFixed(2))+')');
    V.yaw=0;V.pitch=K.pitch;V.aim(C,1000,800,(x,y)=>y,1,200,100);
-   ok([[1000,0,800],[1030,0,790],[960,25,840],[1000,12,800]].every(([X,h,Y])=>{const q=sc(X,h,Y);return Math.abs(q[0]-(100+X-1000))<1e-6&&Math.abs(q[1]-(50+Y-800-h))<1e-6}),'north at the own pitch: a point (x, up, z) where the 2D map draws it, (x, z - up)');
+   ok([[1000,0,800],[1030,0,790],[960,25,840],[1000,12,800]].every(([X,h,Y])=>{const q=sc(X,h,Y);return Math.abs(q[0]-(100+X-1000))<1e-6&&Math.abs(q[1]-(50+Y-800-h*V.rise))<1e-6}),'north at the own pitch: the ground where the 2D map draws it, a point (x, up, z) at (x, z - up cos pitch)');
+   {const r0=K.real,W=t.World3D,v0=W.V;try{W.V=V;const sq=W.square(),hi=W.high(20);K.real=0;V.aim(C,1000,800,(x,y)=>y,1,200,100);
+     ok(!sq&&Math.abs(hi-20*Math.cos(K.pitch))<1e-9&&W.square()&&W.high(20)===20&&[[960,25,840],[1000,12,800]].every(([X,h,Y])=>{const q=sc(X,h,Y);return Math.abs(q[0]-(100+X-1000))<1e-6&&Math.abs(q[1]-(50+Y-800-h))<1e-6}),'WORLD3D.real 0: there a point (x, up, z) at (x, z - up), the 2D map\'s picture (square); else not square, and what a picture draws on a model 20 high it draws '+hi.toFixed(2)+' px up (high)')}
+    finally{K.real=r0;W.V=v0;V.aim(C,1000,800,(x,y)=>y,1,200,100)}}
    {const site=t.Worksite3D,view={scene:new T3.Scene(),tex:im=>new T3.CanvasTexture(im),veiled:m=>m};
     const l={id:11,k:'house',n:2,seed:31,st:'building'},town={work:{k:'house',lot:11,start:t.G.day,done:t.G.day+1},races:['human']};
     const now=t.G.day+t.Clock.frac;

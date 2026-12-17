@@ -100,6 +100,9 @@ const World3D={
   at(p){return this.V.at(p)},
   // (where the point of the 2D map drawn at (x, y), its px (a thing's foot up by its lift), is on the screen in 3D, game px: for what
   //  is on the screen at all, the marks at its edge and what the pointer is on; null in 2D)
+  // (how many px over its foot a picture shows what stands u high on a model: the pictures keep their px, the models' heights do
+  //  not (View3D rise): a flag drawn on its roof, structures.js)
+  high(u){return u*this.V.rise},
   scr(x,y){if(!this.live()||!this.V||!this.V.P)return null;const q=this.V.P(x,y);return{x:q[0],y:q[1]}},
   // (the walked town in 3D (Town3D): false when not; else where a point of the screen as drawScene draws it is now. tap: the town's
   //  ground under a tap (scene px), or null)
@@ -119,8 +122,9 @@ const World3D={
     return Math.atan2(b[1]-a[1],b[0]-a[0])},
   fightP(){if(!this.live()||!B||G.mode!=='battle')return null;if(B.world)return(X,Y)=>this.V.P(X+G.cam.x,Y+G.cam.y);return this.F3&&this.F3.on?this.F3.P:null},
   tap(sx,sy){return this.live()&&this.T3&&G.scene&&this.T3.S===G.scene?this.T3.at({x:sx,y:sy}):null},
-  // (north at the view's own pitch: the 2D map's labels and marks lie where the 3D map's things are)
-  square(){return Math.abs(this.V.yaw)<.01&&Math.abs(this.V.pitch-WORLD3D.pitch)<.01},
+  // (north at the view's own pitch, a height shown a px a px (WORLD3D.real 0): the 2D map's labels and marks lie where the 3D
+  //  map's things are; with a height shown less, not on raised ground, so each is put through the camera then)
+  square(){return Math.abs(this.V.yaw)<.01&&Math.abs(this.V.pitch-WORLD3D.pitch)<.01&&this.V.rise>.99},
   frame(){if(this.state==='wait')this.boot();if(!this.live())return false;this.hint();this.paced();
     const V=this.V,F=new WorldFrame(),cam=F.cam,M=WORLD3D.margin,real=WORLD3D.light.real;let x0=cam.x-M,y0=cam.y-M,x1=cam.x+VW+M,y1=cam.y+VH+M;
     // (the hour's light before the sun is laid: the sun and the moon on their way, the sky's light; else the fixed sun)
