@@ -39,6 +39,8 @@ const WORLD3D={
   fort:{hip:.44,spire:.64,eave:.065,turret:.42,maxWidth:1.55,lantern:1.55,merlonPitch:1.5},
   // the ground's heights: a vertex each step px of the land, as high as its lift (relief)
   step:4,
+  // New ground meshes per live frame after a jump or cache load.
+  terrainBuilds:1,
   // the land as it stands (the owner, 2026-12-14, of hills and mountains: "Go with 1", real ground from the heights): a px of the
   // painted picture laid where its ground is when that ground shows in it (its lift within tol px of the picture's there), else the
   // nearest that shows (behind a ridge); shade: how much of a slope's own lean the sun reads (1 all of it, 0 none: the picture is shaded);

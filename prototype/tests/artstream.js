@@ -22,6 +22,25 @@ Kit.suite(({ok,info})=>{const t=T,A=t.WorldArt,F=t.FrameBudget;window.requestAni
   info('Recovery: '+frames+' bounded slices; longest '+max.toFixed(1)+' ms');
   const queue=A.queue,step=A.step;let calls=0;A.step=()=>{calls++;return 0};A.queue=[[cx,cy]];
   try{A.prepare(0);A.prepare(4);ok(!calls,'completed terrain and zero budgets do not force additional priority painting')}finally{A.step=step;A.queue=queue}
+  // A remembered area after a jump. The centre should win even after the live timer has expired.
+  {const C=t.CHUNK,box={x:0,y:0,w:3*C,h:3*C},focus={x:C,y:C,w:C,h:C},centre=A.cols+1;
+   let sync=0,blits=0,budget=0;
+   const a=Object.assign(Object.create(A),{chunks:new Map(),jobs:new Map(),quick:new Map(),miss:new Map(),view:new Set(),
+     idled:false,idleAt:-Infinity,chunk(){sync++;return {width:C,height:C}},standIn(){blits++},step(ms){budget=ms;return 0}});
+   const fog=t.VIEW_SEEN.on,w=t.VW,h=t.VH;
+   try{
+    t.VIEW_SEEN.on=false;F.begin(performance.now()-100,30);a.stream3D(box,focus);
+    const first=a.queue[0],when=a.miss.get(centre);
+    ok(a.view.size===9&&first[0]===1&&first[1]===1&&a.miss.size===9&&budget===t.ART_PACE.must&&
+      !sync&&!blits&&t.VW===w&&t.VH===h,'a 3D jump streams the centre first within the visible budget, with no synchronous paint or canvas draw');
+    a.chunks.set(0,{fine:2});a.stream3D(box,focus);
+    ok(when!==undefined&&a.miss.get(centre)===when&&!a.miss.has(0)&&!sync&&!blits,'3D streaming retains the worker timeout and skips drawing cached terrain');
+    a.stream3D(focus,focus);
+    ok(a.miss.size===1&&a.view.size===1&&a.view.has(centre),'the new view retires old misses');
+    a.stream3D({...box,x:-4*C},focus);
+    ok(!a.queue.length&&!a.view.size&&!a.miss.size,'a jump beyond the map leaves no stale view or work queue')
+   }finally{t.VIEW_SEEN.on=fog;F.end()}
+  }
   ok(t.worldPaintActive(),'travel keeps the world painter active');t.G.mode='esc';t.G.esc={mode:'world'};ok(t.worldPaintActive(),'the world pause menu keeps its painter alive');t.G.mode='world';t.G.esc=null;
   t.SEAMLESS.on=true;const band=t.asParty({kind:'bandits',troops:['militia'],x:t.P.x+25,y:t.P.y,cool:0});t.bandits.push(band);t.startEncounter({kind:'party',ref:band,list:band.troops.slice(),mine:true});
   ok(t.B?.world&&t.worldPaintActive(),'world combat keeps streaming terrain instead of reverting to synchronous painting');

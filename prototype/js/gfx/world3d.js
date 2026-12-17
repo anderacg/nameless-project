@@ -138,12 +138,15 @@ const World3D={
     if(real)V.sky(V,Clock.frac,darkness());else V.night(0);V.place();
     // (and all the camera sees, turned or tilted low: more than the 2D window and its margin on a tall screen; the owner, 2026-12-15,
     //  "It should load anything before camera reach")
-    {const g=V.seen(WORLD3D.seen.flat,false);if(g){x0=Math.min(x0,g.x);y0=Math.min(y0,g.y);x1=Math.max(x1,g.x+g.w);y1=Math.max(y1,g.y+g.h)}}
-    // the painter kept at its work on the view and round it (WorldArt draw onto a pixel), then the ground, the buildings
-    {const vw=VW,vh=VH;VW=x1-x0;VH=y1-y0;try{WorldArt.draw(this.ground.dot,{x:x0,y:y0})}catch(e){}finally{VW=vw;VH=vh}}
-    this.ground.sync(x0,y0,x1,y1);this.lots.sync(x0,y0,x1,y1);this.walls.sync(x0,y0,x1,y1);
-    // (what the camera sees of flat things, and of standing ones: WORLD3D.seen; else the margin's box)
-    const all={x:x0,y:y0,w:x1-x0,h:y1-y0},fb=V.seen(WORLD3D.seen.flat)||all,sb=V.seen(WORLD3D.reach/WORLD3D.fine)||all;this.ground.rows(sb);
+    const focus=V.seen(WORLD3D.seen.flat,false);
+    if(focus){
+      x0=Math.min(x0,focus.x);y0=Math.min(y0,focus.y);
+      x1=Math.max(x1,focus.x+focus.w);y1=Math.max(y1,focus.y+focus.h)
+    }
+    const all={x:x0,y:y0,w:x1-x0,h:y1-y0};
+    WorldArt.stream3D(all,focus||all);
+    this.ground.sync();this.lots.sync(x0,y0,x1,y1);this.walls.sync(x0,y0,x1,y1);
+    const fb=V.seen(WORLD3D.seen.flat)||all,sb=V.seen(WORLD3D.reach/WORLD3D.fine)||all;this.ground.rows(sb);
     // (none of it in your sight, the camera moved off over land you only remember: no shadow is read there (view3d.js SEEN_GLSL), so
     //  the sun's map is left as it is: View3D place, the frame after)
     {const S=CHEAT.noFog||!VIEW_SEEN.on?null:yourSight(F.V);V.blind=!!S&&(all.x>S.x1+S.rm||all.x+all.w<S.x0-S.rm||all.y>S.y1+S.rm||all.y+all.h<S.y0-S.rm)}

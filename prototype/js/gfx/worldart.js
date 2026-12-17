@@ -650,17 +650,43 @@ const WorldArt={
   paintJob(cx,cy,fine,cv){const k=cy*this.cols+cx,[X,Y,w,h]=this.rect(cx,cy);cv=cv||mkcv(w,h);const rec={cx,cy,cv,fine};return{k,rec,gen:paintSteps(this.ensure(),X,Y,w,h,cv.getContext('2d', { willReadFrequently: true }),0,0,rec)}},
   done(j){if(j.quick)this.quick.delete(j.k);else{this.jobs.delete(j.k);ArtKeep.made(j.k,j.rec)}this.chunks.set(j.k,j.rec);for(const [k,c] of this.chunks){if(this.chunks.size<=this.capNow)break;if(this.view.has(k))continue;this.chunks.delete(k);this.recycle(c.cv)}},
   recycle(cv){if(cv&&cv.getContext&&this.pool.length<4)this.pool.push(cv)},// (a worker's picture is an ImageBitmap: never pooled)
-  chunk(cx,cy){const k=cy*this.cols+cx,c=this.chunks.get(k);if(c){this.chunks.delete(k);this.chunks.set(k,c);return c.cv}const j=this.start(cx,cy);runGen(j.gen);this.done(j);return j.rec.cv},
+  touch(k){
+    const c=this.chunks.get(k);
+    if(c){this.chunks.delete(k);this.chunks.set(k,c)}
+    return c
+  },
+  chunk(cx,cy){
+    const c=this.touch(cy*this.cols+cx);if(c)return c.cv;
+    const j=this.start(cx,cy);runGen(j.gen);this.done(j);return j.rec.cv
+  },
   // (every chunk in the last view drawn that is known painted: nothing stands in for one still coming (render.js FightSnap))
   ready(){for(const k of this.view||[]){const cx=k%this.cols,cy=(k/this.cols)|0,[X,Y,w,h]=this.rect(cx,cy);if(typeof seenAny==='function'&&!seenAny(X,Y,X+w,Y+h))continue;if(!this.chunks.has(k))return false}return true},
-  draw(g,cam){const W=MW*TILE,H=MH*TILE,x0=Math.max(0,cam.x),y0=Math.max(0,cam.y),x1=Math.min(W,cam.x+VW),y1=Math.min(H,cam.y+VH);if(x1<=x0||y1<=y0)return;
-    const c0=Math.floor(x0/CHUNK),r0=Math.floor(y0/CHUNK),c1=Math.floor((x1-1)/CHUNK),r1=Math.floor((y1-1)/CHUNK);this.view=new Set();
-    for(let cy=r0;cy<=r1;cy++)for(let cx=c0;cx<=c1;cx++)this.view.add(cy*this.cols+cx);
+  draw(g,cam){this.stream(g,cam,VW,VH)},
+  // The 3D view has its own ground and placeholder. Keep its padded area warm, with the camera centre first.
+  stream3D(box,focus){
+    if(this.liveOk)this.keepLive();
+    this.stream(null,box,box.w,box.h,focus)
+  },
+  stream(g,cam,width,height,focus){
+    const x0=Math.max(0,cam.x),y0=Math.max(0,cam.y),x1=Math.min(MW*TILE,cam.x+width),y1=Math.min(MH*TILE,cam.y+height);
+    if(x1<=x0||y1<=y0){
+      this.view.clear();this.miss.clear();this.queue=[];return
+    }
+    const c0=Math.floor(x0/CHUNK),r0=Math.floor(y0/CHUNK),c1=Math.floor((x1-1)/CHUNK),r1=Math.floor((y1-1)/CHUNK);
+    const cols=this.cols,keys=[];
+    for(let cy=r0;cy<=r1;cy++)for(let cx=c0;cx<=c1;cx++)keys.push(cy*cols+cx);
+    if(focus){
+      const x=(focus.x+focus.w/2)/CHUNK-.5,y=(focus.y+focus.h/2)/CHUNK-.5;
+      const distance=k=>(k%cols-x)**2+(Math.floor(k/cols)-y)**2;
+      keys.sort((a,b)=>distance(a)-distance(b))
+    }
+    this.view=new Set(keys);
     const fr=typeof sceneRes==='function'?sceneRes():1;
-    const live=this.live(),now=performance.now(),AP=ART_PACE;let wait=false;this.idled=false;for(const k of this.miss.keys())if(!this.view.has(k)||this.chunks.has(k))this.miss.delete(k);if(live&&!ArtWorkers.list.length)ArtWorkers.start();if(live)ArtKeep.boot();
-    for(let cy=r0;cy<=r1;cy++)for(let cx=c0;cx<=c1;cx++){if(live&&!this.chunks.has(cy*this.cols+cx)){const k=cy*this.cols+cx;if(!this.miss.has(k))this.miss.set(k,now);if(this.standIn(g,cx,cy,x0,y0,x1,y1,cam))wait=true;continue}const cv=this.chunk(cx,cy),X=cx*CHUNK,Y=cy*CHUNK,sx=Math.max(x0,X),sy=Math.max(y0,Y),sw=Math.min(x1,X+cv.width)-sx,sh=Math.min(y1,Y+cv.height)-sy,c=this.chunks.get(cy*this.cols+cx);
-      if(typeof seenAny==='function'&&!seenAny(sx,sy,sx+sw,sy+sh))continue;// (none of it known: nothing drawn, the fog alone: fog.js VIEW_SEEN)
-      if(fr>1&&c&&c.fcv&&c.fr===fr)g.drawImage(c.fcv,(sx-X)*fr,(sy-Y)*fr,sw*fr,sh*fr,sx-cam.x,sy-cam.y,sw,sh);else g.drawImage(cv,sx-X,sy-Y,sw,sh,sx-cam.x,sy-cam.y,sw,sh)}
+    const live=this.live(),now=performance.now(),AP=ART_PACE;
+    this.idled=false;
+    if(live&&!ArtWorkers.list.length)ArtWorkers.start();
+    if(live)ArtKeep.boot();
+    const wait=this.visit(g,cam,{x0,y0,x1,y1,fr,live,now});
     // (ahead: the ring round the view, the way it moves first, as many as the cap leaves room for: those painted kept as freshly
     //  used, the rest queued; a job for a chunk no longer queued let go)
     if(this.last&&this.lastT){const dt=now-this.lastT;if(dt>0&&dt<500){this.vel+=(Math.hypot(cam.x-this.last.x,cam.y-this.last.y)/dt*1000-this.vel)*AP.ease;this.frameMs+=(dt-this.frameMs)*AP.ease}}this.lastT=now;
@@ -672,10 +698,10 @@ const WorldArt={
     //  (ahead more rings the way it moves: a chunk walked into painted before, never in the frame)
     const A=this.ahead;for(let cy=r0-1-(dy<0?A:0);cy<=r1+1+(dy>0?A:0);cy++)for(let cx=c0-1-(dx<0?A:0);cx<=c1+1+(dx>0?A:0);cx++){const k=cy*this.cols+cx;if(cx<0||cy<0||cx>=this.cols||cy>=this.rows||this.view.has(k))continue;ring.push([(cx-mx)*dx+(cy-my)*dy,Math.hypot(cx-mx,cy-my),k,cx,cy])}
     ring.sort((a,b)=>b[0]-a[0]||a[1]-b[1]);ring.length=Math.min(ring.length,Math.max(0,this.capNow-this.view.size));
-    for(let i=ring.length-1;i>=0;i--){const k=ring[i][2],c=this.chunks.get(k);if(c){this.chunks.delete(k);this.chunks.set(k,c)}}
+    for(let i=ring.length-1;i>=0;i--)this.touch(ring[i][2]);
     // (a chunk painted coarser than the scene now is (painted while the game loaded) painted again in the background, those in view first)
     const stale=k=>{const c=this.chunks.get(k);return !c||(c.fine||1)<fr};
-    const at=k=>[k%this.cols,(k/this.cols)|0],ahead=ring.filter(q=>stale(q[2])),vs=[...this.view];
+    const at=k=>[k%cols,(k/cols)|0],ahead=ring.filter(q=>stale(q[2])),vs=keys;
     if(!live)this.queue=[...vs.filter(k=>stale(k)&&this.chunks.has(k)).map(at),...ahead.map(q=>[q[3],q[4]])];
     else{
       // (in play: the chunks not painted yet, in view or ahead, by when they are wanted: the view's gap to each (game px), or, none of
@@ -703,6 +729,35 @@ const WorldArt={
     //  draw before camera reach it")
     if(live){const left=Math.min(FRAME_TIME.task,FrameBudget.left());this.drawSpent=this.step(wait?Math.max(AP.must,Math.min(AP.view,FrameBudget.left())):Math.max(Math.min(left,inView?this.sliceView:0),Math.min(AP.ahead,this.need||0)));return}
     this.step(inView?this.sliceView:performance.now()-this.idleAt<250?0:this.slice)},
+  visit(g,cam,{x0,y0,x1,y1,fr,live,now}){
+    let wait=false;
+    const missing=g?this.miss:new Map(),cols=this.cols;
+    if(g)for(const k of missing.keys())if(!this.view.has(k)||this.chunks.has(k))missing.delete(k);
+    for(const k of this.view){
+      const cx=k%cols,cy=Math.floor(k/cols);
+      if(live&&!this.chunks.has(k)){
+        missing.set(k,this.miss.get(k)??now);
+        if(g){
+          if(this.standIn(g,cx,cy,x0,y0,x1,y1,cam))wait=true
+        }else if(!wait){
+          const X=cx*CHUNK,Y=cy*CHUNK;
+          wait=seenAny(Math.max(x0,X),Math.max(y0,Y),Math.min(x1,X+CHUNK),Math.min(y1,Y+CHUNK))
+        }
+        continue
+      }
+      if(!g){
+        if(!this.touch(k))this.chunk(cx,cy);
+        continue
+      }
+      const cv=this.chunk(cx,cy);
+      const X=cx*CHUNK,Y=cy*CHUNK,sx=Math.max(x0,X),sy=Math.max(y0,Y),sw=Math.min(x1,X+cv.width)-sx,sh=Math.min(y1,Y+cv.height)-sy,c=this.chunks.get(k);
+      if(typeof seenAny==='function'&&!seenAny(sx,sy,sx+sw,sy+sh))continue;
+      if(fr>1&&c&&c.fcv&&c.fr===fr)g.drawImage(c.fcv,(sx-X)*fr,(sy-Y)*fr,sw*fr,sh*fr,sx-cam.x,sy-cam.y,sw,sh);
+      else g.drawImage(cv,sx-X,sy-Y,sw,sh,sx-cam.x,sy-cam.y,sw,sh)
+    }
+    this.miss=missing;
+    return wait
+  },
   // (a chunk in view not painted yet, in play: the minimap's colours (mini, a px a tile) smoothed over its part of the view, as long
   //  as it takes; none where you know none of its land)
   standIn(g,cx,cy,x0,y0,x1,y1,cam){const [X,Y,w,h]=this.rect(cx,cy),sx=Math.max(x0,X),sy=Math.max(y0,Y),sw=Math.min(x1,X+w)-sx,sh=Math.min(y1,Y+h)-sy;

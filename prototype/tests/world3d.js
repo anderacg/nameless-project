@@ -822,6 +822,27 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
       'undiscovered walls allocate no mesh, whole corners appear together, stable positions skip uploads and terrain lifts refresh bounds');
     walls.drop(1);geo.dispose();mat.dispose()
    }
+   {const A=t.WorldArt,S=t.seenArr(),keep={view:A.view,chunks:A.chunks,live:A.liveOk,seen:t.VIEW_SEEN.on,fog:t.CHEAT.noFog,tiles:S.slice()};
+    const C=t.CHUNK,k=A.cols+1,north=1,other=k+1,ground=new t.Ground3D({}),built=[];
+    ground.build=(rec,nrec)=>{built.push(rec);return {rec,nrec,solids:[]}};
+    ground.drop=i=>ground.planes.delete(i);
+    try{
+      A.liveOk=true;t.VIEW_SEEN.on=true;t.CHEAT.noFog=false;S.fill(0);
+      A.view=new Set([k,other,north]);A.chunks=new Map([...A.view].map(i=>[i,{key:i}]));
+      const mark=(x,y)=>S[Math.floor(y/t.TILE)*t.MW+Math.floor(x/t.TILE)]=1;
+      ground.sync();const hidden=!built.length;
+      mark(1.5*C,1.5*C);ground.sync();ground.sync();
+      ok(hidden&&built.length===1&&built[0].key===k,'unexplored neighbours allocate no meshes and a discovered centre reuses its terrain');
+      mark(2*C-1,1.5*C);mark(1.5*C,.5*C);ground.sync();
+      const edge=built.length===2&&built[1].key===other;
+      ground.sync();
+      ok(edge&&built.length===3&&built[2].key===north,'the fog margin includes the adjacent mesh, with one new chunk per frame until all are ready');
+      A.chunks.set(north,{key:north});ground.sync();
+      const fresh=ground.planes.get(k).nrec===A.chunks.get(north);
+      ground.sync();A.view=new Set([other]);ground.sync();
+      ok(fresh&&built.length===5&&ground.planes.get(other).seen&&!ground.planes.get(k).seen,'a new north strip refreshes the seam and a jump hides old terrain')
+    }finally{A.view=keep.view;A.chunks=keep.chunks;A.liveOk=keep.live;t.VIEW_SEEN.on=keep.seen;t.CHEAT.noFog=keep.fog;S.set(keep.tiles)}
+   }
    // Cached chunks keep their geometry, including a prop that overlaps the edge of the view.
    {const ground=new t.Ground3D({}),g=t.relief(0,0,16,16,4,()=>0),p={seen:true,mesh:{geometry:g},props:{userData:{bounds:{x0:10,y0:2,x1:21,y1:14}}}};
     ground.planes.set(0,p);const rows=x=>ground.rows({x,y:0,w:12,h:12});

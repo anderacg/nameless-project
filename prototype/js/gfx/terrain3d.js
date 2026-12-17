@@ -51,34 +51,63 @@ const up3=(x,y)=>(typeof liftAt==='function'?liftAt(x,y):0)-bed3(x,y);
 //  figures). All 0 outside it: the 2D map puts these in its context's transform (liftDraw, drawMover))
 const STOOD3=[0,0,0];
 
-/* The ground: each painted chunk a plane, its picture as painted (the finer one when the painter has it), with what stands on it as
-   one mesh of pictures turned to the camera; the painter's own plan of what to paint and when, kept by drawing its view (WorldArt
-   draw) onto a sheet the size of a pixel */
+// Painted chunks become meshes in camera order. Under3D covers land still waiting for a mesh.
 class Ground3D{
-  constructor(V){this.V=V;this.planes=new Map();this.trees=new Trees3D(V);this.stumps=null;this.plants=null;this.dot=mkcv(1,1).getContext('2d')}
-  sync(x0,y0,x1,y1){const V=this.V,T=THREE,A=WorldArt,cols=A.cols,c0=Math.max(0,Math.floor(x0/CHUNK)),c1=Math.min(cols-1,Math.floor(x1/CHUNK)),r0=Math.max(0,Math.floor(y0/CHUNK)),r1=Math.min(A.rows-1,Math.floor(y1/CHUNK)),want=new Set();
-    for(let cy=r0;cy<=r1;cy++)for(let cx=c0;cx<=c1;cx++){const k=cy*cols+cx,rec=A.chunks.get(k);if(!rec)continue;want.add(k);const [X,Y,w,h]=A.rect(cx,cy),sf=WORLD3D.under.soft,seen=typeof seenAny!=='function'||seenAny(X-sf,Y-sf,X+w+sf,Y+h+sf);
-      const nrec=cy>0?A.chunks.get(k-cols)||null:null;let p=this.planes.get(k);if(p&&(p.rec!==rec||p.nrec!==nrec)){this.drop(k);p=null}
-      if(!p){const L=Ground3D.laid(rec,nrec,X,Y,w,h),geo=relief(X,Y,w,h,WORLD3D.step,liftAt,bed3),R={X,Y,w,h,N:L.N},tex=V.tex(L.pic),sh=Ground3D.heights(L.shown,w,h+L.N,V.r?.capabilities?.isWebGL2),fill=Ground3D.fill(L.fill,L.fw,L.fh);
-        const mesh=new T.Mesh(geo,V.relief(new T.MeshLambertMaterial({map:tex}),sh,fill,R));mesh.receiveShadow=true;mesh.userData.ground=true;hillCasts(mesh);
-        const fr=rec.fcv&&rec.fr>1?rec.fr:1,props=this.props(rec,fr,X,Y,w,h);
-        p={rec,nrec,mesh,tex,sh,fill,R,props,ed:[]};V.scene.add(mesh);if(props)V.scene.add(props);
-        p.solids=(rec.props||[]).filter(o=>Ground3D.solid(rec,o)&&o.x>=X&&o.y>=Y&&o.x<X+w&&o.y<Y+h);
-        p.forest=(rec.props||[]).filter(o=>(o.tree||(o.plant||o.kind==='stump')&&(!o.bake||rec.logGround))&&o.x>=X&&o.y>=Y&&o.x<X+w&&o.y<Y+h);
-        this.planes.set(k,p);this.treeView=null}
-      // (its south and east edges are its neighbours' first rows: stood again when those are painted, else land read before them (a
-      //  guess of its height) left a gap to them; the owner, 2026-12-14, "check pathfindings and camera on those hills and mountains")
-      const ed=[cy<A.rows-1&&A.chunks.get(k+cols)||null,cx<cols-1&&A.chunks.get(k+1)||null,cy<A.rows-1&&cx<cols-1&&A.chunks.get(k+cols+1)||null];
-      if(ed.some((e,i)=>e!==p.ed[i])){if(p.ed.length){const g=relief(X,Y,w,h,WORLD3D.step,liftAt,bed3);p.mesh.geometry.dispose();p.mesh.geometry=g;hillCasts(p.mesh)}p.ed=ed}
-      const tick=CHEAT.noFog||!VIEW_SEEN.on?-1:seenTick;
-      if(seen&&p.solids.length&&p.tick!==tick){this.scenery(p,tick===-1);p.tick=tick}
-      if(p.seen!==seen)this.treeView=null;
-      p.seen=seen}
+  constructor(V){this.V=V;this.planes=new Map();this.trees=new Trees3D(V);this.stumps=null;this.plants=null}
+  sync(){
+    const A=WorldArt,cols=A.cols,sf=WORLD3D.under.soft,want=new Set();
+    const tick=CHEAT.noFog||!VIEW_SEEN.on?-1:seenTick;
+    let left=A.liveOk?WORLD3D.terrainBuilds:Infinity;
+    for(const k of A.view){
+      const rec=A.chunks.get(k);if(!rec)continue;
+      const cx=k%cols,cy=Math.floor(k/cols),[X,Y,w,h]=A.rect(cx,cy);
+      if(tick!==-1&&!seenAny(X-sf,Y-sf,X+w+sf,Y+h+sf))continue;
+      const north=cy>0?A.chunks.get(k-cols)||null:null;
+      let p=this.planes.get(k);
+      if(p&&p.rec!==rec){this.drop(k);p=null}
+      if(!p&&left<=0)continue;
+      if(left>0&&(!p||p.nrec!==north)){
+        left--;
+        if(p)this.drop(k);
+        p=this.build(rec,north,X,Y,w,h);
+        this.planes.set(k,p)
+      }
+      want.add(k);
+      // A neighbour may have finished painting since this mesh sampled its boundary.
+      const south=cy<A.rows-1,east=cx<cols-1;
+      const ed=[south&&A.chunks.get(k+cols)||null,east&&A.chunks.get(k+1)||null,south&&east&&A.chunks.get(k+cols+1)||null];
+      if(!p.ed||ed.some((e,i)=>e!==p.ed[i])){
+        if(p.ed){
+          const g=relief(X,Y,w,h,WORLD3D.step,liftAt,bed3);
+          p.mesh.geometry.dispose();p.mesh.geometry=g;hillCasts(p.mesh)
+        }
+        p.ed=ed
+      }
+      if(p.solids.length&&p.tick!==tick){this.scenery(p,tick===-1);p.tick=tick}
+      if(!p.seen)this.treeView=null;
+      p.seen=true
+    }
     for(const [k,p] of this.planes)if(!want.has(k)){
       if(p.seen)this.treeView=null;
       p.seen=false;
       if(this.planes.size>40)this.drop(k)
     }
+  }
+  build(rec,nrec,X,Y,w,h){
+    const T=THREE,V=this.V,L=Ground3D.laid(rec,nrec,X,Y,w,h),R={X,Y,w,h,N:L.N};
+    const tex=V.tex(L.pic),sh=Ground3D.heights(L.shown,w,h+L.N,V.r?.capabilities?.isWebGL2),fill=Ground3D.fill(L.fill,L.fw,L.fh);
+    const geo=relief(X,Y,w,h,WORLD3D.step,liftAt,bed3);
+    const mesh=new T.Mesh(geo,V.relief(new T.MeshLambertMaterial({map:tex}),sh,fill,R));
+    mesh.receiveShadow=true;mesh.userData.ground=true;hillCasts(mesh);
+    const fr=rec.fcv&&rec.fr>1?rec.fr:1,props=this.props(rec,fr,X,Y,w,h);
+    V.scene.add(mesh);if(props)V.scene.add(props);
+    const solids=[],forest=[];
+    for(const o of rec.props||[]){
+      if(o.x<X||o.y<Y||o.x>=X+w||o.y>=Y+h)continue;
+      if(Ground3D.solid(rec,o))solids.push(o);
+      if(o.tree||(o.plant||o.kind==='stump')&&(!o.bake||rec.logGround))forest.push(o)
+    }
+    return {rec,nrec,mesh,tex,sh,fill,R,props,solids,forest}
   }
   rows(b){
     for(const p of this.planes.values()){
