@@ -272,7 +272,7 @@ function vfxAir(){
    Line), a gold burst from its men; flanked, a red flash on the side it is struck from; its leader down, a ring of shock round
    him and his men shaken. Light (Settings, Battle effects: fxLite): the rings, colours and stars only, no particles */
 const STATE_FX={on:true,pulse:1.6,flare:1.4,shock:.45,col:{cry:'236,104,64',banner:'120,170,255',stand:'236,200,110',rally:'255,220,120'},pale:.35,grey:.1};
-const fxLite=()=>prefGet('bfx')==='light'||typeof Quality!=='undefined'&&Quality.now.fx==='light',FX_LITE=new Set(['ring','flash','trail','streak','wave','star']);
+const fxLite=()=>prefGet('bfx')==='light',FX_LITE=new Set(['ring','flash','trail','streak','wave','star']);
 const STATE_MARKS=new WeakMap(),FXP=[],FXP_CAP=300;let FXR=1,FXT=0;// (FXP_CAP: its particles at once, the graphics level's at most: gfx/quality.js)
 const fxr=()=>(FXR=(FXR*1103515245+12345)%2147483648)/2147483648;
 const stateMark=o=>{let m=STATE_MARKS.get(o);if(!m){m={};STATE_MARKS.set(o,m)}return m};

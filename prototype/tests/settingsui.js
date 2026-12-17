@@ -25,7 +25,10 @@ window.RUN=()=>{const {ok,exc,out}=Kit.report(),t=T,old=Object.fromEntries(Objec
   ok(!q('[data-act="bpause"]')&&!q('[data-act="separate"]'),'obsolete battle-start and internal ring-cut switches are not exposed');
   // (the URL's switches as settings (the owner, 2026-12-02: "why not put all thise parameter in url to actual settings"): the painter
   //  workers, the land painted ahead, the map's painter, the GPU canvas)
-  t.settingAct('settings-tab','graphics');ok(!!q('[data-act="painters"][data-arg="on"]')&&!!q('[data-act="paintahead"][data-arg="on"]'),'Graphics offers background map painting and painting land ahead');
+  // (the two of the map's painting in Advanced, who paints and when: the owner, 2026-12-17, "Are they not the same?")
+  t.settingAct('settings-tab','graphics');const inGfx=!!q('#settings-graphics [data-act="painters"]')||!!q('#settings-graphics [data-act="paintahead"]');
+  t.settingAct('settings-tab','advanced');ok(!inGfx&&!!q('#settings-advanced [data-act="painters"][data-arg="on"]')&&!!q('#settings-advanced [data-act="paintahead"][data-arg="on"]')&&/Who paints new land/.test(q('#setting-painters-help').textContent)&&/When new land is painted/.test(q('#setting-paintahead-help').textContent),
+    'Advanced offers the map\'s painting threads (who paints) and painting land ahead (when); Graphics neither');
   {const AW=t.ArtWorkers,L=AW.list,n=AW.n;let gone=0;AW.list=[{terminate:()=>gone++}];t.settingAct('painters','off');
    ok(t.prefLoad('painters')==='off'&&gone===1&&!AW.list.length&&AW.n===n+1&&AW.per()===0&&!AW.ok(),'Background painting Off: the workers let go at once, none started again');
    t.settingAct('painters','auto');ok(AW.per()===(matchMedia('(pointer: coarse)').matches?t.ART_WORKERS.phone:t.ART_WORKERS.most),'Auto: as many as the data gives this device ('+AW.per()+')');

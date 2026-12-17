@@ -86,9 +86,13 @@ const prefOnOff=(def,apply)=>({def,read:s=>def?s!=='0':s==='1',write:v=>v?'1':'0
 function prefVol(def){return{def,read:s=>{if(s==null||s==='')return def;const v=+s;return v>=0&&v<=1?Math.round(v*100)/100:def},write:v=>String(Math.round(clamp(+v||0,0,1)*100)/100),apply:()=>{if(typeof audioPrefs==='function')audioPrefs()}}}
 const PREFS={
   grid:prefOnOff(false),// the tile grid: a faint line along every 16-pixel tile edge on the map and in scenes (G)
-  fps:{def:60,read:s=>+s===30?30:60,write:String,apply:()=>renderCaps()},// frames a second at most (main.js loop), with the graphics level's: the lower
+  fps:{def:60,read:s=>+s===30?30:60,write:String,apply:()=>renderCaps()},// frames a second at most (main.js loop)
   res:{def:'bal',read:s=>['full','bal','fast'].includes(s)?s:'bal',write:String,apply:()=>renderCaps()},// the density drawn at (core.js RENDER): Full, Balanced, Fast
-  gfx:{def:'auto',read:s=>['auto','low','medium','high'].includes(s)?s:'auto',write:String,apply:()=>{if(typeof Quality!=='undefined')Quality.apply()}},// graphics: Auto, Low, Medium, High (data/quality.js, gfx/quality.js)
+  // graphics quality, a preset (the owner, 2026-12-17: "Quality should be a preset for other settings"): Auto, Low, Medium and High
+  // write res, fps, res3d, detail and bfx (data/quality.js QUALITY.presets, gfx/quality.js Quality.apply); Custom writes none, and is
+  // what it reads once one of the five is changed by hand (settingAct). detail: effects detail, the level's numbers (QUALITY.levels)
+  gfx:{def:'auto',read:s=>['auto','low','medium','high','custom'].includes(s)?s:'auto',write:String,apply:()=>{if(typeof Quality!=='undefined')Quality.apply()}},
+  detail:{def:'high',read:s=>['low','medium','high'].includes(s)?s:'high',write:String,apply:()=>{if(typeof Quality!=='undefined')Quality.detail()}},
   mapzoom:{def:0,read:s=>{const v=parseInt(s,10);return Number.isSafeInteger(v)&&v>=1?v:0},write:String,apply:v=>{MAPZOOM.z=v;fitScreen()}},// the world map's zoom: 0 auto, else its scale (core.js MAPZOOM)
   bspeed:{def:1,read:s=>BATTLE_SPEEDS.includes(+s)?+s:1,write:String},// the speed each battle starts at
   guide:prefOnOff(true,()=>{if(typeof updateHint==='function')updateHint()}),
@@ -132,8 +136,8 @@ function prefLoad(k){const p=PREFS[k];try{return p.read(localStorage.getItem('as
 for(const k in PREFS)PREFS[k].v=prefLoad(k);
 PREFS.paintahead.apply(PREFS.paintahead.v);
 const RES_CAP={full:Infinity,bal:2,fast:1.5};MAPZOOM.z=PREFS.mapzoom.v;
-// the density drawn at and the frames a second: Resolution's and Frame rate's, each no more than the graphics level's (gfx/quality.js)
-function renderCaps(){const q=typeof Quality!=='undefined'&&Quality.now;RENDER.cap=Math.min(RES_CAP[PREFS.res.v],q?q.cap:Infinity);RENDER.fps=Math.min(PREFS.fps.v,q?q.fps:60);fitScreen()}
+// the density drawn at and the frames a second: Render scale's and Frame rate's own (a graphics preset sets them as it sets the rest)
+function renderCaps(){RENDER.cap=RES_CAP[PREFS.res.v];RENDER.fps=PREFS.fps.v;fitScreen()}
 renderCaps();
 const prefGet=k=>PREFS[k].v;
 function prefSet(k,v){const p=PREFS[k],s=p.write(v);p.v=p.read(s);try{localStorage.setItem('ashmark.'+k,s)}catch(e){}if(p.apply)p.apply(p.v)}
@@ -155,8 +159,10 @@ function settingAct(a,arg){
   if(a==='dev-open'){DevConsole.show();return true}
   if(a==='dev-mode'){prefSet('dev',!DEV.on);toast(DEV.on?'Dev mode on.':'Dev mode off.');settingsRefresh();return true}
   if(a==='dev-perf'){toast(FrameProf.toggle());settingsRefresh();return true}// (the frame timings, ui/frameprof.js)// (Settings → Developer tools: what the old DEV tab opened, developer.js)
+  // (one of a preset's settings changed by hand: the quality reads Custom from then, the rest as the preset left them)
+  if(QUALITY.presets.high[a]!==undefined&&prefGet('gfx')!=='custom'&&String(prefGet(a))!==String(arg))prefSet('gfx','custom');
   if(a==='res')prefSet('res',arg);else if(a==='fps')prefSet('fps',+arg);else if(a==='econmode')setEconMode(arg);else if(a==='bspeed')setBattleSpeed(+arg,true);else if(['grid','blood','hpbars','casual','bdeploy','bpause','guide','typewriter','bfog','ambient','bshake','autoskills','keepform','paintahead','gpu','view3d'].includes(a))prefSet(a,arg==='on');
-  else if(a==='opaths'||a==='bfx'||a==='gfx'||a==='painters'||a==='res3d')prefSet(a,arg);else if(a==='mapzoom')prefSet('mapzoom',+arg||0);
+  else if(a==='opaths'||a==='bfx'||a==='gfx'||a==='painters'||a==='res3d'||a==='detail')prefSet(a,arg);else if(a==='mapzoom')prefSet('mapzoom',+arg||0);
   else if(a==='sound')prefSet('mute',arg==='off');else if(VOLUMES.some(([k])=>k===a))prefSet(a,+arg);else return false;
   SettingsView.reset=false;settingsRefresh();return true}
 // The three audio buses; settings uses 1% sliders.
@@ -193,12 +199,12 @@ function originArt(key){const id=Object.hasOwn(BGS,key)?key:'soldier';
 /* Settings share one layout on the title and Game Menu; changes apply and save at once. */
 const SETTINGS_SECTIONS=[
   {id:'gameplay',n:'Gameplay',ico:'skills',d:'Choose how you command your army.',keys:['casual','bspeed','bdeploy','autoskills','keepform','bfog']},
-  {id:'graphics',n:'Graphics',ico:'eye',d:'Balance detail, smoothness and battery use.',keys:['gfx','res','fps','view3d','res3d','ambient','bfx','painters','paintahead']},
+  {id:'graphics',n:'Graphics',ico:'eye',d:'Balance detail, smoothness and battery use.',keys:['res','fps','res3d','detail','bfx','view3d','ambient','gfx']},// (gfx last: a reset ends on Auto's own preset)
   {id:'audio',n:'Audio',ico:'skill_cry',d:'Adjust music and sound effects.',keys:['mute','volmaster','volmusic','volsfx']},
   {id:'interface',n:'Interface',ico:'settings',d:'Choose what appears on your screen.',keys:['guide','typewriter','hpbars','opaths','mapzoom','grid']},
   {id:'accessibility',n:'Accessibility',ico:'stat_health',d:'Reduce intense combat visuals.',keys:['bshake','blood']},
   {id:'controls',n:'Controls',ico:'skill_prof_tact',d:'Keyboard, mouse and touch reference. Key bindings are fixed.',keys:[]},
-  {id:'advanced',n:'Advanced',ico:'anvil',d:'Experimental drawing options and developer tools.',keys:['gpu']}
+  {id:'advanced',n:'Advanced',ico:'anvil',d:'How the map is painted, experimental drawing options and developer tools.',keys:['gpu','painters','paintahead']}
 ];
 const SettingsView={tab:'gameplay',reset:false};
 function settingsRefresh(focus){const body=panel.querySelector('.settings-body'),scroll=body?.scrollTop||0,active=document.activeElement,
@@ -216,15 +222,16 @@ function settingsContents(id){const choice=(key,label,desc,opts)=>settingsChoice
     settingsToggle('autoskills','Automatic skills','Your hero and companions use their skills when appropriate.')+
     settingsToggle('keepform','Keep formation','Selected groups move together while keeping their relative positions.')+
     settingsToggle('bfog','Fog of war','Enemies are revealed when your soldiers can see them. Some battle types have no fog.');
-  if(id==='graphics')return choice('gfx','Graphics quality','Auto chooses a suitable preset for your device. '+Quality.note(),Object.entries(QUALITY.names))+
-    choice('res','Render scale','Lower settings reduce drawing resolution to improve performance. Quality presets may limit it further.',[['full','Full'],['bal','Balanced'],['fast','Performance']])+
-    choice('fps','Frame rate limit','30 FPS uses less power. Graphics quality may apply a lower limit.',[[30,'30 FPS'],[60,'60 FPS']])+
+  // (the quality first, a preset; the five it sets in a group under it; then what no preset touches)
+  if(id==='graphics')return choice('gfx','Graphics quality',Quality.note(),Object.entries(QUALITY.names))+
+    '<div class="settings-set" role="group" aria-label="Set by Graphics quality"><p class="settings-set-cap">Set by Graphics quality</p>'+
+    choice('res','Render scale','How sharply the whole screen is drawn, text and buttons too. Lower is faster.',[['full','Full'],['bal','Balanced'],['fast','Performance']])+
+    choice('fps','Frame rate limit','30 FPS uses less power.',[[30,'30 FPS'],[60,'60 FPS']])+
+    choice('res3d','3D resolution','Only the 3D view\'s picture; text and buttons stay sharp. Half is faster and looks nearly the same. Pixel art draws it at the sprites\' own pixel size: fastest, and blocky like the sprites.',[['full','Full'],['half','Half'],['pixel','Pixel art']])+
+    choice('detail','Effects detail','How many particles and ambient creatures, and how fine the mist. The land, trees and grass look the same at every level.',[['low','Low'],['medium','Medium'],['high','High']])+
+    choice('bfx','Combat effects','Reduced has no particles in battle, only the rings and marks you need to read a fight.',[['full','Full'],['light','Reduced']])+'</div>'+
     settingsToggle('view3d','3D view','Draws the map, its battles and the towns you walk in 3D. Turn it with two fingers or the [ and ] keys. Uses more power.')+
-    choice('res3d','3D resolution','How finely the 3D view is drawn. Half is faster and looks nearly the same. Pixel art draws it at the sprites\' own pixel size: fastest, and blocky like the sprites.',[['full','Full'],['half','Half'],['pixel','Pixel art']])+
-    settingsToggle('ambient','Ambient wildlife','Decorative birds, insects and small creatures. Does not affect huntable wildlife.')+
-    choice('bfx','Combat effects','Reduced keeps essential status indicators with fewer particles.',[['full','Full'],['light','Reduced']])+
-    choice('painters','Background map painting','Paints new land on other processor cores. Auto uses it on computers only; On also uses it on phones, which costs more memory.',[['auto','Auto'],['on','On'],['off','Off']])+
-    settingsToggle('paintahead','Paint land ahead','Paints the land you are heading towards before you reach it. Smoother map, lower frame rate.');
+    settingsToggle('ambient','Ambient wildlife','Decorative birds, insects and small creatures. Does not affect huntable wildlife.');
   if(id==='audio')return settingsChoice('sound','Sound','Turn all audio on or off. Shortcut: Shift + M.',[['off','Off'],['on','On']],prefGet('mute')?'off':'on')+
     (prefGet('mute')?'<p class="settings-notice" role="status">Sound is off. Your volume levels are kept for when you turn it on.</p>':'')+
     VOLUMES.map(([key,name])=>'<div class="settings-row"><div><label class="lab" for="setting-'+key+'">'+({volmaster:'Master volume',volmusic:'Music volume',volsfx:'Effects volume'}[key])+'</label><p>'+({volmaster:'Overall audio level.',volmusic:'Background music.',volsfx:'Combat and interface sounds.'}[key])+'</p></div><div class="settings-volume"><input id="setting-'+key+'" type="range" min="0" max="100" step="1" value="'+Math.round(prefGet(key)*100)+'" data-setting-volume="'+key+'" aria-describedby="setting-'+key+'-value"><output id="setting-'+key+'-value" for="setting-'+key+'">'+Math.round(prefGet(key)*100)+'%</output></div></div>').join('');
@@ -236,7 +243,10 @@ function settingsContents(id){const choice=(key,label,desc,opts)=>settingsChoice
     settingsToggle('grid','Map grid','Show tile boundaries on the map. Shortcut: G.');
   if(id==='accessibility')return settingsToggle('bshake','Screen shake and flashes','Turn off close-up camera shake and impact flashes.')+settingsToggle('blood','Blood effects','Show blood sprays and stains. Fallen units remain visible when this is off.')+'<p class="settings-notice">Reduced-motion preferences from your device are respected automatically.</p>';
   if(id==='controls')return '<div class="settings-shortcuts">'+KEYS.map(([name,rows],i)=>'<details'+(i===0?' open':'')+'><summary>'+name+'</summary><dl>'+rows.map(([key,desc])=>'<div><dt>'+key+'</dt><dd>'+desc+'</dd></div>').join('')+'</dl></details>').join('')+'<p>Touch: tap to interact, hold for the action ring, and pinch to zoom.</p></div>';
+  // (the map's painting, two settings that read alike (the owner, 2026-12-17: "Are they not the same?"): who paints, and when)
   return settingsToggle('gpu','GPU canvas','Draws the screen with the graphics card. Takes effect after reloading the game.')+
+    choice('painters','Map painting threads','Who paints new land. On: other processor cores, so the game\'s own frames are not held up. Auto does that on computers only; On also on phones, which costs more memory. Off: the game paints it between its frames.',[['auto','Auto'],['on','On'],['off','Off']])+
+    settingsToggle('paintahead','Paint land ahead','When new land is painted. On: before the camera reaches it, which takes a little of each frame. Off: as it comes into view, so it may appear late.')+
     '<details class="settings-tools"><summary>Developer tools</summary><p>Diagnostic tools for testing. Leave these off during normal play.</p><div class="btns"><button class="btn" type="button" data-act="dev-open">Open developer tools</button><button class="btn'+(FRAMEPROF.on?' on':'')+'" type="button" data-act="dev-perf" aria-pressed="'+FRAMEPROF.on+'">Frame timings</button><button class="btn'+(DEV.on?' on':'')+'" type="button" data-act="dev-mode" aria-pressed="'+DEV.on+'">Developer mode</button></div></details>';
 }
 function settingsPage(){return '<div class="top"><h2>Settings</h2><span class="muted">Changes save automatically</span></div><div class="settings-layout"><div class="settings-tabs" role="tablist" aria-label="Settings categories" aria-orientation="'+(matchMedia('(max-width:640px), (max-height:480px)').matches?'horizontal':'vertical')+'">'+SETTINGS_SECTIONS.map(x=>'<button id="tab-'+x.id+'" class="btn'+(SettingsView.tab===x.id?' on':'')+'" type="button" role="tab" aria-selected="'+(SettingsView.tab===x.id)+'" aria-controls="settings-'+x.id+'" tabindex="'+(SettingsView.tab===x.id?0:-1)+'" data-act="settings-tab" data-arg="'+x.id+'">'+icon(x.ico,18)+'<span>'+x.n+'</span></button>').join('')+'</div><div class="settings-body">'+SETTINGS_SECTIONS.map(x=>'<section id="settings-'+x.id+'" role="tabpanel" aria-labelledby="tab-'+x.id+'" tabindex="0"'+(SettingsView.tab===x.id?'':' hidden')+'><header><h3>'+x.n+'</h3><p>'+x.d+'</p></header>'+settingsContents(x.id)+(x.keys.length?'<div class="settings-reset"><button id="reset-'+x.id+'" class="btn sm" type="button" data-act="settings-reset">'+(SettingsView.reset===x.id?'Confirm reset':'Reset section')+'</button><span>'+(SettingsView.reset===x.id?'Restore '+x.n.toLowerCase()+' defaults?':'Restore only these settings to their defaults.')+'</span></div>':'')+'</section>').join('')+'</div></div>'}
