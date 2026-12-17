@@ -42,6 +42,8 @@ class WallGarrison{
   // w: the wall's works (RingWorks); its squads at their places
   constructor(w){this.w=w;this.sq=[];this.of=new Map();this.heads=new Map();this.n=0;this.t=WALL_GARRISON.every;this.nCourt=0;this.shutT=null;w.ramHp=w.ramHp0=WALL_GARRISON.stones.hp;this.place()}
   get team(){return this.sq[0]?.g.team??1}
+  // (the team it holds the wall against: the stormers', yours as ever; theirs in your defence, battle/ringworks.js RingWorks atk)
+  get atk(){return this.w.atk}
   // (a squad's men standing and fighting)
   live(q){return B.units.filter(u=>u.grp===q.g.id&&u.hp>0&&!u.rout&&!u.left)}
   // (the reserve's men (each company's a squad), those not at grips)
@@ -50,7 +52,7 @@ class WallGarrison{
   spawn(m,kind,o){const r=this.of.get(m[0].grp),q={g:this.split(r.g,m),kind,n0:m.length,...o};this.add(q);q.g.roused=true;this.morale(q,null);
     const R=r.g.resolve;if(q.g.resolve&&R){q.g.resolve.initialCount=Math.max(q.g.resolve.initialCount,R.initialCount);q.g.resolve.initialHP=Math.max(q.g.resolve.initialHP,R.initialHP)}for(const u of m){u.mvId=0;u.tgt=null}return q}
   /* ---- at the start: who goes where (§11.1) */
-  place(){const w=this.w,X=WALL_GARRISON,you=w.you,k=w.unit,c=w.centre(),d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),gs=Object.values(B.groups).filter(g=>g.team!==0&&grpUnits(g.id).length);
+  place(){const w=this.w,X=WALL_GARRISON,you=w.you,k=w.unit,c=w.centre(),d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),gs=Object.values(B.groups).filter(g=>g.team!==w.atk&&!g.player&&grpUnits(g.id).length);// (in your defence the garrison and the lords beside it: your own men are yours to place, RingWorks#placeYours)
     const arc=gs.filter(g=>g.role==='arc'||g.role==='mag'),foot=gs.filter(g=>g.role==='inf'||g.role==='cav'),rest=gs.filter(g=>!arc.includes(g)&&!foot.includes(g));
     const D=d(you,c)||1,ux=(you.x-c.x)/D,uy=(you.y-c.y)/D,front=new Set(Object.keys(WG_OUT).filter(s=>WG_OUT[s][0]*ux+WG_OUT[s][1]*uy>X.front));if(!front.size)front.add(w.sideAt(you.x,you.y));this.front=front;
     // (the gates you storm: those shut on your side, the nearest X.gates; none there, the nearest shut)
@@ -127,10 +129,10 @@ class WallGarrison{
      top beside it): a stone dropped every so many s, each of yours at its face hurt, the ram's shed struck) */
   stones(dt){const D=WALL_GARRISON.stones,w=this.w,k=w.k,h=w.unit;
     for(const g of w.gates){if(g.open)continue;if(g.stone==null)g.stone=sRand(D.first);if((g.stone-=dt)>0)continue;const ram=w.ram&&B.t-(g.ramT??-9)<.5;let at=ram,over=null;
-      for(const u of B.units){if(u.hp<=0||u.left)continue;if(u.team===0){if(!at&&WallRules.before(g,u,D.r*k,4*k,g.half+6*k))at=true}else if(!over&&!u.rout&&w.high(u.x,u.y)&&WallRules.before(g,u,h,2*h,g.half+1.5*h))over=u}
+      for(const u of B.units){if(u.hp<=0||u.left)continue;if(u.team===this.atk){if(!at&&WallRules.before(g,u,D.r*k,4*k,g.half+6*k))at=true}else if(!over&&!u.rout&&w.high(u.x,u.y)&&WallRules.before(g,u,h,2*h,g.half+1.5*h))over=u}
       if(!at||!over){g.stone=.5;continue}g.stone=sRand(D.every);g.stoneT=B.t;
-      for(const u of B.units)if(u.team===0&&u.hp>0&&!u.left&&WallRules.before(g,u,D.r*k,4*k,g.half+6*k))w.hurt(u,sRand(D.hurt));
-      if(ram&&(w.ramHp-=sRand(D.ram))<=0){w.ram=false;w.ramLost=true;toast('The ram is smashed!','bad');log('Stones from the gatehouse of '+w.t.name+' smash your ram.','bad','war')}
+      for(const u of B.units)if(u.team===this.atk&&u.hp>0&&!u.left&&WallRules.before(g,u,D.r*k,4*k,g.half+6*k))w.hurt(u,sRand(D.hurt));
+      if(ram&&(w.ramHp-=sRand(D.ram))<=0){const c=w.mine?'bad':'good';w.ram=false;w.ramLost=true;toast('The ram is smashed!',c);log('Stones from the gatehouse of '+w.t.name+' smash '+(w.mine?'your':'their')+' ram.',c,'war')}
       if(typeof vfx==='function')for(let i=0;i<6;i++){const o=(8+Math.random()*16)*k,a=(Math.random()-.5)*2*g.half;vfx({k:'dust',x:g.x+g.nx*o-g.ny*a,y:g.y+g.ny*o-g.nx*a,vx:(Math.random()-.5)*30,vy:-14-Math.random()*14,r:2,grow:7,life:.9,col:'176,168,156'})}
       if(typeof sfxAt==='function')sfxAt('hit',g.x,g.y,{vol:.6});B.floats.push({x:g.x+g.nx*18*k,y:g.y+g.ny*18*k-Math.abs(g.nx)*g.half-12*k,t:ram?'Stones on the ram!':'Stones!',life:.9,c:'#e0c8a0'})}}
   /* ---- falling back (§11.3): a squad on the wall whose posts are down or whose walk is taken (X.over of yours to one of its
@@ -197,7 +199,7 @@ class WallGarrison{
      there (its head's places across the walk), made again from the reserve when they are gone) */
   ladders(){const w=this.w,X=WALL_GARRISON,L=SIEGE_FIGHT.ladder,k=w.k;
     for(const l of w.lad){if(!l.up||!w.stand(l))continue;const q=this.heads.get(l);if(q&&this.live(q).length)continue;
-      if(!B.units.some(u=>u.team===0&&u.hp>0&&!u.rout&&!u.left&&WallRules.before(l,u,L.foot*k,4*k,w.cs*k)))continue;
+      if(!B.units.some(u=>u.team===this.atk&&u.hp>0&&!u.rout&&!u.left&&WallRules.before(l,u,L.foot*k,4*k,w.cs*k)))continue;
       const free=this.reserve(),pts=w.headPts(l),m={x:pts.reduce((a,o)=>a+o.x,0)/pts.length,y:pts.reduce((a,o)=>a+o.y,0)/pts.length};
       if(!free.length)continue;free.sort((a,b)=>Math.hypot(a.x-m.x,a.y-m.y)-Math.hypot(b.x-m.x,b.y-m.y));const go=free.slice(0,X.ladder);
       if(q){this.join(q,go);continue}const n=this.spawn(go,'head',{face:Math.atan2(l.ny,l.nx)});this.to(n,'head',pts,n.face,l);this.heads.set(l,n)}}
@@ -207,7 +209,7 @@ class WallGarrison{
   /* ---- the rooms (§11.10): a room's men unseen (residentHidden: terrain.js seen) while at their slit and none of yours has been
      on their tower; one of yours up on it (its top, or its room come into from the walk), seen for good */
   rooms(){const w=this.w,r=w.unit/4;for(const q of this.sq){if(!q.slit)continue;const T=q.slit.T,m=this.live(q);
-    if(!q.found&&B.units.some(u=>u.team===0&&u.hp>0&&!u.left&&T.tiles.includes(w.keyAt(u.x,u.y))&&w.high(u.x,u.y)))q.found=true;
+    if(!q.found&&B.units.some(u=>u.team===this.atk&&u.hp>0&&!u.left&&T.tiles.includes(w.keyAt(u.x,u.y))&&w.high(u.x,u.y)))q.found=true;
     for(const u of m)u.residentHidden=!q.found&&q.kind==='room'&&Math.hypot(u.x-q.slit.x,u.y-q.slit.y)<r}}
   // (a slit as drawn (battle/ringworks.js RingFightArt slits): 0 none of its in it unseen, 1 manned, 2 a shot just left it)
   slitState(sl){let s=0;for(const q of this.sq){if(q.slit!==sl||q.kind!=='room')continue;for(const u of this.live(q))if(u.residentHidden){s=Math.max(s,B.t-(u.atkAt??-9)<WALL_GARRISON.slit.glint?2:1)}}return s}
@@ -216,9 +218,9 @@ class WallGarrison{
   wardStep(dt){if(this.shutT==null||(this.shutT-=dt)>0)return;const w=this.w,S=w.plan.S;let wait=false;
     const late=this.toShut&&w.rows.length>1&&(this.waitT=(this.waitT||0)+.5)<=WALL_GARRISON.lines.wait;
     for(const W of this.toShut||w.wards){const g=W.g;if(!g||!g.open||g.shutDone)continue;const inG=B.units.filter(u=>u.hp>0&&!u.left&&g.tiles.includes(w.half(u.x,u.y)));
-      const own=w.rows.length>1&&inG.length&&!inG.some(u=>u.team===0);if(own&&this.toShut&&!late)this.inward(g,inG,true);
+      const own=w.rows.length>1&&inG.length&&!inG.some(u=>u.team===this.atk);if(own&&this.toShut&&!late)this.inward(g,inG,true);
       else if(inG.length||late&&this.outside(W)&&!this.near(g)){wait=true;if(own)this.inward(g,inG);continue}
-      g.shutDone=true;w.shut(g);toast('They shut the gate of the inner ward!','bad');log('The garrison of '+w.t.name+' shut themselves in its inner ward.','bad','war');
+      g.shutDone=true;w.shut(g);toast((w.mine?'They shut':'The garrison shuts')+' the gate of the inner ward!',w.mine?'bad':'');log('The garrison of '+w.t.name+' shut themselves in its inner ward.',w.mine?'bad':'','war');
       for(const q of this.sq){if(q.pts||q.kind==='out'||q.kind==='reserve')continue;const m=this.live(q);if(!m.length)continue;const C=centroid(m),h=w.half(C.x,C.y);if(h<0||W.I.inside(h%S,(h-h%S)/S)||w.high(C.x,C.y))continue;
         const o=w.openAt({x:g.x+g.nx*w.unit*1.5,y:g.y+g.ny*w.unit*1.5});q.kind='out';q.g.moveTo(o.x,o.y,{run:true,face:Math.atan2(g.ny,g.nx)})}}
     this.shutT=wait?.5:null;if(!wait)this.waitT=0}
@@ -228,14 +230,14 @@ class WallGarrison{
     if(now){us.forEach((u,i)=>{const p=w.openAt({x:o.x+((i%3)-1)*w.unit*.4,y:o.y+(((i/3)|0)-1)*w.unit*.4});u.x=p.x;u.y=p.y});return}
     for(const id of new Set(us.map(u=>u.grp)))if(!up.has(id))B.groups[id]?.moveTo(o.x,o.y,{run:true,face:Math.atan2(g.ny,g.nx)})}
   // (one of yours within lines.near tiles of gate g)
-  near(g){const r=WALL_GARRISON.lines.near*this.w.unit;return B.units.some(u=>u.team===0&&u.hp>0&&!u.left&&!u.rout&&Math.hypot(u.x-g.x,u.y-g.y)<r)}
+  near(g){const r=WALL_GARRISON.lines.near*this.w.unit;return B.units.some(u=>u.team===this.atk&&u.hp>0&&!u.left&&!u.rout&&Math.hypot(u.x-g.x,u.y-g.y)<r)}
   // (a squad bound for ward W's line with a man still outside W)
   outside(W){const w=this.w,S=w.plan.S;return this.sq.some(q=>q.kind==='toWard'&&q.toL&&q.toL.includes(W)&&this.live(q).some(u=>{const h=w.half(u.x,u.y);return h>=0&&!W.I.inside(h%S,(h-h%S)/S)}))}
   /* (a way in made at p (a gate down, a stretch fallen: WallRules collapse, breach): its lords and the rest roused, as ever; a
      squad of the wall's left without posts falling back at once; none of its own holding there, X.gap of its reserve to it. The
      first through the curtain: your ladders against its inner wards' walls, their gates to shut, the reserve left into the court;
      a concentric castle's, against its next line's only, each line in turn) */
-  gap(p){const w=this.w,X=WALL_GARRISON;for(const g of Object.values(B.groups))if(g.team!==0&&!this.of.has(g.id))g.roused=true;
+  gap(p){const w=this.w,X=WALL_GARRISON;for(const g of Object.values(B.groups))if(g.team!==this.atk&&!this.of.has(g.id))g.roused=true;
     // (a concentric castle's line by line (doc/CASTLE_LINES_LEVELS_DESIGN.md §2.4): each line broken, the next one's ladders and its gate to shut)
     const n=w.wards&&w.wards.length?w.linesDown():0,L=n>(this.down||0)&&w.rows[n-1],first=!this.broke&&!!L;if(L){this.down=n;if(first)this.broke=true;w.wardLadders(L);this.toShut=L;this.shutT=X.ward.shut}this.fallen();
     if(!this.sq.some(q=>(q.kind==='line'||q.kind==='breach')&&this.live(q).length&&Math.hypot(q.g.ax-p.x,q.g.ay-p.y)<2*w.unit)){

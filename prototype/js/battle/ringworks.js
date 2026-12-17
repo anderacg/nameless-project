@@ -15,7 +15,11 @@
    What falls falls on the map's own picture, at once (pic: world/townwalls.js TownWall.art draws the ring by it while the fight
    lasts), and what an assault leaves is noted as ever (scene/settlement.js Scars). A breach not yet mended is open as the fight
    begins: the map shows it open. The one siege battle (the owner, 2026-12-10): the battle test bench storms a real holding the
-   same way (battle/lab.js LabSiegeSetup; its ram and engines its own: a.arms). RING_FIGHT.on false, or a holding with no ring on
+   same way (battle/lab.js LabSiegeSetup; its ram and engines its own: a.arms). Your defence of a holding you are inside (the
+   owner, 2026-12-17: "Defend from the walls"; world/wallstand.js WallStand) is the same fight with the sides turned (atk 1,
+   a.defend its lord): the field round the ring and the lord's army, the stormers' place (you) his, the garrison your allies at
+   their posts, your own shooters on the walk on his side and your foot in the court (placeYours), the ram, ladders and engines his
+   (WallStand.arms). RING_FIGHT.on false, or a holding with no ring on
    the map (the tests' harness: TOWN_WALL.on false): the open field (battle/setup.js BattleSetup) ---------- */
 /* RING_FIGHT, the one table. on; apron: the country kept round the ring in the fight's field (px of the map); room: and round
    your army; stairs: one stair up the inside of a stretch every so many half tiles (one a stretch at least); ladders: yours, how
@@ -28,8 +32,9 @@
    edge: a shooter's post on the walk, this far inside its outer face (px of the map: behind the parapet, his legs covered by it,
    world/townwalls.js TownWall.art crest; the owner, 2026-12-06: "archer shooting from above"); stairW: a stair's width, cells
    of its half tile's side (3, the whole side: a body's room, battle/route.js routeSearch need, is more than one cell's, so no
-   group's way went up a stair one cell wide; 1 before the garrison's defence, battle/wallgarrison.js) */
-const RING_FIGHT={on:true,apron:36,room:30,stairs:5,ladders:3,apart:3,over:1,hold:40,perTile:2,bar:.5,section:2,engines:26,foot:1,run:1,dent:.5,edge:1.5,stairW:3,high:{reach:.08,most:3}};
+   group's way went up a stair one cell wide; 1 before the garrison's defence, battle/wallgarrison.js); yard: your groups in the
+   court in your defence (placeYours), the fight's px */
+const RING_FIGHT={on:true,apron:36,room:30,stairs:5,ladders:3,apart:3,over:1,hold:40,perTile:2,bar:.5,section:2,engines:26,foot:1,run:1,dent:.5,edge:1.5,stairW:3,yard:{back:150,most:.6,gap:84},high:{reach:.08,most:3}};
 /* ---------- a castle's inner wards' walls as walks (doc/FORTIFICATIONS_DESIGN.md §11.12): pure plan geometry, read by the
    fight on the ring (RingWorks) and the map's watch alike. WardWalk.of(p): for each of plan p's wards (world/mapplan.js WallLine,
    p.lines, the innermost first) {I: the ward, walk: its walk's half tiles (its line and its fore, but its drums'), drums: each
@@ -45,18 +50,20 @@ const WardWalk={
     const row=I.def.wallRow({k:'wall'});return{I,walk,drums:[...dr.values()],stairs,gate:I.gates[0]||null,z:row.z,zt:Math.round(row.z+(row.over||0)*X.over)}})}};
 class RingWorks extends WallRules{
   // (the holding a fight on the map is fought at the ring of: a siege's; null: none, or its walls not on the map)
-  static of(e){return RING_FIGHT.on&&WORLD_BATTLE.on&&e&&e.kind==='siege'&&e.ref&&typeof e.ref.walled==='function'&&e.ref.walled()&&TownWall.of(e.ref)?e.ref:null}
+  static of(e){const t=e&&(e.kind==='siege'?e.ref:e.walls);return RING_FIGHT.on&&WORLD_BATTLE.on&&t&&typeof t.walled==='function'&&t.walled()&&TownWall.of(t)?t:null}
   // (the works of the fight being fought at holding t's ring (no t: at any); null: none)
   static live(t){const w=typeof B!=='undefined'&&B&&B.works;return w instanceof RingWorks&&(!t||w.t===t)?w:null}
-  /* (its fight's field: the ring whole, RING_FIGHT.apron of country round it, and your army where it stands; its corner moved by
-     less than a cell so a half tile of the plan is whole cells) */
-  static fit(a,e){const t=RingWorks.of(e);if(!t)return;const p=TownWall.of(t).plan,X=RING_FIGHT,k=TERRAIN.cs/a.scale,[x0,y0]=p.px(p.rim.x0,p.rim.y0),[x1,y1]=p.px(p.rim.x1+1,p.rim.y1+1),cx=(x0+x1)/2,cy=(y0+y1)/2;
-    a.x=cx;a.y=cy;a.r=a.core=a.ring=a.fit=Math.max(Math.hypot(x1-x0,y1-y0)/2+X.apron,Math.hypot(P.x-cx,P.y-cy)+Math.max(marchOuter(P),MarchArmy.spread(P))+X.room);a.frame();
-    const [ox,oy]=p.px(0,0);a.x0=ox-Math.round((ox-a.x0)/k)*k;a.y0=oy-Math.round((oy-a.y0)/k)*k;a.x=a.x0+a.span/2;a.y=a.y0+a.span/2;a.starts[1]={x:t.x,y:t.y,facing:Math.atan2(P.y-t.y,P.x-t.x)};a.made=true;a.ringOf=t}
+  /* (its fight's field: the ring whole, RING_FIGHT.apron of country round it, and the army that storms it where it stands (o: yours;
+     the lord's, your defence); its corner moved by less than a cell so a half tile of the plan is whole cells. The holders' start
+     the holding itself: theirs when you storm, yours when you defend (a.defend: the lord; a.arms: what he brings)) */
+  static fit(a,e){const t=RingWorks.of(e);if(!t)return;const o=e.walls?e.ref:P,p=TownWall.of(t).plan,X=RING_FIGHT,k=TERRAIN.cs/a.scale,[x0,y0]=p.px(p.rim.x0,p.rim.y0),[x1,y1]=p.px(p.rim.x1+1,p.rim.y1+1),cx=(x0+x1)/2,cy=(y0+y1)/2;
+    a.x=cx;a.y=cy;a.r=a.core=a.ring=a.fit=Math.max(Math.hypot(x1-x0,y1-y0)/2+X.apron,Math.hypot(o.x-cx,o.y-cy)+Math.max(marchOuter(o),MarchArmy.spread(o))+X.room);a.frame();
+    const [ox,oy]=p.px(0,0);a.x0=ox-Math.round((ox-a.x0)/k)*k;a.y0=oy-Math.round((oy-a.y0)/k)*k;a.x=a.x0+a.span/2;a.y=a.y0+a.span/2;const at={x:t.x,y:t.y,facing:Math.atan2(o.y-t.y,o.x-t.x)};a.ringOf=t;
+    if(e.walls){a.starts[0]=at;a.defend=o;a.arms=WallStand.arms(o)}else{a.starts[1]=at;a.made=true}}
   // t: the holding; a: the fight's area (a.arms: {ram, engines} set, the battle lab's, else your camp's); T: its grid (worldbattle.js worldGrid), the ring laid on it
   constructor(t,a,T){super();const p=TownWall.of(t).plan,cs=T.cs,[ox,oy]=p.px(0,0),w=p.wall,row=p.def.wallRow({k:'wall'}),sg=mySiege(t),sc=Scars.of(t),arm=a.arms;
     Object.assign(this,{t,a,T,plan:p,cs,w,kind:w>=3?'great':w>=2?'stone':'stake',n:Math.round(TILE/2*a.scale/cs),c0:Math.round((ox-a.x0)*a.scale/cs),r0:Math.round((oy-a.y0)*a.scale/cs),ram:arm?!!arm.ram:!!G.capWith||!!sg&&sg.days>=RAM_DAYS,nEngines:arm?arm.engines|0:siegeEngines(t),seed:(t.seed||1)>>>0});
-    this.L=SIEGE_WALL.lv[w]||1;this.z=row.z;this.zt=Math.round(row.z+(row.over||0)*RING_FIGHT.over);this.tw=new Map();this.you=a.field(a.starts[0]);this.way=new Set();
+    this.L=SIEGE_WALL.lv[w]||1;this.z=row.z;this.zt=Math.round(row.z+(row.over||0)*RING_FIGHT.over);this.tw=new Map();this.atk=a.defend?1:0;this.you=a.field(a.starts[this.atk]);this.way=new Set();// (you: where the stormers stand)
     // (pic: what has fallen in this fight, as the map's picture reads a scar: every stretch and gate of it, on whatever side)
     this.pic={side:sc?sc.side:'S',gate:false,holes:0,at:[],gws:[],hurt:[],day:G.day,wear:new Map(),falls:[]};
     this.gates=p.gates.map(g=>this.gate(g)).concat(p.gaps.map(w=>this.bar(w)));
@@ -186,7 +193,7 @@ class RingWorks extends WallRules{
     for(let i=0;i<S*S;i++){if(this.K[i]!==1||this.oct[i])continue;const hx=i%S,hy=(i-hx)/S;for(let q=0;q<4;q++){const [x,y]=this.past(hx,hy,q);if(p.inside(x,y)||!this.ground(x,y))continue;const c=this.ladAt(i,q);if(c)can.push({...c,wet:this.wet(x,y)});break}}
     // (on dry ground first; against a straight stretch first: a ladder stands square to its wall, and a corner drawn aslant has no square face)
     can.sort((a,b)=>(a.wet?1:0)-(b.wet?1:0)||(p.zone[a.i]?1:0)-(p.zone[b.i]?1:0)||Math.hypot(a.x-this.you.x,a.y-this.you.y)-Math.hypot(b.x-this.you.x,b.y-this.you.y));
-    for(const c of can){if(this.lad.length>=X.ladders)break;if(this.lad.some(l=>Math.abs(l.hx-c.hx)+Math.abs(l.hy-c.hy)<X.apart))continue;this.lad.push({...c,up:true,look:0,raise:0,tilt:0});this.way.add(c.e)}
+    for(const c of can){if(this.lad.length>=X.ladders)break;if(this.lad.some(l=>Math.abs(l.hx-c.hx)+Math.abs(l.hy-c.hy)<X.apart))continue;this.lad.push({...c,up:!this.atk,look:0,raise:0,tilt:0});if(!this.atk)this.way.add(c.e)}// (a lord's who storms a holding you defend: carried up and raised, SIEGE_FIGHT.ladder raise, not standing from the first)
     // (no ladder can stand against the wall anywhere (all of it sheer over its foot): the line is taken by its gate, so the ram is brought)
     if(!this.lad.length&&this.sheer)this.ram=true}
   /* (a ladder against half tile i's side q, its rise kept (rise), or null where the land under its wall stands SIEGE_FIGHT.ladder.sheer
@@ -224,7 +231,13 @@ class RingWorks extends WallRules{
      outermost line still standing, the curtain's stretches, then the main line's, then the keep's ward's) */
   lined(){return !!this.rows&&this.rows.length>1}
   bare(s,by){return this.lined()&&!s.ward&&WallRules.out(s,by)<0}
-  ramMul(g){return this.lined()&&g.ward&&g.ward.I.main?WALL_GARRISON.lines.ram:1}
+  ramMul(g){return (this.lined()&&g.ward&&g.ward.I.main?WALL_GARRISON.lines.ram:1)*(this.atk?WALL_STAND.ram:1)}
+  // (a gate you defend (world/wallstand.js WALL_STAND): his ram slower, and no more than its crew counted at it)
+  ramMen(n){return this.atk?Math.min(n,WALL_STAND.crew):n}
+  // (the banner of a holding you defend: his men hold it WALL_STAND.banner times as long to take it, time for you to come to it)
+  flagHold(){return SIEGE_FIGHT.flag.hold*(this.atk?WALL_STAND.banner:1)}
+  // (a defence gone still: no blow struck in WALL_STAND.lull s, no ram at work on a gate, none of his up on the walk or over the wall)
+  stalled(){const X=WALL_STAND,A=this.atk;return !!A&&B.t-(B.lastHit||0)>X.lull&&!this.gates.some(g=>!g.open&&B.t-(g.ramT??-99)<X.lull)&&!B.units.some(u=>u.team===A&&u.hp>0&&!u.left&&!u.rout&&(this.high(u.x,u.y)||this.within(u)))}
   mark(){if(!this.lined())return super.mark();if(this.aim&&!this.aim.down)return this.aim;const n=this.linesDown(),L=n?this.rows[Math.min(n,this.rows.length)-1]:null;
     return this.weakest(this.secs.filter(s=>!s.down&&(L?L.includes(s.ward):!s.ward)))}
   ramGate(){const n=this.linesDown(),R=n?this.rows[Math.min(n,this.rows.length)-1]:null,wg=R&&R.map(W=>W.g).find(g=>g&&!g.open);return wg||this.gateBy(this.you,true)||this.gateBy(this.you)}
@@ -237,7 +250,7 @@ class RingWorks extends WallRules{
     const ps=[...(this.ram?[this.ramPoint(g)]:[]),...this.lad.filter(l=>l.ward===g.ward&&l.up).map(l=>this.ladFoot(l,SIEGE_AI.foot*this.k))];return ps.length?ps[i%ps.length]:this.ramPoint(g)}
   /* (a way through the curtain made: WALL_GARRISON.ward.ladders of yours against each inner ward's wall (L: those of the next line
      only, a concentric castle's), from its outer court, the nearest your army first, RING_FIGHT.apart half tiles apart; its ways made again) */
-  wardLadders(L=this.wards){const p=this.plan,S=p.S,X=RING_FIGHT,n=WALL_GARRISON.ward.ladders,m=B.units.filter(u=>u.team===0&&u.hp>0&&!u.left),c=m.length?centroid(m):this.you;let any=false;
+  wardLadders(L=this.wards){const p=this.plan,S=p.S,X=RING_FIGHT,n=WALL_GARRISON.ward.ladders,m=B.units.filter(u=>u.team===this.atk&&u.hp>0&&!u.left),c=m.length?centroid(m):this.you;let any=false;
     for(const W of L){const can=[];for(let i=0;i<S*S;i++){if(this.K[i]!==1||this.wd[i]!==this.wards.indexOf(W)+1)continue;const hx=i%S,hy=(i-hx)/S;
         for(let q=0;q<4;q++){const [x,y]=this.past(hx,hy,q);if(x<0||y<0||x>=S||y>=S||W.I.inside(x,y)||this.K[y*S+x]||!p.inside(x,y)||!this.ground(x,y))continue;const l=this.ladAt(i,q);if(l)can.push(l);break}}
       if(!can.length&&this.sheer&&!this.ramLost)this.ram=true;// (none against its wall: its gate is the way in, as the curtain's (setLadders))
@@ -289,11 +302,28 @@ class RingWorks extends WallRules{
   liftAt(x,y){return this.T.lift[tIx(this.T,x,y)]*this.k}
   // (the tower of eight sides on the walk whose sides man u stands within (gfx/scenedraw.js DefenceArt.octas, kept on the plan), or null)
   octIn(u){const p=this.plan,os=p.octs||(p.octs=DefenceArt.octas(p));if(!os.length)return null;const [ox,oy]=p.px(0,0),w=this.a.world(u),x=(w.x-ox)*2,y=(w.y-oy)*2;return os.find(o=>DefenceArt.inOcta(o,x,y))||null}
-  /* (B made: the works its, everyone on foot, the defenders at their posts till roused, the banner in the hall's court, your
-     engines and mantlets out) */
+  /* (B made: the works its, everyone on foot, the defenders at their posts till roused, the banner in the hall's court, the
+     stormers' engines and mantlets out; your defence: your own men at their places beside the garrison, placeYours) */
   muster(){B.works=this;B.holds=true;for(const u of B.units)if(isRider(u))Dismount.down(u,'none');else Dismount.hero(u);this.post();
     const f=this.a.openPoint(this.a.field({x:this.t.x,y:this.t.y+TILE}),this.T),n=this.nEngines;this.flag={x:f.x,y:f.y,court:SIEGE_FIGHT.flag.court,prog:0,taken:false};this.placeEngines();this.placeMantlets();
+    if(this.atk){this.placeYours();return toast('The walls of '+this.t.name+': they come with ladders'+(this.ram?' and a ram':'')+(n?', '+(n>1?n+' trebuchets':'a trebuchet')+' behind them':'')+'. Your archers hold the wall-walk beside the garrison; keep them from the banner in the court.')}
     toast('The walls of '+this.t.name+': climb them by your ladders'+(this.ram?', or break a gate with the ram':'')+(n?'; your '+(n>1?n+' trebuchets':'trebuchet')+' batter the wall (click a stretch of it to aim them)':'')+'; their archers hold the wall-walk.')}
+  /* (your own men in your defence of the holding: your shooters on the walk's free posts nearest the stormers, each group together
+     (the curtain's, none of the garrison on them; onWall, as an order onto the walk: man); your foot, your riders and you in the
+     court behind the garrison's line at the gate they storm, RING_FIGHT.yard: back px from it toward the hall, most of the way
+     there at the most (never on the banner), gap px a group apart, facing the gate. Placed: the fight's muster leaves them
+     there. The view on them and that gate, where the fight comes) */
+  placeYours(){const you=this.you,Y=RING_FIGHT.yard,d=p=>Math.hypot(p.x-you.x,p.y-you.y),gs=Object.values(B.groups).filter(g=>g.player&&grpUnits(g.id).length),arc=gs.filter(g=>g.role==='arc'||g.role==='mag'),ids=arc.map(g=>g.id);
+    const near=this.posts().filter(p=>!p.ward&&this.free(p,ids)).sort((a,b)=>d(a)-d(b));let at=0;
+    for(const g of arc){const pts=near.slice(at,at+grpUnits(g.id).length);if(!pts.length)break;at+=pts.length;this.seatAt(g,pts,pts[0].s?Math.atan2(pts[0].s.ny,pts[0].s.nx):Math.atan2(you.y-pts[0].y,you.x-pts[0].x));g.onWall=pts}
+    const gt=this.gar&&this.gar.gates[0]||this.gateBy(you,true)||this.gateBy(you),hall=this.hallAt(),h=gt?this.hold(gt):hall,D=Math.hypot(hall.x-h.x,hall.y-h.y)||1,k=Math.min(Y.most,Y.back/D),c={x:h.x+(hall.x-h.x)*k,y:h.y+(hall.y-h.y)*k},face=gt?Math.atan2(gt.ny,gt.nx):Math.atan2(you.y-hall.y,you.x-hall.x);
+    gs.filter(g=>!g.onWall).forEach((g,i)=>{const o=(i+1>>1)*(i&1?1:-1)*Y.gap;this.blockAt(g,c.x-Math.sin(face)*o,c.y+Math.cos(face)*o,face)});
+    const v=this.a.world(gt?{x:(c.x+gt.x)/2,y:(c.y+gt.y)/2}:c);this.a.pan(v.x-VW/2-G.cam.x,v.y-VH/2-G.cam.y)}
+  /* (group g set down at points pts, a man a point (more men than points: in turn again), facing face; and in a line of four
+     files at most about (cx, cy), on open ground. Placed: the fight's muster leaves it there, worldbattle.js BattleMuster) */
+  seatAt(g,pts,face){const m=grpUnits(g.id),ax=pts.reduce((a,q)=>a+q.x,0)/pts.length,ay=pts.reduce((a,q)=>a+q.y,0)/pts.length;Object.assign(g,{placed:true,order:'hold',ax,ay,tgt:null,queue:[]});g.face=g.currentFacing=face;
+    m.forEach((u,i)=>{const q=pts[i%pts.length];u.x=q.x;u.y=q.y;u.sx=q.x-ax;u.sy=q.y-ay;u.dir=face;u.face=Math.cos(face)>=0?1:-1})}
+  blockAt(g,cx,cy,face){const m=grpUnits(g.id);g.form='line';g.files=Math.max(1,Math.min(4,m.length));const sl=formSlots(g.form,m.length,face,g.files,WORLD_BATTLE.sprite);this.seatAt(g,sl.map(([x,y])=>this.a.openPoint({x:cx+x,y:cy+y})),face)}
   /* (the battlement's posts, its places to stand (the owner, 2026-12-06: "The battlement should have a snap position to let
      player choose and place unit"): RING_FIGHT.perTile across each half tile at its parapet, along the wall, at its outer edge
      behind the parapet, not the way past behind it, nor within a tower of eight sides (oct). Each {x, y, i: its half tile, s: its stretch}; gone with its stretch (K).
@@ -363,27 +393,25 @@ class RingWorks extends WallRules{
   /* (the defenders at their posts. Shooters on the walk of the stretches on your side, RING_FIGHT.perTile a half tile, each group
      together; foot inside the gates nearest you, turn about; the rest by the hall. Placed: the fight's muster leaves them there,
      worldbattle.js BattleMuster) */
-  post(){if(WALL_GARRISON.on){this.setDoors();this.gar=new WallGarrison(this);return}const p=this.plan,S=p.S,X=RING_FIGHT,you=this.you,gs=Object.values(B.groups).filter(g=>g.team!==0&&grpUnits(g.id).length),arc=gs.filter(g=>g.role==='arc'||g.role==='mag'),foot=gs.filter(g=>g.role==='inf'||g.role==='cav'),rest=gs.filter(g=>!arc.includes(g)&&!foot.includes(g));
-    const set=(g,pts,face)=>{const m=grpUnits(g.id),ax=pts.reduce((a,q)=>a+q.x,0)/pts.length,ay=pts.reduce((a,q)=>a+q.y,0)/pts.length;Object.assign(g,{placed:true,order:'hold',ax,ay,tgt:null,queue:[]});g.face=g.currentFacing=face;
-      m.forEach((u,i)=>{const q=pts[i%pts.length];u.x=q.x;u.y=q.y;u.sx=q.x-ax;u.sy=q.y-ay;u.dir=face;u.face=Math.cos(face)>=0?1:-1})};
+  post(){if(WALL_GARRISON.on){this.setDoors();this.gar=new WallGarrison(this);return}const p=this.plan,S=p.S,X=RING_FIGHT,you=this.you,gs=Object.values(B.groups).filter(g=>g.team!==this.atk&&!g.player&&grpUnits(g.id).length),arc=gs.filter(g=>g.role==='arc'||g.role==='mag'),foot=gs.filter(g=>g.role==='inf'||g.role==='cav'),rest=gs.filter(g=>!arc.includes(g)&&!foot.includes(g));
+    const set=(g,pts,face)=>this.seatAt(g,pts,face),block=(g,cx,cy,face)=>this.blockAt(g,cx,cy,face);
     // (the walk's places, nearest your army first)
     const walk=this.posts().slice();walk.sort((a,b)=>Math.hypot(a.x-you.x,a.y-you.y)-Math.hypot(b.x-you.x,b.y-you.y));let at=0;
     for(const g of arc){const m=grpUnits(g.id),pts=walk.slice(at,at+m.length);at+=m.length;if(!pts.length)break;set(g,pts,Math.atan2(you.y-pts[0].y,you.x-pts[0].x));g.post=true}
     const near=this.gates.slice().sort((a,b)=>Math.hypot(a.x-you.x,a.y-you.y)-Math.hypot(b.x-you.x,b.y-you.y)),hall=this.a.field({x:this.t.x,y:this.t.y+TILE});
-    const block=(g,cx,cy,face)=>{const m=grpUnits(g.id);g.form='line';g.files=Math.max(1,Math.min(4,m.length));const sl=formSlots(g.form,m.length,face,g.files,WORLD_BATTLE.sprite);set(g,sl.map(([x,y])=>this.a.openPoint({x:cx+x,y:cy+y})),face)};
     foot.forEach((g,i)=>{const gt=near[i%Math.max(1,Math.min(near.length,2))];if(!gt)return block(g,hall.x,hall.y,Math.atan2(you.y-hall.y,you.x-hall.x));const d=X.hold+this.n*this.cs+Math.floor(i/2)*X.hold;block(g,gt.x-gt.nx*d,gt.y-gt.ny*d,Math.atan2(gt.ny,gt.nx))});
     rest.forEach((g,i)=>block(g,hall.x+(i%2?28:-28),hall.y+Math.floor(i/2)*28,Math.atan2(you.y-hall.y,you.x-hall.x)))}
-  /* ---- the engines (SIEGE_ENGINE): yours in a file behind your army, RING_FIGHT.engines px of the map back from it, across the
+  /* ---- the engines (SIEGE_ENGINE): the stormers' in a file behind their army, RING_FIGHT.engines px of the map back from it, across the
      way to the ring; the defenders' mangonel on the tower nearest you, behind walls of SIEGE_ENGINE.def.lv or more */
   placeEngines(){const E=SIEGE_ENGINE,a=this.a,n=E.on?this.nEngines:0,you=this.you,dx=a.cx-you.x,dy=a.cy-you.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d,back=RING_FIGHT.engines*a.scale,gap=E.gap*this.k*.5;this.engines=[];
     for(let i=0;i<n;i++){const o=(i-(n-1)/2)*gap,p=a.openPoint({x:you.x-ux*back-uy*o,y:you.y-uy*back+ux*o},this.T);this.engines.push({x:p.x,y:p.y,hp:E.hp0,hp0:E.hp0,cool:sRand(E.first),shotT:-9})}
     const tw=this.w>=E.def.lv&&E.on?this.plan.towers.map(q=>this.mid(q.x,q.y)).sort((p,q)=>Math.hypot(p.x-you.x,p.y-you.y)-Math.hypot(q.x-you.x,q.y-you.y))[0]:null;
     this.mangonel=tw?{x:tw.x,y:tw.y,cool:sRand(E.def.first),shotT:-9,lost:false}:null}
-  // (your mantlets (SIEGE_FIGHT.mantlet): one out before each ladder and the gate the ram works, then one beside each in turn)
+  // (the stormers' mantlets (SIEGE_FIGHT.mantlet): one out before each ladder and the gate the ram works, then one beside each in turn)
   placeMantlets(){const M=SIEGE_FIGHT.mantlet,k=this.k;this.mantlets=[];if(!M.on)return;const n=Math.round(sRand(M.n)),g=this.gateBy(this.you,true),at=[...this.lad,...(g?[g]:[])];if(!at.length)return;
     for(let i=0;i<n;i++){const f=at[i%at.length],o=Math.floor(i/at.length),s=(o+1>>1)*(o&1?1:-1)*M.gap*k*.5+(f===g?M.gate*k:0);this.mantlets.push({x:f.x+f.nx*M.out*k-f.ny*s,y:f.y+f.ny*M.out*k+f.nx*s,nx:f.nx,ny:f.ny})}}
   // (a click on the wall, on its ground or on its walk as drawn: the stretch there your engines' mark; true: taken)
-  aimAt(x,y){if(!this.engines.some(e=>e.hp>0))return false;const s=[this.secOn(x,y),this.secOn(x,y+this.z*this.k)].find(q=>q&&q!==this.top&&!q.down&&!q.ward);if(!s)return false;this.aim=s;toast('Your engines aim at that stretch of wall.');return true}
+  aimAt(x,y){if(this.atk||!this.engines.some(e=>e.hp>0))return false;const s=[this.secOn(x,y),this.secOn(x,y+this.z*this.k)].find(q=>q&&q!==this.top&&!q.down&&!q.ward);if(!s)return false;this.aim=s;toast('Your engines aim at that stretch of wall.');return true}
   draw(){RingFightArt.draw(this)}
 }
 /* ---------- what the map's picture has not: drawn on the field over it, under the men (worldbattle.js draw), field px. Your
@@ -436,9 +464,9 @@ const RingFightArt={
   stones(w,k){for(const q of w.shots){const t=q.t/q.T,x=q.fx+(q.tx-q.fx)*t,y=q.fy+(q.ty-q.fy)*t,h=Math.sin(Math.PI*t)*Math.min(160*k,Math.hypot(q.tx-q.fx,q.ty-q.fy)*.35);
     rect(ctx,'rgba(10,12,18,.25)',Math.round(x-2*k),Math.round(y),4*k,2*k);rect(ctx,'#6e665e',Math.round(x-2*k),Math.round(y-h-3*k),5*k,5*k);rect(ctx,'#9a9286',Math.round(x-2*k),Math.round(y-h-3*k),3*k,2*k)}},
   // (the lord's banner in the court (its holder's; taken, yours), the ground it is taken on a faint ring, its taking an arc of your colour)
-  flag(w,k){const f=w.flag,F=SIEGE_FIGHT.flag;if(!f||!F.on||typeof outpostSprite!=='function')return;const r=F.r*k,own=f.taken?'player':w.t.owner,s=F.k*k;
+  flag(w,k){const f=w.flag,F=SIEGE_FIGHT.flag;if(!f||!F.on||typeof outpostSprite!=='function')return;const r=F.r*k,own=f.taken?(w.atk?forceRealm(w.a.defend):'player'):w.t.owner,s=F.k*k;
     if(!f.taken){ctx.save();ctx.strokeStyle='rgba(255,240,200,.3)';ctx.lineWidth=k;ctx.setLineDash([4*k,4*k]);ctx.beginPath();ctx.arc(f.x,f.y,r,0,6.283);ctx.stroke();ctx.setLineDash([]);
-      if(f.prog>0){ctx.strokeStyle='rgba(110,170,255,.85)';ctx.lineWidth=3*k;ctx.beginPath();ctx.arc(f.x,f.y,r,-Math.PI/2,-Math.PI/2+6.283*f.prog/F.hold);ctx.stroke()}ctx.restore()}
+      if(f.prog>0){ctx.strokeStyle=w.atk?'rgba(255,120,100,.85)':'rgba(110,170,255,.85)';ctx.lineWidth=3*k;ctx.beginPath();ctx.arc(f.x,f.y,r,-Math.PI/2,-Math.PI/2+6.283*f.prog/w.flagHold());ctx.stroke()}ctx.restore()}
     if(f.of!==own){f.of=own;f.pic=outpostSprite({realm:own,band:false,col:()=>(FACS[own]&&FACS[own].col)||'#9a9a9a',lv:1,seed:w.seed,broken:false})}
     const sp=f.pic;ctx.drawImage(sp,Math.round(f.x-sp.ax*s),Math.round(f.y-sp.ay*s),sp.width*s,sp.height*s)}
 };

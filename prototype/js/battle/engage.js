@@ -156,7 +156,7 @@ const guardsForce=r=>{const t=Spatial.nearestHolding(P.x,P.y),u=RACES[t.races[0]
 const lordTroops=ls=>ls.flatMap(l=>l.troops);
 const ofFac=l=>!l.kind&&l.fac&&FACS[l.fac]?' of the '+FACS[l.fac].n:'';
 // a helper's why on the pre-battle page: kept when he was asked (nearAllies), else by what he is
-const helpWhy=(e,l)=>(e.help&&e.help.get(l)||{}).why||(l.kind==='cparty'?'your companion':l.kind==='garrison'?'sallying from its walls':l.kind==='guards'?'defending their carts':e.kind==='field'?'already in the fight':'');
+const helpWhy=(e,l)=>(e.help&&e.help.get(l)||{}).why||(l.kind==='cparty'?'your companion':l.kind==='garrison'?(e.walls?'holding its walls':'sallying from its walls'):l.kind==='guards'?'defending their carts':e.kind==='field'?'already in the fight':'');
 function reinfHtml(e){const why=l=>{const w=helpWhy(e,l);return w?', '+w:''};
   return Host.asidesHtml(e)+(e.allies.length?'<p class="good">At your side: '+e.allies.map(l=>l.name+ofFac(l)+' ('+(l.troops.length+battleLeaders({kind:'field',allies:[l],foes:[]}).length)+' fighters)'+why(l)).join('; ')+'.</p>':'')+
     (e.foes.length?'<p class="bad">'+(e.kind==='field'?'Against you: ':'Riding to help them: ')+e.foes.map(l=>l.name+ofFac(l)+' ('+(l.troops.length+battleLeaders({kind:'field',allies:[],foes:[l]}).length)+' fighters)').join(', ')+'.</p>':'');
@@ -240,8 +240,8 @@ function startEncounter(e){if(B&&G.mode==='battle')return false;// (none while a
     if(e.road&&e.road.k==='caravan')e.allies.push(guardsForce(e.road))}// (the caravan you ride to save: its own guards)
   for(const l of [e.kind==='lord'&&e.ref,...e.allies,...e.foes])if(l&&W.lords.includes(l))KNOWLEDGE.sight(l);
   if(e.men==null)e.men=playerList().length;// (your men at the start: the helpers' share of the spoils, reinfCut)
-  // the garrison sallies: beside you when you fight a holding's besiegers, against you when an army comes to relieve your siege
-  if(!given&&e.kind==='lord'){const t=townBy(e.ref.tgt);if(t&&t.gar>0){if(e.ref.state==='siege'&&!hostileTo(t.owner)&&t.owner!=='player')e.allies.push(garrisonForce(t));else if(e.ref.state==='relieve'&&mySiege(t))e.foes.push(garrisonForce(t))}}
+  // the garrison sallies: beside you when you fight a holding's besiegers (on its walls, your own fief's too, when you defend it from inside: e.walls, world/wallstand.js), against you when an army comes to relieve your siege
+  if(!given&&e.kind==='lord'){const t=townBy(e.ref.tgt);if(t&&t.gar>0){if(e.ref.state==='siege'&&!hostileTo(t.owner)&&(t.owner!=='player'||e.walls===t))e.allies.push(garrisonForce(t));else if(e.ref.state==='relieve'&&mySiege(t))e.foes.push(garrisonForce(t))}}
   alignReinforcements(e);
   if(seamless(e)){hidePanel();return startBattle({enemies:e.list,tournament:false,lv:e.lv||1,deploy:false})}Talk.clear();// (begun at once, no window: SEAMLESS; held and chosen Talk: its window, Talk)
   const inside=Interior.on(e)&&e.inside,mine=inside?Interior.list(inside):playerList();// (inside a cave: only those who went in, battle/interior.js)
@@ -310,7 +310,7 @@ const ON_WIN={
   monster:{won:(e,slain,res)=>{const m=e.ref;worldEmit('monster:slain',{monster:m});W.monsters=W.monsters.filter(x=>x!==m);gainXp(monsterXp(m,slain),'monster');return monsterLoot(m,slain)+(MONSTERS[m.id].mythic?mythicSlain(m,res):'')}},
   outpost:{fame:4,won:e=>e.ref.beaten(),lost:(e,slain)=>e.ref.held(slain)},
   cave:{won:(e,slain)=>{worldEmit('site:cleared',{site:e.ref});gainXp(monsterXp(e.ref,slain),'monster');return monsterLoot(e.ref,slain)+e.ref.lairWon()},lost:e=>e.ref.lairLost(e)},
-  lord:{big:true,fame:0,drop:()=>Math.random()<.6?randomGear(1,gearTop()+1):null,won:(e,slain,res)=>lordWon(e.ref,res,!res.down)},
+  lord:{big:true,fame:0,drop:()=>Math.random()<.6?randomGear(1,gearTop()+1):null,won:(e,slain,res)=>{if(e.walls)WallStand.won(e);return lordWon(e.ref,res,!res.down)}},
   caravan:{fame:0,won:e=>e.seize?e.ref.seize():e.ref.loot()},
   estate:{fame:0,won:e=>estateWon(e)},
   patrol:{fame:0,won:(e,slain)=>patrolWon(e,slain)},

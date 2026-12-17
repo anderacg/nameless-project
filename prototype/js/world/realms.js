@@ -259,20 +259,25 @@ function fallFaction(f,at,involved){realmOf(f).fall(at,involved)}
 // (a marshal's siege: all his host's strength there, hosts.js Host.besiegers; each takes his share of the losses)
 function resolveSiege(l,t){
   const ls=Host.besiegers(l,t),mine=t.owner==='player',pa=power(ls.flatMap(o=>o.troops))*lordTac(ls)*(.8+Math.random()*.4),pd=power(garList(t).concat(insideTroops(t)))*(mine?2.2:1.8+.8*Math.max(0,FIEF0-fiefsOf(t.owner).length))*(1+.15*(wallOf(t)-t.T.wall0))*CASTLE_PLANS.lines.power**CastlePlan.extra(t)*(t.stock&&foodDays(t)<2?.6:1)*(.8+Math.random()*.4);
-  if(pa>pd){
-    const prev=t.owner;ls.forEach(o=>cull(o,clamp(.1+.5*(pd/pa)**2,.05,.6)));lordWins(l,t.gar||6);lordsInside(t).forEach(o=>{if(!Prisons.take(o,l.fac,t.x,t.y,t))defeatLord(o);worldEvent({text:o.name+' is taken inside the walls of '+t.name+'.',cls:o.fac===P.fac?'bad':'',x:t.x,y:t.y,fac:[o.fac],towns:[t],past:o.name+' was taken inside the walls of '+t.name})});t.owner=l.fac;t.gar=4;l.state='rest';
-    // conquest leaves its mark: turmoil for a while, and sometimes the victors sack the place
-    Timed.of(t).set('turmoil',8);breach(t);const sacked=Math.random()<.35;if(sacked){Timed.of(t).set('sacked',15);burnEstates(t,2);sackStock(t,.5,.25)}
-    worldEmit('holding:taken',{town:t,lord:l,sacked});
-    {const F=FACS[l.fac].n,lost=mine?' You have lost your fief.':'';
-     worldEvent({text:t.name+' falls to '+l.name+' of the '+F+(sacked?', who sacks it':'')+'.'+lost,cls:l.fac===P.fac?'good':prev===P.fac||mine?'bad':'gold',x:t.x,y:t.y,fac:[l.fac,prev],towns:[t],heard:['fell',t],
-       seen:'You see the banners of the '+F+' go up over '+t.name+': it falls to '+l.name+(sacked?', who sacks it':'')+'.'+lost,past:t.name+' fell to '+l.name+' of the '+F,also:(sacked?' '+pr(l).He+' sacked it.':'')+lost})}
-    W.lords.forEach(o=>{if(!o.dead&&o!==l&&o.tgt===t.name)lordThink(o)});
-    stayFall(t);
-    if(!mine&&!fiefsOf(prev).length)fallFaction(prev,t);
-  }else{ls.forEach(o=>cull(o,.55));lordXp(l,6);lordTrain(l,'tact',2);t.gar=Math.max(2,Math.round(t.gar*.6));worldEmit('siege:broken',{town:t,lord:l});
-    worldEvent({text:'The siege of '+t.name+' fails. '+l.name+' falls back.',x:t.x,y:t.y,fac:[t.owner,l.fac],towns:[t],heard:['relieved',t],seen:'You see the siege of '+t.name+' fail. '+l.name+' falls back.',past:'the siege of '+t.name+' failed and '+l.name+' fell back'});lordThink(l)}
+  if(pa>pd){ls.forEach(o=>cull(o,clamp(.1+.5*(pd/pa)**2,.05,.6)));siegeFalls(l,t)}
+  else{ls.forEach(o=>cull(o,.55));siegeFails(l,t)}
 }
+/* (how a siege ends, by the dice (resolveSiege) or by your fight on its walls (world/wallstand.js WallStand): the holding falls
+   to lord l; or his assault fails and he falls back) */
+function siegeFalls(l,t){
+  const mine=t.owner==='player',prev=t.owner;lordWins(l,t.gar||6);lordsInside(t).forEach(o=>{if(!Prisons.take(o,l.fac,t.x,t.y,t))defeatLord(o);worldEvent({text:o.name+' is taken inside the walls of '+t.name+'.',cls:o.fac===P.fac?'bad':'',x:t.x,y:t.y,fac:[o.fac],towns:[t],past:o.name+' was taken inside the walls of '+t.name})});t.owner=l.fac;t.gar=4;l.state='rest';
+  // conquest leaves its mark: turmoil for a while, and sometimes the victors sack the place
+  Timed.of(t).set('turmoil',8);breach(t);const sacked=Math.random()<.35;if(sacked){Timed.of(t).set('sacked',15);burnEstates(t,2);sackStock(t,.5,.25)}
+  worldEmit('holding:taken',{town:t,lord:l,sacked});
+  {const F=FACS[l.fac].n,lost=mine?' You have lost your fief.':'';
+   worldEvent({text:t.name+' falls to '+l.name+' of the '+F+(sacked?', who sacks it':'')+'.'+lost,cls:l.fac===P.fac?'good':prev===P.fac||mine?'bad':'gold',x:t.x,y:t.y,fac:[l.fac,prev],towns:[t],heard:['fell',t],
+     seen:'You see the banners of the '+F+' go up over '+t.name+': it falls to '+l.name+(sacked?', who sacks it':'')+'.'+lost,past:t.name+' fell to '+l.name+' of the '+F,also:(sacked?' '+pr(l).He+' sacked it.':'')+lost})}
+  W.lords.forEach(o=>{if(!o.dead&&o!==l&&o.tgt===t.name)lordThink(o)});
+  stayFall(t);
+  if(!mine&&!fiefsOf(prev).length)fallFaction(prev,t);
+}
+function siegeFails(l,t){lordXp(l,6);lordTrain(l,'tact',2);t.gar=Math.max(2,Math.round(t.gar*.6));worldEmit('siege:broken',{town:t,lord:l});
+  worldEvent({text:'The siege of '+t.name+' fails. '+l.name+' falls back.',x:t.x,y:t.y,fac:[t.owner,l.fac],towns:[t],heard:['relieved',t],seen:'You see the siege of '+t.name+' fail. '+l.name+' falls back.',past:'the siege of '+t.name+' failed and '+l.name+' fell back'});lordThink(l)}
 // a lord resting at a holding of his realm hires as you do (the owner, 2026-10-31: "same way"): first his short units refilled, a
 // man at a time, from the holding's own willing at the price you pay, out of his realm's treasury; then, a unit slot free and
 // willing enough, one whole unit; and now and then one of his units trained up, as yours are at its last rank (LORD_RECRUIT):
@@ -311,7 +316,7 @@ function worldDay(){
       if(sal.length&&power(sal.flatMap(o=>o.troops))>=.9*power(them.flatMap(o=>o.troops))){sal.forEach(o=>{o.inside=null;o.x=t.x;o.y=t.y+12;o.state='rest';o.tgt=t.name});startFight(sal,them);
         {const who=sal.map(o=>o.name).join(' and ');worldEvent({text:who+' ride'+(sal.length>1?'':'s')+' out of '+t.name+' to break the siege.',x:t.x,y:t.y,fac:[t.owner,...sal.map(o=>o.fac)],towns:[t],
           was:Math.hypot(t.x-P.x,t.y-P.y)<vis()*1.5||t.owner===P.fac||t.owner==='player',past:who+' rode out of '+t.name+' to break the siege'})}continue}
-      if(++l.sd>=CastlePlan.siegeDays(t))resolveSiege(l,t);continue}
+      if(++l.sd>=CastlePlan.siegeDays(t)&&!WallStand.call(l,t))resolveSiege(l,t);continue}// (you inside its walls: yours to fight, world/wallstand.js)
     if(l.state==='rest'&&t&&realmOf(l.fac).holds(t))lordRecruit(l,t);
     if(l.state==='rest'||Math.random()<.35)lordThink(l);
   }

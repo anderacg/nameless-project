@@ -375,26 +375,32 @@ class Commander{
       for(let j=0;j<=n;j++){const qx=x+(bx-x)*j/n,qy=y+(by-y)*j/n;if(lineClear(gr,qx,qy,to.x,to.y,255)&&!(T.blocksView&&T.blocksView({x:qx,y:qy},to)))return{x:qx,y:qy}}x=bx;y=by}
     return{x:at.x,y:at.y}}
   /* a siege's assault (battle/ringworks.js; the owner, 2026-11-08: "a fort ... make sure they order the unit based on available
-     path"): its attacker's foot (yours under the AI) work the ram (while the wall stands whole) and climb the ladders, the only ways over a shut gate's wall: the
+     path"): its attacker's foot (yours under the AI; the lord's who storms a holding you defend, world/wallstand.js) work the ram (while the wall stands whole) and climb the ladders, the only ways over a shut gate's wall: the
      nearest SIEGE_AI.ram share of its foot groups to the gate's face, in SIEGE_AI.files files so every man of them is at the ram;
      the rest spread over the breaches (twice) and the ladders, each to the foot of its own (SIEGE_AI.foot px out from the wall), then
      at the nearest foe up or through it; its shooters as ever (their places along the way, pathPlace). The gate down and no breach:
      every group as ever, through it */
-  siege(N){const w=B.works;if(!SIEGE_AI.on||!w||this.team!==0||!N||!N.inf)return;const K=w.k,gaps=w.gapsOut(SIEGE_AI.foot*K);
+  siege(N){const w=B.works;if(!SIEGE_AI.on||!w||this.team!==w.atk||!N||!N.inf)return;const K=w.k,gaps=w.gapsOut(SIEGE_AI.foot*K);
     // (a group inside the wall with no one to fight: at the lord's standard in the court, to take it (SIEGE_FIGHT.flag); never back out to a ladder)
     const f=w.flag,inside=id=>{const m=grpUnits(id).filter(u=>u.hp>0&&!u.rout&&!u.left);return m.length&&w.within(centroid(m))};
     // (an inner ward's gate shut with the standard behind it: at its ram's place or one of its ladders' feet instead, by turns (battle/ringworks.js RingWorks#wayIn))
     let nIn=0;for(const id of N.inf){if(!inside(id))continue;const g=B.groups[id],to=w.wayIn&&w.wayIn(nIn++)||f;if(f&&!f.taken&&!g.hasTarget&&(g.order!=='hold'||Math.hypot(g.ax-to.x,g.ay-to.y)>4))g.standAt(to.x,to.y)}
     if(w.open&&!gaps.length)return;// (the gate down and the wall whole: as ever; breaches: siegeworks.js WallRules collapse)
     // (d2: how far apart, px; it was called here and defined nowhere, so the siege's orders threw and none were given)
-    const d2=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),live=id=>grpUnits(id).filter(u=>u.hp>0&&!u.rout&&!u.left),foot=N.inf.filter(id=>{const m=live(id);return m.length&&m.some(u=>!u.s.range)&&B.groups[id].order!=='withdraw'&&!inside(id)});if(!foot.length)return;
+    const d2=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),live=id=>grpUnits(id).filter(u=>u.hp>0&&!u.rout&&!u.left),out=N.inf.filter(id=>{const m=live(id);return m.length&&m.some(u=>!u.s.range)&&B.groups[id].order!=='withdraw'&&!inside(id)}),
+      // (a man of its own up on the walk or over the wall: the group goes on in after him, each at whoever is nearest; never called back
+      // down to the ladder's foot, nor walked up to the wall in a line as on open ground)
+      up=id=>live(id).some(u=>w.high(u.x,u.y)||w.within(u)),foot=out.filter(id=>!up(id));
+    for(const id of out){const g=B.groups[id];if(up(id)&&!g.hasTarget&&g.order!=='charge')g.charge()}
+    if(!foot.length)return;
     const ram=w.ramPoint(),by=foot.map(id=>({id,C:centroid(live(id))})).sort((a,b)=>d2(a.C,ram)-d2(b.C,ram)),
-      nRam=w.ram&&!w.open&&!gaps.length?Math.max(1,Math.round(by.length*SIEGE_AI.ram)):0,foes=B.units.filter(u=>battleEnemy(0,u)&&u.hp>0&&!u.rout&&!u.left);
+      nRam=w.ram&&!w.open&&!gaps.length?Math.max(1,Math.round(by.length*SIEGE_AI.ram)):0,foes=B.units.filter(u=>battleEnemy(this.team,u)&&u.hp>0&&!u.rout&&!u.left);
     by.forEach((o,i)=>{const g=B.groups[o.id];
       if(i<nRam){if(g.order!=='hold'||Math.hypot(g.ax-ram.x,g.ay-ram.y)>4)g.standAt(ram.x,ram.y);if((g.files||0)!==SIEGE_AI.files)g.setForm(g.form,{files:SIEGE_AI.files});return}
       // (the rest at the breaches first, each worth two of the ladders, then the ladders)
-      const ways=[...gaps,...gaps,...w.lad.map(l=>w.ladFoot(l,SIEGE_AI.foot*K))];if(!ways.length)return;const at=ways[(i-nRam)%ways.length];
-      if(d2(o.C,at)>SIEGE_AI.near){if(!g.hasTarget&&(g.order!=='hold'||Math.hypot(g.ax-at.x,g.ay-at.y)>4))g.standAt(at.x,at.y)}
+      // (its way kept while it stands, g.ladAt: by its turn alone it changed ladders as often as the groups' order by the ram did, walking between them and climbing none)
+      const ways=[...gaps,...gaps,...w.lad.map(l=>w.ladFoot(l,SIEGE_AI.foot*K))];if(!ways.length)return;const at=g.ladAt&&ways.find(p=>p.x===g.ladAt.x&&p.y===g.ladAt.y)||ways[(i-nRam)%ways.length];g.ladAt=at;
+      if(d2(o.C,at)>SIEGE_AI.near*K){if(!g.hasTarget&&(g.order!=='hold'||Math.hypot(g.ax-at.x,g.ay-at.y)>4))g.standAt(at.x,at.y)}
       else if(!g.hasTarget&&foes.length){const e=foes.reduce((a,u)=>d2(u,at)<d2(a,at)?u:a);g.attack(e)}})}
   // (of points P, the one nearest p: the army's middle on ground it stands on, not between two groups in the rock)
   /* (going looking on ground that blocks: step px on along the walking way toward `to`, not a straight step into the rock) */
@@ -544,12 +550,14 @@ class Commander{
   /* battle types (setup.js BTYPE; with none, null and false: every captain as ever). A bridge's holders defend while the river lies
      between the armies (TERRAIN_AI's river hold: their bank at the crossings, the bridge first), and wait there, no lull, idle
      shooters or search sending them over, till BTYPE.wait s pass with no blow struck; its takers always attack. An ambush's men
-     lying in wait attack, going straight in for BTYPE.rush s (typeRush: their foot charges, their riders ride at once) */
-  typePost(S){const team=this.team,bt=B.btype;if(!bt||!S.mine.length||!S.foes.length)return null;
+     lying in wait attack, going straight in for BTYPE.rush s (typeRush: their foot charges, their riders ride at once).
+     A holding you defend (battle/ringworks.js RingWorks atk): the lord's captain always attacks, at the ladders and the ram
+     (siege); its holders defend and wait, never sent out over the wall by a lull */
+  typePost(S){const team=this.team,bt=B.btype,w=B.works;if(w?.atk)return team===w.atk?'attack':'defend';if(!bt||!S.mine.length||!S.foes.length)return null;
     if(bt.kind==='ambush')return team===bt.hid?'attack':null;return team!==bt.def?'attack':this.typeHolds(S)?'defend':null}
   // (a bridge's holders waiting at it: the river between them and their fighters' middle (their shooters may stay back on their
   // bank, shooting over), or nobody of theirs in sight; and a blow struck within BTYPE.wait s)
-  typeHolds(S){const team=this.team,bt=B.btype;if(!bt||bt.kind!=='bridge'||team!==bt.def||B.t-(B.lastHit||0)>=BTYPE.wait||!S.mine.length)return false;if(!S.foes.length)return true;
+  typeHolds(S){const team=this.team,bt=B.btype;if(B.works?.atk)return team!==B.works.atk;if(!bt||bt.kind!=='bridge'||team!==bt.def||B.t-(B.lastHit||0)>=BTYPE.wait||!S.mine.length)return false;if(!S.foes.length)return true;
     const f=S.foes.filter(e=>!e.s.range&&!e.rout);return acrossRiver(centroid(S.mine),centroid(f.length?f:S.foes))}
   typeRush(){const team=this.team,bt=B.btype;return !!bt&&bt.kind==='ambush'&&team===bt.hid&&B.t<BTYPE.rush}
   /* a bridge's takers (BTYPE.take): while the river lies between, the army goes over as one, by the crossing least held (their
@@ -947,7 +955,9 @@ class Commander{
 // that name: tests/battlejuice.js stands in for it), rather than fighting to the last man; your hero the leader it marks
 class EnemyCommander extends Commander{
   announce(temper){if(TEMPER_SAY[temper])toast(TEMPER_SAY[temper])}
-  fallsBack(N0,S){return !B.noMorale&&((B.sides?.active?B.fallBackTeams?.has(this.team):B.fallBack)||beatenArmy(N0,S,this.T))}
+  fallsBack(N0,S){return !B.noMorale&&((B.sides?.active?B.fallBackTeams?.has(this.team):B.fallBack)||beatenArmy(N0,S,this.T))||this.drawsOff()}
+  // (the lord who storms a holding you defend, his assault gone still: he draws off, beaten (battle/ringworks.js RingWorks#stalled))
+  drawsOff(){const w=B.works;return !!w&&w.atk===this.team&&w.stalled()}
   leadOf(foes){return B.hero&&B.hero.hp>0&&battleEnemy(this.team,B.hero)&&seenBy(this.team,B.hero)?B.hero:B.sides?.active?foes.find(u=>u.leader||u.hero)||null:null}
 }
 // ---------- the old names: one-line aliases (each declared as it was: tests stand in for command and posture) ----------

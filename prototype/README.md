@@ -215,6 +215,7 @@ js/world/             the campaign map and everything on it
                         (the LandDefence service; class wave D)
   fights.js             fights between parties on the map, which take time and can be joined
   stay.js               staying in a holding (your band), and the shelter rules for you and your companions
+  wallstand.js          defend from the walls (WALL_STAND, WallStand): a lord's assault on a holding you stay in, fought at its walls
   supply.js             your band's supplies (doc/SUPPLY_DESIGN.md): SUPPLY (every number), stamina, food and drink by the hour,
                         furs and the desert's water, the waterskins (full and empty: drunk, filled, bought, a recruit's), its
                         health, hunger and thirst on your hero and her death, the camp (Z) on
@@ -2069,6 +2070,14 @@ Not changed (left to the owner): gear's value doubles a tier while its stats gro
 - **Off** with `WALL_GARRISON.on`: the ring's own posting as before; `ward.on` false, the inner ward's wall sealed as before.
 - **Not yet:** a squad far round the curtain from the ward (Highmoor's south) can find no group's way to the ward's court within the routes' budget and stays below it; arrows leave from the man, not his slit.
 - **Tests:** `tests/walldefence.js`.
+
+**Defend from the walls** (2026-12-17; the owner: "Defend from the walls. An assault on a holding you are inside is fought at its walls"; `world/wallstand.js` `WallStand`, `WALL_STAND`; design, `doc/FORTIFICATIONS_DESIGN.md` §11.14). You stay in a walled holding and a lord's siege comes to its assault: a window asks, Defend the walls or Leave it to the garrison (the dice as before).
+- **The fight** is the one ring fight with the sides turned (`RingWorks` `atk` 1): the garrison your allies at their posts, your shooters on the wall-walk, your foot in the court behind the stormed gate, his men outside with a ram and ladders they must raise. No way out.
+- **His ram** counts a crew of 8 at .15 of your pace; his men hold the banner 24 s to take it, with a warning when they reach it; the banner lost breaks the garrison, not your men.
+- **His captain** attacks, keeps each group at its ladder and sends a group on in once a man is up (`Commander#siege`; your own storm under the AI gains the same). An assault with no blow for 45 s draws off.
+- **Won:** the siege broken, you back in your lodgings. **Lost:** the holding falls and the defeat is any defeat's.
+- **Not yours:** your employer's lord, a holding with no ring on the map, `WALL_STAND.on` false.
+- **Tests:** `tests/wallstand.js`.
 
 **A wide deck and slanted corners** (2026-12-06; the owner, with two pictures: "the wall with battlement should be bigger the wall should also have diagonal variant"; `world/mapplan.js` `MapPlan#widen`, `fore`, `host`, `block`, `zone`, `diags`, `MapPlan.southAt`; `world/townwalls.js` `TOWN_WALL.deck`, `diag`; `gfx/scenedraw.js` `DefenceArt.aslant`, `strips`; `data/defences.js` `rail`, `slit`; `data/scenes.js` `SETTLE_ART.strip`; `battle/ringworks.js`; `engine/model.js` `prism`; design, `doc/HOLDING_VARIANTS_DESIGN.md` §6 "A wide deck and slanted corners"):
 - **A wall is a whole tile of the map deep** (it was half): its line where it was, its outer half (`fore`) added on the tiles the line shuts already, so routes, roads and gates are unchanged. Two men stand abreast on it.

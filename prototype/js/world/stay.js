@@ -59,6 +59,7 @@ function stayTick(d){
   if(hostileTo(t.owner)){leaveStay('The gates of '+t.name+' are no longer open to you. You are put out on the road.','bad');return false}
   P.x=t.x;P.y=t.y;P.tx=null;G.chase=null;G.encCool=Math.max(G.encCool,.5);G.lastTown=t;
   regenVitals(d/DAY);P.morale=Math.min(100,P.morale+15*d/DAY);// on top of the road's rate: 4x in all
+  if(WallStand.tick())return true;// (the besiegers' assault come: yours to fight on the walls, world/wallstand.js)
   if(!P.stay.warned&&siegeLordsAt(t).length){P.stay.warned=true;staySiege(t);return true}
   if(!stayFree(t)&&worldTime()>=P.stay.paidTo){
     if(P.gold<stayCost()){leaveStay('You cannot pay for another day. The innkeeper of '+t.name+' sends your band out.','bad');return false}
@@ -79,10 +80,10 @@ function staySiege(t){
   showPanel('<div class="top"><h2>'+t.name+' is besieged</h2><span class="muted">You are inside</span></div>'+
     '<p>'+ls.map(o=>o.name+' of the '+FACS[o.fac].n+' ('+o.troops.length+' soldiers, power '+o.power()+')').join(' and ')+' '+(ls.length>1?'surround':'surrounds')+' the walls. Your power <strong>'+partyPower()+'</strong>, the garrison '+t.gar+'.</p>'+
     '<div class="btns" style="flex-direction:column;align-items:stretch">'+
-    ls.map((o,i)=>dlgBtn('sy-defend',i,'Defend the walls: attack '+o.name+(hostileTo(o.fac)?'':' (the '+FACS[o.fac].n+' turns hostile)'),P.fac&&P.fac===o.fac?'Your employer':'',!i)).join('')+
+    ls.map((o,i)=>dlgBtn('sy-defend',i,(WallStand.yours(o,t)?'Ride out: attack ':'Defend the walls: attack ')+o.name+(hostileTo(o.fac)?'':' (the '+FACS[o.fac].n+' turns hostile)'),P.fac&&P.fac===o.fac?'Your employer':'',!i)).join('')+
     dlgBtn('sy-slip','','Slip out past '+l.name+(od.ch>0?', '+Math.round(od.ch*100)+'% to get away':''),od.ch>0?'':od.why)+
     dlgBtn('sy-wait','','Stay inside and wait it out')+'</div>'+
-    '<p class="muted" style="font-size:13px">If you wait and '+t.name+' falls, you are thrown out with the defeated and a quarter of your soldiers are lost. Slipping out and caught, your rearguard pays and you must fight.</p>');
+    '<p class="muted" style="font-size:13px">'+(WallStand.yours(l,t)?'If you wait, you can defend the walls beside the garrison when they storm them. ':'')+'If you wait and '+t.name+' falls, you are thrown out with the defeated and a quarter of your soldiers are lost. Slipping out and caught, your rearguard pays and you must fight.</p>');
 }
 // the holding falls while you are inside
 function stayFall(t){
