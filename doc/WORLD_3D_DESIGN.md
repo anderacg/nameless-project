@@ -127,6 +127,7 @@ The game's 2D pictures (people, sites, walls, flags) are drawn for a camera faci
 | `bridges3d.js` | Fitted decks, solid bridge supports and ship clearance |
 | `harbor3d.js` | Piers, boat models and their passage under bridges |
 | `ferry3d.js` | Ferry landings, log rafts, guide ropes and rider positions |
+| `wagons3d.js` | Ox carts, drivers, cargo, wrecks and model picking |
 | `terrain3d.js` | Heightmap, chunk visibility, shoreline foam, ripples and fog |
 | `buildings3d.js` | Building meshes, lots and town walls |
 | `worksite3d.js` | Construction stages, scaffold positions and burnt buildings |
@@ -370,6 +371,14 @@ Harbor3D guides the drawn hull toward the opening and turns it across the span. 
 Each 3D ferry has two timber landings fitted to the painted banks. A guide rope runs through the block on the raft. The raft carries a crate or barrel using the same seed as the 2D art. The harbor batches the models, places feet at deck height and supplies contact points for ripples.
 
 One raft follows the player's active ferry leg, or a visible nearby traveler when the player is off the ferry. It docks at the destination after the crossing. This is a visual choice only. Other parties can still cross independently. The 2D painter, route costs and save data are unchanged.
+
+### Caravans and roadside carts
+
+`Wagons3D` uses the two-wheeled ox cart from `caravans.js` at the guards' scale. The last road heading sets its initial direction. Movement turns the rig, distance turns the wheels and the existing caravan gait moves the legs. The axle and the front of the team sample the road or bridge to set the pitch. Nearby guards and trade banners still use the party renderer.
+
+The two largest positive loads determine the visible cargo. Grain, wool and spice use sacks, liquids use casks and timber uses bundled logs. Other goods use crates. The shape batches are shared between visible caravans. Canvas colour varies per instance. Picking tests the cart, ox and drover in model space.
+
+Road encounters use the same rig, a disconnected cart or a burnt frame. A fading trace uses its sprite. The 2D world and encounter panels retain their original pictures. Travel, prices, inventories and saves are unchanged.
 
 A generated-world sample covered nine bridges. Rays at crew height cleared all six navigable spans. Those spans used 1,042 triangles each across two meshes. Phone frame times and approaches beside a bend in the road still need a check in play.
 

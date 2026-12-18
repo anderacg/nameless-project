@@ -58,17 +58,29 @@ class CaravanParty extends Party{
   inView(V){return yourSight(V).sees(this.x,this.y,1.2)}
   // a click: marched man by man, on any of its guards or inside its outline (world.js pickAt army) and its small ring; else on its
   // army's ring; and anywhere on its cart, ox and drover (caravanPic)
-  pick(at){at.add(this,at.army?.(this)?11:WORLD_BATTLE.on?marchInteractRadius(this):11,5);const s=caravanPic(this);at.fig(this,s,this.x-(s.width>>1),this.y+2*cvK()-s.height,this.dir<0)}
+  pick(at){at.add(this,at.army?.(this)?11:WORLD_BATTLE.on?marchInteractRadius(this):11,5);
+    if(at.wagon?.(this))return;
+    const s=caravanPic(this);at.fig(this,s,this.x-(s.width>>1),this.y+2*cvK()-s.height,this.dir<0)}
   // a small trade pennant in its owner's colour over its cart (Party banner)
   banner(){return{k:'trade',col:caravanCol(this),dev:'coin'}}
   headY(){const s=caravanPic(this);return Math.round(this.y+2*cvK()-s.height+opaqueBox(s)[1])}
   // (its cart, ox and drover at its guards' size (caravanSprite): its walk by its gait, its wheel by the way it has rolled; its
   // shadow under them)
   draw(ents,cam,V){if(!this.inView(V))return;const c=this;if(WORLD_BATTLE.on&&!B?.world?.hides(c))marchDraw(ents,c,cam);
-    ents.push({x:c.x,y:c.y,f:()=>{subT(c);const L=c.look(),s=caravanSprite(L.col,caravanGait(c),frameOf(c,caravanRoll(),CARAVAN_ART.turns)),b=opaqueBox(s),k=cvK(),sx=Math.round(c.x-cam.x),sy=Math.round(c.y-cam.y),
-        e=[(b[0]-(s.width>>1))*k,(b[2]+1-(s.width>>1))*k].map(v=>v*(c.dir<0?-1:1)),x0=Math.round(Math.min(...e));ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(x0+sx+2,sy-1,Math.round(Math.abs(e[1]-e[0]))-4,2);
-      drawCaravanArt(s,sx,sy,c.dir);
-      BANNERQ.push({o:c,label:c.fromYou()<90?[L.label,L.labelCol]:null})}})}
+    ents.push({x:c.x,y:c.y,f:()=>{
+      const L=c.look();
+      if(typeof World3D!=='undefined'&&World3D.now)World3D.wagons.caravan(c,L.col,World3D.harbor);
+      else c.drawCart(cam,L.col);
+      BANNERQ.push({o:c,label:c.fromYou()<90?[L.label,L.labelCol]:null})
+    }})
+  }
+  drawCart(cam,col){
+    subT(this);
+    const s=caravanSprite(col,caravanGait(this),frameOf(this,caravanRoll(),CARAVAN_ART.turns)),b=opaqueBox(s),k=cvK();
+    const sx=Math.round(this.x-cam.x),sy=Math.round(this.y-cam.y),e=[b[0],b[2]+1].map(v=>(v-(s.width>>1))*k*(this.dir<0?-1:1));
+    ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(Math.round(Math.min(...e))+sx+2,sy-1,Math.round(Math.abs(e[1]-e[0]))-4,2);
+    drawCaravanArt(s,sx,sy,this.dir)
+  }
   mapDot(V){return yourSight(V).sees(this.x,this.y)?['#e8d8a0',1]:null}
   get meetsAnyTime(){return true}
   label(){return 'Caravan of '+this.from}

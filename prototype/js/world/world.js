@@ -91,7 +91,12 @@ function pickAt(wx,wy){
   // (a lot of holding t answers only on its building's own pixels as drawn (lotPicHit), not its whole square: a cluster's free ground
   //  between its houses is walked on (the owner, 2026-11-16: "I always misclick at free space area belong to the cluster building"))
   const lot=(o,t,l,dy)=>{const [wx,wy]=aim((l.x+l.n/2)*TILE,(l.y+l.n)*TILE);if(lotPicHit(t,l,wx,wy)&&S.sees(o.x,o.y,1.2))c.push([Math.min(12,Math.hypot(o.x-wx,o.y-(dy||0)-wy))+Math.hypot(o.x-wx,o.y-wy)/1000,o])};
-  const at={x:wx,y:wy,V,add,box,fig,camp,army,lot};for(const o of worldObjects())if(!B?.world?.hides(o))o.pick(at);
+  const wagon=o=>{
+    if(typeof World3D==='undefined'||!World3D.live()||!World3D.wagons?.visible.has(o))return false;
+    if(World3D.wagons.hit(o,wx,wy,World3D.V.cam)&&S.sees(o.x,o.y,1.2))c.push([11,o]);
+    return true
+  };
+  const at={x:wx,y:wy,V,add,box,fig,camp,army,lot,wagon};for(const o of worldObjects())if(!B?.world?.hides(o))o.pick(at);
   c.sort((a,b)=>a[0]-b[0]);return c.length?c[0][1]:null;
 }
 // what a thing on the map is (its mapKind), while it is still on the map (here); null for anything else
