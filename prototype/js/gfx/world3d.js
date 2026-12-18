@@ -167,7 +167,7 @@ const World3D={
     //  the sun's map is left as it is: View3D place, the frame after)
     {const S=CHEAT.noFog||!VIEW_SEEN.on?null:yourSight(F.V);V.blind=!!S&&(all.x>S.x1+S.rm||all.x+all.w<S.x0-S.rm||all.y>S.y1+S.rm||all.y+all.h<S.y0-S.rm)}
     // everyone (their lights and names queued as they draw), what lies flat and lives on the ground, then the fog and the night over it
-    T('figures',()=>this.figures(F));
+    T('figures',()=>this.figures(F,fb));
     T('ground life',()=>{this.bridges.sync(x0,y0,x1,y1);this.flat.sync(F,fb);this.marks.sync(this.flat.kb);this.under.sync(sb)});
     T('fog and night',()=>{const a=this.veil.sync(F,sb,real);this.known.sync(F,sb);this.lamps(F,real?a:0);this.lots.night(a);this.stood.night(a)});
     T('picture drawn',()=>{V.men(this.movers,V.sun,V.o,1);V.render()});
@@ -216,11 +216,12 @@ const World3D={
   // (the map's entries, drawn onto the tape each about its foot and stood there: those that stand on one sheet (kept while they do
   //  not change), those that move on another; a building laid in 3D draws only its flag, its fire and its lights. Their names, bars,
   //  tags and lights queued as in the 2D map (txt: TXTQ, the places' first), for the passes over the map and the veil)
-  figures(F){const {ents,cam}=F,t=this.tape,K=WORLD3D.reach,was=ctx,lot=drawLot,rot=drawRotors,dp=depthPic;this.stood.begin();this.fires.begin(fireTime(),cam);this.yards.length=0;
+  figures(F,bounds){const {ents,cam}=F,t=this.tape,K=WORLD3D.reach,was=ctx,lot=drawLot,rot=drawRotors,dp=depthPic;this.stood.begin();this.fires.begin(fireTime(),cam);this.yards.length=0;
     TXTQ=[];TXTQ.ctx=F.scr;TXTQ.lo=t.ctx;LIGHTQ=[];BANNERQ=[];PLAQUEQ=[];WDEPTH.pics.length=0;PEN_ENTS.length=0;
     WorldFlags.begin(cam);WorldFlags.collect=false;// (no flags a second time over the figures, structures.js WorldFlags: here each stands in its place, behind what is nearer)
     EnemyDifficulty.anchors.clear();IndividualHealth.anchors.clear();
     this.harbor.begin(this.lots.ports,this.fires.t);
+    this.harbor.ferries.draw(this.harbor,bounds);
     try{bridgeEnts(ents,cam);F.everyone(this.harbor);estateEnts(ents,cam,F.V);for(const e of PEN_ENTS)ents.push(e);PEN_ENTS.length=0;
       if(B?.world)this.fight(ents,cam)}catch(e){console.warn('3D view: entries',e)}
     const list=ents.filter(e=>e.x!=null&&(e.st||e.own||e.top||inSight(e.x,e.y))).sort((a,b)=>a.y-b.y),NP=NAME_PLATE.q;let n=0;

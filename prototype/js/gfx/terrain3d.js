@@ -304,7 +304,7 @@ class Waterline3D{
       for(const [b,{mesh}] of bridges)if(mesh.visible){
         this.supports(mesh.position.x,mesh.position.z,b.ux,b.uy,mesh.userData.contacts)
       }
-      for(const d of decks)this.supports(d.x,d.z,d.dx,d.dz,HarborModel3D.piles(d.len))
+      for(const d of decks)this.supports(d.x,d.z,d.dx,d.dz,d.posts??HarborModel3D.piles(d.len))
     }finally{g.restore()}
   }
 }

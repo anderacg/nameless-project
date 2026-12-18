@@ -131,11 +131,12 @@ class HarborModel3D extends TimberModel3D{
 class Harbor3D extends PropInstances3D{
   static angles={e:0,s:-Math.PI/2,w:Math.PI,n:Math.PI/2};
   constructor(V){
-    super(V);this.decks=[];
+    super(V);this.decks=[];this.ferries=new Ferries3D();
     this.line=new THREE.Vector3();this.axis=new THREE.Vector3(1,0,0);this.turn=new THREE.Quaternion()
   }
   build(key){
-    const [type,v,size,moored,color]=key.split(':'),m=new HarborModel3D(+v);
+    const [type,v,size,moored,color]=key.split(':');
+    const m=type==='landing'||type==='raft'?new FerryModel3D(+v):new HarborModel3D(+v);
     if(type==='pier')m.pier(+size);
     else if(type==='rope')m.box(.5,-.5,0,1,1,1,0x685039);
     else if(type==='hull')m.hull(+size,+moored);
@@ -158,15 +159,15 @@ class Harbor3D extends PropInstances3D{
   stand(x,z,lift,other){
     for(const d of this.decks){
       const u=x-d.x,v=z-d.z,t=u*d.dx+v*d.dz;
-      if(t>=0&&t<=d.len&&Math.abs(v*d.dx-u*d.dz)<3.6)return d.y-lift
+      if(t>=0&&t<=d.len&&Math.abs(v*d.dx-u*d.dz)<(d.half??3.6))return d.y-lift
     }
     return other
   }
-  rope(x,y,z,X,Y,Z){
+  rope(x,y,z,X,Y,Z,width=.18){
     const d=this.line.set(X-x,Y-y,Z-z),length=d.length();
     if(length<.01)return;
     this.turn.setFromUnitVectors(this.axis,d.normalize());
-    this.matrix.makeRotationFromQuaternion(this.turn).scale(this.scale.set(length,.18,.18)).setPosition(x,y,z);
+    this.matrix.makeRotationFromQuaternion(this.turn).scale(this.scale.set(length,width,width)).setPosition(x,y,z);
     this.put('rope:0')
   }
   moored(o,deck){

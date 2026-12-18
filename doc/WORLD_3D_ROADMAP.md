@@ -2,7 +2,7 @@
 
 **Next batch — Shadows, fog and lighting (priority 1).** Start with items 1 and 4 in the [mobile optimization plan](#mobile-optimization-plan). Measure a crowded holding by day and at night before changing the renderer.
 
-**Next model batch — Water and transportation.** Next are ferry rafts, ropes and landings from priority 4. Check the new bridges and shoreline effects on a phone. Caravans and wagons follow the water work.
+**Next model batch — Water and transportation.** Next are caravans, wagons and cargo from priority 4. Check the new bridges, ferry crossings and shoreline effects on a phone.
 
 ## Priorities
 
@@ -11,7 +11,7 @@
 | 1 | Mobile performance | Reduce shadow refresh costs and repeated fog uploads. Use phone measurements to prioritize the remaining work. | Very high |
 | 2 | Bridges and boats | Check the new arches and trestles, boat alignment and rig clearance on a phone. | High |
 | 3 | Terrain and water | Blend ground around buildings, connect gates with worn paths and vary vegetation placement. | High |
-| 4 | Remaining 3D models | Start with ferry rafts, ropes and landings. Continue with caravans, wagons and cargo. | High |
+| 4 | Remaining 3D models | Continue with caravans, wagons and cargo. | High |
 | 5 | Lighting and atmosphere | Improve contact shadows and check how objects read at night and in different weather. | High |
 | 6 | Characters and animation | Improve character silhouettes and animation while keeping pixel density consistent across models. | Very high |
 | 7 | Siege and battle effects | Refine destruction, debris and battle effects while keeping their cost bounded on mobile. | Medium |
@@ -66,7 +66,7 @@ Already shipped in `a542d4f6` are 3D fishing boats, trade cogs, timber piers and
 - [x] **2 — Model bridges and ship clearance.** Stone vaults and braced timber spans have real openings. Drawn ships turn into the channel and lower the rig while keeping hulls and crew at full size.
 - [ ] **2 — Check ship movement on a phone.** Inspect turns, wakes and sail furling at narrow and diagonal crossings. Check extended approaches where roads turn near the bank.
 - [x] **3 — Improve the shoreline.** Waves reach the painted bank. Close views add ripples at timber piles, stone cutwaters and dock posts. Zoomed-out views keep just the bank foam.
-- [ ] **4 — Model ferry crossings.** Replace the flat raft, rope and landing art in the 3D view. Keep the existing crossing routes and 2D fallback.
+- [x] **4 — Model ferry crossings.** Timber landings, loaded rafts and guide ropes use the existing crossing routes. The 2D fallback keeps its original art.
 - [ ] **Verify.** Check fishing, trade, moorings and a ferry crossing in play. Record remaining issues and the relevant test results.
 
 ## Later model conversions

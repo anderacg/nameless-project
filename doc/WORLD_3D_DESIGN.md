@@ -126,6 +126,7 @@ The game's 2D pictures (people, sites, walls, flags) are drawn for a camera faci
 | `sprites3d.js` | Canvas recording and reusable sprite buffers |
 | `bridges3d.js` | Fitted decks, solid bridge supports and ship clearance |
 | `harbor3d.js` | Piers, boat models and their passage under bridges |
+| `ferry3d.js` | Ferry landings, log rafts, guide ropes and rider positions |
 | `terrain3d.js` | Heightmap, chunk visibility, shoreline foam, ripples and fog |
 | `buildings3d.js` | Building meshes, lots and town walls |
 | `worksite3d.js` | Construction stages, scaffold positions and burnt buildings |
@@ -364,7 +365,11 @@ Implemented on the 3D world map. `Lots3D` passes visible port lots to `Harbor3D`
 
 BridgeSpan3D caches a 3D profile for each fitted bridge picture. Water tiles that ships can use get one open span. The deck rises only where needed, using the cart grade and extending the approaches if the original length cannot fit the opening. Other bridges keep their bank heights and can have intermediate piers.
 
-Harbor3D guides the drawn hull toward the opening and turns it across the span. The sail furls and the rig lowers to fit under the arch or beams. The hull, crew and net keep their size. The wake follows the adjusted heading. Ship routes, trade, fishing, dock placement and saves are unchanged. Ferry crossings and the separate walked-town backdrop retain their existing art.
+Harbor3D guides the drawn hull toward the opening and turns it across the span. The sail furls and the rig lowers to fit under the arch or beams. The hull, crew and net keep their size. The wake follows the adjusted heading. Ship routes, trade, fishing, dock placement and saves are unchanged. The separate walked-town backdrop retains its existing art.
+
+Each 3D ferry has two timber landings fitted to the painted banks. A guide rope runs through the block on the raft. The raft carries a crate or barrel using the same seed as the 2D art. The harbor batches the models, places feet at deck height and supplies contact points for ripples.
+
+One raft follows the player's active ferry leg, or a visible nearby traveler when the player is off the ferry. It docks at the destination after the crossing. This is a visual choice only. Other parties can still cross independently. The 2D painter, route costs and save data are unchanged.
 
 A generated-world sample covered nine bridges. Rays at crew height cleared all six navigable spans. Those spans used 1,042 triangles each across two meshes. Phone frame times and approaches beside a bend in the road still need a check in play.
 
