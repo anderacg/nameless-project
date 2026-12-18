@@ -2,7 +2,7 @@
 
 // Rural props share the yard's timber palette and instance buffers.
 class CountryModel3D extends TimberModel3D{
-  static types=new Set(['haystack','stook','woodpile','stump','post','rail']);
+  static types=new Set(['haystack','stook','woodpile','logs','stump','post','rail']);
   straw(x,z,k,bundle){
     const n=bundle?8:13,v=this.v;
     const gold=[0xe4ae4d,0xd69b39,0xf0c864,0xbd802f],pale=[0xffdb7a,0xeab74b,0xf9cc5f];
@@ -35,16 +35,17 @@ class CountryModel3D extends TimberModel3D{
     this.box(-.9+(this.v-1)*.5,9,0,.55,1.8+this.v*.45,.55,this.wood[1]);
     this.straw(4.65,3.8,.63,true)
   }
-  woodpile(){
+  logs(){this.woodpile(true)}
+  woodpile(stack=false){
     const [bark,dark,cut,light]=this.wood;
-    for(let j=0;j<3;j++)for(let i=0;i<5-j;i++){
-      const x=(i-2+j*.5)*2.08,y=1+j*1.79,v=this.v;
-      if(j===2&&i<v)continue;
+    for(let j=0;j<3;j++)for(let i=0;i<(stack?4-j%2:5-j);i++){
+      const x=stack?(i-1.5+(j%2)*.5)*2:(i-2+j*.5)*2.08,y=stack?1.12+j*1.86:1+j*1.79,v=this.v;
+      if(!stack&&j===2&&i<v)continue;
       const end=(z,r)=>Array.from({length:7},(_,l)=>{
         const a=(l+.2*i)*Math.PI*2/7;
-        return [x+Math.cos(a)*r,y+Math.sin(a)*r,z]
+        return [x+Math.cos(a)*r,y+Math.sin(a)*r*(stack?1.12:1),z]
       });
-      const a=-3-hs(i,j,v+5),b=3+hs(i,j,v+6);
+      const d=stack?2.67:3,a=-d-hs(i,j,v+5),b=d+hs(i,j,v+6);
       const A=end(a,1),B=end(b,1);
       this.belt(A,B,[bark,dark,bark,cut,dark,bark,dark]);
       for(const sign of [-1,1]){
@@ -53,6 +54,7 @@ class CountryModel3D extends TimberModel3D{
         this.face((i+j)%3?light:cut,sign<0?inner.reverse():inner)
       }
     }
+    if(stack)return;
     for(const side of [-1,1])for(const z of [-2.1,2.1])
       this.beam([5.28*side,0,z],[5.67*side,3.8,z],.55,dark)
   }
@@ -65,6 +67,11 @@ class CountryModel3D extends TimberModel3D{
     const A=ring(-.45,2.65,1.8),B=ring(1.1,2.44,.45),C=ring(h,2.28),D=ring(h+.1,1.93),E=ring(h+.17,1.15);
     this.belt(A,B,[dark,bark,v===1?0x707235:dark]);this.belt(B,C,[bark,dark,bark]);
     this.belt(C,D,[cut]);this.belt(D,E,[light]);this.face(cut,E);
+    for(let i=0;i<10;i++){
+      const a=i*2.4+v,r=3.5+hs(i,v,47)*1.9,x=Math.cos(a)*r,z=Math.sin(a)*r;
+      const b=[x,.34,z+.38],c=[x+.64,.04,z-.28];
+      this.face(i%3?light:cut,[[x-.56,.04,z],b,c]);this.face(bark,[c,b,[x+.18,.05,z+.55]])
+    }
     if(v===2){
       for(const i of [1,2,6]){
         const tip=[C[i][0]*.96,h+1.4+i*.16,C[i][2]*.96];

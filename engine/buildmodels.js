@@ -523,7 +523,7 @@
     if(!(s.detail>1))return;
     const parts=s.parts.filter(p=>p.name&&!p.stand&&!p.free&&(
       p.k==='fence'&&(!p.mat||p.mat==='plank'||p.mat==='timber')||
-      p.k==='prop'&&['woodpile','stump','hay','bench','trough','barrel','crate'].includes(p.type)));
+      p.k==='prop'&&['woodpile','logs','stump','minecart','spoil','block','hay','bench','trough','barrel','crate'].includes(p.type)));
     if(parts.length){m.yardParts=parts;m.detail=s.detail}
   }
   PX.buildingModelSteps=spec=>cachedSteps('b',spec,function*(){const s=fine(PX.buildingModelSpec(Object.assign({},spec,{snow:0})),spec),m=yield* PX.modelSteps(s);

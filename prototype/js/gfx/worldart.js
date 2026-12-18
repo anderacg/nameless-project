@@ -259,7 +259,7 @@ function farmPlot(t,tx,ty,c,fr,ed,px,z=1,pxf=null,ups=null){const h=(x,y,s)=>has
     const N=S.width;for(let j=0;j<N;j++)for(let i=0;i<N;i++){if(S.a[j*N+i]!==1)continue;const x=X-S.ax+i,y=Y-S.ay+j;if(x<0||y<0||x>=Z||y>=Z)continue;const o=(y*Z+x)*3,u=(j*N+i)*3;
       FC[o]=S.rgb[u];FC[o+1]=S.rgb[u+1];FC[o+2]=S.rgb[u+2];FD[y*Z+x]=1;if(plantMask)plantMask[y*Z+x]=0}}
   for(let i=0;i<Z*Z;i++)if(FD[i])pxf([FC[i*3],FC[i*3+1],FC[i*3+2]],i%Z,(i/Z)|0);
-  if(fine&&PX.CROP_PLANTS[k])return {tx,ty,kind:k,clim:c,variant:Math.floor(h(0,0,23)*4),stage:stg,snow:c==='grass'||c==='frost'?fr:0,wet:c==='swamp'?1:0,terrace:(FARM.terrace[cu]||[]).includes(k),fine:z,mask:plantMask};
+  if(fine&&PX.CROP_PLANTS[k])return {tx,ty,kind:k,clim:c,variant:Math.floor(h(0,0,23)*4),stage:stg,snow:c==='grass'||c==='frost'?fr:0,wet:c==='swamp'?1:0,terrace:(FARM.terrace[cu]||[]).includes(k),fine:z,mask:plantMask,roots:sf.roots};
 }
 // Farm foliage shares grass's spatial wind, but uses cached crop sprites; roots and soil never move.
 const CropWind={

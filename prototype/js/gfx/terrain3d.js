@@ -111,6 +111,7 @@ class Ground3D{
       if(Ground3D.solid(rec,o))solids.push(o);
       if(o.tree||(o.plant||o.kind==='stump')&&(!o.bake||rec.logGround))forest.push(o)
     }
+    Ore3D.collect(solids,X,Y,w,h);
     return {rec,nrec,mesh,tex,sh,fill,R,props,solids,forest}
   }
   rows(b){
@@ -204,7 +205,8 @@ class Ground3D{
     const batch=new PropBatch3D(),k=1/(p.rec.fr||1);
     for(const o of list){
       const {x,y,s}=o,up=up3(x,y),clim=CLIMS[terClimate(Math.floor(x),Math.floor(y))];
-      if(o.kind==='rock')batch.rock(x,y,up,(s.width-4)*k,(s.height-4)*k,clim);
+      if(o.kind==='ore')Ore3D.draw(batch,x,up,y,o.d,clim);
+      else if(o.kind==='rock')batch.rock(x,y,up,(s.width-4)*k,(s.height-4)*k,clim);
       // worldflora.logPic has seven margin pixels and a length of 10 + variant.
       else{const length=s.width-7;batch.log(x,y,up,length,length-10,k,clim)}
     }

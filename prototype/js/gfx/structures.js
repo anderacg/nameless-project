@@ -545,7 +545,7 @@ function estateGround(t,k,lv,stood=false){
   const has=(x,y)=>plots.some(q=>q[0]===x&&q[1]===y),h=(x,y,s)=>hash(x,y,t.seed*7+s),SC=WorldArt.ensure().snow,z=Math.round(1/WORLD_VIEW.build),n2=TILE*z;
   // (a plot's land: how far into the frost by the snow's cover (0 the grass, 1 the frost), and its pen's colours there)
   const frOf=(tx,ty)=>c==='grass'||c==='frost'?Math.max(0,Math.min(1,(SC[ty*MW+tx]-.3)/.4)):0,penOf=fr=>{const A=PEN[c==='frost'?'grass':c],B=PEN.frost;return{a:A.a.map((q,i)=>mixc(q,B.a[i],fr)),b:A.b.map((q,i)=>mixc(q,B.b[i],fr))}};
-  const crops=[],things=[],pens=stood&&k==='pasture'?[]:null,cv=mkc((x1-x0)*z,(y1-y0)*z,g=>{
+  const crops=[],things=[],quarry=stood&&k==='quarry'?[]:null,pens=stood&&k==='pasture'?[]:null,cv=mkc((x1-x0)*z,(y1-y0)*z,g=>{
     for(const [tx,ty] of plots){const FX=tx*n2,FY=ty*n2,edge=(a,b)=>!has(tx+a,ty+b),f=(col,x,y,w,hh)=>rect(g,col,FX+x-x0*z,FY+y-y0*z,w||1,hh||1);// (against its building too: ragged into its yard; f: a fine px of the plot)
       // (how far a game px of the plot lies from an edge with no plot beyond, px)
       const eN=edge(0,-1),eS=edge(0,1),eW=edge(-1,0),eE=edge(1,0),ed=(x,y)=>Math.min(eW?x:9,eE?15-x:9,eN?y:9,eS?15-y:9),fr=frOf(tx,ty),hh=(x,y,s)=>h(FX+x,FY+y,s);
@@ -583,6 +583,10 @@ function estateGround(t,k,lv,stood=false){
           if(eW&&x<a0+2&&d>1)col=x===a0?st[0]:st[1];if(eE&&x>a1-2&&d>1)col=st[3];if(eS&&y>b1-2)col=st[2];
           if(d<2&&fr&&hh(x,y,13)<fr*.75||d>=8&&d<10&&fr&&hh(x,y,14)<fr*.35)col=snow;
           f(col,x,y)}
+        if(quarry){
+          quarry.push({x:tx*TILE,z:ty*TILE,n:eN,s:eS,w:eW,e:eE,ladder:eN&&hh(1,1,21)<.35,sand:c==='desert',snow:fr>.5});
+          continue
+        }
         // a cut block or two on the floor, lit on top, shaded at its right and under it
         for(let i=0;i<1+(hh(0,0,7)<.5?1:0);i++){const bx=a0+4+Math.floor(hh(i,1,8)*Math.max(1,a1-a0-14)),by=Math.max(b0+18,Math.min(b1-6,b0+18+Math.floor(hh(i,2,8)*6)));
           f(st[0],bx,by,6,1);f(st[1],bx,by+1,5,2);f(st[2],bx+5,by+1,1,2);f(st[3],bx,by+3,6,1);f(st[3],bx+6,by+1,1,3)}
@@ -590,7 +594,7 @@ function estateGround(t,k,lv,stood=false){
     // (what lies about its building is the model's: its yard, its dressing)
     if(pier&&!stood){const pi=pierPic(pier.dir,plen,t.seed,z);g.drawImage(pi.img,Math.round((pier.x-pi.ox-x0)*z),Math.round((pier.y-pi.oy-y0)*z))}
   });
-  cv.crops=crops;cv.things=things;cv.pens=pens;cv.x=x0;cv.y=y0;cv.z=z;return l[K]=cv;
+  cv.crops=crops;cv.things=things;cv.pens=pens;cv.quarry=quarry;cv.x=x0;cv.y=y0;cv.z=z;return l[K]=cv;
 }
 /* a port's pier at the lab's scale (z fine px a game px; the engine's PX.pier's ground and offsets): a deck of planks across it, lit
    along its near edge, each its own tone (an old one weathered dark), nailed; its side's beam, piles under it every PIER.pile fine px,

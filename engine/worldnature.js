@@ -360,13 +360,13 @@
     // (the desert's irrigated plot: its channel along one row, its banks dark, no plants on it)
     const chan=kind==='irrigated'?((Math.floor(ch*f/R)*R+off)%N):-99;
     if(kind==='irrigated')for(let x=0;x<N;x++)for(let y=chan-3;y<=chan+1;y++){const yy=((y%N)+N)%N,i=yy*N+x;const c=y===chan-3||y===chan+1?mixA(dark,[20,30,40],.25):hx(X.water[y===chan-2?0:1]);rgb.set(c.map(Math.round),i*3);tr[i]=0}
-    const PL=cropPlants(P,st),T=cropTones(kind,st),late=[];
+    const PL=cropPlants(P,st),T=cropTones(kind,st),late=[],roots=soilOnly?[]:null;
     if(PL){const rows=Math.round(N/R);
       for(let r=0;r<rows;r++){const fy=r*R+off+R-1,pat=Array.isArray(PL[0])?PL[(r+v)%PL.length]:PL,ph=pat.length,pw=pat[0].length,stg=(r*Math.max(1,P.step>>1)+v*3)%P.step,fyy=fy%N;
         if(kind==='irrigated'&&Math.abs(fyy-chan)<4)continue;
         for(let x0=stg;x0<N;x0+=P.step){if(H(x0,r,6)<CROP_GAP)continue;const jx=x0+(H(x0,r,7)<.25?1:0)-(pw>>1),flip=H(x0,r,8)<.5,cut=H(x0,r,9)<.25?1:0;
           if(!plantsOnly&&fyy+1<N){const i=(fyy+1)*N+((jx+(pw>>1)+1)%N);if(tr[i]){const c=mixA([rgb[i*3],rgb[i*3+1],rgb[i*3+2]],shade,.5);rgb.set(c.map(Math.round),i*3)}}// (its contact shadow)
-          if(soilOnly)continue;
+          if(soilOnly){roots.push((jx+(pw>>1))%N,fyy);continue}
           for(let j=cut;j<ph;j++)for(let k=0;k<pw;k++){const L=pat[j][flip?pw-1-k:k];if(L==='.')continue;const c=T[L];if(!c)continue;const y=fyy-(ph-1-j);
             const bend=L==='k'||L==='K'||L==='q'?0:Math.round(lean*Math.min(1,(ph-cut)/X.tall)*(1-j/Math.max(1,ph-1))**2*(.7+.3*H(x0,r,11)));/* (by its height: a sprout a few px tall barely stirs, X.tall px and over bends the whole lean) */if(y<0)late.push([jx+k+bend,y+N,c]);else set(jx+k+bend,y,c)}}}
       for(const [x,y,c] of late)set(x,y,c)}
@@ -376,7 +376,7 @@
     //  3 px of a trough: its lower row the water, the row over it the wet bank), never a speck here and there over the whole plot: it
     //  read as noise; the owner, 2026-11-28: "Field crop sprite seems weird")
     for(let i=0;i<N*N;i++){const x=i%N,y=(i/N)|0;let c=null;if(tr[i]&&snow&&H(x,y,2)<snow*.85)c=hx(X.snow);else if(!tr[i]&&snow&&H(x,y,3)<snow*.12)c=hx(X.frost);else if(tr[i]&&wet){const d=((y-off)%R+R)%R,row=Math.floor((y-off)/R);if(d===R>>1&&H(Math.floor(x/(3*f)),row,4)<wet*X.wetRun)c=X.wet;else if(d===(R>>1)-1&&H(Math.floor(x/(3*f)),row,4)<wet*X.wetRun)c=mixA(X.wet,dark,.45).map(Math.round)}if(c)rgb.set(c,i*3)}
-    const sp=finish(N,a,rgb,8*f,16*f-1,true);sp.tr=tr;sp.ch=kind==='irrigated'?Math.floor(chan/f):-1;sp.kind=kind;sp.stage=st;return CACHE[key]=sp};
+    const sp=finish(N,a,rgb,8*f,16*f-1,true);if(roots)sp.roots=roots;sp.tr=tr;sp.ch=kind==='irrigated'?Math.floor(chan/f):-1;sp.kind=kind;sp.stage=st;return CACHE[key]=sp};
   PX.worldCropThing=(kind,v)=>{v=((v|0)%4+4)%4;const key='ft'+kind+v;if(CACHE[key])return CACHE[key];const N=8,M=new Uint8Array(N*N),set=(x,y,t)=>{if(x>0&&y>0&&x<N-1&&y<N)M[y*N+x]=t};let col;
     if(kind==='haystack'){for(let y=2;y<7;y++)for(let x=1;x<7;x++){const d=((x+.5-4)/3)**2+((y+.5-6)/4)**2;if(d>1)continue;set(x,y,x+y<7?1:x>4||y>5?3:2)}for(let x=2;x<6;x++)set(x,7,4);set(4,1,2);col=[null,'#f0dc94','#cba85c','#8e7438','#6a5430']}
     else if(kind==='fruit'){clumps(M,N,[[4,3.4,2.6],[2.8,4.2,1.6],[5.2,4,1.7]],3,2.5,3,v*13+5);for(let i=0;i<N*N;i++)if(M[i]>=1&&M[i]<=3&&PX.hash(i,v,91)<.2)M[i]=6;set(4,6,5);set(4,7,5);

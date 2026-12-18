@@ -393,6 +393,7 @@ js/gfx/               worldart.js (map painting, streaming and ArtWorkers), pain
                       portals3d.js (gate passages, tower doors and wall slits), props3d.js (solid scenery and pixel textures),
                       market3d.js (market goods, carts, stalls and signs), harbor3d.js (port piers, fishing boats, trade cogs and ship clearance),
                       street3d.js (street furniture, tavern tables and shop goods),
+                      harvest3d.js (ore seams, mine carts, quarry cuts and seasonal grain),
                       ferry3d.js (river landings, log rafts, guide ropes and cargo),
                       siege3d.js (camp equipment, siege engines and projectiles),
                       wagons3d.js (caravans, visible cargo, abandoned carts and wrecks),
@@ -2494,6 +2495,7 @@ campaign and back), `tests/menu.js`. Visual fixtures: `tests/visual/menulayout.j
 - **Ports in the 3D world** have timber piers with piles, braces and mooring ropes. Fishing boats trail floats at their fishing grounds. Trade cogs carry their owner's colours and furl their square sails in port. Boats line up with the bridge opening, leave wakes and lower the rig as needed. Hulls and crew stay full size. The 2D map retains its painted boats and piers.
 - **Ferries in the 3D world** have two timber landings and a log raft carrying a crate or barrel. The raft follows your crossing along the guide rope. It can also carry a nearby traveler while you watch.
 - **Caravans in the 3D world** follow the road with a yoked ox and a hooded drover. The cover shows the owner’s colours. Look at the open back for sacks, barrels, timber or crates from the two largest loads. An empty wagon returns bare. Road encounters also show abandoned carts and burnt frames.
+- **Resources in 3D** show coloured seams on ore-bearing hills, laden carts at mines, split stone and ladders in quarries, and round logs and chips by the chopping block. Zoom in on a farm to see wheat, barley, rye and hay grow from sprouts to full height and leave stubble after harvest. Wider views keep the lighter crop rows.
 - **Town furniture in 3D** follows the building plan on the map and inside town. Tavern yards have tables where the benches face each other. Look for timber benches and flower tubs in the Vale, stone seats and braziers in Karn, log seats and skull poles in Ashgor, and moon lanterns and planters in Sylvan holdings. These decorations do not block movement.
 - **Military camps and sieges in 3D** show tents going up and coming down, bedrolls around makeshift fires and equipment as the besiegers build it. In battle, ladders reach the wall walk, the ram swings at the gate and trebuchets throw stones. Destroyed engines leave broken timbers. Reduced motion keeps the throwing arms and ram still.
 - **Siege damage in 3D** appears on straight walls and cut corners. The first cracks show at 75% strength, the parapet breaks at 50% and gaps deepen at 25%. A collapse leaves a low path through fallen stone or timber. Scaffolding comes down in stages over the existing 14-day repair period. Reduced motion skips the falling fragments and dust.

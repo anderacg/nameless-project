@@ -132,6 +132,7 @@ The game's 2D pictures (people, sites, walls, flags) are drawn for a camera faci
 | `siege3d.js` | Tent poles, bedrolls, siege equipment and stone flights |
 | `market3d.js` | Stalls, carts, signs, noticeboards and yard placement |
 | `street3d.js` | Seating, troughs, tables, planters and local goods |
+| `harvest3d.js` | Ore seams, mine carts, quarry cuts and seasonal grain |
 | `terrain3d.js` | Heightmap, chunk visibility, shoreline foam, ripples and fog |
 | `buildings3d.js` | Building meshes, lots and town walls |
 | `worksite3d.js` | Construction stages, scaffold positions and burnt buildings |
@@ -375,6 +376,14 @@ Harbor3D guides the drawn hull toward the opening and turns it across the span. 
 Each 3D ferry has two timber landings fitted to the painted banks. A guide rope runs through the block on the raft. The raft carries a crate or barrel using the same seed as the 2D art. The harbor batches the models, places feet at deck height and supplies contact points for ripples.
 
 One raft follows the player's active ferry leg, or a visible nearby traveler when the player is off the ferry. It docks at the destination after the crossing. This is a visual choice only. Other parties can still cross independently. The 2D painter, route costs and save data are unchanged.
+
+### Resource deposits and harvesting sites
+
+`Ore3D` reads the deposit index once per ground chunk. Each unoccupied outcrop sits on a hill or mountain, with seams in the good's colour and more stones at richer veins. Its foot belongs to one chunk. The chunk's rock mesh handles discovery and lighting.
+
+Detailed yards keep their plan's placement, scale and facing. The lumber shed stacks short bundles of round logs. The minehead uses a laden cart and loose spoil. The crane yard has dressed stones. In the quarry, `estateGround` marks exposed edges for `HarvestModel3D`. Low stepped faces frame the painted excavation, leaving adjacent plots open to each other. The floor and routes stay at their existing heights.
+
+At street zoom, `Grain3D` places wheat, rye, barley and hay at the roots saved by `PX.worldCropFine`. The field mask clips the edges. Plants share a mesh per stage, bend with the foliage wind and cast no shadow. Cut stalks stay still. Wider views and other crops use the existing rows. The 2D view keeps its painted props and crops.
 
 ### Town decorations and street furniture
 
