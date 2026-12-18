@@ -147,12 +147,19 @@ class Market3D extends PropInstances3D{
   constructor(...args){super(...args);this.fences=new Fences3D(this)}
   begin(){super.begin();this.fences.begin()}
   build(key){
-    const [name,v]=key.split(':'),model=CountryModel3D.types.has(name)?new CountryModel3D(+v):new MarketModel3D(+v);
+    const [name,v]=key.split(':');
+    const Model=StreetModel3D.types.has(name)?StreetModel3D:CountryModel3D.types.has(name)?CountryModel3D:MarketModel3D;
+    const model=new Model(+v);
     model[name]();
     return {geo:model.geometry(),mat:this.solid}
   }
   place(type,x,y,z,seed=0,k=1,yaw=0){
-    const a=-yaw*Math.PI/4,c=Math.cos(a)*k,s=Math.sin(a)*k;
+    const a=-yaw*Math.PI/4;
+    if(StreetModel3D.types.has(type)){
+      this.add(type,x,y,z,k,a,k,.88+hs(seed,0,84)*.19);
+      return
+    }
+    const c=Math.cos(a)*k,s=Math.sin(a)*k;
     const part=(name,u=0,h=0,v=0,size=1,turn=0,i=0)=>{
       const rnd=hs(seed,i,82),variant=Math.floor(rnd*(name==='stall'?4:3)),tint=.82+hs(seed,i,84)*.26;
       this.add(name+':'+variant,x+c*u+s*v,y+h*k,z+c*v-s*u,k*size,a+turn,k*size,tint)
@@ -167,7 +174,7 @@ class Market3D extends PropInstances3D{
   goods(d){
     for(const p of d.cv.goods){
       const x=d.x+p.x,z=d.y+p.z;
-      this.place(p.kind,x,up3(x,z),z,d.lot+p.x*2,.74)
+      this.place(p.kind,x,up3(x,z),z,d.lot+p.x*2,p.k??.74)
     }
   }
   // Keep the plan's outer bounds for signs and braziers, even when the yard pieces draw separately.
@@ -190,10 +197,12 @@ class Market3D extends PropInstances3D{
     };
     mesh.userData.court=bounds;
     const items=mesh.userData.market=[],rails=mesh.userData.rails=[];
-    for(const p of [...pieces,...parts]){
+    const tables=m.type==='tavern'?StreetModel3D.tables(parts):[];
+    for(const p of [...pieces,...parts,...tables]){
       if(p.k==='fence'){rails.push(...Fences3D.plan(p,point,k));continue}
       const [x,z]=point(p.at),y=q*Math.round((p.lift||0)*m.scale.z*m.detail);
-      items.push({type:p.type==='hay'?'stook':p.type,x,y,z,yaw:m.yaw+2*p.face,k:k*(p.s||2)/2,seed:p.seed??m.seed+items.length})
+      const type=p.type==='bench'?StreetModel3D.seat(m):p.type==='hay'?'stook':p.type;
+      items.push({type,x,y,z,yaw:m.yaw+2*(p.face||0),k:k*(p.s||2)/2,seed:p.seed??m.seed+items.length})
     }
     return mesh
   }

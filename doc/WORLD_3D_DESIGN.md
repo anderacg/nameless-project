@@ -129,6 +129,8 @@ The game's 2D pictures (people, sites, walls, flags) are drawn for a camera faci
 | `ferry3d.js` | Ferry landings, log rafts, guide ropes and rider positions |
 | `wagons3d.js` | Ox carts, drivers, cargo, wrecks and model picking |
 | `siege3d.js` | Tent poles, bedrolls, siege equipment and stone flights |
+| `market3d.js` | Stalls, carts, signs, noticeboards and yard placement |
+| `street3d.js` | Seating, troughs, tables, planters and local goods |
 | `terrain3d.js` | Heightmap, chunk visibility, shoreline foam, ripples and fog |
 | `buildings3d.js` | Building meshes, lots and town walls |
 | `worksite3d.js` | Construction stages, scaffold positions and burnt buildings |
@@ -372,6 +374,12 @@ Harbor3D guides the drawn hull toward the opening and turns it across the span. 
 Each 3D ferry has two timber landings fitted to the painted banks. A guide rope runs through the block on the raft. The raft carries a crate or barrel using the same seed as the 2D art. The harbor batches the models, places feet at deck height and supplies contact points for ripples.
 
 One raft follows the player's active ferry leg, or a visible nearby traveler when the player is off the ferry. It docks at the destination after the crossing. This is a visual choice only. Other parties can still cross independently. The 2D painter, route costs and save data are unchanged.
+
+### Town decorations and street furniture
+
+In detailed building plans, `yardParts` includes benches, troughs, barrels and crates. `Market3D.building` keeps their original bounds, removes their old faces and places the models at the planned height, scale and facing. This works in both the world and the walked town. Tavern tables fit between paired rows of seats on the ground. Raised seats keep their deck height and the stairs stay clear.
+
+On the map, `dressTwo` records the feet of street furniture and shop goods. The 2D picture keeps its original pixels. The 3D renderer skips the replaced sprites and reuses one mesh per furniture design in each batch. House fronts can have a flower tub beside a timber bench. Its chance has a separate setting from the wood colour. Other fronts use a stone seat and brazier, a hearth and horned skull pole, or a moon lamp and planter. These are decorations with no new lights, interactions or collision rules.
 
 ### Military camps and siege equipment
 

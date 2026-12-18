@@ -517,7 +517,7 @@
     if(!(s.detail>1))return;
     const parts=s.parts.filter(p=>p.name&&!p.stand&&!p.free&&(
       p.k==='fence'&&(!p.mat||p.mat==='plank'||p.mat==='timber')||
-      p.k==='prop'&&['woodpile','stump','hay'].includes(p.type)));
+      p.k==='prop'&&['woodpile','stump','hay','bench','trough','barrel','crate'].includes(p.type)));
     if(parts.length){m.yardParts=parts;m.detail=s.detail}
   }
   PX.buildingModel=spec=>cached('b',spec,()=>{const s=fine(PX.buildingModelSpec(Object.assign({},spec,{snow:0})),spec),m=PX.model(s);
