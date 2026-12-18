@@ -214,7 +214,7 @@ const World3D={
       g.setTransform(s*m[0],s*m[1],s*m[2],s*m[3],e,f);try{g[n](...o[1])}catch(x){}}}
     finally{while(depth-->0)g.restore();g.restore()}},
   // (the map's entries, drawn onto the tape each about its foot and stood there: those that stand on one sheet (kept while they do
-  //  not change), those that move on another; a building laid in 3D draws only its flag, its fire and its lights. Their names, bars,
+  //  not change: told by where they stand), those that move on another (told by their tape's sum: Tape sum); a building laid in 3D draws only its flag, its fire and its lights. Their names, bars,
   //  tags and lights queued as in the 2D map (txt: TXTQ, the places' first), for the passes over the map and the veil)
   figures(F,bounds){const {ents,cam}=F,t=this.tape,K=WORLD3D.reach,was=ctx,lot=drawLot,rot=drawRotors,dp=depthPic;this.stood.begin();this.fires.begin(fireTime(),cam);this.yards.length=0;
     TXTQ=[];TXTQ.ctx=F.scr;TXTQ.lo=t.ctx;LIGHTQ=[];BANNERQ=[];PLAQUEQ=[];WDEPTH.pics.length=0;PEN_ENTS.length=0;
@@ -238,7 +238,7 @@ const World3D={
       for(let i=nt;i<TXTQ.length;i++)TXTQ[i].foot=[sx,sy-L];// (its names over its foot as the view turns: render.js labels)
       if(NP.length>nq)this.plates(NP,nq,F);if(Ld){for(let i=nl;i<LIGHTQ.length;i++)LIGHTQ[i].y-=Ld;for(let i=nb;i<BANNERQ.length;i++)BANNERQ[i].lift=Ld}
       const b=t.box;if(!b||!t.ops.length)return;b[0]=Math.max(b[0],-K);b[1]=Math.max(b[1],-K);b[2]=Math.min(b[2],K);b[3]=Math.min(b[3],K);if(b[2]<=b[0]||b[3]<=b[1])return;
-      const it={x:e.x+se,y:(e.py!=null?e.py+(e.dz||0):e.y)+sz,lift:L+su,tilt:e.st?null:groundTilt(up3,lx,ly,L+su),box:b,ops:t.ops,marks:t.marks,fade:t.fade,own:!!e.own&&!e.fight,sig:e.x+','+e.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')};(e.st?this.still:this.movers).add(it);n++};
+      const it={x:e.x+se,y:(e.py!=null?e.py+(e.dz||0):e.y)+sz,lift:L+su,tilt:e.st?null:groundTilt(up3,lx,ly,L+su),box:b,ops:t.ops,marks:t.marks,fade:t.fade,own:!!e.own&&!e.fight,sig:e.st?e.x+','+e.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(','):t.h+','+t.ops.length};(e.st?this.still:this.movers).add(it);n++};
     try{for(const e of list)if(e.st)one(e);this.nPlace=TXTQ.length;for(const e of list)if(!e.st)one(e)}
     finally{ctx=was;drawLot=lot;drawRotors=rot;depthPic=dp;WorldFlags.collect=false}
     this.still.end();this.movers.end();this.stood.end();this.harbor.end();this.wagons.end();this.siege.end();WallDamage3D.effects(this.fires);this.fires.end();this.count=n},

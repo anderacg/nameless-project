@@ -21,14 +21,36 @@ function layStill(fn){const was=LAY_UP;LAY_UP={still:true};try{fn()}finally{LAY_
 //  2026-12-15: "The ui navigator such as path quest encounter etc. is a bit off when in 3d": each call was moved as a point of the
 //  ground, a mark 20 px over its goal as the ground 20 px north of it, off to one side once the view turned). In 2D just drawn)
 function layAt(x,y,fn){layUp(0,fn,x,y)}
+/* A tape's sum: each call kept mixed in with what it was given and its transform, so two tapes that would draw the same picture have
+   the same sum, and a sheet draws again only the pictures whose sums changed (Sheet3D; the owner's phone, 2026-12-18: of 17
+   figures standing about one changed a frame, and the whole sheet was drawn and sent again for it). A number to a 1024th, a word
+   by its letters (kept once read), a list by its parts, a thing (a picture, a gradient) by which thing it is. Each call's place
+   is summed from the tape's first call's (Tape o): a picture moved whole by part of a px, as the camera moves under one
+   standing, is the same picture on its sheet, which lays it from its own box's corner */
+const TAPE_SUM={words:new Map(),things:new WeakMap(),n:0,most:4096};
+function tapeMix(h,v){const t=typeof v;let x=0;
+  if(t==='number')x=Math.round(v*1024)|0;
+  else if(t==='string'){const W=TAPE_SUM.words;x=W.get(v);if(x===undefined){x=-2128831035;for(let i=0;i<v.length;i++)x=Math.imul(x^v.charCodeAt(i),16777619);if(W.size>=TAPE_SUM.most)W.clear();W.set(v,x)}}
+  else if(t==='boolean')x=v?1:2;
+  else if(Array.isArray(v)){for(let i=0;i<v.length;i++)h=tapeMix(h,v[i]);x=v.length}
+  else if(v&&(t==='object'||t==='function')){const O=TAPE_SUM.things;x=O.get(v);if(x===undefined)O.set(v,x=++TAPE_SUM.n)}
+  h=Math.imul(h^x,-1640531535);return h^h>>>15}
+/* A canvas's context that draws as its own does and counts the calls that paint (PAINTS): none counted, nothing was drawn, so the
+   picture under it is as it was and need not be sent to the graphics chip again (Flat3D) */
+const PAINTS=new Set(['fill','stroke','fillRect','strokeRect','clearRect','drawImage','fillText','strokeText','putImageData']);
+class PaintCount{
+  constructor(){const S=this;this.g=null;this.n=0;this.fns={};
+    this.ctx=new Proxy({},{get(o,k){const v=S.g[k];return typeof v==='function'?S.fns[k]||(S.fns[k]=PAINTS.has(k)?(...a)=>{S.n++;return S.g[k](...a)}:(...a)=>S.g[k](...a)):v},set(o,k,v){S.g[k]=v;return true}})}
+  on(g){this.g=g;this.n=0;return this.ctx}
+}
 class Tape{
   constructor(){
     this.k=WORLD3D.fine;this.sh=document.createElement('canvas').getContext('2d');this.ops=[];this.m=[1,0,0,1,0,0];this.stack=[];this.box=null;this.path=null;this.fns={};this.own={};
     // (a call put in a call's place (render.js reduced, depth.js dbImage): kept on the tape's own, never drawn onto a sheet)
     const T=this;this.ctx=new Proxy(this.sh,{get(s,k){if(k==='canvas')return cv;if(k==='__tape')return T;if(k in T.own)return T.own[k];const v=s[k];return typeof v==='function'?T.fn(k):v},
-      set(s,k,v){if(typeof v==='function'){if(v===T.fns[k])delete T.own[k];else T.own[k]=v;return true}s[k]=v;T.ops.push(['=',k,v]);return true},
+      set(s,k,v){if(typeof v==='function'){if(v===T.fns[k])delete T.own[k];else T.own[k]=v;return true}s[k]=v;T.ops.push(['=',k,v]);T.h=tapeMix(tapeMix(T.h,k),v);return true},
       deleteProperty(s,k){delete T.own[k];return true},getOwnPropertyDescriptor(s,k){return k in T.own?{value:T.own[k],writable:true,configurable:true,enumerable:true}:undefined}})}
-  begin(x,y){this.ops=[];this.marks=[];this.fade=1;this.m=[1,0,0,1,-x,-y];this.ox=x;this.oy=y;this.stack.length=0;this.box=null;this.path=null;this.own={};this.sh.reset?.()}
+  begin(x,y){this.ops=[];this.h=0;this.o=null;this.marks=[];this.fade=1;this.m=[1,0,0,1,-x,-y];this.ox=x;this.oy=y;this.stack.length=0;this.box=null;this.path=null;this.own={};this.sh.reset?.()}
   // (a point under the transform, into the box)
   pt(x,y,r=0){const [a,b,c,d,e,f]=this.m,X=a*x+c*y+e,Y=b*x+d*y+f,s=r*Math.hypot(a,b);this.grow(X-s,Y-s,X+s,Y+s)}
   // (and into its mark's own box, drawn under layUp: marks, each mark's box, for a sheet whose pictures cast shadows (a mark none))
@@ -39,8 +61,8 @@ class Tape{
   mul(a2,b2,c2,d2,e2,f2){const [a,b,c,d,e,f]=this.m;this.m=[a*a2+c*b2,b*a2+d*b2,a*c2+c*d2,b*c2+d*d2,a*e2+c*f2+e,b*e2+d*f2+f]}
   call(k,a){const s=this.sh;
     switch(k){
-      case 'save':this.stack.push(this.m.slice());this.ops.push(['save']);return s.save();
-      case 'restore':if(this.stack.length)this.m=this.stack.pop();this.ops.push(['restore']);return s.restore();
+      case 'save':this.stack.push(this.m.slice());this.ops.push(['save']);this.h=tapeMix(this.h,k);return s.save();
+      case 'restore':if(this.stack.length)this.m=this.stack.pop();this.ops.push(['restore']);this.h=tapeMix(this.h,k);return s.restore();
       case 'translate':return this.mul(1,0,0,1,a[0],a[1]);
       case 'scale':return this.mul(a[0],0,0,a[1],0,0);
       case 'rotate':{const c=Math.cos(a[0]),n=Math.sin(a[0]);return this.mul(c,n,-n,c,0,0)}
@@ -65,7 +87,8 @@ class Tape{
       case 'clearRect':case 'clip':case 'closePath':case 'setLineDash':case 'putImageData':break;
       // (what only asks: answered by the shadow context, nothing kept)
       default:return s[k](...a)}
-    const o=[k,a,this.m.slice()];if(LAY_UP)o.push(LAY_UP);this.ops.push(o);return k==='setLineDash'?s.setLineDash(...a):undefined}
+    const o=[k,a,this.m.slice()];if(LAY_UP)o.push(LAY_UP);this.ops.push(o);this.sum(k,a,o[2]);return k==='setLineDash'?s.setLineDash(...a):undefined}
+  sum(k,a,m){const o=this.o||(this.o=m);let h=tapeMix(tapeMix(this.h,k),a);for(let i=0;i<4;i++)h=tapeMix(h,m[i]);this.h=tapeMix(tapeMix(h,m[4]-o[4]),m[5]-o[5])}
   pathPt(x,y,r=0){const [a,b,c,d,e,f]=this.m,X=a*x+c*y+e,Y=b*x+d*y+f,s=r*Math.hypot(a,b)+1,P=this.path||(this.path=[X-s,Y-s,X+s,Y+s]);if(X-s<P[0])P[0]=X-s;if(Y-s<P[1])P[1]=Y-s;if(X+s>P[2])P[2]=X+s;if(Y+s>P[3])P[3]=Y+s}
   // (the point a call is made at, in its own px: a picture's or a box's middle, a letter's anchor, a path's point; none for a fill)
   static anchor(n,a){switch(n){
@@ -138,24 +161,35 @@ class Cards3D{
   }
 }
 
-// Pack pictures into rows. Only a change to their contents requires a texture upload.
+/* Pictures packed into rows on one sheet, each in a slot a little over its size (WORLD3D.sheets slot), so one that grows or shrinks
+   a px keeps its place. While the slots are the last frame's, only the pictures whose sig changed are drawn again, and only they
+   are sent to the graphics chip (send); when a slot moves (one more, one gone, one a slot bigger, their order) the whole sheet is
+   made again and sent, and every fresh ms while any of it changes: so a picture whose sig misses a change is not kept long */
 class Sheet3D extends Cards3D{
+  static bits=new Map();static spot=null;
   constructor(V,name,o={}){
     const c=mkcv(WORLD3D.sheet,256);
     super(V,V.tex(c),o);
     // Hidden party members use the same atlas and their own reusable depth pass.
     if(o.xray)this.xray=new Cards3D(V,this.tex,{...o,overlay:true,cast:false});
-    this.name=name;this.K=o.K||WORLD3D.fine;this.cv=c;this.g=c.getContext('2d');this.items=[];this.sig=''
+    this.name=name;this.K=o.K||WORLD3D.fine;this.cv=c;this.g=c.getContext('2d');this.items=[];this.slots=[];this.made=0
   }
   add(it){this.items.push(it)}
-  // (packed into rows; the sheet made again and uploaded only when its pictures are not the last frame's)
-  end(){const K=this.K,W=this.cv.width,its=this.items;let x=1,y=1,row=0;
-    for(const it of its){const [x0,y0,x1,y1]=it.box,w=Math.ceil((x1-x0)*K)+2,h=Math.ceil((y1-y0)*K)+2;if(x+w>W){x=1;y+=row+1;row=0}if(w>W)continue;it.sx=x;it.sy=y;it.sw=w;it.sh=h;x+=w+1;row=Math.max(row,h)}
-    const H=Math.min(4096,Math.max(64,1<<Math.ceil(Math.log2(y+row+2)))),sig=its.map(i=>i.sig).join('|');
-    if(sig!==this.sig||H!==this.cv.height){this.sig=sig;if(this.cv.height!==H){this.cv.height=H;this.tex.dispose()}const g=this.g;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.imageSmoothingEnabled=false;
-      for(const it of its){if(it.sy==null||it.sy+it.sh>H)continue;g.save();g.beginPath();g.rect(it.sx,it.sy,it.sw,it.sh);g.clip();
-        try{Tape.play(g,it.ops,it.sx+1-it.box[0]*K,it.sy+1-it.box[1]*K,K);if(this.sheet.cast&&it.marks?.length)this.unmark(g,it,K)}catch(e){}g.restore();g.imageSmoothingEnabled=false}
+  end(){const K=this.K,W=this.cv.width,its=this.items,Q=WORLD3D.sheets,q=Q.slot,was=this.slots,S=[],g=this.g,now=performance.now();let x=1,y=1,row=0;
+    for(const it of its){const [x0,y0,x1,y1]=it.box,w=Math.ceil((x1-x0)*K)+2,h=Math.ceil((y1-y0)*K)+2,a=Math.ceil(w/q)*q,b=Math.ceil(h/q)*q;if(x+a>W){x=1;y+=row+1;row=0}if(a>W){S.push(null);continue}
+      it.sx=x;it.sy=y;it.sw=w;it.sh=h;S.push({x,y,w:a,h:b,sig:it.sig});x+=a+1;row=Math.max(row,b)}
+    const H=Math.min(4096,Math.max(64,1<<Math.ceil(Math.log2(y+row+2)))),on=i=>S[i]&&S[i].y+S[i].h<=H,
+      kept=H===this.cv.height&&was.length===S.length&&S.every((s,i)=>{const o=was[i];return s?!!o&&o.x===s.x&&o.y===s.y&&o.w===s.w&&o.h===s.h:!o}),
+      dirty=kept?S.map((s,i)=>i).filter(i=>on(i)&&S[i].sig!==was[i].sig):null,
+      draw=it=>{g.save();g.beginPath();g.rect(it.sx,it.sy,it.sw,it.sh);g.clip();
+        try{Tape.play(g,it.ops,it.sx+1-it.box[0]*K,it.sy+1-it.box[1]*K,K);if(this.sheet.cast&&it.marks?.length)this.unmark(g,it,K)}catch(e){}g.restore();g.imageSmoothingEnabled=false};
+    this.slots=S;
+    if(!kept||dirty.length&&now-this.made>=Q.fresh){this.made=now;if(this.cv.height!==H){this.cv.height=H;this.tex.dispose()}g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.imageSmoothingEnabled=false;
+      for(let i=0;i<its.length;i++)if(on(i))draw(its[i]);
       this.tex.needsUpdate=true}
+    else if(dirty.length){let area=0;g.imageSmoothingEnabled=false;
+      for(const i of dirty){const s=S[i];g.setTransform(1,0,0,1,0,0);g.clearRect(s.x,s.y,s.w,s.h);draw(its[i]);area+=s.w*s.h}
+      if(!this.send(dirty.map(i=>S[i]),area,W,H))this.tex.needsUpdate=true}
     this.begin();this.xray?.begin();
     if(its.length>this.cap)this.room(its.length);
     // (those that cast a shadow first: a picture that reaches its foot (a man, a beast, a banner on its pole); one over it does
@@ -165,7 +199,7 @@ class Sheet3D extends Cards3D{
     const foot=WORLD3D.shade.men.foot,small=WORLD3D.shade.men.small*WORLD3D.fine/K;
     for(const cast of [true,false]){
       for(let i=0;i<its.length;i++){
-        const it=its[i];if(it.sy==null||it.sy+it.sh>H||(-it.box[3]<=foot&&Math.max(it.box[2]-it.box[0],it.box[3]-it.box[1])>=small)!==cast)continue;
+        const it=its[i];if(!on(i)||(-it.box[3]<=foot&&Math.max(it.box[2]-it.box[0],it.box[3]-it.box[1])>=small)!==cast)continue;
         this.quad(this,it,i,W,H);
         if(it.own&&this.xray)this.quad(this.xray,it,this.xray.q,W,H)
       }
@@ -173,6 +207,13 @@ class Sheet3D extends Cards3D{
     }
     its.length=0;super.end();this.xray?.end()
   }
+  // (the slots drawn again sent each on its own: copied to a sheet of its size, then into the texture (flipped: its rows from the
+  //  foot), as the flat sheet's part is (Flat3D part). false: they are more than WORLD3D.sheets most, or over its part of the
+  //  sheet, or the view has no renderer: the sheet is sent whole)
+  send(L,area,W,H){const r=this.V.r,Q=WORLD3D.sheets,B=Sheet3D.bits;if(!r||!r.copyTextureToTexture||L.length>Q.most||area>Q.part*W*H)return false;const P=Sheet3D.spot||(Sheet3D.spot=new THREE.Vector2());
+    for(const s of L){const k=s.w+'x'+s.h;let b=B.get(k);if(!b){if(B.size>=Q.sizes)B.clear();const cv=mkcv(s.w,s.h);B.set(k,b={cv,g:cv.getContext('2d'),tex:new THREE.Texture(cv)})}
+      b.g.clearRect(0,0,s.w,s.h);b.g.drawImage(this.cv,s.x,s.y,s.w,s.h,0,0,s.w,s.h);r.copyTextureToTexture(P.set(s.x,H-s.y-s.h),b.tex,this.tex)}
+    return true}
   // (an item's marks (a badge, a bar, a ring: Tape marks) made a little less than solid on the sheet: still drawn whole by the
   //  cards, but laying no shadow (View3D castMat reads only what is solid))
   unmark(g,it,K){const fx=it.sx+1-it.box[0]*K,fy=it.sy+1-it.box[1]*K;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.shadowColor='transparent';g.globalCompositeOperation='destination-out';g.fillStyle='rgba(0,0,0,'+(1-WORLD3D.shade.men.mark)+')';

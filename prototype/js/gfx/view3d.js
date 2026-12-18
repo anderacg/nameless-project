@@ -35,6 +35,10 @@ const WORLD3D={
   // what stands with a model of its own off the lots (Stood3D): its pictures' models made a frame, its frames kept undrawn
   stood:{make:1,keep:600},
   fine:2,sheet:2048,reach:360,lots:2,
+  // the figures' sheets (Sheet3D): a picture's slot its size up to the next slot px, so one that grows or shrinks a px keeps its
+  // place; the pictures drawn again sent on their own while they are most at most and under part of the sheet, else the sheet
+  // whole; the sheet made again whole every fresh ms while any of it changes; slot sizes kept for sending at most
+  sheets:{slot:8,part:.35,most:16,fresh:1000,sizes:64},
   // Roof rise and eave projection as fractions of span. Turret width is relative to the keep.
   fort:{hip:.44,spire:.64,eave:.065,turret:.42,maxWidth:1.55,lantern:1.55,merlonPitch:1.5},
   // the ground's heights: a vertex each step px of the land, as high as its lift (relief)
@@ -60,13 +64,14 @@ const WORLD3D={
   xray:{tint:[.98,.86,.52],a:.7,near:10,dim:.4},
   // the flat sheet: its kept part (the realms' tint, tracks, fields) made again when the view has moved this far (px) or this long
   // ago (ms); the ground's life over it (grass, glints, ripples) drawn again as often as the pace says (pace life: 20 a second; every
-  //  frame cost 37 ms of a 60 ms frame, 2026-12-13). The veil (fog and night): game px a px of its sheets
+  //  frame cost 37 ms of a 60 ms frame, 2026-12-13). The veil (fog and night): game px a px of its sheets; made again as often as
+  //  the ground's life, and at once when the view has moved move px from it
   flat:{move:24,ms:300,live:{pad:8,most:.6}},
   waterline:{wash:2.5,period:3.6,spread:3.5,eddy:2.7,foam:.54,ripple:.38},
   // (a fight on the map's ground marks, the rings under the selected and the order paths (terrain3d.js Marks3D; the owner,
   //  2026-12-16: "Make unit highlight below characters"): res texels a map px (2: a px of its men), up px over the fight's box,
   //  as far as its ground may lift what is drawn
-  marks:{on:true,res:2,up:72},veil:{res:.5},townVeil:.5,
+  marks:{on:true,res:2,up:72},veil:{res:.5,move:16},townVeil:.5,
   // a walked town's steps (Steps3D): a stair up its wall a solid, its foot skirt px under its base (the ground under it is not
   // level); a flight where a street climbs min px or more from one tile's middle to the next's: run px long a px of its rise, a
   // riser about rise px, most treads at most, each lip px over the ground under it at least, its sides skirt px under its foot;
@@ -601,7 +606,7 @@ class View3D{
 }
 
 /* The view's pace: the time between frames, smoothed (a gap over a quarter second, a pause, not counted); kept over budget for a
-   while, a step down WORLD3D.pace's ladder (lv), never back up. get(k): that setting at the step it is on */
+   while, a step down WORLD3D.pace's ladder (lv); kept even for a while, a step back up (rise). get(k): that setting at the step it is on */
 class Pace3D{
   constructor(){this.ms=0;this.t=0;this.over=0;this.lv=0;this.t0=0;this.last=null;this.calm=0;this.wait=WORLD3D.pace.rise.calm;this.up=0;this.was=0}
   // (the ms a frame it may take: the budget; a step up on trial, no more than worse of what it took before)

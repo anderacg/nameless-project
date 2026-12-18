@@ -315,9 +315,13 @@ class Waterline3D{
    (drawEnv 0), the ripples and the flyers' shadows (ambientFlat), at the scene's fine px */
 class Flat3D{
   // (its picture laid on each chunk's land as it stands, by the land's own material: V.flatMap over V.flatR, View3D relief)
-  constructor(V){this.V=V;this.kept=mkcv(64,64);this.cv=mkcv(64,64);this.tex=V.flatMap.value=V.tex(this.cv);this.at=null;this.c=null;this.t=0;this.lt=0;this.water=new Waterline3D();this.grass=new Grass3D(V);this.stand=new Stand3D(V)}
+  // (paint: the ground's life counted as it is drawn (PaintCount); lit: the texture holds some of it)
+  constructor(V){this.V=V;this.kept=mkcv(64,64);this.cv=mkcv(64,64);this.tex=V.flatMap.value=V.tex(this.cv);this.at=null;this.c=null;this.t=0;this.lt=0;this.water=new Waterline3D();this.grass=new Grass3D(V);this.stand=new Stand3D(V);this.paint=new PaintCount();this.lit=false}
   // (B: the box the camera sees (View3D seen); the kept part made again too when the view leaves the box it was made for)
-  sync(F,B){const cam=F.cam,FL=WORLD3D.flat,now=performance.now(),r=typeof sceneRes==='function'?sceneRes():1,K=this.kept,was=ctx,vw=VW,vh=VH,k=this.kb;
+  /* (between its makings sent to the graphics chip only when the ground's life painted on it, now or the last time it was sent: the
+     owner's phone, 2026-12-18, standing in a meadow, where the grass stands as cards and nothing is painted on the sheet: 448 by
+     540 px of it were copied and sent ten times a second all the same) */
+  sync(F,B){const cam=F.cam,FL=WORLD3D.flat,now=performance.now(),r=typeof sceneRes==='function'?sceneRes():1,K=this.kept,was=ctx,vw=VW,vh=VH,k=this.kb,Z=this.paint;
     const made=!k||Math.hypot(cam.x-this.at.x,cam.y-this.at.y)>=FL.move||now-this.t>=FL.ms||B.x<k.x||B.y<k.y||B.x+B.w>k.x+k.w||B.y+B.h>k.y+k.h;
     if(!made&&now-this.lt<World3D.pace.get('life'))return;this.lt=now;const w=made?B.w:k.w,h=made?B.h:k.h;
     if(made){this.at={x:cam.x,y:cam.y};this.t=now;this.kb=B;this.c={x:B.x,y:B.y};
@@ -328,13 +332,13 @@ class Flat3D{
     const g=this.cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.imageSmoothingEnabled=false;g.drawImage(K,0,0,W,H);g.setTransform(r,0,0,r,0,0);
     // (the sites' yards, queued as their entries drew: World3D yard; a change in them uploaded whole)
     {const Y=World3D.yards||[],sig=Y.map(q=>Math.round(q.x)+','+Math.round(q.y)).join(';');for(const q of Y)g.drawImage(q.cv,q.x-c.x,q.y-c.y,q.w,q.h);if(sig!==this.ysig){this.ysig=sig;whole=true}}
-    ctx=g;VW=w;VH=h;const life=MapCam.shows('life'),S=yourSight(F.V);TGRASS.stand=this.grass;
+    ctx=Z.on(g);VW=w;VH=h;const life=MapCam.shows('life'),S=yourSight(F.V);TGRASS.stand=this.grass;
     // (the flyers' shadows only in your sight, as the 2D map shows them: out of it the fog lays the land as you remember it)
     try{if(typeof viewSeen==='function')viewSeen(c);if(life&&!F.fight)drawSafe(drawEnv,c,F.V,0);drawSafe(terrainEnts,[],c);
-      this.water.draw(g,c,r,now,life,World3D.bridges.made,World3D.harbor.decks);
+      this.water.draw(ctx,c,r,now,life,World3D.bridges.made,World3D.harbor.decks);// (on the counted context: its foam is the ground's life too)
       if(life){g.save();g.beginPath();for(const e of S.eyes){g.moveTo(e.x-c.x+e.r,e.y-c.y);g.arc(e.x-c.x,e.y-c.y,e.r,0,2*Math.PI)}g.clip();drawSafe(ambientFlat,c);g.restore()}}
     finally{ctx=was;VW=vw;VH=vh;TGRASS.stand=null}
-    this.grass.end(r>1);if(whole||!this.part(S,c,r,W,H))this.tex.needsUpdate=true}
+    this.grass.end(r>1);const lit=Z.n>0;if(whole||(lit||this.lit)&&!this.part(S,c,r,W,H))this.tex.needsUpdate=true;this.lit=lit}
   // (between its makings only the part of the sheet round your sight uploaded (WORLD3D.flat live): the ground's life moves only there
   //  (fog.js VIEW_SEEN: land out of your sight drawn still, the flyers' shadows not at all), so the rest is as last uploaded. false:
   //  it is most of the sheet (uploaded whole). Copied to a sheet of its own size, then into the texture (flipped: its rows from the foot)
@@ -374,7 +378,11 @@ class Veil3D{
   constructor(V){this.V=V;this.a=mkcv(64,64);this.g=mkcv(64,64);this.ta=V.raw(this.a);this.tg=V.raw(this.g);V.veilU.veilA.value=this.ta;V.veilU.veilG.value=this.tg}
   // (B: the box the camera sees, its feet's and its pictures' (View3D seen))
   // (real: the night's dark is the scene's own light (WORLD3D.light.real), so the veil lays the fog and the glows only)
-  sync(F,B,real=false){const r=WORLD3D.veil.res,w=B.w,h=B.h,W=Math.ceil(w*r),H=Math.ceil(h*r),c={x:B.x,y:B.y},was=ctx,vw=VW,vh=VH,LQ=LIGHTQ,a=typeof darkness==='function'?darkness():0;
+  // (kept while it was made under the pace's life ms ago, for the view as it is now but for veil.move px a side: the fog's own picture is
+  //  kept as long (fog.js WFOG mistEvery), and a fire's glow flickers no faster; it lies on the ground, so the camera may move
+  //  under it. Was drawn twice and sent twice every frame)
+  sync(F,B,real=false){const Q=WORLD3D.veil,r=Q.res,w=B.w,h=B.h,W=Math.ceil(w*r),H=Math.ceil(h*r),c={x:B.x,y:B.y},was=ctx,vw=VW,vh=VH,LQ=LIGHTQ,a=typeof darkness==='function'?darkness():0,now=performance.now(),k=this.kb;
+    if(k&&k.real===real&&now-k.t<World3D.pace.get('life')&&Math.max(Math.abs(k.x-B.x),Math.abs(k.y-B.y),Math.abs(k.x+k.w-B.x-w),Math.abs(k.y+k.h-B.y-h))<Q.move)return a;this.kb={x:B.x,y:B.y,w,h,real,t:now};
     for(const [cv,t] of [[this.a,this.ta],[this.g,this.tg]])if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;t.dispose()}
     // (the lights queued as the entries drew, at the view's corner: moved to the sheet's)
     LIGHTQ=LQ.map(L=>Object.assign({},L,{x:L.x+F.cam.x-c.x,y:L.y+F.cam.y-c.y}));
