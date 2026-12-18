@@ -59,21 +59,48 @@ class Site3D extends Portal3D{
       this.face([cap[i],cap[j],[x+lean*w,y,z+h]],w>9&&hs(i,4,key)<.56?cover:mat)
     }
   }
-  cave(b){
-    const {x,w,h,front:y,mat}=b;
-    const profile=[[-.48,0],[-.42,.48],[-.22,.82],[.12,.93],[.39,.69],[.48,.31],[.43,0]];
-    const row=(s,t)=>profile.map(([u,v])=>[x+u*w*s,y+t,h*v*s]);
-    const lip=row(1,2),back=row(.78,-3),edge=row(1.45,-1);
-    this.face(back,'dark');
-    for(let i=1;i<lip.length;i++){
-      this.face([back[i-1],back[i],lip[i],lip[i-1]],'darkrock');
-      this.face([lip[i-1],lip[i],edge[i],edge[i-1]],mat)
+  // The roof breaks towards one shoulder. The passage narrows and turns behind it.
+  cave({x,w,h,front:y,mat}){
+    const rand=i=>hs(this.seed,i,379),side=rand(0)<.5?-1:1;
+    const lean=.08+rand(1)*.12,split=.07+rand(2)*.15;
+    const rim=[[-.53,0],[-.44,.19],[-.48,.34],[-.39,.59],[-.24,.78],
+      [-.15,.97],[.03,1.03],[.14,1-split],[.26,.86],[.44,.52],[.41,.33],[.52,.15],[.47,0]];
+    const lip=[],back=[],outer=[],ridge=[];
+    for(const [i,[a,b]] of rim.entries()){
+      const u=side*(a+lean*b+(rand(i+10)-.5)*.075),v=b*(.95+.1*rand(i+30));
+      const d=rand(i+50)*1.9;
+      lip.push([x+u*w,y+1.3+d-1.7*v,h*v]);
+      back.push([x+(u*.72-side*.08)*w,y-3,h*v*.73]);
+      outer.push([x+(u*1.36+side*(rand(i+70)-.5)*.15)*w,y+.6+d*.44,h*v*(1.13+.24*rand(i+90))]);
+      ridge.push([x+u*w*1.52,y-5-rand(i+110)*3,h*v*(1.18+.29*rand(i+130))])
     }
-    this.face([lip[0],back[0],back.at(-1),lip.at(-1)],'soil');
-    this.rock(x-w*.1,y-4,h*.89,w*1.18,11,h*.55,mat);
+    const strip=(a,b,i,m)=>{
+      this.face([a[i-1],a[i],b[i-1]],m);
+      this.face([b[i-1],a[i],b[i]],m)
+    };
+    const end=[x-side*w*.04,y-3,h*.32],spine=[x,y-11,h*.46];
+    for(let i=1;i<rim.length;i++){
+      this.face([back[i-1],back[i],end],'dark');
+      strip(back,lip,i,'dark');
+      strip(lip,outer,i,i===3||i===8?'darkrock':mat);
+      const top=this.snow&&i>=5&&i<=8?'snow':mat;
+      strip(outer,ridge,i,top);
+      this.face([ridge[i-1],ridge[i],spine],top)
+    }
+    this.face([ridge.at(-1),ridge[0],spine],mat);
+    this.face([back.at(-1),back[0],end],'dark');
+    // Carry the shadow onto the ground in a ragged fan, clear of the centre of the path.
+    const path=[[-.34,2.7],[-.25,2.3],[-.08,3.3],[.11,2.6],[.27,3.1],[.39,2]];
+    const floor=path.map(([u,d],i)=>[x+side*w*u,y+d+rand(i+150),.16]);
+    floor.unshift(lip[0]);floor.push(lip.at(-1));
+    const foot=[x,y-3,0];
+    this.face([back[0],lip[0],foot],'dark');
+    this.face([back.at(-1),foot,lip.at(-1)],'dark');
+    for(let i=1;i<floor.length;i++)this.face([foot,floor[i-1],floor[i]],'dark');
     for(const s of [-1,1]){
-      const u=x+s*w*.59;
-      this.rock(u,y-.3,0,w*.48,7,h*(s<0?1.13:.9),mat)
+      const tall=s===side;
+      this.rock(x+w*s*.64,y-.7,0,w*.43,8,h*(tall?1.09:.63),mat);
+      this.rock(x+w*s*.45,y+2.6,0,w*.24,4,h*(.13+.16*rand(160+s)),mat)
     }
   }
   excavation(type){
