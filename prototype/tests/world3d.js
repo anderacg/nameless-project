@@ -453,6 +453,16 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    const key=k.key;k.d[0]=77;k.sync(F,{x:bx,y:by,w:Math.abs(far.x-P.x)+80,h:Math.abs(far.y-P.y)+80});ok(key&&k.d[0]===77,'made again only when something changed');
    t.CHEAT.noFog=true;k.sync(F,{x:bx,y:by,w:Math.abs(far.x-P.x)+80,h:Math.abs(far.y-P.y)+80});ok(k.d.every(v=>v===0),'no fog: all of it known')}
   finally{t.CHEAT.noFog=false;if(th)window.THREE=th;else delete window.THREE}}
+ // what is not sent to the graphics chip again (the owner's phone, 2026-12-18): the ground's life counted as it paints, the veil kept
+ {const c=document.createElement('canvas');c.width=c.height=8;const g=c.getContext('2d'),Z=new t.PaintCount(),x=Z.on(g);x.save();x.translate(1,1);x.beginPath();x.rect(0,0,2,2);x.getTransform();x.restore();x.fillStyle='#f00';
+  const n0=Z.n,fs=g.fillStyle;x.fillRect(0,0,2,2);x.drawImage(c,4,4);const n1=Z.n;Z.on(g);
+  ok(n0===0&&fs==='#ff0000'&&n1===2&&Z.n===0&&g.getImageData(0,0,1,1).data[0]===255&&x.canvas===c,'a counted context draws as its own does: what only sets, asks or lays a path not counted ('+n0+'), a fill and a picture counted ('+n1+')')}
+ {const mk=()=>({version:0,set needsUpdate(v){if(v)this.version++},dispose(){}}),V={raw:mk,veilU:{veilA:{},veilG:{},veilR:{value:{set(...a){this.v=a}}}}},v=new t.Veil3D(V),Q=t.WORLD3D.veil,pc=t.World3D.pace,
+    F={V:t.vis(),cam:{x:P.x-100,y:P.y-100}},B=(dx=0)=>({x:P.x-120+dx,y:P.y-120,w:240,h:240});let life=1e9;
+  try{pc.get=()=>life;v.sync(F,B());const n1=v.ta.version;v.sync(F,B(Q.move-1));const n2=v.ta.version;v.sync(F,B(Q.move+1));const n3=v.ta.version;v.sync(F,B(Q.move+1),true);const n4=v.ta.version;life=0;v.sync(F,B(Q.move+1),true);
+   ok(n1===1&&n2===1&&n3===2&&n4===3&&v.ta.version===4&&v.tg.version===4&&V.veilU.veilR.value.v[0]===B(Q.move+1).x,
+     'the veil kept while the ground\'s life is: not made again for a view '+(Q.move-1)+' px on ('+n2+'), made again '+(Q.move+1)+' px on, for the night\'s real light, and when the pace says')}
+  finally{delete pc.get}}
  // the flat sheet between its makings: only the part round your sight uploaded (flipped: its rows from the foot), whole when that is most of it
  {const th=window.THREE,got=[];window.THREE={Texture:function(c){this.image=c},Vector2:function(){this.set=function(x,y){this.x=x;this.y=y;return this}}};
   const f={cv:document.createElement('canvas'),tex:{},V:{r:{copyTextureToTexture:(p,s,d)=>got.push([p.x,p.y,s.image.width,s.image.height])}}};f.cv.width=800;f.cv.height=600;
@@ -1096,6 +1106,27 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     ok(own&&!xray.visible&&sheet.xray.mesh===xray,'only party members enter the hidden pass and the mesh is reused');
     xray.geometry.dispose();xray.material.dispose();
     grown.dispose();m.material.dispose();sheet.tex.dispose()}
+   // (the owner's phone, 2026-12-18: the whole figures' sheet drawn and sent again each frame for the one figure that changed)
+   {const tp=new t.Tape(),g=tp.ctx,pic=(x,y,c,w=4)=>{tp.begin(x,y);g.save();g.translate(x,y);g.fillStyle=c;g.fillRect(-2,-10,w,10);g.restore();return{h:tp.h,ops:tp.ops,box:tp.box}},
+      a=pic(10,20,'#f00'),b=pic(300,7,'#f00'),c=pic(10,20,'#0f0'),d=pic(10,20,'#f00',5);
+    ok(a.h===b.h&&a.h!==c.h&&a.h!==d.h&&c.h!==d.h,'a tape\'s sum: the same picture at another place the same sum, another colour or size another');
+    {const e=pic(10.25,20.75,'#f00');tp.begin(0,0);g.fillStyle='#f00';g.translate(.25,0);g.fillRect(0,0,2,2);g.translate(3,0);g.fillRect(0,0,2,2);const h1=tp.h;tp.begin(0,0);g.fillStyle='#f00';g.translate(.25,0);g.fillRect(0,0,2,2);g.translate(3.5,0);g.fillRect(0,0,2,2);
+     ok(e.h===a.h&&h1!==tp.h,'moved whole by part of a px the same sum (the sheet lays it from its own corner); one part of it moved against another, another')}
+    const Q=t.WORLD3D.sheets,sent=[],view={scene:new T3.Scene(),tex:()=>new T3.Texture(),standMat:()=>new T3.MeshBasicMaterial(),r:{copyTextureToTexture:(p,src)=>sent.push([p.x,p.y,src.image.width,src.image.height])}},
+      sheet=new t.Sheet3D(view,'part'),K=sheet.K,ver=()=>sheet.tex.version,put=(...L)=>{for(const [x,q] of L)sheet.add({x,y:15,box:q.box,ops:q.ops,sig:q.h+','+q.ops.length});sheet.end()},
+      red=x=>sheet.g.getImageData(x+1+K,2+K,1,1).data,f0=Q.fresh;
+    try{Q.fresh=1e9;put([1,a],[2,a],[3,c]);const v0=ver(),s0=sheet.slots.map(s=>s.x),W=sheet.cv.width,H=sheet.cv.height;
+      ok(v0>0&&!sent.length&&sheet.slots.length===3&&sheet.slots[0].w%Q.slot===0&&red(s0[0])[0]===255&&red(s0[2])[1]===255,'a sheet first made: drawn and sent whole, each picture in a slot of '+Q.slot+' px steps ('+sheet.slots[0].w+' by '+sheet.slots[0].h+')');
+      put([5,a],[9,a],[3,c]);ok(ver()===v0&&!sent.length,'the same pictures elsewhere on the map: nothing drawn again, nothing sent');
+      put([5,a],[9,c],[3,c]);const s=sheet.slots[1];
+      ok(ver()===v0&&sent.length===1&&sent[0][0]===s.x&&sent[0][1]===H-s.y-s.h&&sent[0][2]===s.w&&sent[0][3]===s.h&&red(s0[1])[1]===255&&red(s0[1])[0]===0&&red(s0[0])[0]===255,
+        'one picture changed: it alone drawn again and sent, its slot\'s '+sent[0][2]+' by '+sent[0][3]+' px of the sheet\'s '+W+' by '+H);
+      sent.length=0;put([5,a],[9,d],[3,c]);ok(ver()===v0&&sent.length===1&&sheet.slots.map(q=>q.x).join()===s0.join(),'a picture a px wider keeps its slot: sent on its own again');
+      sent.length=0;put([5,a],[9,d],[3,c],[4,a]);const v1=ver();ok(v1>v0&&!sent.length&&sheet.slots.length===4,'one more picture: the slots laid again, the sheet sent whole');
+      const p0=Q.part;try{Q.part=0;put([5,c],[9,d],[3,c],[4,a]);ok(ver()>v1&&!sent.length,'what changed over its share of the sheet: sent whole')}finally{Q.part=p0}
+      const v2=ver();Q.fresh=0;put([5,a],[9,d],[3,c],[4,a]);ok(ver()>v2&&!sent.length,'while it changes, made again whole every '+f0+' ms');
+      const v3=ver();put([5,a],[9,d],[3,c],[4,a]);ok(ver()===v3&&!sent.length,'and not while nothing does')}
+    finally{Q.fresh=f0;sheet.mesh.geometry.dispose();sheet.mesh.material.dispose();sheet.tex.dispose()}}
    {const D=t.WallDamage3D,on=t.WORLD3D.on,n=9,ring=new Uint8Array(n*n),row=t.Defences.styled('vale','wall','stone');
     const view={tex:im=>new T3.CanvasTexture(im),veiled:m=>m},walls=new t.Walls3D(view);
     const lay={S:n,ring,towers:[],gates:[],under:w=>[w],inside:(x,y)=>y<0,def:{at:()=>null,wallRow:()=>row}};
