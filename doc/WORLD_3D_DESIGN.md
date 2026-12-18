@@ -70,10 +70,9 @@ The camera is orthographic, pitched 45° at its own pitch. Facing north at its o
 - **The bed.** A vertex of the land over drawn water (`rec.wet`: a river, a lake, the sea, a moat) is lowered by its distance from the drawn bank (`rec.shd`): nothing for the first px (the foam stays on the bank's edge), all of it from 5 px out (`bed.ramp`). The picture is still read where the 2D map painted it (the vertex's `sink` attribute, `View3D.relief`), so the water keeps its place on the ground and the far bank shows its face. That slope is drawn darker at its middle (`bed.dark`).
 - **By distance, not wet or dry.** The land's vertices are 4 px apart. A bank cut at them was a saw's edge; each square of the land is also cut along its corners nearer in height now (`relief`), which straightens banks and cliffs that run aslant.
 - **Who stands in water** stands down with it (`up3`, `stand3`): a wading man, a boat, a reed.
-- **Bridges** (`Bridges3D`). The 3D map drew no bridge at all: the 2D map draws each as one picture with no place of its own, and the 3D list dropped it. Each is now a mesh: its deck at its height (`bridgeH`: its level, its stairs and its cart way), its rails up from its long edges, its sides down to the land or the water's bed. Every point reads the bridge's picture (`bridgePic`) where the 2D map draws a point that high, so its deck and the face under its south edge are the picture's own; its other sides take the picture's stone or timber. It casts a shadow on the water. Who walks a bridge stands on its deck (`stand3`, as `drawMover` shifts him in 2D).
-- **A bridge's other sides** (2026-12-15; the owner, of what was left: "Do those remaining not done"). The picture has px only for the deck and the face under its south edge, so a bridge running north and south had plain sides and no piers. `bridgePic` now also paints the side seen square on (`side`: a column a fine px along the bridge, a row a fine px of height): the rail, the beam under the edge, the abutments' stone, and the piers and arches (a timber one's piles and braces) with open space between them, by the same rules as the south face. `Bridges3D.build` lays it on every long side that does not face south (`WORLD3D.bridge.south`), as a mesh of its own on the bridge's.
+- **Bridges.** Each crossing has a textured road and one solid support mesh. Stone bridges have vaulted arches, pointed piers, masonry abutments and capped parapets. Timber bridges use stringers on braced piles and open rails. Both meshes cast and receive shadows.
+- **Crossing on foot.** The fitted road profile sets the height of the deck and the people on it. A diagonal crossing moves them along both map axes independently of height. The 2D map keeps its original stairs and painted sides.
 - **Marks over one who stands off his 2D place.** A man's health squares were anchored at his unlifted ground point in 3D, so they missed his head on raised ground, on a deck and in water. While the 3D view draws an entry, `STOOD3` (`terrain3d.js`) holds how he stands off it: east, up the screen and up his foot. `IndividualHealth.anchor` adds it. A flag's mark over a wading band goes down with the bed (`MarchKit.sunk`). On the 2D map `STOOD3` is all 0.
-- **A north-south bridge's cutwaters** (2026-12-15, the owner: "enhance still rough things"). Its piers were flat in its sides. Each pier the 2D picture points beside its deck (`bridgePic`'s `cut`) is a wedge out of each side now, from its cap under the beams down to the water's bed, in the side's own stone (`Bridges3D.build`). The light line across its north end is the deck's lit north edge, as the 2D picture paints it: left as it is.
 - **Not done:** the walked town's moat and the fight scenes' water are as before. A band's name under a man on a bridge is not moved with him (nor is it on the 2D map).
 
 **The arena and the caves as they stand** (2026-12-15; the owner: "caves map or arena should be in 3d", then "Go"). Both were one flat picture on the ground: the stands, the crowd and the wall painted lying down, a cave's rock a low step.
@@ -119,12 +118,14 @@ The game's 2D pictures (people, sites, walls, flags) are drawn for a camera faci
 
 ### Renderer files
 
-`gfx/world3d.js` handles startup, input and the frame. The game and wiki load the same five supporting scripts first.
+`gfx/world3d.js` handles startup, input and the frame. The game and wiki load the same supporting scripts first.
 
 | File | Responsibility |
 |---|---|
 | `view3d.js` | Camera, projection, lighting, shaders and quality settings |
 | `sprites3d.js` | Canvas recording and reusable sprite buffers |
+| `bridges3d.js` | Fitted decks, solid bridge supports and ship clearance |
+| `harbor3d.js` | Piers, boat models and their passage under bridges |
 | `terrain3d.js` | Heightmap, chunk visibility, surface details and fog |
 | `buildings3d.js` | Building meshes, lots and town walls |
 | `worksite3d.js` | Construction stages, scaffold positions and burnt buildings |
@@ -361,7 +362,11 @@ Implemented on the 3D world map. `Lots3D` passes visible port lots to `Harbor3D`
 
 `WorldFrame.everyone` passes the 3D renderer to `drawShips` for ships in sight. The next route tiles set the bow's direction. Fishing floats replace the wake at a fishing ground. The 3D models share geometry by type, wood, rig and faction colour. Bobbing and wake motion stop under reduced motion.
 
-Bridge clearance is visual. The sail furls and the rig lowers as the ship approaches a low span. Very low decks also compress the hull's displayed height. Ship routes, trade, fishing, dock placement and saves are unchanged. Ferry crossings and the separate walked-town backdrop retain their existing art.
+BridgeSpan3D caches a 3D profile for each fitted bridge picture. Water tiles that ships can use get one open span. The deck rises only where needed, using the cart grade and extending the approaches if the original length cannot fit the opening. Other bridges keep their bank heights and can have intermediate piers.
+
+Harbor3D guides the drawn hull toward the opening and turns it across the span. The sail furls and the rig lowers to fit under the arch or beams. The hull, crew and net keep their size. The wake follows the adjusted heading. Ship routes, trade, fishing, dock placement and saves are unchanged. Ferry crossings and the separate walked-town backdrop retain their existing art.
+
+A generated-world sample covered nine bridges. Rays at crew height cleared all six navigable spans. Those spans used 1,042 triangles each across two meshes. Phone frame times and approaches beside a bend in the road still need a check in play.
 
 ### Siege damage and repair
 

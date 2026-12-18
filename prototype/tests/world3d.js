@@ -680,10 +680,6 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     const s={seed:4,x:168,y:168,dir:1,path:[11*t.MW+10,12*t.MW+11],i:0,state:'out'};
     const start=H.heading(s),last=H.heading({...s,i:2});
     ok(Math.abs(start+Math.PI/2)<1e-6&&Math.abs(last+Math.PI/4)<1e-6,'a boat heads down its route and keeps the last diagonal heading while fishing');
-    const bridge={ex:120,ey:168,fx:216,fy:168,mx:168,my:168,ux:1,uy:0,hw:6,
-      pr:{lo:-48,hi:48,r:1,sA:6,sB:90,DL:4,cw:5}};
-    const gap=z=>H.clearance(168,z,start,true,-3,[bridge]);
-    ok(gap(168)<7&&gap(185)<7&&gap(240)===Infinity,'bridge clearance covers the bow before the mast reaches the deck and clears on open water');
     const count=name=>[...port.groups].filter(([k])=>k.startsWith(name+':')).reduce((n,[,g])=>n+g.n,0);
     port.begin([],0);port.boat(s,start,false);port.boat({...s,big:true,col:'#357aba'},0,false);port.end();
     const boat=port.groups.get('hull:1:0:0').mesh;
@@ -1334,22 +1330,57 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
       try{const on=t.stand3(100,40).slice();window.bridgeShift=()=>[0,0,false];const by=t.stand3(100,40).slice();
         ok(st[0]===0&&st[1]===-KB.deep&&on[0]===1&&on[1]===6&&by[1]===-KB.deep,'one wading stands '+KB.deep+' px down; one on a bridge on its deck, 6 px up, not down with the water under it; one beside it down again')}
       finally{window.bridgeShift=wb}
-      // a bridge laid in 3D: its deck at its height, each point reading its picture where the 2D map draws it
-      const bq={cv:t.mkcv(120,80),x:70,y:20},bb={mx:100,my:40,ux:1,uy:0,hw:6,L:40,pic:bq,pr:{lo:-40,hi:40,sA:0,sB:80,DL:8,r:2,lA:0,lB:0,cw:6}},made=[],BV={scene:{add:m=>made.push(m),remove(){}},tex:c=>new T3.Texture(c),veiled:m=>m},B3=new t.Bridges3D(BV),la=window.liftAt;window.liftAt=()=>0;let bm;try{bm=B3.build(bb,bq)}finally{window.liftAt=la}const BP=bm.geometry.attributes.position.array,BU=bm.geometry.attributes.uv.array;
-      let mid=-1;for(let i=0;i<BP.length/3;i++)if(Math.abs(BP[i*3]-100)<1e-9&&Math.abs(BP[i*3+2]-34)<1e-9&&Math.abs(BP[i*3+1]-(4-K.bridge.under))<1e-9){mid=i;break}
-      ok(mid>=0&&Math.abs(BU[mid*2]-(100-70)/60)<1e-6&&Math.abs(1-BU[mid*2+1]-(34.25-4-20)/40)<1e-6&&bm.castShadow,'a bridge\'s deck at its height (4 px, '+K.bridge.under+' under), its point reading the picture 4 px up the map from its ground');
-      let lo=1e9,hi=-1e9;for(let i=1;i<BP.length;i+=3){lo=Math.min(lo,BP[i]);hi=Math.max(hi,BP[i])}
-      ok(Math.abs(hi-(4+K.bridge.rail-K.bridge.under))<1e-9&&Math.abs(lo-(-KB.deep-K.bridge.under))<1e-9,'its rails '+K.bridge.rail+' px over its deck, its sides down to its water\'s bed ('+lo.toFixed(2)+')');
-      // its sides the picture has no px of, seen square on (bridgePic's side): the north one of a bridge running east, both of one running north
-      {const sq={cv:bq.cv,x:70,y:20,side:{cv:t.mkcv(81,30),top:20}},la2=window.liftAt;window.liftAt=()=>0;let be,bn;try{be=B3.build(bb,sq);bn=B3.build({...bb,ux:0,uy:1},sq)}finally{window.liftAt=la2}
-       const ke=be.children[0],kn=bn.children[0],KP=ke.geometry.attributes.position.array,KU=ke.geometry.attributes.uv.array,n=ke.geometry.attributes.position.count;let z34=true;for(let i=2;i<KP.length;i+=3)if(Math.abs(KP[i]-34)>1e-9)z34=false;
-       ok(be.children.length===1&&bn.children.length===1&&n===82&&kn.geometry.attributes.position.count===2*n&&bm.geometry.attributes.position.count-be.geometry.attributes.position.count===4*41&&bn.geometry.attributes.position.count<be.geometry.attributes.position.count,
-         'a bridge running east: its south side the picture\'s own, its north side its side\'s picture ('+n+' points); one running north: both its sides');
-       ok(z34&&Math.abs(KP[1]-(10-K.bridge.under))<1e-9&&Math.abs(KU[0]-.5/81)<1e-6&&KU[1]===1&&Math.abs(KP[4]-(-KB.deep-K.bridge.under))<1e-9&&Math.abs(KU[3]-(1-(20+2*KB.deep)/30))<1e-6,
-         'that side along its north edge, from its picture\'s top (10 px up) down to its water\'s bed, a px of height a row of it ('+KU[3].toFixed(3)+')');
-       const dropped=[];B3.made.set(bb,{q:sq,mesh:be});const dm=window.dropMesh;window.dropMesh=m=>{dropped.push(m);dm(m)};try{B3.drop(bb)}finally{window.dropMesh=dm}
-       ok(dropped.length===2&&dropped.includes(ke)&&!B3.made.has(bb),'dropped with its side');for(const m of [bn,kn]){m.geometry.dispose();m.material.dispose()}}
-      bm.geometry.dispose();bm.material.dispose()}
+      const water=t.tiles.findIndex((_,i)=>t.isWater(i%t.MW,Math.floor(i/t.MW)));
+      const q={cv:t.mkcv(120,80),x:70,y:20},view={scene:new T3.Scene(),tex:c=>new T3.Texture(c),veiled:m=>m};
+      const B3=new t.Bridges3D(view),port=new t.Harbor3D(view),plan=WA.plan,la=window.liftAt;
+      const base={mx:100,my:40,ux:1,uy:0,hw:6,L:40,pic:q,stone:true,ex:68,ey:40,fx:132,fy:40,ax:1,ay:0,al:64,
+        pr:{lo:-40,hi:40,sA:0,sB:80,DL:8,r:2,lA:8,lB:8,cw:6}};
+      const build=b=>{
+        const mesh=B3.build(b,q);B3.made.set(b,{q,mesh});view.scene.add(mesh);mesh.updateMatrixWorld();return mesh
+      };
+      window.liftAt=()=>0;
+      try{
+        const low=build(base),uv=low.geometry.attributes.uv,pt=low.geometry.attributes.position;
+        ok(pt.getY(40)===4-K.bridge.under&&Math.abs(uv.getX(40)-.5)<1e-6&&Math.abs(1-uv.getY(40)-(34.25-4-20)/40)<1e-6,
+          'a low bridge keeps its painted deck, bank heights and original paving coordinates');
+        const side=low.children[0].geometry;side.computeBoundingBox();
+        ok(side.boundingBox.min.y<=-KB.deep&&side.boundingBox.max.y>=4+K.bridge.rail-K.bridge.under&&side.boundingBox.max.z>6&&side.boundingBox.min.z< -6,
+          'cutwaters on both faces reach the bed and the parapets stand above the road');
+        for(const stone of [true,false]){
+          const b={...base,stone,c:{tiles:[water]},pr:{...base.pr,lo:-14,hi:14,sB:28,DL:0,lA:0,lB:0}};
+          const bridges=[b];WA.plan={ways:{bridges}};
+          const m=build(b),span=t.BridgeSpan3D.of(b),h=span.top,mid=span.length/2;
+          const hit=(x,y)=>new T3.Raycaster(new T3.Vector3(x,y,20),new T3.Vector3(0,0,1),0,40).intersectObject(m,true).length;
+          const name=stone?'stone':'timber';
+          ok(!hit(100,8.5)&&!hit(95,8.5)&&!hit(105,8.5)&&hit(100+span.left-mid,0)&&hit(100,h+K.bridge.rail-.09),
+            name+' crossing has a clear central channel, solid supports and rails');
+          ok(b.pr.DL===0&&Math.abs(span.height(0)+K.bridge.under)<1e-6&&Math.abs(span.height(span.length)+K.bridge.under)<1e-6&&
+            Math.abs(t.stand3(100,40)[1]-h-K.bridge.under)<1e-6&&t.bridgeShift(100,40)[1]===0,
+            name+' approaches land at both banks and walkers use the raised 3D deck only');
+          const H=t.Harbor3D,pass=z=>H.passage(104,z,-Math.PI/4,true,bridges);
+          ok(pass(40).ceiling-span.water>11.31&&pass(57).k===1&&pass(70).k>0&&pass(70).k<1&&!pass(90)&&Math.abs(pass(40).a+Math.PI/2)<1e-6,
+            name+' approach turns a diagonal ship, lowers its rig before the bow arrives and releases it in open water');
+          const ship={x:104,y:40,seed:4,big:true};
+          port.begin([],0);port.boat(ship,-Math.PI/4,false);port.boat({...ship,big:false,state:'fish'},Math.PI/2,false);port.end();
+          const scale=key=>port.groups.get(key).mesh.instanceMatrix.array[5];
+          ok(scale('hull:1:1:0')===1&&scale('hull:1:0:0')===1&&scale('net:0')===1&&scale('rig:1:1:1:#a8483a')<1&&ship.x===104&&ship.y===40,
+            name+' passage preserves both hulls, fishing gear and the simulated ship position');
+          const diagonal={...b,diag:true,ux:Math.SQRT1_2,uy:Math.SQRT1_2,pr:{...b.pr}};
+          WA.plan={ways:{bridges:[diagonal]}};
+          const turned=build(diagonal),walk=t.stand3(102,40);
+          const foot=turned.worldToLocal(new T3.Vector3(102+walk[0],walk[1],40+walk[2]));
+          ok(Math.abs(foot.z)<1e-5&&Math.abs(foot.y-h-K.bridge.under)<1e-5&&m.castShadow&&m.children[0].receiveShadow,
+            name+' diagonal crossing keeps both map coordinates and height aligned to the mesh');
+        }
+        let dropped=0;
+        low.children[0].geometry.addEventListener('dispose',()=>dropped++);
+        low.geometry.addEventListener('dispose',()=>dropped++);B3.drop(base);
+        ok(dropped===2&&!B3.made.has(base),'dropping a bridge releases both the roadway and support geometry')
+      }finally{
+        window.liftAt=la;WA.plan=plan;
+        for(const b of B3.made.keys())B3.drop(b);
+        for(const g of port.groups.values()){g.geo.dispose();g.mesh.dispose()}port.solid.dispose()
+      }}
     finally{if(was)WA.chunks.set(0,was);else WA.chunks.delete(0)}}
    // the picture read where its ground shows: a ridge's face over the right half hides the flat land behind it, filled from the nearest shown
    const w=8,h=6,cv=document.createElement('canvas');cv.width=w;cv.height=h;const cg=cv.getContext('2d');cg.fillStyle='#f00';cg.fillRect(0,0,4,h);cg.fillStyle='#00f';cg.fillRect(4,0,4,h);

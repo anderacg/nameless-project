@@ -40,11 +40,15 @@ const depAt=(x,y)=>typeof WorldGround!=='undefined'?WorldGround.unproject(x,y).y
 function bed3(x,y){const K=WORLD3D.bed;if(!K.deep||typeof WorldArt==='undefined'||!(x>=0&&y>=0&&x<MW*TILE&&y<MH*TILE))return 0;x=Math.floor(x);y=Math.floor(y);
   const cx=Math.floor(x/CHUNK),cy=Math.floor(y/CHUNK),c=WorldArt.chunks.get(cy*WorldArt.cols+cx);if(!c||!c.wet||!c.shd)return 0;const i=(y-cy*CHUNK)*c.cv.width+x-cx*CHUNK;
   return c.wet[i]?K.deep*Math.min(1,Math.max(0,(c.shd[i]-K.ramp[0])/(K.ramp[1]-K.ramp[0]))):0}
-// (where one walking at map px (x, y) stands off his ground in 3D, [east, up] px: on a bridge as the 2D map shifts him onto its deck
-//  (worldways.js bridgeShift, render.js drawMover); else down with the water he wades)
-const STAND3=[0,0];
-function stand3(x,y){const s=typeof bridgeShift==='function'?bridgeShift(x,y):null;STAND3[0]=s?s[0]:0;STAND3[1]=(s?-s[1]:0)-(s&&s[2]?0:bed3(x,y));return STAND3}
-// (how high a thing standing at map px (x, y) stands in 3D: its ground's lift, as liftDraw lifts it on the 2D map, down with its water)
+// A turned span moves a walker in both map axes, independently of deck height.
+const STAND3=[0,0,0];
+function stand3(x,y){
+  const s=typeof bridgeShift==='function'?bridgeShift(x,y,BridgeSpan3D.profile):null;
+  STAND3[0]=s?s[0]:0;
+  STAND3[1]=(s?-s[1]:0)-(s&&s[2]?0:bed3(x,y));
+  STAND3[2]=s?.[3]||0;
+  return STAND3
+}
 const up3=(x,y)=>(typeof liftAt==='function'?liftAt(x,y):0)-bed3(x,y);
 // (how the entry the 3D view is drawing stands off where the 2D map has it, for a mark queued over it (the owner, 2026-12-15, of what was
 //  left: "do those remaining"): [east, up the screen, up its foot] px: its ground's lift, a bridge's deck, the water's bed (world3d.js
@@ -219,55 +223,6 @@ class Ground3D{
       idx.push(i,i+1,i+2,i,i+2,i+3)}
     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setAttribute('anchor',new T.Float32BufferAttribute(an,3));geo.setIndex(idx);
     const m=new T.Mesh(geo,this.V.standMat(this.V.tex(c)));m.userData.bounds=bounds;m.frustumCulled=false;m.renderOrder=1;return m}
-}
-
-/* The bridges as they stand (the 2D map draws each as one picture over its water: worldways.js bridgePic; the 3D map drew none, its
-   entry has no place of its own): each one's deck at its height (bridgeH: its level, its stairs and its cart way down to each
-   bank), its rails up from its long edges and its sides down to the land or the water under them. Every point of it reads the
-   bridge's picture where the 2D map draws a point that high ((x, y - up)): so its deck and the face under its south edge are the
-   picture's own, facing north the 2D map's bridge px for px; its other sides take the picture's stone or timber. Its picture is
-   made as it comes into view (bridgeEnts, World3D figures); made again (its land painted), it is laid again */
-class Bridges3D{
-  constructor(V){this.V=V;this.made=new Map();this.plan=null}
-  sync(x0,y0,x1,y1){const P0=WorldArt.plan,sc=this.V.scene;if(P0!==this.plan){for(const b of [...this.made.keys()])this.drop(b);this.plan=P0}
-    for(const b of P0&&waysOf(P0).bridges||[]){const q=b.pic;let m=this.made.get(b);if(m&&m.q!==q){this.drop(b);m=null}if(!q||q.none||!b.pr)continue;
-      const e=b.L/2+b.hw+WORLD_WAYS.bridge.reach*2+8,on=b.mx+e>x0&&b.mx-e<x1&&b.my+e>y0&&b.my-e<y1;
-      if(!m&&on){m={q,mesh:this.build(b,q)};this.made.set(b,m);sc.add(m.mesh)}
-      if(m)m.mesh.visible=on&&seenAny(b.mx-b.L/2,b.my-b.L/2,b.mx+b.L/2+1,b.my+b.L/2+1)}}
-  drop(b){const m=this.made.get(b);if(!m)return;this.V.scene.remove(m.mesh);for(const c of m.mesh.children)dropMesh(c);dropMesh(m.mesh);this.made.delete(b)}
-  // (b's mesh: t along it and v across in its picture's fine px, as bridgePic lays it; a point at map px (x, y), up px high, reads
-  //  the picture where a point uh high is drawn, its edges' half a fine px in (the picture's last px there); all of it
-  //  WORLD3D.bridge.under px low, so who walks its deck stands clear of it)
-  build(b,q){const T=THREE,V=this.V,p=b.pr,r=p.r,LEN=p.hi-p.lo,hw=Math.round(b.hw*r),cw=Math.min(p.cw,hw),nx=-b.uy,ny=b.ux,W=q.cv.width/r,H=q.cv.height/r,K=WORLD3D.bridge,
-      pos=[],uv=[],idx=[],ts=[],at=(t,v)=>[b.mx+(b.ux*(t+p.lo)+nx*v)/r,b.my+(b.uy*(t+p.lo)+ny*v)/r],
-      pt=(t,v,up,uh=up)=>{const [x,y]=at(t,v),[px,py]=at(Math.min(LEN-.5,Math.max(.5,t)),Math.min(hw-.5,Math.max(.5-hw,v)));pos.push(x,up-K.under,y);uv.push((px-q.x)/W,1-(py-uh-q.y)/H);return pos.length/3-1},
-      strip=rows=>{for(let i=0;i<rows.length-1;i++)for(let j=0;j<rows[i].length-1;j++){const a=rows[i][j],c=rows[i+1][j],d=rows[i][j+1];idx.push(a,c,d,d,c,rows[i+1][j+1])}};
-    for(let t=0;t<LEN;t+=r)ts.push(t);ts.push(LEN);
-    // its deck: the stairs' strips and the cart way between them
-    for(const vs of cw<hw?[[-hw,-cw-.01],[-cw,cw],[cw+.01,hw]]:[[-hw,hw]])strip(ts.map(t=>vs.map(v=>pt(t,v,bridgeH(p,t,v)/r))));
-    // its long sides: the rail over its edge, its face down to what lies under it, and on down to its water's bed. The side facing
-    // south is the picture's own px; the others (both, of one running north and south) the picture has no px of: its side seen
-    // square on (bridgePic's side: its rail, beam, piers and arches or piles, open between them), a mesh of its own on it
-    const S=q.side,sp=[],su=[],si=[],SW=S?S.cv.width:1,SN=S?S.cv.height:1,
-      st=(t,v,up)=>{const [x,y]=at(t,v);sp.push(x,up-K.under,y);su.push(Math.min(SW-.5,Math.max(.5,t+.5))/SW,1-Math.min(SN,Math.max(0,S.top-up*r))/SN);return sp.length/3-1};
-    for(const v of [-hw,hw]){
-      if(!S||v*ny>hw*K.south){strip(ts.map(t=>{const [x,y]=at(t,v),h=bridgeH(p,t,v)/r,g=Math.min(h,liftAt(x,y));return [pt(t,v,h+K.rail),pt(t,v,h),pt(t,v,g),pt(t,v,g-bed3(x,y),g)]}));continue}
-      const rows=ts.map(t=>{const [x,y]=at(t,v),h=bridgeH(p,t,v)/r;return [st(t,v,S.top/r),st(t,v,Math.min(h,liftAt(x,y))-bed3(x,y))]});
-      for(let i=0;i<rows.length-1;i++){const [a,d]=rows[i],[c,e]=rows[i+1];si.push(a,d,c,c,d,e)}}
-    // its piers' cutwaters (the owner, 2026-12-15: "enhance still rough things": a bridge running north and south had flat piers in
-    // its sides): out of each side at each pier bridgePic points (its cut), a wedge from its cap under the beams down to its water's
-    // bed, in its side's own stone (the pier's columns of its side's picture), its cap the beam's cap
-    const Q=q.cut;
-    if(S&&Q)for(const t0 of Q.at)for(const sg of [-1,1]){const v0=sg*hw,tu=Math.max(.5,Q.pw-.5),top=Q.top/r,
-        cq=(t,v,up,u,hu=up*r)=>{const [x,y]=at(t,v);sp.push(x,up-K.under,y);su.push(Math.min(SW-.5,Math.max(.5,u+.5))/SW,1-Math.min(SN-.5,Math.max(.5,S.top-hu+.5))/SN);return sp.length/3-1},
-        low=(t,v)=>{const [x,y]=at(t,v);return Math.min(top,liftAt(x,y))-bed3(x,y)},hd=Math.round(bridgeH(p,t0,v0));
-      for(const [ta,va,ua,tb,vb,ub] of [[t0-Q.half,v0,t0-tu,t0,v0+sg*Q.out,t0],[t0,v0+sg*Q.out,t0,t0+Q.half,v0,t0+tu]]){
-        const a=cq(ta,va,top,ua),c=cq(tb,vb,top,ub),d=cq(ta,va,low(ta,va),ua),e=cq(tb,vb,low(tb,vb),ub);si.push(a,d,c,c,d,e)}
-      si.push(cq(t0-Q.half,v0,top,t0,hd),cq(t0+Q.half,v0,top,t0,hd),cq(t0,v0+sg*Q.out,top,t0,hd))}
-    const mat=cv=>V.veiled(new T.MeshLambertMaterial({map:V.tex(cv),side:T.DoubleSide,alphaTest:.5})),
-      mk=(pos,uv,idx,cv)=>{const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
-        const m=new T.Mesh(geo,mat(cv));m.castShadow=m.receiveShadow=true;return m},mesh=mk(pos,uv,idx,q.cv);
-    if(si.length)mesh.add(mk(sp,su,si,S.cv));return mesh}
 }
 
 /* What lies flat on the ground, as the 2D map's passes flat and splashes draw it, on one sheet a little wider than the view, laid just

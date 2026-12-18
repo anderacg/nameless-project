@@ -189,34 +189,46 @@ class Harbor3D extends PropInstances3D{
     }
     return Math.atan2(-dz,dx)
   }
-  // Check the ship's extent across a bridge, including the sail and both ends of the hull.
-  static clearance(x,z,a,big,y,bridges){
-    if(!bridges?.length)return Infinity;
+  // Guide only the drawn ship into the channel. Keep its path and arrival time in the simulation.
+  static passage(x,z,a,big,bridges){
+    if(!bridges?.length)return null;
     const near=bridgeTiles(bridges).get(Math.floor(z/TILE)*MW+Math.floor(x/TILE));
-    let room=Infinity;
+    const K=WORLD3D.bridge,length=big?13.5:7,width=big?K.cog:5;
+    let best=null;
     for(const b of near||[]){
-      const p=b.pr;if(!p||b.pic?.none)continue;
-      const dx=x-b.mx,dz=z-b.my,t=(dx*b.ux+dz*b.uy)*p.r-p.lo;
-      const c=Math.abs(Math.cos(a)*b.ux-Math.sin(a)*b.uy),s=Math.sqrt(Math.max(0,1-c*c));
-      const length=big?13.5:7,width=big?7.5:5,reach=length*s+width*c,along=(length*c+width*s)*p.r;
-      const gap=Math.abs(dz*b.ux-dx*b.uy)-b.hw-reach;
-      if(gap>9||t< -along||t>p.hi-p.lo+along)continue;
-      room=Math.min(room,bridgeH(p,t,0)/p.r-WORLD3D.bridge.under-y-.55+Math.max(0,gap)*3)
+      if(!b.pr||b.pic?.none)continue;
+      const dx=x-b.mx,dz=z-b.my,d=dz*b.ux-dx*b.uy;
+      const gap=Math.abs(d)-b.hw-Math.hypot(length,width)-2.5;
+      if(gap>=K.approach||best&&gap>=best.gap)continue;
+      const span=BridgeSpan3D.of(b),t=dx*b.ux+dz*b.uy-span.start;
+      if(!span.navigable||t<span.a-length||t>span.b+length)continue;
+      const along=Math.cos(a)*b.ux-Math.sin(a)*b.uy,cross=-Math.sin(a)*b.ux-Math.cos(a)*b.uy;
+      if(Math.abs(cross)<.01&&Math.abs(d)>b.hw+width)continue;
+      const off=Math.max(span.a-t,t-span.b,0);
+      const f=clamp(1-Math.max(gap/K.approach,off/length),0,1),k=f*f*(3-2*f);
+      const turn=Math.atan2(along,Math.abs(cross))*(cross<0?-1:1);
+      const mid=(span.left+span.right)/2,limit=Math.max(0,(span.right-span.left-K.channel)/2);
+      const u=clamp(t,mid-limit,mid+limit),shift=(u-t)*k;
+      const ceiling=Math.min(span.soffit(u-width,b.stone),span.soffit(u+width,b.stone));
+      best={x:x+b.ux*shift,z:z+b.uy*shift,a:a-turn*k,ceiling,k,gap}
     }
-    return room
+    return best
   }
   boat(s,a,moored){
-    const big=!!s.big,v=Math.abs((s.seed|0)%3),x=s.x,z=s.y;
+    const big=!!s.big,v=Math.abs((s.seed|0)%3);
+    const pass=!moored&&Harbor3D.passage(s.x,s.y,a,big,WorldArt.plan?.ways?.bridges);
+    const x=pass?pass.x:s.x,z=pass?pass.z:s.y;
+    if(pass)a=pass.a;
     const y=up3(x,z)+.16+.15*Math.sin(this.time*(moored?1.3:2)+s.seed);
-    const room=Harbor3D.clearance(x,z,a,big,y,WorldArt.plan?.ways?.bridges);
-    const h=big?11.1:5.8,k=clamp(room/h,.025,1),key=v+':'+Number(big)+':'+Number(moored);
-    this.add('hull:'+key,x,y,z,1,a,k);
-    if((big||v===2)&&room>h){
-      const rig=clamp(room/(big?23.5:8.4),0,1),furled=moored||rig<.8;
-      const style=v+':'+Number(big)+':'+Number(furled);
+    const key=v+':'+Number(big)+':'+Number(moored);
+    this.add('hull:'+key,x,y,z,1,a);
+    if(big||v===2){
+      const mast=big?23.5:8.4;
+      const rig=pass?1-pass.k*(1-clamp((pass.ceiling-y-.55)/mast,0,1)):1;
+      const style=v+':'+Number(big)+':'+Number(moored||rig<.98);
       this.add('rig:'+style+':'+(big&&s.col||'#a8483a'),x,y,z,1,a,rig)
     }
-    if(!moored&&s.state==='fish')this.add('net:0',x,y,z,1,a,k);
+    if(!moored&&s.state==='fish')this.add('net:0',x,y,z,1,a);
     else if(!moored){
       const r=(big?10.9:5.36)+.42*Math.sin(this.time*6+s.seed);
       this.add('wake:0',x-r*Math.cos(a),y+.11,z+r*Math.sin(a),big?1.48:.91,a)

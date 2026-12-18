@@ -371,9 +371,7 @@ function bridgePic(b,r){const BG=WORLD_WAYS.bridge,C=WAY_COL,lh=WORLD_TERRAIN.lh
       put(gx,gy-liftF(gx,gy),[14,20,28],BG.shadow);if(hh>2)put(gx+1,gy-liftF(gx,gy),[14,20,28],BG.shadow)}
     // (a bridge running north and south: its piers stand out of its sides as cutwaters, pointed up- and downstream, each pier's lit
     //  cap and south face down to the water under its deck's beams, foam at its foot; its long sides show no piers else)
-    //  (cut: those piers, for the 3D view's own: at, each one's t; out, half, its point's reach and its half width; top, its cap's
-    //  height; pw, its stone's half width on its side's picture: terrain3d.js Bridges3D)
-    const cut={at:[],out:CW.out*k,half:(b.stone?CW.half:CW.half*.6)*k,top:DL-beam-1,pw:b.stone?2.5*k:k};
+    const cut={at:[],out:CW.out*k,half:(b.stone?CW.half:CW.half*.6)*k};
     if(Math.abs(uy)>Math.abs(ux))for(const s0 of sup){if(s0<CW.end*k||s0>LEN-CW.end*k)continue;// (a support at its very end is its abutment on the bank: no pier standing out of the water there, a block of bridge beside the road)
       const [fx,fy]=atT(s0);if(wetF(fx,fy)||DL-liftF(fx,fy)>beam+BG.open*k)cut.at.push(s0)}
     if(cut.at.length){const {out,half}=cut,inP=(x,y)=>{const [t,v]=TV(x,y),e=Math.abs(v)-hw;if(e>=out)return false;const w=e>0?half*(1-e/out):half;
@@ -426,29 +424,7 @@ function bridgePic(b,r){const BG=WORLD_WAYS.bridge,C=WAY_COL,lh=WORLD_TERRAIN.lh
       else if(end<1.5*k)for(let j=1;j<=R+2;j++)put(x,sy-j,j>=R+1?C.lit:j===1?C.beam[1]:C.beam[0]);
       else if(ps)for(let j=1;j<=R+1;j++)put(x,sy-j,j>=R?C.lit:C.beam[1]);
       else if(end>=k){put(x,sy-R,C.lit);put(x,sy-R+1,C.beam[1]);put(x,sy-(R>>1),C.plank[0]);put(x,sy-(R>>1)+1,C.beam[1])}}
-    /* (its long side seen square on, for the sides of it in the 3D view that the picture above has no px of (the owner, 2026-12-15, of
-       what was left: "do those remaining": a bridge running north and south had plain sides, no piers): t along it a column, a fine
-       px of height a row (the row under top - h: from h - 1 up to h over the land's 0), down to under px under it (its water's bed);
-       its rail, the beam under its edge, then what the south edge above shows: its abutments' stone past its supports, its piers
-       and arches (its piles and braces) between them, open between those */
-    const sTop=DL+R+k+1,sUn=Math.ceil((typeof WORLD3D!=='undefined'?WORLD3D.bed.deep:0)*r)+2*k,SW=Math.floor(LEN)+1,SN=sTop+sUn+1,simg=new ImageData(SW,SN),SO=simg.data,
-      sput=(t,h,c)=>{const y=sTop-h;if(y<0||y>=SN)return;const o=(y*SW+t)*4;SO[o]=c[0];SO[o+1]=c[1];SO[o+2]=c[2];SO[o+3]=255};
-    for(let t=0;t<SW;t++){const hd=Math.round(H(t,hw)),end=Math.min(t,LEN-t),ps=((t%post)+post)%post<1.2*k,[fx,fy]=atT(t),lf=liftF(Math.round(fx),Math.round(fy));
-      if(b.stone){const pier=end<2.5*k||Math.abs(t-sA)<2*k||Math.abs(t-sB)<2*k,RH=R+(pier?k:0);for(let j=1;j<=RH;j++)sput(t,hd+j,j===RH?C.cap:j===RH-1?C.stone[0]:j===1?tmul(C.stone[2],.8):(j===Math.ceil(RH/2)||((t>>1)+(j>RH/2?1:0))%3===0)?C.stone[2]:tmul(C.stone[1],1.04))}
-      else if(end<1.5*k)for(let j=1;j<=R+2;j++)sput(t,hd+j,j>=R+1?C.lit:j===1?C.beam[1]:C.beam[0]);
-      else if(ps)for(let j=1;j<=R+1;j++)sput(t,hd+j,j>=R?C.lit:C.beam[1]);
-      else if(end>=k){sput(t,hd+R,C.lit);sput(t,hd+R-1,C.beam[1]);sput(t,hd+(R>>1),C.plank[0]);sput(t,hd+(R>>1)-1,C.beam[1])}
-      for(let j=1;j<=beam;j++)sput(t,hd-j+1,b.stone?(j===1?C.cap:j===beam?tmul(C.stone[2],.82):course(t,sTop-hd+j,.94)):j<=k?C.beam[0]:tmul(C.beam[0],.8));
-      const h0=hd-beam,n2=h0-lf,span=sup.length&&t>=sup[0]-2.5*k&&t<=sup[sup.length-1]+2.5*k,d=nearS(t),[tp,s]=span?bay(t):[0,1],pw=b.stone?2.5*k:k;
-      for(let h=h0;h>=-sUn;h--){const dz=h0-h,yy=sTop-h;let c2=null;
-        if(!span)c2=course(t,yy);
-        else if(d<pw)c2=b.stone?course(t,yy,d>pw-k?.8:1):d<pw/2?C.plank[1]:C.beam[0];
-        else if(dz>=n2)break;
-        else if(b.stone){const q=(tp-pw)/Math.max(1,s-2*pw),ar=(n2-2*k)*(1-Math.sqrt(Math.max(0,1-(2*q-1)*(2*q-1))))+2*k;if(dz>=ar)break;c2=dz<ar-2*k?C.stone[(Math.floor(yy/(3*k))+(t>>1))%2?0:1]:(Math.floor(tp/(2*k))&1)?tmul(C.stone[0],1.06):C.stone[1]}
-        else if(n2>5*k&&s>4*k&&(Math.abs(tp-pw-dz*(s-2*pw)/n2)<.8*k||Math.abs(s-pw-tp-dz*(s-2*pw)/n2)<.8*k))c2=tmul(C.beam[0],.9);
-        if(c2)sput(t,h,c2)}}
-    const scv=mkcv(SW,SN);scv.getContext('2d').putImageData(simg,0,0);
-    const cv=mkcv(PW,PH);cv.getContext('2d').putImageData(img,0,0);return {cv,x:bx0/r,y:py0/r,y1:(by1+1)/r,side:{cv:scv,top:sTop},cut}}}
+    const cv=mkcv(PW,PH);cv.getContext('2d').putImageData(img,0,0);return {cv,x:bx0/r,y:py0/r,y1:(by1+1)/r}}}
 
 /* the bridges as their own layer (render.js drawWorld, through worldterrain.js terrainEnts): each in view among what stands, by its south
    edge, its picture made once its land is painted (its chunk's lift known) and kept for the scene's resolution; one in water under a
@@ -525,6 +501,7 @@ function fallDist(WY){const X=WY.X,Y=WY.Y,LV=WY.LV,n=LV.length,FD=new Float32Arr
 // where one crossing a bridge is drawn (render.js drawMover): on its deck at its height (a deck stands over the water's lift), and on a
 // turned one, along it: its crossing walked straight between its end tiles (world.js walk), drawn along the road to its deck, the deck
 // and the road on from it. [dx, dy, on its deck] (game px to move him by), or null off every bridge; x, y his place.
+// With a 3D profile, the last value is the map depth offset, separate from vertical movement.
 // ON_DECK: the one being drawn stands on a deck (bridgeOver draws no bridge over him)
 let ON_DECK=false;
 // (the bridges whose span (and half its width either side) reaches each tile: a map from the tile's index, kept on the bridges' list,
@@ -534,9 +511,10 @@ function bridgeTiles(BR){if(BR._bt)return BR._bt;const M=new Map();for(const b o
     x0=Math.floor((Math.min(b.ex,b.fx)-m)/TILE),x1=Math.floor((Math.max(b.ex,b.fx)+m)/TILE),y0=Math.floor((Math.min(b.ey,b.fy)-m)/TILE),y1=Math.floor((Math.max(b.ey,b.fy)+m)/TILE);
     for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){const k=ty*MW+tx;let L=M.get(k);if(!L)M.set(k,L=[]);L.push(b)}}
   return BR._bt=M}
-function bridgeShift(x,y){const P0=WorldArt.plan;if(!P0||!P0.ways||!P0.ways.bridges||typeof liftAt!=='function')return null;
+function bridgeShift(x,y,profile){const P0=WorldArt.plan;if(!P0||!P0.ways||!P0.ways.bridges||typeof liftAt!=='function')return null;
   const near=bridgeTiles(P0.ways.bridges).get(Math.floor(y/TILE)*MW+Math.floor(x/TILE));if(!near)return null;
-  for(const b of near){const p=b.pr;if(!p||b.ex===undefined)continue;const s=(x-b.ex)*b.ax+(y-b.ey)*b.ay,q=(y-b.ey)*b.ax-(x-b.ex)*b.ay;if(Math.abs(q)>b.hw+2)continue;
+  for(const b of near){if(!b.pr||b.ex===undefined)continue;const s=(x-b.ex)*b.ax+(y-b.ey)*b.ay,q=(y-b.ey)*b.ax-(x-b.ex)*b.ay;if(Math.abs(q)>b.hw+2)continue;
+    const p=profile?profile(b):b.pr;
     // (past its end tiles but on its run-on or its stairs, a straight one's: on it all the same, at their height: he was drawn on the
     //  ground under its stairs and the bank laid over him)
     if(s<0||s>b.al){if(b.diag)continue;const t0=((x-b.mx)*b.ux+(y-b.my)*b.uy)*p.r-p.lo;if(t0<0||t0>p.hi-p.lo)continue}
@@ -547,6 +525,7 @@ function bridgeShift(x,y){const P0=WorldArt.plan;if(!P0||!P0.ways||!P0.ways.brid
     t=((vx-b.mx)*b.ux+(vy-b.my)*b.uy)*r-p.lo;const dq=Math.abs((vy-b.my)*b.ux-(vx-b.mx)*b.uy);
     const on=t>=0&&t<=p.hi-p.lo&&dq<=b.hw+1,H=bridgeH(p,t,dq*r),
       want=on?Math.max(H/r,liftAt(vx,vy)):liftAt(vx,vy);
+    if(profile)return [vx-x,liftAt(x,y)-want,on,vy-y];
     return [vx-x,vy-y-(want-liftAt(x,y)),on]}
   return null}
 // (a bridge's open span cut out of a road's band (S, at sc px a game px over x0,y0 w x h): nearer its line than its half-width and
