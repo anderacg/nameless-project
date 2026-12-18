@@ -9,7 +9,7 @@ Kit.suite(({ok,info})=>{
  const was=t.prefGet('gfx'),ph0=Q.phone,wk=Q.weak();
  try{
   // ---- each level: its numbers in force (a number it leaves out the game's own)
-  const B=Q.base,num=lv=>{const L=QL[lv],o=(k,d)=>L[k]===undefined?d:L[k];return{fine:o('fine',B.fine),fps:PR[lv].fps,vfx:o('vfx',B.vfx),amb:o('ambient',B.ambient),mist:o('mist',B.mist),mini:o('mini',B.mini),fxCap:o('fxCap',B.fxCap),fx:PR[lv].bfx}};
+  const B=Q.base,num=lv=>{const L=QL[lv],o=(k,d)=>L[k]===undefined?d:L[k];return{fine:o('fine',B.fine),fps:PR[lv].fps==='auto'?60:PR[lv].fps,vfx:o('vfx',B.vfx),amb:o('ambient',B.ambient),mist:o('mist',B.mist),mini:o('mini',B.mini),fxCap:o('fxCap',B.fxCap),fx:PR[lv].bfx}};
   for(const lv of ['low','medium','high']){t.prefSet('gfx',lv);const n=num(lv);
    const got=Q.level===lv&&t.RENDER.fine===n.fine&&t.RENDER.fps===n.fps&&t.VFX.max===n.vfx&&t.AMBIENT.density===n.amb&&t.MIST.res===n.mist[0]&&t.WFOG.mistEvery===n.mist[1]&&t.MINIMAP.world===n.mini[0]&&t.MINIMAP.refresh===n.mini[1]&&Q.now.fxCap===n.fxCap&&t.fxLite()===(n.fx==='light')&&six()===of(lv)&&t.RENDER.cap===t.RES_CAP[PR[lv].res]&&Object.keys(PR[lv]).sort().join()===SIX.slice().sort().join();
    ok(got,lv+': its six settings written ('+six()+') and its numbers in force (scene fine '+t.RENDER.fine+', '+t.RENDER.fps+' fps, blow particles '+t.VFX.max+', ambient '+t.AMBIENT.density+', mist '+t.MIST.res+' px / '+t.WFOG.mistEvery+' ms, minimap '+t.MINIMAP.world+' / '+t.MINIMAP.refresh+' ms, state particles '+Q.now.fxCap+', effects '+(t.fxLite()?'light':'full')+')')}

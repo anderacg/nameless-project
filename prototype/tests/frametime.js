@@ -43,7 +43,7 @@ Kit.suite(({ok})=>{
  }finally{performance.now=now0;F.reset();B.end()}
  // Evened time (core/time.js Time.even; doc/TIME_SPEED_DESIGN.md §3.3; the owner, 2026-11-28: on): a frame's time as whole beats of the
  // screen, averaged over the last frames; the steady rate (Time.work, Time.fps): 30 held while 60 cannot be.
- {const X=t.Time,E=t.TIME.even,S=t.TIME.steady,beat0=X.beat,fps0=t.RENDER.fps;
+ {const X=t.Time,E=t.TIME.even,S=t.TIME.steady,beat0=X.beat,fps0=t.RENDER.fps,hold0=t.RENDER.hold;
   try{X.beat=1/60;X.reset();const b=1/60;let sum=0,real=0,lo=1,hi=0;
    // (a steady 60 read with a few ms of noise either way: every frame the same step)
    for(let i=0;i<120;i++){const el=b+(((i*37)%7)-3)*.0008,d=X.even(el);real+=el;sum+=d;lo=Math.min(lo,d);hi=Math.max(hi,d)}
@@ -59,12 +59,20 @@ Kit.suite(({ok})=>{
    // (the screen's beat: the median of the gaps between the frames the browser gives)
    X.gap.length=0;X.last=0;for(let i=1;i<=20;i++)X.tick(i*1000/120+(i%3?0:.4));ok(Math.abs(X.beat-1/120)<.0005,'the screen\'s beat measured from the frames it gives: '+(X.beat*1000).toFixed(2)+' ms on a 120 Hz screen');
    // (the steady rate)
-   X.beat=1/60;X.hold=0;X.over=X.under=0;t.RENDER.fps=60;for(let i=0;i<S.frames-1;i++)X.work(16);ok(X.fps()===60,'a few heavy frames: still 60');
+   X.beat=1/60;X.retry();X.wait=S.back;t.RENDER.fps=60;t.RENDER.hold=true;for(let i=0;i<S.frames-1;i++)X.work(16);ok(X.fps()===60,'a few heavy frames: still 60');
    const free=X.note();for(let i=0;i<2;i++)X.work(16);ok(X.fps()===30&&X.hold===30,'frames that keep taking over '+S.slow+' of a 60th of a second: held at 30');
-   ok(free===null&&/^held at 30 for \d+ s: a frame's work ran over 15\.0 ms; 60 again when under 9\.2 ms for 150 frames$/.test(X.note()),'and the frame timings told of it, nothing while not held ("'+X.note()+'")');
+   ok(free===null&&/^held at 30 for \d+ s: a frame's work ran over 15\.0 ms; 60 again when under 11\.7 ms for 150 frames \(0 so far\)$/.test(X.note()),'and the frame timings told of it, nothing while not held ("'+X.note()+'")');
    for(let i=0;i<S.back-1;i++)X.work(8);ok(X.fps()===30,'still held while it has not been light for long');
-   X.work(8);ok(X.fps()===60,'light for '+S.back+' frames: back to 60');
+   for(let i=0;i<12;i++)X.work(8);ok(X.fps()===60,'its average light for '+S.back+' frames: back to 60');
+   // (Adaptive's way back, the owner's phone, 2026-12-18: 11 ms a frame held at 30 for good; a 60 lost again at once waited out longer)
+   const heavy=()=>{for(let i=0;i<=S.frames;i++)X.work(16)},light=(n,ms=8)=>{for(let i=0;i<n;i++)X.work(ms);return X.fps()};
+   heavy();const lost=X.fps()===30&&X.wait===S.back*S.grow,told=/for 450 frames/.test(X.note());
+   ok(lost&&told&&light(S.back*S.grow-1)===30&&light(12)===60,'60 lost again within '+S.prove+' s of being given back: the next waits '+S.grow+' times as long ('+S.back*S.grow+' frames)');
+   X.retry();X.wait=S.back;heavy();light(100);X.work(20);ok(X.fps()===30&&light(70)===60,'one late frame among light ones does not start the count again (the work\'s running average)');
+   X.retry();X.wait=S.back;heavy();ok(light(S.back-1,11)===30&&light(25,11)===60,'11 ms a frame, held: back to 60 (under '+S.fast+' of a 60th)');
+   X.retry();X.wait=S.back;heavy();ok(light(S.back*2,13)===30,'13 ms a frame: still held');
    X.hold=30;X.under=7;X.retry();ok(X.fps()===60&&!X.under,'the work made lighter (the 3D view a step down): 60 tried again');
+   t.RENDER.hold=false;heavy();heavy();ok(X.fps()===60&&!X.hold,'Frame rate 60 FPS, not Adaptive: nothing held however heavy');t.RENDER.hold=true;
    t.RENDER.fps=30;X.work(40);ok(X.fps()===30&&!X.hold,'a rate of 30 chosen in Settings is its own: nothing held')}
-  finally{X.beat=beat0;X.reset();X.hold=0;X.over=X.under=0;X.gap.length=0;t.RENDER.fps=fps0}}
+  finally{X.beat=beat0;X.reset();X.retry();X.wait=S.back;X.gap.length=0;t.RENDER.fps=fps0;t.RENDER.hold=hold0}}
 });

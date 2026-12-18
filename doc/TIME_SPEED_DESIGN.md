@@ -85,7 +85,7 @@ Every mover's step is one line: **its pace x its gait x the ground x the step's 
 2. Captains: "can they reach it?" answered from the ground's regions, labelled once when the ground changes; each side's captain thinks on its own step.
 3. A beat for periodic work (`Time.beat(period)`, each caller given its own offset): morale views, sight, the look for reinforcements and the world round a fight never land on the same step; morale views done a few groups a step.
 4. Evened time: the frame's time rounded to the screen's own beat (a 60th or a 30th) and averaged over a few frames, so a late frame does not make men jump; what was lost is given back over the next frames.
-5. A steady rate on High: when 60 cannot be held the game holds 30 and says so (Settings), in place of wavering between them.
+5. A steady rate on High: when 60 cannot be held the game holds 30 and says so (Settings), in place of wavering between them. Since 2026-12-18 this is Frame rate's Adaptive choice (the default); 60 FPS holds nothing, and Adaptive's way back to 60 is looser (prototype/README.md, "Frame rate: 30 FPS, 60 FPS or Adaptive").
 6. The one-off hitches traced and fixed.
 7. The developer console's Timings also show steps a frame and the worst frame of the last ten seconds.
 

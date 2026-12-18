@@ -1484,7 +1484,12 @@ broke, one of .1 to .2 s when a gate shut.
 - Evened time (`Time.even`, `TIME.even`): a frame's time is whole beats of the screen, averaged over the last 3 frames, so a late
   frame moves everyone a little further for a few frames in place of far in one; a stall of more than 4 beats is passed whole.
 - The steady rate (`Time.work`, `Time.fps`, `TIME.steady`): at 60 frames a second, a scene whose frames keep taking over .9 of a
-  60th of a second is held at 30 till they take under .55 of one; Settings, Frame rate says so.
+  60th of a second is held at 30 till they take under .7 of one.
+- **Frame rate: 30 FPS, 60 FPS or Adaptive** (2026-12-18; the owner's phone, 60 chosen and 30 held for good; Settings → Graphics,
+  `PREFS.fps` 30, 60 or `'auto'`, `RENDER.hold`). Only Adaptive (the default, and the High preset's) holds 30; 60 FPS holds nothing.
+  Adaptive goes back to 60 when the work's running average has been under .7 of a 60th (11.7 ms; it was .55, 9.2 ms, and every
+  frame in a row) for 150 frames; a 60 lost again within 20 s waits 3 times as long the next time, 2700 frames at most. The frame
+  timings say which is asked, whether 30 is held, and how far the count back has got. A saved 60 stays 60 FPS.
 
 **Left.** Far parties, caravans, ships and beasts still think every 4th or 12th step with that many steps' time (`WORLD_LOD`), and
 the world round a fight on the map every 3rd (`OPEN_FIGHT.every`): what they do is the same at any frame rate, how often is not.

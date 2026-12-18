@@ -25,7 +25,7 @@ const FrameProf={rows:[],sys:new Map(),el:null,shown:0,
     const top=[...this.sys].map(([k,s])=>[k,s.reduce((a,x)=>a+x[1],0)/n,Math.max(...s.map(x=>x[1]))]).sort((a,b)=>b[1]-a[1]).slice(0,FRAMEPROF.top);
     return ['update '+f(avg(1))+' / '+f(max(1))+' ms, draw '+f(avg(2))+' / '+f(max(2))+' ms (median / worst)',
       'background '+f(avg(3))+' / '+f(max(3))+' ms (median / worst)',
-      Math.round((R.length-1)/Math.max(.001,span))+' frames a second of '+RENDER.fps+' asked, '+slow+' slow (over '+FRAMEPROF.slow+' ms) in '+FRAMEPROF.win+' s',
+      Math.round((R.length-1)/Math.max(.001,span))+' frames a second of '+RENDER.fps+' asked'+(RENDER.hold?' (adaptive)':'')+', '+slow+' slow (over '+FRAMEPROF.slow+' ms) in '+FRAMEPROF.win+' s',
       ...(gap.length?['between frames '+f(gap[gap.length>>1])+' / '+f(gap[gap.length-1])+' ms (median / worst)']:[]),...(held?[held]:[]),
       ...(typeof World3D!=='undefined'&&World3D.note()?[World3D.note()]:[]),...top.map(([k,a,m])=>k+': '+a.toFixed(2)+' ms a frame, worst '+f(m))]},
   show(){if(!this.el){this.el=document.createElement('div');this.el.className='frameprof';this.el.setAttribute('aria-hidden','true');document.body.appendChild(this.el)}this.el.textContent=this.lines().join('\n')},

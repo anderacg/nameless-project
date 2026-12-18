@@ -86,7 +86,9 @@ const prefOnOff=(def,apply)=>({def,read:s=>def?s!=='0':s==='1',write:v=>v?'1':'0
 function prefVol(def){return{def,read:s=>{if(s==null||s==='')return def;const v=+s;return v>=0&&v<=1?Math.round(v*100)/100:def},write:v=>String(Math.round(clamp(+v||0,0,1)*100)/100),apply:()=>{if(typeof audioPrefs==='function')audioPrefs()}}}
 const PREFS={
   grid:prefOnOff(false),// the tile grid: a faint line along every 16-pixel tile edge on the map and in scenes (G)
-  fps:{def:60,read:s=>+s===30?30:60,write:String,apply:()=>renderCaps()},// frames a second at most (main.js loop)
+  // frames a second at most (main.js loop): 30, 60, or 'auto', Adaptive: 60, an even 30 held while 60 cannot be (core/time.js
+  // Time.work; the owner's phone, 2026-12-18: 60 chosen and 30 held: 60 holds nothing now, what it did is Adaptive)
+  fps:{def:'auto',read:s=>s==='auto'?'auto':+s===30?30:60,write:String,apply:()=>renderCaps()},
   res:{def:'bal',read:s=>['full','bal','fast'].includes(s)?s:'bal',write:String,apply:()=>renderCaps()},// the density drawn at (core.js RENDER): Full, Balanced, Fast
   // graphics quality, a preset (the owner, 2026-12-17: "Quality should be a preset for other settings"): Auto, Low, Medium and High
   // write res, fps, res3d, shadows3d, detail and bfx (data/quality.js QUALITY.presets, gfx/quality.js Quality.apply); Custom writes none, and is
@@ -138,7 +140,7 @@ for(const k in PREFS)PREFS[k].v=prefLoad(k);
 PREFS.paintahead.apply(PREFS.paintahead.v);
 const RES_CAP={full:Infinity,bal:2,fast:1.5};MAPZOOM.z=PREFS.mapzoom.v;
 // the density drawn at and the frames a second: Render scale's and Frame rate's own (a graphics preset sets them as it sets the rest)
-function renderCaps(){RENDER.cap=RES_CAP[PREFS.res.v];RENDER.fps=PREFS.fps.v;fitScreen()}
+function renderCaps(){const f=PREFS.fps.v;RENDER.cap=RES_CAP[PREFS.res.v];RENDER.hold=f==='auto';RENDER.fps=RENDER.hold?60:f;fitScreen()}
 renderCaps();
 const prefGet=k=>PREFS[k].v;
 function prefSet(k,v){const p=PREFS[k],s=p.write(v);p.v=p.read(s);try{localStorage.setItem('ashmark.'+k,s)}catch(e){}if(p.apply)p.apply(p.v)}
@@ -162,7 +164,7 @@ function settingAct(a,arg){
   if(a==='dev-perf'){toast(FrameProf.toggle());settingsRefresh();return true}// (the frame timings, ui/frameprof.js)// (Settings → Developer tools: what the old DEV tab opened, developer.js)
   // (one of a preset's settings changed by hand: the quality reads Custom from then, the rest as the preset left them)
   if(QUALITY.presets.high[a]!==undefined&&prefGet('gfx')!=='custom'&&settingArg(a)!==String(arg))prefSet('gfx','custom');
-  if(a==='res')prefSet('res',arg);else if(a==='fps')prefSet('fps',+arg);else if(a==='econmode')setEconMode(arg);else if(a==='bspeed')setBattleSpeed(+arg,true);else if(['grid','blood','hpbars','casual','bdeploy','bpause','guide','typewriter','bfog','ambient','bshake','autoskills','keepform','paintahead','gpu','view3d','shadows3d'].includes(a))prefSet(a,arg==='on');
+  if(a==='res')prefSet('res',arg);else if(a==='fps')prefSet('fps',arg==='auto'?arg:+arg);else if(a==='econmode')setEconMode(arg);else if(a==='bspeed')setBattleSpeed(+arg,true);else if(['grid','blood','hpbars','casual','bdeploy','bpause','guide','typewriter','bfog','ambient','bshake','autoskills','keepform','paintahead','gpu','view3d','shadows3d'].includes(a))prefSet(a,arg==='on');
   else if(a==='opaths'||a==='bfx'||a==='gfx'||a==='painters'||a==='res3d'||a==='detail')prefSet(a,arg);else if(a==='mapzoom')prefSet('mapzoom',+arg||0);
   else if(a==='sound')prefSet('mute',arg==='off');else if(VOLUMES.some(([k])=>k===a))prefSet(a,+arg);else return false;
   SettingsView.reset=false;settingsRefresh();return true}
@@ -228,7 +230,7 @@ function settingsContents(id){const choice=(key,label,desc,opts)=>settingsChoice
   if(id==='graphics')return choice('gfx','Graphics quality',Quality.note(),Object.entries(QUALITY.names))+
     '<div class="settings-set" role="group" aria-label="Set by Graphics quality"><p class="settings-set-cap">Set by Graphics quality</p>'+
     choice('res','Render scale','How sharply the whole screen is drawn, text and buttons too. Lower is faster.',[['full','Full'],['bal','Balanced'],['fast','Performance']])+
-    choice('fps','Frame rate limit','30 FPS uses less power.',[[30,'30 FPS'],[60,'60 FPS']])+
+    choice('fps','Frame rate','Adaptive runs at 60 and holds an even 30 while a scene is too heavy for it. 60 FPS never holds 30. 30 FPS uses less power.',[[30,'30 FPS'],[60,'60 FPS'],['auto','Adaptive']])+
     choice('res3d','3D resolution','Only the 3D view\'s picture; text and buttons stay sharp. Half is faster and looks nearly the same. Pixel art draws it at the sprites\' own pixel size: fastest, and blocky like the sprites.',[['full','Full'],['half','Half'],['pixel','Pixel art']])+
     settingsToggle('shadows3d','Shadows','The 3D view\'s shadows from the sun, the moon and lamps. Off is faster.')+
     choice('detail','Effects detail','How many particles and ambient creatures, and how fine the mist. The land, trees and grass look the same at every level.',[['low','Low'],['medium','Medium'],['high','High']])+

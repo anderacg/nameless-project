@@ -6,7 +6,7 @@
    seems weird"): no level sets fine or grass, kept here for a test's or a dev's use.
    Graphics quality is a preset (the owner, 2026-12-17: "Quality should be a preset for other settings"): presets, what each one sets
    of the settings beside it (PREFS res, fps, res3d, shadows3d, detail, bfx: ui.js), each of them seen and changed there; one changed
-   by hand and the quality reads Custom. Low turns the 3D view's shadows off (the owner, 2026-12-17: "Make Low turn shadows off"). levels: what Effects detail (PREFS detail) draws; no longer the frame rate, the screen's density
+   by hand and the quality reads Custom. High's frame rate is Adaptive ('auto': 60, an even 30 held while it cannot be; core/time.js). Low turns the 3D view's shadows off (the owner, 2026-12-17: "Make Low turn shadows off"). levels: what Effects detail (PREFS detail) draws; no longer the frame rate, the screen's density
    or the battle effects' kind (each was the lower of the level's and its own setting's, which nobody could see).
      fine: the scene's fine px a game px at most (render.js resAt: 1 the map at its game px, so no fine grass, no fine buildings and a
        quarter of the painting);
@@ -28,6 +28,6 @@ const QUALITY={
   presets:{
     low:{res:'fast',fps:30,res3d:'half',shadows3d:false,detail:'low',bfx:'light'},
     medium:{res:'bal',fps:30,res3d:'full',shadows3d:true,detail:'medium',bfx:'full'},
-    high:{res:'bal',fps:60,res3d:'full',shadows3d:true,detail:'high',bfx:'full'}},
+    high:{res:'bal',fps:'auto',res3d:'full',shadows3d:true,detail:'high',bfx:'full'}},
   auto:{phone:'medium',weak:'low',desk:'high',short:900,frames:90,after:3000,slow:30},
   names:{auto:'Auto',low:'Low',medium:'Medium',high:'High',custom:'Custom'}};
