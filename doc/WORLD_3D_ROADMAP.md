@@ -2,7 +2,7 @@
 
 **Next batch — Shadows, fog and lighting (priority 1).** Start with items 1 and 4 in the [mobile optimization plan](#mobile-optimization-plan). Measure a crowded holding by day and at night before changing the renderer.
 
-**Next model batch — Military camps and siege equipment (priority 4).** Check existing models before replacing the remaining sprites. Verify the new transport models and shoreline effects on a phone.
+**Next model batch — Town decorations and street furniture (priority 4).** Check existing models before replacing the remaining sprites. Verify transport, shoreline effects and siege equipment on a phone.
 
 ## Priorities
 
@@ -11,7 +11,7 @@
 | 1 | Mobile performance | Reduce shadow refresh costs and repeated fog uploads. Use phone measurements to prioritize the remaining work. | Very high |
 | 2 | Bridges and boats | Check the new arches and trestles, boat alignment and rig clearance on a phone. | High |
 | 3 | Terrain and water | Blend ground around buildings, connect gates with worn paths and vary vegetation placement. | High |
-| 4 | Remaining 3D models | Continue with military camps and siege equipment. | High |
+| 4 | Remaining 3D models | Continue with town decorations and street furniture. | High |
 | 5 | Lighting and atmosphere | Improve contact shadows and check how objects read at night and in different weather. | High |
 | 6 | Characters and animation | Improve character silhouettes and animation while keeping pixel density consistent across models. | Very high |
 | 7 | Siege and battle effects | Refine destruction, debris and battle effects while keeping their cost bounded on mobile. | Medium |
@@ -68,10 +68,11 @@ Already shipped in `a542d4f6` are 3D fishing boats, trade cogs, timber piers and
 - [x] **3 — Improve the shoreline.** Waves reach the painted bank. Close views add ripples at timber piles, stone cutwaters and dock posts. Zoomed-out views keep just the bank foam.
 - [x] **4 — Model ferry crossings.** Timber landings, loaded rafts and guide ropes use the existing crossing routes. The 2D fallback keeps its original art.
 - [x] **4 — Model caravans and cargo.** Ox carts turn with the road and show the two largest loads. Road encounters also use abandoned carts and burnt frames.
+- [x] **4 — Model military camps and siege equipment.** Tents rise and pack away. Siege equipment appears as it is built and follows the active battle, including wall collapse and engine destruction.
 - [ ] **Verify.** Check fishing, trade, moorings, ferry crossings and wagon movement in play. Record remaining issues and the relevant test results.
 
 ## Later model conversions
 
-Check existing coverage before replacing each remaining sprite. After military camps and siege equipment, review town decorations and street furniture, resource deposits and harvesting sites, then battlefield debris and fallen equipment.
+Check existing coverage before replacing each remaining sprite. Review town decorations and street furniture, resource deposits and harvesting sites, then battlefield debris and fallen equipment.
 
 When a batch ships, record its commit, check off completed tasks and update the next proposed batch at the top. Keep the priority numbers stable so they can be referenced in future sessions.

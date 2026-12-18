@@ -78,7 +78,7 @@ const World3D={
   //  send one wrapped once as the view is made)
   timed(name,f){return typeof FRAMEPROF!=='undefined'&&FRAMEPROF.on?FrameProf.time('3D '+name,f):f()},
   meter(gl){for(const k of ['texSubImage2D','texImage2D']){const f=gl[k];gl[k]=function(){return World3D.timed('pictures sent',()=>f.apply(gl,arguments))}}},
-  make(){const V=this.V=new View3D();this.meter(V.r.getContext());this.tape=new Tape();this.tape.fades=true;this.otape=new Tape();this.fires=new Fire3D(V);this.harbor=new Harbor3D(V);this.wagons=new Wagons3D(V);this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.stood=new Stood3D(V);this.yards=[];this.walls=new Walls3D(V,V.veilU);this.bridges=new Bridges3D(V);this.flat=new Flat3D(V);this.marks=new Marks3D(V);this.under=new Under3D(V);this.veil=new Veil3D(V);this.known=new Known3D(V);
+  make(){const V=this.V=new View3D();this.meter(V.r.getContext());this.tape=new Tape();this.tape.fades=true;this.otape=new Tape();this.fires=new Fire3D(V);this.harbor=new Harbor3D(V);this.wagons=new Wagons3D(V);this.siege=new Siege3D(V);this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.stood=new Stood3D(V);this.yards=[];this.walls=new Walls3D(V,V.veilU);this.bridges=new Bridges3D(V);this.flat=new Flat3D(V);this.marks=new Marks3D(V);this.under=new Under3D(V);this.veil=new Veil3D(V);this.known=new Known3D(V);
     this.still=new Sheet3D(V,'still');this.movers=new Sheet3D(V,'movers',{xray:true,cast:true})},
   // (a step of the view by by rad, the keys' and the camera's buttons' (ui/hud.js ViewPad): turned left or right, from higher or
   //  lower (a smaller step: WORLD3D.tiltKey), or north again at its highest tilt; snapped to north when near it, unless still held)
@@ -221,7 +221,9 @@ const World3D={
     WorldFlags.begin(cam);WorldFlags.collect=false;// (no flags a second time over the figures, structures.js WorldFlags: here each stands in its place, behind what is nearer)
     EnemyDifficulty.anchors.clear();IndividualHealth.anchors.clear();
     this.harbor.begin(this.lots.ports,this.fires.t);
-    this.harbor.ferries.draw(this.harbor,bounds);this.wagons.begin();
+    this.harbor.ferries.draw(this.harbor,bounds);this.wagons.begin();this.siege.begin();
+    const works=RingWorks.live();
+    if(works&&B.world===works.a)this.siege.fight(works,B.t);
     try{bridgeEnts(ents,cam);F.everyone(this.harbor);estateEnts(ents,cam,F.V);for(const e of PEN_ENTS)ents.push(e);PEN_ENTS.length=0;
       if(B?.world)this.fight(ents,cam)}catch(e){console.warn('3D view: entries',e)}
     const list=ents.filter(e=>e.x!=null&&(e.st||e.own||e.top||inSight(e.x,e.y))).sort((a,b)=>a.y-b.y),NP=NAME_PLATE.q;let n=0;
@@ -239,11 +241,11 @@ const World3D={
       const it={x:e.x+se,y:(e.py!=null?e.py+(e.dz||0):e.y)+sz,lift:L+su,tilt:e.st?null:groundTilt(up3,lx,ly,L+su),box:b,ops:t.ops,marks:t.marks,fade:t.fade,own:!!e.own&&!e.fight,sig:e.x+','+e.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(',')};(e.st?this.still:this.movers).add(it);n++};
     try{for(const e of list)if(e.st)one(e);this.nPlace=TXTQ.length;for(const e of list)if(!e.st)one(e)}
     finally{ctx=was;drawLot=lot;drawRotors=rot;depthPic=dp;WorldFlags.collect=false}
-    this.still.end();this.movers.end();this.stood.end();this.harbor.end();this.wagons.end();WallDamage3D.effects(this.fires);this.fires.end();this.count=n},
+    this.still.end();this.movers.end();this.stood.end();this.harbor.end();this.wagons.end();this.siege.end();WallDamage3D.effects(this.fires);this.fires.end();this.count=n},
   // (a picture with a model of its own (its maker on it, mk), about to be drawn at (X, Y) by the entry the figures are drawing, k
   //  its size, a its share shown: its model stood in its place (Stood3D), true: its picture is not to be drawn then. false in 2D,
   //  off the figures, while it fades in or out, and until its model is made)
-  model(cv,X,Y,k=1,a=1){const n=this.now,T=n&&ctx.__tape,m=T&&T.m;if(!m||!cv||!cv.mk||m[1]||m[2]||m[0]!==m[3]||ctx.globalAlpha<.99||T.fade<.99)return false;return this.stood.put(cv,n.x+m[0]*X+m[4],n.y+m[3]*Y+m[5],k*m[0],n.up,a)},
+  model(cv,X,Y,k=1,a=1,rise=1){const n=this.now,T=n&&ctx.__tape,m=T&&T.m;if(!m||!cv||!cv.mk||m[1]||m[2]||m[0]!==m[3]||ctx.globalAlpha<.99||T.fade<.99)return false;return this.stood.put(cv,n.x+m[0]*X+m[4],n.y+m[3]*Y+m[5],k*m[0],n.up,a,rise)},
   // (a yard's picture about to be drawn at (X, Y) by that entry, w by h: laid flat on the ground instead (Flat3D), true)
   yard(cv,X,Y,w,h){const n=this.now,T=n&&ctx.__tape,m=T&&T.m;if(!m||m[1]||m[2])return false;this.yards.push({cv,x:Math.round(n.x+m[0]*X+m[4]),y:Math.round(n.y-n.L+m[3]*Y+m[5]),w:w*m[0],h:h*m[3]});return true},
   // (is a picture's model standing at its corner (map px): its entry draws only what is not its model then)

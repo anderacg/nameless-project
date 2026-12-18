@@ -465,6 +465,7 @@ class WorldFrame{
     // the hero's ground as their feet are north of him, and left their places as the view turned)
     if(P.siege&&!B?.world){const W3=typeof World3D!=='undefined'&&World3D.live(),S=SIEGE_CAMP,t=townBy(P.siege.town),pic=()=>campSprite(S.seed+((t&&t.seed)|0)%S.looks,'camp',climAt(P.x,P.y));
      if(W3){const s=pic(),x0=P.x-S.dx-s.ax,y0=P.y+S.dy-s.ay;
+      World3D.siege.camp(P.siege,t,x0+s.width/2,y0+s.height-10);
       for(const [m,draw] of [[s.fire,(X,Y)=>drawFire(X,Y,(t&&t.seed)|0)],[s.flag,(X,Y)=>drawPoleBanner(P.banner(),X,Y,0)]])if(m){
         const q=m===s.fire&&World3D.stood.spot(s,...m),fx=x0+(q?q[0]:m[0]),fy=y0+(q?q[2]:m[1]);
         ents.push({x:fx,y:fy,lx:P.x,ly:P.y-1,f:()=>{

@@ -128,6 +128,7 @@ The game's 2D pictures (people, sites, walls, flags) are drawn for a camera faci
 | `harbor3d.js` | Piers, boat models and their passage under bridges |
 | `ferry3d.js` | Ferry landings, log rafts, guide ropes and rider positions |
 | `wagons3d.js` | Ox carts, drivers, cargo, wrecks and model picking |
+| `siege3d.js` | Tent poles, bedrolls, siege equipment and stone flights |
 | `terrain3d.js` | Heightmap, chunk visibility, shoreline foam, ripples and fog |
 | `buildings3d.js` | Building meshes, lots and town walls |
 | `worksite3d.js` | Construction stages, scaffold positions and burnt buildings |
@@ -371,6 +372,14 @@ Harbor3D guides the drawn hull toward the opening and turns it across the span. 
 Each 3D ferry has two timber landings fitted to the painted banks. A guide rope runs through the block on the raft. The raft carries a crate or barrel using the same seed as the 2D art. The harbor batches the models, places feet at deck height and supplies contact points for ripples.
 
 One raft follows the player's active ferry leg, or a visible nearby traveler when the player is off the ferry. It docks at the destination after the crossing. This is a visual choice only. Other parties can still cross independently. The 2D painter, route costs and save data are unchanged.
+
+### Military camps and siege equipment
+
+`Siege3D` shares meshes across visible camps and the active siege. Tent poles rise first. The canvas uses the existing tent model scaled vertically from ground level. Packing reverses the sequence. Bedrolls point away from the makeshift fire.
+
+The siege camp picks clear places once per layout. Where space permits, ladders appear on day 2, the ram on day 4 and one trebuchet each on days 6, 9 and 12. During the assault, `RingWorks` supplies positions, gate and wall states, shot times and damage. Ladders lie flat when knocked down and disappear when their wall collapses. Only open towers display a defender's mangonel. A roofed tower still launches its stones.
+
+The battle clock drives the ram, throwing arms and projectiles. Pausing freezes them. Reduced motion keeps the mechanisms still while stones follow their flight. The 2D painter retains the battle indicators and draws the equipment when 3D is off. Siege rules and saved games are unchanged.
 
 ### Caravans and roadside carts
 

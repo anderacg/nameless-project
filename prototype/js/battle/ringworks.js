@@ -423,7 +423,12 @@ const RingFightArt={
   // (at field point (x, y), a px of it k field px, its east turned to (nx, ny): f(ctx) draws it about its own middle)
   at(x,y,k,nx,ny,f){ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(k,k);if(nx||ny)ctx.rotate(Math.atan2(ny,nx));try{f(ctx)}finally{ctx.restore()}},
   draw(w){const k=w.k,now=performance.now()/1000,wood=TOURNEY_ARENA.walls.timber.c;ctx.save();ctx.imageSmoothingEnabled=false;
-    try{this.bars(w,k,wood);this.posts(w,k);this.slits(w,k);this.flag(w,k);for(const m of w.mantlets)this.at(m.x,m.y,k,m.nx,m.ny,c=>this.mantlet(c,wood));this.ladders(w,k);this.ram(w,k,now);
+    const solid=typeof World3D!=='undefined'&&World3D.laying&&World3D.siege?.battle===w;
+    try{
+      if(!solid)this.bars(w,k,wood);
+      this.posts(w,k);this.slits(w,k);this.flag(w,k);
+      if(solid)return;
+      for(const m of w.mantlets)this.at(m.x,m.y,k,m.nx,m.ny,c=>this.mantlet(c,wood));this.ladders(w,k);this.ram(w,k,now);
       for(const e of w.engines)this.at(e.x,e.y,k,0,0,c=>this.trebuchet(c,{...e,x:0,y:0},now,wood));this.stones(w,k)}finally{ctx.restore()}},
   /* (the battlement's posts while you have groups picked: each standing one a pale pip on its walk or a tower's open top; those your order would take
      where you point (RingWorks#pick) lit; those your picked groups hold gold; none on a wall you have not seen) */

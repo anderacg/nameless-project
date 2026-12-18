@@ -92,7 +92,8 @@ class CampSite{
         if(fire)fire.camp(c.x,World3D.now.up+1.2,c.y,seed);else drawFire(fx,fy,seed)
       }else if(T>=lit){const a=(T-lit)/X.fire,w=1/WORLD_VIEW.fine;ctx.save();ctx.globalAlpha=.5*a;ctx.fillStyle='#bdb6a8';for(let k=0;k<5;k++)ctx.fillRect(fx-.5+k*w,fy-1-Math.round(a*12)*w-k*3*w,w,w);ctx.restore()}
       // (a makeshift camp's bedrolls round its fire, once it is lit, their pillows away from it)
-      if(c.makeshift&&T>=lit){const M=X.makeshift,k=Math.min(M.rolls,Math.ceil((c.n||1)/3));for(let j=0;j<k;j++){const a=j/k*2*Math.PI+.4,bx=Math.round(fx+Math.cos(a)*10),by=Math.round(fy+Math.sin(a)*5);CampArt.hand(CampArt.roll(M.roll[j%M.roll.length],Math.cos(a)<0?-1:1),bx+.5,by+1)}}
+      if(c.makeshift&&T>=lit){const M=X.makeshift,k=Math.min(M.rolls,Math.ceil((c.n||1)/3));for(let j=0;j<k;j++){const a=j/k*2*Math.PI+.4,bx=Math.round(fx+Math.cos(a)*10),by=Math.round(fy+Math.sin(a)*5);if(fire)World3D.siege.roll(c.x+Math.cos(a)*10,c.y+Math.sin(a)*5,a,M.roll[j%M.roll.length]);
+        else CampArt.hand(CampArt.roll(M.roll[j%M.roll.length],Math.cos(a)<0?-1:1),bx+.5,by+1)}}
       // (its banner on a pole beside its first tent, on its clear ground; none yet: beside the fire)
       const b=L[0]?{x:L[0].x+9,y:L[0].y}:{x:c.x+10,y:c.y};if(c.banner)BANNERQ.push({o:{x:b.x,y:b.y,faction:c.faction||'player',banner:c.banner,headY:()=>Math.round(b.y-14)+BANNER_GAP}})}})}
   // (your camp's people this frame: who is up (folkOf), each a stand-in of his marcher kept while the same are up, drawn as a marcher
@@ -135,6 +136,7 @@ class CampSite{
   // lab's scale (CampArt.put: its model a fine px a px, at its own size), the poles a fine px wide)
   static tent(pic,q,p,cam){const X=CAMP_SITE,x=Math.round(q.x-cam.x-pic.ax),y=Math.round(q.y-cam.y-pic.ay+1),H=pic.height,b=opaqueBox(pic),w=1/WORLD_VIEW.fine,
       poles=h=>{ctx.fillStyle='#6a4a2e';ctx.fillRect(x+b[0]+1,y+H-1-h,w,h);ctx.fillRect(x+b[2]-1,y+H-1-h,w,h);ctx.fillStyle='#4a3220';ctx.fillRect(x+b[0]+1+w,y+H-1-h,w,h);ctx.fillRect(x+b[2]-1+w,y+H-1-h,w,h)};
+    if(typeof World3D!=='undefined'&&World3D.now&&World3D.siege.tent(pic,q,p,x,y))return;
     if(p<X.pole){poles(Math.round(11*p/X.pole/w)*w);return}
     const u=Math.min(1,(p-X.pole)/X.rise);CampArt.put(pic,x,y,Math.round(H*u/w)*w);if(u<1)poles(11)}
   // (camps not drawn a while are struck: their pitching, ground and layout forgotten)

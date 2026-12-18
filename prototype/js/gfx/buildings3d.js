@@ -283,9 +283,9 @@ class Stood3D{
   has(cv,x,y,k){const o=this.at(cv,x,y,k);return !!o&&o.t>=this.tick-1}
   // (picture cv's model stood with its picture's corner at map px (x, y), k its size, up its ground's lift, a its share shown (a
   //  cleared site's half): true once it stands, its picture not to be drawn then)
-  put(cv,x,y,k,up,a=1){const p=this.proto(cv);if(!p)return false;let o=this.at(cv,x,y,k);
+  put(cv,x,y,k,up,a=1,rise=1){const p=this.proto(cv);if(!p)return false;let o=this.at(cv,x,y,k);
     if(!o){const mesh=stopsLight(new THREE.Mesh(p.geo,p.mat));mesh.castShadow=mesh.receiveShadow=true;mesh.scale.setScalar(k);this.V.scene.add(mesh);p.n++;o={cv,x,y,k,mesh,p};this.list.push(o)}
-    o.t=this.tick;o.mesh.visible=true;o.mesh.position.set(o.x+p.ox*k,up,o.y+p.oz*k);
+    o.t=this.tick;o.mesh.visible=true;o.mesh.scale.y=k*rise;o.mesh.position.set(o.x+p.ox*k,up,o.y+p.oz*k);
     o.mesh.material=a<1?p.dim||(p.dim=this.V.veiled(Object.assign(p.mat.clone(),{transparent:true,opacity:a}))):p.mat;return true}
   // (where picture px (px, py) of cv stands by its model, from its picture's corner: [east, up, south] px of the picture; null
   //  until its model is made)
