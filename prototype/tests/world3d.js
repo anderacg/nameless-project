@@ -1289,6 +1289,23 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     ok(hit(arch,-8,10)===undefined&&hit(arch,-8,10,-40,1)===undefined&&hit(arch,1,10,0)<0,'a ruined arch open from either side, its jamb solid');
     ok(hit(tomb,0,8)+3<hit(tomb,9,8)&&hit(cave,0,8)+3<hit(cave,9,8),'the tomb and cave mouths sit back inside their surrounds');
     for(const mesh of [arch,tomb,cave])t.dropMesh(mesh);
+    for(const [i,env] of ['grass','desert','swamp','frost'].entries()){
+      const m=t.PX.buildingModel({type:'cave',env,seed:i+1,detail:2,snow:env==='frost'?1:0});
+      const b=new t.Site3D(m,m.px.F).bounds('f0'),mesh=t.modelMesh(view,m,0,0,m.cell,undefined,t.Site3D);
+      mesh.position.set(0,0,0);mesh.updateMatrixWorld(true);
+      const depth=hit(mesh,b.x,b.h*.42,45);
+      ok(Number.isFinite(depth)&&depth<b.front-2&&Object.values(mesh.geometry.attributes).every(a=>a.array.every(Number.isFinite)),
+        env+' cave has a clear recessed opening and finite geometry');
+      t.dropMesh(mesh)
+    }
+    const mouth=seed=>{
+      const s=new t.Site3D({seed},[]);
+      s.cave({x:0,w:16,h:12,front:11,mat:'rock'});
+      return s.out.filter(f=>f.mat==='dark').flatMap(f=>f.P)
+    };
+    const rim=mouth(2),edge=rim.filter(p=>p[2]>3),depths=new Set(edge.map(p=>p[1]));
+    ok(depths.size>5&&JSON.stringify(rim)===JSON.stringify(mouth(2))&&JSON.stringify(rim)!==JSON.stringify(mouth(3)),
+      'cave lips vary in depth and shape by seed and stay fixed across visits');
     const camp=t.campSprite(9,'hideout','grass',6),S=new t.Stood3D(view),p=S.proto(camp),im=p.mat.map.image;
     ok(S.proto(camp)===p&&im.width*im.height<=512*512&&Object.values(p.geo.attributes).every(a=>a.array.every(Number.isFinite)),
       'a large stockade shares one cached mesh with finite coordinates on a compact sheet');
