@@ -281,6 +281,11 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    ok(b.run(20,R.calm+2500)===low&&b.run(20,wait)===low-1,'which it waits out, then tries again');
    const c=mk();c.run(16,500);c.skip(P.away+1000);const held=c.run(100,P.grace-300);
    ok(held===0&&c.run(100,P.hold+600)===1,'not drawn for '+P.away/1000+' s (the scene entered, a save loaded): its grace again, then counted')}
+  {const W=t.World3D,F=t.FRAMEPROF,FP=t.FrameProf,on=F.on,calls=[],gl={texSubImage2D(a,b){calls.push([this===gl,a,b]);return 5},texImage2D(){return 6}};
+   try{F.on=false;FP.sys.clear();const off=W.timed('a part',()=>7),none=!FP.sys.has('3D a part');F.on=true;const got=W.timed('a part',()=>8);
+    W.meter(gl);const sent=gl.texSubImage2D(1,2);F.on=false;gl.texImage2D();
+    ok(off===7&&none&&got===8&&FP.sys.get('3D a part').length===1&&sent===5&&calls[0].join()==='true,1,2'&&FP.sys.get('3D pictures sent').length===1,'the frame timings on: the 3D frame\'s parts timed, and each picture sent to the graphics chip; off, nothing timed')}
+   finally{F.on=on;FP.sys.clear()}}
   {const W=t.World3D,X=t.Time,at=W.where,h=X.hold,p=W.paces.fight,l=p.last;
    try{W.paced('town');const own=W.pace===W.paces.town&&W.paces.town!==W.paces.map&&W.paces.map!==W.paces.fight;
     X.hold=30;p.tick=()=>{p.last={at:0,ms:50,where:'x',up:false};return true};W.paced('fight');

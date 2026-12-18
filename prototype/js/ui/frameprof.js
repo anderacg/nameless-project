@@ -7,8 +7,10 @@
    (what the screen got: the work above is the script's alone, none of the graphics chip's), the 30 held if it is (core/time.js
    Time.note), and the FRAMEPROF.top
    systems costing most (core/systems.js, each one timed as it runs: frame, hour and day; ms a frame on average, its worst).
+   The 3D view's frame in its parts among them (gfx/world3d.js World3D timed: "3D figures", "3D picture drawn"…, and "3D pictures
+   sent", each picture handed to the graphics chip, which is within "3D picture drawn").
    Its hook (Systems.timer) is set only while it is on: off, nothing is timed and nothing changes. Not saved ---------- */
-const FRAMEPROF={on:false,win:5,slow:33,top:5,every:.5};
+const FRAMEPROF={on:false,win:5,slow:33,top:10,every:.5};
 const FrameProf={rows:[],sys:new Map(),el:null,shown:0,
   // (a system's run, timed: Systems.timer while on)
   time(name,f){const a=performance.now();try{return f()}finally{const s=this.sys.get(name)||[];s.push([a,performance.now()-a]);if(s.length===1)this.sys.set(name,s)}},
