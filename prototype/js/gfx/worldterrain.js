@@ -256,7 +256,7 @@ function terrainEnts(ents,cam){const r=sceneRes();if(!TGRASS.stand)Wind.read(cam
     //   looks weird"); a fall's white water and the shore's foam as they were)
     {const ts=now/1000,RW=WORLD_WAYS.river.flow,ink=(a,rgb)=>((Math.round(a*255)<<24)|rgb)>>>0,FO=0xd8f6f4ec,WF=0x99fffcfa,CR=ink(RW.ink[0],0xfffcfa),SP=ink(RW.ink[1],0xf2ece0),SL=ink(RW.ink[2],0xeee4d4);
       const put=(x,y,v)=>{U[y*BW+x]=v;const b=(y/BD)|0;if(x<b0[b])b0[b]=x;if(x>b1[b])b1[b]=x};
-      for(const c of recs){const S=c.shore,F=c.flow,ox=c.cx*CHUNK*r-cxr,oy=c.cy*CHUNK*r-cyr;
+      for(const c of recs){const S=S3?null:c.shore,F=c.flow,ox=c.cx*CHUNK*r-cxr,oy=c.cy*CHUNK*r-cyr;
         if(S)for(let k=0;k<S.length;k+=3){const x=S[k]+ox,y=S[k+1]+oy;if(x<0||y<0||x>=BW||y>=BH||vs((x+cxr)/r,(y+cyr)/r)<2)continue;if(Math.sin(ts*1.6+S[k+2]/100)>.45)put(x,y,FO)}
         if(F)for(let k=0;k<F.length;k+=5){const x=F[k]+ox,y=F[k+1]+oy;if(x<0||y<0||x>=BW||y>=BH||vs((x+cxr)/r,(y+cyr)/r)<2)continue;
           if(F[k+2]===-1){if((((F[k+1]+c.cy*CHUNK*r)*.5-ts*24+F[k+3])%5+5)%5<1)put(x,y,WF)}

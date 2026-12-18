@@ -126,7 +126,7 @@ The game's 2D pictures (people, sites, walls, flags) are drawn for a camera faci
 | `sprites3d.js` | Canvas recording and reusable sprite buffers |
 | `bridges3d.js` | Fitted decks, solid bridge supports and ship clearance |
 | `harbor3d.js` | Piers, boat models and their passage under bridges |
-| `terrain3d.js` | Heightmap, chunk visibility, surface details and fog |
+| `terrain3d.js` | Heightmap, chunk visibility, shoreline foam, ripples and fog |
 | `buildings3d.js` | Building meshes, lots and town walls |
 | `worksite3d.js` | Construction stages, scaffold positions and burnt buildings |
 | `scenes3d.js` | Walked towns and separate battlefields |
@@ -367,6 +367,14 @@ BridgeSpan3D caches a 3D profile for each fitted bridge picture. Water tiles tha
 Harbor3D guides the drawn hull toward the opening and turns it across the span. The sail furls and the rig lowers to fit under the arch or beams. The hull, crew and net keep their size. The wake follows the adjusted heading. Ship routes, trade, fishing, dock placement and saves are unchanged. Ferry crossings and the separate walked-town backdrop retain their existing art.
 
 A generated-world sample covered nine bridges. Rays at crew height cleared all six navigable spans. Those spans used 1,042 triangles each across two meshes. Phone frame times and approaches beside a bend in the road still need a check in play.
+
+### Shoreline and support ripples
+
+Waterline3D draws into the ground overlay at the existing animation rate. It caches the water direction at each visible shore pixel using the painted chunk’s depth and ground rows. Each crest moves in from the shallows, brightens at the bank and fades. The 2D renderer retains its own shoreline effect.
+
+Close views add broken ripples around the actual bridge supports and pier posts. The stone pattern follows both faces of each pointed cutwater. The timber pattern curves around the pile. The overlay skips frozen and hidden water, holds the pattern still under reduced motion and omits the smaller arcs when zoomed out. The existing terrain material applies fog, shadows and night lighting.
+
+In desktop Chromium, a 220 × 168 map-pixel sample at 2× resolution included a generated crossing and a test pier. Across 80 warm updates the overlay averaged 0.70 ms up close and 0.05 ms with distant detail. These figures include clearing the sample canvas and exclude the terrain draw and GPU upload. Phone timings remain unmeasured.
 
 ### Siege damage and repair
 

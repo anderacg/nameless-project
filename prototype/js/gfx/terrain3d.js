@@ -225,13 +225,97 @@ class Ground3D{
     const m=new T.Mesh(geo,this.V.standMat(this.V.tex(c)));m.userData.bounds=bounds;m.frustumCulled=false;m.renderOrder=1;return m}
 }
 
+// Paint into the existing ground overlay. Its rows use the land's painted lift, before the 3D water bed sinks.
+class Waterline3D{
+  constructor(){this.banks=new WeakMap()}
+  // The atlas already discarded shore pixels hidden by a higher bank. Follow the depth gradient into open water.
+  bank(rec){
+    const S=rec.shore,w=rec.cv.width,h=rec.cv.height,r=rec.fr||1,Y=rec.cy*CHUNK,D=rec.shd;
+    const points=[];
+    for(let i=0;i<S.length;i+=3){
+      const x=Math.floor(S[i]/r),row=Math.floor(S[i+1]/r),y=rec.dep[row*w+x]-Y;
+      if(y<0||y>=h)continue;
+      const j=y*w+x;
+      if(!rec.wet[j]||rec.ice?.[j])continue;
+      const dx=D[j+(x+1<w?1:0)]-D[j-(x>0?1:0)],dy=D[j+(y+1<h?w:0)]-D[j-(y>0?w:0)];
+      const n=Math.hypot(dx,dy)||1;
+      points.push(S[i]/r,S[i+1]/r,dx/n,dy/n,S[i+2]/100)
+    }
+    const bank=Float32Array.from(points);
+    this.banks.set(rec,bank);return bank
+  }
+  shore(rec){
+    if(!rec?.shore?.length||!rec.dep||!rec.shd||!rec.wet)return;
+    const X=rec.cx*CHUNK,Y=rec.cy*CHUNK,w=rec.cv.width,h=rec.cv.height;
+    if(X>this.x1||Y>this.y1||X+w<this.x0||Y+h<this.y0)return;
+    const A=this.banks.get(rec)||this.bank(rec),K=WORLD3D.waterline;
+    const angle=this.time*2*Math.PI/K.period,g=this.g,r=this.r;
+    g.fillStyle='#ddf4ef';
+    for(let i=0;i<A.length;i+=5){
+      const x=X+A[i],y=Y+A[i+1];
+      if(x<this.x0||x>=this.x1||y<this.y0||y>=this.y1||viewState(x,y)!==2)continue;
+      const crest=Math.sin(angle+A[i+4]);
+      if(crest<-.45)continue;
+      g.globalAlpha=K.foam*(.45+.55*crest);
+      g.fillRect(Math.floor(x*r)-this.ox,Math.floor(y*r)-this.oy,1,1);
+      if(!this.detail||crest<.06)continue;
+      const d=.6+K.wash*(1-crest),u=Math.round(A[i]+A[i+2]*d),v=Math.round(A[i+1]+A[i+3]*d);
+      if(u<0||u>=w||v<0||v>=h)continue;
+      const j=(rec.dep[v*w+u]-Y)*w+u;
+      if(!rec.wet[j]||rec.ice?.[j]||rec.shd[j]<2)continue;
+      g.globalAlpha=K.ripple*crest;
+      g.fillRect((X+u)*r-this.ox,(Y+v)*r-this.oy,1,1)
+    }
+  }
+  // Each pile has a broken collar and a spreading arc. A stone cutwater has two sloping faces.
+  contact(x,y,ux,uy,side,tip=0){
+    if(x<this.x0-7||x>this.x1+7||y<this.y0-7||y>this.y1+7||viewState(x,y)!==2)return;
+    const K=WORLD3D.waterline,phase=(this.time/K.eddy+hs(x,y,548))%1;
+    const n=tip?20:16,g=this.g;
+    for(let j=0;j<2;j++){
+      const wave=j?phase*K.spread:0;
+      g.globalAlpha=j?K.ripple*(1-phase):K.foam*(.7+.24*Math.cos(phase*2*Math.PI));
+      for(let i=0;i<n;i++){
+        if((i+Math.floor(phase*4))%7>4)continue;
+        const t=i/(n-1)*2-1,a=t*(tip?1.57:2.3);
+        const u=tip?t*1.7+wave*Math.sin(a):(.96+wave)*Math.sin(a);
+        const v=tip?(1-Math.abs(t))*(tip+.64)+wave*Math.cos(a):(.96+wave)*Math.cos(a);
+        const px=x+ux*u-uy*side*v,py=y+uy*u+ux*side*v;
+        if(!WorldGround.open(px,py))continue;
+        const sy=py-liftAt(px,py);
+        if(Math.abs(depAt(px,sy)-py)>1)continue;
+        g.fillRect(Math.floor(px*this.r)-this.ox,Math.floor(sy*this.r)-this.oy,1,1)
+      }
+    }
+  }
+  supports(x,y,ux,uy,posts){
+    for(const [u,v,tip] of posts)this.contact(x+ux*u-uy*v,y+uy*u+ux*v,ux,uy,Math.sign(v),tip)
+  }
+  draw(g,c,r,now,detail,bridges,decks){
+    const world=WorldArt;
+    this.g=g;this.r=r;this.time=reducedMotion()?0:now/1000;this.detail=detail;
+    this.ox=Math.round(c.x*r);this.oy=Math.round(c.y*r);
+    this.x0=c.x;this.y0=c.y;this.x1=c.x+g.canvas.width/r;this.y1=c.y+g.canvas.height/r;
+    g.save();g.setTransform(1,0,0,1,0,0);
+    try{
+      for(const k of world.view)this.shore(world.chunks.get(k));
+      if(!detail)return;
+      g.fillStyle='#c5e9ea';
+      for(const [b,{mesh}] of bridges)if(mesh.visible){
+        this.supports(mesh.position.x,mesh.position.z,b.ux,b.uy,mesh.userData.contacts)
+      }
+      for(const d of decks)this.supports(d.x,d.z,d.dx,d.dz,HarborModel3D.piles(d.len))
+    }finally{g.restore()}
+  }
+}
+
 /* What lies flat on the ground, as the 2D map's passes flat and splashes draw it, on one sheet a little wider than the view, laid just
    over the ground: the realms' tint, the tracks, the estates' fields and yards (kept: made again as the view moves on, or after a
    while), and over them each frame the ground's life: the grass in the wind (terrainEnts), the water's glints and the fish
    (drawEnv 0), the ripples and the flyers' shadows (ambientFlat), at the scene's fine px */
 class Flat3D{
   // (its picture laid on each chunk's land as it stands, by the land's own material: V.flatMap over V.flatR, View3D relief)
-  constructor(V){this.V=V;this.kept=mkcv(64,64);this.cv=mkcv(64,64);this.tex=V.flatMap.value=V.tex(this.cv);this.at=null;this.c=null;this.t=0;this.lt=0;this.grass=new Grass3D(V);this.stand=new Stand3D(V)}
+  constructor(V){this.V=V;this.kept=mkcv(64,64);this.cv=mkcv(64,64);this.tex=V.flatMap.value=V.tex(this.cv);this.at=null;this.c=null;this.t=0;this.lt=0;this.water=new Waterline3D();this.grass=new Grass3D(V);this.stand=new Stand3D(V)}
   // (B: the box the camera sees (View3D seen); the kept part made again too when the view leaves the box it was made for)
   sync(F,B){const cam=F.cam,FL=WORLD3D.flat,now=performance.now(),r=typeof sceneRes==='function'?sceneRes():1,K=this.kept,was=ctx,vw=VW,vh=VH,k=this.kb;
     const made=!k||Math.hypot(cam.x-this.at.x,cam.y-this.at.y)>=FL.move||now-this.t>=FL.ms||B.x<k.x||B.y<k.y||B.x+B.w>k.x+k.w||B.y+B.h>k.y+k.h;
@@ -247,6 +331,7 @@ class Flat3D{
     ctx=g;VW=w;VH=h;const life=MapCam.shows('life'),S=yourSight(F.V);TGRASS.stand=this.grass;
     // (the flyers' shadows only in your sight, as the 2D map shows them: out of it the fog lays the land as you remember it)
     try{if(typeof viewSeen==='function')viewSeen(c);if(life&&!F.fight)drawSafe(drawEnv,c,F.V,0);drawSafe(terrainEnts,[],c);
+      this.water.draw(g,c,r,now,life,World3D.bridges.made,World3D.harbor.decks);
       if(life){g.save();g.beginPath();for(const e of S.eyes){g.moveTo(e.x-c.x+e.r,e.y-c.y);g.arc(e.x-c.x,e.y-c.y,e.r,0,2*Math.PI)}g.clip();drawSafe(ambientFlat,c);g.restore()}}
     finally{ctx=was;VW=vw;VH=vh;TGRASS.stand=null}
     this.grass.end(r>1);if(whole||!this.part(S,c,r,W,H))this.tex.needsUpdate=true}

@@ -43,7 +43,7 @@ class BridgeSpan3D{
 
 class BridgeModel3D extends TimberModel3D{
   constructor(b,s){
-    super(1);this.s=s;this.w=s.w;
+    super(1);this.s=s;this.w=s.w;this.contacts=[];
     const w=s.w,[dark,oak,gold]=this.wood;
     this.base=Math.min(s.water,s.height(0),s.height(s.length))-WORLD3D.bed.deep;
     for(const [x,X] of [[0,s.a],[s.a,s.b],[s.b,s.length]]){
@@ -109,6 +109,7 @@ class BridgeModel3D extends TimberModel3D{
       this.slab(x,X,y-1.62,Y-1.62,y-.7,Y-.7,.55,dark,oak,z);
       for(let i=1;i<n;i++){
         const a=x+(X-x)*i/n,h=this.s.height(a);
+        this.contacts.push([a,z]);
         this.box(a,this.base,z,1.12,h-1.45-this.base,1.12,oak);
         this.beam([a,h-4.8,z],[a+Math.sign(Y-y)*3,h+.62,z],.66,dark)
       }
@@ -121,6 +122,7 @@ class BridgeModel3D extends TimberModel3D{
     }
     for(const x of s.piers){
       const foot=Math.min(this.base,h-3);
+      for(const sign of [-1,1])this.contacts.push([x,sign*w,2.3]);
       const ring=(y,d)=>[[x-d,y,-w],[x-d,y,w],[x,y,w+2.3],[x+d,y,w],[x+d,y,-w],[x,y,-w-2.3]];
       const cap=Math.min(h-.72,Math.max(foot+1,s.soffit(x,true)+1));
       this.belt(ring(foot,1.27),ring(cap-.7,1.27),[0x827971,0x968b7d,0xafa598]);
@@ -149,6 +151,7 @@ class BridgeModel3D extends TimberModel3D{
     for(const x of s.piers){
       this.box(x,h-2.29,0,1.44,.74,2*w+.8,gold);
       for(const z of [1-w,w-1]){
+        this.contacts.push([x,z]);
         this.box(x,this.base,z,1.17,h-2.25-this.base,1.17,dark);
         this.box(x,h-3.04,z,1.32,.48,1.32,this.iron);
         for(const d of [-1,1]){
@@ -196,7 +199,9 @@ class Bridges3D{
       m.castShadow=m.receiveShadow=true;return m
     };
     const mesh=make(geo,{map:V.tex(q.cv),alphaTest:.5});
-    mesh.add(make(new BridgeModel3D(b,s).geometry(),{vertexColors:true}));
+    const structure=new BridgeModel3D(b,s);
+    mesh.add(make(structure.geometry(),{vertexColors:true}));
+    mesh.userData.contacts=structure.contacts;
     mesh.position.set(b.mx+b.ux*s.start,0,b.my+b.uy*s.start);mesh.rotation.y=-Math.atan2(b.uy,b.ux);
     return mesh
   }

@@ -2,19 +2,24 @@
 
 // Bow and pier point along +X. A hull's origin is at its waterline, a pier's at the shore.
 class HarborModel3D extends TimberModel3D{
+  static pileRows=new Map();
+  static piles(len){
+    if(this.pileRows.has(len))return this.pileRows.get(len);
+    const bays=Math.ceil((len-2)/7),posts=[];
+    for(const z of [-3.15,3.15])for(let i=0;i<=bays;i++)posts.push([1+i*(len-2)/bays,z]);
+    this.pileRows.set(len,posts);return posts
+  }
   pier(len){
     const [dark,oak,gold,light]=this.wood;
     for(let i=0;i<len;i+=2)this.box(i+1,-.64,0,1.94,.64,7.2,hs(i,len,22)<.22?oak:i%6?gold:light);
-    const bays=Math.ceil((len-2)/7);
-    for(const side of [-1,1]){
-      const z=side*3.15;
-      this.box(len/2,-1.44,z,len,.8,.85,dark);
-      for(let i=0;i<=bays;i++){
-        const x=1+i*(len-2)/bays,top=i===bays?2.25:.62;
-        this.lathe(x,-6,z,[[0,.54],[6+top,.66]],[dark,oak,gold,oak],6);
-        this.lathe(x,top,z,[[0,.68],[.2,.62]],[light],6);
-        if(i===bays)this.lathe(x,.86,z,[[0,.7],[.7,.7]],[this.iron],6);
-        if(i)this.beam([x,-3.8,z],[x-3.6,-1.15,z],.55,oak)
+    for(const z of [-3.15,3.15])this.box(len/2,-1.44,z,len,.8,.85,dark);
+    for(const [x,z] of HarborModel3D.piles(len)){
+      const top=x===len-1?2.25:.62;
+      this.lathe(x,-6,z,[[0,.54],[6+top,.66]],[dark,oak,gold,oak],6);
+      this.lathe(x,top,z,[[0,.68],[.2,.62]],[light],6);
+      if(x>1){
+        this.lathe(x,.86,z,[[0,.7],[.7,.7]],[this.iron],6);
+        this.beam([x,-3.8,z],[x-3.6,-1.15,z],.55,oak)
       }
     }
     for(let i=0;i<3;i++)this.box(len-5,-2.8+i*.95,3.84,2,.26,.47,gold);
