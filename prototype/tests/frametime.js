@@ -64,6 +64,7 @@ Kit.suite(({ok})=>{
    ok(free===null&&/^held at 30 for \d+ s: a frame's work ran over 15\.0 ms; 60 again when under 9\.2 ms for 150 frames$/.test(X.note()),'and the frame timings told of it, nothing while not held ("'+X.note()+'")');
    for(let i=0;i<S.back-1;i++)X.work(8);ok(X.fps()===30,'still held while it has not been light for long');
    X.work(8);ok(X.fps()===60,'light for '+S.back+' frames: back to 60');
+   X.hold=30;X.under=7;X.retry();ok(X.fps()===60&&!X.under,'the work made lighter (the 3D view a step down): 60 tried again');
    t.RENDER.fps=30;X.work(40);ok(X.fps()===30&&!X.hold,'a rate of 30 chosen in Settings is its own: nothing held')}
   finally{X.beat=beat0;X.reset();X.hold=0;X.over=X.under=0;X.gap.length=0;t.RENDER.fps=fps0}}
 });

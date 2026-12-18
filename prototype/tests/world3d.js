@@ -4,7 +4,7 @@
 // a map entry's drawing down (Tape: its box about its foot, its calls drawn again onto a sheet, a call put in a call's place kept off
 // the sheet); a building's faces coloured as its picture paints them (PX.faceTexel); a building's entry naming its lot; a mark over
 // a head stood over its man (layUp); a fight off the map by its field's parts (Field3D); a cut corner one model for its strips; a
-// broken one its own; a cave's rock stood up; rings on the walls; the pace (Pace3D: steps down when frames are slow); the grass, the
+// broken one its own; a cave's rock stood up; rings on the walls; the pace (Pace3D: steps down when frames are slow, and up again when they are even); the grass, the
 // crops and the dressing stood up (Grass3D, Stand3D); what falls all over the view left on the screen (layStill); the camera's
 // buttons (ViewPad); drawn only as far as the camera sees (drapeRows, the veil read unflipped); the land as it stands (relief, Ground3D.laid); drawn by your sight (a figure's fade
 // kept off its picture, nothing standing on land never seen: Known3D; the flat sheet's life uploaded only round your sight); a walked town's steps as
@@ -270,6 +270,22 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   for(let n=1000;n<1000+P.grace;n+=100)g.tick(n);
   ok(q.lv===0&&g.lv===0&&sl.lv===P.steps.length,'quick frames none, slow ones every step ('+sl.lv+'), none in the grace');
   {const pc=new t.Pace3D();let n=1000;for(;!pc.last&&n<1000+P.grace+P.hold*3;n+=100)pc.tick(n,'in a town');ok(!q.last&&pc.last&&pc.last.where==='in a town'&&pc.last.ms>P.budget&&pc.last.at===n-100,'a step down remembered: when, where and the ms a frame then ('+JSON.stringify(pc.last)+')')}
+  // and up again (rise; the owner, 2026-12-17: "Restore quality gradually when performance stabilizes"): even frames for calm, a step
+  // up on trial; a trial that makes the frames worse steps down again and the next waits longer; the grace again on a scene entered
+  {const R=P.rise,mk=()=>{const pc=new t.Pace3D();let n=1000;const run=(ms,dur)=>{for(const end=n+dur;n<end;n+=ms)pc.tick(n,'here');return pc.lv},skip=ms=>{n+=ms};return {pc,run,skip}};
+   const a=mk();a.run(100,P.grace+P.hold*(P.steps.length+1));const low=a.pc.lv,soon=a.run(33,R.calm),up=a.run(33,2500),L=a.pc.last;
+   ok(low===P.steps.length&&soon===low&&up===low-1&&L.up&&L.where==='here'&&a.pc.due()>0&&a.pc.due()<=R.calm,'frames even again for '+R.calm/1000+' s: a step up, not before (step '+low+' to '+up+')');
+   ok(a.run(33,R.calm*P.steps.length)===0&&a.pc.due()===null,'and on up, a step at a time, to the first');
+   const b=mk();b.run(100,P.grace+P.hold*(P.steps.length+1));b.run(20,R.calm+2500);const tried=b.pc.lv,back=b.run(30,P.hold+2000),wait=b.pc.wait;
+   ok(tried===low-1&&back===low&&!b.pc.last.up&&wait===R.calm*R.grow,'a step up that makes the frames worse (20 ms to 30, under the budget still): down again, the next after '+wait/1000+' s');
+   ok(b.run(20,R.calm+2500)===low&&b.run(20,wait)===low-1,'which it waits out, then tries again');
+   const c=mk();c.run(16,500);c.skip(P.away+1000);const held=c.run(100,P.grace-300);
+   ok(held===0&&c.run(100,P.hold+600)===1,'not drawn for '+P.away/1000+' s (the scene entered, a save loaded): its grace again, then counted')}
+  {const W=t.World3D,X=t.Time,at=W.where,h=X.hold,p=W.paces.fight,l=p.last;
+   try{W.paced('town');const own=W.pace===W.paces.town&&W.paces.town!==W.paces.map&&W.paces.map!==W.paces.fight;
+    X.hold=30;p.tick=()=>{p.last={at:0,ms:50,where:'x',up:false};return true};W.paced('fight');
+    ok(own&&W.pace===p&&X.hold===0,'a pace to each scene (map, town, fight), the one drawn the one read; a step down, and 60 frames a second tried again')}
+   finally{delete p.tick;p.last=l;W.where=at;X.hold=h}}
   ok(q.get('scale')===1&&sl.get('scale')===.5&&sl.get('life')===120&&q.get('lamps')===t.WORLD3D.light.lamps.n&&sl.get('lamps')<q.get('lamps')&&q.get('shade')===P.base.shade&&sl.get('shade')<q.get('shade'),'its settings at each: '+['life','scale','lamps','shade','men'].map(k=>k+' '+sl.get(k)).join(', '));
   ok(sl.get('shade')>0&&sl.get('men')===0&&!('shadows' in P.base)&&!P.steps.some(s=>'shadows' in s),'its last step keeps the sun\'s map ('+sl.get('shade')+' px: the buildings\' shadows stay) and lays the people\'s flat; no step takes the shadows away');
   // (the shadows are the setting's: Settings → Graphics "Shadows", the owner, 2026-12-17: "add ability to disable shadow in settings")
@@ -290,7 +306,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    W.state='off';const none=W.note();W.state='ready';W.V={cv:{width:260,height:508}};const note=W.note();
    W.V.r={info:{render:{calls:31,triangles:876},memory:{textures:8}}};
    ok(W.note().includes('31 draws, 876 triangles, 8 textures loaded'),'frame timings include the main view workload');
-   {const L=W.pace.last;try{W.pace.last={at:performance.now()-240000,ms:48,where:'in a town'};ok(/pace step 0 of 3 \(down 4 min ago in a town, 48 ms a frame\), shadows on/.test(W.note()),'and the pace\'s last step down, told there')}finally{W.pace.last=L}}
+   {const L=W.pace.last;try{W.pace.last={at:performance.now()-240000,ms:48,where:'in a town'};ok(/pace step 0 of 3 \(down 4 min ago in a town, 48 ms a frame\), shadows on/.test(W.note()),'and the pace\'s last step down, told there');W.pace.lv=2;W.pace.last.up=true;ok(/pace step 2 of 3 \(up 4 min ago in a town, 48 ms a frame; up after 30 s of even frames\)/.test(W.note()),'a step up too, and how long till the next')}finally{W.pace.last=L;W.pace.lv=0}}
    ok(none===null&&/^3D 260 x 508 px \(pixel, \d+%\), pace step 0 of 3, shadows on$/.test(note),'its line in the frame timings, none while the 3D view is off ("'+note+'")');
   }finally{W.V=keep.V;W.state=keep.state;W.pace.lv=keep.lv;t.prefSet('res3d',keep.v)}}
  // the hour's light from its sources (the owner, 2026-12-16: "build the lighting and day and night using lightsources"; view3d.js

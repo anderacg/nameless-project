@@ -37,5 +37,7 @@ const Time={
     if(!this.hold){this.over=ms>b*S.slow?this.over+1:Math.max(0,this.over-1);if(this.over>=S.frames){this.hold=30;this.heldAt=performance.now();this.over=this.under=0}}
     else{this.under=ms<b*S.fast?this.under+1:0;if(this.under>=S.back){this.hold=0;this.over=this.under=0}}},
   fps(){return this.hold||RENDER.fps},
+  // (the frame's work made lighter (the 3D view a step down, gfx/world3d.js paced): 60 tried again)
+  retry(){this.hold=0;this.over=this.under=0},
   note(){const S=TIME.steady,b=1000/60;return this.hold?'held at '+this.hold+' for '+agoText(performance.now()-this.heldAt)+': a frame\'s work ran over '+(b*S.slow).toFixed(1)+' ms; '+RENDER.fps+' again when under '+(b*S.fast).toFixed(1)+' ms for '+S.back+' frames':null}
 };

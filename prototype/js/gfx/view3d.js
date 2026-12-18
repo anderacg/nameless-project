@@ -90,18 +90,24 @@ const WORLD3D={
   // beside a cliff hill.sheer of one (within a step of the grid: a face), in rock (hill.rock: its picture's px, [across, a level])
   fieldTex:4096,fieldFlat:1600,fieldWide:.6,caveStep:4,cave:{high:24,tile:64,thin:24},hill:{up:8,step:4,foot:.5,sheer:.06,rock:[64,8]},
   // its pace (Pace3D; no phone to measure on, 2026-12-14): the time between frames smoothed; over budget (ms) for hold (ms), a step
-  // down the ladder (its last one remembered for the frame timings: last, when, where and the ms a frame then), never up again while the page is open: the ground's life drawn less often (life, ms) and the shadows' edges
+  // down the ladder (its last step remembered for the frame timings: last, when, where and the ms a frame then): the ground's life drawn less often (life, ms) and the shadows' edges
   // read at one px of their map (smooth: shade.smooth), the scene drawn at fewer
   // px (scale of the canvas's), fewer lamps lit (lamps: light.lamps) and a coarser map of what stops their light (stop: light.stop),
   // a coarser map of the people's own shadows (men: shade.men.map), then nothing stopping a lamp and the people's shadows the flat
   // ones of before; none counted in its first grace ms (the land still being painted). It no longer takes the shadows away (the
   // owner, 2026-12-17, of a phone on its last step: "Why building dont have shadows": the buildings had none and the people flat
   // ones): the sun's map stays, kept between frames as it is, and the shadows are off only by the setting (World3D shadows)
+  // And up again (rise; the owner, 2026-12-17, of a phone left on its last step with frames to spare: "Restore quality gradually when
+  // performance stabilizes"; it never came back up while the page was open). Frames within room of the budget for calm ms: a step up,
+  // on trial for prove ms, in which it may take no more than worse of the ms a frame it took before (a phone at 60 is not left at 30
+  // for the finer picture). A trial that fails steps down again and the next waits grow times as long, most ms at most; a step down
+  // that was no trial's, calm again. A pace to each scene (World3D paces: the map, a town, a fight: a slow town no longer leaves the
+  // open map on its last step), and its grace again when it has not been drawn for away ms (the scene entered, a save loaded).
   // the 3D picture's px a px of the screen's canvas, by the setting (Settings → Graphics "3D resolution", PREFS res3d; the owner,
   // 2026-12-16: "Can we pixelated the 3d? By reducing resolution?", "add that graphic options so I can test"). 0: the art's own,
   // fine px a game px at any zoom, a px of the picture a px of the sheets (World3D scale; scaled up as squares: style.css canvas)
   res:{full:1,half:.5,pixel:0},
-  pace:{budget:42,hold:2500,grace:6000,base:{life:50,scale:1,smooth:true,lamps:24,shade:1024,stop:512,men:512},steps:[{life:120,smooth:false},{scale:.75,lamps:12,shade:512,stop:256,men:256},{scale:.5,lamps:6,stop:0,men:0}]},
+  pace:{budget:42,hold:2500,grace:6000,away:1500,rise:{on:true,calm:30000,room:.9,prove:20000,worse:1.3,grow:3,most:600000},base:{life:50,scale:1,smooth:true,lamps:24,shade:1024,stop:512,men:512},steps:[{life:120,smooth:false},{scale:.75,lamps:12,shade:512,stop:256,men:256},{scale:.5,lamps:6,stop:0,men:0}]},
   // the shadows (the owner, 2026-12-16: "implement shadow with optimizations"). on: false, none; and none with the setting off
   // (Settings → Graphics "Shadows", PREFS shadows3d; the owner, 2026-12-17: "add ability to disable shadow in settings"; World3D
   // shadows). The sun's and the moon's (View3D
@@ -595,8 +601,20 @@ class View3D{
 /* The view's pace: the time between frames, smoothed (a gap over a quarter second, a pause, not counted); kept over budget for a
    while, a step down WORLD3D.pace's ladder (lv), never back up. get(k): that setting at the step it is on */
 class Pace3D{
-  constructor(){this.ms=0;this.t=0;this.over=0;this.lv=0;this.t0=0;this.last=null}
-  tick(now,where){const d=now-this.t,P=WORLD3D.pace;this.t=now;if(!this.t0)this.t0=now;if(d<=0||d>250||now-this.t0<P.grace)return false;this.ms=this.ms?this.ms*.9+d*.1:d;
-    if(this.ms<=P.budget||this.lv>=P.steps.length){this.over=0;return false}if((this.over+=d)<P.hold)return false;this.last={at:now,ms:Math.round(this.ms),where};this.lv++;this.over=0;this.ms=0;return true}
+  constructor(){this.ms=0;this.t=0;this.over=0;this.lv=0;this.t0=0;this.last=null;this.calm=0;this.wait=WORLD3D.pace.rise.calm;this.up=0;this.was=0}
+  // (the ms a frame it may take: the budget; a step up on trial, no more than worse of what it took before)
+  limit(now){const P=WORLD3D.pace,R=P.rise;return this.up&&now-this.up<R.prove?Math.min(P.budget,this.was*R.worse):P.budget}
+  // (a frame drawn: true when it took a step, down or up)
+  tick(now,where){const d=now-this.t,P=WORLD3D.pace,R=P.rise;this.t=now;
+    if(!this.t0||d>P.away){this.t0=now;this.ms=this.over=this.calm=0;return false}
+    if(d<=0||d>250||now-this.t0<P.grace)return false;this.ms=this.ms?this.ms*.9+d*.1:d;
+    if(this.ms>this.limit(now)){this.calm=0;return this.lv<P.steps.length&&(this.over+=d)>=P.hold&&this.step(now,where,1)}
+    this.over=0;if(this.ms>P.budget*R.room){this.calm=0;return false}
+    return R.on&&this.lv>0&&(this.calm+=d)>=this.wait&&this.step(now,where,-1)}
+  step(now,where,by){const R=WORLD3D.pace.rise;this.last={at:now,ms:Math.round(this.ms),where,up:by<0};
+    if(by>0){this.wait=this.up&&now-this.up<R.prove?Math.min(R.most,this.wait*R.grow):R.calm;this.up=0;this.ms=0}else{this.up=now;this.was=this.ms}
+    this.lv+=by;this.over=this.calm=0;return true}
+  // (the ms of calm frames still to go before its next step up; null on its first step, or with none to take)
+  due(){return this.lv>0&&WORLD3D.pace.rise.on?Math.max(0,this.wait-this.calm):null}
   get(k){const P=WORLD3D.pace;let v=P.base[k];for(let i=0;i<this.lv;i++)if(k in P.steps[i])v=P.steps[i][k];return v}
 }

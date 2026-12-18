@@ -1,18 +1,23 @@
 'use strict';
+const PACE_AT={map:'on the map',town:'in a town',fight:'in a fight'};
 const World3D={
-  state:WORLD3D.on?'wait':'off',V:null,tape:null,pace:new Pace3D(),
+  state:WORLD3D.on?'wait':'off',V:null,tape:null,
+  // (a pace to each scene, the one being drawn the pace read: view3d.js WORLD3D.pace)
+  paces:{map:new Pace3D(),town:new Pace3D(),fight:new Pace3D()},where:'map',
+  get pace(){return this.paces[this.where]},
   // (the picture's px a px of the screen's canvas: the setting's (WORLD3D.res), the pace's if that is lower)
   scale(){const r=WORLD3D.res[prefGet('res3d')];return Math.min(this.pace.get('scale'),r||Math.min(1,WORLD3D.fine/VS))},
-  // (its line in the frame timings, ui/frameprof.js: the picture's px, the setting, the pace's step and its last step down: how long
-  //  ago, where, and the ms a frame then)
+  // (its line in the frame timings, ui/frameprof.js: the picture's px, the setting, the pace's step and its last step, down or up: how
+  //  long ago, where, and the ms a frame then; and how long till it tries a step up)
   note(){
     const V=this.V;if(!this.live()||!V?.cv)return null;
-    const {width,height}=V.cv,i=V.r?.info,L=this.pace.last;
-    const line='3D '+width+' x '+height+' px ('+prefGet('res3d')+', '+Math.round(this.scale()*100)+'%), pace step '+this.pace.lv+' of '+WORLD3D.pace.steps.length+(L?' (down '+agoText(performance.now()-L.at)+' ago '+L.where+', '+L.ms+' ms a frame)':'')+', shadows '+(this.shadows()?'on':'off');
+    const {width,height}=V.cv,i=V.r?.info,L=this.pace.last,due=this.pace.due();
+    const line='3D '+width+' x '+height+' px ('+prefGet('res3d')+', '+Math.round(this.scale()*100)+'%), pace step '+this.pace.lv+' of '+WORLD3D.pace.steps.length+(L?' ('+(L.up?'up ':'down ')+agoText(performance.now()-L.at)+' ago '+L.where+', '+L.ms+' ms a frame'+(due===null?'':'; up after '+agoText(due)+' of even frames')+')':'')+', shadows '+(this.shadows()?'on':'off');
     return i?line+'\nMain view '+i.render.calls+' draws, '+i.render.triangles+' triangles, '+i.memory.textures+' textures loaded':line
   },
-  // (a frame drawn: its pace kept; a step down taken, told (what it changes is read where it is used: View3D fit, sunAt, men, stops))
-  paced(where){if(this.pace.tick(performance.now(),where))console.info('3D view: pace step',this.pace.lv)},
+  // (a frame of a scene drawn: its pace kept; a step taken, told (what it changes is read where it is used: View3D fit, sunAt, men,
+  //  stops); a step down, and 60 frames a second tried again if 30 was held: core/time.js)
+  paced(at){this.where=at;const p=this.pace;if(!p.tick(performance.now(),PACE_AT[at]))return;console.info('3D view: pace step',p.lv,PACE_AT[at]);if(!p.last.up)Time.retry()},
   // (the shadows drawn: the sun's and the moon's map, the people's own, the flat ones laid under them. Off by the setting (Settings →
   //  Graphics "Shadows", PREFS shadows3d; the owner, 2026-12-17: "add ability to disable shadow in settings") or WORLD3D.shade.on)
   shadows(){return WORLD3D.shade.on&&prefGet('shadows3d')},
@@ -120,9 +125,9 @@ const World3D={
   scr(x,y){if(!this.live()||!this.V||!this.V.P)return null;const q=this.V.P(x,y);return{x:q[0],y:q[1]}},
   // (the walked town in 3D (Town3D): false when not; else where a point of the screen as drawScene draws it is now. tap: the town's
   //  ground under a tap (scene px), or null)
-  town(S,cam,race,now){if(!this.live()||this.townOff)return false;this.paced('in a town');try{return(this.T3||(this.T3=new Town3D(this.V))).frame(S,cam,race,now)}catch(e){console.warn('3D view: town',e);this.townOff=true;return false}},
+  town(S,cam,race,now){if(!this.live()||this.townOff)return false;this.paced('town');try{return(this.T3||(this.T3=new Town3D(this.V))).frame(S,cam,race,now)}catch(e){console.warn('3D view: town',e);this.townOff=true;return false}},
   // (a fight on a field of its own in 3D: its frame, or false (drawn in 2D): render.js drawBattle)
-  field(V,Cz){if(!this.live()||this.fieldOff||!B||B.world){if(this.F3)this.F3.on=false;return false}this.paced('in a fight');try{return(this.F3||(this.F3=new Field3D(this.V))).frame(V,Cz)}catch(e){console.warn('3D view: field',e);this.fieldOff=true;CAM_WIDE=null;if(this.F3)this.F3.on=false;return false}},
+  field(V,Cz){if(!this.live()||this.fieldOff||!B||B.world){if(this.F3)this.F3.on=false;return false}this.paced('fight');try{return(this.F3||(this.F3=new Field3D(this.V))).frame(V,Cz)}catch(e){console.warn('3D view: field',e);this.fieldOff=true;CAM_WIDE=null;if(this.F3)this.F3.on=false;return false}},
   // (in a fight in 3D, the field's ground under a point of the screen, and where a field point shows as the fight is drawn: the
   //  2D place moved as lay moves it (battle/camera.js toField, fromField; null else). While drawing under lay, the 2D place)
   fieldAt(p){if(!this.live()||!B||G.mode!=='battle')return null;if(B.world){const m=this.at(p),w=B.world;return m?{x:(m.x-w.x0)*w.scale,y:(m.y-w.y0)*w.scale}:null}return this.F3&&this.F3.on?this.F3.at(p):null},
@@ -139,7 +144,7 @@ const World3D={
   // (north at the view's own pitch, a height shown a px a px (WORLD3D.real 0): the 2D map's labels and marks lie where the 3D
   //  map's things are; with a height shown less, not on raised ground, so each is put through the camera then)
   square(){return Math.abs(this.V.yaw)<.01&&Math.abs(this.V.pitch-WORLD3D.pitch)<.01&&this.V.rise>.99},
-  frame(){if(this.state==='wait')this.boot();if(!this.live())return false;this.hint();this.paced('on the map');
+  frame(){if(this.state==='wait')this.boot();if(!this.live())return false;this.hint();this.paced('map');
     const V=this.V,F=new WorldFrame(),cam=F.cam,M=WORLD3D.margin,real=WORLD3D.light.real;let x0=cam.x-M,y0=cam.y-M,x1=cam.x+VW+M,y1=cam.y+VH+M;
     // (the hour's light before the sun is laid: the sun and the moon on their way, the sky's light; else the fixed sun)
     if(real)V.sky(V,Clock.frac,darkness());else V.night(0);V.place();
