@@ -36,12 +36,21 @@ function tapeMix(h,v){const t=typeof v;let x=0;
   else if(v&&(t==='object'||t==='function')){const O=TAPE_SUM.things;x=O.get(v);if(x===undefined)O.set(v,x=++TAPE_SUM.n)}
   h=Math.imul(h^x,-1640531535);return h^h>>>15}
 /* A canvas's context that draws as its own does and counts the calls that paint (PAINTS): none counted, nothing was drawn, so the
-   picture under it is as it was and need not be sent to the graphics chip again (Flat3D) */
+   picture under it is as it was and need not be sent to the graphics chip again (Flat3D). sum: each such call summed too, its name
+   and its arguments (tapeMix: a picture by which it is), in h: the same sum, the same pictures laid in the same places. box: where
+   they painted, the canvas's px [x0, y0, x1, y1] (a rectangle or a picture through the transform, a px wider; a path or a text: all
+   of it), for sending only that part (Flat3D) */
 const PAINTS=new Set(['fill','stroke','fillRect','strokeRect','clearRect','drawImage','fillText','strokeText','putImageData']);
 class PaintCount{
-  constructor(){const S=this;this.g=null;this.n=0;this.fns={};
-    this.ctx=new Proxy({},{get(o,k){const v=S.g[k];return typeof v==='function'?S.fns[k]||(S.fns[k]=PAINTS.has(k)?(...a)=>{S.n++;return S.g[k](...a)}:(...a)=>S.g[k](...a)):v},set(o,k,v){S.g[k]=v;return true}})}
-  on(g){this.g=g;this.n=0;return this.ctx}
+  constructor(){const S=this;this.g=null;this.n=0;this.h=0;this.sum=false;this.box=[0,0,0,0];this.fns={};
+    this.ctx=new Proxy({},{get(o,k){const v=S.g[k];return typeof v==='function'?S.fns[k]||(S.fns[k]=PAINTS.has(k)?(...a)=>{S.n++;if(S.sum)S.h=tapeMix(tapeMix(S.h,k),a);S.grow(k,a);return S.g[k](...a)}:(...a)=>S.g[k](...a)):v},set(o,k,v){S.g[k]=v;return true}})}
+  on(g,sum=false){this.g=g;this.n=0;this.h=0;this.sum=sum;const b=this.box;b[0]=b[1]=Infinity;b[2]=b[3]=-Infinity;return this.ctx}
+  grow(k,a){const b=this.box;let x,y,w,h;
+    if(k==='drawImage'){const n=a.length;if(n>=9){x=a[5];y=a[6];w=a[7];h=a[8]}else{x=a[1];y=a[2];w=n>=5?a[3]:a[0].width;h=n>=5?a[4]:a[0].height}}
+    else if(k==='fillRect'||k==='clearRect'||k==='strokeRect'){x=a[0];y=a[1];w=a[2];h=a[3]}
+    else{b[0]=b[1]=-Infinity;b[2]=b[3]=Infinity;return}
+    const m=this.g.getTransform();
+    for(let i=0;i<4;i++){const X=x+(i&1)*w,Y=y+(i>>1)*h,u=m.a*X+m.c*Y+m.e,v=m.b*X+m.d*Y+m.f;if(u-1<b[0])b[0]=u-1;if(v-1<b[1])b[1]=v-1;if(u+1>b[2])b[2]=u+1;if(v+1>b[3])b[3]=v+1}}
 }
 class Tape{
   constructor(){

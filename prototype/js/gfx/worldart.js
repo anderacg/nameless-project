@@ -635,7 +635,7 @@ const runGen=gen=>{let r;while(!(r=gen.next()).done);return r.value};
 //     invalidate (world/ships.js: what sails under it).
 //   bytes(): what it holds.
 const WorldArt={
-  plan:null,chunks:new Map(),jobs:new Map(),quick:new Map(),queue:[],miss:new Map(),pool:[],view:new Set(),full:null,dirty:new Set(),cnt:new Map(),minis:{},decks:new Map(),last:null,slice:4,sliceView:12,REACH:8,idleAt:-1e9,ahead:2,vel:0,hx:0,hy:0,frameMs:16,lastT:0,est:0,need:0,drawSpent:0,
+  plan:null,chunks:new Map(),jobs:new Map(),quick:new Map(),queue:[],miss:new Map(),pool:[],view:new Set(),focus:null,full:null,dirty:new Set(),cnt:new Map(),minis:{},decks:new Map(),last:null,slice:4,sliceView:12,REACH:8,idleAt:-1e9,ahead:2,vel:0,hx:0,hy:0,frameMs:16,lastT:0,est:0,need:0,drawSpent:0,
   // (in play (the game's loop, not a test's page: liveOk) no chunk is ever painted whole in a frame: ART_PACE. In play: the loop
   //  gave the painter its time (idle) since the map was last drawn (idled), however long that frame took (a frame of 6 s made the next
   //  paint a chunk whole, 2026-11-20), or within ART_PACE.alive ms)
@@ -683,7 +683,7 @@ const WorldArt={
       const distance=k=>(k%cols-x)**2+(Math.floor(k/cols)-y)**2;
       keys.sort((a,b)=>distance(a)-distance(b))
     }
-    this.view=new Set(keys);
+    this.view=new Set(keys);this.focus=focus||null;
     const fr=typeof sceneRes==='function'?sceneRes():1;
     const live=this.live(),now=performance.now(),AP=ART_PACE;
     this.idled=false;
@@ -771,12 +771,18 @@ const WorldArt={
   keepLive(){this.idleAt=performance.now();this.idled=true},
   // Missing land is required drawing work, not speculative warming. Run a bounded slice before simulation/rendering
   // can exhaust the frame, using the previous view's queue; detail upgrades still use spare time only.
-  prepare(ms){
+  /* (late: the frames run over their time (FrameBudget late). Then land missing only round the view (the 2D window's margin, the ring
+     ahead, none on the screen) gets a short slice, FRAME_TIME.late.task ms, and spare time; land missing where you look, its whole
+     slice. The owner's phone, 2026-12-18, "Go with all three": 60 asked, a frame's work 16 ms, and the missing terrain's 4 to 5 ms
+     before it every frame of a walk) */
+  prepare(ms,late=false){
     if(!this.liveOk||!(ms>0))return 0;
     this.keepLive();
-    if(!this.queue.some(([cx,cy])=>!this.chunks.has(cy*this.cols+cx)))return 0;
-    return this.step(ms);
+    let miss=false;for(const [cx,cy] of this.queue){const k=cy*this.cols+cx;if(this.chunks.has(k))continue;miss=true;if(!late||this.shown(cx,cy,k))return this.step(ms)}
+    return miss?this.step(Math.min(ms,FRAME_TIME.late.task)):0;
   },
+  // (chunk k at (cx, cy) on the screen: in the view drawn, and where the 3D camera looks (stream3D's focus) when it is the 3D view's)
+  shown(cx,cy,k){if(!this.view.has(k))return false;const F=this.focus;if(!F)return true;const [X,Y,w,h]=this.rect(cx,cy);return X<F.x+F.w&&X+w>F.x&&Y<F.y+F.h&&Y+h>F.y},
   idle(ms){this.keepLive();if(this.queue.length&&ms>0)this.step(ms);ArtKeep.pump();this.drawSpent=0},
   step(ms){if(!(ms>0))return 0;let Q=this.queue;if(ArtWorkers.feed(this)){const now=performance.now();Q=[...this.miss].filter(([k,t])=>now-t>ART_WORKERS.help).map(([k])=>[k%this.cols,(k/this.cols)|0]);if(!Q.length)return 0}
     const t0=performance.now();while(Q.length&&performance.now()-t0<ms){const [cx,cy]=Q[0],k=cy*this.cols+cx,c0=this.chunks.get(k);if(c0&&(c0.fine||1)>=(typeof paintRes==='function'?paintRes():1)){Q.shift();continue}

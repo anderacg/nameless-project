@@ -109,8 +109,10 @@ class Outpost extends Site{
     return ways.length?ways.reduce((m,w)=>len(w)<len(m)?w:m):[]}
   // (who they are: its realm's foot soldiers, as its nearest holding's garrison is made: realms.js garList)
   sentryType(){if(this._st&&this._st[0]===this.realm)return this._st[1];const t=this.supplier(),k=t?garList({...t,gar:1})[0]:'militia';Object.defineProperty(this,'_st',{value:[this.realm,k],configurable:true,writable:true});return k}
-  // (what stands in the way, world px: its plinth, and its tower beside it)
-  footing(){const sp=this.sprite(),X=this.x-sp.ax,Y=this.y+8-sp.ay,f=[{x:this.x-8,y:this.y+2,w:16,h:6}];if(this.lv>=2){const tw=sp.width-22;f.push({x:X+tw*.25,y:Y+sp.height-tw*.45,w:tw*.5,h:tw*.3})}return f}
+  // (what stands in the way, world px: its plinth, and its tower beside it (its picture's sizes: outpostSprite, its tower's model
+  //  tw px a side, the pole's foot tw + 5 px in, 2 px up; tw from the builders' size table, so its footing never makes its picture:
+  //  an outpost's watch near you began with its tower's model, 40-55 ms in a frame; the owner, 2026-12-18: "Go with all three"))
+  footing(){const f=[{x:this.x-8,y:this.y+2,w:16,h:6}];if(this.lv>=2){const tw=outpostCell(this),X=this.x-tw-5;f.push({x:X+tw*.25,y:this.y+10-tw*.45,w:tw*.5,h:tw*.3})}return f}
   box(box,camp){camp(this,this.sprite())}
   /* its page: whose it is, what stands there, its guards; Attack its guards (an act of war on a realm at peace with you) or, none
      left, raise your banner; while your banner goes up, how long yet; once up, with no realm of your own and no employer, the
@@ -355,6 +357,9 @@ function ladderSprite(h,lean,seed){const key=h+'|'+lean+'|'+(seed%5);let c=LADDE
    realm's colours with its device, a rope's tassel at an end; ragged, no one's) and, level 2 and 3, a watchtower or a stone tower
    (buildmodels.js) beside it in its realm's builders' style; ax, ay: the pole's foot. One picture a look */
 const OUTPOST_PICS=new Map();
+// (its tower's model's spec, level 2 and 3: its realm's builders'; and the model's side, px, from their size table)
+const outpostSpec=s=>({type:s.lv>=3?'tower':'watchtower',culture:s.realm&&s.realm!=='player'&&FAC_CULTURE[s.realm]||'vale',seed:s.seed%7+1});
+function outpostCell(s){const S=typeof PX!=='undefined'&&PX.MODEL_SIZES&&PX.MODEL_SIZES.types[outpostSpec(s).type];return S?S.cell:outpostSprite(s).width-22}
 function outpostSprite(s){const f=s.realm,col=f||s.band?s.col():null,dev=f?facDev(f):s.band?'skull':null,key=(col||'-')+(dev||'')+s.lv+s.seed%3+(s.broken?'b':'');let c=OUTPOST_PICS.get(key);if(c)return c;
   const A=OUTPOST_ART,W=22,H=40,g=pgrid(W,H),p=(x,y,c)=>pset(g,x,y,c),St=A.stone,I=A.iron,G=PPAL.gold;
   // (the plinth: three steps, each lit along its top, its right side in shade, mortar between its blocks)
@@ -373,7 +378,7 @@ function outpostSprite(s){const f=s.realm,col=f||s.band?s.col():null,dev=f?facDe
       T.forEach((row,y)=>[...row].forEach((q,x)=>{if(q!=='.')p(x0+x+1,7+y+3,q==='x'?D[1]:D[0])}))}}
   poutline(g);const fl=pcanvas(g);
   // (its tower beside it, level 2 a watchtower, 3 a stone tower, in its realm's builders' style)
-  let m=null;if(s.lv>=2&&typeof PX!=='undefined'&&PX.buildingModel)try{m=PX.buildingModel({type:s.lv>=3?'tower':'watchtower',culture:f&&f!=='player'&&FAC_CULTURE[f]||'vale',seed:s.seed%7+1})}catch(e){m=null}
+  let m=null;if(s.lv>=2&&typeof PX!=='undefined'&&PX.buildingModel)try{m=PX.buildingModel(outpostSpec(s))}catch(e){m=null}
   const tw=m?m.cell:0,CW=tw+W,CH=Math.max(H,tw),fx=tw?tw-6:0;
   // (broken: its tower's top gone, its lower part standing, rubble at its foot)
   const cut=s.broken&&m?Math.round(tw*OUTPOST_ART.broken):0;
@@ -383,5 +388,5 @@ function outpostSprite(s){const f=s.realm,col=f||s.band?s.col():null,dev=f?facDe
   if(m){c.gr=mkc(CW,CH,q=>q.drawImage(m.ground,0,CH-tw));c.sh=mkc(CW,CH,q=>q.drawImage(m.shadow,0,CH-tw))}
   // (in the 3D view its tower stands as its model (piece: its picture, its maker on it, where it is in this one) and its standard
   //  beside it a picture alone (rest): sites.js siteEnt; a broken tower stays its picture)
-  if(m&&!cut){const tp=mkc(tw,tw,q=>q.drawImage(m.img,0,0)),spec={type:s.lv>=3?'tower':'watchtower',culture:f&&f!=='player'&&FAC_CULTURE[f]||'vale',seed:s.seed%7+1};tp.mk=d=>PX.buildingModel({...spec,detail:d});c.piece={cv:tp,x:0,y:CH-tw};c.rest=mkc(CW,CH,q=>q.drawImage(fl,fx,CH-H))}
+  if(m&&!cut){const tp=mkc(tw,tw,q=>q.drawImage(m.img,0,0)),spec=outpostSpec(s);tp.mk=d=>PX.buildingModel({...spec,detail:d});c.piece={cv:tp,x:0,y:CH-tw};c.rest=mkc(CW,CH,q=>q.drawImage(fl,fx,CH-H))}
   OUTPOST_PICS.set(key,c);return c}

@@ -40,6 +40,15 @@ Kit.suite(({ok})=>{
   const WA=t.WorldArt,step=WA.step;let paints=0;
   try{WA.step=()=>{paints++;return 0};WA.idle(0);ok(!paints,'zero spare time never forces a terrain paint slice')}
   finally{WA.step=step}
+  // (frames run late, the missing land round the view gets a short slice; on the screen, its whole one: the owner's phone, 2026-12-18)
+  {const L=t.FRAME_TIME.late,o0=B.over;let n1=0,n2=0;
+   for(let i=0;i<40;i++){now=0;B.begin(0,60);now=20;B.end()}const late=B.late();for(let i=0;i<40;i++){now=0;B.begin(0,60);now=12;B.end()}const fine=!B.late();
+   B.over=o0;ok(late&&fine,'frames past their time count late ('+late+'), in time not ('+fine+')');
+   const q=WA.queue,v=WA.view,f=WA.focus,ch=WA.chunks,lo=WA.liveOk,cols=WA.cols,got=[];
+   try{WA.step=ms=>{got.push(ms);return 0};WA.liveOk=true;WA.chunks=new Map();WA.queue=[[2,2]];WA.view=new Set([2*cols+2]);const C=t.CHUNK;
+    WA.focus={x:2*C,y:2*C,w:C,h:C};WA.prepare(4,true);WA.focus={x:9*C,y:9*C,w:C,h:C};WA.prepare(4,true);WA.prepare(4,false);WA.view=new Set();WA.focus=null;WA.prepare(4,true);
+    ok(got.join()===[4,L.task,4,L.task].join(),'missing land: where you look its whole slice late or not, round the view '+L.task+' ms late ('+got.join(', ')+' ms)')}
+   finally{WA.step=step;WA.queue=q;WA.view=v;WA.focus=f;WA.chunks=ch;WA.liveOk=lo}}
  }finally{performance.now=now0;F.reset();B.end()}
  // Evened time (core/time.js Time.even; doc/TIME_SPEED_DESIGN.md §3.3; the owner, 2026-11-28: on): a frame's time as whole beats of the
  // screen, averaged over the last frames; the steady rate (Time.work, Time.fps): 30 held while 60 cannot be.

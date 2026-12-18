@@ -52,7 +52,9 @@ onWorld(()=>{FOOTM={m:null,key:'',t:-1e9}});
 function findPath(x0,y0,x1,y1,pad,rm){
   holdShut();pad=pad||16;const sx=Math.floor(x0/TILE),sy=Math.floor(y0/TILE),gx=Math.floor(x1/TILE),gy=Math.floor(y1/TILE);if(sx===gx&&sy===gy)return[];
   const canAt=i=>(walkTile(i)||rockOk(i))&&!bridgeSide(i);// (a climber's cliffs, a flyer's rock: map.js rockOk)
-  if(gx<0||gy<0||gx>=MW||gy>=MH||!canAt(gy*MW+gx))return null;
+  // (a goal on a shut tile (a holding's walls, a closed crossing) is never stepped onto: no way, at once, not after searching the
+  // whole box (a patrol's beat stop on a town wall searched the whole map, 0.4 s; the owner, 2026-12-18: "Go with all three"))
+  if(gx<0||gy<0||gx>=MW||gy>=MH||!canAt(gy*MW+gx)||SHUT&&SHUT[gy*MW+gx])return null;
   const bx=Math.max(0,Math.min(sx,gx)-pad),by=Math.max(0,Math.min(sy,gy)-pad),bw=Math.min(MW,Math.max(sx,gx)+pad+1)-bx,bh=Math.min(MH,Math.max(sy,gy)+pad+1)-by;
   const N=bw*bh,g=new Float64Array(N).fill(Infinity),from=new Int32Array(N).fill(-1),heap=[],L=(x,y)=>(y-by)*bw+(x-bx);
   const push=(i,f)=>{heap.push([f,i]);let k=heap.length-1;while(k>0){const q=(k-1)>>1;if(heap[q][0]<=heap[k][0])break;[heap[q],heap[k]]=[heap[k],heap[q]];k=q}};

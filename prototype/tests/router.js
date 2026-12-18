@@ -66,6 +66,9 @@ try{
    if(!hit)ok(true,name+': (no way crosses a river: Router.close not tried)');
    else{const {a,b,x,xi}=hit,c=m.crossings[xi],V=t.WAYV;t.Router.close(xi,true);const y=t.wayRoute(G,a,b,nodes.get(b)),w={x:t.wayCentre(a)[0],y:t.wayCentre(a)[1]},g={x:t.wayCentre(b)[0],y:t.wayCentre(b)[1]+10};
     const shutT=c.tiles.every(i=>t.SHUT[i]),avoid=!y||!y.via.some(e=>e>=0&&G.xing[e]===xi);let walk=0,on=0;for(;walk<12000&&Math.hypot(w.x-g.x,w.y-g.y)>3;walk++){if(!t.Router.travel(w,g,2))break;if(c.tiles.includes(Math.floor(w.y/TILE)*MW+Math.floor(w.x/TILE)))on++}
+    // (a goal on a shut tile: no way, at once, not after the whole map is searched (a patrol's beat stop on a town wall, 0.4 s))
+    const [cx,cy]=t.wayCentre(c.tiles[0]),q0=performance.now(),fp=t.findPath(t.wayCentre(a)[0],t.wayCentre(a)[1],cx,cy,Math.max(MW,MH)),fq=performance.now()-q0;
+    ok(fp===null&&fq<20,name+': no way onto a shut tile, found at once ('+fq.toFixed(2)+' ms)');
     t.Router.close(xi,false);const z=t.wayRoute(G,a,b,nodes.get(b));
     ok(shutT&&avoid&&!on&&t.WAYV>V&&G.closed[xi]===0&&z&&Math.abs(z.cost-x.cost)<1e-6,name+': Router.close shuts the '+c.kind+' on a way from '+a+' to '+b+' ('+x.cost.toFixed(2)+' days): the way goes round it ('+(y?y.cost.toFixed(2)+' days':'none left')+'), a walker never sets foot on it ('+walk+' steps), and opened again the way is as before')}}
   // a walker from one holding's gate to another's

@@ -11,7 +11,9 @@
    far longer steps, eight of its seconds in one at Travel fast, so a slow frame's time is now one step of up to map; at Travel
    fast it stays step (never more of the world's time in a step than it takes today: step x TRAVEL_FAST). A frame of 50 ms or
    under steps as before. */
-const FRAME_TIME={step:.05,catchup:.25,battle:.05,map:.1,reserve:2,task:4};
+/* late: the frames counted late when, eased by ease a frame, more than at of them ran past their time; then the missing land only
+   round the view gets task ms before the frame (gfx/worldart.js WorldArt.prepare; the owner's phone, 2026-12-18) */
+const FRAME_TIME={step:.05,catchup:.25,battle:.05,map:.1,reserve:2,task:4,late:{task:1,ease:.1,at:.5}};
 const FrameTime={
   pending:0,
   reset(){this.pending=0},
@@ -28,10 +30,12 @@ const FrameTime={
   }
 };
 // Every speculative task shares the same deadline, including time spent by earlier tasks.
+// (over: how many of the last frames ran past their time, eased (FRAME_TIME.late); late(): most of them)
 const FrameBudget={
-  deadline:Infinity,
-  begin(start,fps){this.deadline=start+1000/fps-FRAME_TIME.reserve},
-  end(){this.deadline=Infinity},
+  deadline:Infinity,start:0,ms:0,over:0,
+  begin(start,fps){this.start=start;this.ms=1000/fps;this.deadline=start+this.ms-FRAME_TIME.reserve},
+  end(){if(this.deadline<Infinity){const L=FRAME_TIME.late;this.over+=((performance.now()-this.start>this.ms?1:0)-this.over)*L.ease}this.deadline=Infinity},
+  late(){return this.over>FRAME_TIME.late.at},
   left(){return Math.max(0,this.deadline-performance.now())},
   run(start,fps,tasks){
     const deadline=Math.min(this.deadline,start+1000/fps-FRAME_TIME.reserve);

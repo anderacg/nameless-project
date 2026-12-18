@@ -457,18 +457,30 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
  {const c=document.createElement('canvas');c.width=c.height=8;const g=c.getContext('2d'),Z=new t.PaintCount(),x=Z.on(g);x.save();x.translate(1,1);x.beginPath();x.rect(0,0,2,2);x.getTransform();x.restore();x.fillStyle='#f00';
   const n0=Z.n,fs=g.fillStyle;x.fillRect(0,0,2,2);x.drawImage(c,4,4);const n1=Z.n;Z.on(g);
   ok(n0===0&&fs==='#ff0000'&&n1===2&&Z.n===0&&g.getImageData(0,0,1,1).data[0]===255&&x.canvas===c,'a counted context draws as its own does: what only sets, asks or lays a path not counted ('+n0+'), a fill and a picture counted ('+n1+')')}
+ // (where it painted, the canvas's px: a rectangle and a picture through the transform, a px wider; a path all of it. Its sum: the same
+ //  calls the same, another place another)
+ {const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d'),Z=new t.PaintCount();let x=Z.on(g,true);x.setTransform(2,0,0,2,10,0);x.fillRect(1,1,2,2);x.drawImage(c,0,0,1,1,3,3,1,1);
+  const B1=Z.box.join(),h1=Z.h;x=Z.on(g,true);x.setTransform(2,0,0,2,10,0);x.fillRect(1,1,2,2);x.drawImage(c,0,0,1,1,3,3,1,1);const h2=Z.h;x.fillRect(2,1,2,2);const h3=Z.h;x.beginPath();x.rect(0,0,1,1);x.fill();g.setTransform(1,0,0,1,0,0);
+  ok(B1===[11,1,19,9].join()&&Z.box[0]===-Infinity&&Z.box[2]===Infinity&&h1===h2&&h3!==h2,'where it painted: ['+B1+'] for a rectangle and a picture scaled 2 from x 10; a path all of it; the same calls the same sum, one more another')}
  {const mk=()=>({version:0,set needsUpdate(v){if(v)this.version++},dispose(){}}),V={raw:mk,veilU:{veilA:{},veilG:{},veilR:{value:{set(...a){this.v=a}}}}},v=new t.Veil3D(V),Q=t.WORLD3D.veil,pc=t.World3D.pace,
     F={V:t.vis(),cam:{x:P.x-100,y:P.y-100}},B=(dx=0)=>({x:P.x-120+dx,y:P.y-120,w:240,h:240});let life=1e9;
   try{pc.get=()=>life;v.sync(F,B());const n1=v.ta.version;v.sync(F,B(Q.move-1));const n2=v.ta.version;v.sync(F,B(Q.move+1));const n3=v.ta.version;v.sync(F,B(Q.move+1),true);const n4=v.ta.version;life=0;v.sync(F,B(Q.move+1),true);
    ok(n1===1&&n2===1&&n3===2&&n4===3&&v.ta.version===4&&v.tg.version===4&&V.veilU.veilR.value.v[0]===B(Q.move+1).x,
      'the veil kept while the ground\'s life is: not made again for a view '+(Q.move-1)+' px on ('+n2+'), made again '+(Q.move+1)+' px on, for the night\'s real light, and when the pace says')}
   finally{delete pc.get}}
- // the flat sheet between its makings: only the part round your sight uploaded (flipped: its rows from the foot), whole when that is most of it
+ // the flat sheet between its makings: only the part round your sight drawn and uploaded (whole game px; flipped: its rows from the foot),
+ // whole when that is most of it; of that part only where the ground's life painted, now and the last time, when that is under half of it
+ // (the owner's phone, 2026-12-18, "Go with all three")
  {const th=window.THREE,got=[];window.THREE={Texture:function(c){this.image=c},Vector2:function(){this.set=function(x,y){this.x=x;this.y=y;return this}}};
   const f={cv:document.createElement('canvas'),tex:{},V:{r:{copyTextureToTexture:(p,s,d)=>got.push([p.x,p.y,s.image.width,s.image.height])}}};f.cv.width=800;f.cv.height=600;
-  try{const S={x0:500,y0:400,x1:520,y1:410,rm:50},a=t.Flat3D.prototype.part.call(f,S,{x:300,y:200},2,800,600),L=t.WORLD3D.flat.live,p=L.pad;
-   const b=t.Flat3D.prototype.part.call(f,{x0:400,y0:300,x1:600,y1:500,rm:200},{x:300,y:200},2,800,600);
-   ok(a&&!b&&got.length===1&&got[0].join()===[(150-p)*2,600-(260+p)*2,(120+2*p)*2,(110+2*p)*2].join(),'your sight\'s part ['+got[0]+'], the whole sheet when it covers most ('+b+')')}
+  try{const S={x0:500,y0:400,x1:520,y1:410,rm:50},F=t.Flat3D.prototype,a=F.part.call(f,S,{x:300,y:200},2,800,600),L=t.WORLD3D.flat.live,p=L.pad,box=[a.x0,a.y0,a.w,a.h].join();
+   ok(!a.most&&box===[(150-p)*2,(150-p)*2,(120+2*p)*2,(110+2*p)*2].join()&&a.cv.width===a.w&&a.cv.height===a.h,'your sight\'s part ['+box+'], on a sheet of its own');
+   const was=F.part.call(f,S,{x:300,y:200},2,800,600,{x0:440,y0:400,x1:460,y1:410,rm:50});
+   ok(was.x0===(90-p)*2&&was.w===(180+2*p)*2,'and where your sight was at the last making ('+was.x0+', '+was.w+' px)');
+   F.send.call(f,a,600,null);F.send.call(f,a,600,[[300,300,310,320],null]);F.send.call(f,a,600,[[0,0,800,600],null]);F.send.call(f,a,600,[null,null]);
+   ok(got.length===3&&got[0].join()===[a.x0,600-a.y0-a.h,a.w,a.h].join()&&got[1].join()===[300,280,10,20].join()&&got[2].join()===got[0].join(),
+     'made again: all of it ['+got[0]+']; between, only where the life painted ['+got[1]+'], all of it when that is most ('+got[2]+'), none when nothing did ('+got.length+' sent)');
+   const b=F.part.call(f,{x0:400,y0:300,x1:600,y1:500,rm:200},{x:300,y:200},2,800,600);ok(b.most,'the whole sheet when your sight covers most of it')}
   finally{if(th)window.THREE=th;else delete window.THREE}}
  // the camera itself turned and tilted (the owner, 2026-12-14: "the buildings and structures are not attach to the ground. They move
  // with camera", then "B: real 3D"): one space seen from the view's yaw and pitch, at its true scale (the owner, 2026-12-15, of the

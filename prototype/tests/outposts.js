@@ -24,6 +24,13 @@ Kit.suite(({ok,info})=>{
  // ---- drawn, on the minimap and among the places
  {const one=A.find(s=>s.lv===1),two=A.find(s=>s.lv>=2),a=one&&t.siteSprite(one),b=two&&t.siteSprite(two);
   ok(a&&b&&a.width>0&&b.width>a.width&&a===t.siteSprite(one)&&t.Discovery.places().includes(two)&&Array.isArray(two.mapDot(0)||[]),'drawn as a flag post, wider with its tower, made once; among the places you discover')}
+ // ---- its footing (what stands in the way) from the builders' size table: the same as its picture's, and the picture not made for it
+ // (an outpost's watch near you began with its tower's model, 40-55 ms in a frame; the owner, 2026-12-18: "Go with all three")
+ {const Q=t.OUTPOST_PICS,keep=new Map(Q);let same=0,n=0,made=0;
+  try{for(const s of A)for(const lv of [1,2,3]){const o=Object.assign(Object.create(Object.getPrototypeOf(s)),s,{lv});Q.clear();const F=JSON.stringify(o.footing());made+=Q.size;
+    const sp=o.sprite(),X=o.x-sp.ax,Y=o.y+8-sp.ay,f=[{x:o.x-8,y:o.y+2,w:16,h:6}];if(lv>=2){const tw=sp.width-22;f.push({x:X+tw*.25,y:Y+sp.height-tw*.45,w:tw*.5,h:tw*.3})}n++;if(F===JSON.stringify(f))same++}}
+  finally{Q.clear();for(const [k,v] of keep)Q.set(k,v)}
+  ok(n>0&&same===n&&!made,'its footing as its picture\'s ('+same+' of '+n+'), the picture not made for it ('+made+' made)')}
  // ---- taken by you: you serve no one and hold nothing: handed to a realm near
  const strong=()=>{P.troops={hum_knight:40,hum_long:20};P.hp=null;t.vitals()};
  {Kit.world({encCool:0});strong();P.fac=null;const s=A.find(x=>x.guards>0),f0=s.realm,r0=P.renown;P.x=s.x+10;P.y=s.y+12;G.site=s;G.mode='site';t.showSite();

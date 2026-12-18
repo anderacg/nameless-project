@@ -66,7 +66,7 @@ const WORLD3D={
   // ago (ms); the ground's life over it (grass, glints, ripples) drawn again as often as the pace says (pace life: 20 a second; every
   //  frame cost 37 ms of a 60 ms frame, 2026-12-13). The veil (fog and night): game px a px of its sheets; made again as often as
   //  the ground's life, and at once when the view has moved move px from it
-  flat:{move:24,ms:300,live:{pad:8,most:.6}},
+  flat:{move:24,ms:300,live:{pad:8,most:.6,cut:.5}},
   waterline:{wash:2.5,period:3.6,spread:3.5,eddy:2.7,foam:.54,ripple:.38},
   // (a fight on the map's ground marks, the rings under the selected and the order paths (terrain3d.js Marks3D; the owner,
   //  2026-12-16: "Make unit highlight below characters"): res texels a map px (2: a px of its men), up px over the fight's box,

@@ -315,38 +315,66 @@ class Waterline3D{
    (drawEnv 0), the ripples and the flyers' shadows (ambientFlat), at the scene's fine px */
 class Flat3D{
   // (its picture laid on each chunk's land as it stands, by the land's own material: V.flatMap over V.flatR, View3D relief)
-  // (paint: the ground's life counted as it is drawn (PaintCount); lit: the texture holds some of it)
-  constructor(V){this.V=V;this.kept=mkcv(64,64);this.cv=mkcv(64,64);this.tex=V.flatMap.value=V.tex(this.cv);this.at=null;this.c=null;this.t=0;this.lt=0;this.water=new Waterline3D();this.grass=new Grass3D(V);this.stand=new Stand3D(V);this.paint=new PaintCount();this.lit=false}
+  // (paint: the ground's life counted as it is drawn (PaintCount); pb: where it painted the last time (the sheet's px), none: nothing)
+  constructor(V){this.V=V;this.kept=mkcv(64,64);this.cv=mkcv(64,64);this.tex=V.flatMap.value=V.tex(this.cv);this.at=null;this.c=null;this.t=0;this.lt=0;this.water=new Waterline3D();this.grass=new Grass3D(V);this.stand=new Stand3D(V);this.paint=new PaintCount();this.pb=null}
   // (B: the box the camera sees (View3D seen); the kept part made again too when the view leaves the box it was made for)
   /* (between its makings sent to the graphics chip only when the ground's life painted on it, now or the last time it was sent: the
      owner's phone, 2026-12-18, standing in a meadow, where the grass stands as cards and nothing is painted on the sheet: 448 by
      540 px of it were copied and sent ten times a second all the same) */
+  /* (its box the view's (View3D seen: padded, snapped), kept while the view stays in it, and sent whole only when made for a new box,
+     or when the estates drawn on it changed (their calls' sum, PaintCount); made again in the same box (the move's or the time's),
+     sent only round your sight and where it was at the last making: the tracks are drawn only where you see them. The owner's
+     phone, 2026-12-18, "Go with all three": 3D pictures sent 3 to 4 ms a frame walking, the whole sheet sent three times a second
+     for its time alone) */
   sync(F,B){const cam=F.cam,FL=WORLD3D.flat,now=performance.now(),r=typeof sceneRes==='function'?sceneRes():1,K=this.kept,was=ctx,vw=VW,vh=VH,k=this.kb,Z=this.paint;
-    const made=!k||Math.hypot(cam.x-this.at.x,cam.y-this.at.y)>=FL.move||now-this.t>=FL.ms||B.x<k.x||B.y<k.y||B.x+B.w>k.x+k.w||B.y+B.h>k.y+k.h;
-    if(!made&&now-this.lt<World3D.pace.get('life'))return;this.lt=now;const w=made?B.w:k.w,h=made?B.h:k.h;
-    if(made){this.at={x:cam.x,y:cam.y};this.t=now;this.kb=B;this.c={x:B.x,y:B.y};
+    const out=!k||B.x<k.x||B.y<k.y||B.x+B.w>k.x+k.w||B.y+B.h>k.y+k.h,made=out||Math.hypot(cam.x-this.at.x,cam.y-this.at.y)>=FL.move||now-this.t>=FL.ms;
+    if(!made&&now-this.lt<World3D.pace.get('life'))return;this.lt=now;
+    if(out)this.kb=B;
+    const kb=this.kb,w=kb.w,h=kb.h,S=yourSight(F.V),was0=this.seen;let whole=out;
+    if(made){this.at={x:cam.x,y:cam.y};this.t=now;this.c={x:kb.x,y:kb.y};this.seen={x0:S.x0,y0:S.y0,x1:S.x1,y1:S.y1,rm:S.rm};
       if(K.width!==w||K.height!==h){K.width=w;K.height=h}const g=K.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.imageSmoothingEnabled=false;
-      ctx=g;VW=w;VH=h;this.stand.begin();LOT_STAND.to=this.stand;try{drawLand(this.c,'tint');if(MapCam.shows('tracks'))drawTracks(this.c);drawEstates(this.c,F.V)}catch(e){}finally{ctx=was;VW=vw;VH=vh;LOT_STAND.to=null}this.stand.end()
-      this.V.flatR.value.set(this.c.x,this.c.y,w,h)}
-    const c=this.c,W=w*r,H=h*r;let whole=made;if(this.cv.width!==W||this.cv.height!==H){this.cv.width=W;this.cv.height=H;this.tex.dispose();whole=true}
-    const g=this.cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.imageSmoothingEnabled=false;g.drawImage(K,0,0,W,H);g.setTransform(r,0,0,r,0,0);
+      ctx=g;VW=w;VH=h;this.stand.begin();LOT_STAND.to=this.stand;try{drawLand(this.c,'tint');if(MapCam.shows('tracks'))drawTracks(this.c);ctx=Z.on(g,true);drawEstates(this.c,F.V)}catch(e){}finally{ctx=was;VW=vw;VH=vh;LOT_STAND.to=null}this.stand.end()
+      if(Z.h!==this.esig){this.esig=Z.h;whole=true}if(out)this.V.flatR.value.set(this.c.x,this.c.y,w,h)}
+    const c=this.c,W=w*r,H=h*r;if(this.cv.width!==W||this.cv.height!==H){this.cv.width=W;this.cv.height=H;this.tex.dispose();whole=true}
     // (the sites' yards, queued as their entries drew: World3D yard; a change in them uploaded whole)
-    {const Y=World3D.yards||[],sig=Y.map(q=>Math.round(q.x)+','+Math.round(q.y)).join(';');for(const q of Y)g.drawImage(q.cv,q.x-c.x,q.y-c.y,q.w,q.h);if(sig!==this.ysig){this.ysig=sig;whole=true}}
-    ctx=Z.on(g);VW=w;VH=h;const life=MapCam.shows('life'),S=yourSight(F.V);TGRASS.stand=this.grass;
+    const Y=World3D.yards||[],ys=Y.map(q=>Math.round(q.x)+','+Math.round(q.y)).join(';');if(ys!==this.ysig){this.ysig=ys;whole=true}
+    // (drawn whole onto the sheet, or only the part to be sent, onto a sheet of its own (part): the same px, X, Y its corner on the sheet)
+    const R=whole?null:this.part(S,c,r,W,H,made&&was0);if(R&&R.most)whole=true;
+    const g=whole?this.cv.getContext('2d'):R.g,X=whole?0:R.x0,Y0=whole?0:R.y0,cw=whole?W:R.w,ch=whole?H:R.h;
+    g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cw,ch);g.imageSmoothingEnabled=false;g.drawImage(K,X/r,Y0/r,cw/r,ch/r,0,0,cw,ch);g.setTransform(r,0,0,r,-X,-Y0);
+    for(const q of Y)g.drawImage(q.cv,q.x-c.x,q.y-c.y,q.w,q.h);
+    ctx=Z.on(g);VW=w;VH=h;const life=MapCam.shows('life');TGRASS.stand=this.grass;
     // (the flyers' shadows only in your sight, as the 2D map shows them: out of it the fog lays the land as you remember it)
     try{if(typeof viewSeen==='function')viewSeen(c);if(life&&!F.fight)drawSafe(drawEnv,c,F.V,0);drawSafe(terrainEnts,[],c);
-      this.water.draw(ctx,c,r,now,life,World3D.bridges.made,World3D.harbor.decks);// (on the counted context: its foam is the ground's life too)
+      // (on the counted context: its foam is the ground's life too; it draws in the sheet's own px, from its corner: the part's here)
+      this.water.draw(ctx,X||Y0?{x:c.x+X/r,y:c.y+Y0/r}:c,r,now,life,World3D.bridges.made,World3D.harbor.decks);
       if(life){g.save();g.beginPath();for(const e of S.eyes){g.moveTo(e.x-c.x+e.r,e.y-c.y);g.arc(e.x-c.x,e.y-c.y,e.r,0,2*Math.PI)}g.clip();drawSafe(ambientFlat,c);g.restore()}}
     finally{ctx=was;VW=vw;VH=vh;TGRASS.stand=null}
-    this.grass.end(r>1);const lit=Z.n>0;if(whole||(lit||this.lit)&&!this.part(S,c,r,W,H))this.tex.needsUpdate=true;this.lit=lit}
-  // (between its makings only the part of the sheet round your sight uploaded (WORLD3D.flat live): the ground's life moves only there
-  //  (fog.js VIEW_SEEN: land out of your sight drawn still, the flyers' shadows not at all), so the rest is as last uploaded. false:
-  //  it is most of the sheet (uploaded whole). Copied to a sheet of its own size, then into the texture (flipped: its rows from the foot)
-  part(S,c,r,W,H){const L=WORLD3D.flat.live,p=L.pad,x0=Math.max(0,Math.floor((S.x0-S.rm-p-c.x)*r)),y0=Math.max(0,Math.floor((S.y0-S.rm-p-c.y)*r)),
-      x1=Math.min(W,Math.ceil((S.x1+S.rm+p-c.x)*r)),y1=Math.min(H,Math.ceil((S.y1+S.rm+p-c.y)*r)),w=x1-x0,h=y1-y0;
-    if(w<=0||h<=0)return true;if(w*h>L.most*W*H)return false;
-    const b=this.bit||(this.bit={cv:mkcv(w,h),v:new THREE.Vector2()});if(!b.tex)b.tex=new THREE.Texture(b.cv);if(b.cv.width!==w||b.cv.height!==h){b.cv.width=w;b.cv.height=h}
-    const g=b.cv.getContext('2d');g.clearRect(0,0,w,h);g.drawImage(this.cv,x0,y0,w,h,0,0,w,h);this.V.r.copyTextureToTexture(b.v.set(x0,H-y1),b.tex,this.tex);return true}
+    this.grass.end(r>1);const lit=Z.n>0,P=Z.box,was1=this.pb;this.pb=lit?[P[0]+X,P[1]+Y0,P[2]+X,P[3]+Y0]:null;
+    if(whole)this.tex.needsUpdate=true;else if((lit||was1||made)&&R.w>0)this.send(R,H,made?null:[this.pb,was1])}
+  /* (the part R sent, flipped (its rows from the foot), H the sheet's height; only where the ground's life painted now and the last
+     time (boxes, the sheet's px), on a sheet of its own, when that is under live.cut of it; all of it (none: made again, the tracks
+     changed through it). The owner's phone, 2026-12-18: the ground's life sent as all your sight seven times a second, its grass
+     standing as cards and only the shore's foam and a few tufts painted) */
+  send(R,H,boxes){const r=this.V.r,L=WORLD3D.flat.live;let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+    if(boxes)for(const b of boxes)if(b){x0=Math.min(x0,b[0]);y0=Math.min(y0,b[1]);x1=Math.max(x1,b[2]);y1=Math.max(y1,b[3])}
+    x0=Math.max(R.x0,Math.floor(x0));y0=Math.max(R.y0,Math.floor(y0));x1=Math.min(R.x0+R.w,Math.ceil(x1));y1=Math.min(R.y0+R.h,Math.ceil(y1));
+    if(boxes&&(x1<=x0||y1<=y0))return;
+    if(!boxes||(x1-x0)*(y1-y0)>=L.cut*R.w*R.h){r.copyTextureToTexture(R.v.set(R.x0,H-R.y0-R.h),R.tex,this.tex);return}
+    const w=x1-x0,h=y1-y0,b=this.cut||(this.cut={cv:mkcv(w,h),v:new THREE.Vector2()});if(!b.tex)b.tex=new THREE.Texture(b.cv);
+    if(b.cv.width!==w||b.cv.height!==h){b.cv.width=w;b.cv.height=h}const g=b.cv.getContext('2d');g.clearRect(0,0,w,h);g.drawImage(R.cv,x0-R.x0,y0-R.y0,w,h,0,0,w,h);
+    r.copyTextureToTexture(b.v.set(x0,H-y1),b.tex,this.tex)}
+  /* (between its makings only the part of the sheet round your sight is drawn and sent (WORLD3D.flat live): the ground's life moves
+     only there (fog.js VIEW_SEEN: land out of your sight drawn still, the flyers' shadows not at all), so the rest is as last sent.
+     Its box on the sheet, x0, y0, w, h (px, whole game px: as the sheet's own px fall), its sheet g to draw it on (then sent, flipped:
+     its rows from the foot); most: it is most of the sheet (drawn and sent whole); w 0: none of it on the sheet (drawn on a px, the
+     grass standing all the same, and not sent). Q: your sight as it was too (the last making's: the tracks it drew there gone from it
+     now). The owner's phone, 2026-12-18: the whole sheet drawn each time and its part copied out of it) */
+  part(S,c,r,W,H,Q){const L=WORLD3D.flat.live,p=L.pad,q=Q||S,gw=W/r,gh=H/r,x0=Math.max(0,Math.floor(Math.min(S.x0-S.rm,q.x0-q.rm)-p-c.x)),y0=Math.max(0,Math.floor(Math.min(S.y0-S.rm,q.y0-q.rm)-p-c.y)),
+      x1=Math.min(gw,Math.ceil(Math.max(S.x1+S.rm,q.x1+q.rm)+p-c.x)),y1=Math.min(gh,Math.ceil(Math.max(S.y1+S.rm,q.y1+q.rm)+p-c.y)),on=x1>x0&&y1>y0,w=on?(x1-x0)*r:0,h=on?(y1-y0)*r:0;
+    const b=this.bit||(this.bit={cv:mkcv(1,1),v:new THREE.Vector2()});b.most=w*h>L.most*W*H;if(b.most)return b;
+    if(!b.tex)b.tex=new THREE.Texture(b.cv);const cw=Math.max(1,w),ch=Math.max(1,h);if(b.cv.width!==cw||b.cv.height!==ch){b.cv.width=cw;b.cv.height=ch}
+    b.g=b.cv.getContext('2d');b.x0=on?x0*r:-r;b.y0=on?y0*r:-r;b.w=w;b.h=h;return b}
 }
 
 /* A fight on the map's ground marks: what drawBattle lays flat on its field (render.js fieldFlat: the rings under the selected, the

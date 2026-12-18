@@ -18,9 +18,10 @@ function loopError(e){const k=String(e&&e.message||e),t=performance.now();
   if(t-(LOOP_ERR.get(k)||-1e9)<1000)return;LOOP_ERR.set(k,t);setTimeout(()=>{throw e})}
 // Terrain stays alive whenever the world is the visible scene, including combat and its pause menu.
 function worldPaintActive(){return !!(WM&&(G.mode==='world'||G.mode==='battle'&&B?.world||G.mode==='esc'&&(G.esc?.mode==='world'||G.esc?.mode==='battle'&&B?.world)))}
-// Missing terrain gets first use of a new frame's budget; expensive drawing cannot starve it indefinitely.
+// Missing terrain gets first use of a new frame's budget; expensive drawing cannot starve it indefinitely (while the frames run
+// late, only the land missing on the screen: WorldArt.prepare).
 function paintPriority(start){if(!worldPaintActive())return;WorldArt.keepLive();
-  FrameBudget.run(start,Time.fps(),[['missing terrain',ms=>WorldArt.prepare(ms)]])}
+  FrameBudget.run(start,Time.fps(),[['missing terrain',ms=>WorldArt.prepare(ms,FrameBudget.late())]])}
 // Refinements and other speculative warming share the deadline after the visible frame.
 function paintIdle(now){if(worldPaintActive())try{
   WorldArt.keepLive();Quality.watch(now);
