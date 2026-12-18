@@ -66,5 +66,15 @@ try{
   const looks=['roofed','log','hoard','legs','tiers','spire'],short=looks.filter(k=>foot(k)<32-1);
   ok(!short.length,'every tower stands on the ground, its foot on its tile\'s (32 px) or out before it: '+looks.map(k=>k+' '+foot(k)).join(', ')+' px, a square one\'s '+sq+(short.length?'; short: '+short.join(', '):''))}
  ok(ms/nm<15,'quick enough to make a few hundred at load: '+(ms/nm).toFixed(2)+' ms a model (its 4 facings)');
+ // made a step at a time (PX.modelSteps, the owner, 2026-12-18: "Go with step 3"): the very model PX.model makes, in many small
+ // pieces (none over MODEL_STEPS' work), two made at once, their steps taken in turn, the same as each made alone
+ {const Q=PX.MODEL_STEPS,all=(m,b)=>[m.img,m.ground,m.shadow].map(c=>px(c).join()).join('|')+JSON.stringify([m.windows,m.door,m.flag,m.scale,m.chimneys,m.rotors,m.buildings])===b,
+   key=m=>[m.img,m.ground,m.shadow].map(c=>px(c).join()).join('|')+JSON.stringify([m.windows,m.door,m.flag,m.scale,m.chimneys,m.rotors,m.buildings]),
+   specs=PX.MODEL_SAMPLES.slice(0,6).map((name,i)=>Object.assign(PX.modelSample(name,{yaw:(i%4)*2,seed:11+i}),i%2?{detail:2}:{}));PX.modelFitClear();
+   const one=specs.map(s=>key(PX.model(s)));PX.modelFitClear();let steps=0,most=0;
+   const gens=specs.map(s=>PX.modelSteps(s)),got=new Array(specs.length);for(let left=gens.length;left;)for(let i=0;i<gens.length;i++){if(got[i])continue;const r=gens[i].next();steps++;if(r.done){got[i]=r.value;left--}}
+   const same=got.every((m,i)=>all(m,one[i]));
+   {const g=PX.modelSteps(specs[1]);let r,n=0;do{r=g.next();n++}while(!r.done);most=n}
+   ok(same&&steps>specs.length*20&&most>20&&Q.scan>0&&Q.shade>0,specs.length+' models made a step at a time, two or more at once, their steps in turn: the same pixels, marks and scale as each made whole ('+steps+' steps; one drawn finer in '+most+')')}
 }catch(e){o.push('EXC '+e.message+'\n'+e.stack)}
 const d=document.createElement('pre');d.id='OUT';d.textContent=o.join('\n');document.body.appendChild(d)};

@@ -436,5 +436,11 @@ try{
    for(let seed=0;seed<12;seed++){const sp={type:'townhouse',culture:'vale',seed,yaw:0,env:'grass'},f=PX.buildingModelSpec(sp).parts.find(q=>q.k==='roof'&&q.on==='h');if(f.axis!=='v')continue;
      const [t,W]=top(PX.buildingModel(Object.assign({detail:2},sp)).img);n++;t0=Math.max(t0,t);if(t>W/4)bad.push(seed+': '+t+' of '+W)}
    ok(n>=4&&!bad.length,n+' townhouses, their gable to the front, drawn finer come to a peak (their top at most '+t0+' px wide)'+(bad.length?' (cut flat: '+bad.join('; ')+')':''))}
+ // one being made a step at a time asked for again meanwhile (the painter's yard and the build-ahead): its steps shared, made once,
+ // the same model as made whole; then kept (a step of none)
+ {const sp={type:'cottage',culture:'vale',seed:917,yaw:2,env:'grass',detail:2};let made=0;const f=PX.modelSteps;PX.modelSteps=function(...a){made++;return f.apply(this,a)};let A,B,n=0;
+  try{const a=PX.buildingModelSteps(sp),b=PX.buildingModelSteps(sp);let ra,rb;do{ra=ra&&ra.done?ra:a.next();rb=rb&&rb.done?rb:b.next();n++}while(!ra.done||!rb.done);A=ra.value;B=rb.value}finally{PX.modelSteps=f}
+  const C=PX.buildingModel(sp),g=PX.buildingModelSteps(sp);let k=0;while(!g.next().done)k++;
+  ok(made===1&&n>2&&A.img===B.img&&C.img===A.img&&k<=1,'a building asked for twice while it is made a step at a time: made once ('+made+'), in '+n+' steps, both given the same model, then kept ('+k+' steps after)')}
 }catch(e){o.push('EXC '+e.message+'\n'+e.stack)}
 const d=document.createElement('pre');d.id='OUT';d.textContent=o.join('\n');document.body.appendChild(d)};

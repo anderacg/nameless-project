@@ -531,8 +531,19 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
     return runs
   };
   /* the model's faces at a scale of the fit */
-  function build(spec,sc){const yaw=((spec.yaw|0)%8+8)%8,G=grid(yaw,sc),F=[],boxes={},parts=expand(spec.parts),base=[],beds=[],rect=(B)=>[G.W(B.U0,B.V0,0),G.W(B.U1,B.V0,0),G.W(B.U1,B.V1,0),G.W(B.U0,B.V1,0)];
-    for(const p of parts){const n0=F.length;
+  // (a generator's steps run to their end: what it returns)
+  PX.runSteps=g=>{let r;while(!(r=g.next()).done);return r.value};
+  /* a model made a step at a time (the owner, 2026-12-18: "Go with step 3", the map's painting in smaller pieces: a model was one
+     piece of 30-260 ms): buildSteps, renderSteps, cleanSteps and PX.modelSteps are generators, a step one trial of the fit or a
+     piece of one (MODEL_STEPS: parts built, px looked at (scan) or shaded, the shadow's faces laid); build, render, clean and
+     PX.model run them to their end, the same model. Nothing is shared between two being made but the fits kept (FITS), so their
+     steps may be taken in any order */
+  const MODEL_STEPS={parts:8,scan:12000,shade:1500,faces:6};PX.MODEL_STEPS=MODEL_STEPS;
+  const stepRows=n=>Math.max(8,Math.round(MODEL_STEPS.scan/n));
+  const build=(spec,sc)=>PX.runSteps(buildSteps(spec,sc));
+  function* buildSteps(spec,sc){const yaw=((spec.yaw|0)%8+8)%8,G=grid(yaw,sc),F=[],boxes={},parts=expand(spec.parts),base=[],beds=[],rect=(B)=>[G.W(B.U0,B.V0,0),G.W(B.U1,B.V0,0),G.W(B.U1,B.V1,0),G.W(B.U0,B.V1,0)];
+    let pn=0;
+    for(const p of parts){if(++pn%MODEL_STEPS.parts===0)yield;const n0=F.length;
       if(p.k==='box'){const B={U0:G.U(p.u[0]),U1:G.U(p.u[1]),V0:G.V(p.v[0]),V1:G.V(p.v[1]),Z0:G.Z(p.z[0]),Z1:G.Z(p.z[1])};if(B.U1<=B.U0)B.U1=B.U0+1;if(B.V1<=B.V0)B.V1=B.V0+1;if(B.Z1<=B.Z0+1&&!p.thin)B.Z1=B.Z0+2;boxes[p.name]=B;box(F,G,p,B);if(!B.Z0&&p.wall!=='stakes')base.push(rect(B))}
       else if(p.k==='roof')roof(F,G,p,boxes[p.on],parts.find(q=>q.name===p.on));
       else if(p.k==='prism')prism(F,G,p);
@@ -593,8 +604,9 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
       const k=y*W+x;if(im[k]>=0&&im[k]!==fi&&dm[k]-dot(p,D)>near)out[q]=1}
     return out}
   /* the model to pixels: each face's pixels (their centres inside it) on its plane, the nearest kept, then shaded */
-  function render(spec,sc){
-    const {F,G,yaw,base,beds}=build(spec,sc),DK=spec.detail>1?spec.detail|0:1,N=(spec.cell||16)*DK,sd=spec.seed|0,GR=GRAIN.on?spec.grain||DK:1;
+  const render=(spec,sc)=>PX.runSteps(renderSteps(spec,sc));
+  function* renderSteps(spec,sc){
+    const {F,G,yaw,base,beds}=yield* buildSteps(spec,sc),DK=spec.detail>1?spec.detail|0:1,N=(spec.cell||16)*DK,sd=spec.seed|0,GR=GRAIN.on?spec.grain||DK:1;
     for(const f of F){if(f.cls==='roof'){const tp=f.P.reduce((a,q)=>q[2]>a[2]?q:a),d=sub(tp,f.O),pe=dot(d,f.eu);
         f.ev=nrm(sub(d,f.eu.map(x=>x*pe)));f.fh=dot(d,f.ev);f.fw=f.P.reduce((a,q)=>Math.max(a,dot(sub(q,f.O),f.eu)),0)*f.su}}
     let di=0;for(const d of spec.decals||[]){di++;const f=F.find(q=>q.name===d.wall&&!q.gable===!d.gable),fr=GR>1&&DK===2?fineRows(d.kind):null,rows=fr||bigRows(DECAL[d.kind],spec.detail),src=fr||DECAL[d.kind],dk=fr?1:DK,w=rows[0].length,h=rows.length;
@@ -605,19 +617,21 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
       for(const q of fs)if(u0<q.uo+q.fw&&u0+w>q.uo)q.dec.push({id:di,kind:d.kind,rows,src,k:dk,w,h,u0,v0,main:u0+w/2>=q.uo&&u0+w/2<q.uo+q.fw})}
     // the screen: x, g - z, on a buffer with room round the cell (the cell at its detail: sized by the coarse cell, a finer picture's
     // top ran off it and a tall roof's peak was cut flat, the owner, 2026-12-11: "Why house roof look like this? Shouldnt it shape like ^")
-    const M=N*2,B=M*M,ox=M>>1,oy=Math.round(M*.7),depth=new Float32Array(B).fill(-1e9),fid=new Int16Array(B).fill(-1),PT=new Float32Array(B*3);
-    for(let fi=0;fi<F.length;fi++){const f=F[fi];if(f.vis<=1e-4||f.ghost)continue;const S=f.P.map(p=>[p[0]+ox,p[1]-p[2]+oy]);
+    const M=N*2,B=M*M,ox=M>>1,oy=Math.round(M*.7),depth=new Float32Array(B).fill(-1e9),fid=new Int16Array(B).fill(-1),PT=new Float32Array(B*3);let work=0;
+    yield;
+    for(let fi=0;fi<F.length;fi++){const f=F[fi];if(f.vis<=1e-4||f.ghost)continue;if(work>=MODEL_STEPS.scan){work=0;yield}const S=f.P.map(p=>[p[0]+ox,p[1]-p[2]+oy]);
       let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,area=0;for(const [x,y] of S){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
       for(let i=0;i<S.length;i++){const a=S[i],b=S[(i+1)%S.length];area+=a[0]*b[1]-b[0]*a[1]}if(Math.abs(area)<1e-6)continue;const sg=area>0?1:-1;
+      work+=Math.max(0,Math.min(M-1,Math.ceil(y1))-Math.max(0,Math.floor(y0))+1)*Math.max(0,Math.min(M-1,Math.ceil(x1))-Math.max(0,Math.floor(x0))+1);
       for(let Y=Math.max(0,Math.floor(y0));Y<=Math.min(M-1,Math.ceil(y1));Y++)for(let X=Math.max(0,Math.floor(x0));X<=Math.min(M-1,Math.ceil(x1));X++){
         const px=X+.5,py=Y+.5;let ins=true;for(let i=0;i<S.length&&ins;i++){const a=S[i],b=S[(i+1)%S.length];if(sg*((b[0]-a[0])*(py-a[1])-(b[1]-a[1])*(px-a[0]))<-1e-7)ins=false}if(!ins)continue;
         const wx=px-ox,wy=py-oy,t=(f.c-f.n[0]*wx-f.n[1]*wy)/f.vis,dd=t+f.prio*1e-3,q=Y*M+X;
         if(dd>depth[q]+1e-6){depth[q]=dd;fid[q]=fi;PT[q*3]=wx;PT[q*3+1]=wy+t;PT[q*3+2]=t}}}
-    const CS=castShade(F,M,PT,fid,DK);
+    yield;const CS=castShade(F,M,PT,fid,DK);yield;work=0;
     // shade every pixel a face won; note the walls' feet on the ground (for tufts) and the doors' steps (for a worn apron)
     // (and what each pixel is, for the season's overlays: its face, its (u, v) on it, its height, its tone by the light, its decal's letter)
     const RP=ramps(),col=new Uint8Array(B*3),A=new Uint8Array(B),DEC=new Int16Array(B),FL=new Uint8Array(B),GZ=new Uint8Array(B),SU=new Float32Array(B),SV=new Float32Array(B),SZ=new Float32Array(B),SB=new Uint8Array(B),SC=new Uint8Array(B),SM=new Uint8Array(B);
-    for(let q=0;q<B;q++){const fi=fid[q];if(fi<0)continue;const f=F[fi],d=sub([PT[q*3],PT[q*3+1],PT[q*3+2]],f.O),u=dot(d,f.eu)*f.su+(f.uo||0),v=dot(d,f.ev),s=dot(f.ln||(f.ln=litN(f)),L);
+    for(let q=0;q<B;q++){const fi=fid[q];if(fi<0)continue;if(++work>MODEL_STEPS.shade){work=0;yield}const f=F[fi],d=sub([PT[q*3],PT[q*3+1],PT[q*3+2]],f.O),u=dot(d,f.eu)*f.su+(f.uo||0),v=dot(d,f.ev),s=dot(f.ln||(f.ln=litN(f)),L);
       const b=Math.min(3,toneOf(f.cls==='lip'?'roof':f.cls,s)+(f.ncs?0:CS[q])+(f.sh|0));let mat,t,dk=0,step=false;
       for(const dc of f.dec){const du=Math.floor(u)-dc.u0,dv=Math.floor(v)-dc.v0;if(du>=0&&du<dc.w&&dv>=0&&dv<dc.h){const ch=dc.rows[dc.h-1-dv][du];if(ch!=='.'){[mat,t]=DCOL[ch];if('gGde'.includes(ch))t=Math.min(3,t+(b>1?1:0));
         const rc=recess(dc,du,dv,Math.sign(f.eu[0]));if(rc===2)t=DCOL.G[1];else if(rc>0){if(ch==='g'||ch==='G')[mat,t]=['dark',3];else t=Math.min(3,t+1)}else if(rc<0&&RECESS.sill.includes(ch))t=Math.max(0,t-1);
@@ -632,13 +646,14 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
   const like=(R,q,j)=>{R.col.copyWithin(q*3,j*3,j*3+3);R.fid[q]=R.fid[j];R.SU[q]=R.SU[j];R.SV[q]=R.SV[j];R.SZ[q]=R.SZ[j];R.SB[q]=R.SB[j];R.SC[q]=R.SC[j];R.SM[q]=R.SM[j];R.FL[q]=R.FL[j];if(R.DP)R.DP[q]=R.DP[j]};
   // the silhouette's spurs off and notches in, orphan pixels into their surroundings (decals kept)
   // (each pass judged on the silhouette as it was before it, so a fill never runs on through an open frame: a headframe, a wheel)
-  function clean(R){const {M,A,col,DEC}=R;let S=A;const at=(x,y)=>x>=0&&y>=0&&x<M&&y<M?S[y*M+x]:0,nb=(x,y)=>at(x-1,y)+at(x+1,y)+at(x,y-1)+at(x,y+1);
-    for(let pass=0;pass<2;pass++){S=A.slice();for(let y=0;y<M;y++)for(let x=0;x<M;x++){const q=y*M+x;if(A[q]&&!DEC[q]&&!R.FL[q]&&nb(x,y)<=1)A[q]=0;else if(!A[q]&&nb(x,y)>=3){const j=[[0,1],[-1,0],[1,0],[0,-1]].map(([dx,dy])=>(y+dy)*M+x+dx).find(j=>A[j]);A[q]=1;like(R,q,j)}}}
+  const clean=R=>PX.runSteps(cleanSteps(R));
+  function* cleanSteps(R){const {M,A,col,DEC}=R,RW=stepRows(M);let S=A;const at=(x,y)=>x>=0&&y>=0&&x<M&&y<M?S[y*M+x]:0,nb=(x,y)=>at(x-1,y)+at(x+1,y)+at(x,y-1)+at(x,y+1);
+    for(let pass=0;pass<2;pass++){yield;S=A.slice();for(let y=0;y<M;y++)for(let x=0;x<M;x++){if(!x&&y&&!(y%RW))yield;const q=y*M+x;if(A[q]&&!DEC[q]&&!R.FL[q]&&nb(x,y)<=1)A[q]=0;else if(!A[q]&&nb(x,y)>=3){const j=[[0,1],[-1,0],[1,0],[0,-1]].map(([dx,dy])=>(y+dy)*M+x+dx).find(j=>A[j]);A[q]=1;like(R,q,j)}}}
     // (W4: a roof's tip drawn out into a 1 px line (a cone's apex) cut back to its last pixel: never a stick above a roof)
-    for(let k=0;k<8;k++){let cut=0;for(let y=1;y<M-1;y++)for(let x=1;x<M-1;x++){const q=y*M+x,f=R.F[R.fid[q]];if(!A[q]||A[q-M]||A[q-1]||A[q+1]||!f||(f.cls!=='roof'&&f.cls!=='lip'))continue;
+    for(let k=0;k<8;k++){yield;let cut=0;for(let y=1;y<M-1;y++)for(let x=1;x<M-1;x++){if(x===1&&!(y%RW))yield;const q=y*M+x,f=R.F[R.fid[q]];if(!A[q]||A[q-M]||A[q-1]||A[q+1]||!f||(f.cls!=='roof'&&f.cls!=='lip'))continue;
       if(A[q+M]&&!A[q+M-1]&&!A[q+M+1]){A[q]=0;cut++}}if(!cut)break}
-    const k=c=>col[c*3]<<16|col[c*3+1]<<8|col[c*3+2];
-    for(let y=1;y<M-1;y++)for(let x=1;x<M-1;x++){const q=y*M+x;if(!A[q]||DEC[q])continue;const ns=[q-1,q+1,q-M,q+M];if(!ns.every(j=>A[j]&&!DEC[j]))continue;
+    const k=c=>col[c*3]<<16|col[c*3+1]<<8|col[c*3+2];yield;
+    for(let y=1;y<M-1;y++)for(let x=1;x<M-1;x++){if(x===1&&!(y%RW))yield;const q=y*M+x;if(!A[q]||DEC[q])continue;const ns=[q-1,q+1,q-M,q+M];if(!ns.every(j=>A[j]&&!DEC[j]))continue;
       const c0=k(ns[0]);if(c0!==k(q)&&ns.every(j=>k(j)===c0))col.copyWithin(q*3,ns[0]*3,ns[0]*3+3)}}
   function bnd(R){const {M,A}=R;let x0=M,y0=M,x1=-1,y1=-1;for(let y=0;y<M;y++)for(let x=0;x<M;x++)if(A[y*M+x]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}return{x0,y0,x1,y1}}
   // grass at the walls' feet by climate (worldnature's tufts), a door's worn apron
@@ -695,7 +710,8 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
   // detail on a cell detail times its px: the same building, its walls, roofs and props with that many times the pixels (the
   // world drawn finer: the game's WORLD_VIEW); a decal's pixel art each pixel detail px square)
   const bigRows=(rows,k)=>!(k>1)?rows:rows.flatMap(r=>{const w=[...r].map(c=>c.repeat(k)).join('');return Array(k).fill(w)});
-  PX.model=spec=>{const t0=performance.now(),DK=spec.detail>1?spec.detail|0:1,N0=spec.cell||16,N=N0*DK,fit0=N0-2,fit=N-2,sd=spec.seed|0;
+  PX.model=spec=>PX.runSteps(PX.modelSteps(spec));
+  PX.modelSteps=function*(spec){const t0=performance.now(),DK=spec.detail>1?spec.detail|0:1,N0=spec.cell||16,N=N0*DK,fit0=N0-2,fit=N-2,sd=spec.seed|0;
     // the scale: the first of the fit's choices whose points fit the cell (in every facing of spec.fitYaws, so a building turned is
     // the same building at the same scale); then drawn, and smaller again if its pixels do not
     // (W4: several facings are judged on their pixels together, and the scale kept for the plan, so a facing whose pixels run a pixel
@@ -706,63 +722,68 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
     // the dressing took the place of), never drawn)
     const free=spec.parts&&spec.parts.some(p=>p.free||p.stand),bare=free?Object.assign({},spec,{parts:spec.parts.filter(p=>!p.free)}):spec,
       drawn=free?Object.assign({},spec,{parts:spec.parts.filter(p=>!p.stand)}):spec;
-    const yaws=spec.fitYaws||[spec.yaw|0],at=y=>y===(spec.yaw|0)?bare:Object.assign({},bare,{yaw:y}),fits=R=>{clean(R);const b=bnd(R);return b.x1-b.x0+1<=fit0&&b.y1-b.y0+1<=fit0},key=JSON.stringify(Object.assign({},spec,{yaw:yaws.length>1?0:spec.yaw|0,snow:0,detail:0}));
+    const yaws=spec.fitYaws||[spec.yaw|0],at=y=>y===(spec.yaw|0)?bare:Object.assign({},bare,{yaw:y}),fits=R=>{const b=bnd(R);return b.x1-b.x0+1<=fit0&&b.y1-b.y0+1<=fit0},key=JSON.stringify(Object.assign({},spec,{yaw:yaws.length>1?0:spec.yaw|0,snow:0,detail:0}));
     let sc=key&&FITS.get(key),R,bx,last=null;
     // (the fit's next choice when the pixels run over its points, up to three; then smaller all over. Its own facing's pixels at the
     // scale it ends on, already drawn and cleaned for the test, kept (last): never drawn again, the same pixels)
     // (lead: the facing that last ran over, tried first: it most often runs over again, so a scale is turned down after one build, not
     // up to all of them; the same scale found)
-    if(!sc){let i=-1,lead=0;const at0=y=>Object.assign({},at(y),{detail:0}),over=(y,S)=>{const B=build(at0(y),S),[w,h]=extent(B.F),k=B.G.d?1:0;return!(w<=fit0-k&&h<=fit0-k)},
-        next=()=>{for(i++;i<SCALES.length;i++){if(over(yaws[lead],SCALES[i]))continue;let j=0;for(;j<yaws.length;j++)if(j!==lead&&over(yaws[j],SCALES[i])){lead=j;break}if(j===yaws.length)return SCALES[i]}return null},
-        test=y=>{const r=render(at0(y),sc),ok=fits(r);if(y===(spec.yaw|0)&&DK===1)last={sc,r};return ok};
-      sc=next()||SCALES[SCALES.length-1];
-      for(let k=0;k<12;k++){if(yaws.every(test)||sc.u<.2)break;sc=(k<3&&next())||{u:sc.u*.92,v:sc.v*.92,z:sc.z*.92,o:0}}if(key){if(FITS.size>2000)FITS.clear();FITS.set(key,sc)}}
+    if(!sc){let i=-1,lead=0;const at0=y=>Object.assign({},at(y),{detail:0}),over=function*(y,S){const B=yield* buildSteps(at0(y),S),[w,h]=extent(B.F),k=B.G.d?1:0;return!(w<=fit0-k&&h<=fit0-k)},
+        next=function*(){for(i++;i<SCALES.length;i++){yield;if(yield* over(yaws[lead],SCALES[i]))continue;let j=0;for(;j<yaws.length;j++){if(j===lead)continue;yield;if(yield* over(yaws[j],SCALES[i])){lead=j;break}}if(j===yaws.length)return SCALES[i]}return null},
+        test=function*(y){const r=yield* renderSteps(at0(y),sc);yield* cleanSteps(r);const ok=fits(r);if(y===(spec.yaw|0)&&DK===1)last={sc,r};return ok},
+        all=function*(){for(const y of yaws){yield;if(!(yield* test(y)))return false}return true};
+      sc=(yield* next())||SCALES[SCALES.length-1];
+      for(let k=0;k<12;k++){if((yield* all())||sc.u<.2)break;sc=(k<3&&(yield* next()))||{u:sc.u*.92,v:sc.v*.92,z:sc.z*.92,o:0}}if(key){if(FITS.size>2000)FITS.clear();FITS.set(key,sc)}}
     const SK=DK>1?{u:sc.u*DK,v:sc.v*DK,z:sc.z*DK,o:(sc.o||0)*DK}:sc;
-    if(last&&last.sc===sc)R=last.r;else{R=render(bare,SK);clean(R)}bx=bnd(R);
+    if(last&&last.sc===sc)R=last.r;else{yield;R=yield* renderSteps(bare,SK);yield* cleanSteps(R)}bx=bnd(R);
     // (its free groups (the dressing) drawn now; one with a pixel out of the cell, its outline's px kept, dropped whole)
-    if(free){const cw=bx.x1-bx.x0+1,dx=bx.x0-1-Math.floor((fit-cw)/2),dy=bx.y1-(N-2),out=new Set();R=render(drawn,SK);clean(R);
+    if(free){const cw=bx.x1-bx.x0+1,dx=bx.x0-1-Math.floor((fit-cw)/2),dy=bx.y1-(N-2),out=new Set();yield;R=yield* renderSteps(drawn,SK);yield* cleanSteps(R);
       for(let q=0;q<R.M*R.M;q++){const f=R.A[q]&&R.F[R.fid[q]];if(!f||!f.free||out.has(f.free))continue;const x=q%R.M-dx,y=(q/R.M|0)-dy;if(x<1||y<1||x>N-2||y>N-2)out.add(f.free)}
-      if(out.size){R=render(Object.assign({},spec,{parts:drawn.parts.filter(p=>!p.free||!out.has(freeKey(p)))}),SK);clean(R)}}
+      if(out.size){yield;R=yield* renderSteps(Object.assign({},spec,{parts:drawn.parts.filter(p=>!p.free||!out.has(freeKey(p)))}),SK);yield* cleanSteps(R)}}
     const {M,A,col,DEC,FL,GZ,F}=R,cw=bx.x1-bx.x0+1,dx=bx.x0-1-Math.floor((fit-cw)/2),dy=bx.y1-(N-2);
     // the picture: the body and its navy outline round it (not round what lies low and flat: fences, beds), cropped to the cell
-    const img=PX.canvas(N,N),g=img.getContext('2d', { willReadFrequently: true }),im=g.createImageData(N,N),D=im.data,body=new Uint8Array(N*N),fine=new Uint8Array(N*N),gap=new Uint8Array(N*N),gz=new Uint8Array(N*N),nv=hx(NAVY);
+    const RW=stepRows(N),img=PX.canvas(N,N),g=img.getContext('2d', { willReadFrequently: true }),im=g.createImageData(N,N),D=im.data,body=new Uint8Array(N*N),fine=new Uint8Array(N*N),gap=new Uint8Array(N*N),gz=new Uint8Array(N*N),nv=hx(NAVY);
     // (the faces for the game (px.F): the dressing's (free) without their points, so never a building's footing nor its offset
     // (march.js modelFooting, modelOffset))
     const I={F:free?F.map(f=>f.free?Object.assign({},f,{P:[]}):f):F,fi:new Int16Array(N*N).fill(-1),u:new Float32Array(N*N),v:new Float32Array(N*N),z:new Float32Array(N*N),b:new Uint8Array(N*N),ch:new Uint8Array(N*N),m:new Uint8Array(N*N),dp:new Float32Array(N*N)},
       take=(c,q)=>{I.dp[c]=R.DP?R.DP[q]:0;I.fi[c]=R.fid[q];I.u[c]=R.SU[q];I.v[c]=R.SV[q];I.z[c]=R.SZ[q];I.b[c]=R.SB[q];I.ch[c]=R.SC[q];I.m[c]=R.SM[q]};
-    for(let y=0;y<N;y++)for(let x=0;x<N;x++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=M||Y>=M)continue;const q=Y*M+X;if(A[q]){body[y*N+x]=FL[q]===1?2:1;fine[y*N+x]=FL[q]===2;gz[y*N+x]=GZ[q];const i=(y*N+x)*4;D[i]=col[q*3];D[i+1]=col[q*3+1];D[i+2]=col[q*3+2];D[i+3]=255;take(y*N+x,q)}}
-    for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(body[y*N+x])continue;if((x>0&&body[y*N+x-1]===1)||(x<N-1&&body[y*N+x+1]===1)||(y>0&&body[(y-1)*N+x]===1)||(y<N-1&&body[(y+1)*N+x]===1)){const i=(y*N+x)*4,L=[];for(const [u,v] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]])if(u>=0&&v>=0&&u<N&&v<N&&body[v*N+u]===1){const k=(v*N+u)*4;L.push([D[k],D[k+1],D[k+2]])}const c=PX.buildRim(L);D[i]=c[0];D[i+1]=c[1];D[i+2]=c[2];D[i+3]=255}}
+    yield;
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(!x&&y&&!(y%RW))yield;const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=M||Y>=M)continue;const q=Y*M+X;if(A[q]){body[y*N+x]=FL[q]===1?2:1;fine[y*N+x]=FL[q]===2;gz[y*N+x]=GZ[q];const i=(y*N+x)*4;D[i]=col[q*3];D[i+1]=col[q*3+1];D[i+2]=col[q*3+2];D[i+3]=255;take(y*N+x,q)}}
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(!x&&y&&!(y%RW))yield;if(body[y*N+x])continue;if((x>0&&body[y*N+x-1]===1)||(x<N-1&&body[y*N+x+1]===1)||(y>0&&body[(y-1)*N+x]===1)||(y<N-1&&body[(y+1)*N+x]===1)){const i=(y*N+x)*4,L=[];for(const [u,v] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]])if(u>=0&&v>=0&&u<N&&v<N&&body[v*N+u]===1){const k=(v*N+u)*4;L.push([D[k],D[k+1],D[k+2]])}const c=PX.buildRim(L);D[i]=c[0];D[i+1]=c[1];D[i+2]=c[2];D[i+3]=255}}
     // (an outline pixel shut in by the body and the outline, touching nothing empty, is part of the body: the outline lies round the
     // silhouette only, one pixel thick; but not between thin parts, where it is the gap of an open frame: a wheel's spokes, braces)
-    const emp=(x,y)=>x<0||y<0||x>=N||y>=N||!D[(y*N+x)*4+3];
-    for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=(y*N+x)*4;if(body[y*N+x]||!D[i+3]||emp(x-1,y)||emp(x+1,y)||emp(x,y-1)||emp(x,y+1))continue;
+    const emp=(x,y)=>x<0||y<0||x>=N||y>=N||!D[(y*N+x)*4+3];yield;
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(!x&&y&&!(y%RW))yield;const i=(y*N+x)*4;if(body[y*N+x]||!D[i+3]||emp(x-1,y)||emp(x+1,y)||emp(x,y-1)||emp(x,y+1))continue;
       const j=[[x,y+1],[x-1,y],[x+1,y],[x,y-1]].find(([u,v])=>body[v*N+u]);if(!j)continue;if([[x,y+1],[x-1,y],[x+1,y],[x,y-1]].some(([u,v])=>fine[v*N+u])){gap[y*N+x]=1;continue}const c=j[1]*N+j[0],k=c*4;D[i]=D[k];D[i+1]=D[k+1];D[i+2]=D[k+2];body[y*N+x]=1;
       for(const a of ['fi','u','v','z','b','ch','m','dp'])I[a][y*N+x]=I[a][c]}
     // (each outline pixel shaded again from the body as it now stands, the shut-in ones taken into it: a shade of what it borders)
-    for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=(y*N+x)*4;if(body[y*N+x]||!D[i+3])continue;const L=[];for(const [u,v] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]])if(u>=0&&v>=0&&u<N&&v<N&&body[v*N+u]===1){const k=(v*N+u)*4;L.push([D[k],D[k+1],D[k+2]])}if(L.length){const c=PX.buildRim(L);D[i]=c[0];D[i+1]=c[1];D[i+2]=c[2]}}
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(!x&&y&&!(y%RW))yield;const i=(y*N+x)*4;if(body[y*N+x]||!D[i+3])continue;const L=[];for(const [u,v] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]])if(u>=0&&v>=0&&u<N&&v<N&&body[v*N+u]===1){const k=(v*N+u)*4;L.push([D[k],D[k+1],D[k+2]])}if(L.length){const c=PX.buildRim(L);D[i]=c[0];D[i+1]=c[1];D[i+2]=c[2]}}
     // (seams (the owner, 2026-11-08: "inside the structure itself it looks like merging together, sometimes I cannot tell what is this
     // part"): where two parts meet inside the silhouette, the pixel of the one further back a shade darker (PX.SEAM.k), a line between
     // them as the outline is round them: a column's plinth, shaft and capital, a roof and its wall, a boulder before a crag)
+    yield;
     if(PX.SEAM.on){const S=PX.SEAM,part=c=>{const f=F[I.fi[c]];return f?f.part||f.name:null},mk=[];
-      for(let y=0;y<N;y++)for(let x=0;x<N;x++){const c=y*N+x;if(body[c]!==1||x<1||y<1||x>=N-1||y>=N-1||body[c-1]!==1||body[c+1]!==1||body[c-N]!==1||body[c+N]!==1)continue;const pc=part(c);if(!pc)continue;// (inside only: never by the outline, which stays the darkest)
+      for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(!x&&y&&!(y%RW))yield;const c=y*N+x;if(body[c]!==1||x<1||y<1||x>=N-1||y>=N-1||body[c-1]!==1||body[c+1]!==1||body[c-N]!==1||body[c+N]!==1)continue;const pc=part(c);if(!pc)continue;// (inside only: never by the outline, which stays the darkest)
         for(const [u,v] of [[x,y-1],[x-1,y],[x+1,y],[x,y+1]]){if(u<0||v<0||u>=N||v>=N)continue;const n=v*N+u;if(body[n]!==1)continue;const pn=part(n);
           if(pn&&pn!==pc&&(I.dp[c]<I.dp[n]-S.eps||Math.abs(I.dp[c]-I.dp[n])<=S.eps&&(v<y||u<x))){mk.push(c);break}}}
       for(const c of mk){const i=c*4;D[i]=Math.round(D[i]*S.k);D[i+1]=Math.round(D[i+1]*S.k);D[i+2]=Math.round(D[i+2]*S.k)}}
-    breakRuns(D,body,N,sd);
-    g.putImageData(im,0,0);
+    yield;breakRuns(D,body,N,sd);
+    g.putImageData(im,0,0);yield;
     // (what each pixel is, for the tests: 0 empty, 1 the body, 2 low and flat (fences), 3 the outline, 4 the navy gap in an open frame)
     const mask=new Uint8Array(N*N);for(let i=0;i<N*N;i++)mask[i]=body[i]?body[i]:gap[i]?4:D[i*4+3]?3:0;
     // its ground shadow, a mask of its own (solid; the game lays every shadow in view into one mask and shades it once, at SHADE, after
     // the ground and before anything standing, so neighbours' shadows merge rather than stack): every face laid on the ground along
     // the light (to the lower right), inside the cell, off the picture
-    const shadow=PX.canvas(N,N,sg=>{const m=PX.canvas(N,N),P=PX.paint(m.getContext('2d', { willReadFrequently: true }));for(const f of F)if(!f.ghost)P.poly(f.P.map(p=>[p[0]+p[2]*SUN[0]+R.ox-dx,p[1]+p[2]*SUN[1]+R.oy-dy]),'#000');
-      const sm=m.getContext('2d', { willReadFrequently: true }).getImageData(0,0,N,N).data,o=sg.createImageData(N,N),on=i=>sm[i*4+3]&&!D[i*4+3];
+    const SM=PX.canvas(N,N),SP=PX.paint(SM.getContext('2d', { willReadFrequently: true }));{let n=0;for(const f of F){if(f.ghost)continue;if(n++%MODEL_STEPS.faces===0)yield;SP.poly(f.P.map(p=>[p[0]+p[2]*SUN[0]+R.ox-dx,p[1]+p[2]*SUN[1]+R.oy-dy]),'#000')}}
+    yield;
+    const shadow=PX.canvas(N,N,sg=>{const sm=SM.getContext('2d', { willReadFrequently: true }).getImageData(0,0,N,N).data,o=sg.createImageData(N,N),on=i=>sm[i*4+3]&&!D[i*4+3];
       // (soft: its edge on open ground a checker, so it fades off rather than ending on a hard line)
       for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x;if(!on(i))continue;const open=j=>!sm[j*4+3]&&!D[j*4+3],e=(x>0&&open(i-1))||(x<N-1&&open(i+1))||(y>0&&open(i-N))||(y<N-1&&open(i+N))||x===0||y===0||x===N-1||y===N-1;
         if(e&&(x+y)%2)continue;o.data[i*4]=20;o.data[i*4+1]=24;o.data[i*4+2]=12;o.data[i*4+3]=255}sg.putImageData(o,0,0)});
     // what the game will light: each window seen (its middle) and the door (the first of the spec's, on its front: its foot's middle,
     // seen or not)
-    const seen={};for(let y=0;y<N;y++)for(let x=0;x<N;x++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=M||Y>=M)continue;const id=DEC[Y*M+X];if(id&&body[y*N+x]===1){const w=seen[id]||(seen[id]=[0,0,0]);w[0]+=x;w[1]+=y;w[2]++}}
+    yield;
+    const seen={};for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(!x&&y&&!(y%RW))yield;const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=M||Y>=M)continue;const id=DEC[Y*M+X];if(id&&body[y*N+x]===1){const w=seen[id]||(seen[id]=[0,0,0]);w[0]+=x;w[1]+=y;w[2]++}}
     // each building (spec.dwellings, its parts' dw: {kind, role, storeys}; role 'home' a dwelling, else a work place or a store):
     // its plan's rectangles and footprint (local px), its floor area (px of plan x storeys, for the game to count housing and work
     // places by), its windows and door
@@ -784,11 +805,12 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
       c=f?at(um,v,p.z):at(u,vm,p.z),a=f?at(um,v+r,p.z):at(u+r,vm,p.z),b=f?at(um,v,p.z+r):at(u,vm,p.z+r);return{kind:p.kind,mats:p.mats||{},c,ex:[a[0]-c[0],a[1]-c[1]],ez:[b[0]-c[0],b[1]-c[1]],r}});
     // (each chimney's top on the picture, its middle: the game's smoke rises from there)
     const chimneys=spec.parts.filter(p=>p.k==='chimney').map(p=>{const G=R.G,q=G.W(G.U(p.at[0]),G.V(p.at[1]),G.Z(p.z[1]));return[Math.round(q[0]+R.ox-dx),Math.round(q[1]-q[2]+R.oy-dy)]}).filter(([x,y])=>x>=0&&y>=0&&x<N&&y<N);
+    yield;
     const ground=groundOf(spec,R,dx,dy,N,body,gz,bs.map(b=>b.door).concat(door?[door]:[]).filter(Boolean));
     const out={img,ground,groundKey:groundKey(spec),shadow,shade:SHADE,w:N,h:N,ax:0,ay:N,cell:N,tiles:[N/16,N/16],flag,yaw:R.yaw,role:spec.role||null,windows,door,buildings:bs,dwellings:bs.filter(b=>b.role==='home'),households:bs.reduce((a,b)=>a+b.dwellings,0),mask,clipped:cw>fit||bx.y1-bx.y0+1>fit,scale:sc,view:'model',
       seed:sd,marks,rotors,chimneys,fit:sc,px:I,season:{}};
     // (spec.snow, 0-1 or true: the snow overlay made with it, out.snow; the game may ask for another amount later, PX.modelSeason)
-    if(spec.snow)out.snow=PX.modelSeason(out,'snow',spec.snow===true?1:+spec.snow);
+    if(spec.snow){yield;out.snow=PX.modelSeason(out,'snow',spec.snow===true?1:+spec.snow)}
     out.ms=performance.now()-t0;return out};
 
   /* the seasons: overlays made from the model itself (it is 3D in code: each pixel knows its face, its slope, its height), two layers

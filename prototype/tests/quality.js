@@ -66,5 +66,10 @@ Kit.suite(({ok,info})=>{
     try{t.lotWarm(50)}finally{window.lotSprite=ls;W.way=null}
     const sa=Math.hypot(a.x-P.x,a.y-P.y)-W.ahead*((a.x-P.x)*(b.x-P.x)/d+(a.y-P.y)*(b.y-P.y)/d),sb=d-W.ahead*d;
     ok(first[0]===(sb<sa?b:a),'the way you go first: walking toward '+b.name+' ('+d.toFixed(0)+' px), it is warmed '+(first[0]===b?'first':'after '+a.name+' (nearer still, '+Math.hypot(a.x-P.x,a.y-P.y).toFixed(0)+' px)'))}}
+   // (a step at a time, the owner, 2026-12-18: "Go with step 3"): a lot whose model is not made yet made over many short calls, the
+   // lot begun carried from call to call (LOT_WARM.job), its pictures whole at the end
+   {const W=t.LOT_WARM,rs=t.sceneRes(),h=t.TOWNS.filter(q=>q.lots).sort((p,q)=>Math.hypot(p.x-P.x,p.y-P.y)-Math.hypot(q.x-P.x,q.y-P.y))[0],l=h&&h.lots.find(l=>l.k==='centre');
+    if(l){PX.modelCacheClear();if(l._s){l._s._f=null;l._s._fr=0}W.job=null;let calls=0,carried=0;for(;calls<4000&&!t.lotReady(l,rs);calls++){t.lotWarmOne(h,rs,1);if(W.job)carried++}
+     ok(t.lotReady(l,rs)&&calls>3&&carried>0&&!W.job,h.name+"'s centre made a step at a time over "+calls+' calls of 1 ms (the lot begun carried '+carried+' times), its pictures whole at the end')}}
  }finally{Q.testAuto=false;Q.phone=ph0;Q.setWeak(wk);t.prefSet('gfx',was)}
 });

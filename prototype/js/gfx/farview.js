@@ -37,7 +37,7 @@ class FarChunk{
     if(++this.next>=nx*ny){this.cv=this.nc;this.nc=null;this.next=0;this.at=performance.now();this.land=landVer;this.tick=-1}return true}
   // (false: something it needs asked for; true: one of them made now; null: all there)
   static needs(x,y,w,h,r,ms){const WA=WorldArt,M=STRATEGIC_ZOOM.country.reach;
-    for(const t of TOWNS){if(t.gone||!t.lots||t.x<x-M||t.x>x+w+M||t.y<y-M||t.y>y+h+M)continue;if(lotWarmOne(t,r))return true;
+    for(const t of TOWNS){if(t.gone||!t.lots||t.x<x-M||t.x>x+w+M||t.y<y-M||t.y>y+h+M)continue;if(lotWarmOne(t,r,ms))return true;
       const sp=TOWN_WALL.on&&wallOf(t)>0&&TownWall.unready(t);if(sp)return TownWall.ahead(sp,ms)}
     let wait=false;const now=performance.now();
     for(let cy=Math.max(0,Math.floor((y-8)/CHUNK));cy<=Math.min(WA.rows-1,Math.floor((y+h+64)/CHUNK));cy++)for(let cx=Math.max(0,Math.floor((x-48)/CHUNK));cx<=Math.min(WA.cols-1,Math.floor((x+w+48)/CHUNK));cx++){

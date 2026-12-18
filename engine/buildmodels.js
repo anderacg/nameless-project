@@ -510,8 +510,14 @@
   // (detail: drawn that many times finer, the same building (model.js PX.model); a model of its own in the cache)
   const CACHE=new Map(),key=(k,s)=>k+JSON.stringify([s.type||s.kind,s.people||s.style,s.culture||'',s.seed|0,s.yaw|0,s.env||'',s.lv|0,s.fort==null?-1:s.fort,!!s.stilts,s.glow||'',!!s.capital,s.detail>1?s.detail|0:1,s.tents|0].concat(s.ring?['ring']:[],s.vary!=null||s.rank!=null?['v'+s.vary+'r'+s.rank]:[]));
   const fine=(s,spec)=>{if(spec.detail>1)s.detail=spec.detail|0;return s};
-  function cached(k,spec,make){const id=key(k,spec);let m=CACHE.get(id);if(!m){m=make();CACHE.set(id,m)}const a=SNOW(spec);
-    return a?Object.assign({},m,{snow:PX.modelSeason(m,'snow',a)}):Object.assign({},m,{snow:null})}
+  // (made a step at a time (model.js PX.modelSteps): one being made is kept (JOBS), so whoever asks for it meanwhile takes its next
+  //  steps, each in turn, and none is made twice; cached runs it to its end)
+  const JOBS=new Map();
+  function* cachedSteps(k,spec,make){const id=key(k,spec);let m=CACHE.get(id);
+    if(!m){let j=JOBS.get(id);if(!j)JOBS.set(id,j={gen:make()});
+      while(!j.m){if(j.err)throw j.err;let r;try{r=j.gen.next()}catch(e){JOBS.delete(id);throw j.err=e}if(r.done){j.m=r.value;JOBS.delete(id);CACHE.set(id,r.value)}else yield}
+      m=j.m;yield}
+    const a=SNOW(spec);return a?Object.assign({},m,{snow:PX.modelSeason(m,'snow',a)}):Object.assign({},m,{snow:null})}
   const FACING=['front','left','back','right'];
   function yardParts(m,s){
     if(!(s.detail>1))return;
@@ -520,9 +526,10 @@
       p.k==='prop'&&['woodpile','stump','hay','bench','trough','barrel','crate'].includes(p.type)));
     if(parts.length){m.yardParts=parts;m.detail=s.detail}
   }
-  PX.buildingModel=spec=>cached('b',spec,()=>{const s=fine(PX.buildingModelSpec(Object.assign({},spec,{snow:0})),spec),m=PX.model(s);
+  PX.buildingModelSteps=spec=>cachedSteps('b',spec,function*(){const s=fine(PX.buildingModelSpec(Object.assign({},spec,{snow:0})),spec),m=yield* PX.modelSteps(s);
     yardParts(m,s);
     return Object.assign(m,{type:spec.type,people:peopleOf(spec),culture:cultureOf(spec),facing:FACING[s.yaw/2],gateX:FRONT.includes(spec.type)?m.cell/2:null})});
+  PX.buildingModel=spec=>PX.runSteps(PX.buildingModelSteps(spec));
   PX.objectModel=spec=>PX.buildingModel(Object.assign({},spec,{type:spec.type||spec.kind}));
 
   /* clusters: several buildings and objects to a cell, each one of the types above at its own size, set down at a point and a
@@ -629,19 +636,21 @@
   PX.clusterModelSpec=spec=>{const L=CL[spec.kind];if(!L)throw new Error('no cluster '+spec.kind);const yaw=((spec.yaw|0)%8+8)%8&6,o=opts(spec,RURAL_CL.includes(spec.kind)?'cottage':'townhouse',97+saltOf(SALT_CL,spec.kind));
     const Q={cell:SIZE.clusters[spec.kind],role:L.role,ground:L.ground||o.look.ground,parts:[],decals:[],dwellings:[],marks:{},flag:!!L.flag,env:o.env,seed:o.seed,yaw,fitYaws:[0,2,4,6]},C={Q,o,d:o.d,n:0,spec};
     const f=ownOf(o.culture,'clusters',spec.kind);if(f)f(C,L.make);else L.make(C);for(const w of Q.dwellings)w.dwellings=w.dwellings|0;Q.snow=SNOW(spec);return Q};
-  PX.modelCacheClear=()=>{CACHE.clear();if(PX.modelFitClear)PX.modelFitClear()};
-  PX.clusterModel=spec=>cached('c',spec,()=>{
+  PX.modelCacheClear=()=>{CACHE.clear();JOBS.clear();if(PX.modelFitClear)PX.modelFitClear()};
+  PX.clusterModelSteps=spec=>cachedSteps('c',spec,function*(){
     // Keep the small pieces' placement for 3D outside the model fit cache key.
-    const {placements,...s}=fine(PX.clusterModelSpec(Object.assign({},spec,{snow:0})),spec),m=PX.model(s);
+    const {placements,...s}=fine(PX.clusterModelSpec(Object.assign({},spec,{snow:0})),spec),m=yield* PX.modelSteps(s);
     yardParts(m,s);
     if(placements){m.placements=placements;m.detail=s.detail}
     return Object.assign(m,{kind:spec.kind,people:peopleOf(spec),culture:cultureOf(spec),facing:FACING[s.yaw/2]})});
+  PX.clusterModel=spec=>PX.runSteps(PX.clusterModelSteps(spec));
 
   /* a holding's centre by its tier (camp 0 ... city or castle): the generic (PX.MODEL_CENTRES: a type or a cluster kind, and options
      for its spec), else its culture's (centres) */
   const CENTRES={camp:{kind:'camp'},hamlet:{kind:'yard'},village:{type:'village'},fort:{kind:'fort'},town:{kind:'townhall'},city:{type:'citadel',capital:true},castle:{type:'keep'}};PX.MODEL_CENTRES=CENTRES;
-  PX.centreModel=spec=>{const c=ownOf(cultureOf(spec),'centres',spec.tier)||CENTRES[spec.tier];if(!c)throw new Error('no centre for '+spec.tier);
-    const s=Object.assign({},spec,c);return c.kind?PX.clusterModel(s):PX.buildingModel(s)};
+  PX.centreModelSteps=spec=>{const c=ownOf(cultureOf(spec),'centres',spec.tier)||CENTRES[spec.tier];if(!c)throw new Error('no centre for '+spec.tier);
+    const s=Object.assign({},spec,c);return c.kind?PX.clusterModelSteps(s):PX.buildingModelSteps(s)};
+  PX.centreModel=spec=>PX.runSteps(PX.centreModelSteps(spec));
 
   /* a culture's building style, one call a culture in its own file: PX.registerBuildStyle(name, {
        from: the culture it builds on (its look, plans, clusters and centres where this one gives none; the League builds on the Vale),

@@ -8,7 +8,9 @@
 
 /* placed buildings */
 // a lot's model as it stands (lots.js lotSpec: its culture, people, seed, facing, land, level, the centre's walls) with its snow
-function lotModel(t,l,detail){const s=lotSpec(t,l);s.snow=lotSnow(l);if(detail>1)s.detail=detail;return s.tier?PX.centreModel(s):s.kind?PX.clusterModel(s):PX.buildingModel(s)}
+// (lotModelSteps: the same model made a step at a time, a generator (engine/model.js PX.modelSteps): the painter's and the build-ahead's)
+function lotModelSteps(t,l,detail){const s=lotSpec(t,l);s.snow=lotSnow(l);if(detail>1)s.detail=detail;return s.tier?PX.centreModelSteps(s):s.kind?PX.clusterModelSteps(s):PX.buildingModelSteps(s)}
+function lotModel(t,l,detail){return PX.runSteps(lotModelSteps(t,l,detail))}
 // the snow on a lot: the frost's whole, and toward it the frost's cover there (worldart.js snowCover; the model keeps it to thirds).
 // (The seasons' hook: a season's snow would scale it, and the overlays change without the models being built again)
 function lotSnow(l){const x=(l.x+l.n/2)*TILE,y=(l.y+l.n/2)*TILE;return climAt(x,y)==='frost'?1:WorldArt.ensure().snow[Math.floor(y/TILE)*MW+Math.floor(x/TILE)]}
@@ -58,14 +60,15 @@ function drawRotors(s,X,Y,seed,still,k=1){if(!s.rot)return;const t=still?0:perfo
 function lotYard(t,l){const m=lotModel(t,l),N=m.cell,h=m.snow||m.ground;l._gimg=m.img;
   if(!h._gd)h._gd={N,key:m.groundKey,d:mkc(N,N,g=>{g.drawImage(m.ground,0,0);if(m.snow)g.drawImage(m.snow.ground,0,0)}).getContext('2d', { willReadFrequently: true }).getImageData(0,0,N,N).data};
   return h._gd}
-// the models of the lots near you made ahead, a few ms a frame (LOT_AHEAD: how far past the view, how long), the nearest holdings
-// first, so a town comes into view already built (its chunks are painted ahead with its yards: worldart.js); then the settled camps'
+// the models of the lots near you made ahead, a few ms a frame (LOT_AHEAD: how far past the view, how long; a lot's a step at a time,
+// lotWarmOne), the nearest holdings first, so a town comes into view already built (its chunks are painted ahead with its yards:
+// worldart.js); then the settled camps'
 const LOT_AHEAD={r:600,ms:3};
 // (the sites asked for at their fine scale, and the camps warmed, at the scene's resolution: kept apart from the sites themselves, which
 // are saved as they stand (core/save.js), so a loaded game warms them again)
 const SITE_WARM=new WeakMap();
 function lotsAhead(V){const t0=performance.now(),R=performance.now()-LOT_WARM.at<250?LOT_WARM.near:LOT_AHEAD.r;for(const t of TOWNS.filter(q=>q.lots&&Math.hypot(q.x-P.x,q.y-P.y)<V+R).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y)))
-  for(const l of t.lots){if(l._s&&l._gimg&&(sceneRes()<=1||l._s._fr===sceneRes()))continue;lotSprite(t,l);lotYard(t,l);lotFine(t,l,sceneRes());if(performance.now()-t0>LOT_AHEAD.ms)return}
+  while(t.lots.some(l=>!lotReady(l,sceneRes()))){lotWarmOne(t,sceneRes(),LOT_AHEAD.ms-(performance.now()-t0));if(performance.now()-t0>LOT_AHEAD.ms)return}
   // (the sites near you asked for at their fine scale before they come into view (sites.js draw's k), made with the rest: no site drawn
   //  coarse its first frames, its yard with it)
   const rs=sceneRes();if(rs>1)for(const s of W.sites){if(SITE_WARM.get(s)===rs||s.warm||!s.draw||Math.hypot(s.x-P.x,s.y-P.y)>V+LOT_AHEAD.r)continue;SITE_WARM.set(s,rs);try{fineOf(siteSprite(s),rs*Math.round(siteK(s)))}catch(e){}if(performance.now()-t0>LOT_AHEAD.ms)return}
@@ -77,18 +80,29 @@ function lotsAhead(V){const t0=performance.now(),R=performance.now()-LOT_WARM.at
 // else the picture itself)
 /* a holding's buildings made ahead in the frame's spare time (main.js paintIdle, through FrameBudget; the owner, 2026-11-18: "go
    ahead with 1-3"): the lots of the holdings within r px past your sight, the nearest the way you go first (ahead: how much a px
-   of it the way you face counts), one lot a call at most (a fine model can take a hundred ms: never two in one slice), none while the
+   of it the way you face counts), a step at a time for the ms it is given (the owner, 2026-12-18: "Go with step 3"; lotSteps: a fine
+   model took a hundred ms in one piece), one lot finished a call at most, the one begun before any other (job), none while the
    frame has under min ms left. While it works (called in the last 250 ms: at) lotsAhead makes in the frame only what lies within near
    px past your sight (where lots are drawn), what is not ready when it comes there. n: lots made so far */
-const LOT_WARM={on:true,r:1400,near:340,ahead:.6,min:4,n:0,at:0,way:null};
+const LOT_WARM={on:true,r:1400,near:340,ahead:.6,min:1,n:0,at:0,way:null,job:null};
 const lotReady=(l,rs)=>!!(l._s&&l._gimg&&(rs<=1||lotK(l)<1||l._s._fr===rs));
+// (a world goes in: the lot begun was the last world's)
+onWorld(()=>{LOT_WARM.job=null});
 function lotWarm(ms){const W=LOT_WARM;if(!W.on||typeof TOWNS==='undefined')return false;W.at=performance.now();if(!(ms>=W.min))return false;const rs=sceneRes(),V=vis(),w=W.way||(W.way={x:P.x,y:P.y,dx:0,dy:0});
+  if(W.job)return lotWarmOne(null,rs,ms);
   {const mx=P.x-w.x,my=P.y-w.y,m=Math.hypot(mx,my);if(m>2){w.dx=mx/m;w.dy=my/m;w.x=P.x;w.y=P.y}}
   let best=null,bs=Infinity;for(const t of TOWNS){if(!t.lots)continue;const dx=t.x-P.x,dy=t.y-P.y,d=Math.hypot(dx,dy);if(d>V+W.r)continue;const sc=d-W.ahead*(dx*w.dx+dy*w.dy);
     if(sc<bs&&t.lots.some(l=>!lotReady(l,rs))){bs=sc;best=t}}
-  return !!best&&lotWarmOne(best,rs)}
-// (one of holding t's buildings not made yet at fine px rs made: false, none left; gfx/farview.js FarChunk too)
-function lotWarmOne(t,rs){const l=t.lots&&t.lots.find(l=>!lotReady(l,rs));if(!l)return false;lotSprite(t,l);lotYard(t,l);lotFine(t,l,rs);LOT_WARM.n++;return true}
+  return !!best&&lotWarmOne(best,rs,ms)}
+// (a lot's pictures made a step at a time, a generator: its model's steps (the engine keeps one being made, so the painter's yard
+//  and this share it: buildmodels.js), then its picture, yard and fine picture taken from it)
+function* lotSteps(t,l,rs){yield* lotModelSteps(t,l);lotSprite(t,l);lotYard(t,l);yield;if(rs>1&&lotK(l)>=1)yield* lotModelSteps(t,l,rs);lotFine(t,l,rs)}
+// (one of holding t's buildings not made yet at fine px rs worked on for ms, a step at least (the lot begun, whoever's, before any
+//  other: LOT_WARM.job): false, none left; gfx/farview.js FarChunk too)
+function lotWarmOne(t,rs,ms){const W=LOT_WARM;let j=W.job;
+  if(!j){const l=t.lots&&t.lots.find(l=>!lotReady(l,rs));if(!l)return false;j=W.job={gen:lotSteps(t,l,rs)}}
+  const t0=performance.now();try{do{if(j.gen.next().done){W.job=null;W.n++;break}}while(performance.now()-t0<ms)}catch(e){W.job=null;throw e}
+  return true}
 const FINE_Q=new Set();
 function fineOf(cv,r){if(r<=1||!cv.mk)return null;if(cv._f&&cv._fr===r)return cv._f;cv._want=r;FINE_Q.add(cv);return null}
 function buildFine(cv,r){const m=cv.mk(r),N=m.cell;cv._f=mkc(N,N,g=>{g.drawImage(m.img,0,0);if(m.snow)g.drawImage(m.snow.img,0,0);if(cv.deco){g.scale(r,r);cv.deco(g,cv.width)}});if(cv.gr)cv._fg=siteYard(m,r);cv._fr=r}

@@ -205,14 +205,16 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
   const RF=yield* waysBand(WY.SA,X*r,Y*r,W2,HE2,r,bankF+2),DF=yield* waysBand(WY.RA,X*r,Y*r,W2,HE2,r,RDR+2);
   bridgeOpen(WY.bridges,DF,X*r,Y*r,W2,HE2,r,(edgeF+varyF)/r,j=>WK[j]>0||RF.S[j]<0);
   yield;
-  const OV=new Uint8Array(w*HE);for(let y=0;y<HE;y++)for(let x=0;x<w;x++){const fo=(y*w+x)*4,go=((Y+y-y0)*ww+X+x-x0)*4;OV[y*w+x]=F[fo]!==G[go]||F[fo+1]!==G[go+1]||F[fo+2]!==G[go+2]?1:0}
+  const OV=new Uint8Array(w*HE);for(let y=0;y<HE;y++)for(let x=0;x<w;x++){if(!x&&y&&!(y&63))yield;const fo=(y*w+x)*4,go=((Y+y-y0)*ww+X+x-x0)*4;OV[y*w+x]=F[fo]!==G[go]||F[fo+1]!==G[go+1]||F[fo+2]!==G[go+2]?1:0}
   yield;
   const OVF=T.over.feather,OA=new Float32Array(w*HE).fill(-1),ovIn=(x,y)=>{for(let q=1;q<OVF;q++){if(x-q<0||x+q>=w||y-q<0||y+q>=HE)break;if(!OV[y*w+x-q]||!OV[y*w+x+q]||!OV[(y-q)*w+x]||!OV[(y+q)*w+x])return q/OVF}return 1};
+  yield;
   const FB=[0,1,2].map(()=>new Float32Array(w*HE));if(OV.some(v=>v)){for(let k=0;k<w*HE;k++){FB[0][k]=F[k*4];FB[1][k]=F[k*4+1];FB[2][k]=F[k*4+2]}yield;for(const B of FB)yield* taBlur(B,w,HE,T.over.blur,1)}
   const ENc=[];{const E=WY.ends||[];for(let q=0;q<E.length;q+=3){const x=E[q],y=E[q+1];if(x>X-RDf&&x<X+w+RDf&&y>Y-RDf&&y<Y+HE+RDf)ENc.push(x,y,E[q+2])}}
   // (the water's colours by depth: TileSet's stored bands (TILE_GROUND.water.band) between them; deeper than the last, to the deep's
   //  own (fr: the tundra's still water past its ice, its shallowest band the ice's))
   const WTX=[],WBD=TILE_GROUND.water.band,cl=[0,0,0];for(let ci=0;ci<4;ci++)for(let b=0;b<3;b++){WTX[ci*6+b]=TILES.get(ci,TG_WATER+b);WTX[ci*6+3+b]=TILES.get(ci,TG_RIVER+b)}
+  yield;
   const wcol=(ci,riv,d,to,fr)=>{const base=ci*6+(riv?3:0);let b=0,t=0;if(d<=WBD[0])b=fr?1:0;else if(d<WBD[1]){if(fr)b=1;else t=(d-WBD[0])/(WBD[1]-WBD[0])}else if(d<WBD[2]){b=1;t=(d-WBD[1])/(WBD[2]-WBD[1])}else b=2;
     const P0=WTX[base+b],P1=t>0?WTX[base+b+1]:P0;cl[0]=P0[to]+(P1[to]-P0[to])*t;cl[1]=P0[to+1]+(P1[to+1]-P0[to+1])*t;cl[2]=P0[to+2]+(P1[to+2]-P0[to+2])*t;
     if(d>WBD[2]){const D3=(riv?PAL[ci].river:PAL[ci].sea)[3],u=Math.min(1,(d-WBD[2])/.6);cl[0]+=(D3[0]-cl[0])*u;cl[1]+=(D3[1]-cl[1])*u;cl[2]+=(D3[2]-cl[2])*u}};
@@ -227,10 +229,12 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
   const RW=WV.river.flow,RN=WY.RN||(WY.RN=riverRun(WY)),WAr=BF.WAr||(BF.WAr=new Float32Array(BF.n)),WLr=(BF.WLr||(BF.WLr=new Int16Array(BF.n))).fill(0),WSr=BF.WSr||(BF.WSr=new Int16Array(BF.n));
   // (O: what is laid over the grounds, px by px; lay: a colour over what it has, a of it)
   const OI=new ImageData(W2,HE2),O=OI.data,lay=(o,c0,c1,c2,a)=>{const b=O[o+3]/255,oa=a+(1-a)*b;if(oa<=0)return;O[o]=(c0*a+O[o]*(1-a)*b)/oa;O[o+1]=(c1*a+O[o+1]*(1-a)*b)/oa;O[o+2]=(c2*a+O[o+2]*(1-a)*b)/oa;O[o+3]=255*oa};
+  yield;
   // (a brook's piece (BK: its widest within a brook's) under a road's band gives way to the road: WORLD_WAYS.bridge.brook)
   const BB=WV.bridge.brook,BK=WY.BK||(WY.BK=Uint8Array.from({length:WY.SA.length/6},(_,s)=>{const a=WY.SP[s];return Math.max(WY.HW[a],WY.HW[a+1])<=WV.river.brook[1]*WAY_LP+.01?1:0}));
   const RS=RF.S,DS=DF.S,DRK=new Uint8Array(128);DRK[CLIM.frost*32+TERK.grass]=DRK[CLIM.frost*32+TERK.meadow]=1;
   const DR=new Float32Array(w*HE).fill(-1),DRC=new Float32Array(w*HE*3),WDc=new Float32Array(w*HE).fill(-1),WCc=new Float32Array(w*HE*3).fill(-1),WCi=new Uint8Array(w*HE),WCj=new Uint8Array(w*HE),WCw=new Float32Array(w*HE),CLR=T.clear,WRc=new Float32Array(w*HE);let lays=0;
+  yield;
   // (only the tiles it has work in (TN): water at a corner of theirs or their neighbours' (where the shore's curve may move), the
   //  tundra's open ground, a river's or a road's band (their pieces' boxes), what the game painted over it)
   const TN=new Uint8Array(NA*NB),mark=(x0,y0,x1,y1)=>{const i0=Math.max(0,Math.floor(((x0-X)*r-ox)/R2)),i1=Math.min(NA-1,Math.floor(((x1-X)*r-ox)/R2)),j0=Math.max(0,Math.floor(((y0-Y)*r-oy)/R2)),j1=Math.min(NB-1,Math.floor(((y1-Y)*r-oy)/R2));
@@ -412,7 +416,7 @@ function* taMount(og,MB,o){const {X,Y,r,W2,H2,HE2,NA,NB,ox,oy,R2,TMs,WMS,LFF,DEP
   //  over both its neighbours along any way by at), how steep)
   const LC=WORLD_TERRAIN.cast.dir,ln=Math.hypot(LC[0],LC[1],ML_.z),lx=-LC[0]/ln,ly=-LC[1]/ln,lz=ML_.z/ln,NN_=HA*HB,NL=new Float32Array(NN_),NC=new Float32Array(NN_),NR=new Float32Array(NN_),NS=new Float32Array(NN_),K=MT.lift;
   const at=(i,j)=>HE_[Math.max(0,Math.min(HB-1,j))*HA+Math.max(0,Math.min(HA-1,i))];
-  for(let j=0;j<HB;j++)for(let i=0;i<HA;i++){const q=j*HA+i,e=HE_[q],sx=(at(i+1,j)-at(i-1,j))/(2*HS)*K,sy=(at(i,j+1)-at(i,j-1))/(2*HS)*K,n=Math.hypot(sx,sy,1);
+  for(let j=0;j<HB;j++)for(let i=0;i<HA;i++){if(!i&&j&&!(j&15))yield;const q=j*HA+i,e=HE_[q],sx=(at(i+1,j)-at(i-1,j))/(2*HS)*K,sy=(at(i,j+1)-at(i,j-1))/(2*HS)*K,n=Math.hypot(sx,sy,1);
     NL[q]=Math.max(ML_.lo,Math.min(ML_.hi,1+ML_.k*((-sx*lx-sy*ly+lz)/n-lz)));NC[q]=(at(i+2,j)+at(i-2,j)+at(i,j+2)+at(i,j-2))/4-e;NS[q]=Math.hypot(sx,sy);
     let cr=0;for(const [a,b] of [[1,0],[0,1],[1,1],[1,-1]])cr=Math.max(cr,Math.min(e-at(i+a,j+b),e-at(i-a,j-b)));NR[q]=cr>=MT.at?1:cr>0?cr/MT.at:0}
   yield;

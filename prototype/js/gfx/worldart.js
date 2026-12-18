@@ -564,10 +564,12 @@ function artGenXing(P,r,c){if(c.kind!=='ferry')return;const ax=c.i%MW,ay=(c.i-ax
    laid into the land under it before the roads and the land's nature, the land showing through by its material (TOWN_GROUND: a
    share; edge, more at its rim), so a yard takes the land's colour there, the climates' covers with it, and fades into it: never a
    patch of its own, never a square. Never over water (a shore's curve: wpx). A lot placed, taken away or changed is painted
-   again (WorldArt relot) */
+   again (WorldArt relot). A lot's model not made yet is made here a step at a time (structures.js lotModelSteps: in one piece it
+   held the painter 30-260 ms, the owner's phone, 2026-12-18) */
 const TOWN_GROUND={earth:.2,cobble:.12,sand:.25,mud:.22,snow:.15,edge:.3};
 function* townGround(P,D,x0,y0,w,h){const K=P.wk;
   for(const t of TOWNS)for(const l of t.lots||[]){const N=l.n*TILE,X=l.x*TILE,Y=l.y*TILE;if(!l.type||X>=x0+w||Y>=y0+h||X+N<=x0||Y+N<=y0)continue;
+    yield* lotModelSteps(t,l);
     const g=lotYard(t,l),G=g.d,M=g.N,k0=TOWN_GROUND[g.key]||TOWN_GROUND.earth,E=TOWN_GROUND.edge;let wet=false;
     for(let ty=l.y-1;ty<=l.y+l.n&&!wet;ty++)for(let tx=l.x-1;tx<=l.x+l.n;tx++)if(K[Math.max(0,Math.min(MH-1,ty))*MW+Math.max(0,Math.min(MW-1,tx))]){wet=true;break}
     for(let y=Math.max(Y,y0);y<Math.min(Y+M,y0+h);y++)for(let x=Math.max(X,x0);x<Math.min(X+M,x0+w);x++){const u=x-X,v=y-Y,s=(v*M+u)*4;if(!G[s+3]||wet&&wpx(K,x,y))continue;
@@ -602,6 +604,7 @@ function* paintSteps(P,X,Y,w,h,g,ox,oy,rec){
   const tx0=Math.max(0,(X>>4)-1),ty0=Math.max(0,(Y>>4)-1),tx1=Math.min(MW-1,((X+w-1)>>4)+1),ty1=Math.min(MH-1,((Y+HE-1)>>4)+1),rr=(col,x,y,w,h)=>{eg.fillStyle=col;eg.fillRect(x,y,w||1,h||1)};
   for(const pass of OVER){yield;eg.save();eg.beginPath();eg.rect(0,0,w,HE);eg.clip();eg.translate(-X,-Y);pass(P,rr,tx0,ty0,tx1,ty1);eg.restore()}
   yield;yield* atlasChunk(rec,P,eg.getImageData(0,0,w,HE).data,G0,KP,X,Y,w,h,HE,x0,y0,ww,r);
+  yield;
   g.save();g.imageSmoothingEnabled=false;g.clearRect(ox,oy,w,h);g.drawImage(rec.fcv,ox,oy,w,h);g.restore();
   rec.ms=performance.now()-t0;
 }
