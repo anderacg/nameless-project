@@ -6,13 +6,13 @@ class Site3D extends Portal3D{
     const type=m.kind||m.type;
     if(m.yaw||!Site3D.types.has(type))return Fort3D.faces(m,faces);
     const site=new Site3D(m,faces);
-    if(type==='cave'||type==='minehead')site.excavation(type);
+    if(type==='cave'||type==='minehead'||type==='lairhole')site.excavation(type);
     else if(type==='ruins'||type==='shrine'||type==='crypt')site.stonework(type);
     else site.camp(type);
     // Pack long timbers together so short faces do not waste a row of the texture sheet.
     return faces.filter(f=>!site.removed.has(f.part)).concat(site.out).sort((a,b)=>(b.fh||0)-(a.fh||0))
   }
-  static types=new Set(['cave','minehead','ruins','shrine','crypt','camp','hideout','travelers','banditlook','banditpen','banditgate','banditcage','banditstash']);
+  static types=new Set(['cave','minehead','lairhole','ruins','shrine','crypt','camp','hideout','travelers','banditlook','banditpen','banditgate','banditcage','banditstash']);
   constructor(m,faces){
     super();this.seed=m.seed;this.snow=!!m.snow;this.removed=new Set();this.parts=new Map();
     for(const f of faces){
@@ -118,7 +118,8 @@ class Site3D extends Portal3D{
       else{
         const {x,w,h,front:y}=mouth;
         this.box(x-w*.4,x+w*.4,y-3.4,y-3,0,h,'dark');
-        for(const s of [-1,1]){
+        // (a bandits' dugout keeps its own rough logs: no mine's frame and iron by its mouth)
+        if(type!=='lairhole')for(const s of [-1,1]){
           const u=x+s*w*.39;
           this.box(u-2,u+2,y-4,y+1,0,h,'timber');
           this.beam([u,y+5,h*.55],[x+s*w*.16,y+5,h*.94],2.3);
