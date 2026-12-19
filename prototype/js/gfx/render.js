@@ -446,11 +446,11 @@ class WorldFrame{
   /* everyone. Nothing drawn: each thing on the map says how it is drawn, onto the frame's list (F.ents; an entry's fields: WORLD_ENT),
      from its own draw(ents, cam, V) (WorldObject draw), in the order below (two as deep keep it). A new kind of thing is one more
      line here and its own draw: it never draws at once, or it would lie under the buildings and over the fog. */
-  everyone(harbor){const {ents,cam,V}=this;
+  everyone(harbor,outposts){const {ents,cam,V}=this;
     // each thing on the map draws itself onto the frame's list (WorldObject draw), in the order they always went (two as deep stay
     // in it): the sites, the parties, the beasts, the herds, you, then the workers, caravans, ships, refugees, the encounters on
     // the road (road.js) and fights
-    for(const s of W.sites)s.draw(ents,cam,V);SiteLife.draw(ents,cam,V);
+    for(const s of W.sites)s.draw(ents,cam,V,outposts);SiteLife.draw(ents,cam,V);
     Remains.drawAll(ents,cam,V);// (the remains of a hero who fell, the graves, your family's plot, the lords' crypts: world/death.js, world/lineage.js)
     Carcass.drawAll(ents,cam,V);// (the fallen of a fight on the map: world/carcasses.js)
     // the holdings (and their estates) are drawn as their placed buildings (lotEnts, called with the estates below)

@@ -31,6 +31,10 @@ A place on the map of its own kind (`Outpost`, a `WorldObject`), not a holding: 
 
 Its name by where it stands: "the Highmoor ford outpost", "the Iron Hill outpost" (a resource).
 
+### World map models
+
+The 3D map follows the roadside concept board. A folded standard carries the owner's device. A band flies a skull and an unclaimed post has short rags. The timber deck stands on braced legs. The stone tower has a door facing the sentry path, arrow slits and an open fighting deck. The guard hut and palisade are scenery and leave travel and battle routes unchanged. A broken tower keeps its footprint until repair.
+
 ## 2. Where they stand
 
 - **Placed:** once a world is made, by a pure reckoning of the world (`Outposts.place`: its spots scored, ties broken by a hash of the tile), so a world always has the same outposts. The generator's own files are untouched: the G prints hold, and the W prints move once.

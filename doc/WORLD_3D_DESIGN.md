@@ -96,10 +96,10 @@ The camera is orthographic, pitched 45° at its own pitch. Facing north at its o
   - a model is made once a picture (one a frame) and shared by every site with that picture; one unseen for 600 frames is dropped;
   - its yard lies on the flat sheet (`World3D.yard`, `Flat3D.sync`);
   - its fire and its flag are entries of their own, each where the model has it (`modelPoint`, `Stood3D.spot`);
-  - what of a picture is not its model is drawn alone beside it (`rest`): a tunnel lair's pole and bones, an outpost's standard beside its tower (`piece`);
+  - a tunnel lair's pole and bones are drawn separately (`rest`);
   - a cleared site's model is half shown; a site under fog or never seen is veiled as the ground is;
   - a camp's tents and pieces go the same way (`CampArt.put`): an encampment, your camp, a siege camp.
-  - **Not done:** an outpost's standard, a broken outpost's tower, a house's crypt and graves are pictures still (they have no model).
+  - Outposts use their own models, including the standard and ruined towers. A house's crypt and graves still use pictures.
 - **A walked town's steps stand** (`Steps3D` in `scenes3d.js`, `WORLD3D.steps`; the owner, 2026-12-15: "Can you make a stair or road more realistic when traverse up to higher level such as from ground to wall, battlements. Or from lower road higher level with sharp edge").
   - **The stair up a wall** (`WallWalk`'s stairs) was one upright picture that turned with the camera, and you climbed beside it in the air. It is a solid now, a block a step (`Steps3D.steps`, `wall`): against its wall, 7 px deep, its treads and the face toward you in the px of its own picture, its risers and ends in their edge's px, its foot 6 px under its base where the ground under it is not level. A stair by an east or west wall goes the same way. You stand on its treads as you climb: `WallWalk#at` gives your own ground line and height (`gy`, `gz`) beside where the 2D draws you, and `Town3D.foot` stands you there on the tread under you (`Steps3D.tread`).
   - **A street up a bank.** The 2D paints a street on up the slope and the bank's face across it (`sceneLand`), so in 3D the paving was stretched up the bank with a dark line through it. Where two street tiles side by side (not under the walls) stand `steps.min` px (6) or more apart, a flight of stone steps stands against the bank now (`Steps3D.flights`, `street`): as wide as the street (tiles abreast are one flight), its head at the bank's crest, its run 1.3 px a px of its rise back toward the low side, a riser about 2.5 px, ten treads at most. Each tread is the higher of its even rise and the ground under it, so a bank that comes early is a landing. Two flights never cross on one tile or on neighbours: the higher is kept. Their stone is toned toward the street's own paving (`paving`, `sheet`; `steps.tint`); boards on logs where the walls are timber, snow in the frost. Folk on a flight stand on its tread (`Steps3D.at`).
@@ -133,6 +133,7 @@ The game's 2D pictures (people, sites, walls, flags) are drawn for a camera faci
 | `market3d.js` | Stalls, carts, signs, noticeboards and yard placement |
 | `street3d.js` | Seating, troughs, tables, planters and local goods |
 | `harvest3d.js` | Ore seams, mine carts, quarry cuts and seasonal grain |
+| `outposts3d.js` | Claim posts, watch platforms, stone towers, field ladders and ruins |
 | `terrain3d.js` | Heightmap, chunk visibility, shoreline foam, ripples and fog |
 | `buildings3d.js` | Building meshes, lots and town walls |
 | `worksite3d.js` | Construction stages, scaffold positions and burnt buildings |
@@ -376,6 +377,12 @@ Harbor3D guides the drawn hull toward the opening and turns it across the span. 
 Each 3D ferry has two timber landings fitted to the painted banks. A guide rope runs through the block on the raft. The raft carries a crate or barrel using the same seed as the 2D art. The harbor batches the models, places feet at deck height and supplies contact points for ripples.
 
 One raft follows the player's active ferry leg, or a visible nearby traveler when the player is off the ferry. It docks at the destination after the crossing. This is a visual choice only. Other parties can still cross independently. The 2D painter, route costs and save data are unchanged.
+
+### Roadside outposts
+
+`World3D.figures` passes the outpost batch through `WorldFrame.everyone`. Known outposts inside the padded view share meshes for the plinth, standard, heraldry, defences and ruins. Colours are per instance. The sentries remain ordinary residents. A tap tests the camera ray against the separate model bounds so the flag, hut and tower answer from any angle.
+
+`Outpost.footing()` locates both the pole and the deck. During a fight the field supplies the deck height and ladder side. Only the parapet facing the ladder has an opening, and `OutpostTower.draw` skips a ladder already placed in 3D. A broken tower has neither a deck nor a ladder. The 2D map and site panel keep the existing pictures.
 
 ### Resource deposits and harvesting sites
 

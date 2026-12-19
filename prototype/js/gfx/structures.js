@@ -71,7 +71,7 @@ function lotsAhead(V){const t0=performance.now(),R=performance.now()-LOT_WARM.at
   while(t.lots.some(l=>!lotReady(l,sceneRes()))){lotWarmOne(t,sceneRes(),LOT_AHEAD.ms-(performance.now()-t0));if(performance.now()-t0>LOT_AHEAD.ms)return}
   // (the sites near you asked for at their fine scale before they come into view (sites.js draw's k), made with the rest: no site drawn
   //  coarse its first frames, its yard with it)
-  const rs=sceneRes();if(rs>1)for(const s of W.sites){if(SITE_WARM.get(s)===rs||s.warm||!s.draw||Math.hypot(s.x-P.x,s.y-P.y)>V+LOT_AHEAD.r)continue;SITE_WARM.set(s,rs);try{fineOf(siteSprite(s),rs*Math.round(siteK(s)))}catch(e){}if(performance.now()-t0>LOT_AHEAD.ms)return}
+  const rs=sceneRes();if(rs>1)for(const s of W.sites){if(s.type===OUTPOST_TYPE||SITE_WARM.get(s)===rs||s.warm||!s.draw||Math.hypot(s.x-P.x,s.y-P.y)>V+LOT_AHEAD.r)continue;SITE_WARM.set(s,rs);try{fineOf(siteSprite(s),rs*Math.round(siteK(s)))}catch(e){}if(performance.now()-t0>LOT_AHEAD.ms)return}
   for(const cv of FINE_Q){FINE_Q.delete(cv);const w=cv._want||sceneRes();if(w>1)buildFine(cv,w);if(performance.now()-t0>LOT_AHEAD.ms)return}
   // (the settled camps near you too: their tents and pieces (encampments.js warm), so none is made the frame it comes into view)
   const r=sceneRes();for(const s of W.sites){if(!s.warm||SITE_WARM.get(s)===r||Math.hypot(s.x-P.x,s.y-P.y)>V+LOT_AHEAD.r)continue;if(s.warm(t0,LOT_AHEAD.ms))SITE_WARM.set(s,r);if(performance.now()-t0>LOT_AHEAD.ms)return}}

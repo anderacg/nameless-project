@@ -71,8 +71,9 @@ Already shipped in `a542d4f6` are 3D fishing boats, trade cogs, timber piers and
 - [x] **4 — Model military camps and siege equipment.** (`ad2c5f02`) Tents rise and pack away. Siege equipment appears as it is built and follows the active battle, including wall collapse and engine destruction.
 - [x] **4 — Model town decorations and street furniture.** (`b2db2f00`) Tavern tables, seating, troughs, shop goods and house fronts use shared models. Existing signs and noticeboards keep their positions.
 - [x] **4 — Shape natural cave mouths.** (`bc92373b`) Uneven rock overhangs frame recessed passages.
-- [x] **4 — Model resource deposits and harvesting sites.** Coloured veins, mine carts, quarry faces, cut blocks, timber piles and seasonal grain use shared meshes.
-- [ ] **Verify.** Check ore visibility, quarry edges and crop detail changes on a phone. Check fishing, trade, moorings, ferry crossings and wagon movement in play. Record remaining issues and the relevant test results.
+- [x] **4 — Model resource deposits and harvesting sites.** (`56af7bdd`) Coloured veins, mine carts, quarry faces, cut blocks, timber piles and seasonal grain use shared meshes.
+- [x] **4 — Redesign outposts.** Model the three stages, ownership banners, ruined towers and battle ladders.
+- [ ] **Verify.** Check outpost readability and touch targets on a phone. Check ore visibility, quarry edges and crop detail changes on a phone. Check fishing, trade, moorings, ferry crossings and wagon movement in play. Record remaining issues and the relevant test results.
 
 ## Later model conversions
 

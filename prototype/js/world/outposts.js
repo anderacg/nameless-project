@@ -87,7 +87,10 @@ class Outpost extends Site{
   // (on the map: it, and its sentries walking their beat round it in your sight (OutpostWatch), each as the map's men are drawn,
   // the battle's figure with his weapon in hand (march.js drawMarcher); not while a battle is fought on the map: its guards are in
   // it, OutpostTower)
-  draw(ents,cam,V){super.draw(ents,cam,V);if(this.residents){if(!this.inView(V)||SiteLife.inBattle(this))return;const S=yourSight(V),o=SiteLife.force(this);for(const p of SiteLife.fighters(this)){const a=SeenFade.of(p,p.mode!=='sleep'&&S.sees(p.x,p.y,1.2));if(a>0)ents.push({x:p.x,y:p.y,f:SeenFade.wrap(a,()=>drawMarcher(p,o,cam))})}return}const w=OutpostWatch.of.get(this);if(!w||!this.realm||!FACS[this.realm]||B&&B.world||!this.inView(V)||!yourSight(V).sees(this.x,this.y,1))return;
+  draw(ents,cam,V,models){
+    if(!this.inView(V))return;
+    if(models)models.place(this);else super.draw(ents,cam,V);
+    if(this.residents){if(SiteLife.inBattle(this))return;const S=yourSight(V),o=SiteLife.force(this);for(const p of SiteLife.fighters(this)){const a=SeenFade.of(p,p.mode!=='sleep'&&S.sees(p.x,p.y,1.2));if(a>0)ents.push({x:p.x,y:p.y,f:SeenFade.wrap(a,()=>drawMarcher(p,o,cam))})}return}const w=OutpostWatch.of.get(this);if(!w||!this.realm||!FACS[this.realm]||B&&B.world||!yourSight(V).sees(this.x,this.y,1))return;
     const o=this.sentryOwner();for(const u of w.men)ents.push({x:u.x,y:u.y,f:()=>drawMarcher(u,o,cam)})}
   // (who the sentries march for, as drawMarcher reads an army: its realm's colours, where it stands)
   sentryOwner(){const f=this.realm,col=FACS[f].col;return{x:this.x,y:this.y,fac:f,faction:f,mapKind:'patrol',look:()=>({col,dir:1}),banner:()=>({k:'banner',col,dev:f})}}
@@ -113,6 +116,7 @@ class Outpost extends Site{
   //  tw px a side, the pole's foot tw + 5 px in, 2 px up; tw from the builders' size table, so its footing never makes its picture:
   //  an outpost's watch near you began with its tower's model, 40-55 ms in a frame; the owner, 2026-12-18: "Go with all three"))
   footing(){const f=[{x:this.x-8,y:this.y+2,w:16,h:6}];if(this.lv>=2){const tw=outpostCell(this),X=this.x-tw-5;f.push({x:X+tw*.25,y:this.y+10-tw*.45,w:tw*.5,h:tw*.3})}return f}
+  pick(at){if(this.pickable()&&!at.outpost?.(this))this.box(at.box,at.camp)}
   box(box,camp){camp(this,this.sprite())}
   /* its page: whose it is, what stands there, its guards; Attack its guards (an act of war on a realm at peace with you) or, none
      left, raise your banner; while your banner goes up, how long yet; once up, with no realm of your own and no employer, the
@@ -303,7 +307,7 @@ const OutpostTower={
       for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const i=r*C+c;T.built[i]=0;T.kind[i]=TKIND.open;T.road[i]=0;T.lvl[i]=w.lv;T.lift[i]=z;
         if(c===c1&&!lad(0,c,r))face(i,i+1,0);if(r===r1&&!lad(1,c,r))face(i,i+C,1);if(c===c0&&!lad(2,c,r))face(i,i-1,2);if(r===r0&&!lad(3,c,r))face(i,i-C,3)}}},
   // (its top, world px over its foot: a share of its model's height)
-  top(s){return (s.sprite().width-22)*OUTPOST.tower.top[s.towerLv]},
+  top(s){return outpostCell(s)*OUTPOST.tower.top[s.towerLv]},
   // (the outpost a fight is for: one you attack (its guards your foes), or one you hold (its guards beside you, world/quests.js HoldQuest))
   of(e){return e&&(e.kind==='outpost'?e.ref:e.post)||null},
   // (a fight for it: up to perch[lv] of its archers, no leader, their own group's, before the groups are made)
@@ -328,7 +332,9 @@ const OutpostTower={
      top against the side it stands on; behind it (the side away to the north), only its top showing over the parapet. Field px,
      a world px each scale of them) */
   draw(area){const T=B&&B.terrain;if(!T||!T.towers)return;const A=OUTPOST_ART.ladder,k=area.scale,cs=T.cs;
-    for(const w of T.towers){if(w.l0==null)continue;const f=this.foot(w,cs),top=w.z*WORLD_BATTLE.sprite,back=w.ladder===3,y1=f.y-top-(back?A.over*k:0),y0=back?f.y-top+A.over*k:(w.r1+1)*cs;// (its foot on the ground at the tower's front)
+    for(const w of T.towers){
+      if(w.l0==null||typeof World3D!=='undefined'&&World3D.laying&&World3D.outposts?.ladders.has(w))continue;
+      const f=this.foot(w,cs),top=w.z*WORLD_BATTLE.sprite,back=w.ladder===3,y1=f.y-top-(back?A.over*k:0),y0=back?f.y-top+A.over*k:(w.r1+1)*cs;// (its foot on the ground at the tower's front)
       // (a side's leans out from the wall at its foot (east, west); the front's and the back's stand straight)
       const lean=w.ladder===0?A.lean:w.ladder===2?-A.lean:0,h=Math.max(4,Math.round((y0-y1)/k)),sp=ladderSprite(h,lean,w.s.seed);
       ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(sp,Math.round(f.x-sp.ax*k),Math.round(y1),sp.width*k,sp.height*k);ctx.restore()}}
