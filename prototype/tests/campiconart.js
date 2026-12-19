@@ -2,13 +2,15 @@
 // Camp markers keep transparent corners, a readable recruitment plus, and DPR-sized caches independent of map zoom.
 window.RUN=async()=>{const {ok,exc,out}=Kit.report(),t=T,W=t.ENCAMP.icons.css;
  try{
-  await Promise.all([t.UI_MARKER_RIM.decode(),...Object.values(t.ENCAMP.icons.ico).map(k=>t.uiAtlasImage(t.UI_ILLUSTRATIONS[k][4]||0).decode())]);
+  await Promise.all([...Object.values(t.ENCAMP.icons.ico).map(k=>t.uiAtlasImage(t.UI_ILLUSTRATIONS[k][4]||0).decode())]);
   for(const [service,name] of Object.entries(t.ENCAMP.icons.ico)){
    const c=document.createElement('canvas');c.width=c.height=W;const g=c.getContext('2d',{willReadFrequently:true});
    ok(t.campBadge(g,name,W,W),service+': painted marker renders from locally bundled art');
    const pixels=g.getImageData(0,0,W,W).data;
    ok(pixels.some((v,i)=>i%4===3&&v>128),service+': marker contains visible artwork');
-   ok([[0,0],[W-1,0],[0,W-1],[W-1,W-1]].every(([x,y])=>g.getImageData(x,y,1,1).data[3]<=2),service+': bevel corners stay transparent');
+   ok([[0,0],[W-1,0],[0,W-1],[W-1,W-1]].every(([x,y])=>g.getImageData(x,y,1,1).data[3]<=2),service+': round, its corners transparent');
+   // (round as the HUD's buttons, the owner, 2026-12-19: "make their frame in circle like ui buttons": their gilt ring at its edge's middles)
+   {const gold=([x,y])=>{const d=g.getImageData(x,y,1,1).data;return d[3]>200&&d[0]>d[2]+40};ok([[W>>1,1],[W>>1,W-2],[1,W>>1],[W-2,W>>1]].every(gold),service+': the buttons\' gilt ring round it')}
   }
   {const a=document.createElement('canvas'),b=document.createElement('canvas');a.width=a.height=b.width=b.height=W;
    t.campBadge(a.getContext('2d'),'recruit',W,W);t.uiCanvasMarker(b.getContext('2d'),'recruit',W,W);

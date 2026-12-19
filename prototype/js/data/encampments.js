@@ -108,4 +108,9 @@ const ENCAMP={ground:{r:64,step:12},travellers:6,count:{pow:.5},tents:{per:3,mos
   //  "icons when close"): shown within near px of you and in your sight; css: the shared illustrated badge's size in CSS px;
   //  up: world px over its ground by what it stands at (a tent, a piece, the fire); gap: CSS px kept between two, and off your hero;
   //  tap: CSS px of slack round one for a finger; ico: the ui/icons.js illustrated symbol of each service)
-  icons:{near:120,css:22,up:{tent:20,prop:13,fire:11},gap:3,tap:5,ico:{trade:'stall',hire:'recruit',fire:'fire'}}};
+  icons:{near:120,css:26,up:{tent:20,prop:13,fire:11},gap:3,tap:5,ico:{trade:'stall',hire:'recruit',fire:'fire'}}};
+/* every badge over a place on the map, a camp's, a holding's, a lair's (world/encampments.js MapBadges; the owner, 2026-12-19: "Can you
+   make these icon shown when near buildings?"): each shows only while you are within near px of what it stands over, coming in
+   over the fade px past it (drawn fainter the farther, none past near + fade); a camp's, a holding's or a lair's own near still says
+   which places are looked at */
+const MAP_BADGES={on:true,near:80,fade:24};

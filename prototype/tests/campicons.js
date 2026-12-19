@@ -56,6 +56,6 @@ Kit.suite(({ok,info})=>{
 });
 // Artwork must be decoded before synchronous world/picking assertions; a cold marker never caches a blank or legacy glyph.
 {const run=window.RUN;window.RUN=async()=>{try{
-  await Promise.all([T.UI_MARKER_RIM.decode(),...Object.values(T.ENCAMP.icons.ico).map(k=>T.uiAtlasImage(T.UI_ILLUSTRATIONS[k][4]||0).decode())]);
+  await Promise.all([...Object.values(T.ENCAMP.icons.ico).map(k=>T.uiAtlasImage(T.UI_ILLUSTRATIONS[k][4]||0).decode())]);
   run();window.requestAnimationFrame=()=>0;
 }catch(e){const r=Kit.report();r.exc(e);r.out()}}}

@@ -483,11 +483,16 @@ class CampSpot extends WorldObject{
    I: css (its size), gap, tap; name(o): its picture (ui/icons.js).
    In the 3D view (the owner, 2026-12-15: "The ui navigator such as path quest encounter etc. is a bit off when in 3d") each is laid
    out where the turned camera has its spot (worldui.js wuiSeen: its foot, up over it) and left where it is drawn (sprites3d.js
-   layStill); its box as far from its spot as it is on the screen (p.dx, p.dy taken off: world.js pickAt's aim) */
+   layStill); its box as far from its spot as it is on the screen (p.dx, p.dy taken off: world.js pickAt's aim).
+   Each only near you (MAP_BADGES: the owner, 2026-12-19, "Can you make these icon shown when near buildings?"; a whole holding's
+   came up as you came within 170 px of its centre), fading in as you come; a round badge, the HUD's buttons' gilt ring round its
+   picture ("make their frame in circle like ui buttons": ui/icons.js uiCanvasMarker) */
 const MapBadges={
+  // (how much of a badge shows by how far you are from its spot: 1 within near, 0 past near + fade)
+  seen(a){const M=MAP_BADGES;return M.on?Math.max(0,Math.min(1,(M.near+M.fade-Math.hypot(a.x-P.x,a.y-P.y))/M.fade)):1},
   draw(items,cam,I,name){const m=ctx.getTransform(),sc=Math.hypot(m.a,m.b)||1,dpr=dprOf(),k=sc/dpr,V=vis(),S=yourSight(V),put=[],snap=v=>Math.round(v*dpr)/dpr;
-    for(const {o,a} of items){o.box=null;o.x=a.x;o.y=a.y;if(!S.sees(a.x,a.y,1.2))continue;
-      const lf=typeof liftAt==='function'?liftAt(a.x,a.y):0,[wx,wy]=wuiSeen(a.x-cam.x,a.y-a.up-lf-cam.y,cam,a.up);put.push({o,a,lf,dx:wx-(a.x-cam.x),dy:wy-(a.y-a.up-lf-cam.y),cx:(m.a*wx+m.c*wy+m.e)/dpr,cy:(m.b*wx+m.d*wy+m.f)/dpr})}
+    for(const {o,a} of items){o.box=null;o.x=a.x;o.y=a.y;const al=this.seen(a);if(al<=0||!S.sees(a.x,a.y,1.2))continue;
+      const lf=typeof liftAt==='function'?liftAt(a.x,a.y):0,[wx,wy]=wuiSeen(a.x-cam.x,a.y-a.up-lf-cam.y,cam,a.up);put.push({o,a,lf,al,dx:wx-(a.x-cam.x),dy:wy-(a.y-a.up-lf-cam.y),cx:(m.a*wx+m.c*wy+m.e)/dpr,cy:(m.b*wx+m.d*wy+m.f)/dpr})}
     if(!put.length)return;const w=I.css,h=I.css,[Hx,Hy]=wuiSeen(P.x-cam.x,P.y-(typeof liftAt==='function'?liftAt(P.x,P.y):0)-cam.y,cam),hx=(m.a*Hx+m.e)/dpr,hy=(m.d*Hy+m.f)/dpr,hw=8*k,hh=24*k;
     // (their places on the screen: each over its spot, its foot there; one on another moved aside; one on your hero over his head)
     put.sort((p,q)=>p.cx-q.cx);for(let i=0;i<put.length;i++){const p=put[i];p.x0=p.cx-w/2;p.y0=p.cy-h;
@@ -498,7 +503,7 @@ const MapBadges={
       // (put to the screen's own px, a device px, not a whole CSS px: the map glides a device px at a time (core.js VS), and a badge
       //  snapped to CSS px stood still for dpr - 1 of its steps and then jumped dpr, shaking against its building on a phone
       //  (dpr 3); the owner, 2026-11-28: "These icons around buildings are shaking")
-      const sx=snap(p.x0),sy=snap(p.y0),by=snap(p.y0+h);layStill(()=>{ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);
+      const sx=snap(p.x0),sy=snap(p.y0),by=snap(p.y0+h);layStill(()=>{ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalAlpha=p.al;
       // (a thin stalk down to what it stands at)
       ctx.fillStyle='rgba(30,24,16,.75)';ctx.fillRect(snap(p.x0+w/2-1),by,2,Math.max(0,snap(p.cy)-by));
       ctx.translate(sx,sy);campBadge(ctx,nm,w,h);ctx.restore()})}}

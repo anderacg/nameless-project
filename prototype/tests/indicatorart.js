@@ -2,7 +2,7 @@
 // Changing states preserve their information without the legacy pixel-art renderers.
 window.RUN=async()=>{const {ok,exc,out}=Kit.report(),t=T;
  try{
-  await Promise.all([t.UI_MARKER_RIM.decode(),...t.UI_ICON_SHEETS.map((_,i)=>t.uiAtlasImage(i).decode())]);
+  await Promise.all([...t.UI_ICON_SHEETS.map((_,i)=>t.uiAtlasImage(i).decode())]);
   const pixels=c=>c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data,
    hash=c=>{let h=0;for(const v of pixels(c))h=(h*31+v)|0;return h};
   for(const kind of ['eye','water','flag','arrow']){

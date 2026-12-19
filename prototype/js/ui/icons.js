@@ -565,19 +565,20 @@ function uiCanvasIcon(g,name,x,y,w,h){if(!uiIconReady(name))return false;
  else if(name==='tree'){g.translate(x,y);g.scale(w/100,h/100);g.fillStyle='#8c663b';g.fillRect(44,68,12,27);const path=new Path2D('M50 5L74 35H64L86 61H72L96 84H4L28 61H14L36 35H26Z'),light=g.createLinearGradient(0,0,100,0);light.addColorStop(0,'#b6c781');light.addColorStop(.5,'#65854c');light.addColorStop(1,'#344e32');g.fillStyle=light;g.fill(path);g.strokeStyle='#c2a567';g.lineWidth=3;g.stroke(path)}
 g.restore();return true}
 function uiCanvasBadge(g,key,x,y,size,rim){const A=UI_STATUS_ART[key];if(!A||!uiIconReady(A[0]))return false;g.drawImage(uiIconAt(g,'b:'+key+':'+rim,size,size,q=>uiBadgeArt(q,A,size,rim)),x,y,size,size);return true}
-// Screen-sized service markers: the HUD's forged rim and illustrations, with no pixel-art fallback cached while loading.
-const UI_MARKER_RIM=Object.assign(new Image(),{src:'art/ui/forged-rim.png'});
-function uiMarkerReady(name){return !!(uiIconReady(name)&&UI_MARKER_RIM.complete&&UI_MARKER_RIM.naturalWidth)}
+// Screen-sized service markers: round, as the HUD's buttons (the owner, 2026-12-19, of the badges over buildings: "Can you also make
+// their frame in circle like ui buttons?"; they were a square in the forged rim): the buttons' dark disc (ink-hud.css --ink-btn), the
+// picture in it, their gilt ring round it (ui/inkhud.js InkHud.ringOf); no pixel-art fallback cached while loading. UI_MARKER: the
+// disc's stops, the ring's band and the picture's width, shares of the badge's
+const UI_MARKER={fill:[[0,'#2e251a'],[.62,'#18130d'],[1,'#110d09']],band:.1,art:.64};
+function uiMarkerReady(name){return uiIconReady(name)}
 function uiCanvasMarker(g,name,w,h,plus=false){if(!uiMarkerReady(name))return false;
   const pic=uiIconAt(g,'marker:'+name+(plus?'+':''),w,h,q=>{
-    q.imageSmoothingEnabled=true;const fill=q.createLinearGradient(0,0,0,h);fill.addColorStop(0,'#35291cdd');fill.addColorStop(1,'#17130eb8');q.fillStyle=fill;
-    q.beginPath();q.moveTo(2,0);q.lineTo(w-2,0);q.lineTo(w,2);q.lineTo(w,h-2);q.lineTo(w-2,h);q.lineTo(2,h);q.lineTo(0,h-2);q.lineTo(0,2);q.closePath();q.fill();q.save();q.clip();
-    const a=UI_MARKER_RIM,s=176,W=a.naturalWidth,H=a.naturalHeight,sx=[0,s,W-s],sy=[0,s,H-s],sw=[s,W-2*s,s],sh=[s,H-2*s,s],dx=[0,2,w-2],dy=[0,2,h-2],dw=[2,w-4,2],dh=[2,h-4,2];
-    for(let j=0;j<3;j++)for(let i=0;i<3;i++)if(i!==1||j!==1)q.drawImage(a,sx[i],sy[j],sw[i],sh[j],dx[i],dy[j],dw[i],dh[j]);
-    uiCanvasIcon(q,name,2,2,w-4,h-4);
+    q.imageSmoothingEnabled=true;const M=UI_MARKER,r=Math.min(w,h)/2,px=Math.max(8,Math.round(2*r*q.getTransform().a)),s=2*r*M.art,disc=q.createRadialGradient(w/2,h/2,0,w/2,h/2,r);
+    for(const [at,c] of M.fill)disc.addColorStop(at,c);q.beginPath();q.arc(w/2,h/2,r,0,Math.PI*2);q.fillStyle=disc;q.fill();
+    uiCanvasIcon(q,name,(w-s)/2,(h-s)/2,s,s);q.drawImage(InkHud.ringOf(px,Math.max(1.5,px*M.band)),w/2-r,h/2-r,2*r,2*r);
     if(plus){const x=w*.73,y=h*.28,r=w*.16,light=q.createLinearGradient(x-r,y-r,x+r,y+r);light.addColorStop(0,'#8aa76a');light.addColorStop(1,'#415a31');
       q.beginPath();q.arc(x,y,r,0,Math.PI*2);q.fillStyle=light;q.fill();q.strokeStyle='#e1c68e';q.lineWidth=Math.max(.7,w*.035);q.stroke();
-      q.beginPath();q.moveTo(x-r*.5,y);q.lineTo(x+r*.5,y);q.moveTo(x,y-r*.5);q.lineTo(x,y+r*.5);q.strokeStyle='#fff1c9';q.lineWidth=w*.065;q.lineCap='round';q.stroke();}q.restore();
+      q.beginPath();q.moveTo(x-r*.5,y);q.lineTo(x+r*.5,y);q.moveTo(x,y-r*.5);q.lineTo(x,y+r*.5);q.strokeStyle='#fff1c9';q.lineWidth=w*.065;q.lineCap='round';q.stroke();}
   });g.save();g.imageSmoothingEnabled=true;g.drawImage(pic,0,0,w,h);g.restore();return true;
 }
 function uiBadgeArt(g,A,size,rim){g.save();g.scale(size/100,size/100);g.fillStyle='#221f18';g.strokeStyle=rim;g.lineWidth=7;g.beginPath();g.arc(50,50,46,0,Math.PI*2);g.fill();g.stroke();g.strokeStyle='#c4a365';g.lineWidth=2;g.beginPath();g.arc(50,50,39,0,Math.PI*2);g.stroke();uiCanvasIcon(g,A[0],14,14,72,72);if(UI_ICON_MARKS[A[1]]){g.translate(14,14);g.scale(.72,.72);const path=new Path2D(UI_ICON_MARKS[A[1]]);g.lineCap=g.lineJoin='round';g.lineWidth=10;g.strokeStyle='#211c14';g.stroke(path);g.lineWidth=5;g.strokeStyle='#f1d18a';g.stroke(path)}g.restore()}

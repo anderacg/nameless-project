@@ -62,4 +62,4 @@ const HOLDING_TYPES={
    the gap between two, a finger's slack round each (screen px, as a camp's) */
 const HOLD_SPOTS={on:true,near:170,shops:['trade','smith','tavern','stable','recruit'],at:{trade:'market',smith:'smithy'},board:'jobs',
   keep:{hamlet:'Yard',village:'Green',town:'Town hall',city:'Citadel',fort:'Fort',castle:'Keep'},
-  ico:{trade:'stall',smith:'anvil',tavern:'mug',stable:'shoe',recruit:'recruit',jobs:'noticeboard',keep:'crown'},up:{lot:18,centre:28,board:9},css:22,gap:3,tap:5};
+  ico:{trade:'stall',smith:'anvil',tavern:'mug',stable:'shoe',recruit:'recruit',jobs:'noticeboard',keep:'crown'},up:{lot:18,centre:28,board:9},css:26,gap:3,tap:5};
