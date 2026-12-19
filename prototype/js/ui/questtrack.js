@@ -27,7 +27,7 @@ class QuickBar{
     el.addEventListener('click',e=>{const b=e.target.closest('[data-qb]');if(!b)return;e.stopPropagation();const k=b.dataset.qb;if(k==='quests')openQuests();else if(k==='pets')openPets();else openInv()})}
   // (each HUD tick, with the tracker: shown on the map as it is, its count of quests tracked)
   sync(on,host){if(!this.el)this.make(host);const el=this.el;el.hidden=!on;if(!on)return;
-    const q=el.querySelector('[data-qb="quests"]'),b=q.querySelector('.qb-n'),n=QuestTrack.list().length;b.hidden=!n;if(b.textContent!==String(n))b.textContent=n;el.querySelector('[data-qb="pets"]').hidden=!Pets.list.length;// (Pets once you have one: world/pets.js)
+    const q=el.querySelector('[data-qb="quests"]'),b=q.querySelector('.qb-n'),n=QuestTrack.list().length;hudSet(b,'hidden',!n);if(b.textContent!==String(n))b.textContent=n;hudSet(el.querySelector('[data-qb="pets"]'),'hidden',!Pets.list.length);// (Pets once you have one: world/pets.js)
     this.place()}
   // (over the bottom bar shown: a phone's dock (ui/input.js MobileWorldHud) or the windows' (Ashmark.html nav.dock: on a desktop they
   //  had stood on its Journal), else at the screen's foot; laid again whenever one of them or the screen changes size or comes into

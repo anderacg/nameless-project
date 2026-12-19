@@ -36,7 +36,7 @@ function underwayHUD(){
   if(!el){el=UW.el=document.createElement('aside');el.id='underway';el.className='underway';el.setAttribute('aria-label','Under way');host.appendChild(el);
     el.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){e.stopPropagation();act(b.dataset.act,b.dataset.arg)}})}
   const rows=G.mode==='world'?UNDERWAY.map(R=>{const v=R.on();return v?'<div class="uw-row" data-k="'+R.k+'" title="'+htmlText(R.title(v))+'">'+icon(R.ico,14,R.cls?'gico '+R.cls:'')+'<span>'+R.line(v)+'</span><button type="button" class="btn sm" data-act="'+R.btn[0]+'"'+(R.off&&R.off(v)?' disabled':'')+'>'+R.btn[1]+'</button></div>':''}).join(''):'';
-  el.hidden=!rows||G.modal;if(el.hidden){if(el.dataset.sig){el.innerHTML='';el.dataset.sig=''}return}uwPlace(el,host);
+  hudSet(el,'hidden',!rows||!!G.modal);if(el.hidden){if(el.dataset.sig){el.innerHTML='';el.dataset.sig=''}return}uwPlace(el,host);
   if(el.dataset.sig!==rows){el.innerHTML=rows;el.dataset.sig=rows}
 }
 onAct('uw-',a=>{

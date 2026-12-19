@@ -180,7 +180,7 @@ function drawWorldFog(cam,V){
   if(K.comp&&now-(K.at||0)<WFOG.mistEvery&&K.gx<=cam.x&&K.gy<=cam.y&&K.gx+K.cw*K.k>=cam.x+VW&&K.gy+K.ch*K.k>=cam.y+VH){fogPut(K,cam);return}K.at=now;
   const v=O.v,S=yourSight(V),off=v-V,rw=v*(1-WFOG.ring),tn=v*.1,W=MIST.warp,flat=mistFlat(O.fl||(O.fl={}),O.b,O.C,O.R,WFOG.cell,cam.x,cam.y,cam.x+VW,cam.y+VH);
   // (each point of the view by the ground seen there, the land drawn lifted by its height: worldterrain.js liftGround)
-  const gy=(x,y)=>typeof liftGround==='function'?liftGround(x,y).y:y;
+  const gy=(x,y)=>typeof WorldGround!=='undefined'?WorldGround.row(x,y):y;
   let lx=NaN,ly=NaN,le=0;const far=W+Math.abs(off)+1,at=(X,Y)=>X===lx&&Y===ly?le:(lx=X,ly=Y,le=S.edge(X,gy(X,Y),far)-off);
   const E=mistFog(O.edge,cam.x,cam.y,VW,VH,WFOG.cell,4,[
     {s:(x,y)=>{const e=S.edge(x,gy(x,y))-off;return e<=-rw?0:e>=0?1:(e+rw)/rw},flat:(X,Y)=>{const e=at(X,Y);return e+W<=-rw?0:e-W>=0?1:-1},a:FOG.dark,col:FOG.col,m:FOG.dark,haze:WFOG.ringHaze,hz:WFOG.ringHz},

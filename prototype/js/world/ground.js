@@ -23,8 +23,12 @@ const WorldGround={
   //  on such land stood that far up in the air until its chunk was painted)
   if(!WM)return 0;if(typeof atlasHeight==='function')return atlasHeight(WM)(x,y);
   if(typeof landHeight!=='function')return 0;const r=typeof sceneRes==='function'?sceneRes():1;return Math.round(Math.max(0,landHeight(WM)(x*2+1,y*2+1))*WORLD_TERRAIN.lh)/r},
-  unproject(x,y){if(typeof WorldArt==='undefined')return{x,y};const fx=Math.floor(x),fy=Math.floor(y),WA=WorldArt,cx=Math.floor(fx/CHUNK),cy=Math.floor(fy/CHUNK),c=WA.chunks.get(cy*WA.cols+cx);
-  if(c&&c.dep){const w=c.cv.width,d=c.dep[(fy-cy*CHUNK)*w+fx-cx*CHUNK];if(d>=0)return{x,y:d+(y-fy)}}return{x,y}},
+  // (the ground's own row under painted px (x, y), a number: unproject's y, and no object made for it. The 3D view asks it of every
+  //  card it stands, some 2,400 times a frame on a phone's walk (gfx/terrain3d.js depAt); the owner, 2026-12-19: "Can you make
+  //  movement smooth and not look lagging?")
+  row(x,y){if(typeof WorldArt==='undefined')return y;const fx=Math.floor(x),fy=Math.floor(y),WA=WorldArt,cx=Math.floor(fx/CHUNK),cy=Math.floor(fy/CHUNK),c=WA.chunks.get(cy*WA.cols+cx);
+  if(c&&c.dep){const w=c.cv.width,d=c.dep[(fy-cy*CHUNK)*w+fx-cx*CHUNK];if(d>=0)return d+(y-fy)}return y},
+  unproject(x,y){return{x,y:this.row(x,y)}},
   bridge(x,y){return bridgeShift(x,y)},
   at(x,y,out={}){
     const height=liftAt(x,y),shift=this.bridge(x,y);

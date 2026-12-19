@@ -48,7 +48,7 @@ class InkHud{
     // (laid out again whenever what it is laid by changes size or comes into sight (the owner, 2026-12-02: "Why quest panel collide with
     //  other panel? Make sure all panel show in the menu ir screen are not colliding"): it was measured only as the HUD was brought up
     //  to date, so a card measured while hidden stood 0 px tall and the tracker lay over it until the next update)
-    this.lay=new Relayout(()=>this.place()).watch(this.hero,screen);
+    this.lay=new Relayout(()=>this.place()).watch(this.hero,this.day,screen);this.cam=null;this.dayAt='';
   }
   // Ink lays its HUD frame; shared window materials stay under game-panels.css.
   apply(){this.screen.classList.add('ink');this.screen.style.setProperty('--campaign-frame',this.frameUrl)}
@@ -109,8 +109,11 @@ class InkHud{
   // integrated with army info"): its flag and its name; health over stamina and morale, each its number inside; your gold,
   // food and drink (your level and experience in the Hero window: "Remove level from army", then its experience thread too); the old
   // status strip's conditions behind its tap
-  update(S){
+  // (now false, the HUD's tick (ui/hud.js HudTick): laid by what stood before it writes, so the page is not laid out again mid-tick
+  //  for its measures (a part its words make another size is laid again as that shows: lay); else written, then laid, at once)
+  update(S,now=true){
     const on=!!window.campaignHud?.phone;this.hero.hidden=this.day.hidden=this.dial.hidden=this.hour.hidden=!on;if(!on)return;
+    if(!now)this.place();
     const st=P.heroStats(),max=Math.max(1,Math.round(st.hp)),hp=Math.round(P.hp==null?max:Math.min(max,P.hp));
     const sta=Math.round(P.bsta),mor=Math.round(P.morale);
     const days=n=>(n>=10?Math.floor(n):Math.floor(n*10)/10)+'d',pct=v=>Math.max(0,Math.min(100,v));
@@ -120,45 +123,53 @@ class InkHud{
     const html='<span class="ink-lv" aria-hidden="true"><img src="'+flagUrl(P.banner())+'" alt=""></span><span class="ink-who"><span class="ink-name"><strong>'+htmlText(heroName()||bandName())+'</strong></span>'+
       bar('hp','HP',100*hp/max,hp+'/'+max,hp<max*.35)+'<span class="ink-pair">'+bar('sta','STA',sta,sta+'%',sta<SUPPLY.tired)+bar('mor','MOR',mor,mor+'%',mor<30)+'</span>'+
       '<span class="ink-res">'+res('gold','Gold',P.gold.toLocaleString('en'))+res('food','Food',days(S.foodDays),S.foodDays<1)+res('water','Drink',days(S.drinkDays),S.drinkDays<1)+'</span></span>';
-    setHtml(this.hero,html);this.hero.setAttribute('aria-label',htmlText(bandName())+'. Your hero\'s health '+hp+' of '+max+', stamina '+sta+'%, morale '+mor+'%; gold '+P.gold+', food '+days(S.foodDays)+', drink '+days(S.drinkDays)+'. Party status');
-    this.hero.setAttribute('aria-expanded',String(this.screen.classList.contains('party-open')));
+    setHtml(this.hero,html);hudAttr(this.hero,'aria-label',htmlText(bandName())+'. Your hero\'s health '+hp+' of '+max+', stamina '+sta+'%, morale '+mor+'%; gold '+P.gold+', food '+days(S.foodDays)+', drink '+days(S.drinkDays)+'. Party status');
+    hudAttr(this.hero,'aria-expanded',String(this.screen.classList.contains('party-open')));
     // (one quest shown, the tracked one, and how many more on its tag: ink-hud.css)
     const head=document.querySelector('#qtrack .qt-list:not(.qt-road) .qt-head');if(head){const n=head.parentNode.querySelectorAll('.qt-row').length,more=n>1?'+'+(n-1)+' more':'';if(head.dataset.more!==more)head.dataset.more=more}
 
     // (the day in one short line under the minimap, the owner: "Remove that bar and show only compact below text": its day, its season,
     //  its weather; its time is the dial's)
     const D=dayParts(),line=[D.day,D.season,D.weather].filter(Boolean).join(' · ');
-    setHtml(this.day,htmlText(line));this.day.setAttribute('aria-label',line+', '+D.time);this.day.title=D.tip||D.time;setHtml(this.hour,D.sky);this.hour.title=D.time;
-    this.place();
+    setHtml(this.day,htmlText(line));hudAttr(this.day,'aria-label',line+', '+D.time);hudSet(this.day,'title',D.tip||D.time);setHtml(this.hour,D.sky);hudSet(this.hour,'title',D.time);
+    if(now)this.place();
   }
   // where its parts stand, by what they hang from: the tracker and the party's details under the card, however tall it stands; the dial
   // and the day on and under the minimap. Each only once what it is measured by is laid out (a part hidden measures 0: kept as it was)
   place(){this.placeIn();this.placeCam()}
-  placeIn(){if(this.hero.hidden)return;const m=window.campaignHud?.mobileMini;
-    const hh=this.hero.offsetHeight;if(hh)this.screen.style.setProperty('--ink-hero-h',hh+'px');
-    if(!m||m.hidden)return;this.lay.watch(m);
-    const host=m.parentNode,r=boxIn(m,host);if(!r.width)return;
+  // (every measure before any write, so the page is laid out once for them; the day's line moved, what stands under it measured again)
+  placeIn(){if(this.hero.hidden)return;const m=window.campaignHud?.mobileMini,on=m&&!m.hidden,host=on&&m.parentNode;if(on)this.lay.watch(m);
+    const hh=this.hero.offsetHeight,r=on&&boxIn(m,host),dw=on&&this.day.offsetWidth,under=()=>{const uw=document.getElementById('underway');return boxIn(uw&&!uw.hidden?uw:this.day,host).bottom},low=on&&under();
+    if(hh)this.screen.style.setProperty('--ink-hero-h',hh+'px');
+    if(!on||!r.width)return;
     // (the room left of it, so the party's details stop short of it)
     this.screen.style.setProperty('--ink-dial-x',r.left+'px');
     // (the day and night round its rim, laid over it; drawn again as the hour moves on)
     Object.assign(this.dial.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});this.dialDraw(r.width);
     {const A=INK.dial,ro=r.width/2-A.rim*r.width,rc=ro-A.band*r.width/2,a=InkHud.hourAng(Clock.frac);this.hour.style.left=r.left+r.width/2+Math.cos(a)*rc+'px';this.hour.style.top=r.top+r.height/2+Math.sin(a)*rc+'px'}
     // (centred under it, but never past its right side: the minimap stands at the screen's edge and the line can be the wider)
-    this.day.style.left=Math.min(r.left+r.width/2,r.right-this.day.offsetWidth/2)+'px';this.day.style.top=r.bottom-INK.dayLap+'px';
+    const dl=Math.min(r.left+r.width/2,r.right-dw/2)+'px',dt=r.bottom-INK.dayLap+'px',moved=dl+dt!==this.dayAt;
+    if(moved){this.dayAt=dl+dt;this.day.style.left=dl;this.day.style.top=dt}
     // (what stands at the right under the day's line: a level's skill points, ink-hud.css .lgroup)
     // (under the box of what your band is doing, when it shows: ui/underway.js)
-    const uw=document.getElementById('underway'),below=boxIn(uw&&!uw.hidden?uw:this.day,host).bottom;
-    this.screen.style.setProperty('--ink-side-top',below+INK.gap+'px');
+    this.screen.style.setProperty('--ink-side-top',(moved?under():low)+INK.gap+'px');
   }
   /* Back to me and the Legend (world/worldcamera.js WorldCamera#button, Ashmark.html #camBar): over the map's top middle (style.css
      .cambar) where that is clear; where it lies on a panel (a phone held upright, the owner, 2026-12-11: "Ui seems bug here": on the
-     tracker and the dial), under the left column's panels, else under all those over its middle. Kept off INK.cam.near's, as shown */
-  placeCam(){const b=document.getElementById('camBar');if(!b)return;this.lay.watch(b);const s=b.style;s.left=s.top=s.transform='';if(b.hidden||!shownBox(b)||!b.offsetParent)return;
-    const host=b.offsetParent,g=INK.gap,H=host.clientHeight,W=host.clientWidth,r0=boxIn(b,host),w=r0.width,h=r0.height,
+     tracker and the dial), under the left column's panels, else under all those over its middle. Kept off INK.cam.near's, as shown.
+     cam: where it was put, and home, its own place by the stylesheet, kept while the screen keeps its classes and it, the bar and the
+     notch their sizes (key). It was put back there on every tick to be measured, then moved again: the page laid out twice a tick
+     while it showed */
+  placeCam(){const b=document.getElementById('camBar');if(!b)return;this.lay.watch(b);const s=b.style,home=()=>{if(this.cam){s.left=s.top=s.transform='';this.cam=null}};
+    if(b.hidden||!shownBox(b)||!b.offsetParent)return home();
+    const host=b.offsetParent,g=INK.gap,H=host.clientHeight,W=host.clientWidth,at=boxIn(b,host),w=at.width,h=at.height,key=[W,H,w,h,safeInsets().t,this.screen.className].join(),old=!!this.cam&&this.cam.key!==key;
+    if(old)home();
+    const r0=this.cam?this.cam.home:old?boxIn(b,host):at,
       ps=[...host.querySelectorAll(INK.cam.near)].filter(e=>shownBox(e)&&getComputedStyle(e).visibility!=='hidden').map(e=>boxIn(e,host)).filter(p=>p.top<H/2),
       hit=(x,y)=>ps.some(p=>x<p.right&&x+w>p.left&&y<p.bottom&&y+h>p.top),under=x=>Math.max(0,...ps.filter(p=>x<p.right&&x+w>p.left).map(p=>p.bottom))+g;
-    if(!hit(r0.left,r0.top))return;
+    if(!hit(r0.left,r0.top))return home();
     const x0=Math.min(...ps.map(p=>p.left),r0.left),xc=Math.round((W-w)/2),[x,y]=!hit(x0,under(x0))?[x0,under(x0)]:[xc,under(xc)];
-    s.left=x+'px';s.top=y+'px';s.transform='none'}
+    if(this.cam&&this.cam.x===x&&this.cam.y===y)return;
+    s.left=x+'px';s.top=y+'px';s.transform='none';this.cam={key,home:r0,x,y}}
 }
 window.inkHud=document.getElementById('screen')?new InkHud(document.getElementById('screen')):null;

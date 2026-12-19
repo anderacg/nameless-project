@@ -264,8 +264,12 @@ document.addEventListener('pointerdown',e=>{if(e.target!==cv&&holdCardUp())hideT
 // padding (its children are placed against its padding box, so the padding moves nothing)
 // (kept while the window keeps its size and the page its own style (--sa-* set by hand), read again at least each second: read each frame (render.js, the minimap's place), the
 // style worked out afresh cost a phone's battle frame a ms; the owner, 2026-11-15: "fix the battle performance")
-let SAFE_IN=null;
-function safeInsets(){const k=innerWidth+'x'+innerHeight+document.documentElement.style.cssText,now=performance.now();if(SAFE_IN&&SAFE_IN.k===k&&now-SAFE_IN.at<1000)return SAFE_IN.v;
+// (its own style: the four --sa-* alone, SAFE_SET. The whole of it as text was the key, and it holds the ink look's three pictures
+// (ui/inkhud.js: data URLs), made and compared on every call: 0.2 ms of every frame on a desktop, the most of the minimap's place;
+// the owner, 2026-12-19: "Can you make movement smooth and not look lagging?")
+let SAFE_IN=null;const SAFE_SET=['--sa-t','--sa-r','--sa-b','--sa-l'];
+function safeInsets(){const rs=document.documentElement.style,now=performance.now();let k=innerWidth+'x'+innerHeight;for(const n of SAFE_SET)k+='|'+rs.getPropertyValue(n);
+  if(SAFE_IN&&SAFE_IN.k===k&&now-SAFE_IN.at<1000)return SAFE_IN.v;
   const h=$('.hudlayer'),s=h&&getComputedStyle(h),n=v=>parseFloat(v)||0,v=s?{t:n(s.paddingTop),r:n(s.paddingRight),b:n(s.paddingBottom),l:n(s.paddingLeft)}:{t:0,r:0,b:0,l:0};SAFE_IN={k,at:now,v};return v}
 // the card: over the finger (not under it), kept on the screen and in its safe area; 'Tap' where the tooltip says 'Click'
 // a finger held on a button and let go on it still presses it (phones drop the click of a held tap), as does a quick tap the browser
@@ -401,7 +405,7 @@ class MobileWorldHud{
     const node=(selector,place)=>{return HudControls.bind($(selector),this.root.querySelector('[data-place="'+place+'"]')||this.choices,()=>this.enabled,20)};
     this.nodes=[node('#pause','pause'),node('#mapBtn','mapFull'),node('#zoomOut','mapOut'),node('#zoomIn','mapIn'),node('#charBtn','army'),node('#menuBtn','menu'),node('#wday','day'),node('.wtime','speed')];
     // (its drawers: the speeds, the map's view and zoom, the party's details (a class on the screen: ui/inkhud.js opens it from the card))
-    this.drawers=new Drawers([{button:this.speedButton,panel:this.choices},{button:this.mapButton,panel:this.mapChoices},{button:this.partyButton,show:v=>this.screen.classList.toggle('party-open',v)}],()=>this.speed());
+    this.drawers=new Drawers([{button:this.speedButton,panel:this.choices},{button:this.mapButton,panel:this.mapChoices},{button:this.partyButton,show:v=>{this.screen.classList.toggle('party-open',v);HudTick.seen()}}],()=>this.speed());
     document.addEventListener('click',e=>{if(e.target.closest('[data-speed]')||!this.root.contains(e.target)&&!$('#stats').contains(e.target))this.close();this.sync()});
     document.addEventListener('pointerdown',e=>{if(!this.root.contains(e.target)&&!$('#stats').contains(e.target))this.close()});
     this.media.addEventListener('change',()=>this.sync());addEventListener('resize',()=>this.sync());
@@ -420,9 +424,10 @@ class MobileWorldHud{
   measure(){if(this.enabled){const pixels=this.root.getBoundingClientRect().height,height=pixels+'px';if(pixels>0&&this.screen.style.getPropertyValue('--mobile-hud-height')!==height)this.screen.style.setProperty('--mobile-hud-height',height)}}
   close(){const was=this.drawers.close();this.speed();return was}
   speed(){this.speedButton.querySelector('strong').textContent=G.speed+'× '+(this.choices.hidden?'▴':'▾');this.speedButton.setAttribute('aria-label','Travel speed '+G.speed+' times')}
-  update(fitness,morale,stamina){
-    const label=this.partyButton.querySelector('span'),html=[['fit',fitness],['mor',morale],['sta',stamina]].map(([k,v])=>window.campaignHud.condition(k,v)).join('');label.classList.add('campaign-condition-row');if(label._html!==html){setHtml(label,html);this.measure()}
-    this.partyButton.setAttribute('aria-label','Party status: fitness '+fitness+' percent, morale '+morale+' percent, stamina '+stamina+' percent');this.partyButton.classList.toggle('warn',fitness<50||morale<30||stamina<SUPPLY.tired);
+  // (now false, the HUD's tick: its height not measured after the write, the page not laid out mid-tick; it is watched: Relayout above)
+  update(fitness,morale,stamina,now=true){
+    const label=this.partyButton.querySelector('span'),html=[['fit',fitness],['mor',morale],['sta',stamina]].map(([k,v])=>window.campaignHud.condition(k,v)).join('');if(!label.classList.contains('campaign-condition-row'))label.classList.add('campaign-condition-row');if(label._html!==html){setHtml(label,html);if(now)this.measure()}
+    hudAttr(this.partyButton,'aria-label','Party status: fitness '+fitness+' percent, morale '+morale+' percent, stamina '+stamina+' percent');this.partyButton.classList.toggle('warn',fitness<50||morale<30||stamina<SUPPLY.tired);
   }
 }
 window.mobileWorldHud=new MobileWorldHud();

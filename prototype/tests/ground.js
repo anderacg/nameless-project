@@ -12,6 +12,7 @@ Kit.suite(({ok})=>{
   const D=t.waterDepths(t.WM)[0],depth=(D<0?t.WATER.open:D)*Math.min(1,1.5/t.WATER.draw.ramp);
   ok(s.depth===depth,'depth uses the painted shoreline ramp');
   const p=t.liftGround(2.25,3.5);ok(p.x===2.25&&p.y===11.5,'inverse projection preserves the subpixel fraction');
+  ok(Q.row(2.25,3.5)===11.5&&Q.unproject(2.25,3.5).y===11.5&&Q.row(5.5,3.5)===Q.unproject(5.5,3.5).y&&Q.row(-3,7.25)===7.25,'the ground\'s row as a number is the inverse projection\'s y, no object made for it');
   const out={};ok(Q.at(2.25,3.5,out)===out&&out.drawY===s.drawY,'callers can reuse a surface record');
   window.bridgeShift=()=>null;ok(!Q.at(2.25,3.5).onDeck&&Q.at(2.25,3.5).wet,'removing a bridge retains underlying water');
   ok(t.liftAt(2.25,3.5)===s.height&&t.drawnWet(2.25,3.5)===s.wet&&t.drawnDepth(2.25,3.5)===s.depth,'legacy callers share the same ground implementation');

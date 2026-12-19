@@ -168,7 +168,7 @@ const World3D={
     {const S=CHEAT.noFog||!VIEW_SEEN.on?null:yourSight(F.V);V.blind=!!S&&(all.x>S.x1+S.rm||all.x+all.w<S.x0-S.rm||all.y>S.y1+S.rm||all.y+all.h<S.y0-S.rm)}
     // everyone (their lights and names queued as they draw), what lies flat and lives on the ground, then the fog and the night over it
     T('figures',()=>this.figures(F,fb));
-    T('ground life',()=>{this.bridges.sync(x0,y0,x1,y1);this.flat.sync(F,fb);this.marks.sync(this.flat.kb);this.under.sync(sb)});
+    T('ground life',()=>{this.bridges.sync(x0,y0,x1,y1);this.flat.sync(F,fb);this.marks.sync(this.flat.lb);this.under.sync(sb)});
     T('fog and night',()=>{const a=this.veil.sync(F,sb,real);this.known.sync(F,sb);this.lamps(F,real?a:0);this.lots.night(a);this.stood.night(a)});
     T('picture drawn',()=>{V.men(this.movers,V.sun,V.o,1);V.render()});
     // the map's own canvas: clear, then what the 2D map draws over its scene, each call where its point is in 3D, then its minimap
@@ -216,7 +216,7 @@ const World3D={
   // (the map's entries, drawn onto the tape each about its foot and stood there: those that stand on one sheet (kept while they do
   //  not change: told by where they stand), those that move on another (told by their tape's sum: Tape sum); a building laid in 3D draws only its flag, its fire and its lights. Their names, bars,
   //  tags and lights queued as in the 2D map (txt: TXTQ, the places' first), for the passes over the map and the veil)
-  figures(F,bounds){const {ents,cam}=F,t=this.tape,K=WORLD3D.reach,was=ctx,lot=drawLot,rot=drawRotors,dp=depthPic;this.stood.begin();this.fires.begin(fireTime(),cam);this.yards.length=0;
+  figures(F,bounds){const {ents,cam}=F,t=this.tape,K=WORLD3D.reach,was=ctx,lot=drawLot,rot=drawRotors,dp=depthPic,cast=this.shadows()&&WORLD3D.shade.men.on;this.stood.begin();this.fires.begin(fireTime(),cam);this.yards.length=0;
     TXTQ=[];TXTQ.ctx=F.scr;TXTQ.lo=t.ctx;LIGHTQ=[];BANNERQ=[];PLAQUEQ=[];WDEPTH.pics.length=0;PEN_ENTS.length=0;
     WorldFlags.begin(cam);WorldFlags.collect=false;// (no flags a second time over the figures, structures.js WorldFlags: here each stands in its place, behind what is nearer)
     EnemyDifficulty.anchors.clear();IndividualHealth.anchors.clear();
@@ -229,6 +229,7 @@ const World3D={
     const list=ents.filter(e=>e.x!=null&&(e.st||e.own||e.top||inSight(e.x,e.y))).sort((a,b)=>a.y-b.y),NP=NAME_PLATE.q;let n=0;
     // (one up on a wall (wallwatch.js: py, dz) stands where his feet are in plan, dz px on to the middle of its walk, not on
     //  his depth line at the wall's foot: the owner, 2026-12-16, "Fix all still not right")
+    // (the ground's lean under a mover's foot read only while its shadow is laid: cast, the shadows on (Cards3D end))
     // (each as high as its ground lifts it (liftDraw's lift): its picture stood there, its names and lights queued up by it; one on a
     //  bridge on its deck, one in water down with it: stand3; the marks over his head told so while he draws: STOOD3)
     const one=e=>{if(e.wp&&this.walls.has(e.wp))return;const sx=e.x-cam.x,sy=(e.py??e.y)-cam.y,lx=e.lx??e.x,ly=e.ly??e.y,L=(e.lift??(e.wall&&typeof TownWall!=='undefined'?TownWall.liftOn(lx,ly):liftAt(lx,ly)))||0,Ld=e.fight?0:L;t.begin(sx,sy-L+Ld);const laid=e.lot&&this.lots.has(e.lot);
@@ -238,7 +239,7 @@ const World3D={
       for(let i=nt;i<TXTQ.length;i++)TXTQ[i].foot=[sx,sy-L];// (its names over its foot as the view turns: render.js labels)
       if(NP.length>nq)this.plates(NP,nq,F);if(Ld){for(let i=nl;i<LIGHTQ.length;i++)LIGHTQ[i].y-=Ld;for(let i=nb;i<BANNERQ.length;i++)BANNERQ[i].lift=Ld}
       const b=t.box;if(!b||!t.ops.length)return;b[0]=Math.max(b[0],-K);b[1]=Math.max(b[1],-K);b[2]=Math.min(b[2],K);b[3]=Math.min(b[3],K);if(b[2]<=b[0]||b[3]<=b[1])return;
-      const it={x:e.x+se,y:(e.py!=null?e.py+(e.dz||0):e.y)+sz,lift:L+su,tilt:e.st?null:groundTilt(up3,lx,ly,L+su),box:b,ops:t.ops,marks:t.marks,fade:t.fade,own:!!e.own&&!e.fight,sig:e.st?e.x+','+e.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(','):t.h+','+t.ops.length};(e.st?this.still:this.movers).add(it);n++};
+      const it={x:e.x+se,y:(e.py!=null?e.py+(e.dz||0):e.y)+sz,lift:L+su,tilt:e.st||!cast?null:groundTilt(up3,lx,ly,L+su),box:b,ops:t.ops,marks:t.marks,fade:t.fade,own:!!e.own&&!e.fight,sig:e.st?e.x+','+e.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(','):t.h+','+t.ops.length};(e.st?this.still:this.movers).add(it);n++};
     try{for(const e of list)if(e.st)one(e);this.nPlace=TXTQ.length;for(const e of list)if(!e.st)one(e)}
     finally{ctx=was;drawLot=lot;drawRotors=rot;depthPic=dp;WorldFlags.collect=false}
     this.still.end();this.movers.end();this.stood.end();this.harbor.end();this.wagons.end();this.siege.end();WallDamage3D.effects(this.fires);this.fires.end();this.count=n},

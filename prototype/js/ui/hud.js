@@ -61,9 +61,33 @@ const viewPad=document.getElementById('viewPad')?new ViewPad(document.getElement
 // its weather (world/weather.js); the top bar's line (#wday) and the ink look's plate under the minimap (ui/inkhud.js)
 function dayParts(){const w=WEATHER.on?ambWeather():null,K=w&&WEATHER.kinds[w],sun=icon(darkness()>.3?'moon':'sun',16);
   return{sky:K&&w!=='clear'?icon('wx_'+w,16):sun,tip:K?'Weather: '+Weather.name(w)+', travel ×'+K.speed+', sight ×'+K.sight:'',day:'Day '+G.day,season:K?Weather.season().n:'',time:timeOfDay(),weather:K?Weather.name(w):''}}
-function updateHUD(force){
-  lvBox();viewPad?.sync();
-  const el=$('#stats');if(!el)return;const cnt=partySize(),cap=partyCap(),S=supplyNow(),F=bandFitness(),fp=Math.round(F.pct),mo=Math.round(P.morale),lh=landHold(P.x,P.y),sp=bandPace();
+// (shown: laid out on the page, put away by no rule of the stylesheet)
+const hudShown=e=>e.getClientRects().length>0;
+// (a property, an attribute of a HUD part, written only when it changes: set to what it says already, the page still counts it
+// written, and works that part's style out again)
+const hudSet=(el,k,v)=>{if(el[k]!==v)el[k]=v},hudAttr=(el,k,v)=>{if(el.getAttribute(k)!==v)el.setAttribute(k,v)};
+/* the HUD's tick in parts (the owner, 2026-12-19: "Can you make movement smooth and not look lagging?"). Four times a second the
+   whole HUD was brought up to date in one frame (main.js: updateHUD()), a beat in the walk: 6 ms of that frame at a phone's
+   speed, 17 for one in twenty, much of it the page laid out again between one part's writes and the next one's measures, and the
+   band card built though the map hides it (style.css .screen.mobile-world #stats, shown once the party's details open).
+   A tick now brings up to date what it shares (your supplies and fitness: S), the bar's day and the buttons, and the band card
+   only while it shows; parts, the rest, one on each of the frames after the tick's own (rest, as a frame ends: gfx/render.js
+   frame, which ends the tick's loop too: fresh, so it is passed), so no frame holds two of them and each measures a page no one
+   wrote to. What a tick left when the next comes (no frame between them: the title, a test) is done then (flush). late: the card
+   passed by; written the moment it comes into sight (seen: the screen's classes or mode changed, asked as the party's details
+   open, ui/input.js, and each frame). Nothing while loading, as main.js keeps the HUD out of it (supplyNow would stop a waterskin
+   fill: world/supply.js SKINS.watch); loading.js runSteps brings all of it up to date as it ends. A part's error is thrown on
+   its own, as main.js throws the HUD's (run). updateHUD(true), every caller's but the clock's, does all of it at once, as it did. */
+const HudTick={todo:[],S:null,late:false,cls:'',fresh:false,
+  parts:[()=>questTrackHUD(),S=>{underwayHUD();window.inkHud?.update(S,false)}],
+  run(f){try{f(this.S)}catch(e){setTimeout(()=>{throw e})}},
+  flush(){while(this.todo.length)this.run(this.todo.shift())},
+  seen(){const s=document.getElementById('screen'),c=s?s.className+' '+s.dataset.mode:'';if(c===this.cls||G.mode==='loading')return;this.cls=c;
+    const el=$('#stats');if(this.late&&el&&hudShown(el)){this.late=false;bandCard(el,supplyNow(),bandFitness())}},
+  rest(){if(G.mode==='loading')return;this.seen();if(this.fresh){this.fresh=false;return}const f=this.todo.shift();if(f)this.run(f)}};
+// the band card (its parts above), written only when what it shows has changed (ui.js setHtml)
+function bandCard(el,S,F){
+  const cnt=partySize(),fp=Math.round(F.pct),mo=Math.round(P.morale),lh=landHold(P.x,P.y),sp=bandPace();
   const bar=(v,cls,txt,title)=>'<div class="bar '+cls+'" title="'+title+'"><i style="width:'+Math.max(0,Math.min(100,Math.round(v)))+'%"></i><em>'+(window.campaignHud?window.campaignHud.condition(cls.split(' ')[0],v):txt)+'</em></div>';
   const chip=(ic,val,title,warn,cls)=>'<span class="chip'+(warn?' warn':'')+'" title="'+title+'">'+icon(ic,14)+'<span'+(cls?' class="'+cls+'"':'')+'>'+val+'</span></span>';
   const days=d=>(d>=10?Math.floor(d):Math.floor(d*10)/10)+'d',rate=S.r.n,go=S.go?'on the march':'at rest';
@@ -91,12 +115,20 @@ function updateHUD(force){
       pace=travelMul()/Math.max(1e-6,bandPace()),tip='Your men stand on: '+M.names.map(([k,v])=>k+' '+v+' of '+M.n).join(', ')+', their ground, pace ×'+pace.toFixed(2)+(M.n>1&&!P.byRoad&&M.road?'. By road (B): your men form a column on the road, at its full speed':'');
       return '<div class="pc-line" title="Where you are">'+icon('region',12)+'<span>'+regionAt(P.x,P.y).name+', <span title="'+htmlText(tip)+'">'+htmlText(main)+part+'</span>, '})()+'<span style="color:'+(lh?landCol(lh.owner):'#9a958a')+'">'+landName(P.x,P.y)+'</span></span></div>'+
     '<div class="pc-line" title="Renown and whom you serve">'+icon('renown',12)+'<span>'+P.renown+'</span>'+icon('banner',12)+'<span'+(P.fac?' style="color:'+FACS[P.fac].col+'"':'')+'>'+(P.fac?FACS[P.fac].n:'Independent')+'</span></div>');
+}
+// the HUD brought up to date: the clock's tick (main.js, no force) in parts (HudTick), any other call (force) all of it at once
+function updateHUD(force){
+  lvBox();viewPad?.sync();
+  const el=$('#stats');if(!el)return;const T=HudTick;if(force)T.todo.length=0;else T.flush();
+  const S=T.S=supplyNow(),F=bandFitness(),fp=Math.round(F.pct),mo=Math.round(P.morale);
+  if(!(T.late=!force&&!hudShown(el)))bandCard(el,S,F);
   // (the day, its season and its time; the weather where you are by it, its icon in the sun's or moon's place: world/weather.js)
   const d=$('#wday');if(d){const D=dayParts();
     setHtml(d,(D.tip?'<i class="wx" title="'+D.tip+'">'+D.sky+'</i>':D.sky)+'<span>'+[D.day,D.season,D.time,D.weather].filter(Boolean).join(', ')+'</span><b'+(G.paused?'':' class="off"')+'>Paused</b>')}
-  window.mobileWorldHud?.update(fp,mo,Math.round(P.bsta));
-  window.campaignHud?.update(S,cnt);
-  const cb=$('#campBtn');if(cb){cb.classList.toggle('on',!!P.camp);cb.setAttribute('aria-pressed',String(!!P.camp));cb.disabled=!!P.camp?.pack;cb.setAttribute('aria-busy',String(!!P.camp?.pack));cb.title=P.camp?.pack?'Packing camp: '+Math.ceil(campPackLeft()*60)+' game minutes':'Camp and recovery · Z: make / break camp'}
+  window.mobileWorldHud?.update(fp,mo,Math.round(P.bsta),!!force);
+  window.campaignHud?.update();
+  const cb=$('#campBtn');if(cb){cb.classList.toggle('on',!!P.camp);hudAttr(cb,'aria-pressed',String(!!P.camp));hudSet(cb,'disabled',!!P.camp?.pack);hudAttr(cb,'aria-busy',String(!!P.camp?.pack));hudSet(cb,'title',P.camp?.pack?'Packing camp: '+Math.ceil(campPackLeft()*60)+' game minutes':'Camp and recovery · Z: make / break camp')}
+  if(!force){T.todo.push(...T.parts);T.fresh=true;return}
   questTrackHUD();// (the quests you track, under the band card as it now stands: ui/questtrack.js)
   window.inkHud?.update(S);// (your hero's card and purse in the ink look, on a phone, and the quests' count: ui/inkhud.js)
   underwayHUD();// (what your band is doing, under the minimap: ui/underway.js)

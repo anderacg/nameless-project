@@ -11,9 +11,24 @@
    far longer steps, eight of its seconds in one at Travel fast, so a slow frame's time is now one step of up to map; at Travel
    fast it stays step (never more of the world's time in a step than it takes today: step x TRAVEL_FAST). A frame of 50 ms or
    under steps as before. */
-/* late: the frames counted late when, eased by ease a frame, more than at of them ran past their time; then the missing land only
-   round the view gets task ms before the frame (gfx/worldart.js WorldArt.prepare; the owner's phone, 2026-12-18) */
-const FRAME_TIME={step:.05,catchup:.25,battle:.05,map:.1,reserve:2,task:4,late:{task:1,ease:.1,at:.5}};
+/* steps: the map's steps a frame at most, one (the owner, 2026-12-19: "Can you make movement smooth and not look lagging?"). After a
+   stall the map made the time up at once, three steps in the frame after one of 250 ms and five at Travel fast, and that frame came
+   late in its turn. One step a frame: what a stall leaves over is kept (catchup s of it at most) and made up a step a frame in the
+   frames after, so no time is lost to a stall; frames that stay longer than a step (under 10 a second, under 20 at Travel fast)
+   slow the map instead, as a battle's do. */
+/* the frame's budget (the same request; a phone at 60 asked gave 35).
+   reserve: the browser's own share of a frame, ms (the page's canvases laid over each other, the graphics chip's work: 2 ms was no
+     phone's; with 5 the spare time ends where the steady rate calls a frame light, core/time.js TIME.steady fast). Spare-time work
+     ends reserve before the frame's time is up, and no task starts with less than least ms left.
+   work: the frame's own work, its step and its drawing without the map painter's part, eased by ease a frame; spare(): what a
+     frame's time has over it, the painter's slice for land in view still coarse (gfx/worldart.js allow).
+   late: a frame is late when it came more than gap of its time after the one before (its time: a frame at the rate asked, or the
+     screen's beat when that is longer, a phone saving power: core/time.js beat) or its work ran past its time less reserve. The
+     frames count late while more than at of them were, eased by ease a frame; then spare() none. Spare-time work after the draw
+     goes by the frame's own time alone, late or not (a count slow to forget kept it off while one frame in 20 was late).
+   starve: spare-time work that gets no frame (every frame late, or its work up to the line) still runs: a task that last ran
+     (or was first passed over) after ms ago or more gets task ms, one task a frame. */
+const FRAME_TIME={step:.05,catchup:.25,battle:.05,map:.1,steps:1,reserve:5,task:4,least:1.5,ease:.1,late:{gap:1.4,ease:.1,at:.5},starve:{after:500,task:1}};
 const FrameTime={
   pending:0,
   reset(){this.pending=0},
@@ -21,29 +36,38 @@ const FrameTime={
   most(battle){return battle?FRAME_TIME.battle:FRAME_TIME.catchup},
   // (the longest step now: the map's own while it is the map that runs, at speed its speed; else step)
   step(map,speed=1){return map?Math.max(FRAME_TIME.step,Math.min(FRAME_TIME.map,FRAME_TIME.step*TRAVEL_FAST/Math.max(1,speed))):FRAME_TIME.step},
-  advance(elapsed,run,most=FRAME_TIME.catchup,step=FRAME_TIME.step){
+  // (the steps a frame may take: the map's one; else as many as its time asks)
+  steps(map){return map?FRAME_TIME.steps:Infinity},
+  advance(elapsed,run,most=FRAME_TIME.catchup,step=FRAME_TIME.step,steps=Infinity){
     this.pending=Math.min(most,this.pending+Math.max(0,elapsed));
-    while(this.pending>1e-9){
+    for(let n=0;n<steps&&this.pending>1e-9;n++){
       const dt=Math.min(step,this.pending);this.pending-=dt;
       if(run(dt)===false){this.reset();break}
     }
   }
 };
 // Every speculative task shares the same deadline, including time spent by earlier tasks.
-// (over: how many of the last frames ran past their time, eased (FRAME_TIME.late); late(): most of them)
+// (work, spare(), over, late(), ran: FRAME_TIME's budget; paid: what the map's painter has had of this frame, pay(ms): ms more of it
+//  (its one allowance a frame: gfx/worldart.js allow))
 const FrameBudget={
-  deadline:Infinity,start:0,ms:0,over:0,
-  begin(start,fps){this.start=start;this.ms=1000/fps;this.deadline=start+this.ms-FRAME_TIME.reserve},
-  end(){if(this.deadline<Infinity){const L=FRAME_TIME.late;this.over+=((performance.now()-this.start>this.ms?1:0)-this.over)*L.ease}this.deadline=Infinity},
+  deadline:Infinity,start:0,ms:0,over:0,work:0,paid:0,came:false,ran:new Map(),
+  // (a frame begun: at fps a second; gap ms after the one before, the screen's beat beat s)
+  begin(start,fps,gap=0,beat=0){this.start=start;this.ms=1000/fps;this.deadline=start+this.ms-FRAME_TIME.reserve;this.paid=0;this.came=gap>FRAME_TIME.late.gap*Math.max(this.ms,beat*1000)},
+  // (its step and its drawing done, ms of them)
+  worked(ms){const F=FRAME_TIME,L=F.late,late=this.came||ms>this.ms-F.reserve;this.work+=(Math.max(0,ms-this.paid)-this.work)*F.ease;this.over+=((late?1:0)-this.over)*L.ease},
+  end(){this.deadline=Infinity;this.paid=0},
   late(){return this.over>FRAME_TIME.late.at},
   left(){return Math.max(0,this.deadline-performance.now())},
+  spare(){return this.deadline===Infinity?Infinity:this.late()?0:Math.max(0,this.ms-FRAME_TIME.reserve-this.work)},
+  pay(ms){if(this.deadline<Infinity)this.paid+=ms;return ms},
+  // (name's work for ms, in the frame timings as background work: ui/frameprof.js)
+  task(name,run,ms){if(typeof FRAMEPROF!=='undefined'&&FRAMEPROF.on)FrameProf.time(name+' (background)',()=>run(ms));else run(ms)},
   run(start,fps,tasks){
-    const deadline=Math.min(this.deadline,start+1000/fps-FRAME_TIME.reserve);
+    const F=FRAME_TIME,deadline=Math.min(this.deadline,start+1000/fps-F.reserve);let owed=true;
     for(const [name,run] of tasks){
-      const left=Math.min(FRAME_TIME.task,deadline-performance.now());
-      if(left<=0)break;
-      if(typeof FRAMEPROF!=='undefined'&&FRAMEPROF.on)FrameProf.time(name+' (background)',()=>run(left));
-      else run(left);
+      const now=performance.now(),last=this.ran.get(name);let left=Math.min(F.task,deadline-now);
+      if(left<F.least){if(last===undefined)this.ran.set(name,now);if(!owed||!(now-last>=F.starve.after))continue;owed=false;left=F.starve.task}
+      this.ran.set(name,now);this.task(name,run,left);
     }
   }
 };

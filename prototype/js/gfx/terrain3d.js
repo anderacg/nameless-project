@@ -31,7 +31,7 @@ function drapeRows(g,b){
   g.setDrawRange(j0*stride,(j1-j0)*stride)
 }
 // (the ground row a px of the 2D map shows: the painter's own, else the px's own row)
-const depAt=(x,y)=>typeof WorldGround!=='undefined'?WorldGround.unproject(x,y).y:y;
+const depAt=(x,y)=>typeof WorldGround!=='undefined'?WorldGround.row(x,y):y;
 /* (the water's bed (the owner, 2026-12-15: "the river should have its depth?", then "Go"): how far under its banks the water lies
    at map px (x, y), game px: none on land; where its chunk is painted wet (rec.wet: a river, a lake, the sea, a moat; ice too) none
    for the first WORLD3D.bed.ramp[0] px from the drawn bank (rec.shd: its foam stays on the bank's edge), then down to bed.deep by
@@ -70,7 +70,8 @@ class Ground3D{
       let p=this.planes.get(k);
       if(p&&p.rec!==rec){this.drop(k);p=null}
       if(!p&&left<=0)continue;
-      if(left>0&&(!p||p.nrec!==north)){
+      // (made again for a north neighbour painted anew, not for one the painter let go: its rows on this land are as they were)
+      if(left>0&&(!p||north&&p.nrec!==north)){
         left--;
         if(p)this.drop(k);
         p=this.build(rec,north,X,Y,w,h);
@@ -78,15 +79,12 @@ class Ground3D{
       }
       want.add(k);
       // A neighbour may have finished painting since this mesh sampled its boundary.
+      // (one mesh job a live frame, this among them (terrainBuilds): a chunk finished made its own mesh, the one south of it and
+      //  the edges of three more in one frame. Nor for a neighbour only let go: the edge keeps what it sampled)
       const south=cy<A.rows-1,east=cx<cols-1;
       const ed=[south&&A.chunks.get(k+cols)||null,east&&A.chunks.get(k+1)||null,south&&east&&A.chunks.get(k+cols+1)||null];
-      if(!p.ed||ed.some((e,i)=>e!==p.ed[i])){
-        if(p.ed){
-          const g=relief(X,Y,w,h,WORLD3D.step,liftAt,bed3);
-          p.mesh.geometry.dispose();p.mesh.geometry=g;hillCasts(p.mesh)
-        }
-        p.ed=ed
-      }
+      if(!p.ed)p.ed=ed;
+      else if(left>0&&ed.some((e,i)=>e&&e!==p.ed[i])){left--;this.edge(p,X,Y,w,h);p.ed=ed.map((e,i)=>e||p.ed[i])}
       if(p.solids.length&&p.tick!==tick){this.scenery(p,tick===-1);p.tick=tick}
       if(!p.seen)this.treeView=null;
       p.seen=true
@@ -97,6 +95,8 @@ class Ground3D{
       if(this.planes.size>40)this.drop(k)
     }
   }
+  // (a mesh's land made again as it stands now: its picture and its textures kept)
+  edge(p,X,Y,w,h){const g=relief(X,Y,w,h,WORLD3D.step,liftAt,bed3);p.mesh.geometry.dispose();p.mesh.geometry=g;hillCasts(p.mesh)}
   build(rec,nrec,X,Y,w,h){
     const T=THREE,V=this.V,L=Ground3D.laid(rec,nrec,X,Y,w,h),R={X,Y,w,h,N:L.N};
     const tex=V.tex(L.pic),sh=Ground3D.heights(L.shown,w,h+L.N,V.r?.capabilities?.isWebGL2),fill=Ground3D.fill(L.fill,L.fw,L.fh);
@@ -318,31 +318,48 @@ class Waterline3D{
 class Flat3D{
   // (its picture laid on each chunk's land as it stands, by the land's own material: V.flatMap over V.flatR, View3D relief)
   // (paint: the ground's life counted as it is drawn (PaintCount); pb: where it painted the last time (the sheet's px), none: nothing)
-  constructor(V){this.V=V;this.kept=mkcv(64,64);this.cv=mkcv(64,64);this.tex=V.flatMap.value=V.tex(this.cv);this.at=null;this.c=null;this.t=0;this.lt=0;this.water=new Waterline3D();this.grass=new Grass3D(V);this.stand=new Stand3D(V);this.paint=new PaintCount();this.pb=null}
+  // (kb: the box its kept part is made for, kd: that part's px as made; lb: the box the sheet is laid for; todo: what of the kept
+  //  part is still to be laid (make))
+  constructor(V){this.V=V;this.kept=mkcv(64,64);this.cv=mkcv(64,64);this.tex=V.flatMap.value=V.tex(this.cv);this.at=null;this.c=null;this.t=0;this.lt=0;this.water=new Waterline3D();this.grass=new Grass3D(V);this.stand=new Stand3D(V);this.paint=new PaintCount();this.pb=null;this.kb=null;this.kd=null;this.lb=null;this.todo=null}
   // (B: the box the camera sees (View3D seen); the kept part made again too when the view leaves the box it was made for)
   /* (between its makings sent to the graphics chip only when the ground's life painted on it, now or the last time it was sent: the
      owner's phone, 2026-12-18, standing in a meadow, where the grass stands as cards and nothing is painted on the sheet: 448 by
      540 px of it were copied and sent ten times a second all the same) */
-  /* (its box the view's (View3D seen: padded, snapped), kept while the view stays in it, and sent whole only when made for a new box,
-     or when the estates drawn on it changed (their calls' sum, PaintCount); made again in the same box (the move's or the time's),
-     sent only round your sight and where it was at the last making: the tracks are drawn only where you see them. The owner's
-     phone, 2026-12-18, "Go with all three": 3D pictures sent 3 to 4 ms a frame walking, the whole sheet sent three times a second
-     for its time alone) */
-  sync(F,B){const cam=F.cam,FL=WORLD3D.flat,now=performance.now(),r=typeof sceneRes==='function'?sceneRes():1,K=this.kept,was=ctx,vw=VW,vh=VH,k=this.kb,Z=this.paint;
-    const out=!k||B.x<k.x||B.y<k.y||B.x+B.w>k.x+k.w||B.y+B.h>k.y+k.h,made=out||Math.hypot(cam.x-this.at.x,cam.y-this.at.y)>=FL.move||now-this.t>=FL.ms;
-    if(!made&&now-this.lt<World3D.pace.get('life'))return;this.lt=now;
-    if(out)this.kb=B;
-    const kb=this.kb,w=kb.w,h=kb.h,S=yourSight(F.V),was0=this.seen;let whole=out;
-    if(made){this.at={x:cam.x,y:cam.y};this.t=now;this.c={x:kb.x,y:kb.y};this.seen={x0:S.x0,y0:S.y0,x1:S.x1,y1:S.y1,rm:S.rm};
-      if(K.width!==w||K.height!==h){K.width=w;K.height=h}const g=K.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.imageSmoothingEnabled=false;
-      ctx=g;VW=w;VH=h;this.stand.begin();LOT_STAND.to=this.stand;try{drawLand(this.c,'tint');if(MapCam.shows('tracks'))drawTracks(this.c);ctx=Z.on(g,true);drawEstates(this.c,F.V)}catch(e){}finally{ctx=was;VW=vw;VH=vh;LOT_STAND.to=null}this.stand.end()
-      if(Z.h!==this.esig){this.esig=Z.h;whole=true}if(out)this.V.flatR.value.set(this.c.x,this.c.y,w,h)}
-    const c=this.c,W=w*r,H=h*r;if(this.cv.width!==W||this.cv.height!==H){this.cv.width=W;this.cv.height=H;this.tex.dispose();whole=true}
+  /* (its box the view's (View3D seen: padded, snapped, one size), kept while the view stays in it, and sent whole only when made for a
+     new box, or when the yards on it changed. The owner's phone, 2026-12-18, "Go with all three": 3D pictures sent 3 to 4 ms a
+     frame walking, the whole sheet sent three times a second for its time alone) */
+  /* (the owner, 2026-12-19: "Can you make movement smooth and not look lagging?": walking, half the long frames were this sheet's.
+     Its kept part was made again every flat.ms, the part round your sight drawn over it and all of that sent, in one frame, 3 times
+     a second: 15 ms of a frame at a phone's speed. Now a frame makes the kept part or draws the sheet, never both: the making's
+     frame draws nothing on the sheet (make), the next lays what changed (lay), and only that is sent; nothing changed, nothing is
+     laid for it. A new box is laid the frame after too, while the sheet as it lies still holds all the camera sees (holds: B less
+     its pad); a view that jumped or grew past it, at once) */
+  sync(F,B){const cam=F.cam,FL=WORLD3D.flat,now=performance.now(),k=this.kb,p=WORLD3D.seen.pad,out=!k||!Flat3D.holds(k,B,0);
+    if(this.todo?out&&!Flat3D.holds(k,B,p):out||Math.hypot(cam.x-this.at.x,cam.y-this.at.y)>=FL.move||now-this.t>=FL.ms){
+      this.todo=this.make(F,out?B:k,now);if(this.lb&&Flat3D.holds(this.lb,B,p))return}
+    else if(!this.todo&&now-this.lt<World3D.pace.get('life'))return;
+    this.lay(F,now)}
+  // (box k holds box B less p px a side)
+  static holds(k,B,p){return B.x+p>=k.x&&B.y+p>=k.y&&B.x+B.w-p<=k.x+k.w&&B.y+B.h-p<=k.y+k.h}
+  /* (the kept part made for the box k: the realms' tint, the tracks, the estates' fields and yards, and what stands in them stood up
+     (Stand3D). What of it changed since its last making: 'all' (another box), null (nothing), else its box [x0, y0, x1, y1], the
+     kept part's px (a game px each): read back and held against the last making's, px by px (its canvas lives in memory: mkcv) */
+  make(F,k,now){const K=this.kept,w=k.w,h=k.h,c={x:k.x,y:k.y},o=this.kb,was=ctx,vw=VW,vh=VH;this.kb=k;this.at={x:F.cam.x,y:F.cam.y};this.t=now;
+    if(K.width!==w||K.height!==h){K.width=w;K.height=h}const g=K.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.imageSmoothingEnabled=false;
+    ctx=g;VW=w;VH=h;this.stand.begin();LOT_STAND.to=this.stand;try{drawLand(c,'tint');if(MapCam.shows('tracks'))drawTracks(c);drawEstates(c,F.V)}catch(e){}finally{ctx=was;VW=vw;VH=vh;LOT_STAND.to=null}this.stand.end();
+    const d=new Uint32Array(g.getImageData(0,0,w,h).data.buffer),a=o&&o.x===k.x&&o.y===k.y&&o.w===w&&o.h===h?this.kd:null;this.kd=d;return a?Flat3D.changed(a,d,w):'all'}
+  // (the box of the px that differ between two pictures w px wide, a word a px: [x0, y0, x1, y1], x1 and y1 past it; null: none)
+  static changed(a,b,w){let x0=w,y0=-1,x1=-1,y1=-1;for(let y=0,i=0;i<b.length;y++)for(let x=0;x<w;x++,i++)if(a[i]!==b[i]){if(y0<0)y0=y;y1=y;if(x<x0)x0=x;if(x>x1)x1=x}return y0<0?null:[x0,y0,x1+1,y1+1]}
+  /* (the sheet drawn from the kept part, with the sites' yards and the ground's life over it, and sent: whole when it is laid for a
+     new box or another size, or the yards changed; else only where the kept part changed (todo) and where the ground's life painted,
+     now and the last time) */
+  lay(F,now){const m=this.todo,r=typeof sceneRes==='function'?sceneRes():1,K=this.kept,kb=this.kb,w=kb.w,h=kb.h,W=w*r,H=h*r,was=ctx,vw=VW,vh=VH,Z=this.paint,S=yourSight(F.V);let whole=m==='all';this.todo=null;this.lt=now;
+    if(this.lb!==kb){this.lb=kb;this.c={x:kb.x,y:kb.y};this.V.flatR.value.set(kb.x,kb.y,w,h)}
+    const c=this.c;if(this.cv.width!==W||this.cv.height!==H){this.cv.width=W;this.cv.height=H;this.tex.dispose();whole=true}
     // (the sites' yards, queued as their entries drew: World3D yard; a change in them uploaded whole)
     const Y=World3D.yards||[],ys=Y.map(q=>Math.round(q.x)+','+Math.round(q.y)).join(';');if(ys!==this.ysig){this.ysig=ys;whole=true}
     // (drawn whole onto the sheet, or only the part to be sent, onto a sheet of its own (part): the same px, X, Y its corner on the sheet)
-    const R=whole?null:this.part(S,c,r,W,H,made&&was0);if(R&&R.most)whole=true;
-    const g=whole?this.cv.getContext('2d'):R.g,X=whole?0:R.x0,Y0=whole?0:R.y0,cw=whole?W:R.w,ch=whole?H:R.h;
+    const R=this.part(S,c,r,W,H,whole?null:m,whole),g=R.g,X=R.x0,Y0=R.y0,cw=R.w,ch=R.h;
     g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cw,ch);g.imageSmoothingEnabled=false;g.drawImage(K,X/r,Y0/r,cw/r,ch/r,0,0,cw,ch);g.setTransform(r,0,0,r,-X,-Y0);
     for(const q of Y)g.drawImage(q.cv,q.x-c.x,q.y-c.y,q.w,q.h);
     ctx=Z.on(g);VW=w;VH=h;const life=MapCam.shows('life');TGRASS.stand=this.grass;
@@ -353,29 +370,31 @@ class Flat3D{
       if(life){g.save();g.beginPath();for(const e of S.eyes){g.moveTo(e.x-c.x+e.r,e.y-c.y);g.arc(e.x-c.x,e.y-c.y,e.r,0,2*Math.PI)}g.clip();drawSafe(ambientFlat,c);g.restore()}}
     finally{ctx=was;VW=vw;VH=vh;TGRASS.stand=null}
     this.grass.end(r>1);const lit=Z.n>0,P=Z.box,was1=this.pb;this.pb=lit?[P[0]+X,P[1]+Y0,P[2]+X,P[3]+Y0]:null;
-    if(whole)this.tex.needsUpdate=true;else if((lit||was1||made)&&R.w>0)this.send(R,H,made?null:[this.pb,was1])}
-  /* (the part R sent, flipped (its rows from the foot), H the sheet's height; only where the ground's life painted now and the last
-     time (boxes, the sheet's px), on a sheet of its own, when that is under live.cut of it; all of it (none: made again, the tracks
-     changed through it). The owner's phone, 2026-12-18: the ground's life sent as all your sight seven times a second, its grass
-     standing as cards and only the shore's foam and a few tufts painted) */
+    if(whole)this.tex.needsUpdate=true;else if(R.w>0)this.send(R,H,[this.pb,was1,m&&m.map(v=>v*r)])}
+  /* (of the part R drawn, sent only the boxes' own box (the sheet's px; none of them: nothing sent), flipped (its rows from the
+     foot), H the sheet's height: on a sheet of its own when that is under live.cut of R, else R whole. The owner's phone,
+     2026-12-18: the ground's life sent as all your sight seven times a second, its grass standing as cards and only the shore's
+     foam and a few tufts painted) */
   send(R,H,boxes){const r=this.V.r,L=WORLD3D.flat.live;let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
-    if(boxes)for(const b of boxes)if(b){x0=Math.min(x0,b[0]);y0=Math.min(y0,b[1]);x1=Math.max(x1,b[2]);y1=Math.max(y1,b[3])}
+    for(const b of boxes)if(b){x0=Math.min(x0,b[0]);y0=Math.min(y0,b[1]);x1=Math.max(x1,b[2]);y1=Math.max(y1,b[3])}
     x0=Math.max(R.x0,Math.floor(x0));y0=Math.max(R.y0,Math.floor(y0));x1=Math.min(R.x0+R.w,Math.ceil(x1));y1=Math.min(R.y0+R.h,Math.ceil(y1));
-    if(boxes&&(x1<=x0||y1<=y0))return;
-    if(!boxes||(x1-x0)*(y1-y0)>=L.cut*R.w*R.h){r.copyTextureToTexture(R.v.set(R.x0,H-R.y0-R.h),R.tex,this.tex);return}
+    if(x1<=x0||y1<=y0)return;
+    if((x1-x0)*(y1-y0)>=L.cut*R.w*R.h){if(R.all)this.tex.needsUpdate=true;else r.copyTextureToTexture(R.v.set(R.x0,H-R.y0-R.h),R.tex,this.tex);return}
     const w=x1-x0,h=y1-y0,b=this.cut||(this.cut={cv:mkcv(w,h),v:new THREE.Vector2()});if(!b.tex)b.tex=new THREE.Texture(b.cv);
     if(b.cv.width!==w||b.cv.height!==h){b.cv.width=w;b.cv.height=h}const g=b.cv.getContext('2d');g.clearRect(0,0,w,h);g.drawImage(R.cv,x0-R.x0,y0-R.y0,w,h,0,0,w,h);
     r.copyTextureToTexture(b.v.set(x0,H-y1),b.tex,this.tex)}
   /* (between its makings only the part of the sheet round your sight is drawn and sent (WORLD3D.flat live): the ground's life moves
      only there (fog.js VIEW_SEEN: land out of your sight drawn still, the flyers' shadows not at all), so the rest is as last sent.
      Its box on the sheet, x0, y0, w, h (px, whole game px: as the sheet's own px fall), its sheet g to draw it on (then sent, flipped:
-     its rows from the foot); most: it is most of the sheet (drawn and sent whole); w 0: none of it on the sheet (drawn on a px, the
-     grass standing all the same, and not sent). Q: your sight as it was too (the last making's: the tracks it drew there gone from it
-     now). The owner's phone, 2026-12-18: the whole sheet drawn each time and its part copied out of it) */
-  part(S,c,r,W,H,Q){const L=WORLD3D.flat.live,p=L.pad,q=Q||S,gw=W/r,gh=H/r,x0=Math.max(0,Math.floor(Math.min(S.x0-S.rm,q.x0-q.rm)-p-c.x)),y0=Math.max(0,Math.floor(Math.min(S.y0-S.rm,q.y0-q.rm)-p-c.y)),
-      x1=Math.min(gw,Math.ceil(Math.max(S.x1+S.rm,q.x1+q.rm)+p-c.x)),y1=Math.min(gh,Math.ceil(Math.max(S.y1+S.rm,q.y1+q.rm)+p-c.y)),on=x1>x0&&y1>y0,w=on?(x1-x0)*r:0,h=on?(y1-y0)*r:0;
-    const b=this.bit||(this.bit={cv:mkcv(1,1),v:new THREE.Vector2()});b.most=w*h>L.most*W*H;if(b.most)return b;
-    if(!b.tex)b.tex=new THREE.Texture(b.cv);const cw=Math.max(1,w),ch=Math.max(1,h);if(b.cv.width!==cw||b.cv.height!==ch){b.cv.width=cw;b.cv.height=ch}
+     its rows from the foot); w 0: none of it on the sheet (drawn on a px, the grass standing all the same, and not sent). X: a
+     box of the sheet's game px it holds too (where the kept part changed: lay). all: it is the sheet itself, drawn whole: asked
+     for, or the part is over live.most of it. The owner's phone, 2026-12-18: the whole sheet drawn each time and its part copied
+     out of it; 2026-12-19: over live.most of it the sheet was sent whole each time, painted on or not, 42 of the 56 whole sheets
+     sent in 30 s of walking) */
+  part(S,c,r,W,H,X,all=false){const L=WORLD3D.flat.live,p=L.pad,gw=W/r,gh=H/r,x0=Math.max(0,Math.floor(Math.min(S.x0-S.rm-p-c.x,X?X[0]:Infinity))),y0=Math.max(0,Math.floor(Math.min(S.y0-S.rm-p-c.y,X?X[1]:Infinity))),
+      x1=Math.min(gw,Math.ceil(Math.max(S.x1+S.rm+p-c.x,X?X[2]:-Infinity))),y1=Math.min(gh,Math.ceil(Math.max(S.y1+S.rm+p-c.y,X?X[3]:-Infinity))),on=x1>x0&&y1>y0,w=on?(x1-x0)*r:0,h=on?(y1-y0)*r:0;
+    if(all||w*h>L.most*W*H)return{all:true,cv:this.cv,g:this.cv.getContext('2d'),x0:0,y0:0,w:W,h:H};
+    const b=this.bit||(this.bit={cv:mkcv(1,1),v:new THREE.Vector2()});if(!b.tex)b.tex=new THREE.Texture(b.cv);const cw=Math.max(1,w),ch=Math.max(1,h);if(b.cv.width!==cw||b.cv.height!==ch){b.cv.width=cw;b.cv.height=ch}
     b.g=b.cv.getContext('2d');b.x0=on?x0*r:-r;b.y0=on?y0*r:-r;b.w=w;b.h=h;return b}
 }
 
@@ -453,7 +472,7 @@ class Known3D{
     // (no key while a cell clears: wfogStep's act)
     const d=this.d,S=yourSight(F.V),none=!O||CHEAT.noFog||!VIEW_SEEN.on,key=none?'none':O.act?null:[c0,r0,C,R,S.ver,O.v,F.V,seenTick].join();if(key&&key===this.key)return;this.key=key;U.knownR.value.set(c0*cs,r0*cs,C*cs,R*cs);
     if(none)d.fill(0);
-    else{const v=O.v,off=v-F.V,tn=v*.1,far=tn+Math.abs(off)+1,gy=typeof liftGround==='function'?(x,y)=>liftGround(x,y).y:(x,y)=>y;
+    else{const v=O.v,off=v-F.V,tn=v*.1,far=tn+Math.abs(off)+1,gy=typeof WorldGround!=='undefined'?(x,y)=>WorldGround.row(x,y):(x,y)=>y;
       for(let j=0;j<R;j++){const y=(r0+j+.5)*cs;for(let i=0;i<C;i++){const x=(c0+i+.5)*cs,Y=gy(x,y);d[(j*C+i)*4]=Math.round(255*wfogDark(S.edge(x,Y,far)-off,wfogAt(O,x,Y),tn))}}}
     this.tex.needsUpdate=true}
 }

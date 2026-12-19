@@ -10,11 +10,11 @@ Kit.suite(({ok,info})=>{const t=T,A=t.WorldArt,F=t.FrameBudget;window.requestAni
   //  it is painted at the game's px first (WorldArt.quickJob: the owner, 2026-12-02), then finer)
   const fine=t.paintRes(),jobOf=()=>A.jobs.get(key)||A.quick.get(key);A.jobs.delete(key);A.quick.delete(key);A.chunks.delete(key);A.keepLive();F.begin(performance.now()-100,30);const d0=performance.now();A.draw(t.ctx,cam);const dms=performance.now()-d0;
   ok(!A.chunks.has(key)&&(jobOf()?.spent||0)<=t.ART_PACE.must+40,'an exhausted frame shows a placeholder and paints at most ART_PACE.must ('+t.ART_PACE.must+') ms of its land, never all of it ('+(jobOf()?.spent||0).toFixed(1)+' ms; the frame '+dms.toFixed(0)+' ms)');
-  const s0=jobOf()?.spent||0,start=performance.now();F.begin(start,30);t.paintPriority(start);const job=jobOf();
+  const s0=jobOf()?.spent||0,start=performance.now();F.begin(start,30);t.paintPriority();const job=jobOf();
   ok(job&&job.spent>s0&&!A.chunks.has(key),'priority painting advances missing terrain before the expensive frame');
   const spent=job?.spent||0;F.begin(performance.now()-100,30);let idle=0;F.run(performance.now()-100,30,[['late paint',ms=>{idle++;A.idle(ms)}]]);
   ok(!idle&&job.spent===spent,'an exhausted frame still starts no speculative background work');
-  const done=()=>A.chunks.has(key)&&(A.chunks.get(key).fine||1)>=fine;let frames=1,max=0;while(!A.chunks.has(key)&&frames<3000){A.draw(t.ctx,cam);const now=performance.now();F.begin(now,30);t.paintPriority(now);max=Math.max(max,performance.now()-now);F.begin(performance.now()-100,30);F.run(performance.now()-100,30,[['late paint',ms=>A.idle(ms)]]);frames++;if(!(frames%400))Kit.progress('recovering visible terrain',{frames})}
+  const done=()=>A.chunks.has(key)&&(A.chunks.get(key).fine||1)>=fine;let frames=1,max=0;while(!A.chunks.has(key)&&frames<3000){A.draw(t.ctx,cam);const now=performance.now();F.begin(now,30);t.paintPriority();max=Math.max(max,performance.now()-now);F.begin(performance.now()-100,30);F.run(performance.now()-100,30,[['late paint',ms=>A.idle(ms)]]);frames++;if(!(frames%400))Kit.progress('recovering visible terrain',{frames})}
   ok(A.chunks.has(key)&&frames>1,'missing land finishes across busy frames even when no after-render budget is available');
   //  (made finer after, as the frames' time allows: here in long slices)
   let more=0;while(!done()&&more<600){A.draw(t.ctx,cam);A.step(100);more++}
@@ -35,6 +35,14 @@ Kit.suite(({ok,info})=>{const t=T,A=t.WorldArt,F=t.FrameBudget;window.requestAni
       !sync&&!blits&&t.VW===w&&t.VH===h,'a 3D jump streams the centre first within the visible budget, with no synchronous paint or canvas draw');
     a.chunks.set(0,{fine:2});a.stream3D(box,focus);
     ok(when!==undefined&&a.miss.get(centre)===when&&!a.miss.has(0)&&!sync&&!blits,'3D streaming retains the worker timeout and skips drawing cached terrain');
+    // (the 3D view's rules read where the camera looks, not its padded box (the owner, 2026-12-19: "Can you make movement smooth and
+    //  not look lagging?"): the land on the screen painted, a chunk of the box round it still missing took ART_PACE.must ms of every
+    //  frame's drawing; it gets what its deadline asks, the frame's time or not (the owner, 2026-12-02), and is painted once, fine,
+    //  with no quick first paint)
+    {const AP=t.ART_PACE,side=2,pr=window.paintRes;a.chunks.set(centre,{fine:9});a.spared=0;budget=-1;a.stream3D(box,focus);
+     ok(!a.hole&&budget===Math.min(AP.ahead,a.need)&&budget<AP.must&&a.need>0&&a.miss.size===7,'land missing only round the 3D screen, a frame with no time left: no forced slice, what its deadline asks ('+budget.toFixed(1)+' ms, '+AP.must+' forced before)');
+     try{window.paintRes=()=>2;ok(a.quickOk(centre)&&!a.quickOk(side),'and no quick first paint for it: that is for land on the screen')}finally{window.paintRes=pr}
+     a.chunks.delete(centre)}
     a.stream3D(focus,focus);
     ok(a.miss.size===1&&a.view.size===1&&a.view.has(centre),'the new view retires old misses');
     a.stream3D({...box,x:-4*C},focus);

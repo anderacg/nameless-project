@@ -97,6 +97,10 @@ const WORLD3D={
   // beside a cliff hill.sheer of one (within a step of the grid: a face), in rock (hill.rock: its picture's px, [across, a level])
   fieldTex:4096,fieldFlat:1600,fieldWide:.6,caveStep:4,cave:{high:24,tile:64,thin:24},hill:{up:8,step:4,foot:.5,sheer:.06,rock:[64,8]},
   // its pace (Pace3D; no phone to measure on, 2026-12-14): the time between frames smoothed; over budget (ms) for hold (ms), a step
+  // (budget: the ms a frame at at frames a second asked, as much shorter as the rate asked is over that (Pace3D budget: 21 ms at
+  //  60; Adaptive's (RENDER.hold) at, the 30 it accepts, so a step down's own Time.retry does not halve it). The owner, 2026-12-19: "Can you make movement smooth and not look
+  //  lagging?": it was 42 ms whatever was asked, so a phone asked for 60 and giving 35 was never over it, climbed back to the whole
+  //  picture after 30 calm seconds, and never settled)
   // down the ladder (its last step remembered for the frame timings: last, when, where and the ms a frame then): the ground's life drawn less often (life, ms) and the shadows' edges
   // read at one px of their map (smooth: shade.smooth), the scene drawn at fewer
   // px (scale of the canvas's), fewer lamps lit (lamps: light.lamps) and a coarser map of what stops their light (stop: light.stop),
@@ -114,7 +118,7 @@ const WORLD3D={
   // 2026-12-16: "Can we pixelated the 3d? By reducing resolution?", "add that graphic options so I can test"). 0: the art's own,
   // fine px a game px at any zoom, a px of the picture a px of the sheets (World3D scale; scaled up as squares: style.css canvas)
   res:{full:1,half:.5,pixel:0},
-  pace:{budget:42,hold:2500,grace:6000,away:1500,rise:{on:true,calm:30000,room:.9,prove:20000,worse:1.3,grow:3,most:600000},base:{life:50,scale:1,smooth:true,lamps:24,shade:1024,stop:512,men:512},steps:[{life:120,smooth:false},{scale:.75,lamps:12,shade:512,stop:256,men:256},{scale:.5,lamps:6,stop:0,men:0}]},
+  pace:{budget:42,at:30,hold:2500,grace:6000,away:1500,rise:{on:true,calm:30000,room:.9,prove:20000,worse:1.3,grow:3,most:600000},base:{life:50,scale:1,smooth:true,lamps:24,shade:1024,stop:512,men:512},steps:[{life:120,smooth:false},{scale:.75,lamps:12,shade:512,stop:256,men:256},{scale:.5,lamps:6,stop:0,men:0}]},
   // the shadows (the owner, 2026-12-16: "implement shadow with optimizations"). on: false, none; and none with the setting off
   // (Settings → Graphics "Shadows", PREFS shadows3d; the owner, 2026-12-17: "add ability to disable shadow in settings"; World3D
   // shadows). The sun's and the moon's (View3D
@@ -270,7 +274,9 @@ const SUN_TAP='shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord
 const farTex=()=>farTex.t||(farTex.t=Object.assign(new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1),{needsUpdate:true}));
 // (a scene's lamps, the hour's light on what is not lit by the scene's own (light: a THREE.Color) and out of the sun (shade), and
 //  the sun's map and its matrix for what reads them itself; none lit, nothing shaded)
-const lampU=(light,shade=light)=>{const T=THREE,n=WORLD3D.light.lamps.n;return{shade:{value:shade},sunMap:{value:farTex()},sunM:{value:new T.Matrix4()},sunW:{value:new T.Vector4(0,-1,1,0)},sunN:{value:0},lampP:{value:Array.from({length:n},()=>new T.Vector4(0,0,0,1))},lampC:{value:Array.from({length:n},()=>new T.Vector3())},lampD:{value:Array.from({length:n},()=>new T.Vector3())},lampN:{value:0},lampMap:{value:farTex()},menMap:{value:farTex()},menM:{value:new T.Matrix4()},menOn:{value:0},amb:{value:light}}};
+// (lampP, lampC, lampD: a lamp's four, three and three numbers in a row (x, y, z and its reach; its colour; its way), each list
+//  one flat array, sent as it is: as a list of vectors three laid all 72 out again for every material it drew, by day too)
+const lampU=(light,shade=light)=>{const T=THREE,n=WORLD3D.light.lamps.n,P=new Float32Array(n*4);for(let i=3;i<P.length;i+=4)P[i]=1;return{shade:{value:shade},sunMap:{value:farTex()},sunM:{value:new T.Matrix4()},sunW:{value:new T.Vector4(0,-1,1,0)},sunN:{value:0},lampP:{value:P},lampC:{value:new Float32Array(n*3)},lampD:{value:new Float32Array(n*3)},lampN:{value:0},lampMap:{value:farTex()},menMap:{value:farTex()},menM:{value:new T.Matrix4()},menOn:{value:0},amb:{value:light}}};
 // (a light's own colour, 'r,g,b' of 255 as a walked town's lights have it, as a lamp's: linear, kept by its text)
 const LAMP_COLS=new Map(),lampCol=c=>{let v=LAMP_COLS.get(c);if(!v){const k=new THREE.Color().setRGB(...c.split(',').map(n=>n/255),THREE.SRGBColorSpace);LAMP_COLS.set(c,v=[k.r,k.g,k.b])}return v};
 /* (the hour's light: t the share of the day gone (Clock.frac), a the darkness (Clock.darkness). way: from the point lit to the sun,
@@ -506,7 +512,8 @@ class View3D{
     for(const q of list){const D=q.d,o=out.find(o=>(o.x-q.x)**2+(o.y-q.y)**2+(o.z-q.z)**2<m2&&!o.d===!D&&(!D||o.d[0]*D[0]+o.d[1]*D[1]+o.d[2]*D[2]>.7));if(!o){out.push({x:q.x,y:q.y,z:q.z,r:q.r,s:q.s,c:q.c||L.col,d:D||null});continue}
       const w=q.s/(o.s+q.s);o.x+=(q.x-o.x)*w;o.y+=(q.y-o.y)*w;o.z+=(q.z-o.z)*w;o.r=Math.max(o.r,q.r);o.s=Math.min(L.most,o.s+q.s)}
     const most=Math.min(L.n,World3D.pace.get('lamps'));if(out.length>most){const far=o=>1+((o.x-mx)**2+(o.z-mz)**2)/(o.r*o.r*16);out.sort((a,b)=>b.s*b.r/far(b)-a.s*a.r/far(a));out.length=most}
-    out.forEach((o,i)=>{U.lampP.value[i].set(o.x,o.y,o.z,Math.max(1,o.r));U.lampC.value[i].set(o.c[0],o.c[1],o.c[2]).multiplyScalar(o.s*L.gain);const d=o.d;if(d)U.lampD.value[i].set(d[0],d[1],d[2]);else U.lampD.value[i].set(0,0,0)});U.lampN.value=out.length;return out.length}
+    const P=U.lampP.value,C=U.lampC.value,D=U.lampD.value;
+    out.forEach((o,i)=>{const p=4*i,q=3*i,g=o.s*L.gain,d=o.d;P[p]=o.x;P[p+1]=o.y;P[p+2]=o.z;P[p+3]=Math.max(1,o.r);C[q]=o.c[0]*g;C[q+1]=o.c[1]*g;C[q+2]=o.c[2]*g;D[q]=d?d[0]:0;D[q+1]=d?d[1]:0;D[q+2]=d?d[2]:0});U.lampN.value=out.length;return out.length}
   /* (the people's own shadows from the sun or the moon (WORLD3D.shade.men.map; the owner, 2026-12-16: "Fix all not done"): a
      sheet's cards (its mesh: all it stands, each on its anchor, so a sentry on a wall is at the wall's top, and tall of its height:
      as much shorter as its shadow is to lie, manLong) drawn into a map of their own down the sun's way, each turned square to it,
@@ -548,7 +555,7 @@ class View3D{
         const H=holes&&holes();if(H&&H.length){View3D.holesIn(K,H);C.layers.set(0);r.render(K.hscene,C)}}
       finally{scene.background=bg;scene.overrideMaterial=null;sm.autoUpdate=au;r.autoClear=ac;r.setRenderTarget(null);r.info.render.frame++}
       K.pass.uniforms.roofR.value.set(cx-R,cz-R,2*R,2*R);K.pass.uniforms.roofN.value=n;K.kept={scene,x:o.fx,z:o.fz,R,n,t:now};K.sig=NaN;did=1}
-    let sig=N;for(let i=0;i<N;i++){const p=P[i];sig+=(i+1)*(p.x*1.31+p.y*2.17+p.z*3.11+p.w*5.3)}
+    let sig=N;for(let i=0;i<N;i++){const p=4*i;sig+=(i+1)*(P[p]*1.31+P[p+1]*2.17+P[p+2]*3.11+P[p+3]*5.3)}
     if(sig!==K.sig){K.sig=sig;K.pass.uniforms.lampP.value=P;K.pass.uniforms.lampN.value=N;try{r.setRenderTarget(K.pol);r.render(K.scene,K.pcam)}finally{r.setRenderTarget(null);r.info.render.frame++}did|=2}
     U.lampMap.value=K.pol.texture;return did||4}
   static stopKit(){const T=THREE,S=WORLD3D.light.stop,L=WORLD3D.light.lamps.n,f=v=>v.toFixed(3),cam=new T.OrthographicCamera(-1,1,1,-1,.1,S.high*2);cam.up.set(0,0,-1);cam.layers.set(S.layer);
@@ -587,12 +594,15 @@ class View3D{
   // (the map's point under a point of the screen (canvas game px): the camera's ray onto the ground)
   // (what the camera sees (WORLD3D.seen): the screen's corners on the ground laid flat and laid hi game px up (a thing that tall, or
   //  ground lifted that high, south of the view shows in it), each as its foot's row and as drawn (up by hi); their box in game px,
-  //  grown by pad and snapped to snap px so it seldom changes size. null: no ground under the screen)
+  //  grown by pad, its corner snapped to snap px and its size the next whole snap over what that needs: one size wherever the view
+  //  stands, so no sheet laid over it is made again another size as you walk (the owner, 2026-12-19: "Can you make movement
+  //  smooth and not look lagging?": snapped at both ends it was one of two sizes a side, a snap apart, by where the view stood:
+  //  the flat sheet's picture made anew 10 times and the veil's two 26 times in 30 s of walking). null: no ground under the screen)
   //  (rows false: the ground itself under them, not as drawn: the land to have made, world3d.js frame)
   seen(hi,rows=true){const T=THREE,S=WORLD3D.seen,r=this.ray||(this.ray=new T.Raycaster()),q=new T.Vector3(),pl=new T.Plane(new T.Vector3(0,1,0),0),c=new T.Vector2();let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
     for(const h of [0,hi]){pl.constant=-h;for(const u of [-1,1])for(const v of [-1,1]){c.set(u,v);r.setFromCamera(c,this.cam);if(!r.ray.intersectPlane(pl,q))continue;
       x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.z-(rows?h:0));y1=Math.max(y1,q.z)}}
-    if(!(x1>x0&&y1>y0))return null;const s=S.snap,f=v=>Math.floor(v/s)*s;x0=f(x0-S.pad);y0=f(y0-S.pad);x1=f(x1+S.pad)+s;y1=f(y1+S.pad)+s;return{x:x0,y:y0,w:x1-x0,h:y1-y0}}
+    if(!(x1>x0&&y1>y0))return null;const s=S.snap,f=v=>Math.floor(v/s)*s,n=v=>(Math.ceil((v+2*S.pad)/s-1e-6)+1)*s;return{x:f(x0-S.pad),y:f(y0-S.pad),w:n(x1-x0),h:n(y1-y0)}}
   // (the point of the 2D map under a point of the screen (canvas game px): the camera's ray onto the land (its chunks), else onto level
   //  ground. Travel uses the ground row before its height is drawn.)
   at(p){const T=THREE,r=new T.Raycaster();r.setFromCamera(new T.Vector2(2*p.x/VW-1,1-2*p.y/VH),this.cam);
@@ -609,14 +619,16 @@ class View3D{
    while, a step down WORLD3D.pace's ladder (lv); kept even for a while, a step back up (rise). get(k): that setting at the step it is on */
 class Pace3D{
   constructor(){this.ms=0;this.t=0;this.over=0;this.lv=0;this.t0=0;this.last=null;this.calm=0;this.wait=WORLD3D.pace.rise.calm;this.up=0;this.was=0}
+  // (the ms a frame it aims at: WORLD3D.pace's budget at the rate asked, at's on Adaptive)
+  budget(){const P=WORLD3D.pace;return P.budget*P.at/(RENDER.hold?P.at:RENDER.fps||P.at)}
   // (the ms a frame it may take: the budget; a step up on trial, no more than worse of what it took before)
-  limit(now){const P=WORLD3D.pace,R=P.rise;return this.up&&now-this.up<R.prove?Math.min(P.budget,this.was*R.worse):P.budget}
+  limit(now){const R=WORLD3D.pace.rise,b=this.budget();return this.up&&now-this.up<R.prove?Math.min(b,this.was*R.worse):b}
   // (a frame drawn: true when it took a step, down or up)
   tick(now,where){const d=now-this.t,P=WORLD3D.pace,R=P.rise;this.t=now;
     if(!this.t0||d>P.away){this.t0=now;this.ms=this.over=this.calm=0;return false}
     if(d<=0||d>250||now-this.t0<P.grace)return false;this.ms=this.ms?this.ms*.9+d*.1:d;
     if(this.ms>this.limit(now)){this.calm=0;return this.lv<P.steps.length&&(this.over+=d)>=P.hold&&this.step(now,where,1)}
-    this.over=0;if(this.ms>P.budget*R.room){this.calm=0;return false}
+    this.over=0;if(this.ms>this.budget()*R.room){this.calm=0;return false}
     return R.on&&this.lv>0&&(this.calm+=d)>=this.wait&&this.step(now,where,-1)}
   step(now,where,by){const R=WORLD3D.pace.rise;this.last={at:now,ms:Math.round(this.ms),where,up:by<0};
     if(by>0){this.wait=this.up&&now-this.up<R.prove?Math.min(R.most,this.wait*R.grow):R.calm;this.up=0;this.ms=0}else{this.up=now;this.was=this.ms}

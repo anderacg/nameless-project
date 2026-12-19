@@ -618,10 +618,13 @@ function drawWorldMini(V){if(window.campaignHud?.mini)drawMiniMap(V)}
 // map whole (no picture resampled on the map: tests/mapzoom.js)
 // (its face drawn afresh at most each MINIMAP.world ms (MINIMAP.battle in a fight on the map), the last one put up between: its dots
 // for every fighter each frame cost a battle's frame 2 ms (the owner, 2026-11-15: "fix the battle performance"))
+// (its picture, miniPic, asked only once the face is to be drawn afresh: asked before that, every frame paid for it, the land's
+// version and what you have seen looked over, to put the last face up; the owner, 2026-12-19: "Can you make movement smooth and
+// not look lagging?")
 let MINI_FACE=null,MINI_AT=-1e9;
-function drawMiniMap(V){const M=MINIMAP,zk=MAPZOOM.k(),v=worldMiniView(),{x:mx,y:my,w:mw,h:mh,s:MS}=v,u=mw/112,pic=miniPic(v),T=ctx.getTransform(),K=Math.abs(T.a)||1,fw=Math.max(1,Math.round(mw*K)),fh=Math.max(1,Math.round(mh*K));
+function drawMiniMap(V){const M=MINIMAP,zk=MAPZOOM.k(),v=worldMiniView(),{x:mx,y:my,w:mw,h:mh,s:MS}=v,u=mw/112,T=ctx.getTransform(),K=Math.abs(T.a)||1,fw=Math.max(1,Math.round(mw*K)),fh=Math.max(1,Math.round(mh*K));
   {const now=performance.now();if(MINI_FACE&&MINI_FACE.width===fw&&MINI_FACE.height===fh&&now-MINI_AT<(B?M.battle:M.world)){presentWorldMini(v,MINI_FACE);return}MINI_AT=now}
-  if(!MINI_FACE||MINI_FACE.width!==fw||MINI_FACE.height!==fh)MINI_FACE=mkc(fw,fh,()=>{});const g=MINI_FACE.getContext('2d'),X=x=>mx+(x/TILE-v.ox)*MS,Y=y=>my+(y/TILE-v.oy)*MS,
+  if(!MINI_FACE||MINI_FACE.width!==fw||MINI_FACE.height!==fh)MINI_FACE=mkc(fw,fh,()=>{});const pic=miniPic(v),g=MINI_FACE.getContext('2d'),X=x=>mx+(x/TILE-v.ox)*MS,Y=y=>my+(y/TILE-v.oy)*MS,
     dot=(x,y,col,s)=>{s=Math.max(1,Math.round(s*zk));rect(g,col,Math.floor(X(x))-(s>>1),Math.floor(Y(y))-(s>>1),s,s)};
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,fw,fh);g.setTransform(fw/mw,0,0,fh/mh,-mx*fw/mw,-my*fh/mh);g.imageSmoothingEnabled=false;
   g.drawImage(pic.cv,v.ox-pic.x,v.oy-pic.y,v.tw,v.th,mx,my,mw,mh);
@@ -983,7 +986,8 @@ function drawBattle(){
 //  allocation profile of 2026-11-29; out of a frame, read afresh as before))
 const FRAME_CSS={w:0,live:false,safe:null};
 const frameInsets=()=>FRAME_CSS.live?FRAME_CSS.safe||(FRAME_CSS.safe=safeInsets()):safeInsets();
-function frame(){FRAME_CSS.live=true;FRAME_CSS.safe=null;try{frameDraw()}finally{FRAME_CSS.live=false}}
+// (as it ends, the HUD's next part: what its tick left to the frames after it, ui/hud.js HudTick)
+function frame(){FRAME_CSS.live=true;FRAME_CSS.safe=null;try{frameDraw()}finally{FRAME_CSS.live=false}HudTick.rest()}
 function frameDraw(){FRAME_CSS.w=cv.clientWidth;
   {const sc=document.getElementById('screen');if(sc&&sc.dataset.mode!==G.mode){sc.dataset.mode=G.mode;updateHint();hideTip()}}
   window.mobileWorldHud?.sync();window.mobileBattleHud?.sync();window.campaignHud?.sync();

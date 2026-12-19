@@ -53,6 +53,17 @@ Kit.suite(({ok,info})=>{
    if(kx>=WA.cols||ky>=WA.rows)info('the view by the map\'s edge: aslant not checked');else{const ck=WA.chunks.get(K);if(ck){WA.chunks.delete(K);WA.recycle(ck.cv)}WA.last=null;WA.hx=WA.hy=0;let seen=0;
     for(let i=0;i<24;i++){if(i&1)c.y++;else c.x++;WA.idleAt=performance.now();WA.draw(t.ctx,{x:c.x,y:c.y});WA.idle(0);if(WA.queue.some(q=>q[0]===kx&&q[1]===ky)||WA.jobs.has(K))seen++}
     ok(seen>=12,'walking aslant a px a frame, the chunk past the view\'s far corner is ahead ('+seen+' of 24 frames; heading '+WA.hx.toFixed(2)+', '+WA.hy.toFixed(2)+')')}}
+  // ---- the ring ahead where the cap leaves little room, a phone's (the owner, 2026-12-19: "Can you make movement smooth and not look
+  //  lagging?"): the chunks the view comes to next on its line of march are the ones queued; they were the farthest ahead, three on
+  {const c=cam(),cap=Object.getOwnPropertyDescriptor(WA,'capNow');WA.last=null;WA.hx=WA.hy=0;
+   try{for(let i=0;i<24;i++){c.x++;WA.idleAt=performance.now();WA.draw(t.ctx,{x:c.x,y:c.y});WA.idle(0)}
+    const vc=[...WA.view].map(k=>[k%WA.cols,(k/WA.cols)|0]),c1=Math.max(...vc.map(q=>q[0])),rows=[...new Set(vc.map(q=>q[1]))];
+    if(c1+3>=WA.cols)info('the view by the map\'s edge: the ring ahead not checked');else{
+     Object.defineProperty(WA,'capNow',{get:()=>WA.view.size+rows.length,configurable:true});
+     for(const r of rows)for(let x=c1+1;x<=c1+3;x++){const k=r*WA.cols+x,ck=WA.chunks.get(k);if(ck){WA.chunks.delete(k);WA.recycle(ck.cv)}}
+     c.x++;WA.idleAt=performance.now();WA.draw(t.ctx,{x:c.x,y:c.y});const q=WA.queue.filter(([x,y])=>!WA.view.has(y*WA.cols+x));
+     ok(q.length===rows.length&&q.every(p=>p[0]===c1+1&&rows.includes(p[1])),'walking east with room for '+rows.length+' chunks ahead: the next column on the way is queued ('+q.map(p=>p.join(',')).join(' ')+'; the view ends at column '+c1+')')}}
+   finally{Object.defineProperty(WA,'capNow',cap)}}
   // ---- the start: the ring round the view painted in play
   {WA.invalidate();WA.liveOk=true;t.runGen(t.paintViewSteps());const x0=Math.round(t.clamp(P.x-t.VW/2,0,t.MW*t.TILE-t.VW)),y0=Math.round(t.clamp(P.y-t.VH/2,0,t.MH*t.TILE-t.VH)),C=t.CHUNK,
      c0=Math.floor(x0/C),r0=Math.floor(y0/C),c1=Math.floor((x0+t.VW-1)/C),r1=Math.floor((y0+t.VH-1)/C),nv=(c1-c0+1)*(r1-r0+1);let ring=0;

@@ -21,6 +21,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
  const tp=new t.Tape(),g=tp.ctx,img=document.createElement('canvas');img.width=8;img.height=12;img.getContext('2d').fillStyle='#f00';img.getContext('2d').fillRect(0,0,8,12);
  tp.begin(100,50);g.save();g.translate(100,50);g.drawImage(img,-4,-12);g.restore();
  const b=tp.box;ok(b&&b[0]===-4&&b[1]===-12&&b[2]===4&&b[3]===0,'a picture on its foot: its box about the foot ['+b+']');
+ ok(tp.sh.canvas.width===1&&tp.sh.canvas.height===1&&tp.ctx.measureText('abc').width>0&&/tilt:e\.st\|\|!cast\?null:groundTilt/.test(String(W.figures)),'the tape\'s own context a px (cleared for every entry of every frame, nothing drawn on it); the ground\'s lean under a mover read only while shadows are laid');
  tp.begin(0,0);g.save();g.translate(10,10);g.scale(2,2);g.fillRect(0,0,3,4);g.restore();
  ok(tp.box&&tp.box[0]===10&&tp.box[3]===18,'scaled and moved: the box as drawn ['+tp.box+']');
  tp.begin(0,0);g.beginPath();g.arc(5,5,3,0,7);g.fill();ok(tp.box&&tp.box[0]<=2&&tp.box[2]>=8,'a path filled: its box holds it ['+tp.box.map(v=>v.toFixed(1))+']');
@@ -266,6 +267,8 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
  // the pace (Pace3D): frames long over its budget for its hold, a step down (the canvas's px, how often the flat sheet is drawn, the
  // shadows' maps coarser: never the shadows themselves, the owner, 2026-12-17: "Why building dont have shadows");
  // none in its first grace ms, nor when frames are quick
+ // (its budget is the rate asked's, WORLD3D.pace.at: these at 30 asked, as it was at any rate; then by the rate)
+ const fps0=t.RENDER.fps;try{t.RENDER.fps=t.WORLD3D.pace.at;
  {const P=t.WORLD3D.pace,run=ms=>{const pc=new t.Pace3D();for(let n=1000;n<1000+P.grace+P.hold*(P.steps.length+2)*ms/40;n+=ms)pc.tick(n);return pc},q=run(16),sl=run(100),g=new t.Pace3D();
   for(let n=1000;n<1000+P.grace;n+=100)g.tick(n);
   ok(q.lv===0&&g.lv===0&&sl.lv===P.steps.length,'quick frames none, slow ones every step ('+sl.lv+'), none in the grace');
@@ -298,6 +301,23 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    try{t.prefSet('shadows3d',true);const on=W3.shadows();t.prefSet('shadows3d',false);const off=W3.shadows();t.prefSet('shadows3d',true);t.WORLD3D.shade.on=false;const none=W3.shadows();
     ok(on0===true&&on===true&&off===false&&none===false&&t.PREFS.shadows3d.def===true,'shadows on as the game starts; off by the setting, or by the table (shade.on)')}
    finally{t.WORLD3D.shade.on=s0;t.prefSet('shadows3d',on0)}}}
+ // the budget by the rate asked (the owner, 2026-12-19: "Can you make movement smooth and not look lagging?": 42 ms whatever was asked,
+ // so a phone asked for 60 and giving 35 was never over it and climbed back to the whole picture): half as long at 60 asked, the
+ // 30's on Adaptive (RENDER.hold), whether the loop holds 30 or a step down's Time.retry has lifted it
+ {const P=t.WORLD3D.pace,R=P.rise,X=t.Time,h=X.hold,hd=t.RENDER.hold,pc=new t.Pace3D(),at=f=>{t.RENDER.fps=f;return pc.budget()};let b30,b60,held,freed;
+  try{X.hold=0;t.RENDER.hold=false;b30=at(30);b60=at(60);X.hold=30;t.RENDER.hold=true;held=pc.budget();X.retry();freed=pc.budget();X.hold=0;t.RENDER.hold=false;
+  const walk=(f,ms)=>{t.RENDER.fps=f;const q=new t.Pace3D();let n=1000;for(;n<1000+P.grace+P.hold*(P.steps.length+2);n+=ms)q.tick(n);const low=q.lv;for(const end=n+R.calm*2;n<end;n+=ms)q.tick(n);return[low,q.lv].join()},L=P.steps.length;
+  ok(P.at===30&&b30===P.budget&&b60===P.budget/2&&held===P.budget&&freed===P.budget,'the pace\'s budget '+b30+' ms at 30 asked, '+b60+' at 60, and 30\'s on Adaptive, held at 30 or freed by a step down ('+held+', '+freed+')');
+  ok(walk(60,28)===L+','+L&&walk(30,28)==='0,0'&&walk(60,16)==='0,0'&&walk(30,33)==='0,0'&&walk(30,50)===L+','+L,'35 frames a second given of the 60 asked: every step down, and none back up while it gives no more ('+walk(60,28)+'); asked for 30, or given the 60, none ('+walk(30,28)+')');
+  const q=new t.Pace3D();t.RENDER.fps=60;let n=1000;for(;n<1000+P.grace+P.hold*(L+2);n+=28)q.tick(n);for(const end=n+R.calm+2500;n<end;n+=16)q.tick(n);
+  ok(q.lv===L-1&&q.last.up,'the 60 given again for '+R.calm/1000+' s: a step back up');
+  // (Adaptive, held at 30, a phone slow on its graphics chip: 45 ms a frame on the whole picture, 33 a step down, each step down lifting
+  //  the hold as World3D.paced does)
+  t.RENDER.hold=true;t.RENDER.fps=60;X.hold=30;const a=new t.Pace3D(),gap=[45,33,26,22];let most=0;n=1000;
+  for(const end=n+P.grace+R.calm*3;n<end;n+=gap[a.lv]){if(a.tick(n)&&!a.last.up)X.retry();most=Math.max(most,a.lv)}
+  ok(most===1&&a.budget()===P.budget,'on Adaptive a step down\'s own retry of 60 does not halve the budget: one step down and no further ('+most+', '+a.budget()+' ms)')}
+  finally{X.hold=h;t.RENDER.hold=hd}}
+ }finally{t.RENDER.fps=fps0}
  // the 3D resolution (the owner, 2026-12-16: "Can we pixelated the 3d? By reducing resolution?", "add that graphic options so I can
  // test"): Settings → Graphics, the picture's px a px of the screen's canvas: Full 1, Half 1/2, Pixel art the sheets' own (fine px a
  // game px at any zoom, never more than the screen's); the pace's if that is lower; its line in the frame timings
@@ -457,11 +477,10 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
  {const c=document.createElement('canvas');c.width=c.height=8;const g=c.getContext('2d'),Z=new t.PaintCount(),x=Z.on(g);x.save();x.translate(1,1);x.beginPath();x.rect(0,0,2,2);x.getTransform();x.restore();x.fillStyle='#f00';
   const n0=Z.n,fs=g.fillStyle;x.fillRect(0,0,2,2);x.drawImage(c,4,4);const n1=Z.n;Z.on(g);
   ok(n0===0&&fs==='#ff0000'&&n1===2&&Z.n===0&&g.getImageData(0,0,1,1).data[0]===255&&x.canvas===c,'a counted context draws as its own does: what only sets, asks or lays a path not counted ('+n0+'), a fill and a picture counted ('+n1+')')}
- // (where it painted, the canvas's px: a rectangle and a picture through the transform, a px wider; a path all of it. Its sum: the same
- //  calls the same, another place another)
- {const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d'),Z=new t.PaintCount();let x=Z.on(g,true);x.setTransform(2,0,0,2,10,0);x.fillRect(1,1,2,2);x.drawImage(c,0,0,1,1,3,3,1,1);
-  const B1=Z.box.join(),h1=Z.h;x=Z.on(g,true);x.setTransform(2,0,0,2,10,0);x.fillRect(1,1,2,2);x.drawImage(c,0,0,1,1,3,3,1,1);const h2=Z.h;x.fillRect(2,1,2,2);const h3=Z.h;x.beginPath();x.rect(0,0,1,1);x.fill();g.setTransform(1,0,0,1,0,0);
-  ok(B1===[11,1,19,9].join()&&Z.box[0]===-Infinity&&Z.box[2]===Infinity&&h1===h2&&h3!==h2,'where it painted: ['+B1+'] for a rectangle and a picture scaled 2 from x 10; a path all of it; the same calls the same sum, one more another')}
+ // (where it painted, the canvas's px: a rectangle and a picture through the transform, a px wider; a path all of it)
+ {const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d'),Z=new t.PaintCount(),x=Z.on(g);x.setTransform(2,0,0,2,10,0);x.fillRect(1,1,2,2);x.drawImage(c,0,0,1,1,3,3,1,1);
+  const B1=Z.box.join();x.beginPath();x.rect(0,0,1,1);x.fill();g.setTransform(1,0,0,1,0,0);
+  ok(B1===[11,1,19,9].join()&&Z.box[0]===-Infinity&&Z.box[2]===Infinity,'where it painted: ['+B1+'] for a rectangle and a picture scaled 2 from x 10; a path all of it')}
  {const mk=()=>({version:0,set needsUpdate(v){if(v)this.version++},dispose(){}}),V={raw:mk,veilU:{veilA:{},veilG:{},veilR:{value:{set(...a){this.v=a}}}}},v=new t.Veil3D(V),Q=t.WORLD3D.veil,pc=t.World3D.pace,
     F={V:t.vis(),cam:{x:P.x-100,y:P.y-100}},B=(dx=0)=>({x:P.x-120+dx,y:P.y-120,w:240,h:240});let life=1e9;
   try{pc.get=()=>life;v.sync(F,B());const n1=v.ta.version;v.sync(F,B(Q.move-1));const n2=v.ta.version;v.sync(F,B(Q.move+1));const n3=v.ta.version;v.sync(F,B(Q.move+1),true);const n4=v.ta.version;life=0;v.sync(F,B(Q.move+1),true);
@@ -469,19 +488,40 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
      'the veil kept while the ground\'s life is: not made again for a view '+(Q.move-1)+' px on ('+n2+'), made again '+(Q.move+1)+' px on, for the night\'s real light, and when the pace says')}
   finally{delete pc.get}}
  // the flat sheet between its makings: only the part round your sight drawn and uploaded (whole game px; flipped: its rows from the foot),
- // whole when that is most of it; of that part only where the ground's life painted, now and the last time, when that is under half of it
- // (the owner's phone, 2026-12-18, "Go with all three")
+ // on the sheet itself when that is most of it; of what was drawn only where the ground's life painted, now and the last time, and
+ // where the kept part changed, on a sheet of its own when that is under half of it (the owner's phone, 2026-12-18, "Go with all
+ // three"; 2026-12-19, "Can you make movement smooth and not look lagging?": over most of the sheet it was sent whole each time,
+ // painted on or not)
  {const th=window.THREE,got=[];window.THREE={Texture:function(c){this.image=c},Vector2:function(){this.set=function(x,y){this.x=x;this.y=y;return this}}};
-  const f={cv:document.createElement('canvas'),tex:{},V:{r:{copyTextureToTexture:(p,s,d)=>got.push([p.x,p.y,s.image.width,s.image.height])}}};f.cv.width=800;f.cv.height=600;
+  const f={cv:document.createElement('canvas'),tex:{version:0,set needsUpdate(v){if(v)this.version++}},V:{r:{copyTextureToTexture:(p,s,d)=>got.push([p.x,p.y,s.image.width,s.image.height])}}};f.cv.width=800;f.cv.height=600;
   try{const S={x0:500,y0:400,x1:520,y1:410,rm:50},F=t.Flat3D.prototype,a=F.part.call(f,S,{x:300,y:200},2,800,600),L=t.WORLD3D.flat.live,p=L.pad,box=[a.x0,a.y0,a.w,a.h].join();
-   ok(!a.most&&box===[(150-p)*2,(150-p)*2,(120+2*p)*2,(110+2*p)*2].join()&&a.cv.width===a.w&&a.cv.height===a.h,'your sight\'s part ['+box+'], on a sheet of its own');
-   const was=F.part.call(f,S,{x:300,y:200},2,800,600,{x0:440,y0:400,x1:460,y1:410,rm:50});
-   ok(was.x0===(90-p)*2&&was.w===(180+2*p)*2,'and where your sight was at the last making ('+was.x0+', '+was.w+' px)');
-   F.send.call(f,a,600,null);F.send.call(f,a,600,[[300,300,310,320],null]);F.send.call(f,a,600,[[0,0,800,600],null]);F.send.call(f,a,600,[null,null]);
-   ok(got.length===3&&got[0].join()===[a.x0,600-a.y0-a.h,a.w,a.h].join()&&got[1].join()===[300,280,10,20].join()&&got[2].join()===got[0].join(),
-     'made again: all of it ['+got[0]+']; between, only where the life painted ['+got[1]+'], all of it when that is most ('+got[2]+'), none when nothing did ('+got.length+' sent)');
-   const b=F.part.call(f,{x0:400,y0:300,x1:600,y1:500,rm:200},{x:300,y:200},2,800,600);ok(b.most,'the whole sheet when your sight covers most of it')}
+   ok(!a.all&&box===[(150-p)*2,(150-p)*2,(120+2*p)*2,(110+2*p)*2].join()&&a.cv.width===a.w&&a.cv.height===a.h,'your sight\'s part ['+box+'], on a sheet of its own');
+   const was=F.part.call(f,S,{x:300,y:200},2,800,600,[100,160,120,170]);
+   ok(was.x0===100*2&&was.w===(170+p)*2&&was.y0===(150-p)*2&&was.h===(110+2*p)*2,'and where the kept part changed, a box of the sheet ('+was.x0+', '+was.w+' px)');
+   F.send.call(f,a,600,[[300,300,310,320],null]);F.send.call(f,a,600,[[0,0,800,600],null]);F.send.call(f,a,600,[null,null,null]);F.send.call(f,a,600,[[300,300,310,320],null,[400,330,420,340]]);
+   ok(got.length===3&&got[0].join()===[300,280,10,20].join()&&got[1].join()===[a.x0,600-a.y0-a.h,a.w,a.h].join()&&got[2].join()===[300,260,120,40].join()&&f.tex.version===0,
+     'sent only where the life painted ['+got[0]+'], all of the part when that is most of it ['+got[1]+'], nothing when nothing did, and the boxes\' own box ['+got[2]+'] ('+got.length+' sent)');
+   const b=F.part.call(f,{x0:400,y0:300,x1:600,y1:500,rm:200},{x:300,y:200},2,800,600),asked=F.part.call(f,S,{x:300,y:200},2,800,600,null,true);got.length=0;
+   F.send.call(f,b,600,[null,null,null]);const none=f.tex.version+got.length;F.send.call(f,b,600,[[10,10,30,20],null]);const cut=f.tex.version+','+got.join();F.send.call(f,b,600,[[0,0,700,500],null]);
+   ok(b.all&&b.cv===f.cv&&b.w===800&&b.h===600&&b.x0===0&&asked.all&&none===0&&cut==='0,'+[10,580,20,10].join()&&f.tex.version===1&&got.length===1,
+     'your sight over most of the sheet, or the sheet asked whole: drawn on the sheet itself, and sent as a part is: nothing while nothing was painted ('+none+'), a small box on its own ['+cut+'], the sheet whole only when most of it was')}
   finally{if(th)window.THREE=th;else delete window.THREE}}
+ // (the owner, 2026-12-19: "Can you make movement smooth and not look lagging?") a frame makes the kept part or draws the sheet,
+ // not both: the making's frame lays nothing, the next lays what changed; nothing changed, nothing laid for it; a new box the frame
+ // after too, while the sheet as it lies holds all the camera sees, and at once when the view has left it
+ {const F=t.Flat3D,FL=t.WORLD3D.flat,pad=t.WORLD3D.seen.pad,pc=t.World3D.pace,log=[],PN=performance.now,box=x=>({x,y:0,w:256,h:512});let now=1000,next='all',life=120;
+  const f={kb:null,lb:null,todo:null,at:null,t:0,lt:0,make(Fr,k,n){log.push('make');this.kb=k;this.at={x:Fr.cam.x,y:Fr.cam.y};this.t=n;return next},
+     lay(Fr,n){log.push(this.todo==='all'?'whole':this.todo?'part':'life');this.todo=null;this.lt=n;this.lb=this.kb}},
+    run=(B,ms=16,x=0)=>{now+=ms;log.length=0;F.prototype.sync.call(f,{cam:{x,y:0}},B);return log.join()};
+  try{performance.now=()=>now;pc.get=()=>life;const B0=box(0),first=run(B0),idle=run(B0),lives=run(B0,life);next=null;const same=run(B0,FL.ms),after=run(B0);
+   ok(first==='make,whole'&&idle===''&&lives==='life'&&same==='make'&&after==='life','the sheet first made and laid at once; then its life as the pace says; its kept part made again after '+FL.ms+' ms on a frame of its own ('+same+'), nothing of it changed, and the life goes on the frame after ('+after+')');
+   life=1e9;next=[10,10,20,20];const made=run(B0,FL.ms),laid=run(B0),rest=run(B0),walked=run(B0,16,FL.move);
+   ok(made==='make'&&laid==='part'&&rest===''&&walked==='make','changed: laid the frame after ('+laid+'), only what changed; made again too when the view has moved '+FL.move+' px');
+   next='all';run(B0);const B1=box(pad),step=run(B1),then=run(B1),B2=box(4000),jump=run(B2),B3=box(4000+pad),ahead=run(B3),gone=run(box(9000));
+   ok(F.holds(B0,B1,pad)&&!F.holds(B0,B1,0)&&step==='make'&&then==='whole'&&jump==='make,whole'&&ahead==='make'&&gone==='make,whole',
+     'a new box a snap on: made, then laid whole the frame after ('+step+' / '+then+'): the sheet as it lay still held the view; the view jumped: both at once ('+jump+'), and again when it jumps before the last was laid ('+gone+')');
+   const a=new Uint32Array(12),b=a.slice();b[5]=1;b[10]=7;ok(F.changed(a,a.slice(),4)===null&&F.changed(a,b,4).join()==='1,1,3,3','what of the kept part changed: the box of its px that differ ['+F.changed(a,b,4)+'], none: nothing')}
+  finally{performance.now=PN;delete pc.get}}
  // the camera itself turned and tilted (the owner, 2026-12-14: "the buildings and structures are not attach to the ground. They move
  // with camera", then "B: real 3D"): one space seen from the view's yaw and pitch, at its true scale (the owner, 2026-12-15, of the
  // ground turned: "Why some textures look stretch", then "Go"): a unit a px across, deep and high, so a step of the screen is View3D
@@ -511,6 +551,11 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     ok(!off&&m.visible&&Math.abs(m.position.x-m.scale.x/2)<1e-6&&Math.abs(m.position.z-m.scale.z/2)<1e-6,'none off the map, cut at the map\'s edge');
     V.cam=C;V.yaw=Math.PI;V.aim(C,1000,800,(x,y)=>y,1,200,100);const s0=V.seen(96,false),s1=V.seen(96);
     ok(!!s0&&!!s1&&s0.x===s1.x&&s0.w===s1.w&&s0.y+s0.h===s1.y+s1.h&&s0.y-s1.y>=64&&s0.y-s1.y<=128,'the ground itself the camera sees, turned south: '+(s0&&s1?s0.y-s1.y:'?')+' px less far north than where land 96 px high is drawn');
+    // (one size wherever the view stands: the owner, 2026-12-19, "Can you make movement smooth and not look lagging?": two sizes a
+    //  side by where it stood, and every sheet over it made anew at each change)
+    {const sizes=new Set(),xs=new Set(),S=K.seen;let held=true;for(let i=0;i<64;i++){V.aim(C,1000+i*1.7,800+i*2.3,(x,y)=>y,1,200,100);const s=V.seen(96),q=new T3.Vector3();sizes.add(s.w+'x'+s.h);xs.add(s.x+','+s.y);
+       for(const u of [-1,1])for(const v of [-1,1]){V.ray.setFromCamera(new T3.Vector2(u,v),C);if(!V.ray.ray.intersectPlane(new T3.Plane(new T3.Vector3(0,1,0),0),q))continue;if(q.x-S.pad<s.x-1e-3||q.x+S.pad>s.x+s.w+1e-3||q.z-S.pad<s.y-1e-3||q.z+S.pad>s.y+s.h+1e-3)held=false}}
+     ok(sizes.size===1&&xs.size>4&&held,'what the camera sees one size wherever the view stands ('+[...sizes]+' px at '+xs.size+' places), the ground under the screen\'s corners and its pad in it')}
     V.yaw=.35;V.aim(C,1000,800,(x,y)=>y,1,200,100)}
    // a field of its own's hills as they stand (FieldHills): a terrace's level hill.up px, its rise outside the painted edge; the
    // ground's grid and what lies flat on one shape (Field3D rise); a point of a hill shown and found again at its height
@@ -550,14 +595,15 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    {const L=K.light,Q=L.lamps,NA=t.NIGHT_AT,VV=Object.create(t.View3D.prototype),o={sun:new T3.DirectionalLight(),hemi:new T3.HemisphereLight(),light:new T3.Color()};
     VV.sky(o,NA*.5,0);const noon=o.light.clone(),nI=o.sun.intensity;VV.sky(o,NA*.1,0);const morn=o.light.clone(),mw=o.sun.userData.way;VV.sky(o,NA+(1-NA)*.5,1);const dark=o.light;
     ok(nI===L.hour.sun&&noon.r>.9&&noon.r<=L.top&&morn.r<noon.r&&mw[0]>0&&dark.r<.25&&dark.b>dark.r&&o.sun.intensity===L.moonI&&o.hemi.intensity<L.hemi*.2,'the hour\'s light on a picture standing: '+noon.r.toFixed(2)+' of its own at noon (at most '+L.top+'), '+morn.r.toFixed(2)+' in the morning, '+dark.r.toFixed(2)+' and blue under the moon');
-    const U=t.lampU(new T3.Color()),set=l=>VV.setLamps(U,l,0,0),one=set([{x:0,y:6,z:0,r:30,s:.6},{x:Q.merge/2,y:6,z:0,r:40,s:.6},{x:200,y:6,z:0,r:30,s:1}]),p0=U.lampP.value[0],c0=U.lampC.value[0];
-    ok(one===2&&U.lampN.value===2&&p0.w===40&&p0.x===Q.merge/4&&Math.abs(c0.x-Math.min(Q.most,1.2)*Q.gain*Q.col[0])<1e-6&&c0.x>c0.z,'lights within '+Q.merge+' px one lamp: between them, the farther reach, their strengths together (at most '+Q.most+'), warm');
-    const many=[];for(let i=0;i<Q.n*3;i++)many.push({x:i*100,y:6,z:0,r:30,s:1});const kept=set(many),far=Math.max(...U.lampP.value.slice(0,kept).map(p=>p.x)),lv=W.pace.lv;
+    const U=t.lampU(new T3.Color()),set=l=>VV.setLamps(U,l,0,0),one=set([{x:0,y:6,z:0,r:30,s:.6},{x:Q.merge/2,y:6,z:0,r:40,s:.6},{x:200,y:6,z:0,r:30,s:1}]),p0=U.lampP.value,c0=U.lampC.value,blank=t.lampU(new T3.Color()).lampP.value;
+    ok(p0 instanceof Float32Array&&p0.length===Q.n*4&&c0 instanceof Float32Array&&c0.length===Q.n*3&&U.lampD.value.length===Q.n*3&&blank[0]===0&&blank[3]===1&&blank[Q.n*4-1]===1,'the lamps\' numbers in flat arrays, sent as they are ('+Q.n+' lamps: '+p0.length+', '+c0.length+', '+U.lampD.value.length+'), none lit a reach of 1');
+    ok(one===2&&U.lampN.value===2&&p0[3]===40&&p0[0]===Q.merge/4&&Math.abs(c0[0]-Math.min(Q.most,1.2)*Q.gain*Q.col[0])<1e-6&&c0[0]>c0[2],'lights within '+Q.merge+' px one lamp: between them, the farther reach, their strengths together (at most '+Q.most+'), warm');
+    const many=[];for(let i=0;i<Q.n*3;i++)many.push({x:i*100,y:6,z:0,r:30,s:1});const kept=set(many),far=Math.max(...Array.from({length:kept},(_,i)=>U.lampP.value[4*i])),lv=W.pace.lv;
     ok(kept===Q.n&&far===(Q.n-1)*100,'more than '+Q.n+': the nearest the view\'s middle kept');
     try{W.pace.lv=K.pace.steps.length;const slow=set(many);ok(slow===W.pace.get('lamps')&&slow<Q.n,'frames slow: '+slow+' lamps lit')}finally{W.pace.lv=lv}
     ok(set([])===0&&U.lampN.value===0,'no light, no lamp');
     const two=set([{x:0,y:6,z:0,r:30,s:.6,d:[0,0,1]},{x:1,y:6,z:0,r:30,s:.6,d:[0,0,-1]},{x:2,y:6,z:0,r:30,s:.6,d:[0,0,1]},{x:300,y:6,z:0,r:30,s:.6}]),D=U.lampD.value;
-    ok(two===3&&D[0].z===1&&D[1].z===-1&&D[2].lengthSq()===0&&/lampD\[LAMPS\]/.test(t.LAMP_GLSL)&&/smoothstep\(/.test(t.LAMP_GLSL),'windows\' lamps keep their ways: two at one place shining the same way one lamp, one shining the other way its own; a fire shines all round');
+    ok(two===3&&D[2]===1&&D[5]===-1&&D[6]===0&&D[7]===0&&D[8]===0&&/lampD\[LAMPS\]/.test(t.LAMP_GLSL)&&/smoothstep\(/.test(t.LAMP_GLSL),'windows\' lamps keep their ways: two at one place shining the same way one lamp, one shining the other way its own; a fire shines all round');
     const wq=[],wn=t.windowLamps(wq,0,[{x:3,y:4,z:5,d:[0,0,1],s:1},{x:0,y:0,z:0,d:[1,0,0],s:.5}],{x:100,y:10,z:200},2,1,7),WN=L.win;
     ok(wn===2&&wq[0].x===106&&wq[0].y===18&&wq[0].z===210&&wq[0].r===WN.reach*2&&wq[0].c===WN.col&&wq[0].d[2]===1&&wq[0].s<=WN.s&&wq[0].s>0&&Math.abs(wq[1].s-wq[0].s/2)<1e-9,'a model\'s windows the frame\'s lamps where it stands, at its size, by the darkness and its glass');
     VV.r={capabilities:{vertexTextures:false}};
@@ -896,7 +942,17 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
       A.chunks.set(north,{key:north});ground.sync();
       const fresh=ground.planes.get(k).nrec===A.chunks.get(north);
       ground.sync();A.view=new Set([other]);ground.sync();
-      ok(fresh&&built.length===5&&ground.planes.get(other).seen&&!ground.planes.get(k).seen,'a new north strip refreshes the seam and a jump hides old terrain')
+      ok(fresh&&built.length===5&&ground.planes.get(other).seen&&!ground.planes.get(k).seen,'a new north strip refreshes the seam and a jump hides old terrain');
+      // (the owner, 2026-12-19: "Can you make movement smooth and not look lagging?") one mesh job a live frame, an edge made
+      // again among them; none for a neighbour the painter only let go
+      const g2=new t.Ground3D({}),made=[],edged=[],q=k-1,n=q-A.cols,rec=i=>({key:i});
+      g2.build=(r,nr)=>{made.push(r.key);return {rec:r,nrec:nr,solids:[]}};g2.drop=i=>g2.planes.delete(i);g2.edge=p=>edged.push(p.rec.key);
+      t.CHEAT.noFog=true;A.view=new Set([q,k]);A.chunks=new Map([q,k,n].map(i=>[i,rec(i)]));
+      g2.sync();g2.sync();const both=made.join(),n0=g2.planes.get(q).nrec===A.chunks.get(n);
+      A.chunks.set(k,rec(k));g2.sync();const one=made.length+','+edged.join();g2.sync();g2.sync();
+      ok(both===q+','+k&&n0&&one==='2,'+q&&made.join()===[q,k,k].join()&&edged.length===1,'a neighbour painted anew: its neighbour\'s edge made again in one frame, its own mesh in the next ('+one+' then '+made.length+' built)');
+      A.chunks.delete(k);A.chunks.delete(n);g2.sync();g2.sync();
+      ok(made.length===3&&edged.length===1&&g2.planes.get(q).nrec&&g2.planes.get(q).ed[1],'the neighbours let go by the painter: nothing made again, the mesh keeps the rows and the edge it sampled')
     }finally{A.view=keep.view;A.chunks=keep.chunks;A.liveOk=keep.live;t.VIEW_SEEN.on=keep.seen;t.CHEAT.noFog=keep.fog;S.set(keep.tiles)}
    }
    // Cached chunks keep their geometry, including a prop that overlaps the edge of the view.
@@ -1030,7 +1086,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
        ok(/float land\(vec2 p,float d\)/.test(fs)&&/if\(e>hz\)hz=e;else if\(hz>0\.&&h<P\.y\+hz\*s-/.test(fs)&&fs.indexOf(Q.under.toFixed(3)+'){got=')>0&&rn===K.pace.base.stop&&/gl_FragColor=vec4\(h\/255\.,\(v-h\*256\.\)\/255\.,solid,1\.\)/.test(K0.mat.fragmentShader)&&/if\(cut>0\.\)\{vCut=w\.y-\(modelMatrix\*instanceMatrix\*vec4\(0\.,0\.,0\.,1\.\)\)\.y;vY=\(modelMatrix\*instanceMatrix\*vec4\(0\.,1\.,0\.,1\.\)\)\.y;\}/.test(K0.mat.vertexShader)&&/if\(cut>0\.&&vCut>cut\)discard;/.test(K0.mat.fragmentShader),
          'the land stops a lamp where it lies '+Q.under+' px or more under the lamp\'s line of sight over the highest it has stood (a slope facing the lamp lit to its crest), its height read between the map\'s px; a tree as tall as it is whole, cut where it is over its low part')}
       ok(log.length>=4&&b.tgt===K0.pol&&b.s===K0.scene&&K0.pol.width===Q.bins&&K0.pol.height===K.light.lamps.n&&K0.pass.uniforms.lampN.value===1&&U.lampMap.value===K0.pol.texture&&K0.pass.uniforms.roofR.value.z===2*R,'then each lamp\'s row: '+Q.bins+' ways round it, how far its light gets; the lamps\' shaders read it');
-      const same=VV.stops(sc,U,o,1,200,100),n1=log.length;U.lampP.value[0].x+=3;const moved=VV.stops(sc,U,o,1,200,100),n2=log.length,walk=VV.stops(sc,U,{...o,fx:o.fx+Q.move+1},1,200,100),n3=log.length;K0.kept.t-=Q.every+1;const old=VV.stops(sc,U,{...o,fx:o.fx+Q.move+1},1,200,100),other=VV.stops(new T3.Scene(),U,{...o,fx:o.fx+Q.move+1},1,200,100);
+      const same=VV.stops(sc,U,o,1,200,100),n1=log.length;U.lampP.value[0]+=3;const moved=VV.stops(sc,U,o,1,200,100),n2=log.length,walk=VV.stops(sc,U,{...o,fx:o.fx+Q.move+1},1,200,100),n3=log.length;K0.kept.t-=Q.every+1;const old=VV.stops(sc,U,{...o,fx:o.fx+Q.move+1},1,200,100),other=VV.stops(new T3.Scene(),U,{...o,fx:o.fx+Q.move+1},1,200,100);
       ok(same===4&&n1===4&&moved===2&&n2===5&&walk===3&&n3===9&&old===3&&other===3,'nothing drawn again while no lamp moves; a lamp moved, the rows; the view '+Q.move+' px on, after '+Q.every+' ms or another scene, the roofs too');
       // (a gateway: a hole cut through what stands over it, a little past its sides)
       {const n4=log.length,sc2=new T3.Scene(),got=VV.stops(sc2,U,o,1,200,100,()=>[[10,20,16,8,5]]),h=log[n4+3],hp=K0.hmesh.geometry.attributes.position,tp=K0.hmesh.geometry.attributes.tops,A=hp.array,e=Q.hole,xs=[],zs=[];for(let i=0;i<hp.count;i++){xs.push(A[i*3]);zs.push(A[i*3+2])}

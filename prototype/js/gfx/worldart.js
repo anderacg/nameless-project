@@ -609,6 +609,9 @@ function* paintSteps(P,X,Y,w,h,g,ox,oy,rec){
   rec.ms=performance.now()-t0;
 }
 const runGen=gen=>{let r;while(!(r=gen.next()).done);return r.value};
+// (how far a view from lo to hi along one axis, in chunks, goes the way d (1, -1; 0: not along it) before chunk c is in it, and
+//  before it is out again)
+const reachSpan=(d,c,lo,hi)=>d>0?[c-hi,c+1-lo]:d<0?[lo-c-1,hi-c]:c+1>lo&&c<hi?[-Infinity,Infinity]:[Infinity,-Infinity];
 // WorldArt: the painted map, by chunks (key cy*cols+cx).
 //   ensure(): the plan (made when first needed).
 //   chunk(cx, cy): a chunk's canvas, painted now if it isn't (kept in the LRU, cap chunks: 32 on a desktop, 20 on a phone; never
@@ -635,7 +638,7 @@ const runGen=gen=>{let r;while(!(r=gen.next()).done);return r.value};
 //     invalidate (world/ships.js: what sails under it).
 //   bytes(): what it holds.
 const WorldArt={
-  plan:null,chunks:new Map(),jobs:new Map(),quick:new Map(),queue:[],miss:new Map(),pool:[],view:new Set(),focus:null,full:null,dirty:new Set(),cnt:new Map(),minis:{},decks:new Map(),last:null,slice:4,sliceView:12,REACH:8,idleAt:-1e9,ahead:2,vel:0,hx:0,hy:0,frameMs:16,lastT:0,est:0,need:0,drawSpent:0,
+  plan:null,chunks:new Map(),jobs:new Map(),quick:new Map(),queue:[],miss:new Map(),pool:[],view:new Set(),focus:null,full:null,dirty:new Set(),cnt:new Map(),minis:{},decks:new Map(),last:null,slice:4,sliceView:12,REACH:8,idleAt:-1e9,ahead:2,vel:0,hx:0,hy:0,frameMs:16,lastT:0,est:0,need:0,hole:false,spared:0,
   // (in play (the game's loop, not a test's page: liveOk) no chunk is ever painted whole in a frame: ART_PACE. In play: the loop
   //  gave the painter its time (idle) since the map was last drawn (idled), however long that frame took (a frame of 6 s made the next
   //  paint a chunk whole, 2026-11-20), or within ART_PACE.alive ms)
@@ -666,6 +669,10 @@ const WorldArt={
   ready(){for(const k of this.view||[]){const cx=k%this.cols,cy=(k/this.cols)|0,[X,Y,w,h]=this.rect(cx,cy);if(typeof seenAny==='function'&&!seenAny(X,Y,X+w,Y+h))continue;if(!this.chunks.has(k))return false}return true},
   draw(g,cam){this.stream(g,cam,VW,VH)},
   // The 3D view has its own ground and placeholder. Keep its padded area warm, with the camera centre first.
+  // (what the 2D window's rules read off the view drawn, the 3D view reads off where the camera looks (focus), not its whole padded
+  //  box, land 190 px and more off the screen: a hole to paint at once (holed), land in view still coarse, the quick first paint
+  //  (quickOk), and how soon a chunk is wanted (its gap). The owner's phone, 2026-12-19: a chunk of the box not painted on known land
+  //  took must ms of every frame's drawing, though none was missing on the screen in 731 frames of a walk)
   stream3D(box,focus){
     if(this.liveOk)this.keepLive();
     this.stream(null,box,box.w,box.h,focus)
@@ -689,7 +696,7 @@ const WorldArt={
     this.idled=false;
     if(live&&!ArtWorkers.list.length)ArtWorkers.start();
     if(live)ArtKeep.boot();
-    const wait=this.visit(g,cam,{x0,y0,x1,y1,fr,live,now});
+    const holes=this.visit(g,cam,{x0,y0,x1,y1,fr,live,now});
     // (ahead: the ring round the view, the way it moves first, as many as the cap leaves room for: those painted kept as freshly
     //  used, the rest queued; a job for a chunk no longer queued let go)
     if(this.last&&this.lastT){const dt=now-this.lastT;if(dt>0&&dt<500){this.vel+=(Math.hypot(cam.x-this.last.x,cam.y-this.last.y)/dt*1000-this.vel)*AP.ease;this.frameMs+=(dt-this.frameMs)*AP.ease}}this.lastT=now;
@@ -698,9 +705,14 @@ const WorldArt={
     //   forgets it)
     if(this.last){const ex=cam.x-this.last.x,ey=cam.y-this.last.y,l=Math.hypot(ex,ey);if(l>=CHUNK)this.hx=this.hy=0;else if(l>0){this.hx+=(ex/l-this.hx)*AP.turn;this.hy+=(ey/l-this.hy)*AP.turn}}
     const go=this.vel>AP.still,dx=go?(this.hx>AP.lean?1:this.hx<-AP.lean?-1:0):0,dy=go?(this.hy>AP.lean?1:this.hy<-AP.lean?-1:0):0,mx=(c0+c1)/2,my=(r0+r1)/2,ring=[];this.last={x:cam.x,y:cam.y};
-    //  (ahead more rings the way it moves: a chunk walked into painted before, never in the frame)
-    const A=this.ahead;for(let cy=r0-1-(dy<0?A:0);cy<=r1+1+(dy>0?A:0);cy++)for(let cx=c0-1-(dx<0?A:0);cx<=c1+1+(dx>0?A:0);cx++){const k=cy*this.cols+cx;if(cx<0||cy<0||cx>=this.cols||cy>=this.rows||this.view.has(k))continue;ring.push([(cx-mx)*dx+(cy-my)*dy,Math.hypot(cx-mx,cy-my),k,cx,cy])}
-    ring.sort((a,b)=>b[0]-a[0]||a[1]-b[1]);ring.length=Math.min(ring.length,Math.max(0,this.capNow-this.view.size));
+    //  (ahead more rings the way it moves: a chunk walked into painted before, never in the frame. Those the view comes to on its line
+    //   of march first, the soonest first (reachSpan: how far it goes before a chunk is in it), then the rest by nearness. They were
+    //   taken the farthest ahead first: a phone's cap leaves room for 4 to 6, all of them the row three chunks on, the row entered
+    //   next never queued. The owner, 2026-12-19: "Can you make movement smooth and not look lagging?")
+    const A=this.ahead,X0=x0/CHUNK,X1=x1/CHUNK,Y0=y0/CHUNK,Y1=y1/CHUNK;
+    for(let cy=r0-1-(dy<0?A:0);cy<=r1+1+(dy>0?A:0);cy++)for(let cx=c0-1-(dx<0?A:0);cx<=c1+1+(dx>0?A:0);cx++){const k=cy*this.cols+cx;if(cx<0||cy<0||cx>=this.cols||cy>=this.rows||this.view.has(k))continue;
+      const [xa,xb]=reachSpan(dx,cx,X0,X1),[ya,yb]=reachSpan(dy,cy,Y0,Y1),at=Math.max(xa,ya,0);ring.push([at<Math.min(xb,yb)?at:Infinity,Math.hypot(cx-mx,cy-my),k,cx,cy])}
+    ring.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);ring.length=Math.min(ring.length,Math.max(0,this.capNow-this.view.size));
     for(let i=ring.length-1;i>=0;i--)this.touch(ring[i][2]);
     // (a chunk painted coarser than the scene now is (painted while the game loaded) painted again in the background, those in view first)
     const stale=k=>{const c=this.chunks.get(k);return !c||(c.fine||1)<fr};
@@ -710,42 +722,51 @@ const WorldArt={
       // (in play: the chunks not painted yet, in view or ahead, by when they are wanted: the view's gap to each (game px), or, none of
       //  its land known yet, the later of that and your sight's gap to it (yourSight: the men's box and their reach); the work left
       //  of each, summed in that order, over the time before it is wanted at the view's speed: what the deadlines ask a frame (need).
-      //  Then those in view painted coarser than the scene is)
-      const S=typeof yourSight==='function'&&typeof VIEW_SEEN!=='undefined'&&VIEW_SEEN.on?yourSight():null,sp=Math.max(this.vel,AP.speed),est=this.est||AP.est,miss=[];
-      for(const k of new Set([...vs,...ahead.map(q=>q[2])])){if(this.chunks.has(k))continue;const [cx,cy]=at(k),X=cx*CHUNK,Y=cy*CHUNK;let gap=Math.max(0,X-x1,x0-X-CHUNK,Y-y1,y0-Y-CHUNK);
-        if(S&&S.m&&!seenAny(X,Y,X+CHUNK,Y+CHUNK))gap=Math.max(gap,Math.max(0,X-S.x1,S.x0-X-CHUNK,Y-S.y1,S.y0-Y-CHUNK)-S.rm);miss.push([cx,cy,gap,k])}
-      miss.sort((p,q)=>p[2]-q[2]);let cum=0,rate=0;
+      //  Then those in view painted coarser than the scene is. The view: where the 3D camera looks, when it is its (focus); a hole on
+      //  the screen before all)
+      const S=typeof yourSight==='function'&&typeof VIEW_SEEN!=='undefined'&&VIEW_SEEN.on?yourSight():null,sp=Math.max(this.vel,AP.speed),est=this.est||AP.est,miss=[],
+        f0=focus?Math.max(x0,focus.x):x0,g0=focus?Math.max(y0,focus.y):y0,f1=focus?Math.min(x1,focus.x+focus.w):x1,g1=focus?Math.min(y1,focus.y+focus.h):y1;
+      for(const k of new Set([...vs,...ahead.map(q=>q[2])])){if(this.chunks.has(k))continue;const [cx,cy]=at(k),X=cx*CHUNK,Y=cy*CHUNK;let gap=Math.max(0,X-f1,f0-X-CHUNK,Y-g1,g0-Y-CHUNK);
+        if(S&&S.m&&!seenAny(X,Y,X+CHUNK,Y+CHUNK))gap=Math.max(gap,Math.max(0,X-S.x1,S.x0-X-CHUNK,Y-S.y1,S.y0-Y-CHUNK)-S.rm);miss.push([cx,cy,gap,k,holes.has(k)?0:1])}
+      miss.sort((p,q)=>p[4]-q[4]||p[2]-q[2]);let cum=0,rate=0;
       for(const [,,gap,k] of miss){const j=this.jobs.get(k);cum+=Math.max(est*AP.rest,est-(j&&j.spent||0));rate=Math.max(rate,cum/Math.max(AP.soon,gap/sp*1000))}
       this.need=Math.min(AP.most,rate*this.frameMs*AP.safety);
       this.queue=[...miss.map(q=>[q[0],q[1]]),...vs.filter(k=>stale(k)&&this.chunks.has(k)).map(at),...ahead.filter(q=>this.chunks.has(q[2])).map(q=>[q[3],q[4]])]}
     // (a chunk kept on the device comes from there: one the keeper is still to answer for waits a moment, unpainted: gfx/artkeep.js)
     if(ArtKeep.ok)this.queue=this.queue.filter(([cx,cy])=>!ArtKeep.ask(cx,cy));
-    const keep=new Set(this.queue.map(([cx,cy])=>cy*this.cols+cx));
+    const keep=new Set(this.queue.map(([cx,cy])=>cy*this.cols+cx)),q0=this.queue[0];
+    this.hole=live&&!!q0&&holes.has(q0[1]*cols+q0[0]);
     // (a job no longer queued let go; in play keep of them kept while near the view, their work not lost when the way bends)
     for(const [k,j] of this.quick)if(!this.view.has(k)){this.quick.delete(k);this.recycle(j.rec.cv)}
     let spare=live?AP.keep:0;for(const [k,j] of this.jobs)if(!keep.has(k)){const [cx,cy]=at(k);if(spare>0&&cx>=c0-A-1&&cx<=c1+A+1&&cy>=r0-A-1&&cy<=r1+A+1){spare--;continue}this.jobs.delete(k);this.recycle(j.rec.cv)}
     // (sliceView ms a frame while a chunk in view still waits for its fine paint; those ahead in the frame's time left over once it is
     //  drawn (idle: main.js), slice ms here only while no game loop gives it that (the tests' frames))
-    let inView=false;for(const k of this.view)if(stale(k)){inView=true;break}
-    // (in play: what the frame has left, task ms at most; but land in view not painted gets must ms a frame at least, view at most,
+    let inView=false;for(const k of this.view)if(stale(k)&&this.shown(...at(k),k)){inView=true;break}
+    // (in play: the painter's allowance of the frame (allow): land missing on the screen gets must ms a frame at least, view at most,
     //  and the chunks ahead what their deadlines ask (need, most at most), the frame's time or not: the owner, 2026-12-02, "make it
     //  draw before camera reach it")
-    if(live){const left=Math.min(FRAME_TIME.task,FrameBudget.left());this.drawSpent=this.step(wait?Math.max(AP.must,Math.min(AP.view,FrameBudget.left())):Math.max(Math.min(left,inView?this.sliceView:0),Math.min(AP.ahead,this.need||0)));return}
+    if(live){this.paint(this.allow(inView));this.spared=0;return}
     this.step(inView?this.sliceView:performance.now()-this.idleAt<250?0:this.slice)},
+  /* (the painter's one allowance a frame (the owner, 2026-12-19: "Can you make movement smooth and not look lagging?"). It was paid
+      three times, before the step (prepare), in the draw (stream) and after it (idle), each as if the others took nothing: a phone
+      walking, 464 of 731 frames paid it both before the step and in the draw. What it may take now, ms: with land missing on the
+      screen (hole), must of the frame at least and view at most, the frame's time or not; else what the land ahead asks by its
+      deadlines (need, ahead at most), the frame's time or not, less what spare time gave it after the last draw (spared); or, with
+      land in view still coarse (inView), what the frame's own work leaves it (FrameBudget.spare; task, sliceView at most); less
+      what it has had of this frame already (FrameBudget.paid). paint(ms): ms of it painted) */
+  allow(inView=false){const AP=ART_PACE,B=FrameBudget,p=B.paid;if(this.hole)return Math.max(0,AP.must-p,Math.min(AP.view-p,B.left()));
+    const ahead=Math.min(AP.ahead,this.need||0)-this.spared;return Math.max(0,Math.max(Math.min(FRAME_TIME.task,B.spare(),inView?this.sliceView:0),ahead)-p)},
+  paint(ms){return FrameBudget.pay(this.step(ms))},
+  // (the chunks of the view not painted that leave a hole on the screen: a stand-in drawn for them (2D), or holed (3D))
   visit(g,cam,{x0,y0,x1,y1,fr,live,now}){
-    let wait=false;
+    const holes=new Set();
     const missing=g?this.miss:new Map(),cols=this.cols;
     if(g)for(const k of missing.keys())if(!this.view.has(k)||this.chunks.has(k))missing.delete(k);
     for(const k of this.view){
       const cx=k%cols,cy=Math.floor(k/cols);
       if(live&&!this.chunks.has(k)){
         missing.set(k,this.miss.get(k)??now);
-        if(g){
-          if(this.standIn(g,cx,cy,x0,y0,x1,y1,cam))wait=true
-        }else if(!wait){
-          const X=cx*CHUNK,Y=cy*CHUNK;
-          wait=seenAny(Math.max(x0,X),Math.max(y0,Y),Math.min(x1,X+CHUNK),Math.min(y1,Y+CHUNK))
-        }
+        if(g?this.standIn(g,cx,cy,x0,y0,x1,y1,cam):this.holed(cx,cy))holes.add(k);
         continue
       }
       if(!g){
@@ -759,8 +780,10 @@ const WorldArt={
       else g.drawImage(cv,sx-X,sy-Y,sw,sh,sx-cam.x,sy-cam.y,sw,sh)
     }
     this.miss=missing;
-    return wait
+    return holes
   },
+  // (chunk (cx, cy), not painted, a hole in the 3D view: land of it you know where the camera looks)
+  holed(cx,cy){const F=this.focus,[X,Y,w,h]=this.rect(cx,cy),x0=F?Math.max(F.x,X):X,y0=F?Math.max(F.y,Y):Y,x1=F?Math.min(F.x+F.w,X+w):X+w,y1=F?Math.min(F.y+F.h,Y+h):Y+h;return x1>x0&&y1>y0&&seenAny(x0,y0,x1,y1)},
   // (a chunk in view not painted yet, in play: the minimap's colours (mini, a px a tile) smoothed over its part of the view, as long
   //  as it takes; none where you know none of its land)
   standIn(g,cx,cy,x0,y0,x1,y1,cam){const [X,Y,w,h]=this.rect(cx,cy),sx=Math.max(x0,X),sy=Math.max(y0,Y),sw=Math.min(x1,X+w)-sx,sh=Math.min(y1,Y+h)-sy;
@@ -771,19 +794,19 @@ const WorldArt={
   keepLive(){this.idleAt=performance.now();this.idled=true},
   // Missing land is required drawing work, not speculative warming. Run a bounded slice before simulation/rendering
   // can exhaust the frame, using the previous view's queue; detail upgrades still use spare time only.
-  /* (late: the frames run over their time (FrameBudget late). Then land missing only round the view (the 2D window's margin, the ring
-     ahead, none on the screen) gets a short slice, FRAME_TIME.late.task ms, and spare time; land missing where you look, its whole
-     slice. The owner's phone, 2026-12-18, "Go with all three": 60 asked, a frame's work 16 ms, and the missing terrain's 4 to 5 ms
-     before it every frame of a walk) */
-  prepare(ms,late=false){
+  /* (only land missing on the screen (hole: the queue's first, by the last view drawn), ms of the painter's allowance of the frame
+     (allow). The land round the view and the ring ahead had this slice as well, 4 to 5 ms before every frame of a walk (the owner's
+     phone, 2026-12-18), then 1 ms of it while the frames ran late: they are painted by their deadlines in the draw and in spare
+     time, and nothing of them here) */
+  prepare(ms){
     if(!this.liveOk||!(ms>0))return 0;
     this.keepLive();
-    let miss=false;for(const [cx,cy] of this.queue){const k=cy*this.cols+cx;if(this.chunks.has(k))continue;miss=true;if(!late||this.shown(cx,cy,k))return this.step(ms)}
-    return miss?this.step(Math.min(ms,FRAME_TIME.late.task)):0;
+    const q=this.queue[0];
+    return this.hole&&q&&!this.chunks.has(q[1]*this.cols+q[0])?this.paint(Math.min(ms,this.allow())):0;
   },
   // (chunk k at (cx, cy) on the screen: in the view drawn, and where the 3D camera looks (stream3D's focus) when it is the 3D view's)
   shown(cx,cy,k){if(!this.view.has(k))return false;const F=this.focus;if(!F)return true;const [X,Y,w,h]=this.rect(cx,cy);return X<F.x+F.w&&X+w>F.x&&Y<F.y+F.h&&Y+h>F.y},
-  idle(ms){this.keepLive();if(this.queue.length&&ms>0)this.step(ms);ArtKeep.pump();this.drawSpent=0},
+  idle(ms){this.keepLive();this.spared=this.queue.length&&ms>0?this.step(ms):0;ArtKeep.pump()},
   step(ms){if(!(ms>0))return 0;let Q=this.queue;if(ArtWorkers.feed(this)){const now=performance.now();Q=[...this.miss].filter(([k,t])=>now-t>ART_WORKERS.help).map(([k])=>[k%this.cols,(k/this.cols)|0]);if(!Q.length)return 0}
     const t0=performance.now();while(Q.length&&performance.now()-t0<ms){const [cx,cy]=Q[0],k=cy*this.cols+cx,c0=this.chunks.get(k);if(c0&&(c0.fine||1)>=(typeof paintRes==='function'?paintRes():1)){Q.shift();continue}
       const j=!c0&&this.quickOk(k)?this.quickJob(cx,cy):this.start(cx,cy),a=performance.now();let end=false;
@@ -793,8 +816,8 @@ const WorldArt={
   /* (the owner, 2026-12-02: "make map drawing not to have this kind of no detailed. Or atleast make it draw before camera reach it":
       a chunk in view not painted yet, in play, at the scene's finer scale, painted first at the game's px, a quarter of the work
       (its stand-in gone the sooner), then finer as one painted coarser is (draw's stale); unless its finer painting is ART_PACE.quick
-      of the way done) */
-  quickOk(k){if(!this.live()||!this.view.has(k)||(typeof paintRes==='function'?paintRes():1)<=1)return false;const j=this.jobs.get(k);return !(j&&(j.spent||0)>=(this.est||ART_PACE.est)*ART_PACE.quick)},
+      of the way done. In view: on the screen (shown), so land of the 3D view's box round the screen is painted once, fine) */
+  quickOk(k){if(!this.live()||!this.shown(k%this.cols,(k/this.cols)|0,k)||(typeof paintRes==='function'?paintRes():1)<=1)return false;const j=this.jobs.get(k);return !(j&&(j.spent||0)>=(this.est||ART_PACE.est)*ART_PACE.quick)},
   quickJob(cx,cy){const k=cy*this.cols+cx;let j=this.quick.get(k);if(j)return j;const [,,w,h]=this.rect(cx,cy),i=this.pool.findIndex(c=>c.width===w&&c.height===h);
     j=this.paintJob(cx,cy,1,i>=0?this.pool.splice(i,1)[0]:mkcv(w,h));j.quick=true;this.quick.set(k,j);return j},
   // (a chunk painted at the scene's resolution: its work (ms) eased into what one costs (est))

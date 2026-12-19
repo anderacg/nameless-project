@@ -9,9 +9,10 @@ Kit.suite(({ok})=>{
  buy.click();ok(buy.isConnected&&t.TradeDeal.of().buy[g]===1,'the market’s Buy: into the bargain, and the very same button still there');
  ok(row.querySelector('.tr-n').textContent===String(s0-1),'its row says what is left to buy ('+(s0-1)+')');
  const body=q('.rwbody');t.act('tab','recruit');ok(q('.rwbody')&&q('.rec-rows'),'another place: drawn afresh');
- G.mode='world';t.hidePanel();t.updateHUD(true);const card=document.querySelector('#stats .pc-band'),day=document.querySelector('#wday span');t.updateHUD();t.updateHUD();
+ // (all of it asked for, updateHUD(true): the clock's own tick passes by a card out of sight, ui/hud.js HudTick, tests/hudlayout.js)
+ G.mode='world';t.hidePanel();t.updateHUD(true);const card=document.querySelector('#stats .pc-band'),day=document.querySelector('#wday span');t.updateHUD();t.updateHUD(true);
  ok(card&&card.isConnected&&day.isConnected,'the party card and the day, drawn again unchanged: not written again (their buttons kept)');
- P.gold+=7;t.updateHUD();ok(!card.isConnected&&document.querySelector('#stats').textContent.includes(String(P.gold)),'changed (your gold): written again');
+ P.gold+=7;t.updateHUD(true);ok(!card.isConnected&&document.querySelector('#stats').textContent.includes(String(P.gold)),'changed (your gold): written again');
  // (the management windows (fieldbook.js fbShow: the army, the inventory, the march, the skills) the same: drawn again, in place)
  {G.mode='world';G.modal=false;t.hidePanel();P.troops={hum_levy:4,hum_bow:3};t.openChar();const close=q('.nav [data-nav="close"]'),rows=[...document.querySelectorAll('#panel [data-act="party-select"]')];
   rows[rows.length-1].click();ok(close&&close.isConnected&&q('.nav [data-nav="close"]')===close,'the army window, another unit picked: its bottom bar kept, the same buttons');

@@ -26,6 +26,14 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,S=t.SLOPE,TILE=t.TILE,MW=t.MW,MH=t
   // ---- a wood's cover
   {const c=walk(t.sightCover);S.blend=false;const old=walk(t.sightCover);S.blend=true;
    ok(c[0]===1&&Math.abs(c[c.length-1]-S.wood)<1e-9&&leap(c)<=(1-S.wood)/TILE+1e-9&&leap(old)>=1-S.wood-1e-9&&t.hiddenAt(x1,cy)&&!t.hiddenAt(x0,cy),'one walking into a wood is covered a little more each px (1 to '+S.wood+'; it fell at once at the edge); hidden or not, as before, by his tile')}
+  // ---- one far off turned away before his cover is worked out (the owner, 2026-12-19: "Can you make movement smooth and not look
+  //      lagging?"; world/worldobject.js sightNear, manSpotted, spotted): the answers the cover and your sight gave, for every one
+  {const V=t.vis(),Sg=t.yourSight(V),mx=(Sg.x0+Sg.x1)/2,my=(Sg.y0+Sg.y1)/2,tb=window.tileBlend;let n=0,bad=0,seen=0,N=0;
+   for(let a=0;a<64;a++)for(const d of [0,.3,.6,.9,1,1.05,1.5,3,9]){const u={x:mx+Math.cos(a)*Sg.rm*d,y:my+Math.sin(a*1.7)*Sg.rm*d},want=Sg.sees(u.x,u.y,t.sightCover(u.x,u.y));N++;seen+=want;if(t.manSpotted(Sg,u)!==want||t.spotted(u,V)!==want)bad++}
+   window.tileBlend=(...a)=>{n++;return tb(...a)};
+   try{const far=t.manSpotted(Sg,{x:mx+Sg.rm*4,y:my})||t.spotted({x:mx,y:my-Sg.rm*4},V),asked=n,near=t.manSpotted(Sg,{x:mx,y:my});
+    ok(!bad&&seen>0&&seen<N&&!far&&asked===0&&n===1,'one past your men\'s longest reach is not seen, his cover not worked out ('+asked+' blends for two of them; '+n+' for one at hand'+(near?', seen':'')+'); '+N+' places near and far answered as the cover and your sight answer ('+seen+' seen, '+bad+' other)')}
+   finally{window.tileBlend=tb}}
   // ---- at the rim: fading, never flickering
   {F.on=true;const u={},o=(seen,ts)=>t.SeenFade.of(u,seen,ts);const steps=(seen,from,secs)=>{let q=0;for(let i=1;i<=Math.round(secs*100);i++)q=o(seen,from+i/100);return q};let a=[o(true,10),steps(true,10,F.in/2),steps(true,10+F.in/2,F.in/2+.01)],e0=10+F.in+.01,b=[steps(false,e0,F.out/2),steps(false,e0+F.out/2,F.out/2+.01)];
    ok(a[0]===0&&Math.abs(a[1]-.5)<.05&&a[2]===1&&Math.abs(b[0]-.5)<.05&&b[1]===0,'coming into your sight a man fades in over '+F.in+' s, leaving it out over '+F.out+' s');

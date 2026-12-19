@@ -137,8 +137,9 @@ function herdWade(m,a){if(typeof drawnOpen!=='function'||!drawnOpen(m.x,m.y))ret
 // 0); herdRec reads it back, either way)
 const HERD_KEYS=['id','x','y','hx','hy','n','dir','tire','cool','idle','escapeSta'];
 const herdRec=o=>Array.isArray(o)?asHerd(unpackRec(o,HERD_KEYS,{crit:true,t:0,a:0})):o;
-// the wild herds on the map (render.js drawWorld); livestock is drawn with its pasture (penEnts)
-function drawHerds(ents,cam,V){for(const c of W.critters.map(asHerd))if(c.wild)c.draw(ents,cam,V)}
+// the wild herds on the map (render.js drawWorld); livestock is drawn with its pasture (penEnts). Each made a Herd in place as it
+// comes (asHerd), no list made for it every frame (the owner, 2026-12-19: "Can you make movement smooth and not look lagging?")
+function drawHerds(ents,cam,V){for(const o of W.critters){const c=asHerd(o);if(c.wild)c.draw(ents,cam,V)}}
 // a pasture's herd, drawn with its estate (structures.js holdingEnts, while its pasture is in sight): its animals inside the
 // fence, a cow to a fenced tile or two of the smaller kinds (one at the front of the tile, one at the back), each grazing a while
 // then walking to another spot by the clock (PEN_WALK), on its own tile or, every other walk, on the next tile of the pen (two

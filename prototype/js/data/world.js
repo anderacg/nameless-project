@@ -78,6 +78,8 @@ const STRATEGIC_ZOOM={on:true,force:false,area:{phone:100e3,desk:600e3},glide:22
 //  Paint land ahead on (ui.js PREFS.paintahead, on by default since 2026-12-15: the owner, "It should load anything before camera
 //  reach"; a setting since 2026-12-02, "why not put all thise parameter in url to
 //  actual settings")
+// (the owner, 2026-12-19: "Can you make movement smooth and not look lagging?": must, view and ahead are one allowance a frame, not
+//  one each for the painter's three calls in it (WorldArt.allow), and in the 3D view "in view" is where the camera looks)
 const ART_PACE={view:25,must:10,ahead:0,lead:6,quick:.5,most:18,slice:4,est:3000,learn:.3,rest:.1,speed:8,soon:250,safety:1.25,ease:.1,keep:2,alive:2000,turn:.15,lean:.38,still:4};
 // the map's painter workers (gfx/worldart.js ArtWorkers): on in play; how many on a phone, and at most elsewhere (never more than the
 // device's cores less one; each worker holds a whole second copy of the game and its world, about 300 MB at a phone's size, so one on a

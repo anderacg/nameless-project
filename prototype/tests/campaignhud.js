@@ -15,6 +15,11 @@ Kit.suite(({ok})=>{
  ok(visible(mini)&&hud.mini&&cs.borderRadius==='50%'&&mini.querySelector('canvas')?.width>0,'the minimap is the round one, its picture the live map ('+cs.borderRadius+')');
  ok(m.left>c.left+c.width*.7&&m.right<=c.right+1&&m.top<c.top+c.height/3,'at the top right, at the screen\'s edge (the ink look, ui/inkhud.js) ('+Math.round(m.left)+','+Math.round(m.top)+' '+Math.round(m.width)+')');
  ok(t.fullMapHit({x:r.x+r.w/2,y:r.y+r.h/2})&&!t.fullMapHit({x:r.x-5,y:r.y-5}),'its taps hit where it is drawn');
+ // (its picture asked only once its face is to be drawn afresh, the owner, 2026-12-19: "Can you make movement smooth and not look
+ //  lagging?": while the last face stands it is put up without it; gfx/render.js drawMiniMap, miniPic)
+ {const M=t.MINIMAP,own=M.world,was=window.miniPic;let n=0;window.miniPic=v=>{n++;return was(v)};
+  try{M.world=-1;t.frame();const fresh=n;M.world=1e9;n=0;t.frame();t.frame();ok(fresh===1&&n===0,'the minimap\'s picture is asked once for a fresh face ('+fresh+'), and not while the last face stands ('+n+' in two frames)')}
+  finally{window.miniPic=was;M.world=own}}
  // (its compass, the owner, 2026-12-17: "Make a compass at mini map ring as well": the minimap is north up, so its N stands at its
  //  top, inside the day's band; on its ring a pointer of which way the view looks, none in a view that cannot turn; the view's box
  //  in the minimap turned with the camera and as deep as it sees)
