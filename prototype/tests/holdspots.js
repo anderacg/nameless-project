@@ -39,6 +39,20 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,H=t.HoldSpots,S=t.HOLD_SPOTS;windo
    const whole=xs.every(v=>Math.abs(v-Math.round(v))<1e-6),steps=xs.slice(1).map((v,i)=>Math.round(xs[i]-v));
    ok(whole&&steps.every(d=>d===1),'the map moved a device px at a time, a badge moves with it a device px at a time (steps '+steps.join(' ')+'; snapped to CSS px it stood two frames and jumped three)')}
   finally{if(dp)Object.defineProperty(window,'devicePixelRatio',dp);else delete window.devicePixelRatio;t.RENDER.cap=cap;window.uiMarkerReady=ready;window.campBadge=badge}}
+ // ---- in the 3D view, over its spot whatever part of a px the camera is at (the owner, 2026-12-19: "they have a jiggle/moving with
+ //  camera"): the view's point is the camera's own to a part of a px and what is drawn over the map is shifted back by that part;
+ //  given it over, a badge lands where the view has its spot (counted twice, it stepped 0, 4 or back a CSS px a frame)
+ {const W3=t.World3D,scr=W3.scr,c0={x:G.cam.x,y:G.cam.y},X=P.x+7,Y=P.y-5,off=[];
+  try{W3.scr=(x,y)=>({x:x-G.cam.x,y:y-G.cam.y});
+   for(const f of [0,.25,.5,.75]){G.cam.x=Math.floor(c0.x)+f;G.cam.y=Math.floor(c0.y)+f/2;const cam={x:Math.floor(G.cam.x),y:Math.floor(G.cam.y)},[x,y]=t.wuiSeen(X-cam.x,Y-cam.y,cam);
+    off.push(Math.hypot(x-(G.cam.x-cam.x)-(X-G.cam.x),y-(G.cam.y-cam.y)-(Y-G.cam.y)))}
+   ok(off.every(d=>d<1e-9),'in 3D a badge drawn where the view has its spot, the camera at any part of a px ('+off.map(d=>d.toFixed(2)).join(' ')+' px off)')}
+  finally{W3.scr=scr;G.cam.x=c0.x;G.cam.y=c0.y}}
+ // ---- each only near what it stands over (the owner, 2026-12-19: "Can you make these icon shown when near buildings?"), fading in
+ {const M=t.MAP_BADGES,B=t.MapBadges,at=d=>B.seen({x:P.x+d,y:P.y});
+  ok(at(M.near)===1&&Math.abs(at(M.near+M.fade/2)-.5)<1e-9&&at(M.near+M.fade)===0&&at(S.near)===0,'a badge whole within '+M.near+' px of you, half '+M.fade/2+' px past, none from '+(M.near+M.fade)+' px (a holding is looked at from '+S.near+')');
+  const c=mid(t.lotCentre(town));P.x=c.x;P.y=c.y+(M.near+M.fade+40);Kit.world();t.frame();
+  const far=H.list(town).filter(o=>Math.hypot(o.x-P.x,o.y-P.y)>M.near+M.fade);ok(H.shown(town)&&far.length&&far.every(o=>!o.box),'by the holding but far from some of its buildings: their badges not drawn nor picked ('+far.length+')')}
  P.x=town.x+S.near*3;P.y=town.y;ok(!H.shown(town),'none from afar');
  // ---- its notices at their board (the owner, 2026-12-17: "Can you make town board icon at the actual board object position?"): where
  //  the 3D view stands a notice board before its hall, a badge of their own at it; with none (2D, its hall not drawn), its centre's

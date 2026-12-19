@@ -181,9 +181,14 @@ const wuiX=(x,cam)=>snapV(x)-cam.x,wuiY=(y,cam)=>snapV(y)-cam.y;
 // (where a point of the 2D screen (game px, as cam has it), standing u over its foot, shows: itself, or in the 3D view where the turned
 //  camera has it (world3d.js scr): what is on the screen, and which way a thing off it lies, are the view's own (the owner, 2026-12-15:
 //  "The ui navigator such as path quest encounter etc. is a bit off when in 3d"). u as the tilt shows a height (World3D.high: a badge
-//  over a building stood too high once the models were drawn at their true height, 2026-12-17). wuiTurned: is the 3D view off the
-//  2D picture)
-function wuiSeen(x,y,cam,u=0){const q=typeof World3D!=='undefined'?World3D.scr(x+cam.x,y+u+cam.y):null;return q?[q.x,q.y-(u&&World3D.high(u))]:[x,y]}
+//  over a building stood too high once the models were drawn at their true height, 2026-12-17). The view's point is the camera's own,
+//  to a part of a px, and what is drawn over the map is shifted back by that part (render.js WorldFrame fx, fy): given that part
+//  over, so it lands where the view has it (the owner, 2026-12-19, of the badges over buildings: "they have a jiggle/moving with
+//  camera": counted twice, a badge stepped 0, 4 or back 1 CSS px a frame as the camera glided under it). wuiTurned: is the 3D view
+//  off the 2D picture)
+const wuiPart=(c,w)=>{const d=c-w;return d>0&&d<1?d:0};
+function wuiSeen(x,y,cam,u=0){const q=typeof World3D!=='undefined'?World3D.scr(x+cam.x,y+u+cam.y):null;
+  return q?[q.x+wuiPart(G.cam.x,cam.x),q.y-(u&&World3D.high(u))+wuiPart(G.cam.y,cam.y)]:[x,y]}
 function wuiTurned(){return typeof World3D!=='undefined'&&World3D.live()&&!World3D.square()}
 // the arrow at screen (x, y): its point there; k its shape
 function wuiDrawArrow(x,y,k,col){const c=wuiArrow(k,col);wuiPut(c,x,y,c.cx,c.tip)}

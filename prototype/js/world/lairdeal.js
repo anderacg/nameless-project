@@ -16,7 +16,7 @@ const LAIR_DEAL={on:true,toll:{base:20,per:3},hours:12,
   ransom:{gold:[8,8,14,24,40,60],honor:1,comp:150},
   places:{fence:'stash',hire:'pen',ransom:'cage'},
   names:{fence:'Fence',hire:'Cutthroats for hire',ransom:'The cage'},
-  icons:{near:140,css:22,gap:3,tap:5,up:18,ico:{fence:'sack',hire:'recruit',ransom:'prisoners'}}};
+  icons:{near:140,css:26,gap:3,tap:5,up:18,ico:{fence:'sack',hire:'recruit',ransom:'prisoners'}}};
 const LairDeal={
   // (whether it deals with you at all; its toll; whether you are in now)
   can(s){return LAIR_DEAL.on&&s instanceof Hideout&&!(s instanceof GoblinCamp)&&!!s.life&&!s.tunnel&&!s.cleared},

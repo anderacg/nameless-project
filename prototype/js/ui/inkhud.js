@@ -75,6 +75,10 @@ class InkHud{
     return c;
   }
   // a ring of the same gold for round things (px across, its band, its seed): the buttons, your army's flag, the minimap
+  // (a ring of the buttons' gold, px across, band px wide, kept: for what is round on the map too, its places' badges (ui/icons.js
+  //  uiCanvasMarker))
+  static rings=new Map();
+  static ringOf(px,band){const k=px+'|'+band;let c=InkHud.rings.get(k);if(!c)InkHud.rings.set(k,c=InkHud.prototype.ring.call(InkHud.prototype,px,band,11));return c}
   ring(px,band,seed){
     const c=document.createElement('canvas');c.width=c.height=px;const g=c.getContext('2d'),m=px/2,r0=m-1,rnd=inkRand(INK.seed+seed),k=px/INK.frame.px;
     this.gild(g,i=>g.arc(m,m,r0-i,0,2*Math.PI),band,Math.max(1,px/90),.5,()=>{g.scale(k*2,k*2);this.rust(g,px/(k*2),rnd)});
