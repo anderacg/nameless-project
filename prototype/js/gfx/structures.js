@@ -715,7 +715,7 @@ function siteCanvas(m,ax,ay,mk,deco){const N=m.cell,cv=mkc(N,N,g=>{g.drawImage(m
 // a camp of kind (bandit, hideout, travelers) and seed i, in climate c (the grass unless said), n tents (a hideout's: sites.js Lair tents)
 function campSprite(i,kind,c,tents){c=c||'grass';const k='camp'+i+(kind||'')+c+(tents?'t'+tents:'');if(spr[k])return spr[k];
   const mk=d=>PX.clusterModel({kind:SITE_KIND[kind||'bandit'],culture:SITE_CULTURE[kind],seed:i*131+7,env:c,snow:c==='frost'?1:0,detail:d,tents:tents||0}),m=mk(1),n=m.cell/TILE;return spr[k]=siteCanvas(m,TILE/2+TILE*((n>>1)-1),m.cell,mk)}
-// (a bandit lair: a cave's outcrop round its mouth, or a timbered tunnel's head (sites.js Hideout lairLook), bones before it and the band's banner on a pole, on its tile as a hideout stands;
+// (a bandit lair: a cave's outcrop round its mouth, or on open ground their dugout (engine/buildmodels.js lairhole; sites.js Hideout lairLook), bones before it and the band's banner on a pole, on its tile as a hideout stands;
 // the banner the band's (lairCol: [cloth, its shade]; a goblin warren's green), else the bandits' red)
 const LAIR_COL=['#8a2a22','#5a1a16'];
 // (a hideout's place round it (sites.js Hideout layout, LAIR_SPREAD): its own little picture, two tiles square, its foot at its
@@ -723,7 +723,7 @@ const LAIR_COL=['#8a2a22','#5a1a16'];
 function lairPlaceSprite(s,k){const q=s.layout().find(o=>o.k===k),c=climAt(q.x,q.y),key='lairp'+k+s.seed+c;if(spr[key])return spr[key];
   const mk=d=>PX.clusterModel({kind:LAIR_SPREAD.kinds[k],seed:s.seed*13+k.length,env:c,snow:c==='frost'?1:0,detail:d}),m=mk(1);return spr[key]=siteCanvas(m,m.cell/2,m.cell,mk)}
 function lairSprite(s,c){const look=s.lairLook,L=s.lairCol||LAIR_COL,k='lair'+look+s.seed+c+L[0];if(spr[k])return spr[k];
-  const mk=d=>PX.buildingModel({type:look==='cave'?'cave':'minehead',seed:s.seed,env:c,snow:c==='frost'?1:0,detail:d}),m=mk(1);
+  const mk=d=>PX.buildingModel({type:look==='cave'?'cave':'lairhole',seed:s.seed,env:c,snow:c==='frost'?1:0,detail:d}),m=mk(1);
   // (its banner on a pole and the bones before it, drawn over the model at its own size)
   const deco=(g,N)=>{const x=Math.round(N*.78),y=N-4;g.fillStyle='#3a2a1a';g.fillRect(x,y-18,2,18);g.fillStyle=L[0];g.fillRect(x+2,y-18,8,6);g.fillStyle=L[1];g.fillRect(x+2,y-12,8,1);
     g.fillStyle='#d8d0bc';g.fillRect(Math.round(N*.3),y-2,4,1);g.fillRect(Math.round(N*.36),y-1,2,2)};
@@ -735,7 +735,7 @@ function siteSprite(s){s=siteOf(s);// (plain data too)
   // (sites.js Lair tents, LAIR_LIFE)
   const c=climAt(s.x,s.y);if(s instanceof BanditCamp)return campSprite(s.seed,'bandit',c,s.tents);
   if(SITE_KIND[s.type]&&!s.tunnel)return campSprite(s.seed,s.type,c,s instanceof Lair?s.tents:0);
-  if(s.tunnel)return lairSprite(s,c);// (a bandit lair: a tunnel's mouth in the hillside, their banner by it)
+  if(s.tunnel)return lairSprite(s,c);// (a bandit lair: their dugout's mouth, their banner by it)
   // (its foot on its tile's bottom edge, 8 below the site's point (the tile's middle); a cave's point is its mouth, in front of its
   // tile (CAVE_MOUTH below the tile's bottom edge). A site of 32 px (a cave, ruins) its middle over its tile's, half a tile over each
   // side; where a road or a building is there, on whole tiles instead: its own and the one beside it with fewer (the right first),

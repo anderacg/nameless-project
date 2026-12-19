@@ -80,7 +80,7 @@
   const SIZE={types:{
       well:[16,0],firepit:[16,0],signpost:[16,0],shrine:[16,0],tent:[16,1],wagon:[16,0],cart:[16,0],stall:[16,0],haystack:[16,0],woodpile:[16,0],fence:[16,0],crates:[16,0],barrels:[16,0],
       cottage:[32,2],townhouse:[32,3],fisherhut:[32,2],chapel:[32,0],tower:[32,0],
-      smithy:[32,0],barn:[32,0],granary:[32,0],windmill:[32,0],watermill:[32,0],warehouse:[32,0],lumbershed:[32,0],minehead:[32,0],
+      smithy:[32,0],barn:[32,0],granary:[32,0],windmill:[32,0],watermill:[32,0],warehouse:[32,0],lumbershed:[32,0],minehead:[32,0],lairhole:[32,0],
       crane:[32,0],ruins:[32,0],cave:[32,0],crypt:[32,0],
       tavern:[64,0],church:[64,0],longhouse:[64,4],keep:[64,0],gatehouse:[64,0],village:[64,0],citadel:[64,0]},
     clusters:{row:64,yard:64,farmstead:64,smithy:64,inn:64,chapel:64,market:64,mill:64,lumber:64,mine:64,quarry:64,fishery:64,pasture:64,brewery:64,granary:64,workshop:64,
@@ -403,6 +403,18 @@
         for(const s of [-1,1])Q.beam('po'+s,[s*4.5,5,0],[s*4.5,5,10],'timber');Q.box('lt',[-6.5,6.5],[3.5,6.5],[11,13],'timber',{top:true});Q.box('pr',[-6.5,6.5],[2,7],[13,14],'plank',{thin:true});Q.roof('pr','gable','u',3,o.roofMat,{o:0,ov:0,lip:1});
         Q.rails('r',6,13,0,false);Q.prop('minecart',[0,12],0,1.5);Q.prop('lantern',[7,7],0,1.5)}
       Q.prop('spoil',[-10,8],0,2);Q.prop('boulder',[9,10],0,1.5)},
+    /* a bandits' dugout (the owner, 2026-12-19, of a bandit lair on open ground: "Some bandit lair looks like a mine or production
+       building"; it was the mine's head, headframe and winch wheel or an adit with its rails and cart): a low hump of earth grassed
+       over, its hole dug low in its face and propped with rough logs, brush heaped on the log across it to hide it, a short fence of
+       sharpened stakes either side of the way in, a fire before it and what they took (sacks, a barrel, a crate). No rails, no cart,
+       no spoil heap: nothing a miner leaves. Sand in the desert, mud in the swamp */
+    lairhole(Q,o){const d=o.d,s=o.seed,earth={desert:'sandrock',swamp:'mud'}[o.env]||'soil',grass=o.env==='desert'?0:o.env==='swamp'?.6:.9,L=d.chance(.5)?-1:1;
+      crag(Q,'h',[0,-8],10,4,6,earth,grass,s);crag(Q,'h2',[L*-9,-5],6,3,4,earth,grass,s+1);
+      Q.box('a',[-4,4],[-1,3],[0,7],earth,{top:true,topMat:earth});Q.dec('a.S','Cave2',.5,0);crag(Q,'h3',[L*6,-5],5,7,3,earth,grass,s+2);
+      for(const x of [-5,3.5])Q.box('po'+x,[x,x+1.5],[3,4.5],[0,7],'log',{top:true,topMat:'logend'});Q.box('lt',[-6,6],[3,4.5],[7,8.5],'log',{top:true,topMat:'logend'});
+      Q.round('br',[L*-1,1],4.5,[8,9],'bark',{form:'cone',rise:2,mat:'bark',o:0},{rough:.8,rs:s+3});
+      for(const [n,u,v] of [['sW',[-14,-9],[7,8]],['sE',[9,14],[7,8]]])Q.box(n,u,v,[0,4],'stakes',{top:true,topMat:'log'});
+      Q.prop('firepit',[L*-6,12],0,1.2);Q.prop('logs',[L*-10,13],0,.7);Q.prop('sacks',[L*9,10],0,1.2);Q.prop('barrel',[L*12,9],0,1.2);Q.prop('crate',[L*7,13],0,1)},
     // a lumber shed: an open shed on posts under a single slope, logs stacked inside, its door at the back, a stump with its axe, a pile
     lumbershed(Q,o){const dw=Q.home('lumbershed','work');Q.box('bk',[-10,10],[-8,-6],[0,11],'plank',{dw,foot:'stone'});Q.dec('bk.S','Door',.85);Q.dec('bk.N','Door',.5);
       for(const a of [-10,-1,8.5])Q.box('po'+a,[a,a+1.5],[6,7.5],[0,10],'timber',{top:true});for(const s of [-1,1])Q.box('sw'+s,s<0?[-10,-8.5]:[8.5,10],[-6,6],[0,6],'plank',{top:true});
@@ -471,7 +483,7 @@
       Q.prop('block',[-6,9],1,1.3);Q.prop('headstone',[6,9],0,1.2);Q.prop('tusk',[1,10],0,.9)}
   };
   // the centres stand straight on; the rest have 4 facings
-  const FRONT=['keep','citadel','gatehouse','village'];PX.MODEL_FRONT=FRONT;const SITES=['ruins','shrine','cave','crypt'];PX.MODEL_SITES=SITES;
+  const FRONT=['keep','citadel','gatehouse','village'];PX.MODEL_FRONT=FRONT;const SITES=['ruins','shrine','cave','crypt','lairhole'];PX.MODEL_SITES=SITES;
 
   /* the cultures' styles (PX.registerBuildStyle, at the end): a culture's style table is LOOK0 with the cultures it builds on (from)
      and then its own laid over it, and in a climate that climate's overrides over that; its plans its own, else its from's, else
