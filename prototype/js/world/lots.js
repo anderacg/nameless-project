@@ -836,7 +836,7 @@ function startPlace(t,k){
   const n=lotSize(type),what=k==='house'?'new house':ESTATES[k].n.toLowerCase(),grid=LOT_GRID.on&&n>1&&placeRule(k).inner,slots=grid?placeSlots(t,k,n):null;
   // (a holding's own building goes into a slot of its grid: none free, and nothing is handed to you)
   if(grid&&!slots.length){toast('There is no free slot for the '+what+' at '+t.name+'.');return}
-  G.place={town:t.name,k,type,n,seed:Math.floor(R()*1e6),slots};G.town=null;G.scene=null;hidePanel();G.mode='world';G.modal=false;
+  G.place={town:t.name,k,type,n,seed:Math.floor(R()*1e6),slots};G.town=null;hidePanel();G.mode='world';G.modal=false;
   toast('Choose where the '+what+' of '+t.name+' will stand: click a green '+(grid?'slot':'spot')+' (Esc to stop).');
 }
 function placeClick(wx,wy){

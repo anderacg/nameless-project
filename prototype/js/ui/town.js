@@ -533,6 +533,19 @@ const hallBody=t=>PLACES.hall.body(t);
    actions: questAct). A plain entry, as a new place can be */
 definePlace('jobs',{n:'Notice board',short:'Notices',ico:'noticeboard',dot:t=>questHere(t),body:t=>jobsBody(t)});
 
+/* the temple, in a holding whose kind keeps one (HOLDING_TYPES temple; the owner, 2026-12-19: "Walk the street system should be
+   removed": its priest, met in the streets till then, keeps it): a blessing once a day (BLESSING: morale), and the temple's quests
+   (story/questbook.js Questbook.priest) */
+class Temple extends Place{
+  constructor(id){super(id,{n:'Temple',ico:'candle',verbs:{'tp-pray':'pray'}})}
+  at(t){return !!t.T.temple}
+  body(t){const done=t.blessDay===G.day;
+    return '<p class="muted">'+(done?'You have prayed here today.':'Rest a while in the cool of the temple: morale +'+BLESSING.morale+', once a day.')+'</p>'+
+      '<div class="btns">'+dlgBtn('tp-pray',null,'Pray',done?'once a day':'')+Questbook.priest(t)+'</div>'}
+  pray(arg,t){if(t.blessDay===G.day)return;t.blessDay=G.day;P.morale=clamp(P.morale+BLESSING.morale,0,100);updateHUD(true);log('You rest in the cool of the temple of '+t.name+'. Morale +'+BLESSING.morale+'.')}
+}
+definePlace('temple',Temple);
+
 /* the lists: one bout against the town champion (its Enter a Choice: greyed, and done, while you have the fee) */
 class Lists extends Place{
   constructor(id){
@@ -662,8 +675,8 @@ const siegeBody=t=>PLACES.siege.body(t);
 const TOWN_WINDOW_ACTS={
   qty:arg=>{G.town.qty=Math.max(1,Math.min(QTY_MAX,Math.floor(+arg)||1))},
   // (a building's window, walked to on the map (G.town.only: world/holdspots.js): its own page is its home, no overview behind it)
-  tab:arg=>{G.town.tab=arg==='home'?G.town.only||null:arg;G.town.bld=null;G.town.direct=false;G.town.greet=null;G.town.news=null},
-  bld:arg=>{G.town.tab='fief';G.town.bld=arg;G.town.direct=false;G.town.greet=null}
+  tab:arg=>{G.town.tab=arg==='home'?G.town.only||null:arg;G.town.bld=null;G.town.news=null},
+  bld:arg=>{G.town.tab='fief';G.town.bld=arg}
 };
 function townAct(a,arg,t){
   const keep=panel.scrollTop,p=placeActing(a);
@@ -690,7 +703,7 @@ function renderTown(){
   // else its buttons go to the conversation still open (the owner, 2026-11-01: "the right panel ... no response"))
   if(G.mode==='dialog'){G.enc=null;G.mode='town'}
   const t=G.town.ref,p=townPlace(t,G.town.tab);
-  KNOWLEDGE.watch();showTown(t,p?keeperHead(t,p)+p.page(t):townOverview(t));G.town.greet=null;fillIcons();Finder.apply();// (items' pictures, where a page has them: the market's, ui/trade.js)
+  KNOWLEDGE.watch();showTown(t,p?keeperHead(t,p)+p.page(t):townOverview(t));fillIcons();Finder.apply();// (items' pictures, where a page has them: the market's, ui/trade.js)
 }
 // (a quest to report here: straight to the Notices, Back to the overview; else the overview; the crier's proclamations that
 // have reached it: news.js proclaimAt)

@@ -1,5 +1,5 @@
 'use strict';
-const PACE_AT={map:'on the map',town:'in a town',fight:'in a fight'};
+const PACE_AT={map:'on the map',fight:'in a fight'};
 const World3D={
   state:WORLD3D.on?'wait':'off',V:null,tape:null,
   // (a pace to each scene, the one being drawn the pace read: view3d.js WORLD3D.pace)
@@ -22,10 +22,10 @@ const World3D={
   //  Graphics "Shadows", PREFS shadows3d; the owner, 2026-12-17: "add ability to disable shadow in settings") or WORLD3D.shade.on)
   shadows(){return WORLD3D.shade.on&&prefGet('shadows3d')},
   live(){return this.state==='ready'&&!MapCam.afar},
-  // (the view the camera's buttons turn: the map, a walked town drawn in 3D, a fight on the map or off it drawn in 3D; all one camera
-  //  (View3D yaw and pitch); the owner, 2026-12-14, of the buttons in the town and fights: "yes")
+  // (the view the camera's buttons turn: the map, a fight on the map or off it drawn in 3D; all one camera
+  //  (View3D yaw and pitch); the owner, 2026-12-14, of the buttons in fights: "yes")
   turns(){if(!this.live())return false;const m=G.mode;
-    return m==='world'||m==='scene'&&!!this.T3&&!this.townOff&&this.T3.S===G.scene||m==='battle'&&!!B&&(!!B.world||!!(this.F3&&this.F3.on))},
+    return m==='world'||m==='battle'&&!!B&&(!!B.world||!!(this.F3&&this.F3.on))},
   // Keep the renderer between visits. A pending library load never overrides a newer setting.
   set(on){
     WORLD3D.on=on;
@@ -128,9 +128,6 @@ const World3D={
   //  not (View3D rise): a flag drawn on its roof, structures.js)
   high(u){return u*this.V.rise},
   scr(x,y){if(!this.live()||!this.V||!this.V.P)return null;const q=this.V.P(x,y);return{x:q[0],y:q[1]}},
-  // (the walked town in 3D (Town3D): false when not; else where a point of the screen as drawScene draws it is now. tap: the town's
-  //  ground under a tap (scene px), or null)
-  town(S,cam,race,now){if(!this.live()||this.townOff)return false;this.paced('town');try{return(this.T3||(this.T3=new Town3D(this.V))).frame(S,cam,race,now)}catch(e){console.warn('3D view: town',e);this.townOff=true;return false}},
   // (a fight on a field of its own in 3D: its frame, or false (drawn in 2D): render.js drawBattle)
   field(V,Cz){if(!this.live()||this.fieldOff||!B||B.world){if(this.F3)this.F3.on=false;return false}this.paced('fight');try{return(this.F3||(this.F3=new Field3D(this.V))).frame(V,Cz)}catch(e){console.warn('3D view: field',e);this.fieldOff=true;CAM_WIDE=null;if(this.F3)this.F3.on=false;return false}},
   // (in a fight in 3D, the field's ground under a point of the screen, and where a field point shows as the fight is drawn: the
@@ -145,7 +142,6 @@ const World3D={
     S=(x,y,u)=>{const q=P(m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]);return[q[0],q[1]-u*m[3]]},a=S(x,y,u),b=S(x+vx*d,y+vy*d,u+vz*d);
     return Math.atan2(b[1]-a[1],b[0]-a[0])},
   fightP(){if(!this.live()||!B||G.mode!=='battle')return null;if(B.world)return(X,Y)=>this.V.P(X+G.cam.x,Y+G.cam.y);return this.F3&&this.F3.on?this.F3.P:null},
-  tap(sx,sy){return this.live()&&this.T3&&G.scene&&this.T3.S===G.scene?this.T3.at({x:sx,y:sy}):null},
   // (north at the view's own pitch, a height shown a px a px (WORLD3D.real 0): the 2D map's labels and marks lie where the 3D
   //  map's things are; with a height shown less, not on raised ground, so each is put through the camera then)
   square(){return Math.abs(this.V.yaw)<.01&&Math.abs(this.V.pitch-WORLD3D.pitch)<.01&&this.V.rise>.99},
@@ -200,8 +196,7 @@ const World3D={
     ctx=t.ctx;try{ctx.save();ctx.translate(-F.fx,-F.fy);fn();ctx.restore()}catch(e){console.warn('3D view: over',e)}finally{ctx=g}
     this.play(t,B0)},
   // (a fight on the map: what drawBattle draws over the field recorded as it draws it (its men stand in the figures: render.js
-  //  fightEnts), then put down as the passes over the map are (P: where a point of the screen as drawn is in 3D; the map's, else the
-  //  walked town's: drawScene); lay gives the canvas it took, unlay puts it back
+  //  fightEnts), then put down as the passes over the map are (P: where a point of the screen as drawn is in 3D: the map's); lay gives the canvas it took, unlay puts it back
   lay(P){const g=ctx,t=this.ftape||(this.ftape=new Tape()),B0=g.getTransform();t.k=B0.a||1;t.begin(0,0);this.B0=B0;this.layP=typeof P==='function'?P:null;ctx=t.ctx;this.laying=true;return g},
   unlay(g){ctx=g;this.laying=false;this.play(this.ftape,this.B0,this.layP)},
   // (a tape put down on the canvas, each call moved by as far as its point has moved (P, screen game px both: the map's by default))

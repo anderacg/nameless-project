@@ -449,7 +449,7 @@ class CampFolk{
       ctx.save();subT(b);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(sx-(w>>1),sy-1,w,2);ctx.restore();ctx.save();subT(b);ctx.translate(sx,sy);ctx.scale(b.dir<0?-A.k:A.k,A.k);ctx.drawImage(A.s,-(A.s.width>>1),-A.s.height+(A.k<1?2:1));ctx.restore()})})}
     for(const p of C.ppl){const fade=SeenFade.of(p,!p.hid&&!SiteLife.busy(p)&&S.sees(p.x,p.y,1.2));if(fade<=0)continue;
       // (at a chore or his own work, standing where it is done: chopping or hammering (a blow's three frames, ENCAMP.chores.beat a
-      //  second), kneeling; a tool in his hand, a load on his back (scenedraw.js personAt); a soldier's own figure bears none)
+      //  second), kneeling; a tool in his hand, a load on his back (gfx/people.js personAt); a soldier's own figure bears none)
       ents.push({x:p.x,y:p.y,f:SeenFade.wrap(fade,()=>dressedIn(cl,()=>{const act=!p.moving&&Math.hypot(p.tx-p.x,p.ty-p.y)<=1.5?p.act:null,blow=p.R.unit?0:act==='chop'?ATK_BASE.overhead:act==='work'?ATK_BASE.swing:0,
         pose=p.moving?2+footFrame(p.walked,p.v):blow?blow+Math.floor(now*ENCAMP.chores.beat+p.i*.37)%3:0,sp=p.R.unit?unitSprite(RACES[race][p.R.unit],0,false,p.v,pose,false,false,s.TR.col):personAt(p.R.look,race,p.v+p.i,pose,p.tool,p.load),
         k=k0*(p.R.child?.72:1),low=!p.moving&&(p.kneel||act==='kneel'||p.mode==='seat'&&!p.R.watch&&!p.play),[L,l]=ENCAMP.folk.sit,bob=p.play&&!p.moving&&Math.floor(now*3+p.i)%2?1:0,sx=Math.round(p.x-cam.x),sy=Math.round(p.y-cam.y),W2=sp.width,H=sp.height;

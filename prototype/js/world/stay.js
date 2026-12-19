@@ -42,7 +42,7 @@ function startStay(t){
   if(!free)P.gold-=stayCost(t);
   const out=stayOut(t),g=gateGoal(t),camp=out?CampSite.spotNear(t,partySize(),null,CampSite.yours(0,0))||Router.open(g.x+STAY_CAMP.off[0]*(P.x<t.x?-1:1),g.y+STAY_CAMP.off[1],g):null;CampSite.strike('you');if(camp)CampSite.pitch('you');else GateFile.start(P,t);
   P.stay={town:t.name,paidTo:worldTime()+DAY,warned:false,...(camp?{camp:{x:Math.round(camp.x),y:Math.round(camp.y)}}:{})};P.tx=null;G.chase=null;P.x=t.x;P.y=t.y;G.lastTown=t;
-  G.town=null;G.scene=null;G.mode='world';hidePanel();
+  G.town=null;G.mode='world';hidePanel();
   log((camp?t.name+' has no room for your '+partySize()+' men: they pitch camp by its gate, and you take a bed inside':'Your band takes lodgings in '+t.name)+(free?'. They will not take your coin.':' for '+stayCost()+' gold a day.'),'good');
   updateHUD(true);return true;
 }
@@ -93,7 +93,7 @@ function stayFall(t){
 }
 function stayAct(a,arg){
   if(a==='sy-stay'){const t=townBy(arg);if(t)startStay(t);return}
-  if(a==='sy-leave'){if(G.mode!=='world'&&G.mode!=='town'&&G.mode!=='scene')return;if(G.mode!=='world'){G.town=null;G.scene=null;G.mode='world';hidePanel()}leaveStay();return}
+  if(a==='sy-leave'){if(G.mode!=='world'&&G.mode!=='town')return;if(G.mode!=='world'){G.town=null;G.mode='world';hidePanel()}leaveStay();return}
   const t=stayTown();if(!t){closeDialog();return}
   if(a==='sy-wait'){G.mode='world';hidePanel();log('Your band waits inside the walls of '+t.name+'.');return}
   if(a==='sy-defend'){const l=siegeLordsAt(t)[+arg];if(!l||P.fac&&P.fac===l.fac)return;

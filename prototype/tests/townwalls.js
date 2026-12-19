@@ -301,7 +301,7 @@ Kit.suite(({ok,info})=>{
     ok(props>1000&&!hit,'no tree, bush or rock against a wall: of '+props+' things the land grows round '+names(pick)+', '+hit+' with its picture over a wall\'s')}}
   /* ---- the towers' doors, by their rules (the owner, 2026-12-08: "all tower should have door in many variants. And the door should
      have the same size as well"; 2026-12-09: "the door should connected to the path or battlements. Design and make rules so that
-     the generation always follow this rule"; gfx/scenedraw.js DefenceArt.fit, doc/FORTIFICATIONS_DESIGN.md §7 "Tower doors: the
+     the generation always follow this rule"; gfx/defenceart.js DefenceArt.fit, doc/FORTIFICATIONS_DESIGN.md §7 "Tower doors: the
      rules"): each to its wall's walk or the holding's ground; a walk door's sill on walk floor joined to the walk (in plan, and
      in its picture: the row under it floor); a landing's parapet round it; a ground door's tile open and joined to a gate; none
      toward the country; each the octa's size, its frame under its top; its look by its tile, the same drawn again */
@@ -356,7 +356,7 @@ Kit.suite(({ok,info})=>{
    const k0=key(p.art),p0=px(p.art);p.art=null;t.DefenceArt.kept.clear();t.DefenceArt.raws.clear();t.TownWall.art(z,ring);
    ok(p0.length>0&&key(p.art)===k0&&px(p.art)===p0,'a tower\'s doors the same drawn again from nothing at '+z.name+' ('+p.art.towers.filter(c=>c.v).length+' towers with doors): their looks by a hash of its tile')}
   /* ---- the joins, by their rules (the owner, 2026-12-09: "Now recheck the wall and battlement placement whether they are correctly
-     place and align with tower especially the diagonal ones"; gfx/scenedraw.js DefenceArt.fit, doc/FORTIFICATIONS_DESIGN.md §7
+     place and align with tower especially the diagonal ones"; gfx/defenceart.js DefenceArt.fit, doc/FORTIFICATIONS_DESIGN.md §7
      "Joins: the rules"): at each end of a cut corner with no octa, its tower centred on the joint or none touching it (J4); a
      square one's corner toward it cut along its line from foot to top, its two ends on the wall's two faces, no landing or walk
      band for it (J1, J3); none of its pixels within a tower's body (J2); its walk as high as its neighbours' (J5) */
@@ -409,7 +409,7 @@ Kit.suite(({ok,info})=>{
    info('towers with a landing on seed 1: '+n+' ('+Object.entries(mat).map(([k,v])=>k+' '+v).join(', ')+')');
    ok(n>10&&!bad.foot.length&&!bad.face.length,'J3: under every landing its tower\'s base is one face at its front, its body\'s courses in step with it, both from the foot ('+n+' towers)'+(bad.foot.length||bad.face.length?'; not: '+[...bad.foot,...bad.face].slice(0,3).join('; '):''));
    ok(!bad.wall.length,'J3: no wall drawn over a landing\'s base at its end, the wall\'s face ending at the tower\'s ('+n+' towers)'+(bad.wall.length?'; not: '+bad.wall.slice(0,3).join('; '):''))}
-  /* ---- D9: a door square to its way (the owner, 2026-12-09: "Make sure the angle of door and path is correct"; gfx/scenedraw.js
+  /* ---- D9: a door square to its way (the owner, 2026-12-09: "Make sure the angle of door and path is correct"; gfx/defenceart.js
      DefenceArt.fit, doc/FORTIFICATIONS_DESIGN.md §7 "D9"): every door's face square to the way at its sill, across it (the way
      runs out along its normal: a walk run on south, the ground, a cut corner's walk into its cut, an octa's walk) or along it (its
      sill on the way's edge, the floor before it out along its normal to a parapet as straight as its sill: a landing's bay, a

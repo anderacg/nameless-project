@@ -37,7 +37,7 @@ class JournalKnowledge{
   }
   watch(){
     this.realm(P.fac);if(G.lastTown&&!this.holdings[G.lastTown.name])this.holding(G.lastTown);
-    const here=(['town','scene'].includes(G.mode)||G.mode==='journal'&&G.overBack==='scene')&&G.town&&G.town.ref;
+    const here=G.mode==='town'&&G.town&&G.town.ref;
     for(const t of TOWNS)if(!t.gone&&(t.owner==='player'||t===here||inSight(t.x,t.y)||!this.holdings[t.name]&&seenTile(t.tx,t.ty)))this.holding(t);
     const V=vis();for(const l of W.lords)if(this.knowsLord(l)&&!l.dead&&!l.gone&&(l.inside?here&&l.inside===here.name:spotted(l,V)))this.sight(l);
   }

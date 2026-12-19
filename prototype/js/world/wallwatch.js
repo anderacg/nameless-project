@@ -3,7 +3,7 @@
    on its walls in peace. Sentries walk the wall walk through the tower doors, archers in the towers, guards at the gates. Their
    number follows the real garrison; fewer at night, with torches") ----------
    A walled holding near you shows a share of its garrison on its ring on the map (world/townwalls.js TownWall: its plan, MapPlan;
-   its picture, gfx/scenedraw.js DefenceArt): sentries pacing beats along the walk, in and out by the towers' walk doors
+   its picture, gfx/defenceart.js DefenceArt): sentries pacing beats along the walk, in and out by the towers' walk doors
    (DefenceArt.fit doors, the rules D1-D9), archers on the open tower tops, guards inside the gates and on a gatehouse; fewer at
    night, the sentries and the guards with torches; all at their posts under siege, more on the besiegers' side; a roofed tower's
    men inside, its slit lit at night and a face at it by day, a ward at its walk door; an inner ward's wall its own watch. Its rules W1-W15

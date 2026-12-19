@@ -7,8 +7,7 @@
 // broken one its own; a cave's rock stood up; rings on the walls; the pace (Pace3D: steps down when frames are slow, and up again when they are even); the grass, the
 // crops and the dressing stood up (Grass3D, Stand3D); what falls all over the view left on the screen (layStill); the camera's
 // buttons (ViewPad); drawn only as far as the camera sees (drapeRows, the veil read unflipped); the land as it stands (relief, Ground3D.laid); drawn by your sight (a figure's fade
-// kept off its picture, nothing standing on land never seen: Known3D; the flat sheet's life uploaded only round your sight); a walked town's steps as
-// they stand (Steps3D: the stair up a wall a solid you climb tread by tread, a flight where a street climbs a bank); the edge of what
+// kept off its picture, nothing standing on land never seen: Known3D; the flat sheet's life uploaded only round your sight); the edge of what
 // is drawn the fog's dark, the minimap's colours under land not painted yet (View3D.dark, Under3D); no line round what stands in a
 // field (thingPic); the map's marks one about its foot, the screen's edge and a tap by the turned view (layAt, wuiSeen, pickAt's aim); a hall's flag
 // on its model's roof, once (Lots3D spot).
@@ -63,7 +62,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     W3.lots={spot:()=>null};E=[];t.holdingEnts(tw,E,cam2,600);ok(E.length===n2&&flags(E.find(e=>e.lot===c)).length===1,'its building not laid yet: its flag with its picture, as in 2D')}
    finally{W3.live=sv.live;W3.lots=sv.lots;W3.V=sv.V;P.x=sv.x;P.y=sv.y}
   }}
- // what drawBattle draws over a fight (and the walked town's names and night) put down where its points are: a call moved by its point's
+ // what drawBattle draws over a fight put down where its points are: a call moved by its point's
  // move (World3D lay, unlay: the canvas given back)
  {const sc=document.createElement('canvas');sc.width=sc.height=40;const sg=sc.getContext('2d'),c0=t.ctx0;window.__w3d=sg;window.eval('ctx=window.__w3d');
   try{const was=W.lay((X,Y)=>[X+5,Y+2]);ok(was===sg&&t.ctx!==sg,'laid: the canvas taken, a tape in its place');t.ctx.fillStyle='#f00';t.ctx.fillRect(10,10,2,2);W.unlay(was);
@@ -71,12 +70,6 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   finally{window.__w3d=c0;window.eval('ctx=window.__w3d');delete window.__w3d}}
  // a fight on the map's figures: each with its foot on the map and how high it is drawn, for the 3D view to stand it there
  ok(typeof t.fightEnts==='function'&&typeof t.drawFieldEnt==='function','the fight\'s figures listed once for the 2D overdraw and the 3D view (render.js fightEnts)');
- // the walked town: where each stands, as drawScene draws it (Town3D foot)
- {const T3=t.Town3D.prototype,S={lay:null},bld={bld:{px:10,pic:{width:20}},y:40},prop={prop:true,px:4,img:{width:6},y:9},man={x:7,y:8,z:3};
-  const f1=T3.foot(S,bld),f2=T3.foot(S,prop),f3=T3.foot(S,man);ok(f1.x===20&&f1.y===40&&f1.L===0&&f2.x===7&&f2.y===9&&f3.x===7&&f3.L===3,'the town\'s buildings, props and folk stood at their feet, up by their height ('+[f1.x,f2.x,f3.L]+')')}
-  // (a sentry at the middle of his wall's walk, on its deck: the owner, 2026-12-16, "Ensure that the sprite is not look like floating")
-  {const W=6,TL=t.TILE,bk=t.SETTLE_ART.back,fore=new Uint8Array(W*W),host=new Int32Array(W*W).fill(-1);fore[1*W+3]=1;host[1*W+3]=2*W+3;const sn={sentry:true,x:3.5*TL,y:3*TL+.5,z:20+bk},T3=t.Town3D.prototype,f=T3.foot({W,lay:{fore,host,liftAt:()=>5}},sn),f0=T3.foot({W,lay:{liftAt:()=>0}},sn);
-   ok(f.x===sn.x&&f.y===2*TL&&f.L===25&&f.ox===sn.x&&f.dy===sn.y-sn.z-5&&f0.y===2.5*TL&&f0.L===20,'a town\'s sentry stood at the middle of his wall\'s walk, on its deck ('+[f.x,f.y,f.L]+'; a wall of one row '+f0.y+'), his picture where the 2D draws it')}
  // the setting (Settings, Graphics): the same stored key as ?view=3d
  ok(t.SETTINGS_SECTIONS.find(x=>x.id==='graphics').keys.includes('view3d')&&t.PREFS.view3d.v===t.WORLD3D.on,'Settings → Graphics → 3D view, read as the page found it ('+t.PREFS.view3d.v+')');
  // a mark over a head (layUp): stood its height over where its foot shows, so it stays over the man when the view turns
@@ -205,8 +198,6 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
      'its crowd '+C.length+' cards: the far rows on their steps a px behind the edge ('+on.length+' over the ring), the end stands\' '+west.length+' and '+east.length+', the near rows on the sand ('+near.length+')');
    ok(typeof t.Arena3D.prototype.make==='function'&&typeof t.Arena3D.prototype.tick==='function'&&typeof t.Arena3D.prototype.flags==='function'&&typeof t.Cards3D==='function','an Arena3D makes it, moves its crowd\'s arms and stands its flags')}
   finally{t.fieldSet(f0||null)}}
- // the walked town's night and buildings (Town3D): the night drawn by its parts (sceneNight), a building its model (sceneBldModel)
- ok(typeof t.sceneNight==='function'&&typeof t.sceneBldModel==='function'&&typeof t.modelMesh==='function'&&typeof t.veilOver==='function','the town\'s night and building models by the 2D scene\'s own parts');
  {const D=t.DefenceArt,K=t.WORLD3D,on=K.on,r=t.Defences.styled('vale','wall','stone'),c=7,C=c*t.TILE;
   const check=([sx,sy],k)=>{
     const make=()=>D.aslant(r,{sx,sy,k,c},'desert','stone','stone',null);
@@ -421,13 +412,12 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     n=at(0),e=at(-Math.PI/2),w=at(Math.PI/2),lo=(V.pitch=K.tilt[0],at(-.7));W.state='idle';const flat=W.looks();
    ok(Math.abs(n)<1e-9&&Math.abs(e-Math.PI/2)<1e-9&&Math.abs(w+Math.PI/2)<1e-9&&Math.abs(lo-.7)<1e-9&&flat===0,'it looks north as it opens, east turned a quarter one way, west the other, the same at any tilt; the 2D view north always ('+[n,e,w,lo].map(x=>x.toFixed(2))+')')}
   finally{W.state=s0;W.V=V0;G.mode=m0;G.modal=md}}
- // (the owner, 2026-12-14, of the buttons in the town and fights: "yes"): they turn a walked town drawn in 3D, a fight on the map, a
- // fight off it drawn in 3D; not a town or a fight off the map drawn in 2D
- {const G=t.G,s={mode:G.mode,scene:G.scene,T3:W.T3,F3:W.F3,st:W.state},B0=t.B,setB=b=>{window.__b=b;window.eval('B=window.__b')};
-  try{W.state='ready';G.mode='scene';const sc={};G.scene=sc;W.T3={S:sc};const a=W.turns();W.T3={S:{}};const b=W.turns();
-   G.mode='battle';setB({world:{}});const c=W.turns();setB({});W.F3={on:true};const d=W.turns();W.F3={on:false};const e=W.turns();
-   ok(a&&!b&&c&&d&&!e,'the town in 3D '+a+', another town\'s picture '+b+'; a fight on the map '+c+', off it in 3D '+d+', in 2D '+e)}
-  finally{G.mode=s.mode;G.scene=s.scene;W.T3=s.T3;W.F3=s.F3;W.state=s.st;setB(B0);delete window.__b}}
+ // (the owner, 2026-12-14, of the buttons in fights: "yes"): they turn a fight on the map, a fight off it drawn in 3D; not one off
+ // the map drawn in 2D
+ {const G=t.G,s={mode:G.mode,F3:W.F3,st:W.state},B0=t.B,setB=b=>{window.__b=b;window.eval('B=window.__b')};
+  try{W.state='ready';G.mode='battle';setB({world:{}});const c=W.turns();setB({});W.F3={on:true};const d=W.turns();W.F3={on:false};const e=W.turns();
+   ok(c&&d&&!e,'a fight on the map '+c+', off it in 3D '+d+', in 2D '+e)}
+  finally{G.mode=s.mode;W.F3=s.F3;W.state=s.st;setB(B0);delete window.__b}}
  // drawn only as far as the camera sees (WORLD3D.seen; the owner, 2026-12-14: "Can you check drawing distance to optimize the game?"):
  // Ground clipping retains the original triangles, including the diagonals along a bank.
  {const S=t.WORLD3D.seen,full=Uint16Array.from({length:4*3*6},(_,i)=>i),index={array:full.slice(),clearUpdateRanges(){},addUpdateRange(start,count){this.upload=count}},
@@ -686,7 +676,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     ok(height(start)<height(mid)&&height(mid)<height(finish)&&[start,mid,finish].every(o=>o.userData.deck&&o.castShadow)&&!done.userData.deck,'foundations, walls and roof rise together with the scaffold, which comes down on completion');
     ok([start,mid,finish,ruin].every(o=>!o.userData.wins.length&&!o.material.emissiveMap)&&done.userData.wins.length,'the intact cottage alone has lit windows');
     const positions=o=>o.geometry.attributes.position.array;
-    ok(height(ruin)<height(done)*.65&&!ruin.userData.deck&&positions(ruin).every((v,i)=>Number.isFinite(v)&&v*2===positions(street)[i]),'the same seeded ruins stand at twice the scale in a walked town');
+    ok(height(ruin)<height(done)*.65&&!ruin.userData.deck&&positions(ruin).every((v,i)=>Number.isFinite(v)&&v*2===positions(street)[i]),'the same seeded ruins stand at twice the scale');
     ok(before===JSON.stringify(m.px.F.map(f=>f.P)),'the cached building plan is unchanged after damage and construction');
     const lots=new t.Lots3D(view),crew=[];lots.lots.set(l,{mesh:mid});mid.position.y=7;
     const deck=mid.userData.deck;
@@ -1128,17 +1118,13 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
       ok(small===K.pace.steps[1].men&&small<n&&slow===false&&offS===0&&cave===false&&hid===false&&off===false&&setOff===false&&VV.men(sheet,sun,o,1,cam,200,100,U)===true,'frames slow: a coarser map ('+small+' px), then none (the flat ones again); none under no sun (a cave), with no card, switched off (shade.men.map.on), or with the shadows off in the settings');
       K0.rt.dispose();K0.mats.forEach(m=>m&&m.dispose())}
      finally{W.pace.lv=lv}}
-    // (the gateways cut into the map of what stops a lamp: the map's laid rings' (World3D holes), a walked town's (Town3D holes))
+    // (the gateways cut into the map of what stops a lamp: the map's laid rings' (World3D holes))
     {const TW=t.TownWall,of0=TW.of,sh0=TW.shutTo,la0=window.liftAt,ta={},tb={},tc={},MW=t.MW,TL=t.TILE;
      try{TW.of=x=>x===tc?null:{gates:x===ta?[5+7*MW,6+7*MW]:[9+2*MW]};TW.shutTo=x=>x===tb;window.liftAt=x=>x/100;const H=W.holes.call({walls:{rings:new Map([[ta,1],[tb,1],[tc,1]])}});
       ok(H.length===2&&H[0].join()===[5*TL,7*TL,TL,TL,5.5*TL/100].join()&&H[1][0]===6*TL&&H[1][1]===7*TL,'the map\'s gateways: each gate\'s tile of a ring laid, at its ground\'s height ('+H.length+' of an open holding\'s two); none of one whose gates are shut, nor of one with no ring');
       const def={at:()=>1,row:()=>({look:true,arch:[10,28],rise:13}),wallRow:()=>({z:26})};TW.of=()=>({gates:[5+7*MW,6+7*MW],plan:{def,gates:[{x:2,y:3,w:1,h:1}],tile:()=>5+7*MW}});const H3=W.holes.call({walls:{rings:new Map([[ta,1]])}}),L3=5.5*TL/100;
       ok(H3.length===2&&H3[0].length===7&&Math.abs(H3[0][5]-(L3+14))<1e-9&&Math.abs(H3[0][6]-(L3+19.5))<1e-9&&H3[1].length===5,'and each gate\'s tile of its plan with its opening\'s top and its gatehouse\'s over its ground (the plan\'s px half the map\'s)')}
-     finally{TW.of=of0;TW.shutTo=sh0;window.liftAt=la0}
-     const th=t.Town3D.prototype.holes,H2=th.call({S:{gates:[{x:3,y:4,w:2,h:1,side:'n'}],lay:{liftAt:(x,y)=>x+y/1000}}});
-     ok(H2.length===1&&H2[0].slice(0,4).join()===[3*TL,4*TL,2*TL,TL].join()&&Math.abs(H2[0][4]-(4*TL+4.5*TL/1000))<1e-9&&H2[0].length===5&&th.call({S:{}}).length===0&&th.call({S:null}).length===0,'a walked town\'s: each gate\'s tiles of its scene, at the height of their middle; a village none');
-     const H4=th.call({S:{gates:[{x:3,y:4,w:2,h:1,side:'n'}],lay:{liftAt:()=>2,def:{at:()=>1,row:()=>({look:true,arch:[10,14],rise:6.5}),wallRow:()=>({z:13})}}}}),k4=TL/16;
-     ok(H4[0].length===7&&Math.abs(H4[0][5]-(2+14*k4))<1e-9&&Math.abs(H4[0][6]-(2+19.5*k4))<1e-9,'and with its opening\'s top and its gatehouse\'s, at the scene\'s scale')}
+     finally{TW.of=of0;TW.shutTo=sh0;window.liftAt=la0}}
     // (a fight on a field of its own under the hour's light, a cave by its own fires (Field3D lit), with a view that only notes what it is asked)
     {const F=Object.create(t.Field3D.prototype),L=K.light,Q=L.lamps,got={},B0=t.B,setB=b=>{window.__b=b;window.eval('B=window.__b')},dk0=window.darkness,r0=L.real,o={fx:0,fz:0},V={w:300,h:200},fire=()=>({lights:[{x:10,y:20,r:50}]});let dk=0;
      F.V={sky(x,f,a){got.sky=[x,f,a]},setLamps(U,l){got.lamps=l.map(x=>({...x}))},stops(s,U,p,Z,w,h){got.stops=[s,Z,w,h]}};Object.assign(F,{sun:new T3.DirectionalLight(),hemi:new T3.HemisphereLight(),light:new T3.Color(),shade:new T3.Color(),U:{},scene:{},up:()=>2});
@@ -1530,46 +1516,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    V.yaw=.4;V.pitch=.6;V.aim(C,1000,800,(x,y)=>y,1,200,100);const sc3=new T3.Scene(),rm=new T3.Mesh(t.relief(900,700,200,200,4,()=>20),new T3.MeshBasicMaterial());rm.userData.ground=true;sc3.add(rm);sc3.updateMatrixWorld(true);
    const V2=Object.create(t.View3D.prototype);V2.cam=C;V2.scene=sc3;const at=V2.at({x:t.VW/2,y:t.VH/2}),rr=new T3.Raycaster();rr.setFromCamera(new T3.Vector2(0,0),C);const hh=rr.intersectObject(rm,false)[0];
    ok(hh&&Math.abs(at.y-hh.point.z)<1e-6&&Math.abs(at.x-hh.point.x)<1e-6,'a tap on land 20 px up: its own ground ('+at.x.toFixed(1)+', '+at.y.toFixed(1)+'), not where it is drawn ('+(hh?(hh.point.z-20).toFixed(1):'-')+')');
-   // a walked town's steps as they stand (Steps3D; the owner, 2026-12-15: "Can you make a stair or road more realistic when traverse up
-   // to higher level such as from ground to wall, battlements. Or from lower road higher level with sharp edge")
-   {const G=t.G,S3=t.Steps3D,KS=K.steps,TL=t.TILE,X=t.BATTLEMENTS,keep=[G.mode,G.scene,G.town,G.lastTown,P.x,P.y],on0=[t.TOWN_WALL.on,t.GATES.on],VS={tex:c=>new T3.CanvasTexture(c),veiled:m=>m};
-    const walk=z=>{G.mode='world';G.modal=false;t.hidePanel();G.lastTown=null;P.x=z.x;P.y=z.y;t.enterTown(z);t.enterScene(z);t.sceneCv(G.scene);return G.scene},box=m=>{m.geometry.computeBoundingBox();return m.geometry.boundingBox};
-    try{t.TOWN_WALL.on=t.GATES.on=true;const walled=t.TOWNS.filter(z=>t.wallOf(z)>0),zs=walled.find(z=>{const w=walk(z).walls;return w&&w.stairs.some(c=>!c.side&&c.ent)});
-     if(!zs)info('no walled holding with a stair in this world');else{const S=walk(zs),w=S.walls,c=w.stairs.find(c=>!c.side&&c.ent),st=S3.steps(c),n=c.xb-c.xa,my=c.yF+X.depth/2;
-      ok(st.length===Math.max(2,Math.round(c.z/X.rise))&&st[0].a===0&&st[st.length-1].b===n&&st[st.length-1].h===c.z&&st.every((s,i)=>s.b>s.a&&(!i||s.a===st[i-1].b&&s.h>st[i-1].h)),
-        zs.name+': a stair up its wall in '+st.length+' steps, end to end ('+n+' px), the last at its walk\'s height ('+c.z+')');
-      const head=c.dir>0?c.xb-1:c.xa+1,low=c.dir>0?c.xa+1:c.xb-1;
-      ok(S3.tread(c,head,my)===(c.lf||0)+c.z&&S3.tread(c,low,my)===(c.lf||0)+st[0].h&&S3.tread(c,c.xa-9,my)===-Infinity&&S3.tread(c,head,c.yF+X.depth+9)===-Infinity,
-        'the tread under a point of it: its first step '+st[0].h+' px up, its head '+c.z+', none off it');
-      const m=S3.wall(VS,null,c),b=box(m);
-      ok(m.userData.stair===c&&m.userData.bld&&m.position.y===(c.lf||0)&&b.min.x===c.xa&&b.max.x===c.xb&&b.min.z===c.yF&&b.max.z===c.yF+X.depth&&b.max.y===c.z&&b.min.y===-KS.skirt,
-        'its solid: as long as its picture, '+X.depth+' px deep against its wall, up to its walk, its foot '+KS.skirt+' px under its base ('+m.geometry.index.count/3+' faces)');
-      m.geometry.dispose();m.material.dispose();
-      // the climb: where the 2D draws you is kept, your own ground line and height given beside it
-      const qs=[0,.3,.6,1].map(u=>w.at(c,u,null)),p=S.p,on0=p.on;
-      ok(qs.every(q=>Math.abs((q.y-q.z)-(q.gy-q.gz))<1e-9)&&qs[3].gz>qs[0].gz&&qs.every((q,i)=>!i||q.gz>=qs[i-1].gz-1e-9),'the climb\'s points drawn where they were, each with its own ground line and height ('+qs.map(q=>q.gz.toFixed(1))+')');
-      const TW=Object.create(t.Town3D.prototype);TW.flights=null;p.on={k:'climb',st:c,u:.5,from:null};const q=w.at(c,.5,null),f=TW.foot(S,p);p.on=on0;
-      ok(f.x===q.x&&f.y===q.gy&&f.L===Math.max(q.gz,S3.tread(c,q.x,q.gy))&&f.L>=q.gz&&f.dy===q.gy-q.gz,'you half way up it stand on its tread at your own ground line ('+f.L.toFixed(1)+' px up), drawn where the 2D draws you');
-      const zz=walled.find(z=>{const w2=walk(z).walls;return w2&&w2.stairs.some(c=>c.side&&c.ent)});
-      if(!zz)info('no holding with a stair by an east or west wall in this world');else{const S2=walk(zz),c2=S2.walls.stairs.find(c=>c.side&&c.ent),s2=S3.steps(c2),m2=S3.wall(VS,null,c2),b2=box(m2);
-       ok(s2[s2.length-1].b===c2.yB-c2.yT&&b2.min.x===c2.xa&&b2.max.x===c2.xb&&b2.min.z===c2.yT&&b2.max.z===c2.yB&&b2.max.y===c2.z&&S3.tread(c2,c2.mx,c2.yT+1)===(c2.lf||0)+c2.z&&S3.tread(c2,c2.xa-3,c2.yT+1)===-Infinity,
-         zz.name+': a stair by an east or west wall a solid too, climbing north ('+s2.length+' steps)');m2.geometry.dispose();m2.material.dispose()}}
-     // a street's flights: where two street tiles side by side stand steps.min px or more apart
-     let best=null;for(const z of t.TOWNS){const S=walk(z),F=S3.flights(S);if(!best||F.list.length>best.F.list.length)best={z,F}}
-     const none=S3.flights({lay:null,W:4,H:4});ok(none.list.length===0&&S3.at(none,5,5)===-Infinity&&S3.at(null,5,5)===-Infinity&&S3.street(VS,null,{},none)===null,'a place of no heights: no flights, nothing made');
-     if(!best.F.list.length)info('no street climbs a bank in this world');else{const S=walk(best.z),F=S3.flights(S),L=S.lay,bad=[];
-      for(const f of F.list){if(f.n<2||f.n>KS.most||f.h.length!==f.n)bad.push('treads '+f.n);if(f.rise<KS.min)bad.push('rise '+f.rise);if(f.h.some((h,i)=>i&&h<f.h[i-1]))bad.push('a tread under the one before');
-       if(Math.abs(Math.abs(f.a1-f.a0)-f.run)>1e-6||f.run>TL*1.5+1e-6)bad.push('run '+f.run);if(f.tiles.some(i=>t.sceneAt(S,i%S.W,Math.floor(i/S.W))!==t.S_PATH||L.ring[i]))bad.push('off the street');
-       const al=f.a0+f.sg*f.run*(f.n-.5)/f.n,ac=(f.c0+f.c1)/2,x=f.ax?ac:al,y=f.ax?al:ac,h=S3.at(F,x,y);if(h<f.h[f.n-1]-1e-9||h<L.liftAt(x,y))bad.push('its head '+h+' under its ground');
-       for(const i of f.tiles)for(const k of [i,i-1,i+1,i-S.W,i+S.W])if((F.by.get(k)||[]).some(g=>g.ax!==f.ax))bad.push('crossed by another')}
-      ok(!bad.length,best.z.name+': '+F.list.length+' flights where its streets climb a bank, each '+KS.min+' px or more in 2 to '+KS.most+' rising treads on street tiles, its head on its ground, none across another'+(bad.length?': '+bad.slice(0,4).join('; '):''));
-      const f=F.list[0],off=S3.at(F,f.ax?f.c0-TL*3:f.a0-f.sg*TL*3,f.ax?f.a0-f.sg*TL*3:f.c0-TL*3),TW=Object.create(t.Town3D.prototype);TW.flights=F;
-      const mx=f.ax?(f.c0+f.c1)/2:f.a0+f.sg*f.run*.5,my=f.ax?f.a0+f.sg*f.run*.5:(f.c0+f.c1)/2,man={x:mx,y:my,z:0},ft=TW.foot(S,man),l=t.sceneLift(S,mx,my);
-      ok(ft.L===Math.max(l,S3.at(F,mx,my))&&ft.L>=l&&ft.dy===my-l&&S3.at(F,mx,my)>-Infinity,'one on a flight stands on its tread ('+ft.L.toFixed(1)+' px up, the ground under it '+l.toFixed(1)+'), drawn where the 2D draws him');
-      const sh=S3.sheet(S,S3.paving(S,F)),m=S3.street(VS,null,S,F),quads=F.list.reduce((n,f)=>n+(f.c1-f.c0)/TL*(2*f.n+1)+2*f.n,0);
-      ok(sh.width===32&&sh.height===8&&m&&m.userData.flights===F&&m.geometry.index.count===quads*6,'their solid one mesh ('+quads+' faces of four), its sheet a tread and a riser in the street\'s own stone ('+(S3.paving(S,F)||[]).map(Math.round)+')');
-      if(m){m.geometry.dispose();m.material.map.dispose();m.material.dispose()}}
-    }finally{[t.TOWN_WALL.on,t.GATES.on]=on0;[G.mode,G.scene,G.town,G.lastTown,P.x,P.y]=keep;G.modal=false;t.hidePanel()}}}
+  }
   finally{if(!th)delete window.THREE}}
  W.set(false);ok(W.state==='off'&&!t.WORLD3D.on,'turned off: the 2D map ('+W.state+')');
  info('small world: '+JSON.stringify(t.WORLD3D.small));

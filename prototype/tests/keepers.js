@@ -36,6 +36,14 @@ Kit.suite(({ok,info})=>{
  {t.act('tab','smith');const scr=document.getElementById('screen'),css=scr.style.cssText;scr.style.cssText+=';width:844px;height:390px';const h=q('.keeper'),b=q('.rwbody');
   ok(h&&b&&h.getBoundingClientRect().right<=b.getBoundingClientRect().right+.5&&b.scrollWidth<=b.clientWidth+1,'at 844 x 390 the keeper fits over the page, nothing sideways');scr.style.cssText=css}
  t.act('leave');
+ // ---- the temple (the owner, 2026-12-19: "Walk the street system should be removed"): its priest in the town window
+ {const tp=t.TOWNS.find(z=>z.T.temple&&!z.gone&&(!z.owner||!t.hostileTo(z.owner)));if(!tp)info('no holding with a temple');else{G.mode='world';G.modal=false;G.lastTown=null;t.enterTown(tp);
+  ok(t.townPlaces(tp).includes('temple')&&!t.townPlaces(t.TOWNS.find(z=>!z.T.temple)).includes('temple'),'a holding with a temple has its Temple, one without none ('+tp.name+')');
+  t.act('tab','temple');ok(q('.keeper [data-act="talk-keeper"][data-arg="temple"]')&&q('[data-act="tp-pray"]'),'its priest over its page, and Pray');
+  tp.blessDay=null;P.morale=50;t.act('tp-pray');const m1=P.morale;t.act('tp-pray');
+  ok(m1===50+t.BLESSING.morale&&P.morale===m1&&/once a day/.test(pn().textContent),'Pray: morale +'+t.BLESSING.morale+', once a day');
+  t.act('talk-keeper','temple');t.act('talk-ask','folk');const L=[...pn().querySelectorAll('.talk-line')].map(x=>x.textContent);ok(/parish/.test(L[L.length-1]),'the priest on the parish: "'+L[L.length-1]+'"');
+  t.act('talk-keeper-wares','temple');ok(G.mode==='town'&&G.town.tab==='temple','their wares: back to the temple');t.act('leave')}}
  // ---- a lord riding up, and his marshal's call
  {const l=t.W.lords.find(x=>!x.dead&&!x.inside);if(l){G.mode='world';t.Host.offer(l);ok(box()&&/May I ride with you/.test(pn().textContent)&&(q('.talk-replies [data-act="hs-accept"]')||/Not now: Accept/.test(pn().textContent))&&q('.nav [data-act="hs-decline"]'),'a lord riding up speaks in the dialogue box: Accept a reply (greyed with why, if he may not: "'+(t.Host.askWhy(l)||'')+'"), Decline the way out');
   t.act('hs-decline');ok(G.mode==='world'&&!G.hostOffer,'declined: back on the road')}}

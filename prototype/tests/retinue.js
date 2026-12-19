@@ -3,12 +3,12 @@
 // wont let you go in, you need to select only up to 5 companions"; "or with your unit up to five (mount not allowed)"): a holding
 // not your own takes you and at most five of your band, companions or soldiers on foot; riders and the rest wait outside. The
 // choice is asked once, at the first gate where there is one to make, kept from gate to gate and changed on the holding's page.
-// On the map an army stops outside a ring's gate and the holding opens there. In its streets your five walk behind you.
+// On the map an army stops outside a ring's gate and the holding opens there.
 Kit.suite(({ok,info})=>{
  const t=T,G=t.G,P=t.P,X=t.RETINUE,R=t.Retinue,GT=t.GATES,TW=t.TOWN_WALL,keep={g:GT.on,tw:TW.on},TILE=t.TILE,MW=t.MW,panel=()=>document.getElementById('panel').innerHTML;
  try{
   GT.on=true;TW.on=true;Kit.begin('soldier',1);Kit.clear();Kit.world();t.Router.holdings();P.renown=1000;P.troops={};P.army={nextId:1,groups:[]};P.comps={};P.retinue=null;
-  const r=t.partyRoster(P),rider=Object.keys(t.ST).find(k=>t.ST[k].mounted&&/^hum_/.test(k)),town=t.TOWNS.find(h=>t.TownWall.of(h)&&h.owner!=='player'&&!t.foeAt(h)&&!t.closedNow(h)&&t.Gates.admits(h).ok&&t.hasScene(h));
+  const r=t.partyRoster(P),rider=Object.keys(t.ST).find(k=>t.ST[k].mounted&&/^hum_/.test(k)),town=t.TOWNS.find(h=>t.TownWall.of(h)&&h.owner!=='player'&&!t.foeAt(h)&&!t.closedNow(h)&&t.Gates.admits(h).ok);
   const at=()=>{Kit.world({town:null,lastTown:null,gate:null,retinue:null});Kit.goTo(town.x,town.y);t.approachHolding(town,null)};
   // ---- a small band: nobody is asked
   r.add('hum_foot',3);ok(X.max===5&&R.band()===3&&R.waits(town)===0&&!R.asks(town)&&R.note(town)===null,'a band of '+R.band()+' at '+town.name+': all of it goes in, nobody is asked');
@@ -30,18 +30,9 @@ Kit.suite(({ok,info})=>{
   P.retinue.g[foot.id]=99;P.retinue.comps=['brann','nobody'];ok(t.Interior.count(R.now())===X.max&&R.now().comps.join()==='brann','a choice of men you no longer have is cut to those you do');
   const own=town.owner;town.owner='player';ok(!R.on(town)&&R.waits(town)===0&&!R.asks(town)&&R.note(town)===null,'your own holding: nobody waits');town.owner=own;
   GT.on=false;ok(R.waits(town)===0&&!R.asks(town),'the gates\' rules off: this one too');GT.on=true;
-  // ---- in its streets: your five walk behind you, in your footsteps
-  at();t.act('scene-enter');const S=G.scene,E=S&&S.esc||[];ok(G.mode==='scene'&&E.length===X.max&&E.every(o=>o.x===S.p.x&&o.y===S.p.y),'into its streets: '+E.length+' come in behind you');
-  if(S){const far=S.walk.map(w=>[w,Math.hypot((w[0]+.5)*TILE-S.p.x,(w[1]+.5)*TILE-S.p.y)]).sort((a,b)=>b[1]-a[1]).find(w=>t.scenePath(S,Math.floor(S.p.x/TILE),Math.floor(S.p.y/TILE),w[0][0],w[0][1]))[0];
-   S.p.path=t.scenePath(S,Math.floor(S.p.x/TILE),Math.floor(S.p.y/TILE),far[0],far[1]);let bad=0,walked=0;
-   for(let i=0;i<4000&&S.p.path&&S.p.path.length&&G.scene===S;i++){t.updateScene(.05);walked++;if(i>200)for(const o of E)if(!t.sceneOpen(S,Math.floor(o.x/TILE),Math.floor((o.y-1)/TILE)))bad++}
-   const d=E.map((o,i)=>Math.round(Math.hypot(o.x-(i?E[i-1].x:S.p.x),o.y-(i?E[i-1].y:S.p.y))));
-   ok(G.scene===S&&walked>100&&!bad&&d.every(v=>v>=X.gap-6&&v<=X.gap+X.step+1),'they follow you across it in a file, each about '+X.gap+' px behind the one before, none ever on a wall (gaps '+d.join(', ')+')');
-   for(let i=0;i<40;i++)t.updateScene(.05);ok(E.every(o=>!o.moving),'you stop: they stop');
-   let err=null;try{t.drawScene()}catch(e){err=e}ok(!err,'drawn with the people of the place'+(err?': '+err.message:''));t.exitScene()}
   // ---- on the map: an army stops outside the ring's gate, and its holding opens there
   {const rg=t.TownWall.of(town),free=gi=>{const x0=gi%MW,y0=(gi-x0)/MW;return [[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[x0+a,y0+b]).find(([x,y])=>!R.ringAt(x,y)&&!t.TownWall.at(x,y)&&t.passable(t.tAt(x,y))&&R.ringAt(2*x0-x,2*y0-y)===town)},gi=rg.gates.find(free),gx=gi%MW,gy=(gi-gx)/MW,out=free(gi);
-   const start=()=>{Kit.world({town:null,lastTown:null,gate:null,retinue:null,ringIn:null,ringOut:null,scene:null});Kit.goTo((out[0]+.5)*TILE,(out[1]+.5)*TILE);Kit.frames(2);P.tx=(gx+.5)*TILE+(gx-out[0])*TILE;P.ty=(gy+.5)*TILE+(gy-out[1])*TILE;Kit.frames(600,.05,null,()=>G.mode!=='world')};
+   const start=()=>{Kit.world({town:null,lastTown:null,gate:null,retinue:null,ringIn:null,ringOut:null});Kit.goTo((out[0]+.5)*TILE,(out[1]+.5)*TILE);Kit.frames(2);P.tx=(gx+.5)*TILE+(gx-out[0])*TILE;P.ty=(gy+.5)*TILE+(gy-out[1])*TILE;Kit.frames(600,.05,null,()=>G.mode!=='world')};
    start();ok(!!out&&G.mode==='town'&&G.town.ref===town&&!R.ringAt(Math.floor(P.x/TILE),Math.floor(P.y/TILE))&&!G.town.except&&!G.town.only,'riding in by its gate with an army: stopped outside it, its page open there with all its places');
    P.troops={};P.army={nextId:1,groups:[]};t.partyRoster(P).add('hum_foot',3);delete P.comps.brann;Kit.world({town:null,lastTown:null,ringIn:null,ringOut:null});Kit.goTo((out[0]+.5)*TILE,(out[1]+.5)*TILE);Kit.frames(2);P.tx=(gx+.5)*TILE+(gx-out[0])*TILE;P.ty=(gy+.5)*TILE+(gy-out[1])*TILE;Kit.frames(600,.05,null,()=>G.mode!=='world'||R.ringAt(Math.floor(P.x/TILE),Math.floor(P.y/TILE))===town);
    ok(G.mode==='world'&&R.ringAt(Math.floor(P.x/TILE),Math.floor(P.y/TILE))===town,'a band of three rides in as before')}

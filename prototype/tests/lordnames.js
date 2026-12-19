@@ -18,13 +18,7 @@ Kit.suite(({ok})=>{
  window.txt=(s,...args)=>{labels.push(String(s));return oldTxt(s,...args)};
  try{t.drawWorld()}finally{window.txt=oldTxt}
  ok(t.lordsInside(home).includes(a)&&labels.every(s=>!s.includes(name)&&!s.includes(b.name))&&!K.knowsLord(a),'the world map shows a court as crowns, never its names, and drawing does not discover them');
- // Town streets use the same placeholder for NPC labels and Talk prompts.
- t.enterScene(home);const street=G.scene;Kit.key('KeyP','p');ok(G.mode==='scene'&&G.scene===street&&!document.getElementById('people'),'P has no People menu in the streets');
- const npc=G.scene.npcs.find(n=>n.lord===a.id);labels.length=0;
- if(npc){G.scene.p.x=npc.x+10;G.scene.p.y=npc.y+10;window.txt=(s,...args)=>{labels.push(String(s));return oldTxt(s,...args)};
-  try{t.drawScene()}finally{window.txt=oldTxt}}
- ok(npc&&labels.some(s=>s.includes('???'))&&labels.every(s=>!s.includes(name)&&!s.includes(b.name))&&!K.knowsLord(a),'street NPC labels and Talk prompts use ??? before a meeting');
- G.scene=null;G.town=null;Kit.world();P.x=P.y=-9999;
+ G.town=null;Kit.world();P.x=P.y=-9999;
  W.lords.forEach(l=>{l.x=l.y=-20000;l.inside=null;l.state='rest'});a.inside=home.name;W.news=undefined;
  const offers=t.intelGather({at:[home],r:1}),offer=offers.find(o=>o.k==='lord'&&o.o===a);
  ok(offer&&offer.name.includes('???')&&offers.every(o=>W.lords.every(l=>!o.name.includes(l.name)&&!o.sub.includes(l.name))),'intelligence offers hide names before the information is purchased');

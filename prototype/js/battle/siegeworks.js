@@ -16,8 +16,6 @@ const SIEGE_WALL={lv:[0,1,2,2],hp:[0,260,480,720],ram:12,ramR:26,cover:.5};
    defenders' mangonel on the tower nearest you, a stone at one of your engines every every s, by hit, dmg of its hp */
 const SIEGE_ENGINE={on:true,days:6,more:3,most:3,gap:90,every:[8,11],first:[3,6],flight:1.8,hit:.7,miss:[26,60],dmg:[85,125],splash:22,hurt:[18,34],
   hp:[0,220,380,520],rubble:1,fall:[16,32],hp0:200,def:{lv:2,every:[10,13],first:[6,9],hit:.45,dmg:[60,90]}};
-// SIEGE_TOWN: earth, the bailey's trodden ground by climate (gfx/scenedraw.js)
-const SIEGE_TOWN={earth:{grass:['#8d7c5a','#7d6c4c','#9c8a66'],swamp:['#6e6248','#5e5440','#7c6e52'],forest:['#806e4e','#705f42','#8e7c5a'],frost:['#d6dbde','#c2c8cc','#e4e8ea'],desert:['#c8a878','#b89868','#d4b88a']}};
 /* SIEGE_FIGHT, the fight at the wall (the owner, 2026-11-10: "improve the walls and ladders and siege details"). ladder: a defender
    on the walk within reach px of a ladder's top, none of yours up there and one of yours on it or at its foot, they throw it down by
    odds each look s, those of yours on it falling (hurt by fall); its row's face sheer till your foot stand within foot px of its foot

@@ -218,10 +218,9 @@ Types are rows of `DEFENCES` with a recipe each (built: fence, palisade, stone, 
 | Who may come | Your companions and your soldiers on foot, five in all. A mounted unit's row says "riders wait outside" and has no +. |
 | The page | The cave chooser's rows (`Interior.row`, `Interior.adjust`, `Interior.pick` with a limit and a test, `battle/interior.js`). At the gate: Leave on the left, Enter on the right. |
 | When it is asked | Once: at the first gate where more than five could come. Your choice is kept in `P.retinue` from gate to gate, cut to who is still with you. |
-| Changing it | "Who comes in" on the holding's page, beside "Walk the streets". |
+| Changing it | "Who comes in" on the holding's page. |
 | What the page says | "Your band waits at the south gate (21). With you: Brann the Wolf, Sister Elske, Footman ×3.", and a line in the log as you enter. |
 | On the map | `Retinue.halt` (first in `arriveStep`): stepping into a ring with men who must wait, your band is put back where it last stood outside and the holding opens there (its place you tapped, else all of them). A band of five or fewer rides in as before. |
-| In the streets | `Retinue.walkers`, `Retinue.follow`: the five walk behind you on your own trail, on foot, each 12 px behind the one before, so none is stuck on a corner. |
 | Exempt | Your own holdings; a holding at war with you or shut to you (its own pages); `GATES.on` off (the harness). |
 
 **Choices made while building:**

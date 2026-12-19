@@ -1,7 +1,7 @@
 'use strict';
 /* ---------- a holding's defences: the types its pieces are (doc/FORTIFICATIONS_DESIGN.md; the owner, 2026-12-05: "each wall or
    door may have upgrades in the future. I plan to add more wall type, upgrades, also towers, defensive weapons, structures") ----------
-   A holding's wall is cut into pieces (scene/settlement.js SettlementLayout#pieces): a stretch of wall, a tower, a gate. Each has
+   A holding's wall is cut into pieces (world/defences.js Defences.cut): a stretch of wall, a tower, a gate. Each has
    a type, a row here (world/defences.js Defences); a new type is a row and, for a new shape, a recipe (engine/defmodels.js
    PX.DEFENCE.towers, .gates). Every row knows its own key (id).
    base: the type each kind of piece has by its holding's wall level (WALL_N: none, palisade, stone, great) till it has its own

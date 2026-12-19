@@ -1,8 +1,7 @@
 'use strict';
 /* ---------- a holding's rail (window.js): its places down the left, the chosen one's window beside it ----------
    G.town.tab: the place open (null: the overview, what the town is and what is notable in it); G.town.bld: in your Fief, the
-   building open (null: the holding's overview); G.town.direct: opened straight from someone in the streets (scene.js), so there
-   is no window behind it to go Back to, only out. The places are the window's old tabs (townTabs, which the streets share),
+   building open (null: the holding's overview). The places are the window's old tabs,
    with the lord's hall and the tournament as places of their own: each a Place (town.js PLACES, definePlace), its rail entry,
    its window's content and its own actions. In your own fief the Fief place turns the rail into the holding's: its walls,
    houses and estates, each with its own window */
@@ -42,8 +41,8 @@ function townOverview(t){
       ['Garrison',t.gar+(ls.length?' + '+ls.length+' lord'+(ls.length>1?'s':''):'')],['Walls',wallOf(t)||!fenceOf(t)?WALL_N[wallOf(t)]:'A fence'],['Food',fd==null?'—':fd+' days',fd!=null&&fd<3?'bad':''],['Your standing',st,st>=REP_NEED[1]?'gold':'']].map(x=>cell(...x)).join('')+'</div>'+
     (notes.length?'<div class="lab">Today</div><ul class="tnotes">'+notes.map(([c,s])=>'<li'+(c?' class="'+c+'"':'')+'>'+s+'</li>').join('')+'</ul>':'')+letterTownHtml(t)+
     '<p class="muted" style="font-size:13px">'+(resText(t)?'Its land yields '+resText(t)+'. ':'')+'Estates: '+estateLine(t)+'.</p>'+
-    (G.town.inScene?'':'<div class="btns">'+(hasScene(t)&&!outsideWalls(t)?'<button class="btn" type="button" data-act="scene-enter">'+sceneOf(t).hint+'</button>':'')+(Retinue.asks(t)&&!outsideWalls(t)?'<button class="btn" type="button" data-act="rt-change">Who comes in</button>':'')+(P.stay&&P.stay.town===t.name?'<button class="btn" type="button" data-act="sy-leave">Leave '+t.label+'</button>':stayBtn(t))+'</div>')+
-    (PLACES.siege.at(t)&&!G.town.inScene?PLACES.siege.body(t):'')+
+    '<div class="btns">'+(Retinue.asks(t)&&!outsideWalls(t)?'<button class="btn" type="button" data-act="rt-change">Who comes in</button>':'')+(P.stay&&P.stay.town===t.name?'<button class="btn" type="button" data-act="sy-leave">Leave '+t.label+'</button>':stayBtn(t))+'</div>'+
+    (PLACES.siege.at(t)?PLACES.siege.body(t):'')+
     '<p class="muted" style="font-size:13px">Choose a place on the left'+(G.mouse&&G.mouse.type==='touch'?'':' (or its number key)')+'.</p>';
 }
 
@@ -105,8 +104,8 @@ function bldBuild(t,k){
 function showTown(t,body){
   const s=G.town,tab=s.tab,hold=tab==='fief'&&t.owner==='player',bld=hold&&s.bld,P0=PLACES[tab],V=!hold&&P0&&P0.view?P0.view(t):null;// (V: a place turned to one thing, its own header and Back: town.js Smithy#view)
   const items=hold?holdingItems(t):townPlaces(t).map(k=>PLACES[k].item(t,tab));
-  const close=['leave',null,s.inScene?'Back to the streets':P.stay&&P.stay.town===t.name?'Back to your lodgings':'Leave '+t.label];
+  const close=['leave',null,P.stay&&P.stay.town===t.name?'Back to your lodgings':'Leave '+t.label];
   showRail({head:{act:['tab','home'],on:!tab,...townHead(t,hold)},label:hold?'Walls and estates':'Places',items,
     title:V?V.title:bld?bldName(bld):P0&&tab?(hold?'Your holding':P0.n):t.name,sub:V?V.sub:tab?t.name+(hold?', '+(bld?'your holding':fiefIncome(t)+' gold a day'):''):cap1(t.label)+(t.owner?' of the '+FACS[t.owner].n:''),gold:true,
-    body:(s.greet?'<p class="gold">'+s.greet+'</p>':'')+body,back:V?V.back:bld?['tab','fief','Back']:tab&&!s.direct&&!s.only?['tab','home','Back']:null,close},'town:'+t.name+':'+(tab||'')+':'+(bld||'')+(V?':'+V.sub:''));
+    body,back:V?V.back:bld?['tab','fief','Back']:tab&&!s.only?['tab','home','Back']:null,close},'town:'+t.name+':'+(tab||'')+':'+(bld||'')+(V?':'+V.sub:''));
 }

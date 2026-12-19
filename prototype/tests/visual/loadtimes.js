@@ -4,7 +4,7 @@
 // 300 ms. A new game and a load by their steps (session.js begin, save.js loadGame: the game put in, then the view painted); the
 // first paint of the world (the chunks in view; the whole map, the blit until render.js draws by chunks); a battle's start
 // (startBattle) and its first frame (the ground painted there until R15 moves it to the setup), on today's field and the sized
-// fields with terrain on (as the game plays); a walk into a town's streets (its scene made, then its first frame). Headless
+// fields with terrain on (as the game plays). Headless
 // Chrome on this machine: a phone is slower. (render.js draws the map by chunks, WorldArt.draw: a first world frame paints
 // only the chunks in view.) Then, per size (doc/WORLD_DESIGN.md §3.1: Normal, Large and Huge, seed s1), a new game that forges its
 // world (begin with the settings: generated, put in, started, painted) and the same rows on it (no whole-map canvas there: §3.3).
@@ -44,9 +44,6 @@ window.RUN=()=>{const t=T,o=[],G=t.G,P=t.P,ev=s=>(0,eval)(s),now=()=>performance
      t.fieldDone&&t.fieldDone();ev('B=null');G.mode='world'}
     row('battle '+name+': setup',med(set));row('battle '+name+': first frame (the ground)',med(first));row('battle '+name+': all of it',med(set)+med(first))};
    const r0=Math.random;try{fight('of 6, today\'s field',6,false);fight('of 6, sized',6,true);fight('of 40, sized',40,true)}finally{Math.random=r0;ev('TERRAIN.on='+keep[0]+';FIELD_SIZES.on='+keep[1])}}
-  // ---- a town's streets
-  {const tw=t.TOWNS.find(z=>t.hasScene(z));if(tw){const a=[],f=[];for(let i=0;i<3;i++){G.mode='town';G.town=null;let q=now();t.enterScene(tw);a.push(now()-q);q=now();t.drawScene();flush();f.push(now()-q);G.scene=null;G.mode='world'}
-   row('streets of '+tw.name+': made',med(a));row('streets of '+tw.name+': first frame',med(f));row('streets: all of it',med(a)+med(f))}}
   o.push('INFO a battle\'s ground moves into its setup with R15; past 300 ms there it shows "Marching to battle…"');
   // ---- per size: a new game forging its world, then that world's rows
   for(const p of ['normal','large','huge']){try{localStorage.clear()}catch(e){}const q=now();t.begin('soldier',{preset:p,seed:'s1'});G.quietEvents=true;

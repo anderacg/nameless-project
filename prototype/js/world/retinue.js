@@ -5,8 +5,7 @@
    that many in all. The rest, and every rider, wait outside. Your choice (P.retinue: {comps: [id], g: {group id: n}}, the cave
    chooser's own shape, battle/interior.js) is asked for once, at the first gate where there is one to make, and kept from gate
    to gate; the holding's page says who waits and who is with you, and changes it. On the map an army does not ride inside a
-   ring's walls (halt): it stops outside the gate and the holding opens there. In its streets your retinue walks behind you, each
-   in the footsteps of the one before (walkers, follow: S.esc, S.trail). Off with GATES (the harness turns that off) ---------- */
+   ring's walls (halt): it stops outside the gate and the holding opens there. Off with GATES (the harness turns that off) ---------- */
 class Retinue{
   static on(t){return RETINUE.on&&GATES.on&&!!t&&t.owner!=='player'}
   static foot(g){return !ST[g.type].mounted}
@@ -20,7 +19,9 @@ class Retinue{
   static waits(t){return Retinue.on(t)?Retinue.band()-Interior.count(Retinue.now()):0}
   static asks(t){return Retinue.on(t)&&Retinue.room()>RETINUE.max}
   static names(k){const r=partyRoster(P),out=(k.comps||[]).map(id=>COMPS[id].n);for(const [id,n] of Object.entries(k.g||{})){const g=r.groups.find(x=>String(x.id)===String(id));if(g)out.push((r.nameOf(g.id)||ST[g.type].n)+' \u00d7'+n)}return out}
-  static where(t){const s=walled(t)&&sceneSide(t);return walled(t)?'at the '+(s?SIDE_N[s]+' ':'')+'gate':'outside'}
+  // (the side of a holding you stand on, on the map: the gate you come in by; at its heart: none)
+  static side(t){const dx=P.x-t.x,dy=P.y-t.y;return Math.hypot(dx,dy)<TILE?null:Math.abs(dx)>=Math.abs(dy)?(dx>0?'E':'W'):(dy>0?'S':'N')}
+  static where(t){const s=walled(t)&&Retinue.side(t);return walled(t)?'at the '+(s?SIDE_N[s]+' ':'')+'gate':'outside'}
   // (the holding's page: who waits, who is with you; null: all of you go in)
   static note(t){const w=Retinue.waits(t);if(w<=0)return null;const who=Retinue.names(Retinue.now());return 'Your band waits '+Retinue.where(t)+' ('+w+'). With you: '+(who.length?who.join(', '):'no one')+'.'}
   static logAt(t){const w=Retinue.waits(t);if(w>0)log('Your band makes camp '+Retinue.where(t)+': '+w+' wait there.')}
@@ -43,12 +44,6 @@ class Retinue{
     if(!t){G.ringOut=[P.x,P.y];G.ringIn=null;return false}if(G.ringIn===t)return false;
     if(!G.ringOut||Retinue.waits(t)<=0||foeAt(t)||closedNow(t)){G.ringIn=t;return false}
     const k=G.chase instanceof HoldSpot&&G.chase.t===t?G.chase.k:null;[P.x,P.y]=G.ringOut;P.tx=null;G.chase=null;approachHolding(t,k);return true}
-  /* in its streets: who walks behind you, as you come in (each {esc, type, x, y, dir, t, moving, ph}); each keeps RETINUE.gap px
-     behind the one before, on your own trail (S.trail: where you stood, newest first, a mark every RETINUE.step px), so none is
-     ever stuck on a corner */
-  static walkers(S){if(!RETINUE.on||!GATES.on)return[];const p=S.p;return Interior.list(Retinue.now()).slice(1).filter(k=>ST[k]).map((type,i)=>({esc:true,type,x:p.x,y:p.y,dir:1,t:0,moving:false,ph:i*1.7}))}
-  static follow(S,d){const E=S.esc;if(!E||!E.length)return;const p=S.p,T=S.trail||(S.trail=[]),X=RETINUE,h=T[0];if(!h||Math.hypot(p.x-h.x,p.y-h.y)>=X.step){T.unshift({x:p.x,y:p.y});if(T.length>(E.length+1)*X.gap/X.step+2)T.pop()}
-    const run=Speed.scene('run')*d;E.forEach((o,i)=>{const w=T[Math.round((i+1)*X.gap/X.step)];o.moving=false;if(!w)return;const dx=w.x-o.x,dy=w.y-o.y,l=Math.hypot(dx,dy);if(l<.5)return;const s=Math.min(1,run/l);o.x+=dx*s;o.y+=dy*s;if(Math.abs(dx)>.3)o.dir=dx>0?1:-1;o.moving=true;o.t+=d})}
 }
 // its page's answers: who comes (rt-c±, rt-g±: the chooser's own, battle/interior.js Interior.adjust), in or back (rt-go); the holding's page asks for it (rt-change)
 onAct('rt-',(a,arg)=>{if(a==='rt-change'){const t=G.town&&G.town.ref;if(t)Retinue.show(t,null,'town');return true}const R=G.retinue;if(!R)return false;

@@ -978,7 +978,7 @@ function drawEnv(cam,V,layer){
   if(layer===0){const r=typeof sceneRes==='function'?sceneRes():1,k1=1/r;for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){if(tiles[ty*MW+tx]!==T_WATER||!live(tx*TILE+8,ty*TILE+8))continue;const c=CLIMS[climate[ty*MW+tx]];if(c==='frost')continue;
     for(let k=0;k<2;k++){const ph=(now*.35+hs(tx,ty,k))%1,a=Math.sin(ph*Math.PI);if(a<.15)continue;const gx=tx*TILE+2+Math.floor(hs(tx,ty,k+4)*9)+Math.floor(ph*3*r)*k1,gy=ty*TILE+2+Math.floor(hs(tx,ty,k+6)*12);
       if(r>1&&drawnWater(gx,gy)!==1)continue;ctx.globalAlpha=a*.55;ctx.fillStyle=c==='swamp'?'#8ab08a':'#d8ecfa';ctx.fillRect(gx-cam.x,gy-cam.y,r>1?3*k1:3,r>1?k1:1)}}
-    // (a moat's water: its own glints and ripples, gfx/scenedraw.js MoatArt.surf)
+    // (a moat's water: its own glints and ripples, gfx/defenceart.js MoatArt.surf)
     if(typeof MoatArt!=='undefined')MoatArt.surf(cam,x0,y0,x1,y1,now,live);ctx.restore();return}
   // cloud shadows by day
   if(dark<.8){ctx.globalAlpha=.1*(1-dark);for(let i=0;i<14;i++){const span=MW*TILE+300,x=((hs(i,1,21)*span+now*6*(1+hs(i,2,21)))%span)-150,y=hs(i,3,21)*MH*TILE;

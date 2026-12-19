@@ -1,7 +1,7 @@
 'use strict';
 /* ---------- a holding's walls as they stand on the map (doc/FORTIFICATIONS_DESIGN.md step 3; the owner, 2026-12-05: "can we then
    make this concept and plug into the real world map?") ----------
-   The same pieces as its own plan's (scene/settlement.js SettlementLayout: a ring in its culture's shape, scene/trace.js TRACES,
+   Its pieces (a ring in its culture's shape, world/trace.js TRACES,
    towers, gates, each a piece with its type: world/defences.js Defences), but fitted to the map as it is, not laid out afresh:
    - round its real buildings: its centre, houses, nooks and inner works (lots.js INNER), a yard's width of ground between them
      and the wall (TOWN_WALL.pad), never smaller than its kind's own plan; a building of its own in the wall's line: held too;
@@ -96,13 +96,13 @@ class MapPlan{
      lake, the sea, a ford, a bridge's span) is its moat there and joins it; rock is left dry (a castle's back to its cover).
      Before each run of its gates' and open ways' tiles a bridge across it toward the gate, {bridge: [tile]}: water under it,
      open to walk (ways: [{w: the run's first tile, n: its tiles, dx, dy: its way out, k: the tiles it spans}], drawn by
-     gfx/scenedraw.js MoatArt). Its band is the ring's own: roads led round and the estates' tracks keep out of it (clear), its
+     gfx/defenceart.js MoatArt). Its band is the ring's own: roads led round and the estates' tracks keep out of it (clear), its
      works and fields too (lots.js Layout#wallBox); a road or a building still in it is left dry ({road, lots: [tile]}). Where
      the world's water lies within moat.join tiles past its band, the dry country between, {fill: [tile]}: water too, so the two
      are one body (the owner, 2026-12-07: "check if the world has river near by so it not look weird"). All of it is still water
      to the map's painter (TownWall.moats: its colours by climate and depth, its bank, no plant in it); width: its band's. A dry
      ditch (dug: a hillfort's, TOWN_WALL.ditch) the same, its band its own width, no fill; dry: true, dug earth to the painter
-     (gfx/scenedraw.js MoatArt.ditch), shut on the map as its water would be, crossed as a marsh is in a fight) */
+     (gfx/defenceart.js MoatArt.ditch), shut on the map as its water would be, crossed as a marsh is in a fight) */
   static moatOf(t,P){const M=TOWN_WALL.moat;if(MapPlan.dugOf(P))return TOWN_WALL.ditch.width;return !!M&&M.width>0&&wallOf(t)>=M.wall&&hash(t.tx,t.ty,M.salt)<M.share?M.width:0}
   moated(){const M=TOWN_WALL.moat,t=this.t;return this.dug()||!!M&&M.width>0&&this.wall>=M.wall&&hash(t.tx,t.ty,M.salt)<M.share}
   // (a dry ditch, not water: its plan's kit digs one (a hillfort's bank, TOWN_WALL.ditch); its band's width, the ditch's or the moat's)
@@ -574,8 +574,8 @@ class MapPlan{
      that are not within it, nor its line's: its outer half, so it shuts the tiles it ever did (none on a tile left open under a
      road: pass). host: a fore half tile's own of the line (its stretch, its piece). block: a tower stands on its whole tile:
      each half tile's tower, its place in towers +1.
-     diags (TOWN_WALL.diag): its cut corners (scene/trace.js TRACES.cut): each drawn as one straight stretch aslant, not a
-     stair of half tiles, where its line stands (gfx/scenedraw.js DefenceArt: cut off where it does not, water, rock, a building,
+     diags (TOWN_WALL.diag): its cut corners (world/trace.js TRACES.cut): each drawn as one straight stretch aslant, not a
+     stair of half tiles, where its line stands (gfx/defenceart.js DefenceArt: cut off where it does not, water, rock, a building,
      an open way). Each {k: nw, ne, se, sw; c: its depth; x, y: its box's corner, a point of the grid; sx, sy: the way from it
      into the box}: the band from c-2 to c half tiles in from the corner, counted across and down together, so as deep north to
      south as a straight stretch and joined to one square on; it lies over the line's own half tiles. zone: each half tile's
@@ -587,7 +587,7 @@ class MapPlan{
       for(let v=-2;v<c&&ok;v++)for(let u=-2;u<c;u++){const i=MapPlan.cell(d,u,v,S);if(i<0){ok=false;break}cells.push(i);if(ring[i])any=true}
       if(ok&&any){this.diags.push(d);for(const i of cells)zone[i]=this.diags.length}})
     }
-    /* (its towers of eight sides, a stone wall's (SETTLE_ART.octa; gfx/scenedraw.js DefenceArt.octas: drawn there, walked through at
+    /* (its towers of eight sides, a stone wall's (SETTLE_ART.octa; gfx/defenceart.js DefenceArt.octas: drawn there, walked through at
        its walk's height; the owner's boards, 2026-12-07, "Diagonal curtain", "Corner tower" and "End tower", Codex's sheet
        doc/concepts/structure-atlas/wall-edge-towers.png: "A diagonal wall turns east through a two-door tower. At a bluff, a
        single-door tower closes the walk"). A cut corner SETTLE_ART.octa.min half tiles deep or more (oct): at each of its ends,
@@ -631,7 +631,7 @@ MapPlan.kept=new WeakMap();
    A planned castle's keep stands in its own ward at a back corner (world/castleplan.js CastlePlan#wardWall): the curtain is two
    of the ward's sides, this wall the other two. A plan of its own on its curtain's grid (the same half tiles: S, ox, oy), with
    what the curtain's readers read of a plan, so it is cut into pieces (world/defences.js Defences.cut, their names after i:
-   it1, igS, iE, iS1), drawn (gfx/scenedraw.js DefenceArt, through world/townwalls.js TownWall.art) and marked for what grows
+   it1, igS, iE, iS1), drawn (gfx/defenceart.js DefenceArt, through world/townwalls.js TownWall.art) and marked for what grows
    (TownWall.picOf) as the curtain is:
    - its line (ring) is the ward's side of its tile, its outer half (fore) the court's: its parapet toward the court;
    - from where its two walls meet, each runs till it meets the curtain's line (a step of the curtain's or a cut corner's

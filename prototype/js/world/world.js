@@ -138,7 +138,7 @@ function approach(o){if(o instanceof WorldFigure){if(!o.here())return false;if(M
 // (keep: it goes on till you end it (the owner, 2026-11-01: "by following, can you just make it keep follow without stop?"): out of
 // sight you keep to its trail, it inside a holding or a camp you wait at its gate, a battle, a talk or an encounter pauses it; it
 // ends only when it is gone (dead, broken), or by your own order (Stop following, another order, a camp, a stay). keep false: as before)
-const FOLLOW={keep:true,trail:2.5,near:1.5,crumb:4,kinds:['lord','cparty','patrol','band','caravan','refugee'],ends:['battle','besiege','capture','dialog','road','scene','site','story','town','dead','title','loading']};
+const FOLLOW={keep:true,trail:2.5,near:1.5,crumb:4,kinds:['lord','cparty','patrol','band','caravan','refugee'],ends:['battle','besiege','capture','dialog','road','site','story','town','dead','title','loading']};
 onWorld(()=>{if(typeof G!=='undefined')G.follow=null});
 const followable=o=>!!o&&FOLLOW.kinds.includes(objKind(o))&&!o.fight&&o.inView(vis());
 // (its name in a line: a lord's or your companion's party's own, the rest "the caravan of Ashford", "the bandits"...; cap: as a tag)

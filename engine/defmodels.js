@@ -1,11 +1,11 @@
 'use strict';
 /* ---------- PX engine: a holding's defences (its walls, towers and gates) ----------
    The game cuts a holding's ring into pieces and gives each a type (prototype data/defences.js DEFENCES, world/defences.js
-   Defences), and draws each as a small model (prototype gfx/scenedraw.js DefenceArt). What a type's shape is, and how each
+   Defences), and draws each as a small model (prototype gfx/defenceart.js DefenceArt). What a type's shape is, and how each
    culture builds it, is here, as the buildings' plans and styles are in buildmodels.js and build-*.js:
    - PX.DEFENCE.towers[look](c, box, parts, decals), PX.DEFENCE.gates[look](c, box): a tower's and a gate's recipes, by their
      rows' look: each fills its model's parts. c: {T (a tile, px), row, wall: the row of the wall it stands in, z: its height
-     (px), out: a tower's reach out of the wall, doors: its doors (the game's, prototype gfx/scenedraw.js DefenceArt.fit: {side, to,
+     (px), out: a tower's reach out of the wall, doors: its doors (the game's, prototype gfx/defenceart.js DefenceArt.fit: {side, to,
      x0}; its slit goes under a walk door on its front, none over one on the ground), mat, walk: its own material and its wall's walk's, gw: a gate's width (px), deck: the walk's height of a wide wall its gate
      stands in (px; a timber gate's planks across from tower to tower at it, 2026-12-06: its beam alone read as a gap), ban:
      a tower with the holder's banner, look: its culture's materials (PX.MODEL_LOOK), crown(box, name, x0, x1, y0, y1, z): a
@@ -23,7 +23,7 @@
      as well"; asked how to show a door east or west, "Cut front corners"): every square tower's south-east and south-west corners
      cut at 45 deg, its parapet, merlons, gallery and floor along the cut (cpara, chamfer), a pyramid roof over it as before; a
      round one's drum as it is. Doors reached (the owner, 2026-12-09: "the door should connected to the path or battlements.
-     Design and make rules so that the generation always follow this rule"; the rules, prototype gfx/scenedraw.js DefenceArt.fit):
+     Design and make rules so that the generation always follow this rule"; the rules, prototype gfx/defenceart.js DefenceArt.fit):
      where a walk comes in from the east or west its corner is a bay cut square over the walk's height only (D9, the owner,
      2026-12-09: "Make sure the angle of door and path is correct": it was cut at 45 deg, its door aslant to the walk), whole
      under it, its top a landing of the walk's floor (body2), its wall's south parapet run on round its outer edges (lands), its
@@ -33,7 +33,7 @@
      and inset (px in from its sides: the Horde's lookout, a log hut on its walk under its deck, its front back from the wall's
      south parapet, its door in it, 2026-12-09).
      Joins (the owner, 2026-12-09: "recheck the wall and battlement placement whether they are correctly place and align with
-     tower especially the diagonal ones"; the rules J1-J5, prototype gfx/scenedraw.js DefenceArt.fit): where a cut corner's wall
+     tower especially the diagonal ones"; the rules J1-J5, prototype gfx/defenceart.js DefenceArt.fit): where a cut corner's wall
      meets a square tower, the tower's corner toward it is cut at 45 deg from its foot to its top, a tile along each side, so the
      wall aslant runs flush into that face, as into an octa's (a back corner too: cut's third and fourth).
      The cultures' own (the owner's sheet, 2026-12-05): roofed, a square tower under a pointed roof (the League's, teal); round,
@@ -91,7 +91,7 @@
   const chamfer=(box,n,a,b,k,p,z0,z1,more,t0=0,t1=1)=>{const q=p*(Math.SQRT2-1),L=(A,B,t)=>[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t],[kw,ke,nw,ne]=ks(k);
     for(const [k,fx,fy] of [[ke,0,0],[kw,1,0],[ne,0,1],[nw,1,1]]){if(!k)continue;const P=[[b-k,b],[b,b-k],[b-p,b-k-q],[b-k-q,b-p]].map(([x,y])=>[fx?a+b-x:x,fy?a+b-y:y]);box.prism(n,[L(P[0],P[1],t0),L(P[0],P[1],t1),L(P[3],P[2],t1),L(P[3],P[2],t0)],z0,z1,more)}};
   /* (a cut square top's parapet: its straight edges as para's, along each cut a parapet as thick, a merlon on its middle a block
-     square to the map (as a wall's aslant, prototype gfx/scenedraw.js DefenceArt.aslant: one along it read as a slab)) */
+     square to the map (as a wall's aslant, prototype gfx/defenceart.js DefenceArt.aslant: one along it read as a slab)) */
   const cpara=(c,box,n,a,b,h,k,bay=c.bay)=>{const [kw,ke,nw,ne]=ks(k),[bw,be]=bay||[0,0];if(!kw&&!ke&&!nw&&!ne&&!bw&&!be)return para(c,box,n,a,b,h);const w=c.wall,p=w.thick||2,ph=w.para||2,mh=(w.crown||[2,3,2])[1],cm=w.crownMat?{wall:w.crownMat,topMat:w.crownMat}:{};
     c.crown(box,n,a+nw,b-ne,a,a+p,h);c.crown(box,n,a+(bw?bw[0]:kw),b-(be?be[0]:ke),b-p,b,h);c.crown(box,n,a,a+p,a+Math.max(p,nw),bw?b-bw[1]-p:b-kw,h);c.crown(box,n,b-p,b,a+Math.max(p,ne),be?b-be[1]-p:b-ke,h);
     // (round a bay: along its back over its door, and along its side to the front)

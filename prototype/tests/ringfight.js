@@ -79,7 +79,7 @@ Kit.suite(({ok,info})=>{
    t.layForm(g);const kept=pts.every(o=>m.filter(u=>at(slot(u),o)).length===1);gr.moveTo(was.ax,was.ay,{turn:false});t.layForm(g);
    ok(kept&&!gr.onWall&&!m.some(u=>pts.some(o=>at(slot(u),o))),'its formation laid again keeps it on its posts; a move elsewhere takes it off them, formed up as it was');
    Object.assign(gr,{ax:was.ax,ay:was.ay,face:was.face,currentFacing:was.cf,order:was.order});m.forEach((u,i)=>{u.sx=was.s[i][0];u.sy=was.s[i][1]})}
-  // ---- a tower astride a cut corner (the owner's board "Diagonal curtain", 2026-12-07; gfx/scenedraw.js DefenceArt.octa): its
+  // ---- a tower astride a cut corner (the owner's board "Diagonal curtain", 2026-12-07; gfx/defenceart.js DefenceArt.octa): its
   // walk through it; a man of yours in it drawn behind its south side and before its far one, and it cut away while he is in it
   {const os=t.DefenceArt.octas(p);if(!os.length)info(h.name+' has no tower astride a cut corner');else{const o=os[0],[ox,oy]=p.px(0,0),m=b.units.find(u=>u.team===0&&u.hp>0&&!u.hero),was={x:m.x,y:m.y},f=a.field({x:ox+o.x/2,y:oy+o.y/2});m.x=f.x;m.y=f.y;
     const hi=w.high(f.x,f.y),ft=w.footOf(m),inn=w.octIn(m),cut=t.TownWall.cutAway(h),y0=oy+(o.y-o.a)/2,y1=oy+(o.y+o.a)/2,pc=t.TownWall.art(h,ring).filter(q=>q.oct===o.i);m.x=was.x;m.y=was.y;const none=t.TownWall.cutAway(h);
@@ -147,10 +147,9 @@ Kit.suite(({ok,info})=>{
    ok(Math.abs(p1-F.hold/2)<.01&&p2<p1&&p2>0&&f.taken,'yours alone by it: its taking goes on ('+p1.toFixed(1)+' s); theirs alone: lost again, slowly ('+p2.toFixed(1)+'); held '+F.hold+' s: taken');
    ok(them.length>0&&them.every(u=>u.rout||u.left||u.hp<=0)&&them.filter(u=>u.hp>0).every(u=>{const r=t.resolveOf(u);return !r||r.shattered}),'the banner in the hall\'s court taken: every defender breaks for good, none rallies ('+them.length+')')}
   done();
-  // ---- what it left (scene/settlement.js Scars): told on its page, saved with the holding, its streets drawn so, mended in time
+  // ---- what it left (world/scars.js Scars): told on its page, saved with the holding, mended in time
   {const SC=t.Scars,XS=t.SETTLEMENT,rec=h.saveRec(),kp=h.scar;ok(/wall is breached/.test(SC.line(h))&&new RegExp('day '+(kp.day+XS.scar.days)).test(SC.line(h)),'told on its page: '+SC.line(h));
    delete h.scar;h.loadRec(rec);ok(JSON.stringify(h.scar)===JSON.stringify(kp),'saved with the holding and read back');
-   {const S2=t.genTown(h);let err='';try{t.sceneCv(S2)}catch(e){err=e.message}ok(!err,'its streets draw with the breach'+(err?': '+err:''))}
    const d0=G.day;G.day=kp.day+XS.scar.days;const gone=!SC.of(h)&&!h.scar&&SC.line(h)==='';G.day=d0;h.scar=kp;ok(gone,'mended after '+XS.scar.days+' days')}
   // ---- stormed again before it is mended: the map shows the breach, so it is one
   {b=assault();w=b.works;const g=w.gates.find(q=>q.side==='S'&&!q.bar),dn=w.secs.filter(q=>q.down);

@@ -1,5 +1,5 @@
 'use strict';
-// A ring's pictures made ahead in the frame's spare time (world/townwalls.js TownWall.warm, gfx/scenedraw.js DefenceArt.ahead;
+// A ring's pictures made ahead in the frame's spare time (world/townwalls.js TownWall.warm, gfx/defenceart.js DefenceArt.ahead;
 // the owner, 2026-12-10: "So what's cause lagging? When there are walls in the map"): a piece at a time, the same pictures as
 // made at once; one begun and asked for is finished; the nearest ring in reach first; none in a fight. Off: none made.
 Kit.suite(({ok,info})=>{

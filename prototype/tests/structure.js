@@ -15,7 +15,7 @@ try{
  const seen={},dups=[];
  for(const f of srcs){const txt=get(f);for(const m of txt.matchAll(/^(?:function\s+([\w$]+)\s*\(|(?:const|let)\s+([\w$]+)\s*=)/gm)){const n=m[1]||m[2];if(seen[n]&&seen[n]!==f)dups.push(n+' ('+seen[n]+', '+f+')');else seen[n]=f}}
  ok(srcs.length>=40&&!dups.length,Object.keys(seen).length+' top-level names in '+srcs.length+' scripts, none declared twice'+(dups.length?': '+dups.join('; '):''));
- ok(srcs.every(s=>/^js\/(core|data|story|world|battle|scene|gfx|ui)\/[\w]+\.js$|^js\/data\/questbook\/[\w]+\.js$|^js\/main\.js$/.test(s)),'every script lives in its folder: core, data (the questbook\'s entries in data/questbook), story, world, battle, scene, gfx or ui');
+ ok(srcs.every(s=>/^js\/(core|data|story|world|battle|gfx|ui)\/[\w]+\.js$|^js\/data\/questbook\/[\w]+\.js$|^js\/main\.js$/.test(s)),'every script lives in its folder: core, data (the questbook\'s entries in data/questbook), story, world, battle, gfx or ui');
  const order=srcs.map(s=>s.replace(/^js\//,'')),dataFirst=order.findIndex(s=>!s.startsWith('core/core')&&!s.startsWith('data/'));
  ok(order[0]==='core/core.js'&&order.slice(1,dataFirst).every(s=>s.startsWith('data/'))&&order.slice(dataFirst).every(s=>!s.startsWith('data/')),'core loads first, then all the data, then the systems');
  // ---- the systems and save registries (core/systems.js, core/saves.js; doc/CORE_DESIGN.md K1): loaded before any system that
@@ -89,7 +89,7 @@ try{
   ok(files.length>=20&&!bad.length&&!/B\.fallBack/.test(hud)&&told.length>=10,'the fight tells the HUD and the lab by battleEvent ('+[...new Set(told.map(x=>x.slice(13,-1)))].join(' ')+'), never calls them'+(bad.length?': '+bad.join('; '):'')+(/B\.fallBack/.test(hud)?'; battlehud.js polls B.fallBack':''))}
  ok(typeof t.BattleControl.prototype.suggest==='undefined','the unused advisory-target setter is removed; attack orders remain the focus-fire API');
  // ---- actions
- const want=['lr-','fg-','pt-','scene-','cv-','sg-','cap-','inv-','sk-','tree-','slot-','esc-','enc-','site-','wk-','rf-','es-','pl-','dlg-'];
+ const want=['lr-','fg-','pt-','cv-','sg-','cap-','inv-','sk-','tree-','slot-','esc-','enc-','site-','wk-','rf-','es-','pl-','dlg-'];
  ok(want.every(p=>typeof t.ACTS[p]==='function')&&!t.ACTS['herd-'],'each dialog system owns its action prefix: '+Object.keys(t.ACTS).join(' ')+' (no herders’ window: nothing is bought from a herd)');
  let threw=false;try{t.onAct('cv-',()=>0)}catch(e){threw=/Two systems/.test(e.message)}ok(threw,'a second claim on a prefix is refused');
  // ---- encounters

@@ -993,7 +993,7 @@ function frameDraw(){FRAME_CSS.w=cv.clientWidth;
   window.mobileWorldHud?.sync();window.mobileBattleHud?.sync();window.campaignHud?.sync();
   // (loading: the overlay over the last frame, nothing drawn under it, so no effect draws a random number meanwhile: ui/loading.js)
   if(G.mode==='loading'){if(typeof loadingFrame==='function')loadingFrame();return}
-  const bat=B&&(G.mode==='battle'||G.mode==='esc'&&G.esc&&G.esc.mode==='battle'),scn=!bat&&G.scene&&(G.mode==='scene'||G.mode==='town'&&G.town&&G.town.inScene||G.mode==='esc'&&G.esc&&(G.esc.mode==='scene'||G.esc.mode==='town'&&G.town&&G.town.inScene)),map=(!bat||!!B?.world)&&!scn;
+  const bat=B&&(G.mode==='battle'||G.mode==='esc'&&G.esc&&G.esc.mode==='battle'),map=!bat||!!B?.world;
   // (a battle: the field's height, the screen's shape, drawn sharp at the screen's own pixels, V.k a view px (core.js bview); the
   // world map: the screen's own pixels, VS a game pixel: core.js; the map's zoom only on the map: core.js MAPZOOM)
   if(map!==MAPZOOM.map){MAPZOOM.map=map;if(MAPZOOM.z||MAPZOOM.out||MAPZOOM.auto!==MAPZOOM.s0)fitScreen()}
@@ -1003,7 +1003,6 @@ function frameDraw(){FRAME_CSS.w=cv.clientWidth;
   {const s=shakeView(bat);if(s)ctx.translate(Math.round(s.x*CVS)/CVS,Math.round(s.y*CVS)/CVS)}// (a blow's shake, a charge's jolt, on whole canvas px: drawn only, vfx.js)
   if(bat){const z=heroZoom();if(z!==1){const w=ctx.canvas.width/2/CVS,h=ctx.canvas.height/2/CVS;ctx.translate(w,h);ctx.scale(z,z);ctx.translate(-w,-h)}}// (the finisher's zoom-punch about the middle: herofx.js)
   if(bat){drawBattle();if(B.hudWait){B.hudWait=false;bbar.hidden=false}}// (its HUD shown with its first frame: setup.js present)
-  else if(scn)drawScene();
   else if(G.mode==='title'){ctx.fillStyle='#0b0d14';ctx.fillRect(0,0,VW,VH);drawWorld()}
   else if(!FarView.frame()&&!World3D.frame())drawWorld();// (the camera afar: the paper map; the 3D view (?view=3d): gfx/world3d.js)// (the camera afar: the paper map in the painter's place, gfx/farview.js)
   ctx.restore();if(bat)heroFlashDraw();

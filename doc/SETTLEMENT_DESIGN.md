@@ -2,6 +2,8 @@
 
 Status: **built, first version** (2026-12-05; the owner, on the three scales of a world (the map, the country round you, the place you stand in): "can you show me with example like picture or draft drawings?", then "Can you do it"). Tests: `tests/scenes.js`, `tests/maplayout.js`; what an assault leaves, `tests/ringfight.js`. 2026-12-10: the assault on the plan (§4) is gone; every siege is the fight on the map at the holding's ring (one siege battle, the owner: "make sure that the seige is only have one battle version so we dont have to make changes to all"). A walled holding's plan is now read off the world map (§5a). The look (§3a) is the same day's second pass, after the owner sent a painted castle town: "Why cant you make something like this".
 
+2026-12-19: **the walked town is removed** (the owner: "Walk the street system should be removed"). There is no walking in a holding any more: §2, §3 and §5a's layouts and walking (`SettlementLayout`, `MapLayout`, `WardLayout`, `scene/`, `data/scenes.js`, `tests/scenes.js`, `tests/maplayout.js`) are gone and are kept here as history. What lives on: the wall's pictures (`DefenceArt`, `MoatArt`, now `gfx/defenceart.js`), the scars an assault leaves (§5, `Scars`, now `world/scars.js`), the ring's shapes (`TRACES`, `world/trace.js`) and the numbers (`SETTLEMENT`, `SETTLE_ART`, `WALL_DRESS`, now `data/settlement.js`), all drawn on the map (`world/mapplan.js`, `world/townwalls.js`). The priest moved into the town window's Temple (`ui/town.js`).
+
 **Readers:** the owner, and the agents who build on it.
 
 **Words used here:**

@@ -39,13 +39,6 @@ Kit.suite(({ok,info})=>{const t=T,K=t.CITY_PLANS,MW=t.MW;
    ok(low.length>0&&!wrong.length&&ty.some(([q,k])=>q.k==='wall'&&k===t.DEFENCES.base.wall[t.wallOf(z)]),'its curtain low before its outer town ('+low.length+' mantle walls and half towers), its great walls elsewhere')}
   // (a lord's siege of it takes longer)
   ok(t.CastlePlan.extra(z)===1,'a lord\'s siege of it takes '+t.CASTLE_PLANS.lines.days+' times as long (its lines)');
-  // ---- the walked town: its curtain's kit only before its outer town, its main line, its gates ways through
-  {const G=t.G,TL=t.TILE;G.mode='world';G.modal=false;t.hidePanel();G.lastTown=null;t.P.x=z.x;t.P.y=z.y;t.enterTown(z);t.enterScene(z);t.sceneCv(G.scene);
-   const Sc=G.scene,L=Sc.lay,ty=L.pieces.map(q=>L.def.type(q)),I=(L.lines||[])[p.lines.findIndex(l=>l.main)],bad=[];
-   if(I)for(const g of I.gates)for(let y=g.y;y<g.y+g.h;y++)for(let x=g.x;x<g.x+g.w;x++)if(!t.sceneOpen(Sc,x,y))bad.push('main gate shut at '+x+','+y);
-   const sx=Math.floor(Sc.start.x/TL),sy=Math.floor((Sc.start.y-1)/TL),kp=L.keep;if(kp&&!t.scenePath(Sc,sx,sy,kp.door[0],kp.door[1]))bad.push('its keep not reached');
-   ok(ty.includes('mantle')&&ty.some(k=>k===t.DEFENCES.base.wall[t.wallOf(z)])&&!!I&&!bad.length,'in the walked town its curtain is low before its outer town and great elsewhere, its main line stands, its keep reached from its gate ('+[...new Set(ty)].join(',')+'; '+(L.lines||[]).length+' lines'+(I?'':', no main line')+')'+(bad.length?': '+bad.join('; '):''));
-   G.scene=null;G.mode='world'}
   // ---- saved and loaded: the same plan
   {const rec=JSON.stringify(P.rec);t.G.mode='world';t.hidePanel();t.saveGame(true,'quick');t.loadGame('quick');const z2=t.townBy(TOWN_CITY),P2=t.CastlePlan.of(z2);
    ok(P2&&P2.key==='G'&&JSON.stringify(P2.rec)===rec&&P2.main&&P2.mgate&&P2.mgate.join()===P.mgate.join(),'saved and loaded, it keeps its outer town')}

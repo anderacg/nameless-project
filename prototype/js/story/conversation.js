@@ -5,8 +5,7 @@
    action its own system already answers, as a button numbered 1-9), what else stands on the page (body: the speaker's own
    blocks, a lord's relation or job, a worker's deeds) and its bottom bar (the frame rule: nav, Back on the left, the way out on
    the right; Esc follows it). A reply may carry a note (what it does, under its label). It is drawn in the dialog (showPanel) or inside a holding's rail (estateRail).
-   A Speaker wraps whoever talks: a lord (LordSpeaker), a townsperson (FolkSpeaker), a guard (GuardSpeaker), a worker
-   (WorkerSpeaker); its role picks its words (data/dialogue.js DIALOGUE) and its face (TALK_PIC).
+   A Speaker wraps whoever talks: a lord (LordSpeaker), a townsperson (FolkSpeaker), a worker (WorkerSpeaker); its role picks its words (data/dialogue.js DIALOGUE) and its face (TALK_PIC).
    TalkMemory: what each person remembers of you (met: the day you met, last: the day you last talked; a lord's: tried, the day
    you last tried each check; slight and threat, the day you last slighted or threatened him; temper, his manner known to you),
    saved with the world (key talk); its greeting is by it: first words, or again, or what he holds against you.
@@ -154,6 +153,15 @@ class LordSpeaker extends Speaker{
       '<div class="btns">'+(!free&&Campaign.rival(l)?'<button class="btn primary" type="button" data-act="ambition-challenge">Challenge rival company</button>':'')+(free?'':'<button class="btn" type="button" data-act="lord-attack">Attack</button>')+'</div>'+(free?'':'<p class="muted">Attacking makes the '+f.n+' hostile to you for 20 days.</p>')}
 }
 // Townsfolk share news and let you take the holding's current jobs through their Work topic.
+// a townsperson's news: the place itself, a war, a monster abroad, or idle talk
+function townGossip(t){
+  const opts=[...TOWN_GOSSIP];ensureEcon(t);
+  const short=Object.keys(GOODS).filter(g=>itemGood(g)&&marketState(t,g)==='shortage').map(g=>GOODS[g].n.toLowerCase());if(short.length)opts.push('We are short of '+short.slice(0,2).join(' and ')+'. Prices are up.');
+  if(foodDays(t)<3)opts.push('There is hardly any bread left. People are leaving.');
+  const war=FIDS.flatMap(a=>FIDS.filter(b=>a<b&&atWar(a,b)).map(b=>[a,b]))[0];if(war)opts.push('The '+FACS[war[0]].n+' and the '+FACS[war[1]].n+' are at war. Bad for trade.');
+  const myth=mythicNews('was seen');if(myth)opts.push(myth+' Nobody sleeps well.');
+  return opts[rint(0,opts.length-1)];
+}
 class FolkSpeaker extends Speaker{
   get key(){return 'folk:'+(this.t?.name||'')}
   name(){return this.o?.name||'A townsperson'}
@@ -189,13 +197,13 @@ class FolkSpeaker extends Speaker{
   }
   act(k,cv){const t=this.t,a=this.asked||(this.asked={}),D=DIALOGUE.folk;if(!t||a[k]||!D[k])return;a[k]=true;cv.say(D[k],false,heroName()||'You');
     // (a rumour heard in town; none, gossip not said yet this talk)
-    if(k==='news'){let s=rumourSay(rumourSource('estate','folk:'+t.name,t,{from:'a townsperson of '+t.name}));for(let i=0;!s&&i<6;i++){const g=sceneGossip(t);if(!cv.lines.some(l=>l.html===g))s=g}cv.say(s||D.nothing)}
+    if(k==='news'){let s=rumourSay(rumourSource('estate','folk:'+t.name,t,{from:'a townsperson of '+t.name}));for(let i=0;!s&&i<6;i++){const g=townGossip(t);if(!cv.lines.some(l=>l.html===g))s=g}cv.say(s||D.nothing)}
     if(k==='work'){this.offers=this.workOffers();cv.topic='work';const n=this.offers.length;cv.say(n>1?D.many.replace('{n}',n):n?D.one:D.none)}
     cv.reshow()}
 }
 /* someone with their piece to say on a page of its own (the owner, 2026-12-04: "Make sure the dialogue is apply every where"): a
    watch's captain stopping you (world/patrols.js), a lord riding up or his marshal's call (world/hosts.js), a temple's priest
-   (scene/scene.js): w {role (their face's, TALK_PIC and TALK_ART, of o and t), key, name, sub, facts (over their words), replies (the
+   (ui/town.js Temple): w {role (their face's, TALK_PIC and TALK_ART, of o and t), key, name, sub, facts (over their words), replies (the
    page's buttons: {act, arg, label, why, primary}, their own systems' acts)}; their words the talk's lines */
 class PieceSpeaker extends Speaker{
   constructor(w){super(w.o??null,w.t);this.w=w}
@@ -239,7 +247,8 @@ class KeeperSpeaker extends FolkSpeaker{
     hall:t=>{const l=lordsInside(t).filter(l=>!l.gone);return l.length?l[0].name+' holds court here today.'+(l.length>1?' '+(l.length-1)+' more with '+pr(l[0]).him+'.':''):'The lord is away. You may wait, or leave word.'},
     tourney:t=>'The town\'s champion. Nobody has beaten '+(folkHash(t.name)%2?'her':'him')+' this season.',
     prison:t=>{const n=Prisons.of(t.name).length;return n?n+' behind these bars. Some go free, for a price.':'Empty, for once. Keep it that way.'},
-    fief:t=>'Food for '+foodDays(t)+' days, prosperity '+Math.round(t.pros)+'%, and '+fiefIncome(t)+' gold a day to your purse.'
+    fief:t=>'Food for '+foodDays(t)+' days, prosperity '+Math.round(t.pros)+'%, and '+fiefIncome(t)+' gold a day to your purse.',
+    temple:t=>Questbook.offers('temple',Stories.ctx({town:t.name})).length?'A soul of this parish is in need. Ask me of it.':'All is quiet in the parish, the gods be thanked.'
   };
 }
 // a holding's giver (world/givers.js): who gave you work there, or whom you carry word to; met at its notice board (story/questtalk.js:
@@ -252,11 +261,6 @@ class GiverSpeaker extends Speaker{
   greet(again){const g=DIALOGUE.greet.giver;return this.fill((again?g.again:g.first).replace(/\{trade\}/g,this.o.n).replace(/\{why\}/g,GIVERS[this.o.role]?.why||''))}
   facts(){const r=Givers.regard(this.o);return '<p class="muted">'+htmlText(cap1(this.o.n))+' of '+htmlText(this.o.town)+'. Their regard for you: '+signedNum(r)+'.</p>'}
   replies(){return QuestTalk.rows(this)}
-}
-class GuardSpeaker extends Speaker{
-  get role(){return 'guard'}
-  get key(){return 'guard:'+(this.t?.name||'')}
-  name(){return 'Guard'}
 }
 class WorkerSpeaker extends Speaker{
   get role(){return 'worker'}
@@ -385,7 +389,7 @@ onAct('talk-',(a,arg)=>{
   if(sp instanceof KeeperSpeaker){if(!G.town||G.mode!=='dialog')return;if(a==='talk-keeper-wares'){Conversation.now=null;renderTown();return}
     if(/^talk-job-(info|take|back)$/.test(a))return sp.jobAct(a,arg,cv);if(arg==='folk')sp.act(a.slice(5),cv);return}
   if(sp instanceof CompanionSpeaker){if(sp.o===arg&&P.comps[arg])sp.act(a.slice(5),cv);return}
-  if(sp instanceof FolkSpeaker){if(ov.hidden||!G.modal||!['world','scene'].includes(G.mode))return;
+  if(sp instanceof FolkSpeaker){if(ov.hidden||!G.modal||G.mode!=='world')return;
     if(a==='talk-folk-leave'&&G.mode==='world'){Conversation.now=null;hidePanel();return}
     if(/^talk-job-(info|take|back)$/.test(a))return sp.jobAct(a,arg,cv);
     if(arg==='folk')sp.act(a.slice(5),cv);return}

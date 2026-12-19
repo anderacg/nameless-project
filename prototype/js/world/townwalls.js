@@ -3,7 +3,7 @@
    "can we then make this concept and plug into the real world map?", doc/FORTIFICATIONS_DESIGN.md step 3) ----------
    Every holding with walls (wallOf: a palisade or better) is ringed by them on the map: its plan there is world/mapplan.js MapPlan
    (the ring in its culture's shape round its real buildings, fitted to the land, a gate where each road crosses it), in the same
-   pieces and types as its own plan's (world/defences.js), drawn by the same pictures (gfx/scenedraw.js DefenceArt: each culture's
+   pieces and types as its own plan's (world/defences.js), drawn by the same pictures (gfx/defenceart.js DefenceArt: each culture's
    walls, towers, gatehouses, its one great tower) at half their size, as the map draws its buildings. Its walls are shut on the
    router's layer (router.js holdShut: SHUT bit 4), so every way, every walker (world.js walk) and every march (wayLand) keeps to
    the gates. Drawn standing, sorted with the buildings by their feet (structures.js holdingEnts), where you have seen their
@@ -120,7 +120,7 @@ class TownWall{
     // (its wards' own walls with it: world/mapplan.js WallLine)
     for(const L of [p,...(p.lines||[])]){const tall=new Uint8Array(S*S);for(const g of L.gates)for(let y=g.y;y<g.y+g.h;y++)for(let x=g.x;x<g.x+g.w;x++)if(x>=0&&y>=0&&x<S&&y<S)tall[y*S+x]=1;
       for(let i=0;i<S*S;i++){const up=L.block[i]||tall[i]?X.tower:L.ring[i]||L.fore[i]?X.wall:0;if(up)mark(ox+(i%S)*h-X.side,oy+((i/S)|0)*h-up,h+2*X.side,h+up+X.foot)}}
-    // (and its towers of eight sides, at its cut corners and its walls' ends, as high as a tower (gfx/scenedraw.js DefenceArt.octas: plan px, twice the map's))
+    // (and its towers of eight sides, at its cut corners and its walls' ends, as high as a tower (gfx/defenceart.js DefenceArt.octas: plan px, twice the map's))
     for(const o of DefenceArt.octas(p)){const w=o.a*1.1;mark(ox+(o.x-w)/2-X.side,oy+(o.y-o.a)/2-X.tower,w+2*X.side,o.a+X.tower+X.foot)}
     // (and its lists: bare, a concentric castle's (world/castleplan.js CastlePlan#listTiles))
     if(p.plan&&p.plan.main)for(const v of p.plan.listTiles()){const x=v%MW,y=(v-x)/MW;mark(x*TILE,y*TILE,TILE,TILE)}
@@ -169,7 +169,7 @@ class TownWall{
      half its size, by its feet, where you have seen its ground; at its land's lift, as its buildings are: drawn where it
      stands and lifted with what stands (worldterrain.js liftDraw), once (2026-12-06: its place was up by the lift already, so
      on raised ground a wall stood twice as high as its land, 88 px at Karn Hold's north) */
-  // (its towers of eight sides (gfx/scenedraw.js DefenceArt.octa) drawn cut away at their walk's height: those one of yours stands in, in a fight at it (their names))
+  // (its towers of eight sides (gfx/defenceart.js DefenceArt.octa) drawn cut away at their walk's height: those one of yours stands in, in a fight at it (their names))
   static cutAway(t){const f=typeof RingWorks!=='undefined'?RingWorks.live(t):null,cut=new Set();if(f)for(const m of B.units)if(m.team===0&&m.hp>0&&f.high(m.x,m.y)){const o=f.octIn(m);if(o)cut.add(o.i)}return cut}
   static ents(t,ents,cam){const r=TownWall.of(t);if(!r)return;const u=1/sceneRes(),cut=TownWall.cutAway(t);
     for(const q of TownWall.art(t,r)){const X=q.x-cam.x,Y=q.y-cam.y;if(X>VW||X+q.w<0||Y-q.up>VH||Y+q.h<0||!seenTile(q.tx,q.ty))continue;if(q.oct!=null&&(q.room>0)!==cut.has(q.oct))continue;
@@ -186,7 +186,7 @@ class TownWall{
     return [[{...S0,lay:p,shut:!!HOLD_SHUT.ring.get(t)?.closed||!!fight},fight?fight.pic:Scars.of(t)],...(p.lines||[]).map(L=>[{...S0,lay:L,shut:false},null])]}
   static art(t,r){const p=r.plan,sp=TownWall.specs(t,r),[A,...I]=sp.map(([S,sc])=>DefenceArt.of(S,sc));
     [A,...I].forEach((D,k)=>{if(D.map){if(!D.liftOk&&performance.now()-D.liftT>TOWN_WALL.lift.again)TownWall.relift(D);return}const [ox,oy]=p.px(0,0);
-      // (what an assault left (scene/settlement.js Scars) is its drawing's own: a heap where a tile was brought down, a battered one cracked)
+      // (what an assault left (world/scars.js Scars) is its drawing's own: a heap where a tile was brought down, a battered one cracked)
       D.map=D.pieces.map(q=>{const w=q.img.width/2,h=q.img.height/2,x=ox+q.px/2,foot=oy+q.y/2;return{img:q.img,x,y:oy+q.py/2,up:0,wall:true,w,h,foot,part:q.part,solid:!!q.prop&&!q.flag&&(!q.part||q.part==='over'||q.part==='leaf'||q.part==='crest'),crest:q.part==='crest',frames:q.frames,strip:q.strip||0,oct:q.oct,room:q.room||0,fr:Math.round(foot-oy-q.py/2)-1,tx:Math.floor((x+w/2)/TILE),ty:Math.floor((foot-1)/TILE),mod:q.mod}});D.lay=sp[k][0].lay;D.o=[ox,oy];TownWall.relift(D)});
     if(!I.length)return A.map;if(A.all&&A.allOf===I[0].map)return A.all;A.allOf=I[0].map;return A.all=A.map.concat(...I.map(D=>D.map))}
   /* (a ring's lift on the map, half tile by half tile of its line (the owner, 2026-12-11, of Wardenhall's south wall on the
@@ -210,7 +210,7 @@ class TownWall{
   static liftOn(x,y){const U=TownWall.ups,W2=MW*2,cx=Math.floor(x/8),cy=Math.floor(y/8);if(U&&cx>=0&&cx<W2)for(let d=0;d<=TOWN_WALL.lift.look+1;d++){const yy=d>TOWN_WALL.lift.look?cy+1:cy-d;if(yy<0||yy>=MH*2)continue;const u=U[yy*W2+cx];if(u>=0)return u}return typeof liftAt==='function'?liftAt(x,y):0}
   /* (the owner, 2026-12-10: "So what's cause lagging? When there are walls in the map": a ring's picture took 0.3-2 s, in one
      frame, the first time it came near) its pictures made ahead in the frame's spare time (main.js paintIdle), a piece at a time
-     (gfx/scenedraw.js DefenceArt.ahead), the nearest ring in reach (WALL_WARM r past the view) first, the way you go counted
+     (gfx/defenceart.js DefenceArt.ahead), the nearest ring in reach (WALL_WARM r past the view) first, the way you go counted
      (ahead, as the buildings' are: gfx/structures.js lotWarm); not in a fight. The same pictures art() makes: there, one begun is finished */
   static warm(ms){const W=WALL_WARM;if(!W.on||!TOWN_WALL.on||typeof TOWNS==='undefined'||!(ms>=W.min)||G.mode==='battle')return false;
     const V=vis(),w=LOT_WARM.way||{dx:0,dy:0};let best=null,bs=Infinity;

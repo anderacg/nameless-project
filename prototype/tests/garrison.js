@@ -23,7 +23,7 @@ try{
  // the Garrison tab: everything about who would defend it
  G.lastTown=null;G.mode='world';G.modal=false;t.hidePanel();t.enterTown(h);t.act('tab','garrison');
  ok(/On the walls/.test(panel())&&new RegExp(l.name).test(panel())&&/Defence power/.test(panel())&&/Walls/.test(panel())&&/Patrol/.test(panel()),'every holding has a Garrison tab: the soldiers on the walls, lords inside, defence power, walls, food and its patrol');
- ok(t.TOWNS.every(x=>t.townTabs(x).some(y=>y[0]==='garrison')),'in every holding');t.act('leave');
+ ok(t.TOWNS.every(x=>t.townPlaces(x).includes('garrison')===x.T.wallMax>0),'in every holding that can have walls');t.act('leave');
  { const fief=t.TOWNS.find(x=>x!==h&&x.kind==='town'),fo=fief.owner;fief.owner='player';G.lastTown=null;G.mode='world';G.modal=false;t.hidePanel();t.enterTown(fief);
    t.act('tab','fief');ok(!/fief-station/.test(panel())&&/Garrison tab/.test(panel()),'the Fief tab points to it');
    P.troops={hum_knight:4};P.gold=500;t.act('tab','garrison');const g=fief.gar;ok(/Your soldiers here/.test(panel())&&/fief-station/.test(panel()),'in your fief it holds the soldiers you hire, station and call up');
@@ -39,12 +39,6 @@ try{
  // the holding falls: he falls with it
  h.gar=1;l.troops=['hum_levy'];sieger.troops=Array(40).fill('hum_knight');W.rel[t.rk(sf,l.fac)]={s:'war',since:1};t.resolveSiege(sieger,h);
  ok(h.owner===sf&&l.dead&&!l.inside,'when it falls to a siege, the lords inside are taken');
- // the hall: you meet a lord there
- const l3=W.lords.find(x=>!x.dead&&x.inside&&t.townBy(x.inside).kind==='town'&&!t.hostileTo(x.fac));
- if(l3){const tw=t.townBy(l3.inside);world();G.lastTown=null;t.enterTown(tw);t.act('scene-enter');const S=G.scene,n=S.npcs.find(x=>x.lord===l3.id);
-   ok(n,l3.name+' stands by the hall of '+tw.name);S.p.x=n.x;S.p.y=n.y;t.sceneUse();ok(G.mode==='scene'&&G.modal&&new RegExp(l3.name).test(panel())&&/Holding court/.test(panel())&&!/lord-attack/.test(panel()),'talking to them opens an audience, with no attack');
-   t.frame();t.act('lord-leave');ok(G.mode==='scene'&&!G.modal,'and leaving it returns to the street');t.exitScene();t.act('leave')}
- else ok(true,'(no lord in a town to visit)');
  // bandits shelter in camps at night
  world();G.encCool=1e9;const c=t.camps().find(x=>!x.cleared);c.bands=[];const b={x:c.x+30,y:c.y,n:3,kind:'bandits',list:['militia','militia','militia'],t:9,a:0,idle:false,cool:0};t.bandits.push(t.asParty(b));P.x=c.x+900;P.y=c.y+900;
  G.clock=t.DAY*.8;for(let i=0;i<180&&t.bandits.includes(b);i++)t.updateWorld(.05);// (180 frames: the slower pace of Phase 1, D9; it was 80)

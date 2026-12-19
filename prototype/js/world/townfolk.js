@@ -196,7 +196,7 @@ class TownFolk{
   static all(){const out=[];for(const C of this.of.values())for(const p of C.ppl)if(!p.hid)out.push(p);return out}
   // within your sight, each by his feet: a trade's peasant (data/units.js peasantKind: as the estates' workers, in the owner's
   // colour) or his role's dress (people.js folkLook), his land's clothes; a child smaller. One with a post (a smith) in his trade's
-  // look (scenedraw.js personAt), at his post at his work: his blows at its beat, sparks off the anvil as each lands, the forge
+  // look (gfx/people.js personAt), at his post at his work: his blows at its beat, sparks off the anvil as each lands, the forge
   // worked flaring (gfx/hearths.js Hearths.work)
   static draw(ents,cam,V){if(!this.of.size)return;const S=yourSight(V),k0=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,now=fireTime();
     for(const [t,C] of this.of){const cl=dressClimAt(t.x,t.y),tint=FACS[t.owner]?.col||'#bda882';

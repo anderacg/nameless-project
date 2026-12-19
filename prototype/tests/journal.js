@@ -2,7 +2,7 @@
 // The windows of the menus (the owner, 2026-10-23): the Game Menu (ui/hub.js: Esc, Tab and the bar's one Menu; a tile per window, a registry),
 // your Quests as a window of its own (ui/questwindow.js: Q, Main · Side · Jobs · Archive), the Journal (ui/journal.js: J on its
 // last section, L on the Chronicle, the bar's Journal; Chronicle · Lords · Realms, a registry), and the Character window left
-// with Hero and Party. Each follows the frame rule (Esc and the bar), from the map, and what can from the streets.
+// with Hero and Party. Each follows the frame rule (Esc and the bar), from the map.
 Kit.suite(({ok,info})=>{
  const t=T,G=t.G,P=t.P,W=t.W,q=Kit.q,qa=Kit.qa,scr=q('#screen');
  window.requestAnimationFrame=()=>0;
@@ -29,15 +29,8 @@ Kit.suite(({ok,info})=>{
  const opens={army:()=>G.mode==='char'&&G.char==='roster',inventory:()=>G.mode==='inv',quests:()=>G.mode==='quests',journal:()=>G.mode==='journal',map:()=>G.mode==='fullmap'};
  for(const [id,is] of Object.entries(opens)){Kit.world();t.showEsc();tile(id).click();ok(is(),'the '+id+' tile opens its window ('+G.mode+')');Kit.world()}
  {Kit.world();const c0=!!P.camp;t.showEsc();tile('camp').click();const m=(q('#log')?.lastElementChild||{}).textContent||'';ok(G.mode==='world'&&(!!P.camp!==c0||!!G.pitch||/camp here/.test(m)),'the camp tile makes camp, as Z does: '+m);if(P.camp)t.breakCamp();G.pitch=null;P.tx=P.ty=null}
- // ---- from the streets: what needs the map greyed, saying why; Quests and the Journal open, closing back to the streets
- {Kit.world();G.mode='scene';G.modal=false;key('Tab','Tab');
-  ok(G.mode==='esc'&&G.esc.mode==='scene'&&['army','inventory','map','skills','camp'].every(id=>tile(id).disabled&&/On the map only/.test(tile(id).textContent))&&!tile('quests').disabled&&!tile('journal').disabled&&close().textContent==='Resume',
-   'from the streets: Army, Inventory, Map, Skills and Camp greyed (On the map only); Quests and the Journal open');
-  tile('quests').click();ok(G.mode==='quests'&&close().textContent==='Back to the streets','Quests over the streets');
-  esc();ok(G.mode==='esc'&&G.esc.mode==='scene','Esc: its Back, the Game Menu over the streets');esc();ok(G.mode==='scene','one more: back to the streets');
-  key('KeyJ','j');ok(G.mode==='journal','J in the streets: the Journal');t.act('journal-close');key('KeyQ','q');ok(G.mode==='quests','Q in the streets: your Quests');t.act('quests-close');ok(G.mode==='scene','closed: the streets again');Kit.world()}
  // ---- the Menu's registry: a window adds its tile
- {let opened=0;t.defineMenuEntry('zz_test',{label:'Test window',icon:'book',key:'X',open:()=>{opened++}});
+ {Kit.world();let opened=0;t.defineMenuEntry('zz_test',{label:'Test window',icon:'book',key:'X',open:()=>{opened++}});
   try{t.showEsc();ok(tile('zz_test')&&/Test window/.test(tile('zz_test').textContent)&&tiles().length===9,'a tile defined: it is in the Game Menu');tile('zz_test').click();ok(opened===1&&G.mode==='world','its tile opens it (the menu closed first)')}
   finally{delete t.MENU_ENTRIES.zz_test;Kit.world()}}
  // ---- your Quests: a window of its own, Q; the Character window keeps Hero and Party

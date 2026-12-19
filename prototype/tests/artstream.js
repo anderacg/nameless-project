@@ -52,7 +52,7 @@ Kit.suite(({ok,info})=>{const t=T,A=t.WorldArt,F=t.FrameBudget;window.requestAni
   ok(t.worldPaintActive(),'travel keeps the world painter active');t.G.mode='esc';t.G.esc={mode:'world'};ok(t.worldPaintActive(),'the world pause menu keeps its painter alive');t.G.mode='world';t.G.esc=null;
   t.SEAMLESS.on=true;const band=t.asParty({kind:'bandits',troops:['militia'],x:t.P.x+25,y:t.P.y,cool:0});t.bandits.push(band);t.startEncounter({kind:'party',ref:band,list:band.troops.slice(),mine:true});
   ok(t.B?.world&&t.worldPaintActive(),'world combat keeps streaming terrain instead of reverting to synchronous painting');
-  t.G.mode='esc';t.G.esc={mode:'battle'};ok(t.worldPaintActive(),'paused world combat also keeps the painter alive');t.G.mode='scene';ok(!t.worldPaintActive(),'separate scenes do not consume world terrain priority');t.G.mode='battle';t.G.esc=null;
+  t.G.mode='esc';t.G.esc={mode:'battle'};ok(t.worldPaintActive(),'paused world combat also keeps the painter alive');t.G.mode='town';ok(!t.worldPaintActive(),'a window over the map does not consume world terrain priority');t.G.mode='battle';t.G.esc=null;
   ok(!ERR.length,'busy-frame terrain streaming produces no runtime errors');
  }finally{F.end();A.liveOk=settings.live;t.ART_WORKERS.on=settings.workers;t.ART_KEEP.on=settings.keep}
 });

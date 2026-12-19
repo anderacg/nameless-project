@@ -36,14 +36,10 @@ Kit.suite(({ok,info})=>{
  t.act('lord-leave');t.lordMeet(a);(t.act('talk-topic','talk'),q('[data-act="lr-rumours"]')).click();
  ok(G.msgs.length===messages&&G.enc.talk.rumours===answer,'a later audience respects the source’s existing daily rumour cap');
  t.act('lord-leave');t.lordMeet(a);t.act('lr-lords',c.id);ok(!K.knowsLord(c),'a topic cannot target a different lord from the one being addressed');
- // The same explicit topic works in the streets, and Leave keeps the town return route.
- t.act('lord-leave');K.reset();a.inside=at.name;G.town={ref:at};G.scene={};G.mode='scene';t.lordMeet(a);
- ok(G.mode==='scene'&&K.knowsLord(a)&&!K.knowsLord(b),'an audience in the streets initially discovers only its speaker');
- (t.act('talk-topic','talk'),q('[data-act="lr-lords"]')).click();ok(G.mode==='scene'&&K.knowsLord(b),'the explicit social topic also works for a lord holding court');
  // (the owner, 2026-11-01: "talked to lord, the lord conversation make you back to the holding screen ... the right panel when you
  // click at action buttons there are no response") a lord's work taken at his audience in a holding's hall: back in its window, the
  // audience over, its buttons answering
- G.scene=null;G.town=null;G.enc=null;Kit.world();
+ t.act('lord-leave');G.town=null;G.enc=null;Kit.world();
  {const town=t.TOWNS.find(x=>x.owner&&!t.hostileTo(x.owner)&&(x.kind==='town'||x.kind==='city'))||t.TOWNS[0],l=W.lords.find(x=>!x.dead&&x.fac===town.owner)||W.lords[0];
   Object.assign(l,{inside:town.name,x:town.x,y:town.y,state:'rest',tgt:town.name});t.enterTown(town);t.lordMeet(l);t.act('talk-topic','work');const qb=q('[data-act="qb-take"]');
   if(!qb)info('no work offered by '+l.name);else{qb.click();ok(G.mode==='town'&&!G.enc&&!!G.town,'his work taken at his audience in '+town.name+': back in its window, the audience over (mode '+G.mode+')');

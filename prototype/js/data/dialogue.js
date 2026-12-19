@@ -141,8 +141,11 @@ const KEEPERS={
   hall:{role:'steward',look:'steward',n:'steward',say:['The lord\'s hall. State your business.','You may wait. The lord is busy.'],again:['{you}. Back to see the lord?'],wares:'Take me in',ask:'Is the lord here?'},
   tourney:{role:'herald',look:'steward',n:'herald',say:['The lists are open! Who will face the champion?','Steel and glory! Who will try the champion?'],again:['{you}! Back for another bout?'],wares:'Show me the lists',ask:'Who is the champion?'},
   prison:{role:'gaoler',look:'guard',art:'melee',n:'gaoler',say:['No visitors without good reason.','Keys don\'t come cheap, stranger.'],again:['You again. Who is it this time?'],wares:'Show me who you hold',ask:'Who is behind these bars?'},
-  fief:{role:'reeve',look:'steward',n:'reeve',say:['Welcome home, my {you.lord}. The ledgers are ready.','My {you.lord}. There is much to see to.'],wares:'Show me the ledgers',ask:'How fares the holding?'}
+  fief:{role:'reeve',look:'steward',n:'reeve',say:['Welcome home, my {you.lord}. The ledgers are ready.','My {you.lord}. There is much to see to.'],wares:'Show me the ledgers',ask:'How fares the holding?'},
+  temple:{role:'priest',look:'priest',n:'priest',say:['Rest a while, traveller. The gods keep their own counsel.','Peace be on your road.'],again:['{you}. The gods remember you.'],wares:'Back to the temple',ask:'What troubles the parish?'}
 };
+// what townsfolk talk about (a few are filled in from the world when you ask: story/conversation.js townGossip)
+const TOWN_GOSSIP=['Taxes again. Always taxes.','My cousin went off to fight and never wrote back.','They say the roads are worse every year.','Have you tried the ale at the tavern? Don\'t.','The smith\'s boy is sweet on the miller\'s girl.','Mind the guards; they are in a mood today.'];
 // a lord's temper (drawn once, from the stream talk, at your first meeting): how he speaks, and what moves him
 const TEMPERS=['proud','honourable','greedy','cunning','kind'];
 const TALK_PIC={

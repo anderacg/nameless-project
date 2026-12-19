@@ -92,7 +92,7 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),out=()=>{cons
   B.over=true;B.endT=0;t.B=null;G.mode='world'}
  // obstacles (a field without terrain): drawn in the ground's style (engine/ground.js PX.battleObstacle: a battle tree of the
  // climate's, a boulder of its rock, a cactus), never the old sprites; where they stand and what they block as before
- {ok((0,eval)('typeof obstacleSprite')==='undefined'&&!/paintDecor/.test(t.paintArena.toString())&&/PX\.battleDetails/.test(t.paintArena.toString())&&/PX\.smallTree/.test(t.sceneCv.toString()),'the old sprites are gone: no obstacleSprite; the battle ground\u2019s small things are the terrain\u2019s; a town\u2019s trees are the ground\u2019s small ones');
+ {ok((0,eval)('typeof obstacleSprite')==='undefined'&&!/paintDecor/.test(t.paintArena.toString())&&/PX\.battleDetails/.test(t.paintArena.toString()),'the old sprites are gone: no obstacleSprite; the battle ground\u2019s small things are the terrain\u2019s');
   // (placement: as before the art changed, seeds 1, 2, 3, 7 and 44, every climate and ground: kinds, places and radii)
   const mr0=Math.random;let h=0;for(const s of [1,2,3,7,44])for(const c of ['grass','frost','desert','swamp'])for(const tt of [t.T_OPEN,t.T_FOREST,t.T_HILL]){Math.random=t.seeded(s);for(const q of t.placeObstacles({c,t:tt}))h=(Math.imul(h,31)+q.kind.length*1009+q.x*7+q.y*131+q.r*17)|0}Math.random=mr0;
   ok(h===2075583050,'obstacles stand where they stood, as large (placement fingerprint '+h+' on a '+t.BW+'x'+t.BH+' field)');

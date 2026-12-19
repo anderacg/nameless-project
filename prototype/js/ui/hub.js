@@ -17,7 +17,7 @@ const menuMapOnly=from=>from==='world'?'':'On the map only';
 // why a tile cannot open now: in battle never; else only over the map or the streets, nothing in front of them
 function menuWhy(e,E){
   if(E.mode==='battle')return 'Not during a battle';
-  if(E.html!=null||!['world','scene'].includes(E.mode))return E.mode==='town'?'Leave the town first':'Close the window in front first';
+  if(E.html!=null||E.mode!=='world')return E.mode==='town'?'Leave the town first':'Close the window in front first';
   return e.why&&e.why(E.mode)||'';
 }
 // why you cannot save now (saveGame agrees: ESC_SAVE)
@@ -36,7 +36,7 @@ function showEsc(msg){
   fbShow('Paused','Day '+G.day,'','<div class="fb-scroll gm-body" data-fb-scroll="gm"><section class="gm-section" aria-label="Company windows"><h3>Company</h3><div class="gm-tiles" role="group" aria-label="Windows">'+Object.values(MENU_ENTRIES).map(tile).join('')+'</div></section>'+
     '<section class="gm-section" aria-label="Game controls"><h3>Game</h3><div class="gm-sys" role="group" aria-label="Game">'+sys('esc-saves','save','Save game',escSaveWhy(from))+sys('esc-loads','load','Load game',readSave()?'':'No saved game')+
     sys('esc-settings','settings','Settings')+sys('esc-main','menu','Main menu')+sys('esc-exit','exit','Exit game')+'</div></section><details class="gm-campaign"><summary>Campaign details</summary><div>'+escWorld()+'</div></details>'+(msg?'<p class="gold gm-msg" role="status">'+msg+'</p>':'')+'</div>',
-    null,['esc-resume',null,'Resume'],'fb-gm',htmlText(bandName())+', '+(from==='battle'?'in battle':from==='scene'?'in the streets':'on the road'));
+    null,['esc-resume',null,'Resume'],'fb-gm',htmlText(bandName())+', '+(from==='battle'?'in battle':'on the road'));
   // (under the keyboard: opened, the first window that can open, else Resume; back from a page, the button that opened it)
   const at=was==null?panel.querySelector('.gm-tile:not([disabled])')||panel.querySelector('.nav [data-nav="close"]'):panel.querySelector('[data-act="'+({save:'esc-saves',load:'esc-loads',settings:'esc-settings',world:'esc-wpage'}[was]||'esc-resume')+'"]:not([disabled])');
   if(at&&was!=='menu')at.focus({preventScroll:true})

@@ -27,10 +27,9 @@ function act(a,arg){
   if(a==='cont'){lootEnd();updateHUD(true);if(G.encAgain){const e=G.encAgain;G.encAgain=null;return startEncounter(e)}// (run down after withdrawing: face them again)
     if(Death.slain){toWorld();return Death.open()}// (slain by beasts: world/death.js)
     if(G.capture){toWorld();return showCapture()}if(Captivity.held){toWorld();return Captivity.open()}return toWorld()}// (taken captive: world/captivity.js)
-  if(a==='leave'){if(G.town&&G.town.inScene)return backToScene();G.town=null;G.scene=null;return toWorld()}
+  if(a==='leave'){G.town=null;return toWorld()}
   if(a==='back-town'){lootEnd();G.mode='town';renderTown();return}
-  if(a==='lord-leave'&&G.mode==='dialog'&&G.town&&!G.town.inScene&&G.enc&&G.enc.ref&&G.enc.ref.inside===G.town.ref.name){G.enc=null;G.mode='town';renderTown();return}// (a court audience: back to the hall)
-  if(a==='lord-leave'&&G.scene&&G.mode==='scene'){G.enc=null;return backToScene()}
+  if(a==='lord-leave'&&G.mode==='dialog'&&G.town&&G.enc&&G.enc.ref&&G.enc.ref.inside===G.town.ref.name){G.enc=null;G.mode='town';renderTown();return}// (a court audience: back to the hall)
   if(a==='lord-leave'){const l=G.enc&&G.enc.ref;if(l)l.cool=3;G.enc=null;G.encCool=2;G.mode='world';hidePanel();return}
   if(a==='lord-attack'){const l=G.enc.ref;Timed.of(P,'hostile').set(l.fac,20);addHonor(l.fac,-15,true);log('You attack '+l.name+'. The '+FACS[l.fac].n+' is now hostile to you.','bad');return startEncounter({kind:'lord',ref:l,list:l.troops.slice(),mine:true})}
   if(a.startsWith('q-')){const tq=G.town&&G.town.ref;questAct(a,arg,G.mode==='town'?tq:null);if(a.startsWith('q-lord'))return;updateHUD(true);if(G.mode==='char')return renderChar();if(G.mode==='quests')return renderQuests();if(G.mode==='town')renderTown();return}
@@ -128,7 +127,6 @@ cv.addEventListener('pointerdown',e=>{
   if(e.pointerType==='touch'&&touchDown(e,p))return;// (a finger in battle or on the map: below; it acts when it lifts)
   if(G.mode==='world'){const {x:wx,y:wy}=MapCam.at(p);if(G.place){if(e.button===2){G.place=null;toast('You stop placing.')}else placeClick(wx,wy);return}if(P.stay)return stayClick(wx,wy);
     if(e.button===0)ringPress(e,wx,wy);else if(MapCam.afar)FarView.tap(wx,wy);else worldMove(wx,wy)}// (the left button: nothing yet; let go, you travel (on a party, its ring: worldGo); held still, the action ring: ring.js. The right one travels, or chases, at once)
-  else if(G.mode==='scene')sceneClick(p.x,p.y);
   // battle: RTS command (commands.js): left-click or drag to select, right-click to move or attack (a touch: select, then a
   // second touch sends them)
   // (the camera, camera.js: the middle button pans, a click on the small map looks there; every point is on the field)
@@ -318,7 +316,7 @@ window.addEventListener('keydown',e=>{
   const k=keyOf(e);
   if(typeof Dice!=='undefined'&&Dice.key(k)){e.preventDefault();e.stopPropagation();return}// (the dice up (ui/dice.js): the key is theirs, till you close them)
   if(e.key==='F6'){e.preventDefault();saveGame(false,'quick');return}
-  if(k==='tab'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!G.modal&&['world','scene','battle'].includes(G.mode)){e.preventDefault();if(!e.repeat)menuKey();return}// Tab: the Game Menu (hub.js; in a window, the menu too, Tab moves between its buttons)
+  if(k==='tab'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!G.modal&&['world','battle'].includes(G.mode)){e.preventDefault();if(!e.repeat)menuKey();return}// Tab: the Game Menu (hub.js; in a window, the menu too, Tab moves between its buttons)
   if(k==='escape'){e.preventDefault();if(window.battleArmyHud?.close()||window.mobileBattleHud?.close()||window.mobileWorldHud?.close()||ActionRing.close()||dragCancel()||G.mode==='world'&&!G.modal&&MapCam.away()&&MapCam.home())uiSfx('back');else if(G.mode==='battle'&&B&&B.amArm){armAttackMove(false);uiSfx('back')}else onEscape();return}// (a drag first, then an armed attack-move: Esc calls it off and nothing else)
   if(k==='m'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){if(!e.repeat){if(e.shiftKey)toggleMute();else if(G.mode==='battle'&&B){if(!KITS.keys2)shootingCycle()}else fullMapKey()}return}// M: the full map (map.js), in battle free (step 1's keys: the Shooting stance's next choice, commands.js); Shift+M: the sound off or on, anywhere (ui.js)
   if(/^[0-9]$/.test(k)&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&G.mode!=='battle'&&(railKey(k)||railActKey(k)||Conversation.key(k))){e.preventDefault();return}// a number: a place on the window's rail (window.js), a choice on a story's page (story/choice.js), or a reply in a talk (story/conversation.js)
@@ -363,11 +361,6 @@ window.addEventListener('keydown',e=>{
     /* (moving your hero with WASD, sprinting with Shift, blocking with B: set aside)
     if(['arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();
     G.keys[k]=true;if(e.shiftKey)G.keys.shift=true; */
-  }else if(G.mode==='scene'&&!G.modal){
-    if(k==='e'||e.code==='Space'||e.code==='Enter'){e.preventDefault();if(!e.repeat)sceneUse();return}
-    if(k==='h'&&!e.repeat)return openHelp();if(k==='l'&&!e.repeat)return chronicleKey();if(k==='j'&&!e.repeat)return journalKey();if(k==='q'&&!e.repeat)return questsKey();
-    if(['arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();
-    G.keys[k]=true;if(e.shiftKey)G.keys.shift=true;
   }else if(G.mode==='world'&&!G.modal){
     if(e.code==='Space'){e.preventDefault();if(!e.repeat)togglePause()}
     if(k>='1'&&k<='3')setSpeed(SPEEDS[k-1]);if(k==='4'&&!e.repeat)setSpeed(G.speed===TRAVEL_FAST?1:TRAVEL_FAST);// (4: Travel fast, 8×, or back to 1×)

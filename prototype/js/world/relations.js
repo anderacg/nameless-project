@@ -92,7 +92,7 @@ function lordLend(l,n){const R=RELATION;l.lend=G.day+R.troopsDays;const got=part
 function relAct(a,arg){
   const l=W.lords.find(x=>x.id===arg);if(!l||l.dead)return;const R=RELATION;
   if(a==='lr-rumours'||a==='lr-lords'||a==='lr-house'){
-    if(!['dialog','scene'].includes(G.mode)||!G.enc||G.enc.kind!=='lord'||G.enc.ref!==l||hostileTo(l.fac)&&!lordSpares(l))return;
+    if(G.mode!=='dialog'||!G.enc||G.enc.kind!=='lord'||G.enc.ref!==l||hostileTo(l.fac)&&!lordSpares(l))return;
     return lordMeet(l,a.slice(3));
   }
   if(a==='lr-gift'&&P.gold>=R.gift.gold&&!((l.gift||0)>G.day)){P.gold-=R.gift.gold;l.gift=G.day+R.gift.days;changeRel(l,R.gift.rel,'your gift');updateHUD(true)}

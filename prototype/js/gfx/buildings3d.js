@@ -162,7 +162,7 @@ class Fort3D{
   }
 }
 
-/* The holdings' walls, towers and gates: each piece of a ring that is a module's picture (gfx/scenedraw.js DefenceArt: its model kept
+/* The holdings' walls, towers and gates: each piece of a ring that is a module's picture (gfx/defenceart.js DefenceArt: its model kept
    on it, R) laid as that model's faces, coloured as its picture paints them where it shows them (its snow, its doors, its banners'
    cloth) and as the model's own texels where it hides them (its back, its north faces); one mesh a module, stood wherever the ring
    puts it (an instance each), as high as its piece's lift. Portal3D makes the openings and frames. Flags and the moat's lap stay
@@ -242,7 +242,7 @@ class Walls3D{
   static up(B,q){const L=B.get(q);return L?Math.round(L.reduce((s,p)=>s+p.up,0)/L.length):q.up}
   // (a module's mesh: its faces, at a game px two of its picture's each way; its texels as painted where its picture shows that face)
   //  (a cut corner's (aslant) its own parts only, the d's: not the walls it joins for its outline's sake; one with a part fallen
-  //   (own: what of it stands, scenedraw.js DefenceArt strips') its own mesh, not kept, its texels elsewhere none)
+  //   (own: what of it stands, defenceart.js DefenceArt strips') its own mesh, not kept, its texels elsewhere none)
   mod(R,aslant,own){const shared=!own&&!R.transient;let M=shared&&this.mods.get(R);if(M)return M;const I=R.I,N=R.N,F=I.F,D=R.D,ix=new Map(F.map((f,k)=>[f,k])),faces=F.filter(f=>!f.ghost&&f.P&&f.P.length>=3&&(!aslant||/^d/.test(f.part||'')));if(!faces.length)return null;
     const col=(f,u,v)=>{if(f.portal)return Portal3D.color(f,u,v);const a=(u-(f.uo||0))/f.su,Q=[0,1,2].map(i=>f.O[i]+f.eu[i]*a+f.ev[i]*v),x=Math.floor(R.ox+Q[0]),y=Math.floor(R.oy+Q[1]-Q[2]);
       if(R.damage&&R.damage.cut(f,Q))return[0,0,0,0];

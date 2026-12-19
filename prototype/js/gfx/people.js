@@ -938,3 +938,14 @@ function figDown(key,race,v,blood){return figKeep('mrd'+key+race+v+(blood?'b':''
 // but one (the outline under it); mx: his head's middle
 const FIG_RAIL=8;
 function figCrew(L){const g=pgrid(24,FIG_RAIL+5);drawFigure(g,L,4,3,-1,null,-1,FIG_RAIL);poutline(g);const t=ptop(g),c=pcanvas(pcrop(g,0,t,24,g.h-t));c.mx=11;return c}
+// townsfolk and the people who work in town, in their own clothes (no weapons): a seeded look per person, with the trade's
+// clothes and tools for a role. pose: 0-1 standing, 2-5 walking, like unitSprite
+// a townsperson: the template figure in its trade's clothes (people.js), walking or standing
+function personSprite(look,race,v,pose){
+  const k='ps'+look+race+v+'p'+pose+(DRESS.clim||'');if(spr[k])return spr[k];
+  return spr[k]=cellOf(peopleSprite(folkLook(look,race,v),pose));
+}
+// (the same person at a chore: a tool in his hand (people.js WPN), a load on his back (LOADS); neither: as he is. A camp's
+// people at their chores: world/encampments.js CampFolk.draw)
+function personAt(look,race,v,pose,tool,load){if(!tool&&!load)return personSprite(look,race,v,pose);const k='pa'+look+race+v+'p'+pose+(tool||'')+'|'+(load||'')+(DRESS.clim||'');
+  return spr[k]||(spr[k]=cellOf(peopleSprite({...folkLook(look,race,v),weapon:tool||null,shield:null,load:load||null},pose)))}

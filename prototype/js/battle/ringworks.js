@@ -13,7 +13,7 @@
    WALL_GARRISON on, the garrison's own order instead (battle/wallgarrison.js WallGarrison: tower tops, every side, over the
    gate, the gate's passage, a reserve by the stairs; refilled, falling back).
    What falls falls on the map's own picture, at once (pic: world/townwalls.js TownWall.art draws the ring by it while the fight
-   lasts), and what an assault leaves is noted as ever (scene/settlement.js Scars). A breach not yet mended is open as the fight
+   lasts), and what an assault leaves is noted as ever (world/scars.js Scars). A breach not yet mended is open as the fight
    begins: the map shows it open. The one siege battle (the owner, 2026-12-10): the battle test bench storms a real holding the
    same way (battle/lab.js LabSiegeSetup; its ram and engines its own: a.arms). Your defence of a holding you are inside (the
    owner, 2026-12-17: "Defend from the walls"; world/wallstand.js WallStand) is the same fight with the sides turned (atk 1,
@@ -132,7 +132,7 @@ class RingWorks extends WallRules{
      tile of the map (block) */
   lay(){const T=this.T,p=this.plan,S=p.S,N=T.C*T.R,K=this.K=new Uint8Array(S*S),U=this.up=new Uint8Array(N),Z=this.no=new Uint8Array(N);T.lift=T.lift||new Uint8Array(N);this.g0=T.lvl.slice();
     for(let i=0;i<S*S;i++)if(p.ring[i]||p.fore[i])K[i]=1;else if(p.full[i])K[i]=4;
-    // (a tower of eight sides on the walk (gfx/scenedraw.js DefenceArt.octas): its whole floor the walk's, at the height of the walk
+    // (a tower of eight sides on the walk (gfx/defenceart.js DefenceArt.octas): its whole floor the walk's, at the height of the walk
     // through it (on: the half tiles of its walk under it, by which its others are raised); oct: its half tiles)
     const oc=this.oct=new Uint8Array(S*S),on=new Map();for(const o of p.octs||(p.octs=DefenceArt.octas(p))){const own=[];
       for(let hy=Math.floor((o.y-o.a)/16);hy*16<o.y+o.a;hy++)for(let hx=Math.floor((o.x-o.a)/16);hx*16<o.x+o.a;hx++){const i=hy*S+hx;if(hx>=0&&hy>=0&&hx<S&&hy<S&&DefenceArt.inOcta(o,hx*16+8,hy*16+8)){oc[i]=1;own.push(i)}}
@@ -156,7 +156,7 @@ class RingWorks extends WallRules{
      height, unseen. He stood at one height on every tower, and behind the picture of any that stands out of its wall) */
   towerAt(i){let v=this.tw.get(i);if(!v){const W=this.wardOf(i),p=W?W.I:this.plan,S=this.plan.S,D=p.def,q=p.block[i]?p.towers[p.block[i]-1]:{x:i%S,y:(i-i%S)/S},r=D.row(D.at(q.x,q.y))||{};v={roof:!!r.roof,out:(r.out||0)/2,z:r.roof?W?W.z:this.z:Math.round((W?W.zt:this.zt)+(r.up||0)*RING_FIGHT.over)};this.tw.set(i,v)}return v}
   /* (its stretches, each falling whole to your engines: the map's tiles its walk stands on (a tile of the map two half tiles a
-     side: what falls is noted and drawn by them, scene/settlement.js Scars), round the ring in turn, RING_FIGHT.section of them
+     side: what falls is noted and drawn by them, world/scars.js Scars), round the ring in turn, RING_FIGHT.section of them
      together at most, none across a tower or a gate. Each {w: its map tiles, tiles: its half tiles, hp, hp0, down, x, y: its
      middle, nx, ny: the way out, side}; secOf: each half tile's. A tower does not fall: top, its top for a shot's cover only) */
   sections(){const p=this.plan,S=p.S,E=SIEGE_ENGINE,X=RING_FIGHT,h=E.hp[Math.min(3,this.w)]||E.hp[1],by=new Map(),R=p.rim,mx=(R.x0+R.x1+1)/2,my=(R.y0+R.y1+1)/2,D=[[1,0],[0,1],[-1,0],[0,-1]];
@@ -300,7 +300,7 @@ class RingWorks extends WallRules{
     if(p.zone[i])return oy+(MapPlan.southAt(p.diags[p.zone[i]-1],(this.a.world(u).x-ox)*2)+SETTLE_ART.strip)/2+X.foot;
     return p.px(0,hy+1)[1]+X.foot}
   liftAt(x,y){return this.T.lift[tIx(this.T,x,y)]*this.k}
-  // (the tower of eight sides on the walk whose sides man u stands within (gfx/scenedraw.js DefenceArt.octas, kept on the plan), or null)
+  // (the tower of eight sides on the walk whose sides man u stands within (gfx/defenceart.js DefenceArt.octas, kept on the plan), or null)
   octIn(u){const p=this.plan,os=p.octs||(p.octs=DefenceArt.octas(p));if(!os.length)return null;const [ox,oy]=p.px(0,0),w=this.a.world(u),x=(w.x-ox)*2,y=(w.y-oy)*2;return os.find(o=>DefenceArt.inOcta(o,x,y))||null}
   /* (B made: the works its, everyone on foot, the defenders at their posts till roused, the banner in the hall's court, the
      stormers' engines and mantlets out; your defence: your own men at their places beside the garrison, placeYours) */
@@ -371,7 +371,7 @@ class RingWorks extends WallRules{
   // (the ring's middle, field px; the side of it a field point stands on, 'N', 'E', 'S' or 'W')
   centre(){const R=this.plan.rim,a=this.mid(R.x0,R.y0),b=this.mid(R.x1,R.y1);return{x:(a.x+b.x)/2,y:(a.y+b.y)/2}}
   sideAt(x,y){const c=this.centre(),dx=x-c.x,dy=y-c.y;return Math.abs(dx)>Math.abs(dy)?(dx>0?'E':'W'):dy>0?'S':'N'}
-  /* (the ways up by a tower's door at its foot (gfx/scenedraw.js DefenceArt.fit, its doors to: 'ground', D5; read off the plan's
+  /* (the ways up by a tower's door at its foot (gfx/defenceart.js DefenceArt.fit, its doors to: 'ground', D5; read off the plan's
      picture, TownWall.art): each a way up its top's side over the ground inside the ring, as a stair's; doors. A door drawn on
      a tower's outer face is none: the ring is shut to its foes) */
   setDoors(){const p=this.plan,S=p.S;this.doors=[];if(!p.art)TownWall.art(this.t,TownWall.of(this.t));

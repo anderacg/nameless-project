@@ -42,7 +42,7 @@ onAct('fb-',(a,arg)=>{
   if(a==='fb-cancel')return fbChoiceClose(false);
   if(a==='fb-apply')return fbChoiceClose(true);
   // (Back to the Game Menu: the window closed by its way out, then the Game Menu over the map or the streets)
-  if(a==='fb-menu'){const c=panel.querySelector('.nav [data-nav="close"]:not([disabled])');if(c)act(c.dataset.act,c.dataset.arg);if(!G.modal&&['world','scene'].includes(G.mode))showEsc();return}
+  if(a==='fb-menu'){const c=panel.querySelector('.nav [data-nav="close"]:not([disabled])');if(c)act(c.dataset.act,c.dataset.arg);if(!G.modal&&G.mode==='world')showEsc();return}
 });
 // Quantity controls keep each form's existing change handler and validation.
 panel.addEventListener('click',e=>{const b=e.target.closest('[data-act="fb-qty"]');if(!b||b.disabled)return;const box=b.closest('.fb-quantity'),input=box&&box.querySelector('input');if(!input)return;const min=+input.min,max=+input.max,old=Number(input.value)||min;input.value=b.dataset.arg==='max'?max:clamp(old+Number(b.dataset.arg),min,max);input.dispatchEvent(new Event('change',{bubbles:true}));box.querySelectorAll('[data-act="fb-qty"]').forEach(x=>x.disabled=x.dataset.arg==='-1'?+input.value<=min:x.dataset.arg==='1'?+input.value>=max:max<min)});

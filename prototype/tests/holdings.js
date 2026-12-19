@@ -25,7 +25,7 @@ try{
  world();P.hostile={};
  // a castle's stores
  const k=t.TOWNS.find(z=>z.kind==='castle');k.owner='player';t.ensureEcon(k);k.stock.iron=10;G.lastTown=null;t.enterTown(k);
- ok(t.townTabs(k).some(x=>x[0]==='stores')&&!t.townTabs(k).some(x=>x[0]==='trade'),'a castle has stores, and no market');
+ ok(t.townPlaces(k).includes('stores')&&!t.townPlaces(k).includes('trade'),'a castle has stores, and no market');
  t.act('tab','stores');t.invAdd('good','grain',12);const g0n=t.goodN('grain'),s0=k.stock.grain||0;t.act('st-put','grain:all');ok(t.goodN('grain')===0&&k.stock.grain===s0+g0n,'in a castle of yours you store goods ('+g0n+' grain put in)');
  t.act('st-take','iron:5');ok(t.goodN('iron')===5&&k.stock.iron===5,'and take them out again');
  t.act('leave');world();const k2=t.TOWNS.find(z=>z.kind==='castle'&&z.owner!=='player');G.lastTown=null;t.enterTown(k2);t.act('tab','stores');h=document.getElementById('panel').innerHTML;

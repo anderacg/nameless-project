@@ -14,7 +14,7 @@
 // caravan guards · tabs: its window · hires: the kinds of troop it raises (RACES) · train / tourney / broker / contract: what
 // its barracks and tavern offer · mounts: which stables' horses it sells (MOUNTS where; 'local': by race and climate) ·
 // herds: livestock grazes round it · rural: farms first, few trades · fort: a stockpile and no market or workshops ·
-// scene: its walkable streets (SCENES) · temple: a priest in its streets · smoke: chimneys that smoke
+// temple: a temple and its priest (the town window's Temple, ui/town.js) · smoke: chimneys that smoke
 // quarter (the owner, 2026-11-14: "the small village can store up mounts and entire army within just a small house?"): the men a
 // holding has room to quarter; an army with more stays outside, camped by its gate (world/parties.js shelterWhy, gatefile.js)
 const HOLDING_TYPES={
@@ -33,12 +33,12 @@ const HOLDING_TYPES={
     reach:15,growMax:10,ring:10,tries:60,needs:{food:5,cloth:1,timber:.8,tools:.5,ale:.8,spice:.5,iron:.3},wants:{copper:.15,tin:.08,silver:.12,gold:.05,gems:.05,pearls:.03,leather:.2},
     jobs:['bounty','supply','courier','clear','beast','outlair','mend'],sack:300,income:25,handover:150,renown:25,guards:2,
     tabs:['recruit','trade','smith','stable','jobs','tavern'],hires:['melee','shield','ranged'],train:true,tourney:true,broker:true,contract:true,
-    mounts:['any','town','local'],herds:true,scene:'town',temple:true,smoke:3},
+    mounts:['any','town','local'],herds:true,temple:true,smoke:3},
   city:{n:'city',quarter:300,tier:4,next:[],centre:{_:'citadel'},pop0:320,popCap:700,store:480,gar:24,patrol:{size:8,keep:8},wall0:3,wallMax:3,estMax:3,
     reach:17,growMax:12,ring:12,tries:90,needs:{food:5,cloth:1.2,timber:.9,tools:.6,ale:1,spice:.8,iron:.4},wants:{copper:.2,tin:.1,silver:.18,gold:.08,gems:.08,pearls:.05,leather:.3},
     jobs:['bounty','supply','courier','clear','beast','supply','outlair','mend'],sack:450,income:40,handover:250,renown:40,guards:3,
     tabs:['recruit','trade','smith','stable','jobs','tavern'],hires:['melee','shield','ranged'],train:true,tourney:true,broker:true,contract:true,
-    mounts:['any','town','castle','local'],herds:true,scene:'town',temple:true,smoke:4},
+    mounts:['any','town','castle','local'],herds:true,temple:true,smoke:4},
   // (a fort (the owner, 2026-11-06: "a new fort kind", between village and castle): a small walled post on its realm's frontier,
   // a palisade at the start, its tower and barracks at its heart, few people, a strong garrison, stores and no market)
   fort:{n:'fort',quarter:120,tier:3,next:['castle'],centre:{_:'fort'},pop0:40,popCap:90,store:140,gar:12,patrol:{size:5,keep:4},wall0:1,wallMax:2,estMax:1,
@@ -52,6 +52,8 @@ const HOLDING_TYPES={
     tabs:['recruit','stores','smith','stable','jobs'],hires:['melee','shield','ranged','horse'],train:true,
     mounts:['any','town','castle','local'],fort:true,smoke:3}
 };
+// a temple's priest's blessing, once a day (ui/town.js Temple): morale
+const BLESSING={morale:5};
 /* a holding's places on the map (the owner, 2026-11-24: "Make holding have the same mechanic as camp where the shop and market should
    be interact at estate or certain buildings"; world/holdspots.js): on: the badges (off: a holding's window holds all its places, as
    before); near: how close to its centre (world px) they show; shops: the places with a building of their own, in the order they take

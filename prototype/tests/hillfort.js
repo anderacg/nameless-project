@@ -41,13 +41,6 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,K=t.CASTLE_PLANS,B=()=>t.B,keep=[t.TOWN_
    // ---- its court's light: within its walls the land's light damped (a hillfort's court on its rise smeared with dark bands)
    {const C=t.TownWall.courts();let n=0,a=0;for(let y=M.y0+1;y<M.y1;y++)for(let x=M.x0+1;x<M.x1;x++){a++;n+=C[y*MW+x]}
     ok(a>0&&n===a&&D.every(v=>!C[v])&&t.TILE_ATLAS.light.court<1,'its court within its walls, the land\'s light a '+t.TILE_ATLAS.light.court+' share there ('+n+' of '+a+' tiles within its palisade; none of its ditch)')}
-   // ---- the walked town: its ditch no way, its bridges one; its keep reached from its gate
-   {const TL=t.TILE,walk=o=>{G.mode='world';G.modal=false;t.hidePanel();G.lastTown=null;t.P.x=o.x;t.P.y=o.y;t.enterTown(o);t.enterScene(o);t.sceneCv(G.scene);return G.scene};
-    const Sc=walk(z),Ly=Sc.lay,W=Sc.W,ds=new Set(D),bs=new Set(mo.bridge),bad=[];let nd=0,nb=0;
-    for(let y=0;y<W;y++)for(let x=0;x<W;x++){const v=Ly.world(x,y),k=Ly.tiles[y*W+x];if(ds.has(v)){nd++;if(k!==t.S_SOLID)bad.push('ditch '+x+','+y)}else if(bs.has(v)){nb++;if(k!==t.S_PIER)bad.push('bridge '+x+','+y)}}
-    const sx=Math.floor(Sc.start.x/TL),sy=Math.floor((Sc.start.y-1)/TL),kp=Ly.keep;if(kp&&!t.scenePath(Sc,sx,sy,kp.door[0],kp.door[1]))bad.push('its keep not reached');
-    ok(!bad.length&&nd>0,'in the walked town its ditch is no way ('+nd+' tiles), its bridges one ('+nb+'), its keep reached from its gate'+(bad.length?': '+bad.slice(0,4).join('; '):''));
-    t.exitScene();G.mode='world';G.modal=false;t.hidePanel()}
    // ---- the fight: its ditch crossed as a marsh is, no water; its palisade the line behind its bank
    if(cul!=='sylvan')continue;
    {const g0=p.gates[0],[ax,ay]=p.px(g0.x+g0.w/2,g0.y+g0.h/2),[ox,oy]=t.WG_OUT[g0.side],Pp=t.P;{const r=t.partyRoster(Pp);r.add('hum_foot',10);r.add('archer',4)}t.Router.holdings();

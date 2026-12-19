@@ -115,13 +115,13 @@ function musicStinger(I,t){const V={c:AUDIO.ctx,t,out:I.gain,r:I.rng,p:1};
 function sceneMood(){if(typeof G==='undefined')return null;const m=G.mode==='esc'&&G.esc?G.esc.mode:G.mode,b=typeof B!=='undefined'?B:null;
   if(m==='title')return 'menu';
   if(m==='battle'&&b)return b.over?(b.win?'victory':'defeat'):'battle';
-  if(G.town||G.scene||m==='town'||m==='scene')return 'town';
+  if(G.town||m==='town')return 'town';
   return 'world'}
 // what the last frame saw (to hear what changed)
 const AW={mode:null,enc:null,town:false,day:null,lv:null,fight:null};
 function audioWatch(){if(typeof G==='undefined')return;const mood=sceneMood();if(mood!==MUSIC.want)music(mood);
   const m=G.mode,b=typeof B!=='undefined'?B:null,lv=typeof P!=='undefined'?P.level:null,away=x=>x==='title'||x==='esc',
-    calm=AW.mode!=null&&!away(AW.mode)&&!away(m),town=!!(G.town||G.scene);// (not while loading, starting or in the menus)
+    calm=AW.mode!=null&&!away(AW.mode)&&!away(m),town=!!G.town;// (not while loading, starting or in the menus)
   if(m==='dialog'&&G.enc&&G.enc!==AW.enc&&calm)sfx('encounter');AW.enc=G.enc||null;// something met on the road
   if(town&&!AW.town&&calm)sfx('town');AW.town=town;// into a town: the gate, the bells
   if(G.day===AW.day+1&&calm)sfx('day');AW.day=G.day;// a new day

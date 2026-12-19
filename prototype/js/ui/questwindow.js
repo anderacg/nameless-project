@@ -166,7 +166,7 @@ const questWindowBack=()=>{const S=qwState();return S.ask?['qw-keep',S.sel,'Back
 // way out closes it
 function renderQuests(){
   const n=qwItems().filter(x=>x.q||x.th).length;
-  fbShow('Quests',n?n+' under way':'Nothing under way','',questWindow(),fbMenu(questWindowBack()),['quests-close',null,G.overBack==='scene'?'Back to the streets':'Back to map'],'fb-quests');
+  fbShow('Quests',n?n+' under way':'Nothing under way','',questWindow(),fbMenu(questWindowBack()),['quests-close',null,'Back to map'],'fb-quests');
 }
 function openQuests(){
   if(G.mode!=='quests'&&!openOver('quests',''))return false;

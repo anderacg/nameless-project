@@ -71,12 +71,7 @@ const WORLD3D={
   // (a fight on the map's ground marks, the rings under the selected and the order paths (terrain3d.js Marks3D; the owner,
   //  2026-12-16: "Make unit highlight below characters"): res texels a map px (2: a px of its men), up px over the fight's box,
   //  as far as its ground may lift what is drawn
-  marks:{on:true,res:2,up:72},veil:{res:.5,move:16},townVeil:.5,
-  // a walked town's steps (Steps3D): a stair up its wall a solid, its foot skirt px under its base (the ground under it is not
-  // level); a flight where a street climbs min px or more from one tile's middle to the next's: run px long a px of its rise, a
-  // riser about rise px, most treads at most, each lip px over the ground under it at least, its sides skirt px under its foot;
-  // its stone's tone tint of the way toward the street's own paving
-  steps:{skirt:6,min:6,run:1.3,rise:2.5,most:10,lip:.4,tint:.6},
+  marks:{on:true,res:2,up:72},veil:{res:.5,move:16},
   // what is drawn by your sight (the owner, 2026-12-14: "Can you optimize the render object on the screen? Like fading the draw objects
   // based on visions etc."): a picture standing on land you never saw fades out as the fog's dark over it (fog.js, as the veil lays
   // it) goes from known[0] to known[1], dithered, and is not drawn at all past it (Known3D); the flat sheet's life uploaded only where
@@ -112,7 +107,7 @@ const WORLD3D={
   // performance stabilizes"; it never came back up while the page was open). Frames within room of the budget for calm ms: a step up,
   // on trial for prove ms, in which it may take no more than worse of the ms a frame it took before (a phone at 60 is not left at 30
   // for the finer picture). A trial that fails steps down again and the next waits grow times as long, most ms at most; a step down
-  // that was no trial's, calm again. A pace to each scene (World3D paces: the map, a town, a fight: a slow town no longer leaves the
+  // that was no trial's, calm again. A pace to each scene (World3D paces: the map, a fight: a slow fight no longer leaves the
   // open map on its last step), and its grace again when it has not been drawn for away ms (the scene entered, a save loaded).
   // the 3D picture's px a px of the screen's canvas, by the setting (Settings → Graphics "3D resolution", PREFS res3d; the owner,
   // 2026-12-16: "Can we pixelated the 3d? By reducing resolution?", "add that graphic options so I can test"). 0: the art's own,
@@ -161,7 +156,7 @@ const WORLD3D={
     // NIGHT_AT): from the east round by the south to the west, swing rad either side of south, el[0] rad up at the day's ends and
     // el[1] at noon, far px off; its light in after dawn and out before dusk over edge of the daylight; low: its colour near the
     // horizon. The moon the same way by night, its colour and its strength (by the darkness). night: the sky's and the ground's
-    // light in the dark, k of the day's strength (town: a walked town's night this share as deep, its streets to be walked).
+    // light in the dark, k of the day's strength.
     // top: the most the hour's light gives a picture standing or lying flat (the cards, the flat sheet: painted for the light on
     // level ground under the fixed sun, way). hour: the sky's and the sun's strengths by the hour's light: more of it the sun's
     // than the fixed light's (hemi, sunI; about as bright on open ground), so what is out of the sun is clearly darker (the owner,
@@ -175,19 +170,19 @@ const WORLD3D={
     // behind a man, was black)
     // night.field: a fight's own field's night this share as deep (its men to be seen); cave: the even light inside a cave or a
     // cellar, of the day's on level ground: no sun there, its fires its lamps (scenes3d.js Field3D lit)
-    real:true,far:550,swing:1.2,noon:.35,side:[.45,.02],el:[.38,.9],edge:.06,low:0xff9a52,moon:0xa8bcff,moonI:.18,night:{sky:0x788dda,ground:0x222c5c,k:.25,town:.62,field:.2},cave:.6,fire:1.8,top:1.05,hour:{hemi:1.5,sun:2.5},
-    // the night's lights (LIGHTQ: fire.js, nightlights.js; a walked town's S.lights) as lamps standing in the scene (LAMP_GLSL):
-    // n of them at most (the strongest near the view's middle), each reaching reach times its light's r (town: a town light's),
+    real:true,far:550,swing:1.2,noon:.35,side:[.45,.02],el:[.38,.9],edge:.06,low:0xff9a52,moon:0xa8bcff,moonI:.18,night:{sky:0x788dda,ground:0x222c5c,k:.25,field:.2},cave:.6,fire:1.8,top:1.05,hour:{hemi:1.5,sun:2.5},
+    // the night's lights (LIGHTQ: fire.js, nightlights.js) as lamps standing in the scene (LAMP_GLSL):
+    // n of them at most (the strongest near the view's middle), each reaching reach times its light's r,
     // up px over the ground where it does not say, those within merge px one lamp (most: its strength at most); col its heart's
     // colour and rim its colour at its reach; gain its strength; face: how much of its light a face turned from it loses; cap:
     // the most light a picture standing takes
-    lamps:{n:24,reach:3,town:3,up:6,merge:8,most:1.5,col:[1,.8,.52],rim:[1,.42,.14],gain:1.5,face:.55,cap:1.2},
+    lamps:{n:24,reach:3,up:6,merge:8,most:1.5,col:[1,.8,.52],rim:[1,.42,.14],gain:1.5,face:.55,cap:1.2},
     // a structure's windows as lamps (the owner, 2026-12-16: "make light source from structure windows as well"; buildings3d.js
     // windowsOf, windowLamps): each window of a model (its glass that touches) a lamp out px before its wall, shining out and down
-    // (dip) and not behind it (cone: the cosine from its way where its light begins and where it is whole); reach px far (town: a
-    // walked town's, times, those within near px of the view's middle), s strong for a window of full texels or more, col its colour; a wall's windows within join px one
+    // (dip) and not behind it (cone: the cosine from its way where its light begins and where it is whole); reach px far (those within
+    // near px of the view's middle), s strong for a window of full texels or more, col its colour; a wall's windows within join px one
     // lamp, most a building (its largest). on false: a lit building's one light before its door, as before
-    win:{on:true,reach:30,town:1.6,near:420,out:2,dip:.6,cone:[-.15,.5],s:.6,full:16,join:9,most:5,col:[1,.74,.4]},
+    win:{on:true,reach:30,near:420,out:2,dip:.6,cone:[-.15,.5],s:.6,full:16,join:9,most:5,col:[1,.74,.4]},
     // what stops a lamp's light (the owner, 2026-12-16: "Fix those not done": a lamp lit the ground behind a house; View3D
     // stops): the buildings and walls (those on layer) seen from high over the view's middle, each px its roof's height: a
     // map the pace's stop px a side over box of the view and pad px (a lamp's reach past it), drawn again when the view has
@@ -277,8 +272,6 @@ const farTex=()=>farTex.t||(farTex.t=Object.assign(new THREE.DataTexture(new Uin
 // (lampP, lampC, lampD: a lamp's four, three and three numbers in a row (x, y, z and its reach; its colour; its way), each list
 //  one flat array, sent as it is: as a list of vectors three laid all 72 out again for every material it drew, by day too)
 const lampU=(light,shade=light)=>{const T=THREE,n=WORLD3D.light.lamps.n,P=new Float32Array(n*4);for(let i=3;i<P.length;i+=4)P[i]=1;return{shade:{value:shade},sunMap:{value:farTex()},sunM:{value:new T.Matrix4()},sunW:{value:new T.Vector4(0,-1,1,0)},sunN:{value:0},lampP:{value:P},lampC:{value:new Float32Array(n*3)},lampD:{value:new Float32Array(n*3)},lampN:{value:0},lampMap:{value:farTex()},menMap:{value:farTex()},menM:{value:new T.Matrix4()},menOn:{value:0},amb:{value:light}}};
-// (a light's own colour, 'r,g,b' of 255 as a walked town's lights have it, as a lamp's: linear, kept by its text)
-const LAMP_COLS=new Map(),lampCol=c=>{let v=LAMP_COLS.get(c);if(!v){const k=new THREE.Color().setRGB(...c.split(',').map(n=>n/255),THREE.SRGBColorSpace);LAMP_COLS.set(c,v=[k.r,k.g,k.b])}return v};
 /* (the hour's light: t the share of the day gone (Clock.frac), a the darkness (Clock.darkness). way: from the point lit to the sun,
    or the moon by night, far px off; I its strength and col its colour ([from, to, how far]: hex); hemi: the sky's strength.
    Pure: no THREE) */

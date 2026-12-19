@@ -1,15 +1,14 @@
 'use strict';
 /* ---------- a holding's defences (doc/FORTIFICATIONS_DESIGN.md; data/defences.js DEFENCES) ----------
-   The pieces its plan cuts its wall into (scene/settlement.js SettlementLayout#pieces: stretches, towers, gates), each with its
+   The pieces its plan cuts its wall into (world/mapplan.js MapPlan, cut by Defences.cut: stretches, towers, gates), each with its
    type: its own if it has one (its holding's def), else the one its holding's wall level gives (DEFENCES.base: a tower's by its
    place on the ring, a great road's gate's), built as its culture builds it (engine/defmodels.js PX.DEFENCE.styles, styled). Its
    strength left and what is mounted on it come with the upgrades; every reader asks here, so they change in one place. Kept on
    its plan (lay.def), which is made again when its walls change ---------- */
 class Defences{
-  static of(t){return SettlementLayout.of(t).def}
   // (a type's row as a culture builds it: its own say laid over the type's; key: the look's own name, the type's where it has none)
   static styled(cul,k,id){const own=(DEFENCE_STYLE[cul]||{})[k],st=own&&own[id],key=(st?cul+'.':'')+id,K=Defences.rows;if(!K.has(k+key))K.set(k+key,DEFENCES[k][id]?Object.assign({},DEFENCES[k][id],st,{key}):null);return K.get(k+key)}
-  /* (a plan's defences cut into pieces (L: a holding's plan, scene/settlement.js SettlementLayout, or its walls on the map,
+  /* (a plan's defences cut into pieces (L: a holding's walls on the map,
      world/mapplan.js MapPlan: its grid S a side, ring, towers, gates and rim, the ring's own rows and columns {x0, y0, x1, y1}): each tower; each gate; the ring between them in stretches (its
      tiles that join once the towers are taken out). pieces: [{name, k: 'wall' | 'tower' | 'gate', side, tiles, of: a tower's or a
      gate's own record, great: its one great tower}], towers first, then gates, then stretches; pieceAt: each tile's piece (its place in pieces; -1 none).
@@ -33,7 +32,7 @@ class Defences{
       runs.push({k:'wall',side,tiles,turn:(ang(cx,cy)-O.indexOf(side)*Math.PI/4+3*Math.PI)%(2*Math.PI)})}
     for(const side of O){const on=runs.filter(r=>r.side===side).sort((a,b)=>a.turn-b.turn);on.forEach((r,n)=>add({name:pre+side+(on.length>1?n+1:''),k:'wall',side,tiles:r.tiles}))}}
   // (a gate's tower south of an east or west gate: no tower is drawn there, the wall's end stands over the gate's way
-  // (gfx/scenedraw.js DefenceArt), so no one stands on a tower's top there (battle/ringworks.js))
+  // (gfx/defenceart.js DefenceArt), so no one stands on a tower's top there (battle/ringworks.js))
   static gateEnd(L,q){return !!q.gate&&L.gates.some(g=>(g.side==='W'||g.side==='E')&&q.y===g.y+g.h&&q.x>=g.x&&q.x<g.x+g.w)}
   // (rise: its wall drawn this much higher than its rows say, an inner ward's over its curtain (CASTLE_PLANS.inner.rise), its towers
   // and gates with it as they stand on its walk)
