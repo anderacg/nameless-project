@@ -401,7 +401,7 @@ js/gfx/               worldart.js (map painting, streaming and ArtWorkers), pain
                       bridges3d.js (3D decks, stone arches and timber trestles), country3d.js (fences, hay, stacked logs and stumps),
                       trees3d.js (tree models, leaf clusters and 3D wind), plants3d.js (bushes, ferns, agaves and wildflowers),
                       fire3d.js (campfires, braziers and lanterns),
-                      buildings3d.js (lots, wall batches and Fort3D roof and parapet proportions), sites3d.js (natural cave entrances, stone sites and camp details),
+                      buildings3d.js (lots, wall batches, round towers and Fort3D roof and parapet proportions), sites3d.js (natural cave entrances, stone sites and camp details),
                       worksite3d.js (construction stages, crews and ruined lots), walldamage3d.js (siege damage, collapse and repairs), scenes3d.js (towns and battlefields, the arena as it stands, a town's steps: Steps3D), render.js (world and battle drawing, the armies' labels, HUD; the outline engine: outlineOf, a ring of one colour round any picture's silhouette, unitHighlight: your selected soldiers ringed gold, your group under the pointer white, a foe you point at red), stagger.js (the ways to be knocked down and rocked),
                       depth.js (what stands in front of a figure on the map, and its fade), vfx.js (battle effects), skillfx.js (each skill's own look, SKILL_FX), specialfx.js (the special units' looks: a rune, a chain, a net, vines, SPECIAL_FX), artfx.js (the weapon arts' looks, ART_FX), bossfx.js (a boss's look: its coat and ring, the telegraph rings, its name and bar, BOSS_FX), worldui.js (the map's
                       pointer marks, the crossed swords over a party you go to attack (wuiSwords), route trail (the way your hero walks: heroWay, the router's round water, as footprints: wuiFoot) and encounter highlights), mist.js (mist in the fog), weapons.js (battle weapons),
@@ -2472,7 +2472,7 @@ campaign and back), `tests/menu.js`. Visual fixtures: `tests/visual/menulayout.j
 - **The same game, another picture.** The map is drawn by Three.js on a canvas under the map's own:
   - the land follows the terrain. Boulders and fallen logs share a mesh per chunk. Their shape and grain stay the same on each visit. Sandstone, moss and snow follow the local climate. Towns use their yard models, and fields have solid rocks and treasure chests.
   - in both map and town views, the keep’s corner towers take their width from the main tower. Roofs cover the full tower, square battlements have matching gaps on opposite sides, and the foot of a stone wall slopes out below the walk.
-  - gatehouses have a passage per road lane. A stone arch has an iron portcullis, a timber lintel a wooden gate. Tower doors meet the walks on each side.
+  - gatehouses have a passage per road lane. A stone arch has an iron portcullis, a timber lintel a wooden gate. Tower doors meet the walks on each side. Round towers replace the wall tiles beneath them, with a sloping stone base where the wall has one.
   - each holding's buildings are their own models in 3D (`PX.faceTexel`), lit, with shadows and windows that glow at night;
   - everything else the map draws (parties, folk, beasts, sites, flags, fires) is recorded from its own drawing (`Tape`, which answers at the sheet's scale so figures pick their full picture) and stood on its foot (`Sheet3D`);
   - fields, tracks and the realms' tint lie on one sheet over the ground.

@@ -66,8 +66,26 @@ class Fort3D{
     const width=Math.max(r.w,b.w*(1+2*K.eave)),rise=this.rise(r.h,b.w,cone);
     return ([u,v,h])=>[b.x+(u-r.x)*width/r.w,b.y+(v-r.y)*width/r.d,r.z+(h-r.z)*rise/r.h]
   }
+  static drum(faces,shaft){
+    // The picture fills the joins with rectangular bands. In 3D the walks already reach the drum.
+    const body=faces.filter(f=>f.part!=='tw');
+    if(!body.some(f=>f.part==='tb'))return body;
+    const {x,y,w}=this.bounds(shaft.map(f=>f.P[0]));
+    const rim=w/2*Math.cos(Math.PI/shaft.length);
+    return body.map(f=>{
+      if(f.part!=='tb')return f;
+      const P=f.P.map(([u,v,z])=>{
+        if(!z)return [u,v,z];
+        const k=rim/Math.hypot(u-x,v-y);
+        return [x+(u-x)*k,y+(v-y)*k,z]
+      });
+      return {...f,P,source:f}
+    })
+  }
   // Taper the base of a stone wall to the course above. Use its own corners so adjoining tiles stay flush.
   static batter(faces){
+    const shaft=faces.filter(f=>f.part==='t'&&f.round&&f.P[0][2]===0);
+    if(shaft.length)return this.drum(faces,shaft);
     const decks=faces.filter(f=>f.part==='rw'&&f.cls==='top');
     if(decks.length!==2)return faces;
     const [foot,walk]=decks.sort((a,b)=>a.P[0][2]-b.P[0][2]);

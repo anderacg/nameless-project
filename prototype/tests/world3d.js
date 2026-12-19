@@ -1234,6 +1234,24 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     {const on=t.WORLD3D.on,n=9,ring=new Uint8Array(n*n);ring.fill(1,0,n);
      try{
        t.WORLD3D.on=true;
+       for(const cul of ['vale','karn','sylvan']){
+         const size=6,line=new Uint8Array(size*size),fore=new Uint8Array(size*size),host=new Int32Array(size*size);
+         for(let x=0;x<size;x++){
+           line[2*size+x]=1;fore[3*size+x]=1;host[3*size+x]=2*size+x
+         }
+         const tower=t.Defences.styled(cul,'tower','corner'),w=t.Defences.styled(cul,'wall','great');
+         const lay={S:size,ring:line,fore,host,diags:[],zone:new Uint8Array(size*size),towers:[{x:2,y:2}],gates:[],
+           inside:(x,y)=>y<2,def:{at:()=>({name:'tower'}),wallRow:()=>w,row:()=>tower}};
+         const art=new t.DefenceArt({W:size,clim:'grass',cul,lay,flat:true,seed:1},null,'drum');
+         const pieces=art.pieces.filter(p=>p.mod?.R),R=pieces.find(p=>p.piece==='tower').mod.R;
+         const faces=R.I.F.filter(f=>!f.ghost&&f.P?.length>=3),body=t.Fort3D.batter(faces);
+         const radius=16+tower.out,foot=body.filter(f=>f.part==='tb').flatMap(f=>f.P);
+         ok(pieces.length===9&&R.detail.doors.length===2&&R.detail.doors.every(d=>d[4]===w.z),
+           cul+' round tower replaces four wall tiles and keeps both walks at sill height');
+         ok(faces.some(f=>f.part==='tw')&&!body.some(f=>f.part==='tw')&&!!foot.length===!!w.batter&&
+           foot.every(([x,y,z])=>z?Math.hypot(x-16,y-16)<=radius:Math.hypot(x-16,y-16)>radius),
+           cul+' round tower leaves rectangular joins in the sprite and tapers the stone foot into the shaft')
+       }
        for(const kind of ['stone','mantle','great']){
          const row=t.Defences.styled('vale','wall',kind);
          const lay={S:n,ring,towers:[],gates:[],inside:(x,y)=>y<0,def:{at:()=>null,wallRow:()=>row}};
