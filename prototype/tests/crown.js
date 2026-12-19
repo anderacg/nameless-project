@@ -51,7 +51,8 @@ Kit.suite(({ok,info})=>{
    {t.ensureEcon(b);W.treas[id]=1000;const g0=P.gold,got=Cr.taxes();ok(got>0&&P.gold===g0+got&&W.treas[id]===1000-got,'your share of its taxes: '+got+' gold from its treasury')}
    // ---- war and peace; your lords called
    {const g='sylvan';ok(Cr.declare(g)&&t.atWar(id,g)&&t.honorWith(g)<0,'war declared on the Sylvan Court (honour '+t.honorWith(g)+')');
-    Math.random=()=>0;try{ok(Cr.offerPeace(g)&&!t.atWar(id,g),'peace offered, taken')}finally{Math.random=rnd}
+    {const D=t.Dispatches;Math.random=()=>0;try{D.arrive({k:'peace',from:'you',to:g,by:'courier'})}finally{Math.random=rnd}const a=D.list.find(d=>d.from===g&&d.k==='yes');
+     ok(a&&t.atWar(id,g),'peace offered by letter (world/dispatches.js): their yes rides back, the war on till it comes');D.list=D.list.filter(d=>d!==a);if(a)D.arrive(a);ok(!t.atWar(id,g),'their answer come: peace')}
     {const h=t.FIDS.find(x=>x!==id&&!W.dead[x]&&t.relOf(id,x).s==='peace'),okA=Cr.allyOk(h);
      ok(okA?Cr.ally(h)&&t.relOf(id,h).s==='ally':!!Cr.diploWhy(h,'ally')&&!Cr.ally(h),'an alliance with the '+t.FACS[h].n+(okA?': a foe in common, allied':': none in common, nor a friend for its ruler, refused ("'+Cr.diploWhy(h,'ally')+'")'))}}
    {l.x=P.x+30;l.y=P.y;l.dead=false;l.state='rest';l.inside=null;l.troops=t.armyOf('vale',12);const ls=Cr.summon();ok(ls.includes(l)&&l.follow&&t.Host.lords().includes(l)&&t.Host.most()===C.summon.max,'Call your lords: '+ls.map(o=>o.name).join(', ')+' ride with you (up to '+C.summon.max+')')}
@@ -70,8 +71,8 @@ Kit.suite(({ok,info})=>{
     W.monsters=W.monsters.filter(x=>!x.inv);const r0=P.renown;t.Invasion.day();ok(!t.Invasion.on&&P.renown===r0+C.invade.reward.renown,'its bands gone: the tide turned (renown +'+C.invade.reward.renown+')')}
    // ---- the Journal's Crown
    {t.openJournal('crown');const pn=document.getElementById('panel'),tx=pn.textContent;ok(/Your rule/.test(tx)&&pn.querySelector('[data-act="cr-summon"]')&&pn.querySelector('[data-act="cr-grantpg"]')&&pn.querySelector('[data-act="cr-war"],[data-act="cr-peace"]'),'the Journal\'s Crown: your rule, Call your lords, grants, war and peace');
-    t.act('cr-war','salt');ok(/Declare war on the Salt League/.test(pn.textContent)&&pn.querySelector('[data-act="cr-do"]')&&/Back/.test(pn.querySelector('.nav').textContent),'Declare war asks first, Back on its bar');
-    t.act('cr-back');ok(!G.crownPg&&!t.atWar(id,'salt'),'Back: nothing done');
+    t.KNOWLEDGE.lord(live('salt')[0]);t.act('cr-war','salt');ok(t.journalOn('letters')&&/Declare war: Salt League/.test(pn.textContent)&&pn.querySelector('[data-act="dp-send"]')&&/Back/.test(pn.querySelector('.nav').textContent),'Declare war: its letter\'s page (the Journal\'s Letters), Back on its bar');
+    t.act('dp-back');ok(t.journalOn('crown')&&!G.letPg&&!t.atWar(id,'salt'),'Back: to the Crown, nothing sent');
     const scr=document.getElementById('screen'),css=scr.style.cssText;scr.style.cssText+=';width:844px;height:390px';t.renderJournal();const b2=pn.querySelector('.fb-scroll');ok(b2&&b2.scrollWidth<=b2.clientWidth+1,'at 844 x 390 nothing sideways');scr.style.cssText=css;t.act('journal-close')}
   }
   // ---- not ruling: the Journal's ambition and a realm's page

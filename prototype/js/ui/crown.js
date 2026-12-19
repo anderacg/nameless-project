@@ -3,8 +3,8 @@
    Not ruling: your ambition. A realm of your own (its steps, Proclaim), and each known realm's crown (its ruler, how far you are; its
    page: each step, its lords for you and against you, Press your claim, what it would bring). Ruling: your rule (your share, the
    treasury, the beasts), Call your lords, your lords (regard, holdings, plots), its holdings (Grant: its page, your lords to choose
-   from), the other realms (war, peace, alliance). What cannot be undone asks first (a page: Confirm). Inner pages (G.crownPg, runtime
-   only) have Back on the bar; Esc follows it. ---------- */
+   from), the other realms (war, peace, alliance: by letter, the Journal's Letters' pages, ui/dispatches.js). What cannot be undone asks
+   first (a page: Confirm). Inner pages (G.crownPg, runtime only) have Back on the bar; Esc follows it. ---------- */
 const CrownUI={
   sw:f=>'<span style="color:'+FACS[f].col+'">'+htmlText(FACS[f].n)+'</span>',
   step:s=>'<div class="row"><div class="info"><strong>'+htmlText(s.label)+'</strong><small>'+s.have+' of '+s.need+(s.of!=null?' (of '+s.of+' lords)':'')+'</small></div><span class="own '+(s.ok?'good':'bad')+'">'+(s.ok?'Done':'Not yet')+'</span></div>',
@@ -30,15 +30,14 @@ const CrownUI={
         return railRow(htmlText(l.name),(fs.length?'Holds '+fs.map(t=>t.name).join(', '):'No holding of '+pr(l).his+' own')+(pl?'. <span class="bad">Plots against you</span>':''),'',relTag(relWith(l)))}).join('')||'<p class="muted">No lords swear to you yet. Lords of other realms who esteem you may swear to you when you talk with them.</p>')+
       '<div class="lab" style="margin-top:6px">Its holdings</div>'+R.fiefs().map(t=>{const id=Crown.grants[t.name],l=id&&W.lords.find(o=>o.id===id);
         return railRow(htmlText(t.name),(t.owner==='player'?'Your own':'The realm\'s')+(l?', held by '+htmlText(l.name):''),qwBtn('cr-grantpg',t.name,'Grant',Crown.grantWhy(t)||(lords.length?'':'No lords to grant it to')))}).join('')+
-      '<div class="lab" style="margin-top:6px">Other realms</div>'+FIDS.filter(g=>g!==f&&!W.dead[g]).map(g=>{const s=relOf(f,g).s,pw=Crown.diploWhy(g,'peace');
+      '<div class="lab" style="margin-top:6px">Other realms</div><p class="muted">War, peace and alliances go by letter: they hold when the letter arrives.</p>'+FIDS.filter(g=>g!==f&&!W.dead[g]).map(g=>{const s=relOf(f,g).s,why=k=>{const w=Dispatches.why(k,g);return w===false?'You know none of its lords':w};
         return railRow(this.sw(g),this.rulerLine(g)+'. '+(s==='war'?'<span class="bad">At war</span>':s==='ally'?'<span class="good">Allied</span>':'At peace'),
-          (s==='war'?qwBtn('cr-peace',g,'Offer peace'+(pw?'':' ('+Math.round(Crown.peaceOdds(g)*100)+'%)'),pw):qwBtn('cr-war',g,'Declare war',Crown.diploWhy(g,'war'))+(s==='peace'?qwBtn('cr-ally',g,'Alliance',Crown.diploWhy(g,'ally')):'')))}).join('')},
+          (s==='war'?qwBtn('cr-peace',g,'Offer peace',why('peace')):qwBtn('cr-war',g,'Declare war',why('war'))+(s==='peace'?qwBtn('cr-ally',g,'Alliance',why('ally')):'')))}).join('')},
   grantPage(t){const lords=Crown.lords();return '<div class="lab">Grant '+htmlText(t.name)+'</div><p class="muted">The lord you grant it to thinks better of you (+'+CROWN.grant.rel+'); those left landless think less ('+CROWN.grant.envy+').'+(t.owner==='player'?' It is your own now: granted, it is the realm\'s, kept by him.':'')+'</p>'+
     lords.map(l=>railRow(htmlText(l.name),(Crown.fiefsOfLord(l).map(o=>o.name).join(', ')||'No holding'),qwBtn('cr-grant',l.id,'Grant',Crown.grantWhy(t,l)),relTag(relWith(l)))).join('')},
   // (what cannot be undone: its page, Confirm)
   ASK:{claim:f=>'Press your claim on the crown of the '+FACS[f].n+'? '+(Crown.claimHow(f)==='yield'?'Its ruler will yield.':'It will be civil war.'),
-    proclaim:()=>'Proclaim a realm of your own at '+(Crown.seat()?.name||'your seat')+'? You leave any realm you serve.',
-    war:g=>'Declare war on the '+FACS[g].n+'? Your honour with them falls by '+Crown.warCost(g)+'.',ally:g=>'Ally with the '+FACS[g].n+'? Their wars become yours.'},
+    proclaim:()=>'Proclaim a realm of your own at '+(Crown.seat()?.name||'your seat')+'? You leave any realm you serve.'},
   confirmPage(c){return '<p>'+htmlText(this.ASK[c.k](c.arg))+'</p><div class="btns">'+qwBtn('cr-do','','Confirm','','primary')+'</div>'},
   render(){const g=G.crownPg;if(g?.pg==='realm'&&FACS[g.f])return this.realmPage(g.f);if(g?.pg==='grant'&&townBy(g.t))return this.grantPage(townBy(g.t));if(g?.pg==='confirm')return this.confirmPage(g);
     G.crownPg=null;return Crown.rules?this.rule():this.ambition()},
@@ -48,13 +47,11 @@ const CrownUI={
     else if(a==='cr-realm')G.crownPg={pg:'realm',f:arg};
     else if(a==='cr-claim'&&Crown.claimWhy(arg)==='')ask('claim',arg);
     else if(a==='cr-proclaim'&&!Crown.proclaimWhy())ask('proclaim');
-    else if(a==='cr-war'&&Crown.diploWhy(arg,'war')==='')ask('war',arg);
-    else if(a==='cr-ally'&&Crown.diploWhy(arg,'ally')==='')ask('ally',arg);
-    else if(a==='cr-peace')Crown.offerPeace(arg);
+    else if(a==='cr-war'||a==='cr-peace'||a==='cr-ally'){const k=a.slice(3);if(Dispatches.why(k,arg)==='')return LettersUI.write(k,arg,'crown')}
     else if(a==='cr-summon'){const ls=Crown.summon();if(ls.length)log(ls.map(l=>l.name).join(', ')+' ride to join you.','good','war')}
     else if(a==='cr-grantpg')G.crownPg={pg:'grant',t:arg,from:g};
     else if(a==='cr-grant'&&g?.pg==='grant'){const l=W.lords.find(o=>o.id===arg);if(Crown.grant(townBy(g.t),l))G.crownPg=null}
-    else if(a==='cr-do'&&g?.pg==='confirm'){const k=g.k,x=g.arg;G.crownPg=null;if(k==='claim')Crown.claim(x);else if(k==='proclaim')Crown.proclaim();else if(k==='war')Crown.declare(x);else if(k==='ally')Crown.ally(x)}
+    else if(a==='cr-do'&&g?.pg==='confirm'){const k=g.k,x=g.arg;G.crownPg=null;if(k==='claim')Crown.claim(x);else if(k==='proclaim')Crown.proclaim()}
     updateHUD(true);if(G.mode==='journal')renderJournal()}
 };
 onWorld(()=>{G.crownPg=null});

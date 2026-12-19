@@ -93,7 +93,7 @@ When he swears:
 ## 5. Ruling
 
 What ruling gives you:
-- **War and peace.** The Journal lists the other realms: declare war, offer peace, propose an alliance.
+- **War and peace.** The Journal lists the other realms: declare war, offer peace, propose an alliance. Since 2026-12-19 each goes by letter (courier or messenger bird) and holds when it arrives or its answer comes back: doc/LETTERS_DESIGN.md.
   - Declaring war costs honour with that realm: 5, or 15 when breaking a fresh truce (10 days) or an alliance.
   - An offer of peace is taken by odds: a base, more the longer the war, the more holdings you hold over them, and the wearier they are. Refused, you wait 3 days.
   - An alliance needs a foe in common, or their ruler's regard for you at 30.

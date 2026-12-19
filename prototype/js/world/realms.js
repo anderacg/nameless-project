@@ -55,8 +55,9 @@ class Realm{
   // (economy.js); two at war with the same realm may ally, and allies with no foe in common part
   dayWith(g){
     const a=this.id,b=g,r=this.relWith(b),age=Clock.daysSince(r.since);
-    // (with the realm you rule: their war on you as any; peace, alliances and your wars yours to make, world/crown.js)
-    if(Crown.rules===a||Crown.rules===b){if(r.s==='peace'&&age>=6&&Math.random()<WAR_RATE)this.setRel(b,'war');return}
+    // (with the realm you rule: their war on you as any, sent as a letter (world/dispatches.js); peace, alliances and your wars by
+    // letter too, world/crown.js)
+    if(Crown.rules===a||Crown.rules===b){if(r.s==='peace'&&age>=6&&Math.random()<WAR_RATE)Dispatches.declareOn(Crown.rules===a?b:a);return}
     if(r.s==='peace'&&age>=6&&Math.random()<WAR_RATE)this.setRel(b,'war');
     else if(r.s==='war'&&age>=8&&Math.random()<Math.min(.35,.04+(age-8)*.01+(Math.abs(fiefsOf(a).length-fiefsOf(b).length)>=2?.08:0)+(Math.min(fiefsOf(a).length,fiefsOf(b).length)<=1?.25:0)+(econWeary(a)||econWeary(b)?.12:0)))this.setRel(b,'peace');
     else if(r.s==='peace'&&FIDS.some(c=>c!==a&&c!==b&&atWar(a,c)&&atWar(b,c))&&Math.random()<.3)this.setRel(b,'ally');

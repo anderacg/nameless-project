@@ -117,7 +117,7 @@ class LordSpeaker extends Speaker{
       // (his house, the rule on: told only to a close friend, world/lineage.js LordHouse#tell)
       ...(DEATH.on?[{act:'lr-house',arg:l.id,label:'Tell me of your house',short:pr(l).his+' house',topic:'talk',why:LordHouse.of(l).tellWhy(l)}]:[]),
       ...this.aims(),
-      ...(this.cv?.aim?[]:relReplies(l)),...(this.cv?.aim?[]:Crown.replies(l)),...Questbook.replies(l).map(r=>({...r,topic:'work'})),...(this.cv?.aim||hostileTo(l.fac)?[]:QuestTalk.rows(this))]}
+      ...(this.cv?.aim?[]:relReplies(l)),...(this.cv?.aim?[]:Crown.replies(l)),...(this.cv?.aim?[]:Dispatches.replies(l)),...Questbook.replies(l).map(r=>({...r,topic:'work'})),...(this.cv?.aim||hostileTo(l.fac)?[]:QuestTalk.rows(this))]}
   aimLabel(id){return this.fill(DIALOGUE.checks[id].label)}
   // (what you can try to win of him (an aim: praise him, his soldiers, his company, tribute); an aim open (cv.aim), its ways instead)
   aims(){const l=this.o,C=DIALOGUE.checks,cv=this.cv,topicOf=id=>id==='flatter'||id==='threaten'?'sway':'ask';

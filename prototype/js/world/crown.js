@@ -12,7 +12,8 @@
      - your own realm proclaimed (proclaim): proclaim.holdings of your own and renown; a realm made in play, 'Kingdom of <seat>', your
        banner's colour, its wars yours were. Lords of other realms may swear to it (swear, in their talk), bringing their house's seat.
    - ruling (P.fac the realm you rule): your own holdings (owner 'player') are of it (Realm#fiefs), its lords defend and rest there;
-     its wars and peace are yours to make (declare, offerPeace, ally: realms.js dayWith rolls none for it but theirs on you); a share
+     its wars and peace are yours to make, by letter (world/dispatches.js: declare and ally when it arrives, peaceOdds the reader's
+     answer; realms.js dayWith rolls none for it but theirs on you, by letter too); a share
      of its taxes each day (taxes); its holdings granted to its lords (grant); your lords called to your host (summon, world/hosts.js);
      their regard drifts with your rule (moods) and too low, they plot: go over to another realm or rise against you (plots).
    - once you rule, the beasts' invasions (world/invasion.js Invasion). ---------- */
@@ -108,8 +109,6 @@ class Crown{
   static declare(g){if(this.diploWhy(g,'war')!=='')return false;addHonor(g,-this.warCost(g),true);setRel(this.rules,g,'war');return true}
   static peaceOdds(g){const D=CROWN.diplo.peace,f=this.rules,r=relOf(f,g),lead=TOWNS.filter(t=>realmOf(f).holds(t)).length-TOWNS.filter(t=>t.owner===g).length;
     return clamp(D.base+Math.max(0,G.day-r.since)*D.day+Math.max(0,lead)*D.fief+(econWeary(g)?D.weary:0),0,D.max)}
-  static offerPeace(g){if(this.diploWhy(g,'peace')!=='')return null;this.asked[g]=G.day+CROWN.diplo.wait;const ok=Math.random()<this.peaceOdds(g);
-    if(ok)setRel(this.rules,g,'peace');else log('The '+FACS[g].n+' refuse your offer of peace.','bad','war');return ok}
   static ally(g){if(this.diploWhy(g,'ally')!=='')return false;setRel(this.rules,g,'ally');return true}
 
   // ---- ruling: your lords, their holdings, their regard
