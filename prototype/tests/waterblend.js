@@ -45,6 +45,15 @@ Kit.suite(({ok,info})=>{const t=T,WA=t.WorldArt,WT=t.WORLD_TERRAIN.water,FW=t.WO
   J.sort((a,b)=>a-b);const over=J.filter(m=>m>MOUTH).length;
   if(!J.length)info('no stream runs into still water here: not checked');
   else ok(over<=Math.floor(J.length/5),'a stream run into the sea or a lake eases into it: the light along its line steps more than '+MOUTH+' over 3 px at '+over+' of '+J.length+' mouths (median '+J[J.length>>1].toFixed(1)+', most '+J[J.length-1].toFixed(1)+'; seed 1 was 10 of 14, median 47.8)')}
+ // ---- a brook or a stream into the sea or a lake ends on its water as painted (the owner, 2026-12-21: "they should always connect to
+ //      water sources": the end lay at its last tile's middle, where the painter drew beach, so it stopped a tile short): the last
+ //      px of each such way's line blue, never the beach's sand (WORLD_WAYS.river.inlet); up to 12 looked at
+ {const sand=(x,y)=>{const c=chunk(x,y),fx=Math.round((x-c.cx*t.CHUNK)*c.r),fy=Math.round((y-c.cy*t.CHUNK-t.liftAt(x,y))*c.r);if(fx<0||fy<0||fx>=c.w||fy>=c.h)return false;const o=(fy*c.w+fx)*4;return c.d[o]>c.d[o+2]+12},
+   still=(x,y)=>{const i=Math.floor(y/TS)*MW+Math.floor(x/TS);return tiles[i]===t.T_WATER&&!(Rv[i]&3)},ends=[];
+  for(let s=0;s<NS;s++){if(s+1<NS&&SP[s+1]===SP[s]+1)continue;const x=SA[s*6+2],y=SA[s*6+3];if(small(s)&&still(x,y)&&t.WM.clim[Math.floor(y/TS)*MW+Math.floor(x/TS)]!==t.CLIM.frost)ends.push([x,y])}
+  const pick=ends.filter((e,k)=>k%Math.max(1,Math.floor(ends.length/12))===0).slice(0,12),dry=pick.filter(([x,y])=>sand(x,y));
+  if(!pick.length)info('no brook runs into still water here: not checked');
+  else ok(!dry.length,'a brook into the sea or a lake ends on its water as painted: '+(pick.length-dry.length)+' of '+pick.length+' looked at ('+ends.length+' in all)'+(dry.length?'; on the beach at '+dry.slice(0,3).map(e=>e.map(Math.round).join(',')).join('; '):''))}
  // ---- nothing standing on the water (2026-12-11, the owner: "Trees should not float above water"): in every chunk by a stream's tile
  //      beside a wide river's or a stream's mouth on still water, no tree, bush or stone with its foot on water drawn there
  {const ch=new Set(),kinds={};for(let i=0;i<MW*MH;i++){if(tiles[i]!==t.T_WATER||(Rv[i]&3)!==1)continue;const x=i%MW,y=(i-x)/MW;let by=false;

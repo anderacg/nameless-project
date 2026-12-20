@@ -206,3 +206,35 @@ class Bridges3D{
     return mesh
   }
 }
+
+/* A moat's plank bridges as models (gfx/defenceart.js MoatArt.bridges; the owner, 2026-12-21, "Fix bridges": its 2D picture stood up
+   here as a card on the far bank, nothing over the water, and the men crossed the moat on its water): each deck level at its banks'
+   land (the higher), planks across, a stringer under each side, a rail on posts each side, a pile at each corner down into the
+   water. on: the decks laid, [x0, y0, x1, y1] map px, a walker on one standing on it (stand3), not down in the water */
+class MoatDecks3D{
+  static on=[];
+  static at(x,y){for(const d of MoatDecks3D.on)if(x>=d[0]&&x<=d[2]&&y>=d[1]&&y<=d[3])return true;return false}
+  // (its decks: the bridge pieces but their posts, 3 plan px)
+  static decks(A){return A.filter(q=>q.part==='bridge'&&Math.min(q.w,q.h)>3)}
+  constructor(V){this.V=V;this.made=new Map()}
+  sync(x0,y0,x1,y1){const seen=new Set();
+    for(const t of TOWNS){if(t.x<x0-500||t.x>x1+500||t.y<y0-500||t.y>y1+500)continue;
+      const r=typeof TownWall!=='undefined'&&TownWall.of(t);if(!r)continue;let A;try{A=TownWall.art(t,r)}catch(e){continue}
+      for(const q of MoatDecks3D.decks(A)){seen.add(q);let m=this.made.get(q);if(!m){m=this.build(q);this.made.set(q,m);this.V.scene.add(m)}m.visible=seenTile(q.tx,q.ty)}}
+    let gone=false;for(const q of [...this.made.keys()])if(!seen.has(q)){this.drop(q);gone=true}
+    if(gone||MoatDecks3D.on.length!==this.made.size)MoatDecks3D.on=[...this.made.values()].map(m=>m.userData.box)}
+  drop(q){const m=this.made.get(q);if(!m)return;this.V.scene.remove(m);dropMesh(m);this.made.delete(q)}
+  build(q){
+    const W=q.w-1,H=q.h-1,ns=H>=W,L=ns?H:W,w=(ns?W:H)/2,cx=q.x+W/2,cy=q.y+H/2;
+    const ends=ns?[[cx,q.y-1],[cx,q.y+H+1]]:[[q.x-1,cy],[q.x+W+1,cy]],h=Math.max(...ends.map(([x,y])=>liftAt(x,y)))+.2;
+    const M=new TimberModel3D(Math.floor(q.x+q.y)),[dark,oak,gold]=M.wood,n=Math.ceil(L/2);
+    for(let j=0;j<n;j++){const a=L*j/n,b=L*(j+1)/n;M.box((a+b)/2,h-.6,0,b-a-.12,.6,2*w,j%2?oak:gold)}
+    for(const z of [-w+.5,w-.5]){M.box(L/2,h-1.6,z,L,1,.8,dark);
+      const k=Math.max(1,Math.round(L/5));for(let j=0;j<=k;j++)M.box(L*j/k,h,z,.55,2.4,.55,oak);
+      M.beam([0,h+2.2,z],[L,h+2.2,z],.45,gold);
+      for(const x of [0,L])M.box(x,h-6,z,.9,5.4,.9,dark)}
+    const m=new THREE.Mesh(M.geometry(),this.V.veiled(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})));
+    m.castShadow=m.receiveShadow=true;
+    if(ns){m.position.set(cx,0,q.y);m.rotation.y=-Math.PI/2}else m.position.set(q.x,0,cy);
+    m.userData.box=[q.x,q.y,q.x+W,q.y+H];return m}
+}

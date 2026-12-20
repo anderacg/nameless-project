@@ -45,7 +45,7 @@ const STAND3=[0,0,0];
 function stand3(x,y){
   const s=typeof bridgeShift==='function'?bridgeShift(x,y,BridgeSpan3D.profile):null;
   STAND3[0]=s?s[0]:0;
-  STAND3[1]=(s?-s[1]:0)-(s&&s[2]?0:bed3(x,y));
+  STAND3[1]=(s?-s[1]:0)-(s&&s[2]||MoatDecks3D.at(x,y)?0:bed3(x,y));
   STAND3[2]=s?.[3]||0;
   return STAND3
 }
