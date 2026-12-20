@@ -1,28 +1,28 @@
 # Game-development skills (third party)
 
-Twelve skills from [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills)
-(commit 4a1a306, 2026-12-20; Apache-2.0: `LICENSE`, `NOTICE`), copied unchanged. Claude Code
-loads one when a task matches its description.
+All 83 skills of [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills)
+(82 and its `router`; commit 4a1a306, 2026-12-20; Apache-2.0: `LICENSE`, `NOTICE`), copied unchanged.
+AGENTS.md has the collection's one line: for a game-development task, load `router` first and
+follow the skill it points to. Claude Code also loads a skill when a task matches its description.
 
 **AGENTS.md wins.** These are general game-making advice. Where one disagrees with the owner's rules
 (house style, tests, saves with no migration, seeded streams in the generator, the frame rule for
-windows), follow AGENTS.md. Their Godot, Unity, Unreal and Roblox examples are for the ideas only:
-Ashmark is plain JS on a canvas.
+windows), follow AGENTS.md. Ashmark is plain JS on a canvas, a custom engine: the router's
+"custom or unsupported engine" case (stay with it, map the task to the project's own code). The
+Godot, Unity, Unreal, Roblox and other engine skills give ideas only.
 
-| Skill | For Ashmark |
+| Group | Skills |
 |---|---|
-| `web-game-playtest` | playing the game in a browser with real inputs (alongside `tests/run-progress.cjs`) |
-| `game-ai`, `ai-behavior-trees-utility-ai` | lords, bands, watches and beasts: perception, steering, choosing |
-| `performance-optimization` | measuring before fixing; frame budgets on a phone |
-| `game-feel` | hits, shake, hit-stop in fights |
-| `game-ui-ux` | HUD, menus, safe areas on a phone |
-| `camera-systems` | the map's and the 3D view's camera |
-| `procedural-gen` | the world generator (seeded streams) |
-| `save-systems` | what to save, slots, safe writes |
-| `game-visuals`, `shader-programming` | light, weather, the 3D view's shaders |
-| `rpg` | stats, gear, experience and quests |
+| Router | `router` |
+| Disciplines | `ai-behavior-trees-utility-ai`, `audio-design`, `camera-systems`, `create-game-assets`, `dialogue-systems`, `game-ai`, `game-feel`, `game-ui-ux`, `game-visuals`, `input-systems`, `level-design`, `performance-optimization`, `physics-tuning`, `procedural-gen`, `save-systems`, `shader-programming` |
+| Genres | `card-game`, `fps-shooter`, `platformer`, `puzzle`, `roguelike`, `rpg`, `survival-crafting`, `tower-defense`, `visual-novel` |
+| Workflows | `game-docs`, `game-jam`, `game-loop`, `itch-publish`, `prototype-fast`, `steam-publish` |
+| Web | `web-game-playtest`, `phaser-core`, `phaser-arcade-physics`, `pixijs-rendering`, `threejs-scene-setup`, `threejs-materials-lighting`, `threejs-gltf-loading` |
+| Godot | `godot-*` (16) |
+| Unity | `unity-*` (9) |
+| Unreal | `unreal-*` (6) |
+| Other engines | `bevy-ecs`, `defold-core`, `ebitengine-game`, `love2d-core`, `pygame-core`, `roblox-*` (8) |
 
-Left out: the engine skills (Godot, Unity, Unreal, Bevy, Phaser, PixiJS, three.js, Roblox and
-others), the `router` (it picks among those engines), and the whole-game workflows (`game-loop`,
-`game-jam`, `prototype-fast`, `game-docs`, the publishing ones), which would cut across how this
-project is planned and documented.
+Most useful here: `web-game-playtest` (beside `tests/run-progress.cjs`), `game-ai` and
+`ai-behavior-trees-utility-ai` (lords, bands, watches, beasts), `performance-optimization`,
+`procedural-gen`, `rpg`, `game-feel`, `game-ui-ux`, `game-visuals`, `shader-programming`.
