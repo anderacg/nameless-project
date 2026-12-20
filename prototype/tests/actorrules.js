@@ -296,7 +296,21 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
  //  dd527113 to b72803d7; cease_fire 6eacd0ca to 17cd2026; regeneration 520810df to b17e4ec1; pounce 9ab13c33 to 58be6fc9;
  //  pounce_range ccab137c to 05ef95ba; manual_movement 2226a3f9 to 418ed799; frame_dispatch 8733bb24 to ed716cbc; frame_gates
  //  d262ebfc to 45a3a816.)
- const expected={"nearest":"e9953206","shooter_target":"50c502ce","range_fallback":"3c1c3f13","firing_arcs":"3e8a30d9","shot_cycle":"30df4dd4","held_draw":"9cc1d112","moving_draw":"f09a9972","stunned":"151d1961","rout":"a680c47a","withdraw":"6a3bc96e","ordered_target":"69e34dc4","firm_hold":"7d2c5ff4","relocation":"3c47ad75","tired_movement":"8f32990f","crowding":"44191da5","melee_mode":"b72803d7","cease_fire":"17cd2026","regeneration":"b17e4ec1","pounce":"58be6fc9","pounce_range":"05ef95ba","manual_movement":"418ed799","frame_dispatch":"ed716cbc","frame_gates":"45a3a816"};
+ // (re-recorded 2026-12-21, on purpose, on Linux Chromium, none for a battle rule: barracks in the holdings (the owner, 2026-12-21:
+ //  "Can you add barracks buildings and make recruitment there?"). Leave: that ask, a step that lays new lots in the holdings, and the
+ //  castle plans' standing answer (doc/CASTLE_LAYOUT_DESIGN.md section 9's question 2, "Yes, go with your recommendations": the steps
+ //  that move lots re-record the world's fingerprints); read as leave for these too, and told to them so. Re-recorded: its 17 cases
+ //  that no longer gave the recorded value, each to the value it gives on this world. The reason: every town, city, fort and castle
+ //  lays out a barracks lot once its houses stand (world/lots.js LOT_BARRACKS, Layout init; within its walls where it fits, else its
+ //  guardhouse, else where room is left: Ashford's north of its heart, its walls three tiles north with it), so the holdings' lots,
+ //  walls, works, tracks and land move, and these fights begin on that world. No battle rule changed. Checked: with LOT_BARRACKS empty
+ //  every case gives its value as recorded before. Measured twice, the same. rts on seed 1 held. Each, old to new: shooter_target
+ //  50c502ce to ac94f6be; range_fallback 3c1c3f13 to 9793c959; shot_cycle 30df4dd4 to 93b6503c; moving_draw f09a9972 to 6e5e2dca;
+ //  stunned 151d1961 to 3a3d9ddb; rout a680c47a to bca6e18c; withdraw 6a3bc96e to 4d82a89c; ordered_target 69e34dc4 to 9826202e;
+ //  firm_hold 7d2c5ff4 to baeb0474; tired_movement 8f32990f to 8f0f7b19; crowding 44191da5 to 1ded4c73; melee_mode b72803d7 to
+ //  45ad358f; cease_fire 17cd2026 to 0b938164; regeneration b17e4ec1 to 3a30e1d1; pounce 58be6fc9 to e6e0952b; pounce_range 05ef95ba
+ //  to f8c429f4; frame_gates 45a3a816 to dfac98de.)
+ const expected={"nearest":"e9953206","shooter_target":"ac94f6be","range_fallback":"9793c959","firing_arcs":"3e8a30d9","shot_cycle":"93b6503c","held_draw":"9cc1d112","moving_draw":"6e5e2dca","stunned":"3a3d9ddb","rout":"bca6e18c","withdraw":"4d82a89c","ordered_target":"9826202e","firm_hold":"baeb0474","relocation":"3c47ad75","tired_movement":"8f0f7b19","crowding":"1ded4c73","melee_mode":"45ad358f","cease_fire":"0b938164","regeneration":"3a30e1d1","pounce":"e6e0952b","pounce_range":"f8c429f4","manual_movement":"418ed799","frame_dispatch":"ed716cbc","frame_gates":"dfac98de"};
  const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
  const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
  const cases=['nearest','shooter_target','range_fallback','firing_arcs','shot_cycle','held_draw','moving_draw','stunned','rout','withdraw','ordered_target','firm_hold','relocation','tired_movement','crowding','melee_mode','cease_fire','regeneration','pounce','pounce_range','manual_movement','frame_dispatch','frame_gates'];

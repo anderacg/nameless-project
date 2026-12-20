@@ -145,7 +145,17 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   //  GEN_RELIEF.rampN 0, PLACE_FORT.tier 0, PLACE_TIERS.most 0 and CASTLE_PLANS.fit high, step and spread 0 every case gives its
   //  value as recorded before. Measured twice, the same. rts on seeds 1, 2 and 44 held. Each, old to new: attack 745436ae to
   //  81dc4a30; orders 6dc42f85 to 658f711c.)
-  const expected={"pick":"723f5db6","select":"2b845867","boxes":"ee514f7a","control_groups":"e621bf86","move":"6f0f21e3","queue":"bfed0aaf","attack":"81dc4a30","own_icon":"10e06120","orders":"658f711c","flags":"9037748f","formations":"598705cc","line_drag":"10a5c3fc","deployment":"6d667ed5","empty":"b7f1987a","pointer_select":"9699bae8","pointer_orders":"2d1c35c9","pointer_line":"05c3e722","touch":"afb8f28e","keyboard":"b5056072"};
+  // (re-recorded 2026-12-21, on purpose, on Linux Chromium, none for a battle rule: barracks in the holdings (the owner, 2026-12-21:
+  //  "Can you add barracks buildings and make recruitment there?"). Leave: that ask, a step that lays new lots in the holdings, and the
+  //  castle plans' standing answer (doc/CASTLE_LAYOUT_DESIGN.md section 9's question 2, "Yes, go with your recommendations": the steps
+  //  that move lots re-record the world's fingerprints); read as leave for these too, and told to them so. Re-recorded: its 2 cases
+  //  that no longer gave the recorded value, each to the value it gives on this world. The reason: every town, city, fort and castle
+  //  lays out a barracks lot once its houses stand (world/lots.js LOT_BARRACKS, Layout init; within its walls where it fits, else its
+  //  guardhouse, else where room is left: Ashford's north of its heart, its walls three tiles north with it), so the holdings' lots,
+  //  walls, works, tracks and land move, and these fights begin on that world. No battle rule changed. Checked: with LOT_BARRACKS empty
+  //  every case gives its value as recorded before. Measured twice, the same. rts on seed 1 held. Each, old to new: attack 81dc4a30 to
+  //  aa8ebb9f; orders 658f711c to b52ff1dd.)
+  const expected={"pick":"723f5db6","select":"2b845867","boxes":"ee514f7a","control_groups":"e621bf86","move":"6f0f21e3","queue":"bfed0aaf","attack":"aa8ebb9f","own_icon":"10e06120","orders":"b52ff1dd","flags":"9037748f","formations":"598705cc","line_drag":"10a5c3fc","deployment":"6d667ed5","empty":"b7f1987a","pointer_select":"9699bae8","pointer_orders":"2d1c35c9","pointer_line":"05c3e722","touch":"afb8f28e","keyboard":"b5056072"};
   const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
   const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
   const methods=['moveTo','attack','queueTo','hold','withdraw','setWalk','setFlag','setForm','setRun'],original={},calls=[];

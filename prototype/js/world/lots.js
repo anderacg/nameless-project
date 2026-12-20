@@ -97,13 +97,17 @@ const HOUSES={vale:{village:['cottage','cottage','townhouse'],town:['townhouse',
   karn:{village:['stonehall','cottage','cottage'],town:['stonehall','townhouse','stonehall']},
   sylvan:{village:['treehouse','cottage','elfhall'],town:['elfhall','treehouse','elfhall']},
   ashgor:{village:['yurt','yurt','hidehall'],town:['hidehall','yurt','hidehall']}};
-// (an estate's: the first that finds room, the farm's farmhouse where its farmstead does not)
-const ESTATE_LOT={farm:['farmstead','cottage'],pasture:['barn'],lumber:['lumbershed'],mine:['minehead'],quarry:['crane'],port:['fisherhut'],workshop:['warehouse'],smithy:['smithy'],brewery:['brewery'],granary:['granary'],market:['market']};
+// (an estate's: the first that finds room, the farm's farmhouse where its farmstead does not; a barracks' guardhouse, LOT_BARRACKS)
+const ESTATE_LOT={barracks:['barracks','guardhouse'],farm:['farmstead','cottage'],pasture:['barn'],lumber:['lumbershed'],mine:['minehead'],quarry:['crane'],port:['fisherhut'],workshop:['warehouse'],smithy:['smithy'],brewery:['brewery'],granary:['granary'],market:['market']};
 // how many people a household is (a house holds 2-4: its model's homes, lotHouseholds; what one house of one tile held before the
 // owner's scale), and each centre's own room
 const HOUSING={household:10,centre:{yard:10,village:30,fort:20,townhall:50,keep:40,citadel:60}};
 // the estates whose buildings stand inside a holding (and its walls); the rest work the land outside
-const INNER=['workshop','smithy','brewery','granary','market'];
+const INNER=['workshop','smithy','brewery','granary','market','barracks'];
+// the holdings with a barracks, where you recruit (the owner, 2026-12-21: "add barracks buildings and make recruitment there"; data/
+// holdings.js HOLD_SPOTS.at): an inner building of no estate (no level, never built nor lost), laid out once its houses stand (Layout
+// init); within its walls, else its small guardhouse there, else the barracks where room is left. A hamlet or a village recruits at a house
+const LOT_BARRACKS=['town','city','fort','castle'];
 // a lot's tiles a side: its type's cell or its cluster's (PX.MODEL_SIZES); a city's citadel is a capital's, 128 (buildmodels.js cellOf)
 const lotSize=type=>{const S=PX.MODEL_SIZES,c=S.types[type]?S.types[type].cell:S.clusters[type];if(!c)throw new Error('no building '+type);return c/TILE};
 const centreOf=t=>PX.MODEL_CENTRES[LOT_TIER[t.kind]];
@@ -391,6 +395,7 @@ function lotSpot(t,n,rule,rmin,rmax,R,o){
   o=o||{};let best=null,bs=1e9;const grid=LOT_GRID.on&&o.gap==='row',lat=o.lat&&centreBox(t),F=o.form||LOT_FORMS.round,[cx,cy]=o.gate?[t.tx,t.ty-1]:o.mid||centreMid(t),rr=F.r?F.r*rmax:0;
   for(let y=Math.floor(cy-rmax);y<=Math.ceil(cy+rmax);y++)for(let x=Math.floor(cx-rmax);x<=Math.ceil(cx+rmax);x++){const mx=x+n/2-.5,my=y+n/2-.5,d=Math.hypot(mx-cx,my-cy);if(d<rmin||d>rmax)continue;
     if(o.outside&&x+n>o.outside.x0&&x<=o.outside.x1&&y+n>o.outside.y0&&y<=o.outside.y1)continue;
+    if(o.within&&(x<o.within.x0||y<o.within.y0||x+n-1>o.within.x1||y+n-1>o.within.y1))continue;// (o.within: inside that box)
     if(grid&&n>1&&!gridOn(t,x,y,n)||lat&&((x-lat.x)%LOT_GRID.cell||(y+n-1-t.ty)%LOT_GRID.cell))continue;// (in a slot: LOT_GRID; a work outside on its cells, o.lat)
     if(!lotFits(t,x,y,n,rule,o.gap===undefined?true:o.gap))continue;
     if(o.estate&&nearBandits(x+n/2-.5,y+n/2-.5,BANDIT_GAP+n/2+(o.fields?3:0)))continue;// (its fields reach 3 tiles out)
@@ -477,6 +482,9 @@ class Layout{
     const stand=F=>{for(const [g,want,ring] of [['open',pop*1.1,t.T.ring],['forest',pop,t.T.ring],['open',pop,t.T.ring+2]])for(tries=0;room<want&&tries++<t.T.tries;){const type=typeFor(t,'house',R),n=lotSize(type),p=P?P.slot('house',n,R)||lotSpot(t,n,g,1,ring,R,{gap:'row',jit:.8,front:true,mid:P.fore,outside:P.out}):lotSpot(t,n,g,1,ring,R,{gap:'row',jit:.8,front:true,form:F,mid:F.heart?heartMid(t):null});if(!p)continue;this.add({k:'house',type,x:p[0],y:p[1],n,lv:1,seed:Math.floor(R()*1e6),st:'built'});room=this.housing()}};
     // (a plan's houses: into its slots; more than it has slots: outside its gate, along the road)
     stand(form);if(room<pop)stand(LOT_FORMS.round);
+    // its barracks (LOT_BARRACKS) once its houses stand, where they left room (a plan's court its houses' first, as its plan was
+    // chosen for them: CastlePlan#keeps), of a stream its own: the houses' draws as they were
+    if(LOT_BARRACKS.includes(t.kind))this.estateLot('barracks',seeded(t.seed*131+8));
     // the gaps along its streets: a small thing a tile each by the road (LOT_STREET.nook)
     for(let i=hn,N=LOT_STREET.nook[t.kind]|0;i<N;i++){const p=LOT_GRID.on&&this.nookSpot(R)||!P&&lotSpot(t,1,'open',1,t.T.ring,R,{gap:'row',jit:.8,front:true,street:true});if(!p)break;this.add({k:'nook',type:typeFor(t,'nook',R),x:p[0],y:p[1],n:1,lv:1,seed:Math.floor(R()*1e6),st:'built'})}
     // a city's dwellings in its house slots still free (world/cityplan.js CityPlan#dwell: no economy, its streets built up)
@@ -559,16 +567,18 @@ class Layout{
   // the best free spot for an estate's building of n x n tiles (lotSpot): an inner one by the centre (near: within 6 tiles first),
   // an outer one beyond the walls on land that suits it (lotFits by its key: landFits), not far round, where its fields have room,
   // a port town's harbour on its own sea
-  estateSpot(k,n,R,near){
+  estateSpot(k,n,R,near,inOnly){
     const t=this.t,wb=this.wallBox(),P=CastlePlan.of(t);
     // (a planned fort's or castle's inner work: into a slot of its plan, by the wall it likes; none left, or that one too near a bandit
     // camp or hideout (lotSpot's own gap, BANDIT_GAP: Sunreach's market stood 6 tiles from one): outside its gate; none there: round
     // its centre as far again as its curtain's half (h: a road led round its curtain after its plan was fitted took Bonepit's
     // brewery's place before its gate))
     const h=P&&Math.max(P.box.x1-P.box.x0,P.box.y1-P.box.y0)>>1,ring=Math.max(9,t.T.ring);
-    if(P&&INNER.includes(k)){const s=P.slot(k,n,R);return s&&!nearBandits(s[0]+n/2-.5,s[1]+n/2-.5,BANDIT_GAP+n/2)?s:lotSpot(t,n,'open',1,ring,R,{estate:true,gap:'row',mid:P.fore,outside:P.out})||lotSpot(t,n,'open',1,ring+h,R,{estate:true,gap:'row',outside:P.out})}
-    // (an inner work round its heart; no room there: round its centre, as before the heart)
-    if(INNER.includes(k)){const by=mid=>near&&lotSpot(t,n,'open',1,6,R,{estate:true,gap:'row',mid})||lotSpot(t,n,'open',1,Math.max(9,t.T.ring),R,{estate:true,gap:'row',mid});return by(heartMid(t))||by(null)}
+    if(P&&INNER.includes(k)){const s=P.slot(k,n,R);return s&&!nearBandits(s[0]+n/2-.5,s[1]+n/2-.5,BANDIT_GAP+n/2)?s:inOnly?null:lotSpot(t,n,'open',1,ring,R,{estate:true,gap:'row',mid:P.fore,outside:P.out})||lotSpot(t,n,'open',1,ring+h,R,{estate:true,gap:'row',outside:P.out})}
+    // (an inner work round its heart; no room there: round its centre, as before the heart. inOnly: within the box its buildings
+    // stand in already, innerBox, so its ring does not grow for it (Ashford's barracks at its north edge moved its ring, its farm
+    // beyond lost two fields))
+    if(INNER.includes(k)){const w=inOnly?this.innerBox():null,by=mid=>near&&lotSpot(t,n,'open',1,6,R,{estate:true,gap:'row',mid,within:w})||lotSpot(t,n,'open',1,Math.max(9,t.T.ring),R,{estate:true,gap:'row',mid,within:w});return by(heartMid(t))||by(null)}
     // (a planned one's works: counted from before its gate, so they stand along the road there where their land allows)
     // (a dry-walled one's harbour, laid before its houses, its box the centre's yet: clear of the wall box its dry box would have
     // (lotDryBox: all its houses may take), so its ring, on dry land, is not drawn past it: Saltmere's stood on the lake's edge
@@ -595,7 +605,10 @@ class Layout{
     // (an estate with fields stands only where they have room, lotSpot o.fields)
     // (an outer one not far round; the world's water is bridged by its holdings)
     // (its building: the first of its kinds that finds room (estateTypes); placed by hand, the first)
-    let type=null,n=0,p=null;for(const ty of at?[typeFor(t,k)]:estateTypes(t,k)){type=ty;n=lotSize(ty);p=at||this.estateSpot(k,n,R,true);if(p)break}
+    // (an inner work of several kinds: each in its plan's court, or within the box its buildings stand in, first (estateSpot
+    // inOnly: a barracks' guardhouse there before the barracks outside it)
+    const T=at?[typeFor(t,k)]:estateTypes(t,k),io=inner&&T.length>1?[true,false]:[false];
+    let type=null,n=0,p=null;for(const i of io){for(const ty of T){type=ty;n=lotSize(ty);p=at||this.estateSpot(k,n,R,true,i);if(p)break}if(p)break}
     if(!p)return null;const l=this.add({k,type,x:p[0],y:p[1],n,lv:bldLv(t,k)||1,seed:Math.floor(R()*1e6),st:st||'built'});
     if(PLOTS[k]){l.plots=fieldsFor(t,l,k);occMark(l,l.id)}
     // (one built while the world runs: its track now; the layout's own once it is laid out, tracks)

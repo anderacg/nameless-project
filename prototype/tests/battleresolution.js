@@ -308,7 +308,17 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   //  62be73bb to bfeb8413; siege_loss f87f9ab6 to 03c55cc6; lord_win 4a872fe4 to 09ab6c2c; lord_loss b2e447b5 to 4b718356;
   //  monster_win 8e958746 to 428f1f8c; auto_win 411308f8 to 2b33bbeb; auto_loss 1eff687e to 188855fa; auto_resolve 1e3cc82a to
   //  0342a370.)
-  const REC={field_win:'cfb0c7ec',field_loss:'4b85b5c3',retreat_away:'ad7dcaee',retreat_caught:'46a4a693',carried_retreat:'bf380b41',tournament_win:'5d64d885',tournament_loss:'f4b9a9f9',siege_win:'bfeb8413',siege_loss:'03c55cc6',lord_win:'09ab6c2c'/* (re-recorded 2026-11-01, on purpose: a lord you do not know changes his mind quietly (relations.js Relations.change; the owner: "I randomly get to know lords that I'm not even met yet"), so the beaten lord's “thinks less of you” is no longer in the log. Proof: that guard taken out gives fd9d15a9 again. Was fd9d15a9) */,lord_loss:'4b718356',monster_win:'428f1f8c',auto_win:'2b33bbeb',auto_loss:'188855fa',auto_resolve:'0342a370'};
+  // (re-recorded 2026-12-21, on purpose, on Linux Chromium, none for a battle rule: barracks in the holdings (the owner, 2026-12-21:
+  //  "Can you add barracks buildings and make recruitment there?"). Leave: that ask, a step that lays new lots in the holdings, and the
+  //  castle plans' standing answer (doc/CASTLE_LAYOUT_DESIGN.md section 9's question 2, "Yes, go with your recommendations": the steps
+  //  that move lots re-record the world's fingerprints); read as leave for these too, and told to them so. Re-recorded: its 4 cases
+  //  that no longer gave the recorded value, each to the value it gives on this world. The reason: every town, city, fort and castle
+  //  lays out a barracks lot once its houses stand (world/lots.js LOT_BARRACKS, Layout init; within its walls where it fits, else its
+  //  guardhouse, else where room is left: Ashford's north of its heart, its walls three tiles north with it), so the holdings' lots,
+  //  walls, works, tracks and land move, and these fights begin on that world. No battle rule changed. Checked: with LOT_BARRACKS empty
+  //  every case gives its value as recorded before. Measured twice, the same. rts on seed 1 held. Each, old to new: field_win cfb0c7ec
+  //  to 755ae3c8; retreat_caught 46a4a693 to f16d0933; lord_win 09ab6c2c to c3b747a8; auto_resolve 0342a370 to b2a23c53.)
+  const REC={field_win:'755ae3c8',field_loss:'4b85b5c3',retreat_away:'ad7dcaee',retreat_caught:'f16d0933',carried_retreat:'bf380b41',tournament_win:'5d64d885',tournament_loss:'f4b9a9f9',siege_win:'bfeb8413',siege_loss:'03c55cc6',lord_win:'c3b747a8'/* (re-recorded 2026-11-01, on purpose: a lord you do not know changes his mind quietly (relations.js Relations.change; the owner: "I randomly get to know lords that I'm not even met yet"), so the beaten lord's “thinks less of you” is no longer in the log. Proof: that guard taken out gives fd9d15a9 again. Was fd9d15a9) */,lord_loss:'4b718356',monster_win:'428f1f8c',auto_win:'2b33bbeb',auto_loss:'188855fa',auto_resolve:'b2a23c53'};
   // (field_loss and auto_loss re-recorded 2026-11-11, on purpose: a band strips you as it takes you (world/captivity.js CAPTIVITY.band.strip,
   //  ca9d60c; the owner: "when you captured by bandits normally you'll lose all your golds or inventories"): your gold in these two is the
   //  quarter you hid, 50 of 200, the rest and your spare gear taken (took). Were field_loss e6c2d381, auto_loss 918cfb3d; checked: with

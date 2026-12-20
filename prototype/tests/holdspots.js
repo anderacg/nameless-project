@@ -84,5 +84,19 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,H=t.HoldSpots,S=t.HOLD_SPOTS;windo
    spot('keep').meet();ok(G.mode==='besiege'&&G.bes===town,'a tap on it: its siege ('+G.mode+')')}
   finally{town.owner=own;town.angry=ang;t.hidePanel();G.mode='world';G.modal=false;G.bes=null}
   ok(H.keys(town).includes('trade')||!shops.includes('trade'),'your foe no more: its shops again')}
+ // ---- a barracks (the owner, 2026-12-21: "Can you add barracks buildings and make recruitment there?", world/lots.js LOT_BARRACKS):
+ //  every town, city, fort and castle has one inside its walls (its guardhouse where a barracks finds no room; the Horde's war camp or
+ //  watch platform), and its recruiting badge stands over it, a tap on it the barracks alone
+ {const B=t.TOWNS.filter(z=>!z.gone&&t.LOT_BARRACKS.includes(z.kind)),none=[],out=[],ty=new Set(),M=t.PX.MODEL_LOOK;
+  for(const z of B){const l=t.lotAt(z,'barracks');if(!l){none.push(z.name);continue}ty.add(l.type);const wb=t.wallBox(z);
+   if(wb&&!(l.x>=wb.x0&&l.y>=wb.y0&&l.x+l.n-1<=wb.x1&&l.y+l.n-1<=wb.y1))out.push(z.name)}
+  ok(B.length&&!none.length,'every town, city, fort and castle has its barracks ('+B.length+'; '+[...ty].join(', ')+')'+(none.length?': none at '+none.join(', '):''));
+  ok(!out.length,'each inside its walls'+(out.length?': outside at '+out.join(', '):''));
+  ok(t.TOWNS.filter(z=>!t.LOT_BARRACKS.includes(z.kind)).every(z=>!t.lotAt(z,'barracks')),'a hamlet or a village has none: it recruits at a house');
+  ok([...ty].every(k=>['barracks','guardhouse',M.ashgor.swap.barracks,M.ashgor.swap.guardhouse].includes(k)),'a barracks, a guardhouse, or the Horde\'s war camp or watch platform');
+  const z=B.find(z=>t.lotAt(z,'barracks')&&H.shops(z).includes('recruit'));
+  if(z){const l=t.lotAt(z,'barracks');ok(same(H.anchor(z,'recruit'),mid(l)),z.name+': the recruiting badge over its '+l.type);
+   H.list(z).find(o=>o.k==='recruit').meet();ok(G.mode==='town'&&G.town.tab==='recruit'&&t.townPlaces(z).join()==='recruit','a tap on it: the barracks alone');
+   t.hidePanel();G.mode='world';G.modal=false;G.town=null}}
  ok(!ERR.length,'no runtime errors');
 });

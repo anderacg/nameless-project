@@ -183,5 +183,9 @@ Two layers: the model's own (inside its cell) and the map's (beside its lot).
 - Built (B2, 2026-12-09): Karn, Ashgor and Sylvan (§2.5), their map dressing (§3), tested in `tests/buildings.js` beside the
   Vale and the League (the "untouched" check now a switch-off check: with `BUILD_DETAIL.on` false no culture's plans carry any of
   it). First paint of each culture's biggest holding within 1.1x of without the kit. Picture: the scratchpad's `b2-cmp.png`.
+- Built (2026-12-21, the owner: "Can you add barracks buildings and make recruitment there?"): the `barracks` type (64 px: a
+  two-storey hall in the people's stone, its armoury, a fenced drill yard with pells, an archery butt, racks of arms)
+  and the small `guardhouse` (32 px); the Horde builds its `warcamp` and `watchtower` in their place (`look.swap`). Every town,
+  city, fort and castle has one, within its walls where it fits (`world/lots.js` `LOT_BARRACKS`), its recruiting badge over it.
 - Left: a free roof is named by hand in Karn and Ashgor (`DK.free` leaves a roof without a name, and `freeKey` would not drop it
   with its box); better in the core.

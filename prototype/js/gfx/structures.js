@@ -25,7 +25,8 @@ function lotSprite(t,l){
   const m=lotModel(t,l),N=m.cell;let cv=mkc(N,N,g=>{g.drawImage(m.img,0,0);if(m.snow)g.drawImage(m.snow.img,0,0)});
   if(l.st==='ruined')cv=charred(cv,l.seed);
   if(l._gimg&&l._gimg!==m.img)relot(l);
-  cv.flag=m.flag;cv.ch=m.chimneys;cv.rot=l.st==='ruined'?null:m.rotors;cv.sh=l._sh=m.shadow;l._st=l.st;l._lv=l.lv;l._fort=F;l._yw=l.yaw;return l._s=cv;
+  // (only its centre flies the holding's flag: a barracks of the Horde's, its war camp, has a standard of its own)
+  cv.flag=l.k==='centre'?m.flag:null;cv.ch=m.chimneys;cv.rot=l.st==='ruined'?null:m.rotors;cv.sh=l._sh=m.shadow;l._st=l.st;l._lv=l.lv;l._fort=F;l._yw=l.yaw;return l._s=cv;
 }
 // (its picture at the scene's finer resolution (render.js sceneRes, r px a game px): a holding's centre, at its own size, the same
 // model made r times finer, kept on its game-px picture, made ahead (LOT_AHEAD: a model takes tens of ms); every other building at
