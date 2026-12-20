@@ -58,7 +58,7 @@ input[type=number]{width:64px;font:inherit;color:var(--fg);background:var(--pane
 
   <section class="card" aria-labelledby="h-music">
     <h2 id="h-music">Music</h2>
-    <p class="muted note" style="margin-bottom:10px">Each mood is generated: its motifs are fixed, every phrase is new. Changing mood crossfades (1.8 s). The stingers play once.</p>
+    <p class="muted note" style="margin-bottom:10px">Choose a theme, then try effects over it. Music fades between scenes over 1.8 seconds. Victory and defeat play once.</p>
     <div class="row" id="moods"></div>
     <p class="stats muted" id="now" style="margin-top:8px">No music.</p>
   </section>
@@ -71,10 +71,12 @@ input[type=number]{width:64px;font:inherit;color:var(--fg);background:var(--pane
 
   <section class="card" aria-labelledby="h-ui"><h2 id="h-ui">Interface</h2><div class="grid" data-group="ui"></div></section>
   <section class="card" aria-labelledby="h-world"><h2 id="h-world">World</h2><div class="grid" data-group="world"></div></section>
+  <section class="card" aria-labelledby="h-unit"><h2 id="h-unit">Units</h2><div class="grid" data-group="unit"></div></section>
   <section class="card" aria-labelledby="h-battle"><h2 id="h-battle">Battle</h2><p class="muted note" style="margin-bottom:10px">◀ and ▶ play it at the left or right edge of the view (as <code>sfxAt</code> will in battle).</p><div class="grid" data-group="battle"></div></section>
 </main>
-<script src="js/core/audio.js?v=29a65180"></script>
-<script src="js/core/music.js?v=ecf11de3"></script>
+<script src="js/core/audio.js?v=33e1b7e9"></script>
+<script src="js/core/music.js?v=09082747"></script>
+<script src="js/core/soundscape.js?v=47292c4a"></script>
 <script>
 (()=>{
 'use strict';
@@ -88,8 +90,9 @@ addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&!/INPUT/.test(e.ta
 $('cap').addEventListener('change',e=>{AUDIO.voices=Math.max(1,Math.min(64,+e.target.value||24))});
 // the cues, by group
 for(const [name,S] of Object.entries(SFX)){const g=document.querySelector('[data-group="'+S.g+'"]');if(!g)continue;const d=document.createElement('div');d.className='cue';
-  d.innerHTML='<span class="nm"><b>'+S.n+'</b><code>'+name+'</code></span>'+(S.g==='battle'?'<button type="button" class="sm" data-at="-1" aria-label="'+S.n+' at the left">◀</button>':'')+
-    '<button type="button" class="sm primary" data-play>Play</button>'+(S.g==='battle'?'<button type="button" class="sm" data-at="1" aria-label="'+S.n+' at the right">▶</button>':'');
+  const spatial=S.g==='battle'||S.g==='unit';
+  d.innerHTML='<span class="nm"><b>'+S.n+'</b><code>'+name+'</code></span>'+(spatial?'<button type="button" class="sm" data-at="-1" aria-label="'+S.n+' at the left">◀</button>':'')+
+    '<button type="button" class="sm primary" data-play>Play</button>'+(spatial?'<button type="button" class="sm" data-at="1" aria-label="'+S.n+' at the right">▶</button>':'');
   d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ready();
     if(b.dataset.at){AUDIO.ear=()=>({x:400,y:300,w:800});sfxAt(name,400+400*b.dataset.at,300);AUDIO.ear=null}else sfx(name)});g.appendChild(d)}
 // the moods: press to play (the playing one is lit), again to stop

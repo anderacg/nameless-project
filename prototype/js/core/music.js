@@ -15,6 +15,10 @@ const MOODS={
   world:{n:'Travelling',mode:'dorian',root:50,step:.34,bar:8,seed:19,lead:'recorder',acc:'lute',drone:[[38,45],.055],drums:'soft',drumAmp:.3,leadP:.55,rest:.25},
   town:{n:'Town',mode:'mixolydian',root:55,step:.2,bar:6,seed:31,lead:'recorder',acc:'jig',drone:[[43,50],.03],drums:'jig',drumAmp:.45,leadP:.85,rest:.1},
   battle:{n:'Battle',mode:'aeolian',root:45,step:.235,bar:8,seed:43,lead:'fiddle',acc:'ostinato',drone:[[33,45],.06],drums:'war',drumAmp:.7,leadP:.65,rest:.15},
+  night:{n:'Night · Lantern Road',mode:'aeolian',root:52,step:.48,bar:6,seed:71,lead:'flute',acc:'harp',drone:[[40,47],.032],leadP:.45,rest:.35},
+  muster:{n:'Muster · Before the Line',mode:'aeolian',root:45,step:.36,bar:8,seed:53,lead:'fiddle',acc:'lute',drone:[[33,40],.045],drums:'march',drumAmp:.42,leadP:.55,rest:.27},
+  hunt:{n:'Hunt · The Thicket',mode:'dorian',root:50,step:.265,bar:6,seed:89,lead:'flute',acc:'harp',drone:[[38,45],.031],drums:'trail',drumAmp:.31,leadP:.45,rest:.35},
+  siege:{n:'Siege · Iron Rain',mode:'aeolian',root:43,step:.27,bar:8,seed:67,lead:'fiddle',acc:'ostinato',drone:[[31,38],.06],drums:'siege',drumAmp:.69,leadP:.7,rest:.18},
   victory:{n:'Victory',stinger:'victory'},
   defeat:{n:'Defeat',stinger:'defeat'}};
 // rhythms of one bar (in steps), by bar length
@@ -24,7 +28,29 @@ const PHRASE_FORMS=[['A','A+','B','C'],['A','B','A','C'],['A','A-','B','C'],['B'
 // the chord under each bar (a degree of the mode), by mode
 const PROG={dorian:[[0,6,3,0],[0,3,0,4],[0,0,6,0],[0,6,0,4],[0,3,6,0]],aeolian:[[0,5,6,0],[0,0,5,4],[0,3,6,0],[0,6,5,4],[0,5,3,4]],mixolydian:[[0,6,3,0],[0,3,6,0],[0,0,6,0],[0,4,6,0]]};
 // the drums of a bar (D: the frame drum's thump, t: the tabor's rim, -: nothing); warFill ends a battle phrase
-const DRUM_PATS={soft:['D-------','D---t---','D-------'],jig:['D-tD-t','D-tt-t','D--D-t'],war:['D-tDD-t-','D-t-D-tt','DtD-D-tt'],warFill:['D-D-DDDD','DtDtDDtD','D-DtDDDD']};
+const DRUM_PATS={march:['D---t---','D-----tt'],trail:['D--t--','D----t'],siege:['D--D--Dt','DD--t-D-','D-t--DD-'],soft:['D-------','D---t---','D-------'],jig:['D-tD-t','D-tt-t','D--D-t'],war:['D-tDD-t-','D-t-D-tt','DtD-D-tt'],warFill:['D-D-DDDD','DtDtDDtD','D-DtDDDD']};
+// Four bars of scale degrees, one character per eighth. A dash sustains, a dot rests.
+// The theme returns between improvised answers. Chord roots stay below the melody.
+const ROAD_THEMES={
+  world:['0340','0--24-32','3--54-2-','1-246-54','2--10---'],
+  night:['0560','4--.20','5--2--','3-21..','0-----'],
+  muster:['0054','0---..20','4-3-2---','5---3-2-','1---....'],
+  hunt:['0360','..024-','5-3..2','1-.63-','2-0-..'],
+  battle:['0560','04-07-64','5-325---','6-421-34','2-1-0---'],
+  siege:['0650','0--04---','6--431--','5-523-21','0-------']
+};
+function themePhrase(I){
+  const [roots,...bars]=ROAD_THEMES[I.name],M=I.M,drums=DRUM_PATS[M.drums];
+  const mel=bars.map(bar=>{
+    const notes=[];
+    for(let s=0;s<bar.length;s++)if(/\d/.test(bar[s])){
+      let l=1;while(bar[s+l]==='-')l++;
+      notes.push({s,l,d:+bar[s]})
+    }
+    return notes
+  });
+  return {mel,chords:Array.from(roots,Number),lead:true,horn:I.name==='siege',acc:0,drum:drums?.[0]}
+}
 // a degree of a mood's mode (any whole number: 7 is the octave up) as a MIDI note
 const degNote=(M,d)=>{const sc=MODES[M.mode],i=((d%7)+7)%7;return M.root+12*Math.floor(d/7)+sc[i]};
 // cur: the mood playing; fading: moods crossfading out; want: the mood asked for (kept while there is no sound yet)
@@ -81,13 +107,16 @@ function musicPhrase(I){const M=I.M,r=I.rng,pick=a=>a[Math.floor(r()*a.length)],
   return{mel,chords,lead:r()<M.leadP,horn:r()<.35,acc:Math.floor(r()*3),drum:dr?pick(dr):null,fill:M.drums==='war'?pick(DRUM_PATS.warFill):null}}
 // one step of a mood at time t: a new phrase every four bars, the drone every two, then the tune, accompaniment and drums
 function musicStep(I,t){const M=I.M,s=I.n%M.bar,V={c:AUDIO.ctx,t,out:I.gain,r:I.rng,p:1};
-  if(s===0){const b=Math.floor(I.n/M.bar)%4;if(b===0||!I.ph)I.ph=musicPhrase(I);I.bar=b;if(b%2===0)musicDrone(I,V)}
+  if(s===0){const b=Math.floor(I.n/M.bar)%4;if(b===0||!I.ph)I.ph=ROAD_THEMES[I.name]&&I.n%(8*M.bar)===0?themePhrase(I):musicPhrase(I);I.bar=b;if(b%2===0)musicDrone(I,V)}
   const ph=I.ph,ch=ph.chords[I.bar],n=d=>mtof(degNote(M,d));MUSIC.notes++;
   // the tune
   if(ph.lead){const e=ph.mel[I.bar].find(x=>x.s===s);if(e&&e.d!=null){const f=n(e.d+7),len=e.l*M.step*.92;
     if(M.lead==='fiddle'&&ph.horn)AU.horn(V,{f,a:.05,hold:Math.max(.05,len-.1),r:.15,amp:.09,scoop:.97,bright:4});
     else if(M.lead==='fiddle')AU.voice(V,{f,type:'sawtooth',len,a:.05,r:.1,amp:.06,lp:2200,q:1.2,vib:9});
-    else AU.voice(V,{f:f*2,type:'sine',len,a:.03,r:.08,amp:.11,vib:12,chiff:.6})}}
+    else if(M.lead==='flute'){
+      AU.voice(V,{f,type:'sine',len,a:.08,r:.32,amp:.092,vib:7,chiff:.35});
+      AU.voice(V,{f:f*2,type:'sine',len:len*.8,a:.11,r:.23,amp:.018})
+    }else AU.voice(V,{f,type:'triangle',len,a:.045,r:.15,amp:.1,lp:1900,vib:8,chiff:.36})}}
   // the accompaniment
   if(M.acc==='lute'){if(s%2===0){const k=s/2,d=ch+[[0,2,4,7],[0,4,2,4],[0,4,7,4]][ph.acc][k%4];AU.pluck(V,{f:n(d),d:1.2,amp:k?.13:.18,bright:5})}}
   else if(M.acc==='harp'){if(s<4)AU.pluck(V,{f:n(ch+[0,2,4,7][s]),type:'triangle',d:2,amp:.14,bright:8})}
@@ -114,9 +143,14 @@ function musicStinger(I,t){const V={c:AUDIO.ctx,t,out:I.gain,r:I.rng,p:1};
 // the mood for what is on the screen: the title, a battle (its stinger once it is over), a town (its window or its streets), the road
 function sceneMood(){if(typeof G==='undefined')return null;const m=G.mode==='esc'&&G.esc?G.esc.mode:G.mode,b=typeof B!=='undefined'?B:null;
   if(m==='title')return 'menu';
-  if(m==='battle'&&b)return b.over?(b.win?'victory':'defeat'):'battle';
+  if(m==='battle'&&b){
+    if(b.over)return b.win?'victory':'defeat';
+    if(b.hunt)return 'hunt';
+    if(b.muster?.active||b.deploy||b.ready)return 'muster';
+    return b.works?'siege':'battle'
+  }
   if(G.town||m==='town')return 'town';
-  return 'world'}
+  return typeof Clock!=='undefined'&&Clock.isNight?'night':'world'}
 // what the last frame saw (to hear what changed)
 const AW={mode:null,enc:null,town:false,day:null,lv:null,fight:null};
 function audioWatch(){if(typeof G==='undefined')return;const mood=sceneMood();if(mood!==MUSIC.want)music(mood);
@@ -126,5 +160,9 @@ function audioWatch(){if(typeof G==='undefined')return;const mood=sceneMood();if
   if(town&&!AW.town&&calm)sfx('town');AW.town=town;// into a town: the gate, the bells
   if(G.day===AW.day+1&&calm)sfx('day');AW.day=G.day;// a new day
   if(lv!=null&&AW.lv!=null&&lv>AW.lv&&calm)sfx('levelup');AW.lv=lv;
-  if(!b)AW.fight=null;else if(m==='battle'&&!b.deploy&&!b.over&&AW.fight!==b){AW.fight=b;sfx('horn')}// the fight begins (deployment over)
+  if(!b)AW.fight=null;
+  else if(m==='battle'&&AW.fight!==b&&(mood==='battle'||mood==='siege'||mood==='hunt')){
+    AW.fight=b;sfx(mood==='hunt'?'rustle':'horn')
+  }
+  Soundscape.travel(m==='world'&&!town&&!G.modal&&!G.paused&&!G.dead,mood==='night');
   AW.mode=m}

@@ -220,7 +220,7 @@ These are in the [Game Feature Plan](Game%20Feature%20Plan%202D%20Pixel-Art%20Sa
 | Economy | Production chains (grain → flour, ore → weapons); gear crafting and smithing |
 | Politics | Lord traits and grudges ("enemies who remember you" is §10.5); **founding your own kingdom** (laws, vassals, diplomacy; your first holding and realm: world Phase 4b) |
 | Quests | Rescue and defend contracts (escort: §10.7; defend a caravan battle: §4.5); faction story chains (chain quests: §10.8); a late-game threat (invasion or civil war). ~~Ambush road events~~ built (e527d86; the map encounters' ambush, 17224a0) |
-| Presentation | ~~Music in the game~~ built (4796112: generative music, `core/music.js`, and synthesised effects, `core/audio.js`); more walkable interiors (see section 7) |
+| Presentation | ~~Music in the game~~ built (4796112: generative music, `core/music.js`, and synthesised effects, `core/audio.js`). Travel, preparation, hunts and sieges now have distinct themes. `core/soundscape.js` adds terrain, unit and siege effects. More walkable interiors (see section 7) |
 
 ---
 

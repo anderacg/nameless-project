@@ -74,7 +74,7 @@ class WallRules{
   // (the ram at work: each second, the stormers' foot before a shut gate (within SIEGE_WALL.ramR of its face; not shooters, not routing) take SIEGE_WALL.ram from it; broken, open)
   ramStep(dt){if(!this.ram)return;const S=SIEGE_WALL,k=this.k,A=this.atk;
     for(const g of this.gates){if(g.open)continue;const n=B.units.filter(u=>u.team===A&&u.hp>0&&!u.rout&&!u.left&&!u.s.range&&!u.hero&&WallRules.before(g,u,S.ramR*k,4*k,g.half+6*k)).length;
-      if(!n)continue;g.ramT=B.t;g.hp-=this.ramMen(n)*S.ram*dt*this.ramMul(g);g.hit=(g.hit||0)+dt;if(g.hit>.5){g.hit=0;sfxAt&&sfxAt('hit',g.x,g.y,{vol:.6});B.floats.push({x:g.x+g.nx*6*k,y:g.y+g.ny*6*k-Math.abs(g.nx)*g.half-8*k,t:'Ram!',life:.8,c:'#ffd08a'})}
+      if(!n)continue;g.ramT=B.t;g.hp-=this.ramMen(n)*S.ram*dt*this.ramMul(g);g.hit=(g.hit||0)+dt;if(g.hit>.5){g.hit=0;sfxAt('ram',g.x,g.y);B.floats.push({x:g.x+g.nx*6*k,y:g.y+g.ny*6*k-Math.abs(g.nx)*g.half-8*k,t:'Ram!',life:.8,c:'#ffd08a'})}
       if(g.hp<=0)this.breach(g)}}
   /* ---- the ladders (SIEGE_FIGHT.ladder): each up, looked at every look s for defenders at its top to throw it down, or down till
      the stormers at its foot raise it */
@@ -112,7 +112,7 @@ class WallRules{
     this.shots.push({fx:e.x+10,fy:e.y-34,tx:p.x+p.nx*m-p.ny*j,ty:p.y+p.ny*m-p.nx*j,t:0,T:E.flight,sec:hit?s:null})}
   // (a stone down: its dust, the men by it hurt; a section's or an engine's strength taken)
   land(q){const E=SIEGE_ENGINE;if(typeof vfx==='function')for(let k=0;k<6;k++)vfx({k:'dust',x:q.tx+(Math.random()-.5)*10,y:q.ty+(Math.random()-.5)*6,vx:(Math.random()-.5)*40,vy:-10-Math.random()*20,r:2,grow:8,life:.9,col:'184,171,152'});
-    B.rings.push({x:q.tx,y:q.ty,r:E.splash*this.k,life:.3,max:.3,col:'200,180,150'});if(typeof sfxAt==='function')sfxAt('hit',q.tx,q.ty,{vol:.9});
+    B.rings.push({x:q.tx,y:q.ty,r:E.splash*this.k,life:.3,max:.3,col:'200,180,150'});sfxAt('rubble',q.tx,q.ty);
     for(const u of B.units)if(u.hp>0&&!u.left&&Math.hypot(u.x-q.tx,u.y-q.ty)<E.splash*this.k)this.hurt(u,sRand(E.hurt));
     if(q.def){const e=q.at;if(e&&e.hp>0&&(e.hp-=sRand(E.def.dmg))<=0){e.hp=0;const M=this.mine;toast('A trebuchet is smashed!',M?'bad':'good');log(M?'The defenders\' mangonel smashes one of your trebuchets.':'The mangonel of '+this.t.name+' smashes one of their trebuchets.',M?'bad':'good','war')}return}
     const s=q.sec;if(!s||s.down)return;s.hp-=sRand(E.dmg);if(s.hp<=0)this.collapse(s);else this.dent(s)}
@@ -145,12 +145,12 @@ class WallRules{
   /* (a section's fall: its cells down (fall), its men falling; the ways and sight made again; every defender roused) */
   collapse(s){if(s.down)return;s.down=true;s.hp=0;const p=this.fall(s);if(this.aim===s)this.aim=null;
     this.reroute();if(B.sight&&B.sight.fogCast)B.sight.fogCast.clear();
-    this.holdGap(p);
+    this.holdGap(p);sfxAt('breach',s.x,s.y);
     const what=s.tower?'A tower':'The wall',M=this.mine,c=M?'good':'bad';toast(what+' comes down!',c);log(what+' of '+this.t.name+' comes down under '+(M?'your':'their')+' engines.',c,'war');battleEvent('breach',{text:what+' is down',team:this.atk})}
   // a gate gives way (an open way's barricade): its cells open ground (unbar), the ways and sight made again; every defender roused
   breach(g=this.gates[0]){if(g.open)return;g.open=true;g.hp=0;const p=this.unbar(g),what=g.bar?'barricade':'gate';
     this.reroute();if(B.sight&&B.sight.fogCast)B.sight.fogCast.clear();
-    this.holdGap(p);
+    this.holdGap(p);sfxAt('breach',g.x,g.y);
     const c=this.mine?'good':'bad';toast('The '+what+' gives way!',c);log('The '+what+' of '+this.t.name+' gives way under the ram.',c,'war');battleEvent('breach',{text:'The '+what+' is down',team:this.atk})}
 }
 WallRules.prototype.atk=0;

@@ -16,9 +16,10 @@ const clock=(sec=4)=>{const real=new OfflineAudioContext(2,Math.ceil(SR*sec),SR)
   t.audioStop();A.on=true;MU.want=null;t.audioStart(ctx);return{ctx,k,real}};// (no mood left wanted: it would start with it)
 const level=buf=>{let pk=0,ss=0,n=0;for(let ch=0;ch<buf.numberOfChannels;ch++){const d=buf.getChannelData(ch);for(let i=0;i<d.length;i++){const v=d[i];if(Math.abs(v)>pk)pk=Math.abs(v);ss+=v*v;n++}}return{pk,rms:Math.sqrt(ss/n)}};
 const dB=v=>(20*Math.log10(Math.max(1e-9,v))).toFixed(1);
-const CUES=['click','confirm','back','refused','coin','levelup','notify','distantbattle','encounter','town','day','horn','charge','clash','hit','block','loose','arrowhit','brace','gallop','rout','rally','victory','defeat'];
+const CUES=['click','confirm','back','refused','coin','levelup','notify','distantbattle','encounter','town','day','horn','charge','clash','hit','block','loose','arrowhit','brace','gallop','rout','rally','victory','defeat','cheer','roar',
+  'boots','trot','wade','lark','crickets','shower','rustle','march','gear','growl','swipe','bolt','cast','arcane','slam','ram','rubble','breach'];
 const BATTLE=['clash','hit','block','loose','arrowhit','brace','gallop','clash','hit','clash','block','loose'];
-const MOODS=['menu','world','town','battle','victory','defeat'];
+const MOODS=['menu','world','night','town','muster','battle','siege','hunt','victory','defeat'];
 const steps=[];// (the rendering checks, run one after another)
 try{
  // ---- off: nothing made, nothing thrown
@@ -27,7 +28,7 @@ try{
   ok(!threw&&r.every(x=>x===false||x===null)&&!A.ctx&&!MU.cur&&!MU.timer,'sound off (AUDIO.on false): sfx, sfxAt, music, a key or a click make nothing and throw nothing'+(threw?': '+threw.message:''))}
  A.on=true;{let threw=null,r=[];try{r=[t.sfx('clash'),t.sfxAt('hit',1,1),t.music('world')]}catch(e){threw=e}ok(!threw&&r.every(x=>x===false)&&!A.ctx,'on but no context yet (before the first gesture): still no-ops')}
  // ---- the cue table and the moods
- {const miss=CUES.filter(n=>!t.SFX[n]||typeof t.SFX[n].play!=='function'||!t.SFX[n].n||!['ui','world','battle'].includes(t.SFX[n].g));ok(!miss.length,CUES.length+' cues, each with a recipe, a name and a group'+(miss.length?': missing '+miss.join(', '):''))}
+ {const miss=CUES.filter(n=>!t.SFX[n]||typeof t.SFX[n].play!=='function'||!t.SFX[n].n||!['ui','world','battle','unit'].includes(t.SFX[n].g));ok(!miss.length,CUES.length+' cues, each with a recipe, a name and a group'+(miss.length?': missing '+miss.join(', '):''))}
  ok(MOODS.every(n=>t.MOODS[n]),'moods: '+MOODS.join(', '));
  {const bad=[];for(const n of Object.keys(t.SFX)){clock(4);const e0=A.stats.errors;if(!t.sfx(n)||A.stats.errors!==e0)bad.push(n+(A.stats.err?' ('+A.stats.err+')':''))}
   ok(!bad.length,'every cue builds without an error ('+Object.keys(t.SFX).length+')'+(bad.length?': '+bad.join(', '):''))}
@@ -35,6 +36,7 @@ try{
    const osc=(k.made.createOscillator||0)+(k.made.createBufferSource||0);rate.push(n+' '+(osc/8).toFixed(1)+'/s');
    if(A.stats.errors!==e0||!MU.cur||MU.cur.name!==n||(!t.MOODS[n].stinger&&MU.notes===n0))bad.push(n+(A.stats.err?' ('+A.stats.err+')':''));if(osc/8>45)bad.push(n+' makes '+(osc/8).toFixed(1)+' sources a second')}
   ok(!bad.length,'every mood composes 8 s without an error, few voices (sources a second: '+rate.join(', ')+')'+(bad.length?': '+bad.join(', '):''))}
+ ok(Object.entries(t.ROAD_THEMES).every(([name,[roots,...bars]])=>roots.length===4&&bars.length===4&&bars.every(b=>b.length===t.MOODS[name].bar&&/^[.0-7-]+$/.test(b))),'the written themes fit their bars');
  // ---- the per-cue limit
  {const {k}=clock(4),S=t.SFX.clash;k.t=1;const a=t.sfx('clash'),l0=A.stats.limited,b=t.sfx('clash');k.t+=S.gap+.001;const c=t.sfx('clash');
   ok(a&&!b&&c&&A.stats.limited===l0+1,'a cue again within its gap ('+S.gap+' s) is held back; after it, it plays');
@@ -51,6 +53,9 @@ try{
  // ---- sfxAt: panned and quieter off the middle of the view, unheard far off
  {clock(4);A.ear=()=>({x:400,y:300,w:800});const L=A.live;t.sfxAt('clash',400,300);const mid=L[L.length-1];A.last={};t.sfxAt('clash',800,300);const edge=L[L.length-1];A.last={};
   const far=t.sfxAt('clash',400+1400,300);ok(mid&&edge&&mid!==edge&&edge.out.gain.value<mid.out.gain.value*.8&&!far,'sfxAt: quieter at the edge of the view (gain '+(edge&&edge.out.gain.value.toFixed(2))+' vs '+(mid&&mid.out.gain.value.toFixed(2))+'), unheard three half-views off');A.ear=null}
+ {clock();A.ear=()=>({x:0,y:0,w:800,yaw:Math.PI/2});t.sfxAt('clash',0,300);
+   const pan=A.live.at(-1).out.gain.value;A.last={};t.sfxAt('clash',300,0);
+   ok(pan>A.live.at(-1).out.gain.value,'rotating the listener rotates the width and depth of the sound field');A.ear=null}
  // ---- the settings: stored, read back, applied; mute
  {const key=k=>localStorage.getItem('ashmark.'+k);try{localStorage.clear()}catch(e){}
   ok(['mute','volmaster','volmusic','volsfx'].every(k=>Object.keys(t.PREFS).includes(k)),'four sound settings in PREFS, like the rest');
@@ -62,11 +67,18 @@ try{
   t.prefSet('mute',false);ok(key('mute')==='0'&&!A.muted&&t.sfx('click'),'sound back on: cues play');
   const press=()=>window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyM',key:'M',shiftKey:true}));G.mode='world';G.modal=false;press();const on1=t.prefGet('mute')&&key('mute')==='1'&&A.muted;press();
   ok(on1&&!t.prefGet('mute')&&key('mute')==='0'&&/Sound on/.test((document.querySelector('#log')?.lastElementChild||{}).textContent),'Shift+M mutes, and Shift+M again brings the sound back ("Sound on.", on the screen: no journal line)');
-  t.showTitle('settings');const pn=()=>document.getElementById('panel');
+  t.showTitle('settings');t.settingAct('settings-tab','audio');const pn=()=>document.getElementById('panel');
   ok(pn().querySelectorAll('[data-act="sound"]').length===2&&['volmaster','volmusic','volsfx'].every(k=>!!pn().querySelector('input[type="range"][data-setting-volume="'+k+'"]'))&&/data-nav="back"/.test(pn().innerHTML),'Settings: Sound off/on and three volume sliders (0–100%), the bottom bar\'s Back still there');
   t.act('sound','off');const off=A.muted&&pn().querySelector('[data-act="sound"][data-arg="off"]').classList.contains('on');t.act('volsfx','0.25');
   ok(off&&t.prefGet('volsfx')===.25&&key('volsfx')==='0.25'&&pn().querySelector('[data-setting-volume="volsfx"]').value==='25'&&G.menu==='settings','audio actions set, store and show the slider value');
   t.act('sound','on');t.prefSet('volmusic',.5);t.prefSet('volsfx',.8);ok(!A.muted,'and Sound on')}
+ {const {k}=clock(),u={x:0,y:0,hp:10,s:{armor:'plate'},hero:true};
+  A.ear=()=>({x:0,y:0,w:400});k.t=1;
+  t.Soundscape.shot(u,{flat:true});t.Soundscape.shot(u,{magic:true});t.Soundscape.shot(u,{});
+  t.Soundscape.move({units:[u]});t.Soundscape.event('down',{u});t.Soundscape.event('swing',{u,c:{shape:'arc'}});
+  t.blowSound(u,u,true,true);
+  ok(['cast','bolt','loose','march','gear','swipe','arcane'].every(n=>A.last[n]===1),'weapons, armour and orders use their own effects');
+  A.ear=null;t.prefSet('volsfx',0);ok(!t.sfx('boots')&&!t.sfxOn(),'a silent effects bus skips new voices');t.prefSet('volsfx',.8)}
  // ---- the music follows the scene
  {const {k}=clock(4),cur=()=>MU.cur&&MU.cur.name;let threw=null;
   try{
@@ -75,12 +87,23 @@ try{
    ok(cur()==='world'&&MU.fading.some(I=>I.name==='menu'),'a game begun: the road\'s music, crossfading from the title\'s');
    k.t=3;t.musicSchedule();ok(!MU.fading.length,'the old mood let go once the crossfade ('+MU.xf+' s) is over');
    {const d0=A.last.day;G.day++;k.t=4;t.audioWatch();ok(A.last.day===4&&d0!==4,'a new day: the soft chime')}
+   {const was=G.clock;G.clock=.8*t.DAY;ok(t.sceneMood()==='night','night travel has a separate score');G.clock=was}
+   {const d=t.WALKED.get(P)||0,m=P.gear.mount;P.gear.mount=null;
+    t.Soundscape.travel(false,false);t.Soundscape.travel(true,false);
+    t.WALKED.set(P,d+6);t.Soundscape.travel(true,false);const step=A.last.boots;
+    k.t+=.42;t.Soundscape.travel(true,false);
+    ok(step===4&&A.last.boots===step,'a travel step sounds only with distance covered');
+    P.gear.mount='m_horse';t.WALKED.set(P,d+12);t.Soundscape.travel(true,false);
+    ok(A.last.trot===k.t,'mounted travel uses hooves');P.gear.mount=m;t.WALKED.set(P,d)}
    G.lastTown=null;t.enterTown(t.townBy('Ashford'));k.t=5;t.audioWatch();ok(cur()==='town'&&A.last.town===5,'into a town: the town\'s music, the gate and its bells');
    G.mode='esc';G.esc={mode:'town'};ok(t.sceneMood()==='town','the pause menu keeps the music of what is under it');G.mode='town';G.esc=null;
    t.act('leave');while(G.mode==='perk')t.act('perk',G.perkOffer[0]);k.t=6;t.audioWatch();ok(cur()==='world','out of the town: the road again');
    t.startEncounter({kind:'party',ref:t.asParty({x:P.x,y:P.y,cool:0,troops:['militia','militia','militia']}),n:3,list:['militia','militia','militia']});k.t=7;t.audioWatch();ok(A.last.encounter===7&&cur()==='world','met on the road: the alert');
-   t.act('fight');k.t=8;t.audioWatch();ok(G.mode==='battle'&&cur()==='battle'&&A.last.horn===8,'a battle: the battle music, the horn as it begins');
-   t.beginFight();// (a battle opens ready, paused for Start Battle: f8cfe32)
+   t.act('fight');k.t=8;t.audioWatch();ok(G.mode==='battle'&&cur()==='muster'&&A.last.horn==null,'preparation has music but no opening horn');
+   t.beginFight();k.t=8.1;t.audioWatch();k.t=8.3;t.audioWatch();
+   ok(cur()==='battle'&&A.last.horn===8.1,'the opening horn sounds once on Start Battle');
+   {const b=t.B,works=b.works,hunt=b.hunt;b.works={};const siege=t.sceneMood();b.works=works;b.hunt={};const huntMood=t.sceneMood();b.hunt=hunt;
+    ok(siege==='siege'&&huntMood==='hunt','sieges and hunts have distinct scores')}
    const B=t.B;B.over=true;B.win=true;k.t=9;t.audioWatch();ok(cur()==='victory'&&MU.cur.M.stinger,'won: the victory stinger');
    B.win=false;ok(t.sceneMood()==='defeat','lost (or withdrawn): the defeat stinger');B.win=true;
    B.endT=0;t.updateBattle(.01);t.act('cont');while(G.mode==='perk')t.act('perk',G.perkOffer[0]);k.t=9.5;t.audioWatch();
@@ -101,7 +124,12 @@ try{
     t.updateBattle(1/30);if(k){k.t=b.t;most=Math.max(most,A.live.length);loud=Math.max(loud,A.live.filter(v=>v.end>k.t).length)}}
    let h=2166136261;const mix=v=>{h=Math.imul(h^(v|0),16777619)>>>0};for(const u of b.units){mix(u.x*1e6);mix(u.y*1e6);mix(u.hp*1e3);mix(u.rout?1:0)}mix(Math.random()*1e9);
    const r={fp:h.toString(16)+' @'+b.t.toFixed(1)+'s',most,loud,routs:Object.values(b.groups).filter(g=>g.resolve&&g.resolve.routed).length};A.ear=null;L.exit();t.audioStop();A.on=false;return r};
-  let off,on,threw=null;try{off=fight(false);on=fight(true)}catch(e){threw=e}for(const n of BC)t.SFX[n].play=keep[n];
+  // A previous fight's order bar can change the measured field and the starting ranks.
+  const measure=window.measureField;
+  let off,on,threw=null;
+  try{window.measureField=()=>({top:40,bot:560});off=fight(false);on=fight(true)}
+  catch(e){threw=e}
+  finally{window.measureField=measure;for(const n of BC)t.SFX[n].play=keep[n]}
   if(threw)o.push('EXC '+threw.message+' '+threw.stack);else{
    const need=[['clash or hit',heard.clash||heard.hit],['loose',heard.loose],['arrowhit',heard.arrowhit],['rout',heard.rout],['charge or gallop',heard.charge||heard.gallop]],miss=need.filter(x=>!x[1]).map(x=>x[0]);
    ok(!miss.length,'a lab battle with sound on is heard: '+BC.filter(n=>heard[n]).map(n=>n+' '+heard[n]).join(', ')+(miss.length?'; never: '+miss.join(', '):''));

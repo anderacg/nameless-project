@@ -64,7 +64,7 @@ const AU={
   tone(V,{type='sine',f,f1,at=0,a=.004,d=.2,amp=.3,lp,dest}){const c=V.c,s=V.t+at,o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f*V.p,s);if(f1)o.frequency.exponentialRampToValueAtTime(f1*V.p,s+a+d);
     const g=AU.env(V,s,a,d,amp,dest);if(lp){const fl=c.createBiquadFilter();fl.type='lowpass';fl.frequency.value=lp;o.connect(fl);fl.connect(g)}else o.connect(g);o.start(s);o.stop(s+a+d+.03);return a+d+at},
   // noise through a filter (bandpass, lowpass, highpass) whose frequency may sweep from f to f1
-  noise(V,{ft='bandpass',f=1000,f1,q=1,at=0,a=.002,d=.15,amp=.3,dest}){const c=V.c,s=V.t+at,n=c.createBufferSource(),fl=c.createBiquadFilter();n.buffer=AUDIO.noise;
+  noise(V,{ft='bandpass',f=1000,f1,q=1,at=0,a=.002,d=.15,amp=.3,dest}){const c=V.c,s=V.t+at,n=c.createBufferSource(),fl=c.createBiquadFilter();n.buffer=AUDIO.noise;n.loop=true;
     fl.type=ft;fl.frequency.setValueAtTime(f,s);if(f1)fl.frequency.exponentialRampToValueAtTime(f1,s+a+d);fl.Q.value=q;const g=AU.env(V,s,a,d,amp,dest);n.connect(fl);fl.connect(g);
     n.start(s,V.r()*1.6);n.stop(s+a+d+.03);return a+d+at},
   // a plucked string (lute: sawtooth; harp: triangle): bright as it is struck, its low-pass closing as it dies
@@ -150,10 +150,10 @@ const SFX={
 
 /* ---------- playing them ---------- */
 // is anything heard (the battle's hooks ask first, so a cue that needs reckoning costs nothing with sound off)
-const sfxOn=()=>AUDIO.on&&!!AUDIO.ctx&&!AUDIO.muted;
+const sfxOn=()=>AUDIO.on&&!!AUDIO.ctx&&!AUDIO.muted&&AUDIO.vol.master>0&&AUDIO.vol.sfx>0;
 // a cue, now (opts: vol, pan -1..1, pitch, delay s); false when it does not play (off, muted, unknown, held by its limit)
 function sfx(name,o){
-  if(!AUDIO.on||!AUDIO.ctx||AUDIO.muted)return false;const S=SFX[name];if(!S)return false;
+  if(!sfxOn())return false;const S=SFX[name];if(!S)return false;
   try{const c=AUDIO.ctx,now=c.currentTime,L=AUDIO.live;o=o||{};
     if(S.gap&&AUDIO.last[name]!=null&&now-AUDIO.last[name]<S.gap){AUDIO.stats.limited++;return false}
     for(let i=L.length-1;i>=0;i--)if(L[i].end<=now){voiceEnd(L[i]);L.splice(i,1)}
@@ -171,9 +171,10 @@ function sfx(name,o){
 function voiceEnd(v,now){try{if(now!=null){v.out.gain.cancelScheduledValues(now);v.out.gain.setTargetAtTime(0,now,.012)}else v.out.disconnect()}catch(e){}}
 // where sfxAt listens from: AUDIO.ear, else the middle of the battle camera (camera.js), else nowhere (sfxAt plays it as sfx)
 function audioEar(){if(AUDIO.ear)return AUDIO.ear();
-  if(typeof B!=='undefined'&&B&&B.cam&&typeof BVW!=='undefined'){const c=B.cam,w=BVW/c.z;return{x:c.x+w/2,y:c.y+BVH/c.z/2,w}}return null}
+  if(typeof B!=='undefined'&&B&&B.cam&&typeof BVW!=='undefined'){const c=B.cam,w=BVW/c.z;return{x:c.x+w/2,y:c.y+BVH/c.z/2,w,yaw:typeof World3D!=='undefined'&&World3D.turns()?World3D.V.yaw:0}}return null}
 // a cue from a point of the field: panned toward its side of the view, quieter the farther it is from the middle (at the
 // view's edge about three quarters as loud), and not played at all three half-views away
-function sfxAt(name,x,y,o){if(!AUDIO.on||!AUDIO.ctx||AUDIO.muted||!SFX[name])return false;
-  try{const e=audioEar();if(!e)return sfx(name,o);const half=Math.max(1,e.w/2),dx=x-e.x,d=Math.hypot(dx,(y-e.y)*1.2)/half;if(!(d<=3))return false;
-    return sfx(name,Object.assign({},o,{pan:Math.max(-1,Math.min(1,dx/half))*.75,vol:(o&&o.vol!=null?o.vol:1)/(1+d*d*.35)}))}catch(e){AUDIO.stats.errors++;AUDIO.stats.err=name+' at: '+e.message;return false}}
+function sfxAt(name,x,y,o){if(!sfxOn()||!SFX[name])return false;
+  try{const e=audioEar();if(!e)return sfx(name,o);const half=Math.max(1,e.w/2),dx=x-e.x,dy=y-e.y,
+      a=e.yaw||0,side=dx*Math.cos(a)-dy*Math.sin(a),depth=dx*Math.sin(a)+dy*Math.cos(a),d=Math.hypot(side,depth*1.2)/half;if(!(d<=3))return false;
+    return sfx(name,Object.assign({},o,{pan:Math.max(-1,Math.min(1,side/half))*.75,vol:(o&&o.vol!=null?o.vol:1)/(1+d*d*.35)}))}catch(e){AUDIO.stats.errors++;AUDIO.stats.err=name+' at: '+e.message;return false}}
