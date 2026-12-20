@@ -22,14 +22,15 @@ try{
  // the camp
  t.act('sg-camp');ok(P.siege&&P.siege.town===town.name&&t.besieged(town),'you make a siege camp');
  ok(document.querySelector('[data-act="sg-assault"]').disabled,'no assault before the ladders are built');
- const lvA=t.siegeLv(town);t.act('sg-wait');days(2);at(town);G.lastTown=town;t.clickAt(town.x,town.y-4);
+ // (back at it: approach, what a tap on its castle badge does; its buildings answer no tap: HOLD_SPOTS.taps, the owner 2026-12-21)
+ const lvA=t.siegeLv(town);t.act('sg-wait');days(2);at(town);G.lastTown=town;t.approach(town);
  ok(G.mode==='besiege'&&!document.querySelector('[data-act="sg-assault"]').disabled,'after 2 days the ladders are ready');
  t.act('sg-wait');days(2);ok(t.siegeLv(town)===lvA-1,'a ram after 4 days weakens the walls (level '+lvA+' → '+t.siegeLv(town)+')');
  const g0=town.gar;ok(town.stock&&t.foodDays(town)>0,'the besieged town lives on its stores ('+t.foodDays(town)+' days of food)');t.FOODS.forEach(g=>town.stock[g]=0);['farm','pasture','port'].forEach(k=>town.bld[k]=0);days(2);ok(town.gar<g0,'when the stores run out the garrison starves ('+g0+' → '+town.gar+')');
  // (away: past the leash, measured from where your army's ring reaches the holding: march.js ringReach)
  {const st=t.townBy(P.siege.town);P.x=st.x+1e3;P.x=st.x+t.worldBattleReach(st)+t.WORLD_SCALE.war.siegeLeash+20}t.updateWorld(.01);ok(!P.siege,'marching away lifts the siege');
  // assault, then take it in peace (independent)
- at(town);t.updateWorld(.01);t.act('sg-camp');days(2);at(town);G.lastTown=town;t.clickAt(town.x,town.y-4);army();t.act('sg-auto');
+ at(town);t.updateWorld(.01);t.act('sg-camp');days(2);at(town);G.lastTown=town;t.approach(town);army();t.act('sg-auto');
  ok(G.capture===town&&/Decide its fate/.test(panel()),'storming the walls wins the town');t.act('cont');
  ok(G.mode==='capture'&&/Take it in peace/.test(panel())&&/Sack it/.test(panel()),'you choose its fate');
  const r0=P.renown;t.act('cap-peace');t.act('cont');done();
@@ -46,7 +47,7 @@ try{
  // sack a castle while serving a faction, and hand it over
  quiet();P.fac='vale';P.hostile={};W.rel[t.rk('vale','sylvan')]={s:'war',since:G.day};army();
  at(castle);t.updateWorld(.01);ok(G.mode==='besiege'&&t.hostileTo('sylvan'),'at war through your employer, '+castle.name+' is hostile');
- t.act('sg-camp');days(2);at(castle);G.lastTown=castle;t.clickAt(castle.x,castle.y-4);army();t.act('sg-auto');t.act('cont');
+ t.act('sg-camp');days(2);at(castle);G.lastTown=castle;t.approach(castle);army();t.act('sg-auto');t.act('cont');
  const near=t.TOWNS.find(x=>x!==castle&&Math.hypot(x.x-castle.x,x.y-castle.y)<20*t.TILE),rn=near?t.repAt(near.name):0,gs=P.gold,hv=t.honorWith('vale');
  ok(/hand it over/.test(panel())&&/Keep it for yourself/.test(panel()),'under contract you can hand it over or keep it');
  t.act('cap-sack');t.act('cont');done();
@@ -54,7 +55,7 @@ try{
  ok(!near||t.repAt(near.name)<rn,'nearby '+(near?near.name:'')+' hears of the sack');
  at(castle);t.updateWorld(.01);t.act('tab','smith');ok(/was burned/.test(panel()),'the sacked castle\'s smithy is closed');t.act('leave');done();
  // keep it: break the contract
- quiet();const c2=t.TOWNS.find(x=>x.owner==='sylvan'&&x.kind!=='village');army();at(c2);t.updateWorld(.01);t.act('sg-camp');days(2);at(c2);G.lastTown=c2;t.clickAt(c2.x,c2.y-4);army();t.act('sg-auto');t.act('cont');
+ quiet();const c2=t.TOWNS.find(x=>x.owner==='sylvan'&&x.kind!=='village');army();at(c2);t.updateWorld(.01);t.act('sg-camp');days(2);at(c2);G.lastTown=c2;t.approach(c2);army();t.act('sg-auto');t.act('cont');
  t.act('cap-keep');t.act('cont');done();ok(c2.owner==='player'&&!P.fac&&t.hostileTo('vale'),'keeping it breaks your contract and turns the Vale Crown hostile');
  // starve a garrison into surrender
  quiet();P.fac=null;P.hostile={horde:G.day+90};const t3=t.TOWNS.find(x=>x.owner==='horde'&&x.kind!=='village');army();at(t3);t.updateWorld(.01);t.act('sg-camp');t.act('sg-wait');t3.gar=2;t.FOODS.forEach(g=>t3.stock[g]=0);['farm','pasture','port'].forEach(k=>t3.bld[k]=0);days(3);
@@ -69,7 +70,7 @@ try{
  {const r0=Math.random;Math.random=t.seeded(6201);try{
  quiet();army();t.W.patrols=[];/* (no watch on the road to meet first: where it stands hangs on the world's dice before) */vil.wall=0;P.inv=P.inv.map(()=>null);t.initCritters();t.ensureEcon(vil);vil.stock.grain=Math.max(vil.stock.grain||0,60);vil.stock.meat=Math.max(vil.stock.meat||0,20);const vr=t.repAt(vil.name);at(vil);t.updateWorld(.01);ok(/Raid/.test(panel()),'a hostile village can be raided');
  t.act('sg-raid-auto');t.act('cont');done();ok(P.raid&&!vil.raided&&t.repAt(vil.name)<vr-20,'beating the militia starts the raid, and the village already hates you');
- G.lastTown=null;G.encCool=0;t.clickAt(vil.x,vil.y-4);ok(G.mode==='besiege'&&/plundered/.test(panel()),'the village is closed while you raid it');t.act('sg-wait');
+ G.lastTown=null;G.encCool=0;t.approach(vil);ok(G.mode==='besiege'&&/plundered/.test(panel()),'the village is closed while you raid it');t.act('sg-wait');
  for(let i=0;i<70&&P.raid;i++)t.updateWorld(.25);ok(vil.raided>G.day&&t.foodN()>10&&t.repAt(vil.name)<vr-20&&!t.herdOf(vil),'raiding takes food, burns the herd and earns hatred (raided '+(vil.raided>G.day)+', food '+t.foodN()+', rep '+t.repAt(vil.name)+' vs '+vr+', herd '+!!t.herdOf(vil)+', raid '+!!P.raid+')');
  }finally{Math.random=r0}}
  // AI conquest marks a town

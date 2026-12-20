@@ -43,7 +43,11 @@ try{
  else ok(false,'a second worker to press-gang');
  // ---- estates
  wt.fear=0;const ek=Object.keys(t.bldSpots(wt)).find(k=>t.bldLv(wt,k)),sp=t.bldSpots(wt)[ek];world();P.x=sp.x+20;P.y=sp.y+20;
- const pick=t.pickAt(sp.x,sp.y);ok(pick&&pick.est&&pick.k===ek,'estates on the map can be clicked');
+ // (its badge opens it, not its building: HOLD_SPOTS.taps, the owner 2026-12-21)
+ // (a market or a smithy under its shop's badge: that shop's page has the way in, town.js estateDoor)
+ const shop=Object.keys(t.HOLD_SPOTS.at).find(s=>t.HOLD_SPOTS.at[s]===ek);let pick=t.HoldSpots.list(wt).find(o=>o.k===ek)?.picks();
+ if(!pick&&shop){t.enterTown(wt,shop);const b=document.querySelector('#panel [data-act="estate"]');ok(b&&b.dataset.arg===ek,'the '+shop+' page has the way to its '+ek);t.act('estate',ek);pick=G.est;ok(G.mode==='dialog'&&pick&&pick.k===ek,'which opens the estate');t.act('dlg-close');world()}
+ ok(pick&&pick.est&&pick.k===ek,'estates on the map can be tapped (their badge, or their shop\u2019s: '+ek+')');
  P.troops={hum_knight:25};P.hostile={};world();P.x=sp.x;P.y=sp.y;t.interact(pick);t.act('es-tab','raid');ok(G.est&&/Plunder its stores/.test(panel()),'an estate offers plunder or burning');
  const own=wt.owner,lv0=t.bldLv(wt,ek),pr0=wt.pros;t.act('es-burn');
  ok(G.enc&&G.enc.kind==='estate'&&t.hostileTo(own),'attacking an estate means fighting its guards, and its realm turns hostile');

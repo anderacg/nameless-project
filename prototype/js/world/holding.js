@@ -22,8 +22,12 @@ class HoldingObject extends WorldObject{
   // its built estates, in the order of its lots (worldObjects lists them after it)
   estates(){return Object.keys(bldSpots(this)).filter(k=>bldLv(this,k)).map(k=>estatePick(this,k))}
   // (structures answer anywhere on what is drawn of them: pickAt box)
-  pick(at){if(Math.hypot(this.x-P.x,this.y-P.y)>at.V+340)return;at.box(this,this.x-8,this.y-18,this.x+8,this.y+8,4);// its gate
+  // (with the badges on, its buildings answer no tap: a badge opens each (the owner, 2026-12-21: "Remove clicking at building that popup
+  // the menu. We use icons right?"); but a house your quest leads to, which has none: HOLD_SPOTS.taps)
+  pick(at){if(Math.hypot(this.x-P.x,this.y-P.y)>at.V+340)return;if(HOLD_SPOTS.on&&!HOLD_SPOTS.taps)return this.pickQuestHouses(at);at.box(this,this.x-8,this.y-18,this.x+8,this.y+8,4);// its gate
     for(const l of this.lots||[]){if(ESTATES[l.k]&&bldLv(this,l.k))estatePick(this,l.k).pickOn(at,this,l);else if(l.k==='house')housePick(this,l).pickOn(at,this,l);else if(at.lot)at.lot(this,this,l,ESTATES[l.k]?0:4);else at.box(this,l.x*TILE,l.y*TILE,(l.x+l.n)*TILE,(l.y+l.n)*TILE,ESTATES[l.k]?0:4)}}// (a house its own: world/houses.js)
+  pickQuestHouses(at){if(!P.quests.some(q=>q.to?.k==='house'&&q.to.town===this.name))return;
+    for(const l of this.lots||[])if(l.k==='house'){const h=housePick(this,l);if(h.quests().length)h.pickOn(at,this,l)}}
   // its own building, its centre's lot (the citadel, keep or hall: lots.js Layout centre), reached from your army's outline (march.js
   // ringReach); its houses and estates apart, each reached at its own lot (houses.js, estates.js reachRadius): walking up to a house or
   // a farm meets that, not the holding (the owner, 2026-11-01: "the holding interaction should be separated from estate buildings

@@ -3,7 +3,8 @@
 // inspectable like estate buildings, instead of pointing to the holding building"): a click on a house picks the house, its tip
 // its own; its page: its kind, its households and people, its holding's homes, your quests that lead to it; Visit, Back to map.
 Kit.suite(({ok})=>{
- const t=T,P=t.P,G=t.G,ash=t.townBy('Ashford');Kit.begin('soldier',1);Kit.clear();Kit.world();
+ const t=T,P=t.P,G=t.G,ash=t.townBy('Ashford');t.HOLD_SPOTS.taps=true;// (the buildings' own taps: the badges took them over, HOLD_SPOTS.taps, the owner 2026-12-21; their way still kept)
+Kit.begin('soldier',1);Kit.clear();Kit.world();
  const l=(ash.lots||[]).find(x=>x.k==='house'&&x.st==='built'),mid=t.lotMid(l);Kit.goTo(mid.x+30,mid.y+20);
  const o=t.pickAt((l.x+l.n/2)*t.TILE,(l.y+l.n/2)*t.TILE);
  ok(o instanceof t.House&&o.holding===ash&&o.lot===l,'a click on a house of Ashford: the house, not the holding ('+(o?.mapKind||o?.name)+')');

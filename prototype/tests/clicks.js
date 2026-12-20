@@ -6,6 +6,9 @@ try{
  const t=T,G=t.G,P=t.P,W=t.W;try{localStorage.clear()}catch(e){}
  const done=()=>{while(G.mode==='perk')t.act('perk',G.perkOffer[0])};
  t.act('begin','soldier');W.critters=[];W.lords=[];
+ // (the buildings' own taps, behind HOLD_SPOTS.taps since the badges took them over (the owner, 2026-12-21): on for the checks of
+ // that way, off again for the badges' way at the end)
+ const HS=t.HOLD_SPOTS;HS.taps=true;
  // (nobody else wanders by: workers, patrols, caravans and refugees come and go at random and would take the click)
  const reset=()=>{t.hidePanel();G.mode='world';G.modal=false;G.enc=null;G.town=null;G.site=null;P.tx=null;W.folk=[];W.patrols=[];W.caravans=[];W.refugees=[]};
  // a real click on the canvas, at a world position: pressed, then let go (it acts as it is let go: ui/ring.js); on the screen where
@@ -61,6 +64,16 @@ try{
  {const c=t.camps().find(k=>!k.cleared);P.x=c.x;P.y=c.y+30;t.reveal();ok(t.pickAt(c.x,c.y-12)===c&&t.pickAt(c.x+16,c.y-12)===c&&t.pickAt(c.x+16,c.y+4)===c&&t.pickAt(c.x-14,c.y-12)!==c,'clicking anywhere on a bandit camp picks it, and not beside it')}
  {const tw=t.TOWNS.find(z=>t.bldLv(z,'farm')>=2&&t.plotsAt(z,'farm',t.bldLv(z,'farm')).length>=3);if(tw){const pl=t.plotsAt(tw,'farm',t.bldLv(tw,'farm')),q=pl[pl.length-1],sp=t.bldSpots(tw).farm;P.x=sp.x;P.y=sp.y+20;
    const o=t.pickAt(q[0]*16+8,q[1]*16+8);ok(o&&o.est&&o.k==='farm'&&o.town===tw.name,'clicking the furthest field of '+tw.name+'’s farmland picks the estate')}}
+ // with the badges (HOLD_SPOTS.taps off, the default; the owner, 2026-12-21: "Remove clicking at building that popup the menu. We
+ // use icons right?"): no building of a holding answers a tap, its gate, its centre, a house, an estate's field; a house your quest
+ // leads to still does (it has no badge)
+ HS.taps=false;reset();{const tw=t.townBy('Ashford'),c=t.lotCentre(tw),hn=tw.lots.find(l=>l.k==='house'&&l.st==='built'),mine=o=>o===tw||o instanceof t.House||o?.est;P.x=tw.x;P.y=tw.y+20;
+  const at=[[tw.x,tw.y+2,'its gate'],[(c.x+c.n/2)*16,(c.y+c.n/2)*16,'its centre'],[(hn.x+hn.n/2)*16,(hn.y+hn.n/2)*16,'a house']];
+  const ft=t.TOWNS.find(z=>t.bldLv(z,'farm')>=2&&t.plotsAt(z,'farm',t.bldLv(z,'farm')).length>=3);
+  if(ft){const pl=t.plotsAt(ft,'farm',t.bldLv(ft,'farm')),q=pl[pl.length-1],sp=t.bldSpots(ft).farm;P.x=sp.x;P.y=sp.y+20;const o=t.pickAt(q[0]*16+8,q[1]*16+8);ok(!mine(o),'with the badges, a field of '+ft.name+'’s farm is not its estate ('+(o?.name||o?.mapKind||'ground')+')');P.x=tw.x;P.y=tw.y+20}
+  const hit=at.map(([x,y,n])=>[n,t.pickAt(x,y)]).filter(([n,o])=>mine(o));ok(!hit.length,'with the badges, no building of Ashford answers a tap'+(hit.length?': '+hit.map(q=>q[0]).join(', '):''));
+  const q=t.Quest.make('visit',tw,null,{to:{town:tw.name,lot:'house',i:0},title:'See the widow',text:'Call on her.'});q.accept();const h=t.pickAt(q.to.x,q.to.y-4);
+  ok(h instanceof t.House&&h.quests().includes(q),'but a house your quest leads to does');P.quests.splice(P.quests.indexOf(q),1)}
  // map movers face the way they go, not toward you: a lord walking away from you shows its back, and keeps facing that way when it stops
  {const l={x:P.x+40,y:P.y};t.faceDir(l);l.x+=3;ok(t.faceDir(l)===1,'a lord walking away from you (east of you, going east) faces east');l.x-=6;ok(t.faceDir(l)===-1,'and turns when it turns back');ok(t.faceDir(l)===-1,'and keeps that way standing still');
   l.fight=true;l.dir=1;ok(t.faceDir(l)===1,'in a fight it faces its foe')}
