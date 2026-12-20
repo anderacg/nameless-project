@@ -3,7 +3,7 @@
    market should be interact at estate or certain buildings"; data/holdings.js HOLD_SPOTS) ----------
    As a camp's services (world/encampments.js CampSpots): a badge for each of its shops over the building that keeps it (the market in
    its market hall, the smith in its smithy, where those estates stand; else each shop in one of the houses nearest its centre: the
-   tavern, the stable, the barracks too), and its centre's own badge for the rest of its places (its hall, its notices, its stores,
+   tavern, with houses by the gate reserved for the barracks and stable), and its centre's own badge for the rest of its places (its hall, its notices, its stores,
    its garrison...). Its notices have a badge of their own at the notice board before its hall, where that board stands (the 3D
    view's model: the owner, 2026-12-17: "Can you make town board icon at the actual board object position?"); without one they are
    its centre's, as before. Shown while you are near it and in your sight; a tap walks you there, its gate asks what it asks at its centre
@@ -37,9 +37,32 @@ const HoldSpots={
   keys(t){return foeAt(t)?['keep']:[...this.shops(t),'keep']},
   name(t,k){return k==='keep'?HOLD_SPOTS.keep[t.kind]||'Hall':PLACES[k].short||PLACES[k].n},
   list(t){let L=this.of.get(t);const ks=this.keys(t);if(!L||L.map(o=>o.k).join()!==ks.join()){L=ks.map(k=>(L||[]).find(o=>o.k===k)||new HoldSpot(t,k));this.of.set(t,L)}return L},
-  // (its houses nearest its centre first: kept until its lots change)
-  near(t){const c=lotCentre(t),m=c?lotMid(c):{x:t.x,y:t.y},n=t.lots?t.lots.length:0;let H=this.houses.get(t);
-    if(!H||H.n!==n){H=(t.lots||[]).filter(l=>l.k==='house').map(l=>({l,d:Math.hypot(lotMid(l).x-m.x,lotMid(l).y-m.y)})).sort((a,b)=>a.d-b.d).map(q=>q.l);H.n=n;this.houses.set(t,H)}return H},
+  // Reserve houses near the gate for the garrison and horses. Other shops take the houses nearest the centre.
+  near(t){return this.assign(t).houses},
+  assign(t){
+    const lots=t.lots||[],old=this.houses.get(t);
+    if(old&&old.lots===lots&&old.n===lots.length&&old.kind===t.kind&&old.wall===t.wall)return old.order;
+    const c=lotCentre(t),mid=c?lotMid(c):t;
+    const H=lots.filter(l=>l.k==='house').map(l=>{
+      const p=lotMid(l);
+      return {l,d:Math.hypot(p.x-mid.x,p.y-mid.y)}
+    }).sort((a,b)=>a.d-b.d).map(q=>q.l);
+    const reserved=HOLD_SPOTS.shops.filter(k=>(k==='recruit'||k==='stable')&&t.T?.tabs.includes(k));
+    if(H.length>1&&reserved.length){
+      const gate=TownWall.of(t)?.gates[0];
+      if(gate!=null){
+        const d=l=>Math.hypot(l.x+l.n/2-(gate%MW+.5),l.y+l.n/2-(Math.floor(gate/MW)+.5));
+        const front=H.slice().sort((a,b)=>d(a)-d(b)).slice(0,reserved.length);
+        for(const l of front)H.splice(H.indexOf(l),1);
+        H.unshift(...front)
+      }
+    }
+    const order={houses:H};
+    reserved.forEach((k,i)=>order[k]=H[i]);
+    this.houses.set(t,{lots,n:lots.length,kind:t.kind,wall:t.wall,order});return order
+  },
+  barracks(t){return this.assign(t).recruit},
+  stable(t){return this.assign(t).stable},
   // (what each stands at: the centre for its own; its notices at their board (with none, the centre, whose they are then); a shop's
   // estate building where it stands; else the next of the houses nearest the centre, in the shops' order; with too few houses, a
   // step aside of the centre)

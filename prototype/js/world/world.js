@@ -90,7 +90,15 @@ function pickAt(wx,wy){
   // every world object says where a click answers on it (WorldObject pick), with these, in worldObjects' order (a tie keeps it)
   // (a lot of holding t answers only on its building's own pixels as drawn (lotPicHit), not its whole square: a cluster's free ground
   //  between its houses is walked on (the owner, 2026-11-16: "I always misclick at free space area belong to the cluster building"))
-  const lot=(o,t,l,dy)=>{const [wx,wy]=aim((l.x+l.n/2)*TILE,(l.y+l.n)*TILE);if(lotPicHit(t,l,wx,wy)&&S.sees(o.x,o.y,1.2))c.push([Math.min(12,Math.hypot(o.x-wx,o.y-(dy||0)-wy))+Math.hypot(o.x-wx,o.y-wy)/1000,o])};
+  const lot=(o,t,l,dy)=>{
+    const entry=l.k==='house'&&World3D.live()&&World3D.lots?.lots?.get(l);
+    if(entry?.shop&&entry.mesh.visible){
+      if(S.sees(o.x,o.y,1.2)&&Shop3D.hit(entry.mesh,wx,wy,World3D.V.cam))c.push([11,o]);
+      return
+    }
+    const [x,y]=aim((l.x+l.n/2)*TILE,(l.y+l.n)*TILE);
+    if(lotPicHit(t,l,x,y)&&S.sees(o.x,o.y,1.2))c.push([Math.min(12,Math.hypot(o.x-x,o.y-(dy||0)-y))+Math.hypot(o.x-x,o.y-y)/1000,o])
+  };
   const model=(o,key,rank)=>{
     if(typeof World3D==='undefined'||!World3D.live()||!World3D[key]?.visible.has(o))return false;
     if(World3D[key].hit(o,wx,wy,World3D.V.cam)&&S.sees(o.x,o.y,1.2))c.push([rank,o]);

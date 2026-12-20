@@ -1,0 +1,128 @@
+'use strict';
+
+class Barracks3D extends Shop3D{
+  build(V,l){
+    this.hall();this.standard();this.yard();
+    return {...this.finish(V,l,[-4.64,2.94,6.36]),guard:this.turn(3.9,7.6,0)}
+  }
+  hall(){
+    const rank=this.tier,fort=rank===2,h=[9,13,12][rank],end=fort?5:13;
+    const shell=fort?'stone':rank?'plaster':'oak';
+    this.box(-13.4,end+.4,-13.3,1.3,-.65,2.1,'stone');
+    this.box(-13,end,-13,1,2,h,shell);
+    for(const x of [-13,-6,0,6,13]){
+      if(x>end)continue;
+      this.box(x-.39,x+.39,-13.35,1.3,1.9,h+.1,'beam')
+    }
+    for(const y of [-13.56,.65]){
+      this.box(-13.45,end+.36,y,y+.93,h-.78,h+.13,'beam');
+      if(rank===1)this.box(-13.4,13.4,y,y+.92,8.6,9.35,'beam')
+    }
+    for(const x of [-9.5,9.5]){
+      if(x>end)continue;
+      this.window(x,1.04,4.1);this.window(x,-13.04,4.1);
+      if(rank===1){
+        this.beam([x-2.5,1.2,9.2],[x+2.5,1.2,12.6],.56,'beam');
+        this.beam([x+2.5,1.2,9.2],[x-2.5,1.2,12.6],.56,'beam')
+      }
+    }
+    this.roof(-14.5,fort?4.4:14.5,h,rank?7:5.9);
+    this.door();
+    if(rank===1)this.porch();
+    if(fort)this.tower()
+  }
+  door(){
+    this.box(-3.1,3.1,1.27,1.69,0,8.34,'dark');
+    for(const s of [-1,1]){
+      const x=1.16*s;
+      this.box(x-1.07,x+1.07,1.6,1.79,.21,7.2,'oak');
+      for(const h of [1.39,5.58])this.box(x-1.09,x+1.09,1.75,1.94,h,h+.51,'iron');
+      this.box(x*.45-.18,x*.45+.18,1.76,2.05,3.48,4.05,'brass');
+      this.box(s*2.87-.43,s*2.87+.43,1.42,2.07,.17,8.14,'beam')
+    }
+    this.box(-3.58,3.58,1.3,2.24,7.3,8.23,'cut');
+    this.box(-3.3,3.3,1.23,2.7,.03,.34,'stone')
+  }
+  porch(){
+    for(const s of [-1,1]){
+      const x=s*3.54;
+      this.box(x-.4,x+.4,4.5,5.3,0,8.73,'beam');
+      this.beam([x,4.9,6.25],[s*1.36,4.9,8.4],.48,'cut');
+      this.face([[0,1.11,11.73],[0,5.89,11.73],[s*4.97,5.89,8.68],[s*4.97,1.11,8.68]],'roof');
+      this.beam([0,5.85,11.78],[s*4.98,5.85,8.69],.46,'cut')
+    }
+    this.solid([[-4.62,8.25],[4.62,8.25],[0,11.53]],5,5.63,'oak');
+    this.box(-4.7,4.7,4.57,5.76,8,8.66,'beam')
+  }
+  tower(){
+    this.box(3.9,14.15,-13.64,1.85,-.48,19.91,'stone');
+    this.box(3.51,14.54,-14,2.22,18.72,19.7,'base');
+    this.box(3.15,14.9,-14.31,2.53,19.7,20.8,'stone');
+    this.box(4.17,13.83,-13.24,1.46,20.79,20.94,'beam');
+    for(const x of [3.22,13.48])this.box(x,x+1.35,-14.24,2.46,20.8,21.6,'base');
+    for(const y of [-14.24,1.11])this.box(4.57,13.48,y,y+1.35,20.8,21.6,'base');
+    for(const x of [3.15,12.23])for(const y of [-14.31,-7.1,-.14])this.box(x,x+2.67,y,y+2.67,20.73,23.25,'stone');
+    for(const y of [-14.31,-.14])this.box(7.83,10.22,y,y+2.67,20.73,23.25,'stone');
+    for(const y of [-10.72,-3.08]){
+      this.box(14,14.25,y-.54,y+.54,10.5,14.49,'dark');
+      this.box(14.05,14.46,y-.94,y+.94,10,10.51,'base')
+    }
+    this.banner(9,2.15,16.8,6.5,10)
+  }
+  standard(){
+    const h=[15,20.1,19][this.tier];
+    this.box(-7.53,-6.94,-6.27,-5.68,h-.55,h+9.15,'beam');
+    this.box(-7.72,-6.76,-6.46,-5.49,h+8.9,h+9.91,'brass');
+    this.banner(-7.23,-5.5,h+8.4,5.95,7.52);
+    this.banner(-7.23,-6.45,h+8.4,5.95,7.52,-1)
+  }
+  disk(x,y,h,r,mat){
+    this.face(Array.from({length:12},(_,i)=>{
+      const a=Math.PI*i/6;return [x+r*Math.cos(a),y,h+r*Math.sin(a)]
+    }),mat)
+  }
+  rack(){
+    for(const x of [-13,-6])this.box(x-.32,x+.32,4.22,4.94,0,5.86,'beam');
+    for(const h of [.67,4.36])this.box(-14,-5,4.4,5.08,h,h+.67,'cut');
+    for(const x of [-12.2,-10.5,-8.8,-7.1]){
+      this.beam([x-.31,5.56,.15],[x+.36,5.16,8.37],.31,'oak');
+      this.solid([[x-.23,8.27],[x+.36,7.7],[x+.95,8.27],[x+.36,10.4]],5.06,5.34,'blade')
+    }
+    for(const x of [-11.57,-7.64]){
+      this.disk(x,5.9,2.44,2.05,'brass');this.disk(x,5.98,2.44,1.71,'cloth');
+      this.disk(x,6.06,2.44,.63,'blade')
+    }
+  }
+  yard(){
+    const rim=[[-13.3,.8],[-14.9,4.8],[-14.58,11],[-13.16,14],[-9,14.73],[-3.26,14.29],
+      [2.84,14.84],[10.9,14.15],[14.12,12.42],[14.83,6.68],[13.25,.8]];
+    for(let i=1;i<rim.length;i++)this.face([[0,.84,.13],[...rim[i-1],.12],[...rim[i],.12]],'dirt');
+    this.box(-2.74,2.74,2.64,15.3,.11,.2,'stone');
+    this.rack();
+    for(const x of [8.4,12.6])this.beam([x,5.73,.02],[10.5,5.16,6.29],.53,'beam');
+    this.beam([10.5,3.15,0],[10.5,5.43,5.72],.62,'beam');
+    for(const [i,m] of ['oak','straw','white','red','white','red'].entries())
+      this.disk(10.5,5.56+i*.09,4.85,[3.43,3.09,2.67,2.05,1.42,.76][i],m);
+    if(this.tier)for(const s of [-1,1]){
+      for(const x of [6.7,14])this.box(s*x-.43,s*x+.43,13.8,14.64,0,3.27,'beam');
+      this.box(s*10.35-4,s*10.35+4,14,14.56,1.87,2.58,'cut')
+    }
+    this.dummy(-8.16,10.87)
+  }
+  dummy(x,y){
+    this.box(x-.39,x+.39,y-.39,y+.39,0,7.81,'beam');
+    this.box(x-3.28,x+3.28,y-.44,y+.44,4.61,5.41,'oak');
+    this.box(x-1.37,x+1.37,y-1.16,y+1.16,2.67,5.82,'straw');
+    this.box(x-1.49,x+1.49,y-1.28,y+1.28,3.19,3.81,'beam');
+    this.box(x-.94,x+.94,y-.92,y+.92,6,7.92,'straw')
+  }
+  static sentry(t,o,ents,cam){
+    if(B||!t.gar||!MapCam.shows('watch')||t.ruined()||t.besieged())return;
+    const p=o.mesh.position,x=p.x+o.guard[0],y=p.z+o.guard[2];
+    if(!inSight(x,y))return;
+    ents.push({x,y,lift:p.y+.15,top:true,f:()=>{
+      const pose=idleLife(t.seed,performance.now()/1000,'foot').pose||0;
+      drawFig(figFollower(facCol(t),2,t.races[0],false,pose),x-cam.x,y-cam.y,-1)
+    }})
+  }
+}

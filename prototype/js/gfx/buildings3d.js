@@ -266,11 +266,14 @@ class Walls3D{
    lit at night. A few laid a frame */
 // (a building's model as a mesh, its picture n px across with its top left at (x, y) as the 2D map draws it: lit, its windows a glow
 //  by night (glowAt) and lamps (userData.wins: windowsOf); under the veil U)
-function modelMesh(V,m,x,y,n,U,detail=Fort3D){const T=THREE,F=m&&m.px&&m.px.F,off=F&&modelOffset(m);if(!off)return null;const [ex,ey]=off,q=n/m.cell,D=PX.MODEL_CAMERA.depth,faces=F.filter(f=>!f.ghost&&f.P&&f.P.length>=3);
+function modelMesh(V,m,x,y,n,U,detail=Fort3D){const F=m&&m.px&&m.px.F,off=F&&modelOffset(m);if(!off)return null;const [ex,ey]=off,q=n/m.cell,D=PX.MODEL_CAMERA.depth,faces=F.filter(f=>!f.ghost&&f.P&&f.P.length>=3);
   const paint=detail.texel?detail.texel.bind(detail):PX.faceTexel;
-  const {geo,sheet,wm,wins}=facesMesh(detail.faces(m,faces),(f,u,v)=>paint(m,f,u,v),([X,gs,zz],f)=>[X*q,(zz+(f.prio||0)*.002)*q,gs*q/D]);
-  const mat=V.veiled(new T.MeshLambertMaterial({map:V.tex(sheet),side:T.DoubleSide,emissiveMap:wm?V.tex(wm):null,emissive:wm?0xffe2b0:0,emissiveIntensity:0}),U),mesh=new T.Mesh(geo,mat);
+  const mesh=buildingMesh(V,detail.faces(m,faces),(f,u,v)=>paint(m,f,u,v),([X,gs,zz],f)=>[X*q,(zz+(f.prio||0)*.002)*q,gs*q/D],U);
   mesh.position.set(x+ex*q,0,y+(m.cell-(m.cell-ey)/D)*q);
+  return mesh}
+function buildingMesh(V,faces,paint,at,U){
+  const T=THREE,{geo,sheet,wm,wins}=facesMesh(faces,paint,at);
+  const mat=V.veiled(new T.MeshLambertMaterial({map:V.tex(sheet),side:T.DoubleSide,emissiveMap:wm?V.tex(wm):null,emissive:wm?0xffe2b0:0,emissiveIntensity:0}),U),mesh=new T.Mesh(geo,mat);
   mesh.castShadow=mesh.receiveShadow=true;mesh.userData.wins=wins;return stopsLight(mesh)}
 const glowAt=(mesh,a)=>{if(mesh&&mesh.material.emissiveMap)mesh.material.emissiveIntensity=a*WORLD3D.light.glow};
 function dropMesh(mesh){mesh.geometry.dispose();mesh.material.map?.dispose();mesh.material.emissiveMap?.dispose();mesh.material.dispose()}
@@ -321,19 +324,24 @@ class Lots3D{
   sync(x0,y0,x1,y1){const V=this.V,seen=new Set();let made=0;
     this.market.begin();this.small.clear();this.ports.length=0;this.boards.clear();// (boards: each holding's notice board as stood this time: World3D.boardAt)
     for(const t of TOWNS){if(!t.lots||t.x<x0-400||t.x>x1+400||t.y<y0-400||t.y>y1+400)continue;
+      let shops;
       for(const l of t.lots){const X=l.x*TILE,Y=l.y*TILE,N=l.n*TILE;if(X>x1||X+N<x0||Y>y1||Y+N<y0)continue;seen.add(l);
         const live=inSight(X+N/2,Y+N/2),on=live||seenTile(l.x,l.y)||seenTile(l.x+l.n-1,l.y+l.n-1);
         let o=this.lots.get(l);
         const remembered=l._memSt||l.st;
         if(on&&l.k==='port'&&(live?l.st:remembered)==='built')this.ports.push(t);
         const stage=live?Worksite3D.stage(t,l):o?.stage??(remembered==='building'?1:remembered==='ruined'?-1:0);
-        const key=!live&&o?o.key:l.k+':'+l.type+':'+l.lv+':'+l.n+':'+(l.yaw|0)+':'+stage;
+        if(!on&&!o)continue;
+        if(!shops&&l.k==='house')shops=HoldSpots.assign(t);
+        const shop=stage||!shops?null:l===shops.recruit?'recruit':l===shops.stable?'stable':null;
+        const key=!live&&o?o.key:l.k+':'+l.type+':'+l.lv+':'+l.n+':'+(l.yaw|0)+':'+stage+
+          (shop?':'+shop+':'+t.kind+':'+(live?facCol(t):t._memCol||facCol(t))+':'+(live&&t.owner?facDev(t.owner):''):'');
         if(o&&o.key!==key){this.drop(l);o=null}
         if(l.k==='nook'&&!stage&&Market3D.types.has(l.type)){
           if(on){this.market.lot(l,X+N/2,Y+N/2,N,up3);this.small.add(l)}
           continue
         }
-        if(!o&&on&&made<WORLD3D.lots){made++;o=this.make(t,l,key,stage);this.lots.set(l,o||{key,stage,mesh:null})}
+        if(!o&&on&&made<WORLD3D.lots){made++;o=this.make(t,l,key,stage,shop,live);this.lots.set(l,o||{key,stage,mesh:null})}
         if(o&&o.mesh){
           o.mesh.visible=on;
           if(on)o.mesh.position.y=up3(X+N/2,Y+N-1);
@@ -359,7 +367,12 @@ class Lots3D{
     });
     return true
   }
-  make(t,l,key,stage=Worksite3D.stage(t,l)){const N=l.n*TILE,[bx,by,bn]=lotDrawBox(l,l.x*TILE,(l.y+l.n)*TILE,N);let m;try{m=lotModel(t,l,2)}catch(e){return null}
+  make(t,l,key,stage=Worksite3D.stage(t,l),shop=null,live=true){
+    if(shop&&!stage){
+      const Model=shop==='stable'?Stable3D:Barracks3D,o=new Model(t,l,live).build(this.V,l);
+      this.V.scene.add(o.mesh);return {...o,key,stage,shop}
+    }
+    const N=l.n*TILE,[bx,by,bn]=lotDrawBox(l,l.x*TILE,(l.y+l.n)*TILE,N);let m;try{m=lotModel(t,l,2)}catch(e){return null}
     const mesh=Worksite3D.building(this.V,m,bx,by,bn,undefined,stage);if(!mesh)return null;this.V.scene.add(mesh);return{key,stage,mesh,m,bx,by,bn,spots:new Map()}}
   // (where px (px, py) of its building's picture, n px wide, stands by its model: [x, y, up], the map px under it and its height
   //  over that ground; null while its building is not laid. For its flag, on its roof's top: gfx/structures.js holdingEnts)

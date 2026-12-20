@@ -380,6 +380,11 @@ function holdingEnts(t,ents,cam,V){
       if(q3)ents.push({x:q3[0],y:q3[1],lx:ex,ly:ey,f:()=>drawFlag(holdingFlag(t,col),q3[0]-cam.x,q3[1]-cam.y-World3D.high(q3[2]),t.seed,HOLD_FLAG)});
       const work=lotProject(t,l),site=l.st==='building'||work&&l.st==='built';
       const crew=live&&site&&W3&&W3.crew?.(ents,cam,t,l);
+      if(live&&W3&&l.k==='house'){
+        const model=W3.lots?.get(l);
+        if(model?.guard&&model.mesh.visible)Barracks3D.sentry(t,model,PEN_ENTS,cam);
+        if(model?.paddock&&model.mesh.visible&&l.st==='built')Stable3D.horse(model,PEN_ENTS,cam)
+      }
       ents.push({x:ex,y:ey,lot:l,town:t,sh:sm&&sm.sh?[scaledPic(sm.sh,k),bx,by]:null,f:()=>{
         // outside your sight: the building as you last saw it (fog.js), or nothing if you never saw its ground
         if(!live){if(!seenTile(l.x,l.y)&&!seenTile(l.x+l.n-1,l.y+l.n-1))return;const m=l._mem||lotSprite(t,l);drawLot(t,l,m,bx,by,bn);depthPic(scaledPic(m,k),bx,by);drawRotors(m,bx,by,l.seed,true,k);if(l.k==='centre'&&(l._memSt||l.st)!=='ruined'){if(m.flag&&!q3)drawFlag(holdingFlag(t,col),bx+m.flag[0]*k,by+m.flag[1]*k,t.seed,HOLD_FLAG);holdingPlaque(t,cam,by+Math.min(0,m.flag?m.flag[1]*k:0),false)}return}
