@@ -45,15 +45,36 @@ Kit.suite(({ok})=>{
       g.computeBoundingBox();
       const b=g.boundingBox,[dx,dz]=[[0,1],[-1,0],[0,-1],[1,0]][yaw/2];
       types.add(b.max.y);
-      ok(o.shop==='stable'&&!o.guard&&o.mount.x*dx+o.mount.z*dz>2&&o.mesh.userData.wins.length&&
+      ok(o.shop==='stable'&&!o.guard&&o.mount.x*dx+o.mount.z*dz>-3&&o.mesh.userData.wins.length&&
         Math.max(b.max.x,b.max.z,-b.min.x,-b.min.z)<=16&&g.index.count<=6900&&
         g.attributes.position.array.every(Number.isFinite)&&g.attributes.uv.array.every(Number.isFinite),
         kind+' stable faces its lane at yaw '+yaw+' and fits its lot in one lit mesh');
       if(!yaw)ok(t.Shop3D.hit(o.mesh,96,48,cam)&&!t.Shop3D.hit(o.mesh,126,48,cam),'a turned view picks the '+kind+' stable');
+      if(kind==='village'){
+        const poses=new Set(),T0=t.Stable3D.track,lap=2*(T0.walk+T0.rest);
+        const at=(sec,view)=>t.Stable3D.horseAt(o,sec,view);
+        o.mesh.position.y=6;
+        let inside=true,facing=true,rest=true;
+        for(let i=0;i<260;i++){
+          const time=lap*i/260,view=i*.05,a=at(time,view),b=at(time+.001,view);
+          const x=(a.x-96)*dz-(a.y-48)*dx,y=(a.x-96)*dx+(a.y-48)*dz;
+          const r=Math.hypot(x/T0.x,(y-T0.centre)/T0.y);
+          poses.add(a.pose);
+          inside&&=Math.abs(1-r)<.001&&Math.abs(x)<8&&y>.5&&y<11&&a.lift>6;
+          if(a.pose===1)rest&&=a.x===b.x&&a.y===b.y;
+          const step=(b.x-a.x)*Math.cos(view)-(b.y-a.y)*Math.sin(view);
+          if(Math.abs(step)>.0001)facing&&=step*a.face*(Math.cos(view)<0?-1:1)>0
+        }
+        ok(inside&&facing&&rest&&poses.size===6,'horse follows its track, faces travel and stops to graze at yaw '+yaw)
+      }
       lots.lots.set(stable,o);lots.drop(stable)
     }
   }
   ok(types.size===3&&!scene.children.length,'three stable silhouettes and complete cleanup');
+  const grazing=t.figHorse('horseW',1,true),standing=t.figHorse('horseW',0,true);
+  const top=pic=>pic.getContext('2d').getImageData(0,0,32,32).data.findIndex((v,i)=>i%4===3&&v)>>7;
+  ok(grazing===t.figHorse('horseW',1,true)&&standing!==t.figHorse('horseW',0)&&top(grazing)>top(standing),
+    'grazing lowers the head and loose horse frames are cached separately from riding horses');
   h.kind='hamlet';ok(!t.HoldSpots.stable(h),'no stable in a hamlet');
   h.kind='village';stable.st='ruined';
   ok(!t.housePick(h,stable).stable,'a destroyed stable loses the visit action');

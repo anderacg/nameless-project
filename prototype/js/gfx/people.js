@@ -675,17 +675,38 @@ function drawBarding(ps,on,mane,A,shape,F,y0,bob,Tm,o,walk){const S=o.bard||BARD
   for(const [k,v] of lay){const [x,y]=k.split(',').map(Number);ps(x,y,v[0])}
   // (ridge: spikes of its trim along its crest, every other pixel of its mane's top)
   if(S.ridge&&S.kind!=='cloth')for(const [x,y] of mane)if(!maned.has(x+','+(y-1))&&x%2===0)ps(x,y,tr)}
+const HORSE_GRAZE=[
+  '....mmm....',
+  '...mHHh....',
+  '..mHHHHh...',
+  '..HHHHHHh..',
+  '..HHHHHHh..',
+  '..HHHHHHHy.',
+  '..dHHHHHHm.',
+  '...dHHHHHHh',
+  '....dHHHHkH',
+  '.....dHHHHh',
+  '.......dHHh',
+  '........dHh',
+  '........ddk'];
 function drawHorse(ps,o,walk,C,Mn,Tm,get){const A=horseBuild(),y0=A.y0,F=walk>=4?A.gallop[(walk-4)%4]:walk>=0?A.walk[walk%4]:A.idle[0],bob=F.bob,shape=F.body||'stand',col=horseCols(C,Mn),on=new Set();
   // the legs behind the body, the far pair first: from the hip, inside it, to the hoof
   for(const i of [0,2,1,3]){const L=F.legs[i],h=A.hips[i],G=y0+A.ground;horseLeg(ps,[[h+L[0],y0+8+bob],[h+L[1],G-L[2]],[h+L[3],G-L[4]],[h+L[5],G-L[6]]],C,i%2===1,y0+9+bob+A.thick,i<2?-1:1)}
   // the body (its rows from y0+top; the first pass's head on it, moved by the frame's head), then its own head hung at its poll
   const mane=[],paint=(rows,X,Y,dh)=>rows.forEach((r,y)=>[...r].forEach((c,x)=>{const k=col[c];if(!k)return;const yy=Y+y+bob+dh(x,y);ps(X+x,yy,k);on.add(X+x+','+yy);if(c==='m')mane.push([X+x,yy])}));
-  paint(A.body[shape],0,y0+A.top,(x,y)=>x>=A.headX&&y<=A.headY?F.head||0:0);
-  if(A.head){const [hx,hy]=A.poll[shape];paint(A.head,hx,y0+hy,()=>F.head||0)}
+  if(o.graze){
+    const body=A.body.stand.map((row,i)=>i+A.top<5?'':row.slice(0,21));
+    paint(body,0,y0+A.top,()=>0);
+    paint(HORSE_GRAZE,18,y0+A.ground-HORSE_GRAZE.length+1,()=>0)
+  }else{
+    paint(A.body[shape],0,y0+A.top,(x,y)=>x>=A.headX&&y<=A.headY?F.head||0:0);
+    if(A.head){const [hx,hy]=A.poll[shape];paint(A.head,hx,y0+hy,()=>F.head||0)}
+  }
   // (its tail: each point joined to the last by an edge, never only a corner, the outline's dots: the owner, 2026-11-04)
   A.tails[F.tail].forEach(([x,y],i,T)=>{if(i){const [px,py]=T[i-1];if(px!==x&&py!==y)ps(px,y+bob,Mn[2])}ps(x,y+bob,Mn[i?2:1])});
   if(get)mountCoat((x,y,c)=>c?ps(x,y,c):on.has(x+','+y)?get(x,y):null,32,32,C,false);
   horseDetail(ps,on,mane,A,F,shape,C,Mn,Tm,o,y0+bob);
+  if(o.loose)return y0+A.seat+bob;
   // barded: the side's colour over its body; else a saddle (and, no one in it, a cloth under it, its pommel, cantle and stirrup)
   if(o.barded&&A.poll&&A.head)drawBarding(ps,on,mane,A,shape,F,y0,bob,Tm,o,walk);
   else if(o.barded){const deep=HORSE_TACK.on&&A.poll,rows=deep?[Tm[1],PPAL.gold[1],Tm[1],Tm[1],Tm[2],Tm[2]]:[Tm[0],PPAL.gold[1],Tm[2],null];for(let x=6;x<=22;x++)rows.forEach((c,k)=>{const y=y0+6+k+bob;if(on.has(x+','+y))ps(x,y,c||(x%2?Tm[3]:Tm[2]))});
@@ -727,7 +748,7 @@ function horseDetail(ps,on,mane,A,F,shape,C,Mn,Tm,o,Y){const T=HORSE_TACK,inBody
   A.tails[F.tail].forEach(([x,y],i,P)=>{if(i&&i<P.length-1)ps(x+1,y+Y-A.y0,i%2?Mn[1]:Mn[2])});
   const [hx,hy]=A.poll?A.poll[shape]:[A.headX,A.headY],HY=Y+hy+(F.head||0);
   if(stag){for(const [x,y] of T.antlers.beam)ps(hx+x,HY+y,PPAL.cloth[2]);for(const [x,y] of T.antlers.tine)ps(hx+x,HY+y,PPAL.cloth[0]);return}
-  if(!A.poll)return;const L=PPAL.leather[2];for(const [x,y] of T.strap)put(hx+x,HY+y,L);
+  if(o.loose||!A.poll)return;const L=PPAL.leather[2];for(const [x,y] of T.strap)put(hx+x,HY+y,L);
   ps(hx+T.bit[0],HY+T.bit[1],T.steel);
   for(const [x,y] of T.breast)put(x,Y+y,L);put(T.stud[0],Y+T.stud[1],PPAL.gold[1])}
 const mountMetrics=kind=>(kind==='wolf'||kind==='warg')&&window.PX&&PX.wolf?PX.wolf.mountSize:{w:32,h:32,downH:22,ground:19,axis:15};
@@ -913,7 +934,13 @@ const refugeeOf=(v,race,who)=>{const L={...refugeeLook(v,race),load:'bundle'};re
 function figRefugee(v,race,pose,who){v=(v||0)%4;race=race||'human';who=who||'adult';return figKeep('mrf'+v+race+(who==='adult'?'':who)+'p'+pose+(DRESS.clim||''),()=>figOf(refugeeOf(v,race,who),pose))}
 function figRoad(key,race,v,pose){return figKeep('mrp'+key+race+v+'p'+pose+(DRESS.clim||''),()=>figOf(ENC_LOOK[key](race,v),pose))}
 function figRider(key,race,v,col,coat,pose){return figKeep('mrr'+key+race+v+col+coat+'p'+pose,()=>figOf({...ENC_LOOK[key](race,v),team:col||'leather',mount:'horse',mountC:coat||'horse'},pose))}
-function figHorse(coat,pose){return figKeep('mrh'+coat+'p'+pose,()=>{const g=pgrid(32,32);drawMount(g,{mount:'horse',mountC:coat,team:'red',saddled:true},pose>=2?pose-2:-1);poutline(g);return cellOf(pcanvas(g))})}
+function figHorse(coat,pose,loose=false){
+  return figKeep((loose?'pasture':'mrh')+coat+'p'+pose,()=>{
+    const g=pgrid(32,32);
+    drawMount(g,{mount:'horse',mountC:coat,team:'red',saddled:!loose,loose,graze:loose&&pose===1},pose>=2?pose-2:-1);
+    poutline(g);return cellOf(pcanvas(g))
+  })
+}
 // a worker on the march's map carrying his load to his holding (folk.js): his trade's battle kind (type, v) in his holding's
 // cloth (tint), his tool left behind
 function figCarrier(type,v,tint,job,pose){const cl=ST[type]?.peasant?DRESS.clim:null;return figKeep('mca'+type+v+tint+job+'p'+pose+(cl||''),()=>{const L=lookOf(type,0,false,v%6);return figOf({...(cl?folkDress(L,cl,(v%6)*3+1,true):L),team:tint,weapon:null,load:job},pose)})}

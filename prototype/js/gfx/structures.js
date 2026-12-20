@@ -382,7 +382,8 @@ function holdingEnts(t,ents,cam,V){
       const crew=live&&site&&W3&&W3.crew?.(ents,cam,t,l);
       if(live&&W3&&l.k==='house'){
         const model=W3.lots?.get(l);
-        if(model?.guard&&model.mesh.visible)Barracks3D.sentry(t,model,PEN_ENTS,cam)
+        if(model?.guard&&model.mesh.visible)Barracks3D.sentry(t,model,PEN_ENTS,cam);
+        if(model?.paddock&&model.mesh.visible&&l.st==='built')Stable3D.horse(model,PEN_ENTS,cam)
       }
       ents.push({x:ex,y:ey,lot:l,town:t,sh:sm&&sm.sh?[scaledPic(sm.sh,k),bx,by]:null,f:()=>{
         // outside your sight: the building as you last saw it (fog.js), or nothing if you never saw its ground

@@ -1,8 +1,19 @@
 'use strict';
 
 class Stable3D extends Shop3D{
-  static coats=[0x9a5030,0xd4b894,0x643934,0x995b3d];
+  static coats=['horse','horseW','horseB','chestnut','horseG'];
+  static track={x:7.4,y:4.55,centre:5.42,walk:4.2,rest:2.3};
+  // The shelter occupies the rear third. Keep the rails and track in plot coordinates.
+  point(x,y,z){return super.point(x,this.shelter?y*.72-4.77:y,z)}
   paint(f,u,v){
+    if(f.mat==='pasture'){
+      const {x,y,centre}=Stable3D.track,dx=u/2-15,dy=v/2-4-centre;
+      const turf=hs(Math.floor(u/4),Math.floor(v/4),this.seed),grain=hs(u,v,this.seed);
+      const d=Math.abs(Math.hypot(dx/x,dy/y)-1);
+      const worn=d<.14+.13*turf+.1*grain||Math.abs(dx)<1.6+grain&&dy>y;
+      const col=(worn?this.pen.b:this.pen.a)[turf+grain*.38>.67?1:0];
+      return [...col.map(c=>c*(.88+.24*grain)),255]
+    }
     if(this.tier||f.mat!=='roof')return super.paint(f,u,v);
     const grain=hs(Math.floor(u/2),Math.floor(v/9),this.seed);
     const k=.76+.31*grain+.07*Math.sin(v);
@@ -10,15 +21,19 @@ class Stable3D extends Shop3D{
   }
   build(V,l){
     const h=[10,13,14][this.tier];
-    Object.assign(this.colors,{water:0x528d9a,coat:Stable3D.coats[(l.seed>>>0)%Stable3D.coats.length],mane:0x35252a,hay:0xc69240});
+    Object.assign(this.colors,{water:0x528d9a,hay:0xc69240});
+    this.pen=PEN[WM?climAt((l.x+l.n/2)*TILE,(l.y+l.n/2)*TILE):'grass'];
+    this.shelter=true;
     this.stalls(h);
     this.roof(-14.54,14.54,h,this.tier?7.6:5.3);
     if(this.tier===1)this.loft(h);
     if(this.tier===2)this.vent(h);
     this.rear(h);this.sign(h);
+    this.shelter=false;
     this.yard();
-    this.horse();
-    return this.finish(V,l,[-4.6,3.18,6.82])
+    const o=this.finish(V,l,[-4.6,-2.47,6.82]);
+    o.paddock={c:this.c,s:this.s,phase:hs(4,8,this.seed),coat:Stable3D.coats[(this.seed>>>0)%Stable3D.coats.length]};
+    return o
   }
   stalls(h){
     const fort=this.tier===2,wall=fort?'stone':this.tier?'plaster':'oak';
@@ -107,55 +122,45 @@ class Stable3D extends Shop3D{
     for(const u of [x-1.48,x+1.48])this.box(u-.5,u+.5,4.37,4.52,z+.02,z+.69,'brass')
   }
   yard(){
-    const rim=[[-13.41,1],[-14.6,6.45],[-13.88,13.21],[-9.83,14.73],[.4,14.26],[10.73,14.96],[14.5,13.71],[14.05,1]];
-    for(let i=1;i<rim.length;i++)this.face([[0,1.06,.12],[...rim[i-1],.12],[...rim[i],.12]],'dirt');
-    for(const y of [3.62,13.47]){
-      for(const x of [-14,-.75])this.box(x-.38,x+.38,y-.38,y+.38,0,4.09,'beam');
-      for(const z of [1.04,3.24])this.box(-14.36,-.36,y-.27,y+.27,z,z+.51,'cut')
-    }
-    for(const z of [1.24,3.27])this.box(-14.26,-13.73,3.78,13.42,z,z+.45,'oak');
-    for(const [x,y,z] of [[10.52,4.82,.12],[10.52,8.74,.12],[10.52,6.79,2.98]]){
-      this.box(x-3,x+3,y-1.87,y+1.87,z,z+2.86,'hay');
-      for(const s of [-1,1])this.box(x+s*1.68-.17,x+s*1.68+.17,y-1.93,y+1.93,z+.03,z+2.94,'straw')
-    }
-    this.box(5,13.24,11.34,14.58,0,2.16,'oak');
-    this.box(5.57,12.67,11.8,14.12,2.15,2.23,'water');
-    for(const x of [5.85,12.39])this.box(x-.28,x+.28,11.26,14.66,.15,2.34,'iron')
-  }
-  horse(){
-    const y=8.58;
-    // Oval sections along the spine, then up the neck and down to the muzzle.
-    const shape=(rows,mat)=>{
-      let last;
-      for(const [x,h,w,r,lean=0] of rows){
-        const ring=Array.from({length:8},(_,i)=>{
-          const a=i*Math.PI/4;
-          return [x+lean*Math.sin(a),y+w*Math.cos(a),h+r*Math.sin(a)]
-        });
-        if(last)for(let i=0;i<8;i++){
-          const j=(i+1)%8;
-          this.face([last[i],last[j],ring[j],ring[i]],mat)
-        }
-        else this.face(ring,mat);
-        last=ring
-      }
-      this.face(last,mat)
-    };
-    shape([[-11.69,5.4,.7,1],[-10.55,5.49,1.54,1.83],[-8.5,5.44,1.52,1.57],[-6.21,5.57,1.37,1.87],[-5.42,5.97,.86,1.03]],'coat');
-    shape([[-6.64,6.13,1.16,1.28,-.93],[-5.72,7.49,.92,.86,-.95],[-4.52,8.86,.64,.64,-.66]],'coat');
-    shape([[-5.12,8.94,.6,.74],[-4.32,8.78,.83,1.04],[-3.12,7.92,.52,.57],[-2.76,7.6,.45,.49]],'coat');
-    shape([[-3.19,7.88,.56,.55],[-2.61,7.51,.47,.47]],'mane');
-    this.beam([-7.28,y,7.12],[-4.94,y,9.68],.62,'mane');
-    this.beam([-11.42,y,6.34],[-12.73,y,2.04],.64,'mane');
+    this.face([[-15,-4,.12],[15,-4,.12],[15,15,.12],[-15,15,.12]],'pasture');
     for(const s of [-1,1]){
-      this.beam([-4.56,y+s*.38,9.38],[-4.79,y+s*.56,10.58],.34,'coat');
-      this.box(-4.17,-3.77,y+s*.72-.09,y+s*.72+.09,8.79,9.21,'dark');
-      for(const hind of [true,false]){
-        const a=hind?-10.41:-6.21,b=a+(hind?-.69:.09)+s*.43,v=y+s*.87;
-        this.beam([a,v,5.29],[b,v,2.61],hind?.86:.68,'coat');
-        this.beam([b,v,2.71],[b+.14,v,.62],.46,'mane');
-        this.box(b-.24,b+.63,v-.31,v+.31,.11,.79,'dark')
+      const x=s*14.65;
+      for(const y of [-3.9,5.4,14.68])this.box(x-.4,x+.4,y-.4,y+.4,0,3.76,'beam');
+      for(const u of [4,9.4])this.box(s*u-.4,s*u+.4,14.28,15.08,0,3.76,'beam');
+      for(const z of [.97,2.78]){
+        this.box(x-.26,x+.26,-3.96,14.84,z,z+.44,'oak');
+        this.box(s*9.33-5.33,s*9.33+5.33,14.43,14.94,z,z+.44,'cut')
       }
+      this.box(s*13.56-1.05,s*13.56+1.05,-4.26,-3.68,.06,3.24,'oak')
     }
+    for(const z of [.6,1.88,3.12])this.box(-3.74,3.74,14.47,14.94,z,z+.46,'oak');
+    this.beam([-3.6,15.11,.75],[3.6,15.11,3.22],.46,'cut');
+    for(const x of [-3.35,3.35])this.box(x-.24,x+.24,14.38,15.06,.58,3.59,'beam');
+    this.box(3.19,4.47,15.06,15.25,2.85,3.24,'iron');
+    for(const [x,y,z] of [[-12.1,-1.54,.14],[-8.32,-1.54,.14],[-10.1,-1.54,2.66]]){
+      this.box(x-1.81,x+1.81,y-1.49,y+1.49,z,z+2.52,'hay');
+      for(const s of [-1,1])this.box(x+s-.14,x+s+.14,y-1.53,y+1.53,z+.03,z+2.61,'straw')
+    }
+    this.box(7.55,14,-2.92,.04,0,1.94,'oak');
+    this.box(8.06,13.49,-2.53,-.36,1.93,2.03,'water');
+    for(const x of [8.33,13.22])this.box(x-.24,x+.24,-2.98,.11,.17,2.09,'iron')
+  }
+  // Follow the painted oval, slowing to graze twice a lap. The map clock also stops the gait.
+  static horseAt(o,seconds,yaw){
+    const {c,s,phase}=o.paddock,p=o.mesh.position,T=Stable3D.track;
+    const u=(seconds/(T.walk+T.rest)+2*phase)%2,t=(u%1)*(T.walk+T.rest);
+    const k=Math.min(1,t/T.walk),a=Math.PI*(Math.floor(u)+k-.1*Math.sin(2*Math.PI*k));
+    const x=T.x*Math.cos(a),y=T.centre+T.y*Math.sin(a);
+    // Cards are mirrored by the view from the north. Keep the approach heading while grazing.
+    const heading=a-(k===1?.01:0),dx=-T.x*Math.sin(heading),dy=T.y*Math.cos(heading);
+    const cos=Math.cos(yaw),right=(c*dx-s*dy)*cos-(s*dx+c*dy)*Math.sin(yaw);
+    const step=Math.floor(24*(a/Math.PI));
+    const pose=k<1?figPose(step,true):t>T.walk+.35&&t<T.walk+T.rest-.35?1:0;
+    return {x:p.x+c*x-s*y,y:p.z+s*x+c*y,lift:p.y+.14,pose,face:(right<0?-1:1)*(cos<0?-1:1)}
+  }
+  static horse(o,ents,cam){
+    const {x,y,lift,face,pose}=Stable3D.horseAt(o,Time.t,World3D.V.yaw);
+    if(!inSight(x,y))return;
+    ents.push({x,y,lift,top:true,f:()=>drawFig(figHorse(o.paddock.coat,pose,true),x-cam.x,y-cam.y,face,.86)})
   }
 }
