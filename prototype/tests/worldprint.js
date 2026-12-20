@@ -1330,7 +1330,14 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  - W6 a08daeaf to 1dc47ee2: Codex's barracks and stables (7e407d0f, 21c09fd5, b1b8c627: tiered barracks, stables, the stable's
 //    pasture and horse), which did not run this suite; measured on 9fc4dc1d before the estates' badges, and the same with them.
 //  W1-W4, W7, W8, B2 and the generator's sums held)
-const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'be75240a',W4:'b974ebec',W5:'142e7082',W6:'1dc47ee2',W7:'81888ecc',W8:'f704b64c',B2:'e22bf1cf'};
+// (re-recorded 2026-12-21, on purpose: foes on the road (the owner, 2026-12-21: "Make sure caravan, lord have their interaction
+//  with enemy such as bandits, monsters"; data/factions.js ROAD_FOES, world/defence.js, world/brains.js): a lord on the road turns
+//  on a band he can beat and on a caravan of a realm at war with his, and rides to the aid of his realm's caravan; a band runs from
+//  a lord or a watch far stronger; a caravan runs from a foe that outmatches its guards. The parties move otherwise. Its two values:
+//  - W7 81888ecc to bb809d98: the save after 3 days (where the parties are, and who fought whom);
+//  - W8 f704b64c to 5693b9cf: the movers' places after 600 frames.
+//  W1-W6, B2 and the generator's sums held. Checked: with ROAD_FOES.on false, W7 81888ecc and W8 f704b64c as recorded)
+const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'be75240a',W4:'b974ebec',W5:'142e7082',W6:'1dc47ee2',W7:'bb809d98',W8:'5693b9cf',B2:'e22bf1cf'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold

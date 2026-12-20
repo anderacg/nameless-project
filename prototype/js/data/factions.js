@@ -70,6 +70,14 @@ const REINF={r:110,max:3,foes:2,band:30,guards:2,chance:.5,fair:.8,honor:{beside
 // within withYou px of you, hostile to you, the watch weighs with your army beside it (they fight it with you: battle/sides.js
 // local duty), and goes after it wherever it is on the land, not only near the homes
 const DEFEND={see:110,edge:1.2,home:200,near:80,ride:200,leash:260,cool:3,meet:12,rout:.5,look:.5,dare:.8,pass:48,withYou:160};
+// foes on the road (the owner, 2026-12-21: "Make sure caravan, lord have their interaction with enemy such as bandits, monsters"):
+// a lord on the road turns on a band, as on a beast, within DEFEND.pass that he can beat, and on a caravan of a realm at war
+// with his; one rides to a fight within aid px where his foes set on a caravan of his realm or a friend's, and joins it there
+// (fights.js FIGHT.join), giving it up past DEFEND.leash. A band (none a quest's, none lying in wait) runs from a lord or a
+// watch within bandSee px that is more than bandDare times as strong; a caravan from a band, a beast or a lord at war with it
+// within see px that outmatches its guards (a band's power more than dare times its own; a beast that dares it, DEFEND.dare):
+// for its gate if the gate is nearer it than the foe, else away. on false: as before
+const ROAD_FOES={on:true,aid:160,bandSee:90,bandDare:1,see:80,dare:1};
 // personal relations (world/relations.js): you and each lord, and lords with each other, from -100 to 100, apart from
 // realm honor. levels name them; the rest is what moves them, and what they buy. A lord's friends and rivals feel some of
 // what you do to them (ripple). Relations drift back toward where they started by decay a day.
