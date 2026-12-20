@@ -66,9 +66,9 @@ def dependencies():
             icons = re.findall(r"""["'](art/ui/[^"']+\.(?:png|svg|webp))["']""", source.read_text(encoding="utf-8"))
             pending.extend("prototype/" + path for path in icons)
         elif name == "engine/face arts/painted/painted-data.js":
-            # The painted portraits' atlases are PNG files beside it, loaded by painted-engine.js (painted-sheets.js, the same
-            # as data, is for a page opened from disk only)
-            paths = re.findall(r'"file":"([^"]+\.png)"', source.read_text(encoding="utf-8"))
+            # The painted portraits' atlases are WebP files beside it, loaded by painted-engine.js, the PNGs for a browser
+            # without WebP (painted-sheets.js, the same as data, is for a page opened from disk only)
+            paths = re.findall(r'"(?:file|web)":"([^"]+\.(?:png|webp))"', source.read_text(encoding="utf-8"))
         elif name == "prototype/art/portrait/portraits.json":
             paths = [entry["game_file"] for entry in json.loads(source.read_text())["portraits"] if entry.get("game_file")]
         elif source.suffix == ".webmanifest":

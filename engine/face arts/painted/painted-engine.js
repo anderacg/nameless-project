@@ -255,12 +255,14 @@
   return out;
  }
  const API={version:2,partCount:79,headCount:8,order:DRAW_ORDER,get loaded(){return loaded},get error(){return error},fromTemplate,exportLayers,build:(input,options)=>fromTemplate(E.build(input),options),composite,render:(input,options={})=>composite(fromTemplate(E.build(input),options),options)};
- // the atlases: the PNG files beside painted-data.js (PAINTED_PORTRAIT_BASE; ?v= their sha256, so a changed sheet is fetched anew).
+ // the atlases: the WebP files beside painted-data.js (PAINTED_PORTRAIT_BASE; ?v= their sha256, so a changed sheet is fetched anew;
+ // lossless, the PNGs' every pixel), the PNGs if a browser cannot read WebP.
  // A page opened from disk (file://) may not read a file's pixels (the canvas is tainted): there they come from painted-sheets.js,
  // the same PNGs as data (build.py), loaded only then; the offline workshops carry it inside them (PAINTED_PORTRAIT_SHEETS)
  const sheet=async src=>{const im=new Image();im.src=src;await im.decode();const c=canvas(im.width),g=c.getContext('2d',{willReadFrequently:true});c.height=im.height;g.drawImage(im,0,0);g.getImageData(0,0,1,1);return g;};
  const sheets=srcs=>Promise.all(srcs.map(sheet)),inline=()=>root.PAINTED_PORTRAIT_SHEETS?Promise.resolve(root.PAINTED_PORTRAIT_SHEETS):new Promise((ok,no)=>{const s=document.createElement('script');s.src=new URL('painted-sheets.js',root.PAINTED_PORTRAIT_BASE||location.href).href;s.onload=()=>ok(root.PAINTED_PORTRAIT_SHEETS);s.onerror=()=>no(Error('painted-sheets.js did not load'));document.head.appendChild(s);});
- const files=()=>sheets(root.PAINTED_PORTRAIT_ASSETS.map(A=>new URL(A.file+'?v='+A.sha256.slice(0,8),root.PAINTED_PORTRAIT_BASE||location.href).href)).catch(e=>e.name==='SecurityError'?inline().then(sheets):Promise.reject(e));
+ const urls=web=>root.PAINTED_PORTRAIT_ASSETS.map(A=>new URL(web&&A.web?A.web+'?v='+A.webSha.slice(0,8):A.file+'?v='+A.sha256.slice(0,8),root.PAINTED_PORTRAIT_BASE||location.href).href);
+ const files=()=>sheets(urls(true)).catch(e=>e.name==='SecurityError'?Promise.reject(e):sheets(urls(false))).catch(e=>e.name==='SecurityError'?inline().then(sheets):Promise.reject(e));
  API.ready=(root.PAINTED_PORTRAIT_SHEETS?sheets(root.PAINTED_PORTRAIT_SHEETS):files()).then(images=>{atlases.push(...images);loaded=true;root.dispatchEvent(new Event('portrait-art-ready'));return API}).catch(e=>{error=e.message;console.warn('Painted portraits unavailable:',e.message);return null});
  root.PortraitArtwork=Object.freeze(API);
 })(globalThis);

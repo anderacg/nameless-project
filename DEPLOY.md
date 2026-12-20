@@ -38,7 +38,8 @@ was 9.1 MB in 418 files (3.5 MB gzipped) and is now 5.8 MB in 2 files (2.0 MB gz
 Each script in a joined file still runs as a script of its own, in order, as its tag
 did: the game's code reads later files' names with `typeof` while it loads, which one
 long script would refuse.
-The painted portraits' atlases are PNG files (`engine/face arts/painted/*.png`, 14 MB),
+The painted portraits' atlases are lossless WebP files (`engine/face arts/painted/*.webp`, 8.0 MB;
+the PNG masters, 14 MB, ship too, fetched only by a browser that cannot read WebP),
 fetched beside the code and kept by the browser on their own, so a change to the code
 does not make a phone fetch them again (till 2026-12-20 they were 18.7 MB of base64 in
 `painted-data.js`, a script every page and every map-painting worker read).
