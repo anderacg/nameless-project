@@ -1328,22 +1328,7 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //    d98d0353), 7c283e20 (map badges by their buildings; to bc461150), 14b33edc (a castle badge at each holding; to a08daeaf).
 //    Checked: each commit's parent gives the value before it.
 //  W1-W4, W7, W8, B2 and the generator's sums held)
-// (re-recorded 2026-12-21 again, on purpose: barracks in the holdings (the owner, 2026-12-21: "Can you add barracks buildings and
-//  make recruitment there?"): every town, city, fort and castle lays out a barracks lot once its houses stand (world/lots.js
-//  LOT_BARRACKS, Layout init; within its walls where it fits, else its guardhouse, else where room is left: Ashford's north of its
-//  heart, its walls three tiles north with it). Leave: that ask, a step that lays new lots in the holdings (as the castle plans'
-//  section 9 question 2: the steps that move lots re-record the world's fingerprints). Its eight values:
-//  - W1 8ed84ea7 to 19f48adc: tiles and climate (the roads led round the centres to the gates of the walls that moved);
-//  - W3 be75240a to 857ef9e6: TOWNS (each a barracks lot; the lots, works and fields its walls moved);
-//  - W4 b974ebec to 338d06d0: the land claimed (the walls' boxes);
-//  - W5 142e7082 to 1581ab34: the painted world (the barracks, the walls and roads where they moved);
-//  - W6 a08daeaf to c7998b8f: the three views (the same, and the recruit badge over the barracks);
-//  - W7 81888ecc to 0b6284d4: the save after 3 days (the lots, and what the days made of them);
-//  - W8 f704b64c to f38625e6: the movers' places (the ways round the moved walls);
-//  - B2 e22bf1cf to c01026d0: the save after a second begin (the lots).
-//  W2 and the generator's sums held. Checked: with LOT_BARRACKS empty all nine give their values as recorded before. Measured
-//  twice, the same)
-const EXPECT={W1:'19f48adc',W2:'4a7a3193',W3:'857ef9e6',W4:'338d06d0',W5:'1581ab34',W6:'c7998b8f',W7:'0b6284d4',W8:'f38625e6',B2:'c01026d0'};
+const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'be75240a',W4:'b974ebec',W5:'142e7082',W6:'a08daeaf',W7:'81888ecc',W8:'f704b64c',B2:'e22bf1cf'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold

@@ -169,8 +169,6 @@
       forms:['gable','gable','front','hip'],cones:true,hall:'chiefyurt',door:'DoorAsh',win:'WinAsh',finial:'bone',
       village:{form:'vault',wall:'log',chim:false,goods:['woodpile','hay']},
       hidehall:{wall:'canvas'},
-      // (its war camp the barracks, its watch platform the guardhouse: where a holding of the Horde's recruits)
-      swap:{barracks:'warcamp',guardhouse:'watchtower'},
       // the yurt's say: its felt, its band, a skirt round its foot (and how high), a raised floor, a shade awning and water skins by its
       // door, fur flaps; the climates': the desert's sun-bleached hide roofs over earth and dung, wide awnings, skins; the frost's thick
       // felt skirt and fur flaps; the swamp's raised floors and reed mats

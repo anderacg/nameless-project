@@ -304,22 +304,7 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   //  to d90065af; arc_trees 35d0ae94 to 023ae32a; flat_hit aecfa013 to 299f43db; magic_splash efb07afe to 2f1f7e1a; web_hit 4b81a8d8
   //  to 531019b8; flat_trees 18f0191c to fe9ccd92; expiry_bounds 89babc19 to 98773183; pause_freeze 456e166f to 6bdaa505; guard
   //  5aff9f85 to 96f1d563; shot_timing 7405da19 to de3592e9; moving_draw 3b7b81c0 to 0d7f30f0.)
-  // (re-recorded 2026-12-21, on purpose, on Linux Chromium, none for a battle rule: barracks in the holdings (the owner, 2026-12-21:
-  //  "Can you add barracks buildings and make recruitment there?"). Leave: that ask, a step that lays new lots in the holdings, and the
-  //  castle plans' standing answer (doc/CASTLE_LAYOUT_DESIGN.md section 9's question 2, "Yes, go with your recommendations": the steps
-  //  that move lots re-record the world's fingerprints); read as leave for these too, and told to them so. Re-recorded: its 21 cases
-  //  that no longer gave the recorded value, each to the value it gives on this world. The reason: every town, city, fort and castle
-  //  lays out a barracks lot once its houses stand (world/lots.js LOT_BARRACKS, Layout init; within its walls where it fits, else its
-  //  guardhouse, else where room is left: Ashford's north of its heart, its walls three tiles north with it), so the holdings' lots,
-  //  walls, works, tracks and land move, and these fights begin on that world. No battle rule changed. Checked: with LOT_BARRACKS empty
-  //  every case gives its value as recorded before. Measured twice, the same. rts on seed 1 held. Each, old to new: reductions dd940a93
-  //  to 38502a1b; dodge e3d560cd to 3cb2b0fd; enemy_kill 58be192d to a3750ef8; own_losses 304275a3 to 1ac05938; hero_down f2f13294 to
-  //  7b942261; companion_down 9a4cce4f to d3327a00; lord_losses c90fec5f to 6b309cc6; melee c07e2582 to b301a1fd; spear_follow 1fd56c72
-  //  to d748668a; sidearm 555a670d to 1ff847bd; launches 27c46adb to 0dd41a30; arc_hit 8a5ff6df to 5219602f; arc_high_miss d90065af to
-  //  30095a5c; arc_trees 023ae32a to 3c917aa9; flat_hit 299f43db to 2906c466; magic_splash 2f1f7e1a to 3b39998f; web_hit 531019b8 to
-  //  5a4be751; flat_trees fe9ccd92 to b2d960cb; pause_freeze 6bdaa505 to 650ee0e0; guard 96f1d563 to def824ab; moving_draw 0d7f30f0 to
-  //  a9e6ee63.)
-  const expected={"reductions":"38502a1b","dodge":"3cb2b0fd","enemy_kill":"a3750ef8","own_losses":"1ac05938","hero_down":"7b942261","companion_down":"d3327a00","lord_losses":"6b309cc6","melee":"b301a1fd","spear_follow":"d748668a","heavy_follow":"0a4d74f3","sidearm":"1ff847bd","launches":"0dd41a30","ammunition":"89203fc9","accuracy":"93c057d5","arc_hit":"5219602f","arc_high_miss":"30095a5c","arc_trees":"3c917aa9","flat_hit":"2906c466","magic_splash":"3b39998f","web_hit":"5a4be751","flat_trees":"b2d960cb","expiry_bounds":"98773183","pause_freeze":"650ee0e0","guard":"def824ab","shot_timing":"de3592e9","moving_draw":"a9e6ee63"};
+  const expected={"reductions":"dd940a93","dodge":"e3d560cd","enemy_kill":"58be192d","own_losses":"304275a3","hero_down":"f2f13294","companion_down":"9a4cce4f","lord_losses":"c90fec5f","melee":"c07e2582","spear_follow":"1fd56c72","heavy_follow":"0a4d74f3","sidearm":"555a670d","launches":"27c46adb","ammunition":"89203fc9","accuracy":"93c057d5","arc_hit":"8a5ff6df","arc_high_miss":"d90065af","arc_trees":"023ae32a","flat_hit":"299f43db","magic_splash":"2f1f7e1a","web_hit":"531019b8","flat_trees":"fe9ccd92","expiry_bounds":"98773183","pause_freeze":"6bdaa505","guard":"96f1d563","shot_timing":"de3592e9","moving_draw":"0d7f30f0"};
   const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
   const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
   const cases=['reductions','dodge','enemy_kill','own_losses','hero_down','companion_down','lord_losses','melee','spear_follow','heavy_follow','sidearm','launches','ammunition','accuracy','arc_hit','arc_high_miss','arc_trees','flat_hit','magic_splash','web_hit','flat_trees','expiry_bounds','pause_freeze','guard','shot_timing','moving_draw'];

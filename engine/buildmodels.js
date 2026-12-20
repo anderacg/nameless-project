@@ -80,9 +80,9 @@
   const SIZE={types:{
       well:[16,0],firepit:[16,0],signpost:[16,0],shrine:[16,0],tent:[16,1],wagon:[16,0],cart:[16,0],stall:[16,0],haystack:[16,0],woodpile:[16,0],fence:[16,0],crates:[16,0],barrels:[16,0],
       cottage:[32,2],townhouse:[32,3],fisherhut:[32,2],chapel:[32,0],tower:[32,0],
-      smithy:[32,0],guardhouse:[32,0],barn:[32,0],granary:[32,0],windmill:[32,0],watermill:[32,0],warehouse:[32,0],lumbershed:[32,0],minehead:[32,0],lairhole:[32,0],
+      smithy:[32,0],barn:[32,0],granary:[32,0],windmill:[32,0],watermill:[32,0],warehouse:[32,0],lumbershed:[32,0],minehead:[32,0],lairhole:[32,0],
       crane:[32,0],ruins:[32,0],cave:[32,0],crypt:[32,0],
-      tavern:[64,0],barracks:[64,0],church:[64,0],longhouse:[64,4],keep:[64,0],gatehouse:[64,0],village:[64,0],citadel:[64,0]},
+      tavern:[64,0],church:[64,0],longhouse:[64,4],keep:[64,0],gatehouse:[64,0],village:[64,0],citadel:[64,0]},
     clusters:{row:64,yard:64,farmstead:64,smithy:64,inn:64,chapel:64,market:64,mill:64,lumber:64,mine:64,quarry:64,fishery:64,pasture:64,brewery:64,granary:64,workshop:64,
       quarter:128,camp:32,travelers:32,hideout:64,townhall:64,fort:64,banditlook:32,banditpen:32,banditcage:32,banditstash:32,banditgate:32}};
   /* the shared proportions (W4): a storey's walls (px: the door's 9 and its lintel's 3, then 7 a storey up), a roof's rise by its
@@ -196,11 +196,6 @@
     for(const n of ['tSW','tSE'])Q.dec(n+'.S','Slit',.5,Math.round(tz*.55));Q.marks.gate=[0,v1,0]}
   // a shed of planks under a single slope, its door (a yard's store, a winch house, a stable's)
   const shed=(Q,n,c,w,d,z,mat,dw)=>{Q.box(n,[c[0]-w/2,c[0]+w/2],[c[1]-d/2,c[1]+d/2],[0,z],'plank',{foot:'stone',keep:1,dw});Q.roof(n,'shed','u',3,mat,{o:1,ov:0});Q.dec(n+'.S','Door',.35)};
-  // a drill yard's things (a barracks'): a weapon rack of spears and blades, a pell (a straw man on his post, struck at), an archery
-  // butt on its legs (rings of linen and red)
-  const arms=(Q,n,u,v)=>Q.cut(n,u-4,v,0,['i.i.i.i.','tttttttt','t.t.t.tt','t.t.t.tt','tt.....t','tt.....t'],{t:'timber',i:'iron'},{dv:2});
-  const pell=(Q,n,u,v)=>Q.cut(n,u-2.5,v,0,['.hhh.','hhhhh','.hhh.','..t..','ttttt','..t..','..t..','..t..'],{h:'thatch',t:'timber'},{dv:2});
-  const butt=(Q,n,u,v)=>Q.cut(n,u-3.5,v,0,['..lll..','.laaal.','laalaal','laalaal','.laaal.','..lll..','.t...t.','t.....t'],{l:'linen',a:'awning',t:'timber'},{dv:2});
 
   /* the types, the generic plans every culture falls back to: each fills its plan Q from its options o: {type, people, culture,
      look (its culture's style table in its climate), wall, roofMat, env, seed, d (its dice), lv, fort, stilts, glow, capital}; never
@@ -299,18 +294,6 @@
       Q.box('f',[-11,4],[-8,4],[0,11],st,{dw});Q.roof('f','gable','u',6,o.roofMat,{ov:1});Q.dec('f.S','Forge',.45);Q.dec('f.N','Door',.5);Q.dec('f.W','Win',.3,3);Q.dec('f.W','Win',.7,3);
       Q.chim([6.5,-2],0,20,5);Q.box('aw',[-11,4],[4,9],[10,11],'timber',{thin:true});Q.roof('aw','shed','u',1,o.roofMat,{o:1,ov:0,hi:'b0'});
       for(const a of [-11,3])Q.box('po'+a,[a,a+1.5],[7.5,9],[0,10],'timber',{top:true});Q.prop('anvil',[-8,6.5]);Q.prop('barrel',[1,6.5]);Q.prop('coal',[7,7])},
-    // a barracks (a holding's soldiers' hall, where you recruit: the owner, 2026-12-21, "add barracks buildings and make recruitment
-    // there"): a long hall of two storeys across the back under the people's roof, its armoury a lean-to at its end; before it the
-    // drill yard behind a fence, pells to strike at, an archery butt, racks of arms
-    barracks(Q,o){const st=o.look.fort,dw=Q.home('barracks','defence',2);
-      house(Q,{w:42,d:16,c:[-6,-14],st:2,wall:st,rise:8,dw,door:.5,doorKind:'Door2',wins:4,chim:[-22,-16],back:'door'});Q.chim([10,-16],18,29,3);
-      shed(Q,'ar',[21,-14],12,14,10,o.roofMat,dw);Q.dec('ar.E','Win',.5,3);
-      Q.fence([[-28,2],[-28,27],[28,27],[28,2]],[[-4,4,1]],3);
-      pell(Q,'p1',-20,8);pell(Q,'p2',-12,12);pell(Q,'p3',-20,17);butt(Q,'bt',18,6);arms(Q,'r1',6,4);arms(Q,'r2',-8,22);
-      Q.prop('block',[12,18],0,1.2);Q.prop('barrel',[22,20],0,1.4);Q.prop('crate',[-23,24],0,1.4);Q.prop('sacks',[24,-4])},
-    // a guardhouse (the small barracks, where a barracks finds no room): a stone hall and its rack of arms, a pell in its yard
-    guardhouse(Q,o){const dw=Q.home('guardhouse','defence');
-      house(Q,{w:20,d:13,c:[-3,-6],z:12,wall:o.look.fort,rise:6,dw,door:.4,wins:2,chim:[-9,-8]});arms(Q,'r',9,6);pell(Q,'p',-9,9);Q.prop('barrel',[3,11])},
     // a barn: planks on a stone footing, its great braced doors under a big gable to the front, a loft hatch above them, hay by it
     barn(Q,o){const dw=Q.home('barn','store');Q.box('b',[-9,9],[-8,8],[0,11],'plank',{dw,foot:'stone'});Q.roof('b','gable','v',8,o.roofMat,{lip:2,ov:1});
       Q.dec('b.S','Barn',.5);Q.dec('b.S','Hatch',.5,12,true);Q.dec('b.N','Door',.5);for(const k of ['E','W']){Q.dec('b.'+k,'Hatch',.3,4);Q.dec('b.'+k,'Win',.7,4)}Q.prop('hay',[-8.5,10],0,1.2)},

@@ -26,10 +26,8 @@ try{
  ok(t.wallOf(t.townBy('Highmoor'))===3&&t.wallOf(t.townBy('Ashford'))===3&&t.wallOf(t.townBy('Oakhurst'))===0&&t.wallOf(t.townBy('Thornwick'))===0&&t.wallOf(t.townBy('Coldmarch'))===1,'castles and cities start with great walls, forts a palisade, towns and villages none (2026-11-06: towns stand open; a fort kind)');
  const n=TW.reduce((a,x)=>a+t.bldTotal(x),0);ok(n>TW.length*3,n+' estate levels across Ashmark');
  // prices: estates make their goods cheaper
- // (a holding whose farm has the room for three levels' fields: Ashford's until its barracks moved its ring north, 2026-12-21, its
- //  farm beyond it left three fields)
- const ash=t.townBy('Ashford'),fm=TW.find(x=>x.kind==='city'&&(t.lotAt(x,'farm')?.plots||[]).length>=t.PLOTS_AT.farm(3))||ash;const g0=fm.bld.farm;fm.bld.farm=0;const o0=t.produce(fm,null).grain||0;fm.bld.farm=3;const o3=t.produce(fm,null).grain||0;fm.bld.farm=g0;
- ok(o3>=12&&o3>o0,'three levels of farmland grow '+o3+' grain a day into the stores ('+fm.name+')');
+ const ash=t.townBy('Ashford');const g0=ash.bld.farm;ash.bld.farm=0;const o0=t.produce(ash,null).grain||0;ash.bld.farm=3;const o3=t.produce(ash,null).grain||0;ash.bld.farm=g0;
+ ok(o3>=12&&o3>o0,'three levels of farmland grow '+o3+' grain a day into the stores');
  // your fief: income, building, walls
  ash.owner='player';ash.lastOwner='player';ash.sacked=ash.raided=ash.turmoil=0;ash.wall=2;// (a city starts with great walls: take them down a step to build them back)
  ok(t.fiefIncome(ash)===t.taxOf(ash)&&t.fiefIncome(ash)>0,'a fief pays its taxes: '+t.fiefIncome(ash)+' gold a day');
