@@ -1319,7 +1319,16 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  - W6 65487f2b to 3e1e1a67: the three views (a holding's flag in them).
 //  W1-W5, W7, W8, B2 and the generator's sums held. Recorded late: the flag's commit (c8a39981) did not run this suite. Checked:
 //  the commit before it (3255973e) gives 65487f2b, that commit 3e1e1a67, and every commit since the same 3e1e1a67)
-const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'be75240a',W4:'b974ebec',W5:'81421093',W6:'3e1e1a67',W7:'81888ecc',W8:'f704b64c',B2:'e22bf1cf'};
+// (re-recorded 2026-12-21, on purpose: a brook or a river into the sea or a lake drawn on to its water (the owner, 2026-12-21: "they
+//  should always connect to water sources": its line ended at its last tile's middle, on the beach the painter drew there, so it
+//  stopped short; gfx/worldways.js runOn, data/world.js WORLD_WAYS.river.inlet). Drawing only. Its one value:
+//  - W5 81421093 to 142e7082: the painted world (those ends run on into the water).
+//  And one value owed since 2026-12-16, not this change's (the code before it gives the same):
+//  - W6 3e1e1a67 to a08daeaf: the three views, by three commits that did not run this suite: 97d67ff5 (town signs; 3e1e1a67 to
+//    d98d0353), 7c283e20 (map badges by their buildings; to bc461150), 14b33edc (a castle badge at each holding; to a08daeaf).
+//    Checked: each commit's parent gives the value before it.
+//  W1-W4, W7, W8, B2 and the generator's sums held)
+const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'be75240a',W4:'b974ebec',W5:'142e7082',W6:'a08daeaf',W7:'81888ecc',W8:'f704b64c',B2:'e22bf1cf'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold

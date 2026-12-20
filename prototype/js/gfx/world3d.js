@@ -78,7 +78,7 @@ const World3D={
   //  send one wrapped once as the view is made)
   timed(name,f){return typeof FRAMEPROF!=='undefined'&&FRAMEPROF.on?FrameProf.time('3D '+name,f):f()},
   meter(gl){for(const k of ['texSubImage2D','texImage2D']){const f=gl[k];gl[k]=function(){return World3D.timed('pictures sent',()=>f.apply(gl,arguments))}}},
-  make(){const V=this.V=new View3D();this.meter(V.r.getContext());this.tape=new Tape();this.tape.fades=true;this.otape=new Tape();this.fires=new Fire3D(V);this.harbor=new Harbor3D(V);this.wagons=new Wagons3D(V);this.siege=new Siege3D(V);this.outposts=new Outposts3D(V);this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.stood=new Stood3D(V);this.yards=[];this.walls=new Walls3D(V,V.veilU);this.bridges=new Bridges3D(V);this.flat=new Flat3D(V);this.marks=new Marks3D(V);this.under=new Under3D(V);this.veil=new Veil3D(V);this.known=new Known3D(V);
+  make(){const V=this.V=new View3D();this.meter(V.r.getContext());this.tape=new Tape();this.tape.fades=true;this.otape=new Tape();this.fires=new Fire3D(V);this.harbor=new Harbor3D(V);this.wagons=new Wagons3D(V);this.siege=new Siege3D(V);this.outposts=new Outposts3D(V);this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.stood=new Stood3D(V);this.yards=[];this.walls=new Walls3D(V,V.veilU);this.bridges=new Bridges3D(V);this.moats=new MoatDecks3D(V);this.flat=new Flat3D(V);this.marks=new Marks3D(V);this.under=new Under3D(V);this.veil=new Veil3D(V);this.known=new Known3D(V);
     this.still=new Sheet3D(V,'still');this.movers=new Sheet3D(V,'movers',{xray:true,cast:true})},
   // (a step of the view by by rad, the keys' and the camera's buttons' (ui/hud.js ViewPad): turned left or right, from higher or
   //  lower (a smaller step: WORLD3D.tiltKey), or north again at its highest tilt; snapped to north when near it, unless still held)
@@ -164,7 +164,7 @@ const World3D={
     {const S=CHEAT.noFog||!VIEW_SEEN.on?null:yourSight(F.V);V.blind=!!S&&(all.x>S.x1+S.rm||all.x+all.w<S.x0-S.rm||all.y>S.y1+S.rm||all.y+all.h<S.y0-S.rm)}
     // everyone (their lights and names queued as they draw), what lies flat and lives on the ground, then the fog and the night over it
     T('figures',()=>this.figures(F,fb));
-    T('ground life',()=>{this.bridges.sync(x0,y0,x1,y1);this.flat.sync(F,fb);this.marks.sync(this.flat.lb);this.under.sync(sb)});
+    T('ground life',()=>{this.bridges.sync(x0,y0,x1,y1);this.moats.sync(x0,y0,x1,y1);this.flat.sync(F,fb);this.marks.sync(this.flat.lb);this.under.sync(sb)});
     T('fog and night',()=>{const a=this.veil.sync(F,sb,real);this.known.sync(F,sb);this.lamps(F,real?a:0);this.lots.night(a);this.stood.night(a)});
     T('picture drawn',()=>{V.men(this.movers,V.sun,V.o,1);V.render()});
     // the map's own canvas: clear, then what the 2D map draws over its scene, each call where its point is in 3D, then its minimap

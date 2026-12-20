@@ -51,11 +51,28 @@ function waysOf(P){if(P.ways)return P.ways;
     for(let k=k0;k+1<X.length;k++){SP.push(k);SA.push(X[k],Y[k],X[k+1],Y[k+1],HW[k],HW[k+1])}};
   // (a tile's point: its middle, a river two tiles wide the middle of its 2 x 2)
   const sea=i=>tiles[i]===T_WATER&&!(Rv[i]&3),mid=(i,w)=>{const x=i%MW,y=(i-x)/MW,o=w===2?16:8;return [x*TILE+o,y*TILE+o]};
+  const mouth=new Uint8Array(N);for(let i=0;i<N;i++){if(!(Rv[i]&3)||sea(i))continue;const x=i%MW,y=(i-x)/MW;
+    for(let b=-1;b<=1&&!mouth[i];b++)for(let a=-1;a<=1;a++){const u=x+a,v=y+b;if(u>=0&&v>=0&&u<MW&&v<MH&&sea(v*MW+u)){mouth[i]=1;break}}}
+  // (the water as drawn along a line from (x, y) the way (ux, uy), h game px each way: the rivers' bands (SA: nearer a river's line
+  //  than its half-width, as the painter has it) and the still water as its corners have it (a lake's, the sea's, a river's mouth:
+  //  a tile's corner is water where most of its four tiles are, and those not mostly a wide river's, whose water is its band:
+  //  tileground.js tgCorners; the shore half way between a wet corner and a dry one, so a strait one tile wide may be drawn all
+  //  sand): from where to where along it [s0, s1]; null: none. A guess: the painter's shore is ragged; bridgePic fits the picture)
+  const watT=(tx,ty)=>{const i=Math.max(0,Math.min(MH-1,ty))*MW+Math.max(0,Math.min(MW-1,tx));return tiles[i]!==T_WATER?0:!(Rv[i]&3)||mouth[i]?1:riverWide(i)?2:0},
+    cornerWet=(cx,cy)=>{let n=0,nr=0;for(let q=-1;q<=0;q++)for(let p=-1;p<=0;p++){const w=watT(cx+p,cy+q);if(w)n++;if(w===2)nr++}return (n>2||n===2&&hs(cx,cy,611)<.5)&&nr*2<n?1:0},
+    stillAt=(px,py)=>{const cx=Math.floor(px/TILE),cy=Math.floor(py/TILE),u=px/TILE-cx,v=py/TILE-cy;return (cornerWet(cx,cy)*(1-u)+cornerWet(cx+1,cy)*u)*(1-v)+(cornerWet(cx,cy+1)*(1-u)+cornerWet(cx+1,cy+1)*u)*v>=.5};
+  // (a way into the sea or a lake on along its heading to the water as drawn (WORLD_WAYS.river.inlet): its end at least in px past
+  //  the shore's line, which the painter's ragged beach strays from; its heading over its last back px, its last step being often a stub)
+  const runOn=pts=>{let k=pts.length-1;const e=pts[k],[x,y]=e,I=V.inlet;while(k>0&&Math.hypot(x-pts[k][0],y-pts[k][1])<I.back)k--;
+    const l=Math.hypot(x-pts[k][0],y-pts[k][1]);if(!l)return;const ux=(x-pts[k][0])/l,uy=(y-pts[k][1])/l,wet=s=>stillAt(x+ux*s,y+uy*s);
+    let s0=0;if(wet(0)){while(s0>-I.reach&&wet(s0-1))s0--;if(s0<=-I.reach)return}else{while(s0<I.reach&&!wet(s0))s0++;if(s0>=I.reach)return}
+    const s=s0+I.in;if(s<=0)return;for(let q=Math.max(0,s0);q<=s;q++)if(!wet(q))return;pts.push([x+ux*s,y+uy*s,e[2],e[3],e[4],e[5]])};
   for(const r of WM.rivers){const p=r.path.slice();if(r.mouth>=0&&p[p.length-1]!==r.mouth)p.push(r.mouth);let lv=1e9,w0=1;const pts=[];
     for(let k=0;k<p.length;k++){const i=p[k],own=Rv[i]&3,w=k<r.path.length?Math.max(1,Math.min(r.width,own||w0)):w0;w0=w;lv=Math.min(lv,LV[i]);
       const [x,y]=mid(i,own&&!sea(i)?own:w),hw=V.hw[w]*WAY_LP;pts.push([x,y,hw,lv,V.depth[w]*(.75+.5*k/Math.max(1,p.length-1)),(w===1?13:w===2?22:30)-hw])}// (deeper downstream, the lab's)
     // (its mouth on the sea or a lake: wider into it)
     if(sea(r.mouth))for(let k=Math.max(0,pts.length-3);k<pts.length;k++)pts[k][2]*=V.mouth;
+    if(sea(r.mouth))runOn(pts);
     // (the tarn it rises from on high ground, the lab's: a pool at its head)
     if(pts.length>2&&pts[0][3]>=V.tarn.lv){pts[0][2]*=V.tarn.w;pts[1][2]*=(1+V.tarn.w)/2}
     curve(pts,r.id,true)}
@@ -70,21 +87,13 @@ function waysOf(P){if(P.ways)return P.ways;
       lv=Math.min(lv,LV[i]);pts.push([x,y,b?hw:pts.length?pts[pts.length-1][2]:hw,lv,V.depth[0],8-hw]);if(!b||seen[i])break;seen[i]=1;i=down(i)}
     // Widen the source into a small pool.
     if(pts.length>2){pts[0][2]*=V.spring;pts[1][2]*=(1+V.spring)/2}
+    if(i>=0&&sea(i))runOn(pts);
     curve(pts,bid++)}
-  const mouth=new Uint8Array(N);for(let i=0;i<N;i++){if(!(Rv[i]&3)||sea(i))continue;const x=i%MW,y=(i-x)/MW;
-    for(let b=-1;b<=1&&!mouth[i];b++)for(let a=-1;a<=1;a++){const u=x+a,v=y+b;if(u>=0&&v>=0&&u<MW&&v<MH&&sea(v*MW+u)){mouth[i]=1;break}}}
   const RW = WORLD_WAYS.road.hw;
   const {segments: SX, estates: SE} = smoothRoadRuns(P.segs, P.segEst, WORLD_WAYS.road.bend);
   // Align each bridge with the crossing before fitting its banks.
   const BRG=[],FO=[],BW=WORLD_WAYS.bridge;
-  // (the water as drawn along a line from (x, y) the way (ux, uy), h game px each way: the rivers' bands (SA: nearer a river's line
-  //  than its half-width, as the painter has it) and the still water as its corners have it (a lake's, the sea's, a river's mouth:
-  //  a tile's corner is water where most of its four tiles are, and those not mostly a wide river's, whose water is its band:
-  //  tileground.js tgCorners; the shore half way between a wet corner and a dry one, so a strait one tile wide may be drawn all
-  //  sand): from where to where along it [s0, s1]; null: none. A guess: the painter's shore is ragged; bridgePic fits the picture)
-  const watT=(tx,ty)=>{const i=Math.max(0,Math.min(MH-1,ty))*MW+Math.max(0,Math.min(MW-1,tx));return tiles[i]!==T_WATER?0:!(Rv[i]&3)||mouth[i]?1:riverWide(i)?2:0},
-    cornerWet=(cx,cy)=>{let n=0,nr=0;for(let q=-1;q<=0;q++)for(let p=-1;p<=0;p++){const w=watT(cx+p,cy+q);if(w)n++;if(w===2)nr++}return (n>2||n===2&&hs(cx,cy,611)<.5)&&nr*2<n?1:0},
-    stillAt=(px,py)=>{const cx=Math.floor(px/TILE),cy=Math.floor(py/TILE),u=px/TILE-cx,v=py/TILE-cy;return (cornerWet(cx,cy)*(1-u)+cornerWet(cx+1,cy)*u)*(1-v)+(cornerWet(cx,cy+1)*(1-u)+cornerWet(cx+1,cy+1)*u)*v>=.5};
+  // (the water as drawn along a line: wetSpan, with stillAt above)
   const wetSpan=(x,y,ux,uy,h)=>{const near=[];for(let q=0;q<SA.length;q+=6){const m=Math.max(SA[q+4],SA[q+5])+h+1;if(Math.min(SA[q],SA[q+2])>x+m||Math.max(SA[q],SA[q+2])<x-m||Math.min(SA[q+1],SA[q+3])>y+m||Math.max(SA[q+1],SA[q+3])<y-m)continue;near.push(q)}
     let s0=1e9,s1=-1e9;for(let s=-h;s<=h;s+=.5){const px=x+ux*s,py=y+uy*s;let w=stillAt(px,py);
       for(let j=0;j<near.length&&!w;j++){const q=near[j],x1=SA[q],y1=SA[q+1],dx=SA[q+2]-x1,dy=SA[q+3]-y1,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((px-x1)*dx+(py-y1)*dy)/l2));w=Math.hypot(px-x1-dx*t,py-y1-dy*t)<SA[q+4]+(SA[q+5]-SA[q+4])*t}

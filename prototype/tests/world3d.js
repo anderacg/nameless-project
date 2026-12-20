@@ -1520,6 +1520,16 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    V.yaw=.4;V.pitch=.6;V.aim(C,1000,800,(x,y)=>y,1,200,100);const sc3=new T3.Scene(),rm=new T3.Mesh(t.relief(900,700,200,200,4,()=>20),new T3.MeshBasicMaterial());rm.userData.ground=true;sc3.add(rm);sc3.updateMatrixWorld(true);
    const V2=Object.create(t.View3D.prototype);V2.cam=C;V2.scene=sc3;const at=V2.at({x:t.VW/2,y:t.VH/2}),rr=new T3.Raycaster();rr.setFromCamera(new T3.Vector2(0,0),C);const hh=rr.intersectObject(rm,false)[0];
    ok(hh&&Math.abs(at.y-hh.point.z)<1e-6&&Math.abs(at.x-hh.point.x)<1e-6,'a tap on land 20 px up: its own ground ('+at.x.toFixed(1)+', '+at.y.toFixed(1)+'), not where it is drawn ('+(hh?(hh.point.z-20).toFixed(1):'-')+')');
+  // a moat's bridge (the owner, 2026-12-21, "Fix bridges": its picture stood up on the far bank as a card and the men crossed on the
+  // water): a timber deck laid over it level with its banks, the walker on it not sunk to the water, the card not drawn
+   {const q={part:'bridge',x:160,y:320,w:9,h:25,tx:10,ty:20},view={scene:new T3.Scene(),veiled:m=>m},D=new t.MoatDecks3D(view),was=t.MoatDecks3D.on;
+   try{const m=D.build(q),b=new T3.Box3().setFromObject(m),top=Math.max(...[[164,319],[164,345]].map(([x,y])=>t.liftAt(x,y)));
+    ok(Math.abs(m.rotation.y+Math.PI/2)<1e-6&&b.min.z<=q.y+.5&&b.max.z>=q.y+q.h-1.5&&b.max.x-b.min.x<q.w+2&&b.max.y>=top+2&&b.min.y<top-4,
+     'a deck running north and south: along its length ('+(b.max.z-b.min.z).toFixed(1)+' px of '+(q.h-1)+'), as wide as its picture, its rails over its banks\' land and its piles down into the water');
+    t.MoatDecks3D.on=[m.userData.box];const s=t.stand3(164,330),sunk=-s[1];t.MoatDecks3D.on=[];const s0=-t.stand3(164,330)[1];
+    ok(sunk===0&&t.MoatDecks3D.at(164,330)===false&&new t.Walls3D(view).has(q)&&!new t.Walls3D(view).has({part:'gate'}),'one on the deck stands on it (sunk '+sunk+' px; off it '+s0.toFixed(1)+'); its picture is the model\'s, not stood up as a card');
+    t.dropMesh(m)}
+   finally{t.MoatDecks3D.on=was}}
   }
   finally{if(!th)delete window.THREE}}
  W.set(false);ok(W.state==='off'&&!t.WORLD3D.on,'turned off: the 2D map ('+W.state+')');

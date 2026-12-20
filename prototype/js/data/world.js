@@ -153,7 +153,7 @@ const WORLD_FLORA={step:9,
    the noise over which its edge runs white, stone the share of cell fine px cells with a stepping stone); how far it wanders off its tiles' line (meander, px, never out of them); its last
    stretch into the sea or a lake mouth times wider (its water easing into the still water's: WORLD_TERRAIN.water); a river rising
    from tarn.lv levels up rises from a tarn (its head tarn.w times wide); its surface stepped step levels at a time, a fall at each
-   (the lab's; 0: smooth). A brook rises from a spring, a pool spring times its width at its head. A river's line simplified within simp of a tile of
+   (the lab's; 0: smooth). A brook rises from a spring, a pool spring times its width at its head. A brook into the sea or a lake runs on to its water as drawn (the owner, 2026-12-21: "they should always connect to water sources": its last tile's middle lay on the beach the painter drew there, so it stopped short): along its heading over its last inlet.back game px, to inlet.in px past the shore's line (the painter's ragged beach strays from it), when the water lies within inlet.reach px. A river's line simplified within simp of a tile of
    its tiles' middles, then wandering in bends meanderL px long, up to meanderBig px off it (a brook's 26 long, meander off), so no river runs
    dead straight along a row of its tiles. Its current (flow, the owner: "make a water effect like water"): streaks running down it,
    len px long every period px along lanes lane px apart across it, at speed px a second; a lane's streaks only where noise gate px
@@ -194,7 +194,7 @@ const WORLD_FLORA={step:9,
    lower at slope (fine px a fine px) over a stone abutment; where its river runs on a slant (within diag radians
    of the diagonal), it is turned to cross it square, on the slant; walked only inside its rails, walk game px in from each side (world/router.js
    deckLane) */
-const WORLD_WAYS={river:{step:1,spring:2.4,simp:.45,meanderL:110,meanderBig:18,hw:[0,10,22,38],brook:[2.6,4.8],bank:8,depth:[.36,.5,1,1.5],ford:.25,fordBar:{band:3,warp:3,blend:.42,gravel:.42,riffle:.6,stone:.2,cell:5},meander:6,mouth:1.6,tarn:{lv:3,w:3.2},
+const WORLD_WAYS={river:{step:1,spring:2.4,simp:.45,meanderL:110,meanderBig:18,hw:[0,10,22,38],brook:[2.6,4.8],bank:8,depth:[.36,.5,1,1.5],ford:.25,fordBar:{band:3,warp:3,blend:.42,gravel:.42,riffle:.6,stone:.2,cell:5},meander:6,mouth:1.6,tarn:{lv:3,w:3.2},inlet:{reach:40,in:8,back:6},
   flow:{lane:1.5,gate:22,on:.55,speed:10,period:30,len:7,edge:.7,smooth:2.5,stride:5,
     wide:{hw:[1.5,9],edge:[.55,.88],on:[.62,.52],len:[5,11],mid:.45,speed:[1.3,.8],per:3.2},ink:[.5,.3,.16]}},
   road:{hw:[13,13],sh:22,vary:.18,bend:3,grade:.06,fade:18,biome:{mix:[.1,.3,.35,.22],patch:[.72,.56,.58,.6]},track:.42,wander:1.3,gravel:.07,puddle:.74,edge:3,wall:5,

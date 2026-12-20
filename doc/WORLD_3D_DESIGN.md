@@ -576,6 +576,13 @@ The times are a desktop's with software WebGL: the counts are the phone's, the m
 
 **Not done:** the kept part is still made 3 times a second to be held against the last (the tracks are painted in place and say nothing of what changed). Of a making's 7.6 ms, 3.8 are the estates' lots built ahead (`lotsAhead`, `gfx/structures.js`, its own 3 ms budget). The veil is still drawn as often as the ground's life while you walk (7 times a second), and the known land's texture is sent every frame while you walk.
 
+### Moat bridges and brook mouths (2026-12-21)
+
+The owner, with two pictures: "Fix bridges and river, stream generations. For small streams can you make sure they connected to all big river and they should always connect to water sources".
+
+- **A moat's bridge** had no model: its picture (`MoatArt.bridges`, a `part:'bridge'` piece of the ring's art) stood up as a card beside the gate, and the men walked across on the moat, sunk to its bed. `MoatDecks3D` (`gfx/bridges3d.js`) lays a timber deck on each, at the higher of its two banks' lift: planks across, a stringer, posts and a rail each side, piles at both ends. It is kept for towns within 500 px, shown where its tile is seen. `stand3` does not sink a walker on a deck (`MoatDecks3D.at`), and `Walls3D.has` leaves the bridge's card out.
+- **A brook's mouth** on the sea or a lake ended at its last tile's middle, where the painter drew beach: a pale stream stopping short of the water. Its line now runs on to 8 px past the shore (`gfx/worldways.js` `runOn`, `WORLD_WAYS.river.inlet`), in 2D and 3D alike. The generator already ends every brook in water.
+
 ### Gatehouses, towers and scenery (2026-12-14)
 
 - `Portal3D.slit` cuts the wall face around each arrow slit and adds a stone reveal and a dark inset. The map and town share this mesh. The 2D view paints the same shadow and sill.

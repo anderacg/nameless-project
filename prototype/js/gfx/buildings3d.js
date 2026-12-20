@@ -183,7 +183,8 @@ class Walls3D{
     }
     for(const t of this.rings.keys())if(!seen.has(t))this.drop(t)
   }
-  has(q){return Portal3D.overlay(q)||this.laid.has(q)}
+  // (a moat's bridge is MoatDecks3D's model: its picture not stood up as a card)
+  has(q){return Portal3D.overlay(q)||q.part==='bridge'||this.laid.has(q)}
   drop(t){
     const o=this.rings.get(t);if(!o)return;
     for(const {mesh:g,list} of o.batches)if(g){
