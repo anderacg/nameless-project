@@ -1,24 +1,15 @@
 'use strict';
-/* ---------- music (music.js): generative, in the old modes (Dorian, Aeolian, Mixolydian), played on audio.js's synth: a plucked
-   lute or harp, a drone (a fiddle's open strings), a recorder or fiddle for the tune, a frame drum and tabor.
-   Each mood (MOODS) has its own key, mode, pace and three motifs drawn once from its seed, so it is always recognisable; every
-   phrase (four bars) is made afresh from them (repeated, moved up or down the scale, turned upside down, a note split, a new
-   ending, a new chord walk), so it never loops. Victory and defeat are stingers: played once, then silence until the scene
-   moves on. Notes go on the audio clock up to MUSIC.ahead s ahead, put there by a light timer (a lookahead scheduler); a new
-   mood crossfades in over MUSIC.xf s. music(name) asks for a mood; audioWatch (main.js's loop) asks for the scene's ---------- */
+// Four-bar themes alternate with generated answers. The scheduler follows the audio clock.
 const MODES={dorian:[0,2,3,5,7,9,10],aeolian:[0,2,3,5,7,8,10],mixolydian:[0,2,4,5,7,9,10]};
-/* a mood: mode and root (MIDI), step (s, an eighth) and bar (steps), seed (its motifs), lead (recorder, fiddle), acc (the
-   accompaniment: lute, harp, jig, ostinato), drone (MIDI notes held, and their loudness), drums (a DRUM_PATS set) and drumAmp,
-   leadP: the chance a phrase carries the tune (else the accompaniment alone), rest: the chance a note of the tune rests */
 const MOODS={
-  menu:{n:'Title',mode:'dorian',root:52,step:.42,bar:6,seed:7,lead:'recorder',acc:'harp',drone:[[40,47],.05],drums:null,leadP:.8,rest:.15},
-  world:{n:'Travelling',mode:'dorian',root:50,step:.34,bar:8,seed:19,lead:'recorder',acc:'lute',drone:[[38,45],.055],drums:'soft',drumAmp:.3,leadP:.55,rest:.25},
-  town:{n:'Town',mode:'mixolydian',root:55,step:.2,bar:6,seed:31,lead:'recorder',acc:'jig',drone:[[43,50],.03],drums:'jig',drumAmp:.45,leadP:.85,rest:.1},
-  battle:{n:'Battle',mode:'aeolian',root:45,step:.235,bar:8,seed:43,lead:'fiddle',acc:'ostinato',drone:[[33,45],.06],drums:'war',drumAmp:.7,leadP:.65,rest:.15},
-  night:{n:'Night · Lantern Road',mode:'aeolian',root:52,step:.48,bar:6,seed:71,lead:'flute',acc:'harp',drone:[[40,47],.032],leadP:.45,rest:.35},
-  muster:{n:'Muster · Before the Line',mode:'aeolian',root:45,step:.36,bar:8,seed:53,lead:'fiddle',acc:'lute',drone:[[33,40],.045],drums:'march',drumAmp:.42,leadP:.55,rest:.27},
-  hunt:{n:'Hunt · The Thicket',mode:'dorian',root:50,step:.265,bar:6,seed:89,lead:'flute',acc:'harp',drone:[[38,45],.031],drums:'trail',drumAmp:.31,leadP:.45,rest:.35},
-  siege:{n:'Siege · Iron Rain',mode:'aeolian',root:43,step:.27,bar:8,seed:67,lead:'fiddle',acc:'ostinato',drone:[[31,38],.06],drums:'siege',drumAmp:.69,leadP:.7,rest:.18},
+  menu:{n:'Title',mode:'dorian',root:52,step:.42,bar:6,seed:7,lead:'flute',acc:'harp',drums:null,leadP:.8,rest:.15},
+  world:{n:'Travelling',mode:'dorian',root:50,step:.34,bar:8,seed:19,lead:'flute',acc:'pluck',drums:'soft',drumAmp:.3,leadP:.55,rest:.25},
+  town:{n:'Town',mode:'mixolydian',root:55,step:.2,bar:6,seed:31,lead:'fiddle',acc:'jig',drums:'jig',drumAmp:.45,leadP:.85,rest:.1},
+  battle:{n:'Battle',mode:'aeolian',root:45,step:.235,bar:8,seed:43,lead:'fiddle',acc:'ostinato',drums:'war',drumAmp:.7,leadP:.65,rest:.15},
+  night:{n:'Night · Lantern Road',mode:'aeolian',root:52,step:.48,bar:6,seed:71,lead:'flute',acc:'harp',leadP:.45,rest:.35},
+  muster:{n:'Muster · Before the Line',mode:'aeolian',root:45,step:.36,bar:8,seed:53,lead:'fiddle',acc:'pluck',drums:'march',drumAmp:.42,leadP:.55,rest:.27},
+  hunt:{n:'Hunt · The Thicket',mode:'dorian',root:50,step:.265,bar:6,seed:89,lead:'flute',acc:'harp',drums:'trail',drumAmp:.31,leadP:.45,rest:.35},
+  siege:{n:'Siege · Iron Rain',mode:'aeolian',root:43,step:.27,bar:8,seed:67,lead:'fiddle',acc:'ostinato',drums:'siege',drumAmp:.69,leadP:.7,rest:.18},
   victory:{n:'Victory',stinger:'victory'},
   defeat:{n:'Defeat',stinger:'defeat'}};
 // rhythms of one bar (in steps), by bar length
@@ -32,11 +23,13 @@ const DRUM_PATS={march:['D---t---','D-----tt'],trail:['D--t--','D----t'],siege:[
 // Four bars of scale degrees, one character per eighth. A dash sustains, a dot rests.
 // The theme returns between improvised answers. Chord roots stay below the melody.
 const ROAD_THEMES={
-  world:['0340','0--24-32','3--54-2-','1-246-54','2--10---'],
+  menu:['0350','0--24-','3-2-0-','5--42-','1-0---'],
+  town:['0340','024-20','3-543-','421-24','2-0---'],
+  world:['0350','..0-2-4-','3---2-0-','5--4..32','1-0-----'],
   night:['0560','4--.20','5--2--','3-21..','0-----'],
   muster:['0054','0---..20','4-3-2---','5---3-2-','1---....'],
   hunt:['0360','..024-','5-3..2','1-.63-','2-0-..'],
-  battle:['0560','04-07-64','5-325---','6-421-34','2-1-0---'],
+  battle:['0560','0---..04','5--32---','6---4-32','1-0-----'],
   siege:['0650','0--04---','6--431--','5-523-21','0-------']
 };
 function themePhrase(I){
@@ -54,7 +47,7 @@ function themePhrase(I){
 // a degree of a mood's mode (any whole number: 7 is the octave up) as a MIDI note
 const degNote=(M,d)=>{const sc=MODES[M.mode],i=((d%7)+7)%7;return M.root+12*Math.floor(d/7)+sc[i]};
 // cur: the mood playing; fading: moods crossfading out; want: the mood asked for (kept while there is no sound yet)
-const MUSIC={cur:null,fading:[],want:null,timer:null,count:0,ahead:.4,tick:.1,xf:1.8,notes:0,gain:2.4};// gain: a mood's loudness on the music bus
+const MUSIC={cur:null,fading:[],want:null,timer:null,count:0,ahead:.4,tick:.1,xf:1.8,notes:0,gain:2.2};// gain: a mood's loudness on the music bus
 
 // ask for a mood (null: silence); false while there is no sound. A stinger plays out before the next mood comes in
 function music(name){MUSIC.want=name&&MOODS[name]?name:null;if(!AUDIO.on||!AUDIO.ctx)return false;
@@ -105,39 +98,69 @@ function musicPhrase(I){const M=I.M,r=I.rng,pick=a=>a[Math.floor(r()*a.length)],
     let s=0;return rh.map((l,j)=>{const e={s,l,d:j&&i<3&&r()<M.rest?null:d[j]};s+=l;return e})});
   const dr=M.drums&&DRUM_PATS[M.drums];
   return{mel,chords,lead:r()<M.leadP,horn:r()<.35,acc:Math.floor(r()*3),drum:dr?pick(dr):null,fill:M.drums==='war'?pick(DRUM_PATS.warFill):null}}
-// one step of a mood at time t: a new phrase every four bars, the drone every two, then the tune, accompaniment and drums
-function musicStep(I,t){const M=I.M,s=I.n%M.bar,V={c:AUDIO.ctx,t,out:I.gain,r:I.rng,p:1};
-  if(s===0){const b=Math.floor(I.n/M.bar)%4;if(b===0||!I.ph)I.ph=ROAD_THEMES[I.name]&&I.n%(8*M.bar)===0?themePhrase(I):musicPhrase(I);I.bar=b;if(b%2===0)musicDrone(I,V)}
-  const ph=I.ph,ch=ph.chords[I.bar],n=d=>mtof(degNote(M,d));MUSIC.notes++;
-  // the tune
-  if(ph.lead){const e=ph.mel[I.bar].find(x=>x.s===s);if(e&&e.d!=null){const f=n(e.d+7),len=e.l*M.step*.92;
-    if(M.lead==='fiddle'&&ph.horn)AU.horn(V,{f,a:.05,hold:Math.max(.05,len-.1),r:.15,amp:.09,scoop:.97,bright:4});
-    else if(M.lead==='fiddle')AU.voice(V,{f,type:'sawtooth',len,a:.05,r:.1,amp:.06,lp:2200,q:1.2,vib:9});
-    else if(M.lead==='flute'){
-      AU.voice(V,{f,type:'sine',len,a:.08,r:.32,amp:.092,vib:7,chiff:.35});
-      AU.voice(V,{f:f*2,type:'sine',len:len*.8,a:.11,r:.23,amp:.018})
-    }else AU.voice(V,{f,type:'triangle',len,a:.045,r:.15,amp:.1,lp:1900,vib:8,chiff:.36})}}
-  // the accompaniment
-  if(M.acc==='lute'){if(s%2===0){const k=s/2,d=ch+[[0,2,4,7],[0,4,2,4],[0,4,7,4]][ph.acc][k%4];AU.pluck(V,{f:n(d),d:1.2,amp:k?.13:.18,bright:5})}}
-  else if(M.acc==='harp'){if(s<4)AU.pluck(V,{f:n(ch+[0,2,4,7][s]),type:'triangle',d:2,amp:.14,bright:8})}
-  else if(M.acc==='jig'){const pat=[[ch-7,.15],[ch+2,.07],[ch+4,.07],[ch-3,.13],[ch+2,.07],[ch+4,.07]][s];if(s%3===0||ph.acc)AU.pluck(V,{f:n(pat[0]),d:s%3?.35:.6,amp:pat[1],bright:s%3?6:4})}
-  else if(M.acc==='ostinato'){const d=ch+[[0,0,7,0,0,0,5,4],[0,0,4,0,0,7,0,5],[0,7,0,0,4,0,5,0]][ph.acc][s];AU.pluck(V,{f:n(d),d:.3,amp:s%4?.1:.15,bright:3.5})}
-  // the drums
-  if(ph.drum&&(M.drums!=='soft'||ph.lead)){const pat=I.bar===3&&ph.fill?ph.fill:ph.drum,x=pat[s],a=M.drumAmp;
-    if(x==='D')AU.drum(V,{f:M.drums==='war'?68:88,d:.35,amp:(s===0?1:.7)*a,skin:.3});else if(x==='t')AU.tek(V,{amp:.35*a})}}
-// the drone: the mood's held notes, bowed in slowly, two bars long and overlapping the next
-function musicDrone(I,V){const M=I.M,[notes,amp]=M.drone,len=M.bar*M.step*2;for(const m of notes)AU.voice(V,{f:mtof(m),type:'sawtooth',len,a:.7,r:1.1,amp,lp:520+m*4,q:1})}
-// a stinger: written out, played once from t; → when it ends
-function musicStinger(I,t){const V={c:AUDIO.ctx,t,out:I.gain,r:I.rng,p:1};
-  if(I.M.stinger==='victory'){// D Mixolydian: a horn call, a drum roll, the lute's chord, a bell
-    for(const [at,m,h] of [[0,62,.14],[.2,62,.14],[.4,69,.3],[.8,66,.14],[1,69,.14],[1.2,74,1.5]])AU.horn(V,{f:mtof(m),at,a:.04,hold:h,r:.2,amp:.13,scoop:.97,bright:4.5});
-    for(const at of [0,.4,.8,1])AU.drum(V,{f:85,at,d:.3,amp:.4});for(let i=0;i<6;i++)AU.tek(V,{at:1+i*.035,amp:.15});AU.drum(V,{f:70,at:1.2,d:.8,amp:.6});
-    [50,57,62,66,69].forEach((m,i)=>AU.pluck(V,{f:mtof(m),at:1.2+i*.03,d:2.4,amp:.12}));AU.bell(V,{f:mtof(86),at:1.25,d:2,amp:.06,parts:CHIME});
-    for(const m of [38,45])AU.voice(V,{f:mtof(m),type:'sawtooth',at:1.2,len:2.2,a:.3,r:1.2,amp:.05,lp:600});return t+5}
-  // defeat, A Aeolian: a falling line over a low drone, the drum tolling
-  for(const m of [33,45])AU.voice(V,{f:mtof(m),type:'sawtooth',len:4.2,a:.9,r:1.5,amp:.06,lp:450});
-  for(const [at,m,l] of [[.3,64,.55],[.9,62,.55],[1.5,60,.55],[2.1,59,.5],[2.7,57,1.8]])AU.voice(V,{f:mtof(m),type:'sawtooth',at,len:l,a:.08,r:.25,amp:.06,lp:1800,vib:10});
-  AU.drum(V,{f:55,d:1,amp:.55});AU.drum(V,{f:50,at:2.7,d:1.4,amp:.6});AU.horn(V,{f:mtof(45),at:2.7,a:.25,hold:1.4,r:1,amp:.08,bright:2.5});return t+6}
+// The closest recorded note keeps pitch shifts small. MIDI 60 is middle C.
+const ORCHESTRA={
+  cello:[[43,'cello1'],[50,'cello2'],[57,'cello3']],
+  fiddle:[[57,'fiddle1'],[62,'fiddle2'],[69,'fiddle3']],
+  horn:[[50,'brass1'],[57,'brass2'],[60,'brass3']],
+  flute:[[60,'flute1'],[64,'flute2'],[69,'flute3']],
+  harp:[[45,'harp2'],[52,'harp3'],[59,'harp4'],[62,'harp1'],[69,'harp5']],
+  pizzicato:[[50,'pizz']],spiccato:[[50,'short2'],[57,'short']]
+};
+function musicNote(V,part,midi,amp,len,at=0){
+  const [base,key]=ORCHESTRA[part].reduce((a,b)=>Math.abs(midi-a[0])<=Math.abs(midi-b[0])?a:b);
+  const rate=2**((midi-base)/12),delay=at+V.r()*.014;
+  SampleBank.play(V,key,amp*(.91+V.r()*.15),delay,rate,len)
+}
+function musicStep(I,t){
+  const M=I.M,s=I.n%M.bar,V={c:AUDIO.ctx,t,out:I.gain,r:I.rng,p:1},bar=Math.floor(I.n/M.bar);
+  if(!s||!I.ph){
+    I.bar=bar%4;
+    if(!I.bar||!I.ph)I.ph=bar%8===0?themePhrase(I):musicPhrase(I)
+  }
+  const ph=I.ph,ch=ph.chords[I.bar],note=d=>degNote(M,d),span=M.bar*M.step;
+  MUSIC.notes++;
+  // A bowed bass, with the fifth entering on the second half of longer bars.
+  if(!s){
+    const bass=M.root<48?M.root:M.root-12;
+    musicNote(V,'cello',bass,.28,span+.27);
+    if(I.bar!==3&&M.acc!=='jig')musicNote(V,'cello',bass+7,.14,span*.59,span*.43)
+  }
+  const e=ph.mel[I.bar].find(x=>x.s===s);
+  if(ph.lead&&e&&e.d!=null){
+    const lead=ph.horn&&M.lead==='fiddle'?'horn':M.lead;
+    const midi=note(e.d+7),len=e.l*M.step;
+    musicNote(V,lead,lead==='horn'&&midi>65?midi-12:midi,lead==='flute'?.29:.37,len+.14);
+    if(lead==='horn'&&e.l>=2)musicNote(V,'fiddle',midi>61?midi:midi+12,.14,len+.18,.034)
+  }
+  if(M.acc==='ostinato'){
+    const d=[0,0,4,0,0,7,4,0][s];
+    if(!s||s===4||s===6||s===2+ph.acc)musicNote(V,'spiccato',note(ch+d),s%4?.24:.39,M.step*1.9)
+  }else if(M.acc==='jig'){
+    if(s%3===0)musicNote(V,'pizzicato',note(ch-7+(s?4:0)),.41,.64);
+    else musicNote(V,'harp',note(ch+(s%3===1?2:4)),.27,.79)
+  }else{
+    const pattern=M.acc==='harp'?[0,4,7,null,2,null]:[0,null,4,7,null,2,4,null];
+    if(pattern[s]!=null)musicNote(V,'harp',note(ch+pattern[s]),s?.25:.4,1.78)
+  }
+  if(ph.drum&&(M.drums!=='soft'||ph.lead)){
+    const pattern=I.bar===3&&ph.fill?ph.fill:ph.drum,x=pattern[s],accent=s===0?1:.69;
+    if(x==='D')SampleBank.play(V,'drum',M.drumAmp*accent,0,.94+V.r()*.09);
+    if(x==='t')SampleBank.play(V,'drum2',M.drumAmp*.42,.004,1.42+V.r()*.12,.39)
+  }
+}
+function musicStinger(I,t){
+  const V={c:AUDIO.ctx,t,out:I.gain,r:I.rng,p:1};
+  if(I.name==='victory'){
+    for(const [at,m,len] of [[0,50,.58],[.42,57,.55],[.84,62,1.98]])musicNote(V,'horn',m,.43,len,at);
+    for(const [i,m] of [50,57,62,66,69].entries())musicNote(V,'harp',m,.29,2,.8+i*.064);
+    musicNote(V,'fiddle',69,.31,2.2,.89);musicNote(V,'cello',50,.36,2.7,.82);
+    SampleBank.play(V,'drum2',.51,.84);return t+4.4
+  }
+  for(const [at,m,len] of [[0,64,.9],[.74,62,.96],[1.49,60,1.13],[2.34,57,2.32]])musicNote(V,'fiddle',m,.33,len,at);
+  musicNote(V,'cello',45,.36,2.67);musicNote(V,'cello',45,.28,2.7,2.36);
+  SampleBank.play(V,'drum2',.43,0,.83);return t+5.3
+}
 
 /* ---------- the game's scene → its music and its sounds (audioWatch, every frame from main.js's loop; cheap with sound off) ---------- */
 // the mood for what is on the screen: the title, a battle (its stinger once it is over), a town (its window or its streets), the road

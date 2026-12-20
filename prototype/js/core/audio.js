@@ -1,16 +1,8 @@
 'use strict';
-/* ---------- sound (audio.js): every sound is made here by WebAudio, from oscillators, filtered noise and envelopes. Nothing is
-   loaded: fetching files is unreliable from file://, and a phone downloads nothing.
-   One AudioContext, made (or woken) by the first key, click or touch, as browsers require, and suspended while the tab is
-   hidden. Its graph:  each sound → the effects bus ─┐
-                       music.js's moods → the music bus ┴→ master → a compressor and a soft clip (a 400-man melee never clips) → out.
-   sfx(name, opts) plays a cue of SFX; sfxAt(name, x, y) one heard from a point of the battlefield (panned, quieter far from the
-   middle of the camera). Each cue has its own rate limit; at most AUDIO.voices sounds play at once.
-   AUDIO.on false (tests/harness.js) or no WebAudio: every call is a cheap no-op that returns false and never throws.
-   The volumes and mute are settings (ui.js PREFS: volmaster, volmusic, volsfx, mute; Shift+M mutes) ---------- */
+// Recorded effects and music share a master limiter. The first gesture starts playback.
 // the sounds' own dice: never Math.random, so a seeded battle draws the same numbers with sound or without
 function mkRng(seed){let s=seed>>>0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const AUDIO={on:true,ctx:null,bus:null,noise:null,rng:mkRng(0xA5B1),
+const AUDIO={on:true,ctx:null,bus:null,rng:mkRng(0xA5B1),
   vol:{master:.8,music:.5,sfx:.8},muted:false,// (the settings' values, 0–1; ui.js PREFS keeps them: audioPrefs)
   fxBoost:2,// the effects bus over its setting (about +6 dB: the cues sit above the music; the limiter holds the peaks)
   voices:24,// at most this many effects at once: past it a new one takes the place of the oldest less important one, or is dropped
@@ -31,9 +23,7 @@ function audioStart(given){
     comp.threshold.value=-14;comp.knee.value=10;comp.ratio.value=12;comp.attack.value=.002;comp.release.value=.18;
     const n=1024,curve=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;curve[i]=Math.abs(x)<.7?x:Math.sign(x)*(.7+.3*Math.tanh((Math.abs(x)-.7)/.3))}clip.curve=curve;
     music.connect(master);fx.connect(master);master.connect(comp);comp.connect(clip);clip.connect(c.destination);
-    // noise: 2 s of it, made once; every hiss, thud and clash reads from it at its own offset
-    const len=c.sampleRate*2|0,buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=AUDIO.rng()*2-1;
-    AUDIO.ctx=c;AUDIO.bus={master,music,fx,comp,clip};AUDIO.noise=buf;AUDIO.live=[];AUDIO.last={};audioPrefs();
+    AUDIO.ctx=c;AUDIO.bus={master,music,fx,comp,clip};AUDIO.primed=false;AUDIO.live=[];AUDIO.last={};audioPrefs();
     if(typeof musicWake==='function')musicWake();// (the mood already wanted starts now)
     return c}catch(e){AUDIO.ctx=null;AUDIO.bus=null;AUDIO.stats.errors++;AUDIO.stats.err='start: '+e.message;return null}}
 // the context let go (tests; a fresh start)
@@ -55,98 +45,100 @@ function audioVolumes(){const b=AUDIO.bus,c=AUDIO.ctx,L={master:AUDIO.muted?0:vo
 // the settings read (ui.js PREFS; the sound gallery has none and sets AUDIO.vol itself) and put on the buses
 function audioPrefs(){if(typeof PREFS!=='undefined'&&PREFS.mute){AUDIO.muted=!!PREFS.mute.v;AUDIO.vol.master=PREFS.volmaster.v;AUDIO.vol.music=PREFS.volmusic.v;AUDIO.vol.sfx=PREFS.volsfx.v}audioVolumes()}
 
-/* ---------- the synth: small parts the cues and music.js build from. V is one sound: {c: the context, t: its start time,
-   out: where it goes, r: dice, p: a pitch factor}; at: seconds after V.t ---------- */
-const AU={
-  // a gain rising to peak in a, then dying away over d (exponentially, the way a struck or plucked thing does)
-  env(V,s,a,d,peak,dest){const g=V.c.createGain(),p=g.gain;p.setValueAtTime(1e-4,s);p.linearRampToValueAtTime(Math.max(2e-4,peak),s+a);p.exponentialRampToValueAtTime(1e-4,s+a+d);g.connect(dest||V.out);return g},
-  // a tone (sine, triangle, square, sawtooth), its pitch sliding from f to f1; lp: through a low-pass
-  tone(V,{type='sine',f,f1,at=0,a=.004,d=.2,amp=.3,lp,dest}){const c=V.c,s=V.t+at,o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f*V.p,s);if(f1)o.frequency.exponentialRampToValueAtTime(f1*V.p,s+a+d);
-    const g=AU.env(V,s,a,d,amp,dest);if(lp){const fl=c.createBiquadFilter();fl.type='lowpass';fl.frequency.value=lp;o.connect(fl);fl.connect(g)}else o.connect(g);o.start(s);o.stop(s+a+d+.03);return a+d+at},
-  // noise through a filter (bandpass, lowpass, highpass) whose frequency may sweep from f to f1
-  noise(V,{ft='bandpass',f=1000,f1,q=1,at=0,a=.002,d=.15,amp=.3,dest}){const c=V.c,s=V.t+at,n=c.createBufferSource(),fl=c.createBiquadFilter();n.buffer=AUDIO.noise;n.loop=true;
-    fl.type=ft;fl.frequency.setValueAtTime(f,s);if(f1)fl.frequency.exponentialRampToValueAtTime(f1,s+a+d);fl.Q.value=q;const g=AU.env(V,s,a,d,amp,dest);n.connect(fl);fl.connect(g);
-    n.start(s,V.r()*1.6);n.stop(s+a+d+.03);return a+d+at},
-  // a plucked string (lute: sawtooth; harp: triangle): bright as it is struck, its low-pass closing as it dies
-  pluck(V,{f,type='sawtooth',at=0,d=.9,amp=.25,bright=6,dest}){const c=V.c,s=V.t+at,F=f*V.p,o=c.createOscillator(),lp=c.createBiquadFilter();o.type=type;o.frequency.value=F;
-    lp.type='lowpass';lp.Q.value=1.5;lp.frequency.setValueAtTime(Math.min(14000,F*bright),s);lp.frequency.exponentialRampToValueAtTime(Math.max(90,F*1.1),s+d*.7);
-    o.connect(lp);lp.connect(AU.env(V,s,.003,d,amp,dest));o.start(s);o.stop(s+d+.03);return d+at},
-  // a horn: two sawtooths a little apart, scooping up into the note, a low-pass opening as it speaks; f1: a fall (or rise) to it
-  horn(V,{f,f1,at=0,a=.07,hold=.3,r=.25,amp=.2,scoop=.93,bright=5,dest}){const c=V.c,s=V.t+at,F=f*V.p,end=s+a+hold+r,g=c.createGain(),p=g.gain,lp=c.createBiquadFilter();
-    p.setValueAtTime(1e-4,s);p.linearRampToValueAtTime(amp,s+a);p.setValueAtTime(amp,s+a+hold);p.exponentialRampToValueAtTime(1e-4,end);g.connect(dest||V.out);
-    lp.type='lowpass';lp.Q.value=.8;lp.frequency.setValueAtTime(F*1.4,s);lp.frequency.linearRampToValueAtTime(F*bright,s+a*1.6);lp.frequency.linearRampToValueAtTime(F*bright*.6,end);lp.connect(g);
-    for(const dt of [-8,8]){const o=c.createOscillator();o.type='sawtooth';o.detune.value=dt;o.frequency.setValueAtTime(F*scoop,s);o.frequency.exponentialRampToValueAtTime(F,s+a*1.5);
-      if(f1){o.frequency.setValueAtTime(F,s+a+hold*.3);o.frequency.exponentialRampToValueAtTime(f1*V.p,end)}o.connect(lp);o.start(s);o.stop(end+.03)}
-    return end-V.t},
-  // a bell: sine partials at a bell's ratios, the high ones dying first
-  bell(V,{f,at=0,d=2,amp=.15,parts=BELL,dest}){const c=V.c,s=V.t+at;for(const [m,v,k] of parts){const o=c.createOscillator();o.frequency.value=f*V.p*m;o.connect(AU.env(V,s,.002,d*k,amp*v,dest));o.start(s);o.stop(s+d*k+.03)}return d+at},
-  // a held note (recorder, fiddle, drone): attack a, held for len, released over r; vib: a vibrato (cents) coming in on long notes
-  voice(V,{f,type='triangle',at=0,len=.4,a=.03,r=.12,amp=.1,lp,q=.7,vib=0,chiff=0,dest}){const c=V.c,s=V.t+at,F=f*V.p,end=s+Math.max(a,len)+r,g=c.createGain(),p=g.gain;
-    p.setValueAtTime(1e-4,s);p.linearRampToValueAtTime(amp,s+a);p.setValueAtTime(amp,s+Math.max(a,len));p.exponentialRampToValueAtTime(1e-4,end);g.connect(dest||V.out);
-    let to=g;if(lp){const fl=c.createBiquadFilter();fl.type='lowpass';fl.frequency.value=lp;fl.Q.value=q;fl.connect(g);to=fl}
-    const o=c.createOscillator();o.type=type;o.frequency.value=F;o.connect(to);o.start(s);o.stop(end+.03);
-    if(vib&&len>.35){const l=c.createOscillator(),lg=c.createGain();l.frequency.value=5.3;lg.gain.setValueAtTime(0,s);lg.gain.linearRampToValueAtTime(vib,s+Math.min(.45,len));l.connect(lg);lg.connect(o.detune);l.start(s);l.stop(end+.03)}
-    if(chiff)AU.noise(V,{f:Math.min(9000,F*3),q:2,at,d:.05,amp:amp*chiff,dest});return end-V.t},
-  // a frame drum: a thump falling to f, with the slap of its skin
-  drum(V,{f=90,at=0,d=.35,amp=.5,skin=.25,dest}){const c=V.c,s=V.t+at,o=c.createOscillator();o.frequency.setValueAtTime(f*1.9*V.p,s);o.frequency.exponentialRampToValueAtTime(f*V.p,s+.05);
-    o.connect(AU.env(V,s,.002,d,amp,dest));o.start(s);o.stop(s+d+.03);if(skin)AU.noise(V,{ft:'lowpass',f:1100,at,d:.06,amp:amp*skin,dest});return d+at},
-  // the tabor's rim, or any small dry tap
-  tek(V,{at=0,amp=.2,f=2600,q=1.8,d=.05,dest}){return AU.noise(V,{f,q,at,d,amp,dest})},
-  // steel on steel: inharmonic partials ringing out, over a bright scrape
-  metal(V,{f=2200,at=0,d=.35,amp=.18,dest}){const c=V.c,s=V.t+at;for(const [m,v,k] of METAL){const o=c.createOscillator();o.frequency.value=f*V.p*m*(1+(V.r()-.5)*.02);o.connect(AU.env(V,s,.001,d*k,amp*v,dest));o.start(s);o.stop(s+d*k+.03)}
-    AU.noise(V,{ft:'highpass',f:4500,q:.7,at,d:.06,amp:amp*1.4,dest});return d+at}};
-// partials: [ratio to f, loudness, how long against d]
-const BELL=[[.5,.3,1.2],[1,1,1],[1.19,.45,.7],[1.5,.3,.6],[2,.4,.45],[2.74,.2,.3],[3.76,.12,.2]];
-const CHIME=[[1,1,1],[2.76,.32,.4],[5.4,.12,.2]];// a small bell: brighter, fewer partials
-const METAL=[[1,1,1],[1.47,.75,.8],[2.09,.55,.6],[2.56,.4,.5],[3.31,.25,.35]];
-// a note (MIDI number) as a frequency
-const mtof=m=>440*Math.pow(2,(m-69)/12);
+// Headerless IMA ADPCM. Keep the original sample rate across devices and reuse decoded takes.
+class SampleBank{
+  static steps=[7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767];
+  static change=[-1,-1,-1,-1,2,4,6,8];
+  static cache=new Map();
+  static buffer(c,key){
+    if(this.cache.has(key))return this.cache.get(key);
+    const bytes=atob(RECORDINGS[key]),buf=c.createBuffer(1,bytes.length*2,32000),out=buf.getChannelData(0);
+    let value=0,index=0;
+    for(let i=0;i<out.length;i++){
+      const b=bytes.charCodeAt(i>>1),n=i&1?b&15:b>>4,step=this.steps[index];
+      const diff=(step>>3)+(n&1?step>>2:0)+(n&2?step>>1:0)+(n&4?step:0);
+      value=Math.max(-32768,Math.min(32767,value+(n&8?-diff:diff)));
+      index=Math.max(0,Math.min(88,index+this.change[n&7]));
+      out[i]=value/32768
+    }
+    this.cache.set(key,buf);return buf
+  }
+  static play(V,key,amp=1,at=0,rate=1,length=Infinity,offset=0){
+    const c=V.c,buf=this.buffer(c,key),src=c.createBufferSource(),gain=c.createGain(),start=V.t+at;
+    rate*=V.p;
+    const dur=Math.min(length,(buf.duration-offset)/rate),end=start+dur;
+    src.buffer=buf;src.playbackRate.value=rate;
+    gain.gain.setValueAtTime(0,start);
+    gain.gain.linearRampToValueAtTime(amp,start+(offset ? .012 : .002));
+    gain.gain.setValueAtTime(amp,end-Math.min(.18,dur*.32));
+    gain.gain.linearRampToValueAtTime(0,end);
+    src.connect(gain);gain.connect(V.out);src.start(start,offset);src.stop(end+.005);
+    return at+dur
+  }
+}
 
-/* ---------- the cues. g: the gallery's group; n: what it is; play(V, opts) → its length (s). gap: the fewest seconds between
-   two of it; max: at most this many of it at once; pri: who gives way at the voice cap (a higher one takes a lower one's
-   place); vol: its loudness; vary: a random pitch spread (±) ---------- */
+// Each layer is [take or alternative takes, gain, delay, rate, length, offset].
+function foley(...layers){
+  const last=[];
+  return V=>{
+    let end=0;
+    for(let i=0;i<layers.length;i++){
+      const [key,...settings]=layers[i];let take=key;
+      if(Array.isArray(key)){
+        const k=last[i]==null?Math.floor(V.r()*key.length):(last[i]+1+Math.floor(V.r()*(key.length-1)))%key.length;
+        last[i]=k;take=key[k]
+      }
+      end=Math.max(end,SampleBank.play(V,take,...settings))
+    }
+    return end
+  }
+}
 const SFX={
-  // the interface
-  click:{g:'ui',n:'Click (any button)',pri:2,gap:.03,vol:.55,play:V=>{AU.noise(V,{f:2600,q:3,d:.025,amp:.45});AU.tone(V,{type:'triangle',f:1250,f1:800,d:.035,amp:.22});return .08}},
-  confirm:{g:'ui',n:'Confirm (a primary button)',pri:2,gap:.05,vol:.6,play:V=>{AU.pluck(V,{f:392,d:.4,amp:.28});AU.pluck(V,{f:587.3,at:.07,d:.6,amp:.3});return .7}},
-  back:{g:'ui',n:'Back / close',pri:2,gap:.05,vol:.5,play:V=>{AU.pluck(V,{f:587.3,d:.25,amp:.22,bright:4});AU.pluck(V,{f:440,at:.06,d:.4,amp:.24,bright:3});return .5}},
-  refused:{g:'ui',n:'Refused / error',pri:2,gap:.15,vol:.6,play:V=>{for(const at of [0,.12])AU.tone(V,{type:'square',f:139,f1:117,at,d:.09,amp:.2,lp:700});AU.tek(V,{f:500,amp:.12,d:.04});return .3}},
-  coin:{g:'ui',n:'Coin (trade)',pri:2,gap:.06,vol:.5,play:V=>{AU.bell(V,{f:2093,d:.35,amp:.16,parts:CHIME});AU.bell(V,{f:2637,at:.07,d:.45,amp:.14,parts:CHIME});AU.noise(V,{ft:'highpass',f:6000,d:.03,amp:.18});AU.noise(V,{ft:'highpass',f:6500,at:.07,d:.03,amp:.14});return .6}},
-  levelup:{g:'ui',n:'Level up',pri:3,gap:.5,vol:.6,play:V=>{[293.7,370,440,587.3].forEach((f,i)=>AU.pluck(V,{f,at:i*.09,d:.9,amp:.22}));AU.bell(V,{f:1174.7,at:.36,d:1.4,amp:.1,parts:CHIME});AU.bell(V,{f:1480,at:.42,d:1.2,amp:.06,parts:CHIME});return 1.9}},
-  notify:{g:'ui',n:'Notification',pri:2,gap:.3,vol:.5,play:V=>{AU.bell(V,{f:1318.5,d:.9,amp:.16,parts:CHIME});AU.bell(V,{f:1760,at:.12,d:1,amp:.11,parts:CHIME});return 1.2}},
-  // the world
-  distantbattle:{g:'world',n:'Distant battle cries',gap:1.5,max:2,pri:1,vol:.8,vary:.06,play:V=>{
-    for(const [at,f] of [[0,155],[.3,190],[.65,132]]){const mouth=V.c.createBiquadFilter();mouth.type='bandpass';mouth.frequency.value=750;mouth.Q.value=1.7;mouth.connect(V.out);
-      AU.tone(V,{type:'sawtooth',f,f1:f*.8,at,a:.025,d:.35,amp:.32,lp:1800,dest:mouth});AU.noise(V,{f:1100,q:.6,at,d:.24,amp:.09,dest:mouth})}
-    AU.metal(V,{f:1200,at:.2,d:.12,amp:.02});return 1.25}},
-  encounter:{g:'world',n:'Encounter alert',pri:3,gap:1,vol:.7,play:V=>{AU.drum(V,{f:70,d:.4,amp:.6});AU.drum(V,{f:70,at:.18,d:.5,amp:.7});AU.horn(V,{f:146.8,f1:138.6,at:.2,a:.08,hold:.35,r:.3,amp:.16,bright:4});return 1}},
-  town:{g:'world',n:'Entering a town (gate and bell)',pri:3,gap:2,vol:.6,play:V=>{AU.noise(V,{f:520,f1:880,q:9,a:.08,d:.45,amp:.12});AU.tone(V,{type:'triangle',f:95,f1:70,at:.45,d:.18,amp:.3});
-    AU.bell(V,{f:330,at:.55,d:2.6,amp:.16});AU.bell(V,{f:247,at:1.35,d:3,amp:.14});return 4.4}},
-  day:{g:'world',n:'A day passes (soft chime)',pri:1,gap:2,vol:.4,play:V=>{AU.bell(V,{f:1568,d:1.2,amp:.1,parts:CHIME});AU.bell(V,{f:2093,at:.2,d:1.4,amp:.07,parts:CHIME});return 1.6}},
-  // the battle (the blows, shots and strikes: at most 16 of them at once, by their max)
-  horn:{g:'battle',n:'Battle-start horn',pri:3,gap:2,vol:.75,play:V=>{AU.drum(V,{f:65,d:.6,amp:.5});AU.horn(V,{f:146.8,a:.12,hold:.8,r:.3,amp:.22,bright:4});AU.horn(V,{f:220,at:1.15,a:.1,hold:1.3,r:.6,amp:.24,bright:4.5});return 3.2}},
-  charge:{g:'battle',n:'Charge horn',pri:3,gap:1.5,vol:.75,play:V=>{[220,277.2,329.6].forEach((f,i)=>AU.horn(V,{f,at:i*.17,a:.04,hold:.07,r:.06,amp:.2,scoop:.97}));AU.horn(V,{f:440,at:.52,a:.05,hold:.75,r:.3,amp:.22,scoop:.95,bright:4});return 1.7}},
-  clash:{g:'battle',n:'Sword clash',gap:.06,max:4,vol:.55,vary:.08,play:V=>AU.metal(V,{f:1800+V.r()*700,d:.32,amp:.2})},
-  hit:{g:'battle',n:'Blade on flesh',gap:.05,max:3,vol:.7,vary:.1,play:V=>{AU.noise(V,{ft:'lowpass',f:900,f1:200,q:1,d:.12,amp:.5});AU.tone(V,{f:150,f1:60,d:.1,amp:.4});AU.noise(V,{f:850,q:4,at:.01,d:.06,amp:.1});return .16}},
-  block:{g:'battle',n:'Shield block',gap:.06,max:3,vol:.65,vary:.08,play:V=>{AU.tone(V,{type:'triangle',f:210,f1:140,d:.12,amp:.4});AU.noise(V,{f:480,q:2,d:.1,amp:.45});AU.metal(V,{f:1250,d:.12,amp:.05});return .2}},
-  loose:{g:'battle',n:'Arrow loosed',gap:.06,max:3,vol:.45,vary:.1,play:V=>{AU.pluck(V,{f:196,type:'triangle',d:.14,amp:.3,bright:10});AU.noise(V,{f:3200,f1:900,q:2,a:.01,d:.18,amp:.22});return .22}},
-  arrowhit:{g:'battle',n:'Arrow strikes',gap:.05,max:3,vol:.45,vary:.12,play:V=>{AU.noise(V,{f:1800,q:3,d:.04,amp:.45});AU.tone(V,{f:320,f1:170,d:.05,amp:.3});return .08}},
-  brace:{g:'battle',n:'Spears brace',gap:.4,max:2,vol:.6,play:V=>{AU.drum(V,{f:62,d:.28,amp:.55,skin:.4});for(let i=0;i<5;i++)AU.tek(V,{f:1300+V.r()*900,q:6,at:.03+V.r()*.12,amp:.12,d:.03});AU.metal(V,{f:2600,at:.1,d:.12,amp:.04});return .4}},
-  gallop:{g:'battle',n:'Cavalry gallop (short)',gap:.4,max:3,vol:.55,play:V=>{for(const at of [0,.09,.18,.4,.49,.58,.8,.89,.98]){AU.tone(V,{f:115,f1:68,at,d:.07,amp:.32});AU.noise(V,{ft:'lowpass',f:420,at,d:.05,amp:.22})}return 1.1}},
-  rout:{g:'battle',n:'A unit routs (horn and cry)',pri:2,gap:1,vol:.65,play:V=>{AU.horn(V,{f:220,f1:146.8,a:.08,hold:.5,r:.5,amp:.18,scoop:1});AU.noise(V,{f:950,f1:480,q:6,a:.1,d:.9,amp:.09});AU.noise(V,{f:1300,f1:700,q:7,at:.15,a:.1,d:.8,amp:.06});return 1.2}},
-  rally:{g:'battle',n:'Rally',pri:2,gap:1,vol:.65,play:V=>{AU.drum(V,{f:72,d:.3,amp:.45});AU.horn(V,{f:220,a:.05,hold:.18,r:.08,amp:.18});AU.drum(V,{f:72,at:.32,d:.35,amp:.5});AU.horn(V,{f:293.7,at:.32,a:.06,hold:.7,r:.35,amp:.2});return 1.5}},
-  victory:{g:'battle',n:'Victory fanfare',pri:3,gap:2,vol:.7,play:V=>{[[0,293.7,.12],[.18,293.7,.12],[.36,440,.25],[.7,370,.12],[.88,440,.12],[1.06,587.3,1]].forEach(([at,f,hold])=>AU.horn(V,{f,at,a:.04,hold,r:.15,amp:.19,scoop:.97}));
-    AU.drum(V,{f:80,at:1.06,d:.6,amp:.5});return 2.6}},
-  defeat:{g:'battle',n:'Defeat stinger',pri:3,gap:2,vol:.7,play:V=>{[[0,220,.4],[.55,196,.4],[1.1,174.6,.45],[1.7,164.8,1.2]].forEach(([at,f,hold])=>AU.horn(V,{f,at,a:.1,hold,r:.3,amp:.16,bright:3}));
-    AU.drum(V,{f:55,d:.9,amp:.5});AU.drum(V,{f:50,at:1.7,d:1.2,amp:.55});return 3.4}},
-  // the crowd in the lists (gfx/tourney.js TourneyCrowd): a cheer at a hard blow or a man down, the roar at the bout's end
-  cheer:{g:'battle',n:'The crowd cheers (the lists)',pri:2,gap:.35,max:2,vol:.6,vary:.05,play:V=>{const mouth=V.c.createBiquadFilter();mouth.type='bandpass';mouth.frequency.value=900;mouth.Q.value=.9;mouth.connect(V.out);
-    AU.noise(V,{f:1100,q:.7,a:.08,d:.8,amp:.22,dest:mouth});AU.noise(V,{ft:'highpass',f:2400,q:.6,a:.05,d:.5,amp:.06});
-    for(let i=0;i<6;i++){const f=210+V.r()*200;AU.tone(V,{type:'sawtooth',f,f1:f*1.15,at:V.r()*.25,a:.04,d:.35+V.r()*.3,amp:.06,lp:1600,dest:mouth})}return 1.1}},
-  roar:{g:'battle',n:'The crowd roars (a bout ends)',pri:3,gap:2,vol:.7,play:V=>{const mouth=V.c.createBiquadFilter();mouth.type='bandpass';mouth.frequency.value=800;mouth.Q.value=.8;mouth.connect(V.out);
-    AU.noise(V,{f:700,f1:1000,q:.6,a:.3,d:2.2,amp:.3,dest:mouth});AU.noise(V,{f:1600,q:.8,a:.25,d:1.8,amp:.12,dest:mouth});
-    for(let i=0;i<10;i++){const f=180+V.r()*240;AU.tone(V,{type:'sawtooth',f,f1:f*1.2,at:V.r()*.8,a:.05,d:.5+V.r()*.5,amp:.05,lp:1500,dest:mouth})}
-    for(let i=0;i<24;i++)AU.tek(V,{f:1800+V.r()*1200,q:1.4,at:.2+V.r()*2,amp:.06,d:.03});return 2.8}}};// (hands clapping)
+  click:{g:'ui',n:'Wooden toggle',pri:2,gap:.03,vol:.19,vary:.025,play:foley(['wood2',.8,0,1.55,.083])},
+  confirm:{g:'ui',n:'Latch fastened',pri:2,gap:.05,vol:.26,play:foley(['lock',.54],['close',.68,.035,1.16])},
+  back:{g:'ui',n:'Leather flap',pri:2,gap:.05,vol:.21,play:foley(['leather',.7,0,1.24,.23],['wood',.55,.09,1.2])},
+  refused:{g:'ui',n:'Locked',pri:2,gap:.15,vol:.35,play:foley(['close',.74,0,.7],['lock',.6,.1,.65])},
+  coin:{g:'ui',n:'Coin dropped',pri:2,gap:.06,vol:.34,vary:.055,play:foley(['coin'])},
+  levelup:{g:'ui',n:'Promotion',pri:3,gap:.5,vol:.54,play:foley(['harp1',.7],['harp5',.61,.11],['harp1',.48,.26,2],['fiddle2',.44,.2,1,1.65])},
+  notify:{g:'ui',n:'Small bell',pri:2,gap:.3,vol:.25,play:foley(['bell',.74,0,1.5])},
+  distantbattle:{g:'world',n:'Distant battle cries',gap:1.5,max:2,pri:1,vol:.36,vary:.045,play:foley(['crowd',.55,0,.82],['sword2',.27,.33,.79],['horn',.26,.69,.96,1.6])},
+  encounter:{g:'world',n:'Blade drawn',pri:3,gap:1,vol:.6,play:foley(['draw',.74],['drum',.6,.21,.9])},
+  town:{g:'world',n:'Gate and bells',pri:3,gap:2,vol:.49,play:foley(['lock',.53],['close',.6,.16,.71],['bell',.65,.48,.52],['bell',.54,1.29,.39])},
+  day:{g:'world',n:'Dawn chime',pri:1,gap:2,vol:.34,play:foley(['harp5',.63],['bell',.48,.12,.67])},
+  boots:{g:'world',n:'Leather boots',gap:.26,max:2,vol:.32,vary:.07,play:foley([['step','step2','step3'],.79],['leaves',.28,.013,1.03,.21])},
+  trot:{g:'world',n:'Hooves and tack',gap:.72,max:1,vol:.35,vary:.045,play:foley(['horse',.92,0,1,.7],['strap',.25,.18])},
+  wade:{g:'world',n:'Splashing through a ford',gap:.29,max:2,vol:.29,vary:.08,play:foley([['splash','splash2'],.91],['step2',.32])},
+  lark:{g:'world',n:'Birdsong',gap:7,max:1,vol:.22,vary:.035,play:foley([['bird','birdB'],.72])},
+  crickets:{g:'world',n:'Night insects',gap:5,max:1,vol:.14,vary:.035,play:foley(['cricket',.68])},
+  shower:{g:'world',n:'Passing shower',gap:2,max:2,vol:.28,vary:.04,play:foley(['rain',.59])},
+  rustle:{g:'world',n:'Game in the brush',gap:.55,max:1,vol:.39,vary:.07,play:foley(['leaves',.86,0,.72],['leaves',.69,.31,.9],['step3',.32,.45])},
+  march:{g:'unit',n:'Infantry steps off',gap:.75,max:1,pri:1,vol:.46,vary:.04,play:foley(['step',.74],['step3',.59,.09],['leather',.37,.13],['step2',.74,.39],['step',.55,.47,.92])},
+  gear:{g:'unit',n:'Armour falls',gap:.48,max:2,vol:.4,vary:.07,play:foley(['hit',.52,0,.7],['rattle',.59,.046,.59],['keys',.4,.2,.71])},
+  growl:{g:'unit',n:'Beast warning',gap:1.3,max:1,vol:.56,vary:.09,play:foley(['growl',.83,0,.64],['snarl',.67,.29,.81])},
+  horn:{g:'battle',n:'Battle horn',pri:3,gap:2,vol:.54,play:foley(['horn',.48,0,1,2.46],['drum',.52,.06])},
+  charge:{g:'battle',n:'Charge signal',pri:3,gap:1.5,vol:.43,play:foley(['brass1',.72,0,1,.43],['brass2',.76,.34,1,1.36],['crowd',.45,.38,.91,1.65])},
+  clash:{g:'battle',n:'Blade on blade',gap:.06,max:4,vol:.43,vary:.05,play:foley([['sword','sword2','sword3'],.91])},
+  hit:{g:'battle',n:'Body impact',gap:.06,max:3,vol:.43,vary:.1,play:foley([['hit2','hit3'],.81,0,.83],['hit',.32,.007,.93,.27])},
+  block:{g:'battle',n:'Shield block',gap:.08,max:3,vol:.42,vary:.065,play:foley([['block','block2'],.79],['wood',.56,.013,.8])},
+  swipe:{g:'battle',n:'Weapon swing',gap:.16,max:2,vol:.25,vary:.09,play:foley([['swing','swing2','swing3'],.89])},
+  loose:{g:'battle',n:'Bowstring release',gap:.08,max:3,vol:.42,vary:.05,play:foley([['loose','loose2'],.9],['fly',.27,.077,1.28])},
+  bolt:{g:'battle',n:'Crossbow release',gap:.1,max:2,vol:.42,vary:.055,play:foley(['bolt',.92],['lock',.29,.016,.78])},
+  arrowhit:{g:'battle',n:'Arrow strikes',gap:.06,max:3,vol:.35,vary:.08,play:foley([['wood','wood2'],.79],['crack',.34,.01,1.19])},
+  cast:{g:'battle',n:'Spell released',gap:.33,max:2,vol:.49,vary:.06,play:foley(['fly',.59,0,.63],['harp5',.55,.12,1.5],['bell',.46,.22,1.33])},
+  arcane:{g:'battle',n:'Magic impact',gap:.18,max:2,vol:.52,vary:.07,play:foley(['drum2',.72],['rock',.58,0,1.43],['bell',.56,.03,.84])},
+  slam:{g:'battle',n:'Heavy blow',gap:.27,max:2,vol:.6,vary:.08,play:foley(['hit',.56,0,.69],['block2',.66,.024,.77],['drum',.51])},
+  brace:{g:'battle',n:'Spears brace',gap:.4,max:2,vol:.47,vary:.08,play:foley(['wood',.76],['block2',.6,.07],['wood2',.59,.17,.86])},
+  gallop:{g:'battle',n:'Cavalry gallop',gap:.49,max:3,vol:.49,vary:.045,play:foley(['horse',.82,0,1.27],['horse',.43,.14,1.17],['keys',.25,.37,.7])},
+  rout:{g:'battle',n:'Unit breaks',pri:2,gap:1,vol:.49,play:foley([['yell','yell2'],.59,0,.81],['brass1',.6,.2,.74,1.42],['crowd',.4,.15,.87,1.67])},
+  rally:{g:'battle',n:'Rally',pri:2,gap:1,vol:.57,play:foley(['brass2',.66,0,1,.52],['brass3',.63,.42,1.12,1.07],['cheers',.33,.5])},
+  ram:{g:'battle',n:'Ram against a gate',gap:.41,max:2,vol:.63,vary:.042,play:foley(['wood',.76,0,.56],['drum',.69,0,.83],['crack',.57,.067,.65])},
+  rubble:{g:'battle',n:'Siege stone impact',gap:.36,max:2,vol:.58,vary:.09,play:foley(['drum',.73],['rock',.65,.014,.76],['rock2',.51,.23,.69])},
+  breach:{g:'battle',n:'Defences collapse',gap:1.1,max:1,pri:2,vol:.68,play:foley(['crack',.67,0,.49],['drum2',.71,.13,.67],['rock',.77,.14,.48],['rock2',.57,.61,.69],['rock',.41,1.18,.67])},
+  victory:{g:'battle',n:'Victory fanfare',pri:3,gap:2,vol:.57,play:foley(['brass1',.76,0,1,.54],['brass2',.73,.4,1,.52],['brass3',.67,.8,1.122,1.95],['drum2',.5,.81])},
+  defeat:{g:'battle',n:'Defeat',pri:3,gap:2,vol:.57,play:foley(['drum2',.64],['cello2',.65,0,1,1.2],['cello1',.71,.94,1.122,2.45])},
+  cheer:{g:'battle',n:'Crowd cheers',pri:2,gap:.35,max:2,vol:.47,vary:.05,play:foley(['cheers',.73])},
+  roar:{g:'battle',n:'Crowd roars',pri:3,gap:2,vol:.62,play:foley(['crowd',.64,0,.98],['cheers',.58,.18,.92])}
+};
 
 /* ---------- playing them ---------- */
 // is anything heard (the battle's hooks ask first, so a cue that needs reckoning costs nothing with sound off)

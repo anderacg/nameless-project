@@ -37,6 +37,21 @@ try{
    if(A.stats.errors!==e0||!MU.cur||MU.cur.name!==n||(!t.MOODS[n].stinger&&MU.notes===n0))bad.push(n+(A.stats.err?' ('+A.stats.err+')':''));if(osc/8>45)bad.push(n+' makes '+(osc/8).toFixed(1)+' sources a second')}
   ok(!bad.length,'every mood composes 8 s without an error, few voices (sources a second: '+rate.join(', ')+')'+(bad.length?': '+bad.join(', '):''))}
  ok(Object.entries(t.ROAD_THEMES).every(([name,[roots,...bars]])=>roots.length===4&&bars.length===4&&bars.every(b=>b.length===t.MOODS[name].bar&&/^[.0-7-]+$/.test(b))),'the written themes fit their bars');
+ {const {ctx,k}=clock(4),bank=t.SampleBank,missing=[];
+  for(const key of Object.keys(t.RECORDINGS)){
+    const b=bank.buffer(ctx,key);
+    if(b.sampleRate!==32000||b.duration<.05||b!==bank.buffer(ctx,key)||!b.getChannelData(0).some(x=>Math.abs(x)>.08))missing.push(key)
+  }
+  ok(!missing.length,'recordings decode, contain sound and are cached'+(missing.length?' failed '+missing.join(', '):''));
+  const takes=[],play=bank.play;
+  try{
+    bank.play=function(v,key,...args){takes.push(key);return play.call(this,v,key,...args)};
+    for(let i=0;i<4;i++){k.t=i;t.sfx('clash')}
+    ok(takes.length===4&&takes.every((n,i)=>n!==takes[i-1]),'adjacent sword blows use different takes')
+  }finally{bank.play=play}
+  t.music('battle');t.musicSchedule(18);
+  ok(!k.made.createOscillator&&k.made.createBufferSource>4,'battle score and strikes play recordings through both phrases')
+ }
  // ---- the per-cue limit
  {const {k}=clock(4),S=t.SFX.clash;k.t=1;const a=t.sfx('clash'),l0=A.stats.limited,b=t.sfx('clash');k.t+=S.gap+.001;const c=t.sfx('clash');
   ok(a&&!b&&c&&A.stats.limited===l0+1,'a cue again within its gap ('+S.gap+' s) is held back; after it, it plays');

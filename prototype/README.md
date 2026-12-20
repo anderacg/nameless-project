@@ -93,7 +93,7 @@ js/core/              core.js (DOM, canvas, constants, helpers, the action regis
                       systems.js (Systems: the world's day and frame, each system's work registered in its own file with its order),
                       saves.js (Saves: the world part of a save, each piece registered with its key, order, save, load and defaults)
                       pool.js (Pool, FramePool: things made over and over, kept and handed out again; Pools.all, each by its name)
-                      audio.js (Web Audio, mixers and effects), music.js (themes and scene changes), soundscape.js (travel, unit and siege sounds),
+                      recordings.js (CC0 samples), audio.js (sample player and mixer), music.js (score), soundscape.js (travel and combat cues),
                       the core parts (doc/CORE_DESIGN.md, after data/): clock.js (Clock: the world's time), timed.js (Timed: states that
                       last days), bus.js (worldOn/worldEmit), rng.js (rngOf: named random streams), pronouns.js (genderOf, pr, prFill:
                       he or she), spatial.js (Spatial: nearest, within), assign.js (assignSlots: places to men by the least
@@ -427,7 +427,7 @@ js/ui/                hud.js (campaign HUD helpers and shared control placement,
 js/main.js            game loop and boot
 archive/              art.js (the sprite-sheet mapping for the graphics/ pixel-art pack, set aside; the pack is not in the repository);
                       painters/ (the map's Standard and Tiles painters, set aside 2026-12-03, not loaded: standard.js terrainChunk, tiles.js tileChunk; tests/ their suites)
-audio/                offline music scripts (Python: a MIDI/WAV soundtrack generator); game audio lives in core/audio.js, music.js and soundscape.js
+audio/                offline music scripts (Python: a MIDI/WAV soundtrack generator); recording credits and format in RECORDINGS.md
 ```
 
 The scripts are plain `<script>` files, not modules, so the page still works from `file://`. Their top-level `const` and `function` names are shared across files. The rules that follow (checked by `tests/structure.js`):
@@ -2402,9 +2402,10 @@ chrome --headless --allow-file-access-from-files --window-size=1400,880 --screen
 
 ## Sound
 
-The first tap, click or key wakes Web Audio. A hidden tab suspends playback. All music and effects are synthesized in the browser without downloading samples. **Settings → Audio** controls music, effects and master volume. **Shift+M** mutes the game.
+The first tap, click or key wakes Web Audio. A hidden tab suspends playback. The game includes a 1.9 MB bank of [CC0 recordings](audio/RECORDINGS.md). The same files work offline. Each take is decoded once, when first played. **Settings → Audio** controls music, effects and master volume. **Shift+M** mutes the game.
 
-- **Music.** `audioWatch()` follows the scene. Travel by day and night, preparation, hunting, open battle and siege each have a four-bar theme in `ROAD_THEMES` alternating with a generated answer. The menu and town have their own arrangements. Victory and defeat play once. The scheduler looks 0.4 seconds ahead and fades between scenes over 1.8 seconds.
+- **Music.** `audioWatch()` follows the scene. Eight themes in `ROAD_THEMES` alternate with generated phrases. `musicNote` picks the nearest pitch from recorded strings, horns, harp and flute. Percussion uses bass drum and timpani. Victory and defeat play once.
+- **Recordings.** `foley` layers takes with independent delay, gain and playback rate. Repeated effects such as sword blows rotate takes. Each layer shares the cue’s position and volume.
 - **Travel.** `Soundscape.travel` follows distance covered on the map. Hear boots, hooves or a ford splash. The weather and time of day select passing showers, birds or insects. The sound reads existing weather without rolling the simulation's dice.
 - **Combat.** The horn waits for combat to start. A hunt opens with rustling brush. `Missile.fire` handles bow, bolt and spell releases for troops and heroes. `blowSound` chooses shield, armour, arrow, magic or body impacts. Orders, falling armour, heavy attacks, beast growls, rams, stones and breaches have separate cues. Charges, routs, rallies and unit abilities retain their signals.
 - **Mix.** `sfx(name,{vol,pan,pitch,delay})` and `sfxAt(name,x,y)` share the effects bus. Positional sounds pan with the camera and fade with distance. Cue limits and a 24-voice cap leave room for important signals. A compressor and soft clip protect the output.

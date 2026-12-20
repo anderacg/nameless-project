@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ashmark Sounds</title>
 <style>
-/* The sound gallery: every cue and every mood of js/core/audio.js and music.js, to hear and approve. Nothing is loaded. */
+/* The sound gallery: every cue and every mood of js/core/audio.js and music.js, to hear and approve. */
 :root{--bg:#10131c;--panel:#181c28;--panel-2:#212638;--line:#323a55;--fg:#e4e0cf;--muted:#98a0ba;--accent:#e8b94a;--accent-ink:#1d1606;--bad:#e0605a;--good:#78c474;color-scheme:dark}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#eceef3;--panel:#fff;--panel-2:#f3f4f8;--line:#c9cedb;--fg:#191c27;--muted:#586079;--accent:#8f6300;--accent-ink:#fff;--bad:#b8352b;--good:#2c7a33;color-scheme:light}}
 :root[data-theme="dark"]{--bg:#10131c;--panel:#181c28;--panel-2:#212638;--line:#323a55;--fg:#e4e0cf;--muted:#98a0ba;--accent:#e8b94a;--accent-ink:#1d1606;--bad:#e0605a;--good:#78c474;color-scheme:dark}
@@ -38,7 +38,7 @@ input[type=number]{width:64px;font:inherit;color:var(--fg);background:var(--pane
 </style></head><body>
 <main>
   <header class="row" style="justify-content:space-between">
-    <div><h1>Ashmark sounds</h1><p class="muted">Every sound and every piece of music is made in the browser as it plays (WebAudio: oscillators, filtered noise, envelopes); nothing is downloaded. The first press anywhere starts the sound. M mutes.</p></div>
+    <div><h1>Ashmark sounds</h1><p class="muted">Recorded weapons, footsteps and field ambience with sampled strings, flute, harp, horns and drums. Choose a scene, then play sounds over it. M mutes.</p></div>
   </header>
 
   <section class="card" aria-labelledby="h-mix">
@@ -74,9 +74,10 @@ input[type=number]{width:64px;font:inherit;color:var(--fg);background:var(--pane
   <section class="card" aria-labelledby="h-unit"><h2 id="h-unit">Units</h2><div class="grid" data-group="unit"></div></section>
   <section class="card" aria-labelledby="h-battle"><h2 id="h-battle">Battle</h2><p class="muted note" style="margin-bottom:10px">◀ and ▶ play it at the left or right edge of the view (as <code>sfxAt</code> will in battle).</p><div class="grid" data-group="battle"></div></section>
 </main>
-<script src="js/core/audio.js?v=33e1b7e9"></script>
-<script src="js/core/music.js?v=09082747"></script>
-<script src="js/core/soundscape.js?v=47292c4a"></script>
+<script src="js/core/recordings.js?v=21579482"></script>
+<script src="js/core/audio.js?v=4813d6b2"></script>
+<script src="js/core/music.js?v=f4168649"></script>
+<script src="js/core/soundscape.js?v=cdb72373"></script>
 <script>
 (()=>{
 'use strict';
