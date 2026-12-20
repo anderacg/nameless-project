@@ -113,7 +113,7 @@ cv.addEventListener('pointermove',e=>{const p=toCanvas(e);G.mouse.x=p.x;G.mouse.
   const tip=$('#tip');if(holdCardUp()&&e.pointerType==='touch')return;// (a long press's card stays until the next tap: below)
   if(G.mode!=='world'||G.modal||e.pointerType==='touch'||MapCam.afar){tip.hidden=true;if(G.mode!=='battle')cv.style.cursor='';return}
   const mini=!G.place&&fullMapHit(p);cv.style.cursor=mini?'pointer':'';// (over the minimap: it opens the full map, not what lies under it)
-  const w=MapCam.at(p),o=!mini&&pickAt(w.x,w.y),h=mini?MINI_TIP:o&&tipFor(o)||rumourTip(w.x,w.y)||trackTip(w.x,w.y);if(!h){tip.hidden=true;return}// (nothing there: a rumour's "?", news.js; else tracks you see, world/tracks.js)
+  const w=MapCam.at(p),o=!mini&&pickAt(w.x,w.y),bo=!mini&&!o&&HoldSpots.at(w.x,w.y),h=mini?MINI_TIP:o&&tipFor(o)||bo&&bo.tip(true)||rumourTip(w.x,w.y)||trackTip(w.x,w.y);// (a building with a badge: the badge's, lit: world/holdspots.js)if(!h){tip.hidden=true;return}// (nothing there: a rumour's "?", news.js; else tracks you see, world/tracks.js)
   tip.innerHTML=h;tip.classList.remove('hold');tip.hidden=false;const r=cv.getBoundingClientRect(),x=e.clientX-r.left+16,y=e.clientY-r.top+14,[ox,oy]=tipOver(tip);
   tip.style.left=Math.max(ox,Math.min(x,r.width-tip.offsetWidth-6))+'px';tip.style.top=Math.max(oy,Math.min(y,r.height-tip.offsetHeight-6))+'px'});
 // (px a card's banner tab stands out past its left and top edges (ui.js tipFlag): kept on the screen with it)

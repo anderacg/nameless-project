@@ -113,4 +113,6 @@ const ENCAMP={ground:{r:64,step:12},travellers:6,count:{pow:.5},tents:{per:3,mos
    make these icon shown when near buildings?"): each shows only while you are within near px of what it stands over, coming in
    over the fade px past it (drawn fainter the farther, none past near + fade); a camp's, a holding's or a lair's own near still says
    which places are looked at */
-const MAP_BADGES={on:true,near:80,fade:24};
+// (hot: the badge the mouse is on, or on whose building, grown scale times, lit with a gold glow, the rest dimmed to dim; eased at
+//  ease a second: the owner, 2026-12-21, "In pc, make buttons more focus than the building")
+const MAP_BADGES={on:true,near:80,fade:24,hot:{scale:1.35,ease:16,dim:.7,glow:'232,185,74'}};

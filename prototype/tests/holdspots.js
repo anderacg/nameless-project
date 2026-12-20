@@ -53,6 +53,20 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,H=t.HoldSpots,S=t.HOLD_SPOTS;windo
  P.x=mid(t.lotCentre(town)).x+20;P.y=mid(t.lotCentre(town)).y+30;Kit.world();t.frame();
  ok(H.shown(town),'shown while you are near it');const o=H.list(town).find(q=>q.box);
  if(o){const b=o.box;ok(t.pickAt((b[0]+b[2])/2,(b[1]+b[3])/2)===o,'a tap on a badge picks it')}else info('no badge drawn yet (its pictures still loading)');
+ // ---- on a PC the mouse lights a badge (the owner, 2026-12-21: "In pc, make buttons more focus than the building ... remove square
+ //  grid"): on it or on its building, grown, glowing, the rest dimmed; no brackets round the building, no square on open ground
+ {const rm=window.reducedMotion,ready=window.uiMarkerReady,M=G.mouse,m0={...M},MB=t.MapBadges,WUI=t.WUI,
+   point=(x,y)=>{M.x=x-G.cam.x;M.y=y-t.liftAt(x,y)-G.cam.y;M.in=true;M.type='mouse';WUI.hp.t=-1e9;t.frame();t.frame()};
+  try{window.reducedMotion=()=>true;window.uiMarkerReady=()=>true;t.frame();
+   const L=H.list(town).filter(q=>q.box),o=L.find(q=>q.k!=='keep'&&H.lotOf(town,q.k))||L[0],b0=o.box.slice(),w0=b0[2]-b0[0];
+   point((b0[0]+b0[2])/2,(b0[1]+b0[3])/2);const w1=o.box[2]-o.box[0];
+   ok(MB.hot===o&&!WUI.hov&&w1>w0*1.2&&L.filter(q=>q!==o).every(q=>q.dk>.99),'the mouse on a badge ('+o.k+') lights it: grown ('+w0.toFixed(1)+' to '+w1.toFixed(1)+' px), no brackets, the rest dimmed');
+   const l=H.lotOf(town,o.k);let g=null;for(let y=l.y*16-24;y<(l.y+l.n)*16&&!g;y+=2)for(let x=l.x*16;x<(l.x+l.n)*16&&!g;x+=2)if(t.lotPicHit(town,l,x,y)&&!t.pickAt(x,y)&&H.at(x,y)===o)g=[x,y];
+   if(g){point(g[0],g[1]);ok(MB.hot===o&&!WUI.hov&&/Click its icon/.test(o.tip(true)),'on its building: its badge lit instead, no brackets round the building')}else info('no bare point on its building');
+   let e=null;for(let r=3;r<12&&!e;r++)for(const [dx,dy] of [[0,1],[1,0],[-1,0],[0,-1]]){const x=P.x+dx*r*16,y=P.y+dy*r*16;if(t.seenAt(x,y)&&!t.pickAt(x,y)&&!H.at(x,y)){e=[x,y];break}}
+   if(e){point(e[0],e[1]);ok(!MB.hot&&!WUI.hov,'on open ground: none lit, no square round its tile')}
+   M.type='touch';t.frame();ok(!MB.hot,'a finger lights none')}
+  finally{window.reducedMotion=rm;window.uiMarkerReady=ready;Object.assign(M,m0);t.frame()}}
  // ---- a badge glides with the map (the owner, 2026-11-28: "These icons around buildings are shaking"): on a phone (3 device px a CSS
  //  px) the map moves a device px at a time; a badge is put to the device px too, a step for each of the map's, not three at once
  {const dp=Object.getOwnPropertyDescriptor(window,'devicePixelRatio'),cap=t.RENDER.cap,ready=window.uiMarkerReady,badge=window.campBadge,c=t.ctx,tr=c.translate,xs=[];

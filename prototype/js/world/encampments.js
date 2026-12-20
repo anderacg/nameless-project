@@ -486,8 +486,12 @@ class CampSpot extends WorldObject{
    layStill); its box as far from its spot as it is on the screen (p.dx, p.dy taken off: world.js pickAt's aim).
    Each only near you (MAP_BADGES: the owner, 2026-12-19, "Can you make these icon shown when near buildings?"; a whole holding's
    came up as you came within 170 px of its centre), fading in as you come; a round badge, the HUD's buttons' gilt ring round its
-   picture ("make their frame in circle like ui buttons": ui/icons.js uiCanvasMarker) */
+   picture ("make their frame in circle like ui buttons": ui/icons.js uiCanvasMarker).
+   On a PC the one the mouse is on, or on whose building (worldui.js wuiHover), is hot: grown from its foot, glowing gold, over the
+   rest, which dim (MAP_BADGES.hot; the owner, 2026-12-21: "make buttons more focus than the building"); its box grown with it */
 const MapBadges={
+  hot:null,
+  isBadge(o){return !!o&&(o.mapKind==='holdspot'||o.mapKind==='campspot')},
   // (how much of a badge shows by how far you are from its spot: 1 within near, 0 past near + fade)
   seen(a){const M=MAP_BADGES;return M.on?Math.max(0,Math.min(1,(M.near+M.fade-Math.hypot(a.x-P.x,a.y-P.y))/M.fade)):1},
   draw(items,cam,I,name,mark){const m=ctx.getTransform(),sc=Math.hypot(m.a,m.b)||1,dpr=dprOf(),k=sc/dpr,V=vis(),S=yourSight(V),put=[],snap=v=>Math.round(v*dpr)/dpr;
@@ -498,16 +502,26 @@ const MapBadges={
     put.sort((p,q)=>p.cx-q.cx);for(let i=0;i<put.length;i++){const p=put[i];p.x0=p.cx-w/2;p.y0=p.cy-h;
       if(Math.abs(p.cx-hx)<w/2+hw+I.gap&&p.y0<hy&&p.y0+h>hy-hh)p.y0=hy-hh-h-I.gap;
       for(let j=0;j<i;j++){const q=put[j];if(p.x0<q.x0+w+I.gap&&p.x0+w+I.gap>q.x0&&p.y0<q.y0+h+I.gap&&p.y0+h+I.gap>q.y0)p.x0=q.x0+w+I.gap}}
-    for(const p of put){const nm=name(p.o);if(!uiMarkerReady(nm))continue;
-      const T=I.tap,gx=x=>(x*dpr-m.e)/m.a+cam.x-p.dx,gy=y=>(y*dpr-m.f)/m.d+cam.y+p.lf-p.dy;p.o.box=[gx(p.x0-T),gy(p.y0-T),gx(p.x0+w+T),gy(p.y0+h+T)];
+    // (hot or not, each eased toward it by its own clock (hk), the others dimmed while one is (dk); its size in whole CSS px, the
+    //  art kept a picture a size: ui/icons.js uiIconAt)
+    const H=MAP_BADGES.hot,rm=reducedMotion(),now=performance.now(),hot=this.hot,lay=[];
+    for(const p of put){const o=p.o,nm=name(o);if(!uiMarkerReady(nm))continue;
+      const e=rm?1:1-Math.exp(-Math.min(.1,(now-(o.ht??now))/1000)*H.ease);o.ht=now;o.hk=(o.hk||0)+((o===hot?1:0)-(o.hk||0))*e;o.dk=(o.dk||0)+((hot&&o!==hot?1:0)-(o.dk||0))*e;
+      const s=Math.round(w*(1+(H.scale-1)*o.hk)),x0=p.x0+(w-s)/2,y0=p.y0+h-s;
+      const T=I.tap,gx=x=>(x*dpr-m.e)/m.a+cam.x-p.dx,gy=y=>(y*dpr-m.f)/m.d+cam.y+p.lf-p.dy;o.box=[gx(x0-T),gy(y0-T),gx(x0+s+T),gy(p.y0+h+T)];
+      lay.push({p,nm,s,x0,y0,al:p.al*(1-(1-H.dim)*o.dk)})}
+    lay.sort((a,b)=>a.p.o.hk-b.p.o.hk);// (the hot one over the rest)
+    for(const {p,nm,s,x0,y0,al} of lay){const k=p.o.hk;
       // (put to the screen's own px, a device px, not a whole CSS px: the map glides a device px at a time (core.js VS), and a badge
       //  snapped to CSS px stood still for dpr - 1 of its steps and then jumped dpr, shaking against its building on a phone
       //  (dpr 3); the owner, 2026-11-28: "These icons around buildings are shaking")
-      const sx=snap(p.x0),sy=snap(p.y0),by=snap(p.y0+h);layStill(()=>{ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalAlpha=p.al;
-      // (a thin stalk down to what it stands at)
-      ctx.fillStyle='rgba(30,24,16,.75)';ctx.fillRect(snap(p.x0+w/2-1),by,2,Math.max(0,snap(p.cy)-by));
-      ctx.translate(sx,sy);campBadge(ctx,nm,w,h);ctx.restore()});
-      const q=mark&&mark(p.o);if(q)layStill(()=>questOverBadge(p.x0+w/2,p.y0,q,dpr,p.al))}}
+      const sx=snap(x0),sy=snap(y0),by=snap(p.y0+h);layStill(()=>{ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalAlpha=al;
+      // (a thin stalk down to what it stands at, gold while hot)
+      ctx.fillStyle=k>.05?'rgba('+H.glow+','+(.75+.25*k)+')':'rgba(30,24,16,.75)';ctx.fillRect(snap(p.x0+w/2-1),by,2,Math.max(0,snap(p.cy)-by));
+      if(k>.02){const cx=sx+s/2,cy=sy+s/2,r=s*.85,gl=ctx.createRadialGradient(cx,cy,s*.3,cx,cy,r);gl.addColorStop(0,'rgba('+H.glow+','+(.6*k)+')');gl.addColorStop(1,'rgba('+H.glow+',0)');
+        ctx.fillStyle=gl;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill()}
+      ctx.translate(sx,sy);campBadge(ctx,nm,s,s);ctx.restore()});
+      const q=mark&&mark(p.o);if(q)layStill(()=>questOverBadge(x0+s/2,y0,q,dpr,al))}}
 };
 const CampSpots={
   of:new Map(),

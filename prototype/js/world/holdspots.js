@@ -25,7 +25,8 @@ class HoldSpot extends WorldObject{
   // (what a tap on it picks: an estate's badge its estate, walked to and met as its building is; the rest this badge)
   picks(){return HOLD_SPOTS.est[this.k]?estatePick(this.t,this.k):this}
   get label(){return HoldSpots.name(this.t,this.k)}
-  tip(){return '<b>'+this.label+'</b><small>'+this.t.name+'</small><span class="act">Click: '+(foeAt(this.t)?'go to its walls':'go to it')+'</span>'}
+  // (on: read over its building, which no click opens: its badge does)
+  tip(on){return '<b>'+this.label+'</b><small>'+this.t.name+'</small><span class="act">'+(on?'Click its icon':'Click: '+(foeAt(this.t)?'go to its walls':'go to it'))+'</span>'}
 }
 const HoldSpots={
   of:new Map(),houses:new Map(),far:new Map(),
@@ -73,12 +74,18 @@ const HoldSpots={
   // (what each stands at: the centre for its own; an estate's its building; its notices at their board (with none, the centre, whose they are then); a shop's
   // estate building where it stands; else the next of the houses nearest the centre, in the shops' order; with too few houses, a
   // step aside of the centre)
-  anchor(t,k){const U=HOLD_SPOTS.up,c=lotCentre(t),b=k===HOLD_SPOTS.board&&this.board(t);if(b)return{x:b.x,y:b.y,up:U.board};
-    if(k==='keep'||k===HOLD_SPOTS.board)return c?{...lotMid(c),up:U.centre}:{x:t.x,y:t.y,up:U.centre};
-    if(HOLD_SPOTS.est[k])return{...lotMid(lotAt(t,k)),up:U.lot};
-    const est=HOLD_SPOTS.at[k]&&lotAt(t,HOLD_SPOTS.at[k]);if(est)return{...lotMid(est),up:U.lot};
-    const need=this.housed(t).filter(s=>!(HOLD_SPOTS.at[s]&&lotAt(t,HOLD_SPOTS.at[s]))),i=need.indexOf(k),q=this.near(t)[i];
-    return q?{...lotMid(q),up:U.lot}:{x:t.x+(i-(need.length-1)/2)*TILE,y:t.y+TILE,up:U.lot}},
+  anchor(t,k){const U=HOLD_SPOTS.up,b=k===HOLD_SPOTS.board&&this.board(t);if(b)return{x:b.x,y:b.y,up:U.board};
+    const c=k==='keep'||k===HOLD_SPOTS.board,l=this.lotOf(t,k);if(l)return{...lotMid(l),up:c?U.centre:U.lot};if(c)return{x:t.x,y:t.y,up:U.centre};
+    const need=this.need(t),i=need.indexOf(k);return{x:t.x+(i-(need.length-1)/2)*TILE,y:t.y+TILE,up:U.lot}},
+  // (the shops with no estate building of their own, housed in the houses nearest the centre in this order)
+  need(t){return this.housed(t).filter(s=>!(HOLD_SPOTS.at[s]&&lotAt(t,HOLD_SPOTS.at[s])))},
+  // (the building a badge stands over: its centre's lot (its notices' too, with no board), an estate's, a shop's estate or house;
+  //  none for the board or a shop short of a house)
+  lotOf(t,k){if(k==='keep'||k===HOLD_SPOTS.board)return k===HOLD_SPOTS.board&&this.board(t)?null:lotCentre(t);if(HOLD_SPOTS.est[k])return lotAt(t,k);
+    return HOLD_SPOTS.at[k]&&lotAt(t,HOLD_SPOTS.at[k])||this.near(t)[this.need(t).indexOf(k)]||null},
+  // (the badge, drawn now, of the building at the map point (wx, wy) as its picture is drawn (structures.js lotPicHit): a building's
+  //  own before its centre's, whose lot is the widest (worldui.js wuiHover: the mouse on a building lights its badge))
+  at(wx,wy){let c=null;for(const [t,L] of this.of)for(const o of L){if(!o.box)continue;const l=this.lotOf(t,o.k);if(l&&lotPicHit(t,l,wx,wy)){if(o.k!=='keep')return o;c=o}}return c},
   // (shown: the look on, a holding you know, near you: within HOLD_SPOTS.near of it, or near enough to its farthest estate's building
   //  for that one's badge (its fields lie out in its land, some 500 px off))
   reach(t){const L=t.lots||[];let r=this.far.get(t);if(!r||r.lots!==L||r.n!==L.length){let d=HOLD_SPOTS.near;

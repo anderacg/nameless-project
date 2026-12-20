@@ -9,10 +9,10 @@
      water when the line is blocked, straightened, followed ahead once a goal: wuiWay; laid again when the ways change or you
      leave it), a left and a right print in turn, turned along it (wuiFoot), cut as you walk it, faint by your band, none on
      land you have never seen.
-   - The pointer (a mouse only): corner brackets round the tile under it, or round a party's figure, a holding's lots, a site,
-     easing from one to the next and breathing, a faint glow inside, in the colour of what it is (wuiKind: an enemy red, a friend
-     or ally green, a neutral or a caravan white, your companions' and the holdings gold, open ground a soft white). The
-     tooltip is input.js's own (#tip).
+   - The pointer (a mouse only): corner brackets round a party's figure, a holding's lots, a site, easing from one to the next
+     and breathing, a faint glow inside, in the colour of what it is (wuiKind: an enemy red, a friend or ally green, a neutral or
+     a caravan white, your companions' and the holdings gold); none over open ground (the owner, 2026-12-21: "remove square grid").
+     On a badge, or a building with one, that badge lit instead (MapBadges.hot). The tooltip is input.js's own (#tip).
    - Chasing a party or making for a holding: a ring pulsing round it and an arrow bobbing over it (while it is in sight), till
      you meet it or go elsewhere; going to attack it (a foe: wuiKind), crossed swords in the arrow's place (the owner, 2026-10-23;
      wuiSwords: the action ring's Attack icon, icons.js ICONS.attack), never smaller on the screen than WUI_K.swords CSS px.
@@ -29,7 +29,7 @@ const WUI_K={swords:11,ripple:.42,drop:.3,land:.13,bob:1.3,poof:.42,ping:1.2,bre
 // (its state: the effects playing (ripples, puffs), the goal you walk to and when it was set, what you chase or follow (f), the
 // way there, its prints this frame (dots: screen x, y, alpha each; feet: the way each points (wuiFoot's d), 1 a left print), the
 // brackets (b: where they stand now, world px; to: where they go) and what the pointer was last picked on)
-const WUI={fx:[],dest:null,tgt:null,way:null,s:0,dots:[],feet:[],hov:null,hp:{t:-1e9,x:NaN,y:NaN,o:null},now:0};
+const WUI={fx:[],dest:null,tgt:null,way:null,s:0,dots:[],feet:[],hov:null,hp:{t:-1e9,x:NaN,y:NaN,o:null,hot:null},now:0};
 // what a thing on the map is to you, by its colour (WUI_K.col)
 function wuiKind(o){const k=objKind(o);if(!k)return 'ground';
   if(k==='band'||k==='monster'||k==='fight')return 'foe';if(k==='cparty')return 'comp';if(k==='town'||k==='estate')return 'hold';
@@ -165,12 +165,15 @@ function wuiBox(o,px,py){let b=null,f=null,inb=null,gate=null;const u=(x0,y0,x1,
   return b}
 // (the brackets this frame: eased toward what the pointer is on; null when it is on nothing to show (off the map, a touch, a
 // window up, land you have never seen))
+// (a badge, or a building with a badge drawn: that badge lit instead (encampments.js MapBadges.hot), no brackets; open ground: none (the
+//  owner, 2026-12-21: "In pc, make buttons more focus than the building ... remove square grid as well"))
 function wuiHover(now,dt){const H=WUI.hp,M=G.mouse;
-  if(!(G.mode==='world'&&!G.modal&&M.in&&M.type==='mouse'&&!G.place&&!P.stay)){WUI.hov=null;return}
+  if(!(G.mode==='world'&&!G.modal&&M.in&&M.type==='mouse'&&!G.place&&!P.stay)){WUI.hov=null;MapBadges.hot=null;return}
   const {x:wx,y:wy}=MapCam.at(M);// (the map point whose ground shows under it, as a click: input.js)
-  if(H.x!==wx||H.y!==wy||now-H.t>WUI_K.repick){H.x=wx;H.y=wy;H.t=now;H.o=pickAt(wx,wy)}
-  const o=H.o&&objKind(H.o)?H.o:null,box=o&&wuiBox(o,wx,wy);let to,kind;
-  if(box){const L=wuiL(o.x,o.y);to=[box[0],box[1]-L,box[2],box[3]-L];kind=wuiKind(o)}else{if(!seenAt(wx,wy)||wx<0||wy<0||wx>=MW*TILE||wy>=MH*TILE){WUI.hov=null;return}const tx=Math.floor(wx/TILE)*TILE,ty=Math.floor(wy/TILE)*TILE,L=wuiL(wx,wy);to=[tx,ty-L,tx+TILE,ty+TILE-L];kind='ground'}
+  if(H.x!==wx||H.y!==wy||now-H.t>WUI_K.repick){H.x=wx;H.y=wy;H.t=now;H.o=pickAt(wx,wy);H.hot=MapBadges.isBadge(H.o)?H.o:H.o?null:HoldSpots.at(wx,wy)}
+  MapBadges.hot=H.hot?.box?H.hot:null;
+  const o=H.o&&objKind(H.o)&&!MapBadges.isBadge(H.o)?H.o:null,box=o&&wuiBox(o,wx,wy);let to,kind;
+  if(box){const L=wuiL(o.x,o.y);to=[box[0],box[1]-L,box[2],box[3]-L];kind=wuiKind(o)}else{WUI.hov=null;return}
   let h=WUI.hov;const rm=reducedMotion();
   if(!h)h=WUI.hov={b:rm?to.slice():[to[0]-3,to[1]-3,to[2]+3,to[3]+3]};// (in from a little outside)
   h.kind=kind;
@@ -261,8 +264,8 @@ function wuiOver(cam){if(G.mode==='title')return;const now=WUI.now||performance.
   if(WUI.tgt&&!WUI.tgt.f&&WUI.tgt.o.inView(vis())){const o=WUI.tgt.o,T=wuiTargetAt(o,cam),k=wuiKind(o);wuiDrop(T.x,T.top,WUI.tgt.t,WUI_K.col[k],now,rm,false,k==='foe'?wuiDrawSwords:null,T.y)}// (one you follow: no arrow)
   wuiRoadOver(cam,now,rm);wuiDistractions(cam,now,rm);wuiEscorts(cam,now,rm);wuiFilling(cam);
   const h=WUI.hov;if(h){const b=h.b,col=WUI_K.col[h.kind],x0=wuiX(b[0],cam),y0=wuiY(b[1],cam),x1=wuiX(b[2],cam),y1=wuiY(b[3],cam),br=rm?0:(1+Math.sin(now/1000/WUI_K.breathe*6.2832))/2;
-    if(h.kind!=='ground'&&wuiRing8(WUI.hp.o,cam,col,.6+.4*br))return;
-    layAt((x0+x1)/2,h.kind==='ground'?(y0+y1)/2:y1,()=>wuiBrackets(x0,y0,x1,y1,col,h.kind==='ground'?.75:1,rm?0:Math.round(br),h.kind==='ground'?.5+.5*br:1+br))}}// (one mark about its foot: sprites3d.js layAt)
+    if(wuiRing8(WUI.hp.o,cam,col,.6+.4*br))return;
+    layAt((x0+x1)/2,y1,()=>wuiBrackets(x0,y0,x1,y1,col,1,rm?0:Math.round(br),1+br))}}// (one mark about its foot: sprites3d.js layAt)
 /* ---- the encounters on the road (world/road.js), each you know of and have not met (marked). Under the markers: sound
    waves rippling out from its feet while you see it. Over the labels: a pulsing "!" over it while it is on the screen (heard and
    not yet seen, over the fog too), its call-out over that for ENC_LIFE.say s the first time you see it there; off the screen,
