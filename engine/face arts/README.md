@@ -17,7 +17,7 @@ Load `grayscale/portrait-engine.js` followed by `grayscale/portrait-generation.j
 ## Editable sources
 
 - [grayscale/README.md](grayscale/README.md): features, compatibility rules, runtime API and export format.
-- `painted/`: unchanged authored atlases, local embedded data, painted renderer and a focused 256-pixel artwork editor.
+- `painted/`: unchanged authored atlases (PNG files, with a data copy for pages opened from disk), painted renderer and a focused 256-pixel artwork editor.
 - `grayscale/portrait-engine.js`: procedural geometry, fit masks, race rules and fallback rendering.
 - `grayscale/portrait-generation.js`: player reservations, seeded NPC generation and persistent rosters.
 - `grayscale/workshop.js`, `studio.js`, `index.html`, `style.css`: controls and layout.

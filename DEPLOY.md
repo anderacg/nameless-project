@@ -33,13 +33,15 @@ python3 scripts/build-web.py --bundle
 
 The same package, but each page's ~420 script tags are joined, in their order, into
 `js/ashmark-<code>.js` files, each script minified on its own (`scripts/minify.cjs`):
-a phone fetches 3 files instead of 420. Measured 2026-12-20, `Ashmark.html`'s game code
+a phone fetches 2 files instead of 419. Measured 2026-12-20, `Ashmark.html`'s game code
 was 9.1 MB in 418 files (3.5 MB gzipped) and is now 5.8 MB in 2 files (2.0 MB gzipped).
 Each script in a joined file still runs as a script of its own, in order, as its tag
 did: the game's code reads later files' names with `typeof` while it loads, which one
 long script would refuse.
-The painted portraits' sheets (`painted-data.js`, 18.7 MB) stay a file of their own
-between the two, so a change to the code does not make a phone fetch them again.
+The painted portraits' atlases are PNG files (`engine/face arts/painted/*.png`, 14 MB),
+fetched beside the code and kept by the browser on their own, so a change to the code
+does not make a phone fetch them again (till 2026-12-20 they were 18.7 MB of base64 in
+`painted-data.js`, a script every page and every map-painting worker read).
 The name of a joined file is its content's code, so it needs no `?v=` tag. An error
 shown in the game still names the file it came from, with the column (`main.js` `loopWhere`).
 

@@ -65,6 +65,10 @@ def dependencies():
             # Icon sheets are requested by the game relative to Ashmark.html.
             icons = re.findall(r"""["'](art/ui/[^"']+\.(?:png|svg|webp))["']""", source.read_text(encoding="utf-8"))
             pending.extend("prototype/" + path for path in icons)
+        elif name == "engine/face arts/painted/painted-data.js":
+            # The painted portraits' atlases are PNG files beside it, loaded by painted-engine.js (painted-sheets.js, the same
+            # as data, is for a page opened from disk only)
+            paths = re.findall(r'"file":"([^"]+\.png)"', source.read_text(encoding="utf-8"))
         elif name == "prototype/art/portrait/portraits.json":
             paths = [entry["game_file"] for entry in json.loads(source.read_text())["portraits"] if entry.get("game_file")]
         elif source.suffix == ".webmanifest":
@@ -86,8 +90,8 @@ def dependencies():
 # A page's scripts: each tag, its local file (repository path) or None (inline, remote, async, defer or a module)
 SCRIPT = re.compile(r"<script\b([^>]*)>(.*?)</script>", re.S | re.I)
 BUNDLED_PAGES = ("prototype/Ashmark.html", "prototype/wiki.html")
-# A file this large stays its own file between the joined ones (the painted portraits' sheets, 18.7 MB): the joined file is new
-# with every change of the code, and a phone would fetch it all again each time
+# A file this large stays its own file between the joined ones (none today; the painted portraits' sheets were one till they
+# became PNG files, 2026-12-20): the joined file is new with every change of the code, and a phone would fetch it all again
 KEEP_APART = 1_000_000
 
 
