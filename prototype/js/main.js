@@ -12,7 +12,8 @@ let last=performance.now(),hudCards=false;
 // (the owner, 2026-11-15: a phone's map lost its fog, people and night in the rain); the last LOOP_KEEP kept for the developer
 // console's "errors"
 const LOOP_ERR=new Map(),LOOP_SEEN=[],LOOP_KEEP=20;
-function loopWhere(e){const L=String(e&&e.stack||'').split('\n').find(l=>/\.js:\d+/.test(l))||'',m=L.match(/([^\/\s(@]+\.js):(\d+)/);return m?m[1]+':'+m[2]:''}
+// (in the site's joined file (scripts/build-web.py --bundle) each file is a line or two: the column on it too)
+function loopWhere(e){const L=String(e&&e.stack||'').split('\n').find(l=>/\.js:\d+/.test(l))||'',m=L.match(/([^\/\s(@]+\.js):(\d+)(?::(\d+))?/);return m?m[1]+':'+m[2]+(self.ASHMARK_BUNDLE&&m[3]?':'+m[3]:''):''}
 function loopError(e){const k=String(e&&e.message||e),t=performance.now();
   if(!LOOP_SEEN.some(x=>x.k===k)){const w=loopWhere(e);LOOP_SEEN.push({k,w,day:typeof G!=='undefined'?G.day:0,mode:typeof G!=='undefined'?G.mode:''});if(LOOP_SEEN.length>LOOP_KEEP)LOOP_SEEN.shift();try{toast('Something went wrong: '+k+(w?' ('+w+')':''),'bad')}catch(_){}}
   if(t-(LOOP_ERR.get(k)||-1e9)<1000)return;LOOP_ERR.set(k,t);setTimeout(()=>{throw e})}

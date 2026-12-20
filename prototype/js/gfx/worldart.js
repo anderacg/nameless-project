@@ -880,7 +880,8 @@ const ArtWorkers={list:[],n:0,id:0,fail:false,jobs:new Map(),ep:new Map(),keys:n
     if(/[?&]noworkers/.test(q)||(p==='off'&&!/[?&]workers/.test(q)))return 0;return phone?Math.max(ART_WORKERS.phone,p==='on'||/[?&]workers/.test(q)?1:0):ART_WORKERS.most},
   // (the pool let go (Settings changed): its chunks painted here till the next frame in play starts it again as now asked)
   stop(){for(const w of this.list)w.terminate();this.list=[];this.jobs.clear();this.n++},
-  url(){const s=[...document.scripts].find(e=>/gfx\/worldart\.js(\?|$)/.test(e.src));return s?s.src.replace(/worldart\.js.*/,'paintworker.js'):null},
+  // (beside worldart.js; or, its scripts joined into one for the site (scripts/build-web.py --bundle), where the page has it)
+  url(){const s=[...document.scripts].find(e=>/gfx\/worldart\.js(\?|$)/.test(e.src));return s?s.src.replace(/worldart\.js.*/,'paintworker.js'):self.ASHMARK_BUNDLE?new URL('js/gfx/paintworker.js',location.href).href:null},
   // (the pool, on the first frame in play (force: a test's); a world sent to it at once)
   start(force){if(this.list.length||!(force||WorldArt.liveOk)||!this.ok())return false;const u=this.url();if(!u)return false;
     const per=this.per(),n=Math.max(1,Math.min(per,(navigator.hardwareConcurrency||2)-1));if(per<1)return false;

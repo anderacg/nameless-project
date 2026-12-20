@@ -8,3 +8,5 @@ demos/
 __pycache__/
 # Generated static deployment folder and ZIP
 dist/
+# terser for the joined site build (scripts/build-web.py --bundle)
+node_modules/
