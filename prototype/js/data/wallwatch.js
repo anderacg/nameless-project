@@ -19,3 +19,13 @@ const WALL_WATCH={on:true,share:{day:.5,night:.25,siege:.9},perTile:4,most:{fort
   gait:'stroll',stand:[3,7],rest:[6,14],look:[4,9],edge:4,back:[80,96,64],door:3,foot:1,near:720,forget:1100,
   torch:{light:14,glow:.4,band:.9,fade:.25,most:16},slit:{at:.55,w:2,h:3,light:7,glow:.3},face:{show:[2,4],gap:[6,16]},doorWard:14,
   ward:{share:.25},busy:1};
+/* TOWN_WATCH: the watch of a holding without walls, and its estates' guards (world/townwatch.js TownWatch; the owner, 2026-12-21:
+   "Can you make guards/garrison visible unit on the world"). on; share: the garrison's share shown (day, night); most: the most by
+   the holding's kind (other: any other; none behind walls: theirs are on them); mix: the order its posts are filled, by day and by
+   night (way: a pair where a road comes in past its houses, centre: a pair before its centre, beat: one walking that road between
+   them); ways: the roads watched at most (roads first, then tracks); out: tiles past its houses a way's pair stands; front: px
+   before a building its guards stand; gap: px between two side by side; stand: world seconds at a beat's end [least, most]; gait;
+   estate.most: the most of an estate's guards shown (its own posts, as a raid would face them); near, forget: px from you a
+   holding is watched, and forgotten */
+const TOWN_WATCH={on:true,share:{day:.6,night:.35},most:{hamlet:2,village:4,town:6,other:4},mix:{day:['way','centre','beat'],night:['way','beat','centre']},
+  ways:2,out:1,front:6,gap:10,stand:[4,9],gait:'stroll',estate:{most:4},near:720,forget:1000};

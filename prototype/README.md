@@ -110,7 +110,8 @@ js/data/              tables only, no game logic: races (and WILD_RACES: those n
                       quality (QUALITY: the graphics levels Settings → Graphics offers and what each draws),
                       settlement (SETTLEMENT: a ring's trace and size, scars; SETTLE_ART, WALL_DRESS: its walls' look), defences (DEFENCES: every type of wall, tower and
                       gate a holding's ring is made of, and which each wall level gives; DEFENCE_STYLE: how each culture builds them), wallwatch
-                      (WALL_WATCH: the garrison on the walls, how many, their posts, torches: world/wallwatch.js), world (the world's scale: its distances,
+                      (WALL_WATCH: the garrison on the walls, how many, their posts, torches: world/wallwatch.js; TOWN_WATCH: a holding's without
+                      walls and its estates' guards: world/townwatch.js), world (the world's scale: its distances,
                       the movement lever, and the wild things each world holds, DENSITY), chains (the story chains' numbers,
                       HIDDEN_RATE, the steps' STEP; the rescue's and Ander's wandering numbers; Ander The Fallen as a companion),
                       quests (the boards' JOB_OFFERS and JOB_REFRESH, QUEST_LATE, QUEST_CLOSED, QUEST_ABANDON (a job given up),
@@ -348,6 +349,9 @@ js/world/wallwatch.js the garrison on its walls on the map (WallWatch, WatchGrou
                       on open tower tops, guards inside the gates; fewer at night, with torches; a roofed tower's men inside
                       (its slit lit at night, a face at it by day) and a ward at its walk door; an inner ward's own watch;
                       laid out again only on a change; art only, never saved
+js/world/townwatch.js the watch of a holding without walls and its estates' guards on the map (TownWatch, WatchPosts, TownMan):
+                      pairs where its roads come in and before its centre, a sentry on a road, fewer at night with torches;
+                      each estate built its own guards before its building (as many as a raid faces); drawn as the wall watch's
 js/battle/interior.js fights inside (INTERIOR, InteriorLayout, InteriorArt, Interior, InteriorSetup): caves, ruins' cellars and hideouts
                       fought on a rock-walled ground of their own; who goes in (the page), the dark, the foes waiting in their chambers
 js/battle/siegeworks.js a siege's wall in a fight: its tables (SIEGE_WALL, SIEGE_ENGINE, SIEGE_FIGHT) and WallRules, what a wall under assault does (the ram, pitch, ladders, engines, the standard, cover)
@@ -2192,6 +2196,13 @@ Not changed (left to the owner): gear's value doubles a tier while its stats gro
   - **Laid out once:** a watch is laid out again only when its pictures, day or night, its garrison, its holder or its siege change; the siege read with no list made, its camp found only on a change; no key string.
   - **`WALL_WATCH.busy`:** times the share and every cap (1): the one number for busier walls on a phone.
 - **Tests:** `tests/wallwatch.js` (the counts by the garrison and its caps, a ward's share; a roofed tower's man inside, his slit, the door wards; an inner ward's watch; busy; laid out once; every man on the walk, an open tower top or a gate's dry ground, never on a breach or in a gate's way; every door a beat goes by a walk door; fewer at night, torches only then; a breach and a battered stretch with no beat; a siege; near you only; no draw on `Math.random`).
+
+**The watch of a holding without walls, and its estates' guards** (2026-12-21; the owner: "Can you make guards/garrison visible unit on the world. Or is it already there?"; `world/townwatch.js` `TownWatch`, `WatchPosts`, `TownMan`; its numbers `TOWN_WATCH` in `data/wallwatch.js`). A walled holding's garrison was on its walls; a hamlet's, a village's or a town's without walls showed nowhere, nor did an estate's guards.
+- **How many:** a share of the garrison (`share` 0.6 by day, 0.35 at night), at least one, at most its kind's cap (`most`: hamlet 2, village 4, town 6); none with no garrison, none sacked, none behind walls (theirs are on them).
+- **Where:** a pair where each of its roads (`ways` 2 at most, roads before tracks) leaves its houses (`out` a tile past them, either side of the road), a pair before its centre, and a sentry walking that road between them, standing a while at each end (`stand`). With no road out, the pair at its gate's spot (`world.js` `gateSpot`). Posts filled in turn by `mix` (by day a way, the centre, a beat; by night a way, a beat, the centre). Each at night with a torch, its light in the frame's as the wall watch's (one cap for both).
+- **Estates:** each estate built, at any holding, walled or not, its own guards before its building (else beside it, else behind it): the posts a raid on it faces (`estates.js` `GUARDS`: one, and one a level; `estate.most` 4 shown), those fallen in a raid missing until their places are filled. Of the holding's own people, melee and every third a bowman, as they fight.
+- **Drawn:** among the map's figures with those who move (`structures.js` `holdingEnts`, `PEN_ENTS`), in 2D and 3D, as the wall watch's men (`WallWatch.draw`), in your sight only, fading in and out. Laid out again only when what it shows changes (its lots, day or night, its garrison, its holder, its estates' guards). Near you only (`near` 720 px; forgotten past `forget`); none in a fight. Art only: never saved, nothing the world reads, its own seeded stream.
+- **Tests:** `tests/townwatch.js` (the counts by the garrison and caps; none behind walls; ways, centre and beats on open ground, the ways past the houses; the sentry walks, stands and turns; fewer at night with torches; each estate's guards as a raid faces them, by its building, fewer after a raid; drawn; near you only; no draw on `Math.random`).
 
 **Roads straight through the gates** (2026-12-07; the owner: "Make sure all snap to grid and the gates are connected to road correctly"). A ring's gates stand where the roads' own paths cross its line (`MapPlan` gates), but the road is painted along the generator's smoothed line, which crossed the wall aslant or beside the gate: measured at seed 1, at 57 of 62 gates up to 10 px off the gate's middle.
 - **Led through:** `gfx/worldart.js` `wallLead` puts each line's points near a gate on the gate's axis, through its middle (a wider gate's: the middle of the tile it crosses), from 1.5 tiles inside the wall to 2.5 outside (`GENART.wall`), so the road runs square through it and bends only beyond. The gates come from `wallGates` (none with the map's walls off, as in the tests' harness); the painter's plan and the roads' speed (`RoadBand`) use them, not the lots' fields (`pensGrow`).

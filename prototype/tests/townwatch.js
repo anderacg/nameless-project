@@ -1,0 +1,67 @@
+'use strict';
+// The watch of a holding without walls and its estates' guards (world/townwatch.js TownWatch, data/wallwatch.js TOWN_WATCH; the
+// owner, 2026-12-21: "Can you make guards/garrison visible unit on the world"): a share of the garrison of a hamlet, a village or a
+// town without walls, to its caps, none with none; pairs where its roads come in past its houses and before its centre, a sentry
+// walking a road between them; fewer at night, with torches; none behind walls (theirs are on them); each estate built its own
+// guards before its building, as many as a raid would face, the fallen missing; on open ground; near you only; drawn among the
+// map's figures; never drawing on the world's Math.random.
+Kit.suite(({ok,info})=>{
+ const t=T,G=t.G,P=t.P,X=t.TOWN_WATCH,TW=t.TownWatch,TILE=t.TILE,MW=t.MW;
+ const r0=Math.random;let draws=0;const counted=fn=>{Math.random=()=>{draws++;return r0()};try{return fn()}finally{Math.random=r0}};
+ Kit.begin('soldier',3);Kit.clear();Kit.world();
+ const day=()=>{G.clock=t.DAY*.4},night=()=>{G.clock=t.DAY*.95};
+ const watch=(z,n=0,d=.25)=>counted(()=>{const w=new TW(z);w.step(0);for(let i=0;i<n;i++)w.step(d);return w});
+ const open=t.TOWNS.filter(z=>t.wallOf(z)<=0&&z.lots&&!z.ruined()),walled=t.TOWNS.filter(z=>t.wallOf(z)>0&&z.lots);
+ const want=(z,sh)=>(z.gar|0)<=0?0:Math.min(X.most[z.kind]||X.most.other,Math.max(1,Math.round(z.gar*sh)));
+ const hold=w=>w.men.filter(m=>m.kind!=='estate'),ests=w=>w.men.filter(m=>m.kind==='estate');
+ ok(open.length&&walled.length,'holdings without walls ('+open.length+': '+[...new Set(open.map(z=>z.kind))]+') and with ('+walled.length+')');
+ // ---- how many: a share of its garrison, to its kind's cap; none with none, none behind walls
+ day();const D=new Map(open.map(z=>[z,watch(z)]));
+ {const short=open.filter(z=>hold(D.get(z)).length<want(z,X.share.day)),over=open.filter(z=>hold(D.get(z)).length>want(z,X.share.day));
+  ok(!over.length,'by day never more than a share of its garrison ('+X.share.day+'; '+Object.entries(X.most).map(([k,v])=>k+' '+v).join(', ')+' at most): '+open.slice(0,6).map(z=>z.name+' '+z.gar+' → '+hold(D.get(z)).length).join(', '));
+  ok(short.length<=open.length/4,'and as many as that wherever its ground has room ('+(open.length-short.length)+' of '+open.length+(short.length?'; short: '+short.map(z=>z.name+' '+hold(D.get(z)).length+'/'+want(z,X.share.day)).join(', '):'')+')')}
+ {const z=open.find(z=>z.kind==='village')||open[0],g0=z.gar,ns=[];try{for(const g of [0,1,3,6,12,40]){z.gar=g;ns.push(hold(watch(z)).length)}}finally{z.gar=g0}
+  ok(ns[0]===0&&ns[1]===1&&ns.every((n,i)=>!i||n>=ns[i-1])&&ns[5]<=(X.most[z.kind]||X.most.other),'the count follows the garrison at '+z.name+' ('+z.kind+'): '+[0,1,3,6,12,40].map((g,i)=>g+' → '+ns[i]).join(', '))}
+ ok(walled.every(z=>!hold(watch(z)).length),'behind walls none of these: its garrison is on its walls (wallwatch.js)');
+ // ---- where: pairs at its ways past its houses, before its centre, a sentry on a road; all on open ground
+ {const all=open.flatMap(z=>hold(D.get(z)).map(m=>[z,m])),k=s=>all.filter(([,m])=>m.kind===s).length;
+  ok(k('way')&&k('centre')&&k('beat'),'guards at its ways ('+k('way')+'), before its centres ('+k('centre')+'), sentries on its roads ('+k('beat')+')');
+  const bad=all.filter(([z,m])=>{const x=Math.floor(m.x/TILE),y=Math.floor(m.y/TILE),i=y*MW+x;return !t.walkTile(i)||t.isWater(x,y)||m.kind!=='beat'&&t.lotOf(x,y)});
+  ok(!bad.length,'each on open ground, those who stand off every building\'s lot'+(bad.length?': '+bad.slice(0,4).map(([z,m])=>z.name+' '+m.kind+' '+Math.round(m.x)+','+Math.round(m.y)).join('; '):''));
+  const box=z=>{const H=z.lots.filter(l=>!t.ESTATES[l.k]);return[Math.min(...H.map(l=>l.x)),Math.min(...H.map(l=>l.y)),Math.max(...H.map(l=>l.x+l.n)),Math.max(...H.map(l=>l.y+l.n))]},
+   inside=all.filter(([z,m])=>{if(m.kind!=='way')return false;const [x0,y0,x1,y1]=box(z),x=m.x/TILE,y=m.y/TILE;return x>x0&&x<x1&&y>y0&&y<y1});
+  ok(!inside.length,'a way\'s pair stands out past its houses, where the road comes in'+(inside.length?': '+inside.map(([z])=>z.name).join(', '):''))}
+ // ---- a sentry walks his road, stands at its ends and turns
+ {const z=open.find(z=>hold(D.get(z)).some(m=>m.kind==='beat'));if(z){const w=watch(z),m=w.men.find(m=>m.kind==='beat'),x0=m.x,y0=m.y,ws=[];let turned=false,v=m.v;
+   counted(()=>{for(let i=0;i<600;i++){w.step(.25);ws.push(m.walking);if(m.v!==v){turned=true;v=m.v}}});const bad=[];
+   for(let i=0;i<40;i++){w.step(.5);const x=Math.floor(m.x/TILE),y=Math.floor(m.y/TILE);if(!t.walkTile(y*MW+x)||t.isWater(x,y))bad.push(x+','+y)}
+   ok(Math.hypot(m.x-x0,m.y-y0)>0&&ws.includes(true)&&ws.includes(false)&&turned,'the sentry of '+z.name+' walks his road ('+Math.round(m.b.len)+' px), stands a while at an end and turns back');
+   ok(!bad.length,'never off open ground on it'+(bad.length?': '+bad.slice(0,4).join(' '):''))}else info('no holding without walls has a road watched')}
+ // ---- at night fewer, with torches
+ night();{const N=new Map(open.map(z=>[z,watch(z)])),fewer=open.filter(z=>hold(N.get(z)).length>hold(D.get(z)).length),lit=open.flatMap(z=>N.get(z).men).every(m=>m.torch);
+  ok(!fewer.length&&open.some(z=>hold(N.get(z)).length<hold(D.get(z)).length),'at night fewer ('+X.share.night+': '+open.slice(0,6).map(z=>z.name+' '+hold(N.get(z)).length).join(', ')+')');
+  ok(lit,'each with a torch')}day();
+ // ---- each estate built its own guards before its building: as a raid would face them, the fallen missing
+ {const ex=open.concat(walled).flatMap(z=>z.lots.filter(l=>t.ESTATES[l.k]&&l.st==='built'&&t.bldLv(z,l.k)).map(l=>[z,l]));
+  const own=(z,k)=>Math.min(X.estate.most,Math.max(0,t.GUARDS.base+t.GUARDS.per*t.bldLv(z,k)-t.estatePick(z,k).guardsDown()));
+  const W=new Map(),wof=z=>{let w=W.get(z);if(!w)W.set(z,w=watch(z));return w},off=ex.filter(([z,l])=>ests(wof(z)).filter(m=>m.post0.est===l.k).length!==own(z,l.k));
+  ok(ex.length&&off.length<=ex.length/10,'each estate built its own guards, base + one a level ('+t.GUARDS.base+'+'+t.GUARDS.per+'/lv, '+X.estate.most+' at most): '+(ex.length-off.length)+' of '+ex.length+(off.length?'; no room for all at '+off.map(([z,l])=>z.name+' '+l.k).join(', '):''));
+  ok(walled.some(z=>ests(wof(z)).length),'a walled holding\'s estates too');
+  const far=ex.filter(([z,l])=>ests(wof(z)).filter(m=>m.post0.est===l.k).some(m=>{const x0=l.x*TILE,y0=l.y*TILE,x1=x0+l.n*TILE,y1=y0+l.n*TILE;return Math.hypot(Math.max(x0-m.x,0,m.x-x1),Math.max(y0-m.y,0,m.y-y1))>X.front+1}));
+  ok(!far.length,'each by its own building (within '+X.front+' px of its lot: before it, beside it or behind it)'+(far.length?': '+far.slice(0,3).map(([z,l])=>z.name+' '+l.k).join(', '):''));
+  const [z,l]=ex.find(([z,l])=>own(z,l.k)>=2)||ex[0],e=t.estatePick(z,l.k),n0=ests(watch(z)).filter(m=>m.post0.est===l.k).length,keep={pop:z.pop,gar:z.gar,gd:JSON.stringify(z.gd||{})};
+  try{e.guardsBeaten();const n1=ests(watch(z)).filter(m=>m.post0.est===l.k).length;
+   ok(n1<n0,'its guards beaten in a raid: missing until their places are filled ('+z.name+' '+l.k+': '+n0+' → '+n1+')')}
+  finally{z.pop=keep.pop;z.gar=keep.gar;z.gd=JSON.parse(keep.gd)}
+  const sh=ests(watch(z)).filter(m=>m.post0.est===l.k),rc=(z.races||[]).map(r=>t.RACES[r]);
+  ok(sh.every(m=>rc.some(c=>c.melee===m.type||c.ranged===m.type)),'of the holding\'s own people, as they fight ('+sh.map(m=>m.type)+')')}
+ // ---- near you only, drawn among the map's figures; none in a fight
+ {const z=open.find(z=>hold(D.get(z)).length)||open[0];Kit.goTo(z.x+12,z.y+30);G.cam={x:P.x-t.VW/2,y:P.y-t.VH/2};TW.of.clear();counted(()=>{for(let i=0;i<5;i++)TW.step(.1)});
+  ok(TW.of.has(z)&&TW.men(z).length,'near '+z.name+': watched ('+TW.men(z).length+')');
+  const cam={x:P.x-t.VW/2,y:P.y-t.VH/2},E=[];t.WallWatch.cam=null;TW.ents(z,E,cam);
+  ok(E.length&&E.every(e=>typeof e.f==='function'),'among the map\'s figures, those in your sight ('+E.length+')');
+  let err=null;try{for(const e of E)e.f()}catch(x){err=x.message}ok(!err,'each drawn as the wall watch\'s men are'+(err?': '+err:''));
+  Kit.goTo(z.x+X.forget+400,z.y);counted(()=>TW.step(.1));ok(!TW.of.has(z),'far from it: forgotten')}
+ ok(draws===0,'never a draw on the world\'s Math.random ('+draws+')');
+ ok(!ERR.length,'no runtime errors');
+});
