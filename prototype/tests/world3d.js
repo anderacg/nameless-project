@@ -757,7 +757,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     port.begin([],3);port.end();
     ok(models.every(g=>!g.mesh.visible),'leaving a port clears every instance');
     for(const g of models){g.geo.dispose();g.mesh.dispose()}port.solid.dispose()}
-   {const view={scene:new T3.Scene(),veilU:{veilR:{value:1}},veiled:m=>m},fire=new t.Fire3D(view);
+   {const view={scene:new T3.Scene(),veilU:{veilR:{value:1}},veiled:m=>m,tex:()=>new T3.Texture(),tall:{value:1},flip:{value:1}},fire=new t.Fire3D(view);
     ok(fire.glow.uniforms.veilR===view.veilU.veilR,'world fire shares the map veil by default');
     const model=t.PX.buildingModel({type:'cottage',culture:'vale',people:'human',seed:1,detail:2});
     const p=t.Fire3D.mount(model,32,1);
@@ -765,11 +765,14 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     fire.begin(1);fire.lamp(5,17,2,1,0,1,true);fire.lamp(p.x,p.y,p.z,p.k,p.angle,1);
     fire.pit(0,0,0,2);fire.add('brazier',10,0,0);
     fire.burn(0,1,0,42,1);fire.burn(10,5,0,13,1,.68);fire.end();
-    const mesh=k=>fire.groups.get(k).mesh,flames=mesh('flame'),pose=flames.instanceMatrix.array.slice();
+    const mesh=k=>fire.groups.get(k).mesh,flames=mesh('flame'),C=t.FlameCards3D,S=C.sheet();
     ok(mesh('post').instanceMatrix.array[13]===4&&mesh('glass').count===2&&mesh('bracket').count===1,'street and door lanterns share glass and stand on their supports');
-    ok(flames.count===12&&[...fire.groups.values()].every(g=>g.mesh.isInstancedMesh&&Number.isFinite(g.mesh.boundingSphere.radius)),'camp and brazier flames share a finite batch across buffer growth');
-    fire.begin(2);fire.burn(0,1,0,42,1);fire.end();
-    ok(mesh('flame')===flames&&flames.count===6&&pose[5]!==flames.instanceMatrix.array[5],'a flame moves in its existing buffer');
+    ok(flames.count===2&&[...fire.groups.values()].every(g=>g.mesh.isInstancedMesh&&Number.isFinite(g.mesh.boundingSphere.radius)),'camp and brazier flames share a finite batch across buffer growth');
+    // (the owner, 2026-12-20: "redesign the fire effect to be more realistic": a flame is the 2D view's own picture on one card,
+    //  its frame and the wind's lean read from the sheet, kept once)
+    const L=t.FLAMES.wind.lean;ok(C.sheet()===S&&S.cols===t.FLAMES.frames&&S.rows===2*L+1&&S.c.width>0&&flames.material.uniforms.map&&flames.material.depthWrite===false,'a flame is a card from one kept sheet of the 2D flame ('+S.cols+' frames, '+S.rows+' leans)');
+    fire.begin(2);fire.burn(0,1,0,42,1);fire.end();const col=flames.instanceColor.array;
+    ok(mesh('flame')===flames&&flames.count===1&&col[0]===t.fireFrameAt(2,42)&&col[1]===t.fireLean()+L,'its frame by the clock and its id, its lean by the wind, in its existing buffer');
     fire.begin(3);fire.burn(0,1,0,42,0);fire.end();
     ok(!flames.visible&&mesh('smoke').visible&&!mesh('glass').visible,'a banked fire has smoke without flames or stale lanterns');
     fire.begin(4);fire.end();

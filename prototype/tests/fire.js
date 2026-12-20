@@ -30,9 +30,13 @@ Kit.suite(({ok,info})=>{
    ok(kinds===F.frames&&rl>=3,'it goes through all '+F.frames+' frames, at an uneven pace (frames held for '+[...new Set(runs)].sort((a,b)=>a-b).join(', ')+' ticks), not a two-frame blink');
    let same=0;for(let i=0;i<100;i++)if(t.fireFrameAt(50+i/10,1)===t.fireFrameAt(50+i/10,2))same++;ok(same<50,'two fires do not keep step ('+same+' of 100 the same)');
    const nz=[];for(let i=0;i<50;i++)nz.push(t.fireNoise(i*.37,3));ok(nz.every(v=>v>=0&&v<=1)&&Math.max(...nz)-Math.min(...nz)>.2,'its noise between 0 and 1, and moving')}
-  // ---- a camp fire: flame, smoke, embers, its light; nothing off the screen; never Math.random (at night: lit)
+  // ---- a camp fire: its coals' glow, flame, smoke, embers, its light; nothing off the screen; never Math.random (at night: lit;
+  //  the owner, 2026-12-20: "redesign the fire effect to be more realistic": the coals glow under it, the flame leans with the wind)
+  const flames=w=>w.img.filter(c=>[...t.FIRE_PICS.values()].some(s=>s.img===c)).length,glowed=w=>w.img.filter(c=>[...t.FIRE_GLOWS.values()].includes(c)).length;
   {G.clock=t.DAY*.75;clearLights();const w=watch(()=>t.drawFire(100,100,5));
-   ok(w.img.length===1&&[...t.FIRE_PICS.values()].some(s=>s.img===w.img[0])&&w.rnd===0,'a camp fire draws its flame (one kept picture), no Math.random');
+   ok(w.img.length===2&&flames(w)===1&&glowed(w)===1&&w.rnd===0,'a camp fire draws its coals\' glow and its flame (kept pictures), no Math.random');
+   const f0=t.FLAMES.wind,wd=t.Wind.now,w0={...wd};Object.assign(wd,{s:1,d:1});const lw=t.fireLean();Object.assign(wd,{s:0});const l0=t.fireLean();Object.assign(wd,w0);
+   ok(lw===f0.lean&&l0===0,'its flame leans with the wind ('+lw+' in a gale, '+l0+' in still air)');
    ok(lights().length===1&&lights()[0].g>0&&lights()[0].id===5,'and queues its light, with its pool on the ground');
    clearLights();const off=watch(()=>t.drawFire(-500,100,5));ok(!off.img.length&&!off.fill.length&&!lights().length,'off the screen: nothing drawn, no light');
    ok(t.campFlame()===t.fireFlame('camp',0,0),'a page\'s banner shows its first frame (campFlame)');
@@ -41,7 +45,7 @@ Kit.suite(({ok,info})=>{
   //  cooking"): lit at night and at a meal; by day banked (a wisp of smoke, its coals: no flame, no light); the camps' hours apart
   {const draw=f=>{G.clock=t.DAY*f;clearLights();const w=watch(()=>t.drawFire(100,100,5));return{w,n:lights().length}};
    const night=draw(.75),noon=draw(.1),meal=draw(.19),dawn=draw(.01);
-   ok(night.w.img.length===1&&night.n===1&&meal.w.img.length===1&&meal.n===1&&dawn.w.img.length===1,'lit at night ('+night.n+' light) and at a meal, its cook at the pot (midday, dawn)');
+   ok(flames(night.w)===1&&night.n===1&&flames(meal.w)===1&&meal.n===1&&flames(dawn.w)===1,'lit at night ('+night.n+' light) and at a meal, its cook at the pot (midday, dawn)');
    ok(!noon.w.img.length&&!noon.n&&noon.w.fill.length>0&&!noon.w.rnd,'by day between meals banked: no flame, no light, a wisp of smoke and its coals ('+noon.w.fill.length+' fills), no Math.random');
    let day=0,on=0;for(let i=50;i<440;i++){const f=i/1000;day++;if(t.campFireLit(5,f))on++}
    ok(on/day<.1,'between the dawn\'s meal and the evening\'s fire it burns '+Math.round(on/day*100)+'% of the time (the midday meal)');

@@ -76,11 +76,49 @@ class Fixture3D extends PropBatch3D{
   spark(){this.drum(0,0,0,.65,1,.49,[0xffffff])}
 }
 
+/* A fire's flame in the 3D view (the owner, 2026-12-20: "redesign the fire effect to be more realistic"): the 2D view's own flame
+   (fire.js fireFlame, pieces.js PX.fireFlame) on a card that stands at its foot and turns to face you, as the figures' cards do
+   (view3d.js standMat: tall keeps its px at any tilt). Its pictures one sheet: a column a frame, a row a lean (the wind's, -2..2),
+   each at WORLD3D.fine px a game px, its foot at the middle of its cell's foot. An instance's colour picks its cell (r: frame, g:
+   row) and its strength (b). Unlit, see-through at its coolest tips, in the veil as the rest */
+class FlameCards3D{
+  static sheet(){
+    if(this.pics)return this.pics;
+    const r=WORLD3D.fine,[w,h]=FLAMES.size.camp,L=FLAMES.wind.lean,cw=(w+2*L)*r,ch=(h+2)*r,n=FLAMES.frames,c=document.createElement('canvas');
+    c.width=cw*n;c.height=ch*(2*L+1);const g=c.getContext('2d');g.imageSmoothingEnabled=false;
+    for(let l=-L;l<=L;l++)for(let f=0;f<n;f++){const s=fireFlame('camp',f,l,r);g.drawImage(s.img,f*cw+(cw>>1)-s.ax,(l+L)*ch+ch-s.img.height)}
+    return this.pics={c,cols:n,rows:2*L+1,w:cw/r,h:ch/r}
+  }
+  static mat(V,U){
+    const S=this.sheet();
+    return new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,
+      uniforms:{map:{value:V.tex(S.c)},cell:{value:new THREE.Vector2(1/S.cols,1/S.rows)},tall:V.tall,veilUp:VEIL_UP,veilR:U.veilR,veilA:U.veilA,veilG:U.veilG},
+      vertexShader:`uniform vec4 veilR; uniform vec2 cell; uniform float veilUp,tall; varying vec2 vVeil,st; varying float vA;
+        void main(){
+          vec3 a=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
+          vec4 p=modelViewMatrix*vec4(a.x,a.y+position.y*length(instanceMatrix[1].xyz)*tall,a.z,1.);
+          p.x+=position.x*length(instanceMatrix[0].xyz);
+          st=vec2((instanceColor.r+position.x+.5)*cell.x,1.-(instanceColor.g+1.-position.y)*cell.y);vA=instanceColor.b;
+          vVeil=(vec2(a.x,a.z-veilUp*a.y)-veilR.xy)/veilR.zw;
+          gl_Position=projectionMatrix*p;
+        }`,
+      fragmentShader:`uniform sampler2D map,veilA,veilG; varying vec2 vVeil,st; varying float vA;
+        void main(){
+          vec4 c=texture2D(map,st);if(c.a<.05)discard;
+          gl_FragColor=vec4(c.rgb,c.a*vA);
+          #include <colorspace_fragment>
+          ${VEIL_GLSL}
+        }`})
+  }
+  // (its card: a quad a unit wide and tall, its foot's middle at the origin)
+  static geo(){return new THREE.PlaneGeometry(1,1).translate(0,.5,0)}
+}
+
 // Each kind shares its geometry and a growable instance buffer. Only solid fittings cast shadows.
 class Fire3D extends PropInstances3D{
   constructor(V,scene,U=V.veilU){
     super(V,scene,U);
-    this.glow=Fire3D.emissive(U,1);this.smoke=Fire3D.emissive(U,.24)
+    this.V=V;this.U=U;this.glow=Fire3D.emissive(U,1);this.smoke=Fire3D.emissive(U,.24)
   }
   static emissive(U,alpha){
     return new THREE.ShaderMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:alpha<1,depthWrite:alpha===1,
@@ -105,9 +143,10 @@ class Fire3D extends PropInstances3D{
     super.begin()
   }
   build(kind){
+    if(kind==='flame')return {geo:FlameCards3D.geo(),mat:FlameCards3D.mat(this.V,this.U)};
     const model=new Fixture3D(),fx=kind==='smoke'||kind==='spark';
     if(fx)model.spark();else model[kind]();
-    const mat=kind==='smoke'?this.smoke:fx||kind==='glass'||kind==='flame'?this.glow:this.solid;
+    const mat=kind==='smoke'?this.smoke:fx||kind==='glass'?this.glow:this.solid;
     return {geo:model.geometry(),mat}
   }
   lamp(x,y,z,k,angle,lit,street=false){
@@ -180,18 +219,18 @@ class Fire3D extends PropInstances3D{
       this.add('spark',x+Math.cos(a)*1.18*k,y,z+Math.sin(a)*1.18*k,.69*k,a,.36*k,.52+f*.43,.035+f*.09,.009)
     }
     if(lit>0){
-      for(let i=0;i<6;i++){
-        const a=i*2.4+id+t*.42,d=i?1.42*k:0,f=fireNoise(t*1.7,id+i*37);
-        this.add('flame',x+Math.cos(a)*d,y,z+Math.sin(a)*d,(i?1.04:1.62)*k,a,(i?2.1+4*f:4.6+3.8*f)*k,lit,lit,lit)
-      }
+      // (its flame: the 2D view's on a card (FlameCards3D), leaned by the wind, the way the wind blows as you look)
+      const S=FlameCards3D.sheet(),L=FLAMES.wind.lean,l=fireLean()*(this.V.flip.value<0?-1:1);
+      this.add('flame',x,y-.3*k,z,S.w*k,0,S.h*k,fireFrameAt(t,id),l+L,Math.min(1,lit));
       for(let i=0;i<FLAMES.embers;i++){
-        const p=(t/FLAMES.emberLife+hs(i,id,75))%1,a=p*6+i*2.4+id;
-        this.add('spark',x+k*(Math.cos(a)+p*FLAMES.drift*.6),y+(2+p*FLAMES.rise)*k,z+k*Math.sin(a),(.48-.35*p)*k,a,.6*k,lit,lit*(1-p)*.6,.03)
+        const p=(t/FLAMES.emberLife+hs(i,id,75))%1,a=p*6+i*2.4+id,w=fireWind();
+        this.add('spark',x+k*(Math.cos(a)*p+(w||.3)*p*p*8),y+(2+(p*.55+p*p*.45)*FLAMES.rise)*k,z+k*Math.sin(a)*p,(.48-.35*p)*k,a,.6*k,lit,lit*(1-p)*.6,.03)
       }
     }
     for(let i=0;i<FLAMES.smoke;i++){
-      const p=(t/FLAMES.smokeLife+hs(i,id,74))%1,s=(.3+Math.sin(p*Math.PI)*1.6)*k*(lit?1:FLAMES.camp.wisp);
-      this.add('smoke',x+k*(p*FLAMES.drift+Math.sin(p*5+id)),y+((lit?4:1)+p*FLAMES.up)*k,z+k*Math.sin(p*8+i),s,p*5,s,.22,.19,.18)
+      // (dark as it leaves the flame, paler and wider as it climbs, the way the wind blows: fire.js fireSmoke)
+      const p=(t/FLAMES.smokeLife+hs(i,id,74))%1,s=(.3+p*1.9)*k*(lit?1:FLAMES.camp.wisp),w=fireWind(),c=.14+.26*p;
+      this.add('smoke',x+k*(Math.pow(p,1.3)*FLAMES.drift*(w||.3)+Math.sin(p*5+id)*p),y+((lit?4:1)+p*FLAMES.up*(1-.3*Math.abs(w)))*k,z+k*Math.sin(p*8+i)*p,s,p*5,s,c,c*.92,c*.88)
     }
   }
 }
