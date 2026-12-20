@@ -152,6 +152,10 @@ Kit.suite(({ok,info})=>{
    P.quests=[];const n0=P.qid||0;if(!Kit.seeded(12,()=>q.accept())){bad.push(k+' (not taken)');continue}
    if(P.quests[0]!==q||q.id!==n0+1||(dated?q.due!==G.day+q.days:q.due!=null)||job&&q.taken!==G.day||q.done!==false||typeof q.progress()!=='string')bad.push(k+' (taken)');
    if(!q.handsOver&&!q.goal())bad.push(k+' (no goal)');
+   // (at a holding it points at the badge it is done at, not the holding's bare point: world/holdspots.js HoldSpots.goal; the owner,
+   //  2026-12-21: "Recheck quest pointer to invalid buildings or structures"); taken, and done (where it is reported)
+   {const bare=g=>g&&!g.spot&&t.TOWNS.find(h=>Math.hypot(g.x-h.x,g.y-h.y)<2),d0=q.done,g=q.goal();q.done=true;const r=q.goal();q.done=d0;
+    if(bare(g))bad.push(k+' (points at '+bare(g).name+'\u2019s bare point)');if(bare(r))bad.push(k+' (reported: points at '+bare(r).name+'\u2019s bare point)')}
    // (saved and loaded: the same record, made its class again when used)
    {const snap=JSON.stringify(P.quests);t.saveGame(true);P.quests=[];t.loadGame();const z=P.quests[0];if(JSON.stringify(P.quests)!==snap||!(Q.as(z) instanceof D.cls))bad.push(k+' (the save)');q=z}
    // (its deed: another's does nothing, its own does it, once)

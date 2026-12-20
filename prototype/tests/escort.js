@@ -25,7 +25,7 @@ Kit.suite(({ok,info})=>{
   ok(Math.abs(t.bandFoodHour(true)-eat0-q.eat/24*t.SUPPLY.eat.march)<1e-9&&Math.abs(t.bandFoodHour(false)-P.foodHour(false)-q.eat/24*t.SUPPLY.eat.rest)<1e-9,'it eats: '+q.eat+' food a day with your band, on the march and at rest');
   {const eatFor=h=>{t.BAND.eat=0;t.BAND.dry=0;t.invAdd('good','water',20);const f0=t.foodN();for(let i=0;i<h;i++)t.supplyHour();return f0-t.foodN()},keep=P.quests;t.CHEAT.noNeeds=false;const a=eatFor(96);P.quests=[];const b=eatFor(96);P.quests=keep;
    ok(a-b>=Math.floor(4*q.eat*t.SUPPLY.eat.rest)-1&&a-b<=Math.ceil(4*q.eat*t.SUPPLY.eat.march)+1,'four days of the band\'s hours: '+a+' food eaten with them, '+b+' without')}
-  ok(t.questGoal(q).x===q.to.x&&t.questGoal(q).y===q.to.y,'its goal (the minimap\'s dot) is its place');
+  {const g=t.questGoal(q),a=t.HoldSpots.anchor(far,'keep');ok(g.spot===far.name+':keep'&&Math.abs(g.x-a.x)<1&&Math.abs(g.y-a.y)<1,'its goal (the minimap\'s dot) is its place: '+far.name+'\'s hall badge (world/holdspots.js HoldSpots.goal)')}
   {let err='';try{t.wuiEscorts({x:q.to.x-200,y:q.to.y-100},performance.now(),false);t.drawQuestMarks({x:0,y:0})}catch(x){err=x.message}ok(!err,'its place marked on the map (a house, gfx/worldui.js), the quests\' marks pass it by'+(err?' EXC '+err:''))}
   ok(save()&&P.quests.length===1,'saved and loaded aboard: the same record, an EscortQuest again');q=t.Quest.as(P.quests[0]);
   G.day++;t.questDay();ok(P.quests.length===1&&save(),'a day on: still aboard, saved and loaded again');q=t.Quest.as(P.quests[0]);

@@ -25,7 +25,8 @@ const campaignQuest=type=>{const q=P.quests.find(q=>q.type===type);return q&&Que
 const campaignRoll=key=>new RngStream(key,Rng.worldOf('campaign:'+key));
 const campaignHolding=t=>t&&!t.gone&&!t.ruined()&&!foeAt(t)&&Gates.admits(t).ok&&Router.reach(P,t);
 const campaignVenue=()=>[G.town?.ref,townBy(P.home),...TOWNS.slice().sort((a,b)=>qTiles(a,P)-qTiles(b,P))].find(campaignHolding);
-const campaignGoalAt=(p,name,r)=>p?{x:p.x,y:p.y,name,...(r?{r}:{})}:null;
+// (a holding's: the badge it is done at, k: its notices, or its centre's for a seat; world/holdspots.js HoldSpots.goal)
+const campaignGoalAt=(p,name,r,k='jobs')=>p?TOWNS.includes(p)&&!r?HoldSpots.goal(p,k,name):{x:p.x,y:p.y,name,...(r?{r}:{})}:null;
 function campaignDanger(pw){
   const ratio=pw/Math.max(1,partyPower());
   return ratio>2?'Outmatched':ratio>1.3?'High risk':ratio>.9?'Challenging':'Ready';
@@ -202,7 +203,7 @@ class HeroAmbitionQuest extends StepQuest{
   seek(){
     if(this.stage==='recognition'){
       const t=this.crownSeat();if(!t)return null;
-      return campaignGoalAt(t,t.name+(repAt(t.name)<CAMPAIGN_CROWN.respect?' · Local support':' · Seat of rule'));
+      return campaignGoalAt(t,t.name+(repAt(t.name)<CAMPAIGN_CROWN.respect?' · Local support':' · Seat of rule'),0,'keep');
     }
     if(this.stage==='briefing'){
       const t=campaignHolding(townBy(this.brief))?townBy(this.brief):campaignVenue();
@@ -210,7 +211,7 @@ class HeroAmbitionQuest extends StepQuest{
     }
     if(this.stage==='feud'){
       const target=this.targetRival();if(!target||target.heard)return null;
-      const t=this.rivalSeat(target);return campaignGoalAt(t,t?.name+' · '+target.name+'’s realm');
+      const t=this.rivalSeat(target);return campaignGoalAt(t,t?.name+' · '+target.name+'’s realm',0,'keep');
     }
     const s=this.beastSpec();return s&&!this.sighted?campaignGoalAt(s,s.name+' search area',CAMPAIGN_APEX.search):null;
   }

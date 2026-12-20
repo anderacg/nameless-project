@@ -490,7 +490,7 @@ class CampSpot extends WorldObject{
 const MapBadges={
   // (how much of a badge shows by how far you are from its spot: 1 within near, 0 past near + fade)
   seen(a){const M=MAP_BADGES;return M.on?Math.max(0,Math.min(1,(M.near+M.fade-Math.hypot(a.x-P.x,a.y-P.y))/M.fade)):1},
-  draw(items,cam,I,name){const m=ctx.getTransform(),sc=Math.hypot(m.a,m.b)||1,dpr=dprOf(),k=sc/dpr,V=vis(),S=yourSight(V),put=[],snap=v=>Math.round(v*dpr)/dpr;
+  draw(items,cam,I,name,mark){const m=ctx.getTransform(),sc=Math.hypot(m.a,m.b)||1,dpr=dprOf(),k=sc/dpr,V=vis(),S=yourSight(V),put=[],snap=v=>Math.round(v*dpr)/dpr;
     for(const {o,a} of items){o.box=null;o.x=a.x;o.y=a.y;const al=this.seen(a);if(al<=0||!S.sees(a.x,a.y,1.2))continue;
       const lf=typeof liftAt==='function'?liftAt(a.x,a.y):0,[wx,wy]=wuiSeen(a.x-cam.x,a.y-a.up-lf-cam.y,cam,a.up);put.push({o,a,lf,al,dx:wx-(a.x-cam.x),dy:wy-(a.y-a.up-lf-cam.y),cx:(m.a*wx+m.c*wy+m.e)/dpr,cy:(m.b*wx+m.d*wy+m.f)/dpr})}
     if(!put.length)return;const w=I.css,h=I.css,[Hx,Hy]=wuiSeen(P.x-cam.x,P.y-(typeof liftAt==='function'?liftAt(P.x,P.y):0)-cam.y,cam),hx=(m.a*Hx+m.e)/dpr,hy=(m.d*Hy+m.f)/dpr,hw=8*k,hh=24*k;
@@ -506,7 +506,8 @@ const MapBadges={
       const sx=snap(p.x0),sy=snap(p.y0),by=snap(p.y0+h);layStill(()=>{ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalAlpha=p.al;
       // (a thin stalk down to what it stands at)
       ctx.fillStyle='rgba(30,24,16,.75)';ctx.fillRect(snap(p.x0+w/2-1),by,2,Math.max(0,snap(p.cy)-by));
-      ctx.translate(sx,sy);campBadge(ctx,nm,w,h);ctx.restore()})}}
+      ctx.translate(sx,sy);campBadge(ctx,nm,w,h);ctx.restore()});
+      const q=mark&&mark(p.o);if(q)layStill(()=>questOverBadge(p.x0+w/2,p.y0,q,dpr,p.al))}}
 };
 const CampSpots={
   of:new Map(),

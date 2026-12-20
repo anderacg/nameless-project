@@ -278,7 +278,7 @@ class Captivity{
    gear can be bought back from a fence in any tavern (Captivity.fenceCard). Its days up, or its holder cleared by another: sold. */
 class StashQuest extends StepQuest{
   setup(t,lord,s){this.holder=s.holder;this.gold=s.gold||0;this.gear=s.gear||[];this.by=s.by;this.since=s.since??G.day;this.days=Math.max(CAPTIVITY.stash.least,CAPTIVITY.stash.days-(G.day-this.since));this.prize={};this.forfeit={};this.reward=StepQuest.reward({});
-    const h=this.place();if(!h)return false;this.to={k:'spot',x:h.x,y:h.y,name:h.name};this.x=h.x;this.y=h.y;this.giver=t.name;
+    const h=this.place();if(!h)return false;this.to={k:'spot',x:h.x,y:h.y,name:h.name,...(h.town?{town:h.town.name}:{})};this.x=h.x;this.y=h.y;this.giver=t.name;
     this.title='Take back what they took';this.text=cap1(s.by)+' keep '+this.what()+' in '+h.name+'. '+(this.holder.k==='site'?'Clear it out':'Raid it')+' and what is left of it is yours again: all of it at first, less as they spend it ('+Math.round(CAPTIVITY.stash.back[1]*100)+'% after '+CAPTIVITY.stash.fade+' days); a fence in any tavern sells the gear back. In '+this.days+' days it is sold off.'}
   // (its holder: the camp or hideout bound, or the holding)
   place(){return Captivity.spot(this.holder)}

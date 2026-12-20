@@ -84,6 +84,18 @@ const HoldSpots={
   reach(t){const L=t.lots||[];let r=this.far.get(t);if(!r||r.lots!==L||r.n!==L.length){let d=HOLD_SPOTS.near;
     for(const l of L)if(HOLD_SPOTS.est[l.k]){const m=lotMid(l);d=Math.max(d,Math.hypot(m.x-t.x,m.y-t.y)+MAP_BADGES.near+MAP_BADGES.fade)}
     this.far.set(t,r={lots:L,n:L.length,d})}return r.d},
+  /* (where a quest at the holding t points you (the owner, 2026-12-21: "Recheck quest pointer to invalid buildings or structures.
+     Such as quest givers at boards"): the badge of the place it is done at, k: its notices ('jobs', where a job is reported, a
+     letter handed over, word given: story/questtalk.js), their board's badge where it has one, else its centre's; 'keep' (a lord
+     in his hall, a holding to raid or relieve); an estate's (spotOf). {x, y} that badge's spot, spot
+     its key (quests.js drawQuestMarks: the arrow over that badge while it is drawn); at your foe's its centre's, but an estate's own;
+     with the badges off, the holding's own) */
+  goal(t,k,name=t?.name){if(!t)return null;if(!HOLD_SPOTS.on||!TOWNS.includes(t))return{x:t.x,y:t.y,name};
+    const key=foeAt(t)&&!HOLD_SPOTS.est[k]||k===HOLD_SPOTS.board&&!this.board(t)?'keep':k,a=this.anchor(t,key);return{x:Math.round(a.x),y:Math.round(a.y),name,spot:t.name+':'+key}},
+  // (the badge an estate's door is reached by: its own, else the shop's that stands in it (the market's stalls, the smith), else its centre's)
+  spotOf(t,lot){return this.estates(t).includes(lot)?lot:Object.keys(HOLD_SPOTS.at).find(s=>HOLD_SPOTS.at[s]===lot&&this.housed(t).includes(s))||'keep'},
+  // (the badge spot, 'holding:key', as drawn this frame: its box)
+  drawn(spot){const i=spot.lastIndexOf(':'),t=townBy(spot.slice(0,i)),k=spot.slice(i+1);return !!(t&&this.of.get(t)?.find(o=>o.k===k)?.box)},
   shown(t){return HOLD_SPOTS.on&&TOWNS.includes(t)&&Discovery.named(t)&&Math.hypot(t.x-P.x,t.y-P.y)<=this.reach(t)},
   all(){const out=[];for(const L of this.of.values())out.push(...L);return out},
   // each frame: the holdings near you, their badges laid out on the screen and drawn (render.js drawWorld, with the camps'); their
@@ -91,6 +103,6 @@ const HoldSpots={
   draw(cam){
     for(const [t,L] of this.of){if(!this.shown(t)){for(const o of L)o.box=null;if(!TOWNS.includes(t))this.of.delete(t)}}
     const items=[];for(const t of TOWNS){if(!this.shown(t))continue;for(const o of this.list(t))items.push({o,a:this.anchor(t,o.k)})}
-    MapBadges.draw(items,cam,HOLD_SPOTS,o=>HOLD_SPOTS.ico[o.k]||HOLD_SPOTS.est[o.k])}
+    const qs=items.length?questSpots():null;MapBadges.draw(items,cam,HOLD_SPOTS,o=>HOLD_SPOTS.ico[o.k]||HOLD_SPOTS.est[o.k],o=>qs?.get(o.t.name+':'+o.k))}
 };
 onWorld(()=>{HoldSpots.of.clear();HoldSpots.houses.clear();HoldSpots.far.clear()});
