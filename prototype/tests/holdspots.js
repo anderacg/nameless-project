@@ -20,6 +20,11 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,H=t.HoldSpots,S=t.HOLD_SPOTS;windo
  t.houseMeet(t.housePick(town,hall));
  ok(!!document.querySelector('#panel [data-act="house-recruit"]'),'the barracks can be entered from the building');
  t.act('house-recruit');ok(G.mode==='town'&&G.town.tab==='recruit'&&t.townPlaces(town).join()==='recruit','the building opens its own hiring desk');leave();
+ const stable=H.stable(town);
+ ok(stable&&stable!==hall&&same(at('stable'),mid(stable)),'the stable has its own horseshoe badge');
+ t.houseMeet(t.housePick(town,stable));
+ ok(!!document.querySelector('#panel [data-act="house-stable"]'),'the stablemaster can be reached from the house');
+ t.act('house-stable');ok(G.mode==='town'&&G.town.tab==='stable'&&t.townPlaces(town).join()==='stable','the building opens its own stable');leave();
  spot('trade').meet();ok(G.mode==='town'&&G.town.tab==='trade'&&t.townPlaces(town).join()==='trade','the market\'s badge: its market alone');
  ok(!document.querySelector('#panel [data-nav][data-act="tab"][data-arg="home"]'),'no Back to the whole town from it');
  t.act('tab','home');ok(G.town.tab==='trade','its header keeps it there');leave();

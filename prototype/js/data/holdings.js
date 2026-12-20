@@ -57,12 +57,12 @@ const BLESSING={morale:5};
 /* a holding's places on the map (the owner, 2026-11-24: "Make holding have the same mechanic as camp where the shop and market should
    be interact at estate or certain buildings"; world/holdspots.js): on: the badges (off: a holding's window holds all its places, as
    before); near: how close to its centre (world px) they show; shops: the places with a building of their own, in the order they take
-   the houses nearest its centre; at: the estate whose building a shop stands in where that estate is built; keep: its centre's badge's
+   houses, the barracks and stable by the gate first; at: the estate whose building a shop stands in where that estate is built; keep: its centre's badge's
    name by kind (the rest of its places; a castle, at every holding, your foe's too, where it is the way to besiege it: the owner,
    2026-12-20: "Can you add castle icon to interact with the holding?"); board: the place kept at the notice board before its hall, where that board stands (the 3D
    view's: the owner, 2026-12-17: "Can you make town board icon at the actual board object position?"); ico: each badge's picture
    (ui/icons.js); up: how high over its building's foot a badge stands (px; board: over the board's); css, gap, tap: the badges' size,
    the gap between two, a finger's slack round each (screen px, as a camp's) */
-const HOLD_SPOTS={on:true,near:170,shops:['recruit','trade','smith','tavern','stable'],at:{trade:'market',smith:'smithy'},board:'jobs',
+const HOLD_SPOTS={on:true,near:170,shops:['recruit','stable','trade','smith','tavern'],at:{trade:'market',smith:'smithy'},board:'jobs',
   keep:{hamlet:'Yard',village:'Green',town:'Town hall',city:'Citadel',fort:'Fort',castle:'Keep'},
   ico:{trade:'stall',smith:'anvil',tavern:'mug',stable:'shoe',recruit:'recruit',jobs:'noticeboard',keep:'castle'},up:{lot:18,centre:28,board:9},css:26,gap:3,tap:5};

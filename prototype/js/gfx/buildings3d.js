@@ -324,7 +324,7 @@ class Lots3D{
   sync(x0,y0,x1,y1){const V=this.V,seen=new Set();let made=0;
     this.market.begin();this.small.clear();this.ports.length=0;this.boards.clear();// (boards: each holding's notice board as stood this time: World3D.boardAt)
     for(const t of TOWNS){if(!t.lots||t.x<x0-400||t.x>x1+400||t.y<y0-400||t.y>y1+400)continue;
-      let barracks;
+      let shops;
       for(const l of t.lots){const X=l.x*TILE,Y=l.y*TILE,N=l.n*TILE;if(X>x1||X+N<x0||Y>y1||Y+N<y0)continue;seen.add(l);
         const live=inSight(X+N/2,Y+N/2),on=live||seenTile(l.x,l.y)||seenTile(l.x+l.n-1,l.y+l.n-1);
         let o=this.lots.get(l);
@@ -332,16 +332,16 @@ class Lots3D{
         if(on&&l.k==='port'&&(live?l.st:remembered)==='built')this.ports.push(t);
         const stage=live?Worksite3D.stage(t,l):o?.stage??(remembered==='building'?1:remembered==='ruined'?-1:0);
         if(!on&&!o)continue;
-        if(l.k==='house'&&barracks===undefined)barracks=HoldSpots.barracks(t)||null;
-        const hall=l===barracks&&!stage;
+        if(!shops&&l.k==='house')shops=HoldSpots.assign(t);
+        const shop=stage||!shops?null:l===shops.recruit?'recruit':l===shops.stable?'stable':null;
         const key=!live&&o?o.key:l.k+':'+l.type+':'+l.lv+':'+l.n+':'+(l.yaw|0)+':'+stage+
-          (hall?':'+t.kind+':'+(live?facCol(t):t._memCol||facCol(t))+':'+(live&&t.owner?facDev(t.owner):''):'');
+          (shop?':'+shop+':'+t.kind+':'+(live?facCol(t):t._memCol||facCol(t))+':'+(live&&t.owner?facDev(t.owner):''):'');
         if(o&&o.key!==key){this.drop(l);o=null}
         if(l.k==='nook'&&!stage&&Market3D.types.has(l.type)){
           if(on){this.market.lot(l,X+N/2,Y+N/2,N,up3);this.small.add(l)}
           continue
         }
-        if(!o&&on&&made<WORLD3D.lots){made++;o=this.make(t,l,key,stage,hall,live);this.lots.set(l,o||{key,stage,mesh:null})}
+        if(!o&&on&&made<WORLD3D.lots){made++;o=this.make(t,l,key,stage,shop,live);this.lots.set(l,o||{key,stage,mesh:null})}
         if(o&&o.mesh){
           o.mesh.visible=on;
           if(on)o.mesh.position.y=up3(X+N/2,Y+N-1);
@@ -367,10 +367,10 @@ class Lots3D{
     });
     return true
   }
-  make(t,l,key,stage=Worksite3D.stage(t,l),hall=false,live=true){
-    if(hall){
-      const model=new Barracks3D(t,l,live),o=model.build(this.V,l);
-      this.V.scene.add(o.mesh);return {...o,key,stage}
+  make(t,l,key,stage=Worksite3D.stage(t,l),shop=null,live=true){
+    if(shop&&!stage){
+      const Model=shop==='stable'?Stable3D:Barracks3D,o=new Model(t,l,live).build(this.V,l);
+      this.V.scene.add(o.mesh);return {...o,key,stage,shop}
     }
     const N=l.n*TILE,[bx,by,bn]=lotDrawBox(l,l.x*TILE,(l.y+l.n)*TILE,N);let m;try{m=lotModel(t,l,2)}catch(e){return null}
     const mesh=Worksite3D.building(this.V,m,bx,by,bn,undefined,stage);if(!mesh)return null;this.V.scene.add(mesh);return{key,stage,mesh,m,bx,by,bn,spots:new Map()}}

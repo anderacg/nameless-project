@@ -91,9 +91,9 @@ function pickAt(wx,wy){
   // (a lot of holding t answers only on its building's own pixels as drawn (lotPicHit), not its whole square: a cluster's free ground
   //  between its houses is walked on (the owner, 2026-11-16: "I always misclick at free space area belong to the cluster building"))
   const lot=(o,t,l,dy)=>{
-    const hall=l.k==='house'&&World3D.live()&&World3D.lots?.lots?.get(l);
-    if(hall?.guard&&hall.mesh.visible){
-      if(S.sees(o.x,o.y,1.2)&&Barracks3D.hit(hall.mesh,wx,wy,World3D.V.cam))c.push([11,o]);
+    const entry=l.k==='house'&&World3D.live()&&World3D.lots?.lots?.get(l);
+    if(entry?.shop&&entry.mesh.visible){
+      if(S.sees(o.x,o.y,1.2)&&Shop3D.hit(entry.mesh,wx,wy,World3D.V.cam))c.push([11,o]);
       return
     }
     const [x,y]=aim((l.x+l.n/2)*TILE,(l.y+l.n)*TILE);
