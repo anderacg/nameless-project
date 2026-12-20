@@ -8,7 +8,9 @@
    view's model: the owner, 2026-12-17: "Can you make town board icon at the actual board object position?"); without one they are
    its centre's, as before. Shown while you are near it and in your sight; a tap walks you there, its gate asks what it asks at its centre
    (siege.js approachHolding), then that place opens alone (G.town.only); its centre's badge, or arriving at its centre, opens the rest
-   (G.town.except: ui/townui.js townShows). Drawn only: nothing of them is saved, the world's draws untouched ---------- */
+   (G.town.except: ui/townui.js townShows). Its centre's badge a castle, there at every holding near you, even with all its places
+   housed (its hall, its stay, who keeps it), and at your foe's alone, the way to besiege it (the owner, 2026-12-20: "Can you add castle
+   icon to interact with the holding?"). Drawn only: nothing of them is saved, the world's draws untouched ---------- */
 class HoldSpot extends WorldObject{
   constructor(t,k){super();this.t=t;this.k=k;this.x=t.x;this.y=t.y;this.box=null}
   get mapKind(){return 'holdspot'}
@@ -19,7 +21,7 @@ class HoldSpot extends WorldObject{
   pick(at){const b=this.box;if(b)at.box(this,b[0],b[1],b[2],b[3])}
   meet(){approachHolding(this.t,this.k)}
   get label(){return HoldSpots.name(this.t,this.k)}
-  tip(){return '<b>'+this.label+'</b><small>'+this.t.name+'</small><span class="act">Click: go to it</span>'}
+  tip(){return '<b>'+this.label+'</b><small>'+this.t.name+'</small><span class="act">Click: '+(foeAt(this.t)?'go to its walls':'go to it')+'</span>'}
 }
 const HoldSpots={
   of:new Map(),houses:new Map(),
@@ -31,7 +33,8 @@ const HoldSpots={
   board(t){return typeof World3D!=='undefined'&&this.places(t).includes(HOLD_SPOTS.board)?World3D.boardAt(t):null},
   shops(t){const S=this.housed(t);return this.board(t)?[...S,HOLD_SPOTS.board]:S},
   rest(t){const S=this.shops(t);return this.places(t).filter(k=>!S.includes(k))},
-  keys(t){return[...this.shops(t),...(this.rest(t).length?['keep']:[])]},
+  // (at your foe's only its centre's: a tap walks you there to besiege it)
+  keys(t){return foeAt(t)?['keep']:[...this.shops(t),'keep']},
   name(t,k){return k==='keep'?HOLD_SPOTS.keep[t.kind]||'Hall':PLACES[k].short||PLACES[k].n},
   list(t){let L=this.of.get(t);const ks=this.keys(t);if(!L||L.map(o=>o.k).join()!==ks.join()){L=ks.map(k=>(L||[]).find(o=>o.k===k)||new HoldSpot(t,k));this.of.set(t,L)}return L},
   // (its houses nearest its centre first: kept until its lots change)
@@ -45,8 +48,8 @@ const HoldSpots={
     const est=HOLD_SPOTS.at[k]&&lotAt(t,HOLD_SPOTS.at[k]);if(est)return{...lotMid(est),up:U.lot};
     const need=this.housed(t).filter(s=>!(HOLD_SPOTS.at[s]&&lotAt(t,HOLD_SPOTS.at[s]))),i=need.indexOf(k),q=this.near(t)[i];
     return q?{...lotMid(q),up:U.lot}:{x:t.x+(i-(need.length-1)/2)*TILE,y:t.y+TILE,up:U.lot}},
-  // (shown: the look on, a holding you know, not your foe's, near you)
-  shown(t){return HOLD_SPOTS.on&&TOWNS.includes(t)&&Discovery.named(t)&&!foeAt(t)&&Math.hypot(t.x-P.x,t.y-P.y)<=HOLD_SPOTS.near},
+  // (shown: the look on, a holding you know, near you)
+  shown(t){return HOLD_SPOTS.on&&TOWNS.includes(t)&&Discovery.named(t)&&Math.hypot(t.x-P.x,t.y-P.y)<=HOLD_SPOTS.near},
   all(){const out=[];for(const L of this.of.values())out.push(...L);return out},
   // each frame: the holdings near you, their badges laid out on the screen and drawn (render.js drawWorld, with the camps'); their
   // boxes kept for a tap (world.js pickAt)

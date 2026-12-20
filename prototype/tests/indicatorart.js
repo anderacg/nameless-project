@@ -35,7 +35,8 @@ window.RUN=async()=>{const {ok,exc,out}=Kit.report(),t=T;
    const p1=t.namePlatePic('Hagga Mudjaw',1,'#c44',N.q[0].S);ok(p1===t.namePlatePic('Hagga Mudjaw',1,'#c44',N.q[0].S)&&p1.width>p1.height*3&&pixels(p1).some((v,i)=>i%4===3&&v===255),'painted once, a plate wider than tall');
    t.namePlates();ok(N.q.length===0,'laid over the fight, its queue let go');}
   const rank=new Image();rank.src=t.badgeSrc('steel',3);await rank.decode();ok(rank.width===96&&rank.height===104&&rank.src!==t.badgeSrc('steel',4)&&rank.src!==t.badgeSrc('gold',3),'rank shield preserves metal and chevron differences at high resolution');
-  const c=document.createElement('canvas');c.width=c.height=100;const g=c.getContext('2d');t.sceneServiceIcon(g,'crown',10,10);ok(pixels(c).some((v,i)=>i%4===3&&v>0),'town NPC markers render the shared painted artwork');
+  await t.uiAtlasImage(t.UI_ILLUSTRATIONS.castle[4]).decode();const c=document.createElement('canvas');c.width=c.height=100;const g=c.getContext('2d');t.uiCanvasMarker(g,'castle',100,100);const px=pixels(c);
+  ok(px[3]===0&&px[(50*100+50)*4+3]>0,'a holding\'s castle badge renders the shared painted artwork, round (its corner clear)');
   const ready=window.uiIconReady;
   try{window.uiIconReady=()=>false;t.WUIP.delete('x');ok(t.wuiSwords()===null,'cold attack marker waits for its local painting without a pixel-art fallback');}
   finally{window.uiIconReady=ready}

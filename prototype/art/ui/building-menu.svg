@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200" viewBox="0 0 400 200">
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300">
 <defs>
  <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d8a46c"/><stop offset=".4" stop-color="#9e653a"/><stop offset="1" stop-color="#543b29"/></linearGradient>
  <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f5e1a7"/><stop offset=".45" stop-color="#b69a60"/><stop offset="1" stop-color="#665338"/></linearGradient>
@@ -80,5 +80,19 @@
  <path d="M27 38Q50 28 73 38V66Q71 83 50 95Q29 83 27 66Z" fill="url(#metal)"/>
  <path d="M34 43Q50 36 66 43V65Q64 78 50 87Q36 78 34 65Z" fill="#587d96" stroke="#c3ac72" stroke-width="1.5"/>
  <path d="M50 47L53 56L63 57L55 63L58 73L50 67L42 73L45 63L37 57L47 56Z" fill="url(#paper)" stroke="none"/>
+</g>
+<!-- Castle: a holding's centre on the map (world/holdspots.js), a keep between two towers, its gate and banner. -->
+<g transform="translate(0 200)" stroke="#565044" stroke-width="2.5" stroke-linejoin="round">
+ <path d="M20 52H80V91H20Z" fill="url(#stone)"/>
+ <path d="M8 38H28V92H8ZM72 38H92V92H72Z" fill="url(#stone)"/>
+ <path d="M6 28H11V33H16V28H20V33H25V28H30V40H6ZM70 28H75V33H80V28H84V33H89V28H94V40H70Z" fill="url(#stone)"/>
+ <path d="M35 28H65V91H35Z" fill="url(#stone)"/>
+ <path d="M33 18H40V23H46V18H54V23H60V18H67V30H33Z" fill="url(#stone)"/>
+ <path d="M16 50H20V62H16ZM80 50H84V62H80ZM47 37H53V49H47Z" fill="#414a43" stroke="none"/>
+ <path d="M41 91V71Q50 59 59 71V91Z" fill="#3d4039"/>
+ <path d="M45 67V90M50 64V90M55 67V90M42 75H58M42 83H58" stroke="url(#metal)" stroke-width="2"/>
+ <path d="M50 18V3" fill="none" stroke="#6b5a3e" stroke-width="2.5"/>
+ <path d="M51 4H70L65 9.5L70 15H51Z" fill="#b35b45" stroke="#d4b478" stroke-width="2"/>
+ <path d="M5 93H95" stroke="#c9bc96" stroke-width="4"/>
 </g>
 </svg>

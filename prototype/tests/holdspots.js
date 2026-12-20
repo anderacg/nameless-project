@@ -73,5 +73,16 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,H=t.HoldSpots,S=t.HOLD_SPOTS;windo
    else info('no job to report at '+town.name+': the centre with a quest to report not tried')}
   finally{W3.boardAt=at0;P.quests=q0;leave()}
   ok(!H.keys(town).includes(B),'the board gone: its centre\'s again')}
+ // ---- its centre's badge a castle (the owner, 2026-12-20: "Can you add castle icon to interact with the holding?"): at every holding
+ //  near you, even with all its places housed; at your foe's alone, the way to its walls (a siege)
+ {const rs=H.rest,own=town.owner,ang=town.angry;
+  ok(S.ico.keep==='castle'&&t.UI_ILLUSTRATIONS.castle&&t.icon('castle',20).includes('building-menu.svg'),'its centre\'s badge: the castle picture ('+S.ico.keep+')');
+  try{H.rest=()=>[];ok(H.keys(town).join()===[...H.shops(town),'keep'].join(),'all its places housed: the castle all the same ('+H.keys(town)+')')}finally{H.rest=rs}
+  try{town.owner=null;town.angry=G.day+5;P.x=town.x;P.y=town.y;ok(t.foeAt(town),'made your foe (its folk angry)');
+   ok(H.shown(town)&&H.keys(town).join()==='keep'&&H.list(town).length===1,'your foe\'s: its castle alone ('+H.keys(town)+')');
+   ok(/walls/.test(spot('keep').tip()),'its tip: go to its walls');
+   spot('keep').meet();ok(G.mode==='besiege'&&G.bes===town,'a tap on it: its siege ('+G.mode+')')}
+  finally{town.owner=own;town.angry=ang;t.hidePanel();G.mode='world';G.modal=false;G.bes=null}
+  ok(H.keys(town).includes('trade')||!shops.includes('trade'),'your foe no more: its shops again')}
  ok(!ERR.length,'no runtime errors');
 });
