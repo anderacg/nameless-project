@@ -63,7 +63,7 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,H=t.HoldSpots,S=t.HOLD_SPOTS;windo
   ok(at(M.near)===1&&Math.abs(at(M.near+M.fade/2)-.5)<1e-9&&at(M.near+M.fade)===0&&at(S.near)===0,'a badge whole within '+M.near+' px of you, half '+M.fade/2+' px past, none from '+(M.near+M.fade)+' px (a holding is looked at from '+S.near+')');
   const c=mid(t.lotCentre(town));P.x=c.x;P.y=c.y+(M.near+M.fade+40);Kit.world();t.frame();
   const far=H.list(town).filter(o=>Math.hypot(o.x-P.x,o.y-P.y)>M.near+M.fade);ok(H.shown(town)&&far.length&&far.every(o=>!o.box),'by the holding but far from some of its buildings: their badges not drawn nor picked ('+far.length+')')}
- P.x=town.x+S.near*3;P.y=town.y;ok(!H.shown(town),'none from afar');
+ P.x=town.x+H.reach(town)+10;P.y=town.y;ok(!H.shown(town),'none from afar ('+Math.round(H.reach(town))+' px: its farthest estate\'s badge\'s reach)');
  // ---- its notices at their board (the owner, 2026-12-17: "Can you make town board icon at the actual board object position?"): where
  //  the 3D view stands a notice board before its hall, a badge of their own at it; with none (2D, its hall not drawn), its centre's
  {const W3=t.World3D,at0=W3.boardAt,B=S.board,c=mid(t.lotCentre(town)),foot={x:c.x-20,y:c.y+14},was=shops.map(k=>at(k)),q0=P.quests;
@@ -87,12 +87,28 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,H=t.HoldSpots,S=t.HOLD_SPOTS;windo
  //  near you, even with all its places housed; at your foe's alone, the way to its walls (a siege)
  {const rs=H.rest,own=town.owner,ang=town.angry;
   ok(S.ico.keep==='castle'&&t.UI_ILLUSTRATIONS.castle&&t.icon('castle',20).includes('building-menu.svg'),'its centre\'s badge: the castle picture ('+S.ico.keep+')');
-  try{H.rest=()=>[];ok(H.keys(town).join()===[...H.shops(town),'keep'].join(),'all its places housed: the castle all the same ('+H.keys(town)+')')}finally{H.rest=rs}
+  try{H.rest=()=>[];ok(H.keys(town).join()===[...H.shops(town),...H.estates(town),'keep'].join(),'all its places housed: the castle all the same ('+H.keys(town)+')')}finally{H.rest=rs}
   try{town.owner=null;town.angry=G.day+5;P.x=town.x;P.y=town.y;ok(t.foeAt(town),'made your foe (its folk angry)');
-   ok(H.shown(town)&&H.keys(town).join()==='keep'&&H.list(town).length===1,'your foe\'s: its castle alone ('+H.keys(town)+')');
+   const es=H.estates(town);ok(H.shown(town)&&H.keys(town).join()===[...es,'keep'].join()&&!H.shops(town).some(k=>H.keys(town).includes(k)),'your foe\'s: no shops, its estates and its castle ('+H.keys(town)+')');
+   ok(es.length===t.Object.keys(t.ESTATES).filter(k=>t.lotAt(town,k)&&t.bldLv(town,k)).length,'every estate built, its market and smithy too (the way to raid or wreck them)');
    ok(/walls/.test(spot('keep').tip()),'its tip: go to its walls');
    spot('keep').meet();ok(G.mode==='besiege'&&G.bes===town,'a tap on it: its siege ('+G.mode+')')}
   finally{town.owner=own;town.angry=ang;t.hidePanel();G.mode='world';G.modal=false;G.bes=null}
   ok(H.keys(town).includes('trade')||!shops.includes('trade'),'your foe no more: its shops again')}
+ // ---- each estate built a badge over its building (the owner, 2026-12-21: "Make icons for all other building to indicate the access
+ //  and interaction"): a tap on it as on the building, its window; the market and smithy only where no shop's badge stands there
+ {const E=S.est,es=H.estates(town),built=Object.keys(t.ESTATES).filter(k=>t.lotAt(town,k)&&t.bldLv(town,k)),cov=shops.map(k=>S.at[k]).filter(e=>e&&t.lotAt(town,e));
+  ok(Object.keys(t.ESTATES).every(k=>E[k]&&t.UI_ILLUSTRATIONS[E[k]]),'a picture for every estate ('+Object.values(E)+')');
+  ok(es.length&&es.slice().sort().join()===built.filter(k=>!cov.includes(k)).sort().join(),'its estates built have a badge each ('+es+'), but under a shop\'s ('+cov+')');
+  ok(H.keys(town).join()===[...H.shops(town),...es,'keep'].join(),'after its shops, before its castle');
+  ok(es.every(k=>same(at(k),mid(t.lotAt(town,k)))&&at(k).up===S.up.lot),'each over its own building');
+  ok(es.every(k=>H.name(town,k)===t.ESTATES[k].n),'named as the estate ('+es.map(k=>H.name(town,k))+')');
+  const k=es[0],o=spot(k),e=o.picks();ok(e===t.estatePick(town,k)&&e.mapKind==='estate','a tap on its badge picks the estate itself, walked to as its building is');
+  e.meet();ok(G.mode==='dialog'&&G.est===e&&/Estate of/.test(document.querySelector('#panel')?.textContent||''),'and met: its window ('+t.ESTATES[k].n+')');leave();G.est=null;
+  ok(spot('keep').picks()===spot('keep'),'the other badges pick themselves');
+  // (shown by the holding: every estate's building near enough to it that its badge comes up with the holding's)
+  let far=0,fh=null,fk='';for(const h of t.TOWNS)for(const q of H.estates(h)){const m=mid(t.lotAt(h,q)),d=Math.hypot(m.x-h.x,m.y-h.y);if(d>far){far=d;fh=h;fk=q}}
+  const m=mid(t.lotAt(fh,fk));P.x=m.x;P.y=m.y+20;
+  ok(H.shown(fh)&&far>S.near,'stood by the farthest estate building, '+Math.round(far)+' px from its holding ('+fh.name+' '+fk+'): its holding\'s badges looked at')}
  ok(!ERR.length,'no runtime errors');
 });
