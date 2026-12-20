@@ -234,7 +234,7 @@ const World3D={
       for(let i=nt;i<TXTQ.length;i++)TXTQ[i].foot=[sx,sy-L];// (its names over its foot as the view turns: render.js labels)
       if(NP.length>nq)this.plates(NP,nq,F);if(Ld){for(let i=nl;i<LIGHTQ.length;i++)LIGHTQ[i].y-=Ld;for(let i=nb;i<BANNERQ.length;i++)BANNERQ[i].lift=Ld}
       const b=t.box;if(!b||!t.ops.length)return;b[0]=Math.max(b[0],-K);b[1]=Math.max(b[1],-K);b[2]=Math.min(b[2],K);b[3]=Math.min(b[3],K);if(b[2]<=b[0]||b[3]<=b[1])return;
-      const it={x:e.x+se,y:(e.py!=null?e.py+(e.dz||0):e.y)+sz,lift:L+su,tilt:e.st||!cast?null:groundTilt(up3,lx,ly,L+su),box:b,ops:t.ops,marks:t.marks,fade:t.fade,own:!!e.own&&!e.fight,sig:e.st?e.x+','+e.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(','):t.h+','+t.ops.length};(e.st?this.still:this.movers).add(it);n++};
+      const it={x:e.x+se,y:(e.py!=null?e.py+(e.dz||0):e.y)+sz,lift:L+su,tilt:e.st||!cast?null:groundTilt(up3,lx,ly,L+su),box:b,ops:t.ops,marks:t.marks,fade:t.fade,own:e.fight?!!e.mine:!!e.own,foe:!!e.foe,sig:e.st?e.x+','+e.y+','+t.ops.length+','+b.map(v=>Math.round(v)).join(','):t.h+','+t.ops.length};(e.st?this.still:this.movers).add(it);n++};
     try{for(const e of list)if(e.st)one(e);this.nPlace=TXTQ.length;for(const e of list)if(!e.st)one(e)}
     finally{ctx=was;drawLot=lot;drawRotors=rot;depthPic=dp;WorldFlags.collect=false}
     this.still.end();this.movers.end();this.stood.end();this.harbor.end();this.wagons.end();this.siege.end();this.outposts.end();WallDamage3D.effects(this.fires);this.fires.end();this.count=n},
@@ -252,8 +252,10 @@ const World3D={
   //  namePlates, under unlay)
   plates(Q,i,F){const N=NAME_PLATE,s=ctx.getTransform().a||1,k=this.tape.k,w=FRAME_CSS.live?FRAME_CSS.w:cv.clientWidth,r=w&&cv.width?w/cv.width:1;
     for(;i<Q.length;i++){const p=Q[i];p.x=(p.x/k-F.fx)*s;p.y=(p.y/k-F.fy)*s;p.S=Math.round(Math.max(N.min,Math.min(N.max,p.S*r*s/k))/r)}},
+  // (its men drawn whatever your sight of the map (own); yours (mine) and the foes you see (foe) shown where trees or land hide
+  //  them, each in its tint (Sheet3D xray); the fallen and what stands on the field not)
   fight(ents,cam){const w=B.world,k=this.tape.k,z=1/w.scale,T=new DOMMatrix([z*k,0,0,z*k,(w.x0-cam.x)*k,(w.y0-cam.y)*k]);
-    for(const e of fightEnts(T))ents.push({x:e.wx,y:e.y,lift:e.up,own:true,fight:true,f:e.f})}
+    for(const e of fightEnts(T)){const o=e.id,man=!!o&&!o.kind&&!o.dk&&!o.isHorse;ents.push({x:e.wx,y:e.y,lift:e.up,own:true,fight:true,mine:man&&e.own,foe:man&&!e.own,f:e.f})}}
 };
 // (booted with the page: the library loading while the world is made)
 if(WORLD3D.on)addEventListener('load',()=>World3D.boot());

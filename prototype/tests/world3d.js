@@ -1000,7 +1000,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
       {const cv=cast.vertexShader,xr=P.standMat.call(V1,null,V1.veilU,V1.light,false,true),ML=S.men.lamp;
        ok(/far\+=c;fl\+=l;pull\+=l\*d\.xz\/h;fh\+=l\*h;fy\+=l\*d\.y;/.test(cv)&&/float net=length\(pull\),moon=sp\.r\+sp\.g\+sp\.b;if\(net>moon\)\{way=-pull\/net;/.test(cv)&&cv.indexOf('dark=lit-far*(net/fl)*smoothstep(1.,'+ML[4].toFixed(4)+',net/max(moon,.0001));vBy=0.;')>0&&!/best/.test(cv)&&ML[1]<=2&&ML[4]>1,
          'a man\'s shadow by lamplight falls away from where the lamps\' light on his foot comes from on the whole (not the strongest one\'s: it snapped round between two), as dark as they agree, in by degrees as they outshine the moon; '+ML[1]+' px a px of his height at most');
-       ok(xr.fragmentShader.indexOf('gl_FragColor=vec4(XCOL.rgb*clamp(light,vec3('+K.xray.dim.toFixed(4)+'),vec3(1.)),XCOL.a);')>0&&K.xray.dim>0&&K.xray.dim<1,'your men\'s outline where something hides them takes the hour\'s light, no darker than '+K.xray.dim+' of its tint (it glowed in the dark)')}
+       ok(xr.fragmentShader.indexOf('if(XCOL.a<=dith(gl_FragCoord.xy))discard;gl_FragColor=vec4(XCOL.rgb*clamp(light,vec3('+K.xray.dim.toFixed(4)+'),vec3(1.)),1.);')>0&&K.xray.dim>0&&K.xray.dim<1,'your men\'s outline where something hides them takes the hour\'s light, no darker than '+K.xray.dim+' of its tint (it glowed in the dark)')}
       // (a shadow's edge on the land (the owner, 2026-12-16: \"Fix all still not right\", the stepped edge on steep faces): the sun's map read
       //  between its four px and cut at the half, by the flat sheet (sunSmooth) and by three's own read of a lit model (sunPars); sunN 0, the one read)
       {const SG=t.SHADE_GLSL,sp=t.sunPars(),C=T3.ShaderChunk.shadowmap_pars_fragment,sm0=S.smooth;let plain;try{S.smooth=false;plain=t.sunPars()}finally{S.smooth=sm0}
@@ -1145,7 +1145,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
      finally{window.darkness=dk0;L.real=r0;setB(B0)}}
     c.geometry.dispose();m.geometry.dispose();m.material.dispose();c.material.dispose();sheet.tex.dispose()}
    {const view={scene:new T3.Scene(),tex:()=>new T3.Texture(),standMat:()=>new T3.MeshBasicMaterial()},sheet=new t.Sheet3D(view,'test',{xray:true});
-    const add=(x,fade)=>sheet.add({x,own:x===1,y:15,box:[-2,-3,4,1],fade,ops:[],sig:String(x)});
+    const add=(x,fade,foe)=>sheet.add({x,own:x===1,foe:!!foe,y:15,box:[-2,-3,4,1],fade,ops:[],sig:String(x)});
     add(1,.3);sheet.end();const m=sheet.mesh,g=m.geometry,idx=g.index,attr=g.attributes.position;
     add(2,.7);sheet.end();
     ok(g===m.geometry&&attr===g.attributes.position&&idx===g.index&&g.attributes.anchor.array[0]===2&&Math.abs(g.attributes.fade.array[0]-.7)<1e-6,'a moving figure reuses the same buffers and updates its anchor and fade');
@@ -1155,10 +1155,14 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     ok(more&&empty&&m.visible&&m.geometry===grown&&grown.drawRange.count===6,'sheet grows, hides empty frames and draws only active sprites');
     const xray=sheet.xray.mesh;
     add(1,1);add(2,1);sheet.end();
-    const own=xray.visible&&xray.geometry.drawRange.count===6&&xray.renderOrder>m.renderOrder;
+    const own=xray.visible&&xray.geometry.drawRange.count===6&&xray.renderOrder<m.renderOrder;
     add(2,1);sheet.end();
-    ok(own&&!xray.visible&&sheet.xray.mesh===xray,'only party members enter the hidden pass and the mesh is reused');
-    xray.geometry.dispose();xray.material.dispose();
+    ok(own&&!xray.visible&&sheet.xray.mesh===xray,'only party members enter the hidden pass, drawn before the figures (a silhouette where land or a model hides one, never over another figure), and the mesh is reused');
+    // (a fight on the map: the foes you see in a hidden pass of their own, in their tint: the owner, 2026-12-21, "it seems like battle
+    //  sprites are gone", a fight in a wood seen from low)
+    add(1,1);add(2,1,true);add(3,1);sheet.end();const foe=sheet.xfoe.mesh;
+    ok(foe.visible&&foe.geometry.drawRange.count===6&&xray.geometry.drawRange.count===6&&foe.renderOrder===xray.renderOrder,'a foe in a pass of his own, beside yours');
+    for(const q of [xray,foe]){q.geometry.dispose();q.material.dispose()}
     grown.dispose();m.material.dispose();sheet.tex.dispose()}
    // (the owner's phone, 2026-12-18: the whole figures' sheet drawn and sent again each frame for the one figure that changed)
    {const tp=new t.Tape(),g=tp.ctx,pic=(x,y,c,w=4)=>{tp.begin(x,y);g.save();g.translate(x,y);g.fillStyle=c;g.fillRect(-2,-10,w,10);g.restore();return{h:tp.h,ops:tp.ops,box:tp.box}},

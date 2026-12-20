@@ -147,8 +147,8 @@ class Cards3D{
     if(cg)for(const k in geo.attributes)cg.setAttribute(k,geo.attributes[k]);
     if(this.mesh){this.mesh.geometry.dispose();this.mesh.geometry=geo;if(this.cast){this.cast.geometry.dispose();this.cast.geometry=cg}}
     else{
-      const V=this.V,o=this.sheet,mat=V.standMat(this.tex,o?.U,o?.light,!!o,!!o?.overlay);
-      this.mesh=new T.Mesh(geo,mat);this.mesh.frustumCulled=false;this.mesh.renderOrder=o?.overlay?3:o?2:1;
+      const V=this.V,o=this.sheet,mat=V.standMat(this.tex,o?.U,o?.light,!!o,o?.overlay||false);
+      this.mesh=new T.Mesh(geo,mat);this.mesh.frustumCulled=false;this.mesh.renderOrder=o?.overlay?1.75:o?2:1;
       (o?.scene||V.scene).add(this.mesh);
       // (its pictures' shadows on the ground: the same quads laid flat, over the flat sheet and under the pictures)
       if(cg){this.cast=new T.Mesh(cg,V.castMat(this.tex,o.U,o.light));this.cast.frustumCulled=false;this.cast.renderOrder=1.5;(o.scene||V.scene).add(this.cast)}
@@ -180,8 +180,8 @@ class Sheet3D extends Cards3D{
   constructor(V,name,o={}){
     const c=mkcv(WORLD3D.sheet,256);
     super(V,V.tex(c),o);
-    // Hidden party members use the same atlas and their own reusable depth pass.
-    if(o.xray)this.xray=new Cards3D(V,this.tex,{...o,overlay:true,cast:false});
+    // Hidden party members use the same atlas and their own reusable depth pass; in a fight on the map, the foes too, in their own tint
+    if(o.xray){this.xray=new Cards3D(V,this.tex,{...o,overlay:'own',cast:false});this.xfoe=new Cards3D(V,this.tex,{...o,overlay:'foe',cast:false})}
     this.name=name;this.K=o.K||WORLD3D.fine;this.cv=c;this.g=c.getContext('2d');this.items=[];this.slots=[];this.made=0
   }
   add(it){this.items.push(it)}
@@ -200,7 +200,7 @@ class Sheet3D extends Cards3D{
     else if(dirty.length){let area=0;g.imageSmoothingEnabled=false;
       for(const i of dirty){const s=S[i];g.setTransform(1,0,0,1,0,0);g.clearRect(s.x,s.y,s.w,s.h);draw(its[i]);area+=s.w*s.h}
       if(!this.send(dirty.map(i=>S[i]),area,W,H))this.tex.needsUpdate=true}
-    this.begin();this.xray?.begin();
+    this.begin();this.xray?.begin();this.xfoe?.begin();
     if(its.length>this.cap)this.room(its.length);
     // (those that cast a shadow first: a picture that reaches its foot (a man, a beast, a banner on its pole); one over it does
     //  not (a flag or a fire on a building laid as a model, a thing in the air: its shadow would lie apart from it); nor does a
@@ -211,11 +211,11 @@ class Sheet3D extends Cards3D{
       for(let i=0;i<its.length;i++){
         const it=its[i];if(!on(i)||(-it.box[3]<=foot&&Math.max(it.box[2]-it.box[0],it.box[3]-it.box[1])>=small)!==cast)continue;
         this.quad(this,it,i,W,H);
-        if(it.own&&this.xray)this.quad(this.xray,it,this.xray.q,W,H)
+        if(it.own&&this.xray)this.quad(this.xray,it,this.xray.q,W,H);else if(it.foe&&this.xfoe)this.quad(this.xfoe,it,this.xfoe.q,W,H)
       }
       if(cast)this.nc=this.q
     }
-    its.length=0;super.end();this.xray?.end()
+    its.length=0;super.end();this.xray?.end();this.xfoe?.end()
   }
   // (the slots drawn again sent each on its own: copied to a sheet of its size, then into the texture (flipped: its rows from the
   //  foot), as the flat sheet's part is (Flat3D part). false: they are more than WORLD3D.sheets most, or over its part of the
