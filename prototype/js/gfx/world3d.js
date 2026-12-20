@@ -78,7 +78,17 @@ const World3D={
   //  send one wrapped once as the view is made)
   timed(name,f){return typeof FRAMEPROF!=='undefined'&&FRAMEPROF.on?FrameProf.time('3D '+name,f):f()},
   meter(gl){for(const k of ['texSubImage2D','texImage2D']){const f=gl[k];gl[k]=function(){return World3D.timed('pictures sent',()=>f.apply(gl,arguments))}}},
-  make(){const V=this.V=new View3D();this.meter(V.r.getContext());this.tape=new Tape();this.tape.fades=true;this.otape=new Tape();this.fires=new Fire3D(V);this.harbor=new Harbor3D(V);this.wagons=new Wagons3D(V);this.siege=new Siege3D(V);this.outposts=new Outposts3D(V);this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.stood=new Stood3D(V);this.yards=[];this.walls=new Walls3D(V,V.veilU);this.bridges=new Bridges3D(V);this.moats=new MoatDecks3D(V);this.flat=new Flat3D(V);this.marks=new Marks3D(V);this.under=new Under3D(V);this.veil=new Veil3D(V);this.known=new Known3D(V);
+  /* (its context lost (WORLD3D.lost; the review of 2026-12-20: nothing listened, and the view stood black till the page was loaded
+     again): the map in 2D (live false), the view's canvas hidden; given back, or not after a while of the page in view (frame), all
+     of it made again on a new canvas, as it was first (make), what a fight on a field of its own drew made again when next asked.
+     A canvas no longer the view's is not listened to) */
+  watch(c){c.addEventListener('webglcontextlost',e=>{e.preventDefault();this.lose(c)});c.addEventListener('webglcontextrestored',()=>{if(this.V&&c===this.V.cv)this.again()})},
+  // (told before the browser's event: a frame drawn on a lost context fails in the library (a shader's log read as null))
+  gone(){const V=this.V;if(this.state==='ready'&&V&&V.r.getContext().isContextLost())this.lose(V.cv);return this.state==='lost'},
+  lose(c){if(!this.V||c!==this.V.cv||this.state!=='ready'&&this.state!=='idle')return;this.state='lost';this.lostAt=performance.now();c.style.display='none';console.warn('3D view: context lost, drawn in 2D till it is back')},
+  again(){if(this.state!=='lost')return;const old=this.V;this.V=null;this.F3=null;this.lampQ=null;this.holesF=null;try{old.r.dispose()}catch(e){}old.cv.remove();
+    try{this.make();this.state=WORLD3D.on?'ready':'idle';if(!WORLD3D.on)this.V.cv.style.display='none';console.info('3D view: made again')}catch(e){console.error('3D view',e);this.fail(e.message)}},
+  make(){const V=this.V=new View3D();this.watch(V.cv);this.meter(V.r.getContext());this.tape=new Tape();this.tape.fades=true;this.otape=new Tape();this.fires=new Fire3D(V);this.harbor=new Harbor3D(V);this.wagons=new Wagons3D(V);this.siege=new Siege3D(V);this.outposts=new Outposts3D(V);this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.stood=new Stood3D(V);this.yards=[];this.walls=new Walls3D(V,V.veilU);this.bridges=new Bridges3D(V);this.moats=new MoatDecks3D(V);this.flat=new Flat3D(V);this.marks=new Marks3D(V);this.under=new Under3D(V);this.veil=new Veil3D(V);this.known=new Known3D(V);
     this.still=new Sheet3D(V,'still');this.movers=new Sheet3D(V,'movers',{xray:true,cast:true})},
   // (a step of the view by by rad, the keys' and the camera's buttons' (ui/hud.js ViewPad): turned left or right, from higher or
   //  lower (a smaller step: WORLD3D.tiltKey), or north again at its highest tilt; snapped to north when near it, unless still held)
@@ -129,7 +139,7 @@ const World3D={
   high(u){return u*this.V.rise},
   scr(x,y){if(!this.live()||!this.V||!this.V.P)return null;const q=this.V.P(x,y);return{x:q[0],y:q[1]}},
   // (a fight on a field of its own in 3D: its frame, or false (drawn in 2D): render.js drawBattle)
-  field(V,Cz){if(!this.live()||this.fieldOff||!B||B.world){if(this.F3)this.F3.on=false;return false}this.paced('fight');try{return(this.F3||(this.F3=new Field3D(this.V))).frame(V,Cz)}catch(e){console.warn('3D view: field',e);this.fieldOff=true;CAM_WIDE=null;if(this.F3)this.F3.on=false;return false}},
+  field(V,Cz){if(this.gone()||!this.live()||this.fieldOff||!B||B.world){if(this.F3)this.F3.on=false;return false}this.paced('fight');try{return(this.F3||(this.F3=new Field3D(this.V))).frame(V,Cz)}catch(e){console.warn('3D view: field',e);this.fieldOff=true;CAM_WIDE=null;if(this.F3)this.F3.on=false;return false}},
   // (in a fight in 3D, the field's ground under a point of the screen, and where a field point shows as the fight is drawn: the
   //  2D place moved as lay moves it (battle/camera.js toField, fromField; null else). While drawing under lay, the 2D place)
   fieldAt(p){if(!this.live()||!B||G.mode!=='battle')return null;if(B.world){const m=this.at(p),w=B.world;return m?{x:(m.x-w.x0)*w.scale,y:(m.y-w.y0)*w.scale}:null}return this.F3&&this.F3.on?this.F3.at(p):null},
@@ -145,7 +155,7 @@ const World3D={
   // (north at the view's own pitch, a height shown a px a px (WORLD3D.real 0): the 2D map's labels and marks lie where the 3D
   //  map's things are; with a height shown less, not on raised ground, so each is put through the camera then)
   square(){return Math.abs(this.V.yaw)<.01&&Math.abs(this.V.pitch-WORLD3D.pitch)<.01&&this.V.rise>.99},
-  frame(){if(this.state==='wait')this.boot();if(!this.live())return false;this.hint();this.paced('map');
+  frame(){if(this.state==='wait')this.boot();if(this.gone()&&WORLD3D.on&&document.visibilityState==='visible'&&performance.now()-this.lostAt>WORLD3D.lost.wait)this.again();if(!this.live())return false;this.hint();this.paced('map');
     const V=this.V,F=new WorldFrame(),cam=F.cam,M=WORLD3D.margin,real=WORLD3D.light.real;let x0=cam.x-M,y0=cam.y-M,x1=cam.x+VW+M,y1=cam.y+VH+M;
     // (the hour's light before the sun is laid: the sun and the moon on their way, the sky's light; else the fixed sun)
     if(real)V.sky(V,Clock.frac,darkness());else V.night(0);V.place();

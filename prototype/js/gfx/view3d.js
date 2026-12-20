@@ -5,6 +5,9 @@ const WORLD3D={
   on:(()=>{if(typeof location==='undefined')return false;const q=location.search,k='ashmark.view3d';
     try{if(/[?&]view=2d\b/.test(q))localStorage.removeItem(k);else if(/[?&]view=3d\b/.test(q))localStorage.setItem(k,'1');return localStorage.getItem(k)==='1'}catch(e){return /[?&]view=3d\b/.test(q)}})(),
   asked:typeof location!=='undefined'&&/[?&]view=3d\b/.test(location.search),lib:'vendor/three/three.min.js',
+  // the view's context lost (a phone short of memory, the page put away: the browser takes the graphics chip back): the map drawn in 2D
+  // till the browser gives it back, then the view made again; if it has not after wait ms of the page in view, made again on a new one
+  lost:{wait:3000},
   // the view: its own pitch (rad: the 2D map's picture, facing north) and how far it tilts, from that down (lower, the ground is
   // drawn less deep, tan pitch px a px, and more of it is seen: View3D aim); it turns all the way round (the owner, 2026-12-14, "Let
   // the camera turn 360 angle except underground"; yawIn); the step of a key, a tilt's this share of it; the margin round the 2D
