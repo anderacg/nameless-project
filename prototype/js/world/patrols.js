@@ -51,7 +51,7 @@ class Watches{
   // the watch on duty out on the land; its strength, out or as it would go out now
   out(){
     const t=this.t;
-    return W.patrols.find(p=>p.home===t.name&&!p.gone&&watchOf(p)===watchNow());
+    return W.patrols.find(p=>p.home===t.name&&!p.gone&&!p.sally&&watchOf(p)===watchNow());// (a sortie of its garrison none: defence.js sally)
   }
   power(){
     const p=this.out();if(p)return p.power();const X=this.all()[watchNow()];return rating(X.kinds.slice(0,X.n));
@@ -59,7 +59,7 @@ class Watches{
   // the watch on duty goes out, if it is not out already or resting, has half its men or more, and the garrison can spare them
   send(){
     const t=this.t;
-    if(!t.owner||besieged(t)||ruined(t))return;const w=watchNow(),X=this.all()[w];if(X.off>worldTime()||W.patrols.some(p=>p.home===t.name&&watchOf(p)===w))return;
+    if(!t.owner||besieged(t)||ruined(t))return;const w=watchNow(),X=this.all()[w];if(X.off>worldTime()||W.patrols.some(p=>p.home===t.name&&watchOf(p)===w&&!p.sally))return;
     const n=X.n;if(n*2<t.T.patrol.size||t.gar<t.T.patrol.keep+n)return;
     t.gar-=n;const p=asParty({pt:true,watch:w,home:t.name,fac:t.owner,troops:X.kinds.slice(0,n),sent:n,x:t.x+rint(-6,6),y:t.y+14,wx:null,wy:null,cool:0,dir:1});W.patrols.push(p);GateFile.out(p,t);// (out of the gate, a man after another: gatefile.js)
   }
@@ -67,7 +67,7 @@ class Watches{
   back(p){
     const t=this.t;
     if(!p.fight)GateFile.start(p,t);// (in at the gate, a man after another: gatefile.js)
-    t.gar+=p.troops.length;const X=this.all()[watchOf(p)];X.n=Math.max(0,X.n-((p.sent||p.troops.length)-p.troops.length));p.gone=true;
+    t.gar+=p.troops.length;if(!p.sally){const X=this.all()[watchOf(p)];X.n=Math.max(0,X.n-((p.sent||p.troops.length)-p.troops.length))}p.gone=true;// (a sortie's fallen the garrison's alone: defence.js sally)
   }
   // a watch short of men takes WATCH.refill back while the whole garrison (in and out) can spare them
   refill(){
@@ -89,7 +89,7 @@ class Watches{
   }
   // beaten: that watch (only) keeps in for a while, short of its fallen; those still standing make their way home
   beatenOff(p){
-    this.all()[watchOf(p)].off=worldTime()+PATROL.rest*DAY;this.back(p);
+    if(!p.sally)this.all()[watchOf(p)].off=worldTime()+PATROL.rest*DAY;this.back(p);// (a sortie beaten keeps no watch in: defence.js sally)
   }
 
   /* the system: each day, every holding's watches refill, then the one on duty goes out */

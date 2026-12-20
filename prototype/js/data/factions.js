@@ -69,6 +69,12 @@ const REINF={r:110,max:3,foes:2,band:30,guards:2,chance:.5,fair:.8,honor:{beside
 // withYou (the owner, 2026-11-14: "guards not kill the bandits or not react to the bandits when chasing me"): a threat on the land
 // within withYou px of you, hostile to you, the watch weighs with your army beside it (they fight it with you: battle/sides.js
 // local duty), and goes after it wherever it is on the land, not only near the homes
+// the holding's garrison rides out (the owner, 2026-12-21: "guards, lords in town should rush and fight bandits near holdings"):
+// a threat within DEFEND.near of a holding's homes that its watch out cannot beat, and that no lord rides at, brings a sortie of
+// its garrison out after it (LandDefence.sally): the fewest men who beat it, from min a step at a time, no more than share of
+// its garrison, keep (or its watch's keep) left in; none where all it can spare would not. A lord lodged in it rides out
+// first, unless on war business (busy: his march, siege or relief)
+const SALLY={on:true,min:4,step:2,share:.6,keep:4,busy:['march','siege','relieve']};
 const DEFEND={see:110,edge:1.2,home:200,near:80,ride:200,leash:260,cool:3,meet:12,rout:.5,look:.5,dare:.8,pass:48,withYou:160};
 // foes on the road (the owner, 2026-12-21: "Make sure caravan, lord have their interaction with enemy such as bandits, monsters"):
 // a lord on the road turns on a band, as on a beast, within DEFEND.pass that he can beat, and on a caravan of a realm at war

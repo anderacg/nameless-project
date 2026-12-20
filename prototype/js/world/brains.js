@@ -93,7 +93,9 @@ class BandBrain extends Brain{
     const home=night&&campNear(b,fear);
     if(fear&&home||b.cool>0&&!fear||!stanceMove(b,st,v.d,v.dx,v.dy,TravelAwareness.sees(b)?travelDetection(b).range:0,sp,true)){
       if(home){const s=fear?sp*.85:moveStep(Speed.pace('bandHome'),d);Router.travel(b,home,s)||walk(b,home.x-b.x,home.y-b.y,Math.min(Math.hypot(home.x-b.x,home.y-b.y),s));if(Math.hypot(home.x-b.x,home.y-b.y)<8){(home.bands=home.bands||[]).push(b);b.x=home.x;b.y=home.y;b.gone=true;return false}}
-      else if(!(b.lootGo&&FieldLootQuest.seek(b,d))){b.t-=d;if(b.t<=0){b.t=2+Math.random()*3;b.a=Math.random()*6.283;b.idle=Math.random()<.3;if(b.haunt&&Math.hypot(b.haunt.x-b.x,b.haunt.y-b.y)>b.hauntR*TILE)b.a=Math.atan2(b.haunt.y-b.y,b.haunt.x-b.x)}if(!b.idle)walk(b,Math.cos(b.a),Math.sin(b.a),moveStep(Speed.pace('bandWander'),d))}}
+      else if(!(b.lootGo&&FieldLootQuest.seek(b,d))){b.t-=d;if(b.t<=0){b.t=2+Math.random()*3;b.a=Math.random()*6.283;b.idle=Math.random()<.3;if(b.haunt&&Math.hypot(b.haunt.x-b.x,b.haunt.y-b.y)>b.hauntR*TILE)b.a=Math.atan2(b.haunt.y-b.y,b.haunt.x-b.x);
+          const k=!b.qid&&!b.wave&&BandBrain.keepOff(b.x,b.y);if(k){b.a=Math.atan2(b.y-k.y,b.x-k.x);b.idle=false}}// (by a holding: away from it, BAND_KEEP)
+        if(!b.idle)walk(b,Math.cos(b.a),Math.sin(b.a),moveStep(Speed.pace('bandWander'),d))}}
     if(this.canMeet(b,v.d)){meetBand(b);return true}
     return false;
   }
@@ -135,8 +137,12 @@ class BandBrain extends Brain{
     const L=C.by.get(k0),i=L.indexOf(o);L[i]=L[L.length-1];L.pop();C.at.set(o,k);const N=C.by.get(k);if(N)N.push(o);else C.by.set(k,[o])}
   hunt(b,sp){const X=BAND_HUNT;if(!X.on||b.cool>0||b.cvT)return false;const mine=b.power()*(b.nerve||1)*X.dare;let c=null,bd=X.see;
     for(const o of W.caravans){if(o.gone||o.idle||inFight(o))continue;const dd=Math.hypot(o.x-b.x,o.y-b.y);if(dd<bd&&o.power()<=mine){bd=dd;c=o}}
-    if(!c)return false;b.idle=false;const s=sp*X.pace,x0=b.x,y0=b.y;if(!Router.travel(b,{x:c.x,y:c.y},s)||b.x===x0&&b.y===y0)walk(b,c.x-b.x,c.y-b.y,Math.min(bd,s));return true}
+    if(!c||BandBrain.keepOff(c.x,c.y))return false;// (none by a holding's homes: BAND_KEEP)
+    b.idle=false;const s=sp*X.pace,x0=b.x,y0=b.y;if(!Router.travel(b,{x:c.x,y:c.y},s)||b.x===x0&&b.y===y0)walk(b,c.x-b.x,c.y-b.y,Math.min(bd,s));return true}
 }
+// (the holding whose homes (x, y) is within BAND_KEEP of, further by its walls: a band keeps off it; null: none)
+BandBrain.keepOff=(x,y)=>{const X=BAND_KEEP;if(!X.on)return null;const t=Spatial.nearestHolding(x,y);
+  return t&&t.owner&&!ruined(t)&&LandDefence.homeDist(t,x,y)<X.r+X.wall*wallOf(t)?t:null};
 // (the feuds' cells: near; the passes over the bands counted)
 BandBrain.pass=0;BandBrain.cells={cs:128,of:null,n:-1,pass:-1,fights:-1,by:new Map(),at:new Map(),ix:new Map(),out:[]};
 BandBrain.cell=o=>Math.floor(o.x/128)+Math.floor(o.y/128)*8192;
@@ -178,7 +184,7 @@ class PatrolBrain extends Brain{
     if(inFight(p))return false;
     this.cool(p,d);const sp=moveStep(partySpeed(p,p.troops)*.75,d),ox=p.x;
     const threat=W.lords.find(l=>!l.dead&&!l.inside&&atWar(l.fac,p.fac)&&Math.hypot(l.x-p.x,l.y-p.y)<PATROL.see);
-    const home=besieged(t)||watchOf(p)!==watchNow()||p.troops.length<t.T.patrol.size/2||threat&&threat.power()>p.power();
+    const home=besieged(t)||!p.sally&&(watchOf(p)!==watchNow()||p.troops.length<t.T.patrol.size/2)||threat&&threat.power()>p.power()||p.sally&&!LandDefence.prey(p);// (a sortie: home once what it rode at is beaten or gone, defence.js sally)
     const v=this.look(p),pd=v.d,hostile=hostileTo(p.fac),wanted=!!crimeAt(t)&&p.fac!=='player',sees=TravelAwareness.sees(p);
     const afraid=hostile&&stance(p.power(),p)==='afraid',fear=afraid&&fearOf(p,'afraid');
     if(sees&&(hostile||wanted)&&!home&&!afraid&&p.cool<=0){const st=G.encCool>0?Math.min(sp,pd-GRACE_GAP):sp;// (in the grace, no step into the gap)

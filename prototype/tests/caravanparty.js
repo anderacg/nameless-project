@@ -91,7 +91,8 @@ try{
     b.x=bx;b.y=by;let met=false;for(let i=0;i<900&&!met;i++){t.BRAINS.band.think(b,1/30,false);t.BRAINS.caravan.think(c,1/30);met=!!(c.fight||b.fight)}
     ok(met,'and falls on it: the caravan\'s guards fight it out (its fight with the band begun)');
     {const c2=send();t.W.caravans=[c2];c2.cool=0;t.bandits.length=0;t.bandits.push(b);b.fight=null;b.cool=0;b.cvT=0;b.x=c2.x;b.y=c2.y;const sp2=[0,1,2,3,4,5,6,7].map(k=>[c2.x+Math.cos(k*.785)*60,c2.y+Math.sin(k*.785)*60]).find(([x,y])=>t.passable(t.terrAt(x,y)))||[c2.x+60,c2.y];b.x=sp2[0];b.y=sp2[1];
-     const dare=X.dare,need=c2.power()/b.power()/(b.nerve||1);X.dare=need*.5;const no=!t.BRAINS.band.hunt(b,1);X.dare=need*2;b.x=sp2[0];b.y=sp2[1];const yes=t.BRAINS.band.hunt(b,1);X.dare=dare;
+     const dare=X.dare,need=c2.power()/b.power()/(b.nerve||1),K=t.BAND_KEEP,kOn=K.on;K.on=false;// (by its gate: bands keep off there, BAND_KEEP)
+     X.dare=need*.5;const no=!t.BRAINS.band.hunt(b,1);X.dare=need*2;b.x=sp2[0];b.y=sp2[1];const yes=t.BRAINS.band.hunt(b,1);X.dare=dare;K.on=kOn;
      ok(no&&yes,'a caravan too strong for it (its guards '+Math.round(c2.power())+' over what it dares): left alone; within it, ridden at')}
     X.on=false;c.guards=1;c.troops=[];t.freeParty(c);b.cool=0;ok(!t.BRAINS.band.hunt(b,1),'BAND_HUNT off: no hunting')}finally{X.on=true;P.x=keepP[0];P.y=keepP[1];t.bandits.length=0;t.W.caravans=[]}}}
 }catch(e){o.push('EXC '+e.message+' '+e.stack)}

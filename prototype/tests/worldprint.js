@@ -1337,7 +1337,20 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  - W7 81888ecc to bb809d98: the save after 3 days (where the parties are, and who fought whom);
 //  - W8 f704b64c to 5693b9cf: the movers' places after 600 frames.
 //  W1-W6, B2 and the generator's sums held. Checked: with ROAD_FOES.on false, W7 81888ecc and W8 f704b64c as recorded)
-const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'be75240a',W4:'b974ebec',W5:'142e7082',W6:'1dc47ee2',W7:'bb809d98',W8:'5693b9cf',B2:'e22bf1cf'};
+// (re-recorded 2026-12-21, on purpose: the holding's men ride out, bands keep off, outposts off the walls (the owner, 2026-12-21:
+//  "guards, lords in town should rush and fight bandits near holdings. otherwise please make bandit not near the holding too much,
+//  especially a well guarded with walls. Outpost sohuld be for way from holding a bit and should not spawn in water"; data/outposts.js
+//  OUTPOST_PLACE town 8 (was 7) and ring, world/outposts.js Outposts.ringed; data/factions.js SALLY, world/defence.js sally, lodged;
+//  data/outlaws.js BAND_KEEP, world/brains.js BandBrain.keepOff). Seed 1 has 12 outposts for 19: those at a wall's foot or in a moat
+//  gone. Its values:
+//  - W4 b974ebec to dd8f6d5d: the land the outposts claim;
+//  - W5 142e7082 to 7fdb1e40, W6 1dc47ee2 to 5dbff72e: the painted world and the three views (outposts drawn elsewhere or not);
+//  - B2 e22bf1cf to 1e789fb9: the save after a begin (its sites);
+//  - W7 bb809d98 to 8df72347, W8 5693b9cf to d4fda0ad: the 3 days and the movers after 600 frames (the outposts, sorties, bands
+//    turning off the holdings).
+//  W1-W3 and the generator's sums held. Checked: with SALLY.on and BAND_KEEP.on false, W4, W5, W6 and B2 as above (the outposts
+//  alone), W7 81dc7f72 and W8 92ff67d4)
+const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'be75240a',W4:'dd8f6d5d',W5:'7fdb1e40',W6:'5dbff72e',W7:'8df72347',W8:'d4fda0ad',B2:'1e789fb9'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold

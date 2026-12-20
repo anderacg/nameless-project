@@ -26,7 +26,7 @@ class Waylay{
     for(let j=-X.look;j<=X.look;j++)for(let i=-X.look;i<=X.look;i++){const u=tx+i,v=ty+j;if(tAt(u,v)!==T_FOREST)continue;const x=(u+.5)*TILE,y=(v+.5)*TILE,d=i*i+j*j;if(d<bd&&roadNear(x,y,X.road)){best={x,y};bd=d}}return best}
   // it takes to the trees, now and then by day (rate a second; a band under share of them waiting)
   static consider(o,d,lord=false){const X=WAYLAY;if(o.waylay||!Clock.isDay||o.inside||inFight(o)||Math.random()>=(lord?X.lord:X.band)*d)return false;
-    if(!lord&&bandits.filter(b=>b.waylay).length>=Math.max(1,bandits.length*X.share))return false;const at=this.spot(o);if(!at)return false;
+    if(!lord&&bandits.filter(b=>b.waylay).length>=Math.max(1,bandits.length*X.share))return false;const at=this.spot(o);if(!at||!lord&&BandBrain.keepOff(at.x,at.y))return false;// (a band lies in wait by no holding: BAND_KEEP)
     const [a,b]=lord?X.lordWait:X.wait;o.waylay={x:at.x,y:at.y,until:Clock.hours()+a+Math.random()*(b-a),seen:false,met:[]};return true}
   // one think (dt s since the last) while it waits: false (it is over, the brain goes on), 'met' (it sprang on you: the world stops), else true
   static step(o,sp,dt=1){const w=o.waylay,X=WAYLAY;if(!w)return false;if(!Clock.isDay||Clock.hours()>=w.until){delete o.waylay;return false}
