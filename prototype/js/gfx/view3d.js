@@ -73,8 +73,9 @@ const WORLD3D={
   waterline:{wash:2.5,period:3.6,spread:3.5,eddy:2.7,foam:.54,ripple:.38},
   // (a fight on the map's ground marks, the rings under the selected and the order paths (terrain3d.js Marks3D; the owner,
   //  2026-12-16: "Make unit highlight below characters"): res texels a map px (2: a px of its men), up px over the fight's box,
-  //  as far as its ground may lift what is drawn
-  marks:{on:true,res:2,up:72},veil:{res:.5,move:16},
+  //  as far as its ground may lift what is drawn; on the map, no fight: the rings under what you chase and what the pointer is on
+  //  (worldui.js wuiFeet), pad px round each's box
+  marks:{on:true,res:2,up:72,pad:16},veil:{res:.5,move:16},
   // what is drawn by your sight (the owner, 2026-12-14: "Can you optimize the render object on the screen? Like fading the draw objects
   // based on visions etc."): a picture standing on land you never saw fades out as the fog's dark over it (fog.js, as the veil lays
   // it) goes from known[0] to known[1], dithered, and is not drawn at all past it (Known3D); the flat sheet's life uploaded only where

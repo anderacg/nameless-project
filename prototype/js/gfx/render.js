@@ -501,8 +501,9 @@ class WorldFrame{
       if(fight)FightSnap.keep(sk,now,{txt:TXTQ.slice(),light:LIGHTQ.slice(),banner:BANNERQ.slice(),plaque:PLAQUEQ.slice(),pics:WDEPTH.pics.slice()});else FightSnap.clear()}
   }
   // ---- movers
-  /* splashes. Flat on the ground under everyone who moves: ripples, the flyers' shadows (ambient.js ambientFlat). */
-  splashes(){if(MapCam.shows('life'))ambientFlat(this.cam)}
+  /* splashes. Flat on the ground under everyone who moves: ripples, the flyers' shadows (ambient.js ambientFlat), the rings round what
+     you chase and what the pointer is on (worldui.js wuiFeet). */
+  splashes(){if(MapCam.shows('life'))ambientFlat(this.cam);wuiFeet(this.cam)}
   /* figures. Everyone who moves: the list's entries that do not stand (in a fight drawn as its ring alone, those inside it), what lies
      first (lay), then each by its feet; each drawn (drawMover: on a bridge's deck, up by its ground's lift), then what stands in front
      of it put back over it (depth.js worldOverdraw: a tree before a man covers him, fading over yours); those in flight (top) last. */

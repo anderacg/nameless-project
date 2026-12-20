@@ -30,7 +30,7 @@ try{
    cv.dispatchEvent(new PointerEvent('pointerdown',e));window.dispatchEvent(new PointerEvent('pointerup',e))};
  const pointAt=(wx,wy)=>{G.mouse.x=wx-G.cam.x;G.mouse.y=wy-t.liftAt(wx,wy)-G.cam.y;G.mouse.in=true;G.mouse.type='mouse'};
  // (the brackets drawn in a frame: their arguments, wuiBrackets watched)
- const brk=()=>{const R={last:null};window.__wb=t.wuiBrackets;window.__wr=t.wuiRing8;window.__wbR=R;ev('wuiBrackets=(...a)=>{window.__wbR.last=a.map(v=>+(+v).toFixed(3)).join();return window.__wb(...a)}');ev('wuiRing8=(o,c,col,a)=>{const r=window.__wr(o,c,col,a);if(r)window.__wbR.last=\'ring \'+(+a).toFixed(3);return r}');R.at=()=>R.last;R.off=()=>{ev('wuiBrackets=window.__wb');ev('wuiRing8=window.__wr')};return R};// (the brackets, or the ring round an army on the march: what is drawn round what you point at)
+ const brk=()=>{const R={last:null};window.__wb=t.wuiBrackets;window.__wr=t.wuiRing8;window.__wbR=R;ev('wuiBrackets=(...a)=>{window.__wbR.last=a.map(v=>+(+v).toFixed(3)).join();return window.__wb(...a)}');ev('wuiRing8=(o,c,col,a)=>{const r=window.__wr(o,c,col,a);if(r)window.__wbR.last=\'ring \'+(+a).toFixed(3);return r}');window.__wf=t.wuiFootRing;ev('wuiFootRing=(o,c,col,a)=>{window.__wbR.feet=(+a).toFixed(3);return window.__wf(o,c,col,a)}');R.at=()=>R.last||(R.feet&&'feet '+R.feet);R.off=()=>{ev('wuiBrackets=window.__wb');ev('wuiRing8=window.__wr');ev('wuiFootRing=window.__wf')};return R};// (the brackets, or the ring round an army on the march or at a party's feet: what is drawn round what you point at)
  const left=()=>{const w=WUI.way;return w?w.S[w.n-1]-WUI.s:null};
  try{
   // ---- nothing set: the frame is the frame without the UI (W6's frames are as before)
@@ -75,7 +75,11 @@ try{
    // (from him to the band: the brackets ease, not jump; they breathe where they rest)
    kind(L.x,L.y-6);const f0=WUI.hov.b.slice();pointAt(b.x,b.y-6);frame(16);const m1=WUI.hov.b.slice();frame(16);const m2=WUI.hov.b.slice();for(let i=0;i<40;i++)frame(16);const m3=WUI.hov.b.slice();
    ok(m1[0]>f0[0]&&m1[0]<m3[0]&&m2[0]>m1[0]&&m2[0]<m3[0],'from one to the next they ease, not jump ('+[m1[0]-f0[0],m2[0]-f0[0],m3[0]-f0[0]].map(v=>v.toFixed(1)).join(' → ')+' px)');
-   const BR=brk();frame(16);const a1=BR.at();frame(700);const a2=BR.at();BR.off();ok(a1&&a2&&a1!==a2,'and pulse softly where they rest ('+a1+' / '+a2+')');P.fac=fac0;P.hostile=h0;
+   const BR=brk();frame(16);const a1=BR.at();frame(700);const a2=BR.at();BR.off();ok(a1&&a2&&a1!==a2,'and pulse softly where they rest ('+a1+' / '+a2+')');
+   // (a party's ring lies at its feet, drawn under its men (render.js splashes: wuiFeet), no brackets over them (the owner,
+   //  2026-12-21: "the highlight when select oter party unit ui should also under the sprites unit"))
+   {const R=brk();try{frame(16)}finally{R.off()}
+    ok(WUI.hov&&WUI.hov.unit&&R.feet&&!(R.last&&!String(R.last).startsWith('ring'))&&t.WorldFrame.prototype.splashes.toString().includes('wuiFeet'),'over a party: a ring at its feet, laid with the splashes under its men; no brackets ('+R.feet+', '+R.last+')')}P.fac=fac0;P.hostile=h0;
    L.x=-9999;t.bandits.length=0;
    // (open ground: no square round its tile (the owner, 2026-12-21: "remove square grid"))
    const tx=Math.floor((P.x+24)/16)*16,ty=Math.floor((P.y+30)/16)*16;ok(!kind(tx+8,ty+8)&&!WUI.hov,'over open ground no brackets: no square round its tile');
@@ -122,7 +126,7 @@ try{
    const band=(x,y)=>{const q=t.asParty({x,y,n:4,cool:5,t:0,a:0,kind:'bandits',idle:true});q.troops=t.makeEnemies(4,false,'bandits');t.bandits.push(q);return q},at=q=>{const w=t.wuiBox(q),L=t.liftAt(q.x,q.y);return w.map((v,i)=>i%2?v-L:v)},near=(h,w)=>h.every((v,i)=>Math.abs(v-w[i])<.05);
    const b1=band(P.x-40,P.y+44),b2=band(P.x+8,P.y+44);pointAt(b1.x,b1.y-6);frame(16);ok(WUI.hov&&near(WUI.hov.b,at(WUI.hp.o)),'the brackets come straight to what you point at');
    pointAt(b2.x,b2.y-6);frame(16);ok(WUI.hov&&WUI.hp.o&&WUI.hp.o!==b1&&near(WUI.hov.b,at(WUI.hp.o)),'and go straight to the next ('+(WUI.hp.o&&WUI.hp.o.constructor.name)+')');
-   const BR=brk();frame(16);const h1=BR.at()+mine().map(q=>q[1].join()).join();frame(500);frame(450);const h2=BR.at()+mine().map(q=>q[1].join()).join();BR.off();ok(h1===h2&&!!BR.last,'nothing pulses: the arrow and brackets hold');
+   const BR=brk();frame(16);const h1=BR.at()+mine().map(q=>q[1].join()).join();frame(500);frame(450);const h2=BR.at()+mine().map(q=>q[1].join()).join();BR.off();ok(h1===h2&&!!BR.at(),'nothing pulses: the arrow and brackets hold');
    P.tx=null;G.mouse.in=false;let n=0;frame(16);ok(!WUI.fx.length&&!WUI.dest,'and no puff')}finally{t.bandits.length=0;window.__rm0=rm0;ev('reducedMotion=window.__rm0')}
   // ---- the route has footprints, with no separate pace figure
   home();click(P.x+140,P.y);frame(16);frame(500);ok(WUI.dots.length>0&&![...t.WUIP.keys()].some(k=>k.startsWith('pace')),'the travel guide keeps its footprints without a separate pace icon');

@@ -22,12 +22,20 @@ class HoldingObject extends WorldObject{
   // its built estates, in the order of its lots (worldObjects lists them after it)
   estates(){return Object.keys(bldSpots(this)).filter(k=>bldLv(this,k)).map(k=>estatePick(this,k))}
   // (structures answer anywhere on what is drawn of them: pickAt box)
-  // (with the badges on, its buildings answer no tap: a badge opens each (the owner, 2026-12-21: "Remove clicking at building that popup
-  // the menu. We use icons right?"); but a house your quest leads to, which has none: HOLD_SPOTS.taps)
-  pick(at){if(Math.hypot(this.x-P.x,this.y-P.y)>at.V+340)return;if(HOLD_SPOTS.on&&!HOLD_SPOTS.taps)return this.pickQuestHouses(at);at.box(this,this.x-8,this.y-18,this.x+8,this.y+8,4);// its gate
+  // (with the badges on (HOLD_SPOTS.taps off), no building opens a window of its own (the owner, 2026-12-21: "Remove clicking at
+  // building that popup the menu. We use icons right?"): pickBadged)
+  pick(at){if(Math.hypot(this.x-P.x,this.y-P.y)>at.V+340)return;if(HOLD_SPOTS.on&&!HOLD_SPOTS.taps)return this.pickBadged(at);at.box(this,this.x-8,this.y-18,this.x+8,this.y+8,4);// its gate
     for(const l of this.lots||[]){if(ESTATES[l.k]&&bldLv(this,l.k))estatePick(this,l.k).pickOn(at,this,l);else if(l.k==='house')housePick(this,l).pickOn(at,this,l);else if(at.lot)at.lot(this,this,l,ESTATES[l.k]?0:4);else at.box(this,l.x*TILE,l.y*TILE,(l.x+l.n)*TILE,(l.y+l.n)*TILE,ESTATES[l.k]?0:4)}}// (a house its own: world/houses.js)
-  pickQuestHouses(at){if(!P.quests.some(q=>q.to?.k==='house'&&q.to.town===this.name))return;
-    for(const l of this.lots||[])if(l.k==='house'){const h=housePick(this,l);if(h.quests().length)h.pickOn(at,this,l)}}
+  // (a building with a badge answers as that badge, near or far, what the mouse on it lights (its centre's lot its hall's); its gate
+  //  and the rest of its buildings as the holding itself, walked to and entered whole (the owner, 2026-12-21: "the clicking still not
+  //  correct ... I cannot click at holding"); a house a quest of yours leads to, as ever)
+  //  (an estate's fields its badge's too)
+  pickBadged(at){const q=this.pickQuestHouses(at),B=HoldSpots.byLot(this);at.box(this,this.x-8,this.y-18,this.x+8,this.y+8,4);// its gate
+    for(const l of this.lots||[]){if(q.has(l))continue;const o=B.get(l)||this;if(at.lot)at.lot(o,this,l,4);
+      if(ESTATES[l.k]&&bldLv(this,l.k))estatePick(this,l.k).plotsAt(bldLv(this,l.k)).forEach(([x,y])=>at.box(o,x*TILE,y*TILE,(x+1)*TILE,(y+1)*TILE))}}
+  // (the houses a quest of yours leads to, picked as themselves: their lots)
+  pickQuestHouses(at){const s=new Set();if(!P.quests.some(q=>q.to?.k==='house'&&q.to.town===this.name))return s;
+    for(const l of this.lots||[])if(l.k==='house'){const h=housePick(this,l);if(h.quests().length){h.pickOn(at,this,l);s.add(l)}}return s}
   // its own building, its centre's lot (the citadel, keep or hall: lots.js Layout centre), reached from your army's outline (march.js
   // ringReach); its houses and estates apart, each reached at its own lot (houses.js, estates.js reachRadius): walking up to a house or
   // a farm meets that, not the holding (the owner, 2026-11-01: "the holding interaction should be separated from estate buildings

@@ -129,8 +129,8 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    ok(d0.length>2&&d0.every(d=>d===0)&&d1.length===d0.length&&d1.every(d=>d===t.WUI_FOOT.dirs/4)&&!d2.length,'a way east ('+Lw+' px, the screen '+t.VW+' by '+t.VH+'): '+d0.length+' prints heading east; the view a quarter turn on: each turned a quarter with it ('+d1[0]+' of '+t.WUI_FOOT.dirs+'); off the view\'s screen: none');
    // a tap: what stands is hit where it shows, as far from its foot on the screen as its picture has it
    window.wuiTurned=sv.turned;W.scr=sv.scr;const o=t.worldObjects().find(o=>o&&o.x!=null&&t.pickAt(o.x,o.y-9)===o&&t.pickAt(o.x-9,o.y)!==o);
-   if(o){const oy=t.liftY(o.x,o.y);window.wuiTurned=()=>true;W.scr=(x,y)=>({x:200-(y-oy),y:100+(x-o.x)});const hit=t.pickAt(o.x-9,o.y);
-    ok(hit===o,'the view a quarter turn on, a tap 9 over the feet of '+(o.name||o.constructor.name)+' (the ground 9 to its west under it): it is picked, where the ground\'s point alone missed it')}
+   if(o){const oy=t.liftY(o.x,o.y);window.wuiTurned=()=>true;W.scr=(x,y)=>({x:200-(y-oy),y:100+(x-o.x)});const hit=t.pickAt(o.x-9,o.y);// (a holding's building with a badge answers as its badge: holding.js pickBadged)
+    ok(hit===o||hit?.mapKind==='holdspot'&&hit.t===o,'the view a quarter turn on, a tap 9 over the feet of '+(o.name||o.constructor.name)+' (the ground 9 to its west under it): it is picked, where the ground\'s point alone missed it')}
    else info('no one to tap near the hero: the turned tap not tried')}
   finally{window.layAt=sv.layAt;window.layStill=sv.layStill;W.scr=sv.scr;window.wuiTurned=sv.turned;P.quests=q0;t.Quest.as=as;t.QuestTrack.on=on;Object.assign(U,w0)}}
  // the map's marks over heads stood over their feet: a man's health squares (IndividualHealth over), a band's stars, a "!", a bubble

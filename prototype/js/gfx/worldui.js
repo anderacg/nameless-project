@@ -24,13 +24,17 @@
    In whole game pixels on the camera's grid (what moves or eases, to 1/VS px as a mover is: render.js snapV), outlined dark as
    the arrows and chevrons of the battle are (ui/orderpaths.js). Real time. Under reducedMotion all holds still: no ripple or
    puff, the arrow and brackets standing, the dots not marching ---------- */
-const WUI_K={swords:11,ripple:.42,drop:.3,land:.13,bob:1.3,poof:.42,ping:1.2,breathe:1.4,march:10,draw:.35,ease:20,repick:120,steps:8000,stride:2,off:8,rebuild:250,
+// (units: what stands on its feet, whose rings lie on the ground under it and everyone (wuiFeet); the rest (holdings, sites, a camp's
+//  or a building's badge) keep theirs over the picture)
+const WUI_K={units:['lord','band','patrol','caravan','cparty','monster','garrison','refugee','worker','dweller','townsfolk','resident','hunter','critter','campguard','fight'],swords:11,ripple:.42,drop:.3,land:.13,bob:1.3,poof:.42,ping:1.2,breathe:1.4,march:10,draw:.35,ease:20,repick:120,steps:8000,stride:2,off:8,rebuild:250,
   col:{foe:'#ff5a48',friend:'#76d86a',neutral:'#d6c69a',comp:'#e8b94a',hold:'#e8b94a',ground:'#f2ecd8',gold:'#e8b94a',enc:'#4aa0f0'},dark:'#140e08'};
 // (its state: the effects playing (ripples, puffs), the goal you walk to and when it was set, what you chase or follow (f), the
 // way there, its prints this frame (dots: screen x, y, alpha each; feet: the way each points (wuiFoot's d), 1 a left print), the
 // brackets (b: where they stand now, world px; to: where they go) and what the pointer was last picked on)
 const WUI={fx:[],dest:null,tgt:null,way:null,s:0,dots:[],feet:[],hov:null,hp:{t:-1e9,x:NaN,y:NaN,o:null,hot:null},now:0};
 // what a thing on the map is to you, by its colour (WUI_K.col)
+// (on its feet: WUI_K.units)
+const wuiUnit=o=>WUI_K.units.includes(objKind(o));
 function wuiKind(o){const k=objKind(o);if(!k)return 'ground';
   if(k==='band'||k==='monster'||k==='fight')return 'foe';if(k==='cparty')return 'comp';if(k==='town'||k==='estate')return 'hold';
   if(k==='lord'||k==='patrol'){const f=o.faction;return hostileTo(f)?'foe':f==='player'||f===P.fac?'friend':'neutral'}
@@ -165,18 +169,18 @@ function wuiBox(o,px,py){let b=null,f=null,inb=null,gate=null;const u=(x0,y0,x1,
   return b}
 // (the brackets this frame: eased toward what the pointer is on; null when it is on nothing to show (off the map, a touch, a
 // window up, land you have never seen))
-// (a badge, or a building with a badge drawn: that badge lit instead (encampments.js MapBadges.hot), no brackets; open ground: none (the
+// (a badge, or a building with one (holding.js pickBadged): that badge lit instead (encampments.js MapBadges.hot), no brackets; open ground: none (the
 //  owner, 2026-12-21: "In pc, make buttons more focus than the building ... remove square grid as well"))
 function wuiHover(now,dt){const H=WUI.hp,M=G.mouse;
   if(!(G.mode==='world'&&!G.modal&&M.in&&M.type==='mouse'&&!G.place&&!P.stay)){WUI.hov=null;MapBadges.hot=null;return}
   const {x:wx,y:wy}=MapCam.at(M);// (the map point whose ground shows under it, as a click: input.js)
-  if(H.x!==wx||H.y!==wy||now-H.t>WUI_K.repick){H.x=wx;H.y=wy;H.t=now;H.o=pickAt(wx,wy);H.hot=MapBadges.isBadge(H.o)?H.o:H.o?null:HoldSpots.at(wx,wy)}
+  if(H.x!==wx||H.y!==wy||now-H.t>WUI_K.repick){H.x=wx;H.y=wy;H.t=now;H.o=pickAt(wx,wy);H.hot=MapBadges.isBadge(H.o)?H.o:null}
   MapBadges.hot=H.hot?.box?H.hot:null;
   const o=H.o&&objKind(H.o)&&!MapBadges.isBadge(H.o)?H.o:null,box=o&&wuiBox(o,wx,wy);let to,kind;
   if(box){const L=wuiL(o.x,o.y);to=[box[0],box[1]-L,box[2],box[3]-L];kind=wuiKind(o)}else{WUI.hov=null;return}
   let h=WUI.hov;const rm=reducedMotion();
   if(!h)h=WUI.hov={b:rm?to.slice():[to[0]-3,to[1]-3,to[2]+3,to[3]+3]};// (in from a little outside)
-  h.kind=kind;
+  h.kind=kind;h.unit=wuiUnit(o);
   const k=rm?1:1-Math.exp(-dt*WUI_K.ease);for(let i=0;i<4;i++){h.b[i]+=(to[i]-h.b[i])*k;if(Math.abs(to[i]-h.b[i])<.02)h.b[i]=to[i]}}
 /* ---- drawing ---- */
 // (a world x or y on the screen: whole pixels, or to 1/VS px for what glides; cam: the camera's whole pixels)
@@ -246,10 +250,7 @@ function wuiUnder(cam){const now=performance.now(),dt=Math.min(.1,Math.max(0,(no
   if(G.mode==='title'){WUI.hov=null;return}wuiSync(now);wuiHover(now,dt);
   wuiTrail(cam,now,rm);
   if(WUI.dest){const d=WUI.dest,x=Math.round(d.x)-cam.x,y=Math.round(d.y)-cam.y-Math.round(wuiL(d.x,d.y)),e=(now-d.t)/1000;if(rm||e>WUI_K.drop){const r=rm?4:4+Math.round((1+Math.sin((e-WUI_K.drop)/WUI_K.bob*6.2832))*.5),c=wuiRing(r,Math.ceil(r/2),WUI_K.col.gold);ctx.globalAlpha=.85;wuiPut(c,x,y,c.cx,c.cy);ctx.globalAlpha=1}}
-  if(WUI.tgt&&WUI.tgt.o.inView(vis())){const o=WUI.tgt.o,T=wuiTargetAt(o,cam),col=WUI_K.col[wuiKind(o)],e=(now-WUI.tgt.t)/1000;
-    if(wuiRing8(o,cam,col,rm?.9:.75+.25*Math.sin(e*5.5))){}else{
-    const c=wuiRing(T.rx,Math.ceil(T.rx*.45),col);ctx.globalAlpha=rm?.9:.8+.2*Math.sin(e*5.5);wuiPut(c,T.x,T.y,c.cx,c.cy);
-    if(!rm){const q=(e%WUI_K.ping)/WUI_K.ping,r=T.rx+Math.round(q*6),p=wuiRing(r,Math.ceil(r*.45),col);ctx.globalAlpha=.8*(1-q);wuiPut(p,T.x,T.y,p.cx,p.cy)}}ctx.globalAlpha=1}
+  if(WUI.tgt&&!wuiUnit(WUI.tgt.o)&&WUI.tgt.o.inView(vis()))wuiTgtRing(WUI.tgt.o,cam,now,rm);// (one on its feet's: wuiFeet)
   wuiRoadUnder(cam,now,rm);
   for(const f of WUI.fx){const q=(now-f.t)/1000/(f.k==='ripple'?WUI_K.ripple:WUI_K.poof),x=f.x-cam.x,y=f.y-cam.y-Math.round(wuiL(f.x,f.y));if(q<0||q>=1)continue;const e=1-(1-q)*(1-q);
     if(f.k==='ripple'){for(const [d,m] of [[0,1],[.14,.6]]){const qq=Math.max(0,(q-d)/(1-d)),ee=1-(1-qq)*(1-qq),r=2+Math.round(ee*11),c=wuiRing(r,Math.max(1,Math.round(r*.5)),f.col);ctx.globalAlpha=m*(1-qq);wuiPut(c,x,y,c.cx,c.cy)}
@@ -258,12 +259,30 @@ function wuiUnder(cam){const now=performance.now(),dt=Math.min(.1,Math.max(0,(no
       for(let k=0;k<6;k++){const a=k*1.0472+.5,d=3+e*10,sx=Math.round(x+Math.cos(a)*d),sy=Math.round(y-3+Math.sin(a)*d*.6-e*4);ctx.fillStyle=WUI_K.dark;ctx.globalAlpha=(1-q)*.5;ctx.fillRect(sx-1,sy-1,3,3);
         ctx.globalAlpha=1-q;ctx.fillStyle=f.col;if(q<.5){ctx.fillRect(sx-1,sy,3,1);ctx.fillRect(sx,sy-1,1,3)}ctx.fillStyle='#fff8e0';ctx.fillRect(sx,sy,1,1)}})}
   ctx.globalAlpha=1}
+// (the ring round what you chase or follow: its army's outline, else a ring at its feet with a ping going out)
+function wuiTgtRing(o,cam,now,rm){const T=wuiTargetAt(o,cam),col=WUI_K.col[wuiKind(o)],e=(now-WUI.tgt.t)/1000;
+  if(wuiRing8(o,cam,col,rm?.9:.75+.25*Math.sin(e*5.5)))return;
+  const c=wuiRing(T.rx,Math.ceil(T.rx*.45),col);ctx.globalAlpha=rm?.9:.8+.2*Math.sin(e*5.5);wuiPut(c,T.x,T.y,c.cx,c.cy);
+  if(!rm){const q=(e%WUI_K.ping)/WUI_K.ping,r=T.rx+Math.round(q*6),p=wuiRing(r,Math.ceil(r*.45),col);ctx.globalAlpha=.8*(1-q);wuiPut(p,T.x,T.y,p.cx,p.cy)}ctx.globalAlpha=1}
+/* ---- under everyone who moves (render.js splashes, before the figures; in the 3D view on the ground's marks, terrain3d.js Marks3D):
+   the rings round what you chase or follow and round what the pointer is on, when it is on its feet (wuiUnit), so the men stand in
+   them, not behind them (the owner, 2026-12-21: "the highlight when select oter party unit ui should also under the sprites unit",
+   as a fight's are: Marks3D) ---- */
+// (what they are round: what you chase, then what the pointer is on, each on its feet and in view)
+function wuiFeetOf(){if(G.mode!=='world')return [];const V=vis(),t=WUI.tgt?.o,h=WUI.hov&&WUI.hov.unit?WUI.hp.o:null,L=[];
+  if(t&&wuiUnit(t)&&t.inView(V))L.push(t);if(h&&h!==t&&wuiUnit(h)&&h.inView(V))L.push(h);return L}
+function wuiFeet(cam){const L=wuiFeetOf();if(!L.length)return;const now=WUI.now||performance.now(),rm=reducedMotion();
+  for(const o of L){if(o===WUI.tgt?.o){wuiTgtRing(o,cam,now,rm);continue}
+    wuiFootRing(o,cam,WUI_K.col[WUI.hov.kind],.6+.4*(rm?0:(1+Math.sin(now/1000/WUI_K.breathe*6.2832))/2))}}
+// (the ring round what the pointer is on, in col at alpha a: its army's outline, else a ring at its feet)
+function wuiFootRing(o,cam,col,a){if(wuiRing8(o,cam,col,a))return;
+  const T=wuiTargetAt(o,cam),c=wuiRing(T.rx,Math.ceil(T.rx*.45),col);ctx.globalAlpha=a;wuiPut(c,T.x,T.y,c.cx,c.cy);ctx.globalAlpha=1}
 // over the labels: the goal's arrow, the arrow over what you chase (the crossed swords over a foe), the brackets
 function wuiOver(cam){if(G.mode==='title')return;const now=WUI.now||performance.now(),rm=reducedMotion();
   if(WUI.dest){const d=WUI.dest;wuiDrop(Math.round(d.x)-cam.x,Math.round(d.y)-cam.y-Math.round(wuiL(d.x,d.y)),d.t,WUI_K.col.gold,now,rm,true)}
   if(WUI.tgt&&!WUI.tgt.f&&WUI.tgt.o.inView(vis())){const o=WUI.tgt.o,T=wuiTargetAt(o,cam),k=wuiKind(o);wuiDrop(T.x,T.top,WUI.tgt.t,WUI_K.col[k],now,rm,false,k==='foe'?wuiDrawSwords:null,T.y)}// (one you follow: no arrow)
   wuiRoadOver(cam,now,rm);wuiDistractions(cam,now,rm);wuiEscorts(cam,now,rm);wuiFilling(cam);
-  const h=WUI.hov;if(h){const b=h.b,col=WUI_K.col[h.kind],x0=wuiX(b[0],cam),y0=wuiY(b[1],cam),x1=wuiX(b[2],cam),y1=wuiY(b[3],cam),br=rm?0:(1+Math.sin(now/1000/WUI_K.breathe*6.2832))/2;
+  const h=WUI.hov;if(h&&!h.unit){const b=h.b,col=WUI_K.col[h.kind],x0=wuiX(b[0],cam),y0=wuiY(b[1],cam),x1=wuiX(b[2],cam),y1=wuiY(b[3],cam),br=rm?0:(1+Math.sin(now/1000/WUI_K.breathe*6.2832))/2;
     if(wuiRing8(WUI.hp.o,cam,col,.6+.4*br))return;
     layAt((x0+x1)/2,y1,()=>wuiBrackets(x0,y0,x1,y1,col,1,rm?0:Math.round(br),1+br))}}// (one mark about its foot: sprites3d.js layAt)
 /* ---- the encounters on the road (world/road.js), each you know of and have not met (marked). Under the markers: sound

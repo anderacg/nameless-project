@@ -61,9 +61,9 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,H=t.HoldSpots,S=t.HOLD_SPOTS;windo
    const L=H.list(town).filter(q=>q.box),o=L.find(q=>q.k!=='keep'&&H.lotOf(town,q.k))||L[0],b0=o.box.slice(),w0=b0[2]-b0[0];
    point((b0[0]+b0[2])/2,(b0[1]+b0[3])/2);const w1=o.box[2]-o.box[0];
    ok(MB.hot===o&&!WUI.hov&&w1>w0*1.2&&L.filter(q=>q!==o).every(q=>q.dk>.99),'the mouse on a badge ('+o.k+') lights it: grown ('+w0.toFixed(1)+' to '+w1.toFixed(1)+' px), no brackets, the rest dimmed');
-   const l=H.lotOf(town,o.k);let g=null;for(let y=l.y*16-24;y<(l.y+l.n)*16&&!g;y+=2)for(let x=l.x*16;x<(l.x+l.n)*16&&!g;x+=2)if(t.lotPicHit(town,l,x,y)&&!t.pickAt(x,y)&&H.at(x,y)===o)g=[x,y];
-   if(g){point(g[0],g[1]);ok(MB.hot===o&&!WUI.hov&&/Click its icon/.test(o.tip(true)),'on its building: its badge lit instead, no brackets round the building')}else info('no bare point on its building');
-   let e=null;for(let r=3;r<12&&!e;r++)for(const [dx,dy] of [[0,1],[1,0],[-1,0],[0,-1]]){const x=P.x+dx*r*16,y=P.y+dy*r*16;if(t.seenAt(x,y)&&!t.pickAt(x,y)&&!H.at(x,y)){e=[x,y];break}}
+   const l=H.lotOf(town,o.k);let g=null;for(let y=l.y*16-24;y<(l.y+l.n)*16&&!g;y+=2)for(let x=l.x*16;x<(l.x+l.n)*16&&!g;x+=2){const b=o.box;if(t.lotPicHit(town,l,x,y)&&!(x>=b[0]&&x<b[2]&&y>=b[1]&&y<b[3])&&t.pickAt(x,y)===o)g=[x,y]}
+   if(g){point(g[0],g[1]);ok(MB.hot===o&&!WUI.hov,'on its building: its badge lit instead (a click there is a click on it), no brackets round the building')}else info('no bare point on its building');
+   let e=null;for(let r=3;r<12&&!e;r++)for(const [dx,dy] of [[0,1],[1,0],[-1,0],[0,-1]]){const x=P.x+dx*r*16,y=P.y+dy*r*16;if(t.seenAt(x,y)&&!t.pickAt(x,y)){e=[x,y];break}}
    if(e){point(e[0],e[1]);ok(!MB.hot&&!WUI.hov,'on open ground: none lit, no square round its tile')}
    M.type='touch';t.frame();ok(!MB.hot,'a finger lights none')}
   finally{window.reducedMotion=rm;window.uiMarkerReady=ready;Object.assign(M,m0);t.frame()}}
