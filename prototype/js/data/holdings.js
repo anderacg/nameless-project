@@ -63,6 +63,6 @@ const BLESSING={morale:5};
    view's: the owner, 2026-12-17: "Can you make town board icon at the actual board object position?"); ico: each badge's picture
    (ui/icons.js); up: how high over its building's foot a badge stands (px; board: over the board's); css, gap, tap: the badges' size,
    the gap between two, a finger's slack round each (screen px, as a camp's) */
-const HOLD_SPOTS={on:true,near:170,shops:['trade','smith','tavern','stable','recruit'],at:{trade:'market',smith:'smithy'},board:'jobs',
+const HOLD_SPOTS={on:true,near:170,shops:['recruit','trade','smith','tavern','stable'],at:{trade:'market',smith:'smithy'},board:'jobs',
   keep:{hamlet:'Yard',village:'Green',town:'Town hall',city:'Citadel',fort:'Fort',castle:'Keep'},
   ico:{trade:'stall',smith:'anvil',tavern:'mug',stable:'shoe',recruit:'recruit',jobs:'noticeboard',keep:'castle'},up:{lot:18,centre:28,board:9},css:26,gap:3,tap:5};

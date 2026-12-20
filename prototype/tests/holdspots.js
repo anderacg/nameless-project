@@ -11,10 +11,15 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,H=t.HoldSpots,S=t.HOLD_SPOTS;windo
  // (where they stand: the market and the smith in their estates' buildings where built, the rest each in its own house)
  const at=k=>H.anchor(town,k),mid=l=>t.lotMid(l),same=(a,b)=>Math.abs(a.x-b.x)<1&&Math.abs(a.y-b.y)<1;
  for(const [k,e] of Object.entries(S.at)){const l=t.lotAt(town,e);if(l&&shops.includes(k))ok(same(at(k),mid(l)),'the '+k+'\'s badge over its '+e+' building')}
+ const hall=H.barracks(town);
+ ok(hall&&same(at('recruit'),mid(hall)),'the barracks and recruitment badge share a lot');
  const pts=H.keys(town).map(at),uniq=new Set(pts.map(p=>Math.round(p.x)+','+Math.round(p.y)));ok(uniq.size===pts.length,'each badge over a building of its own ('+uniq.size+' of '+pts.length+')');
  ok(same(at('keep'),mid(t.lotCentre(town))),'its centre\'s badge over its centre');
  // (a shop's badge walked to: that place alone, no way Back to the whole town)
  const spot=k=>H.list(town).find(o=>o.k===k),leave=()=>{t.hidePanel();G.mode='world';G.modal=false;G.town=null};
+ t.houseMeet(t.housePick(town,hall));
+ ok(!!document.querySelector('#panel [data-act="house-recruit"]'),'the barracks can be entered from the building');
+ t.act('house-recruit');ok(G.mode==='town'&&G.town.tab==='recruit'&&t.townPlaces(town).join()==='recruit','the building opens its own hiring desk');leave();
  spot('trade').meet();ok(G.mode==='town'&&G.town.tab==='trade'&&t.townPlaces(town).join()==='trade','the market\'s badge: its market alone');
  ok(!document.querySelector('#panel [data-nav][data-act="tab"][data-arg="home"]'),'no Back to the whole town from it');
  t.act('tab','home');ok(G.town.tab==='trade','its header keeps it there');leave();
