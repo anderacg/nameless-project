@@ -2,20 +2,20 @@
 /* The ink look (the owner, 2026-11-24, with a picture of a hand-inked mobile RPG: "Can we adjust ui to have similar vibe like this?",
    then "Can you remove the outer frame? ... ensure that all ui sharing the same color tone? I want a frame to be golden and ..." and
    "why I see black border and look squared, golden rusted", then "The rust seems a bit too much ... just make it like a golden frame
-   with thinner border"): one warm tone (dark see-through panels, cream words, gold); every frame now the forged one, wood, iron
-   and gold (the owner, 2026-12-21, of the Game UI draft: "Ok just make sure ui are not too big and responsive for pc and mobile":
-   game-ui.css, art/ui/forged-frame.webp, --ink-frame and --campaign-frame); shared windows and battle controls use game-panels.css
-   and game-ui.css. The HUD keeps round buttons, your army's flag and the minimap in a ring of the same gold, and on a phone your army's card top left (its flag,
+   with thinner border"): one warm tone (dark see-through panels, cream words, gold), every frame
+   on the Ink HUD a thin band of gold (a faint grain, no rust) with rounded corners and no black line (--campaign-frame);
+   shared windows and battle controls use game-panels.css. The HUD keeps round buttons, your army's flag and the minimap in a ring of the same gold, and on a phone your army's card top left (its flag,
    health, stamina, morale, gold, food and drink). Its look is ink-hud.css (every rule under .screen.ink); its art is drawn here once, from INK.
    The only look, on every screen (the owner, 2026-12-13: "use one design for pc and mobile"; the Forged look and its setting
-   are gone). gold: the rings' gold (px, the size its grain is laid for; its golds; rust and spots, its blotches (none now); pits and
-   pit, its faint grain); ring: a round button's ring (px across, its band); rim: the minimap's ring, a share of its radius; dayLap: how far the day's line rises over the minimap's foot, px (under 0: below it, by the gap); gap: the HUD's one
+   are gone). frame: the frame's picture (px across; slice, the part of each edge a border shows, as the
+   forged rim's 176; band, the gold's width in it; its golds; rust and spots, its blotches (none now); pits and pit, its faint grain); ring: a round button's ring (px across, its
+   band); rim: the minimap's ring, a share of its radius; dayLap: how far the day's line rises over the minimap's foot, px (under 0: below it, by the gap); gap: the HUD's one
    gap, px, as ink-hud.css --ink-gap; dial:
    the day and night round the minimap's rim (the owner, 2026-11-24: "Can you make day and night as a circle integrated with map"):
    where it lies inside the rim and how wide (shares of the minimap's width), its stars, its gold lines, the sky through the day (a share of the day, a colour: dawn at its left,
    noon at its top, dusk at its right, midnight at its foot) */
 const INK={seed:7,
-  gold:{px:512,gilt:['#f4da94','#d6a84e','#a87a30'],edge:'#7d5824',rust:['rgba(146,74,26,.68)','rgba(98,50,18,.6)','rgba(112,128,80,.34)'],spots:0,pits:500,pit:['rgba(120,80,28,.22)','rgba(255,242,196,.3)']},
+  frame:{px:512,slice:176,band:40,gilt:['#f4da94','#d6a84e','#a87a30'],edge:'#7d5824',rust:['rgba(146,74,26,.68)','rgba(98,50,18,.6)','rgba(112,128,80,.34)'],spots:0,pits:500,pit:['rgba(120,80,28,.22)','rgba(255,242,196,.3)']},
   ring:{px:96,band:5},rim:{share:.075},gap:6,dayLap:-6,
   // (what Back to me and the Legend keep off, over the map's top half: InkHud#placeCam)
   cam:{near:'.ink-hero,#qtrack,.ink-dial,.ink-day,#underway,.campaign-mobile-survey,#stats,.hint'},
@@ -41,7 +41,8 @@ class InkHud{
     this.hour=document.createElement('span');this.hour.className='ink-hour';this.hour.hidden=true;
     this.dial=document.createElement('canvas');this.dial.className='ink-dial';this.dial.hidden=true;this.dial.setAttribute('aria-hidden','true');
     const layer=screen.querySelector('.hudlayer');layer.appendChild(this.hero);layer.appendChild(this.dial);layer.appendChild(this.hour);layer.appendChild(this.day);
-    const root=document.documentElement.style;root.setProperty('--ink-ring','url('+this.ring(INK.ring.px,INK.ring.band,11).toDataURL()+')');
+    this.frameUrl='url('+this.frame().toDataURL()+')';
+    const root=document.documentElement.style;root.setProperty('--ink-frame',this.frameUrl);root.setProperty('--ink-ring','url('+this.ring(INK.ring.px,INK.ring.band,11).toDataURL()+')');
     root.setProperty('--ink-rim','url('+this.ring(256,256/2*INK.rim.share,23).toDataURL()+')');
     this.corners();this.apply();
     // (laid out again whenever what it is laid by changes size or comes into sight (the owner, 2026-12-02: "Why quest panel collide with
@@ -49,10 +50,10 @@ class InkHud{
     //  to date, so a card measured while hidden stood 0 px tall and the tracker lay over it until the next update)
     this.lay=new Relayout(()=>this.place()).watch(this.hero,this.day,screen);this.cam=null;this.dayAt='';
   }
-  // the look on (its frame is the stylesheets': game-ui.css --ink-frame)
-  apply(){this.screen.classList.add('ink')}
+  // Ink lays its HUD frame; shared window materials stay under game-panels.css.
+  apply(){this.screen.classList.add('ink');this.screen.style.setProperty('--campaign-frame',this.frameUrl)}
   // every framed thing's corners rounded to the frame's: each stylesheet rule that lays a frame, its own selector, a radius of its frame's width
-  // in the same @media; so no fill shows square past the frame's corners
+  // (the gold's corners are a quarter circle the frame's width across), in the same @media; so no fill shows square past the gold
   corners(){
     const out=[],each=(rules,media)=>{for(const r of rules){if(r.media&&r.cssRules){each(r.cssRules,r.media.mediaText);continue}
       // (its border-image as written: a shorthand with var() in it leaves its longhands blank to the stylesheet's eye)
@@ -63,23 +64,30 @@ class InkHud{
     const el=document.createElement('style');el.id='ink-corners';el.textContent=out.join('\n');document.head.appendChild(el);this.cornerRules=out.length;
   }
   // the gold's surface, clipped to the band: blotches of rust and a little green (spots: none now), then its faint grain (pits); the band lit along its outer side, deepened along its inner
-  rust(g,n,rnd){const F=INK.gold;for(let i=0;i<F.spots;i++){const x=rnd()*n,y=rnd()*n,r=5+rnd()*rnd()*28,col=F.rust[rnd()<.12?2:rnd()<.55?0:1],gr=g.createRadialGradient(x,y,0,x,y,r);
+  rust(g,n,rnd){const F=INK.frame;for(let i=0;i<F.spots;i++){const x=rnd()*n,y=rnd()*n,r=5+rnd()*rnd()*28,col=F.rust[rnd()<.12?2:rnd()<.55?0:1],gr=g.createRadialGradient(x,y,0,x,y,r);
       gr.addColorStop(0,col);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,2*r,2*r)}
     for(let i=0;i<F.pits;i++){g.fillStyle=F.pit[rnd()<.6?0:1];g.fillRect(rnd()*n,rnd()*n,2+rnd()*2,2)}}
+  // the frame: a thin band of gold round a rounded square, its corners a quarter circle the slice across; nothing inside it (each
+  // framed thing keeps its own fill, clipped to the same round corners: corners)
+  frame(){
+    const F=INK.frame,n=F.px,S=F.slice,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d'),rnd=inkRand(INK.seed+41);
+    this.gild(g,i=>g.roundRect(1+i,1+i,n-2-2*i,n-2-2*i,Math.max(2,S-1-i)),F.band,4,2,()=>this.rust(g,n,rnd));
+    return c;
+  }
   // a ring of the same gold for round things (px across, its band, its seed): the buttons, your army's flag, the minimap
   // (a ring of the buttons' gold, px across, band px wide, kept: for what is round on the map too, its places' badges (ui/icons.js
   //  uiCanvasMarker))
   static rings=new Map();
   static ringOf(px,band){const k=px+'|'+band;let c=InkHud.rings.get(k);if(!c)InkHud.rings.set(k,c=InkHud.prototype.ring.call(InkHud.prototype,px,band,11));return c}
   ring(px,band,seed){
-    const c=document.createElement('canvas');c.width=c.height=px;const g=c.getContext('2d'),m=px/2,r0=m-1,rnd=inkRand(INK.seed+seed),k=px/INK.gold.px;
+    const c=document.createElement('canvas');c.width=c.height=px;const g=c.getContext('2d'),m=px/2,r0=m-1,rnd=inkRand(INK.seed+seed),k=px/INK.frame.px;
     this.gild(g,i=>g.arc(m,m,r0-i,0,2*Math.PI),band,Math.max(1,px/90),.5,()=>{g.scale(k*2,k*2);this.rust(g,px/(k*2),rnd)});
     return c;
   }
-  // the gold of a ring, along path(i) (a sub-path i px in from its outer edge): its band filled, lit along its outer side
+  // the gold of a frame or a ring, along path(i) (a sub-path i px in from its outer edge): its band filled, lit along its outer side
   // and deepened along its inner, its grain (grain, clipped to the band), and a fine dark line edge px wide, lap px in from either side
   gild(g,path,band,edge,lap,grain){
-    const F=INK.gold,both=()=>{g.beginPath();path(0);path(band)},line=i=>{g.beginPath();path(i);g.stroke()};
+    const F=INK.frame,both=()=>{g.beginPath();path(0);path(band)},line=i=>{g.beginPath();path(i);g.stroke()};
     both();g.fillStyle=F.gilt[1];g.fill('evenodd');g.save();both();g.clip('evenodd');
     g.lineWidth=band*.42;g.strokeStyle=F.gilt[0];g.globalAlpha=.8;line(band*.3);
     g.lineWidth=band*.3;g.strokeStyle=F.gilt[2];g.globalAlpha=.85;line(band*.85);g.globalAlpha=1;
