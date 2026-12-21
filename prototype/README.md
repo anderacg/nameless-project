@@ -111,7 +111,8 @@ js/data/              tables only, no game logic: races (and WILD_RACES: those n
                       settlement (SETTLEMENT: a ring's trace and size, scars; SETTLE_ART, WALL_DRESS: its walls' look), defences (DEFENCES: every type of wall, tower and
                       gate a holding's ring is made of, and which each wall level gives; DEFENCE_STYLE: how each culture builds them), wallwatch
                       (WALL_WATCH: the garrison on the walls, how many, their posts, torches: world/wallwatch.js; TOWN_WATCH: a holding's without
-                      walls and its estates' guards: world/townwatch.js), world (the world's scale: its distances,
+                      walls and its estates' guards: world/townwatch.js; GUARD_TALK: a guard met, his words, the threats: world/guardtalk.js),
+                      world (the world's scale: its distances,
                       the movement lever, and the wild things each world holds, DENSITY), chains (the story chains' numbers,
                       HIDDEN_RATE, the steps' STEP; the rescue's and Ander's wandering numbers; Ander The Fallen as a companion),
                       quests (the boards' JOB_OFFERS and JOB_REFRESH, QUEST_LATE, QUEST_CLOSED, QUEST_ABANDON (a job given up),
@@ -349,10 +350,15 @@ js/world/wallwatch.js the garrison on its walls on the map (WallWatch, WatchGrou
                       share of a walled holding's garrison near you, sentries on beats through the towers' walk doors, archers
                       on open tower tops, guards inside the gates; fewer at night, with torches; a roofed tower's men inside
                       (its slit lit at night, a face at it by day) and a ward at its walk door; an inner ward's own watch;
-                      laid out again only on a change; art only, never saved
+                      laid out again only on a change; one man to a post but under siege (WALL_WATCH.alone); art only, never saved
 js/world/townwatch.js the watch of a holding without walls and its estates' guards on the map (TownWatch, WatchPosts, TownMan):
-                      pairs where its roads come in and before its centre, a sentry on a road, fewer at night with torches;
+                      pairs where its roads come in and before its centre, a sentry on a road, one on his rounds of a loop
+                      round its houses, fewer at night with torches;
                       each estate built its own guards before its building (as many as a raid faces); drawn as the wall watch's
+js/world/guardtalk.js the guards met where they stand (GuardFigure, GuardTalk; GUARD_TALK): every man of a watch out in your sight is on
+                      the map to click; he talks (up on a wall, from its foot): Attack the guards at his post (a 'guards' fight,
+                      engage.js ON_WIN.guards: the fallen off the garrison), Help defend while his holding has a threat (a siege,
+                      a battle near it, a band or a beast near it: its guards come out beside you), his holding's fine paid to him
 js/battle/interior.js fights inside (INTERIOR, InteriorLayout, InteriorArt, Interior, InteriorSetup): caves, ruins' cellars and hideouts
                       fought on a rock-walled ground of their own; who goes in (the page), the dark, the foes waiting in their chambers
 js/battle/siegeworks.js a siege's wall in a fight: its tables (SIEGE_WALL, SIEGE_ENGINE, SIEGE_FIGHT) and WallRules, what a wall under assault does (the ram, pitch, ladders, engines, the standard, cover)
@@ -2239,6 +2245,14 @@ Not changed (left to the owner): gear's value doubles a tier while its stats gro
 - **Estates:** each estate built, at any holding, walled or not, its own guards before its building (else beside it, else behind it): the posts a raid on it faces (`estates.js` `GUARDS`: one, and one a level; `estate.most` 4 shown), those fallen in a raid missing until their places are filled. Of the holding's own people, melee and every third a bowman, as they fight.
 - **Drawn:** among the map's figures with those who move (`structures.js` `holdingEnts`, `PEN_ENTS`), in 2D and 3D, as the wall watch's men (`WallWatch.draw`), in your sight only, fading in and out. Laid out again only when what it shows changes (its lots, day or night, its garrison, its holder, its estates' guards). Near you only (`near` 720 px; forgotten past `forget`); none in a fight. Art only: never saved, nothing the world reads, its own seeded stream.
 - **Tests:** `tests/townwatch.js` (the counts by the garrison and caps; none behind walls; ways, centre and beats on open ground, the ways past the houses; the sentry walks, stands and turns; fewer at night with torches; each estate's guards as a raid faces them, by its building, fewer after a raid; drawn; near you only; no draw on `Math.random`).
+
+**Guards you can meet, rounds, one man to a wall post** (2026-12-21; the owner: "Make sure that guard or garrison can be interact to attack or help defense somethings. They also patrol around the area as well. For those on wall they tend to be single unit (except during siege)"; `world/guardtalk.js` `GuardFigure`, `GuardTalk`; its numbers `GUARD_TALK` in `data/wallwatch.js`).
+- **Met:** every man of a watch out in your sight (the town watch's and the walls') is a world object (`mapKind` 'guard', ringed in his realm's colour): clicked, you walk up and he talks; a man up on a wall or a tower calls down to you from its foot (`call` 56 px). His words go by what is going on (`say`): quiet, your own fief's, hostile, a crime, or the threat.
+- **Help defend:** while his holding has a threat (`GuardTalk.threat`, the first of): a lord besieging it (you ride at the besiegers; the garrison sallies beside you, as ever), a battle within `threat.fight` 14 tiles with its realm's men in it (you ride to it and take a side), a band or a beast within `threat.foe` 12 tiles (you ride at it, and its guards come out beside you when you meet it: `G.aid`, a sortie of the garrison whose fallen are its own; any other fight first, they stay home).
+- **Attack:** the guards at his post and beside it (`near` 40 px, `most` 6; a man up on a wall alone, one man: the owner, "You can attack them as well it's the same as 1 unit"), his realm hostile; a 'guards' fight (`engage.js` `ON_WIN.guards`): won, the fallen are off the garrison, and the holding remembers (`rep` 8, its fine: `conduct.js` `wrong`); fled or beaten, the same. Wanted there, he asks the fine first (Pay).
+- **Rounds:** one man of the town watch goes round the holding (`TOWN_WATCH.round`; second in `mix`, after the first way's guard): a loop through its box's corners and sides' middles a tile past its houses, on its people's ground (`townfolk.js` `TownWalk`: never through a building, a field or water), the one way, standing a while at each stop.
+- **Walls:** one man to a post in peace (`WALL_WATCH.alone`): no second gate guard nor second sentry on a long beat but under siege; the gatehouses keep their own man.
+- **Tests:** `tests/guardtalk.js` (on the map to click, picked; his talk, Attack and no Help with no threat; a band near it, Help, the guards beside you, not at another fight; a siege; the fine; a man up on a wall fought alone; Attack's fight, hostile, the fallen off the garrison and the crime), `tests/townwatch.js` (his rounds: all the way round, one way, stops, on open ground), `tests/wallwatch.js` (one man a post in peace with full walls; pairs under siege).
 
 **Roads straight through the gates** (2026-12-07; the owner: "Make sure all snap to grid and the gates are connected to road correctly"). A ring's gates stand where the roads' own paths cross its line (`MapPlan` gates), but the road is painted along the generator's smoothed line, which crossed the wall aslant or beside the gate: measured at seed 1, at 57 of 62 gates up to 10 px off the gate's middle.
 - **Led through:** `gfx/worldart.js` `wallLead` puts each line's points near a gate on the gate's axis, through its middle (a wider gate's: the middle of the tile it crosses), from 1.5 tiles inside the wall to 2.5 outside (`GENART.wall`), so the road runs square through it and bends only beyond. The gates come from `wallGates` (none with the map's walls off, as in the tests' harness); the painter's plan and the roads' speed (`RoadBand`) use them, not the lots' fields (`pensGrow`).

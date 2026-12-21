@@ -26,7 +26,7 @@
    puff, the arrow and brackets standing, the dots not marching ---------- */
 // (units: what stands on its feet, whose rings lie on the ground under it and everyone (wuiFeet); the rest (holdings, sites, a camp's
 //  or a building's badge) keep theirs over the picture)
-const WUI_K={units:['lord','band','patrol','caravan','cparty','monster','garrison','refugee','worker','dweller','townsfolk','resident','hunter','critter','campguard','fight'],swords:11,ripple:.42,drop:.3,land:.13,bob:1.3,poof:.42,ping:1.2,breathe:1.4,march:10,draw:.35,ease:20,repick:120,steps:8000,stride:2,off:8,rebuild:250,
+const WUI_K={units:['lord','band','patrol','caravan','cparty','monster','garrison','refugee','worker','dweller','townsfolk','guard','resident','hunter','critter','campguard','fight'],swords:11,ripple:.42,drop:.3,land:.13,bob:1.3,poof:.42,ping:1.2,breathe:1.4,march:10,draw:.35,ease:20,repick:120,steps:8000,stride:2,off:8,rebuild:250,
   col:{foe:'#ff5a48',friend:'#76d86a',neutral:'#d6c69a',comp:'#e8b94a',hold:'#e8b94a',ground:'#f2ecd8',gold:'#e8b94a',enc:'#4aa0f0'},dark:'#140e08'};
 // (its state: the effects playing (ripples, puffs), the goal you walk to and when it was set, what you chase or follow (f), the
 // way there, its prints this frame (dots: screen x, y, alpha each; feet: the way each points (wuiFoot's d), 1 a left print), the
@@ -37,7 +37,7 @@ const WUI={fx:[],dest:null,tgt:null,way:null,s:0,dots:[],feet:[],hov:null,hp:{t:
 const wuiUnit=o=>WUI_K.units.includes(objKind(o));
 function wuiKind(o){const k=objKind(o);if(!k)return 'ground';
   if(k==='band'||k==='monster'||k==='fight')return 'foe';if(k==='cparty')return 'comp';if(k==='town'||k==='estate')return 'hold';
-  if(k==='lord'||k==='patrol'){const f=o.faction;return hostileTo(f)?'foe':f==='player'||f===P.fac?'friend':'neutral'}
+  if(k==='lord'||k==='patrol'||k==='guard'){const f=o.faction;return hostileTo(f)?'foe':f==='player'||f===P.fac?'friend':'neutral'}
   if(k==='site')return o instanceof Lair&&!o.cleared?'foe':'neutral';
   if(k==='road')return o.D.foe?'foe':'neutral';
   return 'neutral'}
