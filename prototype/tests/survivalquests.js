@@ -50,6 +50,23 @@ Kit.suite(({ok,info})=>{
   clearGoods();t.playerInventory.add('good','water',200);S.reset();S.frame(4);S.accept('food');q=S.active('food');
   const before=[P.gold,P.renown,P.morale];q.abandon();ok(!S.active('food')&&before.join()===[P.gold,P.renown,P.morale].join(),'optional tasks can be abandoned without a penalty');
   ok(t.QuestArchive.list().find(e=>e.k==='q'+q.id)?.state==='abandoned','giving up an optional task is archived as abandoned');
+  // running low (the owner, 2026-12-21: "warn once at 2 days left, with a Buy supplies button in town"; SUPPLY_WARN): one note under
+  // two days, its Go there to the nearest holding open to you; not again till both are back over three; Buy supplies in a holding
+  {const W=t.SUPPLY_WARN,day=t.bandFoodHour(true)*24,food=()=>t.supplyMarch().food;
+   clearGoods();t.playerInventory.add('good','water',200);t.playerInventory.add('good','grain',Math.ceil(day*.75));S.reset();S.frame(4);t.questTrackHUD();
+   info('food for '+food().toFixed(2)+' days, the note at '+(S.offer?.t?.name||'—'));
+   ok(S.offer?.need==='stock'&&S.warned&&!!document.querySelector('#qtrack [data-act="surv-market"]'),'food for under two days: a note by the tracker, with Go there ('+[food().toFixed(2),S.offer?.need,S.warned,S.low('food'),S.low('water'),G.mode,G.modal,t.supplyMarket()?.name,S.enabled,G.quietEvents].join()+')');
+   t.act('surv-dismiss');S.frame(4);ok(!S.offer,'dismissed: not again in the same dip');
+   const sv=S.save();S.reset();t.Saves.loadOf('survivalGuide',sv);ok(S.warned,'warned kept in the save');
+   S.reset();S.frame(4);const mk=S.offer?.t;t.act('surv-market');
+   ok(!!mk&&(G.chase===mk||G.mode!=='world'),'Go there: on the way to '+(mk&&mk.name)+' (or at its gate)');
+   t.hidePanel();G.mode='world';G.modal=false;t.enterTown(mk);P.gold=Math.max(P.gold,500);const g0=P.gold;
+   ok(G.mode==='town'&&/data-act="surv-buy"/.test(document.getElementById('panel').innerHTML),'in the holding, short: Buy supplies on its overview');
+   ok(/surv-buy/.test(t.PLACES.trade.body(mk)),'and at its market');
+   t.act('surv-buy');info('bought for '+(g0-P.gold)+' gold: food for '+food().toFixed(2)+' days');
+   ok(P.gold<g0&&food()>=W.buy-.01&&!S.warned,'Buy supplies: food for '+W.buy+' days, paid for; the warning re-armed');
+   ok(!/surv-buy/.test(document.getElementById('panel').innerHTML),'well supplied: the button gone');
+   Kit.world();S.offer=null;S.frame(4);ok(!S.offer,'no note while supplied')}
   S.reset({enabled:false});S.frame(4);ok(!S.offer,'survival tips can be disabled');
  }finally{delete S.huntGoal;delete S.waterGoal;t.Router.reach=reach;t.Carcass.list=cs;t.W.critters=herds;S.reset();Kit.done()}
 });

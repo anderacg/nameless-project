@@ -146,7 +146,7 @@ class Market extends Place{
   }
   // its page: the trading screen, your pack, the bargain and the merchants' stalls (ui/trade.js)
   body(t){
-    return TradeScreen.html(t);
+    return supplyBuyRow(t)+TradeScreen.html(t);
   }
   // (the bargain: a row moved in, the qty of it (deal), or back out (undeal); cleared; struck)
   deal(arg,t,a){

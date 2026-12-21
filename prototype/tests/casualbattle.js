@@ -42,6 +42,24 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,W=t.W;window.requestAnimationFrame
     t.act('march-order','hold');t.act('march-apply');ok(P.army.march?.[bow]?.order==='hold','Hold set there and saved with the plan');
     delete P.army.march[bow].order;ok(t.marchOrderOf(bow)==='attack','a plan saved before (no order): Attack')}
    else ok(false,'the March formation tab opens');t.hidePanel();G.mode='world'}
+  // (a quiet screen (the owner, 2026-12-21: fewer messages over a phone's fight): no banner for a group flanked or rallying or an
+  // army on its way, no AI badge; an arrival in the chronicle only, a wall lowered unsaid; a rout still called. The camera's
+  // buttons folded behind Camera in a fight till opened for it, folded again in the next)
+  {const B=fight({hum_levy:10},Array(8).fill('militia'));const lev=id('hum_levy');
+   ok(!t.callout('Levy is flanked!',0,'flank:'+lev)&&!t.callout('Levy rallies',0,'rally:'+lev)&&!t.callout('NW, a host',1,'approach:9'),'no banner for a group flanked or rallying, or an army on its way');
+   ok(t.callout('Levy routs!',0,'rout:'+lev,{major:true}),'a rout still called');
+   const el=document.getElementById('log'),said=m=>[...el.children].some(d=>d.textContent===m),A='The day watch enters the battle.',Wl='Levy lower their shield wall.';
+   t.fieldLog(A,'good','war');t.fieldToast(Wl);
+   ok(G.msgs.some(r=>r.m===A)&&!said(A)&&!said(Wl),'an arrival into the chronicle only; a wall lowered unsaid');
+   const W=t.World3D,s0=W.state,V0=W.V,scr=document.getElementById('screen'),m0=scr.dataset.mode,pad=document.getElementById('viewPad'),
+    vis=k=>{const b=pad.querySelector('[data-cam="'+k+'"]');return !!b&&b.getClientRects().length>0},fold=()=>pad.querySelector('[data-cam="fold"]');
+   try{W.state='ready';W.V={yaw:0,pitch:t.WORLD3D.tilt[1]};scr.dataset.mode='battle';B.world=B.world||{};// (a fight on the map's: the pad there)
+    t.updateHUD(true);
+    ok(W.turns()&&!pad.hidden&&vis('fold')&&!vis('left')&&!vis('north'),'in a fight in 3D: one Camera button, the turns folded');
+    fold().click();t.updateHUD(true);ok(vis('left')&&vis('north')&&fold().getAttribute('aria-expanded')==='true','Camera: the turns shown');
+    fold().click();t.updateHUD(true);ok(!vis('left'),'again: folded');fold().click();t.updateHUD(true);
+    end();const B2=fight({hum_levy:6},Array(4).fill('militia'));scr.dataset.mode='battle';B2.world=B2.world||{};t.updateHUD(true);ok(!vis('left')&&vis('fold'),'the next fight: folded again')}
+   finally{W.state=s0;W.V=V0;scr.dataset.mode=m0;if(t.B&&t.B.world&&!t.B.world.finish)t.B.world=null;end();t.updateHUD(true)}}
  }finally{t.CASUAL.on=false}
  // (off: the battles as before: every order yours, the field's taps send them)
  {const B=fight({hum_levy:8},Array(6).fill('militia'));const lev=id('hum_levy'),g=B.groups[lev];

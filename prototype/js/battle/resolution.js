@@ -76,7 +76,7 @@ class BattleResolution{
     this.ranksUp=b.ranksUp=b.opts.tournament?[]:groupRanks(b,b.win);if(!b.opts.tournament)aiBattleRanks(b);// (each of your groups' experience from its men's, before the losses: core/ranks.js)
     const o=b.opts,win=b.win,retreat=!!b.retreat,caught=b.caught||0,got=b.withdrawn||0,standing=b.units.filter(u=>u.team===1&&u.hp>0).length,fallen=Object.values(b.lost).reduce((a,n)=>a+n,0);bbar.hidden=true;G.mode='dialog';lootStart();
     const lost=o.tournament?{}:b.lost,kills=b.kills,slain=b.slain,h=b.hero,X=b.hx;this.ambush=b.surprise?.report;
-    if(b.bestCombo>=3)toast('Your longest chain of blows: '+b.bestCombo+' hits.',undefined,'war');
+    if(b.bestCombo>=3&&!b.casual)toast('Your longest chain of blows: '+b.bestCombo+' hits.');
     // carry the hero's condition out of the fight; a knocked-out hero comes to at 10% health
     if(h.hp>0||h.left)P.hp=(h.left?h.hpLeft:h.hp)/FIELD_HP;else{P.hp=Math.max(1,Math.round(h.max/FIELD_HP*.1));log('You come to after the fight, badly wounded.','bad','war')}
     if(X){P.sp=X.sp;P.mp=X.mp}

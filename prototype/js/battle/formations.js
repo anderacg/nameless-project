@@ -153,9 +153,9 @@ function ringWanted(id,m,foes,kept){if(!m.length||!formFits(id,'circle')||m.filt
   return at.some((p,i)=>at.some((q,j)=>j>i&&angGap(p,q)>=CIRCLE.aiSides))}
 
 // an order to charge breaks a shield wall
-function breakWall(g){const gr=B.groups[g];if(gr&&gr.shieldWall){gr.setFlag('shieldWall',false);toast(htmlText(groupName(g))+' lower their shield wall.')}}
+function breakWall(g){const gr=B.groups[g];if(gr&&gr.shieldWall){gr.setFlag('shieldWall',false);fieldToast(htmlText(groupName(g))+' lower their shield wall.')}}
 // a charge, an attack or a withdrawal breaks a circle or a Cantabrian loop into a line
-function breakRing(g){const gr=B.groups[g];if(!gr||!RING_FORMS.includes(gr.form))return;const was=FORMS[gr.form].n.toLowerCase();gr.setForm('line');if(gr.player&&!aiHas(gr))toast(htmlText(groupName(g))+' break their '+was+'.')}
+function breakRing(g){const gr=B.groups[g];if(!gr||!RING_FORMS.includes(gr.form))return;const was=FORMS[gr.form].n.toLowerCase();gr.setForm('line');if(gr.player&&!aiHas(gr))fieldToast(htmlText(groupName(g))+' break their '+was+'.')}
 // Turn toward a plain move, including short repositioning. Ignore only effectively zero displacement;
 // explicit dragged facing bypasses this helper in BattleControl.moveTo.
 function faceToward(g,x,y){const gr=B.groups[g],m=grpUnits(g);if(!m.length)return;const cx=m.reduce((a,u)=>a+u.x,0)/m.length,cy=m.reduce((a,u)=>a+u.y,0)/m.length;if(Math.hypot(x-cx,y-cy)>.01)gr.setForm(gr.form||'line',{face:Math.atan2(y-cy,x-cx),files:gr.files})}

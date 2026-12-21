@@ -14,6 +14,17 @@ const CAMPAIGN_LESSONS={
   rest:'Make camp on clear ground and recover stamina.',
   train:'Hire a soldier or improve your combat experience by winning a fight.'
 };
+/* next steps (the owner, 2026-12-21: "after First Steps, offer 2-3 next goals tied to your chosen ambition and show them in the
+   tracker"): First Steps claimed, a main quest of three goals on the way to your ambition (none chosen yet: a general three, the
+   last to choose one); the three follow the ambition as you choose it. Each [kind, n, its words]: counted from the band as it
+   stands (troops, level, renown, standing: your best at a holding, ambition: one chosen) or since the quest began (wins, beasts:
+   monsters slain, lairs: lairs, camps and caves cleared). All three done, its prize */
+const NEXT_STEPS={
+  apex:[['troops',10,'Hire soldiers'],['beasts',2,'Slay beasts or monsters'],['level',4,'Reach level 4']],
+  rivals:[['troops',15,'Hire soldiers'],['wins',3,'Win battles'],['level',4,'Reach level 4']],
+  ruler:[['renown',40,'Win renown'],['standing',15,'Earn standing at a holding'],['lairs',1,'Clear a lair, camp or cave']],
+  none:[['troops',10,'Hire soldiers'],['wins',2,'Win battles'],['ambition',1,'Choose your ambition in Quests']],
+  prize:{gold:80,xp:60}};
 const CAMPAIGN_APEX={level:9,trialLevel:3,search:5,settlementGap:18,
   names:['Ashmaw','Cinderwing','Embercrest','Sablefang','Thornscale','Vesperclaw'],
   titles:['the Red Wake','the Crownless','the Cinder King','the Skybreaker','the Last Flame']};
@@ -60,7 +71,7 @@ class FirstStepsQuest extends StepQuest{
   }
   note(key){if(!this.lessons[key])this.lessons[key]=true}
   paid(){if(this.lessons.pay)return;this.note('job');this.note('pay');QuestTrack.drop(this.journalKey)}
-  complete(){if(!this.lessons.pay||!P.quests.includes(this))return;QuestChain.mark('campaign:first-steps');this.pay('learned')}
+  complete(){if(!this.lessons.pay||!P.quests.includes(this))return;QuestChain.mark('campaign:first-steps');this.pay('learned');Campaign.next()}
   skip(){QuestChain.mark('campaign:first-steps');this.fate='left';P.quests=P.quests.filter(q=>q!==this);this.announceEnd('failed')}
 }
 
@@ -274,14 +285,34 @@ class HeroAmbitionQuest extends StepQuest{
   }
   complete(){if(!P.quests.includes(this))return;QuestChain.mark('campaign:ambition');this.pay('fulfilled')}
 }
-defineKinds('step',{},{firststeps:{cls:FirstStepsQuest},heroambition:{cls:HeroAmbitionQuest}});
+// the three goals after First Steps (NEXT_STEPS)
+class NextStepsQuest extends StepQuest{
+  setup(t){this.title='Next Steps';this.giver=t.name;this.text='Grow your band toward your ambition.';this.count={wins:0,beasts:0,lairs:0};this.takes({quiet:true,prize:NEXT_STEPS.prize})}
+  get cat(){return 'main'}
+  get abandonable(){return true}
+  reportLine(){return 'Completes when all three are done'}
+  earned(){return this.reward.gold}
+  plan(){return NEXT_STEPS[Campaign.ambition()?.ambition]||NEXT_STEPS.none}
+  have(k){switch(k){case 'troops':return troopCount();case 'level':return P.level|0;case 'renown':return P.renown|0;case 'standing':return Math.max(0,...TOWNS.filter(t=>!t.gone).map(standingAt));
+    case 'ambition':return Campaign.ambition()?.ambition||QuestChain.once('campaign:ambition')!=null?1:0;default:return this.count[k]||0}}
+  steps(){return this.plan().map(([k,n,s])=>{const h=Math.min(n,this.have(k));return [s+(n>1&&k!=='level'?': '+h+' of '+n:''),h>=n]})}
+  todo(){const s=this.steps().find(x=>!x[1]);return s?s[0]+'.':'All three done.'}
+  progress(){return this.todo()}
+  // (hiring next: the barracks of the nearest holding open to you)
+  seek(){const k=this.plan().find(([k,n])=>this.have(k)<n)?.[0],t=k==='troops'&&campaignVenue();return t?campaignGoalAt(t,t.name+' barracks',null,t.T?.tabs.includes('recruit')?'recruit':'keep'):null}
+  tally(k){if(P.quests.includes(this))this.count[k]=(this.count[k]||0)+1}
+  check(){if(P.quests.includes(this)&&this.steps().every(x=>x[1])){QuestChain.mark('campaign:next-steps');this.pay('learned')}}
+  abandon(){QuestChain.mark('campaign:next-steps');this.fail(null,'left')}
+}
+defineKinds('step',{},{firststeps:{cls:FirstStepsQuest},heroambition:{cls:HeroAmbitionQuest},nextsteps:{cls:NextStepsQuest}});
+const CAMPAIGN_CHAIN={firststeps:'campaign:first-steps',heroambition:'campaign:ambition',nextsteps:'campaign:next-steps'};
 
 const Campaign={
   guide(){return campaignQuest('firststeps')},
   ambition(){return campaignQuest('heroambition')},
   start(type){
     const active=campaignQuest(type);if(active)return active;
-    if(QuestChain.once(type==='firststeps'?'campaign:first-steps':'campaign:ambition')!=null)return null;
+    if(QuestChain.once(CAMPAIGN_CHAIN[type])!=null)return null;
     const t=campaignVenue(),q=t&&Quest.make(type,t);
     return q?.accept()?q:null;
   },
@@ -293,6 +324,9 @@ const Campaign={
       if(q?.choose(options.ambition)&&!QuestTrack.key())QuestTrack.set(q.journalKey);
     }
   },
+  // (First Steps done: the next three, tracked)
+  next(){const q=this.start('nextsteps');if(q){QuestTrack.set(q.journalKey);log('Next steps: '+q.steps().map(x=>x[0]).join('; ')+'.','gold','story',q.journalKey)}return q},
+  nextSteps(){return campaignQuest('nextsteps')},
   lesson(key){this.guide()?.note(key)},
   rival(lord){return !!lord&&!!this.ambition()?.activeRival(lord)}
 };
@@ -308,17 +342,18 @@ worldOn('meat:hunted',()=>Campaign.lesson('field'));
 worldOn('company:refilled',()=>Campaign.lesson('drink'));
 worldOn('company:camped',()=>Campaign.lesson('rest'));
 worldOn('company:hired',()=>Campaign.lesson('train'));
-worldOn('monster:slain',({monster})=>Campaign.ambition()?.slain(monster));
+worldOn('monster:slain',({monster})=>{Campaign.ambition()?.slain(monster);Campaign.nextSteps()?.tally('beasts')});
+worldOn('site:cleared',()=>Campaign.nextSteps()?.tally('lairs'));
 worldOn('lord:beaten',({lord})=>Campaign.ambition()?.beaten(lord));
 worldOn('battle:ended',({enc,how})=>{
-  if(how==='won'){Campaign.lesson('field');Campaign.lesson('train')}
+  if(how==='won'){Campaign.lesson('field');Campaign.lesson('train');Campaign.nextSteps()?.tally('wins')}
   if(enc?.ref?.campaignStage==='apex'&&enc.bossFell){const q=Campaign.ambition();if(q){W.monsters=W.monsters.filter(m=>m!==enc.ref);q.slain(enc.ref)}}
 });
 let campaignPollIn=0;
 onWorld(()=>{campaignPollIn=0});
 Systems.add({name:'campaign guidance',order:{frame:149.5},frame:(d,dt)=>{
   if(G.mode!=='world'||G.modal||G.dead||!P.quests.length||(campaignPollIn-=dt)>0)return;
-  campaignPollIn=1;Campaign.ambition()?.poll();
+  campaignPollIn=1;Campaign.ambition()?.poll();Campaign.nextSteps()?.check();
 }});
 // a realm's crown taken by the Journal's Crown (world/crown.js: a claim yielded or won, or a realm proclaimed) is a ruler's too
 worldOn('crown:taken',()=>{const q=Campaign.ambition();if(q?.stage==='recognition'&&q.ambition==='ruler')q.complete()});

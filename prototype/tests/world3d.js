@@ -391,8 +391,8 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
  // the camera's buttons at the bottom left (ui/hud.js ViewPad; the owner, 2026-12-14: "Add camera control buttons section to the bottom
  // left panel along side other buttons"): shown on the map while the 3D view is on, a step a tap, north again; hidden in 2D
  {const pad=document.getElementById('viewPad'),s0=W.state,V0=W.V,K=t.WORLD3D,scr=document.getElementById('screen'),m0=scr.dataset.mode,G=t.G;
-  try{scr.dataset.mode='world';W.state='ready';W.V={yaw:0,pitch:K.tilt[1]};t.updateHUD(true);const r=pad.getBoundingClientRect(),bs=[...pad.querySelectorAll('[data-cam]')];
-   ok(!pad.hidden&&r.width>0&&r.left<40&&innerHeight-r.bottom<60&&bs.map(b=>b.dataset.cam).join()==='left,right,up,down,north','on the map in 3D: turn, turn, higher, lower, north at the bottom left ('+[Math.round(r.left),Math.round(innerHeight-r.bottom)]+')');
+  try{scr.dataset.mode='world';W.state='ready';W.V={yaw:0,pitch:K.tilt[1]};t.updateHUD(true);const r=pad.getBoundingClientRect(),bs=[...pad.querySelectorAll('[data-cam]')].filter(b=>b.getClientRects().length);
+   ok(!pad.hidden&&r.width>0&&r.left<40&&innerHeight-r.bottom<60&&bs.map(b=>b.dataset.cam).join()==='left,right,up,down,north','on the map in 3D: turn, turn, higher, lower, north at the bottom left, no Camera fold ('+[Math.round(r.left),Math.round(innerHeight-r.bottom)]+')');
    const tap=k=>{const b=pad.querySelector('[data-cam="'+k+'"]');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0}));b.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}))};
    tap('left');const y1=W.V.yaw;tap('down');const p1=W.V.pitch;for(let i=0;i<4;i++)tap('down');const p0=W.V.pitch;for(let i=0;i<6;i++)tap('up');const p2=W.V.pitch;for(let i=0;i<40;i++)tap('right');const y2=W.V.yaw,round=Math.round(2*Math.PI/K.key);for(let i=0;i<round;i++)tap('right');const y3=W.V.yaw;
    ok(Math.abs(y1+K.key)<1e-9&&Math.abs(p1-Math.max(K.tilt[0],K.tilt[1]-K.key*K.tiltKey))<1e-9&&p0===K.tilt[0]&&p2===K.tilt[1],'a tap a step ('+y1.toFixed(3)+'), a tilt\'s a smaller one ('+p1.toFixed(3)+'), no lower than '+p0+' and no higher than '+p2);
