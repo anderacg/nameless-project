@@ -7,7 +7,7 @@
    (GuardTalk.threat): a siege (you ride at the besiegers: the garrison sallies beside you, engage.js startEncounter), a battle near
    it with its realm's men in it (you ride to it and take a side: fights.js), a band or a beast near it (you ride at it, and the
    guards come out beside you: a sortie of the garrison, its fallen its own, GuardTalk.sortie). Attack: the guards at his post and
-   those beside it (GUARD_TALK.near, most; none up on a wall), his realm hostile; won, the fallen are off the garrison and the
+   those beside it (GUARD_TALK.near, most; a man up on a wall alone, one man), his realm hostile; won, the fallen are off the garrison and the
    holding remembers (engage.js ON_WIN.guards). A holding that wants you (a crime) has them ask its fine first; your own fief's
    speak as your men. The men themselves stay art (never saved): only what you do with them is the world's ---------- */
 class GuardFigure extends WorldObject{
@@ -20,7 +20,7 @@ class GuardFigure extends WorldObject{
   here(){const m=this.m,t=this.t;return !m.hid&&!m.inside&&!t.gone&&(TownWatch.men(t).includes(m)||!!WallWatch.of.get(t)?.men.includes(m))}
   inView(V){return this.here()&&yourSight(V).sees(this.m.x,this.m.y,1.3)}
   pick(at){if(this.inView(at.V))at.add(this,5,5)}
-  // (up on a wall or a tower: he calls down from it, and none of you reaches him to fight)
+  // (up on a wall or a tower: he calls down from it, and is fought alone)
   up(){return (this.m.z||0)>0}
   reachRadius(){return this.up()?GUARD_TALK.call:REACH}
   meet(){GuardTalk.meet(this)}
@@ -51,12 +51,13 @@ class GuardTalk{
     G.gd=f;P.tx=null;G.chase=null;G.mode='dialog';const R=[],L=this.party(f);
     if(T)R.push({act:'gd-help',label:T.k==='siege'?'Ride against the besiegers':T.k==='fight'?'Ride to the battle':'Ride at them, the guards with you',why:T.why,primary:true});
     if(c&&!hostile)R.push({act:'gd-pay',label:'Pay '+c.fine+' gold',why:P.gold<c.fine?'Not enough gold':''});
-    if(!own&&t.owner&&P.fac!==t.owner)R.push({act:'gd-attack',label:'Attack the guards'+(hostile?'':' (the '+fc.n+' turns hostile)'),why:f.up()?'He is up on the wall, out of reach':''});
+    if(!own&&t.owner&&P.fac!==t.owner)R.push({act:'gd-attack',label:(L.length>1?'Attack the guards':'Attack him')+(hostile?'':' (the '+fc.n+' turns hostile)')});
     const line=this.say(own?'mine':hostile?'hostile':c?'crime':T?T.k:'quiet',t,T),cr=c&&!hostile?' You owe '+c.fine+' gold.':'';
     new Conversation(new PieceSpeaker({role:'guard',t,key:'guard:'+t.name,name:f.name(),sub:this.post(f),
       facts:'<p class="muted">'+(f.up()?'He calls down from the wall. ':'')+L.length+' guard'+(L.length>1?'s':'')+' at his post'+(fc?', of the <span style="color:'+fc.col+'">'+fc.n+'</span>':'')+' (power '+rating(L)+' vs your '+partyPower()+').'+cr+'</p>',replies:R}))
       .say(line).show({close:['dlg-close',null,'Leave']})}
-  // (the guards at his post and beside it, none up on a wall: their kinds, his first)
+  // (the guards at his post and beside it, his kind first; a man up on a wall alone, fought as one man (the owner, 2026-12-21: "You
+  //  can attack them as well it's the same as 1 unit"))
   static party(f){const t=f.t,m0=f.m,X=GUARD_TALK;if(f.up())return [m0.type];
     const ms=[...TownWatch.men(t),...(WallWatch.of.get(t)?.men||[])].filter(m=>m!==m0&&!m.hid&&!m.inside&&!(m.z>0)&&Math.hypot(m.x-m0.x,m.y-m0.y)<=X.near);
     ms.sort((a,b)=>Math.hypot(a.x-m0.x,a.y-m0.y)-Math.hypot(b.x-m0.x,b.y-m0.y));return [m0,...ms].slice(0,X.most).map(m=>m.type)}
@@ -69,7 +70,7 @@ class GuardTalk{
       // (a band or a beast: the guards come out beside you when you meet it, G.aid (engage.js startEncounter), dropped at any other fight)
       if(T.k==='foe')G.aid={t,ref:T.o};log(T.k==='siege'?'You ride against the besiegers of '+t.name+'.':T.k==='fight'?'You ride to the battle by '+t.name+'.':'You ride at '+T.n.toLowerCase()+' near '+t.name+'. Its guards come out to meet them with you.','good');
       return approach(T.o)}
-    if(a==='gd-attack'){if(f.up()||t.owner==='player'||!t.owner)return;const L=this.party(f),was=hostileTo(t.owner);G.gd=null;
+    if(a==='gd-attack'){if(t.owner==='player'||!t.owner)return;const L=this.party(f),was=hostileTo(t.owner);G.gd=null;
       if(!was&&realmOf(t.owner).provoke(20,10))log('The '+FACS[t.owner].n+' turns hostile to you.','bad','war');
       return startEncounter({kind:'guards',mine:true,ref:{town:t.name,fac:t.owner,x:f.m.x,y:f.m.y,n:L.length,cool:0},list:L,word:'guards',title:'The guards of '+t.name})}}
   // won (engage.js ON_WIN.guards): the fallen off the garrison, and the holding remembers
