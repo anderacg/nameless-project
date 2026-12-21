@@ -532,6 +532,21 @@ The owner, with a phone's picture of a village in the evening: "Why building don
 - **Smaller:** a person's shadow is `shade.men.tall` (0.55) of what their height truly throws, and `long` (1.1, was 2.2) px a px of height at most (`View3D.manLong`): about 0.4 of their height at noon and 1.1 at the day's ends, where it was over twice. The same in the people's own map (each card drawn that much shorter into it) and for the flat ones. A lamp's by night is 0.3 to 1 px a px of height (was 0.5 to 1.8). Buildings, trees and hills keep their true shadows.
 - **Not checked:** on a phone; the speed of the last step with the map kept.
 
+### Shadows and light: faster and clearer (2026-12-20)
+
+The owner: "Can we audit the shadow and lighting? ... Shall we enhance and optimize them?", then "build the shadow and lighting batches A and B". Measured headless (software GL, 844×390) on the hero's village and a walled town, before and after, 16 frames each.
+
+- **What stops a lamp, worked out once:** a light's flicker is now its strength alone (`setLamps` `f`; `World3D.lamps`, `windowLamps`). Its place and reach no longer flicker, so the lamps' signature holds and `View3D.stops` draws their rows again only when a lamp comes, goes or moves. At night, standing still: 16 of 16 frames → 1; walking: 16 → 2 in the village.
+- **Lamps fade:** one newly lit comes up over `lamps.fade.in` (0.4 s); one already lit keeps its place against the others as 1.5 times as strong (`fade.keep`), so no lamp blinks at the edge of the lit 24 as the view moves.
+- **People's shadows kept:** their map (`View3D.men`) is drawn again only when its signature changes (`menSig`: each man's place, picture and fade, the view, the sun); on a slower pace step at most every other frame. Standing still: 16 of 16 frames → 5–7.
+- **Trees' shadows still:** the shadow pass bends leaves by the wind's steady lean, not its gusts (`Wind3D.depth`). The sun's map is kept a second or so, so a gust froze in it and then jumped.
+- **Sharper sun shadows:** the map's box is fitted to what the view sees of the ground (`sunNeed`, `shade.fit`: from 24 px under the view's middle to 64 px over it, laid where shadows fall), square, kept while the view's need stays in it. The village: 708 px → 466 px a side, so a phone's 512 map has 0.91 px of ground to a texel, was 1.38 (2.3 times the texels on screen). Turning the view redraws it no more often (1 to 3 times in 24 frames, as before).
+- **Deeper shadows:** the sky gives a smaller share of the day's light (`light.hour`: hemi 1.2, sun 2.8; was 1.5 and 2.5), the night's `k` raised to keep the night as it was. Shadowed ground is 0.68 of the lit ground beside it on screen, was 0.74.
+- **Lamp shadows not olive:** a lamp's shadow keeps a quarter of the colour it takes away (`shade.men.hue`), the rest as plain dark, so the fire's warm light gone no longer leaves the ground green.
+- **Town at night:** the audit found a walled town much darker in 3D than in 2D (31 against 53). That was the probe's fault: it looked before the land was drawn, at the sheet under it. With the land drawn the town's middle is about 100 in both the old and the new build, so nothing was changed for it.
+- **Tests:** `world3d` (the flicker as strength, the fade, the people's map signature, `sunNeed`, the shadow pass's steady wind).
+- **Not checked:** a phone.
+
 ### North and the minimap's compass (2026-12-17)
 
 The owner: "Set the default camera to North. Make a compass at mini map ring as well".

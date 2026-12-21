@@ -5,7 +5,9 @@ class Wind3D{
   static of(view){return view.wind??=new Wind3D()}
   constructor(){
     this.air={value:new THREE.Vector4()};
-    this.depth=this.material(new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide}))
+    // (the shadows' depth: the wind's steady lean, not its gusts (the owner, 2026-12-20: "Shall we enhance and optimize them?":
+    //  the sun's map is drawn again every second or so, so a gust's sway in it froze and then jumped)
+    this.depth=this.material(new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide}),true)
   }
   still(){return this.air.value.set(0,0,0,0)}
   update(x,y,t=performance.now()/1000,weather){
@@ -14,17 +16,18 @@ class Wind3D{
     const ease=from=>Math.max(0,n.s-from)/(1-from);
     return this.air.value.set(t,n.d,ease(WIND.calm),ease(WIND.tree.from))
   }
-  material(m){
+  material(m,steady=false){
     const compile=m.onBeforeCompile,key=m.customProgramCacheKey();
-    m.customProgramCacheKey=()=>key+'-wind';
+    m.customProgramCacheKey=()=>key+(steady?'-wind-steady':'-wind');
     m.onBeforeCompile=(s,r)=>{
       compile.call(m,s,r);
       s.uniforms.foliageWind=this.air;
       s.vertexShader='uniform vec4 foliageWind; attribute vec2 flex;\n'+
-        s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+Wind3D.bend)
+        s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+(steady?Wind3D.bend.replace(Wind3D.gust,'.5'):Wind3D.bend))
     };
     return m
   }
+  static gust='.5+.32*sin(phase)+.18*sin(phase*1.63+foot.y*.11)';
   static bend=`
     #ifdef USE_INSTANCING
       float force=dot(flex,foliageWind.zw);
@@ -32,7 +35,7 @@ class Wind3D{
         vec2 foot=instanceMatrix[3].xz;
         float time=foliageWind.x, dir=foliageWind.y;
         float phase=time*1.9-dir*foot.x*.10+foot.y*.06;
-        float gust=.5+.32*sin(phase)+.18*sin(phase*1.63+foot.y*.11);
+        float gust=${Wind3D.gust};
         float lean=dir*force*(.22+.78*gust*gust)*instanceMatrix[1].y;
         vec3 dx=instanceMatrix[0].xyz,dz=instanceMatrix[2].xyz;
         transformed.xz+=lean*vec2(dx.x/dot(dx,dx),dz.x/dot(dz,dz));

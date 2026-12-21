@@ -189,7 +189,7 @@ const World3D={
      from its windows (light.win; buildings3d.js windowLamps), not by its one light before its door; a site's windows too) */
   lamps(F,a){const V=this.V,L=WORLD3D.light.lamps,W=WORLD3D.light.win.on,M=NIGHT_SKY.map,G=FLAMES.glow,t=fireTime(),out=this.lampQ||(this.lampQ=[]);let n=0;
     if(a>0)for(const q of LIGHTQ){const X=q.x+F.cam.x,Y=q.y+F.cam.y;if(!inSight(q.point?.x??X,q.point?.z??Y)||W&&q.lot&&this.lots.lit(q.lot))continue;const k=q.k??fireNoise(t*1.4,q.id??q.x),g=q.g??L.up,d=q.point?0:depAt(X,Y+g),o=out[n]||(out[n]={});n++;
-      o.x=q.point?.x??X;o.y=q.point?.y??d-Y;o.z=q.point?.z??d;o.r=Math.max(2,q.r*(1+(q.p??G.pulse)*(2*k-1)))*(q.w?M.room.pool/M.pool:1)*L.reach;o.s=Math.min(1,a*M.lift*(q.s??1)*(.85+.3*k));o.c=null;o.d=null}
+      o.x=q.point?.x??X;o.y=q.point?.y??d-Y;o.z=q.point?.z??d;o.r=Math.max(2,q.r)*(q.w?M.room.pool/M.pool:1)*L.reach;o.s=Math.min(1,a*M.lift*(q.s??1));o.f=(.85+.3*k)*(1+(q.p??G.pulse)*(2*k-1));o.c=null;o.d=null}
     if(a>0&&W){n=this.lots.lamps(out,n,a);n=this.stood.lamps(out,n,a)}
     out.length=n;const mid=MapCam.mid,got=V.setLamps(V.veilU,out,mid.x,depAt(mid.x,mid.y));V.stops(V.scene,V.veilU,V.o,1,VW,VH,this.holesF||(this.holesF=()=>this.holes()));return got},
   // (the gateways of the rings laid, for what stops a lamp (View3D stops): each gate's tile at its ground's height, its

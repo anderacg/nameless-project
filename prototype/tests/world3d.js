@@ -592,6 +592,15 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     ok(kept===Q.n&&far===(Q.n-1)*100,'more than '+Q.n+': the nearest the view\'s middle kept');
     try{W.pace.lv=K.pace.steps.length;const slow=set(many);ok(slow===W.pace.get('lamps')&&slow<Q.n,'frames slow: '+slow+' lamps lit')}finally{W.pace.lv=lv}
     ok(set([])===0&&U.lampN.value===0,'no light, no lamp');
+    {const U2=t.lampU(new T3.Color()),put=l=>VV.setLamps(U2,l,0,0),lamp={x:0,y:6,z:0,r:30,s:.6};put([{...lamp,f:1}]);const full=U2.lampC.value[0],at=Array.from(U2.lampP.value.slice(0,4));
+     put([{...lamp,f:.5}]);const half=U2.lampC.value[0],at2=Array.from(U2.lampP.value.slice(0,4));put([lamp,{x:300,y:6,z:0,r:30,s:.6}]);const fresh=U2.lampC.value[3];
+     ok(full>0&&Math.abs(half-full/2)<1e-6&&at.every((v,i)=>v===at2[i])&&fresh>=0&&fresh<U2.lampC.value[0]/2,'a light\'s flicker is its strength alone: where it stands and how far it reaches the same (what stops it not worked out again each night frame); the first lit at once, one newly lit comes up over '+Q.fade.in+' s')}
+    {const sheet={q:2,an:{array:new Float32Array(24)},uv:{array:new Float32Array(16)},fade:{array:new Float32Array(8)},tex:{version:1}},sig=()=>t.View3D.menSig(sheet,512,40,{id:3,version:1},null),a=sig(),b=sig();
+     sheet.an.array[12]=5;const moved=sig();sheet.an.array[12]=0;sheet.tex.version=2;const drawn=sig();sheet.tex.version=1;
+     ok(a===b&&moved!==a&&drawn!==a&&t.View3D.menSig(sheet,512,41,{id:3,version:1},null)!==a,'the people\'s shadow map drawn again only when a man moves, his picture changes or the view does (its signature)')}
+    {const C=new T3.OrthographicCamera(-50,50,30,-30,1,1000);C.position.set(100,200,300);C.up.set(0,0,-1);C.lookAt(100,0,300);C.updateProjectionMatrix();
+     const flat=t.sunNeed(C,0,0,0,0,0,0),lean=t.sunNeed(C,0,0,1,0,0,10),r=v=>Math.round(v);
+     ok(flat&&r(flat[0])===50&&r(flat[2])===150&&r(flat[1])===270&&r(flat[3])===330&&lean&&r(lean[0])===40&&r(lean[2])===150,'the sun\'s map over what the view sees of the ground ('+flat.map(r)+'), and where what stands up to '+10+' px over it lays its shadow ('+lean.map(r)+')')}
     const two=set([{x:0,y:6,z:0,r:30,s:.6,d:[0,0,1]},{x:1,y:6,z:0,r:30,s:.6,d:[0,0,-1]},{x:2,y:6,z:0,r:30,s:.6,d:[0,0,1]},{x:300,y:6,z:0,r:30,s:.6}]),D=U.lampD.value;
     ok(two===3&&D[2]===1&&D[5]===-1&&D[6]===0&&D[7]===0&&D[8]===0&&/lampD\[LAMPS\]/.test(t.LAMP_GLSL)&&/smoothstep\(/.test(t.LAMP_GLSL),'windows\' lamps keep their ways: two at one place shining the same way one lamp, one shining the other way its own; a fire shines all round');
     const wq=[],wn=t.windowLamps(wq,0,[{x:3,y:4,z:5,d:[0,0,1],s:1},{x:0,y:0,z:0,d:[1,0,0],s:.5}],{x:100,y:10,z:200},2,1,7),WN=L.win;
@@ -800,13 +809,15 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
           f.array.every((v,i)=>Number.isFinite(v)&&v>=0&&(!v||a.position.getY(i>>1)>0&&i%2===channel))
       };
       ok(anchored(oak,1)&&anchored(flowers,0),'flex is baked into the models and roots stay fixed');
-      const same=m=>{
+      const same=(m,bend=t.Wind3D.bend)=>{
         const s={uniforms:{},vertexShader:'#include <begin_vertex>\n#include <project_vertex>',fragmentShader:''};
         m.onBeforeCompile(s);
-        return s.uniforms.foliageWind===wind.air&&s.vertexShader.includes(t.Wind3D.bend)
-      };
-      ok([oak.material,flowers.material,oak.customDepthMaterial].every(same)&&flowers.customDepthMaterial===wind.depth,
-        'leaves and their shadow pass share one wind sample and bend');
+        return s.uniforms.foliageWind===wind.air&&s.vertexShader.includes(bend)
+      },steady=t.Wind3D.bend.replace(t.Wind3D.gust,'.5');
+      ok([oak.material,flowers.material].every(m=>same(m))&&oak.customDepthMaterial===wind.depth&&flowers.customDepthMaterial===wind.depth,
+        'leaves and their shadow pass share one wind sample');
+      ok(same(wind.depth,steady)&&!same(wind.depth)&&steady!==t.Wind3D.bend&&wind.depth.customProgramCacheKey()!==oak.material.customProgramCacheKey(),
+        'the shadow pass bends by the steady wind, not its gusts (the sun map is kept a second: a gust froze in it, then jumped)');
       const matrix=oak.instanceMatrix.version;
       W.hold={s:1,d:1};K.on=true;wind.update(0,0,20);
       ok(air.x===20&&oak.instanceMatrix.version===matrix&&!wind.still().length(),'wind advances without moving instances and stops indoors')
