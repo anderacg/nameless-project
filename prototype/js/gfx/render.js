@@ -921,7 +921,7 @@ function drawBattle(){
   // bview), the HUD over it at the screen's scale
   if(B.cam)camTick();const Cz=B.cam?B.cam.z:1,V=bview();
   // (deploying, the battle's clock stands: who sees whom is reckoned on the real one as your men are placed, terrain.js)
-  if(sightOn()&&B.deploy){const n=performance.now(),S=B.sight;if(!S||!(n-(S.rt||0)<250)){sightStep(true);B.sight.rt=n}}ctx.fillStyle='#07090e';ctx.fillRect(0,0,V.w,V.h);if(B.world)B.world.base();const scrT=ctx.getTransform(),w3=typeof World3D!=='undefined',f3=w3&&!B.world&&World3D.field(V,Cz),g3=B.world&&w3&&World3D.live()?World3D.lay():f3?World3D.lay(f3):null;try{ctx.save();if(B.cam){ctx.scale(Cz,Cz);const q=B.world?VS:V.k;ctx.translate(-Math.round(B.cam.x*Cz*q)/(Cz*q),-Math.round(B.cam.y*Cz*q)/(Cz*q))}
+  if(sightOn()&&B.deploy){const n=performance.now(),S=B.sight;if(!S||!(n-(S.rt||0)<250)){sightStep(true);B.sight.rt=n}}ctx.fillStyle='#07090e';ctx.fillRect(0,0,V.w,V.h);if(B.world)B.world.base();const scrT=ctx.getTransform(),w3=typeof World3D!=='undefined',f3=w3&&!B.world&&World3D.field(V,Cz),g3=B.world&&w3&&World3D.live()?World3D.lay():f3?World3D.lay(f3):null;try{ctx.save();const hudT=ctx.getTransform();if(B.cam){ctx.scale(Cz,Cz);const q=B.world?VS:V.k;ctx.translate(-Math.round(B.cam.x*Cz*q)/(Cz*q),-Math.round(B.cam.y*Cz*q)/(Cz*q))}
   // (the field's ground, or the map's under a fight on it, and what lies flat on it; in the 3D view (world3d.js Field3D) all of it
   //  and those who stand on it are there already)
   //  (a fight on the map in 3D: what lies flat on a sheet of its own under its men, terrain3d.js Marks3D; m3)
@@ -964,8 +964,9 @@ function drawBattle(){
     else{ctx.fillStyle=p.c;ctx.fillRect(Math.round(p.x),Math.round(p.y),2,2)}ctx.restore()}
   vfxAir();stateFxAir();heroFxAir();skillFxAir();bossFxAir();WorldCombat.drawRewards();// (sparks, glows, embers, flying blood: vfx.js)
   if(DROPS.on)BattleDrops.of(B).draw();// (what falls: its dots and the icons on the ground, battle/drops.js)
-  // (a number pops up big and settles; at the battle's scale, never too big nor too small on the screen: sprites.js floatTxt)
-  for(const f of B.floats){const a=f.age||0,k=a<.12?1+(1-a/.12)*.6:1;floatTxt(f.t,f.x,f.y-fieldLift(f.x,f.y),f.c,k)}
+  // (a number pops up big and settles; at the battle's scale, never too big nor too small on the screen: sprites.js floatTxt; laid out
+  //  clear of each other and of the groups' plates (hudT: their frame), a cast's name one a caster: vfx.js drawFloats)
+  drawFloats(hudT);
   ctx.restore();
   IndividualHealth.battle();if(B.world)WorldFlags.draw(G.cam);
   battleTargetFeedback.drawTarget();

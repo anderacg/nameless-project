@@ -23,7 +23,9 @@ const withinOf=(x,y,r,list)=>list.filter(e=>Math.hypot(e.x-x,e.y-y)-(e.s.big?12:
 // where it aims: your hero, where she aims (the cursor with the manual control, B.aiAim under command); a champion, at its target
 const aimOf=(K,at,d)=>K.hero?aimPoint(d):at||{x:K.u.x+(K.u.face||1)*d,y:K.u.y};
 const angleOf=(K,at)=>K.hero?B.aim:Math.atan2(at.y-K.u.y,at.x-K.u.x);
-const castSay=(u,t,c)=>B.floats.push({x:u.x,y:u.y-fxUp(28),t,life:.8,c:c||sideCol(u,'say')});
+// (a cast's name over its caster: the float as ever, its caster kept beside it for the drawing alone (gfx/vfx.js sayOf, drawFloats: one
+// name a caster on the screen, the same cast by several near merged, clear of the groups' plates; the owner, 2026-12-20))
+const castSay=(u,t,c)=>B.floats.push(sayOf({x:u.x,y:u.y-fxUp(28),t,life:.8,c:c||sideCol(u,'say')},u));
 /* War Banners (data/abilities.js SKILL_RULES banner; the owner, 2026-12-21: "now build batch C, the skill fixes"): B.banners, one a
    side, {x, y, r, t, T, team}, a new one in place of its side's old; each frame (battle.js, with a hero or none) its time runs and
    every friend of its side within r is warded (wardT at least linger s), so one who walks in later is warded too, one who walks out

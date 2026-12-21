@@ -16,7 +16,9 @@
        reach a ring on the ground (was a flat disc in the HUD's frame, off the field on the map).
    With them: a glow over a reach (a nova's) at areaGlow of its strength, and the after-images of a leap or a dash in the man's side's
    colour, not white (vfx.js), so the men in them are not whited out.
-   Light (Settings, Battle effects): none of it but the banner, which is the skill itself. Reduced motion: no flutter */
+   Light (Settings, Battle effects): none of it but the banner, which is the skill itself. Reduced motion: no flutter.
+   Each in its school's colour (vfx.js SKILL_SCHOOL: the cry's shout and flares, the banner's reach, the volley's mark, heal's light, a
+   chant's), each reach on the ground a circle of it (GROUND_MARK) (the owner, 2026-12-20) */
 const SKILL_FX={on:true,areaGlow:.4,
   whirl:{arcs:3,r:1.15,life:.42,bits:10,col:['255,236,170','255,170,140']},
   leap:{crater:{r:15,life:3},dust:8},
@@ -29,14 +31,14 @@ const SKILL_FX={on:true,areaGlow:.4,
   cry:{waves:3,life:.7,flare:.9},
   banner:{h:26,cloth:[11,8],wave:1.2,drop:.2,back:6,trim:'#e8b94a'},
   wake:{core:.2,wisps:4,fan:1.1,wl:24,amp:.45,run:14,motes:6,drift:1.5},
-  chant:{bar:[14,2],runes:12,ring:10,motes:8,reach:14,spin:1.5,col:{fireball:'255,140,60',nova:'170,220,255',heal:'140,240,140',volley:'255,224,138',quake:'214,176,120',banner:'232,185,74',heavybolt:'255,200,140'}}};
+  chant:{bar:[14,2],runes:12,ring:10,motes:8,reach:14,spin:1.5,col:{}}};
 // (particles of these kinds are drawn by solid paint, the rest by light added)
 const SKILL_SOLID=new Set(['skBit','skSpike','skChip','skSmoke','skShard']);
 const skOn=()=>SKILL_FX.on&&!!B&&!fxLite();
 // (a crisp line of w px squares from (x0, y0) to (x1, y1))
 function pxLine(x0,y0,x1,y1,w=1){const n=Math.max(1,Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))));for(let i=0;i<=n;i++)ctx.fillRect(Math.round(x0+(x1-x0)*i/n),Math.round(y0+(y1-y0)*i/n),w,w)}
 // (a ragged patch on the ground: r px across, flattened, its edge bumped by the hash of its seed)
-function skPatch(x,y,r,seed,fill){ctx.fillStyle=fill;ctx.beginPath();for(let i=0;i<32;i++){const b=i/32*6.283,e=r*(.78+.22*PX.hash(i>>1,seed,61)+.12*PX.hash(i,seed,62));ctx.lineTo(x+Math.cos(b)*e,y+Math.sin(b)*e*.42)}ctx.closePath();ctx.fill()}
+function skPatch(x,y,r,seed,fill){ctx.fillStyle=fill;ctx.beginPath();for(let i=0;i<32;i++){const b=i/32*6.283,e=r*(.78+.22*PX.hash(i>>1,seed,61)+.12*PX.hash(i,seed,62));ctx.lineTo(x+Math.cos(b)*e,y+Math.sin(b)*e*GROUND_MARK.sq)}ctx.closePath();ctx.fill()}
 // (a puff of smoke or dust: n of them, rising)
 const skDust=(x,y,n,col,up=14)=>{for(let i=0;i<n;i++){const b=fxr()*6.283;fxp({k:'skSmoke',x:x+Math.cos(b)*4,y:y+Math.sin(b)*2,sv:[Math.cos(b)*(8+fxr()*14),-(up*.3+fxr()*up*.3)],r:2+fxr()*2,col,life:.8+fxr()*.5,area:true})}};
 // a wake of speed (a dash's, a shield's rush; the owner, 2026-12-01: "too straight, can we make it slightly cooler?"): a bright core
@@ -56,9 +58,9 @@ const SKILL_CAST={
   whirl(u){const S=SKILL_FX.whirl,r=((u.s.reach||12)+12)*S.r,c=u.team?S.col[1]:S.col[0];for(let i=0;i<S.arcs;i++)fxp({k:'skArc',x:u.x,y:u.y-fxUp(6),fol:u,r,a:i/S.arcs*6.283,col:c,life:S.life});
     for(let i=0;i<S.bits;i++){const b=fxr()*6.283,v=40+fxr()*60;fxp({k:'skBit',x:u.x+Math.cos(b)*r*.5,y:u.y+Math.sin(b)*r*.2,vx:Math.cos(b)*v,vy:Math.sin(b)*v*.4,z:1,vz:30+fxr()*40,g:220,col:fxr()<.6?'#5a7a2e':'#7a6040',life:.7,area:true})}},
   quake(u,d){const S=SKILL_FX.quake,R=50*d.A.r;
-    for(let i=0;i<S.fissures;i++){const b=i/S.fissures*6.283+fxr()*.5,pts=[[0,0]];let x=0,y=0;const L=R*(.6+fxr()*.4);for(let s=1;s<=5;s++){const d=L*s/5,j=(fxr()-.5)*.5;x=Math.cos(b+j)*d;y=Math.sin(b+j)*d*.45;pts.push([x,y])}
+    for(let i=0;i<S.fissures;i++){const b=i/S.fissures*6.283+fxr()*.5,pts=[[0,0]];let x=0,y=0;const L=R*(.6+fxr()*.4);for(let s=1;s<=5;s++){const d=L*s/5,j=(fxr()-.5)*.5;x=Math.cos(b+j)*d;y=Math.sin(b+j)*d*GROUND_MARK.sq;pts.push([x,y])}
       fxp({k:'skFissure',x:u.x,y:u.y,pts,life:S.life,area:true})}
-    for(let i=0;i<S.spikes;i++){const b=fxr()*6.283,d=R*(.35+fxr()*.6);fxp({k:'skSpike',x:u.x+Math.cos(b)*d,y:u.y+Math.sin(b)*d*.45,h:S.h[0]+fxr()*(S.h[1]-S.h[0]),del:d/R*.25,life:S.spikeLife+d/R*.25,area:true})}
+    for(let i=0;i<S.spikes;i++){const b=fxr()*6.283,d=R*(.35+fxr()*.6);fxp({k:'skSpike',x:u.x+Math.cos(b)*d,y:u.y+Math.sin(b)*d*GROUND_MARK.sq,h:S.h[0]+fxr()*(S.h[1]-S.h[0]),del:d/R*.25,life:S.spikeLife+d/R*.25,area:true})}
     skDust(u.x,u.y,6,'170,150,120',18)},
   dash(u,d){const S=SKILL_FX.dash,D=d.st&&d.st.dash;if(!D)return;const dx=D.tx-D.sx,dy=D.ty-D.sy,L=Math.hypot(dx,dy)||1,a=Math.atan2(dy,dx);
     // (the foes on his line, as they stand now: read, never touched)
@@ -66,12 +68,12 @@ const SKILL_CAST={
       fxp({k:'skCut',x:e.x,y:bodyY(e,FX_BODY.swing),fol:e,a:a+(fxr()<.5?.9:-.9),w:S.w,del:t*D.dur,life:S.cut+t*D.dur})}},
   volley(u,d){const S=SKILL_FX.volley,c=d.at||(u.hero?aimPoint(130):null);if(c)fxp({k:'skMark',x:c.x,y:c.y,r:S.r*d.A.r,life:S.life,area:true})},
   nova(u,d){const S=SKILL_FX.nova,R=60*d.A.r;
-    for(let i=0;i<S.shards;i++){const b=i/S.shards*6.283+fxr()*.3,d=R*(.3+fxr()*.65),x=u.x+Math.cos(b)*d,y=u.y+Math.sin(b)*d*.45,del=d/R*.2;
+    for(let i=0;i<S.shards;i++){const b=i/S.shards*6.283+fxr()*.3,d=R*(.3+fxr()*.65),x=u.x+Math.cos(b)*d,y=u.y+Math.sin(b)*d*GROUND_MARK.sq,del=d/R*.2;
       fxp({k:'skShard',x,y,h:5+fxr()*6,lean:Math.round(Math.cos(b)*1.5),del,life:S.life+del,area:true});
       for(let k=0;k<3;k++){const c=b+(fxr()-.5)*1.6,v=20+fxr()*30;fxp({k:'skChip',x,y,cv:[Math.cos(c)*v,Math.sin(c)*v*.45,30+fxr()*40],del:del+S.life*.6,life:del+S.life*.6+.5,area:true})}}
     fxp({k:'skRime',x:u.x,y:u.y,r:R*.6,seed:fxr()*99|0,life:S.rime.life,area:true})},
   heal(u,d){const S=SKILL_FX.heal,R=90*d.A.r;fxp({k:'skBeam',x:u.x,y:u.y,fol:u,w:S.beam.w,h:S.beam.h,life:S.beam.life});fxp({k:'skRune',x:u.x,y:u.y,fol:u,r:13,life:S.rune});
-    for(const o of [u,...alliesOf(u).filter(o=>Math.hypot(o.x-u.x,o.y-u.y)<R)])for(let i=0;i<S.motes;i++){const del=fxr()*.4;fxp({k:'skMote',x:o.x+fxUp((fxr()-.5)*8),y:o.y-fxUp(fxr()*4),fol:o,rise:16+fxr()*10,del,life:.7+del,col:fxr()<.7?'170,255,150':'255,240,160'})}},
+    for(const o of [u,...alliesOf(u).filter(o=>Math.hypot(o.x-u.x,o.y-u.y)<R)])for(let i=0;i<S.motes;i++){const del=fxr()*.4;fxp({k:'skMote',x:o.x+fxUp((fxr()-.5)*8),y:o.y-fxUp(fxr()*4),fol:o,rise:16+fxr()*10,del,life:.7+del,col:fxr()<.7?schoolCol('heal'):'255,240,160'})}},
   cry(u){const S=SKILL_FX.cry;for(let i=0;i<S.waves;i++)fxp({k:'skShout',x:u.x+fxUp((u.face||1)*3),y:bodyY(u,.8),fol:u,f:u.face||1,del:i*.12,life:S.life+i*.12});
     for(const o of B.units)if(o!==u&&o.hp>0&&battleFriend(o,u)&&o.buffT>0)fxp({k:'skFlare',x:o.x,y:bodyY(o,1)-fxUp(2),fol:o,del:fxr()*.25,life:S.flare})},
   banner(u){const S=SKILL_FX.banner,pb=Banners.of(u);if(pb)BANNER_AT.set(pb,performance.now()/1000);for(let i=0;i<6;i++){const b=fxr()*6.283;fxp({k:'skSmoke',x:u.x+Math.cos(b)*3,y:u.y+Math.sin(b),sv:[Math.cos(b)*(14+fxr()*10),-3],r:2,col:'190,170,130',del:S.drop,life:S.drop+.6,area:true})}}};
@@ -85,24 +87,25 @@ battleOn((type,d)=>{if(!skOn()||!d||!d.u)return;if(type==='cast'&&SKILL_CAST[d.i
 // (each with what is left of its life (a) and how far through it (q), past its delay (del); null before it shows)
 function skAge(p){const s=p.age-(p.del||0),L=p.life-(p.del||0);return s<0?null:[1-s/L,s/L,s]}
 // on the ground, under the fighters: fissures, crater, scorch, rime, the rune, the volley's mark, the banner's reach
-function skillFxGround(){if(!B)return;skillBannerGround();specialFxGround();if(!FXP.length||!SKILL_FX.on)return;ctx.save();fxEach(FXP,p=>{if(p.k[0]!=='s'||p.k[1]!=='k')return;const g=skAge(p);if(!g)return;const [a,q]=g;
+const SK_GROUND=new Set(['skFissure','skCrater','skScorch','skRime','skRune','skMark']),SK_AIR=new Set(['skArc','skBit','skSmoke','skSpike','skShard','skChip','skBoom','skCut','skBeam','skMote','skShout','skFlare']);
+function skillFxGround(){if(!B)return;skillBannerGround();specialFxGround();if(!FXP.length||!SKILL_FX.on)return;const sq=GROUND_MARK.sq;ctx.save();fxEach(FXP,p=>{const g=skAge(p);if(!g)return;const [a,q]=g;
   if(p.k==='skFissure'){const n=Math.min(1,q*5)*(p.pts.length-1);ctx.globalCompositeOperation='source-over';ctx.fillStyle='rgba(46,32,20,'+(Math.min(1,a*2)*.75).toFixed(2)+')';skPath(p,n,2);
     if(q<.5){ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,140,50,'+((1-q*2)*.9).toFixed(2)+')';skPath(p,n,1)}}
   else if(p.k==='skCrater'){ctx.globalCompositeOperation='source-over';const f=Math.min(1,a*2.5);skPatch(p.x,p.y,p.r,p.seed,'rgba(60,44,28,'+(.32*f).toFixed(2)+')');skPatch(p.x,p.y,p.r*.55,p.seed+1,'rgba(40,28,18,'+(.3*f).toFixed(2)+')')}
   else if(p.k==='skScorch'){ctx.globalCompositeOperation='source-over';const f=Math.min(1,a*2.5);skPatch(p.x,p.y,p.r,p.seed,'rgba(30,22,16,'+(.4*f).toFixed(2)+')');if(q<.25){ctx.globalCompositeOperation='lighter';skPatch(p.x,p.y,p.r*.5,p.seed+2,'rgba(255,110,40,'+((1-q*4)*.5).toFixed(2)+')')}}
   else if(p.k==='skRime'){ctx.globalCompositeOperation='source-over';const f=Math.min(1,a*2,q*6);skPatch(p.x,p.y,p.r,p.seed,'rgba(214,236,250,'+(.16*f).toFixed(2)+')');skPatch(p.x,p.y,p.r*.6,p.seed+3,'rgba(235,248,255,'+(.14*f).toFixed(2)+')');ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(230,248,255,'+(.8*f).toFixed(2)+')';
-    for(let i=0;i<14;i++){const b=PX.hash(i,p.seed,7)*6.283,d=PX.hash(i,p.seed,9)*p.r*.9;if(Math.floor(performance.now()/180+i)%5)ctx.fillRect(Math.round(p.x+Math.cos(b)*d),Math.round(p.y+Math.sin(b)*d*.42),1,1)}}
-  else if(p.k==='skRune'){ctx.globalCompositeOperation='lighter';const f=Math.min(1,a*2,q*5),r=p.r*(.8+.2*Math.min(1,q*3)),t=q*2;ctx.fillStyle='rgba(150,240,150,'+(.8*f).toFixed(2)+')';
-    for(let i=0;i<36;i++){if(i%6===5)continue;const b=i/36*6.283+t;ctx.fillRect(Math.round(p.x+Math.cos(b)*r),Math.round(p.y+Math.sin(b)*r*.42),1,1)}
-    for(let i=0;i<6;i++){const b=i/6*6.283-t;ctx.fillRect(Math.round(p.x+Math.cos(b)*r*.6),Math.round(p.y+Math.sin(b)*r*.6*.42),2,1)}}
-  else if(p.k==='skMark'){ctx.globalCompositeOperation='lighter';const f=Math.min(1,a*2),r=p.r*(1+.5*Math.max(0,1-q*2.5)),c='rgba(255,214,120,'+(.75*f).toFixed(2)+')';ctx.fillStyle=c;
-    for(let i=0;i<48;i++){if(i%12>8)continue;const b=i/48*6.283+.13;ctx.fillRect(Math.round(p.x+Math.cos(b)*r),Math.round(p.y+Math.sin(b)*r*.42),1,1)}
-    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])pxLine(p.x+dx*r*.75,p.y+dy*r*.75*.42,p.x+dx*r*1.08,p.y+dy*r*1.08*.42);ctx.fillRect(Math.round(p.x)-1,Math.round(p.y),3,1)}
-  ctx.globalCompositeOperation='source-over'},fxOnMan);ctx.restore();artFxGround()}// (the weapon arts': artfx.js)
+    for(let i=0;i<14;i++){const b=PX.hash(i,p.seed,7)*6.283,d=PX.hash(i,p.seed,9)*p.r*.9;if(Math.floor(performance.now()/180+i)%5)ctx.fillRect(Math.round(p.x+Math.cos(b)*d),Math.round(p.y+Math.sin(b)*d*sq),1,1)}}
+  else if(p.k==='skRune'){ctx.globalCompositeOperation='lighter';const f=Math.min(1,a*2,q*5),r=p.r*(.8+.2*Math.min(1,q*3)),t=q*2;ctx.fillStyle='rgba('+schoolCol('heal')+','+(.8*f).toFixed(2)+')';
+    for(let i=0;i<36;i++){if(i%6===5)continue;const b=i/36*6.283+t;ctx.fillRect(Math.round(p.x+Math.cos(b)*r),Math.round(p.y+Math.sin(b)*r*sq),1,1)}
+    for(let i=0;i<6;i++){const b=i/6*6.283-t;ctx.fillRect(Math.round(p.x+Math.cos(b)*r*.6),Math.round(p.y+Math.sin(b)*r*.6*sq),2,1)}}
+  else if(p.k==='skMark'){ctx.globalCompositeOperation='lighter';const f=Math.min(1,a*2),r=p.r*(1+.5*Math.max(0,1-q*2.5)),c='rgba('+schoolCol('volley')+','+(.75*f).toFixed(2)+')';ctx.fillStyle=c;
+    for(let i=0;i<48;i++){if(i%12>8)continue;const b=i/48*6.283+.13;ctx.fillRect(Math.round(p.x+Math.cos(b)*r),Math.round(p.y+Math.sin(b)*r*sq),1,1)}
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])pxLine(p.x+dx*r*.75,p.y+dy*r*.75*sq,p.x+dx*r*1.08,p.y+dy*r*1.08*sq);ctx.fillRect(Math.round(p.x)-1,Math.round(p.y),3,1)}
+  ctx.globalCompositeOperation='source-over'},fxOnMan,p=>SK_GROUND.has(p.k));ctx.restore();artFxGround()}// (the weapon arts': artfx.js)
 // (a fissure's path, n of its steps opened, in w px)
 function skPath(p,n,w){for(let i=0;i<Math.floor(n);i++){const [x0,y0]=p.pts[i],[x1,y1]=p.pts[i+1],f=Math.min(1,n-i);pxLine(p.x+x0,p.y+y0,p.x+x0+(x1-x0)*f,p.y+y0+(y1-y0)*f,i<2?w:Math.max(1,w-1))}}
 // in the air, over the fighters: the rest (light added, but what is solid: SKILL_SOLID)
-function skillFxAir(){if(!B)return;if(FXP.length&&SKILL_FX.on){ctx.save();fxEach(FXP,p=>{if(p.k[0]!=='s'||p.k[1]!=='k'||p.k==='skFissure')return;const g=skAge(p);if(!g)return;const [a,q,s]=g;ctx.globalCompositeOperation=SKILL_SOLID.has(p.k)?'source-over':'lighter';
+function skillFxAir(){if(!B)return;if(FXP.length&&SKILL_FX.on){ctx.save();fxEach(FXP,p=>{const g=skAge(p);if(!g)return;const [a,q,s]=g;ctx.globalCompositeOperation=SKILL_SOLID.has(p.k)?'source-over':'lighter';
   if(p.k==='skArc'){const b0=p.a+q*14,R=p.r/worldEffectScale(),N=Math.ceil(1.5*R);for(let i=0;i<N;i++){const t=i/N,b=b0-t*1.5,w=Math.max(1,Math.round(3*(1-t))),r=R*(.75+.25*Math.min(1,q*3));ctx.fillStyle=t<.12?'rgba(255,255,255,'+a.toFixed(2)+')':'rgba('+p.col+','+(a*(1-t)).toFixed(2)+')';
       for(let j=0;j<w;j++)ctx.fillRect(Math.round(p.x+Math.cos(b)*(r-j)),Math.round(p.y+Math.sin(b)*(r-j)*.45),1,1)}}
   else if(p.k==='skBit'){ctx.globalAlpha=Math.min(1,a*2);ctx.fillStyle=p.col;ctx.fillRect(Math.round(p.x),Math.round(p.y-p.z),1,1)}
@@ -112,16 +115,16 @@ function skillFxAir(){if(!B)return;if(FXP.length&&SKILL_FX.on){ctx.save();fxEach
   else if(p.k==='skShard'){const up=q<.15?q/.15:1;if(q>.6)return;const h=Math.round(p.h*up),X=Math.round(p.x),Y=Math.round(p.y);ctx.fillStyle='rgba(40,70,110,.3)';ctx.fillRect(X-1,Y,4,1);
     for(let i=0;i<h;i++){const t=i/h,hw=t<.6?1:0,x=X+Math.round(p.lean*t);ctx.fillStyle='#7cc0ec';ctx.fillRect(x-hw,Y-i,1,1);ctx.fillStyle='#dff4ff';ctx.fillRect(x,Y-i,1,1);if(hw){ctx.fillStyle='#4a90c8';ctx.fillRect(x+1,Y-i,1,1)}}ctx.fillStyle='#ffffff';ctx.fillRect(X+p.lean,Y-h,1,1)}
   else if(p.k==='skChip'){const [vx,vy,vz]=p.cv,z=Math.max(0,vz*s-130*s*s);ctx.globalAlpha=Math.min(1,a*3);ctx.fillStyle=s<.1?'#ffffff':'#bfe6ff';ctx.fillRect(Math.round(p.x+vx*s),Math.round(p.y+vy*s-z),1,1)}
-  else if(p.k==='skBoom'){const d=p.r*(.15+.85*Math.sqrt(q)),r=Math.max(1,Math.round(4*(1-q)+1)),pf=firePuff(r,Math.min(3,Math.floor(q*4)),p.v),x=p.x+Math.cos(p.b)*d,y=p.y+Math.sin(p.b)*d*.45-q*6;
+  else if(p.k==='skBoom'){const d=p.r*(.15+.85*Math.sqrt(q)),r=Math.max(1,Math.round(4*(1-q)+1)),pf=firePuff(r,Math.min(3,Math.floor(q*4)),p.v),x=p.x+Math.cos(p.b)*d,y=p.y+Math.sin(p.b)*d*GROUND_MARK.sq-q*6;
     ctx.globalCompositeOperation='source-over';ctx.globalAlpha=Math.min(1,a*1.8);ctx.drawImage(pf,Math.round(x)-r-1,Math.round(y)-r-1)}
   else if(p.k==='skCut'){const L=p.w*Math.min(1,q/.25),f=q<.25?1:1-(q-.25)/.75,cx=Math.cos(p.a),cy=Math.sin(p.a);ctx.fillStyle='rgba(255,236,190,'+(f*.8).toFixed(2)+')';pxLine(p.x-cx*L/2,p.y-cy*L/2,p.x+cx*L/2,p.y+cy*L/2,2);
     ctx.fillStyle='rgba(255,255,255,'+f.toFixed(2)+')';pxLine(p.x-cx*L/2,p.y-cy*L/2,p.x+cx*L/2,p.y+cy*L/2)}
   else if(p.k==='skBeam'){const up=Math.min(1,q/.2),f=q<.5?1:1-(q-.5)/.5,h=Math.round(p.h*up),X=Math.round(p.x),Y=Math.round(p.y);
-    for(let dx=-p.w;dx<=p.w;dx++){const e=1-Math.abs(dx)/(p.w+1);ctx.fillStyle='rgba(170,255,160,'+(f*e*e*.55).toFixed(2)+')';ctx.fillRect(X+dx,Y-h,1,h)}ctx.fillStyle='rgba(255,255,230,'+(f*.7).toFixed(2)+')';ctx.fillRect(X,Y-h,1,h)}
+    for(let dx=-p.w;dx<=p.w;dx++){const e=1-Math.abs(dx)/(p.w+1);ctx.fillStyle='rgba('+schoolCol('heal')+','+(f*e*e*.55).toFixed(2)+')';ctx.fillRect(X+dx,Y-h,1,h)}ctx.fillStyle='rgba(255,255,230,'+(f*.7).toFixed(2)+')';ctx.fillRect(X,Y-h,1,h)}
   else if(p.k==='skMote'){const y=Math.round(p.y-p.rise*q),x=Math.round(p.x),f=Math.min(1,a*2);ctx.fillStyle='rgba('+p.col+','+f.toFixed(2)+')';ctx.fillRect(x-1,y,3,1);ctx.fillRect(x,y-1,1,3)}
-  else if(p.k==='skShout'){const d=4+26*q,f=a;ctx.fillStyle='rgba(255,210,120,'+(f*.85).toFixed(2)+')';for(let i=-6;i<=6;i++){const b=i/6*.7;ctx.fillRect(Math.round(p.x+p.f*Math.cos(b)*d),Math.round(p.y+Math.sin(b)*d*.8),1,1)}}
-  else if(p.k==='skFlare'){const y=Math.round(p.y-q*6),x=Math.round(p.x);ctx.fillStyle='rgba(255,170,90,'+a.toFixed(2)+')';ctx.fillRect(x-2,y+2,1,1);ctx.fillRect(x-1,y+1,1,1);ctx.fillRect(x,y,1,1);ctx.fillRect(x+1,y+1,1,1);ctx.fillRect(x+2,y+2,1,1);ctx.fillStyle='rgba(255,255,220,'+a.toFixed(2)+')';ctx.fillRect(x,y,1,1)}
-  ctx.globalAlpha=1},fxOnMan);ctx.restore();artFxAir()}// (the weapon arts': artfx.js)
+  else if(p.k==='skShout'){const d=4+26*q,f=a;ctx.fillStyle='rgba('+schoolCol('cry')+','+(f*.85).toFixed(2)+')';for(let i=-6;i<=6;i++){const b=i/6*.7;ctx.fillRect(Math.round(p.x+p.f*Math.cos(b)*d),Math.round(p.y+Math.sin(b)*d*.8),1,1)}}
+  else if(p.k==='skFlare'){const y=Math.round(p.y-q*6),x=Math.round(p.x);ctx.fillStyle='rgba('+schoolCol('cry')+','+a.toFixed(2)+')';ctx.fillRect(x-2,y+2,1,1);ctx.fillRect(x-1,y+1,1,1);ctx.fillRect(x,y,1,1);ctx.fillRect(x+1,y+1,1,1);ctx.fillRect(x+2,y+2,1,1);ctx.fillStyle='rgba(255,255,220,'+a.toFixed(2)+')';ctx.fillRect(x,y,1,1)}
+  ctx.globalAlpha=1},fxOnMan,p=>SK_AIR.has(p.k));ctx.restore();artFxAir()}// (the weapon arts': artfx.js)
   skillBannerAir();specialFxAir();skillChantAir()}
 /* ---------- the War Banners (B.banners, one a side, battle/abilities.js Banners: each its point, reach r, time left t, side) ---------- */
 const BANNER_AT=new WeakMap();
@@ -129,9 +132,9 @@ const BANNER_AT=new WeakMap();
 function bannerNow(b){let t0=BANNER_AT.get(b);if(t0==null)BANNER_AT.set(b,t0=performance.now()/1000-1);return[performance.now()/1000-t0,Math.min(1,Math.max(0,b.t))]}
 // its reach on the ground: a faint field and a rim of dashes turning slowly
 function skillBannerGround(){for(const b of B.banners||[])bannerGround(b)}
-function bannerGround(b){const [s,f]=bannerNow(b),S=SKILL_FX.banner;if(s<S.drop)return;const L=fieldLift(b.x,b.y),pu=.5+.5*Math.sin(s*3),r=b.r*Math.min(1,(s-S.drop)/.3+.2);
-  ctx.save();ctx.translate(0,-L);ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(232,185,74,'+((.05+.03*pu)*f).toFixed(3)+')';ctx.beginPath();ctx.ellipse(b.x,b.y,r,r*.42,0,0,6.283);ctx.fill();
-  ctx.fillStyle='rgba(255,220,130,'+((.35+.2*pu)*f).toFixed(2)+')';const n=Math.round(r/2);for(let i=0;i<n;i++){if(i%4===3)continue;const a=i/n*6.283+s*.2;ctx.fillRect(Math.round(b.x+Math.cos(a)*r),Math.round(b.y+Math.sin(a)*r*.42),1,1)}ctx.restore()}
+function bannerGround(b){const [s,f]=bannerNow(b),S=SKILL_FX.banner;if(s<S.drop)return;const L=fieldLift(b.x,b.y),pu=.5+.5*Math.sin(s*3),r=b.r*Math.min(1,(s-S.drop)/.3+.2),sq=GROUND_MARK.sq,col=schoolCol('banner');
+  ctx.save();ctx.translate(0,-L);ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba('+col+','+((.05+.03*pu)*f).toFixed(3)+')';ctx.beginPath();ctx.ellipse(b.x,b.y,r,r*sq,0,0,6.283);ctx.fill();
+  ctx.fillStyle='rgba('+col+','+((.45+.25*pu)*f).toFixed(2)+')';const n=Math.round(r/2);for(let i=0;i<n;i++){if(i%4===3)continue;const a=i/n*6.283+s*.2;ctx.fillRect(Math.round(b.x+Math.cos(a)*r),Math.round(b.y+Math.sin(a)*r*sq),1,1)}ctx.restore()}
 // the banner itself: a pole a step behind where he stood (back px), its crossbar and finial, and its flag in its side's colour,
 // bordered in gold with a boss at its heart, swallow-tailed, fluttering
 /* ---------- a charge or a chant under way (battle/abilities.js chantStep; data/abilities.js SKILL_CHANT): a bar over him filling,
@@ -142,7 +145,7 @@ const CHANTS=[];
 battleOn((type,d)=>{if(type==='chant'&&d&&d.c)CHANTS.push({u:d.u,c:d.c,id:d.id,b:B})});
 function skillChantAir(){for(let i=CHANTS.length-1;i>=0;i--){const E=CHANTS[i];if(E.c.done||E.b!==B||E.u.hp<=0)CHANTS.splice(i,1)}if(!CHANTS.length)return;
   const S=SKILL_FX.chant,t=performance.now()/1000,fx=skOn();ctx.save();
-  for(const {u,c,id} of CHANTS){const q=Math.max(0,Math.min(1,c.t/c.T)),col=S.col[id]||'255,236,170',f=u.face||1,A=v=>Math.max(0,Math.min(1,v)).toFixed(2);
+  for(const {u,c,id} of CHANTS){const q=Math.max(0,Math.min(1,c.t/c.T)),col=S.col[id]||schoolCol(id,'255,236,170'),f=u.face||1,A=v=>Math.max(0,Math.min(1,v)).toFixed(2);
     if(fx){ctx.globalCompositeOperation='lighter';const hx=u.x+fxUp(4)*f,hy=bodyY(u,FX_BODY.cast);
       if(c.look==='chant'){const R=fxUp(S.ring)*(.6+.4*q);ctx.fillStyle='rgba('+col+','+A(.3+.55*q)+')';
         for(let k=0;k<S.runes;k++){const b=k/S.runes*6.283+t*S.spin,x=Math.round(u.x+Math.cos(b)*R),y=Math.round(u.y+Math.sin(b)*R*.45);k%2?ctx.fillRect(x,y,2,1):ctx.fillRect(x,y-1,1,2)}
@@ -151,8 +154,7 @@ function skillChantAir(){for(let i=CHANTS.length-1;i>=0;i--){const E=CHANTS[i];i
         if(c.look==='plant'){const b=k*2.4,r=fxUp(10);ctx.fillStyle='rgba('+col+','+A((1-ph)*.9*(.4+.6*q))+')';ctx.fillRect(Math.round(u.x+Math.cos(b)*r*(1-ph*.4)),Math.round(u.y-fxUp(20)*ph+Math.sin(b)*r*.3),1,1);continue}
         const b=k*2.4+ph*3,rr=fxUp(S.reach)*(1-ph)*(c.look==='draw'?.6:1);ctx.fillStyle='rgba('+col+','+A(ph*(.5+.5*q))+')';ctx.fillRect(Math.round(hx+Math.cos(b)*rr),Math.round(hy+Math.sin(b)*rr*.6),1,1)}}
       // (the light gathering: at his hand, or a glint over his raised weapon)
-      const gx=c.look==='raise'?u.x+fxUp(2)*f:hx,gy=c.look==='raise'?bodyY(u,1.25):hy,r=fxUp(2+5*q),g=ctx.createRadialGradient(gx,gy,0,gx,gy,r);
-      g.addColorStop(0,'rgba(255,255,255,'+A(.35+.5*q)+')');g.addColorStop(.4,'rgba('+col+','+A(.25+.45*q)+')');g.addColorStop(1,'rgba('+col+',0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(gx,gy,r,0,6.283);ctx.fill();
+      const gx=c.look==='raise'?u.x+fxUp(2)*f:hx,gy=c.look==='raise'?bodyY(u,1.25):hy;fxGlow(gx,gy,fxUp(2+5*q),.35+.5*q,'#ffffff','rgba('+col+',0)',[.4,'rgba('+col+',.78)']);
       if(c.look==='raise'||c.look==='draw'){const L=Math.round(1+fxUp(4)*q*(.8+.2*Math.sin(t*20)));ctx.fillStyle='rgba(255,255,255,'+A(.4+.6*q)+')';ctx.fillRect(Math.round(gx)-L,Math.round(gy),2*L+1,1);ctx.fillRect(Math.round(gx),Math.round(gy)-L,1,2*L+1)}
       if(c.look==='raise'&&q>.5){ctx.fillStyle='rgba('+col+','+A((q-.5)*.8)+')';for(let k=0;k<6;k++){const b=k/6*6.283+t;ctx.fillRect(Math.round(u.x+Math.cos(b)*fxUp(8)),Math.round(u.y+Math.sin(b)*fxUp(3)),2,1)}}}
     // (the bar: over his head, filling)

@@ -32,14 +32,15 @@ const SPECIAL_LOOK={
   raise(u,d){for(const o of d.men||[]){waRing(o.x,o.y,fxUp(12),'168,120,232');skDust(o.x,o.y,6,'150,140,120',14);for(let i=0;i<4;i++){const del=fxr()*.4;fxp({k:'skMote',x:o.x+fxUp((fxr()-.5)*8),y:o.y-fxUp(fxr()*4),fol:o,rise:18+fxr()*10,del,life:.8+del,col:'200,160,255'})}}}};
 battleOn((type,d)=>{if(!skOn()||!d||!d.u)return;if(type==='cast'&&SPECIAL_LOOK[d.id])SPECIAL_LOOK[d.id](d.u,d);
   if(type==='bond')for(const b of d.men||[]){skDust(b.x,b.y,4,'170,150,120',14);if(d.how==='loose')waBits(b.x,bodyY(b,.7),6,SPECIAL_FX.chain.col,60,50)}});
-/* ---------- on the ground: the runes lying on the field (B.specials zones), drawn in Light too, as the War Banner's reach is ---------- */
-function specialFxGround(){const F=B&&B.specials;if(!F||!F.zones.length)return;const S=SPECIAL_FX.rune,t=performance.now()/1000,lite=fxLite(),k=Math.max(1,Math.round(worldEffectScale()));ctx.save();
+/* ---------- on the ground: the runes lying on the field (B.specials zones), drawn in Light too, as the War Banner's reach is; a circle
+   of its reach (vfx.js GROUND_MARK) ---------- */
+function specialFxGround(){const F=B&&B.specials;if(!F||!F.zones.length)return;const S=SPECIAL_FX.rune,sq=GROUND_MARK.sq,t=performance.now()/1000,lite=fxLite(),k=Math.max(1,Math.round(worldEffectScale()));ctx.save();
   for(const z of F.zones){const f=Math.max(0,Math.min(1,z.t,(z.T-z.t)*4+.3)),r=z.r,L=fieldLift(z.x,z.y),A=v=>Math.max(0,Math.min(1,v*f)).toFixed(2);ctx.save();ctx.translate(0,-L);ctx.globalCompositeOperation=lite?'source-over':'lighter';
-    ctx.fillStyle='rgba('+S.col+','+A(.08)+')';ctx.beginPath();ctx.ellipse(z.x,z.y,r,r*.42,0,0,6.283);ctx.fill();
+    ctx.fillStyle='rgba('+S.col+','+A(.08)+')';ctx.beginPath();ctx.ellipse(z.x,z.y,r,r*sq,0,0,6.283);ctx.fill();
     // (the rim: dashes turning slowly)
-    const n=Math.max(16,Math.round(r*1.5));ctx.fillStyle='rgba('+S.col+','+A(.75)+')';for(let i=0;i<n;i++){if(i%5===4)continue;const b=i/n*6.283+t*S.spin;ctx.fillRect(Math.round(z.x+Math.cos(b)*r),Math.round(z.y+Math.sin(b)*r*.42),k,k)}
+    const n=Math.max(16,Math.round(r*1.5));ctx.fillStyle='rgba('+S.col+','+A(.75)+')';for(let i=0;i<n;i++){if(i%5===4)continue;const b=i/n*6.283+t*S.spin;ctx.fillRect(Math.round(z.x+Math.cos(b)*r),Math.round(z.y+Math.sin(b)*r*sq),k,k)}
     // (the glyphs: little runes of 3 × 3 by their hash, the one lit turning round)
-    const lit=Math.floor(t*4)%S.glyphs;for(let i=0;i<S.glyphs;i++){const b=i/S.glyphs*6.283-t*S.spin*.5,gx=Math.round(z.x+Math.cos(b)*r*.68),gy=Math.round(z.y+Math.sin(b)*r*.68*.42);
+    const lit=Math.floor(t*4)%S.glyphs;for(let i=0;i<S.glyphs;i++){const b=i/S.glyphs*6.283-t*S.spin*.5,gx=Math.round(z.x+Math.cos(b)*r*.68),gy=Math.round(z.y+Math.sin(b)*r*.68*sq);
       ctx.fillStyle=i===lit?'rgba(255,240,200,'+A(1)+')':'rgba('+S.col+','+A(.6)+')';for(let j=0;j<9;j++)if(PX.hash(i,j,77)>.45)ctx.fillRect(gx+(j%3-1)*k,gy+(Math.floor(j/3)-1)*k,k,k)}
     ctx.restore()}
   ctx.restore()}

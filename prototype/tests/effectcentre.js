@@ -44,7 +44,7 @@ Kit.suite(({ok,info})=>{
  const under=5*Bt.world.scale*down;ok(shots.length&&fl>under/2&&by1<=unit[1]-fl+under&&by1>unit[1]-fl-1,'he is drawn up by his ground\'s lift (the lowest he draws at '+by1.toFixed(0)+', his lifted point '+(unit[1]-fl).toFixed(0)+', his ground\'s point '+unit[1].toFixed(0)+')');
  const inFig=([x,y],pad=0)=>x>=bx0-pad&&x<=bx1+pad&&y>=by0-pad&&y<=by1+pad;
  // (a glow on him: vfx.js vfxAir)
- {const was=Bt.vfx;Bt.vfx=[];t.vfx({k:'glow',x:u.x,y:u.y-6,r:4,col:'rgba(255,255,255,1)',life:1});const c=rec(['arc'],()=>t.vfxAir()).map(c=>P2(c.T,c.a[0],c.a[1]));Bt.vfx=was;
+ {const was=Bt.vfx;Bt.vfx=[];t.vfx({k:'glow',x:u.x,y:u.y-6,r:4,col:'rgba(255,255,255,1)',life:1});const c=rec(['drawImage'],()=>t.vfxAir()).filter(c=>c.a.length===5).map(c=>P2(c.T,c.a[1]+c.a[3]/2,c.a[2]+c.a[4]/2));Bt.vfx=was;// (its light a kept picture, drawn: vfx.js fxGlow)
   ok(c.length&&c.every(p=>inFig(p,2)),'a glow on him is drawn on his figure ('+c.map(p=>p.map(v=>v.toFixed(0)).join(',')).join('; ')+')')}
  // (a ring at his feet: vfx.js stateGround)
  {t.fxp({k:'ring',x:u.x,y:u.y,r:10,col:'255,255,255',life:5});const c=rec(['ellipse'],()=>t.stateGround()).map(c=>P2(c.T,c.a[0],c.a[1]));t.FXP.length=0;
