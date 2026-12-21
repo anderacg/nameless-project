@@ -93,7 +93,7 @@ js/core/              core.js (DOM, canvas, constants, helpers, the action regis
                       systems.js (Systems: the world's day and frame, each system's work registered in its own file with its order),
                       saves.js (Saves: the world part of a save, each piece registered with its key, order, save, load and defaults)
                       pool.js (Pool, FramePool: things made over and over, kept and handed out again; Pools.all, each by its name)
-                      recordings.js (CC0 samples), audio.js (sample player and mixer), music.js (score), soundscape.js (travel and combat cues),
+                      recordings.js (CC0 samples), audio.js (sample player and mixer), music.js (scene scores), soundscape.js (weather, movement, orders and combat),
                       the core parts (doc/CORE_DESIGN.md, after data/): clock.js (Clock: the world's time), timed.js (Timed: states that
                       last days), bus.js (worldOn/worldEmit), rng.js (rngOf: named random streams), pronouns.js (genderOf, pr, prFill:
                       he or she), spatial.js (Spatial: nearest, within), assign.js (assignSlots: places to men by the least
@@ -2402,16 +2402,16 @@ chrome --headless --allow-file-access-from-files --window-size=1400,880 --screen
 
 ## Sound
 
-The first tap, click or key wakes Web Audio. A hidden tab suspends playback. The game includes a 1.9 MB bank of [CC0 recordings](audio/RECORDINGS.md). The same files work offline. Each take is decoded once, when first played. **Settings → Audio** controls music, effects and master volume. **Shift+M** mutes the game.
+The first tap, click or key wakes Web Audio. A hidden tab suspends playback. The game includes a 3.2 MB bank of 115 [CC0 recordings](audio/RECORDINGS.md). The same files work offline. Each take is decoded once, when first played. **Settings → Audio** controls music, effects and master volume. **Shift+M** mutes the game.
 
-- **Music.** `audioWatch()` follows the scene. Eight themes in `ROAD_THEMES` alternate with generated phrases. `musicNote` picks the nearest pitch from recorded strings, horns, harp and flute. Percussion uses bass drum and timpani. Victory and defeat play once.
+- **Music.** `audioWatch()` follows the scene. Eleven themes in `ROAD_THEMES` alternate with generated phrases. `musicNote` picks the nearest pitch from recorded strings, horns, harp and flute. The score changes at camp, in tournaments and during boss fights. Victory and defeat play once.
 - **Recordings.** `foley` layers takes with independent delay, gain and playback rate. Repeated effects such as sword blows rotate takes. Each layer shares the cue’s position and volume.
-- **Travel.** `Soundscape.travel` follows distance covered on the map. Hear boots, hooves or a ford splash. The weather and time of day select passing showers, birds or insects. The sound reads existing weather without rolling the simulation's dice.
-- **Combat.** The horn waits for combat to start. A hunt opens with rustling brush. `Missile.fire` handles bow, bolt and spell releases for troops and heroes. `blowSound` chooses shield, armour, arrow, magic or body impacts. Orders, falling armour, heavy attacks, beast growls, rams, stones and breaches have separate cues. Charges, routs, rallies and unit abilities retain their signals.
-- **Mix.** `sfx(name,{vol,pan,pitch,delay})` and `sfxAt(name,x,y)` share the effects bus. Positional sounds pan with the camera and fade with distance. Cue limits and a 24-voice cap leave room for important signals. A compressor and soft clip protect the output.
+- **Travel.** `Soundscape.travel` follows distance covered on the map. Footsteps change on stone, sand, forest ground and in water. Campfires, wind, streams, thunder, rain, birds and insects respond to the surroundings. The sound reads existing weather without rolling the simulation's dice.
+- **Combat.** The horn waits for combat to start. A hunt opens with rustling brush. `Missile.fire` handles bow, bolt and spell releases for troops and heroes. `blowSound` chooses shield, armour, arrow, magic or body impacts. Orders, falling armour, heavy attacks, beast growls, rams, stones and breaches have separate cues. Ambushes, reinforcements, boss phases, withdrawals, healing and wards have their own cues.
+- **Mix.** `sfx(name,{vol,pan,pitch,delay})` and `sfxAt(name,x,y)` share the effects bus. Positional sounds pan with the camera and lose volume and treble with distance. Priority signals briefly lower the score. Cue limits and a 24-voice cap leave room for important signals. A compressor and soft clip protect the output.
 
 - **Off:** `AUDIO.on=false` (`tests/harness.js` sets it) or no WebAudio: every call is a cheap no-op that never throws. Sound never touches `Math.random` (own `mkRng`), so seeded battles are unchanged.
-- **Gallery:** `sounds.html` plays every cue (battle cues also at the left and right edge), each mood and stinger, has the volume sliders, a voice-cap box, a peak meter and a battle-stress button (60 random battle cues in 2 s). Tests: `tests/audio.js` (offline rendering: every cue and mood heard, never past full scale; limits; settings; the mood following the scene; a lab battle heard, under the cap, and fought the same with sound on or off).
+- **Gallery:** `sounds.html` plays all 75 effects (battle cues also at the left and right edge), each mood and stinger, has the volume sliders, a voice-cap box, a peak meter and a battle-stress button (60 random battle cues in 2 s). Tests: `tests/audio.js` (offline rendering: every cue and mood heard, never past full scale; limits; settings; the mood following the scene; a lab battle heard, under the cap, and fought the same with sound on or off).
 
 ## The screen
 One screen, filling the window at a whole-number scale (F11 or the corner button for full screen). Everything lies on it: your

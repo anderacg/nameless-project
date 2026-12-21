@@ -16,10 +16,17 @@ const clock=(sec=4)=>{const real=new OfflineAudioContext(2,Math.ceil(SR*sec),SR)
   t.audioStop();A.on=true;MU.want=null;t.audioStart(ctx);return{ctx,k,real}};// (no mood left wanted: it would start with it)
 const level=buf=>{let pk=0,ss=0,n=0;for(let ch=0;ch<buf.numberOfChannels;ch++){const d=buf.getChannelData(ch);for(let i=0;i<d.length;i++){const v=d[i];if(Math.abs(v)>pk)pk=Math.abs(v);ss+=v*v;n++}}return{pk,rms:Math.sqrt(ss/n)}};
 const dB=v=>(20*Math.log10(Math.max(1e-9,v))).toFixed(1);
-const CUES=['click','confirm','back','refused','coin','levelup','notify','distantbattle','encounter','town','day','horn','charge','clash','hit','block','loose','arrowhit','brace','gallop','rout','rally','victory','defeat','cheer','roar',
-  'boots','trot','wade','lark','crickets','shower','rustle','march','gear','growl','swipe','bolt','cast','arcane','slam','ram','rubble','breach'];
+const CUES=[
+  'click','confirm','back','refused','coin','levelup','notify','pages','pack','equip',
+  'unequip','contract','reward','distantbattle','encounter','town','day','boots','paving','sand',
+  'woodland','trot','wade','lark','crickets','shower','wind','thunder','stream','tent',
+  'hearth','found','rustle','harvest','march','gear','fall','growl','whinny','dismount',
+  'cry','withdraw','signal','reinforcement','ambush','leader','horn','charge','clash','hit',
+  'block','swipe','loose','bolt','arrowhit','volley','chant','cast','arcane','flame',
+  'heal','ward','slam','brace','gallop','rout','rally','ram','rubble','breach',
+  'boss','victory','defeat','cheer','roar'];
 const BATTLE=['clash','hit','block','loose','arrowhit','brace','gallop','clash','hit','clash','block','loose'];
-const MOODS=['menu','world','night','town','muster','battle','siege','hunt','victory','defeat'];
+const MOODS=['menu','world','night','town','muster','battle','siege','hunt','camp','tourney','boss','victory','defeat'];
 const steps=[];// (the rendering checks, run one after another)
 try{
  // ---- off: nothing made, nothing thrown
@@ -94,6 +101,20 @@ try{
   t.blowSound(u,u,true,true);
   ok(['cast','bolt','loose','march','gear','swipe','arcane'].every(n=>A.last[n]===1),'weapons, armour and orders use their own effects');
   A.ear=null;t.prefSet('volsfx',0);ok(!t.sfx('boots')&&!t.sfxOn(),'a silent effects bus skips new voices');t.prefSet('volsfx',.8)}
+ {const {k}=clock(),S=t.Soundscape,u={x:0,y:0};A.ear=()=>({x:0,y:0,w:400});k.t=1;
+  S.event('cast',{u,id:'heal'});S.event('ability',{id:'mount',g:{centre:()=>u}});
+  S.event('reinforcement',{});S.event('ambush',{u});S.event('boss',{k:'phase',b:{u}});
+  S.ambient('storm',t.T_FOREST,false,k.t);
+  ok(['heal','whinny','reinforcement','ambush','boss','thunder','shower'].every(n=>A.last[n]===1),'orders, spells, battle signals and storm cues');
+  ok(S.stepSound(t.T_ROAD)==='paving'&&S.stepSound(t.T_FOREST)==='woodland'&&S.stepSound(t.T_FORD,'desert',true)==='wade'&&S.stepSound(null,'desert')==='sand','terrain changes footsteps and water takes precedence over mounts');A.ear=null}
+ {const {k}=clock(),was=G.mode,b=t.B,vol=A.vol.music;
+  try{
+   G.mode='battle';A.vol.music=0;
+   for(const [win,cue] of [[true,'victory'],[false,'defeat']]){
+    B={over:true,win};k.t+=3;const at=k.t;t.audioWatch();k.t+=3;t.audioWatch();
+    ok(A.last[cue]===at,'with music off the '+cue+' effect sounds once')
+   }
+  }finally{B=b;A.vol.music=vol;G.mode=was}}
  // ---- the music follows the scene
  {const {k}=clock(4),cur=()=>MU.cur&&MU.cur.name;let threw=null;
   try{
@@ -102,12 +123,13 @@ try{
    ok(cur()==='world'&&MU.fading.some(I=>I.name==='menu'),'a game begun: the road\'s music, crossfading from the title\'s');
    k.t=3;t.musicSchedule();ok(!MU.fading.length,'the old mood let go once the crossfade ('+MU.xf+' s) is over');
    {const d0=A.last.day;G.day++;k.t=4;t.audioWatch();ok(A.last.day===4&&d0!==4,'a new day: the soft chime')}
+   {const camp=P.camp;P.camp={};ok(t.sceneMood()==='camp','camp music while resting');P.camp=camp}
    {const was=G.clock;G.clock=.8*t.DAY;ok(t.sceneMood()==='night','night travel has a separate score');G.clock=was}
    {const d=t.WALKED.get(P)||0,m=P.gear.mount;P.gear.mount=null;
     t.Soundscape.travel(false,false);t.Soundscape.travel(true,false);
-    t.WALKED.set(P,d+6);t.Soundscape.travel(true,false);const step=A.last.boots;
+    t.WALKED.set(P,d+6);t.Soundscape.travel(true,false);const cue=t.Soundscape.stepSound(t.terrAt(P.x,P.y),t.climAt(P.x,P.y),false),step=A.last[cue];
     k.t+=.42;t.Soundscape.travel(true,false);
-    ok(step===4&&A.last.boots===step,'a travel step sounds only with distance covered');
+    ok(step===4&&A.last[cue]===step,'a travel step sounds only with distance covered');
     P.gear.mount='m_horse';t.WALKED.set(P,d+12);t.Soundscape.travel(true,false);
     ok(A.last.trot===k.t,'mounted travel uses hooves');P.gear.mount=m;t.WALKED.set(P,d)}
    G.lastTown=null;t.enterTown(t.townBy('Ashford'));k.t=5;t.audioWatch();ok(cur()==='town'&&A.last.town===5,'into a town: the town\'s music, the gate and its bells');
@@ -119,6 +141,8 @@ try{
    ok(cur()==='battle'&&A.last.horn===8.1,'the opening horn sounds once on Start Battle');
    {const b=t.B,works=b.works,hunt=b.hunt;b.works={};const siege=t.sceneMood();b.works=works;b.hunt={};const huntMood=t.sceneMood();b.hunt=hunt;
     ok(siege==='siege'&&huntMood==='hunt','sieges and hunts have distinct scores')}
+   {const b=t.B,opts=b.opts,boss=b.boss;b.opts={tournament:true};const tourney=t.sceneMood();b.boss={};const big=t.sceneMood();b.opts=opts;b.boss=boss;
+    ok(tourney==='tourney'&&big==='boss','tournaments and bosses select their scores')}
    const B=t.B;B.over=true;B.win=true;k.t=9;t.audioWatch();ok(cur()==='victory'&&MU.cur.M.stinger,'won: the victory stinger');
    B.win=false;ok(t.sceneMood()==='defeat','lost (or withdrawn): the defeat stinger');B.win=true;
    B.endT=0;t.updateBattle(.01);t.act('cont');while(G.mode==='perk')t.act('perk',G.perkOffer[0]);k.t=9.5;t.audioWatch();

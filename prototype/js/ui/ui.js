@@ -322,5 +322,5 @@ onAct('dead-',a=>{if(a==='dead-load'){if(readSave())loadGame()}else if(a==='dead
    out, back; a primary button, confirm; any other, a click. (Before the first press there is no sound: nothing to work out) ---------- */
 const uiSfx=n=>typeof sfx==='function'&&sfx(n);
 document.addEventListener('click',e=>{if(typeof AUDIO==='undefined'||!AUDIO.ctx||AUDIO.muted)return;const b=e.target.closest&&e.target.closest('button,[data-act]');if(!b||b.disabled)return;
-  const kind=b.dataset.nav?'back':b.classList.contains('primary')?'confirm':'click',gold=P.gold,last=G.msgs[G.msgs.length-1];
-  setTimeout(()=>{const fresh=G.msgs.slice(G.msgs.lastIndexOf(last)+1);uiSfx(P.gold!==gold?'coin':fresh.some(m=>m.cls==='bad')?'refused':kind)},0)},true);
+  const before=AUDIO.stats.played,kind=b.dataset.nav?'back':b.classList.contains('primary')?'confirm':'click',gold=P.gold,last=G.msgs[G.msgs.length-1];
+  setTimeout(()=>{if(AUDIO.stats.played!==before)return;const fresh=G.msgs.slice(G.msgs.lastIndexOf(last)+1);uiSfx(P.gold!==gold?'coin':fresh.some(m=>m.cls==='bad')?'refused':kind)},0)},true);

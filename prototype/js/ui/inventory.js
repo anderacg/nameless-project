@@ -130,9 +130,9 @@ function invAct(a,arg){
   else if(a==='inv-back')G.invMore=false;
   else if(a==='inv-tab')G.invTab=arg;
   // (a piece's verbs: its kind's Choices, core/items.js)
-  else if(a==='inv-equip'){const s=P.inv[key];if(s&&s.k==='gear'){const tk=targetKey(s.id);if(itemKind(s).verb('equip').perform(key))G.invSel='eq:'+tk}}
+  else if(a==='inv-equip'){const s=P.inv[key];if(s&&s.k==='gear'){const tk=targetKey(s.id);if(itemKind(s).verb('equip').perform(key)){G.invSel='eq:'+tk;uiSfx('equip')}}}
   else if(a==='inv-off'){const s=P.inv[key],v=s&&s.k==='gear'&&itemKind(s).verb('off');if(v&&v.perform(key))G.invSel='eq:offhand'}
-  else if(a==='inv-unequip'){if(invUnequip(arg))G.invSel=null}
+  else if(a==='inv-unequip'){if(invUnequip(arg)){G.invSel=null;uiSfx('unequip')}}
   else if(a==='inv-drop'){if(String(G.invArm)===String(key)){const s=P.inv[key],v=s&&itemKind(s).verb('drop');G.invArm=null;G.invSel=null;if(!s)P.inv[key]=null;else if(v&&v.shown(key))v.perform(key)}else G.invArm=key}
   else if(a==='inv-sort')invSort();
   updateHUD(true);renderInv();
