@@ -13,7 +13,9 @@ const VFX={max:700,slow:.35,grav:260};
 const FX_AT=new WeakMap();let FX_ON=null;
 const fxAt=(o,dz,up=0,zs)=>{FX_AT.set(o,{dz,up,zs});return o};
 function vfxOn(u,f,up=0,zs){const was=FX_ON;FX_ON={u,up,zs};try{return f()}finally{FX_ON=was}}
-function vfx(o){if(!B)return;const L=B.vfx||(B.vfx=[]);if(L.length>=VFX.max)L.splice(0,L.length-VFX.max+1);o.age=0;o.max=o.life;if(FX_ON&&!FX_AT.has(o))fxAt(o,FX_ON.u.y-o.y,FX_ON.up,FX_ON.zs);L.push(o);return o}
+// (born with the list full: the oldest let go, as ever, by shift (V8 trims the list's front in place), not splice (a copy of the
+// list for each one born: 2.6 µs at 700; the owner, 2026-12-20: "Shall we enhance and optimize them?"))
+function vfx(o){if(!B)return;const L=B.vfx||(B.vfx=[]);while(L.length&&L.length>=VFX.max)L.shift();o.age=0;o.max=o.life;if(FX_ON&&!FX_AT.has(o))fxAt(o,FX_ON.u.y-o.y,FX_ON.up,FX_ON.zs);L.push(o);return o}
 const fxA=p=>FX_AT.get(p)||p;
 const rnd=(a,b)=>a+Math.random()*(b-a);
 // a blow lands on t from src (a unit, or a missile's point): its direction, how hard, what kind of hit
@@ -230,48 +232,92 @@ function fieldLift(x,y){const w=B?.world;if(!w||typeof liftAt!=='function')retur
 // (the field y of the ground drawn at field point (x, y) of the screen: up the lift there, the land's own (a tap means the ground it
 // lands on); y itself on a field of its own)
 function fieldGround(x,y){if(!B?.world)return y;let g=y;for(let i=0;i<4;i++)g=y+fieldLift(x,g);return g}
-// (each of list drawn by f, up by the lift at its x, y: its own context while lifted; those sized(p) says are on a man (not a reach
-// over the ground) also drawn at his size round their point, as vfxAir's are: effectTransform)
-function fxEach(list,f,sized){const k=worldEffectScale();for(const p of list){const A=fxA(p),L=fxRaise(p),s=k!==1&&!!sized&&sized(p);if(!L&&!s){f(p);continue}ctx.save();if(s)effectTransform(p.x,p.y,k,A.dz,A.up);else ctx.translate(0,-L);try{f(p)}finally{ctx.restore()}}}
+/* (each of list drawn by f, up by the lift at its x, y; those sized(p) says are on a man (not a reach over the ground) also drawn at
+   his size round their point, as vfxAir's are: effectTransform. want(p): those the pass draws, the rest skipped before anything is
+   set up. Each one's frame set whole on the pass's own (fxFrame), the pass's own set back once at its end, never a save and a
+   restore round each (the owner, 2026-12-20: "Shall we enhance and optimize them?": 1,200 of them a frame in a fight of skills, over
+   half its drawing); so f sets what it paints with, its alpha too) */
+function fxEach(list,f,sized,want){const k=worldEffectScale();let M=null,moved=false;
+  try{for(const p of list){if(want&&!want(p))continue;const s=k!==1&&!!sized&&sized(p),L=fxRaise(p);
+    if(!L&&!s){if(moved){ctx.setTransform(M);moved=false}f(p);continue}
+    fxFrame(M||(M=ctx.getTransform()),p.x,p.y,s?k:1,L);moved=true;f(p)}}finally{if(moved)ctx.setTransform(M)}}
 const fxOnMan=p=>!p.area;
 function effectTransform(x,y,k=worldEffectScale(),dz=0,up=0){ctx.translate(x,y-(up||0)-fieldLift(x,y+(dz||0)));ctx.scale(k,k);ctx.translate(-x,-y)}
+// (effectTransform's frame on M, set whole: k round (x, y), up by L)
+function fxFrame(M,x,y,k,L){const tx=x-k*x,ty=y-L-k*y;ctx.setTransform(M.a*k,M.b*k,M.c*k,M.d*k,M.a*tx+M.c*ty+M.e,M.b*tx+M.d*ty+M.f)}
 const fxRaise=p=>{const A=fxA(p);return(A.up||0)+fieldLift(p.x,p.y+(A.dz||0))};
+/* a soft light (a blow's flash, a cast's, a crit's star): its picture made once and kept (glowPic: a radial gradient from c0 at its
+   heart to c1 at its rim, through mid [at, colour] if given, by colour and r px, r a whole px up to GLOW.fine, then in steps of
+   GLOW.step), drawn by drawImage at alpha a, ry high (flattened on the ground) (the owner, 2026-12-20: a gradient made anew for
+   each, each frame, was; at most GLOW.keep kept, then begun again) */
+const GLOW={fine:12,step:4,keep:256},GLOWS=new Map();
+function glowPic(c0,c1,r,mid){const R=r<=GLOW.fine?Math.max(1,Math.ceil(r)):GLOW.step*Math.ceil(r/GLOW.step),k=R+'|'+c0+'|'+c1+(mid?'|'+mid.join():'');let c=GLOWS.get(k);if(c)return c;
+  if(GLOWS.size>=GLOW.keep)GLOWS.clear();c=mkc(2*R,2*R,g=>{const gr=g.createRadialGradient(R,R,0,R,R,R);gr.addColorStop(0,c0);if(mid)gr.addColorStop(mid[0],mid[1]);gr.addColorStop(1,c1);g.fillStyle=gr;g.beginPath();g.arc(R,R,R,0,6.283);g.fill()});
+  GLOWS.set(k,c);return c}
+function fxGlow(x,y,r,a,c0,c1='rgba(0,0,0,0)',mid=null,ry=r){if(!(r>0)||!(a>0))return;const p=glowPic(c0,c1,r,mid),a0=ctx.globalAlpha,s0=ctx.imageSmoothingEnabled;
+  ctx.globalAlpha=Math.min(1,a);ctx.imageSmoothingEnabled=true;ctx.drawImage(p,x-r,y-ry,2*r,2*ry);ctx.globalAlpha=a0;ctx.imageSmoothingEnabled=s0}
 const vfxA=p=>Math.max(0,Math.min(1,p.life/p.max));
-// the ground layer: under the fighters
+// the ground layer: under the fighters (its kinds: VFX_GROUND; dust, frost and a man's shockwave at his size round their point)
+const VFX_GROUND=new Set(['crack','frost','shock','dust']),VFX_AIR=new Set(['spark','ember','swirl','ghost','glow']);
 function vfxGround(){
-  breathFxGround();const L=B&&B.vfx;if(!L)return;// (a dragon's scorch: fire.js)
-  for(const p of L){const a=vfxA(p),k=worldEffectScale(),A=fxA(p);ctx.save();if(p.k==='dust'||p.k==='frost'||p.k==='shock'&&!p.area)effectTransform(p.x,p.y,k,A.dz,A.up);else ctx.translate(0,-fxRaise(p));
-    if(p.k==='crack'){const al=Math.min(1,a*2)*.7;ctx.strokeStyle='rgba(58,40,24,'+al.toFixed(2)+')';ctx.lineWidth=k;const mx=p.x+Math.cos(p.a)*p.len*.55,my=p.y+Math.sin(p.a)*p.len*.55*.5;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(mx,my);ctx.lineTo(p.x+Math.cos(p.a+p.br*.4)*p.len,p.y+Math.sin(p.a+p.br*.4)*p.len*.5);ctx.moveTo(mx,my);ctx.lineTo(mx+Math.cos(p.a+p.br)*p.len*.35,my+Math.sin(p.a+p.br)*p.len*.35*.5);ctx.stroke()}
+  breathFxGround();const L=B&&B.vfx;if(!L)return;const k=worldEffectScale(),sq=GROUND_MARK.sq;// (a dragon's scorch: fire.js)
+  fxEach(L,p=>{const a=vfxA(p);
+    if(p.k==='crack'){const al=Math.min(1,a*2)*.7;ctx.strokeStyle='rgba(58,40,24,'+al.toFixed(2)+')';ctx.lineWidth=k;const mx=p.x+Math.cos(p.a)*p.len*.55,my=p.y+Math.sin(p.a)*p.len*.55*sq;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(mx,my);ctx.lineTo(p.x+Math.cos(p.a+p.br*.4)*p.len,p.y+Math.sin(p.a+p.br*.4)*p.len*sq);ctx.moveTo(mx,my);ctx.lineTo(mx+Math.cos(p.a+p.br)*p.len*.35,my+Math.sin(p.a+p.br)*p.len*.35*sq);ctx.stroke()}
     else if(p.k==='frost'){ctx.fillStyle='rgba(200,230,255,'+(.5*Math.min(1,a*2)).toFixed(2)+')';ctx.fillRect(Math.round(p.x),Math.round(p.y),2,1)}
-    else if(p.k==='shock'){const q=1-a;ctx.strokeStyle='rgba('+p.col+','+(a*.8).toFixed(2)+')';ctx.lineWidth=(2+2*a)*(p.area?k:1);ctx.beginPath();ctx.ellipse(p.x,p.y,p.r*(.3+.9*q),p.r*(.3+.9*q)*.45,0,0,6.283);ctx.stroke()}
-    else if(p.k==='dust'){ctx.fillStyle='rgba('+p.col+','+(a*.45).toFixed(2)+')';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fill()}ctx.restore()}}
+    else if(p.k==='shock'){const q=1-a,r=p.r*(.3+.9*q);ctx.strokeStyle='rgba('+p.col+','+(a*.8).toFixed(2)+')';ctx.lineWidth=(2+2*a)*(p.area?k:1);ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*sq,0,0,6.283);ctx.stroke()}
+    else if(p.k==='dust'){ctx.fillStyle='rgba('+p.col+','+(a*.45).toFixed(2)+')';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fill()}},
+  p=>p.k==='dust'||p.k==='frost'||p.k==='shock'&&!p.area,p=>VFX_GROUND.has(p.k))}
 // the air layer: over the fighters, glowing
 // (first the fire arrows in flight, burning (fire.js fireArrows), and a blaze left where a spell burst, drawn as they are, not added;
 // a dragon's breath, its fire and its smoke: fire.js breathFxAir)
+// (its kinds: VFX_AIR, each on a man at his size round its point but a swirl and a reach's glow; blood first, at his size, up by the
+// lift alone (its height its own: zs))
 function vfxAir(){
-  fireArrows();fireBlazes();breathFxAir();const L=B&&B.vfx;if(!L)return;
-  for(const p of L)if(p.k==='blood'){const A=fxA(p);ctx.save();effectTransform(p.x,p.y,undefined,A.dz);ctx.fillStyle='#c03232';ctx.fillRect(Math.round(p.x),Math.round(p.y-p.z*(A.zs||1)),1,1);ctx.restore()}
+  fireArrows();fireBlazes();breathFxAir();const L=B&&B.vfx;if(!L)return;const k=worldEffectScale();
+  {let M=null;for(const p of L)if(p.k==='blood'){const A=fxA(p);fxFrame(M||(M=ctx.getTransform()),p.x,p.y,k,fieldLift(p.x,p.y+(A.dz||0)));ctx.fillStyle='#c03232';ctx.fillRect(Math.round(p.x),Math.round(p.y-p.z*(A.zs||1)),1,1)}if(M)ctx.setTransform(M)}
   ctx.save();ctx.globalCompositeOperation='lighter';
-  for(const p of L){const a=vfxA(p),k=worldEffectScale(),A=fxA(p);ctx.save();if(p.k!=='swirl'&&!p.area)effectTransform(p.x,p.y,k,A.dz,A.up);else ctx.translate(0,-fxRaise(p));
+  fxEach(L,p=>{const a=vfxA(p);
     if(p.k==='spark'){ctx.strokeStyle=p.col;ctx.globalAlpha=a;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*.05,p.y-p.vy*.05);ctx.stroke()}
     else if(p.k==='ember'){ctx.fillStyle=FLAMES.on&&FIRE_EMBERS.has(p)?fireAge(a):p.col;ctx.globalAlpha=a*(Math.random()<.2?.4:1);ctx.fillRect(Math.round(p.x),Math.round(p.y),1+(a>.6),1+(a>.6))}
     else if(p.k==='swirl'){ctx.lineWidth=2*k;for(let k=0;k<3;k++){const b=p.a+k*2.094;ctx.strokeStyle=k?p.col:'#ffffff';ctx.globalAlpha=a*(k?.6:.9);ctx.beginPath();ctx.arc(p.x,p.y,p.r*(.7+.3*(1-a)),b,b+1.1);ctx.stroke()}}
     else if(p.k==='ghost'){ctx.globalAlpha=a*(SKILL_FX.on?.6:.5);ctx.save();ctx.translate(Math.round(p.x),Math.round(p.y));if(p.face<0)ctx.scale(-1,1);ctx.drawImage(SKILL_FX.on&&p.col?skTint(p.sp,p.col):whiteOf(p.sp),-Math.floor(p.sp.width/2),-p.sp.height+2);ctx.restore()}
-    else if(p.k==='glow'){const r=p.r*(1.2-.4*a),g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r);g.addColorStop(0,p.col);g.addColorStop(1,'rgba(0,0,0,0)');ctx.globalAlpha=a*(p.area&&SKILL_FX.on?SKILL_FX.areaGlow:1);ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,r,0,6.283);ctx.fill()}ctx.restore()}
+    else if(p.k==='glow')fxGlow(p.x,p.y,p.r*(1.2-.4*a),a*(p.area&&SKILL_FX.on?SKILL_FX.areaGlow:1),p.col)},
+  p=>p.k!=='swirl'&&!p.area,p=>VFX_AIR.has(p.k));
   ctx.restore()}
+/* one shape for every reach on the ground (the owner, 2026-12-20: "audit ... skill designs and effects"): the field is seen from above,
+   a px down it a px across it, and every blow, buff and ward of a skill is reckoned in a true circle (Math.hypot: battle/abilities.js
+   withinOf, a banner's reach (B.banners)), so each mark of a reach (a shockwave, a War Cry's or a nova's ring, a landing's wave, the volley's mark,
+   the banner's reach, a rune's, a scorch, the rime, the ground torn by a quake) is drawn a circle of it: sq, its depth over its width
+   (they were flattened to .42-.45, under half the depth they strike to, where B.rings were circles). A man's own ring at his feet
+   (stateAura, heroAura, a chant's runes) keeps its footprint's shape */
+const GROUND_MARK={sq:1};
+/* one colour for each school of skills (the owner, 2026-12-20): a cast's light and marks, its chant, and the ring it leaves on the men
+   it lifts (STATE_FX.col, unitGlow) all its school's. of: the abilities (data/abilities.js), the command powers (stand) and a rally in
+   it. The battle's own effects (B.rings, B.vfx: battle/abilities.js CAST) keep their colours, which are these */
+const SKILL_SCHOOL={
+  lead:{col:'232,185,74',of:['cry','banner','stand','rally']},
+  fire:{col:'255,140,60',of:['fireball']},
+  frost:{col:'170,220,255',of:['nova']},
+  life:{col:'140,240,140',of:['heal']},
+  earth:{col:'214,176,120',of:['quake','leap']},
+  bow:{col:'255,224,138',of:['volley','bolt','pierceshot','heavybolt']},
+  steel:{col:'255,236,170',of:['whirl','dash','flurry','rend','shadow','impale','crescent','skull','rush']}};
+const SCHOOL_OF=new Map(Object.entries(SKILL_SCHOOL).flatMap(([s,o])=>o.of.map(id=>[id,s])));
+const schoolCol=(id,d=null)=>{const s=SCHOOL_OF.get(id);return s?SKILL_SCHOOL[s].col:d};
 /* ---------- the fighters' states, shown on them (the owner, 2026-10-30: "highlight on units" when morale falls or buffs; Wave 1 of
    a livelier battle). Drawn only: their marks kept off the battle (STATE_MARKS, by unit and resolve; FXP, their own particles,
    aged by the real clock) and their randomness a stream of its own (fxr), so no fight goes otherwise and no fingerprint moves.
    On each man (stateAura, under him; statePic, his sprite; stateShake, a pixel's tremble; stateAir, over him):
      a ring at his feet: War Cry's (cry, its heart: buffT), the War Banner's (banner, within its reach), Stand Fast!'s (stand),
-     pulsing every pulse s; a rally's flare (rally) for flare s after one;
+     pulsing every pulse s; a rally's flare (rally) for flare s after one; each in its school's colour (SKILL_SCHOOL: all of them
+     leadership's gold, as the cry, the banner and the rally are cast; were orange-red, blue, amber and yellow);
      wavering (morale under MORALE.waver): his colours dim and flicker, now and then a tremble; routing: pale (pale), dust kicked
      up behind him as he runs; his group shattered: grey;
      stunned: small stars circling his head; spent (fatigue.js): a drop of sweat now and then.
    On a moment (battle events): a group breaking, a shudder through it (shock s) and a grey ring; rallying (on its own or Rally the
    Line), a gold burst from its men; flanked, a red flash on the side it is struck from; its leader down, a ring of shock round
    him and his men shaken. Light (Settings, Battle effects: fxLite): the rings, colours and stars only, no particles */
-const STATE_FX={on:true,pulse:1.6,flare:1.4,shock:.45,col:{cry:'236,104,64',banner:'120,170,255',stand:'236,200,110',rally:'255,220,120'},pale:.35,grey:.1};
+const STATE_FX={on:true,pulse:1.6,flare:1.4,shock:.45,col:{cry:schoolCol('cry'),banner:schoolCol('banner'),stand:schoolCol('stand'),rally:schoolCol('rally')},pale:.35,grey:.1};
 const fxLite=()=>prefGet('bfx')==='light',FX_LITE=new Set(['ring','flash','trail','streak','wave','star']);
 const STATE_MARKS=new WeakMap(),FXP=[],FXP_CAP=300;let FXR=1,FXT=0;// (FXP_CAP: its particles at once, the graphics level's at most: gfx/quality.js)
 const fxr=()=>(FXR=(FXR*1103515245+12345)%2147483648)/2147483648;
@@ -279,10 +325,17 @@ const stateMark=o=>{let m=STATE_MARKS.get(o);if(!m){m={};STATE_MARKS.set(o,m)}re
 // (a moment's own particle: k ring, spark (rising), dust, flash, and the hero's (herofx.js); drawn in the air but rings and dust,
 // which lie on the ground. Light keeps FX_LITE's only. fol: the man it is on, whom it goes with as he moves, is thrown, leaps (fxpStep);
 // area: a reach over the ground (a group's ring, a landing's wave), drawn at the field's size, the rest at the men's: fxOnMan)
-function fxp(o){if(FXP.b!==B){FXP.length=0;FXP.b=B}if(fxLite()&&!FX_LITE.has(o.k))return;if(FXP.length>(typeof Quality!=='undefined'?Quality.now.fxCap:FXP_CAP))FXP.shift();o.age=0;if(o.fol){o.fx=o.fol.x;o.fy=o.fol.y-fxUp(o.fol.z||0)}const g=o.on||o.fol;if(g&&o.dz==null)o.dz=g.y-o.y;FXP.push(o)}
+function fxp(o){if(FXP.b!==B){FXP.length=0;FXP.b=B}if(fxLite()&&!FX_LITE.has(o.k))return;{const cap=typeof Quality!=='undefined'?Quality.now.fxCap:FXP_CAP;if(FXP.length>cap)fxpTrim(cap)}o.age=0;if(o.fol){o.fx=o.fol.x;o.fy=o.fol.y-fxUp(o.fol.z||0)}const g=o.on||o.fol;if(g&&o.dz==null)o.dz=g.y-o.y;FXP.push(o)}
+/* (over its cap: a block of them let go at once (FXP_TRIM.block of the cap: one pass, in place, now and then, not a shift for each one
+   born), those with the least of their life left (they would be gone soonest: sparks, motes, a ring near its end), so a burst of
+   them neither wipes a scorch, a crater or the rime still lying on the ground nor cuts a flash just begun short (the oldest first
+   among those as near their end)) */
+const FXP_TRIM={block:.125};
+function fxpTrim(cap){let n=FXP.length-cap+Math.ceil(cap*FXP_TRIM.block);if(n<=0)return;const left=p=>p.life-p.age,cut=FXP.map(left).sort((a,b)=>a-b)[n-1];
+  let w=0;for(const p of FXP){if(n>0&&left(p)<=cut){n--;continue}FXP[w++]=p}FXP.length=w}
 // (his rings: what lifts him now)
 function stateRings(u){const C=STATE_FX.col,out=[],r=resolveOf(u);if(u.buffT>0)out.push(C.cry);
-  const b=B.banner;if(b&&battleFriend(b.team,u)&&Math.hypot(u.x-b.x,u.y-b.y)<b.r)out.push(C.banner);if(r&&r.standing&&r.standing())out.push(C.stand);return out}
+  if(u.wardT>0)out.push(C.banner);if(r&&r.standing&&r.standing())out.push(C.stand);return out}
 function stateAura(u,x,y,big){if(!STATE_FX.on||u.hp<=0)return;const rs=stateRings(u),r=resolveOf(u),m=r&&STATE_MARKS.get(r),t=performance.now()/1000;
   if(m&&m.rally!=null&&B.t-m.rally<STATE_FX.flare)rs.push(STATE_FX.col.rally);if(!rs.length)return;
   ctx.save();ctx.globalCompositeOperation='lighter';rs.forEach((c,i)=>{const p=.5+.5*Math.sin((t/STATE_FX.pulse+(u.id||0)*.13+i*.3)*6.283),R=(6+i*1.5)*big;
@@ -316,11 +369,11 @@ battleOn((type,d)=>{if(!STATE_FX.on||!B)return;const men=r=>r?B.units.filter(u=>
 // (their particles, by the real clock: rings and dust on the ground (stateGround), the rest in the air (stateFxAir))
 function fxpStep(){const now=performance.now()/1000,dt=FXT?Math.min(.1,now-FXT):0;FXT=now;for(const p of FXP){p.age+=dt;if(p.fol){const u=p.fol,nx=u.x,ny=u.y-fxUp(u.z||0),dx=nx-p.fx,dy=ny-p.fy;if(dx||dy){p.x+=dx;p.y+=dy;if(p.tx!=null){p.tx+=dx;p.ty+=dy}p.fx=nx;p.fy=ny}}if(p.g){p.vz-=p.g*dt;p.z=Math.max(0,p.z+p.vz*dt);if(!p.z&&p.vz<0)p.vx=p.vy=0}if(p.vy)p.y+=p.vy*dt;if(p.vx)p.x+=p.vx*dt}for(let i=FXP.length-1;i>=0;i--)if(FXP[i].age>=FXP[i].life)FXP.splice(i,1)}
 function stateGround(){if(!B||!FXP.length)return;fxpStep();fxEach(FXP,p=>{const a=1-p.age/p.life;
-  if(p.k==='ring'){const q=p.age/p.life;ctx.strokeStyle='rgba('+p.col+','+(a*.7).toFixed(2)+')';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(p.x,p.y,p.r*(.3+.8*q),p.r*(.3+.8*q)*.42,0,0,6.283);ctx.stroke()}
-  else if(p.k==='dust'){ctx.fillStyle='rgba(196,180,140,'+(a*.4).toFixed(2)+')';ctx.beginPath();ctx.arc(p.x,p.y,p.r+p.age*4,0,6.283);ctx.fill()}},fxOnMan)}
+  if(p.k==='ring'){const r=p.r*(.3+.8*p.age/p.life);ctx.strokeStyle='rgba('+p.col+','+(a*.7).toFixed(2)+')';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*GROUND_MARK.sq,0,0,6.283);ctx.stroke()}
+  else if(p.k==='dust'){ctx.fillStyle='rgba(196,180,140,'+(a*.4).toFixed(2)+')';ctx.beginPath();ctx.arc(p.x,p.y,p.r+p.age*4,0,6.283);ctx.fill()}},fxOnMan,p=>p.k==='ring'||p.k==='dust')}
 function stateFxAir(){if(!B||!FXP.length)return;ctx.save();ctx.globalCompositeOperation='lighter';fxEach(FXP,p=>{const a=1-p.age/p.life;
   if(p.k==='spark'){ctx.fillStyle=p.col;ctx.globalAlpha=a;ctx.fillRect(Math.round(p.x),Math.round(p.y),1,1)}
-  else if(p.k==='flash'){const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r);g.addColorStop(0,'rgba('+p.col+','+a.toFixed(2)+')');g.addColorStop(1,'rgba('+p.col+',0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fill()}},fxOnMan);
+  else if(p.k==='flash')fxGlow(p.x,p.y,p.r,a,'rgb('+p.col+')','rgba('+p.col+',0)')},fxOnMan,p=>p.k==='spark'||p.k==='flash');
   ctx.globalCompositeOperation='source-over';for(const p of FXP)if(p.k==='sweat'){ctx.globalAlpha=1-p.age/p.life;ctx.fillStyle='#bfe4ff';ctx.fillRect(Math.round(p.x),Math.round(p.y+p.age*8-fxRaise(p)),1,1)}ctx.restore()}
 /* fine armour's glint (the owner, 2026-11-30: "Make unit upgrade looks more interesting, like having a shiny effects"): a man in steel
    plate or finer (from: data/buffs.js ARMOUR_TIERS step, u.armour) catches the light now and then, a little star on his breast (at of
@@ -334,3 +387,31 @@ function weaponGlint(u,x,y,w){const G=ARMOUR_GLINT;if(!G.on||!(u.temper>=G.weapo
 function glintAt(u,every,s0,gx,gy,big,col){const G=ARMOUR_GLINT,q=((performance.now()/1000/every+PX.hash(u.id|0,s0,91))%1)*every/G.life;if(q>=1)return;
   const r=G.r+(big?1:0);ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.sin(q*Math.PI);
   ctx.fillStyle=col;ctx.fillRect(gx,gy-r,1,2*r+1);ctx.fillRect(gx-r,gy,2*r+1,1);ctx.fillStyle='#ffffff';ctx.fillRect(gx,gy,1,1);ctx.restore()}
+/* ---------- the battle's words (B.floats: a blow's number, a cast's name, Block, Crit), laid out as they are drawn (the owner, 2026-12-20:
+   "skill designs and effects"; on a phone's 844 x 390 they piled up over each other and over the groups' plates). A cast's name
+   (castSay, battle/abilities.js: its caster kept by sayOf) one a caster, his newest; the same name in the same colour cast by several
+   within merge CSS px of each other one, "× n"; the newest casts of them at most; each lifted clear of the groups' plates (B.icons:
+   ui/moraleicons.js; below one at the top of the screen) and of each other. The rest (numbers, Block, Crit) stacked: the newest at its
+   own place, the older lifted over it (pad px apart), stack deep at most at one place, the rest not drawn. Drawing only: B.floats as
+   the battle keeps it ---------- */
+const FLOAT_LAY={casts:4,merge:60,stack:4,pad:1,tries:6};
+const SAID=new WeakMap(),FLOAT_W=new Map();
+const sayOf=(f,u)=>{SAID.set(f,u);return f};
+// (where each is drawn, in the canvas's px (M: the field's frame now; scr: the screen's, the plates'): [{s, X, Y, c, pop}], casts first)
+function floatPlan(M,scr=new DOMMatrix()){const F=FLOAT_LAY,L=B&&B.floats;if(!L||!L.length)return [];
+  const n=floatTxtPx(),d=n/8,css=cv.width/((FRAME_CSS.live?FRAME_CSS.w:cv.clientWidth)||cv.width),
+    at=f=>{const y=f.y-fieldLift(f.x,f.y);return[M.a*f.x+M.c*y+M.e,M.b*f.x+M.d*y+M.f]},
+    wide=s=>{const k=n+'|'+s;let w=FLOAT_W.get(k);if(w==null){if(FLOAT_W.size>400)FLOAT_W.clear();ctx.save();ctx.font=n+'px Silkscreen, "Courier New", monospace';w=ctx.measureText(s).width;ctx.restore();FLOAT_W.set(k,w)}return w},
+    box=o=>{const w=wide(o.s)+d;o.x0=o.X-w/2;o.x1=o.X+w/2;o.y0=o.Y-n;o.y1=o.Y+d;return o},
+    hit=(o,b)=>o.x0<b.x1+F.pad&&b.x0<o.x1+F.pad&&o.y0<b.y1+F.pad&&b.y0<o.y1+F.pad,
+    pop=f=>{const a=f.age||0;return a<.12?1+(1-a/.12)*.6:1};
+  const last=new Map(),rest=[];for(const f of L){const u=SAID.get(f);if(u)last.set(u,f);else rest.push(f)}
+  const groups=[];for(const f of [...last.values()].sort((a,b)=>(a.age||0)-(b.age||0))){const [X,Y]=at(f),g=groups.find(g=>g.t===f.t&&g.c===f.c&&Math.hypot(g.X-X,g.Y-Y)<F.merge*css);if(g)g.n++;else groups.push({t:f.t,c:f.c,X,Y,n:1,f})}
+  const plates=(B.icons||[]).map(r=>({x0:scr.a*r.x+scr.e,y0:scr.d*r.y+scr.f,x1:scr.a*(r.x+(r.bw||r.w))+scr.e,y1:scr.d*(r.y+r.h)+scr.f})),placed=[];
+  for(const g of groups.slice(0,F.casts)){const o=box({s:g.n>1?g.t+' \u00d7'+g.n:g.t,X:g.X,Y:g.Y,c:g.c,pop:pop(g.f),cast:true});let b,k=0;
+    while((b=plates.find(b=>hit(o,b))||placed.find(b=>hit(o,b)))&&k++<F.tries){o.Y=b.y0-F.pad-d;if(o.Y-n<0)o.Y=b.y1+F.pad+n;box(o)}placed.push(o)}
+  for(let i=rest.length-1;i>=0;i--){const f=rest[i],[X,Y]=at(f),o=box({s:f.t,X,Y,c:f.c,pop:pop(f)});let b,k=0;
+    while((b=placed.find(b=>hit(o,b)))&&k++<F.stack){o.Y=b.y0-F.pad-d;box(o)}if(!b)placed.push(o)}
+  return placed}
+function drawFloats(scr){const M=ctx.getTransform(),P=floatPlan(M,scr);if(!P.length)return;const I=M.inverse();
+  for(const o of P)floatTxt(o.s,I.a*o.X+I.c*o.Y+I.e,I.b*o.X+I.d*o.Y+I.f,o.c,o.pop)}

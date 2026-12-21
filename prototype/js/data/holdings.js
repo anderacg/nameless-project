@@ -62,7 +62,12 @@ const BLESSING={morale:5};
    2026-12-20: "Can you add castle icon to interact with the holding?"); board: the place kept at the notice board before its hall, where that board stands (the 3D
    view's: the owner, 2026-12-17: "Can you make town board icon at the actual board object position?"); ico: each badge's picture
    (ui/icons.js); up: how high over its building's foot a badge stands (px; board: over the board's); css, gap, tap: the badges' size,
-   the gap between two, a finger's slack round each (screen px, as a camp's) */
-const HOLD_SPOTS={on:true,near:170,shops:['recruit','stable','trade','smith','tavern'],at:{trade:'market',smith:'smithy'},board:'jobs',
+   the gap between two, a finger's slack round each (screen px, as a camp's); est: each estate's picture, a badge over its building
+   where it stands built (its window: ui/estate.js; at your foe's too, the way to raid or wreck it), the market and the smithy only
+   where no shop's badge stands there already (the owner, 2026-12-21: "Make icons for all other building to indicate the access and
+   interaction"); taps: the buildings themselves answer a tap too (off: the badges alone, the owner, 2026-12-21: "Remove clicking at
+   building that popup the menu. We use icons right?"; but a house your quest leads to: HoldingObject pickQuestHouses) */
+const HOLD_SPOTS={on:true,taps:false,near:170,shops:['recruit','stable','trade','smith','tavern'],at:{trade:'market',smith:'smithy'},board:'jobs',
   keep:{hamlet:'Yard',village:'Green',town:'Town hall',city:'Citadel',fort:'Fort',castle:'Keep'},
-  ico:{trade:'stall',smith:'anvil',tavern:'mug',stable:'shoe',recruit:'recruit',jobs:'noticeboard',keep:'castle'},up:{lot:18,centre:28,board:9},css:26,gap:3,tap:5};
+  ico:{trade:'stall',smith:'anvil',tavern:'mug',stable:'shoe',recruit:'recruit',jobs:'noticeboard',keep:'castle'},
+  est:{farm:'wheat',pasture:'sheep',lumber:'axe',mine:'pick',quarry:'stone',port:'anchor',workshop:'spool',smithy:'anvil',brewery:'barrel',granary:'sack',market:'stall'},up:{lot:18,centre:28,board:9},css:26,gap:3,tap:5};

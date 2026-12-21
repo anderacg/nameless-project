@@ -6,15 +6,15 @@
    d: what it does (a function where it reads the game's numbers). ---------- */
 const HERO_SKILLS={
   whirl:{kind:'active',n:'Whirlwind',learn:'oneh_whirl',melee:true,cd:6,mp:15,sp:20,d:'Spin and hit every enemy around you for 1.3× damage.'},
-  leap:{kind:'active',n:'Leap Slam',learn:'twoh_leap',melee:true,cd:9,mp:20,sp:25,d:'Leap onto a knot of enemies and stun every one where you land.'},
-  quake:{kind:'active',n:'Earthquake',learn:'twoh_quake',cd:12,mp:20,sp:20,d:'Slam the ground: hurt and stagger every enemy around you.'},
-  dash:{kind:'active',n:'Blade Dash',learn:'oneh_dash',melee:true,cd:7,mp:0,sp:25,d:'Dash toward your aim, cutting every enemy you pass. You cannot be hit while dashing.'},
+  leap:{kind:'active',n:'Leap Slam',learn:'twoh_leap',melee:true,cd:9,mp:20,sp:25,d:'Leap onto a knot of enemies: every one where you land takes 1.5× damage and is stunned for 1 second.'},
+  quake:{kind:'active',n:'Earthquake',learn:'twoh_quake',cd:10,mp:20,sp:20,d:'Slam the ground: every enemy around you takes 1.6× damage and is stunned for 1 second.'},
+  dash:{kind:'active',n:'Blade Dash',learn:'oneh_dash',melee:true,cd:7,mp:0,sp:25,d:'Dash toward your aim, cutting every enemy you pass for 1.6× damage. You cannot be hit while dashing.'},
   volley:{kind:'active',n:'Rain of Arrows',learn:'arch_volley',cd:14,mp:10,sp:15,needs:'bow',d:'Loose eight arrows that fall around your aim. Needs a bow and 4 arrows.'},
-  fireball:{kind:'active',n:'Fireball',learn:'spell_fireball',cd:8,mp:25,sp:0,magic:true,d:'Hurl a ball of fire that bursts over a wide area. Ignores armor.'},
-  nova:{kind:'active',n:'Frost Nova',learn:'spell_nova',cd:14,mp:25,sp:0,magic:true,d:'A freezing burst: hurts and slows every enemy around you.'},
+  fireball:{kind:'active',n:'Fireball',learn:'spell_fireball',cd:8,mp:25,sp:0,magic:true,d:'Hurl a ball of fire that bursts where you aim, or on the first body in its way, over a wide area. Ignores armor.'},
+  nova:{kind:'active',n:'Frost Nova',learn:'spell_nova',cd:11,mp:25,sp:0,magic:true,d:'A freezing burst: every enemy around you takes 1.4× damage and moves at half speed for 3 seconds.'},
   heal:{kind:'active',n:'Healing Light',learn:'med_heal',cd:20,mp:30,sp:0,magic:true,d:'Mend 30% of your health, and 20% of your nearby troops’.'},
   cry:{kind:'active',n:'War Cry',learn:'lead_cry',cd:18,mp:30,sp:0,d:'Nearby troops hit 30% harder and move 25% faster for 6 seconds. Nearby enemies flinch.'},
-  banner:{kind:'active',n:'War Banner',learn:'lead_banner',cd:24,mp:20,sp:10,d:'Plant your banner: troops near it take 25% less damage for 8 seconds.'},
+  banner:{kind:'active',n:'War Banner',learn:'lead_banner',cd:20,mp:20,sp:10,d:'Plant your banner for 10 seconds: your troops take 25% less damage while they stand near it, those who come up later too. One banner a side.'},
   // the weapon arts (WEAPON_ARTS): wpn, the weapon each needs in hand; shots, the arrows or bolts it takes
   flurry:{kind:'active',n:'Flurry',learn:'oneh_flurry',wpn:['sword'],cd:7,mp:0,sp:20,d:'Three quick cuts at the foe in front, the last likelier to crit. Needs a sword.'},
   rend:{kind:'active',n:'Rending Chop',learn:'oneh_rend',wpn:['axe'],cd:9,mp:0,sp:22,d:'A heavy chop: the foe bleeds, and his armour cracks and lets more damage through. Needs an axe.'},
@@ -22,7 +22,7 @@ const HERO_SKILLS={
   impale:{kind:'active',n:'Impale',learn:'twoh_impale',wpn:['spear'],cd:8,mp:0,sp:20,d:'A thrust down a line through every foe in it; the first is pinned where he stands. Needs a spear, in either grip.'},
   crescent:{kind:'active',n:'Crescent Cleave',learn:'twoh_crescent',wpn:['greatsword'],cd:8,mp:0,sp:22,d:'A wide arc in front, past your reach, throwing back all it hits. Needs a greatsword.'},
   skull:{kind:'active',n:'Skull Crack',learn:'twoh_skull',wpn:['warhammer'],cd:10,mp:0,sp:25,d:'One crushing overhead blow: the foe stunned, his armour cracked. Needs a warhammer.'},
-  rush:{kind:'active',n:'Shield Charge',learn:'block_rush',wpn:['shield'],cd:12,mp:0,sp:25,d:'Rush forward behind your shield, knocking down and pushing aside the foes in your way; you take half damage meanwhile. Needs a shield.'},
+  rush:{kind:'active',n:'Shield Charge',learn:'block_rush',wpn:['shield'],cd:12,mp:0,sp:25,d:'Rush forward behind your shield, stunning and pushing aside the foes in your way; you take half damage meanwhile. Needs a shield.'},
   pierceshot:{kind:'active',n:'Piercing Shot',learn:'arch_pierce',wpn:['bow'],shots:1,cd:8,mp:0,sp:15,d:'An arrow loosed flat and hard that flies through up to four foes. Needs a bow and an arrow.'},
   heavybolt:{kind:'active',n:'Heavy Bolt',learn:'arch_bolt',wpn:['crossbow'],shots:1,cd:10,mp:0,sp:15,d:'A heavy bolt that throws its mark back and staggers him. Needs a crossbow and a bolt.'}};
 /* the weapon arts' numbers (the owner, 2026-12-01: "add more physical skill based in weapon types", in today's trees: data/tree.js
@@ -88,6 +88,15 @@ const chantOf=id=>SKILL_CHANT.on&&(SKILL_CHANT[id]||SPECIALS.chant[id])||null;//
    from big.lv, each in a free slot of his own, his trees' points untouched (battle/weaponarts.js lordChant, as a weapon art comes
    with his weapon); a chieftain's by none (chief). Cast as anyone's: when it fits (battle/abilities.js ABILITY_WHEN), its charge
    first. on: false, none of it */
+/* the skills' rules (the owner, 2026-12-21: "now build batch C, the skill fixes"):
+   banner: a War Banner's ground (battle/abilities.js Banners), one a side, a new one in place of its side's old; every friend of
+     its side within its ring warded while it stands, his ward kept at linger s, so one who walks in later is warded too;
+   bleed: a bleed's share of health a second against a boss or a big beast, × big (Rending Chop's 3% took a boss 15-24% a chop);
+   stun: a boss or a big beast stunned again within decay s stunned for less, 1/(1 + dr × the stuns before), and a big one × big;
+   tell: a foe's weapon art (not your side's) shows itself t s before it lands (by id, the heavy ones longest), raised high and its
+     bar filling, broken by a stun as a chant is (castAbility); on: false, they land at once as before */
+const SKILL_RULES={banner:{linger:.3},bleed:{big:1/3},stun:{dr:.6,decay:5,big:.4},
+  tell:{on:true,look:'raise',t:{skull:.35,shadow:.3,rend:.25,impale:.25,crescent:.25,rush:.25,flurry:.2}}};
 const LORD_CHANT={on:true,lv:3,lord:{human:'banner',dwarf:'quake',elf:'heal',orc:'quake'},chief:'quake',big:{lv:7,human:'heal',dwarf:'banner',elf:'nova',orc:'fireball',chief:'fireball'}};
 // (its time in its description, from the table: the skill tree, the slots, a companion's page)
 for(const id in SKILL_CHANT)if(HERO_SKILLS[id])HERO_SKILLS[id].d+=' Takes '+SKILL_CHANT[id].t+' s to '+(SKILL_CHANT[id].look==='chant'?'chant':'ready')+'.';

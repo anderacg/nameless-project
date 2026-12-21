@@ -33,6 +33,7 @@ class LordBrain extends Brain{
     if(l.dead)return false;if(l.follow||l.with){Host.lordStep(l,d,this);return false}// (he follows you, or his marshal: his place in the column, hosts.js)
     this.cool(l,d);
     if((l.defend||LandDefence.lordPasses(l))&&LandDefence.lordDefends(l,d))return false;
+    if((l.aid||LandDefence.lordSeesAid(l))&&LandDefence.lordAids(l,d))return false;// (a caravan of his side set on near him: defence.js ROAD_FOES)
     if(l.inside){const h=townBy(l.inside);if(l.state==='rest'&&l.tgt===l.inside&&h&&h.owner===l.fac)return false;l.leave()}
     if(inFight(l))return false;
     // (lying in wait in the trees: waylay.js)
@@ -78,6 +79,8 @@ class BandBrain extends Brain{
     const v=this.look(b);this.cool(b,d);
     const st=stance(b.power()*b.nerve,b),fear=fearOf(b,st),sp=moveStep(partySpeed(b,b.troops),d);
     if(SiteLife.returnRaid(b,sp,night||!!fear))return false;
+    // (a lord or a watch near it that it cannot take: it runs from him, none a quest's nor one lying in wait: ROAD_FOES)
+    {const r=!fear&&this.dread(b);if(r){b.idle=false;Router.flee(b,r,sp);return false}}
     if(!fear&&this.hunt(b,sp)){b.waylay=null;return false}// (a caravan it can take, ridden down before all else but its fear of you: BAND_HUNT)
     if(!fear&&this.feud(b,sp)){b.waylay=null;return false}// (a rival band, goblins against bandits: data/goblins.js BAND_FEUD)
     // (to the fallen it set out for, to search them (world/carcasses.js Carcass.seek), while it neither fears nor sees you)
@@ -90,7 +93,9 @@ class BandBrain extends Brain{
     const home=night&&campNear(b,fear);
     if(fear&&home||b.cool>0&&!fear||!stanceMove(b,st,v.d,v.dx,v.dy,TravelAwareness.sees(b)?travelDetection(b).range:0,sp,true)){
       if(home){const s=fear?sp*.85:moveStep(Speed.pace('bandHome'),d);Router.travel(b,home,s)||walk(b,home.x-b.x,home.y-b.y,Math.min(Math.hypot(home.x-b.x,home.y-b.y),s));if(Math.hypot(home.x-b.x,home.y-b.y)<8){(home.bands=home.bands||[]).push(b);b.x=home.x;b.y=home.y;b.gone=true;return false}}
-      else if(!(b.lootGo&&FieldLootQuest.seek(b,d))){b.t-=d;if(b.t<=0){b.t=2+Math.random()*3;b.a=Math.random()*6.283;b.idle=Math.random()<.3;if(b.haunt&&Math.hypot(b.haunt.x-b.x,b.haunt.y-b.y)>b.hauntR*TILE)b.a=Math.atan2(b.haunt.y-b.y,b.haunt.x-b.x)}if(!b.idle)walk(b,Math.cos(b.a),Math.sin(b.a),moveStep(Speed.pace('bandWander'),d))}}
+      else if(!(b.lootGo&&FieldLootQuest.seek(b,d))){b.t-=d;if(b.t<=0){b.t=2+Math.random()*3;b.a=Math.random()*6.283;b.idle=Math.random()<.3;if(b.haunt&&Math.hypot(b.haunt.x-b.x,b.haunt.y-b.y)>b.hauntR*TILE)b.a=Math.atan2(b.haunt.y-b.y,b.haunt.x-b.x);
+          const k=!b.qid&&!b.wave&&BandBrain.keepOff(b.x,b.y);if(k){b.a=Math.atan2(b.y-k.y,b.x-k.x);b.idle=false}}// (by a holding: away from it, BAND_KEEP)
+        if(!b.idle)walk(b,Math.cos(b.a),Math.sin(b.a),moveStep(Speed.pace('bandWander'),d))}}
     if(this.canMeet(b,v.d)){meetBand(b);return true}
     return false;
   }
@@ -98,6 +103,11 @@ class BandBrain extends Brain{
   // (BAND_SHY dare); null: none, or b a quest's or a wave's)
   shy(b){const X=BAND_SHY;if(!X.on||b.qid||b.wave||P.stay||P.inside)return null;const t=landHold(P.x,P.y);
     if(!t||!t.owner||ruined(t)||besieged(t)||LandDefence.homeDist(t,P.x,P.y)>X.near)return null;return b.power()*(b.nerve||1)>=Watches.of(t).power()*X.dare?null:t}
+  // (the nearest lord or watch within ROAD_FOES.bandSee more than bandDare times as strong as b; null: none, or b a quest's, a
+  // wave's or lying in wait)
+  dread(b){const X=ROAD_FOES;if(!X.on||b.qid||b.wave||b.waylay)return null;const mine=b.power()*(b.nerve||1)*X.bandDare;let r=null,bd=X.bandSee;
+    const at=o=>{if(o.fight)return;const dd=Math.hypot(o.x-b.x,o.y-b.y);if(dd<bd&&o.power()>mine){bd=dd;r=o}};
+    for(const l of W.lords)if(!l.dead&&!l.inside)at(l);for(const p of W.patrols)if(!p.gone)at(p);return r}
   // (bandits, goblins, looters: the nearest caravan in sight it thinks it can take, ridden down (true); the caravan's own brain starts
   // the fight when it is upon it (CaravanBrain: its guards against it), data/outlaws.js BAND_HUNT)
   // (goblins against every other band: the nearest rival in sight it thinks it can take, ridden down (true); one within X.meet of it,
@@ -127,8 +137,12 @@ class BandBrain extends Brain{
     const L=C.by.get(k0),i=L.indexOf(o);L[i]=L[L.length-1];L.pop();C.at.set(o,k);const N=C.by.get(k);if(N)N.push(o);else C.by.set(k,[o])}
   hunt(b,sp){const X=BAND_HUNT;if(!X.on||b.cool>0||b.cvT)return false;const mine=b.power()*(b.nerve||1)*X.dare;let c=null,bd=X.see;
     for(const o of W.caravans){if(o.gone||o.idle||inFight(o))continue;const dd=Math.hypot(o.x-b.x,o.y-b.y);if(dd<bd&&o.power()<=mine){bd=dd;c=o}}
-    if(!c)return false;b.idle=false;const s=sp*X.pace,x0=b.x,y0=b.y;if(!Router.travel(b,{x:c.x,y:c.y},s)||b.x===x0&&b.y===y0)walk(b,c.x-b.x,c.y-b.y,Math.min(bd,s));return true}
+    if(!c||BandBrain.keepOff(c.x,c.y))return false;// (none by a holding's homes: BAND_KEEP)
+    b.idle=false;const s=sp*X.pace,x0=b.x,y0=b.y;if(!Router.travel(b,{x:c.x,y:c.y},s)||b.x===x0&&b.y===y0)walk(b,c.x-b.x,c.y-b.y,Math.min(bd,s));return true}
 }
+// (the holding whose homes (x, y) is within BAND_KEEP of, further by its walls: a band keeps off it; null: none)
+BandBrain.keepOff=(x,y)=>{const X=BAND_KEEP;if(!X.on)return null;const t=Spatial.nearestHolding(x,y);
+  return t&&t.owner&&!ruined(t)&&LandDefence.homeDist(t,x,y)<X.r+X.wall*wallOf(t)?t:null};
 // (the feuds' cells: near; the passes over the bands counted)
 BandBrain.pass=0;BandBrain.cells={cs:128,of:null,n:-1,pass:-1,fights:-1,by:new Map(),at:new Map(),ix:new Map(),out:[]};
 BandBrain.cell=o=>Math.floor(o.x/128)+Math.floor(o.y/128)*8192;
@@ -170,7 +184,7 @@ class PatrolBrain extends Brain{
     if(inFight(p))return false;
     this.cool(p,d);const sp=moveStep(partySpeed(p,p.troops)*.75,d),ox=p.x;
     const threat=W.lords.find(l=>!l.dead&&!l.inside&&atWar(l.fac,p.fac)&&Math.hypot(l.x-p.x,l.y-p.y)<PATROL.see);
-    const home=besieged(t)||watchOf(p)!==watchNow()||p.troops.length<t.T.patrol.size/2||threat&&threat.power()>p.power();
+    const home=besieged(t)||!p.sally&&(watchOf(p)!==watchNow()||p.troops.length<t.T.patrol.size/2)||threat&&threat.power()>p.power()||p.sally&&!LandDefence.prey(p);// (a sortie: home once what it rode at is beaten or gone, defence.js sally)
     const v=this.look(p),pd=v.d,hostile=hostileTo(p.fac),wanted=!!crimeAt(t)&&p.fac!=='player',sees=TravelAwareness.sees(p);
     const afraid=hostile&&stance(p.power(),p)==='afraid',fear=afraid&&fearOf(p,'afraid');
     if(sees&&(hostile||wanted)&&!home&&!afraid&&p.cool<=0){const st=G.encCool>0?Math.min(sp,pd-GRACE_GAP):sp;// (in the grace, no step into the gap)
@@ -201,6 +215,14 @@ class CaravanBrain extends Brain{
   behind(c,gate,gd){const X=CARAVAN_GAP,[ux,uy]=this.heading(c,gate,gd);
     return W.caravans.some(o=>{if(o===c||o.gone||o.idle||inFight(o)||Math.hypot(o.x-c.x,o.y-c.y)>X.px)return false;const g=gateGoal(townBy(o.to)||{x:o.x,y:o.y}),[vx,vy]=this.heading(o,g,Math.hypot(g.x-o.x,g.y-o.y));
       return ux*vx+uy*vy>=X.dot&&(o.x-c.x)*ux+(o.y-c.y)*uy>0})}
+  // (the nearest foe within ROAD_FOES.see of c that outmatches its guards: a band more than dare times as strong, a beast that dares
+  // it (monsters.js beastDares), a lord at war with its realm (or hostile to you, yours) stronger; null: none)
+  foe(c){const X=ROAD_FOES;if(!X.on)return null;const mine=c.power()*X.dare;let r=null,bd=X.see;
+    const at=(o,s)=>{const dd=Math.hypot(o.x-c.x,o.y-c.y);if(dd<bd&&s()){bd=dd;r=o}};
+    for(const b of bandits)if(!b.gone&&!b.fight&&!b.cvT&&!b.qid)at(b,()=>b.power()*(b.nerve||1)>mine);
+    for(const m of W.monsters)if(!m.fight&&fightsOnMap(m))at(m,()=>beastDares(m,c));
+    for(const l of W.lords)if(!l.dead&&!l.inside&&!l.fight&&l.state!=='siege')at(l,()=>armyRelation(l,c)<0&&l.power()>mine);
+    return r}
   // (its carts never swim, the lab's: deep water shut to its ways, map.js WAY_NOSWIM)
   think(c,d){const s0=WAY_NOSWIM;WAY_NOSWIM=true;try{return this.go(c,d)}finally{WAY_NOSWIM=s0}}
   go(c,d){
@@ -215,7 +237,12 @@ class CaravanBrain extends Brain{
     // castle or escape from player"))
     else if(scared&&!(gd<pd*X.dash)&&!c.turned){const away=TOWNS.filter(t=>t!==to&&!t.gone&&(t.owner===c.fac||t.name===c.from)&&!atWar(t.owner,c.fac)&&(g=>(g.x-c.x)*(P.x-c.x)+(g.y-c.y)*(P.y-c.y)<0)(gateGoal(t))),alt=Spatial.nearest(away,c.x,c.y);
       if(alt){c.to=alt.name;c.turned=true;return false}}
-    if(scared&&!block&&gd<pd*X.dash){const ox=c.x;Router.travel(c,{...gate,road:true},moveStep(CARAVAN_SPD,d));this.face(c,ox)}
+    // (a band, a beast or a lord at war with it that outmatches its guards: for its gate if that is nearer it than the foe, else
+    // away from the foe: ROAD_FOES)
+    const foe=!scared&&this.foe(c),fd=foe?Math.hypot(foe.x-c.x,foe.y-c.y):0;
+    if(foe&&gd<fd){const ox=c.x;Router.travel(c,{...gate,road:true},moveStep(CARAVAN_SPD,d));this.face(c,ox)}
+    else if(foe){const ox=c.x;Router.flee(c,foe,moveStep(CARAVAN_SPD,d));this.face(c,ox)}
+    else if(scared&&!block&&gd<pd*X.dash){const ox=c.x;Router.travel(c,{...gate,road:true},moveStep(CARAVAN_SPD,d));this.face(c,ox)}
     else if(scared){const ox=c.x;Router.flee(c,{x:c.x+v.dx,y:c.y+v.dy},moveStep(CARAVAN_SPD*.9,d));this.face(c,ox)}
     else{const ox=c.x,oy=c.y;Router.travel(c,{...gateGoal(to),road:true},moveStep(CARAVAN_SPD*armyGround(c,caravanGround)*(this.behind(c,gate,gd)?CARAVAN_GAP.slow:1),d));c.dir=c.x>=ox?1:-1;
       const m=Math.hypot(c.x-ox,c.y-oy);if(m>0)CARAVAN_HEAD.set(c,[(c.x-ox)/m,(c.y-oy)/m])}

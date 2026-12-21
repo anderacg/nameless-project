@@ -23,7 +23,7 @@
 const ArtKeep={
   w:null,ok:false,ready:null,stamp:null,id:0,st:new Map(),wait:new Map(),calls:[],out:[],job:null,sc:null,sprs:new Map(),hits:0,misses:0,puts:0,why:'',
   can(){return ART_KEEP.on&&typeof document!=='undefined'&&typeof Worker!=='undefined'&&typeof createImageBitmap!=='undefined'&&!(typeof window!=='undefined'&&window.PAINT_WORKER)},
-  url(){const s=[...document.scripts].find(e=>/gfx\/artkeep\.js(\?|$)/.test(e.src));return s?s.src.replace(/artkeep\.js.*/,'artkeepworker.js'):null},
+  url(){const s=[...document.scripts].find(e=>/gfx\/artkeep\.js(\?|$)/.test(e.src));return s?s.src.replace(/artkeep\.js.*/,'artkeepworker.js'):self.ASHMARK_BUNDLE?new URL('js/gfx/artkeepworker.js',location.href).href:null},
   // (the code's stamp: every script of the page and the keeper's own, their bytes as the page loaded them (the browser's cache), hashed)
   async stampOf(){if(typeof location==='undefined'||!/^https?:$/.test(location.protocol))return null;
     const urls=[...document.scripts].map(e=>e.src).filter(x=>x&&!/\/tests\//.test(x));urls.push(this.url());

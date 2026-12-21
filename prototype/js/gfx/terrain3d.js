@@ -407,15 +407,30 @@ class Marks3D{
   constructor(V){this.V=V;this.cv=mkcv(4,4);this.tex=V.marks.value=V.raw(this.cv);this.tex.magFilter=this.tex.minFilter=THREE.NearestFilter;this.lt=0;this.on=false}
   // (a fight's box in the map's picture, its corner (x, y) and s px a side, up as far as its ground may lift what is drawn, within
   //  the flat sheet's k; null: none of it. Pure)
-  static box(x,y,s,k,up){const x0=Math.max(k.x,Math.floor(x)),y0=Math.max(k.y,Math.floor(y)-up),x1=Math.min(k.x+k.w,Math.ceil(x+s)),y1=Math.min(k.y+k.h,Math.ceil(y+s));return x1>x0&&y1>y0?{x:x0,y:y0,w:x1-x0,h:y1-y0}:null}
+  static box(x,y,s,k,up){return Marks3D.clip(Math.floor(x),Math.floor(y)-up,Math.ceil(x+s),Math.ceil(y+s),k)}
+  static clip(x0,y0,x1,y1,k){x0=Math.max(k.x,x0);y0=Math.max(k.y,y0);x1=Math.min(k.x+k.w,x1);y1=Math.min(k.y+k.h,y1);return x1>x0&&y1>y0?{x:x0,y:y0,w:x1-x0,h:y1-y0}:null}
+  // (on the map, no fight: round the rings under what you chase and what the pointer is on (worldui.js wuiFeet), their boxes as drawn
+  //  up by their ground's lift; null: none)
+  static feetBox(k){const M=WORLD3D.marks;if(!M.on||!k||G.mode!=='world')return null;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    for(const o of wuiFeetOf()){const b=wuiBox(o)||[o.x-8,o.y-16,o.x+8,o.y+4],l=wuiL(o.x,o.y);x0=Math.min(x0,b[0]);y0=Math.min(y0,b[1]-l);x1=Math.max(x1,b[2]);y1=Math.max(y1,b[3]-l)}
+    if(x1<=x0)return null;const q=M.pad,X=Math.floor(x0-M.pad),Y=Math.floor(y0-M.pad);// (its size by pad px: made again seldom as they walk)
+    return Marks3D.clip(X,Y,X+Math.ceil((x1+M.pad-X)/q)*q,Y+Math.ceil((y1+M.pad-Y)/q)*q,k)}
   // (k: the flat sheet's box. true: the marks are on it, and drawBattle lays none over the picture)
   sync(k){const M=WORLD3D.marks,w=M.on&&G.mode==='battle'&&B&&B.world,R=w&&k?Marks3D.box(w.x0,w.y0,BW/w.scale,k,M.up):null,U=this.V.markR.value;
-    if(!R){if(this.on){this.on=false;U.set(0,0,0,0)}return false}
+    if(!R)return this.feet(k);
     const now=performance.now();if(this.on&&now-this.lt<World3D.pace.get('life'))return true;this.lt=now;
     const r=M.res,W=R.w*r,H=R.h*r,c=this.cv,z=r/w.scale,was=ctx;if(c.width!==W||c.height!==H){c.width=W;c.height=H;this.tex.dispose()}
     const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.imageSmoothingEnabled=false;g.setTransform(z,0,0,z,(w.x0-R.x)*r,(w.y0-R.y)*r);
     CAM_WIDE={x:(R.x-w.x0)*w.scale,y:(R.y-w.y0)*w.scale,w:R.w*w.scale,h:R.h*w.scale,z:bcam().z};ctx=g;
     try{g.save();w.clipSight();fieldFlat(false,'flat');g.restore()}catch(e){console.warn('3D view: marks',e)}finally{ctx=was;CAM_WIDE=null}
+    U.set(R.x,R.y,R.w,R.h);this.tex.needsUpdate=true;this.on=true;return true}
+  // (the map's rings (feetBox), drawn again as often as the ground's life, or at once when they moved)
+  feet(k){const R=Marks3D.feetBox(k),U=this.V.markR.value;
+    if(!R){if(this.on){this.on=false;U.set(0,0,0,0)}return false}
+    const now=performance.now(),at=R.x+','+R.y+','+R.w+','+R.h;if(this.on&&at===this.at&&now-this.lt<World3D.pace.get('life'))return true;this.lt=now;this.at=at;
+    const r=WORLD3D.marks.res,W=R.w*r,H=R.h*r,c=this.cv,was=ctx;if(c.width!==W||c.height!==H){c.width=W;c.height=H;this.tex.dispose()}
+    const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.imageSmoothingEnabled=false;g.setTransform(r,0,0,r,-R.x*r,-R.y*r);ctx=g;
+    try{wuiFeet({x:0,y:0})}catch(e){console.warn('3D view: rings',e)}finally{ctx=was}
     U.set(R.x,R.y,R.w,R.h);this.tex.needsUpdate=true;this.on=true;return true}
 }
 

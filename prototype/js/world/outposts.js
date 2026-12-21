@@ -206,8 +206,14 @@ const Outposts={
   stand(tx,ty){let best=null,bd=1e9;
     for(const N of [OUTPOST_PLACE.near,OUTPOST_PLACE.wide]){if(N>OUTPOST_PLACE.near&&(!best||bd<EDGE_PLACE.cost.outpost))break;// (further out only when all it may stand on near it are by a hill's edge)
     for(let j=-N;j<=N;j++)for(let i=-N;i<=N;i++){const x=tx+i,y=ty+j;if(x<2||y<2||x>=MW-2||y>=MH-2)continue;const k=tAt(x,y),f=tAt(x,y+1);
-      const oc=(a,b)=>{const v=occAt(a,b);return v&&v!==-3};if(k!==T_OPEN||!passable(f)||oc(x,y)||oc(x,y+1)||oc(x-1,y)||this.onRoad(x,y))continue;const B=OUTPOST_PLACE.body,d=i*i+j*j+(hash(x,y,9301)*.5)+(edgeNear((x+B[0])*TILE,(y+B[1])*TILE,(x+B[2]+1)*TILE,(y+B[3]+1)*TILE)?EDGE_PLACE.cost.outpost:0);if(d<bd&&!this.built(x,y)&&this.climbable(x,y)){bd=d;best=[x,y]}}}// (off a hill's edge where it can: data/world.js EDGE_PLACE)
+      const oc=(a,b)=>{const v=occAt(a,b);return v&&v!==-3};if(k!==T_OPEN||!passable(f)||oc(x,y)||oc(x,y+1)||oc(x-1,y)||this.onRoad(x,y)||this.ringed(x,y))continue;const B=OUTPOST_PLACE.body,d=i*i+j*j+(hash(x,y,9301)*.5)+(edgeNear((x+B[0])*TILE,(y+B[1])*TILE,(x+B[2]+1)*TILE,(y+B[3]+1)*TILE)?EDGE_PLACE.cost.outpost:0);if(d<bd&&!this.built(x,y)&&this.climbable(x,y)){bd=d;best=[x,y]}}}// (off a hill's edge where it can: data/world.js EDGE_PLACE)
     return best},
+  // (any of its tiles, body and picture, within OUTPOST_PLACE.ring tiles of a walled holding's ring or in its moat's water (its plan,
+  //  mapplan.js): a holding's walls kept clear, none standing in a moat); rings: each walled holding's {b: box, m: its moat's tiles},
+  //  made once a reckoning
+  ringed(tx,ty){const r=OUTPOST_PLACE.ring,B=OUTPOST_PLACE.body,F=OUTPOST_PLACE.foot,x0=tx+Math.min(B[0],F[0]),y0=ty+Math.min(B[1],F[1]),x1=tx+Math.max(B[2],F[2]),y1=ty+Math.max(B[3],F[3]);
+    const R=this.rings||(this.rings=TOWNS.map(t=>RingRoads.planOf(t)).filter(p=>p&&p.box).map(p=>({b:p.box,m:p.moat?new Set(p.moat.water.concat(p.moat.fill)):null})));
+    return R.some(({b,m})=>{if(x1>=b.x0-r&&x0<=b.x1+r&&y1>=b.y0-r&&y0<=b.y1+r)return true;if(m)for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(m.has(y*MW+x))return true;return false})},
   // (a road under the picture it will have at its biggest: OUTPOST_PLACE.foot)
   onRoad(tx,ty){const [x0,y0,x1,y1]=OUTPOST_PLACE.foot;for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++)if(tAt(tx+i,ty+j)===T_ROAD)return true;return false},
   // (anything built within OUTPOST_PLACE.clear tiles, or on its body's and its picture's tiles or a tile round them: a holding's lots,
@@ -223,7 +229,7 @@ const Outposts={
   realmAt(tx,ty){const h=landHold((tx+.5)*TILE,(ty+.5)*TILE);return h&&h.owner&&h.owner!=='player'&&FACS[h.owner]?h.owner:null},
   border(tx,ty,f){const r=OUTPOST_PLACE.border.r;for(let a=0;a<16;a++){const o=this.realmAt(Math.round(tx+Math.cos(a*Math.PI/8)*r),Math.round(ty+Math.sin(a*Math.PI/8)*r));if(o&&o!==f)return true}return false},
   // (on the land as the world made it, without the outposts' own claims (landKey: live), so it is the same reckoned again in play)
-  place(){if(!OUTPOST.on)return [];const live=this.live;this.live=false;try{return this.reckon()}finally{this.live=live}},
+  place(){if(!OUTPOST.on)return [];const live=this.live;this.live=false;this.rings=null;try{return this.reckon()}finally{this.live=live;this.rings=null}},
   reckon(){const S=OUTPOST_PLACE,byProv=new Map();
         for(const p of this.spots()){const f=this.realmAt(p.tx,p.ty);if(!f||TOWNS.some(t=>Math.hypot(t.tx-p.tx,t.ty-p.ty)<S.town))continue;
       const at=this.stand(p.tx,p.ty);if(!at||this.realmAt(at[0],at[1])!==f)continue;const pr=Provinces.at((at[0]+.5)*TILE,(at[1]+.5)*TILE);if(!pr)continue;

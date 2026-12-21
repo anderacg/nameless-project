@@ -336,7 +336,7 @@ const CALLOUT={gap:1.2,life:1.8,show:2,queue:4,stale:4,same:6,flankEvery:8};
 const calloutState=()=>B.callouts||(B.callouts={q:[],on:[],last:{},wait:0,n:0,lt:0});
 // a callout (team: whose it is, 0 yours (o.ally: your allies'), 1 theirs; its colour: battle.js SIDE, style.css); o.major: rout, shatter, leader, fall-back; o.log: to the battle log too (o.cls)
 function callout(text,team,key,o={}){
-  if(!B||B.opts.tournament)return false;const C=calloutState();
+  if(!B||B.opts.tournament||key&&Casual.quiet(key.split(':')[0]))return false;const C=calloutState();
   if(key){if(C.last[key]!=null&&B.t-C.last[key]<(o.every??CALLOUT.same))return false;C.last[key]=B.t}
   if(o.log)log(htmlText(text),o.cls);
   if(C.q.some(c=>c.text===text)||C.on.some(c=>c.text===text))return true;

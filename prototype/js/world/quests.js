@@ -97,7 +97,7 @@ class JobQuest extends Quest{
   quarryGoal(name){
     const lead=this.spot();if(lead)return {...lead,name};
     const o=this.quarryObject();if(!this.quarryVisible(o))return null;
-    const at=o.inside&&townBy(o.inside)||o;return {x:at.x,y:at.y,name};
+    const h=o.inside&&townBy(o.inside);return h?HoldSpots.goal(h,'keep',name):{x:o.x,y:o.y,name};
   }
   quarryName(){
     return 'them';
@@ -702,8 +702,7 @@ class CourierQuest extends JobQuest{
     return i>=0?P.inv[i].L:null;
   }
   seek(){
-    const t=townBy(this.to);
-    return {x:t.x,y:t.y,name:t.name};
+    return HoldSpots.goal(townBy(this.to),'jobs');
   }
   todo(){
     return 'Hand the letter to '+this.handTo()+'.';
@@ -816,8 +815,9 @@ class MessageQuest extends JobQuest{
   }
   // (where they are: a giver's holding; a lord's holding while he is in one, else where he rides)
   seek(){
-    const l=this.toLord(),at=l?(l.inside&&townBy(l.inside))||l:townBy(this.to);
-    return at?{x:at.x,y:at.y,name:l?l.name:this.to}:null;
+    const l=this.toLord(),h=l?l.inside&&townBy(l.inside):townBy(this.to);
+    if(h)return HoldSpots.goal(h,l?'keep':'jobs',l?l.name:this.to);
+    return l?{x:l.x,y:l.y,name:l.name}:null;
   }
   // (reported at the board: where it is to be given, then, its answer given, at home)
   reportableAt(t){
@@ -985,8 +985,7 @@ class RaidQuest extends JobQuest{
     this.y=v.y;
   }
   seek(){
-    const t=townBy(this.village);
-    return {x:t.x,y:t.y,name:t.name};
+    return HoldSpots.goal(townBy(this.village),'keep');
   }
   get deed(){
     return 'holding:razed';
@@ -1031,8 +1030,7 @@ class RelieveQuest extends JobQuest{
     this.y=h.y;
   }
   seek(){
-    const h=townBy(this.town);
-    return h?{x:h.x,y:h.y,name:h.name}:null;
+    return HoldSpots.goal(townBy(this.town),'keep');
   }
   get deed(){
     return 'lord:beaten';
@@ -1647,7 +1645,7 @@ function lordJobHtml(l){
 /* the map: a marker over each quest's goal (a home a step is bound for, an escort's, has its own house: gfx/worldui.js
    wuiEscorts); the tracked one's the strongest: brackets round its goal, its mark brighter, an arrow at the screen's edge
    while it is off it (QUEST_MARK: its colours, the arrow's inset, the minimap dots' sizes) */
-const QUEST_MARK={col:'#b88d54',on:'#edd094',ring:'#dbc188',edge:14,mini:2,miniOn:4,dia:[1.8,3.2],ink:.6};
+const QUEST_MARK={col:'#b88d54',on:'#edd094',ring:'#dbc188',edge:14,mini:2,miniOn:4,dia:[1.8,3.2],ink:.6,badge:20};// (badge: the arrow's height over a badge, screen px)
 const questGlyph=(q,g)=>g.r?'search':q.homeMark()?'home':q.done||questReady(q)?'report':'quest';
 // (on the minimap a goal is a small diamond in the minimap's own unit, as your mark there is (render.js drawMiniMap u: its width a 112th):
 //  dia its half-diagonal, a goal's and the tracked one's, inked ink thick (the owner, 2026-11-22: "Quest tracker destination in minimap seems
@@ -1656,6 +1654,13 @@ const questGlyph=(q,g)=>g.r?'search':q.homeMark()?'home':q.done||questReady(q)?'
 // (in the 3D view (the owner, 2026-12-15: "The ui navigator such as path quest encounter etc. is a bit off when in 3d"): a goal is
 //  on the screen where the turned camera has it (worldui.js wuiSeen), its brackets and its arrow one mark over it (sprites3d.js
 //  layAt), a lead's circle round the ground it covers, the arrow at the screen's edge toward where the view has the goal)
+// (your quests' goals at a holding's badges (world/holdspots.js HoldSpots.goal): 'holding:key' to its glyph and whether it is tracked)
+function questSpots(){const m=new Map();for(const r of P.quests){const q=Quest.as(r),g=q.goal();const k=g?.spot&&questGlyph(q,g);if(!k)continue;const on=QuestTrack.on(q),o=m.get(g.spot);if(!o||on&&!o.on)m.set(g.spot,{kind:k,on})}return m}
+// (a quest's arrow over the badge its goal is (MapBadges.draw: screen px, cx its middle, y its top), bobbing as the map's; a home's
+// small house in the friends' green, as over a door: gfx/worldui.js wuiEscorts)
+function questOverBadge(cx,y,q,dpr,al){const M=QUEST_MARK,c=wuiArrow(q.kind,q.kind==='home'?WUI_K.col.friend:q.on?M.on:M.col),s=M.badge/c.markHeight,bob=reducedMotion()?0:Math.round(Math.sin(performance.now()/300)*2);
+  ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalAlpha=al;ctx.imageSmoothingEnabled=true;
+  ctx.drawImage(c,Math.round((cx-c.cx*s)*dpr)/dpr,Math.round((y-2-c.tip*s+bob)*dpr)/dpr,c.width*c.k*s,c.height*c.k*s);ctx.restore()}
 function drawQuestMarks(cam){
   const t=reducedMotion()?0:performance.now()/300,M=QUEST_MARK,bob=Math.round(Math.sin(t)*2);
   let guide=typeof roadGuide!=='undefined'&&roadGuide.goal();
@@ -1663,6 +1668,7 @@ function drawQuestMarks(cam){
     if(guide&&Math.hypot(g.x-guide.x,g.y-guide.y)<TILE)guide=null;
     const on=QuestTrack.on(q),kind=questGlyph(q,g),sx=Math.round(g.x-cam.x),sy=Math.round(liftY(g.x,g.y)-cam.y),[vx,vy]=wuiSeen(sx,sy,cam);
     if(vx<-10||vy<-10||vx>VW+10||vy>VH+10){if(on)questEdgeMark(vx,vy,t);continue}
+    if(g.spot&&HoldSpots.drawn(g.spot))continue;// (its badge on the screen: the arrow is over that, questOverBadge)
     if(g.r){ctx.save();ctx.strokeStyle=on?M.on:M.col;ctx.globalAlpha=on?.8:.5;ctx.setLineDash([4,3]);ctx.lineWidth=1/wuiZ();ctx.beginPath();questRing(sx,sy,g.r*TILE);ctx.stroke();ctx.restore();layAt(sx,sy,()=>wuiDrawArrow(sx,sy+2+bob,kind,on?M.on:M.col));continue}
     layAt(sx,sy,()=>{if(on)questBrackets(sx,sy,t);if(kind!=='home')wuiDrawArrow(sx,sy-22+bob,kind,on?M.on:M.col)})}
   if(guide){

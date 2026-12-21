@@ -5,8 +5,8 @@
 Kit.suite(({ok,info})=>{
  const t=T,P=t.P,G=t.G,W=t.W,X=t.WAYLAY,Y=t.Waylay;Kit.begin('soldier',1);Kit.clear();Kit.world();t.GUIDE.on=false;t.WORLD_BATTLE.on=true;P.troops={hum_foot:4};
  W.lords=[];W.patrols=[];W.monsters=[];W.caravans=[];t.bandits.length=0;G.clock=t.DAY*.2;
- // (a forest tile beside a road, in the open world)
- let at=null;for(let i=0;i<t.WM.kind.length&&!at;i++){if(t.WM.kind[i]!==t.T_FOREST)continue;const x=(i%t.MW+.5)*t.TILE,y=(Math.floor(i/t.MW)+.5)*t.TILE;if(t.roadNear(x,y,X.road)&&!t.roadNear(x,y,0))at={x,y}}
+ // (a forest tile beside a road, in the open world: not by a holding, where bands keep off, BAND_KEEP)
+ let at=null;for(let i=0;i<t.WM.kind.length&&!at;i++){if(t.WM.kind[i]!==t.T_FOREST)continue;const x=(i%t.MW+.5)*t.TILE,y=(Math.floor(i/t.MW)+.5)*t.TILE;if(t.roadNear(x,y,X.road)&&!t.roadNear(x,y,0)&&!t.BandBrain.keepOff(x,y)&&!t.BandBrain.keepOff(x+20,y))at={x,y}}
  if(!at){ok(false,'a forest tile by a road exists');return}
  const rnd=Math.random,sk=P.skill,scout=n=>{P.skill=k=>k==='scout'?n:sk.call(P,k)},band=()=>{const b=t.asParty({kind:'bandits',troops:Array(8).fill('militia'),x:at.x+20,y:at.y,cool:0,t:999,idle:true});t.bandits.length=0;t.bandits.push(b);return b};
  const wait=b=>{window.Math.random=()=>0;try{return Y.consider(b,1)}finally{window.Math.random=rnd}},settle=b=>{for(let i=0;i<200&&Math.hypot(b.x-b.waylay.x,b.y-b.waylay.y)>2;i++)Y.step(b,1)};

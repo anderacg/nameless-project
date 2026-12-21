@@ -1,6 +1,24 @@
 'use strict';
 /* Optional survival tasks: existing wildlife, water filling and quest markers do the work. */
 const SURVIVAL_QUESTS={days:.5,cool:12,show:25,every:3,waterRadius:80,searchRadius:3};
+/* running low (the owner, 2026-12-21: "warn once at 2 days left, with a Buy supplies button in town"): food or drink for under days
+   on the march, a note by the quest tracker once (again only after both are back over days+again), the way to the nearest holding
+   open to you and Go there; in a holding, while under show days, Buy supplies on its overview and at its market: food for buy days
+   and your waterskins filled, no gold kept back (companyrules.js CompanyRules#stock) */
+const SUPPLY_WARN={days:2,again:1,show:4,buy:5};
+// (food and drink in days on the march, as the warning and Buy supplies count them; the HUD's at the rate of the moment)
+function supplyMarch(){const L=supplyLand(),f=L.frost?1+SUPPLY.frostEat*survivalShare():1;return{food:foodN()/Math.max(.01,bandFoodHour(true)*f*24),drink:drinkStock(L)/Math.max(.01,P.drinkHour(true)*24)}}
+const supplyLeft=()=>{const S=supplyMarch();return Math.min(S.food,S.drink)};
+const supplyDays=d=>{const n=d>=10?Math.floor(d):Math.floor(d*10)/10;return n+(n===1?' day':' days')};
+// (the nearest holding you may trade in, on your way)
+function supplyMarket(){let best=null,dist=Infinity;
+  for(const t of TOWNS){const d=(t.x-P.x)**2+(t.y-P.y)**2;if(d>=dist||t.ruined()||foeAt(t)||closedNow(t)||!Gates.admits(t).ok)continue;best=t;dist=d}return best}
+// (in a holding, short of supplies: the line and Buy supplies)
+function supplyBuyRow(t){if(!companyRules.open(t)||supplyLeft()>=SUPPLY_WARN.show)return '';const S=supplyMarch();
+  return '<div class="supbuy"><p class="bad">Your band on the march: food for about '+supplyDays(S.food)+', drink for '+supplyDays(S.drink)+'.</p><button class="btn primary" type="button" data-act="surv-buy">Buy supplies</button></div>'}
+function supplyBuy(){const t=G.town?.ref;if(!t||!companyRules.open(t))return;const spent=companyRules.stock(t,SUPPLY_WARN.buy,0),S=supplyMarch();
+  toast(spent?'Supplies bought at '+t.name+' for '+spent+' gold: food for about '+supplyDays(S.food)+', drink for '+supplyDays(S.drink)+' on the march.':P.gold<1?'You have no gold for supplies.':'Nothing more to buy here: '+(Economy.of(t).foodDays()<3?'its people are short of food themselves.':'your pack is full or your purse too light.'),spent?'gold':'bad');
+  survivalGuide.warned=supplyLeft()<SUPPLY_WARN.days+SUPPLY_WARN.again;updateHUD(true);renderTown()}
 class SurvivalQuest extends StepQuest{
   setup(t,lord,s){this.need=s.need;this.to=s.to;this.title=this.need==='food'?'Hunt for food':'Find drinking water';this.text=this.need==='food'?'Follow the wildlife marker, hunt an individual animal and collect its meat. Click the carcass to take the meat.':'Follow the water marker and fill your waterskins. Empty waterskins can be bought at a settlement market.';this.giver='Your company';this.takes({quiet:true});this.startWater=goodN('water');this.hunted=0}
   get abandonable(){return true}
@@ -16,8 +34,8 @@ class SurvivalQuest extends StepQuest{
 defineKinds('step',{},{survivalfood:{cls:SurvivalQuest},survivalwater:{cls:SurvivalQuest}});
 class SurvivalGuide{
   constructor(){this.reset()}
-  reset(v={}){this.enabled=v.enabled!==false;this.cool={...v.cool};this.prompted={...v.prompted};this.offer=null;this.wait=0;this.waterCache=null}
-  save(){if(this.enabled&&!Object.keys(this.cool).length&&!Object.keys(this.prompted).length)return;return {enabled:this.enabled,cool:{...this.cool},prompted:{...this.prompted}}}
+  reset(v={}){this.enabled=v.enabled!==false;this.cool={...v.cool};this.prompted={...v.prompted};this.warned=v.warned===true;this.offer=null;this.wait=0;this.waterCache=null}
+  save(){if(this.enabled&&!Object.keys(this.cool).length&&!Object.keys(this.prompted).length&&!this.warned)return;return {enabled:this.enabled,cool:{...this.cool},prompted:{...this.prompted},...(this.warned?{warned:true}:{})}}
   active(need){return P.quests.map(q=>Quest.as(q)).find(q=>q instanceof SurvivalQuest&&q.need===need)}
   low(need){const S=supplyNow();return need==='food'?BAND.hungry>0||S.foodDays<SURVIVAL_QUESTS.days:BAND.dry>0||S.drinkDays<SURVIVAL_QUESTS.days}
   huntGoal(){
@@ -71,15 +89,20 @@ class SurvivalGuide{
       if(!low[q.need]){q.finish('supplied');continue}
       q.to=q.need==='food'?this.carcassGoal()||this.goal('food'):this.goal(q.need);
     }
-    if(this.offer&&(performance.now()/1000>=this.offer.until||!low[this.offer.need]))this.offer=null;
+    const left=supplyLeft();if(left>=SUPPLY_WARN.days+SUPPLY_WARN.again)this.warned=false;
+    if(this.offer&&(performance.now()/1000>=this.offer.until||(this.offer.need==='stock'?left>=SUPPLY_WARN.days:!low[this.offer.need])))this.offer=null;
     if(!this.enabled||G.quietEvents||this.offer)return;
+    // (running low: the one note, before the hunt or the water is needed)
+    if(!this.warned&&left<SUPPLY_WARN.days&&!low.food&&!low.water){this.warned=true;const t=supplyMarket();if(t){this.offer={need:'stock',t,until:performance.now()/1000+SURVIVAL_QUESTS.show};updateHUD(true)}return}
     for(const need of ['water','food']){
       if(this.active(need)||this.prompted[need]||now<(this.cool[need]||0)||!low[need])continue;
       const goal=this.goal(need);if(!goal)continue;
       this.prompted[need]=true;this.cool[need]=now+SURVIVAL_QUESTS.cool;this.offer={need,goal,until:performance.now()/1000+SURVIVAL_QUESTS.show};updateHUD(true);break;
     }
   }
-  popup(){const o=this.offer;if(!o)return '';const food=o.need==='food',name=food?'Hunt for food':'Find drinking water';return '<div class="qt-pop qt-survival" data-k="survival-'+o.need+'" role="status"><button type="button" class="qt-x" data-act="surv-dismiss" aria-label="Dismiss survival task">×</button><span class="qt-new">Optional survival task</span><b>'+name+'</b><small>'+(food?'Food is running low.':'Drink is running low.')+' '+htmlText(o.goal.name)+': '+htmlText(questWay(o.goal))+'.</small><div class="qt-btns"><button type="button" class="btn sm primary" data-act="surv-accept" data-arg="'+o.need+'">'+(food?'Track wildlife':'Find water')+'</button><button type="button" class="btn sm" data-act="surv-dismiss">Not now</button></div></div>'}
+  // (Go there: the note's holding, as a tap on it)
+  market(){const t=this.offer?.t;this.offer=null;if(t&&G.mode==='world'&&!G.modal)worldApproach(t);updateHUD(true)}
+  popup(){const o=this.offer;if(!o)return '';if(o.need==='stock'){const S=supplyMarch();return '<div class="qt-pop qt-survival" data-k="survival-stock" role="status"><button type="button" class="qt-x" data-act="surv-dismiss" aria-label="Dismiss">×</button><span class="qt-new">Supplies</span><b>Running low</b><small>On the march: food for about '+supplyDays(S.food)+', drink for '+supplyDays(S.drink)+'. Buy supplies at '+htmlText(o.t.name)+' ('+htmlText(questWay(o.t))+'), or hunt and fill your waterskins.</small><div class="qt-btns"><button type="button" class="btn sm primary" data-act="surv-market">Go to '+htmlText(o.t.name)+'</button><button type="button" class="btn sm" data-act="surv-dismiss">Not now</button></div></div>'}const food=o.need==='food',name=food?'Hunt for food':'Find drinking water';return '<div class="qt-pop qt-survival" data-k="survival-'+o.need+'" role="status"><button type="button" class="qt-x" data-act="surv-dismiss" aria-label="Dismiss survival task">×</button><span class="qt-new">Optional survival task</span><b>'+name+'</b><small>'+(food?'Food is running low.':'Drink is running low.')+' '+htmlText(o.goal.name)+': '+htmlText(questWay(o.goal))+'.</small><div class="qt-btns"><button type="button" class="btn sm primary" data-act="surv-accept" data-arg="'+o.need+'">'+(food?'Track wildlife':'Find water')+'</button><button type="button" class="btn sm" data-act="surv-dismiss">Not now</button></div></div>'}
 }
 const survivalGuide=new SurvivalGuide();
 onWorld(()=>survivalGuide.reset());
@@ -87,4 +110,4 @@ Saves.add({key:'survivalGuide',order:286,defaults:{},save:()=>survivalGuide.save
 Systems.add({name:'survival guidance',order:{frame:149},frame:(d,dt)=>survivalGuide.frame(dt)});
 worldOn('meat:hunted',d=>{const q=survivalGuide.active('food');if(q&&d.n>0)q.hunted+=d.n});
 worldOn('quest:ended',d=>{const q=d?.e;if(q instanceof SurvivalQuest)survivalGuide.cool[q.need]=Clock.hours()+SURVIVAL_QUESTS.cool});
-onAct('surv-',(a,arg)=>{if(a==='surv-accept')survivalGuide.accept(arg);else if(a==='surv-dismiss')survivalGuide.dismiss();else if(a==='surv-toggle'&&G.mode==='char'){survivalGuide.enabled=!survivalGuide.enabled;survivalGuide.offer=null;renderChar()}});
+onAct('surv-',(a,arg)=>{if(a==='surv-accept')survivalGuide.accept(arg);else if(a==='surv-market')survivalGuide.market();else if(a==='surv-buy')supplyBuy();else if(a==='surv-dismiss')survivalGuide.dismiss();else if(a==='surv-toggle'&&G.mode==='char'){survivalGuide.enabled=!survivalGuide.enabled;survivalGuide.offer=null;renderChar()}});

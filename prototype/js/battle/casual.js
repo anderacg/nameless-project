@@ -16,9 +16,19 @@ const CASUAL_ORDERS={
   hold:{n:'Hold',open:true,d:'They stand where they are and fight whoever comes within reach; shooters shoot.'},
   back:{n:'Fall back',d:'They step back from the enemy, facing it, and hold there.'}};
 const CASUAL_BACK=70;
+/* a casual fight's quiet screen (the owner, 2026-12-21: fewer messages over a phone's fight): the small banners (a group flanked
+   or rallying, an army still on its way) left out, and the lines a banner or the field says already (an army's arrival, a
+   commander's power, a wall lowered, a chain of blows) kept to the chronicle or left unsaid (fieldLog, fieldToast). Routs, a
+   leader's fall, arrivals, the enemy falling back and the end stay */
+const CASUAL_QUIET={callouts:['flank','rally','approach']};
+// (a line of the fight's: in casual command into the chronicle only (log: the chronicle and the screen); toast: the screen only)
+function fieldLog(m,cls,kind){(Casual.on()?chronicle:log)(m,cls,kind)}
+function fieldToast(m,cls){if(!Casual.on())toast(m,cls)}
 class Casual{
   // (in casual command now: this battle's, set as it begins, not a tournament's or the lab's)
   static on(){return !!(typeof B!=='undefined'&&B&&B.casual)}
+  // (a banner of this kind left out: CASUAL_QUIET)
+  static quiet(k){return this.on()&&CASUAL_QUIET.callouts.includes(k)}
   // (a plan's opening order for a group of yours: its march row's (world/march.js marchRowOf), Attack unless set)
   static opening(g){const id=marchRowOf(g,grpUnits(g.id)[0]),o=P.army?.march?.[id]?.order;return CASUAL_ORDERS[o]?.open?o:'attack'}
   // (the battle begins: no deploying (the plan is where they stand), each group on its plan's order)

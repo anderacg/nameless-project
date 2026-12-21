@@ -19,7 +19,7 @@ function campaignQuestBody(it){
     Object.entries(CAMPAIGN_GOALS).map(([id,g])=>railRow(g.title,g.about,qwBtn('ambition-choose',id,g.tag,'','primary'))).join('')+
     (G.ambitionNotice?'<p class="bad" role="status">'+htmlText(G.ambitionNotice)+'</p>':'');
   const steps='<ol class="fb-qsteps">'+q.steps().map(([s,done])=>'<li class="'+(done?'good':'')+'">'+s+'</li>').join('')+'</ol>';
-  const readiness=guide?'':q.readiness();
+  const readiness=guide||!q.readiness?'':q.readiness();
   const extras=guide?'<div class="btns">'+(q.lessons.pay?qwBtn('ambition-claim','','Claim First Steps rewards','','primary'):'')+
     qwBtn('ambition-skip','','Skip First Steps')+'</div>':readiness?'<p class="muted">'+htmlText(readiness)+'</p>':'';
   const why=q.stage==='recognition'?q.crownWhy():null;

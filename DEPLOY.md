@@ -24,6 +24,36 @@ reference art and development tools are excluded.
 For Netlify manual deployment, drag the `dist/site` folder into its deploy UI.
 For Cloudflare Pages, use Direct Upload with the site folder or ZIP.
 
+## One joined file for the scripts (`--bundle`)
+
+```sh
+npm install --no-save --no-package-lock terser@5.31.6   # once; needs Node (nodejs.org)
+python3 scripts/build-web.py --bundle
+```
+
+The same package, but each page's ~420 script tags are joined, in their order, into
+`js/ashmark-<code>.js` files, each script minified on its own (`scripts/minify.cjs`):
+a phone fetches 2 files instead of 419. Measured 2026-12-20, `Ashmark.html`'s game code
+was 9.1 MB in 418 files (3.5 MB gzipped) and is now 5.8 MB in 2 files (2.0 MB gzipped).
+Each script in a joined file still runs as a script of its own, in order, as its tag
+did: the game's code reads later files' names with `typeof` while it loads, which one
+long script would refuse.
+The painted portraits' atlases are lossless WebP files (`engine/face arts/painted/*.webp`, 8.0 MB;
+the PNG masters, 14 MB, ship too, fetched only by a browser that cannot read WebP),
+fetched beside the code and kept by the browser on their own, so a change to the code
+does not make a phone fetch them again (till 2026-12-20 they were 18.7 MB of base64 in
+`painted-data.js`, a script every page and every map-painting worker read).
+The name of a joined file is its content's code, so it needs no `?v=` tag. An error
+shown in the game still names the file it came from, with the column (`main.js` `loopWhere`).
+
+## GitHub Pages through GitHub Actions
+
+`.github/workflows/site.yml` builds the joined package on every push to `codex` and
+opens its pages in a browser (`scripts/site-smoke.cjs`): it fails on an error while they load.
+It publishes it only once **Settings → Pages → Build and deployment → Source** is
+**GitHub Actions**; until then it is only built, as a check, and Pages keeps serving
+the branch as it is (below). Switch back to "Deploy from a branch" to undo.
+
 ## GitHub Pages from the repository
 
 Push the desired version, then select that branch and `/ (root)` under

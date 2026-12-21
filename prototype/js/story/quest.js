@@ -132,7 +132,7 @@ class Quest extends Happening{
   // (home: the giver's holding; a lord's, his realm's nearest holding that is not hostile to you)
   homeGoal(){
     const t=this.lord?Spatial.nearest(fiefsOf(this.fac).filter(x=>!hostileTo(x.owner)),P.x,P.y)||townBy(this.home):townBy(this.home);
-    return t?{x:t.x,y:t.y,name:t.name}:null;
+    return HoldSpots.goal(t,'jobs');// (reported at its notices: story/questtalk.js)
   }
   seek(){
     return null;

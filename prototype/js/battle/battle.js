@@ -144,7 +144,8 @@ function stepBattle(rt,world){
     // (his steps, though, at his own stat's pace (HERO_SPEED.clock off: HERO_STRIDE; the owner, 2026-11-30: "Make hero speed in battle less"))
     const hp=B.hero&&B.hero.ranks?dt:rt*SPEED.hero;HERO_STRIDE=HERO_SPEED.clock?1:dt/hp;if(MANUAL_HERO)updateHero(hp);else if(B.hero)CharacterMind.of(B.hero).auto(hp);
     for(const id in B.groups)B.groups[id].step(dt);command(dt);companyRules.battle(dt);SiteLife.battle(dt);CharacterMind.command(dt);// (every group minds itself, then the captains give their orders: battlecontrol.js, commander.js)// (your hero fights on their own, as every character does: charmind.js; the enemy's captain: commander.js)
-    for(const u of B.units){if(u.hp<=0)continue;if(u.kx||u.ky){u.x+=u.kx*dt;u.y+=u.ky*dt;if(Math.abs(u.kx)+Math.abs(u.ky)>60&&Math.random()<.4)vfx({k:'dust',x:u.x,y:u.y-1,vx:-u.kx*.1,vy:-u.ky*.05,r:2,grow:8,life:.4,col:'196,180,140'});const k=Math.pow(.004,dt);u.kx*=k;u.ky*=k;if(Math.abs(u.kx)+Math.abs(u.ky)<2)u.kx=u.ky=0}if(u.buffT>0)u.buffT-=dt;if(u.wardT>0)u.wardT-=dt}
+    for(const u of B.units){if(u.hp<=0)continue;if(u.kx||u.ky){u.x+=u.kx*dt;u.y+=u.ky*dt;if(Math.abs(u.kx)+Math.abs(u.ky)>60&&Math.random()<.4)vfx({k:'dust',x:u.x,y:u.y-1,vx:-u.kx*.1,vy:-u.ky*.05,r:2,grow:8,life:.4,col:'196,180,140'});const k=Math.pow(.004,dt);u.kx*=k;u.ky*=k;if(Math.abs(u.kx)+Math.abs(u.ky)<2)u.kx=u.ky=0}if(u.buffT>0)u.buffT-=dt;if(u.wardT>0)u.wardT-=dt;if(u.stunT>0&&(u.stunT-=dt)<=0)u.stunN=0}
+    if(B.banners)Banners.step(dt);// (War Banners: their time, the friends by them warded, battle/abilities.js)
     for(const u of B.units){if(u.hp<=0)continue;if(u.slow>0)u.slow-=dt;if(u.hero&&gm('regen'))u.hp=Math.min(u.max,u.hp+gm('regen')*dt)}
     if(B.arts)ArtMarks.step(dt);// (bleeding, cracked armour, the pinned: a weapon art's marks, weaponarts.js)
     if(B.specials)B.specials.step(dt);// (bound beasts led, runes on the field, the netted cut free: battle/specials.js)

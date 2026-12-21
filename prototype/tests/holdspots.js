@@ -33,6 +33,19 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,H=t.HoldSpots,S=t.HOLD_SPOTS;windo
  t.approachHolding(town);ok(G.mode==='town'&&t.townPlaces(town).join()===rest.join(),'arriving at its centre: the same');leave();
  // (its gate asks first, at a building as at its centre)
  t.GATES.on=true;const g=t.Gates.admits(town);if(!g.ok){spot('trade').meet();ok(G.mode==='gate','a gate that will not have you yet stops you at a building too');leave()}else info('the town admits you: no gate to see');t.GATES.on=false;
+ // ---- quest pointers at the badges (the owner, 2026-12-21: "Recheck quest pointer to invalid buildings or structures. Such as quest
+ //  givers at boards"): a holding's centre at its castle badge, a step to an estate at the badge it is reached by, a job to report at
+ //  the notices' (the board's where it stands, else the centre's); the arrow over the badge while that is drawn, not on the building
+ {const W3=t.World3D,at0=W3.boardAt,B=S.board,q0=P.quests,c=mid(t.lotCentre(town)),foot={x:c.x-20,y:c.y+14},ready=window.uiMarkerReady,over=window.questOverBadge,arrow=window.wuiDrawArrow;
+  try{P.quests=[];const v=(to,ttl)=>{const q=t.Quest.make('visit',town,null,{to,title:ttl,text:'Go.'});q.accept();return q};
+   const hq=v({town:town.name},'See the hall'),hg=hq.goal();ok(hg.spot===town.name+':keep'&&same(hg,at('keep')),'a step to the holding: its castle badge');
+   for(const [s,e] of Object.entries(S.at)){if(!t.lotAt(town,e)||!shops.includes(s))continue;const g=v({town:town.name,lot:e},'At the '+e).goal();ok(g.spot===town.name+':'+s&&same(g,mid(t.lotAt(town,e))),'a step to its '+e+': the '+s+'\'s badge over it ('+g.spot+')')}
+   {const e=H.estates(town)[0];if(e){const g=v({town:town.name,lot:e},'At the '+e).goal();ok(g.spot===town.name+':'+e&&same(g,mid(t.lotAt(town,e))),'a step to its '+e+': that estate\'s own badge')}else info('no estate with a badge of its own at '+town.name)}
+   hq.done=true;const rg=hq.goal();ok(rg.spot===town.name+':keep'&&same(rg,at('keep')),'to report, no board standing: the centre\'s badge (its notices are there)');
+   W3.boardAt=h=>h===town?foot:null;const bg=hq.goal();ok(bg.spot===town.name+':'+B&&same(bg,foot),'to report, a board standing: the board\'s badge, at the board');
+   P.quests=[hq];window.uiMarkerReady=()=>true;let n=0,a=0;window.questOverBadge=()=>{n++};P.x=c.x+20;P.y=c.y+30;Kit.world();t.frame();
+   ok(H.drawn(bg.spot)&&n>0,'its badge drawn: the arrow over the badge ('+H.shown(town)+' '+H.list(town).map(o=>o.k+(o.box?'+':'-')).join()+' n'+n+' '+bg.spot+')');window.wuiDrawArrow=()=>{a++};t.drawQuestMarks(G.cam);ok(a===0,'and none on the building under it')}
+  finally{W3.boardAt=at0;P.quests=q0;window.uiMarkerReady=ready;window.questOverBadge=over;window.wuiDrawArrow=arrow}}
  // (the look off: arriving opens all its places, as before; entering from elsewhere opens all of them)
  S.on=false;t.approachHolding(town);ok(t.townPlaces(town).join()===places.join(),'with the badges off, arriving opens all its places');leave();S.on=true;
  t.enterTown(town);ok(t.townPlaces(town).join()===places.join(),'entered any other way: all of them');leave();
@@ -40,6 +53,20 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,H=t.HoldSpots,S=t.HOLD_SPOTS;windo
  P.x=mid(t.lotCentre(town)).x+20;P.y=mid(t.lotCentre(town)).y+30;Kit.world();t.frame();
  ok(H.shown(town),'shown while you are near it');const o=H.list(town).find(q=>q.box);
  if(o){const b=o.box;ok(t.pickAt((b[0]+b[2])/2,(b[1]+b[3])/2)===o,'a tap on a badge picks it')}else info('no badge drawn yet (its pictures still loading)');
+ // ---- on a PC the mouse lights a badge (the owner, 2026-12-21: "In pc, make buttons more focus than the building ... remove square
+ //  grid"): on it or on its building, grown, glowing, the rest dimmed; no brackets round the building, no square on open ground
+ {const rm=window.reducedMotion,ready=window.uiMarkerReady,M=G.mouse,m0={...M},MB=t.MapBadges,WUI=t.WUI,
+   point=(x,y)=>{M.x=x-G.cam.x;M.y=y-t.liftAt(x,y)-G.cam.y;M.in=true;M.type='mouse';WUI.hp.t=-1e9;t.frame();t.frame()};
+  try{window.reducedMotion=()=>true;window.uiMarkerReady=()=>true;t.frame();
+   const L=H.list(town).filter(q=>q.box),o=L.find(q=>q.k!=='keep'&&H.lotOf(town,q.k))||L[0],b0=o.box.slice(),w0=b0[2]-b0[0];
+   point((b0[0]+b0[2])/2,(b0[1]+b0[3])/2);const w1=o.box[2]-o.box[0];
+   ok(MB.hot===o&&!WUI.hov&&w1>w0*1.2&&L.filter(q=>q!==o).every(q=>q.dk>.99),'the mouse on a badge ('+o.k+') lights it: grown ('+w0.toFixed(1)+' to '+w1.toFixed(1)+' px), no brackets, the rest dimmed');
+   const l=H.lotOf(town,o.k);let g=null;for(let y=l.y*16-24;y<(l.y+l.n)*16&&!g;y+=2)for(let x=l.x*16;x<(l.x+l.n)*16&&!g;x+=2){const b=o.box;if(t.lotPicHit(town,l,x,y)&&!(x>=b[0]&&x<b[2]&&y>=b[1]&&y<b[3])&&t.pickAt(x,y)===o)g=[x,y]}
+   if(g){point(g[0],g[1]);ok(MB.hot===o&&!WUI.hov,'on its building: its badge lit instead (a click there is a click on it), no brackets round the building')}else info('no bare point on its building');
+   let e=null;for(let r=3;r<12&&!e;r++)for(const [dx,dy] of [[0,1],[1,0],[-1,0],[0,-1]]){const x=P.x+dx*r*16,y=P.y+dy*r*16;if(t.seenAt(x,y)&&!t.pickAt(x,y)){e=[x,y];break}}
+   if(e){point(e[0],e[1]);ok(!MB.hot&&!WUI.hov,'on open ground: none lit, no square round its tile')}
+   M.type='touch';t.frame();ok(!MB.hot,'a finger lights none')}
+  finally{window.reducedMotion=rm;window.uiMarkerReady=ready;Object.assign(M,m0);t.frame()}}
  // ---- a badge glides with the map (the owner, 2026-11-28: "These icons around buildings are shaking"): on a phone (3 device px a CSS
  //  px) the map moves a device px at a time; a badge is put to the device px too, a step for each of the map's, not three at once
  {const dp=Object.getOwnPropertyDescriptor(window,'devicePixelRatio'),cap=t.RENDER.cap,ready=window.uiMarkerReady,badge=window.campBadge,c=t.ctx,tr=c.translate,xs=[];
@@ -63,7 +90,7 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,H=t.HoldSpots,S=t.HOLD_SPOTS;windo
   ok(at(M.near)===1&&Math.abs(at(M.near+M.fade/2)-.5)<1e-9&&at(M.near+M.fade)===0&&at(S.near)===0,'a badge whole within '+M.near+' px of you, half '+M.fade/2+' px past, none from '+(M.near+M.fade)+' px (a holding is looked at from '+S.near+')');
   const c=mid(t.lotCentre(town));P.x=c.x;P.y=c.y+(M.near+M.fade+40);Kit.world();t.frame();
   const far=H.list(town).filter(o=>Math.hypot(o.x-P.x,o.y-P.y)>M.near+M.fade);ok(H.shown(town)&&far.length&&far.every(o=>!o.box),'by the holding but far from some of its buildings: their badges not drawn nor picked ('+far.length+')')}
- P.x=town.x+S.near*3;P.y=town.y;ok(!H.shown(town),'none from afar');
+ P.x=town.x+H.reach(town)+10;P.y=town.y;ok(!H.shown(town),'none from afar ('+Math.round(H.reach(town))+' px: its farthest estate\'s badge\'s reach)');
  // ---- its notices at their board (the owner, 2026-12-17: "Can you make town board icon at the actual board object position?"): where
  //  the 3D view stands a notice board before its hall, a badge of their own at it; with none (2D, its hall not drawn), its centre's
  {const W3=t.World3D,at0=W3.boardAt,B=S.board,c=mid(t.lotCentre(town)),foot={x:c.x-20,y:c.y+14},was=shops.map(k=>at(k)),q0=P.quests;
@@ -87,12 +114,28 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,H=t.HoldSpots,S=t.HOLD_SPOTS;windo
  //  near you, even with all its places housed; at your foe's alone, the way to its walls (a siege)
  {const rs=H.rest,own=town.owner,ang=town.angry;
   ok(S.ico.keep==='castle'&&t.UI_ILLUSTRATIONS.castle&&t.icon('castle',20).includes('building-menu.svg'),'its centre\'s badge: the castle picture ('+S.ico.keep+')');
-  try{H.rest=()=>[];ok(H.keys(town).join()===[...H.shops(town),'keep'].join(),'all its places housed: the castle all the same ('+H.keys(town)+')')}finally{H.rest=rs}
+  try{H.rest=()=>[];ok(H.keys(town).join()===[...H.shops(town),...H.estates(town),'keep'].join(),'all its places housed: the castle all the same ('+H.keys(town)+')')}finally{H.rest=rs}
   try{town.owner=null;town.angry=G.day+5;P.x=town.x;P.y=town.y;ok(t.foeAt(town),'made your foe (its folk angry)');
-   ok(H.shown(town)&&H.keys(town).join()==='keep'&&H.list(town).length===1,'your foe\'s: its castle alone ('+H.keys(town)+')');
+   const es=H.estates(town);ok(H.shown(town)&&H.keys(town).join()===[...es,'keep'].join()&&!H.shops(town).some(k=>H.keys(town).includes(k)),'your foe\'s: no shops, its estates and its castle ('+H.keys(town)+')');
+   ok(es.length===t.Object.keys(t.ESTATES).filter(k=>t.lotAt(town,k)&&t.bldLv(town,k)).length,'every estate built, its market and smithy too (the way to raid or wreck them)');
    ok(/walls/.test(spot('keep').tip()),'its tip: go to its walls');
    spot('keep').meet();ok(G.mode==='besiege'&&G.bes===town,'a tap on it: its siege ('+G.mode+')')}
   finally{town.owner=own;town.angry=ang;t.hidePanel();G.mode='world';G.modal=false;G.bes=null}
   ok(H.keys(town).includes('trade')||!shops.includes('trade'),'your foe no more: its shops again')}
+ // ---- each estate built a badge over its building (the owner, 2026-12-21: "Make icons for all other building to indicate the access
+ //  and interaction"): a tap on it as on the building, its window; the market and smithy only where no shop's badge stands there
+ {const E=S.est,es=H.estates(town),built=Object.keys(t.ESTATES).filter(k=>t.lotAt(town,k)&&t.bldLv(town,k)),cov=shops.map(k=>S.at[k]).filter(e=>e&&t.lotAt(town,e));
+  ok(Object.keys(t.ESTATES).every(k=>E[k]&&t.UI_ILLUSTRATIONS[E[k]]),'a picture for every estate ('+Object.values(E)+')');
+  ok(es.length&&es.slice().sort().join()===built.filter(k=>!cov.includes(k)).sort().join(),'its estates built have a badge each ('+es+'), but under a shop\'s ('+cov+')');
+  ok(H.keys(town).join()===[...H.shops(town),...es,'keep'].join(),'after its shops, before its castle');
+  ok(es.every(k=>same(at(k),mid(t.lotAt(town,k)))&&at(k).up===S.up.lot),'each over its own building');
+  ok(es.every(k=>H.name(town,k)===t.ESTATES[k].n),'named as the estate ('+es.map(k=>H.name(town,k))+')');
+  const k=es[0],o=spot(k),e=o.picks();ok(e===t.estatePick(town,k)&&e.mapKind==='estate','a tap on its badge picks the estate itself, walked to as its building is');
+  e.meet();ok(G.mode==='dialog'&&G.est===e&&/Estate of/.test(document.querySelector('#panel')?.textContent||''),'and met: its window ('+t.ESTATES[k].n+')');leave();G.est=null;
+  ok(spot('keep').picks()===spot('keep'),'the other badges pick themselves');
+  // (shown by the holding: every estate's building near enough to it that its badge comes up with the holding's)
+  let far=0,fh=null,fk='';for(const h of t.TOWNS)for(const q of H.estates(h)){const m=mid(t.lotAt(h,q)),d=Math.hypot(m.x-h.x,m.y-h.y);if(d>far){far=d;fh=h;fk=q}}
+  const m=mid(t.lotAt(fh,fk));P.x=m.x;P.y=m.y+20;
+  ok(H.shown(fh)&&far>S.near,'stood by the farthest estate building, '+Math.round(far)+' px from its holding ('+fh.name+' '+fk+'): its holding\'s badges looked at')}
  ok(!ERR.length,'no runtime errors');
 });

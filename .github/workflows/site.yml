@@ -1,0 +1,47 @@
+# The site built from codex: each page's scripts joined into one minified file (scripts/build-web.py --bundle; DEPLOY.md).
+# Published only once Settings -> Pages -> Source is "GitHub Actions"; until then it is built (a check that it still builds) and
+# GitHub Pages keeps serving the branch as it is.
+name: Site
+on:
+  push:
+    branches: [codex]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      pages: ${{ steps.mode.outputs.pages }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save --no-package-lock terser@5.31.6 playwright-core@1.47.2
+      - run: python3 scripts/build-web.py --bundle
+      # (the built pages open in the runner's Chrome without an error, the game to its title)
+      - run: node scripts/site-smoke.cjs "$(which google-chrome)"
+      - id: mode
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "pages=$(gh api repos/${{ github.repository }}/pages --jq .build_type 2>/dev/null || echo none)" >> "$GITHUB_OUTPUT"
+      - if: steps.mode.outputs.pages == 'workflow'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/site
+  deploy:
+    needs: build
+    if: needs.build.outputs.pages == 'workflow'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

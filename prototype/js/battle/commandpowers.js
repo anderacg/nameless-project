@@ -72,7 +72,7 @@ function usePower(team,id){
   // (the word over him, the ring of his reach, the log and his horn; then its event: the banner, the bar's cue, the lab's row)
   const say=POWER_SAY[id];
   moraleSay(c,say[0],mine?'#ffe08a':'#ff9a90',1.2);B.rings.push({x:c.x,y:c.y-6,r:commandRadius(team),life:.7,max:.7,col:mine?'255,224,138':'255,154,144'});
-  toast(htmlText((mine?'Your commander':'Their commander')+': '+A.n+(gs.length?' ('+gs.map(g=>groupName(g.id)).join(', ')+')':'')+'.'),mine?'good':'bad');
+  fieldToast(htmlText((mine?'Your commander':'Their commander')+': '+A.n+(gs.length?' ('+gs.map(g=>groupName(g.id)).join(', ')+')':'')+'.'),mine?'good':'bad');
   if(A.snd&&sfxOn())sfxAt(A.snd,c.x,c.y);
   battleEvent('power',{team,id,c,gs});
   return true}

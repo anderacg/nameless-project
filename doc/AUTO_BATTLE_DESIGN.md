@@ -4,6 +4,8 @@ The owner, 2026-11-27: "I want to make it auto battler but with formation manage
 
 **Status:** built 2026-11-27, on by default. Switch: Settings, Casual command (`PREFS.casual`, `CASUAL.on`; the developer console's `casual on|off`). Code: `battle/casual.js` (`CASUAL_ORDERS`, `Casual`). Tests: `tests/casualbattle.js`.
 
+**Quiet screen** (2026-12-21, the owner: fewer messages over a phone's fight): in casual, no flanked, rally or approach banners (`CASUAL_QUIET`, `Casual.quiet`); arrivals to the chronicle only (`fieldLog`); the commander's powers, shield wall and broken-formation toasts unsaid (`fieldToast`); no longest-chain line, no AI badge. A rout, your hero's fall and the end are still called. The 3D camera buttons fold behind one Camera button in a fight (`ViewPad`). Tests: `tests/casualbattle.js`.
+
 ## 1. What it is
 
 - **The plan:** the Army window's March formation, Field view, as before: each group's place round the army and its formation, and now its **opening order**, Attack or Hold (`P.army.march[id].order`; a plan saved before has none: Attack). Every battle opens with your army stood in it: a fight on the map as it marched, a field battle laid out from it (`setup.js` `arrangeMarch`). No deployment phase.

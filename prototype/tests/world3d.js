@@ -129,8 +129,8 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    ok(d0.length>2&&d0.every(d=>d===0)&&d1.length===d0.length&&d1.every(d=>d===t.WUI_FOOT.dirs/4)&&!d2.length,'a way east ('+Lw+' px, the screen '+t.VW+' by '+t.VH+'): '+d0.length+' prints heading east; the view a quarter turn on: each turned a quarter with it ('+d1[0]+' of '+t.WUI_FOOT.dirs+'); off the view\'s screen: none');
    // a tap: what stands is hit where it shows, as far from its foot on the screen as its picture has it
    window.wuiTurned=sv.turned;W.scr=sv.scr;const o=t.worldObjects().find(o=>o&&o.x!=null&&t.pickAt(o.x,o.y-9)===o&&t.pickAt(o.x-9,o.y)!==o);
-   if(o){const oy=t.liftY(o.x,o.y);window.wuiTurned=()=>true;W.scr=(x,y)=>({x:200-(y-oy),y:100+(x-o.x)});const hit=t.pickAt(o.x-9,o.y);
-    ok(hit===o,'the view a quarter turn on, a tap 9 over the feet of '+(o.name||o.constructor.name)+' (the ground 9 to its west under it): it is picked, where the ground\'s point alone missed it')}
+   if(o){const oy=t.liftY(o.x,o.y);window.wuiTurned=()=>true;W.scr=(x,y)=>({x:200-(y-oy),y:100+(x-o.x)});const hit=t.pickAt(o.x-9,o.y);// (a holding's building with a badge answers as its badge: holding.js pickBadged)
+    ok(hit===o||hit?.mapKind==='holdspot'&&hit.t===o,'the view a quarter turn on, a tap 9 over the feet of '+(o.name||o.constructor.name)+' (the ground 9 to its west under it): it is picked, where the ground\'s point alone missed it')}
    else info('no one to tap near the hero: the turned tap not tried')}
   finally{window.layAt=sv.layAt;window.layStill=sv.layStill;W.scr=sv.scr;window.wuiTurned=sv.turned;P.quests=q0;t.Quest.as=as;t.QuestTrack.on=on;Object.assign(U,w0)}}
  // the map's marks over heads stood over their feet: a man's health squares (IndividualHealth over), a band's stars, a "!", a bubble
@@ -391,8 +391,8 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
  // the camera's buttons at the bottom left (ui/hud.js ViewPad; the owner, 2026-12-14: "Add camera control buttons section to the bottom
  // left panel along side other buttons"): shown on the map while the 3D view is on, a step a tap, north again; hidden in 2D
  {const pad=document.getElementById('viewPad'),s0=W.state,V0=W.V,K=t.WORLD3D,scr=document.getElementById('screen'),m0=scr.dataset.mode,G=t.G;
-  try{scr.dataset.mode='world';W.state='ready';W.V={yaw:0,pitch:K.tilt[1]};t.updateHUD(true);const r=pad.getBoundingClientRect(),bs=[...pad.querySelectorAll('[data-cam]')];
-   ok(!pad.hidden&&r.width>0&&r.left<40&&innerHeight-r.bottom<60&&bs.map(b=>b.dataset.cam).join()==='left,right,up,down,north','on the map in 3D: turn, turn, higher, lower, north at the bottom left ('+[Math.round(r.left),Math.round(innerHeight-r.bottom)]+')');
+  try{scr.dataset.mode='world';W.state='ready';W.V={yaw:0,pitch:K.tilt[1]};t.updateHUD(true);const r=pad.getBoundingClientRect(),bs=[...pad.querySelectorAll('[data-cam]')].filter(b=>b.getClientRects().length);
+   ok(!pad.hidden&&r.width>0&&r.left<40&&innerHeight-r.bottom<60&&bs.map(b=>b.dataset.cam).join()==='left,right,up,down,north','on the map in 3D: turn, turn, higher, lower, north at the bottom left, no Camera fold ('+[Math.round(r.left),Math.round(innerHeight-r.bottom)]+')');
    const tap=k=>{const b=pad.querySelector('[data-cam="'+k+'"]');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0}));b.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}))};
    tap('left');const y1=W.V.yaw;tap('down');const p1=W.V.pitch;for(let i=0;i<4;i++)tap('down');const p0=W.V.pitch;for(let i=0;i<6;i++)tap('up');const p2=W.V.pitch;for(let i=0;i<40;i++)tap('right');const y2=W.V.yaw,round=Math.round(2*Math.PI/K.key);for(let i=0;i<round;i++)tap('right');const y3=W.V.yaw;
    ok(Math.abs(y1+K.key)<1e-9&&Math.abs(p1-Math.max(K.tilt[0],K.tilt[1]-K.key*K.tiltKey))<1e-9&&p0===K.tilt[0]&&p2===K.tilt[1],'a tap a step ('+y1.toFixed(3)+'), a tilt\'s a smaller one ('+p1.toFixed(3)+'), no lower than '+p0+' and no higher than '+p2);
@@ -592,6 +592,15 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     ok(kept===Q.n&&far===(Q.n-1)*100,'more than '+Q.n+': the nearest the view\'s middle kept');
     try{W.pace.lv=K.pace.steps.length;const slow=set(many);ok(slow===W.pace.get('lamps')&&slow<Q.n,'frames slow: '+slow+' lamps lit')}finally{W.pace.lv=lv}
     ok(set([])===0&&U.lampN.value===0,'no light, no lamp');
+    {const U2=t.lampU(new T3.Color()),put=l=>VV.setLamps(U2,l,0,0),lamp={x:0,y:6,z:0,r:30,s:.6};put([{...lamp,f:1}]);const full=U2.lampC.value[0],at=Array.from(U2.lampP.value.slice(0,4));
+     put([{...lamp,f:.5}]);const half=U2.lampC.value[0],at2=Array.from(U2.lampP.value.slice(0,4));put([lamp,{x:300,y:6,z:0,r:30,s:.6}]);const fresh=U2.lampC.value[3];
+     ok(full>0&&Math.abs(half-full/2)<1e-6&&at.every((v,i)=>v===at2[i])&&fresh>=0&&fresh<U2.lampC.value[0]/2,'a light\'s flicker is its strength alone: where it stands and how far it reaches the same (what stops it not worked out again each night frame); the first lit at once, one newly lit comes up over '+Q.fade.in+' s')}
+    {const sheet={q:2,an:{array:new Float32Array(24)},uv:{array:new Float32Array(16)},fade:{array:new Float32Array(8)},tex:{version:1}},sig=()=>t.View3D.menSig(sheet,512,40,{id:3,version:1},null),a=sig(),b=sig();
+     sheet.an.array[12]=5;const moved=sig();sheet.an.array[12]=0;sheet.tex.version=2;const drawn=sig();sheet.tex.version=1;
+     ok(a===b&&moved!==a&&drawn!==a&&t.View3D.menSig(sheet,512,41,{id:3,version:1},null)!==a,'the people\'s shadow map drawn again only when a man moves, his picture changes or the view does (its signature)')}
+    {const C=new T3.OrthographicCamera(-50,50,30,-30,1,1000);C.position.set(100,200,300);C.up.set(0,0,-1);C.lookAt(100,0,300);C.updateProjectionMatrix();
+     const flat=t.sunNeed(C,0,0,0,0,0,0),lean=t.sunNeed(C,0,0,1,0,0,10),r=v=>Math.round(v);
+     ok(flat&&r(flat[0])===50&&r(flat[2])===150&&r(flat[1])===270&&r(flat[3])===330&&lean&&r(lean[0])===40&&r(lean[2])===150,'the sun\'s map over what the view sees of the ground ('+flat.map(r)+'), and where what stands up to '+10+' px over it lays its shadow ('+lean.map(r)+')')}
     const two=set([{x:0,y:6,z:0,r:30,s:.6,d:[0,0,1]},{x:1,y:6,z:0,r:30,s:.6,d:[0,0,-1]},{x:2,y:6,z:0,r:30,s:.6,d:[0,0,1]},{x:300,y:6,z:0,r:30,s:.6}]),D=U.lampD.value;
     ok(two===3&&D[2]===1&&D[5]===-1&&D[6]===0&&D[7]===0&&D[8]===0&&/lampD\[LAMPS\]/.test(t.LAMP_GLSL)&&/smoothstep\(/.test(t.LAMP_GLSL),'windows\' lamps keep their ways: two at one place shining the same way one lamp, one shining the other way its own; a fire shines all round');
     const wq=[],wn=t.windowLamps(wq,0,[{x:3,y:4,z:5,d:[0,0,1],s:1},{x:0,y:0,z:0,d:[1,0,0],s:.5}],{x:100,y:10,z:200},2,1,7),WN=L.win;
@@ -757,7 +766,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     port.begin([],3);port.end();
     ok(models.every(g=>!g.mesh.visible),'leaving a port clears every instance');
     for(const g of models){g.geo.dispose();g.mesh.dispose()}port.solid.dispose()}
-   {const view={scene:new T3.Scene(),veilU:{veilR:{value:1}},veiled:m=>m},fire=new t.Fire3D(view);
+   {const view={scene:new T3.Scene(),veilU:{veilR:{value:1}},veiled:m=>m,tex:()=>new T3.Texture(),tall:{value:1},flip:{value:1}},fire=new t.Fire3D(view);
     ok(fire.glow.uniforms.veilR===view.veilU.veilR,'world fire shares the map veil by default');
     const model=t.PX.buildingModel({type:'cottage',culture:'vale',people:'human',seed:1,detail:2});
     const p=t.Fire3D.mount(model,32,1);
@@ -765,11 +774,14 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     fire.begin(1);fire.lamp(5,17,2,1,0,1,true);fire.lamp(p.x,p.y,p.z,p.k,p.angle,1);
     fire.pit(0,0,0,2);fire.add('brazier',10,0,0);
     fire.burn(0,1,0,42,1);fire.burn(10,5,0,13,1,.68);fire.end();
-    const mesh=k=>fire.groups.get(k).mesh,flames=mesh('flame'),pose=flames.instanceMatrix.array.slice();
+    const mesh=k=>fire.groups.get(k).mesh,flames=mesh('flame'),C=t.FlameCards3D,S=C.sheet();
     ok(mesh('post').instanceMatrix.array[13]===4&&mesh('glass').count===2&&mesh('bracket').count===1,'street and door lanterns share glass and stand on their supports');
-    ok(flames.count===12&&[...fire.groups.values()].every(g=>g.mesh.isInstancedMesh&&Number.isFinite(g.mesh.boundingSphere.radius)),'camp and brazier flames share a finite batch across buffer growth');
-    fire.begin(2);fire.burn(0,1,0,42,1);fire.end();
-    ok(mesh('flame')===flames&&flames.count===6&&pose[5]!==flames.instanceMatrix.array[5],'a flame moves in its existing buffer');
+    ok(flames.count===2&&[...fire.groups.values()].every(g=>g.mesh.isInstancedMesh&&Number.isFinite(g.mesh.boundingSphere.radius)),'camp and brazier flames share a finite batch across buffer growth');
+    // (the owner, 2026-12-20: "redesign the fire effect to be more realistic": a flame is the 2D view's own picture on one card,
+    //  its frame and the wind's lean read from the sheet, kept once)
+    const L=t.FLAMES.wind.lean;ok(C.sheet()===S&&S.cols===t.FLAMES.frames&&S.rows===2*L+1&&S.c.width>0&&flames.material.uniforms.map&&flames.material.depthWrite===false,'a flame is a card from one kept sheet of the 2D flame ('+S.cols+' frames, '+S.rows+' leans)');
+    fire.begin(2);fire.burn(0,1,0,42,1);fire.end();const col=flames.instanceColor.array;
+    ok(mesh('flame')===flames&&flames.count===1&&col[0]===t.fireFrameAt(2,42)&&col[1]===t.fireLean()+L,'its frame by the clock and its id, its lean by the wind, in its existing buffer');
     fire.begin(3);fire.burn(0,1,0,42,0);fire.end();
     ok(!flames.visible&&mesh('smoke').visible&&!mesh('glass').visible,'a banked fire has smoke without flames or stale lanterns');
     fire.begin(4);fire.end();
@@ -797,13 +809,15 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
           f.array.every((v,i)=>Number.isFinite(v)&&v>=0&&(!v||a.position.getY(i>>1)>0&&i%2===channel))
       };
       ok(anchored(oak,1)&&anchored(flowers,0),'flex is baked into the models and roots stay fixed');
-      const same=m=>{
+      const same=(m,bend=t.Wind3D.bend)=>{
         const s={uniforms:{},vertexShader:'#include <begin_vertex>\n#include <project_vertex>',fragmentShader:''};
         m.onBeforeCompile(s);
-        return s.uniforms.foliageWind===wind.air&&s.vertexShader.includes(t.Wind3D.bend)
-      };
-      ok([oak.material,flowers.material,oak.customDepthMaterial].every(same)&&flowers.customDepthMaterial===wind.depth,
-        'leaves and their shadow pass share one wind sample and bend');
+        return s.uniforms.foliageWind===wind.air&&s.vertexShader.includes(bend)
+      },steady=t.Wind3D.bend.replace(t.Wind3D.gust,'.5');
+      ok([oak.material,flowers.material].every(m=>same(m))&&oak.customDepthMaterial===wind.depth&&flowers.customDepthMaterial===wind.depth,
+        'leaves and their shadow pass share one wind sample');
+      ok(same(wind.depth,steady)&&!same(wind.depth)&&steady!==t.Wind3D.bend&&wind.depth.customProgramCacheKey()!==oak.material.customProgramCacheKey(),
+        'the shadow pass bends by the steady wind, not its gusts (the sun map is kept a second: a gust froze in it, then jumped)');
       const matrix=oak.instanceMatrix.version;
       W.hold={s:1,d:1};K.on=true;wind.update(0,0,20);
       ok(air.x===20&&oak.instanceMatrix.version===matrix&&!wind.still().length(),'wind advances without moving instances and stops indoors')

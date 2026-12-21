@@ -139,7 +139,7 @@ try{
  B=fight();B.arrows=[];key('5');ok(B.arrows.length===1&&B.arrows[0].magic&&B.arrows[0].src.splash>30,'key 5: Fireball flies with a wide burst');
  B=fight();key('6');ok(foes(B).every(u=>u.slow>0),'key 6: Frost Nova slows everyone around you');
  B=fight();B.hero.hp=10;const sp=B.units.find(u=>u.type==='hum_spear');sp.x=B.hero.x;sp.y=B.hero.y+10;sp.hp=5;key('7');ok(B.hero.hp>10&&sp.hp>5,'key 7: Healing Light mends you and your troops');
- B=fight();key('9');const ally=B.units.find(u=>u.type==='hum_spear'&&Math.hypot(u.x-B.hero.x,u.y-B.hero.y)<100)||B.hero;ok(B.banner&&ally.wardT>0,'key 9: War Banner shields troops near it');
+ B=fight();key('9');const ally=B.units.find(u=>u.type==='hum_spear'&&Math.hypot(u.x-B.hero.x,u.y-B.hero.y)<100)||B.hero;ok(B.banners&&B.banners.length===1&&ally.wardT>0,'key 9: War Banner shields troops near it');
  const hb=ally.hp;t.applyDmg(ally,20);ok(hb-ally.hp===15||hb-ally.hp<20,'they take a quarter less damage');
  B=fight();key('0');ok(B.hx.leap||B.hx.cds.leap>0,'key 0 casts slot 10 (Leap Slam)');B.over=true;B.endT=0;t.updateBattle(.01);t.act('cont');while(G.mode==='perk')t.act('perk',G.perkOffer[0]);
  // disciplines: four new ones that rise with use

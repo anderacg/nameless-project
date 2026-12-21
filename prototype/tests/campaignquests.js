@@ -18,6 +18,19 @@ Kit.suite(({ok})=>{
  ok(g.lessons.job&&g.lessons.pay&&g.lessons.drink&&g.lessons.rest&&g.lessons.train,'lessons count normal actions in any order');
  const gold=P.gold;g.complete();g.complete();
  ok(!C.guide()&&t.QuestChain.once('campaign:first-steps')!=null&&P.gold===gold+35,'First Steps pays once and archives completion');
+ // (next steps (the owner, 2026-12-21): First Steps claimed, three goals on the way to the ambition, tracked: the apex hunt's soldiers,
+ // beasts and level; counted as you go, kept in the save, paid once)
+ {const n=C.nextSteps(),st=()=>n.steps().map(x=>x[0]).join('; ');
+  ok(n&&t.QuestTrack.key()===n.journalKey&&n.steps().length===3&&/^Hire soldiers/.test(n.todo())&&n.cat==='main','First Steps done: Next Steps, tracked, three goals for the apex hunt ('+(n&&st())+')');
+  if(n){ok(/barracks$/.test(n.goal()?.name||''),'hiring next: the way to a barracks ('+n.goal()?.name+')');
+   t.openQuests();t.showCampaignQuest(n);const pane=document.getElementById('panel')?.innerText||'';ok(/Next Steps/.test(pane)&&/Hire soldiers: \d+ of 10/.test(pane)&&/Abandon/.test(pane),'the journal shows its three goals and Abandon');t.hidePanel();Kit.world();
+   const tr={...P.troops},lv=P.level,g0=P.gold;n.tally('beasts');const back=t.Quest.as(JSON.parse(JSON.stringify(n)));
+   ok(back.count.beasts===1&&back.steps()[1][0]==='Slay beasts or monsters: 1 of 2','a count kept in the save ('+back.steps()[1][0]+')');
+   try{P.troops={hum_levy:10};P.level=4;n.check();ok(C.nextSteps()===n,'not done till all three are');
+    n.tally('beasts');n.check();n.check();ok(!C.nextSteps()&&t.QuestChain.once('campaign:next-steps')!=null&&P.gold===g0+t.NEXT_STEPS.prize.gold,'all three: its prize, paid once');
+    ok(!C.start('nextsteps'),'never offered again')}
+   finally{P.troops=tr;P.level=lv}}
+  const z=t.Quest.make('nextsteps',t.townBy(P.home)),am=C.ambition;try{C.ambition=()=>null;ok(/Choose your ambition/.test(z.steps()[2][0]),'no ambition yet: the third, to choose one')}finally{C.ambition=am}}
  q.arrive(t.townBy(q.brief));
  if(q.stage==='trial'){
    const trial=q.beast();ok(trial&&t.habitatAt(trial.x,trial.y).some(s=>t.MONSTERS[trial.id].where.includes(s)),'the trail beast uses a valid habitat');

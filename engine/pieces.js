@@ -36,20 +36,30 @@
   PX.flame=function(f){f=((f|0)%4+4)%4;const c=PX.canvas(6,7,g=>{const P=PX.paint(g);
     FLAME[f].forEach((h,i)=>{P.rect('#e86a2a',1+i,7-h,1,h);if(i===1||i===2)P.rect('#ffc060',1+i,9-h,1,h-2)});P.px('#fff0b0',2+(f&1),6)});
     return{img:PX.outline(c),ax:4,ay:8}};
-  /* a fire's flame as it burns (the game's fire.js picks the frame and keeps each): w x h px at most, frame f of n. Two or three
-     tongues (by its width) over a low bed of fire, each pointed, swaying and rising and falling at its own two rates on a loop of
-     n, so they lick, split and part unevenly (the middle one the tallest), the tallest now and then breaking off a pixel above its
-     tip; its tips trailing lean px (- left, + right: a torch carried, an arrow flying); coloured by heat from ramp (hottest
-     first) by height and by the middle: a white-yellow heart low in it, yellow, orange, the deep red of its tips and edges. No
-     outline. Returns {img, ax, ay}, as PX.flame's: (ax, ay) the middle of its foot */
-  PX.fireFlame=function(s){const {w,h,ramp}=s,n=s.n||8,f=((s.f|0)%n+n)%n,lean=s.lean|0,seed=s.seed|0,th=f/n*2*Math.PI,m=Math.abs(lean),mid=(w-1)/2,R=ramp.length,K=w>=6?3:w>=3?2:1,
-      ph=(j,k)=>PX.hash(j,k,seed)*6.283,bed=h>=8?2:1,H=[...Array(w)].map((_,c)=>Math.abs(c-mid)<w/2-1?bed:0);
-    for(let j=0;j<K;j++){const c0=mid+(K>1?(j/(K-1)-.5)*(w-1)*.5:0)+.55*Math.sin(th+ph(j,1)),hj=h*(K===3&&j!==1?.6:1)*(.8+.2*(.6*Math.sin(th+ph(j,2))+.4*Math.sin(2*th+ph(j,3)))),hw=w/K*.55+.75;
-      for(let c=0;c<w;c++){const e=Math.abs(c-c0)/hw;if(e<1)H[c]=Math.max(H[c],Math.round(hj*Math.pow(1-e,.7)))}}
-    const top=H.indexOf(Math.max(...H)),lick=H[top]>=4&&PX.hash(f,3,seed)<.45,x=r=>Math.round(lean*Math.pow(r/h,1.5))+(lean<0?m:0);
-    const img=PX.canvas(w+m,h+2,g=>{const P=PX.paint(g);
-      H.forEach((hc,c)=>{const d=Math.abs(c-mid)/(w/2);for(let r=0;r<hc;r++){const t=Math.min(.999,r/h*1.1+d*.5+(r===hc-1&&hc>2?.12:0));P.px(ramp[Math.floor(t*R)],c+x(r),h+1-r)}});
-      if(lick)P.px(ramp[R-2],top+x(H[top]+1),h-H[top])});
+  /* a fire's flame as it burns (the game's fire.js picks the frame and keeps each; the owner, 2026-12-20: "redesign the fire effect
+     to be more realistic"): w x h px at most, frame f of a loop of n. A low bed of fire and over it its tongues (three, two or one
+     by its width; the middle one the tallest), each tapering to a point and whipped by a wave that climbs it; all of it eaten by
+     a noise that rises through the loop (one period of it, so the loop joins), the more the higher, so its tips break up and bits
+     of them part and rise; the tongues' heights wander on the same loop. Coloured by heat from ramp (hottest first): white-yellow
+     low in its middle, yellow, orange, the deep red of its tips and edges, the two coolest a little see-through. Its tips trail
+     lean px (- left, + right: a torch carried, an arrow flying, the wind). No outline. Returns {img, ax, ay}, as PX.flame's:
+     (ax, ay) the middle of its foot. FIRE_SHAPE its numbers */
+  const FIRE_SHAPE={period:6,climb:4,climbSmall:4,across:3.15,tongue:.42,side:.65,spread:.95,wander:.5,whip:.7,taper:.8,bed:.3,body:1.4,eat:.5,eatUp:2.2,
+    heat:{up:.95,out:.45,noise:.25,cool:-.12},alpha:[190,235]};
+  PX.fireFlame=function(s){const {w,h,ramp}=s,n=s.n||12,f=((s.f|0)%n+n)%n,lean=s.lean|0,seed=s.seed|0,m=Math.abs(lean),mid=(w-1)/2,R=ramp.length,S=FIRE_SHAPE,E=S.heat;
+    const sm=t=>t*t*(3-2*t),vn=(x,y,P,k)=>{const i=Math.floor(x),j=Math.floor(y),a=sm(x-i),b=sm(y-j),q=v=>((v%P)+P)%P,H=(I,J)=>PX.hash(I,q(J),seed*7+k);
+      return(H(i,j)*(1-a)+H(i+1,j)*a)*(1-b)+(H(i,j+1)*(1-a)+H(i+1,j+1)*a)*b};
+    const small=h<7,P=S.period,sy=small?S.climbSmall:S.climb,o=f/n*P,sx=S.across*2/w,amp=small?.5:1,K=w>=6?3:w>=4?2:1,X=r=>Math.round(lean*Math.pow(Math.max(0,r)/h,1.5))+(lean<0?m:0),
+      T=[...Array(K)].map((_,j)=>({c:K>1?(j/(K-1)-.5)*(K>2?S.spread:.8):0,h:(K>2&&j!==1?S.side:1)*(1-S.wander/2+S.wander*vn(j*5.1+11,o,P,4)),w:K>1?S.tongue:1}));
+    const img=PX.canvas(w+m,h+2,g=>{const id=g.createImageData(w+m,h+2),d=id.data,rgb=ramp.map(c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)));
+      for(let r=0;r<=h;r++){const v=(r+.5)/h,y=v*sy-o;
+        for(let c=0;c<w;c++){const U=(c-mid)/(w/2);let env=(1-v/S.bed)*.95-Math.abs(U)*1.1;
+          for(let j=0;j<K;j++){const t=T[j],z=v/t.h;if(z>=1)continue;const sw=(vn(3.3+j*9.7,y,P,3)-.5)*2*S.whip*z*amp,wd=(z<.25?.85+.6*z:Math.pow((1-z)/.75,S.taper))*t.w;
+            env=Math.max(env,wd-Math.abs(U-t.c-sw))}
+          const nz=.62*vn(c*sx,y,P,1)+.38*vn(c*sx*1.9+7,2*y,2*P,2),I=env*S.body-nz*amp*S.eat*Math.pow(v,S.eatUp)+(r===0&&Math.abs(U)<.8?.5:0);if(I<=.03)continue;
+          const k=Math.floor(Math.min(.999,Math.max(0,v*E.up+Math.abs(U)*E.out+nz*E.noise+E.cool))*R),p=4*((h+1-r)*(w+m)+c+X(r));
+          d[p]=rgb[k][0];d[p+1]=rgb[k][1];d[p+2]=rgb[k][2];d[p+3]=k>=R-1?S.alpha[0]:k>=R-2?S.alpha[1]:255}}
+      g.putImageData(id,0,0)});
     return{img,ax:Math.round(mid)+(lean<0?m:0),ay:h+2}};
 
 })(window.PX=window.PX||{});

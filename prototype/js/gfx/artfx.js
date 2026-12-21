@@ -60,11 +60,12 @@ const ART_HIT={
 battleOn((type,d)=>{if(!skOn()||!d||!d.u)return;if(type==='cast'&&ART_LOOK[d.id])ART_LOOK[d.id](d.u,d);if(type==='art'&&ART_HIT[d.id])ART_HIT[d.id](d.u,d)});
 /* ---------- drawing (from skillfx.js's skillFxGround, skillFxAir) ---------- */
 // on the ground: the shockwaves
-function artFxGround(){ctx.save();ctx.globalCompositeOperation='lighter';fxEach(FXP,p=>{if(p.k!=='waShock')return;const g=skAge(p);if(!g)return;const [a,q]=g,r=p.r*(.25+.85*Math.sqrt(q)),n=Math.max(12,Math.round(r*1.4));
-  ctx.fillStyle=waCol(p.col,a*.9);for(let i=0;i<n;i++){const b=i/n*6.283;ctx.fillRect(Math.round(p.x+Math.cos(b)*r),Math.round(p.y+Math.sin(b)*r*.42),2,1)}
-  if(q<.3){ctx.fillStyle=waCol('255,255,255',(1-q/.3)*.7);for(let i=0;i<n;i+=2){const b=i/n*6.283;ctx.fillRect(Math.round(p.x+Math.cos(b)*r*.8),Math.round(p.y+Math.sin(b)*r*.8*.42),1,1)}}},fxOnMan);ctx.restore()}
+// (a circle of its reach: vfx.js GROUND_MARK)
+function artFxGround(){const sq=GROUND_MARK.sq;ctx.save();ctx.globalCompositeOperation='lighter';fxEach(FXP,p=>{const g=skAge(p);if(!g)return;const [a,q]=g,r=p.r*(.25+.85*Math.sqrt(q)),n=Math.max(12,Math.round(r*1.4));
+  ctx.fillStyle=waCol(p.col,a*.9);for(let i=0;i<n;i++){const b=i/n*6.283;ctx.fillRect(Math.round(p.x+Math.cos(b)*r),Math.round(p.y+Math.sin(b)*r*sq),2,1)}
+  if(q<.3){ctx.fillStyle=waCol('255,255,255',(1-q/.3)*.7);for(let i=0;i<n;i+=2){const b=i/n*6.283;ctx.fillRect(Math.round(p.x+Math.cos(b)*r*.8),Math.round(p.y+Math.sin(b)*r*.8*sq),1,1)}}},fxOnMan,p=>p.k==='waShock');ctx.restore()}
 // in the air: the rest
-function artFxAir(){ctx.save();fxEach(FXP,p=>{if(p.k[0]!=='w'||p.k[1]!=='a'||p.k==='waShock')return;const g=skAge(p);if(!g)return;const [a,q,s]=g,k=worldEffectScale();ctx.globalCompositeOperation=ART_SOLID.has(p.k)?'source-over':'lighter';
+function artFxAir(){ctx.save();fxEach(FXP,p=>{const g=skAge(p);if(!g)return;const [a,q,s]=g,k=worldEffectScale();ctx.globalCompositeOperation=ART_SOLID.has(p.k)?'source-over':'lighter';
   if(p.k==='waSlash'){const sw=Math.min(1,q/.35),b0=p.a-p.span/2*p.tilt,head=b0+p.span*p.tilt*sw,N=Math.ceil(p.r*p.span*1.3),fade=q<.35?1:1-(q-.35)/.65;
     // (the arm's after-images: dim strokes from his body to where the blade was a moment ago)
     if(p.arm)for(const lag of [.12,.24]){const b=b0+p.span*p.tilt*Math.max(0,sw-lag);ctx.fillStyle=waCol(p.col,fade*.35*(1-lag*2));pxLine(p.x+Math.cos(b)*3,p.y+Math.sin(b)*1.5,p.x+Math.cos(b)*p.r,p.y+Math.sin(b)*p.r*.55)}
@@ -73,7 +74,7 @@ function artFxAir(){ctx.save();fxEach(FXP,p=>{if(p.k[0]!=='w'||p.k[1]!=='a'||p.k
   else if(p.k==='waSpark'){ctx.fillStyle=waCol(p.col,a*1.5);const x=Math.round(p.x),y=Math.round(p.y);ctx.fillRect(x,y,1,1);ctx.fillStyle=waCol(p.col,a*.6);ctx.fillRect(Math.round(p.x-p.vx*.03),Math.round(p.y-p.vy*.03),1,1)}
   else if(p.k==='waStar'){const x=Math.round(p.x),y=Math.round(p.y),r=Math.round((p.r||4)*(q<.3?q/.3:1-(q-.3)*.8));ctx.fillStyle=waCol(p.col,a*1.2);ctx.fillRect(x-r,y,2*r+1,1);ctx.fillRect(x,y-r,1,2*r+1);
     const r2=Math.round(r*.45);for(let i=1;i<=r2;i++){ctx.fillRect(x-i,y-i,1,1);ctx.fillRect(x+i,y-i,1,1);ctx.fillRect(x-i,y+i,1,1);ctx.fillRect(x+i,y+i,1,1)}ctx.fillStyle=waCol('255,255,255',a*1.4);ctx.fillRect(x-1,y-1,3,3)}
-  else if(p.k==='waFlash'){const r=p.r*(.5+.5*q),gr=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r);gr.addColorStop(0,waCol(p.col,a*.9));gr.addColorStop(1,waCol(p.col,0));ctx.fillStyle=gr;ctx.beginPath();ctx.arc(p.x,p.y,r,0,6.283);ctx.fill()}
+  else if(p.k==='waFlash')fxGlow(p.x,p.y,p.r*(.5+.5*q),a*.9,waCol(p.col,1),waCol(p.col,0))
   else if(p.k==='waDrop'){ctx.globalAlpha=Math.min(1,a*2);ctx.fillStyle=p.z>0?'#a01818':'#5a0c0c';ctx.fillRect(Math.round(p.x),Math.round(p.y-p.z),1,p.z>0?2:1);ctx.globalAlpha=1}
   else if(p.k==='waGhost'){ctx.globalAlpha=a*.45;ctx.save();ctx.translate(Math.round(p.x),Math.round(p.y));if(p.face<0)ctx.scale(-1,1);ctx.drawImage(skTint(p.sp,p.col),-Math.floor(p.sp.width/2),-p.sp.height+2);ctx.restore();ctx.globalAlpha=1}
   else if(p.k==='waThrust'){const ext=Math.min(1,q/.18),L=p.len*ext,f=q<.4?1:1-(q-.4)/.6,ca=Math.cos(p.a),sa=Math.sin(p.a),n=Math.ceil(L);
@@ -100,7 +101,7 @@ function artFxAir(){ctx.save();fxEach(FXP,p=>{if(p.k[0]!=='w'||p.k[1]!=='a'||p.k
     if(sh&&sh.life>0){ctx.globalCompositeOperation='lighter';ctx.fillStyle=waCol(p.heavy?'255,190,120':'255,255,230',1);ctx.fillRect(Math.round(ex)-1,Math.round(ey)-1,3,3)}}
   else if(p.k==='waJolt'){const x=Math.round(p.x),y=Math.round(p.y)-3,fl=Math.floor(s*12)%2;ctx.fillStyle=waCol(fl?'255,240,140':'255,255,255',Math.min(1,a*3));
     for(const [dx,dy] of [[0,0],[1,-1],[0,-2],[1,-3],[-3,-1],[-4,-2],[-3,-3],[3,-1],[4,-2],[3,-3]])ctx.fillRect(x+dx,y+dy-(fl?1:0),1,1)}
-  ctx.globalCompositeOperation='source-over'},fxOnMan);ctx.restore()}
+  ctx.globalCompositeOperation='source-over'},fxOnMan,p=>p.k[0]==='w'&&p.k[1]==='a'&&p.k!=='waShock');ctx.restore()}
 /* ---------- on a marked man (battle/weaponarts.js ArtMarks; from skillfx.js skillMark, in his own frame): bleeding, drops running
    off him; cracked armour, cracks glinting and flakes falling; pinned, a stake and a ring at his feet ---------- */
 function artMark(u,x,y,h){const M=u.art;if(!SKILL_FX.on||u.hp<=0||fxLite())return;const t=performance.now()/1000,id=u.id|0,X=Math.round(x),Y=Math.round(y);ctx.save();

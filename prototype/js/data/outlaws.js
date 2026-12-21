@@ -23,3 +23,7 @@ const BAND_HUNT={on:true,see:110,dare:1.15,pace:1};
 // there, and turns back for the wilds at back × its pace, unless it is dare times its watch's strength or more; a band a quest set
 // out, or one in a wave, keeps on. on false: as before
 const BAND_SHY={on:true,near:170,back:.7,dare:2};
+// bands keep off the holdings (the owner, 2026-12-21: "please make bandit not near the holding too much, especially a well guarded
+// with walls"): one wandering within r px of a holding's homes turns away from it, wall px further a level of its walls; nor does
+// it ride a caravan down in there, nor lie in wait there (BandBrain keepOff)
+const BAND_KEEP={on:true,r:90,wall:50};

@@ -40,8 +40,8 @@ function windowsOf(rects,at,pos){const W=WORLD3D.light.win,all=[],c=[0,0,0],nv=p
     return{x:o.p[0]+o.n[0]*W.out,y:o.p[1]+o.n[1]*W.out,z:o.p[2]+o.n[2]*W.out,d:d.map(v=>v/dl),s:Math.min(1,Math.sqrt(o.k/W.full))}})}
 /* (a model's windows (wins: windowsOf) as the frame's lamps, into out from its nth: the model at P, k its size, a the darkness,
    steady, now and then a flicker (nightlights.js nlFlick, by id), reaching kr of win.reach. Returns the next free) */
-function windowLamps(out,n,wins,P,k,a,id,kr=1){const W=WORLD3D.light.win,f=a*W.s*nlFlick(fireTime(),id);
-  for(const w of wins){const o=out[n]||(out[n]={});n++;o.x=P.x+w.x*k;o.y=P.y+w.y*k;o.z=P.z+w.z*k;o.r=W.reach*k*kr;o.s=f*w.s;o.c=W.col;o.d=w.d}return n}
+function windowLamps(out,n,wins,P,k,a,id,kr=1){const W=WORLD3D.light.win,s=a*W.s,f=nlFlick(fireTime(),id);
+  for(const w of wins){const o=out[n]||(out[n]={});n++;o.x=P.x+w.x*k;o.y=P.y+w.y*k;o.z=P.z+w.z*k;o.r=W.reach*k*kr;o.s=s*w.s;o.f=f;o.c=W.col;o.d=w.d}return n}
 
 // The 2D plans use half-depth for lots and full depth for walls. Keep the source faces and their paint coordinates intact.
 class Fort3D{

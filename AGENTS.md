@@ -4,6 +4,8 @@ For every coding agent (Claude Code's sub-agents, Codex or any other): read this
 
 Project: Ashmark, a medieval Mount & Blade-like game in plain JS/canvas (no bundler; every file is a `<script>` tag, in order). The repo is `F:/Game Project/Nameless`; the game is in `prototype/`.
 
+For any game-development task, load the `router` skill first and follow the skill it points to (`.claude/skills/`; where a skill differs from these rules, these rules win).
+
 ## Where you work
 - Work **only** in your own git worktree or branch (its path or name is in your brief). Never change the main working tree `F:/Game Project/Nameless` directly, and never touch another agent's worktree.
 - **Never push, and never commit to `battle-rts-and-world`** (the main branch). Claude Code's sub-agents don't commit at all.

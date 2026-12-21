@@ -12,7 +12,8 @@ let last=performance.now(),hudCards=false;
 // (the owner, 2026-11-15: a phone's map lost its fog, people and night in the rain); the last LOOP_KEEP kept for the developer
 // console's "errors"
 const LOOP_ERR=new Map(),LOOP_SEEN=[],LOOP_KEEP=20;
-function loopWhere(e){const L=String(e&&e.stack||'').split('\n').find(l=>/\.js:\d+/.test(l))||'',m=L.match(/([^\/\s(@]+\.js):(\d+)/);return m?m[1]+':'+m[2]:''}
+// (in the site's joined file (scripts/build-web.py --bundle) each file is a line or two: the column on it too)
+function loopWhere(e){const L=String(e&&e.stack||'').split('\n').find(l=>/\.js:\d+/.test(l))||'',m=L.match(/([^\/\s(@]+\.js):(\d+)(?::(\d+))?/);return m?m[1]+':'+m[2]+(self.ASHMARK_BUNDLE&&m[3]?':'+m[3]:''):''}
 function loopError(e){const k=String(e&&e.message||e),t=performance.now();
   if(!LOOP_SEEN.some(x=>x.k===k)){const w=loopWhere(e);LOOP_SEEN.push({k,w,day:typeof G!=='undefined'?G.day:0,mode:typeof G!=='undefined'?G.mode:''});if(LOOP_SEEN.length>LOOP_KEEP)LOOP_SEEN.shift();try{toast('Something went wrong: '+k+(w?' ('+w+')':''),'bad')}catch(_){}}
   if(t-(LOOP_ERR.get(k)||-1e9)<1000)return;LOOP_ERR.set(k,t);setTimeout(()=>{throw e})}
@@ -68,10 +69,18 @@ function loop(now){
 }
 // the page opens on the main menu (ui/mainmenu.js) with no world: a new campaign or a load makes one (session.js begin, save.js
 // loadGame). The tests and the wiki make the classic world at load (worldmap.js): laid out here as it first stands (session.js worldFirst)
+/* a game file that did not load or stopped as it loaded (Ashmark.html's first script: LOAD_FAULTS; the owner, 2026-12-21: on a phone
+   "Cannot access 'EncounterSites' before initialization", a file before it lost): one lost (and those after it that broke for it), the page
+   loaded again by itself, once a minute at most; else, or one that stopped alone, the error view, its files named, and Reload */
+function loadFaults(){self.LOAD_DONE=true;const F=self.LOAD_FAULTS||[];if(!F.length)return;let t=0;try{t=+sessionStorage.getItem('ashmarkReload')||0}catch(_){}
+  if(F.some(f=>f.k==='load')&&Date.now()-t>60000&&!/[?&]test=/.test(location.search)){try{sessionStorage.setItem('ashmarkReload',Date.now())}catch(_){}location.reload();return}
+  const e=new Error(F.map(f=>f.k==='load'?'A game file did not load: '+f.file+'. Check the connection and reload.':f.msg+' ('+f.file+':'+f.line+')').join('\n'));
+  if(typeof loadingFail==='function')loadingFail(e,['Reload',()=>location.reload()]);else alert(e.message)}
 MainMenu.init();
 if(WM)worldFirst();showTitle();if(WM)updateHUD(true);
 requestAnimationFrame(loop);
 DevConsole.init();
+loadFaults();
 
 // Ashmark.html?test=<suite> runs a headless test suite from tests/ (see tests/run-tests.sh); visual/<scene> sets up a screenshot
 if(/^(visual\/)?\w+$/.test(new URLSearchParams(location.search).get('test')||'')){const s=document.createElement('script');s.src='tests/harness.js';document.body.appendChild(s)}

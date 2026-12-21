@@ -247,3 +247,14 @@ A tree grown whole at proficiency 100 gives a little more than before (+6 to +48
 4. **Combo upgrades on the Tree.**
 5. **Companions and lords.**
 6. **Old saves refused; tests, fingerprints, docs.**
+
+## 11e. The skill fixes (2026-12-21, built)
+The owner: "now build batch C, the skill fixes" (from the audit of skills and their effects). The rules' numbers are in `data/abilities.js` `SKILL_RULES`.
+- **War Banner:** one a side (`battle/abilities.js` `Banners`, `B.banners`); a new one replaces its side's old one. Its ground is live: each frame every friend of its side within its ring is warded (`wardT` kept at `banner.linger` s), so men who come up later are warded too, and men who walk off lose it soon after. Its time runs in the battle's loop, with a hero or none (it was counted only in the hero's step). The AI plants one only when its side has none. 10 s (was 8), cooldown 20 s (was 24). The ring over a man (`gfx/vfx.js` `stateRings`) now shows when he is warded, by a banner or a Blessing.
+- **Fireball** bursts where it was aimed (at most its range, 140 px) if no one is in its way (`battle/projectiles.js` `MagicBolt` `step`, `splash`; `src.burst`). Before, it flew 1.4 s and burst only on a body.
+- **Bosses and big beasts:** a bleed takes a third of the share it takes from others (`bleed.big`; Rending Chop took 15-24% of a boss a chop). Stunned again within 5 s, they are stunned for less: 1/(1 + 0.6 × the stuns before) (`stun.dr`, `stun.decay`; `battle/combat.js` `stun`). A big beast's ×0.4 is kept. Wolf Mother and the Bandit King, not big, had no cut at all.
+- **The second actives, stronger:** Earthquake 1.6× (was 0.9×), stunned 1 s (was 0.6), cooldown 10 s (was 12); Frost Nova 1.4× (was 0.7×), cooldown 11 s (was 14); Blade Dash 1.6× (was 1.1×). Leap Slam's landing is 1.5× its tuning (`A.dmg`; was a fixed 1.5).
+- **A foe's weapon art shows itself first** (`tell`; `castAbility` `artWarn`): a short wind-up as a chant's (raised high, its bar filling), 0.2-0.35 s by the art (Skull Crack 0.35, Shadowstep 0.3), broken by a stun. Your side's and your hero's land at once.
+- **Descriptions as the code is:** Keen Mind +22 mana (no Intellect); Silver Tongue 20% and Drillmaster 40% less (then a little more as the node grows); Shield Charge stuns; Frost Nova's half speed, Leap Slam's 1.5×, Earthquake's and Blade Dash's numbers stated; the tree's node pane says its numbers are full strength and what share it gives now.
+- Tests: `tests/skillfixes.js`.
+- **Fingerprints:** the five battle suites and `rts` (seeds 1, 2, 44) held. aishare's whole-army battle (seed 4242) moved, d7a75bd6 to 73cbce05: its lords cast their charged skill (`LORD_CHANT`: banner, quake); with `LORD_CHANT.on` false the base and this give the same. Its recorded 3450e9cc was already stale: the holdings' men riding out (cad41a22) had moved the world it begins on to d7a75bd6. Both reasons are in `tests/aishare.js`.

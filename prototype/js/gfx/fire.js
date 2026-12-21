@@ -9,7 +9,12 @@
    smoke after, and throws sparks where it strikes. A camp's fire at the world lab's scale (engine/worldlab.js: a sprite's px a fine
    px): its flame made the scene's times finer (render.js sceneRes, 2) at its own size, its smoke and embers in fine px. Drawing only: never Math.random nor the story's streams (a hash of the
    clock and the id), and nothing off the screen. FLAMES.on false: every fire drawn as it was (PX.flame, the torch's two frames,
-   the round glow with its own small flame) ---------- */
+   the round glow with its own small flame).
+   Redrawn (the owner, 2026-12-20: "redesign the fire effect to be more realistic"): the flame a body of rising noise, its tongues
+   whipped by a wave that climbs them, their tips breaking up and bits of them parting and rising, twelve frames a loop that joins
+   (pieces.js PX.fireFlame); a camp's flame leaned by the wind (FLAMES.wind); a bed of coals glowing under it; its smoke dark as it
+   leaves the flame and paler and wider as it climbs, carried off by the wind; its embers rising faster as they go, drifting on the
+   wind and winking out. In the 3D view the same flame stands on a card (fire3d.js FlameCards3D) ---------- */
 /* FLAMES, the one table. on: this look (false: the old); frames: a flame's frames; fps: their pace; wander: how far (frames) the
    noise pushes a fire off its pace; ramp: its colours, hottest first; size: a flame's [w, h] px by kind (a torch's in a
    marcher's own pixels, drawn at the map's half scale); lean: px a carried torch's tips trail; embers: a camp fire's rising at
@@ -19,11 +24,16 @@
    trail: a fire arrow's puffs of smoke; sparks: thrown where it strikes; cull: px past the screen's edge a fire still shows;
    lights: the most lights a frame; camp: when a camp's fire burns (campFireLit): lit, the parts of its day (CampFolk.part:
    ENCAMP.day.parts) it burns in; stagger: how far (a share of the day) each camp's hours are pushed by its seed, either way; wisp:
-   the smoke of a banked fire, a share of a lit one's */
-const FLAMES={on:true,frames:8,fps:9,wander:2.5,ramp:['#fff8d8','#ffe27a','#ffb444','#f27a2c','#cc4026','#7e2420'],
-  size:{camp:[7,9],torch:[3,5],arrow:[3,4],blaze:[9,12]},lean:2,embers:3,rise:14,emberLife:1.3,smoke:3,up:16,smokeLife:2.6,drift:5,
+   the smoke of a banked fire, a share of a lit one's; wind: a camp's flame leans up to lean px with the wind, from its strength from
+   up (Wind.now); smokeCols: its smoke's shades as it climbs, darkest first; coals: the glow of its bed (reach px, strength) */
+const FLAMES={on:true,frames:12,fps:12,wander:2.5,ramp:['#fff8d8','#ffe27a','#ffb444','#f27a2c','#cc4026','#7e2420'],
+  size:{camp:[7,9],torch:[3,5],arrow:[3,4],blaze:[9,12]},lean:2,embers:4,rise:15,emberLife:1.3,smoke:4,up:17,smokeLife:2.6,drift:5,
   glow:{heart:[255,204,116],rim:[255,124,44],pulse:.14,pool:.7,flat:.4,steps:8},light:24,trail:4,sparks:5,cull:24,lights:96,
-  camp:{lit:['meal','fire','night'],stagger:.008,wisp:.55}};
+  camp:{lit:['meal','fire','night'],stagger:.008,wisp:.55},wind:{lean:2,from:.3},smokeCols:['#3f3a37','#5e5854','#86817c'],coals:{r:4,a:.4}};
+// (the wind where the fire burns, -1..1, west to east: Wind.now, read once a frame; none, still air)
+const fireWind=()=>{const N=typeof Wind!=='undefined'&&Wind.now;return N&&N.s?N.s*N.d:0};
+// (a camp's flame's lean by the wind: none in light air)
+const fireLean=()=>{const w=fireWind(),W=FLAMES.wind,s=(Math.abs(w)-W.from)/(1-W.from);return s>0?Math.sign(w)*Math.round(Math.min(1,s)*W.lean):0};
 // (layered value noise of time and an id, 0..1: three rates over each other, so it never repeats on a beat)
 const fireN1=(x,id)=>{const i=Math.floor(x),f=x-i,s=f*f*(3-2*f);return PX.hash(i,id,71)*(1-s)+PX.hash(i+1,id,71)*s};
 const fireNoise=(t,id)=>.5*fireN1(t*1.7,id)+.3*fireN1(t*4.3+11,id)+.2*fireN1(t*9.1+29,id);
@@ -31,16 +41,16 @@ const fireNoise=(t,id)=>.5*fireN1(t*1.7,id)+.3*fireN1(t*4.3+11,id)+.2*fireN1(t*9
 const fireFrameAt=(t,id)=>{const n=FLAMES.frames;return((Math.floor(t*FLAMES.fps+FLAMES.wander*4*fireNoise(t*.5,id)+PX.hash(id|0,5,73)*n)%n)+n)%n};
 const fireTime=()=>performance.now()/1000;
 // a flame's picture by kind, frame and lean, r times finer than its size (r px a game px: none, 1), drawn once and kept: {img, ax, ay}
-const FIRE_PICS=new Map(),FIRE_SEED={camp:11,torch:23,arrow:37,blaze:41};
+const FIRE_PICS=new Map(),FIRE_SEED={camp:197,torch:23,arrow:134,blaze:281};
 function fireFlame(kind,f,lean,r=1){lean=lean|0;const key=kind+f+','+lean+','+r;let s=FIRE_PICS.get(key);if(s)return s;const [w,h]=FLAMES.size[kind];
   s=PX.fireFlame({w:w*r,h:h*r,n:FLAMES.frames,f,lean:lean*r,seed:FIRE_SEED[kind],ramp:FLAMES.ramp});FIRE_PICS.set(key,s);return s}
 // (a camp fire's flame still, for a page's banner: the new look's first frame, or the old PX.flame's)
 const campFlame=()=>FLAMES.on?fireFlame('camp',0,0):spr.flm0||(spr.flm0=PX.flame(0));
-// a camp's or a site's fire, its foot at (x, y) in ctx's pixels (structures.js drawFire), game px: thin smoke behind, its flame,
-// embers rising over it, and its light queued (LIGHTQ, with its pool on the ground); at the scene's finer scale (r) its flame r
-// times finer at its own size, its smoke and embers in fine px
+// a camp's or a site's fire, its foot at (x, y) in ctx's pixels (structures.js drawFire), game px: its bed of coals glowing, thin
+// smoke behind, its flame (leaned by the wind), embers rising over it, and its light queued (LIGHTQ, with its pool on the ground);
+// at the scene's finer scale (r) its flame r times finer at its own size, its smoke and embers in fine px
 function fireCamp(x,y,seed){x=Math.round(x);y=Math.round(y);const m=FLAMES.cull;if(x<-m||y<-m||x>VW+m||y>VH+m)return;
-  const t=fireTime(),id=seed|0,r=sceneRes(),s=fireFlame('camp',fireFrameAt(t,id),0,r),ay=s.ay/r;fireSmoke(x,y-ay+3,t,id,r);
+  const t=fireTime(),id=seed|0,r=sceneRes(),s=fireFlame('camp',fireFrameAt(t,id),fireLean(),r),ay=s.ay/r;fireCoals(x,y,t,id);fireSmoke(x,y-ay+3,t,id,r);
   ctx.drawImage(s.img,x-s.ax/r,y-ay,s.img.width/r,s.img.height/r);fireEmbers(x,y-3,t,id,r);
   if(LIGHTQ.length<FLAMES.lights)LIGHTQ.push({x,y:y-4,r:FLAMES.light,id,g:3})}
 // (a camp's fire lit at f of the day (the owner, 2026-12-13: "camp fire should mostly on in night, in days only when there some
@@ -53,16 +63,23 @@ function fireBanked(x,y,seed){x=Math.round(x);y=Math.round(y);const m=FLAMES.cul
   for(let k=0;k<2;k++){ctx.fillStyle=R[fireNoise(t*.8,id+k)>.5?4:5];ctx.fillRect(x+(2*k-1)/r,y-1/r,1/r,1/r)}}
 // a torch's flame alone, its foot at (x, y), at the map's own scale (a party's torch when its men are not drawn: parties.js)
 function fireTorchAt(x,y,id){const s=fireFlame('torch',fireFrameAt(fireTime(),id|0),0);ctx.drawImage(s.img,Math.round(x)-s.ax,Math.round(y)-s.ay)}
-// (smoke over a fire: FLAMES.smoke puffs (r times as many at r px a game px) on their own loops, a pixel growing to two then three
-// as they climb, drift and fade, each on the fine px grid)
-function fireSmoke(x,y,t,id,r=1){const a=ctx.globalAlpha,n=FLAMES.smoke*r,f=v=>Math.round(v*r)/r;ctx.fillStyle='#5e5854';
-  for(let k=0;k<n;k++){const q=(t/FLAMES.smokeLife+k/n+PX.hash(id,k,74))%1,d=(r>1?q<.3?1:q<.65?2:3:q<.45?1:2)/r;ctx.globalAlpha=a*.34*(1-q)*Math.min(1,q*5);
-    ctx.fillRect(f(x+q*FLAMES.drift+Math.sin(t*1.3+k*2.1+id)*1.2-d/2),f(y-q*FLAMES.up),d,d)}
+// (a fire's bed of coals: a flattened glow at its foot, breathing on the noise of its id)
+function fireCoals(x,y,t,id){const C=FLAMES.coals,g=fireGlow(C.r,true);ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha*=C.a*(.6+.6*fireNoise(t*1.1,id+5));
+  ctx.drawImage(g,x-C.r,y-(g.height>>1)-1);ctx.restore()}
+// (smoke over a fire: FLAMES.smoke puffs (r times as many at r px a game px) on their own loops, dark as they leave the flame and
+// paler as they climb (FLAMES.smokeCols), a pixel growing to a rounded puff of three (four fine px), carried off the way the wind
+// blows (still air: a little east) and rising less in a strong one, curling, fading, each on the fine px grid)
+function fireSmoke(x,y,t,id,r=1){const a=ctx.globalAlpha,n=FLAMES.smoke*r,f=v=>Math.round(v*r)/r,C=FLAMES.smokeCols,w=fireWind(),wd=w||.3;
+  for(let k=0;k<n;k++){const q=(t/FLAMES.smokeLife+k/n+PX.hash(id,k,74))%1,d=(r>1?q<.2?1:q<.45?2:q<.75?3:4:q<.35?1:q<.75?2:3)/r,e=1/r;
+    ctx.fillStyle=C[Math.min(C.length-1,Math.floor(q*C.length))];ctx.globalAlpha=a*.38*(1-q)*Math.min(1,q*5);
+    const cx=f(x+Math.pow(q,1.3)*FLAMES.drift*wd+Math.sin(t*1.3+k*2.1+id)*1.2*q-d/2),cy=f(y-q*FLAMES.up*(1-.3*Math.abs(w))-d/2);
+    if(d>2*e){ctx.fillRect(cx,cy+e,d,d-2*e);ctx.fillRect(cx+e,cy,d-2*e,d)}else ctx.fillRect(cx,cy,d,d)}
   ctx.globalAlpha=a}
-// (embers: each on its own loop, some loops none; yellow as they leave the fire, red as they die; a fine px each, r times as many)
-function fireEmbers(x,y,t,id,r=1){const R=FLAMES.ramp,f=v=>Math.round(v*r)/r;
-  for(let k=0;k<FLAMES.embers*r;k++){const c=t/FLAMES.emberLife+PX.hash(id,k,75),n=Math.floor(c),q=c-n;if(q>.9||PX.hash(n,k,id+76)<.35)continue;
-    ctx.fillStyle=R[Math.min(R.length-2,1+Math.floor(q*4))];ctx.fillRect(f(x+(PX.hash(n,k,id+77)-.5)*6+Math.sin(q*7+k)*1.2),f(y-q*FLAMES.rise),1/r,1/r)}}
+// (embers: each on its own loop, some loops none; rising faster as they go, drifting on the wind, now and then winking out; yellow
+// as they leave the fire, red as they die; a fine px each, r times as many)
+function fireEmbers(x,y,t,id,r=1){const R=FLAMES.ramp,f=v=>Math.round(v*r)/r,w=fireWind();
+  for(let k=0;k<FLAMES.embers*r;k++){const c=t/FLAMES.emberLife+PX.hash(id,k,75),n=Math.floor(c),q=c-n;if(q>.92||PX.hash(n,k,id+76)<.3||PX.hash(Math.floor(t*14),k,id+78)<.18)continue;
+    ctx.fillStyle=R[Math.min(R.length-2,1+Math.floor(q*4))];ctx.fillRect(f(x+(PX.hash(n,k,id+77)-.5)*5+Math.sin(q*7+k)*1.4*q+w*q*q*8),f(y-(q*.55+q*q*.45)*FLAMES.rise),1/r,1/r)}}
 // an ember's colour by its life left (a: 1 new, 0 gone): vfx.js's fire embers, marked so (fireMark: the vfx itself unchanged, so
 // the battle's own state holds whether fire burns or not)
 const FIRE_EMBERS=new WeakSet(),fireMark=p=>{if(p)FIRE_EMBERS.add(p);return p};

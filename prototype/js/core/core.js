@@ -8,8 +8,10 @@ const TILE=16,DAY=12,SAVE='ashmark.save.v2';
 const BUILD='2026-12-17.1';
 // (its code, shown after it: the page's version tags as one (the owner, 2026-12-17: "add version tags"; scripts/stamp-web.py stamps
 //  each script and stylesheet link with its file's own, ?v=…). It changes with any of them, so the foot tells two builds apart
-//  even where nobody moved BUILD on; '' on a page whose links carry no tags)
-function buildCode(){let h=0;for(const e of document.querySelectorAll('script[src*="?v="],link[href*="?v="]'))for(const c of (e.getAttribute('src')||e.getAttribute('href')).split('?v=')[1])h=Math.imul(h^c.charCodeAt(0),16777619);return h?(h>>>0).toString(16).padStart(8,'0').slice(0,6):''}
+//  even where nobody moved BUILD on; '' on a page whose links carry no tags. The site's joined files (scripts/build-web.py --bundle)
+//  carry theirs in their names, js/ashmark-<code>.js)
+function buildCode(){let h=0;for(const e of document.querySelectorAll('script[src*="?v="],link[href*="?v="],script[src*="/ashmark-"]')){const u=e.getAttribute('src')||e.getAttribute('href');
+  for(const c of u.includes('?v=')?u.split('?v=')[1]:u)h=Math.imul(h^c.charCodeAt(0),16777619)}return h?(h>>>0).toString(16).padStart(8,'0').slice(0,6):''}
 // the world's size in tiles: the map that is in's (useWorld, world/worldmap.js); the classic map's till then
 let MW=224,MH=160;
 // the view: the game's pixels across and down (VW x VH). The game fills the window: each game pixel a whole number of device

@@ -52,7 +52,8 @@ Kit.suite(({ok,info})=>{
     ok(f>=.45&&f<=.85,mode+': a cast\'s light at his hand, '+fix(f)+' of his height up');ok(Math.abs(d1-d0)<.5,mode+': it moves with him ('+fix(d0-d1)+' px behind)');
     if(m){const end=m.tx!=null?[m.tx,m.ty]:[m.x,m.y];ok(Math.abs(end[0]-p.x)<.5&&Math.abs(end[1]-p.y)<.5,mode+': its sparks are drawn into his hand, where its light is ('+fix(end[0]-p.x)+', '+fix(end[1]-p.y)+' px off)')}
     // (a body's light as big as he is drawn: its radius k times its own)
-    const c=rec(['createRadialGradient'],()=>t.stateFxAir()).filter(c=>c.a[5]>0),r=c.length?c[c.length-1].a[5]*c[c.length-1].T.a/t.ctx.getTransform().a:0;
+    // (its light a kept picture, drawn 2 r across: vfx.js fxGlow)
+    const c=rec(['drawImage'],()=>t.stateFxAir()).filter(c=>c.a.length===5),r=c.length?c[c.length-1].a[3]/2*c[c.length-1].T.a/t.ctx.getTransform().a:0;
     ok(c.length&&Math.abs(r-p.r*k)<.6,mode+': its light '+fix(r)+' px across his '+fix(tall(hero))+' px figure ('+p.r+' px of his own, k '+k+')')}}
   // ---- a whirl's after-images round him, with him, as big as he is
   {t.FXP.length=0;t.battleEvent('cast',{u:hero,id:'whirl',st:{}});const p=fxl('ghost');

@@ -52,8 +52,11 @@ class StepQuest extends Quest{
     return Outcome.describe(this.prize);
   }
   // ---- its place: where it points you, the house over a home on the map
+  // (a holding: its centre's badge; an estate's door: the badge it is reached by (world/holdspots.js spotOf); a house, a spot: itself)
   seek(){
-    const t=this.to;
+    const t=this.to,h=t&&townBy(t.town);
+    if(h&&(t.k==='holding'||t.k==='spot'))return HoldSpots.goal(h,'keep',t.name);// (a spot in a holding: a stash kept there, world/captivity.js)
+    if(h&&t.k==='estate'){const k=HoldSpots.spotOf(h,t.lot);if(k!=='keep')return {...HoldSpots.goal(h,k,t.name),x:t.x,y:t.y}}
     return t?{x:t.x,y:t.y,name:t.name}:null;
   }
   homeMark(){
@@ -426,7 +429,7 @@ class FoeQuest extends StepQuest{
   setup(t,lord,s){const l=W.lords.find(x=>x.id===s.target);if(!l)return false;this.target=l.id;this.to={k:'lord',name:l.name};this.giver=t.name;this.title=s.title||'Beat '+l.name;this.text=s.text||'Beat '+l.name+' of the '+FACS[l.fac].n+' in battle.';this.takes(s)}
   foe(){return W.lords.find(x=>x.id===this.target)||null}
   begin(){const l=this.foe();if(l)KNOWLEDGE.lord(l)}
-  seek(){const l=this.foe();if(!l||l.dead)return null;const h=l.inside&&townBy(l.inside);return h?{x:h.x,y:h.y,name:l.name+' in '+h.name}:{x:l.x,y:l.y,name:l.name}}
+  seek(){const l=this.foe();if(!l||l.dead)return null;const h=l.inside&&townBy(l.inside);return h?HoldSpots.goal(h,'keep',l.name+' in '+h.name):{x:l.x,y:l.y,name:l.name}}
   get deed(){return 'lord:beaten'}
   hits(d){return d.lord?.id===this.target}
   finish(){this.pay('beaten','beaten')}

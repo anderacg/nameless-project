@@ -87,8 +87,10 @@ function journalKeep(r){
   const text=String(r.m||'').replace(/<[^>]*>/g,'');return !JOURNAL_TRANSIENT.text.some(p=>p.test(text));
 }
 const journalPrune=()=>G.msgs=G.msgs.filter(journalKeep);
-// a message: into the chronicle and onto the screen (toast); at: the day it happened, if not today
-function log(m,cls,kind,ref,at){const r={m,day:G.day};if(cls)r.cls=cls;if(kind)r.kind=kind;if(ref!=null)r.ref=ref;if(at!=null&&at!==G.day)r.at=at;if(journalKeep(r)){if(typeof KNOWLEDGE!=='undefined')KNOWLEDGE.hear(m);G.msgs.push(r)}toast(m,cls)}
+// a message into the chronicle only; at: the day it happened, if not today
+function chronicle(m,cls,kind,ref,at){const r={m,day:G.day};if(cls)r.cls=cls;if(kind)r.kind=kind;if(ref!=null)r.ref=ref;if(at!=null&&at!==G.day)r.at=at;if(journalKeep(r)){if(typeof KNOWLEDGE!=='undefined')KNOWLEDGE.hear(m);G.msgs.push(r)}}
+// a message: into the chronicle and onto the screen (toast)
+function log(m,cls,kind,ref,at){chronicle(m,cls,kind,ref,at);toast(m,cls)}
 // a line onto the screen only, where it fades after a few seconds (the chronicle keeps what happened; "Welcome back" is no event)
 function toast(m,cls){const el=$('#log');if(!el)return;
   const d=document.createElement('div');if(cls)d.className=cls;d.innerHTML=m;el.appendChild(d);while(el.children.length>5)el.firstChild.remove();

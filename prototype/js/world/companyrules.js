@@ -11,18 +11,24 @@ class CompanyRules{
   toggle(k){if(k!=='rest'&&k!=='resupply')return;this[k]=!this[k];if(k==='rest'&&!this.rest)this.cancel()}
   reserve(){return Math.max(COMPANY_RULES.reserve,Math.ceil(bandPayroll().total*COMPANY_RULES.wages))}
   room(g){return Math.max(0,goodRoom(g)-(playerInventory.spare-playerInventory.free)*playerInventory.stack('good',g))}
-  // Only an admitted visit triggers purchases, once, before the market screen builds its bargain.
-  visit(t){
-    if(!this.resupply||G.mode!=='town'||G.town?.ref!==t||t.ruined()||foeAt(t)||closedNow(t)||!Gates.admits(t).ok)return 0;
-    ensureEcon(t);const reserve=this.reserve(),before=P.gold,want=Math.ceil(bandFoodHour(true)*24*COMPANY_RULES.days*(climAt(t.x,t.y)==='frost'?1+SUPPLY.frostEat*survivalShare():1));
+  // (food up to days of eating on the march and enough waterskins, bought at t's market and filled at its well, reserve gold kept
+  //  back: the gold spent. The standing order (visit) and the holding's Buy supplies (survivalquests.js SUPPLY_WARN))
+  stock(t,days,reserve){
+    ensureEcon(t);const before=P.gold,want=Math.ceil(bandFoodHour(true)*24*days*(climAt(t.x,t.y)==='frost'?1+SUPPLY.frostEat*survivalShare():1));
     // Do not automatically take scarce food from a hungry holding.
     for(let left=Math.max(0,want-foodN());left>0&&Economy.of(t).foodDays()>=3;left--){
       const goods=FOODS.filter(g=>t.stock[g]>=1&&this.room(g)>=1&&nextBuy(t,g)<=P.gold-reserve).sort((a,b)=>nextBuy(t,a)-nextBuy(t,b));
       if(!goods.length)break;const r=buyGoods(t,goods[0],1);if(!r.got)break;addRep(t.name,r.spent/60,true);
     }
     const need=Math.max(0,skinsFull()-goodN(SKIN.full)-skinsEmpty()),n=Math.min(need,Math.floor(Math.max(0,P.gold-reserve)/GOODS[SKIN.empty].base),Math.floor(this.room(SKIN.empty)));
-    if(n>0)skinsBuy(n);fillNow(true);
-    const spent=before-P.gold;if(spent){log('Company supplies replenished at '+t.name+' for '+spent+' gold.','gold','band');updateHUD(true)}return spent;
+    if(n>0)skinsBuy(n);fillNow(true);return before-P.gold;
+  }
+  // (a holding you may trade in now)
+  open(t){return G.mode==='town'&&G.town?.ref===t&&!t.ruined()&&!foeAt(t)&&!closedNow(t)&&Gates.admits(t).ok}
+  // Only an admitted visit triggers purchases, once, before the market screen builds its bargain.
+  visit(t){
+    if(!this.resupply||!this.open(t))return 0;
+    const spent=this.stock(t,COMPANY_RULES.days,this.reserve());if(spent){log('Company supplies replenished at '+t.name+' for '+spent+' gold.','gold','band');updateHUD(true)}return spent;
   }
   speedChanged(){if(this.pace)this.pace.manual=true}
   endPace(){const p=this.pace;this.pace=null;if(p&&!p.manual&&G.speed===p.boost)setSpeed(p.before,undefined,true)}

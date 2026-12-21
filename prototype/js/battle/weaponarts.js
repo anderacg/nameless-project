@@ -39,7 +39,7 @@ function artSlots(o){if(o===P||!o.slots)return;const S=o.slots,T=talentsOf(o);
 /* ---------- what an art leaves on a man (u.art), kept by the battle (B.arts, those marked), stepped with it ---------- */
 class ArtMarks{
   static of(u){if(!u.art){u.art={};(B.arts||(B.arts=new Set())).add(u)}return u.art}
-  static bleed(e,src,share,t){ArtMarks.of(e).bleed={t,dps:e.max*share,src,acc:0}}
+  static bleed(e,src,share,t){ArtMarks.of(e).bleed={t,dps:e.max*share*(e.boss||e.s.big?SKILL_RULES.bleed.big:1),src,acc:0}}// (a boss or a big beast bleeds less of its health: data/abilities.js SKILL_RULES)
   static crack(e,mul,t){const M=ArtMarks.of(e);M.crack=Math.max(M.crack||0,t);M.crackMul=Math.max(M.crackMul||0,mul)}
   static pin(e,t){ArtMarks.of(e).pin={t,x:e.x,y:e.y}}
   static guard(u,mul,t){const M=ArtMarks.of(u);M.guard=t;M.guardMul=mul}
