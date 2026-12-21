@@ -1,7 +1,7 @@
 'use strict';
 // The guards met where they stand (world/guardtalk.js GuardFigure, GuardTalk; data/wallwatch.js GUARD_TALK; the owner, 2026-12-21: "Make
 // sure that guard or garrison can be interact to attack or help defense somethings"): each man of a holding's watch out in your
-// sight is on the map to click; met, he talks; Attack the guards at his post (none up on a wall), his realm hostile, won the fallen
+// sight is on the map to click; met, he talks; Attack the guards at his post (a man up on a wall alone), his realm hostile, won the fallen
 // off the garrison and the holding wanting you; Help defend while his holding has a threat: a band near it (you ride at it, and its
 // guards come out beside you), a battle near it with its men in it, a siege (you ride at the besiegers); a crime's fine paid to him.
 Kit.suite(({ok,info})=>{
@@ -43,10 +43,10 @@ Kit.suite(({ok,info})=>{
    ok(T1&&T1.k==='siege'&&T1.o===l,'a siege of '+z.name+' by '+t.lordName(l)+': its threat');world();F0.meet();ok(/Ride against the besiegers/.test(panel()),'his Help: ride against the besiegers')}finally{l.state=s0;l.tgt=g0;world()}}else info('no lord to lay a siege')}
  // ---- a crime: his fine paid to him
  {world();z.crime={until:G.day+5,fine:40};P.gold=100;F0.meet();ok(/data-act="gd-pay"/.test(panel()),'wanted there: Pay the fine');t.act('gd-pay');ok(!z.crime&&P.gold===60,'paid, the matter closed')}
- // ---- up on a wall: he calls down; no attacking him there
+ // ---- up on a wall: he calls down; attacked, he is fought alone (the owner: "it's the same as 1 unit")
  {const w=walled.find(w=>{near(w);return GF.all().some(f=>f.t===w&&f.up())});if(w){const f=GF.all().find(f=>f.t===w&&f.up());world();f.meet();
-   const h=panel();t.act('gd-attack');
-   ok(/He calls down/.test(h)&&/out of reach/.test(h)&&!G.enc&&f.reachRadius()===X.call,'a '+f.m.kind+' up on the walls of '+w.name+' calls down to you from '+X.call+' px; out of reach to attack')}else info('no man up on a wall in sight')}
+   const h=panel();t.act('gd-attack');const e=G.enc;
+   ok(/He calls down/.test(h)&&/Attack him/.test(h)&&e&&e.kind==='guards'&&e.list.length===1&&e.list[0]===f.m.type&&f.reachRadius()===X.call,'a '+f.m.kind+' up on the walls of '+w.name+' calls down to you from '+X.call+' px; attacked, he is fought alone ('+(e?e.list.join():'none')+')');world()}else info('no man up on a wall in sight')}
  // ---- Attack: the guards at his post, his realm hostile; won, the fallen off the garrison, the holding remembers
  near(z);{const f=GF.all().find(f=>f.t===z&&!f.up()),L=GT.party(f),fac=z.owner;world();f.meet();t.act('gd-attack');const e=G.enc;
   ok(e&&e.kind==='guards'&&e.mine&&e.list.length===L.length&&L.length<=X.most&&e.ref.town===z.name,'Attack: a fight with the '+L.length+' guards at his post ('+L.join(', ')+')');
