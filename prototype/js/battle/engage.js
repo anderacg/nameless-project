@@ -237,7 +237,7 @@ function startEncounter(e){if(B&&G.mode==='battle')return false;// (none while a
   e.list=e.list||makeEnemies(e.n,e.kind==='camp',e.band);Bosses.meet(e);if(e.sealed==null)e.sealed=exitBarred(e);const env=battleEnv(),wx=Weather.battleText(env.w),ground='<p class="muted">Battleground: '+env.name+'. '+terrainEnvText(env,e.kind,e.btype)+(wx?' '+wx:'')+'</p>',band=BANDS[e.band||'bandits'];G.enc=e;G.mode='dialog';P.tx=null;G.chase=null;
   const given=!!e.allies;e.allies=e.allies||nearAllies(e);e.foes=e.foes||nearFoes(e);if(!given)Host.decide(e);// (the lords of your host: hosts.js)
   // (the guards of a holding you rode out for come out beside you against its band or beast: world/guardtalk.js GuardTalk; any other fight drops them)
-  if(G.aid){const a=G.aid;G.aid=null;if(a.ref===e.ref&&!a.t.gone&&(a.t.gar|0)>0)e.allies.push(GuardTalk.sortie(a.t))}
+  if(G.aid){const a=G.aid;G.aid=null;if(a.ref===e.ref&&!a.t.gone&&(a.t.gar|0)>0&&!e.allies.some(f=>f.kind==='garrison'&&f.src===a.t))e.allies.push(GuardTalk.sortie(a.t,e))}// (its walls' garrison out already (wallForce): no second)
   if(!given&&e.kind!=='tourney'){for(const p of cparties())if(!p.fight&&!p.inside&&(inFightReach(e,p)||Host.joins(p)))e.allies.push(forceOf(p));// your companions' parties
     if(e.road&&e.road.k==='caravan')e.allies.push(guardsForce(e.road))}// (the caravan you ride to save: its own guards)
   for(const l of [e.kind==='lord'&&e.ref,...e.allies,...e.foes])if(l&&W.lords.includes(l))KNOWLEDGE.sight(l);
