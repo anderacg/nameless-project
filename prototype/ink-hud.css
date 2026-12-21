@@ -1,8 +1,8 @@
 /* =====================================================================================================================
    Ashmark: the ink look (the owner, 2026-11-24, after a picture of a hand-inked mobile RPG: "Can we adjust ui to have similar vibe like
    this?", then "Can you remove the outer frame? ... ensure that all ui sharing the same color tone? I want a frame to be golden and torn
-   out", then "golden rusted", rounded, no black border; then a plain gold frame, thinner, no rust). Every rule here is under .screen.ink (ui/inkhud.js; Settings → Interface look: Ink or Forged), the two layout variants share game-panels.css materials. Ink's gold HUD frame and rings are drawn in inkhud.js;
-   --campaign-frame selects the Ink HUD frame. Shared windows and battle controls keep the plum/brass skin.
+   out", then "golden rusted", rounded, no black border; then a plain gold frame, thinner, no rust). Every rule here is under .screen.ink (ui/inkhud.js; Settings → Interface look: Ink or Forged), the two layout variants share game-panels.css materials. Ink's rings are drawn in inkhud.js; its
+   frame (--ink-frame, --campaign-frame) and the windows' materials are the game look's (game-ui.css, loaded after this).
      1. tokens      one warm tone: dark see-through panels, cream words, gold; the gold frame as one border
      2. frames      every framed thing: its frame's middle tiled, so its grain runs on along a long side; no black hairlines
      3. hero        your army's card (a phone's map, top left), compact: its flag and name, health, stamina, morale, gold,

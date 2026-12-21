@@ -1,18 +1,16 @@
 'use strict';
 window.PHONE=true;// (run in a phone's window, 844 x 390 with touch: tests/run-tests.ps1)
-// Ink's HUD layout and generated gold frame, sharing the current plum/brass window material.
-// Switching to Forged restores its layout while keeping the same window skin.
+// Ink's HUD layout in the game look's forged frame (game-ui.css: wood, iron corners, a gold line), round every window and HUD panel.
 Kit.suite(({ok,info})=>{
  const t=T,G=t.G,P=t.P;window.requestAnimationFrame=()=>0;Kit.begin('soldier',1);Kit.clear();Kit.world();G.paused=true;t.updateHUD(true);t.frame();
  if(!window.mobileWorldHud.media.matches)return ok(false,'the mobile layout is on: this suite needs a phone-sized window ('+innerWidth+' x '+innerHeight+')');
  const scr=document.getElementById('screen'),ink=window.inkHud,rect=e=>e.getBoundingClientRect(),shown=e=>!!e&&!e.hidden&&!!e.getClientRects().length&&getComputedStyle(e).display!=='none';
  ok(scr.classList.contains('ink')&&!('inklook' in t.PREFS),'the ink look is the only look, no setting for another (one design, the owner 2026-12-13)');
- // Ink HUD artwork remains distinct from the common window material.
- {const cs=getComputedStyle(document.getElementById('panel')),bi=getComputedStyle(document.querySelector('.ink-hero')).borderImageSource;
+ // (one frame, the forged one, the owner 2026-12-21 of the Game UI draft: "Ok just make sure ui are not too big and responsive")
+ {const cs=getComputedStyle(document.getElementById('panel')),bi=getComputedStyle(document.querySelector('.ink-hero')).borderImageSource,fr=getComputedStyle(document.documentElement).getPropertyValue('--ink-frame').trim();
   ok(!document.querySelector('.ink-edge'),'no frame round the screen');
-  ok(cs.borderImageSource==='none'&&cs.backgroundColor==='rgba(51, 41, 55, 0.9)'&&getComputedStyle(scr).getPropertyValue('--campaign-frame').trim()===ink.frameUrl&&bi.startsWith('url("data:image/png'),'Ink keeps its HUD frame while windows use the shared translucent plum cover')
-  const F=t.INK.frame,g=ink.frame().getContext('2d'),px=(x,y)=>g.getImageData(x,y,1,1).data,mid=F.px/2,edge=px(mid,Math.round(F.band/2)),hole=px(mid,F.band+20),corner=px(2,2);
-  ok(edge[3]===255&&edge[0]>edge[2]+40&&Math.max(...edge.slice(0,3))>110&&hole[3]===0&&corner[3]===0,'the frame: gold along its side (rgb '+edge.slice(0,3).join(',')+'), nothing inside it, its corner cut round');
+  ok(fr.includes('art/ui/forged-frame.webp')&&getComputedStyle(scr).getPropertyValue('--campaign-frame').trim()===fr&&bi.includes('forged-frame.webp')&&cs.borderImageSource.includes('forged-frame.webp'),'the HUD and the windows in the one forged frame ('+fr+')');
+  ok(parseFloat(cs.borderTopWidth)<=6&&cs.backgroundImage.startsWith('linear-gradient'),'a phone\'s window frame thin ('+cs.borderTopWidth+'), a dark plum inside it');
   const hero=t.$('.ink-hero'),qt=document.querySelector('#qtrack .qt-list'),pan=document.getElementById('panel');
   ok(parseFloat(getComputedStyle(hero).borderTopLeftRadius)>=8&&document.getElementById('ink-corners')&&ink.cornerRules>=5&&parseFloat(getComputedStyle(pan).borderTopLeftRadius)>=5,'their corners round, the windows\' too ('+ink.cornerRules+' framed rules rounded)');
   // (no black lines: the game's plates' hairline gold now)
