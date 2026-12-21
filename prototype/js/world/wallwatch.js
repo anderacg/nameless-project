@@ -22,7 +22,7 @@ class WallWatch{
   static seen(r){const c=G.cam&&G.cam.x!=null?G.cam:{x:P.x-VW/2,y:P.y-VH/2},m=64;return (r.x1+1)*TILE>c.x-m&&r.x0*TILE<c.x+VW+m&&(r.y1+1)*TILE>c.y-m&&r.y0*TILE<c.y+VH+m+TOWN_WALL.rise.tower}
   // (the men of holding t's watch shown now: in sight or not, out of its towers)
   static count(t){const w=this.of.get(t);return w?w.men.filter(m=>!m.hid).length:0}
-  constructor(t){Object.assign(this,{t,geo:null,wards:[],men:[],R:seeded(((t.seed|0)*2654435761^0x5eed51)>>>0),o:null,torches:0,sg:undefined,camp:null,kn:null,kg:-1,ko:null,set:false})}
+  constructor(t){Object.assign(this,{t,geo:null,wards:[],men:[],R:seeded(((t.seed|0)*2654435761^0x5eed51)>>>0),o:null,torches:0,sg:undefined,camp:null,kn:null,kg:-1,ko:null,set:false,short:false})}
   // (who besieges it now, read with no list made (W14): the first lord laying siege to it, else your siege of it; null none)
   sieger(){const t=this.t;for(const l of W.lords)if(!l.dead&&l.state==='siege'&&l.tgt===t.name)return l;return mySiege(t)}
   /* (how many of its garrison show (W1, W9, W13, W15): {c: on its curtain, w: on each of its wards'}; a ward's share of them, to
@@ -43,16 +43,17 @@ class WallWatch{
     if(re||!this.set||night!==this.kn||gar!==this.kg||own!==this.ko){this.set=true;this.kn=night;this.kg=gar;this.ko=own;this.roster(r,night,this.camp)}
     for(const m of this.men)m.step(d,this)}
   /* (who stands where (W2, W12, W13): on each ground, its posts filled in turn by WALL_WATCH.mix, each kind's own list in its order
-     (the door wards among them), then the second guards, the gatehouses and the second sentries; the men kept by their post, the rest made afresh) */
-  roster(r,night,camp){const X=WALL_WATCH,t=this.t,N=this.counts(r,night,!!camp),near=q=>camp?Math.hypot(q.x-camp.x,q.y-camp.y):0,out=[];
+     (the door wards among them), then the gatehouses and, under siege only (WALL_WATCH.alone), the second guards and the second
+     sentries: one man to a post in peace; the men kept by their post, the rest made afresh) */
+  roster(r,night,camp){const X=WALL_WATCH,t=this.t,N=this.counts(r,night,!!camp),near=q=>camp?Math.hypot(q.x-camp.x,q.y-camp.y):0,out=[];let short=false;// (short: a ground with fewer posts than men for it)
     const col=facCol(t),f=t.owner;this.o={x:t.x,y:t.y,fac:f,faction:f,mapKind:'patrol',look:()=>({col,dir:1}),banner:()=>({k:'banner',col,dev:f})};
     const by=a=>camp?a.slice().sort((u,v)=>near(u.mid)-near(v.mid)):a,mix=X.mix[camp?'siege':night?'night':'day'];
     [this.geo,...this.wards].forEach((G0,gi)=>{const n=gi?N.w[gi-1]:N.c;if(!G0||!n)return;const pre=gi?'w'+gi:'',beats=by(G0.beats),tops=by(G0.tops),gates=by(G0.gates),first={gate:[],beat:[],top:[],door:[]},then={gate:[],beat:[],top:[],door:[]},o=[];
       for(const g of gates)first.gate.push({k:'gate',g,i:0,key:pre+'g'+g.n+'.0'});for(const b of beats)first.beat.push({k:'beat',b,i:0,key:pre+'b'+b.n+'.0'});for(const q of tops)first.top.push({k:'top',q,key:pre+'t'+q.n});
-      for(const g of gates)if(g.spots.length>1)then.gate.push({k:'gate',g,i:1,key:pre+'g'+g.n+'.1'});if(!night||camp)for(const h of by(G0.houses))then.gate.push({k:'house',q:h,key:pre+'h'+h.n});
-      for(const q of by(G0.doors))first.door.push({k:'door',q,key:pre+'d'+q.n});for(const b of beats)if(b.tiles>=X.beat)then.beat.push({k:'beat',b,i:1,key:pre+'b'+b.n+'.1'});
+      for(const g of gates)if(g.spots.length>1&&(camp||!X.alone))then.gate.push({k:'gate',g,i:1,key:pre+'g'+g.n+'.1'});if(!night||camp)for(const h of by(G0.houses))then.gate.push({k:'house',q:h,key:pre+'h'+h.n});
+      for(const q of by(G0.doors))first.door.push({k:'door',q,key:pre+'d'+q.n});for(const b of beats)if(b.tiles>=X.beat&&(camp||!X.alone))then.beat.push({k:'beat',b,i:1,key:pre+'b'+b.n+'.1'});
       for(const L of [first,then]){let left=true;while(o.length<n&&left){left=false;for(const k of mix){if(o.length>=n)break;const s=L[k].shift();if(s){s.G=G0;o.push(s);left=true}}}}
-      out.push(...o)});
+      if(o.length<n)short=true;out.push(...o)});this.short=short;
     // (the men: each post's kept, its new ones of the garrison's own kinds, archers its shooters (W3, W6))
     const list=garList(t),rc=(t.races||[]).map(k=>RACES[k]||{}),rng=new Set(rc.map(c=>c.ranged)),mg=new Set(rc.map(c=>c.mage)),sh=list.filter(k=>rng.has(k)),ft=list.filter(k=>!rng.has(k)&&!mg.has(k)),c0=RACES[(t.races||[])[0]]||{},old=new Map(this.men.map(m=>[m.key,m]));
     let a=0,b=0;this.men=out.map((s,i)=>{const kind=s.k==='top'?'archer':s.k==='beat'?'sentry':s.k==='door'?'warden':'guard',m=old.get(s.key),ty=kind==='archer'?sh[a++%Math.max(1,sh.length)]||c0.ranged||'militia':ft[b++%Math.max(1,ft.length)]||c0.melee||'militia';

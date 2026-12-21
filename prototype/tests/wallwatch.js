@@ -31,7 +31,8 @@ Kit.suite(({ok,info})=>{
   // (as many as W1 and W13 give: a ward's share to its caps, the curtain the rest to its own)
   const expect=(z,w,sh)=>{const n=Math.max(1,Math.round(z.gar*sh*X.busy)),r=t.TownWall.of(z),cap=(k,m)=>Math.min(Math.ceil(k/X.perTile*X.busy),Math.round(m*X.busy)),
     ws=w.wards.map(G=>G?Math.min(cap(G.p.shut.length,X.most.ward),Math.round(n*X.ward.share)):0),left=n-ws.reduce((a,b)=>a+b,0);return ws.reduce((a,b)=>a+b,0)+Math.min(left,cap(r.parts.length,X.most[z.kind]||X.most.other))};
-  {const bad=walled.filter(z=>{const w=D.get(z);return w.men.length!==expect(z,w,X.share.day)});
+  // (fewer only where its walls have no more posts for one man each: WALL_WATCH.alone)
+  {const bad=walled.filter(z=>{const w=D.get(z),e=expect(z,w,X.share.day);return w.men.length!==e&&!(w.short&&w.men.length<e)});
    ok(walled.length&&!bad.length,'by day a share of each garrison stands its walls ('+X.share.day+', one for '+X.perTile+' tiles of wall, '+Object.keys(X.most).map(k=>k+' '+X.most[k]).join(', ')+' at most): '+walled.slice(0,6).map(z=>z.name+' '+z.gar+' → '+D.get(z).men.length).join(', ')+(bad.length?' (not: '+bad.map(z=>z.name).join(', ')+')':''))}
   {const z=walled.find(z=>z.kind==='castle')||walled[0],g0=z.gar,ns=[];try{for(const g of [0,1,4,8,16,40]){z.gar=g;ns.push(watch(z).men.length)}}finally{z.gar=g0}
    ok(ns[0]===0&&ns[1]===1&&ns.every((n,i)=>!i||n>=ns[i-1])&&ns[5]>ns[2],'the count follows the garrison at '+z.name+': '+[0,1,4,8,16,40].map((g,i)=>g+' → '+ns[i]).join(', '))}
@@ -39,6 +40,12 @@ Kit.suite(({ok,info})=>{
    ok(k('sentry')&&k('archer')&&k('guard'),'sentries, archers and guards among them ('+k('sentry')+', '+k('archer')+', '+k('guard')+')');
    const sh=walled.flatMap(z=>D.get(z).men.filter(m=>m.kind==='archer').map(m=>[z,m])),rng=([z,m])=>(z.races||[]).some(r=>t.RACES[r].ranged===m.type);
    ok(sh.every(rng),'the archers the garrison’s shooters: '+[...new Set(sh.map(q=>q[1].type))].join(', '))}
+  // ---- one man to a post in peace (the owner, 2026-12-21: "For those on wall they tend to be single unit (except during siege)")
+  // (walls made four times as busy and garrisons of 200, so every wall has more men than posts: in peace those posts stay single, under siege they pair)
+  {const g0=new Map(walled.map(z=>[z,z.gar])),b0=X.busy;try{X.busy=4;for(const z of walled)z.gar=200;const B=walled.map(z=>watch(z)),two=B.flatMap(w=>w.men.filter(m=>/\.1$/.test(m.key)));
+    ok(X.alone&&!two.length&&B.some(w=>w.short),'in peace one man to each post, the walls full: no second gate guard nor sentry ('+B.reduce((a,w)=>a+w.men.length,0)+' men, '+B.filter(w=>w.short).length+' of '+B.length+' walls with every post manned)'+(two.length?' (not: '+two.slice(0,4).map(m=>m.key).join(', ')+')':''));
+    const z=walled.find(z=>z.kind==='castle')||walled[0],r=t.TownWall.of(z),w=new WW(z);w.sieger=()=>({x:(r.x1+12)*TILE,y:(r.y0+r.y1)/2*TILE});counted(()=>w.step(0,r));const pair=w.men.filter(m=>/\.1$/.test(m.key));
+    ok(pair.length>0,'under siege the posts take a second man: '+pair.length+' second gate guards and sentries at '+z.name+' ('+w.men.length+' men)')}finally{X.busy=b0;for(const z of walled)z.gar=g0.get(z)}}
   // ---- where they stand: on the walk, a tower's open top or ground inside a gate, through many moments of their beats
   {const bad=[];let n=0,hidden=0,moved=0;for(const z of walled){const r=t.TownWall.of(z),w=D.get(z),x0=w.men.map(m=>m.x);
     counted(()=>{for(let i=0;i<160;i++){w.step(.25,r);for(const m of w.men){if(m.hid){hidden++;continue}n++;const e=wrong(z,m,w);if(e)bad.push(z.name+' '+m.kind+' '+e+' at '+Math.round(m.x)+','+Math.round(m.y))}}});

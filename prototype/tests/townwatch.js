@@ -26,7 +26,7 @@ Kit.suite(({ok,info})=>{
  // ---- where: pairs at its ways past its houses, before its centre, a sentry on a road; all on open ground
  {const all=open.flatMap(z=>hold(D.get(z)).map(m=>[z,m])),k=s=>all.filter(([,m])=>m.kind===s).length;
   ok(k('way')&&k('centre')&&k('beat'),'guards at its ways ('+k('way')+'), before its centres ('+k('centre')+'), sentries on its roads ('+k('beat')+')');
-  const bad=all.filter(([z,m])=>{const x=Math.floor(m.x/TILE),y=Math.floor(m.y/TILE),i=y*MW+x;return !t.walkTile(i)||t.isWater(x,y)||m.kind!=='beat'&&t.lotOf(x,y)});
+  const bad=all.filter(([z,m])=>{const x=Math.floor(m.x/TILE),y=Math.floor(m.y/TILE),i=y*MW+x;return !t.walkTile(i)||t.isWater(x,y)||m.kind!=='beat'&&m.kind!=='round'&&t.lotOf(x,y)});
   ok(!bad.length,'each on open ground, those who stand off every building\'s lot'+(bad.length?': '+bad.slice(0,4).map(([z,m])=>z.name+' '+m.kind+' '+Math.round(m.x)+','+Math.round(m.y)).join('; '):''));
   const box=z=>{const H=z.lots.filter(l=>!t.ESTATES[l.k]);return[Math.min(...H.map(l=>l.x)),Math.min(...H.map(l=>l.y)),Math.max(...H.map(l=>l.x+l.n)),Math.max(...H.map(l=>l.y+l.n))]},
    inside=all.filter(([z,m])=>{if(m.kind!=='way')return false;const [x0,y0,x1,y1]=box(z),x=m.x/TILE,y=m.y/TILE;return x>x0&&x<x1&&y>y0&&y<y1});
@@ -37,6 +37,15 @@ Kit.suite(({ok,info})=>{
    for(let i=0;i<40;i++){w.step(.5);const x=Math.floor(m.x/TILE),y=Math.floor(m.y/TILE);if(!t.walkTile(y*MW+x)||t.isWater(x,y))bad.push(x+','+y)}
    ok(Math.hypot(m.x-x0,m.y-y0)>0&&ws.includes(true)&&ws.includes(false)&&turned,'the sentry of '+z.name+' walks his road ('+Math.round(m.b.len)+' px), stands a while at an end and turns back');
    ok(!bad.length,'never off open ground on it'+(bad.length?': '+bad.slice(0,4).join(' '):''))}else info('no holding without walls has a road watched')}
+ // ---- one goes round it on his rounds (the owner, 2026-12-21: "They also patrol around the area as well"): a loop round its houses,
+ // on its people's open ground, standing a while at its stops, never back the way he came
+ {const rz=open.filter(z=>hold(D.get(z)).some(m=>m.kind==='round'));ok(rz.length>=open.filter(z=>hold(D.get(z)).length>=2).length*.6,'a guard on his rounds at '+rz.length+' of '+open.length+' holdings without walls');
+  const z=rz.find(z=>z.kind==='town')||rz[0];if(z){const w=watch(z),m=w.men.find(m=>m.kind==='round'),b=m.b,H=z.lots.filter(l=>!t.ESTATES[l.k]),cx=H.reduce((a,l)=>a+(l.x+l.n/2),0)/H.length*TILE,cy=H.reduce((a,l)=>a+(l.y+l.n/2),0)/H.length*TILE;
+   let turn=0,a0=Math.atan2(m.y-cy,m.x-cx),back=0,stood=0;const bad=[],Wk=new t.TownWalk(z);
+   counted(()=>{for(let i=0;i<2400;i++){const s0=m.s;w.step(.25);if(!m.walking)stood++;else if(m.s<s0&&s0-m.s<b.len/2)back++;const a=Math.atan2(m.y-cy,m.x-cx);let da=a-a0;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;turn+=da;a0=a;
+     if(!Wk.okAt(m.x,m.y))bad.push(Math.round(m.x)+','+Math.round(m.y))}});
+   ok(b.loop&&b.stops.length>=3&&Math.abs(turn)>=2*Math.PI*.9&&!back&&stood>0,'at '+z.name+' he goes all the way round it ('+Math.round(Math.abs(turn)/Math.PI*180)+'° in 10 min, a loop of '+Math.round(b.len/TILE)+' tiles, '+b.stops.length+' stops), the one way, standing at its stops');
+   ok(!bad.length,'never through a building, a field or water'+(bad.length?': '+bad.slice(0,4).join(' '):''))}}
  // ---- at night fewer, with torches
  night();{const N=new Map(open.map(z=>[z,watch(z)])),fewer=open.filter(z=>hold(N.get(z)).length>hold(D.get(z)).length),lit=open.flatMap(z=>N.get(z).men).every(m=>m.torch);
   ok(!fewer.length&&open.some(z=>hold(N.get(z)).length<hold(D.get(z)).length),'at night fewer ('+X.share.night+': '+open.slice(0,6).map(z=>z.name+' '+hold(N.get(z)).length).join(', ')+')');

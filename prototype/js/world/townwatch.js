@@ -3,7 +3,8 @@
    visible unit on the world"; data/wallwatch.js TOWN_WATCH) ----------
    A walled holding's garrison shows on its walls (wallwatch.js WallWatch); one without walls (a hamlet, a village, a town that has
    raised none) showed none of it. Now a share of its garrison stands guard in pairs where its roads come in past its houses and
-   before its centre, and one walks each watched road between them; fewer at night, with torches. Each estate built, at any
+   before its centre, and one walks each watched road between them; one goes round it, on his rounds along a loop just past its
+   houses (the owner, 2026-12-21: "They also patrol around the area as well"; WatchPosts rounds); fewer at night, with torches. Each estate built, at any
    holding, has its own guards before its building: the posts a raid on it would face (estates.js Estate#guards' own: GUARDS.base
    + GUARDS.per a level, the fallen missing until their places are filled). Drawn as the wall watch's men (WallWatch.draw); art
    only: never saved, nothing the world reads, their own seeded stream (the world's Math.random untouched) ---------- */
@@ -26,11 +27,11 @@ class TownWatch{
   step(d){const t=this.t,night=Clock.isNight,L=t.lots,E=L.filter(l=>ESTATES[l.k]&&l.st==='built'),key=[L.length,night,t.gar|0,t.owner,wallOf(t)>0,t.ruined(),...E.map(l=>l.k+this.guards(l.k))].join();
     if(key!==this.key){this.key=key;if(!this.ground||this.ground.n!==L.length)this.ground=new WatchPosts(t);this.roster(night,E)}
     for(const m of this.men)m.step(d,this)}
-  /* (who stands where: its holding's posts filled in turn by TOWN_WATCH.mix (each kind's own list in its order), then each estate's
+  /* (who stands where: its holding's posts (and its rounds) filled in turn by TOWN_WATCH.mix (each kind's own list in its order), then each estate's
      guards; the men kept by their post, the rest made afresh, of the garrison's own kinds, an estate's as its guards fight) */
   roster(night,E){const X=TOWN_WATCH,t=this.t,Gd=this.ground,n=this.count(night),out=[],col=facCol(t),f=t.owner;
     this.o={x:t.x,y:t.y,fac:f,faction:f,mapKind:'patrol',look:()=>({col,dir:1}),banner:()=>({k:'banner',col,dev:f})};
-    const Q={way:Gd.ways.slice(),centre:Gd.centre.slice(),beat:Gd.beats.slice()},mix=X.mix[night?'night':'day'];let left=true;
+    const Q={way:Gd.ways.slice(),round:Gd.rounds.slice(),centre:Gd.centre.slice(),beat:Gd.beats.slice()},mix=X.mix[night?'night':'day'];let left=true;
     while(out.length<n&&left){left=false;for(const k of mix){if(out.length>=n)break;const s=Q[k].shift();if(s){out.push(s);left=true}}}
     for(const l of E){const g=this.guards(l.k),S=Gd.estate(l);for(let i=0;i<g&&i<S.length;i++)out.push({...S[i],key:'e'+l.k+i,est:l.k,i})}
     const rc=(t.races||[]).map(k=>RACES[k]||{}),rng=new Set(rc.map(c=>c.ranged)),mg=new Set(rc.map(c=>c.mage)),ft=garList(t).filter(k=>!rng.has(k)&&!mg.has(k)),c0=rc[0]||{},old=new Map(this.men.map(m=>[m.key,m]));
@@ -45,9 +46,11 @@ class TownWatch{
 }
 /* ---------- where a holding's watch may stand, read once off its lots and roads (again when its lots change): ways (a pair where
    each of its roads, then tracks, leaves its houses, TOWN_WATCH.out tiles past them), centre (a pair before its centre), beats
-   (each watched road from its centre out to its way's guards), and before each estate's building its guards' places ---------- */
+   (each watched road from its centre out to its way's guards), rounds (a loop round its houses, TOWN_WATCH.out tiles past them, on
+   its people's ground: townfolk.js TownWalk, never through a building, a field or water), and before each estate's building its
+   guards' places ---------- */
 class WatchPosts{
-  constructor(t){const X=TOWN_WATCH,sec=[];Object.assign(this,{t,n:t.lots.length,ways:[],centre:[],beats:[]});
+  constructor(t){const X=TOWN_WATCH,sec=[];Object.assign(this,{t,n:t.lots.length,ways:[],centre:[],beats:[],rounds:[]});
     const H=t.lots.filter(l=>!ESTATES[l.k]),bx0=Math.min(...H.map(l=>l.x))-X.out,by0=Math.min(...H.map(l=>l.y))-X.out,bx1=Math.max(...H.map(l=>l.x+l.n))+X.out,by1=Math.max(...H.map(l=>l.y+l.n))+X.out;
     const c=lotCentre(t),cm=c?lotMid(c):{x:t.x,y:t.y},cy=c?(c.y+c.n)*TILE+X.front:t.y+X.front;
     for(const s of [-1,1]){const x=cm.x+s*X.gap/2;if(this.ok(x,cy))this.centre.push({k:'centre',key:'c'+s,x,y:cy,face:s<0?Math.PI:0})}
@@ -62,7 +65,16 @@ class WatchPosts{
     // (with no road out: its pair at its gate's spot, world.js gateSpot)
     if(!this.ways.length){const g=gateSpot(t);for(const s of [-1,1]){const x=g.x+s*X.gap/2;if(this.ok(x,g.y))this.ways.push({k:'way',key:'g'+s,x,y:g.y,face:s<0?Math.PI:0})}}
     // (a man at each way before any second of a pair)
-    this.ways.push(...sec)}
+    this.ways.push(...sec);this.round(bx0,by0,bx1,by1)}
+  /* (its rounds: the box's corners and its sides' middles, each moved to the nearest free tile of its people's ground (within
+     TOWN_WATCH.round.snap tiles), joined by its ways round the houses into one loop; stops: where on it each lies, he looks about there) */
+  round(x0,y0,x1,y1){const X=TOWN_WATCH.round,t=this.t;if(!X.on||x1<=x0||y1<=y0)return;const Wk=new TownWalk(t),mx=Math.floor((x0+x1)/2),my=Math.floor((y0+y1)/2),pts=[];
+    for(const [x,y] of [[x0,y0],[mx,y0],[x1,y0],[x1,my],[x1,y1],[mx,y1],[x0,y1],[x0,my]]){let q=null;for(let r=0;r<=X.snap&&!q;r++)for(let j=-r;j<=r&&!q;j++)for(let i=-r;i<=r&&!q;i++)if(Math.max(Math.abs(i),Math.abs(j))===r&&Wk.ok(x+i,y+j))q={x:(x+i+.5)*TILE,y:(y+j+.5)*TILE};
+      if(q&&this.ok(q.x,q.y)&&!pts.some(p=>p.x===q.x&&p.y===q.y))pts.push(q)}
+    if(pts.length<3)return;const loop=[pts[0]],stops=[0];let L=0,at=pts[0];
+    for(let i=1;i<=pts.length;i++){const g=pts[i%pts.length],w=Wk.way(at.x,at.y,g);if(!w)continue;for(const q of w){L+=Math.hypot(q.x-at.x,q.y-at.y);loop.push(q);at=q}if(i<pts.length)stops.push(L)}
+    if(at.x!==pts[0].x||at.y!==pts[0].y||stops.length<3||L<X.least*TILE)return;
+    this.rounds.push({k:'round',key:'r0',pts:loop,stops,loop:true,face:0})}
   // (a place one may stand at: on open ground, no building's lot, no water)
   ok(x,y){const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE),i=ty*MW+tx;return tx>=0&&ty>=0&&tx<MW&&ty<MH&&walkTile(i)&&WM.kind[i]!==T_WATER&&!isWater(tx,ty)&&!lotOf(tx,ty)}
   // (an estate's guards' places: in a row before its building, else beside it, west then east, else behind it; as many as fit)
@@ -78,15 +90,17 @@ class TownMan{
     this.light={x:0,y:0,r:0,s:0,id,g:0};this.ent={x:0,y:0,lx:0,ly:0,a:1,f:()=>{if(this.ent.a<1)SeenFade.draw(this.ent.a,()=>WallWatch.draw(this));else WallWatch.draw(this)}}}
   // (to post s of watch w: a sentry onto his beat (where he was, else by its stream), the rest where it stands, facing its way)
   post(s,w,night){this.w=w;this.post0=s;this.kind=s.k;this.torch=night;
-    if(s.k==='beat'){const b=s;if(this.b!==b||!this.b){this.b=b;b.L=b.L||b.pts.reduce((a,q,i)=>(a.push(i?a[i-1]+Math.hypot(q.x-b.pts[i-1].x,q.y-b.pts[i-1].y):0),a),[]);b.len=b.L[b.L.length-1];this.s=w.R()*b.len;this.v=w.R()<.5?1:-1;this.wait=0}this.at();return this}
+    if(s.k==='beat'||s.k==='round'){const b=s;if(this.b!==b||!this.b){this.b=b;b.L=b.L||b.pts.reduce((a,q,i)=>(a.push(i?a[i-1]+Math.hypot(q.x-b.pts[i-1].x,q.y-b.pts[i-1].y):0),a),[]);b.len=b.L[b.L.length-1];this.s=w.R()*b.len;this.v=b.loop||w.R()<.5?1:-1;this.wait=0}this.at();return this}
     this.b=null;this.walking=false;this.x=s.x;this.y=s.y;this.dir=s.face;return this}
   // (where he is on his beat at s)
   at(){const b=this.b,L=b.L;let k=0;while(k<L.length-2&&this.s>L[k+1])k++;const A=b.pts[k],C=b.pts[k+1],u=L[k+1]>L[k]?Math.max(0,Math.min(1,(this.s-L[k])/(L[k+1]-L[k]))):0;
     this.x=A.x+(C.x-A.x)*u;this.y=A.y+(C.y-A.y)*u;if(Math.abs(C.x-A.x)>.5&&this.v)this.dir=(C.x-A.x)*this.v<0?Math.PI:0}
-  // (a moment of d world seconds: a sentry on along his beat at the stroll, standing a while at each end before he turns)
+  // (a moment of d world seconds: a sentry on along his beat at the stroll, standing a while at each end before he turns; on his
+  //  rounds on along the loop the one way, standing a while at each of its stops)
   step(d,w){const X=TOWN_WATCH,b=this.b;if(!b){this.walking=false;return}
     if(this.wait>0){this.wait=Math.max(0,this.wait-d);this.walking=false;return}
     const st=footStep(X.gait,d);this.s+=this.v*st;this.walk+=st;this.walking=true;
+    if(b.loop){const s0=this.s-st;if(this.s>=b.len)this.s-=b.len;if(b.stops.some(q=>s0<q&&this.s>=q||this.s<s0&&!q)){this.walking=false;this.wait=X.stand[0]+w.R()*(X.stand[1]-X.stand[0])}return this.at()}
     if(this.s>=b.len||this.s<=0){const e=this.s>=b.len;this.s=e?b.len:0;this.v=e?-1:1;this.walking=false;this.wait=X.stand[0]+w.R()*(X.stand[1]-X.stand[0])}
     this.at()}
 }
