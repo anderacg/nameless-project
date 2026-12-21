@@ -483,7 +483,7 @@ class WorldFrame{
       else{ents.push({x:P.x,y:P.y,own:1,id:P,f:()=>{subT(P);const sx=Math.round(P.x-cam.x),sy=Math.round(P.y-cam.y),m=mountDef(),go=mapStepping(P,atGoal()),s=marchLeaderSprite(P,go?frameOf(P,m?WALK.ride:WALK.foot,WALK.n):0);
       ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(sx-(m?6:3),sy-1,m?12:6,2);drawHost(partySize(),'#3d74d6',sx-(m?P.dir*4:0),sy+2,P.dir,go?WALKED.get(P)||0:null,5,P.race);ctx.save();ctx.translate(sx,sy-10);ctx.scale(P.dir,1);ctx.drawImage(s,-(s.width>>1),13-s.height);ctx.restore()}})} }
     GateFile.draw(ents,cam);GateFile.camps(ents,cam,V);// (armies filing in at a gate, camps by a gate with no room: world/gatefile.js)
-    if(MapCam.shows('folk')){drawFolk(ents,cam,V);drawTownFolk(ents,cam,V)}Hunters.drawAll(ents,cam,V);drawCaravans(ents,cam,V);drawShips(ents,cam,V,harbor);drawRefugees(ents,cam,V);drawRoad(ents,cam,V);drawFights(ents,cam,V);
+    if(MapCam.shows('folk')){drawFolk(ents,cam,V);drawTownFolk(ents,cam,V);GiverFigure.draw(ents,cam,V)}Hunters.drawAll(ents,cam,V);drawCaravans(ents,cam,V);drawShips(ents,cam,V,harbor);drawRefugees(ents,cam,V);drawRoad(ents,cam,V);drawFights(ents,cam,V);
     if(MapCam.shows('life'))ambientWorld(ents,cam,V);// (the birds, critters and butterflies on the ground, with everyone; the rest stepped: ambient.js)
     PetFlock.world(ents,cam);// (your pets come down round you: gfx/pets.js)
   }

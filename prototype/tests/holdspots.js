@@ -41,11 +41,11 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,H=t.HoldSpots,S=t.HOLD_SPOTS;windo
    const hq=v({town:town.name},'See the hall'),hg=hq.goal();ok(hg.spot===town.name+':keep'&&same(hg,at('keep')),'a step to the holding: its castle badge');
    for(const [s,e] of Object.entries(S.at)){if(!t.lotAt(town,e)||!shops.includes(s))continue;const g=v({town:town.name,lot:e},'At the '+e).goal();ok(g.spot===town.name+':'+s&&same(g,mid(t.lotAt(town,e))),'a step to its '+e+': the '+s+'\'s badge over it ('+g.spot+')')}
    {const e=H.estates(town)[0];if(e){const g=v({town:town.name,lot:e},'At the '+e).goal();ok(g.spot===town.name+':'+e&&same(g,mid(t.lotAt(town,e))),'a step to its '+e+': that estate\'s own badge')}else info('no estate with a badge of its own at '+town.name)}
-   hq.done=true;const rg=hq.goal();ok(rg.spot===town.name+':keep'&&same(rg,at('keep')),'to report, no board standing: the centre\'s badge (its notices are there)');
+   hq.done=true;{const gg=hq.goal(),to=t.QuestTalk.to(hq,town);ok(gg.giver===to.key&&!gg.spot,'to report, its givers out: at '+to.name+' the '+to.n+' where they stand (world/giverfigure.js)')}t.GIVER_FIG.on=false;const rg=hq.goal();ok(rg.spot===town.name+':keep'&&same(rg,at('keep')),'to report, no board standing: the centre\'s badge (its notices are there)');
    W3.boardAt=h=>h===town?foot:null;const bg=hq.goal();ok(bg.spot===town.name+':'+B&&same(bg,foot),'to report, a board standing: the board\'s badge, at the board');
    P.quests=[hq];window.uiMarkerReady=()=>true;let n=0,a=0;window.questOverBadge=()=>{n++};P.x=c.x+20;P.y=c.y+30;Kit.world();t.frame();
    ok(H.drawn(bg.spot)&&n>0,'its badge drawn: the arrow over the badge ('+H.shown(town)+' '+H.list(town).map(o=>o.k+(o.box?'+':'-')).join()+' n'+n+' '+bg.spot+')');window.wuiDrawArrow=()=>{a++};t.drawQuestMarks(G.cam);ok(a===0,'and none on the building under it')}
-  finally{W3.boardAt=at0;P.quests=q0;window.uiMarkerReady=ready;window.questOverBadge=over;window.wuiDrawArrow=arrow}}
+  finally{t.GIVER_FIG.on=true;W3.boardAt=at0;P.quests=q0;window.uiMarkerReady=ready;window.questOverBadge=over;window.wuiDrawArrow=arrow}}
  // (the look off: arriving opens all its places, as before; entering from elsewhere opens all of them)
  S.on=false;t.approachHolding(town);ok(t.townPlaces(town).join()===places.join(),'with the badges off, arriving opens all its places');leave();S.on=true;
  t.enterTown(town);ok(t.townPlaces(town).join()===places.join(),'entered any other way: all of them');leave();

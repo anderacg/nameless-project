@@ -22,21 +22,29 @@ const QUEST_ARCHIVE={keep:60};
    said), at (where there is one: kind, a holding kind among these; estate, it has one; walls, at least that wall; temple, its
    kind keeps one: data/holdings.js temple), jobs (the
    kinds they give, world/quests.js), why (what they care about, said on their offers), pays (gold: a share of a job's gold they
-   pay, the rest in goods of the holding's (GIVER_PAY)). A holding has every one whose at fits, in this order. To add one: a row */
+   pay, the rest in goods of the holding's (GIVER_PAY)), stand (where they stand on the map: the place or estate whose door,
+   GIVER_FIG), where (that place, as said). A holding has every one whose at fits, in this order. To add one: a row */
 const GIVERS={
-  reeve:{where:'the reeve’s house',n:'reeve',at:{kind:['village','hamlet']},jobs:['beast','bounty','hunt','missing','message'],why:'The village is mine to keep.',pays:.5},
-  herder:{where:'the pasture',n:'herder',at:{estate:'pasture'},jobs:['beast'],why:'Every ewe lost is a winter lost.',pays:.4},
-  captain:{where:'the watch house',n:'captain of the watch',at:{walls:1},jobs:['bounty','clear','troops','outlair'],why:'The roads are the watch’s to keep.',pays:1},
-  steward:{where:'the lord’s hall',n:'steward',at:{kind:['town','city','castle','fort']},jobs:['supply','courier','troops','mend','message'],why:'The stores answer to me.',pays:1},
-  merchant:{where:'the market square',n:'merchant',at:{estate:'market'},jobs:['supply','bounty','convoy','message'],why:'My caravans go out on those roads.',pays:1},
-  tanner:{where:'the tanners’ yard',n:'tanner',at:{estate:'workshop'},jobs:['hunt'],why:'No hides, no leather.',pays:.7},
-  innkeeper:{where:'the tavern',n:'innkeeper',at:{kind:['hamlet','village','town','city']},jobs:['hunt'],why:'A full table keeps the tavern full.',pays:.6},
-  priest:{where:'the temple',n:'priest',at:{temple:true},jobs:['missing','message'],why:'Every soul of this parish is in my keeping.',pays:.8}};
+  reeve:{stand:'keep',where:'the reeve’s house',n:'reeve',at:{kind:['village','hamlet']},jobs:['beast','bounty','hunt','missing','message'],why:'The village is mine to keep.',pays:.5},
+  herder:{stand:'pasture',where:'the pasture',n:'herder',at:{estate:'pasture'},jobs:['beast'],why:'Every ewe lost is a winter lost.',pays:.4},
+  captain:{stand:'recruit',where:'the watch house',n:'captain of the watch',at:{walls:1},jobs:['bounty','clear','troops','outlair'],why:'The roads are the watch’s to keep.',pays:1},
+  steward:{stand:'keep',where:'the lord’s hall',n:'steward',at:{kind:['town','city','castle','fort']},jobs:['supply','courier','troops','mend','message'],why:'The stores answer to me.',pays:1},
+  merchant:{stand:'trade',where:'the market square',n:'merchant',at:{estate:'market'},jobs:['supply','bounty','convoy','message'],why:'My caravans go out on those roads.',pays:1},
+  tanner:{stand:'workshop',where:'the tanners’ yard',n:'tanner',at:{estate:'workshop'},jobs:['hunt'],why:'No hides, no leather.',pays:.7},
+  innkeeper:{stand:'tavern',where:'the tavern',n:'innkeeper',at:{kind:['hamlet','village','town','city']},jobs:['hunt'],why:'A full table keeps the tavern full.',pays:.6},
+  priest:{stand:'keep',where:'the temple',n:'priest',at:{temple:true},jobs:['missing','message'],why:'Every soul of this parish is in my keeping.',pays:.8}};
 // what a giver who pays partly in goods pays the rest in: the first of these the holding has in stock, as many as that gold buys
 const GIVER_PAY=['cheese','grain','ale','cloth','furs','tools'];
 // a giver's regard for you (P.grel): what a job done, given up, and work offered by them asks (offered: their kinds at least
 // that regard; a kind not listed none)
 const GIVER_REGARD={done:3,left:-4,needs:{}};
+/* a giver met where they stand (the owner, 2026-12-21: "Make quest giver appear on the map or at least make the quest actually go to the
+   giver. The board is just the place to find job or quest but still have to go to the one who posted it"; world/giverfigure.js): each by
+   the door of the building their trade keeps (GIVERS stand: a holding's place or estate, world/holdspots.js lotOf; none built, its
+   hall's), seen while you are near it (its badges' reach) and it is not your foe's, besieged or ruined. The board names them and walks
+   you there; their work taken and reported in their talk. on false: taken and reported at the board as before. mark: the arrow over one
+   with work posted (a board read), the quests' colour; say: their words for it ({title}, {text}) */
+const GIVER_FIG={on:true,ring:3,mark:true,say:{offer:'I put up a notice on the board. {text}',taken:'Good. Come back to me when it is done.',none:'No one needs that done any more.',you:'I will do it.'}};
 /* carrying word (the owner, 2026-12-04: "some quest has to deliver a message to someone, or have to talk to submit quest";
    world/quests.js MessageQuest): a giver's spoken message for someone elsewhere, given by talking to them yourself. to: whom a
    giver's trade sends word to (a giver of one of those trades at another holding, near tiles from it; a lord as far as lordFar); a lord's message, and a

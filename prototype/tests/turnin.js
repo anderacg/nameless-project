@@ -4,6 +4,7 @@
 // under Details; those reported here not done yet below them, with what is left; Report all with two or more, one window for them
 // all with what they gave in all.
 Kit.suite(({ok,info})=>{
+ T.GIVER_FIG.on=false;// (the board's own Accept and Report, as when no giver stands out (a foe's or besieged holding): the givers where they stand, tests/giverfigure.js)
  const t=T,P=t.P,G=t.G;Kit.begin('soldier',1);Kit.world();Kit.clear();t.GUIDE.on=false;
  const town=t.TOWNS.filter(x=>x.owner&&!x.gone&&x.kind!=='castle').map(x=>(t.ensureEcon(x),[x,t.jobsAt(x).filter(q=>!t.Quest.as(q).handsOver&&q.type!=='message'&&t.Quest.as(q).state==='available').length])).sort((a,b)=>b[1]-a[1])[0][0];
  P.quests=[];let n=0;// (a message is reported where it is given first: story/questtalk.js; none left, the board drawn again)
