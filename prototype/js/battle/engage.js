@@ -65,7 +65,7 @@ function bandMan(band,r,q){if(q<.08)return band==='raiders'||band==='bog'?'orc_s
    allies join him (nearFoes, at most REINF.foes). */
 const friendFac=f=>!hostileTo(f)&&(!!P.fac&&(f===P.fac||relOf(f,P.fac).s==='ally')||honorWith(f)>=25);
 const forceRealm=o=>{const src=o?.src||o;return src?.fac||src?.faction||src?.owner||o?.fac||null};
-const foeFac=e=>['lord','caravan','estate','patrol','villagers','party'].includes(e.kind)?forceRealm(e.ref)||(e.kind==='villagers'?townBy(e.ref?.town)?.owner:null):e.kind==='siege'||e.kind==='raid'?e.ref.owner:null;
+const foeFac=e=>['lord','caravan','estate','patrol','villagers','party','guards'].includes(e.kind)?forceRealm(e.ref)||(e.kind==='villagers'?townBy(e.ref?.town)?.owner:null):e.kind==='siege'||e.kind==='raid'?e.ref.owner:null;
 // the realm whose men you fight (foeFac's, or a realm's real toll-men on the road); none: a common enemy
 const foeRealm=e=>foeFac(e)||(e.road&&e.road.real&&e.road.fac)||null;
 // Realm loyalty precedes friendship/help rolls and remembered participant lists. null leaves ordinary eligibility in charge.
@@ -236,6 +236,8 @@ function startEncounter(e){if(B&&G.mode==='battle')return false;// (none while a
   if(e.btype==null){const bt=battleTypeFor(e);if(bt)e.btype=bt}// (a battle type: none with terrain off)
   e.list=e.list||makeEnemies(e.n,e.kind==='camp',e.band);Bosses.meet(e);if(e.sealed==null)e.sealed=exitBarred(e);const env=battleEnv(),wx=Weather.battleText(env.w),ground='<p class="muted">Battleground: '+env.name+'. '+terrainEnvText(env,e.kind,e.btype)+(wx?' '+wx:'')+'</p>',band=BANDS[e.band||'bandits'];G.enc=e;G.mode='dialog';P.tx=null;G.chase=null;
   const given=!!e.allies;e.allies=e.allies||nearAllies(e);e.foes=e.foes||nearFoes(e);if(!given)Host.decide(e);// (the lords of your host: hosts.js)
+  // (the guards of a holding you rode out for come out beside you against its band or beast: world/guardtalk.js GuardTalk; any other fight drops them)
+  if(G.aid){const a=G.aid;G.aid=null;if(a.ref===e.ref&&!a.t.gone&&(a.t.gar|0)>0)e.allies.push(GuardTalk.sortie(a.t))}
   if(!given&&e.kind!=='tourney'){for(const p of cparties())if(!p.fight&&!p.inside&&(inFightReach(e,p)||Host.joins(p)))e.allies.push(forceOf(p));// your companions' parties
     if(e.road&&e.road.k==='caravan')e.allies.push(guardsForce(e.road))}// (the caravan you ride to save: its own guards)
   for(const l of [e.kind==='lord'&&e.ref,...e.allies,...e.foes])if(l&&W.lords.includes(l))KNOWLEDGE.sight(l);
@@ -314,6 +316,7 @@ const ON_WIN={
   caravan:{fame:0,won:e=>e.seize?e.ref.seize():e.ref.loot()},
   estate:{fame:0,won:e=>estateWon(e)},
   patrol:{fame:0,won:(e,slain)=>patrolWon(e,slain)},
+  guards:{fame:0,won:(e,slain)=>GuardTalk.won(e,slain),lost:e=>GuardTalk.lost(e)},// (a holding's guards you attacked where they stand: world/guardtalk.js)
   field:{won:e=>fieldWon(e)+(e.spoils||'')},
   siege:{big:true,fame:0,won:e=>siegeWon(e)},
   raid:{fame:0,won:e=>siegeWon(e)},

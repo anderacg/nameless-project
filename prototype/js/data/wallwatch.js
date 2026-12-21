@@ -5,7 +5,8 @@
 /* WALL_WATCH, the one table. on; share: the garrison's share on its walls (day, night, siege: W1, W9); perTile: one man at most for
    so many of the map's tiles its walls stand on; most: the most by the holding's kind (other: any other), siegeMost: times that
    under siege; mix: the order its posts are filled in, by day, by night and under siege (gate, beat, top, door: W2, W12); beat: a second
-   sentry on a beat this many tiles long or more; gait: their walk (data/speed.js SPEED.gait); stand, rest: world seconds stood at
+   sentry on a beat this many tiles long or more; alone (the owner, 2026-12-21: "For those on wall they tend to be single unit
+   (except during siege)"): no second gate guard nor second sentry but under siege, one man to a post; gait: their walk (data/speed.js SPEED.gait); stand, rest: world seconds stood at
    a beat's end with no door, rested in a tower at one with a door [least, most]; look: seconds between an archer's turns [least,
    most]; edge: the lane, plan px in from the deck's south edge (W4); back: plan px in a south gate's guards stand, the first that is open ground (out from behind its gatehouse's picture: W5); door: plan px before a walk door's sill he goes in from; foot:
    map px past his ground line (W10, ringworks.js RING_FIGHT.foot); near, forget: px from you a ring is watched, and forgotten;
@@ -15,7 +16,7 @@
    roofed tower's walk door its ward stands (W12). ward (W13): the share of those shown on an inner ward's wall (most.ward its
    cap). busy (W15): times the share and every cap, the one number for busier walls */
 const WALL_WATCH={on:true,share:{day:.5,night:.25,siege:.9},perTile:4,most:{fort:4,castle:6,city:9,other:4,ward:3},siegeMost:1.5,
-  mix:{day:['gate','beat','top','beat','door'],night:['gate','beat','beat','top','door'],siege:['beat','top','beat','gate','door']},beat:14,
+  mix:{day:['gate','beat','top','beat','door'],night:['gate','beat','beat','top','door'],siege:['beat','top','beat','gate','door']},beat:14,alone:true,
   gait:'stroll',stand:[3,7],rest:[6,14],look:[4,9],edge:4,back:[80,96,64],door:3,foot:1,near:720,forget:1100,
   torch:{light:14,glow:.4,band:.9,fade:.25,most:16},slit:{at:.55,w:2,h:3,light:7,glow:.3},face:{show:[2,4],gap:[6,16]},doorWard:14,
   ward:{share:.25},busy:1};
@@ -23,9 +24,19 @@ const WALL_WATCH={on:true,share:{day:.5,night:.25,siege:.9},perTile:4,most:{fort
    "Can you make guards/garrison visible unit on the world"). on; share: the garrison's share shown (day, night); most: the most by
    the holding's kind (other: any other; none behind walls: theirs are on them); mix: the order its posts are filled, by day and by
    night (way: a pair where a road comes in past its houses, centre: a pair before its centre, beat: one walking that road between
-   them); ways: the roads watched at most (roads first, then tracks); out: tiles past its houses a way's pair stands; front: px
+   them, round: one on his rounds, a loop round its houses: round its on; snap, tiles a corner of it may move to open ground; least,
+   its shortest in tiles); ways: the roads watched at most (roads first, then tracks); out: tiles past its houses a way's pair stands; front: px
    before a building its guards stand; gap: px between two side by side; stand: world seconds at a beat's end [least, most]; gait;
    estate.most: the most of an estate's guards shown (its own posts, as a raid would face them); near, forget: px from you a
    holding is watched, and forgotten */
-const TOWN_WATCH={on:true,share:{day:.6,night:.35},most:{hamlet:2,village:4,town:6,other:4},mix:{day:['way','centre','beat'],night:['way','beat','centre']},
+const TOWN_WATCH={on:true,share:{day:.6,night:.35},most:{hamlet:2,village:4,town:6,other:4},mix:{day:['way','round','centre','beat'],night:['way','round','beat','centre']},round:{on:true,snap:3,least:12},
   ways:2,out:1,front:6,gap:10,stand:[4,9],gait:'stroll',estate:{most:4},near:720,forget:1000};
+/* GUARD_TALK: a guard met where he stands (world/guardtalk.js GuardTalk; the owner, 2026-12-21: "Make sure that guard or garrison can
+   be interact to attack or help defense somethings"). on; call: px from a man up on a wall or a tower he answers you at, from its
+   foot; near: px round him the guards at his post stand who fight beside him; most: the most of them; threat: tiles from the
+   holding a battle (fight) or a band or a beast (foe) is its threat; rep: what attacking them costs you there (conduct.js wrong,
+   with its fine: PATROL); say: their words, {t} the holding, {n} the threat, {f} its realm */
+const GUARD_TALK={on:true,call:56,near:40,most:6,threat:{fight:14,foe:12},rep:8,
+  say:{quiet:['All quiet. Move along, traveller.','Keep your blade sheathed within the bounds of {t}.','Nothing to report. Long watch, short pay.','We keep the peace of {t}. Mind you keep it too.'],
+    mine:'All quiet, my lord. The watch of {t} stands ready.',hostile:'Away with you, enemy of the {f}! Not one step closer.',crime:'You have wronged the people of {t}. Pay what you owe, or answer for it.',
+    fight:'There is fighting by {t}! Our men are in it. Will you lend us your swords?',foe:'{n} prowl close to {t}. Ride at them and we ride with you.',siege:'{n} lays siege to {t}. Strike them from outside and the garrison sallies to meet you!'}};
