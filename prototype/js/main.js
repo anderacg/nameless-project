@@ -69,10 +69,18 @@ function loop(now){
 }
 // the page opens on the main menu (ui/mainmenu.js) with no world: a new campaign or a load makes one (session.js begin, save.js
 // loadGame). The tests and the wiki make the classic world at load (worldmap.js): laid out here as it first stands (session.js worldFirst)
+/* a game file that did not load or stopped as it loaded (Ashmark.html's first script: LOAD_FAULTS; the owner, 2026-12-21: on a phone
+   "Cannot access 'EncounterSites' before initialization", a file before it lost): one lost (and those after it that broke for it), the page
+   loaded again by itself, once a minute at most; else, or one that stopped alone, the error view, its files named, and Reload */
+function loadFaults(){self.LOAD_DONE=true;const F=self.LOAD_FAULTS||[];if(!F.length)return;let t=0;try{t=+sessionStorage.getItem('ashmarkReload')||0}catch(_){}
+  if(F.some(f=>f.k==='load')&&Date.now()-t>60000&&!/[?&]test=/.test(location.search)){try{sessionStorage.setItem('ashmarkReload',Date.now())}catch(_){}location.reload();return}
+  const e=new Error(F.map(f=>f.k==='load'?'A game file did not load: '+f.file+'. Check the connection and reload.':f.msg+' ('+f.file+':'+f.line+')').join('\n'));
+  if(typeof loadingFail==='function')loadingFail(e,['Reload',()=>location.reload()]);else alert(e.message)}
 MainMenu.init();
 if(WM)worldFirst();showTitle();if(WM)updateHUD(true);
 requestAnimationFrame(loop);
 DevConsole.init();
+loadFaults();
 
 // Ashmark.html?test=<suite> runs a headless test suite from tests/ (see tests/run-tests.sh); visual/<scene> sets up a screenshot
 if(/^(visual\/)?\w+$/.test(new URLSearchParams(location.search).get('test')||'')){const s=document.createElement('script');s.src='tests/harness.js';document.body.appendChild(s)}

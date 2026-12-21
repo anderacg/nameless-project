@@ -26,6 +26,8 @@ try{
   ok(order.indexOf('core/systems.js')>=dataFirst&&order.indexOf('core/saves.js')>=dataFirst&&order.indexOf('core/systems.js')<w0&&order.indexOf('core/saves.js')<order.indexOf('core/save.js'),'the registries load after the data, before the systems');
   ok(t.Systems.names('day').join()===day,'the day, in its order: '+t.Systems.names('day').join(', '));
   ok(t.Systems.names('frame').join()===frame,'the frame, in its order: '+t.Systems.names('frame').join(', '))}
+ // (a file lost on the way: kept by the page's first script, before any game file, and dealt with once the page is up: main.js loadFaults)
+ {const h=get('Ashmark.html'),i=h.indexOf('self.LOAD_FAULTS=[]');ok(i>0&&i<h.indexOf('<script src=')&&Array.isArray(self.LOAD_FAULTS)&&!self.LOAD_FAULTS.length&&self.LOAD_DONE===true,'the page keeps a lost or stopped file from its first script on, and none was this time')}
  const wiki=[...get('wiki.html').matchAll(/<script src="(js\/[^"]+)"/g)].map(m=>bare(m[1]));
  ok(wiki.join()===srcs.filter(s=>!/ui\/input\.js|main\.js/.test(s)).join(),'the wiki loads the same scripts in the same order (all but input and main)');
  // ---- version tags (the owner, 2026-12-17: "add version tags"; scripts/stamp-web.py): every local script and stylesheet link of the

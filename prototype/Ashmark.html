@@ -7,6 +7,9 @@
      blocked fetch, so it is linked only when served); iOS reads the apple-* tags and the touch icon -->
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <script>if(/^https?:$/.test(location.protocol))document.head.appendChild(Object.assign(document.createElement('link'),{rel:'manifest',href:'manifest.webmanifest'}))</script>
+<!-- a game file lost on the way or stopped as it loaded (a weak signal on a phone, one of 400 lost: what came after broke in strange
+     ways, the owner 2026-12-21): kept here, the first script, and dealt with when the page is up (main.js loadFaults) -->
+<script>self.LOAD_FAULTS=[];addEventListener('error',e=>{const t=e.target,f=s=>String(s||'').replace(/^.*\/prototype\//,'').replace(/\?.*$/,'');if(t&&t.tagName==='SCRIPT')LOAD_FAULTS.push({k:'load',file:f(t.src)});else if(!self.LOAD_DONE)LOAD_FAULTS.push({k:'run',file:f(e.filename),line:e.lineno,msg:e.message})},true)</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- UI and world-map labels use Arial; the pixel font remains for battle and street canvas text (sprites.js txt) -->
@@ -544,5 +547,5 @@
 <script src="js/ui/campaignhud.js?v=73b6695b"></script>
 <script src="js/ui/inkhud.js?v=75125911"></script>
 <script src="js/ui/input.js?v=c54c6fcb"></script>
-<script src="js/main.js?v=27688e30"></script>
+<script src="js/main.js?v=30a4a271"></script>
 </body></html>
