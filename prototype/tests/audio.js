@@ -127,10 +127,20 @@ try{
    {const was=G.clock;G.clock=.8*t.DAY;ok(t.sceneMood()==='night','night travel has a separate score');G.clock=was}
    {const d=t.WALKED.get(P)||0,m=P.gear.mount;P.gear.mount=null;
     t.Soundscape.travel(false,false);t.Soundscape.travel(true,false);
-    t.WALKED.set(P,d+6);t.Soundscape.travel(true,false);const cue=t.Soundscape.stepSound(t.terrAt(P.x,P.y),t.climAt(P.x,P.y),false),step=A.last[cue];
-    k.t+=.42;t.Soundscape.travel(true,false);
-    ok(step===4&&A.last[cue]===step,'a travel step sounds only with distance covered');
-    P.gear.mount='m_horse';t.WALKED.set(P,d+12);t.Soundscape.travel(true,false);
+    const stride=2*t.WALK.foot*t.WALK.step,S=t.Soundscape,terrain=S.stepSound;
+    const move=n=>{t.WALKED.set(P,d+n*stride);S.travel(true,false)};
+    try{
+     S.stepSound=()=> 'boots';move(1.25);
+     k.t+=.42;move(1.25);
+     ok(A.last.boots===4,'a travel step sounds only with distance covered');
+     move(2);
+     ok(A.last.boots===k.t&&A.live.find(v=>v.name==='boots').out.gain.value<t.SFX.boots.vol,'the next foot keeps the extra distance and lands more softly');
+     S.stepSound=()=> 'paving';k.t+=.1;move(6);
+     const at=A.last.paving;k.t+=.24;move(6);
+     ok(at==null&&A.last.paving==null,'crossing terrain at speed adds no double step or queued footfalls');
+     move(7);ok(A.last.paving===k.t,'walking resumes with the next footfall on stone')
+    }finally{S.stepSound=terrain}
+    P.gear.mount='m_horse';move(9);
     ok(A.last.trot===k.t,'mounted travel uses hooves');P.gear.mount=m;t.WALKED.set(P,d)}
    G.lastTown=null;t.enterTown(t.townBy('Ashford'));k.t=5;t.audioWatch();ok(cur()==='town'&&A.last.town===5,'into a town: the town\'s music, the gate and its bells');
    G.mode='esc';G.esc={mode:'town'};ok(t.sceneMood()==='town','the pause menu keeps the music of what is under it');G.mode='town';G.esc=null;

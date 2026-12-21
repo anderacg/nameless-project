@@ -22,18 +22,23 @@ class Soundscape{
     if(!active||!sfxOn()){this.walk=null;return}
     const now=AUDIO.ctx.currentTime,d=WALKED.get(P)||0;
     if(this.walk==null||this.ctx!==AUDIO.ctx||this.walk>d){
-      this.ctx=AUDIO.ctx;this.walk=d;this.next=now+1;this.camp=0
+      this.ctx=AUDIO.ctx;this.walk=d;this.softStep=false;this.footAt=now;this.next=now+1;this.camp=0
     }
     if(P.camp&&now>=this.camp){sfx('hearth');this.camp=now+2.94}
     if(now>=this.next){
       const sky=Weather.grid&&Weather.at(P.x,P.y),terrain=terrAt(P.x,P.y);
       this.ambient(sky,terrain,night,now)
     }
-    if(d-this.walk<5)return;
-    this.walk=d;
-    const m=mountDef();
-    if(m?.fly||P.camp||P.stay)return;
-    sfx(this.stepSound(terrAt(P.x,P.y),climAt(P.x,P.y),['horse','ram','stag'].includes(m?.fig?.[0])))
+    const m=mountDef(),stride=m?5:2*WALK.foot*WALK.step;
+    if(d-this.walk<stride)return;
+    this.walk=m?d:d-(d-this.walk)%stride;
+    if(m?.fly||P.camp||P.stay||(!m&&now<this.footAt))return;
+    const cue=this.stepSound(terrAt(P.x,P.y),climAt(P.x,P.y),['horse','ram','stag'].includes(m?.fig?.[0]));
+    if(m){sfx(cue);return}
+    // Keep one cadence across terrain changes, even at fast travel speeds.
+    if(sfx(cue,{vol:this.softStep ? .94 : 1})){
+      this.softStep=!this.softStep;this.footAt=now+.32
+    }
   }
   static ambient(sky,terrain,night,now){
     const pan=(AUDIO.rng()-.5)*.8,rain=sky==='rain'||sky==='storm';
