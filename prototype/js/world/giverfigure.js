@@ -1,0 +1,91 @@
+'use strict';
+/* ---------- the givers met where they stand (the owner, 2026-12-21: "Make quest giver appear on the map or at least make the quest
+   actually go to the giver. The board is just the place to find job or quest but still have to go to the one who posted it";
+   data/quests.js GIVER_FIG) ----------
+   Each of a holding's givers (world/givers.js) stands on the map by the door of the building their trade keeps (GIVERS stand: its
+   hall, its market, its tavern, its barracks, its workshop or pasture; that place not built, its hall's door), the second at one door a
+   tile on, and so on: a world object while you are near the holding (its badges' reach) and it is no foe's nor besieged.
+   The notice board (ui/noticeboard.js) names who posted each paper and walks you to them (gv-go); in their talk you take their work
+   (GiverTalk.rows: gvt-take) and report it (story/questtalk.js), their arrow over them while work of theirs is posted on a board you
+   have read; your quests point to them (story/quest.js homeGoal; world/quests.js a letter's, a message's). Drawn only, never saved:
+   where they stand is the holding's own. GIVER_FIG.on false: none on the map, the board's Accept and Report as before ---------- */
+class GiverFigure extends WorldObject{
+  constructor(g,t,x,y){super();this.g=g;this.t=t;this.x=x;this.y=y;this.v=folkHash(g.key)%32}
+  get mapKind(){return 'giver'}
+  get fac(){return this.t.owner} get faction(){return this.t.owner}
+  get meetsAnyTime(){return true}
+  here(){return GiverFigure.out(this.t)&&GiverFigure.of(this.t).includes(this)}
+  inView(V){return this.here()&&yourSight(V).sees(this.x,this.y,1.3)}
+  pick(at){if(this.inView(at.V))at.add(this,5,5)}
+  meet(){GiverTalk.meet(this)}
+  name(){return this.g.name}
+  tip(){return '<b>'+htmlText(this.g.name)+'</b><small>The '+htmlText(this.g.n)+' of '+htmlText(this.t.name)+'</small><span class="act">Click: talk'+(GiverFigure.posts(this).length?', work posted':'')+'</span>'}
+  // (their picture: the captain a man of the holding's foot, the rest in their trade's clothes: data/dialogue.js GIVER_LOOK)
+  sprite(){const L=GIVER_LOOK[this.g.role]||{},r=this.g.race||'human';
+    return L.art==='melee'?unitSprite(RACES[r]?.melee||'hum_foot',0,false,this.v%6,0,false,false,FACS[this.t.owner]?.col||'#bda882'):personSprite(L.look||'folk',r,this.v,0)}
+  // ---- a holding's givers on the map, kept while its lots and the day are the same
+  static cache=new Map();
+  static of(t){const k=(t.lots||[]).length+'|'+G.day,c=this.cache.get(t);if(c&&c.k===k)return c.L;
+    const at=new Map(),L=Givers.of(t).map(g=>{const l=this.lot(t,g),i=at.get(l)||0;at.set(l,i+1);const p=this.spot(t,l,i);return new GiverFigure(g,t,p.x,p.y)});
+    this.cache.set(t,{k,L});return L}
+  // (the building whose door they stand by: their trade's place or estate, else the hall)
+  static lot(t,g){const k=GIVERS[g.role]?.stand;return k&&HoldSpots.lotOf(t,k)||lotCentre(t)||null}
+  // (the i-th free tile nearest the lot's door (lots.js lotDoor; not in a building, the water or a wall), within GIVER_FIG.ring of it)
+  static spot(t,l,i){if(!l)return{x:t.x+i*TILE,y:t.y+TILE};const [dx,dy]=lotDoor(l),R=GIVER_FIG.ring,shut=new Set(TownWall.of(t)?.shut||[]),C=[];
+    for(let y=dy-R;y<=dy+R;y++)for(let x=dx-R;x<=dx+R;x++){if(x<0||y<0||x>=MW||y>=MH||x>=l.x&&y>=l.y&&x<l.x+l.n&&y<l.y+l.n)continue;const j=y*MW+x;
+      if(passable(tiles[j])&&!(occAt(x,y)>0)&&!shut.has(j))C.push([Math.hypot(x-dx,y-dy),x,y])}
+    C.sort((a,b)=>a[0]-b[0]||a[2]-b[2]||a[1]-b[1]);const c=C[i]||C[C.length-1];return c?{x:(c[1]+.5)*TILE,y:(c[2]+.5)*TILE}:{x:(dx+.5)*TILE,y:(dy+.5)*TILE}}
+  // (out where you can meet them: near the holding (its badges' reach), it no foe's nor besieged)
+  static out(t){return this.at(t)&&Math.hypot(t.x-P.x,t.y-P.y)<=HoldSpots.reach(t)}
+  // (whether its givers stand out at all: the board sends you to them; else (it a foe's or besieged) its Accept and Report as before)
+  static at(t){return GIVER_FIG.on&&TOWNS.includes(t)&&!t.gone&&!foeAt(t)&&!besieged(t)}
+  static all(){if(!GIVER_FIG.on)return [];const out=[];for(const t of TOWNS)if(this.out(t))out.push(...this.of(t));return out}
+  static find(t,key){return t&&this.at(t)?this.of(t).find(f=>f.g.key===key)||null:null}
+  /* (where a quest's person at the holding t stands, its goal (name: as said); g none: whom q is reported to there (questtalk.js
+     QuestTalk.to); null: the givers off, or no one) */
+  static goal(t,g,name){const f=g&&this.find(t,g.key);return f?{x:f.x,y:f.y,name:name||Givers.label(g),giver:g.key}:null}
+  static goalFor(q,t){return t&&GIVER_FIG.on?this.goal(t,QuestTalk.to(q,t)):null}
+  // (the work they posted on a board you have read, still to take; none read, or read before it was posted again: none)
+  static posts(f){const j=P.jobs?.[f.t.name];if(!j||Clock.daysSince(j.day)>=JOB_REFRESH)return [];return j.list.filter(q=>Quest.as(q).person?.key===f.g.key&&Quest.as(q).state!=='taken')}
+  // each frame: those out in your sight, by their feet, as the townsfolk are drawn (townfolk.js TownFolk.draw)
+  static draw(ents,cam,V){if(!GIVER_FIG.on)return;const S=yourSight(V),k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale;
+    for(const t of TOWNS){if(!this.out(t))continue;const cl=dressClimAt(t.x,t.y);
+      for(const f of this.of(t)){const sx=Math.round(f.x-cam.x),sy=Math.round(f.y-cam.y);if(sx<-16||sy<-8||sx>VW+16||sy>VH+40)continue;const a=SeenFade.of(f,S.sees(f.x,f.y,1.3)&&!B?.world?.hides(f));if(a<=0)continue;
+        ents.push({x:f.x,y:f.y,f:SeenFade.wrap(a,()=>dressedIn(cl,()=>{ctx.save();subT(f);const sp=f.sprite();ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(sx-2,sy-1,5,2);
+          ctx.translate(sx,sy);ctx.scale(k,k);ctx.drawImage(sp,-Math.floor(sp.width/2),-sp.height+2);ctx.restore()}))})}}}
+  // (the arrow over each with work posted, as a quest's goal has (quests.js drawQuestMarks); not over one a quest of yours points to:
+  //  goals, their keys)
+  static marks(cam,bob,goals){if(!GIVER_FIG.on||!GIVER_FIG.mark)return;const S=yourSight(),c=QUEST_MARK.col;
+    for(const t of TOWNS){if(!this.out(t)||!P.jobs?.[t.name])continue;
+      for(const f of this.of(t)){if(goals.has(f.g.key)||!S.sees(f.x,f.y,1.3)||!this.posts(f).length)continue;
+        const sx=Math.round(f.x-cam.x),sy=Math.round(liftY(f.x,f.y)-cam.y),[vx,vy]=wuiSeen(sx,sy,cam);if(vx<-10||vy<-10||vx>VW+10||vy>VH+10)continue;
+        layAt(sx,sy,()=>wuiDrawArrow(sx,sy-22+bob,'quest',c))}}}
+}
+class GiverTalk{
+  // met: their greeting; then what you bring them (story/questtalk.js), else the work they posted
+  static meet(f){if(G.mode!=='world'||G.modal)return;const g=f.g,t=f.t;P.tx=null;G.chase=null;if(Math.hypot(P.x-t.x,P.y-t.y)<11)G.lastTown=t;
+    const cv=new Conversation(new GiverSpeaker(g,t)),bring=QuestTalk.rows(cv.sp).length,q=this.offers(t,g).find(q=>Quest.as(q).state==='available');
+    if(bring)cv.say(QUEST_TALK.ask);else if(q)cv.say(this.fill(GIVER_FIG.say.offer,q));
+    cv.show({close:['gvt-leave',null,'Leave']})}
+  static fill(s,q){return s.replace(/\{title\}/g,htmlText(q.title)).replace(/\{text\}/g,htmlText(q.text))}
+  // (the work giver g posted at t's board)
+  static offers(t,g){return GIVER_FIG.on&&!foeAt(t)?jobsAt(t).filter(q=>Quest.as(q).person?.key===g.key):[]}
+  // (their talk's choices for it: Take on each, locked greyed with what it requires)
+  static rows(sp){const t=sp.t;if(!t)return [];const L=jobsAt(t);
+    return this.offers(t,sp.o).map(q=>{const Q=Quest.as(q),lock=Q.state==='locked';
+      return {act:'gvt-take',arg:L.indexOf(q),label:'Take on: '+htmlText(Q.title),note:Q.reward?.gold?Q.reward.gold+' gold':'',why:lock?Q.needs().filter(n=>!n.met).map(n=>n.what).join('; '):'',primary:!lock}})}
+  // (whom a board's button walks you to: o and an offer's place on it, its poster; q and a quest's id, whom it is given or reported to)
+  static whom(t,arg){const s=String(arg||''),n=+s.slice(1);if(s[0]==='o'){const q=jobsAt(t)[n];return q?Quest.as(q).person:null}
+    const q=questBy(n);if(!q)return null;const Q=Quest.as(q);return Q.lord?null:Q.talkAt?.(t)||QuestTalk.to(Q,t)}
+  // (the board's button that walks you to them (gv-go, arg as whom's); '': none out, its own button as before)
+  static go(t,arg,cls,dis){const g=t&&this.whom(t,arg);if(!g||!GiverFigure.find(t,g.key))return '';
+    return '<button class="btn'+(cls?' '+cls:'')+'" type="button" data-act="gv-go" data-arg="'+arg+'"'+(dis?' disabled':'')+' title="'+htmlText(Givers.label(g))+'">Go to '+htmlText(g.name)+'</button>'}
+}
+// from the board: out of the holding's window, walked to them (met as you reach them: world.js approach)
+onAct('gv-',(a,arg)=>{if(a!=='gv-go')return;const t=G.town?.ref,g=t&&GiverTalk.whom(t,arg),f=g&&GiverFigure.find(t,g.key);if(!f)return;G.town=null;toWorld();approach(f)});
+// in their talk: their work taken (or its need passed: off the board); Leave, back to the map (a talk from the board: its own Back)
+onAct('gvt-',(a,arg)=>{const cv=Conversation.now,sp=cv?.sp;if(!(sp instanceof GiverSpeaker)||ov.hidden)return;if(a==='gvt-leave'){if(G.mode==='world'){Conversation.now=null;hidePanel()}return}if(a!=='gvt-take')return;const t=sp.t,q=t&&jobsAt(t)[+arg],S=GIVER_FIG.say;
+  if(!q||Quest.as(q).person?.key!==sp.o.key||Quest.as(q).state!=='available')return;
+  cv.say(S.you,false,heroName()||'You');if(takeTownJob(t,q))cv.say(S.taken).say('<span class="muted">New quest: '+htmlText(q.title)+'.</span>',true);else if(!jobsAt(t).includes(q))cv.say(S.none);
+  updateHUD(true);cv.reshow()});
+onWorld(()=>GiverFigure.cache.clear());

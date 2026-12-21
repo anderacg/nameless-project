@@ -60,9 +60,9 @@ const QuestTalk={
   },
 };
 onAct('qtalk-',(a,arg)=>{
-  const t=G.town?.ref,q=questBy(+arg),Q=q&&Quest.as(q),cv=Conversation.now;
+  const cv=Conversation.now,t=G.town?.ref||(cv?.sp instanceof GiverSpeaker?cv.sp.t:null),q=questBy(+arg),Q=q&&Quest.as(q);// (met where they stand: their holding)
   if(a==='qtalk-talk'){if(Q&&t)QuestTalk.open(Q,t);return}
-  if(a==='qtalk-done'){Conversation.now=null;G.mode='town';updateHUD(true);if(t)renderTown();else toWorld();return}
+  if(a==='qtalk-done'){Conversation.now=null;G.mode='town';updateHUD(true);if(G.town)renderTown();else toWorld();return}
   if(!Q||!cv||ov.hidden)return;
   if(a==='qtalk-word'){if(!Q.said&&cv.sp.key===Q.toKey){Q.give(cv);updateHUD(true)}}
   else if(a==='qtalk-hand'){if(t&&cv.sp instanceof GiverSpeaker){QuestTalk.hand(Q,cv,t);updateHUD(true)}}
