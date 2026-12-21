@@ -82,7 +82,9 @@ const costText=S=>[S.mp?S.mp+' MP':'',S.sp?S.sp+' SP':''].filter(Boolean).join('
 const blockMul=()=>Math.max(.05,(has('shieldwall')?.1:.2)-gm('block')-.01*skill('block'));
 function knock(u,ox,oy,f){if(!f||u.hp<=0)return;const a=Math.atan2(u.y-oy,u.x-ox),k=PHYSICS.on?1/physMass(u):u.s.big?.2:1;// (physics: by his mass)
   u.kx=(u.kx||0)+Math.cos(a)*f*6*k;u.ky=(u.ky||0)+Math.sin(a)*f*6*k}
-function stun(u,t){u.stun=Math.max(u.stun||0,u.s.big?t*.4:t);if(u.wind)u.wind=null}// (a hard attack's wind-up spoilt: movesets.js)
+// (a boss or a big beast: less each time it is stunned again within SKILL_RULES.stun decay s, the count kept on it: stunN, its time stunT)
+function stun(u,t){if(u.boss||u.s.big){const S=SKILL_RULES.stun;t*=(u.s.big?S.big:1)/(1+S.dr*(u.stunN||0));u.stunN=(u.stunN||0)+1;u.stunT=S.decay}
+  u.stun=Math.max(u.stun||0,t);if(u.wind)u.wind=null}// (a hard attack's wind-up spoilt: movesets.js)
 // with a bow or a staff the attack shoots instead: arrows cost stamina, bolts cost mana and splash
 const SHOT={ranged:{sp:7,mp:0,cd:.62,mult:.95},magic:{sp:0,mp:7,cd:.78,mult:1.15}};
 // The bow: hold to draw, let go to shoot. Power builds over DRAW_TIME and makes the arrow faster, farther and harder;
@@ -223,7 +225,6 @@ class HeroHands{
     X.spT+=dt;if(MANUAL_HERO&&X.spT>STAM.delay)X.sp=Math.min(maxSP(),X.sp+STAM.regen*(1+tm('spRegen'))*dt);X.mp=Math.min(maxMP(),X.mp+MANA_REGEN*tm('mpRegen')*dt);
     X.rollCd=Math.max(0,X.rollCd-dt);X.inv=Math.max(0,X.inv-dt);X.win=Math.max(0,X.win-dt);
     if(X.comboT>0&&(X.comboT-=dt)<=0)X.combo=0;
-    if(B.banner&&(B.banner.t-=dt)<=0)B.banner=null;
     if(X.chant)return chantStep(h,X,dt);if(X.dash)return dashStep(h,X,dt);if(X.leap)return leapStep(h,X,dt);if(X.art)return artStep(h,X,dt);// (a chant, a dash or a leap under way: battle/abilities.js; a weapon art's: weaponarts.js)
     if(X.roll>0){X.roll-=dt;h.x=clamp(h.x+X.rx*170*dt,8,BW-8);h.y=clamp(h.y+X.ry*170*dt,fieldTop(),fieldBot());h.face=X.rx>=0?1:-1;return true}
     if(X.buf&&h.cd<=0)swing();

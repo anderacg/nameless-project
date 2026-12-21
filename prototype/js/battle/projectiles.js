@@ -51,6 +51,8 @@ class Missile{
       const z0=u.z>0?u.z:0;B.arrows.push({...base,x:u.x,y:u.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,z:z0,vz:(4*H-z0)/T,g:8*H/T/T,T,H,t:0,life:9,arc:true});return}
     const v=mag?MAGIC_SPEED:BOLT_SPEED;
     B.arrows.push({...base,x:u.x,y:u.y-6*(B.world?WORLD_BATTLE.sprite:1),vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:mag?1.4:1.1,magic:mag,col:src.bolt||'#c58af0'});
+    // (a fireball (src.burst): flies as far as it was aimed, its range at most, and bursts there if no one is in its way: MagicBolt)
+    if(mag&&src.burst){const r=B.arrows[B.arrows.length-1];r.life=clamp(dist||src.range||140,12,src.range||140)/v;r.burst=true}
   }
   // Called at the original point in updateBattle: after unit movement/collision, before morale and battle-end checks.
   // (nobody moves while arrows fly: the grid, spatial.js, offers each the soldiers round it, in their order)
@@ -109,8 +111,11 @@ class MagicBolt extends Bolt{
   // (magic trains Spellcraft: a companion's as it hits; your hero's as you cast, combat.js)
   trains(){const a=this.a;if(a.by&&a.by.comp)compTrain(a.by.type,'spell',1.5)}
   blocked(dm){const a=this.a,bl=blockMul();dm*=Math.max(.5,bl);fx(a.x,a.y,'#cfe0ff',4);return dm}
-  strike(e){
-    super.strike(e);const a=this.a,sr=a.src&&a.src.splash||18,sm=a.src&&a.src.splashMul||.5;if(sr>=28)vfxExplode(a.x,a.y,sr,a.col);// (a fireball: an explosion, vfx.js)
+  // (a fireball spent at the end of its flight, no one hit: it bursts there all the same)
+  step(dt){super.step(dt);const a=this.a;if(a.burst&&a.life<=0){a.burst=false;this.splash(null)}}
+  strike(e){this.a.burst=false;super.strike(e);this.splash(e)}
+  // (its burst: everyone of the other side within its splash but e, the one it struck)
+  splash(e){const a=this.a,sr=a.src&&a.src.splash||18,sm=a.src&&a.src.splashMul||.5;if(sr>=28)vfxExplode(a.x,a.y,sr,a.col);// (a fireball: an explosion, vfx.js)
     B.rings.push({x:a.x,y:a.y,r:sr,life:.25,max:.25,col:'210,170,255'});for(const o of spatialOn()?SG.near(a.x,a.y+6,sr+1,a.team,true):B.units)if(o!==e&&o.hp>0&&battleEnemy(o,a)&&Math.hypot(o.x-a.x,o.y-6-a.y)<sr)Actor.of(o).wound(a.dmg*matchup(a.src||{},o.s)*sm,1,dtOf(a.src),a.by,true)
   }
 }

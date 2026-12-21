@@ -282,7 +282,7 @@ const stateMark=o=>{let m=STATE_MARKS.get(o);if(!m){m={};STATE_MARKS.set(o,m)}re
 function fxp(o){if(FXP.b!==B){FXP.length=0;FXP.b=B}if(fxLite()&&!FX_LITE.has(o.k))return;if(FXP.length>(typeof Quality!=='undefined'?Quality.now.fxCap:FXP_CAP))FXP.shift();o.age=0;if(o.fol){o.fx=o.fol.x;o.fy=o.fol.y-fxUp(o.fol.z||0)}const g=o.on||o.fol;if(g&&o.dz==null)o.dz=g.y-o.y;FXP.push(o)}
 // (his rings: what lifts him now)
 function stateRings(u){const C=STATE_FX.col,out=[],r=resolveOf(u);if(u.buffT>0)out.push(C.cry);
-  const b=B.banner;if(b&&battleFriend(b.team,u)&&Math.hypot(u.x-b.x,u.y-b.y)<b.r)out.push(C.banner);if(r&&r.standing&&r.standing())out.push(C.stand);return out}
+  if(u.wardT>0)out.push(C.banner);if(r&&r.standing&&r.standing())out.push(C.stand);return out}
 function stateAura(u,x,y,big){if(!STATE_FX.on||u.hp<=0)return;const rs=stateRings(u),r=resolveOf(u),m=r&&STATE_MARKS.get(r),t=performance.now()/1000;
   if(m&&m.rally!=null&&B.t-m.rally<STATE_FX.flare)rs.push(STATE_FX.col.rally);if(!rs.length)return;
   ctx.save();ctx.globalCompositeOperation='lighter';rs.forEach((c,i)=>{const p=.5+.5*Math.sin((t/STATE_FX.pulse+(u.id||0)*.13+i*.3)*6.283),R=(6+i*1.5)*big;

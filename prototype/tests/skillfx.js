@@ -19,7 +19,7 @@ Kit.suite(({ok,info})=>{
    t.SKILL_CAST[id]=(u,d)=>{called++;Math.random=()=>{n++;return rnd0()};try{f0(u,d)}finally{Math.random=rnd0}};
    try{t.castAbility(B.hero,id,{x:B.hero.x+70,y:B.hero.y})}finally{t.SKILL_CAST[id]=f0}
    const k=kinds();ok(called===1&&SIG[id].every(x=>k.has(x))&&n===0,id+': its signature ('+[...k].join(' ')+'), no Math.random ('+n+')');
-   if(id==='banner')ok(!!B.banner&&t.BANNER_AT.has(B.banner),'the banner: planted, its time kept');
+   if(id==='banner')ok(B.banners?.length===1&&t.BANNER_AT.has(B.banners[0]),'the banner: planted, its time kept');
    // (drawn at their middle: no throw, something drawn, no Math.random)
    for(const p of t.FXP)p.age=(p.del||0)+(p.life-(p.del||0))*.4;
    const w=watch(()=>{t.skillFxGround();t.skillFxAir()});ok(w.fill>0&&w.rnd===0,id+': drawn ('+w.fill+' fills, '+w.img+' pictures), no Math.random')}

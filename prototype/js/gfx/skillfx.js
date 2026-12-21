@@ -74,7 +74,7 @@ const SKILL_CAST={
     for(const o of [u,...alliesOf(u).filter(o=>Math.hypot(o.x-u.x,o.y-u.y)<R)])for(let i=0;i<S.motes;i++){const del=fxr()*.4;fxp({k:'skMote',x:o.x+fxUp((fxr()-.5)*8),y:o.y-fxUp(fxr()*4),fol:o,rise:16+fxr()*10,del,life:.7+del,col:fxr()<.7?'170,255,150':'255,240,160'})}},
   cry(u){const S=SKILL_FX.cry;for(let i=0;i<S.waves;i++)fxp({k:'skShout',x:u.x+fxUp((u.face||1)*3),y:bodyY(u,.8),fol:u,f:u.face||1,del:i*.12,life:S.life+i*.12});
     for(const o of B.units)if(o!==u&&o.hp>0&&battleFriend(o,u)&&o.buffT>0)fxp({k:'skFlare',x:o.x,y:bodyY(o,1)-fxUp(2),fol:o,del:fxr()*.25,life:S.flare})},
-  banner(u){const S=SKILL_FX.banner;BANNER_AT.set(B.banner,performance.now()/1000);for(let i=0;i<6;i++){const b=fxr()*6.283;fxp({k:'skSmoke',x:u.x+Math.cos(b)*3,y:u.y+Math.sin(b),sv:[Math.cos(b)*(14+fxr()*10),-3],r:2,col:'190,170,130',del:S.drop,life:S.drop+.6,area:true})}}};
+  banner(u){const S=SKILL_FX.banner,pb=Banners.of(u);if(pb)BANNER_AT.set(pb,performance.now()/1000);for(let i=0;i<6;i++){const b=fxr()*6.283;fxp({k:'skSmoke',x:u.x+Math.cos(b)*3,y:u.y+Math.sin(b),sv:[Math.cos(b)*(14+fxr()*10),-3],r:2,col:'190,170,130',del:S.drop,life:S.drop+.6,area:true})}}};
 // a leap's landing: the crater, dust
 function skillLand(u,r){const S=SKILL_FX.leap;fxp({k:'skCrater',x:u.x,y:u.y,r:Math.max(S.crater.r,(r||30)*.45),seed:fxr()*99|0,life:S.crater.life,area:true});skDust(u.x,u.y,S.dust,'180,160,120',20)}
 // a fireball's burst (vfx.js vfxExplode): its ring of fire, its scorch, smoke
@@ -123,12 +123,13 @@ function skillFxAir(){if(!B)return;if(FXP.length&&SKILL_FX.on){ctx.save();fxEach
   else if(p.k==='skFlare'){const y=Math.round(p.y-q*6),x=Math.round(p.x);ctx.fillStyle='rgba(255,170,90,'+a.toFixed(2)+')';ctx.fillRect(x-2,y+2,1,1);ctx.fillRect(x-1,y+1,1,1);ctx.fillRect(x,y,1,1);ctx.fillRect(x+1,y+1,1,1);ctx.fillRect(x+2,y+2,1,1);ctx.fillStyle='rgba(255,255,220,'+a.toFixed(2)+')';ctx.fillRect(x,y,1,1)}
   ctx.globalAlpha=1},fxOnMan);ctx.restore();artFxAir()}// (the weapon arts': artfx.js)
   skillBannerAir();specialFxAir();skillChantAir()}
-/* ---------- the War Banner (B.banner, battle/combat.js: its point, reach r, time left t, side) ---------- */
+/* ---------- the War Banners (B.banners, one a side, battle/abilities.js Banners: each its point, reach r, time left t, side) ---------- */
 const BANNER_AT=new WeakMap();
 // (since it was planted, s, by the real clock; and how it fades in its last second)
 function bannerNow(b){let t0=BANNER_AT.get(b);if(t0==null)BANNER_AT.set(b,t0=performance.now()/1000-1);return[performance.now()/1000-t0,Math.min(1,Math.max(0,b.t))]}
 // its reach on the ground: a faint field and a rim of dashes turning slowly
-function skillBannerGround(){const b=B.banner;if(!b)return;const [s,f]=bannerNow(b),S=SKILL_FX.banner;if(s<S.drop)return;const L=fieldLift(b.x,b.y),pu=.5+.5*Math.sin(s*3),r=b.r*Math.min(1,(s-S.drop)/.3+.2);
+function skillBannerGround(){for(const b of B.banners||[])bannerGround(b)}
+function bannerGround(b){const [s,f]=bannerNow(b),S=SKILL_FX.banner;if(s<S.drop)return;const L=fieldLift(b.x,b.y),pu=.5+.5*Math.sin(s*3),r=b.r*Math.min(1,(s-S.drop)/.3+.2);
   ctx.save();ctx.translate(0,-L);ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(232,185,74,'+((.05+.03*pu)*f).toFixed(3)+')';ctx.beginPath();ctx.ellipse(b.x,b.y,r,r*.42,0,0,6.283);ctx.fill();
   ctx.fillStyle='rgba(255,220,130,'+((.35+.2*pu)*f).toFixed(2)+')';const n=Math.round(r/2);for(let i=0;i<n;i++){if(i%4===3)continue;const a=i/n*6.283+s*.2;ctx.fillRect(Math.round(b.x+Math.cos(a)*r),Math.round(b.y+Math.sin(a)*r*.42),1,1)}ctx.restore()}
 // the banner itself: a pole a step behind where he stood (back px), its crossbar and finial, and its flag in its side's colour,
@@ -158,7 +159,8 @@ function skillChantAir(){for(let i=CHANTS.length-1;i>=0;i--){const E=CHANTS[i];i
     ctx.globalCompositeOperation='source-over';const w=Math.round(fxUp(S.bar[0])),h=Math.max(1,Math.round(fxUp(S.bar[1])/2)),x=Math.round(u.x-w/2),y=Math.round(bodyY(u,1.18));
     ctx.fillStyle='rgba(10,12,18,.65)';ctx.fillRect(x-1,y-1,w+2,h+2);ctx.fillStyle='rgb('+col+')';ctx.fillRect(x,y,Math.round(w*q),h);if(q>0){ctx.fillStyle='#fff';ctx.fillRect(x+Math.max(0,Math.round(w*q)-1),y,1,h)}}
   ctx.restore()}
-function skillBannerAir(){const b=B.banner;if(!b)return;const [s,f]=bannerNow(b),S=SKILL_FX.banner,k=worldEffectScale(),drop=s<S.drop?Math.round((1-s/S.drop)*24):0,[cw,ch]=S.cloth,H=S.h,pl=(SIDE[sideKey({team:b.team})]||SIDE.own).plate,still=reducedMotion(),bx=b.x-fxUp(S.back),by=b.y-fxUp(2);
+function skillBannerAir(){for(const b of B.banners||[])bannerAir(b)}
+function bannerAir(b){const [s,f]=bannerNow(b),S=SKILL_FX.banner,k=worldEffectScale(),drop=s<S.drop?Math.round((1-s/S.drop)*24):0,[cw,ch]=S.cloth,H=S.h,pl=(SIDE[sideKey({team:b.team})]||SIDE.own).plate,still=reducedMotion(),bx=b.x-fxUp(S.back),by=b.y-fxUp(2);
   ctx.save();ctx.globalAlpha=f;ctx.translate(Math.round(bx),Math.round(by-fieldLift(bx,by)));ctx.scale(k,k);ctx.translate(0,-drop);
   ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(-2,0,5,1);ctx.fillStyle='#4a3018';ctx.fillRect(0,-H,1,H+1);ctx.fillStyle='#7a5430';ctx.fillRect(-1,-H,1,H-2);
   ctx.fillStyle='#4a3018';ctx.fillRect(-1,-H+1,cw+2,1);ctx.fillStyle=S.trim;ctx.fillRect(-1,-H-2,3,1);ctx.fillRect(0,-H-3,1,3);

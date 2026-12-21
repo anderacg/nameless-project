@@ -134,7 +134,7 @@ function treeNodePane(S,k){
   const N=TREE[id],T=talentsOf(S),have=T.has(id),can=T.canTake(id),pts=T.points(),u=N.m.unlock,refund=T.quoteRefund(id),lv=T.profLv(k),sc=Math.round(100*treeScale(lv));
   const cost=T.cost(id),gate=T.gate(id),why=have?(refund.ok?'':refund.code==='gold'?'Not enough gold to unlearn it.':'A node above grows from it: unlearn that first.'):!T.reach(id)?'Learn a node linked to it first.':
     T.gated(id)?'Needs '+SKILLS[k].n+' '+gate+' (now '+lv+').':pts.left<cost?'Needs '+cost+' skill point'+(cost>1?'s':'')+', you have '+pts.left+': one each level.':'';
-  const str=Object.keys(N.m).some(q=>typeof N.m[q]==='number'||q==='sk')?'<p class="muted">At '+SKILLS[k].n+' '+lv+' it gives '+sc+'% of this ('+treeScaleText()+').</p>':'';
+  const str=Object.keys(N.m).some(q=>typeof N.m[q]==='number'||q==='sk')?'<p class="muted">The numbers above are its full strength. At '+SKILLS[k].n+' '+lv+' it gives '+sc+'% of them ('+treeScaleText()+').</p>':'';
   return '<aside class="tr-pane"><small>'+NODE_KIND(N)+', '+SKILLS[k].n+(N.hub?' path, after tier '+(N.tier+1):(N.branch?' side branch,':'')+' tier '+(N.tier+1))+', '+cost+' point'+(cost>1?'s':'')+(gate?', at '+gate:'')+'</small><h3>'+fbIcon(nodeIcon(N),24)+' '+htmlText(N.n)+'</h3><p>'+N.d+'</p>'+str+(u&&S===P?'<p class="muted">'+skillStats(u)+'.</p>':'')+
     (have?'<p class="good">Learned</p>'+fbBtn('tree-refund',id,'Unlearn, '+refundCost()+'g',refund.ok?'':'x'):fbBtn('tree-take',id,fbIcon(nodeIcon(N))+' Learn, '+cost+' point'+(cost>1?'s':''),can?'':'x','primary'))+(why?'<p class="muted">'+why+'</p>':'')+'</aside>'}
 /* the traits (were Basics; the owner, 2026-11-08): the moves everyone has from the start, and what your race and your past are. The
