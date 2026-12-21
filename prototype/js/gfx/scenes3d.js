@@ -132,6 +132,7 @@ class FieldHills{
 }
 class Field3D{
   constructor(V){const T=THREE,sc=ownScene(this,V,0x07090e);this.tape=new Tape();this.tape.k=WORLD3D.fine;this.key=null;this.on=false;
+    this.tape.hero=new Hero3D(V,sc,this.U);
     this.trees=new Trees3D(V,sc,this.U);
     this.men=new Sheet3D(V,'fmen',{scene:sc,U:this.U,light:this.light,cast:true});this.lists=new Arena3D(this);this.fcv=mkcv(1,1);this.ftex=V.tex(this.fcv);
     // (what lies flat: its sheet and its box (x, z, w, h), read by the ground's own material and the lists': View3D laid)
@@ -227,7 +228,7 @@ class Field3D{
   // (each that stands drawn onto the tape about its foot and stood there; a leader's name plate put where drawBattle draws it (s
   //  device px a field px, the camera at cx, cy) for namePlates under lay)
   figures(s,cx,cy,Cz){const t=this.tape,k=t.k,was=ctx,K=WORLD3D.reach,NP=NAME_PLATE.q,N=NAME_PLATE,w=FRAME_CSS.live?FRAME_CSS.w:cv.clientWidth,r=w&&cv.width?w/cv.width:1,q=bview().k;
-    this.trees.begin();
+    t.hero.begin();this.trees.begin();
     try{for(const o of battleEnts()){
       if(o.kind==='rock'&&o.r>0)continue;
       const tree=o.dk===1?o.s?.tree:o.kind==='tree'?obstacleLook(o).s.tree:null;
