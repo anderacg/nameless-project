@@ -5,7 +5,7 @@
 /* a kind, px of a figure: hip, sho, where its hind and its fore legs stand along it; back, its height at each; belly, its belly's; r its
    haunch and its chest, how far each goes past its legs; wide, how broad for its depth; leg, hind and fore, thick at the top and the
    foot; hock, how far back that bends; head [ahead of its forelegs, up, long, deep, its muzzle long, deep]; pale, its belly and low along its sides; nose, face,
-   shin, hoof: colours of their own; tail [long, thick, its tuft]; ears [high, wide, laid back]; horns as BEASTS3D's, but from its head's
+   shin, hoof: colours of their own; tail [long, thick, its tuft]; ears [high, wide, laid back, long: a hare's, broad to the end]; horns as BEASTS3D's, but from its head's
    crown [up, forward, across]; hump [behind its forelegs, long, high]; pied: dark patches */
 const WILD3D={
   w_deer:{hip:6,sho:13,back:[9.4,10.2],belly:6,r:[3.2,3.4],leg:[1.9,.85],hock:2,head:[4,15,4,3,2,1.8],pale:'#ece4d2',nose:'#7a4e2e',tail:[1.8,1.2,'#ece4d2'],ears:[1.9,1.1,.5]},
@@ -23,13 +23,13 @@ const WILD3D={
   w_buffalo:{hip:7,sho:17,back:[10.6,10.8],belly:4.8,r:[4.4,4.8],wide:1,leg:[2.7,1.6],hock:1,head:[3.8,9.4,4.3,4,2.2,3.1],nose:'#3e3a3c',tail:[6,.8,'#2e2620'],ears:[.6,1.8,1.3],hoof:'#262224',horns:[{c:'#c8bca0',w:[1.3,.3],pts:[[-.4,-.4,1.1],[-.2,-1.2,3.4],[.4,-2.8,4.6],[1.6,-4,4]]}]},
   w_pig:{hip:6,sho:12,back:[6.5,6.6],belly:2.4,r:[3.4,3.4],wide:1.05,leg:[1.9,1.3],hock:.4,head:[3.6,5.4,3.8,3.8,2,2.4],nose:'#e8b8b0',hoof:'#6a4a44',tail:[1.4,.5],ears:[1.3,1.4,-.7]},
   w_camel:{hip:7,sho:16,back:[12,12.4],belly:7,r:[3.8,4],wide:.95,leg:[2.7,1.3],hock:1,head:[9,15.4,4,3,2.6,2.1],tail:[4.6,.7,'#5a4430'],ears:[1,.8,1],hoof:'#5a4430',hump:[4,7,4.4]},
-  w_rabbit:{hip:3,sho:6,back:[4.6,3.6],belly:.9,r:[2.2,1.6],leg:[1.3,.75],hock:.5,head:[1.6,4.2,2.5,2.4,.8,1.1],tail:[.6,1.3,'#f4f0e8'],ears:[2.6,.8,1.1]},
-  w_hare:{hip:3,sho:7,back:[5.2,4.4],belly:1.1,r:[2.4,1.8],leg:[1.4,.8],hock:.6,head:[1.7,5.2,2.6,2.5,.9,1.2],tail:[.6,1.3,'#ffffff'],ears:[3.2,.85,1.2],hoof:'#8a8a90'}
+  w_rabbit:{hip:3,sho:6,back:[4.6,3.6],belly:.9,r:[2.2,1.6],leg:[1.3,.75],hock:.5,head:[1.6,4.2,2.5,2.4,.8,1.1],tail:[.6,1.3,'#f4f0e8'],ears:[2.5,1.25,1.05,true]},
+  w_hare:{hip:3,sho:7,back:[5.2,4.4],belly:1.1,r:[2.4,1.8],leg:[1.4,.8],hock:.6,head:[1.7,5.2,2.6,2.5,.9,1.2],tail:[.6,1.3,'#ffffff'],ears:[3,1.35,1.05,true],hoof:'#8a8a90'}
 };
 // (a kind's shape as the four-legged rig takes it)
 function wildShape(S){
   const m=(S.hip+S.sho)/2,h=S.hip-m,f=S.sho-m,[a,b]=S.back,e=S.belly,A=(a+e)/2,B=(b+e)/2,da=a-e,db=b-e,w=S.wide||.8,wa=da*w,wb=db*w,[hx,hy,hl,hh,sl,sh]=S.head,z=f+hx,[w0,w1]=S.leg,small=da<4.2,
-    x=Math.max(.7,Math.min(wa,wb)*.3),top=[hy+hh*.42,z-hl*.12],tn=S.tail,[eh,ew,eb]=S.ears,hoof=S.hoof||'#3a302a',tb=[A+da*.28,h-S.r[0]*.92],lay=small?'paw':'hoof',
+    x=Math.max(.7,Math.min(wa,wb)*.3),top=[hy+hh*.42,z-hl*.12],tn=S.tail,[eh,ew,eb,el]=S.ears,hoof=S.hoof||'#3a302a',tb=[A+da*.28,h-S.r[0]*.92],lay=small?'paw':'hoof',
     neck=[[B+db*.12,f+S.r[1]*.25,wb*.68,db*.8],[(B+db*.2+hy)/2,(f+S.r[1]*.6+z-hl*.4)/2+.2,(wb*.5+hh)/2*.8,(db*.6+hh)/2*.86],[hy-hh*.05,z-hl*.28,hh*.72,hh*.82]],
     leg=(zz,up,mid,lz)=>({x,up:[up,zz],mid:[mid,lz],low:[Math.min(.95,e*.3),zz],upper:[[up+w0*.5,zz,w0*1.05,w0*1.5],[(up+mid)/2,(zz+lz)/2,w0*.9,w0],[mid,lz,w1*1.15,w1*1.25]],lower:[[mid+.15,lz,w1*1.1,w1*1.2],[Math.min(.9,e*.3),zz,w1,w1]],end:lay});
   return{coat:'#a0683a',hide:[.8,1.15,S.pale||2],hoofC:hoof,pawC:hoof,legC:S.shin||1.3,shinC:S.shin||1.6,blow:'gore',
@@ -38,7 +38,7 @@ function wildShape(S){
     head:{at:[hy,z-hl*.3],ink:S.face||[.8,1.1,1.6],nose:2,noseC:S.nose||S.face||null,rows:[[hy+hh*.12,z-hl*.5,hh*.55,hh*.62],[hy+hh*.06,z-hl*.08,hh*.86,hh*.98],[hy-hh*.06,z+hl*.34,(hh+sh)*.38,(hh+sh)*.44],[hy-hh*.22,z+hl*.42+sl*.8,sh*.72,sh*.8]]},
     tail:{at:tb,rows:[[tb[0],tb[1]+.2,tn[1]*.8,tn[1]*.8],[tb[0]-tn[0]*.5,tb[1]-Math.min(1,tn[0]*.5),tn[1],tn[1]],[tb[0]-tn[0],tb[1]-Math.min(1.1,tn[0]*.55),tn[2]&&tn[0]>3?tn[1]*1.9:tn[1]*.6,tn[2]&&tn[0]>3?tn[1]*1.9:tn[1]*.6]],tipC:tn[2]},
     fore:leg(f,e+db*.28,e*.52+.3,f+.05),hind:leg(h,e+da*.34,e*.56+.3,h-S.hock*.55-.15),
-    ears:[top[0],top[1]-hl*.2,hh*.3,eh,ew],earBack:eb,eye:[hy+hh*.16,z+hl*.16,hh*.4],eyeC:S.eye||'#1e1814',beard:S.beard,pied:S.pied,pale:S.pale,
+    ears:[top[0],top[1]-hl*.2,hh*.3,eh,ew],earBack:eb,earLong:el,eye:[hy+hh*.16,z+hl*.16,hh*.4],eyeC:S.eye||'#1e1814',beard:S.beard,pied:S.pied,pale:S.pale,
     hump:S.hump&&[B+db*.42,f-S.hump[0],...S.hump.slice(1)],horns:(S.horns||[]).map(q=>({...q,pts:q.pts.map(([u,v,s])=>[top[0]+u,top[1]+v,s])}))}
 }
 for(const [k,S] of Object.entries(WILD3D))BEASTS3D[k]=beastWhole(wildShape(S));

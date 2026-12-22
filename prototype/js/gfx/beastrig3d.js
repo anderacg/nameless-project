@@ -190,7 +190,7 @@ class BeastRig3D extends BeastBody{
   // (what stands on its head: its ears, its eyes; its mane down its neck)
   crown(K){
     const T=t=>this.tone(t),D=pal(K.maneC||'dark');
-    if(K.ears){const [y,z,x,h,w=.75]=K.ears,c=K.earC?this.ink(K.earC):T(1.3);for(const s of [-1,1])this.form(this.head,c,[[y-.4,w,w*.8,s*x,z],[y+h*.4,w*.93,w*.67,s*(x+.1),z-.1],[y+h,.12,.12,s*(x+.05),z+.1-h*(K.earBack||0)*.8]],0)}
+    if(K.ears){const [y,z,x,h,w=.75]=K.ears,c=K.earC?this.ink(K.earC):T(1.3);for(const s of [-1,1])this.form(this.head,c,K.earLong?[[y-.4,w*.6,.5,s*x,z],[y+h*.4,w,.55,s*(x+.15),z-h*.4*(K.earBack||0)*.8],[y+h*.8,w*.9,.5,s*(x+.3),z-h*.8*(K.earBack||0)*.8],[y+h,w*.35,.3,s*(x+.35),z-h*(K.earBack||0)*.8]]:[[y-.4,w,w*.8,s*x,z],[y+h*.4,w*.93,w*.67,s*(x+.1),z-.1],[y+h,.12,.12,s*(x+.05),z+.1-h*(K.earBack||0)*.8]],0)}
     if(K.beard){const [y,z,,d]=K.head.rows[2];this.near(()=>this.rope(this.head,T(1.8),[[y-d*.4,z,0],[y-d*.4-K.beard,z-.3,0]],.8,.15))}
     if(K.eye)this.near(()=>{const [y,z,x]=K.eye,e=Math.max(1,x/1.7);for(const s of [-1,1])this.box(this.head,K.eyeC||'#1a1a20',s*x,y,z,.3*e,.55*e,.6*e)});
     if(K.mane){

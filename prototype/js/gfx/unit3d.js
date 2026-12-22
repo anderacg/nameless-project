@@ -129,7 +129,7 @@ function fallenBare(){if(B.world||!B.corpses||typeof World3D!=='undefined'&&Worl
 class Units3D{
   constructor(V,scene=V.scene,U=V.veilU,up=up3,cam=V.cam){
     Object.assign(this,{V,scene,U,up,cam,n:0,sig:0,cap:0,plain:false,on:false,lit:false,most:0,least:0,tris:0});this.store=UnitStore.of(V);
-    this.way=new WeakMap();this.beasts=new Beasts3D(this);this.birds=new Birds3D(this);this.plains={value:0};this.whole={value:1}
+    this.way=new WeakMap();this.beasts=new Beasts3D(this);this.birds=new Birds3D(this);this.critters=new Critters3D(this);this.plains={value:0};this.whole={value:1}
   }
   // (none this frame yet; size: a man's here (1 on a field of its own, less on the map): far enough off for the plain bodies, or so far that they are cards again (WORLD3D.units))
   begin(size=WORLD_BATTLE.sprite/WORLD_BATTLE.scale){

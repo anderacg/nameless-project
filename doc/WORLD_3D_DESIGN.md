@@ -48,7 +48,14 @@ The owner, 2026-12-22: "Ok go for the horses, riders and beasts". Every mount an
   - **Height.** A flyer keeps `alt` over the ground, and eases over a cliff's edge (`BIRD3D.ease`). A wader's feet are under the water, a duck's body a little.
   - **Shadow.** None of their own (small ones flickered); a flyer's soft spot on the ground sheet stays.
   - **Ox and drover.** `Wagons3D.walkers` puts the ox (`BEASTS3D.ox`) and the drover, a person in `CARAVAN_ART.look`, at the cart's own heading and slope. The wagon keeps only their yoke. Until their bodies are made, or with `units.beasts` off, the plain team stands in.
-  - **Still pictures:** hares, squirrels, lizards, butterflies, fish; and every bird when zoomed so far out that people are their plain bodies.
+  - **Still pictures:** every bird when zoomed so far out that people are their plain bodies.
+- **The small life** (2026-12-22, the owner: "Ok go for the hares, squirrels, lizards, butterflies and fish"). `critters3d.js` `CRITTERS3D` has each kind's few numbers; its colours stay its picture's (`AMB_LOOK.pal`, `AMB_PAL`).
+  - **Bodies.** The hare is the wild game's, on the four-legged rig, brown or a snow hare's white. The squirrel, the lizard, the butterfly and the fish have a rig each (`CritterRig3D`). Clips: sit, run, fly, leap.
+  - **What they do.** A hare lies, grazes, hops and bolts in bounds; a squirrel sits up under its tail, then darts; a lizard suns itself and runs in curves; a butterfly beats its wings in its own colour; a fish comes out nose up and goes in nose down, each its own way. `ambient.js` still decides all of it: `ambGround` and `ambFish` ask `Critters3D.put` first and draw the picture if it says no.
+  - **Shared with the birds.** `SmallLife3D` (`birds3d.js`): put in the figures' mesh, turned the way it goes, no shadow of its own.
+  - **The splash.** A fish's rings lie flat on the water in the 3D view (`ambientFlat`); they stood up like a card.
+  - **Ears.** A hare's and a rabbit's were thin and looked like horns: broad and rounded now, the wild ones too (`earLong`).
+  - **Off:** `WORLD3D.units.critters` false; zoomed far out they are pictures, as the birds are.
 
 ## 1. How to play it
 
