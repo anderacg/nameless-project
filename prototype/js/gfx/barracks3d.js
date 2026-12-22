@@ -1,8 +1,9 @@
 'use strict';
 
 class Barracks3D extends Shop3D{
+  lay(){this.hall();this.standard();this.yard()}
   build(V,l){
-    this.hall();this.standard();this.yard();
+    this.lay(l);
     return {...this.finish(V,l,[-4.64,2.94,6.36]),guard:this.turn(3.9,7.6,0)}
   }
   hall(){

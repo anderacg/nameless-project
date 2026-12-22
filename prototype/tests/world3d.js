@@ -625,9 +625,10 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     // the land's colour as shown, before the veil; one walk of the lamps for both sums
     // a fight on the map's ground marks (Marks3D): on a sheet of their own, read last, under its men
     {VV.flatMap={value:null};VV.flatR={value:new T3.Vector4(0,0,1,1)};VV.marks={value:null};VV.markR={value:new T3.Vector4(0,0,0,0)};
-     const GV=VV.relief(new T3.MeshLambertMaterial(),null,null,{X:0,Y:0,N:0,w:1,h:1}),GS={uniforms:{},vertexShader:'#include <begin_vertex>\n#include <project_vertex>',fragmentShader:'#include <shadowmap_pars_fragment>\n#include <map_fragment>\n#include <lights_fragment_end>\n#include <opaque_fragment>\n#include <colorspace_fragment>'};GV.onBeforeCompile(GS);
+     const GV=VV.relief(new T3.MeshLambertMaterial(),null,null,{X:0,Y:0,N:0,w:1,h:1}),GS={uniforms:{},vertexShader:'#include <begin_vertex>\n#include <project_vertex>',fragmentShader:'void main() {\n#include <shadowmap_pars_fragment>\n#include <map_fragment>\n#include <lights_fragment_end>\n#include <opaque_fragment>\n#include <colorspace_fragment>\n}'};GV.onBeforeCompile(GS);
      const f=GS.fragmentShader,v=GS.vertexShader,il=f.indexOf('texture2D(flatMap,'),ih=f.indexOf('else diffuseColor*=vec4(hidden('),io=f.indexOf('linearToOutputTexel(vec4(fo_,1.))'),iv=f.indexOf('clamp((vg_-va_)*2.'),im=f.indexOf('texture2D(marks,mu)');
      ok(/void lampBoth\(/.test(v)&&/lampBoth\(vLampW,inverseTransformDirection\(transformedNormal,viewMatrix\),[\d.]+,la_,lb_\);vLampV=la_;vLampF=lb_;/.test(v)&&!/vLampV=lampSum\(/.test(v)&&!/lampSum\(vLampW/.test(f)&&v.split('for(int i=0;i<LAMPS;i++)').length===3,'the map\'s ground among them: both its sums (on its face, on what lies flat on it) of one walk of the lamps');
+     ok(/if\(sh_\.g>\.5\)diffuseColor\.rgb=waterOver\(/.test(f)&&f.split('uniform float waterT').length===2&&f.indexOf('if(wat_>0.)')>f.indexOf('=waterOver(')&&f.indexOf('if(wat_>0.)')<f.indexOf('linearToOutputTexel(vec4(fo_,1.))')&&GS.uniforms.waterT===t.Water3D.u.waterT,'the land\'s own material moves its water: over its colour, then the sky and the sun in it, before the veil');
      ok(VV.relief.length===4&&GV.customProgramCacheKey()==='relief'&&GS.uniforms.flatMap===VV.flatMap&&GS.uniforms.flatR===VV.flatR&&il>0&&ih>il&&/laid_=true;\}\}else diffuseColor/.test(f)&&f.split('texture2D(flatMap,').length===2,
        'what lies flat on the land read by the land\'s own material (no second mesh over it), only where its picture shows that ground');
      ok(io>0&&iv>io&&/fl_\.rgb\*\(mix\(shade,amb,sun_\*ml_\)\*\(1\.-[\d.]+\*\(1\.-ml_\)\)\+vLampF\)/.test(f)&&/gl_FragColor\.rgb=mix\(gl_FragColor\.rgb,linearToOutputTexel\(vec4\(fo_,1\.\)\)\.rgb,fl_\.a\)/.test(f)&&/float sun_=1\.;/.test(f)&&f.includes('shadow=mix(1.,shadow,see_);sun_=shadow;'),
@@ -891,11 +892,15 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
         'the map zoomed out: a plant past '+R.toFixed(0)+' px of the camera\'s middle not drawn, one '+N.soft/2+' px inside it at half its size, one at the middle whole; all three at the closest zoom')
     }finally{t.CHEAT.noFog=keep.fog;t.VIEW_SEEN.on=keep.seen;t.ARMY_SIGHT.at=keep.at;Z.near=keep.near;N.on=keep.on;A.set(keep.was,0)}
    }
-   {const G=t.Ground3D,d=new Uint8Array([0,255,27,9,31,249]),red=G.heights(d,3,2,true),rgba=G.heights(d,3,2,false),fill=G.fill(new Uint8Array(24),3,2);
-    ok(red.image.data===d&&red.format===T3.RedFormat&&red.unpackAlignment===1&&red.magFilter===T3.NearestFilter&&
-      rgba.format===T3.RGBAFormat&&rgba.image.data.length===24&&d.every((v,i)=>rgba.image.data[4*i]===v)&&
-      fill.colorSpace===T3.SRGBColorSpace&&fill.minFilter===T3.LinearFilter,'one byte per terrain height on WebGL 2, matching WebGL 1 red samples and filtered colour fill');
-    red.dispose();rgba.dispose();fill.dispose()
+   // the water's own byte beside the lift's (gfx/water3d.js; the owner, 2026-12-22, of moving water: "Ok go for it")
+   {const G=t.Ground3D,Wt=t.Water3D,N0=t.CHUNK,sh=new Uint8Array([0,255,27,9,31,249]),R0={cy:0,cv:{height:2},dep:[0,0,0,3e4,-1,1],shd:[7,0,3,9,9,300],wet:[1,1,1,1,1,1],ice:[0,0,1,0,0,0]},
+      d=Wt.mix(sh,R0,null,0,3,2,0,2),four=Wt.mix(sh,R0,null,0,3,2,0,4),rg=G.heights(d,3,2,true),rgba=G.heights(four,3,2,false),fill=G.fill(new Uint8Array(24),3,2);
+    ok(sh.every((v,i)=>d[i*2]===v&&four[i*4]===v)&&rg.format===T3.RGFormat&&rg.unpackAlignment===1&&rg.magFilter===T3.NearestFilter&&rgba.format===T3.RGBAFormat&&
+      fill.colorSpace===T3.SRGBColorSpace&&fill.minFilter===T3.LinearFilter,'the land\'s lift a byte a px as it was, on WebGL 2 and on WebGL 1, and filtered colour fill');
+    ok(d[1]===7&&d[3]===1&&d[5]===0&&d[7]===9&&d[9]===0&&d[11]===(300&255)&&d.every((v,i)=>i%2===0||four[(i>>1)*4+1]===v),'beside it how far each px of water lies from its bank: at least 1 for water, none for ice nor where no ground shows');
+    const o2=Wt.mix(new Uint8Array(6),{...R0,cy:1,dep:[N0,N0,N0,N0+1,N0+1,N0+1]},R0,N0,3,1,1,2);ok(o2[1]===9&&o2[3]===0&&o2[5]===(300&255)&&o2[7]===7&&o2[9]===1&&o2[11]===0,'the rows of the chunk north of it over its own, each by its own water');
+    const was=K.water.on,on=()=>{Wt.tick(1500);return Wt.u.waterOn.value};try{K.water.on=true;ok(on()===1&&Wt.u.waterT.value>0,'it moves by one clock all the land shares');K.water.on=false;ok(on()===0,'off by its number, and it is the picture\'s own water again')}finally{K.water.on=was}
+    rg.dispose();rgba.dispose();fill.dispose()
    }
    {const view={scene:new T3.Scene(),tex:()=>new T3.Texture(),veiled:m=>m},ground=new t.Ground3D(view),fog=t.CHEAT.noFog,Z=t.MAPZOOM,near=Z.near;
     const forest=['oak','spruce','dead'].map((sp,i)=>({tree:{sp,v:1},x:6+i,y:7,ay:20})),box={x:0,y:0,w:24,h:24};
@@ -1158,6 +1163,11 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
       L.real=false;dk=1;F.lit(o,2,V);ok(got.sky===null&&!F.sun.userData.off&&F.sun.intensity===L.sunI&&F.light.r===1&&got.lamps.length===0,'the real lights off: the fixed light, as before')}
      finally{window.darkness=dk0;L.real=r0;setB(B0)}}
     c.geometry.dispose();m.geometry.dispose();m.material.dispose();c.material.dispose();sheet.tex.dispose()}
+   // (the thin water about a man in it (Tape wash) stood at his feet on a sheet of its own, just before him, blended: Sheet3D washes)
+   {const soft=[],view={scene:new T3.Scene(),tex:()=>new T3.Texture(),standMat:(...a)=>{soft.push(!!a[5]);return new T3.MeshBasicMaterial()}},men=new t.Sheet3D(view,'men'),wat=new t.Sheet3D(view,'wat',{soft:true}),tp=new t.Tape();
+    tp.begin(0,0);tp.ctx.fillRect(-2,-8,4,6);tp.wash(()=>tp.ctx.fillRect(-5,-2,10,3));men.add({x:5,y:6,lift:-1,box:tp.box,ops:tp.ops,sig:'1'});men.washes(wat,tp,200);
+    const it=wat.items[0],n=tp.ops.length;men.end();wat.end();
+    ok(n===1&&tp.box[3]===-2&&it&&it.x===5&&it.y===6&&it.lift===-1&&it.z>0&&it.box[3]===1&&!soft[0]&&soft[1]&&wat.mesh.geometry.drawRange.count===6,'a man\'s water a blended card of its own at his feet, out of his own picture')}
    {const view={scene:new T3.Scene(),tex:()=>new T3.Texture(),standMat:()=>new T3.MeshBasicMaterial()},sheet=new t.Sheet3D(view,'test',{xray:true});
     const add=(x,fade,foe)=>sheet.add({x,own:x===1,foe:!!foe,y:15,box:[-2,-3,4,1],fade,ops:[],sig:String(x)});
     add(1,.3);sheet.end();const m=sheet.mesh,g=m.geometry,idx=g.index,attr=g.attributes.position;

@@ -30,6 +30,9 @@ class Shop3D extends Site3D{
     else if(m==='dirt')k*=.83+.28*hs(x,y,28);
     return [col>>16,col>>8&255,col&255].map(c=>Math.min(255,Math.round(c*k))).concat(m==='glass'?254:255)
   }
+  // (its footing, world px (march.js footCut): its faces laid as finish lays them, made by lay(l) alone; t, l its holding and lot)
+  static footing(t,l,kind){const S=new (kind==='stable'?Stable3D:Barracks3D)(t,l,false),X=(l.x+l.n/2)*TILE,Y=(l.y+l.n/2)*TILE;S.lay(l);
+    return footCut(S.out.flatMap(f=>{const P=f.P.map(([x,y,h])=>{const [a,u,b]=S.turn(x/2,y/2,h/2);return[X+a,Y+b,u]});return P.slice(2).map((p,i)=>[P[0],P[i+1],p])}))}
   finish(V,l,lamp){
     const mesh=buildingMesh(V,this.out.sort((a,b)=>b.fh-a.fh),(f,u,v)=>this.paint(f,u,v),([x,y,h])=>this.turn(x/2,y/2,h/2));
     mesh.position.set((l.x+l.n/2)*TILE,0,(l.y+l.n/2)*TILE);

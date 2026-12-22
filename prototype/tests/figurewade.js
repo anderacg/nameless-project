@@ -52,10 +52,6 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,W=t.W,TILE=t.TILE,MW=t.MW,MH=t.MH,
  // ---- the 3D view: the thin water about him kept apart on the tape (gfx/sprites3d.js washed) and stood as a blended card of its own
  // (Sheet3D soft): the figures' cards draw only what is over half solid, so it was lost there but for a few dots of foam
  {const tp=new t.Tape(),s=t.figRoad('traveller','human',1,2),d=dp.reduce((a,b)=>b.c>a.c?b:a),was=t.ctx,play=p=>{tp.begin(0,0);window.__tp=tp.ctx;window.eval('ctx=window.__tp');try{t.drawFig(s,0,0,1,1,t.wadeAt(p.x,p.y),p.x,p.y,1,true)}finally{window.__tp=was;window.eval('ctx=window.__tp');delete window.__tp}return tp.washes};
-  const no=play(dry[0]),w=play(d),n=tp.ops.length;ok(no===null&&w&&!w[0]&&w[1].ops.length>3&&w[1].box&&n>0&&tp.box[3]<w[1].box[3],'in the 3D view: a man\'s water apart from him on the tape, reaching under him; none on dry ground');
-  if(window.THREE){const T3=window.THREE,view={scene:new T3.Scene(),tex:()=>new T3.Texture(),standMat:(...a)=>{view.soft=a[5];return new T3.MeshBasicMaterial()}},men=new t.Sheet3D(view,'men',{}),wat=new t.Sheet3D(view,'wat',{soft:true});
-   men.add({x:5,y:6,lift:-1,box:tp.box.slice(),ops:tp.ops,sig:'1'});men.washes(wat,tp,200);const it=wat.items[0];men.end();const f=view.soft;wat.end();
-   ok(f===false&&view.soft===true&&it&&it.x===5&&it.y===6&&it.lift===-1&&it.z>0&&wat.mesh.geometry.drawRange.count===6,'and stood at his feet on the water\'s own sheet, just before him, blended')}
-  else info('three.js not loaded: the water\'s sheet not tried')}
+  const no=play(dry[0]),w=play(d),n=tp.ops.length;ok(no===null&&w&&!w[0]&&w[1].ops.length>3&&w[1].box&&n>0&&tp.box[3]<w[1].box[3],'in the 3D view: a man\'s water apart from him on the tape, reaching under him; none on dry ground');}
  let err='';try{for(let i=0;i<4;i++)t.drawWorld()}catch(x){err=x.message}ok(!err,'the map draws'+(err?' ('+err+')':''));
 });

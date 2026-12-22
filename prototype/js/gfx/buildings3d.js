@@ -324,7 +324,6 @@ class Lots3D{
   sync(x0,y0,x1,y1){const V=this.V,seen=new Set();let made=0;
     this.market.begin();this.small.clear();this.ports.length=0;this.boards.clear();// (boards: each holding's notice board as stood this time: World3D.boardAt)
     for(const t of TOWNS){if(!t.lots||t.x<x0-400||t.x>x1+400||t.y<y0-400||t.y>y1+400)continue;
-      let shops;
       for(const l of t.lots){const X=l.x*TILE,Y=l.y*TILE,N=l.n*TILE;if(X>x1||X+N<x0||Y>y1||Y+N<y0)continue;seen.add(l);
         const live=inSight(X+N/2,Y+N/2),on=live||seenTile(l.x,l.y)||seenTile(l.x+l.n-1,l.y+l.n-1);
         let o=this.lots.get(l);
@@ -332,8 +331,7 @@ class Lots3D{
         if(on&&l.k==='port'&&(live?l.st:remembered)==='built')this.ports.push(t);
         const stage=live?Worksite3D.stage(t,l):o?.stage??(remembered==='building'?1:remembered==='ruined'?-1:0);
         if(!on&&!o)continue;
-        if(!shops&&l.k==='house')shops=HoldSpots.assign(t);
-        const shop=stage||!shops?null:l===shops.recruit?'recruit':l===shops.stable?'stable':null;
+        const shop=stage?null:Lots3D.shop(t,l);
         const key=!live&&o?o.key:l.k+':'+l.type+':'+l.lv+':'+l.n+':'+(l.yaw|0)+':'+stage+
           (shop?':'+shop+':'+t.kind+':'+(live?facCol(t):t._memCol||facCol(t))+':'+(live&&t.owner?facDev(t.owner):''):'');
         if(o&&o.key!==key){this.drop(l);o=null}
@@ -356,6 +354,12 @@ class Lots3D{
       else if(o.mesh)o.mesh.visible=false
     }
   }
+  // (the shop lot l of holding t is drawn as, its own model in 3D (Barracks3D, Stable3D), else null)
+  static shop(t,l){if(l.k!=='house')return null;const S=HoldSpots.assign(t);return l===S.recruit?'recruit':l===S.stable?'stable':null}
+  // (a lot this view draws with a model of its own, not its picture's (march.js lotFooting): a shop's ('recruit', 'stable'), a market's
+  //  piece's ('nook': Market3D lot); else null. Its footing: its model cut at a man's height (march.js footCut), world px)
+  static own(t,l){if(l.st!=='built'||Worksite3D.stage(t,l))return null;return l.k==='nook'&&Market3D.types.has(l.type)?'nook':Lots3D.shop(t,l)}
+  static footing(t,l,own){const N=l.n*TILE;if(own==='nook')return Market3D.footing(l.type,l.x*TILE+N/2,l.y*TILE+N/2,l.seed,N/16,l.yaw||0);return Shop3D.footing(t,l,own)}
   // (is its building laid in 3D: its entry on the map's list then draws only what is not the building: World3D figures)
   has(l){const o=this.lots.get(l);return this.small.has(l)||!!(o&&o.mesh&&o.mesh.visible)}
   drop(l){const o=this.lots.get(l);if(o&&o.mesh){this.V.scene.remove(o.mesh);dropMesh(o.mesh)}this.lots.delete(l)}

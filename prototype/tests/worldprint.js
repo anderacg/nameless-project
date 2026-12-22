@@ -1357,7 +1357,15 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  stand by their trade's doors near it, so the first two spots (by Ashford, by day and night) show them: 34c87caa to 51398425
 //  (ca1a3e72 7f791fb6 3d511ea1 653a2220 to 161f2a43 7457e726 723391cb 48a7cbb4; the third spot's as before). Checked: with GIVER_FIG.on
 //  false W6 is 34c87caa. W1-W5, W7, W8 and B2 held)
-const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'be75240a',W4:'dd8f6d5d',W5:'7fdb1e40',W6:'51398425',W7:'8df72347',W8:'d4fda0ad',B2:'1e789fb9'};
+// (W7, W8 re-recorded 2026-12-22, on purpose: what stands blocks what is drawn (the owner, 2026-12-22: "make sure buildings
+//  obstacle is correctly apply to the models. The same goes for small objects"; world/march.js modelFooting, MARCH_FOOT head/low,
+//  siteFooting, gfx/structures.js dressFooting): on the 2D map a part raised off the ground (a house on its plinth, a cart's bed)
+//  now blocks, a site blocks its picture's own model, and the dressing by the houses (gardens, goods, benches) blocks, so the
+//  marchers and the folk walk round them. Its values: W7 8df72347 to 62519339 (the 3 days), W8 d4fda0ad to 503b3bb0 (the movers
+//  after 600 frames). W1-W6, B2 and the generator's sums held. Checked: the commit before (bbf3a113) gives 8df72347 and d4fda0ad;
+//  then W7 62519339 to befd367d the same day: a centre's hull is drawn round the building alone (holdMain), its fountain, carts and
+//  crates on footings of their own, so its square is open to walk; W8 and the rest held)
+const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'be75240a',W4:'dd8f6d5d',W5:'7fdb1e40',W6:'51398425',W7:'befd367d',W8:'503b3bb0',B2:'1e789fb9'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold

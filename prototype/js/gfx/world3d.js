@@ -174,6 +174,7 @@ const World3D={
     {const S=CHEAT.noFog||!VIEW_SEEN.on?null:yourSight(F.V);V.blind=!!S&&(all.x>S.x1+S.rm||all.x+all.w<S.x0-S.rm||all.y>S.y1+S.rm||all.y+all.h<S.y0-S.rm)}
     // everyone (their lights and names queued as they draw), what lies flat and lives on the ground, then the fog and the night over it
     T('figures',()=>this.figures(F,fb));
+    Water3D.tick(performance.now());
     T('ground life',()=>{this.bridges.sync(x0,y0,x1,y1);this.moats.sync(x0,y0,x1,y1);this.flat.sync(F,fb);this.marks.sync(this.flat.lb);this.under.sync(sb)});
     T('fog and night',()=>{const a=this.veil.sync(F,sb,real);this.known.sync(F,sb);this.lamps(F,real?a:0);this.lots.night(a);this.stood.night(a)});
     T('picture drawn',()=>{V.men(this.movers,V.sun,V.o,1);V.render()});

@@ -219,18 +219,24 @@ function lotDress(t){
     if(art)P.snow=climAt(P.x*TILE+8,P.y*TILE+8)==='frost';P.dry=climAt(P.x*TILE+8,P.y*TILE+8)==='desert';// (dry: no hedge, the owner, 2026-12-13)
     list.push(Object.assign(P,{x:P.x*TILE,y:P.y*TILE,w:P.w*TILE,h:P.h*TILE,cv:art?dressArt(art,P,h,rank):dressPic(P,h,rank),lot:l.id}))}
   return list}
+// (a dressing's footing on the map (march.js marchFootings): the foot of what stands in its picture (picFooting of cv.stand); in the
+//  3D view, which stands its goods and its fence as models of their own (drawLotGround), its standing cards' foot and theirs)
+function dressFooting(d){const z=LOT_DRESS.z,at=r=>({x:d.x+r.x,y:d.y+r.y,w:r.w,h:r.h});if(footView()!==3)return picFooting(d.cv.stand,z).map(at);
+  const out=picFooting(d.cv.up,z).map(at);for(const p of d.cv.goods||[])out.push(...Market3D.footing(p.kind,d.x+p.x,d.y+p.z,d.lot+p.x*2,p.k??.74));
+  const f=d.cv.fence;if(f){const x=d.x+f[0],y=d.y+f[1],X=d.x+f[2],Y=d.y+f[3];out.push({x,y,w:X-x,h:1},{x,y:Y-1,w:X-x,h:1},{x,y,w:1,h:Y-y},{x:X-1,y,w:1,h:Y-y})}
+  return out}
 // (a lot's model, its yaw as it was: lotSpec settles a lot's yaw (saved) when first drawn, never for the dressing's sake)
 function lotQuiet(t,l){const had=Object.prototype.hasOwnProperty.call(l,'yaw'),y=l.yaw;try{return lotModel(t,l)}finally{if(had)l.yaw=y;else delete l.yaw}}
 // (a dressing's picture W x H, drawn by draw(f, sh, lie): f a fine px rect, sh a shadow, lie(fn) what fn draws lies on the ground;
 //  and twice more for the 3D view (world3d.js Stand3D): cv.lie what lies (the shadows, the soil, the earth, a hide pegged out), cv.up
-//  what stands (the rest). The picture itself as ever)
-function dressTwo(W,H,draw){const lie=mkcv(W,H),up=mkcv(W,H),gl=lie.getContext('2d'),gu=up.getContext('2d');let flat=false;
+//  what stands (the rest). The picture itself as ever; cv.stand what stands in it, its goods and fence too: its footing (dressFooting))
+function dressTwo(W,H,draw){const lie=mkcv(W,H),up=mkcv(W,H),st=mkcv(W,H),gl=lie.getContext('2d'),gu=up.getContext('2d'),gs=st.getContext('2d');let flat=false;
   let goods=null,fence=null;
   const cv=mkc(W,H,g=>{
-    const f=(c,a,b,w,hh)=>{rect(g,c,a,b,w||1,hh||1);rect(flat?gl:gu,c,a,b,w||1,hh||1)};
+    const f=(c,a,b,w,hh)=>{rect(g,c,a,b,w||1,hh||1);rect(flat?gl:gu,c,a,b,w||1,hh||1);if(!flat)rect(gs,c,a,b,w||1,hh||1)};
     const sh=(a,b,w,hh)=>{for(const q of [g,gl]){q.fillStyle=LOT_DRESS.shade;q.fillRect(a,b,w,hh)}};
     // The full picture keeps the item. Only the 3D pass replaces it with a mesh.
-    const ink=(c,a,b,w,h)=>rect(g,c,a,b,w,h),shade=(a,b,w,h)=>rect(g,LOT_DRESS.shade,a,b,w,h);
+    const ink=(c,a,b,w,h)=>{rect(g,c,a,b,w,h);rect(gs,c,a,b,w,h)},shade=(a,b,w,h)=>rect(g,LOT_DRESS.shade,a,b,w,h);
     f.fence=(...box)=>{fence=box;return [ink,shade]};
     f.prop=(kind,x,y,k=.74)=>{
       (goods??=[]).push({kind,x:x/LOT_DRESS.z,z:y/LOT_DRESS.z,k});
@@ -243,7 +249,7 @@ function dressTwo(W,H,draw){const lie=mkcv(W,H),up=mkcv(W,H),gl=lie.getContext('
     draw(f,sh,
       fn=>{const was=flat;flat=true;try{fn()}finally{flat=was}})
   });
-  cv.fence=fence;cv.goods=goods;cv.lie=lie;cv.up=up;return cv}
+  cv.fence=fence;cv.goods=goods;cv.lie=lie;cv.up=up;cv.stand=st;return cv}
 // (its picture, LOT_DRESS.z fine px a game px; s: the side its building stands on, -1 its left, 1 its right, 0 above it)
 function dressPic(P,h,rank){const L=LOT_DRESS,z=L.z,W=P.w*TILE*z,H=P.h*TILE*z;return dressTwo(W,H,(f,sh,lie)=>{
   if(P.kind==='goods'){// barrels, crates and sacks by its wall (or before it), each its shadow under it

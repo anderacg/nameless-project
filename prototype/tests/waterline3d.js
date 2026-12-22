@@ -2,7 +2,7 @@
 
 // The ground overlay uses painted rows. Its height and water masks use the original map rows.
 Kit.suite(({ok})=>{
-  const t=T,A=t.WorldArt,saved={view:A.view,chunks:A.chunks,motion:window.reducedMotion,state:window.viewState};
+  const t=T,A=t.WorldArt,saved={view:A.view,chunks:A.chunks,motion:window.reducedMotion,state:window.viewState,water:t.WORLD3D.water.on};
   const water=new t.Waterline3D(),size=64,n=size*size,wet=new Uint8Array(n),ice=new Uint8Array(n);
   const dep=new Int16Array(n),lift=new Int16Array(n).fill(4),shd=new Uint8Array(n),shore=[];
   for(let i=0;i<n;i++){
@@ -25,6 +25,8 @@ Kit.suite(({ok})=>{
   try{
     A.view=new Set([0]);A.chunks=new Map([[0,rec]]);
     window.reducedMotion=()=>false;window.viewState=()=>2;
+    ok(t.Water3D.on()&&!render(0).length,'while the graphics chip moves the water (gfx/water3d.js) no foam is painted for its banks');
+    t.WORLD3D.water.on=false;
     const far=render(0,false),near=render(0),coarse=render(0,true,[],[],1);
     ok(far.length&&far.every(([x])=>x===12)&&near.some(([x])=>x>12)&&coarse.some(([x])=>x>12),
       'close views add a second crest toward open water at either drawing resolution');
@@ -51,6 +53,6 @@ Kit.suite(({ok})=>{
     ice.fill(0);window.viewState=()=>1;A.chunks.set(0,rec);
     ok(!render(0,true,bridges,decks).length,'no animated foam or ripples in remembered terrain')
   }finally{
-    A.view=saved.view;A.chunks=saved.chunks;window.reducedMotion=saved.motion;window.viewState=saved.state
+    A.view=saved.view;A.chunks=saved.chunks;window.reducedMotion=saved.motion;window.viewState=saved.state;t.WORLD3D.water.on=saved.water
   }
 });
