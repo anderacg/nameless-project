@@ -154,7 +154,7 @@ function drawMarcherAt(u,o,cam){
 // carries; none: s alone); in water cut figure px up from its feet, cut off at the line and wading (drawWading, the water about map px
 // (mx, my), where its feet are drawn); cut 0, as on dry ground)
 function wadeDraw(s,x,y,sx,k,bx,by,cut,id,moving,mx,my,body){ctx.save();ctx.translate(x,y);ctx.scale(sx,k);if(cut){ctx.beginPath();ctx.rect(bx-8,by-8,s.width+16,s.height+8-cut);ctx.clip()}
-  if(body)body();else ctx.drawImage(s,bx,by);ctx.restore();if(cut)drawWading(s,x,y,sx,k,bx,by,cut,id,moving,mx,my)}
+  if(body)body();else ctx.drawImage(s,bx,by);ctx.restore();if(cut)washed(()=>drawWading(s,x,y,sx,k,bx,by,cut,id,moving,mx,my))}
 // (a man in water (wadeDraw): his picture s drawn at (x, y) scaled (sx, k), its corner (bx, by); the water cut figure px up his body.
 // Under the line his body faint and wavering; at it a darker band of water and a broken ring of foam, wavering; a ripple ring
 // spreading from him, quicker while he moves; all of it only over the screen's px where water is drawn (the owner: "the water circle

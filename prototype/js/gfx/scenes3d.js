@@ -133,7 +133,7 @@ class FieldHills{
 class Field3D{
   constructor(V){const T=THREE,sc=ownScene(this,V,0x07090e);this.tape=new Tape();this.tape.k=WORLD3D.fine;this.key=null;this.on=false;
     this.trees=new Trees3D(V,sc,this.U);
-    this.men=new Sheet3D(V,'fmen',{scene:sc,U:this.U,light:this.light,cast:true});this.lists=new Arena3D(this);this.fcv=mkcv(1,1);this.ftex=V.tex(this.fcv);
+    this.men=new Sheet3D(V,'fmen',{scene:sc,U:this.U,light:this.light,cast:true});this.waters=new Sheet3D(V,'fwaters',{scene:sc,U:this.U,light:this.light,soft:true});this.lists=new Arena3D(this);this.fcv=mkcv(1,1);this.ftex=V.tex(this.fcv);
     // (what lies flat: its sheet and its box (x, z, w, h), read by the ground's own material and the lists': View3D laid)
     this.laid={laidMap:{value:this.ftex},laidR:{value:new T.Vector4(0,0,1,1)}};
     const g=this.plane=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(12),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array([0,1,1,1,0,0,1,0]),2));g.setIndex([0,2,1,1,2,3]);
@@ -238,9 +238,9 @@ class Field3D{
       const n=NP.length;t.begin(o.x,o.y);ctx=t.ctx;try{drawFieldEnt(o)}catch(e){}finally{ctx=was}
       for(let i=n;i<NP.length;i++){const p=NP[i];p.x=q*Cz*(p.x/k-cx);p.y=q*Cz*(p.y/k-cy);p.S=Math.round(Math.max(N.min,Math.min(N.max,p.S*r*s/k))/r)}
       const b=t.box;if(!b||!t.ops.length)continue;b[0]=Math.max(b[0],-K);b[1]=Math.max(b[1],-K);b[2]=Math.min(b[2],K);b[3]=Math.min(b[3],K);if(b[2]<=b[0]||b[3]<=b[1])continue;
-      const up=this.up(o.x,o.y);this.men.add({x:o.x,y:o.y,lift:up,tilt:this.hills?groundTilt(this.upF,o.x,o.y,up):null,box:b,ops:t.ops,marks:t.marks,sig:t.h+','+t.ops.length})}}
+      const up=this.up(o.x,o.y);this.men.add({x:o.x,y:o.y,lift:up,tilt:this.hills?groundTilt(this.upF,o.x,o.y,up):null,box:b,ops:t.ops,marks:t.marks,sig:t.h+','+t.ops.length});if(t.washes)this.men.washes(this.waters,t,K)}}
     finally{ctx=was}
-    this.trees.end();this.things(t);this.lists.flags(this,t);this.men.end()}
+    this.trees.end();this.things(t);this.lists.flags(this,t);this.men.end();this.waters.end()}
   // (what stands on a cave's floor (battle/interior.js InteriorArt stand: its stalagmites and stones, a cellar's crates, a camp's
   //  stakes, tents and plunder), each its own picture on its foot, turned to the camera as a man is; its chests are models (base))
   things(t){const S=this.art?this.art.stood:[],was=ctx;

@@ -21,6 +21,11 @@ function layStill(fn){const was=LAY_UP;LAY_UP={still:true};try{fn()}finally{LAY_
 //  2026-12-15: "The ui navigator such as path quest encounter etc. is a bit off when in 3d": each call was moved as a point of the
 //  ground, a mark 20 px over its goal as the ground 20 px north of it, off to one side once the view turned). In 2D just drawn)
 function layAt(x,y,fn){layUp(0,fn,x,y)}
+// (what fn draws thin over a figure standing in water: his body under it, the shade and the rings about him. The figures' cards draw
+//  only what is over half solid (View3D standMat), so in the 3D view nearly all of it was lost (the owner, 2026-12-22: "make sure
+//  water effect is draw correctly on character, I find sometime it not drawing on character"): kept apart on the tape (Tape washes)
+//  and stood as a card of its own, blended (Sheet3D soft). back: behind him, else before him. In 2D just drawn)
+function washed(fn,back=false){const T=ctx.__tape;if(T&&T.wash)T.wash(fn,back);else fn()}
 /* A tape's sum: each call kept mixed in with what it was given and its transform, so two tapes that would draw the same picture have
    the same sum, and a sheet draws again only the pictures whose sums changed (Sheet3D; the owner's phone, 2026-12-18: of 17
    figures standing about one changed a frame, and the whole sheet was drawn and sent again for it). A number to a 1024th, a word
@@ -60,7 +65,10 @@ class Tape{
     const T=this;this.ctx=new Proxy(this.sh,{get(s,k){if(k==='canvas')return cv;if(k==='__tape')return T;if(k in T.own)return T.own[k];const v=s[k];return typeof v==='function'?T.fn(k):v},
       set(s,k,v){if(typeof v==='function'){if(v===T.fns[k])delete T.own[k];else T.own[k]=v;return true}s[k]=v;T.ops.push(['=',k,v]);T.h=tapeMix(tapeMix(T.h,k),v);return true},
       deleteProperty(s,k){delete T.own[k];return true},getOwnPropertyDescriptor(s,k){return k in T.own?{value:T.own[k],writable:true,configurable:true,enumerable:true}:undefined}})}
-  begin(x,y){this.ops=[];this.h=0;this.o=null;this.marks=[];this.fade=1;this.m=[1,0,0,1,-x,-y];this.ox=x;this.oy=y;this.stack.length=0;this.box=null;this.path=null;this.own={};this.sh.reset?.()}
+  begin(x,y){this.ops=[];this.h=0;this.o=null;this.marks=[];this.fade=1;this.m=[1,0,0,1,-x,-y];this.ox=x;this.oy=y;this.stack.length=0;this.box=null;this.path=null;this.own={};this.washes=null;this.sh.reset?.()}
+  // (what fn draws kept apart from the entry's own calls, its own sum and box: washed. washes: [behind him, before him])
+  wash(fn,back){const L=this.washes||(this.washes=[null,null]),i=back?0:1,w=L[i]||(L[i]={ops:[],h:0,o:null,box:null,marks:[]}),was={ops:this.ops,h:this.h,o:this.o,box:this.box,marks:this.marks};
+    Object.assign(this,w);try{fn()}finally{L[i]={ops:this.ops,h:this.h,o:this.o,box:this.box,marks:this.marks};Object.assign(this,was);this.path=null}}
   // (a point under the transform, into the box)
   pt(x,y,r=0){const [a,b,c,d,e,f]=this.m,X=a*x+c*y+e,Y=b*x+d*y+f,s=r*Math.hypot(a,b);this.grow(X-s,Y-s,X+s,Y+s)}
   // (and into its mark's own box, drawn under layUp: marks, each mark's box, for a sheet whose pictures cast shadows (a mark none))
@@ -147,8 +155,8 @@ class Cards3D{
     if(cg)for(const k in geo.attributes)cg.setAttribute(k,geo.attributes[k]);
     if(this.mesh){this.mesh.geometry.dispose();this.mesh.geometry=geo;if(this.cast){this.cast.geometry.dispose();this.cast.geometry=cg}}
     else{
-      const V=this.V,o=this.sheet,mat=V.standMat(this.tex,o?.U,o?.light,!!o,o?.overlay||false);
-      this.mesh=new T.Mesh(geo,mat);this.mesh.frustumCulled=false;this.mesh.renderOrder=o?.overlay?1.75:o?2:1;
+      const V=this.V,o=this.sheet,mat=V.standMat(this.tex,o?.U,o?.light,!!o,o?.overlay||false,!!o?.soft);
+      this.mesh=new T.Mesh(geo,mat);this.mesh.frustumCulled=false;this.mesh.renderOrder=o?.overlay?1.75:o?.soft?2.1:o?2:1;
       (o?.scene||V.scene).add(this.mesh);
       // (its pictures' shadows on the ground: the same quads laid flat, over the flat sheet and under the pictures)
       if(cg){this.cast=new T.Mesh(cg,V.castMat(this.tex,o.U,o.light));this.cast.frustumCulled=false;this.cast.renderOrder=1.5;(o.scene||V.scene).add(this.cast)}
@@ -185,6 +193,9 @@ class Sheet3D extends Cards3D{
     this.name=name;this.K=o.K||WORLD3D.fine;this.cv=c;this.g=c.getContext('2d');this.items=[];this.slots=[];this.made=0
   }
   add(it){this.items.push(it)}
+  // (what the tape kept apart for it (Tape washes), the last one added, each onto the soft sheet S at its foot: a hair behind it or before it)
+  washes(S,t,K){const it=this.items[this.items.length-1],i=this.items.length-1;t.washes.forEach((w,j)=>{const b=w&&w.box;if(!b||!w.ops.length)return;b[0]=Math.max(b[0],-K);b[1]=Math.max(b[1],-K);b[2]=Math.min(b[2],K);b[3]=Math.min(b[3],K);
+    if(b[2]>b[0]&&b[3]>b[1])S.add({x:it.x,y:it.y,lift:it.lift,box:b,ops:w.ops,fade:it.fade,sig:w.h+','+w.ops.length,z:i*.02+(j?.01:-.01)})})}
   end(){const K=this.K,W=this.cv.width,its=this.items,Q=WORLD3D.sheets,q=Q.slot,was=this.slots,S=[],g=this.g,now=performance.now();let x=1,y=1,row=0;
     for(const it of its){const [x0,y0,x1,y1]=it.box,w=Math.ceil((x1-x0)*K)+2,h=Math.ceil((y1-y0)*K)+2,a=Math.ceil(w/q)*q,b=Math.ceil(h/q)*q;if(x+a>W){x=1;y+=row+1;row=0}if(a>W){S.push(null);continue}
       it.sx=x;it.sy=y;it.sw=w;it.sh=h;S.push({x,y,w:a,h:b,sig:it.sig});x+=a+1;row=Math.max(row,b)}
@@ -230,7 +241,7 @@ class Sheet3D extends Cards3D{
     for(const b of it.marks)g.fillRect(K*b[0]+fx-1,K*b[1]+fy-1,K*(b[2]-b[0])+2,K*(b[3]-b[1])+2)}
   quad(cards,it,i,W,H){
     const [x0,y0,x1,y1]=it.box,u=it.sx+1,v=it.sy+1,K=this.K;
-    cards.put(it.x,it.lift||0,it.y,x0,x1,-y1,-y0,u/W,(u+(x1-x0)*K)/W,1-(v+(y1-y0)*K)/H,1-v/H,i*.02,it.fade??1);
+    cards.put(it.x,it.lift||0,it.y,x0,x1,-y1,-y0,u/W,(u+(x1-x0)*K)/W,1-(v+(y1-y0)*K)/H,1-v/H,it.z??i*.02,it.fade??1);
     if(cards.tilt){const g=it.tilt,a=cards.tilt.array,o=(cards.q-1)*12;for(let j=0;j<12;j+=3){a[o+j]=g?g[0]:0;a[o+j+1]=g?g[1]:0;a[o+j+2]=g?g[2]:0}}
   }
 }
