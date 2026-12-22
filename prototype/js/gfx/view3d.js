@@ -72,7 +72,7 @@ const WORLD3D={
   // tall, their plain bodies (fewer faces), cards: under this many, cards again; pace: plain on the pace's last step; make: new looks
   // made a frame at most (a card till his is); keep: a look unseen this many frames may give up its room; bodies, stances: the rows
   // of 1024 texels kept for each; corners: the most a body has; turn: how fast a man turns in a fight (rad a second)
-  units:{on:true,mounts:true,beasts:true,plain:22,cards:8,pace:true,make:4,keep:240,bodies:512,stances:256,corners:6144,turn:11},
+  units:{on:true,mounts:true,beasts:true,birds:true,plain:22,cards:8,pace:true,make:4,keep:240,bodies:512,stances:256,corners:6144,turn:11},
   // the water about a man in it (sprites3d.js washed): drawn this many px nearer than he is
   wash:6,
   xray:{tint:[.98,.86,.52],foe:[.95,.42,.34],a:.7,near:10,dim:.4},

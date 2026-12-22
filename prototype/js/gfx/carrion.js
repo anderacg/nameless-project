@@ -76,9 +76,9 @@ class Carrion{
         m.next-=dt;if(day&&m.birds.length<m.most&&m.next<=0&&(B.length||!m.sent)){m.birds.push(new CarrionBird(m,this.species(m.x,m.y),vis()+AMBIENT.margin+24));m.sent++;m.next=ambIn(m.sent<m.most?A.gap:A.again)}
         m.birds=m.birds.filter(b=>b.step(dt,F,inV,spots))}}}
   // (each on the wing: f(x, y: its ground point, alt, its picture, alpha), as ambient.js ambBirds)
-  static air(f){const rm=reducedMotion();for(const b of this.all())if(b.air)f(b.x,b.y,b.alt,b.pic(rm),b.alpha)}
+  static air(f){const rm=reducedMotion();for(const b of this.all())if(b.air)f(b.x,b.y,b.alt,b.pic(rm),b.alpha,b.sp,b.t+b.ph,b)}
   // (each on the ground, by its feet with everyone)
-  static ground(ents,cam){for(const b of this.all())if(!b.air)ents.push({x:b.x,y:b.y,nf:1,f:()=>ambPut(b.pic(false),snapV(b.x)-cam.x,snapV(b.y)-cam.y+1)})}
+  static ground(ents,cam){for(const b of this.all())if(!b.air)ents.push({x:b.x,y:b.y,nf:1,f:()=>Birds3D.onBody(b)||ambPut(b.pic(false),snapV(b.x)-cam.x,snapV(b.y)-cam.y+1)})}
   // ---- the battle screen (ambientBattle): once it is over, a place on its field: the fallen nearest the view's middle
   static field(S){const A=CARRION.battle,v=camView(),mx=v.x+v.w/2,my=v.y+v.h/2,cs=(B.corpses||[]).filter(c=>Number.isFinite(c.x));if(!CARRION.on||!cs.length||ambR()>=A.chance)return null;
     const o=cs.reduce((a,b)=>Math.hypot(b.x-mx,b.y-my)<Math.hypot(a.x-mx,a.y-my)?b:a);

@@ -103,6 +103,15 @@ class WagonModel3D extends MarketModel3D{
     this.beam([22,15,5],[28,1,5],.64,this.wood[0]);
     this.beam([17,6.8,-2.6],[25.7,7,-1],.32,strap)
   }
+  // (what is left of that when the ox and its drover are models of their own: the yoke on its neck, its bows, the lead to his hand)
+  yoke(){
+    this.box(11.4,14.3,0,1.67,1.26,9.4,this.wood[1]);
+    for(const s of [-1,1]){
+      this.beam([10.4,10.3,4*s],[11.4,14.1,4*s],.9,this.wood[0]);
+      this.beam([11.4,14,2.9*s],[12.6,7.6,2.7*s],.62,this.wood[0])
+    }
+    this.beam([12.6,7.6,-2.7],[12.6,7.6,2.7],.62,this.wood[0])
+  }
   hoof(){
     this.box(0,-5.45,0,1.75,5.6,1.62,0x9f805d);
     this.box(.23,-6.5,0,2.24,1.56,1.86,0x41312a)
@@ -112,6 +121,9 @@ class WagonModel3D extends MarketModel3D{
     this.box(.4,-5.7,0,2.42,1.5,1.75,0x332723)
   }
 }
+
+// (the ox's middle and the drover's place, px from the axle [ahead, aside])
+const WAGON_TEAM={ox:24.5,man:[41,5.4]};
 
 // Rigid parts share one instance batch per shape, including the faction-tinted covers.
 class Wagons3D extends PropInstances3D{
@@ -181,7 +193,21 @@ class Wagons3D extends PropInstances3D{
     this.root.makeRotationY(Math.atan2(Z-v,u-X)).multiply(this.turn.makeRotationZ(pitch));
     this.root.scale(this.scale.setScalar(k)).setPosition(X,y,Z)
   }
-  draw(kind,col,goods,distance,gait){
+  /* the ox and its drover, models among the men (unit3d.js): it stands where the cart's pitch is read (place), so on the ground, going
+     by the way it has gone (px); he at its head, in his owner's colour (caravans.js CARAVAN_ART look). false: not made yet, or
+     everyone is a picture (then the plain ones are, team) */
+  walkers(col,distance,moving){
+    const M=World3D.tape?.units,k=cvK(),K=BEASTS3D.ox,W=WAGON_TEAM,o=Wagons3D.OX,d=Wagons3D.drover(col),e=this.root.elements,yaw=Math.atan2(e[2],e[0]);
+    if(!M?.on||!WORLD3D.units.beasts||!M.store.body(o,0)||!M.store.body(d,0))return false;
+    const at=(x,z)=>[e[0]*x+e[8]*z+e[12],e[1]*x+e[9]*z+e[13],e[2]*x+e[10]*z+e[14]],still=reducedMotion()?0:Time.t,[x,y,z]=at(W.ox,0);
+    M.beasts.put(o,x,y,z,k,yaw,moving?'walk':'idle',moving?distance/(K.step[0]*k):still*.3,-Math.atan2(e[1],Math.hypot(e[0],e[2])));
+    const [X,,Z]=at(W.man[0],W.man[1]),n=World3D.now,t=moving?distance/(4*WALK.foot*WALK.step):still*.43,clip=moving?'walk':'idle';
+    M.put(d,0,X,n?n.up+M.up(X,Z)-M.up(n.footX,n.footZ):M.up(X,Z),Z,k,yaw,clip,t,clip,t);return true
+  }
+  static OX={beast:'ox',coat:CARAVAN_ART.coat,ramp:true,v:0};
+  static MEN=new Map();
+  static drover(col){let L=this.MEN.get(col);if(!L)this.MEN.set(col,L={...CARAVAN_ART.look,eye:PEOPLE_EYE,team:col});return L}
+  draw(kind,col,goods,distance,gait,moving=gait>0){
     const burnt=kind==='wreck',alone=kind!=='cart';
     this.part(kind);
     if(!burnt){
@@ -192,6 +218,7 @@ class Wagons3D extends PropInstances3D{
     const r=CARAVAN_ART.wheel[1];
     this.part('wheels',0,r,0,-distance/(r*cvK()));
     if(alone)return;
+    if(this.walkers(col,distance,moving)){this.part('yoke',18.5);return}
     this.part('team',18.5);
     const stride=gait?Math.sin((gait-.5)*Math.PI*2/CARAVAN_ART.steps):0;
     for(const s of [-1,1]){

@@ -42,6 +42,13 @@ The owner, 2026-12-22: "Ok go for the horses, riders and beasts". Every mount an
 - **In the saddle.** A rider sits where the mount's back is in its stance (`Beasts3D.seat`): he rises and pitches with it and rears when it does. The water's line and his shadow are told how far up he sits. His lance comes down as he nears his foe.
 - **The dead.** A mount goes down on its side or its belly, its rider thrown clear, across it or under it, as the pictures say (`DEATHS.rider`, `DEATHS.mount`). A horse left behind by its rider stands, bolts and dies as one of them too. A beast dies the way its picture does (`PX.BEAST_DEATHS`), its back to you (its legs to you, it looked to be trotting), and nothing of it under the ground (`BeastBody.lift`). A boss dead keeps his size and his coat.
 - **The dead on the map** (2026-12-22, the owner: "Check dead animals"). When a fight ended its fallen turned from models into flat pictures standing up. Now each lies on as the body that fell there (`Units3D.lain`, asked by `world/carcasses.js` `BodyRot.ents`), man or beast, your own remains too; rotting, it is washed green; its bones at last are a model (`bones3d.js` `BoneRig3D`: a man's or a beast's, as long as it was). How it lay is saved with it (`Carcass.asFell`), so it lies the same after a load. A hunter's kill and the poacher's deer lie so too. A slain skeleton's loose bones are still a picture.
+- **The ox, the pets and the birds** (2026-12-22, the owner: "Ok go for the caravan ox, pets and birds").
+  - **Birds.** `birds3d.js` `BIRDS3D` has a species' few numbers; its colours, its span on the map and its wingbeat stay in `AMB_LOOK` (`ambient.js`). `FlyerRig3D` makes two bodies of each: standing, wings shut, and flying, two joints a wing. Clips: idle, walk, peck (`peck:long` for carrion birds), swim, preen; fly, soar, tuck.
+  - **Who puts them.** `ambBirds`, `Carrion.air` and `PetFlock.air` hand on the species, its clock and itself after the picture. `Birds3D.air` puts the map's flyers in the figures' mesh, `Birds3D.field` a field fight's, `Birds3D.ground` and `onBody` those down. One put as a model is in `flown`, and its picture is left out.
+  - **Height.** A flyer keeps `alt` over the ground, and eases over a cliff's edge (`BIRD3D.ease`). A wader's feet are under the water, a duck's body a little.
+  - **Shadow.** None of their own (small ones flickered); a flyer's soft spot on the ground sheet stays.
+  - **Ox and drover.** `Wagons3D.walkers` puts the ox (`BEASTS3D.ox`) and the drover, a person in `CARAVAN_ART.look`, at the cart's own heading and slope. The wagon keeps only their yoke. Until their bodies are made, or with `units.beasts` off, the plain team stands in.
+  - **Still pictures:** hares, squirrels, lizards, butterflies, fish; and every bird when zoomed so far out that people are their plain bodies.
 
 ## 1. How to play it
 
@@ -448,7 +455,7 @@ The battle clock drives the ram, throwing arms and projectiles. Pausing freezes 
 
 ### Caravans and roadside carts
 
-`Wagons3D` uses the two-wheeled ox cart from `caravans.js` at the guards' scale. The last road heading sets its initial direction. Movement turns the rig, distance turns the wheels and the existing caravan gait moves the legs. The axle and the front of the team sample the road or bridge to set the pitch. Nearby guards and trade banners still use the party renderer.
+`Wagons3D` uses the two-wheeled ox cart from `caravans.js` at the guards' scale. The last road heading sets its initial direction. Movement turns the rig, distance turns the wheels and the way gone moves the legs (the ox and its drover are models: "The ox, the pets and the birds"). The axle and the front of the team sample the road or bridge to set the pitch. Nearby guards and trade banners still use the party renderer.
 
 The two largest positive loads determine the visible cargo. Grain, wool and spice use sacks, liquids use casks and timber uses bundled logs. Other goods use crates. The shape batches are shared between visible caravans. Canvas colour varies per instance. Picking tests the cart, ox and drover in model space.
 

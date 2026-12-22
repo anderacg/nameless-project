@@ -129,13 +129,13 @@ function fallenBare(){if(B.world||!B.corpses||typeof World3D!=='undefined'&&Worl
 class Units3D{
   constructor(V,scene=V.scene,U=V.veilU,up=up3,cam=V.cam){
     Object.assign(this,{V,scene,U,up,cam,n:0,sig:0,cap:0,plain:false,on:false,lit:false,most:0,least:0,tris:0});this.store=UnitStore.of(V);
-    this.way=new WeakMap();this.beasts=new Beasts3D(this);this.plains={value:0};this.whole={value:1}
+    this.way=new WeakMap();this.beasts=new Beasts3D(this);this.birds=new Birds3D(this);this.plains={value:0};this.whole={value:1}
   }
   // (none this frame yet; size: a man's here (1 on a field of its own, less on the map): far enough off for the plain bodies, or so far that they are cards again (WORLD3D.units))
   begin(size=WORLD_BATTLE.sprite/WORLD_BATTLE.scale){
     const Q=WORLD3D.units,C=this.cam,P=World3D.pace,px=C?.top?this.V.cv.height/(C.top-C.bottom)*this.V.rise*24*size:99;
     this.n=0;this.sig=0;this.most=this.least=0;this.tris=0;this.on=Q.on&&!!this.V.r?.capabilities?.vertexTextures&&px>=Q.cards;this.plain=px<Q.plain||Q.pace&&P.lv>=WORLD3D.pace.steps.length;
-    if(this.on)this.store.tick();
+    if(this.on)this.store.tick();this.birds.begin();
     // (the last frame's people, to tell which way each has gone: goes)
     const f=this.folk;this.folk=this.crowd;this.crowd=f;this.nf=this.nc||0;this.nc=0
   }

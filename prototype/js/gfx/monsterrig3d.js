@@ -168,4 +168,4 @@ class SerpentRig3D extends BeastBody{
 }
 const BEAST_RIGS={eight:EightRig3D,blob:BlobRig3D,serpent:SerpentRig3D};
 // (a beast's rig, by its kind's; its bones': bones3d.js)
-const beastRig=(L,o)=>new (BoneRig3D.KINDS[L.beast]?BoneRig3D:BEAST_RIGS[BEASTS3D[L.beast].rig]||BeastRig3D)(L,o);
+const beastRig=(L,o)=>new (BEAST_RIGS[L.rig||BEASTS3D[L.beast].rig]||BeastRig3D)(L,o);

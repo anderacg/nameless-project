@@ -42,6 +42,10 @@ function wildShape(S){
     hump:S.hump&&[B+db*.42,f-S.hump[0],...S.hump.slice(1)],horns:(S.horns||[]).map(q=>({...q,pts:q.pts.map(([u,v,s])=>[top[0]+u,top[1]+v,s])}))}
 }
 for(const [k,S] of Object.entries(WILD3D))BEASTS3D[k]=beastWhole(wildShape(S));
+/* a caravan's ox (world/caravans.js CARAVAN_ART: its coat, its horns; gfx/wagons3d.js puts it in its yoke): heavier than a cow, a
+   hump at its withers, its head carried low */
+BEASTS3D.ox=beastWhole({...wildShape({hip:7,sho:18,back:[12,12.6],belly:4.8,r:[4.8,5],wide:.98,leg:[3,1.8],hock:1,head:[4.2,9.6,4.6,4.4,2.4,3.3],pale:'#d4c8ae',nose:'#cab49c',tail:[7,.8,'#3e302a'],ears:[.8,2,1.3],hoof:'#3e302a',hump:[1.6,5.4,2.6],
+  horns:[{c:'#ece4cc',w:[1.1,.3],pts:[[-.4,-.6,1.4],[.2,-.4,3],[2,.4,3.4],[3.2,1.2,2.9]]}]}),coat:'#b8a486'});
 
 /* the birds: body [up, long, broad, deep], its neck's root and its head [up, forward], how thick; comb, beak, leg; tail [up, back, wide];
    step, from as a beast's */
