@@ -300,7 +300,7 @@ function lookOf(type,team,hero,v,cid,cg,heroGear=hero?P.gear:null){
     // (a crossbow its own look, and so its own shot: the reload a crossbow's, battle/actors.js shotKind; the owner, 2026-11-01)
     if(hk==='ranged')o.weapon=hw&&(hw.base==='crossbow'||hw.shot?.flat)?'xbow':'bow';else if(hk==='magic')o.weapon='staff';
     else if(hero&&unarmed())o.weapon=null;// (bare hands: combat.js FISTS)
-    else if(hw)o.weapon=hw.look?.weapon||(hw.base==='spear'||hw.tag==='spear'?'spear':hw.base==='warhammer'||hw.icon==='club'?'hammer':hw.base==='dagger'||hw.icon==='dagger'?'dagger':hw.base==='axe'||hw.icon==='axe'?'axe':hw.base==='great'||hw.base==='greatsword'?'great':'sword');
+    else if(hw)o.weapon=itemWeapon(hw);
     const body=hero?heroGear.body:cg&&cg.body,head=hero?heroGear.head:cg&&cg.head,lg=hero?heroGear.legs:cg&&cg.legs,ft=hero?heroGear.feet:cg&&cg.feet;
     // (what is worn on the legs and the feet: a rider's seated leg shows them, RIDER_LEG)
     if(lg&&ITEMS[lg]&&ITEMS[lg].col)o.legsC=ITEMS[lg].col;if(ft&&ITEMS[ft]&&ITEMS[ft].col)o.feetC=ITEMS[ft].col;
@@ -312,7 +312,8 @@ function lookOf(type,team,hero,v,cid,cg,heroGear=hero?P.gear:null){
     if(body&&ITEMS[body]&&ITEMS[body].col){const bi=ITEMS[body];o.outer=bi.col;o.armor=bi.base==='mail'||bi.icon==='plate'?itemArmor(body)==='plate'?'plate':'mail':'leather';if(bi.look){o.armor=bi.look.armor;o.harness=!!bi.look.harness;if(bi.look.belt)o.beltC=bi.look.belt}}
     if(head&&ITEMS[head]&&ITEMS[head].col){o.helm=ITEMS[head].look?.helm||'kettle';o.helmC=ITEMS[head].col}
     // (a shield in the off hand shows, slung on his arm: drawn only, offShield (his kind's o.shield is what CharacterMind reads))
-    const off=hero?heroGear.offhand:cg&&cg.offhand,oi=off&&ITEMS[off];if(oi&&oi.icon==='shield')o.offShield=oi.col||'wood'}
+    // (a second weapon there, in his left hand: his 3D body's alone, rig3d.js equip)
+    const off=hero?heroGear.offhand:cg&&cg.offhand,oi=off&&ITEMS[off];if(oi&&oi.icon==='shield')o.offShield=oi.col||'wood';else if(oi&&oi.slot==='weapon'&&o.weapon)o.offWeapon=itemWeapon(oi)}
   // (no cape (the owner, 2026-11-07: "please remove cape"); his head a crop and an eye: "revise head")
   if(hero){o.cape=false;o.beard=null;o.hair=R.hair[0];o.tabard=false;o.sleeves=true;o.hairStyle='crop';const H=HERO_LOOK.bare;o.legs=o.legs||H.legs;if(!o.feetC&&H.feet)o.feetC=H.feet;if(!o.handsC&&H.hands)o.handsC=H.hands;if(!o.beltC&&H.belt)o.beltC=H.belt}// (his trousers plain dark, not leather's orange: greaves over them when worn)// (no eye: as every soldier, the owner, 2026-11-07: "I don't want eyes")
   // (your hero's and a companion's hair, beard and face as their portraits (ui/faces.js Faces.look))
@@ -400,6 +401,8 @@ function drawFigureBody(g,o,ox,oy,walk,style,atk,cut){
 const FIG_AT={off:[0,8],back:[3,7],free:[4,10]};
 // (a figure's shield: its kind's, or the one in your hero's or a companion's off hand: drawn only, CharacterMind reads o.shield)
 const shieldLook=o=>o.shield||o.offShield||null;
+// (an item's weapon as it is drawn)
+const itemWeapon=I=>I.look?.weapon||(I.base==='spear'||I.tag==='spear'?'spear':I.base==='warhammer'||I.icon==='club'?'hammer':I.base==='dagger'||I.icon==='dagger'?'dagger':I.base==='axe'||I.icon==='axe'?'axe':I.base==='great'||I.base==='greatsword'?'great':'sword');
 /* a weapon's blows on the rig (the owner, 2026-10-30: "more alive bodies"; Wave 3): swing, thrust and overhead, three frames each
    (wind-up, strike, follow through), as FIST_RIG's: the body turns back into the wind-up and forward into the strike, the knees
    bend and the front foot steps in (the back heel up), the fore arm carries the weapon (its fist the weapon hand: weapons.js

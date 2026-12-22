@@ -41,9 +41,16 @@ const comboBlows=()=>tm('combo3')>0?3:2;
 const finReady=()=>tm('combo3')>0;
 const heroFin=()=>{const id=(P.tree||[]).find(n=>TREE[n]&&TREE[n].m.fin);return id?TREE[id].m.fin:null};
 function heroCombo(){const C=weaponCombo(),n=comboBlows(),F=FIN_STYLE[heroFin()]||FIN_BASE,K=C===COMBOS.fists?1+P.treeMod('kick'):1;// (the kick: the talents')
-  const out=C.slice(0,n).map((c,i)=>i<2?c:{...c,mult:+(c.mult*F.mult*K).toFixed(2),stun:+((c.stun||.4)*F.stun).toFixed(2),kb:Math.round(c.kb*F.kb*K)});return Object.assign(out,{sp:C.sp})}
+  const out=C.slice(0,n).map((c,i)=>i<2?c:{...c,mult:+(c.mult*F.mult*K).toFixed(2),stun:+((c.stun||.4)*F.stun).toFixed(2),kb:Math.round(c.kb*F.kb*K)});return Object.assign(out,{sp:C.sp,id:C.id})}
 function weaponCombo(){if(unarmed())return COMBOS.fists;const m=mainI(),g=grip();if(g==='dual')return COMBOS.dual;if(!m)return COMBO;if(m.base==='dagger'||m.icon==='dagger')return COMBOS.dagger;
   if(m.base==='spear'||m.tag==='spear')return g==='two'?COMBOS.thrust:COMBOS.phalanx;if(isHammer(m))return COMBOS.hammer;if(m.hand==='two')return COMBOS.heavy;if(m.base==='axe')return COMBOS.axe;return COMBO}
+/* the blow each strikes by its name, for his body's motion in 3D (gfx/blows3d.js BLOW3D.sets): drawn only, and kept off him, as his
+   state is the rules'. as(u, id, step, wound): a moveset's step (its id: COMBOS', one: the sword's), or a blow's own name; wound: he
+   wound it up first (a hard attack), so it is drawn from its strike. now(u): of the blow he strikes now, or null */
+const Blows={of:new WeakMap(),
+  as(u,id,step,wound){let b=this.of.get(u);if(!b)this.of.set(u,b={});b.id=id;b.step=step;b.wound=!!wound;b.at=B.t},
+  now(u){const b=this.of.get(u);return b&&b.at===u.atkAt?b:null}};
+COMBO.id='one';for(const k in COMBOS)COMBOS[k].id=k;
 // how each shape looks on the hero's body: a swing, a thrust or an overhead blow (a step's own look over it: the fists')
 const STYLE={arc:'swing',spin:'swing',thrust:'thrust',twin:'thrust',slam:'overhead'};
 // is e inside step c's hitbox, from (x,y) aiming at a with reach R?
@@ -150,7 +157,7 @@ class HeroHands{
   }
   // the grapple (your hero's hard attack with bare hands, H: movesets.js): t seized in both hands and thrown, its blow hard (it may throw him down)
   grab(t,H){const h=B.hero,X=this,G=FISTS.grab;if(!h||h.hp<=0||X.busy()||!t||t.hp<=0)return;const a=Math.atan2(t.y-h.y,t.x-h.x);B.aim=a;
-    h.cd=H.wind*(h.s.cd/.45)*BATTLE_RHYTHM.strike;h.atkAt=B.t;h.atkStyle='grapple';h.face=Math.cos(a)>=0?1:-1;X.hard=H;
+    h.cd=H.wind*(h.s.cd/.45)*BATTLE_RHYTHM.strike;h.atkAt=B.t;h.atkStyle='grapple';Blows.as(h,'grapple',null,true);h.face=Math.cos(a)>=0?1:-1;X.hard=H;
     try{X.hitFoe(t,H.dmg,{kb:G.kb,stun:G.stun,dt:'blunt',noCrit:true})}finally{X.hard=null}B.floats.push({x:h.x,y:h.y-fxUp(28),t:'Throw',life:.6,c:'#ffb04a'})}
   drawStart(){const h=B.hero;if(!h||h.hp<=0||B.blocking||this.busy()||h.cd>0||!haveShots())return;B.draw={t:0}}
   drawRelease(force){const p=force!=null?force:clamp(B.draw.t/DRAW_TIME,.15,1);B.draw=null;this.shoot('ranged',p)}
@@ -177,7 +184,7 @@ class HeroHands{
     const CB=heroCombo();X.buf=false;const step=X.win>0?(X.step+1)%CB.length:0;if(!X.spend(MANUAL_HERO?Math.round(STAM.swing[step]*(CB.sp||1)):0,0)){X.win=0;return}
     if(!MANUAL_HERO)staSpend(h,blowSta(step,CB));// (under RTS command a blow costs what a soldier's does; tired, it lands softer: hitFoe)
     X.step=step;const c=CB[step];
-    h.cd=c.cd*(h.s.cd/.45)*BATTLE_RHYTHM.strike;X.win=h.cd+COMBO_WINDOW;h.swing=.18;h.atkAt=B.t;h.atkStyle=c.look||STYLE[c.shape];h.face=Math.cos(B.aim)>=0?1:-1;
+    h.cd=c.cd*(h.s.cd/.45)*BATTLE_RHYTHM.strike;X.win=h.cd+COMBO_WINDOW;h.swing=.18;h.atkAt=B.t;h.atkStyle=c.look||STYLE[c.shape];Blows.as(h,CB.id,step,X.hard);h.face=Math.cos(B.aim)>=0?1:-1;
     // thrusts step in, sweeps lean in, slams and spins plant the feet
     const lean=c.shape==='thrust'||c.shape==='twin'?(c.reach>15?8:5):c.shape==='arc'?3:0;
     h.x=clamp(h.x+Math.cos(B.aim)*lean,8,BW-8);h.y=clamp(h.y+Math.sin(B.aim)*lean,fieldTop(),fieldBot());
@@ -195,7 +202,7 @@ class HeroHands{
   }
   shove(){
     const h=B.hero,X=this;if(!h||h.hp<=0||X.busy()||(X.shoveCd||0)>0)return;if(!X.spend((grip()==='shield'?BASH:SHOVE).sp,0))return;
-    const S=grip()==='shield'?BASH:SHOVE;X.shoveCd=S.cd;B.draw=null;h.face=Math.cos(B.aim)>=0?1:-1;h.atkAt=B.t;if(S===BASH)B.floats.push({x:h.x,y:h.y-fxUp(26),t:'Shield Bash',life:.6,c:'#cfe0ff'});
+    const S=grip()==='shield'?BASH:SHOVE;X.shoveCd=S.cd;B.draw=null;h.face=Math.cos(B.aim)>=0?1:-1;h.atkAt=B.t;Blows.as(h,'bash');if(S===BASH)B.floats.push({x:h.x,y:h.y-fxUp(26),t:'Shield Bash',life:.6,c:'#cfe0ff'});
     B.slashes.push({x:h.x,y:h.y-6,a:B.aim,life:.15,r:h.s.reach+2,arc:.9,col:'200,220,255',w:2});
     for(const e of B.units){if(!battleEnemy(h,e)||e.hp<=0)continue;const d=Math.hypot(e.x-h.x,e.y-h.y)-(e.s.big?12:0),ea=Math.atan2(e.y-h.y,e.x-h.x),df=angGap(ea,B.aim);
       if(d<=h.s.reach+6&&df<1.1)X.hitFoe(e,S.mult,{kb:S.kb,stun:S.stun,noCrit:true,dt:'blunt'})}
