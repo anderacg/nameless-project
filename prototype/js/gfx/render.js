@@ -43,7 +43,13 @@ function drawMover(e){const bs=e.x!=null?WorldGround.bridge(e.x,e.ly??e.y):null;
    (supply.js campPole) */
 const BANNER_GAP=2;let BANNERQ=[];
 const BAND_MARKERS=new Map();
-function bandMarkerSprite(col){let s=BAND_MARKERS.get(col);if(!s){const ready=uiIconReady(UI_UNIT_ART.beast);s=mkc(36,44,g=>{g.save();g.scale(4,4);rect(g,col,0,0,9,9);rect(g,'#211b16',1,1,7,7);uiCanvasIcon(g,UI_UNIT_ART.beast,1,1,7,7);rect(g,col,4,9,1,2);g.restore()});if(ready)BAND_MARKERS.set(col,s)}return s}
+function bandMarkerSprite(col){let s=BAND_MARKERS.get(col);if(!s){const ready=uiIconReady(UI_UNIT_ART.beast);s=mkc(36,44,g=>{g.save();g.scale(4,4);bandPlate(g,col);rect(g,col,4,9,1,2);g.restore()});if(ready)BAND_MARKERS.set(col,s)}return s}
+// (its plate alone, 9 by 9: its pack's colour round a dark field, a beast's icon on it; false while the icon is not loaded)
+function bandPlate(g,col){rect(g,col,0,0,9,9);rect(g,'#211b16',1,1,7,7);return uiCanvasIcon(g,UI_UNIT_ART.beast,1,1,7,7)}
+// (in the 3D view a pack's marker is a model, its plate on a pin, stood where its picture would be laid (gfx/flags3d.js
+//  Standards3D), its corner at (x, y); false in 2D)
+const BAND_LOOKS=new Map();
+function bandMarker3D(col,x,y){if(typeof World3D==='undefined'||!ctx.__tape)return false;let L=BAND_LOOKS.get(col);if(!L)BAND_LOOKS.set(col,L={kind:'pin',w:9,h:9,key:'pin'+col,strip:col,paint:g=>bandPlate(g,col)});return World3D.standard(x,y,1,L,1,0)}
 // Shared marker bounds include its native-resolution count, so nearby indicators leave both visible.
 function bandMarkerAt(o,m,cam){
   const s=bandMarkerSprite(m.col),x=snapV(o.x)-cam.x-4,y=snapV(o.y)-cam.y-m.h-BANNER_GAP-s.height/4,// (to the screen's own pixel, as the band under it: snapV)
@@ -179,7 +185,7 @@ function drawBanners(cam){const now=performance.now(),still=reducedMotion(),mine
   for(const q of BANNERQ){const LQ=q.lift??liftAt(q.o.x,q.o.y);if(LQ){ctx.save();ctx.translate(0,-LQ);try{one(q)}finally{ctx.restore()}}else one(q)}
   BANNERQ=[]}
 // (one banner, a marker or a label: drawBanners)
-function drawBanner1(q,cam,now,still){{if(q.marker){if(!inSight(q.o.x,q.o.y))return;const m=q.marker,r=bandMarkerAt(q.o,m,cam);EnemyDifficulty.anchor(q.o,r.x+cam.x+r.s.width/8,r.top+cam.y-(q.lift??liftAt(q.o.x,q.o.y)));ctx.drawImage(r.s,r.x,r.y,r.s.width/4,r.s.height/4);const n=q.o.fighters??q.o.n;if(n>1&&DEV.on)txt(String(n),r.x+4,r.y-3,m.col,'center');return}// (its count: dev mode only, ui/ui.js PREFS.dev)
+function drawBanner1(q,cam,now,still){{if(q.marker){if(!inSight(q.o.x,q.o.y))return;const m=q.marker,r=bandMarkerAt(q.o,m,cam);EnemyDifficulty.anchor(q.o,r.x+cam.x+r.s.width/8,r.top+cam.y-(q.lift??liftAt(q.o.x,q.o.y)));if(!bandMarker3D(m.col,r.x,r.y))ctx.drawImage(r.s,r.x,r.y,r.s.width/4,r.s.height/4);const n=q.o.fighters??q.o.n;if(n>1&&DEV.on)txt(String(n),r.x+4,r.y-3,m.col,'center');return}// (its count: dev mode only, ui/ui.js PREFS.dev)
     // (a party's or caravan's label, its count (a band's chief and level with it): dev mode only, ui/ui.js PREFS.dev)
     if(q.o instanceof WorldObject){if(q.label&&DEV.on){const t=armyTagAt(q.o,null,cam);txt(q.label[0],t.x,t.y,q.label[1],'center')}return}
     // (at the lab's scale where the scene has fine px: bannerFine, its pole's foot where the banner's stands)
@@ -976,7 +982,7 @@ function drawBattle(){
   IndividualHealth.battle();if(B.world)WorldFlags.draw(G.cam);
   battleTargetFeedback.drawTarget();
   drawFogGhosts();drawUnitIcons();drawGroupHealth();namePlates();// (the fog's ghosts, where enemy groups were last seen; each group's type, health, morale and weaknesses, over it, the same size at any zoom: ui/moraleicons.js; its health of what it began with, a bar standing by it: battlehud.js; the leaders' name plates over those: sprites.js)
-  }finally{if(g3)World3D.unlay(g3)}// (a fight in 3D: the field's drawing put where its points are, world3d.js)
+  }finally{if(g3){World3D.unlay(g3);World3D.raise()}}// (a fight in 3D: the field's drawing put where its points are, world3d.js)
   if(f3){ctx.save();ctx.setTransform(scrT);ctx.scale(V.w/VW,V.h/VH);WeatherArt.draw(B.env&&B.env.w,VW,VH);ctx.restore()}// (its weather over it, in the screen's place)
   // the HUD at the screen's scale over the zoomed-out field
   ctx.save();ctx.scale(V.w/VW,V.h/VH);
