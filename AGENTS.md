@@ -28,6 +28,7 @@ For any game-development task, load the `router` skill first and follow the skil
   - Add a new `<script>` tag without a tag; the stamp adds it.
   - `tests/structure.js` fails on a tag that is out of date and names the command.
   - A merge conflict on a `?v=` tag: take either side, then run the stamp.
+  - The stamp also writes the game's asset list in `prototype/Ashmark.html` (`<script id="gameassets">`: pictures, the painting workers, Three.js, each with its stamp; the launch screen downloads them and keeps them on the device, `js/core/boot.js`, `sw.js`). Run it after changing or adding one of those too; on a conflict inside the list, take either side and run the stamp.
 - **Line endings:** files are CRLF in the working tree; keep them so.
   - Don't use `sed -i` in Git Bash (it strips CRs).
   - Edit with an edit tool that keeps line endings, or with Python scripts written to a temp folder outside the repo (never an unquoted shell heredoc: backticks run as commands). Open files with `newline=''` and write `\r\n`.

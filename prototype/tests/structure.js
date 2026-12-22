@@ -46,7 +46,12 @@ try{
    stamp={},stale=[];let n=0;
   for(const page of ['Ashmark.html','wiki.html','sounds.html'])for(const m of get(page).matchAll(/<script src="([^":]+)"|<link rel="stylesheet" href="([^":]+)"/g)){
    const [f,v]=(m[1]||m[2]).split('?v=');n++;if((stamp[f]||(stamp[f]=crc(raw(f))))!==v)stale.push(page+' '+f)}
-  ok(n>=srcs.length*2&&!stale.length,n+' script and stylesheet links in the three pages, each with its file\'s version tag'+(stale.length?'; out of date (run python scripts/stamp-web.py): '+stale.slice(0,8).join(', ')+(stale.length>8?' and '+(stale.length-8)+' more':''):''))}
+  ok(n>=srcs.length*2&&!stale.length,n+' script and stylesheet links in the three pages, each with its file\'s version tag'+(stale.length?'; out of date (run python scripts/stamp-web.py): '+stale.slice(0,8).join(', ')+(stale.length>8?' and '+(stale.length-8)+' more':''):''))
+  // (the game page's asset list, written by the same script: every other file the game asks for (pictures, the painting workers, the 3D
+  // library), each with its stamp; the launch screen keeps them on the device by it (core/boot.js; tests/launch.js), so one changed
+  // and not stamped would stay the old one there)
+  const as=t.BOOT.list.filter(f=>f.v),old=as.filter(f=>{const x=new XMLHttpRequest();x.open('GET',f.u,false);x.overrideMimeType('text/plain; charset=x-user-defined');x.send();return x.status!==200||crc(x.responseText)!==f.v});
+  ok(as.length>=150&&!old.length,as.length+' other files in the game page\'s asset list, each with its file\'s stamp'+(old.length?'; out of date (run python scripts/stamp-web.py): '+old.slice(0,8).map(f=>f.u).join(', '):''))}
  // ---- the generator (doc/WORLD_DESIGN.md §8.1, §15.2): its scripts in Phase 2's load order (worldmap.js last, its load line
  // makes the world), and its files seeded and the same in every browser: no Math.random (nor rnd, rint or pick, which draw it),
  // no Math.hypot, sin, cos, exp, pow, log or atan2 (their text read, comments aside)
