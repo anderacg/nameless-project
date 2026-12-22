@@ -251,6 +251,7 @@ const World3D={
     WallWatch.draw=m=>{if(!t.units.watch(m))watch(m)};
     try{for(const e of list)if(e.st)one(e);this.nPlace=TXTQ.length;for(const e of list)if(!e.st)one(e)}
     finally{ctx=was;drawLot=lot;drawRotors=rot;depthPic=dp;WallWatch.draw=watch;WorldFlags.collect=false}
+    if(MapCam.shows('life'))t.units.birds.air();// (the birds in the air: birds3d.js)
     this.still.end();t.units.end();this.movers.end();this.waters.end();this.stood.end();this.harbor.end();this.wagons.end();this.siege.end();this.outposts.end();WallDamage3D.effects(this.fires);this.fires.end();this.count=n},
   // (a picture with a model of its own (its maker on it, mk), about to be drawn at (X, Y) by the entry the figures are drawing, k
   //  its size, a its share shown: its model stood in its place (Stood3D), true: its picture is not to be drawn then. false in 2D,

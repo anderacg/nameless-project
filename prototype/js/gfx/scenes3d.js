@@ -247,7 +247,7 @@ class Field3D{
       this.men.add({x:o.x,y:o.y,lift:up,tilt:this.hills?groundTilt(this.upF,o.x,o.y,up):null,box:b,ops:t.ops,marks:t.marks,sig:t.h+','+t.ops.length});if(t.washes)this.men.washes(this.waters,t,K)}}
     finally{ctx=was}
     const S=camView();for(const c of B.corpses||[])if(c.sp&&(c.bare||!c.baked)&&c.x>S.x-24&&c.x<S.x+S.w+24&&c.y>S.y-24&&c.y<S.y+S.h+24)t.units.falls(c,Math.min(1,(B.t-(c.td||0))/GORE.fall),c.x,this.up(c.x,c.y),c.y);
-    t.units.end();this.trees.end();this.things(t);this.lists.flags(this,t);this.men.end();this.waters.end()}
+    t.units.birds.field((x,y)=>this.up(x,y));t.units.end();this.trees.end();this.things(t);this.lists.flags(this,t);this.men.end();this.waters.end()}
   // (what stands on a cave's floor (battle/interior.js InteriorArt stand: its stalagmites and stones, a cellar's crates, a camp's
   //  stakes, tents and plunder), each its own picture on its foot, turned to the camera as a man is; its chests are models (base))
   things(t){const S=this.art?this.art.stood:[],was=ctx;

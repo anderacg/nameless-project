@@ -6,7 +6,7 @@ class BoneRig3D extends BeastBody{
   // (those there are, by their look's beast; a beast's on either side (s), so its back is to you as its body's was: beast3d.js fall)
   static KINDS={bones_man:{},bones_beast:{s:1},'bones_beast~':{s:-1}};
   static LOOKS={};
-  static look(beast,dir=0){const k=beast?Math.cos(dir)<0?'bones_beast~':'bones_beast':'bones_man';return this.LOOKS[k]||(this.LOOKS[k]={beast:k,coat:BODY_ROT.col.bone})}
+  static look(beast,dir=0){const k=beast?Math.cos(dir)<0?'bones_beast~':'bones_beast':'bones_man';return this.LOOKS[k]||(this.LOOKS[k]={beast:k,rig:'bones',coat:BODY_ROT.col.bone})}
   // (how big a beast's are: its trunk against a wolf-sized one's)
   static size(kind){const t=BEASTS3D[kind]?.trunk;return t?Math.max(.45,Math.min(2.4,(t.at(-1)[1]-t[0][1])/15)):1}
   kind(L){return BoneRig3D.KINDS[L.beast]}
@@ -40,3 +40,4 @@ class BoneRig3D extends BeastBody{
   get clips(){return {lie:[1,false]}}
   act(){}
 }
+BEAST_RIGS.bones=BoneRig3D;

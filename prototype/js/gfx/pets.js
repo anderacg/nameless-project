@@ -29,10 +29,10 @@ const PetFlock={
     for(let i=this.gone.length-1;i>=0;i--){const e=this.gone[i];e.t+=dt;e.go+=dt;e.x+=Math.cos(e.h0)*F.speed*dt;e.y+=Math.sin(e.h0)*F.speed*.6*dt;e.alt+=20*dt;if(e.go>3)this.gone.splice(i,1)}},
   // (on the ground: put on the frame's list by its feet, as the ambient birds on the ground are: render.js drawWorld)
   world(ents,cam){if(!this.shown())return;this.step();const S=ambSpr();
-    for(const e of this.m.values())if(e.st==='down'&&S[e.p.sp])ents.push({x:e.x,y:e.y,nf:1,f:()=>{const s=S[e.p.sp][Math.floor(e.t*1.6+e.ph)%3===0?1:0][e.dir<0?1:0];ambPut(s,snapV(e.x)-cam.x,snapV(e.y)-cam.y+1)}})},
+    for(const e of this.m.values())if(e.st==='down'&&S[e.p.sp])ents.push({x:e.x,y:e.y,nf:1,f:()=>{if(Birds3D.ground(e,e.p.sp,0,0,{clip:'peck',t:(e.t*1.6+e.ph)/3,face:e.dir,ph:e.ph}))return;const s=S[e.p.sp][Math.floor(e.t*1.6+e.ph)%3===0?1:0][e.dir<0?1:0];ambPut(s,snapV(e.x)-cam.x,snapV(e.y)-cam.y+1)}})},
   // (in the air: f(x, y: its ground point, alt, its picture now, alpha), the flyers' pictures and their shadows: ambient.js ambientAir, ambientFlat)
   air(f){if(!this.shown())return;const A=ambSpr().air,LA=AMB_LOOK.air,rm=reducedMotion();
-    const one=e=>{if(e.st==='down')return;const sp=A[e.p.sp]?e.p.sp:'sparrow';f(e.x,e.y,e.alt,A[sp][ambBeat(LA[sp],e.t+e.ph,rm)],e.st==='off'?Math.max(0,1-e.go/3):1)};
+    const one=e=>{if(e.st==='down')return;const sp=A[e.p.sp]?e.p.sp:'sparrow';f(e.x,e.y,e.alt,A[sp][ambBeat(LA[sp],e.t+e.ph,rm)],e.st==='off'?Math.max(0,1-e.go/3):1,sp,e.t+e.ph,e)};
     for(const e of this.m.values())one(e);for(const e of this.gone)one(e)}
 };
 onWorld(()=>{PetFlock.m.clear();PetFlock.gone.length=0;PetFlock.still=0;PetFlock.px=PetFlock.py=NaN;PetFlock.ver=-1});
