@@ -413,6 +413,7 @@ js/gfx/               worldart.js (map painting, streaming and ArtWorkers), pain
                       street3d.js (street furniture, tavern tables and shop goods),
                       harvest3d.js (ore seams, mine carts, quarry cuts and seasonal grain),
                       outposts3d.js (standards, watchtowers, ladders and ruins),
+                      flags3d.js (flags as models: planted poles, carried flags, waving cloth),
                       ferry3d.js (river landings, log rafts, guide ropes and cargo),
                       siege3d.js (camp equipment, siege engines and projectiles),
                       wagons3d.js (caravans, visible cargo, abandoned carts and wrecks),
@@ -632,6 +633,11 @@ Before removing a global, check both HTML entry points, registered action callba
   - **Smaller** (2026-12-16, the owner: "Yes make it smaller"; `HOLD_FLAG`, `flagFine`'s F): a holding's flag is a pole 10 px tall and a cloth 9 by 7, where it was 15 and 13 by 9; its device is whole on it (5 by 5, its dots as large as before). The same in the 2D map. A site's, a camp's and an army's banners keep their size.
   - **Checked:** pictures of Aldstead's hall and of a siege camp from four sides, before and after.
 - **Walls and buildings are solid in a fight on the map** (2026-12-16, the owner: "When battle, it seems they can walk through walls and strucutres"; `battle/worldbattle.js` `worldGrid`; `tests/worldbattleterrain.js`; doc/WORLD_BATTLE_DESIGN.md "Fixed battle area").
+- **3D: flags are models** (2026-12-22, the owner: "Can you make flag 3d?"; `gfx/flags3d.js` `Flags3D`, `FlagModel3D`, `FLAGS3D`; `gfx/world3d.js` `World3D.flag`; `gfx/unit3d.js` `Units3D.flag`; `tests/flags3d.js`; doc/WORLD_3D_DESIGN.md "Flags"). In the 3D view a flag is a pole standing in the scene with a cloth that waves: on a holding's roof, at camps, lairs and siege camps, in the arena, and the ones soldiers carry.
+  - **The same cloth as 2D**, cut by the same rows and device (`sprites.js` `bannerRows`, `bannerDevice`, taken out of `bannerCloth`; the 2D cloth is unchanged).
+  - **Cheap:** eight wave shapes a cloth, made once; every flag on the same one, so a kind of flag is one draw. Colours are tints.
+  - **Readable:** planted flags fly down the wind, each a little off it; a carried flag trails behind its man; none is turned edge on to the camera.
+  - **Stay pictures:** order banners over groups, party banners, walls' painted banners. Outposts' standards were models already.
 - **3D: a motion for every blow** (2026-12-22, the owner: "Can you design a better animation for each weapon movesets", "Can you make those skeleton rigging reusable?"; `gfx/motion3d.js` `Motion3D`, `MOTION3D`; `gfx/blows3d.js` `Blow3D`, `BLOW3D`; `battle/combat.js` `Blows`; `tests/blows3d.js`; doc/WORLD_3D_DESIGN.md "Blows and motions"). In the 3D view every step of every moveset has a motion of its own: 27 for the nine movesets (sword, dagger, paired blades, axe, great weapon, hammer, spear, spear and shield, fists), and a low cut, a grapple and a shield bash besides.
   - **The whole body.** A short wind-up, a fast strike, a follow-through, then back to guard. His feet stay planted while his hips drop and his shoulders turn; both hands keep a two-handed weapon; its point stays out of the ground. A walking man strikes with his upper body and keeps his stride.
   - **One table, any body.** A blow is a few keys in `BLOW3D.blows`, in arm's and leg's lengths, so the hero, soldiers, champions and every race's build share them. `BLOW3D.sets` names each moveset's steps; `BLOW3D.looks` gives a soldier's plain attack its blow by what he holds.

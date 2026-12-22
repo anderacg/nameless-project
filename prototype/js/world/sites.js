@@ -60,7 +60,7 @@ function siteEnt(ents,cam,pic,x,y,ly,k,dim,flagOf,seed){const sp0=pic(),x0=x-sp0
   for(const [mark,draw] of [[sp0.fire,(X,Y)=>drawFire(X,Y,seed)],[sp0.flag,(X,Y)=>drawPoleBanner(flagOf(),X,Y,seed)]]){const q=mark&&World3D.stood.spot(sp0,mark[0],mark[1]);if(!q)continue;
     const wx=x0+q[0]*k,wy=y0+q[2]*k;ents.push({st:true,x:wx,y:wy,lx:x,ly,f:()=>{
       if(mark===sp0.fire&&World3D.now)World3D.fires.camp(wx,World3D.now.up+q[1]*k+.2,wy,seed);
-      else draw(Math.round(wx-cam.x),Math.round(wy-cam.y-q[1]*k))}})}}// (its flag as the parties' banners are drawn: render.js drawPoleBanner, the owner, 2026-11-30: "fix bandit lair flag to match with new flag looks")
+      else draw(Math.round(wx-cam.x),Math.round(wy-cam.y-World3D.high(q[1]*k)))}})}}// (its flag as the parties' banners are drawn: render.js drawPoleBanner, the owner, 2026-11-30: "fix bandit lair flag to match with new flag looks")
 const unusedName=(list,sites)=>{const free=list.filter(n=>!sites.some(o=>o.name===n));return free.length?free[rint(0,free.length-1)]:list[rint(0,list.length-1)]};
 
 // scouting a cave, a camp or a hideout (Site scout): the chance your scouts get a close look unseen: Scouting and Agility, the

@@ -129,10 +129,12 @@ class Units3D{
     Object.assign(this,{V,scene,U,up,cam,n:0,sig:0,cap:0,plain:false,on:false,lit:false,most:0,least:0,tris:0});this.store=UnitStore.of(V);
     this.way=new WeakMap();this.beasts=new Beasts3D(this);this.birds=new Birds3D(this);this.critters=new Critters3D(this);this.plains={value:0};this.whole={value:1}
   }
+  // (this scene's flags, its men's and those planted in it: gfx/flags3d.js; made when the first is asked for)
+  get flags(){return this._flags||(this._flags=new Flags3D(this.V,this.scene,this.U,this.cam))}
   // (none this frame yet; size: a man's here (1 on a field of its own, less on the map): far enough off for the plain bodies, or so far that they are cards again (WORLD3D.units))
   begin(size=WORLD_BATTLE.sprite/WORLD_BATTLE.scale){
     const Q=WORLD3D.units,C=this.cam,P=World3D.pace,px=C?.top?this.V.cv.height/(C.top-C.bottom)*this.V.rise*24*size:99;
-    this.n=0;this.sig=0;this.most=this.least=0;this.tris=0;this.on=Q.on&&!!this.V.r?.capabilities?.vertexTextures&&px>=Q.cards;this.plain=px<Q.plain||Q.pace&&P.lv>=WORLD3D.pace.steps.length;
+    this._flags?.begin();this.n=0;this.sig=0;this.most=this.least=0;this.tris=0;this.on=Q.on&&!!this.V.r?.capabilities?.vertexTextures&&px>=Q.cards;this.plain=px<Q.plain||Q.pace&&P.lv>=WORLD3D.pace.steps.length;
     if(this.on)this.store.tick();this.birds.begin();
     // (the last frame's people, to tell which way each has gone: goes)
     const f=this.folk;this.folk=this.crowd;this.crowd=f;this.nf=this.nc||0;this.nc=0
@@ -204,7 +206,7 @@ class Units3D{
       fragmentShader:'uniform vec3 light;varying float vFoe;'+DITHER_GLSL+'void main(){if('+f(X.a)+'<=dith(gl_FragCoord.xy))discard;gl_FragColor=vec4((vFoe>1.5?'+v3(X.foe)+':'+v3(X.tint)+')*clamp(light,vec3('+f(X.dim)+'),vec3(1.)),1.);\n#include <colorspace_fragment>\n}'})
   }
   end(){
-    const on=this.n>0;this.plains.value=this.plain?1:0;if(!this.mesh)return;
+    this._flags?.end();const on=this.n>0;this.plains.value=this.plain?1:0;if(!this.mesh)return;
     this.mesh.visible=on;this.mark.visible=on&&this.scene===this.V.scene;if(this.cast)this.cast.visible=false;if(!on)return;
     // (as many corners as the fullest body)
     this.geos.forEach((g,i)=>{g.instanceCount=this.n;g.setDrawRange(0,i?this.least:this.most)});
@@ -375,9 +377,13 @@ class Units3D{
     if(!walk)f.w=Math.cos(f.d)*Math.cos(side)<-.2?side:f.w;else if(Math.hypot(x-f.x,z-f.z)>.7){f.w=Math.atan2(z-f.z,x-f.x);f.x=x;f.z=z}
     let a=(f.w-f.d)%(2*Math.PI);if(a>Math.PI)a-=2*Math.PI;if(a<-Math.PI)a+=2*Math.PI;return f.d+=Math.max(-.3,Math.min(.3,a))
   }
-  // (a flag at the shoulders of the man last put, c its picture (marchgear.js battleBackFlag), his foot at (x, y), k his size there)
-  flag(c,x,y,face,k){const q=this.onCard(UNIT_SPOT.back);ctx.save();ctx.translate(x+Math.round(q[0]/k),y-Math.round(q[1]/k));if(face<0)ctx.scale(-1,1);ctx.drawImage(c,-c.ax,-c.ay);ctx.restore()}
-  // (the places a marcher's flag hangs from (marchgear.js MarchKit back, front), as his picture's anchors)
-  anchors(sx,k){const A=this.hang||(this.hang={hand:[0,0],back:[0,0]});for(const w of ['hand','back']){const q=this.onCard(UNIT_SPOT[w]);A[w][0]=Math.round(q[0]/sx);A[w][1]=-Math.round(q[1]/k)}return A}
+  // (the flag of the man last put, a model by him (gfx/flags3d.js): b his army's banner in sizes Q (marchgear.js BATTLE_BANNER,
+  //  MARCH_BANNER), at his back, or pole (the weapon it stands for: MARCH_GEAR.pole) on a spear of its own in his hand; its top on his
+  //  picture's card ([across, up]: onCard), for the mark over it)
+  flag(b,Q,pole){
+    const w=pole?UNIT_SPOT.hand:UNIT_SPOT.back,P=this.spot(w),dir=Math.atan2(this.c,this.s),F=this.flags;
+    const h=pole?F.hold(b,Q,P.x,P.y,P.z,this.k,dir,WPN[(MARCH_GEAR.pole[pole]||['spear'])[0]][0]+Q.pole):F.carry(b,Q,P.x,P.y,P.z,this.k,dir),C=this.onCard(w);
+    C[1]+=h*this.V.rise;return C
+  }
 }
 const UNIT_INK=new Map(),UNIT_HIT=UnitStore.wash(1,1,1,.72),UNIT_BROKEN=UnitStore.wash(.6,.62,.68,.42),UNIT_FLED=UnitStore.wash(.75,.77,.8,.26),UNIT_ROT=UnitStore.wash(58/255,72/255,30/255,.45),LAIN=new WeakMap();

@@ -156,7 +156,7 @@ function drawMarcherAt(u,o,cam){
   }
   if(solid){
     if(M3.march(u,o,L3,G,act,pose,cut,fl.up)){
-      if(G.flag){const A=M3.anchors(sx,k);ctx.save();ctx.translate(x,y);ctx.scale(sx,k);G.back(A,0,0);G.front(A,0,0);ctx.restore()}
+      if(G.flag)G.top(M3.flag(G.flag,MARCH_BANNER,G.bare&&G.r.pole))
       if(cut)washed(()=>drawWading(s,x,y,sx,k,bx,by,cut,u.id,marchWalks(u),cam.x+x,cam.y+y,true));return}
     s=marchSprite(u,o,fl.pose??I?.pose??pose,true)}
   if(fl.air)MapFlight.shadow(x,y+fl.up,fl.air,s.width*k);
