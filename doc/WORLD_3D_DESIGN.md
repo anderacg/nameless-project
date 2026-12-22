@@ -44,6 +44,19 @@ The owner, 2026-12-22: "Can you design a better animation for each weapon movese
 - **Another kind of motion** (a parry, a dodge): add its table and call `Motion3D.play`.
 - **Not built:** the 2D view's pictures are unchanged; a mounted man's blows use the upper-body keys with no footwork of their own; a whip, a net and a sling keep their old shots; the hero's own spells have no cast motion yet.
 
+## Flags
+
+The owner, 2026-12-22: "Can you make flag 3d?". Status: built. `prototype/js/gfx/flags3d.js` (`Flags3D`, `FlagModel3D`, `FLAGS3D`); the check is `tests/flags3d.js`.
+
+- **Which flags.** The flag on a holding's roof, at a camp, a lair or a siege camp, on an arena's sand and wall, and the ones soldiers carry, on the march and in a fight. Each is a pole standing in the scene with a cloth that waves, lit and shadowed like any model.
+- **The same cloth.** It is cut by the 2D cloth's own rows and device (`sprites.js` `bannerRows`, `bannerDevice`): a banner's swallow tail, a rag's torn foot, a pennant's taper, a caravan's coin. A game px is a square of cloth.
+- **Three parts.** Field (tinted the realm's colour as the 2D cloth has it), device (tinted its ink) and gilt (coin, trim, fringe). So every realm's flag of a shape shares one model.
+- **The wave.** `FLAGS3D.frames` shapes of each cloth, made once; every flag shows the clock's one shape, so a kind of flag is one draw whatever its count. No shader of its own. Reduced motion: the first shape, still.
+- **Which way it flies.** A planted flag flies down the wind, off it by its seed, and veers. A carried one trails behind its man. A cloth is never turned nearer than `FLAGS3D.show` of its width to the camera, so its colours and device can be read from any side.
+- **Carried.** A flag man's pole stands at his back; a realm's banner hangs from a crossbar with a gold trim and fringe; a marching spearman holds his on a spear of its own, leaned forward. `Units3D.flag` gives its top on his card, for his army's mark.
+- **How the pictures hand over.** `drawFlag` and `drawPoleBanner` ask `World3D.flag` first: while a 3D figure is being drawn it plants the model by the figure's foot and no picture is drawn. `FLAGS3D.on` off: the pictures again.
+- **Stay pictures:** the order banners over groups and the banners over parties (interface marks, not things), and the banners painted on walls. An outpost's standard was a model already (`outposts3d.js`).
+
 ## Mounts and beasts
 
 The owner, 2026-12-22: "Ok go for the horses, riders and beasts". Every mount and its rider, every beast and monster stands as a model, on the map, in fights and dead. `prototype/js/gfx/beastrig3d.js` has the four-legged shapes, `monsterrig3d.js` the others, `beast3d.js` how they go; the check is `tests/beast3d.js`; `WORLD3D.units.mounts` and `beasts` are the off switches.
@@ -204,6 +217,7 @@ The game's 2D pictures (people, sites, walls, flags) are drawn for a camera faci
 | `street3d.js` | Seating, troughs, tables, planters and local goods |
 | `harvest3d.js` | Ore seams, mine carts, quarry cuts and seasonal grain |
 | `outposts3d.js` | Claim posts, watch platforms, stone towers, field ladders and ruins |
+| `flags3d.js` | Flags as models: planted poles, carried flags, waving cloth |
 | `terrain3d.js` | Heightmap, chunk visibility, shoreline foam, ripples and fog |
 | `buildings3d.js` | Building meshes, lots and town walls |
 | `worksite3d.js` | Construction stages, scaffold positions and burnt buildings |

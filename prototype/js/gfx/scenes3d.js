@@ -78,11 +78,9 @@ class Arena3D{
   tick(){const A=this.a;if(!A||!this.cards)return;const now=performance.now()/1000,q=Math.floor(now*ARENA3D.pace);A.crowd.watch(now);this.light.copy(this.F.light).multiplyScalar(ARENA3D.shade);if(q===this.t)return;this.t=q;
     const [MX,MY]=TOURNEY_ARENA.margin,c=this.fcv,g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.drawImage(this.folk,0,0);
     g.translate(MX,MY);A.crowd.draw(g,-MX,-MY,BW+MX,BH+MY,now);this.cards.tex.needsUpdate=true}
-  // (its flags, fluttering as the 2D draws them: the banners on the sand at the far wall's foot, the pennants on its top)
-  flags(F,t){const A=this.a;if(!A)return;const now=performance.now()/1000,was=ctx;
-    try{for(const f of A.flags||[]){const fr=Math.floor(now*2+f.i*.37)%2,s=bannerSprite(f.b,fr),up=f.b.k==='pennant'?ARENA3D.wall:0,z=up?f.y+up:f.y+2;t.begin(f.x,z-up);ctx=t.ctx;ctx.drawImage(s,f.x-s.px,z-up-s.py);ctx=was;
-      if(t.box&&t.ops.length)F.men.add({x:f.x,y:z,lift:up,box:t.box,ops:t.ops,sig:'flag'+f.i+fr})}}
-    finally{ctx=was}}
+  // (its flags, each a model (gfx/flags3d.js): the banners on the sand at the far wall's foot, the pennants on its top)
+  flags(F,t){const A=this.a;if(!A)return;const N=BANNER,G=t.units.flags;
+    for(const f of A.flags||[]){const up=f.b.k==='pennant'?ARENA3D.wall:0,z=up?f.y+up:f.y+2;G.plant(f.b,N,N.foot-N.top,f.x,F.up(f.x,z)+up,z,f.i)}}
 }
 
 /* A fight on a field of its own (not on the map: render.js drawBattle) in 3D, on the view's canvas at the map's turn.
@@ -247,7 +245,7 @@ class Field3D{
       this.men.add({x:o.x,y:o.y,lift:up,tilt:this.hills?groundTilt(this.upF,o.x,o.y,up):null,box:b,ops:t.ops,marks:t.marks,sig:t.h+','+t.ops.length});if(t.washes)this.men.washes(this.waters,t,K)}}
     finally{ctx=was}
     const S=camView();for(const c of B.corpses||[])if(c.sp&&(c.bare||!c.baked)&&c.x>S.x-24&&c.x<S.x+S.w+24&&c.y>S.y-24&&c.y<S.y+S.h+24)t.units.falls(c,Math.min(1,(B.t-(c.td||0))/GORE.fall),c.x,this.up(c.x,c.y),c.y);
-    t.units.birds.field((x,y)=>this.up(x,y));t.units.end();this.trees.end();this.things(t);this.lists.flags(this,t);this.men.end();this.waters.end()}
+    t.units.birds.field((x,y)=>this.up(x,y));this.lists.flags(this,t);t.units.end();this.trees.end();this.things(t);this.men.end();this.waters.end()}
   // (what stands on a cave's floor (battle/interior.js InteriorArt stand: its stalagmites and stones, a cellar's crates, a camp's
   //  stakes, tents and plunder), each its own picture on its foot, turned to the camera as a man is; its chests are models (base))
   things(t){const S=this.art?this.art.stood:[],was=ctx;

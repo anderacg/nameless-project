@@ -257,6 +257,11 @@ const World3D={
   //  its size, a its share shown: its model stood in its place (Stood3D), true: its picture is not to be drawn then. false in 2D,
   //  off the figures, while it fades in or out, and until its model is made)
   model(cv,X,Y,k=1,a=1,rise=1){const n=this.now,T=n&&ctx.__tape,m=T&&T.m;if(!m||!cv||!cv.mk||m[1]||m[2]||m[0]!==m[3]||ctx.globalAlpha<.99||T.fade<.99)return false;return this.stood.put(cv,n.x+m[0]*X+m[4],n.y+m[3]*Y+m[5],k*m[0],n.up,a,rise)},
+  // (a flag about to be drawn by that entry, its pole's foot at (x, y), in sizes Q and pole px tall (structures.js drawFlag,
+  //  render.js drawPoleBanner): a pole and its cloth stood in the scene instead (gfx/flags3d.js), true; across the picture's card is
+  //  along the camera's right, up it a height)
+  flag(b,x,y,seed,Q,pole){const n=this.now,T=n&&ctx.__tape,m=T&&T.m;if(!m||!FLAGS3D.on||!T.units||m[1]||m[2]||m[0]!==m[3]||ctx.globalAlpha<.99||T.fade<.99)return false;
+    const V=this.V,e=V.cam.matrixWorld.elements,dx=(m[0]*x+m[4])*V.flip.value;T.units.flags.plant(b,Q,pole,n.footX+dx*e[0],n.up-(m[3]*y+m[5])/V.rise,n.footZ+dx*e[2],seed,m[0]);return true},
   // (a yard's picture about to be drawn at (X, Y) by that entry, w by h: laid flat on the ground instead (Flat3D), true)
   yard(cv,X,Y,w,h){const n=this.now,T=n&&ctx.__tape,m=T&&T.m;if(!m||m[1]||m[2])return false;this.yards.push({cv,x:Math.round(n.x+m[0]*X+m[4]),y:Math.round(n.y-n.L+m[3]*Y+m[5]),w:w*m[0],h:h*m[3]});return true},
   // (is a picture's model standing at its corner (map px): its entry draws only what is not its model then)

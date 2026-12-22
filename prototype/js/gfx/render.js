@@ -214,8 +214,8 @@ function bannerFine(b,f,r){f=f?1:0;const key='bnf'+b.k+b.col+b.dev+f+r;if(spr[ke
     for(const [p,c] of dev){const [i,j]=p.split(',').map(Number);if(at.has(p))s(x0+i,at.get(p),c)}}
   poutline(g);const c=pcanvas(g);c.px=p0;c.py=foot+1;return spr[key]=c}
 // (a banner planted on a pole, its foot at (x, y) in game px, waving on the clock: bannerFine where the scene has fine px, else the
-// map's flag (structures.js drawFlag))
-function drawPoleBanner(b,x,y,seed){const r=sceneRes();if(r<=1){drawFlag(b,x,y,seed);return}const s=bannerFine(b,Math.floor(performance.now()/400+(seed||0))%2,r);
+// map's flag (structures.js drawFlag); in the 3D view a model stood there (world3d.js World3D.flag))
+function drawPoleBanner(b,x,y,seed){if(typeof World3D!=='undefined'&&World3D.flag(b,x,y,seed,BANNER,BANNER.foot-(b.k==='trade'?BANNER.trade:BANNER.top)))return;const r=sceneRes();if(r<=1){drawFlag(b,x,y,seed);return}const s=bannerFine(b,Math.floor(performance.now()/400+(seed||0))%2,r);
   const X=Math.round(x)-s.px/r,Y=Math.round(y)+1-s.py/r;ctx.drawImage(s,X,Y,s.width/r,s.height/r);WorldFlags.add(s,X,Y,s.width/r,s.height/r)}
 // (an animal's step on the map, ms a frame)
 const D_STEP=150;
@@ -751,7 +751,7 @@ function drawUnitAt(u){
     if(!beast&&!u.s.mounted&&!cl){if((u.hitAt!=null&&B.t-u.hitAt<BODY_LIFE.flinch||rl)&&(pose<6||pose>=15&&pose<=18))pose=FLINCH_POSE;else if(pose<2&&!moved){const ip=idleLife(u.id,B.t,'foot').pose;if(ip!=null)pose=ip}}
     const sunk=wcut||(deep?8:ford?2:0),solidHero=hero3&&hero3.fight(u,moved,pose,hit,sunk);
     const model=solid&&M3.fight(u,moved,cl,hit,sunk);
-    if(model){const fb=battleFlag(u);if(fb)M3.flag(battleBackFlag(fb,battleWave(u,moved)),x,y-z,u.face,B.world?WORLD_BATTLE.sprite/B.world.scale:1)}
+    if(model){const fb=battleFlag(u);if(fb)M3.flag(fb,BATTLE_BANNER)}
     if(!solidHero&&!model){
     // (a bowman on foot: his bow drawn apart, aimed up for a long shot or one to higher ground (figures.js bowPic, bowAim))
     const bowK=!beast&&!u.s.mounted&&!u.inMelee&&BOW_AIM.on?bowOf(u):null;

@@ -385,19 +385,23 @@ const devInk=col=>{const lum=[1,3,5].reduce((a,i,k)=>a+parseInt(col.slice(i,i+2)
    its folds and its fly's wave by o (fold, fly; notch: how deep a swallow tail is cut, 3 columns else): the field in its ramp, lit by its folds, each shape's own outline (a swallow tail's
    notch, a rag's torn foot and fly, a pennant's taper), the device in the middle of the field, flat (a
    pennant's in small, a caravan's coin gilt) */
-function bannerCloth(s,x0,top,b,f,sizes,dir,o){const R=PX.ramp(b.col),G=PPAL.gold,trade=b.k==='trade',pen=b.k==='pennant'||trade,[cw,ch]=sizes[b.k]||sizes.banner,X=i=>x0+dir*i;
-  const {D}=devInk(b.col);
-  // the cloth: each column's rows [r0, r1] by its shape
-  const rows=i=>{if(pen){const t=Math.round(i*(ch-1)/(cw-1));return[[0,ch-1-t]]}
-    if(b.k==='rag'){const d=[0,1,0,2,1,0,3,1,2,0,2][(i+f*3)%11];return i===cw-1?[[0,0],[2,2],[4,Math.min(5,ch-1)]]:[[0,ch-1-Math.min(d,ch>>1)]]}
-    const n=i-(cw-(o.notch||3)),m=(ch-1)>>1;return n<0?[[0,ch-1]]:[[0,m-1-n],[m+1+n,ch-1]]};
+function bannerCloth(s,x0,top,b,f,sizes,dir,o){const R=PX.ramp(b.col),[cw,ch]=sizes[b.k]||sizes.banner,X=i=>x0+dir*i;
   const ph=i=>(i/cw*o.fold+f*.5)*Math.PI,wave=i=>i<o.fly?0:Math.round(Math.sin(ph(i))),at=new Map();
-  for(let i=0;i<cw;i++){const sl=Math.cos(ph(i)),k=i===0?1:sl>.45?0:sl<-.45?2:1;for(const [r0,r1] of rows(i))for(let r=r0;r<=r1;r++){const y=top+r+wave(i);at.set(i+','+r,y);s(X(i),y,R[r===0?Math.max(0,k-1):r===r1?Math.min(3,k+1):k])}}
+  for(let i=0;i<cw;i++){const sl=Math.cos(ph(i)),k=i===0?1:sl>.45?0:sl<-.45?2:1;for(const [r0,r1] of bannerRows(b.k,i,cw,ch,f,o.notch))for(let r=r0;r<=r1;r++){const y=top+r+wave(i);at.set(i+','+r,y);s(X(i),y,R[r===0?Math.max(0,k-1):r===r1?Math.min(3,k+1):k])}}
   if(b.k==='rag'&&cw>7){s(X(cw-5),top+3+wave(cw-5),R[3]);s(X(cw-4),top+Math.min(5,ch-2)+wave(cw-4),R[3])}// (a hole, a stain)
-  let T=BANNER_DEV[b.dev];if(T&&pen&&!trade&&b.dev!=='lantern')T=[0,2,4].map(y=>[0,2,4].map(x=>T[y][x]).join(''));
-  if(T){const F=pen?[0,0]:devFit(T,o.dev!=null?T[0].length:cw,ch),i0=trade?1:pen?1:(o.dev!=null?o.dev:0)+F[0],r0=trade?0:pen?Math.min(2,ch-T.length):F[1],C={w:trade?G[0]:D[0],x:trade?G[2]:D[1],g:G[1],f:'#fff2a0'};
-    // (flat, no ring round it, on every field (the owner, 2026-11-26: "Please drop emblem outline"))
-    T.forEach((row,y)=>[...row].forEach((c,x)=>{const q=(i0+x)+','+(r0+y);if(c!=='.'&&at.has(q))s(X(i0+x),at.get(q),C[c])}))}}
+  const V=bannerDevice(b,cw,ch,o);
+  // (flat, no ring round it, on every field (the owner, 2026-11-26: "Please drop emblem outline"))
+  if(V)V.T.forEach((row,y)=>[...row].forEach((c,x)=>{const q=(V.i0+x)+','+(V.r0+y);if(c!=='.'&&at.has(q))s(X(V.i0+x),at.get(q),V.C[c])}))}
+// (a cloth cw by ch cut to its shape k: column i's rows [[r0, r1], …]; f its wave: a rag's torn foot moves with it; notch: how deep
+// a swallow tail is cut. The 2D cloth's and the 3D flag's alike: gfx/flags3d.js)
+function bannerRows(k,i,cw,ch,f,notch){if(k==='pennant'||k==='trade'){const t=Math.round(i*(ch-1)/(cw-1));return[[0,ch-1-t]]}
+  if(k==='rag'){const d=[0,1,0,2,1,0,3,1,2,0,2][(i+f*3)%11];return i===cw-1?[[0,0],[2,2],[4,Math.min(5,ch-1)]]:[[0,ch-1-Math.min(d,ch>>1)]]}
+  const n=i-(cw-(notch||3)),m=(ch-1)>>1;return n<0?[[0,ch-1]]:[[0,m-1-n],[m+1+n,ch-1]]}
+// (its device on that cloth: T its pattern's rows, (i0, r0) its first column and row, C its inks by its pattern's marks; null: none)
+function bannerDevice(b,cw,ch,o){const G=PPAL.gold,trade=b.k==='trade',pen=b.k==='pennant'||trade;let T=BANNER_DEV[b.dev];if(!T)return null;
+  if(pen&&!trade&&b.dev!=='lantern')T=[0,2,4].map(y=>[0,2,4].map(x=>T[y][x]).join(''));
+  const {D}=devInk(b.col),F=pen?[0,0]:devFit(T,o.dev!=null?T[0].length:cw,ch);
+  return{T,i0:trade?1:pen?1:(o.dev!=null?o.dev:0)+F[0],r0:trade?0:pen?Math.min(2,ch-T.length):F[1],C:{w:trade?G[0]:D[0],x:trade?G[2]:D[1],g:G[1],f:'#fff2a0'}}}
 // (a device alone on a square of its field, n px: the flag window's choices (ui/names.js deviceUrl), large enough to read)
 function deviceTile(col,dev,n=9){const R=PX.ramp(col),T=BANNER_DEV[dev],{D}=devInk(col),g=pgrid(n,n),C={w:D[0],x:D[1],g:PPAL.gold[1],f:'#fff2a0'};
   for(let y=0;y<n;y++)for(let x=0;x<n;x++)pset(g,x,y,R[y===0?0:y===n-1?2:1]);

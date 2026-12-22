@@ -129,7 +129,9 @@ function flagSprite(b,f){const k='fl'+b.k+b.col+b.dev+f;if(spr[k])return spr[k];
    times as deep, its device z px a pixel (the cloth's own pixels where its device lies, from the cloth painted with it and without);
    at the old flag's size: ax, ay in game px, drawn back to it (drawFlag); F: other sizes for it (HOLD_FLAG). The UI's flags stay
    flagSprite's) */
-function flagFine(b,f,F){const k='flf'+b.k+b.col+b.dev+f+(F?F.id:'');if(spr[k])return spr[k];const z=Math.round(1/WORLD_VIEW.build),Q=F?{...BATTLE_BANNER,...F}:BATTLE_BANNER,[cw]=Q.cloth[b.k]||Q.cloth.banner,h=F?F.pole:FLAG_POLE,W=PPAL.wood,G=PPAL.gold;
+// (a flag's sizes: the battle's banner's (marchgear.js BATTLE_BANNER), F's over them)
+const FLAG_SIZES=new WeakMap(),flagSizes=F=>{if(!F)return BATTLE_BANNER;let Q=FLAG_SIZES.get(F);if(!Q)FLAG_SIZES.set(F,Q={...BATTLE_BANNER,...F});return Q};
+function flagFine(b,f,F){const k='flf'+b.k+b.col+b.dev+f+(F?F.id:'');if(spr[k])return spr[k];const z=Math.round(1/WORLD_VIEW.build),Q=flagSizes(F),[cw]=Q.cloth[b.k]||Q.cloth.banner,h=F?F.pole:FLAG_POLE,W=PPAL.wood,G=PPAL.gold;
   const S2={},o={...Q,fly:Q.fly*z,notch:(Q.notch||3)*z},g=pgrid((cw+4)*z,(h+3)*z),x0=2*z,top=3*z;for(const q in Q.cloth)S2[q]=Q.cloth[q].map(v=>v*z);
   for(let y=2*z;y<(h+2)*z;y++){const foot=y>=(h-1)*z;pset(g,z,y,W[foot?1:0]);pset(g,z+1,y,W[foot?3:y%5?1:2])}
   for(const [x,y,c] of [[z,0,G[0]],[z+1,0,G[1]],[z-1,1,G[0]],[z,1,G[0]],[z+1,1,G[1]],[z+2,1,G[2]],[z-1,2,G[1]],[z,2,G[1]],[z+1,2,G[2]],[z+2,2,G[3]],[z,3,G[2]],[z+1,3,G[3]]])pset(g,x,y,c);
@@ -152,7 +154,8 @@ const WorldFlags={
     ctx.save();try{for(const q of this.list){if(!CHEAT.noFog&&!inSight(q.x+q.w/2,q.y+q.h))continue;ctx.globalAlpha=q.a;ctx.drawImage(q.s,q.x-cam.x,q.y-cam.y,q.w,q.h)}}finally{ctx.restore()}
   }
 };
-const drawFlag=(b,x,y,seed,F)=>{const s=flagFine(b,Math.floor(performance.now()/400+(seed||0))%2,F);const X=Math.round(x)-s.ax,Y=Math.round(y)-s.ay,w=s.width/s.z,h=s.height/s.z;ctx.drawImage(s,X,Y,w,h);WorldFlags.add(s,X,Y,w,h)};
+// (in the 3D view a model stood there: world3d.js World3D.flag, gfx/flags3d.js)
+const drawFlag=(b,x,y,seed,F)=>{if(typeof World3D!=='undefined'&&World3D.flag(b,x,y,seed,flagSizes(F),F?F.pole:FLAG_POLE))return;const s=flagFine(b,Math.floor(performance.now()/400+(seed||0))%2,F);const X=Math.round(x)-s.ax,Y=Math.round(y)-s.ay,w=s.width/s.z,h=s.height/s.z;ctx.drawImage(s,X,Y,w,h);WorldFlags.add(s,X,Y,w,h)};
 // (a holding's flag: its realm's banner and device, yours with the crown, none held a grey one)
 const holdingFlag=(t,col)=>({k:'banner',col,dev:t.owner?facDev(t.owner):null});
 // a camp's fire, its foot at (x, y): as it burns (fire.js fireCamp); FLAMES off, its flame through the engine's four frames. By day

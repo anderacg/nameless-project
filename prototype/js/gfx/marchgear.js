@@ -84,6 +84,8 @@ class MarchKit{
   note(c,x,y){if(WDEPTH.ghosting)return;const d=VS>1?subOf(this.u):[0,0],b=WorldGround.bridge(this.u.x,this.u.y);EnemyDifficulty.anchor(this.owner,Math.floor(G.cam.x)+this.x+this.sx*(x+c.width/2)+d[0]+(b?.[0]||0),Math.floor(G.cam.y)+this.y+Math.abs(this.sx)*y-liftAt(this.u.x,this.u.y)+d[1]+(b?.[1]||0)+(b?.[2]?0:this.sunk()))}
   // (in the 3D view one wading stands down with the water's bed: his flag's mark with him, terrain3d.js bed3; 0 on the 2D map)
   sunk(){return typeof World3D!=='undefined'&&World3D.live()&&typeof bed3==='function'?bed3(this.u.x,this.u.y):0}
+  // (in the 3D view his flag is a model (gfx/unit3d.js Units3D.flag): q its top on his picture's card, [across, up] from his foot)
+  top(q){this.note(FLAG_TOP,q[0]/this.sx,-q[1]/Math.abs(this.sx))}
   back(s,bx,by){if(!this.flag||this.bare||!s.back)return;const c=battleBackFlag(this.flag,this.wave(),MARCH_BANNER);ctx.drawImage(c,bx+s.back[0]-c.ax,by+s.back[1]-c.ay);this.note(c,bx+s.back[0]-c.ax,by+s.back[1]-c.ay)}
   front(s,bx,by){
     if(this.bare&&s.hand){const c=poleFlagSprite(this.r.pole,this.flag,this.r.kit.skin,this.wave());ctx.drawImage(c,bx+s.hand[0]-c.R,by+s.hand[1]-c.R);this.note(c,bx+s.hand[0]-c.R,by+s.hand[1]-c.R)}
@@ -93,7 +95,7 @@ class MarchKit{
       ctx.globalAlpha=a*this.torch;ctx.drawImage(c,hx-c.R,hy-c.R);ctx.globalAlpha=a;
       const L={x:Math.round(this.x+this.sx*(hx+c.fx)),y:Math.round(this.y+Math.abs(this.sx)*(hy+c.fy)),r:MARCH_GEAR.light,s:Math.min(MARCH_GEAR.glow,MARCH_GEAR.band/this.lit)};if(on){L.id=this.u.id;L.g=Math.max(0,this.y-L.y)}LIGHTQ.push(L)}}
 }
-const MARCH_KIT=new MarchKit();
+const MARCH_KIT=new MarchKit(),FLAG_TOP={width:0};
 const marchGear=(u,o,x,y,sx)=>MARCH_KIT.of(u,o,x,y,sx);
 /* ---------- the same flags in battle (the owner, 2026-11-01: "the flag should be at the battle as well?"): a share of each group's
    men (MARCH_GEAR.flag, one at least, ranked by the same hash of their ids) fly their own army's colours (u.sourceArmy's banner;
