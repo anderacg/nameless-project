@@ -8,7 +8,7 @@ The owner, 2026-12-13, after the Ashford 3D demo (`ashford-3d-latest/`, removed 
 
 ## Player hero
 
-The world and field views each own a `Hero3D` on their figure tape. They hide it at the start of the pass and show it only when drawing the player. `HeroRig3D` in `prototype/js/gfx/hero3d.js` builds a skinned mesh with rigid weights. Its local +Z faces forward. The world pass uses the marcher's actual foot including bridge offsets. The battle pass uses aim, gait, height, hit and attack times. The model reads the same clothing and equipment data as the sprite, simplifying the silhouettes at map scale. The second draw shares its skeleton and shows the player through obstacles.
+The world and field views each own a `Hero3D` on their figure tape. They hide it at the start of the pass and show it only when drawing the player. `HeroRig3D` in `prototype/js/gfx/hero3d.js` builds a skinned mesh with rigid weights. Its local +Z faces forward. The standing rig is about 16 units tall, with the hip halfway up and a head about one sixth of the height. The stride sets forward reach, then the hip drops to keep the supporting boot level. The world pass uses the marcher's actual foot including bridge offsets. The battle pass uses aim, gait, height, hit and attack times. The model reads the same clothing and equipment data as the sprite, simplifying the silhouettes at map scale. The second draw shares its skeleton and shows the player through obstacles.
 
 The existing sprites cover mounted travel, wading, flight, special traversal poses, knockdowns, invulnerability and all 2D views. The simulation and hit tests still use their existing actor footprints. Check the rig with `tests/hero3d.js`.
 
