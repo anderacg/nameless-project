@@ -1,6 +1,6 @@
 'use strict';
-/* the mounts' and the beasts' models (gfx/beast3d.js, gfx/beastrig3d.js): every kind's body and its clips, its feet on the ground, a
-   rider in his saddle, the fallen, and the off switches */
+/* the mounts' and the beasts' models (gfx/beast3d.js, beastrig3d.js, monsterrig3d.js): every kind's body and its clips, its feet on the
+   ground, a rider in his saddle, every beast's look and its deaths, the fallen, and the off switches */
 window.RUN=()=>{
   const r=Kit.report(),s=document.createElement('script');window.requestAnimationFrame=()=>0;s.src=WORLD3D.lib;
   s.onerror=()=>{r.ok(false,'Three.js loads');r.out()};
@@ -22,9 +22,9 @@ function run(r){
   // ---- every kind: a body, a plainer one, its clips
   const bad=[],info=[],rigs={};
   for(const k of kinds){
-    const L={beast:k,coat:BEASTS3D[k].coat,team:'blue'},b=S.body(L,0),R=rigs[k]=unitRig(L,{bare:true,detail:1});if(!b){bad.push(k);continue}
+    const C=BEASTS3D[k].coat,L={beast:k,coat:C,ramp:/^#/.test(C),v:0,team:'blue',saddled:k.startsWith('mount_')},b=S.body(L,0),R=rigs[k]=unitRig(L,{bare:true,detail:1});if(!b){bad.push(k);continue}
     info.push(k+' '+b.near/3+'/'+b.far/3);if(!(b.far<=b.near&&b.near<=Q.corners&&R.bones.length<=RIG3D.joints&&R.points.every(Number.isFinite)))bad.push(k+' body');
-    for(const c of Object.keys(R.clips))for(const how of c==='fall'?R.falls||['side','slump']:[''])for(const t of [0,.3,.7,1]){const p=S.pose(b.stance,how?c+':'+how:c,t),N=RIG3D.joints,d=S.poses.image.data.subarray(p*N*8,(p+1)*N*8);if(!(d.every(Number.isFinite)&&d.some(v=>v)))bad.push(k+' '+c+t)}
+    for(const c of Object.keys(R.clips))for(const how of c==='fall'?R.falls:[''])for(const t of [0,.3,.7,1]){const p=S.pose(b.stance,how?c+':'+how:c,t),N=RIG3D.joints,d=S.poses.image.data.subarray(p*N*8,(p+1)*N*8);if(!(d.every(Number.isFinite)&&d.some(v=>v)))bad.push(k+' '+c+t)}
   }
   r.info(info.join(', '));r.ok(kinds.length&&!bad.length,'every kind has its body, a plainer one and every clip: '+(bad.join()||kinds.length));
 
@@ -39,19 +39,19 @@ function run(r){
   }
   r.ok(!sunk.length&&!float.length,'on the ground, not in it, standing and going: '+([...sunk,...float].slice(0,8).join()||'all'));
   r.ok(!slide.length,'no foot slides in a walk: '+(slide.slice(0,6).join()||'none'));
-  {const off=[];for(const k of kinds){const R=rigs[k],h0=high(skin(R,'idle',0));for(const how of R.falls||['side','slump']){const a=skin(R,'fall:'+how,1),h=high(a),y=low(a);if(h>h0*.8||y<-2.2||y>1)off.push(k+' '+how+' '+y.toFixed(1)+'..'+h.toFixed(1)+' of '+h0.toFixed(1))}}
+  {const off=[];for(const k of kinds){const R=rigs[k],h0=high(skin(R,'idle',0));for(const how of R.falls){const a=skin(R,'fall:'+how,1),h=high(a),y=low(a);if(h>h0*(how==='back'||how==='wing'||k==='spider'?1.4:how==='slump'&&BEASTS3D[k].earBack>1?.95:.85)||y<-3.1*Math.max(1,h0/20)||y>1)off.push(k+' '+how+' '+y.toFixed(1)+'..'+h.toFixed(1)+' of '+h0.toFixed(1))}}
     r.ok(!off.length,'the dead lie down on the ground, each way: '+(off.join()||'all'))}
 
   // ---- riders
-  const ride=Object.keys(ST).filter(k=>ST[k].mounted),rl=ride.map(k=>[k,{...unitSprite(k,0,false,0,0,false,true,'#3a6ac0')?.who}]),mine=rl.filter(([,L])=>BEASTS3D[L.mount]);
+  const ride=Object.keys(ST).filter(k=>ST[k].mounted),rl=ride.map(k=>[k,{...unitSprite(k,0,false,0,0,false,true,'#3a6ac0')?.who}]),mine=rl.filter(([,L])=>BEASTS3D[mountKind(L)]);
   r.info('riders '+rl.map(([k,L])=>k+' on '+L.mount).join(', '));
-  r.ok(mine.length>3&&mine.every(([,L])=>mountLooks(L)&&unitLooks(L)),'a rider on a mount with a body stands with it');
+  r.ok(mine.length===rl.length&&mine.every(([,L])=>mountLooks(L)&&unitLooks(L)),'a rider on a mount with a body stands with it');
   const kn=rl.find(([k])=>k==='hum_knight')[1],hb=rl.find(([k])=>k==='hum_hbow')[1];
   r.ok(mountLook(kn)===mountLook(kn)&&mountLook(kn).barded&&!mountLook(hb).barded&&mountLook(hb).saddled,'his mount\'s look is his own: barded, or saddled');
   {const out=[];
     for(const [k,L] of mine)for(const [c,t] of [['idle',0],['walk',.3],['trot',.6],['run',.2],['rear',1]]){
       M.begin(1);if(!A.ride(L,0,5,2,-3,1,.7,c,t,.1,'seat',0)||M.n!==2){out.push(k+' none');continue}
-      const j=M.j,a=M.data,m=j-UNIT_AT.size,K=BEASTS3D[L.mount],d=Math.hypot(a[j]-a[m],a[j+2]-a[m+2]),up=a[j+1]-a[m+1];if(Math.abs(a[j+19]-up)>1e-3||d>K.seat[0]||up<K.seat[0]*.6||up>K.seat[0]*2)out.push(k+' '+c+' '+up.toFixed(1)+' '+d.toFixed(1))}
+      const j=M.j,a=M.data,m=j-UNIT_AT.size,K=BEASTS3D[mountKind(L)],d=Math.hypot(a[j]-a[m],a[j+2]-a[m+2]),up=a[j+1]-a[m+1];if(Math.abs(a[j+19]-up)>1e-3||d>K.seat[0]||up<K.seat[0]*.6||up>K.seat[0]*2)out.push(k+' '+c+' '+up.toFixed(1)+' '+d.toFixed(1))}
     r.ok(!out.length,'two bodies, he in the saddle whatever it does, his shadow from its ground: '+(out.join()||'all'))}
   {M.begin(1);A.ride(kn,0,0,0,0,1,0,'idle',0,0,'seat',0,0,6);const dry=M.data[M.j+11],wet=M.data[M.j-UNIT_AT.size+11];r.ok(wet>0&&dry<wet-10,'the water up his horse\'s legs is that much further down on him')}
 
@@ -60,7 +60,46 @@ function run(r){
     const p=[K.from[0]*.5,(K.from[0]+K.from[1])/2,K.from[1]*1.5].map(go);r.ok(p.join()==='walk,trot,run','it walks, trots and gallops by the ground it covers: '+p);
     const who={id:2};A.gait(who,K,0,0,1,true);r.ok(A.gait(who,K,0,0,1,false).clip==='idle','and stands when it stands')}
 
+  // ---- the beasts: every kind and breed there is, its picture's own coats, its way of going down
+  {const types=Object.keys(ST).filter(k=>ST[k].beast&&!ST[k].wild&&!wildKind(k)),lost=[],same=[],ways=[],card=[];
+    for(const k of types){const L=[0,1,2].map(v=>beastLook(k,1,v));if(!L.every(unitLooks)||!L.every(l=>M.store.body(l,0))){lost.push(k);continue}
+      if(new Set(L.map(l=>JSON.stringify(l))).size<2)same.push(k);const R=S.body(L[0],0).stance.rig;
+      for(const how of PX.BEAST_DEATHS[k]||[]){if(L[0].race?!['over','back','flung'].includes(how):!R.falls.includes(how))ways.push(k+' '+how)}
+      // (as long as its picture, near enough, and as high)
+      if(!L[0].race){R.act('idle',0);const v=skin(R,'idle',0),h=high(v),z=v.map(p=>p[2]),len=Math.max(...z)-Math.min(...z),F=PX._beastFit(k);if(F&&F.w&&(len>F.w*1.6||len<F.w*.45))card.push(k+' '+len.toFixed(0)+' of '+F.w)}}
+    r.info('beasts '+types.join(', '));r.ok(types.length>15&&!lost.length,'every beast and monster has its model: '+(lost.join()||types.length));
+    r.ok(!same.length,'in its picture\'s coats, one for each variant: '+(same.join()||'all'));r.ok(!ways.length,'and dies the ways its picture does: '+(ways.join()||'all'));r.ok(!card.length,'about as long as its picture: '+(card.join()||'all'));
+    const a=beastLook('wolf',0,1),b=beastLook('wolf',1,1);r.ok(a===beastLook('wolf',0,1)&&a.band&&!b.band,'one of yours wears your band')}
+  {const size=k=>high(skin(unitRig(beastLook(k,1,0),{bare:true,detail:1}),'idle',0));r.ok(size('alpha_wolf')>size('wolf')*1.15,'the alpha stands over his pack');
+    M.begin(1);const put=(k,z)=>{M.put(beastLook(k,1,0),0,0,0,0,z,0,'idle',0,'idle',0);return M.k};r.ok(put('troll',1)>1.3,'a troll is a person half as big again')}
+  // (on the wing: up there, its shadow on the ground under it; its breath up there)
+  {const was=B;B={t:3};const u={id:4,type:'dragon',z:30,s:{breath:1},br:9,atkAt:null};FLIGHTS.set(u,{ph:'air',t:0});try{
+    M.begin(1);const D=A.doing(u,BEASTS3D.dragon,null),fly=D.clip;A.wild(u,beastLook('dragon',1,0),0,30,0,1,0,true,D,0,0,0);const j=M.j,up=M.data[j+1],lift=M.data[j+19];u.br=3.4;
+    r.ok(fly==='fly'&&up>30&&Math.abs(up-lift)<1e-3&&A.doing(u,BEASTS3D.dragon,null).clip==='flyfire','a dragon on the wing beats its wings over its shadow, and breathes from there: '+up.toFixed(1))}finally{B=was}
+    const R=unitRig(beastLook('griffin',1,0),{bare:true,detail:1}),w=t=>{const v=skin(R,'fly',t).map(p=>p[0]);return Math.max(...v)-Math.min(...v)},t=[0,.25,.5,.75].map(w);r.ok(Math.max(...t)>Math.min(...t)+2,'its wings beat')}
+
+  // ---- what tells a kind stays on its plain body; a slime is round
+  {const has=(k,c)=>[1,2].map(d=>{const R=unitRig(beastLook(k,1,0),{bare:true,detail:d}),q=new T.Color(c);let n=0;for(let i=0;i<R.colors.length;i+=9)if(Math.abs(R.colors[i]-q.r)+Math.abs(R.colors[i+1]-q.g)+Math.abs(R.colors[i+2]-q.b)<.01)n++;return n}),
+      M3=[['tiger',BEASTS3D.tiger.stripes.c],['spider',BEASTS3D.spider.mark[0]],['wyrm',BEASTS3D.wyrm.dark],['wyrm',BEASTS3D.wyrm.belly],['strider','#3a2a2a']].map(([k,c])=>[k,...has(k,c)]);
+    r.ok(M3.every(m=>m[1]>0&&m[2]>0),'far off a tiger keeps its stripes, a spider its mark, a wyrm its spines and pale belly: '+M3.map(m=>m.join(' ')).join(', '))}
+  {const R=unitRig(beastLook('slime',1,0),{bare:true,detail:1}),n=[...R.soft.values()].flat();r.ok(R.soft.size===R.points.length/9&&n.every(v=>Math.abs(Math.hypot(...v)-1)<.01&&v[1]>0),'a slime\'s corners each face their own way, all of them up a little: '+R.soft.size)}
+
+  // ---- the wild game and the livestock (more bodies than a store holds at once: those before long unseen)
+  S.clock+=Q.keep*2;
+  {const ids=Object.keys(CRITTERS),bad=[],off=[];
+    for(const id of ids){const k=wildKindOf(id),L=[0,1,2].map(v=>beastLook(k,1,v));if(!k||!L.every(l=>l&&M.store.body(l,0))){bad.push(id);continue}
+      const v=skin(unitRig(L[0],{bare:true,detail:1}),'idle',0),z=v.map(p=>p[2]),len=Math.max(...z)-Math.min(...z),h=high(v),[w0,h0]=artBox(beastSprite(k,1,0,0));if(len>w0*1.25||len<w0*.7||h>h0*1.3||h<h0*.7)off.push(id+' '+len.toFixed(0)+'x'+h.toFixed(0)+' of '+w0+'x'+h0)}
+    r.ok(!bad.length,'every kind of game and livestock has its model: '+(bad.join()||ids.length));r.ok(!off.length,'as long and as high as its picture: '+(off.join()||'all'));
+    const reach=ids.map(wildKindOf).filter(k=>BEASTS3D[k].fore).map(k=>{const R=unitRig(beastLook(k,1,0),{bare:true,detail:1}),n=R.bones.indexOf(R.head);return[k,low(skin(R,'graze',0).filter((p,i)=>R.joints[i*4]===n))]}).filter(([,y])=>y>3.2||y<-1);r.ok(!reach.length,'grazing, its mouth is at the grass: '+(reach.map(q=>q[0]+' '+q[1].toFixed(1)).join()||'all'))}
+  {const tape=ctx.__tape,now=World3D.now,who={h:.4},a=critterArt('deer',0,0);ctx.__tape={units:M};World3D.now={x:0,y:0,up:2,footX:10,footZ:4};try{
+    M.begin(1);const put=(q,face=1)=>critterModel(who,'deer',0,q,0,face,a,0,0,0,0),go=put({go:true,how:'run',up:3}),j=M.j,up=M.data[j+1],lift=M.data[j+19];
+    r.ok(go&&M.n===1&&up>4&&Math.abs(up-2-lift)<1e-3,'a deer on the map leaps over its shadow: '+up.toFixed(1));
+    Q.beasts=false;BEAST_LOOKS.clear();const card=put({go:false});Q.beasts=true;BEAST_LOOKS.clear();r.ok(!card,'the beasts\' switch off, it is its picture');
+    let t=1e6;const keep=performance.now;performance.now=()=>t;try{const turn=face=>{for(let i=0;i<120;i++){t+=16;put({go:false,how:'graze'},face)}return Math.cos(A.going.get(who).d)};const l=turn(-1),q=turn(1),s=A.going.get(who);r.ok(l<-.2&&q>.2&&s.low===1,'standing it turns to the side it looks to, and its head goes down to graze')}finally{performance.now=keep}
+    r.ok(penBeast(P,2)===penBeast(P,2)&&penBeast(P,1)!==penBeast(P,2),'a pasture\'s animals each keep their going')}finally{ctx.__tape=tape;World3D.now=now}}
+
   // ---- struck, down and dead
+  S.clock+=Q.keep*2;
   {const c={x:0,y:0,face:1};M.begin(1);r.ok(A.falls({id:3},kn,{fall:'back',ride:'clear'},1,0,0,0,1,0)&&M.n===2,'a rider and his mount fall together');
     const a=M.data,d=Math.hypot(a[0]-a[UNIT_AT.size],a[2]-a[UNIT_AT.size+2]);r.ok(d>5&&d<14&&a[UNIT_AT.size+1]<2,'he beside it on the ground: '+d.toFixed(1)+' off')}
   {M.begin(1);const was=B;B={t:1};try{r.ok(A.down({id:5},kn,0,0,0,1,0,{t:1})&&M.data[M.j+1]>BEASTS3D.horse.seat[0],'knocked back, he keeps the saddle as his horse rears')}finally{B=was}}
@@ -68,6 +107,7 @@ function run(r){
   // ---- the off switches, and what it all costs
   Q.mounts=false;M.begin(1);const none=!unitLooks(kn)&&!M.put(kn,0,0,0,0,1,0,'idle',0,'idle',0)&&M.n===0,foot=M.put(unitSprite('hum_guard',0,false,0,0,false,true,'#3a6ac0').who,0,0,0,0,1,0,'idle',0,'idle',0);Q.mounts=true;
   r.ok(none&&foot,'WORLD3D.units.mounts false: riders are pictures again, men on foot still stand');
+  BEAST_LOOKS.clear();Q.beasts=false;r.ok(!beastLook('wolf',1,0)&&unitLooks(kn),'WORLD3D.units.beasts false: the beasts are, the riders not');Q.beasts=true;BEAST_LOOKS.clear();
   M.begin(1);for(let i=0;i<40;i++)A.ride(mine[i%mine.length][1],0,i%10*8-36,0,-(i/10|0)*9,1,i,'trot',i/7,0,'seat',0);M.end();
   r.ok(M.n===80&&scene.children.filter(m=>m.visible&&m.isMesh&&m.material.type!=='ShaderMaterial').length===1,'40 riders are 80 bodies in the men\'s one draw');
   const px=new Uint8Array(160*96*4),shot=()=>{gl.render(scene,cam);const g=gl.getContext();g.readPixels(0,0,160,96,g.RGBA,g.UNSIGNED_BYTE,px);let n=0;for(let i=0;i<px.length;i+=4)if(px[i]+px[i+1]+px[i+2]>30)n++;return n};

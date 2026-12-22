@@ -3,27 +3,47 @@
    its shape and its clips its rig's (beastrig3d.js). A rider sits where his mount's back is in its stance, so he rises, pitches and
    rears with it. Drawn only; off (WORLD3D.units.mounts, beasts false) they are the cards they were ---------- */
 // (a rider on a mount with a body here, by his look)
-const mountLooks=L=>WORLD3D.units.mounts&&!!BEASTS3D[L.mount];
+// (kindOf: a riding wolf is not the wild one)
+const mountKind=L=>L.mount==='wolf'?'mount_wolf':L.mount,mountLooks=L=>WORLD3D.units.mounts&&!!BEASTS3D[mountKind(L)];
 // (his mount's own look: its kind and coat as people.js drawMount's, his side's colour, its barding or its saddle), kept with his
 const MOUNT_LOOKS=new WeakMap();
-function mountLook(L){let m=MOUNT_LOOKS.get(L);if(!m)MOUNT_LOOKS.set(L,m={beast:L.mount,coat:L.coat||(L.mount==='horse'?L.mountC||'horse':BEASTS3D[L.mount].coat),team:L.team,saddled:!L.loose,barded:!!L.barded,bard:L.barded?L.bard||BARD_DEFAULT:null});return m}
+function mountLook(L){let m=MOUNT_LOOKS.get(L);if(!m)MOUNT_LOOKS.set(L,m={beast:mountKind(L),coat:L.coat||(L.mount==='horse'?L.mountC||'horse':BEASTS3D[mountKind(L)].coat),team:L.team,saddled:!L.loose,barded:!!L.barded,bard:L.barded?L.bard||BARD_DEFAULT:null});return m}
+/* a beast's or a monster's look, by its kind (a breed's body its kind's: data/monsters.js MONSTER_BREEDS), its variant's coat (engine/
+   beasts.js) and whether it is one of yours: a band of blue. A troll goes on two legs: a person's body, his size (TROLL). null: a picture's */
+const BEAST_LOOKS=new Map(),TROLL={race:'troll',size:1.65,weapon:'club',outer:'#6a4e36',hair:'dark'};
+function beastLook(type,team,v){
+  if(!WORLD3D.units.beasts)return null;const mine=team===0||team===2,n=(v||0)%3,key=type+n+(mine?'m':'');let L=BEAST_LOOKS.get(key);if(L!==undefined)return L;
+  const w=wildKind(type),k=w||breedOf(type),D=PX._beastKit.KINDS,C=BEASTS3D[k]?.coats?.[n]||(D[w||type]||D[k])?.coats?.[n]||BEASTS3D[k]?.coat,band=mine?'blue':null;
+  L=k==='troll'?{...TROLL,skin:PX.ramp(C),band}:BEASTS3D[k]?{beast:k,coat:C,ramp:typeof C==='string',v:n,band}:null;BEAST_LOOKS.set(key,L);return L
+}
+// (one in a fight, by its look: a beast's, a person's)
+const modelLook=u=>ST[u.type]?.beast?beastLook(u.type,u.worldSide??spriteTeam(u),u.v):u.inMelee?sidearmLook(u):unitLook(u);
 /* the numbers: slip px of a figure a frame past which it was set down there, not gone there; ease, how fast its pace is read (a
    second); hold, how much slower than it broke into a gait it drops out of it; slope: rad it tilts with the ground at most, look px
-   of a figure fore and aft it reads it at; charge px a rider's lance comes down before his foe */
-const BEAST3D={slip:60,ease:6,hold:.8,slope:{most:.32,look:7,ease:7},charge:85};
+   of a figure fore and aft it reads it at; charge px a rider's lance comes down before his foe; turn: how fast one no one guides comes round (rad
+   a second); bow: how fast a grazing one's head goes down and up, or it lies down (a second) */
+const BEAST3D={slip:60,ease:6,hold:.8,slope:{most:.32,look:7,ease:7},charge:85,turn:7,bow:1.8};
 
 class Beasts3D{
   constructor(men){this.men=men;this.going=new WeakMap();this.at={x:0,y:0,z:0,pitch:0,lift:0}}
   /* how one goes: its gait by its pace over the ground it covers, and how far through its stride it is, so its feet keep to the ground
      they tread: {clip, t}. who: it, by which its going is kept; moved: whether it goes (paused, it is held mid stride) */
   gait(who,K,x,z,k,moved){
-    let s=this.going.get(who);const now=performance.now()/1000;if(!s)this.going.set(who,s={x,z,t:now,v:0,p:((who.id||0)*.37)%1,g:0,tip:0});
+    let s=this.going.get(who);const now=performance.now()/1000;if(!s)this.going.set(who,s={x,z,t:now,v:0,p:(Beasts3D.beat(who)*.37)%1,g:0,tip:0});
     const d=Math.hypot(x-s.x,z-s.z)/k,dt=now-s.t;
     if(d>.001||dt>.25){if(d<BEAST3D.slip&&dt>0){const v=d/Math.max(dt,.008);s.v=s.g?s.v+(v-s.v)*Math.min(1,dt*BEAST3D.ease):v;const n=v=>v>K.from[1]?3:v>K.from[0]?2:1,up=n(s.v),low=n(s.v/BEAST3D.hold);s.g=!s.g?up:up>s.g?up:low<s.g?low:s.g;s.p=(s.p+d/K.step[s.g-1])%1}s.x=x;s.z=z;s.t=now}
     s.dt=Math.min(.1,dt);if(!moved){s.g=0;s.v=0;return this.stand(who)}
     this.G=this.G||{};this.G.clip=s.g===3?'run':s.g===2?'trot':'walk';this.G.t=s.p;return this.G
   }
-  stand(who){this.G=this.G||{};this.G.clip='idle';this.G.t=reducedMotion()?0:(B?B.t:Time.t)*.3+(who.id||0)*.37;return this.G}
+  stand(who){this.G=this.G||{};this.G.clip='idle';this.G.t=reducedMotion()?0:(B?B.t:Time.t)*.3+Beasts3D.beat(who)*.37;return this.G}
+  // (its own beat, so no two go alike: by its number, a herd's animal by its own hash)
+  static beat(who){return typeof who.id==='number'?who.id:(who.h||0)*97+(who.v||0)}
+  // (which way one no one guides faces: the way it goes, coming round to it; standing, to the side it looks to (face), none: as it stood)
+  heading(who,x,z,k,moved,face){
+    const s=this.going.get(who),v=s.px==null?0:Math.hypot(x-s.px,z-s.pz),far=v>.2*k,q=Math.PI*2;let to=null;s.d??=face<0?Math.PI-.4:.4;
+    if(moved){if(far)to=Math.atan2(z-s.pz,x-s.px);if(far||s.px==null){s.px=x;s.pz=z}if(to!=null)s.to=to;to=s.to}else{s.px=s.to=null;if(face&&Math.cos(s.d)*face<.2)to=face<0?Math.PI-.4:.4}
+    if(to!=null){const a=((to-s.d)%q+q*1.5)%q-Math.PI,m=BEAST3D.turn*(s.dt||0);s.d+=Math.max(-m,Math.min(m,a))}return s.d
+  }
   // (how it tilts with the ground under it, eased)
   tilt(who,x,z,k,dir){
     const Q=BEAST3D.slope,s=this.going.get(who),r=Q.look*k,c=Math.cos(dir)*r,d=Math.sin(dir)*r,up=this.men.up,v=Math.max(-Q.most,Math.min(Q.most,-Math.atan2(up(x+c,z+d)-up(x-c,z-d),2*r)));
@@ -56,28 +76,68 @@ class Beasts3D{
   /* a rider in a fight (unit3d.js fight): (x, y, z) his place, S what a man on foot would do there; his mount rears from a hard
      blow, his lance comes down as he nears his foe */
   fight(u,L,x,y,z,k,dir,moved,S,rl,cut,wash){
-    const K=BEASTS3D[L.mount],G=rl?{clip:'rear',t:Math.min(1,Math.abs(rl.lean)/STAGGER.reel.lean)}:this.gait(u,K,x,z,k,moved),g=u.tgt;let high=Beasts3D.arms(S.high),ht=S.ht;
+    const K=BEASTS3D[mountKind(L)],G=rl?{clip:'rear',t:Math.min(1,Math.abs(rl.lean)/STAGGER.reel.lean)}:this.gait(u,K,x,z,k,moved),g=u.tgt;let high=Beasts3D.arms(S.high),ht=S.ht;
     if(high==='seat'){ht=reducedMotion()?0:G.t;const w=heldWeapon(L);if(moved&&w&&holdKind(w)==='pole'&&g&&g.hp>0&&Math.hypot(g.x-u.x,g.y-u.y)<BEAST3D.charge)high='guard'}
     return this.ride(L,0,x,y,z,k,dir,G.clip,G.t,this.tilt(u,x,z,k,dir),high,ht,S.tip*.5+(G.clip==='run'?.12:0),cut,wash)
   }
   // (knocked down, a rider keeps his saddle: his mount rears, he reels in it)
   down(u,L,x,y,z,k,dir,F){return this.ride(L,0,x,y,z,k,dir,'rear',F.t,0,'stun',B.t*.8,0)}
+  /* a beast in a fight (unit3d.js fight): striking, at its breath, leaping, on the wing (world/flight.js), hurt, going or standing. S its
+     clip if it has one now, z how high over the ground it is */
+  wild(u,L,x,y,z,k,dir,moved,S,tip,cut,wash){
+    const K=BEASTS3D[L.beast],G=S||this.gait(u,K,x,z,k,moved),M=this.men,h=u.lifted?0:M.line(u.z||0)*k;y+=h-(u.lifted?0:(u.z||0)*k);if(!this.put(L,x,y,z,k,dir,G.clip,G.t,h?0:this.tilt(u,x,z,k,dir)+tip,cut,wash))return false;
+    // (its shadow on the ground under it)
+    if(h)M.data[M.j+19]=h;return true
+  }
+  // (what a beast does now, as its picture's pose (sprites.js beastPose): its clip and how far through it; null, it goes or stands)
+  doing(u,K,rl){
+    const g=this.D||(this.D={}),set=(c,t)=>{g.clip=c;g.t=t;return g},age=u.atkAt==null?1e9:B.t-u.atkAt,fire=u.s.breath&&u.br!=null?(3.5-u.br)/(ATK_ANIM*1.5):9,ph=(u.z||0)>1&&BattleFlight.phase(u),wing=K.wing&&ph&&ph!=='ground';
+    if(wing)return set(fire>=0&&fire<1&&K.neck.throat?'flyfire':'fly',B.t*K.wing.beat+(u.id||0)*.37);
+    if(fire>=0&&fire<1)return set('breath',fire);if(age<ATK_ANIM)return set('atk',age/ATK_ANIM);if(u.shot)return set('atk',.28);if((u.z||0)>1)return set('leap',0);
+    if(rl||u.stun>0||u.hitAt!=null&&B.t-u.hitAt<BODY_LIFE.flinch)return set('hit',0);return null
+  }
+  // One on the map (unit3d.js march): on the wing (world/flight.js MapFlight), up px of it over the ground.
+  roam(u,L,x,y,z,k,dir,go,cut,up){
+    const M=this.men,K=BEASTS3D[L.beast];if(up&&K.wing){if(!this.put(L,x,y+M.line(up),z,k,dir,'fly',performance.now()/1000*K.wing.beat+(u.id||0)*.37))return false;M.data[M.j+19]=M.line(up);return true}
+    const G=this.gait(u,K,x,z,k,go);return this.put(L,x,y,z,k,dir,G.clip,G.t,this.tilt(u,x,z,k,dir),cut)
+  }
+  // (a dead one's way, by its name (sprites.js deathOf); on its side, its legs to you, however it faced)
+  static fall(how,dir){return 'fall:'+how+((how==='side'||how==='wing')&&Math.cos(dir)>0?'~':'')}
   // A rider on the march (unit3d.js march): v what he holds, G what he carries.
   march(u,L,v,G,x,y,z,k,dir,go,cut){
-    const g=this.gait(u,BEASTS3D[L.mount],x,z,k,go);return this.ride(L,v,x,y,z,k,dir,g.clip,g.t,this.tilt(u,x,z,k,dir),G.bare?'march':'seat',G.bare||reducedMotion()?0:g.t,g.clip==='run'?.12:0,cut)
+    const g=this.gait(u,BEASTS3D[mountKind(L)],x,z,k,go);return this.ride(L,v,x,y,z,k,dir,g.clip,g.t,this.tilt(u,x,z,k,dir),G.bare?'march':'seat',G.bare||reducedMotion()?0:g.t,g.clip==='run'?.12:0,cut)
   }
   /* a rider fallen with his mount (sprites.js deathOf): it goes down on its side or its belly, he out of the saddle beside it, flung
-     clear, across it or half under it (V.ride), on the side its legs are not */
+     clear, across it or half under it (V.ride), on the side its legs are not: on its side, yours, where his blood is painted */
   falls(u,L,V,q,x,y,z,k,dir){
-    const m=mountLook(L),K=BEASTS3D[L.mount],M=this.men;if(!M.store.body(m,0)||!M.store.body(L,0))return false;
-    const lie=deathPick(u.id|0,DEATHS.mount,3)==='belly'?'slump':'side',s=lie==='slump'&&u.id&1?-1:1,e=q*q*(3-2*q),W=V.ride==='clear'?[4,8.5,.7]:V.ride==='across'?[1,5.6,1.3]:[-1.5,4.9,.25],c=Math.cos(dir),d=Math.sin(dir),f=W[0]*e*k,r=W[1]*e*k*s,X=x+c*f-d*r,Z=z+d*f+c*r,clip=UNIT_FALL[V.fall]||'fall:back';
-    return this.put(m,x,y,z,k,dir,'fall:'+lie,q)&&M.put(L,0,X,Math.max(y+K.seat[0]*k*.5*(1-e),M.up(X,Z)-M.up(x,z)+y),Z,k,dir+W[2]*s*e,clip,q,clip,q)
+    const m=mountLook(L),K=BEASTS3D[mountKind(L)],M=this.men;if(!M.store.body(m,0)||!M.store.body(L,0))return false;
+    const lie=deathPick(u.id|0,DEATHS.mount,3)==='belly'?'slump':'side',away=Math.cos(dir)<0,s=lie==='side'?away?-1:1:u.id&1?-1:1,e=q*q*(3-2*q),W=V.ride==='clear'?[4,8.5,.7]:V.ride==='across'?[1,5.6,1.3]:[-1.5,4.9,.25],c=Math.cos(dir),d=Math.sin(dir),f=W[0]*e*k,r=W[1]*e*k*s,X=x+c*f-d*r,Z=z+d*f+c*r,clip=UNIT_FALL[V.fall]||'fall:back';
+    return this.put(m,x,y,z,k,dir,'fall:'+lie+(lie==='side'&&away?'~':''),q)&&M.put(L,0,X,Math.max(y+K.seat[0]*k*.5*(1-e),M.up(X,Z)-M.up(x,z)+y),Z,k,dir+W[2]*s*e,clip,q,clip,q)
   }
   /* a mount no one rides (battle/dismount.js Horse draw): standing saddled, bolting, or biting in a warg's fight */
   loose(h){
     const M=this.men,L=h.look;if(!M.on||!L?.mount||!mountLooks(L))return false;
-    const w=B.world,n=w&&World3D.now,k=w?WORLD_BATTLE.sprite/w.scale:1,x=w?n.footX:h.x,z=w?n.footZ:h.y,y=w?n.up:M.up(h.x,h.y),G=this.gait(h,BEASTS3D[L.mount],x,z,k,!!h.mv),s=this.going.get(h);
-    if(s.d==null)s.d=h.face<0?Math.PI-.4:.4;if(h.mv){const v=s.px==null?0:Math.hypot(x-s.px,z-s.pz);if(v>.2*k){let a=(Math.atan2(z-s.pz,x-s.px)-s.d)%(2*Math.PI);if(a>Math.PI)a-=2*Math.PI;if(a<-Math.PI)a+=2*Math.PI;s.d+=Math.max(-.25,Math.min(.25,a))}if(!(v<=.2*k)){s.px=x;s.pz=z}}else s.px=null;
-    return this.put(mountLook(L),x,y,z,k,s.d,G.clip,G.t,this.tilt(h,x,z,k,s.d))
+    const w=B.world,n=w&&World3D.now,k=w?WORLD_BATTLE.sprite/w.scale:1,x=w?n.footX:h.x,z=w?n.footZ:h.y,y=w?n.up:M.up(h.x,h.y),G=this.gait(h,BEASTS3D[mountKind(L)],x,z,k,!!h.mv);
+    const d=this.heading(h,x,z,k,!!h.mv,h.face);
+    return this.put(mountLook(L),x,y,z,k,d,G.clip,G.t,this.tilt(h,x,z,k,d))
+  }
+  /* one of the wild game, a pasture's or a camp's on the map (critterModel): q what it does (critters.js herdPose: how, up; go), face
+     the side it looks to; a tame one, standing, grazes a while by its own beat */
+  graze(who,L,q,cut,face){
+    const n=World3D.now,k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,x=n.footX,z=n.footZ,G=this.gait(who,BEASTS3D[L.beast],x,z,k,q.go),s=this.going.get(who),d=this.heading(who,x,z,k,q.go,face),b=Beasts3D.beat(who),
+      how=q.how===undefined?!q.go&&!cut&&Math.sin(Time.t*.35+b*2.1)>-.3?'graze':null:q.how,low=how==='graze'||how==='rest';
+    let clip=G.clip,t=G.t;if(how==='run'&&q.go)clip='run';
+    if(low)s.how=how;s.low=q.go?0:Math.max(0,Math.min(1,(s.low??(low?1:0))+(low?1:-1)*(s.dt||0)*BEAST3D.bow));
+    if(s.low>0){clip=s.low<1?s.how==='rest'?'sink':'bow':s.how;t=s.low<1?s.low:reducedMotion()?0:Time.t*.25+b*.37}
+    const up=q.up?this.men.line(q.up):0;if(!this.put(L,x,n.up+up,z,k,d,clip,t,up?0:this.tilt(who,x,z,k,d),cut))return false;if(up)this.men.data[this.men.j+19]=up;return true
   }
 }
+/* an animal on the map (world/critters.js, encampments.js) as a model: who, by which its going is kept; id, v its kind and its coat; a its
+   picture (critterArt), at (x, y), its feet drawn at map px (mx, my), for the water about it. False: it is drawn as its picture */
+function critterModel(who,id,v,q,cut,face,a,x,y,mx,my){
+  const M=ctx.__tape?.units,kd=M?.on&&wildKindOf(id),L=kd&&beastLook(kd,1,v);if(!L||!M.beasts.graze(who,L,q,cut,face))return false;
+  if(cut)washed(()=>drawWading(a.s,x,y,face<0?-a.k:a.k,a.k,-(a.s.width>>1),-a.s.height+(a.k<1?2:1),cut,v,q.go,mx,my,true));return true
+}
+// (the animals of a holding's pasture, one record each, kept with it: their places are made anew every frame, critters.js penSpots)
+const PEN_BEASTS=new WeakMap();
+const penBeast=(t,j)=>{let P=PEN_BEASTS.get(t);if(!P)PEN_BEASTS.set(t,P=[]);return P[j]||(P[j]={id:j})};
