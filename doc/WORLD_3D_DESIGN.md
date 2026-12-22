@@ -8,9 +8,24 @@ The owner, 2026-12-13, after the Ashford 3D demo (`ashford-3d-latest/`, removed 
 
 ## Player hero
 
-The world and field views each own a `Hero3D` on their figure tape. They hide it at the start of the pass and show it only when drawing the player. `HeroRig3D` in `prototype/js/gfx/hero3d.js` builds a skinned mesh with rigid weights. Its local +Z faces forward. The standing rig is about 16 units tall, with the hip halfway up and a head about one sixth of the height. The stride sets forward reach, then the hip drops to keep the supporting boot level. The world pass uses the marcher's actual foot including bridge offsets. The battle pass uses aim, gait, height, hit and attack times. The model reads the same clothing and equipment data as the sprite, simplifying the silhouettes at map scale. The second draw shares its skeleton and shows the player through obstacles.
+The world and field views each own a `Hero3D` on their figure tape. They hide it at the start of the pass and show it only when drawing the player. `Rig3D` in `prototype/js/gfx/rig3d.js` builds the body from a look (people on foot share it, below) and `HeroRig3D` in `hero3d.js` makes it a skinned mesh with rigid weights. Its local +Z faces forward. The standing rig is about 16 units tall, with the hip halfway up and a head about one sixth of the height. The stride sets forward reach, then the hip drops to keep the supporting boot level. The world pass uses the marcher's actual foot including bridge offsets. The battle pass uses aim, gait, height, hit and attack times. The model reads the same clothing and equipment data as the sprite, simplifying the silhouettes at map scale. The second draw shares its skeleton and shows the player through obstacles.
 
-The existing sprites cover mounted travel, wading, flight, special traversal poses, knockdowns, invulnerability and all 2D views. The simulation and hit tests still use their existing actor footprints. Check the rig with `tests/hero3d.js`.
+The hero's sprites cover mounted travel, flight, carrying the banner, invulnerability and all 2D views. In water, over an edge and knocked down he stays a model (2026-12-22): the stances are everyone's (`Units3D.steep`, `Units3D.floored`, `Rig3D.act`), and what of him is under the water's line (`Hero3D.deep`) is seen through it. The simulation and hit tests still use their existing actor footprints. Check the rig with `tests/hero3d.js`.
+
+**His shadow** (2026-12-22). The kept sun map (`sunAt`) holds only what stands still, so a hero marked `castShadow` was drawn into it once and never followed. He is now one of the people's own map's casters (`View3D.men`, `menMat`), beside the cards: by the sun and the moon there, by the lamps as a flat shadow (`castMat`). That map is drawn again only when someone in it moved (`sig`). The Shadows setting off: none.
+
+**His gear.** Helms, armour, robes, tabards, capes, pauldrons, both shields and the weapons come from the doll's own parts (`dollParts`): `RIG_HEAD` and `RIG_WEAR` in `rig3d.js` say what each one is as a shape. Something new in the look data needs a line there.
+
+## People on foot
+
+Everyone on foot but the hero is a model too (2026-12-22, the owner: "Also please work on 3d unit models"): marching armies and bands, both sides of a fight on the map or on a field of its own, those knocked down and the fallen, townsfolk, children, workers, and the watch on the walls. `prototype/js/gfx/unit3d.js`; the numbers are in `WORLD3D.units`; the check is `tests/unit3d.js`.
+
+- **One draw for all.** `UnitStore` keeps two textures for the view: bodies (each look's corners, built once by `Rig3D`) and stances (each clip's poses, a turn and a move for every joint). `Units3D` is one instanced mesh a scene. A man is 20 numbers: his place, facing, body, legs' and arms' stance, fade, whose he is, lean, wash and tilt. So 150 men in 40 looks cost the same draws as one man.
+- **Legs and arms apart.** A man can run and strike at once: his legs take one clip, what is above his hips another. The times are the sprites' own (`ATK_ANIM`, `Defence`, `Stagger`); nothing here changes the simulation.
+- **What is still drawn over him.** Flags, health squares, plates, arrows, effects and the rings of the water he wades in are drawn on his card as before, only without his body (`washes` takes a place of its own when his card is empty).
+- **Still pictures:** riders, mounts, beasts, those in flight, a skeleton come apart, and a look not built yet (`make` a frame, so his first frame or two).
+- **Far off and slow:** under `plain` px tall, and on the pace's last step, each man is his plainer body. Under `cards` px, and with `on` false, the pictures come back.
+- **Room:** a body unseen for `keep` frames gives its rows up when others need them. A full sheet of stances is begun again.
 
 ## 1. How to play it
 

@@ -1,0 +1,346 @@
+'use strict';
+/* ---------- everyone on foot as a model in the 3D view (your hero apart: hero3d.js): the marching armies, the bands, the men in a
+   fight and their fallen, the map's people. A man is his sprite's look (rig3d.js), a stance and a place. All of them in a scene are
+   one mesh, drawn once a pass whatever they wear and do: the bodies lie corner by corner in one texture (UnitStore verts), the
+   stances joint by joint in another (poses), each made the first time it is asked for, and a man is twenty numbers (UNIT_AT) by which
+   the shader finds his. Drawn only; off (WORLD3D.units.on false) they are the cards they were ---------- */
+/* a man's numbers: his foot and size; the way he faces (sin, cos), his body's first texel and its corners; his legs' stance, his
+   arms', his plain body's corners, how far up him the water stands (px); how much of him shows, whose he is (1 yours, 2 a foe's:
+   seen through what hides him), his lean, his wash (UnitStore wash); the ground under his foot (view3d.js groundTilt) */
+const UNIT_AT={place:0,face:4,body:8,show:12,tilt:16,size:20};
+// (each stance's own joints, for what is drawn or lit at them: his weapon's hand, his off hand's torch, his shoulders)
+const UNIT_SPOT={hand:0,flame:3,back:6,size:9};
+// (a body's options (UnitStore body): a torch in his off hand; his weapon left off; his weapon left off, held as if it were there)
+const UNIT_TORCH=1,UNIT_UNARMED=2,UNIT_EMPTY=4;
+// (his blows' clips by their look: battle/duel.js atkLook, sprites.js ATK_BASE)
+const UNIT_BLOWS={swing:'atk:swing',thrust:'atk:thrust',overhead:'atk:overhead',low:'atk:low',high:'atk:high',bash:'atk:bash',kick:'atk:kick',jab:'atk:jab',hook:'atk:hook',grapple:'atk:grapple'};
+// (how he goes down: stagger.js ways, sprites.js deathOf fall; reel stays on his feet)
+const UNIT_DOWN={back:'fall:back',face:'fall:face',spin:'fall:side',sit:'sit',knee:'kneel',reel:'stun'},UNIT_FALL={back:'fall:back',over:'fall:face',knees:'fall:side'};
+// (a sprite's look with a body of its own: on foot, one of the peoples)
+const unitLooks=L=>!!L&&!L.mount&&!!L.race;
+
+/* the shader's part, whichever pass: a corner of a man, found by its number (position.x) in his body: where it stands (uAt), its
+   face (uN), its colour (uC) and how high up him it is (uUp). plain: his plain body (far off, in a shadow, behind a wood) */
+const UNIT_GLSL=(()=>{const W=1024,B=RIG3D.joints*2;return 'attribute vec4 unitA,unitB,unitC,unitD,unitE;uniform highp sampler2D unitV,unitP;uniform float plain;\n'+
+  'vec4 uGet(highp sampler2D t,float i){int k=int(i+.5);return texelFetch(t,ivec2(k%'+W+',k/'+W+'),0);}vec3 uTurn(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}\n'+
+  'vec3 uAt,uN,uC;float uUp;void unitPut(){uAt=unitA.xyz;uN=vec3(0.,1.,0.);uC=vec3(0.);uUp=0.;float i=position.x,o=unitB.z+32.;if(plain>.5){if(i>=unitC.z)return;o+=unitB.w;}else if(i>=unitB.w)return;'+
+  'vec4 v=uGet(unitV,o+i);float w=v.w,b=floor(w/524288.);w-=b*524288.;float s=floor(w/16384.);w-=s*16384.;float u=floor(w/128.);vec2 e=(vec2(u,w-u*128.)-63.)/63.;'+
+  'vec3 p=v.xyz,n=vec3(e,1.-abs(e.x)-abs(e.y));if(n.z<0.)n.xy=(1.-abs(n.yx))*vec2(n.x<0.?-1.:1.,n.y<0.?-1.:1.);n=normalize(n);uC=uGet(unitV,unitB.z+s).rgb;'+
+  'float hip=unitC.x*'+B+'.;if(b>='+RIG3D.legs+'.){float r=unitC.y*'+B+'.+b*2.;vec4 q=uGet(unitP,r);p=uTurn(q,p)+uGet(unitP,r+1.).xyz;n=uTurn(q,n);b=0.;}'+
+  '{float r=hip+b*2.;vec4 q=uGet(unitP,r);p=uTurn(q,p)+uGet(unitP,r+1.).xyz;n=uTurn(q,n);}'+
+  'float c=cos(unitD.z),d=sin(unitD.z);p.yz=vec2(p.y*c-p.z*d,p.y*d+p.z*c);n.yz=vec2(n.y*c-n.z*d,n.y*d+n.z*c);uUp=p.y*unitA.w;'+
+  'vec2 f=unitB.xy;p.xz=vec2(p.x*f.y+p.z*f.x,p.z*f.y-p.x*f.x);uN=vec3(n.x*f.y+n.z*f.x,n.y,n.z*f.y-n.x*f.x);uAt+=p*unitA.w;}\n'})();
+const UNIT_BODY={pars:UNIT_GLSL,main:'unitPut();float a=unitD.x;vec3 at=uAt,root=unitA.xyz,tilt=unitE.xyz;'};
+
+/* the bodies and the stances, one store for a view (every scene of it). A body: its colours (32 texels), then its corners, then its
+   plain cut's: a texel a corner, [x, y, z, its joint, colour and face in one number]. A stance: two texels a joint, its turn and
+   its move, the joints over his hips from his hips, so any legs go with any arms */
+class UnitStore{
+  static W=1024;
+  constructor(V){
+    const Q=WORLD3D.units;this.V=V;this.looks=new WeakMap();this.bodies=new Map();this.stances=new Map();this.clock=0;this.made=0;this.epoch=0;
+    this.verts=UnitStore.sheet(Q.bodies);this.poses=UnitStore.sheet(Q.stances);
+    this.rows=new Int32Array(Q.bodies).fill(-1);this.nPose=0;this.spots=new Float32Array(Math.floor(Q.stances*UnitStore.W/(RIG3D.joints*2))*UNIT_SPOT.size);
+    this.U={unitV:{value:this.verts},unitP:{value:this.poses}}
+  }
+  static of(V){return V.units3||(V.units3=new UnitStore(V))}
+  static sheet(h){const T=THREE,t=new T.DataTexture(new Float32Array(UnitStore.W*h*4),UnitStore.W,h,T.RGBAFormat,T.FloatType);t.needsUpdate=true;return t}
+  // (rows y to y + n of a sheet, changed, sent)
+  send(t,y,n){const r=this.V.r,W=UnitStore.W;if(!r?.copyTextureToTexture)return;const T=THREE,s=new T.DataTexture(t.image.data.subarray(y*W*4,(y+n)*W*4),W,n,T.RGBAFormat,T.FloatType);r.copyTextureToTexture(new T.Vector2(0,y),s,t)}
+  // (a new frame of a scene: what it may still make)
+  tick(){this.clock++;this.made=0}
+  /* a look's body with its options (UNIT_TORCH, UNIT_UNARMED, UNIT_EMPTY): kept by the look's own record, then by all that shapes it
+     (rigKey). null: not made yet (WORLD3D.units.make a frame), or no room */
+  body(L,o){
+    let M=this.looks.get(L);if(!M)this.looks.set(L,M=[]);
+    let b=M[o];if(b&&b.on){b.used=this.clock;return b}
+    const key=rigKey(L)+o;b=this.bodies.get(key);
+    if(!b){if(this.made>=WORLD3D.units.make)return null;this.made++;b=this.make(L,o,key);if(!b)return null}
+    M[o]=b;b.used=this.clock;return b
+  }
+  make(L,o,key){
+    const l=o&UNIT_UNARMED?{...L,weapon:null}:L,q={torch:!!(o&UNIT_TORCH),empty:!!(o&UNIT_EMPTY),bare:true},W=UnitStore.W;
+    const near=new Rig3D(l,{...q,detail:1}),far=new Rig3D(l,{...q,detail:2}),n=near.points.length/3,m=far.points.length/3,h=Math.ceil((32+n+m)/W),y=this.room(h);
+    if(y<0)return null;
+    const D=this.verts.image.data,at=y*W*4,ink=new Map();
+    D.fill(0,at,at+h*W*4);this.lay(near,at,32,ink);this.lay(far,at,32+n,ink);
+    this.rows.fill(y,y,y+h);this.send(this.verts,y,h);
+    const b={key,on:true,used:this.clock,row:y,rows:h,start:y*W,near:n,far:m,stance:this.stance(near)};this.bodies.set(key,b);return b
+  }
+  // (a rig's corners written into the body begun at at, from its texel o on; ink: its colours' places, 32 at most, the nearest taken past that)
+  lay(r,body,o,ink){
+    let at=body+o*4;const D=this.verts.image.data,P=r.points,C=r.colors,J=r.joints,q=v=>Math.max(0,Math.min(126,Math.round(v*63+63)));
+    for(let t=0;t<P.length;t+=9){
+      const ax=P[t+3]-P[t],ay=P[t+4]-P[t+1],az=P[t+5]-P[t+2],bx=P[t+6]-P[t],by=P[t+7]-P[t+1],bz=P[t+8]-P[t+2];
+      let x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx;const s=Math.abs(x)+Math.abs(y)+Math.abs(z)||1;x/=s;y/=s;z/=s;
+      const u=z<0?(1-Math.abs(y))*(x<0?-1:1):x,v=z<0?(1-Math.abs(x))*(y<0?-1:1):y,c=Math.round(C[t]*1023)<<20|Math.round(C[t+1]*1023)<<10|Math.round(C[t+2]*1023);
+      let i=ink.get(c);
+      if(i===undefined){if(ink.size<32){ink.set(c,i=ink.size);for(let k=0;k<3;k++)D[body+i*4+k]=C[t+k]}else{let d=1e9;for(const [k,j] of ink){const e=Math.abs((k>>20)-(c>>20))+Math.abs((k>>10&1023)-(c>>10&1023))+Math.abs((k&1023)-(c&1023));if(e<d){d=e;i=j}}}}
+      const w=J[t/3*4]*524288+i*16384+q(u)*128+q(v);
+      for(let k=0;k<3;k++,at+=4){D[at]=P[t+k*3];D[at+1]=P[t+k*3+1];D[at+2]=P[t+k*3+2];D[at+3]=w}
+    }
+  }
+  // (the first of h free rows in a run; none: the bodies longest unseen go, those of the last frames never; -1: no room)
+  room(h){
+    for(let go=0;go<2;go++){
+      let n=0;for(let y=0;y<this.rows.length;y++){n=this.rows[y]<0?n+1:0;if(n===h)return y-h+1}
+      if(!go){const old=[...this.bodies.values()].filter(b=>this.clock-b.used>WORLD3D.units.keep).sort((a,b)=>a.used-b.used);for(const b of old.slice(0,Math.max(8,old.length>>1)))this.drop(b)}
+    }
+    return -1
+  }
+  drop(b){b.on=false;this.rows.fill(-1,b.row,b.row+b.rows);this.bodies.delete(b.key)}
+  // (a rig's stances: one set for all of a build who hold alike)
+  stance(r){const k=[r.L.race,r.hold3,r.pole?1:0,r.shield?1:0,r.flame?1:0].join();let s=this.stances.get(k);if(!s)this.stances.set(k,s={rig:r,clips:new Map(),epoch:-1});return s}
+  // (the number of a stance's picture at t of a clip: rig3d.js RIG_CLIPS)
+  pose(s,clip,t){
+    if(s.epoch!==this.epoch){s.clips.clear();s.epoch=this.epoch}
+    const c=s.clips.get(clip)||this.bake(s,clip);
+    return c.at+(c.round?Math.floor((t-Math.floor(t))*c.n)%c.n:Math.round(Math.max(0,Math.min(1,t))*(c.n-1)))
+  }
+  bake(s,clip){
+    const [n,round]=RIG_CLIPS[clip.split(':')[0]],r=s.rig,N=RIG3D.joints,W=UnitStore.W,T=THREE,K=this.kit||(this.kit={m:new T.Matrix4(),h:new T.Matrix4(),b:new T.Matrix4(),p:new T.Vector3(),q:new T.Quaternion(),s:new T.Vector3()});
+    // (full: all of them made again as they are asked for)
+    if((this.nPose+n)*N*2>this.poses.image.width*this.poses.image.height){this.nPose=0;this.epoch++;for(const o of this.stances.values())o.clips.clear();s.epoch=this.epoch}
+    const at=this.nPose,D=this.poses.image.data,S=this.spots;this.nPose+=n;
+    for(let f=0;f<n;f++){
+      r.act(clip,round?f/n:n>1?f/(n-1):0);r.hip.updateMatrixWorld(true);
+      let o=(at+f)*N*8;
+      r.bones.forEach((b,i)=>{const u=b.userData;K.m.copy(b.matrixWorld).multiply(K.b.makeTranslation(-u.x,-u.y,-u.z));if(!i)K.h.copy(K.m).invert();else if(i>=RIG3D.legs)K.m.premultiply(K.h);
+        K.m.decompose(K.p,K.q,K.s);D[o++]=K.q.x;D[o++]=K.q.y;D[o++]=K.q.z;D[o++]=K.q.w;D[o++]=K.p.x;D[o++]=K.p.y;D[o++]=K.p.z;o++});
+      let k=(at+f)*UNIT_SPOT.size;for(const b of [r.grip,r.lamp,r.cloak]){const e=b.matrixWorld.elements;S[k++]=e[12];S[k++]=e[13];S[k++]=e[14]}
+    }
+    const y=Math.floor(at*N*2/W),z=Math.ceil((at+n)*N*2/W);this.send(this.poses,y,z-y);
+    const c={at,n,round:!!round};s.clips.set(clip,c);return c
+  }
+  // (a colour laid over him, k of it (0 to 1), as one number; over half, it glows of itself: a blow's white)
+  static wash(r,g,b,k){return Math.round(k*255)*32768+(Math.round(r*31)<<10|Math.round(g*31)<<5|Math.round(b*31))}
+}
+
+/* a field's fallen whose blood alone was painted into its layer (scenes3d.js flatOn: they lay as models), drawn on it as pictures
+   while no model of them lies there: seen from far off, or in the 2D view (render.js fieldFlat) */
+function fallenBare(){if(B.world||!B.corpses||typeof World3D!=='undefined'&&World3D.F3?.on&&World3D.F3.tape.units.on)return;const v=camView();for(const c of B.corpses)if(c.bare&&c.x>v.x-24&&c.x<v.x+v.w+24&&c.y>v.y-24&&c.y<v.y+v.h+24)drawBody(ctx,c,1,1,2)}
+
+/* a scene's men: begun, put (march, fight, falls, figure) and ended each frame; their shadows as your hero's (view3d.js men: stands,
+   flat, shade, sig) */
+class Units3D{
+  constructor(V,scene=V.scene,U=V.veilU,up=up3,cam=V.cam){
+    Object.assign(this,{V,scene,U,up,cam,n:0,sig:0,cap:0,plain:false,on:false,lit:false,most:0,least:0,tris:0});this.store=UnitStore.of(V);
+    this.way=new WeakMap();this.plains={value:0};this.whole={value:1}
+  }
+  // (none this frame yet; size: a man's here (1 on a field of its own, less on the map): far enough off for the plain bodies, or so far that they are cards again (WORLD3D.units))
+  begin(size=WORLD_BATTLE.sprite/WORLD_BATTLE.scale){
+    const Q=WORLD3D.units,C=this.cam,P=World3D.pace,px=C?.top?this.V.cv.height/(C.top-C.bottom)*this.V.rise*24*size:99;
+    this.n=0;this.sig=0;this.most=this.least=0;this.tris=0;this.on=Q.on&&!!this.V.r?.capabilities?.vertexTextures&&px>=Q.cards;this.plain=px<Q.plain||Q.pace&&P.lv>=WORLD3D.pace.steps.length;
+    if(this.on)this.store.tick();
+    // (the last frame's people, to tell which way each has gone: goes)
+    const f=this.folk;this.folk=this.crowd;this.crowd=f;this.nf=this.nc||0;this.nc=0
+  }
+  // One more man: true if he stands. low, high: his legs' and his arms' clip, each at its t.
+  put(L,o,x,y,z,k,dir,low,lt,high,ht){
+    if(!this.on||!unitLooks(L))return false;
+    const S=this.store,b=S.body(L,o);if(!b)return false;
+    let p=S.pose(b.stance,low,lt);const e=S.epoch,q=high===low&&ht===lt?p:S.pose(b.stance,high,ht);
+    // (the stances' sheet begun again between the two: his legs asked for again)
+    if(S.epoch!==e)p=S.pose(b.stance,low,lt);
+    if(this.n>=this.cap)this.grow();
+    const i=this.n++,a=this.data,j=i*UNIT_AT.size,n=World3D.now,T=ctx.__tape,s=Math.cos(dir),c=Math.sin(dir),t=this.lit?footTilt(this.up,x,z,y):null;
+    a[j]=x;a[j+1]=y;a[j+2]=z;a[j+3]=k;a[j+4]=s;a[j+5]=c;a[j+6]=b.start;a[j+7]=b.near;a[j+8]=p;a[j+9]=q;a[j+10]=b.far;a[j+11]=0;
+    a[j+12]=T?.fade??1;a[j+13]=n?n.mine?1:n.foe?2:0:0;a[j+14]=0;a[j+15]=0;a[j+16]=t?t[0]:0;a[j+17]=t?t[1]:0;a[j+18]=t?t[2]:0;a[j+19]=i;
+    this.i=i;this.j=j;this.q=q;this.k=k;this.c=c;this.s=s;
+    const m=this.plain?b.far:b.near;if(m>this.most)this.most=m;if(b.far>this.least)this.least=b.far;this.tris+=m/3;
+    this.sig+=(Math.round(x*4)*1.31+Math.round(y*4)*2.17+Math.round(z*4)*3.11+Math.round(dir*8)*7.7+p*5.3+q*11.9+b.start*.37)*(i%97+1);
+    return true
+  }
+  // (of the man last put: his lean (rad, forward), the water up him (px), a wash of colour, his place moved)
+  lean(v){const a=this.data;a[this.j+14]=v;this.sig+=Math.round(v*16)*(this.i%89+1)}
+  wade(v){this.data[this.j+11]=v}
+  wash(w){this.data[this.j+15]=w}
+  move(x,z){this.data[this.j]+=x;this.data[this.j+2]+=z}
+  // (where a joint of his is in the scene, UNIT_SPOT: x, y, z of P)
+  spot(w,P=this.at||(this.at={x:0,y:0,z:0})){
+    const S=this.store.spots,o=this.q*UNIT_SPOT.size+w,a=this.data,j=this.j,x=S[o],y=S[o+1],z=S[o+2];
+    P.x=a[j]+(x*this.c+z*this.s)*this.k;P.y=a[j+1]+y*this.k;P.z=a[j+2]+(z*this.c-x*this.s)*this.k;return P
+  }
+  // (and where it is on his picture's card, px of the sheet from his foot: [across, up])
+  onCard(w){const P=this.spot(w),e=this.cam.matrixWorld.elements,a=this.data,j=this.j,C=this.card||(this.card=[0,0]);C[0]=((P.x-a[j])*e[0]+(P.z-a[j+2])*e[2])*this.V.flip.value;C[1]=(P.y-a[j+1])*this.V.rise;return C}
+  grow(){
+    const T=THREE,cap=this.cap=Math.max(64,this.cap*2),old=this.data,A=UNIT_AT;this.data=new Float32Array(cap*A.size);if(old)this.data.set(old);
+    const buf=this.buf=new T.InstancedInterleavedBuffer(this.data,A.size).setUsage(T.DynamicDrawUsage),was=this.geos;
+    // (the corners by number, 0 up: the shader finds the rest; the men; their plain bodies, for the marks and the people's map; those the lamps lay flat)
+    const num=this.num||(this.num=new T.BufferAttribute(new Float32Array(WORLD3D.units.corners).map((v,i)=>i),1));
+    this.geos=[0,1,2].map(()=>{const g=new T.InstancedBufferGeometry();g.setAttribute('position',num);['place','face','body','show','tilt'].forEach((k,i)=>g.setAttribute('unit'+'ABCDE'[i],new T.InterleavedBufferAttribute(buf,4,A[k])));g.instanceCount=0;g.boundingSphere=new T.Sphere();return g});
+    if(was)was.forEach(g=>g.dispose());
+    if(!this.mesh)this.meshes();
+    this.mesh.geometry=this.geos[0];this.mark.geometry=this.twin.geometry=this.geos[1];if(this.cast)this.cast.geometry=this.geos[2]
+  }
+  meshes(){
+    const T=THREE,V=this.V,U=this.U,B=this.store.U,add=(m,o)=>{const e=new T.Mesh(this.geos[0],m);e.frustumCulled=e.matrixAutoUpdate=false;e.renderOrder=o;e.visible=false;this.scene.add(e);return e};
+    this.body={...UNIT_BODY,U:{...B,plain:this.whole}};
+    this.mesh=add(this.lit3(),1.8);this.mesh.receiveShadow=true;
+    this.mark=add(this.seen(),1.6);
+    this.cast=V.castMat?add(V.castMat(null,U,U?.amb?.value,this.body),1.5):null;
+    this.twin=new T.Mesh(this.geos[0],null);this.twin.frustumCulled=false
+  }
+  // (their lit material: your hero's (manLit), each at his own foot under the fog, his share shown, his wash, the water up him: what
+  //  is under it seen through it, so all of it blends)
+  lit3(){
+    const V=this.V,K=WORLD3D.known,f=v=>v.toFixed(4),m=manLit(V.veiled(new THREE.MeshLambertMaterial({vertexColors:true,transparent:true}),this.U,true,true)),was=m.onBeforeCompile,key=m.customProgramCacheKey(),known=!!this.U?.known;
+    m.onBeforeCompile=s=>{was(s);Object.assign(s.uniforms,this.store.U,{plain:this.plains});
+      s.vertexShader=UNIT_GLSL+(known?'uniform sampler2D known;uniform vec4 knownR;\n':'')+'varying float vFade,vDeep;varying vec4 vWash;\n'+s.vertexShader.replace('#include <color_vertex>','vColor=uC;')
+        .replace('void main() {','void main() {\nunitPut();vFade=unitD.x;vDeep=uUp-unitC.w;{float w=unitD.w,k=floor(w/32768.);w-=k*32768.;float r=floor(w/1024.);w-=r*1024.;float g=floor(w/32.);vWash=vec4(vec3(r,g,w-g*32.)/31.,k/255.);}\n'+
+          (known?'vFade*=1.-smoothstep('+f(K[0])+','+f(K[1])+',texture2D(known,(vec2(unitA.x,unitA.z-unitA.y)-knownR.xy)/knownR.zw).r);\n':'')+'if(vFade<=0.)uAt=unitA.xyz;')
+        .replace('#include <beginnormal_vertex>','vec3 objectNormal=uN;').replace('#include <begin_vertex>','vec3 transformed=uAt;').replace('vec4(vec3(0.),1.)','vec4(unitA.xyz,1.)');
+      s.fragmentShader='varying float vFade,vDeep;varying vec4 vWash;\n'+DITHER_GLSL+'\n'+s.fragmentShader.replace('#include <map_fragment>','if(vFade<1.&&vFade<=dith(gl_FragCoord.xy))discard;if(vDeep<0.)diffuseColor.a*='+f(WATER.draw.under)+';')
+        .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vWash.rgb,vWash.a);totalEmissiveRadiance+=vWash.rgb*max(0.,vWash.a-.5);')};
+    m.customProgramCacheKey=()=>key+'-unit'+(known?'-known':'');return m
+  }
+  // (yours and the foes behind what hides them: the cards' (View3D standMat xray))
+  seen(){
+    const X=WORLD3D.xray,f=v=>v.toFixed(4),v3=a=>'vec3('+a.map(f).join()+')';
+    return new THREE.ShaderMaterial({uniforms:{...this.body.U,light:{value:this.U?.amb?.value||new THREE.Color(1,1,1)}},side:THREE.DoubleSide,depthWrite:false,depthFunc:THREE.GreaterDepth,
+      vertexShader:UNIT_GLSL+'varying float vFoe;void main(){unitPut();vFoe=unitD.y;if(vFoe<.5||unitD.x<.5){gl_Position=vec4(2.,2.,2.,1.);return;}vec4 p=modelViewMatrix*vec4(uAt,1.);p.z+='+f(X.near)+';gl_Position=projectionMatrix*p;}',
+      fragmentShader:'uniform vec3 light;varying float vFoe;'+DITHER_GLSL+'void main(){if('+f(X.a)+'<=dith(gl_FragCoord.xy))discard;gl_FragColor=vec4((vFoe>1.5?'+v3(X.foe)+':'+v3(X.tint)+')*clamp(light,vec3('+f(X.dim)+'),vec3(1.)),1.);\n#include <colorspace_fragment>\n}'})
+  }
+  end(){
+    const on=this.n>0;this.plains.value=this.plain?1:0;if(!this.mesh)return;
+    this.mesh.visible=on;this.mark.visible=on&&this.scene===this.V.scene;if(this.cast)this.cast.visible=false;if(!on)return;
+    // (as many corners as the fullest body)
+    this.geos.forEach((g,i)=>{g.instanceCount=this.n;g.setDrawRange(0,i?this.least:this.most)});
+    this.buf.clearUpdateRanges();this.buf.addUpdateRange(0,this.n*UNIT_AT.size);this.buf.needsUpdate=true
+  }
+  stands(){return !!this.mesh?.visible}
+  // (laid flat by the lamps, once those are set: only the men in a lamp's reach, first in their list; all of them where no map of
+  //  the people's shadows is drawn (the pace's last step, a cave). lit: whether the ground under each is read next frame)
+  flat(on){
+    on=on&&World3D.shadows()&&WORLD3D.shade.men.on;this.lit=on;if(!this.cast)return;this.cast.visible=on;if(!on)return;
+    const U=this.U,P=U.lampP.value,N=U.lampN.value,a=this.data,S=UNIT_AT.size;let n=this.n;
+    if(World3D.pace.get('men')>0&&!B?.interior){n=0;
+      for(let i=0;i<this.n;i++){const j=i*S;let near=false;for(let q=0;q<N*4&&!near;q+=4)near=(P[q]-a[j])**2+(P[q+1]-a[j+1])**2+(P[q+2]-a[j+2])**2<P[q+3]*P[q+3];
+        if(near){if(n<i)for(let q=0,o=n*S;q<S;q++){const v=a[o+q];a[o+q]=a[j+q];a[j+q]=v}n++}}}
+    this.geos[2].instanceCount=n;this.cast.visible=n>0
+  }
+  shade(U0,known){const i=known?1:0,M=this.shadeM||(this.shadeM=[]);this.twin.material=M[i]||(M[i]=View3D.menMat(known,this.V.flip,U0,this.body));return this.twin}
+
+  /* a marcher on the map (marchdraw.js drawMarcherAt): L his look, G what he carries (marchgear.js), act his moment over an edge,
+     pose his sprite's (a climb, an edge), cut the water up him (figure px). True: he stands, his flag and the water about him the
+     sheet's still */
+  march(u,o,L,G,act,pose,cut){
+    if(!this.on||!unitLooks(L))return false;
+    const W=World3D,n=W.now,k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,go=marchWalks(u),w=heldWeapon(L),pole=!!w&&holdKind(w)==='pole'&&w!=='javelin',torch=G.torch>0;
+    const v=(torch?UNIT_TORCH:0)|(G.bare?UNIT_EMPTY:Units3D.sheathed(w));
+    const t=(u.walk||0)/(4*WALK.foot*WALK.step)+(u.id||0)*.25,up=pole&&SHOULDER.on?'march':'walk';
+    let low='idle',lt=Time.t*.43+(u.id||0)*.37,high='idle',ht=lt,tip=0;
+    const E=Units3D.steep(pose,t);
+    if(E){low=E.clip;high=pole&&pose<=26?up:low;lt=ht=E.t;tip=E.lean}
+    else if(go){low='walk';high=up;lt=ht=t}
+    else if(G.bare)high='march',ht=0;
+    if(reducedMotion()&&!go)lt=ht=0;
+    if(!this.put(L,v,n.footX,n.up+act.dy,n.footZ,k,u.dir??marchFacing(o),low,lt,high,ht))return false;
+    if(tip)this.lean(tip);if(cut)this.wade(this.line(cut*k));
+    if(torch){const P=this.spot(UNIT_SPOT.flame),M=MARCH_GEAR;W.fires.burn(P.x,P.y,P.z,u.id,G.torch,k*.55);W.fires.light(P.x,P.y,P.z,u.id,M.light,Math.min(M.glow,M.band/G.lit));G.torch=0}
+    return true
+  }
+  // (over an edge or on a slope, by his sprite's pose there (marchdraw.js marchAct): his stance, how far through it, his lean; null, on the level)
+  static steep(pose,t){
+    return pose>=CRAWL_POSE&&pose<CRAWL_POSE+4?{clip:'climb',t,lean:.75}:pose===JUMP_POSE?{clip:'run',t:.25,lean:0}:pose>=CLIFF_POSE&&pose<CLIFF_POSE+4?{clip:'cliff',t,lean:0}:
+      pose>=19&&pose<=22?{clip:'climb',t,lean:0}:pose>=23&&pose<=26?{clip:'down',t,lean:0}:null
+  }
+  // (knocked down (stagger.js): his stance and how far through it, his lean, how far he is thrown the way he faces, figure px)
+  static floored(u){
+    const way=Stagger.way(u),p=Stagger.phase(u),q=Stagger.ez(Math.min(p.a,p.r)),reel=way==='reel';
+    return{clip:way==='back'&&p.sd>0?'fall:face':UNIT_DOWN[way],t:reel?B.t*.8:q,lean:reel?p.sd*STAGGER.fall.lean*q:0,back:p.sd*STAGGER.fall.back*q}
+  }
+  // (a sword or an axe is not in his hand on the map: marchgear.js SHEATH)
+  static sheathed(w){return w&&SHEATH.on&&!SHEATH.show&&SHEATH.kinds.includes(w)?UNIT_UNARMED:0}
+  // One of a holding's watch, on its walls or before its houses (world/wallwatch.js draw), at night with his torch.
+  watch(m){
+    const n=World3D.now,L=!m.inside&&n&&this.on?marchLook(m,m.w.o):null;if(!unitLooks(L))return false;
+    const T=WALL_WATCH.torch,k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,w=heldWeapon(L),tl=m.torch&&Clock.isNight?Math.min(1,darkness()/T.fade):0,t=(m.walk||0)/(4*WALK.foot*WALK.step),low=m.walking?'walk':'idle',lt=m.walking?t:reducedMotion()?0:Time.t*.43+(m.id||0)*.37;
+    if(!this.put(L,(tl?UNIT_TORCH:0)|Units3D.sheathed(w),n.footX,n.up+this.line(m.z||0),n.footZ,k,m.dir,low,lt,m.walking&&w&&holdKind(w)==='pole'&&SHOULDER.on?'march':low,lt))return false;
+    if(tl){const P=this.spot(UNIT_SPOT.flame),F=World3D.fires;F.burn(P.x,P.y,P.z,m.id,tl,k*.55);F.light(P.x,P.y,P.z,m.id,T.light,tl*Math.min(T.glow,T.band/Math.max(1,m.w.torches)))}
+    return true
+  }
+  // (how far up a model stands the line drawn px up its card)
+  line(px){return px/this.V.rise}
+  /* a man in a fight, on the map or on a field of its own (render.js drawUnitAt): moved and cl (going up or down a slope) as his
+     sprite's; hit: struck just now; cut the water up him, figure px */
+  fight(u,moved,cl,hit,cut){
+    const L=u.inMelee?sidearmLook(u):unitLook(u);if(!this.on||!unitLooks(L)||u.s.mounted)return false;
+    const w=B.world,n=w&&World3D.now,k=(w?WORLD_BATTLE.sprite/w.scale:1)*(u.bossK||1),age=u.atkAt==null?1e9:B.t-u.atkAt,run=moved&&u.spdNow>u.s.spd*.75,shoots=!!u.s.range&&!u.inMelee,dk=Defence.now(u),rl=Stagger.reel(u);
+    const t=(u.walkPhase||0)/4+(u.v||0)*.25;let low,lt=t,high=null,ht=0,tip=this.bend(u),dx=0,side=0;
+    if(moved)low=cl==='up'?'climb':cl==='down'?'down':run?'run':'walk';else{low='idle';lt=reducedMotion()?0:B.t*.43+(u.id||0)*.37}
+    if(u.stun>0)high='stun',ht=B.t*.8;
+    else if(u.shot)high='aim',ht=u.shot.t/(u.shot.aim||1);
+    else if(dk){high=dk==='dodge'?'guard':u.defH==='low'?'block:low':'block:high';const s=Math.sin((B.t-u.defAt)/DEFENCE.anim*Math.PI);if(dk==='dodge'&&u.defV!=='side'){tip-=.18*s;dx-=2*s}else if(dk==='dodge')side=(u.id&1?2:-2)*s;else if(u.defV==='push')dx-=2*s}
+    else if(age<ATK_ANIM){ht=age/ATK_ANIM;high=shoots?'loose':UNIT_BLOWS[u.atkLook]||UNIT_BLOWS[u.atkStyle]||'atk:swing'}
+    else if(u.hitAt!=null&&B.t-u.hitAt<BODY_LIFE.flinch||rl)high='hit';
+    else if(shoots&&u.cd>0&&u.atkAt!=null&&!moved){high='load';ht=(age-ATK_ANIM)*1.1%1}
+    else if(!moved&&this.near(u))high='guard',ht=lt;
+    if(high===null){high=low;ht=lt}
+    // (standing, his legs go with his arms: a blow's stride, a guard's)
+    if(!moved){low=high;lt=ht}
+    if(rl){tip+=rl.lean*.7;dx+=rl.dx}
+    if(u.stagAt!=null&&B.t-u.stagAt<.3){const s=Math.sin((B.t-u.stagAt)/.3*Math.PI);dx-=2*s;tip-=.15*s}
+    if(!this.put(L,0,w?n.footX:u.x,(w?n.up:this.up(u.x,u.y))+(u.lifted&&w?0:(u.z||0)*k),w?n.footZ:u.y,k,this.faces(u,moved,shoots),low,lt,high,ht))return false;
+    if(tip)this.lean(tip);if(cut)this.wade(this.line(cut*k));
+    if(dx||side)this.move((this.s*dx-this.c*side)*k,(this.c*dx+this.s*side)*k);
+    this.wash(hit?UNIT_HIT:this.mood(u));return true
+  }
+  // (his lean into his run or back from a stop, eased: physics.js physLean)
+  bend(u){const s=this.way.get(u),w=physLean(u);if(!s)return w;const b=s.b??w;return s.b=b+(w-b)*Math.min(1,Math.max(0,B.t-(s.bt??B.t))*8),s.bt=B.t,s.b}
+  // (a foe at hand: his guard up, with room before it drops; weapons.js holdOf's own rule, asked by his sprite alone)
+  near(u){const t=u.tgt;if(!t||t.hp<=0)return u.nearW=false;const d=Math.hypot(t.x-u.x,t.y-u.y),r=u.s.reach||12;return u.nearW=d<r+22||!!u.nearW&&d<r+34}
+  /* the way he faces: his foe when he is near one, shoots or strikes; else the way he goes; else as he stood. Turned to it, never
+     snapped (WORLD3D.units.turn rad a second), and to the side his sprite faces till he has done either */
+  faces(u,moved,shoots){
+    let s=this.way.get(u);const g=u.tgt,x=u.x,y=u.y;if(!s)this.way.set(u,s={x,y,d:u.face<0?Math.PI-.4:.4,t:B.t,new:true});
+    let d=s.d;const near=g&&g.hp>0&&(u.nearW||u.shot||shoots&&!moved||u.atkAt!=null&&B.t-u.atkAt<ATK_ANIM||Defence.now(u));
+    if(near)d=Math.atan2(g.y-y,g.x-x);else if(moved&&Math.hypot(x-s.x,y-s.y)>.3)d=Math.atan2(y-s.y,x-s.x);
+    if(Math.hypot(x-s.x,y-s.y)>.3){s.x=x;s.y=y}
+    const dt=Math.max(0,B.t-s.t);s.t=B.t;let a=(d-s.d)%(2*Math.PI);if(a>Math.PI)a-=2*Math.PI;if(a<-Math.PI)a+=2*Math.PI;const m=s.new&&(near||moved)?9:WORLD3D.units.turn*dt;if(near||moved)s.new=false;
+    return s.d+=Math.max(-m,Math.min(m,a))
+  }
+  // (what his state colours him: broken or fleeing, paler (vfx.js statePic); a boss's coat; lifted, his buff's glow (render.js unitGlow))
+  mood(u){
+    const g=unitGlow(u)||bossGlow(u);if(g){const c=UNIT_INK.get(g)||UNIT_INK.set(g,/(\d+)\D+(\d+)\D+(\d+)/.exec(g)?.slice(1).map(v=>v/255)||[1,1,1]).get(g);return UnitStore.wash(c[0],c[1],c[2],.16+.12*Math.sin(performance.now()/1000/STATE_FX.pulse*6.283+(u.id||0)*.13))}
+    const c=u.boss?.R.tint;if(c)return UnitStore.wash(c[0]/255,c[1]/255,c[2]/255,Math.min(.49,c[3]));
+    if(!STATE_FX.on||B.noMorale||u.mor==null)return 0;return resolveOf(u)?.shattered?UNIT_BROKEN:u.rout?UNIT_FLED:0
+  }
+  // Knocked down, the way he goes (stagger.js), and up again.
+  down(u){
+    const L=unitLook(u);if(!this.on||!unitLooks(L)||u.s.mounted||!STAGGER.on)return false;
+    const w=B.world,n=w&&World3D.now,k=(w?WORLD_BATTLE.sprite/w.scale:1)*(u.bossK||1),F=Units3D.floored(u),dir=this.faces(u,false,false);
+    if(!this.put(L,0,w?n.footX:u.x,(w?n.up:this.up(u.x,u.y))+(u.lifted&&w?0:(u.z||0)*k),w?n.footZ:u.y,k,dir,F.clip,F.t,F.clip,F.t))return false;
+    if(F.lean)this.lean(F.lean);const d=F.back*k;this.move(this.s*d,this.c*d);return true
+  }
+  /* one of the fallen (vfx.js corpseEnts), q through his fall, then lying as he fell: on his own feet when he died. A rider, a beast,
+     a skeleton come apart: the picture's still (lies) */
+  lies(c){if(!DEATHS.on)return null;const u=DEATH_OF.get(c),V=u&&deathFor(c);if(!V||V.beast||V.horse||V.mount||V.bones)return null;const L=deathLook(u);return unitLooks(L)?L:null}
+  falls(c,q,x,y,z){const L=this.lies(c);if(!L)return false;const s=this.way.get(DEATH_OF.get(c)),k=B.world?WORLD_BATTLE.sprite/B.world.scale:1,clip=UNIT_FALL[deathFor(c).fall]||'fall:back';return this.put(L,0,x,y,z,k,s?s.d:c.face<0?Math.PI-.4:.4,clip,q,clip,q)}
+  /* one of the map's people (people.js drawFig): s his picture (whose it is and his pose on it: peopleSprite), drawn at (X, Y) by the
+     entry the figures are drawing, sc his size, cut the water up him; (mx, my) his foot on the map: an entry before it (one at his
+     work in a yard, townfolk.js: drawn after his yard) has him stand there, as much higher as his picture is, or his yard hides him */
+  figure(s,X,Y,face,sc,cut,mx,my,id){
+    const L=s.who,n=World3D.now,T=ctx.__tape,m=T?.m;if(!L||!n||!this.on||!unitLooks(L)||m[1]||m[2])return false;
+    const b=this.store.body(L,0);if(!b)return false;
+    const k=figK()*sc*Math.abs(m[0]),dx=m[0]*X+m[4],dz=m[3]*Y+m[5],p=s.pose||0,walk=p>=2&&p<=5,blow=p>=6&&p<=14,yard=my!=null&&dz<-1.5,right=face*(m[0]<0?-1:1)>0,rise=this.V.rise,
+      clip=walk?'walk':blow?['atk:swing','atk:thrust','atk:overhead'][(p-6)/3|0]:s.act||'idle',t=walk?(p-2)/4+.125:blow?(p-6)%3*.35+.1:s.act?1:reducedMotion()?0:Time.t*.43+(id||0)*.37,
+      x=n.footX+dx,z=n.footZ+(yard?0:dz),y=n.up+(yard?-dz*Math.sqrt(1-rise*rise)/rise:Math.abs(dx)+Math.abs(dz)>2?this.up(x,z)-this.up(n.footX,n.footZ):0);
+    if(!this.put(L,0,x,y,z,k,this.goes(b,mx??x,my??z,right,walk),clip,t,clip,t))return false;
+    if(cut)this.wade(this.line(cut*k));return true
+  }
+  /* the way one of the map's people faces: the way he has walked since the last frame's nearest of his body (b); standing, to the side
+     his picture faces, half turned to you */
+  goes(b,x,z,right,walk){
+    const was=this.folk||(this.folk=[]),now=this.crowd||(this.crowd=[]),side=right?.4:Math.PI-.4;let o=null,e=5;
+    for(let i=0;i<this.nf;i++){const f=was[i],d=Math.abs(f.x-x)+Math.abs(f.z-z);if(f.b===b&&d<e){e=d;o=f}}
+    const f=now[this.nc]||(now[this.nc]={});this.nc++;f.b=b;f.x=o?o.x:x;f.z=o?o.z:z;f.d=o?o.d:side;f.w=o?o.w:side;
+    if(!walk)f.w=Math.cos(f.d)*Math.cos(side)<-.2?side:f.w;else if(Math.hypot(x-f.x,z-f.z)>.7){f.w=Math.atan2(z-f.z,x-f.x);f.x=x;f.z=z}
+    let a=(f.w-f.d)%(2*Math.PI);if(a>Math.PI)a-=2*Math.PI;if(a<-Math.PI)a+=2*Math.PI;return f.d+=Math.max(-.3,Math.min(.3,a))
+  }
+  // (a flag at the shoulders of the man last put, c its picture (marchgear.js battleBackFlag), his foot at (x, y), k his size there)
+  flag(c,x,y,face,k){const q=this.onCard(UNIT_SPOT.back);ctx.save();ctx.translate(x+Math.round(q[0]/k),y-Math.round(q[1]/k));if(face<0)ctx.scale(-1,1);ctx.drawImage(c,-c.ax,-c.ay);ctx.restore()}
+  // (the places a marcher's flag hangs from (marchgear.js MarchKit back, front), as his picture's anchors)
+  anchors(sx,k){const A=this.hang||(this.hang={hand:[0,0],back:[0,0]});for(const w of ['hand','back']){const q=this.onCard(UNIT_SPOT[w]);A[w][0]=Math.round(q[0]/sx);A[w][1]=-Math.round(q[1]/k)}return A}
+}
+const UNIT_INK=new Map(),UNIT_HIT=UnitStore.wash(1,1,1,.72),UNIT_BROKEN=UnitStore.wash(.6,.62,.68,.42),UNIT_FLED=UnitStore.wash(.75,.77,.8,.26);

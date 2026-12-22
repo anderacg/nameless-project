@@ -193,8 +193,9 @@ class Sheet3D extends Cards3D{
     this.name=name;this.K=o.K||WORLD3D.fine;this.cv=c;this.g=c.getContext('2d');this.items=[];this.slots=[];this.made=0
   }
   add(it){this.items.push(it)}
-  // (what the tape kept apart for it (Tape washes), the last one added, each onto the soft sheet S at its foot: a hair behind it or before it)
-  washes(S,t,K){const it=this.items[this.items.length-1],i=this.items.length-1;t.washes.forEach((w,j)=>{const b=w&&w.box;if(!b||!w.ops.length)return;b[0]=Math.max(b[0],-K);b[1]=Math.max(b[1],-K);b[2]=Math.min(b[2],K);b[3]=Math.min(b[3],K);
+  // (what the tape kept apart for it (Tape washes), the last one added or the one given (a model's, with no card of its
+  // own), each onto the soft sheet S at its foot: a hair behind it or before it)
+  washes(S,t,K,it=this.items[this.items.length-1]){const i=this.items.length-1;t.washes.forEach((w,j)=>{const b=w&&w.box;if(!b||!w.ops.length)return;b[0]=Math.max(b[0],-K);b[1]=Math.max(b[1],-K);b[2]=Math.min(b[2],K);b[3]=Math.min(b[3],K);
     if(b[2]>b[0]&&b[3]>b[1])S.add({x:it.x,y:it.y,lift:it.lift,box:b,ops:w.ops,fade:it.fade,sig:w.h+','+w.ops.length,z:i*.02+(j?.01:-.01)})})}
   end(){const K=this.K,W=this.cv.width,its=this.items,Q=WORLD3D.sheets,q=Q.slot,was=this.slots,S=[],g=this.g,now=performance.now();let x=1,y=1,row=0;
     for(const it of its){const [x0,y0,x1,y1]=it.box,w=Math.ceil((x1-x0)*K)+2,h=Math.ceil((y1-y0)*K)+2,a=Math.ceil(w/q)*q,b=Math.ceil(h/q)*q;if(x+a>W){x=1;y+=row+1;row=0}if(a>W){S.push(null);continue}

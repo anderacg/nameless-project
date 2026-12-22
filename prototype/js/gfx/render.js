@@ -734,21 +734,25 @@ function drawUnitAt(u){
   const z=Math.round(u.z||0),ghost=u.hero&&B.hx&&B.hx.inv>0,wcut=B.world&&!z&&!u.lifted?unitWade(u):0,wdeep=wcut>=WATER.cut[2],wk=!B.world&&B.terrain&&!z?groundAt(u.x,u.y):0,deep=wk===4,ford=wk===3&&B.env.c!=='frost',rr=Math.round(5*big+1);
   // (standing up on a height (u.lifted: an outpost's tower, a siege's wall-walk), his shadow and rings at his feet up there)
   const fy=u.lifted?y-z:y;
-  if(deep)washed(()=>waterRing(x,y-2,rr,u,-1),true);else if(wcut){if(wdeep)washed(()=>waterRing(x,y+1-wcut,rr,u,-1),true)}else{const fl=u.aloft||z>2&&BattleFlight.phase(u),FS=FLIGHT.battle.shadow,sh=u.lifted?1:fl?FS.wide*Math.max(.5,1-z/90):1-Math.min(.5,(u.z||0)/32);ctx.fillStyle=fl?'rgba(0,0,0,'+FS.a+')':'rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x,fy,5.5*big*sh,1.8*big*sh,0,0,6.283);ctx.fill()}// (a soft shadow, smaller as he leaps; a flyer's as wide as its wings, under it on the ground: world/flight.js FLIGHT.battle.shadow)
+  // (a model of him, in the 3D view (gfx/unit3d.js): no shadow drawn under him, its own falls)
+  const M3=ctx.__tape?.units,solid=!!M3?.on&&!u.hero&&!u.aloft&&!u.s.mounted&&unitLooks(unitLook(u)),hero3=u.hero&&!ghost&&!u.aloft&&!BattleFlight.phase(u)&&!u.s.mounted&&!unitLook(u).mount&&ctx.__tape?.hero;// (hero3: your hero's: hero3d.js)
+  if(deep)washed(()=>waterRing(x,y-2,rr,u,-1),true);else if(wcut){if(wdeep)washed(()=>waterRing(x,y+1-wcut,rr,u,-1),true)}else if(!solid&&!hero3){const fl=u.aloft||z>2&&BattleFlight.phase(u),FS=FLIGHT.battle.shadow,sh=u.lifted?1:fl?FS.wide*Math.max(.5,1-z/90):1-Math.min(.5,(u.z||0)/32);ctx.fillStyle=fl?'rgba(0,0,0,'+FS.a+')':'rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x,fy,5.5*big*sh,1.8*big*sh,0,0,6.283);ctx.fill()}// (a soft shadow, smaller as he leaps; a flyer's as wide as its wings, under it on the ground: world/flight.js FLIGHT.battle.shadow)
   heroAura(u,x,fy,big);stateAura(u,x,fy,big);// (what lifts him, under his feet: vfx.js STATE_FX)
   const hit=u.hitAt!=null&&B.t-u.hitAt<.09;
   // (moving: a step in the last few frames, so a man who stops and starts as he settles does not flicker between standing and walking)
   // (stopped, those frames show the pass, his legs under him, not a stride frozen wide: the owner, "leg stuck before going to idle")
   // (knocked down: over, lying, up again, physics.js)
-  const dq=physDownPose(u);if(dq!=null){drawDowned(u,x,y-z,dq);u.plx=u.x;u.ply=u.y}else{const distance=u.plx!=null?Math.hypot(u.x-u.plx,u.y-u.ply):0,step=distance>.02;{const dt=Math.max(0,B.t-(u.wpT??B.t));u.wpT=B.t;u.walkPhase=(u.walkPhase||0)+Math.min(distance/(WALK.foot*WALK.step*(B.world?B.world.scale:WALK.field)),dt*WALK.cap)}u.plx=u.x;u.ply=u.y;u.movF=step?6:Math.max(0,(u.movF||0)-(B.paused?0:1));if(!step&&u.movF>0&&!(Math.floor(u.walkPhase+(u.v||0))&1))u.walkPhase+=1;const moved=u.movF>0;if(u.hero)BattleFlight.skim(u,moved);const beast=!!(ST[u.type]&&ST[u.type].beast),cl=moved&&typeof climbState==='function'?climbState(u):null;let pose=beast?beastPose(u,moved):procPose(u,moved);
+  const dq=physDownPose(u);if(dq!=null){if(!(solid&&M3.down(u)||hero3&&hero3.down(u)))drawDowned(u,x,y-z,dq);u.plx=u.x;u.ply=u.y}else{const distance=u.plx!=null?Math.hypot(u.x-u.plx,u.y-u.ply):0,step=distance>.02;{const dt=Math.max(0,B.t-(u.wpT??B.t));u.wpT=B.t;u.walkPhase=(u.walkPhase||0)+Math.min(distance/(WALK.foot*WALK.step*(B.world?B.world.scale:WALK.field)),dt*WALK.cap)}u.plx=u.x;u.ply=u.y;u.movF=step?6:Math.max(0,(u.movF||0)-(B.paused?0:1));if(!step&&u.movF>0&&!(Math.floor(u.walkPhase+(u.v||0))&1))u.walkPhase+=1;const moved=u.movF>0;if(u.hero)BattleFlight.skim(u,moved);const beast=!!(ST[u.type]&&ST[u.type].beast),cl=moved&&typeof climbState==='function'?climbState(u):null;let pose=beast?beastPose(u,moved):procPose(u,moved);
     // (on a hill's slope (the ground's climbState): walking or running up, bent forward on short slow steps; down, leaning on long ones)
     if(cl&&!beast&&((pose>=2&&pose<=5)||(pose>=15&&pose<=18)))pose=cl==='up'?19+Math.floor(B.t*5+(u.v||0))%4:23+Math.floor(B.t*9+(u.v||0))%4;
     // (rocked by a throw: leaning back from it, a step or two back, flinching; a mount rearing on its hocks: gfx/stagger.js)
     const rl=Stagger.reel(u);
     // (struck, a flinch; standing about, now and then a glance back or the weight shifted: from his id and the battle's time, drawn only)
     if(!beast&&!u.s.mounted&&!cl){if((u.hitAt!=null&&B.t-u.hitAt<BODY_LIFE.flinch||rl)&&(pose<6||pose>=15&&pose<=18))pose=FLINCH_POSE;else if(pose<2&&!moved){const ip=idleLife(u.id,B.t,'foot').pose;if(ip!=null)pose=ip}}
-    const solidHero=u.hero&&!ghost&&!wcut&&!deep&&!ford&&!u.aloft&&!BattleFlight.phase(u)&&ctx.__tape?.hero?.fight(u,moved,pose,hit);
-    if(!solidHero){
+    const sunk=wcut||(deep?8:ford?2:0),solidHero=hero3&&hero3.fight(u,moved,pose,hit,sunk);
+    const model=solid&&M3.fight(u,moved,cl,hit,sunk);
+    if(model){const fb=battleFlag(u);if(fb)M3.flag(battleBackFlag(fb,battleWave(u,moved)),x,y-z,u.face,B.world?WORLD_BATTLE.sprite/B.world.scale:1)}
+    if(!solidHero&&!model){
     // (a bowman on foot: his bow drawn apart, aimed up for a long shot or one to higher ground (figures.js bowPic, bowAim))
     const bowK=!beast&&!u.s.mounted&&!u.inMelee&&BOW_AIM.on?bowOf(u):null;
     const sp=beast?actorSprite(u,pose):actorSprite(u,pose,bowK?'bow':true,!!u.inMelee);
@@ -864,7 +868,7 @@ function fightEnts(T){const w=B.world,E=battleEnts(),up=(x,y,on)=>(fieldLift(x,y
   const L=E.map(o=>({y:o.lifted?dy(o):w.world(o).y,wx:w.world(o).x,up:up(o.x,o.y,o.lifted?(o.z||0)*WORLD_BATTLE.sprite:0),own:!o.kind&&!o.dk&&o.team===0,id:o,f:()=>{ctx.setTransform(T);drawFieldEnt(o)}}));
   // (each lying where he fell, up by its ground's lift as he stood; his blood apart, by its far edge, so the living standing in it are
   //  drawn over it, the owner, 2026-11-18: "The blood is draw above characters")
-  for(const c of corpseEnts(camView())){const up_=(c.corpse.pool*CORPSE_POOL.top+CORPSE_POOL.pad)*WORLD_BATTLE.sprite,on=R?R.liftAt(c.x,c.y):0,at=f=>()=>{ctx.setTransform(T);ctx.translate(0,-fieldLift(c.x,c.y)-on);drawBody(ctx,c.corpse,c.q,c.k,f)},wx=w.world(c).x,u=up(c.x,c.y,on);
+  for(const c of corpseEnts(camView())){const up_=(c.corpse.pool*CORPSE_POOL.top+CORPSE_POOL.pad)*WORLD_BATTLE.sprite,on=R?R.liftAt(c.x,c.y):0,at=f=>()=>{ctx.setTransform(T);ctx.translate(0,-fieldLift(c.x,c.y)-on);if(f===2&&ctx.__tape?.units?.falls(c.corpse,c.q,World3D.now.footX,World3D.now.up,World3D.now.footZ))return;drawBody(ctx,c.corpse,c.q,c.k,f)},wx=w.world(c).x,u=up(c.x,c.y,on);
     L.push({y:on?dy(c):w.world({x:c.x,y:c.y-up_}).y,wx,up:u,lay:0,nf:true,f:at(1)},{y:on?dy(c):w.world(c).y,wx,up:u,lay:1,nf:true,f:at(2)})}
   return L.sort(byLay)}
 // (a canvas the field's size, only the part in view: the same pixels as drawing it whole)
@@ -890,7 +894,7 @@ function fieldFlat(edges,sel){
   if(!B.world&&B.terrain&&B.ground.water){const gw=B.ground,now=performance.now();if(!B.paused&&gw.wl)gw.wt=(gw.wt||0)+Math.min(.1,(now-gw.wl)/1000);gw.wl=now;
     if(!reducedMotion()){const v=camView();PX.battleWater(ctx,gw,gw.wt||0,[v.x,v.y,v.x+v.w,v.y+v.h])}}if(edges&&!B.world)fieldEdges();// (the field's edges in sight)
   if(!B.world){if(!B.deploy)drawExit();drawDeploy();}// (the withdrawal edge: morale.js; the deployment zone: deploy.js)
-  drawCorpses();vfxGround();stateGround();heroFxGround();skillFxGround();bossFxGround();// (the fallen and their blood; dust, shockwaves: vfx.js)
+  drawCorpses();fallenBare();vfxGround();stateGround();heroFxGround();skillFxGround();bossFxGround();// (the fallen and their blood; dust, shockwaves: vfx.js)
   {const l=!B.world&&B.terrain&&B.ground?lodStep():0;TREE_A=1-l;if(l>0){if(l<1)ctx.globalAlpha=l;drawLayer(PX.battleCanopy(B.ground));ctx.globalAlpha=1}}// (a big wood zoomed out: its canopy layer, LOD)
   for(const g of playerGroups()){const gr=B.groups[g];if((gr.order!=='hold'&&gr.order!=='advance')||!grpUnits(g).length)continue;
     const fx_=Math.round(gr.ax),fy=Math.round(gr.ay);rect(ctx,C.wood,fx_,fy-14,1,14);rect(ctx,C.team[0],fx_+1,fy-14,6,4);rect(ctx,'#e4e0cf',fx_+3,fy-13,2,2)}
