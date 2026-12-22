@@ -24,7 +24,7 @@ class Refugees extends WorldObject{
   // (each of them on the march: their people's figure with his bundle on his back (people.js figRefugee), walking in step with the
   //  way he has walked, as a marcher)
   drawMan(u,cam){subT(u);const x=Math.round(u.x-cam.x),y=Math.round(u.y-cam.y),face=Math.cos(u.dir??marchFacing(this))<0?-1:1;
-    const who=REFUGEE_FOLK[u.id%REFUGEE_FOLK.length];dressedIn(dressClimAt(this.x,this.y),()=>drawFig(figRefugee(u.id,this.race,figPose(marcherStep(u),marchWalks(u)),who),x,y,face,who==='child'?REFUGEE_CHILD:1))}
+    const who=REFUGEE_FOLK[u.id%REFUGEE_FOLK.length];dressedIn(dressClimAt(this.x,this.y),()=>drawFig(figRefugee(u.id,this.race,figPose(marcherStep(u),marchWalks(u)),who),x,y,face,who==='child'?REFUGEE_CHILD:1,wadeAt(u.x,u.y),x+cam.x,y+cam.y,u.id,marchWalks(u)))}
   look(){return{col:'#8a7a5a',race:this.race,dir:this.dir||1,moving:true,seed:0,label:'',labelCol:this.fear?'#ff9a90':'#c8c2ae'}}
   label(){return 'Refugees from '+this.from}
   // a few of them walking (a step each WALK.foot px walked, each a little out of time), how many near you, as the battle's figures,
@@ -32,7 +32,7 @@ class Refugees extends WorldObject{
   draw(ents,cam,V){if(!this.inView(V)||B?.world?.hides(this))return;const r=this;
     if(WORLD_BATTLE.on){marchDraw(ents,r,cam);if(DEV.on)ents.push({x:r.x,y:r.y,f:()=>{subT(r);if(r.fromYou()<90)txt('Refugees '+r.n,Math.round(r.x-cam.x),Math.round(r.y-cam.y)-18,r.fear?'#ff9a90':'#c8c2ae','center')}});return}
     ents.push({x:r.x,y:r.y,f:()=>dressedIn(dressClimAt(r.x,r.y),()=>{subT(r);const sx=Math.round(r.x-cam.x),sy=Math.round(r.y-cam.y),k=Math.min(6,Math.max(3,Math.ceil(r.n/3))),go=mapStepping(r);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(sx-6,sy-1,12,2);
-      for(let i=0;i<k;i++){const px=sx-r.dir*((i%3)*4-4)+(i>2?-r.dir*2:0),py=sy-(i>2?2:0),fr=go?(frameOf(r,WALK.foot,WALK.n)+i*2)%WALK.n:0;drawFig(figRefugee(i,r.race,figPose(fr,go)),px,py,r.dir)}
+      for(let i=0;i<k;i++){const px=sx-r.dir*((i%3)*4-4)+(i>2?-r.dir*2:0),py=sy-(i>2?2:0),fr=go?(frameOf(r,WALK.foot,WALK.n)+i*2)%WALK.n:0;drawFig(figRefugee(i,r.race,figPose(fr,go)),px,py,r.dir,1,wadeAt(px+cam.x,py+cam.y),px+cam.x,py+cam.y,i,go)}
       if(DEV.on&&r.fromYou()<90)txt('Refugees '+r.n,sx,sy-13,r.fear?'#ff9a90':'#c8c2ae','center')})})}
   tip(){return '<b>Refugees</b><small>From '+this.from+' to '+this.to+'</small><span class="act">Click: actions, double-click: meet</span>'}
 }

@@ -21,7 +21,7 @@ class EstateWorker extends WorldObject{
   // (subT) kept inside save/restore
   draw(ents,cam,V){const f=this,fade=SeenFade.of(f,this.inView(V)&&!B?.world?.hides(this));if(fade<=0)return;// (through his coming into your sight and going: marchdraw.js SeenFade)
     ents.push({x:f.x,y:f.y,f:SeenFade.wrap(fade,()=>dressedIn(dressClimAt(f.x,f.y),()=>{ctx.save();subT(f);const carry=f.st==='out'||f.load,sx=Math.round(f.x-cam.x),sy=Math.round(f.y-cam.y);
-      ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(sx-2,sy-1,5,2);ctx.save();ctx.translate(sx,sy);{const L=workerAppearance(f),pose=f.moving&&mapStepping(f)?2+footFrame(WALKED.get(f)):0,sp=carry?figCarrier(L.type,L.v,L.tint,f.job,pose):unitSprite(L.type,0,false,L.v,pose,false,false,L.tint),k=figK();ctx.scale(f.dir<0?-k:k,k);ctx.drawImage(sp,-Math.floor(sp.width/2),-sp.height+2)}ctx.restore();ctx.restore()}))})}
+      const L=workerAppearance(f),pose=f.moving&&mapStepping(f)?2+footFrame(WALKED.get(f)):0,sp=carry?figCarrier(L.type,L.v,L.tint,f.job,pose):unitSprite(L.type,0,false,L.v,pose,false,false,L.tint);drawFigOn(sp,sx,sy,f.dir,1,f.x,f.y,L.v,pose>0);ctx.restore()}))})}
   tip(){return '<b>'+(this.name?this.name+', '+this.job:cap1(this.job))+'</b><small>Of '+this.home+'</small><span class="act">Click: talk</span>'}
 }
 const asWorker=asClass(EstateWorker);

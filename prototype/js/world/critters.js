@@ -45,8 +45,7 @@ class Herd extends WorldObject{
       // (in the drawn water it wades, as a marcher does (herdWade): under it from its feet up, no shadow, no leap; else on its shadow)
       const cut=herdWade(m,a),sx=m.f<0?-a.k:a.k,bx=-(a.s.width>>1),by=-a.s.height+(a.k<1?2:1);
       if(!cut){ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(x-(w>>1),y-1,w,2)}
-      ctx.save();ctx.translate(x,y-(cut?0:q.up));ctx.scale(sx,a.k);if(cut){ctx.beginPath();ctx.rect(bx-8,by-8,a.s.width+16,a.s.height+8-cut);ctx.clip()}ctx.drawImage(a.s,bx,by);ctx.restore();
-      if(cut)drawWading(a.s,x,y,sx,a.k,bx,by,cut,v0+i,go,cam);
+      wadeDraw(a.s,x,y-(cut?0:q.up),sx,a.k,bx,by,cut,v0+i,go,cam.x+x,cam.y+y);
     }})})}
   tip(){const D=CRITTERS[this.id];return this.wild?'<b>'+(this.n>1?D.n+' ×'+this.n:D.one[0].toUpperCase()+D.one.slice(1))+'</b><small>Wild game</small><span class="act">Click: hunt</span>':''}// (livestock: never hovered)
 }
@@ -124,14 +123,14 @@ function flockOut(c,F,i,n,gap,now,moving){const L=WILD_LIFE.flock,v0=c.coat||0,h
    over the land), asked while its herd's own point is dry. flockLand: its spot q pulled in toward its herd's point (WILD_LIFE.flock
    .pull shares of its way out) to the first it may stand on, the point itself if none.
    herdWade: one in the drawn water all the same (crossing a brook its herd stands in, or on its way round a pool) wades as a man
-   does: the water up its picture by its depth (march.js wadeCut, a man's figure px made its own by their two scales), WILD_LIFE.wade.most of it
+   does, by the one rule (marchdraw.js wadeAt: none on a bridge's deck or ice), a man's figure px made its own by their two scales, WILD_LIFE.wade.most of it
    at most (its back and head out: swimming) */
 function flockOk(c,x,y,dry){const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);if(tx<0||ty<0||tx>=MW||ty>=MH||!passable(tAt(tx,ty))||!ledgePass(c.x,c.y,x,y))return false;
   if(dry&&typeof drawnWet==='function'&&drawnWet(x,y))return false;return CRITTERS[c.id].live?grazeOk(c.id,x,y,c.pen):!(OCC&&occAt(tx,ty))}
 function flockLand(c,q){const dry=typeof drawnWet!=='function'||!drawnWet(c.x,c.y);for(const k of WILD_LIFE.flock.pull)if(flockOk(c,c.x+q[0]*k,c.y+q[1]*k,dry))return k===1?q:[q[0]*k,q[1]*k];return [0,0]}
 // (an animal pushed (dx, dy) by its neighbour, but never from ground it may stand on to ground it may not)
 function flockPush(c,m,dx,dy,dry){if(flockOk(c,m.x+dx,m.y+dy,dry)||!flockOk(c,m.x,m.y,dry)){m.x+=dx;m.y+=dy}}
-function herdWade(m,a){if(typeof drawnOpen!=='function'||!drawnOpen(m.x,m.y))return 0;const K=WILD_LIFE.wade,d=wadeCut(drawnDepth(m.x,m.y))||WATER.cut[1];
+function herdWade(m,a){const K=WILD_LIFE.wade,d=typeof wadeAt==='function'?wadeAt(m.x,m.y):0;if(!d)return 0;
   return Math.max(1,Math.min(Math.round(a.s.height*K.most),Math.round(d*WORLD_BATTLE.sprite/WORLD_BATTLE.scale/a.k)))}
 // (its record in a save: packed on a generated world, worldobject.js packRec, its grazing drawn again on its next moment (t, a:
 // 0); herdRec reads it back, either way)

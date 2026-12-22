@@ -916,8 +916,12 @@ function folkDress(L,clim,n,trade){const X=FOLK_DRESS;if(!X||!X.on)return L;cons
 // else standing)
 const figK=()=>WORLD_BATTLE.sprite/WORLD_BATTLE.scale,figPose=(f,go)=>go?2+(f||0)%4:0;
 // one drawn with its feet at (x, y) on the screen, facing face, as a marcher is; its picture at the map's own size (a click, a
-// box, a page's banner: figPic)
-function drawFig(s,x,y,face,sc=1){const k=figK()*sc;ctx.save();ctx.translate(x,y);ctx.scale(face<0?-k:k,k);ctx.drawImage(s,-(s.width>>1),2-s.height);ctx.restore()}
+// box, a page's banner: figPic). w: standing in the map's water that deep (marchdraw.js wadeAt, a man's figure px; 0 dry), at map px
+// (mx, my) where its feet are drawn: cut at its line and wading as a marcher (wadeDraw; id, go: its ripple's phase and pace)
+function drawFig(s,x,y,face,sc=1,w=0,mx,my,id=0,go=false){const k=figK()*sc;wadeDraw(s,x,y,face<0?-k:k,k,-(s.width>>1),2-s.height,w&&Math.min(Math.round(w/sc),s.height-4),id,go,mx,my)}
+// (one of the map's people standing at map px (mx, my), drawn by its feet at screen (x, y): its shadow on dry ground, in water none,
+//  wading (drawFig); id, go as drawFig's)
+function drawFigOn(s,x,y,face,sc,mx,my,id,go){const w=wadeAt(mx,my);if(!w){ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(x-2,y-1,5,2)}drawFig(s,x,y,face,sc,w,mx,my,id,go)}
 const FIG_PICS=new WeakMap();
 function figPic(s){let m=FIG_PICS.get(s);if(m)return m;const k=figK();m=mkc(Math.ceil(s.width*k),Math.ceil(s.height*k),g=>g.drawImage(s,0,0,s.width*k,s.height*k));
   m.cw=Math.ceil((s.cw||s.width)*k);m.ch=Math.ceil((s.ch||s.height)*k);FIG_PICS.set(s,m);return m}

@@ -106,6 +106,8 @@ function encNote(x,y,two){const L='#fff2c8',D='#c8a868',sh='rgba(30,20,10,.5)',p
 const roadCart=burnt=>caravanSprite('#8a7a5a',0,0,burnt?'burnt':'left');
 const ROAD_FLIP=new WeakMap(),roadFlip=s=>{let c=ROAD_FLIP.get(s);if(!c){c=mkc(s.width,s.height,g=>{g.scale(-1,1);g.drawImage(s,-s.width,0)});ROAD_FLIP.set(s,c)}return c};
 const ROAD_LIVE=['wisp','dust','smoke','notes','rustle'],ROAD_ART=['cart','oldcart','wreck'];
+// (who of its people stands in the map's water as a marcher does, wading (people.js drawFig, marchdraw.js wadeAt))
+const ROAD_WADE=['walk','stand','kneel','soldier','refugee','worker','rider','horse'];
 // (a piece's picture at the map's own size: the cart's and the battle-density figures' made so (caravanMapPic, people.js figPic))
 const roadMapPic=p=>!p.s?null:ROAD_ART.includes(p.k)?caravanMapPic(p.s):p.s.dense?figPic(p.s):p.s;
 // (a rustle in the trees where an ambush lies (the lure's, seen by Scouting): leaves that shake now and then, [dx, dy, colour]
@@ -137,8 +139,8 @@ class EncounterScene{
         World3D.wagons.encounter(e,p,World3D.harbor)
       }else if(p.k==='fire'&&typeof World3D!=='undefined'&&World3D.now&&ctx.globalAlpha>=.99){
         const f=World3D.fires;f.pit(p.x,World3D.now.up,p.y,0);f.camp(p.x,World3D.now.up+1.2,p.y,e.seed)
-      }else{const s=p.s;if(['walk','stand','kneel','soldier','refugee','worker','beast'].includes(p.k))drawFig(encShadow(),X,Y,1);
-        if(ROAD_ART.includes(p.k))drawCaravanArt(s,X,Y,p.face);else if(s.dense)drawFig(s,X,Y,p.face);else{ctx.save();ctx.translate(X,Y);if(p.face<0)ctx.scale(-1,1);ctx.drawImage(s,-(s.width>>1),1-s.height);ctx.restore()}
+      }else{const s=p.s,w=ROAD_WADE.includes(p.k)?wadeAt(p.x,p.y):0;if(!w&&['walk','stand','kneel','soldier','refugee','worker','beast'].includes(p.k))drawFig(encShadow(),X,Y,1);
+        if(ROAD_ART.includes(p.k))drawCaravanArt(s,X,Y,p.face);else if(s.dense)drawFig(s,X,Y,p.face,1,w,p.x,p.y,p.o.v||0,p.k==='walk');else{ctx.save();ctx.translate(X,Y);if(p.face<0)ctx.scale(-1,1);ctx.drawImage(s,-(s.width>>1),1-s.height);ctx.restore()}
         if(p.k==='fire'){drawFire(X,Y-1,e.seed);if(!FLAMES.on)LIGHTQ.push({x:X,y:Y-3,r:22})}}// (as it burns, the fire queues its own light: fire.js fireCamp)
       ctx.globalAlpha=1}})}
   // (a piece drawn live, in fine px about its feet: a bog's lights, a fight's dust and blades, music, a rustle, smoke)

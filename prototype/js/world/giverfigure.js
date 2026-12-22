@@ -48,11 +48,10 @@ class GiverFigure extends WorldObject{
   // (the work they posted on a board you have read, still to take; none read, or read before it was posted again: none)
   static posts(f){const j=P.jobs?.[f.t.name];if(!j||Clock.daysSince(j.day)>=JOB_REFRESH)return [];return j.list.filter(q=>Quest.as(q).person?.key===f.g.key&&Quest.as(q).state!=='taken')}
   // each frame: those out in your sight, by their feet, as the townsfolk are drawn (townfolk.js TownFolk.draw)
-  static draw(ents,cam,V){if(!GIVER_FIG.on)return;const S=yourSight(V),k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale;
+  static draw(ents,cam,V){if(!GIVER_FIG.on)return;const S=yourSight(V);
     for(const t of TOWNS){if(!this.out(t))continue;const cl=dressClimAt(t.x,t.y);
       for(const f of this.of(t)){const sx=Math.round(f.x-cam.x),sy=Math.round(f.y-cam.y);if(sx<-16||sy<-8||sx>VW+16||sy>VH+40)continue;const a=SeenFade.of(f,S.sees(f.x,f.y,1.3)&&!B?.world?.hides(f));if(a<=0)continue;
-        ents.push({x:f.x,y:f.y,f:SeenFade.wrap(a,()=>dressedIn(cl,()=>{ctx.save();subT(f);const sp=f.sprite();ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(sx-2,sy-1,5,2);
-          ctx.translate(sx,sy);ctx.scale(k,k);ctx.drawImage(sp,-Math.floor(sp.width/2),-sp.height+2);ctx.restore()}))})}}}
+        ents.push({x:f.x,y:f.y,f:SeenFade.wrap(a,()=>dressedIn(cl,()=>{ctx.save();subT(f);drawFigOn(f.sprite(),sx,sy,1,1,f.x,f.y);ctx.restore()}))})}}}
   // (the arrow over each with work posted, as a quest's goal has (quests.js drawQuestMarks); not over one a quest of yours points to:
   //  goals, their keys)
   static marks(cam,bob,goals){if(!GIVER_FIG.on||!GIVER_FIG.mark)return;const S=yourSight(),c=QUEST_MARK.col;
