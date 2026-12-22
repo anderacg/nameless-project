@@ -19,7 +19,7 @@ class Stable3D extends Shop3D{
     const k=.76+.31*grain+.07*Math.sin(v);
     return [213*k,163*k,85*k,255]
   }
-  build(V,l){
+  lay(l){
     const h=[10,13,14][this.tier];
     Object.assign(this.colors,{water:0x528d9a,hay:0xc69240});
     this.pen=PEN[WM?climAt((l.x+l.n/2)*TILE,(l.y+l.n/2)*TILE):'grass'];
@@ -30,7 +30,10 @@ class Stable3D extends Shop3D{
     if(this.tier===2)this.vent(h);
     this.rear(h);this.sign(h);
     this.shelter=false;
-    this.yard();
+    this.yard()
+  }
+  build(V,l){
+    this.lay(l);
     const o=this.finish(V,l,[-4.6,-2.47,6.82]);
     o.paddock={c:this.c,s:this.s,phase:hs(4,8,this.seed),coat:Stable3D.coats[(this.seed>>>0)%Stable3D.coats.length]};
     return o

@@ -741,9 +741,9 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
     const {M,A,col,DEC,FL,GZ,F}=R,cw=bx.x1-bx.x0+1,dx=bx.x0-1-Math.floor((fit-cw)/2),dy=bx.y1-(N-2);
     // the picture: the body and its navy outline round it (not round what lies low and flat: fences, beds), cropped to the cell
     const RW=stepRows(N),img=PX.canvas(N,N),g=img.getContext('2d', { willReadFrequently: true }),im=g.createImageData(N,N),D=im.data,body=new Uint8Array(N*N),fine=new Uint8Array(N*N),gap=new Uint8Array(N*N),gz=new Uint8Array(N*N),nv=hx(NAVY);
-    // (the faces for the game (px.F): the dressing's (free) without their points, so never a building's footing nor its offset
-    // (march.js modelFooting, modelOffset))
-    const I={F:free?F.map(f=>f.free?Object.assign({},f,{P:[]}):f):F,fi:new Int16Array(N*N).fill(-1),u:new Float32Array(N*N),v:new Float32Array(N*N),z:new Float32Array(N*N),b:new Uint8Array(N*N),ch:new Uint8Array(N*N),m:new Uint8Array(N*N),dp:new Float32Array(N*N)},
+    // (the faces for the game (px.F): the dressing's (free) without their points, so never a building's own footing nor its offset
+    // (march.js modelFooting, modelOffset); px.D the dressing's with them: what the 2D map's picture draws by it, a footing of its own)
+    const I={F:free?F.map(f=>f.free?Object.assign({},f,{P:[]}):f):F,D:free?F.filter(f=>f.free):[],fi:new Int16Array(N*N).fill(-1),u:new Float32Array(N*N),v:new Float32Array(N*N),z:new Float32Array(N*N),b:new Uint8Array(N*N),ch:new Uint8Array(N*N),m:new Uint8Array(N*N),dp:new Float32Array(N*N)},
       take=(c,q)=>{I.dp[c]=R.DP?R.DP[q]:0;I.fi[c]=R.fid[q];I.u[c]=R.SU[q];I.v[c]=R.SV[q];I.z[c]=R.SZ[q];I.b[c]=R.SB[q];I.ch[c]=R.SC[q];I.m[c]=R.SM[q]};
     yield;
     for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(!x&&y&&!(y%RW))yield;const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=M||Y>=M)continue;const q=Y*M+X;if(A[q]){body[y*N+x]=FL[q]===1?2:1;fine[y*N+x]=FL[q]===2;gz[y*N+x]=GZ[q];const i=(y*N+x)*4;D[i]=col[q*3];D[i+1]=col[q*3+1];D[i+2]=col[q*3+2];D[i+3]=255;take(y*N+x,q)}}

@@ -231,15 +231,20 @@ const marchFootprints=(x0,y0,x1,y1)=>TOWNS.flatMap(t=>(t.lots||[]).filter(l=>l.s
 }));
 // Use the base of each building for collision so soldiers can pass behind roofs.
 // (a model's footing on its own picture (px), kept on it: its faces (PX.model px.F, at the picture's offset: modelOffset) of each part
-// whose foot is on the ground (z under foot px), a flat part's tops each (a fence's posts and rails, its gates open), any other's
-// hull, filled on the picture's pixels and read back as rects (each row's runs, rows alike run together); a gatehouse (a part with
-// a gate drawn on it: gate, its decal's kind) is no wall, one walks through it into a walled place, nor what lies flat (no more
-// than low px high: a paved ring, a pool, a bed); a part with no top nor roof over it (a ring of wall, open within) only its walls'
-// feet; gap: px of plan a fence's run may leave between its posts and rails and have no gate in it; null: no faces)
-const MARCH_FOOT={foot:1.5,low:2,gate:/gate/i,gap:2.5};
-function modelFooting(m){
-  if(m._ft!==undefined)return m._ft;const F=m.px&&m.px.F,N=m.cell;if(!F||!N)return m._ft=null;const off=modelOffset(m);if(!off)return m._ft=null;const [ex,ey]=off;
-  const parts=new Map();for(const f of F){if(!f.P)continue;const k=f.part||'';let p=parts.get(k);if(!p)parts.set(k,p={z:Infinity,top:-Infinity,flat:!!f.flat,gate:false,shut:false,fs:[]});
+// a man cannot pass under (its underside under head px), a flat part's tops each (a fence's posts and rails, its gates open), any
+// other's hull, filled on the picture's pixels and read back as rects (each row's runs, rows alike run together); a gatehouse (a part
+// with a gate drawn on it: gate, its decal's kind) is no wall, one walks through it into a walled place, nor what lies flat (its top
+// no more than low px up: a paved ring, a pool, a bed, a plinth); a part with no top nor roof over it (a ring of wall, open within)
+// only its walls' feet; gap: px of plan a fence's run may leave between its posts and rails and have no gate in it; null: no faces.
+// view (footView): the 2D map's picture draws the dressing (px.D, free parts: a garden's fence, a shop's barrels), the 3D view not;
+// dk: the model's px a world px (its numbers here world px: a man's height, a step's; holdFooting's its picture's px at detail 1);
+// cuts: px up the 3D view's own models are cut at (footCut); strip: px deep a picture's foot (picFooting); foot: px up a holding's
+// walls' feet reach (holdFooting))
+const MARCH_FOOT={foot:1.5,low:2,head:8,gate:/gate/i,gap:2.5,cuts:[2.5,5,7.5],strip:2};
+// (skip: parts by name left out, and nothing kept: holdFooting's own building)
+function modelFooting(m,view=2,dk=1,skip=null){const K=skip?'_ftx':view===3?'_ft3':'_ft';
+  if(!skip&&m[K]!==undefined)return m[K];const F=m.px&&m.px.F,N=m.cell;if(!F||!N)return m[K]=null;const off=modelOffset(m);if(!off)return m[K]=null;const [ex,ey]=off;
+  const parts=new Map();for(const f of view===3?F:F.concat(m.px.D||[])){if(!f.P||!f.P.length)continue;const k=(f.free?'~':'')+(f.part||'');let p=parts.get(k);if(!p)parts.set(k,p={z:Infinity,top:-Infinity,flat:!!f.flat,gate:false,shut:false,fs:[]});
     if(f.cls!=='wall')p.shut=true;if(f.cls==='roof'||f.cls==='lip')continue;for(const q of f.P){if(q[2]<p.z)p.z=q[2];if(q[2]>p.top)p.top=q[2]}if(f.dec&&f.dec.some(d=>MARCH_FOOT.gate.test(d.kind)))p.gate=true;p.fs.push(f)}
   const mask=new Uint8Array(N*N),fill=pts=>{let y0=Infinity,y1=-Infinity,x0=Infinity,x1=-Infinity;for(const q of pts){if(q[1]<y0)y0=q[1];if(q[1]>y1)y1=q[1];if(q[0]<x0)x0=q[0];if(q[0]>x1)x1=q[0]}
     // (a sliver no pixel's middle falls in (a post, a rail, a wall's foot: the ground's depth is halved on the screen) takes the
@@ -256,30 +261,40 @@ function modelFooting(m){
   // map's cells are coarser than a gate's few px, which would shut it, and a yard or a pen with it)
   const gated=p=>{const B=p.fs.map(f=>{let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;for(const q of f.P){if(q[0]<a)a=q[0];if(q[0]>b)b=q[0];if(q[1]<c)c=q[1];if(q[1]>d)d=q[1]}return[a,b,c,d]});
     let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;for(const q of B){a=Math.min(a,q[0]);b=Math.max(b,q[1]);c=Math.min(c,q[2]);d=Math.max(d,q[3])}const u=b-a>=d-c,I=B.map(q=>u?[q[0],q[1]]:[q[2],q[3]]).sort((x,y)=>x[0]-y[0]);
-    let e=I.length?I[0][1]:0;for(const [x0,x1] of I){if(x0-e>MARCH_FOOT.gap*(u?1:PX.MODEL_CAMERA.depth))return true;if(x1>e)e=x1}return false};
-  for(const p of parts.values()){if(p.z>MARCH_FOOT.foot||p.top-p.z<=MARCH_FOOT.low||p.gate)continue;if(p.flat){if(!gated(p))for(const f of p.fs)fill(f.P.map(G))}else if(p.shut)fill(marchHull(p.fs.flatMap(f=>f.P.map(G))));else for(const f of p.fs)foot(f.P.map(G))}
+    let e=I.length?I[0][1]:0;for(const [x0,x1] of I){if(x0-e>MARCH_FOOT.gap*dk*(u?1:PX.MODEL_CAMERA.depth))return true;if(x1>e)e=x1}return false};
+  for(const [k,p] of parts){if(skip&&skip.has(k)||p.z>=MARCH_FOOT.head*dk||p.top<=MARCH_FOOT.low*dk||p.gate)continue;if(p.flat){if(!gated(p))for(const f of p.fs)fill(f.P.map(G))}else if(p.shut)fill(marchHull(p.fs.flatMap(f=>f.P.map(G))));else for(const f of p.fs)foot(f.P.map(G))}
   // (only where the picture shows something: what stands covers its own ground on the screen, so none of it is a wall unseen)
   for(let i=0;i<N*N;i++)if(!m.mask[i])mask[i]=0;
-  return m._ft=footRects(mask,N)}
-// (a mask of N x N px read back as rects {x, y, w, h}: each row's runs, rows alike run together)
-function footRects(mask,N){const out=[];let open=new Map();
-  for(let y=0;y<=N;y++){const runs=new Map();if(y<N)for(let x=0;x<N;x++){if(!mask[y*N+x])continue;let e=x;while(e+1<N&&mask[y*N+e+1])e++;runs.set(x+','+e,[x,e]);x=e}
+  const R=footRects(mask,N);if(!skip)m[K]=R;return R}
+// (a mask of N x H px read back as rects {x, y, w, h}: each row's runs, rows alike run together)
+function footRects(mask,N,H=N){const out=[];let open=new Map();
+  for(let y=0;y<=H;y++){const runs=new Map();if(y<H)for(let x=0;x<N;x++){if(!mask[y*N+x])continue;let e=x;while(e+1<N&&mask[y*N+e+1])e++;runs.set(x+','+e,[x,e]);x=e}
     const next=new Map();for(const [k,[x,e]] of runs){const r=open.get(k);if(r){r.h++;next.set(k,r)}else{const n={x,y,w:e-x+1,h:1};out.push(n);next.set(k,n)}}open=next}
   return out}
 // Keep the gate open when projecting holding walls onto the movement grid.
-const HOLD_FOOT={back:.5,gate:12,gateIn:8};
-function holdFooting(m){
-  if(m._hf!==undefined)return m._hf;const F=m.px&&m.px.F,N=m.cell,off=F&&N&&m.gateX!=null?modelOffset(m):null;if(!off)return m._hf=modelFooting(m);const [ex,ey]=off,K=HOLD_FOOT,ft=MARCH_FOOT.foot;
-  const pts=[];let gx0=Infinity,gx1=-Infinity,gy0=Infinity,y0=Infinity,y1=-Infinity;
-  for(const f of F){if(!f.P||f.cls==='roof'||f.cls==='lip'||f.flat)continue;const gate=f.dec&&f.dec.some(d=>MARCH_FOOT.gate.test(d.kind));
-    for(const q of f.P){if(q[2]>ft)continue;const x=q[0]+ex,y=q[1]+ey;pts.push([x,y]);if(y<y0)y0=y;if(y>y1)y1=y;if(gate){if(x<gx0)gx0=x;if(x>gx1)gx1=x;if(y<gy0)gy0=y}}}
-  if(pts.length<3)return m._hf=modelFooting(m);const E=(y1-y0)*K.back,H=marchHull(pts.concat(pts.map(([x,y])=>[x,y-E]))),mask=new Uint8Array(N*N);
+// (back: the hull drawn back by that much of its depth on the 2D map, where the picture's own depth is halved; none in the 3D view's,
+// its model at its true depth: footLay)
+// (join: px apart its parts may stand and be one building: a hall's fountain, its cart and its crates stand loose in its square, each
+//  on its own footing, not walled in with it: "make sure buildings obstacle is correctly apply to the models")
+const HOLD_FOOT={back:.5,gate:12,gateIn:8,join:1.5};
+// (of a centre's parts B, boxes with their feet's points, those that stand together, gap apart at most, with the widest of them)
+function holdMain(B,gap){if(!B.length)return[];const area=b=>(b.x1-b.x0)*(b.y1-b.y0),rest=new Set(B),on=[B.reduce((a,b)=>area(b)>area(a)?b:a)];rest.delete(on[0]);
+  for(let i=0;i<on.length;i++){const a=on[i];for(const b of rest)if(b.x0<=a.x1+gap&&b.x1>=a.x0-gap&&b.y0<=a.y1+gap&&b.y1>=a.y0-gap){on.push(b);rest.delete(b)}}
+  return on}
+function holdFooting(m,view=2,dk=1){const HK=view===3?'_hf3':'_hf';
+  if(m[HK]!==undefined)return m[HK];const F=m.px&&m.px.F,N=m.cell,off=F&&N&&m.gateX!=null?modelOffset(m):null;if(!off)return m[HK]=modelFooting(m,view,dk);const [ex,ey]=off,K=HOLD_FOOT,ft=MARCH_FOOT.foot*dk;
+  const B=new Map();let gx0=Infinity,gx1=-Infinity,gy0=Infinity,y0=Infinity,y1=-Infinity;
+  for(const f of F){if(!f.P||f.cls==='roof'||f.cls==='lip'||f.flat)continue;const gate=f.dec&&f.dec.some(d=>MARCH_FOOT.gate.test(d.kind)),k=f.part||'';
+    for(const q of f.P){if(q[2]>ft)continue;const x=q[0]+ex,y=q[1]+ey;let b=B.get(k);if(!b)B.set(k,b={k,x0:x,x1:x,y0:y,y1:y,pts:[]});b.pts.push([x,y]);b.x0=Math.min(b.x0,x);b.x1=Math.max(b.x1,x);b.y0=Math.min(b.y0,y);b.y1=Math.max(b.y1,y);if(gate){if(x<gx0)gx0=x;if(x>gx1)gx1=x;if(y<gy0)gy0=y}}}
+  const main=holdMain([...B.values()],K.join*dk),pts=main.flatMap(b=>b.pts);for(const [,y] of pts){if(y<y0)y0=y;if(y>y1)y1=y}
+  if(pts.length<3)return m[HK]=modelFooting(m,view,dk);const E=view===3?0:(y1-y0)*K.back,H=marchHull(pts.concat(pts.map(([x,y])=>[x,y-E]))),mask=new Uint8Array(N*N);
   for(let y=0;y<N;y++){const cy=y+.5;let a=Infinity,b=-Infinity;
     for(let i=0;i<H.length;i++){const [ax,ay]=H[i],[bx,by]=H[(i+1)%H.length];if(ay<=cy&&by>cy||by<=cy&&ay>cy){const x=ax+(cy-ay)/(by-ay)*(bx-ax);if(x<a)a=x;if(x>b)b=x}}
     for(let x=Math.max(0,Math.round(a));x<=Math.min(N-1,Math.round(b)-1);x++)if(cy>=y0||m.mask[y*N+x])mask[y*N+x]=1}
-  if(!(gx1>gx0)){const g=m.marks&&m.marks.gate;gx0=(g?g[0]:N/2)-K.gate/2;gx1=gx0+K.gate;gy0=y1}
-  for(let y=Math.max(0,Math.floor(Math.min(gy0,N-K.gateIn)));y<N;y++)for(let x=Math.max(0,Math.floor(gx0));x<Math.min(N,Math.ceil(gx1));x++)mask[y*N+x]=0;
-  return m._hf=footRects(mask,N)}
+  if(!(gx1>gx0)){const g=m.marks&&m.marks.gate;gx0=(g?g[0]:N/2)-K.gate*dk/2;gx1=gx0+K.gate*dk;gy0=y1-K.gateIn*dk}
+  for(let y=Math.max(0,Math.floor(Math.min(gy0,N-K.gateIn*dk)));y<N;y++)for(let x=Math.max(0,Math.floor(gx0));x<Math.min(N,Math.ceil(gx1));x++)mask[y*N+x]=0;
+  for(const b of modelFooting(m,view,dk,new Set(main.map(b=>b.k)))||[])for(let y=b.y;y<b.y+b.h;y++)mask.fill(1,y*N+b.x,y*N+b.x+b.w);
+  return m[HK]=footRects(mask,N)}
 // (a picture's offset from its model's world points: a point (x, g, z) shows at (x + ex, g - z + ey); found by its pixels, each on
 // a face whose box on the screen holds it: of the offsets (nearly) all of them agree on, the one whose faces themselves hold most)
 function modelOffset(m){
@@ -297,27 +312,60 @@ function marchHull(P){if(P.length<3)return P;const S=P.slice().sort((a,b)=>a[0]-
   for(const p of S){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}
   for(let i=S.length-1;i>=0;i--){const p=S[i];while(hi.length>=2&&cr(hi[hi.length-2],hi[hi.length-1],p)<=0)hi.pop();hi.push(p)}
   hi.pop();lo.pop();return lo.concat(hi)}
-// (a lot's footing on the map, kept on it with the picture it was read off; its picture's own foot (marchFootprints) where its model
-// has no faces. A holding's centre's (PATHS.holding): its walls solid, its gate open (holdFooting; the world's ways shut its tiles:
-// router.js holdShut); off, its picture's foot, as before)
-function lotFooting(t,l){const s=lotSprite(t,l),X=l.x*TILE,Y=l.y*TILE,hold=l.k==='centre'&&PATHS.holding;if(l._ft&&l._ftS===s&&l._ftX===X&&l._ftY===Y&&l._ftH===hold)return l._ft;
-  const f=l.k==='centre'?(hold?holdFooting(lotModel(t,l)):null):modelFooting(lotModel(t,l));l._ftS=s;l._ftX=X;l._ftY=Y;l._ftH=hold;
+/* footings as the map draws what stands (the owner, 2026-12-22: "make sure buildings obstacle is correctly apply to the models. The
+   same goes for small objects"): one rule for every view, a model's footing read off its faces (modelFooting) and laid by the ground
+   of the view that draws it (footLay); what the 3D view draws with a model of its own (a shop, a market's stall, a dressing's goods)
+   cut across at a man's height (footCut: buildings3d.js Lots3D.footing) */
+// (the view the footings are laid for: 3 while the 3D view draws the map (WORLD3D.on, made), else 2)
+const footView=()=>typeof World3D!=='undefined'&&WORLD3D.on&&(World3D.state==='ready'||World3D.state==='lost')?3:2;
+// (rects R of a picture's px laid on the map, the picture N px across, k world px a px, its corner at (X, Y): the 2D map's ground at
+// the picture's own half depth, the 3D view's at its model's true depth back from the picture's foot (buildings3d.js modelMesh: a
+// row y px over the foot stands y/depth px back))
+function footLay(R,X,Y,k,N,view){const d=view===3?PX.MODEL_CAMERA.depth:1;return R.map(r=>({x:X+r.x*k,y:Y+(N-(N-r.y)/d)*k,w:r.w*k,h:r.h/d*k}))}
+// (what stands in triangles T (each corner [x, y, up], world px): cut across at each MARCH_FOOT.cuts, its lines and what they shut in,
+// r cells a px, read back as rects in world px (footRects))
+function footCut(T,r=2){let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const t of T)for(const q of t){if(q[0]<x0)x0=q[0];if(q[0]>x1)x1=q[0];if(q[1]<y0)y0=q[1];if(q[1]>y1)y1=q[1]}
+  if(!(x1>=x0))return[];x0=Math.floor(x0)-1;y0=Math.floor(y0)-1;const C=Math.ceil((x1-x0+2)*r),R=Math.ceil((y1-y0+2)*r),M=new Uint8Array(C*R),L=new Uint8Array(C*R),seen=new Uint8Array(C*R),st=[];
+  const put=(x,y)=>{const c=Math.floor((x-x0)*r),j=Math.floor((y-y0)*r);if(c>=0&&j>=0&&c<C&&j<R)L[j*C+c]=1};
+  for(const h of MARCH_FOOT.cuts){L.fill(0);seen.fill(0);
+    for(const t of T){let a=null;for(let i=0;i<3;i++){const p=t[i],q=t[(i+1)%3];if((p[2]-h)*(q[2]-h)>=0)continue;const f=(h-p[2])/(q[2]-p[2]),e=[p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f];
+      if(!a){a=e;continue}const n=Math.ceil(Math.hypot(e[0]-a[0],e[1]-a[1])*r*2)+1;for(let k=0;k<=n;k++)put(a[0]+(e[0]-a[0])*k/n,a[1]+(e[1]-a[1])*k/n)}}
+    for(let c=0;c<C;c++)st.push(c,(R-1)*C+c);for(let j=0;j<R;j++)st.push(j*C,j*C+C-1);
+    while(st.length){const i=st.pop();if(seen[i]||L[i])continue;seen[i]=1;const c=i%C;if(c>0)st.push(i-1);if(c<C-1)st.push(i+1);if(i>=C)st.push(i-C);if(i<C*(R-1))st.push(i+C)}
+    for(let i=0;i<C*R;i++)if(!seen[i])M[i]=1}
+  return footRects(M,C,R).map(b=>({x:x0+b.x/r,y:y0+b.y/r,w:b.w/r,h:b.h/r}))}
+// (a picture's foot, as no model is had: each run of its columns, from its lowest px MARCH_FOOT.strip px up (z its px a world px),
+// rects of its px; kept on it. A dressing's (gfx/structures.js lotDress))
+function picFooting(cv,z=1){if(cv._pf)return cv._pf;const W=cv.width,H=cv.height,a=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H).data,M=new Uint8Array(W*H),s=Math.max(1,Math.round(MARCH_FOOT.strip*z));
+  for(let x=0;x<W;x++)for(let y=H-1;y>=0;y--){if(a[(y*W+x)*4+3]<128)continue;let k=0;for(;y>=0&&a[(y*W+x)*4+3]>=128;y--)if(k++<s)M[y*W+x]=1}
+  return cv._pf=footRects(M,W,H).map(b=>({x:b.x/z,y:b.y/z,w:b.w/z,h:b.h/z}))}
+// (a lot's footing on the map, kept on it with the picture it was read off and the view; its picture's own foot (marchFootprints) where
+// its model has no faces. A holding's centre's (PATHS.holding): its walls solid, its gate open (holdFooting; the world's ways shut its
+// tiles: router.js holdShut); off, its picture's foot, as before)
+function lotFooting(t,l){const s=lotSprite(t,l),X=l.x*TILE,Y=l.y*TILE,hold=l.k==='centre'&&PATHS.holding,v=footView(),own=v===3&&typeof Lots3D!=='undefined'?Lots3D.own(t,l):null;
+  if(l._ft&&l._ftS===s&&l._ftX===X&&l._ftY===Y&&l._ftH===hold&&l._ftV===v&&l._ftO===own)return l._ft;l._ftS=s;l._ftX=X;l._ftY=Y;l._ftH=hold;l._ftV=v;l._ftO=own;
+  if(own)return l._ft=Lots3D.footing(t,l,own);
+  // (the model the view draws: the 3D view's at twice the detail, buildings3d.js Lots3D make)
+  const N=s.width,k=lotK(l),m=lotModel(t,l,v===3?2:1),dk=m.cell/N,f=l.k==='centre'?(hold?holdFooting(m,v,dk):null):modelFooting(m,v,dk/k);
   // (at the lab's scale: gfx/structures.js lotDrawBox)
-  const N=s.width,k=lotK(l),ox=X+N*(1-k)/2,oy=Y+N*(1-k);
-  if(!f){const b=opaqueBox(s),h=Math.min(12,l.n*TILE*.3);return l._ft=[{x:ox+b[0]*k,y:oy+Math.max(b[1],b[3]-h)*k,w:(b[2]-b[0]+1)*k,h:h*k}]}
-  return l._ft=f.map(r=>({x:ox+r.x*k,y:oy+r.y*k,w:r.w*k,h:r.h*k}))}
-// (a site's or camp's model, as gfx/structures.js siteSprite makes it (its snow aside: the same shape); a resting place has none: its
-// graves are walked among, world/lineage.js)
-function siteModel(s){const c=climAt(s.x,s.y),k=s instanceof BanditCamp?'bandit':SITE_KIND[s.type]?s.type:null;
-  return k?PX.clusterModel({kind:SITE_KIND[k],seed:s.seed*131+7,env:c,snow:0}):PX.buildingModel({type:s.type,seed:s.seed,env:c,snow:0,glow:c==='desert'?'#e8c040':'#7fd8e8'})}
-function siteFooting(s){if(typeof s.footing==='function')return s.footing();const sp=siteSprite(s);if(!sp._ft)sp._ft=modelFooting(siteModel(s))||[];const k=siteK(s),X=s.x-sp.ax*k,Y=s.y+8-sp.ay*k;return sp._ft.map(r=>({x:X+r.x*k,y:Y+r.y*k,w:r.w*k,h:r.h*k}))}
-// (every footing in the box x0..x1, y0..y1, world px: the lots standing there (not ruins, fields nor pastures), the sites you know of)
+  const ox=X+N*(1-k)/2,oy=Y+N*(1-k);
+  if(!f){const b=opaqueBox(s),h=Math.min(12,l.n*TILE*.3);return l._ft=footLay([{x:b[0],y:Math.max(b[1],b[3]-h),w:b[2]-b[0]+1,h}],ox,oy,k,N,v)}
+  return l._ft=footLay(f,ox,oy,k/dk,m.cell,v)}
+// (a site's or camp's model, d its detail: its picture's own (gfx/structures.js siteCanvas mk: a camp's tents, a lair's mouth, as drawn),
+// else as siteSprite makes it (its snow aside: the same shape); a resting place has none: its graves are walked among, world/lineage.js)
+function siteModel(s,d=1){const sp=siteSprite(s);if(sp.mk)return sp.mk(d);const c=climAt(s.x,s.y),k=s instanceof BanditCamp?'bandit':SITE_KIND[s.type]?s.type:null;
+  return k?PX.clusterModel({kind:SITE_KIND[k],seed:s.seed*131+7,env:c,snow:0,detail:d}):PX.buildingModel({type:s.type,seed:s.seed,env:c,snow:0,glow:c==='desert'?'#e8c040':'#7fd8e8',detail:d})}
+function siteFooting(s){if(typeof s.footing==='function')return s.footing();const sp=siteSprite(s),v=footView(),K=v===3?'_ft3':'_ft';
+  if(!sp[K]){const m=siteModel(s,v===3?2:1);sp[K]={f:modelFooting(m,v,m.cell/sp.width/siteK(s))||[],n:m.cell}}const k=siteK(s),F=sp[K];return footLay(F.f,s.x-sp.ax*k,s.y+8-sp.ay*k,k*sp.width/F.n,F.n,v)}
+// (every footing in the box x0..x1, y0..y1, world px: the lots standing there (not ruins, fields nor pastures), their dressing on the
+// map (gfx/structures.js dressFooting), the sites you know of)
 const marchFootings=(x0,y0,x1,y1)=>TOWNS.flatMap(t=>(t.lots||[]).filter(l=>l.st!=='ruined'&&l.k!=='field'&&l.k!=='pasture'&&l.x*TILE<x1&&l.y*TILE<y1&&(l.x+l.n)*TILE>x0&&(l.y+l.n)*TILE>y0).flatMap(l=>lotFooting(t,l)))
+  .concat(TOWNS.flatMap(t=>t.lots&&t.x>x0-600&&t.x<x1+600&&t.y>y0-600&&t.y<y1+600?lotDress(t).filter(d=>d.x<x1&&d.y<y1&&d.x+d.w>x0&&d.y+d.h>y0).flatMap(dressFooting):[]))
   .concat((W.sites||[]).filter(s=>s.type!=='rest'&&s.known&&s.known()&&s.x>x0-96&&s.x<x1+96&&s.y>y0-96&&s.y<y1+96).flatMap(siteFooting));
 // (what those footings are made of, in the box: each lot there, its state and its picture (structures.js lotSprite, the same one
 // till it changes: its stage, level, walls, facing, a ruin), each site near, its picture while you know it; a grid made over them
 // is stale when any differs (MarchGround fresh: a building raised, finished or burnt, a site found, change no world version))
-function marchBlocksSig(x0,y0,x1,y1){const out=[];
+function marchBlocksSig(x0,y0,x1,y1){const out=[footView()];
   for(const t of TOWNS)for(const l of t.lots||[])if(l.x*TILE<x1&&l.y*TILE<y1&&(l.x+l.n)*TILE>x0&&(l.y+l.n)*TILE>y0)out.push(l,l.st,l.st==='ruined'||l.k==='field'||l.k==='pasture'?null:lotSprite(t,l));
   for(const s of W.sites||[])if(s.x>x0-96&&s.x<x1+96&&s.y>y0-96&&s.y<y1+96)out.push(s,s.known&&s.known()?siteSprite(s):null);return out}
 // (a slid step, route.js routeSlide's: reused)

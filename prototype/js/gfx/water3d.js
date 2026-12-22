@@ -23,7 +23,7 @@ const Water3D={
   // (the fragment's own words: what it needs, before its main)
   pars(){const W=WORLD3D.water,f=v=>v.toFixed(4),w=W.waves;
     return 'uniform float waterT,waterOn;float wat_=0.;vec3 watN_=vec3(0.,1.,0.);float watG_=0.;\n'+
-      'float wh(vec2 p){p=mod(p,512.);return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}'+
+      'float wh(vec2 p){p=mod(p,512.);vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}'+
       'float wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wh(i),wh(i+vec2(1.,0.)),f.x),mix(wh(i+vec2(0.,1.)),wh(i+vec2(1.,1.)),f.x),f.y);}'+
       // (d: px from the bank; g: the ground's place, px. The colour c under it made the water's as it moves)
       'vec3 waterOver(vec3 c,vec2 g,float d){float t=waterT,a=waterOn*see_;if(a<=0.)return c;vec2 p=(floor(g*'+f(W.px)+')+.5)/'+f(W.px)+';'+
@@ -34,8 +34,8 @@ const Water3D={
       'float cr=step('+f(W.crest[0])+',h)*step(.5,wn(vec2(p.x*.16+t*.12,p.y*.9))),tr=step(h,-'+f(W.crest[0])+');c=mix(c,'+W.light+',cr*am*'+f(W.crest[1])+');c*=1.-tr*am*'+f(W.crest[2])+';'+
       // (the glints: short streaks, each on its own time, on the crests)
       'vec2 gc=vec2(floor(p.x/'+f(W.glint.len)+'),floor(p.y*'+f(W.px)+'));float gr=wh(gc),gt=fract(t*'+f(W.glint.rate)+'+gr*7.);watG_=am*step(1.-'+f(W.glint.share)+',wh(gc+floor(t*'+f(W.glint.rate)+'+gr*7.)))*sin(gt*3.1416)*step(0.,h);'+
-      // (the foam: its edge in and out with the swell, ragged; and the one before it, going out)
-      'float sw=sin(t*'+f(W.foam.rate)+'+wn(p*.06)*9.),ed='+f(W.foam.at)+'+'+f(W.foam.lap)+'*sw+(wn(p*.55)-.5)*1.6,f1=step(d,ed)*step(.25,wn(p*1.1+3.)+.25*sw),bk=ed+'+f(W.foam.back)+'*(1.-sw*.5),f2=step(abs(d-bk),.6)*step(.5,wn(p*.8-t*.15));'+
+      // (the foam, by the bank only: its edge in and out with the swell, ragged; and the one before it, going out)
+      'if(d>'+f(W.foam.at+W.foam.lap+W.foam.back*1.5+2)+')return c;float sw=sin(t*'+f(W.foam.rate)+'+wn(p*.06)*9.),ed='+f(W.foam.at)+'+'+f(W.foam.lap)+'*sw+(wn(p*.55)-.5)*1.6,f1=step(d,ed)*step(.25,wn(p*1.1+3.)+.25*sw),bk=ed+'+f(W.foam.back)+'*(1.-sw*.5),f2=step(abs(d-bk),.6)*step(.5,wn(p*.8-t*.15));'+
       'return mix(c,'+W.light+',a*max(f1*'+f(W.foam.a)+',f2*'+f(W.foam.b)+'));}\n'},
   // (after its lights: the sky in it by how low you look along it (amb: the hour's own light), and the light's glints: the sun's or
   //  the moon's where no shadow lies, a lamp's (vLampF))

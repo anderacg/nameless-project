@@ -23,7 +23,9 @@ Kit.suite(({ok,info})=>{
   const tx=Math.floor(P.x/TILE),ty=Math.floor(P.y/TILE);for(let y=ty-24;y<=ty+24;y++)for(let x=tx-24;x<=tx+44;x++)if(t.WM.has(x,y)){const i=y*t.MW+x;t.WM.kind[i]=t.T_OPEN;t.WM.edge[i]=0;t.WM.elev[i]=64}
   for(const [x,y] of water)t.WM.kind[(ty+y)*t.MW+tx+x]=t.T_WATER;
   const town=t.townBy('Ashford'),src=k=>town.lots.find(l=>l.st==='built'&&(l.type===k||l.k===k))||town.lots.find(l=>l.k==='house'),lots=lay.map(([dx,dy,k],i)=>({...src(k||'house'),x:tx+dx,y:ty+dy,id:'pathlot'+i,_ft:null}));
-  town.lots.push(...lots);const a=t.MarchArmy.of(P);a.ground=null;return{a,tx,ty,town,lots,done:()=>{town.lots=town.lots.filter(l=>!lots.includes(l))}}};
+  // (bare houses, no gardens or goods by them (gfx/structures.js lotDress): a garden's fence would shut in a man's place beyond)
+  const dress=t.lotDress;window.lotDress=z=>z===town?[]:dress(z);
+  town.lots.push(...lots);const a=t.MarchArmy.of(P);a.ground=null;return{a,tx,ty,town,lots,done:()=>{window.lotDress=dress;town.lots=town.lots.filter(l=>!lots.includes(l))}}};
  // (a march: you sent on px a moment for go moments, then halted for rest; every man judged every step: in a footing, his exact
  // room (route.js routeGap: px to the nearest shut cell) short of what he keeps (routeNeed), stuck (his place over 2 px off, gone
  // under .5 px in stall s while the army marches); the searches (its per-man ones, its fields) and its step's time)

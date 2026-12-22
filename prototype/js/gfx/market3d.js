@@ -172,6 +172,13 @@ class Market3D extends PropInstances3D{
       else part('barrel',0,0,3.49,.75+hs(seed,3,80)*.2,.18)
     }else part(type)
   }
+  // (a piece's footing, world px (march.js footCut, lotFooting): its models as place stands them at (x, z), cut at a man's height;
+  //  each model's triangles [x, up, z] kept once a key (shapes))
+  static shapes=new Map();
+  static footing(type,x,z,seed,k,yaw=0){const T=[],rec={add:(key,X,Y,Z,s=1,a=0,h=s)=>{const c=Math.cos(a),n=Math.sin(a);for(const t of Market3D.shape(key))T.push(t.map(([u,v,w])=>[X+(u*c+w*n)*s,Z+(w*c-u*n)*s,v*h]))}};
+    Market3D.prototype.place.call(rec,type,x,0,z,seed,k,yaw);return footCut(T)}
+  static shape(key){let T=Market3D.shapes.get(key);if(T)return T;const g=Market3D.prototype.build.call({},key).geo,p=g.attributes.position,ix=g.index,n=ix?ix.count:p.count;T=[];
+    for(let i=0;i+2<n;i+=3){const t=[];for(let j=0;j<3;j++){const q=ix?ix.getX(i+j):i+j;t.push([p.getX(q),p.getY(q),p.getZ(q)])}T.push(t)}Market3D.shapes.set(key,T);return T}
   goods(d){
     for(const p of d.cv.goods){
       const x=d.x+p.x,z=d.y+p.z;
