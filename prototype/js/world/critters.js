@@ -44,6 +44,7 @@ class Herd extends WorldObject{
     F.m.forEach((m,i)=>{const go=flockHold(m,'g',herdGoes(c,m),now,WILD_LIFE.flock.hold.go);if(!c.memberVisible(m,V))return;ents.push({x:m.x,y:m.y,id:m,f:()=>{subT(m);const q=herdPose(c,i,go,go?Math.floor(m.d/stride)%N:0,st,m),a=critterArt(c.id,q.fr,v0+i,q.how),w=Math.max(4,a.w-2),x=Math.round(m.x-cam.x),y=Math.round(m.y-cam.y);
       // (in the drawn water it wades, as a marcher does (herdWade): under it from its feet up, no shadow, no leap; else on its shadow)
       const cut=herdWade(m,a),sx=m.f<0?-a.k:a.k,bx=-(a.s.width>>1),by=-a.s.height+(a.k<1?2:1);
+      if(critterModel(m,c.id,v0+i,{...q,go},cut,m.f,a,x,y,cam.x+x,cam.y+y))return;
       if(!cut){ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(x-(w>>1),y-1,w,2)}
       wadeDraw(a.s,x,y-(cut?0:q.up),sx,a.k,bx,by,cut,v0+i,go,cam.x+x,cam.y+y);
     }})})}
@@ -152,7 +153,7 @@ function penSpots(t,now){const c=herdOf(t),F=c&&fieldsOf(t,'pasture');if(!F)retu
     at=k=>{const [ox,oy]=k&1?nb[Math.floor(hash(k,tx+ty,sd)*nb.length)]:[0,0];return[(tx+ox)*TILE+TILE/2+(hash(tx*7+k,ty,sd)*2-1)*amp,y0+oy*TILE+(j<T.length?-1:1)*hash(tx,ty*7+k,sd)*W0.yAmp]},// (the front row a little back, the back row a little forward: both clear of the fence)
     u=sec/L+h*7,k=Math.floor(u),A=at(k),B=at(k+1),Z=at(k-1),d=Math.hypot(B[0]-A[0],B[1]-A[1]),go=Math.min(d/W0.walk,L*.6),r=(u-k)*L-(L-go),
     f=r>0&&go>0?r/go:0,x=A[0]+(B[0]-A[0])*f,y=A[1]+(B[1]-A[1])*f,fr=f>0?1+Math.floor(f*d/W0.stride)%(PX.MAP_STEPS-1):0,
-    dx=f>0?B[0]-A[0]:A[0]-Z[0];out.push({x,y,a:fr?critterArt(c.id,fr,j):a0,flip:dx<0,tx,ty})}
+    dx=f>0?B[0]-A[0]:A[0]-Z[0];out.push({x,y,a:fr?critterArt(c.id,fr,j):a0,flip:dx<0,tx,ty,id:c.id,v:j,go:!!fr})}
   return out}
 // (each at its pen's lift, its barn's, as its ground is drawn (structures.js drawLotGround), not its own spot's: on a slope it stood
 // past the fence (liftDraw lifts it by its own, LIFT_NOW))
@@ -160,7 +161,7 @@ function penSpots(t,now){const c=herdOf(t),F=c&&fieldsOf(t,'pasture');if(!F)retu
 // the marchers' scale lost every other pixel: "sticks") to those who move (render.js drawWorld), drawn at the screen's pixels as
 // in a battle; the owner, 2026-11-13: "For pasture use the same drawing in battle")
 const PEN_ENTS=[];
-function penEnts(t,ents,cam){const p=bldSpots(t).pasture,L0=p&&typeof liftAt==='function'?liftAt(p.x,p.y):0;penSpots(t,Time.ms()).forEach((s0,j)=>ents.push({x:s0.x,y:s0.y,f:()=>{const s=penSpots(t,Time.ms())[j];if(!s)return;ctx.save();subT(s);const x=Math.round(s.x-cam.x),sy=Math.round(s.y-cam.y-(p?L0-LIFT_NOW:0)),w=Math.max(4,s.a.w-2);// (its fraction of a pixel kept inside save/restore: drawn into the scene, a shift left over would pile up frame on frame)
+function penEnts(t,ents,cam){const p=bldSpots(t).pasture,L0=p&&typeof liftAt==='function'?liftAt(p.x,p.y):0;penSpots(t,Time.ms()).forEach((s0,j)=>ents.push({x:s0.x,y:s0.y,f:()=>{const s=penSpots(t,Time.ms())[j];if(!s||critterModel(penBeast(t,j),s.id,s.v,{go:s.go},0,s.flip?-1:1,s.a))return;ctx.save();subT(s);const x=Math.round(s.x-cam.x),sy=Math.round(s.y-cam.y-(p?L0-LIFT_NOW:0)),w=Math.max(4,s.a.w-2);// (its fraction of a pixel kept inside save/restore: drawn into the scene, a shift left over would pile up frame on frame)
   ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(x-(w>>1),sy-1,w,2);ctx.translate(x,sy);ctx.scale(s.flip?-s.a.k:s.a.k,s.a.k);ctx.drawImage(s.a.s,-(s.a.s.width>>1),-s.a.s.height+(s.a.k<1?2:1));ctx.restore()}}))}
 // (the wild game's and the herds' own dice: the stream 'critters', core/rng.js, so a kind added or a spawning rule changed never
 // moves the world's Math.random)

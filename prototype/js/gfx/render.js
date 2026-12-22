@@ -735,7 +735,7 @@ function drawUnitAt(u){
   // (standing up on a height (u.lifted: an outpost's tower, a siege's wall-walk), his shadow and rings at his feet up there)
   const fy=u.lifted?y-z:y;
   // (a model of him, in the 3D view (gfx/unit3d.js): no shadow drawn under him, its own falls)
-  const M3=ctx.__tape?.units,solid=!!M3?.on&&!u.hero&&!u.aloft&&unitLooks(unitLook(u)),hero3=u.hero&&!ghost&&!u.aloft&&!BattleFlight.phase(u)&&(!unitLook(u).mount||M3?.on&&mountLooks(unitLook(u)))&&ctx.__tape?.hero;// (hero3: your hero's: hero3d.js)
+  const M3=ctx.__tape?.units,solid=!!M3?.on&&!u.hero&&unitLooks(modelLook(u)),hero3=u.hero&&!ghost&&!u.aloft&&!BattleFlight.phase(u)&&(!unitLook(u).mount||M3?.on&&mountLooks(unitLook(u)))&&ctx.__tape?.hero;// (hero3: your hero's: hero3d.js)
   if(deep)washed(()=>waterRing(x,y-2,rr,u,-1),true);else if(wcut){if(wdeep)washed(()=>waterRing(x,y+1-wcut,rr,u,-1),true)}else if(!solid&&!hero3){const fl=u.aloft||z>2&&BattleFlight.phase(u),FS=FLIGHT.battle.shadow,sh=u.lifted?1:fl?FS.wide*Math.max(.5,1-z/90):1-Math.min(.5,(u.z||0)/32);ctx.fillStyle=fl?'rgba(0,0,0,'+FS.a+')':'rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x,fy,5.5*big*sh,1.8*big*sh,0,0,6.283);ctx.fill()}// (a soft shadow, smaller as he leaps; a flyer's as wide as its wings, under it on the ground: world/flight.js FLIGHT.battle.shadow)
   heroAura(u,x,fy,big);stateAura(u,x,fy,big);// (what lifts him, under his feet: vfx.js STATE_FX)
   const hit=u.hitAt!=null&&B.t-u.hitAt<.09;

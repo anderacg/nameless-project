@@ -18,11 +18,13 @@ const RIG3D={
     hobgoblin:{leg:[1.24,.96,1.14],body:[1.34,.98,1.22],head:[1.34,1.1,1.24],arm:[1.3,1.02,1.12],stoop:.06},
     skeleton:{leg:[.62,1,.6],body:[1,1,.82],head:[1.12,1.1,1.12],arm:[.6,1,.6]},
     ghoul:{leg:[.84,.86,.84],body:[1,.86,.92],head:[1.14,1.02,1.1],arm:[.84,1.08,.84],stoop:.3},
-    wraith:{leg:[1,1,1],body:[1.08,1.02,1.04],head:[1.2,1.12,1.16],arm:[1,1.04,1]}
+    wraith:{leg:[1,1,1],body:[1.08,1.02,1.04],head:[1.2,1.12,1.16],arm:[1,1.04,1]},
+    // (a troll, drawn 1.5 of a man: beast3d.js TROLL)
+    troll:{leg:[2.1,.82,2.2],body:[2,1.06,2.5],head:[1.85,1.2,1.75],arm:[2.1,1.22,2],gear:1.2,stoop:.36}
   },
-  rest:{blade:2.3,hafted:.42,heavy:.3,pole:.16,lance:.2},
+  rest:{blade:2.3,hafted:.42,heavy:.3,pole:.16,lance:.2,club:1.72},
   long:{spear:11.8,pike:12.6,javelin:7.6,lance:13.4,staff:7.4,hoe:7.6,pick:6,crook:9,rod:10.6},
-  blade:{dagger:2.98,sword:6.52,great:9.6,cleaver:4.6,axe:6.2,bigaxe:7.8,hammer:6.2},
+  blade:{dagger:2.98,sword:6.52,great:9.6,cleaver:4.6,club:7,axe:6.2,bigaxe:7.8,hammer:6.2},
   detail:[[8,8,9],[6,4,9],[4,4,3]],legs:7,joints:24
 };
 const RIG_GOLD='#e9b950',RIG_WHOLE={leg:[1,1,1],body:[1,1,1],head:[1,1,1],arm:[1,1,1]};
@@ -100,7 +102,7 @@ const RIG_HEAD={
 class RigParts{
   constructor(L,o={}){
     this.L=L;this.detail=o.detail||0;
-    this.tint=new THREE.Color();this.points=[];this.colors=[];this.joints=[];this.bones=[]
+    this.tint=new THREE.Color();this.points=[];this.colors=[];this.joints=[];this.bones=[];this.soft=new Map()
   }
   joint(parent,x,y,z,part){
     const b=new THREE.Bone(),p=parent?.userData;
@@ -108,11 +110,11 @@ class RigParts{
     b.userData={x,y,z,i:this.bones.length,part};this.bones.push(b);parent?.add(b);
     return b
   }
-  // (b: the joint it is on, or one for each of its corners)
-  tri(b,c,a,d,e){
-    const p=this.tint.set(c),B=Array.isArray(b)?b:null;
-    this.points.push(...a,...d,...e);
-    for(let i=0;i<3;i++){this.colors.push(p.r,p.g,p.b);this.joints.push((B?B[i]:b).userData.i,0,0,0)}
+  // (b, c: the joint it is on and its colour, or one for each of its corners; n: a rounded one's, the way each corner faces)
+  tri(b,c,a,d,e,n){
+    const B=Array.isArray(b)?b:null,C=Array.isArray(c)?c:null;let p=C||this.tint.set(c);
+    if(n)this.soft.set(this.points.length/9,n);this.points.push(...a,...d,...e);
+    for(let i=0;i<3;i++){if(C)p=this.tint.set(C[i]);this.colors.push(p.r,p.g,p.b);this.joints.push((B?B[i]:b).userData.i,0,0,0)}
   }
   // Horizontal rings from bottom to top, with clipped corners for cloth and metal.
   form(b,c,rows,cut=.43){
@@ -187,7 +189,7 @@ class RigParts{
     const weights=new Float32Array(this.joints.length);
     for(let i=0;i<weights.length;i+=4)weights[i]=1;
     g.setAttribute('skinWeight',new T.BufferAttribute(weights,4));
-    g.computeVertexNormals();
+    g.computeVertexNormals();for(const [t,n] of this.soft)n.forEach((v,i)=>g.attributes.normal.setXYZ(t*3+i,...v));
     this.points=this.colors=this.joints=null
   }
 }
@@ -235,7 +237,7 @@ class Rig3D extends RigParts{
   // What covers him, by region, from the doll's parts; what is on his head apart.
   worn(L){
     const S=L.skin||'skin',w={trunk:S,hips:S,thigh:S,shin:S,foot:S,upper:S,fore:S,hand:S};this.crown=[];
-    for(const [p,m,x] of dollParts(L)){
+    for(const [p,m,x] of L.race==='troll'?[['loin',L.outer],['belt',L.outer],...(L.band?[['armband',L.band]]:[])]:dollParts(L)){
       const M=m==='team'?L.team||'blue':m;
       if(RIG_WEAR[p])RIG_WEAR[p](w,M,x);else if(RIG_HEAD[p])this.crown.push([p,M])
     }
@@ -334,8 +336,14 @@ class Rig3D extends RigParts{
       else if(this.detail===1)this.box(b,'#2a2226',0,14.98,1.04,1.24,.24,.12);
       for(const s of [-1,1]){
         if(this.detail<1||L.ears||L.race==='goblin'||L.race==='hobgoblin'){const far=L.race==='goblin'||L.race==='hobgoblin';this.near(()=>this.form(b,S[2],[[14.38,.26,.32,s*.94],[14.81,.37,.42,s*.96],[far?15.7:L.ears?15.39:14.99,.14,.23,s*(far?2.3:L.ears?1.48:1.02),far?-.4:-.09]],0))}
-        if(L.tusk)this.near(()=>this.form(b,'#ffe3ad',[[14.02,.25,.22,s*.41,1.08],[14.46,.06,.08,s*.48,1.21]],0))
+        if(L.tusk&&L.race!=='troll')this.near(()=>this.form(b,'#ffe3ad',[[14.02,.25,.22,s*.41,1.08],[14.46,.06,.08,s*.48,1.21]],0))
       }
+    }
+    if(L.race==='troll'){
+      // (a troll's: a great nose under a heavy brow, tusks up from a jutting jaw, ears out and back, a tuft)
+      this.form(b,S[2],[[13.3,1.5,1.3,0,.75],[14,2,1.7,0,.5]],.3);this.form(b,S[1],[[13.9,1.05,.9,0,1.45],[14.5,.95,1.1,0,1.5],[15.2,.5,.6,0,1.1]],.2);this.box(b,S[2],0,15.35,.95,1.7,.4,.5);
+      for(const s of [-1,1]){this.rope(b,S[1],[[14.9,0,s*.9],[15.5,-.5,s*1.7],[16.1,-1.1,s*2.5]],.9,.15);this.near(()=>{this.rope(b,'#ece4cc',[[13.6,1.35,s*.6],[14.4,1.55,s*.72]],.4,.1);this.box(b,'#e0c050',s*.5,14.95,1.12,.34,.3,.2)})}
+      this.near(()=>this.form(b,'#3e3a36',[[15.7,1,1.6,0,-.3],[16.8,.3,.5,0,-.8]],0));return
     }
     if(L.beard){
       const c=pal(L.beard),long=/Braid|F$/.test(L.beardStyle||'')||L.race==='dwarf'&&!this.own;
@@ -472,6 +480,7 @@ class Rig3D extends RigParts{
       }
       rune(n-1.8);return
     }
+    if(w==='club'){const W=pal('#7a5a3a');this.form(b,W[1],[[y-1.4,.5,.5,x],[y+1.6,.7,.7,x],[y+n-1.4,1.6,1.6,x],[y+n,1.2,1.2,x]],.3);this.near(()=>{for(const [h,u,v] of [[n-1.6,.8,.3],[n-2.8,-.7,.4],[n-2,.1,-.85]])this.box(b,W[0],x+u,y+h,v,.5,.5,.5)});return}
     if(w==='cleaver'){bar(oak,0,1.9,.4);S(steel,[[.9,-.3],[n+.6,-.4],[n+.2,1.3],[.9,.9]],.24);return}
     bar('#3e2622',0,1.99,.31);bar(g,-1.04,.39,.51);
     this.box(b,g,x,y+.83,0,2.1,.32,.41);
@@ -560,7 +569,7 @@ class Rig3D extends RigParts{
     else if(what==='aim')p.draw=t;
     else if(what==='loose')p.draw=1-t;
     this.pose(p);
-    const wave=Math.sin(p.phase)*p.move,g=this.grip.rotation,B=this.body.rotation,rest=RIG3D.rest[k]??.36,arm=(up,out,bend,pitch,yaw=0,roll=0)=>{this.reach(R,up,out,bend);g.set(pitch,yaw,roll)};
+    const wave=Math.sin(p.phase)*p.move,g=this.grip.rotation,B=this.body.rotation,rest=RIG3D.rest[this.weapon==='club'?'club':k]??.36,arm=(up,out,bend,pitch,yaw=0,roll=0)=>{this.reach(R,up,out,bend);g.set(pitch,yaw,roll)};
     // (at rest, and on his way)
     const hold=()=>{
       const w=.1*wave;

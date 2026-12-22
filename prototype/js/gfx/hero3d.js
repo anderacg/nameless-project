@@ -67,10 +67,10 @@ class Hero3D{
     this.rig=r;this.mesh=mesh;this.key=key;this.scene.add(mesh)
   }
   /* p his moment (rig3d.js pose), or a soldier's stance (clip, t: rig3d.js act), lean (rad, forward) and cut (the water up him, figure px).
-     On a mount (S, his seat on it: beast3d.js under) he sits there, his legs about it */
+     On a mount (S, his seat on it: beast3d.js under; S.up, how far it flies over the ground) he sits there, his legs about it */
   place(L,x,y,z,k,dir,p,torch=false,S=null){
     this.dress(L,torch);
-    const m=this.mesh,foot=y;if(S){x=S.x;y=S.y;z=S.z}
+    const m=this.mesh,foot=y-(S?.up||0);if(S){x=S.x;y=S.y;z=S.z}
     m.visible=true;m.position.set(x,y,z);
     m.scale.setScalar(k);
     m.rotation.set((p.lean||0)+(S?S.pitch*.7:0),Math.PI/2-dir,0,'YXZ');
@@ -83,12 +83,12 @@ class Hero3D{
     this.sig=q(x,4)*1.31+q(y,4)*2.17+q(z,4)*3.11+q(m.rotation.y,16)*7.7+q(p.phase*(p.move||0),4)*5.3+q(p.attack+p.block*2+p.draw*4,12)*11.9+q(p.time||0,2)*.37+(p.clip?q(p.t,16)*3.7+p.clip.length+q(p.lean||0,16):0)+(this.rig.hip.id||0);
     return true
   }
-  // On the map (marchdraw.js drawMarcherAt): kit what he carries (marchgear.js), dy, pose and cut as everyone's (unit3d.js march).
-  march(u,L,kit,dy,pose,cut){
+  // On the map (marchdraw.js drawMarcherAt): kit what he carries (marchgear.js), dy, pose, cut and up as everyone's (unit3d.js march).
+  march(u,L,kit,dy,pose,cut,up=0){
     if(kit.flag||L.mount&&!mountLooks(L))return false;
     const W=World3D,n=W.now,k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,m=marchWalks(u)?1:0;
     const torch=kit.torch>0,E=Units3D.steep(pose,(u.walk||0)/(4*WALK.foot*WALK.step));
-    const dir=u.dir??marchFacing(P),y=n.up+dy,S=L.mount?this.mounted(u,L,n.footX,y,n.footZ,k,dir,!!m,null,cut):null;if(L.mount&&!S)return false;
+    const dir=u.dir??marchFacing(P),y=n.up+dy,S=L.mount?this.mounted(u,L,n.footX,y,n.footZ,k,dir,!!m,null,cut,0,up):null;if(L.mount&&!S)return false;
     this.place(L,n.footX,y,n.footZ,k,dir,S?{phase:0,attack:0,block:0,draw:0,hit:0,cut,clip:'seat',t:S.t}:{
       move:m,run:0,phase:(u.walk||0)*Math.PI/(2*WALK.foot*WALK.step),time:reducedMotion()?0:Time.t,
       hit:0,attack:0,block:0,draw:0,cut,...E
@@ -126,13 +126,14 @@ class Hero3D{
     const y=w?n.up:World3D.F3.up(u.x,u.y);
     const X=(w?n.footX:u.x)+Math.cos(dir)*back*k,Y=y+(u.lifted&&w?0:(u.z||0)*k),Z=(w?n.footZ:u.y)+Math.sin(dir)*back*k;
     if(!L.mount)return this.place(L,X,Y,Z,k,dir,p);
-    const S=this.mounted(u,L,X,Y,Z,k,dir,!!p.move,p.rear,p.cut,p.hit);if(!S)return false;
+    const z=u.lifted?0:u.z||0,S=this.mounted(u,L,X,Y-(u.lifted?0:z*k),Z,k,dir,!!p.move,p.rear,p.cut,p.hit,z*k);if(!S)return false;
     // (in the saddle, his arms at the reins but when he strikes, guards or draws)
     return this.place(L,X,Y,Z,k,dir,p.clip||p.attack||p.block||p.draw?{...p,move:0,run:0,phase:0}:{...p,clip:'seat',t:S.t},false,S)
   }
-  // (his mount put under him among the men (beast3d.js), rear: how far up it rears; his seat on it, t how far through its stride; null: none)
-  mounted(u,L,x,y,z,k,dir,moved,rear,cut,hit){
-    const M=ctx.__tape?.units?.beasts;if(!M||!mountLooks(L))return null;const G=rear!=null?{clip:'rear',t:rear}:M.gait(u,BEASTS3D[L.mount],x,z,k,moved),t=G.t,S=M.under(L,null,x,y,z,k,dir,G.clip,t,M.tilt(u,x,z,k,dir),cut,hit?UNIT_HIT:0);
-    if(S)S.t=t;return S
+  // (his mount put under him among the men (beast3d.js), rear: how far up it rears; up: px over the ground (x, y, z), a winged one's
+  //  flown there (world/flight.js), another's leapt; his seat on it, t how far through its stride; null: none)
+  mounted(u,L,x,y,z,k,dir,moved,rear,cut,hit,up=0){
+    const M=ctx.__tape?.units?.beasts;if(!M||!mountLooks(L))return null;const K=BEASTS3D[mountKind(L)],fly=up>.5&&K.wing,h=fly?M.men.line(up):up,G=rear!=null?{clip:'rear',t:rear}:fly?{clip:'fly',t:performance.now()/1000*K.wing.beat}:M.gait(u,K,x,z,k,moved),t=G.t,S=M.under(L,null,x,y+h,z,k,dir,G.clip,t,fly?0:M.tilt(u,x,z,k,dir),cut,hit?UNIT_HIT:0);
+    if(S){S.t=t;S.up=h;if(h)M.men.data[S.j+19]=h}return S
   }
 }

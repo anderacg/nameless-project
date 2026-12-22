@@ -142,23 +142,23 @@ function drawMarcherAt(u,o,cam){
   // (his body bare, his weapon apart in his hand, as in battle: weapons.js mapHeld (a sword worn out of sight: SHEATH); a flag-bearer's
   // (your hero's, carrying your banner) only if it is sheathed (SHEATH.show), his hands on the pole; none for a beast)
   // (M3: he may stand as a model, in the 3D view (gfx/unit3d.js))
-  const M3=ctx.__tape?.units,L3=M3?.on&&!S.beast&&!fl.air&&u.type!=='hero'?marchLook(u,o):null,solid=!!L3&&unitLooks(L3),pose=act.pose??marchClimbPose(u,o);
+  const M3=ctx.__tape?.units,L3=!M3?.on||u.type==='hero'?null:S.beast?beastLook(u.type,o.mapKind==='monster'?1:0,u.row==='leader'?0:u.id%6):fl.air?null:marchLook(u,o),solid=!!L3&&unitLooks(L3),pose=act.pose??marchClimbPose(u,o);
   let s=marchSprite(u,o,solid?0:fl.pose??I?.pose??pose,true);IndividualHealth.anchor(u,x,y-IndividualHealth.top(s)*k,IndividualHealth.top(s)*k+act.dy+fl.up);// (his health squares over his head as drawn, that far over his feet)
   const bx=-Math.floor(s.width/2)+(I?.dx||0),by=-s.height+2,H0=S.beast?null:mapHeld(marchLook(u,o),s,marchWalks(u),marcherStep(u)),H=G.bare&&!H0?.sheathed?null:H0;
   // (in water, the world lab's way: under it from his feet up as deep as it is where he stands (WATER.cut figure px, eased between its bands: wadeCut; worldterrain.js
   //  drawnDepth: his tile's depth eased in from the drawn bank, none on the drawn bank); his body under it faint and wavering, the water's line about him
   //  a wavy ring of foam, a ripple spreading from him (the owner, 2026-11-16: "the water that wrap around unit looks too flat"))
   const tx=Math.floor(u.x/TILE),ty=Math.floor(u.y/TILE),inn=!S.fly&&!fl.air&&tx>=0&&ty>=0&&tx<MW&&ty<MH,ground=inn?WorldGround.at(u.x,u.y):null,deck=ground?.onDeck,cut=ground?wadeAt(u.x,u.y,ground):0;
-  if(o===P&&u.type==='hero'&&!fl.air&&ctx.__tape?.hero){
+  if(o===P&&u.type==='hero'&&ctx.__tape?.hero){
     const look=dressedIn(dressClimAt(o.x,o.y),()=>spriteLook('hero',0,true,0,o.look().col));
-    if(ctx.__tape.hero.march(u,look,G,act.dy,act.pose,cut)){
+    if(ctx.__tape.hero.march(u,look,G,act.dy,act.pose,cut,fl.up)){
       if(cut)washed(()=>drawWading(s,x,y,sx,k,bx,by,cut,u.id,marchWalks(u),cam.x+x,cam.y+y,true));return}
   }
   if(solid){
-    if(M3.march(u,o,L3,G,act,pose,cut)){
+    if(M3.march(u,o,L3,G,act,pose,cut,fl.up)){
       if(G.flag){const A=M3.anchors(sx,k);ctx.save();ctx.translate(x,y);ctx.scale(sx,k);G.back(A,0,0);G.front(A,0,0);ctx.restore()}
       if(cut)washed(()=>drawWading(s,x,y,sx,k,bx,by,cut,u.id,marchWalks(u),cam.x+x,cam.y+y,true));return}
-    s=marchSprite(u,o,I?.pose??pose,true)}
+    s=marchSprite(u,o,fl.pose??I?.pose??pose,true)}
   if(fl.air)MapFlight.shadow(x,y+fl.up,fl.air,s.width*k);
   wadeDraw(s,x,y,sx,k,bx,by,cut,u.id,marchWalks(u),cam.x+x,cam.y+y,()=>{G.back(s,bx,by);if(H&&H.back)ctx.drawImage(H.w,bx+H.x,by+H.y);ctx.drawImage(s,bx,by);if(H&&!H.back){ctx.drawImage(H.w,bx+H.x,by+H.y);drawGrip(s,bx,by,marchLook(u,o))}G.front(s,bx,by)});
   if(!cut&&!S.fly&&!fl.air&&!deck&&typeof grassOver==='function'){const ob=opaqueBox(s);grassOver(u.x,u.y,s.width*k/2,((ob[2]-ob[0]+1)/2+1)*k)}}// (on a bridge's deck: no water at his legs, no grass)

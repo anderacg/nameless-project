@@ -446,7 +446,7 @@ class CampFolk{
     // (its animals as the herds are drawn (critters.js, gfx/sprites.js critterArt): their battle figure at the marchers' scale)
     // (each, man and beast, through its coming into your sight and going, a man into his tent and out of it: marchdraw.js SeenFade)
     for(const b of C.beasts){const fade=SeenFade.of(b,S.sees(b.x,b.y,1.2));if(fade<=0)continue;ents.push({x:b.x,y:b.y,f:SeenFade.wrap(fade,()=>{const A0=critterArt(b.id,0,b.v),N=PX.MAP_STEPS,fr=b.moving?Math.floor(b.walked/Math.max(4,A0.w)*N)%N:0,A=critterArt(b.id,fr,b.v),sx=Math.round(b.x-cam.x),sy=Math.round(b.y-cam.y),w=Math.max(4,A.w-2),cut=herdWade(b,A);
-      ctx.save();subT(b);if(!cut){ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(sx-(w>>1),sy-1,w,2)}wadeDraw(A.s,sx,sy,b.dir<0?-A.k:A.k,A.k,-(A.s.width>>1),-A.s.height+(A.k<1?2:1),cut,b.v,b.moving,b.x,b.y);ctx.restore()})})}// (in water wading as a herd's: critters.js herdWade)
+      if(critterModel(b,b.id,b.v,{go:!!b.moving},cut,b.dir,A,sx,sy,b.x,b.y))return;ctx.save();subT(b);if(!cut){ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(sx-(w>>1),sy-1,w,2)}wadeDraw(A.s,sx,sy,b.dir<0?-A.k:A.k,A.k,-(A.s.width>>1),-A.s.height+(A.k<1?2:1),cut,b.v,b.moving,b.x,b.y);ctx.restore()})})}// (in water wading as a herd's: critters.js herdWade)
     for(const p of C.ppl){const fade=SeenFade.of(p,!p.hid&&!SiteLife.busy(p)&&S.sees(p.x,p.y,1.2));if(fade<=0)continue;
       // (at a chore or his own work, standing where it is done: chopping or hammering (a blow's three frames, ENCAMP.chores.beat a
       //  second), kneeling; a tool in his hand, a load on his back (gfx/people.js personAt); a soldier's own figure bears none)
