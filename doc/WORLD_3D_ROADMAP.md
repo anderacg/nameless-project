@@ -13,7 +13,7 @@
 | 3 | Terrain and water | Blend ground around buildings, connect gates with worn paths and vary vegetation placement. | High |
 | 4 | Remaining 3D models | Review battlefield debris and fallen equipment. | High |
 | 5 | Lighting and atmosphere | Improve contact shadows and check how objects read at night and in different weather. | High |
-| 6 | Characters and animation | Improve character silhouettes and animation while keeping pixel density consistent across models. | Very high |
+| 6 | Characters and animation | The [on-foot player](WORLD_3D_DESIGN.md#player-hero) has a 3D rig. Check mobile scale and motion before extending it to riders and troops. | Very high |
 | 7 | Siege and battle effects | Refine destruction, debris and battle effects while keeping their cost bounded on mobile. | Medium |
 
 ## Mobile optimization plan

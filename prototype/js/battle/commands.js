@@ -58,7 +58,7 @@ function rtsOrder(x,y,opt){
   else if(keep){const K=GroupBlock.of(gs);for(const p of K.placeAt(x,y,K.faceTo(x,y)))B.groups[p.g][am?'attackMove':'moveTo'](p.ax,p.ay,{run:!!opt.run,face:p.face});if(am)amSay()}
   else{gs.forEach(regroup);const cx=gs.reduce((a,g)=>a+B.groups[g].ax,0)/gs.length,cy=gs.reduce((a,g)=>a+B.groups[g].ay,0)/gs.length;
     gs.forEach(g=>{const gr=B.groups[g];gr[am?'attackMove':'moveTo'](x+gr.ax-cx,y+gr.ay-cy,{run:!!opt.run})});if(am)amSay()}
-  if(B.deploy)deploySnap(gs);
+  if(B.deploy)deploySnap(gs);else if(sfxOn())Soundscape.move(B.groups[gs[0]]);
   B.mark={x,y,t:.7,foe:!!e,target:e||null};if(am&&!e)B.mark.am=true},{late:true});
 }
 // an attack-move asked for (Ctrl) or armed (the button: armAttackMove), the arm spent by this order; never while deploying

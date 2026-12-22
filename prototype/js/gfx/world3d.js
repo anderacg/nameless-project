@@ -88,7 +88,7 @@ const World3D={
   lose(c){if(!this.V||c!==this.V.cv||this.state!=='ready'&&this.state!=='idle')return;this.state='lost';this.lostAt=performance.now();c.style.display='none';console.warn('3D view: context lost, drawn in 2D till it is back')},
   again(){if(this.state!=='lost')return;const old=this.V;this.V=null;this.F3=null;this.lampQ=null;this.holesF=null;try{old.r.dispose()}catch(e){}old.cv.remove();
     try{this.make();this.state=WORLD3D.on?'ready':'idle';if(!WORLD3D.on)this.V.cv.style.display='none';console.info('3D view: made again')}catch(e){console.error('3D view',e);this.fail(e.message)}},
-  make(){const V=this.V=new View3D();this.watch(V.cv);this.meter(V.r.getContext());this.tape=new Tape();this.tape.fades=true;this.otape=new Tape();this.fires=new Fire3D(V);this.harbor=new Harbor3D(V);this.wagons=new Wagons3D(V);this.siege=new Siege3D(V);this.outposts=new Outposts3D(V);this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.stood=new Stood3D(V);this.yards=[];this.walls=new Walls3D(V,V.veilU);this.bridges=new Bridges3D(V);this.moats=new MoatDecks3D(V);this.flat=new Flat3D(V);this.marks=new Marks3D(V);this.under=new Under3D(V);this.veil=new Veil3D(V);this.known=new Known3D(V);
+  make(){const V=this.V=new View3D();this.watch(V.cv);this.meter(V.r.getContext());this.tape=new Tape();this.tape.fades=true;this.tape.hero=new Hero3D(V);this.otape=new Tape();this.fires=new Fire3D(V);this.harbor=new Harbor3D(V);this.wagons=new Wagons3D(V);this.siege=new Siege3D(V);this.outposts=new Outposts3D(V);this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.stood=new Stood3D(V);this.yards=[];this.walls=new Walls3D(V,V.veilU);this.bridges=new Bridges3D(V);this.moats=new MoatDecks3D(V);this.flat=new Flat3D(V);this.marks=new Marks3D(V);this.under=new Under3D(V);this.veil=new Veil3D(V);this.known=new Known3D(V);
     this.still=new Sheet3D(V,'still');this.movers=new Sheet3D(V,'movers',{xray:true,cast:true});this.waters=new Sheet3D(V,'waters',{soft:true})},
   // (a step of the view by by rad, the keys' and the camera's buttons' (ui/hud.js ViewPad): turned left or right, from higher or
   //  lower (a smaller step: WORLD3D.tiltKey), or north again at its highest tilt; snapped to north when near it, unless still held)
@@ -221,7 +221,7 @@ const World3D={
   // (the map's entries, drawn onto the tape each about its foot and stood there: those that stand on one sheet (kept while they do
   //  not change: told by where they stand), those that move on another (told by their tape's sum: Tape sum); a building laid in 3D draws only its flag, its fire and its lights. Their names, bars,
   //  tags and lights queued as in the 2D map (txt: TXTQ, the places' first), for the passes over the map and the veil)
-  figures(F,bounds){const {ents,cam}=F,t=this.tape,K=WORLD3D.reach,was=ctx,lot=drawLot,rot=drawRotors,dp=depthPic,cast=this.shadows()&&WORLD3D.shade.men.on;this.stood.begin();this.fires.begin(fireTime(),cam);this.yards.length=0;
+  figures(F,bounds){const {ents,cam}=F,t=this.tape,K=WORLD3D.reach,was=ctx,lot=drawLot,rot=drawRotors,dp=depthPic,cast=this.shadows()&&WORLD3D.shade.men.on;t.hero.begin();this.stood.begin();this.fires.begin(fireTime(),cam);this.yards.length=0;
     TXTQ=[];TXTQ.ctx=F.scr;TXTQ.lo=t.ctx;LIGHTQ=[];BANNERQ=[];PLAQUEQ=[];WDEPTH.pics.length=0;PEN_ENTS.length=0;
     WorldFlags.begin(cam);WorldFlags.collect=false;// (no flags a second time over the figures, structures.js WorldFlags: here each stands in its place, behind what is nearer)
     EnemyDifficulty.anchors.clear();IndividualHealth.anchors.clear();
@@ -239,7 +239,7 @@ const World3D={
     //  bridge on its deck, one in water down with it: stand3; the marks over his head told so while he draws: STOOD3)
     const one=e=>{if(e.wp&&this.walls.has(e.wp))return;const sx=e.x-cam.x,sy=(e.py??e.y)-cam.y,lx=e.lx??e.x,ly=e.ly??e.y,L=(e.lift??(e.wall&&typeof TownWall!=='undefined'?TownWall.liftOn(lx,ly):liftAt(lx,ly)))||0,Ld=e.fight?0:L;t.begin(sx,sy-L+Ld);const laid=e.lot&&this.lots.has(e.lot);
       if(laid){drawLot=()=>{};drawRotors=()=>{};depthPic=()=>{}}
-      const lw=LIFT_NOW,nl=LIGHTQ.length,nb=BANNERQ.length,nq=NP.length,nt=TXTQ.length,s3=e.wall||e.top?null:stand3(lx,ly),se=s3?s3[0]:0,sz=s3?s3[2]:0,su=s3?this.harbor.stand(lx,ly,L,s3[1]):0;LIFT_NOW=Ld;STOOD3[0]=se;STOOD3[1]=Ld+su-sz;STOOD3[2]=su;this.now={x:e.x,y:e.y-L+Ld,up:L+su,L};
+      const lw=LIFT_NOW,nl=LIGHTQ.length,nb=BANNERQ.length,nq=NP.length,nt=TXTQ.length,s3=e.wall||e.top?null:stand3(lx,ly),se=s3?s3[0]:0,sz=s3?s3[2]:0,su=s3?this.harbor.stand(lx,ly,L,s3[1]):0;LIFT_NOW=Ld;STOOD3[0]=se;STOOD3[1]=Ld+su-sz;STOOD3[2]=su;this.now={x:e.x,y:e.y-L+Ld,up:L+su,L,footX:e.x+se,footZ:(e.py??e.y)+sz};
       ctx=t.ctx;try{e.f()}catch(x){}finally{ctx=was;this.now=null;LIFT_NOW=lw;STOOD3[0]=STOOD3[1]=STOOD3[2]=0;if(laid){drawLot=lot;drawRotors=rot;depthPic=dp}}
       for(let i=nt;i<TXTQ.length;i++)TXTQ[i].foot=[sx,sy-L];// (its names over its foot as the view turns: render.js labels)
       if(NP.length>nq)this.plates(NP,nq,F);if(Ld){for(let i=nl;i<LIGHTQ.length;i++)LIGHTQ[i].y-=Ld;for(let i=nb;i<BANNERQ.length;i++)BANNERQ[i].lift=Ld}

@@ -747,6 +747,8 @@ function drawUnitAt(u){
     const rl=Stagger.reel(u);
     // (struck, a flinch; standing about, now and then a glance back or the weight shifted: from his id and the battle's time, drawn only)
     if(!beast&&!u.s.mounted&&!cl){if((u.hitAt!=null&&B.t-u.hitAt<BODY_LIFE.flinch||rl)&&(pose<6||pose>=15&&pose<=18))pose=FLINCH_POSE;else if(pose<2&&!moved){const ip=idleLife(u.id,B.t,'foot').pose;if(ip!=null)pose=ip}}
+    const solidHero=u.hero&&!ghost&&!wcut&&!deep&&!ford&&!u.aloft&&!BattleFlight.phase(u)&&ctx.__tape?.hero?.fight(u,moved,pose,hit);
+    if(!solidHero){
     // (a bowman on foot: his bow drawn apart, aimed up for a long shot or one to higher ground (figures.js bowPic, bowAim))
     const bowK=!beast&&!u.s.mounted&&!u.inMelee&&BOW_AIM.on?bowOf(u):null;
     const sp=beast?actorSprite(u,pose):actorSprite(u,pose,bowK?'bow':true,!!u.inMelee);
@@ -768,6 +770,7 @@ function drawUnitAt(u){
     // (picked out: his rings first, round his body and his weapon, the pictures over them: outlineOf)
     {const hl=unitGlow(u)||bossGlow(u);if(hl){ctx.save();ctx.globalAlpha=.55+.35*Math.sin(performance.now()/1000/STATE_FX.pulse*6.283+(u.id||0)*.13);ctx.drawImage(outlineOf(sp,hl),X-1,Y-1);if(hw)ctx.drawImage(outlineOf(hw.w,hl),X+hw.x-1,Y+hw.y-1);ctx.restore();if(hw&&hw.back)ctx.drawImage(hw.w,X+hw.x,Y+hw.y)}}
     ctx.drawImage(hit?whiteOf(sp):bossPic(u,statePic(u,sp)),X,Y);if(bowK&&sp.hand){const f=bowFrame(pose),bp=bowPic(bowK,f.style,f.atk,f.aim?bowAim(u):0,pal(unitLook(u).skin)[1]);ctx.drawImage(hit?whiteOf(bp):bp,X+sp.hand[0]-bp.R,Y+sp.hand[1]-bp.R)}if(hw&&!hw.back){ctx.drawImage(hit?whiteOf(hw.w):hw.w,X+hw.x,Y+hw.y);if(!hit)drawGrip(sp,X,Y,unitLook(u))}if(hw)weaponGlint(u,X+hw.x,Y+hw.y,hw.w);if(fb)battleFlagFront(u,fb,hw,X,Y,fw);ctx.restore();
+    }
     // (climbing: a little grit trickles down the slope behind him now and then; coming down, a puff at the heel: from his id and the
     // battle's time, drawn only)
     if(cl){const ph=(B.t*(cl==='up'?2.2:3)+((u.id||0)*.37))%1,dc=B.env.c==='frost'?'#e8eef4':B.env.c==='desert'?'#e6cc96':'#a8987a';

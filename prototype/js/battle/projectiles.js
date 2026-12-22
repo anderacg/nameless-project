@@ -40,6 +40,7 @@ class Missile{
   constructor(a){this.a=a}
   static of(a){const K=a.arc?ArcMissile:a.magic?MagicBolt:Bolt;let m=MISSILES.get(a);if(!m||m.constructor!==K)MISSILES.set(a,m=new K(a));return m}
   static fire(u,a,dmg,src,dist,opts){
+    if(sfxOn())Soundscape.shot(u,src);
     // (rain, a storm, blowing snow or sand: a shot's aim off by up to W.aim radians, an arc's length W.spread times as scattered;
     // data/weather.js battle, the field's weather: B.env.w)
     const W=Weather.battle(B.env&&B.env.w);if(W&&W.aim&&!(opts&&opts.exact))a+=(Math.random()*2-1)*W.aim;

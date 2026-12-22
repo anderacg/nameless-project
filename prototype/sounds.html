@@ -2,28 +2,31 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ashmark Sounds</title>
 <style>
-/* The sound gallery: every cue and every mood of js/core/audio.js and music.js, to hear and approve. Nothing is loaded. */
+/* The sound gallery: every cue and every mood of js/core/audio.js and music.js, to hear and approve. */
 :root{--bg:#10131c;--panel:#181c28;--panel-2:#212638;--line:#323a55;--fg:#e4e0cf;--muted:#98a0ba;--accent:#e8b94a;--accent-ink:#1d1606;--bad:#e0605a;--good:#78c474;color-scheme:dark}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#eceef3;--panel:#fff;--panel-2:#f3f4f8;--line:#c9cedb;--fg:#191c27;--muted:#586079;--accent:#8f6300;--accent-ink:#fff;--bad:#b8352b;--good:#2c7a33;color-scheme:light}}
 :root[data-theme="dark"]{--bg:#10131c;--panel:#181c28;--panel-2:#212638;--line:#323a55;--fg:#e4e0cf;--muted:#98a0ba;--accent:#e8b94a;--accent-ink:#1d1606;--bad:#e0605a;--good:#78c474;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 Arial,"Helvetica Neue",Helvetica,"Segoe UI",Roboto,system-ui,sans-serif;padding:20px 16px 48px}
 main{max-width:1100px;margin:0 auto;display:grid;gap:18px}
+nav{position:sticky;top:0;z-index:1;display:flex;background:var(--bg);padding:4px 0;border-bottom:1px solid var(--line)}
+nav a{display:grid;place-items:center;flex:1;color:var(--accent);font-weight:600;text-decoration:none;min-height:44px;font-size:clamp(12px,3.5vw,15px)}
+h2{scroll-margin-top:64px}
 h1{font-size:26px;margin:0;color:var(--accent)}
 h2{font-size:17px;margin:0 0 10px}
 p{margin:0;max-width:72ch}
 .muted{color:var(--muted)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,282px),1fr));gap:8px}
 .cue{display:flex;align-items:center;gap:8px;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:46px}
-.cue .nm{flex:1;min-width:0}
+.cue .nm{overflow-wrap:anywhere;flex:1;min-width:0}
 .cue .nm b{display:block;font-size:14px}
 .cue .nm code{font-size:12px;color:var(--muted)}
-button{font:inherit;color:var(--fg);background:var(--panel-2);border:1px solid var(--line);border-radius:7px;padding:7px 12px;cursor:pointer;min-height:36px;touch-action:manipulation}
+button{font:inherit;color:var(--fg);background:var(--panel-2);border:1px solid var(--line);border-radius:7px;padding:7px 12px;cursor:pointer;min-height:44px;touch-action:manipulation}
 button:hover{border-color:var(--accent)}
 button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
-button.sm{padding:4px 9px;min-height:32px;font-size:13px}
+button.sm{padding:4px 9px;min-width:44px;min-height:44px;font-size:13px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .mixer{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 18px}
@@ -38,8 +41,12 @@ input[type=number]{width:64px;font:inherit;color:var(--fg);background:var(--pane
 </style></head><body>
 <main>
   <header class="row" style="justify-content:space-between">
-    <div><h1>Ashmark sounds</h1><p class="muted">Every sound and every piece of music is made in the browser as it plays (WebAudio: oscillators, filtered noise, envelopes); nothing is downloaded. The first press anywhere starts the sound. M mutes.</p></div>
+    <div><h1>Ashmark sounds</h1><p class="muted">Choose a scene and layer sounds over the music. Tap a theme again to stop it.</p></div>
   </header>
+  <nav aria-label="Sound library">
+    <a href="#h-mix">Mixer</a><a href="#h-music">Music</a><a href="#h-ui">Interface</a>
+    <a href="#h-world">World</a><a href="#h-unit">Units</a><a href="#h-battle">Battle</a>
+  </nav>
 
   <section class="card" aria-labelledby="h-mix">
     <h2 id="h-mix">Mixer</h2>
@@ -58,23 +65,25 @@ input[type=number]{width:64px;font:inherit;color:var(--fg);background:var(--pane
 
   <section class="card" aria-labelledby="h-music">
     <h2 id="h-music">Music</h2>
-    <p class="muted note" style="margin-bottom:10px">Each mood is generated: its motifs are fixed, every phrase is new. Changing mood crossfades (1.8 s). The stingers play once.</p>
+    <p class="muted note" style="margin-bottom:10px">Choose a theme, then try effects over it. Music fades between scenes over 1.8 seconds. Victory and defeat play once.</p>
     <div class="row" id="moods"></div>
     <p class="stats muted" id="now" style="margin-top:8px">No music.</p>
   </section>
 
+  <section class="card" aria-labelledby="h-ui"><h2 id="h-ui">Interface</h2><div class="grid" data-group="ui"></div></section>
+  <section class="card" aria-labelledby="h-world"><h2 id="h-world">World</h2><div class="grid" data-group="world"></div></section>
+  <section class="card" aria-labelledby="h-unit"><h2 id="h-unit">Units</h2><div class="grid" data-group="unit"></div></section>
+  <section class="card" aria-labelledby="h-battle"><h2 id="h-battle">Battle</h2><p class="muted note" style="margin-bottom:10px">◀ and ▶ play it at the left or right edge of the view (as <code>sfxAt</code> will in battle).</p><div class="grid" data-group="battle"></div></section>
   <section class="card" aria-labelledby="h-stress">
     <h2 id="h-stress">Battle stress</h2>
     <p class="muted note" style="margin-bottom:10px">60 random battle sounds in 2 seconds, from random points of an 800-pixel view (panned, quieter off the middle). The per-sound limits and the voice cap hold them back; the limiter keeps the peak under full scale.</p>
     <div class="row"><button type="button" class="primary" id="stress">Fire 60 battle sounds</button><span class="stats" id="stressOut"></span></div>
   </section>
-
-  <section class="card" aria-labelledby="h-ui"><h2 id="h-ui">Interface</h2><div class="grid" data-group="ui"></div></section>
-  <section class="card" aria-labelledby="h-world"><h2 id="h-world">World</h2><div class="grid" data-group="world"></div></section>
-  <section class="card" aria-labelledby="h-battle"><h2 id="h-battle">Battle</h2><p class="muted note" style="margin-bottom:10px">◀ and ▶ play it at the left or right edge of the view (as <code>sfxAt</code> will in battle).</p><div class="grid" data-group="battle"></div></section>
 </main>
-<script src="js/core/audio.js?v=29a65180"></script>
-<script src="js/core/music.js?v=ecf11de3"></script>
+<script src="js/core/recordings.js?v=c20516da"></script>
+<script src="js/core/audio.js?v=94dca465"></script>
+<script src="js/core/music.js?v=ca399187"></script>
+<script src="js/core/soundscape.js?v=6ae81b5f"></script>
 <script>
 (()=>{
 'use strict';
@@ -88,10 +97,15 @@ addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&!/INPUT/.test(e.ta
 $('cap').addEventListener('change',e=>{AUDIO.voices=Math.max(1,Math.min(64,+e.target.value||24))});
 // the cues, by group
 for(const [name,S] of Object.entries(SFX)){const g=document.querySelector('[data-group="'+S.g+'"]');if(!g)continue;const d=document.createElement('div');d.className='cue';
-  d.innerHTML='<span class="nm"><b>'+S.n+'</b><code>'+name+'</code></span>'+(S.g==='battle'?'<button type="button" class="sm" data-at="-1" aria-label="'+S.n+' at the left">◀</button>':'')+
-    '<button type="button" class="sm primary" data-play>Play</button>'+(S.g==='battle'?'<button type="button" class="sm" data-at="1" aria-label="'+S.n+' at the right">▶</button>':'');
+  const spatial=S.g==='battle'||S.g==='unit';
+  d.innerHTML='<span class="nm"><b>'+S.n+'</b><code>'+name+'</code></span>'+(spatial?'<button type="button" class="sm" data-at="-1" aria-label="'+S.n+' at the left">◀</button>':'')+
+    '<button type="button" class="sm primary" aria-label="Play '+S.n+'" data-play>Play</button>'+(spatial?'<button type="button" class="sm" data-at="1" aria-label="'+S.n+' at the right">▶</button>':'');
   d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ready();
     if(b.dataset.at){AUDIO.ear=()=>({x:400,y:300,w:800});sfxAt(name,400+400*b.dataset.at,300);AUDIO.ear=null}else sfx(name)});g.appendChild(d)}
+for(const grid of document.querySelectorAll('[data-group]')){
+  $('h-'+grid.dataset.group).textContent+=' · '+grid.childElementCount
+}
+$('h-music').textContent+=' · '+Object.keys(MOODS).length;
 // the moods: press to play (the playing one is lit), again to stop
 const moods=$('moods');
 for(const [k,M] of Object.entries(MOODS)){const b=document.createElement('button');b.type='button';b.dataset.mood=k;b.textContent=(M.stinger?'Stinger: ':'')+M.n;moods.appendChild(b);
