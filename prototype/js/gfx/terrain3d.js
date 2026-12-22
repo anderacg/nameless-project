@@ -99,7 +99,7 @@ class Ground3D{
   edge(p,X,Y,w,h){const g=relief(X,Y,w,h,WORLD3D.step,liftAt,bed3);p.mesh.geometry.dispose();p.mesh.geometry=g;hillCasts(p.mesh)}
   build(rec,nrec,X,Y,w,h){
     const T=THREE,V=this.V,L=Ground3D.laid(rec,nrec,X,Y,w,h),R={X,Y,w,h,N:L.N};
-    const tex=V.tex(L.pic),sh=Ground3D.heights(L.shown,w,h+L.N,V.r?.capabilities?.isWebGL2),fill=Ground3D.fill(L.fill,L.fw,L.fh);
+    const tex=V.tex(L.pic),two=V.r?.capabilities?.isWebGL2,sh=Ground3D.heights(Water3D.mix(L.shown,rec,nrec,Y,w,h,L.N,two?2:4),w,h+L.N,two),fill=Ground3D.fill(L.fill,L.fw,L.fh);
     const geo=relief(X,Y,w,h,WORLD3D.step,liftAt,bed3);
     const mesh=new T.Mesh(geo,V.relief(new T.MeshLambertMaterial({map:tex}),sh,fill,R));
     mesh.receiveShadow=true;mesh.userData.ground=true;hillCasts(mesh);
@@ -186,16 +186,15 @@ class Ground3D{
     let left=n0-n;const go=(b,i)=>{if(!done[b]){done[b]=1;F[b]=F[i];q[n++]=b;left--}};
     for(let a=0;a<n&&left>0;a++){const i=q[a],u=i%fw;if(u>0)go(i-1,i);if(u<fw-1)go(i+1,i);if(i>=fw)go(i-fw,i);if(i+fw<n0)go(i+fw,i)}
     return{pic,shown,fill,fw,fh,N}}
-  // The ground shader reads only red. WebGL 1 needs the expanded texture.
-  static heights(d,w,h,red){
-    const T=THREE,t=new T.DataTexture(red?d:Ground3D.rgba(d),w,h,red?T.RedFormat:T.RGBAFormat);
+  // The ground shader reads red (the lift) and green (the water: Water3D mix). WebGL 1 has no texture of two.
+  static heights(d,w,h,two){
+    const T=THREE,t=new T.DataTexture(d,w,h,two?T.RGFormat:T.RGBAFormat);
     t.needsUpdate=true;return t
   }
   static fill(d,w,h){
     const T=THREE,t=new T.DataTexture(d,w,h);
     t.magFilter=t.minFilter=T.LinearFilter;t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;return t
   }
-  static rgba(d){const o=new Uint8Array(d.length*4);for(let i=0;i<d.length;i++)o[i*4]=d[i];return o}
   static solid(rec,o){return o.s&&(o.kind==='rock'||o.kind==='log'&&(!o.bake||rec.logGround))}
   scenery(p,all){
     const list=all?p.solids:p.solids.filter(o=>seenAt(o.x,o.y));
@@ -300,7 +299,7 @@ class Waterline3D{
     this.x0=c.x;this.y0=c.y;this.x1=c.x+g.canvas.width/r;this.y1=c.y+g.canvas.height/r;
     g.save();g.setTransform(1,0,0,1,0,0);
     try{
-      for(const k of world.view)this.shore(world.chunks.get(k));
+      if(!Water3D.on())for(const k of world.view)this.shore(world.chunks.get(k));
       if(!detail)return;
       g.fillStyle='#c5e9ea';
       for(const [b,{mesh}] of bridges)if(mesh.visible){
@@ -364,7 +363,7 @@ class Flat3D{
     for(const q of Y)g.drawImage(q.cv,q.x-c.x,q.y-c.y,q.w,q.h);
     ctx=Z.on(g);VW=w;VH=h;const life=MapCam.shows('life');TGRASS.stand=this.grass;
     // (the flyers' shadows only in your sight, as the 2D map shows them: out of it the fog lays the land as you remember it)
-    try{if(typeof viewSeen==='function')viewSeen(c);if(life&&!F.fight)drawSafe(drawEnv,c,F.V,0);drawSafe(terrainEnts,[],c);
+    try{if(typeof viewSeen==='function')viewSeen(c);if(life&&!F.fight)drawSafe(drawEnv,c,F.V,0,Water3D.on());drawSafe(terrainEnts,[],c);
       // (on the counted context: its foam is the ground's life too; it draws in the sheet's own px, from its corner: the part's here)
       this.water.draw(ctx,X||Y0?{x:c.x+X/r,y:c.y+Y0/r}:c,r,now,life,World3D.bridges.made,World3D.harbor.decks);
       if(life){g.save();g.beginPath();for(const e of S.eyes){g.moveTo(e.x-c.x+e.r,e.y-c.y);g.arc(e.x-c.x,e.y-c.y,e.r,0,2*Math.PI)}g.clip();drawSafe(ambientFlat,c);g.restore()}}

@@ -495,6 +495,16 @@ The owner, of a ground px drawn three times over (the sheet under the land, the 
 - **Measured** (the same page at its full size, 780 by 1524 canvas px, software renderer, the median of 40 frames, twice each; proportions only): the village by day 267 ms a frame before, 200 after; land only remembered 250, 183–200; the village by night 367–383, 300.
 - **Not changed here:** a fight on a field of its own (next section). A walked town's ground is one layer already (`Town3D.make`: one mesh, one picture). Not measured on a phone.
 
+### The water, moving (2026-12-22)
+
+The owner, asked whether to build a water shader ("moving waves, sun glints and foam at the shore"): "Ok go for it". Code: `gfx/water3d.js` `Water3D`; its numbers `WORLD3D.water`.
+
+- **Where:** no mesh of its own. The land's material (`View3D.relief`) reads, beside each px's lift, a second byte: how far that px of water lies from its bank (`Water3D.mix`, of the painter's `rec.wet`, `rec.shd`, `rec.ice`; 0 for land and ice). The water's colour, bed and depth stay the picture's.
+- **What:** four waves crossing, in the art's fine px; their crests lit in broken dashes, their troughs dark, nearly none by the bank (`bank`); a ragged line of foam lapping in and out and a fainter one behind it (`foam`); the sky by how low you look (`sky`, in steps); glints on the crests and the light's own mirror (`glint`, `shine`), of the sun or the moon where no shadow lies, and of the lamps.
+- **When:** in your sight only, faded at its rim; one clock for all of it; still under reduced motion; off on the pace's last step (`Pace3D` `water`).
+- **What it replaces:** while it is on, the flat sheet paints no glints, moat ripples nor bank foam, so they are not sent to the graphics chip. The river's streaks, the fish, and the foam at bridge piles and jetties are painted as before.
+- **Left:** a fight on a field of its own (river fields) has its painted water still; no reflection of what stands by the water; not measured on a phone.
+
 ### A fight's own field in one pass (2026-12-17)
 
 The owner, of doing the same for the scenes the map's change left: "Go".

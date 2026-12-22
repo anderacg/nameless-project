@@ -75,6 +75,15 @@ const WORLD3D={
   //  frame cost 37 ms of a 60 ms frame, 2026-12-13). The veil (fog and night): game px a px of its sheets; made again as often as
   //  the ground's life, and at once when the view has moved move px from it
   flat:{move:24,ms:300,live:{pad:8,most:.6,cut:.5}},
+  // the water moving (gfx/water3d.js): px of it a map px (2: the art's own); its clock's speed, and where it wraps (s); bank: how far
+  // off the bank (px) the waves begin and are whole; warp: how far they bend, px; waves: [its length px, its way x, y, how high, its
+  // speed]; steep: how much a wave tips the light; crest: [from which height a crest is, how lit it is, how dark a trough]; light:
+  // the crests' and the foam's colour; glint: streaks len px long, rate a second, that share of them lit, a their strength, sun: how
+  // much of the sun's light in them; shine: the sun's own mirror on the waves [how tight, how strong]; steps: its and the sky's shades, no smooth wash; sky: how much of it you see
+  // looking low (pow, a) and its tint by the hour's light; foam: at px off the bank, in and out by lap px, rate, a its strength, the
+  // line behind it back px off, b its strength
+  water:{on:true,px:2,speed:1,wrap:3600,bank:[1,9],warp:7,waves:[[11,.35,1,.42,1.3],[7.5,-.6,1,.3,1.7],[5,.9,.7,.18,2.2],[21,-.2,1,.3,.8]],steep:.8,crest:[.5,.16,.12],light:'vec3(.78,.9,.93)',
+    glint:{len:3,rate:.45,share:.05,a:.5,sun:.35},shine:[60,.4],steps:7,sky:{pow:2.2,a:.38,col:[.6,.76,.9]},foam:{at:1.2,lap:1.1,rate:1.1,a:.45,back:3.5,b:.14}},
   waterline:{wash:2.5,period:3.6,spread:3.5,eddy:2.7,foam:.54,ripple:.38},
   // (a fight on the map's ground marks, the rings under the selected and the order paths (terrain3d.js Marks3D; the owner,
   //  2026-12-16: "Make unit highlight below characters"): res texels a map px (2: a px of its men), up px over the fight's box,
@@ -122,7 +131,7 @@ const WORLD3D={
   // 2026-12-16: "Can we pixelated the 3d? By reducing resolution?", "add that graphic options so I can test"). 0: the art's own,
   // fine px a game px at any zoom, a px of the picture a px of the sheets (World3D scale; scaled up as squares: style.css canvas)
   res:{full:1,half:.5,pixel:0},
-  pace:{budget:42,at:30,hold:2500,grace:6000,away:1500,rise:{on:true,calm:30000,room:.9,prove:20000,worse:1.3,grow:3,most:600000},base:{life:50,scale:1,smooth:true,lamps:24,shade:1024,stop:512,men:512},steps:[{life:120,smooth:false},{scale:.75,lamps:12,shade:512,stop:256,men:256},{scale:.5,lamps:6,stop:0,men:0}]},
+  pace:{budget:42,at:30,hold:2500,grace:6000,away:1500,rise:{on:true,calm:30000,room:.9,prove:20000,worse:1.3,grow:3,most:600000},base:{life:50,water:true,scale:1,smooth:true,lamps:24,shade:1024,stop:512,men:512},steps:[{life:120,smooth:false},{scale:.75,lamps:12,shade:512,stop:256,men:256},{scale:.5,lamps:6,stop:0,men:0,water:false}]},
   // the shadows (the owner, 2026-12-16: "implement shadow with optimizations"). on: false, none; and none with the setting off
   // (Settings → Graphics "Shadows", PREFS shadows3d; the owner, 2026-12-17: "add ability to disable shadow in settings"; World3D
   // shadows). The sun's and the moon's (View3D
@@ -390,17 +399,17 @@ class View3D{
       as drawn, not lit nor veiled, a fight's ground marks (marks, laid over markR: Marks3D). Was a second mesh on the same land,
       blended over it: every px of the ground shaded twice) */
   relief(m,sh,fill,R){const T=THREE,BD=WORLD3D.bed,DP=WORLD3D.shade.men.deep.toFixed(3),
-      u={shown:{value:sh},tR:{value:new T.Vector4(R.X,R.Y-R.N,R.w,R.h+R.N)},tol:{value:WORLD3D.relief.tol},fill:{value:fill},tY:{value:new T.Vector2(R.Y,R.h)},flatMap:this.flatMap,flatR:this.flatR,marks:this.marks,markR:this.markR};
+      u={shown:{value:sh},tR:{value:new T.Vector4(R.X,R.Y-R.N,R.w,R.h+R.N)},tol:{value:WORLD3D.relief.tol},fill:{value:fill},tY:{value:new T.Vector2(R.Y,R.h)},flatMap:this.flatMap,flatR:this.flatR,marks:this.marks,markR:this.markR,...Water3D.u};
     this.veiled(m,this.veilU,false,true);const vb=m.onBeforeCompile,
       bank=BD.deep?'{float f_=clamp(vSink/'+BD.deep.toFixed(2)+',0.,1.);diffuseColor.rgb*=1.-'+BD.dark.toFixed(3)+'*4.*f_*(1.-f_);}':'';
     m.onBeforeCompile=s=>{vb(s);Object.assign(s.uniforms,u);
       s.vertexShader='attribute float sink;varying vec3 vG,vLampF;varying float vUp,vSink;\n'+s.vertexShader.replace(LAMP_GLSL,LAMP_GLSL+LAMP_BOTH_GLSL).replace(/vLampV=lampSum\(([^;]*)\);/,'{vec3 la_,lb_;lampBoth($1,la_,lb_);vLampV=la_;vLampF=lb_;}')
         .replace('#include <project_vertex>','#include <project_vertex>\n{vec4 tw=modelMatrix*vec4(transformed,1.);vG=vec3(tw.x,tw.z,tw.y+sink);vUp=normal.y;vSink=sink;}');
       s.fragmentShader='uniform sampler2D shown,fill,flatMap,marks;uniform vec4 tR,flatR,markR;uniform vec2 tY;uniform float tol;varying vec3 vG,vLampF;varying float vUp,vSink;vec4 fl_=vec4(0.);float sun_=1.;bool laid_=false;\n'+HIDDEN_GLSL+s.fragmentShader.replace('#include <map_fragment>',
-        '{float s_=vG.y-vG.z;vec2 pu=vec2((vG.x-tR.x)/tR.z,(s_-tR.y)/tR.w);float ls=texture2D(shown,pu).r*255.;if(ls>254.5||abs(ls-vG.z)<tol){diffuseColor*=texture2D(map,vec2(pu.x,1.-pu.y));'+
+        '{float s_=vG.y-vG.z;vec2 pu=vec2((vG.x-tR.x)/tR.z,(s_-tR.y)/tR.w);vec4 sh_=texture2D(shown,pu)*255.;float ls=sh_.r;if(ls>254.5||abs(ls-vG.z)<tol){diffuseColor*=texture2D(map,vec2(pu.x,1.-pu.y));if(sh_.g>.5)diffuseColor.rgb=waterOver(diffuseColor.rgb,vG.xy,sh_.g);'+
         'vec2 fu=vec2((vG.x-flatR.x)/flatR.z,(s_-flatR.y)/flatR.w);if(fu.x>=0.&&fu.x<=1.&&fu.y>=0.&&fu.y<=1.){fl_=texture2D(flatMap,vec2(fu.x,1.-fu.y));laid_=true;}}'+
         'else diffuseColor*=vec4(hidden(texture2D(fill,vec2(pu.x,(vG.y-tY.x)/tY.y)).rgb),1.);'+bank+'}')
-        .replace(SEEN_SUN,SEEN_SUN+'sun_=shadow;')
+        .replace(SEEN_SUN,SEEN_SUN+'sun_=shadow;').replace('#include <opaque_fragment>',Water3D.lit()+'#include <opaque_fragment>').replace('void main() {',Water3D.pars()+'void main() {')
         .replace(VEILED_GLSL,'if(fl_.a>0.){vec3 fo_=fl_.rgb*(mix(shade,amb,sun_*ml_)*(1.-'+DP+'*(1.-ml_))+vLampF);gl_FragColor.rgb=mix(gl_FragColor.rgb,linearToOutputTexel(vec4(fo_,1.)).rgb,fl_.a);}\n'+VEILED_GLSL+'if(laid_){'+MARKS_GLSL+'}')};
     m.customProgramCacheKey=()=>'relief';return m}
   // (pictures stood on their feet: each quad upright over its anchor and turned to the camera, as wide and as tall as the 2D picture

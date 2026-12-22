@@ -962,7 +962,8 @@ const envFine=()=>{const r=typeof sceneRes==='function'?sceneRes():1;return r>1&
 // (water as painted all along a leap from x0 to x1 at the water's line y)
 const envWet=(x0,x1,y)=>drawnOpen(x0,y)&&drawnOpen(x1,y)&&drawnOpen((x0+x1)>>1,y-3)&&drawnOpen((x0+x1)>>1,y+2);
 // layer 0 (under everything): water glints, fish; layer 1 (over parties, under fog and night): clouds, smoke, snow, fireflies
-function drawEnv(cam,V,layer){
+// (moves: the water itself is drawn moving (gfx/water3d.js): no glints painted on it)
+function drawEnv(cam,V,layer,moves=false){
   const now=performance.now()/1000,dark=darkness(),x0=Math.max(0,Math.floor(cam.x/TILE)),y0=Math.max(0,Math.floor(cam.y/TILE)),x1=Math.min(MW-1,x0+Math.ceil(VW/TILE)+1),y1=Math.min(MH-1,y0+Math.ceil(VH/TILE)+1),
     q=envFine(),f=(x,y,w,h)=>ctx.fillRect(Math.round(x/q)*q,Math.round(y/q)*q,w*q,h*q),live=(x,y)=>viewState(x,y)===2;// (moving only where you see: fog.js VIEW_SEEN)
   ctx.save();
@@ -976,11 +977,11 @@ function drawEnv(cam,V,layer){
     if(ph<.15||ph>.85){ctx.fillStyle='#d8ecfa';f(fx-1,wy,Math.round(4/q),1);if(q<1){ctx.globalAlpha=.7;f(fx-1.5,wy-q,1,1);f(fx+3,wy-2*q,1,1);f(fx+1,wy-3*q,1,1)}}}ctx.globalAlpha=1}
   // glints on water, sliding with the wind; in the fine scene a fine px each (3 x 1 lab px), on the sea's and the lakes' water only
   // (a river's current runs in its own streaks: gfx/worldterrain.js terrainEnts; the owner: "make a water effect like water")
-  if(layer===0){const r=typeof sceneRes==='function'?sceneRes():1,k1=1/r;for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){if(tiles[ty*MW+tx]!==T_WATER||!live(tx*TILE+8,ty*TILE+8))continue;const c=CLIMS[climate[ty*MW+tx]];if(c==='frost')continue;
+  if(layer===0){const r=typeof sceneRes==='function'?sceneRes():1,k1=1/r;if(!moves)for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){if(tiles[ty*MW+tx]!==T_WATER||!live(tx*TILE+8,ty*TILE+8))continue;const c=CLIMS[climate[ty*MW+tx]];if(c==='frost')continue;
     for(let k=0;k<2;k++){const ph=(now*.35+hs(tx,ty,k))%1,a=Math.sin(ph*Math.PI);if(a<.15)continue;const gx=tx*TILE+2+Math.floor(hs(tx,ty,k+4)*9)+Math.floor(ph*3*r)*k1,gy=ty*TILE+2+Math.floor(hs(tx,ty,k+6)*12);
       if(r>1&&drawnWater(gx,gy)!==1)continue;ctx.globalAlpha=a*.55;ctx.fillStyle=c==='swamp'?'#8ab08a':'#d8ecfa';ctx.fillRect(gx-cam.x,gy-cam.y,r>1?3*k1:3,r>1?k1:1)}}
     // (a moat's water: its own glints and ripples, gfx/defenceart.js MoatArt.surf)
-    if(typeof MoatArt!=='undefined')MoatArt.surf(cam,x0,y0,x1,y1,now,live);ctx.restore();return}
+    if(!moves&&typeof MoatArt!=='undefined')MoatArt.surf(cam,x0,y0,x1,y1,now,live);ctx.restore();return}
   // cloud shadows by day
   if(dark<.8){ctx.globalAlpha=.1*(1-dark);for(let i=0;i<14;i++){const span=MW*TILE+300,x=((hs(i,1,21)*span+now*6*(1+hs(i,2,21)))%span)-150,y=hs(i,3,21)*MH*TILE;
     if(x+192<cam.x||x>cam.x+VW||y+96<cam.y||y>cam.y+VH)continue;ctx.drawImage(CLOUD,Math.round((x-cam.x)/q)*q,Math.round((y-cam.y)/q)*q,192,96)}}
