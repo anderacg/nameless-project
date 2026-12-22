@@ -121,6 +121,10 @@ const FLAG_POLE=15;
 // its pole and its cloth in game px, its fly's still columns, its tail's notch and its device's first column, as BATTLE_BANNER has
 // them; an odd count of rows, so the device (5 by 5) sits in its middle. flagFine's F)
 const HOLD_FLAG={id:'h',pole:10,cloth:{banner:[9,7]},fly:5,notch:2,dev:1};
+// (a band's flag planted at its camp, by its tents (your camp, a lair, a siege camp), smaller than it was as a pole banner (the
+// owner, 2026-12-22: "For band flag like in tent or camp, please make it more smaller"): a pole 13 px and a cloth 9 by 7, where
+// they were 18 and 13 by 9; every kind of cloth a band flies)
+const CAMP_FLAG={id:'c',pole:13,cloth:{banner:[9,7],rag:[9,7],pennant:[9,7],trade:[7,4]},fly:5,notch:2,dev:1};
 function flagSprite(b,f){const k='fl'+b.k+b.col+b.dev+f;if(spr[k])return spr[k];const Q=BATTLE_BANNER,[cw]=Q.cloth[b.k]||Q.cloth.banner,h=FLAG_POLE,g=pgrid(cw+4,h+3),W=PPAL.wood;
   for(let y=2;y<=h+1;y++)pset(g,1,y,W[y>h-2?2:1]);pset(g,1,1,PPAL.gold[1]);pset(g,1,0,PPAL.gold[0]);bannerCloth((x,y,c)=>pset(g,x,y,c),2,3,b,f,Q.cloth,1,Q);
   poutline(g);const c=pcanvas(g);c.ax=1;c.ay=h+1;return spr[k]=c}

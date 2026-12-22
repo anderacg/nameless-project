@@ -94,10 +94,11 @@ class CampSite{
       // (a makeshift camp's bedrolls round its fire, once it is lit, their pillows away from it)
       if(c.makeshift&&T>=lit){const M=X.makeshift,k=Math.min(M.rolls,Math.ceil((c.n||1)/3));for(let j=0;j<k;j++){const a=j/k*2*Math.PI+.4,bx=Math.round(fx+Math.cos(a)*10),by=Math.round(fy+Math.sin(a)*5);if(fire)World3D.siege.roll(c.x+Math.cos(a)*10,c.y+Math.sin(a)*5,a,M.roll[j%M.roll.length]);
         else CampArt.hand(CampArt.roll(M.roll[j%M.roll.length],Math.cos(a)<0?-1:1),bx+.5,by+1)}}
-      // (its banner on a pole beside its first tent, on its clear ground, its foot back px behind it; none yet: beside the fire.
-      //  In the 3D view a flag planted there: world3d.js World3D.flagAt)
-      const b=L[0]?{x:L[0].x+9,y:L[0].y}:{x:c.x+10,y:c.y},back=14,B=fire&&c.banner&&c.banner();
-      if(B&&typeof B==='object'&&World3D.flagAt(B,b.x,b.y-back,seed,BANNER,BANNER.foot-(B.k==='trade'?BANNER.trade:BANNER.top)))return;
+      // (its banner on a pole at its first tent's side, on its clear ground, its foot back px behind the tent's front (14 while
+      //  it was a tall pole banner: a flag this small stood there behind its own tent); none yet: beside the fire. In the 3D
+      //  view a flag planted there: world3d.js World3D.flagAt)
+      const b=L[0]?{x:L[0].x+11,y:L[0].y}:{x:c.x+10,y:c.y},back=3,B=fire&&c.banner&&c.banner();
+      if(B&&typeof B==='object'&&World3D.flagAt(B,b.x,b.y-back,seed,flagSizes(CAMP_FLAG),CAMP_FLAG.pole))return;
       if(c.banner)BANNERQ.push({o:{x:b.x,y:b.y,faction:c.faction||'player',banner:c.banner,headY:()=>Math.round(b.y-back)+BANNER_GAP}})}})}
   // (your camp's people this frame: who is up (folkOf), each a stand-in of his marcher kept while the same are up, drawn as a marcher
   // standing (gfx/marchdraw.js drawMarcher), turned to the fire)

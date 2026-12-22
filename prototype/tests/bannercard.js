@@ -31,7 +31,7 @@ Kit.suite(({ok,info})=>{
   if(!L.label)info('the lord has no label now');else if(dev)ok(!!lab&&Math.abs(lab[2]-T0.y)<1,'dev mode: his label ('+L.label+') over his army, at its tag over his men\'s middle ('+(lab?lab.slice(1,3).map(v=>v.toFixed(1)):'not drawn')+' for '+T0.x.toFixed(1)+','+T0.y.toFixed(1)+')');
   else ok(!lab,'out of dev mode: no label ('+L.label+') over his army')}}finally{t.prefSet('dev',dev0)}
  // ---- your camp: your banner still on its pole (the one left on the map)
- {t.makeCamp();if(!P.camp)info('no camp here');else{const d=drawn();ok(flags(P).some(s=>d.includes(s)),'camped: your banner planted on its pole in the camp');t.breakCamp()}}
+ {t.makeCamp();if(!P.camp)info('no camp here');else{const d=drawn();ok([0,1].some(f=>d.includes(t.flagFine(P.banner(),f,t.CAMP_FLAG)))&&!flags(P).some(s=>d.includes(s)),'camped: your banner planted on its pole in the camp, camp-sized (structures.js CAMP_FLAG)');t.breakCamp()}}
  // ---- the badges and the eye over your hero
  {const i=Math.floor(P.y/TILE)*t.MW+Math.floor(P.x/TILE),old=t.tiles[i],ba=window.bannerAt,eye=window.drawStealthEye;let asked=0,eyes=[];
   window.bannerAt=function(o){if(o===P)asked++;return ba.apply(this,arguments)};window.drawStealthEye=function(...a){eyes.push(a);return eye.apply(this,a)};

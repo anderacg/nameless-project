@@ -33,10 +33,11 @@ const TOWN_WATCH={on:true,share:{day:.6,night:.35},most:{hamlet:2,village:4,town
   ways:2,out:1,front:6,gap:10,stand:[4,9],gait:'stroll',estate:{most:4},near:720,forget:1000};
 /* GUARD_TALK: a guard met where he stands (world/guardtalk.js GuardTalk; the owner, 2026-12-21: "Make sure that guard or garrison can
    be interact to attack or help defense somethings"). on; call: px from a man up on a wall or a tower he answers you at, from its
-   foot; near: px round him the guards at his post stand who fight beside him; most: the most of them; threat: tiles from the
+   foot; near: px round him the guards at his post stand who fight beside him; most: the most of them; down: px before you a man
+   up on a wall comes down to, attacked (the fight on the map: GuardTalk.posts); threat: tiles from the
    holding a battle (fight) or a band or a beast (foe) is its threat; rep: what attacking them costs you there (conduct.js wrong,
    with its fine: PATROL); say: their words, {t} the holding, {n} the threat, {f} its realm */
-const GUARD_TALK={on:true,call:56,near:40,most:6,threat:{fight:14,foe:12},rep:8,
+const GUARD_TALK={on:true,call:56,near:40,most:6,down:26,threat:{fight:14,foe:12},rep:8,
   say:{quiet:['All quiet. Move along, traveller.','Keep your blade sheathed within the bounds of {t}.','Nothing to report. Long watch, short pay.','We keep the peace of {t}. Mind you keep it too.'],
     mine:'All quiet, my lord. The watch of {t} stands ready.',hostile:'Away with you, enemy of the {f}! Not one step closer.',crime:'You have wronged the people of {t}. Pay what you owe, or answer for it.',
     fight:'There is fighting by {t}! Our men are in it. Will you lend us your swords?',foe:'{n} prowl close to {t}. Ride at them and we ride with you.',siege:'{n} lays siege to {t}. Strike them from outside and the garrison sallies to meet you!'}};

@@ -188,9 +188,9 @@ function drawBanners(cam){const now=performance.now(),still=reducedMotion(),mine
 function drawBanner1(q,cam,now,still){{if(q.marker){if(!inSight(q.o.x,q.o.y))return;const m=q.marker,r=bandMarkerAt(q.o,m,cam);EnemyDifficulty.anchor(q.o,r.x+cam.x+r.s.width/8,r.top+cam.y-(q.lift??liftAt(q.o.x,q.o.y)));if(!bandMarker3D(m.col,r.x,r.y))ctx.drawImage(r.s,r.x,r.y,r.s.width/4,r.s.height/4);const n=q.o.fighters??q.o.n;if(n>1&&DEV.on)txt(String(n),r.x+4,r.y-3,m.col,'center');return}// (its count: dev mode only, ui/ui.js PREFS.dev)
     // (a party's or caravan's label, its count (a band's chief and level with it): dev mode only, ui/ui.js PREFS.dev)
     if(q.o instanceof WorldObject){if(q.label&&DEV.on){const t=armyTagAt(q.o,null,cam);txt(q.label[0],t.x,t.y,q.label[1],'center')}return}
-    // (at the lab's scale where the scene has fine px: bannerFine, its pole's foot where the banner's stands)
-    const f=still?0:Math.floor(now/420+q.o.x*.13)%2,B=bannerAt(q.o,f),r=sceneRes();if(!B)return;const d=VS>1?subOf(B.c):[0,0];
-    if(r>1){const s=bannerFine(q.o.banner(),f,r);ctx.drawImage(s,B.x+B.s.px-s.px/r-cam.x+d[0],B.y+B.s.py+1-s.py/r-cam.y+d[1],s.width/r,s.height/r)}else ctx.drawImage(B.s,B.x-cam.x+d[0],B.y-cam.y+d[1])}}
+    // (a camp's banner on its pole (world/campsite.js), camp-sized (structures.js CAMP_FLAG), its pole's foot where bannerAt stands it)
+    const f=still?0:Math.floor(now/420+q.o.x*.13)%2,B=bannerAt(q.o,f);if(!B)return;const d=VS>1?subOf(B.c):[0,0],s=flagFine(q.o.banner(),f,CAMP_FLAG);
+    ctx.drawImage(s,B.x+B.s.px-s.ax-cam.x+d[0],B.y+B.s.py-s.ay-cam.y+d[1],s.width/s.z,s.height/s.z)}}
 /* a banner planted on a pole at the world lab's scale (engine/worldlab.js: a sprite's px a fine px): sprites.js bannerSprite's
    (BANNER: its pole, finial, cloth of its shape, its device) r times finer at its own size: the pole lit on its left, a gilt knob
    lit from the upper left, the cloth's folds shaded in three tones dithered where they meet and waving a game px (smoothly out
@@ -219,10 +219,9 @@ function bannerFine(b,f,r){f=f?1:0;const key='bnf'+b.k+b.col+b.dev+f+r;if(spr[ke
     T.forEach((row,y)=>[...row].forEach((c,x)=>{if(c!=='.')for(let v=0;v<r;v++)for(let u=0;u<r;u++)dev.set((i0+x*r+u)+','+(j0+y*r+v),C[c])}));
     for(const [p,c] of dev){const [i,j]=p.split(',').map(Number);if(at.has(p))s(x0+i,at.get(p),c)}}
   poutline(g);const c=pcanvas(g);c.px=p0;c.py=foot+1;return spr[key]=c}
-// (a banner planted on a pole, its foot at (x, y) in game px, waving on the clock: bannerFine where the scene has fine px, else the
-// map's flag (structures.js drawFlag); in the 3D view a model stood there (world3d.js World3D.flag))
-function drawPoleBanner(b,x,y,seed){if(typeof World3D!=='undefined'&&World3D.flag(b,x,y,seed,BANNER,BANNER.foot-(b.k==='trade'?BANNER.trade:BANNER.top)))return;const r=sceneRes();if(r<=1){drawFlag(b,x,y,seed);return}const s=bannerFine(b,Math.floor(performance.now()/400+(seed||0))%2,r);
-  const X=Math.round(x)-s.px/r,Y=Math.round(y)+1-s.py/r;ctx.drawImage(s,X,Y,s.width/r,s.height/r);WorldFlags.add(s,X,Y,s.width/r,s.height/r)}
+// (a band's flag planted on a pole at a camp (a lair, a siege camp), its foot at (x, y) in game px, waving on the clock: the map's
+// flag camp-sized (structures.js drawFlag, CAMP_FLAG); in the 3D view a model stood there (world3d.js World3D.flag))
+function drawPoleBanner(b,x,y,seed){drawFlag(b,x,y,seed,CAMP_FLAG)}
 // (an animal's step on the map, ms a frame)
 const D_STEP=150;
 // the tile grid over the view: a line along every tile edge from (x0, y0) for w by h world pixels, drawn offset by (ox, oy),

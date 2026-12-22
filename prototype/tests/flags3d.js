@@ -99,7 +99,7 @@ function run(r){
     fake.__tape={m:[2,0,0,2,-40,-80],units,fade:1};
     r.ok(World3D.flag(b,25,30,3,BANNER,18)===true&&got.length===1&&got[0][0]===b&&got[0][2]===18&&near(got[0].slice(3,6),[510,12+20/.8,700])&&got[0][6]===3&&got[0][7]===2,
       'a figure\'s flag: planted by its foot, across the camera and up by the card\'s px ('+(got[0]||[]).slice(3,6).map(x=>+x.toFixed(1))+')');
-    drawFlag(b,25,30,3);drawPoleBanner(b,25,30,3);r.ok(got.length===3&&!drew&&got[1][2]===FLAG_POLE&&got[2][2]===BANNER.foot-BANNER.top,'drawFlag and drawPoleBanner plant it and draw no picture');
+    drawFlag(b,25,30,3);drawPoleBanner(b,25,30,3);r.ok(got.length===3&&!drew&&got[1][2]===FLAG_POLE&&got[2][2]===CAMP_FLAG.pole&&got[2][1]===flagSizes(CAMP_FLAG)&&CAMP_FLAG.pole<BANNER.foot-BANNER.top&&CAMP_FLAG.cloth.banner[0]<BANNER.cloth.banner[0],'drawFlag and drawPoleBanner plant it and draw no picture; a camp\'s flag smaller than a pole banner was');
     fake.globalAlpha=.5;const faded=World3D.flag(b,25,30,3,BANNER,18);fake.globalAlpha=1;fake.__tape.m=[1,.2,-.2,1,0,0];const turned=World3D.flag(b,25,30,3,BANNER,18);fake.__tape.m=[2,0,0,2,-40,-80];
     F3.on=false;const off=World3D.flag(b,25,30,3,BANNER,18);F3.on=true;
     r.ok(!faded&&!turned&&!off&&got.length===3,'a faded or turned picture stays one; FLAGS3D.on off: the pictures again')}
