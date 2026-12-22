@@ -59,11 +59,12 @@ function marchDraw(ents,o,cam){
   // (a beast's marker over its middle)
   const u0=army.units[0];if(u0&&o.mapKind==='monster')ents.push({x:o.x,y:o.y,f:()=>BANNERQ.push({o,marker:{h:marchSprite(u0,o).height*WORLD_BATTLE.sprite/WORLD_BATTLE.scale,col:o.look().col}})});return true;
 }
-// (a marcher going up a slope, down one or up a cliff, by the land's height a few px ahead of him the way he faces (map.js headingUp):
-// 'up', 'down', 'cliff' (a rock tile, climbed: map.js heroClimbs) or null on the flat; and his pose for it, as in a fight (render.js
+// (a marcher going up the land, down it or up a cliff, by the drawn land's rise under him the way he faces (map.js riseAt, GRADE.show:
+// the owner, 2026-12-22, "Make climbing animation match with hill edges": it was his tile's slope class, the lab's smooth land's,
+// so he climbed across level benches): 'up', 'down', 'cliff' (a rock tile, climbed: map.js heroClimbs) or null on the level; and his pose for it, as in a fight (render.js
 // drawUnitAt's climbState): 19-22 up, 23-26 down, CLIFF_POSE's four a cliff (gfx/dollfigs.js DOLL_CLIMB); none standing)
 function marchSlope(u,o){const tx=Math.floor(u.x/TILE),ty=Math.floor(u.y/TILE);if(tx<0||ty<0||tx>=MW||ty>=MH)return null;const i=ty*MW+tx;if(WM.kind[i]===T_MOUNT)return 'cliff';
-  const c=WM.slope&&WM.slope[i];if(c!==1&&c!==2)return null;const a=u.dir??marchFacing(o),up=headingUp(u.x,u.y,u.x+Math.cos(a)*8,u.y+Math.sin(a)*8);return up==null?null:up?'up':'down'}
+  const a=u.dir??marchFacing(o),r=riseAt(u.x,u.y,Math.cos(a),Math.sin(a));return r>=GRADE.show?'up':r<=-GRADE.show?'down':null}
 function marchClimbPose(u,o){if(!marchWalks(u)||(ST[u.type]||{}).fly)return undefined;const s=marchSlope(u,o);if(!s)return undefined;return (s==='up'?19:s==='down'?23:CLIFF_POSE)+marcherStep(u)}
 /* a marcher's moment over a ledge, a bank or out of the water (the owner, 2026-11-17: "make jumping animation when ascending the hill
    edge (if can go down)", "add crawling up animation from shore, edge of land and water"; 2026-11-18: "The jumping and animations should
@@ -97,7 +98,7 @@ function marchMove(h,wd,S,graded,J=MARCH_ACT){if(h<0){const d=-h;return d<J.down
 const marchOnBridge=(x,y)=>typeof bridgeShift==='function'&&!!bridgeShift(x,y);
 // (a graded way at map px (x, y): a ford's tile, a road's, or well into a road's band as drawn (roadband.js), where the way is cut down
 // the bank: walked, stepping down or up it, never leapt, climbed or crawled)
-function marchGraded(x,y){const t=terrAt(x,y);return t===T_FORD||t===T_ROAD||typeof RoadBand!=='undefined'&&(RoadBand.at(x,y)&63)>=ROAD_BAND.name*63}
+function marchGraded(x,y){return gradedAt(x,y)}// (map.js)
 // (how deep the water he is leaving is, levels: its tiles' own depth (open water WATER.open) over the ramp px behind him; none, 0)
 function marchWaterBehind(x,y,hx,hy,J=MARCH_ACT){if(typeof drawnWet!=='function')return 0;const D=waterDepths(WM);let w=0;
   for(let k=0;k<=J.ramp;k+=2){const px=x-hx*k,py=y-hy*k;if(!drawnWet(px,py))continue;const i=Math.floor(py/TILE)*MW+Math.floor(px/TILE),d=D[i]<0?WATER.open:D[i];if(d>w)w=d}

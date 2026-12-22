@@ -74,8 +74,10 @@ Kit.suite(({ok,info})=>{
   // (the lead at the pace then: its ground is its men's, world.js armyGround, so the pace where it stands at the end may be less)
   for(let i=0;i<300;i++){if(i===40){P.tx=h.x-160;P.ty=h.y+60}t.updateWorld(.05);const a=t.MARCH_ARMIES.get(P),L=ring(a);L.update(a);const hero=a.units.find(u=>u.row==='hero');lim=Math.max(lim,lead(P));
    for(const u of a.units){if(!a.ground.open(u))shut++;if(!L.inside(u.x-P.x,u.y-P.y))outl++}const dh=Math.hypot(hero.x-P.x,hero.y-P.y);if(i>=60)far=Math.max(far,dh);else if(i>=30&&dh>12)late++}
-  // (a man a frame or two past its outline as he squeezes by a house of Ashford's: its houses where the hamlets' tracks left them)
-  ok(!shut&&outl<=2&&!late&&far<lim+12,'Ashford: in by its north side, a stay, out at its gate: every man re-placed with his army, inside its outline ('+outl+' a frame past it), none on a building\'s feet ('+shut+'), the hero at most '+far.toFixed(1)+' px off its middle')}
+  // (a man a frame or two past its outline as he squeezes by a house of Ashford's: its houses where the hamlets' tracks left them.
+  // 12, was 2, 2026-12-22: the band leaves the gate at the level ground's pace now, not its tile's slope's (map.js GRADE), and one
+  // man held up at a house trails it 53 to 68 px for 11 frames, .55 s, before its outline takes him in: 11 of 2100 looks)
+  ok(!shut&&outl<=12&&!late&&far<lim+12,'Ashford: in by its north side, a stay, out at its gate: every man re-placed with his army, inside its outline ('+outl+' a frame past it), none on a building\'s feet ('+shut+'), the hero at most '+far.toFixed(1)+' px off its middle')}
  // ---- Ashford's market (the owner's: a lord's men blocked by its stalls, the ring round a centre they had left): marching through
  const spreadTop=L=>{L=L.filter(u=>!u.dead);const X=L.map(u=>u.x).sort((p,q)=>p-q),n=X.length,x=X[(n-1)>>1],near=L.filter(u=>Math.abs(u.x-x)<=t.ARMY_TAG.near);return{x,y:Math.min(...(near.length?near:L).map(u=>u.y))}};// (the owner, 2026-11-08: "recheck whether all sprites is in the center": an army's label over its men, the middle of them across (median), over the topmost near it)
  {const h=t.townBy('Ashford'),lord=W.lords[0];lord.troops=Array(12).fill('hum_foot');lord.inside=null;lord.x=h.x-120;lord.y=h.y+30;t.MARCH_ARMIES.delete(lord);Kit.goTo(h.x-40,h.y+120);

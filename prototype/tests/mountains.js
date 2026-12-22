@@ -28,8 +28,14 @@ try{
      hero=i=>{const [x,y]=mid(i);if(t.RoadBand.at(x,y))return null;P.tx=x+40;P.ty=y;const a=t.heroGround(x,y);P.tx=x-40;const b=t.heroGround(x,y);P.tx=P.ty=null;return (a+b)/2/ref(i)},
      hm=(f,g)=>{let n=0,s=0;for(let i=0;i<N;i++){if(!f(i))continue;const v=g(i);if(v==null)continue;n++;s+=1/v}return n?n/s:NaN};
     t.travelMul();
-    for(const [nm2,g] of [['the map’s ground (speedAt, the router’s steps)',map],['the ways’ (wayStep, the graph)',way],['your band’s (heroGround)',hero]]){const a=hm(hill,g),b=hm(high,g);
-     ok(Math.abs(a-.8)<=.05&&Math.abs(b-.65)<=.05,nm2+': the hills x'+a.toFixed(3)+' of open ground (0.8 ±0.05), the highland x'+b.toFixed(3)+' (0.65 ±0.05)')}}
+    for(const [nm2,g] of [['the router’s steps (slopeMulAt)',map],['the ways’ (wayStep, the graph)',way]]){const a=hm(hill,g),b=hm(high,g);
+     ok(Math.abs(a-.8)<=.05&&Math.abs(b-.65)<=.05,nm2+': the hills x'+a.toFixed(3)+' of open ground (0.8 ±0.05), the highland x'+b.toFixed(3)+' (0.65 ±0.05)')}
+    // (the owner, 2026-12-22: "Make movement slow only when going up hills in incline but once it stabilizes then the speed should back
+    // to normal": a walker's pace is by the drawn land's rise under him, map.js GRADE; the hills' and the highland's level ground at
+    // open ground's pace, but the snow's on the heights. Were x0.8 and x0.65, the tile's slope class and the highland's factor)
+    {const cold=i=>t.snowMulAt(i)<1,a=hm(i=>hill(i)&&!cold(i),hero),b=hm(i=>high(i)&&!cold(i),hero),c=hm(i=>high(i)&&cold(i),hero);
+     ok(a>=.93&&a<=1.03&&b>=.93&&b<=1.03,'your band’s (heroGround): the hills x'+a.toFixed(3)+' of open ground, the highland x'+b.toFixed(3)+' below its snow (each 0.93 to 1.03: only their faces slow it)');
+     if(c===c)ok(Math.abs(c-t.SLOPE.cold)<=.06,'the highland’s snow x'+c.toFixed(3)+' ('+t.SLOPE.cold+' ±0.06)');else info('no snow on the highland here')}}
    finally{t.Weather.speed=wthr;P.race=race}}
   // ---- a massif tile, a lone cliff, each beside walkable land; a row across the massif: walkable at both ends, 3-10 massif tiles between
   const M0=[...K.keys()].find(i=>mas(i)&&walk4(i)),C0=[...K.keys()].find(i=>K[i]===t.T_MOUNT&&!mas(i)&&walk4(i));

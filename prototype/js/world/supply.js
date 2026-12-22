@@ -215,7 +215,8 @@ function staminaRate(moving,dr,L){
   if(moving){let n=S.march;why.push('marching −'+S.march);const mul=(m,w)=>{if(m!==1){n*=m;why.push(w+' '+x(m))}};
     if(L.rough)mul(S.rough,'rough ground');
     {const b=waterBand(Math.floor(P.y/TILE)*MW+Math.floor(P.x/TILE));if(b>=4)mul(WATER.swim,'swimming');else if(b===3)mul(WATER.wade,'wading')}
-    {const c=WM.slope?WM.slope[Math.floor(P.y/TILE)*MW+Math.floor(P.x/TILE)]:0;if(terrAt(P.x,P.y)===T_MOUNT&&!HERO_GROUND.fly)mul(LAB_WALK.staCliff,'climbing');else if(c===2)mul(LAB_WALK.staSteep,'steep ground');else if(c===1)mul(LAB_WALK.staSlope,'a slope')}
+    // (going up the land as drawn, the way it heads: map.js GRADE; level ground and the way down tire it as any march)
+    {const r=treadRise(P,P.x,P.y);if(terrAt(P.x,P.y)===T_MOUNT&&!HERO_GROUND.fly)mul(LAB_WALK.staCliff,'climbing');else if(r>=GRADE.rise[2])mul(LAB_WALK.staSteep,'a steep climb');else if(r>=GRADE.rise[1])mul(LAB_WALK.staSlope,'a climb')}
     if(G.keys&&G.keys.shift)mul(LAB_WALK.staRun,'running');
     if(Clock.isNight)mul(S.night,'night');
     if(P.hasPerk('forced'))mul(S.forced,'Forced March');
