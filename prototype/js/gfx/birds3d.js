@@ -114,9 +114,30 @@ class FlyerRig3D extends BirdRig3D{
 }
 BEAST_RIGS.flyer=FlyerRig3D;
 
+// what a scene's small life shares, the birds and the critters (critters3d.js): each put among its men, kept by which way it has gone
+class SmallLife3D{
+  constructor(men){this.men=men;this.going=new WeakMap()}
+  // (on: they are models at all)
+  get on(){return true}
+  // One of them, L its look: true if it stands. dir the way it faces, a how much of it shows, up px over the ground under it, k the scene's px to its own.
+  lay(L,x,y,z,k,dir,clip,t,a=1,up=0){
+    const M=this.men,g=M.sig;if(!M.on||M.plain||!this.on||!M.put(L,0,x,y+up,z,k,dir,clip,t,clip,t))return false;
+    // (no shadow of its own: so small and so quick it flickered (WORLD3D.shade.men small); a flyer's soft one on the ground is ambient.js ambientFlat's)
+    const d=M.data,j=M.j;d[j+10]=0;d[j+12]*=a;d[j+19]=up;M.sig=g;return true
+  }
+  // (one's record: where it was, the way it faces)
+  rec(who,x,z){const now=performance.now()/1000;let s=this.going.get(who);if(!s||Math.hypot(x-s.x,z-s.z)>BIRD3D.far)this.going.set(who,s={x,z,d:null,y:null,t:now});s.dt=Math.min(.1,now-s.t);s.t=now;return s}
+  // (come round to the way it goes; not going, to the way given)
+  turn(s,x,z,to,rate=BIRD3D.turn){
+    const u=x-s.x,v=z-s.z;if(Math.hypot(u,v)>.12){to=s.to=Math.atan2(v,u);s.x=x;s.z=z}else if(to==null)to=s.to??0;
+    if(s.d==null)return s.to==null&&to===0?0:s.d=to;const q=Math.PI*2,a=((to-s.d)%q+q*1.5)%q-Math.PI;return s.d+=a*Math.min(1,s.dt*rate)
+  }
+}
+
 // a scene's birds: put each frame among its men (unit3d.js Units3D birds)
-class Birds3D{
-  constructor(men){this.men=men;this.going=new WeakMap();this.flown=new Set()}
+class Birds3D extends SmallLife3D{
+  constructor(men){super(men);this.flown=new Set()}
+  get on(){return WORLD3D.units.birds}
   static LOOKS=new Map();
   static look(sp,air){const k=sp+(air?'^':'');let L=this.LOOKS.get(k);if(!L)this.LOOKS.set(k,L={beast:'bird '+k,rig:'flyer',sp,air:!!air,coat:AMB_LOOK.pal[sp].body,ramp:true,size:BIRDS3D[sp].size});return L}
   // (those of the scene drawn now, the map's or a field's own; null in the 2D view)
@@ -128,19 +149,8 @@ class Birds3D{
   static beat(sp,t){
     const o=AMB_LOOK.air[sp],G=this.G||(this.G={});if(reducedMotion()||((t%o.bout)+o.bout)%o.bout/o.bout>=1-o.glide){G.clip=o.rest===3?'tuck':'soar';G.t=0}else{G.clip='fly';G.t=t*o.rate/(o.seq?.length||3)}return G
   }
-  // One bird: true if it stands. dir the way it faces, a how much of it shows, up px over the ground under it, k the scene's px to its own.
-  put(sp,air,x,y,z,k,dir,clip,t,a=1,up=0){
-    const M=this.men,g=M.sig;if(!M.on||M.plain||!WORLD3D.units.birds||!M.put(Birds3D.look(sp,air),0,x,y+up,z,k,dir,clip,t,clip,t))return false;
-    // (no shadow of its own: so small and so quick it flickered (WORLD3D.shade.men small); the soft one on the ground is ambient.js ambientFlat's)
-    const d=M.data,j=M.j;d[j+10]=0;d[j+12]*=a;d[j+19]=up;M.sig=g;return true
-  }
-  // (one's record: where it was, the way it faces)
-  rec(who,x,z){const now=performance.now()/1000;let s=this.going.get(who);if(!s||Math.hypot(x-s.x,z-s.z)>BIRD3D.far)this.going.set(who,s={x,z,d:null,y:null,t:now});s.dt=Math.min(.1,now-s.t);s.t=now;return s}
-  // (come round to the way it goes; not going, to the way given)
-  turn(s,x,z,to){
-    const u=x-s.x,v=z-s.z;if(Math.hypot(u,v)>.12){to=s.to=Math.atan2(v,u);s.x=x;s.z=z}else if(to==null)to=s.to??0;
-    if(s.d==null)return s.to==null&&to===0?0:s.d=to;const q=Math.PI*2,a=((to-s.d)%q+q*1.5)%q-Math.PI;return s.d+=a*Math.min(1,s.dt*BIRD3D.turn)
-  }
+  // One bird: true if it stands (lay).
+  put(sp,air,...o){return this.lay(Birds3D.look(sp,air),...o)}
   // One in the air, over the ground at (x, z), base its height there, alt px up; its picture's clock t.
   fly(who,sp,x,z,base,alt,k,t,a){
     if(!BIRDS3D[sp]||a<=0)return false;const s=this.rec(who,x,z),G=Birds3D.beat(sp,t);s.y=s.y==null?base:s.y+(base-s.y)*Math.min(1,s.dt*BIRD3D.ease);

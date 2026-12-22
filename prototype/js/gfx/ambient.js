@@ -333,7 +333,7 @@ function ambientWorld(ents,cam,V){
 // each px of them a fine px (drawn at ambK, WORLD_VIEW.build, of their size: ambPut), as big on the map as they were with twice the
 // detail; a kind's lit (l) and shaded (d, s) letters a ramp of its colour (ambRamp)
 let AMBS=null;
-const AMB_PAL={fly:['#f4f0dc','#f0e08a','#c8dcf0','#f0c8d8']};
+const AMB_PAL={fly:['#f4f0dc','#f0e08a','#c8dcf0','#f0c8d8'],fish:{body:'#c8d4dc',lit:'#eef4f8',dark:'#7c8c98'}};
 const ambK=()=>WORLD_VIEW.build;
 function ambPic(rows,pal){return mkc(rows[0].length,rows.length,g=>rows.forEach((r,y)=>{for(let x=0;x<r.length;x++){const c=pal[r[x]];if(c){g.fillStyle=c;g.fillRect(x,y,1,1)}}}))}
 const ambFlip=s=>mkc(s.width,s.height,g=>{g.translate(s.width,0);g.scale(-1,1);g.drawImage(s,0,0)});
@@ -434,11 +434,15 @@ function ambSpr(){if(AMBS)return AMBS;const both=s=>[s,ambFlip(s)],L=AMB_LOOK,pi
   // (the names the tests and the review page read)
   Object.assign(S,{duckAir:air.duck,heronAir:air.heron,crow:air.crow,gull:air.gull,owl:air.owl,vulture:air.vulture,bat:air.bat});
   return AMBS=S}
-// one on the ground, drawn with everyone (at its place to 1/VS px; its picture's px fine px: ambPut)
-function ambGround(e,cam){const S=ambSpr(),X=snapV(e.x)-cam.x,Y=snapV(e.y)-cam.y,q=ambK();
+// (how much of a critter shows: a butterfly and a lizard fading in and out, a hare as it gets away, a squirrel into the trees)
+function ambShown(e){return Math.max(0,Math.min(1,e.k==='hare'?e.st==='bolt'?(90-e.run)/30:1:e.k==='squirrel'?e.st==='dart'?1-(e.run/e.dd-.55)/.45:e.t*4:Math.min(e.t/.6,(e.life-e.t)/.6)))}
+// (how high a butterfly is, px)
+const ambFlutter=e=>3+Math.sin(e.t*7+e.ph)*1.5;
+// one on the ground, drawn with everyone (at its place to 1/VS px; its picture's px fine px: ambPut); in the 3D view a model (birds3d.js, critters3d.js)
+function ambGround(e,cam){if(Critters3D.put(e))return;const S=ambSpr(),X=snapV(e.x)-cam.x,Y=snapV(e.y)-cam.y,q=ambK();
   if(e.k==='peck'){for(const m of e.m){if(Birds3D.ground(m,S[e.species]?e.species:'sparrow',m.dx,m.dy,{clip:'peck',t:(e.t*1.6+m.ph*3)/3,face:m.f?-1:1,ph:m.ph,alt:e.alt||0}))continue;const s=(S[e.species]||S.sparrow)[Math.floor(e.t*1.6+m.ph*3)%3===0?1:0][m.f];ambPut(s,X+m.dx,Y+m.dy+1-(e.alt||0))}return}
   // (a butterfly: its wings open, a fine px each side of its body, then shut over it (3 px across: insects under AMB_LOOK's floor))
-  if(e.k==='fly'){const a=Math.min(1,e.t/.6,(e.life-e.t)/.6),hv=Math.round((3+Math.sin(e.t*7+e.ph)*1.5)/q)*q;if(a<=0)return;ctx.globalAlpha=a;ctx.fillStyle=e.col;
+  if(e.k==='fly'){const a=ambShown(e),hv=Math.round(ambFlutter(e)/q)*q;if(a<=0)return;ctx.globalAlpha=a;ctx.fillStyle=e.col;
     if(Math.floor(e.t*11+e.ph)%2){ctx.fillRect(X-q,Y-hv-q,q,q);ctx.fillRect(X+q,Y-hv-q,q,q);ctx.fillStyle='#3a3020';ctx.fillRect(X,Y-hv-q,q,q)}
     else{ctx.fillRect(X,Y-hv-2*q,q,q);ctx.fillStyle=PX.shade(e.col,.75);ctx.fillRect(X,Y-hv-q,q,q)}ctx.globalAlpha=1;return}
   // (each duck by where it is: on the drawn water swimming, bobbing; on land on its legs, waddling as it goes, preening as it rests)
@@ -454,11 +458,11 @@ function ambGround(e,cam){const S=ambSpr(),X=snapV(e.x)-cam.x,Y=snapV(e.y)-cam.y
   if(e.k==='heron'&&drawnOpen(e.x,e.y)){const sp=S.heron[ambDir(e)<0?1:0],cut=Math.min(AMBIENT.heron.wade,[1,2,3,3,3][depthBand(drawnDepth(e.x,e.y))]),k=q,h=sp.height-cut;
     ctx.globalAlpha=Math.max(0,Math.min(1,e.t/.6,(e.life-e.t)/.6));ctx.drawImage(sp,0,0,sp.width,h,X-(sp.width>>1)*k,Y+1-h*k,sp.width*k,h*k);
     ctx.fillStyle='rgba(220,235,240,.5)';ctx.fillRect(X-2*k,Y,5*k,k);ctx.globalAlpha=1;return}
-  if(e.k==='heron'||e.k==='lizard'){const sp=S[e.k][ambDir(e)<0?1:0];ctx.globalAlpha=Math.max(0,Math.min(1,e.t/.6,(e.life-e.t)/.6));
+  if(e.k==='heron'||e.k==='lizard'){const sp=S[e.k][ambDir(e)<0?1:0];ctx.globalAlpha=ambShown(e);
     ambPut(sp,X,Y+1);ctx.globalAlpha=1;return}
-  let s,a=1;
-  if(e.k==='hare'){const go=e.st==='bolt'||e.hx!=null&&e.t-e.hx<.25;s=S.hare[e.white][go&&Math.floor(e.t*9)%2?1:0][ambDir(e)<0?1:0];if(e.st==='bolt')a=Math.max(0,Math.min(1,(90-e.run)/30))}
-  else{s=S.squirrel[e.st==='dart'?1:0][ambDir(e)<0?1:0];a=e.st==='dart'?Math.max(0,Math.min(1,1-(e.run/e.dd-.55)/.45)):Math.min(1,e.t*4)}
+  let s;const a=ambShown(e);
+  if(e.k==='hare'){const go=e.st==='bolt'||e.hx!=null&&e.t-e.hx<.25;s=S.hare[e.white][go&&Math.floor(e.t*9)%2?1:0][ambDir(e)<0?1:0]}
+  else s=S.squirrel[e.st==='dart'?1:0][ambDir(e)<0?1:0];
   if(a<=0)return;ctx.globalAlpha=a;ambPut(s,X,Y+1);ctx.globalAlpha=1}
 // (each bird of e in the air: f(x, y: its ground point, alt: px up, its picture now, alpha; for its model (birds3d.js): its species, its
 // clock, itself))
@@ -471,6 +475,7 @@ function ambBirds(e,f){const S=ambSpr(),rm=reducedMotion(),A=S.air,LA=AMB_LOOK.a
   else if(e.k==='heron'&&e.st==='flee')f(e.x,e.y,e.alt,fly('heron',e.t),Math.max(0,Math.min(1,4-(e.t-e.ft))),'heron',e.t,e)}
 // (all of the map's in the air: the ambient ones, the carrion birds, your pets (ambient life on or off: gfx/pets.js))
 function ambFlyers(f){if(AMBIENT.on){for(const e of AMBV.list)if(e.k!=='fish')ambBirds(e,f);Carrion.air(f)}PetFlock.air(f)}
+const amb3D=()=>typeof World3D!=='undefined'&&World3D.live();
 // (in the 3D view, how much of one at (x, y) shows: none out of your sight S, fading in over WFOG.feather px inside its edge)
 const ambEdge=(S,x,y)=>Math.min(1,Math.max(0,-S.edge(x,y)/WFOG.feather));
 // flat on the ground, under everyone (render.js drawWorld): the flyers' shadows, offset from
@@ -479,16 +484,17 @@ function ambientFlat(cam){
   if(!AMBIENT.on&&!PetFlock.shown())return;const q=ambK(),sn=v=>Math.round(v/q)*q;ctx.save();ctx.fillStyle='rgb('+SHADOW.col.join(',')+')';
   const sh=(x,y,alt,s,a)=>{const w=Math.max(2,Math.round(s.width*.6)),sh=ambShadow(alt),X=sn(snapV(x+sh[0])-cam.x),Y=sn(snapV(y+sh[1])-cam.y);ctx.globalAlpha=.22*a;
     ctx.fillRect(X-(w>>1)*q,Y,w*q,q);if(w>3)ctx.fillRect(X-((w>>1)-1)*q,Y+q,(w-2)*q,q)};
-  ambFlyers(sh);
+  ambFlyers(sh);if(AMBIENT.on&&amb3D())for(const e of AMBV.list)if(e.k==='fish')ambFish(e,cam,true);
   ctx.restore()}
 // (a fish's leap, its body turning over the arc, then its rings spreading and a few drops: ambientWorld queues it among the
 // figures; each a fine px)
-function ambFish(e,cam){const p=e.t/e.life,q=ambK(),X=snapV(e.x)-cam.x,Y=snapV(e.y)-cam.y,f=(a,b,w,h)=>ctx.fillRect(X+a*q,Y+b*q,w*q,h*q);
-    if(p<.3){const u=p/.3,a=Math.round(u*8)-4,b=-Math.round(Math.sin(u*Math.PI)*8);ctx.globalAlpha=1;ctx.fillStyle='#c8d4dc';f(a,b,3,1);f(a+(u<.5?-1:3),b+(u<.5?1:-1),1,1);
-      ctx.fillStyle='#eef4f8';f(a+1,b-1,1,1);ctx.fillStyle='#7c8c98';f(a,b+1,2,1)}
+// (flat: the 3D view's, its rings alone, laid on the water with the shadows (ambientFlat); its leap and its drops stand)
+function ambFish(e,cam,flat){const p=e.t/e.life,q=ambK(),X=snapV(e.x)-cam.x,Y=snapV(e.y)-cam.y,f=(a,b,w,h)=>ctx.fillRect(X+a*q,Y+b*q,w*q,h*q);
+    if(p<.3){if(flat)return;const u=p/.3,a=Math.round(u*8)-4,b=-Math.round(Math.sin(u*Math.PI)*8),C=AMB_PAL.fish;if(Critters3D.put(e,u))return;ctx.globalAlpha=1;ctx.fillStyle=C.body;f(a,b,3,1);f(a+(u<.5?-1:3),b+(u<.5?1:-1),1,1);
+      ctx.fillStyle=C.lit;f(a+1,b-1,1,1);ctx.fillStyle=C.dark;f(a,b+1,2,1)}
     else{const u=(p-.3)/.7,r=2+Math.round(u*8),ry=Math.max(1,Math.round(r*.45));ctx.globalAlpha=.8*(1-u);ctx.fillStyle='#e8f2f4';
-      for(let dx=-r;dx<=r;dx++){const dy=Math.round(ry*Math.sqrt(Math.max(0,1-(dx/(r+.5))**2)));f(dx,-dy,1,1);if(dy)f(dx,dy,1,1)}
-      if(u<.5){ctx.globalAlpha=1-u*2;f(-2,-4-Math.round(u*8),1,1);f(2,-2-Math.round(u*10),1,1);f(0,-5-Math.round(u*6),1,1)}}}
+      if(flat||!amb3D())for(let dx=-r;dx<=r;dx++){const dy=Math.round(ry*Math.sqrt(Math.max(0,1-(dx/(r+.5))**2)));f(dx,-dy,1,1);if(dy)f(dx,dy,1,1)}
+      if(u<.5&&!flat){ctx.globalAlpha=1-u*2;f(-2,-4-Math.round(u*8),1,1);f(2,-2-Math.round(u*10),1,1);f(0,-5-Math.round(u*6),1,1)}}}
 // in the air, over everyone (render.js drawWorld: before the fog, which puts what is out of your sight under it)
 function ambientAir(cam){if(!AMBIENT.on&&!PetFlock.shown())return;const k=ambK();ctx.save();
   // (a flyer's picture stands on its height by its foot, as one on the ground does (ambPut): laid by its top it leapt its own height
@@ -496,7 +502,7 @@ function ambientAir(cam){if(!AMBIENT.on&&!PetFlock.shown())return;const k=ambK()
   //  (in the 3D view up its height over its ground point: world3d.js layUp)
   //  (in the 3D view, laid over the fog, none out of your sight and each fading out over WFOG.feather px inside its edge: the 2D
   //  map's fog puts them under it)
-  const S3=typeof World3D!=='undefined'&&World3D.live()?yourSight():null;
+  const S3=amb3D()?yourSight():null;
   //  (there most are models, put with the figures: birds3d.js)
   const put=(x,y,alt,s,a,sp,t,who)=>{if(S3){if(Birds3D.has(who))return;a*=ambEdge(S3,x,y)}if(a<=0)return;ctx.globalAlpha=a;layUp(alt,()=>ctx.drawImage(s,snapV(x)-cam.x-(s.width>>1)*k,snapV(y-alt)-cam.y+1-s.height*k,s.width*k,s.height*k))};
   ambFlyers(put);
