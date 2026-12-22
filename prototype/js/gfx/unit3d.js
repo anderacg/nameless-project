@@ -16,8 +16,10 @@ const UNIT_TORCH=1,UNIT_UNARMED=2,UNIT_EMPTY=4;
 const UNIT_BLOWS={swing:'atk:swing',thrust:'atk:thrust',overhead:'atk:overhead',low:'atk:low',high:'atk:high',bash:'atk:bash',kick:'atk:kick',jab:'atk:jab',hook:'atk:hook',grapple:'atk:grapple'};
 // (how he goes down: stagger.js ways, sprites.js deathOf fall; reel stays on his feet)
 const UNIT_DOWN={back:'fall:back',face:'fall:face',spin:'fall:side',sit:'sit',knee:'kneel',reel:'stun'},UNIT_FALL={back:'fall:back',over:'fall:face',knees:'fall:side'};
-// (a sprite's look with a body of its own: on foot, one of the peoples)
-const unitLooks=L=>!!L&&!L.mount&&!!L.race;
+// (a sprite's look with a body of its own: one of the peoples, on foot or on a mount that has one too (beast3d.js), or a beast)
+const unitLooks=L=>!!L&&(!!L.beast||!!L.race&&(!L.mount||mountLooks(L)));
+// (the rig a look is built with: a person's, a beast's)
+const unitRig=(L,o)=>L.beast?new BeastRig3D(L,o):new Rig3D(L,o);
 
 /* the shader's part, whichever pass: a corner of a man, found by its number (position.x) in his body: where it stands (uAt), its
    face (uN), its colour (uC) and how high up him it is (uUp). plain: his plain body (far off, in a shadow, behind a wood) */
@@ -30,7 +32,7 @@ const UNIT_GLSL=(()=>{const W=1024,B=RIG3D.joints*2;return 'attribute vec4 unitA
   '{float r=hip+b*2.;vec4 q=uGet(unitP,r);p=uTurn(q,p)+uGet(unitP,r+1.).xyz;n=uTurn(q,n);}'+
   'float c=cos(unitD.z),d=sin(unitD.z);p.yz=vec2(p.y*c-p.z*d,p.y*d+p.z*c);n.yz=vec2(n.y*c-n.z*d,n.y*d+n.z*c);uUp=p.y*unitA.w;'+
   'vec2 f=unitB.xy;p.xz=vec2(p.x*f.y+p.z*f.x,p.z*f.y-p.x*f.x);uN=vec3(n.x*f.y+n.z*f.x,n.y,n.z*f.y-n.x*f.x);uAt+=p*unitA.w;}\n'})();
-const UNIT_BODY={pars:UNIT_GLSL,main:'unitPut();float a=unitD.x;vec3 at=uAt,root=unitA.xyz,tilt=unitE.xyz;'};
+const UNIT_BODY={pars:UNIT_GLSL,main:'unitPut();float a=unitD.x;vec3 at=uAt,root=unitA.xyz-vec3(0.,unitE.w,0.),tilt=unitE.xyz;'};
 
 /* the bodies and the stances, one store for a view (every scene of it). A body: its colours (32 texels), then its corners, then its
    plain cut's: a texel a corner, [x, y, z, its joint, colour and face in one number]. A stance: two texels a joint, its turn and
@@ -54,13 +56,13 @@ class UnitStore{
   body(L,o){
     let M=this.looks.get(L);if(!M)this.looks.set(L,M=[]);
     let b=M[o];if(b&&b.on){b.used=this.clock;return b}
-    const key=rigKey(L)+o;b=this.bodies.get(key);
+    const key=(L.beast?beastKey(L):rigKey(L))+o;b=this.bodies.get(key);
     if(!b){if(this.made>=WORLD3D.units.make)return null;this.made++;b=this.make(L,o,key);if(!b)return null}
     M[o]=b;b.used=this.clock;return b
   }
   make(L,o,key){
     const l=o&UNIT_UNARMED?{...L,weapon:null}:L,q={torch:!!(o&UNIT_TORCH),empty:!!(o&UNIT_EMPTY),bare:true},W=UnitStore.W;
-    const near=new Rig3D(l,{...q,detail:1}),far=new Rig3D(l,{...q,detail:2}),n=near.points.length/3,m=far.points.length/3,h=Math.ceil((32+n+m)/W),y=this.room(h);
+    const near=unitRig(l,{...q,detail:1}),far=unitRig(l,{...q,detail:2}),n=near.points.length/3,m=far.points.length/3,h=Math.ceil((32+n+m)/W),y=this.room(h);
     if(y<0)return null;
     const D=this.verts.image.data,at=y*W*4,ink=new Map();
     D.fill(0,at,at+h*W*4);this.lay(near,at,32,ink);this.lay(far,at,32+n,ink);
@@ -90,7 +92,7 @@ class UnitStore{
   }
   drop(b){b.on=false;this.rows.fill(-1,b.row,b.row+b.rows);this.bodies.delete(b.key)}
   // (a rig's stances: one set for all of a build who hold alike)
-  stance(r){const k=[r.L.race,r.hold3,r.pole?1:0,r.shield?1:0,r.flame?1:0].join();let s=this.stances.get(k);if(!s)this.stances.set(k,s={rig:r,clips:new Map(),epoch:-1});return s}
+  stance(r){const k=r.stanceKey;let s=this.stances.get(k);if(!s)this.stances.set(k,s={rig:r,clips:new Map(),epoch:-1});return s}
   // (the number of a stance's picture at t of a clip: rig3d.js RIG_CLIPS)
   pose(s,clip,t){
     if(s.epoch!==this.epoch){s.clips.clear();s.epoch=this.epoch}
@@ -98,7 +100,7 @@ class UnitStore{
     return c.at+(c.round?Math.floor((t-Math.floor(t))*c.n)%c.n:Math.round(Math.max(0,Math.min(1,t))*(c.n-1)))
   }
   bake(s,clip){
-    const [n,round]=RIG_CLIPS[clip.split(':')[0]],r=s.rig,N=RIG3D.joints,W=UnitStore.W,T=THREE,K=this.kit||(this.kit={m:new T.Matrix4(),h:new T.Matrix4(),b:new T.Matrix4(),p:new T.Vector3(),q:new T.Quaternion(),s:new T.Vector3()});
+    const r=s.rig,[n,round]=r.clips[clip.split(':')[0]],N=RIG3D.joints,W=UnitStore.W,T=THREE,K=this.kit||(this.kit={m:new T.Matrix4(),h:new T.Matrix4(),b:new T.Matrix4(),p:new T.Vector3(),q:new T.Quaternion(),s:new T.Vector3()});
     // (full: all of them made again as they are asked for)
     if((this.nPose+n)*N*2>this.poses.image.width*this.poses.image.height){this.nPose=0;this.epoch++;for(const o of this.stances.values())o.clips.clear();s.epoch=this.epoch}
     const at=this.nPose,D=this.poses.image.data,S=this.spots;this.nPose+=n;
@@ -107,7 +109,7 @@ class UnitStore{
       let o=(at+f)*N*8;
       r.bones.forEach((b,i)=>{const u=b.userData;K.m.copy(b.matrixWorld).multiply(K.b.makeTranslation(-u.x,-u.y,-u.z));if(!i)K.h.copy(K.m).invert();else if(i>=RIG3D.legs)K.m.premultiply(K.h);
         K.m.decompose(K.p,K.q,K.s);D[o++]=K.q.x;D[o++]=K.q.y;D[o++]=K.q.z;D[o++]=K.q.w;D[o++]=K.p.x;D[o++]=K.p.y;D[o++]=K.p.z;o++});
-      let k=(at+f)*UNIT_SPOT.size;for(const b of [r.grip,r.lamp,r.cloak]){const e=b.matrixWorld.elements;S[k++]=e[12];S[k++]=e[13];S[k++]=e[14]}
+      r.marks(S,(at+f)*UNIT_SPOT.size)
     }
     const y=Math.floor(at*N*2/W),z=Math.ceil((at+n)*N*2/W);this.send(this.poses,y,z-y);
     const c={at,n,round:!!round};s.clips.set(clip,c);return c
@@ -125,7 +127,7 @@ function fallenBare(){if(B.world||!B.corpses||typeof World3D!=='undefined'&&Worl
 class Units3D{
   constructor(V,scene=V.scene,U=V.veilU,up=up3,cam=V.cam){
     Object.assign(this,{V,scene,U,up,cam,n:0,sig:0,cap:0,plain:false,on:false,lit:false,most:0,least:0,tris:0});this.store=UnitStore.of(V);
-    this.way=new WeakMap();this.plains={value:0};this.whole={value:1}
+    this.way=new WeakMap();this.beasts=new Beasts3D(this);this.plains={value:0};this.whole={value:1}
   }
   // (none this frame yet; size: a man's here (1 on a field of its own, less on the map): far enough off for the plain bodies, or so far that they are cards again (WORLD3D.units))
   begin(size=WORLD_BATTLE.sprite/WORLD_BATTLE.scale){
@@ -145,8 +147,8 @@ class Units3D{
     if(this.n>=this.cap)this.grow();
     const i=this.n++,a=this.data,j=i*UNIT_AT.size,n=World3D.now,T=ctx.__tape,s=Math.cos(dir),c=Math.sin(dir),t=this.lit?footTilt(this.up,x,z,y):null;
     a[j]=x;a[j+1]=y;a[j+2]=z;a[j+3]=k;a[j+4]=s;a[j+5]=c;a[j+6]=b.start;a[j+7]=b.near;a[j+8]=p;a[j+9]=q;a[j+10]=b.far;a[j+11]=0;
-    a[j+12]=T?.fade??1;a[j+13]=n?n.mine?1:n.foe?2:0:0;a[j+14]=0;a[j+15]=0;a[j+16]=t?t[0]:0;a[j+17]=t?t[1]:0;a[j+18]=t?t[2]:0;a[j+19]=i;
-    this.i=i;this.j=j;this.q=q;this.k=k;this.c=c;this.s=s;
+    a[j+12]=T?.fade??1;a[j+13]=n?n.mine?1:n.foe?2:0:0;a[j+14]=0;a[j+15]=0;a[j+16]=t?t[0]:0;a[j+17]=t?t[1]:0;a[j+18]=t?t[2]:0;a[j+19]=0;
+    this.i=i;this.j=j;this.q=q;this.sits=0;this.k=k;this.c=c;this.s=s;
     const m=this.plain?b.far:b.near;if(m>this.most)this.most=m;if(b.far>this.least)this.least=b.far;this.tris+=m/3;
     this.sig+=(Math.round(x*4)*1.31+Math.round(y*4)*2.17+Math.round(z*4)*3.11+Math.round(dir*8)*7.7+p*5.3+q*11.9+b.start*.37)*(i%97+1);
     return true
@@ -156,9 +158,9 @@ class Units3D{
   wade(v){this.data[this.j+11]=v}
   wash(w){this.data[this.j+15]=w}
   move(x,z){this.data[this.j]+=x;this.data[this.j+2]+=z}
-  // (where a joint of his is in the scene, UNIT_SPOT: x, y, z of P)
+  // (where a joint of his is in the scene, UNIT_SPOT: x, y, z of P; sits: his hips are his place, a rider's, that far under where they stand)
   spot(w,P=this.at||(this.at={x:0,y:0,z:0})){
-    const S=this.store.spots,o=this.q*UNIT_SPOT.size+w,a=this.data,j=this.j,x=S[o],y=S[o+1],z=S[o+2];
+    const S=this.store.spots,o=this.q*UNIT_SPOT.size+w,a=this.data,j=this.j,x=S[o],y=S[o+1]-this.sits,z=S[o+2];
     P.x=a[j]+(x*this.c+z*this.s)*this.k;P.y=a[j+1]+y*this.k;P.z=a[j+2]+(z*this.c-x*this.s)*this.k;return P
   }
   // (and where it is on his picture's card, px of the sheet from his foot: [across, up])
@@ -188,8 +190,8 @@ class Units3D{
     m.onBeforeCompile=s=>{was(s);Object.assign(s.uniforms,this.store.U,{plain:this.plains});
       s.vertexShader=UNIT_GLSL+(known?'uniform sampler2D known;uniform vec4 knownR;\n':'')+'varying float vFade,vDeep;varying vec4 vWash;\n'+s.vertexShader.replace('#include <color_vertex>','vColor=uC;')
         .replace('void main() {','void main() {\nunitPut();vFade=unitD.x;vDeep=uUp-unitC.w;{float w=unitD.w,k=floor(w/32768.);w-=k*32768.;float r=floor(w/1024.);w-=r*1024.;float g=floor(w/32.);vWash=vec4(vec3(r,g,w-g*32.)/31.,k/255.);}\n'+
-          (known?'vFade*=1.-smoothstep('+f(K[0])+','+f(K[1])+',texture2D(known,(vec2(unitA.x,unitA.z-unitA.y)-knownR.xy)/knownR.zw).r);\n':'')+'if(vFade<=0.)uAt=unitA.xyz;')
-        .replace('#include <beginnormal_vertex>','vec3 objectNormal=uN;').replace('#include <begin_vertex>','vec3 transformed=uAt;').replace('vec4(vec3(0.),1.)','vec4(unitA.xyz,1.)');
+          (known?'vFade*=1.-smoothstep('+f(K[0])+','+f(K[1])+',texture2D(known,(vec2(unitA.x,unitA.z-unitA.y+unitE.w)-knownR.xy)/knownR.zw).r);\n':'')+'if(vFade<=0.)uAt=unitA.xyz;')
+        .replace('#include <beginnormal_vertex>','vec3 objectNormal=uN;').replace('#include <begin_vertex>','vec3 transformed=uAt;').replace('vec4(vec3(0.),1.)','vec4(unitA.xyz-vec3(0.,unitE.w,0.),1.)');
       s.fragmentShader='varying float vFade,vDeep;varying vec4 vWash;\n'+DITHER_GLSL+'\n'+s.fragmentShader.replace('#include <map_fragment>','if(vFade<1.&&vFade<=dith(gl_FragCoord.xy))discard;if(vDeep<0.)diffuseColor.a*='+f(WATER.draw.under)+';')
         .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vWash.rgb,vWash.a);totalEmissiveRadiance+=vWash.rgb*max(0.,vWash.a-.5);')};
     m.customProgramCacheKey=()=>key+'-unit'+(known?'-known':'');return m
@@ -235,8 +237,9 @@ class Units3D{
     else if(go){low='walk';high=up;lt=ht=t}
     else if(G.bare)high='march',ht=0;
     if(reducedMotion()&&!go)lt=ht=0;
-    if(!this.put(L,v,n.footX,n.up+act.dy,n.footZ,k,u.dir??marchFacing(o),low,lt,high,ht))return false;
-    if(tip)this.lean(tip);if(cut)this.wade(this.line(cut*k));
+    const dir=u.dir??marchFacing(o);
+    if(L.mount){if(!this.beasts.march(u,L,v,G,n.footX,n.up+act.dy,n.footZ,k,dir,go,cut))return false}
+    else{if(!this.put(L,v,n.footX,n.up+act.dy,n.footZ,k,dir,low,lt,high,ht))return false;if(tip)this.lean(tip);if(cut)this.wade(this.line(cut*k))}
     if(torch){const P=this.spot(UNIT_SPOT.flame),M=MARCH_GEAR;W.fires.burn(P.x,P.y,P.z,u.id,G.torch,k*.55);W.fires.light(P.x,P.y,P.z,u.id,M.light,Math.min(M.glow,M.band/G.lit));G.torch=0}
     return true
   }
@@ -265,7 +268,7 @@ class Units3D{
   /* a man in a fight, on the map or on a field of its own (render.js drawUnitAt): moved and cl (going up or down a slope) as his
      sprite's; hit: struck just now; cut the water up him, figure px */
   fight(u,moved,cl,hit,cut){
-    const L=u.inMelee?sidearmLook(u):unitLook(u);if(!this.on||!unitLooks(L)||u.s.mounted)return false;
+    const L=u.inMelee?sidearmLook(u):unitLook(u);if(!this.on||!unitLooks(L))return false;
     const w=B.world,n=w&&World3D.now,k=(w?WORLD_BATTLE.sprite/w.scale:1)*(u.bossK||1),age=u.atkAt==null?1e9:B.t-u.atkAt,run=moved&&u.spdNow>u.s.spd*.75,shoots=!!u.s.range&&!u.inMelee,dk=Defence.now(u),rl=Stagger.reel(u);
     const t=(u.walkPhase||0)/4+(u.v||0)*.25;let low,lt=t,high=null,ht=0,tip=this.bend(u),dx=0,side=0;
     if(moved)low=cl==='up'?'climb':cl==='down'?'down':run?'run':'walk';else{low='idle';lt=reducedMotion()?0:B.t*.43+(u.id||0)*.37}
@@ -281,10 +284,12 @@ class Units3D{
     if(!moved){low=high;lt=ht}
     if(rl){tip+=rl.lean*.7;dx+=rl.dx}
     if(u.stagAt!=null&&B.t-u.stagAt<.3){const s=Math.sin((B.t-u.stagAt)/.3*Math.PI);dx-=2*s;tip-=.15*s}
-    if(!this.put(L,0,w?n.footX:u.x,(w?n.up:this.up(u.x,u.y))+(u.lifted&&w?0:(u.z||0)*k),w?n.footZ:u.y,k,this.faces(u,moved,shoots),low,lt,high,ht))return false;
+    const x=w?n.footX:u.x,y=(w?n.up:this.up(u.x,u.y))+(u.lifted&&w?0:(u.z||0)*k),z=w?n.footZ:u.y,dir=this.faces(u,moved,shoots),wash=hit?UNIT_HIT:this.mood(u);
+    if(L.mount){const c=Math.cos(dir)*dx*k,s=Math.sin(dir)*dx*k;return this.beasts.fight(u,L,x+c,y,z+s,k,dir,moved,{high,ht,tip},rl,cut,wash)}
+    if(!this.put(L,0,x,y,z,k,dir,low,lt,high,ht))return false;
     if(tip)this.lean(tip);if(cut)this.wade(this.line(cut*k));
     if(dx||side)this.move((this.s*dx-this.c*side)*k,(this.c*dx+this.s*side)*k);
-    this.wash(hit?UNIT_HIT:this.mood(u));return true
+    this.wash(wash);return true
   }
   // (his lean into his run or back from a stop, eased: physics.js physLean)
   bend(u){const s=this.way.get(u),w=physLean(u);if(!s)return w;const b=s.b??w;return s.b=b+(w-b)*Math.min(1,Math.max(0,B.t-(s.bt??B.t))*8),s.bt=B.t,s.b}
@@ -308,33 +313,45 @@ class Units3D{
   }
   // Knocked down, the way he goes (stagger.js), and up again.
   down(u){
-    const L=unitLook(u);if(!this.on||!unitLooks(L)||u.s.mounted||!STAGGER.on)return false;
+    const L=unitLook(u);if(!this.on||!unitLooks(L)||!STAGGER.on)return false;
     const w=B.world,n=w&&World3D.now,k=(w?WORLD_BATTLE.sprite/w.scale:1)*(u.bossK||1),F=Units3D.floored(u),dir=this.faces(u,false,false);
-    if(!this.put(L,0,w?n.footX:u.x,(w?n.up:this.up(u.x,u.y))+(u.lifted&&w?0:(u.z||0)*k),w?n.footZ:u.y,k,dir,F.clip,F.t,F.clip,F.t))return false;
+    const x=w?n.footX:u.x,y=(w?n.up:this.up(u.x,u.y))+(u.lifted&&w?0:(u.z||0)*k),z=w?n.footZ:u.y;if(L.mount)return this.beasts.down(u,L,x,y,z,k,dir,F);
+    if(!this.put(L,0,x,y,z,k,dir,F.clip,F.t,F.clip,F.t))return false;
     if(F.lean)this.lean(F.lean);const d=F.back*k;this.move(this.s*d,this.c*d);return true
   }
-  /* one of the fallen (vfx.js corpseEnts), q through his fall, then lying as he fell: on his own feet when he died. A rider, a beast,
-     a skeleton come apart: the picture's still (lies) */
-  lies(c){if(!DEATHS.on)return null;const u=DEATH_OF.get(c),V=u&&deathFor(c);if(!V||V.beast||V.horse||V.mount||V.bones)return null;const L=deathLook(u);return unitLooks(L)?L:null}
-  falls(c,q,x,y,z){const L=this.lies(c);if(!L)return false;const s=this.way.get(DEATH_OF.get(c)),k=B.world?WORLD_BATTLE.sprite/B.world.scale:1,clip=UNIT_FALL[deathFor(c).fall]||'fall:back';return this.put(L,0,x,y,z,k,s?s.d:c.face<0?Math.PI-.4:.4,clip,q,clip,q)}
+  /* one of the fallen (vfx.js corpseEnts), q through his fall, then lying as he fell: a rider with his mount, a horse killed under one
+     that fought on. A beast, a skeleton come apart: the picture's still (lies) */
+  lies(c){if(!DEATHS.on)return null;const h=c.sp?.horse&&DOWN_LOOK.get(c.sp.down);if(h)return mountLooks(h)?mountLook(h):null;const u=DEATH_OF.get(c),V=u&&deathFor(c);if(!V||V.beast||V.bones)return null;const L=deathLook(u);return unitLooks(L)?L:null}
+  falls(c,q,x,y,z){
+    const L=this.lies(c);if(!L)return false;const u=DEATH_OF.get(c),s=this.way.get(u),k=B.world?WORLD_BATTLE.sprite/B.world.scale:1,d=s?s.d:c.face<0?Math.PI-.4:.4;
+    if(L.beast)return this.beasts.put(L,x,y,z,k,d,horseDeathOf(c)?.name==='belly'?'fall:slump':'fall:side',q);
+    const V=deathFor(c);if(L.mount)return this.beasts.falls(u,L,V,q,x,y,z,k,d);
+    const clip=UNIT_FALL[V.fall]||'fall:back';return this.put(L,0,x,y,z,k,d,clip,q,clip,q)
+  }
   /* one of the map's people (people.js drawFig): s his picture (whose it is and his pose on it: peopleSprite), drawn at (X, Y) by the
      entry the figures are drawing, sc his size, cut the water up him; (mx, my) his foot on the map: an entry before it (one at his
      work in a yard, townfolk.js: drawn after his yard) has him stand there, as much higher as his picture is, or his yard hides him */
   figure(s,X,Y,face,sc,cut,mx,my,id){
     const L=s.who,n=World3D.now,T=ctx.__tape,m=T?.m;if(!L||!n||!this.on||!unitLooks(L)||m[1]||m[2])return false;
-    const b=this.store.body(L,0);if(!b)return false;
+    const b=this.store.body(L,0);if(!b||L.mount&&!this.store.body(mountLook(L),0))return false;
     const k=figK()*sc*Math.abs(m[0]),dx=m[0]*X+m[4],dz=m[3]*Y+m[5],p=s.pose||0,walk=p>=2&&p<=5,blow=p>=6&&p<=14,yard=my!=null&&dz<-1.5,right=face*(m[0]<0?-1:1)>0,rise=this.V.rise,
       clip=walk?'walk':blow?['atk:swing','atk:thrust','atk:overhead'][(p-6)/3|0]:s.act||'idle',t=walk?(p-2)/4+.125:blow?(p-6)%3*.35+.1:s.act?1:reducedMotion()?0:Time.t*.43+(id||0)*.37,
       x=n.footX+dx,z=n.footZ+(yard?0:dz),y=n.up+(yard?-dz*Math.sqrt(1-rise*rise)/rise:Math.abs(dx)+Math.abs(dz)>2?this.up(x,z)-this.up(n.footX,n.footZ):0);
-    if(!this.put(L,0,x,y,z,k,this.goes(b,mx??x,my??z,right,walk),clip,t,clip,t))return false;
+    const dir=this.goes(b,mx??x,my??z,right,walk);
+    // (a horse, or one riding: its stride by the ground it covers)
+    if(L.mount||L.beast){
+      const step=BEASTS3D[L.mount||L.beast].step,f=this.crowd[this.nc-1],go=walk?f.pace>.5*k?['trot',f.go/(step[1]*k)]:['walk',f.go/(step[0]*k)]:[L.beast&&s.act||'idle',reducedMotion()?0:Time.t*.3+(id||0)*.37+mx*.11];
+      return L.mount?this.beasts.ride(L,0,x,y,z,k,dir,go[0],go[1],0,blow?clip:'seat',blow?t:go[1],0,cut):this.beasts.put(L,x,y,z,k,dir,go[0],go[1],0,cut)
+    }
+    if(!this.put(L,0,x,y,z,k,dir,clip,t,clip,t))return false;
     if(cut)this.wade(this.line(cut*k));return true
   }
   /* the way one of the map's people faces: the way he has walked since the last frame's nearest of his body (b); standing, to the side
-     his picture faces, half turned to you */
+     his picture faces, half turned to you. go: how far he has gone, pace: px a frame */
   goes(b,x,z,right,walk){
     const was=this.folk||(this.folk=[]),now=this.crowd||(this.crowd=[]),side=right?.4:Math.PI-.4;let o=null,e=5;
     for(let i=0;i<this.nf;i++){const f=was[i],d=Math.abs(f.x-x)+Math.abs(f.z-z);if(f.b===b&&d<e){e=d;o=f}}
-    const f=now[this.nc]||(now[this.nc]={});this.nc++;f.b=b;f.x=o?o.x:x;f.z=o?o.z:z;f.d=o?o.d:side;f.w=o?o.w:side;
+    const f=now[this.nc]||(now[this.nc]={});this.nc++;f.b=b;f.x=o?o.x:x;f.z=o?o.z:z;f.d=o?o.d:side;f.w=o?o.w:side;const far=o?Math.hypot(x-o.px,z-o.pz):0;f.go=(o?o.go:0)+far;f.pace=o?o.pace+(far-o.pace)*.1:0;f.px=x;f.pz=z;
     if(!walk)f.w=Math.cos(f.d)*Math.cos(side)<-.2?side:f.w;else if(Math.hypot(x-f.x,z-f.z)>.7){f.w=Math.atan2(z-f.z,x-f.x);f.x=x;f.z=z}
     let a=(f.w-f.d)%(2*Math.PI);if(a>Math.PI)a-=2*Math.PI;if(a<-Math.PI)a+=2*Math.PI;return f.d+=Math.max(-.3,Math.min(.3,a))
   }

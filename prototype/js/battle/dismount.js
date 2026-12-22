@@ -69,7 +69,8 @@ class Horse{
     B.corpses.push({x,y,team:u.team,face:loose?this.face:u.face||1,sp:{mount:c.mount,down:c.down,horse:true},td:B.t,dry:false,pool:rnd(8,11),seed:Math.random()*4|0})}
   /* standing saddled in its side's colour (sprites.js horseSprite), on the camera's pixels as the living are; running, it bounds
      (a hop a stride), and a bite lunges it forward */
-  draw(){const q=B.world?VS/B.world.scale:B.cam?camPx():1,hop=this.mv?Math.round(Math.abs(Math.sin(B.t*14))*2):0,ln=this.lunge>0?2*this.face:0,
+  // (in the 3D view, a model of it: gfx/beast3d.js)
+  draw(){if(ctx.__tape?.units?.beasts.loose(this))return;const q=B.world?VS/B.world.scale:B.cam?camPx():1,hop=this.mv?Math.round(Math.abs(Math.sin(B.t*14))*2):0,ln=this.lunge>0?2*this.face:0,
     x=Math.round((this.x+ln)*q)/q,y=Math.round(this.y*q)/q,sp=horseSprite(this.look);
     ctx.save();ctx.translate(x,y);if(B.world)ctx.scale(WORLD_BATTLE.sprite,WORLD_BATTLE.sprite);
     ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(0,0,9,2,0,0,6.283);ctx.fill();if(this.face<0)ctx.scale(-1,1);ctx.drawImage(sp,-(sp.width>>1),-sp.height+2-hop);ctx.restore()}

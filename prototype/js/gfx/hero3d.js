@@ -1,5 +1,5 @@
 'use strict';
-/* Your hero on foot in the 3D view: his body (rig3d.js) posed each frame, his shadows and his outline behind what hides him. */
+/* Your hero in the 3D view, on foot or in the saddle (his mount one of the men's mesh: beast3d.js): his body (rig3d.js) posed each frame, his shadows and his outline behind what hides him. */
 
 // (the ground under a model's foot, for its shadow, as the cards' (view3d.js groundTilt); up, the ground's height at a point. None with the shadows off)
 const footTilt=(up,x,z,y)=>World3D.shadows()&&WORLD3D.shade.men.on?groundTilt(up,x,z,y):null;
@@ -7,8 +7,8 @@ const footTilt=(up,x,z,y)=>World3D.shadows()&&WORLD3D.shade.men.on?groundTilt(up
 const manLit=m=>{const was=m.onBeforeCompile,key=m.customProgramCacheKey();m.onBeforeCompile=s=>{was(s);s.fragmentShader=s.fragmentShader.replace('menLit(vMen)','1.')};m.customProgramCacheKey=()=>key+'-man';return m};
 // How his shadows' shaders find a vertex of his (view3d.js castMat, menMat).
 const HERO_BODY={
-  pars:'uniform vec3 lean;\n#include <common>\n#include <skinning_pars_vertex>\n',
-  main:'float a=1.;vec3 transformed=position,tilt=lean;\n#include <skinbase_vertex>\n#include <skinning_vertex>\nvec3 at=(modelMatrix*vec4(transformed,1.)).xyz,root=modelMatrix[3].xyz;'
+  pars:'uniform vec3 lean;uniform float lift;\n#include <common>\n#include <skinning_pars_vertex>\n',
+  main:'float a=1.;vec3 transformed=position,tilt=lean;\n#include <skinbase_vertex>\n#include <skinning_vertex>\nvec3 at=(modelMatrix*vec4(transformed,1.)).xyz,root=modelMatrix[3].xyz-vec3(0.,lift,0.);'
 };
 
 // One rig per view. Only a change of equipment or appearance replaces its geometry.
@@ -16,7 +16,7 @@ class Hero3D{
   constructor(V,scene=V.scene,U=V.veilU,up=up3){
     const T=THREE;
     this.V=V;this.scene=scene;this.up=up;this.sig=0;
-    this.body={...HERO_BODY,U:{lean:{value:new T.Vector3()}}};
+    this.body={...HERO_BODY,U:{lean:{value:new T.Vector3()},lift:{value:0}}};
     this.mat=this.wades(manLit(V.veiled(new T.MeshLambertMaterial({vertexColors:true,transparent:true}),U,true,true)));
     this.castM=V.castMat?.(null,U,U?.amb?.value,this.body);
     this.hidden=new T.MeshBasicMaterial({color:new T.Color(...WORLD3D.xray.tint),depthWrite:false,depthFunc:T.GreaterDepth});
@@ -66,17 +66,18 @@ class Hero3D{
     }
     this.rig=r;this.mesh=mesh;this.key=key;this.scene.add(mesh)
   }
-  /* p his moment (rig3d.js pose), or a soldier's stance (clip, t: rig3d.js act), lean (rad, forward) and cut (the water up him, figure px) */
-  place(L,x,y,z,k,dir,p,torch=false){
+  /* p his moment (rig3d.js pose), or a soldier's stance (clip, t: rig3d.js act), lean (rad, forward) and cut (the water up him, figure px).
+     On a mount (S, his seat on it: beast3d.js under) he sits there, his legs about it */
+  place(L,x,y,z,k,dir,p,torch=false,S=null){
     this.dress(L,torch);
-    const m=this.mesh;
+    const m=this.mesh,foot=y;if(S){x=S.x;y=S.y;z=S.z}
     m.visible=true;m.position.set(x,y,z);
     m.scale.setScalar(k);
-    m.rotation.set(p.lean||0,Math.PI/2-dir,0,'YXZ');
-    this.deep.value=p.cut?y+p.cut*k/this.V.rise:-1e6;
+    m.rotation.set((p.lean||0)+(S?S.pitch*.7:0),Math.PI/2-dir,0,'YXZ');
+    this.deep.value=p.cut?foot+p.cut*k/this.V.rise:-1e6;this.body.U.lift.value=y-foot;
     this.mat.emissive.setScalar(p.hit*.69);
-    if(p.clip)this.rig.act(p.clip,p.t);else this.rig.pose(p);
-    const t=footTilt(this.up,x,z,y),q=(v,s)=>Math.round(v*s);
+    if(p.clip)this.rig.act(p.clip,p.t);else this.rig.pose(p);if(S)this.rig.straddle();
+    const t=footTilt(this.up,x,z,foot),q=(v,s)=>Math.round(v*s);
     this.body.U.lean.value.set(t?t[0]:0,t?t[1]:0,t?t[2]:0);
     // (what his shadow shows of him: the map drawn again when it changes, not at each breath)
     this.sig=q(x,4)*1.31+q(y,4)*2.17+q(z,4)*3.11+q(m.rotation.y,16)*7.7+q(p.phase*(p.move||0),4)*5.3+q(p.attack+p.block*2+p.draw*4,12)*11.9+q(p.time||0,2)*.37+(p.clip?q(p.t,16)*3.7+p.clip.length+q(p.lean||0,16):0)+(this.rig.hip.id||0);
@@ -84,13 +85,14 @@ class Hero3D{
   }
   // On the map (marchdraw.js drawMarcherAt): kit what he carries (marchgear.js), dy, pose and cut as everyone's (unit3d.js march).
   march(u,L,kit,dy,pose,cut){
-    if(L.mount||kit.flag)return false;
+    if(kit.flag||L.mount&&!mountLooks(L))return false;
     const W=World3D,n=W.now,k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,m=marchWalks(u)?1:0;
     const torch=kit.torch>0,E=Units3D.steep(pose,(u.walk||0)/(4*WALK.foot*WALK.step));
-    this.place(L,n.footX,n.up+dy,n.footZ,k,u.dir??marchFacing(P),{
+    const dir=u.dir??marchFacing(P),y=n.up+dy,S=L.mount?this.mounted(u,L,n.footX,y,n.footZ,k,dir,!!m,null,cut):null;if(L.mount&&!S)return false;
+    this.place(L,n.footX,y,n.footZ,k,dir,S?{phase:0,attack:0,block:0,draw:0,hit:0,cut,clip:'seat',t:S.t}:{
       move:m,run:0,phase:(u.walk||0)*Math.PI/(2*WALK.foot*WALK.step),time:reducedMotion()?0:Time.t,
       hit:0,attack:0,block:0,draw:0,cut,...E
-    },torch);
+    },torch,S);
     if(torch){
       this.rig.flame.getWorldPosition(this.point);
       const {x,y,z}=this.point,M=MARCH_GEAR;
@@ -102,7 +104,6 @@ class Hero3D{
   // In a fight (render.js drawUnitAt), cut the water up him.
   fight(u,moved,pose,hit,cut){
     const L=u.inMelee?sidearmLook(u):unitLook(u);
-    if(L.mount||u.s.mounted)return false;
     const attack=u.atkAt==null?0:Math.max(0,Math.min(1,(B.t-u.atkAt)/ATK_ANIM));
     const block=B.blocking||pose===DEF_POSE||pose===DEF_LOW?1:0;
     const draw=u.shot?Math.min(1,u.shot.t/(u.shot.aim||1)):B.draw?Math.min(1,B.draw.t/DRAW_TIME):0;
@@ -113,14 +114,25 @@ class Hero3D{
   }
   // Knocked down, the way he goes (stagger.js), and up again.
   down(u){
-    const L=unitLook(u);if(L.mount||u.s.mounted||!STAGGER.on)return false;
-    const F=Units3D.floored(u);return this.stand(u,L,{phase:0,attack:0,block:0,draw:0,hit:0,...F},F.back)
+    const L=unitLook(u);if(!STAGGER.on)return false;
+    const F=Units3D.floored(u),p={phase:0,attack:0,block:0,draw:0,hit:0,...F};return L.mount?this.stand(u,L,{...p,clip:'stun',t:B.t*.8,lean:0,rear:F.t}):this.stand(u,L,p,F.back)
   }
   // (where a man in a fight stands, back figure px off it the way he faces)
   stand(u,L,p,back=0){
     const w=B.world,n=w&&World3D.now,k=w?WORLD_BATTLE.sprite/w.scale:1;
-    const dir=Number.isFinite(B.aim)?B.aim:u.face<0?Math.PI:0;
+    let dir=Number.isFinite(B.aim)?B.aim:u.face<0?Math.PI:0;
+    // (a mount is turned, not snapped, as everyone is: WORLD3D.units.turn)
+    if(L.mount){const T=this.turned||(this.turned={d:dir,t:B.t,b:B});if(T.b!==B){T.b=B;T.d=dir;T.t=B.t}let a=(dir-T.d)%(2*Math.PI);if(a>Math.PI)a-=2*Math.PI;if(a<-Math.PI)a+=2*Math.PI;const m=WORLD3D.units.turn*Math.max(0,B.t-T.t);T.t=B.t;dir=T.d+=Math.max(-m,Math.min(m,a))}
     const y=w?n.up:World3D.F3.up(u.x,u.y);
-    return this.place(L,(w?n.footX:u.x)+Math.cos(dir)*back*k,y+(u.lifted&&w?0:(u.z||0)*k),(w?n.footZ:u.y)+Math.sin(dir)*back*k,k,dir,p)
+    const X=(w?n.footX:u.x)+Math.cos(dir)*back*k,Y=y+(u.lifted&&w?0:(u.z||0)*k),Z=(w?n.footZ:u.y)+Math.sin(dir)*back*k;
+    if(!L.mount)return this.place(L,X,Y,Z,k,dir,p);
+    const S=this.mounted(u,L,X,Y,Z,k,dir,!!p.move,p.rear,p.cut,p.hit);if(!S)return false;
+    // (in the saddle, his arms at the reins but when he strikes, guards or draws)
+    return this.place(L,X,Y,Z,k,dir,p.clip||p.attack||p.block||p.draw?{...p,move:0,run:0,phase:0}:{...p,clip:'seat',t:S.t},false,S)
+  }
+  // (his mount put under him among the men (beast3d.js), rear: how far up it rears; his seat on it, t how far through its stride; null: none)
+  mounted(u,L,x,y,z,k,dir,moved,rear,cut,hit){
+    const M=ctx.__tape?.units?.beasts;if(!M||!mountLooks(L))return null;const G=rear!=null?{clip:'rear',t:rear}:M.gait(u,BEASTS3D[L.mount],x,z,k,moved),t=G.t,S=M.under(L,null,x,y,z,k,dir,G.clip,t,M.tilt(u,x,z,k,dir),cut,hit?UNIT_HIT:0);
+    if(S)S.t=t;return S
   }
 }

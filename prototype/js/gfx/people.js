@@ -948,7 +948,7 @@ function figHorse(coat,pose,loose=false){
   return figKeep((loose?'pasture':'mrh')+coat+'p'+pose,()=>{
     const g=pgrid(32,32);
     drawMount(g,{mount:'horse',mountC:coat,team:'red',saddled:!loose,loose,graze:loose&&pose===1},pose>=2?pose-2:-1);
-    poutline(g);return cellOf(pcanvas(g))
+    poutline(g);return Object.assign(cellOf(pcanvas(g)),{who:{beast:'horse',coat,team:'red',saddled:!loose},pose,act:loose&&pose===1?'graze':null})// (a model of it in the 3D view: unit3d.js figure)
   })
 }
 // a worker on the march's map carrying his load to his holding (folk.js): his trade's battle kind (type, v) in his holding's

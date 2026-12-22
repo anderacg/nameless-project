@@ -23,7 +23,7 @@ const RIG3D={
   rest:{blade:2.3,hafted:.42,heavy:.3,pole:.16,lance:.2},
   long:{spear:11.8,pike:12.6,javelin:7.6,lance:13.4,staff:7.4,hoe:7.6,pick:6,crook:9,rod:10.6},
   blade:{dagger:2.98,sword:6.52,great:9.6,cleaver:4.6,axe:6.2,bigaxe:7.8,hammer:6.2},
-  detail:[[8,8,9],[6,4,9],[4,4,3]],legs:7,joints:21
+  detail:[[8,8,9],[6,4,9],[4,4,3]],legs:7,joints:24
 };
 const RIG_GOLD='#e9b950',RIG_WHOLE={leg:[1,1,1],body:[1,1,1],head:[1,1,1],arm:[1,1,1]};
 // (a material's colour between its ramp's tones, light to dark: t 0 to 3)
@@ -96,41 +96,11 @@ const RIG_HEAD={
   jaw(r,M){r.form(r.head,rigTone(M,1),[[13.5,1.5,1.2,0,.55],[14.35,2.05,1.5,0,.45]])}
 },HIDES={hair:/^(cap|kettle|great|coif|hood|bandana|skull|peltWolf|peltBear|wizard|hat)$/,back:/^(great|coif|hood|peltWolf|peltBear)$/,face:/^great$/};
 
-class Rig3D{
-  /* L his look; o: torch, one burning in his off hand; detail 0 (your hero), 1 (a soldier near), 2 (far off, or his shadow); own:
-     your hero's own cut (slender, his coat, collar and strap as they are drawn for him) */
+// A body of joints and flat-coloured pieces, each piece on one joint: a person's (Rig3D), a beast's (beastrig3d.js).
+class RigParts{
   constructor(L,o={}){
-    this.L=L;this.detail=o.detail||0;this.own=!!o.own;
-    this.tint=new THREE.Color();this.points=[];this.colors=[];this.joints=[];this.bones=[];
-    this.build=this.own&&(!L.race||L.race==='human'||L.race==='elf')?RIG_WHOLE:RIG3D.builds[L.race]||RIG3D.builds.human;
-    this.skeleton();
-    const w=this.worn(L);
-    if(this.own&&!w.weave&&!w.robe&&!L.harness)this.coat(L);else this.dress(L,w);
-    this.face(L);
-    for(const s of [-1,1])this.limbs(L,s,w);
-    this.weapon=L.weapon;
-    this.equip(L,!!o.torch,!!o.empty);
-    this.fit();
-    if(!o.bare)this.pack()
-  }
-  // (every rig the same joints in the same order, his hips and legs the first RIG3D.legs: a table of poses serves them all, unit3d.js)
-  skeleton(){
-    const hip=this.hip=this.joint(null,0,8.2,0,'leg');
-    this.arms=[];this.legs=[];
-    for(const s of [-1,1]){
-      const x=s*.85,thigh=this.joint(hip,x,8.2,0,'leg'),shin=this.joint(thigh,x,4.35,0,'leg'),foot=this.joint(shin,x,.74,0,'foot');
-      this.legs.push({s,thigh,shin,foot})
-    }
-    const body=this.body=this.joint(hip,0,8.7,0,'body');
-    this.head=this.joint(body,0,13.75,.08,'head');
-    this.cloak=this.joint(body,0,13,-1.05,'body');this.hem=this.joint(this.cloak,0,7.4,-1.66,'body');
-    this.strap=this.joint(body,0,10.91,1.23,'body');
-    for(const s of [-1,1]){
-      const a=s*2.08,upper=this.joint(body,a,12.64,0,'arm'),elbow=this.joint(upper,a,9.66,0,'arm'),hand=this.joint(elbow,a,6.84,0,'arm');
-      this.arms.push({s,upper,elbow,hand})
-    }
-    const [r,l]=this.arms;
-    this.grip=this.joint(r.hand,-2.08,6.84,0,'gear');this.hold=this.joint(l.hand,2.08,6.84,0,'gear');this.lamp=this.joint(l.hand,2.08,10.84,0,'gear')
+    this.L=L;this.detail=o.detail||0;
+    this.tint=new THREE.Color();this.points=[];this.colors=[];this.joints=[];this.bones=[]
   }
   joint(parent,x,y,z,part){
     const b=new THREE.Bone(),p=parent?.userData;
@@ -138,10 +108,11 @@ class Rig3D{
     b.userData={x,y,z,i:this.bones.length,part};this.bones.push(b);parent?.add(b);
     return b
   }
+  // (b: the joint it is on, or one for each of its corners)
   tri(b,c,a,d,e){
-    const p=this.tint.set(c);
+    const p=this.tint.set(c),B=Array.isArray(b)?b:null;
     this.points.push(...a,...d,...e);
-    for(let i=0;i<3;i++){this.colors.push(p.r,p.g,p.b);this.joints.push(b.userData.i,0,0,0)}
+    for(let i=0;i<3;i++){this.colors.push(p.r,p.g,p.b);this.joints.push((B?B[i]:b).userData.i,0,0,0)}
   }
   // Horizontal rings from bottom to top, with clipped corners for cloth and metal.
   form(b,c,rows,cut=.43){
@@ -174,7 +145,93 @@ class Rig3D{
   }
   fine(f){if(this.detail<1)f()}
   near(f){if(this.detail<2)f()}
+  /* A piece along a line of its own in the plane up and forward: rows [up, forward, across, deep], a ring square to the way it goes at
+     each. c: one colour, or [its back's, its side's, its belly's] (the back: what lies up on a trunk or a tail, ahead on a neck rising
+     forward is its throat). A row's sixth: a joint of its own for its ring. corners: a ring's, at each detail (rows past five of a
+     far one left out) */
+  tube(b,c,rows,x=0,corners=[8,6,4]){
+    const n=corners[this.detail],m=rows.length,R=this.detail>1&&m>4?rows.filter((r,i)=>i===0||i===m-1||!(i&1)):rows,q=R.length,C=Array.isArray(c)?c:null,ring=n===4?[[.92,-.72],[.92,.72],[-.92,.72],[-.92,-.72]]:n===6?[[.5,-1],[1,-.1],[.6,1],[-.6,1],[-1,-.1],[-.5,-1]]:[[.42,-1],[1,-.45],[1,.4],[.45,1],[-.45,1],[-1,.4],[-1,-.45],[-.42,-1]];
+    let last=null,was=null;
+    for(let k=0;k<q;k++){
+      const [y,z,w,d,dx=0,j=b]=R[k],a=R[Math.max(0,k-1)],e=R[Math.min(q-1,k+1)],ty=e[0]-a[0],tz=e[1]-a[1],l=Math.hypot(ty,tz)||1,ny=-tz/l,nz=ty/l;
+      const r=ring.map(([u,v])=>[x+dx+u*w/2,y+ny*v*d/2,z+nz*v*d/2]);
+      if(last)for(let i=0;i<n;i++){
+        const e=(i+1)%n,v=(ring[i][1]+ring[e][1])/2,g=C?C[v<-.6?0:v>.6?2:1]:c;
+        this.tri([was,j,was],g,last[i],r[i],last[e]);this.tri([was,j,j],g,last[e],r[i],r[e])
+      }
+      if(k===0||k===q-1){const g=C?C[1]:c;for(let i=2;i<n;i++)k?this.tri(j,g,r[0],r[i],r[i-1]):this.tri(j,g,r[0],r[i-1],r[i])}
+      last=r;was=j
+    }
+  }
+  /* A thin piece along a path through space, its points [up, forward, across], w0 thick at its root and w1 at its end: a horn, a
+     tine, a tusk, a claw, a spider's leg. n corners */
+  rope(b,c,pts,w0,w1=w0,n=this.detail>1?3:4){
+    const T=THREE,P=pts.map(([y,z,x])=>new T.Vector3(x,y,z)),m=P.length,way=P[m-1].clone().sub(P[0]),t=new T.Vector3(),u=new T.Vector3(),v=new T.Vector3(),q=Math.abs(way.x)<Math.abs(way.y)?new T.Vector3(1,0,0):new T.Vector3(0,1,0);
+    let last=null;
+    for(let k=0;k<m;k++){
+      t.copy(P[Math.min(m-1,k+1)]).sub(P[Math.max(0,k-1)]).normalize();u.crossVectors(t,q).normalize();v.crossVectors(t,u);
+      const w=(w0+(w1-w0)*k/(m-1))/2,r=[];for(let i=0;i<n;i++){const a=(i+.5)*2*Math.PI/n,c=Math.cos(a)*w,s=Math.sin(a)*w;r.push([P[k].x+u.x*c+v.x*s,P[k].y+u.y*c+v.y*s,P[k].z+u.z*c+v.z*s])}
+      if(last)for(let i=0;i<n;i++){const j=(i+1)%n;this.tri(b,c,last[i],last[j],r[i]);this.tri(b,c,last[j],r[j],r[i])}
+      last=r
+    }
+    if(w1>.3)for(let i=2;i<n;i++)this.tri(b,c,last[0],last[i-1],last[i])
+  }
+  // (a skin with two sides, its corners [x, y, z] round it from the first, over and under: colours a and b, on joint j)
+  skin(j,a,b,P){for(let i=2;i<P.length;i++){const J=Array.isArray(j)?[j[0],j[i-1],j[i]]:j,K=Array.isArray(j)?[j[0],j[i],j[i-1]]:j;this.tri(J,a,P[0],P[i-1],P[i]);this.tri(K,b,P[0],P[i],P[i-1])}}
+  // (its geometry, for a mesh of its own)
+  pack(){
+    const T=THREE,g=this.geo=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(this.points,3));
+    g.setAttribute('color',new T.Float32BufferAttribute(this.colors,3));
+    g.setAttribute('skinIndex',new T.Uint16BufferAttribute(this.joints,4));
+    const weights=new Float32Array(this.joints.length);
+    for(let i=0;i<weights.length;i+=4)weights[i]=1;
+    g.setAttribute('skinWeight',new T.BufferAttribute(weights,4));
+    g.computeVertexNormals();
+    this.points=this.colors=this.joints=null
+  }
+}
 
+class Rig3D extends RigParts{
+  /* L his look; o: torch, one burning in his off hand; detail 0 (your hero), 1 (a soldier near), 2 (far off, or his shadow); own:
+     your hero's own cut (slender, his coat, collar and strap as they are drawn for him) */
+  constructor(L,o={}){
+    super(L,o);this.own=!!o.own;
+    this.build=this.own&&(!L.race||L.race==='human'||L.race==='elf')?RIG_WHOLE:RIG3D.builds[L.race]||RIG3D.builds.human;
+    this.skeleton();
+    const w=this.worn(L);
+    if(this.own&&!w.weave&&!w.robe&&!L.harness)this.coat(L);else this.dress(L,w);
+    this.face(L);
+    for(const s of [-1,1])this.limbs(L,s,w);
+    this.weapon=L.weapon;
+    this.equip(L,!!o.torch,!!o.empty);
+    this.fit();
+    if(!o.bare)this.pack()
+  }
+  // (every rig the same joints in the same order, his hips and legs the first RIG3D.legs: a table of poses serves them all, unit3d.js)
+  skeleton(){
+    const hip=this.hip=this.joint(null,0,8.2,0,'leg');
+    this.arms=[];this.legs=[];
+    for(const s of [-1,1]){
+      const x=s*.85,thigh=this.joint(hip,x,8.2,0,'leg'),shin=this.joint(thigh,x,4.35,0,'leg'),foot=this.joint(shin,x,.74,0,'foot');
+      this.legs.push({s,thigh,shin,foot})
+    }
+    const body=this.body=this.joint(hip,0,8.7,0,'body');
+    this.head=this.joint(body,0,13.75,.08,'head');
+    this.cloak=this.joint(body,0,13,-1.05,'body');this.hem=this.joint(this.cloak,0,7.4,-1.66,'body');
+    this.strap=this.joint(body,0,10.91,1.23,'body');
+    for(const s of [-1,1]){
+      const a=s*2.08,upper=this.joint(body,a,12.64,0,'arm'),elbow=this.joint(upper,a,9.66,0,'arm'),hand=this.joint(elbow,a,6.84,0,'arm');
+      this.arms.push({s,upper,elbow,hand})
+    }
+    const [r,l]=this.arms;
+    this.grip=this.joint(r.hand,-2.08,6.84,0,'gear');this.hold=this.joint(l.hand,2.08,6.84,0,'gear');this.lamp=this.joint(l.hand,2.08,10.84,0,'gear')
+  }
+
+  // (what unit3d.js keeps his stances by, his clips, and his places in each: his weapon's hand, his lamp, his shoulders)
+  get stanceKey(){return [this.L.race,this.hold3,this.pole?1:0,this.shield?1:0,this.flame?1:0].join()}
+  get clips(){return RIG_CLIPS}
+  marks(S,k){for(const b of [this.grip,this.lamp,this.cloak]){const e=b.matrixWorld.elements;S[k++]=e[12];S[k++]=e[13];S[k++]=e[14]}}
   // What covers him, by region, from the doll's parts; what is on his head apart.
   worn(L){
     const S=L.skin||'skin',w={trunk:S,hips:S,thigh:S,shin:S,foot:S,upper:S,fore:S,hand:S};this.crown=[];
@@ -439,17 +496,6 @@ class Rig3D{
     // (a robe or a skirt hung on his hips as long as his legs: none under his feet)
     if(B.leg[1]<1){const y=at[0].y;for(let i=0,v=0;i<P.length;i+=3,v+=4)if(J[v]===0&&P[i+1]<this.hip.userData.y)P[i+1]=this.hip.userData.y+(P[i+1]-this.hip.userData.y)*(this.hip.userData.y-.3)/(y-.3)}
   }
-  pack(){
-    const T=THREE,g=this.geo=new T.BufferGeometry();
-    g.setAttribute('position',new T.Float32BufferAttribute(this.points,3));
-    g.setAttribute('color',new T.Float32BufferAttribute(this.colors,3));
-    g.setAttribute('skinIndex',new T.Uint16BufferAttribute(this.joints,4));
-    const weights=new Float32Array(this.joints.length);
-    for(let i=0;i<weights.length;i+=4)weights[i]=1;
-    g.setAttribute('skinWeight',new T.BufferAttribute(weights,4));
-    g.computeVertexNormals();
-    this.points=this.colors=this.joints=null
-  }
   /* how he stands now, p: phase (his step, rad), move and run (0 to 1), time (s, his breath), attack (0 to 1 through a blow) and its
      style, block, hit, draw (a shot's, 0 to 1) */
   pose(p){
@@ -495,6 +541,11 @@ class Rig3D{
   // (an arm set: raised (up, rad: 0 hanging, a quarter turn level before him), out from his side, bent at the elbow; its hand kept level)
   reach(a,up,out,bend){
     a.upper.rotation.set(-up,0,a.s*out);a.elbow.rotation.set(-bend,0,0);a.hand.rotation.set(up+bend,0,-a.s*out)
+  }
+  // (his legs about a mount's back, his hips where he stands: gfx/beast3d.js puts him there)
+  straddle(){
+    this.hip.rotation.set(0,0,0);this.hip.position.set(0,0,0);
+    for(const {s,thigh,shin,foot} of this.legs){thigh.rotation.set(-.95,0,s*.7);thigh.position.z=0;shin.rotation.set(1.05,0,-s*.5);foot.rotation.set(-.2,0,0)}
   }
   // (how he holds what he holds: 'none', 'bow', 'xbow', 'low' (a whip, a sling, a net), 'pole' or weapons.js holdKind)
   get hold3(){const w=this.weapon;return !w?'none':/bow$/.test(w)?w==='xbow'?'xbow':'bow':/^(staff|crook|rod|hoe|pick)$/.test(w)?'pole':/^(whip|net|sling|lute)$/.test(w)?'low':holdKind(w)}
@@ -579,6 +630,11 @@ class Rig3D{
       B.x=.1;this.head.rotation.x=-.45;const w=Math.sin(turn);
       this.reach(R,2.5+.45*w,.15,.5-.35*w);this.reach(L,2.5-.45*w,.15,.5+.35*w);g.set(-2.6,0,0);
       for(const l of this.legs){const u=.6+.5*l.s*w;l.thigh.rotation.set(-u-.2,0,0);l.shin.rotation.x=u+.5;l.foot.rotation.x=-.2;l.foot.rotation.y=0}
+    }else if(what==='ride')this.straddle();
+    else if(what==='seat'){
+      // (in the saddle: his weapon as he bears it on the march, his other hand at the reins)
+      B.x+=.06;if(pole)arm(.55,.5,1.45,-.12);if(!this.shield&&!this.flame)this.reach(L,.78+.05*Math.sin(turn*2),-.12,.62);
+      if(k==='none')this.reach(R,.78+.05*Math.sin(turn*2),-.12,.62)
     }else if(what==='kneel'||what==='sit'){
       const u=E(0,1),[r,l]=this.legs,sit=what==='sit';this.hip.position.y+=(sit?1.3-this.hip.userData.y:-3.2)*u;
       if(sit)for(const q of this.legs){q.thigh.rotation.x=-1.5*u;q.shin.rotation.x=.25*u;q.foot.rotation.x=0}
@@ -598,4 +654,4 @@ class Rig3D{
 }
 /* his stances: each how many pictures it is baked in and whether it goes round (a step, a breath). atk: a blow's, by its style; aim,
    loose and load: a shooter's; fall: struck down, by the way he goes */
-const RIG_CLIPS={idle:[4,1],guard:[4,1],walk:[16,1],run:[16,1],march:[16,1],climb:[16,1],down:[16,1],cliff:[8,1],atk:[12,0],aim:[6,0],loose:[4,0],load:[8,0],block:[1,0],hit:[1,0],stun:[4,1],kneel:[5,0],sit:[5,0],fall:[10,0]};
+const RIG_CLIPS={idle:[4,1],guard:[4,1],walk:[16,1],run:[16,1],march:[16,1],climb:[16,1],down:[16,1],cliff:[8,1],atk:[12,0],aim:[6,0],loose:[4,0],load:[8,0],block:[1,0],hit:[1,0],stun:[4,1],kneel:[5,0],sit:[5,0],ride:[1,0],seat:[8,1],fall:[10,0]};

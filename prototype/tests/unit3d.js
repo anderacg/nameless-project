@@ -61,7 +61,7 @@ function run(r){
   Q.plain=1e4;M.begin(1);put(L0);M.end();const low=shot();r.ok(M.plain&&M.plains.value===1&&Math.abs(low[0]/one[0]-1)<.2,'far off he is his plain body, as big: '+low[0]+' px');Q.plain=0;
 
   // ---- who stays a picture, and the off switch
-  M.begin(1);r.ok(!put({...L0,mount:'horse'})&&!put(null)&&!put({})&&M.n===0,'riders and beasts stay pictures');
+  M.begin(1);r.ok(!put({...L0,mount:'none such'})&&!put(null)&&!put({})&&M.n===0,'a rider on a mount with no body, or one of no look, stays a picture');
   Q.on=false;M.begin(1);const off=!M.on&&!put(L0);M.end();r.ok(off&&!M.mesh.visible,'WORLD3D.units.on false: everyone a picture again');Q.on=true;
   Q.cards=1e4;M.begin(1);r.ok(!put(L0),'so far off that a man is a few px, a picture');Q.cards=0;
   {const pic=unitSprite('hum_guard',0,false,0,0,false,true,'#3a6ac0');World3D.now={x:0,y:0,up:0,L:0,footX:0,footZ:0,mine:false,foe:false};
