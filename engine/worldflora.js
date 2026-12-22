@@ -67,7 +67,10 @@
   // a fallen log (n px long; by v: lying straight or aslant, 4 or 5 px thick): bark round its length (lit on top, dark under, streaks
   // along it, cracks across), its east end a sawn face with rings; its west end sawn, broken or a plate of roots; a branch stub, moss
   // on its top, fungi on its side now and then
-  function logPic(n,v){return nat('l'+n+'_'+v,()=>{const d=4+(v&1),sl=[0,.2,-.2,.36,-.36,0,.1,-.1][v%8],rise=Math.ceil(Math.abs(sl)*n),w=n+7,h=d+rise+6,y0=3+(sl<0?rise:0),ox=3,end=(v>>1)%4;
+  // (logLie: how log v lies in its picture: sl its slope (px down a px east), d its thickness, px; what walks round it reads it:
+  //  prototype/js/world/ground.js solidDiscs)
+  const LOG_SL=[0,.2,-.2,.36,-.36,0,.1,-.1],logLie=v=>({sl:LOG_SL[v&7],d:4+(v&1)});
+  function logPic(n,v){return nat('l'+n+'_'+v,()=>{const {sl,d}=logLie(v),rise=Math.ceil(Math.abs(sl)*n),w=n+7,h=d+rise+6,y0=3+(sl<0?rise:0),ox=3,end=(v>>1)%4;
     let ay=0;const img=pixPic(w,h,(set,has)=>{
       for(let t=-1;t<=n;t++){const yc=Math.round(y0+t*sl);set(ox+t+1,yc+d,[18,24,14],.38);set(ox+t+1,yc+d+1,[18,24,14],.16)}
       // (the root plate, behind its west end)
@@ -304,7 +307,7 @@
     return c}
 
   F.clear=()=>{for(const k in NAT)delete NAT[k];GATLAS=null};
-  Object.assign(F,{pixPic,ramp,shade,rockPic,boulderPic,stonePic,logPic,stumpPic,leafMass,bushPic,treePic,mistPic,agavePic,bonesPic,lilyPic,fernPic,mushroomPic,flowersPic,cattailPic,
+  Object.assign(F,{pixPic,ramp,shade,rockPic,boulderPic,stonePic,logPic,logLie,stumpPic,leafMass,bushPic,treePic,mistPic,agavePic,bonesPic,lilyPic,fernPic,mushroomPic,flowersPic,cattailPic,
     grassAtlas,grassSprite,GRASS_PAL,GRASS_KINDS,GW,GH,LEAF,LEAVES,BARKS,ROCKS});
   PX.flora=F;
 })(window.PX);

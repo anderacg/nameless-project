@@ -111,9 +111,11 @@ class PropBatch3D{
     if(form===4||rand(3)<.35)chunk(.33,.14,.38,.43,.32,5,.41,88,stone);
     if(form===4)chunk(.14,-.31,.36,.3,.44,5,.35,128,cover)
   }
+  // The angle a log's model lies at on the ground; what walks round it reads it too (world/ground.js solidDiscs).
+  static logTurn(x,y,v){return (v+hs(x,y,741+v*23))*Math.PI/8}
   log(x,y,up,n,v,scale,clim){
     const look=WORLD_FLORA.look[clim]||WORLD_FLORA.look.grass,rand=i=>hs(x,y,741+v*23+i);
-    const a=(v+rand(0))*Math.PI/8,c=Math.cos(a),s=Math.sin(a),r=(4+(v&1))*scale*(.44+.12*rand(1));
+    const a=PropBatch3D.logTurn(x,y,v),c=Math.cos(a),s=Math.sin(a),r=(4+(v&1))*scale*(.44+.12*rand(1));
     const half=n*scale/2,bark=look.snow?7:5+Math.floor(rand(2)*3),moss=rand(3)<.49*look.moss;
     const point=(u,v,h)=>[x+c*u-s*v,up+r*.83+h,y+s*u+c*v];
     const ring=(side,rad)=>Array.from({length:8},(_,i)=>{
