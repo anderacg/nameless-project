@@ -107,8 +107,13 @@ for(const K of Object.values(BEASTS3D))if(K.trunk)beastWhole(K);
 // (a beast's gait: how much of a stride a foot is down, how high it swings, each foot's share of the stride it is behind (fore left, right, hind left, right))
 const BEAST_GAIT={walk:[.62,1.5,[.25,.75,0,.5]],trot:[.46,2.4,[.5,0,0,.5]],run:[.3,3.4,[.45,.57,0,.12]]};
 // (its clips, as rig3d.js RIG_CLIPS: how many pictures, whether it goes round. fall: the way it lies)
-const BEAST_CLIPS={idle:[10,1],walk:[14,1],trot:[12,1],run:[14,1],hit:[1,0],rear:[8,0],graze:[10,1],rest:[6,1],bow:[6,0],sink:[6,0],atk:[12,0],breath:[12,0],leap:[1,0],fly:[12,1],flyfire:[6,1],fall:[10,0]};
+const BEAST_CLIPS={idle:[10,1],walk:[14,1],trot:[12,1],run:[14,1],hit:[6,0],reel:[8,0],rear:[8,0],graze:[10,1],rest:[6,1],bow:[6,0],sink:[6,0],atk:[12,0],breath:[12,0],leap:[1,0],fly:[12,1],flyfire:[6,1],fall:[10,0]};
 
+/* struck (hit) and thrown back on its feet (reel), as a man is (motion3d.js MOTION3D.hit, reel; the owner, 2026-12-22: "Apply the hit
+   reactions to beasts and mounts too"): thrown the way the blow went, its feet where they stand, and back as it stood. k: how hard;
+   peak: how far through it it is thrown its most; ways: the blow's way in its own frame [to its left, forward]; lift: thrown harder
+   than this, its feet come off the ground; sway: how far a blow from a side moves its trunk over its feet (of a horse's, rig px) */
+const BEAST_HURT={hit:{k:.55,peak:.22},reel:{k:1,peak:.3},ways:{front:[0,-1],back:[0,1],left:[1,0],right:[-1,0]},lift:.6,sway:2.2};
 // a beast's look, what its body is built from: its kind, its coat, its side's colour, its saddle or its barding
 const beastKey=L=>[L.beast,L.coat,L.team,L.saddled?1:0,L.barded?JSON.stringify(L.bard||BARD_DEFAULT):0,L.v||0,L.band||0].join('|');
 
@@ -140,6 +145,8 @@ class BeastBody extends RigParts{
   inks(a,b){a=a??b;return Array.isArray(a)?a.map(v=>this.ink(v)):this.ink(a)}
   get stanceKey(){return 'beast '+this.L.beast}
   get clips(){return BEAST_CLIPS}
+  // (struck or thrown back, t of it, the way the blow went (BEAST_HURT): out fast and back slower, each kind taking it its own way (hurt))
+  thrown(what,how,t){const H=BEAST_HURT,Q=H[what],[x,z]=H.ways[how]||H.ways.front,u=t<Q.peak?t/Q.peak:(1-t)/(1-Q.peak);this.hurt(Q.k*(t<Q.peak?u*(2-u):u*u*(3-2*u)),x,z)}
   // (its places: its rider's seat or its middle, its head's top, how it pitches and rolls)
   marks(S,k){for(const b of [this.seat||this.hip,this.head||this.hip]){const e=b.matrixWorld.elements;S[k++]=e[12];S[k++]=e[13];S[k++]=e[14]}S[k++]=this.hip.rotation.x;S[k++]=this.hip.rotation.z;S[k]=this.hip.position.y-this.hip.userData.y}
 }
@@ -335,7 +342,7 @@ class BeastRig3D extends BeastBody{
         if(!(f.y>=0))f.y=0
       })
     }else if(what==='idle'){
-      const s=Math.sin(turn);this.set(-.06+.05*s,0,0);this.look(.06+.05*s,.02-.04*s,.12*Math.sin(turn+1));this.swish(.03,.22*Math.sin(2*turn));if(K.hind.end==='hoof'){F[3].toe=.35;F[3].y=.3*S;F[3].z=.5*S}
+      const s=Math.sin(turn);this.set(-.06+.05*s,0,0);this.look(.06+.05*s,.02-.04*s,.12*Math.sin(turn+1));this.swish(.03,.22*Math.sin(2*turn));this.tipped()
     }else if(what==='graze'||what==='bow'){
       // (its head at the grass; bow, on its way down to it; rest and sink so, its body to the ground)
       const g=K.graze||(K.graze=this.reach(K)),k=what==='bow'?E(0,1):1,s=k<1?0:Math.sin(2*turn);this.set(-.35*k,.2*k,.05*k);this.crane(g[2]*k,g[3]*k);this.look((g[0]+.05*s)*k,(-g[1]+.06*s)*k,.1*Math.sin(turn)*(k<1?0:1));this.swish(.03,k<1?0:.2*Math.sin(turn));F[0].z=1.2*S*k;F[1].z=-.8*S*k
@@ -352,7 +359,7 @@ class BeastRig3D extends BeastBody{
       const s=Math.sin(turn),c=Math.cos(turn),b=what==='flyfire';this.set(-.55*c*S,0,b?.12:-.06+.03*s);this.fold([.2+.72*s,.06-.12*c,.18+.2*Math.max(0,-c),-.38*c]);
       if(b){this.look(.75,.35);this.jaw.rotation.x=.75}else this.look(K.neck.throat?.5:.32,K.neck.throat?-.55:-.3);this.swish(.42+.12*c,.06*s,.12);
       this.limb(0,.55,.35,.6);this.limb(1,.45,.45,.6);this.limb(2,.95,-.55,1);this.limb(3,.85,-.45,1);feet=false
-    }else if(what==='hit'){this.set(-.5,-.6,-.12);this.look(-.32,.25);this.swish(.5,.2)}
+    }else if(what==='hit'||what==='reel')this.thrown(what,how,t);
     else if(what==='rear'){
       // (up on its hocks about its hind feet, its fore legs tucked)
       const u=E(0,1),p=-.85*u,dz=K.root[1]-K.hind.low[1]-1.2;this.set((-dz*Math.sin(p))*.92-1.1*u,-(1-Math.cos(p))*dz*.6-1.4*u,p);this.look(.25*u,.12*u);this.swish(.6*u,0);
@@ -360,6 +367,19 @@ class BeastRig3D extends BeastBody{
     }else if(what==='fall')feet=this.fall(how,E);
     if(feet)F.forEach((f,i)=>{this.tread(i,f);if(f.toe){const y=this.low([this.legs[i].low]);if(y<-.3){f.y-=y+.2;this.tread(i,f)}}});
     if(what==='fall'){this.settle(this.neck,...(this.throat?[this.throat]:[]),this.head,this.jaw);this.settle(this.tail,this.tip)}
+  }
+  // (a hoofed one stands with a hind foot tipped)
+  tipped(){const K=this.K,S=K.hind.up[0]/10,f=this.feet[3];if(K.hind.end==='hoof'){f.toe=.35;f.y=.3*S;f.z=.5*S}}
+  /* struck, a of it, the blow's way x (to its left) and z (forward): from the front, back on its hocks, its fore end and its head up;
+     from behind, pitched forward, its head down; from a side, swayed over its feet, its head thrown, its tail left behind. Its feet
+     where they stand; thrown hard (over BEAST_HURT.lift), its forefeet off the ground, a hind foot kicked up, the near one lifted */
+  hurt(a,x,z){
+    const K=this.K,H=BEAST_HURT,F=this.feet,h=this.hip,S=K.hind.up[0]/10,f=Math.max(0,-z)*a,b=Math.max(0,z)*a,s=x*a,up=Math.max(0,a-H.lift)/(1-H.lift),r=-Math.asin(Math.max(-.5,Math.min(.5,H.sway*s*S/h.userData.y)));
+    this.tipped();this.set(-.06-(1.7*f+.6*b+.25*Math.abs(s))*S,(-2.2*f+1.4*b)*S,-.26*f+.12*b);h.position.x=H.sway*s*S;h.rotation.z=r;
+    this.look(.06-.5*f+.22*b,.02+.3*f-.2*b,.9*s);this.swish(.03+.6*f-.3*b,-.5*s,.2*f);this.jaw.rotation.x=.3*a;this.raise(.4*a);
+    // (rolled over its feet, the side it goes to bears it)
+    this.legs.forEach((l,i)=>{F[i].y-=l.s*l.P.x*Math.sin(r);if(i<2&&l.s*x<0)F[i].y+=1.2*up*S});
+    if(z<0){F[0].y+=2.2*up*S;F[0].z=-.8*up*S;F[0].toe=.7*up;F[1].y+=1.3*up*S;F[1].toe=.5*up}else if(z>0){F[2].y+=1.8*up*S;F[2].z=-1.6*up*S;F[2].toe=.9*up}
   }
   // (its neck put down and forward of its place: a cow's, too short to reach by bending)
   crane(down,on){const n=this.neck,u=n.userData,p=n.parent.userData;n.position.set(0,u.y-p.y-down,u.z-p.z+on)}

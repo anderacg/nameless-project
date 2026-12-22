@@ -81,8 +81,11 @@ class EightRig3D extends BeastBody{
       this.pose((tail?.5:1.8)*up,-1.2*up+2.2*go,tail?-.08*up+.1*go:-.42*up+.12*go,tail?-.14*up+.34*go:.2*up,.55*up+.1*go,.35*up-.1*go);
       for(const l of this.legs)l.i===0&&!tail?this.reach(l,l.x+Math.sin(l.w)*l.f*(1-.35*up),9.5*up*(1-b)+.01,l.z+Math.cos(l.w)*l.f*(.75*up+1)+2.5*go):l.i===1&&!tail?this.out(l,1,3.2*up,2*up):this.out(l,1,0,0)
     }else if(what==='fall'){this.fall(how,E(0,.9));if(this.tail)this.settle(...this.tail)}
-    else{const hit=what==='hit',q=what==='rest'?1:0;this.pose(hit?-1:.25*s-1.4*q,hit?-1.2:0,hit?-.12:0,hit?-.12:.03*s,hit?.5:.08*s,hit?.3:.05*s);for(const l of this.legs)this.out(l,q?.85:1,0,0)}
+    else if(what==='hit'||what==='reel')this.thrown(what,how,t);
+    else{const q=what==='rest'?1:0;this.pose(.25*s-1.4*q,0,0,.03*s,.08*s,.05*s);for(const l of this.legs)this.out(l,q?.85:1,0,0)}
   }
+  // (struck, a of it, the blow's way x and z (beastrig3d.js BEAST_HURT): its body pressed down and thrown that way over its feet, its claws up)
+  hurt(a,x,z){const b=this.body;this.pose(-1.2*a,1.6*z*a,.14*z*a,-.14*a,.55*a,.35*a);b.position.x=1.5*x*a;b.rotation.z=-.16*x*a;for(const l of this.legs)this.out(l,1,0,0)}
   /* dead: back, over onto its back, its legs drawn up over it; curl, down with its legs drawn in; limp, flat, its tail along the ground; splay, flat, its legs out */
   fall(how,v){
     const K=this.K,h=this.hip,y0=h.userData.y;
@@ -117,18 +120,20 @@ class BlobRig3D extends BeastBody{
     for(const [i,u,v] of [[6,1.5,1.05],[3,.8,.6]]){const p=this.pts[2*N+i];patch(p.j,'#f4fbf0',[Math.sin(p.a)*p.w,p.y,Math.cos(p.a)*p.w],p.a,U[3],u,v)}
     if(this.L.band)patch(top.j,pal(this.L.band)[1],[0,K.top,0],0,1.57,1.5,1.5)
   }
-  // (each point's place: w how wide it is, h how high, up off the ground, on its top leant forward; wave: its rim run out unevenly)
-  shape(w,h,up=0,on=0,wave=0){for(const p of [...this.pts,this.top]){const q=p.w*w*(1+wave*(p.k?0:[.05,.28,.12,.22,-.05,.14,0][p.i])),y=p.y*h,f=on*y/this.K.top;p.j.position.set(Math.sin(p.a)*q,up+y,Math.cos(p.a)*q+f);
+  // (each point's place: w how wide it is, h how high, up off the ground, on its top leant forward; wave: its rim run out unevenly; side: its top leant to its left)
+  shape(w,h,up=0,on=0,wave=0,side=0){for(const p of [...this.pts,this.top]){const q=p.w*w*(1+wave*(p.k?0:[.05,.28,.12,.22,-.05,.14,0][p.i])),y=p.y*h,f=on*y/this.K.top;p.j.position.set(Math.sin(p.a)*q+side*y/this.K.top,up+y,Math.cos(p.a)*q+f);
     // (squashed, its faces turn up to the light)
     if(p.w){const e=BlobRig3D.UP[p.k+1];p.j.quaternion.setFromAxisAngle(this.axis.set(-Math.cos(p.a),0,Math.sin(p.a)),Math.atan(Math.tan(e)*w/h)-e)}}}
   act(clip,t){
     const [what,how]=clip.split(':'),s=Math.sin(2*Math.PI*t),E=(a,b)=>beastEase(t,a,b);this.hip.position.set(0,0,0);this.hip.rotation.set(0,0,0);
     if(what==='walk'||what==='trot'||what==='run'){const high=what==='walk'?1.4:3,a=Math.max(0,s),b=Math.max(0,-s);this.shape(1-.1*a+.14*b,1+.16*a-.26*b,high*a,1.4*Math.cos(2*Math.PI*t))}
     else if(what==='atk'||what==='breath'){const w=E(0,.3),b=E(.3,.5),r=E(.62,1),u=w-b,g=b-r;this.shape(1+.16*u-.14*g,1-.3*u+.3*g,0,-1.4*u+3*g)}
-    else if(what==='leap')this.shape(.9,1.12,0,1);else if(what==='hit')this.shape(1.16,.76,0,-1.6);else if(what==='rear')this.shape(1+.18*t,1-.3*t,0,-1.5*t);
+    else if(what==='leap')this.shape(.9,1.12,0,1);else if(what==='hit'||what==='reel')this.thrown(what,how,t);else if(what==='rear')this.shape(1+.18*t,1-.3*t,0,-1.5*t);
     else if(what==='fall'){const v=E(0,.9);how==='sag'?this.shape(1+.05*v,1-.78*v,.4*v,0,1.4*v):how==='burst'?this.shape(1+.3*v,1+.5*Math.sin(Math.PI*v)-.94*v,.4*v,0,v):this.shape(1+.12*v,1-.9*v,.4*v,0,1.9*v)}
     else this.shape(1+.025*s,1-.05*s)
   }
+  // (struck: squashed, its top thrown the blow's way)
+  hurt(a,x,z){this.shape(1+.22*a,1-.32*a,0,2.2*z*a,0,2.2*x*a)}
 }
 
 /* a wyrm: one skin from its tail's tip to its neck, a joint to each ring of it, the tail lying behind it, the neck reared; its head,
@@ -155,9 +160,11 @@ class SerpentRig3D extends BeastBody{
     const [what,how]=clip.split(':'),turn=2*Math.PI*t,s=Math.sin(turn),E=(a,b)=>beastEase(t,a,b);
     if(what==='walk'||what==='trot'||what==='run')this.coil(.28+.06*Math.sin(2*turn),-.24,0,.42,-turn);
     else if(what==='atk'||what==='breath'){const w=E(0,.32),b=E(.32,.52),r=E(.64,1),u=w-b,g=b-r;this.coil(-.55*u+1.25*g,.35*u-.62*g,.65*(E(.1,.4)-E(.5,.62)),.22,0)}
-    else if(what==='leap')this.coil(.9,-.5,.5,.2,0);else if(what==='hit')this.coil(-.45,.5,.2,.25,1);else if(what==='rear')this.coil(-.6*t,.4*t,.3*t,.25,1);
+    else if(what==='leap')this.coil(.9,-.5,.5,.2,0);else if(what==='hit'||what==='reel')this.thrown(what,how,t);else if(what==='rear')this.coil(-.6*t,.4*t,.3*t,.25,1);
     else if(what==='fall'){this.fall(how,E(0,.9));for(const L of [[...this.neck,this.head],this.tail])this.lift(L[0],L.slice(2))}else this.coil(.05*s,-.06*s,0,.26+.02*s,.6+.1*s)
   }
+  // (struck: its neck thrown the blow's way, its jaws open)
+  hurt(a,x,z){this.coil(.55*z*a,-.45*z*a,.3*a,.26,.6);const n=this.neck.length;for(const j of this.neck)j.rotation.y+=.6*x*a/n}
   /* dead: flat, its neck down along the ground; belly, rolled over, its pale side up; arch, its back humped, its head down */
   fall(how,v){
     const N=this.neck,h=this.hip,b=how==='arch'?[.75,.55,.25,-.05,-.1]:how==='belly'?[1.3,.35,.02,-.06,-.02]:[1.05,.3,.02,-.08,-.03];this.coil(0,.15*v,.25*v,.3,1.4+how.length*.4);
