@@ -221,9 +221,13 @@ function partySpeed(o,list){const sp=listSpeeds(list);return MAP_BASE*paceRatio(
    is half slowed; else at its point, by its style: a column (marchstyles.js TravelStyle) the whole of it there, any other only
    TRAVEL_STYLES.share of a road's bonus. TRAVEL_STYLES.on false: at its point, as before. A party's (partyGround: the land, rough
    ground for riders), yours (heroGround), a caravan's (caravanGround) */
-function armyGround(o,at,arg){const T=TRAVEL_STYLES;if(!T.on)return at(o.x,o.y,arg);const a=marchMen(o);
-  if(!a){const v=at(o.x,o.y,arg);return v>1&&!TravelStyle.column(o)&&(RoadBand.at(o.x,o.y)||terrAt(o.x,o.y)===T_ROAD)?1+(v-1)*T.share:v}
-  const U=a.units,n=U.length,m=Math.min(T.sample,n);let s=0,k=0;for(let i=0;i<m;i++){const u=U[Math.floor((i+.5)*n/m)];if(u.dead)continue;s+=at(u.x,u.y,arg);k++}return k?s/k:at(o.x,o.y,arg)}
+function armyGround(o,at,arg){const T=TRAVEL_STYLES;if(!T.on)return at(o.x,o.y,arg,o);const a=marchMen(o);
+  if(!a){const v=at(o.x,o.y,arg,o);return v>1&&!TravelStyle.column(o)&&(RoadBand.at(o.x,o.y)||terrAt(o.x,o.y)===T_ROAD)?1+(v-1)*T.share:v}
+  const U=a.units,n=U.length,m=Math.min(T.sample,n);let s=0,k=0;for(let i=0;i<m;i++){const u=U[Math.floor((i+.5)*n/m)];if(u.dead)continue;s+=at(u.x,u.y,arg,o,u);k++}return k?s/k:at(o.x,o.y,arg,o)}
+/* the drawn land's rise under a walker, the way he goes (map.js riseAt; the owner, 2026-12-22: "Make movement slow only when going up
+   hills in incline"): a man marched in his band (u), the way he faces; else your band toward where it is bound, another by its last
+   step (router.js Router.way); not known, level */
+function treadRise(o,x,y,u){if(u&&u.dir!=null)return riseAt(x,y,Math.cos(u.dir),Math.sin(u.dir));if(!o||o===P)return headingRise(x,y,P.tx,P.ty);const r=Router.way(o);return r?riseAt(x,y,r.hx,r.hy):0}
 // (what o's men stand on, the same men armyGround weighs: {names: [[the ground's name, how many]] most first, road: how many on a road
 // or track, n: how many asked}; none marched man by man: its point's. The Party card's ground (render.js; the owner, 2026-11-01: "Road"
 // shown while most of the army stood in the woods))
@@ -231,12 +235,12 @@ function armyGroundMix(o){const a=TRAVEL_STYLES.on&&marchMen(o),C=new Map();let 
   const add=(x,y)=>{const r=regionAt(x,y);C.set(r.name,(C.get(r.name)||0)+1);if(RoadBand.on(x,y)||terrAt(x,y)===T_ROAD)road++;k++};
   if(!a)add(o.x,o.y);else{const U=a.units,n=U.length,m=Math.min(TRAVEL_STYLES.sample,n);for(let i=0;i<m;i++){const u=U[Math.floor((i+.5)*n/m)];if(!u.dead)add(u.x,u.y)}if(!k)add(o.x,o.y)}
   return{names:[...C].sort((p,q)=>q[1]-p[1]),road,n:k}}
-const partyGround=(x,y,ride)=>Math.max(.45,speedAt(x,y)||1)*(ride&&roughFor(x,y)?.8:1);
-const caravanGround=(x,y)=>Math.max(.5,speedAt(x,y)||1);
+const partyGround=(x,y,ride,o,u)=>Math.max(.45,speedAt(x,y,null,null,treadRise(o,x,y,u))||1)*(ride&&roughFor(x,y)?.8:1);
+const caravanGround=(x,y,arg,o,u)=>Math.max(.5,speedAt(x,y,null,null,treadRise(o,x,y,u))||1);
 // (your band's: the land for your race and mounts, a Pathfinder's and Woodcraft's ease, rough ground for riders; HERO_GROUND: what
 // travelMul knows of your band for it)
 const HERO_GROUND={ign:null,ride:false,fly:false};
-function heroGround(x,y){const H=HERO_GROUND;let t=(terrAt(x,y)===T_MOUNT&&!H.fly?(headingUp(x,y,P.tx,P.ty)===false?LAB_WALK.cliffDown:LAB_WALK.cliff):speedAt(x,y,P.race,H.ign)||1)*headingMul(x,y,P.tx,P.ty)*(G.keys&&G.keys.shift?LAB_WALK.run:1);if(t<1&&has('path'))t=1-(1-t)/2;if(t<1&&terrAt(x,y)===T_FOREST)t=1-(1-t)*(1-Math.min(WOODCRAFT.cap,WOODCRAFT.per*skill('wood')));
+function heroGround(x,y,arg,o,u){const H=HERO_GROUND;let t=(terrAt(x,y)===T_MOUNT&&!H.fly?(headingUp(x,y,P.tx,P.ty)===false?LAB_WALK.cliffDown:LAB_WALK.cliff):speedAt(x,y,P.race,H.ign,treadRise(P,x,y,u))||1)*(G.keys&&G.keys.shift?LAB_WALK.run:1);if(t<1&&has('path'))t=1-(1-t)/2;if(t<1&&terrAt(x,y)===T_FOREST)t=1-(1-t)*(1-Math.min(WOODCRAFT.cap,WOODCRAFT.per*skill('wood')));
   // (a winged mount flies over the land's slopes too, which no home ground levels (map.js slopeMulAt): any land at the open's pace,
   // the weather's still; the owner, 2026-11-28: "make sure mount system work": a griffin went 0.8 its pace over a hill's slope; over
   // the rock, the mountains' too, as over open land: map.js heroFlies)

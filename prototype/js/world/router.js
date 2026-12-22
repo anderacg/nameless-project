@@ -92,7 +92,9 @@ const Router={
   // (marchstyles.js TRAVEL_STYLES.steady, TravelStyle long): the plain way from where you stand, no road keeping, so a click a little
   // way along the road walks there, not back to the road's nearest node first; the way drawn ahead of you, gfx/worldui.js wuiWay's walker, too)
   travel(o,goal,step){if(goal.road===ROAD_GO.keep&&(o===P||!(o instanceof WorldObject))&&TRAVEL_STYLES.steady&&!TravelStyle.long(P))goal={x:goal.x,y:goal.y};
-    const ok=wayTravel(o,goal,step),r=ROUTES.get(o);if(r){r.gx=goal.x;r.gy=goal.y;r.ax=o.x;r.ay=o.y}return ok},
+    const x0=o.x,y0=o.y,ok=wayTravel(o,goal,step),r=ROUTES.get(o);if(r){r.gx=goal.x;r.gy=goal.y;r.ax=o.x;r.ay=o.y;const dx=o.x-x0,dy=o.y-y0,l=Math.hypot(dx,dy);if(l>1e-6){r.hx=dx/l;r.hy=dy/l}}return ok},
+  // (the way o's last step went, {hx, hy} a unit; none taken, null: the land's rise under it, world.js treadRise)
+  way(o){const r=ROUTES.get(o);return r&&r.hx!=null?r:null},
   reach(a,b){const L=landPieces(),i=wayTile(a),j=wayTile(b);return i>=0&&j>=0&&L[i]>=0&&L[i]===L[j]},
   open(x,y,from){return wayOpenSpot(x,y,from)},
   // (the graph's days at WAY.pace, by the pace asked)

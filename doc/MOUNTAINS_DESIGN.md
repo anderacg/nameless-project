@@ -106,7 +106,7 @@ All four are answered (the owner, 2026-12-08: "Go with your recommendations"): t
 
 **Step 2, the highland** (`genMountMark`, the last step of the graph; `world/map.js` `massifAt`, `highlandAt`, `SLOPE`):
 - Bit 128 of the map's `high` marks the massif on rock and the highland on other land: range ground within `band` 3 levels of the line, a pass's notch with it. A lone cliff is not the massif.
-- Speeds (§4 Q2): the hills ×0.8 of open ground (`SLOPE.mul` was `[1,.8,.55,.4]`, now `[1,.88,.7,.58]`), the highland ×0.65 (`SLOPE.high` .76 on top). The lab's walk up and down (`LAB_WALK`) set so their mean is the slope's.
+- Speeds (§4 Q2): the hills ×0.8 of open ground (`SLOPE.mul` was `[1,.8,.55,.4]`, now `[1,.88,.7,.58]`), the highland ×0.65 (`SLOPE.high` .76 on top). The lab's walk up and down (`LAB_WALK`) set so their mean is the slope's. Since 2026-12-22 (the owner: "slow only when going up hills in incline") these two price the router's steps and the ways only: a walker is slowed where the drawn land rises under him (map.js `GRADE`), so the hills' and the highland's level ground is walked at open ground's pace (measured x1.00 and x0.99 at tile centres), the snow's x0.6 kept.
 
 **Step 3, the mountain drawn** (`data/world.js` `TILE_ATLAS.highland`, `TILE_ATLAS.mount`; `gfx/tileatlas.js` `taMount`, `taTh`; `gfx/tileground.js`; `gfx/worldterrain.js`):
 - The massif is lifted from the land's height on top of the terraces, eased into the lift's room. Its bare rock is lit by the one light, with strata faces on the steep, crags along its ridges and snow above the climate's line.

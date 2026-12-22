@@ -1365,7 +1365,14 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  after 600 frames). W1-W6, B2 and the generator's sums held. Checked: the commit before (bbf3a113) gives 8df72347 and d4fda0ad;
 //  then W7 62519339 to befd367d the same day: a centre's hull is drawn round the building alone (holdMain), its fountain, carts and
 //  crates on footings of their own, so its square is open to walk; W8 and the rest held)
-const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'be75240a',W4:'dd8f6d5d',W5:'7fdb1e40',W6:'51398425',W7:'befd367d',W8:'503b3bb0',B2:'1e789fb9'};
+// (W7, W8 re-recorded 2026-12-22, on purpose: a walker is slowed by a hill only where the drawn land rises under him the way he goes
+//  (the owner, 2026-12-22: "Make movement slow only when going up hills in incline but once it stabilizes then the speed should back
+//  to normal"; world/map.js GRADE, riseAt, gradeMul, world.js treadRise): every band's pace on the hills and the highland changed (it
+//  was the tile's slope class and the highland's factor, slow across their level ground), so where each stands after a time moved.
+//  Its values: W7 befd367d to 97190cd4 (the 3 days), W8 503b3bb0 to 7c1f2783 (the movers after 600 frames). W1-W6, B2 and the
+//  generator's sums held: the generator and the router's costs (slopeMulAt) are untouched. Checked: the commit before (d3866844)
+//  gives befd367d and 503b3bb0)
+const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'be75240a',W4:'dd8f6d5d',W5:'7fdb1e40',W6:'51398425',W7:'97190cd4',W8:'7c1f2783',B2:'1e789fb9'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold

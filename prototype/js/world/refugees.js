@@ -70,7 +70,7 @@ function updateRefugees(d){
     // (afraid of you: away while they see you or remember you (engage.js fearSeen), and never on to their refuge through you: safeRefuge)
     const dx=P.x-r.x,dy=P.y-r.y,pd=Math.hypot(dx,dy),o=asRefugees(r),afraid=r.fear&&(TravelAwareness.sees(o)||fearSeen(o)&&!safeRefuge(r,gateGoal(to),armyMid(P)));
     if(afraid){Router.flee(r,{x:r.x+dx,y:r.y+dy},moveStep(REFUGEE_SPD,d));r.dir=dx>0?-1:1}
-    else{const ox=r.x;Router.travel(r,gateGoal(to),moveStep(REFUGEE_SPD*Math.max(.5,speedAt(r.x,r.y)||1),d));r.dir=r.x>=ox?1:-1}
+    else{const ox=r.x;Router.travel(r,gateGoal(to),moveStep(REFUGEE_SPD*Math.max(.5,speedAt(r.x,r.y,null,null,treadRise(r,r.x,r.y))||1),d));r.dir=r.x>=ox?1:-1}
     if(Math.hypot(to.x-r.x,to.y+12-r.y)<8){GateFile.start(asRefugees(r),to);refugeesArrive(r,to);r.gone=true;continue}// (in at the gate, one after another, as an army: gatefile.js)
     // bandits rob them of what they carry, and some do not survive it
     const b=!r.robbed&&bandits.find(o=>Math.hypot(o.x-r.x,o.y-r.y)<12);

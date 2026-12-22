@@ -16,9 +16,11 @@ const SPEEDMUL=[1,.85,1,0,1.1,0,.6];
 // is walked, times its kind's; from snow levels up (the map's lv) the cold heights slower still; high: the highland (highlandAt)
 // slower again; how much farther one sees a level up. The owner, 2026-12-08 ("Go with your recommendations": the hills x0.8 of open
 // ground, the highland x0.65): mul was [1,.8,.55,.4], the hills x0.68 (seed 1, the time a tile takes); now x0.80, the highland x0.65
-// (tests/mountains.js). Everyone's alike: speedAt, the router's ways and its graph (router.js), your band's (world.js heroGround))
+// (tests/mountains.js). Since 2026-12-22 it prices the router's ways and its graph only (router.js), and eases sight: a walker's pace
+// is by the land as drawn under him (GRADE below), the snow's alone its tile's (snowMulAt))
 const SLOPE={mul:[1,.88,.7,.58],high:.76,snow:14,cold:.6,sight:.03,sightMax:.5,blend:true,wood:.45};// (blend, wood: sight by the ground eased from tile to tile, a wood's cover: visMulAt, sightCover)
 const slopeMulAt=(i,m=WM)=>{const S=m&&m.slope;if(!S)return 1;let v=SLOPE.mul[S[i]];if(m.lv&&m.lv[i]>=SLOPE.snow)v*=SLOPE.cold;return m.high&&highlandAt(i,m)?v*SLOPE.high:v};
+const snowMulAt=(i,m=WM)=>m&&m.slope&&m.lv&&m.lv[i]>=SLOPE.snow?SLOPE.cold:1;
 /* the way's price of a climb (the owner, 2026-11-15: "feel free to change the path finding"): a step from tile a to tile b costs, over
    its ground's, up tiles of open ground for each level climbed and down for each level gone down (the map's lv); a road's grade,
    road of it. So a way goes round a hill, along a valley and over a range by its lowest pass rather than straight over the top
@@ -124,7 +126,8 @@ let WAY_NOSWIM=false;
    highground character speed should be different"; in place of the map's even SLOPE there: your band's, world.js heroGround, by where
    it is heading; up and down set 2026-12-08 so their mean is SLOPE.mul's, your band as quick across a hill as any: were .5, 1.15, .3, .55); Shift
    held, run times faster, its stamina going staRun times as fast; slopes and steep ground tire a band staSlope, staSteep times the
-   march (supply.js staminaRate) */
+   march (supply.js staminaRate). Since 2026-12-22 up, down, steep and steepDown are the pace over a face of the land as drawn, a
+   low one's and a high one's (GRADE), everyone's */
 const LAB_WALK={up:.55,down:1.21,steep:.4,steepDown:1,run:1.6,staRun:1.8,staSlope:1.25,staSteep:1.7,cliff:.16,cliffDown:.24,staCliff:3.5,climbBand:6,climbCost:7};
 /* the lab's climbers: a cliff is rock no band walks, but a small one (climbBand men or fewer, its hero with the Climber node: data/tree.js athl_climb, perk 'climb') climbs a lone one, never the massif (rockOk)
    while it has stamina, at cliff of its pace (world.js heroGround), tiring climbing staCliff times the march (supply.js), a cliff's
@@ -142,8 +145,21 @@ const rockOk=(i,fly=WAY_FLY,climb=WAY_CLIMB)=>tiles[i]===T_MOUNT&&(fly||climb&&!
 // (whether heading from (x, y) toward (tx, ty) goes uphill: true, false, or null (no heading, no land's height))
 function headingUp(x,y,tx,ty){if(tx==null||ty==null)return null;const dx=tx-x,dy=ty-y,l=Math.hypot(dx,dy);if(l<1)return null;const hf=typeof landHeight==='function'?landHeight(WM):null;if(!hf)return null;
   return hf((x+dx/l*6)*2,(y+dy/l*6)*2)>hf(x*2,y*2)}
-function headingMul(x,y,tx,ty){const S=WM&&WM.slope;if(!S||tx==null||ty==null)return 1;const i=Math.floor(y/TILE)*MW+Math.floor(x/TILE),c=S[i];if(c!==1&&c!==2)return 1;
-  const up=headingUp(x,y,tx,ty);if(up==null)return 1;return (c===2?(up?LAB_WALK.steep:LAB_WALK.steepDown):up?LAB_WALK.up:LAB_WALK.down)/SLOPE.mul[c]}
+/* the ground a walker treads, as it is drawn (the owner, 2026-12-22: "Make movement slow only when going up hills in incline but once
+   it stabilizes then the speed should back to normal", "Make climbing animation match with hill edges"). A tile's slope class is the
+   lab's smooth land's, but the land is drawn in level benches with faces between (gfx/tileatlas.js atlasHeight): your band went at a
+   slope's pace, in a climber's stance, over 28 px of level ground about one 7 px face, and at the highland's pace all over its level
+   top. Now a walker is slowed only where the drawn land rises under him the way he goes. GRADE: ahead and back, the map px before
+   and behind his feet the rise is taken over (his move up a face begins its reach ahead and ends past it: marchdraw.js MARCH_ACT reach, span); rise, the px of
+   it where the going is still level, a face's (LAB_WALK.up, down) and a high one's (steep, steepDown), eased between; show, the
+   rise his stance shows (marchdraw.js marchSlope). gradedAt: a graded way (a ford's tile, a road's, or well into a road's band as
+   drawn: roadband.js), cut down the bank: the way's own pace, however the land lies. riseAt: the rise the way (hx, hy) heads, up +;
+   headingRise: toward (tx, ty); gradeMul: the pace for it */
+const GRADE={ahead:2,back:6,rise:[1,6,13],show:3};
+function gradedAt(x,y){const t=terrAt(x,y);return t===T_FORD||t===T_ROAD||typeof RoadBand!=='undefined'&&(RoadBand.at(x,y)&63)>=ROAD_BAND.name*63}
+function riseAt(x,y,hx,hy,J=GRADE){if(!(hx||hy)||!WM||typeof atlasHeight!=='function'||gradedAt(x,y))return 0;const F=atlasHeight(WM);return F(x+hx*J.ahead,y+hy*J.ahead)-F(x-hx*J.back,y-hy*J.back)}
+function headingRise(x,y,tx,ty){if(tx==null||ty==null)return 0;const dx=tx-x,dy=ty-y,l=Math.hypot(dx,dy);return l<1?0:riseAt(x,y,dx/l,dy/l)}
+function gradeMul(r,W=LAB_WALK){const [a,b,c]=GRADE.rise,u=Math.abs(r),s=r>0?W.up:W.down,t=r>0?W.steep:W.steepDown;return u<=a?1:u<b?1+(s-1)*(u-a)/(b-a):u<c?s+(t-s)*(u-b)/(c-b):t}
 function heroSwims(){if(typeof P==='undefined'||!P)return true;if(P.bsta!=null&&P.bsta<=0)return false;let h=0,n=0;
   for(const k in P.troops||{}){const c=P.troops[k];if(!(c>0))continue;n+=c;if(ST[k]&&tagsOf(ST[k]).includes('heavy'))h+=c}return !(n&&h/n>=.5)}
 const walkAt=(x,y)=>{const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);return tx>=0&&ty>=0&&tx<MW&&ty<MH&&walkTile(ty*MW+tx)};
@@ -167,15 +183,16 @@ function regionAt(x,y,tile){const t=terrAt(x,y),c=climAt(x,y),road=tile?0:RoadBa
   return{t,c,name:road===2?TRACK_NAMES[c]:road?(RoadBand.mat(RoadBand.at(x,y))===3?PAVED_NAMES[c]:REGION_NAMES[c][T_ROAD]):REGION_NAMES[c][t],road}}
 // base travel speed for anyone; race only matters for the player's own party. On a road's band (world/roadband.js) its road's
 // speed, blended to the land's over its shoulder; a road's own tile its road's; a ford, water and the peaks by their tiles; all of it
-// times the weather's there (world/weather.js Weather.speed: rain and snow slower, a blizzard or a sandstorm much slower)
-function speedAt(x,y,race,extra){
+// times the weather's there (world/weather.js Weather.speed: rain and snow slower, a blizzard or a sandstorm much slower). rise: the
+// drawn land's rise under him the way he goes (riseAt; world.js treadRise), the one thing a hill slows him by; not given, level
+function speedAt(x,y,race,extra,rise=0){
   const t=terrAt(x,y),c=climAt(x,y);if(t===T_MOUNT||t===T_WATER&&!walkAt(x,y))return 0;
   const home=(race?RACES[race].home:[]).concat(extra||[]),w=Weather.speed(x,y,c,home);
   if(t===T_WATER)return WATER.speed[waterBand(Math.floor(y/TILE)*MW+Math.floor(x/TILE))]*w;// (wading, swimming: WATER)
   const b=t===T_FORD?0:RoadBand.at(x,y);if(t===T_ROAD)return RoadBand.speed(b,race)*w;
   const tm=(t===T_FOREST&&home.includes('forest'))||(t===T_HILL&&home.includes('hills'))?1:SPEEDMUL[t];
   const cm=home.includes(c)?1:CLIMMUL[c];
-  const land=Math.max(.25,Math.max(.35,tm*cm)*slopeMulAt(Math.floor(y/TILE)*MW+Math.floor(x/TILE)))*(race==='human'&&c==='grass'&&t===T_OPEN?1.1:1);
+  const land=Math.max(.25,Math.max(.35,tm*cm)*snowMulAt(Math.floor(y/TILE)*MW+Math.floor(x/TILE))*gradeMul(rise))*(race==='human'&&c==='grass'&&t===T_OPEN?1.1:1);
   return (b?Math.max(land,land+(RoadBand.speed(b,race)-land)*RoadBand.share(b)):land)*w;
 }
 /* sight by the ground, times the weather's (fog, a blizzard or a sandstorm short). The ground's part is its tile's (visTile: a hill

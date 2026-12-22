@@ -71,22 +71,37 @@ Kit.suite(({ok,info})=>{
  {let bad=[];for(const kind of ['camp','hideout','travelers'])for(let i=1;i<4;i++){const m1=t.PX.clusterModel({kind,seed:i*131+7,env:'grass',snow:0,detail:1}),m2=t.PX.clusterModel({kind,seed:i*131+7,env:'grass',snow:0,detail:2});
    const f1=m1.marks.fire,f2=m2.marks.fire;if(!f1||!f2||Math.abs(f2[0]/2-f1[0])>1||Math.abs(f2[1]/2-f1[1])>1)bad.push(kind+i)}
   ok(!bad.length,'a camp\'s fire mark the same at either detail (the flame drawn where its pit is)'+(bad.length?': '+bad.join(' '):''))}
- // ---- slopes and cliffs quicker down than up (map.js headingUp, headingMul; world.js heroGround)
- {const S=t.WM.slope,hf=t.landHeight(t.WM);let found=null;
-  for(let i=0;i<S.length&&!found;i++){if(S[i]!==2)continue;const x=(i%t.MW+.5)*TILE,y=(Math.floor(i/t.MW)+.5)*TILE;for(let k=0;k<8&&!found;k++){const a=k*.785,tx=x+Math.cos(a)*20,ty=y+Math.sin(a)*20;
-   if(t.headingUp(x,y,tx,ty)===true&&t.headingUp(x,y,x-(tx-x),y-(ty-y))===false)found={x,y,tx,ty,bx:x-(tx-x),by:y-(ty-y)}}}
-  if(!found)info('no steep tile found');else{const up=t.headingMul(found.x,found.y,found.tx,found.ty),dn=t.headingMul(found.x,found.y,found.bx,found.by);
-   ok(Math.abs(up*t.SLOPE.mul[2]-t.LAB_WALK.steep)<1e-9&&Math.abs(dn*t.SLOPE.mul[2]-t.LAB_WALK.steepDown)<1e-9&&dn>up,'steep ground: up at '+t.LAB_WALK.steep+', down at '+t.LAB_WALK.steepDown)}
+ // ---- a walker slowed only where the drawn land rises under him the way he goes, quicker down it (map.js GRADE, riseAt, gradeMul; world.js
+ // heroGround; the owner, 2026-12-22: "Make movement slow only when going up hills in incline but once it stabilizes then the speed
+ // should back to normal". It was the tile's slope class, the lab's smooth land's: slow, and a climber's stance, all over a level bench)
+ {const F=t.atlasHeight(t.WM),J=t.GRADE,W=t.LAB_WALK,R=J.rise,P=t.P,land=(x,y)=>{const k=t.terrAt(x,y);return (k===t.T_OPEN||k===t.T_HILL)&&!t.gradedAt(x,y)&&!t.RoadBand.at(x,y)};let E=null;
+  // (a face of the drawn land going east: level 16 px before it and after, open land, off any road)
+  for(let ty=3;ty<t.MH-3&&!E;ty++)for(let x=48;x<t.MW*TILE-48&&!E;x++){const y=(ty+.5)*TILE,h0=F(x,y),h1=F(x+1,y);if(h1-h0<R[1]||h1-h0>=R[2])continue;let flat=true;
+   for(let d=1;d<=16&&flat;d++)flat=F(x-d,y)===h0&&F(x+1+d,y)===h1&&land(x-d,y)&&land(x+1+d,y)&&t.snowMulAt(Math.floor(y/TILE)*t.MW+Math.floor((x+d)/TILE))===1&&t.snowMulAt(Math.floor(y/TILE)*t.MW+Math.floor((x-d)/TILE))===1;
+   if(flat)E={x:x+.5,y,h:h1-h0}}
+  ok(t.gradeMul(0)===1&&t.gradeMul(R[0])===1&&t.gradeMul(-R[0])===1&&Math.abs(t.gradeMul(R[1])-W.up)<1e-9&&Math.abs(t.gradeMul(-R[1])-W.down)<1e-9&&Math.abs(t.gradeMul(R[2]+5)-W.steep)<1e-9&&Math.abs(t.gradeMul(-R[2]-5)-W.steepDown)<1e-9&&t.gradeMul((R[1]+R[2])/2)<W.up&&t.gradeMul((R[1]+R[2])/2)>W.steep,
+   'the pace by the rise: level 1, up a face '+W.up+' and down it '+W.down+', a high one '+W.steep+' and '+W.steepDown+', eased between');
+  ok(!!E,'the drawn land has a face on open ground, level each side');if(E){const tx0=P.tx,ty0=P.ty,rc=P.race,wth=t.Weather.speed;t.Weather.speed=()=>1;P.race=null;
+   try{const at=(d,to)=>{P.tx=E.x+to*60;P.ty=E.y;return t.heroGround(E.x+d,E.y)},flatSp=at(-14,1),slow=[],fast=[];
+    for(let d=-16;d<=16;d+=.5){const v=at(d,1);if(v<flatSp-1e-6)slow.push(d);if(at(d,-1)>flatSp+1e-6)fast.push(d)}
+    const up=at(1,1),dn=at(-1,-1),want=t.gradeMul(E.h);
+    ok(slow.length>0&&slow[0]>=-J.ahead-.5&&slow[slow.length-1]<=J.back+.5&&slow.length<=2*(J.ahead+J.back)+1,'going up a face '+E.h+' px high your band is slow from '+slow[0]+' to '+slow[slow.length-1]+' px of it only (GRADE ahead '+J.ahead+', back '+J.back+'), the level ground each side at its own pace');
+    ok(Math.abs(up/flatSp-want)<1e-6&&want<=W.up+1e-9,'on the face it goes up at x'+(up/flatSp).toFixed(2)+' of the level');
+    ok(dn>flatSp&&Math.abs(dn/flatSp-t.gradeMul(-E.h))<1e-6&&fast.length>0&&fast[0]>=-J.back-.5&&fast[fast.length-1]<=J.ahead+.5,'going down it, quicker (x'+(dn/flatSp).toFixed(2)+'), there only');
+    ok(at(-14,1)===at(-14,-1)&&at(14,1)===at(14,-1)&&t.riseAt(E.x+14,E.y,1,0)===0&&t.riseAt(E.x+1,E.y,0,0)===0,'level ground is walked alike either way; standing, no rise');
+    // (his stance: marchdraw.js marchSlope)
+    const u=d=>({x:E.x+d,y:E.y,dir:0,type:'spearman',id:3}),o={x:E.x,y:E.y};
+    ok(t.marchSlope(u(1),o)==='up'&&t.marchSlope({...u(1),dir:Math.PI},o)==='down'&&t.marchSlope(u(-14),o)===null&&t.marchSlope(u(14),o)===null&&t.marchSlope({...u(14),dir:Math.PI},o)===null,
+     'a marcher climbs at the face, facing up it; turned round he goes down; on the level each side he walks (the owner, 2026-12-22: "Make climbing animation match with hill edges")');
+    // (a graded way: the road's own pace over the face)
+    const g0=window.gradedAt;window.gradedAt=()=>true;try{ok(t.riseAt(E.x+1,E.y,1,0)===0&&t.marchSlope(u(1),o)===null,'on a graded way (a road, a ford) no rise: the way is cut through the bank')}finally{window.gradedAt=g0}}
+   finally{P.tx=tx0;P.ty=ty0;P.race=rc;t.Weather.speed=wth}}
   ok(t.LAB_WALK.cliffDown>t.LAB_WALK.cliff&&t.LAB_WALK.steepDown>t.LAB_WALK.steep&&t.LAB_WALK.down>t.LAB_WALK.up,'down is quicker than up on a slope, steep ground and a cliff')}
  // ---- climbing drawn (gfx/dollfigs.js DOLL_CLIMB; people.js): up, down, a cliff, a leap and a crawl each their own frames
  {const px=p=>t.unitSprite('spearman',0,false,0,p,false,false).toDataURL(),walk=px(2),sets={up:19,down:23,cliff:t.CLIFF_POSE,leap:t.JUMP_POSE,crawl:t.CRAWL_POSE},same=[];
   for(const k in sets)if(px(sets[k])===walk)same.push(k);
   ok(!same.length,'a man going up, going down, scrambling up a cliff, leaping and crawling is drawn apart from his walk'+(same.length?' (as his walk: '+same.join(', ')+')':''));
   ok(new Set([0,1,2,3].map(i=>px(t.CRAWL_POSE+i))).size>=2&&new Set([0,1,2,3].map(i=>px(t.CLIFF_POSE+i))).size>=2,'crawling and scrambling step through their frames')}
- // ---- a marcher on a slope picks its poses by the land ahead (march.js marchSlope)
- {const S=t.WM.slope;let got=null;
-  for(let i=0;i<S.length&&!got;i++){if(S[i]!==1||t.WM.kind[i]===t.T_MOUNT)continue;const x=(i%t.MW+.5)*TILE,y=(Math.floor(i/t.MW)+.5)*TILE;for(let k=0;k<8;k++){const a=k*.785;if(t.headingUp(x,y,x+Math.cos(a)*8,y+Math.sin(a)*8)===true&&t.headingUp(x,y,x-Math.cos(a)*8,y-Math.sin(a)*8)===false){got={x,y,a};break}}}
-  if(got){const u={x:got.x,y:got.y,dir:got.a,type:'spearman',id:3},o={x:got.x,y:got.y};ok(t.marchSlope(u,o)==='up'&&t.marchSlope({...u,dir:got.a+Math.PI},o)==='down','facing uphill he climbs; turned round, he goes down')}}
  // ---- a marcher's move over a ledge, a bank or out of the water, by its height, at the edge (march.js marchAct; drawn only; the owner,
  // 2026-11-18: "if the water is at foot level then there no need to jump down", "the distance to play animation should be close to edge")
  {const lift0=window.liftAt,dep0=window.drawnDepth,wet0=window.drawnWet,wd0=window.waterDepths,J=t.MARCH_ACT,E=100;let hi=10,lo=10,deep=0;

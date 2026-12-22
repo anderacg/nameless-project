@@ -135,7 +135,7 @@ const BEAST_MIND={think(m,d,hide){
     // afraid of you and remembering you (engage.js fearOf) it keeps away, just after a fight too, not back to its lair past you)
     const see=TravelAwareness.sees(m)?travelDetection(m).range:0,pw=monPower(m),at=stance(pw,m),fear=fearOf(m,at),st=dist<see||fear?at:null,hunt=M.aggro&&Math.hypot(prey.x-m.hx,prey.y-m.hy)<A.lairHunt;
     MapFlight.wing(m,true);// (hunting or fleeing, a winged one flies; wandering, it walks: world/flight.js)
-    if(m.cool>0&&!fear||!stanceMove(m,st,dist,dx,dy,see,moveStep(Speed.pace('beast')*Math.min(1,speedAt(m.x,m.y)||1),d),hunt)){MapFlight.wing(m,false);
+    if(m.cool>0&&!fear||!stanceMove(m,st,dist,dx,dy,see,moveStep(Speed.pace('beast')*Math.min(1,speedAt(m.x,m.y,null,null,treadRise(m,m.x,m.y))||1),d),hunt)){MapFlight.wing(m,false);
       {const H=Ruins.of(m);if(H){if(H.walkHome(m,d))return false}else{m.t-=d;if(m.t<=0){const R=m.id==='risen'?RisenDead.rng():monRng();m.t=2+R.next()*4;m.a=R.next()*6.283}
       // wander, but stay near the lair (a ruin's guardians: back into it, Ruins#walkHome)
       const hx=m.hx-m.x,hy=m.hy-m.y;if(Math.hypot(hx,hy)>A.lairLeash)m.a=Math.atan2(hy,hx);walk(m,Math.cos(m.a),Math.sin(m.a),moveStep(Speed.pace('beastWander'),d))}}}
