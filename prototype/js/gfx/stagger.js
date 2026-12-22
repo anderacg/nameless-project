@@ -33,10 +33,10 @@ const Stagger={ez:v=>v*v*(3-2*v),
     const m=physMass(u),S=STAGGER,W=u.s.beast?S.beasts[m<S.beastLight?'light':m>=S.beastHeavy?'heavy':'mid']:S.ways[m<S.light?'light':m>=S.heavy?'heavy':'foot'];u.stgN=(u.stgN||0)+1;u.stgS=s0;return u.stgWay=deathPick(u.id,W,4421+u.stgN)},
   // (+1: thrown the way he faces, from behind; -1: back, from the front)
   side(u,a){return a==null?-1:Math.cos(a)*(u.face<0?-1:1)>=0?1:-1},
-  // a throw that rocks him (render.js): lean (rad, + forward), dx (px, + the way he faces), dy (px, + down), live; none: null
+  // a throw that rocks him (render.js): lean (rad, + forward), dx (px, + the way he faces), dy (px, + down), e (how far through it, 0 to 1), live; none: null
   reel(u){const R=STAGGER.reel;if(!STAGGER.on||u.reelAt==null)return null;const k=u.reelK||0,e=(B.t-u.reelAt)/(R.t*(.5+.5*k));if(!(e>=0&&e<1))return null;
     const sd=this.side(u,u.reelA),env=Math.sin(e*Math.PI),steps=1+(u.id|0)%R.steps;
-    return{lean:sd*R.lean*k*env,dx:sd*Math.round(R.back*k*Math.sin(Math.min(1,e*1.6)*Math.PI/2)),dy:-Math.round(Math.abs(Math.sin(e*Math.PI*steps))*1.5*k)}},
+    return{lean:sd*R.lean*k*env,dx:sd*Math.round(R.back*k*Math.sin(Math.min(1,e*1.6)*Math.PI/2)),dy:-Math.round(Math.abs(Math.sin(e*Math.PI*steps))*1.5*k),e}},
   /* knocked down (render.js drawDowned): c his downed sprites (sprites.js downedOf: stand, him upright, his weapon kept; body,
      lying on his face). Drawn about his feet, in his facing */
   // (where in his down he is: s since, a into the fall 0-1, r 1 till he gets up then to 0, st1 the stumble, st2 the going over,

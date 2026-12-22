@@ -11,6 +11,15 @@ class Soundscape{
     fire:'flame',scout:'signal',rapid:'volley',mount:'whinny',dismount:'dismount',
     volley:'volley',counter:'block',storm:'volley',parthian:'gallop',ward:'ward'
   };
+  /* your own steps (the owner, 2026-12-22: "make sure the sound of movement matching with animation"): one is heard as your figure's
+     foot comes down, not at a distance of its own. gate: s between two (a landing sooner is left out, not kept for later: at speed,
+     every other foot); soft: the other foot's loudness; fight: a step's in a fight; ride: px of ground to a mount's hooves' cue (its
+     cue is a stretch of hoofbeats, not one: it keeps to the ground covered) */
+  static tread={gate:.32,soft:.94,fight:.6,ride:5};
+  /* how far your figure has walked on the map (march.js unit.walk: its step is drawn by it, hero3d.js march, marchdraw.js), else how
+     far you have gone; and which of its feet came down last: one each half of its stride, the first a quarter in (rig3d.js stride) */
+  static walked(){const u=typeof MARCH_ARMIES!=='undefined'&&MARCH_ARMIES.get(P)?.units.find(u=>u.type==='hero');return u?u.walk||0:WALKED.get(P)||0}
+  static foot(d,stride){return Math.floor(d/stride+.5)}
   static stepSound(terrain,climate,mounted){
     if(terrain===T_FORD||terrain===T_WATER)return 'wade';
     if(mounted)return 'trot';
@@ -20,25 +29,33 @@ class Soundscape{
   }
   static travel(active,night){
     if(!active||!sfxOn()){this.walk=null;return}
-    const now=AUDIO.ctx.currentTime,d=WALKED.get(P)||0;
+    const now=AUDIO.ctx.currentTime,m=mountDef(),d=WALKED.get(P)||0,n=this.foot(this.walked(),2*WALK.foot*WALK.step);
     if(this.walk==null||this.ctx!==AUDIO.ctx||this.walk>d){
-      this.ctx=AUDIO.ctx;this.walk=d;this.softStep=false;this.footAt=now;this.next=now+1;this.camp=0
+      this.ctx=AUDIO.ctx;this.walk=d;this.feet=n;this.softStep=false;this.footAt=now;this.next=now+1;this.camp=0
     }
     if(P.camp&&now>=this.camp){sfx('hearth');this.camp=now+2.94}
     if(now>=this.next){
       const sky=Weather.grid&&Weather.at(P.x,P.y),terrain=terrAt(P.x,P.y);
       this.ambient(sky,terrain,night,now)
     }
-    const m=mountDef(),stride=m?5:2*WALK.foot*WALK.step;
-    if(d-this.walk<stride)return;
-    this.walk=m?d:d-(d-this.walk)%stride;
+    // (mounted: its hooves' cue each stretch of ground; on foot: a step as a foot of your figure lands)
+    const landed=n!==this.feet;this.feet=n;
+    if(m?d-this.walk<this.tread.ride:!landed){if(!m)this.walk=d;return}
+    this.walk=d;
     if(m?.fly||P.camp||P.stay||(!m&&now<this.footAt))return;
     const cue=this.stepSound(terrAt(P.x,P.y),climAt(P.x,P.y),['horse','ram','stag'].includes(m?.fig?.[0]));
     if(m){sfx(cue);return}
     // Keep one cadence across terrain changes, even at fast travel speeds.
-    if(sfx(cue,{vol:this.softStep ? .94 : 1})){
-      this.softStep=!this.softStep;this.footAt=now+.32
+    if(sfx(cue,{vol:this.softStep ? this.tread.soft : 1})){
+      this.softStep=!this.softStep;this.footAt=now+this.tread.gate
     }
+  }
+  // (your steps in a fight, on foot: one as a foot of your figure lands, its step drawn by how far he has gone: render.js walkPhase)
+  static fight(b){
+    const h=b&&!b.over&&!G.paused&&sfxOn()?b.hero:null;if(!h||h.hp<=0||h.s?.mounted||unitLook(h).mount){this.pace=null;return}
+    const n=this.foot(h.walkPhase||0,2);if(this.pace==null||this.paced!==b){this.pace=n;this.paced=b;return}
+    if(n===this.pace)return;this.pace=n;
+    const w=b.world?.world(h),cue=w?this.stepSound(terrAt(w.x,w.y),climAt(w.x,w.y),false):'boots';sfx(cue,{vol:this.tread.fight})
   }
   static ambient(sky,terrain,night,now){
     const pan=(AUDIO.rng()-.5)*.8,rain=sky==='rain'||sky==='storm';

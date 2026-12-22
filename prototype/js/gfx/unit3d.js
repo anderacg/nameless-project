@@ -14,6 +14,11 @@ const UNIT_SPOT={hand:0,flame:3,back:6,size:9};
 const UNIT_TORCH=1,UNIT_UNARMED=2,UNIT_EMPTY=4;
 // (how he goes down: stagger.js ways, sprites.js deathOf fall; reel stays on his feet)
 const UNIT_DOWN={back:'fall:back',face:'fall:face',spin:'fall:side',sit:'sit',knee:'kneel',reel:'stun'},UNIT_FALL={back:'fall:back',over:'fall:face',knees:'fall:side'};
+/* struck (hit s) or thrown back on his feet (reel s): the stances it is, by the way it throws him (rig3d.js act, motion3d.js
+   MOTION3D.hit, reel); lean: the share of a thrown man's lean all of him keeps (the rest is his trunk's own, in his stance) */
+const UNIT_HURT={hit:.3,reel:.5,lean:.2,clips:{hit:{front:'hit:front',back:'hit:back',left:'hit:left',right:'hit:right'},reel:{front:'reel:front',back:'reel:back',left:'reel:left',right:'reel:right'}}};
+// (his step's stances as he sets off and pulls up, a share of a step each and the last the whole of it: rig3d.js GAIT.ease)
+const UNIT_PACE=['walk','run'].map(c=>Array.from({length:GAIT.ease.n},(_,i)=>i<GAIT.ease.n-1?c+':'+(i+1):c));
 // (a sprite's look with a body of its own: one of the peoples, on foot or on a mount that has one too (beast3d.js), or a beast)
 const unitLooks=L=>!!L&&(!!L.beast||!!L.race&&(!L.mount||mountLooks(L)));
 // (the rig a look is built with: a person's, a beast's)
@@ -127,14 +132,14 @@ function fallenBare(){if(B.world||!B.corpses||typeof World3D!=='undefined'&&Worl
 class Units3D{
   constructor(V,scene=V.scene,U=V.veilU,up=up3,cam=V.cam){
     Object.assign(this,{V,scene,U,up,cam,n:0,sig:0,cap:0,plain:false,on:false,lit:false,most:0,least:0,tris:0});this.store=UnitStore.of(V);
-    this.way=new WeakMap();this.beasts=new Beasts3D(this);this.birds=new Birds3D(this);this.critters=new Critters3D(this);this.plains={value:0};this.whole={value:1}
+    this.way=new WeakMap();this.paces=new WeakMap();this.beasts=new Beasts3D(this);this.birds=new Birds3D(this);this.critters=new Critters3D(this);this.plains={value:0};this.whole={value:1}
   }
   // (this scene's flags, its men's and those planted in it: gfx/flags3d.js; made when the first is asked for)
   get flags(){return this._flags||(this._flags=new Flags3D(this.V,this.scene,this.U,this.cam))}
   // (none this frame yet; size: a man's here (1 on a field of its own, less on the map): far enough off for the plain bodies, or so far that they are cards again (WORLD3D.units))
   begin(size=WORLD_BATTLE.sprite/WORLD_BATTLE.scale){
     const Q=WORLD3D.units,C=this.cam,P=World3D.pace,px=C?.top?this.V.cv.height/(C.top-C.bottom)*this.V.rise*24*size:99;
-    this._flags?.begin();this.n=0;this.sig=0;this.most=this.least=0;this.tris=0;this.on=Q.on&&!!this.V.r?.capabilities?.vertexTextures&&px>=Q.cards;this.plain=px<Q.plain||Q.pace&&P.lv>=WORLD3D.pace.steps.length;
+    this._flags?.begin();this.n=0;this.sig=0;this.clock=performance.now()/1000;this.most=this.least=0;this.tris=0;this.on=Q.on&&!!this.V.r?.capabilities?.vertexTextures&&px>=Q.cards;this.plain=px<Q.plain||Q.pace&&P.lv>=WORLD3D.pace.steps.length;
     if(this.on)this.store.tick();this.birds.begin();
     // (the last frame's people, to tell which way each has gone: goes)
     const f=this.folk;this.folk=this.crowd;this.crowd=f;this.nf=this.nc||0;this.nc=0
@@ -234,9 +239,9 @@ class Units3D{
     const v=(torch?UNIT_TORCH:0)|(G.bare?UNIT_EMPTY:Units3D.sheathed(w));
     const t=(u.walk||0)/(4*WALK.foot*WALK.step)+(u.id||0)*.25,arms=pole&&SHOULDER.on?'march':'walk';
     let low='idle',lt=Time.t*.43+(u.id||0)*.37,high='idle',ht=lt,tip=0;
-    const E=Units3D.steep(pose,t);
+    const E=Units3D.steep(pose,t),pc=L.beast||L.mount?null:this.pace(u,go,false);
     if(E){low=E.clip;high=pole&&pose<=26?arms:low;lt=ht=E.t;tip=E.lean}
-    else if(go){low='walk';high=arms;lt=ht=t}
+    else if(pc){low=pc;high=arms==='walk'?pc:arms;lt=ht=t}
     else if(G.bare)high='march',ht=0;
     if(reducedMotion()&&!go)lt=ht=0;
     const dir=u.dir??marchFacing(o);
@@ -273,29 +278,46 @@ class Units3D{
   fight(u,moved,cl,hit,cut){
     const L=modelLook(u);if(!this.on||!unitLooks(L))return false;
     const w=B.world,n=w&&World3D.now,k=(w?WORLD_BATTLE.sprite/w.scale:1)*(u.bossK||1),age=u.atkAt==null?1e9:B.t-u.atkAt,run=moved&&u.spdNow>u.s.spd*.75,shoots=!!u.s.range&&!u.inMelee,dk=Defence.now(u),rl=Stagger.reel(u);
-    const t=(u.walkPhase||0)/4+(u.v||0)*.25;let low,lt=t,high=null,ht=0,tip=this.bend(u),dx=0,side=0,bd,bl;
-    if(moved)low=cl==='up'?'climb':cl==='down'?'down':run?'run':'walk';else{low='idle';lt=reducedMotion()?0:B.t*.43+(u.id||0)*.37}
+    const t=(u.walkPhase||0)/4+(u.v||0)*.25,dir=this.faces(u,moved,shoots),hurt=Units3D.hurt(u,dir,rl),pc=L.beast||L.mount?null:this.pace(u,moved,run);let low,lt=t,high=null,ht=0,tip=this.bend(u),dx=0,side=0,bd,bl;
+    if(moved)low=cl==='up'?'climb':cl==='down'?'down':pc||(run?'run':'walk');else if(pc)low=pc;else{low='idle';lt=reducedMotion()?0:B.t*.43+(u.id||0)*.37}
     if(u.stun>0)high='stun',ht=B.t*.8;
     else if(u.shot)high='aim',ht=u.shot.t/(u.shot.aim||1);
     else if(dk){high=dk==='dodge'?'guard':u.defH==='low'?'block:low':'block:high';const s=Math.sin((B.t-u.defAt)/DEFENCE.anim*Math.PI);if(dk==='dodge'&&u.defV!=='side'){tip-=.18*s;dx-=2*s}else if(dk==='dodge')side=(u.id&1?2:-2)*s;else if(u.defV==='push')dx-=2*s}
     else if(shoots&&age<ATK_ANIM)high='loose',ht=age/ATK_ANIM;
     // (a blow struck or wound up: its own clip, as long as it lasts, blows3d.js; a big one's an overhead one)
     else if(!shoots&&!L.beast&&(bd=this.store.body(L,0))&&(bl=Blow3D.of(u,bd.stance.rig,L.size?'overhead':null)))high='atk:'+bl.id,ht=bl.t;
-    else if(u.hitAt!=null&&B.t-u.hitAt<BODY_LIFE.flinch||rl)high='hit';
+    else if(hurt)high=hurt.clip,ht=hurt.t;
     else if(shoots&&u.cd>0&&u.atkAt!=null&&!moved){high='load';ht=(age-ATK_ANIM)*1.1%1}
     else if(!moved&&this.near(u))high='guard',ht=lt;
     if(high===null){high=low;ht=lt}
-    // (standing, his legs go with his arms: a blow's stride, a guard's)
-    if(!moved){low=high;lt=ht}
-    if(rl){tip+=rl.lean*.7;dx+=rl.dx}
-    if(u.stagAt!=null&&B.t-u.stagAt<.3){const s=Math.sin((B.t-u.stagAt)/.3*Math.PI);dx-=2*s;tip-=.15*s}
-    const x=w?n.footX:u.x,y=(w?n.up:this.up(u.x,u.y))+(u.lifted&&w?0:(u.z||0)*k),z=w?n.footZ:u.y,dir=this.faces(u,moved,shoots),wash=hit?UNIT_HIT:this.mood(u);
+    // (standing, his legs go with his arms: a blow's stride, a guard's; not while he pulls up, his legs his step's last)
+    if(!moved&&!pc){low=high;lt=ht}
+    // (thrown back, he is moved; on foot it is his trunk that takes it, in his stance (hurt), not all of him tipped over)
+    const afoot=!L.beast&&!L.mount;
+    if(rl){tip+=rl.lean*(afoot?UNIT_HURT.lean:.7);dx+=rl.dx}
+    if(!afoot&&u.stagAt!=null&&B.t-u.stagAt<.3){const s=Math.sin((B.t-u.stagAt)/.3*Math.PI);dx-=2*s;tip-=.15*s}
+    const x=w?n.footX:u.x,y=(w?n.up:this.up(u.x,u.y))+(u.lifted&&w?0:(u.z||0)*k),z=w?n.footZ:u.y,wash=hit?UNIT_HIT:this.mood(u);
     if(L.beast){const D=this.beasts.doing(u,BEASTS3D[L.beast],rl);return this.beasts.wild(u,L,x+Math.cos(dir)*dx*k,y,z+Math.sin(dir)*dx*k,k,dir,moved,D,rl?-rl.lean*.3:0,cut,wash)}
     if(L.mount){const c=Math.cos(dir)*dx*k,s=Math.sin(dir)*dx*k;return this.beasts.fight(u,L,x+c,y,z+s,k,dir,moved,{high,ht,tip},rl,cut,wash)}
     if(!this.put(L,0,x,y,z,k,dir,low,lt,high,ht))return false;
     if(tip)this.lean(tip);if(cut)this.wade(this.line(cut*k));
     if(dx||side)this.move((this.s*dx-this.c*side)*k,(this.c*dx+this.s*side)*k);
     this.wash(wash);return true
+  }
+  /* his step as he sets off and pulls up (GAIT.ease: grown to its full in t s and back, in n shares, each a stance of its own):
+     the stance his legs are in, null once he stands. moved: he goes; run: at a run */
+  pace(u,moved,run){
+    const E=GAIT.ease,now=this.clock;let s=this.paces.get(u);if(!s)this.paces.set(u,s={k:moved?1:0,t:now,run});
+    const dt=Math.min(.1,Math.max(0,now-s.t));s.t=now;if(moved)s.run=run;s.k=Math.max(0,Math.min(1,s.k+(moved?dt:-dt)/E.t));
+    const n=reducedMotion()?moved?E.n:0:Math.max(moved?1:0,Math.round(s.k*E.n));return n?UNIT_PACE[s.run?1:0][n-1]:null
+  }
+  /* struck, or thrown back on his feet (stagger.js reel; a blow that staggers him, duel.js): how he takes it, {kind, way, clip, t},
+     thrown the way the blow went (attacks.js HIT_WAY, a throw's u.reelA) against the way he faces (dir), his feet where they are. null: neither */
+  static hurt(u,dir,rl=Stagger.reel(u)){
+    const H=UNIT_HURT,O=Units3D.hurting||(Units3D.hurting={});let kind,t,a=HIT_WAY.get(u);
+    if(rl){kind='reel';t=rl.e;a=u.reelA}else if(u.stagAt!=null&&B.t-u.stagAt<H.reel){kind='reel';t=(B.t-u.stagAt)/H.reel}else if(u.hitAt!=null&&B.t-u.hitAt<H.hit){kind='hit';t=(B.t-u.hitAt)/H.hit}else return null;
+    const c=a==null?-1:Math.cos(a-dir),s=a==null?0:Math.sin(a-dir);
+    O.kind=kind;O.way=c<-.5?'front':c>.5?'back':s>0?'right':'left';O.clip=H.clips[kind][O.way];O.t=Math.max(0,Math.min(1,t));return O
   }
   // (his lean into his run or back from a stop, eased: physics.js physLean)
   bend(u){const s=this.way.get(u),w=physLean(u);if(!s)return w;const b=s.b??w;return s.b=b+(w-b)*Math.min(1,Math.max(0,B.t-(s.bt??B.t))*8),s.bt=B.t,s.b}

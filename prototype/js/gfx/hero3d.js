@@ -78,12 +78,18 @@ class Hero3D{
     this.mat.emissive.setScalar(p.hit*.69);
     // (a blow from how he stood as it began, and back to how he stands; his legs his step's when he walks, his seat's when he rides)
     const b=p.clip?null:p.blow;if(b&&b.at!==this.blowAt){this.blowAt=b.at;this.from=this.rig.keep(this.from)}
-    if(p.clip)this.rig.act(p.clip,p.t);else{this.rig.pose(p);if(b)Blow3D.act(this.rig,b.id,b.t,!p.move&&!S,this.from)}if(S)this.rig.straddle();
+    // (struck, or thrown back on his feet: his trunk and arms take it, and his feet if he stands: motion3d.js MOTION3D.hit, reel)
+    if(p.clip)this.rig.act(p.clip,p.t);else{this.pace(p);this.rig.pose(p);if(b)Blow3D.act(this.rig,b.id,b.t,!p.move&&!S,this.from);else if(p.hurt)Motion3D.play(this.rig,MOTION3D[p.hurt.kind][p.hurt.way],p.hurt.t,!p.move&&!S)}if(S)this.rig.straddle();
     const t=footTilt(this.up,x,z,foot),q=(v,s)=>Math.round(v*s);
     this.body.U.lean.value.set(t?t[0]:0,t?t[1]:0,t?t[2]:0);
     // (what his shadow shows of him: the map drawn again when it changes, not at each breath)
-    this.sig=q(x,4)*1.31+q(y,4)*2.17+q(z,4)*3.11+q(m.rotation.y,16)*7.7+q(p.phase*(p.move||0),4)*5.3+q(p.attack+p.block*2+p.draw*4+(p.blow&&!p.clip?p.blow.t*8:0),12)*11.9+q(p.time||0,2)*.37+(p.clip?q(p.t,16)*3.7+p.clip.length+q(p.lean||0,16):0)+(this.rig.hip.id||0);
+    this.sig=q(x,4)*1.31+q(y,4)*2.17+q(z,4)*3.11+q(m.rotation.y,16)*7.7+q(p.phase*(p.move||0),4)*5.3+q(p.attack+p.block*2+p.draw*4+(p.blow&&!p.clip?p.blow.t*8:0),12)*11.9+q(p.time||0,2)*.37+(p.hurt&&!p.clip?q(p.hurt.t,12)*2.3:0)+(p.clip?q(p.t,16)*3.7+p.clip.length+q(p.lean||0,16):0)+(this.rig.hip.id||0);
     return true
+  }
+  // (his step eased in as he sets off and out as he pulls up, and between his walk and his run: rig3d.js GAIT.ease)
+  pace(p){
+    const now=performance.now()/1000,dt=Math.min(.1,Math.max(0,now-(this.paceT??now))),k=reducedMotion()?1:Math.min(1,dt*3/GAIT.ease.t),go=this.go||0,fast=this.fast||0;this.paceT=now;
+    this.go=go+((p.move||0)-go)*k;if(Math.abs(this.go-(p.move||0))<.03)this.go=p.move||0;if(p.move)this.fast=fast+((p.run||0)-fast)*k;p.move=this.go;p.run=this.fast||0
   }
   // On the map (marchdraw.js drawMarcherAt): kit what he carries (marchgear.js), dy, pose, cut and up as everyone's (unit3d.js march).
   march(u,L,kit,dy,pose,cut,up=0){
@@ -110,9 +116,10 @@ class Hero3D{
     const shoots=!!u.s.range&&!u.inMelee,attack=!shoots||u.atkAt==null?0:Math.max(0,Math.min(1,(B.t-u.atkAt)/ATK_ANIM)),blow=!shoots&&this.rig?Blow3D.of(u,this.rig):null;
     const block=B.blocking||pose===DEF_POSE||pose===DEF_LOW?1:0;
     const draw=u.shot?Math.min(1,u.shot.t/(u.shot.aim||1)):B.draw?Math.min(1,B.draw.t/DRAW_TIME):0;
+    const H=Units3D.hurt(u,Number.isFinite(B.aim)?B.aim:u.face<0?Math.PI:0),hurt=H?(this.hurt||(this.hurt={})):null;if(H){hurt.kind=H.kind;hurt.way=H.way;hurt.t=H.t}
     return this.stand(u,L,{
       move:moved?1:0,run:moved&&u.spdNow>u.s.spd*.75?1:0,phase:(u.walkPhase||0)*Math.PI/2,time:reducedMotion()?0:B.t,
-      attack,blow,style:u.atkLook||u.atkStyle,hit:hit?1:0,block,draw,cut
+      attack,blow,style:u.atkLook||u.atkStyle,hit:hit?1:0,block,draw,cut,hurt
     })
   }
   // Knocked down, the way he goes (stagger.js), and up again.
@@ -131,7 +138,7 @@ class Hero3D{
     if(!L.mount)return this.place(L,X,Y,Z,k,dir,p);
     const z=u.lifted?0:u.z||0,S=this.mounted(u,L,X,Y-(u.lifted?0:z*k),Z,k,dir,!!p.move,p.rear,p.cut,p.hit,z*k);if(!S)return false;
     // (in the saddle, his arms at the reins but when he strikes, guards or draws)
-    return this.place(L,X,Y,Z,k,dir,p.clip||p.attack||p.blow||p.block||p.draw?{...p,move:0,run:0,phase:0}:{...p,clip:'seat',t:S.t},false,S)
+    return this.place(L,X,Y,Z,k,dir,p.clip||p.attack||p.blow||p.block||p.draw||p.hurt?{...p,move:0,run:0,phase:0}:{...p,clip:'seat',t:S.t},false,S)
   }
   // (his mount put under him among the men (beast3d.js), rear: how far up it rears; up: px over the ground (x, y, z), a winged one's
   //  flown there (world/flight.js), another's leapt; his seat on it, t how far through its stride; null: none)

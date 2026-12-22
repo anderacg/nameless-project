@@ -1,0 +1,97 @@
+'use strict';
+/* a body's step and what it does between its stances (gfx/rig3d.js GAIT, stride; gfx/motion3d.js MOTION3D.hit, reel; gfx/unit3d.js
+   pace, hurt; the owner, 2026-12-22: "design movement animations to be more fluid? Like running animations. And add animation such as
+   being hit or knockback (without turning entire body) and other small between frame animation"): a planted foot stays where it is
+   put while he goes over it, a runner is off the ground between his feet and a walker never, an arm goes against its own leg, a step
+   comes round to where it began, every build's the same table; setting off and pulling up a share of a step; standing, his weight
+   shifts and comes round; struck, his trunk takes it the way the blow went and his feet stay, and he is back as he stood; a fight's
+   man wears it, turned no further; a step is heard as a foot lands; and no draw of Math.random */
+window.RUN=()=>{
+  const r=Kit.report(),s=document.createElement('script');window.requestAnimationFrame=()=>0;s.src=WORLD3D.lib;
+  s.onerror=()=>{r.ok(false,'Three.js loads');r.out()};
+  s.onload=()=>{const was=B,R0=Math.random;try{run(r)}catch(e){r.exc(e)}finally{B=was;Math.random=R0}r.out()};
+  document.body.appendChild(s)
+};
+function run(r){
+  const T=THREE,tau=2*Math.PI,v=new T.Vector3();
+  const base=unitSprite('hum_guard',0,false,0,0,false,true,'#3a6ac0').who,mk=o=>new Rig3D({...base,shield:null,offShield:null,...o},{bare:true,detail:1});
+  const R=mk({weapon:null}),[RL,LL]=R.legs,ankle=RL.foot.userData.y,leg=R.hip.userData.y-ankle;
+  const at=b=>{R.hip.updateMatrixWorld(true);b.getWorldPosition(v);return [v.x,v.y,v.z]};
+
+  // ---- a step: each foot planted and carried back under him, then lifted and swung forward
+  const N=64,walk=[],run=[];
+  for(const [run_,out] of [[0,walk],[1,run]])for(let i=0;i<N;i++){R.stride(i/N*tau,1,run_);out.push({l:at(LL.foot),r:at(RL.foot),hip:R.hip.position.y,yaw:R.hip.rotation.y})}
+  const down=p=>Math.abs(p[1]-ankle)<.002*leg,both=(S,f)=>S.filter(q=>f(down(q.l),down(q.r))).length/N;
+  r.ok(both(walk,(a,b)=>!a&&!b)===0&&both(walk,(a,b)=>a&&b)>.1,'a walker always has a foot on the ground, and both for a moment: '+(both(walk,(a,b)=>a&&b)*100).toFixed(0)+'% of his stride');
+  r.ok(both(run,(a,b)=>!a&&!b)>.15&&both(run,(a,b)=>a&&b)===0,'a runner is off the ground between his feet: '+(both(run,(a,b)=>!a&&!b)*100).toFixed(0)+'% of his stride');
+  // (planted, a foot goes back by as much each picture as he goes forward: it does not slide)
+  {const slide=(S,len)=>{let worst=0;const per=len*leg/N*2;for(let i=0;i<N;i++){const a=S[i],b=S[(i+1)%N];if(down(a.l)&&down(b.l))worst=Math.max(worst,Math.abs((a.l[2]-b.l[2])-per/(2*GAIT[S===walk?'walk':'run'].down)))}return worst/leg};
+   r.ok(slide(walk,GAIT.walk.len)<.004&&slide(run,GAIT.run.len)<.004,'a planted foot is carried back evenly, at one pace: off by '+(slide(walk,GAIT.walk.len)*100).toFixed(2)+'% and '+(slide(run,GAIT.run.len)*100).toFixed(2)+'% of a leg')}
+  {const span=S=>Math.max(...S.map(q=>q.l[2]))-Math.min(...S.map(q=>q.l[2])),top=S=>Math.max(...S.map(q=>q.l[1]))-ankle,bob=S=>Math.max(...S.map(q=>q.hip))-Math.min(...S.map(q=>q.hip));
+   r.ok(span(run)>span(walk)*1.1&&top(run)>top(walk)*2.5&&bob(run)>bob(walk)*1.3,'a run is not a quick walk: a longer stride ('+(span(walk)/leg).toFixed(2)+' → '+(span(run)/leg).toFixed(2)+' of a leg), a higher foot ('+(top(walk)/leg).toFixed(2)+' → '+(top(run)/leg).toFixed(2)+'), more rise and fall ('+(bob(walk)/leg).toFixed(3)+' → '+(bob(run)/leg).toFixed(3)+')')}
+  {const jump=S=>{let w=0;for(let i=0;i<N;i++){const a=S[i],b=S[(i+1)%N];w=Math.max(w,Math.hypot(a.l[1]-b.l[1],a.l[2]-b.l[2]),Math.abs(a.hip-b.hip)*4)}return w/leg};
+   r.ok(jump(walk)<.12&&jump(run)<.2,'a step comes round to where it began, with no jump in it: '+jump(walk).toFixed(3)+', '+jump(run).toFixed(3)+' of a leg a picture at most')}
+  // (his feet land where a step is heard: his left a quarter of the way round, his right half a stride on)
+  {const low=(ph,l)=>{R.stride(ph,1,0);return at(l.foot)[1]-ankle};
+   r.ok(low(tau*.25-.5,LL)>.02*leg&&low(tau*.25+.05,LL)<.01*leg&&low(tau*.75-.5,RL)>.02*leg&&low(tau*.75+.05,RL)<.01*leg,'his left foot lands a quarter of the way round his step and his right half a stride on');
+   const st=2*WALK.foot*WALK.step,ph=w=>w*Math.PI/(2*WALK.foot*WALK.step);
+   r.ok(Soundscape.foot(.5*st-.1,st)===0&&Soundscape.foot(.5*st+.1,st)===1&&Soundscape.foot(1.5*st+.1,st)===2&&Math.abs(ph(.5*st)-tau*.25)<1e-9&&Math.abs(ph(1.5*st)-tau*.75)<1e-9,'and that is where a step is heard on the map (soundscape.js foot): at '+.5*st+' px walked and each '+st+' after');
+   r.ok(Soundscape.foot(.9,2)===0&&Soundscape.foot(1.1,2)===1&&Soundscape.foot(3.1,2)===2,'and in a fight, by his step\'s own count')}
+  // ---- his arms against his legs
+  {const swing=(k,ph)=>{k.act('walk',ph);return [k.arms[0].upper.rotation.x,k.arms[1].upper.rotation.x]},hands=(k,ph)=>{k.act('walk',ph);k.hip.updateMatrixWorld(true);return k.arms.map(a=>a.hand.getWorldPosition(new T.Vector3()).z)};
+   const a=hands(R,.25),b=hands(R,.75);R.act('walk',.25);const lf=at(LL.foot)[2],rf=at(RL.foot)[2];
+   r.ok(lf>rf&&a[0]>a[1]&&b[1]>b[0],'empty hands swing against their own legs: his left foot before him, his right hand is ('+a.map(x=>x.toFixed(1)).join(' / ')+')');
+   const K=mk({weapon:'sword'});const c=hands(K,.25),d=hands(K,.75),e=hands(R,.25),f=hands(R,.75);
+   r.ok(Math.abs(c[0]-d[0])<Math.abs(e[0]-f[0])&&Math.abs(c[1]-d[1])>.5,'a sword hand swings less than an empty one, his free hand as ever');
+   R.act('run',.25);const el=-R.arms[0].elbow.rotation.x;R.act('walk',.25);r.ok(el>-R.arms[0].elbow.rotation.x+.5,'a runner\'s elbows are bent')}
+  // ---- every build, every hold
+  {const bad=[];for(const race of ['human','elf','dwarf','orc','goblin'])for(const w of [null,'sword','spear','great','bow'])for(const sh of [null,base.shield||'round']){const k=new Rig3D({...base,race,weapon:w,shield:w==='great'||w==='bow'?null:sh,offShield:null},{bare:true,detail:1});
+     for(const c of ['walk','run','walk:1','run:1','idle','guard','stun'])for(let i=0;i<8;i++){k.act(c,i/8);k.hip.updateMatrixWorld(true);const y=Math.min(...k.legs.map(l=>l.foot.getWorldPosition(v).y-l.foot.userData.y));if(!Number.isFinite(k.hip.position.y+k.body.rotation.x+k.arms[0].upper.rotation.x+k.legs[0].thigh.quaternion.x)||y<-.05*leg)bad.push(race+' '+w+' '+c)}}
+   r.ok(!bad.length,'one table for every build and hold, no foot under the ground: '+(bad.slice(0,4).join()||'5 builds'))}
+
+  // ---- between his stances: setting off and pulling up, and standing
+  {const span=c=>{let a=1e9,b=-1e9;for(let i=0;i<16;i++){R.act(c,i/16);const z=at(LL.foot)[2];a=Math.min(a,z);b=Math.max(b,z)}return b-a};
+   const n=GAIT.ease.n,S=Array.from({length:n-1},(_,i)=>span('walk:'+(i+1))),full=span('walk');
+   r.ok(S.every((x,i)=>x>.05*leg&&x<full*.95&&(!i||x>S[i-1]))&&span('run:1')<span('run')*.95,'setting off and pulling up are shares of a step: '+S.map(x=>(x/full).toFixed(2)).join()+' of it');
+   const U=new Units3D({scene:new T.Scene(),r:null},new T.Scene(),null,()=>0,null),u={id:1},seq=[];let now=10;
+   const step=(moved,run)=>{U.clock=now;now+=1/60;return U.pace(u,moved,run)};
+   r.ok(step(false,false)===null,'a man who stands is in no step');
+   for(let i=0;i<20;i++)seq.push(step(true,false));const up=seq.indexOf('walk');
+   r.ok(seq[0]==='walk:1'&&up>0&&up<=Math.ceil(GAIT.ease.t*60)+1&&seq.slice(up).every(c=>c==='walk'),'he sets off through a shorter step, in '+(up/60).toFixed(2)+' s');
+   const dn=[];for(let i=0;i<20;i++)dn.push(step(false,false));const end=dn.indexOf(null),part=dn.filter(c=>/^walk:\d$/.test(c)).length;
+   r.ok(part>=2&&dn.slice(0,end).every(c=>c==='walk'||/^walk:\d$/.test(c))&&/^walk:\d$/.test(dn[end-1])&&end<=Math.ceil(GAIT.ease.t*60)+1&&dn.slice(end).every(c=>c===null),'and pulls up through it, in '+(end/60).toFixed(2)+' s: his legs are not snapped straight ('+part+' pictures of a shorter step)');
+   for(let i=0;i<20;i++)step(true,true);const rn=[step(true,true)];for(let i=0;i<20;i++)rn.push(step(false,true));
+   r.ok(rn[0]==='run'&&rn.some(c=>/^run:\d$/.test(c))&&!rn.some(c=>/^walk/.test(c))&&rn[20]===null,'a runner pulls up from his run');
+   r.ok(RIG_CLIPS.idle[0]>=8&&RIG_CLIPS.guard[0]>=6&&RIG_CLIPS.idle[1]&&RIG_CLIPS.hit[0]>=6&&!RIG_CLIPS.hit[1]&&RIG_CLIPS.reel[0]>=6,'standing, on guard, struck and thrown back are each several pictures');
+   const hips=[],heads=[];for(let i=0;i<=12;i++){R.act('idle',i/12);hips.push(R.hip.position.x);heads.push(R.head.rotation.y)}
+   r.ok(Math.max(...hips)-Math.min(...hips)>.1&&Math.abs(hips[0]-hips[12])<1e-6&&Math.abs(heads[0]-heads[12])<1e-6&&Math.max(...heads)-Math.min(...heads)>.1,'standing, his weight shifts and he looks about, and it comes round')}
+
+  // ---- struck, and thrown back on his feet
+  {const K=mk({weapon:'sword'}),pose=(c,t)=>{K.act(c,t);K.hip.updateMatrixWorld(true);return{l:K.legs[1].foot.getWorldPosition(new T.Vector3()),rf:K.legs[0].foot.getWorldPosition(new T.Vector3()),head:K.head.getWorldPosition(new T.Vector3()),hip:K.hip.position.clone(),yaw:K.hip.rotation.y,bx:K.body.rotation.x,bz:K.body.rotation.z}};
+   const g=pose('guard',0),ways=['front','back','left','right'],bad=[];
+   for(const kind of ['hit','reel'])for(const w of ways){const D=MOTION3D[kind][w];if(!D||!D.k.length){bad.push(kind+':'+w);continue}
+     const a=pose(kind+':'+w,0),z=pose(kind+':'+w,1),m=pose(kind+':'+w,D.k[0][0]);
+     if(a.head.distanceTo(g.head)>.05||z.head.distanceTo(g.head)>.05||z.l.distanceTo(g.l)>.05)bad.push(kind+':'+w+' ends');
+     if(Math.abs(m.yaw)>1e-6)bad.push(kind+':'+w+' turns');
+     const dz=m.head.z-g.head.z,dx=m.head.x-g.head.x,want=w==='front'?dz<-.8:w==='back'?dz>.8:w==='left'?dx>.8:dx<-.8;if(!want)bad.push(kind+':'+w+' way '+dx.toFixed(1)+','+dz.toFixed(1));
+     if(m.l.y<K.legs[1].foot.userData.y-.05||m.rf.y<K.legs[0].foot.userData.y-.05)bad.push(kind+':'+w+' feet')}
+   r.ok(!bad.length,'struck or thrown back, he begins and ends on his guard, his head goes the way the blow went, he is not turned and his feet stay on the ground: '+(bad.join()||'4 ways each'));
+   const h=pose('hit:front',MOTION3D.hit.front.k[0][0]),rl=pose('reel:front',MOTION3D.reel.front.k[1][0]);
+   r.ok(g.head.z-rl.head.z>g.head.z-h.head.z&&MOTION3D.reel.front.s>MOTION3D.hit.front.s,'thrown back is more than struck, and longer');
+   // (which way: the blow's own against the way he faces)
+   B={t:10};const u={hitAt:10-.05,face:1},way=(a,dir)=>{HIT_WAY.set(u,a);return Units3D.hurt(u,dir,null)?.way};
+   r.ok(way(Math.PI,0)==='front'&&way(0,0)==='back'&&way(Math.PI/2,0)==='right'&&way(-Math.PI/2,0)==='left'&&way(0,Math.PI)==='front'&&way(null,0)==='front','a blow against the way he faces throws him back, one from behind forward, one across him to its side');
+   const H=Units3D.hurt(u,0,null);r.ok(H.kind==='hit'&&H.clip===UNIT_HURT.clips.hit[H.way]&&Math.abs(H.t-.05/UNIT_HURT.hit)<1e-9,'it is his stance for as long as it lasts ('+UNIT_HURT.hit+' s)');
+   u.hitAt=10-UNIT_HURT.hit-.01;r.ok(Units3D.hurt(u,0,null)===null,'and then he stands as he did');
+   u.stagAt=10-.1;HIT_WAY.set(u,Math.PI);const G=Units3D.hurt(u,0,null);r.ok(G.kind==='reel'&&G.way==='front'&&G.clip==='reel:front','a blow that staggers him rocks him back on his feet');
+   r.ok(Units3D.hurt(u,0,{e:.5,lean:.2,dx:2}).kind==='reel'&&Units3D.hurt(u,0,{e:.5,lean:.2,dx:2}).t===.5,'so does a throw, by how far through it he is');
+   B=null}
+  // (a blow marks the way it went, and nothing more of the fight: attacks.js hit)
+  {const src=String(Fighter.prototype.wound);r.ok(/HIT_WAY\.set\(t,/.test(src)&&src.match(/HIT_WAY/g).length===1&&!/hitA\b/.test(src),'a blow\'s way is kept beside him (HIT_WAY), not on him, and the fight never reads it: it is for the drawing alone')}
+
+  // ---- no draw of Math.random
+  {let draws=0;const R0=Math.random,K=mk({weapon:'sword'}),U=new Units3D({scene:new T.Scene(),r:null},new T.Scene(),null,()=>0,null);Math.random=()=>{draws++;return R0()};
+   for(const c of ['walk','run','walk:1','run:1','idle','guard','stun','hit:front','hit:left','reel:back','reel:right'])for(let i=0;i<8;i++)K.act(c,i/8);
+   B={t:5};Units3D.hurt({hitAt:4.9},0,null);B=null;U.clock=1;U.pace({},true,false);Soundscape.foot(3,4);Math.random=R0;
+   r.ok(draws===0,'none of it draws from Math.random: '+draws)}
+}
