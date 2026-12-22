@@ -12,8 +12,6 @@ const UNIT_AT={place:0,face:4,body:8,show:12,tilt:16,size:20};
 const UNIT_SPOT={hand:0,flame:3,back:6,size:9};
 // (a body's options (UnitStore body): a torch in his off hand; his weapon left off; his weapon left off, held as if it were there)
 const UNIT_TORCH=1,UNIT_UNARMED=2,UNIT_EMPTY=4;
-// (his blows' clips by their look: battle/duel.js atkLook, sprites.js ATK_BASE)
-const UNIT_BLOWS={swing:'atk:swing',thrust:'atk:thrust',overhead:'atk:overhead',low:'atk:low',high:'atk:high',bash:'atk:bash',kick:'atk:kick',jab:'atk:jab',hook:'atk:hook',grapple:'atk:grapple'};
 // (how he goes down: stagger.js ways, sprites.js deathOf fall; reel stays on his feet)
 const UNIT_DOWN={back:'fall:back',face:'fall:face',spin:'fall:side',sit:'sit',knee:'kneel',reel:'stun'},UNIT_FALL={back:'fall:back',over:'fall:face',knees:'fall:side'};
 // (a sprite's look with a body of its own: one of the peoples, on foot or on a mount that has one too (beast3d.js), or a beast)
@@ -273,12 +271,14 @@ class Units3D{
   fight(u,moved,cl,hit,cut){
     const L=modelLook(u);if(!this.on||!unitLooks(L))return false;
     const w=B.world,n=w&&World3D.now,k=(w?WORLD_BATTLE.sprite/w.scale:1)*(u.bossK||1),age=u.atkAt==null?1e9:B.t-u.atkAt,run=moved&&u.spdNow>u.s.spd*.75,shoots=!!u.s.range&&!u.inMelee,dk=Defence.now(u),rl=Stagger.reel(u);
-    const t=(u.walkPhase||0)/4+(u.v||0)*.25;let low,lt=t,high=null,ht=0,tip=this.bend(u),dx=0,side=0;
+    const t=(u.walkPhase||0)/4+(u.v||0)*.25;let low,lt=t,high=null,ht=0,tip=this.bend(u),dx=0,side=0,bd,bl;
     if(moved)low=cl==='up'?'climb':cl==='down'?'down':run?'run':'walk';else{low='idle';lt=reducedMotion()?0:B.t*.43+(u.id||0)*.37}
     if(u.stun>0)high='stun',ht=B.t*.8;
     else if(u.shot)high='aim',ht=u.shot.t/(u.shot.aim||1);
     else if(dk){high=dk==='dodge'?'guard':u.defH==='low'?'block:low':'block:high';const s=Math.sin((B.t-u.defAt)/DEFENCE.anim*Math.PI);if(dk==='dodge'&&u.defV!=='side'){tip-=.18*s;dx-=2*s}else if(dk==='dodge')side=(u.id&1?2:-2)*s;else if(u.defV==='push')dx-=2*s}
-    else if(age<ATK_ANIM){ht=age/ATK_ANIM;high=shoots?'loose':L.size?'atk:overhead':UNIT_BLOWS[u.atkLook]||UNIT_BLOWS[u.atkStyle]||'atk:swing'}
+    else if(shoots&&age<ATK_ANIM)high='loose',ht=age/ATK_ANIM;
+    // (a blow struck or wound up: its own clip, as long as it lasts, blows3d.js; a big one's an overhead one)
+    else if(!shoots&&!L.beast&&(bd=this.store.body(L,0))&&(bl=Blow3D.of(u,bd.stance.rig,L.size?'overhead':null)))high='atk:'+bl.id,ht=bl.t;
     else if(u.hitAt!=null&&B.t-u.hitAt<BODY_LIFE.flinch||rl)high='hit';
     else if(shoots&&u.cd>0&&u.atkAt!=null&&!moved){high='load';ht=(age-ATK_ANIM)*1.1%1}
     else if(!moved&&this.near(u))high='guard',ht=lt;

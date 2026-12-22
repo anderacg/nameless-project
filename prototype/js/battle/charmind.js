@@ -192,7 +192,7 @@ class ChampionMind extends CharacterMind{
     if(u.s.range)return attack(u,t);
     const C=this.state,CB=ChampionMind.comboOf(u),step=C.win>0?(C.step+1)%CB.length:0,tired=tiredMul(u).dmg;
     staSpend(u,blowSta(step,CB));C.spT=0;C.step=step;const c=CB[step],a=Math.atan2(t.y-u.y,t.x-u.x);
-    u.cd=(c.cd*((u.s.cd||.8)/.45)*.9+CHAR_AI.pause)*BATTLE_RHYTHM.strike;C.win=u.cd+COMBO_WINDOW;u.atkAt=B.t;u.atkStyle=STYLE[c.shape];u.face=Math.cos(a)>=0?1:-1;
+    u.cd=(c.cd*((u.s.cd||.8)/.45)*.9+CHAR_AI.pause)*BATTLE_RHYTHM.strike;C.win=u.cd+COMBO_WINDOW;u.atkAt=B.t;u.atkStyle=STYLE[c.shape];Blows.as(u,CB.id,step,H);u.face=Math.cos(a)>=0?1:-1;
     const R=(u.s.reach||12)+c.reach,life=c.shape==='slam'||c.shape==='spin'?.32:.2;
     B.slashes.push({kind:c.shape,x:u.x,y:u.y-6,a,life,max:life,arc:c.arc,r:R,col:u.team?'255,170,150':c.col,w:c.w,dir:c.dir,area:c.area,wid:c.wid});
     let n=0;for(const e of champFoes(u)){if(!inShape(u.x,u.y,a,R,c,e))continue;if(!n)Duel.meet(u,e);if(!H&&step<CB.length-1&&Defence.stops(u,e)){n++;continue}/* (met in his stance: defence.js; a finisher never) */hit(u,e,u.s.dmg*tired*c.mult*(.85+Math.random()*.3)*(c.shape==='thrust'?Math.max(.5,1-.2*n):1),shapeDt(c.shape,dtOf(u.s)));knock(e,u.x,u.y,c.kb||0);if(c.stun)stun(e,c.stun);if(H&&PHYSICS.on)physBlow(u,e,H);n++}
@@ -202,7 +202,7 @@ class ChampionMind extends CharacterMind{
   hard(t,H){const C=this.state,CB=ChampionMind.comboOf(this.u);C.step=CB.length-2;C.win=1;this.blow(t,H)}
   // a champion's own: the shove or bash (those in front knocked back and staggered), the roll (away, unhurt while it lasts)
   shove(t,M){const u=this.u;
-    const C=this.state,a=Math.atan2(t.y-u.y,t.x-u.x);C.sp-=M.sp;u.atkAt=B.t;u.face=Math.cos(a)>=0?1:-1;
+    const C=this.state,a=Math.atan2(t.y-u.y,t.x-u.x);C.sp-=M.sp;u.atkAt=B.t;Blows.as(u,'bash');u.face=Math.cos(a)>=0?1:-1;
     if(M===BASH)B.floats.push({x:u.x,y:u.y-fxUp(26),t:'Shield Bash',life:.6,c:sideKey(u)==='own'?'#cfe0ff':sideCol(u,'say')});
     B.slashes.push({x:u.x,y:u.y-6,a,life:.15,r:(u.s.reach||12)+2,arc:.9,col:'200,220,255',w:2});
     for(const e of champFoes(u)){const d=Math.hypot(e.x-u.x,e.y-u.y)-(e.s.big?12:0),ea=Math.atan2(e.y-u.y,e.x-u.x),df=angGap(ea,a);

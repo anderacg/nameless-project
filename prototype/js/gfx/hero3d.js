@@ -76,11 +76,13 @@ class Hero3D{
     m.rotation.set((p.lean||0)+(S?S.pitch*.7:0),Math.PI/2-dir,0,'YXZ');
     this.deep.value=p.cut?foot+p.cut*k/this.V.rise:-1e6;this.body.U.lift.value=y-foot;
     this.mat.emissive.setScalar(p.hit*.69);
-    if(p.clip)this.rig.act(p.clip,p.t);else this.rig.pose(p);if(S)this.rig.straddle();
+    // (a blow from how he stood as it began, and back to how he stands; his legs his step's when he walks, his seat's when he rides)
+    const b=p.clip?null:p.blow;if(b&&b.at!==this.blowAt){this.blowAt=b.at;this.from=this.rig.keep(this.from)}
+    if(p.clip)this.rig.act(p.clip,p.t);else{this.rig.pose(p);if(b)Blow3D.act(this.rig,b.id,b.t,!p.move&&!S,this.from)}if(S)this.rig.straddle();
     const t=footTilt(this.up,x,z,foot),q=(v,s)=>Math.round(v*s);
     this.body.U.lean.value.set(t?t[0]:0,t?t[1]:0,t?t[2]:0);
     // (what his shadow shows of him: the map drawn again when it changes, not at each breath)
-    this.sig=q(x,4)*1.31+q(y,4)*2.17+q(z,4)*3.11+q(m.rotation.y,16)*7.7+q(p.phase*(p.move||0),4)*5.3+q(p.attack+p.block*2+p.draw*4,12)*11.9+q(p.time||0,2)*.37+(p.clip?q(p.t,16)*3.7+p.clip.length+q(p.lean||0,16):0)+(this.rig.hip.id||0);
+    this.sig=q(x,4)*1.31+q(y,4)*2.17+q(z,4)*3.11+q(m.rotation.y,16)*7.7+q(p.phase*(p.move||0),4)*5.3+q(p.attack+p.block*2+p.draw*4+(p.blow&&!p.clip?p.blow.t*8:0),12)*11.9+q(p.time||0,2)*.37+(p.clip?q(p.t,16)*3.7+p.clip.length+q(p.lean||0,16):0)+(this.rig.hip.id||0);
     return true
   }
   // On the map (marchdraw.js drawMarcherAt): kit what he carries (marchgear.js), dy, pose, cut and up as everyone's (unit3d.js march).
@@ -104,12 +106,13 @@ class Hero3D{
   // In a fight (render.js drawUnitAt), cut the water up him.
   fight(u,moved,pose,hit,cut){
     const L=u.inMelee?sidearmLook(u):unitLook(u);
-    const attack=u.atkAt==null?0:Math.max(0,Math.min(1,(B.t-u.atkAt)/ATK_ANIM));
+    // (a shot loosed, his arm's as ever; a blow struck or wound up, its own motion: blows3d.js)
+    const shoots=!!u.s.range&&!u.inMelee,attack=!shoots||u.atkAt==null?0:Math.max(0,Math.min(1,(B.t-u.atkAt)/ATK_ANIM)),blow=!shoots&&this.rig?Blow3D.of(u,this.rig):null;
     const block=B.blocking||pose===DEF_POSE||pose===DEF_LOW?1:0;
     const draw=u.shot?Math.min(1,u.shot.t/(u.shot.aim||1)):B.draw?Math.min(1,B.draw.t/DRAW_TIME):0;
     return this.stand(u,L,{
       move:moved?1:0,run:moved&&u.spdNow>u.s.spd*.75?1:0,phase:(u.walkPhase||0)*Math.PI/2,time:reducedMotion()?0:B.t,
-      attack,style:u.atkLook||u.atkStyle,hit:hit?1:0,block,draw,cut
+      attack,blow,style:u.atkLook||u.atkStyle,hit:hit?1:0,block,draw,cut
     })
   }
   // Knocked down, the way he goes (stagger.js), and up again.
@@ -128,7 +131,7 @@ class Hero3D{
     if(!L.mount)return this.place(L,X,Y,Z,k,dir,p);
     const z=u.lifted?0:u.z||0,S=this.mounted(u,L,X,Y-(u.lifted?0:z*k),Z,k,dir,!!p.move,p.rear,p.cut,p.hit,z*k);if(!S)return false;
     // (in the saddle, his arms at the reins but when he strikes, guards or draws)
-    return this.place(L,X,Y,Z,k,dir,p.clip||p.attack||p.block||p.draw?{...p,move:0,run:0,phase:0}:{...p,clip:'seat',t:S.t},false,S)
+    return this.place(L,X,Y,Z,k,dir,p.clip||p.attack||p.blow||p.block||p.draw?{...p,move:0,run:0,phase:0}:{...p,clip:'seat',t:S.t},false,S)
   }
   // (his mount put under him among the men (beast3d.js), rear: how far up it rears; up: px over the ground (x, y, z), a winged one's
   //  flown there (world/flight.js), another's leapt; his seat on it, t how far through its stride; null: none)

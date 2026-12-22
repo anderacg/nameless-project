@@ -27,6 +27,19 @@ Everyone on foot but the hero is a model too (2026-12-22, the owner: "Also pleas
 - **Far off and slow:** under `plain` px tall, and on the pace's last step, each man is his plainer body. Under `cards` px, and with `on` false, the pictures come back.
 - **Room:** a body unseen for `keep` frames gives its rows up when others need them. A full sheet of stances is begun again.
 
+## Blows and motions
+
+The owner, 2026-12-22: "Can you design a better animation for each weapon movesets", then "Can you make those skeleton rigging reusable?". Status: built. `prototype/js/gfx/motion3d.js`, `blows3d.js`; the check is `tests/blows3d.js`.
+
+- **A motion is a table of keys.** `{s, back?, k:[[t, ease, channels], …]}`: how long it lasts, and a few keys, each how far through it is and what it changes over the way he stands ready. The channels: where each hand is from its shoulder, how the weapon and what the left hand holds lie, the trunk's lean and twist, the hips' drop and shift, the whole turn, the feet. `motion3d.js` lists them.
+- **One engine.** `Motion3D.play(rig, motion, t, legs, from)` puts any body in a motion: arms and legs are bent to reach the keys (`Rig3D#limb`), the left hand goes onto a two-handed weapon and the weapon is brought to it if the arm is short, the weapon's point is lifted clear of the ground, and the feet stay planted. Lengths are in the body's own arm and leg, so a dwarf, an orc, a goblin and an elf use the same table.
+- **Ready stances** are in `MOTION3D.stand`, one for each hold (blade, hafted, heavy, pole, two-handed pole, none, paired, with a shield). A motion begins and ends there.
+- **The blows.** `BLOW3D.blows` has 30. `BLOW3D.sets` gives each moveset's three steps (`COMBO`, `COMBOS` in `battle/combat.js`); `BLOW3D.looks` gives a plain attack its blow by hold.
+- **Which blow.** `Blow3D.of(unit, rig)` reads `Blows` (`battle/combat.js`), where the hero's hands, a champion's mind, a hard blow and a shove note what was struck. That note is kept in a `WeakMap`, off the unit, so the battle's fingerprints are unchanged. A wound-up blow is held at its first key.
+- **Who uses it.** The hero's rig plays it live and blends in from how he stood (`hero3d.js`). Soldiers' and champions' blows are baked as clips `atk:<blow>` for the upper body (`unit3d.js`), so a walking man still strikes.
+- **Another kind of motion** (a parry, a dodge, a spell's cast): add its table and call `Motion3D.play`. None is built yet.
+- **Not built:** the 2D view's pictures are unchanged; a mounted man's blows use the same upper-body keys with no footwork of their own.
+
 ## Mounts and beasts
 
 The owner, 2026-12-22: "Ok go for the horses, riders and beasts". Every mount and its rider, every beast and monster stands as a model, on the map, in fights and dead. `prototype/js/gfx/beastrig3d.js` has the four-legged shapes, `monsterrig3d.js` the others, `beast3d.js` how they go; the check is `tests/beast3d.js`; `WORLD3D.units.mounts` and `beasts` are the off switches.

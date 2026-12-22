@@ -1,0 +1,109 @@
+'use strict';
+/* ---------- blows in 3D (the owner, 2026-12-22: "design a better animation for each weapon's moveset"). Every blow of every
+   moveset (battle/combat.js COMBOS: its step's blow) its own motion, and a soldier's by the look of his blow (battle/duel.js) and
+   how he holds his weapon. A blow is a keyed motion (motion3d.js: its keys and their channels, and how a body is bent to them).
+   Drawn only: the rules strike as they always did.
+   ---------- */
+const BLOW3D={
+  // (a hard attack: wound up (battle/attacks.js windUp), he is brought to its blow's first key in ready s, and strikes from there)
+  ready:.3,
+  // a moveset's blows, step by step (battle/combat.js COMBOS, by its id; Blows marks which he strikes)
+  sets:{one:['slash','riposte','cleave'],dagger:['stab','slice','gut'],dual:['left','right','twin'],axe:['chop','hack','rend'],heavy:['hcleave','hreverse','whirl'],
+    hammer:['pound','hswing','crush'],thrust:['pike','sweep','lunge'],phalanx:['poke','pokehigh','drive'],fists:['jab','hook','kick']},
+  /* the blows, each a motion (motion3d.js: s, back, k). The rules strike as a blow begins, so its strike comes early and what is
+     left is its follow-through: a heavy blow's weight is in how long he is carried by it */
+  blows:{
+    // the sword: a backhand cut from his left shoulder out to his right, a thrust, a great forehand cut round to his left
+    slash:{s:.5,k:[[.1,'out',{rx:-.5,ry:.2,rz:.4,wt:.6,wh:2.3,by:.55,bx:0,hf:-.06}],[.2,'in',{rx:-.1,ry:-.05,rz:.88,wt:1.45,wh:.5,by:.1,bx:.18,hf:.12,fl:.36}],
+      [.27,'lin',{rx:.6,ry:-.2,rz:.6,wt:1.6,wh:-.9,by:-.5,bx:.22,hf:.2,fl:.42,hd:.12}],[.5,'out',{rx:.8,ry:-.3,rz:.2,wt:1.7,wh:-1.6,by:-.75,bx:.2,hf:.2,fl:.42,hd:.12}]]},
+    riposte:{s:.48,k:[[.1,'out',{rx:.25,ry:-.35,rz:-.05,wt:1.5,wh:.1,by:-.65,hf:-.05}],[.24,'in',{rx:0,ry:-.12,rz:.97,wt:1.55,wh:0,by:.55,bx:.26,hf:.28,fl:.5,hd:.14,lx:.5,ly:-.5,lz:-.35}],
+      [.52,'out',{rx:0,ry:-.14,rz:.97,wt:1.57,wh:0,by:.6,bx:.28,hf:.3,fl:.5,hd:.15,lx:.55,ly:-.45,lz:-.45}]]},
+    cleave:{s:.85,k:[[.09,'out',{rx:.7,ry:.25,rz:-.2,wt:1.2,wh:-2.4,by:-.85,hf:-.1,hd:.1}],[.17,'in',{rx:.2,ry:-.1,rz:.9,wt:1.5,wh:-.3,by:.2,bx:.2,hf:.2,fl:.4}],
+      [.22,'lin',{rx:-.6,ry:-.2,rz:.55,wt:1.6,wh:1.4,by:.85,bx:.25,hf:.28,fl:.5,hd:.16}],[.46,'out',{rx:-.75,ry:-.1,rz:.15,wt:1.3,wh:2.3,by:1.1,bx:.2,hf:.28,fl:.5,hd:.16,lx:.5,ly:-.6,lz:-.2}]]},
+    // (a cut at his legs: a soldier's low blow)
+    lowcut:{s:.52,k:[[.1,'out',{rx:.6,ry:-.5,rz:0,wt:1.9,wh:-2,by:-.7,hd:.14}],[.25,'in',{rx:-.3,ry:-.6,rz:.75,wt:2,wh:.8,by:.55,bx:.35,hd:.22,hf:.15,fl:.36}],
+      [.5,'out',{rx:-.55,ry:-.6,rz:.4,wt:2,wh:1.6,by:.8,bx:.35,hd:.22,hf:.15,fl:.36}]]},
+    // the dagger: a quick stab, a slice across, and a thrust up from below that holds him on it
+    stab:{s:.4,k:[[.1,'out',{rx:.2,ry:-.6,rz:0,wt:1.5,wh:0,by:-.5}],[.24,'in',{rx:-.05,ry:-.3,rz:.9,wt:1.55,wh:0,by:.45,bx:.2,hf:.18,fl:.4}],[.5,'out',{rx:-.05,ry:-.3,rz:.92,wt:1.55,wh:0,by:.5,bx:.22,hf:.2,fl:.4}]]},
+    slice:{s:.4,k:[[.1,'out',{rx:.55,ry:-.05,rz:.3,wt:1.4,wh:-1.4,by:-.5}],[.25,'in',{rx:-.45,ry:-.1,rz:.7,wt:1.5,wh:1.2,by:.6,bx:.15,hf:.12}],[.5,'out',{rx:-.6,ry:-.15,rz:.4,wt:1.5,wh:1.8,by:.8,bx:.15,hf:.12}]]},
+    gut:{s:.8,k:[[.1,'out',{rx:.25,ry:-.85,rz:-.15,wt:1.2,wh:0,by:-.6,bx:.3,hd:.2}],[.2,'in',{rx:-.05,ry:-.35,rz:.85,wt:.9,wh:0,by:.6,bx:.25,hf:.3,fl:.5,hd:.12,lx:0,ly:-.2,lz:.8}],
+      [.55,'out',{rx:-.05,ry:-.25,rz:.85,wt:.8,wh:0,by:.6,bx:.2,hf:.3,fl:.5,hd:.06,lx:0,ly:-.2,lz:.8}]]},
+    // two weapons: the left's cut, the right's, then both driven in together
+    left:{s:.48,k:[[.1,'out',{lx:.65,ly:0,lz:.1,vt:1.3,vh:2,by:.7}],[.25,'in',{lx:-.4,ly:-.15,lz:.75,vt:1.5,vh:-.9,by:-.6,bx:.15,hf:.12}],
+      [.5,'out',{lx:-.55,ly:-.2,lz:.4,vt:1.5,vh:-1.6,by:-.8,bx:.15,hf:.12,rx:.5,ry:-.1,rz:.1,wt:1.3,wh:-1.6}]]},
+    right:{s:.48,k:[[.1,'out',{rx:.65,ry:0,rz:.1,wt:1.3,wh:-2,by:-.7}],[.25,'in',{rx:-.4,ry:-.15,rz:.75,wt:1.5,wh:.9,by:.6,bx:.15,hf:.12}],
+      [.5,'out',{rx:-.55,ry:-.2,rz:.4,wt:1.5,wh:1.6,by:.8,bx:.15,hf:.12,lx:.4,ly:-.4,lz:.1,vt:1.3,vh:1.2}]]},
+    twin:{s:.85,k:[[.1,'out',{rx:.3,ry:-.55,rz:-.15,wt:1.5,wh:-.2,lx:.3,ly:-.55,lz:-.15,vt:1.5,vh:.2,by:0,bx:.25,hd:.16,hf:-.08}],
+      [.2,'in',{rx:.1,ry:-.15,rz:.95,wt:1.55,wh:-.28,lx:.1,ly:-.15,lz:.95,vt:1.55,vh:.28,by:0,bx:.35,hf:.3,fl:.5,hd:.16}],
+      [.55,'out',{rx:.12,ry:-.15,rz:.95,wt:1.55,wh:-.34,lx:.12,ly:-.15,lz:.95,vt:1.55,vh:.34,by:0,bx:.38,hf:.32,fl:.5,hd:.18}]]},
+    // the axe: a chop down, a hack across, and a wide reaping cut
+    chop:{s:.55,k:[[.1,'out',{rx:.2,ry:.75,rz:-.05,wt:-.7,wh:0,ws:-1.57,by:-.35,bx:-.1,hf:-.05}],[.24,'in',{rx:.05,ry:-.45,rz:.8,wt:2,wh:0,ws:-1.57,by:.35,bx:.4,hf:.2,hd:.16,fl:.42}],
+      [.5,'out',{rx:.05,ry:-.6,rz:.7,wt:2.2,wh:0,ws:-1.57,by:.4,bx:.45,hf:.2,hd:.18,fl:.42}]]},
+    hack:{s:.55,k:[[.1,'out',{rx:.7,ry:.1,rz:0,wt:1.2,wh:-2,ws:0,by:-.7}],[.25,'in',{rx:-.35,ry:-.15,rz:.8,wt:1.5,wh:.8,ws:0,by:.6,bx:.15,hf:.14,fl:.36}],
+      [.5,'out',{rx:-.6,ry:-.2,rz:.4,wt:1.5,wh:1.7,ws:0,by:.85,bx:.15,hf:.14,fl:.36}]]},
+    rend:{s:.9,k:[[.09,'out',{rx:-.55,ry:.25,rz:.35,wt:.7,wh:2.4,ws:3.14,by:.75,hf:-.08,hd:.1}],[.17,'in',{rx:-.05,ry:-.1,rz:.9,wt:1.5,wh:.3,ws:3.14,by:.1,bx:.2,hf:.2,fl:.4}],
+      [.22,'lin',{rx:.7,ry:-.25,rz:.55,wt:1.6,wh:-1.2,ws:3.14,by:-.7,bx:.25,hf:.28,fl:.5,hd:.16}],[.46,'out',{rx:.85,ry:-.2,rz:.05,wt:1.4,wh:-2.2,ws:3.14,by:-1,bx:.2,hf:.28,fl:.5,hd:.16}]]},
+    // a two-hander: a great cut out to his right, back again to his left, then all the way round
+    hcleave:{s:.8,k:[[.1,'out',{rx:-.45,ry:.15,rz:.4,wt:.6,wh:2.3,ws:3.14,by:.7,hf:-.1,hd:.1}],[.19,'in',{rx:0,ry:-.2,rz:.8,wt:1.5,wh:.3,ws:3.14,by:.1,bx:.2,hf:.12,fl:.36}],
+      [.25,'lin',{rx:.5,ry:-.3,rz:.55,wt:1.6,wh:-1.1,ws:3.14,by:-.6,bx:.25,hf:.22,hd:.18,fl:.45}],[.5,'out',{rx:.6,ry:-.35,rz:.25,wt:1.5,wh:-1.9,ws:3.14,by:-.9,bx:.22,hf:.22,hd:.18,fl:.45}]]},
+    hreverse:{s:.8,k:[[.1,'out',{rx:.55,ry:.05,rz:.1,wt:1.2,wh:-2.2,ws:0,by:-.8,hf:-.08,hd:.1}],[.19,'in',{rx:0,ry:-.2,rz:.8,wt:1.5,wh:-.2,ws:0,by:0,bx:.2,hf:.12,fl:.36}],
+      [.25,'lin',{rx:-.4,ry:-.3,rz:.6,wt:1.6,wh:1.2,ws:0,by:.7,bx:.25,hf:.22,hd:.18,fl:.45}],[.5,'out',{rx:-.5,ry:-.3,rz:.35,wt:1.5,wh:2,ws:0,by:.95,bx:.22,hf:.22,hd:.18,fl:.45}]]},
+    whirl:{s:1,back:.74,k:[[.08,'out',{rx:-.4,ry:-.2,rz:.4,wt:1.5,wh:1.8,ws:3.14,by:.8,hd:.14,ht:.5}],[.15,'in',{rx:.45,ry:-.2,rz:.65,wt:1.55,wh:-.9,ws:3.14,by:-.3,ht:-1.2,hd:.2,fw:2}],
+      [.42,'lin',{rx:.45,ry:-.2,rz:.65,wt:1.55,wh:-.9,ws:3.14,by:-.3,ht:-5.6,hd:.2,fw:2}],[.52,'out',{rx:.5,ry:-.25,rz:.5,wt:1.55,wh:-1.2,ws:3.14,by:-.6,ht:-6.2832,hd:.18,fw:1.9}],
+      [.7,'io',{rx:.55,ry:-.3,rz:.3,wt:1.5,wh:-1.7,ws:3.14,by:-.8,ht:-6.2832,hd:.16,fw:1.8}]]},
+    // the hammer: brought down from over his head, swung up from low on his left, then down again with all of him
+    pound:{s:.8,k:[[.1,'out',{rx:-.05,ry:.85,rz:.05,wt:-.5,wh:0,ws:-1.57,by:0,bx:-.15,hd:.02,hf:-.05}],[.22,'in',{rx:-.05,ry:-.55,rz:.75,wt:1.9,wh:0,ws:-1.57,by:0,bx:.45,hd:.22,hf:.15,fl:.4}],
+      [.5,'out',{rx:-.05,ry:-.6,rz:.72,wt:2.1,wh:0,ws:-1.57,by:0,bx:.48,hd:.26,hf:.15,fl:.4}]]},
+    hswing:{s:.8,k:[[.1,'out',{rx:-.4,ry:-.5,rz:.3,wt:2,wh:2.2,ws:3.14,by:.7,hd:.14}],[.19,'in',{rx:0,ry:-.4,rz:.8,wt:1.7,wh:.2,ws:3.14,by:.05,bx:.2,hf:.12,hd:.14}],
+      [.25,'lin',{rx:.5,ry:-.1,rz:.5,wt:1.3,wh:-1.2,ws:3.14,by:-.7,bx:.1,hf:.18,hd:.08}],[.5,'out',{rx:.5,ry:.2,rz:.2,wt:.9,wh:-2,ws:3.14,by:-.95,bx:0,hf:.18,hd:.04}]]},
+    crush:{s:1.05,back:.76,k:[[.12,'out',{rx:-.05,ry:.9,rz:-.1,wt:-.9,wh:0,ws:-1.57,by:0,bx:-.25,hop:.1,ul:.1,ur:.1,hd:-.02}],[.2,'in',{rx:-.05,ry:-.65,rz:.7,wt:2,wh:0,ws:-1.57,by:0,bx:.6,hd:.34,hf:.18,fl:.45,fw:1.9}],
+      [.62,'out',{rx:-.05,ry:-.68,rz:.68,wt:2.15,wh:0,ws:-1.57,by:0,bx:.62,hd:.36,hf:.18,fl:.45,fw:1.9}]]},
+    // a spear in both hands: a thrust, its shaft slid through his leading hand; a sweep; a lunge, his back foot brought through
+    pike:{s:.55,k:[[.1,'out',{rx:.2,ry:-.6,rz:-.4,wt:1.5,wh:.15,by:-.75,hf:-.08}],[.24,'in',{rx:-.05,ry:-.45,rz:.8,wt:1.52,wh:0,lg:1.7,by:.4,bx:.26,hf:.32,fl:.52,hd:.16}],
+      [.5,'out',{rx:-.05,ry:-.45,rz:.82,wt:1.52,wh:0,lg:1.7,by:.44,bx:.28,hf:.33,fl:.52,hd:.17}]]},
+    sweep:{s:.6,k:[[.1,'out',{rx:0,ry:-.6,rz:.1,wt:1.55,wh:1,by:.4}],[.25,'in',{rx:-.05,ry:-.55,rz:.35,wt:1.6,wh:-.85,lg:1.7,by:-.5,bx:.15,hf:.1,hd:.12}],[.5,'out',{rx:0,ry:-.55,rz:.3,wt:1.6,wh:-1.05,lg:1.5,by:-.65,bx:.15,hf:.1,hd:.12}]]},
+    lunge:{s:.9,k:[[.1,'out',{rx:.25,ry:-.5,rz:-.6,wt:1.5,wh:.1,by:-.9,hf:-.14,hd:.12}],[.2,'in',{rx:-.1,ry:-.35,rz:.9,wt:1.5,wh:0,lg:1.2,by:.7,bx:.4,hf:.42,hd:.22,fr:.55,fl:.05}],
+      [.58,'out',{rx:-.1,ry:-.35,rz:.92,wt:1.52,wh:0,lg:1.2,by:.72,bx:.42,hf:.44,hd:.24,fr:.55,fl:.05}]]},
+    // a spear and a shield: a jab from under his arm, one from over it, then his weight driven in behind both
+    poke:{s:.48,k:[[.1,'out',{rx:.2,ry:-.7,rz:-.3,wt:1.5,wh:.05,by:-.55}],[.24,'in',{rx:0,ry:-.55,rz:.85,wt:1.52,wh:0,by:.3,bx:.12,hf:.14,fl:.36}],[.5,'out',{rx:0,ry:-.55,rz:.87,wt:1.52,wh:0,by:.34,bx:.14,hf:.15,fl:.36}]]},
+    pokehigh:{s:.5,k:[[.1,'out',{rx:.3,ry:.3,rz:-.25,wt:1.65,wh:.05,by:-.6}],[.25,'in',{rx:.05,ry:.15,rz:.9,wt:1.75,wh:0,by:.35,bx:.15,hf:.14,fl:.36}],[.5,'out',{rx:.05,ry:.12,rz:.92,wt:1.78,wh:0,by:.4,bx:.17,hf:.15,fl:.36}]]},
+    drive:{s:.85,k:[[.1,'out',{rx:.25,ry:-.7,rz:-.5,wt:1.5,wh:.05,by:-.8,hd:.16,hf:-.1}],[.2,'in',{rx:-.05,ry:-.5,rz:.95,wt:1.52,wh:0,by:.55,bx:.35,hf:.4,fr:.4,fl:.05,hd:.2,lx:.1,ly:-.3,lz:.85,vh:0}],
+      [.56,'out',{rx:-.05,ry:-.5,rz:.96,wt:1.52,wh:0,by:.58,bx:.37,hf:.42,fr:.4,fl:.05,hd:.22,lx:.1,ly:-.3,lz:.85,vh:0}]]},
+    // bare hands: a jab with his left, a cross with his right, a kick, and a man seized and thrown
+    jab:{s:.36,k:[[.1,'out',{lx:.15,ly:-.2,lz:.4,by:-.2}],[.26,'in',{lx:-.05,ly:-.08,lz:.98,by:-.65,bx:.1,hf:.1}],[.5,'out',{lx:-.05,ly:-.08,lz:.98,by:-.68,bx:.1,hf:.1}]]},
+    hook:{s:.42,k:[[.1,'out',{rx:.3,ry:-.2,rz:.1,by:-.6}],[.26,'in',{rx:-.25,ry:-.08,rz:.95,by:.7,bx:.15,hf:.16,fl:.35}],[.5,'out',{rx:-.3,ry:-.1,rz:.9,by:.78,bx:.15,hf:.16,fl:.35}]]},
+    kick:{s:.75,k:[[.12,'out',{ur:.36,fr:.2,hd:0,bx:-.1,hf:-.04}],[.24,'in',{ur:.46,fr:.92,hd:0,bx:-.28,hf:.06}],[.5,'out',{ur:.44,fr:.9,hd:0,bx:-.26,hf:.06}]]},
+    grapple:{s:.75,k:[[.14,'out',{rx:.1,ry:-.15,rz:.85,lx:.1,ly:-.15,lz:.85,by:0,bx:.2,hf:.15,fl:.36}],[.34,'in',{rx:-.5,ry:-.5,rz:.5,lx:.6,ly:-.5,lz:.3,by:.9,bx:.3,hd:.15,hf:.15,fl:.36}],
+      [.6,'out',{rx:-.55,ry:-.6,rz:.4,lx:.65,ly:-.55,lz:.2,by:1,bx:.32,hd:.16,hf:.15,fl:.36}]]},
+    // (his shield driven into a man, his shoulder behind it; with none, his open hand)
+    bash:{s:.55,k:[[.1,'out',{lx:.05,ly:-.35,lz:.3,by:.15}],[.25,'in',{lx:-.1,ly:-.25,lz:.95,vh:.6,by:-.7,bx:.2,hf:.2,fl:.45,hd:.12}],[.5,'out',{lx:-.1,ly:-.25,lz:.95,vh:.64,by:-.74,bx:.22,hf:.22,fl:.45,hd:.13}]]}
+  },
+  // a soldier's blow by its look (battle/duel.js; a weapon art's, a combo step's with no blow of its own) and his hold
+  looks:{
+    blade:{swing:'cleave',low:'lowcut',overhead:'chop',thrust:'riposte',high:'riposte'},
+    hafted:{swing:'hack',low:'lowcut',overhead:'chop',thrust:'chop',high:'chop'},
+    heavy:{swing:'hreverse',low:'hswing',overhead:'pound',thrust:'pound',high:'pound'},
+    pole:{swing:'poke',low:'poke',overhead:'pokehigh',thrust:'poke',high:'pokehigh'},
+    pole2:{swing:'sweep',low:'sweep',overhead:'pike',thrust:'pike',high:'pike'},
+    none:{swing:'hook',low:'kick',overhead:'hook',thrust:'jab',high:'jab'},
+    dual:{swing:'right',low:'left',overhead:'right',thrust:'twin',high:'twin'}
+  }
+};
+class Blow3D{
+  // (the blow a body strikes for a look: its own by name, else its hold's for that look, else its hold's cut)
+  static id(r,how){const B=BLOW3D,L=B.looks[Motion3D.hold(r)];return B.blows[how]?how:L[how]||L.swing}
+  // (the blow a hard attack will be: a soldier's an overhead one, a character's their moveset's last)
+  static hard(u){if(!isChar(u))return 'overhead';if(u.hero&&unarmed())return 'grapple';const C=u.hero?heroCombo():champCombo(u);return BLOW3D.sets[C.id]?.[C.length-1]||'overhead'}
+  /* what u does with his weapon now, for his body r: {id: the blow, t: how far through it, at: when it began}, or null (none). A
+     blow he strikes (the one marked for him, else his look's: look, or battle/duel.js atkLook, or his style's), or a hard attack he
+     winds up: held at its first key till it lands */
+  static of(u,r,look=null){
+    const N=Blow3D.now||(Blow3D.now={}),W=u.wind;
+    if(W){const id=N.id=Blow3D.id(r,Blow3D.hard(u));N.at=-1;N.t=BLOW3D.blows[id].k[0][0]*Math.min(1,(W.H.wind-W.t)/BLOW3D.ready);return N}
+    if(u.atkAt==null)return null;
+    const m=Blows.now(u),id=Blow3D.id(r,m?BLOW3D.sets[m.id]?.[m.step]||m.id:look||u.atkLook||u.atkStyle||'swing'),D=BLOW3D.blows[id],w=m&&m.wound?D.k[0][0]:0,t=w+(B.t-u.atkAt)/D.s*(1-w);
+    if(t>=1)return null;N.id=id;N.t=t;N.at=u.atkAt;return N
+  }
+  // (a body's blow how (a blow's name or a look) at t (0 to 1); legs and from as any motion's: motion3d.js play)
+  static act(r,how,t,legs=true,from=null){Motion3D.play(r,BLOW3D.blows[Blow3D.id(r,how)],t,legs,from)}
+}

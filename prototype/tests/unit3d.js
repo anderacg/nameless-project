@@ -36,7 +36,7 @@ function run(r){
 
   // ---- stances
   const st=b0.stance,P=S.poses.image.data,N=RIG3D.joints,sound=[];
-  for(const c of ['idle','guard','walk','run','march','climb','down','cliff',...Object.values(UNIT_BLOWS),'aim','loose','load','block:high','block:low','hit','stun',...Object.values(UNIT_DOWN),...Object.values(UNIT_FALL)])
+  for(const c of ['idle','guard','walk','run','march','climb','down','cliff',...Object.keys(BLOW3D.blows).map(k=>'atk:'+k),'atk:swing','atk:thrust','atk:overhead','aim','loose','load','block:high','block:low','hit','stun',...Object.values(UNIT_DOWN),...Object.values(UNIT_FALL)])
     for(const t of [0,.5,.99]){const p=S.pose(st,c,t),d=P.subarray(p*N*8,(p+1)*N*8);if(!(p>=0&&p<S.nPose&&d.every(Number.isFinite)&&d.some(v=>v)))sound.push(c+t)}
   r.ok(!sound.length,'every clip a fight or a march asks for is baked: '+(sound.join()||st.clips.size+' clips'));
   const nP=S.nPose;S.pose(st,'walk',.3);r.ok(S.nPose===nP&&S.pose(st,'walk',0)!==S.pose(st,'walk',.5)&&S.pose(st,'walk',1.25)===S.pose(st,'walk',.25)&&S.pose(st,'fall:back',2)===S.pose(st,'fall:back',1),'baked once; a stride comes round, a fall stays down');
